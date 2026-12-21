@@ -1,0 +1,293 @@
+# Scene and data formats
+
+Everything in a game folder is TOML, except scripts. Every key has a default, so a file only lists what differs. Unknown keys are errors and are reported with file and line, which catches typing mistakes.
+
+Units are metres, seconds and degrees. y points up, forward is −z, right is +x. Colours are linear RGB and may exceed 1.
+
+Animation clips and cutscenes have their own pages: [Animation](animation.md), [Cutscenes](cutscenes.md).
+
+## `game.toml`
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `title` | string | required | Window title and name of the shipped executable |
+| `start` | string | required | First scene |
+| `fps` | integer | 60 | Frame rate the engine aims for |
+| `gpu_budget_ms` | number | 0 | GPU time per frame that the automatic resolution aims for. 0 means 90 % of a frame at `fps`. |
+| `preload` | list of strings | `[]` | Models that only scripts spawn. Models named in scenes and characters load by themselves. |
+| `height` | string | `"terrain.hgt"` | Height map in `cache/art`, shared by all scenes of the game |
+
+## Scenes
+
+`scenes/<name>.toml` describes one place. Its script is `scripts/<name>.luau` unless `script = "scripts/other.luau"` says otherwise. That key has to stand above the first `[table]`.
+
+### `[env]`: light, weather, look
+
+Every value can also be read and written at runtime as `world.env.<key>` or `skald set env.<key>`.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `sun_angle` | 215 | Compass direction of sun or moon |
+| `sun_height` | 24 | Height above the horizon |
+| `sun_color` | `[0.62, 0.76, 1.0]` | |
+| `sun_strength` | 1.5 | 0 turns it off |
+| `sun_size` | 1.2 | Apparent diameter in degrees. Larger gives softer shadows. |
+| `moon` | true | Draw a moon instead of a sun disc |
+| `zenith` | `[0.030, 0.060, 0.135]` | Sky colour overhead |
+| `horizon` | `[0.16, 0.24, 0.36]` | Sky colour at the horizon, also tints the fog |
+| `sky` | 1.0 | Brightness of the sky and its light |
+| `clouds` | 0.45 | Cloud cover |
+| `aurora` | 1.0 | Strength of the northern lights, 0 = none |
+| `fog` | 0.010 | Density |
+| `fog_height` | 5.0 | Height in metres over which fog thins out |
+| `snowfall` | 0.5 | Falling snow. Also sets how fast tracks fill up. |
+| `wind` | 1.0 | Moves plants, cloth, fog and particles |
+| `exposure` | 1.6 | Brightness of the image |
+| `saturation` | 1.05 | |
+| `contrast` | 1.0 | Steepness of the tone curve |
+| `lift` | `[0.004, 0.006, 0.012]` | Colour added to the darkest tones |
+| `vignette` | 0.55 | Darkening towards the corners |
+| `snow_cover` | 0.6 | How much snow lies on things that do not set their own `snow` |
+
+### `[camera]`
+
+The view at the start. After that the camera belongs to the script.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `pos` | `[0, 2, 6]` | |
+| `target` | `[0, 1, 0]` | Point the camera looks at |
+| `fov` | 50 | Vertical field of view |
+| `focus` | 0 | Distance in focus, 0 = distance to `target` |
+| `aperture` | 0 | Depth of field, 0 = everything sharp |
+
+### `[[entity]]`: a thing
+
+An entity needs at least one of `model`, `character`, `collider` or `light`.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `name` | `""` | Name for scripts and commands, unique in the scene |
+| `model` | `""` | `cache/art/models/<model>.skraw` |
+| `character` | – | `characters/<name>.toml` instead of a model |
+| `pos` | `[0, 0, 0]` | |
+| `rot` | `[0, 0, 0]` | Yaw, pitch, roll |
+| `scale` | 1.0 | One number or `[x, y, z]` |
+| `ground` | false | Count `pos.y` from the terrain |
+| `snow` | −1 | Snow cover, −1 = `env.snow_cover` |
+| `glow` | 0 | Multiplies all emissive parts of the material |
+| `tint` | `[1, 1, 1, 0]` | Colour, and how strongly it applies |
+| `paint` | `{}` | Swap materials for this entity only: `{ w_cloak = "cloak_red" }` |
+| `visible` | true | |
+| `wind` | false | Bend with the wind, for plants |
+| `collider` | – | See below |
+| `mass` | 0 | Above 0 the entity becomes a loose body of that many kilograms |
+| `tags` | `[]` | Groups for `world:all(tag)` |
+| `light` | – | A light attached to the entity, `pos` relative to it |
+| `fire` | – | A fire attached to the entity, `pos` relative to it |
+
+`collider = { shape = "box", size = [0.5, 0.4, 0.5], offset = [0, 0.4, 0] }`
+
+| `shape` | `size` |
+|---|---|
+| `box` | Half extents `[x, y, z]` |
+| `sphere` | `[radius]` |
+| `capsule`, `cylinder` | `[radius, half height]` |
+| `none` | – |
+
+`offset` moves the collider relative to the entity and defaults to `[0, 0, 0]`. Without an offset it is centred on the entity's origin.
+
+### `[[light]]`
+
+Point lights with ray-traced shadows.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `pos` | `[0, 1, 0]` | |
+| `color` | `[1, 0.45, 0.14]` | |
+| `power` | 10 | |
+| `radius` | 0.15 | Size of the light source in metres. Larger gives softer shadows. |
+| `range` | 18 | Beyond this distance the light has no effect |
+| `flicker` | 0 | Unsteadiness, for flames |
+
+### `[fire]`
+
+A burning volume with its own light. A scene can have one `[fire]`. For more, give entities a `fire`.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `pos` | `[0, 0, 0]` | |
+| `scale` | 1 | |
+| `power` | 14 | Light output, 0 = off |
+| `tint` | `[1, 1, 1]` | White means natural flame colours. Anything else gives ghost fire in that colour. |
+
+### `[[scatter]]`: many copies
+
+Places models at random on the terrain. The same seed always gives the same result.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `models` | `[]` | One is picked per copy |
+| `count` | 0 | Target number. After 30 tries per copy the engine stops, so tight rules can give fewer. |
+| `seed` | 1 | |
+| `center` | `[0, 0]` | x, z |
+| `radius` | `[0, 10]` | Inner and outer radius of the ring that is filled |
+| `scale` | `[0.8, 1.2]` | Range. Small copies are more frequent than large ones. |
+| `sink` | 0 | How far copies sink into the ground, in metres at scale 1 |
+| `align` | 0.5 | 0 = upright, 1 = perpendicular to the slope |
+| `tilt` | 5 | Random lean in degrees |
+| `avoid` | `[]` | Circles to keep free: `[[x, z, radius], …]` |
+| `path` | `[]` | A route to keep free: `[[x, z], …]` |
+| `paths` | `[]` | Several such routes |
+| `path_width` | 0 | Distance kept from `path` and `paths` on each side |
+| `height` | `[-1e9, 1e9]` | Only where the terrain lies between these heights |
+| `spacing` | 0 | Minimum distance between copies at scale 1 |
+| `clump` | 0 | 0 = even, 1 = only in groups |
+| `max_slope` | 90 | Steepest slope in degrees |
+| `snow` | −1 | As for entities |
+| `wind` | false | |
+| `collide` | 0 | Collision radius at scale 1, 0 = none |
+| `rt` | true | Visible to rays. Turn it off for grass and small debris. |
+
+```toml
+[[scatter]]
+models = ["pine0", "pine1"]
+count = 300
+radius = [20, 74]
+spacing = 2.2
+clump = 0.4
+avoid = [[0, 0, 15]]
+path = [[0, 12], [3, 30]]
+path_width = 2.5
+max_slope = 48
+sink = 0.1
+align = 0.3
+wind = true
+collide = 0.3
+```
+
+## Materials
+
+`materials.toml` has one table per material name. Meshes refer to materials by name. Changes appear in dev mode without a restart.
+
+```toml
+[gold]
+a = { set = "gold", size = 0.09 }
+b = { set = "enamel", size = 0.06 }
+blend = 8.0
+snow = 0.0
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `a` | rock | Base layer |
+| `b` | – | Second layer, where the mesh's alpha colour asks for it. On terrain: the ground under the snow, controlled by green. |
+| `c` | – | Terrain only: rock that appears by itself on steep slopes, with snow on its ledges |
+| `blend` | 3.0 | Sharpness of the edge between `a` and `b`. The edge follows the height of the textures. |
+| `emissive` | `[0, 0, 0]` | Emitted light, multiplied by the entity's `glow` |
+| `glow_mask` | 0 | 1 = glow only where the texture mask allows it, −1 = by the random value in the vertex colours |
+| `sss` | 0 | How far light enters the surface: snow, ice, skin, wax |
+| `sparkle` | 0 | Ice crystals that flash from single angles |
+| `snow` | 1 | How readily snow stays, 0 or less = never |
+| `two_sided` | false | For thin sheets such as leaves and flags |
+| `cloth` | false | Soft sheen at grazing angles |
+| `grain` | false | Wood grain runs along each beam. Needs a direction in the UVs, which `art/maserung.py` computes. |
+| `wear` | automatic | 0–1: dirt in corners, water streaks, rubbed edges, stains |
+| `folds` | automatic | Wrinkles in cloth, 0 = none |
+| `special` | `""` | `terrain`, `runes`, `gem` or `ember` |
+
+If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs, have `sss`, are cloth or have a `special`. If `folds` is not set, it is 1 for cloth and 0 otherwise.
+
+| `special` | Effect |
+|---|---|
+| `terrain` | Ground with fresh snow, packed snow and tracks. Must be the first material of the terrain mesh, and the material must be called `terrain`. |
+| `runes` | Engraved blade. Layer `b` holds the engraving mask, `glow` lets light run along it. |
+| `gem` | Refracting stone with inner light |
+| `ember` | Glowing cracks that move slowly |
+
+### Layers
+
+| Key | Default | Meaning |
+|---|---|---|
+| `set` | `"rock"` | Texture set, `cache/art/textures/<set>_*.png` |
+| `size` | 1.0 | Edge length of one tile in metres |
+| `tint` | `[1, 1, 1]` | Multiplies the colour |
+| `rough` | 1 | Multiplies the roughness |
+| `metal` | 1 | Multiplies the metalness |
+| `bump` | 1 | Strength of the normal map |
+| `depth` | 0 | Real, visible depth in metres (parallax). Only with `uv = true` and on terrain. Fades out between 5 and 14 m. |
+| `uv` | false | Use the UVs of the mesh |
+| `detail` | 1 | Fine structure close up and large blotches from afar. Only without `uv`. |
+
+Without `uv` a layer is projected from the two axes that face the surface best. Models then need no UVs and show no seams.
+
+Tone and contrast are not material properties. They belong to the scene: `env.contrast`, `env.saturation`, `env.lift`.
+
+The sets `snow_fresh` and `snow_packed` are always loaded because the engine uses them for every snow surface. The texture files are described in [Architecture](architecture.md#textures-png-to-skt).
+
+## Characters
+
+`characters/<name>.toml` turns a skinned model into something that walks, fights or flies.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `model` | required | |
+| `anims` | `""` | `anims/<name>.toml` |
+| `idle` | `""` | Clip for the resting pose |
+| `scale` | 1 | |
+| `radius` | required | Radius of the collision capsule |
+| `height` | required | Height of the collision capsule |
+| `weight` | 80 | Who pushes whom when two characters touch |
+| `accel` | 16 | How fast the wanted velocity is reached, in m/s² |
+| `gap` | 0.15 | Distance that lunges keep to the opponent |
+| `print` | `[0.15, 0.062, 0.05]` | Footprint in snow: length, width, depth |
+| `hurt` | `[]` | Hittable capsules: `[["hips", "chest", 0.20], …]`, two bones and a radius |
+| `body` | – | Name of a bone chain. Makes the character a free-body creature, see below. |
+| `hair` | `[]` | Bone chains that trail behind a creature by themselves |
+
+`[weapon]`
+
+| Key | Default | Meaning |
+|---|---|---|
+| `model` | `""` | Empty means the character starts unarmed and a script attaches a weapon later |
+| `offset`, `rot`, `scale` | 0, 0, 1 | Position in the hand |
+| `blade` | required | `[from, to, radius]`: the part that hits, along the weapon, in metres |
+
+The weapon becomes its own entity called `<entity name>_waffe`.
+
+### Humanoid skeleton
+
+Without `body` the engine expects a human skeleton with these bone names:
+
+`hips`, `spine`, `chest`, `neck`, `head`, and on both sides (`_l`, `_r`) `clav`, `arm`, `fore`, `hand`, `leg`, `shin`, `foot`. Optional are `fingers_l/r` and `toe_l/r`.
+
+Cloth is a grid of bones called `<sheet>_<column>_<row>`, starting at `_0_0`. The sheet hangs from the parent of its first bone. A sheet whose name starts with `skirt` is closed to a ring.
+
+### Free-body creatures
+
+Dragons, snakes and fish set `body` to the name of their spine chain, from neck to tail. Chains are numbered `spine_0, spine_1, …` or `spine_00, spine_01, …`. The creature has no walking, no arms and no legs in the engine's sense. A script gives it a line to follow, and all bones of the chain are placed along it:
+
+```toml
+model = "drache"
+body = "spine"
+hair = ["whisker_l", "whisker_r", "mane", "plume"]
+radius = 1.4
+height = 2.6
+```
+
+`e:body(points)` sets the line and `e:turn(bone, …)` moves single bones such as the jaw. The module [`skald/creature`](scripting.md#skaldcreature) does both for you along a flight path.
+
+## `pictures.toml`
+
+Fixed views for `skald compare`. See [Testing](testing.md#comparing-pictures).
+
+| Key | Default | Meaning |
+|---|---|---|
+| `name` | required | File name of the reference in `pictures/` |
+| `scene` | required | |
+| `at` | 0 | Seconds to simulate first |
+| `eval` | `""` | Luau to run before the picture |
+| `cam`, `target`, `fov` | – | View. Without them the game's own camera is used. |
+| `limit` | 2.0 | Allowed deviation in percent |
+| `max_ms` | 0 | Allowed GPU time, 0 = not checked |
+| `ui` | false | Include the interface |
