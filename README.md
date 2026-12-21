@@ -1,5 +1,109 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
-
 # Skald
 
-Created in [T3 Code](https://t3.codes).
+Skald is a game engine for story-driven action games in which everything, from the scene to the camera work to the test run, is a text file and a command.
+
+[![A village below a castle on a winter night, rendered in real time](docs/media/hero.jpg)](https://github.com/vibec-studios/skald/releases/tag/v0.0.1)
+
+*Weltenflug, one of the two demo games in this repository. The picture leads to the trailer.*
+
+[Website](https://vibec-studios.github.io/skald/) · [Documentation](https://vibec-studios.github.io/skald/docs/getting-started.html) · [Release 0.0.1](https://github.com/vibec-studios/skald/releases/tag/v0.0.1)
+
+Skald is written from scratch in Rust on top of Vulkan, with shaders in Slang and game code in Luau. It has no graphical editor. A coding agent, or a person with a text editor, changes a file, and the running game shows the result, says what it cost and reports what broke.
+
+## What it does
+
+![A dragon in flight above snowy mountains](docs/media/dragon.jpg)
+
+**Geometry.** Models are cut into clusters of up to 124 triangles with a continuous chain of detail levels. The graphics card decides for every cluster whether it is visible and how fine it has to be, then draws it with mesh shaders. There are no hand-made levels of detail.
+
+**Light.** Sun, moon, lamps, indirect light and reflections are traced with hardware ray tracing and denoised. There are no shadow maps, light maps or probes, so nothing has to be baked. The picture is rendered at a lower resolution and reconstructed over several frames.
+
+![Market stalls with lanterns at dusk](docs/media/market.jpg)
+
+**Winter.** Snow settles on whatever faces upwards, stays off sheltered places and keeps footprints. Fog is a lit volume. Fire is a volume that emits light.
+
+**Characters.** An animation says where hands, feet and blade are at a few moments. The engine solves the limbs and adds walking, foot placement, breathing, balance, cloth and hit reactions.
+
+**Stories.** Cutscenes, dialogue, quests, a follow camera, sword combat, crowds and flying creatures come as modules for scripts. Two complete demos show how they are used: *Winterwacht*, a short story with a boss fight, and *Weltenflug*, a camera flight through a valley, a village and a castle.
+
+![A castle on a rock above a river valley](docs/media/castle.jpg)
+
+**Repeatable runs.** The same inputs give the same result. That makes it possible to rewind a running game, replay a failed test and reload a scene without losing the moment.
+
+## Performance
+
+<!-- PERF -->
+Measured numbers for the demo scenes follow here.
+<!-- /PERF -->
+
+`skald perf` shows the time of every render pass on your own machine. What the numbers mean is explained in the [performance guide](docs/en/performance.md).
+
+## Quick start
+
+You need Windows, Rust 1.88 or newer, the [Slang](https://github.com/shader-slang/slang) compiler and a graphics card with Vulkan mesh shaders and ray queries.
+
+```sh
+git clone https://github.com/vibec-studios/skald
+cd skald
+cargo build --release
+target/release/skald play
+target/release/skald --game weltenflug play
+```
+
+`slangc` is expected at `tools/slang/bin/slangc.exe`. The models, textures and sounds of the demos are not stored in Git. [Getting started](docs/en/getting-started.md) explains where they come from and how to create a game of your own.
+
+## Working with an agent
+
+Start the engine without a window and leave it running. Every other command talks to it.
+
+```console
+$ skald dev --headless &
+$ skald look --at boss --side front          # photograph the boss
+$ skald variants env.fog 0.004,0.01,0.02     # three values on one sheet
+$ sed -i 's/^fog = .*/fog = 0.01/' games/winterwacht/scenes/winterwacht.toml
+$ skald change                               # before, after, difference, errors, GPU cost
+$ skald press --move "0;1" --frames 60       # walk for one second
+$ skald rewind 3                             # and go back
+$ skald check && skald test                  # validate all files, let bots play the game
+```
+
+Answers are JSON plus picture files. `skald mcp` offers the same commands as tools over the Model Context Protocol and returns the pictures directly.
+
+[`AGENTS.md`](AGENTS.md) is written for the agent. [Working with an agent](docs/en/agents.md) explains the loop for the person beside it.
+
+![The village square with lit windows and snow-covered roofs](docs/media/village.jpg)
+
+## Documentation
+
+| | |
+|---|---|
+| [Getting started](docs/en/getting-started.md) | Build, run, change something |
+| [Architecture](docs/en/architecture.md) | How a frame and the simulation work |
+| [Scene and data formats](docs/en/scene-format.md) | Every key with type and default |
+| [Scripting](docs/en/scripting.md) | Every function and module |
+| [Animation](docs/en/animation.md), [Cutscenes](docs/en/cutscenes.md) | Movement and camera work |
+| [Testing](docs/en/testing.md) | Bots, replays, picture comparison |
+| [Command line](docs/en/cli.md) | Every command |
+| [Performance](docs/en/performance.md) | What the engine regulates and what you decide |
+| [Known limitations](docs/en/limitations.md) | Read before planning a game |
+
+## Repository
+
+| | |
+|---|---|
+| `crates/` | The engine: `skald-gpu`, `skald-asset`, `skald-render`, `skald-core`, `skald-cli` |
+| `shaders/` | Slang shaders |
+| `games/` | The two demos as text files |
+| `art/` | Python scripts that generate the models, textures and sounds |
+| `docs/` | Documentation: English in `docs/en`, the German manual built into the program beside it |
+| `site/`, `scripts/` | Website and small tools |
+
+## Status
+
+Version 0.0.1 is the first public version. It has been tested on one computer, with an Intel Arc A750 under Windows 11. NVIDIA and AMD cards may work, because the engine uses no vendor-specific extensions, but nobody has tried. Linux is untested. There is no fallback for cards without mesh shaders or ray tracing.
+
+The output of the program, its built-in manual and the source comments are German. File formats and script functions can change in any version. There is one terrain per game, no streaming, no networking and no key rebinding. The full list is under [Known limitations](docs/en/limitations.md).
+
+## License
+
+<!-- LICENSE -->

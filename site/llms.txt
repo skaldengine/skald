@@ -1,0 +1,26 @@
+# Skald
+
+> Skald is a from-scratch game engine (Rust, Vulkan, Slang, Luau) for story-driven action games. It has no graphical editor. A game is a folder of text files, and one program, `skald`, runs, photographs, tests and packages it. A coding agent can work on a game entirely through files and commands.
+
+Tested only on an Intel Arc A750 under Windows 11. Requires Vulkan 1.3 with mesh shaders and ray queries. Program output is German, documentation is English.
+
+Core loop: `skald dev --headless` once, then `skald look --at <entity>`, edit a file in `games/<name>/`, `skald change` for a before/after picture with errors and GPU cost. Finish with `skald check` and `skald test`. The same commands are MCP tools through `skald mcp`.
+
+## Documentation
+
+- [Working with an agent](https://vibec-studios.github.io/skald/docs/agents.html): the feedback loop, MCP tools, example sessions
+- [Command line](https://vibec-studios.github.io/skald/docs/cli.html): every command and option
+- [Getting started](https://vibec-studios.github.io/skald/docs/getting-started.html): requirements, build, demo games, first scene, glossary of German words
+- [Scene and data formats](https://vibec-studios.github.io/skald/docs/scene-format.html): every key of game, scene, material and character files with defaults
+- [Scripting](https://vibec-studios.github.io/skald/docs/scripting.html): every Luau function and the modules camera, combat, story, crowd, creature
+- [Animation](https://vibec-studios.github.io/skald/docs/animation.html): clips as poses, easing, markers
+- [Cutscenes](https://vibec-studios.github.io/skald/docs/cutscenes.html): shots and camera flights
+- [Testing](https://vibec-studios.github.io/skald/docs/testing.html): check, bots, replay, picture comparison
+- [Performance](https://vibec-studios.github.io/skald/docs/performance.html): what is automatic, how to read `skald perf`
+- [Architecture](https://vibec-studios.github.io/skald/docs/architecture.html): crates, frame, geometry, light, asset formats
+- [Known limitations](https://vibec-studios.github.io/skald/docs/limitations.html)
+
+## Source
+
+- [Repository](https://github.com/vibec-studios/skald)
+- [AGENTS.md](https://github.com/vibec-studios/skald/blob/main/AGENTS.md): short instructions for agents working in the repository
