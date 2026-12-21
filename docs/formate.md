@@ -4,7 +4,7 @@ Unbekannte Felder sind Fehler und werden mit Zeile gemeldet. Alles hat Vorgaben,
 
 ## game.toml
 
-`title`, `start` (Szene), `fps` (60), `gpu_budget_ms` (0 = aus fps), `preload` (Modelle, die nur Skripte erzeugen).
+`title`, `start` (Szene), `fps` (60), `gpu_budget_ms` (0 = aus fps), `preload` (Modelle, die nur Skripte erzeugen), `height` (Höhenkarte des Geländes in cache/art, Vorgabe height.bin).
 
 ## scenes/*.toml
 
@@ -17,7 +17,7 @@ sun_strength = 1.5
 fog = 0.006
 snowfall = 0.6
 wind = 1.0
-exposure = 1.0
+exposure = 1.6
 
 [camera]                    # Startkamera, danach gehört sie dem Skript
 pos = [0, 2, 6]
@@ -36,6 +36,8 @@ glow = 0
 tags = ["ziel"]
 collider = { shape = "box", size = [0.5, 0.4, 0.5], offset = [0, 0.4, 0] }   # box: halbe Kanten, capsule/cylinder: Radius und halbe Höhe, sphere: Radius
 mass = 0                    # über 0: beweglich, in kg
+tint = [1, 1, 1, 0]         # Farbe und wie stark sie gilt
+paint = { w_cloak = "mantel_rot" }   # andere Materialien nur für dieses Ding
 light = { color = [1, 0.5, 0.2], power = 8, radius = 0.1, range = 12, flicker = 0.4 }
 fire = { pos = [0, 1, 0], scale = 1, power = 12, tint = [1, 1, 1] }   # Flammen samt Licht, tint färbt sie um
 
@@ -54,10 +56,14 @@ spacing = 2.2               # Mindestabstand
 clump = 0.4                 # 0 gleichmäßig, 1 in Gruppen
 avoid = [[0, 0, 15]]        # x, z, Radius
 path = [[0, 12], [3, 30]]   # frei bleibender Weg
+paths = []                  # mehrere solche Wege
 path_width = 2.5
+height = [0, 60]            # nur in dieser Geländehöhe
 max_slope = 48              # Grad
 sink = 0.1
 align = 0.3                 # 1 = am Hang ausgerichtet
+tilt = 5                    # zufällige Neigung in Grad
+snow = -1                   # wie bei Dingen
 wind = true
 collide = 0.3               # Radius der Kollision, 0 = keine
 rt = true                   # in Spiegelungen und Schatten sichtbar
@@ -65,6 +71,8 @@ rt = true                   # in Spiegelungen und Schatten sichtbar
 [[light]]
 [fire]                      # Lagerfeuer als Volumen: pos, scale, power
 ```
+
+Weitere Werte in `[env]`: `sun_size` (scheinbarer Durchmesser in Grad, größer = weichere Schatten), `moon`, `zenith`, `horizon` (Himmelsfarben), `sky` (Helligkeit des Himmels), `clouds`, `aurora`, `fog_height`, `saturation`, `contrast`, `lift` (Farbe der dunkelsten Töne), `vignette`, `snow_cover` (Schnee auf allem, was kein eigenes `snow` hat).
 
 `script = "scripts/x.luau"` wählt eine andere Skriptdatei.
 
@@ -81,10 +89,16 @@ sparkle = 0        # Eiskristalle
 snow = 1           # wie gern Schnee liegen bleibt
 two_sided = false
 cloth = false
+grain = false      # Holzmaserung läuft längs jedes Balkens, braucht art/maserung.py
+wear = 0.6         # Dreck in Winkeln, Wasserläufe, blanke Kanten. Ohne Angabe wählt die Engine
+folds = 0          # Knitterfalten, ohne Angabe 1 bei cloth
+glow_mask = 0      # 1: leuchtet nur, wo die Maske der Textur es will, -1: nach Zufallswert der Ecken
 special = ""       # terrain, runes, gem, ember
 ```
 
-`size` ist die Kachelgröße in Metern. `rough`, `metal`, `tint` multiplizieren die Textur. `depth` ist echte sichtbare Tiefe in Metern.
+`size` ist die Kachelgröße in Metern. `rough`, `metal`, `tint` multiplizieren die Textur. `depth` ist echte sichtbare Tiefe in Metern, nur mit `uv = true` und im Gelände. `detail` (1) ist die Stärke der feinen Struktur aus der Nähe und der großen Flecken aus der Ferne.
+
+Das Gelände hat drei Lagen: `a` Schnee, `b` Boden darunter, `c` Fels, der an steilen Hängen von selbst erscheint.
 
 Ein Textursatz besteht aus `cache/art/textures/<set>_base.png` (Farbe), `_norm.png`, `_orm.png` (Verdeckung, Rauheit, Metall), `_height.png`, wahlweise `_mask.png`.
 
@@ -92,13 +106,15 @@ Ein Textursatz besteht aus `cache/art/textures/<set>_base.png` (Farbe), `_norm.p
 
 `model`, `anims`, `idle` (Grundhaltung), `scale`, `radius`, `height`, `weight`, `accel`, `gap` (Abstand, den Ausfallschritte zum Gegner lassen), `print` (Fußabdruck: Länge, Breite, Tiefe), `hurt = [["hips","chest",0.2], …]` (treffbare Kapseln), `[weapon]` mit `model`, `offset`, `rot`, `scale`, `blade = [von, bis, radius]`.
 
+Drachen, Schlangen und andere Wesen ohne Menschenskelett setzen `body = "spine"`: den Namen der Knochenkette vom Hals zum Schwanz (`spine_0`, `spine_1`, …). `hair = ["mane"]` nennt Ketten, die von selbst nachwehen. Laufen und Clips gibt es dann nicht, ein Skript legt den Körper mit `e:body(punkte)` auf eine Linie. `skald/creature` macht das entlang einer Flugbahn.
+
 ## anims/*.toml
 
 Jede Bewegung ist eine Liste von Posen. Nicht genannte Werte bleiben wie in der Pose davor.
 
 ```toml
 [hieb1]
-base = "kampf"                 # Ausgangspose, ohne Angabe die erste der Datei
+base = "kampf"                 # Ausgangspose: die erste dieses Clips. Ohne Angabe die neutrale Haltung der Engine
 loop = false
 upper = false                  # true: Beine laufen weiter
 key = [
@@ -140,10 +156,24 @@ sound = [{ name = "eis_bricht", t = 0.4 }]
 line = [{ who = "Frostwächter", text = "…", t = 1.0 }]
 ```
 
+Dazu `look_off`, `look_to_off` (Versatz zum Blickziel), `roll`, `linear`, `fade_out`; in `anim` auch `look`, `hold`, `speed`, in `sound` `vol`, `pitch`, in `line` `secs`, `voice`. `bars = false` oben in der Datei schaltet die schwarzen Balken ab.
+
+Statt `from` und `to` geht ein Flug durch viele Punkte. Jeder Wert läuft weich durch die Punkte, die ihn nennen:
+
+```toml
+[[shot]]
+key = [
+  { t = 0, pos = [36, 33, 198], look = [18, 6, 90], fov = 54 },
+  { t = 7, pos = [22, 13, 146], look = [22, 2, 70], env = { fog = 0.004 } },
+]
+```
+
+Erlaubt sind `t`, `pos`, `look` (nur Punkte), `fov`, `roll`, `aperture`, `focus` (Meter), `env`, `event`. Hier löst `event` ein Ereignis für `on(name, f)` aus, bei gewöhnlichen Einstellungen ruft es den Haken aus `S.hook`.
+
 ## pictures.toml
 
 `[[picture]]` mit `name`, `scene`, `at` (Sekunden), `cam`, `target`, `fov`, `eval`, `limit` (erlaubte Abweichung in Prozent), `max_ms`, `ui` (Oberfläche mitzeichnen, Vorgabe nein).
 
 ## Modelle: .skraw
 
-`art/skmesh.py` schreibt das Format aus numpy-Feldern: Punkte, Normalen, UV, Eckenfarben, Materialnamen, Knochen. Eckenfarben: Rot Verdeckung, Grün erzwungener Schnee, Blau Zufallswert, Alpha Maske der zweiten Lage (bei Nadeln und Gras: Wind).
+`art/skraw.py` schreibt das Format aus numpy-Feldern: Punkte, Normalen, UV, Eckenfarben, Materialnamen, Knochen. Eckenfarben: Rot Verdeckung, Grün erzwungener Schnee, Blau Zufallswert, Alpha Maske der zweiten Lage (bei Nadeln und Gras: Wind).
