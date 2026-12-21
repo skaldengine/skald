@@ -1,0 +1,189 @@
+# Materialien von Winterwacht. Jede Änderung ist in `skald dev` sofort im Bild.
+# a = Grundlage, b = zweite Lage (wo, bestimmt die Maske im Modell), size = Kachelgröße in Metern, depth = echte Tiefe in Metern.
+
+[terrain]
+special = "terrain"
+sss = 0.55
+sparkle = 1.0
+a = { set = "snow_fresh", size = 2.0, depth = 0.05 }
+b = { set = "soil", size = 1.5, depth = 0.05 }
+[mountain]
+a = { set = "rock", size = 14.0, bump = 1.3 }
+snow = 1.15
+[snow]
+a = { set = "snow_fresh", size = 1.1 }
+sss = 0.6
+sparkle = 1.0
+snow = 0.0
+[rock]
+a = { set = "granit", size = 1.6, bump = 1.2 }
+[granit]
+a = { set = "granit", size = 1.5, bump = 1.2 }
+[ruin]
+a = { set = "granit", size = 1.1, bump = 1.0, tint = [1.12, 1.04, 0.94] }
+[stein]
+a = { set = "granit", size = 1.1, bump = 1.1 }
+[platte]
+a = { set = "granit", size = 1.3, bump = 0.9, tint = [0.86, 0.88, 0.94], rough = 0.88 }
+snow = 0.55
+# Rillen des Banns: leuchten nur, wenn das Skript es will
+[bann]
+a = { set = "ice", size = 0.3, tint = [0.25, 0.3, 0.35] }
+emissive = [0.35, 2.6, 7.5]
+snow = 0.0
+[schmiede]
+a = { set = "rost", size = 0.45, tint = [0.55, 0.55, 0.58] }
+snow = 0.5
+[kohle]
+special = "ember"
+a = { set = "ash", size = 0.4, tint = [0.4, 0.38, 0.36] }
+snow = 0.0
+[altes_eisen]
+a = { set = "rost", size = 0.32 }
+snow = 0.6
+[altes_holz]
+grain = true
+a = { set = "wood", size = 0.45, tint = [0.62, 0.6, 0.6] }
+snow = 0.7
+[fahne]
+a = { set = "cloth_banner", size = 0.16 }
+cloth = true
+two_sided = true
+snow = 0.35
+[ice]
+a = { set = "ice", size = 1.5 }
+sss = 0.8
+snow = 0.7
+
+[blade]
+special = "runes"
+a = { set = "steel", size = 0.25 }
+b = { set = "engraving", uv = true }
+snow = 0.0
+[gold]
+a = { set = "gold", size = 0.09 }
+b = { set = "enamel", size = 0.06 }
+blend = 8.0
+snow = 0.0
+[grip]
+a = { set = "leather", size = 0.14 }
+snow = 0.0
+[gem]
+special = "gem"
+a = { set = "ice", size = 0.1 }
+snow = 0.0
+
+[log]
+a = { set = "bark", size = 0.7, uv = true, depth = 0.0 }
+b = { set = "wood", size = 0.5, uv = true }
+blend = 5.0
+[log_burnt]
+special = "ember"
+a = { set = "bark", size = 0.7, uv = true, tint = [0.6, 0.55, 0.5] }
+b = { set = "ash", size = 0.35, uv = true, tint = [0.35, 0.33, 0.32] }
+blend = 3.0
+snow = 0.0
+[log_end]
+a = { set = "wood_end", size = 0.3, uv = true }
+b = { set = "ash", size = 0.35, uv = true, tint = [0.3, 0.3, 0.3] }
+snow = 0.6
+
+[twig]
+a = { set = "twig", size = 0.1 }
+[needles]
+a = { set = "needle", size = 0.3 }
+sss = 0.25
+snow = 0.75
+[drygrass]
+a = { set = "drygrass", size = 0.1 }
+sss = 0.3
+two_sided = true
+snow = 0.5
+
+# ---- Wanderer
+[w_tunic]
+a = { set = "cloth_tunic", size = 0.16, tint = [0.62, 0.58, 0.52] }
+cloth = true
+snow = 0.3
+[w_pants]
+a = { set = "cloth_tunic", size = 0.13, tint = [0.30, 0.28, 0.27] }
+cloth = true
+snow = 0.2
+[w_scarf]
+a = { set = "cloth_tunic", size = 0.11, tint = [0.95, 0.80, 0.62] }
+cloth = true
+snow = 0.3
+[w_cloak]
+a = { set = "cloth_cloak", size = 0.20 }
+cloth = true
+snow = 0.55
+[w_leather]
+a = { set = "leather", size = 0.30, tint = [1.5, 1.35, 1.2] }
+b = { set = "leather", size = 0.16, tint = [2.6, 2.1, 1.7], rough = 0.8 }
+snow = 0.35
+[w_leather2]
+a = { set = "leather", size = 0.18, tint = [2.3, 1.7, 1.25], rough = 0.85 }
+snow = 0.2
+[w_glove]
+a = { set = "leather", size = 0.14, tint = [1.0, 0.9, 0.8] }
+snow = 0.1
+[w_boot]
+a = { set = "leather", size = 0.22, tint = [1.5, 1.2, 1.0] }
+snow = 0.6
+[w_iron]
+a = { set = "iron", size = 0.18 }
+snow = 0.3
+[w_gold]
+a = { set = "gold", size = 0.10, rough = 1.3 }
+snow = 0.1
+[w_skin]
+a = { set = "skin", size = 0.10, bump = 0.8 }
+sss = 0.45
+snow = 0.0
+[w_eye]
+a = { set = "eye", size = 0.05, tint = [0.85, 0.85, 0.88] }
+b = { set = "eye", size = 0.05, tint = [0.035, 0.024, 0.016], rough = 2.5 }
+blend = 3
+snow = 0.0
+[w_fur]
+a = { set = "fur", size = 0.07, uv = true, tint = [1.0, 0.92, 0.82] }
+sss = 0.35
+two_sided = true
+snow = 0.45
+
+# ---- Frostwächter
+[f_iron]
+a = { set = "iron", size = 0.22, tint = [0.42, 0.45, 0.52] }
+b = { set = "ice", size = 0.35, tint = [1.0, 1.0, 1.0] }
+blend = 4.0
+snow = 0.6
+[f_chain]
+a = { set = "chain", size = 0.085, tint = [0.45, 0.47, 0.52] }
+snow = 0.3
+[f_cloth]
+a = { set = "cloth_boss", size = 0.16 }
+cloth = true
+snow = 0.6
+[f_fur]
+a = { set = "fur", size = 0.09, uv = true, tint = [1.35, 1.45, 1.6] }
+sss = 0.35
+two_sided = true
+snow = 0.8
+[f_ice]
+a = { set = "ice", size = 0.55, rough = 0.6 }
+sss = 0.9
+emissive = [0.01, 0.05, 0.10]
+snow = 0.3
+[f_horn]
+a = { set = "bone", size = 0.10, tint = [0.13, 0.115, 0.105], rough = 0.7, bump = 1.6 }
+snow = 0.5
+[f_leder]
+a = { set = "leather", size = 0.12 }
+snow = 0.0
+[f_dunkel]
+a = { set = "iron", size = 0.3, tint = [0.01, 0.01, 0.012] }
+snow = 0.0
+[f_glut]
+a = { set = "ice", size = 0.10, rough = 0.4 }
+emissive = [0.6, 4.2, 11.0]
+snow = 0.0

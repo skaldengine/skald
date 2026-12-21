@@ -1,0 +1,69 @@
+# Von art/schau.py erzeugt: Modelle zum Begutachten
+[env]
+sun_angle = 352
+sun_height = 25
+sun_strength = 8.0
+sun_color = [1.0, 0.72, 0.47]
+sun_size = 1.6
+moon = false
+sky = 0.78
+clouds = 0.42
+aurora = 0.05
+fog = 0.0014
+fog_height = 16
+exposure = 1.0
+contrast = 1.2
+snow_cover = 0.6
+snowfall = 0.35
+wind = 0.8
+zenith = [0.040, 0.115, 0.330]
+horizon = [0.34, 0.40, 0.54]
+
+[camera]
+pos = [0, 3, 14]
+target = [0, 1, 0]
+fov = 45
+
+[[entity]]
+name = "schauboden"
+model = "schauboden"
+
+[[entity]]
+name = "stand0"
+model = "stand0"
+pos = [-54.45, 0.00, 0]
+
+[[entity]]
+name = "stand1"
+model = "stand1"
+pos = [-43.33, 0.00, 0]
+
+[[entity]]
+name = "besen"
+model = "besen"
+pos = [-34.08, 0.00, 0]
+
+[[entity]]
+name = "zeug"
+model = "zeug"
+pos = [-25.81, 0.00, 0]
+
+[[entity]]
+name = "muehle"
+model = "muehle"
+pos = [-15.25, 0.00, 0]
+
+[[entity]]
+name = "fluegel"
+model = "fluegel"
+pos = [-0.51, 0.00, 0]
+
+[[entity]]
+name = "klippe0"
+model = "klippe0"
+pos = [16.00, 0.00, 0]
+
+[[entity]]
+name = "eisfall"
+model = "eisfall"
+pos = [30.60, 0.00, 0]

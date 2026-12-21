@@ -1,0 +1,13 @@
+model = "wanderer"
+anims = "wanderer"
+idle = "stand"
+radius = 0.32
+height = 1.8
+weight = 85
+accel = 22
+print = [0.155, 0.062, 0.05]
+hurt = [["hips", "chest", 0.20], ["chest", "head", 0.17], ["leg_l", "foot_l", 0.10], ["leg_r", "foot_r", 0.10]]
+[weapon]
+# Der Held findet sein Schwert erst im Spiel. Skript: schwert:attach(held, "weapon")
+offset = [0.10, 0.0, 0.0]
+blade = [0.05, 0.93, 0.09]

@@ -1,0 +1,61 @@
+//! Speicherlayouts, die Shader und CPU teilen. Gegenstück: shaders/common.slang
+use bytemuck::{Pod, Zeroable};
+
+macro_rules! gpu {
+    ($(#[$m:meta])* $v:vis struct $n:ident { $($f:ident : $t:ty),* $(,)? }) => {
+        $(#[$m])*
+        #[repr(C)]
+        #[derive(Clone, Copy, Pod, Zeroable, Debug)]
+        $v struct $n { $(pub $f: $t),* }
+    };
+}
+
+gpu! { pub struct MeshGpu {
+    verts: u64, clusters: u64, cverts: u64, ctris: u64, rt_idx: u64, rt_mat: u64, materials: u64, chunks: u64,
+    sphere: [f32; 4], cluster_count: u32, chunk_count: u32, rt_error: f32, pad: u32,
+} }
+gpu! { pub struct ChunkGpu { sphere: [f32; 4], min_error: f32, max_parent: f32, first: u32, count: u32 } }
+gpu! { pub struct InstanceGpu {
+    m: [[f32; 4]; 3], p: [[f32; 4]; 3], skinned: u64, mesh: u32, flags: u32,
+    scale: f32, snow: f32, glow: f32, variation: f32, tint: [f32; 4], lod_bias: f32, dissolve: f32, materials: u64, origin: [f32; 4], rt_first: u32, lod_error: f32, pad: [u32; 2],
+} }
+gpu! { pub struct LayerGpu { base: u32, norm: u32, orm: u32, tile: f32, tint: [f32; 4], rough: f32, metal: f32, bump: f32, pom: f32 } }
+gpu! { pub struct MaterialGpu {
+    a: LayerGpu, b: LayerGpu, c: LayerGpu, emissive: [f32; 3], flags: u32, mean: [f32; 3], mean_rough: f32,
+    mean_metal: f32, sss: f32, folds: f32, sparkle: f32, blend_sharp: f32, snow_scale: f32, glow_mask: f32, wear: f32,
+} }
+gpu! { pub struct LightGpu { pos: [f32; 3], radius: f32, color: [f32; 3], range: f32, dir: [f32; 3], cone: f32 } }
+gpu! {
+/// `kind`: 0 Staub/Atem, 1 Glut, 2 Schneebrocken, 3 Funke
+pub struct Particle { pos: [f32; 3], size: f32, color: [f32; 4], vel: [f32; 3], kind: f32 } }
+gpu! { pub struct Stamp { pos: [f32; 2], dir: [f32; 2], len: f32, width: f32, depth: f32, pack: f32 } }
+gpu! {
+/// `kind`: 0 Rechteck, 1 Schrift, 2 Verlauf nach unten, 3 Ring
+pub struct UiItem { rect: [f32; 4], uv: [f32; 4], color: [f32; 4], color2: [f32; 4], radius: f32, soft: f32, kind: u32, param: f32 } }
+
+gpu! { pub struct FrameGpu {
+    instances: u64, meshes: u64, materials: u64, lights: u64,
+    vp: [f32; 16], vp_clean: [f32; 16], vp_prev: [f32; 16], inv_vp: [f32; 16], inv_vp_prev: [f32; 16], view: [f32; 16],
+    frustum: [[f32; 4]; 5],
+    cam: [f32; 3], time: f32,
+    cam_prev: [f32; 3], number: u32,
+    res: [f32; 2], res_inv: [f32; 2],
+    out_res: [f32; 2], jitter: [f32; 2],
+    sun_dir: [f32; 3], sun_radius: f32,
+    sun_color: [f32; 3], exposure: f32,
+    fog_color: [f32; 3], fog_density: f32,
+    sky_zenith: [f32; 3], sky_intensity: f32,
+    sky_horizon: [f32; 3], aurora: f32,
+    fires: u64, fires_n: u32, see_through: f32,
+    trail_center: [f32; 2], trail_size: f32, trail_depth: f32,
+    near: f32, lod_px: f32, wind: f32, mip_bias: f32,
+    light_count: u32, instance_count: u32, blue_noise: u32, trail_tex: u32,
+    snow_base: u32, snow_norm: u32, snow_orm: u32, sky_tex: u32,
+    fog_tex: u32, fire_first: u32, fire_count: u32, reset: u32,
+    fog_height: f32, cloud: f32, dt: f32, debug: u32,
+    grade_lift: [f32; 3], saturation: f32,
+    focus: f32, aperture: f32, vignette: f32, fade: f32,
+    ambient: [f32; 3], snowfall: f32,
+    packed_base: u32, packed_norm: u32, packed_orm: u32, moon: u32,
+    contrast: f32, pad: [u32; 3],
+} }

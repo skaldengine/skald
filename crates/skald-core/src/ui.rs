@@ -1,0 +1,126 @@
+//! Schrift und Flächen für Spieloberfläche und Dev-Anzeige. Einheiten: Pixel bei 1080 Zeilen, danach skaliert.
+use serde::Deserialize;
+use skald_render::UiItem;
+use std::collections::HashMap;
+
+#[derive(Deserialize, Clone)]
+struct Glyph {
+    uv: [f32; 4],
+    w: f32,
+    adv: f32,
+}
+#[derive(Deserialize, Clone)]
+pub struct Font {
+    x0: f32,
+    y0: f32,
+    h: f32,
+    glyphs: HashMap<char, Glyph>,
+}
+/// Kleinbuchstaben erscheinen als Kapitälchen in dieser Größe.
+const SMALL: f32 = 0.78;
+
+impl Font {
+    pub fn parse(json: &str) -> anyhow::Result<Self> {
+        Ok(serde_json::from_str(json)?)
+    }
+    fn glyph(&self, c: char) -> Option<(&Glyph, f32)> {
+        if let Some(g) = self.glyphs.get(&c) {
+            return Some((g, if c == 'ß' { SMALL } else { 1.0 }));
+        }
+        let u = c.to_uppercase().next()?;
+        self.glyphs.get(&u).map(|g| (g, SMALL))
+    }
+    /// Breite bei Schriftgröße `size` (Höhe der Großbuchstaben)
+    pub fn width(&self, t: &str, size: f32, spacing: f32) -> f32 {
+        t.chars().map(|c| if c == ' ' { 0.34 * size } else { self.glyph(c).map_or(0.4 * size, |(g, s)| g.adv * s * size) } + spacing).sum::<f32>() - if t.is_empty() { 0.0 } else { spacing }
+    }
+    pub fn wrap(&self, t: &str, size: f32, max: f32) -> Vec<String> {
+        let mut out = vec![];
+        for para in t.split('\n') {
+            let mut line = String::new();
+            for w in para.split(' ') {
+                let next = if line.is_empty() { w.to_string() } else { format!("{line} {w}") };
+                if !line.is_empty() && self.width(&next, size, 0.0) > max {
+                    out.push(std::mem::replace(&mut line, w.to_string()));
+                } else {
+                    line = next;
+                }
+            }
+            out.push(line);
+        }
+        out
+    }
+}
+
+#[derive(Clone, Copy)]
+pub struct Text {
+    pub size: f32,
+    pub color: [f32; 4],
+    /// 0 links, 0.5 Mitte, 1 rechts
+    pub align: f32,
+    pub spacing: f32,
+    pub shadow: f32,
+}
+impl Default for Text {
+    fn default() -> Self {
+        Self { size: 22.0, color: [1.0; 4], align: 0.0, spacing: 0.0, shadow: 0.6 }
+    }
+}
+
+pub struct Ui {
+    pub font: Font,
+    pub items: Vec<UiItem>,
+    /// Breite bei 1080 Zeilen
+    pub width: f32,
+    k: f32,
+}
+impl Ui {
+    pub fn new(font: Font) -> Self {
+        Self { font, items: vec![], width: 1920.0, k: 1.0 }
+    }
+    pub fn begin(&mut self, out: [u32; 2]) {
+        self.items.clear();
+        self.k = out[1] as f32 / 1080.0;
+        self.width = out[0] as f32 / self.k;
+    }
+    fn item(&mut self, r: [f32; 4], color: [f32; 4], kind: u32) -> &mut UiItem {
+        let k = self.k;
+        self.items.push(UiItem { rect: r.map(|v| v * k), uv: [0.0; 4], color, color2: color, radius: 0.0, soft: 0.0, kind, param: 0.0 });
+        self.items.last_mut().unwrap()
+    }
+    pub fn rect(&mut self, x: f32, y: f32, w: f32, h: f32, color: [f32; 4], radius: f32, soft: f32) {
+        let k = self.k;
+        let i = self.item([x, y, w, h], color, 0);
+        (i.radius, i.soft) = (radius * k, soft * k);
+    }
+    pub fn gradient(&mut self, x: f32, y: f32, w: f32, h: f32, a: [f32; 4], b: [f32; 4], down: bool) {
+        self.item([x, y, w, h], a, if down { 2 } else { 0 }).color2 = b;
+    }
+    /// Ring mit Füllstand 0..1
+    pub fn ring(&mut self, x: f32, y: f32, r: f32, thick: f32, fill: f32, color: [f32; 4]) {
+        let k = self.k;
+        let i = self.item([x - r, y - r, r * 2.0, r * 2.0], color, 3);
+        (i.radius, i.param) = ((r - thick) * k, fill);
+    }
+    /// `y` ist die Grundlinie. Gibt die Breite zurück.
+    pub fn text(&mut self, x: f32, y: f32, t: &str, s: Text) -> f32 {
+        let w = self.font.width(t, s.size, s.spacing);
+        let mut at = x - w * s.align;
+        for c in t.chars() {
+            if c == ' ' {
+                at += 0.34 * s.size + s.spacing;
+                continue;
+            }
+            let Some((g, k)) = self.font.glyph(c) else {
+                at += 0.4 * s.size + s.spacing;
+                continue;
+            };
+            let z = s.size * k;
+            let (r, uv, adv) = ([at + self.font.x0 * z, y - self.font.y0 * z, g.w * z, self.font.h * z], g.uv, g.adv * z);
+            let i = self.item(r, s.color, 1);
+            (i.uv, i.soft) = (uv, s.shadow);
+            at += adv + s.spacing;
+        }
+        w
+    }
+}

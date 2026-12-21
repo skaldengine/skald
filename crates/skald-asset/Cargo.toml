@@ -1,0 +1,17 @@
+[package]
+name = "skald-asset"
+version.workspace = true
+edition.workspace = true
+[dependencies]
+anyhow.workspace = true
+glam.workspace = true
+bytemuck.workspace = true
+half.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+rayon.workspace = true
+meshopt.workspace = true
+zstd.workspace = true
+image.workspace = true
+intel_tex_2.workspace = true
+log.workspace = true

@@ -1,0 +1,33 @@
+# Prüfstand für Figuren
+script = "scripts/figur.luau"
+[env]
+sun_angle = 300
+sun_height = 38
+sun_strength = 2.6
+sun_color = [1.0, 0.94, 0.86]
+moon = false
+exposure = 1.0
+snow_cover = 0.25
+snowfall = 0.0
+aurora = 0.0
+sky = 2.2
+fog = 0.002
+[camera]
+pos = [1.2, 1.5, -3.0]
+target = [0, 1.0, 0]
+fov = 38
+[[entity]]
+name = "boden"
+model = "terrain"
+[[entity]]
+name = "held"
+character = "wanderer"
+ground = true
+[[entity]]
+name = "schwert"
+model = "sword"
+[[entity]]
+name = "boss"
+character = "waechter"
+pos = [-2.6, 0, 0.4]
+ground = true

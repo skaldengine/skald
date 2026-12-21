@@ -1,0 +1,113 @@
+-- Grundausstattung für alle Skripte: Abläufe (go/wait), Übergänge, Ereignisse, Rechenhilfen.
+-- Zufall und Zeit kommen aus der Welt, damit Aufzeichnungen immer gleich ablaufen.
+math.random = function(a, b)
+    if a == nil then return world:random(0, 1) end
+    if b == nil then a, b = 1, a end
+    return math.floor(world:random(a, b + 0.9999))
+end
+math.randomseed = function() end
+os = { clock = function() return time.now end }
+
+function rand(a, b) return world:random(a or 0, b or 1) end
+function v3(x, y, z) return vector.create(x or 0, y or 0, z or 0) end
+UP = v3(0, 1, 0)
+function flat(v) return v3(v.x, 0, v.z) end
+function dist(a, b) return vector.magnitude(flat(a - b)) end
+function lerp(a, b, t) return a + (b - a) * t end
+function clamp(x, a, b) return math.max(a, math.min(b, x)) end
+function smooth(t) t = clamp(t, 0, 1); return t * t * (3 - 2 * t) end
+-- Gleichmäßig annähern, unabhängig von der Bildrate
+function damp(a, b, rate, dt) return a + (b - a) * (1 - math.exp(-rate * dt)) end
+function wrap(a) return (a + 180) % 360 - 180 end
+-- Blickrichtung (Grad) von a nach b. Vorne ist -z.
+function yaw_to(a, b) return math.deg(math.atan2(-(b.x - a.x), -(b.z - a.z))) end
+function dir_of(yaw) local r = math.rad(yaw); return v3(-math.sin(r), 0, -math.cos(r)) end
+function turn(e, yaw, rate, dt) e.yaw = e.yaw + clamp(wrap(yaw - e.yaw), -rate * dt, rate * dt) end
+
+-- Abläufe -----------------------------------------------------------------
+-- go(f) startet f nebenher. Darin: wait(sekunden), wait_real(sekunden), wait_for(bedingung, höchstens)
+local running = {}
+local function resume(t, ...)
+    local ok, kind, arg, arg2 = coroutine.resume(t.co, ...)
+    if not ok then error(debug.traceback(t.co, tostring(kind)), 0) end
+    if coroutine.status(t.co) == "dead" then t.dead = true; return end
+    t.kind, t.arg, t.arg2 = kind, arg, arg2
+end
+function go(f, ...)
+    local t = { co = coroutine.create(f) }
+    resume(t, ...)
+    if not t.dead then table.insert(running, t) end
+    return t
+end
+function stop(t) if t then t.dead = true end end
+function wait(s) return coroutine.yield("time", s or 0) end
+function wait_real(s) return coroutine.yield("real", s or 0) end
+function wait_for(f, max) return coroutine.yield("cond", f, max) end
+-- Wert über Zeit ändern: tween(0.5, function(k) world.fade = k end)
+function tween(s, f)
+    local t = 0
+    while t < s do t = math.min(t + coroutine.yield("time", 0), s); f(smooth(t / s)) end
+end
+function tween_real(s, f)
+    local t = 0
+    while t < s do t = math.min(t + coroutine.yield("real", 0), s); f(smooth(t / s)) end
+end
+function _advance(dt, real)
+    local list = running
+    running = {}
+    for _, t in list do
+        if not t.dead then
+            local go_on, value = false, dt
+            if t.kind == "time" then t.arg -= dt; go_on = t.arg <= 1e-5
+            elseif t.kind == "real" then t.arg -= real; go_on = t.arg <= 1e-5; value = real
+            else
+                if t.arg2 then t.arg2 -= dt end
+                value = t.arg()
+                go_on = value or (t.arg2 and t.arg2 <= 0)
+            end
+            if go_on then resume(t, value) end
+        end
+    end
+    local new = running
+    running = {}
+    for _, t in list do if not t.dead then table.insert(running, t) end end
+    for _, t in new do if not t.dead then table.insert(running, t) end end
+end
+
+-- Ereignisse --------------------------------------------------------------
+-- on("hit", f), on("anim", f), on("done", f), on("step", f) oder eigene Namen mit emit("name", daten)
+local listeners = {}
+function on(kind, f)
+    listeners[kind] = listeners[kind] or {}
+    table.insert(listeners[kind], f)
+    return function() local l = listeners[kind]; local i = table.find(l, f); if i then table.remove(l, i) end end
+end
+function _dispatch(kind, e) for _, f in table.clone(listeners[kind] or {}) do f(e) end end
+emit = _dispatch
+
+-- Für Testspieler in bots/: Ergebnis melden, beendet `skald test`
+function pass(text) store._test = { ok = true, text = text or "" } end
+function fail(text) store._test = { ok = false, text = text or "" } end
+
+-- Szene wechseln mit Blende
+function fade_to(v, s) local a = world.fade; tween_real(s, function(k) world.fade = lerp(a, v, k) end) end
+function change_scene(name, s) go(function() fade_to(0, s or 0.8); world:load(name) end) end
+
+-- Musik mit weicher Überblendung
+local music
+function play_music(name, vol, fade)
+    if music == name then return end
+    if music then audio:loop("music:" .. music, music, 0, fade or 2.5) end
+    music = name
+    if name then audio:loop("music:" .. name, name, vol or 0.7, fade or 2.5) end
+end
+
+function _show(v, depth)
+    depth = depth or 0
+    if type(v) ~= "table" then return if type(v) == "string" and depth > 0 then string.format("%q", v) else tostring(v) end
+    if depth > 3 then return "{…}" end
+    local out = {}
+    for i, x in ipairs(v) do table.insert(out, _show(x, depth + 1)) end
+    for k, x in pairs(v) do if type(k) ~= "number" or k > #v then table.insert(out, tostring(k) .. "=" .. _show(x, depth + 1)) end end
+    return "{" .. table.concat(out, ", ") .. "}"
+end

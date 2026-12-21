@@ -1,0 +1,374 @@
+//! Prüfen, testen, Bilder vergleichen, ausliefern, nachschlagen.
+use crate::{
+    boot,
+    client::help,
+    commands::{COMMANDS, measure},
+    engine::{Engine, Eye, Img},
+};
+use anyhow::{Context, Result};
+use glam::Vec3;
+use rayon::prelude::*;
+use serde::Deserialize;
+use serde_json::json;
+use skald_core::{
+    assets::Assets,
+    input::Input,
+    scene::CutDesc,
+    script::{Game, compile},
+    world::AudioCmd,
+};
+use std::{
+    collections::BTreeSet,
+    path::{Path, PathBuf},
+    time::{Duration, Instant},
+};
+
+pub const DOCS: [(&str, &str); 5] = [
+    ("start", include_str!("../../../docs/start.md")),
+    ("skripte", include_str!("../../../docs/skripte.md")),
+    ("formate", include_str!("../../../docs/formate.md")),
+    ("grafik", include_str!("../../../docs/grafik.md")),
+    ("befehle", ""),
+];
+pub fn docs(topic: Option<&str>) -> Result<String> {
+    let t = topic.unwrap_or("start");
+    if t == "befehle" {
+        return Ok(format!("# Befehle an den laufenden Dev-Modus\n\n```\n{}```\n", COMMANDS.iter().map(help).collect::<Vec<_>>().join("\n")));
+    }
+    let d = DOCS.iter().find(|d| d.0 == t).with_context(|| format!("Thema '{t}' gibt es nicht. Vorhanden: {}", DOCS.map(|d| d.0).join(", ")))?;
+    Ok(d.1.into())
+}
+
+fn step() -> Input {
+    Input { dt: 1.0 / 60.0, ..Default::default() }
+}
+fn files(dir: &Path, ext: &str, out: &mut Vec<PathBuf>) {
+    for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let p = e.path();
+        if p.is_dir() {
+            files(&p, ext, out);
+        } else if p.extension().is_some_and(|x| x == ext) {
+            out.push(p);
+        }
+    }
+}
+
+/// Alles prüfen, was ohne Grafikkarte geht. Rückgabe: Fehlerliste.
+pub fn check(root: &Path, game: &str) -> Result<Vec<String>> {
+    let mut a = Assets::open(root, game)?;
+    let mut err = BTreeSet::new();
+    let mut lua = vec![];
+    files(&a.game, "luau", &mut lua);
+    for f in &lua {
+        if let Err(e) = compile(f) {
+            err.insert(format!("{e:#}"));
+        }
+    }
+    let mut sounds = BTreeSet::new();
+    for d in a.sounds() {
+        for f in std::fs::read_dir(d).into_iter().flatten().flatten() {
+            let n = f.path().file_stem().unwrap_or_default().to_string_lossy().into_owned();
+            sounds.insert(n.trim_end_matches(|c: char| c.is_ascii_digit()).trim_end_matches('_').to_string());
+            sounds.insert(n);
+        }
+    }
+    let sound = |n: &str, at: &str, err: &mut BTreeSet<String>| {
+        if !sounds.is_empty() && !sounds.contains(n) {
+            err.insert(format!("{at}: Klang '{n}' gibt es nicht in cache/art/sounds"));
+        }
+    };
+    for c in a.list("cutscenes", "toml") {
+        match a.toml::<CutDesc>(&format!("cutscenes/{c}.toml")) {
+            Ok(d) => {
+                for (i, s) in d.shot.iter().enumerate() {
+                    if s.key.is_empty() && (s.time.is_none() || s.from.is_none() || s.look.is_none()) {
+                        err.insert(format!("cutscenes/{c}.toml: [[shot]] Nr. {} braucht time, from und look oder einen Flug aus key", i + 1));
+                    }
+                    if !s.key.is_empty() && s.key.iter().filter(|k| k.pos.is_some()).count() < 2 {
+                        err.insert(format!("cutscenes/{c}.toml: [[shot]] Nr. {}: key braucht mindestens zwei Punkte mit pos", i + 1));
+                    }
+                    if s.key.windows(2).any(|w| w[1].t <= w[0].t) {
+                        err.insert(format!("cutscenes/{c}.toml: [[shot]] Nr. {}: die Zeiten in key müssen aufsteigen", i + 1));
+                    }
+                }
+                for s in d.shot.iter().flat_map(|s| &s.sound) {
+                    sound(&s.name, &format!("cutscenes/{c}.toml"), &mut err);
+                }
+            }
+            Err(e) => drop(err.insert(format!("{e:#}"))),
+        }
+    }
+    let mats = match a.materials() {
+        Ok(m) => m,
+        Err(e) => {
+            err.insert(format!("{e:#}"));
+            vec![]
+        }
+    };
+    for (n, m) in &mats {
+        for l in std::iter::once(&m.a).chain(&m.b).chain(&m.c) {
+            if !a.cook.art.join(format!("textures/{}_base.png", l.set)).exists() && !a.cook.cooked.join(format!("{}.0.skt", l.set)).exists() {
+                err.insert(format!("materials.toml: Material '{n}' benutzt den Textursatz '{}', den es nicht gibt", l.set));
+            }
+        }
+    }
+    // Ohne vollständige Modelle lässt sich keine Szene starten
+    let models = match a.all_models().and_then(|m| a.load_infos(&m)) {
+        Ok(()) => true,
+        Err(e) => {
+            err.insert(format!("{e:#}"));
+            false
+        }
+    };
+    if models {
+        for (n, i) in &a.models {
+            for m in i.materials.iter().filter(|m| !mats.iter().any(|x| x.0 == **m)) {
+                err.insert(format!("Modell '{n}' braucht Material '{m}', das in materials.toml fehlt"));
+            }
+        }
+        let a = &a;
+        let runs: Vec<(Vec<String>, Vec<String>)> = a
+            .list("scenes", "toml")
+            .par_iter()
+            .map(|s| {
+                let mut played = vec![];
+                let mut run = || -> Result<()> {
+                    let mut g = Game::new(a, s, Default::default())?;
+                    for _ in 0..180 {
+                        g.tick(a, step(), [1920, 1080])?;
+                        played.extend(g.world.borrow_mut().audio.drain(..).filter_map(|c| match c {
+                            AudioCmd::Play { name, .. } | AudioCmd::Loop { name, .. } => Some(name),
+                            _ => None,
+                        }));
+                    }
+                    Ok(())
+                };
+                let e = run().err().map(|e| format!("Szene '{s}': {e:#}"));
+                (e.into_iter().collect(), played)
+            })
+            .collect();
+        for (e, p) in runs {
+            err.extend(e);
+            p.iter().for_each(|n| sound(n, "Skript", &mut err));
+        }
+    }
+    Ok(err.into_iter().collect())
+}
+
+pub struct TestResult {
+    pub bot: String,
+    pub ok: bool,
+    pub text: String,
+    pub game_secs: f32,
+    pub secs: f32,
+}
+impl TestResult {
+    pub fn line(&self) -> String {
+        format!("{}  {:<16} {:6.1} s Spielzeit in {:5.1} s   {}", if self.ok { "OK    " } else { "FEHLER" }, self.bot, self.game_secs, self.secs, self.text)
+    }
+}
+/// Testspieler ohne Bild, mehrere gleichzeitig. Kopfzeilen: `-- szene: name`, `-- zeit: Sekunden`.
+pub fn test(root: &Path, game: &str, only: Option<&str>) -> Result<Vec<TestResult>> {
+    let mut a = Assets::open(root, game)?;
+    let m = a.all_models()?;
+    a.load_infos(&m)?;
+    let bots: Vec<String> = a.list("bots", "luau").into_iter().filter(|b| only.is_none_or(|o| o == b)).collect();
+    anyhow::ensure!(!bots.is_empty(), "Kein Testspieler in {}{}", a.game.join("bots").display(), only.map_or(String::new(), |o| format!(" mit Namen '{o}'")));
+    let a = &a;
+    bots.par_iter()
+        .map(|b| {
+            let t = Instant::now();
+            let src = a.text(&format!("bots/{b}.luau"))?;
+            let head = |k: &str| src.lines().take(8).find_map(|l| l.trim().strip_prefix("--")?.trim().strip_prefix(k)?.trim().strip_prefix(':').map(|v| v.trim().to_string()));
+            let scene = head("szene").unwrap_or_else(|| a.info.start.clone());
+            let limit: f32 = head("zeit").and_then(|t| t.parse().ok()).unwrap_or(120.0);
+            let mut g = Game::new(a, &scene, Default::default())?;
+            g.set_bot(a, Some(b))?;
+            let mut secs = 0.0;
+            let (ok, text) = loop {
+                if let Err(e) = g.tick(a, step(), [1920, 1080]) {
+                    break (false, format!("{e:#}"));
+                }
+                secs += 1.0 / 60.0;
+                let mut w = g.world.borrow_mut();
+                w.audio.clear();
+                if let Some(r) = w.store.get("_test") {
+                    break (r["ok"] == json!(true), r["text"].as_str().unwrap_or("").to_string());
+                }
+                if secs > limit || t.elapsed() > Duration::from_secs(600) {
+                    break (false, format!("nach {limit:.0} s kein pass(). Zustand: {}", w.query("")["entities"].as_array().map_or(String::new(), |e| e.iter().filter(|e| e.get("animation").is_some()).map(|e| e.to_string()).collect::<Vec<_>>().join(" "))));
+                }
+            };
+            let mut text = text;
+            if !ok {
+                let p = root.join(format!("cache/tests/{b}.replay"));
+                g.replay.save(&p)?;
+                text += &format!("\n        Aufzeichnung: skald replay load {}", p.display());
+            }
+            Ok(TestResult { bot: b.clone(), ok, text, game_secs: secs, secs: t.elapsed().as_secs_f32() })
+        })
+        .collect()
+}
+
+/// `pictures.toml`: feste Ansichten, die sich nicht ungewollt ändern sollen.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Pictures {
+    picture: Vec<Picture>,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Picture {
+    name: String,
+    scene: String,
+    /// Spielzeit in Sekunden
+    #[serde(default)]
+    at: f32,
+    #[serde(default)]
+    eval: String,
+    cam: Option<Vec3>,
+    target: Option<Vec3>,
+    fov: Option<f32>,
+    /// Erlaubte Abweichung in Prozent der Fläche
+    #[serde(default = "two")]
+    limit: f32,
+    /// Höchste Zeit auf der Grafikkarte in ms, 0 = egal
+    #[serde(default)]
+    max_ms: f32,
+    /// Oberfläche mitvergleichen
+    #[serde(default)]
+    ui: bool,
+}
+fn two() -> f32 {
+    2.0
+}
+pub fn compare(root: &Path, game: &str, accept: bool, only: Option<&str>, validate: bool) -> Result<bool> {
+    let mut e = Engine::headless(root, game, None, [1280, 720], validate)?;
+    let p: Pictures = e.a.toml("pictures.toml")?;
+    let gold = e.a.game.join("pictures");
+    let mut good = true;
+    for p in p.picture.iter().filter(|p| only.is_none_or(|o| o == p.name)) {
+        let g = Game::new(&e.a, &p.scene, Default::default())?;
+        e.replace(g);
+        if !p.eval.is_empty() {
+            e.game.eval(&p.eval)?;
+        }
+        for _ in 0..((p.at * 60.0) as u32).max(1) {
+            e.tick(step())?;
+            let s = std::mem::take(&mut e.game.world.borrow_mut().stamps);
+            e.backlog.extend(s);
+        }
+        let eye = Eye { pos: p.cam, target: p.target, fov: p.fov, debug: 0 };
+        if !p.ui {
+            e.game.world.borrow_mut().ui.items.clear();
+        }
+        let img = e.settle(&eye, 40, true)?;
+        let ms: f32 = measure(&mut e, &eye, 20)?.iter().map(|x| x.1).sum();
+        let f = gold.join(format!("{}.png", p.name));
+        // Die Prüfschicht bremst, ihre Zeiten sagen nichts
+        let slow = !validate && p.max_ms > 0.0 && ms > p.max_ms;
+        let note = if slow { format!(", zu langsam: Grenze {} ms", p.max_ms) } else { String::new() };
+        good &= !slow;
+        if accept || !f.exists() {
+            img.save(&f)?;
+            println!("NEU     {:<16} {ms:5.1} ms{note}", p.name);
+            continue;
+        }
+        let old = Img::load(&f)?;
+        let (d, _, map) = old.diff(&img);
+        let bad = d * 100.0 > p.limit;
+        good &= !bad;
+        println!("{}  {:<16} {:5.2} % anders, {ms:5.1} ms{note}", if bad || slow { "FEHLER" } else { "OK    " }, p.name, d * 100.0);
+        if bad {
+            let o = root.join(format!("cache/compare/{}.png", p.name));
+            Img::sheet(&[old, img, map], 2).save(&o)?;
+            println!("        alt, neu, Unterschied: {}", o.display());
+        }
+    }
+    Ok(good)
+}
+
+/// Fertiges Spiel zusammenstellen: Programm ohne Dev-Teile, dazu nur benutzte Dateien.
+pub fn build(root: &Path, game: &str, out: Option<PathBuf>) -> Result<()> {
+    let t = Instant::now();
+    let err = check(root, game)?;
+    anyhow::ensure!(err.is_empty(), "Erst diese Fehler beheben:\n{}", err.join("\n"));
+    println!("Geprüft ({:.0} s). Baue Programm …", t.elapsed().as_secs_f32());
+    let td = root.join("target/spiel");
+    let ok = std::process::Command::new("cargo").args(["build", "--profile", "dist", "-p", "skald-cli", "--no-default-features", "--target-dir"]).arg(&td).current_dir(root).status().context("cargo nicht startbar")?;
+    anyhow::ensure!(ok.success(), "Programm ließ sich nicht bauen");
+    let mut a = Assets::open(root, game)?;
+    // Alles aufbereiten und jeden Shader übersetzen, auch wenn der Dev-Modus noch nie lief
+    let gpu = boot::gpu(None, false, root)?;
+    let mut r = boot::renderer(&gpu, root)?;
+    let models = a.all_models()?;
+    a.upload(&mut r, &models)?;
+    let dist = out.unwrap_or_else(|| root.join("dist").join(&a.info.title));
+    if dist.exists() {
+        anyhow::ensure!(dist.join("skald.pack").exists() || std::fs::read_dir(&dist)?.next().is_none(), "{} enthält fremde Dateien, lösche nichts. Anderen Ordner mit --out wählen", dist.display());
+        std::fs::remove_dir_all(&dist)?;
+    }
+    let copy = |from: &Path, to: &str| -> Result<()> {
+        let to = dist.join(to);
+        std::fs::create_dir_all(to.parent().unwrap())?;
+        std::fs::copy(from, &to).with_context(|| format!("{} kopieren", from.display()))?;
+        Ok(())
+    };
+    let exe = format!("skald{}", std::env::consts::EXE_SUFFIX);
+    copy(&td.join("dist").join(&exe), &format!("{}{}", a.info.title, std::env::consts::EXE_SUFFIX))?;
+    for (dir, exts) in [("scenes", "toml"), ("scripts", "luau"), ("anims", "toml"), ("characters", "toml"), ("cutscenes", "toml")] {
+        for n in a.list(dir, exts) {
+            copy(&a.game.join(dir).join(format!("{n}.{exts}")), &format!("games/{game}/{dir}/{n}.{exts}"))?;
+        }
+    }
+    for f in std::fs::read_dir(&a.game)?.flatten().map(|f| f.path()).filter(|f| f.extension().is_some_and(|e| e == "toml") && !f.ends_with("pictures.toml")) {
+        copy(&f, &format!("games/{game}/{}", f.file_name().unwrap().to_string_lossy()))?;
+    }
+    for f in std::fs::read_dir(root.join("shaders"))?.flatten().map(|f| f.path()) {
+        copy(&f, &format!("shaders/{}", f.file_name().unwrap().to_string_lossy()))?;
+    }
+    for f in r.pipelines.files()? {
+        copy(&f, &format!("cache/shaders/{}", f.file_name().unwrap().to_string_lossy()))?;
+    }
+    let ck = &a.cook;
+    for m in &models {
+        copy(&ck.cooked.join(format!("{m}.skm")), &format!("cache/cooked/{m}.skm"))?;
+    }
+    for s in r.res.sets.keys() {
+        for i in 0..3 {
+            copy(&ck.cooked.join(format!("{s}.{i}.skt")), &format!("cache/cooked/{s}.{i}.skt"))?;
+        }
+    }
+    for f in ["font.skt", "blue.skt"] {
+        copy(&ck.cooked.join(f), &format!("cache/cooked/{f}"))?;
+    }
+    for f in ["font.json", a.info.height.as_str(), "fire.vol"] {
+        let p = ck.art.join(f);
+        if p.exists() {
+            copy(&p, &format!("cache/cooked/{f}"))?;
+        }
+    }
+    for f in std::fs::read_dir(ck.art.join("sounds")).into_iter().flatten().flatten().map(|f| f.path()) {
+        copy(&f, &format!("cache/cooked/sounds/{}", f.file_name().unwrap().to_string_lossy()))?;
+    }
+    std::fs::write(dist.join("skald.pack"), serde_json::to_vec(&json!({"game": game}))?)?;
+    let mut all = vec![];
+    size_of_dir(&dist, &mut all);
+    all.sort();
+    let sum: u64 = all.iter().map(|x| x.0).sum();
+    println!("Fertig in {:.0} s: {} ({:.2} GB, {} Dateien)", t.elapsed().as_secs_f32(), dist.display(), sum as f64 / 1e9, all.len());
+    for (b, p) in all.iter().rev().take(5) {
+        println!("  {:6} MB  {}", b >> 20, p.strip_prefix(&dist).unwrap_or(p).display());
+    }
+    Ok(())
+}
+fn size_of_dir(d: &Path, out: &mut Vec<(u64, PathBuf)>) {
+    for e in std::fs::read_dir(d).into_iter().flatten().flatten() {
+        let p = e.path();
+        if p.is_dir() {
+            size_of_dir(&p, out);
+        } else {
+            out.push((e.metadata().map_or(0, |m| m.len()), p));
+        }
+    }
+}

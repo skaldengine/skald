@@ -1,0 +1,462 @@
+// Geometrie: Die GPU entscheidet selbst, welche Cluster sichtbar sind und in welcher Stufe.
+// 1. Chunks prüfen, 2. Cluster prüfen (Detailgrad, Blickfeld, Rückseite, Verdeckung), 3. mit Mesh-Shadern zeichnen.
+// Was im letzten Frame verdeckt war, wird nach dem ersten Zeichnen noch einmal gegen die neue Tiefe geprüft.
+#include "common.slang"
+
+struct Lists {
+    // Indirekte Befehle: [0] Cluster-Prüfung, [3] zweite Prüfung, [6] Zeichnen 1, [9] Zeichnen 2,
+    // Zähler: [12] Chunks, [13] sichtbar 1, [14] zurückgestellt, [15] sichtbar 2, [16] Dreiecke
+    uint args[32];
+};
+struct Push {
+    Frame* f;
+    Lists* l;
+    uint2* chunks;
+    uint2* visible;
+    uint2* retry;
+    uint hzb;
+    uint hzb_mips;
+    uint2 hzb_size;
+    uint phase;
+    uint base;
+};
+[[vk::push_constant]] Push pc;
+
+static const uint MAX_CHUNKS = 65535;
+static const uint MAX_CLUSTERS = 524288;
+
+float3 obj_center(Instance* i, float4 s) { return i->skinned != nullptr ? i->origin.xyz + s.xyz * i->origin.w : xform(i->m0, i->m1, i->m2, s.xyz); }
+/// Figuren können sich strecken und drehen: großzügigere Hülle
+float slack(Instance* i, Mesh* m) { return i->skinned != nullptr ? m->sphere.w * i->scale * 1.2 : 0; }
+
+/// Projizierter Fehler in Pixeln, konservativ aus dem nächsten Punkt der Hüllkugel
+float err_px(Instance* i, float4 sphere, float err) {
+    float3 c = obj_center(i, sphere);
+    float d = max(length(c - pc.f->cam) - sphere.w * i->scale, pc.f->near);
+    return err * i->scale * pc.f->lod_px * i->lod_bias / d;
+}
+bool in_frustum(float3 c, float r) {
+    for (int k = 0; k < 5; k++) if (dot(pc.f->frustum[k].xyz, c) + pc.f->frustum[k].w < -r) return false;
+    return true;
+}
+
+[shader("compute")] [numthreads(1, 1, 1)]
+void reset(uint3 id: SV_DispatchThreadID) {
+    for (int i = 0; i < 32; i++) pc.l->args[i] = 0;
+    pc.l->args[1] = pc.l->args[2] = 1;
+    pc.l->args[4] = pc.l->args[5] = 1;
+    pc.l->args[8] = 1; pc.l->args[11] = 1;
+}
+
+[shader("compute")] [numthreads(16, 1, 1)]
+void cull_instances(uint3 id: SV_DispatchThreadID) {
+    if (id.x >= pc.f->instance_count) return;
+    Instance* i = pc.f->instances + id.x;
+    Mesh* m = pc.f->meshes + i->mesh;
+    float more = slack(i, m);
+    if (!in_frustum(obj_center(i, m->sphere), m->sphere.w * i->scale + more)) return;
+    for (uint k = 0; k < m->chunk_count; k++) {
+        Chunk* c = m->chunks + k;
+        float3 wc = obj_center(i, c->sphere); float r = c->sphere.w * i->scale;
+        float d = length(wc - pc.f->cam), e = i->scale * pc.f->lod_px * i->lod_bias;
+        // Kein Cluster darin kann passen: alles zu grob oder alles feiner als nötig
+        if (i->skinned != nullptr) { if (c->min_error > i->lod_error || c->max_parent <= i->lod_error) continue; }
+        else if (c->min_error * e / (d + r) > 1 || (c->max_parent < 1e30 && c->max_parent * e / max(d - r, pc.f->near) <= 1)) continue;
+        if (!in_frustum(wc, r + more)) continue;
+        uint at; InterlockedAdd(pc.l->args[12], 1, at);
+        if (at >= MAX_CHUNKS) return;
+        pc.chunks[at] = uint2(id.x, k);
+        InterlockedMax(pc.l->args[0], at + 1);
+    }
+}
+
+/// true = verdeckt. Prüft die Hüllkugel gegen die Tiefenpyramide (kleinster Wert = am weitesten weg).
+bool occluded(float3 c, float r, bool prev) {
+    float4x4 vp = prev ? pc.f->vp_prev : pc.f->vp_clean;
+    float3 cam = prev ? pc.f->cam_prev : pc.f->cam;
+    float3 d = c - cam; float dist = length(d);
+    if (dist <= r * 1.05 + pc.f->near) return false;
+    float4 q = mul(vp, float4(c, 1));
+    if (q.w <= r) return false;
+    float2 uv = q.xy / q.w * .5 + .5;
+    float2 ext = r / sqrt(max(q.w * q.w - r * r, 1e-6)) * float2(length(float3(vp[0].xyz)), length(float3(vp[1].xyz))) * .5;
+    float2 lo = saturate(uv - ext), hi = saturate(uv + ext);
+    if (any(hi <= lo)) return false;
+    float2 px = (hi - lo) * float2(pc.hzb_size);
+    float mip = ceil(log2(max(max(px.x, px.y), 1)));
+    if (mip >= pc.hzb_mips) return false;
+    Texture2D<float4> h = T2[pc.hzb];
+    float z = min(min(h.SampleLevel(S_MIN, lo, mip).x, h.SampleLevel(S_MIN, hi, mip).x),
+                  min(h.SampleLevel(S_MIN, float2(lo.x, hi.y), mip).x, h.SampleLevel(S_MIN, float2(hi.x, lo.y), mip).x));
+    return pc.f->near / max(q.w - r, pc.f->near) < z;
+}
+void emit(uint2 v, uint tris, bool second) {
+    uint at; InterlockedAdd(pc.l->args[second ? 15 : 13], 1, at);
+    uint total = second ? at + pc.l->args[13] : at;
+    if (total >= MAX_CLUSTERS) return;
+    pc.visible[total] = v;
+    uint a = second ? 9 : 6;
+    InterlockedMax(pc.l->args[a], min(at + 1, 256u));
+    InterlockedMax(pc.l->args[a + 1], at / 256 + 1);
+    InterlockedAdd(pc.l->args[16], tris);
+}
+
+[shader("compute")] [numthreads(64, 1, 1)]
+void cull_clusters(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
+    uint2 w = pc.chunks[g.x];
+    Instance* i = pc.f->instances + w.x;
+    Mesh* m = pc.f->meshes + i->mesh;
+    Chunk* k = m->chunks + w.y;
+    if (t >= k->count) return;
+    uint ci = k->first + t;
+    Cluster* c = m->clusters + ci;
+    if (i->skinned != nullptr) { if (c->lod_error > i->lod_error || c->parent_error <= i->lod_error) return; }
+    else if (err_px(i, c->lod_sphere, c->lod_error) > 1) return;
+    else if (c->parent_error < 1e30 && err_px(i, c->parent_sphere, c->parent_error) <= 1) return;
+    uint tris = c->counts >> 8 & 0xff;
+    bool soft = i->skinned != nullptr || (i->flags & (I_TERRAIN | I_WIND)) != 0;
+    float3 wc = obj_center(i, c->sphere); float r = c->sphere.w * i->scale;
+    if (i->skinned != nullptr) { emit(uint2(w.x, ci), tris, false); return; }
+    r += soft ? .25 : 0;
+    if (!in_frustum(wc, r)) return;
+    if (!soft && (pc.f->materials[i->materials[c->counts >> 16]].flags & M_TWO_SIDED) == 0) {
+        int4 q = (int4(uint4(c->cone, c->cone >> 8, c->cone >> 16, c->cone >> 24) & 255) ^ 128) - 128;
+        // 127 = keine gemeinsame Richtung. Achse wäre dann 0 und der Vergleich mit NaN je nach Treiber verschieden.
+        float3 ax = normalize(float3(.00001, 0, 0) + float3(dot(i->m0.xyz, float3(q.xyz)), dot(i->m1.xyz, float3(q.xyz)), dot(i->m2.xyz, float3(q.xyz))));
+        float3 v = wc - pc.f->cam;
+        if (q.w < 127 && dot(v, ax) >= q.w / 127.0 * length(v) + r) return;
+    }
+    if (pc.f->reset == 0) {
+        float3 pw = xform(i->p0, i->p1, i->p2, c->sphere.xyz);
+        if (occluded(pw, r, true)) {
+            uint at; InterlockedAdd(pc.l->args[14], 1, at);
+            if (at < MAX_CLUSTERS) { pc.retry[at] = uint2(w.x, ci); InterlockedMax(pc.l->args[3], at / 64 + 1); }
+            return;
+        }
+    }
+    emit(uint2(w.x, ci), tris, false);
+}
+
+[shader("compute")] [numthreads(64, 1, 1)]
+void cull_again(uint3 id: SV_DispatchThreadID) {
+    if (id.x >= min(pc.l->args[14], MAX_CLUSTERS)) return;
+    uint2 v = pc.retry[id.x];
+    Instance* i = pc.f->instances + v.x;
+    Cluster* c = (pc.f->meshes + i->mesh)->clusters + v.y;
+    float r = c->sphere.w * i->scale + ((i->flags & (I_TERRAIN | I_WIND)) != 0 ? .25 : 0);
+    if (!occluded(obj_center(i, c->sphere), r, false)) emit(v, c->counts >> 8 & 0xff, true);
+}
+
+// ---------------------------------------------------------------- Mesh-Shader
+struct VOut {
+    float4 pos: SV_Position;
+    [[vk::location(0)]] float3 world: WORLD;
+    [[vk::location(1)]] float3 normal: NORMAL;
+    [[vk::location(2)]] float4 tangent: TANGENT;
+    [[vk::location(3)]] float2 uv: UV;
+    [[vk::location(4)]] float4 color: COLOR;
+    [[vk::location(5)]] nointerpolation float3 shift: SHIFT; // Weg seit dem letzten Bild, in der Welt. Bewusst ohne Verlauf: interpoliert kommt er auf Intel an Kanten falsch an, dann verliert die Glättung dort ihr Gedächtnis
+    [[vk::location(7)]] float3 local: LOCAL;
+    [[vk::location(8)]] nointerpolation uint2 ids: IDS;
+    [[vk::location(9)]] float3 rest: REST;       // Normale im Ruhezustand: wählt bei Figuren die Projektionsachsen
+    [[vk::location(10)]] float3 rest_t: REST_T;
+};
+float3 wind(Frame* f, float3 w, float amount, float t) {
+    if (amount <= 0) return 0;
+    float g = vnoise(float3(w.xz * .22 - t * float2(.9, .35), t * .25)) * 2 - .35;
+    float s = sin(t * 2.3 + w.x * 1.7 + w.z * 1.1) * .35 + sin(t * 5.1 + w.x * 4.1 + w.y * 3.3) * .16;
+    return float3(.9, -.10, .4) * (g + s) * amount * f->wind;
+}
+
+[shader("mesh")] [outputtopology("triangle")] [numthreads(64, 1, 1)]
+void ms(uint3 g: SV_GroupID, uint t: SV_GroupIndex, out OutputVertices<VOut, 64> verts, out OutputIndices<uint3, 124> tris) {
+    uint n = g.y * 256 + g.x;
+    bool second = pc.phase != 0;
+    uint count = second ? pc.l->args[15] : pc.l->args[13];
+    if (n >= count || n + (second ? pc.l->args[13] : 0) >= MAX_CLUSTERS) { SetMeshOutputCounts(0, 0); return; }
+    uint2 v = pc.visible[n + (second ? pc.l->args[13] : 0)];
+    Frame* f = pc.f;
+    Instance* i = f->instances + v.x;
+    Mesh* m = f->meshes + i->mesh;
+    Cluster* c = m->clusters + v.y;
+    uint nv = c->counts & 0xff, nt = c->counts >> 8 & 0xff;
+    SetMeshOutputCounts(nv, nt);
+    if (t < nv) {
+        uint vi = m->cverts[c->vert_off + t];
+        Vertex a = m->verts[vi];
+        float3 p = a.pos, pp = a.pos; uint nn = a.normal, tt = a.tangent;
+        if (i->skinned != nullptr) { SkinnedVertex s = i->skinned[vi]; p = s.pos; pp = s.prev; nn = s.normal; tt = s.tangent; }
+        VOut o;
+        o.color = unpack_u8(a.color);
+        o.local = a.pos; o.rest = unpack_n(a.normal); o.rest_t = unpack_n(a.tangent & ~1u);
+        float3 w = xform(i->m0, i->m1, i->m2, p), wp = xform(i->p0, i->p1, i->p2, pp);
+        o.normal = xform_n(i->m0, i->m1, i->m2, unpack_n(nn));
+        float3 tg = unpack_n(tt & ~1u);
+        o.tangent = float4(normalize(float3(dot(i->m0.xyz, tg), dot(i->m1.xyz, tg), dot(i->m2.xyz, tg))), (tt & 1) != 0 ? -1 : 1);
+        if ((i->flags & I_WIND) != 0) { w += wind(f, w, o.color.a, f->time); wp += wind(f, wp, o.color.a, f->time - f->dt); }
+        if ((i->flags & I_TERRAIN) != 0) { float d = trail(f, w.xz).x; w.y -= d; wp.y -= d; }
+        o.world = w;
+        o.pos = mul(f->vp, float4(w, 1));
+        o.shift = wp - w;
+        o.uv = a.uv;
+        o.ids = uint2(v.x, i->materials[c->counts >> 16]);
+        verts[t] = o;
+    }
+    // 124 Dreiecke auf 64 Aufrufe verteilt
+    for (uint k = t; k < nt; k += 64) { uint w = m->ctris[c->tri_off + k]; tris[k] = uint3(w & 255, w >> 8 & 255, w >> 16 & 255); }
+}
+
+// ---------------------------------------------------------------- Oberflächen
+struct Surf { float3 base; float height; float3 n; float ao, rough, metal, mask; };
+
+struct Proj { float2 uv; float2 dx, dy; };
+Surf fetch(Layer l, float2 uv, float2 dx, float2 dy) {
+    Surf s;
+    float4 b = T2[NonUniformResourceIndex(l.base)].SampleGrad(S_ANISO, uv, dx, dy);
+    float2 e = T2[NonUniformResourceIndex(l.norm)].SampleGrad(S_ANISO, uv, dx, dy).xy * 2 - 1;
+    float4 o = T2[NonUniformResourceIndex(l.orm)].SampleGrad(S_ANISO, uv, dx, dy);
+    s.base = b.rgb * l.tint.rgb; s.height = b.a;
+    s.n = float3(e * l.bump, sqrt(saturate(1 - dot(e, e))));
+    s.ao = o.r; s.rough = o.g * l.rough; s.metal = o.b * l.metal; s.mask = o.a;
+    return s;
+}
+/// Echte Tiefe in der Textur: Sehstrahl durch das Höhenfeld verfolgen
+float2 parallax(Layer l, float2 uv, float2 dx, float2 dy, float3 v, float dist) {
+    float k = l.pom * l.tile * smoothstep(14, 5, dist);
+    if (k <= 0) return uv;
+    int n = int(lerp(20, 7, saturate(v.z)));
+    float2 step = -v.xy / max(v.z, .22) * k / n; float h = 1, dh = 1.0 / n; float2 p = uv; float last = 1;
+    float lod = max(0, .5 * log2(max(dot(dx, dx), dot(dy, dy)) * 4194304.0));
+    for (int i = 0; i < n; i++) {
+        float t = T2[NonUniformResourceIndex(l.base)].SampleLevel(S_REPEAT, p, lod).a;
+        if (t >= h) { float w = (t - h) / max((t - h) + (h + dh - last), 1e-4); return p - step * w; }
+        last = t; p += step; h -= dh;
+    }
+    return p;
+}
+/// Projektion entlang der beiden stärksten Achsen: keine UV-Nähte, halb so teuer wie drei Achsen
+Surf biplanar(Layer l, float3 p, float3 n, float3 dpx, float3 dpy) {
+    float3 a = abs(n);
+    int3 ma = a.x > a.y && a.x > a.z ? int3(0, 1, 2) : a.y > a.z ? int3(1, 0, 2) : int3(2, 0, 1);
+    int3 mi = a.x < a.y && a.x < a.z ? int3(0, 1, 2) : a.y < a.z ? int3(1, 0, 2) : int3(2, 0, 1);
+    int3 me = 3 - mi - ma;
+    Surf s = fetch(l, float2(p[ma.y], p[ma.z]) * l.tile, float2(dpx[ma.y], dpx[ma.z]) * l.tile, float2(dpy[ma.y], dpy[ma.z]) * l.tile);
+    Surf t = fetch(l, float2(p[me.y], p[me.z]) * l.tile + .37, float2(dpx[me.y], dpx[me.z]) * l.tile, float2(dpy[me.y], dpy[me.z]) * l.tile);
+    float2 w = saturate((float2(a[ma.x], a[me.x]) - .5773) / (1 - .5773));
+    w = pow(w, 1.0 / 1.5) + 1e-4;
+    // Höhe entscheidet mit, dadurch greifen die Flächen ineinander statt zu verschwimmen
+    float hs = s.height + w.x * 2, ht = t.height + w.y * 2, mx = max(hs, ht) - .25;
+    w = max(float2(hs, ht) - mx, 0); w /= w.x + w.y;
+    // Tangenten-Normalen in die jeweilige Ebene drehen
+    float3 ns = 0, nt = 0;
+    ns[ma.y] = s.n.x; ns[ma.z] = s.n.y; nt[me.y] = t.n.x; nt[me.z] = t.n.y;
+    Surf o;
+    o.base = s.base * w.x + t.base * w.y; o.height = s.height * w.x + t.height * w.y;
+    o.n = normalize(n + ns * w.x + nt * w.y);
+    o.ao = s.ao * w.x + t.ao * w.y; o.rough = s.rough * w.x + t.rough * w.y; o.metal = s.metal * w.x + t.metal * w.y; o.mask = s.mask * w.x + t.mask * w.y;
+    return o;
+}
+/// Materiallage ohne UV: Projektion im Ruhezustand, dazu feine Struktur aus der Nähe und große Flecken aus der Ferne
+Surf project(Layer l, uint flags, VOut v, Instance* i, float3 n, float3 t, float3 b, float3 dx, float3 dy, float dist) {
+    float3 r = normalize(v.rest), p = v.local; float3x3 F = float3x3(1, 0, 0, 0, 1, 0, 0, 0, 1);
+    bool grain = (flags & M_GRAIN) != 0 && v.uv.x > 1.5;
+    if (grain) {
+        // Holz: Achsen so drehen, dass die Fasern am Balken entlanglaufen. Nachbarbalken bekommen andere Stellen der Textur.
+        float3 g = normalize(oct_dec(v.uv - 3)), a = normalize(cross(g, abs(g.y) > .8 ? float3(1, 0, 0) : float3(0, 1, 0)));
+        F = float3x3(a, cross(g, a), g); p = mul(F, p); dx = mul(F, dx); dy = mul(F, dy); r = mul(F, r);
+    }
+    Surf s = biplanar(l, p, r, dx, dy);
+    if (grain) s.base *= lerp(1, .62, smoothstep(.6, .9, abs(r.z)));
+    float near = smoothstep(5, 1.4, dist * l.tile) * l.tint.a;
+    if (near > .02) {
+        // Derselbe Satz noch einmal viel feiner: Poren und Krümel, wo die Grundlage unscharf würde
+        Layer q = l; q.tile = l.tile * 5.3; q.bump = l.bump * .75;
+        Surf d = biplanar(q, p + 3.7, r, dx, dy);
+        s.n = normalize(s.n + (d.n - r) * near * .8);
+        s.base *= lerp(1, .72 + .56 * d.height, near * .7); s.ao *= lerp(1, d.ao, near * .6); s.rough = saturate(s.rough + (d.rough - s.rough) * near * .3);
+    }
+    if (l.tint.a > 0) { float big = fbm3(p * l.tile * .31 + 5, 3); s.base *= 1 + (big - .5) * .55 * l.tint.a; s.rough = saturate(s.rough + (big - .5) * .16 * l.tint.a); }
+    if (grain) { s.n = mul(s.n, F); r = mul(r, F); }
+    if (i->skinned != nullptr) {
+        // Aus dem Ruhezustand in die Haltung drehen
+        float3 rt = normalize(v.rest_t - r * dot(r, v.rest_t)), rb = cross(r, rt); float s3 = v.tangent.w;
+        s.n = normalize(t * dot(s.n, rt) + b * s3 * dot(s.n, rb) + n * dot(s.n, r));
+    } else s.n = normalize(float3(dot(i->m0.xyz, s.n), dot(i->m1.xyz, s.n), dot(i->m2.xyz, s.n)));
+    return s;
+}
+Surf mix_surf(Surf a, Surf b, float t) {
+    Surf o; o.base = lerp(a.base, b.base, t); o.height = lerp(a.height, b.height, t); o.n = normalize(lerp(a.n, b.n, t));
+    o.ao = lerp(a.ao, b.ao, t); o.rough = lerp(a.rough, b.rough, t); o.metal = lerp(a.metal, b.metal, t); o.mask = lerp(a.mask, b.mask, t); return o;
+}
+/// Übergang nach Höhe: Schnee füllt zuerst Fugen, Gold bleibt auf Kanten stehen
+float height_blend(float ha, float hb, float t, float sharp) { return saturate((t * 2 - 1 + (hb - ha) * (1 - abs(t * 2 - 1))) * sharp * .5 + .5); }
+
+struct GOut {
+    float4 albedo: SV_Target0;   // rgb, Verdeckung
+    float4 normal: SV_Target1;   // Oktaeder
+    float4 material: SV_Target2; // Rauheit, Metall, Durchscheinen, Sonderform
+    float2 motion: SV_Target3;
+    float4 emissive: SV_Target4;
+};
+
+[shader("fragment")]
+GOut fs(VOut v, bool front: SV_IsFrontFace) {
+    Frame* f = pc.f;
+    Instance* i = f->instances + v.ids.x;
+    Material m = f->materials[v.ids.y];
+    // Verworfen wird erst ganz am Ende: Der Intel-Compiler verschiebt sonst das Auslesen von Eckwerten hinter das discard, wo sie auf schmalen Dreiecken Müll sind
+    bool weg = false;
+    if (i->dissolve > 0) {
+        float d = fbm3(v.local * 26, 4) * 1.15;
+        if (d < i->dissolve) weg = true;
+    }
+    // Was zwischen Kamera und Spielfigur steht, wird aufgelöst statt sie zu verdecken
+    if (f->see_through > 0 && i->skinned == nullptr && (i->flags & I_TERRAIN) == 0) {
+        float3 fw = -f->view[2].xyz, o = v.world - f->cam; float along = dot(o, fw), side = length(o - fw * along);
+        float gone = smoothstep(1.15, .55, side) * smoothstep(f->see_through - .8, f->see_through - 1.3, along) * .94;
+        gone = max(gone, !front && (m.flags & M_TWO_SIDED) == 0 && along < 6 ? 1 : smoothstep(1.5, .8, length(o))); // nie von innen in eine Mauer sehen
+        if (gone > 0 && frac(52.9829189 * frac(dot(v.pos.xy + 5.588238 * (f->number % 8), float2(.06711056, .00583715)))) < gone) weg = true;
+    }
+    float3 dpx = ddx(v.world), dpy = ddy(v.world);
+    float3 ng = normalize(cross(dpy, dpx));
+    float3 n = normalize(v.normal);
+    float3 view = f->cam - v.world; float dist = length(view); view /= dist;
+    if (dot(ng, view) < 0) ng = -ng;
+    if ((m.flags & M_TWO_SIDED) != 0 && !front) n = -n;
+    float bias = exp2(f->mip_bias);
+    float3 lpx = ddx(v.local) * bias, lpy = ddy(v.local) * bias;
+    float3 t = normalize(v.tangent.xyz - n * dot(n, v.tangent.xyz)), b = cross(n, t) * v.tangent.w;
+    float2 ux = ddx(v.uv) * bias, uy = ddy(v.uv) * bias;
+    float3 emissive = 0;
+    float sparkle = 0, sss = m.sss, special = 0;
+    Surf s;
+
+    if ((m.flags & M_TERRAIN) != 0) {
+        // Boden: Neuschnee → festgetretener Schnee → Erde → Asche, nach Höhe verzahnt
+        float2 p = v.world.xz; float2 tr = trail(f, p);
+        float e = .035; float2 g = float2(trail(f, p + float2(e, 0)).x - trail(f, p - float2(e, 0)).x, trail(f, p + float2(0, e)).x - trail(f, p - float2(0, e)).x) / (2 * e);
+        n = normalize(n + float3(g.x, 0, g.y));
+        float2 px = dpx.xz * bias, py = dpy.xz * bias;
+        float3 vt = float3(view.x, view.z, view.y);
+        float2 uv = parallax(m.a, p * m.a.tile, px * m.a.tile, py * m.a.tile, vt, dist);
+        // Zweite, gedrehte Lage gegen sichtbare Wiederholung
+        float mv = smoothstep(.38, .62, fbm3(float3(p * .23, 3), 3));
+        Surf s1 = fetch(m.a, uv, px * m.a.tile, py * m.a.tile);
+        float2x2 R = float2x2(.819, -.574, .574, .819);
+        Surf s2 = fetch(m.a, mul(R, uv) * .73 + .31, mul(R, px) * m.a.tile * .73, mul(R, py) * m.a.tile * .73);
+        s2.n.xy = mul(transpose(R), s2.n.xy);
+        s = mix_surf(s1, s2, mv); s.n = normalize(s.n);
+        s.base *= .94 + .12 * fbm3(float3(p * .9, 9), 2);
+        sparkle = m.sparkle * s.mask; sss = m.sss;
+        Layer pk; pk.base = f->packed_base; pk.norm = f->packed_norm; pk.orm = f->packed_orm; pk.tile = .62; pk.tint = 1; pk.rough = 1; pk.metal = 0; pk.bump = 1; pk.pom = 0;
+        float pack = max(tr.y, v.color.b);
+        if (pack > .01) { Surf q = fetch(pk, p * pk.tile, px * pk.tile, py * pk.tile); float k = height_blend(s.height, q.height, pack * .85, 3); s = mix_surf(s, q, k); sparkle *= 1 - k * .7; }
+        if (v.color.g > .01) {
+            float2 up = parallax(m.b, p * m.b.tile, px * m.b.tile, py * m.b.tile, vt, dist);
+            Surf q = fetch(m.b, up, px * m.b.tile, py * m.b.tile); float k = height_blend(s.height * .7 + .3, q.height, v.color.g, 4);
+            // Am Rand taut der Schnee: dunkler und nasser
+            float wet = saturate(v.color.g * 2.2) * (1 - k); s.base *= lerp(float3(1), float3(.62, .70, .80), wet); s.rough = lerp(s.rough, .22, wet * .8);
+            s = mix_surf(s, q, k); sss *= 1 - k; sparkle *= 1 - k;
+            if (v.color.a > 0) { float gl = q.mask * k * v.color.a * (.55 + .45 * sin(f->time * 1.7 + vnoise(float3(p * 9, f->time * .5)) * 9)); emissive += float3(9, 1.9, .16) * gl * i->glow; }
+        }
+        s.n = normalize(s.n);
+        // Ebene xz: Tangente x, Bitangente z
+        float3 tx = normalize(float3(1, 0, 0) - n * n.x), bz = cross(tx, n);
+        s.n = normalize(tx * s.n.x + bz * s.n.y + n * s.n.z);
+        // Steile Stellen: Fels bricht durch, auf seinen Absätzen bleibt Schnee liegen
+        float steep = m.c.tile > 0 ? smoothstep(.86, .60, n.y + (fbm3(v.world * .55, 3) - .5) * .22) : 0;
+        if (steep > .01) {
+            Surf q = biplanar(m.c, v.world, n, dpx * bias, dpy * bias);
+            float ledge = smoothstep(.62, .80, q.n.y + (q.height - .5) * -.3);
+            float k = height_blend(s.height, q.height, steep, 3) * (1 - ledge * .92);
+            s = mix_surf(s, q, k); sss *= 1 - k; sparkle *= 1 - k;
+        }
+        s.ao *= v.color.r;
+    } else {
+        if ((m.flags & M_UV_A) != 0) {
+            float3 vt = float3(dot(view, t), dot(view, b), dot(view, n));
+            float2 uv = m.a.pom > 0 ? parallax(m.a, v.uv * m.a.tile, ux * m.a.tile, uy * m.a.tile, vt, dist) : v.uv * m.a.tile;
+            s = fetch(m.a, uv, ux * m.a.tile, uy * m.a.tile);
+            s.n = normalize(t * s.n.x + b * s.n.y + n * s.n.z);
+        } else {
+            s = project(m.a, m.flags, v, i, n, t, b, lpx, lpy, dist);
+        }
+        if ((m.flags & M_LAYER_B) != 0 && v.color.a > .004) {
+            Surf q;
+            if ((m.flags & M_UV_B) != 0) { q = fetch(m.b, v.uv * m.b.tile, ux * m.b.tile, uy * m.b.tile); q.n = normalize(t * q.n.x + b * q.n.y + n * q.n.z); }
+            else q = project(m.b, 0, v, i, n, t, b, lpx, lpy, dist);
+            s = mix_surf(s, q, height_blend(s.height, q.height, v.color.a, m.blend_sharp));
+        }
+        if (m.folds > 0 && dist < 26) {
+            // Knitterfalten: flach verlaufende Grate, an Bund und Beugen dichter
+            float3 q = v.rest_t * 0 + v.local * float3(1, .62, 1) * 7.5; q += (vnoise(q * .5) - .5) * 2.4; float e = .09;
+            #define KNICK(o) (abs(vnoise(q + (o)) - .5) * 1.4 + abs(vnoise((q + (o)) * 2.3 + 9) - .5) * .55)
+            float k0 = KNICK(float3(0)); float3 g = float3(KNICK(float3(e, 0, 0)), KNICK(float3(0, e, 0)), KNICK(float3(0, 0, e))) - k0; g /= e; float str = m.folds * .55 * smoothstep(26, 12, dist);
+            float3 rn = normalize(v.rest); g -= rn * dot(g, rn);
+            if (i->skinned != nullptr) { float3 rt = normalize(v.rest_t - rn * dot(rn, v.rest_t)), rb = cross(rn, rt); g = t * dot(g, rt) + b * v.tangent.w * dot(g, rb); } else g = float3(dot(i->m0.xyz, g), dot(i->m1.xyz, g), dot(i->m2.xyz, g));
+            s.n = normalize(s.n - g * str); s.ao *= lerp(1, saturate(.45 + k0 * 1.5), str); s.base *= lerp(1, .62 + k0 * .95, str);
+            // Verblichen, geflickt, unten nass und schmutzig
+            float fl = fbm3(v.local * 3.1 + 40, 4); s.base *= lerp(float3(.70, .68, .66), float3(1.16, 1.14, 1.10), fl); if (i->skinned != nullptr) { float hem = smoothstep(.62, .12, v.local.y + (fl - .5) * .5); s.base = lerp(s.base, s.base * float3(.38, .34, .30), hem * .8); s.rough = lerp(s.rough, .55, hem * .5); }
+        }
+        if (m.wear > 0) {
+            // Gebrauchsspuren: Dreck in den Winkeln, Wasserläufe unter dem Schnee, blank geriebene Kanten, Flecken
+            float w1 = fbm3(v.local * 1.9 + 11, 4), w2 = fbm3(v.local * 8.5 + 3, 3);
+            float dirt = saturate((1 - v.color.r) * 1.7 + (w1 - .54) * 1.7) * m.wear, edge = saturate((v.color.b - .66) * 2.6 + (w2 - .5) * .5) * m.wear;
+            float run = smoothstep(.50, .72, fbm3(v.local * float3(7, .55, 7), 3) + (w1 - .5) * .3) * smoothstep(.5, .2, abs(n.y)) * m.wear;
+            s.base *= lerp(float3(1), float3(.42, .37, .32), dirt * .85); s.base *= lerp(1, .58, run * .8); s.base = lerp(s.base, s.base * 1.45 + .012, edge * .7);
+            s.rough = saturate(s.rough + dirt * .16 - run * .30 - edge * .08 + (w2 - .5) * .22 * m.wear);
+        }
+        s.ao *= v.color.r;
+        s.base *= lerp(.82, 1.18, v.color.b) * lerp(float3(1), i->tint.rgb, i->tint.a) * lerp(.92, 1.08, i->variation);
+        if ((m.flags & M_RUNES) != 0) {
+            // Gravur: Maske steckt im zweiten Satz, Glühen läuft die Klinge entlang
+            float4 e = T2[NonUniformResourceIndex(m.b.base)].SampleGrad(S_ANISO, v.uv, ux, uy);
+            s.base = lerp(s.base, float3(.95, .66, .28), e.r); s.metal = lerp(s.metal, 1, e.r); s.rough = lerp(s.rough, .22, e.r);
+            s.base = lerp(s.base, float3(.02), e.b * .8); s.rough = lerp(s.rough, .6, e.b * .7);
+            float run = saturate(i->glow * 1.6 - v.uv.x * .6);
+            float pul = .75 + .25 * sin(f->time * 2.4 - v.uv.x * 14);
+            emissive += float3(.10, .62, 1.7) * e.g * run * pul * 16;
+        }
+        if ((m.flags & M_EMBER) != 0) {
+            float e = pow(saturate(fbm3(v.local * 60 + float3(0, f->time * .25, 0), 4) * 1.9 - .55), 2) * v.color.b;
+            emissive += float3(8, 1.55, .12) * e * i->glow * 2.4;
+        }
+        emissive += m.emissive * i->glow * (m.glow_mask < 0 ? sq(v.color.b) : lerp(1, s.mask, m.glow_mask));
+        // Automatischer Schnee auf allem, was nach oben zeigt
+        float cover = i->snow * m.snow_scale;
+        if (cover > 0 && (m.flags & M_NO_SNOW) == 0) {
+            float3 sp = i->skinned != nullptr ? v.local : v.world; float2 p = sp.xz;
+            float up = lerp(n.y, s.n.y, .35) + (s.height - .5) * -.25 + (fbm3(sp * 5, 3) - .5) * .55 + (v.color.r - 1) * .4;
+            float k = smoothstep(1.02 - cover * .85, 1.22 - cover * .85, up);
+            // Grün ab 5/255: Schnee erzwungen. Darunter 0–4/255: unter einem Dach, dort bleibt es schneefrei
+            k = v.color.g < .0177 ? k * saturate(1 - v.color.g * 63.75) : max(k, v.color.g);
+            if (k > .003) {
+                Layer sl; sl.base = f->snow_base; sl.norm = f->snow_norm; sl.orm = f->snow_orm; sl.tile = .9; sl.tint = 1; sl.rough = 1; sl.metal = 0; sl.bump = 1; sl.pom = 0;
+                Surf q = fetch(sl, p * sl.tile, dpx.xz * bias * sl.tile, dpy.xz * bias * sl.tile);
+                q.n = normalize(n + float3(q.n.x, 0, q.n.y) * .7);
+                k = height_blend(s.height, q.height, k, 3); sparkle = q.mask * k; s = mix_surf(s, q, k); sss = max(sss * (1 - k), .55 * k); emissive *= 1 - k;
+            }
+        }
+        if ((m.flags & M_CLOTH) != 0) special = 1;
+        if ((m.flags & M_GEM) != 0) {
+            // Edelstein: gebrochene Farbtiefe und innere Flächen
+            float3 r = refract(-view, s.n, 1 / 1.7); float3 q = v.local * 420 + r * 3.1; float c = vnoise(q) * .6 + vnoise(q * 2.3) * .4;
+            s.base = lerp(float3(.004, .10, .13), float3(.02, .42, .40), c); s.rough = .03; s.metal = 0;
+            emissive += float3(.02, .55, .62) * pow(c, 3) * (1.2 + 5 * i->glow);
+        }
+    }
+    // Normalen dürfen nicht hinter die Fläche zeigen
+    float nv = dot(s.n, view); if (nv < .02) s.n = normalize(s.n + view * (.02 - nv));
+    if (sparkle > 0) sparkle *= smoothstep(16, 2, dist);
+
+    GOut o;
+    o.albedo = float4(saturate(s.base), saturate(s.ao));
+    o.normal = float4(oct_enc(s.n) * .5 + .5, oct_enc(ng) * .5 + .5);
+    // Sonderform: 0 normal, .25 Stoff, .5–1 Glitzern
+    o.material = float4(clamp(s.rough, .035, 1), saturate(s.metal), saturate(sss), sparkle > 0 ? .5 + .5 * saturate(sparkle) : special * .25);
+    float2 ndc = v.pos.xy * f->res_inv * 2 - 1; float4 pc0 = mul(f->vp_prev, float4(v.world + v.shift, 1)); o.motion = (pc0.xy / pc0.w - (ndc - f->jitter * 2 * f->res_inv)) * .5;
+    o.emissive = float4(emissive, 0);
+    if (weg) discard;
+    return o;
+}
+

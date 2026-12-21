@@ -1,0 +1,16 @@
+[[shot]]
+time = 6
+from = [1.6, 1.3, -2.6]
+to = [2.2, 1.6, -3.4]
+look = "held:head"
+fov = 36
+aperture = 0.5
+event = "abgang"
+line = [{ who = "Wanderer", text = "Schlaf jetzt. Ich übernehme.", t = 2.0 }]
+[[shot]]
+time = 9
+from = [6, 2.2, 15]
+to = [9, 6.5, 21]
+look = [0, 1.2, 0]
+look_to = [0, 5, -20]
+fov = 48

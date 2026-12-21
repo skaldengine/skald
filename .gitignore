@@ -1,0 +1,8 @@
+/target
+/tools
+/cache
+*.log
+__pycache__/
+*.pyc
+/dist
+.vscode/

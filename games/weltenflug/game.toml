@@ -1,0 +1,4 @@
+title = "Weltenflug"
+start = "weltenflug"
+height = "tal.hgt"
+preload = ["handlaterne", "buendel", "stab", "rabe"]

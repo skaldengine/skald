@@ -1,0 +1,285 @@
+//! Dateien finden, bei Bedarf aufbereiten und auf die Grafikkarte laden.
+//! Quellen liegen in `cache/art` (aus Skripten erzeugt), Aufbereitetes in `cache/cooked`.
+use anyhow::{Context, Result, bail};
+use rayon::prelude::*;
+use serde::Deserialize;
+use skald_asset::{Format, Mesh, MeshInfo, RawMesh, Texture, cook_set, cook_single, volume};
+use skald_render::{LOAD, MaterialDesc, Renderer};
+use std::{
+    collections::{BTreeMap, BTreeSet, HashMap},
+    path::{Path, PathBuf},
+    sync::Arc,
+    time::{Instant, UNIX_EPOCH},
+};
+
+/// `game.toml`
+#[derive(Clone, Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct GameInfo {
+    pub title: String,
+    /// Szene beim Start
+    pub start: String,
+    #[serde(default = "sixty")]
+    pub fps: u32,
+    /// Zeit pro Bild auf der Grafikkarte, ab der der Dev-Modus warnt. 0 = aus `fps` berechnet
+    #[serde(default)]
+    pub gpu_budget_ms: f32,
+    /// Modelle, die nur Skripte erzeugen und die deshalb in keiner Szene stehen
+    #[serde(default)]
+    pub preload: Vec<String>,
+    /// Höhenkarte des Geländes
+    #[serde(default = "terrain")]
+    pub height: String,
+}
+fn terrain() -> String {
+    "terrain.hgt".into()
+}
+fn sixty() -> u32 {
+    60
+}
+
+pub struct Assets {
+    pub root: PathBuf,
+    pub game: PathBuf,
+    /// Aufbereiter für Modelle und Texturen, auch auf anderen Threads benutzbar
+    pub cook: Cooker,
+    pub info: GameInfo,
+    pub models: HashMap<String, Arc<MeshInfo>>,
+    pub height: Option<Arc<Height>>,
+    pub font: crate::ui::Font,
+}
+
+/// Macht aus Rohdateien fertige Engine-Dateien. Merkt sich, was schon aktuell ist.
+#[derive(Clone)]
+pub struct Cooker {
+    pub art: PathBuf,
+    pub cooked: PathBuf,
+}
+
+/// Höhenkarte des Geländes für Physik und Platzierung.
+pub struct Height {
+    pub n: usize,
+    pub min: f32,
+    pub step: f32,
+    pub y: Vec<f32>,
+}
+impl Height {
+    fn load(p: &Path) -> Result<Self> {
+        let b = std::fs::read(p)?;
+        let f = |i: usize| f32::from_le_bytes(b[i..i + 4].try_into().unwrap());
+        anyhow::ensure!(b.len() > 16 && &b[..4] == b"SKHF", "{}: keine Höhenkarte", p.display());
+        let n = u32::from_le_bytes(b[4..8].try_into()?) as usize;
+        Ok(Self { n, min: f(8), step: f(12), y: (0..n * n).map(|i| f(16 + i * 4)).collect() })
+    }
+    pub fn at(&self, x: f32, z: f32) -> f32 {
+        let m = (self.n - 1) as f32 - 0.001;
+        let (u, v) = (((x - self.min) / self.step).clamp(0.0, m), ((z - self.min) / self.step).clamp(0.0, m));
+        let (i, j) = (u as usize, v as usize);
+        let (a, b) = (u - i as f32, v - j as f32);
+        let g = |i: usize, j: usize| self.y[i * self.n + j];
+        (g(i, j) * (1.0 - a) + g(i + 1, j) * a) * (1.0 - b) + (g(i, j + 1) * (1.0 - a) + g(i + 1, j + 1) * a) * b
+    }
+    pub fn normal(&self, x: f32, z: f32) -> glam::Vec3 {
+        let e = self.step;
+        glam::Vec3::new(self.at(x - e, z) - self.at(x + e, z), 2.0 * e, self.at(x, z - e) - self.at(x, z + e)).normalize()
+    }
+}
+
+/// Kennung einer Quelldatei: ändert sich, sobald die Datei neu geschrieben wird.
+fn stamp(p: &Path) -> Option<String> {
+    let m = std::fs::metadata(p).ok()?;
+    Some(format!("{}-{}", m.len(), m.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_micros()))
+}
+
+impl Cooker {
+    fn fresh(&self, out: &Path, key: &str) -> bool {
+        out.exists() && std::fs::read_to_string(out.with_extension("key")).is_ok_and(|k| k == key)
+    }
+    fn done(&self, out: &Path, key: &str) -> Result<()> {
+        Ok(std::fs::write(out.with_extension("key"), key)?)
+    }
+
+    pub fn mesh(&self, name: &str) -> Result<Mesh> {
+        let raw = self.art.join("models").join(format!("{name}.skraw"));
+        let out = self.cooked.join(format!("{name}.skm"));
+        let Some(st) = stamp(&raw) else {
+            return Mesh::load(&out).with_context(|| format!("Modell '{name}' gibt es nicht. Erwartet: {}", raw.display()));
+        };
+        let key = format!("{}-{st}", skald_asset::MESH_VERSION);
+        if self.fresh(&out, &key) {
+            return Mesh::load(&out);
+        }
+        let t = Instant::now();
+        let m = RawMesh::load(&raw)?.cook().with_context(|| format!("Modell '{name}'"))?;
+        m.save(&out)?;
+        self.done(&out, &key)?;
+        log::info!("Modell {name}: {} Dreiecke, {} Cluster, RT {} (±{:.1} mm), {:.1} s", m.info.source_tris, m.clusters.len(), m.rt_indices.len() / 3, m.info.rt_error * 1000.0, t.elapsed().as_secs_f32());
+        Ok(m)
+    }
+
+    pub fn set(&self, name: &str) -> Result<[Texture; 3]> {
+        let dir = self.art.join("textures");
+        let outs = [0, 1, 2].map(|i| self.cooked.join(format!("{name}.{i}.skt")));
+        let st: Vec<_> = ["base", "norm", "orm", "height", "mask"].iter().filter_map(|k| stamp(&dir.join(format!("{name}_{k}.png")))).collect();
+        if st.is_empty() && !outs[0].exists() {
+            bail!("Textursatz '{name}' gibt es nicht. Erwartet: {}", dir.join(format!("{name}_base.png")).display());
+        }
+        let key = format!("{}-{}", skald_asset::TEX_VERSION, st.join("-"));
+        if st.is_empty() || (self.fresh(&outs[0], &key) && outs[2].exists()) {
+            return Ok([Texture::load(&outs[0])?, Texture::load(&outs[1])?, Texture::load(&outs[2])?]);
+        }
+        let t = Instant::now();
+        let s = cook_set(&dir, name)?;
+        s.par_iter().zip(&outs).try_for_each(|(s, o)| s.save(o))?;
+        self.done(&outs[0], &key)?;
+        log::info!("Textur {name}: {}×{}, {:.1} s", s[0].size[0], s[0].size[1], t.elapsed().as_secs_f32());
+        Ok(s)
+    }
+}
+
+impl Assets {
+    /// `root` enthält `games/`, `shaders/` und `cache/`.
+    pub fn open(root: &Path, game: &str) -> Result<Self> {
+        let dir = root.join("games").join(game);
+        let f = dir.join("game.toml");
+        let t = std::fs::read_to_string(&f).with_context(|| {
+            let have: Vec<_> = std::fs::read_dir(root.join("games")).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+            format!("{} fehlt. Vorhandene Spiele: {have:?}", f.display())
+        })?;
+        let info: GameInfo = toml::from_str(&t).with_context(|| f.display().to_string())?;
+        let cooked = root.join("cache/cooked");
+        std::fs::create_dir_all(&cooked)?;
+        let art = root.join("cache/art");
+        // Im fertigen Spiel gibt es keine Rohdateien, dort liegt alles aufbereitet
+        let either = |n: &str| Some(art.join(n)).filter(|p| p.exists()).unwrap_or_else(|| cooked.join(n));
+        let height = Height::load(&either(&info.height)).ok().map(Arc::new);
+        let f = either("font.json");
+        let font = crate::ui::Font::parse(&std::fs::read_to_string(&f).with_context(|| format!("{} fehlt", f.display()))?)?;
+        Ok(Self { root: root.into(), game: dir, cook: Cooker { art, cooked }, info, models: HashMap::new(), height, font })
+    }
+
+    /// Text aus dem Spielordner, Fehler nennen die Datei.
+    pub fn text(&self, rel: &str) -> Result<String> {
+        let p = self.game.join(rel);
+        std::fs::read_to_string(&p).with_context(|| format!("{} fehlt", p.display()))
+    }
+    pub fn toml<T: serde::de::DeserializeOwned>(&self, rel: &str) -> Result<T> {
+        toml::from_str(&self.text(rel)?).with_context(|| format!("Fehler in {}", self.game.join(rel).display()))
+    }
+
+    /// Namen aller Dateien mit dieser Endung in einem Ordner des Spiels.
+    pub fn list(&self, dir: &str, ext: &str) -> Vec<String> {
+        let mut v: Vec<_> = std::fs::read_dir(self.game.join(dir)).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == ext)).filter_map(|p| Some(p.file_stem()?.to_str()?.to_string())).collect();
+        v.sort();
+        v
+    }
+    pub fn characters(&self) -> Result<Vec<String>> {
+        Ok(self.list("characters", "toml"))
+    }
+    /// Alle Modelle, die das Spiel irgendwo benutzt: Szenen, Figuren, Waffen, preload.
+    pub fn all_models(&self) -> Result<BTreeSet<String>> {
+        let mut m: BTreeSet<String> = self.info.preload.iter().cloned().collect();
+        for s in self.list("scenes", "toml") {
+            m.extend(crate::scene::SceneDesc::load(self, &s)?.models().cloned());
+        }
+        for c in self.characters()? {
+            let d: crate::world::CharDesc = self.toml(&format!("characters/{c}.toml"))?;
+            m.insert(d.model);
+            m.extend(d.weapon.map(|w| w.model).filter(|w| !w.is_empty()));
+        }
+        Ok(m)
+    }
+
+    pub fn mesh(&self, name: &str) -> Result<Mesh> {
+        self.cook.mesh(name)
+    }
+    pub fn set(&self, name: &str) -> Result<[Texture; 3]> {
+        self.cook.set(name)
+    }
+    /// Klänge: roh oder aus dem fertigen Spiel
+    pub fn sounds(&self) -> [PathBuf; 2] {
+        [self.cook.art.join("sounds"), self.cook.cooked.join("sounds")]
+    }
+
+    pub fn materials(&self) -> Result<Vec<(String, MaterialDesc)>> {
+        Ok(self.toml::<BTreeMap<String, MaterialDesc>>("materials.toml")?.into_iter().collect())
+    }
+
+    /// Alles für die genannten Modelle laden: Netze, Materialien, Texturen, Schrift, Feuer.
+    pub fn upload(&mut self, r: &mut Renderer, models: &BTreeSet<String>) -> Result<()> {
+        self.upload_tables(r)?;
+        let mats = self.materials()?;
+        let sets: BTreeSet<_> = mats.iter().flat_map(|(_, m)| std::iter::once(m.a.set.clone()).chain(m.b.iter().chain(&m.c).map(|b| b.set.clone()))).chain(["snow_fresh", "snow_packed"].map(String::from)).collect();
+        let todo: Vec<_> = sets.into_iter().filter(|s| !r.res.sets.contains_key(s)).collect();
+        LOAD.begin(2, todo.len());
+        // Texturen sind groß: vier gleichzeitig reichen, um alle Kerne auszulasten
+        for c in todo.chunks(4) {
+            let t: Vec<_> = c.par_iter().map(|n| self.set(n).inspect(|_| LOAD.step())).collect::<Result<_>>()?;
+            for (n, t) in c.iter().zip(&t) {
+                r.res.set(n, t)?;
+            }
+        }
+        r.res.set_materials(&mats)?;
+        let new: Vec<_> = models.iter().filter(|m| !r.res.mesh_ids.contains_key(*m)).collect();
+        LOAD.begin(3, new.len());
+        for c in new.chunks(6) {
+            let t: Vec<_> = c.par_iter().map(|n| self.mesh(n).inspect(|_| LOAD.step())).collect::<Result<_>>()?;
+            for (n, m) in c.iter().zip(&t) {
+                r.res.mesh(n, m)?;
+                self.models.insert((*n).clone(), Arc::new(m.info.clone()));
+            }
+        }
+        r.res.commit()
+    }
+
+    /// Nur die Kopfdaten laden, für Läufe ohne Grafikkarte.
+    pub fn load_infos(&mut self, models: &BTreeSet<String>) -> Result<()> {
+        let new: Vec<_> = models.iter().filter(|m| !self.models.contains_key(*m)).cloned().collect();
+        let t: Vec<_> = new.par_iter().map(|n| self.mesh(n)).collect::<Result<_>>()?;
+        for (n, m) in new.into_iter().zip(t) {
+            self.models.insert(n, Arc::new(m.info));
+        }
+        Ok(())
+    }
+
+    fn upload_tables(&self, r: &mut Renderer) -> Result<()> {
+        if r.blue_noise != 0 {
+            return Ok(());
+        }
+        let mut one = |n: &str, f: Format| -> Result<u32> {
+            let out = self.cook.cooked.join(format!("{n}.skt"));
+            let src = self.cook.art.join(format!("{n}.png"));
+            let t = if src.exists() {
+                let mut t = cook_single(&src, f)?;
+                t.offsets.truncate(1);
+                t.save(&out)?;
+                t
+            } else {
+                Texture::load(&out)?
+            };
+            r.res.texture(n, &t)
+        };
+        r.blue_noise = one("blue", Format::Rg8)?;
+        r.font = one("font", Format::R8)?;
+        let p = [self.cook.art.join("fire.vol"), self.cook.cooked.join("fire.vol")];
+        if let Some(b) = p.iter().find_map(|p| std::fs::read(p).ok()) {
+            #[derive(Deserialize)]
+            struct Head {
+                size: [u32; 3],
+                frames: u32,
+            }
+            let n = u32::from_le_bytes(b[4..8].try_into()?) as usize;
+            let h: Head = serde_json::from_slice(&b[8..8 + n])?;
+            let len = (h.size[0] * h.size[1] * h.size[2] * 2) as usize;
+            for i in 0..h.frames as usize {
+                let id = r.res.texture("fire", &volume(h.size, Format::Rg8, b[8 + n + i * len..8 + n + (i + 1) * len].to_vec()))?;
+                if i == 0 {
+                    r.fire_tex = (id, h.frames);
+                } else {
+                    anyhow::ensure!(id == r.fire_tex.0 + i as u32, "Feuerbilder müssen aufeinander folgen");
+                }
+            }
+        }
+        Ok(())
+    }
+}
