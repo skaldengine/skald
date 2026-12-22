@@ -1,0 +1,138 @@
+//! Kleine Spiele aus Textdateien, ohne Modelle und ohne Grafikkarte.
+use skald_asset::{Bone, MeshInfo};
+use skald_core::{
+    assets::Assets,
+    input::{Input, Replay},
+    script::Game,
+    world::AudioCmd,
+};
+use std::{path::PathBuf, sync::Arc};
+
+/// Legt ein Spiel mit diesen Dateien an, dazu ein Schlangenskelett als Modell "wurm".
+fn game(name: &str, files: &[(&str, &str)]) -> Assets {
+    let root: PathBuf = std::env::temp_dir().join(format!("skald_spiel_{name}"));
+    std::fs::remove_dir_all(&root).ok();
+    let base = [("game.toml", "title = \"t\"\nstart = \"s\""), ("materials.toml", ""), ("../../cache/cooked/font.json", r#"{"x0":0,"y0":0,"h":1,"glyphs":{}}"#)];
+    for (f, t) in base.iter().chain(files) {
+        let p = match f.strip_prefix("../../") {
+            Some(f) => root.join(f),
+            None => root.join("games/t").join(f),
+        };
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, t).unwrap();
+    }
+    let mut a = Assets::open(&root, "t").unwrap();
+    let mut m = MeshInfo::default();
+    m.bones = (0..4).map(|i| Bone { name: format!("spine_{i}"), parent: i - 1, pos: [0.0, 0.0, 1.0].into(), rot: Default::default() }).collect();
+    a.models.insert("wurm".into(), Arc::new(m));
+    a
+}
+fn frame() -> Input {
+    Input { dt: 1.0 / 60.0, ..Default::default() }
+}
+fn run(g: &mut Game, a: &Assets, n: usize) {
+    (0..n).for_each(|_| g.tick(a, frame(), [1920, 1080]).unwrap());
+}
+
+const BOX: &str = "[[entity]]\nname = \"tor\"\npos = [0, 1, 0]\ncollider = { shape = \"box\", size = [1, 1, 1] }\n";
+
+#[test]
+fn colliders_follow_and_switch() {
+    let a = game("collider", &[("scenes/s.toml", BOX), ("scripts/s.luau", "function treffer(x) local h = world:ray(v3(x, 1, 9), v3(0, 0, -1), 20); return h and h.dist end")]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    let mut at = |code: &str, x: f32| {
+        g.eval(code).unwrap();
+        run(&mut g, &a, 1);
+        g.eval(&format!("return treffer({x})")).unwrap()
+    };
+    assert_eq!(at("", 0.0), "8");
+    assert_eq!((at("world:find('tor').pos = v3(5, 1, 0)", 5.0), at("", 0.0)), ("8".into(), "nil".into()));
+    // Größe zählt mit
+    assert_eq!(at("world:find('tor').scale = 2", 5.0), "7");
+    assert_eq!(at("world:find('tor'):collider(false)", 5.0), "nil");
+    // Ausgeschaltet bewegt, danach steht er am neuen Ort
+    assert_eq!(at("local t = world:find('tor'); t.pos = v3(-5, 1, 0); t.scale = 1; t:collider(true)", -5.0), "8");
+    assert!(g.eval("world:spawn{ light = {} }:collider(true)").unwrap_err().to_string().contains("keinen collider"));
+}
+
+#[test]
+fn loose_bodies_ride_and_fall() {
+    let ball = "[[entity]]\nname = \"ball\"\npos = [0, 2.3, 0]\nmass = 1\ncollider = { shape = \"sphere\", size = [0.3] }\n";
+    let a = game("lose", &[("scenes/s.toml", &format!("{BOX}{ball}")), ("scripts/s.luau", "")]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    let y = |g: &Game| g.world.borrow().get(g.world.borrow().find("ball").unwrap()).unwrap().pos.y;
+    run(&mut g, &a, 300);
+    assert!((y(&g) - 2.3).abs() < 0.05, "{}", y(&g));
+    // Aufzug, auch für einen eingeschlafenen Ball
+    for _ in 0..60 {
+        g.eval("local t = world:find('tor'); t.pos += UP * 0.02").unwrap();
+        run(&mut g, &a, 1);
+    }
+    assert!((y(&g) - 3.5).abs() < 0.1, "{}", y(&g));
+    run(&mut g, &a, 300);
+    g.eval("world:find('tor').pos = v3(50, 0, 0)").unwrap();
+    run(&mut g, &a, 30);
+    assert!(y(&g) < 3.0, "{}", y(&g));
+}
+
+#[test]
+fn fire_alone_is_an_entity() {
+    let a = game("feuer", &[("scenes/s.toml", "[[entity]]\nname = \"f\"\nfire = { power = 5 }"), ("scenes/leer.toml", "[[entity]]\nname = \"f\""), ("scripts/s.luau", "")]);
+    let g = Game::new(&a, "s", Default::default()).unwrap();
+    assert_eq!(g.world.borrow().view(&Default::default(), &Default::default()).fires.len(), 1);
+    assert!(Game::new(&a, "leer", Default::default()).err().unwrap().to_string().contains("fire"));
+}
+
+#[test]
+fn replay_file_repeats_the_run() {
+    let s = "go(function() while true do wait(0.1); store.n = (store.n or 0) + rand() * (faktor or 1) end end)\nif store.los and world.scene == 's' then go(function() wait(0.5); world:load('b') end) end";
+    let a = game("replay", &[("scenes/s.toml", ""), ("scenes/b.toml", ""), ("scripts/s.luau", s), ("scripts/b.luau", s)]);
+    let mut store = serde_json::Map::new();
+    store.insert("los".into(), true.into());
+    let mut g = Game::new(&a, "s", store).unwrap();
+    run(&mut g, &a, 20);
+    g.eval("faktor = 100").unwrap();
+    run(&mut g, &a, 40);
+    g.eval("faktor = 3").unwrap();
+    run(&mut g, &a, 20);
+    g.eval("store.ende = true").unwrap();
+    let state = |g: &Game| (g.world.borrow().scene_name.clone(), g.world.borrow().store.clone());
+    let want = state(&g);
+    assert!(want.0 == "b" && want.1.contains_key("ende"));
+    let p = a.root.join("x.replay");
+    g.replay.save(&p).unwrap();
+    let mut r = Replay::load(&p).unwrap();
+    let again = Game::play(&a, &r, usize::MAX).unwrap();
+    assert_eq!(state(&again), want);
+    assert_eq!(again.replay.evals, r.evals);
+    // Zurückspulen: hinter dem Szenenwechsel und davor
+    assert_eq!(state(&again.resimulate(&a, 80, std::time::Duration::MAX).unwrap()), want);
+    let early = again.resimulate(&a, 10, std::time::Duration::MAX).unwrap();
+    assert_eq!((early.replay.evals.len(), early.world.borrow().scene_name.as_str()), (0, "s"));
+    // Der Startwert zählt
+    r.seed = 8;
+    assert_ne!(state(&Game::play(&a, &r, usize::MAX).unwrap()), want);
+}
+
+const WURM: &str = "model = \"wurm\"\nbody = \"spine\"\nidle = \"ruhe\"\nradius = 0.3\nheight = 1\n";
+
+#[test]
+fn reload_keeps_characters_apart() {
+    let (x, y) = (format!("{WURM}weight = 10"), format!("{WURM}weight = 20"));
+    let a = game("figuren", &[("scenes/s.toml", "[[entity]]\nname = \"a\"\ncharacter = \"x\"\n[[entity]]\nname = \"b\"\ncharacter = \"y\""), ("scripts/s.luau", ""), ("characters/x.toml", &x), ("characters/y.toml", &y)]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    g.world.borrow_mut().reload_anims(&a).unwrap();
+    let weight = |n: &str| g.world.borrow().get(g.world.borrow().find(n).unwrap()).unwrap().char.as_ref().unwrap().desc.weight;
+    assert_eq!((weight("a"), weight("b")), (10.0, 20.0));
+    let speed = "local a = world:find('a'); local v = a.clip_speed; a:play('ruhe', { speed = 0.5 }); local p = a.clip_speed; a.clip_speed = 2; return v, p, a.clip_speed";
+    assert_eq!(g.eval(speed).unwrap(), "1 0.5 2");
+}
+
+#[test]
+fn combat_reports_real_damage() {
+    let s = "local combat = require('skald/combat')\nlocal a, b = combat.fighter(world:find('a'), { hp = 100 }), combat.fighter(world:find('b'), { hp = 100 })\na.power = 2.5\non('damage', function(ev) menge = ev.amount end)\nfunction los() combat.damage(b, a, { damage = 10, sound = 'klirr' }, v3(), v3()); return menge, b.hp end";
+    let a = game("kampf", &[("scenes/s.toml", "[[entity]]\nname = \"a\"\ncharacter = \"x\"\n[[entity]]\nname = \"b\"\ncharacter = \"x\""), ("scripts/s.luau", s), ("characters/x.toml", WURM)]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    assert_eq!(g.eval("return los()").unwrap(), "25 75");
+    assert!(matches!(&g.world.borrow().audio[..], [AudioCmd::Play { name, .. }] if name == "klirr"));
+}

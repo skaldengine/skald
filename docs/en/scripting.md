@@ -119,13 +119,13 @@ Read only: `id`, `alive`, `tags`, `forward`, `right`.
 | `e:rotate(yaw, pitch, roll)` | Set the rotation |
 | `e:teleport(pos, yaw)` | Move without a trace of motion; characters stop and settle |
 | `e:push(velocity, spin)` | Add to the velocity of a loose body |
-| `e:collider(false)` | Remove the collider. It cannot be switched on again. |
+| `e:collider(on)` | Switch the collider off or on again. It comes back where the entity is now. |
 | `e:attach(other, where, offset, rot)` | Hang the entity on another one |
 | `e:detach()` | |
 
 `where` is a bone name, `"weapon"` (becomes the character's weapon), `"hand"` (right), `"hand_links"` (left), or nil for the entity's origin.
 
-A fixed collider stays where it was created. If a script moves an entity that has one, call `e:collider(false)` first.
+A fixed collider follows its entity when a script moves, turns or scales it. Rays and characters notice from the next frame on. It does not push characters aside. The position of a loose body belongs to the physics, so move one with `e:push`.
 
 ## Characters
 
@@ -141,7 +141,7 @@ Further fields of entities with a `character`:
 | `frozen` | Stop all movement and animation |
 | `root_scale` | Scales the distance clips travel |
 | `clip`, `clip_time` | Current clip and its time, read only |
-| `clip_speed` | Write only: speed of the current clip. Reading always gives 1. |
+| `clip_speed` | Speed of the current clip, 1 if none is playing |
 
 | Method | Effect |
 |---|---|
@@ -309,12 +309,13 @@ Fields: `hp`, `max_hp`, `shown` (follows `hp` slowly, for health bars), `poise`,
 | `turn` | 0 | Degrees per second towards the target |
 | `stop`, `shake`, `knock` | 0.06, 0.3, 1 | Hit stop, camera shake, strength of the flinch |
 | `swing`, `pitch` | `"hieb"`, 1 | Sound of the swing |
+| `sound` | – | Sound of the hit |
 
 The timing comes from markers in the clip: `an` turns damage on, `aus` turns it off, `frei` allows the next action, `drehen_aus` stops turning. See [Animation](animation.md#events).
 
 | Event | Fields |
 |---|---|
-| `damage` | `f, by, amount, pos, dir, act` |
+| `damage` | `f, by, amount, pos, dir, act`. `amount` includes the attacker's `power`. |
 | `dodged` | `f, by, act` |
 | `stagger` | `f, by, act, push` |
 | `death` | `f, by` |

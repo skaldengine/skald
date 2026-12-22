@@ -655,6 +655,10 @@ impl Animator {
     pub fn current(&self) -> Option<(&str, f32, f32)> {
         self.layers.last().filter(|l| !l.out).map(|l| (l.clip.name.as_str(), l.t, l.clip.len))
     }
+    /// Tempo der aktuellen Animation, ohne eine 1
+    pub fn speed(&self) -> f32 {
+        self.layers.last().filter(|l| !l.out).map_or(1.0, |l| l.speed)
+    }
     pub fn set_speed(&mut self, s: f32) {
         if let Some(l) = self.layers.last_mut() {
             l.speed = s;

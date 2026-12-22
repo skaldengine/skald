@@ -18,7 +18,6 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 - One terrain per game. Everything is loaded at the start: there is no streaming of large worlds.
 - Characters stand on the terrain only. They cannot climb onto colliders, stairs or platforms.
 - Loose bodies collide with the terrain only within about 60 m of the origin.
-- Moving an entity from a script does not move its fixed collider.
 - At most 16,384 instances per frame. The rest is not drawn.
 - No water, no sky textures, no spot lights.
 - In fog, only the sun casts visible shafts.
@@ -35,9 +34,6 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 ## Tools
 
 - No graphical editor. That is intentional.
-- `skald check` does not verify that hooks called by cutscenes exist.
-- A replay file contains inputs only. Commands from `eval` and an existing save are missing from it.
-- `skald build` copies the files directly inside `scenes/`, `scripts/`, `characters/`, `anims/` and `cutscenes/`, plus the `.toml` files at the top of the game folder. Subfolders and other data files are left out, so a game that reads them with `data()` works in development but not after building.
 - Only one dev mode per project at a time.
 
 ## Assets

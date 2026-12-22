@@ -13,7 +13,7 @@ Four commands answer four questions.
 
 ## `skald check`
 
-It compiles every script, reads all scenes, materials, characters, clips and cutscenes, looks up all models, texture sets and sounds, and then runs every scene for three seconds of game time without drawing. All errors are listed at once. If nothing is wrong it prints `Alles in Ordnung`.
+It compiles every script, reads all scenes, materials, characters, clips and cutscenes, looks up all models, texture sets, sounds and the hooks of cutscenes, and then runs every scene for three seconds of game time without drawing. All errors are listed at once. If nothing is wrong it prints `Alles in Ordnung`.
 
 ## Bots
 
@@ -60,9 +60,9 @@ skald step --frames 10
 skald look --at boss
 ```
 
-`skald replay save <file>` writes the inputs since the start, `load` plays a file. A recording is text: one line per change, with the number of frames, the length of each frame, movement, camera and actions.
+`skald replay save <file>` writes everything since the start, `load` plays a file. A recording is text. The first line holds the seed of the random numbers and the scene. A line `store {…}` holds the save file at the start, if it was not empty. Then follows one line per change, with the number of frames, the length of each frame, movement, camera and actions. A line `eval "…"` is a command that ran before the next frame.
 
-A replay file contains inputs only. Commands sent with `eval` and the contents of `store` at the start are not part of it. A recording is also only valid for the version of the game it was made with.
+A recording is only valid for the version of the game it was made with.
 
 ## Comparing pictures
 

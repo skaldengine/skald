@@ -74,7 +74,7 @@ Compares fixed views with stored pictures. See [Comparing pictures](testing.md#c
 
 ### `skald build [--out DIR]`
 
-Runs `check`, builds the engine without its dev tools and puts the game into `dist/<title>/`. This needs Cargo and a graphics card, because the assets are cooked in the process. The finished executable starts in full screen, or in a window with `--window`.
+Runs `check`, builds the engine without its dev tools and puts the game into `dist/<title>/`. All `.toml` and `.luau` files of the game folder come along, subfolders included, except `bots/`, `pictures/` and `pictures.toml`. This needs Cargo and a graphics card, because the assets are cooked in the process. The finished executable starts in full screen, or in a window with `--window`.
 
 ### `skald docs [topic]`
 
@@ -138,7 +138,7 @@ Keys for `set` and `variants`:
 | `quality.<value>` | `scale`, `gi`, `lod`, `sharpen` |
 | `time.scale` | |
 
-Vectors and colours use semicolons: `1;0.8;0.5`. `tint` of an entity needs four values, the fourth is the strength. In `variants`, commas separate the values: `1;0.8;0.5,1;1;1`. A value set this way lasts until the file it came from loads again. Write it into the file to keep it.
+Vectors and colours use semicolons: `1;0.8;0.5`. The fourth value of an entity's `tint` is its strength, which is 0 unless the scene sets it. With three values it stays as it is. In `variants`, commas separate the values: `1;0.8;0.5,1;1;1`. A value set this way lasts until the file it came from loads again. Write it into the file to keep it.
 
 ### Playing and time
 
@@ -150,7 +150,7 @@ Vectors and colours use semicolons: `1;0.8;0.5`. `tint` of an entity needs four 
 | `restart [SCENE]` | Starts the scene again with an empty store. `--keep` keeps it. |
 | `pause`, `resume` | |
 | `bot NAME` | Lets a bot play, `off` stops it |
-| `replay save FILE`, `replay load FILE` | |
+| `replay save FILE`, `replay load FILE` | [Recordings](testing.md#rewind-and-replay) |
 | `quit` | Ends the dev mode |
 
 `press` and `step` calculate at once instead of waiting for the clock: ten seconds of game time take only as long as the computer needs.
