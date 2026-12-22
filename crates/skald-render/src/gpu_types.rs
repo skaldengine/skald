@@ -1,5 +1,6 @@
 //! Speicherlayouts, die Shader und CPU teilen. Gegenstück: shaders/common.slang
 use bytemuck::{Pod, Zeroable};
+use glam::Mat4;
 
 macro_rules! gpu {
     ($(#[$m:meta])* $v:vis struct $n:ident { $($f:ident : $t:ty),* $(,)? }) => {
@@ -17,12 +18,17 @@ gpu! { pub struct MeshGpu {
 gpu! { pub struct ChunkGpu { sphere: [f32; 4], min_error: f32, max_parent: f32, first: u32, count: u32 } }
 gpu! { pub struct InstanceGpu {
     m: [[f32; 4]; 3], p: [[f32; 4]; 3], skinned: u64, mesh: u32, flags: u32,
-    scale: f32, snow: f32, glow: f32, variation: f32, tint: [f32; 4], lod_bias: f32, dissolve: f32, materials: u64, origin: [f32; 4], rt_first: u32, lod_error: f32, pad: [u32; 2],
+    scale: f32, snow: f32, glow: f32, variation: f32, tint: [f32; 4],
+    lod_bias: f32, dissolve: f32, materials: u64, origin: [f32; 4], rt_first: u32, lod_error: f32, pad: [u32; 2],
 } }
-gpu! { pub struct LayerGpu { base: u32, norm: u32, orm: u32, tile: f32, tint: [f32; 4], rough: f32, metal: f32, bump: f32, pom: f32 } }
+gpu! { pub struct LayerGpu {
+    base: u32, norm: u32, orm: u32, tile: f32, tint: [f32; 4],
+    rough: f32, metal: f32, bump: f32, pom: f32,
+} }
 gpu! { pub struct MaterialGpu {
     a: LayerGpu, b: LayerGpu, c: LayerGpu, emissive: [f32; 3], flags: u32, mean: [f32; 3], mean_rough: f32,
-    mean_metal: f32, sss: f32, folds: f32, sparkle: f32, blend_sharp: f32, snow_scale: f32, glow_mask: f32, wear: f32, moss: f32,
+    mean_metal: f32, sss: f32, folds: f32, sparkle: f32, blend_sharp: f32,
+    snow_scale: f32, glow_mask: f32, wear: f32, moss: f32,
 } }
 gpu! { pub struct LightGpu { pos: [f32; 3], radius: f32, color: [f32; 3], range: f32, dir: [f32; 3], cone: f32 } }
 gpu! {
@@ -34,7 +40,10 @@ pub struct RibbonVert { pos: [f32; 3], kind: f32, color: [f32; 4], uv: [f32; 2],
 gpu! { pub struct Stamp { pos: [f32; 2], dir: [f32; 2], len: f32, width: f32, depth: f32, pack: f32 } }
 gpu! {
 /// `kind`: 0 Rechteck, 1 Schrift, 2 Verlauf nach unten, 3 Ring
-pub struct UiItem { rect: [f32; 4], uv: [f32; 4], color: [f32; 4], color2: [f32; 4], radius: f32, soft: f32, kind: u32, param: f32 } }
+pub struct UiItem {
+    rect: [f32; 4], uv: [f32; 4], color: [f32; 4], color2: [f32; 4],
+    radius: f32, soft: f32, kind: u32, param: f32,
+} }
 
 gpu! { pub struct FrameGpu {
     instances: u64, meshes: u64, materials: u64, lights: u64,
@@ -77,3 +86,9 @@ gpu! { pub struct WaterSetGpu {
     wave_a: [u32; 3], wave_b: [u32; 3], ripple: u32, ripple_pos: [f32; 2], ripple_size: f32, under: f32,
     river: u32, ground: u32, falls: u64, falls_n: u32, pad: u32,
 } }
+
+/// Die drei Zeilen einer Matrix, die der Shader braucht
+pub fn rows(m: &Mat4) -> [[f32; 4]; 3] {
+    let t = m.transpose();
+    [t.x_axis.into(), t.y_axis.into(), t.z_axis.into()]
+}

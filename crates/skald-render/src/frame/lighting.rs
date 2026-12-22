@@ -1,0 +1,43 @@
+//! Licht mit Strahlen: Sonne, Lampen, Umgebung und Spiegelungen, noch verrauscht.
+use super::{Ctx, pipes::ids};
+use skald_gpu::{Cmd, Pipe, Pipelines};
+
+pub struct Lighting {
+    pipe: Pipe,
+}
+impl Lighting {
+    pub fn new(pl: &mut Pipelines) -> Self {
+        Self { pipe: pl.compute("rt.slang", "lighting") }
+    }
+    /// `gi`: Indirektes und Spiegelungen mit Strahlen statt vorberechnetem Umgebungslicht
+    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, gi: bool) {
+        let (t, cur, old) = (x.t, x.cur, x.old);
+        let g = [
+            &t.depth[cur],
+            &t.albedo,
+            &t.normal[cur],
+            &t.material,
+            &t.motion,
+            &t.emissive,
+            &t.depth[old],
+            &t.normal[old],
+            &t.hdr[old],
+        ];
+        cmd.scope("light (rt)", |cmd| {
+            cmd.sampled(&g).storage(&t.noisy.each_ref());
+            let q = [
+                t.depth[cur].tex,
+                t.normal[cur].tex,
+                t.material.tex,
+                t.motion.tex,
+                t.hdr[old].tex,
+                t.depth[old].tex,
+                t.noisy[0].rw[0],
+                t.noisy[1].rw[0],
+                t.noisy[2].rw[0],
+                gi as u32,
+            ];
+            cmd.dispatch_px(x.pl.get(self.pipe), &ids(x.f, &q), t.res[0], t.res[1]);
+        });
+    }
+}

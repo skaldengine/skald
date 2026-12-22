@@ -1,0 +1,81 @@
+//! Die Tabelle aller Dinge im Bild, wie die Shader sie lesen.
+use super::figures::Skins;
+use crate::{
+    Camera, I_TERRAIN, Instance,
+    gpu_types::{InstanceGpu, rows},
+    res::{GpuMesh, Resources},
+    view::{I_CUT, I_HOLES},
+};
+use glam::Vec3;
+use skald_gpu::Cmd;
+use std::{collections::HashMap, sync::Arc};
+
+pub fn table(cmd: &Cmd, res: &Resources, c: &Camera, things: &[Instance], skins: &Skins) -> Vec<InstanceGpu> {
+    let mut paints = Paints { cmd, res, known: HashMap::new() };
+    let pool = res.pool.as_ref().map_or(0, |b| b.addr);
+    let entry = |i: &Instance| {
+        let m = &res.meshes[i.mesh as usize];
+        let skin = i.skinned.map(|s| &skins[&s]);
+        InstanceGpu {
+            m: rows(&i.xform),
+            p: rows(&i.prev),
+            skinned: skin.map_or(0, |s| pool + s.at),
+            mesh: i.mesh,
+            flags: flags(i, m, c),
+            scale: i.origin.map_or_else(|| stretch(i), |o| o.1),
+            snow: i.snow,
+            glow: i.glow,
+            variation: i.variation,
+            tint: i.tint,
+            lod_bias: i.lod_bias,
+            dissolve: i.dissolve,
+            materials: paints.table(i),
+            rt_first: skin.map_or(0, |s| if s.near { 0 } else { m.info.rt_far }),
+            lod_error: skin.map_or(0.0, |s| s.error),
+            pad: [0; 2],
+            origin: i.spot(c.pos).map_or([0.0; 4], |o| {
+                let p = if !i.body.is_empty() { o.0 - m.center * o.1 } else { o.0 };
+                [p.x, p.y, p.z, o.1]
+            }),
+        }
+    };
+    things.iter().map(entry).collect()
+}
+
+fn flags(i: &Instance, m: &GpuMesh, c: &Camera) -> u32 {
+    // Zwischen Kamera und Spielfigur wird Störendes aufgelöst
+    let near = || {
+        i.skinned.is_none()
+            && i.flags & I_TERRAIN == 0
+            && i.xform.transform_point3(Vec3::from_slice(&m.gpu.sphere[..3])).distance(c.pos)
+                - m.gpu.sphere[3] * i.xform.x_axis.truncate().length()
+                < c.see_through.max(6.0)
+    };
+    i.flags
+        | if i.dissolve > 0.0 || c.see_through > 0.0 && near() { I_HOLES } else { 0 }
+        | if m.cut || i.paint.is_some() { I_CUT } else { 0 }
+}
+
+/// Größte Streckung der drei Achsen
+fn stretch(i: &Instance) -> f32 {
+    let [x, y, z] = [i.xform.x_axis, i.xform.y_axis, i.xform.z_axis].map(|a| a.truncate().length());
+    x.max(y).max(z)
+}
+
+/// Umgefärbte Dinge bekommen eine eigene Materialtabelle, gleiche teilen sie sich
+struct Paints<'a> {
+    cmd: &'a Cmd,
+    res: &'a Resources,
+    known: HashMap<(u32, usize), u64>,
+}
+impl Paints<'_> {
+    fn table(&mut self, i: &Instance) -> u64 {
+        let (cmd, ids) = (self.cmd, &self.res.material_ids);
+        let g = &self.res.meshes[i.mesh as usize];
+        let Some(p) = &i.paint else { return g.gpu.materials };
+        *self.known.entry((i.mesh, Arc::as_ptr(p) as usize)).or_insert_with(|| {
+            let id = |n: &String| ids.get(p.get(n).unwrap_or(n)).or(ids.get(n)).copied().unwrap_or(0);
+            cmd.data(&g.material_names.iter().map(id).collect::<Vec<u32>>())
+        })
+    }
+}

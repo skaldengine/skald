@@ -1,0 +1,39 @@
+//! Was das Spiel dem Renderer für ein Bild übergibt.
+mod camera;
+mod env;
+mod instance;
+
+pub use camera::Camera;
+pub use env::Env;
+pub use instance::*;
+
+use crate::{LightGpu, MistGpu, Particle, RibbonVert, Stamp, Tread, UiItem, WaterSet};
+use std::sync::Arc;
+
+/// Alles, was ein Bild braucht. Das Spiel füllt es jeden Frame neu.
+#[derive(Default)]
+pub struct View {
+    pub cam: Camera,
+    pub env: Env,
+    pub time: f32,
+    pub dt: f32,
+    pub instances: Vec<Instance>,
+    pub lights: Vec<LightGpu>,
+    pub particles: Vec<Particle>,
+    pub ribbons: Vec<RibbonVert>,
+    pub stamps: Vec<Stamp>,
+    pub ui: Vec<UiItem>,
+    /// Ort und Größe, dann Farbe und Hitze
+    pub fires: Vec<[f32; 8]>,
+    pub mists: Vec<MistGpu>,
+    /// Füße und Flügel, denen Pflanzen nachgeben. Die acht nächsten zählen
+    pub treads: Vec<Tread>,
+    pub water: Arc<WaterSet>,
+    /// Störungen der Wasseroberfläche in diesem Bild: x, z, Radius, Stärke
+    pub drops: Vec<[f32; 4]>,
+    /// 0 = schwarz, 1 = normal
+    pub fade: f32,
+    /// Harter Schnitt: Zeitverlauf verwerfen
+    pub cut: bool,
+    pub debug: u32,
+}
