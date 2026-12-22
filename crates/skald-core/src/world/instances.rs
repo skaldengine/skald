@@ -1,0 +1,68 @@
+//! Welche Netze ein Bild zeigt: Sichtbarkeit, Entfernung, Material und Detailgrad je Ding.
+use super::{Entity, World};
+use glam::{Mat4, Vec3};
+use skald_render::{I_TERRAIN, I_WIND, Instance};
+use std::collections::HashMap;
+
+impl World {
+    pub(super) fn instances(&self, mesh: &HashMap<String, u32>, slot: &HashMap<u32, u32>) -> Vec<Instance> {
+        let mut out = vec![];
+        for e in &self.entities {
+            let Some(&m) = mesh.get(&e.model) else { continue };
+            // 1 = an der Grenze, ab der das Ding verschwindet
+            let gone = if e.far > 0.0 { e.pos.distance(self.cam.pos) / e.far } else { 0.0 };
+            if gone >= 1.0 || self.hidden(e) {
+                continue;
+            }
+            let skinned = slot.get(&e.id).copied().filter(|_| e.char.is_some());
+            if e.char.is_some() && skinned.is_none() {
+                continue;
+            }
+            let mut i = self.instance(e, m, skinned);
+            if gone > 0.8 && !e.rt {
+                // Kurz vor der Grenze schrumpfen, sonst springt es ins Bild
+                i.xform *= Mat4::from_scale(Vec3::splat((1.0 - gone) * 5.0));
+            }
+            self.tune(e, &mut i);
+            out.push(i);
+        }
+        out
+    }
+    fn hidden(&self, e: &Entity) -> bool {
+        !e.visible
+            || e.dissolve >= 1.0
+            || e.attach.as_ref().is_some_and(|a| self.get(a.parent).is_none_or(|p| !p.visible))
+    }
+    fn instance(&self, e: &Entity, mesh: u32, skinned: Option<u32>) -> Instance {
+        // Die Ecken von Figuren liegen schon in Weltkoordinaten
+        let mut i = Instance::new(mesh, if skinned.is_some() { Mat4::IDENTITY } else { e.xform() });
+        i.snow = if e.snow < 0.0 { self.scene.env.snow_cover } else { e.snow };
+        (i.glow, i.tint, i.variation, i.dissolve, i.rt) = (e.glow, e.tint, e.variation, e.dissolve, e.rt);
+        i.skinned = skinned;
+        i.paint = e.paint.clone();
+        if skinned.is_none() {
+            i.prev = e.prev;
+        } else {
+            i.origin = Some((e.pos, e.scale.x));
+        }
+        i
+    }
+    /// Sonderfälle: lange Leiber, Laub, Gelände
+    fn tune(&self, e: &Entity, i: &mut Instance) {
+        if let Some(c) = e.char.as_ref().filter(|c| c.anim.rig.free.is_some()) {
+            i.body = c.anim.global.iter().map(|g| g.1).collect();
+            i.lod_bias = 1.6;
+        }
+        let model = self.models.get(&e.model);
+        if e.wind {
+            i.flags |= I_WIND;
+            if model.is_some_and(|m| m.cards) {
+                i.lod_bias = 0.45; // Laub verzeiht grobe Stufen, und es ist überall
+            }
+        }
+        if model.is_some_and(|m| m.materials.first().is_some_and(|m| m == "terrain")) {
+            i.flags |= I_TERRAIN;
+            i.lod_bias = 2.0;
+        }
+    }
+}

@@ -1,0 +1,100 @@
+//! Arme: Schlüsselbein, Ellenbogen und Hand folgen dem Ziel der Pose, die zweite Hand greift mit an die Waffe.
+use super::{
+    animator::{Animator, Frame},
+    math::{FWD, OrElse, slerp_dir, turn_to, two_bone},
+    pose::Pose,
+};
+use glam::{Mat4, Quat, Vec3};
+use std::f32::consts::{PI, TAU};
+
+/// Handgelenk und Richtung der Waffe
+type Grip = (Vec3, Vec3);
+
+impl Animator {
+    pub(super) fn solve_arms(&mut self, f: &Frame, pose: &Pose) {
+        let right = self.solve_arm(f, pose, 1, None);
+        self.solve_arm(f, pose, 0, Some(right));
+    }
+    /// `lead`: Griff der rechten Hand, hinter dem die linke zufassen kann
+    fn solve_arm(&mut self, f: &Frame, pose: &Pose, k: usize, lead: Option<Grip>) -> Grip {
+        let l = &f.rig.arm[k];
+        let s = if k == 0 { -1.0 } else { 1.0 };
+        let (target, blade) = self.hand_goal(f, pose, k, lead);
+        let sh = self.raise_shoulder(f, k, target);
+        let e = (pose.elbow[k] * s).to_radians();
+        let pole = f.ry * Quat::from_axis_angle(FWD, -e) * Vec3::new(s * 0.45, -0.75, 0.55);
+        let (el, wr) = two_bone(sh, target, l.la * f.i.scale, l.lb * f.i.scale, pole);
+        let d0 = f.rig.bind[l.b] - f.rig.bind[l.a];
+        let d1 = f.rig.bind[l.c] - f.rig.bind[l.b];
+        // Gelenkachse in Ruhe: Unterarm klappt nach vorne
+        let hinge0 = d0.cross(FWD).normalize();
+        let hinge = (el - sh).cross(wr - el).normalize_or_else(|| (el - sh).cross(-pole).normalize());
+        let upper = turn_to((el - sh, hinge), (d0, hinge0));
+        let fore = turn_to((wr - el, hinge), (d1, hinge0));
+        // Hand: Stab liegt quer in der Faust, Fingerknöchel in Verlängerung des Unterarms
+        let knuckles = (wr - el).normalize_or(Vec3::NEG_Y);
+        let rod = Quat::from_axis_angle(knuckles, pose.roll[k].to_radians()) * blade;
+        let hand = turn_to((rod, knuckles), (FWD, d1));
+        self.global[l.a] = (upper, sh);
+        self.global[l.b] = (twist(fore, hand, d1.normalize()), el);
+        self.global[l.c] = (hand, wr);
+        if let Some(fi) = l.end {
+            let curl = Quat::from_axis_angle(FWD, s * (pose.grip[k] - 0.35) * 1.2);
+            self.global[fi] = (hand * curl, wr + hand * f.off(fi, l.c));
+        }
+        // Griffmitte liegt in der Handfläche
+        let palm = wr + hand * (d1.normalize() * 0.085 * f.u + Vec3::new(-s * 0.018 * f.u, 0.0, 0.0));
+        self.weapon[k] = held(rod, knuckles, palm);
+        (wr, blade)
+    }
+    /// Wohin die Hand will und wohin die Waffe zeigt
+    fn hand_goal(&self, f: &Frame, pose: &Pose, k: usize, lead: Option<Grip>) -> Grip {
+        let rig = f.rig;
+        let ci = rig.spine[2];
+        let (rc, chest) = self.global[ci];
+        let mid_bind = (rig.bind[rig.arm[0].a] + rig.bind[rig.arm[1].a]) * 0.5;
+        let mid = chest + rc * ((mid_bind - rig.bind[ci]) * f.i.scale);
+        let t = mid + f.ry * (pose.hand[k] * f.u);
+        let blade = f.ry * pose.blade[k];
+        match lead {
+            // Zweite Hand sitzt hinter der ersten am Griff
+            Some((hand, rod)) if pose.two > 0.0 => {
+                (t.lerp(hand - rod * f.i.second * f.u, pose.two), slerp_dir(blade, rod, pose.two))
+            }
+            _ => (t, blade),
+        }
+    }
+    /// Schlüsselbein folgt der Hand ein Stück. Gibt den Ort der Schulter zurück.
+    fn raise_shoulder(&mut self, f: &Frame, k: usize, target: Vec3) -> Vec3 {
+        let (cl, ci, arm) = (f.rig.clav[k], f.rig.spine[2], f.rig.arm[k].a);
+        let rc = self.global[ci].0;
+        let base = self.global[ci].1 + rc * f.off(cl, ci);
+        let rest = rc * f.off(arm, cl);
+        let reach = (target - base).normalize_or(Vec3::Y);
+        let q = Quat::from_rotation_arc(
+            rest.normalize(),
+            rest.normalize().lerp(reach, 0.16 + 0.14 * reach.y.max(0.0)).normalize(),
+        ) * rc;
+        self.global[cl] = (q, base);
+        base + q * f.off(arm, cl)
+    }
+}
+/// Unterarm dreht sich zur Hälfte mit der Hand mit
+fn twist(fore: Quat, hand: Quat, axis: Vec3) -> Quat {
+    let tw = fore.inverse() * hand;
+    let ang = 2.0 * Vec3::new(tw.x, tw.y, tw.z).dot(axis).atan2(tw.w);
+    let ang = if ang > PI {
+        ang - TAU
+    } else if ang < -PI {
+        ang + TAU
+    } else {
+        ang
+    };
+    fore * Quat::from_axis_angle(axis, ang.clamp(-1.9, 1.9) * 0.5)
+}
+/// Lage der Waffe: x entlang des Stabs, z zu den Knöcheln
+fn held(rod: Vec3, knuckles: Vec3, palm: Vec3) -> Mat4 {
+    let x = rod.normalize();
+    let z = (knuckles - x * knuckles.dot(x)).normalize_or_else(|| x.any_orthonormal_vector());
+    Mat4::from_cols(x.extend(0.0), z.cross(x).extend(0.0), z.extend(0.0), palm.extend(1.0))
+}

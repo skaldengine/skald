@@ -1,0 +1,142 @@
+//! Beine: Füße stehen fest, bis sie nachsetzen müssen, folgen beim Laufen dem Gang und passen sich dem Boden an.
+use super::{
+    animator::{Animator, Footfall, Frame},
+    gait::Gait,
+    math::{FWD, OrElse, mix, smooth, turn_to, two_bone, wrap},
+    pose::Pose,
+};
+use glam::{Quat, Vec3};
+use std::f32::consts::PI;
+
+/// Stand eines Fußes, auch während er einen einzelnen Schritt nachsetzt
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct Step {
+    pos: Vec3,
+    yaw: f32,
+    from: Vec3,
+    from_yaw: f32,
+    /// 0..1 während eines Schritts, sonst ≥ 1
+    t: f32,
+    lift: f32,
+}
+impl Step {
+    fn at(pos: Vec3, yaw: f32) -> Self {
+        Self { pos, yaw, from: pos, from_yaw: yaw, t: 1.0, lift: 0.0 }
+    }
+    /// Schritt fortsetzen. `true`, wenn er in diesem Bild endet.
+    fn advance(&mut self, want: Vec3, want_yaw: f32, dt: f32, u: f32) -> bool {
+        self.t = (self.t + dt / (0.20 + 0.05 * u)).min(1.0);
+        let q = smooth(self.t);
+        self.pos = self.from.lerp(want, q);
+        self.yaw = self.from_yaw + wrap(want_yaw - self.from_yaw) * q;
+        self.lift = (self.t * PI).sin() * (0.05 + 0.18 * self.from.distance(want) / u).min(0.16);
+        self.t >= 1.0
+    }
+}
+/// Wohin ein Fuß in diesem Bild will
+struct Goal {
+    /// Im Stand
+    want: Vec3,
+    yaw: f32,
+    /// Im Gang
+    walk: Vec3,
+    /// Setzt im Gang gerade auf
+    lands: bool,
+}
+/// Fertig hingestellter Fuß
+struct Foot {
+    ankle: Vec3,
+    rot: Quat,
+    /// Ausrichtung am Boden, ohne das Abrollen
+    flat: Quat,
+    /// Neigung in Grad, negativ = Ferse oben
+    heel: f32,
+}
+
+impl Animator {
+    pub(super) fn solve_legs(&mut self, f: &Frame, pose: &Pose, gait: &Gait) {
+        for k in 0..2 {
+            let s = if k == 0 { -1.0 } else { 1.0 };
+            let at = Vec3::new(pose.foot[k].x, 0.0, pose.foot[k].z);
+            let swing = gait.swing(k);
+            let walk = Vec3::new(mix(at.x, s * mix(0.085, 0.05, gait.run), 0.7), 0.0, at.z * 0.3)
+                + gait.dir * swing.along * gait.stride();
+            let goal = Goal {
+                want: f.root(at * f.u),
+                yaw: f.i.yaw + pose.foot_yaw[k],
+                walk: f.root(walk * f.u),
+                lands: swing.lands,
+            };
+            self.step_foot(f, k, &goal, gait, pose.exact > 0.5);
+            let pitch = swing.pitch * (-gait.dir.z).max(0.2);
+            let foot = self.place_foot(f, k, &goal, gait.w, (swing.lift, pitch), pose.foot[k].y);
+            self.solve_leg(f, k, &foot, (pose.knee[k] * s).to_radians());
+        }
+    }
+    /// Stand: Fuß bleibt am Boden, bis er zu weit weg ist, dann macht er einen Schritt.
+    /// `exact`: Füße folgen genau der Pose.
+    fn step_foot(&mut self, f: &Frame, k: usize, goal: &Goal, gait: &Gait, exact: bool) {
+        let (w, right) = (gait.w, k == 1);
+        let st = &mut self.feet[k];
+        let landed = self.air && !f.i.airborne;
+        if landed {
+            self.falls.push(Footfall { pos: goal.want, yaw: goal.yaw, right, force: 1.0 });
+        }
+        if self.fresh || landed || f.i.airborne || exact {
+            *st = Step::at(goal.want, goal.yaw);
+        }
+        if st.t < 1.0 && st.advance(goal.want, goal.yaw, f.dt, f.u) && w < 0.5 {
+            self.falls.push(Footfall { pos: st.pos, yaw: st.yaw, right, force: 0.6 });
+        }
+        if w > 0.6 {
+            // Beim Laufen führt der Gang, der Stand läuft unsichtbar mit
+            *st = Step::at(goal.walk, goal.yaw);
+            if goal.lands {
+                self.falls.push(Footfall { pos: goal.walk, yaw: goal.yaw, right, force: 0.6 + 0.5 * gait.run });
+            }
+        } else if w <= 0.01 && st.t >= 1.0 {
+            let far = Vec3::new(st.pos.x - goal.want.x, 0.0, st.pos.z - goal.want.z).length() / f.u;
+            if far > 0.17 || wrap(st.yaw - goal.yaw).abs() > 38.0 {
+                (st.from, st.from_yaw, st.t) = (st.pos, st.yaw, 0.0);
+            }
+        }
+    }
+    /// Stand und Gang mischen und den Fuß an den Boden anpassen. `swing`: Höhe und Neigung aus dem Gang.
+    fn place_foot(&self, f: &Frame, k: usize, goal: &Goal, w: f32, (lift, pitch): (f32, f32), above: f32) -> Foot {
+        let st = self.feet[k];
+        let mut pos = st.pos.lerp(goal.walk, w);
+        let yaw = st.yaw + wrap(goal.yaw - st.yaw) * w;
+        let (gy, gn) = (f.ground)(pos.x, pos.z);
+        pos.y = if f.i.airborne { f.i.pos.y } else { gy } + (mix(st.lift, lift, w) + above) * f.u;
+        let up = if f.i.airborne || lift * w > 0.02 { 0.35 } else { 1.0 };
+        let gn = Vec3::Y.lerp(gn, up).normalize();
+        let heel = mix(-st.lift * 160.0, pitch, w);
+        // Um den Ballen kippen: beim Abrollen hebt sich die Ferse
+        let flat = Quat::from_rotation_arc(Vec3::Y, gn) * Quat::from_rotation_y(yaw.to_radians());
+        let roll = Quat::from_rotation_x(heel.to_radians());
+        let ankle = Vec3::new(0.0, f.rig.ankle * f.i.scale, 0.0);
+        let pivot = Vec3::new(0.0, 0.0, if heel < 0.0 { -0.13 } else { 0.05 } * f.u);
+        Foot { ankle: pos + flat * (pivot + roll * (ankle - pivot)), rot: flat * roll, flat, heel }
+    }
+    /// Knie und Knochen zwischen Hüfte und Fuß. `out`: Knie nach außen drehen, im Bogenmaß.
+    fn solve_leg(&mut self, f: &Frame, k: usize, foot: &Foot, out: f32) {
+        let l = &f.rig.leg[k];
+        let hi = f.rig.spine[0];
+        let (rh, hips) = self.global[hi];
+        let hip = hips + rh * f.off(l.a, hi);
+        let pole = (foot.flat * Quat::from_rotation_y(-out) * Vec3::new(0.0, 0.25, -1.0)).lerp(rh * FWD, 0.35);
+        let (kn, an) = two_bone(hip, foot.ankle, l.la * f.i.scale, l.lb * f.i.scale, pole);
+        let d0 = f.rig.bind[l.b] - f.rig.bind[l.a];
+        let d1 = f.rig.bind[l.c] - f.rig.bind[l.b];
+        let hinge0 = d0.cross(FWD).normalize();
+        let side = (kn - hip).cross(pole).normalize_or_else(|| rh * Vec3::X);
+        self.global[l.a] = (turn_to((kn - hip, side), (d0, hinge0)), hip);
+        self.global[l.b] = (turn_to((an - kn, side), (d1, hinge0)), kn);
+        self.global[l.c] = (foot.rot, an);
+        if let Some(t) = f.rig.toe[k] {
+            let heel = foot.heel;
+            let bend = if heel < 0.0 { Quat::from_rotation_x((-heel * 0.75).to_radians()) } else { Quat::IDENTITY };
+            self.global[t] = (foot.rot * bend, an + foot.rot * f.off(t, l.c));
+        }
+    }
+}

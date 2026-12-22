@@ -1,0 +1,150 @@
+//! Dinge entstehen und vergehen: aus einer Beschreibung in der Szene oder im Skript.
+use super::{Body, Char, Entity, Look, World, character::Kind};
+use crate::{anim::Animator, scene::EntityDesc};
+use anyhow::{Context, Result, ensure};
+use glam::{Mat4, Quat, Vec3};
+use std::sync::Arc;
+
+impl World {
+    pub fn spawn(&mut self, d: &EntityDesc) -> Result<u32> {
+        ensure!(
+            d.model.is_empty() || self.models.contains_key(&d.model),
+            "Model '{}' is not loaded. Add it to preload in game.toml.",
+            d.model
+        );
+        let id = self.add(&d.name, &d.model);
+        let i = self.entities.len() - 1;
+        if !d.paint.is_empty() {
+            self.check_paint(d)?;
+            self.entities[i].paint = Some(Arc::new(d.paint.clone()));
+        }
+        self.entities[i].describe(d);
+        if d.ground {
+            self.entities[i].pos.y += self.ground(d.pos.x, d.pos.z);
+        }
+        if let Some(n) = &d.character {
+            self.embody(i, n, d)?;
+        }
+        let e = &mut self.entities[i];
+        e.prev = e.xform();
+        if let Some(c) = &d.collider {
+            e.body = Some(Body { desc: Arc::new(c.clone()), mass: d.mass, on: false, at: Default::default() });
+            self.collider(id, true)?;
+        }
+        Ok(id)
+    }
+    pub fn remove(&mut self, id: u32) {
+        self.phys.remove(id);
+        self.fx.emitters.retain(|e| e.follow != Some(id) && e.id != id);
+        self.entities.retain(|e| e.id != id && e.attach.as_ref().is_none_or(|a| a.parent != id));
+    }
+    /// Leeres Ding anhängen
+    pub(super) fn add(&mut self, name: &str, model: &str) -> u32 {
+        let id = self.new_id();
+        self.entities.push(Entity {
+            id,
+            name: name.into(),
+            model: model.into(),
+            pos: Vec3::ZERO,
+            rot: Quat::IDENTITY,
+            scale: Vec3::ONE,
+            prev: Mat4::IDENTITY,
+            snow: -1.0,
+            glow: 0.0,
+            tint: [1.0, 1.0, 1.0, 0.0],
+            paint: None,
+            variation: 0.5,
+            dissolve: 0.0,
+            visible: true,
+            wind: false,
+            rt: true,
+            far: 0.0,
+            tags: vec![],
+            light: None,
+            fire: None,
+            char: None,
+            attach: None,
+            body: None,
+        });
+        id
+    }
+    /// Gibt es die Materialien, die `paint` tauscht?
+    fn check_paint(&self, d: &EntityDesc) -> Result<()> {
+        let of_char = d.character.as_ref().and_then(|c| self.chars.get(c)).map(|k| &k.desc.model);
+        let model = of_char.filter(|_| d.model.is_empty()).unwrap_or(&d.model);
+        let Some(m) = self.models.get(model) else { return Ok(()) };
+        for (from, to) in &d.paint {
+            ensure!(
+                m.materials.contains(from),
+                "paint: model '{model}' has no material '{from}'. Available: {:?}",
+                m.materials
+            );
+            ensure!(self.materials.contains(to), "paint: material '{to}' is missing in materials.toml");
+        }
+        Ok(())
+    }
+    /// Aus dem Ding eine Figur machen, mit ihrer Waffe in der Hand
+    fn embody(&mut self, i: usize, n: &str, d: &EntityDesc) -> Result<()> {
+        let kind = self
+            .chars
+            .get(n)
+            .with_context(|| {
+                format!("characters/{n}.toml is missing. Available: {:?}", self.chars.keys().collect::<Vec<_>>())
+            })?
+            .clone();
+        let desc = kind.desc.clone();
+        let char = Char::new(n, kind, d.rot[0])?;
+        let e = &mut self.entities[i];
+        if e.model.is_empty() {
+            e.model = desc.model.clone();
+        }
+        e.scale *= desc.scale;
+        e.char = Some(Box::new(char));
+        let id = e.id;
+        if let Some(w) = &desc.weapon
+            && !w.model.is_empty()
+        {
+            let name = if d.name.is_empty() { String::new() } else { format!("{}_waffe", d.name) };
+            let model = w.model.clone();
+            let item = self.spawn(&EntityDesc { name, model, glow: 1.0, snow: 0.0, ..Default::default() })?;
+            self.wield(id, item);
+        }
+        Ok(())
+    }
+}
+impl Entity {
+    /// Einfache Werte aus der Beschreibung übernehmen
+    fn describe(&mut self, d: &EntityDesc) {
+        (self.pos, self.rot, self.scale) = (d.pos, d.quat(), d.scale.vec());
+        (self.snow, self.glow, self.tint) = (d.snow, d.glow, d.tint);
+        (self.visible, self.wind, self.rt, self.far) = (d.visible, d.wind, d.rt, d.far);
+        self.tags = d.tags.clone();
+        (self.light, self.fire) = (d.light, d.fire);
+    }
+}
+impl Char {
+    /// Figur in Grundhaltung. `n` ist der Name ihrer Datei.
+    fn new(n: &str, Kind { desc, clips, rig }: Kind, yaw: f32) -> Result<Self> {
+        let bone = |b: &str| rig.bone(b).with_context(|| format!("characters/{n}.toml: there is no bone '{b}'"));
+        let hurt = desc.hurt.iter().map(|(a, b, r)| Ok((bone(a)?, bone(b)?, *r))).collect::<Result<_>>()?;
+        let anim = Animator::new(rig.clone(), clips.0[&desc.idle].clone());
+        Ok(Self {
+            name: n.into(),
+            clips,
+            anim,
+            want: Vec3::ZERO,
+            vel: Vec3::ZERO,
+            vy: 0.0,
+            yaw,
+            grounded: true,
+            look: Look::None,
+            root_scale: 1.0,
+            attack: None,
+            solid: true,
+            hurtable: true,
+            frozen: false,
+            hurt,
+            desc,
+        })
+    }
+}

@@ -1,0 +1,51 @@
+//! Nach dem Schritt: Ereignisse der Welt an `on(…)` im Skript geben, danach `draw()` aufrufen.
+use super::{
+    R, Script,
+    access::{Shared, V3},
+    entity::handle,
+    error::clean,
+};
+use crate::world::Event;
+use anyhow::Result;
+use mlua::Table;
+
+impl Script {
+    pub fn after(&self, w: &Shared) -> Result<()> {
+        self.react(w).map_err(clean)
+    }
+    fn react(&self, w: &Shared) -> R<()> {
+        let events = std::mem::take(&mut w.borrow_mut().events);
+        for e in events {
+            self.dispatch.call::<()>(self.describe(e)?)?;
+        }
+        if let Some(d) = &self.draw {
+            d.call::<()>(())?;
+        }
+        Ok(())
+    }
+    /// Name des Ereignisses und seine Tabelle
+    fn describe(&self, e: Event) -> R<(&'static str, Table)> {
+        let t = self.lua.create_table()?;
+        let h = |id| handle(&self.lua, id);
+        let kind = match e {
+            Event::Anim { entity, name, value } => {
+                (t.set("who", h(entity)?)?, t.set("name", name)?, t.set("value", value)?);
+                "anim"
+            }
+            Event::Done { entity, clip } => {
+                (t.set("who", h(entity)?)?, t.set("clip", clip)?);
+                "done"
+            }
+            Event::Hit { entity, target, key, pos, dir } => {
+                (t.set("who", h(entity)?)?, t.set("target", h(target)?)?, t.set("key", key)?);
+                (t.set("pos", V3(pos))?, t.set("dir", V3(dir))?);
+                "hit"
+            }
+            Event::Step { entity, pos, force } => {
+                (t.set("who", h(entity)?)?, t.set("pos", V3(pos))?, t.set("force", force)?);
+                "step"
+            }
+        };
+        Ok((kind, t))
+    }
+}

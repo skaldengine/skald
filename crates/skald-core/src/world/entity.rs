@@ -1,0 +1,57 @@
+//! Ein Ding in der Welt: Lage, Aussehen, Licht, Festkörper und woran es hängt.
+use super::Char;
+use crate::scene::{ColliderDesc, FireDesc, LightDesc};
+use glam::{Mat4, Quat, Vec3};
+use std::{collections::BTreeMap, sync::Arc};
+
+pub struct Entity {
+    pub id: u32,
+    pub name: String,
+    pub model: String,
+    pub pos: Vec3,
+    pub rot: Quat,
+    pub scale: Vec3,
+    pub prev: Mat4,
+    pub snow: f32,
+    pub glow: f32,
+    pub tint: [f32; 4],
+    pub paint: Option<Arc<BTreeMap<String, String>>>,
+    pub variation: f32,
+    pub dissolve: f32,
+    pub visible: bool,
+    pub wind: bool,
+    pub rt: bool,
+    /// Ab hier unsichtbar, 0 = nie
+    pub far: f32,
+    pub tags: Vec<String>,
+    pub light: Option<LightDesc>,
+    pub fire: Option<FireDesc>,
+    pub char: Option<Box<Char>>,
+    pub attach: Option<Attach>,
+    pub body: Option<Body>,
+}
+/// Festkörper eines Dings: zieht mit ihm um und lässt sich aus- und wieder einschalten
+pub struct Body {
+    pub desc: Arc<ColliderDesc>,
+    pub mass: f32,
+    pub on: bool,
+    /// Lage und Größe, für die er gerade steht
+    pub at: (Vec3, Quat, Vec3),
+}
+#[derive(Clone, Debug)]
+pub struct Attach {
+    pub parent: u32,
+    pub to: AttachTo,
+    pub local: Mat4,
+}
+#[derive(Clone, Copy, Debug)]
+pub enum AttachTo {
+    Root,
+    Hand(usize),
+    Bone(usize),
+}
+impl Entity {
+    pub fn xform(&self) -> Mat4 {
+        Mat4::from_scale_rotation_translation(self.scale, self.rot, self.pos)
+    }
+}

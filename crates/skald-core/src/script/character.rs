@@ -1,0 +1,178 @@
+//! Was ein Skript mit Figuren machen kann: laufen, Animationen, Blick, freie Körper, Angriffe.
+use super::{
+    R,
+    access::{V3, attempt, table_or, with},
+    entity::{Ent, field, info},
+    error::{bad, err},
+};
+use crate::{
+    scene::quat_deg,
+    world::{Char, Entity, Look},
+};
+use mlua::{FromLua, IntoLua, Lua, Table, UserDataFields, UserDataMethods, Value};
+use serde::Deserialize;
+
+#[derive(Deserialize, Default)]
+#[serde(default, deny_unknown_fields)]
+struct PlayOpts {
+    fade: Option<f32>,
+    speed: Option<f32>,
+    start: f32,
+    /// Am Ende stehen bleiben
+    hold: bool,
+}
+#[derive(Deserialize, Default)]
+#[serde(default, deny_unknown_fields)]
+struct AttackOpts {
+    radius: Option<f32>,
+    bone: Option<String>,
+}
+
+fn figure(e: &mut Entity) -> R<&mut Char> {
+    match e.char.as_mut() {
+        Some(c) => Ok(c),
+        None => bad(format!("'{}' is not a character", e.name)),
+    }
+}
+/// Wert einer Figur. Bei anderen Dingen ein Fehler.
+fn value<F: UserDataFields<Ent>, T: FromLua + IntoLua + 'static>(
+    f: &mut F,
+    name: &'static str,
+    get: fn(&Char) -> T,
+    set: fn(&mut Char, T),
+) {
+    field(f, name, move |e| figure(e).map(|c| get(c)), move |e, v| figure(e).map(|c| set(c, v)));
+}
+/// Etwas mit der Figur machen. Gibt es das Ding nicht mehr, passiert nichts.
+fn edit(lua: &Lua, t: &Ent, f: impl FnOnce(&mut Char) -> R<()>) -> R<()> {
+    attempt(lua, |w| match w.get_mut(t.0) {
+        Some(e) => f(figure(e)?),
+        None => Ok(()),
+    })
+}
+
+pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
+    fn char(e: Option<&Entity>) -> Option<&Char> {
+        e.and_then(|e| e.char.as_deref())
+    }
+    info(f, "grounded", |e| char(e).is_none_or(|c| c.grounded));
+    // Aktuelle Animation: Name, Zeit
+    info(f, "clip", |e| char(e).and_then(|c| c.anim.current()).map(|x| x.0.to_string()));
+    info(f, "clip_time", |e| char(e).and_then(|c| c.anim.current()).map_or(0.0, |x| x.1));
+    value(f, "vel", |c| V3(c.vel), |c, v| c.want = v.0);
+    value(f, "jump", |c| c.vy, |c, v| (c.vy, c.grounded) = (v, false));
+    value(f, "solid", |c| c.solid, |c, v| c.solid = v);
+    value(f, "hurtable", |c| c.hurtable, |c, v| c.hurtable = v);
+    value(f, "frozen", |c| c.frozen, |c, v| c.frozen = v);
+    value(f, "root_scale", |c| c.root_scale, |c, v| c.root_scale = v);
+    value(f, "clip_speed", |c| c.anim.speed(), |c, v| c.anim.set_speed(v));
+}
+pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
+    animation(m);
+    body(m);
+    fight(m);
+}
+
+fn animation<M: UserDataMethods<Ent>>(m: &mut M) {
+    m.add_method("play", |lua, t, (n, o): (String, Option<Table>)| {
+        let o: PlayOpts = table_or(lua, o)?;
+        attempt(lua, |w| {
+            let c = w.clip(t.0, &n).map_err(err)?;
+            let len = c.len;
+            let sp = o.speed.unwrap_or(1.0);
+            figure(w.get_mut(t.0).unwrap())?.anim.play(c, o.fade.unwrap_or(0.14), sp, o.start, o.hold);
+            Ok((len - o.start) / sp.max(0.01))
+        })
+    });
+    m.add_method("stop", |lua, t, fade: Option<f32>| {
+        edit(lua, t, |c| {
+            c.anim.stop(fade.unwrap_or(0.2));
+            Ok(())
+        })
+    });
+    m.add_method("base", |lua, t, n: String| {
+        attempt(lua, |w| {
+            let c = w.clip(t.0, &n).map_err(err)?;
+            figure(w.get_mut(t.0).unwrap())?.anim.set_base(c);
+            Ok(())
+        })
+    });
+    m.add_method("events", |lua, t, n: String| {
+        let c = attempt(lua, |w| w.clip(t.0, &n).map_err(err))?;
+        let out = lua.create_table()?;
+        for e in &c.events {
+            let r = lua.create_table()?;
+            (r.set("t", e.t)?, r.set("name", e.name.as_str())?, r.set("value", e.value)?);
+            out.push(r)?;
+        }
+        Ok(out)
+    });
+}
+
+/// Haltung, die ein Skript direkt bestimmt, und Fragen nach der Lage
+fn body<M: UserDataMethods<Ent>>(m: &mut M) {
+    m.add_method("look", |lua, t, at: Value| {
+        let l = match &at {
+            Value::Nil => Look::None,
+            Value::UserData(u) => Look::Entity(u.borrow::<Ent>()?.0),
+            v => Look::At(V3::from_lua(v.clone(), lua)?.0),
+        };
+        edit(lua, t, |c| {
+            c.look = l;
+            Ok(())
+        })
+    });
+    m.add_method("body", |lua, t, (pts, ups): (Vec<V3>, Option<Vec<V3>>)| {
+        edit(lua, t, |c| {
+            if c.anim.rig.free.is_none() {
+                return bad("e:body needs a character with `body = \"…\"` in characters/");
+            }
+            if pts.len() < 2 {
+                return bad("e:body needs at least two points, from neck to tail");
+            }
+            c.anim.line.at = pts.into_iter().map(|p| p.0).collect();
+            c.anim.line.up = ups.unwrap_or_default().into_iter().map(|p| p.0).collect();
+            Ok(())
+        })
+    });
+    m.add_method("turn", |lua, t, (n, a, b, r): (String, f32, Option<f32>, Option<f32>)| {
+        edit(lua, t, |c| {
+            let Some(k) = c.anim.rig.bone(&n) else { return bad(format!("there is no bone '{n}'")) };
+            c.anim.line.turn.insert(k, quat_deg([a, b.unwrap_or(0.0), r.unwrap_or(0.0)]));
+            Ok(())
+        })
+    });
+    m.add_method("bone", |lua, t, n: String| {
+        attempt(lua, |w| {
+            let Some(e) = w.get_mut(t.0) else { return bad("the character no longer exists") };
+            match figure(e)?.anim.bone_pos(&n) {
+                Some(p) => Ok(V3(p)),
+                None => bad(format!("there is no bone '{n}'")),
+            }
+        })
+    });
+}
+
+fn fight<M: UserDataMethods<Ent>>(m: &mut M) {
+    m.add_method("flinch", |lua, t, d: V3| {
+        edit(lua, t, |c| {
+            c.anim.flinch(d.0);
+            Ok(())
+        })
+    });
+    m.add_method("blade", |lua, t, ()| {
+        with(lua, |w| w.blade(t.0).map_or((None, None), |(a, b)| (Some(V3(a)), Some(V3(b)))))
+    });
+    // Schaden an: gibt eine Nummer zurück, die im hit-Ereignis wiederkommt
+    m.add_method("attack", |lua, t, o: Option<Table>| {
+        let o: AttackOpts = table_or(lua, o)?;
+        attempt(lua, |w| w.start_attack(t.0, o.radius, o.bone.as_deref()).map_err(err))
+    });
+    m.add_method("attack_end", |lua, t, ()| {
+        with(lua, |w| {
+            if let Some(c) = w.get_mut(t.0).and_then(|e| e.char.as_mut()) {
+                c.attack = None;
+            }
+        })
+    });
+}

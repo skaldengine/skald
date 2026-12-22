@@ -1,0 +1,211 @@
+//! Figuren: ihre Datei in `characters/`, ihr Zustand in der Welt und das Laden ihrer Animationen.
+use super::World;
+use crate::{
+    anim::{Animator, Clip, ClipSet, Rig},
+    assets::Assets,
+};
+use anyhow::{Context, Result, ensure};
+use glam::Vec3;
+use serde::Deserialize;
+use std::sync::Arc;
+
+/// Figur aus `characters/<name>.toml`
+#[derive(Clone, Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct CharDesc {
+    pub model: String,
+    /// Datei in `anims/`, bei Körpern mit `body` überflüssig
+    #[serde(default)]
+    pub anims: String,
+    /// Grundhaltung
+    #[serde(default)]
+    pub idle: String,
+    /// Kein Mensch: Name der Knochenkette vom Hals zum Schwanz. Der Körper folgt dann der Linie aus `e:body(punkte)`
+    pub body: Option<String>,
+    /// Ketten, die von selbst nachwehen, z. B. ["whisker_l", "mane"]
+    #[serde(default)]
+    pub hair: Vec<String>,
+    #[serde(default = "one")]
+    pub scale: f32,
+    pub radius: f32,
+    pub height: f32,
+    /// kg, entscheidet, wer wen wegschiebt
+    #[serde(default = "eighty")]
+    pub weight: f32,
+    /// Beschleunigung in m/s²
+    #[serde(default = "accel")]
+    pub accel: f32,
+    /// So viel Platz lassen Ausfallschritte zum Gegner, Meter bei Größe 1
+    #[serde(default = "gap")]
+    pub gap: f32,
+    pub weapon: Option<WeaponDesc>,
+    /// Treffbare Stellen: von Knochen, bis Knochen, Radius
+    #[serde(default)]
+    pub hurt: Vec<(String, String, f32)>,
+    /// Fußabdruck: Länge, Breite, Tiefe in Metern
+    #[serde(default = "print")]
+    pub print: [f32; 3],
+}
+fn second() -> f32 {
+    0.115
+}
+fn one() -> f32 {
+    1.0
+}
+fn eighty() -> f32 {
+    80.0
+}
+fn accel() -> f32 {
+    16.0
+}
+fn gap() -> f32 {
+    0.15
+}
+fn print() -> [f32; 3] {
+    [0.15, 0.062, 0.05]
+}
+#[derive(Clone, Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct WeaponDesc {
+    /// Leer: Figur beginnt ohne Waffe
+    #[serde(default)]
+    pub model: String,
+    /// Verschiebung und Drehung in der Hand
+    #[serde(default)]
+    pub offset: Vec3,
+    #[serde(default)]
+    pub rot: [f32; 3],
+    #[serde(default = "one")]
+    pub scale: f32,
+    /// Wo die linke Hand bei `two = 1` greift: Abstand zur rechten entlang der Waffe
+    #[serde(default = "second")]
+    pub second: f32,
+    /// Schneide: Anfang und Ende entlang x, Radius
+    pub blade: [f32; 3],
+}
+
+#[derive(Clone, Debug)]
+pub enum Look {
+    None,
+    At(Vec3),
+    Entity(u32),
+}
+#[derive(Clone, Debug)]
+pub struct Attack {
+    pub key: u32,
+    pub from: Vec3,
+    pub to: Vec3,
+    pub radius: f32,
+    /// Knochen statt Waffe, z. B. für Tritte
+    pub bone: Option<usize>,
+    pub last: Option<(Vec3, Vec3)>,
+    pub done: Vec<u32>,
+}
+pub struct Char {
+    /// Name der Datei in `characters/`
+    pub name: String,
+    pub desc: Arc<CharDesc>,
+    pub clips: Arc<ClipSet>,
+    pub anim: Animator,
+    /// Gewünschte Geschwindigkeit
+    pub want: Vec3,
+    pub vel: Vec3,
+    pub vy: f32,
+    pub yaw: f32,
+    pub grounded: bool,
+    pub look: Look,
+    pub root_scale: f32,
+    pub attack: Option<Attack>,
+    pub solid: bool,
+    pub hurtable: bool,
+    pub frozen: bool,
+    pub hurt: Vec<(usize, usize, f32)>,
+}
+
+/// Geladene Figur: Beschreibung, Animationen, Skelett
+#[derive(Clone)]
+pub(super) struct Kind {
+    pub desc: Arc<CharDesc>,
+    pub clips: Arc<ClipSet>,
+    pub rig: Arc<Rig>,
+}
+impl CharDesc {
+    /// Animationen dieser Figur. `f` ist ihre Datei, für Meldungen.
+    fn clips(&self, a: &Assets, f: &str) -> Result<ClipSet> {
+        if self.body.is_some() {
+            return Ok(ClipSet([(self.idle.clone(), Arc::new(Clip::empty()))].into()));
+        }
+        let file = format!("anims/{}.toml", self.anims);
+        let clips = ClipSet::parse(&a.text(&file)?, &file)?;
+        ensure!(
+            clips.0.contains_key(&self.idle),
+            "{f}: the idle clip '{}' is missing in {file}. Available: {:?}",
+            self.idle,
+            clips.0.keys().collect::<Vec<_>>()
+        );
+        Ok(clips)
+    }
+}
+
+impl World {
+    pub(super) fn load_char(&mut self, a: &Assets, n: &str) -> Result<()> {
+        let f = format!("characters/{n}.toml");
+        let d: CharDesc = a.toml(&f)?;
+        let clips = d.clips(a, &f)?;
+        let m = self.models.get(&d.model).with_context(|| format!("{f}: model '{}' is not loaded", d.model))?;
+        let rig = match &d.body {
+            Some(body) => Rig::creature(&m.bones, body, &d.hair),
+            None => Rig::new(&m.bones),
+        }
+        .with_context(|| format!("{f}: model '{}'", d.model))?;
+        self.chars.insert(n.into(), Kind { desc: Arc::new(d), clips: Arc::new(clips), rig: Arc::new(rig) });
+        Ok(())
+    }
+    /// Anderes Netz für ein Ding, etwa die zweite Gestalt eines Gegners. Eine Figur behält Haltung und Bewegung.
+    pub fn set_model(&mut self, id: u32, name: &str) -> Result<()> {
+        let new = self.models.get(name).with_context(|| {
+            format!("The model '{name}' is not loaded. List it under preload in the scene or in game.toml.")
+        })?;
+        let Some(e) = self.entities.iter_mut().find(|e| e.id == id) else { return Ok(()) };
+        if e.char.is_some() {
+            let old = self.models.get(&e.model).with_context(|| format!("The model '{}' is not loaded.", e.model))?;
+            ensure!(
+                old.bones.iter().map(|b| (&b.name, b.parent)).eq(new.bones.iter().map(|b| (&b.name, b.parent))),
+                "The model '{name}' has a different skeleton than '{}'. A character can only change to a model with the same bones.",
+                e.model
+            );
+        }
+        e.model = name.into();
+        Ok(())
+    }
+    /// Animationen und Figuren aus den Dateien neu lesen, ohne das Spiel anzuhalten.
+    pub fn reload_anims(&mut self, a: &Assets) -> Result<()> {
+        let old = std::mem::take(&mut self.chars);
+        for n in old.keys() {
+            if let Err(e) = self.load_char(a, n) {
+                self.chars = old;
+                return Err(e);
+            }
+        }
+        for e in &mut self.entities {
+            if let Some(c) = &mut e.char
+                && let Some(k) = self.chars.get(&c.name)
+            {
+                c.clips = k.clips.clone();
+                c.anim.base = k.clips.0[&k.desc.idle].clone();
+                c.desc = k.desc.clone();
+            }
+        }
+        Ok(())
+    }
+    pub fn clip(&self, id: u32, name: &str) -> Result<Arc<Clip>> {
+        let c = self.get(id).and_then(|e| e.char.as_ref()).context("only characters can play animations")?;
+        c.clips.0.get(name).cloned().with_context(|| {
+            format!(
+                "Animation '{name}' is missing in anims/{}.toml. Available: {:?}",
+                c.desc.anims,
+                c.clips.0.keys().collect::<Vec<_>>()
+            )
+        })
+    }
+}

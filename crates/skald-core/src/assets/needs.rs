@@ -1,0 +1,123 @@
+//! Was das Spiel oder eine Szene braucht, und ob alles da ist.
+use super::{Assets, Load};
+use crate::{scene::SceneDesc, world::CharDesc};
+use anyhow::{Result, bail, ensure};
+use skald_render::MaterialDesc;
+use std::collections::{BTreeMap, BTreeSet};
+
+/// Was auf der Grafikkarte liegen muss
+#[derive(Default, Debug, PartialEq, Clone)]
+pub struct Needs {
+    pub models: BTreeSet<String>,
+    pub sets: BTreeSet<String>,
+}
+
+/// Textursätze, die ein Material benutzt
+fn layers(m: &MaterialDesc) -> impl Iterator<Item = &String> {
+    std::iter::once(&m.a).chain(&m.b).chain(&m.c).map(|l| &l.set)
+}
+/// Textursätze, die auch ohne Material gebraucht werden
+fn base_sets(mats: &[(String, MaterialDesc)]) -> BTreeSet<String> {
+    let moss = mats.iter().any(|(_, m)| m.moss > 0.0).then_some("moss");
+    ["snow_fresh", "snow_packed"].into_iter().chain(moss).map(String::from).collect()
+}
+
+impl CharDesc {
+    /// Modell der Figur und ihrer Waffe
+    fn models(self) -> impl Iterator<Item = String> {
+        std::iter::once(self.model).chain(self.weapon.map(|w| w.model).filter(|w| !w.is_empty()))
+    }
+}
+
+impl Assets {
+    fn character(&self, name: &str) -> Result<CharDesc> {
+        self.toml(&format!("characters/{name}.toml"))
+    }
+    /// Alle Modelle, die das Spiel irgendwo benutzt: Szenen, Figuren, Waffen, preload.
+    pub fn all_models(&self) -> Result<BTreeSet<String>> {
+        let mut m: BTreeSet<String> = self.info.preload.iter().cloned().collect();
+        for s in self.list("scenes", "toml") {
+            let d = SceneDesc::load(self, &s)?;
+            m.extend(d.models().cloned());
+            // Figuren kommen unten dazu, Materialien sind keine Modelle
+            m.extend(d.preload.into_iter().filter(|n| self.cook.has_mesh(n)));
+        }
+        for c in self.characters()? {
+            m.extend(self.character(&c)?.models());
+        }
+        Ok(m)
+    }
+
+    /// Was fehlt, bevor es ans Laden geht: eine Meldung statt vieler einzelner Fehler.
+    pub fn ready(&self, models: &BTreeSet<String>) -> Result<()> {
+        let mats = self.materials()?;
+        let mut miss: Vec<String> =
+            models.iter().filter(|m| !self.cook.has_mesh(m)).map(|m| format!("model '{m}'")).collect();
+        let sets: BTreeMap<_, _> = mats.iter().flat_map(|(n, m)| layers(m).map(move |s| (s, n))).collect();
+        miss.extend(
+            sets.into_iter()
+                .filter(|(s, _)| !self.cook.has_set(s))
+                .map(|(s, m)| format!("texture set '{s}' (material '{m}')")),
+        );
+        if miss.is_empty() { Ok(()) } else { bail!(self.missing(&miss)) }
+    }
+    fn missing(&self, miss: &[String]) -> String {
+        let (n, name) = (miss.len(), self.game.file_name().unwrap_or_default().to_string_lossy());
+        let mut t = format!(
+            "The game '{name}' is missing {n} files: {}{}",
+            miss[..n.min(5)].join(", "),
+            if n > 5 { format!(" and {} more", n - 5) } else { String::new() }
+        );
+        t += &format!("\nSearched in games/{name}/models and textures, then in cache/art/models and textures.");
+        if n > 5 && !self.cook.art.join("models").read_dir().is_ok_and(|mut d| d.next().is_some()) {
+            t += "\nThe models and textures of the demo games are not in the repository. \
+                  docs/en/getting-started.md says where to get them.\n\
+                  To start without them:  skald new mygame  and then  skald --game mygame play";
+        }
+        t
+    }
+
+    /// Was diese Szene braucht. Ohne Szene, oder wenn das Spiel alles auf einmal lädt: das ganze Spiel.
+    pub fn needs(&self, scene: Option<&str>) -> Result<Needs> {
+        let mats = self.materials()?;
+        let mut sets = base_sets(&mats);
+        let Some(scene) = scene.filter(|_| self.info.load == Load::Scene) else {
+            sets.extend(mats.iter().flat_map(|(_, m)| layers(m)).cloned());
+            return Ok(Needs { models: self.all_models()?, sets });
+        };
+        let (models, used) = self.scene_needs(scene, &mats)?;
+        sets.extend(mats.iter().filter(|m| used.contains(&m.0)).flat_map(|(_, m)| layers(m)).cloned());
+        Ok(Needs { models, sets })
+    }
+    /// Modelle und Materialien einer Szene
+    fn scene_needs(
+        &self,
+        scene: &str,
+        mats: &[(String, MaterialDesc)],
+    ) -> Result<(BTreeSet<String>, BTreeSet<String>)> {
+        let d = SceneDesc::load(self, scene)?;
+        let mut models: BTreeSet<String> = d.models().cloned().collect();
+        let mut used: BTreeSet<String> = d.entity.iter().flat_map(|e| e.paint.values().cloned()).collect();
+        let chars = self.characters()?;
+        for n in d.entity.iter().filter_map(|e| e.character.as_ref()).chain(&d.preload).chain(&self.info.preload) {
+            if chars.contains(n) {
+                models.extend(self.character(n)?.models());
+            } else if self.cook.has_mesh(n) {
+                models.insert(n.clone());
+            } else {
+                ensure!(
+                    mats.iter().any(|m| m.0 == *n),
+                    "preload: '{n}' is neither a character nor a model nor a material"
+                );
+                used.insert(n.clone());
+            }
+        }
+        for m in &models {
+            match self.models.get(m) {
+                Some(i) => used.extend(i.materials.iter().cloned()),
+                None => used.extend(self.cook.mesh_info(m)?.materials),
+            }
+        }
+        Ok((models, used))
+    }
+}

@@ -1,0 +1,128 @@
+//! Animationen abspielen: Grundhaltung, darüber Ebenen, die ein- und ausblenden, dazu Ereignisse und Weg.
+use super::{animator::Animator, clip::Clip, math::smooth, pose::Pose};
+use crate::scene::quat_deg;
+use glam::Vec3;
+use std::sync::Arc;
+
+#[derive(Clone, Debug)]
+pub(super) struct Playing {
+    clip: Arc<Clip>,
+    t: f32,
+    speed: f32,
+    w: f32,
+    fade: f32,
+    out: bool,
+    hold: bool,
+}
+/// Überblendete Haltung und wie viel davon Animationen bestimmen
+pub(super) struct Blend {
+    pub pose: Pose,
+    /// Stärkste Ebene, 0..1
+    pub act: f32,
+    /// Stärkste Ebene, die auch die Beine führt, 0..1
+    pub full: f32,
+}
+
+impl Animator {
+    pub fn play(&mut self, clip: Arc<Clip>, fade: f32, speed: f32, start: f32, hold: bool) {
+        self.stop(fade);
+        self.moved = clip.sample(start).1;
+        self.layers.push(Playing {
+            clip,
+            t: start,
+            speed,
+            w: if fade <= 0.0 { 1.0 } else { 0.0 },
+            fade: fade.max(0.01),
+            out: false,
+            hold,
+        });
+        self.finished = None;
+    }
+    pub fn stop(&mut self, fade: f32) {
+        for l in &mut self.layers {
+            l.out = true;
+            l.fade = fade.max(0.01);
+        }
+    }
+    pub fn current(&self) -> Option<(&str, f32, f32)> {
+        self.layers.last().filter(|l| !l.out).map(|l| (l.clip.name.as_str(), l.t, l.clip.len))
+    }
+    /// Tempo der aktuellen Animation, ohne eine 1
+    pub fn speed(&self) -> f32 {
+        self.layers.last().filter(|l| !l.out).map_or(1.0, |l| l.speed)
+    }
+    pub fn set_speed(&mut self, s: f32) {
+        if let Some(l) = self.layers.last_mut() {
+            l.speed = s;
+        }
+    }
+    /// Grundhaltung wechseln, weich überblendet.
+    pub fn set_base(&mut self, c: Arc<Clip>) {
+        if c.name != self.base.name {
+            self.old_base = Some((std::mem::replace(&mut self.base, c), 1.0));
+        }
+    }
+    /// Zeit voranbringen. Gibt den Weg zurück, den die Animation in diesem Schritt vorgibt (Figurachsen).
+    pub fn advance(&mut self, dt: f32) -> Vec3 {
+        self.fired.clear();
+        self.time += dt;
+        let mut root = Vec3::ZERO;
+        let n = self.layers.len();
+        for (i, l) in self.layers.iter_mut().enumerate() {
+            let old = l.t;
+            l.t += dt * l.speed;
+            l.w = (l.w + if l.out { -dt } else { dt } / l.fade).clamp(0.0, 1.0);
+            if i + 1 != n || l.out {
+                continue;
+            }
+            let events = &l.clip.events;
+            if l.clip.looped && l.t >= l.clip.len {
+                l.t -= l.clip.len;
+                self.fired.extend(events.iter().filter(|e| e.t >= old || e.t < l.t).cloned());
+            } else {
+                self.fired.extend(events.iter().filter(|e| e.t >= old && e.t < l.t).cloned());
+            }
+            if l.clip.looped {
+                continue;
+            }
+            let m = l.clip.sample(l.t).1;
+            root = m - self.moved;
+            self.moved = m;
+            if l.t >= l.clip.len && !l.hold {
+                self.finished = Some(l.clip.name.clone());
+                l.out = true;
+                l.fade = 0.22;
+            }
+        }
+        self.layers.retain(|l| l.w > 0.0 || !l.out);
+        root
+    }
+
+    /// Grundhaltung mit Atmung, darüber die Ebenen
+    pub(super) fn blend(&mut self, dt: f32) -> Blend {
+        let mut pose = self.base.sample(self.time).0;
+        if let Some((b, w)) = &mut self.old_base {
+            *w -= dt * 3.5;
+            pose = pose.lerp(&b.sample(self.time).0, smooth(*w).clamp(0.0, 1.0));
+            if *w <= 0.0 {
+                self.old_base = None;
+            }
+        }
+        let (mut act, mut full) = (0.0f32, 0.0f32);
+        for l in &self.layers {
+            let w = smooth(l.w);
+            let p = l.clip.sample(l.t).0;
+            pose = pose.lerp2(&p, if l.clip.upper { 0.0 } else { w }, w);
+            act = act.max(w);
+            if !l.clip.upper {
+                full = full.max(w);
+            }
+        }
+        let br = (self.time * 1.55).sin();
+        let calm = 1.0 - act * 0.7;
+        pose.chest = pose.chest * quat_deg([0.0, br * 1.3 * calm, 0.0]);
+        pose.hand[0].y += br * 0.006 * calm;
+        pose.hand[1].y += br * 0.006 * calm;
+        Blend { pose, act, full }
+    }
+}

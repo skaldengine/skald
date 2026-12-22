@@ -1,0 +1,85 @@
+//! `world`: Dinge finden und erzeugen, Boden und Wasser, Sehstrahlen, Szenenwechsel.
+use super::{
+    R,
+    access::{V3, attempt, with},
+    entity::handle,
+    env::EnvU,
+    error::err,
+};
+use crate::scene::EntityDesc;
+use glam::Vec3;
+use mlua::{Lua, LuaSerdeExt, Table, UserData, UserDataFields, UserDataMethods, Value};
+
+pub(super) fn register(lua: &Lua) -> R<()> {
+    lua.globals().set("world", WorldU)
+}
+struct WorldU;
+impl UserData for WorldU {
+    fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
+        f.add_field_method_get("env", |lua, _| lua.create_userdata(EnvU));
+        f.add_field_method_get("scene", |lua, _| with(lua, |w| w.scene_name.clone()));
+        f.add_field_method_get("fire_power", |lua, _| with(lua, |w| w.scene.fire.map_or(0.0, |f| f.power)));
+        f.add_field_method_set("fire_power", |lua, _, v: f32| {
+            with(lua, |w| {
+                if let Some(f) = &mut w.scene.fire {
+                    f.power = v;
+                }
+            })
+        });
+        // 0 = schwarz, 1 = normal
+        f.add_field_method_get("fade", |lua, _| with(lua, |w| w.fade));
+        f.add_field_method_set("fade", |lua, _, v: f32| with(lua, |w| w.fade = v.clamp(0.0, 1.0)));
+    }
+    fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
+        things(m);
+        places(m);
+        m.add_method("load", |lua, _, s: String| with(lua, |w| w.goto = Some(s)));
+        m.add_method("quit", |lua, _, ()| with(lua, |w| w.quit = true));
+        m.add_method("random", |lua, _, (a, b): (f32, f32)| with(lua, |w| w.rng.range(a, b)));
+    }
+}
+/// Dinge finden und erzeugen
+fn things<M: UserDataMethods<WorldU>>(m: &mut M) {
+    m.add_method("find", |lua, _, n: String| with(lua, |w| w.find(&n))?.map_or(Ok(Value::Nil), |i| handle(lua, i)));
+    m.add_method("all", |lua, _, tag: Option<String>| {
+        let ids: Vec<u32> = with(lua, |w| {
+            let tagged = w.entities.iter().filter(|e| tag.as_ref().is_none_or(|t| e.tags.contains(t) || e.model == *t));
+            tagged.map(|e| e.id).collect()
+        })?;
+        ids.into_iter().map(|i| handle(lua, i)).collect::<R<Vec<_>>>()
+    });
+    m.add_method("spawn", |lua, _, t: Table| {
+        let d: EntityDesc = lua.from_value(Value::Table(t))?;
+        handle(lua, attempt(lua, |w| w.spawn(&d).map_err(err))?)
+    });
+}
+/// Boden, Wasser, Sehstrahlen
+fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
+    m.add_method("ground", |lua, _, (x, z): (f32, f32)| with(lua, |w| w.ground(x, z)));
+    m.add_method("water", |lua, _, (x, z): (f32, f32)| {
+        let Some((p, ground)) = with(lua, |w| w.water.at(x, z).map(|p| (p, w.ground(x, z))))? else {
+            return Ok(None);
+        };
+        let t = lua.create_table()?;
+        t.set("y", p.y)?;
+        t.set("depth", (p.y - ground).max(0.0))?;
+        t.set("flow", V3(Vec3::new(p.x, 0.0, p.z)))?;
+        Ok(Some(t))
+    });
+    m.add_method("ripple", |lua, _, (at, size, power): (V3, Option<f32>, Option<f32>)| {
+        with(lua, |w| w.drops.push([at.0.x, at.0.z, size.unwrap_or(0.3), -0.05 * power.unwrap_or(1.0)]))
+    });
+    m.add_method("ray", |lua, _, (from, dir, max): (V3, V3, f32)| {
+        let Some(h) = with(lua, |w| w.phys.ray(from.0, dir.0, max, w.height.as_deref()))? else {
+            return Ok(None);
+        };
+        let t = lua.create_table()?;
+        t.set("pos", V3(h.pos))?;
+        t.set("normal", V3(h.normal))?;
+        t.set("dist", h.dist)?;
+        if h.entity != 0 {
+            t.set("entity", handle(lua, h.entity)?)?;
+        }
+        Ok(Some(t))
+    });
+}

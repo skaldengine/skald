@@ -1,0 +1,52 @@
+//! Zustand als JSON, für `skald query` und Tests.
+use super::{Entity, World};
+use glam::Vec3;
+use serde_json::{Value, json};
+
+impl World {
+    /// Zustand als JSON. `filter`: Teil des Namens oder Modells, oder ein Tag.
+    pub fn query(&self, filter: &str) -> Value {
+        let wanted = |e: &&Entity| {
+            !e.name.is_empty()
+                && (filter.is_empty()
+                    || e.name.contains(filter)
+                    || e.model.contains(filter)
+                    || e.tags.iter().any(|t| t == filter))
+        };
+        let e: Vec<_> = self.entities.iter().filter(wanted).map(|e| describe(e, self.cam.pos)).collect();
+        let (b, c) = self.phys.count();
+        json!({
+            "scene": self.scene_name,
+            "time": self.time,
+            "camera": { "pos": round(self.cam.pos), "target": round(self.cam.target), "fov": self.cam.fov },
+            "fade": self.fade,
+            "entities": e,
+            "counts": { "entities": self.entities.len(), "particles": self.fx.count(), "bodies": b, "colliders": c },
+            "store": self.store,
+        })
+    }
+}
+fn round(v: Vec3) -> [f64; 3] {
+    [v.x, v.y, v.z].map(|x| (x as f64 * 1000.0).round() / 1000.0)
+}
+fn describe(e: &Entity, cam: Vec3) -> Value {
+    let mut j = json!({
+        "id": e.id,
+        "name": e.name,
+        "model": e.model,
+        "pos": round(e.pos),
+        "visible": e.visible,
+        "distance": (e.pos.distance(cam) as f64 * 100.0).round() / 100.0,
+    });
+    if let Some(c) = &e.char {
+        j["yaw"] = c.yaw.rem_euclid(360.0).round().into();
+        j["velocity"] = json!(round(c.vel));
+        let clip = c.anim.current().map(|(n, t, l)| json!({ "name": n, "t": t, "length": l }));
+        j["animation"] = clip.unwrap_or("idle".into());
+        j["attacking"] = c.attack.is_some().into();
+    }
+    if e.dissolve > 0.0 {
+        j["dissolve"] = e.dissolve.into();
+    }
+    j
+}

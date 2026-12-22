@@ -1,0 +1,92 @@
+//! Quelldateien finden und aufbereiten. Merkt sich über Kennungen, was im Cache noch aktuell ist.
+mod mesh;
+mod texture;
+
+use anyhow::Result;
+use skald_asset::make;
+use std::{
+    path::{Path, PathBuf},
+    time::UNIX_EPOCH,
+};
+
+/// Macht aus Rohdateien fertige Engine-Dateien. Merkt sich, was schon aktuell ist.
+#[derive(Clone)]
+pub struct Cooker {
+    /// Ordner des Spiels, seine Dateien gehen vor
+    pub game: PathBuf,
+    pub art: PathBuf,
+    /// Was jedes Spiel braucht: Schrift, blaues Rauschen
+    pub basic: PathBuf,
+    /// Selbst erzeugte Grundtexturen, falls es keine besseren gibt
+    pub made: PathBuf,
+    pub cooked: PathBuf,
+    /// Aufbereitetes aus dem Ordner des Spiels. Getrennt, weil zwei Spiele gleiche Namen benutzen dürfen
+    own: PathBuf,
+}
+
+/// Kennung einer Quelldatei: ändert sich, sobald die Datei neu geschrieben wird.
+pub(super) fn stamp(p: &Path) -> Option<String> {
+    let m = std::fs::metadata(p).ok()?;
+    Some(format!("{}-{}", m.len(), m.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_micros()))
+}
+
+impl Cooker {
+    /// `root` enthält `games/`, `assets/` und `cache/`, `dir` ist der Ordner des Spiels.
+    pub(super) fn new(root: &Path, game: &str, dir: &Path) -> Self {
+        let cooked = root.join("cache/cooked");
+        Self {
+            game: dir.into(),
+            art: root.join("cache/art"),
+            basic: root.join("assets"),
+            made: root.join("cache/basis"),
+            own: cooked.join(game),
+            cooked,
+        }
+    }
+    /// Eine Datei, die im fertigen Spiel nur noch bei den aufbereiteten liegt.
+    pub(super) fn raw_or_cooked(&self, n: &str, ok: impl Fn(&Path) -> bool) -> PathBuf {
+        Some(self.source(n)).filter(|p| ok(p)).unwrap_or_else(|| self.cooked.join(n))
+    }
+    fn fresh(&self, out: &Path, key: &str) -> bool {
+        out.exists() && std::fs::read_to_string(out.with_extension("key")).is_ok_and(|k| k == key)
+    }
+    fn done(&self, out: &Path, key: &str) -> Result<()> {
+        // Erst daneben schreiben: der Cache kann über Hardlinks mit einem anderen Ordner geteilt sein
+        let (k, tmp) = (out.with_extension("key"), out.with_extension("key.tmp"));
+        std::fs::write(&tmp, key)?;
+        Ok(std::fs::rename(tmp, k)?)
+    }
+
+    /// Eine Quelldatei: erst im Spiel, dann in `cache/art`, dann in `assets`. Ohne Treffer der Ort in `cache/art`.
+    pub fn source(&self, rel: &str) -> PathBuf {
+        let art = self.art.join(rel);
+        [&self.game, &self.art, &self.basic, &self.made]
+            .map(|d| d.join(rel))
+            .into_iter()
+            .find(|p| p.exists())
+            .unwrap_or(art)
+    }
+    /// Wohin Aufbereitetes aus dieser Quelle gehört
+    fn target(&self, src: &Path) -> &Path {
+        if src.starts_with(&self.game) { &self.own } else { &self.cooked }
+    }
+    pub fn mesh_files(&self, name: &str) -> (PathBuf, PathBuf) {
+        let raw = self.source(&format!("models/{name}.skraw"));
+        let out = self.target(&raw).join(format!("{name}.skm"));
+        (raw, out)
+    }
+    /// Ordner der Rohbilder und die drei aufbereiteten Dateien
+    pub fn set_files(&self, name: &str) -> (PathBuf, [PathBuf; 3]) {
+        let base = self.source(&format!("textures/{name}_base.png"));
+        let out = self.target(&base);
+        (base.parent().unwrap().into(), [0, 1, 2].map(|i| out.join(format!("{name}.{i}.skt"))))
+    }
+    pub fn has_mesh(&self, name: &str) -> bool {
+        let (a, b) = self.mesh_files(name);
+        a.exists() || b.exists()
+    }
+    pub fn has_set(&self, name: &str) -> bool {
+        let (a, b) = self.set_files(name);
+        a.join(format!("{name}_base.png")).exists() || b[0].exists() || make::BASIC.contains(&name)
+    }
+}
