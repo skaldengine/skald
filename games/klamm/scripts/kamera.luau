@@ -10,6 +10,8 @@ local K = {
     abstand = 4.9,
     hoehe = 1.5,
     seite = 0.42,
+    -- Nah am Riesen so viele Grad schräg, damit der Held neben ihm steht und nicht vor seiner Robe untergeht
+    schraeg = 26,
     fov = 54,
     weite = 0,
     oben = 0,
@@ -55,11 +57,13 @@ function K.folge(h, ziel, dt)
         local d = dist(e.pos, z.pos)
         local gross = z.scale
         -- Weiche Erfassung: der Gegner darf aus der Mitte wandern, steht er dicht am Helden, dreht die Kamera ruhiger
-        local soll = wrap(yaw_to(e.pos, z.pos) - K.yaw)
+        local nah = clamp((6.5 - d) / 4.5, 0, 1)
+        local neben = wrap(K.yaw - yaw_to(e.pos, z.pos))
+        if math.abs(neben) > 9 or not K.flanke then K.flanke = if neben < 0 then -1 else 1 end
+        local soll = K.flanke * K.schraeg * smooth(nah) - neben
         local rate = 5.5 * clamp((d - 0.6) / 3, 0.12, 1)
         K.yaw += soll * (1 - math.exp(-rate * echt))
         -- Nah am Riesen weiter weg und tiefer, damit sein Kopf im Bild bleibt
-        local nah = clamp((6.5 - d) / 4.5, 0, 1)
         ab += (gross - 1) * (0.55 + 0.95 * nah)
         fov += 5 * nah
         K.pitch = damp(K.pitch, lerp(9, 3.5, nah) - K.oben, 3, echt)
