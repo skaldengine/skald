@@ -27,11 +27,26 @@ impl Eye {
 }
 
 impl Engine {
+    /// Zonen dorthin holen, wohin eine freie Ansicht blickt, auch wenn das Spiel gerade woanders spielt.
+    fn visit(&mut self, eye: &Eye) -> Result<()> {
+        let old = self.game.world.borrow().seen_from;
+        if eye.pos == old {
+            return Ok(());
+        }
+        {
+            let mut w = self.game.world.borrow_mut();
+            w.seen_from = eye.pos;
+            w.tend_zones(&self.a, false)?;
+        }
+        self.follow_needs();
+        Ok(())
+    }
     /// Aktuellen Moment zeichnen. Rückgabe: Fenster muss neu angelegt werden.
     pub fn draw(&mut self, swap: Option<&Swapchain>, eye: &Eye) -> Result<bool> {
         if let Some(begin) = self.waiting {
             return self.draw_waiting(begin, swap);
         }
+        self.visit(eye)?;
         let w = self.game.world.borrow();
         let mut cam = w.cam;
         eye.turn(&mut cam);

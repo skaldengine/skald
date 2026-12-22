@@ -72,6 +72,7 @@ impl World {
             zones: vec![],
             flood: None,
             eye: scene.camera.pos,
+            seen_from: None,
             drops: vec![],
             events: vec![],
             input: Input::default(),

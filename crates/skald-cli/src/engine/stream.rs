@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 impl Engine {
     /// Was die Szene, ihre Zonen und die nächste Szene brauchen, neu zusammenstellen, wenn sich daran etwas ändert.
-    fn follow_needs(&mut self) {
+    pub(super) fn follow_needs(&mut self) {
         if let Some(w) = self.game.water_ahead() {
             self.r.expect_water(&w);
         }

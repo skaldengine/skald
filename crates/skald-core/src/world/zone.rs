@@ -77,8 +77,9 @@ impl World {
     }
     /// Einmal je Bild. `now`: Die Kamera ist gesprungen, was dort steht, muss sofort da sein.
     pub fn tend_zones(&mut self, a: &Assets, now: bool) -> Result<()> {
-        let now = now || self.cam.pos.distance(self.eye) > JUMP;
-        self.eye = self.cam.pos;
+        let eye = self.seen_from.unwrap_or(self.cam.pos);
+        let now = now || eye.distance(self.eye) > JUMP;
+        self.eye = eye;
         let mut wet = false;
         for k in 0..self.zones.len() {
             let mut s = std::mem::take(&mut self.zones[k].state);
@@ -95,7 +96,7 @@ impl World {
     }
     fn tend(&mut self, a: &Assets, k: usize, s: State, now: bool, wet: &mut bool) -> Result<State> {
         let z = &self.zones[k];
-        let d = z.desc.distance(self.cam.pos);
+        let d = z.desc.distance(self.eye);
         let part = if now { usize::MAX } else { PORTION };
         Ok(match s {
             State::Away if d <= z.desc.near => {

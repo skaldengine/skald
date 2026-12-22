@@ -49,6 +49,8 @@ pub struct World {
     flood: Option<zone::Flood>,
     /// Wo die Kamera war, als zuletzt nach den Zonen gesehen wurde
     eye: glam::Vec3,
+    /// Eine Aufnahme zeigt die Welt von hier statt von der Kamera des Spiels
+    pub seen_from: Option<glam::Vec3>,
     /// Störungen des Wassers: x, z, Radius, Stärke
     pub drops: Vec<[f32; 4]>,
     pub events: Vec<Event>,
