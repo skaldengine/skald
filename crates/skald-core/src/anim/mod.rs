@@ -1,0 +1,25 @@
+//! Figuren bewegen. Animationen sind Text: Statt Knochenwinkeln beschreibt man Ziele, also wo Hände,
+//! Klinge, Füße und Hüfte sein sollen. Arme und Beine berechnet die Engine selbst, Füße treten auf
+//! und bleiben stehen, Umhänge folgen der Bewegung.
+//!
+//! Achsen einer Figur: vorne = -z, rechts = +x, oben = +y. Winkel in Grad als [drehen, neigen, rollen].
+mod animator;
+mod arms;
+mod clip;
+mod clip_file;
+mod cloth;
+mod free;
+mod gait;
+mod layers;
+mod legs;
+mod math;
+mod pose;
+mod rig;
+mod torso;
+
+pub use animator::{Animator, Footfall, Input, Line};
+pub use clip::{Clip, ClipSet, EventDesc};
+pub use clip_file::{ClipDesc, KeyDesc};
+pub use math::FWD;
+pub use pose::Pose;
+pub use rig::{Free, Rig};

@@ -1,0 +1,161 @@
+//! Skelette: welche Knochen Wirbelsäule, Arme, Beine und Stoffbahnen sind und wie sie in Ruhe liegen.
+use anyhow::{Context, Result, ensure};
+use glam::Vec3;
+use skald_asset::Bone;
+
+#[derive(Clone, Debug)]
+pub(super) struct Limb {
+    pub a: usize,
+    pub b: usize,
+    pub c: usize,
+    pub end: Option<usize>,
+    pub la: f32,
+    pub lb: f32,
+}
+/// Stoffbahnen: Spalten × Reihen von Knochen, z. B. `cape_0_0` … `cape_4_5`.
+#[derive(Clone, Debug)]
+pub(super) struct Sheet {
+    pub parent: usize,
+    pub cols: usize,
+    pub rows: usize,
+    pub bones: Vec<usize>,
+    pub closed: bool,
+}
+#[derive(Clone, Debug)]
+pub struct Rig {
+    pub names: Vec<String>,
+    pub parent: Vec<i32>,
+    /// Ruhelage im Modell. Alle Knochen sind dort unverdreht.
+    pub bind: Vec<Vec3>,
+    pub(super) spine: [usize; 5],
+    pub(super) clav: [usize; 2],
+    pub(super) arm: [Limb; 2],
+    pub(super) leg: [Limb; 2],
+    pub(super) toe: [Option<usize>; 2],
+    pub(super) sheets: Vec<Sheet>,
+    pub ankle: f32,
+    /// Kein Mensch: Knochenketten statt Arme und Beine, der Körper folgt einer Linie (`e:body`)
+    pub free: Option<Free>,
+}
+/// Schlangen, Drachen, Fische: `body` ist die Wirbelsäule vom Hals zum Schwanz, `hair` weht von selbst mit.
+#[derive(Clone, Debug, Default)]
+pub struct Free {
+    pub(super) body: Vec<usize>,
+    pub(super) hair: Vec<Vec<usize>>,
+}
+
+/// Namen, Eltern und Ruhelage aller Knochen
+struct Bones {
+    names: Vec<String>,
+    parent: Vec<i32>,
+    bind: Vec<Vec3>,
+}
+impl Bones {
+    fn new(bones: &[Bone]) -> Result<Self> {
+        let mut bind = vec![Vec3::ZERO; bones.len()];
+        for (i, b) in bones.iter().enumerate() {
+            ensure!(b.parent < i as i32, "bone '{}': parents must come before their children", b.name);
+            bind[i] = b.pos + if b.parent >= 0 { bind[b.parent as usize] } else { Vec3::ZERO };
+        }
+        Ok(Self {
+            names: bones.iter().map(|b| b.name.clone()).collect(),
+            parent: bones.iter().map(|b| b.parent).collect(),
+            bind,
+        })
+    }
+    fn find(&self, n: &str) -> Option<usize> {
+        self.names.iter().position(|x| x == n)
+    }
+    fn need(&self, n: &str) -> Result<usize> {
+        self.find(n).with_context(|| format!("the skeleton needs a bone called '{n}'"))
+    }
+    fn limb(&self, a: &str, b: &str, c: &str, e: &str) -> Result<Limb> {
+        let (a, b, c) = (self.need(a)?, self.need(b)?, self.need(c)?);
+        let long = |p: usize, q: usize| self.bind[p].distance(self.bind[q]);
+        Ok(Limb { a, b, c, end: self.find(e), la: long(a, b), lb: long(b, c) })
+    }
+    /// Kette `name_0, name_1 …` oder `name_00, name_01 …`
+    fn chain(&self, n: &str) -> Result<Vec<usize>> {
+        let c: Vec<usize> = (0..)
+            .map_while(|k| self.names.iter().position(|x| *x == format!("{n}_{k}") || *x == format!("{n}_{k:02}")))
+            .collect();
+        ensure!(c.len() > 1, "bone chain '{n}_0, {n}_1 …' is missing. Available: {:?}", self.names);
+        Ok(c)
+    }
+    fn sheets(&self) -> Result<Vec<Sheet>> {
+        let mut sheets = vec![];
+        for (i, n) in self.names.iter().enumerate() {
+            let Some(base) = n.strip_suffix("_0_0") else { continue };
+            let cols = (0..).take_while(|c| self.find(&format!("{base}_{c}_0")).is_some()).count();
+            let rows = (0..).take_while(|r| self.find(&format!("{base}_0_{r}")).is_some()).count();
+            let mut bones = vec![];
+            for c in 0..cols {
+                for r in 0..rows {
+                    bones.push(self.need(&format!("{base}_{c}_{r}"))?);
+                }
+            }
+            let parent = self.parent[i].max(0) as usize;
+            sheets.push(Sheet { parent, cols, rows, bones, closed: base.starts_with("skirt") });
+        }
+        Ok(sheets)
+    }
+}
+
+impl Rig {
+    /// Skelett ohne Menschenform. Ketten heißen `name_0, name_1 …` oder `name_00, name_01 …`.
+    pub fn creature(bones: &[Bone], body: &str, hair: &[String]) -> Result<Self> {
+        let b = Bones::new(bones)?;
+        let free = Free { body: b.chain(body)?, hair: hair.iter().map(|h| b.chain(h)).collect::<Result<_>>()? };
+        let limb = Limb { a: 0, b: 0, c: 0, end: None, la: 0.0, lb: 0.0 };
+        Ok(Self {
+            names: b.names,
+            parent: b.parent,
+            bind: b.bind,
+            spine: [0; 5],
+            clav: [0; 2],
+            arm: [limb.clone(), limb.clone()],
+            leg: [limb.clone(), limb],
+            toe: [None; 2],
+            sheets: vec![],
+            ankle: 0.0,
+            free: Some(free),
+        })
+    }
+    /// Menschliches Skelett
+    pub fn new(bones: &[Bone]) -> Result<Self> {
+        let b = Bones::new(bones)?;
+        let sheets = b.sheets()?;
+        Ok(Self {
+            spine: [b.need("hips")?, b.need("spine")?, b.need("chest")?, b.need("neck")?, b.need("head")?],
+            clav: [b.need("clav_l")?, b.need("clav_r")?],
+            arm: [b.limb("arm_l", "fore_l", "hand_l", "fingers_l")?, b.limb("arm_r", "fore_r", "hand_r", "fingers_r")?],
+            leg: [b.limb("leg_l", "shin_l", "foot_l", "")?, b.limb("leg_r", "shin_r", "foot_r", "")?],
+            toe: [b.find("toe_l"), b.find("toe_r")],
+            ankle: b.bind[b.need("foot_l")?].y,
+            sheets,
+            names: b.names,
+            parent: b.parent,
+            bind: b.bind,
+            free: None,
+        })
+    }
+    pub fn bone(&self, n: &str) -> Option<usize> {
+        self.names.iter().position(|x| x == n)
+    }
+    /// Alles auf eine Figur von 1,80 m bezogen: Posen passen dadurch auch auf Riesen.
+    pub fn unit(&self) -> f32 {
+        if self.free.is_some() {
+            return 1.0;
+        }
+        self.bind[self.spine[0]].y / 0.96
+    }
+    /// Bestimmen Pose, Schritt oder Stoff diesen Knochen? Alle anderen hängen starr an ihren Eltern.
+    pub(super) fn posed(&self, b: usize) -> bool {
+        let of = |l: &Limb| [Some(l.a), Some(l.b), Some(l.c), l.end].contains(&Some(b));
+        self.spine.contains(&b)
+            || self.clav.contains(&b)
+            || self.arm.iter().chain(&self.leg).any(of)
+            || self.toe.contains(&Some(b))
+            || self.sheets.iter().any(|s| s.bones.contains(&b))
+    }
+}
