@@ -64,7 +64,7 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 | `crates/skald-core/src/scene.rs` | All scene keys and their defaults |
 | `crates/skald-cli/src/commands.rs` | All live commands |
 | `crates/skald-cli/template/`, `src/new.rs`, `src/import.rs` | `skald new` and `skald import` |
-| `crates/skald-render/src/frame.rs` | The frame, pass by pass |
+| `crates/skald-render/src/frame/mod.rs` | The frame, pass by pass |
 | `docs/en/` | Reference, embedded in `skald docs`, source of the website (`python scripts/site.py`) |
 | `cache/` | Generated, not in the repository |
 
