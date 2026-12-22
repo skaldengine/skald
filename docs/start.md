@@ -39,10 +39,11 @@ Weitere Wege, schnell zu urteilen:
 
 ## Prüfen und ausliefern
 
-- `skald check` prüft alle Dateien ohne Grafikkarte: Schreibfehler, fehlende Modelle, Materialien und Klänge, jede Szene 3 Sekunden lang.
+- `skald check` prüft alle Dateien ohne Grafikkarte: Schreibfehler, fehlende Modelle, Materialien, Klänge und Haken von Zwischenszenen, jede Szene 3 Sekunden lang.
 - `skald test` lässt die Testspieler das Spiel durchspielen. Gescheiterte Läufe liegen als Aufzeichnung in `cache/tests` und lassen sich mit `skald replay load <datei>` ansehen.
+- `skald replay save <datei>` schreibt Eingaben, `eval`-Befehle, Spielstand und Startwert des Zufalls seit dem Start auf.
 - `skald compare` vergleicht feste Ansichten mit gespeicherten Bildern, `--accept` übernimmt die neuen.
-- `skald build` legt das fertige Spiel nach `dist/`, ohne Dev-Teile.
+- `skald build` legt das fertige Spiel nach `dist/`, ohne Dev-Teile, `bots/` und Vergleichsbilder. Texte in Unterordnern kommen mit.
 
 ## Was die Engine von selbst erledigt
 

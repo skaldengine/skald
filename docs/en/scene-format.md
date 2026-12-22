@@ -63,7 +63,7 @@ The view at the start. After that the camera belongs to the script.
 
 ### `[[entity]]`: a thing
 
-An entity needs at least one of `model`, `character`, `collider` or `light`.
+An entity needs at least one of `model`, `character`, `collider`, `light` or `fire`.
 
 | Key | Default | Meaning |
 |---|---|---|

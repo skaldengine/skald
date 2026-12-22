@@ -24,7 +24,7 @@ pos = [0, 2, 6]
 target = [0, 1, 0]
 fov = 50
 
-[[entity]]
+[[entity]]                  # braucht model, character, collider, light oder fire
 name = "altar"              # für Skripte, darf fehlen
 model = "altar"             # cache/art/models/altar.skraw
 pos = [0, 0, -3.5]

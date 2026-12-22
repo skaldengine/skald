@@ -53,6 +53,23 @@ fn files(dir: &Path, ext: &str, out: &mut Vec<PathBuf>) {
     }
 }
 
+/// Texte, die das fertige Spiel braucht, samt Unterordnern: alles außer Testspielern und Vergleichsbildern.
+fn shipped(game: &Path) -> Vec<PathBuf> {
+    let mut v = vec![];
+    ["toml", "luau"].iter().for_each(|x| files(game, x, &mut v));
+    v.retain(|p| !["bots", "pictures", "pictures.toml"].iter().any(|n| p.starts_with(game.join(n))));
+    v
+}
+/// Namen aus `story.hook("name", …)`. `None`, wenn das Skript einen Namen erst zur Laufzeit bildet.
+fn hooks(src: &str) -> Option<Vec<String>> {
+    let name = |s: &str| {
+        let s = s.trim_start();
+        let q = s.chars().next().filter(|c| "\"'".contains(*c))?;
+        s[1..].split(q).next().map(String::from)
+    };
+    src.split("hook(").skip(1).map(name).collect()
+}
+
 /// Alles prüfen, was ohne Grafikkarte geht. Rückgabe: Fehlerliste.
 pub fn check(root: &Path, game: &str) -> Result<Vec<String>> {
     let mut a = Assets::open(root, game)?;
@@ -64,9 +81,10 @@ pub fn check(root: &Path, game: &str) -> Result<Vec<String>> {
             err.insert(format!("{e:#}"));
         }
     }
+    let hooks: Option<Vec<Vec<String>>> = lua.iter().map(|f| hooks(&std::fs::read_to_string(f).unwrap_or_default())).collect();
     let mut sounds = BTreeSet::new();
     for d in a.sounds() {
-        for f in std::fs::read_dir(d).into_iter().flatten().flatten() {
+        for f in std::fs::read_dir(d).into_iter().flatten().flatten().filter(|f| f.path().extension().is_some_and(|x| x == "wav" || x == "ogg")) {
             let n = f.path().file_stem().unwrap_or_default().to_string_lossy().into_owned();
             sounds.insert(n.trim_end_matches(|c: char| c.is_ascii_digit()).trim_end_matches('_').to_string());
             sounds.insert(n);
@@ -89,6 +107,11 @@ pub fn check(root: &Path, game: &str) -> Result<Vec<String>> {
                     }
                     if s.key.windows(2).any(|w| w[1].t <= w[0].t) {
                         err.insert(format!("cutscenes/{c}.toml: [[shot]] Nr. {}: die Zeiten in key müssen aufsteigen", i + 1));
+                    }
+                    if let (Some(e), Some(h)) = (&s.event, &hooks)
+                        && !h.iter().flatten().any(|h| h == e)
+                    {
+                        err.insert(format!("cutscenes/{c}.toml: [[shot]] Nr. {}: kein Skript meldet das Ereignis '{e}' mit story.hook(\"{e}\", …) an", i + 1));
                     }
                 }
                 for s in d.shot.iter().flat_map(|s| &s.sound) {
@@ -316,13 +339,8 @@ pub fn build(root: &Path, game: &str, out: Option<PathBuf>) -> Result<()> {
     };
     let exe = format!("skald{}", std::env::consts::EXE_SUFFIX);
     copy(&td.join("dist").join(&exe), &format!("{}{}", a.info.title, std::env::consts::EXE_SUFFIX))?;
-    for (dir, exts) in [("scenes", "toml"), ("scripts", "luau"), ("anims", "toml"), ("characters", "toml"), ("cutscenes", "toml")] {
-        for n in a.list(dir, exts) {
-            copy(&a.game.join(dir).join(format!("{n}.{exts}")), &format!("games/{game}/{dir}/{n}.{exts}"))?;
-        }
-    }
-    for f in std::fs::read_dir(&a.game)?.flatten().map(|f| f.path()).filter(|f| f.extension().is_some_and(|e| e == "toml") && !f.ends_with("pictures.toml")) {
-        copy(&f, &format!("games/{game}/{}", f.file_name().unwrap().to_string_lossy()))?;
+    for f in shipped(&a.game) {
+        copy(&f, &format!("games/{game}/{}", f.strip_prefix(&a.game)?.to_string_lossy()))?;
     }
     for f in std::fs::read_dir(root.join("shaders"))?.flatten().map(|f| f.path()) {
         copy(&f, &format!("shaders/{}", f.file_name().unwrap().to_string_lossy()))?;
@@ -370,5 +388,26 @@ fn size_of_dir(d: &Path, out: &mut Vec<(u64, PathBuf)>) {
         } else {
             out.push((e.metadata().map_or(0, |m| m.len()), p));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn ships_subfolders_but_no_bots() {
+        let g = std::env::temp_dir().join("skald_shipped_test");
+        std::fs::remove_dir_all(&g).ok();
+        for f in ["game.toml", "pictures.toml", "scripts/a.luau", "scripts/ui/hud.luau", "dialoge/dorf/x.toml", "bots/b.luau", "pictures/p.png", "models/m.skraw"] {
+            std::fs::create_dir_all(g.join(f).parent().unwrap()).unwrap();
+            std::fs::write(g.join(f), "").unwrap();
+        }
+        let have: BTreeSet<_> = shipped(&g).iter().map(|p| p.strip_prefix(&g).unwrap().to_string_lossy().replace('\\', "/")).collect();
+        assert_eq!(have, ["game.toml", "scripts/a.luau", "scripts/ui/hud.luau", "dialoge/dorf/x.toml"].map(String::from).into());
+    }
+    #[test]
+    fn finds_hook_names() {
+        assert_eq!(hooks("story.hook(\"eis\", f)\nS.hook( 'tor', g)").unwrap(), ["eis", "tor"]);
+        assert!(hooks("for n, f in alle do story.hook(n, f) end").is_none());
     }
 }

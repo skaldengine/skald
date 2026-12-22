@@ -170,7 +170,7 @@ impl Dev {
             "slang" => Some(Kind::Shader),
             "skraw" => Some(Kind::Model(stem)),
             "png" if p.parent()?.ends_with("textures") => Some(Kind::Set(stem.rsplit_once('_')?.0.into())),
-            "wav" | "ogg" | "flac" | "mp3" => Some(Kind::Sound),
+            "wav" | "ogg" => Some(Kind::Sound),
             _ => None,
         }
     }
@@ -372,7 +372,7 @@ impl Dev {
     }
     fn materials(&mut self, s: &mut Session) -> Result<()> {
         let m = s.e.a.materials()?;
-        for l in m.iter().flat_map(|(_, m)| std::iter::once(&m.a).chain(&m.b)) {
+        for l in m.iter().flat_map(|(_, m)| std::iter::once(&m.a).chain(&m.b).chain(&m.c)) {
             if !s.e.r.res.sets.contains_key(&l.set) {
                 let t = s.e.a.set(&l.set)?;
                 s.e.r.res.set(&l.set, &t)?;

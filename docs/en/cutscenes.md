@@ -89,4 +89,4 @@ anim = [{ who = "boss", clip = "erwachen", fade = 0.2 }]
 sound = [{ name = "eis_bricht", t = 0.4 }]
 ```
 
-`skald check` reads every cutscene and reports missing keys, times out of order and unknown sounds. It does not check whether hooks are registered.
+`skald check` reads every cutscene and reports missing keys, times out of order and unknown sounds. It also reports an `event` on a shot if no script contains `hook("name"` for it. If a script passes a name that is not written out, such as `story.hook(name, f)`, this test is skipped.

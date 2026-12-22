@@ -110,7 +110,7 @@ impl World {
             }
             mv.y = 0.0;
             let old = e.pos;
-            let mut p = if c.solid { self.phys.slide(e.pos, c.desc.radius * s, c.desc.height * s, mv, dt.max(1e-3)) } else { e.pos + mv };
+            let mut p = if c.solid { self.phys.slide(e.id, e.pos, c.desc.radius * s, c.desc.height * s, mv, dt.max(1e-3)) } else { e.pos + mv };
             c.vy -= 19.0 * dt;
             p.y = e.pos.y + c.vy * dt;
             let gy = h.as_ref().map_or(0.0, |h| h.at(p.x, p.z));
@@ -148,7 +148,8 @@ impl World {
                 self.fx.burst(&puff, (3.0 * f.force * s) as u32);
             }
         }
-        // ---- Lose Teile
+        // ---- Feste Körper ziehen mit ihrem Ding um, lose Teile bewegen sich
+        self.place_colliders();
         let ents = &mut self.entities;
         self.phys.step(dt.max(1e-4), |id, p, q| {
             if let Ok(i) = ents.binary_search_by_key(&id, |e| e.id) {
