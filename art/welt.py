@@ -137,10 +137,10 @@ for i, (m, x, z, a) in enumerate(HAEUSER):
     s = RU.choice([-1, 1]); dx, dz = dreh(s*(L/2+.12), u_(-.25, .1)*WW, a); frei('efeu%d' % RU.choice([0, 2]), x+dx, y0-.1, z+dz, a+90*s, scale=u_(.75, .95), snow=.8, wind=True) if i not in (2, 8) or 1 else None
     dx, dz = dreh(-np.sign(t or 1)*L*.30, WW/2+.02, a); ent('besen', x+dx, z+dz, a, snow=.3) if i % 2 == 0 and m != 'haus2' else None
     dx, dz = dreh(u_(-.3, .3)*L, -WW/2-1.5, a); ent('zeug', x+dx, z+dz, u_(0, 360), y=-.07, snow=.5) if i % 3 != 1 else None
-    dx, dz = dreh((t or 0)+u_(-.6, .6), WW/2+2.0+(1.6 if m == 'haus2' else 0), a); ent('stroh0', x+dx, z+dz, u_(0, 360), scale=u_(.9, 1.4), rt=False, snow=.1)
+    dx, dz = dreh((t or 0)+u_(-.6, .6), WW/2+2.0+(1.6 if m == 'haus2' else 0), a); ent('stroh0', x+dx, z+dz, u_(0, 360), scale=u_(.6, 1.0), rt=False, snow=.1)
 for x, z, a in ((-9.6, 6.3, 20), (4.3, 2.3, 190), (-1.0, 15.8, 80)): ent('zeug', x, z, a, y=-.07, snow=.4)
-for x, z in ((-11.8, 5.4), (-10.6, 2.5), (1.4, 2.9), (2.9, .6), (-7.4, 15.4), (6.0, -3.2), (13.2, 5.2), (14.4, 7.0), (12.4, 7.4)): ent('stroh0', x, z, u_(0, 360), scale=u_(1.1, 1.8), rt=False, snow=.1)
-for i, (x, z, a) in enumerate(((12.6, 5.0, 30), (14.2, 6.6, 200), (13.0, 8.0, 110), (15.0, 4.4, 290), (11.9, 6.6, 160), (-33.5, -9.5, 40), (-35.2, -8.2, 200))): ent('schaf%d' % (i % 2), x, z, a, scale=u_(.9, 1.08), snow=.35, name='schaf_%d' % i)
+for x, z in ((-11.8, 5.4), (-10.6, 2.5), (1.4, 2.9), (2.9, .6), (-7.4, 15.4), (6.0, -3.2), (13.4, 6.2)): ent('stroh0', x, z, u_(0, 360), scale=u_(.7, 1.15), rt=False, snow=.1)
+for i, (x, z, a) in enumerate(((12.6, 5.0, 30), (14.2, 6.6, 200), (13.0, 8.0, 110), (15.0, 4.4, 290), (11.9, 6.6, 160), (-33.5, -9.5, 40), (-35.2, -8.2, 200))): ent('schaf%d' % (i % 2), x, z, a, y=-.05, scale=u_(.9, 1.08), snow=.35, name='schaf_%d' % i)
 titel('Bewuchs an Turm und Brücke')
 for i, g in enumerate((10, 62, 118, 170, 205, 262, 318)): g = np.radians(g); frei('efeu%d' % (i % 3), tx+3.48*np.cos(g), hoehe(tx, tz)-.4, tz+3.48*np.sin(g), nach(np.cos(g), np.sin(g)), scale=u_(1.2, 1.9), snow=.8, wind=True)
 for sx, sz, m, k in ((-8.4, 1, 2, 1.0), (8.0, 1, 0, .9), (-7.6, -1, 0, 1.0), (8.8, -1, 2, 1.1), (-5.6, 1, 2, .8), (5.4, -1, 2, .8)): frei('efeu%d' % m, bx+sx, EIS_Y-.1, bz+sz*2.42, 0 if sz > 0 else 180, scale=k, snow=.7, wind=True)
@@ -149,6 +149,7 @@ f = [[float(fluss_x(z)), z] for z in range(-198, 200, 12)]; pl = lambda P: [[flo
 FREI = [[-4, 8, 22], [-25, 9, 21], [-38, 6, 14], [2, -14, 15], [2, 28, 15], [2, -34, 14], [-9, 38, 9], [x0, z0, 21], [ax, az, 27], [tx, tz, 9], [bx, bz, 15]]
 P = [pl(WEG), pl(GASSE), pl(STEG)]
 block('scatter', models=['kiefer0', 'kiefer1', 'kiefer2', 'kiefer3'], count=1500, seed=11, radius=[0, 192], scale=[.8, 1.6], sink=.1, tilt=4, align=0, clump=.35, wind=True, spacing=3.0, snow=.66, max_slope=46, avoid=FREI, paths=P+[f], path_width=9.5, collide=.3)
+for cx, cz, c in ((-120, -160, 230), (120, -160, 200), (-20, -195, 60)): block('scatter', models=['kiefer0', 'kiefer1', 'kiefer2', 'kiefer3'], count=c, seed=41+int(cx), center=[cx, cz], radius=[0, 78], scale=[.8, 1.6], sink=.1, tilt=4, align=0, clump=.35, wind=True, spacing=3.0, snow=.66, max_slope=46, avoid=FREI, paths=P+[f], path_width=9.5)
 block('scatter', models=['rock0', 'rock1', 'rock2', 'rock3'], count=170, seed=4, radius=[0, 190], scale=[.4, 2.2], max_slope=34, sink=.3, tilt=25, height=[-1.35, -.1], spacing=1.8, avoid=[[bx, bz, 7]], paths=P, path_width=2.6, snow=.85)
 block('scatter', models=['rock0', 'rock1', 'rock2', 'rock3'], count=260, seed=9, radius=[20, 195], scale=[.6, 4.5], max_slope=34, sink=.34, tilt=25, height=[.5, 80], clump=.4, spacing=2.4, avoid=FREI, paths=P, path_width=4.5, snow=.85)
 block('scatter', models=['shrub0', 'shrub1', 'shrub2'], count=420, seed=7, radius=[0, 120], scale=[1.2, 2.8], clump=.45, wind=True, height=[-.6, 40], avoid=[[px, pz, 9], [x0, z0, 17], [bx, bz, 11]]+[[h[1], h[2], 6.4] for h in HAEUSER], paths=P, path_width=2.6)

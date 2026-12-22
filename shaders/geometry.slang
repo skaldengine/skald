@@ -300,7 +300,7 @@ void grow(inout Surf s, float3 p, float ao, float amount, float dist) {
     k = height_blend(s.height, .55, saturate(k), 5);
     if (k > .01) {
         float fine = dist < 14 ? vnoise(p * 62) : .5;
-        float3 c = lerp(float3(.020, .031, .008), float3(.105, .118, .026), saturate(fine * .55 + mid * .75 - .15));
+        float3 c = lerp(float3(.020, .027, .009), float3(.082, .088, .028), saturate(fine * .55 + mid * .75 - .15));
         c = lerp(c, float3(.120, .078, .030), smoothstep(.55, .75, vnoise(p * 1.7 + 31)) * .75); // im Winter teils braun
         s.base = lerp(s.base, c, k * .92); s.rough = lerp(s.rough, .95, k); s.metal *= 1 - k; s.ao *= lerp(1, .55 + .45 * fine, k);
         if (dist < 14) s.n = normalize(s.n + (float3(vnoise(p * 40), vnoise(p * 40 + 7), vnoise(p * 40 + 13)) - .5) * 1.3 * k);
@@ -413,6 +413,17 @@ GOut fs(VOut v, bool front: SV_IsFrontFace) {
         } else {
             s = project(m.a, m.flags, v, i, n, t, b, lpx, lpy, dist);
         }
+        float schroff = 0;
+        if ((m.flags & M_MOUNTAIN) != 0 && dist < 900) {
+            // Berge aus der Nähe: derselbe Fels noch einmal kleiner, Rippen und Blöcke stechen durch den Schnee
+            Layer l = m.a; float nah = smoothstep(900, 260, dist);
+            l.tile = m.a.tile * 4.6; Surf q = biplanar(l, v.local + 11, n, lpx, lpy);
+            s.n = normalize(s.n + (q.n - n) * 1.5 * nah); s.base *= lerp(1, .60 + .8 * q.height, nah); s.ao *= lerp(1, q.ao, nah);
+            s.height = lerp(s.height, saturate(s.height * .45 + q.height * .55), nah);
+            float z = fbm3(v.local * .045 + 7, 4), y = fbm3(v.local * float3(.21, .09, .21), 3);
+            schroff = nah * (smoothstep(.50, .68, z) * .55 + smoothstep(.55, .70, y) * .35 + (q.height - .5) * .55);
+            if (dist < 420) grow(s, v.world, .8, .35, dist);
+        }
         if ((m.flags & M_LAYER_B) != 0 && v.color.a > .004) {
             Surf q;
             if ((m.flags & M_UV_B) != 0) { q = fetch(m.b, v.uv * m.b.tile, ux * m.b.tile, uy * m.b.tile); q.n = normalize(t * q.n.x + b * q.n.y + n * q.n.z); }
@@ -459,7 +470,7 @@ GOut fs(VOut v, bool front: SV_IsFrontFace) {
         float cover = i->snow * m.snow_scale;
         if (cover > 0 && (m.flags & M_NO_SNOW) == 0) {
             float3 sp = i->skinned != nullptr ? v.local : v.world; float2 p = sp.xz;
-            float up = lerp(n.y, s.n.y, .35) + (s.height - .5) * -.25 + (fbm3(sp * 5, 3) - .5) * .55 + (v.color.r - 1) * .4;
+            float up = lerp(n.y, s.n.y, .35) + (s.height - .5) * -.25 + (fbm3(sp * 5, 3) - .5) * .55 + (v.color.r - 1) * .4 - schroff;
             float k = smoothstep(1.02 - cover * .85, 1.22 - cover * .85, up);
             // Grün ab 5/255: Schnee erzwungen. Darunter 0–4/255: unter einem Dach, dort bleibt es schneefrei
             k = v.color.g < .0177 ? k * saturate(1 - v.color.g * 63.75) : max(k, v.color.g);

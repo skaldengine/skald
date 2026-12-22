@@ -56,7 +56,7 @@ pub struct MaterialDesc {
     pub moss: f32,
     /// Knitterfalten, ohne Angabe 1 auf Stoff
     pub folds: Option<f32>,
-    /// Sonderform: "terrain", "runes", "gem", "ember" oder leer
+    /// Sonderform: "terrain", "runes", "gem", "ember", "mountain" oder leer
     pub special: String,
 }
 impl Default for MaterialDesc {
@@ -280,7 +280,8 @@ impl Resources {
                 "runes" => 32,
                 "gem" => 64,
                 "ember" => 512,
-                x => anyhow::bail!("Material '{name}': unbekannte Sonderform '{x}'. Erlaubt: terrain, runes, gem, ember"),
+                "mountain" => 2048,
+                x => anyhow::bail!("Material '{name}': unbekannte Sonderform '{x}'. Erlaubt: terrain, runes, gem, ember, mountain"),
             };
             let _ = sb;
             ids.insert(name.clone(), out.len() as u32);

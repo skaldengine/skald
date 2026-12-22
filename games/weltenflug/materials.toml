@@ -8,6 +8,7 @@ a = { set = "snow_fresh", size = 2.0, depth = 0.05 }
 b = { set = "soil", size = 1.5, depth = 0.05, tint = [0.62, 0.60, 0.60] }
 c = { set = "rock", size = 7.0, bump = 1.3 }
 [mountain]
+special = "mountain"
 a = { set = "rock", size = 34.0, bump = 0.9 }
 snow = 1.4
 [snow]
@@ -351,7 +352,7 @@ moss = 0.55
 a = { set = "rock", size = 3.6, bump = 1.5 }
 snow = 1.1
 [eisfall]
-a = { set = "ice", size = 1.6, rough = 0.8, bump = 1.2, tint = [0.98, 1.03, 1.06] }
+a = { set = "ice", size = 1.6, rough = 0.8, bump = 1.2, tint = [1.65, 1.25, 1.08] }
 sss = 0.8
 snow = 0.6
 [segel]
@@ -376,9 +377,10 @@ snow = 0.6
 a = { set = "chain", size = 0.05, tint = [0.75, 0.68, 0.58], metal = 0.25, rough = 0.8 }
 snow = 0.2
 [wolle]
-a = { set = "fur", size = 0.16, tint = [2.7, 2.5, 2.15], bump = 1.3 }
-wear = 0.1
-snow = 0.3
+a = { set = "snow_fresh", size = 0.22, tint = [0.80, 0.73, 0.62], rough = 1.3, bump = 1.6 }
+wear = 0.15
+sss = 0.25
+snow = 0.25
 [schafhaut]
 a = { set = "skin", size = 0.12, tint = [0.10, 0.09, 0.09], rough = 1.2 }
 snow = 0.0
@@ -416,13 +418,13 @@ cloth = true
 folds = 0.4
 snow = 0.0
 [zapfeneis]
-a = { set = "ice", size = 0.5, rough = 0.45, tint = [1.12, 1.12, 1.10] }
+a = { set = "ice", size = 0.5, rough = 0.45, tint = [2.3, 1.45, 1.12] }
 sss = 0.9
 snow = 0.1
 
 # ---- Der weiße Drache (Modell aus einem eigenen Projekt, geholt mit art/drache.py)
 [d_schuppe]
-a = { set = "d_schuppe", tint = [1.22, 1.24, 1.28], uv = true, bump = 1.2 }
+a = { set = "d_schuppe", tint = [1.2, 1.27, 1.38], uv = true, bump = 1.2 }
 sparkle = 0.25
 snow = 0.0
 [d_bauch]
@@ -504,7 +506,7 @@ two_sided = true
 sss = 0.35
 snow = 0.45
 [stroh]
-a = { set = "drygrass", size = 0.1, tint = [1.5, 1.25, 0.85] }
+a = { set = "drygrass", size = 0.1, tint = [1.15, 1.0, 0.76] }
 snow = 0.15
 [nadelstreu]
 a = { set = "needle", size = 0.2, tint = [2.2, 1.1, 0.6] }
@@ -513,9 +515,9 @@ snow = 0.0
 a = { set = "twig", size = 0.1, tint = [1.3, 1.2, 1.1] }
 snow = 0.5
 [efeu]
-a = { set = "laubwerk", size = 0.12, tint = [0.17, 0.24, 0.13], rough = 0.8 }
+a = { set = "laubwerk", size = 0.12, tint = [0.085, 0.115, 0.055], rough = 0.8 }
 two_sided = true
-sss = 0.25
+sss = 0.1
 snow = 0.42
 [wurzel]
 a = { set = "bark", size = 0.3, tint = [0.9, 0.75, 0.6] }
