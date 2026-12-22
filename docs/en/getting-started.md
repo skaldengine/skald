@@ -39,7 +39,7 @@ cargo build --release
 
 The setup script downloads one fixed version of `slangc` to `tools/slang` (about 65 MB on Windows, 30 MB on Linux) and compares its checksum. It also names missing tools. Running it again does nothing if the version is right. If you already have `slangc`, you can skip the script: Skald looks at the environment variable `SKALD_SLANGC`, then in `tools/slang/bin`, then on the `PATH`.
 
-Linux needs the packages `build-essential pkg-config libasound2-dev libudev-dev` (Debian and Ubuntu names). The automatic build compiles Skald on Linux, but nobody has run it there with a graphics card yet.
+Linux needs the packages `build-essential pkg-config libasound2-dev libudev-dev libdbus-1-dev` (Debian and Ubuntu names). The automatic build compiles Skald on Linux, but nobody has run it there with a graphics card yet.
 
 The binary is `target/release/skald` (`skald.exe` on Windows). The examples below assume it is on your `PATH`.
 

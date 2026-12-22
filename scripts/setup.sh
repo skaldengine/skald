@@ -32,7 +32,7 @@ fi
 
 command -v cargo >/dev/null || echo "Rust is missing: https://rustup.rs"
 if ! command -v c++ >/dev/null || ! command -v pkg-config >/dev/null || ! pkg-config --exists alsa libudev; then
-    echo "Some packages are missing. Debian/Ubuntu: sudo apt install build-essential pkg-config libasound2-dev libudev-dev"
+    echo "Some packages are missing. Debian/Ubuntu: sudo apt install build-essential pkg-config libasound2-dev libudev-dev libdbus-1-dev"
 fi
 cat <<'T'
 
