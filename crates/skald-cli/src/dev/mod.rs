@@ -1,0 +1,109 @@
+//! Dev-Modus: Dateien beobachten, sofort neu laden, vorher und nachher vergleichen, Befehle annehmen.
+mod apply;
+mod cook;
+mod files;
+mod headless;
+mod install;
+mod link;
+mod reload;
+mod server;
+mod world;
+
+pub use headless::headless;
+pub use link::{ask, ensure};
+
+use crate::{
+    commands,
+    engine::{Eye, Img},
+    session::Session,
+};
+use anyhow::Result;
+use cook::Kitchen;
+use files::Files;
+use serde_json::{Value, json};
+use server::Request;
+use skald_render::MaterialDesc;
+use std::{
+    path::{Path, PathBuf},
+    sync::mpsc::Receiver,
+    time::Instant,
+};
+
+pub struct Dev {
+    root: PathBuf,
+    /// Ausgaben: Bilder, Berichte
+    pub dir: PathBuf,
+    /// Ansicht für Bilder und Vergleiche. Leer = Spielkamera
+    pub eye: Eye,
+    pub mats: Vec<(String, MaterialDesc)>,
+    /// Bericht zur letzten Änderung
+    pub last: Option<Value>,
+    pub quit: bool,
+    id: u64,
+    files: Files,
+    kitchen: Kitchen,
+    requests: Receiver<Request>,
+}
+
+impl Dev {
+    pub fn start(root: &Path, game: &str) -> Result<Self> {
+        anyhow::ensure!(
+            link::connect(root).is_none(),
+            "A dev mode is already running for this project. End it with 'skald quit'."
+        );
+        let dir = root.join("cache/dev");
+        std::fs::create_dir_all(&dir)?;
+        Ok(Self {
+            root: root.into(),
+            dir,
+            eye: Eye::default(),
+            mats: vec![],
+            last: None,
+            quit: false,
+            id: 0,
+            files: Files::watch(root, game)?,
+            kitchen: Kitchen::new(),
+            requests: server::serve(root, game)?,
+        })
+    }
+    /// Hat sich irgendeine Datei geändert? Für den Neustart nach einem Ladefehler.
+    pub fn touched(&mut self) -> bool {
+        self.files.touched()
+    }
+
+    /// Einmal je Bild: Dateien und Befehle abarbeiten. Rückgabe: beenden.
+    pub fn pump(&mut self, s: &mut Session) -> Result<bool> {
+        if self.mats.is_empty() {
+            self.mats = s.e.a.materials()?;
+        }
+        self.reload(s)?;
+        while let Ok(r) = self.requests.try_recv() {
+            let t = Instant::now();
+            let v = match commands::run(self, s, &r.cmd, &r.args) {
+                Ok(v) => json!({"ok": v}),
+                Err(e) => json!({"error": format!("{e:#}")}),
+            };
+            log::info!("Command {} {} ({:.0} ms)", r.cmd, Value::Object(r.args), t.elapsed().as_secs_f32() * 1000.0);
+            r.reply.send(v).ok();
+        }
+        Ok(self.quit)
+    }
+
+    /// Bild vom jetzigen Moment, unabhängig vom Verlauf davor.
+    pub fn picture(&mut self, s: &mut Session, frames: u32, ui: bool) -> Result<Img> {
+        let mut keep = std::mem::take(&mut s.e.game.world.borrow_mut().ui.items);
+        // Dev-Anzeige gehört nicht ins Bild
+        keep.truncate(s.game_ui(keep.len()));
+        if ui {
+            s.e.game.world.borrow_mut().ui.items.clone_from(&keep);
+        }
+        let i = s.e.settle(&self.eye, frames, true);
+        s.e.game.world.borrow_mut().ui.items = keep;
+        i
+    }
+}
+impl Drop for Dev {
+    fn drop(&mut self) {
+        std::fs::remove_file(link::info(&self.root)).ok();
+    }
+}

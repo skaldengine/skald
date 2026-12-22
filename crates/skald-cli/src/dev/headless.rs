@@ -1,0 +1,55 @@
+//! Dev-Modus ohne Fenster: rechnet nur, wenn ein Befehl oder eine Datei kommt.
+use super::Dev;
+use crate::{
+    boot,
+    engine::{Engine, Eye, idle},
+    session::Session,
+};
+use anyhow::{Error, Result};
+use serde_json::json;
+use std::{path::Path, time::Duration};
+
+pub fn headless(root: &Path, game: &str, scene: Option<&str>, size: [u32; 2], validate: bool) -> Result<()> {
+    let mut d = Dev::start(root, game)?;
+    let gpu = boot::gpu(None, validate, root)?;
+    log::info!("{} ({})", gpu.limits.name, gpu.limits.driver);
+    let mut s = loop {
+        let r = Engine::load(&gpu, root, game, scene)
+            .and_then(|(a, r)| Engine::new(gpu.clone(), a, r, scene, size, Default::default()));
+        match r {
+            Ok(e) => break Session::new(e),
+            Err(e) => {
+                if d.wait_for_fix(&e) {
+                    return Ok(());
+                }
+            }
+        }
+    };
+    s.paused = true;
+    s.auto_scale = false;
+    s.advance(idle(), 2, &Eye::default())?;
+    log::info!("Ready. Try: skald look, skald state, skald docs commands");
+    while !d.pump(&mut s)? {
+        std::thread::sleep(Duration::from_millis(8));
+    }
+    Ok(())
+}
+
+impl Dev {
+    /// Warten, bis sich eine Datei ändert. Befehle bekommen so lange den Ladefehler als Antwort. Rückgabe: beenden.
+    fn wait_for_fix(&mut self, e: &Error) -> bool {
+        log::error!("{e:#}");
+        log::info!("Waiting for a fix …");
+        while !self.touched() {
+            while let Ok(r) = self.requests.try_recv() {
+                if r.cmd == "quit" {
+                    r.reply.send(json!({"ok": true})).ok();
+                    return true;
+                }
+                r.reply.send(json!({"error": format!("Loading failed: {e:#}")})).ok();
+            }
+            std::thread::sleep(Duration::from_millis(60));
+        }
+        false
+    }
+}

@@ -1,0 +1,78 @@
+//! Den jetzigen Moment zeichnen und aufnehmen, auf Wunsch mit einer anderen Kamera.
+use super::{Engine, Img};
+use anyhow::Result;
+use glam::Vec3;
+use skald_core::ui::Text;
+use skald_gpu::Swapchain;
+
+/// Andere Ansicht für eine Aufnahme, ohne die Kamera des Spiels anzufassen.
+#[derive(Clone, Copy, Default, Debug)]
+pub struct Eye {
+    pub pos: Option<Vec3>,
+    pub target: Option<Vec3>,
+    pub fov: Option<f32>,
+    pub debug: u32,
+}
+impl Eye {
+    pub fn free(&self) -> bool {
+        self.pos.is_some() || self.target.is_some() || self.fov.is_some()
+    }
+}
+
+impl Engine {
+    /// Aktuellen Moment zeichnen. Rückgabe: Fenster muss neu angelegt werden.
+    pub fn draw(&mut self, swap: Option<&Swapchain>, eye: &Eye) -> Result<bool> {
+        if self.stream.is_some() {
+            return self.draw_waiting(swap);
+        }
+        let w = self.game.world.borrow();
+        self.slots.update(&w, &mut self.r)?;
+        let mut v = w.view(&self.r.res.mesh_ids, &self.slots.map);
+        drop(w);
+        v.cam.pos = eye.pos.unwrap_or(v.cam.pos);
+        v.cam.target = eye.target.unwrap_or(v.cam.target);
+        v.cam.fov = eye.fov.unwrap_or(v.cam.fov);
+        if eye.free() {
+            v.cam.aperture = 0.0;
+            v.cam.see_through = 0.0;
+            // Freie Ansichten zeigen die Szene auch, wenn das Spiel gerade abgeblendet hat
+            v.fade = 1.0;
+            v.cam.roll = 0.0;
+        }
+        v.debug = eye.debug;
+        let n = self.backlog.len().min(64);
+        v.stamps.extend(self.backlog.drain(..n));
+        self.r.render(&v, self.size, swap)
+    }
+    /// Denselben Moment mehrfach zeichnen, bis Licht und Kanten ruhig sind.
+    pub fn settle(&mut self, eye: &Eye, frames: u32, cut: bool) -> Result<Img> {
+        let old = self.game.world.borrow().cut;
+        for i in 0..frames.max(1) {
+            self.game.world.borrow_mut().cut = cut && i == 0;
+            self.draw(None, eye)?;
+            // Nur beim ersten Mal bewegt: danach steht die Szene
+            for s in &mut self.r.res.skinned {
+                s.prev.clone_from(&s.bones);
+            }
+            let mut w = self.game.world.borrow_mut();
+            w.stamps.clear();
+            for e in &mut w.entities {
+                e.prev = e.xform();
+            }
+        }
+        self.game.world.borrow_mut().cut = old;
+        self.capture()
+    }
+    pub fn capture(&self) -> Result<Img> {
+        self.gpu.wait_submitted()?;
+        let (w, h, px) = self.r.capture()?;
+        Ok(Img { w, h, px })
+    }
+    /// Beschriftung unten links ins nächste Bild.
+    pub fn label(&self, t: &str) {
+        let mut w = self.game.world.borrow_mut();
+        let k = w.ui.font.width(t, 34.0, 1.0);
+        w.ui.rect(20.0, 1000.0, k + 40.0, 60.0, [0.0, 0.0, 0.0, 0.7], 10.0, 0.0);
+        w.ui.text(40.0, 1043.0, t, Text { size: 34.0, spacing: 1.0, ..Default::default() });
+    }
+}

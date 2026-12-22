@@ -1,0 +1,45 @@
+//! `--split`: jeder Gegenstand der Datei wird ein eigenes Modell auf seinem eigenen Ursprung.
+use super::{Job, convert::convert, slug, store::bounds};
+use anyhow::{Result, ensure};
+use glam::Vec3;
+use skald_asset::RawMesh;
+use std::collections::BTreeSet;
+
+pub fn run(j: &Job) -> Result<()> {
+    let nodes = j.doc.nodes();
+    let mut done = BTreeSet::new();
+    let mut names = vec![];
+    for (k, n) in nodes.iter().enumerate().filter(|n| n.1.mesh.is_some()) {
+        let own = own_name(&j.name, &n.name, names.len());
+        let mut i = convert(&j.doc, &j.name, j.o, Some(k))?;
+        let s = center(&mut i.mesh);
+        j.write_sets(&i, |s| done.contains(s))?;
+        done.extend(i.sets.iter().map(|s| s.name.clone()));
+        j.add_materials(&i.materials)?;
+        j.save_model(&i.mesh, &own)?;
+        println!(
+            "  Model      models/{own}.skraw  {} triangles, {:.2} × {:.2} × {:.2} m",
+            i.mesh.tri_material.len(),
+            s.x,
+            s.y,
+            s.z
+        );
+        names.push(own);
+    }
+    ensure!(!names.is_empty(), "The file contains no objects");
+    println!("Done: {}", names.join(", "));
+    Ok(())
+}
+/// Name der Sammlung und des Gegenstands, namenlose bekommen ihre Nummer
+fn own_name(name: &str, node: &str, number: usize) -> String {
+    let own = slug(node.trim_end_matches("_LOD0"));
+    let own = own.strip_prefix(&format!("{name}_")).unwrap_or(&own);
+    if own.is_empty() || own == name { format!("{name}_{number}") } else { format!("{name}_{own}") }
+}
+/// Mitte über den Ursprung, Unterkante auf den Boden. Rückgabe: Größe.
+fn center(m: &mut RawMesh) -> Vec3 {
+    let (lo, hi) = bounds(m);
+    let mid = Vec3::new((lo.x + hi.x) * 0.5, lo.y, (lo.z + hi.z) * 0.5);
+    m.vertices.iter_mut().for_each(|v| v.pos = (Vec3::from(v.pos) - mid).into());
+    hi - lo
+}

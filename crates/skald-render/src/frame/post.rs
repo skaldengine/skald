@@ -31,8 +31,7 @@ pub struct Post {
 impl Post {
     pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
         let file = "post.slang";
-        let mut expo = gpu.buffer_with("expo", &[0f32; 4])?;
-        std::mem::swap(&mut expo, &mut gpu.buffer_with("expo", &[0f32; 4])?);
+        let expo = gpu.buffer_with("expo", &[0f32; 4])?;
         Ok(Self {
             down: pl.compute(file, "down"),
             up: pl.compute(file, "up"),

@@ -14,12 +14,12 @@ impl World {
         if b.on == on {
             return Ok(());
         }
-        (b.on, b.at) = (on, (e.pos, e.rot, e.scale));
         match on {
             false => self.phys.remove(id),
             true if b.mass > 0.0 => self.phys.dynamic(id, &b.desc, e.pos, e.rot, e.scale, b.mass)?,
             true => self.phys.fixed(id, &b.desc, &e.model, e.pos, e.rot, e.scale)?,
         }
+        (b.on, b.at) = (on, (e.pos, e.rot, e.scale));
         Ok(())
     }
     /// Feste Körper dorthin setzen, wo ihr Ding jetzt steht.

@@ -11,7 +11,7 @@ use crate::{assets::Height, scene::ColliderDesc};
 use anyhow::{Result, ensure};
 use glam::{Quat, Vec3};
 use rapier3d::{parry::utils::Array2, prelude::*};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 type V = rapier3d::math::Vector;
 fn v(a: Vec3) -> V {
@@ -27,7 +27,8 @@ fn pose(p: Vec3, q: Quat) -> Pose {
 #[derive(Default)]
 pub struct Phys {
     pub w: PhysicsWorld,
-    bodies: HashMap<u32, RigidBodyHandle>,
+    /// Geordnet, damit jeder Lauf gleich rechnet
+    bodies: BTreeMap<u32, RigidBodyHandle>,
     fixed: HashMap<u32, ColliderHandle>,
     /// Dreiecke der Modelle, deren Dinge `shape = "mesh"` haben
     pub meshes: HashMap<String, TriMesh>,

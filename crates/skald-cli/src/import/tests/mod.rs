@@ -1,0 +1,39 @@
+//! Prüft den Import an selbst gebauten Dateien.
+mod colors;
+mod directions;
+mod figure;
+mod glb;
+mod materials;
+
+use super::{
+    Opts,
+    convert::{Import, convert},
+};
+use anyhow::Result;
+use glam::Vec3;
+use glb::Glb;
+use serde_json::{Value, json};
+use skald_asset::gltf::Doc;
+use std::path::Path;
+
+fn opts() -> Opts {
+    Opts { file: "test.glb".into(), name: None, scale: 1.0, turn: None, rigid: false, masks: false, split: false }
+}
+fn load(b: &[u8], o: &Opts) -> Result<Import> {
+    convert(&Doc::parse(b, Path::new("."))?, "ding", o, None)
+}
+/// Quadrat in der xy-Ebene, schaut nach +z, Bild steht aufrecht
+const QUAD: [f32; 12] = [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0];
+const FRONT: [f32; 12] = [0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0];
+const UV: [f32; 8] = [0.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0];
+fn quad(g: &mut Glb, tangent: bool) -> Value {
+    let mut a = json!({"POSITION": g.floats("VEC3", 3, &QUAD), "NORMAL": g.floats("VEC3", 3, &FRONT),
+        "TEXCOORD_0": g.floats("VEC2", 2, &UV)});
+    if tangent {
+        a["TANGENT"] = g.floats("VEC4", 4, &[1.0, 0.0, 0.0, 1.0].repeat(4)).into();
+    }
+    json!({"attributes": a, "indices": g.bytes("SCALAR", 1, &[0, 1, 2, 0, 2, 3]), "material": 0})
+}
+fn near(a: Vec3, b: Vec3) -> bool {
+    a.distance(b) < 2e-3
+}

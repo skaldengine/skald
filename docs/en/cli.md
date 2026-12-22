@@ -108,7 +108,7 @@ Renders a film without a window. The engine calculates every step of 1/60 s from
 
 | Option | Default | |
 |---|---|---|
-| `--scene` | start scene | |
+| `--scene` | start scene | With `--bot`, the scene that the bot names in its first lines |
 | `--from`, `--to` | 0, required | First and last second of game time |
 | `--size` | `1920x1080` | |
 | `--fps` | 60 | Must divide 60: 60, 30, 20, 15, 12 … |
@@ -140,7 +140,15 @@ Compares fixed views with stored pictures. See [Comparing pictures](testing.md#c
 
 ### `skald build [--out DIR]`
 
-Runs `check`, builds the engine without its dev tools and puts the game into `dist/<title>/`. All `.toml` and `.luau` files of the game folder come along, subfolders included, except `bots/`, `pictures/` and `pictures.toml`. This needs Cargo and a graphics card, because the assets are cooked in the process. The finished executable starts in full screen, or in a window with `--window`.
+Runs `check`, builds the engine without its dev tools and puts the game into `dist/<title>/`. All `.toml` and `.luau` files of the game folder come along, subfolders included, except `bots/`, `pictures/` and `pictures.toml`. This needs Cargo and a graphics card, because the assets are cooked in the process.
+
+The finished executable starts in full screen. It knows only these arguments and refuses all others with a message and exit code 1:
+
+| Argument | |
+|---|---|
+| `--window` | Play in a window instead of full screen |
+| `--mute` | No sound |
+| `--help` | Show this list |
 
 ### `skald docs [topic or words]`
 

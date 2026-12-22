@@ -13,6 +13,12 @@ impl World {
             d.model
         );
         let id = self.add(&d.name, &d.model);
+        // Nichts Halbes stehen lassen
+        self.furnish(id, d).inspect_err(|_| self.remove(id))?;
+        Ok(id)
+    }
+    /// Dem neuen, letzten Ding alles geben, was die Beschreibung verlangt
+    fn furnish(&mut self, id: u32, d: &EntityDesc) -> Result<()> {
         let i = self.entities.len() - 1;
         if !d.paint.is_empty() {
             self.check_paint(d)?;
@@ -31,7 +37,7 @@ impl World {
             e.body = Some(Body { desc: Arc::new(c.clone()), mass: d.mass, on: false, at: Default::default() });
             self.collider(id, true)?;
         }
-        Ok(id)
+        Ok(())
     }
     pub fn remove(&mut self, id: u32) {
         self.phys.remove(id);
@@ -89,7 +95,8 @@ impl World {
             .chars
             .get(n)
             .with_context(|| {
-                format!("characters/{n}.toml is missing. Available: {:?}", self.chars.keys().collect::<Vec<_>>())
+                let names: std::collections::BTreeSet<_> = self.chars.keys().collect();
+                format!("characters/{n}.toml is missing. Available: {names:?}")
             })?
             .clone();
         let desc = kind.desc.clone();

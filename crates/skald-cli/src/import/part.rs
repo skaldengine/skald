@@ -1,0 +1,74 @@
+//! Ein Netzteil der Datei an seinem Platz in der Szene an das gemeinsame Netz hängen.
+use super::{
+    corners::{corners, flatten},
+    fields::Fields,
+    material::uv_set,
+    pose::{Pose, Skins},
+    tangents::tangents,
+    tones::paint,
+};
+use anyhow::{Result, ensure};
+use glam::{Mat4, Vec3};
+use serde_json::Value;
+use skald_asset::{
+    RawMesh,
+    gltf::{Doc, Node, index},
+};
+use std::collections::{BTreeSet, HashMap};
+
+/// Was alle Netzteile gemeinsam haben
+pub struct Scene<'a> {
+    pub doc: &'a Doc,
+    pub nodes: &'a [Node],
+    pub skins: &'a Skins,
+    /// Knoten → Knochen, leer ohne Skelett
+    pub bone: &'a HashMap<usize, usize>,
+    /// Von der Datei zu Skald: Größe und Drehung
+    pub base: Mat4,
+    /// Eckenfarben sind schon Skald-Masken
+    pub masks: bool,
+}
+/// Das wachsende Netz
+pub struct Shape {
+    pub mesh: RawMesh,
+    /// Je Dreieck: Material der Datei und Farbton aus den Ecken
+    pub tint: Vec<(Option<usize>, Vec3)>,
+    pub notes: BTreeSet<String>,
+}
+
+impl Scene<'_> {
+    /// `at`: Knoten, `p`: ein Eintrag aus `primitives`
+    pub fn add(&self, at: usize, p: &Value, out: &mut Shape) -> Result<()> {
+        if !p["targets"].is_null() {
+            out.notes.insert("Morph targets are not supported, the base shape is used".into());
+        }
+        let f = Fields::open(self.doc, p)?;
+        let Some(mut idx) = f.triangles(&mut out.notes)? else { return Ok(()) };
+        let Pose { place, mut skin } = self.pose(at, &f)?;
+        let mirror = place.first().is_some_and(|m| m.determinant() < 0.0);
+        if mirror {
+            idx.chunks_exact_mut(3).for_each(|t| t.swap(1, 2));
+        }
+        let paint = paint(&f, &idx, self.masks, &mut out.notes)?;
+        let mat = index(&p["material"]);
+        let uv = uv_set(mat.and_then(|k| self.doc.list("materials").get(k)).unwrap_or(&Value::Null));
+        let mut c = corners(&f, &place, mirror, uv, &paint.color)?;
+        ensure!(
+            c.v.iter().all(|v| v.pos.iter().chain(&v.uv).all(|x| x.is_finite())),
+            "the mesh contains invalid numbers (NaN)"
+        );
+        if !c.normals {
+            flatten(&mut c.v, &mut skin, &mut idx);
+        }
+        if !c.tangents || !c.normals {
+            tangents(&mut c.v, &mut skin, &mut idx);
+        }
+        let m = &mut out.mesh;
+        let from = m.vertices.len() as u32;
+        m.vertices.append(&mut c.v);
+        m.skin.append(&mut skin);
+        m.indices.extend(idx.iter().map(|i| i + from));
+        out.tint.extend(paint.tones.into_iter().map(|t| (mat, t)));
+        Ok(())
+    }
+}

@@ -62,8 +62,8 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 | `crates/skald-core/lua/` | Luau modules `skald/combat`, `camera`, `story`, `crowd`, `creature` |
 | `crates/skald-core/src/script/` | Everything a script can call, one file per topic (`camera.rs`, `sound.rs`, …) |
 | `crates/skald-core/src/scene/` | All scene keys and their defaults, one file per topic. `[env]` and `[[water]]` are in `skald-render` |
-| `crates/skald-cli/src/commands.rs` | All live commands |
-| `crates/skald-cli/template/`, `src/new.rs`, `src/import.rs` | `skald new` and `skald import` |
+| `crates/skald-cli/src/commands/` | All live commands, one file each, listed in `mod.rs` |
+| `crates/skald-cli/template/`, `src/new/`, `src/import/` | `skald new` and `skald import` |
 | `crates/skald-render/src/frame/mod.rs` | The frame, pass by pass |
 | `docs/en/` | Reference, embedded in `skald docs`, source of the website (`python scripts/site.py`) |
 | `cache/` | Generated, not in the repository |
@@ -76,7 +76,7 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 - Randomness and time come from the engine (`rand`, `time.now`, `wait`), so that recordings stay valid.
 - `scripts/<scene>.luau` belongs to the scene of the same name and has to exist.
 - Models, textures and sounds are looked up in the game folder first, then in `cache/art`.
-- When you add a key, function or command, update `docs/en/`. A new page also has to be added to `DOCS` in `crates/skald-cli/src/tools.rs` and to `scripts/site.py`.
+- When you add a key, function or command, update `docs/en/`. A new page also has to be added to `DOCS` in `crates/skald-cli/src/tools/docs.rs` and to `scripts/site.py`.
 - Messages say what is wrong and how to fix it, in one plain English sentence.
 
 ## Pitfalls

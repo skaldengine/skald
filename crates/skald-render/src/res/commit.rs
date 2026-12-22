@@ -10,7 +10,6 @@ impl Resources {
         if !self.dirty {
             return Ok(());
         }
-        self.dirty = false;
         self.trace_meshes()?;
         for i in 0..self.meshes.len() {
             if self.meshes[i].buf.is_some() {
@@ -24,6 +23,8 @@ impl Resources {
         for o in [self.mesh_buf.replace(mb), self.material_buf.replace(tb)].into_iter().flatten() {
             self.gpu.destroy_buffer(o);
         }
+        // Erst jetzt: Scheitert ein Schritt, versucht es das nächste Bild noch einmal
+        self.dirty = false;
         Ok(())
     }
 
