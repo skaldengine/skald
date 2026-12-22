@@ -64,6 +64,13 @@ impl Slots {
         for e in &w.entities {
             let Some(c) = &e.char else { continue };
             let Some(&m) = r.res.mesh_ids.get(&e.model) else { continue };
+            // Neues Netz an derselben Figur: das alte freigeben
+            if let Some(&s) = self.map.get(&e.id)
+                && r.res.skinned[s as usize].mesh != m
+            {
+                self.map.remove(&e.id);
+                self.free.push((r.res.skinned[s as usize].mesh, s));
+            }
             let s = match self.map.get(&e.id) {
                 Some(s) => *s,
                 None => {

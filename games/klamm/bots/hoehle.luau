@@ -3,7 +3,7 @@
 -- Geht durch den Stollen, sieht den Tempel erwachen und kämpft, bis Orun ruht.
 local spieler = require("spieler")
 local t, letzte, stand = 0, 0, 0
-local kampf = spieler.neu{ geschick = 0.93, saat = 1, versuche = 6, fertig = function(s, sieg) if sieg then pass(string.format("Durch den Stollen und nach %d Toden gesiegt, %.0f s Kampf", s.tode, s.kampf_t)) else fail("Nach sechs Leben nicht gesiegt") end end }
+local kampf = spieler.neu{ schaut = true, geschick = 0.93, saat = 1, versuche = 6, fertig = function(s, sieg) if sieg then pass(string.format("Durch den Stollen und nach %d Toden gesiegt, %.0f s Kampf", s.tode, s.kampf_t)) else fail("Nach sechs Leben nicht gesiegt") end end }
 return function(dt)
     t += dt
     local P = hoehle(); local h, s = P.h, P.s

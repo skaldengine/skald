@@ -390,6 +390,23 @@ impl World {
         self.chars.insert(n.into(), (Arc::new(d), clips, rig));
         Ok(())
     }
+    /// Anderes Netz für ein Ding, etwa die zweite Gestalt eines Gegners. Eine Figur behält Haltung und Bewegung.
+    pub fn set_model(&mut self, id: u32, name: &str) -> Result<()> {
+        let new = self.models.get(name).with_context(|| {
+            format!("The model '{name}' is not loaded. List it under preload in the scene or in game.toml.")
+        })?;
+        let Some(e) = self.entities.iter_mut().find(|e| e.id == id) else { return Ok(()) };
+        if e.char.is_some() {
+            let old = self.models.get(&e.model).with_context(|| format!("The model '{}' is not loaded.", e.model))?;
+            ensure!(
+                old.bones.iter().map(|b| (&b.name, b.parent)).eq(new.bones.iter().map(|b| (&b.name, b.parent))),
+                "The model '{name}' has a different skeleton than '{}'. A character can only change to a model with the same bones.",
+                e.model
+            );
+        }
+        e.model = name.into();
+        Ok(())
+    }
     pub fn ground(&self, x: f32, z: f32) -> f32 {
         self.height.as_ref().map_or(0.0, |h| h.at(x, z))
     }

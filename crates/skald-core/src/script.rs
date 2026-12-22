@@ -178,6 +178,10 @@ impl UserData for Ent {
             w!(lua, w);
             Ok(w.get(t.0).map(|e| e.model.clone()).unwrap_or_default())
         });
+        f.add_field_method_set("model", |lua, t, v: String| {
+            w!(lua, w);
+            w.set_model(t.0, &v).map_err(mlua::Error::external)
+        });
         f.add_field_method_get("tags", |lua, t| {
             w!(lua, w);
             Ok(w.get(t.0).map(|e| e.tags.clone()).unwrap_or_default())

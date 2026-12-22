@@ -49,6 +49,8 @@ function B:raeumen()
 end
 function B:merken(e) table.insert(self.sachen, e); return e end
 function B:waffe_da() if self.waffe then self.waffe.visible = true end; self.ohne = false end
+-- Ganze Maske und Robe, oder zerbrochen und offen
+function B:gestalt(zorn) local m = if zorn then "orun_zorn" else "orun"; if self.e.model ~= m then self.e.model = m end; self.e.glow = if zorn then 1.4 else 1 end
 function B:halt() if self.lauf then stop(self.lauf); self.lauf = nil end; self.f:stumpf(); W.spur_aus(self.e); self.gang = nil; self.schneidet = false; self.krallt = false; self.e.vel = v3(); self.flug, self.dash, self.wirbelt = nil, nil, nil; self.drehrate = 0; self.e.root_scale = 1; self.e.visible, self.e.hurtable, self.e.solid = true, true, true; if self.waffe and not self.ohne then self.waffe.visible = true end; if self.hat then self.hat = false; self:loslassen() end end
 function B:clip_an(name, o)
     o = o or {}
@@ -58,7 +60,7 @@ function B:clip_an(name, o)
 end
 -- Wartet auf ein Zeichen des laufenden Clips
 function B:bis(n, max) wait_for(function() return self.flag[n] or self.flag.ende end, max or 9); return self.flag[n] == true end
-function B:grund() self.e:base(if self.stufe >= 4 then "z_muede" elseif self.stufe == 3 then "z_stand" elseif self.stolz then "stand" else "lauern") end
+function B:grund() self.e:base(if self.stufe >= 4 then "z_muede" elseif self.stufe == 3 then "z_stand" elseif self.stolz then "wacht" else "lauern") end
 
 -- ---------------------------------------------------------------- Zeichen aus den Clips
 local TUN = {}
@@ -565,6 +567,7 @@ function B:szene() self:halt(); self:raeumen(); self.zustand = "szene" end
 function B:kaempfen(stufe)
     self:halt(); self.stufe = stufe or self.stufe; self.tempo = RHY[self.stufe].tempo; self.uhr = 0; self.drache_t = nil; self.zuletzt = {}
     if self.stufe >= 3 and not self.gewandelt then self.gewandelt = true; self.f.max, self.f.leben, self.f.gezeigt = WERTE.leben2, WERTE.leben2, WERTE.leben2; self.f.max_haltung, self.f.haltung = WERTE.haltung2, WERTE.haltung2; self.anzeigename = WERTE.name2; self.brennt = true; self.feuer = 1 end
+    self:gestalt(self.stufe >= 3)
     self.f.haltung_fest = false; self.f.unverwundbar = 0; self.f.offen = false; self:grund(); self.e:stop(0.3)
     self:los(if self.stufe == 3 then 1.5 elseif self.stufe == 1 then 0.5 else nil)
 end

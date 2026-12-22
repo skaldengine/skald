@@ -113,7 +113,9 @@ Read and write:
 | `power` | Power of the entity's light |
 | `fire`, `fire_tint` | Power of its fire, and its tint as a vector |
 
-Read only: `id`, `alive`, `model`, `tags`, `forward`, `right`.
+`model` can be changed to another loaded model: `boss.model = "boss_angry"`. A character keeps its pose and movement, so both models need the same bones. List the second model under `preload`.
+
+Read only: `id`, `alive`, `tags`, `forward`, `right`.
 
 | Method | Effect |
 |---|---|

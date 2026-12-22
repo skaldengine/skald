@@ -1,17 +1,17 @@
-# Orun. Platzhalter waechter, später Modell orun mit gleichem Skelett.
-model = "waechter"
+# Orun, Wächter der Quelle: 1,80-m-Skelett, im Spiel 4,40 m groß
+model = "orun"
 anims = "orun"
-idle = "lauern"
+idle = "wacht"
 scale = 2.45
-radius = 0.36
-height = 1.85
-weight = 1400
-accel = 9
-gap = 0.30
+radius = 0.40
+height = 1.95
+weight = 1600
+accel = 7
+gap = 0.60
 print = [0, 0, 0]
-hurt = [["hips", "chest", 0.27], ["chest", "head", 0.20], ["arm_l", "fore_l", 0.12], ["arm_r", "fore_r", 0.12], ["leg_l", "foot_l", 0.15], ["leg_r", "foot_r", 0.15]]
+hurt = [["hips", "chest", 0.21], ["chest", "head", 0.17], ["arm_l", "fore_l", 0.08], ["arm_r", "fore_r", 0.10], ["fore_l", "hand_l", 0.06], ["fore_r", "hand_r", 0.07], ["leg_l", "foot_l", 0.13], ["leg_r", "foot_r", 0.13]]
 [weapon]
 model = "glefe"
-offset = [0.12, 0.0, 0.0]
-blade = [0.02, 1.22, 0.11]
+offset = [0, 0, 0]
 second = 0.45
+blade = [0.56, 1.24, 0.12]

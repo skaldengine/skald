@@ -1,6 +1,6 @@
 # Von art/hoehle_szene.py erzeugt: python art/hoehle.py szene
 height = "hoehle.hgt"
-preload = ["held", "orun", "drache", "glefe", "riss", "spalt", "runen", "feuerbogen", "sword", "wanderer", "hoehle_truemmer1", "rock_moss_set_01_rock02", "rock_moss_set_01_rock04", "boulder_01"]
+preload = ["held", "orun", "orun_zorn", "drache", "glefe", "riss", "spalt", "runen", "feuerbogen", "sword", "wanderer", "hoehle_truemmer1", "rock_moss_set_01_rock02", "rock_moss_set_01_rock04", "boulder_01"]
 
 [env]
 sun_angle = -32
