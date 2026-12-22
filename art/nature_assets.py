@@ -1,4 +1,4 @@
-"""Baut Scheite, Steine und Pflanzen aus dem Paket nature und legt sie als cache/assets_<art>.blend ab. In Blender"""
+"""Baut Scheite, Steine und Pflanzen aus dem Paket nature, legt sie als cache/blend/assets_<art>.blend ab. In Blender"""
 
 import sys, os
 
@@ -144,4 +144,5 @@ else:
         dict(rnd=np.full(n * 12, 0.9)),
         coll=C,
     )
-bpy.ops.wm.save_as_mainfile(filepath=ROOT + "/cache/assets_%s.blend" % what)
+os.makedirs(ROOT + "/cache/blend", exist_ok=True)
+bpy.ops.wm.save_as_mainfile(filepath=ROOT + "/cache/blend/assets_%s.blend" % what)
