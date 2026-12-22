@@ -1,0 +1,96 @@
+//! Kopieren und Füllen: Buffer, Bilder und zwischen beiden.
+use super::Cmd;
+use crate::{Buffer, Image, Use};
+use ash::vk;
+
+impl Cmd {
+    /// Quelle für Kopierbefehle aus dem Frame-Speicher.
+    pub fn upload<T: bytemuck::NoUninit>(&self, dst: &Buffer, offset: u64, d: &[T]) {
+        if d.is_empty() {
+            return;
+        }
+        let addr = self.data(d);
+        let src = self.gpu.frames[self.idx].lock().ring.raw;
+        let size = std::mem::size_of_val(d) as u64;
+        unsafe {
+            self.gpu.dev.cmd_copy_buffer(
+                self.raw,
+                src,
+                dst.raw,
+                &[vk::BufferCopy { src_offset: addr - self.ring.0, dst_offset: offset, size }],
+            )
+        };
+    }
+    /// Unkomprimiertes Bild aus dem Frame-Speicher füllen.
+    pub fn fill_image(&self, dst: &Image, d: &[u8]) {
+        let addr = self.data(d);
+        let src = self.gpu.frames[self.idx].lock().ring.raw;
+        self.using(dst, Use::CopyDst);
+        let r = vk::BufferImageCopy::default()
+            .buffer_offset(addr - self.ring.0)
+            .image_subresource(vk::ImageSubresourceLayers {
+                aspect_mask: dst.aspect,
+                mip_level: 0,
+                base_array_layer: 0,
+                layer_count: 1,
+            })
+            .image_extent(vk::Extent3D { width: dst.w(), height: dst.h(), depth: 1 });
+        unsafe {
+            self.gpu.dev.cmd_copy_buffer_to_image(self.raw, src, dst.raw, vk::ImageLayout::TRANSFER_DST_OPTIMAL, &[r])
+        }
+    }
+    pub fn fill(&self, b: &Buffer, offset: u64, size: u64, v: u32) {
+        unsafe { self.gpu.dev.cmd_fill_buffer(self.raw, b.raw, offset, size, v) }
+    }
+    pub fn blit(&self, src: &Image, dst: &Image) {
+        self.using(src, Use::CopySrc);
+        self.using(dst, Use::CopyDst);
+        let sub = |i: &Image| vk::ImageSubresourceLayers {
+            aspect_mask: i.aspect,
+            mip_level: 0,
+            base_array_layer: 0,
+            layer_count: 1,
+        };
+        let ext = |i: &Image| [vk::Offset3D::default(), vk::Offset3D { x: i.w() as i32, y: i.h() as i32, z: 1 }];
+        unsafe {
+            self.gpu.dev.cmd_blit_image(
+                self.raw,
+                src.raw,
+                vk::ImageLayout::TRANSFER_SRC_OPTIMAL,
+                dst.raw,
+                vk::ImageLayout::TRANSFER_DST_OPTIMAL,
+                &[vk::ImageBlit {
+                    src_subresource: sub(src),
+                    src_offsets: ext(src),
+                    dst_subresource: sub(dst),
+                    dst_offsets: ext(dst),
+                }],
+                vk::Filter::LINEAR,
+            )
+        }
+    }
+    pub fn copy_to_buffer(&self, img: &Image, b: &Buffer) {
+        self.using(img, Use::CopySrc);
+        let r = vk::BufferImageCopy::default()
+            .image_subresource(vk::ImageSubresourceLayers {
+                aspect_mask: img.aspect,
+                mip_level: 0,
+                base_array_layer: 0,
+                layer_count: 1,
+            })
+            .image_extent(vk::Extent3D { width: img.w(), height: img.h(), depth: img.size[2] });
+        unsafe {
+            self.gpu.dev.cmd_copy_image_to_buffer(self.raw, img.raw, vk::ImageLayout::TRANSFER_SRC_OPTIMAL, b.raw, &[r])
+        }
+    }
+    pub fn copy_buffer(&self, a: &Buffer, ao: u64, b: &Buffer, bo: u64, size: u64) {
+        unsafe {
+            self.gpu.dev.cmd_copy_buffer(
+                self.raw,
+                a.raw,
+                b.raw,
+                &[vk::BufferCopy { src_offset: ao, dst_offset: bo, size }],
+            )
+        }
+    }
+}

@@ -1,0 +1,90 @@
+//! Raytracing-Strukturen: gemeinsame Beschreibung, Anlegen und Wegwerfen.
+mod dynamic;
+mod fixed;
+mod world;
+
+pub use world::TlasInstance;
+
+use crate::{Buffer, Gpu, device::Garbage};
+use anyhow::Result;
+use ash::vk;
+
+pub struct Accel {
+    pub raw: vk::AccelerationStructureKHR,
+    pub addr: u64,
+    pub buf: Buffer,
+    pub scratch: u64,
+}
+
+/// Dreiecksnetz für Raytracing. Positionen als f32x3, Indizes als u32.
+#[derive(Clone, Copy, Debug)]
+pub struct BlasGeo {
+    pub vertices: u64,
+    pub stride: u64,
+    pub vertex_count: u32,
+    pub indices: u64,
+    pub tris: u32,
+    pub opaque: bool,
+}
+impl BlasGeo {
+    fn vk(&self) -> vk::AccelerationStructureGeometryKHR<'static> {
+        vk::AccelerationStructureGeometryKHR::default()
+            .geometry_type(vk::GeometryTypeKHR::TRIANGLES)
+            .flags(if self.opaque { vk::GeometryFlagsKHR::OPAQUE } else { vk::GeometryFlagsKHR::empty() })
+            .geometry(vk::AccelerationStructureGeometryDataKHR {
+                triangles: vk::AccelerationStructureGeometryTrianglesDataKHR::default()
+                    .vertex_format(vk::Format::R32G32B32_SFLOAT)
+                    .vertex_data(vk::DeviceOrHostAddressConstKHR { device_address: self.vertices })
+                    .vertex_stride(self.stride)
+                    .max_vertex(self.vertex_count.saturating_sub(1))
+                    .index_type(vk::IndexType::UINT32)
+                    .index_data(vk::DeviceOrHostAddressConstKHR { device_address: self.indices }),
+            })
+    }
+}
+
+impl Gpu {
+    fn accel_new(
+        &self,
+        ty: vk::AccelerationStructureTypeKHR,
+        geo: &[vk::AccelerationStructureGeometryKHR],
+        count: u32,
+        flags: vk::BuildAccelerationStructureFlagsKHR,
+    ) -> Result<Accel> {
+        unsafe {
+            let info = vk::AccelerationStructureBuildGeometryInfoKHR::default()
+                .ty(ty)
+                .flags(flags)
+                .mode(vk::BuildAccelerationStructureModeKHR::BUILD)
+                .geometries(geo);
+            let mut s = vk::AccelerationStructureBuildSizesInfoKHR::default();
+            self.accel.get_acceleration_structure_build_sizes(
+                vk::AccelerationStructureBuildTypeKHR::DEVICE,
+                &info,
+                &[count],
+                &mut s,
+            );
+            let buf = self.gpu_buffer("accel", s.acceleration_structure_size)?;
+            let raw = self.accel.create_acceleration_structure(
+                &vk::AccelerationStructureCreateInfoKHR::default()
+                    .buffer(buf.raw)
+                    .size(s.acceleration_structure_size)
+                    .ty(ty),
+                None,
+            )?;
+            let addr = self.accel.get_acceleration_structure_device_address(
+                &vk::AccelerationStructureDeviceAddressInfoKHR::default().acceleration_structure(raw),
+            );
+            Ok(Accel {
+                raw,
+                addr,
+                buf,
+                scratch: s.build_scratch_size.max(s.update_scratch_size) + self.limits.scratch_align,
+            })
+        }
+    }
+    pub fn destroy_accel(&self, a: Accel) {
+        self.garbage.lock().push(Garbage::Accel(a.raw));
+        self.destroy_buffer(a.buf);
+    }
+}

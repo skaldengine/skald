@@ -1,0 +1,69 @@
+//! Licht, Wetter und Bildstimmung einer Szene.
+use serde::{Deserialize, Serialize};
+
+/// Stimmung einer Szene. Steht als Text in der Szenendatei und ist live änderbar.
+#[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
+#[serde(default, deny_unknown_fields)]
+pub struct Env {
+    /// Himmelsrichtung und Höhe von Sonne oder Mond in Grad
+    pub sun_angle: f32,
+    pub sun_height: f32,
+    pub sun_color: [f32; 3],
+    pub sun_strength: f32,
+    /// Scheinbare Größe in Grad: größer = weichere Schatten
+    pub sun_size: f32,
+    pub moon: bool,
+    /// Fotografierter Himmel aus `skies/<name>.hdr`, leer = berechneter Himmel. Er liefert auch das Umgebungslicht
+    pub sky_image: String,
+    /// Himmelsbild um die Hochachse drehen, in Grad
+    pub sky_turn: f32,
+    pub zenith: [f32; 3],
+    pub horizon: [f32; 3],
+    pub sky: f32,
+    pub clouds: f32,
+    pub aurora: f32,
+    pub fog: f32,
+    pub fog_height: f32,
+    /// So weit reicht der Volumennebel mit Lichtstrahlen, in Metern
+    pub fog_far: f32,
+    pub snowfall: f32,
+    pub wind: f32,
+    pub exposure: f32,
+    pub saturation: f32,
+    /// Härte der Tonkurve, 1 = neutral
+    pub contrast: f32,
+    pub lift: [f32; 3],
+    pub vignette: f32,
+    /// Automatischer Schnee auf allen Objekten
+    pub snow_cover: f32,
+}
+impl Default for Env {
+    fn default() -> Self {
+        Self {
+            sun_angle: 215.0,
+            sun_height: 24.0,
+            sun_color: [0.62, 0.76, 1.0],
+            sun_strength: 1.5,
+            sun_size: 1.2,
+            moon: true,
+            sky_image: String::new(),
+            sky_turn: 0.0,
+            zenith: [0.030, 0.060, 0.135],
+            horizon: [0.16, 0.24, 0.36],
+            sky: 1.0,
+            clouds: 0.45,
+            aurora: 1.0,
+            fog: 0.010,
+            fog_height: 5.0,
+            fog_far: 70.0,
+            snowfall: 0.5,
+            wind: 1.0,
+            exposure: 1.6,
+            saturation: 1.05,
+            contrast: 1.0,
+            lift: [0.004, 0.006, 0.012],
+            vignette: 0.55,
+            snow_cover: 0.6,
+        }
+    }
+}

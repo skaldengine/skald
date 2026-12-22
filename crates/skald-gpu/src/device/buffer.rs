@@ -1,0 +1,70 @@
+//! Buffer: Speicher auf der Grafikkarte, angesprochen über seine Adresse.
+use super::Gpu;
+use anyhow::{Context, Result};
+use ash::vk;
+use gpu_allocator::{
+    MemoryLocation,
+    vulkan::{Allocation, AllocationCreateDesc, AllocationScheme},
+};
+
+pub struct Buffer {
+    pub raw: vk::Buffer,
+    pub addr: u64,
+    pub size: u64,
+    pub(crate) alloc: Option<Allocation>,
+}
+impl Buffer {
+    /// Beschreibbarer Speicher (nur bei CPU-sichtbaren Buffern).
+    pub fn mapped(&mut self) -> &mut [u8] {
+        self.alloc.as_mut().unwrap().mapped_slice_mut().expect("the buffer is not visible to the CPU")
+    }
+    pub fn read(&self) -> &[u8] {
+        self.alloc.as_ref().unwrap().mapped_slice().expect("the buffer is not visible to the CPU")
+    }
+}
+
+impl Gpu {
+    pub fn buffer(&self, name: &str, size: u64, location: MemoryLocation) -> Result<Buffer> {
+        use vk::BufferUsageFlags as U;
+        let size = size.max(16).next_multiple_of(16);
+        unsafe {
+            let raw = self.dev.create_buffer(
+                &vk::BufferCreateInfo::default().size(size).usage(
+                    U::STORAGE_BUFFER
+                        | U::TRANSFER_DST
+                        | U::TRANSFER_SRC
+                        | U::INDIRECT_BUFFER
+                        | U::INDEX_BUFFER
+                        | U::SHADER_DEVICE_ADDRESS
+                        | U::ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_KHR
+                        | U::ACCELERATION_STRUCTURE_STORAGE_KHR,
+                ),
+                None,
+            )?;
+            let mut req = self.dev.get_buffer_memory_requirements(raw);
+            req.alignment = req.alignment.max(256);
+            let alloc = self
+                .alloc
+                .lock()
+                .allocate(&AllocationCreateDesc {
+                    name,
+                    requirements: req,
+                    location,
+                    linear: true,
+                    allocation_scheme: AllocationScheme::GpuAllocatorManaged,
+                })
+                .with_context(|| format!("Buffer '{name}' with {} MB does not fit into memory", size >> 20))?;
+            self.dev.bind_buffer_memory(raw, alloc.memory(), alloc.offset())?;
+            let addr = self.dev.get_buffer_device_address(&vk::BufferDeviceAddressInfo::default().buffer(raw));
+            Ok(Buffer { raw, addr, size, alloc: Some(alloc) })
+        }
+    }
+    pub fn gpu_buffer(&self, name: &str, size: u64) -> Result<Buffer> {
+        self.buffer(name, size, MemoryLocation::GpuOnly)
+    }
+}
+
+/// Speicherort für Daten, die die CPU zurückliest.
+pub fn gpu_location_readback() -> MemoryLocation {
+    MemoryLocation::GpuToCpu
+}

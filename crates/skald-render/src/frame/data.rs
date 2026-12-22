@@ -1,0 +1,130 @@
+//! Die Rahmendaten: alles, was die Shader über dieses Bild wissen. Gegenstück: `Frame` in shaders/common.slang
+use super::{eye::Eye, tracks};
+use crate::{
+    Env, LightGpu, MistGpu, Renderer, Tread, View,
+    gpu_types::{FrameGpu, InstanceGpu},
+};
+use bytemuck::Zeroable;
+use glam::Vec3;
+use skald_gpu::Cmd;
+
+impl Renderer {
+    pub(super) fn data(&self, cmd: &Cmd, v: &View, eye: &Eye, inst: &[InstanceGpu], reset: u32) -> FrameGpu {
+        let mut d = FrameGpu::zeroed();
+        d.instances = cmd.data(inst);
+        d.instance_count = inst.len() as u32;
+        lists(&mut d, cmd, v, eye.pos);
+        eye.fill(&mut d, &self.last);
+        self.sizes(&mut d);
+        self.scene(&mut d);
+        sky(&mut d, &v.env, self.skies.get(&v.env.sky_image).copied());
+        look(&mut d, v);
+        d.time = v.time;
+        d.dt = v.dt.max(1e-4);
+        d.debug = v.debug;
+        d.number = self.n as u32;
+        d.reset = reset;
+        d
+    }
+
+    fn sizes(&self, d: &mut FrameGpu) {
+        let Some(t) = &self.t else { return };
+        let (rw, rh) = (t.res[0] as f32, t.res[1] as f32);
+        d.res = [rw, rh];
+        d.res_inv = [1.0 / rw, 1.0 / rh];
+        d.out_res = [t.out[0] as f32, t.out[1] as f32];
+        d.mip_bias = (rw / t.out[0] as f32).log2() - 0.25;
+    }
+
+    /// Tabellen und Bilder, die über das einzelne Bild hinaus leben
+    fn scene(&self, d: &mut FrameGpu) {
+        d.meshes = self.res.mesh_buf.as_ref().map_or(0, |b| b.addr);
+        d.materials = self.res.material_buf.as_ref().map_or(0, |b| b.addr);
+        let pick = |n: &str| self.res.sets.get(n).map_or([0; 3], |s| s.ids);
+        [d.snow_base, d.snow_norm, d.snow_orm] = pick("snow_fresh");
+        [d.packed_base, d.packed_norm, d.packed_orm] = pick("snow_packed");
+        [d.moss_base, d.moss_norm, d.moss_orm] = pick("moss");
+        d.blue_noise = self.blue_noise;
+        (d.fire_first, d.fire_count) = self.fire_tex;
+        let p = &self.passes;
+        d.sky_tex = p.sky.img.tex;
+        d.fog_tex = p.fog.sum().tex;
+        d.trail_tex = p.tracks.now((self.n & 1) as usize).tex;
+        d.trail_center = p.tracks.center.into();
+        d.trail_size = tracks::SIZE;
+        d.trail_depth = 1.0;
+        p.water.fill(d);
+    }
+}
+
+/// Lichter, Feuer, Schwaden und Tritte. Leere Listen bekommen einen Platzhalter, damit ihre Adresse gilt.
+fn lists(d: &mut FrameGpu, cmd: &Cmd, v: &View, cam: Vec3) {
+    let lights: Vec<LightGpu> = if v.lights.is_empty() { vec![LightGpu::zeroed()] } else { v.lights.clone() };
+    d.lights = cmd.data(&lights);
+    d.light_count = v.lights.len() as u32;
+    // Fernes zuerst, damit sich Flammen richtig überdecken
+    let mut fires = v.fires.clone();
+    fires.retain(|f| f[3] > 0.0 && f[7] > 0.0);
+    let far = |f: &[f32; 8]| Vec3::from_slice(&f[..3]).distance_squared(cam);
+    fires.sort_by(|a, b| far(b).total_cmp(&far(a)));
+    d.fires_n = fires.len() as u32;
+    if fires.is_empty() {
+        fires.push([0.0; 8]);
+    }
+    d.fires = cmd.data(&fires);
+    let mut mists = v.mists.clone();
+    mists.truncate(32);
+    d.mists_n = mists.len() as u32;
+    if mists.is_empty() {
+        mists.push(MistGpu::zeroed());
+    }
+    d.mists = cmd.data(&mists);
+    let mut treads = v.treads.clone();
+    let far = |t: &Tread| Vec3::from(t.pos).distance_squared(cam);
+    treads.sort_by(|a, b| far(a).total_cmp(&far(b)));
+    treads.truncate(8);
+    d.treads_n = treads.len() as u32;
+    if treads.is_empty() {
+        treads.push(Tread::zeroed());
+    }
+    d.treads = cmd.data(&treads);
+}
+
+/// Sonne, Himmel, Nebel und Wetter. `photo`: Nummer und mittleres Licht des Himmelsbildes
+fn sky(d: &mut FrameGpu, e: &Env, photo: Option<(u32, [f32; 3])>) {
+    let (sa, sh) = (e.sun_angle.to_radians(), e.sun_height.to_radians());
+    d.sun_dir = [sa.cos() * sh.cos(), sh.sin(), sa.sin() * sh.cos()];
+    d.sun_radius = (e.sun_size * 0.5).to_radians().tan();
+    d.sun_color = (Vec3::from(e.sun_color) * e.sun_strength).into();
+    d.moon = e.moon as u32;
+    // Umgebungslicht: Mittel des Himmels, für Partikel, Nebel und letzte Abpraller
+    let ambient = (Vec3::from(e.zenith) * 0.55 + Vec3::from(e.horizon) * 0.45) * e.sky
+        + Vec3::new(0.02, 0.10, 0.06) * e.aurora * 0.12;
+    d.ambient = photo.map_or(ambient, |p| Vec3::from(p.1) * e.sky).into();
+    (d.sky_zenith, d.sky_horizon) = photo.map_or((e.zenith, e.horizon), |p| (p.1, p.1));
+    d.sky_intensity = e.sky;
+    d.sky_img = photo.map_or(u32::MAX, |p| p.0);
+    d.sky_turn = e.sky_turn / 360.0;
+    d.aurora = e.aurora;
+    d.cloud = e.clouds;
+    d.fog_color = e.horizon;
+    d.fog_density = e.fog;
+    d.fog_height = e.fog_height;
+    d.fog_far = e.fog_far.max(5.0);
+    d.wind = e.wind;
+    d.snowfall = e.snowfall;
+}
+
+/// Kamera als Gerät und die Entwicklung des Bildes
+fn look(d: &mut FrameGpu, v: &View) {
+    let (c, e) = (&v.cam, &v.env);
+    d.see_through = c.see_through;
+    d.focus = c.focus;
+    d.aperture = c.aperture;
+    d.exposure = e.exposure;
+    d.grade_lift = e.lift;
+    d.saturation = e.saturation;
+    d.contrast = e.contrast;
+    d.vignette = e.vignette;
+    d.fade = v.fade;
+}

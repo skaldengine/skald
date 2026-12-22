@@ -1,0 +1,62 @@
+//! Ein Ding im Bild: welches Netz, wo, und was daran anders ist als am Netz selbst.
+use glam::{Mat4, Vec3};
+use std::{collections::BTreeMap, sync::Arc};
+
+pub const I_TERRAIN: u32 = 1;
+pub const I_WIND: u32 = 4;
+/// Hat Material, das der Fragment-Shader ausschneidet / alles daran kann Löcher bekommen. Setzt der Renderer selbst
+pub(crate) const I_CUT: u32 = 8;
+pub(crate) const I_HOLES: u32 = 16;
+/// Mehr Dinge auf einmal zeichnet der Renderer nicht
+pub const MAX_INST: u32 = 32768;
+
+#[derive(Clone, Debug)]
+pub struct Instance {
+    pub mesh: u32,
+    pub xform: Mat4,
+    pub prev: Mat4,
+    pub skinned: Option<u32>,
+    pub flags: u32,
+    pub snow: f32,
+    pub glow: f32,
+    pub variation: f32,
+    pub tint: [f32; 4],
+    pub lod_bias: f32,
+    pub dissolve: f32,
+    /// Im Raytracing sichtbar? Kleinkram kostet dort mehr, als man sieht.
+    pub rt: bool,
+    /// Figuren: Standort und Größe, für Sichtbarkeit und Detailgrad (die Ecken liegen schon in Weltkoordinaten)
+    pub origin: Option<(Vec3, f32)>,
+    /// Lange Körper ohne feste Haltung (Drachen, Schlangen): Punkte darauf. Der nächste zur Kamera bestimmt den
+    /// Detailgrad
+    pub body: Vec<Vec3>,
+    /// Andere Materialien für dieses eine Ding: Name im Netz → Name in materials.toml
+    pub paint: Option<Arc<BTreeMap<String, String>>>,
+}
+impl Instance {
+    pub fn new(mesh: u32, xform: Mat4) -> Self {
+        Self {
+            mesh,
+            xform,
+            prev: xform,
+            skinned: None,
+            flags: 0,
+            snow: 0.0,
+            glow: 1.0,
+            variation: 0.5,
+            tint: [1.0, 1.0, 1.0, 0.0],
+            lod_bias: 1.0,
+            dissolve: 0.0,
+            rt: true,
+            origin: None,
+            body: vec![],
+            paint: None,
+        }
+    }
+    /// Standort und Größe einer Figur, von `cam` aus gesehen
+    pub(crate) fn spot(&self, cam: Vec3) -> Option<(Vec3, f32)> {
+        let (p, s) = self.origin?;
+        let near = |a: &Vec3, b: &Vec3| a.distance_squared(cam).total_cmp(&b.distance_squared(cam));
+        Some((self.body.iter().copied().min_by(near).unwrap_or(p), s))
+    }
+}

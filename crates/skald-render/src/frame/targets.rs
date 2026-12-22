@@ -1,0 +1,154 @@
+//! Die Zwischenbilder eines Rahmens. Sie wechseln mit der Größe von Fenster und Renderauflösung.
+use super::pipes::{D32, F16};
+use anyhow::Result;
+use skald_gpu::{Gpu, Image, ImageDesc, vk};
+
+/// Farbe, Normale, Material, Bewegung, Leuchten
+const GFMT: [vk::Format; 5] = [
+    vk::Format::R8G8B8A8_SRGB,
+    vk::Format::R16G16B16A16_UNORM,
+    vk::Format::R8G8B8A8_UNORM,
+    vk::Format::R16G16_SFLOAT,
+    vk::Format::B10G11R11_UFLOAT_PACK32,
+];
+
+pub struct Targets {
+    pub res: [u32; 2],
+    pub out: [u32; 2],
+    pub depth: [Image; 2],
+    /// Je Pixel das vorderste Dreieck: Platz in der Clusterliste und Nummer darin
+    pub vis: Image,
+    pub albedo: Image,
+    pub normal: [Image; 2],
+    pub material: Image,
+    pub motion: Image,
+    pub emissive: Image,
+    pub hzb: Image,
+    pub noisy: [Image; 3],
+    /// Ping-Pong: diffus, Spiegelung, Sonne
+    pub work: [[Image; 3]; 2],
+    pub hist: [[Image; 3]; 2],
+    pub len: [Image; 2],
+    pub hdr: [Image; 2],
+    pub full: Full,
+    /// Nur in Szenen mit Wasser: Tiefe, Strömung, Normale, Lage im Band, Bild ohne Wasser
+    pub water: Option<[Image; 5]>,
+}
+
+/// Bilder in Ausgabegröße. Sie überleben eine neue Renderauflösung.
+pub struct Full {
+    pub taa: [Image; 2],
+    pub dof: Image,
+    pub bloom: Vec<Image>,
+    pub bloom_up: Vec<Image>,
+    pub ldr: Image,
+}
+
+/// Renderauflösung zu einer Ausgabegröße
+pub fn inner(out: [u32; 2], scale: f32) -> [u32; 2] {
+    let s = scale.clamp(0.33, 1.0);
+    [((out[0] as f32 * s) as u32).next_multiple_of(8), ((out[1] as f32 * s) as u32).next_multiple_of(4)]
+}
+
+impl Targets {
+    pub fn new(g: &Gpu, res: [u32; 2], out: [u32; 2], wet: bool, keep: Option<Full>) -> Result<Self> {
+        let full = keep.map_or_else(|| Full::new(g, out), Ok)?;
+        let [w, h] = res;
+        let col = |n: &str, i: usize| {
+            let d = ImageDesc::d2(n, GFMT[i], w, h);
+            g.image(&if i == 3 { d.color().storage() } else { d.storage() })
+        };
+        let sto = |n: &str, f| g.image(&ImageDesc::d2(n, f, w, h).storage());
+        let trio =
+            |n: &str| -> Result<[Image; 3]> { Ok([sto(n, F16)?, sto(n, F16)?, sto(n, vk::Format::R16G16_SFLOAT)?]) };
+        let pw = |v: u32| if v.is_power_of_two() { v } else { v.next_power_of_two() / 2 };
+        let (hw, hh) = (pw(w), pw(h));
+        let mips = hw.max(hh).ilog2() + 1;
+        Ok(Self {
+            res,
+            out,
+            depth: [
+                g.image(&ImageDesc::d2("depth", D32, w, h).depth())?,
+                g.image(&ImageDesc::d2("depth", D32, w, h).depth())?,
+            ],
+            vis: g.image(&ImageDesc::d2("visibility", vk::Format::R32_UINT, w, h).color())?,
+            albedo: col("albedo", 0)?,
+            normal: [col("normal", 1)?, col("normal", 1)?],
+            material: col("material", 2)?,
+            motion: col("motion", 3)?,
+            emissive: col("emissive", 4)?,
+            hzb: g.image(&ImageDesc::d2("hzb", vk::Format::R32_SFLOAT, hw, hh).mips(mips).storage())?,
+            noisy: trio("noisy")?,
+            work: [trio("work a")?, trio("work b")?],
+            hist: [trio("hist a")?, trio("hist b")?],
+            len: [sto("len", vk::Format::R8G8B8A8_UNORM)?, sto("len", vk::Format::R8G8B8A8_UNORM)?],
+            hdr: [
+                g.image(&ImageDesc::d2("hdr", F16, w, h).storage().color())?,
+                g.image(&ImageDesc::d2("hdr", F16, w, h).storage().color())?,
+            ],
+            full,
+            water: if wet { Some(water(g, w, h)?) } else { None },
+        })
+    }
+
+    pub fn fits(&self, res: [u32; 2], out: [u32; 2], wet: bool) -> bool {
+        self.res == res && self.out == out && self.water.is_some() == wet
+    }
+
+    /// Wegwerfen. Was auch zur Ausgabegröße `out` noch passt, kommt zurück.
+    pub fn free(self, g: &Gpu, out: [u32; 2]) -> Option<Full> {
+        let [d0, d1] = self.depth;
+        let [n0, n1] = self.normal;
+        let mut all = vec![d0, d1, n0, n1, self.vis, self.albedo, self.material, self.motion, self.emissive, self.hzb];
+        all.extend(self.noisy);
+        all.extend(self.work.into_iter().flatten());
+        all.extend(self.hist.into_iter().flatten());
+        all.extend(self.len);
+        all.extend(self.hdr);
+        all.extend(self.water.into_iter().flatten());
+        let mut keep = Some(self.full);
+        if self.out != out
+            && let Some(f) = keep.take()
+        {
+            all.extend([f.dof, f.ldr]);
+            all.extend(f.taa);
+            all.extend(f.bloom);
+            all.extend(f.bloom_up);
+        }
+        all.into_iter().for_each(|i| g.destroy_image(i));
+        keep
+    }
+}
+
+impl Full {
+    fn new(g: &Gpu, out: [u32; 2]) -> Result<Self> {
+        let mut bloom = vec![];
+        let mut bloom_up = vec![];
+        let (mut bw, mut bh) = (out[0] / 2, out[1] / 2);
+        for _ in 0..6 {
+            bloom.push(g.image(&ImageDesc::d2("bloom", F16, bw.max(2), bh.max(2)).storage())?);
+            bloom_up.push(g.image(&ImageDesc::d2("bloom up", F16, bw.max(2), bh.max(2)).storage())?);
+            bw /= 2;
+            bh /= 2;
+        }
+        let full = |n: &str| g.image(&ImageDesc::d2(n, F16, out[0], out[1]).storage());
+        Ok(Self {
+            taa: [full("taa")?, full("taa")?],
+            dof: full("dof")?,
+            bloom,
+            bloom_up,
+            ldr: g.image(&ImageDesc::d2("ldr", vk::Format::R8G8B8A8_UNORM, out[0], out[1]).storage().color())?,
+        })
+    }
+}
+
+fn water(g: &Gpu, w: u32, h: u32) -> Result<[Image; 5]> {
+    let color = |n: &str, f| g.image(&ImageDesc::d2(n, f, w, h).color());
+    Ok([
+        g.image(&ImageDesc::d2("water depth", D32, w, h).depth())?,
+        color("water flow", F16)?,
+        color("water normal", F16)?,
+        color("water uv", vk::Format::R32G32B32A32_SFLOAT)?,
+        g.image(&ImageDesc::d2("dry", F16, w, h).storage())?,
+    ])
+}

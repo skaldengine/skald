@@ -1,0 +1,160 @@
+//! Der Renderer von außen: anlegen, ein Bild rendern, es auslesen.
+use crate::{
+    View,
+    frame::{Last, Passes, Targets, inner},
+    res::Resources,
+};
+use anyhow::{Context, Result};
+use serde::{Deserialize, Serialize};
+use skald_gpu::{Cmd, Gpu, Image, ImageDesc, Pipelines, Swapchain, Use, gpu_location_readback, vk};
+use std::{collections::HashMap, path::Path, sync::Arc};
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Quality {
+    /// Renderauflösung im Verhältnis zur Ausgabe
+    pub scale: f32,
+    /// false: vorberechnetes Umgebungslicht statt Raytracing für Indirektes und Spiegelungen
+    pub gi: bool,
+    /// Erlaubter Geometriefehler in Pixeln
+    pub lod: f32,
+    pub sharpen: f32,
+}
+impl Default for Quality {
+    fn default() -> Self {
+        Self { scale: 0.67, gi: true, lod: 2.2, sharpen: 0.55 }
+    }
+}
+
+pub struct Renderer {
+    pub gpu: Arc<Gpu>,
+    pub pipelines: Pipelines,
+    pub res: Resources,
+    pub quality: Quality,
+    pub(crate) passes: Passes,
+    pub(crate) t: Option<Targets>,
+    /// Spuren im Schnee beim nächsten Bild vergessen
+    pub trail_fresh: bool,
+    pub blue_noise: u32,
+    pub font: u32,
+    /// Erste Textur-Nummer und Anzahl der Feuer-Volumen
+    pub fire_tex: (u32, u32),
+    _noise: Image,
+    pub(crate) last: Last,
+    /// Nummer des Bildes
+    pub(crate) n: u64,
+    pub stats_tris: u32,
+    pub stats_clusters: u32,
+    /// Was das nächste Bild vergisst, siehe [`Self::record`]
+    pub(crate) reset_next: u32,
+    /// Geladene Himmelsbilder: Name → Nummer, mittleres Licht
+    pub skies: HashMap<String, (u32, [f32; 3])>,
+}
+
+impl Renderer {
+    pub fn new(gpu: &Arc<Gpu>, shaders: &Path, cache: &Path, slangc: &Path) -> Result<Self> {
+        let mut pipelines = Pipelines::new(gpu, shaders, cache, slangc)?;
+        let passes = Passes::new(gpu, &mut pipelines)?;
+        pipelines.refresh()?;
+        Ok(Self {
+            passes,
+            res: Resources::new(gpu),
+            quality: Default::default(),
+            t: None,
+            trail_fresh: true,
+            _noise: noise(gpu)?,
+            blue_noise: 0,
+            font: 0,
+            fire_tex: (0, 0),
+            last: Last::default(),
+            n: 0,
+            stats_tris: 0,
+            stats_clusters: 0,
+            reset_next: 1,
+            skies: HashMap::new(),
+            pipelines,
+            gpu: gpu.clone(),
+        })
+    }
+
+    /// Ganzes Bild rendern. `swap` ist das Fensterbild oder `None` ohne Fenster.
+    pub fn render(&mut self, v: &View, out: [u32; 2], swap: Option<&Swapchain>) -> Result<bool> {
+        self.res.commit()?;
+        self.passes.water.prepare(&self.gpu, &v.water)?;
+        self.resize(out, self.passes.water.is_wet())?;
+        let mut cmd = self.gpu.begin()?;
+        let image = match swap {
+            Some(s) => match s.acquire(&cmd)? {
+                Some(i) => Some((s, i)),
+                None => {
+                    self.gpu.submit(cmd, None)?;
+                    return Ok(true);
+                }
+            },
+            None => None,
+        };
+        self.record(&mut cmd, v)?;
+        if let Some((s, i)) = image {
+            self.show(&cmd, &s.images[i as usize])?;
+        }
+        let r = self.gpu.submit(cmd, image)?;
+        self.n += 1;
+        Ok(r)
+    }
+
+    /// Fertiges Bild in das Fenster kopieren.
+    fn show(&self, cmd: &Cmd, img: &Image) -> Result<()> {
+        cmd.discard(img);
+        cmd.blit(&self.t.as_ref().context("there are no render targets")?.full.ldr, img);
+        cmd.using(img, Use::Present);
+        Ok(())
+    }
+
+    /// Zwischenbilder an Ausgabe, Renderauflösung und Wasser anpassen.
+    fn resize(&mut self, out: [u32; 2], wet: bool) -> Result<()> {
+        let res = inner(out, self.quality.scale);
+        if self.t.as_ref().is_some_and(|t| t.fits(res, out, wet)) {
+            return Ok(());
+        }
+        self.gpu.wait_idle();
+        let keep = self.t.take().and_then(|t| t.free(&self.gpu, out));
+        self.reset_next = if keep.is_some() && self.reset_next != 1 { 2 } else { 1 };
+        self.t = Some(Targets::new(&self.gpu, res, out, wet, keep)?);
+        Ok(())
+    }
+
+    /// Letztes Bild als RGBA8 lesen.
+    pub fn capture(&self) -> Result<(u32, u32, Vec<u8>)> {
+        let t = self.t.as_ref().context("no frame has been rendered yet")?;
+        let size = t.out[0] as u64 * t.out[1] as u64 * 4;
+        let b = self.gpu.buffer("capture", size, gpu_location_readback())?;
+        let cmd = self.gpu.begin()?;
+        cmd.copy_to_buffer(&t.full.ldr, &b);
+        self.gpu.submit(cmd, None)?;
+        self.gpu.wait_submitted()?;
+        let mut d = b.read()[..size as usize].to_vec();
+        d.chunks_exact_mut(4).for_each(|p| p[3] = 255);
+        self.gpu.destroy_buffer(b);
+        Ok((t.out[0], t.out[1], d))
+    }
+    pub fn render_size(&self) -> [u32; 2] {
+        self.t.as_ref().map_or([0; 2], |t| t.res)
+    }
+}
+
+/// Zufallswürfel für `vnoise` in common.slang, das ihn als Bild 0 erwartet
+fn noise(gpu: &Gpu) -> Result<Image> {
+    let noise = gpu.image(&ImageDesc::d3("noise", vk::Format::R16_UNORM, 64, 64, 64))?;
+    let mut x = 0x2545_f491u32;
+    let cells: Vec<u8> = (0..64 * 64 * 64)
+        .flat_map(|_| {
+            x ^= x << 13;
+            x ^= x >> 17;
+            x ^= x << 5;
+            ((x >> 8) as u16).to_le_bytes()
+        })
+        .collect();
+    gpu.fill_image(&noise, &cells, &[0])?;
+    gpu.fixed_image(&noise, 0);
+    Ok(noise)
+}

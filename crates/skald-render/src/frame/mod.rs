@@ -1,0 +1,134 @@
+//! Ein Bild von Anfang bis Ende: welche Schritte in welcher Reihenfolge laufen. Jeder Schritt hat seine eigene Datei.
+mod composite;
+mod data;
+mod denoise;
+mod eye;
+mod figures;
+mod fog;
+mod geometry;
+mod instances;
+mod lighting;
+mod mips;
+mod particles;
+mod pipes;
+mod post;
+mod pyramid;
+mod sky;
+mod targets;
+mod tracks;
+mod ui;
+mod upscale;
+mod water;
+mod work;
+mod world;
+
+pub use eye::Last;
+pub use targets::{Targets, inner};
+
+use crate::{MAX_INST, Renderer, View};
+use anyhow::{Context, Result};
+use eye::Eye;
+use skald_gpu::{Cmd, Gpu, Pipelines};
+use world::Scene;
+
+/// Alle Schritte mit dem, was sie von Bild zu Bild behalten. Die Reihenfolge hier ist die der Pipelines.
+pub struct Passes {
+    geometry: geometry::Geometry,
+    figures: figures::Figures,
+    lighting: lighting::Lighting,
+    denoise: denoise::Denoise,
+    sky: sky::Sky,
+    fog: fog::Fog,
+    composite: composite::Composite,
+    particles: particles::Particles,
+    tracks: tracks::Tracks,
+    upscale: upscale::Upscale,
+    post: post::Post,
+    pub water: water::Water,
+    ui: ui::Ui,
+    world: world::World,
+}
+impl Passes {
+    /// Meldet alle Pipelines an. Übersetzt werden sie danach gemeinsam mit [`Pipelines::refresh`].
+    pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
+        Ok(Self {
+            geometry: geometry::Geometry::new(gpu, pl)?,
+            figures: figures::Figures::new(pl),
+            lighting: lighting::Lighting::new(pl),
+            denoise: denoise::Denoise::new(pl),
+            sky: sky::Sky::new(gpu, pl)?,
+            fog: fog::Fog::new(gpu, pl)?,
+            composite: composite::Composite::new(pl),
+            particles: particles::Particles::new(pl),
+            tracks: tracks::Tracks::new(gpu, pl)?,
+            upscale: upscale::Upscale::new(pl),
+            post: post::Post::new(gpu, pl)?,
+            water: water::Water::new(pl),
+            ui: ui::Ui::new(pl),
+            world: world::World::new(gpu)?,
+        })
+    }
+}
+
+/// Was jeder Schritt sehen darf
+pub struct Ctx<'a> {
+    v: &'a View,
+    t: &'a Targets,
+    pl: &'a Pipelines,
+    /// Adresse der Rahmendaten, siehe `data.rs`
+    f: u64,
+    /// Welche Hälfte der Bilderpaare zu diesem und welche zum letzten Bild gehört
+    cur: usize,
+    old: usize,
+}
+
+impl Renderer {
+    pub(crate) fn record(&mut self, cmd: &mut Cmd, v: &View) -> Result<()> {
+        let t = self.t.as_ref().context("there are no render targets")?;
+        let (cur, old) = ((self.n & 1) as usize, 1 - (self.n & 1) as usize);
+        (self.stats_clusters, self.stats_tris) = self.passes.geometry.counts(self.n);
+        // 1 = alles neu, 2 = nur die Verläufe in Renderauflösung (dynamische Auflösung)
+        let reset = if v.cut { 1 } else { self.reset_next };
+        self.reset_next = 0;
+        let eye = Eye::new(&v.cam, t, self.quality.lod, self.n);
+        if self.n == 0 || reset == 1 {
+            (self.last.vp, self.last.cam) = (eye.vp_clean, eye.pos);
+        }
+        let things = &v.instances[..v.instances.len().min(MAX_INST as usize)];
+        let skins = figures::place(&mut self.res, things, &eye, self.n)?;
+        let inst = instances::table(cmd, &self.res, &v.cam, things, &skins);
+        let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
+        let data = self.data(cmd, v, &eye, &inst, reset);
+
+        let x = Ctx { v, t: self.t.as_ref().unwrap(), pl: &self.pipelines, f: cmd.data(&[data]), cur, old };
+        let p = &mut self.passes;
+        cmd.scope("tracks+sky", |cmd| {
+            p.tracks.record(cmd, &x, shift);
+            p.sky.record(cmd, &x);
+            cmd.sampled(&[&p.sky.img, p.tracks.now(cur)]);
+        });
+        self.trail_fresh = false;
+        let scene = Scene { eye: &eye, things, table: &inst, skins: &skins };
+        cmd.scope("characters+world", |cmd| {
+            p.figures.record(cmd, &x, &self.res, &skins);
+            p.world.record(cmd, &self.res, &scene, self.n);
+        });
+        figures::settle(&mut self.res, &skins);
+
+        let work = work::list(&self.res, &scene);
+        p.geometry.record(cmd, &x, &work, self.n);
+        p.lighting.record(cmd, &x, self.quality.gi);
+        p.denoise.record(cmd, &x);
+        p.fog.record(cmd, &x, &p.sky);
+        p.composite.record(cmd, &x, &p.fog, &p.sky);
+        p.water.record(cmd, &x, &p.fog);
+        p.particles.record(cmd, &x, &p.water);
+        p.upscale.record(cmd, &x);
+        cmd.scope("post", |cmd| {
+            p.post.record(cmd, &x, self.quality.sharpen);
+            p.ui.record(cmd, &x, self.font);
+        });
+        self.last = Last { vp: eye.vp_clean, inv: eye.vp.inverse(), cam: eye.pos };
+        Ok(())
+    }
+}
