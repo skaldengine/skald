@@ -50,7 +50,7 @@ end
 
 local function zuenden(g)
     local p = g.e.pos + UP * 1.5
-    klang("feuer", { pos = p, vol = 0.8, range = 45 })
+    klang("jadefeuer_stoss", { pos = p, vol = 0.8, range = 45 })
     fx:burst({ kind = "glut", pos = p, count = 50, area = { 0.35, 0.1, 0.35 }, vel = UP * 3.5, spread = 1.6, size = 0.02, life = 1.6, gravity = -0.5, drag = 1.2, color = if M.jade_k > 0.5 then { 0.6, 4, 2.2, 1 } else { 5, 2, 0.5, 1 } })
     pcall(function() fx:burst({ kind = "flamme", pos = p, count = 26, area = { 0.4, 0.1, 0.4 }, vel = UP * 3, spread = 0.7, size = 0.6, grow = 0.6, life = 0.7, color = if M.jade_k > 0.5 then { 0.5, 3, 1.7, 0.9 } else { 4, 1.7, 0.5, 0.9 } }) end)
     -- schießt hoch und beruhigt sich
@@ -91,7 +91,7 @@ function M.puls(staerke, takt) M.puls_k, M.takt = staerke or 1, takt or M.takt e
 
 function M.steinschlag(n, ziel)
     local arten = { "rock_moss_set_01_rock02", "rock_moss_set_01_rock04", "boulder_01", "hoehle_truemmer1" }
-    klang("bruellen", { vol = 0.25, pitch = 0.45 })
+    klang("drache_knurren", { vol = 0.25, pitch = 0.45 })
     cam:shake(0.35)
     for i = 1, n or 6 do
         local a, r = rand(0, 6.28), rand(3.5, 7)
@@ -126,7 +126,7 @@ function M.update(dt)
         if not b.unten and q.y < 0.9 * b.g + 0.15 then
             b.unten = true
             cam:shake(0.3 * b.g)
-            klang("stampfer", { pos = q, vol = 0.7, pitch = 0.8, range = 60 })
+            klang("stein_faellt", { pos = q, vol = 0.7, pitch = 0.8, range = 60 })
             fx:burst({ kind = "staub", pos = flat(q) + UP * 0.2, count = 26, area = { 0.6, 0.1, 0.6 }, vel = UP * 1.2, spread = 2.6, size = 0.5, grow = 3.5, life = 1.8, drag = 2.2, color = { 0.42, 0.42, 0.44, 0.5 } })
             fx:burst({ kind = "brocken", pos = flat(q) + UP * 0.3, count = 22, vel = UP * 3.5, spread = 3.2, size = 0.06, life = 1.5, gravity = 9.8, drag = 0.2, color = { 0.28, 0.29, 0.31, 1 } })
             if M.aufprall then M.aufprall(q, b.g) end

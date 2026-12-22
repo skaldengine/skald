@@ -36,7 +36,7 @@ def szene():
     by = lambda x, z: float(boden(np.array([x]), np.array([z]))[0])
     # ---------------------------------------------------------------- Rohbau
     import glob
-    for m, tag in (('fels', 'fels'), ('grund', 'stollen'), ('arena', 'arena'), ('ring', 'arena')):
+    for m, tag in (('fels', 'fels'), ('grund', 'stollen'), ('arena', 'arena'), ('ring', 'arena'), ('siegel', 'arena')):
         for f in sorted(glob.glob(ROOT+f'/games/hoehle/models/hoehle_{m}[0-9]*.skraw')): ding(os.path.basename(f)[:-6], (0, 0, 0), tags=[tag])
     for m in ('treppe', 'mantel'): ding('hoehle_'+m, (0, 0, 0), name=m)
     ding('hoehle_himmel', SONNE*78, 0, 44, rt=False, glow=1, name='himmel')

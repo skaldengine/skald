@@ -163,9 +163,9 @@ Die Nummern verweisen auf die Tabelle der Aufnahmen darunter.
 | `block_2` | Schwertklirren und Ambossschlag tiefer gespielt, Körperstoß, Rüstung rasselt nach | 90, 101, 119, 99 |
 | `block_3` | Schwertklirren und Ambossschlag tiefer gespielt, Körperstoß, Rüstung rasselt nach | 92, 102, 120, 99 |
 | `block_4` | Schwertklirren und Ambossschlag tiefer gespielt, Körperstoß, Rüstung rasselt nach | 91, 103, 118, 99 |
-| `parade_1` | Sog, harter Stahlschlag, lang singender Amboss, Röhrenglocke in Cis/Gis (Tonart der Kampfmusik), tiefer Stoß | 92, 105, 176, 186, 115, 126 |
-| `parade_2` | Sog, harter Stahlschlag, lang singender Amboss, Röhrenglocke in Cis/Gis (Tonart der Kampfmusik), tiefer Stoß | 91, 103, 177, 186, 115, 126 |
-| `parade_3` | Sog, harter Stahlschlag, lang singender Amboss, Röhrenglocke in Cis/Gis (Tonart der Kampfmusik), tiefer Stoß | 89, 102, 178, 186, 115, 126 |
+| `parade_1` | Harter Stahlschlag, lang singender Amboss, Röhrenglocke in Cis/Gis (Tonart der Kampfmusik), tiefer Stoß | 92, 105, 176, 186, 115, 126 |
+| `parade_2` | Harter Stahlschlag, lang singender Amboss, Röhrenglocke in Cis/Gis (Tonart der Kampfmusik), tiefer Stoß | 91, 103, 177, 186, 115, 126 |
+| `parade_3` | Harter Stahlschlag, lang singender Amboss, Röhrenglocke in Cis/Gis (Tonart der Kampfmusik), tiefer Stoß | 89, 102, 178, 186, 115, 126 |
 | `treffer_ruestung_1` | Einschlag auf Blech, dröhnendes Metall, tiefer Stoß, Klinge, Rüstung | 63, 93, 118, 88, 99 |
 | `treffer_ruestung_2` | Einschlag auf Blech, dröhnendes Metall, tiefer Stoß, Klinge, Rüstung | 63, 93, 120, 90, 99 |
 | `treffer_ruestung_3` | Einschlag auf Blech, dröhnendes Metall, tiefer Stoß, Klinge, Rüstung | 63, 93, 119, 87, 99 |
@@ -233,8 +233,8 @@ Die Nummern verweisen auf die Tabelle der Aufnahmen darunter.
 | `glefe_schlag_2` | Steinbruch, Amboss auf halbem Tempo, Blecheinschlag, Explosion als Tiefe, Geröll fällt nach, Hallenhall | 54, 45, 102, 137, 136, 63, 59 |
 | `glefe_schlag_3` | Steinbruch, Amboss auf halbem Tempo, Blecheinschlag, Explosion als Tiefe, Geröll fällt nach, Hallenhall | 54, 45, 104, 137, 136, 63, 59 |
 | `glefe_schlag_4` | Steinbruch, Amboss auf halbem Tempo, Blecheinschlag, Explosion als Tiefe, Geröll fällt nach, Hallenhall | 54, 45, 103, 137, 136, 63, 59 |
-| `welle_1` | Sog, Explosion, gedehnter Luftstoß läuft nach außen, tiefer Trommelstoß, Geröll | 54, 126, 115, 136, 124 |
-| `welle_2` | Sog, Explosion, gedehnter Luftstoß läuft nach außen, tiefer Trommelstoß, Geröll | 55, 126, 115, 136, 124 |
+| `welle_1` | Explosion, gedehnter Luftstoß läuft nach außen, tiefer Trommelstoß, Geröll | 54, 126, 115, 136, 124 |
+| `welle_2` | Explosion, gedehnter Luftstoß läuft nach außen, tiefer Trommelstoß, Geröll | 55, 126, 115, 136, 124 |
 | `jadefeuer` | Großes Feuer tiefer gespielt, zischender Dampf, darin leise geriebene Gläser | 94, 100, 172, 173, 174 |
 | `jadefeuer_stoss_1` | Echter Feuerstoß, kurzer Luftzug davor, Dampf, Knistern danach | 141, 95, 54, 123, 40 |
 | `jadefeuer_stoss_2` | Echter Feuerstoß, kurzer Luftzug davor, Dampf, Knistern danach | 141, 95, 54, 126, 40 |

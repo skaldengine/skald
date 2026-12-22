@@ -20,6 +20,7 @@ local function musik(n, v, f) if M.musik ~= n then M.musik = n; play_music(n, v 
 
 -- Held an den Eingang, Orun auf die Knie, Arena leer
 local function aufstellen()
+    M.wechsel = nil
     stop(M.lauf or go(function() end)); W.zeit_normal(); time.scale = 1
     if d then d:weg() end
     b:szene(); b.stufe, b.gewandelt, b.brennt, b.anzeigename = 1, false, false, orun.WERTE.name
@@ -32,7 +33,9 @@ end
 local function kampf(stufe)
     b:kaempfen(stufe); h.im_kampf = true; kern.radius = 17; A.boss_zeigen = true; A.sperre = nil; M.erfasst = true
     if stufe == 1 then M.anfang = time.now; M.schlucke = 0; merke("versuche", (lies("versuche") or 0) + 1) end
-    musik(if stufe >= 3 then "musik_orun2" else "musik_orun1", 0.75, 0.6); setze("kampf")
+    -- Läuft der Übergang noch, wechselt die Musik von selbst auf seinem Schlussschlag. Wer die Szene abkürzt, bekommt sie sofort
+    if not (stufe >= 3 and M.wechsel and M.wechsel > 11) then M.wechsel = nil; musik(if stufe >= 3 then "musik_orun2" else "musik_orun1", 0.75, 0.6) end
+    setze("kampf")
 end
 
 -- ---------------------------------------------------------------- Auftritt
@@ -51,7 +54,8 @@ function M.auftritt()
 end
 -- ---------------------------------------------------------------- Zweite Gestalt
 function M.wandlung()
-    setze("szene"); A.boss_zeigen = false; play_music(nil, 0, 1.2); M.musik = nil
+    setze("szene"); A.boss_zeigen = false; play_music("musik_orun_erhebt", 0.8, 0.5); M.musik = nil; M.wechsel = 0
+    go(function() while M.wechsel and M.wechsel < 16.2 do M.wechsel += wait_real(0) end; if M.wechsel then M.wechsel = nil; musik("musik_orun2", 0.75, 0.05) end end)
     W.zeitlupe(0.22, 0.7, 0.8); h.f.unverwundbar = 60
     wait_real(1.0)
     local z = h.zustand; if z ~= "vollstrecken" then wait_for(function() return h.zustand == "frei" or h.zustand == "block" end, 2) end
