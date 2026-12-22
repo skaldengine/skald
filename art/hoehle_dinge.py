@@ -21,12 +21,16 @@ def fleck(f=.7, a=0., b=.5): return lambda P, N: st(a, b, noise(P, f, 3))
 def scans():
     """Aus eingefärbten Teilstoffen der Einfuhr wird je einer, große Texturen kleiner Dinge halbieren"""
     from PIL import Image; Image.MAX_IMAGE_PIXELS = None
-    for n, mat, neu in (('lion_head', 'hoehle_loewe', 'hoehle_loewe'), ('wirbel', 'hoehle_wirbel', 'hoehle_wirbel'), ('raeucher', 'hoehle_raeucher', 'hoehle_raeucher'), ('fluegelwesen', 'hoehle_fluegelwesen', 'hoehle_fluegelwesen'), ('buddha', 'hoehle_buddha', 'hoehle_buddha'), ('versammlung', 'hoehle_versammlung', 'hoehle_versammlung'), ('paradies', 'hoehle_paradies', 'hoehle_paradies')):
+    for n, mat, neu in (('wirbel', 'hoehle_wirbel', 'hoehle_wirbel'), ('raeucher', 'hoehle_raeucher', 'hoehle_raeucher'), ('fluegelwesen', 'hoehle_fluegelwesen', 'hoehle_fluegelwesen'), ('buddha', 'hoehle_buddha', 'hoehle_buddha'), ('versammlung', 'hoehle_versammlung', 'hoehle_versammlung'), ('paradies', 'hoehle_paradies', 'hoehle_paradies')):
         P, N, U, C, T, m, mats = lade('hoehle_'+n); lo, hi = P.min(0), P.max(0); q = (lo+hi)/2; q[1] = q[1] if n == 'wirbel' else lo[1]; write(M+neu+'.skraw', [Part(mat, P-q, N, T, U, C)]); print('   ', neu, (hi-lo).round(2))
-    for n in ('wirbel', 'raeucher'):
+    kleiner()
+def kleiner():
+    """4k auf 2k, wo man den Unterschied nie sieht. Erst daneben schreiben, dann tauschen: die Dateien können mit dem Hauptprojekt verknüpft sein"""
+    from PIL import Image; Image.MAX_IMAGE_PIXELS = None
+    for n in ('wirbel', 'raeucher', 'buddha', 'versammlung', 'paradies', 'marble_cliff_05'):
         for k in ('base', 'norm', 'orm', 'height'):
             f = SPIEL+f'textures/hoehle_{n}_{k}.png'; b = Image.open(f)
-            if b.size[0] > 2048: b.resize((2048, 2048), Image.LANCZOS).save(f, compress_level=1)
+            if b.size[0] > 2048: b = b.resize((2048, 2048*b.size[1]//b.size[0]), Image.LANCZOS); b.save(f+'.neu', 'PNG', compress_level=1); os.replace(f+'.neu', f); print('   ', n, k, b.size, flush=True)
 def stoffe():
     """materials.toml = Stoffe der Klamm + Höhle. In der eigenen Werkstatt nur, was die Szene braucht, sonst lädt die Engine alle Texturen"""
     import re; K = open(os.path.join(ROOT, '..', '..', 'games/klamm/materials.toml'), encoding='utf8').read(); H = open(ROOT+'/art/hoehle_stoffe.toml', encoding='utf8').read(); teile = {}
@@ -172,6 +176,6 @@ def koepfe():
     flechte = lambda P, N: .8*st(.05, .5, noise(P, 1.6, 4, .55, 9))+.4*st(.4, .9, N[:, 1])*st(-.1, .3, noise(P, 2.5, 3))
     fest('hoehle_kopf', lambda p: kopf(p)+riss(p, 1.), (-1., -1.7, -1.15), (1., 1.6, 1.25), .0125, 'hoehle_kopfstein', flechte, R=(.015, .05, .15, .4))
     n = V(-.62, .70, .35); n /= np.linalg.norm(n); fest('hoehle_kopf_gefallen', lambda p: np.maximum(np.maximum(kopf(p)+riss(p, 1.5), p@n-.92+.16*noise(p, 1.5, 4)), -1.12-p[:, 1]+.12*noise(p, 1.7, 4, .5, 3)), (-1., -1.4, -1.15), (1., 1.6, 1.25), .0115, 'hoehle_kopfstein', flechte, R=(.015, .05, .15, .4))
-    P, N, U, C, T, m, mats = lade('hoehle_buddha'); Pk, Nk, _, Ck, Tk, _, _ = lade('hoehle_kopf'); k = .132; write(M+'hoehle_buddha_ganz.skraw', [Part('hoehle_buddha', P, N, T, U, C), Part('hoehle_kopfstein', Pk*k+V(0, 1.635, .05), Nk, Tk, None, Ck)])
+    P, N, U, C, T, m, mats = lade('hoehle_buddha'); Pk, Nk, _, Ck, Tk, _, _ = lade('hoehle_kopf'); k = .180; w = np.radians(-9); D = np.array([[1, 0, 0], [0, np.cos(w), -np.sin(w)], [0, np.sin(w), np.cos(w)]]); write(M+'hoehle_buddha_ganz.skraw', [Part('hoehle_buddha', P, N, T, U, C), Part('hoehle_kopfstein', Pk@D.T*k+V(0, 1.685, .045), Nk@D.T, Tk, None, Ck)])      # Haupt größer als am Menschen und leicht geneigt: von unten gesehen stimmt es
 def zier():
     import hoehle_zier; hoehle_zier.zier()

@@ -117,7 +117,7 @@ def backen():
             q = np.stack([np.asarray(Image.fromarray(a[..., i].astype('f4')).resize(ziel, Image.BOX)) for i in range(a.shape[-1])], -1)
             if art == 'norm': q /= np.linalg.norm(q, axis=-1, keepdims=True); q = q*.5+.5
             if art == 'base': q = srgb(q)
-            q = np.clip(q*255+.5, 0, 255).astype('u1'); Image.fromarray(q[..., 0] if art == 'height' else q).save(TEX+f'hoehle_{name}_{art}.png', compress_level=3)
+            q = np.clip(q*255+.5, 0, 255).astype('u1'); f = TEX+f'hoehle_{name}_{art}.png'; Image.fromarray(q[..., 0] if art == 'height' else q).save(f+'.neu', 'PNG', compress_level=3); os.replace(f+'.neu', f)
         aus(F, 'base'); aus(N, 'norm'); aus(np.stack([ao, R, Me], -1), 'orm'); aus(np.clip(H, 0, 1)[..., None], 'height'); print('Bild', name, ziel, 'Metall', round(float(metall.mean()), 3), flush=True)
 def relief(x, z, _b={}):
     """Weiches Relief für das Netz, Höhe 0…1"""

@@ -252,10 +252,12 @@ void shade_water(uint3 id: SV_DispatchThreadID) {
         float3 mitte = p - N * .42 + S * (vnoise(float3(suv.x * 3, suv.y * .8 - lauf, 4)) - .5) * .35; float auf = free_way(f, mitte, -T, 3.2), ab = free_way(f, mitte, T, .9); float luecke = smoothstep(3.2, .2, auf) * step(.05, auf) * lerp(1, .3, smoothstep(30, 65, dist)), prall = smoothstep(.9, .05, ab);
         float dw = -dot(d, N), len = min(1.15 / max(abs(dw), .28), 3.2), vor = dw > 0 ? 0 : -len; len = min(len, max(length(bp - p) - vor, 0)); if (vor < 0) len = min(len, dist);
         float fern_ = smoothstep(20, 60, dist); const int M = 14; float ds = len / M, tr_ = 1; float3 ls = 0; float ph2 = .55 + 1.5 * pow(saturate(dot(d, f->sun_dir)), 5);
+        // Lampen und Feuer: ein ausgewähltes Licht je Bildpunkt, wie beim Schaum. Ohne das steht ein Fall in Höhlen und bei Nacht schwarz da
+        float3 lampen = 0; { Light l; float3 ld_, e_; float di; if (pick_light(f, p, -d, s, l, ld_, di, e_, bl)) lampen = min(e_ / PI * .38, 3); }
         for (int k = 0; k < M && tr_ > .02; k++) {
             float a = vor + (k + blue2(f, id.xy, 5).x) * ds; float3 q = float3(suv.x + dot(d, S) * a, suv.y + dot(d, T) * a * je, a * dw + (dw > 0 ? 0 : 0)); float e = fl.w + dot(d, S) * a / hw, hh = max(h + dot(d, T) * a, 0);
             float rho = fall_rho(q, e, hh, lauf, seed, fern_).x * (1 - .82 * luecke) * (1 + 2.2 * prall); if (rho < .01) continue;
-            float davor = fall_rho(q + ld, e, hh, lauf, seed, max(fern_, .1)).x; float sh = lerp(.10, 1, exp(-davor * .62)), aus = 1 - exp(-rho * ds * 1.7); ls += tr_ * aus * (sunc * sh * ph2 * .25 + f->ambient * lerp(.26, .92, exp(-davor * .5))); tr_ *= 1 - aus;
+            float davor = fall_rho(q + ld, e, hh, lauf, seed, max(fern_, .1)).x; float sh = lerp(.10, 1, exp(-davor * .62)), aus = 1 - exp(-rho * ds * 1.7); ls += tr_ * aus * (sunc * sh * ph2 * .25 + (f->ambient + lampen) * lerp(.26, .92, exp(-davor * .5))); tr_ *= 1 - aus;
         }
         // An der Kante ist das Wasser noch glatt und durchsichtig, erst im Fall wird es weiß
         glas = smoothstep(1.3, .05, h + (vnoise(float3(suv.x * 2.2, suv.y * .6 - lauf, 8)) - .5) * 1.6) * smoothstep(1.02, .90, abs(fl.w)); float3 hinten_ = lerp(unten * lerp(1, .82, smoothstep(1.1, .7, abs(fl.w)) * .6), c, glas), weiss = ls * float3(.88, .92, .94);

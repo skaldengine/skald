@@ -65,6 +65,9 @@ def szene():
         if abs(x) > 8 and i % 5 in (1, 2, 3):
             if r.random() < .55: ding('hoehle_truemmer1', (x+r.normal(0, .5), -.05, z+r.normal(0, .3)), r.uniform(0, 360), r.uniform(.45, .9))
             continue
+        if abs(w-228) < 14:                                     # hier schlug der Kopf auf
+            for _ in range(2): ding('hoehle_truemmer1', (x+r.normal(0, .5), -.05, z+r.normal(0, .5)), r.uniform(0, 360), r.uniform(.35, .8))
+            continue
         if r.random() < .16: ding('hoehle_truemmer1', (x+r.normal(0, .4), -.05, z+r.normal(0, .3)), r.uniform(0, 360), r.uniform(.6, .9)); continue
         ding('hoehle_bruestung', (x, -.03, z), 90-w+r.normal(0, .8), 1., r.normal(0, .7), r.normal(0, .5))
     for s in (-1, 1): huelle('box', (.45, 2.5, 3.6), (s*4.35, 2.6, 23.8)); huelle('box', (.35, 1.4, 4.4), (s*3.35, 1.4, -24.8)); huelle('box', (1.2, 5, 1.4), (s*4.5, 8, 27.4))
@@ -90,7 +93,7 @@ def szene():
     for x, z, g in ((-35.5, -6, 15.), (36.5, -6, 15.5)):
         ding('hoehle_buddha_ganz', (x, by(x, z)-.6, z), richte(x, z, 0, 0), g, tags=['heiliger']); v = np.array([-x, 0, -z])/np.hypot(x, z)
         # Glut zu Füßen, das Gesicht im kalten Gegenlicht
-        licht(np.array([x, 2.2, z])+v*6.5, WARM, 60, .8, 30, .06); licht(np.array([x, 27., z])+v*9+np.array([0, 0, 5]), KALT, 60, 1.5, 22)
+        licht(np.array([x, 2.2, z])+v*6.5, WARM, 60, .8, 30, .06); licht(np.array([x, 27., z])+v*10+np.array([0, 0, 5]), KALT, 130, 1.5, 24)
     ding('hoehle_kopf_gefallen', (-16.4, .95, -18.2), richte(-16.4, -18.2, -3, 6)+4, 3.1, 18, 52, name='kopf_gefallen')
     for x, z in ((-15.2, -25.5), (16.6, -23.6), (-27, 10.6)): licht((x*.93, 9, z*.93), KALT, 26, .8, 20)
     # ---------------------------------------------------------------- Galerien auf den Rängen: Pfeiler, Gebälk, dahinter Lampen und Figuren
@@ -129,7 +132,11 @@ def szene():
     print('Zapfen', j)
     for w, y in [(r.uniform(-180, 180), r.uniform(12, 33)) for _ in range(46)]:
         a = np.radians(w); p, n, t = strahl((0, y, -5), (np.cos(a), .1, np.sin(a))); p, n = p[0], n[0]
-        if np.hypot(p[0], p[2]) > 16 and abs(n[1]) < .8: g = r.uniform(.8, 1.7); ding('hoehle_vorhang', p+n*.25+[0, 1.5, 0], gier(n)+r.uniform(-60, 60), g, 0, r.normal(0, 4), tags=['zapfen'])
+        if np.hypot(p[0], p[2]) > 16 and abs(n[1]) < .8:
+            g = r.uniform(.8, 1.7); dreh, neig = r.uniform(-60, 60), r.normal(0, 4)
+            if any(np.hypot(p[0]-cx, p[2]-cz) < cr+4.5 for cx, cz, cr in SAEULEN):          # an der runden Säule stünde ein Vorhang ab wie eine Platte: dort schlanke Zapfen
+                for k in range(3): u = n[[2, 1, 0]]*[1, 0, -1]*(k-1)*.75*g; ding(f'hoehle_zapfen{(k+j) % 3}', p+u-n*.1+[0, .4*k, 0], dreh*(k+1), (g*.62, g*(.9+.25*((k*2) % 3)), g*.62), 0, neig*.4, tags=['zapfen'])
+            else: ding('hoehle_vorhang', p-n*.05+[0, 1.5, 0], gier(n)+dreh*.22, g, 0, neig, tags=['zapfen'])
     # Am Ufer wachsen Stümpfe und Blöcke
     for _ in range(170):
         a = r.uniform(0, 2*np.pi); R = r.uniform(29, 38); x, z = R*np.cos(a), R*np.sin(a)-2
