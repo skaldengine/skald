@@ -8,9 +8,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import leise
 import numpy as np, textures as X
 from PIL import Image
-from lindwurm import FING, ART
+from lindwurm import FING
 
-X.OUT = os.path.join(ART, "textures")
 st, lerp, rng = X.st, X.lerp, X.rng01
 F = np.float32
 PI = np.pi

@@ -1,7 +1,9 @@
 """Kopf eines Erleuchteten: halb geschlossene Augen, Lockenhaar mit Scheitelwulst, lange Ohren. Kinn bei y −1, Scheitel
 bei 1, blickt nach −z"""
 
-from sdf import *
+import numpy as np
+
+from sdf import F, V, ball, ell, limb, ln, poly, rot, smax, smin, st
 
 
 def spiegel(p):

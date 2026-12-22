@@ -2,7 +2,7 @@
 art/hoehle_weg.py"""
 
 import sys, os, tomllib, numpy as np
-from hoehle_form import *
+from hoehle_form import boden, weg_x
 from scipy.ndimage import gaussian_filter, binary_closing
 
 SPIEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + "/games/klamm/"

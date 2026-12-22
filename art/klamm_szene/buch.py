@@ -1,0 +1,130 @@
+"""Kopf der Szene und das Buch, das ihre Einträge sammelt"""
+
+import numpy as np
+
+from klamm import MUND, SPIEL, abstand, fluss_x, lade, spiegel, ufer
+from skraw import Part, write
+from terrain import ss
+
+
+def f(v):
+    return (
+        "["
+        + ", ".join(f"{a:.3f}".rstrip("0").rstrip(".") if isinstance(a, (float, np.floating)) else str(a) for a in v)
+        + "]"
+    )
+
+
+KOPF = """# Von art/klamm_szene.py erzeugt: python art/klamm.py szene
+preload = ["leute", "drache", "lindwurm", "handlaterne", "rabe", "vogel0", "vogel1", \
+"vogel2", "vogel3", "segler0", "segler1", "segler2", "reiher", "reiher_l", \
+"reiher_r", "m_rot", "k_dunkel", "s_ocker"]
+[env]
+sun_angle = -105
+sun_height = 46
+sun_strength = 13.0
+sun_color = [1.0, 0.83, 0.62]
+sun_size = 1.0
+moon = false
+sky = 2.0
+sky_image = "sunflowers"
+sky_turn = %.4f
+fog = 0.0012
+fog_height = 16
+fog_far = 120
+exposure = 1.15
+contrast = 1.28
+vignette = 0.2
+snow_cover = 0
+snowfall = 0
+wind = 0.5
+
+[camera]
+pos = [-6.2, 1.9, 20]
+target = [-1.5, 5.6, -30]
+fov = 46
+
+[[entity]]
+name = "boden"
+model = "klamm"
+[[entity]]
+name = "held"
+character = "held"
+pos = [-13.4, 0, 69]
+ground = true
+glow = 1.0
+[[entity]]
+name = "pfad"
+model = "pfad"
+[[entity]]
+name = "grotte"
+model = "grotte"
+collider = { shape = "mesh" }
+[[entity]]
+name = "gipfel"
+model = "gipfel"
+rt = false
+
+""" % (0.6005 - 0.5 + 105 / 360)
+
+
+class Buch:
+    """Sammelt die Einträge der Szene als TOML"""
+
+    def __init__(self):
+        self.T = []
+        self.geschnitten = {}
+
+    def frei(self, model, pos, yaw, scale, nick, roll):
+        """Ragt ein Klippenscan in den Grottengang, kommt eine Fassung mit Loch zum Einsatz"""
+        if pos[2] > -30 or pos[2] < -72 or not -40 < pos[0] < 14:
+            return model
+        P, N, U, C, Tr, M, mats = lade(model)
+        a, b, c = np.radians([yaw, nick, roll])
+        Ry = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
+        Rx = np.array([[1, 0, 0], [0, np.cos(b), -np.sin(b)], [0, np.sin(b), np.cos(b)]])
+        Rz = np.array([[np.cos(c), -np.sin(c), 0], [np.sin(c), np.cos(c), 0], [0, 0, 1]])
+        mi = P[Tr].mean(1) * scale @ (Ry @ Rx @ Rz).T + np.array(pos, float)
+        d, y = ufer(mi[:, 0], mi[:, 2])
+        weit = 1 + 0.45 * ss(-51, -57, mi[:, 2])
+        weg = (mi[:, 2] < MUND + 0.6) & (d < 1.75 * weit) & (mi[:, 1] > y - 0.6) & (mi[:, 1] < y + 3.5 * weit)
+        if not weg.any():
+            return model
+        name = f"loch{len(self.geschnitten)}"
+        self.geschnitten[name] = model
+        teile = []
+        for j, mat in enumerate(mats):
+            t = Tr[(M == j) & ~weg]
+            if len(t):
+                v, i = np.unique(t, return_inverse=True)
+                teile.append(Part(mat, P[v], N[v], i.reshape(-1, 3), U[v], C[v]))
+        write(SPIEL + f"models/{name}.skraw", teile)
+        print(name, model, int(weg.sum()), flush=True)
+        return name
+
+    def ding(self, model, pos, yaw=0.0, scale=1.0, nick=0.0, roll=0.0, **k):
+        if "fels" in k.get("tags", ""):
+            model = self.frei(model, pos, yaw, scale, nick, roll)
+            # Wo der Spieler hinkommt, halten die Felsen Kamera und Funken auf
+            if abs(pos[0]) < 34 and -72 < pos[2] < 96:
+                k = dict(k, collider='{ shape = "mesh" }')
+        self.T.append(
+            '[[entity]]\nmodel = "%s"\npos = %s\nrot = %s\nscale = %.3f\n'
+            % (model, f([float(a) for a in pos]), f([float(yaw) % 360, float(nick), float(roll)]), scale)
+            + "".join(f"{a} = {b}\n" for a, b in k.items())
+        )
+
+    def wand(self, model, seite, z, scale, y=-1.2, tief=1.5, dreh=0.0, **k):
+        """An die Talwand stellen. Die Scans blicken nach −z"""
+        x0 = float(fluss_x(z))
+        xs = x0 + seite * np.arange(4, 30, 0.1)
+        x = xs[np.argmax(abstand(xs, np.full_like(xs, z))[0] > tief)]
+        self.ding(model, (x, float(spiegel(z)) + y, z), (270 if seite < 0 else 90) + dreh, scale, tags='["fels"]', **k)
+
+    def streu(self, models, count, **k):
+        self.T.append(
+            "[[scatter]]\nmodels = "
+            + str(list(models)).replace("'", '"')
+            + f"\ncount = {count}\nseed = {len(self.T)}\n"
+            + "".join(f"{a} = {b}\n" for a, b in k.items())
+        )

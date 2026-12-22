@@ -2,7 +2,12 @@
 -> games/klamm/werte/weg.toml.  python art/klamm_weg.py"""
 
 import tomllib, sys
-from klamm import *
+import os
+
+import numpy as np
+from scipy.ndimage import gaussian_filter
+
+from klamm import MUND, SPIEL, UFER_P, felder, lade, pfad_x, spiegel, ufer
 
 
 def linie():
