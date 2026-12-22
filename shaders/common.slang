@@ -93,11 +93,15 @@ static const uint M_CLOTH = 256;
 static const uint M_EMBER = 512;
 static const uint M_GRAIN = 1024;
 static const uint M_MOUNTAIN = 2048;
+static const uint M_CUT = 4096;        // Blatt: Deckkraft statt Höhe im Alphakanal, Licht scheint durch
+static const float LEAF = .45;         // Kennung im vierten Materialkanal
 
 struct Light { float3 pos; float radius; float3 color; float range; float3 dir; float cone; };
 
 /// Feuer als Volumen: Farbe wird mit der Flammenfarbe gemischt, heat = 0 ist aus
 struct Fire { float3 pos; float scale; float3 tint; float heat; };
+/// Dunst: Ellipsoid, das den Volumennebel verdichtet. rise = Auftrieb der Schwaden
+struct Mist { float3 pos; float density; float3 size; float rise; };
 
 struct Frame {
     Instance* instances;
@@ -131,7 +135,9 @@ struct Frame {
     float focus; float aperture; float vignette; float fade;
     float3 ambient; float snowfall;
     uint packed_base; uint packed_norm; uint packed_orm; uint moon;
-    float contrast; uint3 pad;
+    float contrast; uint sky_img; float sky_turn; uint water_map;
+    float4 water_area;    // Ecke x, z, 1/Kante, Schwappen der Uferlinie
+    Mist* mists; uint mists_n; float fog_far;
 };
 
 // ---------------------------------------------------------------- Mathe
@@ -209,7 +215,18 @@ float3 sample_vndf(float3 v, float a, float2 u) {
 }
 
 // ---------------------------------------------------------------- Himmel: Dämmerung, Wolken, Nordlicht, Sterne
+/// Himmel aus der Karte (Zylinderprojektion), mip = Unschärfe
+float3 sky_map(Frame* f, float3 d, float mip) {
+    float2 uv = float2(atan2(d.z, d.x) / (2 * PI) + .5, saturate(acos(clamp(d.y, -1, 1)) / PI));
+    return T2[f->sky_tex].SampleLevel(S_REPEAT, uv, mip).rgb;
+}
+/// Fotografierter Himmel
+float3 sky_photo(Frame* f, float3 d, float mip) {
+    float2 uv = float2(atan2(d.z, d.x) / (2 * PI) + .5 + f->sky_turn, clamp(acos(clamp(d.y, -1, 1)) / PI, .0005, .9995));
+    return T2[f->sky_img].SampleLevel(S_REPEAT, uv, mip).rgb * f->sky_intensity;
+}
 float3 sky_base(Frame* f, float3 d) {
+    if (f->sky_img != NONE) return sky_map(f, d, 3.5);
     float h = saturate(d.y), g = pow(1 - h, 4.5);
     float3 c = lerp(f->sky_zenith, f->sky_horizon, g);
     float s = saturate(dot(d, f->sun_dir) * .5 + .5);
@@ -217,6 +234,7 @@ float3 sky_base(Frame* f, float3 d) {
     return c * f->sky_intensity;
 }
 float3 sky_full(Frame* f, float3 d, bool stars) {
+    if (f->sky_img != NONE) return sky_photo(f, d, stars ? 0 : 2);
     float3 c = sky_base(f, d);
     if (d.y > .01) {
         float2 p = d.xz / (d.y + .12);
@@ -248,10 +266,30 @@ float3 sky_full(Frame* f, float3 d, bool stars) {
     if (d.y < 0) c = lerp(c, f->sky_horizon * f->sky_intensity * .35, saturate(-d.y * 4));
     return c;
 }
-/// Himmel aus der Karte (Zylinderprojektion), mip = Unschärfe
-float3 sky_map(Frame* f, float3 d, float mip) {
-    float2 uv = float2(atan2(d.z, d.x) / (2 * PI) + .5, saturate(acos(clamp(d.y, -1, 1)) / PI));
-    return T2[f->sky_tex].SampleLevel(S_REPEAT, uv, mip).rgb;
+
+// ---------------------------------------------------------------- Strahlen
+/// Trifft der Strahl ein Blatt oder die Luft daneben?
+bool solid_at(Frame* f, uint id, uint prim, float2 bc) {
+    Instance* i = f->instances + id; Mesh* m = f->meshes + i->mesh; uint pr = prim + i->rt_first;
+    Material* mt = f->materials + i->materials[m->rt_mat[pr]];
+    if ((mt->flags & M_CUT) == 0) return true;
+    float2 uv = m->verts[m->rt_idx[pr * 3]].uv * (1 - bc.x - bc.y) + m->verts[m->rt_idx[pr * 3 + 1]].uv * bc.x + m->verts[m->rt_idx[pr * 3 + 2]].uv * bc.y;
+    return T2[NonUniformResourceIndex(mt->a.base)].SampleLevel(S_REPEAT, uv * mt->a.tile, 2).a > .5;
+}
+#define WALK(q, f) while (q.Proceed()) { if (q.CandidateType() == CANDIDATE_NON_OPAQUE_TRIANGLE && solid_at(f, q.CandidateInstanceID(), q.CandidatePrimitiveIndex(), q.CandidateTriangleBarycentrics())) q.CommitNonOpaqueTriangleHit(); }
+bool shadowed(Frame* f, float3 o, float3 d, float tmin, float tmax, uint mask) {
+    RayQuery<RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH | RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
+    RayDesc r; r.Origin = o; r.Direction = d; r.TMin = tmin; r.TMax = tmax;
+    q.TraceRayInline(TLAS[0], RAY_FLAG_NONE, mask, r); WALK(q, f)
+    return q.CommittedStatus() != COMMITTED_NOTHING;
+}
+
+// ---------------------------------------------------------------- Wasserstand
+/// Höhe des nächsten Wasserspiegels, weit unten wo keiner ist
+float water_at(Frame* f, float2 xz) {
+    float2 uv = (xz - f->water_area.xy) * f->water_area.z;
+    if (f->water_map == NONE || any(uv < .002) || any(uv > .998)) return -1e4;
+    return T2[f->water_map].SampleLevel(S_LINEAR, uv, 0).x;
 }
 
 // ---------------------------------------------------------------- Schneespuren

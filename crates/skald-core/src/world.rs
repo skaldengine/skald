@@ -11,7 +11,7 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use glam::{Mat4, Quat, Vec3};
 use serde::{Deserialize, Serialize};
-use skald_render::{Camera, I_WIND, Instance, LightGpu, Stamp, View};
+use skald_render::{Camera, I_WIND, Instance, LightGpu, MistGpu, Stamp, View, WaterSet};
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
     sync::Arc,
@@ -208,6 +208,9 @@ pub struct World {
     pub ui: Ui,
     pub audio: Vec<AudioCmd>,
     pub stamps: Vec<Stamp>,
+    pub water: Arc<WaterSet>,
+    /// Störungen des Wassers: x, z, Radius, Stärke
+    pub drops: Vec<[f32; 4]>,
     pub events: Vec<Event>,
     pub input: Input,
     pub last_down: u16,
@@ -245,6 +248,8 @@ impl World {
             ui: Ui::new(a.font.clone()),
             audio: vec![],
             stamps: vec![],
+            water: Arc::new(WaterSet::new(&scene.water)),
+            drops: vec![],
             events: vec![],
             input: Input::default(),
             last_down: 0,
@@ -273,7 +278,17 @@ impl World {
         }
         for s in w.scene.scatter.clone() {
             let body = (s.collide > 0.0).then(|| Arc::new(ColliderDesc { shape: "capsule".into(), size: vec![s.collide, 1.2], offset: Vec3::ZERO }));
-            for p in s.place(h.as_deref()) {
+            let mut on = None;
+            if !s.on.is_empty() {
+                let mut f = crate::scene::Surface::default();
+                for e in &w.entities {
+                    if !e.model.is_empty() && e.char.is_none() && s.on.iter().any(|n| *n == e.name || *n == e.model || e.tags.contains(n)) {
+                        f.add(&a.surface(&e.model)?, e.xform(), s.max_slope);
+                    }
+                }
+                on = Some(f);
+            }
+            for p in s.place(h.as_deref(), on.as_ref()) {
                 let id = w.add("", &s.models[p.model]);
                 let e = w.entities.last_mut().unwrap();
                 (e.pos, e.rot, e.scale, e.snow, e.wind, e.variation, e.rt) = (p.pos, p.rot, Vec3::splat(p.scale), s.snow * (0.55 + 0.6 * p.variation), s.wind, p.variation, s.rt);
@@ -308,6 +323,10 @@ impl World {
     }
     pub fn ground(&self, x: f32, z: f32) -> f32 {
         self.height.as_ref().map_or(0.0, |h| h.at(x, z))
+    }
+    /// Wassertiefe über dem Boden, 0 = trocken
+    pub fn depth(&self, x: f32, z: f32) -> f32 {
+        self.water.at(x, z).map_or(0.0, |w| (w.y - self.ground(x, z)).max(0.0))
     }
     fn add(&mut self, name: &str, model: &str) -> u32 {
         let id = self.new_id();
@@ -527,7 +546,7 @@ impl World {
             cam.pos += Vec3::new(n(0.7), n(1.17), n(1.05)) * a * 0.035;
             cam.roll += n(0.9) * a * 1.1;
         }
-        let mut v = View { cam, time: self.time, dt: self.dt.max(1e-4), fade: self.fade, cut: self.cut, particles: self.fx.view(), stamps: self.stamps.clone(), ui: self.ui.items.clone(), ..Default::default() };
+        let mut v = View { cam, time: self.time, dt: self.dt.max(1e-4), fade: self.fade, cut: self.cut, particles: self.fx.view(), stamps: self.stamps.clone(), ui: self.ui.items.clone(), water: self.water.clone(), drops: self.drops.clone(), mists: self.scene.mist.iter().map(|m| MistGpu { pos: m.pos.into(), density: m.density, size: m.size.max(Vec3::splat(0.1)).into(), rise: m.rise }).collect(), ..Default::default() };
         let mut light = |p: Vec3, c: [f32; 3], pw: f32, r: f32, range: f32| v.lights.push(LightGpu { pos: p.into(), radius: r, color: c.map(|k| k * pw), range, dir: [0.0; 3], cone: 0.0 });
         let on = self.entities.iter().filter(|e| e.visible).filter_map(|e| e.fire.map(|f| (FireDesc { pos: e.pos + e.rot * f.pos, ..f }, e.id as f32)));
         for (f, k) in self.scene.fire.iter().map(|f| (*f, 0.0)).chain(on) {

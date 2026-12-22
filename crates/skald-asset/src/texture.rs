@@ -12,6 +12,7 @@ use std::{
 };
 
 pub const TEX_VERSION: u32 = 3;
+pub const SKY_VERSION: u32 = 1;
 
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq)]
 pub enum Format {
@@ -25,6 +26,8 @@ pub enum Format {
     R8,
     /// Zwei Bytes, z. B. Flamme und Rauch
     Rg8,
+    /// HDR-Farbe ohne Alpha, für Himmel
+    Bc6h,
 }
 
 #[derive(Clone, Serialize, Deserialize, Debug)]
@@ -157,9 +160,16 @@ fn compress(p: &Plane, f: Format) -> Vec<u8> {
                 }
                 Format::R8 => s.chunks_exact(4).map(|c| c[0]).collect(),
                 Format::Rg8 => s.chunks_exact(4).flat_map(|c| [c[0], c[1]]).collect(),
-                Format::Rgba16f => unreachable!(),
+                Format::Rgba16f | Format::Bc6h => unreachable!(),
             }
         })
+        .collect()
+}
+
+fn compress_hdr(p: &Plane) -> Vec<u8> {
+    let half: Vec<u8> = p.px.par_iter().flat_map_iter(|c| [c[0], c[1], c[2], 1.0].into_iter().flat_map(|v| f16::from_f32(v.clamp(0.0, 65000.0)).to_le_bytes())).collect();
+    half.par_chunks(p.w * 8 * 64.min(p.h))
+        .flat_map_iter(|s| intel_tex_2::bc6h::compress_blocks(&intel_tex_2::bc6h::basic_settings(), &intel_tex_2::RgbaSurface { data: s, width: p.w as u32, height: (s.len() / (p.w * 8)) as u32, stride: p.w as u32 * 8 }))
         .collect()
 }
 
@@ -174,6 +184,8 @@ fn pack(mips: &[Plane], f: Format, mean: [f32; 4]) -> Texture {
                     data.extend(f16::from_f32(*c).to_le_bytes());
                 }
             }
+        } else if f == Format::Bc6h {
+            data.extend(compress_hdr(m));
         } else {
             data.extend(compress(m, f));
         }
@@ -197,7 +209,13 @@ pub fn cook_set(dir: &Path, name: &str) -> Result<[Texture; 3]> {
     for (k, p) in [("norm", &norm), ("orm", &orm), ("height", &height)] {
         ensure!((p.w, p.h) == (base.w, base.h), "{name}: {k} is {}×{}, the colour is {}×{}", p.w, p.h, base.w, base.h);
     }
+    // Ausgeschnittenes (Blätter) trägt dort, wo sonst die Höhe steht, seine Deckkraft
+    let cut = f("alpha").exists();
+    let height = if cut { Plane::load(&f("alpha"), false)? } else { height };
+    ensure!((height.w, height.h) == (base.w, base.h), "{name}: alpha is {}×{}, the colour is {}×{}", height.w, height.h, base.w, base.h);
     base.px.par_iter_mut().zip(&height.px).for_each(|(b, h)| b[3] = h[0]);
+    let solid = |p: &Plane| p.px.par_iter().filter(|c| c[3] > 0.5).count() as f32 / p.px.len() as f32;
+    let cover = if cut { solid(&base) } else { 0.0 };
     if f("mask").exists() {
         let m = Plane::load(&f("mask"), false)?;
         orm.px.par_iter_mut().zip(&m.px).for_each(|(o, m)| o[3] = m[0]);
@@ -243,7 +261,21 @@ pub fn cook_set(dir: &Path, name: &str) -> Result<[Texture; 3]> {
                 .collect(),
         });
     }
-    Ok([pack(&base.chain(), Format::Bc7Srgb, mean_b), pack(&nm, Format::Bc5, [0.5, 0.5, 1.0, 0.0]), pack(&orms, Format::Bc7, mean_o)])
+    let mut bases = base.chain();
+    if cut {
+        // Kleinere Stufen verlieren sonst Fläche: Bäume würden mit der Entfernung kahl
+        for p in bases.iter_mut().skip(1) {
+            let (mut lo, mut hi) = (0.0f32, 1.0f32);
+            for _ in 0..10 {
+                let mid = (lo + hi) * 0.5;
+                let n = p.px.par_iter().filter(|c| c[3] > mid).count() as f32 / p.px.len() as f32;
+                if n > cover { lo = mid } else { hi = mid }
+            }
+            let k = 0.5 / hi.max(0.05);
+            p.px.par_iter_mut().for_each(|c| c[3] = (c[3] * k).min(1.0));
+        }
+    }
+    Ok([pack(&bases, Format::Bc7Srgb, mean_b), pack(&nm, Format::Bc5, [0.5, 0.5, 1.0, 0.0]), pack(&orms, Format::Bc7, mean_o)])
 }
 
 /// Einzelbild ohne Materialbezug, z. B. Schmutz- oder Schriftkarten.
@@ -251,6 +283,34 @@ pub fn cook_single(path: &Path, f: Format) -> Result<Texture> {
     let p = Plane::load(path, f == Format::Bc7Srgb)?;
     let mean = p.mean();
     Ok(pack(&p.chain(), f, mean))
+}
+
+/// Himmel aus einem HDR-Rundumbild. Die Sonnenscheibe wird gekappt, die Sonne macht die Engine selbst.
+/// `mean` ist das mittlere Licht der oberen Hälfte.
+pub fn cook_sky(path: &Path) -> Result<Texture> {
+    let mut r = image::ImageReader::open(path).with_context(|| format!("{} is missing", path.display()))?;
+    r.no_limits();
+    let img = r.decode()?.into_rgb32f();
+    let (w, h) = (img.width() as usize, img.height() as usize);
+    ensure!(w == h * 2 && w.is_power_of_two(), "{}: a sky must be twice as wide as high, with a width of 1024, 2048, 4096 or 8192", path.display());
+    let raw = img.into_raw();
+    let mut mean = [0.0f64; 4];
+    let mut sum = 0.0f64;
+    for y in 0..h / 2 {
+        let a = (std::f64::consts::PI * (y as f64 + 0.5) / h as f64).sin();
+        for p in raw[y * w * 3..(y + 1) * w * 3].chunks_exact(3) {
+            let l = p.iter().fold(0.0f32, |a, b| a.max(*b));
+            let k = if l > 12.0 { 12.0 / l } else { 1.0 };
+            for i in 0..3 {
+                mean[i] += (p[i] * k) as f64 * a;
+            }
+            sum += a;
+        }
+    }
+    let mean = mean.map(|v| (v / sum) as f32);
+    let top = mean.iter().fold(0.0f32, |a, b| a.max(*b)) * 24.0;
+    let px = raw.par_chunks_exact(3).map(|p| { let l = p[0].max(p[1]).max(p[2]); let k = if l > top { top / l } else { 1.0 }; [p[0] * k, p[1] * k, p[2] * k, 1.0] }).collect();
+    Ok(pack(&Plane { w, h, px }.chain(), Format::Bc6h, mean))
 }
 
 /// Volumen (z. B. Rauch oder Feuer), ohne Mips.

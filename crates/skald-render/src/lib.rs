@@ -2,8 +2,10 @@
 mod frame;
 mod gpu_types;
 mod res;
+mod water;
 
 pub use frame::*;
-pub use gpu_types::{LightGpu, Particle, Stamp, UiItem};
+pub use gpu_types::{LightGpu, MistGpu, Particle, Stamp, UiItem};
 pub use res::*;
+pub use water::{WaterDesc, WaterSet};
 pub use skald_gpu::LOAD;

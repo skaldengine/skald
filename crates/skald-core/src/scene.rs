@@ -1,9 +1,9 @@
 //! Szenen als Text. Alles, was in der Welt steht, lässt sich in einer `.toml` lesen und ändern.
 use crate::assets::{Assets, Height};
 use anyhow::{Result, ensure};
-use glam::{EulerRot, Quat, Vec2, Vec3};
+use glam::{EulerRot, Mat4, Quat, Vec2, Vec3, Vec3Swizzles};
 use serde::{Deserialize, Serialize};
-use skald_render::Env;
+use skald_render::{Env, WaterDesc};
 use std::collections::BTreeMap;
 
 #[derive(Clone, Deserialize, Serialize, Debug, Default)]
@@ -15,6 +15,8 @@ pub struct SceneDesc {
     pub scatter: Vec<ScatterDesc>,
     pub light: Vec<LightDesc>,
     pub fire: Option<FireDesc>,
+    pub water: Vec<WaterDesc>,
+    pub mist: Vec<MistDesc>,
     /// Luau-Datei, die diese Szene steuert
     pub script: Option<String>,
 }
@@ -133,6 +135,10 @@ pub struct ScatterDesc {
     pub count: u32,
     pub seed: u64,
     pub center: Vec2,
+    /// Namen, Tags oder Modelle: wächst auf deren Oberfläche statt auf dem Boden. `radius` gilt dann nur, wenn `center` gesetzt ist
+    pub on: Vec<String>,
+    /// Entlang dieser Strecke verteilen, `radius` ist dann der Abstand zu ihr
+    pub along: Vec<Vec2>,
     /// Ring: innerer und äußerer Radius
     pub radius: [f32; 2],
     pub scale: [f32; 2],
@@ -169,6 +175,8 @@ impl Default for ScatterDesc {
             count: 0,
             seed: 1,
             center: Vec2::ZERO,
+            on: vec![],
+            along: vec![],
             radius: [0.0, 10.0],
             scale: [0.8, 1.2],
             sink: 0.0,
@@ -222,6 +230,24 @@ impl Default for FireDesc {
     }
 }
 
+/// Dunstschwaden in einem Ellipsoid, z. B. Gischt unter einem Wasserfall
+#[derive(Clone, Copy, Deserialize, Serialize, Debug)]
+#[serde(default, deny_unknown_fields)]
+pub struct MistDesc {
+    pub pos: Vec3,
+    /// Halbe Ausdehnung in x, y, z
+    pub size: Vec3,
+    /// Dichte in der Mitte, 0.1 = Schleier, 1 = dichte Wolke
+    pub density: f32,
+    /// So schnell steigen die Schwaden, m/s
+    pub rise: f32,
+}
+impl Default for MistDesc {
+    fn default() -> Self {
+        Self { pos: Vec3::ZERO, size: Vec3::splat(5.0), density: 0.15, rise: 0.2 }
+    }
+}
+
 /// Kleiner, überall gleicher Zufallsgenerator.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Rng(pub u64);
@@ -256,43 +282,112 @@ pub struct Placed {
     pub scale: f32,
     pub variation: f32,
 }
+/// Flächen von Modellen in der Welt, auf denen etwas stehen kann
+#[derive(Default)]
+pub struct Surface {
+    tris: Vec<[Vec3; 3]>,
+    /// Aufsummierte Fläche bis einschließlich dieses Dreiecks
+    area: Vec<f32>,
+}
+impl Surface {
+    pub fn add(&mut self, tris: &[[Vec3; 3]], m: Mat4, max_slope: f32) {
+        let min = max_slope.to_radians().cos();
+        for t in tris {
+            let t = t.map(|p| m.transform_point3(p));
+            let n = (t[1] - t[0]).cross(t[2] - t[0]);
+            let a = n.length();
+            if a > 1e-9 && n.y / a >= min {
+                self.area.push(self.area.last().unwrap_or(&0.0) + a * 0.5);
+                self.tris.push(t);
+            }
+        }
+    }
+    fn pick(&self, r: &mut Rng) -> Option<(Vec3, Vec3)> {
+        let x = r.f() * self.area.last()?;
+        let t = self.tris[self.area.partition_point(|a| *a < x).min(self.tris.len() - 1)];
+        let (u, v) = (r.f().sqrt(), r.f());
+        Some((t[0] * (1.0 - u) + t[1] * (u * (1.0 - v)) + t[2] * (u * v), (t[1] - t[0]).cross(t[2] - t[0]).normalize_or(Vec3::Y)))
+    }
+}
+/// Abstand eines Punkts zu einer Strecke aus mehreren Stücken
+fn to_line(line: &[Vec2], p: Vec2) -> f32 {
+    line.windows(2)
+        .map(|w| {
+            let (ab, ap) = (w[1] - w[0], p - w[0]);
+            (ap - ab * (ap.dot(ab) / ab.length_squared().max(1e-9)).clamp(0.0, 1.0)).length()
+        })
+        .fold(f32::MAX, f32::min)
+}
+
 impl ScatterDesc {
-    pub fn place(&self, h: Option<&Height>) -> Vec<Placed> {
+    /// `on` sind die Flächen zu `ScatterDesc::on`
+    pub fn place(&self, h: Option<&Height>, on: Option<&Surface>) -> Vec<Placed> {
         let mut r = Rng(self.seed.wrapping_mul(0x5851F42D4C957F2D));
         let mut out: Vec<Placed> = vec![];
         if self.models.is_empty() {
             return out;
         }
         let mut tries = 0;
+        let mut run = vec![0.0];
+        for w in self.along.windows(2) {
+            run.push(run[run.len() - 1] + w[0].distance(w[1]));
+        }
+        // Nachbarn über ein Raster finden, sonst dauern tausende Halme ewig
+        let near = (self.spacing * self.scale[0].max(self.scale[1])).max(0.01);
+        let grid = |p: Vec2| ((p.x / near).floor() as i32, (p.y / near).floor() as i32);
+        let mut cells: std::collections::HashMap<(i32, i32), Vec<u32>> = Default::default();
         while (out.len() as u32) < self.count && tries < self.count * 30 {
             tries += 1;
             let (a, u) = (r.f() * std::f32::consts::TAU, r.f());
             let rad = (self.radius[0].powi(2) * (1.0 - u) + self.radius[1].powi(2) * u).sqrt();
-            let p = self.center + Vec2::new(a.cos(), a.sin()) * rad;
+            let mut p = self.center + Vec2::new(a.cos(), a.sin()) * rad;
+            let mut spot = None;
+            if let Some(s) = on {
+                let Some((q, n)) = s.pick(&mut r) else { break };
+                if self.center != Vec2::ZERO && !(self.radius[0]..=self.radius[1]).contains(&q.xz().distance(self.center)) {
+                    continue;
+                }
+                (p, spot) = (q.xz(), Some((q.y, n)));
+            } else if self.along.len() > 1 {
+                // Gleichmäßig in einem Band um die Strecke: Punkt würfeln, zu nahe oder zu ferne verwerfen
+                let x = r.f() * run[run.len() - 1];
+                let k = run.partition_point(|l| *l < x).clamp(1, self.along.len() - 1);
+                let (a, b) = (self.along[k - 1], self.along[k]);
+                let side = (b - a).normalize_or(Vec2::X).perp();
+                p = a.lerp(b, (x - run[k - 1]) / (run[k] - run[k - 1]).max(1e-6)) + side * (r.f() * 2.0 - 1.0) * self.radius[1];
+                if !(self.radius[0]..=self.radius[1]).contains(&to_line(&self.along, p)) {
+                    continue;
+                }
+            }
             let (pick, sc, yaw, tx, tz, var) = (r.f(), r.f(), r.f(), r.f(), r.f(), r.f());
             if self.avoid.iter().any(|c| p.distance(Vec2::new(c[0], c[1])) < c[2]) {
                 continue;
             }
-            if self.paths.iter().chain([&self.path]).any(|p2| p2.windows(2).any(|w| {
-                let (ab, ap) = (w[1] - w[0], p - w[0]);
-                (ap - ab * (ap.dot(ab) / ab.length_squared()).clamp(0.0, 1.0)).length() < self.path_width
-            })) {
+            if self.paths.iter().chain([&self.path]).any(|l| to_line(l, p) < self.path_width) {
                 continue;
             }
             if self.clump > 0.0 && cell(p.x * 0.45, p.y * 0.45, self.seed) < self.clump * 0.62 {
                 continue;
             }
             let scale = self.scale[0] + (self.scale[1] - self.scale[0]) * sc * sc;
-            if self.spacing > 0.0 && out.iter().any(|q| Vec2::new(q.pos.x, q.pos.z).distance(p) < self.spacing * 0.5 * (scale + q.scale)) {
+            let g = grid(p);
+            if self.spacing > 0.0 && (-1..=1).any(|i| (-1..=1).any(|j| cells.get(&(g.0 + i, g.1 + j)).is_some_and(|c| c.iter().any(|q| out[*q as usize].pos.xz().distance(p) < self.spacing * 0.5 * (scale + out[*q as usize].scale))))) {
                 continue;
             }
-            let (y, n) = h.map_or((0.0, Vec3::Y), |h| (h.at(p.x, p.y), h.normal(p.x, p.y)));
+            let ground = h.map_or((0.0, Vec3::Y), |h| (h.at(p.x, p.y), h.normal(p.x, p.y)));
+            let (y, n) = spot.unwrap_or(ground);
+            if spot.is_some() && h.is_some() && y < ground.0 {
+                continue;
+            }
             if n.y < self.max_slope.to_radians().cos() || y < self.height[0] || y > self.height[1] {
                 continue;
             }
             let lean = Quat::from_rotation_arc(Vec3::Y, Vec3::Y.lerp(n, self.align).normalize());
             let t = self.tilt.to_radians();
             let rot = lean * Quat::from_euler(EulerRot::YXZ, yaw * std::f32::consts::TAU, (tx - 0.5) * 2.0 * t, (tz - 0.5) * 2.0 * t);
+            if self.spacing > 0.0 {
+                cells.entry(g).or_default().push(out.len() as u32);
+            }
             out.push(Placed { model: ((pick * self.models.len() as f32) as usize).min(self.models.len() - 1), pos: Vec3::new(p.x, y - self.sink * scale, p.y), rot, scale, variation: var });
         }
         out
@@ -303,6 +398,9 @@ impl SceneDesc {
     pub fn load(a: &Assets, name: &str) -> Result<Self> {
         let s: Self = a.toml(&format!("scenes/{name}.toml"))?;
         let mut seen = std::collections::BTreeSet::new();
+        for (i, w) in s.water.iter().enumerate() {
+            ensure!(w.path.len() >= 2 || (w.path.is_empty() && w.size[0] > 0.0 && w.size[1] > 0.0), "scenes/{name}.toml: [[water]] no. {} needs either a path with at least two points [x, y, z, width] or a size", i + 1);
+        }
         for (i, e) in s.entity.iter().enumerate() {
             ensure!(!e.model.is_empty() || e.character.is_some() || e.collider.is_some() || e.light.is_some() || e.fire.is_some(), "scenes/{name}.toml: [[entity]] no. {} ('{}') needs model, character, light, fire or collider", i + 1, e.name);
             ensure!(e.name.is_empty() || seen.insert(&e.name), "scenes/{name}.toml: the name '{}' is used twice", e.name);

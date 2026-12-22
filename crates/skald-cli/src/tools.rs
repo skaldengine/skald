@@ -394,6 +394,9 @@ pub fn build(root: &Path, game: &str, out: Option<PathBuf>) -> Result<()> {
     for m in &models {
         copy(&ck.mesh_files(m).1, &format!("cache/cooked/{m}.skm"))?;
     }
+    for s in a.skies()? {
+        copy(&ck.sky_files(&s).1, &format!("cache/cooked/{s}.sky.skt"))?;
+    }
     for s in r.res.sets.keys() {
         for (i, f) in ck.set_files(s).1.iter().enumerate() {
             copy(f, &format!("cache/cooked/{s}.{i}.skt"))?;

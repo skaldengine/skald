@@ -1,0 +1,1704 @@
+# Von art/klamm_szene.py erzeugt: python art/klamm.py szene
+[env]
+sun_angle = 318
+sun_height = 41
+sun_strength = 11.0
+sun_color = [1.0, 0.83, 0.62]
+sun_size = 1.0
+moon = false
+sky = 1.0
+sky_image = "sunflowers"
+sky_turn = -0.7828
+fog = 0.006
+fog_height = 16
+fog_far = 120
+exposure = 1.0
+contrast = 1.15
+snow_cover = 0
+snowfall = 0
+wind = 0.5
+
+[camera]
+pos = [-6.2, 1.9, 20]
+target = [-1.5, 5.6, -30]
+fov = 46
+
+[[entity]]
+name = "boden"
+model = "klamm"
+[[entity]]
+name = "pfad"
+model = "pfad"
+[[entity]]
+name = "gipfel"
+model = "gipfel"
+rt = false
+
+[[entity]]
+model = "namaqualand_cliff_02"
+pos = [-17.176, -1.868, -12]
+rot = [278, 0, 0]
+scale = 1.750
+tags = ["fels"]
+
+[[entity]]
+model = "coastal_cliff_02"
+pos = [-13.655, -2.572, 22]
+rot = [264, 0, 0]
+scale = 1.250
+tags = ["fels"]
+
+[[entity]]
+model = "namaqualand_cliff_02"
+pos = [-13.231, -3.408, 58]
+rot = [274, 0, 0]
+scale = 2.000
+tags = ["fels"]
+
+[[entity]]
+model = "mountainside"
+pos = [-15.25, -2.842, 4]
+rot = [260, 0, 0]
+scale = 1.350
+tags = ["fels"]
+
+[[entity]]
+model = "namaqualand_cliff_01"
+pos = [-11.215, -3.294, 39]
+rot = [282, 0, 0]
+scale = 2.600
+tags = ["fels"]
+
+[[entity]]
+model = "rock_face_01"
+pos = [-15.357, -1.5, -24]
+rot = [290, 0, 0]
+scale = 3.200
+tags = ["fels"]
+
+[[entity]]
+model = "coastal_cliff_02"
+pos = [15.948, -1.916, -4]
+rot = [95, 0, 0]
+scale = 1.300
+tags = ["fels"]
+
+[[entity]]
+model = "namaqualand_cliff_02"
+pos = [14.002, -3.046, 34]
+rot = [82, 0, 0]
+scale = 1.900
+tags = ["fels"]
+
+[[entity]]
+model = "mountainside"
+pos = [17.57, -3.33, 15]
+rot = [98, 0, 0]
+scale = 1.500
+tags = ["fels"]
+
+[[entity]]
+model = "namaqualand_cliff_01"
+pos = [14.992, -3.39, 55]
+rot = [85, 0, 0]
+scale = 2.800
+tags = ["fels"]
+
+[[entity]]
+model = "rock_face_01"
+pos = [13.031, -1.5, -22]
+rot = [66, 0, 0]
+scale = 3.400
+tags = ["fels"]
+
+[[entity]]
+model = "coastal_cliff_02"
+pos = [-23.192, 10.308, -8]
+rot = [271.751, 0, 0]
+scale = 1.300
+tags = ["fels"]
+
+[[entity]]
+model = "namaqualand_cliff_02"
+pos = [-19.672, 9.504, 32]
+rot = [275.561, 0, 0]
+scale = 2.000
+tags = ["fels"]
+
+[[entity]]
+model = "mountainside"
+pos = [-19.426, 7.804, 56]
+rot = [273.86, 0, 0]
+scale = 1.600
+tags = ["fels"]
+
+[[entity]]
+model = "namaqualand_cliff_02"
+pos = [23.703, 10.748, 2]
+rot = [86.153, 0, 0]
+scale = 2.100
+tags = ["fels"]
+
+[[entity]]
+model = "coastal_cliff_02"
+pos = [23.014, 9.376, 44]
+rot = [87.202, 0, 0]
+scale = 1.300
+tags = ["fels"]
+
+[[entity]]
+model = "mountainside"
+pos = [0, -2.5, -52.518]
+rot = [180, 0, 0]
+scale = 1.700
+tags = ["fels"]
+
+[[entity]]
+model = "namaqualand_cliff_01"
+pos = [-11.698, -2, -49.368]
+rot = [218, 0, 0]
+scale = 3.400
+tags = ["fels"]
+
+[[entity]]
+model = "mountainside"
+pos = [16.154, -3, -47.269]
+rot = [128, 0, 0]
+scale = 1.900
+tags = ["fels"]
+
+[[entity]]
+model = "coastal_cliff_02"
+pos = [0, 13, -58.321]
+rot = [180, 0, 0]
+scale = 1.100
+tags = ["fels"]
+
+[[entity]]
+model = "namaqualand_cliff_02"
+pos = [-18.794, -2, -42.108]
+rot = [250, 0, 0]
+scale = 1.700
+tags = ["fels"]
+
+[[entity]]
+model = "namaqualand_cliff_02"
+pos = [19.563, -2, -39.713]
+rot = [102, 0, 0]
+scale = 1.600
+tags = ["fels"]
+
+[[entity]]
+model = "rock_face_02"
+pos = [-7.305, 6, -52.143]
+rot = [202, 0, 0]
+scale = 5.000
+tags = ["fels"]
+
+[[entity]]
+model = "gothic_statue"
+pos = [-0.6, -0.55, -41]
+rot = [180, 0, 0]
+scale = 8.900
+name = "statue"
+tags = ["statue"]
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [5.657, -1.702, 60.24]
+rot = [109.092, -5.318, -5.883]
+scale = 1.428
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [0.698, -1.402, 20.392]
+rot = [223.985, 11.735, -6.833]
+scale = 1.655
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [6.241, -0.765, -6.1]
+rot = [167.834, 10.012, 3.101]
+scale = 0.733
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [1.003, -2.148, 26.813]
+rot = [72.218, -3.131, -11.91]
+scale = 0.831
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_01_rock03"
+pos = [5.141, -2.558, 56.194]
+rot = [304.974, 3.353, 5.803]
+scale = 1.457
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-5.364, -1.085, -12.491]
+rot = [215.346, -10.578, -2.697]
+scale = 1.353
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [0.216, -1.192, 9.042]
+rot = [212.397, 2.521, 3.312]
+scale = 0.988
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [6, -3.066, 41.91]
+rot = [34.813, 11.228, -6.84]
+scale = 0.671
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [1.254, -3.344, 41.474]
+rot = [304.227, 10.679, 9.694]
+scale = 0.522
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock13"
+pos = [-7.502, -2.983, 65.295]
+rot = [205.09, -2.969, -2.137]
+scale = 0.936
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock10"
+pos = [9.948, -0.159, 1.272]
+rot = [115.979, 6.032, -11.395]
+scale = 1.427
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [9.873, -1.036, 13.613]
+rot = [154.159, 0.57, 8.947]
+scale = 0.982
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [9.527, -2.071, 11.012]
+rot = [275.489, 9.82, -8.375]
+scale = 0.645
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [2.421, -3.041, 65.808]
+rot = [150.805, 7.566, -11.657]
+scale = 1.667
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_01_rock03"
+pos = [-0.217, -3.016, 37.447]
+rot = [71.468, -3.285, -7.694]
+scale = 0.849
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [0.376, -1.082, 11.184]
+rot = [342.734, -1.333, 11.529]
+scale = 0.637
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [0.776, -2.207, 26.944]
+rot = [153.594, 9.077, -2.12]
+scale = 1.620
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [1.596, -3.455, 64.817]
+rot = [90.36, 7.345, 4.235]
+scale = 0.736
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock10"
+pos = [6.932, -2.327, 45.689]
+rot = [18.253, -6.89, 9.971]
+scale = 0.669
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-3.825, -2.072, 57.136]
+rot = [110.397, 11.072, -0.82]
+scale = 0.777
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [7.174, -1.907, 37.413]
+rot = [275.051, 7.565, 5.52]
+scale = 0.484
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-3.887, -1.626, -10.472]
+rot = [329.629, -10.88, -11.273]
+scale = 1.714
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock13"
+pos = [3.027, -0.318, -19.12]
+rot = [14.035, 2.169, -8.016]
+scale = 0.553
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [7.042, -2.634, 42.042]
+rot = [292.171, 3.793, 2.658]
+scale = 0.966
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [8.228, -0.287, -3.214]
+rot = [307.443, -10.783, -3.872]
+scale = 0.891
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [9.441, -2.272, 8.574]
+rot = [310.611, 7.131, -8.901]
+scale = 0.889
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-1.101, -2.678, 50.318]
+rot = [219.36, -9.69, 3.869]
+scale = 0.766
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [7.531, -1.764, 37.772]
+rot = [312.218, 9.431, -8.124]
+scale = 1.329
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [3.282, -0.049, -18.517]
+rot = [136.555, -5.933, -1.044]
+scale = 0.760
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_01_rock03"
+pos = [7.949, -1.46, 40.124]
+rot = [298.999, -2.956, -3.079]
+scale = 0.524
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [4.462, -2.6, 29.176]
+rot = [29.351, 6.066, 1.897]
+scale = 0.631
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-0.503, -0.954, 6.872]
+rot = [47.046, -10.05, 9.753]
+scale = 1.192
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [1.261, -1.979, 4.04]
+rot = [156.533, 9.214, -2.991]
+scale = 1.534
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock13"
+pos = [4.579, -3.41, 41.701]
+rot = [68.702, -5.61, 0.867]
+scale = 0.735
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [6.895, -1.977, 48.595]
+rot = [232.028, 5.303, 11.923]
+scale = 0.551
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_01_rock05"
+pos = [3.206, -2.066, 66.344]
+rot = [66.4, 6.228, 6.185]
+scale = 1.377
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [7.438, -1.863, 46.08]
+rot = [303.955, 1.017, -2.7]
+scale = 0.681
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [1.067, -2.469, 29.967]
+rot = [139.476, -8.692, 6.249]
+scale = 0.907
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_01_rock05"
+pos = [-0.08, -3.286, 71.344]
+rot = [44.417, -9.797, 11.709]
+scale = 0.904
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock13"
+pos = [4.755, -0.389, -10.142]
+rot = [68.601, 9.946, -6.787]
+scale = 0.695
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [6.066, -2.544, 50.527]
+rot = [112.403, 5.274, -1.08]
+scale = 0.468
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-7.868, -1.331, 61.649]
+rot = [44.966, -11.207, 0.08]
+scale = 0.575
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-5.255, -1.043, -19.522]
+rot = [66.133, 4.756, -6.556]
+scale = 0.388
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-1.319, -1.278, -19.477]
+rot = [226.272, 1.014, -2.923]
+scale = 0.441
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock05"
+pos = [1.253, -1.102, -20.009]
+rot = [40.749, 13.429, 12.365]
+scale = 0.737
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock03"
+pos = [-4.207, -1.168, -19.909]
+rot = [182.331, -0.073, 11.619]
+scale = 0.785
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock05"
+pos = [-6.06, -0.588, -20.107]
+rot = [85.158, -0.978, 10.664]
+scale = 0.458
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [0.867, -1.334, -18.235]
+rot = [254.779, 9.791, 5.081]
+scale = 0.714
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock05"
+pos = [0.622, -1.272, -18.241]
+rot = [59.701, 11.745, 2.706]
+scale = 0.451
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock03"
+pos = [-3.33, -1.445, -19.083]
+rot = [185.208, -11.436, 13.032]
+scale = 0.768
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-0.938, -1.501, -18.177]
+rot = [253.023, 4.023, 12.616]
+scale = 0.702
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-2.318, -1.427, -18.331]
+rot = [300.62, -4.618, 4.75]
+scale = 0.508
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-4.531, -1.691, -18.209]
+rot = [262.023, -13.568, 12.834]
+scale = 0.576
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock10"
+pos = [-2.022, -1.582, -17.291]
+rot = [188.388, 6.464, -11.627]
+scale = 0.505
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-1.112, -1.701, -18.245]
+rot = [163.015, 3.67, 1.421]
+scale = 0.579
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock13"
+pos = [-5.834, -0.983, -17.989]
+rot = [70.398, 10.603, -8.46]
+scale = 0.597
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock13"
+pos = [-2.161, -1.597, -17.525]
+rot = [290.536, -0.957, 3.371]
+scale = 0.675
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock10"
+pos = [8.474, -2.069, 4.199]
+rot = [146.206, 1.633, -2.91]
+scale = 0.639
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [7.696, -2.083, 4.358]
+rot = [181.316, -4.535, 9.151]
+scale = 0.490
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [3.909, -1.908, 4.399]
+rot = [161.024, 5.961, -13.037]
+scale = 0.722
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [4.001, -1.888, 4.081]
+rot = [239.306, 4.975, 2.341]
+scale = 0.730
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [4.323, -1.845, 3.71]
+rot = [105.452, -1.939, 13.974]
+scale = 0.392
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock13"
+pos = [3.809, -2.039, 5.314]
+rot = [341.243, 10.894, -3.44]
+scale = 0.524
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock05"
+pos = [2.913, -2.089, 5.191]
+rot = [246.795, -11.948, 10.264]
+scale = 0.742
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [3.395, -2.095, 5.088]
+rot = [298.098, 9.172, -0.737]
+scale = 0.547
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock03"
+pos = [8.155, -2.109, 5.023]
+rot = [196.52, -8.362, -5.136]
+scale = 0.529
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [7.513, -2.127, 5.526]
+rot = [294.275, -1.535, -12.251]
+scale = 0.685
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [7.369, -2.286, 6.201]
+rot = [135.584, 3.841, -6.772]
+scale = 0.423
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [5.213, -2.325, 5.584]
+rot = [346.338, -5.904, -5.431]
+scale = 0.562
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [2.912, -2.132, 5.892]
+rot = [277.861, 5.868, -8.524]
+scale = 0.334
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [1.665, -2.12, 5.983]
+rot = [332.346, 4.379, 3.385]
+scale = 0.461
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock10"
+pos = [8.254, -2.2, 5.781]
+rot = [92.523, -1.747, -0.301]
+scale = 0.675
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [0.532, -2.264, 31.49]
+rot = [49.694, -9.136, -6.067]
+scale = 0.521
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [6.473, -1.763, 31.557]
+rot = [59.417, -0.718, -13.578]
+scale = 0.313
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [2.825, -2.433, 32.409]
+rot = [66.264, 3.28, -2.623]
+scale = 0.381
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [2.531, -2.468, 31.525]
+rot = [332.572, 11.018, 4.713]
+scale = 0.708
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock13"
+pos = [-0.136, -1.649, 32.381]
+rot = [76.979, 12.694, 10.814]
+scale = 0.632
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [0.168, -2.291, 32.845]
+rot = [299.141, 11.623, 13.715]
+scale = 0.458
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [3.955, -2.84, 33.598]
+rot = [342.872, 3.02, -4.6]
+scale = 0.633
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [3.201, -2.777, 33.814]
+rot = [249.812, -2.211, 9.841]
+scale = 0.309
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [5.048, -2.893, 32.985]
+rot = [66.338, -5.49, -1.47]
+scale = 0.468
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [6.361, -2.358, 34.058]
+rot = [244.966, 9.898, -2.709]
+scale = 0.439
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock13"
+pos = [-0.795, -1.932, 34.099]
+rot = [287.817, 5.217, -8.052]
+scale = 0.693
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [1.279, -3.025, 34.276]
+rot = [252.866, -10.373, 8.821]
+scale = 0.770
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock05"
+pos = [0.102, -2.531, 34.67]
+rot = [304.784, -11.637, -6.321]
+scale = 0.558
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [5.18, -3.113, 34.338]
+rot = [226.405, -1.268, 10.146]
+scale = 0.604
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock13"
+pos = [1.478, -3.041, 34.937]
+rot = [136.174, 6.298, 5.556]
+scale = 0.679
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-4.107, -3.531, 66.648]
+rot = [256.896, -8.267, 6.463]
+scale = 0.313
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-5.323, -3.403, 65.927]
+rot = [103.682, -5.446, -11.844]
+scale = 0.535
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-5.983, -3.445, 65.542]
+rot = [22.704, -0.958, -7.997]
+scale = 0.436
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-0.184, -3.531, 66.101]
+rot = [182.421, -11.897, -10.504]
+scale = 0.761
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [1.446, -3.242, 66.426]
+rot = [23.969, 2.655, 10.229]
+scale = 0.537
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [0.433, -3.561, 67.817]
+rot = [273.615, -11.95, -6.582]
+scale = 0.303
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-0.174, -3.77, 67.934]
+rot = [348.681, -5.043, -12.832]
+scale = 0.535
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock03"
+pos = [-4.862, -3.599, 68.095]
+rot = [343.287, 2.223, 4.119]
+scale = 0.377
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-5.627, -3.632, 68.353]
+rot = [212.143, 8.478, 1.413]
+scale = 0.586
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-7.026, -3.868, 67.532]
+rot = [222.9, 8.875, -10.218]
+scale = 0.591
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [1.914, 0.355, -48.02]
+rot = [97.217, -3.576, 1.168]
+scale = 1.164
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [8.104, -1.793, -46.891]
+rot = [332.589, -11.164, -7.013]
+scale = 0.750
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-11.031, -2.075, -41.98]
+rot = [15.939, -4.692, -8.61]
+scale = 1.874
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-1.192, -0.609, -47.083]
+rot = [175.331, 0.673, 6.874]
+scale = 0.698
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock03"
+pos = [-3.337, 1.887, -51.023]
+rot = [353.554, 7.02, -10.742]
+scale = 1.095
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [13.293, -0.682, -44.164]
+rot = [313.657, -9.455, -1.239]
+scale = 1.694
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [7.276, -1.564, -47.664]
+rot = [50.083, -6.033, -12.533]
+scale = 0.832
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock03"
+pos = [-13.386, 0.552, -45.671]
+rot = [211.26, -6.135, -13.05]
+scale = 1.251
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock05"
+pos = [-6.816, 0.256, -46.372]
+rot = [145.637, 7.139, -2.613]
+scale = 0.958
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [11.714, -0.743, -39.873]
+rot = [91.122, -10.093, -1.739]
+scale = 1.035
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock10"
+pos = [3.919, -0.736, -46.491]
+rot = [256.451, -0.687, -10.312]
+scale = 0.804
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock03"
+pos = [13.774, 0.812, -37.059]
+rot = [37.114, -11.406, -4.717]
+scale = 0.780
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [17.465, 3.739, -39.078]
+rot = [220.18, -12.123, 1.921]
+scale = 1.885
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-1.887, 0.832, -48.941]
+rot = [359.002, -9.613, 8.76]
+scale = 1.632
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-3.667, -0.089, -47.415]
+rot = [357.119, -6.551, -1.318]
+scale = 1.848
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [12.127, -0.688, -37.968]
+rot = [146.121, -3.507, 7.185]
+scale = 1.122
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock13"
+pos = [-1.383, 1.391, -49.614]
+rot = [155.809, -10.085, -12.291]
+scale = 1.141
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock05"
+pos = [10.462, -1.925, -45.109]
+rot = [82.838, -7.454, -6.219]
+scale = 1.541
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-7.763, 0.152, -45.791]
+rot = [116.348, 3.816, -8.776]
+scale = 1.124
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-13.052, -1.159, -40.048]
+rot = [228.975, -13.046, -2.679]
+scale = 1.659
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [3.996, 1.748, -50.275]
+rot = [219.438, 2.517, -9.683]
+scale = 1.088
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock05"
+pos = [10.589, -2.081, -48.462]
+rot = [91.277, -8.392, 13.762]
+scale = 1.958
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock03"
+pos = [-8.927, 2.124, -46.052]
+rot = [342.024, -12.814, 0.593]
+scale = 1.987
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [4.314, 0.517, -47.69]
+rot = [1.542, -13.013, 1.402]
+scale = 1.070
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock05"
+pos = [-16.31, 1.902, -39.539]
+rot = [25.37, -13.136, 11.954]
+scale = 1.067
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-3.39, 1.663, -50.665]
+rot = [88.206, 12.901, 11.135]
+scale = 1.592
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [7.223, 6.68, -50.174]
+rot = [10.056, -7.863, -13.288]
+scale = 1.045
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-13.1, -1.347, -40.895]
+rot = [325.011, -4.607, -4.676]
+scale = 0.741
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock03"
+pos = [-12.739, -0.75, -39.171]
+rot = [196.968, 3.302, -11.189]
+scale = 1.547
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock10"
+pos = [-9.915, -1.097, -45.445]
+rot = [230.661, 0.527, -13.576]
+scale = 1.933
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [16.572, 2.826, -41.289]
+rot = [249.506, 8.74, 8.023]
+scale = 0.781
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock03"
+pos = [-2.523, 2.018, -50.954]
+rot = [351.971, -7.164, 10.25]
+scale = 0.649
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-4.863, 1.497, -49.734]
+rot = [2.941, -1.604, -8.412]
+scale = 1.307
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [9.275, -2.035, -46.508]
+rot = [114.033, -6.149, 12.296]
+scale = 1.816
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [5.606, -1.183, -40.6]
+rot = [356.553, 2.217, -12.474]
+scale = 0.841
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [4.906, -0.937, -37.994]
+rot = [341.558, -10.501, -9.752]
+scale = 1.192
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock13"
+pos = [2.838, -1.159, -35.551]
+rot = [262.739, 2.13, -8.118]
+scale = 1.361
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock13"
+pos = [0.209, -1.014, -35.813]
+rot = [169.593, 13.304, 1.093]
+scale = 1.429
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock03"
+pos = [-2.547, -0.944, -35.47]
+rot = [20.414, -6.926, -13.487]
+scale = 1.394
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock13"
+pos = [-5.289, -0.959, -37.012]
+rot = [236.451, -9.154, 11.386]
+scale = 1.253
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-7.335, -0.888, -39.263]
+rot = [309.462, -5.885, 8.487]
+scale = 1.219
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-6.289, -1.109, -42.024]
+rot = [333.313, -12.479, 8.603]
+scale = 1.101
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-5.291, -1.218, -44.185]
+rot = [24.988, -6.765, 3.448]
+scale = 1.115
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-2.57, -0.299, -46.09]
+rot = [320.127, 8.585, -9.017]
+scale = 1.666
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock13"
+pos = [0.238, -1.004, -45.687]
+rot = [316.035, 3.413, 0.597]
+scale = 1.582
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [2.65, -1.22, -45.234]
+rot = [46.149, 8.433, 11.827]
+scale = 1.062
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [4.382, -1.113, -42.841]
+rot = [48.398, -8.718, 2.333]
+scale = 1.037
+tags = ["block"]
+
+[[entity]]
+model = "dead_tree_trunk_02"
+pos = [6.26, -0.744, 9]
+rot = [12, 0, 4]
+scale = 2.100
+tags = ["holz"]
+
+[[entity]]
+model = "tree_stump_01"
+pos = [-7.387, 0.329, 14]
+rot = [152.026, 0, 0]
+scale = 1.500
+tags = ["holz"]
+
+[[entity]]
+model = "tree_stump_02"
+pos = [-7.449, 0.445, 26]
+rot = [154.522, 0, 0]
+scale = 1.300
+tags = ["holz"]
+
+[[entity]]
+model = "tree_stump_02"
+pos = [-12.824, 1.088, -14]
+rot = [74.021, 0, 0]
+scale = 1.600
+tags = ["holz"]
+
+[[entity]]
+model = "tree_stump_01"
+pos = [-0.327, -2.636, 41]
+rot = [239.252, 0, 0]
+scale = 1.400
+tags = ["holz"]
+
+[[entity]]
+model = "island_tree_01"
+pos = [-6.469, -0.169, 20.5]
+rot = [40, 0, 0]
+scale = 1.750
+wind = true
+tags = ["baum"]
+
+[[entity]]
+model = "island_tree_02"
+pos = [-10.972, 1.132, -6]
+rot = [200, 0, 0]
+scale = 2.000
+wind = true
+tags = ["baum"]
+
+[[entity]]
+model = "island_tree_01"
+pos = [-8.131, -0.214, 47]
+rot = [120, 0, 0]
+scale = 1.900
+wind = true
+tags = ["baum"]
+
+[[entity]]
+model = "island_tree_02"
+pos = [-7.501, 0.091, 33]
+rot = [300, 0, 0]
+scale = 1.700
+wind = true
+tags = ["baum"]
+
+[[entity]]
+model = "island_tree_02"
+pos = [12.095, 0.684, 13]
+rot = [80, 0, 0]
+scale = 2.100
+wind = true
+tags = ["baum"]
+
+[[entity]]
+model = "island_tree_01"
+pos = [5.64, 0.939, -14]
+rot = [10, 0, 0]
+scale = 2.000
+wind = true
+tags = ["baum"]
+
+[[entity]]
+model = "island_tree_02"
+pos = [9.937, -0.518, 38]
+rot = [150, 0, 0]
+scale = 2.200
+wind = true
+tags = ["baum"]
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-10.609, 0.621, -16]
+rot = [0, 0, 0]
+scale = 0.620
+tags = ["block"]
+
+[[entity]]
+model = "wooden_lantern_01"
+pos = [-10.609, 1.011, -16]
+rot = [104.224, 0, 0]
+scale = 1.250
+light = { pos = [0, 0.22, 0], color = [1.0, 0.50, 0.17], power = 2.2, radius = 0.06, range = 9, flicker = 0.3 }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-3.255, -0.034, -3]
+rot = [77, 0, 0]
+scale = 0.620
+tags = ["block"]
+
+[[entity]]
+model = "wooden_lantern_01"
+pos = [-3.255, 0.416, -3]
+rot = [143.693, 0, 0]
+scale = 1.250
+light = { pos = [0, 0.22, 0], color = [1.0, 0.50, 0.17], power = 2.2, radius = 0.06, range = 9, flicker = 0.3 }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-5.073, -0.117, 10.5]
+rot = [154, 0, 0]
+scale = 0.620
+tags = ["block"]
+
+[[entity]]
+model = "wooden_lantern_01"
+pos = [-5.073, 0.273, 10.5]
+rot = [166.829, 0, 0]
+scale = 1.250
+light = { pos = [0, 0.22, 0], color = [1.0, 0.50, 0.17], power = 2.2, radius = 0.06, range = 9, flicker = 0.3 }
+
+[[entity]]
+model = "rock_moss_set_02_rock13"
+pos = [-0.568, -0.835, 24]
+rot = [231, 0, 0]
+scale = 0.620
+tags = ["block"]
+
+[[entity]]
+model = "wooden_lantern_01"
+pos = [-0.568, -0.385, 24]
+rot = [325.593, 0, 0]
+scale = 1.250
+light = { pos = [0, 0.22, 0], color = [1.0, 0.50, 0.17], power = 2.2, radius = 0.06, range = 9, flicker = 0.3 }
+
+[[scatter]]
+models = ["jacaranda_tree"]
+count = 150
+seed = 188
+center = [0, -10]
+radius = [24, 104]
+height = [21, 90]
+scale = [0.55, 1.0]
+sink = 0.15
+align = 0
+tilt = 4
+spacing = 9.5
+max_slope = 48
+wind = true
+
+[[scatter]]
+models = ["island_tree_01", "island_tree_02"]
+count = 60
+seed = 189
+center = [0, 0]
+radius = [14, 80]
+height = [9, 60]
+scale = [1.4, 2.4]
+sink = 0.12
+align = 0.15
+tilt = 8
+spacing = 3.4
+max_slope = 58
+wind = true
+
+[[scatter]]
+models = ["rock_moss_set_01_rock01", "rock_moss_set_01_rock02", "rock_moss_set_01_rock03", "rock_moss_set_01_rock04", "rock_moss_set_01_rock05", "rock_moss_set_01_rock06", "rock_moss_set_02_rock07", "rock_moss_set_02_rock08", "rock_moss_set_02_rock09", "rock_moss_set_02_rock10", "rock_moss_set_02_rock11", "rock_moss_set_02_rock12", "rock_moss_set_02_rock13"]
+count = 90
+seed = 190
+along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
+radius = [2.5, 14]
+scale = [0.22, 0.8]
+sink = 0.22
+tilt = 14
+spacing = 2.2
+path = [[-7.755, -24], [-8.766, -19], [-8.424, -14], [-6.775, -9], [-5.234, -4], [-4.322, 1], [-3.747, 6], [-3.161, 11], [-2.564, 16], [-2.26, 21], [-2.449, 26], [-2.927, 31], [-3.27, 36], [-3.327, 41], [-3.513, 46], [-4.539, 51], [-6.757, 56], [-9.728, 61], [-12.427, 66], [-13.937, 71], [-14.029, 76]]
+path_width = 2.0
+height = [-4, 3]
+max_slope = 50
+collide = 0.7
+
+[[scatter]]
+models = ["rock_07", "rock_09", "rock_moss_set_02_rock08", "rock_moss_set_02_rock12"]
+count = 900
+seed = 191
+along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
+radius = [1.0, 6.5]
+scale = [0.12, 0.3]
+sink = 0.04
+tilt = 25
+path = [[-7.755, -24], [-8.766, -19], [-8.424, -14], [-6.775, -9], [-5.234, -4], [-4.322, 1], [-3.747, 6], [-3.161, 11], [-2.564, 16], [-2.26, 21], [-2.449, 26], [-2.927, 31], [-3.27, 36], [-3.327, 41], [-3.513, 46], [-4.539, 51], [-6.757, 56], [-9.728, 61], [-12.427, 66], [-13.937, 71], [-14.029, 76]]
+path_width = 1.3
+max_slope = 45
+rt = false
+
+[[scatter]]
+models = ["fern_02_b", "fern_02_c", "fern_02_b", "fern_02_a"]
+count = 1500
+seed = 192
+along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
+radius = [4.6, 17]
+scale = [0.8, 2.1]
+sink = 0.02
+tilt = 10
+spacing = 0.42
+clump = 0.5
+path = [[-7.755, -24], [-8.766, -19], [-8.424, -14], [-6.775, -9], [-5.234, -4], [-4.322, 1], [-3.747, 6], [-3.161, 11], [-2.564, 16], [-2.26, 21], [-2.449, 26], [-2.927, 31], [-3.27, 36], [-3.327, 41], [-3.513, 46], [-4.539, 51], [-6.757, 56], [-9.728, 61], [-12.427, 66], [-13.937, 71], [-14.029, 76]]
+path_width = 1.55
+height = [-3, 12]
+max_slope = 62
+wind = true
+align = 0.5
+
+[[scatter]]
+models = ["grass_medium_01_large_a", "grass_medium_01_large_b", "grass_medium_01_large_c", "grass_medium_01_mid_a", "grass_medium_01_mid_b", "grass_medium_01_tall_a", "grass_medium_01_tall_b"]
+count = 5200
+seed = 193
+along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
+radius = [4.0, 15]
+scale = [1.0, 2.2]
+tilt = 8
+spacing = 0.12
+clump = 0.42
+path = [[-7.755, -24], [-8.766, -19], [-8.424, -14], [-6.775, -9], [-5.234, -4], [-4.322, 1], [-3.747, 6], [-3.161, 11], [-2.564, 16], [-2.26, 21], [-2.449, 26], [-2.927, 31], [-3.27, 36], [-3.327, 41], [-3.513, 46], [-4.539, 51], [-6.757, 56], [-9.728, 61], [-12.427, 66], [-13.937, 71], [-14.029, 76]]
+path_width = 1.2
+height = [-3, 5]
+max_slope = 50
+wind = true
+rt = false
+align = 0.6
+
+[[scatter]]
+models = ["grass_medium_01_large_a", "grass_medium_01_large_b", "grass_medium_01_large_c", "grass_medium_01_mid_a", "grass_medium_01_mid_b", "grass_medium_01_tall_a", "grass_medium_01_tall_b"]
+count = 1500
+seed = 194
+along = [[-7.755, -24], [-8.766, -19], [-8.424, -14], [-6.775, -9], [-5.234, -4], [-4.322, 1], [-3.747, 6], [-3.161, 11], [-2.564, 16], [-2.26, 21], [-2.449, 26], [-2.927, 31], [-3.27, 36], [-3.327, 41], [-3.513, 46], [-4.539, 51], [-6.757, 56], [-9.728, 61], [-12.427, 66], [-13.937, 71], [-14.029, 76]]
+radius = [0.7, 2.2]
+scale = [0.7, 1.5]
+tilt = 8
+clump = 0.3
+height = [-3, 5]
+wind = true
+rt = false
+align = 0.6
+
+[[scatter]]
+models = ["grass_medium_02_b", "grass_medium_02_c", "grass_medium_02_d", "grass_medium_02_e"]
+count = 1600
+seed = 195
+along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
+radius = [3.9, 14]
+scale = [1.0, 2.0]
+tilt = 8
+clump = 0.55
+path = [[-7.755, -24], [-8.766, -19], [-8.424, -14], [-6.775, -9], [-5.234, -4], [-4.322, 1], [-3.747, 6], [-3.161, 11], [-2.564, 16], [-2.26, 21], [-2.449, 26], [-2.927, 31], [-3.27, 36], [-3.327, 41], [-3.513, 46], [-4.539, 51], [-6.757, 56], [-9.728, 61], [-12.427, 66], [-13.937, 71], [-14.029, 76]]
+path_width = 1.4
+height = [-3, 6]
+max_slope = 50
+wind = true
+rt = false
+align = 0.6
+
+[[scatter]]
+models = ["periwinkle_plant_01", "periwinkle_plant_02", "nettle_plant_tall_a", "nettle_plant_tall_b", "periwinkle_plant_03"]
+count = 420
+seed = 196
+along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
+radius = [4.6, 14]
+scale = [1.0, 1.9]
+spacing = 0.3
+clump = 0.75
+path = [[-7.755, -24], [-8.766, -19], [-8.424, -14], [-6.775, -9], [-5.234, -4], [-4.322, 1], [-3.747, 6], [-3.161, 11], [-2.564, 16], [-2.26, 21], [-2.449, 26], [-2.927, 31], [-3.27, 36], [-3.327, 41], [-3.513, 46], [-4.539, 51], [-6.757, 56], [-9.728, 61], [-12.427, 66], [-13.937, 71], [-14.029, 76]]
+path_width = 1.6
+height = [-3, 6]
+max_slope = 50
+wind = true
+rt = false
+align = 0.6
+
+[[scatter]]
+models = ["weed_plant_02_a", "weed_plant_02_b", "celandine_01_c", "dandelion_01_a", "shrub_sorrel_01_d"]
+count = 700
+seed = 197
+along = [[-7.755, -24], [-8.766, -19], [-8.424, -14], [-6.775, -9], [-5.234, -4], [-4.322, 1], [-3.747, 6], [-3.161, 11], [-2.564, 16], [-2.26, 21], [-2.449, 26], [-2.927, 31], [-3.27, 36], [-3.327, 41], [-3.513, 46], [-4.539, 51], [-6.757, 56], [-9.728, 61], [-12.427, 66], [-13.937, 71], [-14.029, 76]]
+radius = [1.0, 5]
+scale = [0.9, 1.8]
+clump = 0.5
+height = [-3, 6]
+max_slope = 45
+wind = true
+rt = false
+align = 0.6
+
+[[scatter]]
+models = ["dry_branches_medium_01_a", "dry_branches_medium_01_b", "dry_branches_medium_01_c", "bark_debris_01_a", "bark_debris_01_b"]
+count = 320
+seed = 198
+along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
+radius = [4, 14]
+scale = [0.8, 1.9]
+tilt = 12
+height = [-3, 6]
+max_slope = 45
+align = 1
+path = [[-7.755, -24], [-8.766, -19], [-8.424, -14], [-6.775, -9], [-5.234, -4], [-4.322, 1], [-3.747, 6], [-3.161, 11], [-2.564, 16], [-2.26, 21], [-2.449, 26], [-2.927, 31], [-3.27, 36], [-3.327, 41], [-3.513, 46], [-4.539, 51], [-6.757, 56], [-9.728, 61], [-12.427, 66], [-13.937, 71], [-14.029, 76]]
+path_width = 0.6
+rt = false
+
+[[scatter]]
+models = ["root_cluster_01_0"]
+count = 16
+seed = 199
+along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
+radius = [11, 19]
+scale = [0.8, 1.7]
+tilt = 20
+height = [0, 14]
+spacing = 4
+align = 0.8
+
+[[scatter]]
+models = ["fern_02_b", "fern_02_c", "fern_02_b", "fern_02_a"]
+count = 1700
+seed = 200
+on = ["fels"]
+scale = [0.8, 2.4]
+sink = 0.03
+tilt = 14
+spacing = 0.5
+clump = 0.45
+max_slope = 52
+align = 0.7
+wind = true
+
+[[scatter]]
+models = ["grass_medium_01_large_a", "grass_medium_01_large_b", "grass_medium_01_large_c", "grass_medium_01_mid_a", "grass_medium_01_mid_b", "grass_medium_01_tall_a", "grass_medium_01_tall_b", "grass_medium_02_b", "grass_medium_02_c", "grass_medium_02_d", "grass_medium_02_e"]
+count = 5000
+seed = 201
+on = ["fels"]
+scale = [1.2, 2.6]
+tilt = 10
+clump = 0.4
+max_slope = 55
+wind = true
+rt = false
+align = 0.6
+
+[[scatter]]
+models = ["island_tree_01", "island_tree_02"]
+count = 34
+seed = 202
+on = ["fels"]
+scale = [0.8, 1.7]
+sink = 0.1
+tilt = 14
+spacing = 2.6
+max_slope = 38
+align = 0.35
+wind = true
+
+[[scatter]]
+models = ["grass_medium_01_mid_a", "grass_medium_01_mid_b", "grass_medium_01_small_a", "celandine_01_a", "weed_plant_02_c"]
+count = 1300
+seed = 203
+on = ["block", "holz"]
+scale = [0.7, 1.5]
+tilt = 8
+clump = 0.45
+max_slope = 38
+wind = true
+rt = false
+align = 0.6
+
+[[scatter]]
+models = ["grass_medium_01_large_a", "grass_medium_01_mid_a", "fern_02_a", "fern_02_d", "grass_medium_02_d"]
+count = 260
+seed = 204
+on = ["statue"]
+scale = [0.9, 2.0]
+tilt = 12
+max_slope = 40
+spacing = 0.15
+wind = true
+align = 0.7
+
+[[water]]
+name = "fluss"
+path = [[-1.44, -0, -20.5, 14.842], [-1.605, -0.138, -19.3, 14.859], [-1.702, -0.413, -18.1, 14.818], [-1.717, -0.621, -16.9, 14.727], [-1.638, -0.646, -15.7, 14.601], [-1.546, -0.65, -15, 14.517], [-0.632, -0.67, -11.6, 14.112], [0.818, -0.691, -8.2, 13.942], [2.314, -0.711, -4.8, 14.17], [3.652, -0.732, -1.4, 14.713], [4.703, -0.752, 2, 15.279], [4.988, -0.763, 3.2, 15.415], [5.223, -0.907, 4.4, 15.495], [5.408, -1.133, 5.6, 15.508], [5.542, -1.277, 6.8, 15.447], [5.626, -1.288, 8, 15.307], [5.603, -1.31, 11.6, 14.459], [5.243, -1.331, 15.2, 13.208], [4.684, -1.353, 18.8, 12.021], [4.08, -1.374, 22.4, 11.349], [3.568, -1.396, 26, 11.396], [3.235, -1.418, 29.6, 12.028], [3.211, -1.42, 30, 12.119], [3.15, -1.434, 31.3, 12.423], [3.115, -1.585, 32.6, 12.724], [3.102, -1.827, 33.9, 13.001], [3.108, -2.029, 35.2, 13.238], [3.128, -2.079, 36.5, 13.42], [3.138, -2.082, 37, 13.473], [3.224, -2.106, 41, 13.562], [3.18, -2.13, 45, 13.226], [2.826, -2.154, 49, 12.952], [2.049, -2.178, 53, 13.212], [0.833, -2.202, 57, 14.106], [-0.724, -2.226, 61, 15.267], [-1.573, -2.238, 63, 15.752], [-2.174, -2.253, 64.4, 15.997], [-2.767, -2.363, 65.8, 16.141], [-3.343, -2.538, 67.2, 16.172], [-3.89, -2.703, 68.6, 16.084], [-4.399, -2.78, 70, 15.884], [-4.734, -2.786, 71, 15.677], [-6.088, -2.822, 77, 13.822], [-6.163, -2.858, 83, 12.445], [-5.191, -2.894, 89, 12.597], [-3.812, -2.93, 95, 13.227], [-2.696, -2.966, 101, 12.881], [-2.165, -3.002, 107, 11.885], [-2.035, -3.038, 113, 11.936]]
+flow = 1.3
+waves = 0.35
+clear = 2.6
+color = [0.030, 0.085, 0.070]
+foam = 1.0
+[[water]]
+name = "kessel"
+pos = [0, 0, -39]
+size = [46, 37]
+waves = 0.4
+clear = 3.2
+color = [0.025, 0.090, 0.080]
+flow = 0.2
+[[water]]
+name = "fall_rechts"
+path = [[11.799, 16.76, -102.5, 7], [10.908, 16.4, -90.5, 7], [9.516, 16.1, -80.5, 7], [8.642, 15.8, -70.5, 7], [8.789, 15.56, -62.5, 7], [9.789, 15.38, -56.5, 7], [10.164, 15.272, -52.9, 7], [10.2, 15.15, -51, 5.8], [10.2, 14.3, -49.95, 5.4], [10.2, 8.36, -49.35, 5.724], [10.2, 0.5, -49, 6.21], [10.2, -0.12, -47.1, 7.56]]
+flow = 1.4
+waves = 0.3
+clear = 1.6
+color = [0.05, 0.11, 0.10]
+foam = 1.3
+[[mist]]
+pos = [10.2, 1.6, -47.5]
+size = [7.9, 4.5, 4.6]
+density = 0.5
+rise = 0.5
+[[water]]
+name = "fall_links"
+path = [[-10.001, 19.36, -98.5, 4], [-10.892, 19, -86.5, 4], [-12.284, 18.7, -76.5, 4], [-13.158, 18.4, -66.5, 4], [-13.011, 18.16, -58.5, 4], [-12.011, 17.98, -52.5, 4], [-11.636, 17.872, -48.9, 4], [-11.6, 17.75, -47, 2.8], [-11.6, 16.9, -45.95, 2.4], [-11.6, 9.79, -45.35, 2.544], [-11.6, 0.5, -45, 2.76], [-11.6, -0.12, -43.1, 3.36]]
+flow = 1.4
+waves = 0.3
+clear = 1.6
+color = [0.05, 0.11, 0.10]
+foam = 1.3
+[[mist]]
+pos = [-11.6, 1.6, -43.5]
+size = [4.6, 4.5, 4.6]
+density = 0.5
+rise = 0.5
+[[mist]]
+pos = [0, 2.0, -34]
+size = [18, 3.4, 16]
+density = 0.07
+rise = 0.15
+[[mist]]
+pos = [2, 0.6, 12]
+size = [11, 2.2, 30]
+density = 0.045
+rise = 0.08

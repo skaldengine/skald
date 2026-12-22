@@ -36,6 +36,9 @@ pub struct Opts {
     /// Vertex colours are already Skald masks (occlusion, snow, variation, second layer), not a colour
     #[arg(long)]
     masks: bool,
+    /// One model per object in the file, each standing at its own origin. For sets of rocks or plants
+    #[arg(long)]
+    split: bool,
 }
 
 /// Ein Textursatz, aus dem mehrere Materialien schöpfen dürfen
@@ -44,6 +47,8 @@ struct Set {
     /// Texturen in der Datei: Farbe, Normale, Rauheit und Metall, Verdeckung, Leuchten
     tex: [Option<usize>; 5],
     occlusion: f32,
+    /// Farbbild trägt Deckkraft
+    cut: bool,
 }
 struct Import {
     mesh: RawMesh,
@@ -82,23 +87,42 @@ pub fn run(root: &Path, game: &str, o: &Opts) -> Result<()> {
     let known: toml::Table = toml::from_str(&old).with_context(|| format!("{} has an error, fix that first", list.display()))?;
 
     let doc = Doc::open(&o.file)?;
-    let mut i = convert(&doc, &name, o)?;
+    if o.split {
+        let nodes = doc.nodes();
+        let all: Vec<usize> = (0..nodes.len()).filter(|k| nodes[*k].mesh.is_some()).collect();
+        let mut done = BTreeSet::new();
+        let mut names = vec![];
+        for (k, n) in all.iter().enumerate() {
+            let own = slug(nodes[*n].name.trim_end_matches("_LOD0"));
+            let own = own.strip_prefix(&format!("{name}_")).unwrap_or(&own).to_string();
+            let own = format!("{name}_{}", if own.is_empty() || own == name { k.to_string() } else { own });
+            let mut i = convert(&doc, &name, o, Some(*n))?;
+            // Mitte über den Ursprung, Unterkante auf den Boden
+            let (lo, hi) = i.mesh.vertices.iter().fold((Vec3::MAX, Vec3::MIN), |(a, b), v| (a.min(v.pos.into()), b.max(v.pos.into())));
+            let mid = Vec3::new((lo.x + hi.x) * 0.5, lo.y, (lo.z + hi.z) * 0.5);
+            i.mesh.vertices.iter_mut().for_each(|v| v.pos = (Vec3::from(v.pos) - mid).into());
+            for s in i.sets.iter().filter(|s| !done.contains(&s.name)) {
+                println!("  Textures   textures/{}_*.png  {}", s.name, write_set(&doc, s, &dir.join("textures"))?);
+            }
+            done.extend(i.sets.iter().map(|s| s.name.clone()));
+            add_materials(&list, &i.materials, &o.file)?;
+            i.mesh.save(&dir.join("models").join(format!("{own}.skraw")))?;
+            let s = hi - lo;
+            println!("  Model      models/{own}.skraw  {} triangles, {:.2} × {:.2} × {:.2} m", i.mesh.tri_material.len(), s.x, s.y, s.z);
+            names.push(own);
+        }
+        ensure!(!names.is_empty(), "The file contains no objects");
+        println!("Done: {}", names.join(", "));
+        return Ok(());
+    }
+    let mut i = convert(&doc, &name, o, None)?;
     for s in &i.sets {
         println!("  Textures   textures/{}_*.png  {}", s.name, write_set(&doc, s, &dir.join("textures"))?);
     }
-    let mut text = String::new();
-    for (n, t) in &i.materials {
-        if known.contains_key(n) {
-            i.notes.insert(format!("Material '{n}' is already in materials.toml and stays as it is. Delete its section and import again to get a new one"));
-        } else {
-            write!(text, "[{n}]\n{t}").ok();
-        }
+    for (n, _) in i.materials.iter().filter(|m| known.contains_key(&m.0)) {
+        i.notes.insert(format!("Material '{n}' is already in materials.toml and stays as it is. Delete its section and import again to get a new one"));
     }
-    if !text.is_empty() {
-        let file = o.file.file_name().unwrap_or_default().to_string_lossy().replace(char::is_control, " ");
-        let gap = if old.is_empty() || old.ends_with('\n') { "" } else { "\n" };
-        std::fs::write(&list, format!("{old}{gap}\n# From {file}\n{text}"))?;
-    }
+    add_materials(&list, &i.materials, &o.file)?;
     println!("  Materials  {}", i.mesh.materials.join(", "));
     let (lo, hi) = i.mesh.vertices.iter().fold((Vec3::MAX, Vec3::MIN), |(a, b), v| (a.min(v.pos.into()), b.max(v.pos.into())));
     let s = hi - lo;
@@ -128,6 +152,22 @@ pub fn run(root: &Path, game: &str, o: &Opts) -> Result<()> {
     i.notes.iter().for_each(|n| println!("  Note: {n}"));
     let kind = if i.human { "character" } else { "model" };
     println!("Done, the files are in games/{game}/. Add this to a scene:\n[[entity]]\nname = \"{name}\"\n{kind} = \"{name}\"\npos = [0, 0, 0]");
+    Ok(())
+}
+
+/// Neue Materialien anhängen, vorhandene bleiben unangetastet
+fn add_materials(list: &Path, new: &[(String, String)], file: &Path) -> Result<()> {
+    let old = if list.exists() { std::fs::read_to_string(list)? } else { String::new() };
+    let known: toml::Table = toml::from_str(&old)?;
+    let mut text = String::new();
+    for (n, t) in new.iter().filter(|m| !known.contains_key(&m.0)) {
+        write!(text, "[{n}]\n{t}")?;
+    }
+    if !text.is_empty() {
+        let file = file.file_name().unwrap_or_default().to_string_lossy().replace(char::is_control, " ");
+        let gap = if old.is_empty() || old.ends_with('\n') { "" } else { "\n" };
+        std::fs::write(list, format!("{old}{gap}\n# From {file}\n{text}"))?;
+    }
     Ok(())
 }
 
@@ -251,7 +291,7 @@ fn human(j: &mut Vec<Joint>) -> Option<Vec<usize>> {
 }
 
 // ---------------------------------------------------------------- Netz
-fn convert(doc: &Doc, name: &str, o: &Opts) -> Result<Import> {
+fn convert(doc: &Doc, name: &str, o: &Opts, only: Option<usize>) -> Result<Import> {
     let nodes = doc.nodes();
     let mut notes = BTreeSet::new();
     // Gelenke aller Häute, die in der Szene vorkommen
@@ -316,7 +356,7 @@ fn convert(doc: &Doc, name: &str, o: &Opts) -> Result<Import> {
         if !doc.list("nodes")[n.index]["extensions"]["EXT_mesh_gpu_instancing"].is_null() {
             notes.insert("Instancing (EXT_mesh_gpu_instancing) is ignored. Use [[scatter]] in the scene instead".into());
         }
-        let Some(mesh) = n.mesh else { continue };
+        let Some(mesh) = n.mesh.filter(|_| only.is_none_or(|k| k == at)) else { continue };
         let mesh = doc.list("meshes").get(mesh).context("a mesh is missing in the file")?;
         // Starre Teile an einem Knochen gehen mit ihm mit
         let mut hold = Some(at);
@@ -344,6 +384,15 @@ fn convert(doc: &Doc, name: &str, o: &Opts) -> Result<Import> {
     }
     m.bones = joints.iter().map(|j| Bone { name: j.name.clone(), parent: j.parent, pos: j.pos - if j.parent >= 0 { joints[j.parent as usize].pos } else { Vec3::ZERO }, rot: Quat::IDENTITY }).collect();
 
+    // Pflanzen wiegen sich von selbst: Ausschlag wächst mit der Höhe
+    if doc.list("materials").iter().any(|m| cut(doc, m)) && m.bones.is_empty() {
+        let (lo, hi) = m.vertices.iter().fold((f32::MAX, f32::MIN), |(a, b), v| (a.min(v.pos[1]), b.max(v.pos[1])));
+        let h = (hi - lo).max(1e-3);
+        for v in &mut m.vertices {
+            let t = (v.pos[1] - lo) / h;
+            v.color[3] = ((h * 0.07).min(0.16) * t.powf(1.6) * 255.0).round() as u8;
+        }
+    }
     // Farbtöne je Material zusammenfassen
     let mut i = Import { mesh: m, materials: vec![], sets: vec![], human: is_human, notes };
     let order: BTreeSet<Option<usize>> = tint.iter().map(|t| t.0).collect();
@@ -625,17 +674,20 @@ fn material(doc: &Doc, src: &Value, name: &str, i: &mut Import) -> Result<(Vec3,
         }
     }
     let occlusion = if tex[3].is_some() { float(&info[3]["strength"], 1.0) } else { 1.0 };
-    let set = match i.sets.iter().find(|s| s.tex == tex && s.occlusion == occlusion) {
+    let leaf = cut(doc, src) && tex[0].is_some();
+    let set = match i.sets.iter().find(|s| s.tex == tex && s.occlusion == occlusion && s.cut == leaf) {
         Some(s) => s.name.clone(),
         None => {
             // Einfarbiges teilt sich einen weißen Satz
             let n = if tex == [None; 5] { "plain_white".to_string() } else { name.to_string() };
-            i.sets.push(Set { name: n.clone(), tex, occlusion });
+            i.sets.push(Set { name: n.clone(), tex, occlusion, cut: leaf });
             n
         }
     };
     let mut t = format!("a = {{ set = \"{set}\", size = 1, uv = true, tint = TINT, rough = {}, metal = {}, bump = {} }}\nwear = 0\n", num(rough), num(metal), num(float(&info[1]["scale"], 1.0)));
-    if src["doubleSided"].as_bool().unwrap_or(false) {
+    if leaf {
+        t += "cutout = true\nsss = 0.6\n";
+    } else if src["doubleSided"].as_bool().unwrap_or(false) {
         t += "two_sided = true\n";
     }
     if glow != Vec3::ZERO {
@@ -643,7 +695,7 @@ fn material(doc: &Doc, src: &Value, name: &str, i: &mut Import) -> Result<(Vec3,
         write!(t, "emissive = {}\n{}", list(&(glow * c).to_array()), if tex[4].is_some() { "glow_mask = 1\n" } else { "" })?;
         i.notes.insert(format!("Material '{name}' only glows if its entity has `glow = 1` in the scene"));
     }
-    if let Some(a @ ("MASK" | "BLEND")) = src["alphaMode"].as_str() {
+    if let Some(a @ ("MASK" | "BLEND")) = src["alphaMode"].as_str().filter(|_| !leaf) {
         i.notes.insert(format!("Material '{name}' is {}, Skald draws it opaque", if a == "MASK" { "cut out" } else { "transparent" }));
     }
     let lost: Vec<&str> = ext.as_object().map_or(vec![], |o| o.keys().map(|k| k.trim_start_matches("KHR_materials_")).filter(|k| !["emissive_strength", "pbrSpecularGlossiness", "ior", "specular", "unlit"].contains(k)).collect());
@@ -651,6 +703,10 @@ fn material(doc: &Doc, src: &Value, name: &str, i: &mut Import) -> Result<(Vec3,
         i.notes.insert(format!("Material '{name}': {} is not supported by Skald", lost.join(", ")));
     }
     Ok((color, t))
+}
+/// Ausgeschnittene Form: das Material will Transparenz und sein Farbbild hat wirklich durchsichtige Stellen
+fn cut(doc: &Doc, m: &Value) -> bool {
+    matches!(m["alphaMode"].as_str(), Some("MASK" | "BLEND")) && index(&textures(m)[0]["index"]).and_then(|t| doc.image(t).ok()).is_some_and(|i| i.pixels().step_by(37).any(|p| p[3] < 60))
 }
 /// Leuchtbild: gemeinsame Farbe (heller Punkt = volle Stärke) und größter Wert. Die Engine kennt nur eine Maske je Bild.
 fn shine(img: &RgbaImage) -> (Vec3, f32) {
@@ -689,6 +745,12 @@ fn write_set(doc: &Doc, s: &Set, dir: &Path) -> Result<String> {
     let ao = |v: u8| (255.0 - s.occlusion * (255 - v) as f32).clamp(0.0, 255.0).round() as u8;
     save("orm", 3, px(2, [255; 3]).iter().zip(px(3, [255; 3])).flat_map(|(m, o)| [ao(o[0]), m[1], m[2]]).collect())?;
     save("height", 1, vec![128; (w * h) as usize])?;
+    match &img[0] {
+        Some(i) if s.cut => save("alpha", 1, i.pixels().map(|p| p[3]).collect())?,
+        _ => {
+            std::fs::remove_file(dir.join(format!("{}_alpha.png", s.name))).ok();
+        }
+    }
     match &img[4] {
         Some(i) => {
             let top = shine(i).1.max(1e-9);
@@ -755,10 +817,10 @@ mod tests {
         }
     }
     fn opts() -> Opts {
-        Opts { file: "test.glb".into(), name: None, scale: 1.0, turn: None, rigid: false, masks: false }
+        Opts { file: "test.glb".into(), name: None, scale: 1.0, turn: None, rigid: false, masks: false, split: false }
     }
     fn load(b: &[u8], o: &Opts) -> Result<Import> {
-        convert(&Doc::parse(b, Path::new("."))?, "ding", o)
+        convert(&Doc::parse(b, Path::new("."))?, "ding", o, None)
     }
     /// Quadrat in der xy-Ebene, schaut nach +z, Bild steht aufrecht
     const QUAD: [f32; 12] = [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0];

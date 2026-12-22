@@ -14,19 +14,22 @@ void sky(uint3 id: SV_DispatchThreadID) {
 }
 
 // ---------------------------------------------------------------- Volumennebel
-static const float FOG_FAR = 70;
+#define FOG_FAR (pc.f->fog_far)
 float slice_z(float s) { return FOG_FAR * pow(s, 2.2); }
 float z_slice(float z) { return pow(saturate(z / FOG_FAR), 1 / 2.2); }
 float hg(float c, float g) { float g2 = g * g; return (1 - g2) / (4 * PI * pow(max(1 + g2 - 2 * g * c, 1e-3), 1.5)); }
 float fog_at(Frame* f, float3 p) {
     float h = exp(-max(p.y, 0) / f->fog_height);
     float n = fbm3(p * float3(.22, .5, .22) + float3(f->time * .10, 0, f->time * .04) * f->wind, 3);
-    return f->fog_density * (h * lerp(.35, 2.1, n) + .10);
+    float den = f->fog_density * (h * lerp(.35, 2.1, n) + .10);
+    for (uint k = 0; k < f->mists_n; k++) {
+        Mist m = f->mists[k]; float3 q = (p - m.pos) / m.size; float r = dot(q, q); if (r >= 1) continue;
+        float w = fbm3(p * float3(.55, .42, .55) - float3(f->time * .25 * f->wind, f->time * m.rise, 0), 3);
+        den += m.density * sq(1 - r) * smoothstep(.22, .72, w) * 2;
+    }
+    return den;
 }
-bool blocked(float3 o, float3 d, float t) {
-    RayQuery<RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH | RAY_FLAG_FORCE_OPAQUE> q; RayDesc r; r.Origin = o; r.Direction = d; r.TMin = .01; r.TMax = t;
-    q.TraceRayInline(TLAS[0], RAY_FLAG_NONE, 1, r); q.Proceed(); return q.CommittedStatus() != COMMITTED_NOTHING;
-}
+bool blocked(float3 o, float3 d, float t) { return shadowed(pc.f, o, d, .01, t, 1); }
 [shader("compute")] [numthreads(4, 4, 4)]
 void fog_light(uint3 id: SV_DispatchThreadID) {
     Frame* f = pc.f; if (any(id >= pc.fog_size)) return;
@@ -34,7 +37,7 @@ void fog_light(uint3 id: SV_DispatchThreadID) {
     float2 uv = (float2(id.xy) + .5) / float2(pc.fog_size.xy); float3 d = ray_dir(f, uv); float3 fw = -float3(f->view[2].xyz);
     float3 p = f->cam + d * (dz / max(dot(d, fw), .1)); float den = fog_at(f, p); float3 c = 0;
     if (((id.x + id.y + id.z + f->number) & 1) == 0 || f->reset != 0) {}
-    float vis = blocked(p, f->sun_dir, 80) ? 0 : 1;
+    float vis = blocked(p, f->sun_dir, 120) ? 0 : 1;
     c += f->sun_color * vis * (hg(dot(d, f->sun_dir), .65) * .8 + .02); c += f->ambient * .5 / PI + f->sky_horizon * f->sky_intensity * .12;
     for (uint k = 0; k < f->light_count; k++) {
         Light l = f->lights[k]; float3 q = l.pos - p; float d2 = dot(q, q); if (d2 > l.range * l.range) continue; float di = sqrt(d2);
@@ -104,7 +107,10 @@ void composite(uint3 id: SV_DispatchThreadID) {
         float ao = al.a; float3 aoc = lerp(float3(ao), float3(1), al.rgb * .45 * (1 - ao));   // helle Flächen verdecken weicher
         // Vertiefungen der Textur liegen bei flachem Licht im Schatten
         float3 sun = f->sun_color * su * saturate(abs(nl) * 1.35 + 2.1 * ao * ao - 1);
-        if (m.z > 0) {
+        if (abs(m.w - LEAF) < .02) {
+            // Blatt: Vorderseite matt, von hinten leuchtet es gelbgrün durch
+            float3 durch = al.rgb * float3(1.55, 1.30, .42) + al.g * float3(.03, .03, 0); c = (alb * .8 * saturate(nl) + durch * (saturate(-nl) * .75 + .10) * (1 + 1.8 * pow(saturate(dot(d, f->sun_dir)), 6))) * f->sun_color * su * (.35 + .65 * ao) / PI;
+        } else if (m.z > 0) {
             // Schnee streut Licht in sich: weicherer Übergang, bläuliche Schatten, durchleuchtete Kanten
             float w = m.z * .45; float3 wr = saturate((nl + w * float3(.75, .95, 1.2)) / sq(1 + w)); c = alb * (sun * wr / PI);
             c += alb * f->sun_color * su * pow(saturate(dot(d, f->sun_dir)), 5) * m.z * float3(.30, .36, .42) * .35;

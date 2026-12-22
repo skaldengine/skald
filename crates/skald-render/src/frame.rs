@@ -1,5 +1,5 @@
 //! Ein Bild von Anfang bis Ende: welche Schritte in welcher Reihenfolge laufen.
-use crate::{gpu_types::*, res::Resources};
+use crate::{gpu_types::*, res::Resources, water::{self, WaterGpu, WaterSet}};
 use anyhow::{Context, Result};
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec2, Vec3, Vec4};
@@ -24,6 +24,10 @@ pub struct Env {
     /// Scheinbare Größe in Grad: größer = weichere Schatten
     pub sun_size: f32,
     pub moon: bool,
+    /// Fotografierter Himmel aus `skies/<name>.hdr`, leer = berechneter Himmel. Er liefert auch das Umgebungslicht
+    pub sky_image: String,
+    /// Himmelsbild um die Hochachse drehen, in Grad
+    pub sky_turn: f32,
     pub zenith: [f32; 3],
     pub horizon: [f32; 3],
     pub sky: f32,
@@ -31,6 +35,8 @@ pub struct Env {
     pub aurora: f32,
     pub fog: f32,
     pub fog_height: f32,
+    /// So weit reicht der Volumennebel mit Lichtstrahlen, in Metern
+    pub fog_far: f32,
     pub snowfall: f32,
     pub wind: f32,
     pub exposure: f32,
@@ -51,6 +57,8 @@ impl Default for Env {
             sun_strength: 1.5,
             sun_size: 1.2,
             moon: true,
+            sky_image: String::new(),
+            sky_turn: 0.0,
             zenith: [0.030, 0.060, 0.135],
             horizon: [0.16, 0.24, 0.36],
             sky: 1.0,
@@ -58,6 +66,7 @@ impl Default for Env {
             aurora: 1.0,
             fog: 0.010,
             fog_height: 5.0,
+            fog_far: 70.0,
             snowfall: 0.5,
             wind: 1.0,
             exposure: 1.6,
@@ -137,6 +146,10 @@ pub struct View {
     pub ui: Vec<UiItem>,
     /// Ort und Größe, dann Farbe und Hitze
     pub fires: Vec<[f32; 8]>,
+    pub mists: Vec<MistGpu>,
+    pub water: Arc<WaterSet>,
+    /// Störungen der Wasseroberfläche in diesem Bild: x, z, Radius, Stärke
+    pub drops: Vec<[f32; 4]>,
     /// 0 = schwarz, 1 = normal
     pub fade: f32,
     /// Harter Schnitt: Zeitverlauf verwerfen
@@ -190,10 +203,28 @@ struct Targets {
     bloom: Vec<Image>,
     bloom_up: Vec<Image>,
     ldr: Image,
+    /// Nur in Szenen mit Wasser: Tiefe, Strömung, Normale, Lage im Band, Bild ohne Wasser
+    water: Option<[Image; 5]>,
 }
+/// Wellenfelder, Ringe und die Netze der aktuellen Szene
+struct Water {
+    set: Arc<WaterSet>,
+    h0: Buffer,
+    work: Vec<[Image; 2]>,
+    maps: Vec<[Image; 2]>,
+    rings: [Image; 2],
+    ring_corner: Vec2,
+    fresh: bool,
+    verts: Vec<Option<Buffer>>,
+    list: Buffer,
+    counts: Vec<u32>,
+    map: Image,
+}
+const RINGS: u32 = 512;
+const RING_SIZE: f32 = 40.0;
 
 macro_rules! pipes { ($($n:ident),*) => { #[derive(Clone, Copy)] struct Pipes { $($n: Pipe),* } } }
-pipes!(reset, cull_inst, cull_clust, cull_again, geo, hzb, skin, lighting, temporal, atrous, sky, fog_light, fog_sum, composite, flakes, parts, trails, taa, down, up, meter, dof, post, ui);
+pipes!(reset, cull_inst, cull_clust, cull_again, geo, hzb, skin, lighting, temporal, atrous, sky, fog_light, fog_sum, composite, flakes, parts, trails, taa, down, up, meter, dof, post, ui, spectrum, fft, ripples, water, water_shade);
 
 /// Platz und Aufwand einer Figur in diesem Bild
 struct Skin {
@@ -240,6 +271,25 @@ pub struct Renderer {
     pub stats_tris: u32,
     pub stats_clusters: u32,
     reset_next: u32,
+    water: Option<Water>,
+    /// Geladene Himmelsbilder: Name → Nummer, mittleres Licht
+    pub skies: HashMap<String, (u32, [f32; 3])>,
+}
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct WaterPush {
+    f: u64,
+    w: u64,
+    h0: u64,
+    s: u64,
+    id: u32,
+    count: u32,
+    src: u32,
+    dst: u32,
+    dir: u32,
+    patch: f32,
+    corner: [f32; 2],
+    shift: [f32; 2],
 }
 
 #[repr(C)]
@@ -382,6 +432,11 @@ impl Renderer {
             meter: pl.compute("post.slang", "meter"),
             dof: pl.compute("post.slang", "dof"),
             post: pl.compute("post.slang", "final"),
+            spectrum: pl.compute("water.slang", "spectrum"),
+            fft: pl.compute("water.slang", "fft"),
+            ripples: pl.compute("water.slang", "ripples"),
+            water: pl.add(gfx("water", "water.slang", vec![("water_vs", S::VERTEX), ("water_fs", S::FRAGMENT)], vec![F16, F16, vk::Format::R32G32_SFLOAT], Blend::Off, Some(D32), vk::CullModeFlags::NONE)),
+            water_shade: pl.compute("water.slang", "shade_water"),
             ui: pl.add(gfx("ui", "ui.slang", vec![("vs", S::VERTEX), ("fs", S::FRAGMENT)], vec![vk::Format::R8G8B8A8_UNORM], Blend::Premul, None, vk::CullModeFlags::NONE)),
         };
         pl.refresh()?;
@@ -434,15 +489,17 @@ impl Renderer {
             stats_tris: 0,
             stats_clusters: 0,
             reset_next: 1,
+            water: None,
+            skies: HashMap::new(),
             pipelines: pl,
             gpu: gpu.clone(),
         })
     }
 
-    fn targets(&mut self, out: [u32; 2]) -> Result<()> {
+    fn targets(&mut self, out: [u32; 2], wet: bool) -> Result<()> {
         let s = self.quality.scale.clamp(0.33, 1.0);
         let res = [((out[0] as f32 * s) as u32).next_multiple_of(8), ((out[1] as f32 * s) as u32).next_multiple_of(4)];
-        if self.t.as_ref().is_some_and(|t| t.res == res && t.out == out) {
+        if self.t.as_ref().is_some_and(|t| t.res == res && t.out == out && t.water.is_some() == wet) {
             return Ok(());
         }
         self.gpu.wait_idle();
@@ -456,6 +513,7 @@ impl Renderer {
             all.extend(t.hist.into_iter().flatten());
             all.extend(t.len);
             all.extend(t.hdr);
+            all.extend(t.water.into_iter().flatten());
             if t.out == out {
                 keep = Some((t.taa, t.dof, t.bloom, t.bloom_up, t.ldr));
             } else {
@@ -468,7 +526,7 @@ impl Renderer {
         }
         let g = &self.gpu;
         let [w, h] = res;
-        let col = |n: &str, i: usize| g.image(&ImageDesc::d2(n, GFMT[i], w, h).color());
+        let col = |n: &str, i: usize| g.image(&if i == 3 { ImageDesc::d2(n, GFMT[i], w, h).color().storage() } else { ImageDesc::d2(n, GFMT[i], w, h).color() });
         let sto = |n: &str, f| g.image(&ImageDesc::d2(n, f, w, h).storage());
         let trio = |n: &str| -> Result<[Image; 3]> { Ok([sto(n, F16)?, sto(n, F16)?, sto(n, vk::Format::R16G16_SFLOAT)?]) };
         let pw = |v: u32| if v.is_power_of_two() { v } else { v.next_power_of_two() / 2 };
@@ -511,6 +569,16 @@ impl Renderer {
             bloom,
             bloom_up,
             ldr,
+            water: match wet {
+                true => Some([
+                    g.image(&ImageDesc::d2("water depth", D32, w, h).depth())?,
+                    g.image(&ImageDesc::d2("water flow", F16, w, h).color())?,
+                    g.image(&ImageDesc::d2("water normal", F16, w, h).color())?,
+                    g.image(&ImageDesc::d2("water uv", vk::Format::R32G32_SFLOAT, w, h).color())?,
+                    g.image(&ImageDesc::d2("dry", F16, w, h).storage())?,
+                ]),
+                false => None,
+            },
         });
         Ok(())
     }
@@ -518,7 +586,8 @@ impl Renderer {
     /// Ganzes Bild rendern. `present` ist das Fensterbild oder `None` ohne Fenster.
     pub fn render(&mut self, v: &View, out: [u32; 2], swap: Option<&Swapchain>) -> Result<bool> {
         self.res.commit()?;
-        self.targets(out)?;
+        self.water(&v.water)?;
+        self.targets(out, self.water.as_ref().is_some_and(|w| !w.counts.is_empty()))?;
         let mut cmd = self.gpu.begin()?;
         let image = match swap {
             Some(s) => match s.acquire(&cmd)? {
@@ -541,6 +610,51 @@ impl Renderer {
         let r = self.gpu.submit(cmd, image)?;
         self.n += 1;
         Ok(r)
+    }
+
+    /// Netze, Wellenfelder und Karte für die Gewässer der Szene. Nur bei Änderungen gibt es etwas zu tun.
+    fn water(&mut self, set: &Arc<WaterSet>) -> Result<()> {
+        if self.water.as_ref().map_or(set.list.is_empty(), |w| Arc::ptr_eq(&w.set, set)) {
+            return Ok(());
+        }
+        let g = self.gpu.clone();
+        let mut old = self.water.take();
+        if let Some(w) = &mut old {
+            w.verts.drain(..).flatten().for_each(|b| g.destroy_buffer(b));
+        }
+        let (h0, work, maps, rings) = match old {
+            Some(w) => {
+                g.destroy_buffer(w.list);
+                g.destroy_image(w.map);
+                (w.h0, w.work, w.maps, w.rings)
+            }
+            None => {
+                let n = water::WAVE_N as u32;
+                let two = |name: &str, f, mips: u32| -> Result<Vec<[Image; 2]>> { (0..3).map(|_| Ok([g.image(&ImageDesc::d2(name, f, n, n).mips(mips).storage())?, g.image(&ImageDesc::d2(name, f, n, n).mips(mips).storage())?])).collect() };
+                let ring = || g.image(&ImageDesc::d2("rings", vk::Format::R16G16_SFLOAT, RINGS, RINGS).storage());
+                (g.buffer_with("wave start", &water::spectrum().concat())?, two("wave work", vk::Format::R32G32B32A32_SFLOAT, 1)?, two("waves", F16, 9)?, [ring()?, ring()?])
+            }
+        };
+        let mut verts = vec![];
+        let mut counts = vec![];
+        let mut list = vec![];
+        for w in &set.list {
+            let b = w.band();
+            let buf = if b.is_empty() { None } else { Some(g.buffer_with("river", &b)?) };
+            let q = w.gpu(buf.as_ref().map_or(0, |b| b.addr), b.len());
+            counts.push((q.cols - 1) * (q.rows - 1) * 6);
+            list.push(q);
+            verts.push(buf);
+        }
+        if list.is_empty() {
+            list.push(WaterGpu::zeroed());
+        }
+        let n = set.n.max(1) as u32;
+        let level: Vec<f32> = if set.map.is_empty() { vec![water::DRY] } else { set.map.iter().map(|v| v.y).collect() };
+        let map = g.image(&ImageDesc::d2("water level", vk::Format::R32_SFLOAT, n, n))?;
+        g.fill_image(&map, bytemuck::cast_slice(&level), &[0])?;
+        self.water = Some(Water { set: set.clone(), h0, work, maps, rings, ring_corner: Vec2::ZERO, fresh: true, verts, list: g.buffer_with("waters", &list)?, counts, map });
+        Ok(())
     }
 
     fn record(&mut self, cmd: &mut Cmd, v: &View) -> Result<()> {
@@ -578,7 +692,17 @@ impl Renderer {
         let sun = Vec3::new(sa.cos() * sh.cos(), sh.sin(), sa.sin() * sh.cos());
         let sunc = Vec3::from(e.sun_color) * e.sun_strength;
         // Umgebungslicht: Mittel des Himmels, für Partikel, Nebel und letzte Abpraller
+        let photo = self.skies.get(&e.sky_image).copied();
         let ambient = (Vec3::from(e.zenith) * 0.55 + Vec3::from(e.horizon) * 0.45) * e.sky + Vec3::new(0.02, 0.10, 0.06) * e.aurora * 0.12;
+        let ambient = photo.map_or(ambient, |p| Vec3::from(p.1) * e.sky);
+        let (zenith, horizon) = photo.map_or((e.zenith, e.horizon), |p| (p.1, p.1));
+        let mut mists = v.mists.clone();
+        mists.truncate(32);
+        let mists_n = mists.len() as u32;
+        if mists.is_empty() {
+            mists.push(MistGpu::zeroed());
+        }
+        let level = self.water.as_ref().filter(|w| !w.counts.is_empty()).map(|w| (w.map.tex, [w.set.corner.x, w.set.corner.y, 1.0 / (w.set.step * w.set.n as f32), 0.45]));
         let lights: Vec<LightGpu> = if v.lights.is_empty() { vec![LightGpu::zeroed()] } else { v.lights.clone() };
         let lod_px = rh / (2.0 * (c.fov.to_radians() * 0.5).tan());
 
@@ -663,9 +787,9 @@ impl Renderer {
             exposure: e.exposure,
             fog_color: e.horizon,
             fog_density: e.fog,
-            sky_zenith: e.zenith,
+            sky_zenith: zenith,
             sky_intensity: e.sky,
-            sky_horizon: e.horizon,
+            sky_horizon: horizon,
             aurora: e.aurora,
             fires: cmd.data(&fires),
             fires_n,
@@ -696,7 +820,13 @@ impl Renderer {
             grade_lift: e.lift,
             saturation: e.saturation,
             contrast: e.contrast,
-            pad: [0; 3],
+            sky_img: photo.map_or(u32::MAX, |p| p.0),
+            sky_turn: e.sky_turn / 360.0,
+            water_map: level.map_or(u32::MAX, |l| l.0),
+            water_area: level.map_or([0.0; 4], |l| l.1),
+            mists: cmd.data(&mists),
+            mists_n,
+            fog_far: e.fog_far.max(5.0),
             focus: c.focus,
             aperture: c.aperture,
             vignette: e.vignette,
@@ -893,6 +1023,63 @@ impl Renderer {
             cmd.sampled(&lit.each_ref()).sampled(&[&self.fog[2]]).storage(&[&t.hdr[cur]]);
             cmd.dispatch_px(pl.get(p.composite), &comp(t.hdr[cur].rw[0], 0, 0), w, h);
         });
+        if let (Some(lake), Some(wt)) = (&mut self.water, &t.water) {
+            let base = WaterPush { f, w: lake.list.addr, h0: lake.h0.addr, s: 0, id: 0, count: 0, src: 0, dst: 0, dir: 0, patch: 0.0, corner: [0.0; 2], shift: [0.0; 2] };
+            cmd.scope("waves", |cmd| {
+                let n = water::WAVE_N as u32;
+                let all: Vec<&Image> = lake.work.iter().flatten().collect();
+                cmd.storage(&all);
+                for (c, w) in lake.work.iter().enumerate() {
+                    let q = WaterPush { h0: lake.h0.addr + (c * water::WAVE_N * water::WAVE_N * 8) as u64, src: w[0].rw[0], dst: w[1].rw[0], patch: water::PATCH[c], ..base };
+                    cmd.dispatch_px(pl.get(p.spectrum), &q, n, n);
+                }
+                for dir in 0..2 {
+                    cmd.barrier();
+                    for w in &lake.work {
+                        cmd.dispatch(pl.get(p.fft), &WaterPush { src: w[0].rw[0], dst: w[1].rw[0], dir, ..base }, [n, 1, 1]);
+                    }
+                }
+                cmd.barrier();
+                for (w, m) in lake.work.iter().flatten().zip(lake.maps.iter().flatten()) {
+                    cmd.blit(w, m);
+                    mips(cmd, m);
+                }
+                let all: Vec<&Image> = lake.maps.iter().flatten().collect();
+                cmd.sampled(&all);
+                // Wellenringe: Feld wandert in ganzen Zellen mit der Kamera
+                let cell = RING_SIZE / RINGS as f32;
+                let look = c.pos + (c.target - c.pos).normalize_or(Vec3::NEG_Z) * RING_SIZE * 0.35;
+                let corner = ((Vec2::new(look.x, look.z) - RING_SIZE * 0.5) / cell / 8.0).round() * 8.0 * cell;
+                let shift = if lake.fresh || v.cut { [1e4; 2] } else { ((corner - lake.ring_corner) / cell).to_array() };
+                (lake.ring_corner, lake.fresh) = (corner, false);
+                let drops = if v.drops.is_empty() { vec![[0.0; 4]] } else { v.drops.clone() };
+                cmd.sampled(&[&lake.rings[old]]).storage(&[&lake.rings[cur]]);
+                cmd.dispatch_px(pl.get(p.ripples), &WaterPush { w: cmd.data(&drops), count: v.drops.len() as u32, src: lake.rings[old].tex, dst: lake.rings[cur].rw[0], patch: cell, corner: corner.into(), shift, ..base }, RINGS, RINGS);
+                cmd.sampled(&[&lake.rings[cur]]);
+            });
+            cmd.scope("water", |cmd| {
+                let [wd, wf, wn, wu, dry] = wt;
+                let ids = |k: usize| [0, 1, 2].map(|c: usize| lake.maps[c][k].tex);
+                let under = lake.set.at(c.pos.x, c.pos.z).is_some_and(|l| c.pos.y < l.y) as u32 as f32;
+                let set = WaterSetGpu {
+                    depth: t.depth[cur].tex, normal: t.normal[cur].tex, sun: lit[2].tex, hdr_in: dry.tex, hdr_out: t.hdr[cur].rw[0], motion_out: t.motion.rw[0], fog: self.fog[2].tex,
+                    wdepth: wd.tex, wflow: wf.tex, wnormal: wn.tex, wuv: wu.tex, prev_hdr: t.hdr[old].tex, prev_depth: t.depth[old].tex,
+                    wave_a: ids(0), wave_b: ids(1), ripple: lake.rings[cur].tex, ripple_pos: (lake.ring_corner + RING_SIZE * 0.5).into(), ripple_size: RING_SIZE, under,
+                };
+                let base = WaterPush { s: cmd.data(&[set]), ..base };
+                cmd.sampled(&[&t.depth[cur]]);
+                let zero = Some([0.0; 4]);
+                cmd.render(&[Attach { img: wf, clear: zero }, Attach { img: wn, clear: zero }, Attach { img: wu, clear: zero }], Some(Attach { img: wd, clear: zero }), |cmd| {
+                    for (k, n) in lake.counts.iter().enumerate() {
+                        cmd.bind(pl.get(p.water), &WaterPush { id: k as u32, ..base });
+                        cmd.draw(*n, 1);
+                    }
+                });
+                cmd.blit(&t.hdr[cur], dry);
+                cmd.sampled(&[wd, wf, wn, wu, dry]).storage(&[&t.hdr[cur], &t.motion]);
+                cmd.dispatch_px(pl.get(p.water_shade), &base, w, h);
+            });
+        }
         cmd.scope("particles", |cmd| {
             let flakes = 14000;
             let parts: Vec<Particle> = if v.particles.is_empty() { vec![Particle::zeroed()] } else { v.particles.clone() };
@@ -913,7 +1100,7 @@ impl Renderer {
         let [ow, oh] = t.out;
         let osz = [ow as f32, oh as f32];
         cmd.scope("upscale", |cmd| {
-            cmd.sampled(&[&t.hdr[cur], &t.taa[old]]).storage(&[&t.taa[cur]]);
+            cmd.sampled(&[&t.hdr[cur], &t.taa[old], &t.motion]).storage(&[&t.taa[cur]]);
             cmd.dispatch_px(pl.get(p.taa), &ids(f, &[t.hdr[cur].tex, t.depth[cur].tex, t.motion.tex, t.taa[old].tex, t.taa[cur].rw[0]]), ow, oh);
         });
         cmd.scope("post", |cmd| {

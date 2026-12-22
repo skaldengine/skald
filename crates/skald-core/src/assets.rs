@@ -2,6 +2,7 @@
 //! Quellen liegen im Spiel (`games/<spiel>/models`, `textures`, `sounds`) oder in `cache/art` (aus Skripten erzeugt),
 //! Schrift und Rauschen in `assets`. Aufbereitetes landet in `cache/cooked`.
 use anyhow::{Context, Result, bail};
+use glam::Vec3;
 use rayon::prelude::*;
 use serde::Deserialize;
 use skald_asset::{Format, Mesh, MeshInfo, RawMesh, Texture, cook_set, cook_single, make, volume};
@@ -9,7 +10,7 @@ use skald_render::{LOAD, MaterialDesc, Renderer};
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
     path::{Path, PathBuf},
-    sync::Arc,
+    sync::{Arc, Mutex},
     time::{Instant, UNIX_EPOCH},
 };
 
@@ -48,6 +49,8 @@ pub struct Assets {
     pub models: HashMap<String, Arc<MeshInfo>>,
     pub height: Option<Arc<Height>>,
     pub font: crate::ui::Font,
+    /// Grobe Dreiecke von Modellen, auf denen etwas wächst
+    surfaces: Mutex<HashMap<String, (String, Arc<Vec<[Vec3; 3]>>)>>,
 }
 
 /// Macht aus Rohdateien fertige Engine-Dateien. Merkt sich, was schon aktuell ist.
@@ -157,9 +160,32 @@ impl Cooker {
         Ok(m)
     }
 
+    /// Himmel: Rohbild `skies/<name>.hdr` und aufbereitete Datei
+    pub fn sky_files(&self, name: &str) -> (PathBuf, PathBuf) {
+        let raw = self.source(&format!("skies/{name}.hdr"));
+        let out = self.target(&raw).join(format!("{name}.sky.skt"));
+        (raw, out)
+    }
+    pub fn sky(&self, name: &str) -> Result<Texture> {
+        let (raw, out) = self.sky_files(name);
+        let Some(st) = stamp(&raw) else {
+            anyhow::ensure!(out.exists(), "Sky '{name}' does not exist. Expected: {}", raw.display());
+            return Texture::load(&out);
+        };
+        let key = format!("{}-{}-{st}", skald_asset::TEX_VERSION, skald_asset::SKY_VERSION);
+        if self.fresh(&out, &key) {
+            return Texture::load(&out);
+        }
+        std::fs::create_dir_all(out.parent().unwrap())?;
+        let t = skald_asset::cook_sky(&raw)?;
+        t.save(&out)?;
+        self.done(&out, &key)?;
+        Ok(t)
+    }
+
     pub fn set(&self, name: &str) -> Result<[Texture; 3]> {
         let (dir, outs) = self.set_files(name);
-        let st: Vec<_> = ["base", "norm", "orm", "height", "mask"].iter().filter_map(|k| stamp(&dir.join(format!("{name}_{k}.png")))).collect();
+        let st: Vec<_> = ["base", "norm", "orm", "height", "mask", "alpha"].iter().filter_map(|k| stamp(&dir.join(format!("{name}_{k}.png")))).collect();
         if st.is_empty() && !outs[0].exists() {
             if make::basic_set(&self.made.join("textures"), name)? {
                 return self.set(name);
@@ -199,7 +225,7 @@ impl Assets {
         let height = if h.is_file() { Some(Arc::new(Height::load(&h)?)) } else { None };
         let f = either("font.json");
         let font = crate::ui::Font::parse(&std::fs::read_to_string(&f).with_context(|| format!("{} is missing", f.display()))?)?;
-        Ok(Self { root: root.into(), game: dir, cook, info, models: HashMap::new(), height, font })
+        Ok(Self { root: root.into(), game: dir, cook, info, models: HashMap::new(), height, font, surfaces: Default::default() })
     }
 
     /// Text aus dem Spielordner, Fehler nennen die Datei.
@@ -239,6 +265,19 @@ impl Assets {
 
     pub fn mesh(&self, name: &str) -> Result<Mesh> {
         self.cook.mesh(name)
+    }
+    /// Oberfläche eines Modells als Dreiecke, für Bewuchs
+    pub fn surface(&self, name: &str) -> Result<Arc<Vec<[Vec3; 3]>>> {
+        let key = stamp(&self.cook.mesh_files(name).0).unwrap_or_default();
+        if let Some((k, t)) = self.surfaces.lock().unwrap().get(name)
+            && *k == key
+        {
+            return Ok(t.clone());
+        }
+        let m = self.mesh(name)?;
+        let t: Arc<Vec<_>> = Arc::new(m.rt_indices.chunks_exact(3).map(|t| [0, 1, 2].map(|i| Vec3::from(m.vertices[t[i] as usize].pos))).collect());
+        self.surfaces.lock().unwrap().insert(name.into(), (key, t.clone()));
+        Ok(t)
     }
     pub fn set(&self, name: &str) -> Result<[Texture; 3]> {
         self.cook.set(name)
@@ -285,6 +324,7 @@ impl Assets {
             }
         }
         r.res.set_materials(&mats)?;
+        self.upload_skies(r)?;
         let new: Vec<_> = models.iter().filter(|m| !r.res.mesh_ids.contains_key(*m)).collect();
         LOAD.begin(3, new.len());
         for c in new.chunks(6) {
@@ -295,6 +335,21 @@ impl Assets {
             }
         }
         r.res.commit()
+    }
+
+    /// Himmelsbilder aller Szenen dieses Spiels
+    pub fn skies(&self) -> Result<BTreeSet<String>> {
+        Ok(self.list("scenes", "toml").iter().map(|s| Ok(crate::scene::SceneDesc::load(self, s)?.env.sky_image)).collect::<Result<BTreeSet<_>>>()?.into_iter().filter(|s| !s.is_empty()).collect())
+    }
+    pub fn upload_skies(&self, r: &mut Renderer) -> Result<()> {
+        for s in self.skies()? {
+            if !r.skies.contains_key(&s) {
+                let t = self.cook.sky(&s)?;
+                let id = r.res.texture(&format!("sky {s}"), &t)?;
+                r.skies.insert(s, (id, [t.mean[0], t.mean[1], t.mean[2]]));
+            }
+        }
+        Ok(())
     }
 
     /// Nur die Kopfdaten laden, für Läufe ohne Grafikkarte.

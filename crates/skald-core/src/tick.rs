@@ -25,6 +25,7 @@ impl World {
         self.time += self.dt;
         self.events.clear();
         self.stamps.clear();
+        self.drops.clear();
         self.cut = false;
         self.shake = (self.shake - real * 1.9).max(0.0);
         for e in &mut self.entities {
@@ -36,6 +37,7 @@ impl World {
     pub fn step(&mut self) {
         let dt = self.dt;
         let h = self.height.clone();
+        let water = self.water.clone();
         let wind = Vec3::new(1.6, 0.0, 0.7) * self.scene.env.wind;
         // ---- Figuren
         let ids: Vec<usize> = (0..self.entities.len()).filter(|i| self.entities[*i].char.is_some()).collect();
@@ -136,12 +138,27 @@ impl World {
                 let inp = AnimInput { pos: p, yaw: c.yaw, scale: s, vel: Vec3::new(real.x, 0.0, real.z), look, wind, airborne: !c.grounded };
                 c.anim.solve(&inp, adt, &ground);
             }
+            // Waten: Wellenringe, solange der Körper den Spiegel durchstößt
+            let deep = water.at(p.x, p.z).map_or(0.0, |w| w.y - p.y);
+            if e.visible && deep > 0.02 && deep < c.desc.height * s {
+                let v = Vec3::new(real.x, 0.0, real.z);
+                let r = c.desc.radius * s * 0.8;
+                let bob = 0.0015 * (self.time * 3.0 + e.id as f32).sin();
+                self.drops.push([p.x + v.x * 0.05, p.z + v.z * 0.05, r, bob + 0.010 * v.length().min(3.0)]);
+            }
             let pr = c.desc.print;
             for f in std::mem::take(&mut c.anim.falls) {
                 if !e.visible {
                     continue;
                 }
                 self.events.push(Event::Step { entity: e.id, pos: f.pos, force: f.force });
+                if let Some(w) = water.at(f.pos.x, f.pos.z).filter(|w| w.y > f.pos.y + 0.03) {
+                    let at = Vec3::new(f.pos.x, w.y, f.pos.z);
+                    self.drops.push([at.x, at.z, 0.10 * s, -0.05 * f.force]);
+                    let drop = FxDesc { pos: at, vel: Vec3::new(real.x * 0.35, 1.5, real.z * 0.35), spread: 0.9 * s, size: 0.012 * s, grow: 0.8, life: 0.55, drag: 0.4, gravity: 9.0, color: [1.0, 1.0, 1.0, 0.55], ..Default::default() };
+                    self.fx.burst(&drop, (22.0 * f.force * s) as u32);
+                    continue;
+                }
                 // print = [0, 0, 0]: fester Boden, keine Spuren
                 if pr[2] <= 0.0 {
                     continue;
@@ -154,6 +171,9 @@ impl World {
         }
         // ---- Feste Körper ziehen mit ihrem Ding um, lose Teile bewegen sich
         self.place_colliders();
+        if !water.list.is_empty() {
+            self.phys.float(dt, &|x, z| water.at(x, z), self.time, &mut self.drops);
+        }
         let ents = &mut self.entities;
         self.phys.step(dt.max(1e-4), |id, p, q| {
             if let Ok(i) = ents.binary_search_by_key(&id, |e| e.id) {

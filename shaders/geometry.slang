@@ -380,7 +380,7 @@ GOut fs(VOut v, bool front: SV_IsFrontFace) {
         float eis = !schnee ? 0 : smoothstep(.605, .66, fbm3(float3(p * .33 + 23, 3), 4)) * smoothstep(.80, .93, n.y);
         if (eis > .01) { float g = eis * smoothstep(.65, .35, s.height); s.base = lerp(s.base, float3(.50, .63, .74), g * .75); s.rough = lerp(s.rough, .16, g); s.n = normalize(lerp(s.n, float3(0, 0, 1), g * .7)); }
         Layer pk; pk.base = f->packed_base; pk.norm = f->packed_norm; pk.orm = f->packed_orm; pk.tile = .62; pk.tint = 1; pk.rough = 1; pk.metal = 0; pk.bump = 1; pk.pom = 0;
-        float pack = max(tr.y, v.color.b);
+        float pack = schnee ? max(tr.y, v.color.b) : 0;
         if (pack > .01) { Surf q = fetch(pk, p * pk.tile, px * pk.tile, py * pk.tile); float k = height_blend(s.height, q.height, pack * .85, 3); s = mix_surf(s, q, k); sparkle *= 1 - k * .7; }
         if (v.color.g > .01) {
             float2 up = parallax(m.b, p * m.b.tile, px * m.b.tile, py * m.b.tile, vt, dist);
@@ -425,6 +425,12 @@ GOut fs(VOut v, bool front: SV_IsFrontFace) {
             float3 vt = float3(dot(view, t), dot(view, b), dot(view, n));
             float2 uv = m.a.pom > 0 ? parallax(m.a, v.uv * m.a.tile, ux * m.a.tile, uy * m.a.tile, vt, dist) : v.uv * m.a.tile;
             s = fetch(m.a, uv, ux * m.a.tile, uy * m.a.tile);
+            if ((m.flags & M_CUT) != 0) {
+                // In der Ferne franst der Rand zufällig aus, die Kantenglättung macht daraus weiche Kronen
+                float fern = saturate(dist / 30); float z = frac(52.9829189 * frac(dot(v.pos.xy + 5.588238 * (f->number % 8), float2(.06711056, .00583715))));
+                if (s.height < lerp(.5, lerp(.25, .75, z), fern)) weg = true;
+                s.height = .5; special = LEAF * 4;
+            }
             s.n = normalize(t * s.n.x + b * s.n.y + n * s.n.z);
         } else {
             s = project(m.a, m.flags, v, i, n, t, b, lpx, lpy, dist);
@@ -503,6 +509,15 @@ GOut fs(VOut v, bool front: SV_IsFrontFace) {
             float3 r = refract(-view, s.n, 1 / 1.7); float3 q = v.local * 420 + r * 3.1; float c = vnoise(q) * .6 + vnoise(q * 2.3) * .4;
             s.base = lerp(float3(.004, .10, .13), float3(.02, .42, .40), c); s.rough = .03; s.metal = 0;
             emissive += float3(.02, .55, .62) * pow(c, 3) * (1.2 + 5 * i->glow);
+        }
+    }
+    if (f->water_map != NONE) {
+        // Nasser Saum über dem Wasserspiegel, darunter grünlicher Belag
+        float over = v.world.y - water_at(f, v.world.xz) - (vnoise(v.world * 2.7) - .3) * f->water_area.w;
+        float wet = smoothstep(f->water_area.w, 0, over) * (sss > .3 ? .4 : 1);
+        if (wet > .01) {
+            s.base *= lerp(1, .42, wet); s.rough = lerp(s.rough, .20 + .3 * s.rough * s.rough, wet); sparkle *= 1 - wet;
+            float alge = smoothstep(.05, -.35, over) * smoothstep(.35, .65, fbm3(v.world * 1.3, 3)); s.base = lerp(s.base, s.base * float3(.75, .95, .45) + float3(.004, .007, .001), alge * .8);
         }
     }
     // Normalen dürfen nicht hinter die Fläche zeigen

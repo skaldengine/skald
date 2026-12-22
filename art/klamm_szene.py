@@ -1,0 +1,116 @@
+"""Szene der Klamm: Felswände, Wasser, Bewuchs. -> games/klamm/scenes/klamm.toml.  python art/klamm.py szene"""
+import numpy as np
+from klamm import *
+def f(v): return '['+', '.join(f'{a:.3f}'.rstrip('0').rstrip('.') if isinstance(a, (float, np.floating)) else str(a) for a in v)+']'
+def szene():
+    r = np.random.default_rng(7); T = []
+    def ding(model, pos, yaw=0., scale=1., nick=0., roll=0., **k):
+        T.append('[[entity]]\nmodel = "%s"\npos = %s\nrot = %s\nscale = %.3f\n' % (model, f([float(a) for a in pos]), f([float(yaw) % 360, float(nick), float(roll)]), scale)+''.join(f'{a} = {b}\n' for a, b in k.items()))
+    by = lambda x, z: float(boden_y([x], [z])[0])
+    def wand(model, seite, z, scale, y=-1.2, tief=1.5, dreh=0., **k):
+        """An die Talwand stellen. Die Scans blicken nach −z"""
+        x0 = float(fluss_x(z)); xs = x0+seite*np.arange(4, 30, .1); x = xs[np.argmax(abstand(xs, np.full_like(xs, z))[0] > tief)]
+        ding(model, (x, float(spiegel(z))+y, z), (270 if seite < 0 else 90)+dreh, scale, tags='["fels"]', **k)
+    FELS = 'tags = ["fels"]'
+    # ---------------- Wände: unten die großen Stücke, darüber versetzt die zweite Reihe
+    wand('namaqualand_cliff_02', -1, -12, 1.75, tief=2.5, dreh=8); wand('coastal_cliff_02', -1, 22, 1.25, tief=2.8, dreh=-6); wand('namaqualand_cliff_02', -1, 58, 2.0, tief=2.5, dreh=4)
+    wand('mountainside', -1, 4, 1.35, y=-2, tief=4.5, dreh=-10); wand('namaqualand_cliff_01', -1, 39, 2.6, tief=2.2, dreh=12); wand('rock_face_01', -1, -24, 3.2, y=-1.5, tief=1.5, dreh=20)
+    wand('coastal_cliff_02', 1, -4, 1.3, tief=2.8, dreh=5); wand('namaqualand_cliff_02', 1, 34, 1.9, tief=2.2, dreh=-8); wand('mountainside', 1, 15, 1.5, y=-2, tief=4.5, dreh=8); wand('namaqualand_cliff_01', 1, 55, 2.8, tief=2., dreh=-5); wand('rock_face_01', 1, -22, 3.4, y=-1.5, tief=1.6, dreh=-24)
+    for m, s, z, k, y in (('coastal_cliff_02', -1, -8, 1.3, 11), ('namaqualand_cliff_02', -1, 32, 2.0, 11), ('mountainside', -1, 56, 1.6, 10), ('namaqualand_cliff_02', 1, 2, 2.1, 11.5), ('coastal_cliff_02', 1, 44, 1.3, 11.5)): wand(m, s, z, k, y=y, tief=9.5, dreh=r.uniform(-7, 7))
+    # Rückwand des Kessels
+    for m, a, d, k, y in (('mountainside', -90, 1.5, 1.7, -2.5), ('namaqualand_cliff_01', -128, 2., 3.4, -2), ('mountainside', -38, 3.5, 1.9, -3), ('coastal_cliff_02', -90, 8., 1.1, 13), ('namaqualand_cliff_02', 200, 3., 1.7, -2), ('namaqualand_cliff_02', -12, 3., 1.6, -2), ('rock_face_02', -112, 2.5, 5., 6)):
+        w = np.radians(a); R = POOL[2]+d; x, z = POOL[0]+R*np.cos(w), POOL[1]+R*np.sin(w)/1.12; ding(m, (x, y, z), 90-a, k, tags='["fels"]')
+    # ---------------- Statue
+    ding('gothic_statue', (STATUE[0], -.55, STATUE[1]), 180, 8.9, name='"statue"', tags='["statue"]')
+    # ---------------- Blöcke im und am Wasser
+    M1 = [f'rock_moss_set_01_rock0{i}' for i in range(1, 7)]; M2 = [f'rock_moss_set_02_rock{i:02}' for i in range(7, 14)]
+    for _ in range(46):
+        z = r.uniform(-21, 72); s = r.choice([-1, 1]); q = breite(z)/2+r.normal(.2, 1.0); x = float(fluss_x(z))+s*q
+        if abs(x-float(pfad_x(z))) < 2.2 or (x < float(pfad_x(z)) and r.random() < .5): continue
+        k = r.uniform(.45, 1.) if r.random() < .75 else r.uniform(1.1, 1.8); ding(r.choice(M1+M2), (x, by(x, z)-.28*k, z), r.uniform(0, 360), k, r.uniform(-12, 12), r.uniform(-12, 12), tags='["block"]', collider='{ shape = "sphere", size = [0.8] }')
+    for z in (-19.5, -18.6, -17.6, 4., 5.2, 6., 32., 33.5, 34.6, 66, 68):
+        for _ in range(5): x = float(fluss_x(z))+r.uniform(-.55, .55)*breite(z); k = r.uniform(.3, .8); ding(r.choice(M1+M2), (x, by(x, z)-.1*k, z+r.uniform(-.7, .7)), r.uniform(0, 360), k, r.uniform(-14, 14), r.uniform(-14, 14), tags='["block"]')
+    for _ in range(34):
+        a = r.uniform(-np.pi, 0); R = POOL[2]-r.uniform(-1, 5); x, z = POOL[0]+R*np.cos(a), POOL[1]+R*np.sin(a)/1.12; k = r.uniform(.6, 2.0)
+        if np.hypot(x-STATUE[0], z-STATUE[1]) < 5.5: continue
+        ding(r.choice(M1+M2), (x, by(x, z)-.25*k, z), r.uniform(0, 360), k, r.uniform(-14, 14), r.uniform(-14, 14), tags='["block"]')
+    for a in np.linspace(0, 2*np.pi, 13, endpoint=False): x, z = STATUE[0]+(6+r.uniform(-.6, 1))*np.cos(a), STATUE[1]+.4+(5.4+r.uniform(-.6, 1))*np.sin(a); k = r.uniform(.8, 1.7); ding(r.choice(M1+M2), (x, by(x, z)+.35*k, z), r.uniform(0, 360), k, r.uniform(-14, 14), r.uniform(-14, 14), tags='["block"]')
+    # ---------------- Totholz, Wurzeln, alte Bäume am Weg
+    z = 9.; ding('dead_tree_trunk_02', (float(fluss_x(z))+.6, float(spiegel(z))+.55, z), 12, 2.1, 0, 4, tags='["holz"]')
+    for m, z, s, k in (('tree_stump_01', 14, -4.6, 1.5), ('tree_stump_02', 26, -5, 1.3), ('tree_stump_02', -14, -4.4, 1.6), ('tree_stump_01', 41, 4.2, 1.4)): x = float(pfad_x(z))+(s if s < 0 else 3); ding(m, (x, by(x, z)-.05, z), r.uniform(0, 360), k, tags='["holz"]')
+    for m, z, dx, k, y in (('island_tree_01', 20.5, -4.2, 1.75, 40), ('island_tree_02', -6, -5.2, 2.0, 200), ('island_tree_01', 47, -4.5, 1.9, 120), ('island_tree_02', 33, -4.4, 1.7, 300)): x = float(pfad_x(z))+dx; ding(m, (x, by(x, z)-.12, z), y, k, wind='true', tags='["baum"]')
+    for m, z, dx, k, y in (('island_tree_02', 13, 2.6, 2.1, 80), ('island_tree_01', -14, 2.8, 2.0, 10), ('island_tree_02', 38, 3., 2.2, 150)): x = float(fluss_x(z))+breite(z)/2+dx; ding(m, (x, by(x, z)-.12, z), y, k, wind='true', tags='["baum"]')
+    # ---------------- Laternen am Weg
+    for n, z in enumerate((-16., -3., 10.5, 24.)):
+        x = float(pfad_x(z))+(1.75 if n % 2 else -1.85); y = by(x, z); ding(M2[(n*2) % 7], (x, y-.12, z), n*77, .62, tags='["block"]'); ding('wooden_lantern_01', (x, y+.27+(.06 if n % 2 else .0), z), r.uniform(0, 360), 1.25, light='{ pos = [0, 0.22, 0], color = [1.0, 0.50, 0.17], power = 2.2, radius = 0.06, range = 9, flicker = 0.3 }')
+    # ---------------- Bewuchs
+    lin = lambda fx: '['+', '.join(f([float(fx(z)), float(z)]) for z in range(-24, 77, 5))+']'
+    FL, PF = lin(fluss_x), lin(pfad_x)
+    def streu(models, count, **k): T.append('[[scatter]]\nmodels = '+str(list(models)).replace("'", '"')+f'\ncount = {count}\nseed = {len(T)}\n'+''.join(f'{a} = {b}\n' for a, b in k.items()))
+    GR = [f'grass_medium_01_{a}' for a in ('large_a', 'large_b', 'large_c', 'mid_a', 'mid_b', 'tall_a', 'tall_b')]; GH = [f'grass_medium_02_{a}' for a in 'bcde']
+    talgras = dict(wind='true', rt='false', align=.6)
+    streu(['jacaranda_tree'], 150, center=[0, -10], radius=[24, 104], height=[21, 90], scale=[.55, 1.0], sink=.15, align=0, tilt=4, spacing=9.5, max_slope=48, wind='true')
+    streu(['island_tree_01', 'island_tree_02'], 60, center=[0, 0], radius=[14, 80], height=[9, 60], scale=[1.4, 2.4], sink=.12, align=.15, tilt=8, spacing=3.4, max_slope=58, wind='true')
+    streu(M1+M2, 90, along=FL, radius=[2.5, 14], scale=[.22, .8], sink=.22, tilt=14, spacing=2.2, path=PF, path_width=2.0, height=[-4, 3], max_slope=50, collide=.7)
+    streu(['rock_07', 'rock_09', 'rock_moss_set_02_rock08', 'rock_moss_set_02_rock12'], 900, along=FL, radius=[1.0, 6.5], scale=[.12, .30], sink=.04, tilt=25, path=PF, path_width=1.3, max_slope=45, rt='false')
+    FERN = ['fern_02_b', 'fern_02_c', 'fern_02_b', 'fern_02_a']
+    streu(FERN, 1500, along=FL, radius=[4.6, 17], scale=[.8, 2.1], sink=.02, tilt=10, spacing=.42, clump=.5, path=PF, path_width=1.55, height=[-3, 12], max_slope=62, wind='true', align=.5)
+    streu(GR, 5200, along=FL, radius=[4.0, 15], scale=[1.0, 2.2], tilt=8, spacing=.12, clump=.42, path=PF, path_width=1.2, height=[-3, 5], max_slope=50, **talgras)
+    streu(GR, 1500, along=PF, radius=[.7, 2.2], scale=[.7, 1.5], tilt=8, clump=.3, height=[-3, 5], **talgras)
+    streu(GH, 1600, along=FL, radius=[3.9, 14], scale=[1.0, 2.0], tilt=8, clump=.55, path=PF, path_width=1.4, height=[-3, 6], max_slope=50, **talgras)
+    streu(['periwinkle_plant_01', 'periwinkle_plant_02', 'nettle_plant_tall_a', 'nettle_plant_tall_b', 'periwinkle_plant_03'], 420, along=FL, radius=[4.6, 14], scale=[1., 1.9], spacing=.3, clump=.75, path=PF, path_width=1.6, height=[-3, 6], max_slope=50, **talgras)
+    streu(['weed_plant_02_a', 'weed_plant_02_b', 'celandine_01_c', 'dandelion_01_a', 'shrub_sorrel_01_d'], 700, along=PF, radius=[1.0, 5], scale=[.9, 1.8], clump=.5, height=[-3, 6], max_slope=45, **talgras)
+    streu(['dry_branches_medium_01_a', 'dry_branches_medium_01_b', 'dry_branches_medium_01_c', 'bark_debris_01_a', 'bark_debris_01_b'], 320, along=FL, radius=[4, 14], scale=[.8, 1.9], tilt=12, height=[-3, 6], max_slope=45, align=1, path=PF, path_width=.6, rt='false')
+    streu(['root_cluster_01_0'], 16, along=FL, radius=[11, 19], scale=[.8, 1.7], tilt=20, height=[0, 14], spacing=4, align=.8)
+    # Auf Felsen, Blöcken, Statue und Totholz
+    streu(FERN, 1700, on='["fels"]', scale=[.8, 2.4], sink=.03, tilt=14, spacing=.5, clump=.45, max_slope=52, align=.7, wind='true')
+    streu(GR+GH, 5000, on='["fels"]', scale=[1.2, 2.6], tilt=10, clump=.4, max_slope=55, **talgras)
+    streu(['island_tree_01', 'island_tree_02'], 34, on='["fels"]', scale=[.8, 1.7], sink=.1, tilt=14, spacing=2.6, max_slope=38, align=.35, wind='true')
+    streu(['grass_medium_01_mid_a', 'grass_medium_01_mid_b', 'grass_medium_01_small_a', 'celandine_01_a', 'weed_plant_02_c'], 1300, on='["block", "holz"]', scale=[.7, 1.5], tilt=8, clump=.45, max_slope=38, **talgras)
+    streu(['grass_medium_01_large_a', 'grass_medium_01_mid_a', 'fern_02_a', 'fern_02_d', 'grass_medium_02_d'], 260, on='["statue"]', scale=[.9, 2.0], tilt=12, max_slope=40, spacing=.15, wind='true', align=.7)
+    # ---------------- Wasser
+    W = '[[water]]\nname = "fluss"\npath = ['+', '.join(f([float(fluss_x(z)), float(spiegel(z)), float(z), float(breite(z)+6)]) for z in np.r_[-20.5:-15:1.2, -15:2:3.4, 2:8:1.2, 8:30:3.6, 30:37:1.3, 37:63:4, 63:71:1.4, 71:118:6])+']\nflow = 1.3\nwaves = 0.35\nclear = 2.6\ncolor = [0.030, 0.085, 0.070]\nfoam = 1.0\n'
+    W += '[[water]]\nname = "kessel"\npos = [0, 0, -39]\nsize = [46, 37]\nwaves = 0.4\nclear = 3.2\ncolor = [0.025, 0.090, 0.080]\nflow = 0.2\n'
+    for w in FAELLE:
+        o, x, z, b = w['oben'], w['x'], w['z'], w['b']; q = lambda d: x+1.6*np.sin(d*.09)*float(ss(0., -12., d)); P = [(q(d), o-.03*-d*-1, z+d, b+1.6) for d in (-52, -40, -30, -20, -12, -6, -2.4)]+[(x, o-.05, z-.5, b+.4), (x, o-.9, z+.55, b), (x, o*.55, z+1.15, b*1.06), (x, .5, z+1.5, b*1.15), (x, -.12, z+3.4, b*1.4)]
+        W += f'[[water]]\nname = "{w["name"]}"\npath = ['+', '.join(f([float(a) for a in p]) for p in P)+']\nflow = 1.4\nwaves = 0.3\nclear = 1.6\ncolor = [0.05, 0.11, 0.10]\nfoam = 1.3\n'
+        W += f'[[mist]]\npos = [{x}, 1.6, {z+3}]\nsize = [{b*1.1+2:.1f}, 4.5, 4.6]\ndensity = 0.5\nrise = 0.5\n'
+    W += '[[mist]]\npos = [0, 2.0, -34]\nsize = [18, 3.4, 16]\ndensity = 0.07\nrise = 0.15\n[[mist]]\npos = [2, 0.6, 12]\nsize = [11, 2.2, 30]\ndensity = 0.045\nrise = 0.08\n'
+    kopf = '''# Von art/klamm_szene.py erzeugt: python art/klamm.py szene
+[env]
+sun_angle = 318
+sun_height = 41
+sun_strength = 11.0
+sun_color = [1.0, 0.83, 0.62]
+sun_size = 1.0
+moon = false
+sky = 1.0
+sky_image = "sunflowers"
+sky_turn = %.4f
+fog = 0.006
+fog_height = 16
+fog_far = 120
+exposure = 1.0
+contrast = 1.15
+snow_cover = 0
+snowfall = 0
+wind = 0.5
+
+[camera]
+pos = [-6.2, 1.9, 20]
+target = [-1.5, 5.6, -30]
+fov = 46
+
+[[entity]]
+name = "boden"
+model = "klamm"
+[[entity]]
+name = "pfad"
+model = "pfad"
+[[entity]]
+name = "gipfel"
+model = "gipfel"
+rt = false
+
+''' % (.6005-.5-318/360)
+    open(SPIEL+'scenes/klamm.toml', 'w', encoding='utf8', newline='\n').write(kopf+'\n'.join(T)+'\n'+W); print('Szene', len(T), flush=True)

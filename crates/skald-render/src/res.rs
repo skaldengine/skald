@@ -47,6 +47,8 @@ pub struct MaterialDesc {
     /// Wie gern Schnee liegen bleibt
     pub snow: f32,
     pub two_sided: bool,
+    /// Blätter: `name_alpha.png` schneidet die Form aus, Licht scheint durch
+    pub cutout: bool,
     pub cloth: bool,
     /// Holz: Maserung läuft an jedem Balken entlang (Richtung trägt art/maserung.py ein)
     pub grain: bool,
@@ -61,7 +63,7 @@ pub struct MaterialDesc {
 }
 impl Default for MaterialDesc {
     fn default() -> Self {
-        Self { a: Default::default(), b: None, c: None, blend: 3.0, emissive: [0.0; 3], glow_mask: 0.0, sss: 0.0, sparkle: 0.0, snow: 1.0, two_sided: false, cloth: false, grain: false, wear: None, moss: 0.0, folds: None, special: String::new() }
+        Self { a: Default::default(), b: None, c: None, blend: 3.0, emissive: [0.0; 3], glow_mask: 0.0, sss: 0.0, sparkle: 0.0, snow: 1.0, two_sided: false, cutout: false, cloth: false, grain: false, wear: None, moss: 0.0, folds: None, special: String::new() }
     }
 }
 
@@ -131,6 +133,7 @@ fn vk_format(f: Format) -> vk::Format {
         Format::Rgba16f => vk::Format::R16G16B16A16_SFLOAT,
         Format::R8 => vk::Format::R8_UNORM,
         Format::Rg8 => vk::Format::R8G8_UNORM,
+        Format::Bc6h => vk::Format::BC6H_UFLOAT_BLOCK,
     }
 }
 
@@ -280,7 +283,7 @@ impl Resources {
                 None => LayerGpu { tile: 0.0, ..a },
             };
             let mut flags = 0;
-            for (on, f) in [(d.a.uv, 1), (d.b.as_ref().is_some_and(|b| b.uv), 2), (d.b.is_some() && d.special != "runes", 4), (d.two_sided, 8), (d.snow <= 0.0, 128), (d.cloth, 256), (d.grain, 1024)] {
+            for (on, f) in [(d.a.uv, 1), (d.b.as_ref().is_some_and(|b| b.uv), 2), (d.b.is_some() && d.special != "runes", 4), (d.two_sided || d.cutout, 8), (d.cutout, 4096), (d.snow <= 0.0, 128), (d.cloth, 256), (d.grain, 1024)] {
                 flags |= if on { f } else { 0 };
             }
             flags |= match d.special.as_str() {
@@ -309,7 +312,7 @@ impl Resources {
                 blend_sharp: d.blend,
                 snow_scale: d.snow,
                 glow_mask: d.glow_mask,
-                wear: if d.special.is_empty() && !d.cloth { d.wear.unwrap_or(if d.emissive == [0.0; 3] && !d.a.uv && d.sss == 0.0 { 0.6 } else { 0.0 }) } else { 0.0 },
+                wear: if d.special.is_empty() && !d.cloth && !d.cutout { d.wear.unwrap_or(if d.emissive == [0.0; 3] && !d.a.uv && d.sss == 0.0 { 0.6 } else { 0.0 }) } else { 0.0 },
                 moss: d.moss,
             });
         }
@@ -357,7 +360,7 @@ impl Resources {
             .iter()
             .map(|i| {
                 let m = &self.meshes[*i];
-                BlasGeo { vertices: m.gpu.verts, stride: size_of::<skald_asset::Vertex>() as u64, vertex_count: m.vertex_count, indices: m.gpu.rt_idx, tris: m.rt_tris, opaque: true }
+                BlasGeo { vertices: m.gpu.verts, stride: size_of::<skald_asset::Vertex>() as u64, vertex_count: m.vertex_count, indices: m.gpu.rt_idx, tris: m.rt_tris, opaque: !m.material_names.iter().any(|n| self.material_ids.get(n).is_some_and(|i| self.materials[*i as usize].flags & 4096 != 0)) }
             })
             .collect();
         for (i, b) in todo.iter().zip(self.gpu.build_blas(&geos)?) {
