@@ -28,14 +28,8 @@ function M.titelblick()
     cam.see_through = 0
 end
 
-local bestellt
 function M.titel()
     local weiter = store.klamm and store.klamm.ort == "hoehle"
-    -- Der Tempel lädt schon, während der Titel steht
-    if weiter and not bestellt then
-        bestellt = true
-        world:prepare("hoehle")
-    end
     local w = A.draw_titel(
         "Die Klamm",
         "Ein Weg. Eine Quelle. Ein Wächter.",
