@@ -65,11 +65,7 @@ impl Targets {
     pub fn new(g: &Gpu, res: [u32; 2], out: [u32; 2], wet: bool) -> Result<Self> {
         Ok(Self { inner: Inner::new(g, res, wet)?, out, full: Full::new(g, out)? })
     }
-    /// Passt zur Ausgabegröße, höchstens die Renderauflösung ist eine andere
-    pub fn suits(&self, out: [u32; 2], wet: bool) -> bool {
-        self.out == out && self.water.is_some() == wet
-    }
-    /// Andere Renderauflösung
+    /// Andere Renderauflösung, oder jetzt mit Wasser
     pub fn swap(&mut self, g: &Gpu, new: Inner) {
         std::mem::replace(&mut self.inner, new).free(g);
     }

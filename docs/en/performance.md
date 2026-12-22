@@ -13,6 +13,7 @@ gpu_budget_ms = 15   # optional, default 90 % of the frame time
 - **Hiding.** Clusters outside the view or behind something else are not drawn.
 - **Resolution.** In a window, the internal resolution moves between 45 and 75 percent of the output. It drops when frames arrive late and the card is over budget, and rises when there is room. The result is reconstructed to full size over several frames.
 - **Light.** Rays are traced at the internal resolution and denoised. Instances that would be smaller than about three pixels are left out of ray tracing.
+- **Streaming.** Textures are loaded only as fine as they appear on screen, and become finer as the camera approaches. Models and textures arrive on a background thread. When graphics memory gets tight, everything becomes a little coarser instead of failing.
 - **Assets.** Meshes, textures and shaders are converted once and stored in `cache/`. Only what changed is converted again.
 
 There are no quality levels, and a game cannot set one. The four values under `quality` exist for measuring and only through `skald set`:
@@ -72,13 +73,17 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 
 ## Memory
 
-`skald perf --memory` lists the largest allocations. A texture set at 4096 × 4096 takes about 64 MB, at 2048 × 2048 about 16 MB. All models of all scenes are loaded at the start. Repeated models cost memory only once.
+`skald perf --memory` lists the largest allocations. A texture set at 4096 × 4096 takes about 64 MB, at 2048 × 2048 about 16 MB. Only the part that can be seen is loaded: a set that appears no closer than 20 m away takes a few MB. The engine uses at most 84 percent of the memory and releases what no scene needs from 60 percent on. Repeated models cost memory only once.
+
+## Stutters
+
+`skald play --bot NAME --bench 60 --no-vsync` lists the slowest frames. `step_ms` is the time in scripts and physics, `draw_ms` the time for preparing the picture, `wait_ms` the time spent waiting for the graphics card, `slower_passes` what took longer there than usual. A long `step_ms` at a scene change means that the scene was not [prepared](scripting.md#scene-changes).
 
 ## Fixed limits
 
 | | |
 |---|---|
-| Instances | 32,768 |
+| Instances | 32,768, the nearest ones |
 | Clusters drawn per pass | 524,288 |
 | Vertices of all visible animated characters together | 5 million |
 | Characters with their full mesh in ray tracing | 6, within 11 m. The others use a simplified one. |

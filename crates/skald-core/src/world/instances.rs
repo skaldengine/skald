@@ -1,7 +1,7 @@
 //! Welche Netze ein Bild zeigt: Sichtbarkeit, Entfernung, Material und Detailgrad je Ding.
 use super::{Entity, World};
 use glam::{Mat4, Vec3};
-use skald_render::{I_TERRAIN, I_WIND, Instance};
+use skald_render::{I_TERRAIN, I_WIND, Instance, MAX_INST};
 use std::collections::HashMap;
 
 impl World {
@@ -26,7 +26,22 @@ impl World {
             self.tune(e, &mut i);
             out.push(i);
         }
+        self.nearest(&mut out);
         out
+    }
+    /// Mehr Dinge, als die Karte fasst: Die fernsten bleiben weg. Die Reihenfolge der übrigen ändert sich nicht.
+    fn nearest(&self, all: &mut Vec<Instance>) {
+        let most = MAX_INST as usize;
+        if all.len() <= most {
+            return;
+        }
+        // Gelände bleibt immer, sein Ursprung sagt nichts über seinen Abstand
+        let far = |i: &Instance| {
+            if i.flags & I_TERRAIN != 0 { 0.0 } else { i.xform.w_axis.truncate().distance_squared(self.cam.pos) }
+        };
+        let mut d: Vec<f32> = all.iter().map(far).collect();
+        let limit = *d.select_nth_unstable_by(most, f32::total_cmp).1;
+        all.retain(|i| far(i) < limit);
     }
     fn hidden(&self, e: &Entity) -> bool {
         !e.visible

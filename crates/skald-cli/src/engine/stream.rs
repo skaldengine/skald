@@ -1,25 +1,58 @@
 //! Szenenwechsel: mit Schnitt und kurzem Warten, oder nahtlos in eine Szene, die schon bereitliegt.
 use super::{Engine, detail::Gaze};
 use anyhow::Result;
+use skald_core::assets::Needs;
 use skald_gpu::Swapchain;
 use skald_render::View;
 use std::time::{Duration, Instant};
 
 impl Engine {
+    /// Was die Szene, ihre Zonen und die nächste Szene brauchen, neu zusammenstellen, wenn sich daran etwas ändert.
+    fn follow_needs(&mut self) {
+        if let Some(w) = self.game.water_ahead() {
+            self.r.expect_water(&w);
+        }
+        let w = self.game.world.borrow();
+        let key = (w.zone_key(), self.game.upcoming().is_some());
+        if key == self.key {
+            return;
+        }
+        self.key = key;
+        let (mut need, mut next) = w.zone_needs();
+        need.add(&self.base);
+        if let (Some(n), Some(name)) = (self.game.upcoming(), self.game.preparing()) {
+            next.add(n);
+            self.ahead = Some((name.into(), n.clone()));
+        }
+        self.stock.enter(need, next);
+        // Die Kamera ist zu etwas gesprungen, das noch nicht da ist: lieber kurz warten als Löcher zeigen
+        if self.gentle && w.cut && self.stock.lacks(&self.r) {
+            self.waiting = Some(Instant::now());
+            self.stock.calm(false);
+        }
+    }
+    /// Die Szene hat neue Dateien oder ist eine andere
+    pub(super) fn renew_needs(&mut self, base: Needs) {
+        self.base = base;
+        self.key = Default::default();
+        self.follow_needs();
+    }
     /// Hat die Szene gewechselt, alles nachziehen, was auf der Karte liegt. Angekündigtes schon einmal holen.
     pub(super) fn follow_scene(&mut self) -> Result<()> {
-        if let Some(n) = self.game.upcoming() {
-            self.stock.announce(n);
-        }
         let (now, moved) = {
             let mut w = self.game.world.borrow_mut();
             (w.scene_name.clone(), w.moved.take())
         };
         if now == self.scene && moved.is_none() {
+            self.follow_needs();
             return Ok(());
         }
+        let base = match self.ahead.take().filter(|a| a.0 == now) {
+            Some((_, n)) => n,
+            None => self.a.needs(Some(&now))?,
+        };
         self.scene = now;
-        self.stock.enter(self.a.needs(Some(&self.scene))?);
+        self.renew_needs(base);
         self.waiting = Some(Instant::now());
         match &moved {
             Some(m) => {

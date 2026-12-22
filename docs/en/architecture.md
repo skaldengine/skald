@@ -107,6 +107,14 @@ Footsteps, falls and blade tips press stamps into the trail map. The terrain sha
 
 Terrain is an ordinary mesh that goes through the same cluster pipeline, drawn with a material whose `special` is `terrain`. It mixes fresh snow, packed snow, one ground layer and rock on steep slopes, controlled by vertex colours, and can show real depth through parallax mapping. Tracks press the mesh down only if its first material is called `terrain`. Beside the mesh there is a height map, which is what characters walk on. A game without one has flat ground at height 0.
 
+## Streaming
+
+While the game runs, one thread fetches models and textures, one at a time and in pieces of at most 8 MB per frame. The game only hooks in what is complete. Texture files store each mip separately, so a coarse version costs only its own bytes. Every twelve frames the engine has looked at all things once and knows for each texture set how many texels can be seen. Sets that are too coarse are fetched again, the worst first, sets that have been finer than necessary for six seconds are replaced by smaller ones.
+
+[Zones](scene-format.md#zone-parts-of-a-large-world) and prepared scenes are built on threads of their own. A zone enters the world a fixed number of frames after it was called, 200 things per frame, so that a recording plays the same way every time.
+
+A seamless scene change moves the coordinates of everything that lasts from frame to frame: camera history, snow tracks, waves, cloth, footprints, particles. The shaders subtract the sum of these moves before they sample world-space textures and noise.
+
 ## The simulation
 
 One simulation step runs in this order: waiting script coroutines, the script's `tick`, characters with movement and animation, loose bodies, attached objects, blade hits, particles. Then the events of that step are delivered to the script and its `draw` builds the interface.

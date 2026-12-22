@@ -59,15 +59,13 @@ impl Stock {
     pub fn calm(&self, on: bool) {
         self.supply.calm(on);
     }
-    /// Angekündigte Szene schon einmal holen
-    pub fn announce(&mut self, n: &Needs) {
-        if self.next != *n {
-            self.next = n.clone();
-        }
+    /// `need` gehört jetzt auf die Karte, `next` schon einmal, sobald sonst nichts fehlt
+    pub fn enter(&mut self, need: Needs, next: Needs) {
+        (self.need, self.next) = (need, next);
     }
-    pub fn enter(&mut self, need: Needs) {
-        self.need = need;
-        self.next = Needs::default();
+    /// Fehlt ein Modell oder eine Textur ganz?
+    pub fn lacks(&self, r: &Renderer) -> bool {
+        !self.meshes(r, &self.need).is_empty() || !self.sets(r, &self.need).is_empty()
     }
 
     /// Fehlende Netze, dann Texturen in der Größe, die dieser Blick braucht. `true`, wenn alles da ist.

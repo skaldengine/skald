@@ -12,6 +12,12 @@ pub struct Needs {
     pub sets: BTreeSet<String>,
 }
 
+impl Needs {
+    pub fn add(&mut self, n: &Self) {
+        self.models.extend(n.models.iter().cloned());
+        self.sets.extend(n.sets.iter().cloned());
+    }
+}
 /// Textursätze, die ein Material benutzt
 fn layers(m: &MaterialDesc) -> impl Iterator<Item = &String> {
     std::iter::once(&m.a).chain(&m.b).chain(&m.c).map(|l| &l.set)
@@ -83,11 +89,19 @@ impl Assets {
     }
     /// Dasselbe mit anderen Materialien als denen aus der Datei
     pub fn needs_with(&self, scene: Option<&str>, mats: &[(String, MaterialDesc)]) -> Result<Needs> {
+        if let Some(scene) = scene.filter(|_| self.info.load == Load::Scene) {
+            return self.of_scene(scene, mats);
+        }
         let mut sets = base_sets(mats);
-        let Some(scene) = scene.filter(|_| self.info.load == Load::Scene) else {
-            sets.extend(mats.iter().flat_map(|(_, m)| layers(m)).cloned());
-            return Ok(Needs { models: self.all_models()?, sets });
-        };
+        sets.extend(mats.iter().flat_map(|(_, m)| layers(m)).cloned());
+        Ok(Needs { models: self.all_models()?, sets })
+    }
+    /// Nur diese Szene, auch wenn das Spiel alles auf einmal lädt
+    pub fn needs_of(&self, scene: &str) -> Result<Needs> {
+        self.of_scene(scene, &self.materials()?)
+    }
+    fn of_scene(&self, scene: &str, mats: &[(String, MaterialDesc)]) -> Result<Needs> {
+        let mut sets = base_sets(mats);
         let (models, used) = self.scene_needs(scene, mats)?;
         sets.extend(mats.iter().filter(|m| used.contains(&m.0)).flat_map(|(_, m)| layers(m)).cloned());
         Ok(Needs { models, sets })

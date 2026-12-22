@@ -6,15 +6,18 @@ mod entity;
 mod event;
 mod instances;
 mod lights;
+mod plot;
 mod query;
 mod seam;
 mod spawn;
 mod view;
+mod zone;
 
 pub use character::{Attack, Char, CharDesc, Look, WeaponDesc};
 pub use entity::{Attach, AttachTo, Body, Entity};
 pub use event::{AudioCmd, Event};
 pub use seam::{Goto, Moved, Seam};
+pub use zone::Zone;
 
 use crate::{assets::Height, fx::Fx, input::Input, phys::Phys, scene::Rng, scene::SceneDesc, ui::Ui};
 use character::Kind;
@@ -42,6 +45,10 @@ pub struct World {
     pub audio: Vec<AudioCmd>,
     pub stamps: Vec<Stamp>,
     pub water: Arc<WaterSet>,
+    pub zones: Vec<Zone>,
+    flood: Option<zone::Flood>,
+    /// Wo die Kamera war, als zuletzt nach den Zonen gesehen wurde
+    eye: glam::Vec3,
     /// Störungen des Wassers: x, z, Radius, Stärke
     pub drops: Vec<[f32; 4]>,
     pub events: Vec<Event>,

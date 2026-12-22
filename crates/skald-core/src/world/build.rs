@@ -23,6 +23,16 @@ impl World {
         for n in a.characters()? {
             w.load_char(a, &n)?;
         }
+        w.furnish_scene(a)?;
+        w.plan_zones();
+        w.tend_zones(a, true)?;
+        w.phys.step(1.0 / 60.0, |_, _, _| {});
+        Ok(w)
+    }
+    /// Alles aufstellen, was in der Szene steht
+    pub(super) fn furnish_scene(&mut self, a: &Assets) -> Result<()> {
+        let name = self.scene_name.clone();
+        let w = self;
         if let Some(h) = &w.height {
             w.phys.terrain(h, 60.0);
         }
@@ -33,11 +43,10 @@ impl World {
         for s in w.scene.scatter.clone() {
             w.scatter(a, &s)?;
         }
-        w.phys.step(1.0 / 60.0, |_, _, _| {});
-        Ok(w)
+        Ok(())
     }
     /// Die Welt vor dem ersten Ding
-    fn empty(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Self> {
+    pub(super) fn empty(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Self> {
         let height = match scene.height.as_deref() {
             Some("") => None,
             Some(n) => Some(a.height_map(n).with_context(|| format!("scenes/{name}.toml, height"))?),
@@ -60,6 +69,9 @@ impl World {
             audio: vec![],
             stamps: vec![],
             water: Arc::new(WaterSet::new(&scene.water)),
+            zones: vec![],
+            flood: None,
+            eye: scene.camera.pos,
             drops: vec![],
             events: vec![],
             input: Input::default(),

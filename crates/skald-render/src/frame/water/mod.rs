@@ -1,4 +1,5 @@
 //! Wasser im Bild: Wellen, Strömung um Hindernisse, Ringe und zuletzt die Oberfläche selbst.
+mod bed;
 mod lake;
 mod rings;
 mod river;
@@ -8,10 +9,12 @@ mod waves;
 use super::{Ctx, fog::Fog};
 use crate::{WaterSet, gpu_types::FrameGpu};
 use anyhow::Result;
+use bed::Bed;
 use bytemuck::{Pod, Zeroable};
-use lake::Lake;
-use skald_gpu::{Cmd, Gpu, Pipelines};
-use std::sync::Arc;
+use glam::Vec2;
+use lake::{Fields, Lake};
+use skald_gpu::{Cmd, Gpu, Loader, Pipelines};
+use std::{sync::Arc, thread::JoinHandle};
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -36,6 +39,10 @@ pub struct Water {
     river: river::River,
     surface: surface::Surface,
     lake: Option<Lake>,
+    /// Das Wasser der nächsten Szene, schon unterwegs
+    coming: Option<(Arc<WaterSet>, JoinHandle<Result<Bed>>)>,
+    /// Überholtes: Was diese noch anlegen, geht gleich wieder
+    stale: Vec<JoinHandle<Result<Bed>>>,
 }
 impl Water {
     pub fn new(pl: &mut Pipelines) -> Self {
@@ -45,17 +52,48 @@ impl Water {
             river: river::River::new(pl),
             surface: surface::Surface::new(pl),
             lake: None,
+            coming: None,
+            stale: vec![],
         }
     }
 
     /// Netze, Wellenfelder und Karte für die Gewässer der Szene. Nur bei Änderungen gibt es etwas zu tun.
-    pub fn prepare(&mut self, gpu: &Gpu, set: &Arc<WaterSet>) -> Result<()> {
+    pub fn prepare(&mut self, gpu: &Arc<Gpu>, set: &Arc<WaterSet>) -> Result<()> {
+        for job in self.stale.extract_if(.., |j| j.is_finished()) {
+            if let Ok(Ok(bed)) = job.join() {
+                bed.free(gpu);
+            }
+        }
         if self.lake.as_ref().map_or(set.list.is_empty(), |w| Arc::ptr_eq(&w.set, set)) {
             return Ok(());
         }
-        let fields = self.lake.take().map(|w| w.free(gpu));
-        self.lake = Some(Lake::new(gpu, set, fields)?);
+        let bed = match self.coming.take_if(|c| Arc::ptr_eq(&c.0, set)) {
+            Some((_, job)) => job.join().map_err(|_| anyhow::anyhow!("preparing the water crashed"))??,
+            None => Bed::new(&mut Loader::new(gpu)?, set)?,
+        };
+        match &mut self.lake {
+            Some(l) => l.refill(gpu, bed),
+            None => self.lake = Some(Lake::new(bed, Fields::new(gpu)?)),
+        }
         Ok(())
+    }
+    /// Dieses Wasser gilt bald: schon einmal neben dem Spiel auf die Karte bringen.
+    pub fn expect(&mut self, gpu: &Arc<Gpu>, set: &Arc<WaterSet>) {
+        let known = |s: &Arc<WaterSet>| Arc::ptr_eq(s, set);
+        if self.lake.as_ref().is_some_and(|l| known(&l.set)) || self.coming.as_ref().is_some_and(|c| known(&c.0)) {
+            return;
+        }
+        let (gpu, for_it) = (gpu.clone(), set.clone());
+        let work = move || {
+            let mut l = Loader::new(&gpu)?;
+            l.calm = true;
+            Bed::new(&mut l, &for_it)
+        };
+        let old = self.coming.replace((set.clone(), std::thread::spawn(work)));
+        self.stale.extend(old.map(|o| o.1));
+    }
+    pub fn shift(&mut self, by: Vec2) {
+        self.lake.iter_mut().for_each(|l| l.shift(by));
     }
     /// Die Gewässer der Szene, falls sie welche hat
     fn wet(&self) -> Option<&Lake> {

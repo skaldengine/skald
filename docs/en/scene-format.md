@@ -15,7 +15,7 @@ Animation clips and cutscenes have their own pages: [Animation](animation.md), [
 | `fps` | integer | 60 | Frame rate the engine aims for |
 | `gpu_budget_ms` | number | 0 | GPU time per frame that the automatic resolution aims for. 0 means 90 % of a frame at `fps`. |
 | `preload` | list of strings | `[]` | Models that only scripts spawn. Models named in scenes and characters load by themselves. |
-| `load` | string | `"all"` | `"all"` keeps the models and textures of every scene in graphics memory, scene changes are immediate. `"scene"` keeps only what the current scene needs, for games whose scenes do not fit together. A scene change then drops what is no longer needed and loads the rest while the picture is black, usually a few seconds. |
+| `load` | string | `"all"` | `"all"` keeps the models and textures of every scene in graphics memory, scene changes are immediate. `"scene"` keeps only what the current scene needs, for games whose scenes do not fit together. A scene change then loads what is missing while the picture is black, usually one or two seconds, or without any break if the script [prepared it](scripting.md#scene-changes). |
 | `height` | string | `"terrain.hgt"` | [Height map](architecture.md#height-map), used by every scene that does not name its own. `""` means none: flat ground at height 0. |
 
 ## Where files are found
@@ -235,6 +235,39 @@ align = 0.3
 wind = true
 collide = 0.3
 ```
+
+### `[[zone]]`: parts of a large world
+
+A world that is too large for one scene is a main scene with zones. Each zone is a scene file of its own. It is built in the background when the camera comes near, and it leaves again when the camera is far away. Nothing stops for it.
+
+```toml
+height = ""                     # the ground comes from the zones
+
+[[zone]]
+scene = "village"               # scenes/village.toml
+pos = [480, 0, -240]            # its origin goes here
+size = [240, 240]               # edges in x and z, around pos
+near = 200
+stand_in = "village_far"        # coarse model for the distance
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `scene` | required | A file in `scenes/`. The same file may be used by several zones if nothing in it has a name. |
+| `pos` | `[0, 0, 0]` | |
+| `size` | required | |
+| `near` | 150 | The zone comes when the camera is closer to its edge than this, in metres. It goes at 1.2 times the distance plus 20 m. |
+| `stand_in` | `""` | A model that stands at `pos` while the zone is away, without shadow. Include it in the rough shape of the ground. |
+
+A zone brings its entities, scatter, lights, fire, water, mist and height map. Its `env`, `camera` and `script` count only when it is started as a scene of its own, for example with `skald dev --headless --scene village` while you build it. It does not need a script. A zone without `height` stands on the ground of the main scene. Where height maps overlap, the one of the later zone counts. Names have to be unique in the whole world, and a zone cannot contain zones.
+
+A zone always comes back as its file describes it. What the player changed there belongs in [`store`](scripting.md#store): react to the event [`zone`](scripting.md#events) and put it in order.
+
+- A zone needs two and a half seconds to appear. Choose `near` larger than the way a character can run in that time.
+- After a cut, or when the camera jumps more than 25 m, everything near is there at once. The picture waits if it has to.
+- Zones around the camera of the scene file exist before the script starts, so `world:find` works at the top of the script. All others only after their event.
+- Use [`load = "scene"`](#gametoml). With `"all"`, models and textures of every zone are in memory from the start.
+- Keep the world within about 4 km of the origin. Beyond that, positions get coarse.
 
 ## Materials
 

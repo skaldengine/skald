@@ -72,6 +72,7 @@ impl Passes {
     /// Spuren im Schnee ziehen mit um, siehe [`Renderer::shift`]
     pub fn shift(&mut self, by: Vec3) {
         self.tracks.center += Vec2::new(by.x, by.z);
+        self.water.shift(Vec2::new(by.x, by.z));
     }
 }
 

@@ -5,10 +5,32 @@ use serde::Serialize;
 /// Was in einem Schritt passiert ist. Skripte reagieren darauf.
 #[derive(Clone, Debug)]
 pub enum Event {
-    Anim { entity: u32, name: String, value: f32 },
-    Done { entity: u32, clip: String },
-    Hit { entity: u32, target: u32, key: u32, pos: Vec3, dir: Vec3 },
-    Step { entity: u32, pos: Vec3, force: f32 },
+    Anim {
+        entity: u32,
+        name: String,
+        value: f32,
+    },
+    Done {
+        entity: u32,
+        clip: String,
+    },
+    Hit {
+        entity: u32,
+        target: u32,
+        key: u32,
+        pos: Vec3,
+        dir: Vec3,
+    },
+    Step {
+        entity: u32,
+        pos: Vec3,
+        force: f32,
+    },
+    /// Eine Zone ist jetzt da oder geht gerade
+    Zone {
+        name: String,
+        here: bool,
+    },
 }
 
 #[derive(Clone, Debug, Serialize)]

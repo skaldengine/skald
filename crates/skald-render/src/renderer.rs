@@ -1,6 +1,6 @@
 //! Der Renderer von außen: anlegen, ein Bild rendern, es auslesen.
 use crate::{
-    View,
+    View, WaterSet,
     frame::{Inner, Last, Passes, Targets, inner},
     res::Resources,
 };
@@ -119,6 +119,10 @@ impl Renderer {
         self.passes.shift(by);
         self.res.shift_skinned(by);
     }
+    /// Diese Gewässer gelten bald, siehe `View::water`
+    pub fn expect_water(&mut self, set: &Arc<WaterSet>) {
+        self.passes.water.expect(&self.gpu, set);
+    }
     /// Neue Szene mit einem Schnitt
     pub fn restart(&mut self) {
         self.origin = Vec3::ZERO;
@@ -137,7 +141,7 @@ impl Renderer {
     /// `live`: Das Spiel läuft, eine neue Renderauflösung darf ein paar Bilder später kommen, statt dieses aufzuhalten.
     fn resize(&mut self, out: [u32; 2], wet: bool, live: bool) -> Result<()> {
         let res = inner(out, self.quality.scale);
-        let Some(t) = self.t.as_mut().filter(|t| t.suits(out, wet)) else {
+        let Some(t) = self.t.as_mut().filter(|t| t.out == out) else {
             self.gpu.wait_idle();
             self.t.take().into_iter().for_each(|t| t.free(&self.gpu));
             self.reset_next = 1;
@@ -146,14 +150,16 @@ impl Renderer {
         };
         if let Some(job) = self.coming.take_if(|j| !live || j.is_finished()) {
             let new = job.join().map_err(|_| anyhow::anyhow!("changing the resolution crashed"))??;
-            if new.res == res && new.water.is_some() == wet {
+            if new.res == res && (new.water.is_some() || !wet) {
                 t.swap(&self.gpu, new);
                 self.reset_next = if self.reset_next == 1 { 1 } else { 2 };
             } else {
                 new.free(&self.gpu);
             }
         }
-        if t.res == res || self.coming.is_some() {
+        // Einmal nass, bleibt der Platz dafür: Die nächste Szene hat meist auch Wasser
+        let wet = wet || t.water.is_some();
+        if t.res == res && t.water.is_some() == wet || self.coming.is_some() {
             return Ok(());
         }
         if live {

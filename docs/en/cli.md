@@ -67,7 +67,8 @@ Play as players see it. No reloading, no developer keys except the overlay.
 | `--fullscreen` | off | |
 | `--no-vsync` | off | |
 | `--mute` | off | No sound |
-| `--bench SECONDS` | | Measure that long, print frame rate, 1 % low, CPU and GPU time and render scale as JSON, then quit. Use it with `--no-vsync`. |
+| `--bot NAME` | | Let a bot from `bots/` play. Its scene is used unless `--scene` names another. |
+| `--bench SECONDS` | | Measure that long, print the result as JSON, then quit: frame rate, 1 % low, CPU and GPU time, render scale, and the slowest frames with what they spent their time on. Use it with `--no-vsync`. |
 
 ### `skald dev`
 

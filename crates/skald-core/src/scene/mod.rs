@@ -7,6 +7,7 @@ mod light;
 mod random;
 mod scatter;
 mod surface;
+mod zone;
 
 pub use camera::CamDesc;
 pub use cutscene::{CutAnim, CutDesc, CutLine, CutSound, FlyKey, Point, ShotDesc};
@@ -15,6 +16,7 @@ pub use light::{FireDesc, LightDesc, MistDesc};
 pub use random::Rng;
 pub use scatter::{Placed, ScatterDesc};
 pub use surface::Surface;
+pub use zone::ZoneDesc;
 
 use crate::assets::Assets;
 use anyhow::{Result, ensure};
@@ -33,6 +35,8 @@ pub struct SceneDesc {
     pub fire: Option<FireDesc>,
     pub water: Vec<WaterDesc>,
     pub mist: Vec<MistDesc>,
+    /// Teile einer großen Welt, die mit der Kamera kommen und gehen
+    pub zone: Vec<ZoneDesc>,
     /// Luau-Datei, die diese Szene steuert
     pub script: Option<String>,
     /// Eigene Höhenkarte statt der aus game.toml
@@ -70,6 +74,7 @@ impl SceneDesc {
                 e.name
             );
         }
+        s.check_zones(a, name)?;
         Ok(s)
     }
     pub fn models(&self) -> impl Iterator<Item = &String> {
@@ -78,5 +83,6 @@ impl SceneDesc {
             .map(|e| &e.model)
             .filter(|m| !m.is_empty())
             .chain(self.scatter.iter().flat_map(|s| &s.models))
+            .chain(self.zone.iter().map(|z| &z.stand_in).filter(|m| !m.is_empty()))
     }
 }

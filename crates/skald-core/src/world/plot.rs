@@ -1,0 +1,125 @@
+//! Eine Zone, wie sie neben dem Spiel entsteht, und wie sie Stück für Stück in die Welt kommt.
+use super::{Entity, World, character::Kind};
+use crate::{
+    assets::{Assets, Height, Needs},
+    phys::Solid,
+    scene::{SceneDesc, ZoneDesc},
+};
+use anyhow::{Context, Result};
+use glam::Vec3;
+use std::{
+    collections::{HashMap, HashSet, VecDeque},
+    sync::{Arc, OnceLock},
+    thread::JoinHandle,
+};
+
+/// Fertige Zone, noch nicht in der Welt
+pub(super) struct Plot {
+    things: VecDeque<(Entity, Option<Solid>)>,
+    /// Alte und neue Nummern
+    ids: HashMap<u32, u32>,
+    meshes: HashMap<String, rapier3d::prelude::TriMesh>,
+    pub scene: SceneDesc,
+    /// Eigene Höhenkarte, schon am richtigen Ort
+    pub height: Option<Height>,
+    by: Vec3,
+}
+/// Eine Zone im Bau
+pub(super) struct Job {
+    /// Steht fest, lange bevor die Zone fertig ist
+    pub need: Arc<OnceLock<Needs>>,
+    work: JoinHandle<Result<Plot>>,
+}
+impl Job {
+    pub fn begin(w: &World, a: &Assets, z: &ZoneDesc) -> Result<Self> {
+        let need = Arc::new(OnceLock::new());
+        let (a, z, told) = (a.clone(), z.clone(), need.clone());
+        let (chars, land) = (w.chars.clone(), w.height.clone());
+        let work = move || {
+            let _ = told.set(a.needs_of(&z.scene)?);
+            Plot::new(&a, &z, chars, land.as_deref())
+        };
+        let work = std::thread::Builder::new().name("zone".into()).stack_size(8 << 20).spawn(work)?;
+        Ok(Self { need, work })
+    }
+    pub fn finish(self, z: &ZoneDesc) -> Result<Plot> {
+        let r = self.work.join().unwrap_or_else(|_| anyhow::bail!("building it crashed"));
+        r.with_context(|| format!("zone '{}'", z.scene))
+    }
+}
+impl Plot {
+    fn new(a: &Assets, z: &ZoneDesc, chars: HashMap<String, Kind>, land: Option<&Height>) -> Result<Self> {
+        let desc = SceneDesc::load(a, &z.scene)?;
+        let own = desc.height.is_some();
+        let mut w = World::empty(a, &z.scene, desc, 7)?;
+        if !own {
+            w.height = land.map(|h| Arc::new(h.moved(-z.pos)));
+        }
+        w.chars = chars;
+        w.furnish_scene(a)?;
+        let height = w.height.take().filter(|_| own).map(|h| h.moved(z.pos));
+        let all = std::mem::take(&mut w.entities);
+        let things = all.into_iter().map(|e| (w.phys.solid_of(e.id), e)).map(|(s, e)| (e, s)).collect();
+        let mut scene = std::mem::take(&mut w.scene);
+        scene.moved(z.pos);
+        Ok(Self { things, ids: HashMap::new(), meshes: std::mem::take(&mut w.phys.meshes), scene, height, by: z.pos })
+    }
+    /// Die nächsten `n` Dinge hinstellen. `true`, wenn alle stehen.
+    pub fn settle(&mut self, w: &mut World, n: usize) -> Result<bool> {
+        for (k, m) in self.meshes.drain() {
+            w.phys.meshes.entry(k).or_insert(m);
+        }
+        for _ in 0..n {
+            let Some((e, solid)) = self.things.pop_front() else { break };
+            self.stand(w, e, solid)?;
+        }
+        Ok(self.things.is_empty())
+    }
+    fn stand(&mut self, w: &mut World, mut e: Entity, solid: Option<Solid>) -> Result<()> {
+        let id = w.new_id();
+        self.ids.insert(e.id, id);
+        e.id = id;
+        e.pos += self.by;
+        e.prev = e.xform();
+        if let Some(c) = &mut e.char {
+            c.shift(self.by);
+        }
+        if let Some(a) = &mut e.attach {
+            a.parent = self.ids.get(&a.parent).copied().unwrap_or(0);
+        }
+        if let Some(b) = &mut e.body {
+            b.at.0 += self.by;
+            match solid {
+                Some(s) => w.phys.put_solid(id, s, self.by),
+                None if b.on && b.mass > 0.0 => w.phys.dynamic(id, &b.desc, e.pos, e.rot, e.scale, b.mass)?,
+                None => {}
+            }
+        }
+        w.entities.push(e);
+        Ok(())
+    }
+    pub fn ids(self) -> Vec<u32> {
+        self.ids.into_values().collect()
+    }
+}
+impl SceneDesc {
+    /// Lichter, Wasser und Schwaden an einen anderen Ort
+    fn moved(&mut self, by: Vec3) {
+        self.light.iter_mut().for_each(|l| l.pos += by);
+        self.fire.iter_mut().for_each(|f| f.pos += by);
+        self.mist.iter_mut().for_each(|m| m.pos += by);
+        for w in &mut self.water {
+            w.pos += by;
+            w.path.iter_mut().for_each(|p| (p[0], p[1], p[2]) = (p[0] + by.x, p[1] + by.y, p[2] + by.z));
+        }
+    }
+}
+impl World {
+    /// Viele Dinge auf einmal entfernen, samt dem, was an ihnen hängt
+    pub(super) fn remove_all(&mut self, ids: &[u32]) {
+        let gone: HashSet<u32> = ids.iter().copied().collect();
+        ids.iter().for_each(|id| self.phys.remove(*id));
+        self.fx.emitters.retain(|e| e.follow.is_none_or(|f| !gone.contains(&f)) && !gone.contains(&e.id));
+        self.entities.retain(|e| !gone.contains(&e.id) && e.attach.as_ref().is_none_or(|a| !gone.contains(&a.parent)));
+    }
+}

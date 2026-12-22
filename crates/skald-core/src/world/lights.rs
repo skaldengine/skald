@@ -20,7 +20,7 @@ impl World {
             let flicker = 1.0 + l.flicker * ((t * 11.0 + k).sin() * 0.6 + (t * 23.0 + k * 2.0).sin() * 0.4);
             light(pos, l.color, l.power * flicker, l.radius, l.range)
         };
-        lights.extend(self.scene.light.iter().map(|l| lamp(l, l.pos, l.pos.x)));
+        lights.extend(self.places().flat_map(|s| &s.light).map(|l| lamp(l, l.pos, l.pos.x)));
         lights.extend(self.fx.lights().into_iter().map(|(p, c, power, range)| light(p, c, power, 0.15, range)));
         for e in self.entities.iter().filter(|e| e.visible) {
             if let Some(l) = e.light.as_ref().filter(|l| l.power > 0.0) {
@@ -36,7 +36,7 @@ impl World {
             .iter()
             .filter(|e| e.visible)
             .filter_map(|e| e.fire.map(|f| (FireDesc { pos: e.pos + e.rot * f.pos, ..f }, e.id as f32)));
-        let all = self.scene.fire.iter().map(|f| (*f, 0.0)).chain(carried);
+        let all = self.places().filter_map(|s| s.fire).map(|f| (f, 0.0)).chain(carried);
         all.filter(|(f, _)| f.power > 0.0 && f.scale > 0.0)
     }
 }

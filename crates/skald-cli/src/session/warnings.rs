@@ -11,7 +11,7 @@ pub fn warnings(s: &Session, gpu: f32) -> Vec<String> {
     }
     let n = s.e.game.world.borrow().entities.iter().filter(|e| !e.model.is_empty() && e.visible).count();
     if n > MAX_INST as usize {
-        w.push(format!("The scene has {n} visible entities, only {MAX_INST} are drawn. Lower 'count' in [[scatter]]"));
+        w.push(format!("The scene has {n} visible entities, only the nearest {MAX_INST} are drawn. Lower 'count' or set 'far' in [[scatter]]"));
     }
     let (u, t) = s.e.gpu.memory();
     if u as f64 > t as f64 * 0.85 {

@@ -4,7 +4,10 @@ mod attack;
 mod traces;
 mod walk;
 
-use crate::{input::Input, world::World};
+use crate::{
+    input::Input,
+    world::{Event, World},
+};
 use glam::Vec3;
 
 impl World {
@@ -21,7 +24,8 @@ impl World {
         };
         self.dt = real * self.time_scale * k;
         self.time += self.dt;
-        self.events.clear();
+        // Zonen, die mit der Szene kamen, hat das Skript noch nicht gemeldet bekommen
+        self.events.retain(|e| matches!(e, Event::Zone { .. }));
         self.stamps.clear();
         self.drops.clear();
         self.cut = false;

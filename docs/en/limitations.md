@@ -16,10 +16,12 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 ## World
 
-- What a scene needs has to fit into graphics memory at once. Games either load all scenes at the start or [scene by scene](scene-format.md#gametoml), nothing is streamed while a scene runs.
+- Models have to fit into graphics memory for the current scene and its nearby [zones](scene-format.md#zone-parts-of-a-large-world). Only textures are streamed by size.
+- Worlds reach about 4 km from the origin.
+- A zone forgets what happened in it when it leaves, unless the script writes it into `store`.
 - Characters stand on the terrain only. They cannot climb onto colliders, stairs or platforms.
 - Loose bodies collide with the terrain only within about 60 m of the origin.
-- At most 32,768 instances per scene. The rest is not drawn, `skald perf` warns about it.
+- At most 32,768 instances at once. The farthest ones are left out, `skald perf` warns about it.
 - No glass and no blending. Leaves can be cut out of a texture with [`cutout`](scene-format.md#materials), water is a thing of its own.
 - Water flows around obstacles, but its level is fixed: it does not fill or run off, and characters wade but do not swim. The camera can go under water, but the light there is simple. The current is computed for rivers within about 20 m of the view, further away it follows the path.
 - No spot lights.

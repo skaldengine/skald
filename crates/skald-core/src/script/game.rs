@@ -8,6 +8,7 @@ use crate::{
 };
 use anyhow::{Context, Result};
 use serde_json::{Map, Value};
+use skald_render::WaterSet;
 use std::{
     cell::RefCell,
     rc::Rc,
@@ -35,22 +36,30 @@ pub struct Game {
 /// Die nächste Welt, die neben dem Spiel entsteht
 struct Next {
     scene: String,
-    /// Steht fest, lange bevor die Welt fertig ist
-    need: Arc<OnceLock<Needs>>,
+    ahead: Arc<Ahead>,
     job: JoinHandle<Result<World>>,
+}
+/// Was die Karte schon vor dem Wechsel haben sollte
+#[derive(Default)]
+struct Ahead {
+    /// Steht fest, lange bevor die Welt fertig ist
+    need: OnceLock<Needs>,
+    water: OnceLock<Arc<WaterSet>>,
 }
 impl Next {
     fn begin(a: &Assets, scene: String, seed: u64) -> Result<Self> {
         a.text(&format!("scenes/{scene}.toml")).with_context(|| format!("world:prepare(\"{scene}\")"))?;
         let (a, s) = (a.clone(), scene.clone());
-        let need = Arc::new(OnceLock::new());
-        let told = need.clone();
+        let ahead = Arc::new(Ahead::default());
+        let told = ahead.clone();
         let job = std::thread::Builder::new().name("next scene".into()).stack_size(8 << 20);
         let work = move || {
-            let _ = told.set(a.needs(Some(&s))?);
-            build(&a, &s, seed)
+            let _ = told.need.set(a.needs(Some(&s))?);
+            let w = build(&a, &s, seed)?;
+            let _ = told.water.set(w.water.clone());
+            Ok(w)
         };
-        Ok(Self { scene, need, job: job.spawn(work)? })
+        Ok(Self { scene, ahead, job: job.spawn(work)? })
     }
 }
 impl Game {
@@ -99,6 +108,8 @@ impl Game {
         }
         self.script.tick(&self.world)?;
         self.world.borrow_mut().step();
+        let jump = self.world.borrow().cut;
+        self.world.borrow_mut().tend_zones(a, jump)?;
         self.script.after(&self.world)?;
         let (next, goto) = {
             let mut w = self.world.borrow_mut();
@@ -115,7 +126,12 @@ impl Game {
     }
     /// Was die angekündigte Szene auf der Karte braucht, sobald es feststeht
     pub fn upcoming(&self) -> Option<&Needs> {
-        self.next.as_ref()?.need.get()
+        self.next.as_ref()?.ahead.need.get()
+    }
+    /// Gewässer, die gleich gelten: die der angekündigten Szene oder die einer neuen Zone
+    pub fn water_ahead(&self) -> Option<Arc<WaterSet>> {
+        let next = self.next.as_ref().and_then(|n| n.ahead.water.get().cloned());
+        next.or_else(|| self.world.borrow().water_ahead().cloned())
     }
     /// Szene wechseln, der Spielstand kommt mit.
     fn enter(&mut self, a: &Assets, g: Goto) -> Result<()> {
@@ -150,5 +166,7 @@ fn run(a: &Assets, w: World) -> Result<(Shared, Script)> {
     let file = w.scene.script.clone().unwrap_or_else(|| format!("scripts/{}.luau", w.scene_name));
     let w = Rc::new(RefCell::new(w));
     let s = Script::new(a, &w, &file)?;
+    // `start()` darf die Kamera anderswohin gesetzt haben
+    w.borrow_mut().tend_zones(a, true)?;
     Ok((w, s))
 }

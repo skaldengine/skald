@@ -47,6 +47,7 @@ end)
 | `done` | `who, clip` | A clip has ended |
 | `hit` | `who, target, key, pos, dir` | A blade touches a character. `key` is what `attack` returned. |
 | `step` | `who, pos, force` | A foot touches the ground |
+| `zone` | `name, here` | A [zone](scene-format.md#zone-parts-of-a-large-world) is complete (`here` = true) or about to leave (false) |
 
 The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `skipped`, `quest` and `quest_done`.
 
@@ -94,11 +95,39 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `world:water(x, z)` | `{ y, depth, flow }`: water level, depth in metres and current as a vector. nil where there is no water |
 | `world:ripple(pos, size, power)` | Ring of waves on the water, `size` = radius of the impact in metres (0.3), `power` = 1 for a thrown stone. Characters, footsteps and bodies make their own |
 | `world:ray(from, dir, max)` | First hit as `{ pos, normal, dist, entity }` or nil. `entity` is nil for terrain. Characters are not hit. |
-| `world:load(scene)` | Load a scene immediately |
+| `world:load(scene, options)` | Change to another scene, see [below](#scene-changes) |
+| `world:prepare(scene)` | Build a scene in the background and fetch its models and textures |
+| `world.arrival` | After a seamless change what the last scene passed on, otherwise nil |
+| `world:zone(name)` | Is this [zone](scene-format.md#zone-parts-of-a-large-world) complete? |
 | `world:quit()` | End the game |
 | `world:random(a, b)` | Same as `rand` |
 
 A model that no scene mentions has to be listed under `preload` in `game.toml` before a script can spawn it. If the game loads per scene (`load = "scene"`), list it under `preload` in the scene file, characters and materials too.
+
+### Scene changes
+
+`world:load("cave")` is a cut: the new scene begins from its file, only `store` comes along. Call `world:prepare("cave")` some seconds earlier and there is no waiting.
+
+With a second argument the change is seamless. The player walks from one scene into the next and sees nothing of it:
+
+```lua
+-- in the gorge, when the player enters the tunnel
+world:prepare("cave")
+
+-- in the middle of the tunnel, which exists in both scenes
+world:load("cave", {
+    shift = v3(-120, 4, 36),  -- what stood at p stands at p + shift in the new scene
+    carry = { "hero" },       -- entities that come along with pose, speed and cloak
+    data = { torch = true },  -- the new scene reads it as world.arrival
+})
+```
+
+- Both scenes contain the same piece of tunnel, long enough that neither end is in view. `shift` leads from one to the other. In x and z it has to be a multiple of 0.25 m, so that textures continue.
+- Each name in `carry` exists in both scenes and is the same character. What it holds comes along by itself.
+- Camera, fade, shaking, particles and sound carry on. Loops that the new scene does not name within a second fade out.
+- `env` changes at once. Give both scenes the same light and fog at the seam and move on from there with the script.
+- `world.arrival` is known when the script is read. In `start()`, leave position, camera and `world.fade` alone if it is set, but set the values of `skald/camera` such as `dist` as usual.
+- If the scene is not ready in time, the picture waits. The log says what was missing.
 
 ## Entities
 

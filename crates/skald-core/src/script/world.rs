@@ -64,6 +64,11 @@ impl UserData for WorldU {
             let seam = seam.map(|o| Seam { shift: o.shift, carry: o.carry, data: o.data });
             with(lua, |w| w.goto = Some(Goto { scene, seam }))
         });
+        // Ist diese Zone gerade da?
+        m.add_method("zone", |lua, _, n: String| {
+            let z = with(lua, |w| w.zones.iter().find(|z| z.desc.scene == n).map(|z| z.is_here()))?;
+            z.map_or_else(|| bad(format!("world:zone: this scene has no zone '{n}'")), Ok)
+        });
         m.add_method("quit", |lua, _, ()| with(lua, |w| w.quit = true));
         m.add_method("random", |lua, _, (a, b): (f32, f32)| with(lua, |w| w.rng.range(a, b)));
     }

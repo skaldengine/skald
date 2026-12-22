@@ -5,7 +5,7 @@ use super::{
     error::{clean, err},
     files::{self, Read},
 };
-use crate::assets::Assets;
+use crate::{assets::Assets, scene::SceneDesc};
 use anyhow::Result;
 use mlua::{Function, Lua, MultiValue, VmState};
 use std::{
@@ -41,7 +41,11 @@ impl Script {
         files::register(&lua, &a.game, &files)?;
         let clock = watch(&lua);
         lua.load(PRELUDE).set_name("=skald/prelude.luau").exec()?;
-        let src = a.text(file).map_err(err)?;
+        let src = match a.text(file) {
+            // Eine Zone braucht kein eigenes Skript, auch wenn man sie einzeln ansieht
+            Err(_) if SceneDesc::is_zone(a, &w.borrow().scene_name) => String::new(),
+            t => t.map_err(err)?,
+        };
         files.borrow_mut().push(a.game.join(file));
         lua.load(src).set_name(format!("={file}")).exec()?;
         let g = lua.globals();

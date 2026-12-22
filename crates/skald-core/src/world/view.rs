@@ -43,9 +43,8 @@ impl World {
         cam
     }
     fn mists(&self) -> Vec<MistGpu> {
-        self.scene
-            .mist
-            .iter()
+        self.places()
+            .flat_map(|s| &s.mist)
             .map(|m| MistGpu {
                 pos: m.pos.into(),
                 density: m.density,

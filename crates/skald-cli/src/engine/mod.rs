@@ -16,7 +16,13 @@ pub use slots::Slots;
 use crate::boot;
 use anyhow::Result;
 use detail::Gaze;
-use skald_core::{assets::Assets, audio::Audio, input::Input, script::Game, world::World};
+use skald_core::{
+    assets::{Assets, Needs},
+    audio::Audio,
+    input::Input,
+    script::Game,
+    world::World,
+};
 use skald_gpu::{Gpu, LOAD};
 use skald_render::{MaterialDesc, Renderer, Stamp};
 use std::{
@@ -32,6 +38,7 @@ pub struct Loaded {
     r: Renderer,
     world: World,
     stock: Stock,
+    base: Needs,
 }
 
 /// Ein Schritt von 1/60 s, in dem niemand etwas drückt
@@ -52,6 +59,12 @@ pub struct Engine {
     /// Szene, für die gerade alles auf der Karte liegt
     scene: String,
     pub stock: Stock,
+    /// Was die Szene ohne ihre Zonen braucht
+    base: Needs,
+    /// Was die angekündigte Szene braucht, damit der Wechsel nicht rechnen muss
+    ahead: Option<(String, Needs)>,
+    /// Stand der Zonen und der Ankündigung, für den `stock` gerade sorgt
+    key: (u64, bool),
     /// Seitdem wartet das Spiel auf seine neue Szene
     waiting: Option<Instant>,
     /// Im Fenster läuft das Laden nebenher weiter, sonst wartet der Schritt darauf
@@ -69,7 +82,8 @@ impl Engine {
         a.upload_basics(&mut r, &models)?;
         let scene = scene.unwrap_or(&a.info.start).to_string();
         let mut stock = Stock::new(gpu, &a)?;
-        stock.enter(a.needs(Some(&scene))?);
+        let base = a.needs(Some(&scene))?;
+        stock.enter(base.clone(), Needs::default());
         let world = {
             let (a, scene) = (a.clone(), scene.clone());
             let job = std::thread::Builder::new().name("world".into()).stack_size(8 << 20);
@@ -77,6 +91,9 @@ impl Engine {
         };
         stock.load_meshes(&mut r)?;
         let world = world.join().unwrap_or_else(|_| anyhow::bail!("building the world crashed"))?;
+        let (mut need, next) = world.zone_needs();
+        need.add(&base);
+        stock.enter(need, next);
         stock.load_sets(&mut r, &world, &Gaze::new(&world.cam, size[1]))?;
         LOAD.begin(4, 1);
         let (used, total) = gpu.memory();
@@ -86,11 +103,11 @@ impl Engine {
             used >> 20,
             total >> 20
         );
-        Ok(Loaded { a, r, world, stock })
+        Ok(Loaded { a, r, world, stock, base })
     }
     pub fn new(
         gpu: Arc<Gpu>,
-        Loaded { a, r, world, stock }: Loaded,
+        Loaded { a, r, world, stock, base }: Loaded,
         size: [u32; 2],
         store: serde_json::Map<String, serde_json::Value>,
     ) -> Result<Self> {
@@ -107,6 +124,9 @@ impl Engine {
             backlog: vec![],
             scene,
             stock,
+            base,
+            ahead: None,
+            key: Default::default(),
             waiting: None,
             gentle: false,
         })
@@ -139,7 +159,8 @@ impl Engine {
         self.game = g;
         self.waiting = None;
         self.slots.clear(&self.r);
-        self.stock.enter(self.a.needs(Some(&self.game.world.borrow().scene_name))?);
+        let base = self.a.needs(Some(&self.game.world.borrow().scene_name))?;
+        self.renew_needs(base);
         let gentle = std::mem::take(&mut self.gentle);
         let r = self.follow_scene();
         self.gentle = gentle;
@@ -164,7 +185,11 @@ impl Engine {
         }
         self.r.res.set_materials(m)?;
         self.stock.set_materials(m);
-        self.stock.enter(self.a.needs_with(Some(&self.scene), m)?);
+        let mut need = self.a.needs_with(Some(&self.scene), m)?;
+        for z in self.game.world.borrow().zones.iter().filter(|z| z.in_world()) {
+            need.add(&self.a.needs_with(Some(&z.desc.scene), m)?);
+        }
+        self.renew_needs(need);
         self.stock.fill_missing(&mut self.r)?;
         self.r.res.commit()
     }

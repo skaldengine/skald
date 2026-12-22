@@ -45,6 +45,10 @@ impl Script {
                 (t.set("who", h(entity)?)?, t.set("pos", V3(pos))?, t.set("force", force)?);
                 "step"
             }
+            Event::Zone { name, here } => {
+                (t.set("name", name)?, t.set("here", here)?);
+                "zone"
+            }
         };
         Ok((kind, t))
     }

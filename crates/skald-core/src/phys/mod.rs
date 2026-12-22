@@ -3,9 +3,11 @@ mod cast;
 mod float;
 mod segment;
 mod shape;
+mod solid;
 
 pub use cast::Hit;
 pub use segment::seg_seg;
+pub use solid::Solid;
 
 use crate::{assets::Height, scene::ColliderDesc};
 use anyhow::{Result, ensure};
@@ -139,7 +141,7 @@ mod tests {
     #[test]
     fn terrain_matches_height_map() {
         let n = 65;
-        let h = Height { n, min: -32.0, step: 1.0, y: (0..n * n).map(|k| (k / n) as f32 * 0.05).collect() };
+        let h = Height::new(n, -32.0, 1.0, (0..n * n).map(|k| (k / n) as f32 * 0.05).collect());
         let mut p = Phys::default();
         p.terrain(&h, 30.0);
         p.dynamic(
