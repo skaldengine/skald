@@ -237,8 +237,11 @@ impl Dev {
                 Kind::Model(n) if s.e.r.res.mesh_ids.contains_key(&n) => drop(std::thread::spawn(move || tx.send(Cooked::Model(n.clone(), c.mesh(&n).map(Box::new))))),
                 Kind::Set(n) if s.e.r.res.sets.contains_key(&n) => drop(std::thread::spawn(move || tx.send(Cooked::Set(n.clone(), c.set(&n).map(Box::new))))),
                 Kind::Model(_) | Kind::Set(_) => {
-                    // Noch unbenutzt: wird geladen, sobald eine Szene es braucht
+                    // Noch unbenutzt: wird geladen, sobald eine Szene es braucht. Vielleicht hat sie genau darauf gewartet
                     kinds.remove(&k);
+                    if s.banner.is_some() {
+                        kinds.insert(Kind::World);
+                    }
                     continue;
                 }
                 _ => continue,

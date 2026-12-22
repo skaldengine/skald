@@ -154,6 +154,7 @@ impl Img {
     }
     /// Verkleinern um einen ganzen Faktor, gemittelt.
     pub fn half(&self, k: u32) -> Self {
+        let k = k.max(1);
         let (w, h) = (self.w / k, self.h / k);
         let mut px = Vec::with_capacity((w * h * 4) as usize);
         for y in 0..h {
