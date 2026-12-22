@@ -40,17 +40,25 @@ Measured numbers for the demo scenes follow here.
 
 ## Quick start
 
-You need Windows, Rust 1.88 or newer, the [Slang](https://github.com/shader-slang/slang) compiler and a graphics card with Vulkan mesh shaders and ray queries.
+You need Windows, Rust 1.88 or newer, the C++ build tools of Visual Studio and a graphics card with Vulkan mesh shaders and ray queries.
 
-```sh
+```powershell
 git clone https://github.com/vibec-studios/skald
 cd skald
+powershell -ExecutionPolicy Bypass -File scripts/setup.ps1     # downloads the shader compiler
 cargo build --release
-target/release/skald play
-target/release/skald --game weltenflug play
+target/release/skald new mygame                                # a small playable game
+target/release/skald --game mygame play
 ```
 
-`slangc` is expected at `tools/slang/bin/slangc.exe`. The models, textures and sounds of the demos are not stored in Git. [Getting started](docs/en/getting-started.md) explains where they come from and how to create a game of your own.
+`skald new` generates its models and textures, so nothing else has to be downloaded. `skald --game mygame import model.glb` brings in your own glTF models.
+
+The two demos need models, textures and sounds that are too large for Git. [Getting started](docs/en/getting-started.md#assets-of-the-demo-games) explains where they come from. With them in place:
+
+```powershell
+target/release/skald play                       # Winterwacht
+target/release/skald --game weltenflug play     # Weltenflug
+```
 
 ## Working with an agent
 
@@ -77,7 +85,7 @@ Answers are JSON plus picture files. `skald mcp` offers the same commands as too
 
 | | |
 |---|---|
-| [Getting started](docs/en/getting-started.md) | Build, run, change something |
+| [Getting started](docs/en/getting-started.md) | Build, create a game, import a model, change something |
 | [Architecture](docs/en/architecture.md) | How a frame and the simulation work |
 | [Scene and data formats](docs/en/scene-format.md) | Every key with type and default |
 | [Scripting](docs/en/scripting.md) | Every function and module |
@@ -94,15 +102,15 @@ Answers are JSON plus picture files. `skald mcp` offers the same commands as too
 | `crates/` | The engine: `skald-gpu`, `skald-asset`, `skald-render`, `skald-core`, `skald-cli` |
 | `shaders/` | Slang shaders |
 | `games/` | The two demos as text files |
-| `art/` | Python scripts that generate the models, textures and sounds |
-| `docs/` | Documentation: English in `docs/en`, the German manual built into the program beside it |
-| `site/`, `scripts/` | Website and small tools |
+| `art/` | Python scripts that generate the models, textures and sounds of the demos |
+| `docs/en/` | Documentation. `skald docs` prints and searches it. |
+| `site/`, `scripts/` | Website, setup and small tools |
 
 ## Status
 
 Version 0.0.1 is the first public version. It has been tested on one computer, with an Intel Arc A750 under Windows 11. NVIDIA and AMD cards may work, because the engine uses no vendor-specific extensions, but nobody has tried. Linux is untested. There is no fallback for cards without mesh shaders or ray tracing.
 
-The output of the program, its built-in manual and the source comments are German. File formats and script functions can change in any version. There is one terrain per game, no streaming, no networking and no key rebinding. The full list is under [Known limitations](docs/en/limitations.md).
+Source comments and a few names in the file formats are German. File formats and script functions can change in any version. There is one terrain per game, no streaming, no transparency, no networking and no key rebinding. The full list is under [Known limitations](docs/en/limitations.md).
 
 ## License
 
