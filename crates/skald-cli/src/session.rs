@@ -10,7 +10,8 @@ use std::{
 };
 
 /// Abschnitte beim Laden, passend zu `LOAD`
-pub const STAGES: [&str; 5] = ["Graphics card", "Preparing shaders", "Loading textures", "Loading models", "Building the world"];
+pub const STAGES: [&str; 5] =
+    ["Graphics card", "Preparing shaders", "Loading textures", "Loading models", "Building the world"];
 
 /// Messwerte der letzten Bilder
 #[derive(Default)]
@@ -63,7 +64,21 @@ const STEPS: [f32; 8] = [0.45, 0.5, 0.56, 0.62, 0.67, 0.75, 0.85, 1.0];
 
 impl Session {
     pub fn new(e: Engine) -> Self {
-        Self { e, meter: Meter::default(), auto_scale: true, paused: false, overlay: 0, error: None, banner: None, save: None, note: None, saved: Instant::now(), last: Instant::now(), calm: 0, ui_len: 0 }
+        Self {
+            e,
+            meter: Meter::default(),
+            auto_scale: true,
+            paused: false,
+            overlay: 0,
+            error: None,
+            banner: None,
+            save: None,
+            note: None,
+            saved: Instant::now(),
+            last: Instant::now(),
+            calm: 0,
+            ui_len: 0,
+        }
     }
     pub fn budget(&self) -> f32 {
         let i = &self.e.a.info;
@@ -142,12 +157,20 @@ impl Session {
         let i = STEPS.iter().position(|s| *s >= now - 0.01).unwrap_or(STEPS.len() - 1);
         let next = if late && g > b && g > real * 0.5 && i > 0 {
             STEPS[i - 1]
-        } else if self.calm > 240 && i + 1 < STEPS.len() && STEPS[i + 1] <= 0.76 && g * (STEPS[i + 1] / now).powi(2) < b * 0.86 {
+        } else if self.calm > 240
+            && i + 1 < STEPS.len()
+            && STEPS[i + 1] <= 0.76
+            && g * (STEPS[i + 1] / now).powi(2) < b * 0.86
+        {
             STEPS[i + 1]
         } else {
             return;
         };
-        log::info!("Resolution {:.0} % → {:.0} % (GPU {g:.1} ms, target {b:.1} ms, frame interval {real:.1} ms)", now * 100.0, next * 100.0);
+        log::info!(
+            "Resolution {:.0} % → {:.0} % (GPU {g:.1} ms, target {b:.1} ms, frame interval {real:.1} ms)",
+            now * 100.0,
+            next * 100.0
+        );
         self.e.r.quality.scale = next;
         self.calm = 0;
     }
@@ -187,8 +210,28 @@ impl Session {
         const W: [f32; 4] = [0.92, 0.95, 1.0, 1.0];
         if self.overlay > 0 {
             let col = if m[2] > budget { [1.0, 0.45, 0.3, 1.0] } else { [0.55, 1.0, 0.65, 1.0] };
-            line(24.0, 42.0, &format!("{:.0} FRAMES/S   GPU {:.1} MS   CPU {:.1} MS", 1000.0 / m[0].max(0.1), m[2], m[1]), col, 18.0);
-            line(24.0, 70.0, &format!("{}×{} → {}×{}   {:.1} OF {:.1} GB", size[0], size[1], self.e.size[0], self.e.size[1], used as f32 / 1e9, total as f32 / 1e9), W, 14.0);
+            line(
+                24.0,
+                42.0,
+                &format!("{:.0} FRAMES/S   GPU {:.1} MS   CPU {:.1} MS", 1000.0 / m[0].max(0.1), m[2], m[1]),
+                col,
+                18.0,
+            );
+            line(
+                24.0,
+                70.0,
+                &format!(
+                    "{}×{} → {}×{}   {:.1} OF {:.1} GB",
+                    size[0],
+                    size[1],
+                    self.e.size[0],
+                    self.e.size[1],
+                    used as f32 / 1e9,
+                    total as f32 / 1e9
+                ),
+                W,
+                14.0,
+            );
             if self.overlay > 1 {
                 let mut t: Vec<_> = tm.iter().filter(|x| x.1 > 0.15).collect();
                 t.sort_by(|a, b| b.1.total_cmp(&a.1));
@@ -204,13 +247,27 @@ impl Session {
             let rows: Vec<String> = e.lines().flat_map(|l| ui_wrap(l, 110)).take(14).collect();
             let h = 70.0 + rows.len() as f32 * 28.0;
             ui.rect(60.0, 120.0, 1400.0, h, [0.16, 0.02, 0.02, 0.92], 12.0, 0.0);
-            ui.text(90.0, 162.0, if self.error.is_some() { "SCRIPT ERROR, THE GAME IS STOPPED" } else { "ERROR IN A FILE, THE LAST WORKING STATE KEEPS RUNNING" }, Text { size: 20.0, color: [1.0, 0.5, 0.4, 1.0], spacing: 2.0, ..Default::default() });
+            ui.text(
+                90.0,
+                162.0,
+                if self.error.is_some() {
+                    "SCRIPT ERROR, THE GAME IS STOPPED"
+                } else {
+                    "ERROR IN A FILE, THE LAST WORKING STATE KEEPS RUNNING"
+                },
+                Text { size: 20.0, color: [1.0, 0.5, 0.4, 1.0], spacing: 2.0, ..Default::default() },
+            );
             for (i, r) in rows.iter().enumerate() {
                 ui.text(90.0, 198.0 + i as f32 * 28.0, r, Text { size: 15.0, ..Default::default() });
             }
         } else if let Some((n, t)) = &self.note {
             let a = (5.0 - t.elapsed().as_secs_f32()).clamp(0.0, 1.0);
-            ui.text(ui.width - 30.0, 42.0, n, Text { size: 15.0, align: 1.0, color: [0.7, 0.9, 1.0, a], shadow: 0.9, ..Default::default() });
+            ui.text(
+                ui.width - 30.0,
+                42.0,
+                n,
+                Text { size: 15.0, align: 1.0, color: [0.7, 0.9, 1.0, a], shadow: 0.9, ..Default::default() },
+            );
             if a <= 0.0 {
                 self.note = None;
             }

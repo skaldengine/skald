@@ -65,7 +65,14 @@ impl Bench {
 }
 type Loaded = Result<(Assets, Renderer)>;
 enum State {
-    Loading { job: Option<JoinHandle<Loaded>>, ready: Option<(Assets, Renderer)>, error: Option<String>, screen: Box<Screen>, shown: f32, fade: f32 },
+    Loading {
+        job: Option<JoinHandle<Loaded>>,
+        ready: Option<(Assets, Renderer)>,
+        error: Option<String>,
+        screen: Box<Screen>,
+        shown: f32,
+        fade: f32,
+    },
     Running(Box<Session>),
 }
 struct App {
@@ -122,7 +129,10 @@ pub fn run(o: Opts) -> Result<()> {
 impl App {
     fn open(&mut self, el: &ActiveEventLoop) -> Result<()> {
         let a = Assets::open(&self.o.root, &self.o.game)?;
-        let mut w = Window::default_attributes().with_title(&a.info.title).with_inner_size(winit::dpi::PhysicalSize::new(self.o.size[0], self.o.size[1])).with_min_inner_size(winit::dpi::PhysicalSize::new(640, 360));
+        let mut w = Window::default_attributes()
+            .with_title(&a.info.title)
+            .with_inner_size(winit::dpi::PhysicalSize::new(self.o.size[0], self.o.size[1]))
+            .with_min_inner_size(winit::dpi::PhysicalSize::new(640, 360));
         if self.o.fullscreen {
             w = w.with_fullscreen(Some(Fullscreen::Borderless(None)));
         }
@@ -130,9 +140,22 @@ impl App {
         let gpu = boot::gpu(Some(el.display_handle()?.as_raw()), self.o.validate, &self.o.root)?;
         log::info!("{} ({})", gpu.limits.name, gpu.limits.driver);
         let z = win.inner_size();
-        let swap = Swapchain::new(&gpu, win.display_handle()?.as_raw(), win.window_handle()?.as_raw(), (z.width, z.height), self.o.vsync)?;
+        let swap = Swapchain::new(
+            &gpu,
+            win.display_handle()?.as_raw(),
+            win.window_handle()?.as_raw(),
+            (z.width, z.height),
+            self.o.vsync,
+        )?;
         let screen = Box::new(Screen::new(&gpu, &a)?);
-        self.state = Some(State::Loading { job: Some(self.load(&gpu)), ready: None, error: None, screen, shown: 0.0, fade: 0.0 });
+        self.state = Some(State::Loading {
+            job: Some(self.load(&gpu)),
+            ready: None,
+            error: None,
+            screen,
+            shown: 0.0,
+            fade: 0.0,
+        });
         (self.window, self.gpu, self.swap) = (Some(win), Some(gpu), Some(swap));
         self.last = Instant::now();
         Ok(())
@@ -140,14 +163,22 @@ impl App {
     fn load(&self, gpu: &Arc<Gpu>) -> JoinHandle<Loaded> {
         let (gpu, root, game, scene) = (gpu.clone(), self.o.root.clone(), self.o.game.clone(), self.o.scene.clone());
         LOAD.begin(0, 1);
-        std::thread::Builder::new().name("laden".into()).stack_size(8 << 20).spawn(move || Engine::load(&gpu, &root, &game, scene.as_deref())).expect("Thread")
+        std::thread::Builder::new()
+            .name("laden".into())
+            .stack_size(8 << 20)
+            .spawn(move || Engine::load(&gpu, &root, &game, scene.as_deref()))
+            .expect("Thread")
     }
     fn grab(&mut self, on: bool) {
         let Some(w) = &self.window else { return };
         if on == self.grabbed {
             return;
         }
-        let ok = if on { w.set_cursor_grab(CursorGrabMode::Locked).or_else(|_| w.set_cursor_grab(CursorGrabMode::Confined)) } else { w.set_cursor_grab(CursorGrabMode::None) };
+        let ok = if on {
+            w.set_cursor_grab(CursorGrabMode::Locked).or_else(|_| w.set_cursor_grab(CursorGrabMode::Confined))
+        } else {
+            w.set_cursor_grab(CursorGrabMode::None)
+        };
         self.grabbed = on && ok.is_ok();
         w.set_cursor_visible(!self.grabbed);
     }
@@ -196,19 +227,37 @@ impl App {
                 let (s, d, t) = LOAD.get();
                 const PART: [f32; 6] = [0.0, 0.03, 0.30, 0.62, 0.97, 1.0];
                 let s = (s as usize).min(4);
-                let goal = if ready.is_some() { 1.0 } else { PART[s] + (PART[s + 1] - PART[s]) * (d as f32 / t as f32).min(1.0) };
+                let goal = if ready.is_some() {
+                    1.0
+                } else {
+                    PART[s] + (PART[s + 1] - PART[s]) * (d as f32 / t as f32).min(1.0)
+                };
                 *shown = shown.max(*shown + (goal - *shown) * (1.0 - (-9.0 * dt).exp()));
                 let leaving = ready.is_some() && *shown > 0.985;
                 *fade = (*fade + if leaving { -dt / 0.45 } else { dt / 0.5 }).clamp(0.0, 1.0);
                 if !hidden {
                     let t = Instant::now();
-                    self.stale |= screen.draw(gpu, swap, *shown, *fade, if ready.is_some() { "Ready" } else { STAGES[s] }, error.as_deref())?;
+                    self.stale |= screen.draw(
+                        gpu,
+                        swap,
+                        *shown,
+                        *fade,
+                        if ready.is_some() { "Ready" } else { STAGES[s] },
+                        error.as_deref(),
+                    )?;
                     self.wait = t.elapsed().as_secs_f32().min(0.5);
                 }
                 if leaving && *fade <= 0.0 {
                     let (a, r) = ready.take().unwrap();
                     let store = self.o.save.as_deref().map(Session::load_store).unwrap_or_default();
-                    match Engine::new(gpu.clone(), a, r, self.o.scene.as_deref(), [z.width.max(1), z.height.max(1)], store) {
+                    match Engine::new(
+                        gpu.clone(),
+                        a,
+                        r,
+                        self.o.scene.as_deref(),
+                        [z.width.max(1), z.height.max(1)],
+                        store,
+                    ) {
                         Ok(mut e) => {
                             e.gentle = true;
                             if !self.o.mute {
@@ -319,7 +368,11 @@ impl ApplicationHandler for App {
                     match k {
                         KeyCode::F11 => {
                             let w = self.window.as_ref().unwrap();
-                            w.set_fullscreen(if w.fullscreen().is_some() { None } else { Some(Fullscreen::Borderless(None)) });
+                            w.set_fullscreen(if w.fullscreen().is_some() {
+                                None
+                            } else {
+                                Some(Fullscreen::Borderless(None))
+                            });
                         }
                         KeyCode::Escape if self.o.dev => self.grab(false),
                         _ => {}
@@ -371,9 +424,25 @@ impl Screen {
         } else {
             skald_asset::Texture::load(&a.cook.cooked.join("font.skt")).ok().map(|t| (t.data, t.size[0], t.size[1]))
         };
-        Ok(Self { img: None, back: vec![], px: vec![], size: [0; 2], ui: Ui::new(a.font.clone()), font, title: a.info.title.clone() })
+        Ok(Self {
+            img: None,
+            back: vec![],
+            px: vec![],
+            size: [0; 2],
+            ui: Ui::new(a.font.clone()),
+            font,
+            title: a.info.title.clone(),
+        })
     }
-    fn draw(&mut self, gpu: &Arc<Gpu>, swap: &Swapchain, k: f32, fade: f32, stage: &str, error: Option<&str>) -> Result<bool> {
+    fn draw(
+        &mut self,
+        gpu: &Arc<Gpu>,
+        swap: &Swapchain,
+        k: f32,
+        fade: f32,
+        stage: &str,
+        error: Option<&str>,
+    ) -> Result<bool> {
         let win = swap.images.first().map_or([1280, 720], |i| [i.w(), i.h()]);
         // Höchstens 1080 Zeilen malen, der Rest wird vergrößert
         let s = (1080.0 / win[1] as f32).min(1.0);
@@ -381,7 +450,12 @@ impl Screen {
         if self.size != size {
             self.size = size;
             self.back = backdrop(size[0], size[1]);
-            if let Some(o) = self.img.replace(gpu.image(&ImageDesc::d2("loading screen", vk::Format::R8G8B8A8_UNORM, size[0], size[1]))?) {
+            if let Some(o) = self.img.replace(gpu.image(&ImageDesc::d2(
+                "loading screen",
+                vk::Format::R8G8B8A8_UNORM,
+                size[0],
+                size[1],
+            ))?) {
                 gpu.destroy_image(o);
             }
         }
@@ -390,10 +464,20 @@ impl Screen {
         ui.begin(size);
         let c = ui.width / 2.0;
         let gold = [0.93, 0.78, 0.5, 1.0];
-        ui.text(c, 540.0, &self.title, Text { size: 86.0, align: 0.5, spacing: 14.0, color: [0.93, 0.95, 1.0, 1.0], shadow: 0.0 });
+        ui.text(
+            c,
+            540.0,
+            &self.title,
+            Text { size: 86.0, align: 0.5, spacing: 14.0, color: [0.93, 0.95, 1.0, 1.0], shadow: 0.0 },
+        );
         ui.rect(c - 260.0, 640.0, 520.0, 3.0, [0.3, 0.34, 0.42, 1.0], 1.5, 0.0);
         ui.rect(c - 260.0, 640.0, (520.0 * k).max(3.0), 3.0, gold, 1.5, 0.0);
-        ui.text(c, 690.0, stage, Text { size: 17.0, align: 0.5, spacing: 3.0, color: [0.6, 0.66, 0.76, 1.0], shadow: 0.0 });
+        ui.text(
+            c,
+            690.0,
+            stage,
+            Text { size: 17.0, align: 0.5, spacing: 3.0, color: [0.6, 0.66, 0.76, 1.0], shadow: 0.0 },
+        );
         if let Some(e) = error {
             ui.rect(c - 700.0, 740.0, 1400.0, 300.0, [0.22, 0.04, 0.04, 1.0], 12.0, 0.0);
             let rows: Vec<String> = e.lines().flat_map(|l| ui.font.wrap(l, 15.0, 1340.0)).take(9).collect();
@@ -431,11 +515,13 @@ impl Screen {
                 let (u, v) = ((x as f32 + 0.5 - r[0]) / r[2], (y as f32 + 0.5 - r[1]) / r[3]);
                 let a = if kind == 1 {
                     let Some((f, fw, fh)) = &self.font else { return };
-                    let (u, v) = (uv[0] + (uv[2] - uv[0]) * u.clamp(0.0, 1.0), uv[1] + (uv[3] - uv[1]) * v.clamp(0.0, 1.0));
+                    let (u, v) =
+                        (uv[0] + (uv[2] - uv[0]) * u.clamp(0.0, 1.0), uv[1] + (uv[3] - uv[1]) * v.clamp(0.0, 1.0));
                     let (tx, ty) = ((u * *fw as f32 - 0.5).max(0.0), (v * *fh as f32 - 0.5).max(0.0));
                     let g = |x: u32, y: u32| f[(y.min(fh - 1) * fw + x.min(fw - 1)) as usize] as f32 / 255.0;
                     let (i, j, p, q) = (tx as u32, ty as u32, tx.fract(), ty.fract());
-                    let d = (g(i, j) * (1.0 - p) + g(i + 1, j) * p) * (1.0 - q) + (g(i, j + 1) * (1.0 - p) + g(i + 1, j + 1) * p) * q;
+                    let d = (g(i, j) * (1.0 - p) + g(i + 1, j) * p) * (1.0 - q)
+                        + (g(i, j + 1) * (1.0 - p) + g(i + 1, j + 1) * p) * q;
                     // Breite des Übergangs: ein Bildpunkt
                     let e = ((uv[2] - uv[0]) * *fw as f32 / r[2] / 16.0).clamp(0.01, 0.4);
                     ((d - 0.5) / e + 0.5).clamp(0.0, 1.0)
@@ -453,9 +539,21 @@ impl Screen {
 }
 /// Dunkler Himmel mit Bergkämmen in mehreren Schichten.
 fn backdrop(w: u32, h: u32) -> Vec<u8> {
-    let ridge = |x: f32, s: f32| (0..5).map(|o| ((x * 1.7f32.powi(o) * 3.1 + s * 7.3 + o as f32 * 1.9).sin() + (x * 1.7f32.powi(o) * 5.3 + s * 3.1).sin() * 0.6) * 0.5f32.powi(o)).sum::<f32>() * 0.035;
+    let ridge = |x: f32, s: f32| {
+        (0..5)
+            .map(|o| {
+                ((x * 1.7f32.powi(o) * 3.1 + s * 7.3 + o as f32 * 1.9).sin()
+                    + (x * 1.7f32.powi(o) * 5.3 + s * 3.1).sin() * 0.6)
+                    * 0.5f32.powi(o)
+            })
+            .sum::<f32>()
+            * 0.035
+    };
     let aspect = w as f32 / h as f32;
-    let lines: Vec<[f32; 3]> = (0..w).map(|x| x as f32 / h as f32).map(|x| [0.62 + ridge(x, 1.0), 0.74 + ridge(x * 1.3, 2.0), 0.88 + ridge(x * 1.8, 3.0)]).collect();
+    let lines: Vec<[f32; 3]> = (0..w)
+        .map(|x| x as f32 / h as f32)
+        .map(|x| [0.62 + ridge(x, 1.0), 0.74 + ridge(x * 1.3, 2.0), 0.88 + ridge(x * 1.8, 3.0)])
+        .collect();
     let mut out = Vec::with_capacity((w * h * 4) as usize);
     for y in 0..h {
         for x in 0..w {
@@ -468,7 +566,9 @@ fn backdrop(w: u32, h: u32) -> Vec<u8> {
                 (0..3).for_each(|j| c[j] += ([0.026, 0.034, 0.05][j] * k - c[j]) * t);
             }
             // Leichtes Korn gegen Streifen im Verlauf
-            let n = ((x.wrapping_mul(374761393) ^ y.wrapping_mul(668265263)).wrapping_mul(1274126177) >> 24) as f32 / 255.0 - 0.5;
+            let n = ((x.wrapping_mul(374761393) ^ y.wrapping_mul(668265263)).wrapping_mul(1274126177) >> 24) as f32
+                / 255.0
+                - 0.5;
             out.extend(c.map(|c| (c * 255.0 + n * 1.4 + 0.5).clamp(0.0, 255.0) as u8));
             out.push(255);
         }

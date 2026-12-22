@@ -47,6 +47,8 @@ skald check       # all files, all scenes for 3 seconds, no GPU
 skald test        # bots play the game, no GPU
 skald compare     # fixed views against reference pictures
 scripts/check_shaders.sh   # after shader changes
+cargo fmt --all            # after Rust changes
+python scripts/check_size.py  # no file over 300 lines
 ```
 
 Use `skald compare --accept` only after looking at the pictures in `cache/compare/` and only if the difference is intended.
@@ -68,6 +70,7 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 
 ## Conventions
 
+- One file, one topic. No source file has more than 300 lines or lines wider than 120 characters (Rust, Slang, Luau, Python, shell). When a file grows past that, split it by topic into a folder of the same name.
 - Metres, seconds, degrees. y is up, forward is −z, right is +x.
 - Numbers belong in TOML, logic in scripts. Unknown TOML keys are errors.
 - Randomness and time come from the engine (`rand`, `time.now`, `wait`), so that recordings stay valid.

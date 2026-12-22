@@ -1,0 +1,3 @@
+# Gleiches Aussehen für alle: cargo fmt. Dateien bleiben unter 300 Zeilen (scripts/check_size.py).
+max_width = 120
+use_small_heuristics = "Max"

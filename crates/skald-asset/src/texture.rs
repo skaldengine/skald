@@ -56,7 +56,8 @@ impl Texture {
         Ok(())
     }
     pub fn load(path: &Path) -> Result<Self> {
-        let mut z = zstd::Decoder::new(std::fs::File::open(path).with_context(|| format!("{} is missing", path.display()))?)?;
+        let mut z =
+            zstd::Decoder::new(std::fs::File::open(path).with_context(|| format!("{} is missing", path.display()))?)?;
         let mut n = [0; 4];
         z.read_exact(&mut n)?;
         let mut head = vec![0; u32::from_le_bytes(n) as usize];
@@ -89,7 +90,13 @@ impl Plane {
         r.no_limits();
         let img = r.decode()?.into_rgba32f();
         let (w, h) = (img.width() as usize, img.height() as usize);
-        let px = img.into_raw().par_chunks_exact(4).map(|p| if srgb { [to_linear(p[0]), to_linear(p[1]), to_linear(p[2]), p[3]] } else { [p[0], p[1], p[2], p[3]] }).collect();
+        let px = img
+            .into_raw()
+            .par_chunks_exact(4)
+            .map(|p| {
+                if srgb { [to_linear(p[0]), to_linear(p[1]), to_linear(p[2]), p[3]] } else { [p[0], p[1], p[2], p[3]] }
+            })
+            .collect();
         Ok(Self { w, h, px })
     }
     fn half(&self) -> Self {
@@ -132,14 +139,13 @@ impl Plane {
 /// Streifenweise parallel komprimieren.
 fn compress(p: &Plane, f: Format) -> Vec<u8> {
     let (w, h) = (p.w, p.h);
-    let bytes: Vec<u8> = p
-        .px
-        .par_iter()
-        .flat_map_iter(|c| {
-            let c = if f == Format::Bc7Srgb { [to_srgb(c[0]), to_srgb(c[1]), to_srgb(c[2]), c[3]] } else { *c };
-            c.map(|v| (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8)
-        })
-        .collect();
+    let bytes: Vec<u8> =
+        p.px.par_iter()
+            .flat_map_iter(|c| {
+                let c = if f == Format::Bc7Srgb { [to_srgb(c[0]), to_srgb(c[1]), to_srgb(c[2]), c[3]] } else { *c };
+                c.map(|v| (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8)
+            })
+            .collect();
     let rows = 64.min(h);
     bytes
         .par_chunks(w * 4 * rows)
@@ -152,11 +158,21 @@ fn compress(p: &Plane, f: Format) -> Vec<u8> {
                 }
                 Format::Bc5 => {
                     let rg: Vec<u8> = s.chunks_exact(4).flat_map(|c| [c[0], c[1]]).collect();
-                    intel_tex_2::bc5::compress_blocks(&intel_tex_2::RgSurface { data: &rg, width: w as u32, height: sh, stride: w as u32 * 2 })
+                    intel_tex_2::bc5::compress_blocks(&intel_tex_2::RgSurface {
+                        data: &rg,
+                        width: w as u32,
+                        height: sh,
+                        stride: w as u32 * 2,
+                    })
                 }
                 Format::Bc4 => {
                     let r: Vec<u8> = s.chunks_exact(4).map(|c| c[0]).collect();
-                    intel_tex_2::bc4::compress_blocks(&intel_tex_2::RSurface { data: &r, width: w as u32, height: sh, stride: w as u32 })
+                    intel_tex_2::bc4::compress_blocks(&intel_tex_2::RSurface {
+                        data: &r,
+                        width: w as u32,
+                        height: sh,
+                        stride: w as u32,
+                    })
                 }
                 Format::R8 => s.chunks_exact(4).map(|c| c[0]).collect(),
                 Format::Rg8 => s.chunks_exact(4).flat_map(|c| [c[0], c[1]]).collect(),
@@ -167,9 +183,24 @@ fn compress(p: &Plane, f: Format) -> Vec<u8> {
 }
 
 fn compress_hdr(p: &Plane) -> Vec<u8> {
-    let half: Vec<u8> = p.px.par_iter().flat_map_iter(|c| [c[0], c[1], c[2], 1.0].into_iter().flat_map(|v| f16::from_f32(v.clamp(0.0, 65000.0)).to_le_bytes())).collect();
+    let half: Vec<u8> =
+        p.px.par_iter()
+            .flat_map_iter(|c| {
+                [c[0], c[1], c[2], 1.0].into_iter().flat_map(|v| f16::from_f32(v.clamp(0.0, 65000.0)).to_le_bytes())
+            })
+            .collect();
     half.par_chunks(p.w * 8 * 64.min(p.h))
-        .flat_map_iter(|s| intel_tex_2::bc6h::compress_blocks(&intel_tex_2::bc6h::basic_settings(), &intel_tex_2::RgbaSurface { data: s, width: p.w as u32, height: (s.len() / (p.w * 8)) as u32, stride: p.w as u32 * 8 }))
+        .flat_map_iter(|s| {
+            intel_tex_2::bc6h::compress_blocks(
+                &intel_tex_2::bc6h::basic_settings(),
+                &intel_tex_2::RgbaSurface {
+                    data: s,
+                    width: p.w as u32,
+                    height: (s.len() / (p.w * 8)) as u32,
+                    stride: p.w as u32 * 8,
+                },
+            )
+        })
         .collect()
 }
 
@@ -212,7 +243,14 @@ pub fn cook_set(dir: &Path, name: &str) -> Result<[Texture; 3]> {
     // Ausgeschnittenes (Blätter) trägt dort, wo sonst die Höhe steht, seine Deckkraft
     let cut = f("alpha").exists();
     let height = if cut { Plane::load(&f("alpha"), false)? } else { height };
-    ensure!((height.w, height.h) == (base.w, base.h), "{name}: alpha is {}×{}, the colour is {}×{}", height.w, height.h, base.w, base.h);
+    ensure!(
+        (height.w, height.h) == (base.w, base.h),
+        "{name}: alpha is {}×{}, the colour is {}×{}",
+        height.w,
+        height.h,
+        base.w,
+        base.h
+    );
     base.px.par_iter_mut().zip(&height.px).for_each(|(b, h)| b[3] = h[0]);
     let solid = |p: &Plane| p.px.par_iter().filter(|c| c[3] > 0.5).count() as f32 / p.px.len() as f32;
     let cover = if cut { solid(&base) } else { 0.0 };
@@ -275,7 +313,11 @@ pub fn cook_set(dir: &Path, name: &str) -> Result<[Texture; 3]> {
             p.px.par_iter_mut().for_each(|c| c[3] = (c[3] * k).min(1.0));
         }
     }
-    Ok([pack(&bases, Format::Bc7Srgb, mean_b), pack(&nm, Format::Bc5, [0.5, 0.5, 1.0, 0.0]), pack(&orms, Format::Bc7, mean_o)])
+    Ok([
+        pack(&bases, Format::Bc7Srgb, mean_b),
+        pack(&nm, Format::Bc5, [0.5, 0.5, 1.0, 0.0]),
+        pack(&orms, Format::Bc7, mean_o),
+    ])
 }
 
 /// Einzelbild ohne Materialbezug, z. B. Schmutz- oder Schriftkarten.
@@ -292,7 +334,11 @@ pub fn cook_sky(path: &Path) -> Result<Texture> {
     r.no_limits();
     let img = r.decode()?.into_rgb32f();
     let (w, h) = (img.width() as usize, img.height() as usize);
-    ensure!(w == h * 2 && w.is_power_of_two(), "{}: a sky must be twice as wide as high, with a width of 1024, 2048, 4096 or 8192", path.display());
+    ensure!(
+        w == h * 2 && w.is_power_of_two(),
+        "{}: a sky must be twice as wide as high, with a width of 1024, 2048, 4096 or 8192",
+        path.display()
+    );
     let raw = img.into_raw();
     let mut mean = [0.0f64; 4];
     let mut sum = 0.0f64;
@@ -309,7 +355,14 @@ pub fn cook_sky(path: &Path) -> Result<Texture> {
     }
     let mean = mean.map(|v| (v / sum) as f32);
     let top = mean.iter().fold(0.0f32, |a, b| a.max(*b)) * 24.0;
-    let px = raw.par_chunks_exact(3).map(|p| { let l = p[0].max(p[1]).max(p[2]); let k = if l > top { top / l } else { 1.0 }; [p[0] * k, p[1] * k, p[2] * k, 1.0] }).collect();
+    let px = raw
+        .par_chunks_exact(3)
+        .map(|p| {
+            let l = p[0].max(p[1]).max(p[2]);
+            let k = if l > top { top / l } else { 1.0 };
+            [p[0] * k, p[1] * k, p[2] * k, 1.0]
+        })
+        .collect();
     Ok(pack(&Plane { w, h, px }.chain(), Format::Bc6h, mean))
 }
 

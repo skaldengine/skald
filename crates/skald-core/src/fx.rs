@@ -31,7 +31,22 @@ pub struct FxDesc {
 }
 impl Default for FxDesc {
     fn default() -> Self {
-        Self { kind: "staub".into(), pos: Vec3::ZERO, count: 10, rate: 0.0, area: Vec3::ZERO, vel: Vec3::Y, spread: 0.5, size: 0.05, grow: 1.0, life: 1.0, gravity: 0.0, drag: 1.0, color: [1.0; 4], wind: 0.0 }
+        Self {
+            kind: "staub".into(),
+            pos: Vec3::ZERO,
+            count: 10,
+            rate: 0.0,
+            area: Vec3::ZERO,
+            vel: Vec3::Y,
+            spread: 0.5,
+            size: 0.05,
+            grow: 1.0,
+            life: 1.0,
+            gravity: 0.0,
+            drag: 1.0,
+            color: [1.0; 4],
+            wind: 0.0,
+        }
     }
 }
 #[derive(Clone)]
@@ -85,7 +100,15 @@ pub struct BoltDesc {
 }
 impl Default for BoltDesc {
     fn default() -> Self {
-        Self { from: Vec3::ZERO, to: Vec3::Y, color: [6.0, 9.0, 14.0, 1.0], width: 0.06, life: 0.25, jag: 0.6, light: 1.0 }
+        Self {
+            from: Vec3::ZERO,
+            to: Vec3::Y,
+            color: [6.0, 9.0, 14.0, 1.0],
+            width: 0.06,
+            life: 0.25,
+            jag: 0.6,
+            light: 1.0,
+        }
     }
 }
 /// Leuchtender Ring am Boden. `from == to` ergibt einen Warnkreis, der sich in `life` Sekunden füllt
@@ -150,7 +173,19 @@ impl Fx {
                 s = b();
             }
             let (l, z) = (r.range(0.6, 1.3), r.range(0.55, 1.4));
-            self.p.push(P { pos: d.pos + o * d.area, vel: d.vel * r.range(0.7, 1.2) + s * d.spread, t: 0.0, life: d.life * l, size: d.size * z, grow: d.grow, gravity: d.gravity, drag: d.drag, wind: d.wind, color: d.color, kind });
+            self.p.push(P {
+                pos: d.pos + o * d.area,
+                vel: d.vel * r.range(0.7, 1.2) + s * d.spread,
+                t: 0.0,
+                life: d.life * l,
+                size: d.size * z,
+                grow: d.grow,
+                gravity: d.gravity,
+                drag: d.drag,
+                wind: d.wind,
+                color: d.color,
+                kind,
+            });
         }
     }
     pub fn emitter(&mut self, id: u32, desc: FxDesc, follow: Option<u32>) {
@@ -224,7 +259,12 @@ impl Fx {
             for i in 0..n.saturating_sub(1) {
                 let g = |j: isize| t.at[(i as isize + j).clamp(0, n as isize - 1) as usize];
                 let (z, a, b, c) = (g(-1), g(0), g(1), g(2));
-                let cr = |p: Vec3, q: Vec3, r: Vec3, s: Vec3, k: f32| 0.5 * (2.0 * q + (r - p) * k + (2.0 * p - 5.0 * q + 4.0 * r - s) * k * k + (3.0 * q - p - 3.0 * r + s) * k * k * k);
+                let cr = |p: Vec3, q: Vec3, r: Vec3, s: Vec3, k: f32| {
+                    0.5 * (2.0 * q
+                        + (r - p) * k
+                        + (2.0 * p - 5.0 * q + 4.0 * r - s) * k * k
+                        + (3.0 * q - p - 3.0 * r + s) * k * k * k)
+                };
                 let step = a.1.distance(b.1);
                 let m = ((step / 0.12).ceil() as usize).clamp(1, 12);
                 let at = |k: f32| {
@@ -238,7 +278,13 @@ impl Fx {
                 };
                 for j in 0..m {
                     let (p, q) = (at(j as f32 / m as f32), at((j + 1) as f32 / m as f32));
-                    quad([p.0, q.0, q.1, p.1], [[p.2, 0.0], [q.2, 0.0], [q.2, 1.0], [p.2, 1.0]], [p.3, q.3], [p.4, q.4], 0.0);
+                    quad(
+                        [p.0, q.0, q.1, p.1],
+                        [[p.2, 0.0], [q.2, 0.0], [q.2, 1.0], [p.2, 1.0]],
+                        [p.3, q.3],
+                        [p.4, q.4],
+                        0.0,
+                    );
                 }
                 way += step;
             }
@@ -254,17 +300,28 @@ impl Fx {
                     let mut q = Vec::with_capacity(p.len() * 2);
                     for s in p.windows(2) {
                         q.push(s[0]);
-                        q.push((s[0] + s[1]) * 0.5 + Vec3::new(r.range(-1.0, 1.0), r.range(-0.6, 0.6), r.range(-1.0, 1.0)) * j);
+                        q.push(
+                            (s[0] + s[1]) * 0.5
+                                + Vec3::new(r.range(-1.0, 1.0), r.range(-0.6, 0.6), r.range(-1.0, 1.0)) * j,
+                        );
                     }
                     q.push(b);
                     (p, j) = (q, j * 0.52);
                 }
                 let c = [d.color[0], d.color[1], d.color[2], d.color[3] * hell * k * r.range(0.6, 1.0)];
-                let side = |i: usize| (p[(i + 1).min(p.len() - 1)] - p[i.max(1) - 1]).cross(cam - p[i]).normalize_or(Vec3::X) * w * 5.0;
+                let side = |i: usize| {
+                    (p[(i + 1).min(p.len() - 1)] - p[i.max(1) - 1]).cross(cam - p[i]).normalize_or(Vec3::X) * w * 5.0
+                };
                 for i in 0..p.len() - 1 {
                     let (s, e) = (side(i), side(i + 1));
                     let (x, y) = (i as f32 / p.len() as f32, (i + 1) as f32 / p.len() as f32);
-                    quad([p[i] - s, p[i + 1] - e, p[i + 1] + e, p[i] + s], [[x, -1.0], [y, -1.0], [y, 1.0], [x, 1.0]], [x, y], [c, c], 1.0);
+                    quad(
+                        [p[i] - s, p[i + 1] - e, p[i + 1] + e, p[i] + s],
+                        [[x, -1.0], [y, -1.0], [y, 1.0], [x, 1.0]],
+                        [x, y],
+                        [c, c],
+                        1.0,
+                    );
                 }
                 p
             };
@@ -273,7 +330,11 @@ impl Fx {
             for _ in 0..5 {
                 let i = r.range(0.1, 0.8) * main.len() as f32;
                 let a = main[i as usize];
-                let to = a + ((d.to - a).normalize_or(-Vec3::Y) + Vec3::new(r.range(-1.0, 1.0), r.range(-0.5, 0.5), r.range(-1.0, 1.0)) * 0.9) * len * r.range(0.08, 0.26);
+                let to = a
+                    + ((d.to - a).normalize_or(-Vec3::Y)
+                        + Vec3::new(r.range(-1.0, 1.0), r.range(-0.5, 0.5), r.range(-1.0, 1.0)) * 0.9)
+                        * len
+                        * r.range(0.08, 0.26);
                 line(a, to, d.jag * 0.45, d.width * 0.5, 0.45, &mut r);
             }
         }
@@ -289,17 +350,36 @@ impl Fx {
             let mut c = d.color;
             c[3] *= if mark { (q * 6.0).min(1.0) } else { (1.0 - q).powf(1.2) };
             for i in 0..n {
-                let (a, b) = (i as f32 / n as f32 * std::f32::consts::TAU, (i + 1) as f32 / n as f32 * std::f32::consts::TAU);
+                let (a, b) =
+                    (i as f32 / n as f32 * std::f32::consts::TAU, (i + 1) as f32 / n as f32 * std::f32::consts::TAU);
                 let s = [a * r, b * r];
                 if mark {
                     for k in 0..5 {
                         let (u, v) = (k as f32 / 5.0, (k + 1) as f32 / 5.0);
-                        quad([on(a, r * u, 0.0), on(b, r * u, 0.0), on(b, r * v, 0.0), on(a, r * v, 0.0)], [[q, u], [q, u], [q, v], [q, v]], [a, b], [c, c], 3.0);
+                        quad(
+                            [on(a, r * u, 0.0), on(b, r * u, 0.0), on(b, r * v, 0.0), on(a, r * v, 0.0)],
+                            [[q, u], [q, u], [q, v], [q, v]],
+                            [a, b],
+                            [c, c],
+                            3.0,
+                        );
                     }
                 } else {
                     let (i, h) = ((r - d.width).max(0.0), d.width * (0.35 + 0.65 * (1.0 - q)));
-                    quad([on(a, i, 0.0), on(b, i, 0.0), on(b, r, 0.0), on(a, r, 0.0)], [[q, 0.0], [q, 0.0], [q, 1.0], [q, 1.0]], s, [c, c], 2.0);
-                    quad([on(a, r, 0.0), on(b, r, 0.0), on(b, r + h * 0.35, h), on(a, r + h * 0.35, h)], [[q, 0.0], [q, 0.0], [q, 1.0], [q, 1.0]], s, [c, c], 4.0);
+                    quad(
+                        [on(a, i, 0.0), on(b, i, 0.0), on(b, r, 0.0), on(a, r, 0.0)],
+                        [[q, 0.0], [q, 0.0], [q, 1.0], [q, 1.0]],
+                        s,
+                        [c, c],
+                        2.0,
+                    );
+                    quad(
+                        [on(a, r, 0.0), on(b, r, 0.0), on(b, r + h * 0.35, h), on(a, r + h * 0.35, h)],
+                        [[q, 0.0], [q, 0.0], [q, 1.0], [q, 1.0]],
+                        s,
+                        [c, c],
+                        4.0,
+                    );
                 }
             }
         }
@@ -352,7 +432,8 @@ impl Fx {
                 let g = ground(p.pos.x, p.pos.z);
                 if p.pos.y < g + p.size * 0.3 {
                     p.pos.y = g + p.size * 0.3;
-                    p.vel = Vec3::new(p.vel.x * 0.5, p.vel.y.abs() * if p.kind == 0 { 0.0 } else { 0.28 }, p.vel.z * 0.5);
+                    p.vel =
+                        Vec3::new(p.vel.x * 0.5, p.vel.y.abs() * if p.kind == 0 { 0.0 } else { 0.28 }, p.vel.z * 0.5);
                 }
             }
         }
@@ -367,9 +448,16 @@ impl Fx {
             .map(|p| {
                 let q = p.t / p.life;
                 // Weich ein- und ausblenden, Staub löst sich langsam auf
-                let a = (q * 12.0).min(1.0) * if p.kind == 0 || p.kind == 4 { (1.0 - q).powf(1.4) } else { (1.0 - q).min(0.35) / 0.35 };
+                let a = (q * 12.0).min(1.0)
+                    * if p.kind == 0 || p.kind == 4 { (1.0 - q).powf(1.4) } else { (1.0 - q).min(0.35) / 0.35 };
                 let c = p.color;
-                Particle { pos: p.pos.into(), size: p.size * (1.0 + (p.grow - 1.0) * q.sqrt()), color: [c[0], c[1], c[2], c[3] * a], vel: p.vel.into(), kind: p.kind as f32 }
+                Particle {
+                    pos: p.pos.into(),
+                    size: p.size * (1.0 + (p.grow - 1.0) * q.sqrt()),
+                    color: [c[0], c[1], c[2], c[3] * a],
+                    vel: p.vel.into(),
+                    kind: p.kind as f32,
+                }
             })
             .collect()
     }

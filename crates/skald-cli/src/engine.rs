@@ -2,6 +2,7 @@
 use crate::boot::{self, Slots};
 use anyhow::{Context, Result};
 use glam::Vec3;
+use rayon::prelude::*;
 use skald_asset::{Mesh, Texture};
 use skald_core::{
     assets::{Assets, Load, Needs},
@@ -11,7 +12,6 @@ use skald_core::{
     ui::Text,
 };
 use skald_gpu::{Gpu, Swapchain};
-use rayon::prelude::*;
 use skald_render::{Renderer, Stamp, View};
 use std::{
     path::Path,
@@ -82,13 +82,37 @@ impl Engine {
         log::info!("{} shaders ready after {:.1} s", r.pipelines.count(), t.elapsed().as_secs_f32());
         a.upload(&mut r, &need)?;
         let (used, total) = gpu.memory();
-        log::info!("Loaded after {:.1} s, graphics memory {} of {} MB", t.elapsed().as_secs_f32(), used >> 20, total >> 20);
+        log::info!(
+            "Loaded after {:.1} s, graphics memory {} of {} MB",
+            t.elapsed().as_secs_f32(),
+            used >> 20,
+            total >> 20
+        );
         Ok((a, r))
     }
-    pub fn new(gpu: Arc<Gpu>, a: Assets, r: Renderer, scene: Option<&str>, size: [u32; 2], store: serde_json::Map<String, serde_json::Value>) -> Result<Self> {
+    pub fn new(
+        gpu: Arc<Gpu>,
+        a: Assets,
+        r: Renderer,
+        scene: Option<&str>,
+        size: [u32; 2],
+        store: serde_json::Map<String, serde_json::Value>,
+    ) -> Result<Self> {
         let scene = scene.unwrap_or(&a.info.start).to_string();
         let game = Game::new(&a, &scene, store)?;
-        let mut e = Self { a, r, gpu, game, slots: Slots::default(), size, audio: None, backlog: vec![], scene, stream: None, gentle: false };
+        let mut e = Self {
+            a,
+            r,
+            gpu,
+            game,
+            slots: Slots::default(),
+            size,
+            audio: None,
+            backlog: vec![],
+            scene,
+            stream: None,
+            gentle: false,
+        };
         e.follow_scene()?;
         Ok(e)
     }
@@ -142,7 +166,13 @@ impl Engine {
                 self.game.world.borrow_mut().cut = true;
                 self.r.trail_fresh = true;
                 let (used, total) = self.gpu.memory();
-                log::info!("Scene '{}' loaded after {:.1} s, graphics memory {} of {} MB", self.scene, begin.elapsed().as_secs_f32(), used >> 20, total >> 20);
+                log::info!(
+                    "Scene '{}' loaded after {:.1} s, graphics memory {} of {} MB",
+                    self.scene,
+                    begin.elapsed().as_secs_f32(),
+                    used >> 20,
+                    total >> 20
+                );
                 break;
             }
             let Some(rest) = limit.checked_sub(t.elapsed()) else { break };
@@ -189,7 +219,13 @@ impl Engine {
             let old = std::mem::take(&mut w.ui.items);
             w.ui.rect(x, 1000.0, 320.0, 2.0, [0.5, 0.5, 0.5, 0.25 * show], 1.0, 0.0);
             w.ui.rect(x, 1000.0, (320.0 * k).max(2.0), 2.0, [0.93, 0.85, 0.7, 0.9 * show], 1.0, 0.0);
-            let v = View { fade: 0.0, cut: true, dt: 1.0 / 60.0, ui: std::mem::replace(&mut w.ui.items, old), ..Default::default() };
+            let v = View {
+                fade: 0.0,
+                cut: true,
+                dt: 1.0 / 60.0,
+                ui: std::mem::replace(&mut w.ui.items, old),
+                ..Default::default()
+            };
             return self.r.render(&v, self.size, swap);
         }
         let w = self.game.world.borrow();
@@ -268,7 +304,8 @@ impl Img {
             std::fs::create_dir_all(d)?;
         }
         let rgb: Vec<u8> = self.px.chunks_exact(4).flat_map(|c| [c[0], c[1], c[2]]).collect();
-        image::save_buffer(p, &rgb, self.w, self.h, image::ExtendedColorType::Rgb8).with_context(|| format!("could not write {}", p.display()))
+        image::save_buffer(p, &rgb, self.w, self.h, image::ExtendedColorType::Rgb8)
+            .with_context(|| format!("could not write {}", p.display()))
     }
     pub fn load(p: &Path) -> Result<Self> {
         let i = image::open(p).with_context(|| format!("{}", p.display()))?.to_rgba8();
@@ -323,7 +360,10 @@ impl Img {
                 let mut d = [0i32; 3];
                 for y in 0..k {
                     for x in 0..k {
-                        let (o, q) = ((((cy * k + y) * self.w + cx * k + x) * 4) as usize, (((cy * k + y) * b.w + cx * k + x) * 4) as usize);
+                        let (o, q) = (
+                            (((cy * k + y) * self.w + cx * k + x) * 4) as usize,
+                            (((cy * k + y) * b.w + cx * k + x) * 4) as usize,
+                        );
                         (0..3).for_each(|c| d[c] += b.px[q + c] as i32 - self.px[o + c] as i32);
                     }
                 }

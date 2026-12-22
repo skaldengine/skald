@@ -10,7 +10,10 @@ use crate::{
 };
 use anyhow::{Context, Result};
 use glam::{EulerRot, Mat4, Quat, Vec3};
-use mlua::{FromLua, Function, IntoLua, Lua, LuaSerdeExt, MultiValue, Table, UserData, UserDataFields, UserDataMethods, Value, Vector, VmState};
+use mlua::{
+    FromLua, Function, IntoLua, Lua, LuaSerdeExt, MultiValue, Table, UserData, UserDataFields, UserDataMethods, Value,
+    Vector, VmState,
+};
 use serde::Deserialize;
 use skald_render::Stamp;
 use std::{
@@ -115,7 +118,13 @@ struct TextOpts {
 impl TextOpts {
     fn text(&self) -> Text {
         let d = Text::default();
-        Text { size: self.size.unwrap_or(d.size), color: self.color.unwrap_or(d.color), align: self.align, spacing: self.spacing, shadow: self.shadow.unwrap_or(d.shadow) }
+        Text {
+            size: self.size.unwrap_or(d.size),
+            color: self.color.unwrap_or(d.color),
+            align: self.align,
+            spacing: self.spacing,
+            shadow: self.shadow.unwrap_or(d.shadow),
+        }
     }
 }
 #[derive(Deserialize)]
@@ -135,12 +144,16 @@ macro_rules! field {
     ($f:ident, $n:literal, $t:ty, |$e:ident| $get:expr, |$e2:ident, $v:ident| $set:expr) => {
         $f.add_field_method_get($n, |lua, this| {
             w!(lua, w);
-            let Some($e) = w.get_mut(this.0) else { return bad(concat!("'", $n, "' cannot be read: the entity no longer exists")) };
+            let Some($e) = w.get_mut(this.0) else {
+                return bad(concat!("'", $n, "' cannot be read: the entity no longer exists"));
+            };
             Ok($get)
         });
         $f.add_field_method_set($n, |lua, this, $v: $t| {
             w!(lua, w);
-            let Some($e2) = w.get_mut(this.0) else { return bad(concat!("'", $n, "' cannot be set: the entity no longer exists")) };
+            let Some($e2) = w.get_mut(this.0) else {
+                return bad(concat!("'", $n, "' cannot be set: the entity no longer exists"));
+            };
             $set;
             Ok(())
         });
@@ -212,9 +225,18 @@ impl UserData for Ent {
                 }
             }
         );
-        field!(f, "power", f32, |e| e.light.map_or(0.0, |l| l.power), |e, v| e.light.get_or_insert_with(LightDesc::default).power = v);
-        field!(f, "fire", f32, |e| e.fire.map_or(0.0, |l| l.power), |e, v| e.fire.get_or_insert_with(Default::default).power = v);
-        field!(f, "fire_tint", V3, |e| V3(e.fire.map_or(Vec3::ONE, |l| l.tint.into())), |e, v| e.fire.get_or_insert_with(Default::default).tint = v.0.into());
+        field!(f, "power", f32, |e| e.light.map_or(0.0, |l| l.power), |e, v| e
+            .light
+            .get_or_insert_with(LightDesc::default)
+            .power = v);
+        field!(f, "fire", f32, |e| e.fire.map_or(0.0, |l| l.power), |e, v| e
+            .fire
+            .get_or_insert_with(Default::default)
+            .power = v);
+        field!(f, "fire_tint", V3, |e| V3(e.fire.map_or(Vec3::ONE, |l| l.tint.into())), |e, v| e
+            .fire
+            .get_or_insert_with(Default::default)
+            .tint = v.0.into());
         // Figuren
         field!(f, "vel", V3, |e| V3(char!(e).vel), |e, v| char!(e).want = v.0);
         field!(f, "jump", f32, |e| char!(e).vy, |e, v| {
@@ -230,7 +252,9 @@ impl UserData for Ent {
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_meta_method("__tostring", |lua, t, ()| {
             w!(lua, w);
-            Ok(w.get(t.0).map_or("(removed)".into(), |e| format!("{}#{}", if e.name.is_empty() { &e.model } else { &e.name }, t.0)))
+            Ok(w.get(t.0).map_or("(removed)".into(), |e| {
+                format!("{}#{}", if e.name.is_empty() { &e.model } else { &e.name }, t.0)
+            }))
         });
         m.add_method("remove", |lua, t, ()| {
             w!(lua, w);
@@ -286,7 +310,15 @@ impl UserData for Ent {
             };
             let r = rot.map_or(Vec3::ZERO, |r| r.0);
             if let Some(e) = w.get_mut(t.0) {
-                e.attach = Some(Attach { parent: p.0, to, local: Mat4::from_scale_rotation_translation(e.scale, quat_deg(r.into()), off.map_or(Vec3::ZERO, |o| o.0)) });
+                e.attach = Some(Attach {
+                    parent: p.0,
+                    to,
+                    local: Mat4::from_scale_rotation_translation(
+                        e.scale,
+                        quat_deg(r.into()),
+                        off.map_or(Vec3::ZERO, |o| o.0),
+                    ),
+                });
             }
             Ok(())
         });
@@ -408,7 +440,10 @@ impl UserData for EnvU {
             let j = serde_json::to_value(&w.scene.env).map_err(mlua::Error::external)?;
             match j.get(&k) {
                 Some(v) => lua.to_value(v),
-                None => bad(format!("world.env.{k} does not exist. Available: {}", j.as_object().unwrap().keys().cloned().collect::<Vec<_>>().join(", "))),
+                None => bad(format!(
+                    "world.env.{k} does not exist. Available: {}",
+                    j.as_object().unwrap().keys().cloned().collect::<Vec<_>>().join(", ")
+                )),
             }
         });
         m.add_meta_method("__newindex", |lua, _, (k, v): (String, Value)| {
@@ -422,7 +457,11 @@ impl World {
     pub fn set_env(&mut self, k: &str, v: serde_json::Value) -> Result<()> {
         let mut j = serde_json::to_value(&self.scene.env)?;
         let o = j.as_object_mut().unwrap();
-        anyhow::ensure!(o.contains_key(k), "env.{k} does not exist. Available: {}", o.keys().cloned().collect::<Vec<_>>().join(", "));
+        anyhow::ensure!(
+            o.contains_key(k),
+            "env.{k} does not exist. Available: {}",
+            o.keys().cloned().collect::<Vec<_>>().join(", ")
+        );
         o.insert(k.into(), v);
         self.scene.env = serde_json::from_value(j).with_context(|| format!("env.{k}"))?;
         Ok(())
@@ -470,7 +509,11 @@ impl UserData for WorldU {
         m.add_method("all", |lua, _, tag: Option<String>| {
             let ids: Vec<u32> = {
                 w!(lua, w);
-                w.entities.iter().filter(|e| tag.as_ref().is_none_or(|t| e.tags.contains(t) || e.model == *t)).map(|e| e.id).collect()
+                w.entities
+                    .iter()
+                    .filter(|e| tag.as_ref().is_none_or(|t| e.tags.contains(t) || e.model == *t))
+                    .map(|e| e.id)
+                    .collect()
             };
             ids.into_iter().map(|i| handle(lua, i)).collect::<R<Vec<_>>>()
         });
@@ -584,7 +627,8 @@ impl UserData for CamU {
 struct InputU;
 impl InputU {
     fn bit(n: &str) -> R<u16> {
-        Input::action(n).ok_or_else(|| mlua::Error::runtime(format!("Unknown action '{n}'. Available: {}", ACTIONS.join(", "))))
+        Input::action(n)
+            .ok_or_else(|| mlua::Error::runtime(format!("Unknown action '{n}'. Available: {}", ACTIONS.join(", "))))
     }
 }
 impl UserData for InputU {
@@ -653,13 +697,26 @@ impl UserData for AudioU {
         m.add_method("play", |lua, _, (name, o): (String, Option<Table>)| {
             let o: SoundOpts = table_or(lua, o)?;
             w!(lua, w);
-            w.audio.push(AudioCmd::Play { name, pos: o.pos, vol: o.vol.unwrap_or(1.0), pitch: o.pitch.unwrap_or(1.0), range: o.range.unwrap_or(30.0) });
+            w.audio.push(AudioCmd::Play {
+                name,
+                pos: o.pos,
+                vol: o.vol.unwrap_or(1.0),
+                pitch: o.pitch.unwrap_or(1.0),
+                range: o.range.unwrap_or(30.0),
+            });
             Ok(())
         });
         m.add_method("loop", |lua, _, (key, name, vol, fade, o): (String, String, f32, Option<f32>, Option<Table>)| {
             let o: SoundOpts = table_or(lua, o)?;
             w!(lua, w);
-            w.audio.push(AudioCmd::Loop { key, name, vol, fade: fade.unwrap_or(1.0), pos: o.pos, range: o.range.unwrap_or(20.0) });
+            w.audio.push(AudioCmd::Loop {
+                key,
+                name,
+                vol,
+                fade: fade.unwrap_or(1.0),
+                pos: o.pos,
+                range: o.range.unwrap_or(20.0),
+            });
             Ok(())
         });
         m.add_method("stop_all", |lua, _, fade: Option<f32>| {
@@ -693,16 +750,22 @@ impl UserData for UiU {
             w!(lua, w);
             Ok(w.ui.font.wrap(&s, size, max))
         });
-        m.add_method("rect", |lua, _, (x, y, ww, h, c, r, soft): (f32, f32, f32, f32, [f32; 4], Option<f32>, Option<f32>)| {
-            w!(lua, w);
-            w.ui.rect(x, y, ww, h, c, r.unwrap_or(0.0), soft.unwrap_or(0.0));
-            Ok(())
-        });
-        m.add_method("gradient", |lua, _, (x, y, ww, h, a, b, down): (f32, f32, f32, f32, [f32; 4], [f32; 4], Option<bool>)| {
-            w!(lua, w);
-            w.ui.gradient(x, y, ww, h, a, b, down.unwrap_or(true));
-            Ok(())
-        });
+        m.add_method(
+            "rect",
+            |lua, _, (x, y, ww, h, c, r, soft): (f32, f32, f32, f32, [f32; 4], Option<f32>, Option<f32>)| {
+                w!(lua, w);
+                w.ui.rect(x, y, ww, h, c, r.unwrap_or(0.0), soft.unwrap_or(0.0));
+                Ok(())
+            },
+        );
+        m.add_method(
+            "gradient",
+            |lua, _, (x, y, ww, h, a, b, down): (f32, f32, f32, f32, [f32; 4], [f32; 4], Option<bool>)| {
+                w!(lua, w);
+                w.ui.gradient(x, y, ww, h, a, b, down.unwrap_or(true));
+                Ok(())
+            },
+        );
         m.add_method("ring", |lua, _, (x, y, r, th, fill, c): (f32, f32, f32, f32, f32, [f32; 4])| {
             w!(lua, w);
             w.ui.ring(x, y, r, th, fill, c);
@@ -785,7 +848,14 @@ impl UserData for FxU {
             let d = s.dir.unwrap_or(Vec3::X);
             let d = glam::Vec2::new(d.x, d.z).normalize_or(glam::Vec2::X);
             w!(lua, w);
-            w.stamps.push(Stamp { pos: [s.pos.x, s.pos.z], dir: d.into(), len: s.len, width: s.width, depth: s.depth, pack: s.pack });
+            w.stamps.push(Stamp {
+                pos: [s.pos.x, s.pos.z],
+                dir: d.into(),
+                len: s.len,
+                width: s.width,
+                depth: s.depth,
+                pack: s.pack,
+            });
             Ok(())
         });
     }
@@ -814,7 +884,13 @@ impl UserData for StoreU {
 
 const PRELUDE: &str = include_str!("../lua/prelude.luau");
 /// Mitgelieferte Bausteine, erreichbar mit `require("skald/…")`
-pub const STD: [(&str, &str); 5] = [("skald/creature", include_str!("../lua/creature.luau")), ("skald/crowd", include_str!("../lua/crowd.luau")), ("skald/combat", include_str!("../lua/combat.luau")), ("skald/camera", include_str!("../lua/camera.luau")), ("skald/story", include_str!("../lua/story.luau"))];
+pub const STD: [(&str, &str); 5] = [
+    ("skald/creature", include_str!("../lua/creature.luau")),
+    ("skald/crowd", include_str!("../lua/crowd.luau")),
+    ("skald/combat", include_str!("../lua/combat.luau")),
+    ("skald/camera", include_str!("../lua/camera.luau")),
+    ("skald/story", include_str!("../lua/story.luau")),
+];
 
 pub struct Script {
     pub lua: Lua,
@@ -869,7 +945,13 @@ impl Script {
                     lua.load(*s).set_name(format!("={n}.luau")).eval()?
                 } else {
                     let p = game.join("scripts").join(format!("{n}.luau"));
-                    let s = std::fs::read_to_string(&p).map_err(|_| mlua::Error::runtime(format!("require(\"{n}\"): {} is missing. Included modules: {}", p.display(), STD.map(|s| s.0).join(", "))))?;
+                    let s = std::fs::read_to_string(&p).map_err(|_| {
+                        mlua::Error::runtime(format!(
+                            "require(\"{n}\"): {} is missing. Included modules: {}",
+                            p.display(),
+                            STD.map(|s| s.0).join(", ")
+                        ))
+                    })?;
                     fl.borrow_mut().push(p);
                     lua.load(s).set_name(format!("=scripts/{n}.luau")).eval()?
                 };
@@ -885,7 +967,8 @@ impl Script {
             "data",
             lua.create_function(move |lua, n: String| {
                 let p = game.join(format!("{n}.toml"));
-                let s = std::fs::read_to_string(&p).map_err(|_| mlua::Error::runtime(format!("data(\"{n}\"): {} is missing", p.display())))?;
+                let s = std::fs::read_to_string(&p)
+                    .map_err(|_| mlua::Error::runtime(format!("data(\"{n}\"): {} is missing", p.display())))?;
                 fl.borrow_mut().push(p);
                 let t: toml::Table = toml::from_str(&s).map_err(|e| mlua::Error::runtime(format!("{n}.toml: {e}")))?;
                 lua.to_value(&t)
@@ -895,7 +978,9 @@ impl Script {
         let c = clock.clone();
         lua.set_interrupt(move |_| {
             if c.get().elapsed() > Duration::from_secs(3) {
-                return Err(mlua::Error::runtime("the script runs for more than 3 s: probably an endless loop without wait()"));
+                return Err(mlua::Error::runtime(
+                    "the script runs for more than 3 s: probably an endless loop without wait()",
+                ));
             }
             Ok(VmState::Continue)
         });
@@ -904,7 +989,16 @@ impl Script {
         files.borrow_mut().push(a.game.join(file));
         lua.load(src).set_name(format!("={file}")).exec()?;
         let f = |n: &str| g.get::<Option<Function>>(n);
-        let s = Self { tick: f("tick")?, draw: f("draw")?, dispatch: g.get("_dispatch")?, advance: g.get("_advance")?, bot: None, clock, files, lua: lua.clone() };
+        let s = Self {
+            tick: f("tick")?,
+            draw: f("draw")?,
+            dispatch: g.get("_dispatch")?,
+            advance: g.get("_advance")?,
+            bot: None,
+            clock,
+            files,
+            lua: lua.clone(),
+        };
         if let Some(st) = f("start")? {
             s.clock.set(Instant::now());
             // start() darf wait() benutzen
@@ -972,7 +1066,13 @@ impl Script {
                     "done"
                 }
                 Event::Hit { entity, target, key, pos, dir } => {
-                    (t.set("who", h(entity)?)?, t.set("target", h(target)?)?, t.set("key", key)?, t.set("pos", V3(pos))?, t.set("dir", V3(dir))?);
+                    (
+                        t.set("who", h(entity)?)?,
+                        t.set("target", h(target)?)?,
+                        t.set("key", key)?,
+                        t.set("pos", V3(pos))?,
+                        t.set("dir", V3(dir))?,
+                    );
                     "hit"
                 }
                 Event::Step { entity, pos, force } => {
@@ -1004,7 +1104,11 @@ fn clean(e: mlua::Error) -> anyhow::Error {
     let mut out = vec![];
     for l in s.lines() {
         let l = l.trim().trim_start_matches("runtime error: ").trim_start_matches("syntax error: ");
-        if l.is_empty() || l == "stack traceback:" || l.starts_with("[C]") || l.contains("skald/prelude.luau") && out.len() > 1 {
+        if l.is_empty()
+            || l == "stack traceback:"
+            || l.starts_with("[C]")
+            || l.contains("skald/prelude.luau") && out.len() > 1
+        {
             continue;
         }
         out.push(l.to_string());
@@ -1017,7 +1121,12 @@ fn clean(e: mlua::Error) -> anyhow::Error {
 pub fn compile(p: &std::path::Path) -> Result<()> {
     let n = p.file_name().unwrap_or_default().to_string_lossy();
     let dir = p.parent().and_then(|d| d.file_name()).unwrap_or_default().to_string_lossy();
-    Lua::new().load(std::fs::read_to_string(p)?).set_name(format!("={dir}/{n}")).into_function().map(drop).map_err(clean)
+    Lua::new()
+        .load(std::fs::read_to_string(p)?)
+        .set_name(format!("={dir}/{n}"))
+        .into_function()
+        .map(drop)
+        .map_err(clean)
 }
 
 /// Ein laufendes Spiel: Welt, Skript und Aufzeichnung.
@@ -1063,7 +1172,12 @@ impl Game {
         }
         Ok(())
     }
-    fn load(a: &Assets, scene: &str, store: serde_json::Map<String, serde_json::Value>, seed: u64) -> Result<(Shared, Script)> {
+    fn load(
+        a: &Assets,
+        scene: &str,
+        store: serde_json::Map<String, serde_json::Value>,
+        seed: u64,
+    ) -> Result<(Shared, Script)> {
         let d = SceneDesc::load(a, scene)?;
         let file = d.script.clone().unwrap_or_else(|| format!("scripts/{scene}.luau"));
         let mut w = World::new(a, scene, d, seed)?;
@@ -1099,7 +1213,8 @@ impl Game {
         let next = self.world.borrow_mut().goto.take();
         if let Some(n) = next {
             let store = std::mem::take(&mut self.world.borrow_mut().store);
-            (self.world, self.script) = Self::load(a, &n, store.clone(), self.replay.seed).with_context(|| format!("scene '{n}'"))?;
+            (self.world, self.script) =
+                Self::load(a, &n, store.clone(), self.replay.seed).with_context(|| format!("scene '{n}'"))?;
             self.mark = (self.replay.frames.len(), n, store);
             self.world.borrow_mut().store_dirty = true;
             self.script.set_bot(a, self.bot.as_deref())?;
@@ -1110,10 +1225,22 @@ impl Game {
     /// Beginnt beim letzten Szenenwechsel, wenn das Ziel dahinter liegt. `limit`: höchste Rechenzeit.
     pub fn resimulate(&self, a: &Assets, frames: usize, limit: Duration) -> Result<Game> {
         let frames = frames.min(self.replay.frames.len());
-        let (from, scene, store) = if frames >= self.mark.0 { (self.mark.0, &self.mark.1, &self.mark.2) } else { (0, &self.replay.scene, &self.replay.store) };
-        let mut g = Self::start(a, Replay { seed: self.replay.seed, scene: scene.clone(), store: store.clone(), ..Default::default() })?;
+        let (from, scene, store) = if frames >= self.mark.0 {
+            (self.mark.0, &self.mark.1, &self.mark.2)
+        } else {
+            (0, &self.replay.scene, &self.replay.store)
+        };
+        let mut g = Self::start(
+            a,
+            Replay { seed: self.replay.seed, scene: scene.clone(), store: store.clone(), ..Default::default() },
+        )?;
         g.mark.0 = from;
-        g.replay = Replay { frames: self.replay.frames[..from].to_vec(), scene: self.replay.scene.clone(), store: self.replay.store.clone(), ..g.replay };
+        g.replay = Replay {
+            frames: self.replay.frames[..from].to_vec(),
+            scene: self.replay.scene.clone(),
+            store: self.replay.store.clone(),
+            ..g.replay
+        };
         // Bots sind Eingaben und stecken schon in der Aufzeichnung, danach spielen sie weiter
         g.run(a, &self.replay, frames, limit)?;
         g.set_bot(a, self.bot.as_deref())?;

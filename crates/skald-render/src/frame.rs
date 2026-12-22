@@ -1,5 +1,9 @@
 //! Ein Bild von Anfang bis Ende: welche Schritte in welcher Reihenfolge laufen.
-use crate::{gpu_types::*, res::Resources, water::{self, WaterGpu, WaterSet}};
+use crate::{
+    gpu_types::*,
+    res::Resources,
+    water::{self, WaterGpu, WaterSet},
+};
 use anyhow::{Context, Result};
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec2, Vec3, Vec4};
@@ -94,7 +98,15 @@ pub struct Camera {
 }
 impl Default for Camera {
     fn default() -> Self {
-        Self { pos: Vec3::new(0.0, 2.0, 5.0), target: Vec3::ZERO, fov: 50.0, roll: 0.0, focus: 4.0, aperture: 0.0, see_through: 0.0 }
+        Self {
+            pos: Vec3::new(0.0, 2.0, 5.0),
+            target: Vec3::ZERO,
+            fov: 50.0,
+            roll: 0.0,
+            focus: 4.0,
+            aperture: 0.0,
+            see_through: 0.0,
+        }
     }
 }
 
@@ -123,10 +135,33 @@ pub struct Instance {
 impl Instance {
     fn spot(&self, cam: Vec3) -> Option<(Vec3, f32)> {
         let (p, s) = self.origin?;
-        Some((self.body.iter().copied().min_by(|a, b| a.distance_squared(cam).total_cmp(&b.distance_squared(cam))).unwrap_or(p), s))
+        Some((
+            self.body
+                .iter()
+                .copied()
+                .min_by(|a, b| a.distance_squared(cam).total_cmp(&b.distance_squared(cam)))
+                .unwrap_or(p),
+            s,
+        ))
     }
     pub fn new(mesh: u32, xform: Mat4) -> Self {
-        Self { mesh, xform, prev: xform, skinned: None, flags: 0, snow: 0.0, glow: 1.0, variation: 0.5, tint: [1.0, 1.0, 1.0, 0.0], lod_bias: 1.0, dissolve: 0.0, rt: true, origin: None, body: vec![], paint: None }
+        Self {
+            mesh,
+            xform,
+            prev: xform,
+            skinned: None,
+            flags: 0,
+            snow: 0.0,
+            glow: 1.0,
+            variation: 0.5,
+            tint: [1.0, 1.0, 1.0, 0.0],
+            lod_bias: 1.0,
+            dissolve: 0.0,
+            rt: true,
+            origin: None,
+            body: vec![],
+            paint: None,
+        }
     }
 }
 pub const I_TERRAIN: u32 = 1;
@@ -186,7 +221,13 @@ const TRAIL: u32 = 2048;
 pub const MAX_INST: u32 = 32768;
 const F16: vk::Format = vk::Format::R16G16B16A16_SFLOAT;
 const D32: vk::Format = vk::Format::D32_SFLOAT;
-const GFMT: [vk::Format; 5] = [vk::Format::R8G8B8A8_SRGB, vk::Format::R16G16B16A16_UNORM, vk::Format::R8G8B8A8_UNORM, vk::Format::R16G16_SFLOAT, vk::Format::B10G11R11_UFLOAT_PACK32];
+const GFMT: [vk::Format; 5] = [
+    vk::Format::R8G8B8A8_SRGB,
+    vk::Format::R16G16B16A16_UNORM,
+    vk::Format::R8G8B8A8_UNORM,
+    vk::Format::R16G16_SFLOAT,
+    vk::Format::B10G11R11_UFLOAT_PACK32,
+];
 
 struct Targets {
     res: [u32; 2],
@@ -266,7 +307,47 @@ const RINGS: u32 = 512;
 const RING_SIZE: f32 = 40.0;
 
 macro_rules! pipes { ($($n:ident),*) => { #[derive(Clone, Copy)] struct Pipes { $($n: Pipe),* } } }
-pipes!(reset, cull_inst, cull_clust, cull_again, geo, geo_cut, resolve, hzb, skin, lighting, temporal, atrous, sky, fog_light, fog_sum, composite, flakes, parts, ribbons, trails, taa, down, up, meter, dof, post, ui, spectrum, fft, ripples, water, water_shade, ground, advect, divergence, relax, project, spray_step, spray);
+pipes!(
+    reset,
+    cull_inst,
+    cull_clust,
+    cull_again,
+    geo,
+    geo_cut,
+    resolve,
+    hzb,
+    skin,
+    lighting,
+    temporal,
+    atrous,
+    sky,
+    fog_light,
+    fog_sum,
+    composite,
+    flakes,
+    parts,
+    ribbons,
+    trails,
+    taa,
+    down,
+    up,
+    meter,
+    dof,
+    post,
+    ui,
+    spectrum,
+    fft,
+    ripples,
+    water,
+    water_shade,
+    ground,
+    advect,
+    divergence,
+    relax,
+    project,
+    spray_step,
+    spray
+);
 
 /// Platz und Aufwand einer Figur in diesem Bild
 struct Skin {
@@ -447,19 +528,48 @@ impl Renderer {
     pub fn new(gpu: &Arc<Gpu>, shaders: &Path, cache: &Path, slangc: &Path) -> Result<Self> {
         let mut pl = Pipelines::new(gpu, shaders, cache, slangc)?;
         use vk::ShaderStageFlags as S;
-        let gfx = |name, file, entries: Vec<(&'static str, S)>, colors: Vec<vk::Format>, blend, depth: Option<vk::Format>, cull| PipeDesc {
+        let gfx = |name,
+                   file,
+                   entries: Vec<(&'static str, S)>,
+                   colors: Vec<vk::Format>,
+                   blend,
+                   depth: Option<vk::Format>,
+                   cull| PipeDesc {
             name,
             file,
             entries,
-            kind: Kind::Graphics { colors, blend, depth, depth_write: true, depth_test: vk::CompareOp::GREATER_OR_EQUAL, cull },
+            kind: Kind::Graphics {
+                colors,
+                blend,
+                depth,
+                depth_write: true,
+                depth_test: vk::CompareOp::GREATER_OR_EQUAL,
+                cull,
+            },
         };
         let p = Pipes {
             reset: pl.compute("geometry.slang", "reset"),
             cull_inst: pl.compute("geometry.slang", "cull_instances"),
             cull_clust: pl.compute("geometry.slang", "cull_clusters"),
             cull_again: pl.compute("geometry.slang", "cull_again"),
-            geo: pl.add(gfx("geometry", "geometry.slang", vec![("ms", S::MESH_EXT), ("fs", S::FRAGMENT)], vec![vk::Format::R32_UINT], Blend::Off, Some(D32), vk::CullModeFlags::NONE)),
-            geo_cut: pl.add(gfx("geometry cut", "geometry.slang", vec![("ms_cut", S::MESH_EXT), ("fs_cut", S::FRAGMENT)], vec![vk::Format::R32_UINT], Blend::Off, Some(D32), vk::CullModeFlags::NONE)),
+            geo: pl.add(gfx(
+                "geometry",
+                "geometry.slang",
+                vec![("ms", S::MESH_EXT), ("fs", S::FRAGMENT)],
+                vec![vk::Format::R32_UINT],
+                Blend::Off,
+                Some(D32),
+                vk::CullModeFlags::NONE,
+            )),
+            geo_cut: pl.add(gfx(
+                "geometry cut",
+                "geometry.slang",
+                vec![("ms_cut", S::MESH_EXT), ("fs_cut", S::FRAGMENT)],
+                vec![vk::Format::R32_UINT],
+                Blend::Off,
+                Some(D32),
+                vk::CullModeFlags::NONE,
+            )),
             resolve: pl.compute("geometry.slang", "resolve"),
             hzb: pl.compute("hzb.slang", "hzb"),
             skin: pl.compute("skin.slang", "skin"),
@@ -470,9 +580,33 @@ impl Renderer {
             fog_light: pl.compute("composite.slang", "fog_light"),
             fog_sum: pl.compute("composite.slang", "fog_sum"),
             composite: pl.compute("composite.slang", "composite"),
-            flakes: pl.add(gfx("flakes", "particles.slang", vec![("flakes_vs", S::VERTEX), ("fs", S::FRAGMENT)], vec![F16], Blend::Premul, None, vk::CullModeFlags::NONE)),
-            parts: pl.add(gfx("particles", "particles.slang", vec![("particles_vs", S::VERTEX), ("fs", S::FRAGMENT)], vec![F16], Blend::Premul, None, vk::CullModeFlags::NONE)),
-            ribbons: pl.add(gfx("ribbons", "particles.slang", vec![("ribbons_vs", S::VERTEX), ("ribbons_fs", S::FRAGMENT)], vec![F16], Blend::Premul, None, vk::CullModeFlags::NONE)),
+            flakes: pl.add(gfx(
+                "flakes",
+                "particles.slang",
+                vec![("flakes_vs", S::VERTEX), ("fs", S::FRAGMENT)],
+                vec![F16],
+                Blend::Premul,
+                None,
+                vk::CullModeFlags::NONE,
+            )),
+            parts: pl.add(gfx(
+                "particles",
+                "particles.slang",
+                vec![("particles_vs", S::VERTEX), ("fs", S::FRAGMENT)],
+                vec![F16],
+                Blend::Premul,
+                None,
+                vk::CullModeFlags::NONE,
+            )),
+            ribbons: pl.add(gfx(
+                "ribbons",
+                "particles.slang",
+                vec![("ribbons_vs", S::VERTEX), ("ribbons_fs", S::FRAGMENT)],
+                vec![F16],
+                Blend::Premul,
+                None,
+                vk::CullModeFlags::NONE,
+            )),
             trails: pl.compute("trail.slang", "trails"),
             taa: pl.compute("taa.slang", "taa"),
             down: pl.compute("post.slang", "down"),
@@ -489,10 +623,34 @@ impl Renderer {
             relax: pl.compute("river.slang", "relax"),
             project: pl.compute("river.slang", "project_flow"),
             spray_step: pl.compute("river.slang", "spray_step"),
-            spray: pl.add(gfx("spray", "river.slang", vec![("spray_vs", S::VERTEX), ("spray_fs", S::FRAGMENT)], vec![F16], Blend::Premul, None, vk::CullModeFlags::NONE)),
-            water: pl.add(gfx("water", "water.slang", vec![("water_vs", S::VERTEX), ("water_fs", S::FRAGMENT)], vec![F16, F16, vk::Format::R32G32B32A32_SFLOAT], Blend::Off, Some(D32), vk::CullModeFlags::NONE)),
+            spray: pl.add(gfx(
+                "spray",
+                "river.slang",
+                vec![("spray_vs", S::VERTEX), ("spray_fs", S::FRAGMENT)],
+                vec![F16],
+                Blend::Premul,
+                None,
+                vk::CullModeFlags::NONE,
+            )),
+            water: pl.add(gfx(
+                "water",
+                "water.slang",
+                vec![("water_vs", S::VERTEX), ("water_fs", S::FRAGMENT)],
+                vec![F16, F16, vk::Format::R32G32B32A32_SFLOAT],
+                Blend::Off,
+                Some(D32),
+                vk::CullModeFlags::NONE,
+            )),
             water_shade: pl.compute("water.slang", "shade_water"),
-            ui: pl.add(gfx("ui", "ui.slang", vec![("vs", S::VERTEX), ("fs", S::FRAGMENT)], vec![vk::Format::R8G8B8A8_UNORM], Blend::Premul, None, vk::CullModeFlags::NONE)),
+            ui: pl.add(gfx(
+                "ui",
+                "ui.slang",
+                vec![("vs", S::VERTEX), ("fs", S::FRAGMENT)],
+                vec![vk::Format::R8G8B8A8_UNORM],
+                Blend::Premul,
+                None,
+                vk::CullModeFlags::NONE,
+            )),
         };
         pl.refresh()?;
         // Zufallswürfel für `vnoise` in common.slang, das ihn als Bild 0 erwartet
@@ -581,9 +739,16 @@ impl Renderer {
         }
         let g = &self.gpu;
         let [w, h] = res;
-        let col = |n: &str, i: usize| g.image(&if i == 3 { ImageDesc::d2(n, GFMT[i], w, h).color().storage() } else { ImageDesc::d2(n, GFMT[i], w, h).storage() });
+        let col = |n: &str, i: usize| {
+            g.image(&if i == 3 {
+                ImageDesc::d2(n, GFMT[i], w, h).color().storage()
+            } else {
+                ImageDesc::d2(n, GFMT[i], w, h).storage()
+            })
+        };
         let sto = |n: &str, f| g.image(&ImageDesc::d2(n, f, w, h).storage());
-        let trio = |n: &str| -> Result<[Image; 3]> { Ok([sto(n, F16)?, sto(n, F16)?, sto(n, vk::Format::R16G16_SFLOAT)?]) };
+        let trio =
+            |n: &str| -> Result<[Image; 3]> { Ok([sto(n, F16)?, sto(n, F16)?, sto(n, vk::Format::R16G16_SFLOAT)?]) };
         let pw = |v: u32| if v.is_power_of_two() { v } else { v.next_power_of_two() / 2 };
         let (hw, hh) = (pw(w), pw(h));
         let mips = hw.max(hh).ilog2() + 1;
@@ -591,23 +756,32 @@ impl Renderer {
         let (taa, dof, bloom, bloom_up, ldr) = match keep {
             Some(k) => k,
             None => {
-        let mut bloom = vec![];
-        let mut bloom_up = vec![];
-        let (mut bw, mut bh) = (out[0] / 2, out[1] / 2);
-        for _ in 0..6 {
-            bloom.push(g.image(&ImageDesc::d2("bloom", F16, bw.max(2), bh.max(2)).storage())?);
-            bloom_up.push(g.image(&ImageDesc::d2("bloom up", F16, bw.max(2), bh.max(2)).storage())?);
-            bw /= 2;
-            bh /= 2;
-        }
+                let mut bloom = vec![];
+                let mut bloom_up = vec![];
+                let (mut bw, mut bh) = (out[0] / 2, out[1] / 2);
+                for _ in 0..6 {
+                    bloom.push(g.image(&ImageDesc::d2("bloom", F16, bw.max(2), bh.max(2)).storage())?);
+                    bloom_up.push(g.image(&ImageDesc::d2("bloom up", F16, bw.max(2), bh.max(2)).storage())?);
+                    bw /= 2;
+                    bh /= 2;
+                }
                 let full = |n: &str| g.image(&ImageDesc::d2(n, F16, out[0], out[1]).storage());
-                ([full("taa")?, full("taa")?], full("dof")?, bloom, bloom_up, g.image(&ImageDesc::d2("ldr", vk::Format::R8G8B8A8_UNORM, out[0], out[1]).storage().color())?)
+                (
+                    [full("taa")?, full("taa")?],
+                    full("dof")?,
+                    bloom,
+                    bloom_up,
+                    g.image(&ImageDesc::d2("ldr", vk::Format::R8G8B8A8_UNORM, out[0], out[1]).storage().color())?,
+                )
             }
         };
         self.t = Some(Targets {
             res,
             out,
-            depth: [g.image(&ImageDesc::d2("depth", D32, w, h).depth())?, g.image(&ImageDesc::d2("depth", D32, w, h).depth())?],
+            depth: [
+                g.image(&ImageDesc::d2("depth", D32, w, h).depth())?,
+                g.image(&ImageDesc::d2("depth", D32, w, h).depth())?,
+            ],
             vis: g.image(&ImageDesc::d2("visibility", vk::Format::R32_UINT, w, h).color())?,
             albedo: col("albedo", 0)?,
             normal: [col("normal", 1)?, col("normal", 1)?],
@@ -619,7 +793,10 @@ impl Renderer {
             work: [trio("work a")?, trio("work b")?],
             hist: [trio("hist a")?, trio("hist b")?],
             len: [sto("len", vk::Format::R8G8B8A8_UNORM)?, sto("len", vk::Format::R8G8B8A8_UNORM)?],
-            hdr: [g.image(&ImageDesc::d2("hdr", F16, w, h).storage().color())?, g.image(&ImageDesc::d2("hdr", F16, w, h).storage().color())?],
+            hdr: [
+                g.image(&ImageDesc::d2("hdr", F16, w, h).storage().color())?,
+                g.image(&ImageDesc::d2("hdr", F16, w, h).storage().color())?,
+            ],
             taa,
             dof,
             bloom,
@@ -688,11 +865,38 @@ impl Renderer {
             }
             None => {
                 let n = water::WAVE_N as u32;
-                let two = |name: &str, f, mips: u32| -> Result<Vec<[Image; 2]>> { (0..3).map(|_| Ok([g.image(&ImageDesc::d2(name, f, n, n).mips(mips).storage())?, g.image(&ImageDesc::d2(name, f, n, n).mips(mips).storage())?])).collect() };
+                let two = |name: &str, f, mips: u32| -> Result<Vec<[Image; 2]>> {
+                    (0..3)
+                        .map(|_| {
+                            Ok([
+                                g.image(&ImageDesc::d2(name, f, n, n).mips(mips).storage())?,
+                                g.image(&ImageDesc::d2(name, f, n, n).mips(mips).storage())?,
+                            ])
+                        })
+                        .collect()
+                };
                 let ring = || g.image(&ImageDesc::d2("rings", vk::Format::R16G16_SFLOAT, RINGS, RINGS).storage());
-                let grid = |name: &str, f, mips: u32| -> Result<[Image; 2]> { Ok([g.image(&ImageDesc::d2(name, f, RINGS, RINGS).mips(mips).storage())?, g.image(&ImageDesc::d2(name, f, RINGS, RINGS).mips(mips).storage())?]) };
-                let river = River { ground: grid("river ground", F16, 1)?, at: 0, flow: grid("river flow", F16, 1)?, press: grid("river pressure", vk::Format::R32G32_SFLOAT, 1)?, hit: grid("river impact", vk::Format::R16_SFLOAT, 10)?, spray: g.buffer_with("spray", &vec![0f32; SPRAY as usize * 12])? };
-                (g.buffer_with("wave start", &water::spectrum().concat())?, two("wave work", vk::Format::R32G32B32A32_SFLOAT, 1)?, two("waves", F16, 9)?, [ring()?, ring()?], river)
+                let grid = |name: &str, f, mips: u32| -> Result<[Image; 2]> {
+                    Ok([
+                        g.image(&ImageDesc::d2(name, f, RINGS, RINGS).mips(mips).storage())?,
+                        g.image(&ImageDesc::d2(name, f, RINGS, RINGS).mips(mips).storage())?,
+                    ])
+                };
+                let river = River {
+                    ground: grid("river ground", F16, 1)?,
+                    at: 0,
+                    flow: grid("river flow", F16, 1)?,
+                    press: grid("river pressure", vk::Format::R32G32_SFLOAT, 1)?,
+                    hit: grid("river impact", vk::Format::R16_SFLOAT, 10)?,
+                    spray: g.buffer_with("spray", &vec![0f32; SPRAY as usize * 12])?,
+                };
+                (
+                    g.buffer_with("wave start", &water::spectrum().concat())?,
+                    two("wave work", vk::Format::R32G32B32A32_SFLOAT, 1)?,
+                    two("waves", F16, 9)?,
+                    [ring()?, ring()?],
+                    river,
+                )
             }
         };
         let mut verts = vec![];
@@ -713,7 +917,8 @@ impl Renderer {
         let level: Vec<f32> = if set.map.is_empty() { vec![water::DRY] } else { set.map.iter().map(|v| v.y).collect() };
         let map = g.image(&ImageDesc::d2("water level", vk::Format::R32_SFLOAT, n, n))?;
         g.fill_image(&map, bytemuck::cast_slice(&level), &[0])?;
-        let speed: Vec<[f32; 2]> = if set.map.is_empty() { vec![[0.0; 2]] } else { set.map.iter().map(|v| [v.x, v.z]).collect() };
+        let speed: Vec<[f32; 2]> =
+            if set.map.is_empty() { vec![[0.0; 2]] } else { set.map.iter().map(|v| [v.x, v.z]).collect() };
         let flow = g.image(&ImageDesc::d2("water speed", vk::Format::R32G32_SFLOAT, n, n))?;
         g.fill_image(&flow, bytemuck::cast_slice(&speed), &[0])?;
         let mut falls: Vec<_> = set.list.iter().flat_map(|w| w.falls()).collect();
@@ -721,7 +926,23 @@ impl Renderer {
         let falls_n = falls.len() as u32;
         falls.resize(falls.len().max(1), water::Fall::zeroed());
         let falls = g.buffer_with("falls", &falls)?;
-        self.water = Some(Water { flow, falls, falls_n, river, set: set.clone(), h0, work, maps, rings, ring_corner: Vec2::ZERO, fresh: true, verts, list: g.buffer_with("waters", &list)?, counts, map });
+        self.water = Some(Water {
+            flow,
+            falls,
+            falls_n,
+            river,
+            set: set.clone(),
+            h0,
+            work,
+            maps,
+            rings,
+            ring_corner: Vec2::ZERO,
+            fresh: true,
+            verts,
+            list: g.buffer_with("waters", &list)?,
+            counts,
+            map,
+        });
         Ok(())
     }
 
@@ -743,7 +964,8 @@ impl Renderer {
         let phases = ((t.out[0] as f32 / rw).powi(2) * 8.0).ceil() as u32;
         let ji = (self.n as u32 % phases.max(8)) + 1;
         let jit = Vec2::new(halton(ji, 2) - 0.5, halton(ji, 3) - 0.5);
-        let up = Mat4::from_axis_angle((c.target - c.pos).normalize_or(Vec3::NEG_Z), c.roll.to_radians()).transform_vector3(Vec3::Y);
+        let up = Mat4::from_axis_angle((c.target - c.pos).normalize_or(Vec3::NEG_Z), c.roll.to_radians())
+            .transform_vector3(Vec3::Y);
         let view = Mat4::look_at_rh(c.pos, c.target, up);
         let mut proj = Mat4::perspective_infinite_reverse_rh(c.fov.to_radians(), rw / rh, near);
         proj.y_axis.y *= -1.0;
@@ -761,14 +983,17 @@ impl Renderer {
         let sunc = Vec3::from(e.sun_color) * e.sun_strength;
         // Umgebungslicht: Mittel des Himmels, für Partikel, Nebel und letzte Abpraller
         let photo = self.skies.get(&e.sky_image).copied();
-        let ambient = (Vec3::from(e.zenith) * 0.55 + Vec3::from(e.horizon) * 0.45) * e.sky + Vec3::new(0.02, 0.10, 0.06) * e.aurora * 0.12;
+        let ambient = (Vec3::from(e.zenith) * 0.55 + Vec3::from(e.horizon) * 0.45) * e.sky
+            + Vec3::new(0.02, 0.10, 0.06) * e.aurora * 0.12;
         let ambient = photo.map_or(ambient, |p| Vec3::from(p.1) * e.sky);
         let (zenith, horizon) = photo.map_or((e.zenith, e.horizon), |p| (p.1, p.1));
         let mut mists = v.mists.clone();
         mists.truncate(32);
         let mists_n = mists.len() as u32;
         let mut treads = v.treads.clone();
-        treads.sort_by(|a, b| Vec3::from(a.pos).distance_squared(c.pos).total_cmp(&Vec3::from(b.pos).distance_squared(c.pos)));
+        treads.sort_by(|a, b| {
+            Vec3::from(a.pos).distance_squared(c.pos).total_cmp(&Vec3::from(b.pos).distance_squared(c.pos))
+        });
         treads.truncate(8);
         let treads_n = treads.len() as u32;
         if treads.is_empty() {
@@ -777,12 +1002,27 @@ impl Renderer {
         if mists.is_empty() {
             mists.push(MistGpu::zeroed());
         }
-        let level = self.water.as_ref().filter(|w| !w.counts.is_empty()).map(|w| (w.map.tex, [w.set.corner.x, w.set.corner.y, 1.0 / (w.set.step * w.set.n as f32), 0.45]));
+        let level = self
+            .water
+            .as_ref()
+            .filter(|w| !w.counts.is_empty())
+            .map(|w| (w.map.tex, [w.set.corner.x, w.set.corner.y, 1.0 / (w.set.step * w.set.n as f32), 0.45]));
         let lights: Vec<LightGpu> = if v.lights.is_empty() { vec![LightGpu::zeroed()] } else { v.lights.clone() };
         let lod_px = rh / (2.0 * (c.fov.to_radians() * 0.5).tan());
 
         let count = v.instances.len().min(MAX_INST as usize);
-        let skins = self.place_skinned(v, count, lod_px / self.quality.lod.max(0.1), c.pos, &[plane(m.w_axis + m.x_axis), plane(m.w_axis - m.x_axis), plane(m.w_axis + m.y_axis), plane(m.w_axis - m.y_axis)])?;
+        let skins = self.place_skinned(
+            v,
+            count,
+            lod_px / self.quality.lod.max(0.1),
+            c.pos,
+            &[
+                plane(m.w_axis + m.x_axis),
+                plane(m.w_axis - m.x_axis),
+                plane(m.w_axis + m.y_axis),
+                plane(m.w_axis - m.y_axis),
+            ],
+        )?;
         let t = self.t.as_ref().unwrap();
         // Umgefärbte Dinge bekommen eine eigene Materialtabelle, gleiche teilen sie sich
         let mut painted: HashMap<(u32, usize), u64> = HashMap::new();
@@ -790,7 +1030,18 @@ impl Renderer {
             let g = &self.res.meshes[i.mesh as usize];
             let Some(p) = &i.paint else { return g.gpu.materials };
             *painted.entry((i.mesh, Arc::as_ptr(p) as usize)).or_insert_with(|| {
-                let ids: Vec<u32> = g.material_names.iter().map(|n| self.res.material_ids.get(p.get(n).unwrap_or(n)).or(self.res.material_ids.get(n)).copied().unwrap_or(0)).collect();
+                let ids: Vec<u32> = g
+                    .material_names
+                    .iter()
+                    .map(|n| {
+                        self.res
+                            .material_ids
+                            .get(p.get(n).unwrap_or(n))
+                            .or(self.res.material_ids.get(n))
+                            .copied()
+                            .unwrap_or(0)
+                    })
+                    .collect();
                 cmd.data(&ids)
             })
         };
@@ -805,10 +1056,28 @@ impl Renderer {
                 flags: {
                     let m = &self.res.meshes[i.mesh as usize];
                     // Zwischen Kamera und Spielfigur wird Störendes aufgelöst
-                    let near = || i.skinned.is_none() && i.flags & I_TERRAIN == 0 && i.xform.transform_point3(Vec3::from_slice(&m.gpu.sphere[..3])).distance(c.pos) - m.gpu.sphere[3] * i.xform.x_axis.truncate().length() < c.see_through.max(6.0);
-                    i.flags | if i.dissolve > 0.0 || c.see_through > 0.0 && near() { I_HOLES } else { 0 } | if m.cut || i.paint.is_some() { I_CUT } else { 0 }
+                    let near = || {
+                        i.skinned.is_none()
+                            && i.flags & I_TERRAIN == 0
+                            && i.xform.transform_point3(Vec3::from_slice(&m.gpu.sphere[..3])).distance(c.pos)
+                                - m.gpu.sphere[3] * i.xform.x_axis.truncate().length()
+                                < c.see_through.max(6.0)
+                    };
+                    i.flags
+                        | if i.dissolve > 0.0 || c.see_through > 0.0 && near() { I_HOLES } else { 0 }
+                        | if m.cut || i.paint.is_some() { I_CUT } else { 0 }
                 },
-                scale: i.origin.map_or_else(|| i.xform.x_axis.truncate().length().max(i.xform.y_axis.truncate().length()).max(i.xform.z_axis.truncate().length()), |o| o.1),
+                scale: i.origin.map_or_else(
+                    || {
+                        i.xform
+                            .x_axis
+                            .truncate()
+                            .length()
+                            .max(i.xform.y_axis.truncate().length())
+                            .max(i.xform.z_axis.truncate().length())
+                    },
+                    |o| o.1,
+                ),
                 snow: i.snow,
                 glow: i.glow,
                 variation: i.variation,
@@ -816,7 +1085,9 @@ impl Renderer {
                 lod_bias: i.lod_bias,
                 dissolve: i.dissolve,
                 materials: table(i),
-                rt_first: i.skinned.map_or(0, |s| if skins[&s].near { 0 } else { self.res.meshes[i.mesh as usize].info.rt_far }),
+                rt_first: i
+                    .skinned
+                    .map_or(0, |s| if skins[&s].near { 0 } else { self.res.meshes[i.mesh as usize].info.rt_far }),
                 lod_error: i.skinned.map_or(0.0, |s| skins[&s].error),
                 pad: [0; 2],
                 origin: i.spot(c.pos).map_or([0.0; 4], |o| {
@@ -830,13 +1101,21 @@ impl Renderer {
         let trail_size = 48.0;
         let step = trail_size / TRAIL as f32;
         let want = Vec2::new(c.pos.x, c.pos.z);
-        let center = if self.trail_fresh || want.distance(self.trail_center) > trail_size * 0.22 { (want / step).round() * step } else { self.trail_center };
+        let center = if self.trail_fresh || want.distance(self.trail_center) > trail_size * 0.22 {
+            (want / step).round() * step
+        } else {
+            self.trail_center
+        };
         let shift = (center - self.trail_center) / trail_size;
         self.trail_center = center;
         // Fernes zuerst, damit sich Flammen richtig überdecken
         let mut fires = v.fires.clone();
         fires.retain(|f| f[3] > 0.0 && f[7] > 0.0);
-        fires.sort_by(|a, b| Vec3::from_slice(&b[..3]).distance_squared(c.pos).total_cmp(&Vec3::from_slice(&a[..3]).distance_squared(c.pos)));
+        fires.sort_by(|a, b| {
+            Vec3::from_slice(&b[..3])
+                .distance_squared(c.pos)
+                .total_cmp(&Vec3::from_slice(&a[..3]).distance_squared(c.pos))
+        });
         let fires_n = fires.len() as u32;
         if fires.is_empty() {
             fires.push([0.0; 8]);
@@ -852,7 +1131,13 @@ impl Renderer {
             inv_vp: vp.inverse().to_cols_array(),
             inv_vp_prev: self.prev_inv.to_cols_array(),
             view: view.to_cols_array(),
-            frustum: [plane(m.w_axis + m.x_axis), plane(m.w_axis - m.x_axis), plane(m.w_axis + m.y_axis), plane(m.w_axis - m.y_axis), plane(m.w_axis - Vec4::W * near)],
+            frustum: [
+                plane(m.w_axis + m.x_axis),
+                plane(m.w_axis - m.x_axis),
+                plane(m.w_axis + m.y_axis),
+                plane(m.w_axis - m.y_axis),
+                plane(m.w_axis - Vec4::W * near),
+            ],
             cam: c.pos.into(),
             time: v.time,
             cam_prev: self.prev_cam.into(),
@@ -935,7 +1220,17 @@ impl Renderer {
             let stamps: Vec<Stamp> = if v.stamps.is_empty() { vec![Stamp::zeroed()] } else { v.stamps.clone() };
             cmd.sampled(&[&self.trail[old]]).storage(&[&self.trail[cur]]);
             let far = if self.trail_fresh { [9.0, 9.0] } else { shift.to_array() };
-            let tp = TrailPush { s: cmd.data(&stamps), count: v.stamps.len() as u32, src: self.trail[old].tex, dst: self.trail[cur].rw[0], n: TRAIL, center: center.into(), shift: far, size: trail_size, heal: v.dt * 0.0006 * e.snowfall };
+            let tp = TrailPush {
+                s: cmd.data(&stamps),
+                count: v.stamps.len() as u32,
+                src: self.trail[old].tex,
+                dst: self.trail[cur].rw[0],
+                n: TRAIL,
+                center: center.into(),
+                shift: far,
+                size: trail_size,
+                heal: v.dt * 0.0006 * e.snowfall,
+            };
             cmd.dispatch_px(pl.get(p.trails), &tp, TRAIL, TRAIL);
             cmd.storage(&[&self.sky]);
             let mut a = [0u32; 19];
@@ -952,7 +1247,16 @@ impl Renderer {
             for (&s, p) in &skins {
                 let k = &self.res.skinned[s as usize];
                 let m = &self.res.meshes[k.mesh as usize];
-                let sp = SkinPush { src: m.gpu.verts, skin: m.skin, bones: cmd.data(&k.bones), prev: cmd.data(&k.prev), dst: pool + p.at, off: 0, count: p.count, first: k.fresh as u32 };
+                let sp = SkinPush {
+                    src: m.gpu.verts,
+                    skin: m.skin,
+                    bones: cmd.data(&k.bones),
+                    prev: cmd.data(&k.prev),
+                    dst: pool + p.at,
+                    off: 0,
+                    count: p.count,
+                    first: k.fresh as u32,
+                };
                 cmd.dispatch(pl.get(p_skin), &sp, [p.count.div_ceil(64), 1, 1]);
             }
             cmd.barrier();
@@ -963,7 +1267,11 @@ impl Renderer {
                 .map(|(&s, p)| {
                     let k = &self.res.skinned[s as usize];
                     let blas = if p.near { k.near.as_ref().unwrap() } else { &k.far };
-                    (blas, self.res.skin_geo(k.mesh, !p.near, p.at), k.fresh || !k.built[p.near as usize] || (self.n as usize + s as usize * 3) % 8 == 0)
+                    (
+                        blas,
+                        self.res.skin_geo(k.mesh, !p.near, p.at),
+                        k.fresh || !k.built[p.near as usize] || (self.n as usize + s as usize * 3) % 8 == 0,
+                    )
                 })
                 .collect();
             cmd.build_dynamic(&dynb, &self.blas_scratch);
@@ -972,7 +1280,12 @@ impl Renderer {
                 .iter()
                 .enumerate()
                 // Was kaum drei Pixel groß erscheint, wirft auch keinen sichtbaren Schatten
-                .filter(|(k, i)| i.rt && i.dissolve < 0.5 && (i.skinned.is_some() || self.res.meshes[i.mesh as usize].gpu.sphere[3] * inst[*k].scale > 0.004 * (i.xform.w_axis.truncate().distance(c.pos) - 4.0)))
+                .filter(|(k, i)| {
+                    i.rt && i.dissolve < 0.5
+                        && (i.skinned.is_some()
+                            || self.res.meshes[i.mesh as usize].gpu.sphere[3] * inst[*k].scale
+                                > 0.004 * (i.xform.w_axis.truncate().distance(c.pos) - 4.0))
+                })
                 .filter_map(|(k, i)| {
                     let blas = match i.skinned {
                         Some(s) => {
@@ -988,9 +1301,17 @@ impl Renderer {
                         x.w_axis.y -= self.res.meshes[i.mesh as usize].info.rt_error;
                     }
                     // Durchbrochene Blätter prüft der Strahl nur in der Nähe genau
-                    let far = i.xform.w_axis.truncate().distance(c.pos) - self.res.meshes[i.mesh as usize].gpu.sphere[3] * inst[k].scale > 14.0;
+                    let far = i.xform.w_axis.truncate().distance(c.pos)
+                        - self.res.meshes[i.mesh as usize].gpu.sphere[3] * inst[k].scale
+                        > 14.0;
                     // 8: steht dem Wasser im Weg, 16: Figuren
-                    let mask = 1 | if i.skinned.is_some() { 16 } else if i.flags & I_WIND == 0 { 8 } else { 0 };
+                    let mask = 1 | if i.skinned.is_some() {
+                        16
+                    } else if i.flags & I_WIND == 0 {
+                        8
+                    } else {
+                        0
+                    };
                     Some(TlasInstance::new(bytemuck::cast(rows(&x)), k as u32, mask, blas, far))
                 })
                 .collect();
@@ -1009,10 +1330,15 @@ impl Renderer {
         let hz = &t.hzb;
         let mut work: Vec<[u32; 2]> = vec![];
         // Von nah nach fern: Was vorne steht, erspart dem Dahinter das teure Schattieren
-        let mut order: Vec<(f32, u32)> = v.instances[..count].iter().zip(&inst).enumerate().map(|(k, (i, g))| {
-            let s = &self.res.meshes[i.mesh as usize].gpu.sphere;
-            (i.xform.transform_point3(Vec3::from_slice(&s[..3])).distance(c.pos) - s[3] * g.scale, k as u32)
-        }).collect();
+        let mut order: Vec<(f32, u32)> = v.instances[..count]
+            .iter()
+            .zip(&inst)
+            .enumerate()
+            .map(|(k, (i, g))| {
+                let s = &self.res.meshes[i.mesh as usize].gpu.sphere;
+                (i.xform.transform_point3(Vec3::from_slice(&s[..3])).distance(c.pos) - s[3] * g.scale, k as u32)
+            })
+            .collect();
         order.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, k) in order {
             let k = k as usize;
@@ -1033,7 +1359,22 @@ impl Renderer {
         }
         let works = work.len() as u32;
         let work = if work.is_empty() { 0 } else { cmd.data(&work) };
-        let gp = |phase| GeoPush { work, work_count: works, f, l: self.lists.addr, chunks: self.chunks.addr, visible: self.visible.addr, retry: self.retry.addr, hzb: hz.tex, hzb_mips: hz.mips, hzb_size: [hz.w(), hz.h()], phase, vis: t.vis.tex, size: [w, h], dst: [t.albedo.rw[0], t.normal[cur].rw[0], t.material.rw[0], t.motion.rw[0], t.emissive.rw[0]] };
+        let gp = |phase| GeoPush {
+            work,
+            work_count: works,
+            f,
+            l: self.lists.addr,
+            chunks: self.chunks.addr,
+            visible: self.visible.addr,
+            retry: self.retry.addr,
+            hzb: hz.tex,
+            hzb_mips: hz.mips,
+            hzb_size: [hz.w(), hz.h()],
+            phase,
+            vis: t.vis.tex,
+            size: [w, h],
+            dst: [t.albedo.rw[0], t.normal[cur].rw[0], t.material.rw[0], t.motion.rw[0], t.emissive.rw[0]],
+        };
         let draw = |cmd: &Cmd, again: bool| {
             let clear = (!again).then_some([0.0; 4]);
             cmd.render(&[Attach { img: &t.vis, clear }], Some(Attach { img: &t.depth[cur], clear }), |c| {
@@ -1068,29 +1409,79 @@ impl Renderer {
         });
 
         // ---- Licht
-        let g = [&t.depth[cur], &t.albedo, &t.normal[cur], &t.material, &t.motion, &t.emissive, &t.depth[old], &t.normal[old], &t.hdr[old]];
+        let g = [
+            &t.depth[cur],
+            &t.albedo,
+            &t.normal[cur],
+            &t.material,
+            &t.motion,
+            &t.emissive,
+            &t.depth[old],
+            &t.normal[old],
+            &t.hdr[old],
+        ];
         cmd.scope("light (rt)", |cmd| {
             cmd.sampled(&g).storage(&t.noisy.each_ref());
-            let q = ids(f, &[t.depth[cur].tex, t.normal[cur].tex, t.material.tex, t.motion.tex, t.hdr[old].tex, t.depth[old].tex, t.noisy[0].rw[0], t.noisy[1].rw[0], t.noisy[2].rw[0], self.quality.gi as u32]);
-            cmd.dispatch_px(pl.get(p.lighting), &q, w, h);
-        });
-        let dn = |input: &[Image; 3], hist: &[Image; 3], len_in: &Image, out: &[Image; 3], len_out: &Image, step: u32| {
-            ids(
+            let q = ids(
                 f,
                 &[
-                    t.depth[cur].tex, t.normal[cur].tex, t.material.tex, t.motion.tex, t.depth[old].tex, t.normal[old].tex,
-                    input[0].tex, input[1].tex, input[2].tex, hist[0].tex, hist[1].tex, hist[2].tex, len_in.tex,
-                    out[0].rw[0], out[1].rw[0], out[2].rw[0], len_out.rw[0], step,
+                    t.depth[cur].tex,
+                    t.normal[cur].tex,
+                    t.material.tex,
+                    t.motion.tex,
+                    t.hdr[old].tex,
+                    t.depth[old].tex,
+                    t.noisy[0].rw[0],
+                    t.noisy[1].rw[0],
+                    t.noisy[2].rw[0],
+                    self.quality.gi as u32,
                 ],
-            )
-        };
+            );
+            cmd.dispatch_px(pl.get(p.lighting), &q, w, h);
+        });
+        let dn =
+            |input: &[Image; 3], hist: &[Image; 3], len_in: &Image, out: &[Image; 3], len_out: &Image, step: u32| {
+                ids(
+                    f,
+                    &[
+                        t.depth[cur].tex,
+                        t.normal[cur].tex,
+                        t.material.tex,
+                        t.motion.tex,
+                        t.depth[old].tex,
+                        t.normal[old].tex,
+                        input[0].tex,
+                        input[1].tex,
+                        input[2].tex,
+                        hist[0].tex,
+                        hist[1].tex,
+                        hist[2].tex,
+                        len_in.tex,
+                        out[0].rw[0],
+                        out[1].rw[0],
+                        out[2].rw[0],
+                        len_out.rw[0],
+                        step,
+                    ],
+                )
+            };
         cmd.scope("denoise", |cmd| {
             cmd.sampled(&t.noisy.each_ref()).sampled(&t.hist[old].each_ref()).sampled(&[&t.len[old]]);
             cmd.storage(&t.work[0].each_ref()).storage(&[&t.len[cur]]);
-            cmd.dispatch_px(pl.get(p.temporal), &dn(&t.noisy, &t.hist[old], &t.len[old], &t.work[0], &t.len[cur], 0), w, h);
+            cmd.dispatch_px(
+                pl.get(p.temporal),
+                &dn(&t.noisy, &t.hist[old], &t.len[old], &t.work[0], &t.len[cur], 0),
+                w,
+                h,
+            );
             cmd.sampled(&[&t.len[cur]]);
             // Erste Glättung wird zum Verlauf für den nächsten Frame
-            let order: [(&[Image; 3], &[Image; 3], u32); 4] = [(&t.work[0], &t.hist[cur], 1), (&t.hist[cur], &t.work[1], 2), (&t.work[1], &t.work[0], 4), (&t.work[0], &t.work[1], 8)];
+            let order: [(&[Image; 3], &[Image; 3], u32); 4] = [
+                (&t.work[0], &t.hist[cur], 1),
+                (&t.hist[cur], &t.work[1], 2),
+                (&t.work[1], &t.work[0], 4),
+                (&t.work[0], &t.work[1], 8),
+            ];
             for (a, b, s) in order {
                 cmd.sampled(&a.each_ref()).storage(&b.each_ref());
                 cmd.dispatch_px(pl.get(p.atrous), &dn(a, a, &t.len[cur], b, &t.len[old], s), w, h);
@@ -1101,14 +1492,34 @@ impl Renderer {
             ids(
                 f,
                 &[
-                    t.depth[cur].tex, t.albedo.tex, t.normal[cur].tex, t.material.tex, t.emissive.tex, lit[0].tex, lit[1].tex, lit[2].tex, self.fog[2].tex, out_hdr, hist, out_fog, FOG[0], FOG[1], FOG[2],
-                    self.sky.rw[0], SKY[0], SKY[1],
+                    t.depth[cur].tex,
+                    t.albedo.tex,
+                    t.normal[cur].tex,
+                    t.material.tex,
+                    t.emissive.tex,
+                    lit[0].tex,
+                    lit[1].tex,
+                    lit[2].tex,
+                    self.fog[2].tex,
+                    out_hdr,
+                    hist,
+                    out_fog,
+                    FOG[0],
+                    FOG[1],
+                    FOG[2],
+                    self.sky.rw[0],
+                    SKY[0],
+                    SKY[1],
                 ],
             )
         };
         cmd.scope("fog", |cmd| {
             cmd.sampled(&[&self.fog[old]]).storage(&[&self.fog[cur]]);
-            cmd.dispatch(pl.get(p.fog_light), &comp(0, self.fog[old].tex, self.fog[cur].rw[0]), FOG.map(|v| v.div_ceil(4)));
+            cmd.dispatch(
+                pl.get(p.fog_light),
+                &comp(0, self.fog[old].tex, self.fog[cur].rw[0]),
+                FOG.map(|v| v.div_ceil(4)),
+            );
             cmd.sampled(&[&self.fog[cur]]).storage(&[&self.fog[2]]);
             cmd.dispatch_px(pl.get(p.fog_sum), &comp(0, self.fog[cur].tex, self.fog[2].rw[0]), FOG[0], FOG[1]);
         });
@@ -1117,19 +1528,42 @@ impl Renderer {
             cmd.dispatch_px(pl.get(p.composite), &comp(t.hdr[cur].rw[0], 0, 0), w, h);
         });
         if let (Some(lake), Some(wt)) = (&mut self.water, &t.water) {
-            let base = WaterPush { f, w: lake.list.addr, h0: lake.h0.addr, s: 0, id: 0, count: 0, src: 0, dst: 0, dir: 0, patch: 0.0, corner: [0.0; 2], shift: [0.0; 2] };
+            let base = WaterPush {
+                f,
+                w: lake.list.addr,
+                h0: lake.h0.addr,
+                s: 0,
+                id: 0,
+                count: 0,
+                src: 0,
+                dst: 0,
+                dir: 0,
+                patch: 0.0,
+                corner: [0.0; 2],
+                shift: [0.0; 2],
+            };
             cmd.scope("waves", |cmd| {
                 let n = water::WAVE_N as u32;
                 let all: Vec<&Image> = lake.work.iter().flatten().collect();
                 cmd.storage(&all);
                 for (c, w) in lake.work.iter().enumerate() {
-                    let q = WaterPush { h0: lake.h0.addr + (c * water::WAVE_N * water::WAVE_N * 8) as u64, src: w[0].rw[0], dst: w[1].rw[0], patch: water::PATCH[c], ..base };
+                    let q = WaterPush {
+                        h0: lake.h0.addr + (c * water::WAVE_N * water::WAVE_N * 8) as u64,
+                        src: w[0].rw[0],
+                        dst: w[1].rw[0],
+                        patch: water::PATCH[c],
+                        ..base
+                    };
                     cmd.dispatch_px(pl.get(p.spectrum), &q, n, n);
                 }
                 for dir in 0..2 {
                     cmd.barrier();
                     for w in &lake.work {
-                        cmd.dispatch(pl.get(p.fft), &WaterPush { src: w[0].rw[0], dst: w[1].rw[0], dir, ..base }, [n, 1, 1]);
+                        cmd.dispatch(
+                            pl.get(p.fft),
+                            &WaterPush { src: w[0].rw[0], dst: w[1].rw[0], dir, ..base },
+                            [n, 1, 1],
+                        );
                     }
                 }
                 cmd.barrier();
@@ -1145,44 +1579,114 @@ impl Renderer {
                 let cell = RING_SIZE / RINGS as f32;
                 let look = c.pos + (c.target - c.pos).normalize_or(Vec3::NEG_Z) * RING_SIZE * 0.35;
                 let corner = ((Vec2::new(look.x, look.z) - RING_SIZE * 0.5) / cell / 8.0).round() * 8.0 * cell;
-                let shift = if lake.fresh || v.cut { [1e4; 2] } else { ((corner - lake.ring_corner) / cell).to_array() };
+                let shift =
+                    if lake.fresh || v.cut { [1e4; 2] } else { ((corner - lake.ring_corner) / cell).to_array() };
                 let fresh = lake.fresh || v.cut || shift[0].abs().max(shift[1].abs()) > RINGS as f32 * 0.5;
                 (lake.ring_corner, lake.fresh) = (corner, false);
                 // Strömung um Steine und Figuren. Nach einem Schnitt laufen zwei Sekunden vorweg, damit die Wirbel schon da sind
                 let (rv, warm) = (&mut lake.river, if fresh { 36 } else { 1 });
                 let (g0, g1) = (rv.at, 1 - rv.at);
                 rv.at = g1;
-                let push = RiverPush { f, falls: lake.falls.addr, spray: rv.spray.addr, corner: corner.into(), cell, dt: if fresh { 0.06 } else { v.dt.clamp(1e-4, 0.05) }, shift, falls_n: lake.falls_n, fresh: fresh as u32, a: 0, b: 0, c: 0, d: 0, flow_map: lake.flow.tex, n: SPRAY, pad: [0.0; 2] };
+                let push = RiverPush {
+                    f,
+                    falls: lake.falls.addr,
+                    spray: rv.spray.addr,
+                    corner: corner.into(),
+                    cell,
+                    dt: if fresh { 0.06 } else { v.dt.clamp(1e-4, 0.05) },
+                    shift,
+                    falls_n: lake.falls_n,
+                    fresh: fresh as u32,
+                    a: 0,
+                    b: 0,
+                    c: 0,
+                    d: 0,
+                    flow_map: lake.flow.tex,
+                    n: SPRAY,
+                    pad: [0.0; 2],
+                };
                 cmd.sampled(&[&rv.ground[g0]]).storage(&[&rv.ground[g1]]);
-                cmd.dispatch_px(pl.get(p.ground), &RiverPush { a: rv.ground[g0].tex, b: rv.ground[g1].rw[0], ..push }, RINGS, RINGS);
+                cmd.dispatch_px(
+                    pl.get(p.ground),
+                    &RiverPush { a: rv.ground[g0].tex, b: rv.ground[g1].rw[0], ..push },
+                    RINGS,
+                    RINGS,
+                );
                 cmd.sampled(&[&rv.ground[g1]]);
                 let ground = rv.ground[g1].tex;
                 for k in 0..warm {
                     let push = if k == 0 { push } else { RiverPush { shift: [0.0; 2], fresh: 0, ..push } };
                     cmd.sampled(&[&rv.flow[0], &rv.press[0]]).storage(&[&rv.flow[1]]);
-                    cmd.dispatch_px(pl.get(p.advect), &RiverPush { a: ground, b: rv.flow[0].tex, c: rv.press[0].tex, d: rv.flow[1].rw[0], ..push }, RINGS, RINGS);
+                    cmd.dispatch_px(
+                        pl.get(p.advect),
+                        &RiverPush { a: ground, b: rv.flow[0].tex, c: rv.press[0].tex, d: rv.flow[1].rw[0], ..push },
+                        RINGS,
+                        RINGS,
+                    );
                     cmd.sampled(&[&rv.flow[1]]).storage(&[&rv.press[1]]);
-                    cmd.dispatch_px(pl.get(p.divergence), &RiverPush { a: ground, b: rv.flow[1].tex, c: rv.press[0].tex, d: rv.press[1].rw[0], ..push }, RINGS, RINGS);
+                    cmd.dispatch_px(
+                        pl.get(p.divergence),
+                        &RiverPush { a: ground, b: rv.flow[1].tex, c: rv.press[0].tex, d: rv.press[1].rw[0], ..push },
+                        RINGS,
+                        RINGS,
+                    );
                     for i in 0..if fresh { 25 } else { 17 } {
                         let (x, y) = (&rv.press[1 - (i & 1)], &rv.press[i & 1]);
                         cmd.sampled(&[x]).storage(&[y]);
-                        cmd.dispatch_px(pl.get(p.relax), &RiverPush { a: ground, c: x.tex, d: y.rw[0], ..push }, RINGS, RINGS);
+                        cmd.dispatch_px(
+                            pl.get(p.relax),
+                            &RiverPush { a: ground, c: x.tex, d: y.rw[0], ..push },
+                            RINGS,
+                            RINGS,
+                        );
                     }
                     cmd.sampled(&[&rv.press[0]]).storage(&[&rv.flow[0], &rv.hit[0]]);
-                    cmd.dispatch_px(pl.get(p.project), &RiverPush { a: ground, b: rv.flow[1].tex, c: rv.press[0].tex, d: rv.flow[0].rw[0], pad: [rv.hit[0].rw[0] as f32, 0.0], ..push }, RINGS, RINGS);
+                    cmd.dispatch_px(
+                        pl.get(p.project),
+                        &RiverPush {
+                            a: ground,
+                            b: rv.flow[1].tex,
+                            c: rv.press[0].tex,
+                            d: rv.flow[0].rw[0],
+                            pad: [rv.hit[0].rw[0] as f32, 0.0],
+                            ..push
+                        },
+                        RINGS,
+                        RINGS,
+                    );
                     if k == 0 || k + 1 == warm || k % 8 == 0 {
                         cmd.blit(&rv.hit[0], &rv.hit[1]);
                         mips(cmd, &rv.hit[1]);
                         cmd.sampled(&[&rv.hit[1]]);
                     }
                     cmd.barrier();
-                    cmd.dispatch(pl.get(p.spray_step), &RiverPush { a: rv.hit[1].tex, c: ground, pad: [0.0, k as f32], ..push }, [SPRAY.div_ceil(64), 1, 1]);
+                    cmd.dispatch(
+                        pl.get(p.spray_step),
+                        &RiverPush { a: rv.hit[1].tex, c: ground, pad: [0.0, k as f32], ..push },
+                        [SPRAY.div_ceil(64), 1, 1],
+                    );
                     cmd.barrier();
                 }
                 cmd.sampled(&[&rv.flow[0]]);
                 let drops = if v.drops.is_empty() { vec![[0.0; 4]] } else { v.drops.clone() };
                 cmd.sampled(&[&lake.rings[old]]).storage(&[&lake.rings[cur]]);
-                cmd.dispatch_px(pl.get(p.ripples), &WaterPush { w: cmd.data(&drops), count: v.drops.len() as u32, src: lake.rings[old].tex, dst: lake.rings[cur].rw[0], patch: cell, corner: corner.into(), shift, id: rv.flow[0].tex, dir: ground, ..base }, RINGS, RINGS);
+                cmd.dispatch_px(
+                    pl.get(p.ripples),
+                    &WaterPush {
+                        w: cmd.data(&drops),
+                        count: v.drops.len() as u32,
+                        src: lake.rings[old].tex,
+                        dst: lake.rings[cur].rw[0],
+                        patch: cell,
+                        corner: corner.into(),
+                        shift,
+                        id: rv.flow[0].tex,
+                        dir: ground,
+                        ..base
+                    },
+                    RINGS,
+                    RINGS,
+                );
                 cmd.sampled(&[&lake.rings[cur]]);
             });
             cmd.scope("water", |cmd| {
@@ -1190,19 +1694,48 @@ impl Renderer {
                 let ids = |k: usize| [0, 1, 2].map(|c: usize| lake.maps[c][k].tex);
                 let under = lake.set.at(c.pos.x, c.pos.z).is_some_and(|l| c.pos.y < l.y) as u32 as f32;
                 let set = WaterSetGpu {
-                    depth: t.depth[cur].tex, normal: t.normal[cur].tex, sun: lit[2].tex, hdr_in: dry.tex, hdr_out: t.hdr[cur].rw[0], motion_out: t.motion.rw[0], fog: self.fog[2].tex,
-                    wdepth: wd.tex, wflow: wf.tex, wnormal: wn.tex, wuv: wu.tex, prev_hdr: t.hdr[old].tex, prev_depth: t.depth[old].tex,
-                    wave_a: ids(0), wave_b: ids(1), ripple: lake.rings[cur].tex, ripple_pos: (lake.ring_corner + RING_SIZE * 0.5).into(), ripple_size: RING_SIZE, under, river: lake.river.flow[0].tex, ground: lake.river.ground[lake.river.at].tex, falls: lake.falls.addr, falls_n: lake.falls_n, pad: 0,
+                    depth: t.depth[cur].tex,
+                    normal: t.normal[cur].tex,
+                    sun: lit[2].tex,
+                    hdr_in: dry.tex,
+                    hdr_out: t.hdr[cur].rw[0],
+                    motion_out: t.motion.rw[0],
+                    fog: self.fog[2].tex,
+                    wdepth: wd.tex,
+                    wflow: wf.tex,
+                    wnormal: wn.tex,
+                    wuv: wu.tex,
+                    prev_hdr: t.hdr[old].tex,
+                    prev_depth: t.depth[old].tex,
+                    wave_a: ids(0),
+                    wave_b: ids(1),
+                    ripple: lake.rings[cur].tex,
+                    ripple_pos: (lake.ring_corner + RING_SIZE * 0.5).into(),
+                    ripple_size: RING_SIZE,
+                    under,
+                    river: lake.river.flow[0].tex,
+                    ground: lake.river.ground[lake.river.at].tex,
+                    falls: lake.falls.addr,
+                    falls_n: lake.falls_n,
+                    pad: 0,
                 };
                 let base = WaterPush { s: cmd.data(&[set]), ..base };
                 cmd.sampled(&[&t.depth[cur]]);
                 let zero = Some([0.0; 4]);
-                cmd.render(&[Attach { img: wf, clear: zero }, Attach { img: wn, clear: zero }, Attach { img: wu, clear: zero }], Some(Attach { img: wd, clear: zero }), |cmd| {
-                    for (k, n) in lake.counts.iter().enumerate() {
-                        cmd.bind(pl.get(p.water), &WaterPush { id: k as u32, ..base });
-                        cmd.draw(*n, 1);
-                    }
-                });
+                cmd.render(
+                    &[
+                        Attach { img: wf, clear: zero },
+                        Attach { img: wn, clear: zero },
+                        Attach { img: wu, clear: zero },
+                    ],
+                    Some(Attach { img: wd, clear: zero }),
+                    |cmd| {
+                        for (k, n) in lake.counts.iter().enumerate() {
+                            cmd.bind(pl.get(p.water), &WaterPush { id: k as u32, ..base });
+                            cmd.draw(*n, 1);
+                        }
+                    },
+                );
                 cmd.blit(&t.hdr[cur], dry);
                 cmd.sampled(&[wd, wf, wn, wu, dry]).storage(&[&t.hdr[cur], &t.motion]);
                 cmd.dispatch_px(pl.get(p.water_shade), &base, w, h);
@@ -1210,8 +1743,10 @@ impl Renderer {
         }
         cmd.scope("particles", |cmd| {
             let flakes = 14000;
-            let parts: Vec<Particle> = if v.particles.is_empty() { vec![Particle::zeroed()] } else { v.particles.clone() };
-            let bands: Vec<RibbonVert> = if v.ribbons.is_empty() { vec![Zeroable::zeroed()] } else { v.ribbons.clone() };
+            let parts: Vec<Particle> =
+                if v.particles.is_empty() { vec![Particle::zeroed()] } else { v.particles.clone() };
+            let bands: Vec<RibbonVert> =
+                if v.ribbons.is_empty() { vec![Zeroable::zeroed()] } else { v.ribbons.clone() };
             let bp = PartPush { f, p: cmd.data(&bands), depth: t.depth[cur].tex, count: 0 };
             let pp = PartPush { f, p: cmd.data(&parts), depth: t.depth[cur].tex, count: 0 };
             cmd.render(&[Attach { img: &t.hdr[cur], clear: None }], None, |c| {
@@ -1220,7 +1755,10 @@ impl Renderer {
                     c.draw(flakes * 6, 1);
                 }
                 if let Some(l) = self.water.as_ref().filter(|w| !w.counts.is_empty()) {
-                    c.bind(pl.get(p.spray), &RiverPush { f, spray: l.river.spray.addr, a: t.depth[cur].tex, ..Zeroable::zeroed() });
+                    c.bind(
+                        pl.get(p.spray),
+                        &RiverPush { f, spray: l.river.spray.addr, a: t.depth[cur].tex, ..Zeroable::zeroed() },
+                    );
                     c.draw(SPRAY * 6, 1);
                 }
                 if !v.ribbons.is_empty() {
@@ -1239,12 +1777,28 @@ impl Renderer {
         let osz = [ow as f32, oh as f32];
         cmd.scope("upscale", |cmd| {
             cmd.sampled(&[&t.hdr[cur], &t.taa[old], &t.motion]).storage(&[&t.taa[cur]]);
-            cmd.dispatch_px(pl.get(p.taa), &ids(f, &[t.hdr[cur].tex, t.depth[cur].tex, t.motion.tex, t.taa[old].tex, t.taa[cur].rw[0]]), ow, oh);
+            cmd.dispatch_px(
+                pl.get(p.taa),
+                &ids(f, &[t.hdr[cur].tex, t.depth[cur].tex, t.motion.tex, t.taa[old].tex, t.taa[cur].rw[0]]),
+                ow,
+                oh,
+            );
         });
         cmd.scope("post", |cmd| {
             let post = |src: &Image, dst: Option<&Image>, aux: u32, amount: f32, mode: u32| {
                 let d = dst.unwrap_or(src);
-                PostPush { f, src: src.tex, dst: dst.map_or(0, |d| d.rw[0]), aux, depth: t.depth[cur].tex, size: [d.w() as f32, d.h() as f32], src_size: [src.w() as f32, src.h() as f32], amount, mode, expo: self.expo.addr }
+                PostPush {
+                    f,
+                    src: src.tex,
+                    dst: dst.map_or(0, |d| d.rw[0]),
+                    aux,
+                    depth: t.depth[cur].tex,
+                    size: [d.w() as f32, d.h() as f32],
+                    src_size: [src.w() as f32, src.h() as f32],
+                    amount,
+                    mode,
+                    expo: self.expo.addr,
+                }
             };
             let mut src = &t.taa[cur];
             if c.aperture > 0.0 {
@@ -1287,14 +1841,30 @@ impl Renderer {
 
     /// Für jede Figur entscheiden, wie viele Ecken und welches Raytracing-Netz dieses Bild braucht.
     /// Figuren in der Ferne kosten dadurch fast nichts, außerhalb des Bildes bewegt sich nur ihr Schatten.
-    fn place_skinned(&mut self, v: &View, count: usize, lod_px: f32, cam: Vec3, planes: &[[f32; 4]; 4]) -> Result<BTreeMap<u32, Skin>> {
+    fn place_skinned(
+        &mut self,
+        v: &View,
+        count: usize,
+        lod_px: f32,
+        cam: Vec3,
+        planes: &[[f32; 4]; 4],
+    ) -> Result<BTreeMap<u32, Skin>> {
         let mut out = BTreeMap::new();
         let mut at = 0u64;
         let mut fine = 0;
         let limit = crate::res::POOL * 32;
-        let mut who: Vec<_> = v.instances[..count].iter().filter_map(|i| Some((i.skinned?, i.spot(cam)?, i.lod_bias, !i.body.is_empty()))).collect();
+        let mut who: Vec<_> = v.instances[..count]
+            .iter()
+            .filter_map(|i| Some((i.skinned?, i.spot(cam)?, i.lod_bias, !i.body.is_empty())))
+            .collect();
         who.sort_by(|a, b| a.1.0.distance_squared(cam).total_cmp(&b.1.0.distance_squared(cam)));
-        struct Want { s: u32, error: f32, seen: bool, near: bool, build: bool }
+        struct Want {
+            s: u32,
+            error: f32,
+            seen: bool,
+            near: bool,
+            build: bool,
+        }
         let mut all = vec![];
         for (s, (pos, scale), bias, free) in who {
             let k = &self.res.skinned[s as usize];
@@ -1308,7 +1878,14 @@ impl Renderer {
             let mid = if free { pos } else { pos + Vec3::Y * (cam.y - pos.y).clamp(0.0, m.max.y * scale) };
             let error = (mid.distance(cam) - 0.35 * scale).max(0.15) / (scale * lod_px * bias);
             // Unsichtbares und Fernes wirft Schatten, die nicht in jedem Bild neu sein müssen
-            let every = if near { 1 } else if seen { (d / 18.0) as u64 + 1 } else { (d / 9.0) as u64 + 2 }.min(12);
+            let every = if near {
+                1
+            } else if seen {
+                (d / 18.0) as u64 + 1
+            } else {
+                (d / 9.0) as u64 + 2
+            }
+            .min(12);
             let build = k.fresh || !k.built[near as usize] || (self.n + s as u64) % every == 0;
             all.push(Want { s, error, seen, near, build });
         }
@@ -1319,15 +1896,29 @@ impl Renderer {
         };
         // Stehen zu viele Figuren direkt vor der Kamera, werden alle gemeinsam etwas gröber
         let mut more = 1.0;
-        while more < 1e4 && all.iter().map(|w| (verts(w, more) as u64 * 32).next_multiple_of(256)).sum::<u64>() > limit {
+        while more < 1e4 && all.iter().map(|w| (verts(w, more) as u64 * 32).next_multiple_of(256)).sum::<u64>() > limit
+        {
             more *= 1.2;
         }
         for w in &all {
             let n = verts(w, more);
             if at + n as u64 * 32 > limit {
-                log::warn!("too many characters at once: at most {} million vertices fit into memory", crate::res::POOL / 1_000_000);
+                log::warn!(
+                    "too many characters at once: at most {} million vertices fit into memory",
+                    crate::res::POOL / 1_000_000
+                );
             }
-            out.insert(w.s, Skin { at: if at + n as u64 * 32 > limit { 0 } else { at }, count: n, error: w.error * more, near: w.near, build: w.build, seen: w.seen });
+            out.insert(
+                w.s,
+                Skin {
+                    at: if at + n as u64 * 32 > limit { 0 } else { at },
+                    count: n,
+                    error: w.error * more,
+                    near: w.near,
+                    build: w.build,
+                    seen: w.seen,
+                },
+            );
             at = (at + n as u64 * 32).next_multiple_of(256);
         }
         for (s, p) in &out {
@@ -1364,21 +1955,54 @@ fn mips(cmd: &Cmd, img: &Image) {
     cmd.using(img, Use::CopyDst);
     let d = &cmd.gpu.dev;
     let bar = |m: u32, from: L, to: L, sa: A, da: A| {
-        let b = [vk::ImageMemoryBarrier2::default().src_stage_mask(S::ALL_TRANSFER).dst_stage_mask(S::ALL_TRANSFER).src_access_mask(sa).dst_access_mask(da).old_layout(from).new_layout(to).image(img.raw).subresource_range(vk::ImageSubresourceRange {
-            aspect_mask: vk::ImageAspectFlags::COLOR,
-            base_mip_level: m,
-            level_count: 1,
-            base_array_layer: 0,
-            layer_count: 1,
-        })];
+        let b = [vk::ImageMemoryBarrier2::default()
+            .src_stage_mask(S::ALL_TRANSFER)
+            .dst_stage_mask(S::ALL_TRANSFER)
+            .src_access_mask(sa)
+            .dst_access_mask(da)
+            .old_layout(from)
+            .new_layout(to)
+            .image(img.raw)
+            .subresource_range(vk::ImageSubresourceRange {
+                aspect_mask: vk::ImageAspectFlags::COLOR,
+                base_mip_level: m,
+                level_count: 1,
+                base_array_layer: 0,
+                layer_count: 1,
+            })];
         unsafe { d.cmd_pipeline_barrier2(cmd.raw, &vk::DependencyInfo::default().image_memory_barriers(&b)) }
     };
     for m in 1..img.mips {
         bar(m - 1, L::TRANSFER_DST_OPTIMAL, L::TRANSFER_SRC_OPTIMAL, A::TRANSFER_WRITE, A::TRANSFER_READ);
-        let sub = |mip| vk::ImageSubresourceLayers { aspect_mask: vk::ImageAspectFlags::COLOR, mip_level: mip, base_array_layer: 0, layer_count: 1 };
-        let ext = |m: u32| [vk::Offset3D::default(), vk::Offset3D { x: (img.w() >> m).max(1) as i32, y: (img.h() >> m).max(1) as i32, z: 1 }];
-        let r = [vk::ImageBlit { src_subresource: sub(m - 1), src_offsets: ext(m - 1), dst_subresource: sub(m), dst_offsets: ext(m) }];
-        unsafe { d.cmd_blit_image(cmd.raw, img.raw, L::TRANSFER_SRC_OPTIMAL, img.raw, L::TRANSFER_DST_OPTIMAL, &r, vk::Filter::LINEAR) }
+        let sub = |mip| vk::ImageSubresourceLayers {
+            aspect_mask: vk::ImageAspectFlags::COLOR,
+            mip_level: mip,
+            base_array_layer: 0,
+            layer_count: 1,
+        };
+        let ext = |m: u32| {
+            [
+                vk::Offset3D::default(),
+                vk::Offset3D { x: (img.w() >> m).max(1) as i32, y: (img.h() >> m).max(1) as i32, z: 1 },
+            ]
+        };
+        let r = [vk::ImageBlit {
+            src_subresource: sub(m - 1),
+            src_offsets: ext(m - 1),
+            dst_subresource: sub(m),
+            dst_offsets: ext(m),
+        }];
+        unsafe {
+            d.cmd_blit_image(
+                cmd.raw,
+                img.raw,
+                L::TRANSFER_SRC_OPTIMAL,
+                img.raw,
+                L::TRANSFER_DST_OPTIMAL,
+                &r,
+                vk::Filter::LINEAR,
+            )
+        }
         bar(m - 1, L::TRANSFER_SRC_OPTIMAL, L::TRANSFER_DST_OPTIMAL, A::NONE, A::TRANSFER_WRITE);
     }
 }
@@ -1387,7 +2011,13 @@ fn pyramid(cmd: &Cmd, pipe: vk::Pipeline, depth: &Image, hz: &Image) {
     cmd.sampled(&[depth]).storage(&[hz]);
     for m in 0..hz.mips {
         let size = [(hz.w() >> m).max(1), (hz.h() >> m).max(1)];
-        let p = HzbPush { src: if m == 0 { depth.tex } else { hz.rw[m as usize - 1] }, dst: hz.rw[m as usize], size, first: (m == 0) as u32, src_size: [depth.w(), depth.h()] };
+        let p = HzbPush {
+            src: if m == 0 { depth.tex } else { hz.rw[m as usize - 1] },
+            dst: hz.rw[m as usize],
+            size,
+            first: (m == 0) as u32,
+            src_size: [depth.w(), depth.h()],
+        };
         cmd.dispatch_px(pipe, &p, size[0], size[1]);
         cmd.storage(&[hz]);
     }

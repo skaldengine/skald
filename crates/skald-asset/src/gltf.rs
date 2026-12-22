@@ -48,8 +48,17 @@ impl Doc {
         let j: Value = serde_json::from_slice(json).context("neither .glb nor .gltf (the JSON cannot be read)")?;
         ensure!(j["asset"]["version"].as_str().is_some_and(|v| v.starts_with("2.")), "only glTF 2.0 is supported");
         let mut d = Self { j, buffers: vec![], dir: dir.into() };
-        let need: Vec<&str> = d.list("extensionsRequired").iter().filter_map(Value::as_str).filter(|e| !KNOWN.iter().any(|k| e.starts_with(k))).collect();
-        ensure!(need.is_empty(), "the file requires {}, which the import does not support. Export it without compression", need.join(", "));
+        let need: Vec<&str> = d
+            .list("extensionsRequired")
+            .iter()
+            .filter_map(Value::as_str)
+            .filter(|e| !KNOWN.iter().any(|k| e.starts_with(k)))
+            .collect();
+        ensure!(
+            need.is_empty(),
+            "the file requires {}, which the import does not support. Export it without compression",
+            need.join(", ")
+        );
         for i in 0..d.list("buffers").len() {
             let x = &d.j["buffers"][i];
             let v = match x["uri"].as_str() {
@@ -75,7 +84,8 @@ impl Doc {
         // %20 und Verwandte
         let (b, mut o, mut i) = (u.as_bytes(), vec![], 0);
         while i < b.len() {
-            let hex = (b[i] == b'%').then(|| u.get(i + 1..i + 3).and_then(|h| u8::from_str_radix(h, 16).ok())).flatten();
+            let hex =
+                (b[i] == b'%').then(|| u.get(i + 1..i + 3).and_then(|h| u8::from_str_radix(h, 16).ok())).flatten();
             o.push(hex.unwrap_or(b[i]));
             i += if hex.is_some() { 3 } else { 1 };
         }
@@ -85,9 +95,15 @@ impl Doc {
     /// Bytes eines Pufferabschnitts und sein Zeilenabstand
     fn view(&self, i: usize) -> Result<(&[u8], Option<usize>)> {
         let v = self.at("bufferViews", i)?;
-        let b = self.buffers.get(index(&v["buffer"]).context("a bufferView has no buffer")?).context("a buffer is missing")?;
+        let b = self
+            .buffers
+            .get(index(&v["buffer"]).context("a bufferView has no buffer")?)
+            .context("a buffer is missing")?;
         let (at, n) = (index(&v["byteOffset"]).unwrap_or(0), index(&v["byteLength"]).unwrap_or(0));
-        Ok((b.get(at..at.saturating_add(n)).with_context(|| format!("bufferView {i} lies outside the data"))?, index(&v["byteStride"])))
+        Ok((
+            b.get(at..at.saturating_add(n)).with_context(|| format!("bufferView {i} lies outside the data"))?,
+            index(&v["byteStride"]),
+        ))
     }
     /// Zahlenfeld als (Werte je Eintrag, Werte). Normalisierte Ganzzahlen werden zu 0..1 oder −1..1.
     pub fn read(&self, i: usize) -> Result<(usize, Vec<f64>)> {
@@ -145,7 +161,9 @@ impl Doc {
             let at = get(&x["bufferView"], &x["byteOffset"], index(&x["componentType"]).unwrap_or(0), false, m, 1)?;
             let new = get(&y["bufferView"], &y["byteOffset"], kind, norm, m, n)?;
             for (at, new) in at.iter().zip(new.chunks_exact(n)) {
-                v.get_mut(*at as usize * n..(*at as usize + 1) * n).with_context(|| format!("accessor {i}: a sparse value lies outside"))?.copy_from_slice(new);
+                v.get_mut(*at as usize * n..(*at as usize + 1) * n)
+                    .with_context(|| format!("accessor {i}: a sparse value lies outside"))?
+                    .copy_from_slice(new);
             }
         }
         Ok((n, v))
@@ -159,7 +177,8 @@ impl Doc {
     /// Bild hinter einer Textur
     pub fn image(&self, texture: usize) -> Result<image::RgbaImage> {
         let t = self.at("textures", texture)?;
-        let i = index(&t["source"]).with_context(|| format!("Texture {texture} exists only as WebP or KTX2. Export it as PNG or JPEG"))?;
+        let i = index(&t["source"])
+            .with_context(|| format!("Texture {texture} exists only as WebP or KTX2. Export it as PNG or JPEG"))?;
         let x = self.at("images", i)?;
         let b = match x["uri"].as_str() {
             Some(u) => self.uri(u)?,
@@ -192,11 +211,22 @@ impl Doc {
                 Mat4::from_cols_array(&floats(&n["matrix"], Mat4::IDENTITY.to_cols_array()))
             } else {
                 let r = Quat::from_array(floats(&n["rotation"], [0.0, 0.0, 0.0, 1.0]));
-                Mat4::from_scale_rotation_translation(floats(&n["scale"], [1.0; 3]).into(), if r.length() > 1e-6 { r.normalize() } else { Quat::IDENTITY }, floats::<3>(&n["translation"], [0.0; 3]).into())
+                Mat4::from_scale_rotation_translation(
+                    floats(&n["scale"], [1.0; 3]).into(),
+                    if r.length() > 1e-6 { r.normalize() } else { Quat::IDENTITY },
+                    floats::<3>(&n["translation"], [0.0; 3]).into(),
+                )
             };
             let global = parent.map_or(Mat4::IDENTITY, |p: usize| out[p].global) * local;
             todo.extend(kids(&n["children"]).iter().rev().map(|c| (*c, Some(out.len()))));
-            out.push(Node { index: i, name: n["name"].as_str().unwrap_or("").into(), parent, global, mesh: index(&n["mesh"]), skin: index(&n["skin"]) });
+            out.push(Node {
+                index: i,
+                name: n["name"].as_str().unwrap_or("").into(),
+                parent,
+                global,
+                mesh: index(&n["mesh"]),
+                skin: index(&n["skin"]),
+            });
         }
         out
     }
@@ -204,7 +234,9 @@ impl Doc {
 
 /// `.glb`: Kopf, dann Blöcke aus Länge, Art und Daten
 fn chunks(b: &[u8]) -> Result<(&[u8], Option<&[u8]>)> {
-    let u = |at: usize| b.get(at..at + 4).map(|x| u32::from_le_bytes(x.try_into().unwrap())).context("the file is incomplete");
+    let u = |at: usize| {
+        b.get(at..at + 4).map(|x| u32::from_le_bytes(x.try_into().unwrap())).context("the file is incomplete")
+    };
     ensure!(u(4)? == 2, "only glTF 2.0 is supported");
     let (mut at, mut json, mut bin) = (12, None, None);
     while at + 8 <= b.len() {
@@ -268,7 +300,8 @@ mod tests {
 
     #[test]
     fn fields_strides_and_sparse_values() {
-        let bin: Vec<u8> = [0u8, 255, 9, 9, 128, 64, 9, 9].into_iter().chain([1, 0, 0, 0]).chain([51, 102, 0, 0]).collect();
+        let bin: Vec<u8> =
+            [0u8, 255, 9, 9, 128, 64, 9, 9].into_iter().chain([1, 0, 0, 0]).chain([51, 102, 0, 0]).collect();
         let d = doc(
             json!({"asset": {"version": "2.0"}, "buffers": [{"byteLength": 16}],
                 "bufferViews": [{"buffer": 0, "byteLength": 8, "byteStride": 4}, {"buffer": 0, "byteOffset": 8, "byteLength": 4}, {"buffer": 0, "byteOffset": 12, "byteLength": 2}],
@@ -310,7 +343,9 @@ mod tests {
         for n in 0..ok.len() {
             assert!(Doc::parse(&ok[..n], Path::new(".")).is_err(), "{n} bytes");
         }
-        let e = doc(json!({"asset": {"version": "2.0"}, "extensionsRequired": ["KHR_draco_mesh_compression"]}), &[]).err().unwrap();
+        let e = doc(json!({"asset": {"version": "2.0"}, "extensionsRequired": ["KHR_draco_mesh_compression"]}), &[])
+            .err()
+            .unwrap();
         assert!(e.to_string().contains("KHR_draco"));
         assert!(doc(json!({"asset": {"version": "1.0"}}), &[]).is_err());
     }

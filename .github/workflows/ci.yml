@@ -23,6 +23,11 @@ jobs:
       - uses: actions/checkout@v7
       - name: Rust
         run: rustup toolchain install stable --profile minimal && rustup default stable && rustc -V
+      - name: Aussehen und Größe der Dateien
+        run: |
+          rustup component add rustfmt
+          cargo fmt --all --check
+          python scripts/check_size.py
       - uses: actions/cache@v6
         with:
           path: |

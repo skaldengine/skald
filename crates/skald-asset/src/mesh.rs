@@ -101,7 +101,11 @@ pub struct Mesh {
 
 pub fn oct_encode(n: Vec3) -> Vec2 {
     let n = n / (n.x.abs() + n.y.abs() + n.z.abs()).max(1e-9);
-    if n.z >= 0.0 { Vec2::new(n.x, n.y) } else { Vec2::new((1.0 - n.y.abs()) * n.x.signum(), (1.0 - n.x.abs()) * n.y.signum()) }
+    if n.z >= 0.0 {
+        Vec2::new(n.x, n.y)
+    } else {
+        Vec2::new((1.0 - n.y.abs()) * n.x.signum(), (1.0 - n.x.abs()) * n.y.signum())
+    }
 }
 pub fn oct_decode(e: Vec2) -> Vec3 {
     let mut n = Vec3::new(e.x, e.y, 1.0 - e.x.abs() - e.y.abs());
@@ -155,25 +159,39 @@ impl RawMesh {
         let b = std::fs::read(path).with_context(|| format!("{} is missing", path.display()))?;
         ensure!(b.len() > 8 && &b[..4] == b"SKRW", "{}: not a .skraw file", path.display());
         let n = u32::from_le_bytes(b[4..8].try_into()?) as usize;
-        let h: RawHead = serde_json::from_slice(b.get(8..8 + n).with_context(|| format!("{}: the file is incomplete", path.display()))?).with_context(|| format!("{}: the header cannot be read", path.display()))?;
+        let h: RawHead = serde_json::from_slice(
+            b.get(8..8 + n).with_context(|| format!("{}: the file is incomplete", path.display()))?,
+        )
+        .with_context(|| format!("{}: the header cannot be read", path.display()))?;
         let mut at = 8 + n;
         let mut take = |bytes: usize| -> Result<&[u8]> {
             ensure!(at + bytes <= b.len(), "{}: the file is incomplete", path.display());
             at += bytes;
             Ok(&b[at - bytes..at])
         };
-        let f = |s: &[u8]| -> Vec<f32> { s.chunks_exact(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect() };
-        let u = |s: &[u8]| -> Vec<u32> { s.chunks_exact(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect() };
+        let f =
+            |s: &[u8]| -> Vec<f32> { s.chunks_exact(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect() };
+        let u =
+            |s: &[u8]| -> Vec<u32> { s.chunks_exact(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect() };
         let pos = f(take(h.verts * 12)?);
         let nrm = f(take(h.verts * 12)?);
         let uv = f(take(h.verts * 8)?);
         let col = take(h.verts * 4)?.to_vec();
-        let (jn, wt) = if h.skinned { (take(h.verts * 4)?.to_vec(), take(h.verts * 4)?.to_vec()) } else { (vec![], vec![]) };
+        let (jn, wt) =
+            if h.skinned { (take(h.verts * 4)?.to_vec(), take(h.verts * 4)?.to_vec()) } else { (vec![], vec![]) };
         let indices = u(take(h.tris * 12)?);
         let tri_material = u(take(h.tris * 4)?);
         ensure!(pos.iter().all(|v| v.is_finite()), "{}: invalid positions (NaN)", path.display());
-        ensure!(indices.iter().all(|i| (*i as usize) < h.verts), "{}: an index points outside the mesh", path.display());
-        ensure!(tri_material.iter().all(|m| (*m as usize) < h.materials.len()), "{}: a triangle has an unknown material", path.display());
+        ensure!(
+            indices.iter().all(|i| (*i as usize) < h.verts),
+            "{}: an index points outside the mesh",
+            path.display()
+        );
+        ensure!(
+            tri_material.iter().all(|m| (*m as usize) < h.materials.len()),
+            "{}: a triangle has an unknown material",
+            path.display()
+        );
         let v3 = |a: &[f32], i: usize| Vec3::new(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]);
         let mut vertices: Vec<Vertex> = (0..h.verts)
             .map(|i| Vertex {
@@ -186,10 +204,18 @@ impl RawMesh {
             .collect();
         if h.tangents {
             let t = f(take(h.verts * 16)?);
-            vertices.iter_mut().zip(t.chunks_exact(4)).for_each(|(v, t)| v.tangent = pack_tangent(Vec3::new(t[0], t[1], t[2]), t[3]));
+            vertices
+                .iter_mut()
+                .zip(t.chunks_exact(4))
+                .for_each(|(v, t)| v.tangent = pack_tangent(Vec3::new(t[0], t[1], t[2]), t[3]));
         }
         let skin = if h.skinned {
-            (0..h.verts).map(|i| Skin { joints: jn[i * 4..i * 4 + 4].try_into().unwrap(), weights: wt[i * 4..i * 4 + 4].try_into().unwrap() }).collect()
+            (0..h.verts)
+                .map(|i| Skin {
+                    joints: jn[i * 4..i * 4 + 4].try_into().unwrap(),
+                    weights: wt[i * 4..i * 4 + 4].try_into().unwrap(),
+                })
+                .collect()
         } else {
             vec![]
         };
@@ -235,7 +261,8 @@ impl RawMesh {
         let mut mat = Vec::with_capacity(self.tri_material.len());
         for (t, m) in self.indices.chunks_exact(3).zip(&self.tri_material) {
             let p = [0, 1, 2].map(|k| Vec3::from(self.vertices[t[k] as usize].pos));
-            if t[0] != t[1] && t[1] != t[2] && t[0] != t[2] && (p[1] - p[0]).cross(p[2] - p[0]).length_squared() > 1e-20 {
+            if t[0] != t[1] && t[1] != t[2] && t[0] != t[2] && (p[1] - p[0]).cross(p[2] - p[0]).length_squared() > 1e-20
+            {
                 idx.extend_from_slice(t);
                 mat.push(*m);
             }
@@ -320,7 +347,8 @@ impl RawMesh {
             })
         };
         let limb = {
-            let mut l: Vec<f32> = self.bones.iter().filter(|b| b.parent >= 0).map(|b| b.pos.length()).filter(|l| *l > 0.01).collect();
+            let mut l: Vec<f32> =
+                self.bones.iter().filter(|b| b.parent >= 0).map(|b| b.pos.length()).filter(|l| *l > 0.01).collect();
             l.sort_by(f32::total_cmp);
             l.get(l.len() / 2).copied().unwrap_or(0.0)
         };
@@ -335,12 +363,19 @@ impl RawMesh {
             })
             .collect();
 
-        let mut out = Mesh { vertices: self.vertices.clone(), skin: std::mem::take(&mut self.skin), ..Default::default() };
+        let mut out =
+            Mesh { vertices: self.vertices.clone(), skin: std::mem::take(&mut self.skin), ..Default::default() };
         // Halme hängen neue Ecken an, deshalb kommen sie nach allen geschlossenen Flächen.
         let mut loose = vec![];
         let leafy = self.materials.iter().any(|m| cut.contains(m)) && out.skin.is_empty();
         for m in 0..self.materials.len() as u32 {
-            let idx: Vec<u32> = self.indices.chunks_exact(3).zip(&self.tri_material).filter(|(_, k)| **k == m).flat_map(|(t, _)| t.iter().copied()).collect();
+            let idx: Vec<u32> = self
+                .indices
+                .chunks_exact(3)
+                .zip(&self.tri_material)
+                .filter(|(_, k)| **k == m)
+                .flat_map(|(t, _)| t.iter().copied())
+                .collect();
             if idx.is_empty() {
                 continue;
             }
@@ -349,7 +384,8 @@ impl RawMesh {
             } else {
                 // Eine Normale zählt als Fehler in Metern. An einem Zweig darf sie nicht so viel wiegen wie an einer Felswand.
                 // Nur bei Pflanzen: Eiszapfen an einem Dach wären sonst schon auf der Straße davor verschwunden
-                let thin = if leafy { (part_size(&idx, &self.vertices, &pos_id) * 0.1 / 0.35).clamp(0.06, 1.0) } else { 1.0 };
+                let thin =
+                    if leafy { (part_size(&idx, &self.vertices, &pos_id) * 0.1 / 0.35).clamp(0.06, 1.0) } else { 1.0 };
                 let weight = std::array::from_fn::<f32, 7, _>(|k| if k < 5 { weight[k] * thin } else { weight[k] });
                 let first = out.clusters.len();
                 hierarchy(&idx, m, &adapter, &attrs, &weight, &pos_id, &fixed, &mut out)?;
@@ -376,7 +412,15 @@ impl RawMesh {
         // Raytracing-Netz: ein Schnitt durch die Hierarchie mit begrenzter Dreieckszahl.
         let total = self.indices.len() / 3;
         // Gelände trägt weiche Streifschatten, dort fällt ein grobes Netz sofort auf.
-        let target = if radius > 9.0 && !out.skin.is_empty() { 180_000 } else if radius > 150.0 { (total / 2).clamp(2_000, 1_600_000) } else if radius > 9.0 { (total / 2).clamp(2_000, 900_000) } else { (total / 4).clamp(floor, if out.skin.is_empty() { 160_000 } else { 60_000 }) };
+        let target = if radius > 9.0 && !out.skin.is_empty() {
+            180_000
+        } else if radius > 150.0 {
+            (total / 2).clamp(2_000, 1_600_000)
+        } else if radius > 9.0 {
+            (total / 2).clamp(2_000, 900_000)
+        } else {
+            (total / 4).clamp(floor, if out.skin.is_empty() { 160_000 } else { 60_000 })
+        };
         let mut errs: Vec<f32> = out.clusters.iter().map(|c| c.lod_error).collect();
         errs.sort_by(f32::total_cmp);
         errs.dedup();
@@ -388,7 +432,21 @@ impl RawMesh {
             rt_mesh(&mut out, &errs, if radius > 9.0 { 24_000 } else { 3_500 });
         }
         let need = if out.skin.is_empty() { vec![] } else { sort_by_need(&mut out, far as usize) };
-        out.info = MeshInfo { version: MESH_VERSION, materials: self.materials, center, radius, min: lo, max: hi, bones: self.bones, source_tris: total, rt_error: cut, rt_far: far, need, lens: [0; 7], cards: out.info.cards };
+        out.info = MeshInfo {
+            version: MESH_VERSION,
+            materials: self.materials,
+            center,
+            radius,
+            min: lo,
+            max: hi,
+            bones: self.bones,
+            source_tris: total,
+            rt_error: cut,
+            rt_far: far,
+            need,
+            lens: [0; 7],
+            cards: out.info.cards,
+        };
         Ok(out)
     }
 }
@@ -426,7 +484,13 @@ fn prune(out: &mut Mesh, eps: f32) {
 
 /// Raytracing-Netz als Schnitt durch die Hierarchie mit höchstens `target` Dreiecken anhängen. Liefert den Fehler.
 fn rt_mesh(out: &mut Mesh, errs: &[f32], target: usize) -> f32 {
-    let tris_at = |e: f32| out.clusters.iter().filter(|c| c.lod_error <= e && c.parent_error > e).map(|c| (c.counts >> 8 & 0xff) as usize).sum::<usize>();
+    let tris_at = |e: f32| {
+        out.clusters
+            .iter()
+            .filter(|c| c.lod_error <= e && c.parent_error > e)
+            .map(|c| (c.counts >> 8 & 0xff) as usize)
+            .sum::<usize>()
+    };
     let (mut a, mut b) = (0, errs.len() - 1);
     while a < b {
         let mid = (a + b) / 2;
@@ -477,7 +541,10 @@ fn sort_by_need(out: &mut Mesh, far: usize) -> Vec<(f32, u32)> {
 fn part_size(idx: &[u32], verts: &[Vertex], pos_id: &[u32]) -> f32 {
     let (parts, mut sum) = (loose(idx, pos_id), 0.0);
     for p in &parts {
-        let (lo, hi) = p.iter().map(|i| Vec3::from(verts[*i as usize].pos)).fold((Vec3::MAX, Vec3::MIN), |(l, h), p| (l.min(p), h.max(p)));
+        let (lo, hi) = p
+            .iter()
+            .map(|i| Vec3::from(verts[*i as usize].pos))
+            .fold((Vec3::MAX, Vec3::MIN), |(l, h), p| (l.min(p), h.max(p)));
         sum += lo.distance(hi) * 0.5 * p.len() as f32;
     }
     sum / idx.len().max(1) as f32
@@ -541,7 +608,9 @@ struct Blade {
 
 fn blade(part: &[u32], verts: &[Vertex], cards: bool) -> Blade {
     let p = |i: u32| Vec3::from(verts[i as usize].pos);
-    let far = |o: Vec3| part.iter().copied().max_by(|a, b| p(*a).distance_squared(o).total_cmp(&p(*b).distance_squared(o))).unwrap();
+    let far = |o: Vec3| {
+        part.iter().copied().max_by(|a, b| p(*a).distance_squared(o).total_cmp(&p(*b).distance_squared(o))).unwrap()
+    };
     let mid = part.iter().map(|i| p(*i)).sum::<Vec3>() / part.len() as f32;
     let a = far(mid);
     let b = far(p(a));
@@ -585,7 +654,16 @@ fn blade(part: &[u32], verts: &[Vertex], cards: bool) -> Blade {
 
 /// Blätter und Halme mit Textur: ein Viereck um den ganzen Teil, die UV folgen der Fläche als lineare Abbildung.
 #[allow(clippy::too_many_arguments)]
-fn card(part: &[u32], verts: &[Vertex], a: Vec3, axis: Vec3, len: f32, wide: Vec3, (root, tip): (u32, u32), n: Vec3) -> Option<Blade> {
+fn card(
+    part: &[u32],
+    verts: &[Vertex],
+    a: Vec3,
+    axis: Vec3,
+    len: f32,
+    wide: Vec3,
+    (root, tip): (u32, u32),
+    n: Vec3,
+) -> Option<Blade> {
     let side = wide.try_normalize()?;
     let uv = |i: u32| Vec2::from(verts[i as usize].uv);
     let used: f32 = part.chunks_exact(3).map(|t| (uv(t[1]) - uv(t[0])).perp_dot(uv(t[2]) - uv(t[0])).abs()).sum();
@@ -612,10 +690,13 @@ fn card(part: &[u32], verts: &[Vertex], a: Vec3, axis: Vec3, len: f32, wide: Vec
     let at = |s: f32, q: f32| Vec2::new(u.dot(Vec3::new(1.0, s, q)), v.dot(Vec3::new(1.0, s, q)));
     // Gebogene Halme liegen gerade in der Textur. Ein Viereck darum zeigte fremde Stücke, sie bleiben ein schmales Dreieck
     let diag = at(lo.x, lo.y).distance(at(hi.x, hi.y)).max(1e-6);
-    let off = part.iter().map(|i| {
-        let d = Vec3::from(verts[*i as usize].pos) - a;
-        at(d.dot(axis) / len, d.dot(side) / len).distance(uv(*i)) / diag
-    }).fold(0.0, f32::max);
+    let off = part
+        .iter()
+        .map(|i| {
+            let d = Vec3::from(verts[*i as usize].pos) - a;
+            at(d.dot(axis) / len, d.dot(side) / len).distance(uv(*i)) / diag
+        })
+        .fold(0.0, f32::max);
     let cross = at(0.0, lo.y).distance(at(0.0, hi.y)) / diag;
     if off > 0.10 || off > cross * 0.2 {
         return None;
@@ -623,7 +704,8 @@ fn card(part: &[u32], verts: &[Vertex], a: Vec3, axis: Vec3, len: f32, wide: Vec
     // `a` ist das eine Ende. Die Wurzel kann auch das andere sein, dann nur die Farben tauschen
     let base = a + side * (lo.y + hi.y) * 0.5 * len;
     let col = |i: u32| verts[i as usize].color.map(|c| c as f32);
-    let near = Vec3::from(verts[root as usize].pos).distance_squared(a) < Vec3::from(verts[tip as usize].pos).distance_squared(a);
+    let near = Vec3::from(verts[root as usize].pos).distance_squared(a)
+        < Vec3::from(verts[tip as usize].pos).distance_squared(a);
     let ends = if near { [root, tip] } else { [tip, root] };
     Some(Blade {
         root: base + axis * lo.x * len,
@@ -650,7 +732,13 @@ fn by_place(ids: &mut [u32], at: &[Vec3]) {
         hi = hi.max(at[*i as usize]);
     }
     let d = hi - lo;
-    let k = if d.x >= d.y && d.x >= d.z { 0 } else if d.y >= d.z { 1 } else { 2 };
+    let k = if d.x >= d.y && d.x >= d.z {
+        0
+    } else if d.y >= d.z {
+        1
+    } else {
+        2
+    };
     let m = ids.len() / 2;
     ids.select_nth_unstable_by(m, |a, b| at[*a as usize][k].total_cmp(&at[*b as usize][k]));
     let (l, r) = ids.split_at_mut(m);
@@ -690,7 +778,17 @@ fn foliage(parts: Vec<Vec<u32>>, mat: u32, cards: bool, out: &mut Mesh) {
         let (s, e) = lod.unwrap_or((own, 0.0));
         let counts = v.len() as u32 | ((idx.len() / 3) as u32) << 8 | mat << 16;
         out.cluster_verts.extend(v);
-        out.clusters.push(Cluster { sphere: own, cone: [0, 0, 0, 127], vert_off: vo, tri_off: to, counts, lod_sphere: s, parent_sphere: s, lod_error: e, parent_error: f32::MAX });
+        out.clusters.push(Cluster {
+            sphere: own,
+            cone: [0, 0, 0, 127],
+            vert_off: vo,
+            tri_off: to,
+            counts,
+            lod_sphere: s,
+            parent_sphere: s,
+            lod_error: e,
+            parent_error: f32::MAX,
+        });
         out.clusters.len() - 1
     };
 
@@ -746,7 +844,8 @@ fn foliage(parts: Vec<Vec<u32>>, mat: u32, cards: bool, out: &mut Mesh) {
                         let len = k.root.distance(k.tip);
                         if k.card.is_some() {
                             // Die verschwundene Karte geht als Größe in die andere ein
-                            let g = (1.0 + (o.width * o.root.distance(o.tip) / (k.width * len).max(1e-9)).min(1.6)).sqrt();
+                            let g =
+                                (1.0 + (o.width * o.root.distance(o.tip) / (k.width * len).max(1e-9)).min(1.6)).sqrt();
                             let c = (k.root + k.tip) * 0.5;
                             (m.root, m.tip, m.width) = (c + (k.root - c) * g, c + (k.tip - c) * g, k.width * g);
                             m.err = a.err.max(b.err).max((m.width * len * g).sqrt() * 0.5);
@@ -770,7 +869,8 @@ fn foliage(parts: Vec<Vec<u32>>, mat: u32, cards: bool, out: &mut Mesh) {
                         // Pelzkragen würden sonst in der Ferne stachelig. Bäume dürfen etwas mehr ausfransen.
                         // Stehen die beiden weit auseinander, ist die Pflanze licht: dort fiele ein breiter Halm als Pfeilspitze auf.
                         let gap = (a.root + a.tip).distance(b.root + b.tip) * 0.5;
-                        m.err = a.err.max(b.err).max(w * 0.5).max((gap - len * 0.5) * 0.3) + if skinned { grown * 0.5 } else { 0.0 };
+                        m.err = a.err.max(b.err).max(w * 0.5).max((gap - len * 0.5) * 0.3)
+                            + if skinned { grown * 0.5 } else { 0.0 };
                         m.normal = (a.normal + b.normal).normalize_or(k.normal);
                         for e in 0..2 {
                             for c in 0..3 {
@@ -785,7 +885,10 @@ fn foliage(parts: Vec<Vec<u32>>, mat: u32, cards: bool, out: &mut Mesh) {
             for p in g {
                 c += Vec3::new(p.sphere[0], p.sphere[1], p.sphere[2]) / g.len() as f32;
             }
-            let r = g.iter().map(|p| c.distance(Vec3::new(p.sphere[0], p.sphere[1], p.sphere[2])) + p.sphere[3]).fold(0.0, f32::max);
+            let r = g
+                .iter()
+                .map(|p| c.distance(Vec3::new(p.sphere[0], p.sphere[1], p.sphere[2])) + p.sphere[3])
+                .fold(0.0, f32::max);
             let sphere = [c.x, c.y, c.z, r];
             let mean = made.iter().map(|b| b.err).sum::<f32>() / made.len() as f32;
             let err = g.iter().map(|p| p.err).fold(mean, f32::max) * 1.0001 + 1e-7;
@@ -803,7 +906,13 @@ fn foliage(parts: Vec<Vec<u32>>, mat: u32, cards: bool, out: &mut Mesh) {
                     let corners = if b.card.is_some() { &quad[..] } else { &[quad[0], quad[1], (b.tip, 1)] };
                     for (k, (p, e)) in corners.iter().copied().enumerate() {
                         let src = out.vertices[b.ends[e] as usize].uv;
-                        out.vertices.push(Vertex { pos: p.into(), normal: pack_normal(b.normal), tangent: pack_tangent(axis, 1.0), uv: b.card.map(|c| c[k]).or(b.uv).map_or(src, |u| u.into()), color: b.color[e].map(|c| c.round() as u8) });
+                        out.vertices.push(Vertex {
+                            pos: p.into(),
+                            normal: pack_normal(b.normal),
+                            tangent: pack_tangent(axis, 1.0),
+                            uv: b.card.map(|c| c[k]).or(b.uv).map_or(src, |u| u.into()),
+                            color: b.color[e].map(|c| c.round() as u8),
+                        });
                         if skinned {
                             let s = out.skin[b.ends[e] as usize];
                             out.skin.push(s);
@@ -831,10 +940,12 @@ fn foliage(parts: Vec<Vec<u32>>, mat: u32, cards: bool, out: &mut Mesh) {
 /// ein Loch bleibt. Hier zählt deshalb die verlorene Fläche als Fehler, gemessen an der Größe der Teile.
 fn missing(from: &[u32], to: &[u32], verts: &[Vertex], pos_id: &[u32]) -> f32 {
     let area = |t: &[u32]| -> f32 {
-        t.chunks_exact(3).map(|t| {
-            let v = [0, 1, 2].map(|k| Vec3::from(verts[t[k] as usize].pos));
-            (v[1] - v[0]).cross(v[2] - v[0]).length() * 0.5
-        }).sum()
+        t.chunks_exact(3)
+            .map(|t| {
+                let v = [0, 1, 2].map(|k| Vec3::from(verts[t[k] as usize].pos));
+                (v[1] - v[0]).cross(v[2] - v[0]).length() * 0.5
+            })
+            .sum()
     };
     let (a, b) = (area(from), area(to));
     if b > a * 0.85 {
@@ -864,7 +975,16 @@ struct Node {
     slot: usize,
 }
 
-fn hierarchy(idx: &[u32], mat: u32, vd: &VertexDataAdapter, attrs: &[f32], weight: &[f32], pos_id: &[u32], fixed: &[bool], out: &mut Mesh) -> Result<()> {
+fn hierarchy(
+    idx: &[u32],
+    mat: u32,
+    vd: &VertexDataAdapter,
+    attrs: &[f32],
+    weight: &[f32],
+    pos_id: &[u32],
+    fixed: &[bool],
+    out: &mut Mesh,
+) -> Result<()> {
     let verts = &out.vertices.clone();
     let lost = !out.skin.is_empty();
     let split = |idx: &[u32]| -> Vec<(Vec<u32>, Vec<u8>)> {
@@ -891,7 +1011,8 @@ fn hierarchy(idx: &[u32], mat: u32, vd: &VertexDataAdapter, attrs: &[f32], weigh
                     parent_error: f32::MAX,
                 };
                 out.cluster_verts.extend_from_slice(&v);
-                out.cluster_tris.extend(t.chunks_exact(3).map(|t| t[0] as u32 | (t[1] as u32) << 8 | (t[2] as u32) << 16));
+                out.cluster_tris
+                    .extend(t.chunks_exact(3).map(|t| t[0] as u32 | (t[1] as u32) << 8 | (t[2] as u32) << 16));
                 out.clusters.push(c);
                 Node { idx, slot: out.clusters.len() - 1 }
             })
@@ -939,7 +1060,20 @@ fn hierarchy(idx: &[u32], mat: u32, vd: &VertexDataAdapter, attrs: &[f32], weigh
                 let target = merged.len() / 3 / 2 * 3;
                 let mut err = 0.0;
                 let base = SimplifyOptions::Sparse | SimplifyOptions::ErrorAbsolute;
-                let mut less = |how| meshopt::simplify_with_attributes_and_locks(&merged, vd, attrs, weight, weight.len() * 4, &locks, target, f32::MAX, how, Some(&mut err));
+                let mut less = |how| {
+                    meshopt::simplify_with_attributes_and_locks(
+                        &merged,
+                        vd,
+                        attrs,
+                        weight,
+                        weight.len() * 4,
+                        &locks,
+                        target,
+                        f32::MAX,
+                        how,
+                        Some(&mut err),
+                    )
+                };
                 let enough = |r: &[u32]| !r.is_empty() && r.len() as f32 <= merged.len() as f32 * 0.85;
                 // Was kleiner ist als der Fehler, darf in der Ferne ganz verschwinden
                 let mut r = less(if lost { base } else { base | SimplifyOptions::Prune });
@@ -1023,23 +1157,35 @@ impl Mesh {
     }
     /// Nur die Kopfdaten: Maße, Materialien, Knochen
     pub fn info(path: &Path) -> Result<MeshInfo> {
-        let mut z = zstd::Decoder::new(std::fs::File::open(path).with_context(|| format!("{} is missing", path.display()))?)?;
+        let mut z =
+            zstd::Decoder::new(std::fs::File::open(path).with_context(|| format!("{} is missing", path.display()))?)?;
         let mut n = [0; 4];
         z.read_exact(&mut n)?;
         let mut head = vec![0; u32::from_le_bytes(n) as usize];
         z.read_exact(&mut head)?;
         let info: MeshInfo = serde_json::from_slice(&head)?;
-        ensure!(info.version == MESH_VERSION, "{}: outdated format, version {} instead of {MESH_VERSION}", path.display(), info.version);
+        ensure!(
+            info.version == MESH_VERSION,
+            "{}: outdated format, version {} instead of {MESH_VERSION}",
+            path.display(),
+            info.version
+        );
         Ok(info)
     }
     pub fn load(path: &Path) -> Result<Self> {
-        let mut z = zstd::Decoder::new(std::fs::File::open(path).with_context(|| format!("{} is missing", path.display()))?)?;
+        let mut z =
+            zstd::Decoder::new(std::fs::File::open(path).with_context(|| format!("{} is missing", path.display()))?)?;
         let mut n = [0; 4];
         z.read_exact(&mut n)?;
         let mut head = vec![0; u32::from_le_bytes(n) as usize];
         z.read_exact(&mut head)?;
         let info: MeshInfo = serde_json::from_slice(&head)?;
-        ensure!(info.version == MESH_VERSION, "{}: outdated format, version {} instead of {MESH_VERSION}", path.display(), info.version);
+        ensure!(
+            info.version == MESH_VERSION,
+            "{}: outdated format, version {} instead of {MESH_VERSION}",
+            path.display(),
+            info.version
+        );
         fn get<T: Pod + Zeroable>(z: &mut impl Read, bytes: usize) -> Result<Vec<T>> {
             let mut v = vec![T::zeroed(); bytes / size_of::<T>()];
             z.read_exact(bytemuck::cast_slice_mut(&mut v))?;
@@ -1081,7 +1227,13 @@ mod tests {
         for y in 0..=n {
             for x in 0..=n {
                 let (u, v) = (x as f32 / n as f32, y as f32 / n as f32);
-                m.vertices.push(Vertex { pos: [u * 10.0, (u * 30.0).sin() * (v * 25.0).cos() * 0.2, v * 10.0], normal: pack_normal(Vec3::Y), uv: [u, v], color: [255; 4], ..Default::default() });
+                m.vertices.push(Vertex {
+                    pos: [u * 10.0, (u * 30.0).sin() * (v * 25.0).cos() * 0.2, v * 10.0],
+                    normal: pack_normal(Vec3::Y),
+                    uv: [u, v],
+                    color: [255; 4],
+                    ..Default::default()
+                });
             }
         }
         for y in 0..n {
@@ -1109,7 +1261,11 @@ mod tests {
             for c in m.clusters.iter().filter(|c| c.lod_error <= e && c.parent_error > e) {
                 for t in 0..(c.counts >> 8 & 0xff) {
                     let w = m.cluster_tris[(c.tri_off + t) as usize];
-                    let v = [0, 1, 2].map(|k| m.vertices[m.cluster_verts[(c.vert_off + (w >> (8 * k) & 0xff)) as usize] as usize].pos.map(f32::to_bits));
+                    let v = [0, 1, 2].map(|k| {
+                        m.vertices[m.cluster_verts[(c.vert_off + (w >> (8 * k) & 0xff)) as usize] as usize]
+                            .pos
+                            .map(f32::to_bits)
+                    });
                     for k in 0..3 {
                         let (a, b) = (v[k], v[(k + 1) % 3]);
                         *edges.entry(if a < b { (a, b) } else { (b, a) }).or_default() += 1;
@@ -1150,7 +1306,12 @@ mod tests {
             let q = d.normalize().cross(w);
             let n = m.vertices.len() as u32;
             for p in [o - w, o + w, o + q, o + d] {
-                m.vertices.push(Vertex { pos: p.into(), normal: pack_normal(Vec3::Y), color: [255; 4], ..Default::default() });
+                m.vertices.push(Vertex {
+                    pos: p.into(),
+                    normal: pack_normal(Vec3::Y),
+                    color: [255; 4],
+                    ..Default::default()
+                });
             }
             m.indices.extend([n, n + 1, n + 3, n + 1, n + 2, n + 3, n + 2, n, n + 3]);
             m.tri_material.extend([0; 3]);
@@ -1163,7 +1324,11 @@ mod tests {
             for c in m.clusters.iter().filter(|c| c.lod_error <= e && c.parent_error > e) {
                 for t in 0..(c.counts >> 8 & 0xff) {
                     let w = m.cluster_tris[(c.tri_off + t) as usize];
-                    let v = [0, 1, 2].map(|k| Vec3::from(m.vertices[m.cluster_verts[(c.vert_off + (w >> (8 * k) & 0xff)) as usize] as usize].pos));
+                    let v = [0, 1, 2].map(|k| {
+                        Vec3::from(
+                            m.vertices[m.cluster_verts[(c.vert_off + (w >> (8 * k) & 0xff)) as usize] as usize].pos,
+                        )
+                    });
                     area += (v[1] - v[0]).cross(v[2] - v[0]).length() * 0.5;
                     n += 1;
                 }
@@ -1195,13 +1360,36 @@ mod stufen {
     #[test]
     #[ignore]
     fn stufen() {
-        for n in ["wand0", "wand7", "wand9", "jacaranda_tree", "island_tree_01", "island_tree_02", "tree_small_02", "shrub_01", "shrub_04", "hoch0"] {
-            let Ok(m) = super::Mesh::load(std::path::Path::new(&format!("../../cache/cooked/klamm/{n}.skm"))) else { println!("{n} fehlt"); continue };
+        for n in [
+            "wand0",
+            "wand7",
+            "wand9",
+            "jacaranda_tree",
+            "island_tree_01",
+            "island_tree_02",
+            "tree_small_02",
+            "shrub_01",
+            "shrub_04",
+            "hoch0",
+        ] {
+            let Ok(m) = super::Mesh::load(std::path::Path::new(&format!("../../cache/cooked/klamm/{n}.skm"))) else {
+                println!("{n} fehlt");
+                continue;
+            };
             for (k, name) in m.info.materials.iter().enumerate() {
                 print!("{n:16} {name:26}|");
                 for e in [0.0, 0.01, 0.03, 0.1, 0.3, 1.0, 1e20] {
-                    let c: Vec<_> = m.clusters.iter().filter(|c| c.counts >> 16 == k as u32 && c.lod_error <= e && c.parent_error > e).collect();
-                    print!(" {}:{}/{}", if e > 1e10 { -1.0 } else { e }, c.iter().map(|c| c.counts >> 8 & 255).sum::<u32>(), c.len());
+                    let c: Vec<_> = m
+                        .clusters
+                        .iter()
+                        .filter(|c| c.counts >> 16 == k as u32 && c.lod_error <= e && c.parent_error > e)
+                        .collect();
+                    print!(
+                        " {}:{}/{}",
+                        if e > 1e10 { -1.0 } else { e },
+                        c.iter().map(|c| c.counts >> 8 & 255).sum::<u32>(),
+                        c.len()
+                    );
                 }
                 println!();
             }

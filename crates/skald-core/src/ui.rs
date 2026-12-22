@@ -91,7 +91,16 @@ impl Ui {
     }
     fn item(&mut self, r: [f32; 4], color: [f32; 4], kind: u32) -> &mut UiItem {
         let k = self.k;
-        self.items.push(UiItem { rect: r.map(|v| v * k), uv: [0.0; 4], color, color2: color, radius: 0.0, soft: 0.0, kind, param: 0.0 });
+        self.items.push(UiItem {
+            rect: r.map(|v| v * k),
+            uv: [0.0; 4],
+            color,
+            color2: color,
+            radius: 0.0,
+            soft: 0.0,
+            kind,
+            param: 0.0,
+        });
         self.items.last_mut().unwrap()
     }
     pub fn rect(&mut self, x: f32, y: f32, w: f32, h: f32, color: [f32; 4], radius: f32, soft: f32) {
@@ -122,7 +131,8 @@ impl Ui {
                 continue;
             };
             let z = s.size * k;
-            let (r, uv, adv) = ([at + self.font.x0 * z, y - self.font.y0 * z, g.w * z, self.font.h * z], g.uv, g.adv * z);
+            let (r, uv, adv) =
+                ([at + self.font.x0 * z, y - self.font.y0 * z, g.w * z, self.font.h * z], g.uv, g.adv * z);
             let i = self.item(r, s.color, 1);
             (i.uv, i.soft) = (uv, s.shadow);
             at += adv + s.spacing;

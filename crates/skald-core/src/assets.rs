@@ -71,7 +71,8 @@ pub struct Assets {
 
 /// Welche Materialien des Spiels schneidet ihre Textur aus?
 fn cutouts(game: &Path) -> Vec<String> {
-    let t: toml::Table = std::fs::read_to_string(game.join("materials.toml")).ok().and_then(|s| s.parse().ok()).unwrap_or_default();
+    let t: toml::Table =
+        std::fs::read_to_string(game.join("materials.toml")).ok().and_then(|s| s.parse().ok()).unwrap_or_default();
     t.iter().filter(|(_, m)| m.get("cutout").and_then(|c| c.as_bool()) == Some(true)).map(|(n, _)| n.clone()).collect()
 }
 
@@ -120,7 +121,8 @@ impl Height {
     }
     pub fn normal(&self, x: f32, z: f32) -> glam::Vec3 {
         let e = self.step;
-        glam::Vec3::new(self.at(x - e, z) - self.at(x + e, z), 2.0 * e, self.at(x, z - e) - self.at(x, z + e)).normalize()
+        glam::Vec3::new(self.at(x - e, z) - self.at(x + e, z), 2.0 * e, self.at(x, z - e) - self.at(x, z + e))
+            .normalize()
     }
 }
 
@@ -144,7 +146,11 @@ impl Cooker {
     /// Eine Quelldatei: erst im Spiel, dann in `cache/art`, dann in `assets`. Ohne Treffer der Ort in `cache/art`.
     pub fn source(&self, rel: &str) -> PathBuf {
         let art = self.art.join(rel);
-        [&self.game, &self.art, &self.basic, &self.made].map(|d| d.join(rel)).into_iter().find(|p| p.exists()).unwrap_or(art)
+        [&self.game, &self.art, &self.basic, &self.made]
+            .map(|d| d.join(rel))
+            .into_iter()
+            .find(|p| p.exists())
+            .unwrap_or(art)
     }
     /// Wohin Aufbereitetes aus dieser Quelle gehört
     fn target(&self, src: &Path) -> &Path {
@@ -178,7 +184,8 @@ impl Cooker {
         };
         let mut key = format!("{}-{st}", skald_asset::MESH_VERSION);
         let all = cutouts(&self.game);
-        let cut: Vec<String> = RawMesh::materials(&raw).unwrap_or_default().into_iter().filter(|m| all.contains(m)).collect();
+        let cut: Vec<String> =
+            RawMesh::materials(&raw).unwrap_or_default().into_iter().filter(|m| all.contains(m)).collect();
         if !cut.is_empty() {
             key += &format!("-{}", cut.join(","));
         }
@@ -190,14 +197,24 @@ impl Cooker {
         let m = RawMesh::load(&raw)?.cook(&cut).with_context(|| format!("model '{name}'"))?;
         m.save(&out)?;
         self.done(&out, &key)?;
-        log::info!("Model {name}: {} triangles, {} clusters, ray tracing {} (±{:.1} mm), {:.1} s", m.info.source_tris, m.clusters.len(), m.rt_indices.len() / 3, m.info.rt_error * 1000.0, t.elapsed().as_secs_f32());
+        log::info!(
+            "Model {name}: {} triangles, {} clusters, ray tracing {} (±{:.1} mm), {:.1} s",
+            m.info.source_tris,
+            m.clusters.len(),
+            m.rt_indices.len() / 3,
+            m.info.rt_error * 1000.0,
+            t.elapsed().as_secs_f32()
+        );
         Ok(m)
     }
 
     /// Kopfdaten eines Modells. Liegt es noch nicht aufbereitet vor, wird es das jetzt
     pub fn mesh_info(&self, name: &str) -> Result<MeshInfo> {
         let (raw, out) = self.mesh_files(name);
-        let old = stamp(&raw).is_some_and(|st| !std::fs::read_to_string(out.with_extension("key")).is_ok_and(|k| k.starts_with(&format!("{}-{st}", skald_asset::MESH_VERSION))));
+        let old = stamp(&raw).is_some_and(|st| {
+            !std::fs::read_to_string(out.with_extension("key"))
+                .is_ok_and(|k| k.starts_with(&format!("{}-{st}", skald_asset::MESH_VERSION)))
+        });
         if old { Ok(self.mesh(name)?.info) } else { Mesh::info(&out).or_else(|_| Ok(self.mesh(name)?.info)) }
     }
 
@@ -226,7 +243,10 @@ impl Cooker {
 
     pub fn set(&self, name: &str) -> Result<[Texture; 3]> {
         let (dir, outs) = self.set_files(name);
-        let st: Vec<_> = ["base", "norm", "orm", "height", "mask", "alpha"].iter().filter_map(|k| stamp(&dir.join(format!("{name}_{k}.png")))).collect();
+        let st: Vec<_> = ["base", "norm", "orm", "height", "mask", "alpha"]
+            .iter()
+            .filter_map(|k| stamp(&dir.join(format!("{name}_{k}.png"))))
+            .collect();
         if st.is_empty() && !outs[0].exists() {
             if make::basic_set(&self.made.join("textures"), name)? {
                 return self.set(name);
@@ -253,20 +273,43 @@ impl Assets {
         let dir = root.join("games").join(game);
         let f = dir.join("game.toml");
         let t = std::fs::read_to_string(&f).with_context(|| {
-            let have: Vec<_> = std::fs::read_dir(root.join("games")).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+            let have: Vec<_> = std::fs::read_dir(root.join("games"))
+                .into_iter()
+                .flatten()
+                .flatten()
+                .map(|e| e.file_name().to_string_lossy().into_owned())
+                .collect();
             format!("{} is missing. Available games: {have:?}", f.display())
         })?;
         let info: GameInfo = toml::from_str(&t).with_context(|| f.display().to_string())?;
         let cooked = root.join("cache/cooked");
-        let cook = Cooker { game: dir.clone(), art: root.join("cache/art"), basic: root.join("assets"), made: root.join("cache/basis"), own: cooked.join(game), cooked };
+        let cook = Cooker {
+            game: dir.clone(),
+            art: root.join("cache/art"),
+            basic: root.join("assets"),
+            made: root.join("cache/basis"),
+            own: cooked.join(game),
+            cooked,
+        };
         std::fs::create_dir_all(&cook.cooked)?;
         // Im fertigen Spiel gibt es keine Rohdateien, dort liegt alles aufbereitet
         let either = |n: &str| Some(cook.source(n)).filter(|p| p.exists()).unwrap_or_else(|| cook.cooked.join(n));
         let h = either(&info.height);
         let height = if h.is_file() { Some(Arc::new(Height::load(&h)?)) } else { None };
         let f = either("font.json");
-        let font = crate::ui::Font::parse(&std::fs::read_to_string(&f).with_context(|| format!("{} is missing", f.display()))?)?;
-        Ok(Self { root: root.into(), game: dir, cook, info, models: HashMap::new(), height, font, surfaces: Default::default() })
+        let font = crate::ui::Font::parse(
+            &std::fs::read_to_string(&f).with_context(|| format!("{} is missing", f.display()))?,
+        )?;
+        Ok(Self {
+            root: root.into(),
+            game: dir,
+            cook,
+            info,
+            models: HashMap::new(),
+            height,
+            font,
+            surfaces: Default::default(),
+        })
     }
 
     /// Eigene Höhenkarte einer Szene
@@ -290,7 +333,14 @@ impl Assets {
 
     /// Namen aller Dateien mit dieser Endung in einem Ordner des Spiels.
     pub fn list(&self, dir: &str, ext: &str) -> Vec<String> {
-        let mut v: Vec<_> = std::fs::read_dir(self.game.join(dir)).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == ext)).filter_map(|p| Some(p.file_stem()?.to_str()?.to_string())).collect();
+        let mut v: Vec<_> = std::fs::read_dir(self.game.join(dir))
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.extension().is_some_and(|x| x == ext))
+            .filter_map(|p| Some(p.file_stem()?.to_str()?.to_string()))
+            .collect();
         v.sort();
         v
     }
@@ -326,7 +376,12 @@ impl Assets {
             return Ok(t.clone());
         }
         let m = self.mesh(name)?;
-        let t: Arc<Vec<_>> = Arc::new(m.rt_indices.chunks_exact(3).map(|t| [0, 1, 2].map(|i| Vec3::from(m.vertices[t[i] as usize].pos))).collect());
+        let t: Arc<Vec<_>> = Arc::new(
+            m.rt_indices
+                .chunks_exact(3)
+                .map(|t| [0, 1, 2].map(|i| Vec3::from(m.vertices[t[i] as usize].pos)))
+                .collect(),
+        );
         self.surfaces.lock().unwrap().insert(name.into(), (key, t.clone()));
         Ok(t)
     }
@@ -345,14 +400,26 @@ impl Assets {
     /// Was fehlt, bevor es ans Laden geht: eine Meldung statt vieler einzelner Fehler.
     pub fn ready(&self, models: &BTreeSet<String>) -> Result<()> {
         let mats = self.materials()?;
-        let mut miss: Vec<String> = models.iter().filter(|m| !self.cook.has_mesh(m)).map(|m| format!("model '{m}'")).collect();
-        let sets: BTreeMap<_, _> = mats.iter().flat_map(|(n, m)| std::iter::once(&m.a).chain(&m.b).chain(&m.c).map(move |l| (&l.set, n))).collect();
-        miss.extend(sets.into_iter().filter(|(s, _)| !self.cook.has_set(s)).map(|(s, m)| format!("texture set '{s}' (material '{m}')")));
+        let mut miss: Vec<String> =
+            models.iter().filter(|m| !self.cook.has_mesh(m)).map(|m| format!("model '{m}'")).collect();
+        let sets: BTreeMap<_, _> = mats
+            .iter()
+            .flat_map(|(n, m)| std::iter::once(&m.a).chain(&m.b).chain(&m.c).map(move |l| (&l.set, n)))
+            .collect();
+        miss.extend(
+            sets.into_iter()
+                .filter(|(s, _)| !self.cook.has_set(s))
+                .map(|(s, m)| format!("texture set '{s}' (material '{m}')")),
+        );
         if miss.is_empty() {
             return Ok(());
         }
         let (n, name) = (miss.len(), self.game.file_name().unwrap_or_default().to_string_lossy());
-        let mut t = format!("The game '{name}' is missing {n} files: {}{}", miss[..n.min(5)].join(", "), if n > 5 { format!(" and {} more", n - 5) } else { String::new() });
+        let mut t = format!(
+            "The game '{name}' is missing {n} files: {}{}",
+            miss[..n.min(5)].join(", "),
+            if n > 5 { format!(" and {} more", n - 5) } else { String::new() }
+        );
         t += &format!("\nSearched in games/{name}/models and textures, then in cache/art/models and textures.");
         if n > 5 && !self.cook.art.join("models").read_dir().is_ok_and(|mut d| d.next().is_some()) {
             t += "\nThe models and textures of the demo games are not in the repository. docs/en/getting-started.md says where to get them.\nTo start without them:  skald new mygame  and then  skald --game mygame play";
@@ -363,10 +430,18 @@ impl Assets {
     /// Was diese Szene braucht. Ohne Szene, oder wenn das Spiel alles auf einmal lädt: das ganze Spiel.
     pub fn needs(&self, scene: Option<&str>) -> Result<Needs> {
         let mats = self.materials()?;
-        let layers = |m: &MaterialDesc| -> Vec<String> { std::iter::once(&m.a).chain(&m.b).chain(&m.c).map(|l| l.set.clone()).collect() };
-        let base = ["snow_fresh", "snow_packed"].map(String::from).into_iter().chain(mats.iter().any(|(_, m)| m.moss > 0.0).then(|| "moss".to_string()));
+        let layers = |m: &MaterialDesc| -> Vec<String> {
+            std::iter::once(&m.a).chain(&m.b).chain(&m.c).map(|l| l.set.clone()).collect()
+        };
+        let base = ["snow_fresh", "snow_packed"]
+            .map(String::from)
+            .into_iter()
+            .chain(mats.iter().any(|(_, m)| m.moss > 0.0).then(|| "moss".to_string()));
         let Some(scene) = scene.filter(|_| self.info.load == Load::Scene) else {
-            return Ok(Needs { models: self.all_models()?, sets: base.chain(mats.iter().flat_map(|(_, m)| layers(m))).collect() });
+            return Ok(Needs {
+                models: self.all_models()?,
+                sets: base.chain(mats.iter().flat_map(|(_, m)| layers(m))).collect(),
+            });
         };
         let d = crate::scene::SceneDesc::load(self, scene)?;
         let mut models: BTreeSet<String> = d.models().cloned().collect();
@@ -380,7 +455,10 @@ impl Assets {
             } else if self.cook.has_mesh(n) {
                 models.insert(n.clone());
             } else {
-                anyhow::ensure!(mats.iter().any(|m| m.0 == *n), "preload: '{n}' is neither a character nor a model nor a material");
+                anyhow::ensure!(
+                    mats.iter().any(|m| m.0 == *n),
+                    "preload: '{n}' is neither a character nor a model nor a material"
+                );
                 used.insert(n.clone());
             }
         }
@@ -390,7 +468,10 @@ impl Assets {
                 None => used.extend(self.cook.mesh_info(m)?.materials),
             }
         }
-        Ok(Needs { sets: base.chain(mats.iter().filter(|m| used.contains(&m.0)).flat_map(|(_, m)| layers(m))).collect(), models })
+        Ok(Needs {
+            sets: base.chain(mats.iter().filter(|m| used.contains(&m.0)).flat_map(|(_, m)| layers(m))).collect(),
+            models,
+        })
     }
     /// Von der Grafikkarte nehmen, was nicht mehr gebraucht wird.
     pub fn evict(&self, r: &mut Renderer, n: &Needs) {
@@ -435,7 +516,14 @@ impl Assets {
 
     /// Himmelsbilder aller Szenen dieses Spiels
     pub fn skies(&self) -> Result<BTreeSet<String>> {
-        Ok(self.list("scenes", "toml").iter().map(|s| Ok(crate::scene::SceneDesc::load(self, s)?.env.sky_image)).collect::<Result<BTreeSet<_>>>()?.into_iter().filter(|s| !s.is_empty()).collect())
+        Ok(self
+            .list("scenes", "toml")
+            .iter()
+            .map(|s| Ok(crate::scene::SceneDesc::load(self, s)?.env.sky_image))
+            .collect::<Result<BTreeSet<_>>>()?
+            .into_iter()
+            .filter(|s| !s.is_empty())
+            .collect())
     }
     pub fn upload_skies(&self, r: &mut Renderer) -> Result<()> {
         for s in self.skies()? {
@@ -487,7 +575,8 @@ impl Assets {
             let n = u32::from_le_bytes(b[4..8].try_into()?) as usize;
             let h: Head = serde_json::from_slice(&b[8..8 + n])?;
             let len = (h.size[0] * h.size[1] * h.size[2] * 2) as usize;
-            let all = (0..h.frames as usize).map(|i| volume(h.size, Format::Rg8, b[8 + n + i * len..8 + n + (i + 1) * len].to_vec()));
+            let all = (0..h.frames as usize)
+                .map(|i| volume(h.size, Format::Rg8, b[8 + n + i * len..8 + n + (i + 1) * len].to_vec()));
             r.fire_tex = (r.res.sequence("fire", all)?, h.frames);
         }
         Ok(())

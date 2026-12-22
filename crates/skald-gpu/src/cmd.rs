@@ -18,7 +18,13 @@ pub(crate) unsafe fn transition(d: &ash::Device, c: vk::CommandBuffer, img: &Ima
         .old_layout(ol)
         .new_layout(nl)
         .image(img.raw)
-        .subresource_range(vk::ImageSubresourceRange { aspect_mask: img.aspect, base_mip_level: 0, level_count: vk::REMAINING_MIP_LEVELS, base_array_layer: 0, layer_count: vk::REMAINING_ARRAY_LAYERS })];
+        .subresource_range(vk::ImageSubresourceRange {
+            aspect_mask: img.aspect,
+            base_mip_level: 0,
+            level_count: vk::REMAINING_MIP_LEVELS,
+            base_array_layer: 0,
+            layer_count: vk::REMAINING_ARRAY_LAYERS,
+        })];
     unsafe { d.cmd_pipeline_barrier2(c, &vk::DependencyInfo::default().image_memory_barriers(&b)) };
     img.state.store(to as u32, Ordering::Relaxed);
 }
@@ -47,7 +53,10 @@ impl Gpu {
         let ring = (f.ring.addr, f.ring.mapped().as_mut_ptr(), f.ring.size);
         drop(f);
         unsafe {
-            self.dev.begin_command_buffer(raw, &vk::CommandBufferBeginInfo::default().flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT))?;
+            self.dev.begin_command_buffer(
+                raw,
+                &vk::CommandBufferBeginInfo::default().flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT),
+            )?;
             for bp in [vk::PipelineBindPoint::COMPUTE, vk::PipelineBindPoint::GRAPHICS] {
                 self.dev.cmd_bind_descriptor_sets(raw, bp, self.layout, 0, &[self.set], &[]);
             }
@@ -65,17 +74,41 @@ impl Gpu {
             f.scopes = std::mem::take(&mut cmd.scopes);
             let ci = [vk::CommandBufferSubmitInfo::default().command_buffer(cmd.raw)];
             let mut waits = vec![];
-            let mut sigs = vec![vk::SemaphoreSubmitInfo::default().semaphore(self.timeline).value(value).stage_mask(vk::PipelineStageFlags2::ALL_COMMANDS)];
+            let mut sigs = vec![
+                vk::SemaphoreSubmitInfo::default()
+                    .semaphore(self.timeline)
+                    .value(value)
+                    .stage_mask(vk::PipelineStageFlags2::ALL_COMMANDS),
+            ];
             if let Some((sc, i)) = present {
-                waits.push(vk::SemaphoreSubmitInfo::default().semaphore(f.acquire).stage_mask(vk::PipelineStageFlags2::ALL_TRANSFER | vk::PipelineStageFlags2::COLOR_ATTACHMENT_OUTPUT));
-                sigs.push(vk::SemaphoreSubmitInfo::default().semaphore(sc.done[i as usize]).stage_mask(vk::PipelineStageFlags2::ALL_COMMANDS));
+                waits.push(vk::SemaphoreSubmitInfo::default().semaphore(f.acquire).stage_mask(
+                    vk::PipelineStageFlags2::ALL_TRANSFER | vk::PipelineStageFlags2::COLOR_ATTACHMENT_OUTPUT,
+                ));
+                sigs.push(
+                    vk::SemaphoreSubmitInfo::default()
+                        .semaphore(sc.done[i as usize])
+                        .stage_mask(vk::PipelineStageFlags2::ALL_COMMANDS),
+                );
             }
             let _q = self.queue_lock.lock();
-            self.dev.queue_submit2(self.queue, &[vk::SubmitInfo2::default().command_buffer_infos(&ci).wait_semaphore_infos(&waits).signal_semaphore_infos(&sigs)], vk::Fence::null())?;
+            self.dev.queue_submit2(
+                self.queue,
+                &[vk::SubmitInfo2::default()
+                    .command_buffer_infos(&ci)
+                    .wait_semaphore_infos(&waits)
+                    .signal_semaphore_infos(&sigs)],
+                vk::Fence::null(),
+            )?;
             self.frame.fetch_add(1, Ordering::Relaxed);
             let mut stale = false;
             if let Some((sc, i)) = present {
-                stale = match sc.loader.queue_present(self.queue, &vk::PresentInfoKHR::default().wait_semaphores(&[sc.done[i as usize]]).swapchains(&[sc.raw]).image_indices(&[i])) {
+                stale = match sc.loader.queue_present(
+                    self.queue,
+                    &vk::PresentInfoKHR::default()
+                        .wait_semaphores(&[sc.done[i as usize]])
+                        .swapchains(&[sc.raw])
+                        .image_indices(&[i]),
+                ) {
                     Ok(sub) => sub,
                     Err(vk::Result::ERROR_OUT_OF_DATE_KHR | vk::Result::SUBOPTIMAL_KHR) => true,
                     Err(e) => return Err(e.into()),
@@ -87,7 +120,12 @@ impl Gpu {
     /// Blockiert, bis alles bisher Abgeschickte fertig ist.
     pub fn wait_submitted(&self) -> Result<()> {
         let v = self.submitted.load(Ordering::Relaxed);
-        unsafe { Ok(self.dev.wait_semaphores(&vk::SemaphoreWaitInfo::default().semaphores(&[self.timeline]).values(&[v]), u64::MAX)?) }
+        unsafe {
+            Ok(self.dev.wait_semaphores(
+                &vk::SemaphoreWaitInfo::default().semaphores(&[self.timeline]).values(&[v]),
+                u64::MAX,
+            )?)
+        }
     }
     pub fn frame_index(&self) -> u64 {
         self.frame.load(Ordering::Relaxed)
@@ -112,7 +150,14 @@ impl Cmd {
         let addr = self.data(d);
         let src = self.gpu.frames[self.idx].lock().ring.raw;
         let size = std::mem::size_of_val(d) as u64;
-        unsafe { self.gpu.dev.cmd_copy_buffer(self.raw, src, dst.raw, &[vk::BufferCopy { src_offset: addr - self.ring.0, dst_offset: offset, size }]) };
+        unsafe {
+            self.gpu.dev.cmd_copy_buffer(
+                self.raw,
+                src,
+                dst.raw,
+                &[vk::BufferCopy { src_offset: addr - self.ring.0, dst_offset: offset, size }],
+            )
+        };
     }
     /// Unkomprimiertes Bild aus dem Frame-Speicher füllen.
     pub fn fill_image(&self, dst: &Image, d: &[u8]) {
@@ -121,9 +166,16 @@ impl Cmd {
         self.using(dst, Use::CopyDst);
         let r = vk::BufferImageCopy::default()
             .buffer_offset(addr - self.ring.0)
-            .image_subresource(vk::ImageSubresourceLayers { aspect_mask: dst.aspect, mip_level: 0, base_array_layer: 0, layer_count: 1 })
+            .image_subresource(vk::ImageSubresourceLayers {
+                aspect_mask: dst.aspect,
+                mip_level: 0,
+                base_array_layer: 0,
+                layer_count: 1,
+            })
             .image_extent(vk::Extent3D { width: dst.w(), height: dst.h(), depth: 1 });
-        unsafe { self.gpu.dev.cmd_copy_buffer_to_image(self.raw, src, dst.raw, vk::ImageLayout::TRANSFER_DST_OPTIMAL, &[r]) }
+        unsafe {
+            self.gpu.dev.cmd_copy_buffer_to_image(self.raw, src, dst.raw, vk::ImageLayout::TRANSFER_DST_OPTIMAL, &[r])
+        }
     }
     pub fn using(&self, img: &Image, to: Use) -> &Self {
         unsafe { transition(&self.gpu.dev, self.raw, img, to) };
@@ -148,12 +200,25 @@ impl Cmd {
     /// Buffer-Barriere: alles bisher Geschriebene wird für alle folgenden Schritte sichtbar.
     pub fn barrier(&self) -> &Self {
         use vk::{AccessFlags2 as A, PipelineStageFlags2 as S};
-        let st = S::COMPUTE_SHADER | S::ALL_TRANSFER | S::PRE_RASTERIZATION_SHADERS | S::FRAGMENT_SHADER | S::ACCELERATION_STRUCTURE_BUILD_KHR;
+        let st = S::COMPUTE_SHADER
+            | S::ALL_TRANSFER
+            | S::PRE_RASTERIZATION_SHADERS
+            | S::FRAGMENT_SHADER
+            | S::ACCELERATION_STRUCTURE_BUILD_KHR;
         let b = [vk::MemoryBarrier2::default()
             .src_stage_mask(st)
             .src_access_mask(A::SHADER_STORAGE_WRITE | A::TRANSFER_WRITE | A::ACCELERATION_STRUCTURE_WRITE_KHR)
             .dst_stage_mask(st | S::DRAW_INDIRECT | S::INDEX_INPUT)
-            .dst_access_mask(A::SHADER_READ | A::SHADER_WRITE | A::TRANSFER_READ | A::TRANSFER_WRITE | A::INDIRECT_COMMAND_READ | A::INDEX_READ | A::ACCELERATION_STRUCTURE_READ_KHR | A::ACCELERATION_STRUCTURE_WRITE_KHR)];
+            .dst_access_mask(
+                A::SHADER_READ
+                    | A::SHADER_WRITE
+                    | A::TRANSFER_READ
+                    | A::TRANSFER_WRITE
+                    | A::INDIRECT_COMMAND_READ
+                    | A::INDEX_READ
+                    | A::ACCELERATION_STRUCTURE_READ_KHR
+                    | A::ACCELERATION_STRUCTURE_WRITE_KHR,
+            )];
         unsafe { self.gpu.dev.cmd_pipeline_barrier2(self.raw, &vk::DependencyInfo::default().memory_barriers(&b)) };
         self
     }
@@ -196,11 +261,18 @@ impl Cmd {
                 .image_layout(layout)
                 .load_op(if a.clear.is_some() { vk::AttachmentLoadOp::CLEAR } else { vk::AttachmentLoadOp::LOAD })
                 .store_op(vk::AttachmentStoreOp::STORE)
-                .clear_value(if ds { vk::ClearValue { depth_stencil: vk::ClearDepthStencilValue { depth: clear[0], stencil: 0 } } } else { vk::ClearValue { color: vk::ClearColorValue { float32: clear } } })
+                .clear_value(if ds {
+                    vk::ClearValue { depth_stencil: vk::ClearDepthStencilValue { depth: clear[0], stencil: 0 } }
+                } else {
+                    vk::ClearValue { color: vk::ClearColorValue { float32: clear } }
+                })
         };
         let ca: Vec<_> = colors.iter().map(|c| info(c, vk::ImageLayout::COLOR_ATTACHMENT_OPTIMAL, false)).collect();
         let da;
-        let mut ri = vk::RenderingInfo::default().render_area(vk::Rect2D { offset: Default::default(), extent: vk::Extent2D { width: w, height: h } }).layer_count(1).color_attachments(&ca);
+        let mut ri = vk::RenderingInfo::default()
+            .render_area(vk::Rect2D { offset: Default::default(), extent: vk::Extent2D { width: w, height: h } })
+            .layer_count(1)
+            .color_attachments(&ca);
         if let Some(d) = &depth {
             self.using(d.img, Use::Depth);
             da = info(d, vk::ImageLayout::DEPTH_ATTACHMENT_OPTIMAL, true);
@@ -209,8 +281,16 @@ impl Cmd {
         unsafe {
             let d = &self.gpu.dev;
             d.cmd_begin_rendering(self.raw, &ri);
-            d.cmd_set_viewport(self.raw, 0, &[vk::Viewport { x: 0.0, y: 0.0, width: w as f32, height: h as f32, min_depth: 0.0, max_depth: 1.0 }]);
-            d.cmd_set_scissor(self.raw, 0, &[vk::Rect2D { offset: Default::default(), extent: vk::Extent2D { width: w, height: h } }]);
+            d.cmd_set_viewport(
+                self.raw,
+                0,
+                &[vk::Viewport { x: 0.0, y: 0.0, width: w as f32, height: h as f32, min_depth: 0.0, max_depth: 1.0 }],
+            );
+            d.cmd_set_scissor(
+                self.raw,
+                0,
+                &[vk::Rect2D { offset: Default::default(), extent: vk::Extent2D { width: w, height: h } }],
+            );
             f(self);
             d.cmd_end_rendering(self.raw);
         }
@@ -231,7 +311,12 @@ impl Cmd {
     pub fn blit(&self, src: &Image, dst: &Image) {
         self.using(src, Use::CopySrc);
         self.using(dst, Use::CopyDst);
-        let sub = |i: &Image| vk::ImageSubresourceLayers { aspect_mask: i.aspect, mip_level: 0, base_array_layer: 0, layer_count: 1 };
+        let sub = |i: &Image| vk::ImageSubresourceLayers {
+            aspect_mask: i.aspect,
+            mip_level: 0,
+            base_array_layer: 0,
+            layer_count: 1,
+        };
         let ext = |i: &Image| [vk::Offset3D::default(), vk::Offset3D { x: i.w() as i32, y: i.h() as i32, z: 1 }];
         unsafe {
             self.gpu.dev.cmd_blit_image(
@@ -240,7 +325,12 @@ impl Cmd {
                 vk::ImageLayout::TRANSFER_SRC_OPTIMAL,
                 dst.raw,
                 vk::ImageLayout::TRANSFER_DST_OPTIMAL,
-                &[vk::ImageBlit { src_subresource: sub(src), src_offsets: ext(src), dst_subresource: sub(dst), dst_offsets: ext(dst) }],
+                &[vk::ImageBlit {
+                    src_subresource: sub(src),
+                    src_offsets: ext(src),
+                    dst_subresource: sub(dst),
+                    dst_offsets: ext(dst),
+                }],
                 vk::Filter::LINEAR,
             )
         }
@@ -248,12 +338,26 @@ impl Cmd {
     pub fn copy_to_buffer(&self, img: &Image, b: &Buffer) {
         self.using(img, Use::CopySrc);
         let r = vk::BufferImageCopy::default()
-            .image_subresource(vk::ImageSubresourceLayers { aspect_mask: img.aspect, mip_level: 0, base_array_layer: 0, layer_count: 1 })
+            .image_subresource(vk::ImageSubresourceLayers {
+                aspect_mask: img.aspect,
+                mip_level: 0,
+                base_array_layer: 0,
+                layer_count: 1,
+            })
             .image_extent(vk::Extent3D { width: img.w(), height: img.h(), depth: img.size[2] });
-        unsafe { self.gpu.dev.cmd_copy_image_to_buffer(self.raw, img.raw, vk::ImageLayout::TRANSFER_SRC_OPTIMAL, b.raw, &[r]) }
+        unsafe {
+            self.gpu.dev.cmd_copy_image_to_buffer(self.raw, img.raw, vk::ImageLayout::TRANSFER_SRC_OPTIMAL, b.raw, &[r])
+        }
     }
     pub fn copy_buffer(&self, a: &Buffer, ao: u64, b: &Buffer, bo: u64, size: u64) {
-        unsafe { self.gpu.dev.cmd_copy_buffer(self.raw, a.raw, b.raw, &[vk::BufferCopy { src_offset: ao, dst_offset: bo, size }]) }
+        unsafe {
+            self.gpu.dev.cmd_copy_buffer(
+                self.raw,
+                a.raw,
+                b.raw,
+                &[vk::BufferCopy { src_offset: ao, dst_offset: bo, size }],
+            )
+        }
     }
     /// GPU-Zeit eines Abschnitts messen.
     pub fn scope<R>(&mut self, name: &str, f: impl FnOnce(&mut Self) -> R) -> R {

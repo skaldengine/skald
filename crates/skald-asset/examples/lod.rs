@@ -10,8 +10,11 @@ fn main() -> anyhow::Result<()> {
         for c in m.clusters.iter().filter(|c| c.lod_error <= e && c.parent_error > e) {
             for t in 0..(c.counts >> 8 & 0xff) {
                 let w = m.cluster_tris[(c.tri_off + t) as usize];
-                let v = [0, 1, 2].map(|k| Vec3::from(m.vertices[m.cluster_verts[(c.vert_off + (w >> (8 * k) & 0xff)) as usize] as usize].pos));
-                *r.entry((c.counts >> 16, (v[0][ax] / 2.0).floor() as i32)).or_default() += (v[1] - v[0]).cross(v[2] - v[0]).length() * 0.5;
+                let v = [0, 1, 2].map(|k| {
+                    Vec3::from(m.vertices[m.cluster_verts[(c.vert_off + (w >> (8 * k) & 0xff)) as usize] as usize].pos)
+                });
+                *r.entry((c.counts >> 16, (v[0][ax] / 2.0).floor() as i32)).or_default() +=
+                    (v[1] - v[0]).cross(v[2] - v[0]).length() * 0.5;
             }
         }
         r

@@ -92,7 +92,9 @@ impl Audio {
     }
     /// Spuren: Klänge mit Hall und Filter, Musik ohne beides
     fn tracks<B: Backend>(m: &mut AudioManager<B>) -> Result<(TrackHandle, TrackHandle, FilterHandle)> {
-        let hall = m.add_send_track(SendTrackBuilder::new().with_effect(ReverbBuilder::new().feedback(0.78).damping(0.55).mix(kira::Mix::WET)))?;
+        let hall = m.add_send_track(
+            SendTrackBuilder::new().with_effect(ReverbBuilder::new().feedback(0.78).damping(0.55).mix(kira::Mix::WET)),
+        )?;
         let mut t = TrackBuilder::new().with_send(&hall, db(0.16)).sound_capacity(96);
         let filter = t.add_effect(FilterBuilder::new().cutoff(20000.0));
         let fx = m.add_sub_track(t)?;
@@ -100,7 +102,17 @@ impl Audio {
         Ok((fx, music, filter))
     }
     fn with(out: Out, (fx, music, filter): (TrackHandle, TrackHandle, FilterHandle), dirs: &[PathBuf]) -> Self {
-        let mut a = Self { out, fx, music, filter, sounds: HashMap::new(), loops: HashMap::new(), turn: 0, missing: vec![], muffled: false };
+        let mut a = Self {
+            out,
+            fx,
+            music,
+            filter,
+            sounds: HashMap::new(),
+            loops: HashMap::new(),
+            turn: 0,
+            missing: vec![],
+            muffled: false,
+        };
         a.load(dirs);
         a
     }
@@ -108,7 +120,13 @@ impl Audio {
     pub fn load(&mut self, dirs: &[PathBuf]) {
         let mut found: BTreeMap<String, Vec<StaticSoundData>> = BTreeMap::new();
         for d in dirs {
-            let mut files: Vec<_> = std::fs::read_dir(d).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "wav" || x == "ogg")).collect();
+            let mut files: Vec<_> = std::fs::read_dir(d)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .map(|e| e.path())
+                .filter(|p| p.extension().is_some_and(|x| x == "wav" || x == "ogg"))
+                .collect();
             files.sort();
             let mut here: BTreeMap<String, Vec<StaticSoundData>> = BTreeMap::new();
             for p in files {

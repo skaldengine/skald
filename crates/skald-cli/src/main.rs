@@ -34,7 +34,12 @@ use {
 
 #[cfg(feature = "dev")]
 #[derive(Parser)]
-#[command(name = "skald", version, about = "Skald: a game engine for story games, controlled entirely through text", after_help = "Commands for the running dev mode (look, change, variants, set, query, eval, state, perf, press, step, strip, rewind, …): skald docs commands")]
+#[command(
+    name = "skald",
+    version,
+    about = "Skald: a game engine for story games, controlled entirely through text",
+    after_help = "Commands for the running dev mode (look, change, variants, set, query, eval, state, perf, press, step, strip, rewind, …): skald docs commands"
+)]
 struct Cli {
     /// Game in games/<name>
     #[arg(long, global = true, default_value = "winterwacht")]
@@ -170,7 +175,10 @@ struct Shot {
 }
 #[cfg(feature = "dev")]
 fn vec3(s: &str) -> Result<Vec3, String> {
-    let v: Vec<f32> = s.split(',').map(|x| x.trim().parse().map_err(|_| format!("'{s}': expected x,y,z"))).collect::<Result<_, _>>()?;
+    let v: Vec<f32> = s
+        .split(',')
+        .map(|x| x.trim().parse().map_err(|_| format!("'{s}': expected x,y,z")))
+        .collect::<Result<_, _>>()?;
     <[f32; 3]>::try_from(v).map(Vec3::from).map_err(|_| format!("'{s}': expected three numbers x,y,z"))
 }
 #[cfg(feature = "dev")]
@@ -186,7 +194,12 @@ impl log::Log for Log {
     }
     fn log(&self, r: &log::Record) {
         if self.enabled(r.metadata()) && r.target().starts_with("skald") {
-            eprintln!("[{:6.2}] {}{}", self.0.elapsed().as_secs_f32(), if r.level() < log::Level::Info { "! " } else { "" }, r.args());
+            eprintln!(
+                "[{:6.2}] {}{}",
+                self.0.elapsed().as_secs_f32(),
+                if r.level() < log::Level::Info { "! " } else { "" },
+                r.args()
+            );
         }
     }
     fn flush(&self) {}
@@ -200,7 +213,19 @@ fn run() -> Result<()> {
     let game = j["game"].as_str().unwrap_or("").to_string();
     let has = |n: &str| std::env::args().any(|a| a == n);
     let windowed = has("--window");
-    window::run(window::Opts { save: Some(window::save_path(&root, &game, false)), root, game, scene: None, validate: false, fullscreen: !windowed, size: [1600, 900], vsync: true, dev: false, mute: has("--mute"), bench: None })
+    window::run(window::Opts {
+        save: Some(window::save_path(&root, &game, false)),
+        root,
+        game,
+        scene: None,
+        validate: false,
+        fullscreen: !windowed,
+        size: [1600, 900],
+        vsync: true,
+        dev: false,
+        mute: has("--mute"),
+        bench: None,
+    })
 }
 /// Ohne Konsole braucht ein Fehler ein eigenes Fenster.
 #[cfg(all(not(feature = "dev"), windows))]
@@ -234,7 +259,19 @@ fn run() -> Result<()> {
     let root = boot::root()?;
     let open = |w: Win, dev: bool| {
         let save = window::save_path(&root, &c.game, dev);
-        window::run(window::Opts { root: root.clone(), game: c.game.clone(), scene: w.scene, validate: c.validate, fullscreen: w.fullscreen, size: w.size, vsync: !w.no_vsync, save: Some(save).filter(|_| w.bench.is_none()), dev, mute: w.mute, bench: w.bench })
+        window::run(window::Opts {
+            root: root.clone(),
+            game: c.game.clone(),
+            scene: w.scene,
+            validate: c.validate,
+            fullscreen: w.fullscreen,
+            size: w.size,
+            vsync: !w.no_vsync,
+            save: Some(save).filter(|_| w.bench.is_none()),
+            dev,
+            mute: w.mute,
+            bench: w.bench,
+        })
     };
     match c.cmd {
         Cmd::New { name } => new::create(&root, &name)?,
@@ -251,9 +288,17 @@ fn run() -> Result<()> {
         Cmd::Test { bot } => {
             let r = tools::test(&root, &c.game, bot.as_deref())?;
             r.iter().for_each(|r| println!("{}", r.line()));
-            anyhow::ensure!(r.iter().all(|r| r.ok), "{} of {} bots failed", r.iter().filter(|r| !r.ok).count(), r.len());
+            anyhow::ensure!(
+                r.iter().all(|r| r.ok),
+                "{} of {} bots failed",
+                r.iter().filter(|r| !r.ok).count(),
+                r.len()
+            );
         }
-        Cmd::Compare { name, accept } => anyhow::ensure!(tools::compare(&root, &c.game, accept, name.as_deref(), c.validate)?, "Pictures differ. If that is intended: skald compare --accept"),
+        Cmd::Compare { name, accept } => anyhow::ensure!(
+            tools::compare(&root, &c.game, accept, name.as_deref(), c.validate)?,
+            "Pictures differ. If that is intended: skald compare --accept"
+        ),
         Cmd::Build { out } => tools::build(&root, &c.game, out)?,
         Cmd::Docs { .. } => {}
         Cmd::Mcp => client::mcp(&root, &c.game)?,
@@ -286,9 +331,19 @@ fn run() -> Result<()> {
                 }
                 out.push(e.capture()?);
             }
-            let img = if out.len() == 1 { out.pop().unwrap() } else { Img::sheet(&out.iter().map(|i| i.half(s.shrink)).collect::<Vec<_>>(), s.cols) };
+            let img = if out.len() == 1 {
+                out.pop().unwrap()
+            } else {
+                Img::sheet(&out.iter().map(|i| i.half(s.shrink)).collect::<Vec<_>>(), s.cols)
+            };
             img.save(&s.out)?;
-            println!("{} | {} entities, {} clusters, {} triangles", s.out.display(), e.game.world.borrow().entities.len(), e.r.stats_clusters, e.r.stats_tris);
+            println!(
+                "{} | {} entities, {} clusters, {} triangles",
+                s.out.display(),
+                e.game.world.borrow().entities.len(),
+                e.r.stats_clusters,
+                e.r.stats_tris
+            );
             println!("{}", e.timings().iter().map(|(n, v)| format!("{n} {v:.2}")).collect::<Vec<_>>().join(" | "));
             if s.memory {
                 let (u, t) = e.gpu.memory();

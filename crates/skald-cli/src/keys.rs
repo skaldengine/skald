@@ -34,7 +34,13 @@ const KEYS: [(K, &str); 27] = [
     (K::Tab, "lock"),
     (K::KeyH, "heal"),
 ];
-const MOUSE: [(MouseButton, &str); 5] = [(MouseButton::Left, "attack"), (MouseButton::Right, "heavy"), (MouseButton::Middle, "lock"), (MouseButton::Back, "dodge"), (MouseButton::Forward, "heal")];
+const MOUSE: [(MouseButton, &str); 5] = [
+    (MouseButton::Left, "attack"),
+    (MouseButton::Right, "heavy"),
+    (MouseButton::Middle, "lock"),
+    (MouseButton::Back, "dodge"),
+    (MouseButton::Forward, "heal"),
+];
 const PAD: [(Button, &str); 17] = [
     (Button::West, "attack"),
     (Button::North, "heavy"),
@@ -69,7 +75,15 @@ pub struct Keys {
 impl Keys {
     pub fn new() -> Self {
         let pads = Gilrs::new().map_err(|e| log::warn!("Gamepads are not available: {e}")).ok();
-        Self { held: HashSet::new(), buttons: HashSet::new(), taps: 0, mouse: Vec2::ZERO, pads, pad: false, speed: 0.075 }
+        Self {
+            held: HashSet::new(),
+            buttons: HashSet::new(),
+            taps: 0,
+            mouse: Vec2::ZERO,
+            pads,
+            pad: false,
+            speed: 0.075,
+        }
     }
     pub fn key(&mut self, k: K, down: bool) {
         self.pad = false;
@@ -100,11 +114,20 @@ impl Keys {
     }
     /// Eingabe für ein Bild abholen.
     pub fn take(&mut self, dt: f32) -> Input {
-        let mut i = Input { dt, down: std::mem::take(&mut self.taps), look: std::mem::take(&mut self.mouse) * self.speed, ..Default::default() };
+        let mut i = Input {
+            dt,
+            down: std::mem::take(&mut self.taps),
+            look: std::mem::take(&mut self.mouse) * self.speed,
+            ..Default::default()
+        };
         KEYS.iter().filter(|x| self.held.contains(&x.0)).for_each(|x| i.set(x.1));
         MOUSE.iter().filter(|x| self.buttons.contains(&x.0)).for_each(|x| i.set(x.1));
         let ax = |a, b| self.held.contains(&a) as i32 as f32 - self.held.contains(&b) as i32 as f32;
-        i.mv = Vec2::new(ax(K::KeyD, K::KeyA) + ax(K::ArrowRight, K::ArrowLeft), ax(K::KeyW, K::KeyS) + ax(K::ArrowUp, K::ArrowDown)).clamp_length_max(1.0);
+        i.mv = Vec2::new(
+            ax(K::KeyD, K::KeyA) + ax(K::ArrowRight, K::ArrowLeft),
+            ax(K::KeyW, K::KeyS) + ax(K::ArrowUp, K::ArrowDown),
+        )
+        .clamp_length_max(1.0);
         if let Some(g) = &mut self.pads {
             while let Some(e) = g.next_event() {
                 if let gilrs::EventType::ButtonPressed(b, _) = e.event {

@@ -26,7 +26,17 @@ pub struct WaterDesc {
 }
 impl Default for WaterDesc {
     fn default() -> Self {
-        Self { name: String::new(), path: vec![], pos: Vec3::ZERO, size: [0.0; 2], flow: 1.0, waves: 0.4, clear: 4.0, color: [0.035, 0.12, 0.10], foam: 1.0 }
+        Self {
+            name: String::new(),
+            path: vec![],
+            pos: Vec3::ZERO,
+            size: [0.0; 2],
+            flow: 1.0,
+            waves: 0.4,
+            clear: 4.0,
+            color: [0.035, 0.12, 0.10],
+            foam: 1.0,
+        }
     }
 }
 
@@ -104,7 +114,11 @@ impl WaterDesc {
             let n = (b.truncate().distance(c.truncate()) / 0.2).ceil().max(1.0) as usize;
             for k in 0..n {
                 let t = k as f32 / n as f32;
-                let q = 0.5 * (2.0 * b + (c - a) * t + (2.0 * a - 5.0 * b + 4.0 * c - d) * t * t + (3.0 * b - a - 3.0 * c + d) * t * t * t);
+                let q = 0.5
+                    * (2.0 * b
+                        + (c - a) * t
+                        + (2.0 * a - 5.0 * b + 4.0 * c - d) * t * t
+                        + (3.0 * b - a - 3.0 * c + d) * t * t * t);
                 // Höhe und Breite ohne Überschwingen (monotone Kurve): Wasser fließt nicht bergauf und stockt nicht im Fall
                 let slope = |a: f32, b: f32| if a * b <= 0.0 { 0.0 } else { 2.0 * a * b / (a + b) };
                 let mono = |a: f32, b: f32, c: f32, d: f32| {
@@ -157,7 +171,16 @@ impl WaterDesc {
                     let side = Vec2::new(-r.dir.y, r.dir.x) * wide * r.w * 0.5;
                     let out = r.dir * (r.steep * (1.0 - e * e) * 0.3 + hull * 0.5);
                     let mid = if r.drop > 0.0 { 1.0 } else { 1.0 - e.abs().powi(3) };
-                    WVert { pos: [r.p.x + side.x + out.x, r.p.y, r.p.z + side.y + out.y], steep: r.steep, flow: (r.dir * r.speed * mid).into(), uv: [wide * r.w * 0.5, r.along], edge: wide, drop: r.drop, turb: if r.drop > 0.0 { 0.0 } else { r.turb }, half: r.w * 0.5 }
+                    WVert {
+                        pos: [r.p.x + side.x + out.x, r.p.y, r.p.z + side.y + out.y],
+                        steep: r.steep,
+                        flow: (r.dir * r.speed * mid).into(),
+                        uv: [wide * r.w * 0.5, r.along],
+                        edge: wide,
+                        drop: r.drop,
+                        turb: if r.drop > 0.0 { 0.0 } else { r.turb },
+                        half: r.w * 0.5,
+                    }
                 })
             })
             .collect()
@@ -305,7 +328,11 @@ pub fn spectrum() -> Vec<Vec<[f32; 2]>> {
                     }
                     let cos = k.dot(wind) / len;
                     // Ruhige Gewässer: Wellen kommen aus allen Richtungen, nur bevorzugt mit dem Wind
-                    let p = (len.powi(-4) * (-(1.0 / (len * 6.0)).powi(2)).exp() * (0.25 + 0.75 * cos * cos) * if cos < 0.0 { 0.35 } else { 1.0 }).sqrt();
+                    let p = (len.powi(-4)
+                        * (-(1.0 / (len * 6.0)).powi(2)).exp()
+                        * (0.25 + 0.75 * cos * cos)
+                        * if cos < 0.0 { 0.35 } else { 1.0 })
+                    .sqrt();
                     let r = (-2.0 * a.ln()).sqrt() * p;
                     let w = b * std::f32::consts::TAU;
                     out[j * WAVE_N + i] = [r * w.cos(), r * w.sin()];
@@ -324,11 +351,16 @@ mod tests {
     use super::*;
     #[test]
     fn rivers_fall_and_have_a_level() {
-        let w = WaterDesc { path: vec![[0.0, 8.0, -20.0, 4.0], [0.0, 8.0, -10.0, 4.0], [0.0, 0.0, -9.0, 4.0], [0.0, 0.0, 10.0, 6.0]], flow: 2.0, ..Default::default() };
+        let w = WaterDesc {
+            path: vec![[0.0, 8.0, -20.0, 4.0], [0.0, 8.0, -10.0, 4.0], [0.0, 0.0, -9.0, 4.0], [0.0, 0.0, 10.0, 6.0]],
+            flow: 2.0,
+            ..Default::default()
+        };
         let b = w.band();
         assert_eq!(b.len() % COLS, 0);
         assert!(b.iter().any(|v| v.steep > 0.9) && b.windows(COLS + 1).all(|v| v[COLS].pos[1] <= v[0].pos[1] + 1e-4));
-        let s = WaterSet::new(&[w, WaterDesc { pos: Vec3::new(30.0, 2.0, 0.0), size: [10.0, 10.0], ..Default::default() }]);
+        let s =
+            WaterSet::new(&[w, WaterDesc { pos: Vec3::new(30.0, 2.0, 0.0), size: [10.0, 10.0], ..Default::default() }]);
         assert!((s.at(0.0, -15.0).unwrap().y - 8.0).abs() < 0.05);
         let v = s.at(1.0, 5.0).unwrap();
         assert!(v.y.abs() < 0.05 && v.z > 1.5);

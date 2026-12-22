@@ -64,13 +64,27 @@ impl Rig {
             bind[i] = b.pos + if b.parent >= 0 { bind[b.parent as usize] } else { Vec3::ZERO };
         }
         let chain = |n: &str| -> Result<Vec<usize>> {
-            let c: Vec<usize> = (0..).map_while(|k| names.iter().position(|x| *x == format!("{n}_{k}") || *x == format!("{n}_{k:02}"))).collect();
+            let c: Vec<usize> = (0..)
+                .map_while(|k| names.iter().position(|x| *x == format!("{n}_{k}") || *x == format!("{n}_{k:02}")))
+                .collect();
             ensure!(c.len() > 1, "bone chain '{n}_0, {n}_1 …' is missing. Available: {names:?}");
             Ok(c)
         };
         let free = Free { body: chain(body)?, hair: hair.iter().map(|h| chain(h)).collect::<Result<_>>()? };
         let limb = Limb { a: 0, b: 0, c: 0, end: None, la: 0.0, lb: 0.0 };
-        Ok(Self { names, parent, bind, spine: [0; 5], clav: [0; 2], arm: [limb.clone(), limb.clone()], leg: [limb.clone(), limb], toe: [None; 2], sheets: vec![], ankle: 0.0, free: Some(free) })
+        Ok(Self {
+            names,
+            parent,
+            bind,
+            spine: [0; 5],
+            clav: [0; 2],
+            arm: [limb.clone(), limb.clone()],
+            leg: [limb.clone(), limb],
+            toe: [None; 2],
+            sheets: vec![],
+            ankle: 0.0,
+            free: Some(free),
+        })
     }
     pub fn new(bones: &[Bone]) -> Result<Self> {
         let names: Vec<String> = bones.iter().map(|b| b.name.clone()).collect();
@@ -97,7 +111,13 @@ impl Rig {
                     b.push(need(&format!("{base}_{c}_{r}"))?);
                 }
             }
-            sheets.push(Sheet { parent: parent[i].max(0) as usize, cols, rows, bones: b, closed: base.starts_with("skirt") });
+            sheets.push(Sheet {
+                parent: parent[i].max(0) as usize,
+                cols,
+                rows,
+                bones: b,
+                closed: base.starts_with("skirt"),
+            });
         }
         Ok(Self {
             spine: [need("hips")?, need("spine")?, need("chest")?, need("neck")?, need("head")?],
@@ -324,7 +344,10 @@ impl ClipSet {
                 out.insert(name, Arc::new(clip));
             }
             if wait.len() == n {
-                bail!("{file}: the base pose is missing or refers to itself for {:?}", wait.iter().map(|w| format!("{} → {}", w.0, w.1.base.as_ref().unwrap())).collect::<Vec<_>>());
+                bail!(
+                    "{file}: the base pose is missing or refers to itself for {:?}",
+                    wait.iter().map(|w| format!("{} → {}", w.0, w.1.base.as_ref().unwrap())).collect::<Vec<_>>()
+                );
             }
             left = wait;
         }
@@ -340,12 +363,16 @@ impl ClipSet {
             if let Some(v) = k.hips {
                 p.hips = v;
             }
-            for (o, q) in [(k.hips_rot, &mut p.hips_r), (k.spine, &mut p.spine), (k.chest, &mut p.chest), (k.head, &mut p.head)] {
+            for (o, q) in
+                [(k.hips_rot, &mut p.hips_r), (k.spine, &mut p.spine), (k.chest, &mut p.chest), (k.head, &mut p.head)]
+            {
                 if let Some(r) = o {
                     *q = quat_deg(r);
                 }
             }
-            for (i, (h, b, e)) in [(k.hand_l, k.blade_l, k.elbow_l), (k.hand_r, k.blade, k.elbow_r)].into_iter().enumerate() {
+            for (i, (h, b, e)) in
+                [(k.hand_l, k.blade_l, k.elbow_l), (k.hand_r, k.blade, k.elbow_r)].into_iter().enumerate()
+            {
                 p.hand[i] = h.unwrap_or(p.hand[i]);
                 p.blade[i] = b.map_or(p.blade[i], |b| b.normalize_or(FWD));
                 p.elbow[i] = e.unwrap_or(p.elbow[i]);
@@ -491,7 +518,8 @@ fn two_bone(a: Vec3, target: Vec3, la: f32, lb: f32, pole: Vec3) -> (Vec3, Vec3)
     // Kurz vor ganz gestreckt weich abbremsen, sonst springt das Knie
     let raw = d.length().max(1e-4);
     let soft = full * 0.96;
-    let l = if raw > soft { soft + (full - soft) * (1.0 - (-(raw - soft) / (full - soft)).exp()) } else { raw }.max((la - lb).abs() + 1e-3);
+    let l = if raw > soft { soft + (full - soft) * (1.0 - (-(raw - soft) / (full - soft)).exp()) } else { raw }
+        .max((la - lb).abs() + 1e-3);
     let dir = d / raw;
     let x = (la * la - lb * lb + l * l) / (2.0 * l);
     let h = (la * la - x * x).max(0.0).sqrt();
@@ -508,7 +536,14 @@ fn damp(rate: f32, dt: f32) -> f32 {
 impl Clip {
     /// Für Körper ohne Animationsdatei
     pub fn empty() -> Self {
-        Self { name: String::new(), looped: true, upper: false, len: 1.0, keys: vec![Key { t: 0.0, ease: 0, pose: Pose::default(), mv: Vec3::ZERO }], events: vec![] }
+        Self {
+            name: String::new(),
+            looped: true,
+            upper: false,
+            len: 1.0,
+            keys: vec![Key { t: 0.0, ease: 0, pose: Pose::default(), mv: Vec3::ZERO }],
+            events: vec![],
+        }
     }
 }
 /// Punkt, Richtung und Oben an der Stelle `s` (Meter) eines Linienzugs, vorne und hinten gerade verlängert
@@ -540,9 +575,13 @@ impl Animator {
             let step = rest.last().unwrap() / (f.body.len() - 1) as f32;
             for (k, &b) in f.body.iter().enumerate() {
                 let (p, up) = along(&self.line, &len, rest[k]);
-                let d = along(&self.line, &len, rest[k] + step * 0.6).0 - along(&self.line, &len, rest[k] - step * 0.6).0;
+                let d =
+                    along(&self.line, &len, rest[k] + step * 0.6).0 - along(&self.line, &len, rest[k] - step * 0.6).0;
                 let d0 = rig.bind[f.body[(k + 1).min(f.body.len() - 1)]] - rig.bind[f.body[k.max(1) - 1]];
-                let q = Quat::from_mat3(&(basis(d, d.cross(up).normalize_or(Vec3::X)) * basis(d0, d0.cross(Vec3::Y).normalize_or(Vec3::X)).transpose()));
+                let q = Quat::from_mat3(
+                    &(basis(d, d.cross(up).normalize_or(Vec3::X))
+                        * basis(d0, d0.cross(Vec3::Y).normalize_or(Vec3::X)).transpose()),
+                );
                 self.global[b] = (q * self.line.turn.get(&b).copied().unwrap_or(Quat::IDENTITY), p);
                 set[b] = true;
             }
@@ -557,13 +596,15 @@ impl Animator {
                 (_, Some(a)) => (a.0, a.1, rig.bind[first]),
                 _ => (ry, i.pos, Vec3::ZERO),
             };
-            self.global[b] = (q * self.line.turn.get(&b).copied().unwrap_or(Quat::IDENTITY), t + q * ((rig.bind[b] - from) * sc));
+            self.global[b] =
+                (q * self.line.turn.get(&b).copied().unwrap_or(Quat::IDENTITY), t + q * ((rig.bind[b] - from) * sc));
         }
         // ---- Haare, Barteln, Schwanzfedern: Ketten, die der Luft nachgeben
         self.sheets.resize_with(f.hair.len(), Default::default);
         for (h, (c, sim)) in f.hair.iter().zip(&mut self.sheets).enumerate() {
             let n = c.len() + 1;
-            let bind = |r: usize| if r < c.len() { rig.bind[c[r]] } else { rig.bind[c[r - 1]] * 2.0 - rig.bind[c[r - 2]] };
+            let bind =
+                |r: usize| if r < c.len() { rig.bind[c[r]] } else { rig.bind[c[r - 1]] * 2.0 - rig.bind[c[r - 2]] };
             let (pq, pp) = self.global[c[0]];
             let goal = |r: usize| pp + pq * ((bind(r) - bind(0)) * sc);
             if sim.p.len() != n || self.fresh {
@@ -654,7 +695,15 @@ impl Animator {
             l.fade = fade.max(0.01);
         }
         self.moved = clip.sample(start).1;
-        self.layers.push(Playing { clip, t: start, speed, w: if fade <= 0.0 { 1.0 } else { 0.0 }, fade: fade.max(0.01), out: false, hold });
+        self.layers.push(Playing {
+            clip,
+            t: start,
+            speed,
+            w: if fade <= 0.0 { 1.0 } else { 0.0 },
+            fade: fade.max(0.01),
+            out: false,
+            hold,
+        });
         self.finished = None;
     }
     pub fn stop(&mut self, fade: f32) {
@@ -766,7 +815,8 @@ impl Animator {
 
         // ---- Gang: Schrittlänge aus der Geschwindigkeit, dadurch rutschen die Füße nicht
         let sp = speed / u;
-        self.walk += ((if sp > 0.25 && !i.airborne { 1.0 } else { 0.0 }) * (1.0 - full) - self.walk).clamp(-dt * 6.0, dt * 6.0);
+        self.walk +=
+            ((if sp > 0.25 && !i.airborne { 1.0 } else { 0.0 }) * (1.0 - full) - self.walk).clamp(-dt * 6.0, dt * 6.0);
         self.gait = self.gait.lerp(lv / u, damp(12.0, dt));
         let g = self.gait;
         let gs = g.length().max(0.01);
@@ -784,7 +834,9 @@ impl Animator {
             let up = 1.0 - act;
             let fw = -dir.z;
             // Auf und ab, Gewicht über dem Standbein, Gegendrehung von Hüfte und Brust
-            pose.hips.y += w * (mix(-0.030, -0.075, run) + mix(0.018, 0.038, run) * -(2.0 * ph).cos() * if run > 0.5 { -1.0 } else { 1.0 });
+            pose.hips.y += w
+                * (mix(-0.030, -0.075, run)
+                    + mix(0.018, 0.038, run) * -(2.0 * ph).cos() * if run > 0.5 { -1.0 } else { 1.0 });
             pose.hips.x += w * mix(0.022, 0.008, run) * ph.sin();
             let sw = w * mix(6.0, 10.0, run) * ph.cos();
             pose.hips_r = pose.hips_r * quat_deg([sw * fw, 0.0, w * 2.0 * ph.sin()]);
@@ -817,7 +869,10 @@ impl Animator {
         let slope: f32;
         {
             // Hüfte sinkt so weit, dass der tiefere Fuß den Boden erreicht
-            let (yl, yr) = (ground(root(pose.foot[0] * u).x, root(pose.foot[0] * u).z).0, ground(root(pose.foot[1] * u).x, root(pose.foot[1] * u).z).0);
+            let (yl, yr) = (
+                ground(root(pose.foot[0] * u).x, root(pose.foot[0] * u).z).0,
+                ground(root(pose.foot[1] * u).x, root(pose.foot[1] * u).z).0,
+            );
             slope = if i.airborne { 0.0 } else { (yl.min(yr) - i.pos.y).clamp(-0.45 * u, 0.0) };
         }
         let rh = ry * pose.hips_r;
@@ -831,13 +886,20 @@ impl Animator {
         let want = i.look.map_or(Vec3::ZERO, |t| {
             let eye = g_[ci].1 + rc * off(he, ci);
             let d = rc.inverse() * (t - eye);
-            Vec3::new((-d.x).atan2(-d.z).to_degrees().clamp(-52.0, 52.0), d.y.atan2(Vec3::new(d.x, 0.0, d.z).length()).to_degrees().clamp(-35.0, 34.0), 0.0) * if d.z > 0.4 * d.length() { 0.0 } else { 1.0 }
+            Vec3::new(
+                (-d.x).atan2(-d.z).to_degrees().clamp(-52.0, 52.0),
+                d.y.atan2(Vec3::new(d.x, 0.0, d.z).length()).to_degrees().clamp(-35.0, 34.0),
+                0.0,
+            ) * if d.z > 0.4 * d.length() { 0.0 } else { 1.0 }
         });
         self.look = self.look.lerp(want, damp(7.0, dt));
         let lk = quat_deg([self.look.x * 0.5, self.look.y * 0.5, 0.0]);
         // Kopf hält sich gegen Oberkörperdrehung gerade
         let level = if i.look.is_none() { (rc.inverse() * ry).slerp(Quat::IDENTITY, 0.45) } else { Quat::IDENTITY };
-        g_[ni] = (rc * level.slerp(Quat::IDENTITY, 0.5) * lk * pose.head.slerp(Quat::IDENTITY, 0.5), g_[ci].1 + rc * off(ni, ci));
+        g_[ni] = (
+            rc * level.slerp(Quat::IDENTITY, 0.5) * lk * pose.head.slerp(Quat::IDENTITY, 0.5),
+            g_[ci].1 + rc * off(ni, ci),
+        );
         g_[he] = (rc * level * lk * lk * pose.head, g_[ni].1 + g_[ni].0 * off(he, ni));
 
         // ---- Arme
@@ -860,7 +922,10 @@ impl Animator {
             let base = g_[ci].1 + rc * off(cl, ci);
             let rest = rc * off(l.a, cl);
             let reach = (t - base).normalize_or(Vec3::Y);
-            let rcl = Quat::from_rotation_arc(rest.normalize(), rest.normalize().lerp(reach, 0.16 + 0.14 * reach.y.max(0.0)).normalize()) * rc;
+            let rcl = Quat::from_rotation_arc(
+                rest.normalize(),
+                rest.normalize().lerp(reach, 0.16 + 0.14 * reach.y.max(0.0)).normalize(),
+            ) * rc;
             g_[cl] = (rcl, base);
             let sh = base + rcl * off(l.a, cl);
             let e = (pose.elbow[k] * s).to_radians();
@@ -882,7 +947,13 @@ impl Animator {
             let tw = rf.inverse() * rhand;
             let axis = d1.normalize();
             let ang = 2.0 * Vec3::new(tw.x, tw.y, tw.z).dot(axis).atan2(tw.w);
-            let ang = if ang > std::f32::consts::PI { ang - std::f32::consts::TAU } else if ang < -std::f32::consts::PI { ang + std::f32::consts::TAU } else { ang };
+            let ang = if ang > std::f32::consts::PI {
+                ang - std::f32::consts::TAU
+            } else if ang < -std::f32::consts::PI {
+                ang + std::f32::consts::TAU
+            } else {
+                ang
+            };
             let rf2 = rf * Quat::from_axis_angle(axis, ang.clamp(-1.9, 1.9) * 0.5);
             g_[l.a] = (ra, sh);
             g_[l.b] = (rf2, el);
@@ -917,12 +988,14 @@ impl Animator {
             } else {
                 let q = (p - duty) / (1.0 - duty);
                 let c = q * q * (3.0 - 2.0 * q);
-                lift = (q * std::f32::consts::PI).sin().powf(0.8) * mix(0.085, 0.24, run) * (1.0 + 0.6 * (1.0 - q) * run);
+                lift =
+                    (q * std::f32::consts::PI).sin().powf(0.8) * mix(0.085, 0.24, run) * (1.0 + 0.6 * (1.0 - q) * run);
                 pitch = mix(-44.0, 18.0, c) - run * 24.0 * (q * std::f32::consts::PI).sin();
                 c - 0.5
             };
             let fwd_pitch = pitch * (-dir.z).max(0.2);
-            let gait_l = Vec3::new(mix(foot_u.x, s * mix(0.085, 0.05, run), 0.7), 0.0, foot_u.z * 0.3) + dir * along * stride;
+            let gait_l =
+                Vec3::new(mix(foot_u.x, s * mix(0.085, 0.05, run), 0.7), 0.0, foot_u.z * 0.3) + dir * along * stride;
             let gait_w = root(gait_l * u);
             // Stand: Fuß bleibt am Boden, bis er zu weit weg ist, dann macht er einen Schritt
             let want = root(foot_u * u);
@@ -999,7 +1072,15 @@ impl Animator {
 
         // ---- Übrige Knochen hängen an ihren Eltern
         for b in 0..rig.bind.len() {
-            let known = b == hi || b == si || b == ci || b == ni || b == he || rig.clav.contains(&b) || rig.arm.iter().chain(&rig.leg).any(|l| [Some(l.a), Some(l.b), Some(l.c), l.end].contains(&Some(b))) || rig.toe.contains(&Some(b)) || rig.sheets.iter().any(|s| s.bones.contains(&b));
+            let known = b == hi
+                || b == si
+                || b == ci
+                || b == ni
+                || b == he
+                || rig.clav.contains(&b)
+                || rig.arm.iter().chain(&rig.leg).any(|l| [Some(l.a), Some(l.b), Some(l.c), l.end].contains(&Some(b)))
+                || rig.toe.contains(&Some(b))
+                || rig.sheets.iter().any(|s| s.bones.contains(&b));
             if known {
                 continue;
             }
@@ -1058,7 +1139,9 @@ impl Animator {
             }
             sim.at = (pq, pp);
             // So weit darf ein Punkt von seiner Ruhelage weg, gemessen an der Stofflänge bis dorthin
-            let reach: Vec<f32> = (0..cols * rows).map(|k| rest(k / rows, k % rows).distance(rest(k / rows, 0)) * sc * if s.closed { 0.75 } else { 0.85 }).collect();
+            let reach: Vec<f32> = (0..cols * rows)
+                .map(|k| rest(k / rows, k % rows).distance(rest(k / rows, 0)) * sc * if s.closed { 0.75 } else { 0.85 })
+                .collect();
             let sub = 3;
             let h = dt / sub as f32;
             for k in 0..sub {
@@ -1072,7 +1155,9 @@ impl Animator {
                             continue;
                         }
                         let v = ((sim.p[id] - sim.old[id]) * (1.0 - 2.2 * h)).clamp_length_max(0.35 * u);
-                        let gust = i.wind * (0.55 + 0.45 * (self.time * 2.3 + c as f32 * 0.7 + r as f32 * 0.5).sin()) * (r as f32 / rows as f32);
+                        let gust = i.wind
+                            * (0.55 + 0.45 * (self.time * 2.3 + c as f32 * 0.7 + r as f32 * 0.5).sin())
+                            * (r as f32 / rows as f32);
                         // Luftwiderstand: Stoff bleibt hinter der Bewegung zurück
                         let a = Vec3::new(0.0, -9.8, 0.0) + (gust - v / h.max(1e-4)) * 1.35;
                         let n = sim.p[id] + v + a * h * h;
@@ -1104,7 +1189,13 @@ impl Animator {
                             let len = d.length().max(1e-5);
                             // Zusammenschieben ist erlaubt (Falten), Dehnen nicht
                             let min = l * 0.55;
-                            let want = if len > l { l } else if len < min { min } else { continue };
+                            let want = if len > l {
+                                l
+                            } else if len < min {
+                                min
+                            } else {
+                                continue;
+                            };
                             let e = d * (1.0 - want / len) * 0.5;
                             sim.p[a] += e;
                             sim.p[b] -= e;
@@ -1137,7 +1228,11 @@ impl Animator {
                 for r in 0..s.rows {
                     let id = c * rows + r;
                     let d = sim.p[id + 1] - sim.p[id];
-                    let (l, m) = if s.closed { ((c + cols - 1) % cols, (c + 1) % cols) } else { (c.saturating_sub(1), (c + 1).min(cols - 1)) };
+                    let (l, m) = if s.closed {
+                        ((c + cols - 1) % cols, (c + 1) % cols)
+                    } else {
+                        (c.saturating_sub(1), (c + 1).min(cols - 1))
+                    };
                     let side = sim.p[m * rows + r] - sim.p[l * rows + r];
                     let d0 = rest(c, r + 1) - rest(c, r);
                     let side0 = rest(m, r) - rest(l, r);

@@ -71,7 +71,8 @@ impl RawMesh {
 
 /// Höhenkarte: Quadrat aus n×n Werten ab `min` in Schritten von `step` Metern.
 pub fn save_height(path: &Path, n: usize, min: f32, step: f32, y: impl Fn(f32, f32) -> f32 + Sync) -> Result<()> {
-    let v: Vec<f32> = (0..n * n).into_par_iter().map(|i| y(min + (i / n) as f32 * step, min + (i % n) as f32 * step)).collect();
+    let v: Vec<f32> =
+        (0..n * n).into_par_iter().map(|i| y(min + (i / n) as f32 * step, min + (i % n) as f32 * step)).collect();
     let mut b = b"SKHF".to_vec();
     b.extend_from_slice(&(n as u32).to_le_bytes());
     [min, step].iter().chain(&v).for_each(|x| b.extend_from_slice(&x.to_le_bytes()));
@@ -80,7 +81,8 @@ pub fn save_height(path: &Path, n: usize, min: f32, step: f32, y: impl Fn(f32, f
 
 // ---------------------------------------------------------------- Rauschen
 pub fn hash(x: i32, y: i32, s: u32) -> u32 {
-    let mut h = (x as u32).wrapping_mul(0x8da6_b343) ^ (y as u32).wrapping_mul(0xd816_3841) ^ s.wrapping_mul(0xcb1a_b31f);
+    let mut h =
+        (x as u32).wrapping_mul(0x8da6_b343) ^ (y as u32).wrapping_mul(0xd816_3841) ^ s.wrapping_mul(0xcb1a_b31f);
     h = (h ^ h >> 15).wrapping_mul(0x2c1b_3c6d);
     h = (h ^ h >> 12).wrapping_mul(0x297a_2d39);
     h ^ h >> 15
@@ -124,7 +126,9 @@ pub fn fbm3(p: Vec3, oct: u32, s: u32) -> f32 {
     for o in 0..oct {
         let (i, f) = (p.floor(), p - p.floor());
         let w = f * f * (3.0 - 2.0 * f);
-        let c = |x: i32, y: i32, z: i32| rnd(i.x as i32 + x, (i.y as i32 + y).wrapping_mul(7919) ^ (i.z as i32 + z), s + o * 57);
+        let c = |x: i32, y: i32, z: i32| {
+            rnd(i.x as i32 + x, (i.y as i32 + y).wrapping_mul(7919) ^ (i.z as i32 + z), s + o * 57)
+        };
         let l = |a: f32, b: f32, t: f32| a + (b - a) * t;
         let e = |z: i32| l(l(c(0, 0, z), c(1, 0, z), w.x), l(c(0, 1, z), c(1, 1, z), w.x), w.y);
         r += a * (l(e(0), e(1), w.z) * 2.0 - 1.0);
@@ -212,7 +216,10 @@ pub struct Surface {
 }
 impl Surface {
     pub fn new(n: usize, size: f32, depth: f32, f: impl Fn(Vec2) -> Texel + Sync) -> Self {
-        let px = (0..n * n).into_par_iter().map(|i| f(Vec2::new((i % n) as f32 + 0.5, (i / n) as f32 + 0.5) / n as f32)).collect();
+        let px = (0..n * n)
+            .into_par_iter()
+            .map(|i| f(Vec2::new((i % n) as f32 + 0.5, (i / n) as f32 + 0.5) / n as f32))
+            .collect();
         Self { n, size, depth, px }
     }
     /// Weichzeichnen über den Rand hinweg
@@ -242,12 +249,15 @@ impl Surface {
         let mut s: Vec<f32> = self.px.iter().step_by(7).map(|p| p.h).collect();
         s.sort_by(f32::total_cmp);
         let (lo, hi) = (s[s.len() / 500], s[s.len() - 1 - s.len() / 500]);
-        let h: Vec<f32> = self.px.iter().map(|p| if hi > lo { ((p.h - lo) / (hi - lo)).clamp(0.0, 1.0) } else { 0.5 }).collect();
+        let h: Vec<f32> =
+            self.px.iter().map(|p| if hi > lo { ((p.h - lo) / (hi - lo)).clamp(0.0, 1.0) } else { 0.5 }).collect();
         let k = self.depth / self.size;
         let mut occ = vec![0.0f32; n * n];
         for (r, w) in [(3.0, 0.8), (10.0, 0.9), (32.0, 0.8), (90.0, 0.5)] {
             let b = self.blur(&h, r);
-            occ.par_iter_mut().zip(b.par_iter().zip(&h)).for_each(|(o, (b, h))| *o += w * ((b - h) * k * 2048.0 / (r * 1.6)).clamp(0.0, 1.0));
+            occ.par_iter_mut()
+                .zip(b.par_iter().zip(&h))
+                .for_each(|(o, (b, h))| *o += w * ((b - h) * k * 2048.0 / (r * 1.6)).clamp(0.0, 1.0));
         }
         let to8 = |x: f32| (x.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
         let rgb = |k: &str, f: &(dyn Fn(usize) -> [u8; 3] + Sync)| -> Result<()> {
@@ -258,12 +268,25 @@ impl Surface {
         rgb("base", &|i| (self.px[i].col + (rnd(i as i32, 0, 1) - 0.5) / 512.0).to_array().map(|c| to8(srgb(c))))?;
         rgb("norm", &|i| {
             let (x, y) = (i % n, i / n);
-            let g = Vec2::new(h[y * n + (x + 1) % n] - h[y * n + (x + n - 1) % n], h[(y + 1) % n * n + x] - h[(y + n - 1) % n * n + x]) * k * n as f32 / 2.0;
+            let g = Vec2::new(
+                h[y * n + (x + 1) % n] - h[y * n + (x + n - 1) % n],
+                h[(y + 1) % n * n + x] - h[(y + n - 1) % n * n + x],
+            ) * k
+                * n as f32
+                / 2.0;
             let v = Vec3::new(-g.x, -g.y, 1.0).normalize() * 0.5 + 0.5;
             [to8(v.x), to8(v.y), 255]
         })?;
         rgb("orm", &|i| [to8((1.0 - occ[i] * 0.6).max(0.12)), to8(self.px[i].rough), to8(self.px[i].metal)])?;
-        let grey = |k: &str, f: &(dyn Fn(usize) -> u8 + Sync)| save_png(&dir.join(format!("{name}_{k}.png")), n as u32, n as u32, 1, &(0..n * n).into_par_iter().map(f).collect::<Vec<_>>());
+        let grey = |k: &str, f: &(dyn Fn(usize) -> u8 + Sync)| {
+            save_png(
+                &dir.join(format!("{name}_{k}.png")),
+                n as u32,
+                n as u32,
+                1,
+                &(0..n * n).into_par_iter().map(f).collect::<Vec<_>>(),
+            )
+        };
         grey("height", &|i| to8(h[i]))?;
         if self.px.iter().any(|p| p.mask > 0.0) {
             grey("mask", &|i| to8(self.px[i].mask))?;
@@ -334,11 +357,17 @@ fn moss(t: Tile, p: Vec2) -> Texel {
                     if e > 1.0 {
                         continue;
                     }
-                    let h = 0.17 * l as f32 + 0.30 * r(7) + 0.10 * ring as f32 + 0.30 * (1.0 - u * u) - 0.09 * e * e + 0.05 * tilt.dot(d);
+                    let h = 0.17 * l as f32 + 0.30 * r(7) + 0.10 * ring as f32 + 0.30 * (1.0 - u * u) - 0.09 * e * e
+                        + 0.05 * tilt.dot(d);
                     if h > best.0 {
                         let young = (1.0 - u) * 0.55 + 0.35 * r(8) + 0.12 * l as f32;
-                        let col = mix(v(0.030, 0.046, 0.010), v(0.215, 0.250, 0.050), young) * (0.80 + 0.35 * id) * (1.0 - 0.30 * (1.0 - e).powi(6));
-                        best = (h, mix(col, v(0.20, 0.13, 0.045), if r(10) > 0.93 { 0.7 } else { st(0.86, 1.0, u) * 0.4 }));
+                        let col = mix(v(0.030, 0.046, 0.010), v(0.215, 0.250, 0.050), young)
+                            * (0.80 + 0.35 * id)
+                            * (1.0 - 0.30 * (1.0 - e).powi(6));
+                        best = (
+                            h,
+                            mix(col, v(0.20, 0.13, 0.045), if r(10) > 0.93 { 0.7 } else { st(0.86, 1.0, u) * 0.4 }),
+                        );
                     }
                 }
             }
@@ -357,9 +386,16 @@ pub fn basic_set(dir: &Path, name: &str) -> Result<bool> {
                 let (c, _, id) = t.cells(p, 260, 4);
                 let grain = (1.0 - c * 1.5).max(0.0) * (0.4 + 0.6 * id);
                 let pits = st(0.18, 0.5, t.fbm(p, [60; 2], 3, 0.55, 7));
-                let col = mix(mix(v(0.80, 0.86, 0.94), v(0.93, 0.95, 0.98), 0.5 + 0.5 * clump + 0.3 * big), v(0.70, 0.79, 0.90), 0.45 * pits);
+                let col = mix(
+                    mix(v(0.80, 0.86, 0.94), v(0.93, 0.95, 0.98), 0.5 + 0.5 * clump + 0.3 * big),
+                    v(0.70, 0.79, 0.90),
+                    0.45 * pits,
+                );
                 let h = 0.55 * big + 0.28 * t.billow(p, [5, 9], 4, 0.45, 2) + 0.2 * clump + 0.055 * grain - 0.06 * pits;
-                Texel { mask: if id > 0.93 { grain } else { 0.0 }, ..Texel::new(mix(col, v(0.97, 0.98, 1.0), 0.4 * grain), h, 0.62 - 0.1 * grain) }
+                Texel {
+                    mask: if id > 0.93 { grain } else { 0.0 },
+                    ..Texel::new(mix(col, v(0.97, 0.98, 1.0), 0.4 * grain), h, 0.62 - 0.1 * grain)
+                }
             })
         }
         "moss" => {
@@ -375,7 +411,11 @@ pub fn basic_set(dir: &Path, name: &str) -> Result<bool> {
                 let chunk = t.billow(q, [16; 2], 5, 0.58, 3);
                 let ice = st(0.05, 0.35, t.fbm(p, [5; 2], 5, 0.6, 12)) * dent;
                 let h = 0.55 * t.fbm(p, [6; 2], 4, 0.52, 3) - 0.42 * dent + 0.26 * chunk;
-                let col = mix(mix(v(0.66, 0.75, 0.86), v(0.89, 0.93, 0.97), 0.6 + h + 0.25 * chunk), v(0.50, 0.63, 0.76), ice * 0.5);
+                let col = mix(
+                    mix(v(0.66, 0.75, 0.86), v(0.89, 0.93, 0.97), 0.6 + h + 0.25 * chunk),
+                    v(0.50, 0.63, 0.76),
+                    ice * 0.5,
+                );
                 Texel::new(col, h, 0.62 - 0.3 * ice)
             })
         }
@@ -394,7 +434,13 @@ mod tests {
         let mut m = RawMesh { tangents: true, ..Default::default() };
         let mat = m.material("a");
         for (p, w) in [([0.0, 0.0, 0.0], 1.0), ([1.0, 0.0, 0.0], 1.0), ([0.0, 1.0, 0.0], -1.0)] {
-            m.vertices.push(Vertex { pos: p, normal: pack_normal(Vec3::Z), tangent: pack_tangent(Vec3::X, w), uv: [p[0], p[1]], color: [1, 2, 3, 4] });
+            m.vertices.push(Vertex {
+                pos: p,
+                normal: pack_normal(Vec3::Z),
+                tangent: pack_tangent(Vec3::X, w),
+                uv: [p[0], p[1]],
+                color: [1, 2, 3, 4],
+            });
             m.skin.push(Skin { joints: [0; 4], weights: [255, 0, 0, 0] });
         }
         m.indices = vec![0, 1, 2];
@@ -403,7 +449,10 @@ mod tests {
         let p = std::env::temp_dir().join(format!("skald_raw_{}.skraw", std::process::id()));
         m.save(&p).unwrap();
         let k = RawMesh::load(&p).unwrap();
-        assert_eq!((k.vertices, k.indices, k.materials, k.skin.len(), k.bones.len(), k.tangents), (m.vertices, m.indices, m.materials, 3, 1, true));
+        assert_eq!(
+            (k.vertices, k.indices, k.materials, k.skin.len(), k.bones.len(), k.tangents),
+            (m.vertices, m.indices, m.materials, 3, 1, true)
+        );
         // Abgeschnittene Dateien sind ein Fehler, kein Absturz
         let b = std::fs::read(&p).unwrap();
         for n in [0, 6, 9, 40, b.len() - 1] {
@@ -417,7 +466,10 @@ mod tests {
         let t = Tile(3);
         for k in 0..50 {
             let y = k as f32 / 50.0;
-            for f in [t.fbm(Vec2::new(0.0, y), [5; 2], 4, 0.5, 1) - t.fbm(Vec2::new(1.0, y), [5; 2], 4, 0.5, 1), t.cells(Vec2::new(0.0, y), 9, 1).0 - t.cells(Vec2::new(1.0, y), 9, 1).0] {
+            for f in [
+                t.fbm(Vec2::new(0.0, y), [5; 2], 4, 0.5, 1) - t.fbm(Vec2::new(1.0, y), [5; 2], 4, 0.5, 1),
+                t.cells(Vec2::new(0.0, y), 9, 1).0 - t.cells(Vec2::new(1.0, y), 9, 1).0,
+            ] {
                 assert!(f.abs() < 1e-3, "{f}");
             }
         }

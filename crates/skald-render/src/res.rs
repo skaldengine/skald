@@ -27,7 +27,17 @@ pub struct LayerDesc {
 }
 impl Default for LayerDesc {
     fn default() -> Self {
-        Self { set: "rock".into(), size: 1.0, tint: [1.0; 3], rough: 1.0, metal: 1.0, bump: 1.0, depth: 0.0, uv: false, detail: 1.0 }
+        Self {
+            set: "rock".into(),
+            size: 1.0,
+            tint: [1.0; 3],
+            rough: 1.0,
+            metal: 1.0,
+            bump: 1.0,
+            depth: 0.0,
+            uv: false,
+            detail: 1.0,
+        }
     }
 }
 #[derive(Clone, Serialize, Deserialize, Debug)]
@@ -64,7 +74,25 @@ pub struct MaterialDesc {
 }
 impl Default for MaterialDesc {
     fn default() -> Self {
-        Self { a: Default::default(), b: None, c: None, blend: 3.0, emissive: [0.0; 3], glow_mask: 0.0, sss: 0.0, sparkle: 0.0, snow: 1.0, two_sided: false, cutout: false, cloth: false, grain: false, wear: None, moss: 0.0, folds: None, special: String::new() }
+        Self {
+            a: Default::default(),
+            b: None,
+            c: None,
+            blend: 3.0,
+            emissive: [0.0; 3],
+            glow_mask: 0.0,
+            sss: 0.0,
+            sparkle: 0.0,
+            snow: 1.0,
+            two_sided: false,
+            cutout: false,
+            cloth: false,
+            grain: false,
+            wear: None,
+            moss: 0.0,
+            folds: None,
+            special: String::new(),
+        }
     }
 }
 
@@ -147,10 +175,26 @@ fn vk_format(f: Format) -> vk::Format {
 
 impl Resources {
     pub fn new(gpu: &Arc<Gpu>) -> Self {
-        Self { gpu: gpu.clone(), meshes: vec![], mesh_ids: HashMap::new(), sets: HashMap::new(), images: vec![], materials: vec![], material_ids: HashMap::new(), skinned: vec![], pool: None, mesh_buf: None, material_buf: None, dirty: true, partial: false, holes: vec![] }
+        Self {
+            gpu: gpu.clone(),
+            meshes: vec![],
+            mesh_ids: HashMap::new(),
+            sets: HashMap::new(),
+            images: vec![],
+            materials: vec![],
+            material_ids: HashMap::new(),
+            skinned: vec![],
+            pool: None,
+            mesh_buf: None,
+            material_buf: None,
+            dirty: true,
+            partial: false,
+            holes: vec![],
+        }
     }
     pub fn texture(&mut self, name: &str, t: &Texture) -> Result<u32> {
-        let mut d = ImageDesc::d3(name, vk_format(t.format), t.size[0], t.size[1], t.size[2]).mips(t.offsets.len() as u32);
+        let mut d =
+            ImageDesc::d3(name, vk_format(t.format), t.size[0], t.size[1], t.size[2]).mips(t.offsets.len() as u32);
         d.usage &= !vk::ImageUsageFlags::TRANSFER_SRC;
         let img = self.gpu.image(&d)?;
         self.gpu.fill_image(&img, &t.data, &t.offsets)?;
@@ -173,7 +217,15 @@ impl Resources {
         for (i, k) in t.iter().enumerate() {
             ids[i] = self.texture(&format!("{name}[{i}]"), k)?;
         }
-        if let Some(old) = self.sets.insert(name.into(), TexSet { ids, mean: [t[0].mean[0], t[0].mean[1], t[0].mean[2]], mean_rough: t[2].mean[1], mean_metal: t[2].mean[2] }) {
+        if let Some(old) = self.sets.insert(
+            name.into(),
+            TexSet {
+                ids,
+                mean: [t[0].mean[0], t[0].mean[1], t[0].mean[2]],
+                mean_rough: t[2].mean[1],
+                mean_metal: t[2].mean[2],
+            },
+        ) {
             for id in old.ids {
                 if let Some(i) = self.images.iter().position(|i| i.tex == id) {
                     let img = self.images.swap_remove(i);
@@ -219,7 +271,11 @@ impl Resources {
                 center += glam::Vec3::from_slice(&x.sphere[..3]) / c.len() as f32;
             }
             // Fehlerkugeln gehören dazu, sonst wäre die Vorauswahl nicht sicher
-            let r = c.iter().flat_map(|x| [x.sphere, x.lod_sphere, x.parent_sphere]).map(|s| center.distance(glam::Vec3::from_slice(&s[..3])) + s[3]).fold(0.0, f32::max);
+            let r = c
+                .iter()
+                .flat_map(|x| [x.sphere, x.lod_sphere, x.parent_sphere])
+                .map(|s| center.distance(glam::Vec3::from_slice(&s[..3])) + s[3])
+                .fold(0.0, f32::max);
             chunks.push(ChunkGpu {
                 sphere: [center.x, center.y, center.z, r],
                 min_error: c.iter().map(|x| x.lod_error).fold(f32::MAX, f32::min),
@@ -314,8 +370,31 @@ impl Resources {
         for (name, d) in descs {
             let layer = |l: &LayerDesc| -> Result<(LayerGpu, TexSet)> {
                 // Lädt das Spiel szenenweise, fehlen Sätze anderer Szenen: ihr Material ist dann nirgends zu sehen
-                let s = *self.sets.get(&l.set).or_else(|| self.sets.values().next().filter(|_| self.partial)).with_context(|| format!("Material '{name}': texture set '{}' is missing. Available: {:?}", l.set, { let mut k: Vec<_> = self.sets.keys().collect(); k.sort(); k }))?;
-                Ok((LayerGpu { base: s.ids[0], norm: s.ids[1], orm: s.ids[2], tile: 1.0 / l.size, tint: [l.tint[0], l.tint[1], l.tint[2], l.detail], rough: l.rough, metal: l.metal, bump: l.bump, pom: l.depth }, s))
+                let s = *self
+                    .sets
+                    .get(&l.set)
+                    .or_else(|| self.sets.values().next().filter(|_| self.partial))
+                    .with_context(|| {
+                        format!("Material '{name}': texture set '{}' is missing. Available: {:?}", l.set, {
+                            let mut k: Vec<_> = self.sets.keys().collect();
+                            k.sort();
+                            k
+                        })
+                    })?;
+                Ok((
+                    LayerGpu {
+                        base: s.ids[0],
+                        norm: s.ids[1],
+                        orm: s.ids[2],
+                        tile: 1.0 / l.size,
+                        tint: [l.tint[0], l.tint[1], l.tint[2], l.detail],
+                        rough: l.rough,
+                        metal: l.metal,
+                        bump: l.bump,
+                        pom: l.depth,
+                    },
+                    s,
+                ))
             };
             let (a, s) = layer(&d.a)?;
             let (b, sb) = match &d.b {
@@ -327,7 +406,16 @@ impl Resources {
                 None => LayerGpu { tile: 0.0, ..a },
             };
             let mut flags = 0;
-            for (on, f) in [(d.a.uv, 1), (d.b.as_ref().is_some_and(|b| b.uv), 2), (d.b.is_some() && d.special != "runes", 4), (d.two_sided || d.cutout, 8), (d.cutout, 4096), (d.snow <= 0.0, 128), (d.cloth, 256), (d.grain, 1024)] {
+            for (on, f) in [
+                (d.a.uv, 1),
+                (d.b.as_ref().is_some_and(|b| b.uv), 2),
+                (d.b.is_some() && d.special != "runes", 4),
+                (d.two_sided || d.cutout, 8),
+                (d.cutout, 4096),
+                (d.snow <= 0.0, 128),
+                (d.cloth, 256),
+                (d.grain, 1024),
+            ] {
                 flags |= if on { f } else { 0 };
             }
             flags |= match d.special.as_str() {
@@ -337,7 +425,9 @@ impl Resources {
                 "gem" => 64,
                 "ember" => 512,
                 "mountain" => 2048,
-                x => anyhow::bail!("Material '{name}': unknown special '{x}'. Allowed: terrain, runes, gem, ember, mountain"),
+                x => anyhow::bail!(
+                    "Material '{name}': unknown special '{x}'. Allowed: terrain, runes, gem, ember, mountain"
+                ),
             };
             let _ = sb;
             ids.insert(name.clone(), out.len() as u32);
@@ -356,7 +446,11 @@ impl Resources {
                 blend_sharp: d.blend,
                 snow_scale: d.snow,
                 glow_mask: d.glow_mask,
-                wear: if d.special.is_empty() && !d.cloth && !d.cutout { d.wear.unwrap_or(if d.emissive == [0.0; 3] && !d.a.uv && d.sss == 0.0 { 0.6 } else { 0.0 }) } else { 0.0 },
+                wear: if d.special.is_empty() && !d.cloth && !d.cutout {
+                    d.wear.unwrap_or(if d.emissive == [0.0; 3] && !d.a.uv && d.sss == 0.0 { 0.6 } else { 0.0 })
+                } else {
+                    0.0
+                },
                 moss: d.moss,
             });
         }
@@ -368,13 +462,25 @@ impl Resources {
 
     /// Verformbare Instanz eines Netzes anlegen.
     pub fn add_skinned(&mut self, mesh: u32, bones: usize) -> Result<u32> {
-        anyhow::ensure!(self.meshes[mesh as usize].skin != 0, "mesh '{}' has no skeleton", self.meshes[mesh as usize].name);
+        anyhow::ensure!(
+            self.meshes[mesh as usize].skin != 0,
+            "mesh '{}' has no skeleton",
+            self.meshes[mesh as usize].name
+        );
         if self.pool.is_none() {
             self.pool = Some(self.gpu.gpu_buffer("characters", POOL * 32)?);
         }
         let far = self.gpu.dynamic_blas(&self.skin_geo(mesh, true, 0))?;
         let id = [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0]];
-        self.skinned.push(Skinned { mesh, far, near: None, built: [false; 2], bones: vec![id; bones], prev: vec![id; bones], fresh: true });
+        self.skinned.push(Skinned {
+            mesh,
+            far,
+            near: None,
+            built: [false; 2],
+            bones: vec![id; bones],
+            prev: vec![id; bones],
+            fresh: true,
+        });
         Ok(self.skinned.len() as u32 - 1)
     }
     /// Raytracing-Geometrie einer Figur, deren Ecken bei `at` liegen
@@ -382,7 +488,14 @@ impl Resources {
         let m = &self.meshes[mesh as usize];
         let first = m.info.rt_far;
         let (skip, tris) = if far { (first, m.rt_all - first) } else { (0, first) };
-        BlasGeo { vertices: at + self.pool.as_ref().map_or(0, |p| p.addr), stride: 32, vertex_count: m.vertex_count, indices: m.gpu.rt_idx + skip as u64 * 12, tris, opaque: true }
+        BlasGeo {
+            vertices: at + self.pool.as_ref().map_or(0, |p| p.addr),
+            stride: 32,
+            vertex_count: m.vertex_count,
+            indices: m.gpu.rt_idx + skip as u64 * 12,
+            tris,
+            opaque: true,
+        }
     }
 
     /// Alle verformbaren Instanzen wegwerfen, z. B. weil ihr Netz ausgetauscht wurde.
@@ -399,12 +512,23 @@ impl Resources {
             return Ok(());
         }
         self.dirty = false;
-        let todo: Vec<usize> = (0..self.meshes.len()).filter(|i| self.meshes[*i].blas.is_none() && self.meshes[*i].rt_tris > 0 && self.meshes[*i].skin == 0).collect();
+        let todo: Vec<usize> = (0..self.meshes.len())
+            .filter(|i| self.meshes[*i].blas.is_none() && self.meshes[*i].rt_tris > 0 && self.meshes[*i].skin == 0)
+            .collect();
         let geos: Vec<_> = todo
             .iter()
             .map(|i| {
                 let m = &self.meshes[*i];
-                BlasGeo { vertices: m.gpu.verts, stride: size_of::<skald_asset::Vertex>() as u64, vertex_count: m.vertex_count, indices: m.gpu.rt_idx, tris: m.rt_tris, opaque: !m.material_names.iter().any(|n| self.material_ids.get(n).is_some_and(|i| self.materials[*i as usize].flags & 4096 != 0)) }
+                BlasGeo {
+                    vertices: m.gpu.verts,
+                    stride: size_of::<skald_asset::Vertex>() as u64,
+                    vertex_count: m.vertex_count,
+                    indices: m.gpu.rt_idx,
+                    tris: m.rt_tris,
+                    opaque: !m.material_names.iter().any(|n| {
+                        self.material_ids.get(n).is_some_and(|i| self.materials[*i as usize].flags & 4096 != 0)
+                    }),
+                }
             })
             .collect();
         for (i, b) in todo.iter().zip(self.gpu.build_blas(&geos)?) {
@@ -412,15 +536,29 @@ impl Resources {
         }
         for m in self.meshes.iter_mut().filter(|m| m.buf.is_some()) {
             let buf = m.buf.as_ref().unwrap();
-            m.cut = m.material_names.iter().any(|n| self.material_ids.get(n).is_some_and(|i| self.materials[*i as usize].flags & 4096 != 0));
+            m.cut = m
+                .material_names
+                .iter()
+                .any(|n| self.material_ids.get(n).is_some_and(|i| self.materials[*i as usize].flags & 4096 != 0));
             let ids: Vec<u32> = m
                 .material_names
                 .iter()
-                .map(|n| self.material_ids.get(n).copied().with_context(|| format!("mesh '{}' needs material '{n}', which is missing in materials.toml", m.name)))
+                .map(|n| {
+                    self.material_ids.get(n).copied().with_context(|| {
+                        format!("mesh '{}' needs material '{n}', which is missing in materials.toml", m.name)
+                    })
+                })
                 .collect::<Result<_>>()?;
             let s = self.gpu.buffer_with("mat table", &ids)?;
             let (src, dst, off) = (s.raw, buf.raw, m.gpu.materials - buf.addr);
-            self.gpu.immediate(|d, c| unsafe { d.cmd_copy_buffer(c, src, dst, &[vk::BufferCopy { src_offset: 0, dst_offset: off, size: ids.len() as u64 * 4 }]) })?;
+            self.gpu.immediate(|d, c| unsafe {
+                d.cmd_copy_buffer(
+                    c,
+                    src,
+                    dst,
+                    &[vk::BufferCopy { src_offset: 0, dst_offset: off, size: ids.len() as u64 * 4 }],
+                )
+            })?;
             self.gpu.destroy_buffer(s);
         }
         let table: Vec<MeshGpu> = self.meshes.iter().map(|m| m.gpu).collect();

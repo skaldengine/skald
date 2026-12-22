@@ -62,7 +62,9 @@ fn builder(d: &ColliderDesc, scale: Vec3, mesh: Option<&TriMesh>) -> Result<Opti
         }
         "mesh" => {
             n(0)?;
-            let m = mesh.context("collider shape 'mesh' only works for entities with a model that are listed in the scene file")?;
+            let m = mesh.context(
+                "collider shape 'mesh' only works for entities with a model that are listed in the scene file",
+            )?;
             ColliderBuilder::new(SharedShape::new(m.clone().scaled(v(scale))))
         }
         x => bail!("unknown collider shape '{x}'. Allowed: box, sphere, capsule, cylinder, mesh, none"),
@@ -73,7 +75,11 @@ fn builder(d: &ColliderDesc, scale: Vec3, mesh: Option<&TriMesh>) -> Result<Opti
 impl Phys {
     pub fn add_mesh(&mut self, name: &str, t: &[[Vec3; 3]]) -> Result<()> {
         let i = (0..t.len() as u32).map(|k| [3 * k, 3 * k + 1, 3 * k + 2]).collect();
-        self.meshes.insert(name.into(), TriMesh::new(t.iter().flatten().map(|p| v(*p)).collect(), i).map_err(|e| anyhow::anyhow!("model '{name}' cannot be a collider: {e}"))?);
+        self.meshes.insert(
+            name.into(),
+            TriMesh::new(t.iter().flatten().map(|p| v(*p)).collect(), i)
+                .map_err(|e| anyhow::anyhow!("model '{name}' cannot be a collider: {e}"))?,
+        );
         Ok(())
     }
     /// Boden im Umkreis der Mitte als Kollisionsfläche für lose Teile.
@@ -87,12 +93,19 @@ impl Phys {
                 a[(i, j)] = h.at(-half + j as f32 * step, -half + i as f32 * step);
             }
         }
-        let c = ColliderBuilder::heightfield(a, V::new(2.0 * half, 1.0, 2.0 * half)).friction(0.9).collision_groups(InteractionGroups::new(Group::GROUP_2, Group::GROUP_3, InteractionTestMode::And));
+        let c = ColliderBuilder::heightfield(a, V::new(2.0 * half, 1.0, 2.0 * half))
+            .friction(0.9)
+            .collision_groups(InteractionGroups::new(Group::GROUP_2, Group::GROUP_3, InteractionTestMode::And));
         self.w.insert_collider(c, None);
     }
     pub fn fixed(&mut self, id: u32, d: &ColliderDesc, model: &str, p: Vec3, q: Quat, scale: Vec3) -> Result<()> {
         if let Some(b) = builder(d, scale, self.meshes.get(model))? {
-            let h = self.w.insert_collider(b.position(pose(p + q * (d.offset * scale), q)).user_data(id as u128).collision_groups(InteractionGroups::new(Group::GROUP_1, Group::ALL, InteractionTestMode::And)), None);
+            let h = self.w.insert_collider(
+                b.position(pose(p + q * (d.offset * scale), q))
+                    .user_data(id as u128)
+                    .collision_groups(InteractionGroups::new(Group::GROUP_1, Group::ALL, InteractionTestMode::And)),
+                None,
+            );
             self.fixed.insert(id, h);
         }
         Ok(())
@@ -107,10 +120,24 @@ impl Phys {
         }
     }
     pub fn dynamic(&mut self, id: u32, d: &ColliderDesc, p: Vec3, q: Quat, scale: Vec3, mass: f32) -> Result<()> {
-        ensure!(d.shape != "mesh", "a loose body cannot use the collider shape 'mesh', give it a box, sphere, capsule or cylinder");
+        ensure!(
+            d.shape != "mesh",
+            "a loose body cannot use the collider shape 'mesh', give it a box, sphere, capsule or cylinder"
+        );
         if let Some(b) = builder(d, scale, None)? {
-            let body = RigidBodyBuilder::dynamic().pose(pose(p, q)).linear_damping(0.15).angular_damping(0.4).user_data(id as u128);
-            let (h, _) = self.w.insert(body, b.translation(v(d.offset * scale)).mass(mass).restitution(0.18).user_data(id as u128).collision_groups(InteractionGroups::new(Group::GROUP_3, Group::ALL, InteractionTestMode::And)));
+            let body = RigidBodyBuilder::dynamic()
+                .pose(pose(p, q))
+                .linear_damping(0.15)
+                .angular_damping(0.4)
+                .user_data(id as u128);
+            let (h, _) = self.w.insert(
+                body,
+                b.translation(v(d.offset * scale))
+                    .mass(mass)
+                    .restitution(0.18)
+                    .user_data(id as u128)
+                    .collision_groups(InteractionGroups::new(Group::GROUP_3, Group::ALL, InteractionTestMode::And)),
+            );
             self.bodies.insert(id, h);
         }
         Ok(())
@@ -154,7 +181,12 @@ impl Phys {
             b.set_angvel(v(spin), true);
             if sub < 0.98 {
                 let r = ((bb.maxs.x - bb.mins.x + bb.maxs.z - bb.mins.z) * 0.25).clamp(0.08, 2.0);
-                drops.push([p.x, p.z, r, (old.y * 0.02).clamp(-0.12, 0.06) + 0.004 * (old - Vec3::new(w.x, old.y, w.z)).length().min(3.0)]);
+                drops.push([
+                    p.x,
+                    p.z,
+                    r,
+                    (old.y * 0.02).clamp(-0.12, 0.06) + 0.004 * (old - Vec3::new(w.x, old.y, w.z)).length().min(3.0),
+                ]);
             }
         }
     }
@@ -181,26 +213,42 @@ impl Phys {
         if mv.length_squared() < 1e-10 {
             return pos;
         }
-        let c = KinematicCharacterController { offset: CharacterLength::Absolute(0.02), snap_to_ground: None, max_slope_climb_angle: 0.9, ..Default::default() };
+        let c = KinematicCharacterController {
+            offset: CharacterLength::Absolute(0.02),
+            snap_to_ground: None,
+            max_slope_climb_angle: 0.9,
+            ..Default::default()
+        };
         // Kapsel beginnt über dem Boden: kleine Steine zählen nicht als Hindernis
         let foot = 0.35f32.min(height * 0.25);
         let half = ((height - foot) * 0.5 - radius).max(0.05);
         let sh = SharedShape::capsule_y(half, radius);
         let at = pos + Vec3::Y * (foot + half + radius);
-        let mut f = QueryFilter::only_fixed().groups(InteractionGroups::new(Group::GROUP_4, Group::GROUP_1, InteractionTestMode::And));
+        let mut f = QueryFilter::only_fixed().groups(InteractionGroups::new(
+            Group::GROUP_4,
+            Group::GROUP_1,
+            InteractionTestMode::And,
+        ));
         f.exclude_collider = self.fixed.get(&id).copied();
         let m = c.move_shape(dt, &self.w.query_pipeline_with_filter(f), &*sh, &pose(at, Quat::IDENTITY), v(mv), |_| {});
         pos + g(m.translation)
     }
     pub fn ray(&self, from: Vec3, dir: Vec3, max: f32, h: Option<&Height>) -> Option<Hit> {
         let d = dir.normalize_or_zero();
-        let f = QueryFilter::default().groups(InteractionGroups::new(Group::GROUP_4, Group::GROUP_1 | Group::GROUP_3, InteractionTestMode::And));
-        let mut best = self.w.query_pipeline_with_filter(f).cast_ray_and_get_normal(&Ray::new(v(from), v(d)), max, true).map(|(c, i)| Hit {
-            entity: self.w.colliders[c].user_data as u32,
-            pos: from + d * i.time_of_impact,
-            normal: g(i.normal),
-            dist: i.time_of_impact,
-        });
+        let f = QueryFilter::default().groups(InteractionGroups::new(
+            Group::GROUP_4,
+            Group::GROUP_1 | Group::GROUP_3,
+            InteractionTestMode::And,
+        ));
+        let mut best =
+            self.w.query_pipeline_with_filter(f).cast_ray_and_get_normal(&Ray::new(v(from), v(d)), max, true).map(
+                |(c, i)| Hit {
+                    entity: self.w.colliders[c].user_data as u32,
+                    pos: from + d * i.time_of_impact,
+                    normal: g(i.normal),
+                    dist: i.time_of_impact,
+                },
+            );
         // Boden: in Schritten entlanggehen, dann verfeinern
         if let Some(h) = h {
             let lim = best.as_ref().map_or(max, |b| b.dist);
@@ -250,7 +298,15 @@ mod tests {
     #[test]
     fn walls_stop_and_slide() {
         let mut p = Phys::default();
-        p.fixed(1, &ColliderDesc { shape: "box".into(), size: vec![0.5, 2.0, 5.0], offset: Vec3::ZERO }, "", Vec3::new(2.0, 0.0, 0.0), Quat::IDENTITY, Vec3::ONE).unwrap();
+        p.fixed(
+            1,
+            &ColliderDesc { shape: "box".into(), size: vec![0.5, 2.0, 5.0], offset: Vec3::ZERO },
+            "",
+            Vec3::new(2.0, 0.0, 0.0),
+            Quat::IDENTITY,
+            Vec3::ONE,
+        )
+        .unwrap();
         p.step(0.016, |_, _, _| {});
         let mut at = Vec3::ZERO;
         for _ in 0..100 {
@@ -277,7 +333,15 @@ mod tests {
         let h = Height { n, min: -32.0, step: 1.0, y: (0..n * n).map(|k| (k / n) as f32 * 0.05).collect() };
         let mut p = Phys::default();
         p.terrain(&h, 30.0);
-        p.dynamic(5, &ColliderDesc { shape: "sphere".into(), size: vec![0.2], offset: Vec3::ZERO }, Vec3::new(10.0, h.at(10.0, -8.0) + 1.0, -8.0), Quat::IDENTITY, Vec3::ONE, 1.0).unwrap();
+        p.dynamic(
+            5,
+            &ColliderDesc { shape: "sphere".into(), size: vec![0.2], offset: Vec3::ZERO },
+            Vec3::new(10.0, h.at(10.0, -8.0) + 1.0, -8.0),
+            Quat::IDENTITY,
+            Vec3::ONE,
+            1.0,
+        )
+        .unwrap();
         let mut y = Vec3::ZERO;
         for _ in 0..90 {
             p.step(1.0 / 60.0, |_, q, _| y = q);

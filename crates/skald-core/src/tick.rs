@@ -53,7 +53,9 @@ impl World {
             let look = match self.entities[i].char.as_ref().unwrap().look {
                 Look::None => None,
                 Look::At(p) => Some(p),
-                Look::Entity(id) => self.get(id).map(|t| t.char.as_ref().and_then(|c| c.anim.bone_pos("head")).unwrap_or(t.pos + Vec3::Y * 0.2)),
+                Look::Entity(id) => self
+                    .get(id)
+                    .map(|t| t.char.as_ref().and_then(|c| c.anim.bone_pos("head")).unwrap_or(t.pos + Vec3::Y * 0.2)),
             };
             let e = &mut self.entities[i];
             let s = e.scale.x;
@@ -70,7 +72,19 @@ impl World {
                     e.pos = *p;
                 }
                 if !c.frozen || first {
-                    c.anim.solve_free(&AnimInput { pos: e.pos, yaw: c.yaw, scale: s, vel: c.vel, look: None, wind, airborne: true, second: 0.0 }, dt);
+                    c.anim.solve_free(
+                        &AnimInput {
+                            pos: e.pos,
+                            yaw: c.yaw,
+                            scale: s,
+                            vel: c.vel,
+                            look: None,
+                            wind,
+                            airborne: true,
+                            second: 0.0,
+                        },
+                        dt,
+                    );
                 }
                 continue;
             }
@@ -112,7 +126,11 @@ impl World {
             }
             mv.y = 0.0;
             let old = e.pos;
-            let mut p = if c.solid { self.phys.slide(e.id, e.pos, c.desc.radius * s, c.desc.height * s, mv, dt.max(1e-3)) } else { e.pos + mv };
+            let mut p = if c.solid {
+                self.phys.slide(e.id, e.pos, c.desc.radius * s, c.desc.height * s, mv, dt.max(1e-3))
+            } else {
+                e.pos + mv
+            };
             c.vy -= 19.0 * dt;
             p.y = e.pos.y + c.vy * dt;
             let gy = h.as_ref().map_or(0.0, |h| h.at(p.x, p.z));
@@ -134,8 +152,18 @@ impl World {
             }
             if adt > 0.0 {
                 let sink = c.desc.print[2] * 0.8 * s;
-                let ground = |x: f32, z: f32| h.as_ref().map_or((0.0, Vec3::Y), |h| (h.at(x, z) - sink, h.normal(x, z)));
-                let inp = AnimInput { pos: p, yaw: c.yaw, scale: s, vel: Vec3::new(real.x, 0.0, real.z), look, wind, airborne: !c.grounded, second: c.desc.weapon.as_ref().map_or(0.115, |w| w.second) };
+                let ground =
+                    |x: f32, z: f32| h.as_ref().map_or((0.0, Vec3::Y), |h| (h.at(x, z) - sink, h.normal(x, z)));
+                let inp = AnimInput {
+                    pos: p,
+                    yaw: c.yaw,
+                    scale: s,
+                    vel: Vec3::new(real.x, 0.0, real.z),
+                    look,
+                    wind,
+                    airborne: !c.grounded,
+                    second: c.desc.weapon.as_ref().map_or(0.115, |w| w.second),
+                };
                 c.anim.solve(&inp, adt, &ground);
             }
             // Waten: Wellenringe, solange der Körper den Spiegel durchstößt
@@ -155,7 +183,18 @@ impl World {
                 if let Some(w) = water.at(f.pos.x, f.pos.z).filter(|w| w.y > f.pos.y + 0.03) {
                     let at = Vec3::new(f.pos.x, w.y, f.pos.z);
                     self.drops.push([at.x, at.z, 0.10 * s, -0.05 * f.force]);
-                    let drop = FxDesc { pos: at, vel: Vec3::new(real.x * 0.35, 1.5, real.z * 0.35), spread: 0.9 * s, size: 0.012 * s, grow: 0.8, life: 0.55, drag: 0.4, gravity: 9.0, color: [1.0, 1.0, 1.0, 0.55], ..Default::default() };
+                    let drop = FxDesc {
+                        pos: at,
+                        vel: Vec3::new(real.x * 0.35, 1.5, real.z * 0.35),
+                        spread: 0.9 * s,
+                        size: 0.012 * s,
+                        grow: 0.8,
+                        life: 0.55,
+                        drag: 0.4,
+                        gravity: 9.0,
+                        color: [1.0, 1.0, 1.0, 0.55],
+                        ..Default::default()
+                    };
                     self.fx.burst(&drop, (22.0 * f.force * s) as u32);
                     continue;
                 }
@@ -164,8 +203,26 @@ impl World {
                     continue;
                 }
                 let d = Quat::from_rotation_y(f.yaw.to_radians()) * Vec3::NEG_Z;
-                self.stamps.push(Stamp { pos: [f.pos.x + d.x * 0.03, f.pos.z + d.z * 0.03], dir: [d.x, d.z], len: pr[0] * s, width: pr[1] * s, depth: pr[2] * s, pack: 0.9 });
-                let puff = FxDesc { pos: f.pos + Vec3::Y * 0.03, vel: Vec3::new(real.x * 0.12, 0.25, real.z * 0.12), spread: 0.35 * s, size: 0.05 * s, grow: 3.0, life: 0.7, drag: 3.0, color: [0.9, 0.95, 1.0, 0.16 * f.force], wind: 0.3, ..Default::default() };
+                self.stamps.push(Stamp {
+                    pos: [f.pos.x + d.x * 0.03, f.pos.z + d.z * 0.03],
+                    dir: [d.x, d.z],
+                    len: pr[0] * s,
+                    width: pr[1] * s,
+                    depth: pr[2] * s,
+                    pack: 0.9,
+                });
+                let puff = FxDesc {
+                    pos: f.pos + Vec3::Y * 0.03,
+                    vel: Vec3::new(real.x * 0.12, 0.25, real.z * 0.12),
+                    spread: 0.35 * s,
+                    size: 0.05 * s,
+                    grow: 3.0,
+                    life: 0.7,
+                    drag: 3.0,
+                    color: [0.9, 0.95, 1.0, 0.16 * f.force],
+                    wind: 0.3,
+                    ..Default::default()
+                };
                 self.fx.burst(&puff, (3.0 * f.force * s) as u32);
             }
         }
@@ -195,7 +252,9 @@ impl World {
             self.fx.sweep(id, b);
         }
         let see = self.water.clone();
-        self.fx.step(dt, wind, &|x, z| h.as_ref().map_or(0.0, |h| h.at(x, z)), &|x, z| see.at(x, z).map_or(f32::MIN, |w| w.y));
+        self.fx.step(dt, wind, &|x, z| h.as_ref().map_or(0.0, |h| h.at(x, z)), &|x, z| {
+            see.at(x, z).map_or(f32::MIN, |w| w.y)
+        });
     }
 
     /// Angehängtes folgt seinem Träger.
@@ -206,7 +265,9 @@ impl World {
             let s = Mat4::from_scale(Vec3::splat(p.scale.x));
             let base = match (&p.char, a.to) {
                 (Some(c), AttachTo::Hand(k)) => c.anim.weapon[k] * s,
-                (Some(c), AttachTo::Bone(b)) => Mat4::from_rotation_translation(c.anim.global[b].0, c.anim.global[b].1) * s,
+                (Some(c), AttachTo::Bone(b)) => {
+                    Mat4::from_rotation_translation(c.anim.global[b].0, c.anim.global[b].1) * s
+                }
                 _ => p.xform(),
             };
             let (sc, q, t) = (base * a.local).to_scale_rotation_translation();

@@ -15,7 +15,13 @@ pub struct Swapchain {
 }
 
 impl Swapchain {
-    pub fn new(gpu: &Arc<Gpu>, display: raw_window_handle::RawDisplayHandle, window: raw_window_handle::RawWindowHandle, size: (u32, u32), vsync: bool) -> Result<Self> {
+    pub fn new(
+        gpu: &Arc<Gpu>,
+        display: raw_window_handle::RawDisplayHandle,
+        window: raw_window_handle::RawWindowHandle,
+        size: (u32, u32),
+        vsync: bool,
+    ) -> Result<Self> {
         let surface = unsafe { ash_window::create_surface(&gpu.entry, &gpu.instance, display, window, None)? };
         let mut s = Self {
             sl: khr::surface::Instance::new(&gpu.entry, &gpu.instance),
@@ -38,12 +44,24 @@ impl Swapchain {
             let modes = self.sl.get_physical_device_surface_present_modes(self.gpu.phys, self.surface)?;
             let formats = self.sl.get_physical_device_surface_formats(self.gpu.phys, self.surface)?;
             // UNORM: die Tonkurve schreibt bereits sRGB-kodiert.
-            let fmt = formats.iter().find(|f| matches!(f.format, vk::Format::B8G8R8A8_UNORM | vk::Format::R8G8B8A8_UNORM)).copied().unwrap_or(formats[0]);
-            let extent = if caps.current_extent.width != u32::MAX { caps.current_extent } else { vk::Extent2D { width: size.0, height: size.1 } };
+            let fmt = formats
+                .iter()
+                .find(|f| matches!(f.format, vk::Format::B8G8R8A8_UNORM | vk::Format::R8G8B8A8_UNORM))
+                .copied()
+                .unwrap_or(formats[0]);
+            let extent = if caps.current_extent.width != u32::MAX {
+                caps.current_extent
+            } else {
+                vk::Extent2D { width: size.0, height: size.1 }
+            };
             if extent.width == 0 || extent.height == 0 {
                 return Ok(());
             }
-            let want: &[_] = if self.vsync { &[vk::PresentModeKHR::FIFO] } else { &[vk::PresentModeKHR::MAILBOX, vk::PresentModeKHR::IMMEDIATE, vk::PresentModeKHR::FIFO] };
+            let want: &[_] = if self.vsync {
+                &[vk::PresentModeKHR::FIFO]
+            } else {
+                &[vk::PresentModeKHR::MAILBOX, vk::PresentModeKHR::IMMEDIATE, vk::PresentModeKHR::FIFO]
+            };
             let mode = *want.iter().find(|m| modes.contains(m)).unwrap_or(&vk::PresentModeKHR::FIFO);
             let max = if caps.max_image_count == 0 { 8 } else { caps.max_image_count };
             let old = self.raw;
@@ -74,16 +92,32 @@ impl Swapchain {
             }
             for raw in self.loader.get_swapchain_images(self.raw)? {
                 let view = self.gpu.dev.create_image_view(
-                    &vk::ImageViewCreateInfo::default().image(raw).view_type(vk::ImageViewType::TYPE_2D).format(fmt.format).subresource_range(vk::ImageSubresourceRange {
-                        aspect_mask: vk::ImageAspectFlags::COLOR,
-                        base_mip_level: 0,
-                        level_count: 1,
-                        base_array_layer: 0,
-                        layer_count: 1,
-                    }),
+                    &vk::ImageViewCreateInfo::default()
+                        .image(raw)
+                        .view_type(vk::ImageViewType::TYPE_2D)
+                        .format(fmt.format)
+                        .subresource_range(vk::ImageSubresourceRange {
+                            aspect_mask: vk::ImageAspectFlags::COLOR,
+                            base_mip_level: 0,
+                            level_count: 1,
+                            base_array_layer: 0,
+                            layer_count: 1,
+                        }),
                     None,
                 )?;
-                self.images.push(Image { raw, view, mip_views: vec![], format: fmt.format, size: [extent.width, extent.height, 1], mips: 1, aspect: vk::ImageAspectFlags::COLOR, tex: u32::MAX, rw: vec![], state: AtomicU32::new(Use::Undefined as u32), alloc: None });
+                self.images.push(Image {
+                    raw,
+                    view,
+                    mip_views: vec![],
+                    format: fmt.format,
+                    size: [extent.width, extent.height, 1],
+                    mips: 1,
+                    aspect: vk::ImageAspectFlags::COLOR,
+                    tex: u32::MAX,
+                    rw: vec![],
+                    state: AtomicU32::new(Use::Undefined as u32),
+                    alloc: None,
+                });
                 self.done.push(self.gpu.dev.create_semaphore(&Default::default(), None)?);
             }
         }

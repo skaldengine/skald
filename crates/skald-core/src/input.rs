@@ -3,7 +3,10 @@ use anyhow::{Context, Result, ensure};
 use glam::Vec2;
 use std::path::Path;
 
-pub const ACTIONS: [&str; 16] = ["attack", "heavy", "dodge", "jump", "lock", "use", "heal", "sprint", "pause", "skip", "block", "left", "right", "up", "down", "walk"];
+pub const ACTIONS: [&str; 16] = [
+    "attack", "heavy", "dodge", "jump", "lock", "use", "heal", "sprint", "pause", "skip", "block", "left", "right",
+    "up", "down", "walk",
+];
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Input {
@@ -50,10 +53,21 @@ impl Replay {
                 s += &format!("eval {}\n", serde_json::to_string(code)?);
             }
             let Some(&f) = self.frames.get(i) else { break };
-            let end = self.evals.iter().map(|e| e.0).filter(|k| *k > i).min().unwrap_or(usize::MAX).min(self.frames.len());
+            let end =
+                self.evals.iter().map(|e| e.0).filter(|k| *k > i).min().unwrap_or(usize::MAX).min(self.frames.len());
             let n = self.frames[i..end].iter().take_while(|g| **g == f).count();
-            let acts: Vec<_> = ACTIONS.iter().enumerate().filter(|(k, _)| f.down >> k & 1 != 0).map(|(_, a)| *a).collect();
-            s += &format!("{n} {} {} {} {} {} {}{}\n", f.dt, f.mv.x, f.mv.y, f.look.x, f.look.y, if f.pad { "pad " } else { "" }, acts.join(" "));
+            let acts: Vec<_> =
+                ACTIONS.iter().enumerate().filter(|(k, _)| f.down >> k & 1 != 0).map(|(_, a)| *a).collect();
+            s += &format!(
+                "{n} {} {} {} {} {} {}{}\n",
+                f.dt,
+                f.mv.x,
+                f.mv.y,
+                f.look.x,
+                f.look.y,
+                if f.pad { "pad " } else { "" },
+                acts.join(" ")
+            );
             i += n;
         }
         if let Some(d) = p.parent() {
@@ -78,13 +92,20 @@ impl Replay {
                 continue;
             }
             let w: Vec<_> = l.split_whitespace().collect();
-            let f = |i: usize| -> Result<f32> { w.get(i).and_then(|x| x.parse().ok()).with_context(|| format!("{}:{}: expected a number", p.display(), k + 2)) };
-            let mut a = Input { dt: f(1)?, mv: Vec2::new(f(2)?, f(3)?), look: Vec2::new(f(4)?, f(5)?), ..Default::default() };
+            let f = |i: usize| -> Result<f32> {
+                w.get(i)
+                    .and_then(|x| x.parse().ok())
+                    .with_context(|| format!("{}:{}: expected a number", p.display(), k + 2))
+            };
+            let mut a =
+                Input { dt: f(1)?, mv: Vec2::new(f(2)?, f(3)?), look: Vec2::new(f(4)?, f(5)?), ..Default::default() };
             for x in &w[6..] {
                 if *x == "pad" {
                     a.pad = true;
                 } else {
-                    a.down |= Input::action(x).with_context(|| format!("{}:{}: unknown action '{x}'. Allowed: {ACTIONS:?}", p.display(), k + 2))?;
+                    a.down |= Input::action(x).with_context(|| {
+                        format!("{}:{}: unknown action '{x}'. Allowed: {ACTIONS:?}", p.display(), k + 2)
+                    })?;
                 }
             }
             r.frames.extend(std::iter::repeat_n(a, f(0)? as usize));
@@ -100,8 +121,15 @@ mod tests {
     fn replay_round_trip() {
         let mut a = Input { dt: 0.016666668, mv: Vec2::new(0.3, -1.0), ..Default::default() };
         a.set("dodge");
-        let evals = vec![(0, "a = 1".into()), (1, "b = \"zwei\"\nc = 3".into()), (1, "d = 4".into()), (3, "e = 5".into())];
-        let mut r = Replay { seed: 9, scene: "x".into(), evals, frames: vec![a, a, Input { dt: 0.1, pad: true, ..Default::default() }], ..Default::default() };
+        let evals =
+            vec![(0, "a = 1".into()), (1, "b = \"zwei\"\nc = 3".into()), (1, "d = 4".into()), (3, "e = 5".into())];
+        let mut r = Replay {
+            seed: 9,
+            scene: "x".into(),
+            evals,
+            frames: vec![a, a, Input { dt: 0.1, pad: true, ..Default::default() }],
+            ..Default::default()
+        };
         r.store.insert("gold".into(), 12.into());
         let p = std::env::temp_dir().join("skald_replay_test.txt");
         r.save(&p).unwrap();

@@ -35,13 +35,26 @@ pub fn args(c: &Command, words: &[String]) -> Result<Map<String, Value>> {
     while i < words.len() {
         let w = &words[i];
         i += 1;
-        let named = w.strip_prefix("--").map(|k| k.split_once('=').map_or((k, None), |(k, v)| (k, Some(v)))).or_else(|| w.split_once('=').filter(|(k, _)| c.args.iter().any(|a| a.name == *k)).map(|(k, v)| (k, Some(v))));
+        let named =
+            w.strip_prefix("--").map(|k| k.split_once('=').map_or((k, None), |(k, v)| (k, Some(v)))).or_else(|| {
+                w.split_once('=').filter(|(k, _)| c.args.iter().any(|a| a.name == *k)).map(|(k, v)| (k, Some(v)))
+            });
         let (a, v) = match named {
             Some((k, v)) => {
-                let a = c.args.iter().find(|a| a.name == k).with_context(|| format!("{}: unknown option --{k}. Allowed: {}", c.name, have()))?;
+                let a = c
+                    .args
+                    .iter()
+                    .find(|a| a.name == k)
+                    .with_context(|| format!("{}: unknown option --{k}. Allowed: {}", c.name, have()))?;
                 let v = match v {
                     Some(v) => v.to_string(),
-                    None if a.kind == Kind::Bool && !words.get(i).is_some_and(|w| matches!(w.as_str(), "true" | "false" | "yes" | "no" | "1" | "0")) => "true".into(),
+                    None if a.kind == Kind::Bool
+                        && !words
+                            .get(i)
+                            .is_some_and(|w| matches!(w.as_str(), "true" | "false" | "yes" | "no" | "1" | "0")) =>
+                    {
+                        "true".into()
+                    }
                     None => {
                         i += 1;
                         words.get(i - 1).with_context(|| format!("{}: --{k} needs a value", c.name))?.clone()
@@ -50,7 +63,10 @@ pub fn args(c: &Command, words: &[String]) -> Result<Map<String, Value>> {
                 (a, v)
             }
             None => {
-                let a = c.args.get(place).with_context(|| format!("{}: unexpected argument '{w}'. Allowed: {}", c.name, have()))?;
+                let a = c
+                    .args
+                    .get(place)
+                    .with_context(|| format!("{}: unexpected argument '{w}'. Allowed: {}", c.name, have()))?;
                 place += 1;
                 (a, w.clone())
             }
@@ -60,7 +76,12 @@ pub fn args(c: &Command, words: &[String]) -> Result<Map<String, Value>> {
     Ok(m)
 }
 pub fn help(c: &Command) -> String {
-    let mut s = format!("skald {}{}\n  {}\n", c.name, c.args.iter().filter(|a| a.need).map(|a| format!(" <{}>", a.name)).collect::<String>(), c.help);
+    let mut s = format!(
+        "skald {}{}\n  {}\n",
+        c.name,
+        c.args.iter().filter(|a| a.need).map(|a| format!(" <{}>", a.name)).collect::<String>(),
+        c.help
+    );
     for a in c.args {
         let k = match a.kind {
             Kind::Text => "text",
@@ -74,7 +95,8 @@ pub fn help(c: &Command) -> String {
     s
 }
 pub fn call(root: &Path, words: &[String]) -> Result<()> {
-    let c = find(&words[0]).with_context(|| format!("Unknown command '{}'. 'skald docs commands' lists all of them", words[0]))?;
+    let c = find(&words[0])
+        .with_context(|| format!("Unknown command '{}'. 'skald docs commands' lists all of them", words[0]))?;
     if words[1..].iter().any(|w| w == "--help" || w == "-h") {
         print!("{}", help(c));
         return Ok(());
@@ -103,7 +125,12 @@ pub fn pretty(v: &Value) -> String {
             let l: Vec<String> = o
                 .iter()
                 .map(|(k, v)| match v {
-                    Value::Array(a) if a.iter().any(|x| x.is_object() || x.as_str().is_some_and(|s| s.len() > 30)) => format!("  {k:?}: [\n{}\n  ]", a.iter().map(|x| format!("    {x}")).collect::<Vec<_>>().join(",\n")),
+                    Value::Array(a) if a.iter().any(|x| x.is_object() || x.as_str().is_some_and(|s| s.len() > 30)) => {
+                        format!(
+                            "  {k:?}: [\n{}\n  ]",
+                            a.iter().map(|x| format!("    {x}")).collect::<Vec<_>>().join(",\n")
+                        )
+                    }
                     v => format!("  {k:?}: {v}"),
                 })
                 .collect();
@@ -122,11 +149,18 @@ pub fn mcp(root: &Path, game: &str) -> Result<()> {
         // Benachrichtigungen haben keine id und bekommen keine Antwort
         let Some(id) = j.get("id").filter(|i| !i.is_null()) else { continue };
         let r = match j["method"].as_str().unwrap_or("") {
-            "initialize" => Ok(json!({"protocolVersion": j["params"]["protocolVersion"].as_str().unwrap_or("2025-06-18"), "capabilities": {"tools": {}}, "serverInfo": {"name": "skald", "version": env!("CARGO_PKG_VERSION")},
-                "instructions": "Skald is a game engine without an editor: a game is a folder of text files in games/<name>. Change a file, then call 'change': it returns a comparison picture, errors and GPU cost. 'look' shows the picture, 'docs' explains scripts and file formats."})),
+            "initialize" => Ok(
+                json!({"protocolVersion": j["params"]["protocolVersion"].as_str().unwrap_or("2025-06-18"), "capabilities": {"tools": {}}, "serverInfo": {"name": "skald", "version": env!("CARGO_PKG_VERSION")},
+                "instructions": "Skald is a game engine without an editor: a game is a folder of text files in games/<name>. Change a file, then call 'change': it returns a comparison picture, errors and GPU cost. 'look' shows the picture, 'docs' explains scripts and file formats."}),
+            ),
             "ping" => Ok(json!({})),
             "tools/list" => Ok(json!({"tools": tools()})),
-            "tools/call" => Ok(tool(root, game, j["params"]["name"].as_str().unwrap_or(""), j["params"]["arguments"].as_object().cloned().unwrap_or_default())),
+            "tools/call" => Ok(tool(
+                root,
+                game,
+                j["params"]["name"].as_str().unwrap_or(""),
+                j["params"]["arguments"].as_object().cloned().unwrap_or_default(),
+            )),
             m => Err(json!({"code": -32601, "message": format!("Unknown method '{m}'")})),
         };
         let a = match r {
@@ -167,8 +201,10 @@ fn tools() -> Vec<Value> {
 fn tool(root: &Path, game: &str, name: &str, args: Map<String, Value>) -> Value {
     let r = match name {
         "docs" => crate::tools::docs(args.get("topic").and_then(|t| t.as_str())).map(Value::String),
-        "check" => crate::tools::check(root, game).map(|e| if e.is_empty() { json!("Everything is fine") } else { json!(e.join("\n")) }),
-        "test" => crate::tools::test(root, game, args.get("bot").and_then(|t| t.as_str())).map(|r| json!(r.iter().map(|x| x.line()).collect::<Vec<_>>().join("\n"))),
+        "check" => crate::tools::check(root, game)
+            .map(|e| if e.is_empty() { json!("Everything is fine") } else { json!(e.join("\n")) }),
+        "test" => crate::tools::test(root, game, args.get("bot").and_then(|t| t.as_str()))
+            .map(|r| json!(r.iter().map(|x| x.line()).collect::<Vec<_>>().join("\n"))),
         _ => dev::ensure(root, game).and_then(|_| dev::ask(root, name, args)),
     };
     match r {
@@ -207,7 +243,10 @@ mod tests {
     use super::*;
     #[test]
     fn base64_matches_rfc() {
-        assert_eq!(["", "f", "fo", "foo", "foob"].map(|s| base64(s.as_bytes())), ["", "Zg==", "Zm8=", "Zm9v", "Zm9vYg=="]);
+        assert_eq!(
+            ["", "f", "fo", "foo", "foob"].map(|s| base64(s.as_bytes())),
+            ["", "Zg==", "Zm8=", "Zm9v", "Zm9vYg=="]
+        );
     }
     #[test]
     fn arguments() {
@@ -216,7 +255,10 @@ mod tests {
         let m = args(c, &w("--at boss --side front --fov 40 --ui false")).unwrap();
         assert_eq!((m["at"].as_str(), m["fov"].as_f64(), m["ui"].as_bool()), (Some("boss"), Some(40.0), Some(false)));
         let m = args(find("variants").unwrap(), &w("env.fog 0.1,0.2 cols=2")).unwrap();
-        assert_eq!((m["key"].as_str(), m["values"].as_str(), m["cols"].as_f64()), (Some("env.fog"), Some("0.1,0.2"), Some(2.0)));
+        assert_eq!(
+            (m["key"].as_str(), m["values"].as_str(), m["cols"].as_f64()),
+            (Some("env.fog"), Some("0.1,0.2"), Some(2.0))
+        );
         assert!(args(c, &w("--nosuchoption 1")).is_err());
     }
 }

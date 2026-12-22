@@ -16,11 +16,15 @@ pub fn root() -> Result<PathBuf> {
         at.extend(e.parent().map(Path::to_path_buf));
     }
     for a in at {
-        if let Some(p) = a.ancestors().find(|p| p.join("shaders/common.slang").exists() || p.join("skald.pack").exists()) {
+        if let Some(p) =
+            a.ancestors().find(|p| p.join("shaders/common.slang").exists() || p.join("skald.pack").exists())
+        {
             return Ok(p.to_path_buf());
         }
     }
-    anyhow::bail!("No Skald project found. Run this command inside the project folder, the one that contains games/ and shaders/.")
+    anyhow::bail!(
+        "No Skald project found. Run this command inside the project folder, the one that contains games/ and shaders/."
+    )
 }
 
 pub fn gpu(display: Option<raw_window_handle::RawDisplayHandle>, validate: bool, root: &Path) -> Result<Arc<Gpu>> {
@@ -51,7 +55,8 @@ pub struct Slots {
 }
 impl Slots {
     pub fn update(&mut self, w: &World, r: &mut Renderer) -> Result<()> {
-        let gone: Vec<u32> = self.map.keys().copied().filter(|id| w.get(*id).is_none_or(|e| e.char.is_none())).collect();
+        let gone: Vec<u32> =
+            self.map.keys().copied().filter(|id| w.get(*id).is_none_or(|e| e.char.is_none())).collect();
         for id in gone {
             let s = self.map.remove(&id).unwrap();
             self.free.push((r.res.skinned[s as usize].mesh, s));

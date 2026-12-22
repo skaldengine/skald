@@ -317,7 +317,10 @@ impl Surface {
         let x = r.f() * self.area.last()?;
         let t = self.tris[self.area.partition_point(|a| *a < x).min(self.tris.len() - 1)];
         let (u, v) = (r.f().sqrt(), r.f());
-        Some((t[0] * (1.0 - u) + t[1] * (u * (1.0 - v)) + t[2] * (u * v), (t[1] - t[0]).cross(t[2] - t[0]).normalize_or(Vec3::Y)))
+        Some((
+            t[0] * (1.0 - u) + t[1] * (u * (1.0 - v)) + t[2] * (u * v),
+            (t[1] - t[0]).cross(t[2] - t[0]).normalize_or(Vec3::Y),
+        ))
     }
 }
 /// Abstand eines Punkts zu einer Strecke aus mehreren Stücken
@@ -355,7 +358,9 @@ impl ScatterDesc {
             let mut spot = None;
             if let Some(s) = on {
                 let Some((q, n)) = s.pick(&mut r) else { break };
-                if self.center != Vec2::ZERO && !(self.radius[0]..=self.radius[1]).contains(&q.xz().distance(self.center)) {
+                if self.center != Vec2::ZERO
+                    && !(self.radius[0]..=self.radius[1]).contains(&q.xz().distance(self.center))
+                {
                     continue;
                 }
                 (p, spot) = (q.xz(), Some((q.y, n)));
@@ -365,7 +370,8 @@ impl ScatterDesc {
                 let k = run.partition_point(|l| *l < x).clamp(1, self.along.len() - 1);
                 let (a, b) = (self.along[k - 1], self.along[k]);
                 let side = (b - a).normalize_or(Vec2::X).perp();
-                p = a.lerp(b, (x - run[k - 1]) / (run[k] - run[k - 1]).max(1e-6)) + side * (r.f() * 2.0 - 1.0) * self.radius[1];
+                p = a.lerp(b, (x - run[k - 1]) / (run[k] - run[k - 1]).max(1e-6))
+                    + side * (r.f() * 2.0 - 1.0) * self.radius[1];
                 if !(self.radius[0]..=self.radius[1]).contains(&to_line(&self.along, p)) {
                     continue;
                 }
@@ -382,7 +388,18 @@ impl ScatterDesc {
             }
             let scale = self.scale[0] + (self.scale[1] - self.scale[0]) * sc * sc;
             let g = grid(p);
-            if self.spacing > 0.0 && (-1..=1).any(|i| (-1..=1).any(|j| cells.get(&(g.0 + i, g.1 + j)).is_some_and(|c| c.iter().any(|q| out[*q as usize].pos.xz().distance(p) < self.spacing * 0.5 * (scale + out[*q as usize].scale))))) {
+            if self.spacing > 0.0
+                && (-1..=1).any(|i| {
+                    (-1..=1).any(|j| {
+                        cells.get(&(g.0 + i, g.1 + j)).is_some_and(|c| {
+                            c.iter().any(|q| {
+                                out[*q as usize].pos.xz().distance(p)
+                                    < self.spacing * 0.5 * (scale + out[*q as usize].scale)
+                            })
+                        })
+                    })
+                })
+            {
                 continue;
             }
             let ground = h.map_or((0.0, Vec3::Y), |h| (h.at(p.x, p.y), h.normal(p.x, p.y)));
@@ -396,11 +413,23 @@ impl ScatterDesc {
             }
             let lean = Quat::from_rotation_arc(Vec3::Y, Vec3::Y.lerp(n, self.align).normalize());
             let t = self.tilt.to_radians();
-            let rot = lean * Quat::from_euler(EulerRot::YXZ, yaw * std::f32::consts::TAU, (tx - 0.5) * 2.0 * t, (tz - 0.5) * 2.0 * t);
+            let rot = lean
+                * Quat::from_euler(
+                    EulerRot::YXZ,
+                    yaw * std::f32::consts::TAU,
+                    (tx - 0.5) * 2.0 * t,
+                    (tz - 0.5) * 2.0 * t,
+                );
             if self.spacing > 0.0 {
                 cells.entry(g).or_default().push(out.len() as u32);
             }
-            out.push(Placed { model: ((pick * self.models.len() as f32) as usize).min(self.models.len() - 1), pos: Vec3::new(p.x, y - self.sink * scale, p.y), rot, scale, variation: var });
+            out.push(Placed {
+                model: ((pick * self.models.len() as f32) as usize).min(self.models.len() - 1),
+                pos: Vec3::new(p.x, y - self.sink * scale, p.y),
+                rot,
+                scale,
+                variation: var,
+            });
         }
         out
     }
@@ -411,16 +440,37 @@ impl SceneDesc {
         let s: Self = a.toml(&format!("scenes/{name}.toml"))?;
         let mut seen = std::collections::BTreeSet::new();
         for (i, w) in s.water.iter().enumerate() {
-            ensure!(w.path.len() >= 2 || (w.path.is_empty() && w.size[0] > 0.0 && w.size[1] > 0.0), "scenes/{name}.toml: [[water]] no. {} needs either a path with at least two points [x, y, z, width] or a size", i + 1);
+            ensure!(
+                w.path.len() >= 2 || (w.path.is_empty() && w.size[0] > 0.0 && w.size[1] > 0.0),
+                "scenes/{name}.toml: [[water]] no. {} needs either a path with at least two points [x, y, z, width] or a size",
+                i + 1
+            );
         }
         for (i, e) in s.entity.iter().enumerate() {
-            ensure!(!e.model.is_empty() || e.character.is_some() || e.collider.is_some() || e.light.is_some() || e.fire.is_some(), "scenes/{name}.toml: [[entity]] no. {} ('{}') needs model, character, light, fire or collider", i + 1, e.name);
-            ensure!(e.name.is_empty() || seen.insert(&e.name), "scenes/{name}.toml: the name '{}' is used twice", e.name);
+            ensure!(
+                !e.model.is_empty()
+                    || e.character.is_some()
+                    || e.collider.is_some()
+                    || e.light.is_some()
+                    || e.fire.is_some(),
+                "scenes/{name}.toml: [[entity]] no. {} ('{}') needs model, character, light, fire or collider",
+                i + 1,
+                e.name
+            );
+            ensure!(
+                e.name.is_empty() || seen.insert(&e.name),
+                "scenes/{name}.toml: the name '{}' is used twice",
+                e.name
+            );
         }
         Ok(s)
     }
     pub fn models(&self) -> impl Iterator<Item = &String> {
-        self.entity.iter().map(|e| &e.model).filter(|m| !m.is_empty()).chain(self.scatter.iter().flat_map(|s| &s.models))
+        self.entity
+            .iter()
+            .map(|e| &e.model)
+            .filter(|m| !m.is_empty())
+            .chain(self.scatter.iter().flat_map(|s| &s.models))
     }
 }
 

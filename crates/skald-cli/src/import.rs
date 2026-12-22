@@ -84,7 +84,8 @@ pub fn run(root: &Path, game: &str, o: &Opts) -> Result<()> {
     ensure!(name_ok(&name), "'{name}' cannot be used as a name. Choose one with --name (a–z, digits, _ and -)");
     let list = dir.join("materials.toml");
     let old = if list.exists() { std::fs::read_to_string(&list)? } else { String::new() };
-    let known: toml::Table = toml::from_str(&old).with_context(|| format!("{} has an error, fix that first", list.display()))?;
+    let known: toml::Table =
+        toml::from_str(&old).with_context(|| format!("{} has an error, fix that first", list.display()))?;
 
     let doc = Doc::open(&o.file)?;
     if o.split {
@@ -98,7 +99,11 @@ pub fn run(root: &Path, game: &str, o: &Opts) -> Result<()> {
             let own = format!("{name}_{}", if own.is_empty() || own == name { k.to_string() } else { own });
             let mut i = convert(&doc, &name, o, Some(*n))?;
             // Mitte über den Ursprung, Unterkante auf den Boden
-            let (lo, hi) = i.mesh.vertices.iter().fold((Vec3::MAX, Vec3::MIN), |(a, b), v| (a.min(v.pos.into()), b.max(v.pos.into())));
+            let (lo, hi) = i
+                .mesh
+                .vertices
+                .iter()
+                .fold((Vec3::MAX, Vec3::MIN), |(a, b), v| (a.min(v.pos.into()), b.max(v.pos.into())));
             let mid = Vec3::new((lo.x + hi.x) * 0.5, lo.y, (lo.z + hi.z) * 0.5);
             i.mesh.vertices.iter_mut().for_each(|v| v.pos = (Vec3::from(v.pos) - mid).into());
             for s in i.sets.iter().filter(|s| !done.contains(&s.name)) {
@@ -108,7 +113,13 @@ pub fn run(root: &Path, game: &str, o: &Opts) -> Result<()> {
             add_materials(&list, &i.materials, &o.file)?;
             i.mesh.save(&dir.join("models").join(format!("{own}.skraw")))?;
             let s = hi - lo;
-            println!("  Model      models/{own}.skraw  {} triangles, {:.2} × {:.2} × {:.2} m", i.mesh.tri_material.len(), s.x, s.y, s.z);
+            println!(
+                "  Model      models/{own}.skraw  {} triangles, {:.2} × {:.2} × {:.2} m",
+                i.mesh.tri_material.len(),
+                s.x,
+                s.y,
+                s.z
+            );
             names.push(own);
         }
         ensure!(!names.is_empty(), "The file contains no objects");
@@ -124,22 +135,40 @@ pub fn run(root: &Path, game: &str, o: &Opts) -> Result<()> {
     }
     add_materials(&list, &i.materials, &o.file)?;
     println!("  Materials  {}", i.mesh.materials.join(", "));
-    let (lo, hi) = i.mesh.vertices.iter().fold((Vec3::MAX, Vec3::MIN), |(a, b), v| (a.min(v.pos.into()), b.max(v.pos.into())));
+    let (lo, hi) =
+        i.mesh.vertices.iter().fold((Vec3::MAX, Vec3::MIN), |(a, b), v| (a.min(v.pos.into()), b.max(v.pos.into())));
     let s = hi - lo;
     i.mesh.save(&dir.join("models").join(format!("{name}.skraw")))?;
-    println!("  Model      models/{name}.skraw  {} triangles, {:.2} × {:.2} × {:.2} m (width, height, depth){}", i.mesh.tri_material.len(), s.x, s.y, s.z, if i.mesh.bones.is_empty() { String::new() } else { format!(", {} bones", i.mesh.bones.len()) });
+    println!(
+        "  Model      models/{name}.skraw  {} triangles, {:.2} × {:.2} × {:.2} m (width, height, depth){}",
+        i.mesh.tri_material.len(),
+        s.x,
+        s.y,
+        s.z,
+        if i.mesh.bones.is_empty() { String::new() } else { format!(", {} bones", i.mesh.bones.len()) }
+    );
     if s.max_element() > 200.0 || s.max_element() < 0.02 {
-        i.notes.insert(format!("The model is {:.3} m large. If the unit is wrong, import again with --scale", s.max_element()));
+        i.notes.insert(format!(
+            "The model is {:.3} m large. If the unit is wrong, import again with --scale",
+            s.max_element()
+        ));
     }
     let clips: Vec<&str> = doc.list("animations").iter().map(|a| a["name"].as_str().unwrap_or("unnamed")).collect();
     if !clips.is_empty() {
-        i.notes.insert(format!("Animation clips are not imported ({}). anims/*.toml describes targets for hands and feet, not bone curves", clips.join(", ")));
+        i.notes.insert(format!(
+            "Animation clips are not imported ({}). anims/*.toml describes targets for hands and feet, not bone curves",
+            clips.join(", ")
+        ));
     }
     if i.human {
         // Gehen und Stehen rechnet die Engine, dafür genügt eine Grundhaltung
         let u = hi.y / 1.8;
-        let ch = include_str!("../template/character.toml").replace("\"wanderer\"", &format!("\"{name}\"")).replace("anims/wanderer", &format!("anims/{name}"));
-        let ch = ch.replace("radius = 0.30", &format!("radius = {:.2}", 0.3 * u)).replace("height = 1.8", &format!("height = {:.2}", hi.y));
+        let ch = include_str!("../template/character.toml")
+            .replace("\"wanderer\"", &format!("\"{name}\""))
+            .replace("anims/wanderer", &format!("anims/{name}"));
+        let ch = ch
+            .replace("radius = 0.30", &format!("radius = {:.2}", 0.3 * u))
+            .replace("height = 1.8", &format!("height = {:.2}", hi.y));
         for (d, t) in [("characters", ch), ("anims", include_str!("../template/anims.toml").into())] {
             let p = dir.join(d).join(format!("{name}.toml"));
             if !p.exists() {
@@ -151,7 +180,9 @@ pub fn run(root: &Path, game: &str, o: &Opts) -> Result<()> {
     }
     i.notes.iter().for_each(|n| println!("  Note: {n}"));
     let kind = if i.human { "character" } else { "model" };
-    println!("Done, the files are in games/{game}/. Add this to a scene:\n[[entity]]\nname = \"{name}\"\n{kind} = \"{name}\"\npos = [0, 0, 0]");
+    println!(
+        "Done, the files are in games/{game}/. Add this to a scene:\n[[entity]]\nname = \"{name}\"\n{kind} = \"{name}\"\npos = [0, 0, 0]"
+    );
     Ok(())
 }
 
@@ -200,7 +231,8 @@ fn limb(name: &str) -> Option<&'static str> {
         match w.as_str() {
             "l" | "left" => side = Some(0),
             "r" | "right" => side = Some(1),
-            "mixamorig" | "bip" | "j" | "def" | "cc" | "base" | "bone" | "armature" | "valvebiped" | "rig" | "character" | "b" | "c" | "jnt" | "joint" | "skeleton" | "torso" => {}
+            "mixamorig" | "bip" | "j" | "def" | "cc" | "base" | "bone" | "armature" | "valvebiped" | "rig"
+            | "character" | "b" | "c" | "jnt" | "joint" | "skeleton" | "torso" => {}
             _ => core += &w,
         }
     }
@@ -235,13 +267,20 @@ fn human(j: &mut Vec<Joint>) -> Option<Vec<usize>> {
         v
     };
     // Glieder müssen aneinander hängen, sonst waren die Namen Zufall
-    for c in [["arm_l", "fore_l", "hand_l"], ["arm_r", "fore_r", "hand_r"], ["leg_l", "shin_l", "foot_l"], ["leg_r", "shin_r", "foot_r"]] {
+    for c in [
+        ["arm_l", "fore_l", "hand_l"],
+        ["arm_r", "fore_r", "hand_r"],
+        ["leg_l", "shin_l", "foot_l"],
+        ["leg_r", "shin_r", "foot_r"],
+    ] {
         let [a, b, c] = c.map(|n| at.get(n).copied());
         if !(up(c?).contains(&b?) && up(b?).contains(&a?)) {
             return None;
         }
     }
-    at.retain(|n, i| !n.starts_with("toe") || up(*i).iter().any(|k| limb(&j[*k].name).is_some_and(|l| l.starts_with("foot"))));
+    at.retain(|n, i| {
+        !n.starts_with("toe") || up(*i).iter().any(|k| limb(&j[*k].name).is_some_and(|l| l.starts_with("foot")))
+    });
     let common = |a: usize, b: usize| {
         let u = up(b);
         up(a).into_iter().find(|i| u.contains(i))
@@ -260,8 +299,16 @@ fn human(j: &mut Vec<Joint>) -> Option<Vec<usize>> {
     set.extend([(hips, "hips".into()), (chest, "chest".into())]);
     // Zwischenstücke: (Name, Kind, Eltern, wie weit vom Eltern zum Kind)
     let mut add: Vec<(String, usize, usize, f32)> = vec![];
-    if c > 1 { set.push((line[1], "spine".into())) } else { add.push(("spine".into(), chest, hips, 0.5)) }
-    if line.len() > c + 2 { set.push((line[c + 1], "neck".into())) } else { add.push(("neck".into(), head, chest, 0.75)) }
+    if c > 1 {
+        set.push((line[1], "spine".into()))
+    } else {
+        add.push(("spine".into(), chest, hips, 0.5))
+    }
+    if line.len() > c + 2 {
+        set.push((line[c + 1], "neck".into()))
+    } else {
+        add.push(("neck".into(), head, chest, 0.75))
+    }
     for (cl, arm) in [("clav_l", "arm_l"), ("clav_r", "arm_r")] {
         let p = up(at[arm]);
         if p[1] == chest { add.push((cl.into(), p[0], chest, 0.35)) } else { set.push((p[1], cl.into())) }
@@ -281,7 +328,11 @@ fn human(j: &mut Vec<Joint>) -> Option<Vec<usize>> {
     // Ergänzte stehen am Ende, Eltern müssen aber vor Kindern stehen
     let mut order: Vec<usize> = vec![];
     while order.len() < j.len() {
-        order.extend((0..j.len()).filter(|i| !order.contains(i) && (j[*i].parent < 0 || order.contains(&(j[*i].parent as usize)))).collect::<Vec<_>>());
+        order.extend(
+            (0..j.len())
+                .filter(|i| !order.contains(i) && (j[*i].parent < 0 || order.contains(&(j[*i].parent as usize))))
+                .collect::<Vec<_>>(),
+        );
     }
     let new: Vec<usize> = (0..j.len()).map(|i| order.iter().position(|o| *o == i).unwrap()).collect();
     let mut old: Vec<Option<Joint>> = std::mem::take(j).into_iter().map(Some).collect();
@@ -300,7 +351,12 @@ fn convert(doc: &Doc, name: &str, o: &Opts, only: Option<usize>) -> Result<Impor
     let stelle: HashMap<usize, usize> = nodes.iter().enumerate().map(|(k, n)| (n.index, k)).collect();
     for s in nodes.iter().filter(|n| n.mesh.is_some()).filter_map(|n| n.skin) {
         let x = &doc.list("skins").get(s).context("the skin is missing in the file")?;
-        let ids: Vec<usize> = x["joints"].as_array().context("the skin has no joints")?.iter().map(|j| index(j).and_then(|j| stelle.get(&j).copied()).context("a joint is not part of the scene")).collect::<Result<_>>()?;
+        let ids: Vec<usize> = x["joints"]
+            .as_array()
+            .context("the skin has no joints")?
+            .iter()
+            .map(|j| index(j).and_then(|j| stelle.get(&j).copied()).context("a joint is not part of the scene"))
+            .collect::<Result<_>>()?;
         let inv = match index(&x["inverseBindMatrices"]) {
             Some(a) => doc.vecs::<16>(a)?.iter().map(Mat4::from_cols_array).collect(),
             None => vec![Mat4::IDENTITY; ids.len()],
@@ -327,25 +383,38 @@ fn convert(doc: &Doc, name: &str, o: &Opts, only: Option<usize>) -> Result<Impor
         };
         for n in &used {
             bone.insert(*n, joints.len());
-            joints.push(Joint { name: nodes[*n].name.clone(), parent: above(*n).map_or(-1, |p| bone[&p] as i32), pos: place(&nodes[*n].global) });
+            joints.push(Joint {
+                name: nodes[*n].name.clone(),
+                parent: above(*n).map_or(-1, |p| bone[&p] as i32),
+                pos: place(&nodes[*n].global),
+            });
         }
         if let Some(new) = human(&mut joints) {
             is_human = true;
             bone.values_mut().for_each(|b| *b = new[*b]);
             // Links ist von vorne gesehen −x. Stimmt das nicht, schaut die Figur in der Datei nach hinten
-            let x = |n: &str| (Mat4::from_rotation_y(turn.to_radians()) * joints.iter().find(|j| j.name == n).unwrap().pos.extend(1.0)).x;
+            let x = |n: &str| {
+                (Mat4::from_rotation_y(turn.to_radians())
+                    * joints.iter().find(|j| j.name == n).unwrap().pos.extend(1.0))
+                .x
+            };
             if o.turn.is_none() && x("arm_l") > x("arm_r") {
                 turn = 0.0;
             }
         } else {
             let mut seen = BTreeSet::new();
             for (i, j) in joints.iter_mut().enumerate() {
-                j.name = Some(slug(&j.name)).filter(|n| !n.is_empty() && !seen.contains(n)).unwrap_or(format!("bone_{i}"));
+                j.name =
+                    Some(slug(&j.name)).filter(|n| !n.is_empty() && !seen.contains(n)).unwrap_or(format!("bone_{i}"));
                 seen.insert(j.name.clone());
             }
             notes.insert("The skeleton is not human: it only moves as a bone chain (`body` in characters/*.toml). For an object that does not move, use --static".into());
         }
-        ensure!(joints.len() <= 256, "{} bones are too many, the limit is 256. --static imports the model without its skeleton", joints.len());
+        ensure!(
+            joints.len() <= 256,
+            "{} bones are too many, the limit is 256. --static imports the model without its skeleton",
+            joints.len()
+        );
     }
     let base = base(turn);
 
@@ -354,7 +423,8 @@ fn convert(doc: &Doc, name: &str, o: &Opts, only: Option<usize>) -> Result<Impor
     let mut tint: Vec<(Option<usize>, Vec3)> = vec![];
     for (at, n) in nodes.iter().enumerate() {
         if !doc.list("nodes")[n.index]["extensions"]["EXT_mesh_gpu_instancing"].is_null() {
-            notes.insert("Instancing (EXT_mesh_gpu_instancing) is ignored. Use [[scatter]] in the scene instead".into());
+            notes
+                .insert("Instancing (EXT_mesh_gpu_instancing) is ignored. Use [[scatter]] in the scene instead".into());
         }
         let Some(mesh) = n.mesh.filter(|_| only.is_none_or(|k| k == at)) else { continue };
         let mesh = doc.list("meshes").get(mesh).context("a mesh is missing in the file")?;
@@ -365,7 +435,16 @@ fn convert(doc: &Doc, name: &str, o: &Opts, only: Option<usize>) -> Result<Impor
         }
         let hold = hold.map_or(0, |h| bone[&h] as u8);
         for p in mesh["primitives"].as_array().map_or(&[][..], |a| a) {
-            let part = Part { doc, nodes: &nodes, node: n, skin: n.skin.and_then(|s| skins.get(&s)), base, bone: &bone, hold, masks: o.masks };
+            let part = Part {
+                doc,
+                nodes: &nodes,
+                node: n,
+                skin: n.skin.and_then(|s| skins.get(&s)),
+                base,
+                bone: &bone,
+                hold,
+                masks: o.masks,
+            };
             part.add(p, &mut m, &mut tint, &mut notes)?;
         }
     }
@@ -382,7 +461,15 @@ fn convert(doc: &Doc, name: &str, o: &Opts, only: Option<usize>) -> Result<Impor
     } else {
         joints.iter_mut().for_each(|j| j.pos = base.transform_point3(j.pos));
     }
-    m.bones = joints.iter().map(|j| Bone { name: j.name.clone(), parent: j.parent, pos: j.pos - if j.parent >= 0 { joints[j.parent as usize].pos } else { Vec3::ZERO }, rot: Quat::IDENTITY }).collect();
+    m.bones = joints
+        .iter()
+        .map(|j| Bone {
+            name: j.name.clone(),
+            parent: j.parent,
+            pos: j.pos - if j.parent >= 0 { joints[j.parent as usize].pos } else { Vec3::ZERO },
+            rot: Quat::IDENTITY,
+        })
+        .collect();
 
     // Pflanzen wiegen sich von selbst: Ausschlag wächst mit der Höhe
     if doc.list("materials").iter().any(|m| cut(doc, m)) && m.bones.is_empty() {
@@ -405,9 +492,20 @@ fn convert(doc: &Doc, name: &str, o: &Opts, only: Option<usize>) -> Result<Impor
         mine.iter().zip(which).for_each(|(k, w)| pick[*k] = w);
         let src = mat.and_then(|k| doc.list("materials").get(k)).unwrap_or(&Value::Null);
         let own = slug(src["name"].as_str().unwrap_or(""));
-        let own = if order.len() == 1 || own == name { name.to_string() } else if own.is_empty() { format!("{name}_{}", mat.map_or("none".into(), |m| m.to_string())) } else if own.starts_with(&format!("{name}_")) { own } else { format!("{name}_{own}") };
+        let own = if order.len() == 1 || own == name {
+            name.to_string()
+        } else if own.is_empty() {
+            format!("{name}_{}", mat.map_or("none".into(), |m| m.to_string()))
+        } else if own.starts_with(&format!("{name}_")) {
+            own
+        } else {
+            format!("{name}_{own}")
+        };
         let free = |n: String, taken: &mut BTreeSet<String>| {
-            let r = (1..).map(|k| if k == 1 { n.clone() } else { format!("{n}_{k}") }).find(|n| !taken.contains(n)).unwrap();
+            let r = (1..)
+                .map(|k| if k == 1 { n.clone() } else { format!("{n}_{k}") })
+                .find(|n| !taken.contains(n))
+                .unwrap();
             taken.insert(r.clone());
             r
         };
@@ -419,7 +517,8 @@ fn convert(doc: &Doc, name: &str, o: &Opts, only: Option<usize>) -> Result<Impor
             to.insert((*mat, k), i.mesh.material(&n));
         }
         if colors.len() > 1 {
-            i.notes.insert(format!("The vertex colours of '{own}' became {} materials with their own tint", colors.len()));
+            i.notes
+                .insert(format!("The vertex colours of '{own}' became {} materials with their own tint", colors.len()));
         }
     }
     i.mesh.tri_material = tint.iter().zip(&pick).map(|(t, p)| to[&(t.0, *p)]).collect();
@@ -466,7 +565,13 @@ struct Part<'a> {
     masks: bool,
 }
 impl Part<'_> {
-    fn add(&self, p: &Value, m: &mut RawMesh, tint: &mut Vec<(Option<usize>, Vec3)>, notes: &mut BTreeSet<String>) -> Result<()> {
+    fn add(
+        &self,
+        p: &Value,
+        m: &mut RawMesh,
+        tint: &mut Vec<(Option<usize>, Vec3)>,
+        notes: &mut BTreeSet<String>,
+    ) -> Result<()> {
         let at = &p["attributes"];
         if !p["targets"].is_null() {
             notes.insert("Morph targets are not supported, the base shape is used".into());
@@ -480,7 +585,11 @@ impl Part<'_> {
         ensure!(idx.iter().all(|i| (*i as usize) < n), "an index points outside the mesh");
         let mut idx: Vec<u32> = match index(&p["mode"]).unwrap_or(4) {
             4 => idx[..idx.len() / 3 * 3].to_vec(),
-            5 => idx.windows(3).enumerate().flat_map(|(k, w)| if k % 2 == 0 { [w[0], w[1], w[2]] } else { [w[1], w[0], w[2]] }).collect(),
+            5 => idx
+                .windows(3)
+                .enumerate()
+                .flat_map(|(k, w)| if k % 2 == 0 { [w[0], w[1], w[2]] } else { [w[1], w[0], w[2]] })
+                .collect(),
             6 => idx.get(1..).unwrap_or(&[]).windows(2).flat_map(|w| [w[0], w[1], idx[0]]).collect(),
             _ => {
                 notes.insert("Points and lines are ignored".into());
@@ -493,17 +602,25 @@ impl Part<'_> {
             ensure!(r.1.len() >= r.0 * n, "{k} has too few values");
             Ok(Some(r))
         };
-        let vec = |f: &Option<(usize, Vec<f64>)>, i: usize| f.as_ref().map(|(w, v)| Vec3::from(std::array::from_fn(|k| if k < *w { v[i * w + k] as f32 } else { 0.0 })));
+        let vec = |f: &Option<(usize, Vec<f64>)>, i: usize| {
+            f.as_ref().map(|(w, v)| Vec3::from(std::array::from_fn(|k| if k < *w { v[i * w + k] as f32 } else { 0.0 })))
+        };
 
         // Lage jeder Ecke: vom Knoten oder aus den Gelenken in ihrer Haltung
         let still = self.base * self.node.global;
         let mut place = vec![still; n];
-        let mut skin = vec![Skin { joints: [self.hold, 0, 0, 0], weights: [255, 0, 0, 0] }; if self.bone.is_empty() { 0 } else { n }];
+        let mut skin = vec![
+            Skin { joints: [self.hold, 0, 0, 0], weights: [255, 0, 0, 0] };
+            if self.bone.is_empty() { 0 } else { n }
+        ];
         if let Some((ids, inv)) = self.skin {
             let mats: Vec<Mat4> = ids.iter().zip(inv).map(|(j, i)| self.base * self.nodes[*j].global * *i).collect();
             let mut w: Vec<Vec<(usize, f32)>> = vec![vec![]; n];
             for s in 0..4 {
-                let (Some((jn, j)), Some((wn, v))) = (read(&format!("JOINTS_{s}"))?, read(&format!("WEIGHTS_{s}"))?) else { break };
+                let (Some((jn, j)), Some((wn, v))) = (read(&format!("JOINTS_{s}"))?, read(&format!("WEIGHTS_{s}"))?)
+                else {
+                    break;
+                };
                 ensure!(jn == 4 && wn == 4, "Every vertex needs four joints");
                 for i in 0..n * 4 {
                     ensure!((j[i] as usize) < ids.len(), "a joint points outside the skin");
@@ -532,7 +649,10 @@ impl Part<'_> {
         let mut color = vec![[255, 0, 128, 0]; n];
         let mut tones = vec![Vec3::ONE; idx.len() / 3];
         if let (true, Some((w, v))) = (self.masks, &col) {
-            color.iter_mut().zip(v.chunks_exact(*w)).for_each(|(c, v)| c.iter_mut().zip(v).for_each(|(c, v)| *c = (v * 255.0).round() as u8));
+            color
+                .iter_mut()
+                .zip(v.chunks_exact(*w))
+                .for_each(|(c, v)| c.iter_mut().zip(v).for_each(|(c, v)| *c = (v * 255.0).round() as u8));
         } else if col.is_some() && n > 0 {
             let c: Vec<Vec3> = (0..n).map(|i| vec(&col, i).unwrap()).collect();
             let top = c.iter().map(|c| c.max_element()).fold(0.0, f32::max);
@@ -543,12 +663,18 @@ impl Part<'_> {
                 color.iter_mut().zip(&c).for_each(|(o, c)| o[0] = (c.x / top * 255.0).round() as u8);
                 notes.insert("Grey vertex colours are used as occlusion".into());
             } else {
-                tones.iter_mut().zip(idx.chunks_exact(3)).for_each(|(o, t)| *o = t.iter().map(|i| c[*i as usize]).sum::<Vec3>() / 3.0);
+                tones
+                    .iter_mut()
+                    .zip(idx.chunks_exact(3))
+                    .for_each(|(o, t)| *o = t.iter().map(|i| c[*i as usize]).sum::<Vec3>() / 3.0);
             }
         }
 
         let mat = index(&p["material"]);
-        let (set, by) = textures(mat.and_then(|k| self.doc.list("materials").get(k)).unwrap_or(&Value::Null)).into_iter().find(|t| !t.is_null()).map_or((0, [0.0, 0.0, 0.0, 1.0, 1.0]), uv_of);
+        let (set, by) = textures(mat.and_then(|k| self.doc.list("materials").get(k)).unwrap_or(&Value::Null))
+            .into_iter()
+            .find(|t| !t.is_null())
+            .map_or((0, [0.0, 0.0, 0.0, 1.0, 1.0]), uv_of);
         let uv = read(&format!("TEXCOORD_{set}"))?;
         let (sin, cos) = by[2].sin_cos();
         let (nrm, tan) = (read("NORMAL")?, read("TANGENT")?.filter(|t| t.0 == 4));
@@ -558,15 +684,25 @@ impl Part<'_> {
                 let turn = Mat3::from_mat4(place[i]);
                 Vertex {
                     pos: place[i].transform_point3(pos[i].into()).into(),
-                    normal: pack_normal((turn.inverse().transpose() * vec(&nrm, i).unwrap_or(Vec3::Y)).normalize_or(Vec3::Y)),
+                    normal: pack_normal(
+                        (turn.inverse().transpose() * vec(&nrm, i).unwrap_or(Vec3::Y)).normalize_or(Vec3::Y),
+                    ),
                     // Skald zählt die zweite Richtung mit dem Bild nach unten, glTF nach oben: Vorzeichen dreht sich um
-                    tangent: tan.as_ref().map_or(0, |(_, t)| pack_tangent((turn * vec(&tan, i).unwrap()).normalize_or(Vec3::X), if mirror { 1.0 } else { -1.0 } * t[i * 4 + 3] as f32)),
+                    tangent: tan.as_ref().map_or(0, |(_, t)| {
+                        pack_tangent(
+                            (turn * vec(&tan, i).unwrap()).normalize_or(Vec3::X),
+                            if mirror { 1.0 } else { -1.0 } * t[i * 4 + 3] as f32,
+                        )
+                    }),
                     uv: [cos * q.x + sin * q.y + by[0], cos * q.y - sin * q.x + by[1]],
                     color: color[i],
                 }
             })
             .collect();
-        ensure!(v.iter().all(|v| v.pos.iter().chain(&v.uv).all(|x| x.is_finite())), "the mesh contains invalid numbers (NaN)");
+        ensure!(
+            v.iter().all(|v| v.pos.iter().chain(&v.uv).all(|x| x.is_finite())),
+            "the mesh contains invalid numbers (NaN)"
+        );
         if nrm.is_none() {
             // Ohne Normalen ist jedes Dreieck flach
             v = idx.iter().map(|i| v[*i as usize]).collect();
@@ -603,7 +739,11 @@ fn tangents(v: &mut Vec<Vertex>, skin: &mut Vec<Skin>, idx: &mut [u32]) {
         let det = d1.perp_dot(d2);
         let side = (det < 0.0) as usize;
         let area = e1.cross(e2).length();
-        let (a, b) = if det.abs() > 1e-16 { ((e1 * d2.y - e2 * d1.y) / det, (e2 * d1.x - e1 * d2.x) / det) } else { (Vec3::ZERO, Vec3::ZERO) };
+        let (a, b) = if det.abs() > 1e-16 {
+            ((e1 * d2.y - e2 * d1.y) / det, (e2 * d1.x - e1 * d2.x) / det)
+        } else {
+            (Vec3::ZERO, Vec3::ZERO)
+        };
         for i in t {
             let k = &mut twin[*i as usize];
             if k[side] == u32::MAX {
@@ -634,7 +774,11 @@ fn tangents(v: &mut Vec<Vertex>, skin: &mut Vec<Skin>, idx: &mut [u32]) {
 /// Texturverweise eines Materials: Farbe, Normale, Rauheit und Metall, Verdeckung, Leuchten
 fn textures(m: &Value) -> [&Value; 5] {
     let p = &m["pbrMetallicRoughness"];
-    let base = if p["baseColorTexture"].is_null() { &m["extensions"]["KHR_materials_pbrSpecularGlossiness"]["diffuseTexture"] } else { &p["baseColorTexture"] };
+    let base = if p["baseColorTexture"].is_null() {
+        &m["extensions"]["KHR_materials_pbrSpecularGlossiness"]["diffuseTexture"]
+    } else {
+        &p["baseColorTexture"]
+    };
     [base, &m["normalTexture"], &p["metallicRoughnessTexture"], &m["occlusionTexture"], &m["emissiveTexture"]]
 }
 /// UV-Satz und seine Verschiebung, Drehung, Streckung
@@ -662,7 +806,8 @@ fn material(doc: &Doc, src: &Value, name: &str, i: &mut Import) -> Result<(Vec3,
         None if src.is_null() => (0.8, 0.0),
         None => (float(&p["roughnessFactor"], 1.0), float(&p["metallicFactor"], 1.0)),
     };
-    let glow = Vec3::from(floats::<3>(&src["emissiveFactor"], [0.0; 3])) * float(&ext["KHR_materials_emissive_strength"]["emissiveStrength"], 1.0);
+    let glow = Vec3::from(floats::<3>(&src["emissiveFactor"], [0.0; 3]))
+        * float(&ext["KHR_materials_emissive_strength"]["emissiveStrength"], 1.0);
     let info = textures(src);
     let first = info.iter().find(|t| !t.is_null()).map(|t| uv_of(t));
     let mut tex = [None; 5];
@@ -670,7 +815,10 @@ fn material(doc: &Doc, src: &Value, name: &str, i: &mut Import) -> Result<(Vec3,
         if Some(uv_of(t)) == first {
             tex[k] = index(&t["index"]);
         } else {
-            i.notes.insert(format!("Material '{name}': {} uses different UVs and is left out", ["colour", "normal", "roughness", "occlusion", "emission"][k]));
+            i.notes.insert(format!(
+                "Material '{name}': {} uses different UVs and is left out",
+                ["colour", "normal", "roughness", "occlusion", "emission"][k]
+            ));
         }
     }
     let occlusion = if tex[3].is_some() { float(&info[3]["strength"], 1.0) } else { 1.0 };
@@ -684,7 +832,12 @@ fn material(doc: &Doc, src: &Value, name: &str, i: &mut Import) -> Result<(Vec3,
             n
         }
     };
-    let mut t = format!("a = {{ set = \"{set}\", size = 1, uv = true, tint = TINT, rough = {}, metal = {}, bump = {} }}\nwear = 0\n", num(rough), num(metal), num(float(&info[1]["scale"], 1.0)));
+    let mut t = format!(
+        "a = {{ set = \"{set}\", size = 1, uv = true, tint = TINT, rough = {}, metal = {}, bump = {} }}\nwear = 0\n",
+        num(rough),
+        num(metal),
+        num(float(&info[1]["scale"], 1.0))
+    );
     if leaf {
         t += "cutout = true\nsss = 0.6\n";
     } else if src["doubleSided"].as_bool().unwrap_or(false) {
@@ -692,13 +845,26 @@ fn material(doc: &Doc, src: &Value, name: &str, i: &mut Import) -> Result<(Vec3,
     }
     if glow != Vec3::ZERO {
         let c = tex[4].map(|x| anyhow::Ok(shine(&doc.image(x)?))).transpose()?.map_or(Vec3::ONE, |(c, _)| c);
-        write!(t, "emissive = {}\n{}", list(&(glow * c).to_array()), if tex[4].is_some() { "glow_mask = 1\n" } else { "" })?;
+        write!(
+            t,
+            "emissive = {}\n{}",
+            list(&(glow * c).to_array()),
+            if tex[4].is_some() { "glow_mask = 1\n" } else { "" }
+        )?;
         i.notes.insert(format!("Material '{name}' only glows if its entity has `glow = 1` in the scene"));
     }
     if let Some(a @ ("MASK" | "BLEND")) = src["alphaMode"].as_str().filter(|_| !leaf) {
-        i.notes.insert(format!("Material '{name}' is {}, Skald draws it opaque", if a == "MASK" { "cut out" } else { "transparent" }));
+        i.notes.insert(format!(
+            "Material '{name}' is {}, Skald draws it opaque",
+            if a == "MASK" { "cut out" } else { "transparent" }
+        ));
     }
-    let lost: Vec<&str> = ext.as_object().map_or(vec![], |o| o.keys().map(|k| k.trim_start_matches("KHR_materials_")).filter(|k| !["emissive_strength", "pbrSpecularGlossiness", "ior", "specular", "unlit"].contains(k)).collect());
+    let lost: Vec<&str> = ext.as_object().map_or(vec![], |o| {
+        o.keys()
+            .map(|k| k.trim_start_matches("KHR_materials_"))
+            .filter(|k| !["emissive_strength", "pbrSpecularGlossiness", "ior", "specular", "unlit"].contains(k))
+            .collect()
+    });
     if !lost.is_empty() {
         i.notes.insert(format!("Material '{name}': {} is not supported by Skald", lost.join(", ")));
     }
@@ -706,7 +872,10 @@ fn material(doc: &Doc, src: &Value, name: &str, i: &mut Import) -> Result<(Vec3,
 }
 /// Ausgeschnittene Form: das Material will Transparenz und sein Farbbild hat wirklich durchsichtige Stellen
 fn cut(doc: &Doc, m: &Value) -> bool {
-    matches!(m["alphaMode"].as_str(), Some("MASK" | "BLEND")) && index(&textures(m)[0]["index"]).and_then(|t| doc.image(t).ok()).is_some_and(|i| i.pixels().step_by(37).any(|p| p[3] < 60))
+    matches!(m["alphaMode"].as_str(), Some("MASK" | "BLEND"))
+        && index(&textures(m)[0]["index"])
+            .and_then(|t| doc.image(t).ok())
+            .is_some_and(|i| i.pixels().step_by(37).any(|p| p[3] < 60))
 }
 /// Leuchtbild: gemeinsame Farbe (heller Punkt = volle Stärke) und größter Wert. Die Engine kennt nur eine Maske je Bild.
 fn shine(img: &RgbaImage) -> (Vec3, f32) {
@@ -724,7 +893,9 @@ fn glowing(p: &image::Rgba<u8>) -> Vec3 {
 
 /// Bilder auf eine gemeinsame Zweierpotenz bringen und in Skalds Aufteilung schreiben
 fn write_set(doc: &Doc, s: &Set, dir: &Path) -> Result<String> {
-    if s.name == "plain_white" && ["base", "norm", "orm", "height"].iter().all(|k| dir.join(format!("plain_white_{k}.png")).exists()) {
+    if s.name == "plain_white"
+        && ["base", "norm", "orm", "height"].iter().all(|k| dir.join(format!("plain_white_{k}.png")).exists())
+    {
         return Ok("exists already".into());
     }
     let mut img = [const { None }; 5];
@@ -737,8 +908,12 @@ fn write_set(doc: &Doc, s: &Set, dir: &Path) -> Result<String> {
     };
     let (w, h) = img.iter().flatten().fold((1, 1), |(w, h), i: &RgbaImage| (w.max(i.width()), h.max(i.height())));
     let (w, h) = (near(w), near(h));
-    let img = img.map(|i: Option<RgbaImage>| i.map(|i| if i.dimensions() == (w, h) { i } else { imageops::resize(&i, w, h, imageops::FilterType::Triangle) }));
-    let px = |k: usize, or: [u8; 3]| -> Vec<[u8; 3]> { img[k].as_ref().map_or(vec![or; (w * h) as usize], |i| i.pixels().map(|p| [p[0], p[1], p[2]]).collect()) };
+    let img = img.map(|i: Option<RgbaImage>| {
+        i.map(|i| if i.dimensions() == (w, h) { i } else { imageops::resize(&i, w, h, imageops::FilterType::Triangle) })
+    });
+    let px = |k: usize, or: [u8; 3]| -> Vec<[u8; 3]> {
+        img[k].as_ref().map_or(vec![or; (w * h) as usize], |i| i.pixels().map(|p| [p[0], p[1], p[2]]).collect())
+    };
     let save = |k: &str, ch: u8, v: Vec<u8>| save_png(&dir.join(format!("{}_{k}.png", s.name)), w, h, ch, &v);
     save("base", 3, px(0, [255; 3]).concat())?;
     save("norm", 3, px(1, [128, 127, 255]).iter().flat_map(|p| [p[0], 255 - p[1], p[2]]).collect())?;
@@ -803,7 +978,8 @@ mod tests {
             j["asset"] = json!({"version": "2.0"});
             j["buffers"] = json!([{"byteLength": self.bin.len()}]);
             j["textures"] = (0..self.images.len()).map(|i| json!({"source": i})).collect();
-            (j["bufferViews"], j["accessors"], j["images"]) = (self.views.into(), self.fields.into(), self.images.into());
+            (j["bufferViews"], j["accessors"], j["images"]) =
+                (self.views.into(), self.fields.into(), self.images.into());
             let mut j = serde_json::to_vec(&j).unwrap();
             j.resize(j.len().next_multiple_of(4), b' ');
             let mut b = b"glTF\x02\0\0\0".to_vec();
@@ -885,14 +1061,20 @@ mod tests {
         let t: toml::Table = std::fs::read_to_string(game.join("materials.toml")).unwrap().parse().unwrap();
         assert_eq!(t.keys().collect::<Vec<_>>(), ["alt", "mein_ding"], "a second import must not add anything twice");
         let d: skald_render::MaterialDesc = t["mein_ding"].clone().try_into().unwrap();
-        assert_eq!((d.a.set.as_str(), d.a.uv, d.a.tint, d.a.rough, d.a.metal, d.a.bump), ("mein_ding", true, [0.5, 1.0, 1.0], 0.7, 0.25, 0.8));
+        assert_eq!(
+            (d.a.set.as_str(), d.a.uv, d.a.tint, d.a.rough, d.a.metal, d.a.bump),
+            ("mein_ding", true, [0.5, 1.0, 1.0], 0.7, 0.25, 0.8)
+        );
         assert_eq!((d.two_sided, d.emissive, d.glow_mask), (true, [0.0, 3.0, 0.0], 1.0));
         let px = |k: &str| {
             let i = image::open(game.join(format!("textures/mein_ding_{k}.png"))).unwrap().into_rgb8();
             assert_eq!(i.dimensions(), (16, 16), "power of two");
             i.get_pixel(7, 9).0
         };
-        assert_eq!((px("base"), px("norm"), px("orm"), px("mask")), ([200, 100, 50], [128, 55, 230], [178, 60, 90], [255; 3]));
+        assert_eq!(
+            (px("base"), px("norm"), px("orm"), px("mask")),
+            ([200, 100, 50], [128, 55, 230], [178, 60, 90], [255; 3])
+        );
         skald_asset::cook_set(&game.join("textures"), "mein_ding").unwrap();
         let m = RawMesh::load(&game.join("models/mein_ding.skraw")).unwrap();
         assert_eq!((m.tri_material.len(), m.cook(&[]).unwrap().info.materials), (2, vec!["mein_ding".to_string()]));
@@ -916,24 +1098,44 @@ mod tests {
             let mut g = Glb::default();
             let mut p = quad(&mut g, false);
             p["attributes"]["COLOR_0"] = g.floats("VEC4", 4, c).into();
-            load(&g.build(json!({"materials": [{}], "meshes": [{"primitives": [p]}], "nodes": [{"mesh": 0}]})), &Opts { masks, ..opts() }).unwrap()
+            load(
+                &g.build(json!({"materials": [{}], "meshes": [{"primitives": [p]}], "nodes": [{"mesh": 0}]})),
+                &Opts { masks, ..opts() },
+            )
+            .unwrap()
         };
-        let grey = colors(&[[1.0, 1.0, 1.0, 1.0], [0.5, 0.5, 0.5, 1.0], [1.0, 1.0, 1.0, 1.0], [1.0, 1.0, 1.0, 1.0]].concat(), false);
+        let grey = colors(
+            &[[1.0, 1.0, 1.0, 1.0], [0.5, 0.5, 0.5, 1.0], [1.0, 1.0, 1.0, 1.0], [1.0, 1.0, 1.0, 1.0]].concat(),
+            false,
+        );
         assert_eq!((grey.materials.len(), grey.mesh.vertices[1].color), (1, [128, 0, 128, 0]));
         let red = colors(&[[1.0, 0.0, 0.0, 1.0]; 4].concat(), false);
         assert!(red.materials.len() == 1 && red.materials[0].1.contains("tint = [1, 0, 0]"), "{}", red.materials[0].1);
         let mask = colors(&[[1.0, 0.0, 0.2, 0.4]; 4].concat(), true);
         assert_eq!((mask.materials.len(), mask.mesh.vertices[0].color), (1, [255, 0, 51, 102]));
-        let many: Vec<Vec3> = (0..500).map(|k| Vec3::new(k as f32 / 500.0, (k % 7) as f32 / 7.0, (k % 3) as f32 / 3.0)).collect();
+        let many: Vec<Vec3> =
+            (0..500).map(|k| Vec3::new(k as f32 / 500.0, (k % 7) as f32 / 7.0, (k % 3) as f32 / 3.0)).collect();
         let (c, w) = palette(&many);
         assert!(c.len() <= 16 && w.len() == 500 && w.iter().all(|k| *k < c.len()));
     }
     #[test]
     fn limb_names() {
         for (n, want) in [
-            ("mixamorig:LeftUpLeg", Some("leg_l")), ("mixamorigLeftLeg", Some("shin_l")), ("LeftForeArm", Some("fore_l")), ("upperarm_r", Some("arm_r")), ("calf_l", Some("shin_l")),
-            ("DEF-forearm.R", Some("fore_r")), ("J_Bip_L_UpperLeg", Some("leg_l")), ("Bip01 R Hand", Some("hand_r")), ("Head", Some("head")), ("mixamorig:RightToeBase", Some("toe_r")),
-            ("LeftHandIndex1", None), ("upperarm_twist_01_l", None), ("HeadTop_End", None), ("arm", None), ("leg_front_l", None),
+            ("mixamorig:LeftUpLeg", Some("leg_l")),
+            ("mixamorigLeftLeg", Some("shin_l")),
+            ("LeftForeArm", Some("fore_l")),
+            ("upperarm_r", Some("arm_r")),
+            ("calf_l", Some("shin_l")),
+            ("DEF-forearm.R", Some("fore_r")),
+            ("J_Bip_L_UpperLeg", Some("leg_l")),
+            ("Bip01 R Hand", Some("hand_r")),
+            ("Head", Some("head")),
+            ("mixamorig:RightToeBase", Some("toe_r")),
+            ("LeftHandIndex1", None),
+            ("upperarm_twist_01_l", None),
+            ("HeadTop_End", None),
+            ("arm", None),
+            ("leg_front_l", None),
         ] {
             assert_eq!(limb(n), want, "{n}");
         }
@@ -942,9 +1144,22 @@ mod tests {
     fn humans_get_a_working_rig() {
         // T-Haltung ohne Hals und Schlüsselbeine, Figur schaut nach +z, links ist +x
         let j: [(&str, i32, [f32; 3]); 16] = [
-            ("Hips", -1, [0.0, 1.0, 0.0]), ("Spine", 0, [0.0, 0.1, 0.0]), ("Chest", 1, [0.0, 0.2, 0.0]), ("Head", 2, [0.0, 0.3, 0.0]),
-            ("LeftArm", 2, [0.2, 0.1, 0.0]), ("LeftForeArm", 4, [0.3, 0.0, 0.0]), ("LeftHand", 5, [0.25, 0.0, 0.0]), ("RightArm", 2, [-0.2, 0.1, 0.0]), ("RightForeArm", 7, [-0.3, 0.0, 0.0]), ("RightHand", 8, [-0.25, 0.0, 0.0]),
-            ("LeftUpLeg", 0, [0.1, -0.05, 0.0]), ("LeftLeg", 10, [0.0, -0.45, 0.0]), ("LeftFoot", 11, [0.0, -0.4, 0.0]), ("RightUpLeg", 0, [-0.1, -0.05, 0.0]), ("RightLeg", 13, [0.0, -0.45, 0.0]), ("RightFoot", 14, [0.0, -0.4, 0.0]),
+            ("Hips", -1, [0.0, 1.0, 0.0]),
+            ("Spine", 0, [0.0, 0.1, 0.0]),
+            ("Chest", 1, [0.0, 0.2, 0.0]),
+            ("Head", 2, [0.0, 0.3, 0.0]),
+            ("LeftArm", 2, [0.2, 0.1, 0.0]),
+            ("LeftForeArm", 4, [0.3, 0.0, 0.0]),
+            ("LeftHand", 5, [0.25, 0.0, 0.0]),
+            ("RightArm", 2, [-0.2, 0.1, 0.0]),
+            ("RightForeArm", 7, [-0.3, 0.0, 0.0]),
+            ("RightHand", 8, [-0.25, 0.0, 0.0]),
+            ("LeftUpLeg", 0, [0.1, -0.05, 0.0]),
+            ("LeftLeg", 10, [0.0, -0.45, 0.0]),
+            ("LeftFoot", 11, [0.0, -0.4, 0.0]),
+            ("RightUpLeg", 0, [-0.1, -0.05, 0.0]),
+            ("RightLeg", 13, [0.0, -0.45, 0.0]),
+            ("RightFoot", 14, [0.0, -0.4, 0.0]),
         ];
         let mut at = [Vec3::ZERO; 16];
         let mut nodes = vec![];
@@ -972,12 +1187,20 @@ mod tests {
         assert!(i.human);
         let rig = skald_core::anim::Rig::new(&i.mesh.bones).unwrap();
         let p = |n: &str| rig.bind[rig.bone(n).unwrap()];
-        assert!(near(p("hand_l"), Vec3::new(-0.75, 1.4, 0.0)) && near(p("foot_r"), Vec3::new(0.1, 0.1, 0.0)), "{} {}", p("hand_l"), p("foot_r"));
+        assert!(
+            near(p("hand_l"), Vec3::new(-0.75, 1.4, 0.0)) && near(p("foot_r"), Vec3::new(0.1, 0.1, 0.0)),
+            "{} {}",
+            p("hand_l"),
+            p("foot_r")
+        );
         assert!(p("neck").y > p("chest").y && p("neck").y < p("head").y && p("clav_l").x < 0.0);
         // Ecken hängen am richtigen Knochen, auch nach dem Umsortieren
         for (k, v) in i.mesh.vertices.iter().enumerate().filter(|(k, _)| k / 3 != 12) {
             let s = i.mesh.skin[k];
-            assert!(s.weights == [255, 0, 0, 0] && rig.bind[s.joints[0] as usize].distance(v.pos.into()) < 0.06, "vertex {k}");
+            assert!(
+                s.weights == [255, 0, 0, 0] && rig.bind[s.joints[0] as usize].distance(v.pos.into()) < 0.06,
+                "vertex {k}"
+            );
         }
         let s = load(&b, &Opts { rigid: true, ..opts() }).unwrap().mesh;
         assert!(s.bones.is_empty() && s.skin.is_empty() && s.vertices.len() == 48);

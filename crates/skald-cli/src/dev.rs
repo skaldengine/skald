@@ -76,7 +76,10 @@ pub fn connect(root: &Path) -> Option<(TcpStream, String)> {
 
 impl Dev {
     pub fn start(root: &Path, game: &str) -> Result<Self> {
-        anyhow::ensure!(connect(root).is_none(), "A dev mode is already running for this project. End it with 'skald quit'.");
+        anyhow::ensure!(
+            connect(root).is_none(),
+            "A dev mode is already running for this project. End it with 'skald quit'."
+        );
         let dir = root.join("cache/dev");
         std::fs::create_dir_all(&dir)?;
         let gd = root.join("games").join(game);
@@ -95,7 +98,22 @@ impl Dev {
             w.watch(&d, RecursiveMode::NonRecursive)?;
         }
         let requests = serve(root, game)?;
-        Ok(Self { root: root.into(), game: gd, dir, eye: Eye::default(), mats: vec![], last: None, quit: false, id: 0, files, _watch: w, open: BTreeMap::new(), requests, cook: channel(), cooking: 0 })
+        Ok(Self {
+            root: root.into(),
+            game: gd,
+            dir,
+            eye: Eye::default(),
+            mats: vec![],
+            last: None,
+            quit: false,
+            id: 0,
+            files,
+            _watch: w,
+            open: BTreeMap::new(),
+            requests,
+            cook: channel(),
+            cooking: 0,
+        })
     }
 
     /// Dev-Modus ohne Fenster: rechnet nur, wenn ein Befehl oder eine Datei kommt.
@@ -104,7 +122,8 @@ impl Dev {
         let gpu = crate::boot::gpu(None, validate, root)?;
         log::info!("{} ({})", gpu.limits.name, gpu.limits.driver);
         let mut s = loop {
-            let r = Engine::load(&gpu, root, game, scene).and_then(|(a, r)| Engine::new(gpu.clone(), a, r, scene, size, Default::default()));
+            let r = Engine::load(&gpu, root, game, scene)
+                .and_then(|(a, r)| Engine::new(gpu.clone(), a, r, scene, size, Default::default()));
             match r {
                 Ok(e) => break Session::new(e),
                 Err(e) => {
@@ -224,7 +243,13 @@ impl Dev {
     fn reload(&mut self, s: &mut Session) -> Result<()> {
         self.collect();
         // Programme schreiben Dateien oft in mehreren Schritten: kurz warten, bis Ruhe ist
-        let wait = |p: &Path| Duration::from_millis(if p.extension().is_some_and(|e| ["toml", "luau", "slang"].iter().any(|x| e == *x)) { 120 } else { 500 });
+        let wait = |p: &Path| {
+            Duration::from_millis(if p.extension().is_some_and(|e| ["toml", "luau", "slang"].iter().any(|x| e == *x)) {
+                120
+            } else {
+                500
+            })
+        };
         if self.open.iter().any(|(p, t)| t.elapsed() < wait(p)) {
             return Ok(());
         }
@@ -234,8 +259,12 @@ impl Dev {
         for k in kinds.clone() {
             let (tx, c): (_, Cooker) = (self.cook.0.clone(), s.e.a.cook.clone());
             match k.clone() {
-                Kind::Model(n) if s.e.r.res.mesh_ids.contains_key(&n) => drop(std::thread::spawn(move || tx.send(Cooked::Model(n.clone(), c.mesh(&n).map(Box::new))))),
-                Kind::Set(n) if s.e.r.res.sets.contains_key(&n) => drop(std::thread::spawn(move || tx.send(Cooked::Set(n.clone(), c.set(&n).map(Box::new))))),
+                Kind::Model(n) if s.e.r.res.mesh_ids.contains_key(&n) => {
+                    drop(std::thread::spawn(move || tx.send(Cooked::Model(n.clone(), c.mesh(&n).map(Box::new)))))
+                }
+                Kind::Set(n) if s.e.r.res.sets.contains_key(&n) => {
+                    drop(std::thread::spawn(move || tx.send(Cooked::Set(n.clone(), c.set(&n).map(Box::new)))))
+                }
                 Kind::Model(_) | Kind::Set(_) => {
                     // Noch unbenutzt: wird geladen, sobald eine Szene es braucht. Vielleicht hat sie genau darauf gewartet
                     kinds.remove(&k);
@@ -263,7 +292,11 @@ impl Dev {
         if kinds.is_empty() && cooked.is_empty() {
             return Ok(());
         }
-        let mut names: Vec<String> = files.iter().filter(|p| self.kind(p).is_some_and(|k| kinds.contains(&k))).map(|p| p.strip_prefix(&self.root).unwrap_or(p).to_string_lossy().replace('\\', "/")).collect();
+        let mut names: Vec<String> = files
+            .iter()
+            .filter(|p| self.kind(p).is_some_and(|k| kinds.contains(&k)))
+            .map(|p| p.strip_prefix(&self.root).unwrap_or(p).to_string_lossy().replace('\\', "/"))
+            .collect();
         names.extend(cooked.iter().map(|c| match c {
             Cooked::Model(n, _) => format!("model {n}"),
             Cooked::Set(n, _) => format!("texture {n}"),
@@ -280,7 +313,11 @@ impl Dev {
     fn apply(&mut self, s: &mut Session, kinds: BTreeSet<Kind>, cooked: Vec<Cooked>, files: Vec<String>) -> Result<()> {
         let t = Instant::now();
         let visual = !cooked.is_empty() || kinds.iter().any(|k| *k != Kind::Sound);
-        let before = if visual { Some((self.picture(s, 24, !self.eye.free())?, sum(&measure(&mut s.e, &self.eye, 6)?), s.e.gpu.memory().0)) } else { None };
+        let before = if visual {
+            Some((self.picture(s, 24, !self.eye.free())?, sum(&measure(&mut s.e, &self.eye, 6)?), s.e.gpu.memory().0))
+        } else {
+            None
+        };
         let mut errors = vec![];
         let mut world = false;
         let mut anims = false;
@@ -319,7 +356,9 @@ impl Dev {
                     world = true;
                     Ok(())
                 }
-                Cooked::Set(n, r) => r.and_then(|t| s.e.r.res.set(&n, &t)).and_then(|_| s.e.r.res.set_materials(&self.mats)),
+                Cooked::Set(n, r) => {
+                    r.and_then(|t| s.e.r.res.set(&n, &t)).and_then(|_| s.e.r.res.set_materials(&self.mats))
+                }
                 Cooked::Model(n, r) => r.and_then(|m| {
                     skinned |= !m.info.bones.is_empty();
                     s.e.r.res.mesh(&n, &m)?;
@@ -448,9 +487,13 @@ fn serve(root: &Path, game: &str) -> Result<Receiver<Request>> {
     let l = TcpListener::bind(("127.0.0.1", 0))?;
     let port = l.local_addr()?.port();
     let mut key = [0u8; 16];
-    key.iter_mut().for_each(|b| *b = std::hash::BuildHasher::hash_one(&std::hash::RandomState::new(), Instant::now()) as u8);
+    key.iter_mut()
+        .for_each(|b| *b = std::hash::BuildHasher::hash_one(&std::hash::RandomState::new(), Instant::now()) as u8);
     let token: String = key.iter().map(|b| format!("{b:02x}")).collect();
-    std::fs::write(info(root), serde_json::to_vec(&json!({"port": port, "token": token, "pid": std::process::id(), "game": game}))?)?;
+    std::fs::write(
+        info(root),
+        serde_json::to_vec(&json!({"port": port, "token": token, "pid": std::process::id(), "game": game}))?,
+    )?;
     let (tx, rx) = channel();
     std::thread::Builder::new().name("commands".into()).spawn(move || {
         for s in l.incoming().flatten() {
@@ -471,7 +514,12 @@ fn talk(s: TcpStream, tx: Sender<Request>, token: &str) -> Option<()> {
             return None;
         }
         let (reply, back) = channel();
-        tx.send(Request { cmd: j["cmd"].as_str()?.into(), args: j["args"].as_object().cloned().unwrap_or_default(), reply }).ok()?;
+        tx.send(Request {
+            cmd: j["cmd"].as_str()?.into(),
+            args: j["args"].as_object().cloned().unwrap_or_default(),
+            reply,
+        })
+        .ok()?;
         let v = back.recv().unwrap_or(json!({"error": "The dev mode has ended"}));
         out.write_all(format!("{v}\n").as_bytes()).ok()?;
         line.clear();
@@ -480,7 +528,8 @@ fn talk(s: TcpStream, tx: Sender<Request>, token: &str) -> Option<()> {
 }
 /// Einen Befehl schicken und auf die Antwort warten.
 pub fn ask(root: &Path, cmd: &str, args: Map<String, Value>) -> Result<Value> {
-    let (mut s, token) = connect(root).context("The dev mode is not running. Start it with 'skald dev' (window) or 'skald dev --headless'.")?;
+    let (mut s, token) = connect(root)
+        .context("The dev mode is not running. Start it with 'skald dev' (window) or 'skald dev --headless'.")?;
     s.write_all(format!("{}\n", json!({"token": token, "cmd": cmd, "args": args})).as_bytes())?;
     let mut l = String::new();
     BufReader::new(s).read_line(&mut l)?;
@@ -499,14 +548,21 @@ pub fn ensure(root: &Path, game: &str) -> Result<()> {
     std::fs::create_dir_all(&dir)?;
     let log = std::fs::File::create(dir.join("log.txt"))?;
     let mut c = std::process::Command::new(std::env::current_exe()?);
-    c.args(["--game", game, "dev", "--headless"]).current_dir(root).stdin(std::process::Stdio::null()).stdout(log.try_clone()?).stderr(log);
+    c.args(["--game", game, "dev", "--headless"])
+        .current_dir(root)
+        .stdin(std::process::Stdio::null())
+        .stdout(log.try_clone()?)
+        .stderr(log);
     #[cfg(windows)]
     std::os::windows::process::CommandExt::creation_flags(&mut c, 0x0800_0000);
     let mut child = c.spawn()?;
     let t = Instant::now();
     while connect(root).is_none() {
         if child.try_wait()?.is_some() || t.elapsed() > Duration::from_secs(60) {
-            anyhow::bail!("The dev mode did not start:\n{}", std::fs::read_to_string(dir.join("log.txt")).unwrap_or_default());
+            anyhow::bail!(
+                "The dev mode did not start:\n{}",
+                std::fs::read_to_string(dir.join("log.txt")).unwrap_or_default()
+            );
         }
         std::thread::sleep(Duration::from_millis(100));
     }
