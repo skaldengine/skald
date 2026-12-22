@@ -31,6 +31,7 @@ model = "gelaende"
 [[entity]]
 name = "berge"
 model = "berge"
+rt = false                  # nur Kulisse: wirft keine Schatten und spiegelt sich nicht
 
 [[entity]]
 name = "held"

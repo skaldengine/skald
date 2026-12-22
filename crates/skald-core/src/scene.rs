@@ -81,6 +81,8 @@ pub struct EntityDesc {
     pub paint: BTreeMap<String, String>,
     pub visible: bool,
     pub wind: bool,
+    /// false: wirft keinen Schatten und spiegelt sich nicht, gut für ferne Kulissen
+    pub rt: bool,
     pub collider: Option<ColliderDesc>,
     /// Bewegliche Masse in kg, 0 = fest
     pub mass: f32,
@@ -105,6 +107,7 @@ impl Default for EntityDesc {
             paint: BTreeMap::new(),
             visible: true,
             wind: false,
+            rt: true,
             collider: None,
             mass: 0.0,
             tags: vec![],
