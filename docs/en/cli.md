@@ -140,7 +140,15 @@ Compares fixed views with stored pictures. See [Comparing pictures](testing.md#c
 
 ### `skald build [--out DIR]`
 
-Runs `check`, builds the engine without its dev tools and puts the game into `dist/<title>/`. All `.toml` and `.luau` files of the game folder come along, subfolders included, except `bots/`, `pictures/` and `pictures.toml`. This needs Cargo and a graphics card, because the assets are cooked in the process. The finished executable starts in full screen, or in a window with `--window`.
+Runs `check`, builds the engine without its dev tools and puts the game into `dist/<title>/`. All `.toml` and `.luau` files of the game folder come along, subfolders included, except `bots/`, `pictures/` and `pictures.toml`. This needs Cargo and a graphics card, because the assets are cooked in the process.
+
+The finished executable starts in full screen. It knows only these arguments and refuses all others with a message and exit code 1:
+
+| Argument | |
+|---|---|
+| `--window` | Play in a window instead of full screen |
+| `--mute` | No sound |
+| `--help` | Show this list |
 
 ### `skald docs [topic or words]`
 

@@ -1,9 +1,25 @@
-//! Start eines ausgelieferten Spiels: `skald.pack` nennt das Spiel.
-use crate::{boot, window};
+//! Start eines ausgelieferten Spiels: `skald.pack` nennt das Spiel, die Kommandozeile kennt nur `launch.rs`.
+use crate::{boot, launch, window};
 use anyhow::Result;
 
 pub fn run() -> Result<()> {
-    let has = |w: &str| std::env::args().any(|a| a == w);
+    let mut words = std::env::args_os().map(|a| a.to_string_lossy().into_owned());
+    let program = words.next().unwrap_or_default();
+    let l = match launch::parse(words) {
+        Ok(Some(l)) => l,
+        Ok(None) => {
+            console();
+            let name = std::path::Path::new(&program).file_name().unwrap_or_default().to_string_lossy();
+            print!("{}", launch::help(&name));
+            return Ok(());
+        }
+        // Wer Angaben macht, sitzt an einer Konsole oder ist ein Skript: kein Fenster, das jemand wegklicken müsste
+        Err(e) => {
+            console();
+            eprintln!("Error: {e}");
+            std::process::exit(1);
+        }
+    };
     let root = boot::root()?;
     let j: serde_json::Value = serde_json::from_slice(&std::fs::read(root.join("skald.pack"))?)?;
     let game = j["game"].as_str().unwrap_or("").to_string();
@@ -13,13 +29,25 @@ pub fn run() -> Result<()> {
         game,
         scene: None,
         validate: false,
-        fullscreen: !has("--window"),
+        fullscreen: !l.window,
         size: [1600, 900],
         vsync: true,
         dev: false,
-        mute: has("--mute"),
+        mute: l.mute,
         bench: None,
     })
+}
+/// Unter Windows gehört das Spiel zu keiner Konsole. Für Hilfe und Fehler leiht es sich die des Aufrufers.
+fn console() {
+    #[cfg(windows)]
+    {
+        const PARENT: u32 = u32::MAX;
+        #[link(name = "kernel32")]
+        unsafe extern "system" {
+            fn AttachConsole(process: u32) -> i32;
+        }
+        unsafe { AttachConsole(PARENT) };
+    }
 }
 /// Ohne Konsole braucht ein Fehler ein eigenes Fenster.
 #[cfg(windows)]

@@ -32,6 +32,8 @@ mod skin;
 #[cfg(feature = "dev")]
 mod tools;
 
+#[cfg(any(not(feature = "dev"), test))]
+mod launch;
 #[cfg(not(feature = "dev"))]
 mod packaged;
 
