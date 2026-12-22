@@ -1,3 +1,4 @@
+//! Die Bilder des Fensters: anlegen, bei neuer Größe ersetzen und das nächste holen.
 use crate::{Gpu, Image, Use};
 use anyhow::Result;
 use ash::{khr, vk};

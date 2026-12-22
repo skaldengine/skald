@@ -1,0 +1,99 @@
+//! Aus Beschreibung und übersetzten Shadern die Vulkan-Pipeline bauen.
+use super::{Blend, Kind, PipeDesc, Pipelines};
+use anyhow::{Result, anyhow};
+use ash::vk;
+
+type Built = Result<Vec<vk::Pipeline>, (Vec<vk::Pipeline>, vk::Result)>;
+
+impl Pipelines {
+    pub(super) fn build(&self, d: &PipeDesc, hash: u64) -> Result<vk::Pipeline> {
+        unsafe {
+            let dev = &self.gpu.dev;
+            let mut mods = vec![];
+            let mut names = vec![];
+            for (e, s) in &d.entries {
+                let code = self.spirv(d.file, e, *s, hash)?;
+                mods.push(dev.create_shader_module(&vk::ShaderModuleCreateInfo::default().code(&code), None)?);
+                names.push(std::ffi::CString::new(*e)?);
+            }
+            let stages: Vec<_> = d
+                .entries
+                .iter()
+                .enumerate()
+                .map(|(i, (_, s))| {
+                    vk::PipelineShaderStageCreateInfo::default().stage(*s).module(mods[i]).name(&names[i])
+                })
+                .collect();
+            let r = match &d.kind {
+                Kind::Compute => dev.create_compute_pipelines(
+                    self.vk_cache,
+                    &[vk::ComputePipelineCreateInfo::default().stage(stages[0]).layout(self.gpu.layout)],
+                    None,
+                ),
+                Kind::Graphics { colors, blend, depth, depth_write, depth_test, cull } => {
+                    let ds = vk::PipelineDepthStencilStateCreateInfo::default()
+                        .depth_test_enable(depth.is_some())
+                        .depth_write_enable(*depth_write)
+                        .depth_compare_op(*depth_test);
+                    let mut ri = vk::PipelineRenderingCreateInfo::default()
+                        .color_attachment_formats(colors)
+                        .depth_attachment_format(depth.unwrap_or(vk::Format::UNDEFINED));
+                    self.graphics(&stages, &vec![mix(*blend); colors.len()], &ds, *cull, &mut ri)
+                }
+            };
+            for m in mods {
+                dev.destroy_shader_module(m, None);
+            }
+            Ok(r.map_err(|(_, e)| anyhow!("{} [{}]: Pipeline {e:?}", d.file, d.name))?[0])
+        }
+    }
+
+    /// `ri`: Formate der Farb- und Tiefenbilder
+    unsafe fn graphics(
+        &self,
+        stages: &[vk::PipelineShaderStageCreateInfo],
+        blend: &[vk::PipelineColorBlendAttachmentState],
+        ds: &vk::PipelineDepthStencilStateCreateInfo,
+        cull: vk::CullModeFlags,
+        ri: &mut vk::PipelineRenderingCreateInfo,
+    ) -> Built {
+        let vi = vk::PipelineVertexInputStateCreateInfo::default();
+        let ia = vk::PipelineInputAssemblyStateCreateInfo::default().topology(vk::PrimitiveTopology::TRIANGLE_LIST);
+        let vp = vk::PipelineViewportStateCreateInfo::default().viewport_count(1).scissor_count(1);
+        let rs = vk::PipelineRasterizationStateCreateInfo::default()
+            .cull_mode(cull)
+            .front_face(vk::FrontFace::COUNTER_CLOCKWISE)
+            .line_width(1.0);
+        let mss = vk::PipelineMultisampleStateCreateInfo::default().rasterization_samples(vk::SampleCountFlags::TYPE_1);
+        let cb = vk::PipelineColorBlendStateCreateInfo::default().attachments(blend);
+        let dy = vk::PipelineDynamicStateCreateInfo::default()
+            .dynamic_states(&[vk::DynamicState::VIEWPORT, vk::DynamicState::SCISSOR]);
+        let ci = vk::GraphicsPipelineCreateInfo::default()
+            .stages(stages)
+            .vertex_input_state(&vi)
+            .input_assembly_state(&ia)
+            .viewport_state(&vp)
+            .rasterization_state(&rs)
+            .multisample_state(&mss)
+            .depth_stencil_state(ds)
+            .color_blend_state(&cb)
+            .dynamic_state(&dy)
+            .layout(self.gpu.layout)
+            .push_next(ri);
+        unsafe { self.gpu.dev.create_graphics_pipelines(self.vk_cache, &[ci], None) }
+    }
+}
+
+fn mix(blend: Blend) -> vk::PipelineColorBlendAttachmentState {
+    let all = vk::PipelineColorBlendAttachmentState::default().color_write_mask(vk::ColorComponentFlags::RGBA);
+    let dst = match blend {
+        Blend::Off => return all,
+        Blend::Premul => vk::BlendFactor::ONE_MINUS_SRC_ALPHA,
+        Blend::Add => vk::BlendFactor::ONE,
+    };
+    all.blend_enable(true)
+        .src_color_blend_factor(vk::BlendFactor::ONE)
+        .src_alpha_blend_factor(vk::BlendFactor::ONE)
+        .dst_color_blend_factor(dst)
+        .dst_alpha_blend_factor(dst)
+}

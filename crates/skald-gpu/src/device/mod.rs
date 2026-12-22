@@ -1,0 +1,145 @@
+//! Die Grafikkarte: Gerät, Warteschlange und alles, was es davon nur einmal gibt.
+mod bindless;
+mod buffer;
+mod card;
+mod features;
+mod frames;
+mod garbage;
+mod image;
+mod instance;
+mod memory;
+mod upload;
+mod usage;
+
+pub use buffer::{Buffer, gpu_location_readback};
+pub use card::Limits;
+pub use frames::{FRAMES, FrameData};
+pub(crate) use garbage::Garbage;
+pub use image::{Image, ImageDesc};
+pub use instance::Messages;
+pub use usage::Use;
+
+use anyhow::Result;
+use ash::{ext, khr, vk};
+use bindless::{Bindless, Slots};
+use card::Card;
+use gpu_allocator::vulkan::{Allocator, AllocatorCreateDesc};
+use parking_lot::Mutex;
+use std::{
+    ffi::CString,
+    sync::{Arc, atomic::AtomicU64},
+};
+
+pub struct Gpu {
+    pub entry: ash::Entry,
+    pub instance: ash::Instance,
+    pub phys: vk::PhysicalDevice,
+    pub dev: ash::Device,
+    pub queue: vk::Queue,
+    /// Beim Laden schickt ein zweiter Thread Befehle ab. Die Warteschlange verträgt nur einen gleichzeitig.
+    pub(crate) queue_lock: Mutex<()>,
+    pub family: u32,
+    pub mesh: ext::mesh_shader::Device,
+    pub accel: khr::acceleration_structure::Device,
+    pub limits: Limits,
+    pub messages: Arc<Messages>,
+    pub set_layout: vk::DescriptorSetLayout,
+    pub layout: vk::PipelineLayout,
+    pub(crate) set: vk::DescriptorSet,
+    pub(crate) alloc: Mutex<Allocator>,
+    sampled: Mutex<Slots>,
+    storage: Mutex<Slots>,
+    pub(crate) timeline: vk::Semaphore,
+    pub(crate) submitted: AtomicU64,
+    pub(crate) frames: Vec<Mutex<FrameData>>,
+    pub(crate) frame: AtomicU64,
+    pub(crate) garbage: Mutex<Vec<Garbage>>,
+    pub(crate) ring_pos: AtomicU64,
+    /// Zeiten des zuletzt fertigen Frames in Millisekunden.
+    pub timings: Mutex<Vec<(String, f32)>>,
+    imm_pool: Mutex<vk::CommandPool>,
+    mem_budget: bool,
+}
+
+impl Gpu {
+    /// `validation`: Vulkan-Prüfschicht einschalten (langsamer, findet Fehler).
+    pub fn new(display: Option<raw_window_handle::RawDisplayHandle>, validation: bool) -> Result<Arc<Self>> {
+        let (entry, instance, messages) = instance::open(display, validation)?;
+        let card = Card::best(&instance)?;
+        let dev = features::device(&instance, &card, display.is_some())?;
+        let queue = unsafe { dev.get_device_queue(card.family, 0) };
+        let limits = card.limits(&instance)?;
+        let alloc = Allocator::new(&AllocatorCreateDesc {
+            instance: instance.clone(),
+            device: dev.clone(),
+            physical_device: card.phys,
+            debug_settings: Default::default(),
+            buffer_device_address: true,
+            allocation_sizes: Default::default(),
+        })?;
+        let all = Bindless::new(&dev)?;
+        all.samplers(&dev)?;
+        let mut gpu = Self {
+            timeline: timeline(&dev)?,
+            imm_pool: Mutex::new(immediate_pool(&dev, card.family)?),
+            mesh: ext::mesh_shader::Device::new(&instance, &dev),
+            accel: khr::acceleration_structure::Device::new(&instance, &dev),
+            entry,
+            instance,
+            phys: card.phys,
+            queue,
+            queue_lock: Mutex::new(()),
+            family: card.family,
+            limits,
+            messages,
+            set_layout: all.set_layout,
+            layout: all.layout,
+            set: all.set,
+            alloc: Mutex::new(alloc),
+            // Platz 0 ist fest vergeben, siehe `fixed_image`
+            sampled: Mutex::new(Slots::from(1)),
+            storage: Mutex::new(Slots::from(0)),
+            submitted: AtomicU64::new(0),
+            frames: vec![],
+            frame: AtomicU64::new(0),
+            garbage: Mutex::new(vec![]),
+            ring_pos: AtomicU64::new(0),
+            timings: Mutex::new(vec![]),
+            mem_budget: card.mem_budget,
+            dev,
+        };
+        for _ in 0..FRAMES {
+            let f = FrameData::new(&gpu)?;
+            gpu.frames.push(Mutex::new(f));
+        }
+        Ok(Arc::new(gpu))
+    }
+    pub fn wait_idle(&self) {
+        unsafe {
+            let _q = self.queue_lock.lock();
+            let _ = self.dev.device_wait_idle();
+        }
+    }
+    pub fn name(&self, _n: &str) -> CString {
+        CString::new(_n).unwrap_or_default()
+    }
+}
+/// Erst fertig rechnen lassen, dann Speicher freigeben.
+impl Drop for Gpu {
+    fn drop(&mut self) {
+        self.wait_idle();
+    }
+}
+
+/// Zähler der fertigen Bilder
+fn timeline(dev: &ash::Device) -> Result<vk::Semaphore> {
+    let mut tl = vk::SemaphoreTypeCreateInfo::default().semaphore_type(vk::SemaphoreType::TIMELINE).initial_value(0);
+    Ok(unsafe { dev.create_semaphore(&vk::SemaphoreCreateInfo::default().push_next(&mut tl), None)? })
+}
+
+/// Für die Einmal-Befehle beim Laden
+fn immediate_pool(dev: &ash::Device, family: u32) -> Result<vk::CommandPool> {
+    let ci =
+        vk::CommandPoolCreateInfo::default().queue_family_index(family).flags(vk::CommandPoolCreateFlags::TRANSIENT);
+    Ok(unsafe { dev.create_command_pool(&ci, None)? })
+}

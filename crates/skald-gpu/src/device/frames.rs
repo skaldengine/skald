@@ -1,0 +1,82 @@
+//! Was jedes Bild in Arbeit für sich hat: Befehlspuffer, Datenring, Zeitmessung und Weggeworfenes.
+use super::{Buffer, Garbage, Gpu};
+use anyhow::Result;
+use ash::vk;
+use gpu_allocator::MemoryLocation;
+use std::sync::atomic::Ordering;
+
+pub const FRAMES: usize = 2;
+const RING: u64 = 32 << 20;
+const MAX_QUERIES: u32 = 256;
+
+pub struct FrameData {
+    pub(crate) pool: vk::CommandPool,
+    pub(crate) cmd: vk::CommandBuffer,
+    pub(crate) acquire: vk::Semaphore,
+    pub(crate) queries: vk::QueryPool,
+    pub(crate) ring: Buffer,
+    pub(crate) value: u64,
+    pub(crate) scopes: Vec<(String, u32, u32)>,
+    garbage: Vec<Garbage>,
+}
+impl FrameData {
+    pub(super) fn new(gpu: &Gpu) -> Result<Self> {
+        unsafe {
+            let pool = gpu.dev.create_command_pool(
+                &vk::CommandPoolCreateInfo::default()
+                    .queue_family_index(gpu.family)
+                    .flags(vk::CommandPoolCreateFlags::TRANSIENT),
+                None,
+            )?;
+            let cmd = gpu.dev.allocate_command_buffers(
+                &vk::CommandBufferAllocateInfo::default().command_pool(pool).command_buffer_count(1),
+            )?[0];
+            let queries = gpu.dev.create_query_pool(
+                &vk::QueryPoolCreateInfo::default().query_type(vk::QueryType::TIMESTAMP).query_count(MAX_QUERIES),
+                None,
+            )?;
+            gpu.dev.reset_query_pool(queries, 0, MAX_QUERIES);
+            let ring = gpu.buffer("frame ring", RING, MemoryLocation::CpuToGpu)?;
+            let acquire = gpu.dev.create_semaphore(&Default::default(), None)?;
+            Ok(Self { pool, cmd, acquire, queries, ring, value: 0, scopes: vec![], garbage: vec![] })
+        }
+    }
+    /// Zeiten des fertigen Bildes in Millisekunden. `None`: Die Karte hat keine geliefert.
+    fn timings(&self, gpu: &Gpu) -> Option<Vec<(String, f32)>> {
+        let n = self.scopes.iter().map(|s| s.2 + 1).max()?;
+        let mut t = vec![0u64; n as usize];
+        unsafe { gpu.dev.get_query_pool_results(self.queries, 0, &mut t, vk::QueryResultFlags::TYPE_64).ok()? };
+        let ms = |a: u32, b: u32| {
+            (t[b as usize].saturating_sub(t[a as usize]) as f64 * gpu.limits.timestamp_ns * 1e-6) as f32
+        };
+        Some(self.scopes.iter().map(|(n, a, b)| (n.clone(), ms(*a, *b))).collect())
+    }
+}
+
+impl Gpu {
+    /// Wartet auf den ältesten Frame, räumt auf und liest dessen Zeitmessung.
+    pub(crate) fn begin_frame_data(&self) -> Result<usize> {
+        let idx = (self.frame.load(Ordering::Relaxed) % FRAMES as u64) as usize;
+        let mut f = self.frames[idx].lock();
+        unsafe {
+            self.dev.wait_semaphores(
+                &vk::SemaphoreWaitInfo::default().semaphores(&[self.timeline]).values(&[f.value]),
+                u64::MAX,
+            )?;
+            if let Some(t) = f.timings(self) {
+                *self.timings.lock() = t;
+            }
+            f.scopes.clear();
+            self.dev.reset_query_pool(f.queries, 0, MAX_QUERIES);
+            self.dev.reset_command_pool(f.pool, vk::CommandPoolResetFlags::empty())?;
+        }
+
+        let old = std::mem::take(&mut f.garbage);
+        // Neuer Müll gehört zu allen bisher abgeschickten Frames und wird erst in FRAMES Runden frei.
+        f.garbage = std::mem::take(&mut *self.garbage.lock());
+        self.ring_pos.store(0, Ordering::Relaxed);
+        drop(f);
+        self.collect(old);
+        Ok(idx)
+    }
+}

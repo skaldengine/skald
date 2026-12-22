@@ -1,0 +1,58 @@
+//! Befehle eines Bildes: Daten hochladen und Zeit messen. Jede Art von Befehl hat ihre eigene Datei.
+mod compute;
+mod copy;
+mod draw;
+mod submit;
+mod sync;
+
+pub use draw::Attach;
+pub(crate) use sync::transition;
+
+use crate::Gpu;
+use ash::vk;
+use std::sync::{Arc, atomic::Ordering};
+
+/// Befehle eines Frames. Bild-Übergänge laufen über [`Cmd::using`].
+pub struct Cmd {
+    pub gpu: Arc<Gpu>,
+    pub raw: vk::CommandBuffer,
+    pub(crate) idx: usize,
+    queries: vk::QueryPool,
+    next_query: u32,
+    ring: (u64, *mut u8, u64),
+    scopes: Vec<(String, u32, u32)>,
+}
+
+impl Cmd {
+    /// Daten nur für diesen Frame, Rückgabe ist die GPU-Adresse.
+    pub fn data<T: bytemuck::NoUninit>(&self, d: &[T]) -> u64 {
+        let b: &[u8] = bytemuck::cast_slice(d);
+        let size = (b.len() as u64).next_multiple_of(64);
+        let at = self.gpu.ring_pos.fetch_add(size, Ordering::Relaxed);
+        assert!(at + size <= self.ring.2, "the memory for one frame is full");
+        unsafe { std::ptr::copy_nonoverlapping(b.as_ptr(), self.ring.1.add(at as usize), b.len()) };
+        self.ring.0 + at
+    }
+    fn push<P: bytemuck::NoUninit>(&self, p: &P) {
+        let b = bytemuck::bytes_of(p);
+        assert!(b.len() <= 128);
+        unsafe { self.gpu.dev.cmd_push_constants(self.raw, self.gpu.layout, vk::ShaderStageFlags::ALL, 0, b) };
+    }
+    /// GPU-Zeit eines Abschnitts messen.
+    pub fn scope<R>(&mut self, name: &str, f: impl FnOnce(&mut Self) -> R) -> R {
+        let q = self.next_query;
+        self.next_query += 2;
+        let on = q + 1 < 256;
+        unsafe {
+            if on {
+                self.gpu.dev.cmd_write_timestamp2(self.raw, vk::PipelineStageFlags2::ALL_COMMANDS, self.queries, q);
+            }
+            let r = f(self);
+            if on {
+                self.gpu.dev.cmd_write_timestamp2(self.raw, vk::PipelineStageFlags2::ALL_COMMANDS, self.queries, q + 1);
+                self.scopes.push((name.to_string(), q, q + 1));
+            }
+            r
+        }
+    }
+}
