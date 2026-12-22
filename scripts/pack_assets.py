@@ -24,7 +24,7 @@ def pack(name, files, base, into):
         for f in files:
             # Fixed date: the same files give the same archive
             i = zipfile.ZipInfo(into + f.relative_to(base).as_posix(), (2026, 1, 1, 0, 0, 0))
-            i.compress_type = zipfile.ZIP_STORED if f.suffix in (".png", ".skm") else zipfile.ZIP_DEFLATED
+            i.compress_type = zipfile.ZIP_STORED if f.suffix in (".png", ".skm", ".skp") else zipfile.ZIP_DEFLATED
             with z.open(i, "w", force_zip64=True) as o, open(f, "rb") as s:
                 while b := s.read(1 << 22):
                     o.write(b)

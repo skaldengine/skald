@@ -2540,6 +2540,7 @@ dependencies = [
  "rayon",
  "serde",
  "serde_json",
+ "skald-files",
  "zstd",
 ]
 
@@ -2553,6 +2554,7 @@ dependencies = [
  "glam 0.30.10",
  "image",
  "log",
+ "memchr",
  "notify",
  "raw-window-handle",
  "rayon",
@@ -2560,10 +2562,12 @@ dependencies = [
  "serde_json",
  "skald-asset",
  "skald-core",
+ "skald-files",
  "skald-gpu",
  "skald-render",
  "toml",
  "winit",
+ "zstd",
 ]
 
 [[package]]
@@ -2581,8 +2585,21 @@ dependencies = [
  "serde",
  "serde_json",
  "skald-asset",
+ "skald-files",
  "skald-render",
  "toml",
+]
+
+[[package]]
+name = "skald-files"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "rayon",
+ "serde",
+ "serde_json",
+ "twox-hash",
+ "zstd",
 ]
 
 [[package]]
@@ -2598,6 +2615,7 @@ dependencies = [
  "parking_lot",
  "raw-window-handle",
  "rayon",
+ "skald-files",
 ]
 
 [[package]]
@@ -2999,6 +3017,12 @@ name = "ttf-parser"
 version = "0.25.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d2df906b07856748fa3f6e0ad0cbaa047052d4a7dd609e231c4f72cee8c36f31"
+
+[[package]]
+name = "twox-hash"
+version = "2.1.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "86a801b3cea342a06d468c8710662aa29e5e05e4f5c0d62f00bbb7f2ad7941c2"
 
 [[package]]
 name = "typeid"

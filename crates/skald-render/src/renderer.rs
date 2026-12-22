@@ -7,8 +7,8 @@ use crate::{
 use anyhow::{Context, Result};
 use glam::{Mat4, Vec3};
 use serde::{Deserialize, Serialize};
-use skald_gpu::{Cmd, Gpu, Image, ImageDesc, Pipelines, Swapchain, Use, gpu_location_readback, vk};
-use std::{collections::HashMap, path::Path, sync::Arc, thread::JoinHandle};
+use skald_gpu::{Cmd, Gpu, Image, ImageDesc, Pipelines, ShaderPaths, Swapchain, Use, gpu_location_readback, vk};
+use std::{collections::HashMap, sync::Arc, thread::JoinHandle};
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -57,8 +57,8 @@ pub struct Renderer {
 }
 
 impl Renderer {
-    pub fn new(gpu: &Arc<Gpu>, shaders: &Path, cache: &Path, slangc: &Path) -> Result<Self> {
-        let mut pipelines = Pipelines::new(gpu, shaders, cache, slangc)?;
+    pub fn new(gpu: &Arc<Gpu>, shaders: ShaderPaths) -> Result<Self> {
+        let mut pipelines = Pipelines::new(gpu, shaders)?;
         let passes = Passes::new(gpu, &mut pipelines)?;
         pipelines.refresh()?;
         Ok(Self {

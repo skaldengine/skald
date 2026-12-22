@@ -1,6 +1,6 @@
 //! Welche Klänge es gibt und ob ein genannter dabei ist.
 use super::Errors;
-use skald_core::assets::Assets;
+use skald_core::{assets::Assets, files};
 use std::collections::BTreeSet;
 
 pub struct Sounds(BTreeSet<String>);
@@ -9,7 +9,7 @@ impl Sounds {
     pub fn find(a: &Assets) -> Self {
         let mut all = BTreeSet::new();
         for d in a.sounds() {
-            for f in std::fs::read_dir(d).into_iter().flatten().flatten().map(|f| f.path()) {
+            for f in files::list(d) {
                 if !f.extension().is_some_and(|x| x == "wav" || x == "ogg") {
                     continue;
                 }

@@ -17,6 +17,7 @@ Animation clips and cutscenes have their own pages: [Animation](animation.md), [
 | `preload` | list of strings | `[]` | Models that only scripts spawn. Models named in scenes and characters load by themselves. |
 | `load` | string | `"all"` | `"all"` keeps the models and textures of every scene in graphics memory, scene changes are immediate. `"scene"` keeps only what the current scene needs, for games whose scenes do not fit together. A scene change then loads what is missing while the picture is black, usually one or two seconds, or without any break if the script [prepared it](scripting.md#scene-changes). |
 | `height` | string | `"terrain.hgt"` | [Height map](architecture.md#height-map), used by every scene that does not name its own. `""` means none: flat ground at height 0. |
+| `[build]` | table | | `split` and `max_size`: how `skald build` spreads the finished game over files, see [Shipping a game](shipping.md#ways-to-split) |
 
 ## Where files are found
 

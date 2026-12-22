@@ -13,12 +13,13 @@ pub const DOCS: &[(&str, &str)] = pages!(
     "animation",
     "cutscenes",
     "testing",
+    "shipping",
     "performance",
     "architecture",
     "limitations"
 );
 /// Kurze und frühere Namen
-const ALIAS: [(&str, &str); 10] = [
+const ALIAS: [(&str, &str); 11] = [
     ("start", "getting-started"),
     ("scripts", "scripting"),
     ("formats", "scene-format"),
@@ -28,6 +29,7 @@ const ALIAS: [(&str, &str); 10] = [
     ("formate", "scene-format"),
     ("grafik", "performance"),
     ("befehle", "commands"),
+    ("packs", "shipping"),
     ("help", "topics"),
 ];
 fn topics() -> String {

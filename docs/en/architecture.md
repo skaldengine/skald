@@ -11,13 +11,14 @@ Skald is about 17,000 lines of Rust, Slang and Luau. It targets one kind of game
 
 | Crate | Responsibility |
 |---|---|
+| `skald-files` | The one way to read files: loose in the project, from pack files in a finished game. Also writes the packs. |
 | `skald-gpu` | A thin Vulkan 1.3 layer over `ash`: memory, bindless resources, automatic image transitions, acceleration structures, pipelines with hot reload, GPU timing |
 | `skald-asset` | Cooks source meshes and PNG textures into GPU-ready files |
 | `skald-render` | The frame: resources, passes, limits, quality settings |
 | `skald-core` | The game: scenes, world, scripting, animation, physics, sound, particles, interface, input. Knows nothing about Vulkan. |
 | `skald-cli` | The `skald` binary: window, dev mode, commands, tests, packaging, MCP server |
 
-Dependencies point one way: `skald-cli` → `skald-core` → `skald-render` → `skald-asset` and `skald-gpu`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. The shaders are in `shaders/`.
+Dependencies point one way: `skald-cli` → `skald-core` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. The shaders are in `shaders/`.
 
 Third-party libraries cover the parts that are not specific to this engine: `rapier3d` for physics, `kira` for sound, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads.
 
@@ -198,4 +199,6 @@ Cooking packs them into three block-compressed textures with mips: BC7 for colou
 
 ### Shipped games
 
-`skald build` creates a folder with an executable built without the dev tools, the game's text files, the compiled shaders and the cooked assets the game refers to. The files stay separate and readable. `skald.pack` is a small marker file that tells the executable which game to start.
+`skald build` creates a folder with an executable built without the dev tools, the game's text files, the compiled shaders and the cooked assets the game refers to. All of them are in a few [pack files](shipping.md#pack-files). `skald.pack` is a small text file that tells the executable which game to start and which packs belong to it.
+
+The engine reads files only through `skald-files`. In the project that means loose files. In a finished game the same paths lead into the packs.

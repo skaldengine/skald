@@ -139,9 +139,16 @@ Runs the bots in `bots/`. No graphics card needed. See [Bots](testing.md#bots).
 
 Compares fixed views with stored pictures. See [Comparing pictures](testing.md#comparing-pictures).
 
-### `skald build [--out DIR]`
+### `skald build`
 
-Runs `check`, builds the engine without its dev tools and puts the game into `dist/<title>/`. All `.toml` and `.luau` files of the game folder come along, subfolders included, except `bots/`, `pictures/` and `pictures.toml`. This needs Cargo and a graphics card, because the assets are cooked in the process.
+Runs `check`, builds the engine without its dev tools and puts the finished game into `dist/<title>/`: the program and a few pack files. See [Shipping a game](shipping.md).
+
+| Option | Default | |
+|---|---|---|
+| `--out DIR` | `dist/<title>` | Output folder |
+| `--split WAY` | `[build]` in `game.toml`, else `scenes` | `none`, `scenes`, `kinds`, `single` or `loose`, see [Ways to split](shipping.md#ways-to-split) |
+| `--max-size SIZE` | `[build]` in `game.toml`, else `none` | No pack file gets larger, for example `1900MB` |
+| `--patch DIR` | – | Write only what changed since the finished game in this folder, see [Updates](shipping.md#updates) |
 
 The finished executable starts in full screen. It knows only these arguments and refuses all others with a message and exit code 1:
 
@@ -150,6 +157,10 @@ The finished executable starts in full screen. It knows only these arguments and
 | `--window` | Play in a window instead of full screen |
 | `--mute` | No sound |
 | `--help` | Show this list |
+
+### `skald pack`
+
+`skald pack list FILE` shows what a pack file holds. `skald pack check DIR` reads a finished game completely and reports everything damaged or missing. See [Pack files](shipping.md#pack-files).
 
 ### `skald docs [topic or words]`
 
@@ -251,3 +262,4 @@ The answer is `{"ok": …}` or `{"error": "…"}`.
 | `cache/cooked/`, `cache/shaders/` | Converted assets and shaders. Rebuilt when needed. |
 | `cache/save-<game>.json` | Save file in dev mode |
 | `%APPDATA%/<game>/spielstand.json` | Save file in `play` and in finished games. On Linux `~/.local/share/<game>/`. |
+| `%APPDATA%/<game>/pipelines.bin` | The driver's compiled pipelines in finished games |

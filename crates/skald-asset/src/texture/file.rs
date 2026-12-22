@@ -6,9 +6,10 @@ use crate::packed;
 use anyhow::{Context, Result, ensure};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
+use skald_files::Stream;
 use std::{
     fs::File,
-    io::{Read, Seek, SeekFrom, Write},
+    io::{Read, Write},
     path::Path,
 };
 
@@ -24,7 +25,7 @@ struct Head {
     bytes: u64,
 }
 impl Head {
-    fn read(f: &mut File, path: &Path) -> Result<(Self, u64)> {
+    fn read(f: &mut impl Read, path: &Path) -> Result<(Self, u64)> {
         let mut b = [0; 8];
         f.read_exact(&mut b).with_context(|| format!("{} is damaged", path.display()))?;
         ensure!(&b[..4] == MAGIC, "{}: outdated texture format", path.display());
@@ -78,9 +79,8 @@ impl Texture {
         let full = h.t.size[0].max(h.t.size[1]);
         let skip = skip(full).min(h.t.offsets.len() - 1);
         let all = &h.packed[skip..];
-        f.seek(SeekFrom::Start(at))?;
-        let mut raw = vec![0; all.iter().sum::<u64>() as usize];
-        f.read_exact(&mut raw).with_context(|| format!("{} is damaged", path.display()))?;
+        // In einem Zug, statt Stück für Stück durch den Leser
+        let raw = skald_files::read_range(path, at, all.iter().sum::<u64>() as usize)?;
         // Die Blöcke liegen vom kleinsten zum größten, die Daten umgekehrt
         let mut data = vec![0u8; (h.bytes - h.t.offsets[skip]) as usize];
         let (mut from, mut to) = (&raw[..], &mut data[..]);
@@ -104,8 +104,8 @@ impl Texture {
     }
 }
 
-fn open(path: &Path) -> Result<File> {
-    File::open(path).with_context(|| format!("{} is missing", path.display()))
+fn open(path: &Path) -> Result<Stream<'static>> {
+    Ok(skald_files::open(path)?)
 }
 
 /// Dateien aus der Zeit, als alle Stufen in einem Stück lagen, einmal umschreiben.

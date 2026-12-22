@@ -12,6 +12,7 @@ path = "src/main.rs"
 default = ["dev"]
 dev = ["dep:notify"]
 [dependencies]
+skald-files.workspace = true
 skald-gpu.workspace = true
 skald-asset.workspace = true
 skald-render.workspace = true
@@ -29,3 +30,5 @@ gilrs.workspace = true
 image.workspace = true
 log.workspace = true
 rayon.workspace = true
+memchr.workspace = true
+zstd.workspace = true

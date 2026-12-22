@@ -7,6 +7,7 @@ mod events;
 mod loading;
 mod screen;
 
+use crate::boot;
 use anyhow::Result;
 use app::{App, State};
 use std::path::{Path, PathBuf};
@@ -42,9 +43,8 @@ pub fn run(o: Opts) -> Result<()> {
 
 /// Spielstand-Datei: im Dev-Modus im Projekt, sonst im Benutzerordner.
 pub fn save_path(root: &Path, game: &str, dev: bool) -> PathBuf {
-    let home = || std::env::home_dir().filter(|_| cfg!(unix)).map(|h| h.join(".local/share").into());
-    match std::env::var_os("APPDATA").or_else(|| std::env::var_os("XDG_DATA_HOME")).or_else(home).filter(|_| !dev) {
-        Some(d) => PathBuf::from(d).join(game).join("spielstand.json"),
+    match boot::user_dir(game).filter(|_| !dev) {
+        Some(d) => d.join("spielstand.json"),
         None => root.join("cache").join(format!("save-{game}.json")),
     }
 }

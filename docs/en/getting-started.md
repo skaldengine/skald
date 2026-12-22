@@ -242,6 +242,8 @@ skald compare     # fixed views against reference images
 skald build       # standalone game in dist/
 ```
 
+The finished game is a program with a few large files next to it. [Shipping a game](shipping.md) explains how to split it, send updates and check it.
+
 ## German words you will meet
 
 The engine began in German and some names in the file formats and scripting API are not translated.

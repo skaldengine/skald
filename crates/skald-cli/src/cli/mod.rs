@@ -5,7 +5,7 @@ pub mod values;
 use crate::{boot, client, dev, film, import, mcp, new, tools, window};
 use anyhow::{Result, ensure};
 use clap::{Parser, Subcommand};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 #[derive(Parser)]
 #[command(
@@ -65,11 +65,10 @@ enum Cmd {
         accept: bool,
     },
     /// Build the finished game into dist/
-    Build {
-        /// Output folder, default dist/<title>
-        #[arg(long)]
-        out: Option<PathBuf>,
-    },
+    Build(tools::BuildOpts),
+    /// Look into the pack files (.skp) of a finished game
+    #[command(subcommand)]
+    Pack(tools::pack::Cmd),
     /// Read the reference. Without a topic: getting-started. 'skald docs topics' lists all,
     /// other words are searched for
     Docs { topic: Vec<String> },
@@ -111,6 +110,9 @@ pub fn run() -> Result<()> {
         print!("{}", tools::docs(Some(topic.join(" ")).filter(|t| !t.is_empty()).as_deref())?);
         return Ok(());
     }
+    if let Cmd::Pack(p) = &c.cmd {
+        return tools::pack::run(p);
+    }
     let root = boot::root()?;
     let (game, validate) = (c.game.as_str(), c.validate);
     match c.cmd {
@@ -128,8 +130,8 @@ pub fn run() -> Result<()> {
             ensure!(good, "Pictures differ. If that is intended: skald compare --accept");
             Ok(())
         }
-        Cmd::Build { out } => tools::build(&root, game, out),
-        Cmd::Docs { .. } => Ok(()),
+        Cmd::Build(o) => tools::build(&root, game, o),
+        Cmd::Docs { .. } | Cmd::Pack(_) => Ok(()),
         Cmd::Mcp => mcp::serve(&root, game),
         Cmd::Live(w) => client::call(&root, &w),
     }

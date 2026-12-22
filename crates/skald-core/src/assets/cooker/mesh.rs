@@ -1,5 +1,6 @@
 //! Modelle aufbereiten: aus dem Rohnetz werden Cluster und Dreiecke für Strahlen.
 use super::{Cooker, stamp};
+use crate::files;
 use anyhow::{Context, Result, ensure};
 use skald_asset::{MESH_VERSION, Mesh, MeshInfo, RawMesh};
 use std::{path::Path, time::Instant};
@@ -15,7 +16,7 @@ impl Cooker {
     pub fn mesh(&self, name: &str) -> Result<Mesh> {
         let (raw, out) = self.mesh_files(name);
         let Some(st) = stamp(&raw) else {
-            ensure!(out.exists(), "Model '{name}' does not exist. Expected: {}", raw.display());
+            ensure!(files::exists(&out), "Model '{name}' does not exist. Expected: {}", raw.display());
             return Mesh::load(&out).with_context(|| format!("model '{name}'"));
         };
         let mut key = format!("{MESH_VERSION}-{st}");

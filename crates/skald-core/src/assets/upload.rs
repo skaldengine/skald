@@ -1,6 +1,6 @@
 //! Auf die Grafikkarte laden, was gebraucht wird, und wieder herunternehmen, was nicht.
 use super::{Assets, Load, Needs};
-use crate::scene::SceneDesc;
+use crate::{files, scene::SceneDesc};
 use anyhow::Result;
 use rayon::prelude::*;
 use serde::Deserialize;
@@ -107,7 +107,7 @@ impl Assets {
     }
 
     /// Was jedes Spiel braucht: blaues Rauschen, Schrift und Feuer
-    fn upload_tables(&self, r: &mut Renderer) -> Result<()> {
+    pub fn upload_tables(&self, r: &mut Renderer) -> Result<()> {
         if r.blue_noise != 0 {
             return Ok(());
         }
@@ -118,9 +118,10 @@ impl Assets {
     fn upload_table(&self, r: &mut Renderer, n: &str, f: Format) -> Result<u32> {
         let out = self.cook.cooked.join(format!("{n}.skt"));
         let src = self.cook.source(&format!("{n}.png"));
-        let t = if src.exists() {
+        let t = if files::exists(&src) {
             let mut t = cook_single(&src, f)?;
             t.offsets.truncate(1);
+            std::fs::create_dir_all(&self.cook.cooked)?;
             t.save(&out)?;
             t
         } else {
@@ -130,7 +131,7 @@ impl Assets {
     }
     fn upload_fire(&self, r: &mut Renderer) -> Result<()> {
         let p = [self.cook.source("fire.vol"), self.cook.cooked.join("fire.vol")];
-        let Some(b) = p.iter().find_map(|p| std::fs::read(p).ok()) else { return Ok(()) };
+        let Some(b) = p.iter().find_map(|p| files::read(p).ok()) else { return Ok(()) };
         let n = u32::from_le_bytes(b[4..8].try_into()?) as usize;
         let h: FireHead = serde_json::from_slice(&b[8..8 + n])?;
         let len = (h.size[0] * h.size[1] * h.size[2] * 2) as usize;

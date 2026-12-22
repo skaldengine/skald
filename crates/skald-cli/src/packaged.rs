@@ -21,8 +21,7 @@ pub fn run() -> Result<()> {
         }
     };
     let root = boot::root()?;
-    let j: serde_json::Value = serde_json::from_slice(&std::fs::read(root.join("skald.pack"))?)?;
-    let game = j["game"].as_str().unwrap_or("").to_string();
+    let game = boot::finished().map(|m| m.game.clone()).unwrap_or_default();
     window::run(window::Opts {
         save: Some(window::save_path(&root, &game, false)),
         root,
