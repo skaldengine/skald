@@ -5,7 +5,7 @@
 --   gang.update(dt)                           jeden Tick, nach dem Lenken
 --   gang.s                                    Meter des Helden ab dem Mund, davor negativ
 --   gang.frei.fog = 0.01                      was außerhalb der Naht gelten soll, wird dorthin übergeblendet
---   gang.hinueber(held)                       in der Klamm: lädt rechtzeitig und wechselt. Wahr, wenn es so weit ist
+--   gang.hinueber(held)                       in der Klamm: wechselt an der Naht. Wahr, wenn es so weit ist
 --   gang.ankommen(held)                       in der Höhle: übernimmt, was von drüben kam
 local G = require("gang/stand")
 local licht, klang, tropfen = require("gang/licht"), require("gang/klang"), require("gang/tropfen")
@@ -47,6 +47,8 @@ function G.start(weg, szene)
         G.frei[n] = world.env[n]
     end
     licht.start()
+    -- Schon beim Titel: gut 700 Netze und Texturen kommen neben dem Spiel her, eins je Bild. Das dauert eine halbe Minute
+    if szene == "klamm" then world:prepare("hoehle") end
     G.update(0)
 end
 

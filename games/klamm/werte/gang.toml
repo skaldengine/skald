@@ -1,5 +1,4 @@
 # Der Gang vom Wasserfall in den Tempel, gilt für beide Szenen (scripts/gang.luau). Meter zählen ab dem Mund hinter dem Fall.
-laden = -18.0               # ab hier lädt die Höhle im Hintergrund, zehn Schritte vor dem Fall
 spaet = 40.0                # wer an der Naht noch kämpft oder rollt, wechselt spätestens hier
 zurueck = 26.0              # nach dem Wechsel geht es bis hierher zurück
 hell = [-3.0, 5.5]          # Meter der Kamera: über dieses Stück gewöhnen sich die Augen ans Dunkel
