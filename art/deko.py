@@ -181,18 +181,18 @@ def stumpf():
     return [tl(f, (-.5, -.3, -.5), (.5, .55, .5), .0075, 'blockholz', schnee()), tl(stiel, (-.65, .45, -.1), (.1, 1.0, .12), .0040, 'altes_holz'), tl(kopf, (-.15, .35, -.05), (.25, .7, .05), .0035, 'altes_eisen'), tl(scheit, (-1.3, -.05, -1.3), (1.3, .25, 1.3), .0070, 'balken', varia())]
 def schaf(s):
     r = np.random.RandomState(s); frisst = s % 2; ko = V(0, .34, .60) if frisst else V(0, .92, .52)
-    kern = lambda q: smin(ell(q, (0, .66, -.05), (.25, .24, .44)), ell(q, (0, .70, .28), (.17, .19, .22)), .12)
+    kern = lambda q: smin(ell(q, (0, .63, -.05), (.29, .30, .47)), ell(q, (0, .70, .28), (.17, .19, .22)), .12)
     def wolle(p):
         q = np.stack([p[:, 0], p[:, 1], p[:, 2]], 1); d = smin(kern(q), cone(q, (0, .78, .30), tuple(ko+V(0, .03, -.13)), .15, .10), .08); d = smin(d, ell(q, tuple(ko+V(0, .09, -.06)), (.075, .06, .08)), .05); d = smin(d, ell(q, (0, .60, -.50), (.05, .12, .05)), .05)
         return d-.022*ab(np.sin(p[:, 0]*46+3*noise(p, 9, 2, seed=s))*np.sin(p[:, 1]*46+3*noise(p, 9, 2, seed=s+1))*np.sin(p[:, 2]*46+3*noise(p, 9, 2, seed=s+2)))**.6-.012*noise(p, 14, 3, seed=s)
     M = rot('x', 48 if frisst else 14)
     def haut(p):
         q = np.stack([ab(p[:, 0]), p[:, 1], p[:, 2]], 1); k = (q-ko)@M; d = smin(ell(k, (0, 0, .02), (.068, .078, .12)), ell(k, (0, -.022, .13), (.045, .046, .075)), .04); d = smin(d, ell(k, (.105, .035, -.04), (.062, .018, .030)), .02); d = np.maximum(d, -ell(k, (.018, -.012, .20), (.008, .006, .015)))
-        for z0, b in ((.26, 0), (-.34, -.04)): d = np.minimum(d, poly(q, [(.13, .50, z0), (.13, .28, z0+b), (.13, .06, z0+.01)], [.055, .030, .026])); d = np.minimum(d, ell(q, (.13, .03, z0+.025), (.032, .035, .045)))
+        for z0, b in ((.26, 0), (-.34, -.04)): d = np.minimum(d, poly(q, [(.13, .50, z0), (.13, .28, z0+b), (.13, .06, z0+.01)], [.052, .026, .022])); d = np.minimum(d, ell(q, (.13, .03, z0+.025), (.032, .035, .045)))
         return d+.0015*noise(p, 40, 2)
     auge = lambda p: ball((np.stack([ab(p[:, 0]), p[:, 1], p[:, 2]], 1)-ko)@M, (.058, .022, .062), .013)
     return [tl(wolle, (-.42, .2, -.7), (.42, 1.15, .75), .0085, 'wolle', schnee(.55, .95, .45)), tl(haut, (-.25, -.02, -.5), (.25, 1.15, .95), .0050, 'schafhaut'), tl(auge, (-.1, .2, .4), (.1, 1.1, .8), .0040, 'schafauge')]
 
-J = dict(klippe0=lambda: klippe(3, 4.6, 6.5, 2.6), klippe1=lambda: klippe(14, 3.4, 8.5, 2.7), klippe2=lambda: klippe(27, 5.4, 4.6, 3.0), eisfall=eisfall, muehle=muehle, fluegel=fluegel, mast=mast, tor=tor, lichter0=lambda: lichter(1), lichter1=lambda: lichter(5, 14., 11), boot=boot, schlitten=schlitten, fischgestell=fischgestell, stumpf=stumpf, schaf0=lambda: schaf(2), schaf1=lambda: schaf(5))
+J = dict(klippe0=lambda: klippe(3, 4.6, 6.5, 2.6), klippe1=lambda: klippe(14, 3.4, 8.5, 2.7), klippe2=lambda: klippe(27, 5.4, 4.6, 3.0), eisfall=eisfall, muehle=muehle, fluegel=fluegel, mast=mast, holztor=tor, lichter0=lambda: lichter(1), lichter1=lambda: lichter(5, 14., 11), boot=boot, schlitten=schlitten, fischgestell=fischgestell, stumpf=stumpf, schaf0=lambda: schaf(2), schaf1=lambda: schaf(5))
 def job(n): t = time.time(); p = J[n](); skraw.write(os.path.join(OUT, n+'.skraw'), p); return n, time.time()-t, sum(len(x.tris) for x in p)
 if __name__ == '__main__': lauf(J, job)

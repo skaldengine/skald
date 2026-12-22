@@ -17,7 +17,7 @@ go(function()                         -- läuft nebenher
     wait(1.5)                         -- Spielzeit (Zeitlupe zählt)
     wait_real(1)                      -- echte Zeit
     wait_for(function() return boss.pos.y < 0 end, 5)   -- Bedingung, höchstens 5 s
-    tween(0.8, function(k) world.fade = k end)          -- k läuft weich von 0 bis 1
+    tween(0.8, function(k) world.fade = k end)          -- k läuft weich von 0 bis 1, tween_real in echter Zeit
 end)
 stop(ablauf)                          -- mit dem Rückgabewert von go
 ```
@@ -44,7 +44,7 @@ Rechenhilfen: `v3(x,y,z)`, `UP`, `flat(v)`, `dist(a,b)` (waagerecht), `lerp`, `c
 ## Dinge und Figuren
 
 Lesen und schreiben: `pos, yaw, scale, visible, glow, snow, dissolve, tint, name, power` (Licht), `fire` (Stärke der Flammen), `fire_tint`. Nur lesen: `id, alive, tags, forward, right`.
-Allgemein: `:remove()`, `:rotate(y,x,z)`, `:teleport(pos,yaw)`, `:push(impuls,drehung)`, `:collider(an)`, `:attach(anderes, "weapon"|knochen, versatz, drehung)`, `:detach()`.
+Allgemein: `:remove()`, `:rotate(y,x,z)`, `:teleport(pos,yaw)`, `:push(impuls,drehung)`, `:collider(an)` (aus- und wieder einschalten), `:attach(anderes, "weapon"|knochen, versatz, drehung)`, `:detach()`. Ein fester `collider` zieht mit, wenn ein Skript das Ding bewegt, dreht oder vergrößert.
 
 Figuren zusätzlich: `vel` (gewünschte Geschwindigkeit), `jump`, `grounded`, `solid`, `hurtable`, `frozen`, `root_scale`, `clip`, `clip_time`, `clip_speed`.
 
@@ -59,6 +59,8 @@ local a, b = held:blade()      -- Klinge: Anfang und Spitze
 local key = held:attack{ radius = 0.2, bone = "foot_r" }   -- ab jetzt trifft die Klinge
 held:attack_end()
 held:events("hieb1")           -- { {t=, name=}, … }
+drache:body(punkte)            -- Wesen mit body: Körper auf diese Linie legen
+drache:turn("jaw", 0, 20, 0)   -- einzelnen Knochen drehen: links/rechts, nicken, rollen
 ```
 
 ## cam, input, time
@@ -97,8 +99,10 @@ Arten: staub, glut, brocken, funke.
 ## Mitgelieferte Bausteine
 
 - `require("skald/camera")`: Verfolgerkamera mit Zielerfassung und Kollision (`follow`), Kamerafahrten (`shot`), weicher Rückweg ins Spiel (`take_over`).
-- `require("skald/combat")`: `fighter(ding, { hp, poise, team })`, `f:attack{ clip, damage, poise, stop, shake, turn }`, `f:action(zustand, clip, { invuln = {von,bis} })`, `f:update(dt, ziel)`. Meldet `damage`, `dodged`, `stagger`, `death`.
+- `require("skald/combat")`: `fighter(ding, { hp, poise, team })`, `f:attack{ clip, damage, poise, stop, shake, turn, swing, sound }` (Klang beim Schwung, beim Treffer), `f:action(zustand, clip, { invuln = {von,bis} })`, `f:update(dt, ziel)`. Meldet `damage` (`amount` samt `power` des Angreifers), `dodged`, `stagger`, `death`.
 - `require("skald/story")`: `say(wer, text)`, `play("zwischenszene")`, `hook(name, f)`, `quest(id, text)`, `finish(id)`, `update(real_dt)`, `draw()`.
+- `require("skald/crowd")`: Leute auf Wegen. `walk(ding, { punkte, speed, ring, dir, start, side, halt = { [3] = { secs, clip, blick } }, ende })`, `drop(ding)`, `update(dt)`. `crowd.linse`: Abstand zur Kamera.
+- `require("skald/creature")`: Drachen und Schlangen auf einer Flugbahn. `fly(ding, { keys = { {sekunde, ort}, … }, length, wave, turns, beat, bank, legs, jaw })`, `update(dt)`, `drop(ding)`.
 
 ## Testspieler
 

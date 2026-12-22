@@ -81,7 +81,7 @@ pub struct EntityDesc {
     pub paint: BTreeMap<String, String>,
     pub visible: bool,
     pub wind: bool,
-    /// false: wirft keinen Schatten und spiegelt sich nicht, gut für ferne Kulissen
+    /// Wirft Schatten und erscheint in Spiegelungen. Für kleinen Kram abschalten
     pub rt: bool,
     pub collider: Option<ColliderDesc>,
     /// Bewegliche Masse in kg, 0 = fest
@@ -304,7 +304,7 @@ impl SceneDesc {
         let s: Self = a.toml(&format!("scenes/{name}.toml"))?;
         let mut seen = std::collections::BTreeSet::new();
         for (i, e) in s.entity.iter().enumerate() {
-            ensure!(!e.model.is_empty() || e.character.is_some() || e.collider.is_some() || e.light.is_some(), "scenes/{name}.toml: [[entity]] Nr. {} ('{}') braucht model, character, light oder collider", i + 1, e.name);
+            ensure!(!e.model.is_empty() || e.character.is_some() || e.collider.is_some() || e.light.is_some() || e.fire.is_some(), "scenes/{name}.toml: [[entity]] Nr. {} ('{}') braucht model, character, light, fire oder collider", i + 1, e.name);
             ensure!(e.name.is_empty() || seen.insert(&e.name), "scenes/{name}.toml: der Name '{}' kommt zweimal vor", e.name);
         }
         Ok(s)
@@ -320,6 +320,9 @@ impl SceneDesc {
 pub struct CutDesc {
     /// Schwarze Balken oben und unten, Vorgabe ja
     pub bars: Option<bool>,
+    /// Bahnen für Wesen, die neben der Kamera durchs Bild ziehen: name = [[sekunde, x, y, z], …]. Skripte lesen sie mit data().
+    #[serde(default)]
+    pub path: std::collections::BTreeMap<String, Vec<[f32; 4]>>,
     pub shot: Vec<ShotDesc>,
 }
 #[derive(Deserialize)]

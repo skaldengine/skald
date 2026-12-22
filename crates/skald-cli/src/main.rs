@@ -10,6 +10,8 @@ mod commands;
 mod dev;
 mod engine;
 #[cfg(feature = "dev")]
+mod film;
+#[cfg(feature = "dev")]
 mod import;
 mod keys;
 #[cfg(feature = "dev")]
@@ -62,6 +64,8 @@ enum Cmd {
     },
     /// Bild ohne Fenster rendern, ohne laufenden Dev-Modus
     Shot(Shot),
+    /// Film ohne Fenster rendern: jedes Bild in voller Güte, gleichmäßig in der Zeit
+    Film(film::Film),
     /// Alle Dateien prüfen, ohne Grafikkarte
     Check,
     /// Testspieler aus bots/ durchspielen lassen
@@ -228,6 +232,7 @@ fn run() -> Result<()> {
         Cmd::Docs { .. } => {}
         Cmd::Mcp => client::mcp(&root, &c.game)?,
         Cmd::Live(w) => client::call(&root, &w)?,
+        Cmd::Film(s) => film::run(Engine::headless(&root, &c.game, s.scene.as_deref(), s.size, c.validate)?, &s)?,
         Cmd::Shot(s) => {
             let mut e = Engine::headless(&root, &c.game, s.scene.as_deref(), s.size, c.validate)?;
             if let Some(k) = s.scale {

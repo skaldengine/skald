@@ -30,7 +30,7 @@ pub struct Hit {
 pub struct Phys {
     pub w: PhysicsWorld,
     bodies: HashMap<u32, RigidBodyHandle>,
-    fixed: HashMap<u32, Vec<ColliderHandle>>,
+    fixed: HashMap<u32, ColliderHandle>,
 }
 
 pub fn builder(d: &ColliderDesc, scale: Vec3) -> Result<Option<ColliderBuilder>> {
@@ -81,9 +81,18 @@ impl Phys {
     pub fn fixed(&mut self, id: u32, d: &ColliderDesc, p: Vec3, q: Quat, scale: Vec3) -> Result<()> {
         if let Some(b) = builder(d, scale)? {
             let h = self.w.insert_collider(b.position(pose(p + q * (d.offset * scale), q)).user_data(id as u128).collision_groups(InteractionGroups::new(Group::GROUP_1, Group::ALL, InteractionTestMode::And)), None);
-            self.fixed.entry(id).or_default().push(h);
+            self.fixed.insert(id, h);
         }
         Ok(())
+    }
+    /// Festen Körper an die neue Lage und Größe seines Dings setzen.
+    pub fn place(&mut self, id: u32, d: &ColliderDesc, p: Vec3, q: Quat, scale: Vec3) {
+        if let Some(c) = self.fixed.get(&id).and_then(|h| self.w.colliders.get_mut(*h))
+            && let Ok(Some(b)) = builder(d, scale)
+        {
+            c.set_position(pose(p + q * (d.offset * scale), q));
+            c.set_shape(b.shape);
+        }
     }
     pub fn dynamic(&mut self, id: u32, d: &ColliderDesc, p: Vec3, q: Quat, scale: Vec3, mass: f32) -> Result<()> {
         if let Some(b) = builder(d, scale)? {
@@ -97,7 +106,7 @@ impl Phys {
         if let Some(h) = self.bodies.remove(&id) {
             self.w.remove_body(h);
         }
-        for h in self.fixed.remove(&id).into_iter().flatten() {
+        if let Some(h) = self.fixed.remove(&id) {
             self.w.remove_collider(h);
         }
     }
@@ -126,8 +135,8 @@ impl Phys {
     pub fn count(&self) -> (usize, usize) {
         (self.bodies.len(), self.w.colliders.len())
     }
-    /// Figur als Kapsel verschieben, an Hindernissen entlanggleiten.
-    pub fn slide(&self, pos: Vec3, radius: f32, height: f32, mv: Vec3, dt: f32) -> Vec3 {
+    /// Figur als Kapsel verschieben, an Hindernissen entlanggleiten. Ihr eigener collider zählt nicht.
+    pub fn slide(&self, id: u32, pos: Vec3, radius: f32, height: f32, mv: Vec3, dt: f32) -> Vec3 {
         if mv.length_squared() < 1e-10 {
             return pos;
         }
@@ -137,7 +146,8 @@ impl Phys {
         let half = ((height - foot) * 0.5 - radius).max(0.05);
         let sh = SharedShape::capsule_y(half, radius);
         let at = pos + Vec3::Y * (foot + half + radius);
-        let f = QueryFilter::only_fixed().groups(InteractionGroups::new(Group::GROUP_4, Group::GROUP_1, InteractionTestMode::And));
+        let mut f = QueryFilter::only_fixed().groups(InteractionGroups::new(Group::GROUP_4, Group::GROUP_1, InteractionTestMode::And));
+        f.exclude_collider = self.fixed.get(&id).copied();
         let m = c.move_shape(dt, &self.w.query_pipeline_with_filter(f), &*sh, &pose(at, Quat::IDENTITY), v(mv), |_| {});
         pos + g(m.translation)
     }
@@ -203,7 +213,7 @@ mod tests {
         p.step(0.016, |_, _, _| {});
         let mut at = Vec3::ZERO;
         for _ in 0..100 {
-            at = p.slide(at, 0.3, 1.8, Vec3::new(0.05, 0.0, 0.02), 0.016);
+            at = p.slide(0, at, 0.3, 1.8, Vec3::new(0.05, 0.0, 0.02), 0.016);
         }
         assert!(at.x < 1.25 && at.z > 1.5, "{at}");
         assert_eq!(p.ray(Vec3::new(0.0, 1.0, 0.0), Vec3::X, 9.0, None).unwrap().entity, 1);

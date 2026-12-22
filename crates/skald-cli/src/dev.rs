@@ -173,7 +173,7 @@ impl Dev {
         match ext {
             "skraw" => Some(Kind::Model(stem)),
             "png" if p.parent()?.ends_with("textures") => Some(Kind::Set(stem.rsplit_once('_')?.0.into())),
-            "wav" | "ogg" | "flac" | "mp3" => Some(Kind::Sound),
+            "wav" | "ogg" => Some(Kind::Sound),
             _ => None,
         }
     }

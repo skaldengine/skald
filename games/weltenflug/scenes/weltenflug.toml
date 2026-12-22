@@ -2106,6 +2106,3496 @@ glow = 1.6
 snow = 0
 light = { pos = [0, 0, 0], color = [0.3, 0.7, 1], power = 6, radius = 0.2, range = 9 }
 
+# ---------------- Burgfelsen: Klippen in zwei Kränzen, dazwischen gefrorene Wasserfälle
+
+[[entity]]
+model = "klippe1"
+pos = [15.756, 9.942, -151.746]
+rot = [75.628, -3.738, 0.493]
+scale = 2.254
+snow = 0.95
+paint = { klippe = "klippe_gross" }
+
+[[entity]]
+model = "klippe2"
+pos = [9.366, 8.035, -140.754]
+rot = [54.586, 1.367, 1.062]
+scale = 2.593
+snow = 0.95
+paint = { klippe = "klippe_gross" }
+
+[[entity]]
+model = "klippe0"
+pos = [-5.818, 2.808, -131.958]
+rot = [17.04, -6.427, 2.964]
+scale = 2.922
+snow = 0.95
+paint = { klippe = "klippe_gross" }
+
+[[entity]]
+model = "klippe1"
+pos = [-23.808, 3.706, -129.918]
+rot = [-14.559, -6.332, 3.014]
+scale = 2.213
+snow = 0.95
+paint = { klippe = "klippe_gross" }
+
+[[entity]]
+model = "klippe2"
+pos = [-37.209, 5.076, -132.696]
+rot = [-40.079, -1.533, -0.68]
+scale = 2.553
+snow = 0.95
+paint = { klippe = "klippe_gross" }
+
+[[entity]]
+model = "klippe0"
+pos = [-51.673, 7.088, -141.912]
+rot = [-62.997, -0.556, -4.71]
+scale = 2.455
+snow = 0.95
+paint = { klippe = "klippe_gross" }
+
+[[entity]]
+model = "klippe1"
+pos = [-59.759, 16.699, -160.263]
+rot = [-55.249, 0.294, -2.253]
+scale = 2.641
+snow = 0.95
+paint = { klippe = "klippe_gross" }
+
+[[entity]]
+model = "klippe2"
+pos = [-60.418, 22.54, -182.155]
+rot = [-115.12, -5.705, -0.934]
+scale = 2.443
+snow = 0.95
+paint = { klippe = "klippe_gross" }
+
+[[entity]]
+model = "klippe2"
+pos = [17.526, 22.316, -185.876]
+rot = [102.267, 1.574, 2.208]
+scale = 2.316
+snow = 0.95
+paint = { klippe = "klippe_gross" }
+
+[[entity]]
+model = "klippe0"
+pos = [11.842, 32.61, -160.524]
+rot = [89.604, -0.615, -2.017]
+scale = 1.717
+snow = 0.95
+paint = { klippe = "klippe_gross" }
+
+[[entity]]
+model = "klippe1"
+pos = [7.531, 30.055, -152.617]
+rot = [45.453, -1.85, 0.313]
+scale = 1.972
+snow = 0.95
+paint = { klippe = "klippe_gross" }
+
+[[entity]]
+model = "klippe2"
+pos = [2.433, 21.741, -143.012]
+rot = [59.49, 0.865, -0.221]
+scale = 1.694
+snow = 0.95
+paint = { klippe = "klippe_gross" }
+
+[[entity]]
+model = "klippe0"
+pos = [-8.003, 19.652, -139.913]
+rot = [17.543, -6.468, -2.884]
+scale = 1.978
+snow = 0.95
+paint = { klippe = "klippe_gross" }
+
+[[entity]]
+model = "klippe1"
+pos = [-21.639, 13.496, -134.82]
+rot = [-15.767, -5.996, 0.877]
+scale = 2.026
+snow = 0.95
+paint = { klippe = "klippe_gross" }
+
+[[entity]]
+model = "klippe2"
+pos = [-36.759, 19.479, -140.276]
+rot = [-10.118, -1.384, 4.69]
+scale = 2.036
+snow = 0.95
+paint = { klippe = "klippe_gross" }
+
+[[entity]]
+model = "klippe0"
+pos = [-44.683, 22.572, -145.657]
+rot = [-54.71, -4.266, -3.018]
+scale = 1.55
+snow = 0.95
+paint = { klippe = "klippe_gross" }
+
+[[entity]]
+model = "klippe1"
+pos = [-50.426, 25.635, -154.495]
+rot = [-73.595, 1.669, -0.882]
+scale = 2.003
+snow = 0.95
+paint = { klippe = "klippe_gross" }
+
+[[entity]]
+model = "klippe2"
+pos = [-52.299, 34.278, -167.699]
+rot = [-75.541, -2.23, 2.408]
+scale = 1.696
+snow = 0.95
+paint = { klippe = "klippe_gross" }
+
+[[entity]]
+model = "klippe0"
+pos = [-50.168, 30.719, -184.904]
+rot = [-122.484, 2.207, -5.666]
+scale = 1.674
+snow = 0.95
+paint = { klippe = "klippe_gross" }
+
+[[entity]]
+model = "klippe1"
+pos = [-45.16, 37.909, -190.5]
+rot = [-138.198, 0.194, -4.814]
+scale = 1.796
+snow = 0.95
+paint = { klippe = "klippe_gross" }
+
+[[entity]]
+model = "klippe0"
+pos = [9.831, 37.49, -186.632]
+rot = [103.654, 2.702, -0.342]
+scale = 1.445
+snow = 0.95
+paint = { klippe = "klippe_gross" }
+
+[[entity]]
+model = "klippe1"
+pos = [12.571, 28.925, -174.456]
+rot = [115.9, -6.655, -3.872]
+scale = 1.85
+snow = 0.95
+paint = { klippe = "klippe_gross" }
+
+[[entity]]
+model = "eisfall"
+pos = [-8.837, 6.394, -131.069]
+rot = [16, 0, 0]
+scale = 2.5
+snow = 0.6
+
+[[entity]]
+model = "eisfall"
+pos = [-35.172, 6.973, -132.449]
+rot = [-22, 0, 0]
+scale = 1.9
+snow = 0.6
+
+[[entity]]
+model = "eisfall"
+pos = [17.551, 7.018, -154.828]
+rot = [68, 0, 0]
+scale = 2.2
+snow = 0.6
+
+# ---------------- Turmfelsen und Hänge
+
+[[entity]]
+model = "klippe1"
+pos = [-34.137, 6.402, 43.24]
+rot = [97.571, 3.983, -1.743]
+scale = 0.912
+snow = 0.95
+
+[[entity]]
+model = "klippe2"
+pos = [-36.25, 7.22, 49.945]
+rot = [63.859, 2.793, -4.289]
+scale = 0.946
+snow = 0.95
+
+[[entity]]
+model = "klippe0"
+pos = [-43.289, 5.982, 56.11]
+rot = [17.129, 3.948, 2.987]
+scale = 1.169
+snow = 0.95
+
+[[entity]]
+model = "klippe1"
+pos = [-50.86, 4.958, 56.307]
+rot = [-29.681, 0.534, 0.967]
+scale = 1.24
+snow = 0.95
+
+[[entity]]
+model = "klippe2"
+pos = [-58.72, 6.219, 46.793]
+rot = [-58.939, -1.386, 2.434]
+scale = 1.192
+snow = 0.95
+
+[[entity]]
+model = "klippe0"
+pos = [-56.419, 6.132, 38.395]
+rot = [-131.727, -0.383, -3.055]
+scale = 0.977
+snow = 0.95
+
+[[entity]]
+model = "klippe1"
+pos = [-52.347, 6.658, 34.167]
+rot = [-164.569, 3.881, -0.535]
+scale = 0.954
+snow = 0.95
+
+[[entity]]
+model = "klippe2"
+pos = [-43.613, 4.199, 31.335]
+rot = [180.941, -5.201, 3.784]
+scale = 1.213
+snow = 0.95
+
+[[entity]]
+model = "klippe0"
+pos = [-36.322, 5.227, 36.188]
+rot = [115.868, 3.171, -3.111]
+scale = 1.204
+snow = 0.95
+
+[[entity]]
+model = "klippe1"
+pos = [-61.851, 2.047, 10.322]
+rot = [102.457, -5.939, 1.756]
+scale = 1.349
+snow = 0.95
+
+[[entity]]
+model = "klippe2"
+pos = [-62.12, 1.047, 9.343]
+rot = [90.72, -2.206, -5.902]
+scale = 1.722
+snow = 0.95
+
+[[entity]]
+model = "klippe0"
+pos = [-69.226, 2.222, -8.085]
+rot = [102.541, -5.782, -2.854]
+scale = 2.334
+snow = 0.95
+
+[[entity]]
+model = "klippe0"
+pos = [-62.155, 1.222, -21.673]
+rot = [94.341, -2.779, -3.132]
+scale = 2.147
+snow = 0.95
+
+[[entity]]
+model = "klippe2"
+pos = [-60.54, -0.066, -37.069]
+rot = [75.866, -3.088, -1.605]
+scale = 1.481
+snow = 0.95
+
+[[entity]]
+model = "klippe1"
+pos = [-56.929, -1.066, -34.937]
+rot = [58.964, -7.586, -2.884]
+scale = 1.336
+snow = 0.95
+
+[[entity]]
+model = "klippe2"
+pos = [-60.344, 0.804, 60.42]
+rot = [104.127, -1.009, -5.813]
+scale = 1.889
+snow = 0.95
+
+[[entity]]
+model = "klippe1"
+pos = [-60.075, -0.196, 64.83]
+rot = [107.258, 1.317, -4.063]
+scale = 1.92
+snow = 0.95
+
+[[entity]]
+model = "klippe1"
+pos = [61.028, -2.763, -7.696]
+rot = [-107.693, -5.185, 3.752]
+scale = 1.305
+snow = 0.95
+
+[[entity]]
+model = "klippe0"
+pos = [60.029, -3.763, -1.501]
+rot = [-99.54, 0.183, -2.803]
+scale = 1.771
+snow = 0.95
+
+[[entity]]
+model = "klippe1"
+pos = [62.616, -2.685, -23.871]
+rot = [-88.85, -1.176, -5.608]
+scale = 2.223
+snow = 0.95
+
+[[entity]]
+model = "klippe1"
+pos = [67.696, -3.685, -36.396]
+rot = [-87.844, 0.785, -4.549]
+scale = 1.894
+snow = 0.95
+
+[[entity]]
+model = "klippe2"
+pos = [59.334, -2.381, 18.291]
+rot = [-86.176, 0.965, -2.038]
+scale = 1.129
+snow = 0.95
+
+[[entity]]
+model = "klippe1"
+pos = [61.617, -3.381, 24.125]
+rot = [-78.508, 1.214, -4.293]
+scale = 1.062
+snow = 0.95
+
+[[entity]]
+model = "klippe2"
+pos = [61.912, -2.394, -55.518]
+rot = [-61.478, -3.155, 3.263]
+scale = 1.946
+snow = 0.95
+
+[[entity]]
+model = "klippe0"
+pos = [58.55, -3.394, -56.343]
+rot = [-46.221, -3.672, -1.82]
+scale = 1.464
+snow = 0.95
+
+[[entity]]
+model = "klippe0"
+pos = [-44.157, -1.143, -65.183]
+rot = [53.967, -0.015, -1.944]
+scale = 1.817
+snow = 0.95
+
+[[entity]]
+model = "klippe1"
+pos = [-49.329, -2.143, -67.72]
+rot = [77.959, 1.516, -2.962]
+scale = 1.291
+snow = 0.95
+
+[[entity]]
+model = "klippe2"
+pos = [-38.94, 3.887, -73.631]
+rot = [78.368, 1.938, -2.759]
+scale = 1.371
+snow = 0.95
+
+[[entity]]
+model = "klippe2"
+pos = [-39.608, 2.887, -75.954]
+rot = [42.436, 0.434, 0.509]
+scale = 1.23
+snow = 0.95
+
+[[entity]]
+model = "klippe1"
+pos = [72.776, -0.917, 37.386]
+rot = [-84.44, -7.442, 1.94]
+scale = 2.291
+snow = 0.95
+
+[[entity]]
+model = "klippe2"
+pos = [72.022, -1.917, 35.864]
+rot = [-104.308, -6.412, 4.573]
+scale = 1.722
+snow = 0.95
+
+[[entity]]
+model = "klippe0"
+pos = [-77.359, 7.059, 98.159]
+rot = [96.114, -5.124, -0.949]
+scale = 2.574
+snow = 0.95
+
+[[entity]]
+model = "klippe0"
+pos = [-77.198, 6.059, 98.095]
+rot = [86.052, -6.567, 5.582]
+scale = 1.84
+snow = 0.95
+
+[[entity]]
+model = "klippe0"
+pos = [-58.982, 1.143, 132.191]
+rot = [76.493, -0.558, 0.996]
+scale = 1.786
+snow = 0.95
+
+[[entity]]
+model = "klippe1"
+pos = [-62.775, 0.143, 122.942]
+rot = [117.987, -2.008, 1.727]
+scale = 1.38
+snow = 0.95
+
+[[entity]]
+model = "klippe2"
+pos = [86.636, 1.782, 123.228]
+rot = [-75.493, -5.242, -5.319]
+scale = 2.034
+snow = 0.95
+
+[[entity]]
+model = "klippe0"
+pos = [83.781, 0.782, 116.247]
+rot = [-90.875, -3.245, 1.785]
+scale = 2.427
+snow = 0.95
+
+# ---------------- Ufer: Fels, Wurzeln, Schilf
+
+[[entity]]
+model = "klippe0"
+pos = [7.142, -1.7, -92.606]
+rot = [93.769, -3.707, 3.24]
+scale = 0.334
+snow = 1
+
+[[entity]]
+model = "schilf1"
+pos = [8.934, 0.622, -91.123]
+rot = [136.527, 0, 0]
+scale = 1.001
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "klippe0"
+pos = [25.147, -1.704, -93.433]
+rot = [-101.118, -1.604, -0.416]
+scale = 0.348
+snow = 1
+
+[[entity]]
+model = "wurzel0"
+pos = [24.478, 7.176, -93.626]
+rot = [-101.118, 0, 0]
+scale = 1.001
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [22.305, -0.463, -92.248]
+rot = [344.862, 0, 0]
+scale = 1.08
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [22.701, 0.335, -92.726]
+rot = [224.099, 0, 0]
+scale = 0.828
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel1"
+pos = [6.791, 7.247, -87.206]
+rot = [83.733, 0, 0]
+scale = 0.852
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [8.852, -0.356, -88.047]
+rot = [68.364, 0, 0]
+scale = 0.984
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel1"
+pos = [23.945, 7.452, -87.607]
+rot = [-82.725, 0, 0]
+scale = 0.804
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [21.344, -1.5, -88.897]
+rot = [110.409, 0, 0]
+scale = 0.966
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [21.139, -1.5, -86.67]
+rot = [153.531, 0, 0]
+scale = 1.063
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "klippe0"
+pos = [5.784, -1.738, -82.229]
+rot = [92.396, -3.564, 7.831]
+scale = 0.459
+snow = 1
+
+[[entity]]
+model = "wurzel1"
+pos = [6.478, 7.127, -81.246]
+rot = [92.396, 0, 0]
+scale = 0.966
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [8.296, 0.215, -80.715]
+rot = [250.072, 0, 0]
+scale = 0.902
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [9.369, -1.5, -82.642]
+rot = [250.181, 0, 0]
+scale = 0.81
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [9.64, -1.5, -81.528]
+rot = [161.231, 0, 0]
+scale = 0.758
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "klippe2"
+pos = [24.368, -1.755, -81.483]
+rot = [-97.881, 0.012, -5.489]
+scale = 0.517
+snow = 1
+
+[[entity]]
+model = "wurzel1"
+pos = [6.4, 6.334, -76.658]
+rot = [83.844, 0, 0]
+scale = 0.806
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [8.01, 0.29, -77.999]
+rot = [310.078, 0, 0]
+scale = 0.938
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [9.341, -1.5, -77.2]
+rot = [126.984, 0, 0]
+scale = 0.929
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel0"
+pos = [23.601, 5.879, -76.579]
+rot = [-93.974, 0, 0]
+scale = 0.996
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "klippe2"
+pos = [5.825, -1.751, -74.596]
+rot = [95.168, -5.044, 3.638]
+scale = 0.504
+snow = 1
+
+[[entity]]
+model = "klippe1"
+pos = [24.125, -1.698, -72.728]
+rot = [-80.973, -6.141, 6.252]
+scale = 0.326
+snow = 1
+
+[[entity]]
+model = "wurzel0"
+pos = [23.681, 4.455, -72.143]
+rot = [-80.973, 0, 0]
+scale = 1.011
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "wurzel0"
+pos = [6.588, 3.803, -69.459]
+rot = [97.371, 0, 0]
+scale = 0.96
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [9.806, -1.5, -69.629]
+rot = [86.759, 0, 0]
+scale = 1.153
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel1"
+pos = [23.837, 3.672, -69.99]
+rot = [-94.899, 0, 0]
+scale = 0.805
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [21.448, -1.5, -68.453]
+rot = [336.403, 0, 0]
+scale = 1.247
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel1"
+pos = [6.876, 2.362, -65.602]
+rot = [78.999, 0, 0]
+scale = 0.929
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [9.522, -1.5, -65.17]
+rot = [356.3, 0, 0]
+scale = 0.894
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel0"
+pos = [24.304, 1.947, -63.113]
+rot = [-96.526, 0, 0]
+scale = 0.898
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [21.669, -1.5, -61.549]
+rot = [157.989, 0, 0]
+scale = 1.088
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "klippe1"
+pos = [7.497, -1.732, -58.952]
+rot = [86.87, 0.282, -0.833]
+scale = 0.44
+snow = 1
+
+[[entity]]
+model = "schilf1"
+pos = [10.017, -1.5, -58.878]
+rot = [304.321, 0, 0]
+scale = 0.964
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [9.802, -1.5, -57.027]
+rot = [265.441, 0, 0]
+scale = 1.064
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [9.788, -1.5, -58.782]
+rot = [106.573, 0, 0]
+scale = 1.122
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "klippe0"
+pos = [25.321, -1.716, -59.478]
+rot = [-98.935, 0.822, 6.101]
+scale = 0.388
+snow = 1
+
+[[entity]]
+model = "schilf0"
+pos = [21.634, -1.5, -58.676]
+rot = [40.671, 0, 0]
+scale = 1.052
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [21.479, -1.5, -60.307]
+rot = [157.838, 0, 0]
+scale = 0.847
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [21.566, -1.5, -60.691]
+rot = [316.627, 0, 0]
+scale = 0.985
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [21.925, -1.5, -59.603]
+rot = [201.188, 0, 0]
+scale = 0.769
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel1"
+pos = [7.983, 0.437, -56.784]
+rot = [85.773, 0, 0]
+scale = 1.095
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "klippe0"
+pos = [25.418, -1.746, -56.774]
+rot = [-86.686, -6.601, 7.842]
+scale = 0.486
+snow = 1
+
+[[entity]]
+model = "schilf1"
+pos = [22.753, -1.5, -57.443]
+rot = [1.272, 0, 0]
+scale = 1.124
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [23.102, -1.5, -58.142]
+rot = [288.07, 0, 0]
+scale = 1.163
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel0"
+pos = [8.716, 0.641, -51.172]
+rot = [80.225, 0, 0]
+scale = 1.067
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [11.396, -1.5, -50.396]
+rot = [67.404, 0, 0]
+scale = 0.828
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [11.397, -1.5, -52.44]
+rot = [127.387, 0, 0]
+scale = 1.203
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [10.963, -1.5, -52.078]
+rot = [60.691, 0, 0]
+scale = 0.918
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel0"
+pos = [26.201, 0.321, -49.093]
+rot = [-95.053, 0, 0]
+scale = 0.801
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [23.523, -1.5, -51.308]
+rot = [207.06, 0, 0]
+scale = 1.05
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [23.536, -1.5, -50.905]
+rot = [229.434, 0, 0]
+scale = 1.176
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel0"
+pos = [9.543, 0.596, -47.189]
+rot = [98.522, 0, 0]
+scale = 0.899
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [11.835, -1.5, -48.419]
+rot = [89.469, 0, 0]
+scale = 1.172
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [11.873, -1.5, -46.648]
+rot = [221.27, 0, 0]
+scale = 0.811
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [11.641, -1.5, -47.072]
+rot = [123.028, 0, 0]
+scale = 1.119
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel1"
+pos = [26.742, 0.58, -47.068]
+rot = [-80.633, 0, 0]
+scale = 1.137
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [24.798, -1.5, -45.047]
+rot = [177.567, 0, 0]
+scale = 0.84
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [24.495, -1.5, -45.836]
+rot = [102.716, 0, 0]
+scale = 0.795
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel0"
+pos = [10.73, 0.867, -41.625]
+rot = [103.982, 0, 0]
+scale = 0.936
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [13.086, -1.5, -39.806]
+rot = [96.279, 0, 0]
+scale = 0.894
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [12.349, -1.347, -39.557]
+rot = [79.211, 0, 0]
+scale = 1.061
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "klippe0"
+pos = [28.39, -1.71, -41.035]
+rot = [-102.47, -0.715, -7.984]
+scale = 0.368
+snow = 1
+
+[[entity]]
+model = "schilf1"
+pos = [26.299, -1.174, -43.01]
+rot = [351.393, 0, 0]
+scale = 0.991
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "klippe1"
+pos = [11.373, -1.691, -36.649]
+rot = [92.868, -2.716, 3.178]
+scale = 0.304
+snow = 1
+
+[[entity]]
+model = "schilf0"
+pos = [14.061, -1.5, -35.352]
+rot = [158.079, 0, 0]
+scale = 0.795
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "klippe0"
+pos = [29.431, -1.692, -37.575]
+rot = [-86.577, -4.428, 0.889]
+scale = 0.307
+snow = 1
+
+[[entity]]
+model = "schilf1"
+pos = [25.789, -1.5, -36.333]
+rot = [200.02, 0, 0]
+scale = 0.951
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [26.426, -1.5, -38.012]
+rot = [5.371, 0, 0]
+scale = 1.015
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [26.148, -1.5, -35.679]
+rot = [196.422, 0, 0]
+scale = 0.797
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [26.049, -1.5, -37.371]
+rot = [287.188, 0, 0]
+scale = 0.838
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "klippe2"
+pos = [12.437, -1.737, -31.601]
+rot = [77.787, -3.353, -0.325]
+scale = 0.458
+snow = 1
+
+[[entity]]
+model = "wurzel0"
+pos = [12.871, 0.586, -30.662]
+rot = [77.787, 0, 0]
+scale = 0.808
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [14.778, -1.5, -30.504]
+rot = [223.712, 0, 0]
+scale = 1.117
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "klippe1"
+pos = [30.514, -1.697, -32.031]
+rot = [-87.983, 2.595, 4.359]
+scale = 0.323
+snow = 1
+
+[[entity]]
+model = "wurzel0"
+pos = [29.967, 0.27, -31.781]
+rot = [-87.983, 0, 0]
+scale = 1.129
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [27.889, -1.5, -31.717]
+rot = [128.844, 0, 0]
+scale = 0.854
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "klippe0"
+pos = [13.381, -1.704, -28.922]
+rot = [103.267, 2.522, -6.008]
+scale = 0.348
+snow = 1
+
+[[entity]]
+model = "wurzel0"
+pos = [13.525, 0.537, -28.311]
+rot = [103.267, 0, 0]
+scale = 0.949
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [16.768, -1.5, -28.523]
+rot = [92.88, 0, 0]
+scale = 0.803
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [15.323, -1.5, -28.514]
+rot = [240.728, 0, 0]
+scale = 1.036
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [15.813, -1.5, -29.418]
+rot = [253.251, 0, 0]
+scale = 1.054
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [16.06, -1.5, -29.438]
+rot = [33.432, 0, 0]
+scale = 0.958
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "klippe2"
+pos = [31.385, -1.7, -28.658]
+rot = [-102.836, -5.365, 5.98]
+scale = 0.334
+snow = 1
+
+[[entity]]
+model = "schilf1"
+pos = [28.03, -1.5, -27.683]
+rot = [151.011, 0, 0]
+scale = 1.017
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [28.184, -1.5, -29.748]
+rot = [200.895, 0, 0]
+scale = 1.198
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel0"
+pos = [14.761, 0.4, -23.106]
+rot = [83.966, 0, 0]
+scale = 0.851
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "wurzel0"
+pos = [32.431, -0.244, -22.507]
+rot = [-87.057, 0, 0]
+scale = 1.056
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [30.218, -1.5, -21.599]
+rot = [295.222, 0, 0]
+scale = 0.923
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [30.281, -1.5, -21.869]
+rot = [224.12, 0, 0]
+scale = 1.109
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel1"
+pos = [16.5, 0.159, -17.944]
+rot = [95.06, 0, 0]
+scale = 0.973
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [19.075, -1.5, -16.664]
+rot = [10.278, 0, 0]
+scale = 0.99
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel1"
+pos = [32.994, 0.053, -20.444]
+rot = [-85.434, 0, 0]
+scale = 0.955
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [31.25, -1.5, -18.466]
+rot = [262.366, 0, 0]
+scale = 0.997
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel0"
+pos = [17.691, 0.323, -12.839]
+rot = [100.469, 0, 0]
+scale = 1.063
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [19.864, -1.5, -11.071]
+rot = [52.14, 0, 0]
+scale = 0.983
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "klippe2"
+pos = [35.118, -1.738, -14.611]
+rot = [-86.166, 0.684, 6.466]
+scale = 0.46
+snow = 1
+
+[[entity]]
+model = "wurzel1"
+pos = [34.308, 0.105, -14.054]
+rot = [-86.166, 0, 0]
+scale = 0.775
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [32.567, -1.5, -13.328]
+rot = [100.716, 0, 0]
+scale = 1.056
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [31.806, -1.5, -15.798]
+rot = [351.95, 0, 0]
+scale = 1.028
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [32.633, -1.5, -13.894]
+rot = [329.308, 0, 0]
+scale = 0.809
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "klippe0"
+pos = [36.642, -1.737, -7.848]
+rot = [-88.876, -4.85, -4.062]
+scale = 0.458
+snow = 1
+
+[[entity]]
+model = "schilf1"
+pos = [33.441, -1.5, -9.08]
+rot = [240.346, 0, 0]
+scale = 0.767
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel1"
+pos = [36.89, -0.019, -3.036]
+rot = [-93.276, 0, 0]
+scale = 0.887
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "klippe1"
+pos = [38.112, -1.748, 1.585]
+rot = [-87.775, -4.147, -5.23]
+scale = 0.492
+snow = 1
+
+[[entity]]
+model = "schilf1"
+pos = [36.077, -1.5, -0.022]
+rot = [48.288, 0, 0]
+scale = 0.959
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel1"
+pos = [21.214, 0.784, 2.819]
+rot = [94.21, 0, 0]
+scale = 0.95
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [23.726, -1.5, 5.383]
+rot = [339.446, 0, 0]
+scale = 0.766
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [24.247, -1.5, 2.701]
+rot = [81.215, 0, 0]
+scale = 1.201
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "klippe1"
+pos = [38.505, -1.702, 3.091]
+rot = [-92.834, 2.238, -5.739]
+scale = 0.341
+snow = 1
+
+[[entity]]
+model = "wurzel0"
+pos = [38.305, 0.198, 2.89]
+rot = [-92.834, 0, 0]
+scale = 0.951
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "wurzel0"
+pos = [22.44, 0.101, 11.194]
+rot = [79.166, 0, 0]
+scale = 0.964
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "klippe0"
+pos = [39.692, -1.7, 10.006]
+rot = [-102.938, -4.804, -0.253]
+scale = 0.334
+snow = 1
+
+[[entity]]
+model = "wurzel1"
+pos = [39.538, 0.19, 10.127]
+rot = [-102.938, 0, 0]
+scale = 1.045
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [36.981, -1.5, 10.441]
+rot = [107.526, 0, 0]
+scale = 1.179
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [37.7, -1.5, 8.737]
+rot = [9.813, 0, 0]
+scale = 0.882
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel1"
+pos = [22.859, -0.061, 13.53]
+rot = [98.645, 0, 0]
+scale = 0.773
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [25.175, -1.5, 15.081]
+rot = [204.868, 0, 0]
+scale = 1.043
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "klippe1"
+pos = [40.427, -1.745, 12.369]
+rot = [-98.17, 0.449, 1.573]
+scale = 0.484
+snow = 1
+
+[[entity]]
+model = "klippe2"
+pos = [23.283, -1.71, 17.526]
+rot = [91.677, -5.463, 3.874]
+scale = 0.366
+snow = 1
+
+[[entity]]
+model = "schilf0"
+pos = [26.244, -1.5, 15.763]
+rot = [86.544, 0, 0]
+scale = 1.229
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel1"
+pos = [40.823, 0.398, 19.049]
+rot = [-96.417, 0, 0]
+scale = 1.036
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "wurzel0"
+pos = [23.968, 0.178, 22.794]
+rot = [81.927, 0, 0]
+scale = 0.931
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "klippe1"
+pos = [41.246, -1.7, 24.534]
+rot = [-97.387, -7.115, -7.137]
+scale = 0.334
+snow = 1
+
+[[entity]]
+model = "wurzel0"
+pos = [41.24, 1.037, 23.589]
+rot = [-97.387, 0, 0]
+scale = 1.108
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [38.051, -1.5, 23.352]
+rot = [1.366, 0, 0]
+scale = 0.915
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [39.511, -1.5, 23.891]
+rot = [127.854, 0, 0]
+scale = 1.222
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [38.218, -1.5, 25.748]
+rot = [316.279, 0, 0]
+scale = 1.009
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [39.574, -1.5, 25.413]
+rot = [83.79, 0, 0]
+scale = 0.991
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "klippe1"
+pos = [23.429, -1.698, 27.25]
+rot = [76.089, -5.113, -1.505]
+scale = 0.326
+snow = 1
+
+[[entity]]
+model = "schilf0"
+pos = [25.857, -1.5, 25.383]
+rot = [234.875, 0, 0]
+scale = 1.23
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel1"
+pos = [41.473, 1.063, 29.426]
+rot = [-101.339, 0, 0]
+scale = 0.991
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [39.825, -1.212, 30.368]
+rot = [102.074, 0, 0]
+scale = 1.107
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel0"
+pos = [24.382, 0.494, 32.115]
+rot = [93.427, 0, 0]
+scale = 1.091
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "wurzel1"
+pos = [41.592, 0.595, 32.248]
+rot = [-95.468, 0, 0]
+scale = 1.049
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [39.021, -1.5, 31.539]
+rot = [267.021, 0, 0]
+scale = 1.032
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [39.775, -1.5, 33.001]
+rot = [11.752, 0, 0]
+scale = 0.791
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "klippe0"
+pos = [23.505, -1.711, 36.666]
+rot = [99.673, -2.932, -6.559]
+scale = 0.371
+snow = 1
+
+[[entity]]
+model = "wurzel0"
+pos = [24.386, 0.269, 35.911]
+rot = [99.673, 0, 0]
+scale = 1.05
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [26.505, -1.5, 36.573]
+rot = [334.387, 0, 0]
+scale = 0.917
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "klippe0"
+pos = [42.185, -1.751, 38.22]
+rot = [-79.389, -7.634, -7.731]
+scale = 0.502
+snow = 1
+
+[[entity]]
+model = "schilf0"
+pos = [38.559, -1.5, 36.97]
+rot = [303.524, 0, 0]
+scale = 1.061
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel0"
+pos = [24.223, 0.16, 41.022]
+rot = [102.338, 0, 0]
+scale = 0.966
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [27.269, -1.5, 42.026]
+rot = [70.819, 0, 0]
+scale = 1.237
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [26.406, -1.5, 42.618]
+rot = [183.014, 0, 0]
+scale = 1.193
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "klippe2"
+pos = [41.816, -1.741, 41.35]
+rot = [-90.523, -2.702, 0.383]
+scale = 0.471
+snow = 1
+
+[[entity]]
+model = "schilf1"
+pos = [38.368, -1.5, 39.645]
+rot = [1.488, 0, 0]
+scale = 1.233
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [39.489, -1.5, 42.163]
+rot = [273.407, 0, 0]
+scale = 1.015
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [39.468, -1.5, 40.764]
+rot = [63.021, 0, 0]
+scale = 1.132
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "klippe1"
+pos = [23.059, -1.69, 47.239]
+rot = [92.812, 2.864, -5.601]
+scale = 0.302
+snow = 1
+
+[[entity]]
+model = "schilf1"
+pos = [25.605, -1.5, 48.637]
+rot = [219.249, 0, 0]
+scale = 0.951
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [25.592, -1.5, 47.24]
+rot = [111.662, 0, 0]
+scale = 0.879
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel1"
+pos = [41.101, 0.593, 46.609]
+rot = [-80.253, 0, 0]
+scale = 0.859
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [39.448, -1.5, 47.994]
+rot = [197.087, 0, 0]
+scale = 0.866
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [38.976, -1.5, 47.158]
+rot = [273.499, 0, 0]
+scale = 1.122
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "klippe1"
+pos = [21.031, -1.71, 63.122]
+rot = [99.48, -0.261, 5.81]
+scale = 0.366
+snow = 1
+
+[[entity]]
+model = "schilf0"
+pos = [24.988, -1.5, 63.033]
+rot = [278.042, 0, 0]
+scale = 1.165
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel1"
+pos = [38.927, 0.552, 62.273]
+rot = [-98.603, 0, 0]
+scale = 1.06
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [36.891, -1.5, 64.494]
+rot = [76.031, 0, 0]
+scale = 0.79
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel1"
+pos = [20.278, 0.03, 71.176]
+rot = [84.022, 0, 0]
+scale = 1.092
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [21.955, -1.5, 71.906]
+rot = [145.768, 0, 0]
+scale = 0.763
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel0"
+pos = [37.546, 0.492, 70.226]
+rot = [-91.961, 0, 0]
+scale = 1.091
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "wurzel0"
+pos = [19.503, -0.108, 73.818]
+rot = [78.204, 0, 0]
+scale = 0.988
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [21.804, -1.5, 72.436]
+rot = [255.443, 0, 0]
+scale = 1.192
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel1"
+pos = [36.91, 0.469, 72.045]
+rot = [-89.181, 0, 0]
+scale = 0.988
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [35.245, -1.5, 71.135]
+rot = [285.941, 0, 0]
+scale = 1.2
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel1"
+pos = [18.579, 0.251, 76.891]
+rot = [77.849, 0, 0]
+scale = 0.805
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [20.926, -1.5, 78.257]
+rot = [148.789, 0, 0]
+scale = 1.197
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel0"
+pos = [35.876, 0.209, 76.537]
+rot = [-101.345, 0, 0]
+scale = 1.105
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [34.189, -1.415, 78.245]
+rot = [231.648, 0, 0]
+scale = 0.832
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [34.046, -1.415, 75.998]
+rot = [96.343, 0, 0]
+scale = 1.091
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel1"
+pos = [17.008, 0.192, 83.733]
+rot = [85.241, 0, 0]
+scale = 0.809
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "wurzel0"
+pos = [34.706, 0.111, 81.97]
+rot = [-78.59, 0, 0]
+scale = 1.039
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [31.744, -1.5, 82.275]
+rot = [169.563, 0, 0]
+scale = 0.906
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel0"
+pos = [16.469, 0.054, 85.758]
+rot = [102.299, 0, 0]
+scale = 0.99
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [18.221, -1.269, 86.959]
+rot = [216.995, 0, 0]
+scale = 0.982
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [19.021, -1.5, 86.329]
+rot = [64.211, 0, 0]
+scale = 1.235
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel0"
+pos = [33.172, -0.074, 87.801]
+rot = [-90.342, 0, 0]
+scale = 1.004
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [30.874, -1.5, 89.286]
+rot = [193.657, 0, 0]
+scale = 0.885
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "klippe2"
+pos = [15.118, -1.736, 90.7]
+rot = [78.098, -7.053, -4.849]
+scale = 0.455
+snow = 1
+
+[[entity]]
+model = "wurzel0"
+pos = [15.418, 0.444, 90.821]
+rot = [78.098, 0, 0]
+scale = 1.11
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [17.023, -1.068, 92.285]
+rot = [166.363, 0, 0]
+scale = 1.016
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [18.017, -1.5, 92.148]
+rot = [287.476, 0, 0]
+scale = 0.806
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel0"
+pos = [32.647, -0.404, 91.124]
+rot = [-77.333, 0, 0]
+scale = 0.903
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [29.474, -1.5, 89.31]
+rot = [35.277, 0, 0]
+scale = 0.765
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [29.458, -1.5, 90.151]
+rot = [334.273, 0, 0]
+scale = 0.859
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [29.433, -1.5, 90.03]
+rot = [290.559, 0, 0]
+scale = 1.238
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "klippe1"
+pos = [13.395, -1.716, 97.754]
+rot = [84.145, -5.825, -1.358]
+scale = 0.388
+snow = 1
+
+[[entity]]
+model = "wurzel1"
+pos = [30.755, -0.299, 98.631]
+rot = [-102.867, 0, 0]
+scale = 0.782
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [28.423, -1.5, 96.633]
+rot = [29.94, 0, 0]
+scale = 0.876
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [28.236, -1.5, 98.285]
+rot = [172.144, 0, 0]
+scale = 1.145
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel0"
+pos = [12.543, 0.766, 102.587]
+rot = [100.364, 0, 0]
+scale = 0.891
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [14.945, -1.5, 101.845]
+rot = [54.451, 0, 0]
+scale = 0.987
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel1"
+pos = [30.22, -0.028, 100.881]
+rot = [-90.432, 0, 0]
+scale = 1.092
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "klippe0"
+pos = [10.933, -1.718, 105.952]
+rot = [83.393, -7.879, -7.449]
+scale = 0.394
+snow = 1
+
+[[entity]]
+model = "wurzel0"
+pos = [28.879, 0.272, 105.442]
+rot = [-76.033, 0, 0]
+scale = 1.051
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [25.731, -1.5, 105.174]
+rot = [8.692, 0, 0]
+scale = 1.189
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel1"
+pos = [10.462, -0.345, 111.163]
+rot = [82.054, 0, 0]
+scale = 0.899
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [12.463, -1.5, 112.479]
+rot = [286.841, 0, 0]
+scale = 0.841
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel1"
+pos = [28.182, 0.269, 109.044]
+rot = [-88.306, 0, 0]
+scale = 0.8
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "klippe2"
+pos = [9.058, -1.725, 116.008]
+rot = [95.668, -3.851, -3.742]
+scale = 0.415
+snow = 1
+
+[[entity]]
+model = "klippe2"
+pos = [27.663, -1.694, 113.859]
+rot = [-86.162, -0.839, -7.928]
+scale = 0.314
+snow = 1
+
+[[entity]]
+model = "wurzel1"
+pos = [27.179, -0.339, 113.578]
+rot = [-86.162, 0, 0]
+scale = 0.972
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [24.976, -1.5, 115.275]
+rot = [307.088, 0, 0]
+scale = 0.911
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel0"
+pos = [9.163, 0.043, 118.896]
+rot = [103.779, 0, 0]
+scale = 0.989
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [12.46, -1.5, 118.641]
+rot = [67.65, 0, 0]
+scale = 1.143
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel0"
+pos = [26.042, 0.189, 120.212]
+rot = [-89.991, 0, 0]
+scale = 1.042
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [24.141, -1.5, 118.486]
+rot = [16.263, 0, 0]
+scale = 0.921
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [23.47, -1.5, 120.439]
+rot = [74.623, 0, 0]
+scale = 0.766
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel0"
+pos = [7.938, 0.042, 126.423]
+rot = [95.779, 0, 0]
+scale = 1.099
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [10.77, -1.5, 124.942]
+rot = [328.094, 0, 0]
+scale = 0.806
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [10.444, -1.5, 127.398]
+rot = [337.451, 0, 0]
+scale = 1.145
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [11.08, -1.5, 127.606]
+rot = [194.36, 0, 0]
+scale = 0.892
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "klippe0"
+pos = [26.089, -1.694, 124.245]
+rot = [-93.398, -4.509, -7.128]
+scale = 0.312
+snow = 1
+
+[[entity]]
+model = "schilf1"
+pos = [23.471, -1.5, 123.923]
+rot = [130.043, 0, 0]
+scale = 1.196
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [23.139, -1.5, 123.016]
+rot = [348.7, 0, 0]
+scale = 1.048
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel1"
+pos = [7.368, -0.263, 130.785]
+rot = [94.313, 0, 0]
+scale = 1.018
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [9.105, -1.5, 128.739]
+rot = [322.023, 0, 0]
+scale = 0.788
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "klippe0"
+pos = [25.107, -1.734, 128.881]
+rot = [-83.325, 2.389, -7.002]
+scale = 0.447
+snow = 1
+
+[[entity]]
+model = "schilf1"
+pos = [22.285, -1.5, 130.445]
+rot = [287.963, 0, 0]
+scale = 0.971
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [21.567, -1.5, 129.796]
+rot = [59.595, 0, 0]
+scale = 0.861
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel1"
+pos = [6.986, -0.015, 134.051]
+rot = [76.326, 0, 0]
+scale = 0.936
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [9.288, -1.5, 135.875]
+rot = [279.98, 0, 0]
+scale = 1.122
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [9.326, -1.5, 133.431]
+rot = [26.053, 0, 0]
+scale = 0.935
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "klippe2"
+pos = [24.713, -1.735, 132.558]
+rot = [-96.082, -7.342, -3.506]
+scale = 0.45
+snow = 1
+
+[[entity]]
+model = "wurzel1"
+pos = [24.313, 0.138, 132.709]
+rot = [-96.082, 0, 0]
+scale = 0.898
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf1"
+pos = [21.358, -1.5, 130.805]
+rot = [301.725, 0, 0]
+scale = 0.907
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [21.015, -1.5, 132.205]
+rot = [129.516, 0, 0]
+scale = 0.957
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [22.205, -1.5, 134.275]
+rot = [321.461, 0, 0]
+scale = 1.096
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "wurzel0"
+pos = [6.762, -0.206, 136.573]
+rot = [80.75, 0, 0]
+scale = 0.86
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "wurzel0"
+pos = [23.789, -0.032, 138.92]
+rot = [-83.94, 0, 0]
+scale = 0.802
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "klippe1"
+pos = [5.708, -1.712, 141.725]
+rot = [99.91, 3.831, -4.412]
+scale = 0.373
+snow = 1
+
+[[entity]]
+model = "wurzel1"
+pos = [6.493, 0.392, 141.707]
+rot = [99.91, 0, 0]
+scale = 1.072
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "wurzel1"
+pos = [23.675, -0.081, 141.413]
+rot = [-99.85, 0, 0]
+scale = 0.816
+snow = 0.6
+wind = true
+
+[[entity]]
+model = "schilf0"
+pos = [21.748, -1.5, 143.679]
+rot = [203.627, 0, 0]
+scale = 1.052
+snow = 0.4
+wind = true
+
+[[entity]]
+model = "boot"
+pos = [18.6, -1.5, -7.6]
+rot = [64, 0, 5]
+snow = 0.5
+name = "boot"
+
+[[entity]]
+model = "boot"
+pos = [29.2, -1.53, 38.5]
+rot = [-30, 0, -6]
+snow = 0.6
+
+[[entity]]
+model = "fischgestell"
+pos = [14.4, 0, -7.6]
+rot = [74, 0, 0]
+snow = 0.4
+ground = true
+
+[[entity]]
+model = "schlitten"
+pos = [6.4, 0, 1.6]
+rot = [205, 0, 0]
+snow = 0.4
+ground = true
+
+[[entity]]
+model = "schlitten"
+pos = [-19.5, 0, 11.6]
+rot = [78, 0, 0]
+snow = 0.45
+ground = true
+
+[[entity]]
+model = "stumpf"
+pos = [-8, 0, -13.6]
+rot = [40, 0, 0]
+snow = 0.6
+ground = true
+
+[[entity]]
+model = "stumpf"
+pos = [12.8, 0, 20.2]
+rot = [210, 0, 0]
+snow = 0.6
+ground = true
+
+# ---------------- Mühle, Tor, Masten, Lichterketten
+
+[[entity]]
+model = "muehle"
+pos = [-26.5, -0.285, -50]
+rot = [38, 0, 0]
+name = "muehle"
+glow = 1
+snow = 0.8
+
+[[entity]]
+model = "fluegel"
+pos = [-25.01, 8.315, -48.093]
+rot = [38, 0, 0]
+name = "fluegel"
+snow = 0.35
+
+[[entity]]
+model = "holztor"
+pos = [3, 0.038, -44.6]
+rot = [3, 0, 0]
+name = "tor"
+glow = 1
+snow = 0.7
+
+[[entity]]
+model = "handlaterne"
+pos = [1.5, 2.138, -44.6]
+visible = false
+light = { pos = [0, 0.45, 0], power = 4.5, range = 10, color = [1, 0.47, 0.16], radius = 0.12, flicker = 0.12 }
+
+[[entity]]
+model = "handlaterne"
+pos = [4.5, 2.138, -44.6]
+visible = false
+light = { pos = [0, 0.45, 0], power = 4.5, range = 10, color = [1, 0.47, 0.16], radius = 0.12, flicker = 0.12 }
+
+[[entity]]
+model = "mast"
+pos = [-10.6, 0, -0.6]
+rot = [200, 0, 0]
+snow = 0.5
+wind = true
+ground = true
+
+[[entity]]
+model = "mast"
+pos = [3.6, 0, -3.4]
+rot = [250, 0, 0]
+snow = 0.5
+wind = true
+ground = true
+
+[[entity]]
+model = "mast"
+pos = [5, 0, 7.9]
+rot = [300, 0, 0]
+snow = 0.5
+wind = true
+ground = true
+
+[[entity]]
+model = "mast"
+pos = [-8.9, 0, 14.6]
+rot = [120, 0, 0]
+snow = 0.5
+wind = true
+ground = true
+
+[[entity]]
+model = "mast"
+pos = [-0.4, 0, -48.8]
+rot = [20, 0, 0]
+snow = 0.5
+wind = true
+ground = true
+
+[[entity]]
+model = "mast"
+pos = [6.6, 0, -48.6]
+rot = [160, 0, 0]
+snow = 0.5
+wind = true
+ground = true
+
+[[entity]]
+model = "mast"
+pos = [13, 0, 47.6]
+rot = [200, 0, 0]
+snow = 0.5
+wind = true
+ground = true
+
+[[entity]]
+model = "mast"
+pos = [9, 0, 52.6]
+rot = [220, 0, 0]
+snow = 0.5
+wind = true
+ground = true
+
+[[entity]]
+model = "lichter1"
+pos = [-3.5, 5.05, -2]
+rot = [11.155, 0, 0]
+scale = 1.018
+name = "kette_0"
+glow = 1
+snow = 0
+wind = true
+light = { pos = [0, -1, 0], color = [1, 0.5, 0.2], power = 7, radius = 0.8, range = 15 }
+
+[[entity]]
+model = "lichter0"
+pos = [4.3, 5.05, 2.25]
+rot = [-82.937, 0, 0]
+scale = 1.02
+name = "kette_1"
+glow = 1
+snow = 0
+wind = true
+light = { pos = [0, -1, 0], color = [1, 0.5, 0.2], power = 7, radius = 0.8, range = 15 }
+
+[[entity]]
+model = "lichter1"
+pos = [-1.95, 5.05, 11.25]
+rot = [-154.265, 0, 0]
+scale = 1.086
+name = "kette_2"
+glow = 1
+snow = 0
+wind = true
+light = { pos = [0, -1, 0], color = [1, 0.5, 0.2], power = 7, radius = 0.8, range = 15 }
+
+[[entity]]
+model = "lichter1"
+pos = [-9.75, 5.05, 7]
+rot = [96.382, 0, 0]
+scale = 1.076
+name = "kette_3"
+glow = 1
+snow = 0
+wind = true
+light = { pos = [0, -1, 0], color = [1, 0.5, 0.2], power = 7, radius = 0.8, range = 15 }
+
+# ---------------- Häuser: Eiszapfen, Leitern, Efeu, Kram
+
+[[entity]]
+model = "traufe1"
+pos = [-14.833, 2.293, 16.727]
+rot = [172, 0, 0]
+scale = 0.822
+
+[[entity]]
+model = "traufe1"
+pos = [-17.195, 2.293, 16.395]
+rot = [352, 0, 0]
+scale = 0.862
+
+[[entity]]
+model = "traufe1"
+pos = [-11.284, 2.293, 24.537]
+rot = [352, 0, 0]
+scale = 0.909
+
+[[entity]]
+model = "traufe0"
+pos = [-13.474, 2.293, 24.23]
+rot = [352, 0, 0]
+scale = 0.789
+
+[[entity]]
+model = "traufe1"
+pos = [-18.29, 2.293, 23.553]
+rot = [352, 0, 0]
+scale = 1.017
+
+[[entity]]
+model = "efeu2"
+pos = [-18.234, 0.003, 19.583]
+rot = [262, 0, 0]
+scale = 0.83
+snow = 0.8
+wind = true
+
+[[entity]]
+model = "besen"
+pos = [-16.089, 0, 17.258]
+rot = [172, 0, 0]
+snow = 0.3
+ground = true
+
+[[entity]]
+model = "zeug"
+pos = [-14.261, -0.07, 24.907]
+rot = [207.133, 0, 0]
+snow = 0.5
+ground = true
+
+[[entity]]
+model = "stroh0"
+pos = [-12.378, 0, 15.78]
+rot = [318.602, 0, 0]
+scale = 0.617
+rt = false
+snow = 0.1
+ground = true
+
+[[entity]]
+model = "traufe0"
+pos = [4.903, 1.933, 24.796]
+rot = [118, 0, 0]
+scale = 0.704
+
+[[entity]]
+model = "traufe0"
+pos = [7.071, 1.933, 28.873]
+rot = [-62, 0, 0]
+scale = 1.026
+
+[[entity]]
+model = "traufe1"
+pos = [11.444, 1.933, 23.976]
+rot = [-62, 0, 0]
+scale = 1.04
+
+[[entity]]
+model = "efeu0"
+pos = [10.516, -0.057, 27.235]
+rot = [28, 0, 0]
+scale = 0.898
+snow = 0.8
+wind = true
+
+[[entity]]
+model = "stroh0"
+pos = [5.203, 0, 28.172]
+rot = [338.446, 0, 0]
+scale = 0.868
+rt = false
+snow = 0.1
+ground = true
+
+[[entity]]
+model = "traufe1"
+pos = [-15.502, 2.572, 2.239]
+rot = [40, 0, 0]
+scale = 0.717
+
+[[entity]]
+model = "traufe0"
+pos = [-13.75, 2.572, 0.768]
+rot = [40, 0, 0]
+scale = 1.002
+
+[[entity]]
+model = "traufe0"
+pos = [-11.922, 2.572, -0.766]
+rot = [220, 0, 0]
+scale = 0.848
+
+[[entity]]
+model = "traufe0"
+pos = [-23.743, 2.672, -3.98]
+rot = [40, 0, 0]
+scale = 1.043
+
+[[entity]]
+model = "traufe0"
+pos = [-22.024, 2.672, -5.421]
+rot = [220, 0, 0]
+scale = 0.941
+
+[[entity]]
+model = "traufe0"
+pos = [-20.102, 2.672, -7.034]
+rot = [40, 0, 0]
+scale = 0.866
+
+[[entity]]
+model = "traufe1"
+pos = [-18.378, 2.672, -8.481]
+rot = [40, 0, 0]
+scale = 0.748
+
+[[entity]]
+model = "traufe1"
+pos = [-16.624, 2.672, -9.953]
+rot = [220, 0, 0]
+scale = 0.963
+
+[[entity]]
+model = "efeu2"
+pos = [-22.503, 0.022, -1.03]
+rot = [-50, 0, 0]
+scale = 0.89
+snow = 0.8
+wind = true
+
+[[entity]]
+model = "zeug"
+pos = [-19.184, -0.07, -8.614]
+rot = [81.183, 0, 0]
+snow = 0.5
+ground = true
+
+[[entity]]
+model = "stroh0"
+pos = [-13.085, 0, 2.064]
+rot = [341.774, 0, 0]
+scale = 0.842
+rt = false
+snow = 0.1
+ground = true
+
+[[entity]]
+model = "traufe1"
+pos = [4.453, 1.99, 12.08]
+rot = [-86, 0, 0]
+scale = 0.83
+
+[[entity]]
+model = "traufe0"
+pos = [4.621, 1.99, 14.476]
+rot = [-86, 0, 0]
+scale = 1.038
+
+[[entity]]
+model = "traufe0"
+pos = [10.438, 1.99, 9.368]
+rot = [94, 0, 0]
+scale = 0.708
+
+[[entity]]
+model = "traufe1"
+pos = [10.763, 1.99, 14.012]
+rot = [94, 0, 0]
+scale = 1.064
+
+[[entity]]
+model = "efeu0"
+pos = [6.908, 0, 8.614]
+rot = [-176, 0, 0]
+scale = 0.841
+snow = 0.8
+wind = true
+
+[[entity]]
+model = "zeug"
+pos = [11.351, -0.07, 10.663]
+rot = [308.272, 0, 0]
+snow = 0.5
+ground = true
+
+[[entity]]
+model = "stroh0"
+pos = [3.198, 0, 13.055]
+rot = [216.535, 0, 0]
+scale = 0.876
+rt = false
+snow = 0.1
+ground = true
+
+[[entity]]
+model = "traufe1"
+pos = [5.285, 2.335, -15.417]
+rot = [-78, 0, 0]
+scale = 1.095
+
+[[entity]]
+model = "traufe0"
+pos = [5.765, 2.335, -13.161]
+rot = [102, 0, 0]
+scale = 1.068
+
+[[entity]]
+model = "traufe0"
+pos = [6.233, 2.335, -10.957]
+rot = [-78, 0, 0]
+scale = 0.796
+
+[[entity]]
+model = "traufe1"
+pos = [6.743, 2.335, -8.561]
+rot = [-78, 0, 0]
+scale = 0.825
+
+[[entity]]
+model = "traufe0"
+pos = [12.373, 2.335, -16.894]
+rot = [102, 0, 0]
+scale = 0.944
+
+[[entity]]
+model = "traufe0"
+pos = [13.325, 2.335, -12.418]
+rot = [-78, 0, 0]
+scale = 0.817
+
+[[entity]]
+model = "traufe0"
+pos = [13.837, 2.335, -10.009]
+rot = [102, 0, 0]
+scale = 0.952
+
+[[entity]]
+model = "efeu0"
+pos = [9.884, 0.045, -8.665]
+rot = [12, 0, 0]
+scale = 0.942
+snow = 0.8
+wind = true
+
+[[entity]]
+model = "besen"
+pos = [7.168, 0, -9.928]
+rot = [-78, 0, 0]
+snow = 0.3
+ground = true
+
+[[entity]]
+model = "stroh0"
+pos = [4.501, 0, -12.95]
+rot = [35.755, 0, 0]
+scale = 0.69
+rt = false
+snow = 0.1
+ground = true
+
+[[entity]]
+model = "traufe0"
+pos = [-10.214, 2.011, -16.694]
+rot = [82, 0, 0]
+scale = 0.938
+
+[[entity]]
+model = "traufe1"
+pos = [-16.314, 2.011, -17.552]
+rot = [262, 0, 0]
+scale = 1.003
+
+[[entity]]
+model = "traufe0"
+pos = [-15.662, 2.011, -22.19]
+rot = [82, 0, 0]
+scale = 0.969
+
+[[entity]]
+model = "efeu0"
+pos = [-13.177, 0.021, -21.974]
+rot = [172, 0, 0]
+scale = 0.804
+snow = 0.8
+wind = true
+
+[[entity]]
+model = "zeug"
+pos = [-16.916, -0.07, -19.162]
+rot = [127.25, 0, 0]
+snow = 0.5
+ground = true
+
+[[entity]]
+model = "stroh0"
+pos = [-8.515, 0, -19.294]
+rot = [299.184, 0, 0]
+scale = 0.832
+rt = false
+snow = 0.1
+ground = true
+
+[[entity]]
+model = "traufe1"
+pos = [-24.488, 2.229, 15.117]
+rot = [356, 0, 0]
+scale = 0.845
+
+[[entity]]
+model = "traufe0"
+pos = [-26.899, 2.229, 14.948]
+rot = [176, 0, 0]
+scale = 0.962
+
+[[entity]]
+model = "traufe1"
+pos = [-29.153, 2.229, 14.791]
+rot = [356, 0, 0]
+scale = 0.757
+
+[[entity]]
+model = "traufe1"
+pos = [-31.456, 2.229, 14.629]
+rot = [356, 0, 0]
+scale = 0.874
+
+[[entity]]
+model = "traufe1"
+pos = [-24.969, 2.229, 22.341]
+rot = [176, 0, 0]
+scale = 0.893
+
+[[entity]]
+model = "traufe0"
+pos = [-27.325, 2.229, 22.176]
+rot = [356, 0, 0]
+scale = 1.02
+
+[[entity]]
+model = "traufe1"
+pos = [-29.743, 2.229, 22.007]
+rot = [176, 0, 0]
+scale = 0.877
+
+[[entity]]
+model = "traufe1"
+pos = [-32.02, 2.229, 21.848]
+rot = [356, 0, 0]
+scale = 0.742
+
+[[entity]]
+model = "efeu0"
+pos = [-32.298, -0.061, 18.033]
+rot = [266, 0, 0]
+scale = 0.869
+snow = 0.8
+wind = true
+
+[[entity]]
+model = "besen"
+pos = [-30.31, 0, 15.411]
+rot = [176, 0, 0]
+snow = 0.3
+ground = true
+
+[[entity]]
+model = "zeug"
+pos = [-28.243, -0.07, 22.894]
+rot = [358.74, 0, 0]
+snow = 0.5
+ground = true
+
+[[entity]]
+model = "stroh0"
+pos = [-26.954, 0, 13.661]
+rot = [285.257, 0, 0]
+scale = 0.802
+rt = false
+snow = 0.1
+ground = true
+
+[[entity]]
+model = "traufe0"
+pos = [-28.78, 2.091, 1.921]
+rot = [12, 0, 0]
+scale = 0.786
+
+[[entity]]
+model = "traufe1"
+pos = [-26.463, 2.091, 1.428]
+rot = [192, 0, 0]
+scale = 0.805
+
+[[entity]]
+model = "traufe0"
+pos = [-24.217, 2.091, 0.951]
+rot = [12, 0, 0]
+scale = 0.968
+
+[[entity]]
+model = "traufe0"
+pos = [-29.946, 2.091, -4.129]
+rot = [192, 0, 0]
+scale = 1.014
+
+[[entity]]
+model = "traufe1"
+pos = [-27.63, 2.091, -4.621]
+rot = [192, 0, 0]
+scale = 0.884
+
+[[entity]]
+model = "traufe0"
+pos = [-25.356, 2.091, -5.105]
+rot = [192, 0, 0]
+scale = 1.028
+
+[[entity]]
+model = "efeu0"
+pos = [-30.295, 0.101, -0.606]
+rot = [-78, 0, 0]
+scale = 0.893
+snow = 0.8
+wind = true
+
+[[entity]]
+model = "stroh0"
+pos = [-25.766, 0, 2.63]
+rot = [356.062, 0, 0]
+scale = 0.724
+rt = false
+snow = 0.1
+ground = true
+
+[[entity]]
+model = "traufe0"
+pos = [-37.242, 2.657, 9.835]
+rot = [218, 0, 0]
+scale = 1.024
+
+[[entity]]
+model = "traufe0"
+pos = [-35.421, 2.657, 8.412]
+rot = [38, 0, 0]
+scale = 1.009
+
+[[entity]]
+model = "traufe0"
+pos = [-43.321, 2.757, 1.818]
+rot = [218, 0, 0]
+scale = 0.877
+
+[[entity]]
+model = "traufe1"
+pos = [-41.538, 2.757, 0.425]
+rot = [38, 0, 0]
+scale = 0.832
+
+[[entity]]
+model = "traufe1"
+pos = [-39.753, 2.757, -0.97]
+rot = [218, 0, 0]
+scale = 0.899
+
+[[entity]]
+model = "traufe1"
+pos = [-37.783, 2.757, -2.509]
+rot = [38, 0, 0]
+scale = 1.037
+
+[[entity]]
+model = "efeu2"
+pos = [-44.338, 0.107, 5.971]
+rot = [-52, 0, 0]
+scale = 0.787
+snow = 0.8
+wind = true
+
+[[entity]]
+model = "zeug"
+pos = [-43.305, -0.07, 1.019]
+rot = [155.314, 0, 0]
+snow = 0.5
+ground = true
+
+[[entity]]
+model = "stroh0"
+pos = [-34.182, 0, 9.246]
+rot = [288.752, 0, 0]
+scale = 0.655
+rt = false
+snow = 0.1
+ground = true
+
+[[entity]]
+model = "traufe0"
+pos = [9.979, 1.871, -31.668]
+rot = [110, 0, 0]
+scale = 1.026
+
+[[entity]]
+model = "traufe0"
+pos = [11.532, 1.871, -27.403]
+rot = [110, 0, 0]
+scale = 1.074
+
+[[entity]]
+model = "traufe0"
+pos = [15.778, 1.871, -33.745]
+rot = [-70, 0, 0]
+scale = 0.906
+
+[[entity]]
+model = "traufe0"
+pos = [17.383, 1.871, -29.337]
+rot = [-70, 0, 0]
+scale = 0.847
+
+[[entity]]
+model = "efeu0"
+pos = [13.412, -0.119, -34.075]
+rot = [-160, 0, 0]
+scale = 0.763
+snow = 0.8
+wind = true
+
+[[entity]]
+model = "zeug"
+pos = [16.736, -0.07, -33.511]
+rot = [112.706, 0, 0]
+snow = 0.5
+ground = true
+
+[[entity]]
+model = "stroh0"
+pos = [9.914, 0, -27.988]
+rot = [30.473, 0, 0]
+scale = 0.912
+rt = false
+snow = 0.1
+ground = true
+
+[[entity]]
+model = "traufe0"
+pos = [-7.054, 2.29, -33.086]
+rot = [276, 0, 0]
+scale = 0.978
+
+[[entity]]
+model = "traufe0"
+pos = [-7.296, 2.29, -35.39]
+rot = [276, 0, 0]
+scale = 0.772
+
+[[entity]]
+model = "traufe1"
+pos = [-7.547, 2.29, -37.779]
+rot = [96, 0, 0]
+scale = 0.852
+
+[[entity]]
+model = "traufe0"
+pos = [-14.264, 2.29, -32.421]
+rot = [276, 0, 0]
+scale = 1.013
+
+[[entity]]
+model = "traufe1"
+pos = [-14.496, 2.29, -34.629]
+rot = [96, 0, 0]
+scale = 0.738
+
+[[entity]]
+model = "traufe1"
+pos = [-14.752, 2.29, -37.064]
+rot = [96, 0, 0]
+scale = 1.004
+
+[[entity]]
+model = "efeu2"
+pos = [-11.803, -0, -31.572]
+rot = [6, 0, 0]
+scale = 0.812
+snow = 0.8
+wind = true
+
+[[entity]]
+model = "besen"
+pos = [-8.359, 0, -38.811]
+rot = [96, 0, 0]
+snow = 0.3
+ground = true
+
+[[entity]]
+model = "stroh0"
+pos = [-6.048, 0, -35.764]
+rot = [5.737, 0, 0]
+scale = 0.617
+rt = false
+snow = 0.1
+ground = true
+
+[[entity]]
+model = "traufe0"
+pos = [-5.365, 2.013, 37.149]
+rot = [308, 0, 0]
+scale = 0.883
+
+[[entity]]
+model = "traufe1"
+pos = [-6.857, 2.013, 35.24]
+rot = [308, 0, 0]
+scale = 1.027
+
+[[entity]]
+model = "traufe0"
+pos = [-8.351, 2.013, 33.327]
+rot = [128, 0, 0]
+scale = 0.948
+
+[[entity]]
+model = "traufe0"
+pos = [-10.201, 2.013, 40.966]
+rot = [308, 0, 0]
+scale = 0.902
+
+[[entity]]
+model = "traufe0"
+pos = [-11.733, 2.013, 39.004]
+rot = [128, 0, 0]
+scale = 1.051
+
+[[entity]]
+model = "traufe0"
+pos = [-13.208, 2.013, 37.116]
+rot = [308, 0, 0]
+scale = 0.719
+
+[[entity]]
+model = "efeu2"
+pos = [-7.94, 0.023, 40.377]
+rot = [38, 0, 0]
+scale = 0.787
+snow = 0.8
+wind = true
+
+[[entity]]
+model = "zeug"
+pos = [-12.343, -0.07, 39.556]
+rot = [321.637, 0, 0]
+snow = 0.5
+ground = true
+
+[[entity]]
+model = "stroh0"
+pos = [-6.39, 0, 33.694]
+rot = [95.11, 0, 0]
+scale = 0.925
+rt = false
+snow = 0.1
+ground = true
+
+[[entity]]
+model = "traufe0"
+pos = [-23.829, 1.791, 29.967]
+rot = [340, 0, 0]
+scale = 1.05
+
+[[entity]]
+model = "traufe1"
+pos = [-26.029, 1.791, 29.166]
+rot = [160, 0, 0]
+scale = 0.725
+
+[[entity]]
+model = "traufe1"
+pos = [-23.819, 1.791, 36.526]
+rot = [160, 0, 0]
+scale = 0.846
+
+[[entity]]
+model = "traufe0"
+pos = [-25.981, 1.791, 35.739]
+rot = [340, 0, 0]
+scale = 0.848
+
+[[entity]]
+model = "efeu0"
+pos = [-27.087, -0.199, 31.571]
+rot = [250, 0, 0]
+scale = 0.753
+snow = 0.8
+wind = true
+
+[[entity]]
+model = "besen"
+pos = [-22.094, 0, 31.301]
+rot = [160, 0, 0]
+snow = 0.3
+ground = true
+
+[[entity]]
+model = "zeug"
+pos = [-24.557, -0.07, 37.13]
+rot = [28.342, 0, 0]
+snow = 0.5
+ground = true
+
+[[entity]]
+model = "stroh0"
+pos = [-23.96, 0, 28.514]
+rot = [200.953, 0, 0]
+scale = 0.601
+rt = false
+snow = 0.1
+ground = true
+
+[[entity]]
+model = "zeug"
+pos = [-9.6, -0.07, 6.3]
+rot = [20, 0, 0]
+snow = 0.4
+ground = true
+
+[[entity]]
+model = "zeug"
+pos = [4.3, -0.07, 2.3]
+rot = [190, 0, 0]
+snow = 0.4
+ground = true
+
+[[entity]]
+model = "zeug"
+pos = [-1, -0.07, 15.8]
+rot = [80, 0, 0]
+snow = 0.4
+ground = true
+
+[[entity]]
+model = "stroh0"
+pos = [-11.8, 0, 5.4]
+rot = [302.599, 0, 0]
+scale = 0.75
+rt = false
+snow = 0.1
+ground = true
+
+[[entity]]
+model = "stroh0"
+pos = [-10.6, 0, 2.5]
+rot = [285.479, 0, 0]
+scale = 0.915
+rt = false
+snow = 0.1
+ground = true
+
+[[entity]]
+model = "stroh0"
+pos = [1.4, 0, 2.9]
+rot = [322.128, 0, 0]
+scale = 0.823
+rt = false
+snow = 0.1
+ground = true
+
+[[entity]]
+model = "stroh0"
+pos = [2.9, 0, 0.6]
+rot = [131.017, 0, 0]
+scale = 0.814
+rt = false
+snow = 0.1
+ground = true
+
+[[entity]]
+model = "stroh0"
+pos = [-7.4, 0, 15.4]
+rot = [343.702, 0, 0]
+scale = 0.841
+rt = false
+snow = 0.1
+ground = true
+
+[[entity]]
+model = "stroh0"
+pos = [6, 0, -3.2]
+rot = [165.229, 0, 0]
+scale = 0.857
+rt = false
+snow = 0.1
+ground = true
+
+[[entity]]
+model = "stroh0"
+pos = [13.4, 0, 6.2]
+rot = [203.827, 0, 0]
+scale = 0.728
+rt = false
+snow = 0.1
+ground = true
+
+[[entity]]
+model = "schaf0"
+pos = [12.6, -0.05, 5]
+rot = [30, 0, 0]
+scale = 0.952
+snow = 0.35
+name = "schaf_0"
+ground = true
+
+[[entity]]
+model = "schaf1"
+pos = [14.2, -0.05, 6.6]
+rot = [200, 0, 0]
+scale = 0.933
+snow = 0.35
+name = "schaf_1"
+ground = true
+
+[[entity]]
+model = "schaf0"
+pos = [13, -0.05, 8]
+rot = [110, 0, 0]
+scale = 0.952
+snow = 0.35
+name = "schaf_2"
+ground = true
+
+[[entity]]
+model = "schaf1"
+pos = [15, -0.05, 4.4]
+rot = [290, 0, 0]
+scale = 0.979
+snow = 0.35
+name = "schaf_3"
+ground = true
+
+[[entity]]
+model = "schaf0"
+pos = [11.9, -0.05, 6.6]
+rot = [160, 0, 0]
+scale = 0.998
+snow = 0.35
+name = "schaf_4"
+ground = true
+
+[[entity]]
+model = "schaf1"
+pos = [-33.5, -0.05, -9.5]
+rot = [40, 0, 0]
+scale = 0.967
+snow = 0.35
+name = "schaf_5"
+ground = true
+
+[[entity]]
+model = "schaf0"
+pos = [-35.2, -0.05, -8.2]
+rot = [200, 0, 0]
+scale = 0.981
+snow = 0.35
+name = "schaf_6"
+ground = true
+
+# ---------------- Bewuchs an Turm und Brücke
+
+[[entity]]
+model = "efeu0"
+pos = [-42.573, 12.923, 44.604]
+rot = [80, 0, 0]
+scale = 1.262
+snow = 0.8
+wind = true
+
+[[entity]]
+model = "efeu1"
+pos = [-44.366, 12.923, 47.073]
+rot = [28, 0, 0]
+scale = 1.664
+snow = 0.8
+wind = true
+
+[[entity]]
+model = "efeu2"
+pos = [-47.634, 12.923, 47.073]
+rot = [-28, 0, 0]
+scale = 1.211
+snow = 0.8
+wind = true
+
+[[entity]]
+model = "efeu0"
+pos = [-49.427, 12.923, 44.604]
+rot = [-80, 0, 0]
+scale = 1.214
+snow = 0.8
+wind = true
+
+[[entity]]
+model = "efeu1"
+pos = [-49.154, 12.923, 42.529]
+rot = [-115, 0, 0]
+scale = 1.795
+snow = 0.8
+wind = true
+
+[[entity]]
+model = "efeu2"
+pos = [-46.484, 12.923, 40.554]
+rot = [-172, 0, 0]
+scale = 1.427
+snow = 0.8
+wind = true
+
+[[entity]]
+model = "efeu0"
+pos = [-43.414, 12.923, 41.671]
+rot = [132, 0, 0]
+scale = 1.703
+snow = 0.8
+wind = true
+
+[[entity]]
+model = "efeu2"
+pos = [23.3, -1.55, 57.42]
+rot = [0, 0, 0]
+scale = 1
+snow = 0.7
+wind = true
+
+[[entity]]
+model = "efeu0"
+pos = [39.7, -1.55, 57.42]
+rot = [0, 0, 0]
+scale = 0.9
+snow = 0.7
+wind = true
+
+[[entity]]
+model = "efeu0"
+pos = [24.1, -1.55, 52.58]
+rot = [180, 0, 0]
+scale = 1
+snow = 0.7
+wind = true
+
+[[entity]]
+model = "efeu2"
+pos = [40.5, -1.55, 52.58]
+rot = [180, 0, 0]
+scale = 1.1
+snow = 0.7
+wind = true
+
+[[entity]]
+model = "efeu2"
+pos = [26.1, -1.55, 57.42]
+rot = [0, 0, 0]
+scale = 0.8
+snow = 0.7
+wind = true
+
+[[entity]]
+model = "efeu2"
+pos = [37.1, -1.55, 52.58]
+rot = [180, 0, 0]
+scale = 0.8
+snow = 0.7
+wind = true
+
 # ---------------- Wald, Felsen, Bewuchs
 
 [[scatter]]
@@ -2120,12 +5610,69 @@ align = 0
 clump = 0.35
 wind = true
 spacing = 3
-snow = 0.8
+snow = 0.66
 max_slope = 46
 avoid = [[-4, 8, 22], [-25, 9, 21], [-38, 6, 14], [2, -14, 15], [2, 28, 15], [2, -34, 14], [-9, 38, 9], [0, -100, 21], [-20, -170, 27], [-46, 44, 9], [31.7, 55, 15]]
 paths = [[[66, 196], [62, 150], [60, 110], [57, 78], [48, 58.5], [41, 55], [31.7, 55], [22, 55], [12, 50], [3, 39], [-3, 24], [-3.5, 6], [-2, -16], [3, -40], [3, -62], [0, -84]], [[-3.4, 9], [-12, 10.5], [-22, 8], [-33, 11], [-40, 20]], [[-3, 2], [4, -1], [11, -3], [16.5, -4]], [[32.76, -198], [32.951, -186], [32.141, -174], [30.421, -162], [27.983, -150], [25.099, -138], [22.092, -126], [19.299, -114], [17.031, -102], [15.543, -90], [15.001, -78], [15.465, -66], [16.883, -54], [19.098, -42], [21.861, -30], [24.863, -18], [27.768, -6], [30.252, 6], [32.037, 18], [32.923, 30], [32.811, 42], [31.714, 54], [29.754, 66], [27.15, 78], [24.194, 90], [21.217, 102], [18.55, 114], [16.494, 126], [15.276, 138], [15.035, 150], [15.796, 162], [17.474, 174], [19.882, 186], [22.751, 198]]]
 path_width = 9.5
 collide = 0.3
+
+[[scatter]]
+models = ["kiefer0", "kiefer1", "kiefer2", "kiefer3"]
+count = 230
+seed = 121
+center = [-120, -160]
+radius = [0, 78]
+scale = [0.8, 1.6]
+sink = 0.1
+tilt = 4
+align = 0
+clump = 0.35
+wind = true
+spacing = 3
+snow = 0.66
+max_slope = 46
+avoid = [[-4, 8, 22], [-25, 9, 21], [-38, 6, 14], [2, -14, 15], [2, 28, 15], [2, -34, 14], [-9, 38, 9], [0, -100, 21], [-20, -170, 27], [-46, 44, 9], [31.7, 55, 15]]
+paths = [[[66, 196], [62, 150], [60, 110], [57, 78], [48, 58.5], [41, 55], [31.7, 55], [22, 55], [12, 50], [3, 39], [-3, 24], [-3.5, 6], [-2, -16], [3, -40], [3, -62], [0, -84]], [[-3.4, 9], [-12, 10.5], [-22, 8], [-33, 11], [-40, 20]], [[-3, 2], [4, -1], [11, -3], [16.5, -4]], [[32.76, -198], [32.951, -186], [32.141, -174], [30.421, -162], [27.983, -150], [25.099, -138], [22.092, -126], [19.299, -114], [17.031, -102], [15.543, -90], [15.001, -78], [15.465, -66], [16.883, -54], [19.098, -42], [21.861, -30], [24.863, -18], [27.768, -6], [30.252, 6], [32.037, 18], [32.923, 30], [32.811, 42], [31.714, 54], [29.754, 66], [27.15, 78], [24.194, 90], [21.217, 102], [18.55, 114], [16.494, 126], [15.276, 138], [15.035, 150], [15.796, 162], [17.474, 174], [19.882, 186], [22.751, 198]]]
+path_width = 9.5
+
+[[scatter]]
+models = ["kiefer0", "kiefer1", "kiefer2", "kiefer3"]
+count = 200
+seed = 361
+center = [120, -160]
+radius = [0, 78]
+scale = [0.8, 1.6]
+sink = 0.1
+tilt = 4
+align = 0
+clump = 0.35
+wind = true
+spacing = 3
+snow = 0.66
+max_slope = 46
+avoid = [[-4, 8, 22], [-25, 9, 21], [-38, 6, 14], [2, -14, 15], [2, 28, 15], [2, -34, 14], [-9, 38, 9], [0, -100, 21], [-20, -170, 27], [-46, 44, 9], [31.7, 55, 15]]
+paths = [[[66, 196], [62, 150], [60, 110], [57, 78], [48, 58.5], [41, 55], [31.7, 55], [22, 55], [12, 50], [3, 39], [-3, 24], [-3.5, 6], [-2, -16], [3, -40], [3, -62], [0, -84]], [[-3.4, 9], [-12, 10.5], [-22, 8], [-33, 11], [-40, 20]], [[-3, 2], [4, -1], [11, -3], [16.5, -4]], [[32.76, -198], [32.951, -186], [32.141, -174], [30.421, -162], [27.983, -150], [25.099, -138], [22.092, -126], [19.299, -114], [17.031, -102], [15.543, -90], [15.001, -78], [15.465, -66], [16.883, -54], [19.098, -42], [21.861, -30], [24.863, -18], [27.768, -6], [30.252, 6], [32.037, 18], [32.923, 30], [32.811, 42], [31.714, 54], [29.754, 66], [27.15, 78], [24.194, 90], [21.217, 102], [18.55, 114], [16.494, 126], [15.276, 138], [15.035, 150], [15.796, 162], [17.474, 174], [19.882, 186], [22.751, 198]]]
+path_width = 9.5
+
+[[scatter]]
+models = ["kiefer0", "kiefer1", "kiefer2", "kiefer3"]
+count = 60
+seed = 221
+center = [-20, -195]
+radius = [0, 78]
+scale = [0.8, 1.6]
+sink = 0.1
+tilt = 4
+align = 0
+clump = 0.35
+wind = true
+spacing = 3
+snow = 0.66
+max_slope = 46
+avoid = [[-4, 8, 22], [-25, 9, 21], [-38, 6, 14], [2, -14, 15], [2, 28, 15], [2, -34, 14], [-9, 38, 9], [0, -100, 21], [-20, -170, 27], [-46, 44, 9], [31.7, 55, 15]]
+paths = [[[66, 196], [62, 150], [60, 110], [57, 78], [48, 58.5], [41, 55], [31.7, 55], [22, 55], [12, 50], [3, 39], [-3, 24], [-3.5, 6], [-2, -16], [3, -40], [3, -62], [0, -84]], [[-3.4, 9], [-12, 10.5], [-22, 8], [-33, 11], [-40, 20]], [[-3, 2], [4, -1], [11, -3], [16.5, -4]], [[32.76, -198], [32.951, -186], [32.141, -174], [30.421, -162], [27.983, -150], [25.099, -138], [22.092, -126], [19.299, -114], [17.031, -102], [15.543, -90], [15.001, -78], [15.465, -66], [16.883, -54], [19.098, -42], [21.861, -30], [24.863, -18], [27.768, -6], [30.252, 6], [32.037, 18], [32.923, 30], [32.811, 42], [31.714, 54], [29.754, 66], [27.15, 78], [24.194, 90], [21.217, 102], [18.55, 114], [16.494, 126], [15.276, 138], [15.035, 150], [15.796, 162], [17.474, 174], [19.882, 186], [22.751, 198]]]
+path_width = 9.5
 
 [[scatter]]
 models = ["rock0", "rock1", "rock2", "rock3"]
@@ -2199,6 +5746,101 @@ sink = 0.2
 tilt = 180
 rt = false
 avoid = [[-14, 20.5, 4.5], [8.5, 25, 4.5], [-17.5, -3.5, 4.5], [7.5, 11.5, 4.5], [9.5, -13, 4.5], [-13, -19, 4.5], [-28, 18.5, 4.5], [-27.5, -1.5, 4.5], [-39, 4, 4.5], [13.5, -31, 4.5], [-11, -36, 4.5], [-9, 37.5, 4.5], [-24.5, 33, 4.5]]
+
+[[scatter]]
+models = ["birke0", "birke1", "birke2"]
+count = 230
+seed = 31
+radius = [8, 150]
+scale = [0.75, 1.35]
+sink = 0.1
+tilt = 5
+align = 0
+clump = 0.62
+wind = true
+spacing = 2.2
+snow = 0.7
+max_slope = 38
+height = [-0.6, 45]
+avoid = [[-25, 9, 21], [-38, 6, 14], [2, -14, 15], [2, 28, 15], [2, -34, 14], [-9, 38, 9], [0, -100, 21], [-20, -170, 27], [-46, 44, 9], [31.7, 55, 15]]
+paths = [[[66, 196], [62, 150], [60, 110], [57, 78], [48, 58.5], [41, 55], [31.7, 55], [22, 55], [12, 50], [3, 39], [-3, 24], [-3.5, 6], [-2, -16], [3, -40], [3, -62], [0, -84]], [[-3.4, 9], [-12, 10.5], [-22, 8], [-33, 11], [-40, 20]], [[-3, 2], [4, -1], [11, -3], [16.5, -4]], [[32.76, -198], [32.951, -186], [32.141, -174], [30.421, -162], [27.983, -150], [25.099, -138], [22.092, -126], [19.299, -114], [17.031, -102], [15.543, -90], [15.001, -78], [15.465, -66], [16.883, -54], [19.098, -42], [21.861, -30], [24.863, -18], [27.768, -6], [30.252, 6], [32.037, 18], [32.923, 30], [32.811, 42], [31.714, 54], [29.754, 66], [27.15, 78], [24.194, 90], [21.217, 102], [18.55, 114], [16.494, 126], [15.276, 138], [15.035, 150], [15.796, 162], [17.474, 174], [19.882, 186], [22.751, 198]]]
+path_width = 6
+collide = 0.18
+
+[[scatter]]
+models = ["totbaum0", "totbaum1"]
+count = 70
+seed = 32
+radius = [20, 170]
+scale = [0.7, 1.5]
+sink = 0.1
+tilt = 9
+align = 0
+spacing = 9
+snow = 0.9
+max_slope = 44
+avoid = [[-4, 8, 22], [-25, 9, 21], [-38, 6, 14], [2, -14, 15], [2, 28, 15], [2, -34, 14], [-9, 38, 9], [0, -100, 21], [-20, -170, 27], [-46, 44, 9], [31.7, 55, 15]]
+paths = [[[66, 196], [62, 150], [60, 110], [57, 78], [48, 58.5], [41, 55], [31.7, 55], [22, 55], [12, 50], [3, 39], [-3, 24], [-3.5, 6], [-2, -16], [3, -40], [3, -62], [0, -84]], [[-3.4, 9], [-12, 10.5], [-22, 8], [-33, 11], [-40, 20]], [[-3, 2], [4, -1], [11, -3], [16.5, -4]], [[32.76, -198], [32.951, -186], [32.141, -174], [30.421, -162], [27.983, -150], [25.099, -138], [22.092, -126], [19.299, -114], [17.031, -102], [15.543, -90], [15.001, -78], [15.465, -66], [16.883, -54], [19.098, -42], [21.861, -30], [24.863, -18], [27.768, -6], [30.252, 6], [32.037, 18], [32.923, 30], [32.811, 42], [31.714, 54], [29.754, 66], [27.15, 78], [24.194, 90], [21.217, 102], [18.55, 114], [16.494, 126], [15.276, 138], [15.035, 150], [15.796, 162], [17.474, 174], [19.882, 186], [22.751, 198]]]
+path_width = 6.5
+collide = 0.25
+
+[[scatter]]
+models = ["strauch0", "strauch1", "strauch2"]
+count = 520
+seed = 33
+radius = [6, 125]
+scale = [0.7, 1.5]
+clump = 0.5
+wind = true
+height = [-0.7, 40]
+spacing = 1.2
+snow = 0.7
+avoid = [[-4, 8, 10], [0, -100, 17], [31.7, 55, 11], [-14, 20.5, 6], [8.5, 25, 6], [-17.5, -3.5, 6], [7.5, 11.5, 6], [9.5, -13, 6], [-13, -19, 6], [-28, 18.5, 6], [-27.5, -1.5, 6], [-39, 4, 6], [13.5, -31, 6], [-11, -36, 6], [-9, 37.5, 6], [-24.5, 33, 6]]
+paths = [[[66, 196], [62, 150], [60, 110], [57, 78], [48, 58.5], [41, 55], [31.7, 55], [22, 55], [12, 50], [3, 39], [-3, 24], [-3.5, 6], [-2, -16], [3, -40], [3, -62], [0, -84]], [[-3.4, 9], [-12, 10.5], [-22, 8], [-33, 11], [-40, 20]], [[-3, 2], [4, -1], [11, -3], [16.5, -4]]]
+path_width = 3
+
+[[scatter]]
+models = ["farn0", "farn1"]
+count = 700
+seed = 34
+radius = [5, 90]
+scale = [0.7, 1.5]
+clump = 0.6
+wind = true
+height = [-0.7, 30]
+snow = 0.6
+rt = false
+avoid = [[-4, 8, 9], [0, -100, 16], [-14, 20.5, 4.6], [8.5, 25, 4.6], [-17.5, -3.5, 4.6], [7.5, 11.5, 4.6], [9.5, -13, 4.6], [-13, -19, 4.6], [-28, 18.5, 4.6], [-27.5, -1.5, 4.6], [-39, 4, 4.6], [13.5, -31, 4.6], [-11, -36, 4.6], [-9, 37.5, 4.6], [-24.5, 33, 4.6]]
+paths = [[[66, 196], [62, 150], [60, 110], [57, 78], [48, 58.5], [41, 55], [31.7, 55], [22, 55], [12, 50], [3, 39], [-3, 24], [-3.5, 6], [-2, -16], [3, -40], [3, -62], [0, -84]], [[-3.4, 9], [-12, 10.5], [-22, 8], [-33, 11], [-40, 20]], [[-3, 2], [4, -1], [11, -3], [16.5, -4]]]
+path_width = 2.6
+
+[[scatter]]
+models = ["halme0", "halme1"]
+count = 2600
+seed = 35
+center = [2, 20]
+radius = [0, 110]
+scale = [0.7, 1.6]
+clump = 0.62
+wind = true
+rt = false
+height = [-1.1, 16]
+snow = 0.5
+avoid = [[-4, 8, 7], [-14, 20.5, 3.9], [8.5, 25, 3.9], [-17.5, -3.5, 3.9], [7.5, 11.5, 3.9], [9.5, -13, 3.9], [-13, -19, 3.9], [-28, 18.5, 3.9], [-27.5, -1.5, 3.9], [-39, 4, 3.9], [13.5, -31, 3.9], [-11, -36, 3.9], [-9, 37.5, 3.9], [-24.5, 33, 3.9]]
+paths = [[[66, 196], [62, 150], [60, 110], [57, 78], [48, 58.5], [41, 55], [31.7, 55], [22, 55], [12, 50], [3, 39], [-3, 24], [-3.5, 6], [-2, -16], [3, -40], [3, -62], [0, -84]], [[-3.4, 9], [-12, 10.5], [-22, 8], [-33, 11], [-40, 20]], [[-3, 2], [4, -1], [11, -3], [16.5, -4]]]
+path_width = 1.9
+
+[[scatter]]
+models = ["nadeln0", "nadeln1"]
+count = 900
+seed = 36
+radius = [6, 85]
+scale = [0.9, 2.2]
+clump = 0.5
+rt = false
+height = [-1, 20]
+snow = 0
+avoid = [[0, -100, 14]]
 
 [[scatter]]
 models = ["truemmer0", "truemmer1", "truemmer2", "truemmer3"]

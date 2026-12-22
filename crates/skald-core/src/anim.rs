@@ -655,6 +655,10 @@ impl Animator {
     pub fn current(&self) -> Option<(&str, f32, f32)> {
         self.layers.last().filter(|l| !l.out).map(|l| (l.clip.name.as_str(), l.t, l.clip.len))
     }
+    /// Tempo der aktuellen Animation, ohne eine 1
+    pub fn speed(&self) -> f32 {
+        self.layers.last().filter(|l| !l.out).map_or(1.0, |l| l.speed)
+    }
     pub fn set_speed(&mut self, s: f32) {
         if let Some(l) = self.layers.last_mut() {
             l.speed = s;
@@ -816,7 +820,7 @@ impl Animator {
         let want = i.look.map_or(Vec3::ZERO, |t| {
             let eye = g_[ci].1 + rc * off(he, ci);
             let d = rc.inverse() * (t - eye);
-            Vec3::new((-d.x).atan2(-d.z).to_degrees().clamp(-68.0, 68.0), d.y.atan2(Vec3::new(d.x, 0.0, d.z).length()).to_degrees().clamp(-35.0, 40.0), 0.0) * if d.z > 0.4 * d.length() { 0.0 } else { 1.0 }
+            Vec3::new((-d.x).atan2(-d.z).to_degrees().clamp(-52.0, 52.0), d.y.atan2(Vec3::new(d.x, 0.0, d.z).length()).to_degrees().clamp(-35.0, 34.0), 0.0) * if d.z > 0.4 * d.length() { 0.0 } else { 1.0 }
         });
         self.look = self.look.lerp(want, damp(7.0, dt));
         let lk = quat_deg([self.look.x * 0.5, self.look.y * 0.5, 0.0]);

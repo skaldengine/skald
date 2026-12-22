@@ -16,7 +16,7 @@ use std::{
 const MAX_V: usize = 64;
 const MAX_T: usize = 124;
 /// Bei Formatänderung erhöhen, dann wird alles neu verarbeitet.
-pub const MESH_VERSION: u32 = 13;
+pub const MESH_VERSION: u32 = 15;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, Default, PartialEq, Debug)]
@@ -519,7 +519,8 @@ fn blade(part: &[u32], verts: &[Vertex]) -> Blade {
         // Von allen Seiten betrachtet zeigt ein Halm im Mittel ein Viertel seiner Oberfläche,
         // ein flaches Dreieck die Hälfte seiner Fläche.
         width: area / len,
-        err,
+        // Beeren und andere Knubbel würden als ein einziges Dreieck viel zu breit.
+        err: err.max((area / len * 0.5 - err) * 0.7),
         normal: n.normalize_or(Vec3::Y),
         ends: [r, e],
         color: [col(r), col(e)],
@@ -631,14 +632,16 @@ fn foliage(parts: Vec<Vec<u32>>, mat: u32, out: &mut Mesh) {
                         let len = k.root.distance(k.tip);
                         let mut w = k.width + o.width * o.root.distance(o.tip) / len.max(1e-5);
                         // Sehr breite Halme wachsen auch in die Länge, damit sie Halme bleiben.
-                        let limit = len * 0.4;
+                        let (limit, mut grown) = (len * 0.4, 0.0);
                         if w > limit {
                             let s = (w / limit).sqrt();
                             m.tip = m.root + (m.tip - m.root) * s;
                             w /= s;
+                            grown = len * (s - 1.0);
                         }
                         m.width = w;
-                        m.err = a.err.max(b.err).max(w * 0.5);
+                        // Pelzkragen würden sonst in der Ferne stachelig. Bäume dürfen etwas mehr ausfransen.
+                        m.err = a.err.max(b.err).max(w * 0.5) + if skinned { grown * 0.5 } else { 0.0 };
                         m.normal = (a.normal + b.normal).normalize_or(k.normal);
                         for e in 0..2 {
                             for c in 0..3 {

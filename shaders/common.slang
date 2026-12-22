@@ -79,6 +79,7 @@ struct Material {
     float snow_scale;
     float glow_mask;
     float wear;          // Schmutz, Wasserläufe, abgeriebene Kanten
+    float moss;          // Moos und Flechten
 };
 static const uint M_UV_A = 1;
 static const uint M_UV_B = 2;
@@ -91,6 +92,7 @@ static const uint M_NO_SNOW = 128;
 static const uint M_CLOTH = 256;
 static const uint M_EMBER = 512;
 static const uint M_GRAIN = 1024;
+static const uint M_MOUNTAIN = 2048;
 
 struct Light { float3 pos; float radius; float3 color; float range; float3 dir; float cone; };
 

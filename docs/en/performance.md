@@ -1,0 +1,85 @@
+# Performance
+
+Set the target in `game.toml`:
+
+```toml
+fps = 60
+gpu_budget_ms = 15   # optional, default 90 % of the frame time
+```
+
+## What the engine does by itself
+
+- **Detail.** Models are split into clusters with several levels of detail. The graphics card picks the level for each cluster so that the error stays below about 1.6 pixels. No hand-made LODs.
+- **Hiding.** Clusters outside the view or behind something else are not drawn.
+- **Resolution.** In a window, the internal resolution moves between 45 and 75 percent of the output. It drops when frames arrive late and the card is over budget, and rises when there is room. The result is reconstructed to full size over several frames.
+- **Light.** Rays are traced at the internal resolution and denoised. Instances that would be smaller than about three pixels are left out of ray tracing.
+- **Assets.** Meshes, textures and shaders are converted once and stored in `cache/`. Only what changed is converted again.
+
+There are no quality levels, and a game cannot set one. The four values under `quality` exist for measuring and only through `skald set`:
+
+| Key | Default | |
+|---|---|---|
+| `quality.scale` | 0.67 | Internal resolution, 0.33 to 1. Setting it turns the automatic resolution off. |
+| `quality.gi` | true | Indirect light |
+| `quality.lod` | 1.6 | Permitted geometry error in pixels |
+| `quality.sharpen` | 0.55 | |
+
+## Reading `skald perf`
+
+```sh
+skald perf
+skald perf --at gate --memory
+```
+
+```json
+{
+  "gpu_ms": 14.18,
+  "budget_ms": 15.0,
+  "fps_possible": 71.0,
+  "passes": [["geometrie", 4.4], ["licht (rt)", 2.83], ["entrauschen", 2.17], ["auswahl", 2.17]],
+  "render": [1288, 724],
+  "output": [1920, 1080],
+  "scale": 0.67,
+  "clusters": 43587,
+  "triangles": 1803454,
+  "vram_mb": [5677, 7007],
+  "warnings": []
+}
+```
+
+This example shows the format and is shortened. It is not a benchmark.
+
+Look at `budget_ms` first, then at the pass at the top of the list. `fps_possible` counts GPU time only.
+
+| Pass | Work | Usual cause | What helps |
+|---|---|---|---|
+| `auswahl` | Choosing clusters | Very many instances or clusters | Fewer, larger models. Lower `count` in `[[scatter]]`. |
+| `geometrie` | Drawing geometry | Fine needles or grass close to the camera | Coarser model, fewer thin parts |
+| `nachprüfung` | Second visibility pass | Fast camera, many things becoming visible | |
+| `licht (rt)` | Tracing rays | Dense foliage | `rt = false` on small plants |
+| `entrauschen` | Denoising | Depends only on resolution | `quality.scale` to compare |
+| `figuren+welt` | Skinning, ray tracing structures | Many characters at once | Fewer characters near the camera |
+| `nebel` | Volumetric fog | Constant | |
+| `spuren+himmel`, `partikel`, `zusammenführen`, `hochskalieren`, `nachbearbeitung` | Snow tracks and sky, particles, composition, upscaling, post-processing | Small and mostly constant | |
+
+`skald change` reports GPU time and memory before and after every edit. It warns when a change costs more than 12 percent and more than 0.4 ms.
+
+## Processor
+
+`state` shows `cpu_ms`, the time for scripts, physics and animation. Above 8 ms the dev mode warns. The usual reason is a script that searches all entities every frame for every entity. Keep references instead of calling `world:find` in inner loops, and use `every(0.2, …)` for decisions that do not need every frame.
+
+## Memory
+
+`skald perf --memory` lists the largest allocations. A texture set at 4096 × 4096 takes about 64 MB, at 2048 × 2048 about 16 MB. All models of all scenes are loaded at the start. Repeated models cost memory only once.
+
+## Fixed limits
+
+| | |
+|---|---|
+| Instances | 16,384 |
+| Clusters drawn per pass | 524,288 |
+| Vertices of all visible animated characters together | 5 million |
+| Characters with their full mesh in ray tracing | 6, within 11 m. The others use a simplified one. |
+| Particles from scripts | 6,000 |
+
+What exceeds a limit is not drawn.

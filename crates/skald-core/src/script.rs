@@ -3,7 +3,7 @@ use crate::{
     anim::EventDesc,
     assets::Assets,
     fx::{FxDesc, KINDS},
-    input::{ACTIONS, Input},
+    input::{ACTIONS, Input, Replay},
     scene::{EntityDesc, LightDesc, SceneDesc, quat_deg},
     ui::Text,
     world::{Attach, AttachTo, AudioCmd, Event, Look, World},
@@ -221,10 +221,7 @@ impl UserData for Ent {
         field!(f, "hurtable", bool, |e| char!(e).hurtable, |e, v| char!(e).hurtable = v);
         field!(f, "frozen", bool, |e| char!(e).frozen, |e, v| char!(e).frozen = v);
         field!(f, "root_scale", f32, |e| char!(e).root_scale, |e, v| char!(e).root_scale = v);
-        field!(f, "clip_speed", f32, |e| {
-            char!(e);
-            1.0f32
-        }, |e, v| char!(e).anim.set_speed(v));
+        field!(f, "clip_speed", f32, |e| char!(e).anim.speed(), |e, v| char!(e).anim.set_speed(v));
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_meta_method("__tostring", |lua, t, ()| {
@@ -265,10 +262,7 @@ impl UserData for Ent {
         });
         m.add_method("collider", |lua, t, on: bool| {
             w!(lua, w);
-            if !on {
-                w.phys.remove(t.0);
-            }
-            Ok(())
+            w.collider(t.0, on).map_err(err)
         });
         // An ein anderes Ding hängen: Knochen oder "hand"
         m.add_method("attach", |lua, t, (p, bone, off, rot): (Ent, Option<String>, Option<V3>, Option<V3>)| {
@@ -982,33 +976,49 @@ pub fn compile(p: &std::path::Path) -> Result<()> {
 pub struct Game {
     pub world: Shared,
     pub script: Script,
-    pub replay: crate::input::Replay,
+    pub replay: Replay,
     pub bot: Option<String>,
-    /// Spielstand beim Start, damit ein Nachspielen gleich beginnt
-    pub store0: serde_json::Map<String, serde_json::Value>,
-    /// Im Dev-Modus eingespielter Luau-Text: vor welchem Bild, welcher Text. Gehört zum Nachspielen dazu.
-    pub evals: Vec<(usize, String)>,
     /// Letzter Szenenwechsel: Bild, Szene, Spielstand. Von dort beginnt ein Neuaufbau.
     mark: (usize, String, serde_json::Map<String, serde_json::Value>),
 }
 impl Game {
     pub fn new(a: &Assets, scene: &str, store: serde_json::Map<String, serde_json::Value>) -> Result<Self> {
-        let (world, script) = Self::load(a, scene, store.clone())?;
-        Ok(Self { world, script, evals: vec![], mark: (0, scene.into(), store.clone()), store0: store, replay: crate::input::Replay { seed: 7, scene: scene.into(), frames: vec![] }, bot: None })
+        Self::start(a, Replay { seed: 7, scene: scene.into(), store, ..Default::default() })
+    }
+    /// Beginnen, wie es die Aufzeichnung vorgibt. Ihre Bilder kommen aus `run`.
+    fn start(a: &Assets, r: Replay) -> Result<Self> {
+        let (world, script) = Self::load(a, &r.scene, r.store.clone(), r.seed)?;
+        Ok(Self { world, script, mark: (0, r.scene.clone(), r.store.clone()), replay: r, bot: None })
     }
     /// Aufzeichnung abspielen: liefert ein Spiel im Zustand nach `frames` Bildern.
-    pub fn play(a: &Assets, r: &crate::input::Replay, frames: usize) -> Result<Self> {
-        let mut g = Game::new(a, &r.scene, Default::default())?;
-        for i in r.frames.iter().take(frames) {
-            g.tick(a, *i, [1920, 1080])?;
-            g.world.borrow_mut().audio.clear();
-        }
+    pub fn play(a: &Assets, r: &Replay, frames: usize) -> Result<Self> {
+        let mut g = Self::start(a, Replay { frames: vec![], evals: vec![], ..r.clone() })?;
+        g.run(a, r, frames.min(r.frames.len()), Duration::MAX)?;
         Ok(g)
     }
-    fn load(a: &Assets, scene: &str, store: serde_json::Map<String, serde_json::Value>) -> Result<(Shared, Script)> {
+    /// Die Aufzeichnung ab dem jetzigen Bild weiterspielen, bis zum Bild `to`.
+    fn run(&mut self, a: &Assets, r: &Replay, to: usize, limit: Duration) -> Result<()> {
+        let t = Instant::now();
+        self.replay.evals = r.evals.iter().filter(|e| e.0 <= to).cloned().collect();
+        for k in self.replay.frames.len()..=to {
+            for (_, code) in r.evals.iter().filter(|e| e.0 == k) {
+                if let Err(e) = self.script.eval(code) {
+                    log::warn!("eval beim Nachspielen: {e:#}");
+                }
+            }
+            if k == to {
+                break;
+            }
+            self.tick(a, r.frames[k], [1920, 1080]).with_context(|| format!("beim Nachspielen, Bild {k}"))?;
+            self.world.borrow_mut().audio.clear();
+            anyhow::ensure!(t.elapsed() < limit, "Nachspielen dauert länger als {:.0} s", limit.as_secs_f32());
+        }
+        Ok(())
+    }
+    fn load(a: &Assets, scene: &str, store: serde_json::Map<String, serde_json::Value>, seed: u64) -> Result<(Shared, Script)> {
         let d = SceneDesc::load(a, scene)?;
         let file = d.script.clone().unwrap_or_else(|| format!("scripts/{scene}.luau"));
-        let mut w = World::new(a, scene, d)?;
+        let mut w = World::new(a, scene, d, seed)?;
         w.store = store;
         let w = Rc::new(RefCell::new(w));
         let s = Script::new(a, &w, &file)?;
@@ -1023,7 +1033,7 @@ impl Game {
     /// Luau ausführen und fürs Nachspielen merken.
     pub fn eval(&mut self, code: &str) -> Result<String> {
         let r = self.script.eval(code)?;
-        self.evals.push((self.replay.frames.len(), code.into()));
+        self.replay.evals.push((self.replay.frames.len(), code.into()));
         Ok(r)
     }
     /// Ein Bild weiter. `out` ist die Bildgröße für die Oberfläche.
@@ -1041,7 +1051,7 @@ impl Game {
         let next = self.world.borrow_mut().goto.take();
         if let Some(n) = next {
             let store = std::mem::take(&mut self.world.borrow_mut().store);
-            (self.world, self.script) = Self::load(a, &n, store.clone()).with_context(|| format!("Szene '{n}'"))?;
+            (self.world, self.script) = Self::load(a, &n, store.clone(), self.replay.seed).with_context(|| format!("Szene '{n}'"))?;
             self.mark = (self.replay.frames.len(), n, store);
             self.world.borrow_mut().store_dirty = true;
             self.script.set_bot(a, self.bot.as_deref())?;
@@ -1052,27 +1062,12 @@ impl Game {
     /// Beginnt beim letzten Szenenwechsel, wenn das Ziel dahinter liegt. `limit`: höchste Rechenzeit.
     pub fn resimulate(&self, a: &Assets, frames: usize, limit: Duration) -> Result<Game> {
         let frames = frames.min(self.replay.frames.len());
-        let (from, scene, store) = if frames >= self.mark.0 { (self.mark.0, &self.mark.1, &self.mark.2) } else { (0, &self.replay.scene, &self.store0) };
-        let t = Instant::now();
-        let mut g = Game::new(a, scene, store.clone())?;
-        g.replay = crate::input::Replay { seed: self.replay.seed, scene: self.replay.scene.clone(), frames: self.replay.frames[..from].to_vec() };
-        (g.store0, g.mark) = (self.store0.clone(), (from, scene.clone(), store.clone()));
+        let (from, scene, store) = if frames >= self.mark.0 { (self.mark.0, &self.mark.1, &self.mark.2) } else { (0, &self.replay.scene, &self.replay.store) };
+        let mut g = Self::start(a, Replay { seed: self.replay.seed, scene: scene.clone(), store: store.clone(), ..Default::default() })?;
+        g.mark.0 = from;
+        g.replay = Replay { frames: self.replay.frames[..from].to_vec(), scene: self.replay.scene.clone(), store: self.replay.store.clone(), ..g.replay };
         // Bots sind Eingaben und stecken schon in der Aufzeichnung, danach spielen sie weiter
-        let again = |g: &Game, n: usize| {
-            for (_, code) in self.evals.iter().filter(|e| e.0 == n) {
-                if let Err(e) = g.script.eval(code) {
-                    log::warn!("eval beim Nachspielen: {e:#}");
-                }
-            }
-        };
-        for (k, i) in self.replay.frames[from..frames].iter().enumerate() {
-            again(&g, from + k);
-            g.tick(a, *i, [1920, 1080]).with_context(|| format!("beim Nachspielen, Bild {}", from + k))?;
-            g.world.borrow_mut().audio.clear();
-            anyhow::ensure!(t.elapsed() < limit, "Nachspielen dauert länger als {:.0} s", limit.as_secs_f32());
-        }
-        again(&g, frames);
-        g.evals = self.evals.iter().filter(|e| e.0 <= frames).cloned().collect();
+        g.run(a, &self.replay, frames, limit)?;
         g.set_bot(a, self.bot.as_deref())?;
         g.world.borrow_mut().cut = true;
         Ok(g)

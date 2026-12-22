@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skald, a game engine without an editor</title>
+<meta name="description" content="Skald is a game engine for story-driven action games. Scenes, scripts and camera work are text files, and every step is a command. Rust, Vulkan, Slang, Luau.">
+<meta name="theme-color" content="#0c131d">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Skald, a game engine without an editor">
+<meta property="og:description" content="Scenes, scripts and camera work are text files, and every step is a command. Written in Rust on Vulkan.">
+<meta property="og:url" content="{{url}}">
+{{if hero.jpg}}<meta property="og:image" content="{{url}}media/hero.jpg">
+<meta name="twitter:card" content="summary_large_image">{{end}}
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/grenze.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body class="home">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <a class="word" href="./" aria-current="page">Skald</a>
+  <nav aria-label="Main">
+    <a href="docs/getting-started.html">Documentation</a>
+    <a class="wide" href="#trailer">Trailer</a>
+    <a href="{{repo}}">GitHub</a>
+  </nav>
+</header>
+
+<main id="main">
+<section class="hero">
+  <div class="scene">
+    {{picture hero.jpg "Winter landscape from the demo game Weltenflug" eager}}
+    {{if loop.mp4}}<video id="loop" muted loop playsinline preload="none" data-src="media/loop.mp4" aria-hidden="true" tabindex="-1"></video>{{end}}
+  </div>
+  <div class="say">
+    <h1>A game engine without an editor</h1>
+    <p>Skald is made for story-driven action games. You change a text file, and the running game shows the result, what it costs and what broke. A coding agent can do the same.</p>
+    <p class="go"><a class="main" href="docs/getting-started.html">Get started</a> <a href="#trailer">Watch the trailer</a></p>
+  </div>
+  {{if loop.mp4}}<button id="pause" type="button" hidden>Pause video</button>{{end}}
+</section>
+
+<section class="lead">
+  <p>Written from scratch in Rust on Vulkan, with shaders in Slang and game code in Luau. Every picture on this page is a frame from one of the two demo games in the repository, drawn by the engine in real time.</p>
+</section>
+
+<section class="trailer" id="trailer" aria-labelledby="t-trailer">
+  <h2 id="t-trailer">Trailer</h2>
+  {{if trailer.mp4}}<video controls playsinline preload="none" {{if castle.jpg}}poster="media/castle.jpg"{{end}} aria-label="Skald trailer"><source src="media/trailer.mp4" type="video/mp4"></video>{{else}}<a class="still" href="{{repo}}/releases/tag/v0.0.1">{{picture hero.jpg "Opening frame of the trailer"}}<span>Watch on GitHub</span></a>{{end}}
+</section>
+
+<section class="view">
+  <figure>{{picture castle.jpg "The castle of Weltenflug on its rock at night"}}</figure>
+  <div class="text">
+    <h2>Detail where the eye can see it</h2>
+    <div>
+      <p>Models are cut into clusters of up to 124 triangles. For every cluster the graphics card decides whether it is visible and how fine it has to be, then draws it with mesh shaders.</p>
+      <p>Nobody has to build coarser versions of a model. A cliff can be dense up close and cheap from across the valley, and the change between the two happens in small patches instead of one jump.</p>
+    </div>
+  </div>
+</section>
+
+<section class="view right">
+  <figure>{{picture market.jpg "A market stall in the snow"}}</figure>
+  <div class="text">
+    <h2>Light is traced, not baked</h2>
+    <div>
+      <p>Sun, moon, lanterns, bounced light and reflections come from hardware ray tracing and a denoiser. There are no shadow maps, light maps or probes.</p>
+      <p>Move a lamp in the scene file, save, and the light is right as soon as the game has reloaded.</p>
+    </div>
+  </div>
+</section>
+
+<section class="view">
+  <figure>{{picture village.jpg "The village of Weltenflug in its snowy valley"}}</figure>
+  <div class="text">
+    <h2>Winter is part of every surface</h2>
+    <div>
+      <p>Snow settles on whatever faces upwards and stays off sheltered places. Feet press tracks into it, and falling snow fills them again. Fog is a lit volume, and so is fire.</p>
+      <p>Animations describe where hands, feet and blade are at a few moments. The engine solves the limbs and adds walking, breathing, cloth and hit reactions.</p>
+    </div>
+  </div>
+</section>
+
+<section class="view right">
+  <figure>{{picture dragon.jpg "The white dragon of Weltenflug in flight"}}</figure>
+  <div class="text">
+    <h2>Built for telling a story</h2>
+    <div>
+      <p>Cutscenes, dialogue, quests, a follow camera, sword combat, crowds and flying creatures come as script modules that you can read and replace.</p>
+      <p>The dragon follows a list of points in the air. Its body, legs and mane do the rest.</p>
+    </div>
+  </div>
+</section>
+
+<div class="snow">
+<section class="files" aria-labelledby="t-files">
+  <div>
+    <h2 id="t-files">A game is a folder of text files</h2>
+    <p>Scenes, materials, characters and animations are TOML. Rules are Luau scripts. Whatever is not mentioned has a sensible default, and a misspelled key is reported with file and line.</p>
+    <p>That makes a game easy to search, to compare, to review and to write for a machine.</p>
+    <p><a href="docs/scene-format.html">Every key with type and default</a></p>
+  </div>
+{{code toml
+# games/winterwacht/scenes/winterwacht.toml
+[env]
+sun_angle = 235
+sun_height = 27
+sun_color = [0.60, 0.76, 1.0]
+fog = 0.006
+snowfall = 0.45
+aurora = 1.6
+
+[[entity]]
+name = "boss"
+character = "waechter"
+pos = [0, 0, -7.1]
+rot = [180, 0, 0]
+ground = true
+tags = ["boss"]
+}}
+</section>
+
+<section class="loop" aria-labelledby="t-loop">
+  <h2 id="t-loop">Look, change, look again</h2>
+  <p class="wide">The engine runs without a window and answers commands with JSON and pictures. This is the work loop of an agent, and of anyone who likes a terminal.</p>
+  <ol>
+    <li>
+      <div><h3>Choose a view</h3><p>Photograph any object by name. The view is remembered for the comparisons that follow.</p></div>
+{{code console
+$ skald dev --headless &
+$ skald look --at boss --side front
+}}
+    </li>
+    <li>
+      <div><h3>Save a file</h3><p>The game reloads what changed and returns to the same moment. The report shows before, after and difference in one picture, and it does not hide the price.</p>
+      <p class="note">A real report from working on the engine, shortened. The program speaks German. The first warning says: this change costs 4.7 ms more per frame.</p></div>
+{{code console
+$ skald change
+{
+  "changed_percent": 99.02,
+  "errors": [],
+  "files": ["shaders/geometry.slang"],
+  "gpu_ms": {"after":15.73,"before":11.04},
+  "images": ["cache/dev/vergleich.png", …],
+  "warnings": [
+    "Diese Änderung kostet 4.7 ms mehr je Bild (11.0 → 15.7)",
+    "Grafikkarte braucht 15.7 ms, Ziel sind 15.0 ms. …"
+  ]
+}
+}}
+    </li>
+    <li>
+      <div><h3>Try, play, go back</h3><p>Compare several values on one sheet, see a movement frame by frame, press buttons and rewind. The same inputs always give the same result.</p></div>
+{{code console
+$ skald variants env.fog 0.004,0.01,0.02
+$ skald press attack --frames 6 --after 40
+$ skald rewind 3
+}}
+    </li>
+    <li>
+      <div><h3>Let it be tested</h3><p>One command validates every file and starts every scene without a graphics card. Another lets bots play the game to the end.</p></div>
+{{code console
+$ skald --game weltenflug check
+Alles in Ordnung
+$ skald test
+}}
+    </li>
+  </ol>
+  <p class="wide">Agents that speak the Model Context Protocol get the same commands as tools, with the pictures in the answer. <a href="docs/agents.html">Working with an agent</a></p>
+</section>
+</div>
+
+<section class="facts" aria-labelledby="t-perf">
+  <h2 id="t-perf">Performance</h2>
+  <div class="perf">{{perf}}
+  <p><a href="docs/performance.html">What the engine regulates and how to measure it</a></p></div>
+</section>
+
+<section class="facts" aria-labelledby="t-state">
+  <h2 id="t-state">Where it stands</h2>
+  <div>
+    <p>0.0.1 is the first public version. It has been tested on one computer: Intel Arc A750, Windows 11. NVIDIA and AMD cards are untested, and so is Linux. A card needs Vulkan 1.3 with mesh shaders and ray queries.</p>
+    <p>Formats and script functions can still change. There is one terrain per game, no streaming, no networking and no key rebinding.</p>
+    <p><a href="docs/limitations.html">All known limitations</a></p>
+  </div>
+</section>
+
+<section class="end">
+  <h2>Begin</h2>
+  <ul>
+    <li><a href="{{repo}}/releases/tag/v0.0.1">Download 0.0.1</a></li>
+    <li><a href="docs/getting-started.html">Read the documentation</a></li>
+    <li><a href="{{repo}}">Browse the source on GitHub</a></li>
+  </ul>
+</section>
+</main>
+
+<footer>
+  <p>Skald 0.0.1</p>
+  <div>{{license}}</div>
+  <p><a href="llms.txt">llms.txt</a></p>
+</footer>
+</body>
+</html>

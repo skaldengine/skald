@@ -12,9 +12,9 @@
 
 ## Einstellungen
 
-`skald set quality.<wert>`: `scale` (Renderauflösung, 0.45 bis 1), `gi` (false: einfaches Umgebungslicht), `lod` (erlaubter Fehler in Bildpunkten, höher = gröber), `sharpen`.
+`skald set quality.<wert>`: `scale` (Renderauflösung, 0.33 bis 1), `gi` (false: einfaches Umgebungslicht), `lod` (erlaubter Fehler in Bildpunkten, höher = gröber), `sharpen`.
 
-Die Auflösung regelt sich im laufenden Spiel selbst nach `gpu_budget_ms`. `skald set quality.scale 0.67` schaltet die Regelung ab.
+Die Auflösung regelt sich im laufenden Spiel selbst nach `gpu_budget_ms`, zwischen 0.45 und 0.75. `skald set quality.scale 0.67` schaltet die Regelung ab.
 
 ## Wenn es zu langsam ist
 
@@ -31,8 +31,8 @@ Die Auflösung regelt sich im laufenden Spiel selbst nach `gpu_budget_ms`. `skal
 
 ## Kontrollansichten
 
-`skald look --debug n`: 1 Farbe, 2 Normalen, 3 Rauheit/Metall/Schnee als Rot/Grün/Blau, 4 Licht ohne Farbe, 5 Verdeckung, 6 Entfernung.
+`skald look --debug n`: 1 Farbe, 2 Normalen, 3 Rauheit/Metall/Schnee als Rot/Grün/Blau, 4 Licht ohne Farbe, 5 Verdeckung, 6 Entfernung, 7 Cluster.
 
 ## Voraussetzungen
 
-Vulkan 1.3 mit Raytracing und Mesh-Shadern: NVIDIA RTX 20, AMD RX 6000, Intel Arc oder neuer. Der Code benutzt keine Erweiterung, die nur ein Hersteller hat. Getestet ist er bisher nur auf einer Intel Arc A750.
+Vulkan 1.3 mit `VK_EXT_mesh_shader`, `VK_KHR_ray_query` und `VK_KHR_acceleration_structure`. Der Code benutzt keine Erweiterung, die nur ein Hersteller hat. Getestet ist er bisher nur auf einer Intel Arc A750 unter Windows 11, NVIDIA, AMD und Linux sind ungetestet.

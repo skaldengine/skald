@@ -104,6 +104,8 @@ pub struct Attack {
     pub done: Vec<u32>,
 }
 pub struct Char {
+    /// Name der Datei in `characters/`
+    pub name: String,
     pub desc: Arc<CharDesc>,
     pub clips: Arc<ClipSet>,
     pub anim: Animator,
@@ -144,6 +146,15 @@ pub struct Entity {
     pub fire: Option<FireDesc>,
     pub char: Option<Box<Char>>,
     pub attach: Option<Attach>,
+    pub body: Option<Body>,
+}
+/// Festkörper eines Dings: zieht mit ihm um und lässt sich aus- und wieder einschalten
+pub struct Body {
+    pub desc: Arc<ColliderDesc>,
+    pub mass: f32,
+    pub on: bool,
+    /// Lage und Größe, für die er gerade steht
+    pub at: (Vec3, Quat, Vec3),
 }
 #[derive(Clone, Debug)]
 pub struct Attach {
@@ -215,7 +226,7 @@ pub struct World {
 }
 
 impl World {
-    pub fn new(a: &Assets, name: &str, scene: SceneDesc) -> Result<Self> {
+    pub fn new(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Self> {
         let c = &scene.camera;
         let cam = Camera { pos: c.pos, target: c.target, fov: c.fov, roll: 0.0, focus: if c.focus > 0.0 { c.focus } else { c.pos.distance(c.target) }, aperture: c.aperture, see_through: 0.0 };
         let mut w = Self {
@@ -227,7 +238,7 @@ impl World {
             cut: true,
             shake: 0.0,
             fade: 1.0,
-            rng: Rng(7),
+            rng: Rng(seed),
             height: a.height.clone(),
             phys: Phys::default(),
             fx: Fx::default(),
@@ -261,14 +272,16 @@ impl World {
             w.spawn(&d).with_context(|| format!("scenes/{name}.toml, entity '{}'", d.name))?;
         }
         for s in w.scene.scatter.clone() {
+            let body = (s.collide > 0.0).then(|| Arc::new(ColliderDesc { shape: "capsule".into(), size: vec![s.collide, 1.2], offset: Vec3::ZERO }));
             for p in s.place(h.as_deref()) {
                 let id = w.add("", &s.models[p.model]);
                 let e = w.entities.last_mut().unwrap();
-                (e.pos, e.rot, e.scale, e.snow, e.wind, e.variation, e.rt) = (p.pos, p.rot, Vec3::splat(p.scale), s.snow, s.wind, p.variation, s.rt);
+                (e.pos, e.rot, e.scale, e.snow, e.wind, e.variation, e.rt) = (p.pos, p.rot, Vec3::splat(p.scale), s.snow * (0.55 + 0.6 * p.variation), s.wind, p.variation, s.rt);
                 e.prev = e.xform();
-                if s.collide > 0.0 {
-                    let d = ColliderDesc { shape: "capsule".into(), size: vec![s.collide, 1.2], offset: Vec3::ZERO };
-                    w.phys.fixed(id, &d, p.pos, Quat::IDENTITY, Vec3::splat(p.scale))?;
+                if let Some(d) = &body {
+                    // Steht senkrecht, auch wenn das Ding geneigt ist
+                    e.body = Some(Body { desc: d.clone(), mass: 0.0, on: true, at: (e.pos, e.rot, e.scale) });
+                    w.phys.fixed(id, d, p.pos, Quat::IDENTITY, Vec3::splat(p.scale))?;
                 }
             }
         }
@@ -320,6 +333,7 @@ impl World {
             fire: None,
             char: None,
             attach: None,
+            body: None,
         });
         id
     }
@@ -353,6 +367,7 @@ impl World {
             }
             e.scale *= desc.scale;
             e.char = Some(Box::new(Char {
+                name: n.clone(),
                 clips,
                 anim,
                 want: Vec3::ZERO,
@@ -380,10 +395,43 @@ impl World {
         let e = &mut self.entities[i];
         e.prev = e.xform();
         if let Some(c) = &d.collider {
-            let (p, q, s) = (e.pos, e.rot, e.scale);
-            if d.mass > 0.0 { self.phys.dynamic(id, c, p, q, s, d.mass)? } else { self.phys.fixed(id, c, p, q, s)? }
+            e.body = Some(Body { desc: Arc::new(c.clone()), mass: d.mass, on: false, at: Default::default() });
+            self.collider(id, true)?;
         }
         Ok(id)
+    }
+    /// Festkörper aus- oder einschalten. Er entsteht dort, wo das Ding jetzt ist.
+    pub fn collider(&mut self, id: u32, on: bool) -> Result<()> {
+        let Some(i) = self.index(id) else { return Ok(()) };
+        let e = &mut self.entities[i];
+        let Some(b) = &mut e.body else {
+            ensure!(!on, "'{}' hat keinen collider", if e.name.is_empty() { &e.model } else { &e.name });
+            return Ok(());
+        };
+        if b.on == on {
+            return Ok(());
+        }
+        (b.on, b.at) = (on, (e.pos, e.rot, e.scale));
+        match on {
+            false => self.phys.remove(id),
+            true if b.mass > 0.0 => self.phys.dynamic(id, &b.desc, e.pos, e.rot, e.scale, b.mass)?,
+            true => self.phys.fixed(id, &b.desc, e.pos, e.rot, e.scale)?,
+        }
+        Ok(())
+    }
+    /// Feste Körper dorthin setzen, wo ihr Ding jetzt steht.
+    pub fn place_colliders(&mut self) {
+        for e in &mut self.entities {
+            let at = (e.pos, e.rot, e.scale);
+            if let Some(b) = &mut e.body
+                && b.on
+                && b.mass <= 0.0
+                && b.at != at
+            {
+                b.at = at;
+                self.phys.place(e.id, &b.desc, at.0, at.1, at.2);
+            }
+        }
     }
     /// Gegenstand in die rechte Hand geben.
     pub fn wield(&mut self, who: u32, item: u32) {
@@ -429,7 +477,7 @@ impl World {
         }
         for e in &mut self.entities {
             if let Some(c) = &mut e.char
-                && let Some((d, s, _)) = self.chars.values().find(|(d, _, _)| d.model == c.desc.model)
+                && let Some((d, s, _)) = self.chars.get(&c.name)
             {
                 c.clips = s.clone();
                 c.anim.base = s.0[&d.idle].clone();

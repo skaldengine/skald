@@ -1,0 +1,182 @@
+# Architecture
+
+Skald is about 13,000 lines of Rust, Slang and Luau. It targets one kind of game, story-driven third-person action, and one kind of author, someone who works through text files and commands. Most design decisions follow from those two constraints.
+
+- **One path per problem.** One renderer, one lighting method, one level-of-detail system. There is no fallback for older hardware.
+- **Nothing is baked.** No lightmaps, probes or navigation meshes. A saved file is visible as soon as it is loaded.
+- **Everything can be repeated.** Random numbers and time come from the world, and the length of every step is recorded with the input. The same recording gives the same result, which is what makes rewind, replays and bots work.
+- **Everything is addressable.** Whatever the window shows can also be queried, changed and photographed from the command line.
+
+## Crates
+
+| Crate | Responsibility |
+|---|---|
+| `skald-gpu` | A thin Vulkan 1.3 layer over `ash`: memory, bindless resources, automatic image transitions, acceleration structures, pipelines with hot reload, GPU timing |
+| `skald-asset` | Cooks source meshes and PNG textures into GPU-ready files |
+| `skald-render` | The frame: resources, passes, limits, quality settings |
+| `skald-core` | The game: scenes, world, scripting, animation, physics, sound, particles, interface, input. Knows nothing about Vulkan. |
+| `skald-cli` | The `skald` binary: window, dev mode, commands, tests, packaging, MCP server |
+
+Dependencies point one way: `skald-cli` → `skald-core` → `skald-render` → `skald-asset` and `skald-gpu`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. The shaders are in `shaders/`.
+
+Third-party libraries cover the parts that are not specific to this engine: `rapier3d` for physics, `kira` for sound, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads.
+
+## The GPU layer
+
+There is exactly one descriptor set, holding up to 16,384 sampled images, 4,096 storage images, the samplers and the acceleration structures. Shaders index into it. Buffers are not bound at all, they are passed as 64-bit addresses. All pipelines share one layout with 128 bytes of push constants.
+
+Images know their current state. A pass declares which images it samples and which it writes, and the layer inserts the barriers.
+
+Shaders are written in Slang and compiled to SPIR-V by `slangc`. Every pipeline is built before the first frame, so nothing compiles during play. In dev mode a changed shader is recompiled together with everything that includes it, and if it does not compile, the previous version stays active.
+
+## A frame
+
+These are the passes in order. The names in the first column are the ones `skald perf` prints.
+
+| Pass | What happens |
+|---|---|
+| `spuren+himmel` | Updates the snow trail map (2048² texels over 48 m around the camera) and draws the sky into a 512 × 256 map with mips, used for ambient light and misses |
+| `figuren+welt` | Skins characters in a compute shader, refits or rebuilds their acceleration structures, rebuilds the top-level structure |
+| `auswahl` | Culls instances, then blocks of 64 clusters, then clusters |
+| `geometrie` | Draws the surviving clusters with mesh shaders into the G-buffer |
+| `nachprüfung` | Rebuilds the depth pyramid, tests again what was hidden last frame, draws what became visible |
+| `licht (rt)` | Traces sun shadow, one local light, one indirect ray and one reflection ray per pixel |
+| `entrauschen` | Denoises the lighting over time and space |
+| `nebel` | Lights and integrates a 160 × 90 × 72 fog volume that reaches 70 m |
+| `zusammenführen` | Combines surfaces, light, fog, fire, stars and aurora |
+| `partikel` | Snowflakes and script-driven particles |
+| `hochskalieren` | Temporal anti-aliasing and upscaling to the output resolution |
+| `nachbearbeitung` | Depth of field, bloom, exposure, sharpening, tone curve, interface |
+
+Everything up to `partikel` runs at the internal resolution, by default 67 % of the output per axis. The last two passes run at full resolution.
+
+## Geometry
+
+### Clusters and levels of detail
+
+When a mesh is cooked, it is split into clusters of at most 64 vertices and 124 triangles. Neighbouring clusters are grouped, each group is simplified to about half its triangles with its outer edge locked, and the result is split into clusters again. This repeats until nothing useful is left to remove. Every cluster stores its own error and the error of the coarser version that replaces it.
+
+At runtime a cluster is drawn when its own error is below the allowed number of pixels and that of its replacement is not. Because group edges are locked and errors only grow towards coarser levels, neighbouring clusters always agree and the surface has no cracks. Detail therefore changes in small patches across a model instead of for the whole model at once, and there are no levels of detail to author.
+
+Leaves, needles and grass consist of many loose parts, which ordinary simplification would simply delete. For such meshes the cooker merges blades and keeps their total area, so a distant tree gets coarser but not thinner.
+
+### Selection on the GPU
+
+The CPU submits a list of instances. A compute shader tests each against the view frustum, its projected size and last frame's depth pyramid, then does the same for blocks of 64 clusters and finally for single clusters, where it also applies the error test and drops clusters that face away. The result is one indirect mesh shader draw.
+
+Clusters that were hidden according to last frame's depth go on a second list. After the first pass the depth pyramid is rebuilt from the current frame and that list is tested again, so a surface that has just come into view appears in the same frame.
+
+The frame's limits are 16,384 instances, 65,535 cluster blocks and 524,288 clusters.
+
+### Characters
+
+Skinning uses dual quaternions with four weights per vertex and up to 256 joints. A compute shader writes the deformed vertices, and the G-buffer pass and the ray tracing structures read the same result. A distant character deforms only the vertices its current level of detail needs. Up to six characters within about 11 m use their detailed ray tracing mesh, the rest a coarse one that is updated less often the further away they are.
+
+## Light
+
+There are no shadow maps, reflection probes or screen-space effects. For every pixel of the internal resolution the lighting pass traces:
+
+- one ray towards a random point on the sun's (or moon's) disc, up to 300 m, for soft shadows
+- one ray towards one local light, chosen at random in proportion to its contribution
+- one ray in a random direction, up to 60 m, for indirect light
+- one ray for reflections, up to 80 m, on surfaces with a roughness below 0.62
+
+Where a ray hits something that was visible in the last frame, that frame's finished colour is reused. Light bounces further with every frame at the cost of a single ray. Other hit points are lit on the spot by the sun, one local light and the sky.
+
+The result is noisy. The denoiser keeps diffuse, specular and sun light apart, reuses up to 40 earlier frames for each pixel and then smooths four times with growing distance, respecting depth and normals.
+
+Fog is traced as well: every cell of the fog volume casts a shadow ray towards the sun, which gives visible shafts behind trees and walls. Fire is a looped volume that is marched in the composite pass and emits a real light.
+
+The image is rendered with a jittered camera, and the upscaler collects these samples over time into the output resolution. It clips history against the current neighbourhood to prevent ghosting. Bloom, automatic exposure and an AgX tone curve follow.
+
+## Snow
+
+Snow is part of every material rather than a texture. A shader decides per pixel how much lies there from four things: the direction of the surface, noise, how sheltered the spot is, and the snow amounts of the scene, the entity and the material. Vertex colours can force snow or keep a spot free, for example under a roof.
+
+Footsteps, falls and blade tips press stamps into the trail map. The terrain shader reads it, moves the vertices down and shows packed snow in the track. Tracks fill up again while it snows.
+
+## Terrain
+
+Terrain is an ordinary mesh that goes through the same cluster pipeline, drawn with a material whose `special` is `terrain`. It mixes fresh snow, packed snow, one ground layer and rock on steep slopes, controlled by vertex colours, and can show real depth through parallax mapping. Beside the mesh there is a height map, which is what characters walk on.
+
+## The simulation
+
+One simulation step runs in this order: waiting script coroutines, the script's `tick`, characters with movement and animation, loose bodies, attached objects, blade hits, particles. Then the events of that step are delivered to the script and its `draw` builds the interface.
+
+In a window a step is as long as a frame, averaged over the last four and limited to 1/20 s. Without a window, and in tests, bots and pictures, it is exactly 1/60 s.
+
+Characters are not physics bodies. They are capsules that follow the height map, slide along colliders and push each other apart. Physics handles loose bodies, rays and static colliders.
+
+Animation clips describe where hands, feet, hips and blade are. The engine solves arms and legs with inverse kinematics, puts feet on the ground, and adds walking, breathing, leaning, looking and hit reactions procedurally. Cloaks and skirts are cloth simulations on bone chains. See [Animation](animation.md).
+
+## Hot reload
+
+Dev mode records all input since the game started. What happens on a save depends on the file:
+
+| Changed file | Effect |
+|---|---|
+| Shader | Recompile what includes it, replace the pipelines |
+| `materials.toml` | New material table |
+| `anims/*.toml` | Replace clips in place, the game carries on |
+| Model, texture | Cook on a background thread, then swap |
+| Sound | Reload |
+| Everything else in the game folder | Rebuild the world and replay the input recorded since the last scene change, up to the same moment |
+
+The replay may take up to five seconds of computing time. If it takes longer, the scene starts from the beginning. If a file has an error, the last working state keeps running.
+
+## Assets and formats
+
+Source files are in `cache/art`, cooked files in `cache/cooked`. A cooked file is reused as long as the format version, size and modification time of its source match.
+
+### `.skraw`: source mesh
+
+A simple format for generators. `art/skraw.py` writes it from numpy arrays. All numbers are little-endian.
+
+| Part | Type |
+|---|---|
+| Magic | `SKRW` |
+| Header length | `u32` |
+| Header | JSON: `verts`, `tris`, `materials`, `bones`, `skinned` |
+| Positions, normals | `f32 × 3` per vertex each |
+| UV | `f32 × 2` per vertex |
+| Colour | `u8 × 4` per vertex |
+| Joints, weights | `u8 × 4` per vertex each, only if `skinned` |
+| Indices | `u32 × 3` per triangle |
+| Material index | `u32` per triangle |
+
+A bone is `{ name, parent, pos, rot }` relative to its parent, `rot` being a quaternion in x, y, z, w order. Parents come before their children. Coordinates are metres, right-handed, y up; characters face −z.
+
+The colour channels have fixed meanings:
+
+| Channel | Meaning |
+|---|---|
+| R | Ambient occlusion |
+| G | Snow. 5–255 forces snow, 0–4 means sheltered and keeps the spot free. On terrain: ground layer `b`. |
+| B | Random variation. On terrain: packed snow. |
+| A | Mask of material layer `b`, or wind strength for plants. On terrain: glow of the ground layer. |
+
+### `.skm`: cooked mesh
+
+A zstd-compressed file with a JSON description and the arrays for vertices, clusters, cluster groups, indices, skin weights and the simplified ray tracing mesh.
+
+### Textures: PNG to `.skt`
+
+A texture set is a group of square or rectangular PNGs with power-of-two sizes in `cache/art/textures`, all the same size:
+
+| File | Content |
+|---|---|
+| `<set>_base.png` | Colour, sRGB |
+| `<set>_norm.png` | Normal map |
+| `<set>_orm.png` | Occlusion, roughness, metalness |
+| `<set>_height.png` | Height |
+| `<set>_mask.png` | Optional mask for glow and special materials |
+
+Cooking packs them into three block-compressed textures with mips: BC7 for colour and height, BC5 for normals, BC7 for occlusion, roughness, metalness and mask. Detail lost from normals in smaller mips is added to the roughness, which keeps distant surfaces from sparkling.
+
+### Height map
+
+`SKHF`, then `u32` n, `f32` first coordinate, `f32` step, then n × n `f32` heights indexed as `x · n + z`.
+
+### Shipped games
+
+`skald build` creates a folder with an executable built without the dev tools, the game's text files, the compiled shaders and the cooked assets the game refers to. The files stay separate and readable. `skald.pack` is a small marker file that tells the executable which game to start.

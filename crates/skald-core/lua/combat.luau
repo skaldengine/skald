@@ -15,7 +15,7 @@ end
 function M.of(e) for _, f in M.list do if f.e == e then return f end end return nil end
 function M.clear() M.list = {} end
 
--- Angriff: a = { clip=, damage=, poise=, speed=, stop=, shake=, turn=, sound=, knock=, unblockable= }
+-- Angriff: a = { clip=, damage=, poise=, speed=, stop=, shake=, turn=, swing= (Klang beim Schwung), pitch=, sound= (Klang beim Treffer), knock= }
 function F:attack(a)
     self.state, self.act, self.free, self.queued, self.turning = "angriff", a, false, nil, a.turn or 0
     self.t = 0
@@ -69,14 +69,16 @@ end)
 function M.damage(f, by, act, pos, dir)
     if f:dead() then return end
     if f.invuln > 0 then emit("dodged", { f = f, by = by, act = act }); return end
-    f.hp = math.max(0, f.hp - act.damage * (by and by.power or 1))
+    local amount = act.damage * (by and by.power or 1)
+    f.hp = math.max(0, f.hp - amount)
     f.poise -= act.poise or act.damage
     local push = flat(f.e.pos - (by and by.e.pos or pos))
     push = if vector.magnitude(push) > 0.01 then vector.normalize(push) else v3()
     f.e:flinch((push * 2 + dir) * 1.6 * (act.knock or 1))
     time:hitstop(act.stop or 0.06)
     cam:shake(act.shake or 0.3)
-    emit("damage", { f = f, by = by, amount = act.damage, pos = pos, dir = dir, act = act })
+    if act.sound then audio:play(act.sound, { pos = pos }) end
+    emit("damage", { f = f, by = by, amount = amount, pos = pos, dir = dir, act = act })
     if f.hp <= 0 then f.e:attack_end(); f.state, f.free = "tot", false; emit("death", { f = f, by = by })
     elseif f.poise <= 0 then f.poise = f.max_poise; emit("stagger", { f = f, by = by, act = act, push = push }) end
 end

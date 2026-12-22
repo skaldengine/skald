@@ -14,11 +14,12 @@ struct Push {
     uint2* chunks;
     uint2* visible;
     uint2* retry;
+    uint2* work;
     uint hzb;
     uint hzb_mips;
     uint2 hzb_size;
     uint phase;
-    uint base;
+    uint work_count;
 };
 [[vk::push_constant]] Push pc;
 
@@ -48,26 +49,27 @@ void reset(uint3 id: SV_DispatchThreadID) {
     pc.l->args[8] = 1; pc.l->args[11] = 1;
 }
 
-[shader("compute")] [numthreads(16, 1, 1)]
-void cull_instances(uint3 id: SV_DispatchThreadID) {
-    if (id.x >= pc.f->instance_count) return;
-    Instance* i = pc.f->instances + id.x;
+/// Die CPU liefert nur Instanzen im Blickfeld, zerlegt in Häppchen zu 32 Chunks: Ein Haus aus Millionen Dreiecken
+/// beschäftigt so viele Kerne statt eines einzigen.
+[shader("compute")] [numthreads(32, 1, 1)]
+void cull_instances(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
+    uint n = g.y * 4096 + g.x;
+    if (n >= pc.work_count) return;
+    uint2 w = pc.work[n]; uint k = w.y + t;
+    Instance* i = pc.f->instances + w.x;
     Mesh* m = pc.f->meshes + i->mesh;
-    float more = slack(i, m);
-    if (!in_frustum(obj_center(i, m->sphere), m->sphere.w * i->scale + more)) return;
-    for (uint k = 0; k < m->chunk_count; k++) {
-        Chunk* c = m->chunks + k;
-        float3 wc = obj_center(i, c->sphere); float r = c->sphere.w * i->scale;
-        float d = length(wc - pc.f->cam), e = i->scale * pc.f->lod_px * i->lod_bias;
-        // Kein Cluster darin kann passen: alles zu grob oder alles feiner als nötig
-        if (i->skinned != nullptr) { if (c->min_error > i->lod_error || c->max_parent <= i->lod_error) continue; }
-        else if (c->min_error * e / (d + r) > 1 || (c->max_parent < 1e30 && c->max_parent * e / max(d - r, pc.f->near) <= 1)) continue;
-        if (!in_frustum(wc, r + more)) continue;
-        uint at; InterlockedAdd(pc.l->args[12], 1, at);
-        if (at >= MAX_CHUNKS) return;
-        pc.chunks[at] = uint2(id.x, k);
-        InterlockedMax(pc.l->args[0], at + 1);
-    }
+    if (k >= m->chunk_count) return;
+    Chunk* c = m->chunks + k;
+    float3 wc = obj_center(i, c->sphere); float r = c->sphere.w * i->scale;
+    float d = length(wc - pc.f->cam), e = i->scale * pc.f->lod_px * i->lod_bias;
+    // Kein Cluster darin kann passen: alles zu grob oder alles feiner als nötig
+    if (i->skinned != nullptr) { if (c->min_error > i->lod_error || c->max_parent <= i->lod_error) return; }
+    else if (c->min_error * e / (d + r) > 1 || (c->max_parent < 1e30 && c->max_parent * e / max(d - r, pc.f->near) <= 1)) return;
+    if (!in_frustum(wc, r + slack(i, m))) return;
+    uint at; InterlockedAdd(pc.l->args[12], 1, at);
+    if (at >= MAX_CHUNKS) return;
+    pc.chunks[at] = uint2(w.x, k);
+    InterlockedMax(pc.l->args[0], at + 1);
 }
 
 /// true = verdeckt. Prüft die Hüllkugel gegen die Tiefenpyramide (kleinster Wert = am weitesten weg).
@@ -188,6 +190,7 @@ void ms(uint3 g: SV_GroupID, uint t: SV_GroupIndex, out OutputVertices<VOut, 64>
         if (i->skinned != nullptr) { SkinnedVertex s = i->skinned[vi]; p = s.pos; pp = s.prev; nn = s.normal; tt = s.tangent; }
         VOut o;
         o.color = unpack_u8(a.color);
+        if (f->debug == 7) { uint h = (v.y * 2654435761u) ^ (v.x * 40503u); h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; o.color = float4(unpack_u8(h).rgb, 0); }
         o.local = a.pos; o.rest = unpack_n(a.normal); o.rest_t = unpack_n(a.tangent & ~1u);
         float3 w = xform(i->m0, i->m1, i->m2, p), wp = xform(i->p0, i->p1, i->p2, pp);
         o.normal = xform_n(i->m0, i->m1, i->m2, unpack_n(nn));
@@ -291,6 +294,22 @@ Surf mix_surf(Surf a, Surf b, float t) {
 /// Übergang nach Höhe: Schnee füllt zuerst Fugen, Gold bleibt auf Kanten stehen
 float height_blend(float ha, float hb, float t, float sharp) { return saturate((t * 2 - 1 + (hb - ha) * (1 - abs(t * 2 - 1))) * sharp * .5 + .5); }
 
+/// Moos sitzt in Fugen und auf Absätzen, Flechten als Krusten auf offenen Flächen
+void grow(inout Surf s, float3 p, float ao, float amount, float dist) {
+    float big = fbm3(p * .55 + 3, 3), mid = fbm3(p * 5.5 + 9, 3);
+    float k = (big - .52) * 3.4 + (1 - ao) * 1.0 + (1 - s.ao) * .6 + (s.n.y - .1) * .55 + (mid - .5) * 1.5 + (amount - .5) * 1.5 - .15;
+    k = height_blend(s.height, .55, saturate(k), 5);
+    if (k > .01) {
+        float fine = dist < 14 ? vnoise(p * 62) : .5;
+        float3 c = lerp(float3(.020, .027, .009), float3(.082, .088, .028), saturate(fine * .55 + mid * .75 - .15));
+        c = lerp(c, float3(.120, .078, .030), smoothstep(.55, .75, vnoise(p * 1.7 + 31)) * .75); // im Winter teils braun
+        s.base = lerp(s.base, c, k * .92); s.rough = lerp(s.rough, .95, k); s.metal *= 1 - k; s.ao *= lerp(1, .55 + .45 * fine, k);
+        if (dist < 14) s.n = normalize(s.n + (float3(vnoise(p * 40), vnoise(p * 40 + 7), vnoise(p * 40 + 13)) - .5) * 1.3 * k);
+    }
+    float cr = smoothstep(.565, .605, fbm3(p * 7.5 + 40, 4)) * smoothstep(.47, .60, vnoise(p * .8 + 60)) * (1 - k) * saturate(amount * 1.4);
+    if (cr > .01) { float w = vnoise(p * 1.1 + 5); s.base = lerp(s.base, w > .62 ? float3(.36, .235, .045) : w > .3 ? float3(.33, .35, .29) : float3(.17, .20, .10), cr * .72); s.rough = lerp(s.rough, .9, cr); }
+}
+
 struct GOut {
     float4 albedo: SV_Target0;   // rgb, Verdeckung
     float4 normal: SV_Target1;   // Oktaeder
@@ -348,6 +367,17 @@ GOut fs(VOut v, bool front: SV_IsFrontFace) {
         s = mix_surf(s1, s2, mv); s.n = normalize(s.n);
         s.base *= .94 + .12 * fbm3(float3(p * .9, 9), 2);
         sparkle = m.sparkle * s.mask; sss = m.sss;
+        // Kein Schnee ist überall gleich: alter und frischer Schnee, vom Wind geriffelter Harsch, vereiste Stellen
+        float alt = fbm3(float3(p * .045, 1), 3), fl = fbm3(float3(p * .19, 5), 4);
+        s.base *= lerp(float3(.74, .80, .90), float3(1.03, 1.01, .98), smoothstep(.30, .62, alt * .6 + fl * .4));
+        float harsch = smoothstep(.50, .60, fbm3(float3(p * .13 + 7, 2), 4) + (fl - .5) * .25);
+        if (harsch > .01) {
+            float2 wd = float2(.93, .37); float ph = dot(p, wd) * 21 + fbm3(float3(p * 1.3, 4), 3) * 13, sharp = sin(ph + .7 * sin(ph));
+            float fade = smoothstep(38, 9, dist) * harsch;
+            s.n.xy += wd * sharp * .20 * fade; s.base *= 1 - .10 * fade * (.5 - .5 * sin(ph + 1.2)); s.rough = lerp(s.rough, .46, harsch * .6); sparkle *= 1 - harsch * .6;
+        }
+        float eis = smoothstep(.605, .66, fbm3(float3(p * .33 + 23, 3), 4)) * smoothstep(.80, .93, n.y);
+        if (eis > .01) { float g = eis * smoothstep(.65, .35, s.height); s.base = lerp(s.base, float3(.50, .63, .74), g * .75); s.rough = lerp(s.rough, .16, g); s.n = normalize(lerp(s.n, float3(0, 0, 1), g * .7)); }
         Layer pk; pk.base = f->packed_base; pk.norm = f->packed_norm; pk.orm = f->packed_orm; pk.tile = .62; pk.tint = 1; pk.rough = 1; pk.metal = 0; pk.bump = 1; pk.pom = 0;
         float pack = max(tr.y, v.color.b);
         if (pack > .01) { Surf q = fetch(pk, p * pk.tile, px * pk.tile, py * pk.tile); float k = height_blend(s.height, q.height, pack * .85, 3); s = mix_surf(s, q, k); sparkle *= 1 - k * .7; }
@@ -367,6 +397,9 @@ GOut fs(VOut v, bool front: SV_IsFrontFace) {
         float steep = m.c.tile > 0 ? smoothstep(.86, .60, n.y + (fbm3(v.world * .55, 3) - .5) * .22) : 0;
         if (steep > .01) {
             Surf q = biplanar(m.c, v.world, n, dpx * bias, dpy * bias);
+            // Dunkle Wasserbahnen und Bewuchs
+            float bahn = smoothstep(.52, .70, fbm3(v.world * float3(.9, .07, .9), 3)); q.base *= lerp(1, .52, bahn * .8); q.rough = lerp(q.rough, .5, bahn * .5);
+            if (m.moss > 0 && dist < 160) grow(q, v.world, v.color.r, m.moss, dist);
             float ledge = smoothstep(.62, .80, q.n.y + (q.height - .5) * -.3);
             float k = height_blend(s.height, q.height, steep, 3) * (1 - ledge * .92);
             s = mix_surf(s, q, k); sss *= 1 - k; sparkle *= 1 - k;
@@ -380,6 +413,17 @@ GOut fs(VOut v, bool front: SV_IsFrontFace) {
             s.n = normalize(t * s.n.x + b * s.n.y + n * s.n.z);
         } else {
             s = project(m.a, m.flags, v, i, n, t, b, lpx, lpy, dist);
+        }
+        float schroff = 0;
+        if ((m.flags & M_MOUNTAIN) != 0 && dist < 900) {
+            // Berge aus der Nähe: derselbe Fels noch einmal kleiner, Rippen und Blöcke stechen durch den Schnee
+            Layer l = m.a; float nah = smoothstep(900, 260, dist);
+            l.tile = m.a.tile * 4.6; Surf q = biplanar(l, v.local + 11, n, lpx, lpy);
+            s.n = normalize(s.n + (q.n - n) * 1.5 * nah); s.base *= lerp(1, .60 + .8 * q.height, nah); s.ao *= lerp(1, q.ao, nah);
+            s.height = lerp(s.height, saturate(s.height * .45 + q.height * .55), nah);
+            float z = fbm3(v.local * .045 + 7, 4), y = fbm3(v.local * float3(.21, .09, .21), 3);
+            schroff = nah * (smoothstep(.50, .68, z) * .55 + smoothstep(.55, .70, y) * .35 + (q.height - .5) * .55);
+            if (dist < 420) grow(s, v.world, .8, .35, dist);
         }
         if ((m.flags & M_LAYER_B) != 0 && v.color.a > .004) {
             Surf q;
@@ -406,6 +450,7 @@ GOut fs(VOut v, bool front: SV_IsFrontFace) {
             s.base *= lerp(float3(1), float3(.42, .37, .32), dirt * .85); s.base *= lerp(1, .58, run * .8); s.base = lerp(s.base, s.base * 1.45 + .012, edge * .7);
             s.rough = saturate(s.rough + dirt * .16 - run * .30 - edge * .08 + (w2 - .5) * .22 * m.wear);
         }
+        if (m.moss > 0 && dist < 160) grow(s, v.world, v.color.r, m.moss, dist);
         s.ao *= v.color.r;
         s.base *= lerp(.82, 1.18, v.color.b) * lerp(float3(1), i->tint.rgb, i->tint.a) * lerp(.92, 1.08, i->variation);
         if ((m.flags & M_RUNES) != 0) {
@@ -426,7 +471,7 @@ GOut fs(VOut v, bool front: SV_IsFrontFace) {
         float cover = i->snow * m.snow_scale;
         if (cover > 0 && (m.flags & M_NO_SNOW) == 0) {
             float3 sp = i->skinned != nullptr ? v.local : v.world; float2 p = sp.xz;
-            float up = lerp(n.y, s.n.y, .35) + (s.height - .5) * -.25 + (fbm3(sp * 5, 3) - .5) * .55 + (v.color.r - 1) * .4;
+            float up = lerp(n.y, s.n.y, .35) + (s.height - .5) * -.25 + (fbm3(sp * 5, 3) - .5) * .55 + (v.color.r - 1) * .4 - schroff;
             float k = smoothstep(1.02 - cover * .85, 1.22 - cover * .85, up);
             // Grün ab 5/255: Schnee erzwungen. Darunter 0–4/255: unter einem Dach, dort bleibt es schneefrei
             k = v.color.g < .0177 ? k * saturate(1 - v.color.g * 63.75) : max(k, v.color.g);
@@ -450,7 +495,7 @@ GOut fs(VOut v, bool front: SV_IsFrontFace) {
     if (sparkle > 0) sparkle *= smoothstep(16, 2, dist);
 
     GOut o;
-    o.albedo = float4(saturate(s.base), saturate(s.ao));
+    o.albedo = float4(f->debug == 7 ? v.color.rgb : saturate(s.base), saturate(s.ao));
     o.normal = float4(oct_enc(s.n) * .5 + .5, oct_enc(ng) * .5 + .5);
     // Sonderform: 0 normal, .25 Stoff, .5–1 Glitzern
     o.material = float4(clamp(s.rough, .035, 1), saturate(s.metal), saturate(sss), sparkle > 0 ? .5 + .5 * saturate(sparkle) : special * .25);

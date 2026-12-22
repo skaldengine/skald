@@ -1,0 +1,400 @@
+# Scripting
+
+Game rules are written in [Luau](https://luau.org). A scene loads `scripts/<scene>.luau`, and the engine calls three functions if they exist:
+
+```lua
+function start() end      -- once; may wait
+function tick(dt) end     -- every frame, before movement and physics
+function draw() end       -- every frame, afterwards: draw the interface
+```
+
+Units are metres, seconds and degrees. y is up, forward is −z, right is +x. Vectors are Luau's native `vector` with `.x`, `.y` and `.z`, created with `v3(x, y, z)`. Inside option tables such as `world:spawn{ pos = … }` a list `{ x, y, z }` works too. Fields and method arguments need a real vector.
+
+Each scene load starts with a fresh script state. Only [`store`](#store) survives. A script that runs for three seconds without yielding is stopped with an error.
+
+Options are passed as tables. Unknown option names are errors.
+
+## Coroutines and time
+
+```lua
+go(function()
+    wait(1.5)
+    boss:play("roar")
+    wait_for(function() return boss.clip ~= "roar" end, 5)
+    tween(0.8, function(k) world.fade = 1 - k end)
+end)
+```
+
+| Function | Effect |
+|---|---|
+| `go(f, …)` | Run `f` alongside everything else. Returns a handle. |
+| `stop(handle)` | End it |
+| `wait(s)` | Wait in game time, so slow motion counts |
+| `wait_real(s)` | Wait in real time |
+| `wait_for(f, max)` | Wait until `f()` is true, at most `max` seconds. Returns the value or nil. |
+| `tween(s, f)` | Call `f(k)` every frame while `k` runs smoothly from 0 to 1 |
+| `tween_real(s, f)` | The same in real time |
+
+`wait` and its relatives only work inside `go` or `start`.
+
+## Events
+
+`on(name, f)` subscribes and returns a function that unsubscribes. `emit(name, data)` sends an event of your own.
+
+| Event | Fields | When |
+|---|---|---|
+| `anim` | `who, name, value` | A marker in an animation clip is reached |
+| `done` | `who, clip` | A clip has ended |
+| `hit` | `who, target, key, pos, dir` | A blade touches a character. `key` is what `attack` returned. |
+| `step` | `who, pos, force` | A foot touches the ground |
+
+The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `skipped`, `quest` and `quest_done`.
+
+## Maths and helpers
+
+| Function | Result |
+|---|---|
+| `v3(x, y, z)` | Vector, missing parts are 0 |
+| `UP` | `v3(0, 1, 0)` |
+| `flat(v)` | `v` without its height |
+| `dist(a, b)` | Horizontal distance |
+| `lerp(a, b, t)`, `clamp(x, a, b)`, `smooth(t)` | |
+| `damp(a, b, rate, dt)` | Approach `b` independently of the frame rate |
+| `wrap(deg)` | Angle in −180…180 |
+| `yaw_to(a, b)` | Yaw that looks from `a` to `b` |
+| `dir_of(yaw)` | Direction as a vector |
+| `turn(e, yaw, rate, dt)` | Turn an entity towards `yaw`, at most `rate` degrees per second |
+| `rand(a, b)` | Random number, default 0…1 |
+| `print(…)` | Shows up in `skald state` and in the log |
+| `require(name)` | `scripts/<name>.luau` or a `skald/…` module |
+| `data(path)` | Read `<path>.toml` from the game folder as a table |
+
+`rand`, `math.random` and `os.clock` use the world's own generator and clock, so recordings stay valid. `math.randomseed` does nothing.
+
+## Scenes and music
+
+| Function | Effect |
+|---|---|
+| `fade_to(value, s)` | Move `world.fade` to 0 (black) or 1. Waits. |
+| `change_scene(name, s)` | Fade to black in `s` seconds (0.8) and load a scene |
+| `play_music(name, vol, fade)` | Cross-fade to a looping track, defaults 0.7 and 2.5 s. `nil` fades out. |
+
+## `world`
+
+| Member | Meaning |
+|---|---|
+| `world.env.<key>` | Read and write [environment values](scene-format.md#env-light-weather-look) |
+| `world.fade` | Brightness of the image, 0 = black |
+| `world.fire_power` | Power of the scene's `[fire]` |
+| `world.scene` | Name of the scene, read only |
+| `world:find(name)` | Entity or nil |
+| `world:all(tag)` | List of entities with this tag |
+| `world:spawn{ … }` | Create an entity. Takes the same keys as [`[[entity]]`](scene-format.md#entity-a-thing). |
+| `world:ground(x, z)` | Terrain height |
+| `world:ray(from, dir, max)` | First hit as `{ pos, normal, dist, entity }` or nil. `entity` is nil for terrain. Characters are not hit. |
+| `world:load(scene)` | Load a scene immediately |
+| `world:quit()` | End the game |
+| `world:random(a, b)` | Same as `rand` |
+
+A model that no scene mentions has to be listed under `preload` in `game.toml` before a script can spawn it.
+
+## Entities
+
+Read and write:
+
+| Field | Meaning |
+|---|---|
+| `name`, `pos`, `yaw`, `visible` | |
+| `scale` | One number |
+| `glow`, `snow`, `tint` | As in the scene file. `tint` is a list of four numbers. |
+| `dissolve` | 0 = solid, 1 = gone. The surface breaks up in patches. |
+| `power` | Power of the entity's light |
+| `fire`, `fire_tint` | Power of its fire, and its tint as a vector |
+
+Read only: `id`, `alive`, `tags`, `forward`, `right`.
+
+| Method | Effect |
+|---|---|
+| `e:remove()` | |
+| `e:rotate(yaw, pitch, roll)` | Set the rotation |
+| `e:teleport(pos, yaw)` | Move without a trace of motion; characters stop and settle |
+| `e:push(velocity, spin)` | Add to the velocity of a loose body |
+| `e:collider(on)` | Switch the collider off or on again. It comes back where the entity is now. |
+| `e:attach(other, where, offset, rot)` | Hang the entity on another one |
+| `e:detach()` | |
+
+`where` is a bone name, `"weapon"` (becomes the character's weapon), `"hand"` (right), `"hand_links"` (left), or nil for the entity's origin.
+
+A fixed collider follows its entity when a script moves, turns or scales it. Rays and characters notice from the next frame on. It does not push characters aside. The position of a loose body belongs to the physics, so move one with `e:push`.
+
+## Characters
+
+Further fields of entities with a `character`:
+
+| Field | Meaning |
+|---|---|
+| `vel` | Read: current velocity. Write: wanted velocity. Walking and running follow from it. |
+| `jump` | Set the upward speed |
+| `grounded` | Read only |
+| `solid` | Collide with walls and others |
+| `hurtable` | Can be hit |
+| `frozen` | Stop all movement and animation |
+| `root_scale` | Scales the distance clips travel |
+| `clip`, `clip_time` | Current clip and its time, read only |
+| `clip_speed` | Speed of the current clip, 1 if none is playing |
+
+| Method | Effect |
+|---|---|
+| `e:play(clip, { fade, speed, start, hold })` | Play a clip, returns its duration. Defaults 0.14, 1, 0, false. `hold` keeps the last pose. |
+| `e:stop(fade)` | Back to the resting pose, default 0.2 s |
+| `e:base(clip)` | Change the resting pose |
+| `e:events(clip)` | Markers of a clip as `{ { t, name, value }, … }` |
+| `e:look(target)` | Head and eyes follow an entity or a point. nil ends it. |
+| `e:flinch(v)` | Send a jolt through the body, on top of any clip |
+| `e:bone(name)` | Position of a bone |
+| `e:blade()` | Start and tip of the blade |
+| `e:attack{ radius, bone }` | From now on the blade hits, or a bone if given. Returns a number that comes back as `key` in the `hit` event. Each target is hit once. |
+| `e:attack_end()` | |
+| `e:turn(bone, yaw, pitch, roll)` | Rotate a bone of a creature |
+| `e:body(points, ups)` | Lay a creature's spine along these points, neck first |
+
+Between two frames the blade is tested as a swept area, so fast swings do not pass through a target.
+
+`e:body` needs a character with [`body`](scene-format.md#free-body-creatures) in its file.
+
+## `cam`, `input`, `time`
+
+| Member | Meaning |
+|---|---|
+| `cam.pos`, `cam.target`, `cam.fov`, `cam.roll` | |
+| `cam.focus`, `cam.aperture` | Distance in focus, depth of field |
+| `cam.see_through` | Fixed things closer than this distance dissolve in the middle of the image. 0 = off. |
+| `cam:cut()` | A hard cut. Clears the image history. Call it after every jump. |
+| `cam:shake(strength)` | |
+| `input.x`, `input.y` | Movement, −1…1, forward is `y = 1` |
+| `input.look_x`, `input.look_y` | Camera movement in degrees this frame |
+| `input.pad` | True if a gamepad was used |
+| `input:pressed(action)` | Pressed in this frame |
+| `input:down(action)` | Held |
+| `input:consume(action)` | Use up a key press: `pressed` is false for the rest of this frame |
+| `time.now`, `time.dt`, `time.real_dt` | |
+| `time.scale` | Slow motion, 0–4 |
+| `time:hitstop(s)` | Almost stop the world for a moment |
+
+The actions are fixed: `attack, heavy, dodge, jump, lock, use, heal, sprint, pause, skip, block, left, right, up, down, walk`.
+
+## `audio`
+
+| Method | Effect |
+|---|---|
+| `audio:play(name, { pos, vol, pitch, range })` | Play once. Defaults 1, 1 and 30 m. Without `pos` it is not placed in space. |
+| `audio:loop(key, name, vol, fade, { pos, range })` | Start or adjust a loop. `vol = 0` fades it out. Defaults 1 s and 20 m. |
+| `audio:stop_all(fade)` | End all loops |
+
+Files are `cache/art/sounds/<name>.wav` or `.ogg`. If there are `name_1`, `name_2` and so on, they alternate. Sounds share a reverb and become muffled in slow motion.
+
+## `ui`
+
+The screen is always 1080 units high and `ui.width` wide, whatever the resolution. Colours are `{ r, g, b, a }`. The list is emptied at the start of every frame.
+
+| Method | |
+|---|---|
+| `ui:text(x, y, text, { size, color, align, spacing, shadow })` | `y` is the baseline, `align` 0, 0.5 or 1. Returns the width. Default size 22. |
+| `ui:measure(text, size, spacing)` | Width |
+| `ui:wrap(text, size, max)` | List of lines |
+| `ui:rect(x, y, w, h, color, radius, soft)` | |
+| `ui:gradient(x, y, w, h, a, b, down)` | Vertical by default |
+| `ui:ring(x, y, radius, thickness, fill, color)` | `fill` 0…1 |
+| `ui:project(pos)` | `x, y, visible` of a point in the world |
+
+There is one font. Lower-case letters appear as small capitals.
+
+## `fx`
+
+```lua
+fx:burst{ kind = "funke", pos = p, count = 40, vel = UP * 3, spread = 4, size = 0.01, life = 0.6, gravity = 9 }
+local id = fx:emitter({ kind = "glut", rate = 20 }, torch)
+fx:stamp{ pos = p, dir = d, len = 0.5, width = 0.1, depth = 0.1, pack = 1 }
+```
+
+| Method | Effect |
+|---|---|
+| `fx:burst(desc)` | `count` particles at once |
+| `fx:emitter(desc, follow)` | A lasting source with `rate` particles per second, returns an id |
+| `fx:rate(id, n)`, `fx:stop(id)` | |
+| `fx:stamp{ pos, dir, len, width, depth, pack }` | Press a mark into the snow |
+
+| Particle key | Default | |
+|---|---|---|
+| `kind` | `"staub"` | `staub` dust, `glut` embers, `brocken` chunks, `funke` sparks |
+| `pos` | 0 | |
+| `count` | 10 | For `burst` |
+| `rate` | 0 | Per second, for `emitter` |
+| `area` | 0 | Half extents of the starting box |
+| `vel` | `{0, 1, 0}` | |
+| `spread` | 0.5 | Random speed in all directions |
+| `size`, `grow` | 0.05, 1 | Size, and its factor at the end |
+| `life` | 1 | |
+| `gravity`, `drag`, `wind` | 0, 1, 0 | |
+| `color` | white | |
+
+At most 6,000 script particles exist at once.
+
+## `store`
+
+`store.name = value` keeps anything JSON can express across scenes, deaths and restarts of the program. Assigning nil deletes the entry. Change nested tables by assigning them again, since only assignments to `store` itself are saved.
+
+## `skald/camera`
+
+```lua
+local camera = require("skald/camera")
+function tick(dt) camera.follow(hero, target, dt) end
+```
+
+| Member | |
+|---|---|
+| `follow(e, lock, dt)` | Third-person camera with collision. `lock` is an entity to keep in view, or nil. |
+| `take_over(s)` | Blend from the current view into following, default 1.2 s |
+| `shot{ … }` | A camera move between two points. Waits. |
+| `fly(keys, { cut, start })` | A flight through many points on a smooth curve. Waits. |
+| `yaw`, `pitch`, `dist`, `height`, `side`, `fov` | 0, 12, 4.2, 1.45, 0.35, 52 |
+| `skip` | Set to true to end a running shot |
+| `time` | Current time of a flight |
+
+`shot` takes `from, to, look, look_to, fov, fov_to, time, cut, clear, linear, roll, aperture, focus`. `look` is a vector, an entity or a function. The keys mean the same as in [cutscene files](cutscenes.md).
+
+## `skald/combat`
+
+Health, poise, attacks with timing windows, dodging and hit feedback.
+
+```lua
+local combat = require("skald/combat")
+local hero = combat.fighter(world:find("hero"), { hp = 100, poise = 16, team = "hero" })
+
+on("damage", function(ev) print(ev.f.e.name, "lost", ev.amount) end)
+on("death", function(ev) ev.f.e:play("die", { hold = true }) end)
+
+function tick(dt)
+    hero:update(dt, boss)
+    if input:pressed("attack") and hero:ready() then
+        hero:attack{ clip = "slash", damage = 12, turn = 360 }
+    end
+end
+```
+
+| Function | |
+|---|---|
+| `combat.fighter(e, { hp, poise, poise_regen, team })` | Poise defaults to 20 and recovers 8 per second. Members of one team cannot hurt each other. |
+| `combat.of(e)` | Fighter of an entity |
+| `combat.clear()` | Forget all fighters |
+| `combat.damage(f, by, act, pos, dir)` | Deal damage without a blade, for example from an area attack |
+
+| Method | |
+|---|---|
+| `f:attack{ … }` | Start an attack, see below |
+| `f:action(state, clip, { speed, fade, hold, turn, invuln })` | Any other action. `invuln = { from, to }` makes the fighter untouchable in that window. |
+| `f:update(dt, target)` | Call every frame. Turns towards `target` while the action allows it. |
+| `f:ready()` | May something new begin? |
+| `f:heal(n)`, `f:dead()`, `f:reset()` | |
+
+Fields: `hp`, `max_hp`, `shown` (follows `hp` slowly, for health bars), `poise`, `state`, `free`, `invuln`, `power` (damage multiplier). `state` is `"frei"` (free) when nothing is going on, `"angriff"` during an attack and `"tot"` after death. `action` sets it to whatever you pass. The state `"taumeln"` (stagger) blocks `ready`, and `"szene"` is not reset when a clip ends.
+
+| Attack key | Default | |
+|---|---|---|
+| `clip` | required | |
+| `damage` | required | |
+| `poise` | = damage | Poise it takes. At 0 the target staggers. |
+| `speed`, `fade` | 1, 0.12 | |
+| `radius` | from the weapon | |
+| `turn` | 0 | Degrees per second towards the target |
+| `stop`, `shake`, `knock` | 0.06, 0.3, 1 | Hit stop, camera shake, strength of the flinch |
+| `swing`, `pitch` | `"hieb"`, 1 | Sound of the swing |
+| `sound` | – | Sound of the hit |
+
+The timing comes from markers in the clip: `an` turns damage on, `aus` turns it off, `frei` allows the next action, `drehen_aus` stops turning. See [Animation](animation.md#events).
+
+| Event | Fields |
+|---|---|
+| `damage` | `f, by, amount, pos, dir, act`. `amount` includes the attacker's `power`. |
+| `dodged` | `f, by, act` |
+| `stagger` | `f, by, act, push` |
+| `death` | `f, by` |
+| `clip:<marker>` | `f, value` for every marker of a fighter's clip |
+
+## `skald/story`
+
+```lua
+local story = require("skald/story")
+function tick(dt) story.update(time.real_dt) end
+function draw() story.draw() end
+```
+
+| Function | |
+|---|---|
+| `say(who, text, secs, voice)` | Show a subtitle and wait. The duration depends on the length of the text if `secs` is missing. |
+| `play(name)` | Play `cutscenes/<name>.toml` and wait |
+| `hook(name, f)` | Function for `event = "name"` in a shot |
+| `letterbox(on)` | Black bars |
+| `quest(id, text)` | Set the current task, also stored in `store.quest` |
+| `finish(id)` | |
+| `update(real_dt)`, `draw()` | Call both every frame |
+
+`story.active` is true during a cutscene, and `story.current` is the current task as `{ id, text, t }`. Drawing the task is up to you.
+
+## `skald/crowd`
+
+Characters that walk along paths, stop, greet and step out of each other's way.
+
+```lua
+local crowd = require("skald/crowd")
+crowd.walk(villager, {
+    punkte = { v3(0, 0, 0), v3(8, 0, 3), v3(12, 0, 12) },   -- points
+    speed = 1.3,
+    start = 0.4,                                             -- where on the path, 0…1
+    halt = { [3] = { secs = 4, clip = "winken" } },          -- stop at point 3 and wave
+})
+function tick(dt) crowd.update(dt) end
+```
+
+| Key | Default | |
+|---|---|---|
+| `punkte` | required | Points of the path, connected by a smooth curve |
+| `speed` | 1.3 | m/s |
+| `ring` | false | Closed path. Otherwise walkers turn around at the ends. |
+| `dir` | 1 | −1 walks backwards along the path |
+| `start` | – | 0…1. Places the character there. Without it the character starts from where it stands. |
+| `side` | random | Offset to the right in metres |
+| `halt` | – | Per point: `{ secs, clip, blick }`, duration, clip, look target |
+| `ende` | – | Called at the end of an open path |
+
+`crowd.drop(e)` ends the walk. `crowd.linse` (2.6) is the distance in metres that walkers keep from the camera, 0 turns it off.
+
+## `skald/creature`
+
+Moves [free-body creatures](scene-format.md#free-body-creatures) along a flight path. The body follows through the same curve and undulates.
+
+```lua
+local creature = require("skald/creature")
+local dragon = world:spawn{ name = "dragon", character = "drache" }
+local flight = creature.fly(dragon, {
+    keys = { { 0, v3(40, 14, 70) }, { 4, v3(0, 10, 45) }, { 8, v3(-45, 14, 60) } },
+    length = 45,
+    legs = { "leg_fl", "leg_fr", "leg_hl", "leg_hr" },
+    jaw = "jaw",
+})
+function tick(dt) creature.update(dt) end
+```
+
+| Key | Default | |
+|---|---|---|
+| `keys` | required | `{ second, position of the head }`, at least two |
+| `length` | 45 | Length of the body in metres |
+| `wave` | 1.4 | Width of the undulation |
+| `turns` | 2.2 | Waves along the body |
+| `beat` | 1 | Speed of all movements |
+| `bank` | 1 | How far the body leans into curves |
+| `t` | first key | Starting time |
+| `legs` | `{}` | Prefixes of bone chains `<prefix>_0` to `_2` that paddle |
+| `jaw` | – | Bone that opens and closes |
+
+The returned object has a writable `t`, the time on the path. `creature.at(w, s)` gives the point at path length `s`, `creature.drop(e)` ends the flight.

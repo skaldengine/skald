@@ -46,7 +46,7 @@ const V: [Arg; 7] = [
     a("cam", Vec3, "Kameraposition x,y,z"),
     a("target", Vec3, "Blickziel x,y,z"),
     a("fov", Num, "Öffnungswinkel in Grad"),
-    a("debug", Num, "Kontrollansicht: 1 Farbe, 2 Normalen, 3 Rauheit/Metall/Schnee als Rot/Grün/Blau, 4 Licht ohne Farbe, 5 Verdeckung, 6 Entfernung"),
+    a("debug", Num, "Kontrollansicht: 1 Farbe, 2 Normalen, 3 Rauheit/Metall/Schnee als Rot/Grün/Blau, 4 Licht ohne Farbe, 5 Verdeckung, 6 Entfernung, 7 Cluster"),
 ];
 macro_rules! view { ($($x:expr),* $(,)?) => { &[$($x,)* V[0], V[1], V[2], V[3], V[4], V[5], V[6]] } }
 
@@ -67,7 +67,7 @@ pub const COMMANDS: &[Command] = &[
     Command { name: "pause", help: "Spiel anhalten.", args: &[] },
     Command { name: "resume", help: "Spiel weiterlaufen lassen.", args: &[] },
     Command { name: "bot", help: "Testspieler aus bots/ übernehmen lassen, 'off' beendet ihn.", args: &[n("name", Text, "Dateiname ohne Endung oder off")] },
-    Command { name: "replay", help: "Eingaben seit dem Start speichern (save) oder eine Aufzeichnung abspielen (load).", args: &[n("do", Text, "save oder load"), n("file", Text, "Datei")] },
+    Command { name: "replay", help: "Eingaben, eval-Befehle und Spielstand seit dem Start speichern (save) oder eine Aufzeichnung abspielen (load).", args: &[n("do", Text, "save oder load"), n("file", Text, "Datei")] },
     Command { name: "quit", help: "Dev-Modus beenden.", args: &[] },
 ];
 
@@ -162,6 +162,14 @@ fn dig(root: &mut Value, path: &[&str], new: Option<Value>, full: &str) -> Resul
     }
     Ok(old)
 }
+/// Drei Werte sind nur die Farbe, dann bleibt die alte Stärke.
+fn tint(v: &mut Value, old: &Value) {
+    if let (Value::Array(v), Value::Array(old)) = (v, old)
+        && v.len() == 3
+    {
+        v.extend_from_slice(&old[3..]);
+    }
+}
 /// Wert lesen und wahlweise setzen. Rückgabe: alter Wert.
 pub fn set(d: &mut Dev, s: &mut Session, key: &str, new: Option<Value>) -> Result<Value> {
     let p: Vec<&str> = key.split('.').collect();
@@ -222,7 +230,10 @@ pub fn set(d: &mut Dev, s: &mut Session, key: &str, new: Option<Value>) -> Resul
                     x => bail!("'{x}' ist nicht einstellbar. Erlaubt: pos, yaw, scale, tint, glow, snow, visible, dissolve"),
                 }
             };
-            if let Some(v) = new {
+            if let Some(mut v) = new {
+                if p[1] == "tint" {
+                    tint(&mut v, &old);
+                }
                 s.e.game.eval(&format!("world:find({name:?}).{} = {}", p[1], lua(&v, true)))?;
             }
             Ok(old)
@@ -318,7 +329,7 @@ pub fn run(d: &mut Dev, s: &mut Session, name: &str, a: &Args) -> Result<Value> 
             let key = text(a, "key").context("key: Text erwartet")?;
             let e = view.unwrap_or(d.eye);
             let old = set(d, s, key, None)?;
-            let evals = s.e.game.evals.clone();
+            let evals = s.e.game.replay.evals.clone();
             let mut pics = vec![];
             let mut fail = None;
             for v in list(a, "values") {
@@ -333,7 +344,7 @@ pub fn run(d: &mut Dev, s: &mut Session, name: &str, a: &Args) -> Result<Value> 
                 pics.push(i?);
             }
             set(d, s, key, Some(old.clone()))?;
-            s.e.game.evals = evals;
+            s.e.game.replay.evals = evals;
             if let Some(e) = fail {
                 return Err(e);
             }
@@ -384,7 +395,7 @@ pub fn run(d: &mut Dev, s: &mut Session, name: &str, a: &Args) -> Result<Value> 
         "strip" => {
             let start = s.e.game.replay.frames.len();
             let e = view.unwrap_or(d.eye);
-            let evals = s.e.game.evals.clone();
+            let evals = s.e.game.replay.evals.clone();
             let times: Vec<f32> = list(a, "times").iter().map(|t| t.parse().with_context(|| format!("times: '{t}' ist keine Zahl"))).collect::<Result<_>>()?;
             anyhow::ensure!(!times.is_empty(), "strip: 'times' ist leer");
             if let Some(c) = text(a, "code") {
@@ -400,7 +411,7 @@ pub fn run(d: &mut Dev, s: &mut Session, name: &str, a: &Args) -> Result<Value> 
                 pics.push(s.e.capture()?.half(2));
             }
             if !yes(a, "keep") {
-                s.e.game.evals = evals;
+                s.e.game.replay.evals = evals;
                 let g = s.e.game.resimulate(&s.e.a, start, Duration::from_secs(60))?;
                 s.e.replace(g);
             }
@@ -463,4 +474,18 @@ fn moment(s: &Session) -> Result<Value> {
     }
     let w = s.e.game.world.borrow();
     Ok(json!({"scene": w.scene_name, "time": w.time, "frames": s.e.game.replay.frames.len(), "paused": s.paused}))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn tint_keeps_its_strength() {
+        let old = json!([1.0, 1.0, 1.0, 0.7]);
+        for (text, want) in [("1;0;0", json!([1, 0, 0, 0.7])), ("1;0;0;0.2", json!([1, 0, 0, 0.2]))] {
+            let mut v = parse(text);
+            tint(&mut v, &old);
+            assert_eq!(v, want);
+        }
+    }
 }
