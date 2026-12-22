@@ -136,7 +136,7 @@ void composite(uint3 id: SV_DispatchThreadID) {
             case 1: c = al.rgb; break;
             case 2: c = oct_dec(T2[pc.normal].Load(int3(px, 0)).xy * 2 - 1) * .5 + .5; c *= c; break;
             case 3: c = float3(m.x, m.y, m.z); break;
-            case 4: c = (T2[pc.diff].Load(int3(px, 0)).rgb + f->sun_color * T2[pc.sun].Load(int3(px, 0)).x / PI) * f->exposure * .5; break;
+            case 4: c = (T2[pc.diff].Load(int3(px, 0)).rgb * al.a + f->sun_color * T2[pc.sun].Load(int3(px, 0)).x * saturate(dot(oct_dec(T2[pc.normal].Load(int3(px, 0)).xy * 2 - 1), f->sun_dir)) / PI) * f->exposure * .3; break;
             case 5: c = al.aaa * al.a; break;
             case 7: c = al.rgb * al.rgb * (.25 + .75 * saturate(dot(oct_dec(T2[pc.normal].Load(int3(px, 0)).zw * 2 - 1), -d))); break;
             default: c = exp(-t / 40); c *= c; break;

@@ -4410,6 +4410,293 @@ snow = 0.4
 wind = true
 
 [[entity]]
+model = "eisfall"
+pos = [20.944, -1.55, -152.529]
+rot = [88.5, 0, 0]
+scale = 1.616
+snow = 0.7
+
+[[entity]]
+model = "eisfall"
+pos = [36.648, -1.55, -154.893]
+rot = [-93.127, 0, 0]
+scale = 1.571
+snow = 0.7
+
+[[entity]]
+model = "klippe1"
+pos = [18.99, -1.85, -148.662]
+rot = [92.372, -0.168, 5.844]
+scale = 0.876
+snow = 1
+
+[[entity]]
+model = "klippe1"
+pos = [35.78, -1.85, -148.676]
+rot = [-74.313, -1.547, 4.407]
+scale = 0.779
+snow = 1
+
+[[entity]]
+model = "eisfall"
+pos = [18.944, -1.55, -143.865]
+rot = [83.223, 0, 0]
+scale = 1.176
+snow = 0.7
+
+[[entity]]
+model = "klippe2"
+pos = [35.355, -1.85, -144.351]
+rot = [-74.06, -5.817, -2.138]
+scale = 2.011
+snow = 1
+
+[[entity]]
+model = "klippe1"
+pos = [16.545, -1.85, -138.848]
+rot = [89.033, -2.451, -0.032]
+scale = 0.609
+snow = 1
+
+[[entity]]
+model = "eisfall"
+pos = [33.064, -1.55, -139.465]
+rot = [-93.17, 0, 0]
+scale = 1.198
+snow = 0.7
+
+[[entity]]
+model = "klippe1"
+pos = [15.89, -1.85, -133.795]
+rot = [82.843, 1.434, -5.294]
+scale = 0.92
+snow = 1
+
+[[entity]]
+model = "klippe0"
+pos = [32.596, -1.85, -133.862]
+rot = [-82.844, -5.616, 0.849]
+scale = 1.064
+snow = 1
+
+[[entity]]
+model = "eisfall"
+pos = [15.083, -1.55, -128.384]
+rot = [94.087, 0, 0]
+scale = 0.955
+snow = 0.7
+
+[[entity]]
+model = "klippe0"
+pos = [31.207, -1.85, -128.043]
+rot = [-95.174, 0.207, 5.055]
+scale = 0.913
+snow = 1
+
+[[entity]]
+model = "klippe1"
+pos = [13.262, -1.85, -124.413]
+rot = [87.255, 2.036, 2.288]
+scale = 0.575
+snow = 1
+
+[[entity]]
+model = "klippe1"
+pos = [29.999, -1.85, -123.103]
+rot = [-80.522, -0.804, 4.547]
+scale = 0.878
+snow = 1
+
+[[entity]]
+model = "eisfall"
+pos = [12.29, -1.55, -116.693]
+rot = [84.784, 0, 0]
+scale = 0.977
+snow = 0.7
+
+[[entity]]
+model = "klippe1"
+pos = [28.393, -1.85, -118.013]
+rot = [-75.62, -0.564, 5.995]
+scale = 0.615
+snow = 1
+
+[[entity]]
+model = "klippe1"
+pos = [10.792, -1.85, -112.293]
+rot = [82.825, 1.212, 4.343]
+scale = 0.878
+snow = 1
+
+[[entity]]
+model = "klippe0"
+pos = [26.95, -1.85, -112.742]
+rot = [-78.031, -4.704, -4.01]
+scale = 1.106
+snow = 1
+
+[[entity]]
+model = "eisfall"
+pos = [10.429, -1.55, -107.719]
+rot = [88.622, 0, 0]
+scale = 0.98
+snow = 0.7
+
+[[entity]]
+model = "klippe2"
+pos = [26.416, -1.85, -105.727]
+rot = [-86.631, 1.295, 4.14]
+scale = 1.269
+snow = 1
+
+[[entity]]
+model = "eisfall"
+pos = [9.211, -1.55, -100.583]
+rot = [84.478, 0, 0]
+scale = 0.978
+snow = 0.7
+
+[[entity]]
+model = "klippe0"
+pos = [24.802, -1.85, -100.485]
+rot = [-96.426, 2.587, -0.879]
+scale = 0.773
+snow = 1
+
+[[entity]]
+model = "klippe2"
+pos = [8.111, -1.85, -96.912]
+rot = [95.7, 2.462, -3.912]
+scale = 1.081
+snow = 1
+
+[[entity]]
+model = "eisfall"
+pos = [23.828, -1.55, -96.401]
+rot = [-93.075, 0, 0]
+scale = 0.971
+snow = 0.7
+
+[[entity]]
+model = "eisfall"
+pos = [8.153, -1.55, -92.239]
+rot = [86.671, 0, 0]
+scale = 0.976
+snow = 0.7
+
+[[entity]]
+model = "eisfall"
+pos = [23.408, -1.55, -92.777]
+rot = [-92.957, 0, 0]
+scale = 0.964
+snow = 0.7
+
+[[entity]]
+model = "eisfall"
+pos = [7.648, -1.55, -85.928]
+rot = [90.294, 0, 0]
+scale = 0.978
+snow = 0.7
+
+[[entity]]
+model = "eisfall"
+pos = [22.783, -1.55, -84.751]
+rot = [-85.869, 0, 0]
+scale = 0.968
+snow = 0.7
+
+[[entity]]
+model = "klippe2"
+pos = [6.926, -1.85, -82.642]
+rot = [75.973, -1.957, -2.305]
+scale = 1.734
+snow = 1
+
+[[entity]]
+model = "klippe2"
+pos = [23.614, -1.85, -80.528]
+rot = [-79.359, -5.381, -0.712]
+scale = 1.666
+snow = 1
+
+[[entity]]
+model = "klippe1"
+pos = [6.725, -1.85, -75.144]
+rot = [102.043, -1.566, 3.701]
+scale = 0.534
+snow = 1
+
+[[entity]]
+model = "klippe2"
+pos = [23.496, -1.85, -77.214]
+rot = [-88.582, -2.729, 0.917]
+scale = 1.253
+snow = 1
+
+[[entity]]
+model = "klippe1"
+pos = [7.175, -1.85, -69.003]
+rot = [93.384, 0.138, 3.913]
+scale = 0.415
+snow = 1
+
+[[entity]]
+model = "klippe1"
+pos = [23.307, -1.85, -71.167]
+rot = [-88.713, -4.088, -0.214]
+scale = 0.462
+snow = 1
+
+[[entity]]
+model = "klippe0"
+pos = [6.924, -1.85, -66.341]
+rot = [95.633, -1.748, -1.689]
+scale = 0.481
+snow = 1
+
+[[entity]]
+model = "eisfall"
+pos = [26.676, -1.85, -157]
+rot = [4, 0, 0]
+scale = 2
+snow = 0.8
+
+[[entity]]
+model = "eisfall"
+pos = [34.176, -1.85, -159]
+rot = [-8, 0, 0]
+scale = 2.1
+snow = 0.8
+
+[[entity]]
+model = "klippe2"
+pos = [20.676, -2.95, -158]
+rot = [2.839, 0, 0]
+scale = 2
+snow = 1
+
+[[entity]]
+model = "klippe1"
+pos = [39.676, -2.95, -159]
+rot = [7.665, 0, 0]
+scale = 2.1
+snow = 1
+
+[[entity]]
+model = "klippe1"
+pos = [27.676, -2.95, -163]
+rot = [14.848, 0, 0]
+scale = 2.3
+snow = 1
+
+[[entity]]
+model = "klippe0"
+pos = [34.676, -2.95, -164]
+rot = [12.729, 0, 0]
+scale = 2.2
+snow = 1
+
+[[entity]]
 model = "boot"
 pos = [18.6, -1.5, -7.6]
 rot = [64, 0, 5]
@@ -4605,40 +4892,46 @@ light = { pos = [0, -1, 0], color = [1, 0.5, 0.2], power = 7, radius = 0.8, rang
 # ---------------- Häuser: Eiszapfen, Leitern, Efeu, Kram
 
 [[entity]]
-model = "traufe1"
-pos = [-14.833, 2.293, 16.727]
+model = "traufe0"
+pos = [-10.32, 2.293, 17.362]
 rot = [172, 0, 0]
-scale = 0.822
+scale = 0.817
 
 [[entity]]
 model = "traufe1"
-pos = [-17.195, 2.293, 16.395]
+pos = [-14.847, 2.293, 16.725]
 rot = [352, 0, 0]
-scale = 0.862
-
-[[entity]]
-model = "traufe1"
-pos = [-11.284, 2.293, 24.537]
-rot = [352, 0, 0]
-scale = 0.909
+scale = 0.804
 
 [[entity]]
 model = "traufe0"
-pos = [-13.474, 2.293, 24.23]
-rot = [352, 0, 0]
-scale = 0.789
+pos = [-17.112, 2.293, 16.407]
+rot = [172, 0, 0]
+scale = 1.067
 
 [[entity]]
 model = "traufe1"
-pos = [-18.29, 2.293, 23.553]
-rot = [352, 0, 0]
-scale = 1.017
+pos = [-11.307, 2.293, 24.534]
+rot = [172, 0, 0]
+scale = 0.823
 
 [[entity]]
-model = "efeu2"
-pos = [-18.234, 0.003, 19.583]
-rot = [262, 0, 0]
-scale = 0.83
+model = "traufe1"
+pos = [-13.638, 2.293, 24.206]
+rot = [172, 0, 0]
+scale = 0.877
+
+[[entity]]
+model = "traufe1"
+pos = [-15.914, 2.293, 23.887]
+rot = [352, 0, 0]
+scale = 0.966
+
+[[entity]]
+model = "efeu0"
+pos = [-9.722, 0.003, 21.099]
+rot = [82, 0, 0]
+scale = 0.908
 snow = 0.8
 wind = true
 
@@ -4651,222 +4944,216 @@ ground = true
 
 [[entity]]
 model = "zeug"
-pos = [-14.261, -0.07, 24.907]
-rot = [207.133, 0, 0]
+pos = [-12.767, -0.07, 25.117]
+rot = [302.404, 0, 0]
 snow = 0.5
 ground = true
 
 [[entity]]
 model = "stroh0"
-pos = [-12.378, 0, 15.78]
-rot = [318.602, 0, 0]
-scale = 0.617
+pos = [-11.554, 0, 15.896]
+rot = [261.32, 0, 0]
+scale = 0.711
 rt = false
 snow = 0.1
 ground = true
 
 [[entity]]
-model = "traufe0"
-pos = [4.903, 1.933, 24.796]
+model = "traufe1"
+pos = [6.034, 1.933, 26.923]
+rot = [-62, 0, 0]
+scale = 0.9
+
+[[entity]]
+model = "traufe1"
+pos = [10.311, 1.933, 21.846]
 rot = [118, 0, 0]
-scale = 0.704
-
-[[entity]]
-model = "traufe0"
-pos = [7.071, 1.933, 28.873]
-rot = [-62, 0, 0]
-scale = 1.026
-
-[[entity]]
-model = "traufe1"
-pos = [11.444, 1.933, 23.976]
-rot = [-62, 0, 0]
-scale = 1.04
-
-[[entity]]
-model = "efeu0"
-pos = [10.516, -0.057, 27.235]
-rot = [28, 0, 0]
-scale = 0.898
-snow = 0.8
-wind = true
-
-[[entity]]
-model = "stroh0"
-pos = [5.203, 0, 28.172]
-rot = [338.446, 0, 0]
-scale = 0.868
-rt = false
-snow = 0.1
-ground = true
-
-[[entity]]
-model = "traufe1"
-pos = [-15.502, 2.572, 2.239]
-rot = [40, 0, 0]
-scale = 0.717
-
-[[entity]]
-model = "traufe0"
-pos = [-13.75, 2.572, 0.768]
-rot = [40, 0, 0]
-scale = 1.002
-
-[[entity]]
-model = "traufe0"
-pos = [-11.922, 2.572, -0.766]
-rot = [220, 0, 0]
-scale = 0.848
-
-[[entity]]
-model = "traufe0"
-pos = [-23.743, 2.672, -3.98]
-rot = [40, 0, 0]
-scale = 1.043
-
-[[entity]]
-model = "traufe0"
-pos = [-22.024, 2.672, -5.421]
-rot = [220, 0, 0]
-scale = 0.941
-
-[[entity]]
-model = "traufe0"
-pos = [-20.102, 2.672, -7.034]
-rot = [40, 0, 0]
-scale = 0.866
-
-[[entity]]
-model = "traufe1"
-pos = [-18.378, 2.672, -8.481]
-rot = [40, 0, 0]
-scale = 0.748
-
-[[entity]]
-model = "traufe1"
-pos = [-16.624, 2.672, -9.953]
-rot = [220, 0, 0]
-scale = 0.963
+scale = 0.984
 
 [[entity]]
 model = "efeu2"
-pos = [-22.503, 0.022, -1.03]
-rot = [-50, 0, 0]
-scale = 0.89
+pos = [10.182, -0.057, 27.413]
+rot = [28, 0, 0]
+scale = 0.87
 snow = 0.8
 wind = true
 
 [[entity]]
-model = "zeug"
-pos = [-19.184, -0.07, -8.614]
-rot = [81.183, 0, 0]
-snow = 0.5
-ground = true
-
-[[entity]]
 model = "stroh0"
-pos = [-13.085, 0, 2.064]
-rot = [341.774, 0, 0]
-scale = 0.842
+pos = [5.167, 0, 28.103]
+rot = [68.617, 0, 0]
+scale = 0.773
 rt = false
 snow = 0.1
 ground = true
 
 [[entity]]
+model = "traufe0"
+pos = [-15.565, 2.572, 2.291]
+rot = [220, 0, 0]
+scale = 0.705
+
+[[entity]]
+model = "traufe0"
+pos = [-11.874, 2.572, -0.806]
+rot = [220, 0, 0]
+scale = 0.875
+
+[[entity]]
+model = "traufe0"
+pos = [-23.78, 2.672, -3.948]
+rot = [40, 0, 0]
+scale = 0.753
+
+[[entity]]
 model = "traufe1"
-pos = [4.453, 1.99, 12.08]
+pos = [-21.89, 2.672, -5.534]
+rot = [220, 0, 0]
+scale = 0.786
+
+[[entity]]
+model = "traufe1"
+pos = [-20.176, 2.672, -6.972]
+rot = [40, 0, 0]
+scale = 1.044
+
+[[entity]]
+model = "traufe0"
+pos = [-16.52, 2.672, -10.04]
+rot = [40, 0, 0]
+scale = 0.73
+
+[[entity]]
+model = "efeu0"
+pos = [-22.399, 0.022, -0.906]
+rot = [-50, 0, 0]
+scale = 0.921
+snow = 0.8
+wind = true
+
+[[entity]]
+model = "zeug"
+pos = [-22.06, -0.07, -6.201]
+rot = [255.447, 0, 0]
+snow = 0.5
+ground = true
+
+[[entity]]
+model = "stroh0"
+pos = [-13.269, 0, 2.219]
+rot = [353.579, 0, 0]
+scale = 0.725
+rt = false
+snow = 0.1
+ground = true
+
+[[entity]]
+model = "traufe0"
+pos = [4.289, 1.99, 9.74]
+rot = [94, 0, 0]
+scale = 1.059
+
+[[entity]]
+model = "traufe1"
+pos = [4.452, 1.99, 12.068]
 rot = [-86, 0, 0]
+scale = 0.865
+
+[[entity]]
+model = "traufe1"
+pos = [10.446, 1.99, 9.482]
+rot = [-86, 0, 0]
+scale = 0.894
+
+[[entity]]
+model = "traufe0"
+pos = [10.609, 1.99, 11.806]
+rot = [-86, 0, 0]
+scale = 0.986
+
+[[entity]]
+model = "traufe0"
+pos = [10.77, 1.99, 14.111]
+rot = [-86, 0, 0]
+scale = 0.875
+
+[[entity]]
+model = "efeu2"
+pos = [7.846, 0, 14.403]
+rot = [4, 0, 0]
+scale = 0.812
+snow = 0.8
+wind = true
+
+[[entity]]
+model = "zeug"
+pos = [11.347, -0.07, 10.613]
+rot = [341.273, 0, 0]
+snow = 0.5
+ground = true
+
+[[entity]]
+model = "stroh0"
+pos = [3.209, 0, 13.218]
+rot = [273.75, 0, 0]
+scale = 0.994
+rt = false
+snow = 0.1
+ground = true
+
+[[entity]]
+model = "traufe0"
+pos = [5.265, 2.335, -15.512]
+rot = [-78, 0, 0]
+scale = 0.993
+
+[[entity]]
+model = "traufe1"
+pos = [5.771, 2.335, -13.132]
+rot = [102, 0, 0]
+scale = 0.91
+
+[[entity]]
+model = "traufe1"
+pos = [6.242, 2.335, -10.917]
+rot = [-78, 0, 0]
+scale = 0.722
+
+[[entity]]
+model = "traufe0"
+pos = [6.736, 2.335, -8.592]
+rot = [102, 0, 0]
+scale = 1.034
+
+[[entity]]
+model = "traufe0"
+pos = [12.367, 2.335, -16.924]
+rot = [-78, 0, 0]
 scale = 0.83
 
 [[entity]]
-model = "traufe0"
-pos = [4.621, 1.99, 14.476]
-rot = [-86, 0, 0]
-scale = 1.038
-
-[[entity]]
-model = "traufe0"
-pos = [10.438, 1.99, 9.368]
-rot = [94, 0, 0]
-scale = 0.708
-
-[[entity]]
 model = "traufe1"
-pos = [10.763, 1.99, 14.012]
-rot = [94, 0, 0]
-scale = 1.064
-
-[[entity]]
-model = "efeu0"
-pos = [6.908, 0, 8.614]
-rot = [-176, 0, 0]
-scale = 0.841
-snow = 0.8
-wind = true
-
-[[entity]]
-model = "zeug"
-pos = [11.351, -0.07, 10.663]
-rot = [308.272, 0, 0]
-snow = 0.5
-ground = true
-
-[[entity]]
-model = "stroh0"
-pos = [3.198, 0, 13.055]
-rot = [216.535, 0, 0]
-scale = 0.876
-rt = false
-snow = 0.1
-ground = true
-
-[[entity]]
-model = "traufe1"
-pos = [5.285, 2.335, -15.417]
+pos = [12.841, 2.335, -14.692]
 rot = [-78, 0, 0]
-scale = 1.095
+scale = 0.707
 
 [[entity]]
 model = "traufe0"
-pos = [5.765, 2.335, -13.161]
-rot = [102, 0, 0]
-scale = 1.068
-
-[[entity]]
-model = "traufe0"
-pos = [6.233, 2.335, -10.957]
+pos = [13.341, 2.335, -12.341]
 rot = [-78, 0, 0]
-scale = 0.796
+scale = 1.031
 
 [[entity]]
-model = "traufe1"
-pos = [6.743, 2.335, -8.561]
+model = "traufe0"
+pos = [13.839, 2.335, -9.998]
 rot = [-78, 0, 0]
-scale = 0.825
+scale = 0.74
 
 [[entity]]
-model = "traufe0"
-pos = [12.373, 2.335, -16.894]
-rot = [102, 0, 0]
-scale = 0.944
-
-[[entity]]
-model = "traufe0"
-pos = [13.325, 2.335, -12.418]
-rot = [-78, 0, 0]
-scale = 0.817
-
-[[entity]]
-model = "traufe0"
-pos = [13.837, 2.335, -10.009]
-rot = [102, 0, 0]
-scale = 0.952
-
-[[entity]]
-model = "efeu0"
-pos = [9.884, 0.045, -8.665]
+model = "efeu2"
+pos = [11.332, 0.045, -8.973]
 rot = [12, 0, 0]
-scale = 0.942
+scale = 0.826
 snow = 0.8
 wind = true
 
@@ -4879,108 +5166,102 @@ ground = true
 
 [[entity]]
 model = "stroh0"
-pos = [4.501, 0, -12.95]
-rot = [35.755, 0, 0]
-scale = 0.69
+pos = [4.425, 0, -13.308]
+rot = [260.082, 0, 0]
+scale = 0.983
 rt = false
 snow = 0.1
 ground = true
 
 [[entity]]
-model = "traufe0"
-pos = [-10.214, 2.011, -16.694]
+model = "traufe1"
+pos = [-10.2, 2.011, -16.789]
+rot = [262, 0, 0]
+scale = 1.061
+
+[[entity]]
+model = "traufe1"
+pos = [-9.879, 2.011, -19.077]
 rot = [82, 0, 0]
-scale = 0.938
+scale = 0.827
 
 [[entity]]
 model = "traufe1"
 pos = [-16.314, 2.011, -17.552]
-rot = [262, 0, 0]
-scale = 1.003
+rot = [82, 0, 0]
+scale = 0.727
 
 [[entity]]
 model = "traufe0"
-pos = [-15.662, 2.011, -22.19]
+pos = [-15.658, 2.011, -22.217]
 rot = [82, 0, 0]
-scale = 0.969
+scale = 1.007
 
 [[entity]]
-model = "efeu0"
-pos = [-13.177, 0.021, -21.974]
-rot = [172, 0, 0]
-scale = 0.804
+model = "efeu2"
+pos = [-13.035, 0.021, -16.056]
+rot = [-8, 0, 0]
+scale = 0.947
 snow = 0.8
 wind = true
 
 [[entity]]
 model = "zeug"
-pos = [-16.916, -0.07, -19.162]
-rot = [127.25, 0, 0]
+pos = [-17.071, -0.07, -18.055]
+rot = [227.665, 0, 0]
 snow = 0.5
 ground = true
 
 [[entity]]
 model = "stroh0"
-pos = [-8.515, 0, -19.294]
-rot = [299.184, 0, 0]
-scale = 0.832
+pos = [-8.442, 0, -19.819]
+rot = [191.657, 0, 0]
+scale = 0.655
 rt = false
 snow = 0.1
 ground = true
 
 [[entity]]
 model = "traufe1"
-pos = [-24.488, 2.229, 15.117]
-rot = [356, 0, 0]
-scale = 0.845
+pos = [-24.509, 2.229, 15.115]
+rot = [176, 0, 0]
+scale = 0.994
 
 [[entity]]
 model = "traufe0"
-pos = [-26.899, 2.229, 14.948]
+pos = [-29.049, 2.229, 14.798]
 rot = [176, 0, 0]
-scale = 0.962
-
-[[entity]]
-model = "traufe1"
-pos = [-29.153, 2.229, 14.791]
-rot = [356, 0, 0]
-scale = 0.757
-
-[[entity]]
-model = "traufe1"
-pos = [-31.456, 2.229, 14.629]
-rot = [356, 0, 0]
-scale = 0.874
-
-[[entity]]
-model = "traufe1"
-pos = [-24.969, 2.229, 22.341]
-rot = [176, 0, 0]
-scale = 0.893
+scale = 0.782
 
 [[entity]]
 model = "traufe0"
-pos = [-27.325, 2.229, 22.176]
+pos = [-31.586, 2.229, 14.62]
 rot = [356, 0, 0]
-scale = 1.02
+scale = 1.032
 
 [[entity]]
-model = "traufe1"
-pos = [-29.743, 2.229, 22.007]
+model = "traufe0"
+pos = [-24.961, 2.229, 22.341]
+rot = [356, 0, 0]
+scale = 0.803
+
+[[entity]]
+model = "traufe0"
+pos = [-27.334, 2.229, 22.175]
 rot = [176, 0, 0]
-scale = 0.877
+scale = 0.822
 
 [[entity]]
-model = "traufe1"
-pos = [-32.02, 2.229, 21.848]
-rot = [356, 0, 0]
-scale = 0.742
+model = "traufe0"
+pos = [-29.709, 2.229, 22.009]
+rot = [176, 0, 0]
+scale = 1.053
 
 [[entity]]
 model = "efeu0"
-pos = [-32.298, -0.061, 18.033]
-rot = [266, 0, 0]
-scale = 0.869
+pos = [-23.671, -0.061, 18.527]
+rot = [86, 0, 0]
+scale = 0.766
 snow = 0.8
 wind = true
 
@@ -4993,222 +5274,234 @@ ground = true
 
 [[entity]]
 model = "zeug"
-pos = [-28.243, -0.07, 22.894]
-rot = [358.74, 0, 0]
+pos = [-25.822, -0.07, 23.063]
+rot = [99, 0, 0]
 snow = 0.5
 ground = true
 
 [[entity]]
 model = "stroh0"
-pos = [-26.954, 0, 13.661]
-rot = [285.257, 0, 0]
-scale = 0.802
+pos = [-25.997, 0, 13.728]
+rot = [281.775, 0, 0]
+scale = 0.836
 rt = false
 snow = 0.1
 ground = true
 
 [[entity]]
-model = "traufe0"
-pos = [-28.78, 2.091, 1.921]
+model = "traufe1"
+pos = [-28.64, 2.091, 1.891]
 rot = [12, 0, 0]
-scale = 0.786
+scale = 0.754
+
+[[entity]]
+model = "traufe0"
+pos = [-26.379, 2.091, 1.411]
+rot = [192, 0, 0]
+scale = 1.022
 
 [[entity]]
 model = "traufe1"
-pos = [-26.463, 2.091, 1.428]
+pos = [-24.06, 2.091, 0.918]
 rot = [192, 0, 0]
-scale = 0.805
-
-[[entity]]
-model = "traufe0"
-pos = [-24.217, 2.091, 0.951]
-rot = [12, 0, 0]
-scale = 0.968
-
-[[entity]]
-model = "traufe0"
-pos = [-29.946, 2.091, -4.129]
-rot = [192, 0, 0]
-scale = 1.014
+scale = 0.885
 
 [[entity]]
 model = "traufe1"
-pos = [-27.63, 2.091, -4.621]
-rot = [192, 0, 0]
-scale = 0.884
+pos = [-30.073, 2.091, -4.102]
+rot = [12, 0, 0]
+scale = 1.098
 
 [[entity]]
 model = "traufe0"
-pos = [-25.356, 2.091, -5.105]
-rot = [192, 0, 0]
-scale = 1.028
+pos = [-27.67, 2.091, -4.613]
+rot = [12, 0, 0]
+scale = 0.984
+
+[[entity]]
+model = "traufe1"
+pos = [-25.495, 2.091, -5.075]
+rot = [12, 0, 0]
+scale = 0.785
 
 [[entity]]
 model = "efeu0"
-pos = [-30.295, 0.101, -0.606]
+pos = [-30.492, 0.101, -1.53]
 rot = [-78, 0, 0]
-scale = 0.893
+scale = 0.786
 snow = 0.8
 wind = true
 
 [[entity]]
 model = "stroh0"
-pos = [-25.766, 0, 2.63]
-rot = [356.062, 0, 0]
-scale = 0.724
+pos = [-25.472, 0, 2.567]
+rot = [250.228, 0, 0]
+scale = 0.981
 rt = false
 snow = 0.1
 ground = true
 
 [[entity]]
-model = "traufe0"
-pos = [-37.242, 2.657, 9.835]
+model = "traufe1"
+pos = [-37.165, 2.657, 9.774]
 rot = [218, 0, 0]
-scale = 1.024
-
-[[entity]]
-model = "traufe0"
-pos = [-35.421, 2.657, 8.412]
-rot = [38, 0, 0]
-scale = 1.009
-
-[[entity]]
-model = "traufe0"
-pos = [-43.321, 2.757, 1.818]
-rot = [218, 0, 0]
-scale = 0.877
+scale = 0.704
 
 [[entity]]
 model = "traufe1"
-pos = [-41.538, 2.757, 0.425]
+pos = [-35.307, 2.657, 8.322]
 rot = [38, 0, 0]
-scale = 0.832
+scale = 0.808
+
+[[entity]]
+model = "traufe0"
+pos = [-45.3, 2.757, 3.364]
+rot = [38, 0, 0]
+scale = 1.007
+
+[[entity]]
+model = "traufe0"
+pos = [-43.425, 2.757, 1.899]
+rot = [38, 0, 0]
+scale = 0.816
 
 [[entity]]
 model = "traufe1"
-pos = [-39.753, 2.757, -0.97]
-rot = [218, 0, 0]
-scale = 0.899
+pos = [-41.503, 2.757, 0.397]
+rot = [38, 0, 0]
+scale = 0.93
 
 [[entity]]
 model = "traufe1"
-pos = [-37.783, 2.757, -2.509]
+pos = [-39.64, 2.757, -1.058]
 rot = [38, 0, 0]
-scale = 1.037
+scale = 0.988
 
 [[entity]]
 model = "efeu2"
-pos = [-44.338, 0.107, 5.971]
-rot = [-52, 0, 0]
-scale = 0.787
+pos = [-35.385, 0.107, -0.177]
+rot = [128, 0, 0]
+scale = 0.924
 snow = 0.8
 wind = true
 
 [[entity]]
 model = "zeug"
-pos = [-43.305, -0.07, 1.019]
-rot = [155.314, 0, 0]
+pos = [-43.749, -0.07, 1.365]
+rot = [196.948, 0, 0]
 snow = 0.5
 ground = true
 
 [[entity]]
 model = "stroh0"
-pos = [-34.182, 0, 9.246]
-rot = [288.752, 0, 0]
-scale = 0.655
+pos = [-34.895, 0, 9.803]
+rot = [188.135, 0, 0]
+scale = 0.789
 rt = false
 snow = 0.1
 ground = true
 
 [[entity]]
 model = "traufe0"
-pos = [9.979, 1.871, -31.668]
-rot = [110, 0, 0]
-scale = 1.026
-
-[[entity]]
-model = "traufe0"
-pos = [11.532, 1.871, -27.403]
-rot = [110, 0, 0]
-scale = 1.074
-
-[[entity]]
-model = "traufe0"
-pos = [15.778, 1.871, -33.745]
+pos = [9.989, 1.871, -31.641]
 rot = [-70, 0, 0]
-scale = 0.906
+scale = 0.745
 
 [[entity]]
 model = "traufe0"
-pos = [17.383, 1.871, -29.337]
-rot = [-70, 0, 0]
-scale = 0.847
-
-[[entity]]
-model = "efeu0"
-pos = [13.412, -0.119, -34.075]
-rot = [-160, 0, 0]
+pos = [10.772, 1.871, -29.489]
+rot = [110, 0, 0]
 scale = 0.763
-snow = 0.8
-wind = true
-
-[[entity]]
-model = "zeug"
-pos = [16.736, -0.07, -33.511]
-rot = [112.706, 0, 0]
-snow = 0.5
-ground = true
-
-[[entity]]
-model = "stroh0"
-pos = [9.914, 0, -27.988]
-rot = [30.473, 0, 0]
-scale = 0.912
-rt = false
-snow = 0.1
-ground = true
-
-[[entity]]
-model = "traufe0"
-pos = [-7.054, 2.29, -33.086]
-rot = [276, 0, 0]
-scale = 0.978
-
-[[entity]]
-model = "traufe0"
-pos = [-7.296, 2.29, -35.39]
-rot = [276, 0, 0]
-scale = 0.772
 
 [[entity]]
 model = "traufe1"
-pos = [-7.547, 2.29, -37.779]
-rot = [96, 0, 0]
-scale = 0.852
+pos = [11.541, 1.871, -27.378]
+rot = [-70, 0, 0]
+scale = 1.048
+
+[[entity]]
+model = "traufe1"
+pos = [15.769, 1.871, -33.772]
+rot = [-70, 0, 0]
+scale = 0.807
 
 [[entity]]
 model = "traufe0"
-pos = [-14.264, 2.29, -32.421]
+pos = [16.517, 1.871, -31.716]
+rot = [-70, 0, 0]
+scale = 0.814
+
+[[entity]]
+model = "traufe0"
+pos = [17.359, 1.871, -29.402]
+rot = [-70, 0, 0]
+scale = 0.875
+
+[[entity]]
+model = "efeu2"
+pos = [14.048, -0.119, -28.092]
+rot = [20, 0, 0]
+scale = 0.846
+snow = 0.8
+wind = true
+
+[[entity]]
+model = "zeug"
+pos = [17.449, -0.07, -31.554]
+rot = [349.711, 0, 0]
+snow = 0.5
+ground = true
+
+[[entity]]
+model = "stroh0"
+pos = [9.786, 0, -28.339]
+rot = [191.724, 0, 0]
+scale = 0.904
+rt = false
+snow = 0.1
+ground = true
+
+[[entity]]
+model = "traufe1"
+pos = [-7.304, 2.29, -35.471]
 rot = [276, 0, 0]
+scale = 1.006
+
+[[entity]]
+model = "traufe0"
+pos = [-7.538, 2.29, -37.695]
+rot = [96, 0, 0]
+scale = 0.888
+
+[[entity]]
+model = "traufe1"
+pos = [-7.795, 2.29, -40.137]
+rot = [96, 0, 0]
 scale = 1.013
 
 [[entity]]
 model = "traufe1"
-pos = [-14.496, 2.29, -34.629]
+pos = [-14.253, 2.29, -32.316]
 rot = [96, 0, 0]
-scale = 0.738
+scale = 1.024
 
 [[entity]]
 model = "traufe1"
-pos = [-14.752, 2.29, -37.064]
+pos = [-14.511, 2.29, -34.776]
 rot = [96, 0, 0]
-scale = 1.004
+scale = 0.735
+
+[[entity]]
+model = "traufe0"
+pos = [-14.984, 2.29, -39.277]
+rot = [96, 0, 0]
+scale = 0.821
 
 [[entity]]
 model = "efeu2"
-pos = [-11.803, -0, -31.572]
+pos = [-11.752, -0, -31.577]
 rot = [6, 0, 0]
-scale = 0.812
+scale = 0.897
 snow = 0.8
 wind = true
 
@@ -5221,102 +5514,108 @@ ground = true
 
 [[entity]]
 model = "stroh0"
-pos = [-6.048, 0, -35.764]
-rot = [5.737, 0, 0]
-scale = 0.617
+pos = [-6.007, 0, -35.368]
+rot = [131.427, 0, 0]
+scale = 0.88
 rt = false
 snow = 0.1
 ground = true
 
 [[entity]]
 model = "traufe0"
-pos = [-5.365, 2.013, 37.149]
-rot = [308, 0, 0]
-scale = 0.883
+pos = [-5.389, 2.013, 37.119]
+rot = [128, 0, 0]
+scale = 0.981
 
 [[entity]]
 model = "traufe1"
-pos = [-6.857, 2.013, 35.24]
+pos = [-6.846, 2.013, 35.255]
+rot = [128, 0, 0]
+scale = 0.891
+
+[[entity]]
+model = "traufe0"
+pos = [-8.277, 2.013, 33.423]
+rot = [128, 0, 0]
+scale = 0.897
+
+[[entity]]
+model = "traufe1"
+pos = [-10.226, 2.013, 40.934]
+rot = [128, 0, 0]
+scale = 0.911
+
+[[entity]]
+model = "traufe1"
+pos = [-11.677, 2.013, 39.076]
 rot = [308, 0, 0]
+scale = 0.855
+
+[[entity]]
+model = "traufe1"
+pos = [-13.179, 2.013, 37.154]
+rot = [128, 0, 0]
 scale = 1.027
 
 [[entity]]
-model = "traufe0"
-pos = [-8.351, 2.013, 33.327]
-rot = [128, 0, 0]
-scale = 0.948
-
-[[entity]]
-model = "traufe0"
-pos = [-10.201, 2.013, 40.966]
-rot = [308, 0, 0]
-scale = 0.902
-
-[[entity]]
-model = "traufe0"
-pos = [-11.733, 2.013, 39.004]
-rot = [128, 0, 0]
-scale = 1.051
-
-[[entity]]
-model = "traufe0"
-pos = [-13.208, 2.013, 37.116]
-rot = [308, 0, 0]
-scale = 0.719
-
-[[entity]]
 model = "efeu2"
-pos = [-7.94, 0.023, 40.377]
+pos = [-7.388, 0.023, 39.946]
 rot = [38, 0, 0]
-scale = 0.787
+scale = 0.871
 snow = 0.8
 wind = true
 
 [[entity]]
 model = "zeug"
-pos = [-12.343, -0.07, 39.556]
-rot = [321.637, 0, 0]
+pos = [-11.665, -0.07, 40.424]
+rot = [292.709, 0, 0]
 snow = 0.5
 ground = true
 
 [[entity]]
 model = "stroh0"
-pos = [-6.39, 0, 33.694]
-rot = [95.11, 0, 0]
-scale = 0.925
+pos = [-6.245, 0, 33.879]
+rot = [166.443, 0, 0]
+scale = 0.869
 rt = false
 snow = 0.1
 ground = true
 
 [[entity]]
-model = "traufe0"
-pos = [-23.829, 1.791, 29.967]
-rot = [340, 0, 0]
-scale = 1.05
+model = "traufe1"
+pos = [-21.68, 1.791, 30.749]
+rot = [160, 0, 0]
+scale = 1.079
 
 [[entity]]
 model = "traufe1"
-pos = [-26.029, 1.791, 29.166]
+pos = [-23.951, 1.791, 29.922]
 rot = [160, 0, 0]
-scale = 0.725
+scale = 0.792
 
 [[entity]]
 model = "traufe1"
-pos = [-23.819, 1.791, 36.526]
+pos = [-26.012, 1.791, 29.172]
 rot = [160, 0, 0]
-scale = 0.846
+scale = 0.79
 
 [[entity]]
 model = "traufe0"
-pos = [-25.981, 1.791, 35.739]
-rot = [340, 0, 0]
-scale = 0.848
+pos = [-23.787, 1.791, 36.537]
+rot = [160, 0, 0]
+scale = 0.865
 
 [[entity]]
-model = "efeu0"
-pos = [-27.087, -0.199, 31.571]
+model = "traufe0"
+pos = [-28.157, 1.791, 34.947]
+rot = [160, 0, 0]
+scale = 0.95
+
+[[entity]]
+model = "efeu2"
+pos = [-27.352, -0.199, 32.298]
 rot = [250, 0, 0]
-scale = 0.753
+scale = 0.783
 snow = 0.8
 wind = true
 
@@ -5329,16 +5628,16 @@ ground = true
 
 [[entity]]
 model = "zeug"
-pos = [-24.557, -0.07, 37.13]
-rot = [28.342, 0, 0]
+pos = [-26.25, -0.07, 36.513]
+rot = [74.371, 0, 0]
 snow = 0.5
 ground = true
 
 [[entity]]
 model = "stroh0"
-pos = [-23.96, 0, 28.514]
-rot = [200.953, 0, 0]
-scale = 0.601
+pos = [-24.423, 0, 28.345]
+rot = [1.257, 0, 0]
+scale = 0.842
 rt = false
 snow = 0.1
 ground = true
@@ -5367,8 +5666,8 @@ ground = true
 [[entity]]
 model = "stroh0"
 pos = [-11.8, 0, 5.4]
-rot = [302.599, 0, 0]
-scale = 0.75
+rot = [109.299, 0, 0]
+scale = 0.935
 rt = false
 snow = 0.1
 ground = true
@@ -5376,8 +5675,8 @@ ground = true
 [[entity]]
 model = "stroh0"
 pos = [-10.6, 0, 2.5]
-rot = [285.479, 0, 0]
-scale = 0.915
+rot = [90.931, 0, 0]
+scale = 1.054
 rt = false
 snow = 0.1
 ground = true
@@ -5385,8 +5684,8 @@ ground = true
 [[entity]]
 model = "stroh0"
 pos = [1.4, 0, 2.9]
-rot = [322.128, 0, 0]
-scale = 0.823
+rot = [288.471, 0, 0]
+scale = 1.03
 rt = false
 snow = 0.1
 ground = true
@@ -5394,8 +5693,8 @@ ground = true
 [[entity]]
 model = "stroh0"
 pos = [2.9, 0, 0.6]
-rot = [131.017, 0, 0]
-scale = 0.814
+rot = [142.932, 0, 0]
+scale = 0.822
 rt = false
 snow = 0.1
 ground = true
@@ -5403,8 +5702,8 @@ ground = true
 [[entity]]
 model = "stroh0"
 pos = [-7.4, 0, 15.4]
-rot = [343.702, 0, 0]
-scale = 0.841
+rot = [82.532, 0, 0]
+scale = 1.108
 rt = false
 snow = 0.1
 ground = true
@@ -5412,8 +5711,8 @@ ground = true
 [[entity]]
 model = "stroh0"
 pos = [6, 0, -3.2]
-rot = [165.229, 0, 0]
-scale = 0.857
+rot = [333.738, 0, 0]
+scale = 1.039
 rt = false
 snow = 0.1
 ground = true
@@ -5421,8 +5720,8 @@ ground = true
 [[entity]]
 model = "stroh0"
 pos = [13.4, 0, 6.2]
-rot = [203.827, 0, 0]
-scale = 0.728
+rot = [68.478, 0, 0]
+scale = 1.14
 rt = false
 snow = 0.1
 ground = true
@@ -5431,7 +5730,7 @@ ground = true
 model = "schaf0"
 pos = [12.6, -0.05, 5]
 rot = [30, 0, 0]
-scale = 0.952
+scale = 1.073
 snow = 0.35
 name = "schaf_0"
 ground = true
@@ -5440,7 +5739,7 @@ ground = true
 model = "schaf1"
 pos = [14.2, -0.05, 6.6]
 rot = [200, 0, 0]
-scale = 0.933
+scale = 0.993
 snow = 0.35
 name = "schaf_1"
 ground = true
@@ -5449,7 +5748,7 @@ ground = true
 model = "schaf0"
 pos = [13, -0.05, 8]
 rot = [110, 0, 0]
-scale = 0.952
+scale = 1.011
 snow = 0.35
 name = "schaf_2"
 ground = true
@@ -5458,7 +5757,7 @@ ground = true
 model = "schaf1"
 pos = [15, -0.05, 4.4]
 rot = [290, 0, 0]
-scale = 0.979
+scale = 0.98
 snow = 0.35
 name = "schaf_3"
 ground = true
@@ -5467,7 +5766,7 @@ ground = true
 model = "schaf0"
 pos = [11.9, -0.05, 6.6]
 rot = [160, 0, 0]
-scale = 0.998
+scale = 1.064
 snow = 0.35
 name = "schaf_4"
 ground = true
@@ -5476,7 +5775,7 @@ ground = true
 model = "schaf1"
 pos = [-33.5, -0.05, -9.5]
 rot = [40, 0, 0]
-scale = 0.967
+scale = 1.013
 snow = 0.35
 name = "schaf_5"
 ground = true
@@ -5485,7 +5784,7 @@ ground = true
 model = "schaf0"
 pos = [-35.2, -0.05, -8.2]
 rot = [200, 0, 0]
-scale = 0.981
+scale = 1.076
 snow = 0.35
 name = "schaf_6"
 ground = true
@@ -5496,7 +5795,7 @@ ground = true
 model = "efeu0"
 pos = [-42.573, 12.923, 44.604]
 rot = [80, 0, 0]
-scale = 1.262
+scale = 1.708
 snow = 0.8
 wind = true
 
@@ -5504,7 +5803,7 @@ wind = true
 model = "efeu1"
 pos = [-44.366, 12.923, 47.073]
 rot = [28, 0, 0]
-scale = 1.664
+scale = 1.616
 snow = 0.8
 wind = true
 
@@ -5512,7 +5811,7 @@ wind = true
 model = "efeu2"
 pos = [-47.634, 12.923, 47.073]
 rot = [-28, 0, 0]
-scale = 1.211
+scale = 1.791
 snow = 0.8
 wind = true
 
@@ -5520,7 +5819,7 @@ wind = true
 model = "efeu0"
 pos = [-49.427, 12.923, 44.604]
 rot = [-80, 0, 0]
-scale = 1.214
+scale = 1.327
 snow = 0.8
 wind = true
 
@@ -5528,7 +5827,7 @@ wind = true
 model = "efeu1"
 pos = [-49.154, 12.923, 42.529]
 rot = [-115, 0, 0]
-scale = 1.795
+scale = 1.541
 snow = 0.8
 wind = true
 
@@ -5536,7 +5835,7 @@ wind = true
 model = "efeu2"
 pos = [-46.484, 12.923, 40.554]
 rot = [-172, 0, 0]
-scale = 1.427
+scale = 1.456
 snow = 0.8
 wind = true
 
@@ -5544,7 +5843,7 @@ wind = true
 model = "efeu0"
 pos = [-43.414, 12.923, 41.671]
 rot = [132, 0, 0]
-scale = 1.703
+scale = 1.638
 snow = 0.8
 wind = true
 
@@ -5731,7 +6030,7 @@ clump = 0.6
 wind = true
 rt = false
 height = [-1, 14]
-avoid = [[-4, 8, 6], [-14, 20.5, 4], [8.5, 25, 4], [-17.5, -3.5, 4], [7.5, 11.5, 4], [9.5, -13, 4], [-13, -19, 4], [-28, 18.5, 4], [-27.5, -1.5, 4], [-39, 4, 4], [13.5, -31, 4], [-11, -36, 4], [-9, 37.5, 4], [-24.5, 33, 4]]
+avoid = [[31.7, 55, 13], [-4, 8, 6], [-14, 20.5, 4], [8.5, 25, 4], [-17.5, -3.5, 4], [7.5, 11.5, 4], [9.5, -13, 4], [-13, -19, 4], [-28, 18.5, 4], [-27.5, -1.5, 4], [-39, 4, 4], [13.5, -31, 4], [-11, -36, 4], [-9, 37.5, 4], [-24.5, 33, 4]]
 paths = [[[66, 196], [62, 150], [60, 110], [57, 78], [48, 58.5], [41, 55], [31.7, 55], [22, 55], [12, 50], [3, 39], [-3, 24], [-3.5, 6], [-2, -16], [3, -40], [3, -62], [0, -84]], [[-3.4, 9], [-12, 10.5], [-22, 8], [-33, 11], [-40, 20]], [[-3, 2], [4, -1], [11, -3], [16.5, -4]]]
 path_width = 1.7
 
@@ -5745,7 +6044,7 @@ scale = [0.02, 0.11]
 sink = 0.2
 tilt = 180
 rt = false
-avoid = [[-14, 20.5, 4.5], [8.5, 25, 4.5], [-17.5, -3.5, 4.5], [7.5, 11.5, 4.5], [9.5, -13, 4.5], [-13, -19, 4.5], [-28, 18.5, 4.5], [-27.5, -1.5, 4.5], [-39, 4, 4.5], [13.5, -31, 4.5], [-11, -36, 4.5], [-9, 37.5, 4.5], [-24.5, 33, 4.5]]
+avoid = [[31.7, 55, 13], [-14, 20.5, 4.5], [8.5, 25, 4.5], [-17.5, -3.5, 4.5], [7.5, 11.5, 4.5], [9.5, -13, 4.5], [-13, -19, 4.5], [-28, 18.5, 4.5], [-27.5, -1.5, 4.5], [-39, 4, 4.5], [13.5, -31, 4.5], [-11, -36, 4.5], [-9, 37.5, 4.5], [-24.5, 33, 4.5]]
 
 [[scatter]]
 models = ["birke0", "birke1", "birke2"]
@@ -5810,7 +6109,7 @@ wind = true
 height = [-0.7, 30]
 snow = 0.6
 rt = false
-avoid = [[-4, 8, 9], [0, -100, 16], [-14, 20.5, 4.6], [8.5, 25, 4.6], [-17.5, -3.5, 4.6], [7.5, 11.5, 4.6], [9.5, -13, 4.6], [-13, -19, 4.6], [-28, 18.5, 4.6], [-27.5, -1.5, 4.6], [-39, 4, 4.6], [13.5, -31, 4.6], [-11, -36, 4.6], [-9, 37.5, 4.6], [-24.5, 33, 4.6]]
+avoid = [[31.7, 55, 13], [-4, 8, 9], [0, -100, 16], [-14, 20.5, 4.6], [8.5, 25, 4.6], [-17.5, -3.5, 4.6], [7.5, 11.5, 4.6], [9.5, -13, 4.6], [-13, -19, 4.6], [-28, 18.5, 4.6], [-27.5, -1.5, 4.6], [-39, 4, 4.6], [13.5, -31, 4.6], [-11, -36, 4.6], [-9, 37.5, 4.6], [-24.5, 33, 4.6]]
 paths = [[[66, 196], [62, 150], [60, 110], [57, 78], [48, 58.5], [41, 55], [31.7, 55], [22, 55], [12, 50], [3, 39], [-3, 24], [-3.5, 6], [-2, -16], [3, -40], [3, -62], [0, -84]], [[-3.4, 9], [-12, 10.5], [-22, 8], [-33, 11], [-40, 20]], [[-3, 2], [4, -1], [11, -3], [16.5, -4]]]
 path_width = 2.6
 
@@ -5826,7 +6125,7 @@ wind = true
 rt = false
 height = [-1.1, 16]
 snow = 0.5
-avoid = [[-4, 8, 7], [-14, 20.5, 3.9], [8.5, 25, 3.9], [-17.5, -3.5, 3.9], [7.5, 11.5, 3.9], [9.5, -13, 3.9], [-13, -19, 3.9], [-28, 18.5, 3.9], [-27.5, -1.5, 3.9], [-39, 4, 3.9], [13.5, -31, 3.9], [-11, -36, 3.9], [-9, 37.5, 3.9], [-24.5, 33, 3.9]]
+avoid = [[31.7, 55, 13], [-4, 8, 7], [-14, 20.5, 3.9], [8.5, 25, 3.9], [-17.5, -3.5, 3.9], [7.5, 11.5, 3.9], [9.5, -13, 3.9], [-13, -19, 3.9], [-28, 18.5, 3.9], [-27.5, -1.5, 3.9], [-39, 4, 3.9], [13.5, -31, 3.9], [-11, -36, 3.9], [-9, 37.5, 3.9], [-24.5, 33, 3.9]]
 paths = [[[66, 196], [62, 150], [60, 110], [57, 78], [48, 58.5], [41, 55], [31.7, 55], [22, 55], [12, 50], [3, 39], [-3, 24], [-3.5, 6], [-2, -16], [3, -40], [3, -62], [0, -84]], [[-3.4, 9], [-12, 10.5], [-22, 8], [-33, 11], [-40, 20]], [[-3, 2], [4, -1], [11, -3], [16.5, -4]]]
 path_width = 1.9
 
@@ -5840,7 +6139,7 @@ clump = 0.5
 rt = false
 height = [-1, 20]
 snow = 0
-avoid = [[0, -100, 14]]
+avoid = [[31.7, 55, 13], [0, -100, 14]]
 
 [[scatter]]
 models = ["truemmer0", "truemmer1", "truemmer2", "truemmer3"]

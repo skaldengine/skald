@@ -125,7 +125,7 @@ function start()
     audio:loop("wind", "wind", 0.5, 2)
     play_music("musik_ruhe", 0.7, 3)
     if store.standbild then world.fade = 1; return end
-    go(function() fade_to(1, 2.5) end)
+    go(function() fade_to(1, 1.8) end)
     while true do
         story.play("flug")
         fade_to(0, 1.5)

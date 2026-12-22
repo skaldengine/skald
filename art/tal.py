@@ -5,7 +5,7 @@ from skraw import Part, write
 from terrain import fbm, ss
 from plan import *
 from scipy.spatial import cKDTree
-from scipy.ndimage import gaussian_filter
+from scipy.ndimage import gaussian_filter, map_coordinates
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = ROOT+'/cache/art/'
 W = [spline(p, .25) for p in (WEG, GASSE, STEG)]; TREE = [cKDTree(w) for w in W]; TAN = np.gradient(W[0], axis=0); TAN /= np.linalg.norm(TAN, axis=1)[:, None]
 PF = np.vstack([spline(p, .25) for p in pfade()]); PT = cKDTree(PF)
@@ -51,7 +51,9 @@ def patch(x0, z0, size, step, skirt=.6):
     n = int(round(size/step))+1; a = np.linspace(0, size, n); X, Z = np.meshgrid(x0+a, z0+a, indexing='ij'); e = min(step, .06); Xe, Ze = np.meshgrid(np.r_[x0-e, x0+a, x0+size+e], np.r_[z0-e, z0+a, z0+size+e], indexing='ij')
     Y, so, pk, em = fields(X, Z); nx = -(fields(X+e, Z)[0]-fields(X-e, Z)[0])/(2*e); nz = -(fields(X, Z+e)[0]-fields(X, Z-e)[0])/(2*e); N = np.stack([nx, np.ones_like(nx), nz], -1).reshape(-1, 3)
     so = np.maximum(so, .9*ss(.95, 1.5, np.hypot(nx, nz)+.5*fbm(X*.3, Z*.3, 4)))   # an Steilhängen hält kein Schnee
-    k = max(int(round(.9/step)), 1); hell = np.clip(1+(Y-gaussian_filter(Y, k, mode='nearest'))*2.6+(Y-gaussian_filter(Y, max(k/4, .6), mode='nearest'))*6, .45, 1)
+    # Mulden dunkler. Der weite Blick braucht die Nachbarn, sonst sieht man den Rand jeder Kachel
+    w = 3.; g = np.arange(-w, size+w+.1, .2); gx, gz = np.meshgrid(x0+g, z0+g, indexing='ij'); weit = map_coordinates(gaussian_filter(fields(gx, gz)[0], 4.5, mode='nearest'), [(X-x0+w)/.2, (Z-z0+w)/.2], order=1)
+    rand = np.minimum(np.minimum(X-x0, x0+size-X), np.minimum(Z-z0, z0+size-Z)); k = max(int(round(.9/step)), 1); hell = np.clip(1+(Y-weit)*2.6+(Y-gaussian_filter(Y, max(k/4, .6), mode='nearest'))*6*ss(0, .7, rand), .45, 1)
     p = np.stack([X, Y, Z], -1).reshape(-1, 3); c = np.stack([hell, so, pk, em], -1).reshape(-1, 4); i = np.arange(n*n).reshape(n, n); q = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
     t = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); ring = np.concatenate([i[:-1, 0], i[-1, :-1], i[:0:-1, -1], i[0, :0:-1]]); m = len(ring); s = p[ring]-[0, skirt, 0]; k = np.arange(m); k2 = (k+1) % m; o = n*n
     t = np.concatenate([t, np.stack([ring[k], ring[k2], o+k2], 1), np.stack([ring[k], o+k2, o+k], 1)]); return Part('terrain', np.vstack([p, s]), np.vstack([N, N[ring]]), t, None, np.vstack([c, c[ring]]))

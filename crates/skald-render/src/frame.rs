@@ -202,6 +202,8 @@ struct Skin {
     error: f32,
     near: bool,
     build: bool,
+    /// Kann im Bild sein. Sonst sind nur die Ecken für das Raytracing berechnet, zeichnen darf man sie nicht.
+    seen: bool,
 }
 
 pub struct Renderer {
@@ -778,6 +780,9 @@ impl Renderer {
         for (_, k) in order {
             let k = k as usize;
             let i = &inst[k];
+            if v.instances[k].skinned.is_some_and(|s| !skins.get(&s).is_some_and(|p| p.seen)) {
+                continue;
+            }
             let g = &self.res.meshes[i.mesh as usize].gpu;
             let s = Vec3::from_slice(&g.sphere[..3]);
             let (mid, r) = if i.skinned != 0 {
@@ -982,7 +987,7 @@ impl Renderer {
             if at + n as u64 * 32 > limit {
                 log::warn!("zu viele Figuren auf einmal: höchstens {} Mio. Ecken passen in den Speicher", crate::res::POOL / 1_000_000);
             }
-            out.insert(w.s, Skin { at: if at + n as u64 * 32 > limit { 0 } else { at }, count: n, error: w.error * more, near: w.near, build: w.build });
+            out.insert(w.s, Skin { at: if at + n as u64 * 32 > limit { 0 } else { at }, count: n, error: w.error * more, near: w.near, build: w.build, seen: w.seen });
             at = (at + n as u64 * 32).next_multiple_of(256);
         }
         for (s, p) in &out {

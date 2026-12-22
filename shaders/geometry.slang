@@ -241,8 +241,8 @@ float2 parallax(Layer l, float2 uv, float2 dx, float2 dy, float3 v, float dist) 
 Surf biplanar(Layer l, float3 p, float3 n, float3 dpx, float3 dpy) {
     float3 a = abs(n);
     int3 ma = a.x > a.y && a.x > a.z ? int3(0, 1, 2) : a.y > a.z ? int3(1, 0, 2) : int3(2, 0, 1);
-    int3 mi = a.x < a.y && a.x < a.z ? int3(0, 1, 2) : a.y < a.z ? int3(1, 0, 2) : int3(2, 0, 1);
-    int3 me = 3 - mi - ma;
+    int e = (ma.x + 1) % 3, g = (ma.x + 2) % 3; if (a[g] > a[e]) e = g;
+    int3 me = e == 0 ? int3(0, 1, 2) : e == 1 ? int3(1, 0, 2) : int3(2, 0, 1);
     Surf s = fetch(l, float2(p[ma.y], p[ma.z]) * l.tile, float2(dpx[ma.y], dpx[ma.z]) * l.tile, float2(dpy[ma.y], dpy[ma.z]) * l.tile);
     Surf t = fetch(l, float2(p[me.y], p[me.z]) * l.tile + .37, float2(dpx[me.y], dpx[me.z]) * l.tile, float2(dpy[me.y], dpy[me.z]) * l.tile);
     float2 w = saturate((float2(a[ma.x], a[me.x]) - .5773) / (1 - .5773));
