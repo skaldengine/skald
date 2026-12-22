@@ -76,7 +76,7 @@ pub fn connect(root: &Path) -> Option<(TcpStream, String)> {
 
 impl Dev {
     pub fn start(root: &Path, game: &str) -> Result<Self> {
-        anyhow::ensure!(connect(root).is_none(), "Für dieses Projekt läuft schon ein Dev-Modus. Beenden mit 'skald quit'.");
+        anyhow::ensure!(connect(root).is_none(), "A dev mode is already running for this project. End it with 'skald quit'.");
         let dir = root.join("cache/dev");
         std::fs::create_dir_all(&dir)?;
         let gd = root.join("games").join(game);
@@ -88,7 +88,7 @@ impl Dev {
                 e.paths.into_iter().for_each(|p| drop(tx.send(p)));
             }
         })?;
-        w.watch(&gd, RecursiveMode::Recursive).with_context(|| format!("{} fehlt", gd.display()))?;
+        w.watch(&gd, RecursiveMode::Recursive).with_context(|| format!("{} is missing", gd.display()))?;
         for d in ["shaders", "cache/art/models", "cache/art/textures", "cache/art/sounds"] {
             let d = root.join(d);
             std::fs::create_dir_all(&d)?;
@@ -109,7 +109,7 @@ impl Dev {
                 Ok(e) => break Session::new(e),
                 Err(e) => {
                     log::error!("{e:#}");
-                    log::info!("Warte auf eine Korrektur …");
+                    log::info!("Waiting for a fix …");
                     loop {
                         if d.touched() {
                             break;
@@ -120,7 +120,7 @@ impl Dev {
                                 r.reply.send(json!({"ok": true})).ok();
                                 return Ok(());
                             }
-                            r.reply.send(json!({"error": format!("Laden fehlgeschlagen: {e:#}")})).ok();
+                            r.reply.send(json!({"error": format!("Loading failed: {e:#}")})).ok();
                         }
                         std::thread::sleep(Duration::from_millis(60));
                     }
@@ -130,7 +130,7 @@ impl Dev {
         s.paused = true;
         s.auto_scale = false;
         s.advance(skald_core::input::Input { dt: 1.0 / 60.0, ..Default::default() }, 2, &Eye::default())?;
-        log::info!("Bereit. Befehle: skald look, skald state, skald help");
+        log::info!("Ready. Try: skald look, skald state, skald docs commands");
         while !d.pump(&mut s)? {
             std::thread::sleep(Duration::from_millis(8));
         }
@@ -190,7 +190,7 @@ impl Dev {
                 Ok(v) => json!({"ok": v}),
                 Err(e) => json!({"error": format!("{e:#}")}),
             };
-            log::info!("Befehl {} {} ({:.0} ms)", r.cmd, Value::Object(r.args), t.elapsed().as_secs_f32() * 1000.0);
+            log::info!("Command {} {} ({:.0} ms)", r.cmd, Value::Object(r.args), t.elapsed().as_secs_f32() * 1000.0);
             r.reply.send(v).ok();
         }
         Ok(self.quit)
@@ -248,7 +248,12 @@ impl Dev {
             }
             self.cooking += 1;
             kinds.remove(&k);
-            s.note = Some((format!("{k:?} wird aufbereitet …"), Instant::now()));
+            let what = match &k {
+                Kind::Model(n) => format!("model {n}"),
+                Kind::Set(n) => format!("texture {n}"),
+                k => format!("{k:?}"),
+            };
+            s.note = Some((format!("Preparing {what} …"), Instant::now()));
         }
         let mut cooked = vec![];
         while let Ok(c) = self.cook.1.try_recv() {
@@ -260,13 +265,13 @@ impl Dev {
         }
         let mut names: Vec<String> = files.iter().filter(|p| self.kind(p).is_some_and(|k| kinds.contains(&k))).map(|p| p.strip_prefix(&self.root).unwrap_or(p).to_string_lossy().replace('\\', "/")).collect();
         names.extend(cooked.iter().map(|c| match c {
-            Cooked::Model(n, _) => format!("Modell {n}"),
-            Cooked::Set(n, _) => format!("Textur {n}"),
+            Cooked::Model(n, _) => format!("model {n}"),
+            Cooked::Set(n, _) => format!("texture {n}"),
         }));
         if names.len() > 6 {
             let n = names.len() - 5;
             names.truncate(5);
-            names.push(format!("und {n} weitere"));
+            names.push(format!("and {n} more"));
         }
         self.apply(s, kinds, cooked, names)
     }
@@ -348,27 +353,27 @@ impl Dev {
             let gb = sum(&measure(&mut s.e, &self.eye, 6)?);
             let (share, area, map) = a.diff(&b);
             let p = |n: &str| self.dir.join(n);
-            a.save(&p("vorher.png"))?;
-            b.save(&p("nachher.png"))?;
-            Img::sheet(&[a.half(2), b.half(2), map.half(2)], 3).save(&p("vergleich.png"))?;
+            a.save(&p("before.png"))?;
+            b.save(&p("after.png"))?;
+            Img::sheet(&[a.half(2), b.half(2), map.half(2)], 3).save(&p("compare.png"))?;
             rep["changed_percent"] = json!(r2(share * 100.0));
             rep["area"] = json!(area);
             rep["gpu_ms"] = json!({"before": r2(ga), "after": r2(gb)});
             rep["vram_mb"] = json!({"before": ma >> 20, "after": s.e.gpu.memory().0 >> 20});
-            rep["images"] = json!([p("vergleich.png"), p("nachher.png")]);
+            rep["images"] = json!([p("compare.png"), p("after.png")]);
             let mut w = warnings(s, gb);
             if gb > ga * 1.12 && gb - ga > 0.4 {
-                w.insert(0, format!("Diese Änderung kostet {:.1} ms mehr je Bild ({:.1} → {:.1})", gb - ga, ga, gb));
+                w.insert(0, format!("This change costs {:.1} ms more per frame ({:.1} → {:.1})", gb - ga, ga, gb));
             }
             if errors.is_empty() && share == 0.0 {
-                w.push("Im Bild hat sich nichts sichtbar geändert. Passt die Ansicht? 'skald look --at <ding>' legt sie fest".into());
+                w.push("Nothing visible has changed in the picture. Is it the right view? 'skald look --at <entity>' sets it".into());
             }
             rep["warnings"] = json!(w);
-            text = format!("{text}: {:.1} % geändert, {gb:.1} ms", share * 100.0);
+            text = format!("{text}: {:.1} % changed, {gb:.1} ms", share * 100.0);
         }
         std::fs::write(self.dir.join("change.json"), serde_json::to_vec_pretty(&rep)?)?;
         if errors.is_empty() {
-            log::info!("Neu geladen: {text} ({:.0} ms)", t.elapsed().as_secs_f32() * 1000.0);
+            log::info!("Reloaded: {text} ({:.0} ms)", t.elapsed().as_secs_f32() * 1000.0);
         } else {
             errors.iter().for_each(|e| log::error!("{e}"));
         }
@@ -409,10 +414,10 @@ impl Dev {
                 for _ in 0..30 {
                     g.tick(&s.e.a, skald_core::input::Input { dt: 1.0 / 60.0, ..Default::default() }, s.e.size)?;
                 }
-                if !format!("{e:#}").contains("dauert länger") {
+                if !format!("{e:#}").contains("takes longer than") {
                     return Err(e);
                 }
-                log::warn!("{e:#}. Die Szene beginnt von vorn.");
+                log::warn!("{e:#}. The scene starts from the beginning.");
                 g
             }
         };
@@ -438,7 +443,7 @@ fn serve(root: &Path, game: &str) -> Result<Receiver<Request>> {
     let token: String = key.iter().map(|b| format!("{b:02x}")).collect();
     std::fs::write(info(root), serde_json::to_vec(&json!({"port": port, "token": token, "pid": std::process::id(), "game": game}))?)?;
     let (tx, rx) = channel();
-    std::thread::Builder::new().name("befehle".into()).spawn(move || {
+    std::thread::Builder::new().name("commands".into()).spawn(move || {
         for s in l.incoming().flatten() {
             let (tx, token) = (tx.clone(), token.clone());
             std::thread::spawn(move || talk(s, tx, &token));
@@ -458,7 +463,7 @@ fn talk(s: TcpStream, tx: Sender<Request>, token: &str) -> Option<()> {
         }
         let (reply, back) = channel();
         tx.send(Request { cmd: j["cmd"].as_str()?.into(), args: j["args"].as_object().cloned().unwrap_or_default(), reply }).ok()?;
-        let v = back.recv().unwrap_or(json!({"error": "Dev-Modus wurde beendet"}));
+        let v = back.recv().unwrap_or(json!({"error": "The dev mode has ended"}));
         out.write_all(format!("{v}\n").as_bytes()).ok()?;
         line.clear();
     }
@@ -466,13 +471,13 @@ fn talk(s: TcpStream, tx: Sender<Request>, token: &str) -> Option<()> {
 }
 /// Einen Befehl schicken und auf die Antwort warten.
 pub fn ask(root: &Path, cmd: &str, args: Map<String, Value>) -> Result<Value> {
-    let (mut s, token) = connect(root).context("Der Dev-Modus läuft nicht. Starte ihn mit 'skald dev' (Fenster) oder 'skald dev --headless'.")?;
+    let (mut s, token) = connect(root).context("The dev mode is not running. Start it with 'skald dev' (window) or 'skald dev --headless'.")?;
     s.write_all(format!("{}\n", json!({"token": token, "cmd": cmd, "args": args})).as_bytes())?;
     let mut l = String::new();
     BufReader::new(s).read_line(&mut l)?;
-    let mut v: Value = serde_json::from_str(&l).context("Der Dev-Modus hat nicht geantwortet")?;
+    let mut v: Value = serde_json::from_str(&l).context("The dev mode did not answer")?;
     if let Some(e) = v.get("error") {
-        anyhow::bail!("{}", e.as_str().unwrap_or("unbekannter Fehler"));
+        anyhow::bail!("{}", e.as_str().unwrap_or("unknown error"));
     }
     Ok(v["ok"].take())
 }
@@ -492,7 +497,7 @@ pub fn ensure(root: &Path, game: &str) -> Result<()> {
     let t = Instant::now();
     while connect(root).is_none() {
         if child.try_wait()?.is_some() || t.elapsed() > Duration::from_secs(60) {
-            anyhow::bail!("Dev-Modus startet nicht:\n{}", std::fs::read_to_string(dir.join("log.txt")).unwrap_or_default());
+            anyhow::bail!("The dev mode did not start:\n{}", std::fs::read_to_string(dir.join("log.txt")).unwrap_or_default());
         }
         std::thread::sleep(Duration::from_millis(100));
     }

@@ -19,11 +19,11 @@ fn main() -> anyhow::Result<()> {
     let full = area(0.0);
     for e in [0.002f32, 0.005, 0.01, 0.02, 0.04, 0.08] {
         let now = area(e);
-        println!("Fehler {e}");
+        println!("error {e}");
         for (k, v) in full.iter().filter(|(_, v)| **v > 0.5) {
             let n = now.get(k).copied().unwrap_or(0.0);
             if n < v * 0.6 {
-                println!("  {} bei {} m: {:.0} % der Fläche", m.info.materials[k.0 as usize], k.1 * 2, n / v * 100.0);
+                println!("  {} at {} m: {:.0} % of the area", m.info.materials[k.0 as usize], k.1 * 2, n / v * 100.0);
             }
         }
     }

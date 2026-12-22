@@ -68,7 +68,7 @@ pub struct Keys {
 }
 impl Keys {
     pub fn new() -> Self {
-        let pads = Gilrs::new().map_err(|e| log::warn!("Controller nicht verfügbar: {e}")).ok();
+        let pads = Gilrs::new().map_err(|e| log::warn!("Gamepads are not available: {e}")).ok();
         Self { held: HashSet::new(), buttons: HashSet::new(), taps: 0, mouse: Vec2::ZERO, pads, pad: false, speed: 0.075 }
     }
     pub fn key(&mut self, k: K, down: bool) {

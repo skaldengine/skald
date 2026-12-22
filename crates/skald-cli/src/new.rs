@@ -12,14 +12,14 @@ use std::{f32::consts::TAU, path::Path};
 
 /// Textdateien des Startspiels. `NAME` wird durch den Namen ersetzt.
 const FILES: [(&str, &str); 8] = [
-    ("materials.toml", include_str!("../vorlage/materials.toml")),
-    ("scenes/start.toml", include_str!("../vorlage/start.toml")),
-    ("scripts/start.luau", include_str!("../vorlage/start.luau")),
-    ("characters/wanderer.toml", include_str!("../vorlage/figur.toml")),
-    ("anims/wanderer.toml", include_str!("../vorlage/anims.toml")),
-    ("bots/rundgang.luau", include_str!("../vorlage/rundgang.luau")),
-    ("pictures.toml", include_str!("../vorlage/pictures.toml")),
-    ("game.toml", include_str!("../vorlage/game.toml")),
+    ("materials.toml", include_str!("../template/materials.toml")),
+    ("scenes/start.toml", include_str!("../template/start.toml")),
+    ("scripts/start.luau", include_str!("../template/start.luau")),
+    ("characters/wanderer.toml", include_str!("../template/character.toml")),
+    ("anims/wanderer.toml", include_str!("../template/anims.toml")),
+    ("bots/walk.luau", include_str!("../template/walk.luau")),
+    ("pictures.toml", include_str!("../template/pictures.toml")),
+    ("game.toml", include_str!("../template/game.toml")),
 ];
 
 /// Taugt der Text als Ordner- und Dateiname?
@@ -28,17 +28,17 @@ pub fn name_ok(n: &str) -> bool {
 }
 
 pub fn create(root: &Path, name: &str) -> Result<()> {
-    ensure!(name_ok(name), "'{name}' geht nicht als Name. Erlaubt: Buchstaben a–z, Ziffern, _ und -");
+    ensure!(name_ok(name), "'{name}' cannot be used as a name. Allowed: letters a–z, digits, _ and -");
     let dir = root.join("games").join(name);
-    ensure!(!dir.exists(), "{} gibt es schon, überschreibe nichts", dir.display());
-    println!("Lege {} an …", dir.display());
+    ensure!(!dir.exists(), "{} already exists, nothing was overwritten", dir.display());
+    println!("Creating {} …", dir.display());
     let r = fill(&dir, name);
     if r.is_err() {
         // Halbe Spiele nicht liegen lassen, der Ordner ist von eben
         std::fs::remove_dir_all(&dir).ok();
     }
     r?;
-    println!("Fertig. So geht es weiter:\n  skald --game {name} dev      öffnet das Spiel, jede gespeicherte Datei erscheint sofort\n  skald --game {name} check    prüft alles ohne Grafikkarte\n  games/{name}/scenes/start.toml und scripts/start.luau sind der beste Anfang");
+    println!("Done. Next steps:\n  skald --game {name} play     play it\n  skald --game {name} dev      open it, every saved file appears at once\n  skald --game {name} check    check everything without a graphics card\n  games/{name}/scenes/start.toml and scripts/start.luau are the best places to start");
     Ok(())
 }
 fn fill(dir: &Path, name: &str) -> Result<()> {
@@ -48,11 +48,11 @@ fn fill(dir: &Path, name: &str) -> Result<()> {
     let (a, b) = rayon::join(|| textures(&tex), || models(&dir.join("models")));
     a?;
     b?;
-    save_height(&dir.join("gelaende.hgt"), 481, -120.0, 0.5, height)?;
+    save_height(&dir.join("terrain.hgt"), 481, -120.0, 0.5, height)?;
     for (f, t) in FILES {
         let p = dir.join(f);
         std::fs::create_dir_all(p.parent().unwrap())?;
-        std::fs::write(p, t.replace("\r\n", "\n").replace("TITEL", &title).replace("NAME", name))?;
+        std::fs::write(p, t.replace("\r\n", "\n").replace("TITLE", &title).replace("NAME", name))?;
     }
     Ok(())
 }
@@ -61,8 +61,8 @@ fn fill(dir: &Path, name: &str) -> Result<()> {
 fn textures(dir: &Path) -> Result<()> {
     let v = Vec3::new;
     let all: Vec<(&str, Box<dyn Fn() -> Surface + Sync + Send>)> = vec![
-        ("gras", Box::new(grass)),
-        ("erde", Box::new(move || {
+        ("grass", Box::new(grass)),
+        ("earth", Box::new(move || {
             let t = Tile(3);
             Surface::new(1024, 1.5, 0.06, |p| {
                 let q = t.warp(p, 5, 0.05, 0);
@@ -83,7 +83,7 @@ fn textures(dir: &Path) -> Result<()> {
                 Texel::new(c * (1.0 - 0.4 * wet), h, 0.9 - 0.3 * wet)
             })
         })),
-        ("fels", Box::new(move || {
+        ("rock", Box::new(move || {
             let t = Tile(5);
             Surface::new(1024, 4.0, 0.22, |p| {
                 // Bruchstufen: gequetschte, verzerrte Zellen, Risse nur hier und da
@@ -100,7 +100,7 @@ fn textures(dir: &Path) -> Result<()> {
                 Texel::new(mix(c, v(0.03, 0.026, 0.022), crack * 0.6), h, 0.86 - 0.08 * fine)
             })
         })),
-        ("stein", Box::new(move || {
+        ("stone", Box::new(move || {
             // Behauener Stein: körnig, mit Meißelspuren, Löchern und Flechten
             let t = Tile(7);
             Surface::new(1024, 1.2, 0.016, |p| {
@@ -117,7 +117,7 @@ fn textures(dir: &Path) -> Result<()> {
                 Texel::new(c * (1.0 - 0.6 * pit.max(crack)), h, 0.84 + 0.08 * pit - 0.06 * id)
             })
         })),
-        ("moos", Box::new(move || {
+        ("moss", Box::new(move || {
             let t = Tile(9);
             Surface::new(512, 0.6, 0.03, |p| {
                 let q = t.warp(p, 7, 0.03, 0);
@@ -128,7 +128,7 @@ fn textures(dir: &Path) -> Result<()> {
                 Texel::new(mix(c, v(0.19, 0.17, 0.05), 0.35 * st(0.7, 1.0, id)), h, 0.95)
             })
         })),
-        ("holz", Box::new(move || {
+        ("wood", Box::new(move || {
             // Fasern laufen in v-Richtung, so erwartet es `grain = true`
             let t = Tile(11);
             Surface::new(1024, 0.5, 0.004, |p| {
@@ -140,7 +140,7 @@ fn textures(dir: &Path) -> Result<()> {
                 Texel::new(c * (1.0 - 0.55 * pore), 0.5 + 0.18 * fibre - 0.2 * late - 0.5 * pore, 0.52 + 0.14 * pore + 0.08 * fibre)
             })
         })),
-        ("stoff", Box::new(move || {
+        ("cloth", Box::new(move || {
             // Leinwandbindung
             let t = Tile(13);
             Surface::new(512, 0.16, 0.0016, |p| {
@@ -252,7 +252,7 @@ fn terrain() -> RawMesh {
         let s = t * 2.0 - 1.0;
         120.0 * s * (0.28 + 0.72 * s * s)
     };
-    grid(&mut m, "boden", 340, 340, false, |v, u| {
+    grid(&mut m, "ground", 340, 340, false, |v, u| {
         let (x, z) = (warp(u), warp(v));
         let d = way(x, z) + 0.9 * fbm(x * 0.5, z * 0.5, 4, 11);
         let ring = st(2.7, 2.4, x.hypot(z) + 0.8 * fbm(x * 0.7, z * 0.7, 4, 12));
@@ -264,7 +264,7 @@ fn terrain() -> RawMesh {
 }
 fn mountains() -> RawMesh {
     let mut m = RawMesh::default();
-    grid(&mut m, "berg", 720, 150, true, |a, t| {
+    grid(&mut m, "mountain", 720, 150, true, |a, t| {
         let (r, (s, c)) = (104.0 * (t * 2.2).exp(), (a * TAU).sin_cos());
         let (x, z) = (c * r, s * r);
         let (y, n) = (height(x, z) - 1.6 * st(119.0, 106.0, r), slope(x, z, r * 0.004));
@@ -302,7 +302,7 @@ fn rock(seed: u32, size: Vec3, n: usize) -> RawMesh {
     let r = |k: i32, l: i32| rnd(k, l, seed);
     let planes: Vec<(Vec3, f32)> = (0..15).map(|k| (Vec3::new(r(k, 0) - 0.5, r(k, 1) - 0.5, r(k, 2) - 0.5).normalize_or(Vec3::Y), 0.62 + 0.36 * r(k, 3))).collect();
     let mut m = RawMesh::default();
-    cube(&mut m, "fels", n, |c| {
+    cube(&mut m, "rock", n, |c| {
         let d = (c * Vec3::new(1.0 - c.y * c.y * 0.3, 1.0 - c.z * c.z * 0.3, 1.0 - c.x * c.x * 0.3)).normalize();
         let sum: f32 = planes.iter().map(|(n, k)| (-(k / d.dot(*n).max(0.05)) * 16.0).exp()).sum::<f32>() + (-16.0f32).exp();
         let (a, b) = (fbm3(d * 2.6 + seed as f32, 3, seed), fbm3(d * 9.0, 4, seed + 5));
@@ -330,7 +330,7 @@ fn block(m: &mut RawMesh, mat: &str, half: Vec3, round: f32, n: usize, seed: u32
 fn menhir(seed: u32, half: Vec3) -> RawMesh {
     let mut m = RawMesh::default();
     let r = |k| rnd(k, 3, seed) - 0.5;
-    block(&mut m, "stein", half, 0.14, 56, seed, 1.0, |p| {
+    block(&mut m, "stone", half, 0.14, 56, seed, 1.0, |p| {
         let t = (p.y + half.y) / (2.0 * half.y);
         let w = 1.0 - 0.34 * t * t + 0.10 * (t * 5.0 + r(0) * 6.0).sin() * (1.0 - t);
         let q = Quat::from_rotation_y((t - 0.5) * r(1) * 0.7) * Vec3::new(p.x * w, 0.0, p.z * (1.0 - 0.2 * t));
@@ -356,8 +356,8 @@ fn lathe(m: &mut RawMesh, mat: &str, nu: usize, nv: usize, seed: u32, f: impl Fn
 fn column(seed: u32, broken: Option<f32>) -> RawMesh {
     let mut m = RawMesh::default();
     let top = broken.unwrap_or(3.3);
-    block(&mut m, "stein", Vec3::new(0.52, 0.16, 0.52), 0.05, 26, seed, 1.0, |p| p + Vec3::Y * 0.10);
-    lathe(&mut m, "stein", 180, 90, seed, |a, t| {
+    block(&mut m, "stone", Vec3::new(0.52, 0.16, 0.52), 0.05, 26, seed, 1.0, |p| p + Vec3::Y * 0.10);
+    lathe(&mut m, "stone", 180, 90, seed, |a, t| {
         // Erst außen hinauf, dann oben zur Mitte
         let y = 0.22 + (top - 0.22) * (t / 0.9).min(1.0);
         let foot = 0.10 * st(0.42, 0.36, y) + 0.05 * st(0.52, 0.48, y);
@@ -369,7 +369,7 @@ fn column(seed: u32, broken: Option<f32>) -> RawMesh {
         (r * (1.0 - q), y + edge * st(top - 1.2, top, y) * (1.0 - q * q) + rough)
     });
     if broken.is_none() {
-        block(&mut m, "stein", Vec3::new(0.50, 0.17, 0.50), 0.05, 26, seed + 1, 0.6, |p| {
+        block(&mut m, "stone", Vec3::new(0.50, 0.17, 0.50), 0.05, 26, seed + 1, 0.6, |p| {
             let w = 0.82 + 0.18 * st(-0.17, 0.05, p.y);
             Vec3::new(p.x * w, p.y + 3.42, p.z * w)
         });
@@ -397,7 +397,7 @@ fn blade(m: &mut RawMesh, mat: u32, root: Vec3, lean: Vec3, len: f32, w: f32, to
 }
 fn meadow(seed: u32, flowers: usize) -> RawMesh {
     let mut m = RawMesh::default();
-    let (g, r) = (m.material("halm"), |k: i32, l: i32| rnd(k, l, seed));
+    let (g, r) = (m.material("grass_blade"), |k: i32, l: i32| rnd(k, l, seed));
     for k in 0..330 {
         let (a, d) = (r(k, 0) * TAU, r(k, 1).sqrt());
         let root = Vec3::new(a.cos(), 0.0, a.sin()) * d * 0.95 - Vec3::Y * 0.02;
@@ -411,7 +411,7 @@ fn meadow(seed: u32, flowers: usize) -> RawMesh {
         let (a, d, h) = (r(k, 0) * TAU, r(k, 1).sqrt() * 0.8, 0.14 + 0.12 * r(k, 2));
         let p = Vec3::new(a.cos() * d, 0.0, a.sin() * d);
         blade(&mut m, g, p, Vec3::new(0.05, 0.0, 0.05), h, 0.005, 0.4, 1.0);
-        let (mat, from, top) = (m.material("bluete"), m.vertices.len() as u32, p + Vec3::Y * h);
+        let (mat, from, top) = (m.material("blossom"), m.vertices.len() as u32, p + Vec3::Y * h);
         m.vertices.push(vert(top - Vec3::Y * 0.004, Vec3::Y, [0.7, 0.0, 0.1, 1.0]));
         for i in 0..10 {
             let (s, c) = (i as f32 / 10.0 * TAU).sin_cos();
@@ -427,11 +427,11 @@ fn meadow(seed: u32, flowers: usize) -> RawMesh {
 fn tree(seed: u32, tall: f32) -> RawMesh {
     let mut m = RawMesh::default();
     let r = |k: i32, l: i32| rnd(k, l, seed);
-    lathe(&mut m, "rinde", 20, 40, seed, |a, t| {
+    lathe(&mut m, "bark", 20, 40, seed, |a, t| {
         let root = 0.12 * st(0.09, 0.0, t) * (1.0 + 0.5 * (a * 5.0 + seed as f32).sin());
         ((0.021 * tall * (1.0 - t).powf(0.85) + root).max(0.0) * (t < 1.0) as u32 as f32, t * tall - 0.3)
     });
-    let n = m.material("nadeln");
+    let n = m.material("needles");
     let count = (tall * 17.0) as i32;
     for k in 0..count {
         let t = (k as f32 + r(k, 0)) / count as f32;
@@ -464,7 +464,7 @@ fn tree(seed: u32, tall: f32) -> RawMesh {
 // ---------------------------------------------------------------- Kristall
 fn crystal() -> RawMesh {
     let mut m = RawMesh::default();
-    let mat = m.material("kristall");
+    let mat = m.material("crystal");
     let ring = |y: f32, r: f32, k: i32| {
         let (s, c) = ((k % 6) as f32 / 6.0 * TAU + 0.2).sin_cos();
         Vec3::new(c * r * (1.0 + 0.12 * (k % 2) as f32), y + 0.03 * rnd(k % 6, 0, 3), s * r)
@@ -539,31 +539,31 @@ fn puppet() -> RawMesh {
         m.skin.resize(m.vertices.len(), Skin { joints: [id(bone), 0, 0, 0], weights: [255, 0, 0, 0] });
     };
     let w = Vec2::new;
-    limb(&mut m, "holz", "hips", v(0.0, 0.86, 0.0), v(0.0, 1.06, 0.005), w(0.150, 0.108), -0.12);
-    limb(&mut m, "gelenk", "spine", v(0.0, 1.00, 0.005), v(0.0, 1.22, 0.012), w(0.098, 0.080), 0.0);
-    limb(&mut m, "holz", "chest", v(0.0, 1.13, 0.012), v(0.0, 1.51, 0.022), w(0.163, 0.112), 0.22);
-    limb(&mut m, "gelenk", "neck", v(0.0, 1.45, 0.025), v(0.0, 1.62, 0.010), w(0.044, 0.044), 0.0);
-    limb(&mut m, "holz", "head", v(0.0, 1.565, -0.012), v(0.0, 1.815, 0.012), w(0.082, 0.098), 0.18);
+    limb(&mut m, "wood", "hips", v(0.0, 0.86, 0.0), v(0.0, 1.06, 0.005), w(0.150, 0.108), -0.12);
+    limb(&mut m, "joint", "spine", v(0.0, 1.00, 0.005), v(0.0, 1.22, 0.012), w(0.098, 0.080), 0.0);
+    limb(&mut m, "wood", "chest", v(0.0, 1.13, 0.012), v(0.0, 1.51, 0.022), w(0.163, 0.112), 0.22);
+    limb(&mut m, "joint", "neck", v(0.0, 1.45, 0.025), v(0.0, 1.62, 0.010), w(0.044, 0.044), 0.0);
+    limb(&mut m, "wood", "head", v(0.0, 1.565, -0.012), v(0.0, 1.815, 0.012), w(0.082, 0.098), 0.18);
     for (s, x) in [("l", -1.0), ("r", 1.0)] {
         let q = v(x, 1.0, 1.0);
         let mut part = |mat: &str, bone: &str, a: Vec3, b: Vec3, wide: Vec2, bulge: f32| limb(&mut m, mat, &format!("{bone}_{s}"), a * q, b * q, wide, bulge);
-        part("gelenk", "arm", sh - d * 0.055, sh + d * 0.055, w(0.056, 0.056), 0.0);
-        part("holz", "arm", sh + d * 0.03, el - d * 0.018, w(0.047, 0.050), -0.12);
-        part("gelenk", "fore", el - d * 0.036, el + d * 0.036, w(0.036, 0.036), 0.0);
-        part("holz", "fore", el + d * 0.016, wrist - d * 0.010, w(0.039, 0.043), -0.22);
-        part("gelenk", "hand", wrist - d * 0.024, wrist + d * 0.024, w(0.024, 0.024), 0.0);
-        part("holz", "hand", wrist + d * 0.004, wrist + d * 0.105, w(0.024, 0.041), 0.05);
-        part("holz", "fingers", wrist + d * 0.085, wrist + d * 0.185, w(0.017, 0.036), -0.2);
-        part("gelenk", "leg", hip + Vec3::Y * 0.065, hip - Vec3::Y * 0.065, w(0.066, 0.066), 0.0);
-        part("holz", "leg", hip - Vec3::Y * 0.03, knee + Vec3::Y * 0.020, w(0.076, 0.080), -0.20);
-        part("gelenk", "shin", knee + Vec3::Y * 0.048, knee - Vec3::Y * 0.048, w(0.048, 0.048), 0.0);
-        part("holz", "shin", knee - Vec3::Y * 0.020, foot + Vec3::Y * 0.022, w(0.050, 0.056), -0.22);
-        part("gelenk", "foot", foot + Vec3::Y * 0.034, foot - Vec3::Y * 0.034, w(0.034, 0.034), 0.0);
-        part("holz", "foot", v(0.106, 0.042, 0.085), v(0.110, 0.034, -0.135), w(0.037, 0.045), 0.1);
-        part("holz", "toe", v(0.110, 0.030, -0.095), v(0.112, 0.028, -0.185), w(0.026, 0.041), 0.0);
+        part("joint", "arm", sh - d * 0.055, sh + d * 0.055, w(0.056, 0.056), 0.0);
+        part("wood", "arm", sh + d * 0.03, el - d * 0.018, w(0.047, 0.050), -0.12);
+        part("joint", "fore", el - d * 0.036, el + d * 0.036, w(0.036, 0.036), 0.0);
+        part("wood", "fore", el + d * 0.016, wrist - d * 0.010, w(0.039, 0.043), -0.22);
+        part("joint", "hand", wrist - d * 0.024, wrist + d * 0.024, w(0.024, 0.024), 0.0);
+        part("wood", "hand", wrist + d * 0.004, wrist + d * 0.105, w(0.024, 0.041), 0.05);
+        part("wood", "fingers", wrist + d * 0.085, wrist + d * 0.185, w(0.017, 0.036), -0.2);
+        part("joint", "leg", hip + Vec3::Y * 0.065, hip - Vec3::Y * 0.065, w(0.066, 0.066), 0.0);
+        part("wood", "leg", hip - Vec3::Y * 0.03, knee + Vec3::Y * 0.020, w(0.076, 0.080), -0.20);
+        part("joint", "shin", knee + Vec3::Y * 0.048, knee - Vec3::Y * 0.048, w(0.048, 0.048), 0.0);
+        part("wood", "shin", knee - Vec3::Y * 0.020, foot + Vec3::Y * 0.022, w(0.050, 0.056), -0.22);
+        part("joint", "foot", foot + Vec3::Y * 0.034, foot - Vec3::Y * 0.034, w(0.034, 0.034), 0.0);
+        part("wood", "foot", v(0.106, 0.042, 0.085), v(0.110, 0.034, -0.135), w(0.037, 0.045), 0.1);
+        part("wood", "toe", v(0.110, 0.030, -0.095), v(0.112, 0.028, -0.185), w(0.026, 0.041), 0.0);
     }
     // Kragen, danach der Umhang
-    let from = grid(&mut m, "umhang", 48, 14, true, |u, t| {
+    let from = grid(&mut m, "cloak", 48, 14, true, |u, t| {
         let ((s, c), (b, a)) = ((u * TAU).sin_cos(), (t * TAU).sin_cos());
         let r = 0.034 + 0.006 * (u * TAU * 5.0).sin();
         let p = v(c * (0.112 + r * a), 1.490 + 0.012 * (u * TAU * 3.0).cos() + 0.020 * s + r * b * 0.9, 0.020 + s * (0.090 + r * a));
@@ -572,7 +572,7 @@ fn puppet() -> RawMesh {
     close(&mut m, from);
     m.skin.resize(m.vertices.len(), Skin { joints: [id("chest"), 0, 0, 0], weights: [255, 0, 0, 0] });
     let (nu, nv) = (72, 90);
-    let from = grid(&mut m, "umhang", nu, nv, false, |u, t| vert(cape(u, t), Vec3::Z, [1.0, 0.0, 0.5 - 0.25 * t, 0.0]));
+    let from = grid(&mut m, "cloak", nu, nv, false, |u, t| vert(cape(u, t), Vec3::Z, [1.0, 0.0, 0.5 - 0.25 * t, 0.0]));
     // Außen ist hinten: Dreiecke so drehen, dass die Normale vom Rücken weg zeigt
     m.smooth(from);
     if unpack_normal(m.vertices[from + (nv / 2) * (nu + 1) + nu / 2].normal).z < 0.0 {
@@ -602,32 +602,32 @@ type Make = Box<dyn Fn() -> RawMesh + Sync + Send>;
 fn models(dir: &Path) -> Result<()> {
     let v = Vec3::new;
     let all: Vec<(&str, Make)> = vec![
-        ("gelaende", Box::new(terrain)),
-        ("berge", Box::new(mountains)),
-        ("fels0", Box::new(move || rock(3, v(0.95, 0.70, 0.80), 44))),
-        ("fels1", Box::new(move || rock(8, v(0.70, 0.62, 0.95), 44))),
-        ("fels2", Box::new(move || rock(14, v(1.10, 0.52, 0.85), 44))),
+        ("terrain", Box::new(terrain)),
+        ("mountains", Box::new(mountains)),
+        ("rock0", Box::new(move || rock(3, v(0.95, 0.70, 0.80), 44))),
+        ("rock1", Box::new(move || rock(8, v(0.70, 0.62, 0.95), 44))),
+        ("rock2", Box::new(move || rock(14, v(1.10, 0.52, 0.85), 44))),
         ("menhir0", Box::new(move || menhir(1, v(0.56, 1.45, 0.32)))),
         ("menhir1", Box::new(move || menhir(5, v(0.46, 1.62, 0.36)))),
         ("menhir2", Box::new(move || menhir(9, v(0.68, 1.22, 0.30)))),
-        ("saeule", Box::new(|| column(2, None))),
-        ("saeule_kaputt", Box::new(|| column(6, Some(1.7)))),
-        ("balken", Box::new(move || {
+        ("column", Box::new(|| column(2, None))),
+        ("column_broken", Box::new(|| column(6, Some(1.7)))),
+        ("lintel", Box::new(move || {
             let mut m = RawMesh::default();
-            block(&mut m, "stein", v(2.05, 0.24, 0.42), 0.06, 60, 4, 0.8, |p| p + Vec3::Y * 0.24);
+            block(&mut m, "stone", v(2.05, 0.24, 0.42), 0.06, 60, 4, 0.8, |p| p + Vec3::Y * 0.24);
             m
         })),
-        ("sockel", Box::new(move || {
+        ("pedestal", Box::new(move || {
             let mut m = RawMesh::default();
-            block(&mut m, "stein", v(0.85, 0.15, 0.85), 0.05, 34, 21, 1.0, |p| p + Vec3::Y * 0.08);
-            block(&mut m, "stein", v(0.40, 0.42, 0.40), 0.05, 34, 22, 0.7, |p| v(p.x * (1.0 - 0.22 * p.y), p.y + 0.60, p.z * (1.0 - 0.22 * p.y)));
+            block(&mut m, "stone", v(0.85, 0.15, 0.85), 0.05, 34, 21, 1.0, |p| p + Vec3::Y * 0.08);
+            block(&mut m, "stone", v(0.40, 0.42, 0.40), 0.05, 34, 22, 0.7, |p| v(p.x * (1.0 - 0.22 * p.y), p.y + 0.60, p.z * (1.0 - 0.22 * p.y)));
             m
         })),
-        ("kristall", Box::new(crystal)),
-        ("wiese0", Box::new(|| meadow(2, 0))),
-        ("wiese1", Box::new(|| meadow(5, 9))),
-        ("baum0", Box::new(|| tree(1, 9.5))),
-        ("baum1", Box::new(|| tree(4, 7.0))),
+        ("crystal", Box::new(crystal)),
+        ("meadow0", Box::new(|| meadow(2, 0))),
+        ("meadow1", Box::new(|| meadow(5, 9))),
+        ("tree0", Box::new(|| tree(1, 9.5))),
+        ("tree1", Box::new(|| tree(4, 7.0))),
         ("wanderer", Box::new(puppet)),
     ];
     all.par_iter().try_for_each(|(n, f)| f().save(&dir.join(format!("{n}.skraw"))))

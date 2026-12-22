@@ -151,7 +151,7 @@ impl App {
             None => {}
             Some(State::Loading { job, ready, error, screen, shown, fade }) => {
                 if job.as_ref().is_some_and(|j| j.is_finished()) {
-                    match job.take().unwrap().join().unwrap_or_else(|_| Err(anyhow::anyhow!("Laden abgestürzt"))) {
+                    match job.take().unwrap().join().unwrap_or_else(|_| Err(anyhow::anyhow!("Loading crashed"))) {
                         Ok(r) => *ready = Some(r),
                         Err(e) if self.o.dev => {
                             log::error!("{e:#}");
@@ -169,7 +169,7 @@ impl App {
                 let leaving = ready.is_some() && *shown > 0.985;
                 *fade = (*fade + if leaving { -dt / 0.45 } else { dt / 0.5 }).clamp(0.0, 1.0);
                 if !hidden {
-                    self.stale |= screen.draw(gpu, swap, *shown, *fade, if ready.is_some() { "Bereit" } else { STAGES[s] }, error.as_deref())?;
+                    self.stale |= screen.draw(gpu, swap, *shown, *fade, if ready.is_some() { "Ready" } else { STAGES[s] }, error.as_deref())?;
                 }
                 if leaving && *fade <= 0.0 {
                     let (a, r) = ready.take().unwrap();
@@ -330,7 +330,7 @@ impl Screen {
         if self.size != size {
             self.size = size;
             self.back = backdrop(size[0], size[1]);
-            if let Some(o) = self.img.replace(gpu.image(&ImageDesc::d2("ladebild", vk::Format::R8G8B8A8_UNORM, size[0], size[1]))?) {
+            if let Some(o) = self.img.replace(gpu.image(&ImageDesc::d2("loading screen", vk::Format::R8G8B8A8_UNORM, size[0], size[1]))?) {
                 gpu.destroy_image(o);
             }
         }

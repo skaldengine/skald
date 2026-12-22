@@ -529,7 +529,7 @@ impl Renderer {
     }
 
     fn record(&mut self, cmd: &mut Cmd, v: &View) -> Result<()> {
-        let t = self.t.as_ref().context("keine Bildziele")?;
+        let t = self.t.as_ref().context("there are no render targets")?;
         let (cur, old) = ((self.n & 1) as usize, 1 - (self.n & 1) as usize);
         let fi = (self.n % FRAMES as u64) as usize;
         {
@@ -698,7 +698,7 @@ impl Renderer {
         let p_skin = p.skin;
 
         // ---- Schneespuren und Himmel
-        cmd.scope("spuren+himmel", |cmd| {
+        cmd.scope("tracks+sky", |cmd| {
             let stamps: Vec<Stamp> = if v.stamps.is_empty() { vec![Stamp::zeroed()] } else { v.stamps.clone() };
             cmd.sampled(&[&self.trail[old]]).storage(&[&self.trail[cur]]);
             let far = if self.trail_fresh { [9.0, 9.0] } else { shift.to_array() };
@@ -715,7 +715,7 @@ impl Renderer {
         self.trail_fresh = false;
 
         // ---- Figuren verformen, Raytracing-Welt aktualisieren
-        cmd.scope("figuren+welt", |cmd| {
+        cmd.scope("characters+world", |cmd| {
             for (&s, p) in &skins {
                 let k = &self.res.skinned[s as usize];
                 let m = &self.res.meshes[k.mesh as usize];
@@ -801,7 +801,7 @@ impl Renderer {
             let z = clear.then_some([0.0; 4]);
             [&t.albedo, &t.normal[cur], &t.material, &t.motion, &t.emissive].map(|img| Attach { img, clear: z })
         };
-        cmd.scope("auswahl", |cmd| {
+        cmd.scope("select", |cmd| {
             cmd.sampled(&[hz]);
             cmd.dispatch(pl.get(p.reset), &gp(0), [1, 1, 1]);
             cmd.barrier();
@@ -810,13 +810,13 @@ impl Renderer {
             cmd.dispatch_indirect(pl.get(p.cull_clust), &gp(0), &self.lists, 0);
             cmd.barrier();
         });
-        cmd.scope("geometrie", |cmd| {
+        cmd.scope("geometry", |cmd| {
             cmd.render(&gbuf(true), Some(Attach { img: &t.depth[cur], clear: Some([0.0; 4]) }), |c| {
                 c.bind(pl.get(p.geo), &gp(0));
                 c.mesh_tasks_indirect(&self.lists, 24);
             });
         });
-        cmd.scope("nachprüfung", |cmd| {
+        cmd.scope("recheck", |cmd| {
             pyramid(cmd, pl.get(p.hzb), &t.depth[cur], hz);
             cmd.sampled(&[hz]);
             cmd.dispatch_indirect(pl.get(p.cull_again), &gp(1), &self.lists, 12);
@@ -831,7 +831,7 @@ impl Renderer {
 
         // ---- Licht
         let g = [&t.depth[cur], &t.albedo, &t.normal[cur], &t.material, &t.motion, &t.emissive, &t.depth[old], &t.normal[old], &t.hdr[old]];
-        cmd.scope("licht (rt)", |cmd| {
+        cmd.scope("light (rt)", |cmd| {
             cmd.sampled(&g).storage(&t.noisy.each_ref());
             let q = ids(f, &[t.depth[cur].tex, t.normal[cur].tex, t.material.tex, t.motion.tex, t.hdr[old].tex, t.depth[old].tex, t.noisy[0].rw[0], t.noisy[1].rw[0], t.noisy[2].rw[0], self.quality.gi as u32]);
             cmd.dispatch_px(pl.get(p.lighting), &q, w, h);
@@ -846,7 +846,7 @@ impl Renderer {
                 ],
             )
         };
-        cmd.scope("entrauschen", |cmd| {
+        cmd.scope("denoise", |cmd| {
             cmd.sampled(&t.noisy.each_ref()).sampled(&t.hist[old].each_ref()).sampled(&[&t.len[old]]);
             cmd.storage(&t.work[0].each_ref()).storage(&[&t.len[cur]]);
             cmd.dispatch_px(pl.get(p.temporal), &dn(&t.noisy, &t.hist[old], &t.len[old], &t.work[0], &t.len[cur], 0), w, h);
@@ -868,17 +868,17 @@ impl Renderer {
                 ],
             )
         };
-        cmd.scope("nebel", |cmd| {
+        cmd.scope("fog", |cmd| {
             cmd.sampled(&[&self.fog[old]]).storage(&[&self.fog[cur]]);
             cmd.dispatch(pl.get(p.fog_light), &comp(0, self.fog[old].tex, self.fog[cur].rw[0]), FOG.map(|v| v.div_ceil(4)));
             cmd.sampled(&[&self.fog[cur]]).storage(&[&self.fog[2]]);
             cmd.dispatch_px(pl.get(p.fog_sum), &comp(0, self.fog[cur].tex, self.fog[2].rw[0]), FOG[0], FOG[1]);
         });
-        cmd.scope("zusammenführen", |cmd| {
+        cmd.scope("composite", |cmd| {
             cmd.sampled(&lit.each_ref()).sampled(&[&self.fog[2]]).storage(&[&t.hdr[cur]]);
             cmd.dispatch_px(pl.get(p.composite), &comp(t.hdr[cur].rw[0], 0, 0), w, h);
         });
-        cmd.scope("partikel", |cmd| {
+        cmd.scope("particles", |cmd| {
             let flakes = 14000;
             let parts: Vec<Particle> = if v.particles.is_empty() { vec![Particle::zeroed()] } else { v.particles.clone() };
             let pp = PartPush { f, p: cmd.data(&parts), depth: t.depth[cur].tex, count: 0 };
@@ -897,11 +897,11 @@ impl Renderer {
         // ---- Hochskalieren und Nachbearbeitung in voller Auflösung
         let [ow, oh] = t.out;
         let osz = [ow as f32, oh as f32];
-        cmd.scope("hochskalieren", |cmd| {
+        cmd.scope("upscale", |cmd| {
             cmd.sampled(&[&t.hdr[cur], &t.taa[old]]).storage(&[&t.taa[cur]]);
             cmd.dispatch_px(pl.get(p.taa), &ids(f, &[t.hdr[cur].tex, t.depth[cur].tex, t.motion.tex, t.taa[old].tex, t.taa[cur].rw[0]]), ow, oh);
         });
-        cmd.scope("nachbearbeitung", |cmd| {
+        cmd.scope("post", |cmd| {
             let post = |src: &Image, dst: Option<&Image>, aux: u32, amount: f32, mode: u32| {
                 let d = dst.unwrap_or(src);
                 PostPush { f, src: src.tex, dst: dst.map_or(0, |d| d.rw[0]), aux, depth: t.depth[cur].tex, size: [d.w() as f32, d.h() as f32], src_size: [src.w() as f32, src.h() as f32], amount, mode, expo: self.expo.addr }
@@ -985,7 +985,7 @@ impl Renderer {
         for w in &all {
             let n = verts(w, more);
             if at + n as u64 * 32 > limit {
-                log::warn!("zu viele Figuren auf einmal: höchstens {} Mio. Ecken passen in den Speicher", crate::res::POOL / 1_000_000);
+                log::warn!("too many characters at once: at most {} million vertices fit into memory", crate::res::POOL / 1_000_000);
             }
             out.insert(w.s, Skin { at: if at + n as u64 * 32 > limit { 0 } else { at }, count: n, error: w.error * more, near: w.near, build: w.build, seen: w.seen });
             at = (at + n as u64 * 32).next_multiple_of(256);
@@ -1001,7 +1001,7 @@ impl Renderer {
 
     /// Letztes Bild als RGBA8 lesen.
     pub fn capture(&self) -> Result<(u32, u32, Vec<u8>)> {
-        let t = self.t.as_ref().context("noch kein Bild gerendert")?;
+        let t = self.t.as_ref().context("no frame has been rendered yet")?;
         let size = t.out[0] as u64 * t.out[1] as u64 * 4;
         let b = self.gpu.buffer("capture", size, gpu_location_readback())?;
         let cmd = self.gpu.begin()?;

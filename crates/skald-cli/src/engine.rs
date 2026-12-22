@@ -46,10 +46,10 @@ impl Engine {
         let models = a.all_models()?;
         a.ready(&models)?;
         let mut r = boot::renderer(gpu, root)?;
-        log::info!("{} Shader bereit nach {:.1} s", r.pipelines.count(), t.elapsed().as_secs_f32());
+        log::info!("{} shaders ready after {:.1} s", r.pipelines.count(), t.elapsed().as_secs_f32());
         a.upload(&mut r, &models)?;
         let (used, total) = gpu.memory();
-        log::info!("Geladen nach {:.1} s, Grafikspeicher {} von {} MB", t.elapsed().as_secs_f32(), used >> 20, total >> 20);
+        log::info!("Loaded after {:.1} s, graphics memory {} of {} MB", t.elapsed().as_secs_f32(), used >> 20, total >> 20);
         Ok((a, r))
     }
     pub fn new(gpu: Arc<Gpu>, a: Assets, r: Renderer, scene: Option<&str>, size: [u32; 2], store: serde_json::Map<String, serde_json::Value>) -> Result<Self> {
@@ -146,7 +146,7 @@ impl Img {
             std::fs::create_dir_all(d)?;
         }
         let rgb: Vec<u8> = self.px.chunks_exact(4).flat_map(|c| [c[0], c[1], c[2]]).collect();
-        image::save_buffer(p, &rgb, self.w, self.h, image::ExtendedColorType::Rgb8).with_context(|| format!("{} speichern", p.display()))
+        image::save_buffer(p, &rgb, self.w, self.h, image::ExtendedColorType::Rgb8).with_context(|| format!("could not write {}", p.display()))
     }
     pub fn load(p: &Path) -> Result<Self> {
         let i = image::open(p).with_context(|| format!("{}", p.display()))?.to_rgba8();

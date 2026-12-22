@@ -1,9 +1,0 @@
-# Spielfigur. Gehen und Rennen rechnet die Engine aus der Geschwindigkeit, dafür braucht es keine Animation.
-model = "wanderer"
-anims = "wanderer"          # anims/wanderer.toml
-idle = "stand"
-radius = 0.30
-height = 1.8
-weight = 80
-accel = 18
-print = [0, 0, 0]           # Fußspuren (Länge, Breite, Tiefe), z. B. [0.15, 0.06, 0.05] auf Schnee

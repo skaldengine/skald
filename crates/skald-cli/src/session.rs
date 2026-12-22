@@ -10,7 +10,7 @@ use std::{
 };
 
 /// Abschnitte beim Laden, passend zu `LOAD`
-pub const STAGES: [&str; 5] = ["Grafikkarte", "Shader vorbereiten", "Texturen laden", "Modelle laden", "Welt aufbauen"];
+pub const STAGES: [&str; 5] = ["Graphics card", "Preparing shaders", "Loading textures", "Loading models", "Building the world"];
 
 /// Messwerte der letzten Bilder
 #[derive(Default)]
@@ -142,7 +142,7 @@ impl Session {
         } else {
             return;
         };
-        log::info!("Auflösung {:.0} % → {:.0} % (GPU {g:.1} ms, Ziel {b:.1} ms, Bildabstand {real:.1} ms)", now * 100.0, next * 100.0);
+        log::info!("Resolution {:.0} % → {:.0} % (GPU {g:.1} ms, target {b:.1} ms, frame interval {real:.1} ms)", now * 100.0, next * 100.0);
         self.e.r.quality.scale = next;
         self.calm = 0;
     }
@@ -161,7 +161,7 @@ impl Session {
             std::fs::rename(tmp, p)
         });
         if let Err(e) = r {
-            log::warn!("Spielstand nicht gespeichert: {e}");
+            log::warn!("The save file could not be written: {e}");
         }
     }
     pub fn load_store(p: &std::path::Path) -> serde_json::Map<String, serde_json::Value> {
@@ -182,8 +182,8 @@ impl Session {
         const W: [f32; 4] = [0.92, 0.95, 1.0, 1.0];
         if self.overlay > 0 {
             let col = if m[2] > budget { [1.0, 0.45, 0.3, 1.0] } else { [0.55, 1.0, 0.65, 1.0] };
-            line(24.0, 42.0, &format!("{:.0} BILDER/S   GPU {:.1} MS   CPU {:.1} MS", 1000.0 / m[0].max(0.1), m[2], m[1]), col, 18.0);
-            line(24.0, 70.0, &format!("{}×{} → {}×{}   {:.1} VON {:.1} GB", size[0], size[1], self.e.size[0], self.e.size[1], used as f32 / 1e9, total as f32 / 1e9), W, 14.0);
+            line(24.0, 42.0, &format!("{:.0} FRAMES/S   GPU {:.1} MS   CPU {:.1} MS", 1000.0 / m[0].max(0.1), m[2], m[1]), col, 18.0);
+            line(24.0, 70.0, &format!("{}×{} → {}×{}   {:.1} OF {:.1} GB", size[0], size[1], self.e.size[0], self.e.size[1], used as f32 / 1e9, total as f32 / 1e9), W, 14.0);
             if self.overlay > 1 {
                 let mut t: Vec<_> = tm.iter().filter(|x| x.1 > 0.15).collect();
                 t.sort_by(|a, b| b.1.total_cmp(&a.1));
@@ -193,13 +193,13 @@ impl Session {
             }
         }
         if self.paused {
-            line(24.0, 1050.0, "PAUSE", [1.0, 0.8, 0.4, 1.0], 18.0);
+            line(24.0, 1050.0, "PAUSED", [1.0, 0.8, 0.4, 1.0], 18.0);
         }
         if let Some(e) = self.error.as_ref().or(self.banner.as_ref()) {
             let rows: Vec<String> = e.lines().flat_map(|l| ui_wrap(l, 110)).take(14).collect();
             let h = 70.0 + rows.len() as f32 * 28.0;
             ui.rect(60.0, 120.0, 1400.0, h, [0.16, 0.02, 0.02, 0.92], 12.0, 0.0);
-            ui.text(90.0, 162.0, if self.error.is_some() { "FEHLER IM SKRIPT, SPIEL STEHT" } else { "FEHLER IN EINER DATEI, LETZTER STAND LÄUFT WEITER" }, Text { size: 20.0, color: [1.0, 0.5, 0.4, 1.0], spacing: 2.0, ..Default::default() });
+            ui.text(90.0, 162.0, if self.error.is_some() { "SCRIPT ERROR, THE GAME IS STOPPED" } else { "ERROR IN A FILE, THE LAST WORKING STATE KEEPS RUNNING" }, Text { size: 20.0, color: [1.0, 0.5, 0.4, 1.0], spacing: 2.0, ..Default::default() });
             for (i, r) in rows.iter().enumerate() {
                 ui.text(90.0, 198.0 + i as f32 * 28.0, r, Text { size: 15.0, ..Default::default() });
             }

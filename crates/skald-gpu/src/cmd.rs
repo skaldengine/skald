@@ -100,7 +100,7 @@ impl Cmd {
         let b: &[u8] = bytemuck::cast_slice(d);
         let size = (b.len() as u64).next_multiple_of(64);
         let at = self.gpu.ring_pos.fetch_add(size, Ordering::Relaxed);
-        assert!(at + size <= self.ring.2, "Frame-Speicher voll");
+        assert!(at + size <= self.ring.2, "the memory for one frame is full");
         unsafe { std::ptr::copy_nonoverlapping(b.as_ptr(), self.ring.1.add(at as usize), b.len()) };
         self.ring.0 + at
     }

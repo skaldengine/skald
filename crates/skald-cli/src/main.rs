@@ -34,12 +34,12 @@ use {
 
 #[cfg(feature = "dev")]
 #[derive(Parser)]
-#[command(name = "skald", version, about = "Skald: Spiele-Engine für Story-Spiele, komplett aus Text steuerbar", after_help = "Befehle an den laufenden Dev-Modus (look, change, variants, set, query, eval, state, perf, press, step, strip, rewind, …): skald docs befehle")]
+#[command(name = "skald", version, about = "Skald: a game engine for story games, controlled entirely through text", after_help = "Commands for the running dev mode (look, change, variants, set, query, eval, state, perf, press, step, strip, rewind, …): skald docs commands")]
 struct Cli {
-    /// Spiel aus games/<name>
+    /// Game in games/<name>
     #[arg(long, global = true, default_value = "winterwacht")]
     game: String,
-    /// Vulkan-Prüfschicht einschalten (langsam, findet Fehler im Renderer)
+    /// Turn on the Vulkan validation layer (slow, finds mistakes in the renderer)
     #[arg(long)]
     validate: bool,
     #[command(subcommand)]
@@ -48,43 +48,48 @@ struct Cli {
 #[cfg(feature = "dev")]
 #[derive(Subcommand)]
 enum Cmd {
-    /// Neues Spiel in games/<name> anlegen: spielbar, mit Gelände, Figur, Licht und Skript
+    /// Create a new game in games/<name>: playable, with terrain, a character, light and a script
     New { name: String },
-    /// glTF-Modell (.glb, .gltf) mit Materialien, Texturen und Skelett in ein Spiel holen
+    /// Bring a glTF model (.glb, .gltf) with materials, textures and skeleton into a game
     Import(import::Opts),
-    /// Spielen, wie es Spieler sehen
+    /// Play the game as players see it
     Play(Win),
-    /// Entwickeln: jede gespeicherte Datei erscheint sofort im laufenden Spiel
+    /// Develop: every saved file appears in the running game at once
     Dev {
         #[command(flatten)]
         win: Win,
-        /// Ohne Fenster: rechnet nur auf Befehl
+        /// Without a window: works only when a command arrives
         #[arg(long)]
         headless: bool,
     },
-    /// Bild ohne Fenster rendern, ohne laufenden Dev-Modus
+    /// Render a picture without a window and without a running dev mode
     Shot(Shot),
-    /// Film ohne Fenster rendern: jedes Bild in voller Güte, gleichmäßig in der Zeit
+    /// Render a film without a window: every frame in full quality, evenly spaced in time
     Film(film::Film),
-    /// Alle Dateien prüfen, ohne Grafikkarte
+    /// Check all files, no graphics card needed
     Check,
-    /// Testspieler aus bots/ durchspielen lassen
-    Test { bot: Option<String> },
-    /// Feste Ansichten aus pictures.toml mit den gespeicherten Bildern vergleichen
+    /// Let the bots in bots/ play the game, no graphics card needed
+    Test {
+        /// Only this bot
+        bot: Option<String>,
+    },
+    /// Compare the fixed views in pictures.toml with the stored pictures
     Compare {
+        /// Only this picture
         name: Option<String>,
-        /// Jetzige Bilder als richtig übernehmen
+        /// Accept the current pictures as correct
         #[arg(long)]
         accept: bool,
     },
-    /// Fertiges Spiel nach dist/ bauen
+    /// Build the finished game into dist/
     Build {
+        /// Output folder, default dist/<title>
         #[arg(long)]
         out: Option<PathBuf>,
     },
-    /// Anleitung lesen: start, skripte, formate, grafik, befehle
-    Docs { topic: Option<String> },
-    /// Werkzeuge für Agenten über das Model Context Protocol
+    /// Read the reference. Without a topic: getting-started. 'skald docs topics' lists all, other words are searched for
+    Docs { topic: Vec<String> },
+    /// Tools for agents over the Model Context Protocol
     Mcp,
     #[command(external_subcommand)]
     Live(Vec<String>),
@@ -92,66 +97,77 @@ enum Cmd {
 #[cfg(feature = "dev")]
 #[derive(clap::Args)]
 struct Win {
+    /// Scene, default is the start scene of the game
     #[arg(long)]
     scene: Option<String>,
+    /// Full screen instead of a window
     #[arg(long)]
     fullscreen: bool,
+    /// Size of the picture in pixels
     #[arg(long, default_value = "1920x1080", value_parser = size)]
     size: [u32; 2],
-    /// Bildrate nicht an den Bildschirm binden
+    /// Do not bind the frame rate to the screen
     #[arg(long)]
     no_vsync: bool,
 }
 #[cfg(feature = "dev")]
 #[derive(clap::Args)]
 struct Shot {
+    /// Scene, default is the start scene of the game
     #[arg(long)]
     scene: Option<String>,
-    /// Kameraposition x,y,z
+    /// Camera position x,y,z
     #[arg(long, value_parser = vec3, allow_hyphen_values = true)]
     cam: Option<Vec3>,
+    /// Point to look at x,y,z
     #[arg(long, value_parser = vec3, allow_hyphen_values = true)]
     target: Option<Vec3>,
+    /// Field of view in degrees
     #[arg(long)]
     fov: Option<f32>,
+    /// Size of the picture in pixels
     #[arg(long, default_value = "1920x1080", value_parser = size)]
     size: [u32; 2],
-    /// Bilder vor der Aufnahme, damit Licht und Kantenglättung einschwingen
+    /// Frames before the picture, so that light and anti-aliasing settle
     #[arg(long, default_value_t = 48)]
     frames: u32,
-    /// Spielzeit in Sekunden vor der Aufnahme
+    /// Seconds of game time before the picture
     #[arg(long, default_value_t = 0.0)]
     at: f32,
+    /// Debug view 1 to 7, as in look
     #[arg(long, default_value_t = 0)]
     debug: u32,
+    /// Internal resolution relative to the output
     #[arg(long)]
     scale: Option<f32>,
-    /// Luau vor dem ersten Bild ausführen, z. B. 'world:find("held"):play("hieb1")'
+    /// Luau to run before the first frame, for example 'world:find("held"):play("hieb1")'
     #[arg(long)]
     eval: Vec<String>,
-    /// Mehrere Zeitpunkte als Bilderbogen, z. B. 0.1,0.2,0.3
+    /// Several moments on one sheet, for example 0.1,0.2,0.3
     #[arg(long, value_delimiter = ',')]
     strip: Vec<f32>,
+    /// Columns of the sheet
     #[arg(long, default_value_t = 4)]
     cols: u32,
-    /// Bilder im Bogen um diesen Faktor verkleinern
+    /// Reduce the pictures on the sheet by this factor
     #[arg(long, default_value_t = 2)]
     shrink: u32,
-    /// Grafikspeicher nach Namen auflisten
+    /// List graphics memory by name
     #[arg(long)]
     memory: bool,
+    /// Output file
     #[arg(short, long, default_value = "cache/shot.png")]
     out: PathBuf,
 }
 #[cfg(feature = "dev")]
 fn vec3(s: &str) -> Result<Vec3, String> {
-    let v: Vec<f32> = s.split(',').map(|x| x.trim().parse().map_err(|_| format!("'{s}': erwartet x,y,z"))).collect::<Result<_, _>>()?;
-    <[f32; 3]>::try_from(v).map(Vec3::from).map_err(|_| format!("'{s}': erwartet drei Zahlen x,y,z"))
+    let v: Vec<f32> = s.split(',').map(|x| x.trim().parse().map_err(|_| format!("'{s}': expected x,y,z"))).collect::<Result<_, _>>()?;
+    <[f32; 3]>::try_from(v).map(Vec3::from).map_err(|_| format!("'{s}': expected three numbers x,y,z"))
 }
 #[cfg(feature = "dev")]
 fn size(s: &str) -> Result<[u32; 2], String> {
-    let (a, b) = s.split_once('x').ok_or("erwartet BreitexHöhe, z. B. 1920x1080")?;
-    Ok([a.parse().map_err(|_| "ungültige Breite")?, b.parse().map_err(|_| "ungültige Höhe")?])
+    let (a, b) = s.split_once('x').ok_or("expected WIDTHxHEIGHT, for example 1920x1080")?;
+    Ok([a.parse().map_err(|_| "invalid width")?, b.parse().map_err(|_| "invalid height")?])
 }
 
 struct Log(Instant);
@@ -184,14 +200,14 @@ fn show(e: &str) {
         fn MessageBoxW(h: *const u8, text: *const u16, title: *const u16, kind: u32) -> i32;
     }
     let w = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
-    unsafe { MessageBoxW(std::ptr::null(), w(e).as_ptr(), w("Das Spiel konnte nicht starten").as_ptr(), 0x10) };
+    unsafe { MessageBoxW(std::ptr::null(), w(e).as_ptr(), w("The game could not start").as_ptr(), 0x10) };
 }
 
 fn main() {
     log::set_boxed_logger(Box::new(Log(Instant::now()))).ok();
     log::set_max_level(log::LevelFilter::Info);
     if let Err(e) = run() {
-        eprintln!("Fehler: {e:#}");
+        eprintln!("Error: {e:#}");
         #[cfg(all(not(feature = "dev"), windows))]
         show(&format!("{e:#}"));
         std::process::exit(1);
@@ -202,7 +218,7 @@ fn main() {
 fn run() -> Result<()> {
     let c = Cli::parse();
     if let Cmd::Docs { topic } = &c.cmd {
-        print!("{}", tools::docs(topic.as_deref())?);
+        print!("{}", tools::docs(Some(topic.join(" ")).filter(|t| !t.is_empty()).as_deref())?);
         return Ok(());
     }
     let root = boot::root()?;
@@ -219,15 +235,15 @@ fn run() -> Result<()> {
         Cmd::Check => {
             let e = tools::check(&root, &c.game)?;
             e.iter().for_each(|e| println!("{e}"));
-            anyhow::ensure!(e.is_empty(), "{} Fehler gefunden", e.len());
-            println!("Alles in Ordnung");
+            anyhow::ensure!(e.is_empty(), "{} errors found", e.len());
+            println!("Everything is fine");
         }
         Cmd::Test { bot } => {
             let r = tools::test(&root, &c.game, bot.as_deref())?;
             r.iter().for_each(|r| println!("{}", r.line()));
-            anyhow::ensure!(r.iter().all(|r| r.ok), "{} von {} Testspielern gescheitert", r.iter().filter(|r| !r.ok).count(), r.len());
+            anyhow::ensure!(r.iter().all(|r| r.ok), "{} of {} bots failed", r.iter().filter(|r| !r.ok).count(), r.len());
         }
-        Cmd::Compare { name, accept } => anyhow::ensure!(tools::compare(&root, &c.game, accept, name.as_deref(), c.validate)?, "Bilder weichen ab. Gewollt? Dann 'skald compare --accept'"),
+        Cmd::Compare { name, accept } => anyhow::ensure!(tools::compare(&root, &c.game, accept, name.as_deref(), c.validate)?, "Pictures differ. If that is intended: skald compare --accept"),
         Cmd::Build { out } => tools::build(&root, &c.game, out)?,
         Cmd::Docs { .. } => {}
         Cmd::Mcp => client::mcp(&root, &c.game)?,
@@ -262,11 +278,11 @@ fn run() -> Result<()> {
             }
             let img = if out.len() == 1 { out.pop().unwrap() } else { Img::sheet(&out.iter().map(|i| i.half(s.shrink)).collect::<Vec<_>>(), s.cols) };
             img.save(&s.out)?;
-            println!("{} | {} Objekte, {} Cluster, {} Dreiecke", s.out.display(), e.game.world.borrow().entities.len(), e.r.stats_clusters, e.r.stats_tris);
+            println!("{} | {} entities, {} clusters, {} triangles", s.out.display(), e.game.world.borrow().entities.len(), e.r.stats_clusters, e.r.stats_tris);
             println!("{}", e.timings().iter().map(|(n, v)| format!("{n} {v:.2}")).collect::<Vec<_>>().join(" | "));
             if s.memory {
                 let (u, t) = e.gpu.memory();
-                println!("Treiber meldet {} von {} MB", u >> 20, t >> 20);
+                println!("The driver reports {} of {} MB", u >> 20, t >> 20);
                 for (n, c, b) in e.gpu.memory_by_name().iter().take(40) {
                     println!("{:6} MB  {c:4}×  {n}", b >> 20);
                 }

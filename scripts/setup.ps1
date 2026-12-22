@@ -19,19 +19,19 @@ function Get-SlangVersion {
 }
 
 if ((Get-SlangVersion) -eq $version) {
-    Write-Host "slangc $version ist schon da."
+    Write-Host "slangc $version is already installed."
 } else {
     $arch = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "aarch64" } else { "x86_64" }
     $name = "slang-$version-windows-$arch.zip"
-    $tmp = Join-Path $root ("tools\neu-" + [guid]::NewGuid().ToString("N").Substring(0, 8))
+    $tmp = Join-Path $root ("tools\new-" + [guid]::NewGuid().ToString("N").Substring(0, 8))
     New-Item -ItemType Directory -Force $tmp | Out-Null
     try {
-        Write-Host "Lade $name (etwa 65 MB) ..."
+        Write-Host "Downloading $name (about 65 MB) ..."
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
         $zip = Join-Path $tmp $name
         Invoke-WebRequest -UseBasicParsing "https://github.com/shader-slang/slang/releases/download/v$version/$name" -OutFile $zip
         $sum = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
-        if ($sum -ne $sums[$arch]) { throw "Pruefsumme stimmt nicht, nichts installiert. Erwartet $($sums[$arch]), bekommen $sum" }
+        if ($sum -ne $sums[$arch]) { throw "Checksum mismatch, nothing was installed. Expected $($sums[$arch]), got $sum" }
         Expand-Archive $zip (Join-Path $tmp "slang")
         # .NET statt Remove-Item: folgt keiner Verknuepfung in fremde Ordner
         if (Test-Path $goal) { [IO.Directory]::Delete($goal, $true) }
@@ -39,15 +39,15 @@ if ((Get-SlangVersion) -eq $version) {
     } finally {
         Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
     }
-    if ((Get-SlangVersion) -ne $version) { throw "slangc startet nicht: $exe" }
-    Write-Host "slangc $version liegt in tools/slang."
+    if ((Get-SlangVersion) -ne $version) { throw "slangc does not start: $exe" }
+    Write-Host "slangc $version is in tools/slang."
 }
 
 if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
-    Write-Host "Es fehlt noch Rust: https://rustup.rs (fragt auch nach den C++-Werkzeugen von Visual Studio)"
+    Write-Host "Rust is missing: https://rustup.rs (its installer also asks for the Visual Studio C++ tools)"
 }
 Write-Host ""
-Write-Host "Weiter mit:"
+Write-Host "Next steps:"
 Write-Host "  cargo build --release"
-Write-Host "  target\release\skald new meinspiel"
-Write-Host "  target\release\skald --game meinspiel dev"
+Write-Host "  target\release\skald new mygame"
+Write-Host "  target\release\skald --game mygame play"

@@ -36,7 +36,7 @@ pub struct Phys {
 pub fn builder(d: &ColliderDesc, scale: Vec3) -> Result<Option<ColliderBuilder>> {
     let s = &d.size;
     let n = |k: usize| -> Result<()> {
-        ensure!(s.len() == k, "collider '{}' braucht {k} Werte in size, hat {}", d.shape, s.len());
+        ensure!(s.len() == k, "collider '{}' needs {k} values in size, it has {}", d.shape, s.len());
         Ok(())
     };
     let r = scale.x.max(scale.z);
@@ -58,7 +58,7 @@ pub fn builder(d: &ColliderDesc, scale: Vec3) -> Result<Option<ColliderBuilder>>
             n(2)?;
             ColliderBuilder::cylinder(s[1] * scale.y, s[0] * r)
         }
-        x => bail!("unbekannte collider-Form '{x}'. Erlaubt: box, sphere, capsule, cylinder, none"),
+        x => bail!("unknown collider shape '{x}'. Allowed: box, sphere, capsule, cylinder, none"),
     };
     Ok(Some(b.friction(0.8)))
 }

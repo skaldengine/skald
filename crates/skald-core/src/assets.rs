@@ -76,9 +76,9 @@ impl Height {
     fn load(p: &Path) -> Result<Self> {
         let b = std::fs::read(p)?;
         let f = |i: usize| f32::from_le_bytes(b[i..i + 4].try_into().unwrap());
-        anyhow::ensure!(b.len() > 16 && &b[..4] == b"SKHF", "{}: keine Höhenkarte", p.display());
+        anyhow::ensure!(b.len() > 16 && &b[..4] == b"SKHF", "{}: not a height map", p.display());
         let n = u32::from_le_bytes(b[4..8].try_into()?) as usize;
-        anyhow::ensure!(n > 1 && (b.len() - 16) / 4 / n >= n, "{}: Datei ist unvollständig", p.display());
+        anyhow::ensure!(n > 1 && (b.len() - 16) / 4 / n >= n, "{}: the file is incomplete", p.display());
         Ok(Self { n, min: f(8), step: f(12), y: (0..n * n).map(|i| f(16 + i * 4)).collect() })
     }
     pub fn at(&self, x: f32, z: f32) -> f32 {
@@ -141,8 +141,8 @@ impl Cooker {
     pub fn mesh(&self, name: &str) -> Result<Mesh> {
         let (raw, out) = self.mesh_files(name);
         let Some(st) = stamp(&raw) else {
-            anyhow::ensure!(out.exists(), "Modell '{name}' gibt es nicht. Erwartet: {}", raw.display());
-            return Mesh::load(&out).with_context(|| format!("Modell '{name}'"));
+            anyhow::ensure!(out.exists(), "Model '{name}' does not exist. Expected: {}", raw.display());
+            return Mesh::load(&out).with_context(|| format!("model '{name}'"));
         };
         let key = format!("{}-{st}", skald_asset::MESH_VERSION);
         if self.fresh(&out, &key) {
@@ -150,10 +150,10 @@ impl Cooker {
         }
         let t = Instant::now();
         std::fs::create_dir_all(out.parent().unwrap())?;
-        let m = RawMesh::load(&raw)?.cook().with_context(|| format!("Modell '{name}'"))?;
+        let m = RawMesh::load(&raw)?.cook().with_context(|| format!("model '{name}'"))?;
         m.save(&out)?;
         self.done(&out, &key)?;
-        log::info!("Modell {name}: {} Dreiecke, {} Cluster, RT {} (±{:.1} mm), {:.1} s", m.info.source_tris, m.clusters.len(), m.rt_indices.len() / 3, m.info.rt_error * 1000.0, t.elapsed().as_secs_f32());
+        log::info!("Model {name}: {} triangles, {} clusters, ray tracing {} (±{:.1} mm), {:.1} s", m.info.source_tris, m.clusters.len(), m.rt_indices.len() / 3, m.info.rt_error * 1000.0, t.elapsed().as_secs_f32());
         Ok(m)
     }
 
@@ -164,7 +164,7 @@ impl Cooker {
             if make::basic_set(&self.made.join("textures"), name)? {
                 return self.set(name);
             }
-            bail!("Textursatz '{name}' gibt es nicht. Erwartet: {}", dir.join(format!("{name}_base.png")).display());
+            bail!("Texture set '{name}' does not exist. Expected: {}", dir.join(format!("{name}_base.png")).display());
         }
         let key = format!("{}-{}", skald_asset::TEX_VERSION, st.join("-"));
         if st.is_empty() || (self.fresh(&outs[0], &key) && outs[2].exists()) {
@@ -175,7 +175,7 @@ impl Cooker {
         let s = cook_set(&dir, name)?;
         s.par_iter().zip(&outs).try_for_each(|(s, o)| s.save(o))?;
         self.done(&outs[0], &key)?;
-        log::info!("Textur {name}: {}×{}, {:.1} s", s[0].size[0], s[0].size[1], t.elapsed().as_secs_f32());
+        log::info!("Texture {name}: {}×{}, {:.1} s", s[0].size[0], s[0].size[1], t.elapsed().as_secs_f32());
         Ok(s)
     }
 }
@@ -187,7 +187,7 @@ impl Assets {
         let f = dir.join("game.toml");
         let t = std::fs::read_to_string(&f).with_context(|| {
             let have: Vec<_> = std::fs::read_dir(root.join("games")).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
-            format!("{} fehlt. Vorhandene Spiele: {have:?}", f.display())
+            format!("{} is missing. Available games: {have:?}", f.display())
         })?;
         let info: GameInfo = toml::from_str(&t).with_context(|| f.display().to_string())?;
         let cooked = root.join("cache/cooked");
@@ -198,17 +198,17 @@ impl Assets {
         let h = either(&info.height);
         let height = if h.is_file() { Some(Arc::new(Height::load(&h)?)) } else { None };
         let f = either("font.json");
-        let font = crate::ui::Font::parse(&std::fs::read_to_string(&f).with_context(|| format!("{} fehlt", f.display()))?)?;
+        let font = crate::ui::Font::parse(&std::fs::read_to_string(&f).with_context(|| format!("{} is missing", f.display()))?)?;
         Ok(Self { root: root.into(), game: dir, cook, info, models: HashMap::new(), height, font })
     }
 
     /// Text aus dem Spielordner, Fehler nennen die Datei.
     pub fn text(&self, rel: &str) -> Result<String> {
         let p = self.game.join(rel);
-        std::fs::read_to_string(&p).with_context(|| format!("{} fehlt", p.display()))
+        std::fs::read_to_string(&p).with_context(|| format!("{} is missing", p.display()))
     }
     pub fn toml<T: serde::de::DeserializeOwned>(&self, rel: &str) -> Result<T> {
-        toml::from_str(&self.text(rel)?).with_context(|| format!("Fehler in {}", self.game.join(rel).display()))
+        toml::from_str(&self.text(rel)?).with_context(|| format!("error in {}", self.game.join(rel).display()))
     }
 
     /// Namen aller Dateien mit dieser Endung in einem Ordner des Spiels.
@@ -252,17 +252,17 @@ impl Assets {
     /// Was fehlt, bevor es ans Laden geht: eine Meldung statt vieler einzelner Fehler.
     pub fn ready(&self, models: &BTreeSet<String>) -> Result<()> {
         let mats = self.materials()?;
-        let mut miss: Vec<String> = models.iter().filter(|m| !self.cook.has_mesh(m)).map(|m| format!("Modell '{m}'")).collect();
+        let mut miss: Vec<String> = models.iter().filter(|m| !self.cook.has_mesh(m)).map(|m| format!("model '{m}'")).collect();
         let sets: BTreeMap<_, _> = mats.iter().flat_map(|(n, m)| std::iter::once(&m.a).chain(&m.b).chain(&m.c).map(move |l| (&l.set, n))).collect();
-        miss.extend(sets.into_iter().filter(|(s, _)| !self.cook.has_set(s)).map(|(s, m)| format!("Textursatz '{s}' (Material '{m}')")));
+        miss.extend(sets.into_iter().filter(|(s, _)| !self.cook.has_set(s)).map(|(s, m)| format!("texture set '{s}' (material '{m}')")));
         if miss.is_empty() {
             return Ok(());
         }
         let (n, name) = (miss.len(), self.game.file_name().unwrap_or_default().to_string_lossy());
-        let mut t = format!("Dem Spiel '{name}' fehlen {n} Dateien: {}{}", miss[..n.min(5)].join(", "), if n > 5 { format!(" und {} weitere", n - 5) } else { String::new() });
-        t += &format!("\nGesucht in games/{name}/models und textures, danach in cache/art/models und textures.");
+        let mut t = format!("The game '{name}' is missing {n} files: {}{}", miss[..n.min(5)].join(", "), if n > 5 { format!(" and {} more", n - 5) } else { String::new() });
+        t += &format!("\nSearched in games/{name}/models and textures, then in cache/art/models and textures.");
         if n > 5 && !self.cook.art.join("models").read_dir().is_ok_and(|mut d| d.next().is_some()) {
-            t += "\nDie Modelle und Texturen der Beispielspiele liegen nicht im Repository, sie entstehen aus den Python-Skripten in art/.\nSofort loslegen, ganz ohne sie:  skald new meinspiel  und dann  skald --game meinspiel dev";
+            t += "\nThe models and textures of the demo games are not in the repository. docs/en/getting-started.md says where to get them.\nTo start without them:  skald new mygame  and then  skald --game mygame play";
         }
         bail!(t)
     }
@@ -338,7 +338,7 @@ impl Assets {
                 if i == 0 {
                     r.fire_tex = (id, h.frames);
                 } else {
-                    anyhow::ensure!(id == r.fire_tex.0 + i as u32, "Feuerbilder müssen aufeinander folgen");
+                    anyhow::ensure!(id == r.fire_tex.0 + i as u32, "the fire pictures must have consecutive ids");
                 }
             }
         }

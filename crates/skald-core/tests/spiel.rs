@@ -52,7 +52,7 @@ fn colliders_follow_and_switch() {
     assert_eq!(at("world:find('tor'):collider(false)", 5.0), "nil");
     // Ausgeschaltet bewegt, danach steht er am neuen Ort
     assert_eq!(at("local t = world:find('tor'); t.pos = v3(-5, 1, 0); t.scale = 1; t:collider(true)", -5.0), "8");
-    assert!(g.eval("world:spawn{ light = {} }:collider(true)").unwrap_err().to_string().contains("keinen collider"));
+    assert!(g.eval("world:spawn{ light = {} }:collider(true)").unwrap_err().to_string().contains("has no collider"));
 }
 
 #[test]

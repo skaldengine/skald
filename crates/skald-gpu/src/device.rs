@@ -28,10 +28,10 @@ pub struct Buffer {
 impl Buffer {
     /// Beschreibbarer Speicher (nur bei CPU-sichtbaren Buffern).
     pub fn mapped(&mut self) -> &mut [u8] {
-        self.alloc.as_mut().unwrap().mapped_slice_mut().expect("Buffer ist nicht CPU-sichtbar")
+        self.alloc.as_mut().unwrap().mapped_slice_mut().expect("the buffer is not visible to the CPU")
     }
     pub fn read(&self) -> &[u8] {
-        self.alloc.as_ref().unwrap().mapped_slice().expect("Buffer ist nicht CPU-sichtbar")
+        self.alloc.as_ref().unwrap().mapped_slice().expect("the buffer is not visible to the CPU")
     }
 }
 
@@ -242,7 +242,7 @@ impl Gpu {
     /// `validation`: Vulkan-Prüfschicht einschalten (langsamer, findet Fehler).
     pub fn new(display: Option<raw_window_handle::RawDisplayHandle>, validation: bool) -> Result<Arc<Self>> {
         unsafe {
-            let entry = ash::Entry::load().context("Vulkan ist nicht installiert")?;
+            let entry = ash::Entry::load().context("Vulkan is not installed. Update the graphics driver")?;
             let app = vk::ApplicationInfo::default().api_version(vk::API_VERSION_1_3).engine_name(c"Skald").application_name(c"Skald");
             let mut exts: Vec<*const c_char> = match display {
                 Some(d) => ash_window::enumerate_required_extensions(d)?.to_vec(),
@@ -251,7 +251,7 @@ impl Gpu {
             let layer = c"VK_LAYER_KHRONOS_validation";
             let have_layer = validation && entry.enumerate_instance_layer_properties()?.iter().any(|l| l.layer_name_as_c_str() == Ok(layer));
             if validation && !have_layer {
-                log::warn!("Vulkan-Prüfschicht nicht gefunden");
+                log::warn!("Vulkan validation layer not found. Install the Vulkan SDK or put its Bin folder at tools/vksdk/Bin");
             }
             let layers = if have_layer { vec![layer.as_ptr()] } else { vec![] };
             if have_layer {
@@ -284,7 +284,7 @@ impl Gpu {
                 let lacks: Vec<_> = need.iter().filter(|n| !have.iter().any(|h| h.extension_name_as_c_str() == Ok(**n))).collect();
                 let name = props.device_name_as_c_str()?.to_string_lossy().to_string();
                 if !lacks.is_empty() || props.api_version < vk::API_VERSION_1_3 {
-                    missing.push(format!("{name}: fehlt {lacks:?}"));
+                    missing.push(format!("{name}: lacks {lacks:?}"));
                     continue;
                 }
                 let mem = instance.get_physical_device_memory_properties(p);
@@ -296,13 +296,13 @@ impl Gpu {
                 }
             }
             let Some(((_, vram), phys, name, props, mem_budget)) = best else {
-                bail!("Keine passende Grafikkarte gefunden. Nötig: RTX 20, RX 6000 oder Arc A und neuer. {missing:?}")
+                bail!("No suitable graphics card found. Skald needs Vulkan 1.3 with mesh shaders and ray queries (RTX 20, RX 6000, Arc A or newer). {missing:?}")
             };
             let family = instance
                 .get_physical_device_queue_family_properties(phys)
                 .iter()
                 .position(|q| q.queue_flags.contains(vk::QueueFlags::GRAPHICS | vk::QueueFlags::COMPUTE))
-                .context("keine Grafik-Queue")? as u32;
+                .context("no graphics queue")? as u32;
 
             let mut dexts: Vec<*const c_char> = need.iter().map(|n| n.as_ptr()).collect();
             if display.is_some() {
@@ -366,7 +366,7 @@ impl Gpu {
                         .push_next(&mut rq),
                     None,
                 )
-                .context("Gerät konnte nicht erstellt werden")?;
+                .context("could not create the Vulkan device")?;
             let queue = dev.get_device_queue(family, 0);
 
             let mut asp = vk::PhysicalDeviceAccelerationStructurePropertiesKHR::default();
@@ -516,7 +516,7 @@ impl Gpu {
                 .alloc
                 .lock()
                 .allocate(&AllocationCreateDesc { name, requirements: req, location, linear: true, allocation_scheme: AllocationScheme::GpuAllocatorManaged })
-                .with_context(|| format!("Buffer '{name}' mit {} MB passt nicht in den Speicher", size >> 20))?;
+                .with_context(|| format!("Buffer '{name}' with {} MB does not fit into memory", size >> 20))?;
             self.dev.bind_buffer_memory(raw, alloc.memory(), alloc.offset())?;
             let addr = self.dev.get_buffer_device_address(&vk::BufferDeviceAddressInfo::default().buffer(raw));
             Ok(Buffer { raw, addr, size, alloc: Some(alloc) })
@@ -559,7 +559,7 @@ impl Gpu {
                 .alloc
                 .lock()
                 .allocate(&AllocationCreateDesc { name: d.name, requirements: req, location: MemoryLocation::GpuOnly, linear: false, allocation_scheme: AllocationScheme::GpuAllocatorManaged })
-                .with_context(|| format!("Bild '{}' {:?} passt nicht in den Speicher", d.name, d.size))?;
+                .with_context(|| format!("Image '{}' {:?} does not fit into memory", d.name, d.size))?;
             self.dev.bind_image_memory(raw, alloc.memory(), alloc.offset())?;
             let aspect = if d.usage.contains(vk::ImageUsageFlags::DEPTH_STENCIL_ATTACHMENT) { vk::ImageAspectFlags::DEPTH } else { vk::ImageAspectFlags::COLOR };
             let vt = match (is3d, d.layers) {
@@ -736,7 +736,7 @@ impl Gpu {
             let e = m.entry(a.name.clone()).or_default();
             *e = (e.0 + 1, e.1 + a.size);
         }
-        m.insert("(leere Reserve)".into(), (1, r.total_capacity_bytes - r.total_allocated_bytes));
+        m.insert("(unused reserve)".into(), (1, r.total_capacity_bytes - r.total_allocated_bytes));
         let mut v: Vec<_> = m.into_iter().map(|(n, (c, b))| (n, c, b)).collect();
         v.sort_by_key(|x| std::cmp::Reverse(x.2));
         v

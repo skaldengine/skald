@@ -40,35 +40,35 @@ pub struct Command {
     pub args: &'static [Arg],
 }
 const V: [Arg; 7] = [
-    a("at", Text, "Ding aus der Szene formatfüllend zeigen, z. B. boss. Mit :Knochen nur dessen Umgebung, z. B. held:head"),
-    a("side", Text, "Blickseite zu 'at': front, back, left, right, top, drei (schräg, Vorgabe) oder Winkel in Grad"),
-    a("dist", Num, "Abstand zu 'at' als Vielfaches der Größe, Vorgabe 1"),
-    a("cam", Vec3, "Kameraposition x,y,z"),
-    a("target", Vec3, "Blickziel x,y,z"),
-    a("fov", Num, "Öffnungswinkel in Grad"),
-    a("debug", Num, "Kontrollansicht: 1 Farbe, 2 Normalen, 3 Rauheit/Metall/Schnee als Rot/Grün/Blau, 4 Licht ohne Farbe, 5 Verdeckung, 6 Entfernung, 7 Cluster"),
+    a("at", Text, "Frame this entity of the scene, for example boss. With :bone only the area around that bone, for example held:head"),
+    a("side", Text, "Side to look at 'at' from: front, back, left, right, top, drei (oblique, default) or an angle in degrees"),
+    a("dist", Num, "Distance to 'at' as a multiple of its size, default 1"),
+    a("cam", Vec3, "Camera position x,y,z"),
+    a("target", Vec3, "Point to look at x,y,z"),
+    a("fov", Num, "Field of view in degrees"),
+    a("debug", Num, "Debug view: 1 colour, 2 normals, 3 roughness/metal/snow as red/green/blue, 4 received light, 5 occlusion, 6 distance, 7 clusters"),
 ];
 macro_rules! view { ($($x:expr),* $(,)?) => { &[$($x,)* V[0], V[1], V[2], V[3], V[4], V[5], V[6]] } }
 
 pub const COMMANDS: &[Command] = &[
-    Command { name: "look", help: "Bild vom jetzigen Moment. Die Ansicht gilt danach auch für Vorher-Nachher-Vergleiche; --reset nimmt wieder die Spielkamera.", args: view![a("out", Text, "Zieldatei, Vorgabe cache/dev/look.png"), a("ui", Bool, "Oberfläche mitzeichnen, Vorgabe ja bei Spielkamera"), a("reset", Bool, "Zurück zur Spielkamera"), a("frames", Num, "Bilder zum Einschwingen, Vorgabe 32")] },
-    Command { name: "change", help: "Letzte Dateiänderung abwarten und auswerten: Vergleichsbild, geänderte Fläche, Fehler mit Zeile, Leistung vorher/nachher.", args: &[] },
-    Command { name: "variants", help: "Einen Wert mehrfach ausprobieren und als beschrifteten Bilderbogen zeigen. Danach gilt wieder der alte Wert.", args: view![n("key", Text, "Wie bei set, z. B. env.fog oder material.gold.a.rough"), n("values", List, "Werte, mit Komma getrennt. Farben mit Strichpunkt: 1;0.8;0.5,1;1;1"), a("cols", Num, "Spalten"), a("out", Text, "Zieldatei")] },
-    Command { name: "set", help: "Wert im laufenden Spiel ändern, ohne Datei. Ohne value: anzeigen. Schlüssel: env.*, quality.*, material.<name>.*, <ding>.pos/yaw/scale/tint/glow/snow/visible/dissolve, time.scale", args: &[n("key", Text, "Schlüssel"), a("value", Text, "Neuer Wert: 0.5, true, 1;0.8;0.5")] },
-    Command { name: "query", help: "Zustand der Welt als JSON: Dinge mit Ort, Animation, Tempo; Kamera, Zähler, Spielstand.", args: &[a("filter", Text, "Name, Modell oder Tag")] },
-    Command { name: "eval", help: "Luau im laufenden Spiel ausführen, gibt das Ergebnis zurück. Beispiel: world:find('held'):play('hieb1')", args: &[n("code", Text, "Luau-Text")] },
-    Command { name: "state", help: "Kurzüberblick: Szene, Zeit, Bildrate, Fehler, Warnungen, letzte Ausgaben von print().", args: &[] },
-    Command { name: "perf", help: "Zeit auf der Grafikkarte je Abschnitt messen, dazu Speicher, Auflösung und Warnungen.", args: view![a("frames", Num, "Messdauer in Bildern, Vorgabe 90"), a("memory", Bool, "Größte Speicherbelegungen auflisten")] },
-    Command { name: "press", help: "Tasten drücken und das Spiel sofort so viele Bilder weiterrechnen.", args: &[a("keys", List, "Aktionen: attack, heavy, dodge, jump, lock, use, heal, sprint, pause, skip, block, left, right, up, down, walk"), a("move", Text, "Laufrichtung x;y, vorne = 0;1"), a("turn", Text, "Kameradrehung je Bild in Grad x;y"), a("frames", Num, "Wie lange gedrückt, Vorgabe 6"), a("after", Num, "Bilder danach ohne Eingabe, Vorgabe 0")] },
-    Command { name: "step", help: "Spiel anhalten und um Bilder (60 je Sekunde) weiterrechnen.", args: &[a("frames", Num, "Vorgabe 1"), a("seconds", Num, "Statt frames")] },
-    Command { name: "strip", help: "Bewegung als Bilderbogen: ab jetzt zu den genannten Zeitpunkten aufnehmen. Danach zurück zum Anfang.", args: view![n("times", List, "Sekunden ab jetzt, z. B. 0.1,0.2,0.3"), a("code", Text, "Luau vor dem ersten Bild"), a("cols", Num, "Spalten, Vorgabe 4"), a("keep", Bool, "Nicht zurückspulen"), a("out", Text, "Zieldatei")] },
-    Command { name: "rewind", help: "Zurückspulen: baut das Spiel neu auf und spielt dieselben Eingaben bis zum früheren Moment.", args: &[a("seconds", Num, "Vorgabe 3")] },
-    Command { name: "restart", help: "Szene von vorn, mit leerem Spielstand (--keep: Spielstand behalten).", args: &[a("scene", Text, "Andere Szene"), a("keep", Bool, "Spielstand behalten")] },
-    Command { name: "pause", help: "Spiel anhalten.", args: &[] },
-    Command { name: "resume", help: "Spiel weiterlaufen lassen.", args: &[] },
-    Command { name: "bot", help: "Testspieler aus bots/ übernehmen lassen, 'off' beendet ihn.", args: &[n("name", Text, "Dateiname ohne Endung oder off")] },
-    Command { name: "replay", help: "Eingaben, eval-Befehle und Spielstand seit dem Start speichern (save) oder eine Aufzeichnung abspielen (load).", args: &[n("do", Text, "save oder load"), n("file", Text, "Datei")] },
-    Command { name: "quit", help: "Dev-Modus beenden.", args: &[] },
+    Command { name: "look", help: "Picture of this moment. The view also stays active for before/after comparisons; --reset returns to the game camera.", args: view![a("out", Text, "Output file, default cache/dev/look.png"), a("ui", Bool, "Draw the interface too, default yes with the game camera"), a("reset", Bool, "Back to the game camera"), a("frames", Num, "Frames for the picture to settle, default 32")] },
+    Command { name: "change", help: "Wait for the last file change and report it: comparison picture, changed area, errors with line, GPU cost before and after.", args: &[] },
+    Command { name: "variants", help: "Try several values for one key and show them on one labelled sheet. The old value is restored afterwards.", args: view![n("key", Text, "As for set, for example env.fog or material.gold.a.rough"), n("values", List, "Values separated by commas. Colours use semicolons: 1;0.8;0.5,1;1;1"), a("cols", Num, "Columns"), a("out", Text, "Output file")] },
+    Command { name: "set", help: "Change a value in the running game without a file. Without value: show it. Keys: env.*, quality.*, material.<name>.*, <entity>.pos/yaw/scale/tint/glow/snow/visible/dissolve, time.scale", args: &[n("key", Text, "Key"), a("value", Text, "New value: 0.5, true, 1;0.8;0.5")] },
+    Command { name: "query", help: "State of the world as JSON: entities with position, animation and speed; camera, counts, store.", args: &[a("filter", Text, "Name, model or tag")] },
+    Command { name: "eval", help: "Run Luau in the game and return the result. Example: world:find('held'):play('hieb1')", args: &[n("code", Text, "Luau code")] },
+    Command { name: "state", help: "Short overview: scene, time, frame rate, errors, warnings, last output of print().", args: &[] },
+    Command { name: "perf", help: "Measure GPU time per pass, with memory, resolution and warnings.", args: view![a("frames", Num, "Frames to measure, default 90"), a("memory", Bool, "List the largest memory allocations")] },
+    Command { name: "press", help: "Press keys and run the game on by that many frames at once.", args: &[a("keys", List, "Actions: attack, heavy, dodge, jump, lock, use, heal, sprint, pause, skip, block, left, right, up, down, walk"), a("move", Text, "Walking direction x;y, forward is 0;1"), a("turn", Text, "Camera turn per frame in degrees x;y"), a("frames", Num, "How long the keys are held, default 6"), a("after", Num, "Frames without input afterwards, default 0")] },
+    Command { name: "step", help: "Pause the game and run it on by some frames (60 per second).", args: &[a("frames", Num, "Default 1"), a("seconds", Num, "Instead of frames")] },
+    Command { name: "strip", help: "Movement as a sheet of pictures: photograph the given moments from now on, then return to the start.", args: view![n("times", List, "Seconds from now, for example 0.1,0.2,0.3"), a("code", Text, "Luau to run before the first frame"), a("cols", Num, "Columns, default 4"), a("keep", Bool, "Do not rewind"), a("out", Text, "Output file")] },
+    Command { name: "rewind", help: "Go back in time: rebuilds the game and replays the same inputs up to the earlier moment.", args: &[a("seconds", Num, "Default 3")] },
+    Command { name: "restart", help: "Start the scene again with an empty store (--keep: keep the store).", args: &[a("scene", Text, "Another scene"), a("keep", Bool, "Keep the store")] },
+    Command { name: "pause", help: "Pause the game.", args: &[] },
+    Command { name: "resume", help: "Let the game run on.", args: &[] },
+    Command { name: "bot", help: "Let a bot from bots/ play, 'off' stops it.", args: &[n("name", Text, "File name without extension, or off")] },
+    Command { name: "replay", help: "Write inputs, eval commands and the store since the start to a file (save), or play a recording (load).", args: &[n("do", Text, "save or load"), n("file", Text, "File")] },
+    Command { name: "quit", help: "End the dev mode.", args: &[] },
 ];
 
 type Args = Map<String, Value>;
@@ -96,7 +96,7 @@ fn floats<const N: usize>(a: &Args, k: &str) -> Result<Option<[f32; N]>> {
         Some(Value::String(s)) => s.split([',', ';']).filter_map(|s| s.trim().parse().ok()).collect(),
         _ => vec![],
     };
-    n.try_into().map(Some).map_err(|_| anyhow::anyhow!("{k}: erwartet {N} Zahlen"))
+    n.try_into().map(Some).map_err(|_| anyhow::anyhow!("{k}: expected {N} numbers"))
 }
 
 /// Kamera aus den Angaben. `None`: nichts angegeben.
@@ -106,12 +106,12 @@ pub fn eye(e: &Engine, a: &Args) -> Result<Option<Eye>> {
         let w = e.game.world.borrow();
         let (name, bone) = at.split_once(':').map_or((at, None), |(n, b)| (n, Some(b)));
         let have = || w.entities.iter().map(|e| e.name.as_str()).filter(|n| !n.is_empty()).collect::<Vec<_>>().join(", ");
-        let x = w.find(name).and_then(|i| w.get(i)).or_else(|| w.entities.iter().find(|e| e.model == name)).with_context(|| format!("'{name}' gibt es nicht. Vorhanden: {}", have()))?;
+        let x = w.find(name).and_then(|i| w.get(i)).or_else(|| w.entities.iter().find(|e| e.model == name)).with_context(|| format!("'{name}' does not exist. Available: {}", have()))?;
         let (mut c, mut r) = e.a.models.get(&x.model).map_or((Vec3::ZERO, 0.5), |m| (m.center, m.radius));
         c = x.xform().transform_point3(c);
         r *= x.scale.max_element();
         if let Some(b) = bone {
-            c = x.char.as_ref().and_then(|c| c.anim.bone_pos(b)).with_context(|| format!("Knochen '{b}' gibt es bei '{name}' nicht"))?;
+            c = x.char.as_ref().and_then(|c| c.anim.bone_pos(b)).with_context(|| format!("'{name}' has no bone '{b}'"))?;
             r *= 0.22;
         }
         let yaw = x.char.as_ref().map_or_else(|| x.rot.to_euler(glam::EulerRot::YXZ).0.to_degrees(), |c| c.yaw);
@@ -122,7 +122,7 @@ pub fn eye(e: &Engine, a: &Args) -> Result<Option<Eye>> {
             "right" => (-90.0, 0.08),
             "top" => (0.0, 12.0),
             "drei" => (-35.0, 0.22),
-            s => (s.parse::<f32>().context("side: front, back, left, right, top, drei oder Grad")?, 0.15),
+            s => (s.parse::<f32>().context("side: expected front, back, left, right, top, drei or degrees")?, 0.15),
         };
         let y = (yaw + turn).to_radians();
         let fov = o.fov.unwrap_or(32.0);
@@ -154,7 +154,7 @@ fn dig(root: &mut Value, path: &[&str], new: Option<Value>, full: &str) -> Resul
     let mut at = root;
     for p in path {
         let have = at.as_object().map(|o| o.keys().cloned().collect::<Vec<_>>().join(", ")).unwrap_or_default();
-        at = at.get_mut(*p).with_context(|| format!("{full}: '{p}' gibt es nicht. Vorhanden: {have}"))?;
+        at = at.get_mut(*p).with_context(|| format!("{full}: '{p}' does not exist. Available: {have}"))?;
     }
     let old = at.clone();
     if let Some(n) = new {
@@ -195,7 +195,7 @@ pub fn set(d: &mut Dev, s: &mut Session, key: &str, new: Option<Value>) -> Resul
         "material" if p.len() >= 3 => {
             let mut mats = d.mats.clone();
             let have = mats.iter().map(|m| m.0.clone()).collect::<Vec<_>>().join(", ");
-            let m = mats.iter_mut().find(|m| m.0 == p[1]).with_context(|| format!("Material '{}' gibt es nicht. Vorhanden: {have}", p[1]))?;
+            let m = mats.iter_mut().find(|m| m.0 == p[1]).with_context(|| format!("Material '{}' does not exist. Available: {have}", p[1]))?;
             let mut j = serde_json::to_value(&m.1)?;
             let set = new.is_some();
             let old = dig(&mut j, &p[2..], new, key)?;
@@ -217,7 +217,7 @@ pub fn set(d: &mut Dev, s: &mut Session, key: &str, new: Option<Value>) -> Resul
         name if p.len() == 2 => {
             let old = {
                 let w = s.e.game.world.borrow();
-                let e = w.find(name).and_then(|i| w.get(i)).with_context(|| format!("'{key}': '{name}' ist weder env, quality, material, time noch ein Ding der Szene"))?;
+                let e = w.find(name).and_then(|i| w.get(i)).with_context(|| format!("'{key}': '{name}' is neither env, quality, material, time nor an entity of the scene"))?;
                 match p[1] {
                     "pos" => json!(e.pos.to_array()),
                     "yaw" => json!(e.char.as_ref().map_or_else(|| e.rot.to_euler(glam::EulerRot::YXZ).0.to_degrees(), |c| c.yaw)),
@@ -227,7 +227,7 @@ pub fn set(d: &mut Dev, s: &mut Session, key: &str, new: Option<Value>) -> Resul
                     "snow" => json!(e.snow),
                     "visible" => json!(e.visible),
                     "dissolve" => json!(e.dissolve),
-                    x => bail!("'{x}' ist nicht einstellbar. Erlaubt: pos, yaw, scale, tint, glow, snow, visible, dissolve"),
+                    x => bail!("'{x}' cannot be set. Allowed: pos, yaw, scale, tint, glow, snow, visible, dissolve"),
                 }
             };
             if let Some(mut v) = new {
@@ -238,7 +238,7 @@ pub fn set(d: &mut Dev, s: &mut Session, key: &str, new: Option<Value>) -> Resul
             }
             Ok(old)
         }
-        _ => bail!("'{key}': erwartet env.<wert>, quality.<wert>, material.<name>.<wert>, <ding>.<wert> oder time.scale"),
+        _ => bail!("'{key}': expected env.<value>, quality.<value>, material.<name>.<value>, <entity>.<value> or time.scale"),
     }
 }
 
@@ -263,15 +263,15 @@ pub fn warnings(s: &Session, gpu: f32) -> Vec<String> {
     let mut w = vec![];
     let b = s.budget();
     if gpu > b {
-        w.push(format!("Grafikkarte braucht {gpu:.1} ms, Ziel sind {b:.1} ms. 'skald perf' zeigt, welcher Abschnitt"));
+        w.push(format!("The GPU needs {gpu:.1} ms, the target is {b:.1} ms. 'skald perf' shows which pass costs most"));
     }
     let (u, t) = s.e.gpu.memory();
     if u as f64 > t as f64 * 0.85 {
-        w.push(format!("Grafikspeicher fast voll: {} von {} MB. 'skald perf --memory' zeigt die größten", u >> 20, t >> 20));
+        w.push(format!("Graphics memory is almost full: {} of {} MB. 'skald perf --memory' shows the largest allocations", u >> 20, t >> 20));
     }
     let m = s.meter.avg(120);
     if m[1] > 8.0 {
-        w.push(format!("Skript und Physik brauchen {:.1} ms je Bild", m[1]));
+        w.push(format!("Scripts and physics need {:.1} ms per frame", m[1]));
     }
     for x in s.e.gpu.messages.0.lock().iter().take(5) {
         w.push(format!("Vulkan: {x}"));
@@ -287,12 +287,12 @@ fn out(d: &Dev, a: &Args, name: &str) -> PathBuf {
 
 /// Führt einen Befehl aus. `images` in der Antwort nennt Bilddateien.
 pub fn run(d: &mut Dev, s: &mut Session, name: &str, a: &Args) -> Result<Value> {
-    let c = COMMANDS.iter().find(|c| c.name == name).with_context(|| format!("Befehl '{name}' gibt es nicht. Vorhanden: {}", COMMANDS.iter().map(|c| c.name).collect::<Vec<_>>().join(", ")))?;
+    let c = COMMANDS.iter().find(|c| c.name == name).with_context(|| format!("Unknown command '{name}'. Available: {}", COMMANDS.iter().map(|c| c.name).collect::<Vec<_>>().join(", ")))?;
     for k in a.keys() {
-        anyhow::ensure!(c.args.iter().any(|x| x.name == k), "{name}: '{k}' gibt es nicht. Erlaubt: {}", c.args.iter().map(|x| x.name).collect::<Vec<_>>().join(", "));
+        anyhow::ensure!(c.args.iter().any(|x| x.name == k), "{name}: unknown option '{k}'. Allowed: {}", c.args.iter().map(|x| x.name).collect::<Vec<_>>().join(", "));
     }
     for x in c.args.iter().filter(|x| x.need) {
-        anyhow::ensure!(a.contains_key(x.name), "{name}: '{}' fehlt ({})", x.name, x.help);
+        anyhow::ensure!(a.contains_key(x.name), "{name}: '{}' is missing ({})", x.name, x.help);
     }
     let view = eye(&s.e, a)?;
     let dt = 1.0 / 60.0;
@@ -314,19 +314,19 @@ pub fn run(d: &mut Dev, s: &mut Session, name: &str, a: &Args) -> Result<Value> 
         }
         "change" => {
             d.settle_files(s, Duration::from_millis(400))?;
-            Ok(d.last.clone().unwrap_or(json!({"id": 0, "note": "Seit dem Start wurde keine Datei geändert"})))
+            Ok(d.last.clone().unwrap_or(json!({"id": 0, "note": "No file has changed since the start"})))
         }
         "set" => {
-            let key = text(a, "key").context("key: Text erwartet")?;
+            let key = text(a, "key").context("key: expected text")?;
             let v = a.get("value").map(|v| v.as_str().map_or_else(|| v.clone(), parse));
             let old = set(d, s, key, v.clone())?;
             Ok(match v {
-                Some(v) => json!({"key": key, "old": old, "new": v, "note": "Gilt nur bis zum Neuladen der Datei. Zum Behalten hineinschreiben."}),
+                Some(v) => json!({"key": key, "old": old, "new": v, "note": "Lasts only until the file is loaded again. Write it into the file to keep it."}),
                 None => json!({"key": key, "value": old}),
             })
         }
         "variants" => {
-            let key = text(a, "key").context("key: Text erwartet")?;
+            let key = text(a, "key").context("key: expected text")?;
             let e = view.unwrap_or(d.eye);
             let old = set(d, s, key, None)?;
             let evals = s.e.game.replay.evals.clone();
@@ -348,14 +348,14 @@ pub fn run(d: &mut Dev, s: &mut Session, name: &str, a: &Args) -> Result<Value> 
             if let Some(e) = fail {
                 return Err(e);
             }
-            anyhow::ensure!(!pics.is_empty(), "variants: 'values' ist leer");
+            anyhow::ensure!(!pics.is_empty(), "variants: 'values' is empty");
             let cols = num(a, "cols").map_or(if pics.len() <= 4 { 2 } else { 3 }, |c| c as u32);
-            let p = out(d, a, "varianten.png");
+            let p = out(d, a, "variants.png");
             Img::sheet(&pics.iter().map(|i| i.half(2)).collect::<Vec<_>>(), cols).save(&p)?;
             Ok(json!({"images": [p], "key": key, "restored": old}))
         }
         "query" => Ok(s.e.game.world.borrow().query(text(a, "filter").unwrap_or(""))),
-        "eval" => Ok(json!({"result": s.e.game.eval(text(a, "code").context("code: Text erwartet")?)?})),
+        "eval" => Ok(json!({"result": s.e.game.eval(text(a, "code").context("code: expected text")?)?})),
         "state" => {
             let m = s.meter.avg(120);
             let w = s.e.game.world.borrow();
@@ -380,7 +380,7 @@ pub fn run(d: &mut Dev, s: &mut Session, name: &str, a: &Args) -> Result<Value> 
         "press" => {
             let mut i = Input { dt, mv: floats(a, "move")?.unwrap_or_default().into(), look: floats(a, "turn")?.unwrap_or_default().into(), ..Default::default() };
             for k in list(a, "keys").iter().filter(|k| !k.is_empty()) {
-                i.down |= Input::action(k).with_context(|| format!("Aktion '{k}' gibt es nicht. Erlaubt: {}", ACTIONS.join(", ")))?;
+                i.down |= Input::action(k).with_context(|| format!("Unknown action '{k}'. Allowed: {}", ACTIONS.join(", ")))?;
             }
             s.advance(i, num(a, "frames").unwrap_or(6.0) as u32, &d.eye)?;
             s.advance(Input { dt, ..Default::default() }, num(a, "after").unwrap_or(0.0) as u32, &d.eye)?;
@@ -396,8 +396,8 @@ pub fn run(d: &mut Dev, s: &mut Session, name: &str, a: &Args) -> Result<Value> 
             let start = s.e.game.replay.frames.len();
             let e = view.unwrap_or(d.eye);
             let evals = s.e.game.replay.evals.clone();
-            let times: Vec<f32> = list(a, "times").iter().map(|t| t.parse().with_context(|| format!("times: '{t}' ist keine Zahl"))).collect::<Result<_>>()?;
-            anyhow::ensure!(!times.is_empty(), "strip: 'times' ist leer");
+            let times: Vec<f32> = list(a, "times").iter().map(|t| t.parse().with_context(|| format!("times: '{t}' is not a number"))).collect::<Result<_>>()?;
+            anyhow::ensure!(!times.is_empty(), "strip: 'times' is empty");
             if let Some(c) = text(a, "code") {
                 s.e.game.eval(c)?;
             }
@@ -415,7 +415,7 @@ pub fn run(d: &mut Dev, s: &mut Session, name: &str, a: &Args) -> Result<Value> 
                 let g = s.e.game.resimulate(&s.e.a, start, Duration::from_secs(60))?;
                 s.e.replace(g);
             }
-            let p = out(d, a, "streifen.png");
+            let p = out(d, a, "strip.png");
             Img::sheet(&pics, num(a, "cols").unwrap_or(4.0) as u32).save(&p)?;
             Ok(json!({"images": [p], "times": times}))
         }
@@ -444,12 +444,12 @@ pub fn run(d: &mut Dev, s: &mut Session, name: &str, a: &Args) -> Result<Value> 
             moment(s)
         }
         "bot" => {
-            let n = text(a, "name").context("name: Text erwartet")?;
+            let n = text(a, "name").context("name: expected text")?;
             s.e.game.set_bot(&s.e.a, (n != "off").then_some(n))?;
             moment(s)
         }
         "replay" => {
-            let p = PathBuf::from(text(a, "file").context("file: Text erwartet")?);
+            let p = PathBuf::from(text(a, "file").context("file: expected text")?);
             match text(a, "do").unwrap_or("") {
                 "save" => s.e.game.replay.save(&p)?,
                 "load" => {
@@ -457,13 +457,13 @@ pub fn run(d: &mut Dev, s: &mut Session, name: &str, a: &Args) -> Result<Value> 
                     let g = skald_core::script::Game::play(&s.e.a, &r, usize::MAX)?;
                     s.e.replace(g);
                 }
-                x => bail!("replay: '{x}'? Erlaubt: save, load"),
+                x => bail!("replay: unknown '{x}'. Allowed: save, load"),
             }
             moment(s)
         }
         "quit" => {
             d.quit = true;
-            Ok(json!({"note": "Dev-Modus beendet"}))
+            Ok(json!({"note": "Dev mode ended"}))
         }
         _ => unreachable!(),
     }

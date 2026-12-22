@@ -62,13 +62,13 @@ impl Replay {
         Ok(std::fs::write(p, s)?)
     }
     pub fn load(p: &Path) -> Result<Self> {
-        let t = std::fs::read_to_string(p).with_context(|| format!("{} fehlt", p.display()))?;
+        let t = std::fs::read_to_string(p).with_context(|| format!("{} is missing", p.display()))?;
         let mut l = t.lines();
         let h: Vec<_> = l.next().unwrap_or("").split(' ').collect();
-        ensure!(h.len() == 4 && h[0] == "skald-replay", "{}: keine Aufzeichnung", p.display());
+        ensure!(h.len() == 4 && h[0] == "skald-replay", "{}: not a recording", p.display());
         let mut r = Self { seed: h[2].parse()?, scene: h[3].into(), ..Default::default() };
         for (k, l) in l.enumerate().filter(|(_, l)| !l.trim().is_empty()) {
-            let bad = || format!("{}:{}: kein gültiges JSON", p.display(), k + 2);
+            let bad = || format!("{}:{}: invalid JSON", p.display(), k + 2);
             if let Some(j) = l.strip_prefix("store ") {
                 r.store = serde_json::from_str(j).with_context(bad)?;
                 continue;
@@ -78,13 +78,13 @@ impl Replay {
                 continue;
             }
             let w: Vec<_> = l.split_whitespace().collect();
-            let f = |i: usize| -> Result<f32> { w.get(i).and_then(|x| x.parse().ok()).with_context(|| format!("{}:{}: Zahl erwartet", p.display(), k + 2)) };
+            let f = |i: usize| -> Result<f32> { w.get(i).and_then(|x| x.parse().ok()).with_context(|| format!("{}:{}: expected a number", p.display(), k + 2)) };
             let mut a = Input { dt: f(1)?, mv: Vec2::new(f(2)?, f(3)?), look: Vec2::new(f(4)?, f(5)?), ..Default::default() };
             for x in &w[6..] {
                 if *x == "pad" {
                     a.pad = true;
                 } else {
-                    a.down |= Input::action(x).with_context(|| format!("{}:{}: unbekannte Aktion '{x}'. Erlaubt: {ACTIONS:?}", p.display(), k + 2))?;
+                    a.down |= Input::action(x).with_context(|| format!("{}:{}: unknown action '{x}'. Allowed: {ACTIONS:?}", p.display(), k + 2))?;
                 }
             }
             r.frames.extend(std::iter::repeat_n(a, f(0)? as usize));

@@ -12,15 +12,15 @@ fn put(path: &Path, b: &[u8]) -> Result<()> {
         std::fs::create_dir_all(d)?;
     }
     let tmp = path.with_extension("tmp");
-    std::fs::write(&tmp, b).with_context(|| format!("{} schreiben", path.display()))?;
-    std::fs::rename(&tmp, path).with_context(|| format!("{} schreiben", path.display()))
+    std::fs::write(&tmp, b).with_context(|| format!("could not write {}", path.display()))?;
+    std::fs::rename(&tmp, path).with_context(|| format!("could not write {}", path.display()))
 }
 
 impl RawMesh {
     /// Gegenstück zu `load`: "SKRW", Länge, JSON-Kopf, dann die Datenfelder.
     pub fn save(&self, path: &Path) -> Result<()> {
-        ensure!(self.tri_material.len() * 3 == self.indices.len(), "Jedes Dreieck braucht ein Material");
-        ensure!(self.skin.is_empty() || self.skin.len() == self.vertices.len(), "Jede Ecke braucht Knochengewichte");
+        ensure!(self.tri_material.len() * 3 == self.indices.len(), "every triangle needs a material");
+        ensure!(self.skin.is_empty() || self.skin.len() == self.vertices.len(), "every vertex needs bone weights");
         let mut head = serde_json::to_vec(&serde_json::json!({
             "verts": self.vertices.len(), "tris": self.tri_material.len(), "materials": self.materials,
             "bones": self.bones, "skinned": !self.skin.is_empty(), "tangents": self.tangents,
@@ -350,7 +350,7 @@ mod tests {
         let b = std::fs::read(&p).unwrap();
         for n in [0, 6, 9, 40, b.len() - 1] {
             std::fs::write(&p, &b[..n]).unwrap();
-            assert!(RawMesh::load(&p).is_err(), "{n} Byte");
+            assert!(RawMesh::load(&p).is_err(), "{n} bytes");
         }
         std::fs::remove_file(p).ok();
     }

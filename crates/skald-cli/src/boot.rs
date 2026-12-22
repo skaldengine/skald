@@ -20,7 +20,7 @@ pub fn root() -> Result<PathBuf> {
             return Ok(p.to_path_buf());
         }
     }
-    anyhow::bail!("Kein Skald-Projekt gefunden. Starte den Befehl im Projektordner (dort liegen games/ und shaders/).")
+    anyhow::bail!("No Skald project found. Run this command inside the project folder, the one that contains games/ and shaders/.")
 }
 
 pub fn gpu(display: Option<raw_window_handle::RawDisplayHandle>, validate: bool, root: &Path) -> Result<Arc<Gpu>> {

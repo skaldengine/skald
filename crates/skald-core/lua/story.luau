@@ -22,7 +22,7 @@ local function point(p, off)
     if type(p) == "string" then
         local name, bone = string.match(p, "^([^:]+):?(.*)$")
         local e = world:find(name)
-        if not e then error("Zwischenszene: '" .. name .. "' gibt es in der Szene nicht", 0) end
+        if not e then error("cutscene: the scene has no entity '" .. name .. "'", 0) end
         local o = if off then v3(off[1], off[2], off[3]) else v3()
         return function() return (if bone ~= "" then e:bone(bone) else e.pos) + o end
     end
@@ -38,7 +38,7 @@ function S.play(name)
         if s.fade_in then world.fade = 0; go(function() fade_to(1, s.fade_in) end) end
         for _, a in s.anim or {} do local e = world:find(a.who); if a.look then e:look(world:find(a.look)) end; if a.clip then e:play(a.clip, { fade = a.fade or 0.3, hold = a.hold, speed = a.speed }) end end
         if s.event then
-            if not hooks[s.event] then error("Zwischenszene '" .. name .. "', Bild " .. i .. ": Ereignis '" .. s.event .. "' ist nicht mit S.hook angemeldet", 0) end
+            if not hooks[s.event] then error("cutscene '" .. name .. "', shot " .. i .. ": no story.hook is registered for the event '" .. s.event .. "'", 0) end
             go(function() hooks[s.event](s) end)
         end
         for _, e in s.sound or {} do go(function() wait_real(e.t or 0); if not camera.skip then audio:play(e.name, { vol = e.vol, pitch = e.pitch }) end end) end

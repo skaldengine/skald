@@ -1,0 +1,3 @@
+title = "TITLE"
+start = "start"             # scenes/start.toml
+height = "terrain.hgt"      # height map for the ground and for feet, belongs to the model terrain
