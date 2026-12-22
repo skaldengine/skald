@@ -10,6 +10,8 @@ mod commands;
 mod dev;
 mod engine;
 mod keys;
+#[cfg(feature = "dev")]
+mod new;
 mod session;
 #[cfg(feature = "dev")]
 mod tools;
@@ -42,6 +44,8 @@ struct Cli {
 #[cfg(feature = "dev")]
 #[derive(Subcommand)]
 enum Cmd {
+    /// Neues Spiel in games/<name> anlegen: spielbar, mit Gelände, Figur, Licht und Skript
+    New { name: String },
     /// Spielen, wie es Spieler sehen
     Play(Win),
     /// Entwickeln: jede gespeicherte Datei erscheint sofort im laufenden Spiel
@@ -199,6 +203,7 @@ fn run() -> Result<()> {
         window::run(window::Opts { root: root.clone(), game: c.game.clone(), scene: w.scene, validate: c.validate, fullscreen: w.fullscreen, size: w.size, vsync: !w.no_vsync, save: Some(save), dev })
     };
     match c.cmd {
+        Cmd::New { name } => new::create(&root, &name)?,
         Cmd::Play(w) => open(w, false)?,
         Cmd::Dev { win, headless: false } => open(win, true)?,
         Cmd::Dev { win, .. } => dev::Dev::headless(&root, &c.game, win.scene.as_deref(), win.size, c.validate)?,
