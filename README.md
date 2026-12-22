@@ -2,7 +2,7 @@
 
 Skald is a game engine for story-driven action games in which everything, from the scene to the camera work to the test run, is a text file and a command.
 
-[![A village below a castle on a winter night, rendered in real time](docs/media/hero.jpg)](https://github.com/vibec-studios/skald/releases/tag/v0.0.1)
+[![Winter landscape from the demo game Weltenflug, rendered in real time](docs/media/hero.jpg)](https://github.com/vibec-studios/skald/releases/tag/v0.0.1)
 
 *Weltenflug, one of the two demo games in this repository. The picture leads to the trailer.*
 
@@ -12,13 +12,13 @@ Skald is written from scratch in Rust on top of Vulkan, with shaders in Slang an
 
 ## What it does
 
-![A dragon in flight above snowy mountains](docs/media/dragon.jpg)
+![The white dragon of Weltenflug in flight](docs/media/dragon.jpg)
 
 **Geometry.** Models are cut into clusters of up to 124 triangles with a continuous chain of detail levels. The graphics card decides for every cluster whether it is visible and how fine it has to be, then draws it with mesh shaders. There are no hand-made levels of detail.
 
 **Light.** Sun, moon, lamps, indirect light and reflections are traced with hardware ray tracing and denoised. There are no shadow maps, light maps or probes, so nothing has to be baked. The picture is rendered at a lower resolution and reconstructed over several frames.
 
-![Market stalls with lanterns at dusk](docs/media/market.jpg)
+![A market stall in the snow](docs/media/market.jpg)
 
 **Winter.** Snow settles on whatever faces upwards, stays off sheltered places and keeps footprints. Fog is a lit volume. Fire is a volume that emits light.
 
@@ -26,7 +26,7 @@ Skald is written from scratch in Rust on top of Vulkan, with shaders in Slang an
 
 **Stories.** Cutscenes, dialogue, quests, a follow camera, sword combat, crowds and flying creatures come as modules for scripts. Two complete demos show how they are used: *Winterwacht*, a short story with a boss fight, and *Weltenflug*, a camera flight through a valley, a village and a castle.
 
-![A castle on a rock above a river valley](docs/media/castle.jpg)
+![The castle of Weltenflug on its rock](docs/media/castle.jpg)
 
 **Repeatable runs.** The same inputs give the same result. That makes it possible to rewind a running game, replay a failed test and reload a scene without losing the moment.
 
@@ -71,7 +71,7 @@ Answers are JSON plus picture files. `skald mcp` offers the same commands as too
 
 [`AGENTS.md`](AGENTS.md) is written for the agent. [Working with an agent](docs/en/agents.md) explains the loop for the person beside it.
 
-![The village square with lit windows and snow-covered roofs](docs/media/village.jpg)
+![The village of Weltenflug in its snowy valley](docs/media/village.jpg)
 
 ## Documentation
 
