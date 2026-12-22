@@ -107,7 +107,7 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 | `--dist` | Distance as a multiple of the size, default 1 |
 | `--cam x,y,z`, `--target x,y,z` | A free camera |
 | `--fov` | Field of view, 32 with `--at` |
-| `--debug` | 1 colour, 2 normals, 3 roughness/metal/snow as red/green/blue, 4 light without colour, 5 occlusion, 6 distance |
+| `--debug` | 1 colour, 2 normals, 3 roughness/metal/snow as red/green/blue, 4 light without colour, 5 occlusion, 6 distance, 7 clusters |
 
 ### Seeing
 

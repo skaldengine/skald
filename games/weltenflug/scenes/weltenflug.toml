@@ -5620,7 +5620,7 @@ collide = 0.3
 [[scatter]]
 models = ["kiefer0", "kiefer1", "kiefer2", "kiefer3"]
 count = 230
-seed = -79
+seed = 121
 center = [-120, -160]
 radius = [0, 78]
 scale = [0.8, 1.6]
@@ -5639,7 +5639,7 @@ path_width = 9.5
 [[scatter]]
 models = ["kiefer0", "kiefer1", "kiefer2", "kiefer3"]
 count = 200
-seed = 161
+seed = 361
 center = [120, -160]
 radius = [0, 78]
 scale = [0.8, 1.6]
@@ -5658,7 +5658,7 @@ path_width = 9.5
 [[scatter]]
 models = ["kiefer0", "kiefer1", "kiefer2", "kiefer3"]
 count = 60
-seed = 21
+seed = 221
 center = [-20, -195]
 radius = [0, 78]
 scale = [0.8, 1.6]

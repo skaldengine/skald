@@ -190,6 +190,7 @@ void ms(uint3 g: SV_GroupID, uint t: SV_GroupIndex, out OutputVertices<VOut, 64>
         if (i->skinned != nullptr) { SkinnedVertex s = i->skinned[vi]; p = s.pos; pp = s.prev; nn = s.normal; tt = s.tangent; }
         VOut o;
         o.color = unpack_u8(a.color);
+        if (f->debug == 7) { uint h = (v.y * 2654435761u) ^ (v.x * 40503u); h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; o.color = float4(unpack_u8(h).rgb, 0); }
         o.local = a.pos; o.rest = unpack_n(a.normal); o.rest_t = unpack_n(a.tangent & ~1u);
         float3 w = xform(i->m0, i->m1, i->m2, p), wp = xform(i->p0, i->p1, i->p2, pp);
         o.normal = xform_n(i->m0, i->m1, i->m2, unpack_n(nn));
@@ -494,7 +495,7 @@ GOut fs(VOut v, bool front: SV_IsFrontFace) {
     if (sparkle > 0) sparkle *= smoothstep(16, 2, dist);
 
     GOut o;
-    o.albedo = float4(saturate(s.base), saturate(s.ao));
+    o.albedo = float4(f->debug == 7 ? v.color.rgb : saturate(s.base), saturate(s.ao));
     o.normal = float4(oct_enc(s.n) * .5 + .5, oct_enc(ng) * .5 + .5);
     // Sonderform: 0 normal, .25 Stoff, .5–1 Glitzern
     o.material = float4(clamp(s.rough, .035, 1), saturate(s.metal), saturate(sss), sparkle > 0 ? .5 + .5 * saturate(sparkle) : special * .25);

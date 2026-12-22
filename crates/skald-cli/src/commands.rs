@@ -46,7 +46,7 @@ const V: [Arg; 7] = [
     a("cam", Vec3, "Kameraposition x,y,z"),
     a("target", Vec3, "Blickziel x,y,z"),
     a("fov", Num, "Öffnungswinkel in Grad"),
-    a("debug", Num, "Kontrollansicht: 1 Farbe, 2 Normalen, 3 Rauheit/Metall/Schnee als Rot/Grün/Blau, 4 Licht ohne Farbe, 5 Verdeckung, 6 Entfernung"),
+    a("debug", Num, "Kontrollansicht: 1 Farbe, 2 Normalen, 3 Rauheit/Metall/Schnee als Rot/Grün/Blau, 4 Licht ohne Farbe, 5 Verdeckung, 6 Entfernung, 7 Cluster"),
 ];
 macro_rules! view { ($($x:expr),* $(,)?) => { &[$($x,)* V[0], V[1], V[2], V[3], V[4], V[5], V[6]] } }
 

@@ -31,7 +31,7 @@ Die Auflösung regelt sich im laufenden Spiel selbst nach `gpu_budget_ms`, zwisc
 
 ## Kontrollansichten
 
-`skald look --debug n`: 1 Farbe, 2 Normalen, 3 Rauheit/Metall/Schnee als Rot/Grün/Blau, 4 Licht ohne Farbe, 5 Verdeckung, 6 Entfernung.
+`skald look --debug n`: 1 Farbe, 2 Normalen, 3 Rauheit/Metall/Schnee als Rot/Grün/Blau, 4 Licht ohne Farbe, 5 Verdeckung, 6 Entfernung, 7 Cluster.
 
 ## Voraussetzungen
 
