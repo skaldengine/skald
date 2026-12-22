@@ -71,6 +71,7 @@ function abschnitt(n)
     P.opt.eingang, P.opt.eingang_yaw = v3(0, 0, 19), 0
     P.gesehen = true
     ablauf.springe(n)
+    s:suche(true)
 end
 
 function licht(n, ...) go(ort[n], ...) end

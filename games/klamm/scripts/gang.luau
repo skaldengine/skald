@@ -47,7 +47,7 @@ function G.start(weg, szene)
         G.frei[n] = world.env[n]
     end
     licht.start()
-    -- Schon beim Titel: gut 700 Netze und Texturen kommen neben dem Spiel her, eins je Bild. Das dauert eine halbe Minute
+    -- Schon beim Titel: die Netze und Texturen der Höhle kommen neben dem Spiel her, das dauert eine gute halbe Minute
     if szene == "klamm" then world:prepare("hoehle") end
     G.update(0)
 end
