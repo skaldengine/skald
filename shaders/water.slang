@@ -193,10 +193,11 @@ void shade_water(uint3 id: SV_DispatchThreadID) {
     float ufer = (1 - rk * .85) * smoothstep(.16, .0, thick) * (.10 + min(sp, 2) * .34) * smoothstep(.36, .62, vnoise(float3(xz * .55, 3 + t * .05))), schnell = smoothstep(.06, .45, steep + (vnoise(float3(xz * 1.1, 7 + t * .15)) - .5) * .5 * smoothstep(.02, .1, steep)) * 1.15 + smoothstep(1.2, 3.5, sp) * .35, kamm = saturate(-wv.fold * 1.4 - .55);
     float fm = saturate((ufer + schnell + kamm + saturate(ring * 1.5 - .25) + lage.w * 1.1 + fluss.z * rk * .85) * w.foam) * smoothstep(.75, .42, steep);
     for (uint k = 0; k < pc.s->falls_n && steep < .4; k++) { Fall a = pc.s->falls[k]; float2 r = xz - a.base.xz; float l = length(float2(max(abs(dot(r, float2(-a.dir.y, a.dir.x))) - a.width * .4, 0), dot(r, a.dir) - .5)); fm = max(fm, saturate(1.25 * exp(-l * .42) + (vnoise(float3(r * .8 - normalize(r + .01) * t * 1.3, t * .4)) - .5) * .7 * exp(-l * .16))); } float schaum = 0;
-    float3 fn = n; float korn = 1;
+    float3 fn = n; float korn = 1, wolke = 0;
     if (fm > .01) {
         // Dünner Schaum ist ein Netz aus Bläschen, dichter eine Decke mit Relief
         float b = foam_pattern(xz, fl.xy, t); schaum = pow(smoothstep(1.02 - fm, 1.50 - fm * .62, b + .10), 1.25) * saturate(fm * 2.0);
+        float2 zug = xz * 1.7 - fl.xy * t * .8; wolke = saturate(fm * 1.25 + (b - .45) * .9 + (vnoise(float3(zug, t * .3)) + vnoise(float3(zug * 2.7 + 5, t * .5)) * .5 - .75) * 1.1 - .12);
         if (schaum > .02) { float e = .012 + pxm; float2 g = float2(foam_pattern(xz + float2(e, 0), fl.xy, t), foam_pattern(xz + float2(0, e), fl.xy, t)) - b; fn = normalize(n - float3(g.x, 0, g.y) * .05 / e); korn = lerp(.50, 1.08, smoothstep(.35, .95, b)); }
     }
     float fall = smoothstep(.42, .75, steep), glas = 1;
@@ -222,7 +223,7 @@ void shade_water(uint3 id: SV_DispatchThreadID) {
     float ph = .6 + 1.6 * pow(saturate(dot(d, f->sun_dir)), 4); float3 innen = w.color * (sunc * .30 * ph + f->ambient) * (float3(.4) + .6 * tr);
     float3 c = unten * tr * (1 - sc) + innen * sc;
     // Luftblasen unter der Oberfläche: Wildwasser ist milchig hell
-    if (fm > .02 && steep < .6) c = lerp(c, (w.color * 1.1 + float3(.115, .158, .148)) * (sunc * saturate(f->sun_dir.y) / PI + f->ambient), smoothstep(0, 1, fm) * .55 * (1 - exp(-thick * 5)));
+    if (fm > .02 && steep < .6) c = lerp(c, (w.color * 1.1 + float3(.115, .158, .148)) * (sunc * saturate(f->sun_dir.y) / PI + f->ambient), smoothstep(0, 1, wolke) * smoothstep(.02, .25, fm) * .55 * (1 - exp(-thick * 5)));
 
     // ---- Spiegelung
     float nv = saturate(dot(n, v)), F = .02 + .98 * pow(1 - nv, 5); if (hinten) F = nv < .66 ? 1 : .02 + .98 * pow(1 - nv, 5);
