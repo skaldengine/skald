@@ -301,7 +301,10 @@ impl Assets {
     pub fn all_models(&self) -> Result<BTreeSet<String>> {
         let mut m: BTreeSet<String> = self.info.preload.iter().cloned().collect();
         for s in self.list("scenes", "toml") {
-            m.extend(crate::scene::SceneDesc::load(self, &s)?.models().cloned());
+            let d = crate::scene::SceneDesc::load(self, &s)?;
+            m.extend(d.models().cloned());
+            // Figuren kommen unten dazu, Materialien sind keine Modelle
+            m.extend(d.preload.into_iter().filter(|n| self.cook.has_mesh(n)));
         }
         for c in self.characters()? {
             let d: crate::world::CharDesc = self.toml(&format!("characters/{c}.toml"))?;

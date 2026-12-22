@@ -16,7 +16,7 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 ## World
 
-- All models and textures of all scenes are loaded at the start and have to fit into graphics memory. Nothing is streamed.
+- What a scene needs has to fit into graphics memory at once. Games either load all scenes at the start or [scene by scene](scene-format.md#gametoml), nothing is streamed while a scene runs.
 - Characters stand on the terrain only. They cannot climb onto colliders, stairs or platforms.
 - Loose bodies collide with the terrain only within about 60 m of the origin.
 - At most 32,768 instances per scene. The rest is not drawn, `skald perf` warns about it.

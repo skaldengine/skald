@@ -98,7 +98,7 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `world:quit()` | End the game |
 | `world:random(a, b)` | Same as `rand` |
 
-A model that no scene mentions has to be listed under `preload` in `game.toml` before a script can spawn it.
+A model that no scene mentions has to be listed under `preload` in `game.toml` before a script can spawn it. If the game loads per scene (`load = "scene"`), list it under `preload` in the scene file, characters and materials too.
 
 ## Entities
 
