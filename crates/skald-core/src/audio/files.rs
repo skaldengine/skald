@@ -2,6 +2,7 @@
 use super::Audio;
 use crate::files;
 use kira::sound::static_sound::StaticSoundData;
+use rayon::prelude::*;
 use std::{
     collections::BTreeMap,
     io::Cursor,
@@ -12,23 +13,30 @@ type Sounds = BTreeMap<String, Vec<StaticSoundData>>;
 
 /// Klänge eines Ordners, ohne die Namen, die es schon gibt.
 fn read(dir: &Path, found: &Sounds) -> Sounds {
+    let all: Vec<_> = files::list(dir)
+        .into_iter()
+        .filter(|p| p.extension().is_some_and(|x| x == "wav" || x == "ogg"))
+        .map(|p| (name(&p), p))
+        .filter(|(n, _)| !found.contains_key(n))
+        .collect();
     let mut here = Sounds::new();
-    for p in files::list(dir).into_iter().filter(|p| p.extension().is_some_and(|x| x == "wav" || x == "ogg")) {
-        let stem = p.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-        let name = match stem.rsplit_once('_') {
-            Some((n, k)) if k.parse::<u32>().is_ok() => n.to_string(),
-            _ => stem,
-        };
-        if found.contains_key(&name) {
-            continue;
-        }
-        match files::read(&p).map(|b| StaticSoundData::from_cursor(Cursor::new(b))) {
-            Ok(Ok(s)) => here.entry(name).or_default().push(s),
-            Ok(Err(e)) => log::warn!("{}: {e}", p.display()),
-            Err(e) => log::warn!("{e}"),
-        }
+    for (n, s) in all.into_par_iter().filter_map(|(n, p)| Some((n, load(&p)?))).collect::<Vec<_>>() {
+        here.entry(n).or_default().push(s);
     }
     here
+}
+/// Name des Klangs ohne die Nummer seiner Fassung
+fn name(p: &Path) -> String {
+    let stem = p.file_stem().unwrap_or_default().to_string_lossy();
+    match stem.rsplit_once('_') {
+        Some((n, k)) if k.parse::<u32>().is_ok() => n.to_string(),
+        _ => stem.into_owned(),
+    }
+}
+fn load(p: &Path) -> Option<StaticSoundData> {
+    let r = files::read(p).map_err(|e| e.to_string());
+    let r = r.and_then(|b| StaticSoundData::from_cursor(Cursor::new(b)).map_err(|e| format!("{}: {e}", p.display())));
+    r.inspect_err(|e| log::warn!("{e}")).ok()
 }
 
 impl Audio {

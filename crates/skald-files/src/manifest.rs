@@ -1,7 +1,7 @@
 //! `skald.pack`: die kleine Datei neben dem Programm, die ein fertiges Spiel beschreibt.
 //! Steckt das Spiel im Programm selbst, steht dasselbe an dessen Ende.
 use crate::pack::read_at;
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, anyhow, ensure};
 use serde::{Deserialize, Serialize};
 use std::{fs::File, io::Write, path::Path};
 
@@ -38,7 +38,7 @@ impl Manifest {
         let b = std::fs::read(&p).with_context(|| format!("{MANIFEST} cannot be read"))?;
         serde_json::from_slice(&b)
             .map(Some)
-            .with_context(|| format!("{MANIFEST} is damaged. Copy all files of the game again."))
+            .map_err(|e| anyhow!("{MANIFEST} is damaged ({e}). Copy all files of the game again."))
     }
     pub fn write(&self, root: &Path) -> Result<()> {
         Ok(std::fs::write(root.join(MANIFEST), serde_json::to_vec(self)?)?)

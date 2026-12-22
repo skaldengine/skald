@@ -10,13 +10,29 @@ pub struct Packed<'a> {
     packs: &'a Packs,
     file: &'a File,
     pos: u64,
-    /// Der Block, in dem zuletzt gelesen wurde
+    /// Zuletzt gelesenes Stück und sein Beginn in der Datei
     buf: Vec<u8>,
-    have: Option<u64>,
+    at: u64,
 }
+/// So weit liest er höchstens voraus
+const AHEAD: u64 = 2 << 20;
+
 impl<'a> Stream<'a> {
     pub(crate) fn packed(packs: &'a Packs, file: &'a File) -> Self {
-        Self::Pack(Packed { packs, file, pos: 0, buf: vec![], have: None })
+        Self::Pack(Packed { packs, file, pos: 0, buf: vec![], at: 0 })
+    }
+}
+impl Packed<'_> {
+    /// Das Stück an der jetzigen Stelle holen. Geht es der Reihe nach weiter, wird es jedes Mal doppelt so groß:
+    /// Wer nur den Kopf will, liest nur einen Block.
+    fn fill(&mut self) -> Result<()> {
+        let b = self.file.block_size();
+        let next = !self.buf.is_empty() && self.pos == self.at + self.buf.len() as u64;
+        let n = if next { (self.buf.len() as u64 * 2).min(AHEAD) } else { b };
+        self.at = self.pos / b * b;
+        self.buf.resize(n.min(self.file.size - self.at) as usize, 0);
+        // Nach einem Fehler gilt nichts mehr davon
+        self.packs.range(self.file, self.at, &mut self.buf).inspect_err(|_| self.buf.clear())
     }
 }
 impl Read for Packed<'_> {
@@ -24,15 +40,10 @@ impl Read for Packed<'_> {
         if self.pos >= self.file.size || out.is_empty() {
             return Ok(0);
         }
-        let b = self.file.block_size();
-        let i = self.pos / b;
-        if self.have != Some(i) {
-            self.have = None;
-            self.buf.resize((self.file.size - i * b).min(b) as usize, 0);
-            self.packs.piece(self.file, i as usize, 0, &mut self.buf)?;
-            self.have = Some(i);
+        if !(self.at..self.at + self.buf.len() as u64).contains(&self.pos) {
+            self.fill()?;
         }
-        let rest = &self.buf[(self.pos % b) as usize..];
+        let rest = &self.buf[(self.pos - self.at) as usize..];
         let n = rest.len().min(out.len());
         out[..n].copy_from_slice(&rest[..n]);
         self.pos += n as u64;

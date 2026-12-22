@@ -13,8 +13,8 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
-/// Ab so vielen Blöcken lohnt es sich, eine Datei auf mehreren Threads zu lesen
-const WIDE: usize = 8;
+/// So viele Blöcke auf einmal von der Platte. Große Stücke liest sie viel schneller als viele kleine
+const RUN: usize = 64;
 
 struct At {
     pack: u32,
@@ -128,47 +128,74 @@ impl Packs {
 
     pub fn read(&self, n: &str) -> io::Result<Vec<u8>> {
         let f = self.find(n)?;
-        self.range(f, 0, f.size as usize)
+        let mut b = vec![0; f.size as usize];
+        self.range(f, 0, &mut b)?;
+        Ok(b)
     }
     pub fn read_range(&self, n: &str, offset: u64, len: usize) -> io::Result<Vec<u8>> {
         let f = self.find(n)?;
         if offset.checked_add(len as u64).is_none_or(|e| e > f.size) {
             return Err(Error::new(ErrorKind::UnexpectedEof, format!("{n} has only {} bytes", f.size)));
         }
-        self.range(f, offset, len)
+        let mut b = vec![0; len];
+        self.range(f, offset, &mut b)?;
+        Ok(b)
     }
     pub fn stream(&self, n: &str) -> io::Result<Stream<'_>> {
         Ok(Stream::packed(self, self.find(n)?))
     }
     /// Der Bereich muss in der Datei liegen
-    fn range(&self, f: &File, offset: u64, len: usize) -> io::Result<Vec<u8>> {
-        let mut out = vec![0; len];
-        if len == 0 {
-            return Ok(out);
-        }
-        let b = f.block_size();
-        let first = (offset / b) as usize;
-        // Bis zur ersten Blockgrenze einzeln, danach fällt jedes Stück genau auf einen Block
-        let lead = (((first as u64 + 1) * b - offset) as usize).min(len);
+    pub(crate) fn range(&self, f: &File, offset: u64, out: &mut [u8]) -> io::Result<()> {
+        let len = out.len();
+        let b = f.block as usize;
+        let (mut i, skip) = ((offset / b as u64) as usize, (offset % b as u64) as usize);
+        let lead = if skip > 0 { (b - skip).min(len) } else { 0 };
         let (head, rest) = out.split_at_mut(lead);
-        self.piece(f, first, (offset % b) as usize, head)?;
-        let one = |(i, o): (usize, &mut [u8])| self.piece(f, first + 1 + i, 0, o);
-        if rest.len() > WIDE * b as usize {
-            rest.par_chunks_mut(b as usize).enumerate().try_for_each(one)?;
-        } else {
-            rest.chunks_mut(b as usize).enumerate().try_for_each(one)?;
+        if lead > 0 {
+            self.piece(f, i, skip, head)?;
+            i += 1;
         }
-        Ok(out)
+        // Alles bis zum letzten ganzen Block am Stück, auch der kurze am Ende der Datei ist ein ganzer
+        let whole = if offset + len as u64 == f.size { rest.len() } else { rest.len() / b * b };
+        let (whole, tail) = rest.split_at_mut(whole);
+        if !tail.is_empty() {
+            self.piece(f, i + whole.len() / b, 0, tail)?;
+        }
+        whole.par_chunks_mut(RUN * b).enumerate().try_for_each(|(k, o)| self.run(f, i + k * RUN, o))
+    }
+    /// Ganze Blöcke: einmal lesen, was in der Datei hintereinander steht, dann auf mehreren Threads auspacken
+    fn run(&self, f: &File, first: usize, out: &mut [u8]) -> io::Result<()> {
+        let b = f.block as usize;
+        let v = &f.blocks[first..first + out.len().div_ceil(b)];
+        if v.windows(2).any(|w| w[0].pack != w[1].pack) {
+            // Hier geht es in der nächsten Paketdatei weiter
+            return out.chunks_mut(b).enumerate().try_for_each(|(k, o)| self.piece(f, first + k, 0, o));
+        }
+        let (p, start) = (&self.packs[v[0].pack as usize], v[0].offset);
+        let stored: usize = v.iter().map(|a| a.len as usize).sum();
+        if stored == out.len() {
+            p.fetch(start, out)?;
+            return v.par_iter().zip(out.par_chunks(b)).with_min_len(8).try_for_each(|(a, o)| p.check(o, a.sum));
+        }
+        let mut z = vec![0; stored];
+        p.fetch(start, &mut z)?;
+        v.par_iter().zip(out.par_chunks_mut(b)).try_for_each(|(a, o)| {
+            let at = (a.offset - start) as usize;
+            p.unpack(&z[at..at + a.len as usize], a.sum, o)
+        })
     }
     /// Teil eines Blocks, ab `skip`
-    pub(crate) fn piece(&self, f: &File, i: usize, skip: usize, out: &mut [u8]) -> io::Result<()> {
-        let (a, n) = (&f.blocks[i], f.len(i));
+    fn piece(&self, f: &File, i: usize, skip: usize, out: &mut [u8]) -> io::Result<()> {
+        let (a, mut b) = (&f.blocks[i], vec![0; f.len(i)]);
         let p = &self.packs[a.pack as usize];
-        if skip == 0 && out.len() == n {
-            return p.block(a.offset, a.len, a.sum, out);
+        if a.len as usize == b.len() {
+            p.fetch(a.offset, &mut b)?;
+            p.check(&b, a.sum)?;
+        } else {
+            let mut z = vec![0; a.len as usize];
+            p.fetch(a.offset, &mut z)?;
+            p.unpack(&z, a.sum, &mut b)?;
         }
-        let mut b = vec![0; n];
-        p.block(a.offset, a.len, a.sum, &mut b)?;
         out.copy_from_slice(&b[skip..skip + out.len()]);
         Ok(())
     }

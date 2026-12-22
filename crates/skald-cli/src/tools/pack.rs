@@ -1,11 +1,11 @@
 //! `skald pack`: in Paketdateien hineinsehen und ein fertiges Spiel prüfen, bevor es zu den Spielern geht.
 use super::build::all;
 use crate::client::pretty;
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use memchr::memmem::find;
 use rayon::prelude::*;
 use serde_json::{Value, json};
-use skald_core::files::{Manifest, Pack, Packs, hash, own_pack};
+use skald_core::files::{Manifest, Pack, Packs, hash, is_pack, own_pack};
 use std::path::{Path, PathBuf};
 
 #[derive(clap::Subcommand)]
@@ -33,7 +33,9 @@ pub fn run(c: &Cmd) -> Result<()> {
     Ok(())
 }
 fn list(f: &Path) -> Result<Value> {
-    let base = own_pack(f)?.map_or(0, |x| x.0);
+    let own = own_pack(f)?;
+    ensure!(own.is_some() || is_pack(f), "{} is not a Skald pack file", f.display());
+    let base = own.map_or(0, |x| x.0);
     let (p, entries) = Pack::open_at(f, base)?;
     let files: Vec<_> = entries
         .iter()
@@ -75,6 +77,7 @@ fn check(dir: &Path) -> Result<Value> {
         std::fs::read(p).map_err(|e| format!("{n} cannot be read: {e}")).and_then(|b| leak(&n, &b, &secret))
     };
     err.par_extend(disk.par_iter().filter_map(|p| loose(p).err()));
+    let lose: u64 = disk.iter().map(|p| std::fs::metadata(p).map_or(0, |m| m.len())).sum();
     let inside: Vec<_> = packs.iter().flat_map(|p| p.iter()).collect();
     for c in inside.chunks(rayon::current_num_threads()) {
         err.par_extend(c.par_iter().filter_map(|(n, f)| {
@@ -90,8 +93,8 @@ fn check(dir: &Path) -> Result<Value> {
         "game": m.game,
         "packs": packs.iter().flat_map(|p| &p.packs).map(|p| p.path.file_name()?.to_str()).collect::<Vec<_>>(),
         "files": inside.len() + disk.len(),
-        "size": inside.iter().map(|f| f.1.size).sum::<u64>(),
-        "stored": inside.iter().map(|f| f.1.stored()).sum::<u64>(),
+        "size": lose + inside.iter().map(|f| f.1.size).sum::<u64>(),
+        "stored": lose + inside.iter().map(|f| f.1.stored()).sum::<u64>(),
         "errors": err,
     }))
 }

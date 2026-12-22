@@ -130,9 +130,11 @@ fn damage_is_named() {
     assert_eq!(e.to_string(), "base.skp is damaged. Copy all files of the game again.");
     drop(p);
     std::fs::write(&f, &good[..good.len() - 10]).unwrap();
-    assert!(load(&d, all.clone()).err().unwrap().starts_with("base.skp is damaged. Copy all files"));
+    assert!(
+        load(&d, all.clone()).err().unwrap().starts_with("base.skp is damaged (the file is too short). Copy all files")
+    );
     std::fs::write(&f, b"etwas anderes").unwrap();
-    assert!(load(&d, all.clone()).err().unwrap().starts_with("base.skp is damaged."));
+    assert!(load(&d, all.clone()).err().unwrap().starts_with("base.skp is damaged ("));
     std::fs::remove_file(&f).unwrap();
     assert_eq!(load(&d, all.clone()).err().unwrap(), "base.skp is missing. Copy all files of the game again.");
     write(&d, "base", None, &[("a", &b)]);

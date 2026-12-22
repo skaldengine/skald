@@ -1,6 +1,6 @@
 //! Eine geöffnete Paketdatei: Verzeichnis und einzelne Blöcke lesen.
 use crate::format::{Entry, HEAD, Head, Index, sum};
-use anyhow::{Context, Result, ensure};
+use anyhow::{Result, anyhow, ensure};
 use std::{
     cell::RefCell,
     fs::File,
@@ -13,15 +13,17 @@ use std::{
 };
 use zstd::bulk::Decompressor;
 
-/// Windows lässt je geöffneter Datei nur einen Leser zugleich zu, darum ist jede mehrfach offen
-const HANDLES: usize = 8;
+/// Windows lässt je geöffneter Datei nur einen Leser zugleich zu, darum ist jede mehrfach offen. Ein Thread bleibt
+/// bei seiner: nur wer an derselben der Reihe nach liest, für den liest Windows voraus.
+const HANDLES: usize = 16;
+static THREADS: AtomicUsize = AtomicUsize::new(0);
+thread_local!(static MINE: usize = THREADS.fetch_add(1, Ordering::Relaxed) % HANDLES);
 
 pub struct Pack {
     pub path: PathBuf,
     /// Beginn in der Datei, größer 0 bei einem Paket, das im Programm steckt
     base: u64,
     handles: [OnceLock<File>; HANDLES],
-    turn: AtomicUsize,
     /// Prüfsumme des Verzeichnisses. Darin stehen die Prüfsummen aller Blöcke, also gilt sie für alles.
     pub id: u64,
     pub block: u32,
@@ -34,24 +36,17 @@ impl Pack {
     pub fn open_at(p: &Path, base: u64) -> Result<(Self, Vec<Entry>)> {
         let name = file_name(p);
         let f = File::open(p).map_err(|e| match e.kind() {
-            ErrorKind::NotFound => anyhow::anyhow!("{name} is missing. Copy all files of the game again."),
-            _ => anyhow::anyhow!("{name} could not be opened: {e}"),
+            ErrorKind::NotFound => anyhow!("{name} is missing. Copy all files of the game again."),
+            _ => anyhow!("{name} could not be opened: {e}"),
         })?;
         let (h, i) =
-            index(&f, base).with_context(|| format!("{name} is damaged. Copy all files of the game again."))?;
-        let me = Self {
-            path: p.into(),
-            base,
-            handles: Default::default(),
-            turn: AtomicUsize::new(0),
-            id: h.sum,
-            block: i.block,
-        };
+            index(&f, base).map_err(|e| anyhow!("{name} is damaged ({e}). Copy all files of the game again."))?;
+        let me = Self { path: p.into(), base, handles: Default::default(), id: h.sum, block: i.block };
         me.handles[0].set(f).ok();
         Ok((me, i.entries))
     }
     fn handle(&self) -> io::Result<&File> {
-        let h = &self.handles[self.turn.fetch_add(1, Ordering::Relaxed) % HANDLES];
+        let h = &self.handles[MINE.with(|m| *m)];
         if let Some(f) = h.get() {
             return Ok(f);
         }
@@ -59,20 +54,22 @@ impl Pack {
         let f = File::open(&self.path)?;
         Ok(h.get_or_init(|| f))
     }
-    /// Einen Block nach `out` lesen, prüfen und auspacken. `out` ist genau so lang wie sein Inhalt.
-    pub(crate) fn block(&self, at: u64, len: u32, check: u64, out: &mut [u8]) -> io::Result<()> {
-        if len as usize == out.len() {
-            self.fetch(at, out)?;
-            return if sum(out) == check { Ok(()) } else { Err(self.damaged()) };
-        }
-        let mut b = vec![0; len as usize];
-        self.fetch(at, &mut b)?;
-        if sum(&b) != check || !unpack(&b, out) {
+    /// Inhalt eines Blocks prüfen, der schon an seinem Platz steht
+    pub(crate) fn check(&self, b: &[u8], check: u64) -> io::Result<()> {
+        if sum(b) == check { Ok(()) } else { Err(self.damaged()) }
+    }
+    /// Einen gelesenen Block prüfen und nach `out` auspacken. `out` ist genau so lang wie sein Inhalt.
+    pub(crate) fn unpack(&self, b: &[u8], check: u64, out: &mut [u8]) -> io::Result<()> {
+        self.check(b, check)?;
+        if b.len() == out.len() {
+            out.copy_from_slice(b);
+        } else if !unpack(b, out) {
             return Err(self.damaged());
         }
         Ok(())
     }
-    fn fetch(&self, at: u64, out: &mut [u8]) -> io::Result<()> {
+    /// So viele Bytes ab dieser Stelle, wie sie in der Datei stehen
+    pub(crate) fn fetch(&self, at: u64, out: &mut [u8]) -> io::Result<()> {
         read_at(self.handle()?, out, self.base + at).map_err(|e| match e.kind() {
             ErrorKind::UnexpectedEof => self.damaged(),
             k => Error::new(k, format!("{} cannot be read: {e}", file_name(&self.path))),
