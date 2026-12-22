@@ -1,0 +1,32 @@
+# Der Gang vom Wasserfall in den Tempel, gilt für beide Szenen (scripts/gang.luau). Meter zählen ab dem Mund hinter dem Fall.
+laden = -18.0               # ab hier lädt die Höhle im Hintergrund, zehn Schritte vor dem Fall
+spaet = 40.0                # wer an der Naht noch kämpft oder rollt, wechselt spätestens hier
+zurueck = 26.0              # nach dem Wechsel geht es bis hierher zurück
+hell = [-3.0, 5.5]          # Meter der Kamera: über dieses Stück gewöhnen sich die Augen ans Dunkel
+tag = [20.0, 30.0]          # Tag → naht: außer Sicht des Falls, vor dem Wechsel
+offen = 36.0                # z in der Höhle: ab hier steht die Kamera wieder frei
+halle = [38.0, 62.0]        # naht → Halle
+
+[naht]                      # so steht die Luft, wenn die Szene wechselt. Ohne Sonne und Himmel: die sind verschieden
+sun_strength = 0
+sky = 0
+fog = 0.0035
+fog_height = 60
+fog_far = 110
+exposure = 1.75
+contrast = 1.2
+saturation = 1.05
+lift = [0.002, 0.003, 0.004]
+vignette = 0.25
+wind = 0.4
+
+[puls]                      # Kristalle: still, und wenn der Berg atmet
+ruhe = [0.2, 0.4]
+beben = [1.0, 0.5]
+
+# ---- gemessen von art/gang.py strecke, nicht von Hand ändern
+[mass]
+versatz = [7, 1, 170.75]          # Ort in der Höhle = Ort in der Klamm + versatz
+naht = 32.10                     # hier wechselt die Szene, Meter ab dem Mund
+klamm = 124.54                   # Mund auf der Strecke werte/weg.toml
+hoehle = -7.82                   # und auf werte/stollen.toml, liegt davor

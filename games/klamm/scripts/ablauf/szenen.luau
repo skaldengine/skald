@@ -3,6 +3,20 @@ local M = require("ablauf/stand")
 local W, K, A = require("wirkung"), require("kamera"), require("anzeige")
 local drache, story = require("drache"), require("skald/story")
 
+-- Der Held geht weiter bis zu diesem Punkt, während die Kamera an ihm vorbeizieht. Der erste Schnitt zeigt ihn nicht,
+-- da steht er dann genau
+local function geh_hin(h, ziel, s)
+    local t = 0
+    while t < s do
+        t += wait(0)
+        local weg = flat(ziel - h.e.pos)
+        local r = vector.magnitude(weg)
+        h.e.vel = if r > 0.15 then weg / r * math.min(2.4, r * 3) else v3()
+    end
+    h.e.vel = v3()
+    h.e:teleport(ziel, 0)
+end
+
 -- Beim ersten Mal die ganze Szene, danach nur ein kurzes Aufstehen
 function M.auftritt()
     local h, b = M.h, M.b
@@ -10,12 +24,12 @@ function M.auftritt()
     if not M.lies("gesehen") then
         A.sperre = true
         h:szene(true)
-        h.e:teleport(v3(0, 0, 7.5), 0)
+        go(geh_hin, h, v3(0, 0, 7.5), 3.4)
         story.play("orun_auftritt")
         M.merke("gesehen", true)
         h:szene(false)
         b.e:stop(0.4)
-        K.hinter(h.e, 0)
+        K.dahinter(h.e, 0, 1.2)
     else
         -- Zweiter Versuch: er steht auf, während der Held kommt
         b.e:play("auftritt_kurz", { fade = 0.2 })
@@ -63,11 +77,12 @@ function M.wandlung()
     if z ~= "vollstrecken" then wait_for(function() return h.zustand == "frei" or h.zustand == "block" end, 2) end
     A.sperre = true
     h:szene(true)
-    -- Beide so stellen, dass die Einstellungen stimmen
-    fade_to(0, 0.35)
-    b.e:teleport(v3(0, 0, -4), 180)
-    h.e:teleport(v3(1.6, 0, 9.8), 0)
-    b.e:base("tot_knien")
+    -- Das Licht verlässt ihn. Dahinter beide so stellen, dass die Einstellungen stimmen
+    W.im_licht(b.e.pos, function()
+        b.e:teleport(v3(0, 0, -4), 180)
+        h.e:teleport(v3(1.6, 0, 9.8), 0)
+        b.e:base("tot_knien")
+    end)
     M.d = M.d or drache.neu()
     b.drache = M.d
     story.play("orun_erhebt")
@@ -78,7 +93,7 @@ function M.wandlung()
     h.f.unverwundbar = 1
     h.f:heilen(60)
     h.ausdauer = h.max_ausdauer
-    K.hinter(h.e, yaw_to(h.e.pos, b.e.pos))
+    K.dahinter(h.e, yaw_to(h.e.pos, b.e.pos), 1.1)
     M.merke("stufe2", true)
     M.kampf(3)
 end
@@ -97,18 +112,19 @@ function M.sieg()
     store.gewonnen = true
     wait_real(1.3)
     A.sperre = true
-    fade_to(0, 0.3)
     h:szene(true)
-    b.e:teleport(v3(0, 0, -3), 180)
-    h.e:teleport(v3(0.4, 0, 2.4), 0)
-    b.zustand = "szene"
+    W.im_licht(b.e.pos, function()
+        b.e:teleport(v3(0, 0, -3), 180)
+        h.e:teleport(v3(0.4, 0, 2.4), 0)
+        b.zustand = "szene"
+    end)
     story.play("orun_sieg")
     b.brennt = false
     b.e:base("tot_knien")
     b.e.dissolve = 1
     if b.waffe then b.waffe.visible = false end
     h:szene(false)
-    K.hinter(h.e, 0)
+    K.dahinter(h.e, 0, 2.4)
     h.im_kampf = false
     M.erfasst = false
     A.sperre = nil

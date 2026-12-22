@@ -40,6 +40,7 @@ function M.draw()
     end
     if M.phase == "weg" then return end
     if not story.active then W.draw(h.f.leben / h.f.max) end
+    W.draw_glanz()
     A.draw(h, b, M.erfasst and M.phase == "kampf")
     story.draw()
     A.draw_name()

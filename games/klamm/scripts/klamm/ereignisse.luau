@@ -30,14 +30,7 @@ end
 
 function TUN.musik(o) play_music(o.name, o.vol, o.weich) end
 
-function TUN.schluss()
-    P.setze("schluss")
-    P.h.gesperrt = true
-    store.klamm = { ort = "hoehle" }
-    fade_to(0, 1.4)
-    play_music(nil, 0, 1)
-    world:load("hoehle")
-end
+TUN.beben = require("gang/beben")
 
 -- Jeden Tick: was am Weg liegt, geschieht einmal
 function E.tick()

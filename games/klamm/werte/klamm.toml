@@ -4,7 +4,6 @@ anfang = 22.0
 tempo = 3.5                 # m/s ohne Rennen
 mund = -45.5                # z: ab hier ist man im Berg
 vorhang = -44.4             # z des Wasservorhangs
-hell = [1.15, 1.75]         # Belichtung draußen und im Gang
 
 [titel]
 ort = [-1.5, 3.4, 20]
@@ -54,8 +53,18 @@ durch = [[-14, 92, -150], [0, 66, -102], [2, 43, -72], [3, 31, -52]]
 tief = [3, 10, -30]
 hinaus = [[2, 11, -8], [4, 26, 32], [40, 75, 120]]
 [[ereignis]]
-bei = 144
-was = "schluss"
+bei = 134                   # hinter der ersten Biegung: der Fall wird leise, da knurrt etwas im Berg
+was = "musik"
+name = "musik_hoehle"
+vol = 0.5
+weich = 7
+[[ereignis]]
+bei = 139
+was = "beben"
+staerke = 0.12
+laut = 0.45
+hoch = 0.5
+klang = "drache_knurren"
 
 [[inschrift]]
 ort = [-5.05, 37.07]

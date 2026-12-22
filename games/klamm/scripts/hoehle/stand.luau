@@ -4,6 +4,6 @@
 local P = { ort = "stollen", t = 0, O = data("werte/hoehle"), opt = {}, getan = {} }
 
 -- Im Stollen gilt die Mittellinie, ab dem Fuß der Treppe der Kreis der Arena
-function P.im_stollen(p) return p.z > 19.2 and math.abs(p.x) < 14 end
+function P.im_stollen(p) return p.z > 19.2 end
 
 return P

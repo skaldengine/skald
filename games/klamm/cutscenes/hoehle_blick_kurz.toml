@@ -1,0 +1,8 @@
+# Wer den Tempel schon kennt: nur ein Aufblick, während die Schalen Feuer fangen
+bars = false
+[[shot]]
+cut = false                 # der erste Punkt kommt erst nach 1,8 s: bis dahin fliegt sie vom Blick des Spiels los
+key = [
+  { t = 1.8,  pos = [-0.3, 5.4, 27.0],  look = [0, 8.5, -12],    fov = 58 },
+  { t = 3.6,  pos = [0.2, 6.0, 27.6],   look = [0, 6.5, -12],    fov = 55 },
+]

@@ -1,12 +1,16 @@
 -- scene: klamm
 -- time: 240
--- Geht vom Titel bis ans Ende des Gangs, liest unterwegs jede Inschrift und bleibt nirgends hängen.
+-- Geht vom Titel durch den Wasserfall und den Berg bis in den Tempel, liest unterwegs jede Inschrift und bleibt
+-- nirgends hängen. Prüft, dass der Wechsel in die Höhle ohne Blende, Sprung und Zwischenszene geschieht.
 local t, letzte, stand, gelesen, war = 0, 0, 0, 0, false
-store.klamm = nil
+local gang = require("gang/pruefung")
+if not world.arrival then store.klamm, store.weg = nil, nil end
+
 return function(dt)
     t += dt
-    local P = spiel()
     local a = { x = 0, y = 0 }
+    if not spiel then return gang.innen(a, dt) end
+    local P = spiel()
     if P.phase == "titel" then
         a.use = t > 3 and t % 1 < 0.1
         return a
@@ -15,12 +19,11 @@ return function(dt)
     if P.phase == "schluss" then
         if gelesen < 3 then
             fail("Nur " .. gelesen .. " Inschriften gelesen")
-        else
-            pass(string.format("Durch die Klamm in %.0f s", t))
         end
         return a
     end
     local s, h = P.s, P.h
+    store.weg = gang.merke(h, t)
     if P.liest then
         if not war then
             war = true

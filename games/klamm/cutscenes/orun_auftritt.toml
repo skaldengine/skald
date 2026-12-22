@@ -1,13 +1,11 @@
-# Orun kniet, die Augen gehen auf, er steht auf, stößt die Glefe in den Stein und zeigt auf den Helden. 9,9 s
+# Orun kniet, die Augen gehen auf, er steht auf, stößt die Glefe in den Stein und zeigt auf den Helden. 11,9 s
 [[shot]]
-time = 2.0
-from = [4.2, 0.55, -1.6]
-to = [3.5, 0.65, -2.4]
-look = "orun:chest"
-look_off = [0, 0.35, 0]
-fov = 40
-aperture = 0.2
-fade_in = 0.6
+cut = false                 # vom Blick des Spiels los, am Helden vorbei
+key = [
+  { t = 1.6, pos = [3.4, 1.7, 5.5],   look = [0, 2.0, -9], fov = 47 },
+  { t = 3.0, pos = [3.9, 0.7, -1.4],  look = [0, 1.9, -9], fov = 41 },
+  { t = 4.0, pos = [3.6, 0.65, -2.3], look = [0, 1.9, -9], fov = 40 },
+]
 [[shot]]
 time = 2.4
 from = [0.75, 2.0, -4.6]
