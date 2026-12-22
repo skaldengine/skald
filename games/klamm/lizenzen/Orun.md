@@ -1,7 +1,7 @@
 # Quellen Bosswerk
 
 Geometrie, Skelettgewichte, Stoffsimulation und alle übrigen Texturen sind selbst erzeugt (`art/orun*.py`, `art/glefe.py`).
-Fremd sind nur diese vier Scans, umgesetzt in `art/orun/tex.py` (Funktion `scan`):
+Fremd sind nur diese vier Scans, umgesetzt in `art/orun/tex/scans.py` (Funktion `scan`):
 
 | Datei | Quelle | Urheber | Lizenz | Adresse |
 |---|---|---|---|---|
