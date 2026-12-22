@@ -7,7 +7,7 @@ import numpy as np
 from orte import ROOT
 from skraw import Part, write
 
-SPIEL = ROOT + "/games/hoehle/"
+SPIEL = ROOT + "/games/klamm/"
 M = SPIEL + "models/"
 GROB = float(os.environ.get("GROB", 1))  # 2 = halbe Auflösung für den Rohbau
 

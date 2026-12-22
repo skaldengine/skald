@@ -1,4 +1,4 @@
--- Die Klamm, der Vorhang aus Wasser: Wellen, Gischt, Nässe, und dahinter gewöhnen sich die Augen ans Dunkel.
+-- Die Klamm, der Vorhang aus Wasser: Wellen, Gischt, Nässe. Dahinter rückt die Kamera heran.
 local P = require("klamm/stand")
 local K = require("kamera")
 local O = P.O
@@ -36,9 +36,8 @@ return function(dt)
     elseif math.abs(d) > 3 then
         P.nass = false
     end
-    -- Drinnen gewöhnen sich die Augen ans Dunkel, die Kamera rückt heran
+    -- Drinnen rückt die Kamera heran
     local i = clamp((O.vorhang - cam.pos.z) / 7, 0, 1)
-    world.env.exposure = lerp(O.hell[1], O.hell[2], i)
     K.abstand = lerp(4.7, 2.9, clamp((O.vorhang + 7 - p.z) / 7, 0, 1))
-    K.seite = lerp(0.42, 0.22, i)
+    K.seite = lerp(0.42, 0.26, i)
 end

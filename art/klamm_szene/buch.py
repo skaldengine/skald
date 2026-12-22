@@ -2,9 +2,10 @@
 
 import numpy as np
 
-from klamm import MUND, SPIEL, abstand, fluss_x, lade, spiegel, ufer
+from gang.form import kammer
+from gang.linie import VERSATZ, lage
+from klamm import SPIEL, abstand, fluss_x, lade, spiegel
 from skraw import Part, write
-from terrain import ss
 
 
 def f(v):
@@ -57,10 +58,6 @@ glow = 1.0
 name = "pfad"
 model = "pfad"
 [[entity]]
-name = "grotte"
-model = "grotte"
-collider = { shape = "mesh" }
-[[entity]]
 name = "gipfel"
 model = "gipfel"
 rt = false
@@ -76,8 +73,8 @@ class Buch:
         self.geschnitten = {}
 
     def frei(self, model, pos, yaw, scale, nick, roll):
-        """Ragt ein Klippenscan in den Grottengang, kommt eine Fassung mit Loch zum Einsatz"""
-        if pos[2] > -30 or pos[2] < -72 or not -40 < pos[0] < 14:
+        """Ragt ein Klippenscan in den Gang hinter dem Fall, kommt eine Fassung mit Loch zum Einsatz"""
+        if not -115 < pos[2] < -30 or not -50 < pos[0] < 20:
             return model
         P, N, U, C, Tr, M, mats = lade(model)
         a, b, c = np.radians([yaw, nick, roll])
@@ -85,9 +82,10 @@ class Buch:
         Rx = np.array([[1, 0, 0], [0, np.cos(b), -np.sin(b)], [0, np.sin(b), np.cos(b)]])
         Rz = np.array([[np.cos(c), -np.sin(c), 0], [np.sin(c), np.cos(c), 0], [0, 0, 1]])
         mi = P[Tr].mean(1) * scale @ (Ry @ Rx @ Rz).T + np.array(pos, float)
-        d, y = ufer(mi[:, 0], mi[:, 2])
-        weit = 1 + 0.45 * ss(-51, -57, mi[:, 2])
-        weg = (mi[:, 2] < MUND + 0.6) & (d < 1.75 * weit) & (mi[:, 1] > y - 0.6) & (mi[:, 1] < y + 3.5 * weit)
+        q = (mi + VERSATZ).astype("f4")
+        s, u, _ = lage(q[:, 0], q[:, 2])
+        weg = (s > -0.6) & (np.abs(u) < 8) & (q[:, 1] < 16)
+        weg[weg] = kammer(q[weg])[0] < 0.12
         if not weg.any():
             return model
         name = f"loch{len(self.geschnitten)}"

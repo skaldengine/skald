@@ -1,6 +1,6 @@
 -- Wirkung, Licht: acht kurze Lampen im Wechsel und das Führungslicht an der Kamera.
 local W = require("wirkung/stand")
-local norm = vector.normalize
+local norm, mag = vector.normalize, vector.magnitude
 local L = {}
 
 local lampen, naechste = {}, 1
@@ -52,7 +52,9 @@ function W.fuehrung(h, o, an)
     lampe("orun", o.pos + c * (1.7 * g) + q * (1.3 * g) + UP * (2.5 * g), if o.visible then an else 0)
     lampe("kante", o.pos - c * (1.4 * g) - q * (0.7 * g) + UP * (2.9 * g), if o.visible then an else 0)
     local d = norm(flat(cam.pos - h.pos) + v3(0, 0, 1e-3))
-    lampe("held", h.pos - d * 0.9 + v3(-d.z, 0, d.x) * 1.3 + UP * 2.7, an)
+    -- Im Gang geht er im Licht der Kerzen, das eigene beginnt erst am Tor
+    local tor = 1 - smooth(clamp((mag(flat(h.pos)) - 26) / 12, 0, 1))
+    lampe("held", h.pos - d * 0.9 + v3(-d.z, 0, d.x) * 1.3 + UP * 2.7, an * tor)
 end
 
 -- Die kurzen Lampen verlöschen

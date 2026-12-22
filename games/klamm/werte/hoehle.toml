@@ -1,23 +1,23 @@
-# Der Stollen bis zum Tor des Tempels. Meter zählen entlang der Mittellinie (werte/stollen.toml).
-anfang = 13.0               # hier steht der Held, wenn er vom Wasserfall kommt
-von = 10.0
-tempo = 3.3
-hell = [1.8, 1.7]           # Belichtung im Stollen und in der Halle
+# Der Gang bis zum Tor des Tempels. Meter zählen entlang der Mittellinie (werte/stollen.toml).
+anfang = 27.0               # hier steht der Held, wenn das Spiel in der Höhle beginnt statt draußen
+tempo = 3.5
+hell = 1.7                  # Belichtung in der Halle
 dunst = [0.0022, 0.0011]    # Nebel beim Gehen und im Kampf
-tor = 31.5                  # z: ab hier öffnet sich der Blick in die Halle
+tor = 32.5                  # z: ab hier öffnet sich der Blick in die Halle
+schwelle = 29.6             # z: so weit geht der Held dabei noch, dann steht er im Tor
 
 [[ereignis]]
-bei = 26
+bei = 39
 was = "beben"               # etwas Großes atmet im Berg
 staerke = 0.35
 klang = "drache_knurren"
 [[ereignis]]
-bei = 52
+bei = 84
 was = "beben"
 staerke = 0.6
 klang = "drache_bruellen"
 [[ereignis]]
-bei = 60
+bei = 64
 was = "hinweis"
 taste = "heal"
 text = "Trinken heilt"

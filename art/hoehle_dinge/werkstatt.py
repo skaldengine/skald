@@ -10,7 +10,7 @@ from orte import ROOT
 from sdf import F, ev, mesh as netz, noise, st
 from skraw import Part, write
 
-SPIEL = ROOT + "/games/hoehle/"
+SPIEL = ROOT + "/games/klamm/"
 M = SPIEL + "models/"
 GROB = float(os.environ.get("GROB", 1))
 

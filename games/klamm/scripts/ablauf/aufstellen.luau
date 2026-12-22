@@ -26,8 +26,12 @@ function M.aufstellen()
     end
     b:warten()
     b.e:look(nil)
-    h:neu(M.O.eingang, M.O.eingang_yaw)
-    K.hinter(h.e, M.O.eingang_yaw)
+    if M.O.ankunft then -- er läuft gerade aus der Szene davor herein: nichts anfassen, was man sieht
+        M.O.ankunft = nil
+    else
+        h:neu(M.O.eingang, M.O.eingang_yaw)
+        K.hinter(h.e, M.O.eingang_yaw)
+    end
     K.weite = 0
     M.erfasst = true
     A.boss_zeigen, A.sperre, A.zahl = false, nil, 0

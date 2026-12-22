@@ -7,40 +7,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import leise
 import numpy as np
 
-F = np.float32
-_R = np.random.RandomState(4711)
-_T = _R.uniform(-1, 1, (64, 64, 64)).astype(F)
+from rauschen import F, noise
 
 
 def V(*a):
     return np.array(a, F)
-
-
-def noise(p, f=1.0, o=1, g=0.5, seed=0):
-    """Weiches Rauschen −1..1, f = Wellen je Meter (Zahl oder Vektor), o = Stufen"""
-    r = 0
-    a = 1
-    t = 0
-    q = np.asarray(p, F) * np.asarray(f, F) + seed * 7.13
-    for _ in range(o):
-        i = np.floor(q)
-        d = q - i
-        d = d * d * (3 - 2 * d)
-        i = i.astype(np.int32)
-        x, y, z = i[:, 0], i[:, 1], i[:, 2]
-        dx, dy, dz = d[:, 0], d[:, 1], d[:, 2]
-        g_ = lambda a_, b_, c_: _T[(x + a_) & 63, (y + b_) & 63, (z + c_) & 63]
-        l = lambda u, v, w: u + (v - u) * w
-        n = l(
-            l(l(g_(0, 0, 0), g_(1, 0, 0), dx), l(g_(0, 1, 0), g_(1, 1, 0), dx), dy),
-            l(l(g_(0, 0, 1), g_(1, 0, 1), dx), l(g_(0, 1, 1), g_(1, 1, 1), dx), dy),
-            dz,
-        )
-        r = r + n * a
-        t += a
-        a *= g
-        q = q * 2.03 + 17.7
-    return r / t
 
 
 def ln(p):

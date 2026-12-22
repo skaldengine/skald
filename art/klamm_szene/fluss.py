@@ -7,6 +7,11 @@ from terrain import ss
 from .buch import f
 
 
+# Zulauf oben, vor der Kante. Der linke endet früh: darunter führt der Gang in den Berg, und wer unter einem Spiegel
+# steht, gilt der Engine als getaucht
+LAUF = ((-10, -6, -2.4), (-52, -40, -30, -20, -12, -6, -2.4))
+
+
 def wasser():
     """Fluss, Kessel, Wasserfälle und Sprühnebel als fertiger Text"""
     # ---------------- Wasser
@@ -26,7 +31,7 @@ def wasser():
     for w in FAELLE:
         o, x, z, b = w["oben"], w["x"], w["z"], w["b"]
         q = lambda d: x + 1.6 * np.sin(d * 0.09) * float(ss(0.0, -12.0, d))
-        P = [(q(d), o - 0.03 * -d * -1, z + d, b + 1.4) for d in (-52, -40, -30, -20, -12, -6, -2.4)] + [
+        P = [(q(d), o - 0.03 * -d * -1, z + d, b + 1.4) for d in LAUF[b > 4]] + [
             (x, o - 0.05, z - 0.5, b - 0.3),
             (x, o - 0.9, z + 0.55, b - 0.5),
             (x, o * 0.55, z + 1.15, b * 0.95),

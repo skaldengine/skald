@@ -50,18 +50,26 @@ limit = 2.5
 max_ms = 22
 
 [[picture]]
-name = "stollen"
-scene = "hoehle"
+name = "sinter"
+scene = "klamm"
 at = 1.5
-eval = "hin(24)"
+eval = "hin(150)"
 limit = 2.5
 max_ms = 22
 
 [[picture]]
-name = "see"
+name = "stollen"
 scene = "hoehle"
 at = 1.5
-eval = "hin(44)"
+eval = "hin(43)"
+limit = 2.5
+max_ms = 22
+
+[[picture]]
+name = "schrein"
+scene = "hoehle"
+at = 1.5
+eval = "hin(76)"
 limit = 2.5
 max_ms = 22
 
@@ -69,7 +77,7 @@ max_ms = 22
 name = "tempel"
 scene = "hoehle"
 at = 2.5
-eval = "hin(97.5); licht('entzuenden', 0.05)"
+eval = "hin(131)"
 limit = 2.5
 max_ms = 22
 

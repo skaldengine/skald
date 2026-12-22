@@ -18,6 +18,8 @@ local K = {
     grenze = 19.2,
     mitte = v3(0, 0, 0),
     empf = 1,
+    -- Im Gang: innen(p) hält sie zwischen den Wänden, da muss sie vor Ecken nicht springen
+    innen = nil,
 }
 
 local mag, norm = vector.magnitude, vector.normalize
@@ -97,8 +99,15 @@ function K.folge(h, ziel, dt)
         local t = world:ray(K.glatt + o, zurueck, K.ab + 0.4)
         if t then frei = math.min(frei, math.max(t.dist - 0.4, 1.0)) end
     end
-    K.jetzt = math.min(frei, damp(K.jetzt or frei, frei, if frei < (K.jetzt or frei) then 26 else 3, echt))
-    local pos = halte(K.glatt + zurueck * K.jetzt)
+    local war = K.jetzt or frei
+    K.jetzt = damp(war, frei, if frei < war then (if K.innen then 9 else 26) else 3, echt)
+    if not K.innen then K.jetzt = math.min(frei, K.jetzt) end
+    local pos = K.glatt + zurueck * K.jetzt
+    pos = halte(if K.innen then K.innen(pos) else pos)
+    -- Steht sie noch oben auf der Treppe, die er hinabgeht, sieht sie über die Kante
+    local boden = world:ground(pos.x, pos.z)
+    local stufe = clamp(boden - e.pos.y, 0, 1.2)
+    if stufe > 0.2 and not K.innen then pos = v3(pos.x, math.max(pos.y, boden + 0.28 + stufe), pos.z) end
     local hin = K.glatt - zurueck * 4
     -- Blick zwischen Held und Gegner: nah am Riesen höher
     if blick then
@@ -119,7 +128,7 @@ function K.folge(h, ziel, dt)
     cam.pos, cam.target = pos, hin
     cam.focus = mag(kopf - pos)
     cam.aperture = 0
-    cam.see_through = 0.9
+    cam.see_through = if K.innen then 0 else 0.9
 end
 
 function K.moment(dauer, f, o)
@@ -150,6 +159,12 @@ function K.moment(dauer, f, o)
         end
         if o.hinter then K.yaw = o.hinter() end
     end
+end
+
+-- Ohne Schnitt in s Sekunden von irgendwo zurück hinter den Helden
+function K.dahinter(e, yaw, s)
+    K.yaw, K.pitch, K.glatt, K.jetzt, K.ab, K.fov_ist = yaw or e.yaw, 7, nil, nil, nil, nil
+    K.uebernehmen(s)
 end
 
 -- Hinter den Helden setzen, zum Beispiel nach einem Neustart

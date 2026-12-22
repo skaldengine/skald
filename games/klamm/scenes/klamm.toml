@@ -38,10 +38,6 @@ glow = 1.0
 name = "pfad"
 model = "pfad"
 [[entity]]
-name = "grotte"
-model = "grotte"
-collider = { shape = "mesh" }
-[[entity]]
 name = "gipfel"
 model = "gipfel"
 rt = false
@@ -330,7 +326,7 @@ tags = ["fels"]
 collider = { shape = "mesh" }
 
 [[entity]]
-model = "wand0"
+model = "loch0"
 pos = [-2.893, 6.418, -59.353]
 rot = [188.96, -3.641, -1.884]
 scale = 1.081
@@ -1054,7 +1050,7 @@ tags = ["fels"]
 collider = { shape = "mesh" }
 
 [[entity]]
-model = "loch0"
+model = "loch1"
 pos = [-11.698, -2, -49.368]
 rot = [218, 0, 0]
 scale = 3.400
@@ -1094,7 +1090,7 @@ tags = ["fels"]
 collider = { shape = "mesh" }
 
 [[entity]]
-model = "loch1"
+model = "loch2"
 pos = [-6.798, 3, -54.681]
 rot = [198, 0, 0]
 scale = 1.350
@@ -1102,7 +1098,7 @@ tags = ["fels"]
 collider = { shape = "mesh" }
 
 [[entity]]
-model = "loch2"
+model = "loch3"
 pos = [-18.794, -2, -42.108]
 rot = [250, 0, 0]
 scale = 1.700
@@ -1118,7 +1114,7 @@ tags = ["fels"]
 collider = { shape = "mesh" }
 
 [[entity]]
-model = "rock_face_02"
+model = "loch4"
 pos = [-7.305, 6, -52.143]
 rot = [202, 0, 0]
 scale = 5.000
@@ -4662,38 +4658,6 @@ glow = 1
 light = { pos = [0, 0.22, 0], color = [1.0, 0.50, 0.17], power = 2.4, radius = 0.06, range = 9, flicker = 0.3 }
 
 [[entity]]
-model = "wooden_lantern_01"
-pos = [-10.772, 0.384, -50.7]
-rot = [47.468, 0, 0]
-scale = 1.250
-glow = 1
-light = { pos = [0, 0.22, 0], color = [1.0, 0.50, 0.17], power = 2.4, radius = 0.06, range = 9, flicker = 0.3 }
-
-[[entity]]
-model = "wooden_lantern_01"
-pos = [-14.653, 0.656, -55.372]
-rot = [129.413, 0, 0]
-scale = 1.250
-glow = 1
-light = { pos = [0, 0.22, 0], color = [1.0, 0.50, 0.17], power = 2.4, radius = 0.06, range = 9, flicker = 0.3 }
-
-[[entity]]
-model = "wooden_lantern_01"
-pos = [-17.183, 0.886, -60.238]
-rot = [64.085, 0, 0]
-scale = 1.250
-glow = 1
-light = { pos = [0, 0.22, 0], color = [1.0, 0.50, 0.17], power = 2.4, radius = 0.06, range = 9, flicker = 0.3 }
-
-[[entity]]
-model = "wooden_lantern_01"
-pos = [-21.855, 1.051, -61.405]
-rot = [85.415, 0, 0]
-scale = 1.250
-glow = 1
-light = { pos = [0, 0.22, 0], color = [1.0, 0.50, 0.17], power = 2.4, radius = 0.06, range = 9, flicker = 0.3 }
-
-[[entity]]
 model = "stele0"
 pos = [-5.05, -0.472, 37.07]
 rot = [46.4, -3, 4]
@@ -4713,268 +4677,6 @@ pos = [-10.49, 1.422, -19.06]
 rot = [48.2, -4, 2]
 scale = 1.000
 collider = { shape = "mesh" }
-
-[[entity]]
-model = "hoehle_kristall2"
-pos = [-12.969, 0.188, -48.557]
-rot = [290.859, 0.184, 14]
-scale = 0.420
-glow = 0.45
-light = { pos = [0, 0.97, 0], color = [0.25, 1.0, 0.62], power = 1.1, radius = 0.25, range = 9 }
-tags = ["kristall"]
-
-[[entity]]
-model = "hoehle_kristall1"
-pos = [-12.907, 0.221, -48.089]
-rot = [138.013, -22.736, -22.562]
-scale = 0.127
-glow = 0.35
-
-[[entity]]
-model = "hoehle_kristall1"
-pos = [-13.128, 0.275, -49.486]
-rot = [156.581, 19.884, 17.212]
-scale = 0.186
-glow = 0.35
-
-[[entity]]
-model = "hoehle_kristall0"
-pos = [-13.028, 0.228, -48.275]
-rot = [243.608, 2.78, -11.427]
-scale = 0.090
-glow = 0.35
-
-[[entity]]
-model = "hoehle_kristall1"
-pos = [-11.346, 0.418, -54.428]
-rot = [23.117, 2.15, -14]
-scale = 0.400
-glow = 0.45
-light = { pos = [0, 0.95, 0], color = [0.25, 1.0, 0.62], power = 1.0, radius = 0.25, range = 9 }
-tags = ["kristall"]
-
-[[entity]]
-model = "hoehle_kristall1"
-pos = [-11.672, 0.506, -55.233]
-rot = [322.361, -24.074, 10.375]
-scale = 0.167
-glow = 0.35
-
-[[entity]]
-model = "hoehle_kristall0"
-pos = [-10.9, 0.417, -53.36]
-rot = [73.171, 15.311, -9.177]
-scale = 0.112
-glow = 0.35
-
-[[entity]]
-model = "hoehle_kristall0"
-pos = [-10.952, 0.431, -53.681]
-rot = [161.476, -13.224, -9.011]
-scale = 0.160
-glow = 0.35
-
-[[entity]]
-model = "hoehle_kristall0"
-pos = [-16.753, 0.677, -57.091]
-rot = [182.545, 0.077, 14]
-scale = 0.520
-glow = 0.45
-light = { pos = [0, 1.07, 0], color = [0.25, 1.0, 0.62], power = 1.7, radius = 0.25, range = 9 }
-tags = ["kristall"]
-
-[[entity]]
-model = "hoehle_kristall1"
-pos = [-16.341, 0.699, -56.827]
-rot = [335.961, 17.246, -6.606]
-scale = 0.115
-glow = 0.35
-
-[[entity]]
-model = "hoehle_kristall0"
-pos = [-17.315, 0.767, -57.407]
-rot = [200.218, 12.071, 8.719]
-scale = 0.135
-glow = 0.35
-
-[[entity]]
-model = "hoehle_kristall1"
-pos = [-17.022, 0.745, -57.21]
-rot = [79.88, -19.646, 9.611]
-scale = 0.187
-glow = 0.35
-
-[[entity]]
-model = "hoehle_kristall2"
-pos = [-19.591, 0.872, -61.304]
-rot = [135.545, 3.582, -14]
-scale = 0.460
-glow = 0.45
-light = { pos = [0, 1.01, 0], color = [0.25, 1.0, 0.62], power = 1.5, radius = 0.25, range = 9 }
-tags = ["kristall"]
-
-[[entity]]
-model = "hoehle_kristall1"
-pos = [-18.839, 0.894, -61.107]
-rot = [287.256, 10.663, 5.626]
-scale = 0.136
-glow = 0.35
-
-[[entity]]
-model = "hoehle_kristall1"
-pos = [-20.59, 0.953, -61.736]
-rot = [291.184, 10.645, 17.381]
-scale = 0.110
-glow = 0.35
-
-[[entity]]
-model = "hoehle_kristall1"
-pos = [-19.24, 0.91, -61.288]
-rot = [172.616, -9.136, -4.896]
-scale = 0.202
-glow = 0.35
-
-[[entity]]
-model = "hoehle_kristall0"
-pos = [-23.462, 0.965, -59.08]
-rot = [151.266, 1.577, 14]
-scale = 0.620
-glow = 0.45
-light = { pos = [0, 1.17, 0], color = [0.25, 1.0, 0.62], power = 3.0, radius = 0.25, range = 9 }
-tags = ["kristall"]
-
-[[entity]]
-model = "hoehle_kristall0"
-pos = [-24.25, 1.032, -58.947]
-rot = [117.846, -15.616, 16.163]
-scale = 0.277
-glow = 0.35
-
-[[entity]]
-model = "hoehle_kristall0"
-pos = [-22.684, 0.997, -59.006]
-rot = [308.894, -18.011, 1.355]
-scale = 0.252
-glow = 0.35
-
-[[entity]]
-model = "hoehle_kristall0"
-pos = [-22.881, 1.002, -58.994]
-rot = [199.154, 18.219, -11.065]
-scale = 0.140
-glow = 0.35
-
-[[entity]]
-model = "hoehle_pilze0"
-pos = [-14.091, 0.549, -54.631]
-rot = [70.257, 0, 0]
-scale = 0.671
-glow = 1
-
-[[entity]]
-model = "hoehle_pilze1"
-pos = [-21.46, 0.986, -58.924]
-rot = [163.714, 0, 0]
-scale = 0.833
-glow = 1
-
-[[entity]]
-model = "hoehle_pilze0"
-pos = [-20.356, 0.942, -58.592]
-rot = [143.635, 0, 0]
-scale = 0.797
-glow = 1
-
-[[entity]]
-model = "hoehle_pilze1"
-pos = [-17.02, 0.832, -60.363]
-rot = [251.033, 0, 0]
-scale = 0.503
-glow = 1
-
-[[entity]]
-model = "hoehle_pilze0"
-pos = [-10.455, 0.205, -46.829]
-rot = [73.157, 0, 0]
-scale = 0.524
-glow = 1
-
-[[entity]]
-model = "hoehle_pilze1"
-pos = [-13.211, 0.334, -50.43]
-rot = [125.821, 0, 0]
-scale = 0.683
-glow = 1
-
-[[entity]]
-model = "hoehle_pilze1"
-pos = [-14.169, 0.521, -54.056]
-rot = [338.745, 0, 0]
-scale = 0.688
-glow = 1
-
-[[entity]]
-model = "hoehle_pilze0"
-pos = [-17.584, 0.805, -57.555]
-rot = [83.034, 0, 0]
-scale = 0.936
-glow = 1
-
-[[entity]]
-model = "hoehle_pilze1"
-pos = [-14.831, 0.61, -55.329]
-rot = [113.804, 0, 0]
-scale = 0.747
-glow = 1
-
-[[entity]]
-model = "hoehle_pilze0"
-pos = [-12.938, 0.21, -47.164]
-rot = [171.783, 0, 0]
-scale = 0.917
-glow = 1
-
-[[entity]]
-model = "hoehle_pilze1"
-pos = [-10.38, 0.196, -46.381]
-rot = [215.279, 0, 0]
-scale = 0.865
-glow = 1
-
-[[entity]]
-model = "hoehle_pilze1"
-pos = [-13.153, 0.629, -57.366]
-rot = [221.475, 0, 0]
-scale = 0.624
-glow = 1
-
-[[entity]]
-model = "hoehle_pilze1"
-pos = [-15.353, 0.658, -56.085]
-rot = [356.532, 0, 0]
-scale = 0.873
-glow = 1
-
-[[entity]]
-model = "hoehle_pilze0"
-pos = [-22.005, 1.001, -58.982]
-rot = [94.118, 0, 0]
-scale = 0.523
-glow = 1
-
-[[entity]]
-model = "hoehle_pilze0"
-pos = [-13.116, 0.194, -46.56]
-rot = [58.93, 0, 0]
-scale = 0.845
-glow = 1
-
-[[entity]]
-model = "hoehle_pilze0"
-pos = [-13.019, 0.362, -51.104]
-rot = [244.053, 0, 0]
-scale = 0.751
-glow = 1
 
 [[entity]]
 model = "rock_moss_set_02_rock10"
@@ -5301,7 +5003,7 @@ tags = ["block"]
 [[scatter]]
 models = ["jacaranda_tree"]
 count = 74
-seed = 721
+seed = 681
 center = [0, -22]
 radius = [24, 78]
 height = [21, 90]
@@ -5317,7 +5019,7 @@ wind = true
 [[scatter]]
 models = ["island_tree_01", "island_tree_02"]
 count = 60
-seed = 722
+seed = 682
 center = [0, 0]
 radius = [14, 80]
 height = [9, 60]
@@ -5333,7 +5035,7 @@ wind = true
 [[scatter]]
 models = ["rock_moss_set_01_rock01", "rock_moss_set_01_rock02", "rock_moss_set_01_rock03", "rock_moss_set_01_rock04", "rock_moss_set_01_rock05", "rock_moss_set_01_rock06", "rock_moss_set_02_rock07", "rock_moss_set_02_rock08", "rock_moss_set_02_rock09", "rock_moss_set_02_rock10", "rock_moss_set_02_rock11", "rock_moss_set_02_rock12", "rock_moss_set_02_rock13"]
 count = 90
-seed = 723
+seed = 683
 along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
 radius = [2.5, 14]
 scale = [0.22, 0.8]
@@ -5349,7 +5051,7 @@ collide = 0.7
 [[scatter]]
 models = ["rock_07", "rock_09", "rock_moss_set_02_rock08", "rock_moss_set_02_rock12"]
 count = 900
-seed = 724
+seed = 684
 along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
 radius = [1.0, 6.5]
 scale = [0.12, 0.3]
@@ -5364,7 +5066,7 @@ far = 34
 [[scatter]]
 models = ["fern_02_b", "fern_02_c", "fern_02_b", "fern_02_a"]
 count = 1500
-seed = 725
+seed = 685
 along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
 radius = [4.6, 17]
 scale = [0.8, 2.1]
@@ -5382,7 +5084,7 @@ align = 0.5
 [[scatter]]
 models = ["wiese0", "wiese1", "wiese2", "wiese0", "wiese1", "wiese2", "kraut0", "kraut1"]
 count = 2600
-seed = 726
+seed = 686
 along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
 radius = [3.6, 16]
 scale = [0.8, 1.35]
@@ -5402,7 +5104,7 @@ far = 46
 [[scatter]]
 models = ["kraut0", "kraut1", "wiese0"]
 count = 240
-seed = 727
+seed = 687
 along = [[-11.6, -46.6], [-11.9, -44.8], [-12.9, -42.6], [-13.3, -39.6], [-13.1, -36], [-12.45, -32], [-11, -28], [-9.7, -24.5], [-8.95, -21], [-8.75, -18], [-8.424, -14], [-6.775, -9], [-5.234, -4], [-4.322, 1], [-3.747, 6], [-3.161, 11], [-2.564, 16], [-2.26, 21], [-2.449, 26], [-2.927, 31], [-3.27, 36], [-3.327, 41], [-3.513, 46], [-4.539, 51], [-6.757, 56], [-9.728, 61], [-12.427, 66], [-13.937, 71], [-14.029, 76]]
 radius = [1.0, 2.1]
 scale = [0.5, 0.9]
@@ -5420,7 +5122,7 @@ far = 46
 [[scatter]]
 models = ["hoch0", "hoch1"]
 count = 520
-seed = 728
+seed = 688
 along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
 radius = [3.7, 15]
 scale = [0.8, 1.4]
@@ -5440,7 +5142,7 @@ far = 46
 [[scatter]]
 models = ["wiese0", "wiese1", "wiese2", "hoch0", "hoch1"]
 count = 1500
-seed = 729
+seed = 689
 center = [0, -10]
 radius = [14, 62]
 height = [6, 60]
@@ -5458,7 +5160,7 @@ far = 46
 [[scatter]]
 models = ["fern_02_b", "fern_02_c", "fern_02_b", "fern_02_a"]
 count = 1500
-seed = 730
+seed = 690
 center = [0, 5]
 radius = [9, 60]
 height = [2, 45]
@@ -5474,7 +5176,7 @@ wind = true
 [[scatter]]
 models = ["periwinkle_plant_01", "periwinkle_plant_02", "nettle_plant_tall_a", "nettle_plant_tall_b", "periwinkle_plant_03"]
 count = 420
-seed = 731
+seed = 691
 along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
 radius = [4.6, 14]
 scale = [1.0, 1.9]
@@ -5492,7 +5194,7 @@ far = 26
 [[scatter]]
 models = ["weed_plant_02_a", "weed_plant_02_b", "celandine_01_c", "dandelion_01_a", "shrub_sorrel_01_d"]
 count = 700
-seed = 732
+seed = 692
 along = [[-11.6, -46.6], [-11.9, -44.8], [-12.9, -42.6], [-13.3, -39.6], [-13.1, -36], [-12.45, -32], [-11, -28], [-9.7, -24.5], [-8.95, -21], [-8.75, -18], [-8.424, -14], [-6.775, -9], [-5.234, -4], [-4.322, 1], [-3.747, 6], [-3.161, 11], [-2.564, 16], [-2.26, 21], [-2.449, 26], [-2.927, 31], [-3.27, 36], [-3.327, 41], [-3.513, 46], [-4.539, 51], [-6.757, 56], [-9.728, 61], [-12.427, 66], [-13.937, 71], [-14.029, 76]]
 radius = [1.0, 5]
 scale = [0.9, 1.8]
@@ -5507,7 +5209,7 @@ far = 26
 [[scatter]]
 models = ["dry_branches_medium_01_a", "dry_branches_medium_01_b", "dry_branches_medium_01_c", "bark_debris_01_a", "bark_debris_01_b"]
 count = 320
-seed = 733
+seed = 693
 along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
 radius = [4, 14]
 scale = [0.8, 1.9]
@@ -5522,7 +5224,7 @@ rt = false
 [[scatter]]
 models = ["fern_02_b", "fern_02_c", "fern_02_b", "fern_02_a"]
 count = 1700
-seed = 734
+seed = 694
 on = ["fels"]
 scale = [0.8, 2.4]
 sink = 0.03
@@ -5536,7 +5238,7 @@ wind = true
 [[scatter]]
 models = ["wiese0", "wiese1", "wiese2", "hoch0", "hoch1"]
 count = 900
-seed = 735
+seed = 695
 on = ["fels"]
 scale = [0.45, 0.9]
 tilt = 10
@@ -5550,7 +5252,7 @@ align = 1
 [[scatter]]
 models = ["island_tree_01", "island_tree_02"]
 count = 34
-seed = 736
+seed = 696
 on = ["fels"]
 avoid = [[10, -34, 11], [20, -26, 13]]
 scale = [0.8, 1.7]
@@ -5564,7 +5266,7 @@ wind = true
 [[scatter]]
 models = ["grass_medium_01_mid_a", "grass_medium_01_mid_b", "grass_medium_01_small_a", "celandine_01_a", "weed_plant_02_c"]
 count = 1300
-seed = 737
+seed = 697
 on = ["block", "holz"]
 scale = [0.7, 1.5]
 tilt = 8
@@ -5578,7 +5280,7 @@ far = 26
 [[scatter]]
 models = ["grass_medium_01_large_a", "grass_medium_01_mid_a", "fern_02_a", "fern_02_d", "grass_medium_02_d"]
 count = 260
-seed = 738
+seed = 698
 on = ["statue"]
 scale = [0.9, 2.0]
 tilt = 12
@@ -5721,7 +5423,7 @@ density = 0.09
 rise = 0.5
 [[water]]
 name = "fall_links"
-path = [[-10.001, 19.36, -98.5, 3.8], [-10.892, 19, -86.5, 3.8], [-12.284, 18.7, -76.5, 3.8], [-13.158, 18.4, -66.5, 3.8], [-13.011, 18.16, -58.5, 3.8], [-12.011, 17.98, -52.5, 3.8], [-11.636, 17.872, -48.9, 3.8], [-11.6, 17.75, -47, 2.1], [-11.6, 16.9, -45.95, 1.9], [-11.6, 9.79, -45.35, 2.28], [-11.6, 0.5, -45, 2.52], [-11.6, -0.12, -43.1, 3.36]]
+path = [[-12.76, 18.1, -56.5, 3.8], [-12.011, 17.98, -52.5, 3.8], [-11.636, 17.872, -48.9, 3.8], [-11.6, 17.75, -47, 2.1], [-11.6, 16.9, -45.95, 1.9], [-11.6, 9.79, -45.35, 2.28], [-11.6, 0.5, -45, 2.52], [-11.6, -0.12, -43.1, 3.36]]
 flow = 1.4
 waves = 0.3
 clear = 1.6
@@ -5742,3 +5444,6432 @@ pos = [2, 0.6, 12]
 size = [11, 2.2, 30]
 density = 0.008
 rise = 0.08
+
+# ---- Gang zwischen Schlucht und Tempel, von art/gang.py erzeugt: python art/gang.py szene
+
+[[entity]]
+model = "gang_vorn_fels00"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_vorn_fels01"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_vorn_fels02"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_vorn_fels03"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_vorn_fels04"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_vorn_grund00"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_vorn_grund01"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_vorn_wasser00"
+pos = [-7, -1, -170.75]
+tags = ["gangwasser"]
+
+[[entity]]
+model = "gang_vorn_wasser01"
+pos = [-7, -1, -170.75]
+tags = ["gangwasser"]
+
+[[entity]]
+model = "gang_huelle_vorn"
+pos = [-7, -1, -170.75]
+visible = false
+collider = { shape = "mesh" }
+tags = ["huelle"]
+
+[[entity]]
+model = "gang_zeichen_naht"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+rt = false
+
+[[entity]]
+model = "gang_naht_fels00"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels01"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels02"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels03"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels04"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels05"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels06"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels07"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels08"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels09"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels10"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels11"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels12"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels13"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels14"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels15"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels16"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels17"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels18"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels19"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels20"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels21"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels22"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels23"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels24"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels25"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels26"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels27"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels28"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels29"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels30"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels31"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_fels32"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_grund00"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_grund01"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_grund02"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_grund03"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_grund04"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_grund05"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_grund06"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_grund07"
+pos = [-7, -1, -170.75]
+tags = ["gang"]
+
+[[entity]]
+model = "gang_naht_wasser00"
+pos = [-7, -1, -170.75]
+tags = ["gangwasser"]
+
+[[entity]]
+model = "gang_naht_wasser01"
+pos = [-7, -1, -170.75]
+tags = ["gangwasser"]
+
+[[entity]]
+model = "gang_naht_wasser02"
+pos = [-7, -1, -170.75]
+tags = ["gangwasser"]
+
+[[entity]]
+model = "gang_naht_wasser03"
+pos = [-7, -1, -170.75]
+tags = ["gangwasser"]
+
+[[entity]]
+model = "gang_naht_wasser04"
+pos = [-7, -1, -170.75]
+tags = ["gangwasser"]
+
+[[entity]]
+model = "gang_naht_wasser05"
+pos = [-7, -1, -170.75]
+tags = ["gangwasser"]
+
+[[entity]]
+model = "gang_huelle_naht"
+pos = [-7, -1, -170.75]
+visible = false
+collider = { shape = "mesh" }
+tags = ["huelle"]
+
+[[entity]]
+model = "wooden_lantern_01"
+pos = [-13.635, 0.441, -49.206]
+rot = [40, 0, 0]
+scale = 1.25
+glow = 1
+
+[[entity]]
+pos = [-13.635, 0.721, -49.206]
+light = { pos = [0, 0, 0], color = [1, 0.56, 0.24], power = 2.4, radius = 0.06, range = 9, flicker = 0.3 }
+tags = ["lampenlicht"]
+
+[[entity]]
+name = "wassernetz"
+model = "gang_wassernetz"
+pos = [-10.7, 0.3, -44.05]
+rot = [0, 0, 0]
+scale = 0.8
+
+[[entity]]
+pos = [-10.7, 0.3, -44.05]
+light = { pos = [0, 0, 0], color = [0.62, 0.86, 1], power = 60, radius = 0.03, range = 18, flicker = 0 }
+tags = ["wellenlicht"]
+
+[[entity]]
+model = "gang_steinmann0"
+pos = [-9.59, 0.402, -50.226]
+rot = [20, 0, 0]
+scale = 1
+
+[[entity]]
+model = "gang_steinmann1"
+pos = [-9.287, 0.526, -50.703]
+rot = [200, 0, 0]
+scale = 0.9
+
+[[entity]]
+model = "gang_fahnen"
+pos = [-13.857, 3.031, -48.367]
+rot = [10.385, 0, 2.872]
+scale = 1.025
+wind = true
+rt = false
+
+[[entity]]
+model = "fern_02_a"
+pos = [-13.796, 0.828, -49.708]
+rot = [307.245, 21.185, -60.681]
+scale = 0.925
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_c"
+pos = [-13.41, 1.767, -46.539]
+rot = [125.693, -93.012, -76.087]
+scale = 0.77
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_b"
+pos = [-13.499, 1.531, -46.126]
+rot = [246.092, -94.329, -78.478]
+scale = 0.851
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_a"
+pos = [-13.929, 2.337, -49.603]
+rot = [306.483, 8.561, -59.834]
+scale = 0.852
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_d"
+pos = [-14.015, 1.188, -48.447]
+rot = [275.191, -28.725, -60.915]
+scale = 0.906
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_c"
+pos = [-12.89, 2.97, -51.588]
+rot = [84.01, 62.359, -52.635]
+scale = 0.824
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_c"
+pos = [-9.543, 1.696, -46.69]
+rot = [45.114, 10.511, 73.943]
+scale = 0.943
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_d"
+pos = [-9.17, 2.573, -50.267]
+rot = [137.975, 22.569, 63.897]
+scale = 1.007
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_b"
+pos = [-9.671, 1.55, -46.435]
+rot = [111.25, 25.885, 74.197]
+scale = 1.145
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_c"
+pos = [-9.288, 1.453, -48.475]
+rot = [141.346, -15.353, 66.651]
+scale = 0.658
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_c"
+pos = [-9.281, 2.791, -50.503]
+rot = [40.544, 12.234, 69.988]
+scale = 0.827
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_b"
+pos = [-9.599, 1.022, -46.694]
+rot = [97.328, 3.543, 72.594]
+scale = 1.128
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_c"
+pos = [-9.263, 1.988, -48.939]
+rot = [256.62, -75.026, 74.58]
+scale = 0.524
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_c"
+pos = [-9.932, 3.256, -47.211]
+rot = [242.036, -160.311, 77.797]
+scale = 0.791
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_a"
+pos = [-9.596, 3.286, -48.516]
+rot = [240.31, -111.017, 77.812]
+scale = 0.594
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_d"
+pos = [-13.217, 2.533, -45.99]
+rot = [101.201, -72.832, -66.688]
+scale = 0.563
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_d"
+pos = [-13.374, 2.616, -46.351]
+rot = [242.072, -74.865, -71.561]
+scale = 0.954
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_b"
+pos = [-9.778, 2.042, -45.971]
+rot = [159.374, -20.848, 74.241]
+scale = 1.039
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_d"
+pos = [-9.575, 1.81, -47.253]
+rot = [104.363, 4.388, 72.245]
+scale = 0.865
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_c"
+pos = [-13.949, 1.085, -48.346]
+rot = [180.718, -40.777, -50.936]
+scale = 0.939
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_d"
+pos = [-13.956, 1.787, -50.182]
+rot = [351.09, 22.498, -66.955]
+scale = 0.51
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_d"
+pos = [-13.543, 0.892, -50.732]
+rot = [30.278, 40.017, -61.612]
+scale = 1.068
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_b"
+pos = [-9.613, 0.974, -46.92]
+rot = [208.533, -9.795, 73.134]
+scale = 0.637
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_c"
+pos = [-9.707, 0.461, -46.679]
+rot = [271.608, 0.187, 48.08]
+scale = 1.075
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_d"
+pos = [-13.713, 0.936, -50.312]
+rot = [266.297, 38.305, -68.594]
+scale = 0.554
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_c"
+pos = [-12.802, 3.037, -45.963]
+rot = [126.758, -137.245, -63.605]
+scale = 0.564
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_b"
+pos = [-9.157, 0.994, -48.943]
+rot = [190.445, -29.546, 54.953]
+scale = 0.513
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_c"
+pos = [-13.419, 1.614, -46.133]
+rot = [343.074, -95.766, -77.607]
+scale = 0.895
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_c"
+pos = [-13.474, 1.867, -46.826]
+rot = [58.592, -38.892, -68.858]
+scale = 0.722
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_d"
+pos = [-13.692, 1.218, -47.754]
+rot = [282.801, -29.441, -50.122]
+scale = 1.058
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_a"
+pos = [-9.863, 3.228, -47.758]
+rot = [55.324, -115.133, 78.889]
+scale = 0.82
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_c"
+pos = [-9.356, 3.306, -50.781]
+rot = [199.323, 42.694, 74.511]
+scale = 0.68
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_b"
+pos = [-9.53, 2.383, -48.228]
+rot = [138.141, -23.738, 63.501]
+scale = 0.804
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "fern_02_b"
+pos = [-9.605, 3.297, -48.505]
+rot = [121.733, -111.486, 77.271]
+scale = 0.753
+wind = true
+rt = false
+far = 26
+
+[[entity]]
+model = "hoehle_wurzel0"
+pos = [-12.584, 3.905, -46.933]
+rot = [347.271, 0, 0]
+scale = 0.42
+tags = ["wurzel"]
+
+[[entity]]
+model = "hoehle_wurzel1"
+pos = [-10.765, 4.819, -47.948]
+rot = [337.329, 0, 0]
+scale = 0.6
+tags = ["wurzel"]
+
+[[entity]]
+model = "hoehle_wurzel2"
+pos = [-11.33, 9.375, -50.133]
+rot = [331.214, 0, 0]
+scale = 0.45
+tags = ["wurzel"]
+
+[[entity]]
+model = "hoehle_wurzel1"
+pos = [-12.542, 4.675, -52.367]
+rot = [35.355, 0, 0]
+scale = 0.5
+tags = ["wurzel"]
+
+[[entity]]
+model = "hoehle_wurzel0"
+pos = [-11.288, 5.778, -55.438]
+rot = [289.586, 0, 0]
+scale = 0.42
+tags = ["wurzel"]
+
+[[entity]]
+model = "hoehle_lampen2"
+pos = [-17.742, 0.781, -62.468]
+rot = [153.82, 0, 0]
+scale = 1
+glow = 1
+tags = ["lampen"]
+rt = false
+
+[[entity]]
+pos = [-17.742, 1.401, -62.468]
+light = { pos = [0, 0, 0], color = [1, 0.56, 0.24], power = 2.6, radius = 0.1, range = 11, flicker = 0.14 }
+tags = ["lampenlicht"]
+
+[[light]]
+pos = [-14.647, 6.426, -59.711]
+color = [0.55, 0.76, 1]
+power = 34
+radius = 0.18
+range = 10.472
+flicker = 0
+
+[[light]]
+pos = [-11.469, 3.672, -53.244]
+color = [0.42, 0.6, 0.8]
+power = 2.6
+radius = 0.7
+range = 9
+flicker = 0
+
+[[light]]
+pos = [-12.634, 4.176, -57.548]
+color = [0.42, 0.6, 0.8]
+power = 2.6
+radius = 0.7
+range = 9
+flicker = 0
+
+[[light]]
+pos = [-22.961, 4.043, -63.935]
+color = [0.42, 0.6, 0.8]
+power = 2.6
+radius = 0.7
+range = 9
+flicker = 0
+
+[[light]]
+pos = [-23.213, 3.746, -76.098]
+color = [0.42, 0.6, 0.8]
+power = 2.6
+radius = 0.7
+range = 9
+flicker = 0
+
+[[light]]
+pos = [-17.713, 3.627, -79.464]
+color = [0.42, 0.6, 0.8]
+power = 2.6
+radius = 0.7
+range = 9
+flicker = 0
+
+[[light]]
+pos = [-14.526, 2.015, -89.121]
+color = [0.42, 0.6, 0.8]
+power = 2.6
+radius = 0.7
+range = 9
+flicker = 0
+
+[[entity]]
+model = "hoehle_lampen0"
+pos = [-22.148, 0.891, -62.055]
+rot = [333.907, 0, 0]
+scale = 0.8
+glow = 1
+tags = ["lampen"]
+rt = false
+
+[[entity]]
+pos = [-22.148, 1.461, -62.055]
+light = { pos = [0, 0, 0], color = [1, 0.56, 0.24], power = 2.2, radius = 0.1, range = 11, flicker = 0.14 }
+tags = ["lampenlicht"]
+
+[[entity]]
+model = "hoehle_kristall1"
+pos = [-18.971, 0.44, -77.639]
+rot = [268.813, 12.747, -5.789]
+scale = 0.45
+tags = ["gangkristall"]
+glow = 1
+light = { pos = [0, 0.8, 0], color = [0.25, 1, 0.62], power = 2.2, radius = 0.22, range = 9 }
+
+[[entity]]
+model = "hoehle_kristall1"
+pos = [-19.615, 0.607, -77.217]
+rot = [61.585, -13.121, -14.117]
+scale = 0.2
+glow = 0.7
+
+[[entity]]
+model = "hoehle_kristall0"
+pos = [-19.146, 0.568, -77.412]
+rot = [64.299, -3.795, 23.713]
+scale = 0.202
+glow = 0.7
+
+[[entity]]
+model = "hoehle_kristall1"
+pos = [-18.773, 0.503, -77.791]
+rot = [182.978, 15.898, -1.578]
+scale = 0.188
+glow = 0.7
+
+[[entity]]
+model = "hoehle_kristall0"
+pos = [-19.188, 0.478, -77.596]
+rot = [254.073, 9.354, -19.804]
+scale = 0.138
+glow = 0.7
+
+[[light]]
+pos = [-15.828, 6.662, -81.063]
+color = [0.55, 0.76, 1]
+power = 34
+radius = 0.18
+range = 11.061
+flicker = 0
+
+[[entity]]
+model = "hoehle_lampen2"
+pos = [-14.926, 0.182, -83.318]
+rot = [235.194, 0, 0]
+scale = 1
+glow = 1
+tags = ["lampen"]
+rt = false
+
+[[entity]]
+pos = [-14.926, 0.802, -83.318]
+light = { pos = [0, 0, 0], color = [1, 0.56, 0.24], power = 2.6, radius = 0.1, range = 11, flicker = 0.14 }
+tags = ["lampenlicht"]
+
+[[entity]]
+model = "gang_steinmann1"
+pos = [-12.78, 0.214, -83.634]
+rot = [100, 0, 0]
+scale = 1
+
+[[entity]]
+model = "hoehle_kristall2"
+pos = [-12.402, -0.036, -86.896]
+rot = [103.776, -2.514, -13.772]
+scale = 0.5
+tags = ["gangkristall"]
+glow = 1
+light = { pos = [0, 0.8, 0], color = [0.25, 1, 0.62], power = 2.6, radius = 0.22, range = 9 }
+
+[[entity]]
+model = "hoehle_kristall0"
+pos = [-12.259, 0.073, -86.5]
+rot = [31.206, 21.64, 14.909]
+scale = 0.182
+glow = 0.7
+
+[[entity]]
+model = "hoehle_kristall1"
+pos = [-12.284, 0.098, -85.953]
+rot = [281.024, 3.913, -3.015]
+scale = 0.234
+glow = 0.7
+
+[[entity]]
+model = "hoehle_kristall1"
+pos = [-12.4, 0.02, -86.226]
+rot = [103.711, -20.474, -0.631]
+scale = 0.175
+glow = 0.7
+
+[[entity]]
+model = "hoehle_kristall1"
+pos = [-12.356, 0.036, -86.375]
+rot = [67.645, 17.46, 9.227]
+scale = 0.209
+glow = 0.7
+
+[[entity]]
+model = "gang_becken0"
+pos = [-26.383, 0.718, -66.966]
+rot = [126.549, 0, 0]
+scale = 1
+
+[[entity]]
+model = "gang_becken1"
+pos = [-23.472, 0.63, -73.064]
+rot = [255.467, 0, 0]
+scale = 1
+
+[[entity]]
+model = "gang_saeule0"
+pos = [-23.274, 0.764, -66.494]
+rot = [321.98, 0, 0]
+scale = [0.92, 0.712, 0.92]
+
+[[entity]]
+model = "gang_saeule1"
+pos = [-22.774, 0.825, -71.332]
+rot = [318.391, 0, 0]
+scale = [1, 0.735, 1]
+
+[[entity]]
+model = "gang_saeule2"
+pos = [-25.345, 0.686, -76.747]
+rot = [212.123, 0, 0]
+scale = [0.8, 0.531, 0.8]
+
+[[entity]]
+model = "gang_saeule1"
+pos = [-28.542, 0.843, -69.429]
+rot = [270.527, 0, 0]
+scale = [0.9, 0.588, 0.9]
+
+[[entity]]
+name = "kristall_s1"
+model = "hoehle_kristall2"
+pos = [-27.514, 0.686, -73.796]
+rot = [200.081, -4.631, 13.212]
+scale = 0.62
+tags = ["gangkristall"]
+glow = 1
+light = { pos = [0, 0.8, 0], color = [0.25, 1, 0.62], power = 4.5, radius = 0.22, range = 9 }
+
+[[entity]]
+model = "hoehle_kristall0"
+pos = [-27.193, 0.812, -74.84]
+rot = [349.013, -16.912, -20.959]
+scale = 0.174
+glow = 0.7
+
+[[entity]]
+model = "hoehle_kristall1"
+pos = [-28.049, 0.823, -72.783]
+rot = [61.977, -10.533, -12.653]
+scale = 0.3
+glow = 0.7
+
+[[entity]]
+model = "hoehle_kristall1"
+pos = [-27.143, 0.691, -74.162]
+rot = [167.444, 2.894, -12.833]
+scale = 0.244
+glow = 0.7
+
+[[entity]]
+model = "hoehle_kristall0"
+pos = [-27.291, 0.723, -74.476]
+rot = [139.141, -21.229, -11.831]
+scale = 0.306
+glow = 0.7
+
+[[entity]]
+model = "hoehle_kristall1"
+pos = [-24.846, 0.837, -63.984]
+rot = [257.553, 8.599, 11.048]
+scale = 0.42
+tags = ["gangkristall"]
+glow = 1
+light = { pos = [0, 0.8, 0], color = [0.25, 1, 0.62], power = 1.6, radius = 0.22, range = 9 }
+
+[[entity]]
+model = "hoehle_kristall1"
+pos = [-24.629, 0.946, -63.636]
+rot = [148.82, 9.318, 8.313]
+scale = 0.189
+glow = 0.7
+
+[[entity]]
+model = "hoehle_kristall1"
+pos = [-24.948, 0.932, -64.023]
+rot = [331.509, -12.194, 18.776]
+scale = 0.187
+glow = 0.7
+
+[[entity]]
+model = "hoehle_kristall0"
+pos = [-25.034, 0.931, -64.127]
+rot = [196.116, 22.104, 12.179]
+scale = 0.141
+glow = 0.7
+
+[[entity]]
+model = "hoehle_kristall0"
+pos = [-24.234, 0.918, -63.437]
+rot = [132.09, 2.923, 6.208]
+scale = 0.207
+glow = 0.7
+
+[[entity]]
+model = "hoehle_lampen1"
+pos = [-23.218, 0.838, -68.962]
+rot = [119.325, 0, 0]
+scale = 0.8
+glow = 1
+tags = ["lampen"]
+rt = false
+
+[[entity]]
+pos = [-23.218, 1.408, -68.962]
+light = { pos = [0, 0, 0], color = [1, 0.56, 0.24], power = 4, radius = 0.1, range = 11, flicker = 0.14 }
+tags = ["lampenlicht"]
+
+[[entity]]
+model = "hoehle_lampen2"
+pos = [-22.129, 0.601, -74.757]
+rot = [62.021, 0, 0]
+scale = 1
+glow = 1
+tags = ["lampen"]
+rt = false
+
+[[entity]]
+pos = [-22.129, 1.221, -74.757]
+light = { pos = [0, 0, 0], color = [1, 0.56, 0.24], power = 2.4, radius = 0.1, range = 11, flicker = 0.14 }
+tags = ["lampenlicht"]
+
+[[light]]
+pos = [-25.156, 10.298, -70.302]
+color = [0.55, 0.76, 1]
+power = 60
+radius = 0.18
+range = 14.196
+flicker = 0
+
+[[entity]]
+pos = [-13.381, 0.175, -91.881]
+light = { pos = [0, 0, 0], color = [1, 0.56, 0.24], power = 4, radius = 0.1, range = 11, flicker = 0.14 }
+tags = ["lampenlicht"]
+
+[[entity]]
+pos = [-12.282, -0.272, -94.102]
+light = { pos = [0, 0, 0], color = [1, 0.56, 0.24], power = 3, radius = 0.1, range = 11, flicker = 0.14 }
+tags = ["lampenlicht"]
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-13.577, 0.385, -46.731]
+rot = [281.683, -9.009, -20.095]
+scale = 0.3
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-13.256, 0.327, -46.837]
+rot = [248.193, 80.215, -12.634]
+scale = 0.048
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-10.308, 0.224, -46.915]
+rot = [256.597, 20.063, 6.672]
+scale = 0.05
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-13.166, 0.284, -46.771]
+rot = [225.376, 17.772, -23.112]
+scale = 0.087
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-9.6, 0.39, -47.195]
+rot = [300.513, 7.717, 18.922]
+scale = 0.292
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-12.947, 0.224, -46.641]
+rot = [99.178, 19.723, -6.101]
+scale = 0.053
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-13.033, 0.217, -47.52]
+rot = [314.947, 14.58, 27.377]
+scale = 0.087
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-13.748, 0.412, -47.752]
+rot = [181.403, -11.077, 7.011]
+scale = 0.233
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-9.979, 0.29, -47.325]
+rot = [77.331, 9.242, -12.949]
+scale = 0.043
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-13.097, 0.226, -47.651]
+rot = [124.031, -41.683, 43.253]
+scale = 0.09
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-9.38, 0.335, -48.113]
+rot = [294.067, 6.937, 7.021]
+scale = 0.425
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-9.512, 0.402, -48.441]
+rot = [190.188, -34.123, -0.96]
+scale = 0.068
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-13.432, 0.316, -48.185]
+rot = [158.506, 4.457, 6.068]
+scale = 0.094
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-13.29, 0.276, -48.049]
+rot = [321.938, -20.88, 19.866]
+scale = 0.078
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-10.248, 0.209, -47.601]
+rot = [230.119, -16.772, -15.233]
+scale = 0.074
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-13.748, 0.45, -47.768]
+rot = [139.695, -15.534, -7.139]
+scale = 0.032
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-9.401, 0.354, -48.528]
+rot = [123.818, 17.464, -17.664]
+scale = 0.372
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-9.714, 0.356, -48.095]
+rot = [319.76, -16.25, 31.006]
+scale = 0.084
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-13.191, 0.271, -48.838]
+rot = [309.026, -5.49, -28.455]
+scale = 0.08
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-14.021, 0.412, -49.051]
+rot = [149.371, -23.007, -8.721]
+scale = 0.491
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-13.216, 0.281, -48.748]
+rot = [137.465, -18.738, 11.534]
+scale = 0.053
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-9.419, 0.421, -48.733]
+rot = [22.101, 17.657, 30.581]
+scale = 0.071
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-9.439, 0.421, -48.903]
+rot = [111.113, 12.493, -7.319]
+scale = 0.06
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-14.089, 0.513, -49.663]
+rot = [275.665, -25.088, 2.438]
+scale = 0.199
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-9.749, 0.311, -49.297]
+rot = [167.311, -35.79, 5.986]
+scale = 0.063
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-13.934, 0.502, -50.091]
+rot = [35.616, 18.262, 2.272]
+scale = 0.069
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-9.032, 0.502, -49.87]
+rot = [72.24, 15.651, 18.312]
+scale = 0.064
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-13.73, 0.43, -49.532]
+rot = [302.628, -27.432, -24.506]
+scale = 0.059
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-9.163, 0.485, -49.305]
+rot = [184.737, -13.079, -5.44]
+scale = 0.048
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-14.088, 0.479, -50.165]
+rot = [177.496, -7.822, -4.461]
+scale = 0.339
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-13.42, 0.337, -49.765]
+rot = [155.024, 33.115, -3.696]
+scale = 0.042
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-9.059, 0.515, -50.024]
+rot = [239.216, -6.29, 19.655]
+scale = 0.068
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-9.073, 0.491, -49.723]
+rot = [63.933, 13.675, -19.778]
+scale = 0.086
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-14.246, 0.522, -50.774]
+rot = [338.241, -24.991, -15.726]
+scale = 0.223
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-13.906, 0.481, -50.547]
+rot = [68.467, -38.232, 25.86]
+scale = 0.079
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-9.136, 0.492, -49.962]
+rot = [135.261, -23.431, -14.971]
+scale = 0.052
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-14.154, 0.53, -50.514]
+rot = [92.802, -5.671, -34.649]
+scale = 0.078
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-13.816, 0.467, -50.492]
+rot = [335.732, 30.083, -14.278]
+scale = 0.054
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-9.696, 0.406, -51.045]
+rot = [331.661, -34.787, 48.025]
+scale = 0.033
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-14.188, 0.497, -51.257]
+rot = [108.956, 10.185, -12.229]
+scale = 0.387
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-13.771, 0.462, -50.743]
+rot = [228.405, -14.233, -9.907]
+scale = 0.05
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-12.946, 0.298, -51.582]
+rot = [284.844, 18.572, 39.606]
+scale = 0.07
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-9.014, 0.582, -50.773]
+rot = [8.336, -4.168, 25.421]
+scale = 0.072
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-9.297, 0.448, -51.38]
+rot = [336.091, -8.17, 10.656]
+scale = 0.558
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-13.314, 0.394, -51.925]
+rot = [332.324, 31.325, 24.497]
+scale = 0.076
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-13.417, 0.424, -51.879]
+rot = [123.501, -3.067, -28.099]
+scale = 0.077
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-13.826, 0.527, -51.132]
+rot = [44.281, 8.408, 4.689]
+scale = 0.032
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-9.462, 0.536, -51.842]
+rot = [230.787, -30.699, 0.686]
+scale = 0.054
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-9.488, 0.49, -51.132]
+rot = [251.635, -0.475, -22.19]
+scale = 0.039
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-13.717, 0.438, -52.104]
+rot = [194.073, -20.2, -7.386]
+scale = 0.411
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-13.43, 0.44, -51.837]
+rot = [191.773, -1.764, -2.734]
+scale = 0.031
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-13.14, 0.346, -51.936]
+rot = [106.172, -0.422, -18.171]
+scale = 0.044
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-13.52, 0.443, -52.536]
+rot = [121.911, 19.663, -1.901]
+scale = 0.214
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-13.063, 0.407, -52.872]
+rot = [269.468, 39.936, -28.059]
+scale = 0.062
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-9.437, 0.545, -52.126]
+rot = [118.286, -30.349, -55.147]
+scale = 0.044
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-9.454, 0.578, -52.495]
+rot = [145.642, -14.452, 29.034]
+scale = 0.084
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-9.939, 0.406, -52.539]
+rot = [67.626, -28.147, -5.076]
+scale = 0.041
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-13.082, 0.326, -52.158]
+rot = [329.654, -19.528, -4.271]
+scale = 0.073
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-9.485, 0.575, -52.804]
+rot = [265.173, -17.561, 4.75]
+scale = 0.126
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-13.461, 0.516, -52.92]
+rot = [31.771, -21.574, -35.163]
+scale = 0.055
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-13.488, 0.51, -52.872]
+rot = [257.268, -12.487, -12.055]
+scale = 0.085
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-10.033, 0.365, -53.064]
+rot = [154.242, 42.04, 4.447]
+scale = 0.088
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-10.119, 0.359, -52.314]
+rot = [208.992, 6.802, 1.325]
+scale = 0.097
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-9.575, 0.525, -53.238]
+rot = [68.704, 26.78, -1.587]
+scale = 0.304
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-13.318, 0.428, -52.608]
+rot = [45.092, -28.893, -3.574]
+scale = 0.068
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-13.052, 0.453, -53.307]
+rot = [355.973, -10.868, 14.031]
+scale = 0.036
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-9.418, 0.618, -53.505]
+rot = [19.223, 10.675, 1.969]
+scale = 0.21
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-9.575, 0.566, -53.147]
+rot = [148.213, 24.815, 13.388]
+scale = 0.062
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-13.258, 0.539, -53.735]
+rot = [325.845, -56.835, 40.726]
+scale = 0.046
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-13.522, 0.519, -52.909]
+rot = [240.015, -18.802, -31.49]
+scale = 0.083
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-9.636, 0.573, -53.609]
+rot = [302.06, -44.933, 33.462]
+scale = 0.066
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-10.162, 0.413, -53.956]
+rot = [195.37, 10.358, 4.802]
+scale = 0.041
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-9.705, 0.509, -53.838]
+rot = [277.052, 2.819, -9.329]
+scale = 0.355
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-13.044, 0.432, -53.132]
+rot = [238.537, -0.59, 30.709]
+scale = 0.037
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-9.635, 0.638, -54.118]
+rot = [202.812, 12.816, -29.459]
+scale = 0.061
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-13.147, 0.508, -54.06]
+rot = [121.009, -18.848, -13.456]
+scale = 0.05
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-9.716, 0.595, -54.549]
+rot = [254.491, -1.061, 7.569]
+scale = 0.205
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-12.926, 0.429, -53.902]
+rot = [98.028, -35.627, -10.03]
+scale = 0.092
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-9.712, 0.61, -54.437]
+rot = [88.095, -3.811, -28.619]
+scale = 0.079
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-12.868, 0.409, -53.747]
+rot = [273.109, -1.744, 33.888]
+scale = 0.065
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-13.425, 0.595, -54.369]
+rot = [166.187, -3.658, -3.003]
+scale = 0.228
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-10.266, 0.538, -55.35]
+rot = [65.103, 46.468, 0.97]
+scale = 0.042
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-13.245, 0.61, -54.789]
+rot = [53.759, -34.496, -5.433]
+scale = 0.05
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-9.696, 0.614, -54.43]
+rot = [73.268, -0.806, -11.319]
+scale = 0.09
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-13, 0.492, -54.713]
+rot = [321.779, -7.129, 2.465]
+scale = 0.066
+rt = false
+far = 16
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-10.027, 0.587, -55.416]
+rot = [230.101, -1.017, -25.76]
+scale = 0.277
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-13.045, 0.5, -55.237]
+rot = [267.863, -2.834, 0.748]
+scale = 0.046
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-12.936, 0.468, -54.562]
+rot = [316.307, -13.767, 54.782]
+scale = 0.053
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-10.158, 0.509, -54.784]
+rot = [257.049, -7.63, 5.81]
+scale = 0.048
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-13.418, 0.621, -55.001]
+rot = [7.904, 5.309, -12.526]
+scale = 0.158
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-10.342, 0.613, -55.985]
+rot = [233.382, 3.049, -3.895]
+scale = 0.083
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-12.85, 0.433, -54.939]
+rot = [278.379, 7.79, -69.389]
+scale = 0.053
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-13.368, 0.576, -55.352]
+rot = [328.48, -0.78, -23.822]
+scale = 0.328
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-10.637, 0.642, -56.53]
+rot = [73.05, 35.429, -11.825]
+scale = 0.06
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-13.291, 0.604, -55.4]
+rot = [60.191, 0.121, 48.06]
+scale = 0.057
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-11.141, 0.475, -56.631]
+rot = [202.307, 5.038, -25.26]
+scale = 0.09
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-12.747, 0.416, -55.012]
+rot = [126.986, 8.275, -6.331]
+scale = 0.053
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-10.728, 0.626, -56.697]
+rot = [108.389, 12.463, 8.496]
+scale = 0.193
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-13.143, 0.529, -55.74]
+rot = [230.767, 42.213, 36.845]
+scale = 0.085
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-11.066, 0.491, -56.574]
+rot = [103.291, -1.998, -15.44]
+scale = 0.083
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen1"
+pos = [-12.2, 5.89, -56.169]
+rot = [210.357, 0, 0]
+scale = [0.221, 0.256, 0.221]
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-13.593, 0.623, -56.058]
+rot = [213.872, 8.445, 10.252]
+scale = 0.106
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-10.696, 0.67, -56.709]
+rot = [97.169, 13.91, -56.852]
+scale = 0.052
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-13.331, 0.557, -56.35]
+rot = [88.932, -3.63, 30.268]
+scale = 0.083
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-11.182, 0.594, -57.209]
+rot = [343.948, 0.181, 8.074]
+scale = 0.075
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-13.169, 0.521, -56.156]
+rot = [332.821, -48.304, -38.694]
+scale = 0.048
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-11.253, 0.663, -57.636]
+rot = [21.127, -1.628, 0.435]
+scale = 0.133
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-13.264, 0.477, -56.987]
+rot = [129.752, -49.398, 18.236]
+scale = 0.094
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-13.604, 0.651, -56.891]
+rot = [117.398, -52.996, -8.848]
+scale = 0.036
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-13.417, 0.559, -56.722]
+rot = [140.468, 14.442, 19.258]
+scale = 0.09
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-11.405, 0.7, -57.962]
+rot = [207.959, 8.095, -29.288]
+scale = 0.046
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-11.539, 0.681, -58.086]
+rot = [182.532, 2.983, -4.043]
+scale = 0.117
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-13.572, 0.641, -56.558]
+rot = [46.714, 34.429, -0.867]
+scale = 0.074
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-13.563, 0.546, -57.36]
+rot = [47.735, 5.384, 29.29]
+scale = 0.08
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-11.886, 0.587, -58.196]
+rot = [223.395, 31.07, -2.751]
+scale = 0.051
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-13.423, 0.498, -57.284]
+rot = [48.816, -22.199, 25.082]
+scale = 0.037
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-13.392, 0.523, -56.944]
+rot = [232.087, -45.032, -12.976]
+scale = 0.067
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-11.664, 0.712, -58.534]
+rot = [92.792, -2.893, 11.877]
+scale = 0.313
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-12.326, 0.566, -58.815]
+rot = [307.262, 17.759, -4.086]
+scale = 0.071
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-11.524, 0.615, -57.832]
+rot = [324.779, 12.726, -26.194]
+scale = 0.094
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-11.805, 0.731, -58.747]
+rot = [147.369, 5.954, 18.121]
+scale = 0.195
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-11.563, 0.717, -58.199]
+rot = [265.428, 47.427, 8.855]
+scale = 0.075
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-12.353, 0.567, -58.853]
+rot = [336.042, 22.578, -27.212]
+scale = 0.075
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-13.611, 0.589, -57.306]
+rot = [213.777, -2.374, -25.55]
+scale = 0.043
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-11.984, 0.647, -58.559]
+rot = [14.769, 30.585, -5.2]
+scale = 0.078
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-11.722, 0.687, -58.306]
+rot = [195.914, -33.39, -14.518]
+scale = 0.088
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-12.107, 0.651, -58.947]
+rot = [158.52, 5.352, -16.991]
+scale = 0.302
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-13.826, 0.743, -57.253]
+rot = [297.285, -30.156, 6.165]
+scale = 0.057
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-12.411, 0.642, -59.156]
+rot = [302.963, 24.506, 69.241]
+scale = 0.088
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-13.929, 0.792, -57.311]
+rot = [286.968, 20.205, 16.218]
+scale = 0.058
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-12.638, 0.573, -59.156]
+rot = [267.711, -64.665, -24.714]
+scale = 0.083
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-13.888, 0.789, -57.145]
+rot = [257.916, 50.169, -37.703]
+scale = 0.053
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-14.322, 0.755, -57.772]
+rot = [326.085, 11.253, 26.549]
+scale = 0.206
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-12.662, 0.543, -59.066]
+rot = [89.29, 12.19, -8.901]
+scale = 0.066
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-14.101, 0.66, -57.964]
+rot = [62.63, -9.808, -3.977]
+scale = 0.099
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen1"
+pos = [-13.162, 6.989, -58.65]
+rot = [109.629, 0, 0]
+scale = [0.18, 0.182, 0.18]
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-14.416, 0.663, -58.229]
+rot = [38.635, -4.961, -9.193]
+scale = 0.346
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-14.352, 0.619, -58.426]
+rot = [272.384, 46.274, 42.063]
+scale = 0.034
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-14.311, 0.637, -58.314]
+rot = [69.119, -26.838, 16.842]
+scale = 0.074
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-14.18, 0.564, -58.36]
+rot = [102.726, 24.837, 15.093]
+scale = 0.049
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-14.329, 0.776, -57.933]
+rot = [157.013, -37.883, -29.506]
+scale = 0.048
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-13.046, 0.726, -60.093]
+rot = [209.119, 8.305, -13.006]
+scale = 0.202
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-14.8, 0.601, -58.945]
+rot = [132.199, 11.931, -8.949]
+scale = 0.079
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-14.623, 0.671, -58.604]
+rot = [218.133, -18.812, -27.159]
+scale = 0.093
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen1"
+pos = [-14.34, 8.105, -58.863]
+rot = [163.622, 0, 0]
+scale = [0.113, 0.12, 0.113]
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-14.83, 0.688, -58.715]
+rot = [182.286, -5.085, 5.508]
+scale = 0.212
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-14.936, 0.726, -58.782]
+rot = [302.149, 6.687, 0.058]
+scale = 0.075
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-13.995, 0.575, -60.401]
+rot = [259.747, 12.495, -24.546]
+scale = 0.06
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-14.727, 0.58, -58.913]
+rot = [40.784, -2.27, -6.299]
+scale = 0.096
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-14.834, 0.735, -58.672]
+rot = [59.728, 22.023, 41.721]
+scale = 0.057
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-14.978, 0.622, -59.097]
+rot = [305.731, 22.405, 11.619]
+scale = 0.096
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-13.815, 0.726, -60.705]
+rot = [11.177, 0.435, -7.445]
+scale = 0.208
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-15.361, 0.616, -59.503]
+rot = [147.875, 19.303, 0.027]
+scale = 0.039
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-14.922, 0.682, -58.893]
+rot = [306.605, -15.479, -6.529]
+scale = 0.065
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-14.242, 0.756, -60.959]
+rot = [219.955, -19.956, 5.927]
+scale = 0.11
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-14.506, 0.803, -61.198]
+rot = [87.306, 8.947, 22.208]
+scale = 0.064
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-13.758, 0.708, -60.524]
+rot = [100.349, 23.547, 8.387]
+scale = 0.039
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-14.011, 0.773, -60.889]
+rot = [187.016, 6.71, 17.82]
+scale = 0.066
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-15.175, 0.582, -59.489]
+rot = [186.533, 23.626, -11.097]
+scale = 0.089
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-15.73, 0.769, -59.394]
+rot = [80.84, 16.592, 12.583]
+scale = 0.207
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-15.498, 0.732, -59.37]
+rot = [207.882, 23.844, 34.255]
+scale = 0.046
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-14.691, 0.733, -61.159]
+rot = [183.052, -43.995, 13.136]
+scale = 0.04
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-15.885, 0.761, -59.519]
+rot = [128.034, 6.969, -1.927]
+scale = 0.219
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-15.254, 0.732, -61.485]
+rot = [48.809, 19.182, -7.17]
+scale = 0.093
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-15.459, 0.716, -59.353]
+rot = [231.53, -40.551, -0.939]
+scale = 0.092
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-15.492, 0.769, -59.241]
+rot = [270.152, 32.34, -12.41]
+scale = 0.084
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-15.142, 0.785, -61.543]
+rot = [306.271, -4.998, 18.033]
+scale = 0.188
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-15.314, 0.673, -61.411]
+rot = [156.686, 3.416, 6.71]
+scale = 0.048
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-16.019, 0.748, -59.748]
+rot = [282.173, -47.365, 11.092]
+scale = 0.042
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-15.498, 0.812, -61.823]
+rot = [285.289, -0.158, 15.717]
+scale = 0.126
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-15.723, 0.624, -61.552]
+rot = [335.285, 16.377, -21.792]
+scale = 0.059
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-16.601, 0.86, -59.986]
+rot = [207.102, 0.901, 13.281]
+scale = 0.078
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-16.372, 0.675, -60.141]
+rot = [338.137, 22.22, -20.502]
+scale = 0.052
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-15.722, 0.618, -61.51]
+rot = [336.602, -16.083, 9.718]
+scale = 0.039
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-16.013, 0.783, -62.062]
+rot = [264.608, 3.355, -0.148]
+scale = 0.3
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-15.649, 0.785, -61.809]
+rot = [34.06, -55.539, 42.563]
+scale = 0.034
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-16.028, 0.628, -61.658]
+rot = [324.482, 2.306, -59.859]
+scale = 0.077
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-16.611, 0.697, -60.229]
+rot = [149.455, -6.359, -30.191]
+scale = 0.077
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-15.734, 0.74, -61.787]
+rot = [256.425, -27.887, 22.962]
+scale = 0.083
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-17.368, 0.844, -60.252]
+rot = [78.855, -3.437, 0.33]
+scale = 0.118
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-16.471, 0.831, -62.136]
+rot = [344.32, -30.585, -12.875]
+scale = 0.066
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-16.363, 0.888, -62.201]
+rot = [195.612, -20.139, 30.285]
+scale = 0.047
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-17.585, 0.843, -60.357]
+rot = [312.316, -32.484, 3.97]
+scale = 0.074
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-17.336, 0.723, -62.274]
+rot = [351.942, -37.987, 53.688]
+scale = 0.094
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-16.369, 0.718, -61.964]
+rot = [62.773, 62.626, -40.002]
+scale = 0.093
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-17.162, 0.862, -62.492]
+rot = [128.227, 7.258, -15.565]
+scale = 0.157
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-17.818, 0.76, -62.441]
+rot = [160.077, 5.576, 38.81]
+scale = 0.047
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-17.742, 0.812, -62.516]
+rot = [288.181, 48.544, -20.836]
+scale = 0.096
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-17.637, 0.66, -62.243]
+rot = [302.246, -9.942, -23.438]
+scale = 0.065
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "gang_halme2"
+pos = [-17.707, 4.309, -60.644]
+rot = [97.108, 0, 0]
+scale = 1.061
+far = 24
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-17.471, 0.846, -62.631]
+rot = [141.167, -5.081, -4.002]
+scale = 0.267
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-17.848, 0.782, -62.487]
+rot = [123.336, 11.882, 18.04]
+scale = 0.057
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-17.906, 0.806, -62.546]
+rot = [159.566, 31.887, 9.585]
+scale = 0.077
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-18.293, 0.882, -60.598]
+rot = [149.763, -0.408, 9.742]
+scale = 0.038
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-17.918, 0.718, -60.672]
+rot = [115.398, -0.951, -14.001]
+scale = 0.096
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_pilze0"
+pos = [-18.026, 1.508, -60.581]
+rot = [80.369, -33.196, -6.646]
+scale = 0.698
+glow = 1
+tags = ["pilze"]
+rt = false
+far = 30
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-18.596, 0.914, -60.59]
+rot = [70.2, -11.044, 11.633]
+scale = 0.14
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-19.043, 0.787, -60.975]
+rot = [106.43, -5.719, 15.038]
+scale = 0.064
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-18.788, 0.923, -60.714]
+rot = [19.42, 7.231, -7.499]
+scale = 0.046
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-18.284, 0.808, -62.639]
+rot = [279.727, -17.99, 34.508]
+scale = 0.048
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-18.313, 0.849, -62.823]
+rot = [49.852, 5.558, -18.698]
+scale = 0.26
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-18.409, 0.839, -60.733]
+rot = [1.206, 32.885, -18.937]
+scale = 0.031
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-19.179, 0.793, -60.992]
+rot = [25.262, -0.289, 11.295]
+scale = 0.036
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-19.114, 0.863, -60.788]
+rot = [10.104, -9.713, 3.907]
+scale = 0.31
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-19.392, 0.706, -61.227]
+rot = [237.897, -3.285, 12.675]
+scale = 0.045
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-18.679, 0.676, -62.519]
+rot = [184.972, -14.399, -18.747]
+scale = 0.096
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-19.506, 0.915, -60.77]
+rot = [168.447, 17.463, 16.848]
+scale = 0.211
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-19.102, 0.865, -60.872]
+rot = [264.239, 7.761, -10.997]
+scale = 0.048
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-19.146, 0.917, -60.777]
+rot = [114.026, -15.803, -14.779]
+scale = 0.065
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-19.074, 0.866, -62.872]
+rot = [70.526, -5.033, -47.196]
+scale = 0.074
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-19.387, 0.922, -63.069]
+rot = [144.956, -12.616, 26.661]
+scale = 0.077
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-18.509, 0.674, -62.478]
+rot = [260.151, -19.183, -4.409]
+scale = 0.1
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "gang_halme1"
+pos = [-19.137, 4.935, -62.178]
+rot = [103.335, 0, 0]
+scale = 0.777
+far = 24
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-19.845, 0.954, -60.85]
+rot = [22.496, 4.229, -4.847]
+scale = 0.215
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-20.331, 0.747, -61.411]
+rot = [72.283, -21.42, -8.684]
+scale = 0.056
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-18.758, 0.894, -62.873]
+rot = [293.161, 28.551, 2.726]
+scale = 0.032
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-20.342, 0.893, -61.176]
+rot = [99.165, -14.144, 48.055]
+scale = 0.081
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-20.175, 0.978, -60.965]
+rot = [116.266, 17.58, 23.081]
+scale = 0.153
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-20.062, 0.781, -63.05]
+rot = [52.739, -12.079, 8.422]
+scale = 0.038
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-20.773, 0.924, -61.209]
+rot = [129.41, -6.83, 9.815]
+scale = 0.096
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-20.804, 0.895, -61.117]
+rot = [328.194, 4.514, -27.557]
+scale = 0.327
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-20.299, 0.9, -61.162]
+rot = [104.176, -18.707, 17.016]
+scale = 0.09
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-20.307, 0.833, -63.247]
+rot = [305.866, 38.893, 3.67]
+scale = 0.075
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-19.844, 0.913, -63.265]
+rot = [284.37, 18.893, -17.955]
+scale = 0.082
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-20.012, 0.851, -63.187]
+rot = [31.405, 47.744, 38.62]
+scale = 0.069
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-21.281, 0.84, -61.672]
+rot = [11.528, 1.413, 5.253]
+scale = 0.066
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen1"
+pos = [-20.695, 4.011, -61.404]
+rot = [290.898, 0, 0]
+scale = [0.088, 0.109, 0.088]
+
+[[entity]]
+model = "hoehle_pilze0"
+pos = [-20.807, 1.659, -61.113]
+rot = [58.901, -25.048, -10.141]
+scale = 0.533
+glow = 1
+tags = ["pilze"]
+rt = false
+far = 30
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-21.157, 0.906, -61.442]
+rot = [201.675, 21.513, -5.157]
+scale = 0.208
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-21.476, 1.014, -61.506]
+rot = [114.381, -10.526, 36.748]
+scale = 0.065
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-21.548, 0.793, -61.881]
+rot = [251.14, 21.493, 57.234]
+scale = 0.065
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen1"
+pos = [-20.467, 4.427, -62.997]
+rot = [309.977, 0, 0]
+scale = [0.123, 0.11, 0.123]
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-20.598, 0.906, -63.557]
+rot = [2.314, 0.779, -5.844]
+scale = 0.269
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-22.024, 0.986, -61.824]
+rot = [220.584, -19.152, 13.573]
+scale = 0.089
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-20.534, 0.765, -63.203]
+rot = [325.316, 4.168, -0.774]
+scale = 0.05
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-20.462, 0.961, -63.504]
+rot = [80.614, -56.933, 50.978]
+scale = 0.031
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-20.931, 0.995, -63.849]
+rot = [173.748, -7.207, -5.494]
+scale = 0.051
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-22.035, 0.969, -61.771]
+rot = [249.241, -19.719, 1.307]
+scale = 0.269
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-21.115, 0.874, -63.725]
+rot = [280.415, 9.733, -42.375]
+scale = 0.059
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-21.92, 0.81, -62.071]
+rot = [251.713, -13.659, 10.679]
+scale = 0.052
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-21.252, 0.867, -63.842]
+rot = [15.64, 6.556, -9.77]
+scale = 0.072
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-22.333, 1.01, -61.949]
+rot = [358.443, 27.886, -30.351]
+scale = 0.078
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-22.401, 0.939, -62.059]
+rot = [336.233, 9.674, 5.381]
+scale = 0.313
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-20.945, 0.982, -63.816]
+rot = [7.618, -6.919, -8.261]
+scale = 0.042
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-21.443, 0.957, -64.21]
+rot = [259.981, -17.116, -21.462]
+scale = 0.077
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-22.938, 1.013, -62.287]
+rot = [60.836, -1.941, 0.86]
+scale = 0.139
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-21.559, 0.921, -64.177]
+rot = [299.38, -10.219, 14.835]
+scale = 0.036
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-21.737, 0.776, -63.865]
+rot = [195.154, -14.596, 45.54]
+scale = 0.067
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-23.495, 0.989, -62.624]
+rot = [213.418, -11.297, 8.444]
+scale = 0.328
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-23.487, 0.91, -62.905]
+rot = [236.073, 23.038, -21.075]
+scale = 0.039
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-22.071, 0.872, -64.706]
+rot = [320.752, -5.924, 39.47]
+scale = 0.098
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "gang_halme1"
+pos = [-22.058, 4.322, -64.274]
+rot = [232.103, 0, 0]
+scale = 0.85
+far = 24
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-22.096, 0.924, -64.898]
+rot = [211.774, -22.395, 2.131]
+scale = 0.245
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-23.22, 0.81, -62.868]
+rot = [147.605, 14.623, -15.275]
+scale = 0.088
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-23.634, 0.77, -63.342]
+rot = [133.299, -46.425, -6.923]
+scale = 0.037
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen1"
+pos = [-22.999, 4.944, -63.982]
+rot = [176.203, 0, 0]
+scale = [0.113, 0.101, 0.113]
+
+[[entity]]
+model = "gang_halme0"
+pos = [-23.73, 3.371, -63.24]
+rot = [346.741, 0, 0]
+scale = 0.443
+far = 24
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-22.19, 0.99, -65.303]
+rot = [308.828, -7.083, 16.28]
+scale = 0.238
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-22.454, 0.868, -65.056]
+rot = [233.197, 2.099, -35.258]
+scale = 0.092
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-24.655, 0.929, -63.853]
+rot = [305.727, -66.811, -18.448]
+scale = 0.039
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen3"
+pos = [-23.286, 4.903, -64.296]
+rot = [43.836, 0, 0]
+scale = [0.072, 0.081, 0.072]
+
+[[entity]]
+model = "hoehle_pilze0"
+pos = [-24.251, 1.972, -63.403]
+rot = [74.036, -20.621, -16.264]
+scale = 0.675
+glow = 1
+tags = ["pilze"]
+rt = false
+far = 30
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-22.411, 1.015, -65.51]
+rot = [43.19, -6.96, 1.994]
+scale = 0.109
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-23.057, 0.775, -65.482]
+rot = [66.359, -4.374, 32.344]
+scale = 0.093
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-22.6, 0.95, -65.506]
+rot = [21.769, 24.108, 21.983]
+scale = 0.089
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-24.332, 0.825, -63.868]
+rot = [118.293, -7.577, -18.184]
+scale = 0.032
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-24.869, 0.928, -63.955]
+rot = [102.548, 2.848, 23.132]
+scale = 0.236
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-24.903, 0.825, -64.444]
+rot = [117.868, 15.856, 26.102]
+scale = 0.043
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-24.243, 0.841, -63.726]
+rot = [224.887, -65.704, 14.454]
+scale = 0.069
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-24.742, 0.858, -64.113]
+rot = [116.666, 38.262, 2.565]
+scale = 0.099
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-24.299, 0.931, -63.545]
+rot = [49.591, 5.936, 15.047]
+scale = 0.1
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-24.398, 0.768, -64.105]
+rot = [13.604, 23.459, 9.926]
+scale = 0.051
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_pilze1"
+pos = [-24.723, 1.149, -64.078]
+rot = [83.213, -13.51, -27.476]
+scale = 0.422
+glow = 1
+tags = ["pilze"]
+rt = false
+far = 30
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-25.054, 0.922, -64.141]
+rot = [112.687, -5.581, 4.65]
+scale = 0.316
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-24.609, 0.839, -64.066]
+rot = [328.382, -2.31, -6.277]
+scale = 0.061
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-23.142, 0.855, -66.022]
+rot = [156.085, -42.247, 14.782]
+scale = 0.067
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-22.501, 1.005, -65.555]
+rot = [290.64, -11.301, -2.234]
+scale = 0.074
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-24.676, 0.966, -63.732]
+rot = [60.949, 23.203, 9.026]
+scale = 0.07
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "gang_halme2"
+pos = [-22.994, 3.969, -65.665]
+rot = [347.469, 0, 0]
+scale = 0.728
+far = 24
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-22.797, 1.013, -66.254]
+rot = [217.726, 9.643, 2.192]
+scale = 0.22
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-22.84, 0.946, -65.875]
+rot = [48.538, 1.661, -16.223]
+scale = 0.085
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-25.353, 0.977, -64.398]
+rot = [19.449, 63.46, -6.236]
+scale = 0.047
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen4"
+pos = [-23.609, 5.05, -65.713]
+rot = [158.27, 0, 0]
+scale = [0.101, 0.104, 0.101]
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-23.028, 0.919, -66.549]
+rot = [110.7, -8.233, -1]
+scale = 0.298
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-22.985, 0.97, -66.155]
+rot = [27.838, 16.559, 17.996]
+scale = 0.046
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-25.441, 0.718, -65.437]
+rot = [261.851, -26.67, -14.742]
+scale = 0.099
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-25.301, 0.797, -64.998]
+rot = [103.059, -2.249, 42.91]
+scale = 0.077
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-23.482, 0.789, -66.538]
+rot = [157.958, -0.275, -20.486]
+scale = 0.037
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-25.462, 0.836, -65.091]
+rot = [79.265, 19.623, -35.404]
+scale = 0.05
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen0"
+pos = [-23.419, 4.642, -66.316]
+rot = [254.103, 0, 0]
+scale = [0.087, 0.093, 0.087]
+
+[[entity]]
+model = "hoehle_pilze1"
+pos = [-23.039, 1.594, -66.53]
+rot = [138.481, 4.632, 26.174]
+scale = 0.515
+glow = 1
+tags = ["pilze"]
+rt = false
+far = 30
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-26.418, 1.004, -65.335]
+rot = [178.404, -3.8, -7.983]
+scale = 0.113
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-26.243, 0.895, -65.78]
+rot = [176.402, 3.263, 26.713]
+scale = 0.085
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-23.416, 0.816, -66.713]
+rot = [224.753, -23.384, 0.245]
+scale = 0.056
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-23.67, 0.764, -66.856]
+rot = [359.833, 6.346, 17.932]
+scale = 0.093
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-23.102, 0.936, -67.332]
+rot = [67.71, -3.562, -20.523]
+scale = 0.103
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-23.165, 0.918, -67.407]
+rot = [150.888, 20.993, -27.824]
+scale = 0.058
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-23.599, 0.767, -66.95]
+rot = [157.592, 29.578, -23.086]
+scale = 0.077
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-23.592, 0.777, -66.761]
+rot = [249.621, 14.595, 32.481]
+scale = 0.075
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-26.621, 0.987, -65.964]
+rot = [228.004, 15.388, 8.317]
+scale = 0.077
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-26.841, 0.985, -66.078]
+rot = [247.515, 1.124, 11.739]
+scale = 0.169
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-23.187, 0.906, -67.686]
+rot = [276.588, -65.813, -5.251]
+scale = 0.091
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-26.903, 0.918, -66.528]
+rot = [178.796, -6.792, 20.616]
+scale = 0.06
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen0"
+pos = [-23.818, 5.021, -67.335]
+rot = [284.784, 0, 0]
+scale = [0.183, 0.216, 0.183]
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-22.89, 0.923, -68.078]
+rot = [132.751, -19.473, 14.472]
+scale = 0.392
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-23.484, 0.748, -68.325]
+rot = [214.872, -16.53, 9.857]
+scale = 0.098
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-23.701, 0.745, -67.438]
+rot = [249.799, 11.709, 18.948]
+scale = 0.042
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-23.177, 0.877, -68.205]
+rot = [16.195, -12.474, 41.865]
+scale = 0.033
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-26.516, 0.788, -66.615]
+rot = [177.812, 9.179, 22.537]
+scale = 0.034
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen3"
+pos = [-26.143, 3.167, -66.916]
+rot = [253.402, 0, 0]
+scale = [0.026, 0.019, 0.026]
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-27.616, 0.919, -67.16]
+rot = [264.578, -17.144, 10.77]
+scale = 0.416
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-23.652, 0.693, -68.288]
+rot = [210.781, -29.711, -17.884]
+scale = 0.048
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-22.934, 0.964, -68.135]
+rot = [346.67, 25.795, -2.973]
+scale = 0.065
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-23.532, 0.738, -68.601]
+rot = [187.769, 4.64, 3.048]
+scale = 0.092
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-28.005, 0.986, -67.608]
+rot = [336.484, 5.578, 11.221]
+scale = 0.534
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-22.971, 0.89, -68.978]
+rot = [326.976, -20.63, 12.963]
+scale = 0.095
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-27.545, 0.948, -67.509]
+rot = [78.651, 6.475, -17.591]
+scale = 0.071
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-27.573, 0.981, -67.077]
+rot = [12.551, -16.435, -3.997]
+scale = 0.059
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-23.505, 0.751, -68.793]
+rot = [201.888, -29.53, -11.313]
+scale = 0.073
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen0"
+pos = [-26.314, 6.189, -68.004]
+rot = [239.08, 0, 0]
+scale = [0.139, 0.169, 0.139]
+
+[[entity]]
+model = "hoehle_pilze0"
+pos = [-23.085, 1.519, -68.755]
+rot = [240.701, 0.564, 31.921]
+scale = 0.622
+glow = 1
+tags = ["pilze"]
+rt = false
+far = 30
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-22.566, 0.917, -69.144]
+rot = [32.85, 8.061, 6.83]
+scale = 0.413
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-27.31, 0.833, -67.914]
+rot = [206.815, -0.494, -31.476]
+scale = 0.044
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-23.746, 0.669, -68.532]
+rot = [165.079, -17.777, 24.632]
+scale = 0.031
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-27.432, 0.888, -67.755]
+rot = [247.567, -48.073, 1.156]
+scale = 0.072
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen3"
+pos = [-25.572, 6.914, -68.583]
+rot = [59.083, 0, 0]
+scale = [0.182, 0.234, 0.182]
+
+[[entity]]
+model = "hoehle_pilze1"
+pos = [-23.12, 1.684, -69.034]
+rot = [179.217, -1.614, 29.702]
+scale = 0.69
+glow = 1
+tags = ["pilze"]
+rt = false
+far = 30
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-28.143, 0.849, -68.457]
+rot = [242.209, 4.261, 0.145]
+scale = 0.493
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-27.87, 0.834, -68.925]
+rot = [189.608, 19.668, 6.801]
+scale = 0.065
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-22.99, 0.914, -69.407]
+rot = [128.66, 27.547, -57.239]
+scale = 0.05
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_pilze0"
+pos = [-27.617, 1.813, -68.518]
+rot = [218.726, -27.691, -19.817]
+scale = 0.492
+glow = 1
+tags = ["pilze"]
+rt = false
+far = 30
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-22.731, 0.9, -69.657]
+rot = [114.569, 5.742, 1.493]
+scale = 0.434
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-23.354, 0.801, -69.441]
+rot = [345.091, 11.04, 5.22]
+scale = 0.091
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-27.396, 0.764, -69.077]
+rot = [167.966, 0.748, -26.446]
+scale = 0.053
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-28.087, 0.866, -69.526]
+rot = [314.703, 13.181, 20.582]
+scale = 0.059
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-27.671, 0.752, -69.761]
+rot = [7.434, 5.834, 28.341]
+scale = 0.08
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-28.427, 0.842, -69.71]
+rot = [180.369, -9.844, 1.785]
+scale = 0.4
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-23.571, 0.78, -69.749]
+rot = [330.405, 72.74, -24.069]
+scale = 0.074
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-23.071, 0.882, -69.772]
+rot = [123.849, -31.648, -43.859]
+scale = 0.059
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-27.636, 0.731, -70.449]
+rot = [55.527, -1.609, -37.535]
+scale = 0.088
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-28.28, 0.905, -69.133]
+rot = [189.878, -12.744, -27.464]
+scale = 0.055
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-28.437, 0.929, -69.487]
+rot = [203.178, -0.079, -42.679]
+scale = 0.034
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen2"
+pos = [-27.252, 6.223, -69.754]
+rot = [257.313, 0, 0]
+scale = [0.212, 0.257, 0.212]
+
+[[entity]]
+model = "gang_halme0"
+pos = [-23.575, 5.574, -69.891]
+rot = [271.801, 0, 0]
+scale = 0.726
+far = 24
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-28.667, 0.876, -70.167]
+rot = [52.737, 5.763, -0.65]
+scale = 0.355
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-22.836, 0.957, -69.826]
+rot = [40.675, 33.738, -7.806]
+scale = 0.068
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-27.987, 0.822, -69.713]
+rot = [47.093, 24.763, 20.647]
+scale = 0.098
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-23.045, 0.885, -70.136]
+rot = [172.295, -20.401, -20.797]
+scale = 0.049
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen1"
+pos = [-23.415, 5.507, -70.146]
+rot = [82.385, 0, 0]
+scale = [0.146, 0.162, 0.146]
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-22.868, 0.837, -70.521]
+rot = [134.464, -7.997, 8.776]
+scale = 0.555
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-27.887, 0.802, -70.65]
+rot = [301.292, 39.332, -12.611]
+scale = 0.051
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-23.635, 0.75, -70.509]
+rot = [216.874, 61.287, 15.368]
+scale = 0.074
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen3"
+pos = [-26.949, 6.252, -70.813]
+rot = [237.388, 0, 0]
+scale = [0.144, 0.136, 0.144]
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-22.677, 0.872, -70.907]
+rot = [335.994, 12.228, -1.435]
+scale = 0.447
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-27.891, 0.81, -71.598]
+rot = [133.674, -38.552, 8.104]
+scale = 0.093
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-28.183, 0.886, -72.445]
+rot = [252.986, -25.462, 57.581]
+scale = 0.054
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-28.304, 0.886, -70.971]
+rot = [347.931, 12.362, 12.927]
+scale = 0.092
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-22.557, 0.966, -70.918]
+rot = [232.886, -21.293, 21.012]
+scale = 0.051
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-23.686, 0.707, -71.025]
+rot = [55.04, -31.558, 21.111]
+scale = 0.099
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-28.491, 0.916, -72.127]
+rot = [245.34, 11.239, 1.085]
+scale = 0.196
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-28.266, 0.893, -71.696]
+rot = [275.745, -0.566, -11.933]
+scale = 0.054
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-27.393, 0.693, -72.283]
+rot = [121.368, 23.393, 8.697]
+scale = 0.066
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-23.745, 0.721, -71.183]
+rot = [230.102, 16.883, 45.537]
+scale = 0.031
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen3"
+pos = [-27.262, 5.533, -71.909]
+rot = [201.427, 0, 0]
+scale = [0.161, 0.151, 0.161]
+
+[[entity]]
+model = "gang_halme1"
+pos = [-26.379, 6.102, -71.753]
+rot = [280.839, 0, 0]
+scale = 0.926
+far = 24
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-22.48, 0.902, -71.346]
+rot = [179.452, 7.744, 9.711]
+scale = 0.331
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-27.297, 0.654, -72.451]
+rot = [65.225, 28.087, -5.949]
+scale = 0.062
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-23.661, 0.706, -71.477]
+rot = [342.374, -48.57, -4.92]
+scale = 0.061
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen0"
+pos = [-27.299, 5.397, -72.446]
+rot = [83.68, 0, 0]
+scale = [0.098, 0.1, 0.098]
+
+[[entity]]
+model = "gang_halme1"
+pos = [-23.585, 5.389, -71.598]
+rot = [77.59, 0, 0]
+scale = 1.083
+far = 24
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-28.243, 0.795, -73.198]
+rot = [257.265, -5.658, -5.728]
+scale = 0.429
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-27.88, 0.851, -72.711]
+rot = [332.883, 7.459, 39.057]
+scale = 0.06
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-27.628, 0.824, -73.311]
+rot = [303.318, -19.768, 3.062]
+scale = 0.078
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-27.415, 0.769, -73.256]
+rot = [70.983, 18.208, -24.42]
+scale = 0.074
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen0"
+pos = [-26.468, 5.643, -72.709]
+rot = [255.479, 0, 0]
+scale = [0.2, 0.214, 0.2]
+
+[[entity]]
+model = "gang_halme1"
+pos = [-24.948, 6.287, -72.29]
+rot = [121.456, 0, 0]
+scale = 1.052
+far = 24
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-22.575, 0.842, -71.888]
+rot = [71.564, 1.338, -4.712]
+scale = 0.305
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-22.85, 0.818, -72.236]
+rot = [78.977, -3.179, 44.286]
+scale = 0.056
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-23.417, 0.699, -72.175]
+rot = [162.749, 18.52, 8.434]
+scale = 0.062
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-27.551, 0.81, -73.312]
+rot = [258.505, 7.302, 3.01]
+scale = 0.068
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen2"
+pos = [-26.488, 5.631, -73.138]
+rot = [63.948, 0, 0]
+scale = [0.202, 0.238, 0.202]
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-27.652, 0.785, -73.83]
+rot = [83.364, -16.599, -12.786]
+scale = 0.192
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-23.106, 0.78, -72.083]
+rot = [90.689, 22.788, 3.226]
+scale = 0.094
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-22.577, 0.869, -72.023]
+rot = [236.555, 11.708, -51.072]
+scale = 0.096
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-23.066, 0.745, -72.542]
+rot = [320.783, -57.957, -31.989]
+scale = 0.036
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-22.784, 0.875, -71.897]
+rot = [3.233, 26.825, -1.996]
+scale = 0.036
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-23.414, 0.668, -72.699]
+rot = [81.558, -2.865, 1.792]
+scale = 0.095
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen4"
+pos = [-25.898, 5.676, -73.218]
+rot = [304.248, 0, 0]
+scale = [0.13, 0.124, 0.13]
+
+[[entity]]
+model = "gang_halme2"
+pos = [-25.968, 5.634, -73.242]
+rot = [356.863, 0, 0]
+scale = 1.057
+far = 24
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-27.622, 0.788, -74.61]
+rot = [88.908, 1.899, -15.453]
+scale = 0.396
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-26.617, 0.653, -74.157]
+rot = [103.39, -3.727, 36.957]
+scale = 0.059
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-22.778, 0.839, -72.181]
+rot = [303.135, 24.223, 6.191]
+scale = 0.071
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-26.957, 0.68, -73.608]
+rot = [218.355, 14.606, 9.392]
+scale = 0.057
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen2"
+pos = [-25.544, 5.665, -73.732]
+rot = [298.979, 0, 0]
+scale = [0.135, 0.12, 0.135]
+
+[[entity]]
+model = "gang_halme2"
+pos = [-25.805, 5.555, -73.842]
+rot = [162.929, 0, 0]
+scale = 0.9
+far = 24
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-22.366, 0.814, -72.837]
+rot = [262.505, 17.759, -7.425]
+scale = 0.275
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-22.799, 0.732, -72.896]
+rot = [178.021, -0.082, 13.029]
+scale = 0.057
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-22.7, 0.777, -72.637]
+rot = [55.19, -5.641, 26.522]
+scale = 0.08
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-23.109, 0.652, -73.082]
+rot = [266.997, 16.358, -23.234]
+scale = 0.058
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "gang_halme2"
+pos = [-23.948, 5.486, -73.635]
+rot = [296.938, 0, 0]
+scale = 1.145
+far = 24
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-22.311, 0.766, -73.209]
+rot = [78.183, -3.873, -5.128]
+scale = 0.442
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-26.559, 0.686, -74.89]
+rot = [53.773, -47.144, -25.105]
+scale = 0.053
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-26.055, 0.791, -75.943]
+rot = [214.106, 18.785, -18.794]
+scale = 0.032
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-22.526, 0.783, -73.176]
+rot = [136.672, -25.5, -13.982]
+scale = 0.089
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-22.31, 0.854, -73.145]
+rot = [166.013, -26.459, -31.066]
+scale = 0.04
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-22.846, 0.658, -73.499]
+rot = [19.914, -8.459, -13.433]
+scale = 0.044
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "gang_halme1"
+pos = [-22.986, 4.984, -73.598]
+rot = [334.715, 0, 0]
+scale = 0.724
+far = 24
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-26.339, 0.819, -75.98]
+rot = [106.158, 4.097, 28.734]
+scale = 0.302
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-22.357, 0.819, -73.309]
+rot = [150.489, -40.025, -12.219]
+scale = 0.063
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-26.346, 0.893, -76.244]
+rot = [286.552, 19.031, 8.563]
+scale = 0.055
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen2"
+pos = [-24.416, 5.417, -74.78]
+rot = [134.369, 0, 0]
+scale = [0.155, 0.151, 0.155]
+
+[[entity]]
+model = "gang_halme0"
+pos = [-23.223, 5.263, -74.036]
+rot = [89.349, 0, 0]
+scale = 0.93
+far = 24
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-21.835, 0.76, -73.513]
+rot = [212.638, 5.233, -4.303]
+scale = 0.326
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-25.822, 0.858, -76.654]
+rot = [195.482, 4.559, 39.409]
+scale = 0.074
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-25.231, 0.617, -76.107]
+rot = [257.555, -8.208, -3.801]
+scale = 0.093
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "gang_halme1"
+pos = [-23.001, 5.129, -74.316]
+rot = [151.222, 0, 0]
+scale = 1.121
+far = 24
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-25.871, 0.812, -76.662]
+rot = [347.146, -15.491, 16.292]
+scale = 0.373
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-22.62, 0.628, -74.078]
+rot = [117.842, 4.349, 33.741]
+scale = 0.077
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-25.03, 0.65, -76.631]
+rot = [352.901, -2.675, 29.122]
+scale = 0.091
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-25.724, 0.686, -75.915]
+rot = [27.936, -12.161, -4.034]
+scale = 0.035
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-25.777, 0.756, -76.162]
+rot = [158.389, 25.988, -17.89]
+scale = 0.068
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-22.615, 0.631, -74.076]
+rot = [88.836, 16.767, 11.989]
+scale = 0.067
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen0"
+pos = [-25.278, 4.346, -76.231]
+rot = [58.207, 0, 0]
+scale = [0.074, 0.092, 0.074]
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-21.873, 0.69, -74.109]
+rot = [89.177, -7.739, -0.922]
+scale = 0.442
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-22.214, 0.683, -74.312]
+rot = [184.001, 21.674, -35.383]
+scale = 0.067
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-22.116, 0.663, -74.503]
+rot = [295.762, -53.406, 8.671]
+scale = 0.084
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-22.109, 0.601, -74.915]
+rot = [143.64, 4.068, 15.181]
+scale = 0.041
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen3"
+pos = [-25.184, 3.499, -76.735]
+rot = [195.026, 0, 0]
+scale = [0.025, 0.023, 0.025]
+
+[[entity]]
+model = "gang_halme2"
+pos = [-23.184, 5.206, -75.148]
+rot = [157.652, 0, 0]
+scale = 1.135
+far = 24
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-21.66, 0.717, -74.412]
+rot = [272.157, 10.336, -25.148]
+scale = 0.272
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-22.099, 0.642, -74.591]
+rot = [255.958, 4.34, -13.402]
+scale = 0.096
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-24.467, 0.639, -77.154]
+rot = [325.183, 5.086, -6.252]
+scale = 0.059
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "gang_halme2"
+pos = [-22.279, 4.343, -74.958]
+rot = [72.358, 0, 0]
+scale = 0.737
+far = 24
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-21.626, 0.71, -74.811]
+rot = [27.935, -5.323, 4.084]
+scale = 0.246
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-24.213, 0.619, -76.951]
+rot = [342.852, 31.094, 13.018]
+scale = 0.074
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-21.792, 0.689, -74.837]
+rot = [105.562, -27.919, 25.5]
+scale = 0.065
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-21.758, 0.708, -74.722]
+rot = [156.016, 21.602, 11.886]
+scale = 0.076
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-21.891, 0.53, -75.671]
+rot = [334.637, 5.053, 21.292]
+scale = 0.074
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-21.827, 0.678, -74.889]
+rot = [51.099, -10.298, -4.674]
+scale = 0.054
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_pilze1"
+pos = [-21.777, 1.146, -74.951]
+rot = [58.862, -17.44, 12.668]
+scale = 0.299
+glow = 1
+tags = ["pilze"]
+rt = false
+far = 30
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-21.491, 0.7, -75.158]
+rot = [229.728, 8.793, 2.591]
+scale = 0.224
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-21.717, 0.716, -74.786]
+rot = [170.528, 0.327, 21.965]
+scale = 0.079
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-23.509, 0.547, -77.464]
+rot = [24.097, 14.752, 27.901]
+scale = 0.082
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-21.715, 0.662, -75.187]
+rot = [117.539, -22.306, -15.265]
+scale = 0.048
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-21.973, 0.52, -75.641]
+rot = [116.851, 7.205, -26.184]
+scale = 0.091
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-21.424, 0.661, -75.555]
+rot = [319.238, -18.961, -1.62]
+scale = 0.071
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen1"
+pos = [-22.883, 4.876, -76.619]
+rot = [32.722, 0, 0]
+scale = [0.183, 0.211, 0.183]
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-23.794, 0.744, -77.986]
+rot = [286.496, -3.008, -21.046]
+scale = 0.163
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-21.543, 0.541, -76.003]
+rot = [247.365, 18.884, 9.914]
+scale = 0.031
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-21.616, 0.553, -75.834]
+rot = [220.185, 12.8, -1.57]
+scale = 0.065
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-23.906, 0.685, -77.658]
+rot = [231.473, -17.395, 4.234]
+scale = 0.07
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-23.506, 0.729, -78.18]
+rot = [250.417, 23.332, 14.519]
+scale = 0.098
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen0"
+pos = [-23.099, 4.603, -77.219]
+rot = [330.111, 0, 0]
+scale = [0.1, 0.081, 0.1]
+
+[[entity]]
+model = "hoehle_pilze0"
+pos = [-23.741, 1.176, -77.926]
+rot = [221.828, 15.026, -14.213]
+scale = 0.396
+glow = 1
+tags = ["pilze"]
+rt = false
+far = 30
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-21.155, 0.681, -75.603]
+rot = [188.187, -4.303, 10.662]
+scale = 0.328
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-22.477, 0.507, -78.088]
+rot = [86.542, 7.581, -30.94]
+scale = 0.051
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-21.294, 0.577, -76.05]
+rot = [182.3, -5.471, 2.548]
+scale = 0.1
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-21.629, 0.534, -75.94]
+rot = [24.405, 15.21, 44.767]
+scale = 0.061
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-21.178, 0.509, -76.406]
+rot = [206.531, -18.777, -40.992]
+scale = 0.08
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-21.087, 0.69, -75.882]
+rot = [260.991, 14.426, 2.719]
+scale = 0.247
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-21.467, 0.626, -75.654]
+rot = [215.397, -5.953, -2.87]
+scale = 0.096
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-23.275, 0.576, -77.717]
+rot = [117.383, 17.922, 11.895]
+scale = 0.032
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-23.417, 0.623, -77.875]
+rot = [256.84, 5.106, 114.66]
+scale = 0.082
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-21.198, 0.56, -76.262]
+rot = [53.961, 28.176, 6.458]
+scale = 0.043
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-22.476, 0.708, -78.528]
+rot = [321.073, -15.373, -21.61]
+scale = 0.099
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-20.833, 0.648, -76.249]
+rot = [27.399, 21.155, 5.994]
+scale = 0.297
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-22.147, 0.528, -78.369]
+rot = [60.426, -25.094, 34.109]
+scale = 0.064
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-20.78, 0.686, -76.323]
+rot = [300.25, -18.935, -31.767]
+scale = 0.063
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-20.836, 0.464, -76.864]
+rot = [187.936, 27.797, -0.919]
+scale = 0.069
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_pilze0"
+pos = [-22.644, 1.361, -78.849]
+rot = [176.764, 18.536, -11.26]
+scale = 0.548
+glow = 1
+tags = ["pilze"]
+rt = false
+far = 30
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-20.561, 0.745, -76.285]
+rot = [323.01, -2.365, -26.563]
+scale = 0.129
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-21.055, 0.606, -76.269]
+rot = [250.455, -6.442, -3.176]
+scale = 0.055
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-20.5, 0.471, -77.07]
+rot = [255.302, -10.385, -3.609]
+scale = 0.036
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-21.188, 0.458, -76.605]
+rot = [38.521, 22.382, 3.106]
+scale = 0.072
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-22.099, 0.641, -78.622]
+rot = [64.995, 16.82, 4.466]
+scale = 0.096
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "gang_halme2"
+pos = [-21, 3.814, -76.959]
+rot = [133.149, 0, 0]
+scale = 0.894
+far = 24
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-20.384, 0.653, -76.586]
+rot = [321.114, 22.941, 9.166]
+scale = 0.216
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-21.907, 0.557, -78.56]
+rot = [246.51, 9.002, 48.429]
+scale = 0.035
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-21.56, 0.563, -78.734]
+rot = [243.453, 50.509, 9.215]
+scale = 0.052
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-21.898, 0.773, -78.965]
+rot = [152.446, -9.819, -27.03]
+scale = 0.1
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-21.709, 0.72, -78.924]
+rot = [286.623, -31.416, -5.225]
+scale = 0.041
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-20.199, 0.703, -76.668]
+rot = [152.891, -30.576, -21.004]
+scale = 0.13
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-20.21, 0.446, -77.327]
+rot = [355.573, 37.522, -22.838]
+scale = 0.045
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-22.006, 0.578, -78.569]
+rot = [293.369, -23.755, -0.001]
+scale = 0.084
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-20.262, 0.438, -77.293]
+rot = [25.915, -2.239, -35.353]
+scale = 0.071
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "gang_halme0"
+pos = [-20.562, 3.906, -77.308]
+rot = [238.469, 0, 0]
+scale = 0.815
+far = 24
+
+[[entity]]
+model = "hoehle_pilze0"
+pos = [-20.079, 1.431, -76.441]
+rot = [189.783, -18.635, 3.835]
+scale = 0.583
+glow = 1
+tags = ["pilze"]
+rt = false
+far = 30
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-21.168, 0.68, -79.381]
+rot = [89.067, -8.643, 8.871]
+scale = 0.341
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-21.259, 0.482, -78.693]
+rot = [119.333, -49.366, 45.044]
+scale = 0.057
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-19.816, 0.677, -77.036]
+rot = [165.134, 15.231, -14.402]
+scale = 0.089
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "gang_halme0"
+pos = [-20.695, 4.408, -78.469]
+rot = [31.892, 0, 0]
+scale = 0.72
+far = 24
+
+[[entity]]
+model = "hoehle_pilze1"
+pos = [-20.013, 0.63, -77.159]
+rot = [140.878, -16.009, 10.802]
+scale = 0.291
+glow = 1
+tags = ["pilze"]
+rt = false
+far = 30
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-19.574, 0.676, -77.018]
+rot = [144.473, -8.411, 6.739]
+scale = 0.287
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-20.556, 0.589, -79.341]
+rot = [338.584, -3.181, 49.329]
+scale = 0.032
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-19.877, 0.563, -77.23]
+rot = [302.813, 0.469, -1.227]
+scale = 0.064
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-19.886, 0.546, -77.264]
+rot = [298.085, 14.969, 33.238]
+scale = 0.055
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-20.428, 0.637, -79.707]
+rot = [32.368, 4.328, 4.047]
+scale = 0.355
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-19.534, 0.446, -77.619]
+rot = [243.654, 10.627, -9.287]
+scale = 0.092
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-20.258, 0.439, -79.169]
+rot = [265.628, 15.056, -9.763]
+scale = 0.097
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-19.412, 0.514, -77.545]
+rot = [36.476, 6.973, -7.438]
+scale = 0.048
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-19.76, 0.541, -79.763]
+rot = [35.01, 3.351, 5.364]
+scale = 0.356
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-19.337, 0.487, -79.728]
+rot = [55.376, -7.456, -41.821]
+scale = 0.059
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-19.337, 0.442, -77.704]
+rot = [156.032, -2.076, -6.438]
+scale = 0.059
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_pilze1"
+pos = [-19.852, 1.513, -79.971]
+rot = [5.67, 30.426, -10.318]
+scale = 0.692
+glow = 1
+tags = ["pilze"]
+rt = false
+far = 30
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-18.248, 0.607, -77.848]
+rot = [155.04, -0.647, 14.783]
+scale = 0.285
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-18.688, 0.406, -79.856]
+rot = [47.158, 0.017, -27.255]
+scale = 0.047
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-18.35, 0.507, -78.063]
+rot = [349.499, 28.095, 6.345]
+scale = 0.058
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-18.69, 0.551, -77.833]
+rot = [270.718, 57.997, -19.124]
+scale = 0.08
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-17.768, 0.571, -78.048]
+rot = [84.603, -14.166, 35.148]
+scale = 0.29
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-18.748, 0.407, -79.848]
+rot = [42.971, 40.02, 17.446]
+scale = 0.085
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-18.034, 0.544, -78.126]
+rot = [330.855, -15.082, 28.646]
+scale = 0.043
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-18.311, 0.552, -78.025]
+rot = [173.659, -55.259, 3.929]
+scale = 0.034
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-18.017, 0.386, -78.508]
+rot = [252.008, 18.65, 24.639]
+scale = 0.083
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-18.62, 0.472, -80.067]
+rot = [319.71, -0.312, -54.67]
+scale = 0.095
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-17.559, 0.568, -78.162]
+rot = [49.905, 8.22, 14.141]
+scale = 0.22
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-17.843, 0.377, -78.531]
+rot = [20.604, 14.463, -49.211]
+scale = 0.032
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-17.511, 0.549, -78.343]
+rot = [116.804, 35.171, -29.2]
+scale = 0.056
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-18.103, 0.483, -78.188]
+rot = [208.112, -16.147, 14.511]
+scale = 0.073
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-17.425, 0.483, -78.478]
+rot = [65.147, 9.637, -27.433]
+scale = 0.07
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_pilze1"
+pos = [-18.626, 1.234, -80.35]
+rot = [58.782, 29.799, -6.959]
+scale = 0.686
+glow = 1
+tags = ["pilze"]
+rt = false
+far = 30
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-17.213, 0.532, -78.439]
+rot = [293.841, -8.166, 5.223]
+scale = 0.123
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-18.253, 0.555, -80.399]
+rot = [357.064, -26.994, 6.228]
+scale = 0.033
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-18.285, 0.58, -80.463]
+rot = [322.777, 3.969, -24.379]
+scale = 0.077
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-18.168, 0.484, -80.335]
+rot = [209.141, 26.688, 0.975]
+scale = 0.067
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_pilze0"
+pos = [-18.219, 1.042, -80.37]
+rot = [109.475, 31.121, -10.42]
+scale = 0.27
+glow = 1
+tags = ["pilze"]
+rt = false
+far = 30
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-18.076, 0.6, -80.628]
+rot = [210.598, -10.924, -5.836]
+scale = 0.105
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-17.427, 0.52, -78.418]
+rot = [87.315, -3.267, -30.405]
+scale = 0.066
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-17.539, 0.554, -78.318]
+rot = [60.998, 11.592, 18.976]
+scale = 0.06
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-17.859, 0.594, -80.718]
+rot = [188.375, 16.841, -10.08]
+scale = 0.15
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-17.997, 0.34, -80.194]
+rot = [44.186, 14.563, -10.149]
+scale = 0.077
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-17.496, 0.54, -80.779]
+rot = [265.8, 17.061, 16.532]
+scale = 0.04
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-16.31, 0.53, -78.986]
+rot = [47.304, -9.327, -5.625]
+scale = 0.108
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-16.343, 0.429, -79.156]
+rot = [249.371, 8.558, -0.369]
+scale = 0.086
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-17.825, 0.507, -80.557]
+rot = [58.248, 9.551, 40.493]
+scale = 0.051
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-15.894, 0.488, -79.371]
+rot = [314.984, -56.824, -10.484]
+scale = 0.1
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-17.139, 0.509, -81.058]
+rot = [43.513, -5.462, -9.779]
+scale = 0.256
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-17.444, 0.511, -80.772]
+rot = [12.545, 7.176, 17.105]
+scale = 0.042
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-17.456, 0.466, -80.708]
+rot = [352.625, -44.695, -13.06]
+scale = 0.045
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-17.287, 0.413, -80.746]
+rot = [81.131, -49.107, 7.329]
+scale = 0.057
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-16.303, 0.454, -79.138]
+rot = [10.415, -43.11, -8.137]
+scale = 0.098
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-15.395, 0.503, -79.683]
+rot = [210.473, -18.387, -2.555]
+scale = 0.175
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-15.292, 0.282, -80.187]
+rot = [7.822, 5.011, 28.574]
+scale = 0.059
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-16.89, 0.368, -80.971]
+rot = [157.451, -42.793, 25.07]
+scale = 0.064
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-16.718, 0.313, -81.019]
+rot = [196.642, -21.011, 2.678]
+scale = 0.078
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-15.341, 0.354, -80.014]
+rot = [57.585, 14.359, 10.888]
+scale = 0.098
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-16.477, 0.546, -81.802]
+rot = [206.341, -2.339, -20.094]
+scale = 0.157
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-16.449, 0.468, -81.537]
+rot = [197.197, 42.468, 34.06]
+scale = 0.073
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-14.827, 0.355, -80.355]
+rot = [122.692, -10.853, 12.149]
+scale = 0.052
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-15.107, 0.301, -80.253]
+rot = [226.439, 21.834, 28.792]
+scale = 0.06
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-15.021, 0.312, -80.285]
+rot = [130.624, 12.837, -9.984]
+scale = 0.056
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-16.337, 0.271, -81.325]
+rot = [17.144, -22.193, 22.666]
+scale = 0.082
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_pilze1"
+pos = [-14.832, 0.487, -79.994]
+rot = [157.716, -12.889, 9.047]
+scale = 0.342
+glow = 1
+tags = ["pilze"]
+rt = false
+far = 30
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-16.124, 0.504, -82.042]
+rot = [16.978, -4.584, 17.683]
+scale = 0.197
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-15.786, 0.32, -82.013]
+rot = [282.012, 9.339, -17.554]
+scale = 0.036
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-14.724, 0.343, -80.467]
+rot = [336.056, -9.332, 2.669]
+scale = 0.044
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-15.101, 0.303, -80.247]
+rot = [251.712, -25.381, 8.7]
+scale = 0.079
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-15.914, 0.253, -81.74]
+rot = [359.781, 5.521, 7.338]
+scale = 0.094
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-15.076, 0.376, -80.159]
+rot = [40.675, 12.641, 4.706]
+scale = 0.064
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-15.886, 0.479, -82.241]
+rot = [355.711, 20.285, -1.668]
+scale = 0.105
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-15.866, 0.336, -81.95]
+rot = [121.939, 34.104, -4.533]
+scale = 0.067
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-15.882, 0.481, -82.243]
+rot = [139.121, -4.781, 10.934]
+scale = 0.091
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen2"
+pos = [-14.609, 2.674, -81.119]
+rot = [278.38, 0, 0]
+scale = [0.035, 0.033, 0.035]
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-15.544, 0.385, -82.603]
+rot = [44.15, -5.968, 2.317]
+scale = 0.282
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-14.118, 0.2, -81.374]
+rot = [260.739, -0.321, -10.757]
+scale = 0.086
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-14.098, 0.234, -81.313]
+rot = [330.648, 66.1, 31.327]
+scale = 0.089
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-15.234, 0.181, -82.401]
+rot = [44.137, 12.816, 4.924]
+scale = 0.044
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-15.497, 0.425, -82.996]
+rot = [257.746, 1.057, -15.734]
+scale = 0.19
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-15.695, 0.511, -82.552]
+rot = [57.024, -31.16, -36.727]
+scale = 0.054
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-14.066, 0.187, -81.466]
+rot = [115.5, 28.576, -15.416]
+scale = 0.053
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_pilze0"
+pos = [-12.882, 1.297, -81.361]
+rot = [275.809, -13.224, 37.935]
+scale = 0.544
+glow = 1
+tags = ["pilze"]
+rt = false
+far = 30
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-13.111, 0.351, -82.234]
+rot = [241.071, 1.99, -2.715]
+scale = 0.213
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-13.201, 0.153, -82.755]
+rot = [358.649, -1.181, 60.175]
+scale = 0.062
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-13.398, 0.385, -81.733]
+rot = [71.19, -36.54, 62.843]
+scale = 0.099
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-14.92, 0.264, -83.679]
+rot = [358.31, -10.731, 24.628]
+scale = 0.07
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-13.449, 0.099, -82.597]
+rot = [233.81, -24.988, 58.342]
+scale = 0.048
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-13.56, 0.132, -82.345]
+rot = [251.439, -29.819, -29.709]
+scale = 0.035
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen2"
+pos = [-14.223, 6.694, -82.798]
+rot = [63.795, 0, 0]
+scale = [0.126, 0.131, 0.126]
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-12.862, 0.312, -82.612]
+rot = [241.626, 5.634, -12.532]
+scale = 0.353
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-14.912, 0.276, -83.824]
+rot = [7.623, 3.959, 23.403]
+scale = 0.089
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-15.138, 0.293, -83.176]
+rot = [39.539, -20.14, 48.026]
+scale = 0.048
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-13.537, 0.171, -82.225]
+rot = [46.584, 8.067, -33.383]
+scale = 0.041
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-12.952, 0.17, -83.269]
+rot = [18.13, 10.895, -10.907]
+scale = 0.035
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-14.818, 0.114, -83.244]
+rot = [354.771, -53.126, -13.636]
+scale = 0.072
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-15.086, 0.315, -83.85]
+rot = [224.42, -9.959, -11.396]
+scale = 0.205
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-12.912, 0.188, -83.277]
+rot = [214.278, -21.779, 14.161]
+scale = 0.072
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-14.942, 0.291, -83.823]
+rot = [336.596, 20.884, -11.426]
+scale = 0.097
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-12.815, 0.12, -83.774]
+rot = [54.826, 37.651, 10.153]
+scale = 0.088
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-14.833, 0.202, -84.232]
+rot = [359.157, 2.007, 9.377]
+scale = 0.31
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-12.816, 0.252, -83.303]
+rot = [250.207, -3.702, -70.812]
+scale = 0.095
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-12.652, 0.208, -83.958]
+rot = [113.191, 3.62, 21.479]
+scale = 0.077
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-12.38, 0.274, -84.143]
+rot = [290.873, 10.821, -16.886]
+scale = 0.181
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-14.472, -0.026, -84.974]
+rot = [57.923, 23.761, 88.764]
+scale = 0.04
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-12.549, 0.104, -84.867]
+rot = [163.02, -15.506, 15.504]
+scale = 0.098
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-14.786, 0.179, -84.83]
+rot = [293.869, -11.969, -19.498]
+scale = 0.075
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-14.811, 0.159, -84.967]
+rot = [201.063, 1.529, -6.929]
+scale = 0.17
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-14.625, 0.092, -84.542]
+rot = [108.758, 30.547, -1.85]
+scale = 0.033
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-12.688, 0.033, -84.859]
+rot = [143.34, -33.2, -42.882]
+scale = 0.06
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-12.369, 0.169, -85.164]
+rot = [177.46, 3.68, -3.68]
+scale = 0.142
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-12.52, 0.08, -85.203]
+rot = [301.068, 4.63, -9.4]
+scale = 0.097
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-14.791, 0.16, -85.214]
+rot = [339.853, -31.267, 44.639]
+scale = 0.088
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-14.606, 0.054, -85.016]
+rot = [185.302, 27.659, -35.574]
+scale = 0.049
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-14.608, 0.056, -84.711]
+rot = [311.621, 14.832, -1.265]
+scale = 0.098
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-14.839, 0.136, -85.557]
+rot = [250.287, -53.421, 3.436]
+scale = 0.076
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-15.074, 0.222, -85.428]
+rot = [19.457, 5.174, 16.077]
+scale = 0.158
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-14.655, 0.081, -85.076]
+rot = [157.377, -35.886, 18.993]
+scale = 0.035
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-12.345, 0.164, -85.494]
+rot = [350.514, -31.271, -16.078]
+scale = 0.035
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-12.438, 0.161, -85.017]
+rot = [178.525, -19.938, 20.655]
+scale = 0.069
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-14.484, -0.026, -84.959]
+rot = [206.829, 76.617, -17.586]
+scale = 0.081
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-14.694, 0.07, -85.469]
+rot = [334.471, -39.937, -27.24]
+scale = 0.064
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "gang_halme2"
+pos = [-13.53, 4.188, -85.461]
+rot = [270.165, 0, 0]
+scale = 0.877
+far = 24
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-15.026, 0.2, -85.638]
+rot = [310.618, -13.604, 4.532]
+scale = 0.164
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-12.695, -0.008, -85.226]
+rot = [112.08, 20.883, 29.14]
+scale = 0.033
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-12.201, 0.153, -86.201]
+rot = [180.116, -15.164, 14.247]
+scale = 0.075
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-12.243, 0.123, -86.26]
+rot = [157.643, 5.161, -8.916]
+scale = 0.108
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-12.192, 0.163, -86.007]
+rot = [53.658, 0.815, -54.724]
+scale = 0.043
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-12.54, 0.044, -85.631]
+rot = [19.109, -14.37, 33.819]
+scale = 0.089
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-12.317, 0.095, -86.28]
+rot = [94.799, 5.393, -63.639]
+scale = 0.073
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-14.807, -0.049, -86.46]
+rot = [349.485, -16.015, 2.574]
+scale = 0.052
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-12.603, -0.035, -86.81]
+rot = [251.123, 9.134, -36.279]
+scale = 0.099
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen1"
+pos = [-13.373, 4.195, -86.135]
+rot = [161.89, 0, 0]
+scale = [0.183, 0.143, 0.183]
+
+[[entity]]
+model = "gang_halme1"
+pos = [-13.719, 4.438, -86.096]
+rot = [136.173, 0, 0]
+scale = 0.888
+far = 24
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-15.131, 0.094, -86.308]
+rot = [114.461, 10.266, -2.368]
+scale = 0.181
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-12.809, -0.086, -86.577]
+rot = [328.386, -3.48, -20.272]
+scale = 0.049
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-12.689, -0.064, -87.238]
+rot = [271.076, -15.113, -35.868]
+scale = 0.099
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-12.59, -0.018, -86.99]
+rot = [222.501, -8.133, 20.903]
+scale = 0.087
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-14.773, -0.111, -86.691]
+rot = [321.09, -33.463, -28.998]
+scale = 0.066
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-14.816, 0.091, -85.867]
+rot = [230.312, 25.09, -12.196]
+scale = 0.042
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "gang_halme0"
+pos = [-13.606, 3.746, -86.566]
+rot = [277.987, 0, 0]
+scale = 0.749
+far = 24
+
+[[entity]]
+model = "hoehle_pilze1"
+pos = [-12.424, 0.002, -86.767]
+rot = [175.357, 4.455, 18.955]
+scale = 0.565
+glow = 1
+tags = ["pilze"]
+rt = false
+far = 30
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-12.165, 0.168, -87.425]
+rot = [346.812, 13.938, 6.17]
+scale = 0.106
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-15.135, 0.116, -86.311]
+rot = [320.007, -17.088, -7.999]
+scale = 0.072
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-14.837, 0.004, -86.306]
+rot = [348.086, 10.227, -21.296]
+scale = 0.084
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen3"
+pos = [-13.431, 3.36, -87.131]
+rot = [41.223, 0, 0]
+scale = [0.079, 0.101, 0.079]
+
+[[entity]]
+model = "hoehle_pilze1"
+pos = [-15.559, 0.544, -86.639]
+rot = [336.95, -5.663, -31.567]
+scale = 0.468
+glow = 1
+tags = ["pilze"]
+rt = false
+far = 30
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-12.245, 0.077, -87.979]
+rot = [350.976, 15.502, -8.188]
+scale = 0.261
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-12.693, -0.053, -87.641]
+rot = [269.037, -10.128, 9.706]
+scale = 0.099
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-15.33, 0.081, -86.687]
+rot = [106.453, -25.614, 15.241]
+scale = 0.031
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-12.621, 0.001, -88.119]
+rot = [190.331, 10.522, -17.237]
+scale = 0.039
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "hoehle_zapfen3"
+pos = [-14.6, 2.761, -87.299]
+rot = [160.878, 0, 0]
+scale = [0.037, 0.031, 0.037]
+
+[[entity]]
+model = "gang_halme2"
+pos = [-13.196, 2.962, -87.705]
+rot = [65.463, 0, 0]
+scale = 0.786
+far = 24
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-15.571, -0.007, -87.213]
+rot = [23.692, 17.282, -3.748]
+scale = 0.229
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-12.488, 0.096, -87.541]
+rot = [6.838, 20.284, 9.883]
+scale = 0.045
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "gang_halme0"
+pos = [-12.964, 2.407, -88.038]
+rot = [180.27, 0, 0]
+scale = 0.44
+far = 24
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-12.649, -0.005, -87.952]
+rot = [176.443, 10.824, -46.839]
+scale = 0.054
+rt = false
+far = 16
+paint = { rock_moss_set_02 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-12.853, -0.119, -88.087]
+rot = [191.925, -24.401, 37.678]
+scale = 0.078
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-15.184, -0.057, -87.068]
+rot = [55.13, 49.228, 0.994]
+scale = 0.064
+rt = false
+far = 16
+paint = { rock_moss_set_01 = "gang_kiesel" }
+
+[[entity]]
+model = "gang_haarwurzel2"
+pos = [-10.133, 4.989, -50.442]
+rot = [305.671, 0, 0]
+scale = 1.015
+far = 30
+
+[[entity]]
+model = "gang_haarwurzel2"
+pos = [-10.801, 5.398, -51.742]
+rot = [144.999, 0, 0]
+scale = 0.749
+far = 30
+
+[[entity]]
+model = "gang_haarwurzel1"
+pos = [-14.34, 5.811, -60.081]
+rot = [69.311, 0, 0]
+scale = 0.907
+far = 30
+
+[[entity]]
+model = "gang_haarwurzel0"
+pos = [-13.892, 6.826, -59.364]
+rot = [17.056, 0, 0]
+scale = 0.881
+far = 30
+
+[[entity]]
+model = "gang_haarwurzel1"
+pos = [-15.101, 5.02, -60.798]
+rot = [70.787, 0, 0]
+scale = 1.026
+far = 30
+
+[[entity]]
+model = "gang_haarwurzel0"
+pos = [-26.307, 6.709, -70.229]
+rot = [352.914, 0, 0]
+scale = 1.015
+far = 30
+
+[[entity]]
+model = "gang_haarwurzel0"
+pos = [-16.565, 3.653, -81.865]
+rot = [193.7, 0, 0]
+scale = 1.094
+far = 30
+
+[[entity]]
+model = "gang_haarwurzel1"
+pos = [-16.385, 4.43, -80.174]
+rot = [107.331, 0, 0]
+scale = 1.103
+far = 30

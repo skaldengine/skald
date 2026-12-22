@@ -1,5 +1,6 @@
--- Die Höhle: vom Wasserfall durch den Stollen zum Tor, in den Tempel, zu Orun. Teile in hoehle/. Der Kampf selbst
--- steht in ablauf.luau.
+-- Die Höhle: durch den Gang zum Tor, in den Tempel, zu Orun. Teile in hoehle/. Der Kampf selbst steht in ablauf.luau.
+-- Wer aus der Klamm herüberläuft, merkt nichts davon (world.arrival, gang/uebergabe.luau). Wer hier beginnt,
+-- blendet auf.
 local P = require("hoehle/stand")
 local ablauf, ort, strecke = require("ablauf"), require("hoehle_licht"), require("strecke")
 local kern, K, held, story = require("kern"), require("kamera"), require("held"), require("skald/story")
@@ -7,16 +8,19 @@ local O = P.O
 local klaenge, ereignisse = require("hoehle/klang"), require("hoehle/ereignisse")
 local am_kampf, schluss = require("hoehle/kampf"), require("hoehle/schluss")
 local fuehren = require("hoehle/blick")
+local gang = require("gang")
 local h, s
 
 function start()
-    world.fade = 0
+    local herueber = world.arrival ~= nil
+    if not herueber then world.fade = 0 end
     local tor = store.klamm and store.klamm.tor or (store.kampf and store.kampf.gesehen)
     held.WERTE.tempo.laufen = O.tempo
-    s = strecke.neu("werte/stollen", world:find("held"), { von = O.von, rand = 0.35 })
+    s = strecke.neu("werte/stollen", world:find("held"), { von = gang.T.mass.hoehle + gang.T.zurueck, rand = 0.3 })
     P.gesehen = tor
     P.s = s
-    if tor then
+    P.opt.ankunft = herueber
+    if tor and not herueber then
         P.opt.eingang, P.opt.eingang_yaw = v3(0, 0, 19), 0
     else
         P.opt.eingang, P.opt.eingang_yaw = s:ort(O.anfang), yaw_to(s:ort(O.anfang), s:ort(O.anfang + 4))
@@ -29,7 +33,10 @@ function start()
     ablauf.start(P.opt)
     h = ablauf.h
     P.h = h
+    if herueber then gang.ankommen(h) end
     s:suche(true)
+    gang.start(s, "hoehle")
+    gang.frei.exposure = O.hell
     -- Wo der Held gehen darf
     local kreis = kern.halten
     kern.halten = function(e, r)
@@ -39,15 +46,18 @@ function start()
             kreis(e, r or (if ablauf.phase == "kampf" then nil else 20))
         end
     end
-    go(function()
-        wait(0.1)
-        fade_to(1, 1.6)
-    end)
+    if not herueber then
+        go(function()
+            wait(0.1)
+            fade_to(1, 1.6)
+        end)
+    end
 end
 
 -- Zum Prüfen: hin(40) = Meter im Stollen, abschnitt(1 … 4) = Teil des Kampfes
 function hin(m)
     P.gesehen = s:ort(m).z < O.tor
+    if P.gesehen then go(ort.entzuenden, 0) end
     for i, e in O.ereignis do
         P.getan[i] = e.bei <= m
     end
@@ -78,13 +88,14 @@ function tick(dt)
     end
     ablauf.tick(dt)
     ort.update(dt)
-    klaenge(dt)
-    world.env.fog = damp(world.env.fog, if ablauf.phase == "eingang" then O.dunst[1] else O.dunst[2], 0.8, dt)
-    world.env.exposure = lerp(O.hell[1], O.hell[2], clamp((46 - cam.pos.z) / 14, 0, 1))
+    klaenge()
+    local dunst = if ablauf.phase == "eingang" then O.dunst[1] else O.dunst[2]
+    gang.frei.fog = damp(gang.frei.fog, dunst, 0.8, dt)
+    gang.update(dt)
+    if gang.k == 0 then world.env.fog = gang.frei.fog end
     if ablauf.phase == "eingang" and drin and not story.active and not ablauf.pause then
         ereignisse()
         fuehren(time.real_dt)
-        if not K.gelenkt() then cam.pos = s:innen(cam.pos, 0.45) end
     end
 end
 

@@ -6,7 +6,7 @@ from orte import ROOT
 from skraw import write
 from .koerper import drehkoerper, glied, kugel, ring, rohr, tuch, zusammen
 
-M = ROOT + "/games/hoehle/models/"
+M = ROOT + "/games/klamm/models/"
 
 
 def lampen(r, name, n, b, t, kerzen):

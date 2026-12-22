@@ -9,7 +9,7 @@ from .fluss import wasser
 from .kessel import bloecke, fallsteine, schwellen, statue
 from .polster import felsbewuchs
 from .talgrund import talboden, wiesen
-from .uferweg import gangkristalle, inschriften, laternen, totholz, wegsaum
+from .uferweg import inschriften, laternen, totholz, wegsaum
 
 
 def szene():
@@ -27,7 +27,6 @@ def szene():
     totholz(r, ding)
     laternen(r, ding)
     inschriften(ding)
-    gangkristalle(ding)
     wegsaum(r, ding)
     # ---------------- Bewuchs
     lin = lambda fx: "[" + ", ".join(f([float(fx(z)), float(z)]) for z in range(-24, 77, 5)) + "]"

@@ -1,6 +1,6 @@
 """Modelle der Klamm in Gruppen und Punkte am Uferweg"""
 
-from klamm import UFER_N, UFER_P, boden_y, ufer
+from klamm import boden_y, ufer
 
 by = lambda x, z: float(boden_y([x], [z])[0])
 
@@ -16,8 +16,3 @@ GR = [f"grass_medium_01_{a}" for a in ("large_a", "large_b", "large_c", "mid_a",
 GH = [f"grass_medium_02_{a}" for a in "bcde"]
 FERN = ["fern_02_b", "fern_02_c", "fern_02_b", "fern_02_a"]
 
-
-def gang(l, u):
-    j = min(int(l / 0.1), len(UFER_P) - 1)
-    n = UFER_N[j]
-    return float(UFER_P[j, 0] - n[1] * u), float(UFER_P[j, 2]), float(UFER_P[j, 1] + n[0] * u)

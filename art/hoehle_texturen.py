@@ -4,7 +4,7 @@ import json, os, urllib.request, io
 from PIL import Image
 
 Image.MAX_IMAGE_PIXELS = None
-Z = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + "/games/hoehle/textures/"
+Z = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + "/games/klamm/textures/"
 
 
 def hol(u):

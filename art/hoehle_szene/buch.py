@@ -51,6 +51,8 @@ def richtung(yaw):
 WARM, KALT, JADE = [1, 0.47, 0.15], [0.55, 0.76, 1.0], [0.25, 1.0, 0.62]
 KOPF = """# Von art/hoehle_szene.py erzeugt: python art/hoehle.py szene
 height = "hoehle.hgt"
+preload = ["held", "orun", "orun_zorn", "drache", "glefe", "riss", "spalt", "runen", "feuerbogen", "sword", \
+"wanderer", "hoehle_truemmer1", "rock_moss_set_01_rock02", "rock_moss_set_01_rock04", "boulder_01"]
 
 [env]
 sun_angle = -32
@@ -80,6 +82,19 @@ wind = 0.35
 pos = [0, 4.9, 29]
 target = [0, 6.5, -10]
 fov = 52
+
+[[entity]]
+name = "held"
+character = "held"
+pos = [0, 0, 19]
+rot = [0, 0, 0]
+glow = 1.0
+
+[[entity]]
+name = "orun"
+character = "orun"
+pos = [0, 0, -9]
+rot = [180, 0, 0]
 
 """
 

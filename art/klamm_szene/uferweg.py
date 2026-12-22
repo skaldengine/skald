@@ -1,9 +1,9 @@
-"""Was am Weg liegt und steht: Totholz, Laternen, Inschriften, Kristalle"""
+"""Was am Weg liegt und steht: Totholz, Laternen, Inschriften"""
 
 import numpy as np
 
-from klamm import MUND, UFER_N, UFER_P, breite, fluss_x, pfad_x, spiegel, ufer
-from .bausteine import M1, M2, by, gang
+from klamm import UFER_N, UFER_P, breite, fluss_x, pfad_x, spiegel
+from .bausteine import M1, M2, by
 
 
 def totholz(r, ding):
@@ -32,7 +32,7 @@ def totholz(r, ding):
 
 
 def laternen(r, ding):
-    """Laternen am Weg und im Gang"""
+    """Laternen am Weg"""
     # ---------------- Laternen am Weg
     for n, z in enumerate((-16.0, -3.0, 10.5, 24.0)):
         x = float(pfad_x(z)) + (1.75 if n % 2 else -1.85)
@@ -47,11 +47,11 @@ def laternen(r, ding):
             light="{ pos = [0, 0.22, 0], color = [1.0, 0.50, 0.17], power = 2.2, radius = 0.06, "
             "range = 9, flicker = 0.3 }",
         )
-    for l, u in ((9.5, -1.35), (20.5, -1.3), (33.5, 1.0), (39.5, -1.15), (44.5, 1.2), (49.0, 1.15)):
+    for l, u in ((9.5, -1.35), (20.5, -1.3)):
         j = int(l / 0.1)
         n = UFER_N[j]
         x, z = UFER_P[j, 0] - n[1] * u, UFER_P[j, 1] + n[0] * u
-        y = float(ufer(x, z)[1]) if z < MUND else by(x, z)
+        y = by(x, z)
         ding(
             "wooden_lantern_01",
             (x, y + 0.02, z),
@@ -61,6 +61,7 @@ def laternen(r, ding):
             light="{ pos = [0, 0.22, 0], color = [1.0, 0.50, 0.17], power = 2.4, radius = 0.06, "
             "range = 9, flicker = 0.3 }",
         )
+    r.uniform(size=4)  # hier standen vier weitere, was danach gewürfelt wird, soll bleiben
 
 
 def inschriften(ding):
@@ -69,47 +70,6 @@ def inschriften(ding):
         ((-5.05, 37.07, 46.4, -3), (-4.78, 13.4, 56.8, 2.5), (-10.49, -19.06, 48.2, -4))
     ):
         ding(f"stele{k}", (x, by(x, z) - 0.04, z), w, 1, nick, (4, -5, 2)[k], collider='{ shape = "mesh" }')
-
-
-def gangkristalle(ding):
-    """Im Gang wachsen Jadekristalle und leuchtende Pilze, zur Tiefe hin mehr: ihr Licht führt hinein. Modelle
-    aus art/hoehle.py"""
-    q = np.random.default_rng(5)
-
-    for l, u, k, w in (
-        (31.5, -1.35, 0.42, 1.1),
-        (37.0, 1.35, 0.40, 1.0),
-        (42.5, -1.4, 0.52, 1.7),
-        (47.0, 1.4, 0.46, 1.5),
-        (50.5, -1.25, 0.62, 3.0),
-    ):
-        x, y, z = gang(l, u)
-        ding(
-            f"hoehle_kristall{q.integers(0, 3)}",
-            (x, y - 0.1, z),
-            q.uniform(0, 360),
-            k,
-            q.uniform(-6, 6),
-            -14 * np.sign(u),
-            glow=0.45,
-            light=f"{{ pos = [0, {0.55 + k:.2f}, 0], color = [0.25, 1.0, 0.62], power = {w}, radius = 0.25, "
-            "range = 9 }",
-            tags='["kristall"]',
-        )
-        for _ in range(3):
-            x, y, z = gang(l + q.uniform(-1.1, 1.1), u * q.uniform(0.95, 1.15))
-            ding(
-                f"hoehle_kristall{q.integers(0, 2)}",
-                (x, y - 0.05, z),
-                q.uniform(0, 360),
-                k * q.uniform(0.2, 0.45),
-                q.uniform(-25, 25),
-                q.uniform(-25, 25),
-                glow=0.35,
-            )
-    for _ in range(16):
-        x, y, z = gang(q.uniform(29, 50), q.choice((-1, 1)) * q.uniform(1.1, 1.5))
-        ding(f"hoehle_pilze{q.integers(0, 2)}", (x, y - 0.03, z), q.uniform(0, 360), q.uniform(0.5, 1.0), glow=1)
 
 
 def wegsaum(r, ding):

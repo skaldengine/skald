@@ -1,4 +1,5 @@
--- Wirkung, Bildrand: rot bei Treffern, Gold bei Parade, weiß bei der Wende.
+-- Wirkung, Bildrand: rot bei Treffern, Gold bei Parade, weiß bei der Wende. im_licht(p, f): Jadelicht schlägt aus p und
+-- füllt das Bild, f() stellt dahinter alles um. Statt einer schwarzen Blende, in go() benutzen.
 local W = require("wirkung/stand")
 local R = {}
 
@@ -19,7 +20,27 @@ function W.draw(leben)
     if W.blitzweiss > 0.01 then ui:rect(0, 0, b, 1080, { 0.8, 1, 0.93, W.blitzweiss * 0.75 }) end
 end
 
+function W.draw_glanz()
+    if W.glanz > 0.01 then ui:rect(0, 0, ui.width, 1080, { 0.62, 1, 0.88, math.min(W.glanz, 1) * 0.94 }) end
+end
+
+function W.im_licht(p, f)
+    W.klang("jadefeuer_stoss", p, { range = 120 })
+    W.ring(p, 0.4, 11, 0.8, { 3, 11, 7, 1 }, 1.4)
+    W.staub(p, 40, 0.5, 4)
+    W.glut(p + UP * 1.5, 150, 8)
+    W.licht(p + UP * 1.6, { 0.55, 1, 0.88 }, 260, 0.6, 26)
+    local t = 0
+    while t < 0.2 do
+        t += wait_real(0)
+        W.glanz = (t / 0.2) ^ 2
+    end
+    W.glanz = 1.15
+    f()
+end
+
 function R.update(r)
+    W.glanz = math.max(0, W.glanz - r * 1.5)
     W.rot = math.max(0, W.rot - r * 1.9)
     W.blitzweiss = math.max(0, W.blitzweiss - r * 3.2)
     W.kante = math.max(0, W.kante - r * 1.8)

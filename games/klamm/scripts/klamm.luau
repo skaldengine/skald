@@ -9,6 +9,7 @@ local O, vek = P.O, P.vek
 local klaenge, ereignisse = require("klamm/klang"), require("klamm/ereignisse")
 local inschriften, vorhang = require("klamm/inschriften"), require("klamm/vorhang")
 local fuehren, menue = require("klamm/blick"), require("klamm/menue")
+local gang = require("gang")
 local h, s, film
 A.TASTE.gehen = { "W A S D", "Stick links" }
 
@@ -16,6 +17,7 @@ local function anfang()
     h = held.neu(world:find("held"))
     s = strecke.neu("werte/weg", h.e, { von = O.von, rand = 0.3 })
     P.h, P.s = h, s
+    gang.start(s, "klamm")
     held.WERTE.tempo.laufen = O.tempo -- hier drängt nichts
     flug.wirkung = 1 -- in der Höhle ist sie aus
     K.grenze, K.abstand = 1e6, 4.7
@@ -91,7 +93,7 @@ function tick(dt)
     end
     himmel.laub = 1 - P.innen
     himmel.tick(dt)
-    klaenge(dt)
+    klaenge()
     W.update(dt)
     A.update(dt, h, false)
     if P.phase == "titel" then
@@ -103,7 +105,9 @@ function tick(dt)
     kern.update(dt)
     s:halte()
     vorhang(dt)
+    gang.update(dt)
     if P.phase == "spiel" then
+        if gang.hinueber(h) then P.setze("schluss") end
         ereignisse.tick()
         inschriften.tick()
     end
