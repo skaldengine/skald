@@ -2,11 +2,11 @@
 
 Skald is a game engine for story-driven action games in which everything, from the scene to the camera work to the test run, is a text file and a command.
 
-[![Winter landscape from the demo game Weltenflug, rendered by Skald](docs/media/hero.jpg)](https://github.com/vibec-studios/skald/releases/tag/v0.0.1)
+[![Winter landscape from the demo game Weltenflug, rendered by Skald](docs/media/hero.jpg)](https://vibec-studios.github.io/skald/#trailer)
 
 *Weltenflug, one of the two demo games in this repository. The picture leads to the trailer. Trailer and pictures were rendered with `skald film`: the same engine and scene as in the game, at full resolution and finer detail. What the game looks like at 60 frames per second is shown under [Performance](#performance).*
 
-[Website](https://vibec-studios.github.io/skald/) · [Documentation](https://vibec-studios.github.io/skald/docs/getting-started.html) · [Release 0.0.1](https://github.com/vibec-studios/skald/releases/tag/v0.0.1)
+[Trailer](https://vibec-studios.github.io/skald/#trailer) · [Website](https://vibec-studios.github.io/skald/) · [Documentation](https://vibec-studios.github.io/skald/docs/getting-started.html) · [Release 0.0.1](https://github.com/vibec-studios/skald/releases/tag/v0.0.1)
 
 Skald is written from scratch in Rust on top of Vulkan, with shaders in Slang and game code in Luau. It has no graphical editor. A coding agent, or a person with a text editor, changes a file, and the running game shows the result, says what it cost and reports what broke.
 
