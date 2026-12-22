@@ -163,11 +163,14 @@ impl Dev {
                 ("anims", "toml") => Some(Kind::Anims),
                 ("pictures", _) => None,
                 (_, "toml" | "luau") => Some(Kind::World),
-                _ => None,
+                _ => self.raw(p, ext, stem),
             };
         }
+        if ext == "slang" { Some(Kind::Shader) } else { self.raw(p, ext, stem) }
+    }
+    /// Modelle, Bilder und Klänge, egal ob im Spiel oder in `cache/art`
+    fn raw(&self, p: &Path, ext: &str, stem: String) -> Option<Kind> {
         match ext {
-            "slang" => Some(Kind::Shader),
             "skraw" => Some(Kind::Model(stem)),
             "png" if p.parent()?.ends_with("textures") => Some(Kind::Set(stem.rsplit_once('_')?.0.into())),
             "wav" | "ogg" | "flac" | "mp3" => Some(Kind::Sound),
@@ -221,7 +224,7 @@ impl Dev {
     fn reload(&mut self, s: &mut Session) -> Result<()> {
         self.collect();
         // Programme schreiben Dateien oft in mehreren Schritten: kurz warten, bis Ruhe ist
-        let wait = |p: &Path| Duration::from_millis(if p.starts_with(self.root.join("cache")) { 500 } else { 120 });
+        let wait = |p: &Path| Duration::from_millis(if p.extension().is_some_and(|e| ["toml", "luau", "slang"].iter().any(|x| e == *x)) { 120 } else { 500 });
         if self.open.iter().any(|(p, t)| t.elapsed() < wait(p)) {
             return Ok(());
         }
@@ -282,9 +285,9 @@ impl Dev {
                     s.e.game.world.borrow_mut().reload_anims(&s.e.a)
                 }
                 Kind::Sound => {
-                    let [a, b] = s.e.a.sounds();
+                    let d = s.e.a.sounds();
                     if let Some(x) = &mut s.e.audio {
-                        x.load(&[&a, &b]);
+                        x.load(&d);
                     }
                     Ok(())
                 }
@@ -372,7 +375,7 @@ impl Dev {
     }
     fn materials(&mut self, s: &mut Session) -> Result<()> {
         let m = s.e.a.materials()?;
-        for l in m.iter().flat_map(|(_, m)| std::iter::once(&m.a).chain(&m.b)) {
+        for l in m.iter().flat_map(|(_, m)| std::iter::once(&m.a).chain(&m.b).chain(&m.c)) {
             if !s.e.r.res.sets.contains_key(&l.set) {
                 let t = s.e.a.set(&l.set)?;
                 s.e.r.res.set(&l.set, &t)?;

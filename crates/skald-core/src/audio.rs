@@ -1,5 +1,5 @@
 //! Ton: einmalige Klänge im Raum, Dauerklänge mit weichen Übergängen, Hall und Dämpfung bei Zeitlupe.
-//! Dateien: `cache/art/sounds/<name>.wav`. Mehrere Fassungen `<name>_1.wav`, `<name>_2.wav` … wechseln sich ab.
+//! Dateien: `games/<spiel>/sounds/<name>.wav` oder `cache/art/sounds/<name>.wav`. Mehrere Fassungen `<name>_1.wav`, `<name>_2.wav` … wechseln sich ab.
 use crate::world::{AudioCmd, World};
 use anyhow::Result;
 use glam::Vec3;
@@ -14,7 +14,7 @@ use kira::{
 };
 use std::{
     collections::{BTreeMap, HashMap},
-    path::Path,
+    path::PathBuf,
     time::Duration,
 };
 
@@ -55,7 +55,7 @@ fn place(ear: Vec3, right: Vec3, pos: Option<Vec3>, range: f32) -> (f32, f32) {
 
 impl Audio {
     /// `None`, wenn es kein Ausgabegerät gibt. Das Spiel läuft dann stumm.
-    pub fn open(dirs: &[&Path]) -> Option<Self> {
+    pub fn open(dirs: &[PathBuf]) -> Option<Self> {
         match Self::new(dirs) {
             Ok(a) => Some(a),
             Err(e) => {
@@ -64,7 +64,7 @@ impl Audio {
             }
         }
     }
-    fn new(dirs: &[&Path]) -> Result<Self> {
+    fn new(dirs: &[PathBuf]) -> Result<Self> {
         let mut m = AudioManager::new(AudioManagerSettings::default()).map_err(|e| anyhow::anyhow!("{e}"))?;
         let hall = m.add_send_track(SendTrackBuilder::new().with_effect(ReverbBuilder::new().feedback(0.78).damping(0.55).mix(kira::Mix::WET)))?;
         let mut t = TrackBuilder::new().with_send(&hall, db(0.16)).sound_capacity(96);
@@ -75,27 +75,28 @@ impl Audio {
         a.load(dirs);
         Ok(a)
     }
-    /// Alle Klänge (neu) laden.
-    pub fn load(&mut self, dirs: &[&Path]) {
+    /// Alle Klänge (neu) laden. Gibt es einen Namen in mehreren Ordnern, zählt der erste.
+    pub fn load(&mut self, dirs: &[PathBuf]) {
         let mut found: BTreeMap<String, Vec<StaticSoundData>> = BTreeMap::new();
         for d in dirs {
             let mut files: Vec<_> = std::fs::read_dir(d).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "wav" || x == "ogg")).collect();
             files.sort();
-            if files.is_empty() {
-                continue;
-            }
+            let mut here: BTreeMap<String, Vec<StaticSoundData>> = BTreeMap::new();
             for p in files {
                 let stem = p.file_stem().unwrap_or_default().to_string_lossy().into_owned();
                 let name = match stem.rsplit_once('_') {
                     Some((n, k)) if k.parse::<u32>().is_ok() => n.to_string(),
                     _ => stem,
                 };
+                if found.contains_key(&name) {
+                    continue;
+                }
                 match StaticSoundData::from_file(&p) {
-                    Ok(s) => found.entry(name).or_default().push(s),
+                    Ok(s) => here.entry(name).or_default().push(s),
                     Err(e) => log::warn!("{}: {e}", p.display()),
                 }
             }
-            break;
+            found.extend(here);
         }
         self.sounds = found.into_iter().collect();
         self.missing.clear();
@@ -109,7 +110,7 @@ impl Audio {
         self.turn = self.turn.wrapping_add(1);
         let Some(v) = self.sounds.get(n) else {
             if !self.missing.iter().any(|m| m == n) {
-                log::warn!("Klang '{n}' fehlt (cache/art/sounds/{n}.wav)");
+                log::warn!("Klang '{n}' fehlt (sounds/{n}.wav im Spiel oder in cache/art)");
                 self.missing.push(n.into());
             }
             return None;

@@ -34,7 +34,13 @@ pub fn gpu(display: Option<raw_window_handle::RawDisplayHandle>, validate: bool,
 }
 
 pub fn renderer(gpu: &Arc<Gpu>, root: &Path) -> Result<Renderer> {
-    Renderer::new(gpu, &root.join("shaders"), &root.join("cache/shaders"), &root.join("tools/slang/bin/slangc.exe"))
+    Renderer::new(gpu, &root.join("shaders"), &root.join("cache/shaders"), &slangc(root))
+}
+/// Shader-Übersetzer: SKALD_SLANGC, sonst der aus scripts/setup, sonst irgendeiner im Suchpfad.
+pub fn slangc(root: &Path) -> PathBuf {
+    let exe = format!("slangc{}", std::env::consts::EXE_SUFFIX);
+    let own = root.join("tools/slang/bin").join(&exe);
+    std::env::var_os("SKALD_SLANGC").map(PathBuf::from).unwrap_or(if own.exists() { own } else { exe.into() })
 }
 
 /// Ordnet jeder Figur ihr verformbares Netz auf der Grafikkarte zu.

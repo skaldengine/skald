@@ -141,9 +141,13 @@ impl World {
                 if !e.visible {
                     continue;
                 }
+                self.events.push(Event::Step { entity: e.id, pos: f.pos, force: f.force });
+                // print = [0, 0, 0]: fester Boden, keine Spuren
+                if pr[2] <= 0.0 {
+                    continue;
+                }
                 let d = Quat::from_rotation_y(f.yaw.to_radians()) * Vec3::NEG_Z;
                 self.stamps.push(Stamp { pos: [f.pos.x + d.x * 0.03, f.pos.z + d.z * 0.03], dir: [d.x, d.z], len: pr[0] * s, width: pr[1] * s, depth: pr[2] * s, pack: 0.9 });
-                self.events.push(Event::Step { entity: e.id, pos: f.pos, force: f.force });
                 let puff = FxDesc { pos: f.pos + Vec3::Y * 0.03, vel: Vec3::new(real.x * 0.12, 0.25, real.z * 0.12), spread: 0.35 * s, size: 0.05 * s, grow: 3.0, life: 0.7, drag: 3.0, color: [0.9, 0.95, 1.0, 0.16 * f.force], wind: 0.3, ..Default::default() };
                 self.fx.burst(&puff, (3.0 * f.force * s) as u32);
             }

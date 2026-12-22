@@ -176,8 +176,7 @@ impl App {
                     let store = self.o.save.as_deref().map(Session::load_store).unwrap_or_default();
                     match Engine::new(gpu.clone(), a, r, self.o.scene.as_deref(), [z.width.max(1), z.height.max(1)], store) {
                         Ok(mut e) => {
-                            let [a, b] = e.a.sounds();
-                            e.audio = skald_core::audio::Audio::open(&[&a, &b]);
+                            e.audio = skald_core::audio::Audio::open(&e.a.sounds());
                             let mut s = Session::new(e);
                             s.save = self.o.save.clone();
                             next = Some(State::Running(Box::new(s)));
@@ -314,7 +313,7 @@ struct Screen {
 }
 impl Screen {
     fn new(_gpu: &Arc<Gpu>, a: &Assets) -> Result<Self> {
-        let png = a.cook.art.join("font.png");
+        let png = a.cook.source("font.png");
         let font = if png.exists() {
             let i = image::open(&png).context("font.png")?.to_luma8();
             Some((i.as_raw().clone(), i.width(), i.height()))
@@ -428,7 +427,8 @@ fn backdrop(w: u32, h: u32) -> Vec<u8> {
 
 /// Spielstand-Datei: im Dev-Modus im Projekt, sonst im Benutzerordner.
 pub fn save_path(root: &Path, game: &str, dev: bool) -> PathBuf {
-    match std::env::var_os("APPDATA").or_else(|| std::env::var_os("XDG_DATA_HOME")).filter(|_| !dev) {
+    let home = || std::env::home_dir().filter(|_| cfg!(unix)).map(|h| h.join(".local/share").into());
+    match std::env::var_os("APPDATA").or_else(|| std::env::var_os("XDG_DATA_HOME")).or_else(home).filter(|_| !dev) {
         Some(d) => PathBuf::from(d).join(game).join("spielstand.json"),
         None => root.join("cache").join(format!("save-{game}.json")),
     }
