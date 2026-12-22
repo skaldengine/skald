@@ -11,12 +11,12 @@ impl World {
     pub(super) fn lights(&self) -> (Vec<LightGpu>, Vec<FireGpu>) {
         let (mut lights, mut fires) = (vec![], vec![]);
         for (f, k) in self.fires() {
-            lights.push(glow(&f, self.time + k * 1.7));
+            lights.push(glow(&f, self.clock() + k * 1.7));
             let heat = (f.power / 6.0).min(1.0);
             fires.push([f.pos.x, f.pos.y, f.pos.z, f.scale, f.tint[0], f.tint[1], f.tint[2], heat]);
         }
         let lamp = |l: &LightDesc, pos: Vec3, k: f32| {
-            let t = self.time;
+            let t = self.clock();
             let flicker = 1.0 + l.flicker * ((t * 11.0 + k).sin() * 0.6 + (t * 23.0 + k * 2.0).sin() * 0.4);
             light(pos, l.color, l.power * flicker, l.radius, l.range)
         };

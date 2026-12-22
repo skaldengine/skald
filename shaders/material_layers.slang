@@ -30,7 +30,7 @@ float2 parallax(Layer l, float2 uv, float2 dx, float2 dy, float3 v, float dist) 
     float h = 1, dh = 1.0 / n;
     float2 p = uv;
     float last = 1;
-    float lod = max(0, .5 * log2(max(dot(dx, dx), dot(dy, dy)) * 4194304.0));
+    float lod = max(0, .5 * log2(max(dot(dx, dx), dot(dy, dy)) * sq(tex_size(l.base))));
     for (int i = 0; i < n; i++) {
         float t = T2[NonUniformResourceIndex(l.base)].SampleLevel(S_REPEAT, p, lod).a;
         if (t >= h) {

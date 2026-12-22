@@ -35,14 +35,14 @@ impl Cmd {
             }
             assert!(at <= scratch.addr + scratch.size, "the scratch buffer is too small for a single mesh");
             let (now, later) = rest.split_at(n);
-            self.build_batch(now, base);
+            self.adapt(now, base);
             rest = later;
             if !rest.is_empty() {
                 self.barrier();
             }
         }
     }
-    fn build_batch(&self, items: &[(&Accel, BlasGeo, bool)], base: u64) {
+    fn adapt(&self, items: &[(&Accel, BlasGeo, bool)], base: u64) {
         let al = self.gpu.limits.scratch_align;
         let mut at = base;
         let geos: Vec<_> = items.iter().map(|(_, g, _)| [g.vk()]).collect();

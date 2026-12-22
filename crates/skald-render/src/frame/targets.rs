@@ -13,8 +13,13 @@ const GFMT: [vk::Format; 5] = [
 ];
 
 pub struct Targets {
-    pub res: [u32; 2],
+    pub inner: Inner,
     pub out: [u32; 2],
+    pub full: Full,
+}
+/// Bilder in Renderauflösung. Eine neue Größe kann neben dem laufenden Spiel entstehen.
+pub struct Inner {
+    pub res: [u32; 2],
     pub depth: [Image; 2],
     /// Je Pixel das vorderste Dreieck: Platz in der Clusterliste und Nummer darin
     pub vis: Image,
@@ -30,9 +35,15 @@ pub struct Targets {
     pub hist: [[Image; 3]; 2],
     pub len: [Image; 2],
     pub hdr: [Image; 2],
-    pub full: Full,
     /// Nur in Szenen mit Wasser: Tiefe, Strömung, Normale, Lage im Band, Bild ohne Wasser
     pub water: Option<[Image; 5]>,
+}
+
+impl std::ops::Deref for Targets {
+    type Target = Inner;
+    fn deref(&self) -> &Inner {
+        &self.inner
+    }
 }
 
 /// Bilder in Ausgabegröße. Sie überleben eine neue Renderauflösung.
@@ -51,8 +62,27 @@ pub fn inner(out: [u32; 2], scale: f32) -> [u32; 2] {
 }
 
 impl Targets {
-    pub fn new(g: &Gpu, res: [u32; 2], out: [u32; 2], wet: bool, keep: Option<Full>) -> Result<Self> {
-        let full = keep.map_or_else(|| Full::new(g, out), Ok)?;
+    pub fn new(g: &Gpu, res: [u32; 2], out: [u32; 2], wet: bool) -> Result<Self> {
+        Ok(Self { inner: Inner::new(g, res, wet)?, out, full: Full::new(g, out)? })
+    }
+    /// Passt zur Ausgabegröße, höchstens die Renderauflösung ist eine andere
+    pub fn suits(&self, out: [u32; 2], wet: bool) -> bool {
+        self.out == out && self.water.is_some() == wet
+    }
+    /// Andere Renderauflösung
+    pub fn swap(&mut self, g: &Gpu, new: Inner) {
+        std::mem::replace(&mut self.inner, new).free(g);
+    }
+    pub fn free(self, g: &Gpu) {
+        self.inner.free(g);
+        let f = self.full;
+        let all = [f.dof, f.ldr].into_iter().chain(f.taa).chain(f.bloom).chain(f.bloom_up);
+        all.for_each(|i| g.destroy_image(i));
+    }
+}
+
+impl Inner {
+    pub fn new(g: &Gpu, res: [u32; 2], wet: bool) -> Result<Self> {
         let [w, h] = res;
         let col = |n: &str, i: usize| {
             let d = ImageDesc::d2(n, GFMT[i], w, h);
@@ -66,7 +96,6 @@ impl Targets {
         let mips = hw.max(hh).ilog2() + 1;
         Ok(Self {
             res,
-            out,
             depth: [
                 g.image(&ImageDesc::d2("depth", D32, w, h).depth())?,
                 g.image(&ImageDesc::d2("depth", D32, w, h).depth())?,
@@ -86,17 +115,11 @@ impl Targets {
                 g.image(&ImageDesc::d2("hdr", F16, w, h).storage().color())?,
                 g.image(&ImageDesc::d2("hdr", F16, w, h).storage().color())?,
             ],
-            full,
             water: if wet { Some(water(g, w, h)?) } else { None },
         })
     }
 
-    pub fn fits(&self, res: [u32; 2], out: [u32; 2], wet: bool) -> bool {
-        self.res == res && self.out == out && self.water.is_some() == wet
-    }
-
-    /// Wegwerfen. Was auch zur Ausgabegröße `out` noch passt, kommt zurück.
-    pub fn free(self, g: &Gpu, out: [u32; 2]) -> Option<Full> {
+    pub fn free(self, g: &Gpu) {
         let [d0, d1] = self.depth;
         let [n0, n1] = self.normal;
         let mut all = vec![d0, d1, n0, n1, self.vis, self.albedo, self.material, self.motion, self.emissive, self.hzb];
@@ -106,17 +129,7 @@ impl Targets {
         all.extend(self.len);
         all.extend(self.hdr);
         all.extend(self.water.into_iter().flatten());
-        let mut keep = Some(self.full);
-        if self.out != out
-            && let Some(f) = keep.take()
-        {
-            all.extend([f.dof, f.ldr]);
-            all.extend(f.taa);
-            all.extend(f.bloom);
-            all.extend(f.bloom_up);
-        }
         all.into_iter().for_each(|i| g.destroy_image(i));
-        keep
     }
 }
 

@@ -1,10 +1,13 @@
 //! Laufendes Spiel samt Renderer. Grundlage für Fenster, Dev-Modus, Einzelbilder und Tests.
+mod detail;
 mod diff;
 mod img;
 pub mod measure;
 mod picture;
 mod slots;
+mod stock;
 mod stream;
+mod supply;
 
 pub use img::Img;
 pub use picture::Eye;
@@ -12,15 +15,24 @@ pub use slots::Slots;
 
 use crate::boot;
 use anyhow::Result;
-use skald_core::{assets::Assets, audio::Audio, input::Input, script::Game};
-use skald_gpu::Gpu;
-use skald_render::{Renderer, Stamp};
+use detail::Gaze;
+use skald_core::{assets::Assets, audio::Audio, input::Input, script::Game, world::World};
+use skald_gpu::{Gpu, LOAD};
+use skald_render::{MaterialDesc, Renderer, Stamp};
 use std::{
     path::Path,
     sync::Arc,
     time::{Duration, Instant},
 };
-use stream::Stream;
+use stock::Stock;
+
+/// Alles, was vor dem ersten Bild fertig sein muss. Entsteht auf einem eigenen Thread.
+pub struct Loaded {
+    a: Assets,
+    r: Renderer,
+    world: World,
+    stock: Stock,
+}
 
 /// Ein Schritt von 1/60 s, in dem niemand etwas drückt
 pub fn idle() -> Input {
@@ -39,21 +51,34 @@ pub struct Engine {
     pub backlog: Vec<Stamp>,
     /// Szene, für die gerade alles auf der Karte liegt
     scene: String,
-    stream: Option<Stream>,
+    pub stock: Stock,
+    /// Seitdem wartet das Spiel auf seine neue Szene
+    waiting: Option<Instant>,
     /// Im Fenster läuft das Laden nebenher weiter, sonst wartet der Schritt darauf
     pub gentle: bool,
 }
 impl Engine {
     /// Shader, Texturen und Modelle laden. Läuft auf einem eigenen Thread, während das Fenster den Ladebalken zeigt.
-    pub fn load(gpu: &Arc<Gpu>, root: &Path, game: &str, scene: Option<&str>) -> Result<(Assets, Renderer)> {
+    pub fn load(gpu: &Arc<Gpu>, root: &Path, game: &str, scene: Option<&str>, size: [u32; 2]) -> Result<Loaded> {
         let t = Instant::now();
         let mut a = Assets::open(root, game)?;
         let models = a.all_models()?;
         a.ready(&models)?;
-        let need = a.needs(Some(scene.unwrap_or(&a.info.start)))?;
         let mut r = boot::renderer(gpu, root)?;
         log::info!("{} shaders ready after {:.1} s", r.pipelines.count(), t.elapsed().as_secs_f32());
-        a.upload(&mut r, &need)?;
+        a.upload_basics(&mut r, &models)?;
+        let scene = scene.unwrap_or(&a.info.start).to_string();
+        let mut stock = Stock::new(gpu, &a)?;
+        stock.enter(a.needs(Some(&scene))?);
+        let world = {
+            let (a, scene) = (a.clone(), scene.clone());
+            let job = std::thread::Builder::new().name("world".into()).stack_size(8 << 20);
+            job.spawn(move || Game::world(&a, &scene))?
+        };
+        stock.load_meshes(&mut r)?;
+        let world = world.join().unwrap_or_else(|_| anyhow::bail!("building the world crashed"))?;
+        stock.load_sets(&mut r, &world, &Gaze::new(&world.cam, size[1]))?;
+        LOAD.begin(4, 1);
         let (used, total) = gpu.memory();
         log::info!(
             "Loaded after {:.1} s, graphics memory {} of {} MB",
@@ -61,19 +86,17 @@ impl Engine {
             used >> 20,
             total >> 20
         );
-        Ok((a, r))
+        Ok(Loaded { a, r, world, stock })
     }
     pub fn new(
         gpu: Arc<Gpu>,
-        a: Assets,
-        r: Renderer,
-        scene: Option<&str>,
+        Loaded { a, r, world, stock }: Loaded,
         size: [u32; 2],
         store: serde_json::Map<String, serde_json::Value>,
     ) -> Result<Self> {
-        let scene = scene.unwrap_or(&a.info.start).to_string();
-        let game = Game::new(&a, &scene, store)?;
-        let mut e = Self {
+        let scene = world.scene_name.clone();
+        let game = Game::with(&a, world, store)?;
+        Ok(Self {
             a,
             r,
             gpu,
@@ -83,23 +106,22 @@ impl Engine {
             audio: None,
             backlog: vec![],
             scene,
-            stream: None,
+            stock,
+            waiting: None,
             gentle: false,
-        };
-        e.follow_scene()?;
-        Ok(e)
+        })
     }
     pub fn headless(root: &Path, game: &str, scene: Option<&str>, size: [u32; 2], validate: bool) -> Result<Self> {
         let gpu = boot::gpu(None, validate, root)?;
         log::info!("{} ({})", gpu.limits.name, gpu.limits.driver);
-        let (a, r) = Self::load(&gpu, root, game, scene)?;
-        Self::new(gpu, a, r, scene, size, Default::default())
+        let l = Self::load(&gpu, root, game, scene, size)?;
+        Self::new(gpu, l, size, Default::default())
     }
 
     pub fn tick(&mut self, i: Input) -> Result<()> {
-        if self.stream.is_some() {
-            self.pump(Duration::from_millis(12))?;
-            if self.stream.is_some() {
+        if self.waiting.is_some() {
+            self.wait(Duration::from_millis(12))?;
+            if self.waiting.is_some() {
                 return Ok(());
             }
         }
@@ -115,8 +137,9 @@ impl Engine {
     /// Spiel austauschen, z. B. nach dem Neuladen eines Skripts.
     pub fn replace(&mut self, g: Game) -> Result<()> {
         self.game = g;
-        self.stream = None;
+        self.waiting = None;
         self.slots.clear(&self.r);
+        self.stock.enter(self.a.needs(Some(&self.game.world.borrow().scene_name))?);
         let gentle = std::mem::take(&mut self.gentle);
         let r = self.follow_scene();
         self.gentle = gentle;
@@ -126,6 +149,24 @@ impl Engine {
             a.silence(0.2);
         }
         r
+    }
+    /// Neben dem Spiel laden statt davor: für das Fenster
+    pub fn gently(&mut self) {
+        self.gentle = true;
+        self.stock.calm(true);
+    }
+    /// Andere Materialien benutzen und holen, was sie an Texturen brauchen.
+    pub fn use_materials(&mut self, m: &[(String, MaterialDesc)]) -> Result<()> {
+        for (n, d) in m {
+            for l in std::iter::once(&d.a).chain(&d.b).chain(&d.c) {
+                anyhow::ensure!(self.a.cook.has_set(&l.set), "Material '{n}': texture set '{}' does not exist", l.set);
+            }
+        }
+        self.r.res.set_materials(m)?;
+        self.stock.set_materials(m);
+        self.stock.enter(self.a.needs_with(Some(&self.scene), m)?);
+        self.stock.fill_missing(&mut self.r)?;
+        self.r.res.commit()
     }
     pub fn timings(&self) -> Vec<(String, f32)> {
         self.gpu.timings.lock().iter().map(|(n, t)| (n.clone(), *t)).collect()

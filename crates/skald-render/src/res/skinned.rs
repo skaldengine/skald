@@ -1,13 +1,14 @@
 //! Verformbare Figuren: Knochen und Raytracing-Netze jeder einzelnen.
 use super::Resources;
 use anyhow::{Result, ensure};
+use glam::{Quat, Vec3};
 use skald_gpu::{Accel, BlasGeo};
 
 /// Verformbare Figur. Ihre Ecken liegen jedes Bild woanders im gemeinsamen Speicher `pool`.
 pub struct Skinned {
     pub mesh: u32,
     /// Raytracing-Netze: grob für die Ferne, fein erst, wenn die Figur einmal nah war
-    pub far: Accel,
+    pub far: Option<Accel>,
     pub near: Option<Accel>,
     /// Schon gebaut: grob, fein
     pub built: [bool; 2],
@@ -27,16 +28,41 @@ impl Resources {
         }
         let far = self.gpu.dynamic_blas(&self.skin_geo(mesh, true, 0))?;
         let id = [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0]];
-        self.skinned.push(Skinned {
+        let new = Skinned {
             mesh,
-            far,
+            far: Some(far),
             near: None,
             built: [false; 2],
             bones: vec![id; bones],
             prev: vec![id; bones],
             fresh: true,
-        });
-        Ok(self.skinned.len() as u32 - 1)
+        };
+        // Plätze weggeworfener Figuren wieder benutzen
+        let i = self.skinned.iter().position(|s| s.far.is_none()).unwrap_or(self.skinned.len());
+        if i == self.skinned.len() {
+            self.skinned.push(new);
+        } else {
+            self.skinned[i] = new;
+        }
+        Ok(i as u32)
+    }
+    /// Merkposten aller Figuren nach einem nahtlosen Szenenwechsel verschieben. Ihre Raytracing-Netze liegen in der
+    /// Welt und müssen neu gebaut werden.
+    pub fn shift_skinned(&mut self, by: Vec3) {
+        for s in &mut self.skinned {
+            s.built = [false; 2];
+            s.prev.iter_mut().for_each(|b| {
+                let d = Quat::from_xyzw(by.x, by.y, by.z, 0.0) * Quat::from_array(b[0]);
+                b[1].iter_mut().zip(d.to_array()).for_each(|(a, d)| *a += d * 0.5);
+            });
+        }
+    }
+    /// Figuren mit diesem Netz wegwerfen, weil es von der Karte geht. Ihre Nummern werden frei.
+    pub(super) fn drop_skinned_of(&mut self, mesh: u32) {
+        for s in self.skinned.iter_mut().filter(|s| s.mesh == mesh) {
+            s.mesh = u32::MAX;
+            s.far.take().into_iter().chain(s.near.take()).for_each(|b| self.gpu.destroy_accel(b));
+        }
     }
     /// Raytracing-Geometrie einer Figur, deren Ecken bei `at` liegen
     pub fn skin_geo(&self, mesh: u32, far: bool, at: u64) -> BlasGeo {
@@ -56,8 +82,7 @@ impl Resources {
     /// Alle verformbaren Instanzen wegwerfen, z. B. weil ihr Netz ausgetauscht wurde.
     pub fn drop_skinned(&mut self) {
         for s in self.skinned.drain(..) {
-            self.gpu.destroy_accel(s.far);
-            s.near.into_iter().for_each(|b| self.gpu.destroy_accel(b));
+            s.far.into_iter().chain(s.near).for_each(|b| self.gpu.destroy_accel(b));
         }
     }
 }

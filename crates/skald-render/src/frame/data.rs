@@ -24,6 +24,7 @@ impl Renderer {
         d.debug = v.debug;
         d.number = self.n as u32;
         d.reset = reset;
+        d.origin = self.origin.into();
         d
     }
 

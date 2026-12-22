@@ -16,6 +16,12 @@ impl Gpu {
             self.garbage.lock().push(Garbage::Buffer(b.raw, a));
         }
     }
+    /// Sofort freigeben: nur für Buffer, die kein Bild mehr benutzt
+    pub(crate) fn free_buffer(&self, mut b: Buffer) {
+        if let Some(a) = b.alloc.take() {
+            self.collect(vec![Garbage::Buffer(b.raw, a)]);
+        }
+    }
     pub fn destroy_image(&self, mut i: Image) {
         if let Some(a) = i.alloc.take() {
             let mut v = std::mem::take(&mut i.mip_views);
@@ -33,7 +39,7 @@ impl Gpu {
         let g = std::mem::take(&mut *self.garbage.lock());
         self.collect(g);
     }
-    pub(super) fn collect(&self, g: Vec<Garbage>) {
+    pub(crate) fn collect(&self, g: Vec<Garbage>) {
         unsafe {
             for g in g {
                 match g {

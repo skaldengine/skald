@@ -7,6 +7,7 @@
 /// Auslenkung durch den Wind. amount: wie weich die Ecke ist, t: Sekunden
 float3 wind(Frame* f, float3 w, float amount, float t) {
     if (amount <= 0) return 0;
+    w -= f->origin;
     float g = vnoise(float3(w.xz * .22 - t * float2(.9, .35), t * .25)) * 2 - .35;
     float s = sin(t * 2.3 + w.x * 1.7 + w.z * 1.1) * .35 + sin(t * 5.1 + w.x * 4.1 + w.y * 3.3) * .16;
     return float3(.9, -.10, .4) * (g + s) * amount * f->wind;

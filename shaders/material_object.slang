@@ -22,7 +22,7 @@ void object_base(inout Work w, VOut v) {
         if (w.i->skinned != nullptr)
             detail(w.s, w.m.c, v.local, normalize(v.rest), w.lx, w.ly, w.dist, 0);
         else
-            detail(w.s, w.m.c, v.world, w.n, w.wx, w.wy, w.dist, 1);
+            detail(w.s, w.m.c, v.place, w.n, w.wx, w.wy, w.dist, 1);
     }
 }
 /// Berge aus der Nähe: derselbe Fels noch einmal kleiner, Rippen und Blöcke stechen durch den Schnee.
@@ -38,7 +38,7 @@ float mountain(inout Work w, VOut v) {
     w.s.height = lerp(w.s.height, saturate(w.s.height * .45 + q.height * .55), nah);
     float z = fbm3(v.local * .045 + 7, 4), y = fbm3(v.local * float3(.21, .09, .21), 3);
     float schroff = nah * (smoothstep(.50, .68, z) * .55 + smoothstep(.55, .70, y) * .35 + (q.height - .5) * .55);
-    if (w.dist < 420) grow(w.f, w.s, v.world, w.n, w.wx, w.wy, .8, w.m.moss > 0 ? .35 : 0, w.dist, .75);
+    if (w.dist < 420) grow(w.f, w.s, v.place, w.n, w.wx, w.wy, .8, w.m.moss > 0 ? .35 : 0, w.dist, .75);
     return schroff;
 }
 /// Zweite Lage, nach der Höhe verzahnt

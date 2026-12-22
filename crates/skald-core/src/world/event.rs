@@ -29,6 +29,8 @@ pub enum AudioCmd {
         pos: Option<Vec3>,
         range: f32,
     },
+    /// Nahtlos in der nächsten Szene: Dauerklänge, die sie nicht bald selbst nennt, blenden aus
+    Pass,
     StopAll {
         fade: f32,
     },

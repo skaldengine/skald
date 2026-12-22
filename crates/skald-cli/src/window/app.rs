@@ -177,11 +177,7 @@ impl App {
             s.step(i);
         }
         if let Some(t) = self.o.bench {
-            let m = s.meter.avg(1);
-            // Die ersten Bilder nach dem Laden gehören nicht zum Spiel
-            if s.meter.frames.len() > 30 || !self.bench.frames.is_empty() {
-                self.bench.frames.push([real, m[1], m[2], s.e.r.quality.scale]);
-            }
+            self.bench.push(s, real);
             if self.bench.seconds() >= t && !el.exiting() {
                 println!("{:#}", self.bench.report(&gpu.limits.name, [w, h]));
                 el.exit();

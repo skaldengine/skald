@@ -25,6 +25,8 @@ pub struct Opts {
     pub mute: bool,
     /// So viele Sekunden messen, das Ergebnis ausgeben und beenden
     pub bench: Option<f32>,
+    /// Testspieler, der statt der Tastatur spielt
+    pub bot: Option<String>,
 }
 
 pub fn run(o: Opts) -> Result<()> {

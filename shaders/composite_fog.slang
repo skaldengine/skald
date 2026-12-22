@@ -14,14 +14,15 @@ float hg(float c, float g) {
 /// Dichte an einer Stelle: Bodennebel mit Schwaden, dazu Dunst aus der Szene
 float fog_at(Frame* f, float3 p) {
     float h = exp(-max(p.y, 0) / f->fog_height);
-    float n = fbm3(p * float3(.22, .5, .22) + float3(f->time * .10, 0, f->time * .04) * f->wind, 3);
+    float3 o = p - f->origin;
+    float n = fbm3(o * float3(.22, .5, .22) + float3(f->time * .10, 0, f->time * .04) * f->wind, 3);
     float den = f->fog_density * (h * lerp(.35, 2.1, n) + .10);
     for (uint k = 0; k < f->mists_n; k++) {
         Mist m = f->mists[k];
         float3 q = (p - m.pos) / m.size;
         float r = dot(q, q);
         if (r >= 1) continue;
-        float w = fbm3(p * float3(.55, .42, .55) - float3(f->time * .25 * f->wind, f->time * m.rise, 0), 3);
+        float w = fbm3(o * float3(.55, .42, .55) - float3(f->time * .25 * f->wind, f->time * m.rise, 0), 3);
         den += m.density * sq(1 - r) * smoothstep(.22, .72, w) * 2;
     }
     return den;

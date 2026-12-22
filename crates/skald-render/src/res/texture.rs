@@ -2,23 +2,57 @@
 use super::Resources;
 use anyhow::Result;
 use skald_asset::{Format, Texture};
-use skald_gpu::{ImageDesc, vk};
+use skald_gpu::{Image, ImageDesc, Loader, vk};
 
 /// Ein geladener Textursatz: [Farbe+Höhe, Normale, ORM+Maske] plus Mittelwerte.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Default)]
 pub struct TexSet {
     pub ids: [u32; 3],
     pub mean: [f32; 3],
     pub mean_rough: f32,
     pub mean_metal: f32,
+    /// Kante der feinsten geladenen Stufe und des ganzen Bildes in Punkten
+    pub px: u32,
+    pub full: u32,
+    /// Platz auf der Karte
+    pub bytes: u64,
+}
+/// Ein Textursatz, den ein Hintergrund-Thread fertig auf die Karte gebracht hat
+pub struct SetImages {
+    imgs: [Image; 3],
+    set: TexSet,
+}
+impl SetImages {
+    /// `full`: Kante des ganzen Bildes, `t` darf weniger feine Stufen haben
+    pub fn ready(l: &mut Loader, name: &str, t: &[Texture; 3], full: u32) -> Result<Self> {
+        let mut one = |i: usize| l.image(&desc(&format!("{name}[{i}]"), &t[i]), &t[i].data, &t[i].offsets);
+        let imgs = [one(0)?, one(1)?, one(2)?];
+        let set = TexSet::new([0, 1, 2].map(|i: usize| imgs[i].tex), t, full);
+        Ok(Self { imgs, set })
+    }
+}
+impl TexSet {
+    fn new(ids: [u32; 3], t: &[Texture; 3], full: u32) -> Self {
+        Self {
+            ids,
+            mean: [t[0].mean[0], t[0].mean[1], t[0].mean[2]],
+            mean_rough: t[2].mean[1],
+            mean_metal: t[2].mean[2],
+            px: t[0].size[0].max(t[0].size[1]),
+            full,
+            bytes: t.iter().map(|t| t.data.len() as u64).sum(),
+        }
+    }
+}
+fn desc<'a>(name: &'a str, t: &Texture) -> ImageDesc<'a> {
+    let mut d = ImageDesc::d3(name, vk_format(t.format), t.size[0], t.size[1], t.size[2]).mips(t.offsets.len() as u32);
+    d.usage &= !vk::ImageUsageFlags::TRANSFER_SRC;
+    d
 }
 
 impl Resources {
     pub fn texture(&mut self, name: &str, t: &Texture) -> Result<u32> {
-        let mut d =
-            ImageDesc::d3(name, vk_format(t.format), t.size[0], t.size[1], t.size[2]).mips(t.offsets.len() as u32);
-        d.usage &= !vk::ImageUsageFlags::TRANSFER_SRC;
-        let img = self.gpu.image(&d)?;
+        let img = self.gpu.image(&desc(name, t))?;
         self.gpu.fill_image(&img, &t.data, &t.offsets)?;
         let id = img.tex;
         self.images.push(img);
@@ -39,13 +73,17 @@ impl Resources {
         for (i, k) in t.iter().enumerate() {
             ids[i] = self.texture(&format!("{name}[{i}]"), k)?;
         }
-        let new = TexSet {
-            ids,
-            mean: [t[0].mean[0], t[0].mean[1], t[0].mean[2]],
-            mean_rough: t[2].mean[1],
-            mean_metal: t[2].mean[2],
-        };
-        if let Some(old) = self.sets.insert(name.into(), new) {
+        self.enter(name, TexSet::new(ids, t, t[0].size[0].max(t[0].size[1])))
+    }
+    /// Fertigen Textursatz einsetzen, der alte gleichen Namens geht.
+    pub fn put_set(&mut self, name: &str, s: SetImages) -> Result<()> {
+        self.images.extend(s.imgs);
+        self.enter(name, s.set)
+    }
+    fn enter(&mut self, name: &str, new: TexSet) -> Result<()> {
+        let old = self.sets.insert(name.into(), new);
+        self.relink(name)?;
+        if let Some(old) = old {
             self.drop_images(old.ids);
         }
         Ok(())
@@ -55,7 +93,6 @@ impl Resources {
         if let Some(s) = self.sets.remove(name) {
             self.drop_images(s.ids);
         }
-        self.dirty = true;
     }
     fn drop_images(&mut self, ids: [u32; 3]) {
         for id in ids {

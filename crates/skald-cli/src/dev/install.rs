@@ -89,16 +89,8 @@ impl Dev {
     }
     fn materials(&mut self, s: &mut Session) -> Result<()> {
         let m = s.e.a.materials()?;
-        let scene = s.e.game.world.borrow().scene_name.clone();
-        for n in s.e.a.needs(Some(&scene))?.sets {
-            if !s.e.r.res.sets.contains_key(&n) {
-                let t = s.e.a.set(&n)?;
-                s.e.r.res.set(&n, &t)?;
-            }
-        }
-        if let Err(e) = s.e.r.res.set_materials(&m).and_then(|_| s.e.r.res.commit()) {
-            s.e.r.res.set_materials(&self.mats)?;
-            s.e.r.res.commit()?;
+        if let Err(e) = s.e.use_materials(&m) {
+            s.e.use_materials(&self.mats)?;
             return Err(e);
         }
         self.mats = m;

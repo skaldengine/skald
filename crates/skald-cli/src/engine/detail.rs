@@ -1,0 +1,148 @@
+//! Welche Texturstufen gerade zu sehen sind. Aus der Entfernung reichen grobe, die feinen bleiben auf der Platte.
+use glam::Vec3;
+use skald_core::world::{Entity, World};
+use skald_render::{Camera, LayerDesc, MaterialDesc, Reach, Resources};
+use std::{collections::HashMap, sync::Arc};
+
+/// Kleiner wird kein Satz geladen, das kostet fast nichts und reicht für die Ferne
+pub const LEAST: u32 = 256;
+/// Näher kommt die Kamera keiner Fläche
+const NEAR: f32 = 0.25;
+/// UV-Karten sind ungleichmäßig aufgefaltet: Reserve gegenüber dem Mittel
+const UV_SPREAD: f32 = 1.6;
+/// Mitgelieferte Texturen: Name, Meter je Kachel in der Nähe, Entfernung, ab der die große gilt, und deren Meter
+const SNOW: [(&str, f32, f32, f32); 2] = [("snow_fresh", 1.2, 1.0, 0.0), ("snow_packed", 1.7, 1.0, 0.0)];
+const MOSS: (&str, f32, f32, f32) = ("moss", 0.55, 11.0, 2.4);
+
+/// Eine Lage eines Materials: Satz, Meter je Kachel, über UV statt Welt
+struct Use {
+    set: u32,
+    metres: f32,
+    uv: bool,
+}
+#[derive(Default)]
+struct Look {
+    uses: Vec<Use>,
+    moss: bool,
+}
+/// Blick, für den geschätzt wird
+pub struct Gaze {
+    pub pos: Vec3,
+    /// Texturpunkte, die in einem Meter Abstand auf einen Meter gehören
+    pub density: f32,
+}
+impl Gaze {
+    /// `height`: Höhe des fertigen Bildes in Punkten
+    pub fn new(c: &Camera, height: u32) -> Self {
+        // Beim Hochskalieren liest der Renderer eine Spur schärfer als ein Punkt je Bildpunkt
+        let density = height as f32 * 1.2 / (2.0 * (c.fov.to_radians() * 0.5).tan());
+        Self { pos: c.pos, density }
+    }
+}
+
+#[derive(Default)]
+pub struct Detail {
+    sets: Vec<String>,
+    ids: HashMap<String, u32>,
+    looks: HashMap<String, Look>,
+    /// Gesehene Punkte je Satz, in diesem Durchgang
+    seen: Vec<f32>,
+    /// Bis zu diesem Ding ist der Durchgang gekommen
+    at: usize,
+}
+impl Detail {
+    pub fn new(mats: &[(String, MaterialDesc)]) -> Self {
+        let mut d = Self::default();
+        for (n, _, _, _) in SNOW.into_iter().chain([MOSS]) {
+            d.id(n);
+        }
+        for (n, m) in mats {
+            let one = |l: &LayerDesc, d: &mut Self| Use { set: d.id(&l.set), metres: l.size, uv: l.uv };
+            let uses = std::iter::once(&m.a).chain(&m.b).chain(&m.c).map(|l| one(l, &mut d)).collect();
+            d.looks.insert(n.clone(), Look { uses, moss: m.moss > 0.0 || m.special == "terrain" });
+        }
+        d.seen = vec![0.0; d.sets.len()];
+        d
+    }
+    fn id(&mut self, n: &str) -> u32 {
+        if let Some(i) = self.ids.get(n) {
+            return *i;
+        }
+        self.sets.push(n.into());
+        self.ids.insert(n.into(), self.sets.len() as u32 - 1);
+        self.sets.len() as u32 - 1
+    }
+    /// Einen Teil der Dinge ansehen. Ist der Durchgang fertig, kommt für jeden Satz die nützliche Kante in Punkten.
+    pub fn look(&mut self, w: &World, r: &Resources, g: &Gaze, part: usize) -> Option<Vec<(String, f32)>> {
+        let n = w.entities.len();
+        let step = n.div_ceil(part).max(64);
+        let to = (self.at + step).min(n);
+        for e in &w.entities[self.at.min(to)..to] {
+            self.thing(e, w, r, g);
+        }
+        self.at = to;
+        if to < n {
+            return None;
+        }
+        self.at = 0;
+        let seen = std::mem::replace(&mut self.seen, vec![0.0; self.sets.len()]);
+        Some(self.sets.iter().cloned().zip(seen).collect())
+    }
+    fn thing(&mut self, e: &Entity, w: &World, r: &Resources, g: &Gaze) {
+        let Some(m) = r.mesh_ids.get(&e.model).map(|i| &r.meshes[*i as usize]) else { return };
+        let s = e.scale.abs().max_element();
+        let d = e.pos.distance(g.pos);
+        if !e.visible || e.far > 0.0 && d > e.far * 1.2 {
+            return;
+        }
+        let snow = e.snow > 0.0 || e.snow < 0.0 && w.scene.env.snow_cover > 0.0;
+        let reach: Arc<Reach> = m.reach.clone();
+        // Weit weg genügt eine Schätzung für das ganze Ding
+        let far = d - (m.radius + m.center.length()) * s;
+        let whole = e.char.is_some() || far > 60.0;
+        let eye = (e.rot.inverse() * (g.pos - e.pos)) / e.scale;
+        let mut done = 0u64;
+        for spot in &reach.spots {
+            let k = spot.material as usize;
+            if whole && k < 64 && done >> k & 1 == 1 {
+                continue;
+            }
+            done |= 1u64.checked_shl(k as u32).unwrap_or(0);
+            let near = if whole { far } else { ((eye - eye.clamp(spot.min, spot.max)) * e.scale).length() }.max(NEAR);
+            let name = &m.material_names[k];
+            let name = e.paint.as_ref().and_then(|p| p.get(name)).unwrap_or(name);
+            self.surface(name, reach.uv[k] * UV_SPREAD * s, s, near, g, snow);
+        }
+    }
+    /// Fläche mit diesem Material in der Entfernung `near`. `uv`: Meter je Einheit UV, `s`: Größe des Dings
+    fn surface(&mut self, name: &str, uv: f32, s: f32, near: f32, g: &Gaze, snow: bool) {
+        let Some(l) = self.looks.get(name) else { return };
+        let px = g.density / near;
+        for u in &l.uses {
+            let metres = if u.uv { u.metres * uv } else { u.metres * s };
+            let v = &mut self.seen[u.set as usize];
+            *v = v.max(px * metres);
+        }
+        let moss = l.moss.then_some(MOSS);
+        for (n, near_m, turn, far_m) in SNOW.into_iter().filter(|_| snow).chain(moss) {
+            let v = &mut self.seen[self.ids[n] as usize];
+            *v = v.max(px * near_m).max(g.density / near.max(turn) * far_m);
+        }
+    }
+}
+/// Kante der Stufe, die für so viele sichtbare Punkte reicht
+pub fn level(px: f32) -> u32 {
+    (px.min(32768.0).ceil() as u32).next_power_of_two().max(LEAST)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn level_never_falls_short() {
+        for px in [1.0, 256.0, 257.0, 1024.0, 1500.0, 1e9] {
+            assert!(level(px) as f32 >= px.min(32768.0) && level(px) >= LEAST);
+        }
+        assert_eq!((level(1024.0), level(1025.0)), (1024, 2048));
+    }
+}

@@ -1,13 +1,14 @@
 //! Der Renderer von außen: anlegen, ein Bild rendern, es auslesen.
 use crate::{
     View,
-    frame::{Last, Passes, Targets, inner},
+    frame::{Inner, Last, Passes, Targets, inner},
     res::Resources,
 };
 use anyhow::{Context, Result};
+use glam::{Mat4, Vec3};
 use serde::{Deserialize, Serialize};
 use skald_gpu::{Cmd, Gpu, Image, ImageDesc, Pipelines, Swapchain, Use, gpu_location_readback, vk};
-use std::{collections::HashMap, path::Path, sync::Arc};
+use std::{collections::HashMap, path::Path, sync::Arc, thread::JoinHandle};
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -33,6 +34,8 @@ pub struct Renderer {
     pub quality: Quality,
     pub(crate) passes: Passes,
     pub(crate) t: Option<Targets>,
+    /// Bilder für eine andere Renderauflösung, die gerade entstehen
+    coming: Option<JoinHandle<Result<Inner>>>,
     /// Spuren im Schnee beim nächsten Bild vergessen
     pub trail_fresh: bool,
     pub blue_noise: u32,
@@ -41,6 +44,8 @@ pub struct Renderer {
     pub fire_tex: (u32, u32),
     _noise: Image,
     pub(crate) last: Last,
+    /// Summe der Verschiebungen seit dem letzten Schnitt, siehe [`Self::shift`]
+    pub(crate) origin: Vec3,
     /// Nummer des Bildes
     pub(crate) n: u64,
     pub stats_tris: u32,
@@ -61,12 +66,14 @@ impl Renderer {
             res: Resources::new(gpu),
             quality: Default::default(),
             t: None,
+            coming: None,
             trail_fresh: true,
             _noise: noise(gpu)?,
             blue_noise: 0,
             font: 0,
             fire_tex: (0, 0),
             last: Last::default(),
+            origin: Vec3::ZERO,
             n: 0,
             stats_tris: 0,
             stats_clusters: 0,
@@ -81,7 +88,7 @@ impl Renderer {
     pub fn render(&mut self, v: &View, out: [u32; 2], swap: Option<&Swapchain>) -> Result<bool> {
         self.res.commit()?;
         self.passes.water.prepare(&self.gpu, &v.water)?;
-        self.resize(out, self.passes.water.is_wet())?;
+        self.resize(out, self.passes.water.is_wet(), swap.is_some())?;
         let mut cmd = self.gpu.begin()?;
         let image = match swap {
             Some(s) => match s.acquire(&cmd)? {
@@ -102,6 +109,22 @@ impl Renderer {
         Ok(r)
     }
 
+    /// Die Welt liegt ab jetzt um `by` verschoben. Alles, was sich der Renderer über Orte gemerkt hat, zieht mit um:
+    /// Das nächste Bild schließt ohne Schnitt an.
+    pub fn shift(&mut self, by: Vec3) {
+        self.last.vp *= Mat4::from_translation(-by);
+        self.last.inv = Mat4::from_translation(by) * self.last.inv;
+        self.last.cam += by;
+        self.origin += by;
+        self.passes.shift(by);
+        self.res.shift_skinned(by);
+    }
+    /// Neue Szene mit einem Schnitt
+    pub fn restart(&mut self) {
+        self.origin = Vec3::ZERO;
+        self.trail_fresh = true;
+    }
+
     /// Fertiges Bild in das Fenster kopieren.
     fn show(&self, cmd: &Cmd, img: &Image) -> Result<()> {
         cmd.discard(img);
@@ -111,15 +134,35 @@ impl Renderer {
     }
 
     /// Zwischenbilder an Ausgabe, Renderauflösung und Wasser anpassen.
-    fn resize(&mut self, out: [u32; 2], wet: bool) -> Result<()> {
+    /// `live`: Das Spiel läuft, eine neue Renderauflösung darf ein paar Bilder später kommen, statt dieses aufzuhalten.
+    fn resize(&mut self, out: [u32; 2], wet: bool, live: bool) -> Result<()> {
         let res = inner(out, self.quality.scale);
-        if self.t.as_ref().is_some_and(|t| t.fits(res, out, wet)) {
+        let Some(t) = self.t.as_mut().filter(|t| t.suits(out, wet)) else {
+            self.gpu.wait_idle();
+            self.t.take().into_iter().for_each(|t| t.free(&self.gpu));
+            self.reset_next = 1;
+            self.t = Some(Targets::new(&self.gpu, res, out, wet)?);
+            return Ok(());
+        };
+        if let Some(job) = self.coming.take_if(|j| !live || j.is_finished()) {
+            let new = job.join().map_err(|_| anyhow::anyhow!("changing the resolution crashed"))??;
+            if new.res == res && new.water.is_some() == wet {
+                t.swap(&self.gpu, new);
+                self.reset_next = if self.reset_next == 1 { 1 } else { 2 };
+            } else {
+                new.free(&self.gpu);
+            }
+        }
+        if t.res == res || self.coming.is_some() {
             return Ok(());
         }
-        self.gpu.wait_idle();
-        let keep = self.t.take().and_then(|t| t.free(&self.gpu, out));
-        self.reset_next = if keep.is_some() && self.reset_next != 1 { 2 } else { 1 };
-        self.t = Some(Targets::new(&self.gpu, res, out, wet, keep)?);
+        if live {
+            let gpu = self.gpu.clone();
+            self.coming = Some(std::thread::spawn(move || Inner::new(&gpu, res, wet)));
+        } else {
+            t.swap(&self.gpu, Inner::new(&self.gpu, res, wet)?);
+            self.reset_next = if self.reset_next == 1 { 1 } else { 2 };
+        }
         Ok(())
     }
 

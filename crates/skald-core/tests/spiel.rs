@@ -187,3 +187,40 @@ fn combat_reports_real_damage() {
     assert_eq!(g.eval("return los()").unwrap(), "25 75");
     assert!(matches!(&g.world.borrow().audio[..], [AudioCmd::Play { name, .. }] if name == "klirr"));
 }
+
+#[test]
+fn a_seam_brings_the_hero_along() {
+    let hero = "[[entity]]\nname = \"held\"\ncharacter = \"wurm\"\npos = [0, 0, 0]\n";
+    let a = game(
+        "naht",
+        &[
+            ("characters/wurm.toml", WURM),
+            ("scenes/s.toml", hero),
+            ("scenes/t.toml", hero),
+            ("scripts/s.luau", "function start() world:prepare('t') end"),
+            ("scripts/t.luau", "function start() kam = world.arrival end"),
+        ],
+    );
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    run(&mut g, &a, 3);
+    assert_eq!(g.preparing(), Some("t"));
+    let code = "local h = world:find('held'); h.pos = v3(4, 1, -2); cam.pos = v3(1, 2, 3); store.gold = 5
+        world:find('held').yaw = 30; world:load('t', { shift = v3(-8, 5, 0.25), carry = { 'held' }, data = { x = 7 } })";
+    g.eval(code).unwrap();
+    run(&mut g, &a, 1);
+    let w = g.world.borrow();
+    assert_eq!((&w.scene_name[..], w.cut), ("t", false));
+    let e = w.get(w.find("held").unwrap()).unwrap();
+    let c = e.char.as_ref().unwrap();
+    assert!((e.pos.x + 4.0).abs() < 1e-4 && (e.pos.z + 1.75).abs() < 1e-4 && c.yaw == 30.0, "{}", e.pos);
+    assert!((c.anim.global[0].1 - e.pos).length() < 1.5, "the bones stay behind: {}", c.anim.global[0].1);
+    assert_eq!(w.cam.pos.to_array(), [-7.0, 7.0, 3.25]);
+    assert!(w.lead > 0.0 && w.moved.is_some());
+    drop(w);
+    assert_eq!(g.eval("return kam.x, store.gold").unwrap(), "7 5");
+    // Was es drüben nicht gibt, ist ein Fehler mit Namen
+    g.eval("world:load('s', { shift = v3(), carry = { 'niemand' } })").unwrap();
+    let e = g.tick(&a, frame(), [1920, 1080]).unwrap_err();
+    assert!(format!("{e:#}").contains("nothing called 'niemand'"), "{e:#}");
+    assert!(g.eval("world:load('s', { shift = v3(0.1, 0, 0) })").unwrap_err().to_string().contains("multiple of 0.25"));
+}

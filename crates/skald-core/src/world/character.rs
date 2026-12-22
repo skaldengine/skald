@@ -122,6 +122,18 @@ pub struct Char {
     pub hurt: Vec<(usize, usize, f32)>,
 }
 
+impl Char {
+    /// Nach einem nahtlosen Szenenwechsel: alles Gemerkte an den neuen Ort. Nummern anderer Dinge gelten dort nicht mehr.
+    pub(super) fn shift(&mut self, by: Vec3) {
+        self.anim.shift(by);
+        self.attack = None;
+        self.look = match self.look {
+            Look::At(p) => Look::At(p + by),
+            _ => Look::None,
+        };
+    }
+}
+
 /// Geladene Figur: Beschreibung, Animationen, Skelett
 #[derive(Clone)]
 pub(super) struct Kind {

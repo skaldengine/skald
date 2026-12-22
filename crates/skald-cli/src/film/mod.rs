@@ -72,8 +72,7 @@ impl Target {
 
 pub fn run(root: &Path, game: &str, validate: bool, s: &Film) -> Result<()> {
     // Ohne --scene beginnt der Film dort, wo der Testspieler anfangen will
-    let bot = s.bot.as_ref().map(|b| root.join(format!("games/{game}/bots/{b}.luau")));
-    let start = bot.and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| crate::tools::test::scene(&t));
+    let start = s.bot.as_ref().and_then(|b| crate::tools::bot_scene(root, game, b));
     let mut e = Engine::headless(root, game, s.scene.as_deref().or(start.as_deref()), s.size, validate)?;
     ensure!((1..=60).contains(&s.fps) && 60 % s.fps == 0, "--fps {} does not work: 60 must be divisible by it", s.fps);
     ensure!(s.to > s.from, "--to must be later than --from");

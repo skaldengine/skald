@@ -24,6 +24,15 @@ impl Assets {
         models.iter().for_each(|m| r.res.drop_mesh(m));
     }
 
+    /// Was vor allem anderen da sein muss: Tabellen, Himmel, Materialien und die Maße aller Modelle. Netze und Texturen
+    /// kommen danach, vom Hintergrund aus.
+    pub fn upload_basics(&mut self, r: &mut Renderer, models: &BTreeSet<String>) -> Result<()> {
+        self.load_infos(models)?;
+        self.upload_tables(r)?;
+        self.upload_skies(r)?;
+        r.res.partial = true;
+        r.res.set_materials(&self.materials()?)
+    }
     /// Alles Genannte laden: Netze, Materialien, Texturen, Schrift, Feuer.
     pub fn upload(&mut self, r: &mut Renderer, need: &Needs) -> Result<()> {
         self.upload_tables(r)?;

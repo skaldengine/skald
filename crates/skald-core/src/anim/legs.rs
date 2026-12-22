@@ -23,6 +23,10 @@ impl Step {
     fn at(pos: Vec3, yaw: f32) -> Self {
         Self { pos, yaw, from: pos, from_yaw: yaw, t: 1.0, lift: 0.0 }
     }
+    pub fn shift(&mut self, by: Vec3) {
+        self.pos += by;
+        self.from += by;
+    }
     /// Schritt fortsetzen. `true`, wenn er in diesem Bild endet.
     fn advance(&mut self, want: Vec3, want_yaw: f32, dt: f32, u: f32) -> bool {
         self.t = (self.t + dt / (0.20 + 0.05 * u)).min(1.0);

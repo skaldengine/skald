@@ -10,8 +10,9 @@ impl Dev {
     pub(super) fn world(&mut self, s: &mut Session) -> Result<()> {
         s.e.a.info = s.e.a.toml("game.toml")?;
         let scene = s.e.game.world.borrow().scene_name.clone();
-        let need = s.e.a.needs(Some(&scene))?;
-        s.e.a.upload(&mut s.e.r, &need)?;
+        let models = s.e.a.all_models()?;
+        s.e.a.upload_basics(&mut s.e.r, &models)?;
+        s.e.use_materials(&self.mats)?;
         let n = s.e.game.replay.frames.len();
         let g = match s.e.game.resimulate(&s.e.a, n, Duration::from_secs(5)) {
             Ok(g) => g,

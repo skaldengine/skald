@@ -20,7 +20,7 @@ Layer snow_layer(uint base, uint norm, uint orm, float tile) {
 void snow_cover(inout Work w, VOut v, float schroff) {
     float cover = w.i->snow * w.m.snow_scale;
     if (cover > 0 && (w.m.flags & M_NO_SNOW) == 0) {
-        float3 sp = w.i->skinned != nullptr ? v.local : v.world;
+        float3 sp = w.i->skinned != nullptr ? v.local : v.place;
         float2 p = sp.xz;
         float up = lerp(w.n.y, w.s.n.y, .35) + (w.s.height - .5) * -.25 + (fbm3(sp * 5, 3) - .5) * .55
             + (v.color.r - 1) * .4 - schroff;

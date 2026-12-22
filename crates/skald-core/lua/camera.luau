@@ -3,6 +3,18 @@ local C = { yaw = 0, pitch = 12, dist = 4.2, height = 1.45, side = 0.35, fov = 5
 C.pos, C.target = cam.pos, cam.target
 local from = nil
 
+-- Nahtlos aus einer anderen Szene gekommen: genau dort weitermachen, wo die Kamera gerade steht
+if world.arrival then
+    local back = cam.pos - cam.target
+    local far = vector.magnitude(back)
+    if far > 0.01 then
+        back = back / far
+        C.yaw, C.pitch = yaw_to(v3(), -back), math.deg(math.asin(clamp(back.y, -1, 1)))
+        C.smooth, C.now = cam.target + back * 3, math.max(far - 3, 0.6)
+        C.fov = cam.fov
+    end
+end
+
 -- Von der jetzigen Ansicht in `s` Sekunden weich in die Verfolgung übergehen
 function C.take_over(s)
     from = { pos = cam.pos, target = cam.target, fov = cam.fov, roll = cam.roll, t = 0, s = s or 1.2 }

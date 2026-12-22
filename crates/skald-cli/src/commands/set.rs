@@ -70,8 +70,7 @@ fn material(d: &mut Dev, s: &mut Session, key: &str, name: &str, path: &[&str], 
     let old = dig(&mut j, path, new, key)?;
     if set {
         m.1 = serde_json::from_value(j).with_context(|| key.to_string())?;
-        s.e.r.res.set_materials(&mats)?;
-        s.e.r.res.commit()?;
+        s.e.use_materials(&mats)?;
         d.mats = mats;
     }
     Ok(old)

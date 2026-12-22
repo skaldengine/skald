@@ -16,6 +16,11 @@ struct Hit {
     float rough, metal, t;
     bool sky;
 };
+/// Zweite und dritte Lage: ihre Farbe in 16 × 16 Punkten
+float3 blurred(Layer l, float2 uv) {
+    let level = tex_level(l.base, 16);
+    return T2[NonUniformResourceIndex(l.base)].SampleLevel(S_REPEAT, uv * l.tile, level).rgb * l.tint.rgb;
+}
 Hit trace(Frame* f, float3 o, float3 d, float tmax, float cone) {
     Hit h = {};
     h.sky = true;
@@ -50,21 +55,19 @@ Hit trace(Frame* f, float3 o, float3 d, float tmax, float cone) {
     // Eine Texturprobe in grober Stufe genügt für Spiegelbild und Farbabgabe
     float3 an = abs(unpack_n(a.normal));
     float2 uv = (mt.flags & M_UV_A) != 0 ? a.uv * w.x + b.uv * w.y + c.uv * w.z
-        : (mt.flags & M_TERRAIN) != 0    ? h.pos.xz
+        : (mt.flags & M_TERRAIN) != 0    ? h.pos.xz - f->origin.xz
         : an.x > an.y && an.x > an.z     ? lp.yz
         : an.y > an.z                    ? lp.zx
                                          : lp.xy;
-    float lod = clamp(log2(max(h.t * cone * mt.a.tile * 2048, 1)), 0, 9);
+    float lod = clamp(log2(max(h.t * cone * mt.a.tile * tex_size(mt.a.base), 1)), 0, 9);
     h.albedo = T2[NonUniformResourceIndex(mt.a.base)].SampleLevel(S_REPEAT, uv * mt.a.tile, lod).rgb * mt.a.tint.rgb;
     h.rough = mt.mean_rough;
     h.metal = mt.mean_metal;
     if ((mt.flags & M_LAYER_B) != 0)
-        h.albedo = lerp(h.albedo,
-            T2[NonUniformResourceIndex(mt.b.base)].SampleLevel(S_REPEAT, uv * mt.b.tile, 7).rgb * mt.b.tint.rgb,
+        h.albedo = lerp(h.albedo, blurred(mt.b, uv),
             (mt.flags & M_TERRAIN) != 0 ? vc.g : vc.a);
     if (mt.c.tile > 0 && (mt.flags & M_TERRAIN) != 0)
-        h.albedo = lerp(h.albedo,
-            T2[NonUniformResourceIndex(mt.c.base)].SampleLevel(S_REPEAT, uv * mt.c.tile, 7).rgb * mt.c.tint.rgb,
+        h.albedo = lerp(h.albedo, blurred(mt.c, uv),
             smoothstep(.86, .60, h.n.y) * .8);
     h.albedo *= vc.r * lerp(float3(1), i->tint.rgb, i->tint.a);
     if ((mt.flags & (M_NO_SNOW | M_TERRAIN)) == 0)

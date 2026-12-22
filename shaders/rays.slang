@@ -11,7 +11,8 @@ bool solid_at(Frame* f, uint id, uint prim, float2 bc) {
     if ((mt->flags & M_CUT) == 0) return true;
     float2 uv = m->verts[m->rt_idx[pr * 3]].uv * (1 - bc.x - bc.y) + m->verts[m->rt_idx[pr * 3 + 1]].uv * bc.x
         + m->verts[m->rt_idx[pr * 3 + 2]].uv * bc.y;
-    return T2[NonUniformResourceIndex(mt->a.base)].SampleLevel(S_REPEAT, uv * mt->a.tile, 2).a > .5;
+    let level = tex_level(mt->a.base, 512);
+    return T2[NonUniformResourceIndex(mt->a.base)].SampleLevel(S_REPEAT, uv * mt->a.tile, level).a > .5;
 }
 
 /// Strahl zu Ende führen: Löcher zwischen Blättern zählen nicht als Treffer

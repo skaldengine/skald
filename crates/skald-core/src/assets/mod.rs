@@ -27,6 +27,7 @@ use std::{
 /// Dreiecke der Oberfläche eines Modells
 type Surface = Arc<Vec<[Vec3; 3]>>;
 
+#[derive(Clone)]
 pub struct Assets {
     pub root: PathBuf,
     pub game: PathBuf,
@@ -37,7 +38,7 @@ pub struct Assets {
     pub height: Option<Arc<Height>>,
     pub font: Font,
     /// Grobe Dreiecke von Modellen, auf denen etwas wächst
-    surfaces: Mutex<HashMap<String, (String, Surface)>>,
+    surfaces: Arc<Mutex<HashMap<String, (String, Surface)>>>,
 }
 
 /// `game.toml` lesen. Fehlt sie, nennt die Meldung die vorhandenen Spiele.

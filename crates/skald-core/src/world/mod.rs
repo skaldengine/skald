@@ -7,12 +7,14 @@ mod event;
 mod instances;
 mod lights;
 mod query;
+mod seam;
 mod spawn;
 mod view;
 
 pub use character::{Attack, Char, CharDesc, Look, WeaponDesc};
 pub use entity::{Attach, AttachTo, Body, Entity};
 pub use event::{AudioCmd, Event};
+pub use seam::{Goto, Moved, Seam};
 
 use crate::{assets::Height, fx::Fx, input::Input, phys::Phys, scene::Rng, scene::SceneDesc, ui::Ui};
 use character::Kind;
@@ -48,7 +50,15 @@ pub struct World {
     pub time_scale: f32,
     pub hitstop: f32,
     /// Szenenwechsel, den ein Skript angefordert hat
-    pub goto: Option<String>,
+    pub goto: Option<Goto>,
+    /// Diese Szene soll schon einmal vorbereitet werden
+    pub prepare: Option<String>,
+    /// Mitgebrachtes nach einem nahtlosen Wechsel, `world.arrival` im Skript
+    pub arrival: Option<serde_json::Value>,
+    /// Nahtlos gewechselt, der Renderer weiß es noch nicht
+    pub moved: Option<Moved>,
+    /// Was die Uhr für Wind, Wolken und Wellen der Spielzeit dieser Szene voraus ist
+    pub lead: f32,
     pub quit: bool,
     pub store: serde_json::Map<String, serde_json::Value>,
     pub store_dirty: bool,
@@ -70,6 +80,10 @@ impl World {
     /// Wassertiefe über dem Boden, 0 = trocken
     pub fn depth(&self, x: f32, z: f32) -> f32 {
         self.water.at(x, z).map_or(0.0, |w| (w.y - self.ground(x, z)).max(0.0))
+    }
+    /// Uhr für alles, was über einen nahtlosen Szenenwechsel hinweg gleichmäßig weiterläuft
+    pub fn clock(&self) -> f32 {
+        self.time + self.lead
     }
     pub fn new_id(&mut self) -> u32 {
         self.next += 1;

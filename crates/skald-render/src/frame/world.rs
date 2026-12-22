@@ -40,7 +40,7 @@ impl World {
             .filter(|(_, p)| p.build)
             .map(|(&s, p)| {
                 let k = &res.skinned[s as usize];
-                let blas = if p.near { k.near.as_ref().unwrap() } else { &k.far };
+                let blas = if p.near { k.near.as_ref() } else { k.far.as_ref() }.unwrap();
                 let full = k.fresh || !k.built[p.near as usize] || (n as usize + s as usize * 3) % 8 == 0;
                 (blas, res.skin_geo(k.mesh, !p.near, p.at), full)
             })
@@ -73,7 +73,7 @@ impl Scene<'_> {
         let blas = match i.skinned {
             Some(s) => {
                 let k = &res.skinned[s as usize];
-                if self.skins[&s].near { k.near.as_ref()?.addr } else { k.far.addr }
+                if self.skins[&s].near { k.near.as_ref()?.addr } else { k.far.as_ref()?.addr }
             }
             None => m.blas.as_ref()?.addr,
         };

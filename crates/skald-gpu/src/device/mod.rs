@@ -7,6 +7,7 @@ mod frames;
 mod garbage;
 mod image;
 mod instance;
+mod loader;
 mod memory;
 mod upload;
 mod usage;
@@ -17,13 +18,17 @@ pub use frames::{FRAMES, FrameData};
 pub(crate) use garbage::Garbage;
 pub use image::{Image, ImageDesc};
 pub use instance::Messages;
+pub use loader::Loader;
 pub use usage::Use;
 
 use anyhow::Result;
 use ash::{ext, khr, vk};
 use bindless::{Bindless, Slots};
 use card::Card;
-use gpu_allocator::vulkan::{Allocator, AllocatorCreateDesc};
+use gpu_allocator::{
+    AllocationSizes,
+    vulkan::{Allocator, AllocatorCreateDesc},
+};
 use parking_lot::Mutex;
 use std::{
     ffi::CString,
@@ -57,6 +62,8 @@ pub struct Gpu {
     pub(crate) ring_pos: AtomicU64,
     /// Zeiten des zuletzt fertigen Frames in Millisekunden.
     pub timings: Mutex<Vec<(String, f32)>>,
+    /// So lange hat das letzte Bild auf Karte und Bildschirm gewartet (µs)
+    pub waited: AtomicU64,
     imm_pool: Mutex<vk::CommandPool>,
     mem_budget: bool,
 }
@@ -75,7 +82,8 @@ impl Gpu {
             physical_device: card.phys,
             debug_settings: Default::default(),
             buffer_device_address: true,
-            allocation_sizes: Default::default(),
+            // Kleinere Blöcke: Weniger liegt brach, und einer lässt sich ohne Ruck anlegen und freigeben
+            allocation_sizes: AllocationSizes::new(64 << 20, 64 << 20),
         })?;
         let all = Bindless::new(&dev)?;
         all.samplers(&dev)?;
@@ -105,6 +113,7 @@ impl Gpu {
             garbage: Mutex::new(vec![]),
             ring_pos: AtomicU64::new(0),
             timings: Mutex::new(vec![]),
+            waited: AtomicU64::new(0),
             mem_budget: card.mem_budget,
             dev,
         };

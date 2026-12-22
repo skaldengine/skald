@@ -69,6 +69,11 @@ impl Fx {
         self.emit(dt);
         self.p.retain_mut(|p| p.step(dt, wind, ground, see));
     }
+    /// Was in der alten Szene noch flog, fliegt in der neuen um `by` verschoben weiter.
+    pub fn inherit(&mut self, old: &mut Fx, by: Vec3) {
+        self.p.append(&mut old.p);
+        self.p.iter_mut().for_each(|p| p.shift(by));
+    }
     /// Lichter der Effekte: Ort, Farbe, Stärke, Reichweite
     pub fn lights(&self) -> Vec<Glow> {
         let mut v = vec![];

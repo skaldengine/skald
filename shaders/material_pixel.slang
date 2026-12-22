@@ -6,6 +6,7 @@
 struct VOut {
     float2 pixel;
     float3 world, dwx, dwy; // Ort und sein Zuwachs je Pixel
+    float3 place; // Ort für Texturen und Rauschen, siehe Frame.origin
     float3 local, dlx, dly; // dasselbe im Modell
     float2 uv, dux, duy;
     float3 geo, normal;
