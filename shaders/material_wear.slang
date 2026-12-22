@@ -1,0 +1,50 @@
+// Spuren des Gebrauchs: Knitterfalten im Stoff, Schmutz, Wasserläufe und blank geriebene Kanten.
+#pragma once
+#include "material_pixel.slang"
+#include "math.slang"
+#include "noise.slang"
+
+/// Ein Grat des Faltenmusters, grob und fein
+float crease(float3 q) { return abs(vnoise(q) - .5) * 1.4 + abs(vnoise(q * 2.3 + 9) - .5) * .55; }
+
+/// Knitterfalten: flach verlaufende Grate, an Bund und Beugen dichter
+void folds(inout Work w, VOut v) {
+    float3 q = v.local * float3(1, .62, 1) * 7.5;
+    q += (vnoise(q * .5) - .5) * 2.4;
+    float e = .09;
+    float k0 = crease(q);
+    float3 g = float3(crease(q + float3(e, 0, 0)), crease(q + float3(0, e, 0)), crease(q + float3(0, 0, e))) - k0;
+    g /= e;
+    float str = w.m.folds * .55 * smoothstep(26, 12, w.dist);
+    float3 rn = normalize(v.rest);
+    g -= rn * dot(g, rn);
+    if (w.i->skinned != nullptr) {
+        float3 rt = normalize(v.rest_t - rn * dot(rn, v.rest_t)), rb = cross(rn, rt);
+        g = w.t * dot(g, rt) + w.b * v.tangent.w * dot(g, rb);
+    } else
+        g = float3(dot(w.i->m0.xyz, g), dot(w.i->m1.xyz, g), dot(w.i->m2.xyz, g));
+    w.s.n = normalize(w.s.n - g * str);
+    w.s.ao *= lerp(1, saturate(.45 + k0 * 1.5), str);
+    w.s.base *= lerp(1, .62 + k0 * .95, str);
+    // Verblichen, geflickt, unten nass und schmutzig
+    float fl = fbm3(v.local * 3.1 + 40, 4);
+    w.s.base *= lerp(float3(.70, .68, .66), float3(1.16, 1.14, 1.10), fl);
+    if (w.i->skinned != nullptr) {
+        float hem = smoothstep(.62, .12, v.local.y + (fl - .5) * .5);
+        w.s.base = lerp(w.s.base, w.s.base * float3(.38, .34, .30), hem * .8);
+        w.s.rough = lerp(w.s.rough, .55, hem * .5);
+    }
+}
+
+/// Dreck in den Winkeln, Wasserläufe unter dem Schnee, blank geriebene Kanten, Flecken
+void wear(inout Work w, VOut v) {
+    float w1 = fbm3(v.local * 1.9 + 11, 4), w2 = fbm3(v.local * 8.5 + 3, 3);
+    float dirt = saturate((1 - v.color.r) * 1.7 + (w1 - .54) * 1.7) * w.m.wear;
+    float edge = saturate((v.color.b - .66) * 2.6 + (w2 - .5) * .5) * w.m.wear;
+    float run = smoothstep(.50, .72, fbm3(v.local * float3(7, .55, 7), 3) + (w1 - .5) * .3)
+        * smoothstep(.5, .2, abs(w.n.y)) * w.m.wear;
+    w.s.base *= lerp(float3(1), float3(.42, .37, .32), dirt * .85);
+    w.s.base *= lerp(1, .58, run * .8);
+    w.s.base = lerp(w.s.base, w.s.base * 1.45 + .012, edge * .7);
+    w.s.rough = saturate(w.s.rough + dirt * .16 - run * .30 - edge * .08 + (w2 - .5) * .22 * w.m.wear);
+}

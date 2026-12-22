@@ -1,0 +1,104 @@
+// Je Bildpunkt genau einmal das Material ausrechnen, aus der Nummer des Dreiecks.
+#pragma once
+#include "geometry_corner.slang"
+#include "material.slang"
+
+/// Material einmal je Pixel: Das Dreieck steht im Bild, seine Ecken werden hier noch einmal ausgerechnet
+[shader("compute")] [numthreads(8, 8, 1)]
+void resolve(uint3 id: SV_DispatchThreadID) {
+    if (any(id.xy >= pc.size)) return;
+    uint n = TU[pc.vis].Load(int3(id.xy, 0));
+    // Einzeln, nicht als Schleife: Mit laufendem Index in den Push-Konstanten schreibt der Treiber von Intel in
+    // fremde Bilder
+    if (n == 0) {
+        RW[pc.dst[0]][id.xy] = 0;
+        RW[pc.dst[1]][id.xy] = 0;
+        RW[pc.dst[2]][id.xy] = 0;
+        RW[pc.dst[3]][id.xy] = 0;
+        RW[pc.dst[4]][id.xy] = 0;
+        return;
+    }
+    Frame* f = pc.f;
+    uint2 c = pc.visible[(n - 1) >> 7];
+    Instance* i = f->instances + c.x;
+    Mesh* m = f->meshes + i->mesh;
+    Cluster* cl = m->clusters + c.y;
+    uint w = m->ctris[cl->tri_off + (n - 1 & 127)];
+    uint3 vi = uint3(m->cverts[cl->vert_off + (w & 255)], m->cverts[cl->vert_off + (w >> 8 & 255)],
+        m->cverts[cl->vert_off + (w >> 16 & 255)]);
+    Vertex* a = m->verts + vi.x;
+    Vertex* b = m->verts + vi.y;
+    Vertex* d = m->verts + vi.z;
+    float3 p0, p1, p2, q0, q1, q2;
+    corner(f, i, a, vi.x, f->time, p0, q0);
+    corner(f, i, b, vi.y, f->time, p1, q1);
+    corner(f, i, d, vi.z, f->time, p2, q2);
+    // Sehstrahl gegen die Ebene des Dreiecks, dazu sein Zuwachs je Pixel
+    VOut v;
+    v.pixel = float2(id.xy) + .5;
+    v.ids = uint2(c.x, i->materials[cl->counts >> 16]);
+    float2 uv = v.pixel * f->res_inv;
+    float4 h0 = mul(f->inv_vp, float4(uv * 2 - 1, 1e-3, 1));
+    float iw = 1 / h0.w;
+    float3 d0 = h0.xyz * iw - f->cam;
+    float3 dx = mul(f->inv_vp, float4(2 * f->res_inv.x, 0, 0, 0)).xyz * iw;
+    float3 dy = mul(f->inv_vp, float4(0, 2 * f->res_inv.y, 0, 0)).xyz * iw;
+    float3 e1 = p1 - p0, e2 = p2 - p0, g = cross(e1, e2);
+    float gg = max(dot(g, g), 1e-24), nd = dot(g, d0);
+    nd = abs(nd) < 1e-14 ? 1e-14 : nd;
+    float t = dot(g, p0 - f->cam) / nd;
+    float3 P = d0 * t + f->cam - p0;
+    v.dwx = t * (dx - d0 * (dot(g, dx) / nd));
+    v.dwy = t * (dy - d0 * (dot(g, dy) / nd));
+    float3 g1 = cross(e2, g) / gg, g2 = cross(g, e1) / gg;
+    float b1 = saturate(dot(g1, P)), b2 = saturate(dot(g2, P));
+    if (b1 + b2 > 1) {
+        float s = 1 / (b1 + b2);
+        b1 *= s;
+        b2 *= s;
+    }
+    float b0 = 1 - b1 - b2;
+    float2 bx = float2(dot(g1, v.dwx), dot(g2, v.dwx)), by = float2(dot(g1, v.dwy), dot(g2, v.dwy));
+#define MIX(x, y, z) ((x) * b0 + (y) * b1 + (z) * b2)
+    v.world = p0 + e1 * b1 + e2 * b2;
+    v.shift = MIX(q0 - p0, q1 - p1, q2 - p2);
+    float3 l1 = b->pos - a->pos, l2 = d->pos - a->pos;
+    v.local = a->pos + l1 * b1 + l2 * b2;
+    v.dlx = l1 * bx.x + l2 * bx.y;
+    v.dly = l1 * by.x + l2 * by.y;
+    float2 u1 = b->uv - a->uv, u2 = d->uv - a->uv;
+    v.uv = a->uv + u1 * b1 + u2 * b2;
+    v.dux = u1 * bx.x + u2 * bx.y;
+    v.duy = u1 * by.x + u2 * by.y;
+    v.geo = g / sqrt(gg) * (nd < 0 ? 1 : -1);
+    v.color = MIX(unpack_u8(a->color), unpack_u8(b->color), unpack_u8(d->color));
+    if (f->debug == 7) {
+        uint h = (c.y * 2654435761u) ^ (c.x * 40503u);
+        h ^= h >> 15;
+        h *= 2246822519u;
+        h ^= h >> 13;
+        v.color = float4(unpack_u8(h).rgb, 0);
+    }
+    v.rest = MIX(unpack_n(a->normal), unpack_n(b->normal), unpack_n(d->normal));
+    v.rest_t = MIX(unpack_n(a->tangent & ~1u), unpack_n(b->tangent & ~1u), unpack_n(d->tangent & ~1u));
+    float3 nn = v.rest, tg = v.rest_t;
+    uint hand = a->tangent & 1;
+    if (i->skinned != nullptr) {
+        SkinnedVertex* s = i->skinned;
+        nn = MIX(unpack_n(s[vi.x].normal), unpack_n(s[vi.y].normal), unpack_n(s[vi.z].normal));
+        tg = MIX(unpack_n(s[vi.x].tangent & ~1u), unpack_n(s[vi.y].tangent & ~1u), unpack_n(s[vi.z].tangent & ~1u));
+        hand = s[vi.x].tangent & 1;
+    }
+    v.normal = xform_n(i->m0, i->m1, i->m2, nn);
+    v.tangent =
+        float4(normalize(float3(dot(i->m0.xyz, tg), dot(i->m1.xyz, tg), dot(i->m2.xyz, tg))), hand != 0 ? -1 : 1);
+    GOut o = shade(v);
+    // Speicherbilder kennen kein sRGB: hier von Hand
+    float3 al = o.albedo.rgb;
+    al = select(al <= .0031308, al * 12.92, 1.055 * pow(max(al, 1e-5), 1 / 2.4) - .055);
+    RW[pc.dst[0]][id.xy] = float4(al, o.albedo.a);
+    RW[pc.dst[1]][id.xy] = o.normal;
+    RW[pc.dst[2]][id.xy] = o.material;
+    RW[pc.dst[3]][id.xy] = float4(o.motion, 0, 0);
+    RW[pc.dst[4]][id.xy] = o.emissive;
+}

@@ -1,0 +1,50 @@
+// Was ein Material über seinen Bildpunkt weiß, was es daraus macht, und der Arbeitsstand dazwischen.
+#pragma once
+#include "common.slang"
+
+/// Alles, was ein Material über seinen Pixel wissen muss
+struct VOut {
+    float2 pixel;
+    float3 world, dwx, dwy; // Ort und sein Zuwachs je Pixel
+    float3 local, dlx, dly; // dasselbe im Modell
+    float2 uv, dux, duy;
+    float3 geo, normal;
+    float4 tangent;
+    float4 color;
+    float3 shift; // Weg seit dem letzten Bild
+    float3 rest, rest_t; // Normale im Ruhezustand: wählt bei Figuren die Projektionsachsen
+    uint2 ids;
+};
+
+/// Oberfläche an einer Stelle: Farbe, Höhe im Relief, Normale, Verdeckung, Rauheit, Metall und freie Maske
+struct Surf {
+    float3 base;
+    float height;
+    float3 n;
+    float ao, rough, metal, mask;
+};
+
+/// Arbeitsstand, den die Schritte eines Materials weiterreichen
+struct Work {
+    Frame* f;
+    Instance* i;
+    Material m;
+    float3 n, t, b; // Fläche: Normale und Tangenten
+    float3 view; // zur Kamera
+    float dist;
+    float bias; // schärfere Texturen beim Hochskalieren
+    float3 wx, wy; // Zuwachs je Pixel für Texturen: Welt, Modell, UV
+    float3 lx, ly;
+    float2 ux, uy;
+    Surf s;
+    float3 emissive;
+    float sparkle, sss, special;
+};
+
+struct GOut {
+    float4 albedo; // rgb, Verdeckung
+    float4 normal; // Oktaeder
+    float4 material; // Rauheit, Metall, Durchscheinen, Sonderform
+    float2 motion;
+    float4 emissive;
+};

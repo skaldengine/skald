@@ -1,0 +1,86 @@
+// Aussehen eines Bildpunkts: Boden, ferne Pflanzen oder Gegenstand, dann Nässe. Ergebnis sind die Bilder für das Licht.
+#pragma once
+#include "geometry_lists.slang"
+#include "material_foliage.slang"
+#include "material_glow.slang"
+#include "material_ground.slang"
+#include "material_moss.slang"
+#include "material_object.slang"
+#include "material_snow.slang"
+#include "material_wear.slang"
+#include "material_wet.slang"
+
+/// Gegenstände, Figuren und Berge: alle Schritte in ihrer Reihenfolge
+void object(inout Work w, VOut v) {
+    object_base(w, v);
+    float schroff = 0;
+    if ((w.m.flags & M_MOUNTAIN) != 0 && w.dist < 900) schroff = mountain(w, v);
+    if ((w.m.flags & M_LAYER_B) != 0 && v.color.a > .004) object_second(w, v);
+    if (w.m.folds > 0 && w.dist < 26) folds(w, v);
+    if (w.m.wear > 0) wear(w, v);
+    if (w.m.moss > 0 && w.dist < 160)
+        grow(w.f, w.s, v.world, w.n, w.wx, w.wy, v.color.r, w.m.moss, w.dist, w.i->snow > .05 ? .75 : .12);
+    w.s.ao *= v.color.r;
+    w.s.base *=
+        lerp(.82, 1.18, v.color.b) * lerp(float3(1), w.i->tint.rgb, w.i->tint.a) * lerp(.92, 1.08, w.i->variation);
+    if ((w.m.flags & M_RUNES) != 0) runes(w, v);
+    if ((w.m.flags & M_EMBER) != 0) ember(w, v);
+    w.emissive += w.m.emissive * w.i->glow * (w.m.glow_mask < 0 ? sq(v.color.b) : lerp(1, w.s.mask, w.m.glow_mask));
+    snow_cover(w, v, schroff);
+    if ((w.m.flags & M_CLOTH) != 0) w.special = 1;
+    if ((w.m.flags & M_GEM) != 0) gem(w, v);
+}
+
+/// Ein Bildpunkt, von der Fläche bis zu den Bildern für das Licht
+GOut shade(VOut v) {
+    Frame* f = pc.f;
+    Work w;
+    w.f = f;
+    w.i = f->instances + v.ids.x;
+    w.m = f->materials[v.ids.y];
+    float3 ng = v.geo;
+    w.n = normalize(v.normal);
+    w.view = f->cam - v.world;
+    w.dist = length(w.view);
+    w.view /= w.dist;
+    if (dot(ng, w.view) < 0) ng = -ng;
+    // Blattkarten haben gemittelte Normalen, die nicht zur Drehrichtung passen müssen
+    if ((w.m.flags & M_TWO_SIDED) != 0 && dot(w.n, v.geo) < 0) w.n = -w.n;
+    w.bias = exp2(f->mip_bias);
+    w.wx = v.dwx * w.bias;
+    w.wy = v.dwy * w.bias;
+    w.lx = v.dlx * w.bias;
+    w.ly = v.dly * w.bias;
+    w.t = normalize(v.tangent.xyz - w.n * dot(w.n, v.tangent.xyz));
+    w.b = cross(w.n, w.t) * v.tangent.w;
+    w.ux = v.dux * w.bias;
+    w.uy = v.duy * w.bias;
+    w.emissive = 0;
+    w.sparkle = 0;
+    w.sss = w.m.sss;
+    w.special = 0;
+    if ((w.m.flags & M_TERRAIN) != 0)
+        ground(w, v);
+    else if ((w.i->flags & I_WIND) != 0 && w.dist > 22 && (w.m.flags & (M_UV_A | M_LAYER_B)) == 0)
+        foliage_far(w, v);
+    else
+        object(w, v);
+    if (f->water_map != NONE) wet_shore(w, v);
+    wet_falls(w, v);
+    // Normalen dürfen nicht hinter die Fläche zeigen
+    float nv = dot(w.s.n, w.view);
+    if (nv < .02) w.s.n = normalize(w.s.n + w.view * (.02 - nv));
+    if (w.sparkle > 0) w.sparkle *= smoothstep(16, 2, w.dist);
+
+    GOut o;
+    o.albedo = float4(f->debug == 7 ? v.color.rgb : saturate(w.s.base), saturate(w.s.ao));
+    o.normal = float4(oct_enc(w.s.n) * .5 + .5, oct_enc(ng) * .5 + .5);
+    // Sonderform: 0 normal, .25 Stoff, .5–1 Glitzern
+    o.material = float4(clamp(w.s.rough, .035, 1), saturate(w.s.metal), saturate(w.sss),
+        w.sparkle > 0 ? .5 + .5 * saturate(w.sparkle) : w.special * .25);
+    float2 ndc = v.pixel * f->res_inv * 2 - 1;
+    float4 pc0 = mul(f->vp_prev, float4(v.world + v.shift, 1));
+    o.motion = (pc0.xy / pc0.w - (ndc - f->jitter * 2 * f->res_inv)) * .5;
+    o.emissive = float4(w.emissive, 0);
+    return o;
+}
