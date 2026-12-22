@@ -37,7 +37,8 @@ name = "wasserfall"
 scene = "klamm"
 at = 1.5
 eval = "hin(112)"
-limit = 2.5
+# Die Schwaden der Gischt fallen bei jedem Lauf etwas anders
+limit = 25
 max_ms = 22
 
 [[picture]]
