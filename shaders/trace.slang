@@ -52,7 +52,7 @@ Hit trace(Frame* f, float3 o, float3 d, float tmax, float cone) {
     h.albedo = T2[NonUniformResourceIndex(mt.a.base)].SampleLevel(S_REPEAT, uv * mt.a.tile, lod).rgb * mt.a.tint.rgb;
     h.rough = mt.mean_rough; h.metal = mt.mean_metal;
     if ((mt.flags & M_LAYER_B) != 0) h.albedo = lerp(h.albedo, T2[NonUniformResourceIndex(mt.b.base)].SampleLevel(S_REPEAT, uv * mt.b.tile, 7).rgb * mt.b.tint.rgb, (mt.flags & M_TERRAIN) != 0 ? vc.g : vc.a);
-    if (mt.c.tile > 0) h.albedo = lerp(h.albedo, T2[NonUniformResourceIndex(mt.c.base)].SampleLevel(S_REPEAT, uv * mt.c.tile, 7).rgb * mt.c.tint.rgb, smoothstep(.86, .60, h.n.y) * .8);
+    if (mt.c.tile > 0 && (mt.flags & M_TERRAIN) != 0) h.albedo = lerp(h.albedo, T2[NonUniformResourceIndex(mt.c.base)].SampleLevel(S_REPEAT, uv * mt.c.tile, 7).rgb * mt.c.tint.rgb, smoothstep(.86, .60, h.n.y) * .8);
     h.albedo *= vc.r * lerp(float3(1), i->tint.rgb, i->tint.a);
     if ((mt.flags & (M_NO_SNOW | M_TERRAIN)) == 0) h.albedo = lerp(h.albedo, float3(.85, .90, .95), smoothstep(1.02 - i->snow * .85, 1.22 - i->snow * .85, h.n.y));
     h.emissive = mt.emissive * i->glow * (mt.glow_mask < 0 ? sq(vc.b) : 1);

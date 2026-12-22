@@ -21,7 +21,7 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 - Loose bodies collide with the terrain only within about 60 m of the origin.
 - At most 16,384 instances per frame. The rest is not drawn.
 - No glass and no blending. Leaves can be cut out of a texture with [`cutout`](scene-format.md#materials), water is a thing of its own.
-- Water has no volume: it does not fill or run off, and characters wade but do not swim. The camera can go under water, but the light there is simple.
+- Water flows around obstacles, but its level is fixed: it does not fill or run off, and characters wade but do not swim. The camera can go under water, but the light there is simple. The current is computed for rivers within about 20 m of the view, further away it follows the path.
 - No spot lights.
 - In fog, only the sun casts visible shafts.
 

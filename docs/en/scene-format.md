@@ -163,7 +163,11 @@ size = [46, 37]
 | `color` | `[0.035, 0.12, 0.10]` | Colour of deep water |
 | `foam` | 1.0 | Foam at shores, in rapids and falls |
 
-Water reflects and refracts with traced rays, throws moving light on its bed, and wets the ground at its edge. Characters who wade, footsteps and loose bodies make waves, and loose bodies float and drift with the current. Scripts use [`world:water` and `world:ripple`](scripting.md).
+Water reflects and refracts with traced rays, throws moving light on its bed, and wets the ground at its edge. A river finds its own way around whatever stands in it. Within about 20 m of the view the engine computes the current on a grid of 8 cm cells: rays find stones, logs, statues and wading characters, water dams up in front of them, speeds up in the gaps, swirls behind them, and foam and droplets appear where it hits. Moving an entity is enough, there is nothing to bake.
+
+Where a `path` drops by more than 1.5 m, the water becomes a waterfall. It is drawn as a volume that thins out and tears into strands on the way down. Rocks inside the fall split the curtain, spray flies off them, and the rock around it is wet. Put two or three stones at the lip and on ledges of the fall, and a [`[[mist]]`](#mist-spray-and-haze) of density 0.1 to 0.2 at its foot.
+
+Characters who wade, footsteps and loose bodies make waves, and loose bodies float and drift with the current. Scripts use [`world:water` and `world:ripple`](scripting.md).
 
 The waves of a river that ends in a lake look calmest if both have the same height where they meet. A row of stones on each step of a river hides the straight edge.
 
@@ -242,7 +246,7 @@ snow = 0.0
 |---|---|---|
 | `a` | rock | Base layer |
 | `b` | – | Second layer, where the mesh's alpha colour asks for it. On terrain: the ground under the snow, controlled by green. |
-| `c` | – | On terrain: rock that appears by itself on steep slopes, with snow on its ledges. On anything else: fine structure that is added closer than 11 m, so that large scanned models stay sharp. |
+| `c` | – | On terrain: rock that appears by itself on steep slopes, with snow on its ledges. On anything else: fine structure that is added closer than 38 m and a second time, much finer, closer than 9 m, so that large scanned models stay sharp. Only its light and dark and its relief are used, the colour stays that of `a`. Choose a stone with cracks and pits. |
 | `blend` | 3.0 | Sharpness of the edge between `a` and `b`. The edge follows the height of the textures. |
 | `emissive` | `[0, 0, 0]` | Emitted light, multiplied by the entity's `glow` |
 | `glow_mask` | 0 | 1 = glow only where the texture mask allows it, −1 = by the random value in the vertex colours |
@@ -255,7 +259,7 @@ snow = 0.0
 | `grain` | false | Wood grain runs along each beam. Needs a direction in the UVs, which `art/maserung.py` computes. |
 | `wear` | automatic | 0–1: dirt in corners, water streaks, rubbed edges, stains |
 | `folds` | automatic | Wrinkles in cloth, 0 = none |
-| `moss` | 0 | 0–1: moss in joints and on ledges, and lichen on open stone. On terrain it grows on the rock. Visible up to about 160 m. |
+| `moss` | 0 | 0–1: moss in joints and on ledges, and lichen on open stone. On terrain it grows on the rock. Its texture comes with the engine. Visible up to about 160 m. |
 | `special` | `""` | `terrain`, `mountain`, `runes`, `gem` or `ember` |
 
 If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs, have `sss`, are cloth or have a `special`. If `folds` is not set, it is 1 for cloth and 0 otherwise.

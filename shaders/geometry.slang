@@ -294,20 +294,50 @@ Surf mix_surf(Surf a, Surf b, float t) {
 /// Übergang nach Höhe: Schnee füllt zuerst Fugen, Gold bleibt auf Kanten stehen
 float height_blend(float ha, float hb, float t, float sharp) { return saturate((t * 2 - 1 + (hb - ha) * (1 - abs(t * 2 - 1))) * sharp * .5 + .5); }
 
+/// Zweite, feine Struktur über einer gescannten Fläche. Farbe relativ zum Mittel der Textur: Der Scan behält seinen Ton
+void detail(inout Surf s, Layer l, float3 p, float3 n, float3 dx, float3 dy, float dist, float turn) {
+    float3 mean = max(T2[NonUniformResourceIndex(l.base)].SampleLevel(S_REPEAT, float2(.5), 12).rgb * l.tint.rgb, .01); float3 add = 0;
+    float k = smoothstep(38, 14, dist) * .85;
+    if (k > .01) {
+        Surf q = biplanar(l, p, n, dx, dy); add += (q.n - n) * k * 1.9;
+        float3 v = lerp(float3(lum(q.base) / lum(mean)), q.base / mean, .45); s.base *= lerp(float3(1), clamp(pow(v, 1.35), .22, 2.2), k); s.ao *= lerp(1, q.ao, k * .8); s.height = lerp(s.height, q.height, k * .6); s.rough = saturate(s.rough + (q.rough - .75) * .5 * k);
+    }
+    k = smoothstep(9, 2.5, dist);
+    if (k > .01) {
+        // Noch einmal gedreht und viel kleiner: Körner, Risse und Poren bis auf Millimeter
+        l.tile *= 4.7; Surf q = biplanar(l, p + 3.7, n, dx, dy); add += (q.n - n) * k * .9;
+        s.base *= lerp(1, clamp(lum(q.base) / lum(mean), .35, 1.9), k * .75); s.ao *= lerp(1, q.ao, k * .7); s.height = saturate(s.height + (q.height - .5) * .3 * k);
+    }
+    s.n = normalize(s.n + add * turn);
+}
+/// Moospolster aus der mitgelieferten Textur, von weitem durch Polster und Flecken gegliedert
+Surf moss_at(Frame* f, float3 p, float3 n, float3 dx, float3 dy, float dist, float mid) {
+    Layer l; l.base = f->moss_base; l.norm = f->moss_norm; l.orm = f->moss_orm; l.tile = dist + (frac(dot(p, float3(311.7, 173.3, 257.1)) + (f->number % 8) * .618) - .5) * 14 > 19 ? .43 : 1.9; l.tint = 1; // Weit weg größer, sonst sieht man das Muster sich wiederholen
+    l.rough = 1; l.metal = 0; l.bump = 1.2; l.pom = 0;
+    Surf q = biplanar(l, p, n, dx, dy); float e = .035;
+    if (dist < 34) { // Polster: Buckel von Handgröße
+        float3 c = p * 4.1 + (fbm3(p * 1.7, 2) - .5) * 5; float h = fbm3(c, 3); float3 g = float3(fbm3(c + float3(.25, 0, 0), 3), fbm3(c + float3(0, .25, 0), 3), fbm3(c + float3(0, 0, .25), 3)) - h; q.n = normalize(q.n - g * 2.4 * smoothstep(34, 16, dist)); q.ao *= .35 + .85 * h; q.height = saturate(q.height * .75 + h * .3);
+    }
+    float w = vnoise(p * 1.3 + 31), z = fbm3(p * 2.9 + 17, 3);
+    q.base *= lerp(float3(.30, .40, .30), float3(.66, .64, .42), saturate(z * 1.6 - .35)) * (.45 + 1.0 * mid) * lerp(float3(1), float3(1.15, .80, .55), smoothstep(.66, .84, w) * .7) * lerp(1, .25 + 1.5 * q.height * q.height, .75); return q;
+}
 /// Moos sitzt in Fugen und auf Absätzen, Flechten als Krusten auf offenen Flächen
-void grow(inout Surf s, float3 p, float ao, float amount, float dist, float braun) {
+void grow(Frame* f, inout Surf s, float3 p, float3 n, float3 dx, float3 dy, float ao, float amount, float dist, float braun) {
     float big = fbm3(p * .55 + 3, 3), mid = fbm3(p * 5.5 + 9, 3);
     float k = (big - .52) * 3.4 + (1 - ao) * 1.0 + (1 - s.ao) * .6 + (s.n.y - .1) * .55 + (mid - .5) * 1.5 + (amount - .5) * 1.5 - .15;
-    k = height_blend(s.height, .55, saturate(k), 5);
-    if (k > .01) {
-        float fine = dist < 14 ? vnoise(p * 62) : .5;
-        float3 c = lerp(float3(.020, .027, .009), float3(.082, .088, .028), saturate(fine * .55 + mid * .75 - .15));
-        c = lerp(c, float3(.120, .078, .030), smoothstep(.55, .75, vnoise(p * 1.7 + 31)) * braun); // im Winter teils braun
-        s.base = lerp(s.base, c, k * .92); s.rough = lerp(s.rough, .95, k); s.metal *= 1 - k; s.ao *= lerp(1, .55 + .45 * fine, k);
-        if (dist < 14) s.n = normalize(s.n + (float3(vnoise(p * 40), vnoise(p * 40 + 7), vnoise(p * 40 + 13)) - .5) * 1.3 * k);
+    if (k > .02) {
+        Surf q = moss_at(f, p, n, dx, dy, dist, mid); q.base *= lerp(float3(1), float3(1.5, .85, .8), braun * smoothstep(.55, .75, vnoise(p * 1.7 + 31)));
+        // Einzelne Triebe laufen über den Rand hinaus
+        k = height_blend(s.height, q.height, saturate(k), 7);
+        s.base = lerp(s.base, q.base, k * .96); s.rough = lerp(s.rough, q.rough, k); s.metal *= 1 - k; s.ao = lerp(s.ao, q.ao, k); s.n = normalize(lerp(s.n, q.n, k)); s.height = lerp(s.height, q.height, k);
+    } else k = 0;
+    // Flechten: Krusten mit hellem, ausgefranstem Rand, dazu viele kleine Tupfer
+    float fr = dist < 20 ? (vnoise(p * 47) - .5) * .05 + (vnoise(p * 113) - .5) * .03 : 0; float c0 = fbm3(p * 7.5 + 40, 4) + fr, wo = smoothstep(.47, .60, vnoise(p * .8 + 60)), cr = smoothstep(.565, .590, c0) * wo * (1 - k) * saturate(amount * 1.4);
+    float tu = dist < 26 ? smoothstep(.70, .74, vnoise(p * 23 + 5) + fr * 2) * smoothstep(.42, .6, vnoise(p * 1.9 + 21)) * (1 - k) * saturate(amount * 1.4) * smoothstep(26, 12, dist) : 0; cr = max(cr, tu * .8);
+    if (cr > .01) {
+        float w = vnoise(p * 1.1 + 5), korn = dist < 20 ? .72 + .56 * vnoise(p * 85) : 1; float3 c = w > .62 ? float3(.36, .235, .045) : w > .3 ? float3(.33, .35, .29) : float3(.17, .20, .10);
+        s.base = lerp(s.base, c * korn * lerp(1.15, .85, smoothstep(.59, .66, c0)), cr * .78); s.rough = lerp(s.rough, .92, cr); if (dist < 14) s.n = normalize(s.n + (float3(vnoise(p * 70), vnoise(p * 70 + 7), vnoise(p * 70 + 13)) - .5) * .8 * cr);
     }
-    float cr = smoothstep(.565, .605, fbm3(p * 7.5 + 40, 4)) * smoothstep(.47, .60, vnoise(p * .8 + 60)) * (1 - k) * saturate(amount * 1.4);
-    if (cr > .01) { float w = vnoise(p * 1.1 + 5); s.base = lerp(s.base, w > .62 ? float3(.36, .235, .045) : w > .3 ? float3(.33, .35, .29) : float3(.17, .20, .10), cr * .72); s.rough = lerp(s.rough, .9, cr); }
 }
 
 struct GOut {
@@ -390,13 +420,14 @@ GOut fs(VOut v, bool front: SV_IsFrontFace) {
             s = mix_surf(s, q, k); sss *= 1 - k; sparkle *= 1 - k;
             if (v.color.a > 0) { float gl = q.mask * k * v.color.a * (.55 + .45 * sin(f->time * 1.7 + vnoise(float3(p * 9, f->time * .5)) * 9)); emissive += float3(9, 1.9, .16) * gl * i->glow; }
         }
+        // Von oben projiziert zieht sich die Höhe am Hang zu Streifen: dort zählt sie nicht mehr
+        s.height = lerp(s.height, .5, smoothstep(.93, .74, n.y));
         if (!schnee && v.color.b > .02) {
             // Moosteppich: wächst zuerst in den Mulden der Textur
             float mid = fbm3(v.world * 4.3 + 11, 3), k = height_blend(s.height, .52, saturate(v.color.b * 1.15 + (mid - .5) * .8), 4) * m.moss * (1 - smoothstep(.2, .7, v.color.g));
             if (k > .01) {
-                float fine = dist < 16 ? vnoise(v.world * 58) * .6 + vnoise(v.world * 131) * .4 : .5; float3 c = lerp(float3(.026, .040, .010), float3(.105, .135, .032), saturate(fine * .8 + mid * .7 - .25));
-                s.base = lerp(s.base, c, k * .94); s.rough = lerp(s.rough, .95, k); s.ao *= lerp(1, .5 + .5 * fine, k); sss = max(sss, .35 * k); s.height += k * (fine - .3) * .3;
-                if (dist < 16) s.n.xy += (float2(vnoise(v.world * 41), vnoise(v.world * 41 + 7)) - .5) * 1.5 * k;
+                Surf q = moss_at(f, v.world, n, dpx * bias, dpy * bias, dist, mid); float3 mx = normalize(float3(1, 0, 0) - n * n.x), md = q.n - n; k = height_blend(s.height, q.height, saturate(k), 5);
+                s.base = lerp(s.base, q.base * 1.15, k); s.rough = lerp(s.rough, q.rough, k); s.ao = lerp(s.ao, q.ao, k); sss = max(sss, .35 * k); s.height = lerp(s.height, q.height, k); s.n = normalize(lerp(s.n, float3(dot(md, mx), dot(md, cross(mx, n)), max(dot(q.n, n), .1)), k));
             }
         }
         s.n = normalize(s.n);
@@ -407,9 +438,11 @@ GOut fs(VOut v, bool front: SV_IsFrontFace) {
         float steep = m.c.tile > 0 ? smoothstep(.86, .60, n.y + (fbm3(v.world * .55, 3) - .5) * .22) : 0;
         if (steep > .01) {
             Surf q = biplanar(m.c, v.world, n, dpx * bias, dpy * bias);
+            if (dist < 38) { Layer l = m.c; l.tile *= 3.7; detail(q, l, v.world + 5, n, dpx * bias, dpy * bias, dist, 1); }
             // Dunkle Wasserbahnen und Bewuchs
             float bahn = smoothstep(.52, .70, fbm3(v.world * float3(.9, .07, .9), 3)); q.base *= lerp(1, .52, bahn * .8); q.rough = lerp(q.rough, .5, bahn * .5);
-            if (m.moss > 0 && dist < 160) grow(q, v.world, v.color.r, m.moss, dist, schnee ? .75 : .12);
+            // Die Verdeckung sitzt an den Ecken des Höhenfelds und zieht sich am Hang in die Länge: hier zählt sie kaum
+            if (m.moss > 0 && dist < 160) grow(f, q, v.world, n, dpx * bias, dpy * bias, lerp(.8, v.color.r, .2), m.moss, dist, schnee ? .75 : .12);
             float ledge = smoothstep(.62, .80, q.n.y + (q.height - .5) * -.3);
             float k = height_blend(s.height, q.height, steep, 3) * (1 - ledge * .92);
             s = mix_surf(s, q, k); sss *= 1 - k; sparkle *= 1 - k;
@@ -444,11 +477,9 @@ GOut fs(VOut v, bool front: SV_IsFrontFace) {
         } else {
             s = project(m.a, m.flags, v, i, n, t, b, lpx, lpy, dist);
         }
-        if (m.c.tile > 0 && dist < 11) {
+        if (m.c.tile > 0 && dist < 38) {
             // Gescannte Flächen werden aus der Nähe unscharf: darüber liegt dann eine zweite, feine Struktur
-            float k = smoothstep(11, 2.5, dist); Layer l = m.c; float3 p = i->skinned != nullptr ? v.local : v.world, r = i->skinned != nullptr ? normalize(v.rest) : n;
-            Surf q = biplanar(l, p, r, i->skinned != nullptr ? lpx : dpx * bias, i->skinned != nullptr ? lpy : dpy * bias); if (i->skinned == nullptr) s.n = normalize(s.n + (q.n - n) * k);
-            s.base *= lerp(float3(1), clamp(q.base * 2.2 + .25, .5, 1.5) * (.55 + .9 * q.height), k * .75); s.ao *= lerp(1, q.ao, k * .8); s.height = lerp(s.height, q.height, k * .5); s.rough = saturate(s.rough + (q.rough - .7) * .4 * k);
+            if (i->skinned != nullptr) detail(s, m.c, v.local, normalize(v.rest), lpx, lpy, dist, 0); else detail(s, m.c, v.world, n, dpx * bias, dpy * bias, dist, 1);
         }
         float schroff = 0;
         if ((m.flags & M_MOUNTAIN) != 0 && dist < 900) {
@@ -459,7 +490,7 @@ GOut fs(VOut v, bool front: SV_IsFrontFace) {
             s.height = lerp(s.height, saturate(s.height * .45 + q.height * .55), nah);
             float z = fbm3(v.local * .045 + 7, 4), y = fbm3(v.local * float3(.21, .09, .21), 3);
             schroff = nah * (smoothstep(.50, .68, z) * .55 + smoothstep(.55, .70, y) * .35 + (q.height - .5) * .55);
-            if (dist < 420) grow(s, v.world, .8, .35, dist, .75);
+            if (dist < 420) grow(f, s, v.world, n, dpx * bias, dpy * bias, .8, m.moss > 0 ? .35 : 0, dist, .75);
         }
         if ((m.flags & M_LAYER_B) != 0 && v.color.a > .004) {
             Surf q;
@@ -486,7 +517,7 @@ GOut fs(VOut v, bool front: SV_IsFrontFace) {
             s.base *= lerp(float3(1), float3(.42, .37, .32), dirt * .85); s.base *= lerp(1, .58, run * .8); s.base = lerp(s.base, s.base * 1.45 + .012, edge * .7);
             s.rough = saturate(s.rough + dirt * .16 - run * .30 - edge * .08 + (w2 - .5) * .22 * m.wear);
         }
-        if (m.moss > 0 && dist < 160) grow(s, v.world, v.color.r, m.moss, dist, i->snow > .05 ? .75 : .12);
+        if (m.moss > 0 && dist < 160) grow(f, s, v.world, n, dpx * bias, dpy * bias, v.color.r, m.moss, dist, i->snow > .05 ? .75 : .12);
         s.ao *= v.color.r;
         s.base *= lerp(.82, 1.18, v.color.b) * lerp(float3(1), i->tint.rgb, i->tint.a) * lerp(.92, 1.08, i->variation);
         if ((m.flags & M_RUNES) != 0) {
@@ -534,6 +565,13 @@ GOut fs(VOut v, bool front: SV_IsFrontFace) {
             s.base *= lerp(1, .42, wet); s.rough = lerp(s.rough, .20 + .3 * s.rough * s.rough, wet); sparkle *= 1 - wet;
             float alge = smoothstep(.05, -.35, over) * smoothstep(.35, .65, fbm3(v.world * 1.3, 3)); s.base = lerp(s.base, s.base * float3(.75, .95, .45) + float3(.004, .007, .001), alge * .8);
         }
+    }
+    for (uint k = 0; k < f->falls_n; k++) {
+        // Rund um einen Wasserfall ist alles nass: im Vorhang selbst und wo die Gischt niedergeht
+        Fall a = f->falls[k]; float3 r = v.world - a.base; if (dot(r.xz, r.xz) > 400) continue;
+        float u = abs(dot(r.xz, float2(-a.dir.y, a.dir.x))) - a.width * .5, w = abs(dot(r.xz, a.dir) + .4), h = (v.world.y - a.top.y); float z = (vnoise(v.world * float3(1.3, .25, 1.3)) - .5) * 2.4 + (vnoise(v.world * 4.1) - .5) * .8;
+        float nass = max(smoothstep(1.7, .2, max(u, w - 1.8) + z) * smoothstep(.6, -.2, h), smoothstep(6.5, 2, length(r) + z) * .85) * (sss > .3 ? .35 : 1); if (nass <= .01) continue;
+        s.base *= lerp(1, .40, nass); s.rough = lerp(s.rough, .10 + .28 * s.rough, nass); s.n = normalize(lerp(s.n, n, nass * .25)); break;
     }
     // Normalen dürfen nicht hinter die Fläche zeigen
     float nv = dot(s.n, view); if (nv < .02) s.n = normalize(s.n + view * (.02 - nv));

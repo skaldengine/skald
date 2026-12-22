@@ -291,8 +291,62 @@ pub fn save_png(path: &Path, w: u32, h: u32, channels: u8, px: &[u8]) -> Result<
 }
 
 // ---------------------------------------------------------------- Grundtexturen
-/// Schnee, den der Renderer immer braucht. art/textures.py macht eine feinere Fassung, sie geht vor.
-pub const BASIC: [&str; 2] = ["snow_fresh", "snow_packed"];
+/// Schnee, den der Renderer immer braucht, und Moos für Materialien mit `moss`. Gleichnamige Bilder im Spiel gehen vor.
+pub const BASIC: [&str; 3] = ["snow_fresh", "snow_packed", "moss"];
+/// Sternmoos von oben: Rosetten aus spitzen Blättchen in mehreren Lagen übereinander
+fn moss(t: Tile, p: Vec2) -> Texel {
+    let v = Vec3::new;
+    let pad = t.fbm(p, [4; 2], 4, 0.5, 1);
+    let mut best = (-1.0f32, v(0.012, 0.016, 0.006));
+    for l in 0..5u32 {
+        let f = [26, 31, 37, 34, 29][l as usize];
+        let q = p * f as f32 + 0.37 * l as f32;
+        let (i, j) = (q.x.floor() as i32, q.y.floor() as i32);
+        let s = 400 + l * 20;
+        for y in j - 1..=j + 1 {
+            for x in i - 1..=i + 1 {
+                let (cx, cy) = (x.rem_euclid(f), y.rem_euclid(f));
+                let r = |k: u32| rnd(cx, cy, s + k);
+                let c = Vec2::new(x as f32 + r(0), y as f32 + r(1));
+                let big = 0.55 + 0.45 * r(2);
+                // Rosetten stehen schief: auf einer Seite sieht man die Blätter verkürzt
+                let tilt = Vec2::new(r(3) - 0.5, r(4) - 0.5) * 0.7;
+                let mut d = q - c;
+                d += tilt * d.dot(tilt) * 0.8;
+                let len = d.length() / big;
+                if len > 1.0 {
+                    continue;
+                }
+                let n = 7.0 + (r(5) * 6.0).floor();
+                let a = (d.y.atan2(d.x) / std::f32::consts::TAU + r(6)) * n;
+                for ring in 0..2 {
+                    let a = a + 0.5 * ring as f32;
+                    let k = a.round();
+                    let id = rnd(k.rem_euclid(n) as i32, cx * 131 + cy, s + 9 + ring);
+                    let long = (1.0 - 0.38 * ring as f32) * (0.72 + 0.28 * id);
+                    let u = len / long;
+                    if u > 1.0 {
+                        continue;
+                    }
+                    let side = (a - k + (id - 0.5) * 0.25 * u) / n * std::f32::consts::TAU * len;
+                    let half = 0.135 * (u.powf(0.55) * (1.0 - u).powf(0.6)) * 1.9 + 0.012;
+                    let e = side.abs() / half;
+                    if e > 1.0 {
+                        continue;
+                    }
+                    let h = 0.17 * l as f32 + 0.30 * r(7) + 0.10 * ring as f32 + 0.30 * (1.0 - u * u) - 0.09 * e * e + 0.05 * tilt.dot(d);
+                    if h > best.0 {
+                        let young = (1.0 - u) * 0.55 + 0.35 * r(8) + 0.12 * l as f32;
+                        let col = mix(v(0.030, 0.046, 0.010), v(0.215, 0.250, 0.050), young) * (0.80 + 0.35 * id) * (1.0 - 0.30 * (1.0 - e).powi(6));
+                        best = (h, mix(col, v(0.20, 0.13, 0.045), if r(10) > 0.93 { 0.7 } else { st(0.86, 1.0, u) * 0.4 }));
+                    }
+                }
+            }
+        }
+    }
+    let deep = st(0.15, 1.05, best.0);
+    Texel::new(best.1 * (0.12 + 0.88 * deep * deep), best.0.max(-0.1) + 0.55 * pad, 0.92 - 0.22 * deep)
+}
 pub fn basic_set(dir: &Path, name: &str) -> Result<bool> {
     let v = Vec3::new;
     match name {
@@ -307,6 +361,10 @@ pub fn basic_set(dir: &Path, name: &str) -> Result<bool> {
                 let h = 0.55 * big + 0.28 * t.billow(p, [5, 9], 4, 0.45, 2) + 0.2 * clump + 0.055 * grain - 0.06 * pits;
                 Texel { mask: if id > 0.93 { grain } else { 0.0 }, ..Texel::new(mix(col, v(0.97, 0.98, 1.0), 0.4 * grain), h, 0.62 - 0.1 * grain) }
             })
+        }
+        "moss" => {
+            let t = Tile(5);
+            Surface::new(2048, 0.55, 0.034, |p| moss(t, p))
         }
         "snow_packed" => {
             let t = Tile(2);

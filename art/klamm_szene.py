@@ -89,6 +89,12 @@ def szene():
     streu(['island_tree_01', 'island_tree_02'], 34, on='["fels"]', avoid=[[10, -34, 11], [20, -26, 13]], scale=[.8, 1.7], sink=.1, tilt=14, spacing=2.6, max_slope=38, align=.35, wind='true')
     streu(['grass_medium_01_mid_a', 'grass_medium_01_mid_b', 'grass_medium_01_small_a', 'celandine_01_a', 'weed_plant_02_c'], 1300, on='["block", "holz"]', scale=[.7, 1.5], tilt=8, clump=.45, max_slope=38, **talgras)
     streu(['grass_medium_01_large_a', 'grass_medium_01_mid_a', 'fern_02_a', 'fern_02_d', 'grass_medium_02_d'], 260, on='["statue"]', scale=[.9, 2.0], tilt=12, max_slope=40, spacing=.15, wind='true', align=.7)
+    # Steine in den Wasserfällen: an der Kante teilen sie das Wasser, auf den Absätzen spritzt es
+    q = np.random.default_rng(31)
+    for w in FAELLE:
+        b, x0, z0, o = w['b'], w['x'], w['z'], w['oben']
+        for u, dy, dz, k in ((-.54, -.45, -.9, 1.5), (-.17, -.38, -.3, .95), (.22, -.34, -.4, 1.1), (.56, -.4, -.9, 1.6)) if b > 4 else ((-.62, -.75, -1.0, 1.0), (.6, -.75, -1.0, 1.1)): ding(q.choice(M1+M2), (x0+u*b, o+dy-.15*k, z0+dz), q.uniform(0, 360), k, q.uniform(-14, 14), q.uniform(-14, 14), tags='["block"]')
+        for u, h, dz, k in ((-.34, .66, -.75, 2.2), (.42, .36, -.5, 2.3), (-.30, .24, -.35, 2.8), (.12, .04, .6, 2.2), (-.5, .02, .9, 1.7)) if b > 4 else ((-.35, .56, -.35, 1.7), (.4, .25, .1, 2.0), (-.1, .03, .9, 1.4)): ding(q.choice(M1+M2), (x0+u*b, o*h, z0+dz), q.uniform(0, 360), k, q.uniform(-20, 20), q.uniform(-20, 20), tags='["block"]')
     # ---------------- Wasser
     W = '[[water]]\nname = "fluss"\npath = ['+', '.join(f([float(fluss_x(z)), float(spiegel(z)), float(z), float(breite(z)+6)]) for z in np.r_[-20.5:-15:1.2, -15:2:3.4, 2:8:1.2, 8:30:3.6, 30:37:1.3, 37:63:4, 63:71:1.4, 71:118:6])+']\nflow = 1.3\nwaves = 0.35\nclear = 6\ncolor = [0.014, 0.050, 0.042]\nfoam = 1.0\n'
     W += '[[water]]\nname = "kessel"\npos = [0, 0, -39]\nsize = [46, 37]\nwaves = 0.4\nclear = 6\ncolor = [0.012, 0.055, 0.048]\nflow = 0.2\n'
@@ -96,7 +102,7 @@ def szene():
     for w in FAELLE:
         o, x, z, b = w['oben'], w['x'], w['z'], w['b']; q = lambda d: x+1.6*np.sin(d*.09)*float(ss(0., -12., d)); P = [(q(d), o-.03*-d*-1, z+d, b+1.4) for d in (-52, -40, -30, -20, -12, -6, -2.4)]+[(x, o-.05, z-.5, b-.3), (x, o-.9, z+.55, b-.5), (x, o*.55, z+1.15, b*.95), (x, .5, z+1.5, b*1.05), (x, -.12, z+3.4, b*1.4)]
         W += f'[[water]]\nname = "{w["name"]}"\npath = ['+', '.join(f([float(a) for a in p]) for p in P)+']\nflow = 1.4\nwaves = 0.3\nclear = 1.6\ncolor = [0.05, 0.11, 0.10]\nfoam = 1.3\n'
-        W += f'[[mist]]\npos = [{x}, 1.6, {z+3}]\nsize = [{b*1.1+2:.1f}, 4.5, 4.6]\ndensity = 0.34\nrise = 0.5\n'
+        W += f'[[mist]]\npos = [{x}, 1.6, {z+3}]\nsize = [{b*1.1+2:.1f}, 4.5, 4.6]\ndensity = 0.13\nrise = 0.5\n'
     W += '[[mist]]\npos = [0, 2.0, -34]\nsize = [18, 3.4, 16]\ndensity = 0.030\nrise = 0.15\n[[mist]]\npos = [2, 0.6, 12]\nsize = [11, 2.2, 30]\ndensity = 0.008\nrise = 0.08\n'
     kopf = '''# Von art/klamm_szene.py erzeugt: python art/klamm.py szene
 [env]

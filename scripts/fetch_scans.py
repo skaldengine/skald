@@ -14,7 +14,7 @@ MODELLE = {
     "root_cluster_01": "2k", "dead_tree_trunk": "2k", "dead_tree_trunk_02": "2k", "tree_stump_01": "2k", "tree_stump_02": "2k", "dry_branches_medium_01": "2k", "bark_debris_01": "1k",
     "gothic_statue": "4k", "stone_fire_pit": "2k", "wooden_lantern_01": "2k",
 }
-TEXTUREN = {n: "4k" for n in ("forrest_ground_01", "forest_leaves_02", "leaves_forest_ground", "mossy_rock", "ganges_river_pebbles", "river_small_rocks", "monastery_stone_floor", "brown_mud_leaves_01", "mossy_stone_wall")}
+TEXTUREN = {n: "4k" for n in ("forrest_ground_01", "forest_leaves_02", "leaves_forest_ground", "mossy_rock", "ganges_river_pebbles", "river_small_rocks", "monastery_stone_floor", "brown_mud_leaves_01", "mossy_stone_wall", "rock_pitted_mossy")}
 HIMMEL = {n: "4k" for n in ("qwantani_late_afternoon_puresky", "table_mountain_2_puresky", "kloofendal_misty_morning_puresky", "sunflowers_puresky", "belfast_sunset_puresky", "kloppenheim_06_puresky")}
 
 

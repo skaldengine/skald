@@ -23,7 +23,7 @@ wear = 0
 # From boulder_01.gltf
 [boulder_01]
 a = { set = "boulder_01", size = 1, uv = true, tint = [0.5, 0.72, 0.9], rough = 1, metal = 0, bump = 1 }
-c = { set = "mossy_rock", size = 0.6 }
+c = { set = "rock_pitted_mossy", size = 1.1 }
 wear = 0
 
 # From celandine_01_blatt.gltf
@@ -36,13 +36,14 @@ sss = 0.6
 # From coastal_cliff_02.gltf
 [coastal_cliff_02]
 a = { set = "coastal_cliff_02", size = 1, uv = true, tint = [1, 1, 1], rough = 1, metal = 0, bump = 1 }
-c = { set = "mossy_rock", size = 0.9 }
+c = { set = "rock_pitted_mossy", size = 1.7 }
 wear = 0
 moss = 0.6
 
 # From coastal_cliff_04.gltf
 [coastal_cliff_04]
 a = { set = "coastal_cliff_04", size = 1, uv = true, tint = [1, 1, 1], rough = 1, metal = 0, bump = 1 }
+c = { set = "rock_pitted_mossy", size = 0.9 }
 wear = 0
 
 # From dandelion_01_blatt.gltf
@@ -79,7 +80,7 @@ sss = 0.6
 # From gothic_statue.gltf
 [gothic_statue]
 a = { set = "gothic_statue", size = 1, uv = true, tint = [0.74, 0.92, 1.10], rough = 1.5, metal = 0, bump = 1 }
-c = { set = "mossy_rock", size = 0.8 }
+c = { set = "rock_pitted_mossy", size = 1.1 }
 wear = 0
 moss = 0.45
 
@@ -152,31 +153,33 @@ sss = 0.6
 # From mountainside.gltf
 [mountainside]
 a = { set = "mountainside", size = 1, uv = true, tint = [0.70, 0.84, 0.90], rough = 1, metal = 0, bump = 1 }
-c = { set = "mossy_rock", size = 1.0 }
+c = { set = "rock_pitted_mossy", size = 2.0 }
 wear = 0
 moss = 0.55
 
 # From namaqualand_boulder_02.gltf
 [namaqualand_boulder_02]
 a = { set = "namaqualand_boulder_02", size = 1, uv = true, tint = [0.7,0.8,0.76], rough = 1, metal = 0, bump = 1 }
+c = { set = "rock_pitted_mossy", size = 0.9 }
 wear = 0
 
 # From namaqualand_boulder_05.gltf
 [namaqualand_boulder_05]
 a = { set = "namaqualand_boulder_05", size = 1, uv = true, tint = [1, 1, 1], rough = 1, metal = 0, bump = 1 }
+c = { set = "rock_pitted_mossy", size = 0.9 }
 wear = 0
 
 # From namaqualand_cliff_01.gltf
 [namaqualand_cliff_01]
 a = { set = "namaqualand_cliff_01", size = 1, uv = true, tint = [0.52, 0.70, 0.84], rough = 1, metal = 0, bump = 1 }
-c = { set = "mossy_rock", size = 0.9 }
+c = { set = "rock_pitted_mossy", size = 1.7 }
 wear = 0
 moss = 0.6
 
 # From namaqualand_cliff_02.gltf
 [namaqualand_cliff_02]
 a = { set = "namaqualand_cliff_02", size = 1, uv = true, tint = [0.70, 0.82, 0.86], rough = 1, metal = 0, bump = 1 }
-c = { set = "mossy_rock", size = 0.9 }
+c = { set = "rock_pitted_mossy", size = 1.7 }
 wear = 0
 moss = 0.6
 
@@ -196,6 +199,7 @@ two_sided = true
 # From rock_07.gltf
 [rock_07]
 a = { set = "rock_07", size = 1, uv = true, tint = [0.5779, 0.6546, 0.7016], rough = 1, metal = 0, bump = 1 }
+c = { set = "rock_pitted_mossy", size = 0.9 }
 wear = 0
 [rock_07_f1]
 a = { set = "rock_07", size = 1, uv = true, tint = [0.3413, 0.3007, 0.2635], rough = 1, metal = 0, bump = 1 }
@@ -231,32 +235,33 @@ wear = 0
 # From rock_09.gltf
 [rock_09]
 a = { set = "rock_09", size = 1, uv = true, tint = [0.7,0.78,0.76], rough = 1, metal = 0, bump = 1 }
+c = { set = "rock_pitted_mossy", size = 0.9 }
 wear = 0
 
 # From rock_face_01.gltf
 [rock_face_01]
 a = { set = "rock_face_01", size = 1, uv = true, tint = [0.72, 0.84, 0.92], rough = 1, metal = 0, bump = 1 }
-c = { set = "mossy_rock", size = 0.8 }
+c = { set = "rock_pitted_mossy", size = 1.6 }
 wear = 0
 moss = 0.55
 
 # From rock_face_02.gltf
 [rock_face_02]
 a = { set = "rock_face_02", size = 1, uv = true, tint = [0.72, 0.84, 0.90], rough = 1, metal = 0, bump = 1 }
-c = { set = "mossy_rock", size = 0.8 }
+c = { set = "rock_pitted_mossy", size = 1.6 }
 wear = 0
 moss = 0.4
 
 # From rock_moss_set_01.gltf
 [rock_moss_set_01]
 a = { set = "rock_moss_set_01", size = 1, uv = true, tint = [0.58, 0.72, 0.86], rough = 1, metal = 0, bump = 1 }
-c = { set = "mossy_rock", size = 0.7 }
+c = { set = "rock_pitted_mossy", size = 1.0 }
 wear = 0
 
 # From rock_moss_set_02.gltf
 [rock_moss_set_02]
 a = { set = "rock_moss_set_02", size = 1, uv = true, tint = [0.86, 0.90, 0.84], rough = 1, metal = 0, bump = 1 }
-c = { set = "mossy_rock", size = 0.7 }
+c = { set = "rock_pitted_mossy", size = 1.0 }
 wear = 0
 
 # From root_cluster_01.gltf

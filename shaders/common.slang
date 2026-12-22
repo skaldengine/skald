@@ -103,6 +103,9 @@ struct Fire { float3 pos; float scale; float3 tint; float heat; };
 /// Dunst: Ellipsoid, das den Volumennebel verdichtet. rise = Auftrieb der Schwaden
 struct Mist { float3 pos; float density; float3 size; float rise; };
 
+/// Wasserfall: Mitte der Kante, Mitte des Aufschlags, Fallrichtung in der Ebene
+struct Fall { float3 top; float width; float3 base; float speed; float2 dir; float2 pad; };
+
 struct Frame {
     Instance* instances;
     Mesh* meshes;
@@ -138,6 +141,8 @@ struct Frame {
     float contrast; uint sky_img; float sky_turn; uint water_map;
     float4 water_area;    // Ecke x, z, 1/Kante, Schwappen der Uferlinie
     Mist* mists; uint mists_n; float fog_far;
+    uint moss_base; uint moss_norm; uint moss_orm; uint falls_n;
+    Fall* falls;
 };
 
 // ---------------------------------------------------------------- Mathe

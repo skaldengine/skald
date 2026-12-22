@@ -22,7 +22,7 @@ Skald is written from scratch in Rust on top of Vulkan, with shaders in Slang an
 
 **Winter.** Snow settles on whatever faces upwards, stays off sheltered places and keeps footprints. Fog is a lit volume. Fire is a volume that emits light.
 
-**Water and growth.** Rivers, lakes and waterfalls are described by a few points. The water reflects and refracts with traced rays, foams at stones and steps, carries loose bodies along and answers to every footstep. Plants spread over the ground and over rocks, logs and statues.
+**Water and growth.** Rivers, lakes and waterfalls are described by a few points. The water reflects and refracts with traced rays, flows around every stone and leg in its way, breaks into spray where it hits, falls as a volume, carries loose bodies along and answers to every footstep. Plants spread over the ground and over rocks, logs and statues.
 
 ![A wanderer in the gorge of Klamm](docs/media/gorge.jpg)
 
@@ -44,7 +44,7 @@ Measured on an Intel Arc A750 (8 GB) with an i5-12600K under Windows 11, in a wi
 | Weltenflug, the whole flight | 1080p | 76 | 57 | 13.1 ms | 69 % |
 | Weltenflug, the whole flight | 1440p | 73 | 54 | 13.7 ms | 51 % |
 | Weltenflug, the whole flight | 2160p | 44 | 34 | 22.4 ms | 45 % |
-| Klamm, the whole flight | 1080p | 72 | 49 | 13.9 ms | 64 % |
+| Klamm, the whole flight | 1080p | 73 | 48 | 13.7 ms | 57 % |
 | Winterwacht, opening at the fire | 1080p | 64 | 56 | 15.5 ms | 62 % |
 | A game made with `skald new` | 1080p | 137 | 118 | 7.2 ms | 74 % |
 

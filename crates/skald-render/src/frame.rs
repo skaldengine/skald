@@ -219,12 +219,46 @@ struct Water {
     list: Buffer,
     counts: Vec<u32>,
     map: Image,
+    flow: Image,
+    falls: Buffer,
+    falls_n: u32,
+    river: River,
 }
+/// Strömung um Hindernisse, im selben Fenster wie die Wellenringe
+struct River {
+    ground: [Image; 2],
+    at: usize,
+    flow: [Image; 2],
+    press: [Image; 2],
+    hit: [Image; 2],
+    spray: Buffer,
+}
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct RiverPush {
+    f: u64,
+    falls: u64,
+    spray: u64,
+    corner: [f32; 2],
+    cell: f32,
+    dt: f32,
+    shift: [f32; 2],
+    falls_n: u32,
+    fresh: u32,
+    a: u32,
+    b: u32,
+    c: u32,
+    d: u32,
+    flow_map: u32,
+    n: u32,
+    pad: [f32; 2],
+}
+const SPRAY: u32 = 14_000;
 const RINGS: u32 = 512;
 const RING_SIZE: f32 = 40.0;
 
 macro_rules! pipes { ($($n:ident),*) => { #[derive(Clone, Copy)] struct Pipes { $($n: Pipe),* } } }
-pipes!(reset, cull_inst, cull_clust, cull_again, geo, hzb, skin, lighting, temporal, atrous, sky, fog_light, fog_sum, composite, flakes, parts, trails, taa, down, up, meter, dof, post, ui, spectrum, fft, ripples, water, water_shade);
+pipes!(reset, cull_inst, cull_clust, cull_again, geo, hzb, skin, lighting, temporal, atrous, sky, fog_light, fog_sum, composite, flakes, parts, trails, taa, down, up, meter, dof, post, ui, spectrum, fft, ripples, water, water_shade, ground, advect, divergence, relax, project, spray_step, spray);
 
 /// Platz und Aufwand einer Figur in diesem Bild
 struct Skin {
@@ -435,7 +469,14 @@ impl Renderer {
             spectrum: pl.compute("water.slang", "spectrum"),
             fft: pl.compute("water.slang", "fft"),
             ripples: pl.compute("water.slang", "ripples"),
-            water: pl.add(gfx("water", "water.slang", vec![("water_vs", S::VERTEX), ("water_fs", S::FRAGMENT)], vec![F16, F16, vk::Format::R32G32_SFLOAT], Blend::Off, Some(D32), vk::CullModeFlags::NONE)),
+            ground: pl.compute("river.slang", "ground"),
+            advect: pl.compute("river.slang", "advect"),
+            divergence: pl.compute("river.slang", "divergence"),
+            relax: pl.compute("river.slang", "relax"),
+            project: pl.compute("river.slang", "project_flow"),
+            spray_step: pl.compute("river.slang", "spray_step"),
+            spray: pl.add(gfx("spray", "river.slang", vec![("spray_vs", S::VERTEX), ("spray_fs", S::FRAGMENT)], vec![F16], Blend::Premul, None, vk::CullModeFlags::NONE)),
+            water: pl.add(gfx("water", "water.slang", vec![("water_vs", S::VERTEX), ("water_fs", S::FRAGMENT)], vec![F16, F16, vk::Format::R32G32B32A32_SFLOAT], Blend::Off, Some(D32), vk::CullModeFlags::NONE)),
             water_shade: pl.compute("water.slang", "shade_water"),
             ui: pl.add(gfx("ui", "ui.slang", vec![("vs", S::VERTEX), ("fs", S::FRAGMENT)], vec![vk::Format::R8G8B8A8_UNORM], Blend::Premul, None, vk::CullModeFlags::NONE)),
         };
@@ -574,7 +615,7 @@ impl Renderer {
                     g.image(&ImageDesc::d2("water depth", D32, w, h).depth())?,
                     g.image(&ImageDesc::d2("water flow", F16, w, h).color())?,
                     g.image(&ImageDesc::d2("water normal", F16, w, h).color())?,
-                    g.image(&ImageDesc::d2("water uv", vk::Format::R32G32_SFLOAT, w, h).color())?,
+                    g.image(&ImageDesc::d2("water uv", vk::Format::R32G32B32A32_SFLOAT, w, h).color())?,
                     g.image(&ImageDesc::d2("dry", F16, w, h).storage())?,
                 ]),
                 false => None,
@@ -622,17 +663,21 @@ impl Renderer {
         if let Some(w) = &mut old {
             w.verts.drain(..).flatten().for_each(|b| g.destroy_buffer(b));
         }
-        let (h0, work, maps, rings) = match old {
+        let (h0, work, maps, rings, river) = match old {
             Some(w) => {
                 g.destroy_buffer(w.list);
                 g.destroy_image(w.map);
-                (w.h0, w.work, w.maps, w.rings)
+                g.destroy_image(w.flow);
+                g.destroy_buffer(w.falls);
+                (w.h0, w.work, w.maps, w.rings, w.river)
             }
             None => {
                 let n = water::WAVE_N as u32;
                 let two = |name: &str, f, mips: u32| -> Result<Vec<[Image; 2]>> { (0..3).map(|_| Ok([g.image(&ImageDesc::d2(name, f, n, n).mips(mips).storage())?, g.image(&ImageDesc::d2(name, f, n, n).mips(mips).storage())?])).collect() };
                 let ring = || g.image(&ImageDesc::d2("rings", vk::Format::R16G16_SFLOAT, RINGS, RINGS).storage());
-                (g.buffer_with("wave start", &water::spectrum().concat())?, two("wave work", vk::Format::R32G32B32A32_SFLOAT, 1)?, two("waves", F16, 9)?, [ring()?, ring()?])
+                let grid = |name: &str, f, mips: u32| -> Result<[Image; 2]> { Ok([g.image(&ImageDesc::d2(name, f, RINGS, RINGS).mips(mips).storage())?, g.image(&ImageDesc::d2(name, f, RINGS, RINGS).mips(mips).storage())?]) };
+                let river = River { ground: grid("river ground", F16, 1)?, at: 0, flow: grid("river flow", F16, 1)?, press: grid("river pressure", vk::Format::R32G32_SFLOAT, 1)?, hit: grid("river impact", vk::Format::R16_SFLOAT, 10)?, spray: g.buffer_with("spray", &vec![0f32; SPRAY as usize * 12])? };
+                (g.buffer_with("wave start", &water::spectrum().concat())?, two("wave work", vk::Format::R32G32B32A32_SFLOAT, 1)?, two("waves", F16, 9)?, [ring()?, ring()?], river)
             }
         };
         let mut verts = vec![];
@@ -653,7 +698,15 @@ impl Renderer {
         let level: Vec<f32> = if set.map.is_empty() { vec![water::DRY] } else { set.map.iter().map(|v| v.y).collect() };
         let map = g.image(&ImageDesc::d2("water level", vk::Format::R32_SFLOAT, n, n))?;
         g.fill_image(&map, bytemuck::cast_slice(&level), &[0])?;
-        self.water = Some(Water { set: set.clone(), h0, work, maps, rings, ring_corner: Vec2::ZERO, fresh: true, verts, list: g.buffer_with("waters", &list)?, counts, map });
+        let speed: Vec<[f32; 2]> = if set.map.is_empty() { vec![[0.0; 2]] } else { set.map.iter().map(|v| [v.x, v.z]).collect() };
+        let flow = g.image(&ImageDesc::d2("water speed", vk::Format::R32G32_SFLOAT, n, n))?;
+        g.fill_image(&flow, bytemuck::cast_slice(&speed), &[0])?;
+        let mut falls: Vec<_> = set.list.iter().flat_map(|w| w.falls()).collect();
+        falls.truncate(12);
+        let falls_n = falls.len() as u32;
+        falls.resize(falls.len().max(1), water::Fall::zeroed());
+        let falls = g.buffer_with("falls", &falls)?;
+        self.water = Some(Water { flow, falls, falls_n, river, set: set.clone(), h0, work, maps, rings, ring_corner: Vec2::ZERO, fresh: true, verts, list: g.buffer_with("waters", &list)?, counts, map });
         Ok(())
     }
 
@@ -746,7 +799,7 @@ impl Renderer {
             })
             .collect();
         let pick = |n: &str| self.res.sets.get(n).map_or([0; 3], |s| s.ids);
-        let (snow, packed) = (pick("snow_fresh"), pick("snow_packed"));
+        let (snow, packed, moss) = (pick("snow_fresh"), pick("snow_packed"), pick("moss"));
         let trail_size = 48.0;
         let step = trail_size / TRAIL as f32;
         let want = Vec2::new(c.pos.x, c.pos.z);
@@ -837,6 +890,11 @@ impl Renderer {
             packed_norm: packed[1],
             packed_orm: packed[2],
             moon: e.moon as u32,
+            moss_base: moss[0],
+            moss_norm: moss[1],
+            moss_orm: moss[2],
+            falls_n: self.water.as_ref().map_or(0, |w| w.falls_n),
+            falls: self.water.as_ref().map_or(0, |w| w.falls.addr),
         };
         let f = cmd.data(&[frame]);
         let (pl, p) = (&self.pipelines, self.p);
@@ -901,7 +959,9 @@ impl Renderer {
                     }
                     // Durchbrochene Blätter prüft der Strahl nur in der Nähe genau
                     let far = i.xform.w_axis.truncate().distance(c.pos) - self.res.meshes[i.mesh as usize].gpu.sphere[3] * inst[k].scale > 14.0;
-                    Some(TlasInstance::new(bytemuck::cast(rows(&x)), k as u32, 1, blas, far))
+                    // 8: steht dem Wasser im Weg, 16: Figuren
+                    let mask = 1 | if i.skinned.is_some() { 16 } else if i.flags & I_WIND == 0 { 8 } else { 0 };
+                    Some(TlasInstance::new(bytemuck::cast(rows(&x)), k as u32, mask, blas, far))
                 })
                 .collect();
             cmd.build_tlas(&self.tlas, &self.scratch, &tl);
@@ -1053,10 +1113,43 @@ impl Renderer {
                 let look = c.pos + (c.target - c.pos).normalize_or(Vec3::NEG_Z) * RING_SIZE * 0.35;
                 let corner = ((Vec2::new(look.x, look.z) - RING_SIZE * 0.5) / cell / 8.0).round() * 8.0 * cell;
                 let shift = if lake.fresh || v.cut { [1e4; 2] } else { ((corner - lake.ring_corner) / cell).to_array() };
+                let fresh = lake.fresh || v.cut || shift[0].abs().max(shift[1].abs()) > RINGS as f32 * 0.5;
                 (lake.ring_corner, lake.fresh) = (corner, false);
+                // Strömung um Steine und Figuren. Nach einem Schnitt laufen zwei Sekunden vorweg, damit die Wirbel schon da sind
+                let (rv, warm) = (&mut lake.river, if fresh { 36 } else { 1 });
+                let (g0, g1) = (rv.at, 1 - rv.at);
+                rv.at = g1;
+                let push = RiverPush { f, falls: lake.falls.addr, spray: rv.spray.addr, corner: corner.into(), cell, dt: if fresh { 0.06 } else { v.dt.clamp(1e-4, 0.05) }, shift, falls_n: lake.falls_n, fresh: fresh as u32, a: 0, b: 0, c: 0, d: 0, flow_map: lake.flow.tex, n: SPRAY, pad: [0.0; 2] };
+                cmd.sampled(&[&rv.ground[g0]]).storage(&[&rv.ground[g1]]);
+                cmd.dispatch_px(pl.get(p.ground), &RiverPush { a: rv.ground[g0].tex, b: rv.ground[g1].rw[0], ..push }, RINGS, RINGS);
+                cmd.sampled(&[&rv.ground[g1]]);
+                let ground = rv.ground[g1].tex;
+                for k in 0..warm {
+                    let push = if k == 0 { push } else { RiverPush { shift: [0.0; 2], fresh: 0, ..push } };
+                    cmd.sampled(&[&rv.flow[0], &rv.press[0]]).storage(&[&rv.flow[1]]);
+                    cmd.dispatch_px(pl.get(p.advect), &RiverPush { a: ground, b: rv.flow[0].tex, c: rv.press[0].tex, d: rv.flow[1].rw[0], ..push }, RINGS, RINGS);
+                    cmd.sampled(&[&rv.flow[1]]).storage(&[&rv.press[1]]);
+                    cmd.dispatch_px(pl.get(p.divergence), &RiverPush { a: ground, b: rv.flow[1].tex, c: rv.press[0].tex, d: rv.press[1].rw[0], ..push }, RINGS, RINGS);
+                    for i in 0..if fresh { 25 } else { 17 } {
+                        let (x, y) = (&rv.press[1 - (i & 1)], &rv.press[i & 1]);
+                        cmd.sampled(&[x]).storage(&[y]);
+                        cmd.dispatch_px(pl.get(p.relax), &RiverPush { a: ground, c: x.tex, d: y.rw[0], ..push }, RINGS, RINGS);
+                    }
+                    cmd.sampled(&[&rv.press[0]]).storage(&[&rv.flow[0], &rv.hit[0]]);
+                    cmd.dispatch_px(pl.get(p.project), &RiverPush { a: ground, b: rv.flow[1].tex, c: rv.press[0].tex, d: rv.flow[0].rw[0], pad: [rv.hit[0].rw[0] as f32, 0.0], ..push }, RINGS, RINGS);
+                    if k == 0 || k + 1 == warm || k % 8 == 0 {
+                        cmd.blit(&rv.hit[0], &rv.hit[1]);
+                        mips(cmd, &rv.hit[1]);
+                        cmd.sampled(&[&rv.hit[1]]);
+                    }
+                    cmd.barrier();
+                    cmd.dispatch(pl.get(p.spray_step), &RiverPush { a: rv.hit[1].tex, c: ground, pad: [0.0, k as f32], ..push }, [SPRAY.div_ceil(64), 1, 1]);
+                    cmd.barrier();
+                }
+                cmd.sampled(&[&rv.flow[0]]);
                 let drops = if v.drops.is_empty() { vec![[0.0; 4]] } else { v.drops.clone() };
                 cmd.sampled(&[&lake.rings[old]]).storage(&[&lake.rings[cur]]);
-                cmd.dispatch_px(pl.get(p.ripples), &WaterPush { w: cmd.data(&drops), count: v.drops.len() as u32, src: lake.rings[old].tex, dst: lake.rings[cur].rw[0], patch: cell, corner: corner.into(), shift, ..base }, RINGS, RINGS);
+                cmd.dispatch_px(pl.get(p.ripples), &WaterPush { w: cmd.data(&drops), count: v.drops.len() as u32, src: lake.rings[old].tex, dst: lake.rings[cur].rw[0], patch: cell, corner: corner.into(), shift, id: rv.flow[0].tex, dir: ground, ..base }, RINGS, RINGS);
                 cmd.sampled(&[&lake.rings[cur]]);
             });
             cmd.scope("water", |cmd| {
@@ -1066,7 +1159,7 @@ impl Renderer {
                 let set = WaterSetGpu {
                     depth: t.depth[cur].tex, normal: t.normal[cur].tex, sun: lit[2].tex, hdr_in: dry.tex, hdr_out: t.hdr[cur].rw[0], motion_out: t.motion.rw[0], fog: self.fog[2].tex,
                     wdepth: wd.tex, wflow: wf.tex, wnormal: wn.tex, wuv: wu.tex, prev_hdr: t.hdr[old].tex, prev_depth: t.depth[old].tex,
-                    wave_a: ids(0), wave_b: ids(1), ripple: lake.rings[cur].tex, ripple_pos: (lake.ring_corner + RING_SIZE * 0.5).into(), ripple_size: RING_SIZE, under,
+                    wave_a: ids(0), wave_b: ids(1), ripple: lake.rings[cur].tex, ripple_pos: (lake.ring_corner + RING_SIZE * 0.5).into(), ripple_size: RING_SIZE, under, river: lake.river.flow[0].tex, ground: lake.river.ground[lake.river.at].tex, falls: lake.falls.addr, falls_n: lake.falls_n, pad: 0,
                 };
                 let base = WaterPush { s: cmd.data(&[set]), ..base };
                 cmd.sampled(&[&t.depth[cur]]);
@@ -1090,6 +1183,10 @@ impl Renderer {
                 if e.snowfall > 0.0 {
                     c.bind(pl.get(p.flakes), &pp);
                     c.draw(flakes * 6, 1);
+                }
+                if let Some(l) = self.water.as_ref().filter(|w| !w.counts.is_empty()) {
+                    c.bind(pl.get(p.spray), &RiverPush { f, spray: l.river.spray.addr, a: t.depth[cur].tex, ..Zeroable::zeroed() });
+                    c.draw(SPRAY * 6, 1);
                 }
                 if !v.particles.is_empty() {
                     c.bind(pl.get(p.parts), &pp);

@@ -324,7 +324,7 @@ impl Assets {
     pub fn upload(&mut self, r: &mut Renderer, models: &BTreeSet<String>) -> Result<()> {
         self.upload_tables(r)?;
         let mats = self.materials()?;
-        let sets: BTreeSet<_> = mats.iter().flat_map(|(_, m)| std::iter::once(m.a.set.clone()).chain(m.b.iter().chain(&m.c).map(|b| b.set.clone()))).chain(["snow_fresh", "snow_packed"].map(String::from)).collect();
+        let sets: BTreeSet<_> = mats.iter().flat_map(|(_, m)| std::iter::once(m.a.set.clone()).chain(m.b.iter().chain(&m.c).map(|b| b.set.clone()))).chain(["snow_fresh", "snow_packed"].map(String::from)).chain(mats.iter().any(|(_, m)| m.moss > 0.0).then(|| "moss".to_string())).collect();
         let todo: Vec<_> = sets.into_iter().filter(|s| !r.res.sets.contains_key(s)).collect();
         LOAD.begin(2, todo.len());
         // Texturen sind groß: vier gleichzeitig reichen, um alle Kerne auszulasten
