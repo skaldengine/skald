@@ -121,9 +121,13 @@ impl Packs {
     }
     /// Namen der Dateien direkt in diesem Ordner
     pub fn list(&self, dir: &str) -> impl Iterator<Item = &str> {
+        self.below(dir).filter(|k| !k.contains('/'))
+    }
+    /// Auch die in Unterordnern
+    pub fn below(&self, dir: &str) -> impl Iterator<Item = &str> {
         let pre = if dir.is_empty() { String::new() } else { format!("{dir}/") };
         let from = self.files.range(pre.clone()..);
-        from.map_while(move |(k, _)| k.strip_prefix(&pre)).filter(|k| !k.contains('/'))
+        from.map_while(move |(k, _)| k.strip_prefix(&pre))
     }
 
     pub fn read(&self, n: &str) -> io::Result<Vec<u8>> {

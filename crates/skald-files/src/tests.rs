@@ -106,6 +106,7 @@ fn names_and_folders() {
     let all: [(&str, &[u8]); 4] = [("s/A.toml", b"1"), ("s/b.toml", b"2"), ("s/u/c.toml", b"3"), ("s2.toml", b"4")];
     let p = load(&d, write(&d, "base", None, &all)).unwrap();
     assert_eq!(p.list("s").collect::<Vec<_>>(), ["A.toml", "b.toml"]);
+    assert_eq!(p.below("s").collect::<Vec<_>>(), ["A.toml", "b.toml", "u/c.toml"]);
     assert_eq!(p.list("").collect::<Vec<_>>(), ["s2.toml"]);
     assert_eq!(p.name(&d.join("s").join("..").join("s/b.toml")).unwrap(), "s/b.toml");
     assert_eq!((p.name(Path::new("anderswo/x")), p.name(&d.join("../x"))), (None, None));

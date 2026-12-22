@@ -103,6 +103,22 @@ pub fn list(dir: impl AsRef<Path>) -> Vec<PathBuf> {
     }
     on_disk(dir)
 }
+/// Alle Dateien in diesem Ordner und seinen Unterordnern, sortiert
+pub fn walk(dir: impl AsRef<Path>) -> Vec<PathBuf> {
+    fn deeper(d: &Path, v: &mut Vec<PathBuf>) {
+        for p in std::fs::read_dir(d).into_iter().flatten().flatten().map(|e| e.path()) {
+            if p.is_dir() { deeper(&p, v) } else { v.push(p) }
+        }
+    }
+    let dir = dir.as_ref();
+    if let Some((k, n)) = inside(dir) {
+        return k.below(&n).map(|f| dir.join(f)).collect();
+    }
+    let mut v = vec![];
+    deeper(dir, &mut v);
+    v.sort();
+    v
+}
 fn on_disk(dir: &Path) -> Vec<PathBuf> {
     let all = std::fs::read_dir(dir).into_iter().flatten().flatten();
     let mut v: Vec<_> = all.map(|e| e.path()).filter(|p| p.is_file()).collect();

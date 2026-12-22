@@ -1,6 +1,6 @@
 //! Der Ordner des fertigen Spiels: alten Stand entfernen, neuen vorstellen.
 use anyhow::{Context, Result, ensure};
-use skald_core::files::{MANIFEST, Manifest, is_pack, list, own_pack};
+use skald_core::files::{MANIFEST, Manifest, is_pack, list, own_pack, walk};
 use std::{
     path::{Component, Path, PathBuf},
     time::Instant,
@@ -38,7 +38,7 @@ fn ours(dist: &Path, program: &str) -> Result<Option<Vec<PathBuf>>> {
         if m.building || m.files.is_empty() {
             // Abgebrochen oder aus der Zeit, als die Liste noch fehlte
             v.push(exe);
-            ["games", "shaders", "cache"].iter().for_each(|d| all(&dist.join(d), &mut v));
+            ["games", "shaders", "cache"].iter().for_each(|d| v.extend(walk(dist.join(d))));
         }
         for f in m.files {
             let p = Path::new(&f);
@@ -54,17 +54,10 @@ fn ours(dist: &Path, program: &str) -> Result<Option<Vec<PathBuf>>> {
     let own = (single || v.iter().any(|p| is_pack(p))) && v.iter().all(|p| *p == exe || is_pack(p));
     Ok(own.then_some(v))
 }
-pub fn all(d: &Path, out: &mut Vec<PathBuf>) {
-    for p in std::fs::read_dir(d).into_iter().flatten().flatten().map(|e| e.path()) {
-        if p.is_dir() { all(&p, out) } else { out.push(p) }
-    }
-}
 
 /// Größe des Ordners und seine größten Dateien ausgeben
 pub fn report(dist: &Path, t: Instant) {
-    let mut v = vec![];
-    all(dist, &mut v);
-    let mut v: Vec<_> = v.into_iter().map(|p| (std::fs::metadata(&p).map_or(0, |m| m.len()), p)).collect();
+    let mut v: Vec<_> = walk(dist).into_iter().map(|p| (std::fs::metadata(&p).map_or(0, |m| m.len()), p)).collect();
     v.sort();
     let sum: u64 = v.iter().map(|x| x.0).sum();
     println!(
@@ -94,11 +87,7 @@ mod tests {
         d
     }
     fn left(d: &Path) -> Vec<String> {
-        let mut v = vec![];
-        all(d, &mut v);
-        let mut v: Vec<_> = v.iter().map(|p| p.strip_prefix(d).unwrap().to_string_lossy().replace('\\', "/")).collect();
-        v.sort();
-        v
+        walk(d).iter().map(|p| p.strip_prefix(d).unwrap().to_string_lossy().replace('\\', "/")).collect()
     }
     fn pack(d: &Path, n: &str) {
         let mut w = Writer::new(d, n, None);

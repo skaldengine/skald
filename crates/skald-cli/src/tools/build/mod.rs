@@ -9,7 +9,6 @@ mod split;
 use super::check;
 use crate::boot;
 use anyhow::{Context, Result, ensure};
-pub use dist::all;
 use dist::{clear, report};
 use items::Items;
 use patch::Old;

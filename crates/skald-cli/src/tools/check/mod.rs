@@ -4,9 +4,8 @@ mod hooks;
 mod scenes;
 mod sounds;
 
-use super::files;
 use anyhow::Result;
-use skald_core::{assets::Assets, script::compile};
+use skald_core::{assets::Assets, files, script::compile};
 use sounds::Sounds;
 use std::{collections::BTreeSet, path::Path};
 
@@ -17,15 +16,14 @@ type Errors = BTreeSet<String>;
 pub fn check(root: &Path, game: &str) -> Result<Vec<String>> {
     let mut a = Assets::open(root, game)?;
     let mut err = Errors::new();
-    let mut lua = vec![];
-    files(&a.game, "luau", &mut lua);
+    let lua: Vec<_> = files::walk(&a.game).into_iter().filter(|p| p.extension().is_some_and(|x| x == "luau")).collect();
     for f in &lua {
         if let Err(e) = compile(f) {
             err.insert(format!("{e:#}"));
         }
     }
     let hooks: Option<Vec<Vec<String>>> =
-        lua.iter().map(|f| hooks::hooks(&std::fs::read_to_string(f).unwrap_or_default())).collect();
+        lua.iter().map(|f| hooks::hooks(&files::read_to_string(f).unwrap_or_default())).collect();
     let sounds = Sounds::find(&a);
     cutscenes::cutscenes(&a, &sounds, hooks.map(|h| h.concat()).as_deref(), &mut err);
     // Ohne vollständige Modelle lässt sich keine Szene starten

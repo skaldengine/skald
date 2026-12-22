@@ -1,10 +1,9 @@
 //! Alle Dateien, die ein fertiges Spiel braucht: woher sie kommen und wie sie dort heißen.
-use crate::tools::files;
 use anyhow::Result;
 use rayon::prelude::*;
 use skald_core::{
     assets::{Assets, Needs},
-    files::{Item, list},
+    files::{Item, list, walk},
     scene::SceneDesc,
 };
 use skald_render::Renderer;
@@ -121,8 +120,8 @@ fn cook(a: &Assets, need: &Needs) -> Result<()> {
 }
 /// Texte, die das fertige Spiel braucht, samt Unterordnern: alles außer Testspielern und Vergleichsbildern.
 fn shipped(game: &Path) -> Vec<PathBuf> {
-    let mut v = vec![];
-    ["toml", "luau"].iter().for_each(|x| files(game, x, &mut v));
+    let mut v = walk(game);
+    v.retain(|p| p.extension().is_some_and(|x| x == "toml" || x == "luau"));
     v.retain(|p| !["bots", "pictures", "pictures.toml"].iter().any(|n| p.starts_with(game.join(n))));
     v
 }

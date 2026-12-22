@@ -106,7 +106,7 @@ pub fn compile(p: &Path) -> Result<()> {
     let n = p.file_name().unwrap_or_default().to_string_lossy();
     let dir = p.parent().and_then(|d| d.file_name()).unwrap_or_default().to_string_lossy();
     Lua::new()
-        .load(std::fs::read_to_string(p)?)
+        .load(crate::files::read_to_string(p)?)
         .set_name(format!("={dir}/{n}"))
         .into_function()
         .map(drop)

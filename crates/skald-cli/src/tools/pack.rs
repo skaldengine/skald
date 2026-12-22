@@ -1,11 +1,10 @@
 //! `skald pack`: in Paketdateien hineinsehen und ein fertiges Spiel prüfen, bevor es zu den Spielern geht.
-use super::build::all;
 use crate::client::pretty;
 use anyhow::{Context, Result, bail, ensure};
 use memchr::memmem::find;
 use rayon::prelude::*;
 use serde_json::{Value, json};
-use skald_core::files::{Manifest, Pack, Packs, hash, is_pack, own_pack};
+use skald_core::files::{Manifest, Pack, Packs, hash, is_pack, own_pack, walk};
 use std::path::{Path, PathBuf};
 
 #[derive(clap::Subcommand)]
@@ -69,8 +68,7 @@ fn check(dir: &Path) -> Result<Value> {
     let mut err: Vec<String> =
         m.files.iter().filter(|f| !dir.join(f).is_file()).map(|f| format!("{f} is missing")).collect();
     // Lose liegt mindestens das Programm, bei manchen Spielen alles
-    let mut disk = vec![];
-    all(dir, &mut disk);
+    let mut disk = walk(dir);
     disk.retain(|p| p.extension().is_none_or(|x| x != "skp"));
     let loose = |p: &PathBuf| {
         let n = p.strip_prefix(dir).unwrap_or(p).to_string_lossy();
