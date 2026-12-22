@@ -628,7 +628,8 @@ GOut shade(VOut v) {
 void resolve(uint3 id: SV_DispatchThreadID) {
     if (any(id.xy >= pc.size)) return;
     uint n = TU[pc.vis].Load(int3(id.xy, 0));
-    if (n == 0) { for (int k = 0; k < 5; k++) RW[pc.dst[k]][id.xy] = 0; return; }
+    // Einzeln, nicht als Schleife: Mit laufendem Index in den Push-Konstanten schreibt der Treiber von Intel in fremde Bilder
+    if (n == 0) { RW[pc.dst[0]][id.xy] = 0; RW[pc.dst[1]][id.xy] = 0; RW[pc.dst[2]][id.xy] = 0; RW[pc.dst[3]][id.xy] = 0; RW[pc.dst[4]][id.xy] = 0; return; }
     Frame* f = pc.f; uint2 c = pc.visible[(n - 1) >> 7];
     Instance* i = f->instances + c.x; Mesh* m = f->meshes + i->mesh; Cluster* cl = m->clusters + c.y;
     uint w = m->ctris[cl->tri_off + (n - 1 & 127)]; uint3 vi = uint3(m->cverts[cl->vert_off + (w & 255)], m->cverts[cl->vert_off + (w >> 8 & 255)], m->cverts[cl->vert_off + (w >> 16 & 255)]);

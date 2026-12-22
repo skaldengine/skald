@@ -319,6 +319,8 @@ impl Gpu {
                 .shader_int64(true)
                 .shader_int16(true)
                 .multi_draw_indirect(true)
+                // Die Nummer des Dreiecks im Fragment-Shader verlangt es
+                .geometry_shader(true)
                 .texture_compression_bc(true);
             let mut v11 = vk::PhysicalDeviceVulkan11Features::default().storage_buffer16_bit_access(true).shader_draw_parameters(true);
             let mut v12 = vk::PhysicalDeviceVulkan12Features::default()

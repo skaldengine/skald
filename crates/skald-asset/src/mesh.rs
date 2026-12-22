@@ -16,7 +16,7 @@ use std::{
 const MAX_V: usize = 64;
 const MAX_T: usize = 124;
 /// Bei Formatänderung erhöhen, dann wird alles neu verarbeitet.
-pub const MESH_VERSION: u32 = 30;
+pub const MESH_VERSION: u32 = 31;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, Default, PartialEq, Debug)]
@@ -347,8 +347,9 @@ impl RawMesh {
             if let Some(parts) = tufts(&idx, &pos_id) {
                 loose.push((parts, m));
             } else {
-                // Eine Normale zählt als Fehler in Metern. An einem Zweig darf sie nicht so viel wiegen wie an einer Felswand
-                let thin = if out.skin.is_empty() { (part_size(&idx, &self.vertices, &pos_id) * 0.1 / 0.35).clamp(0.06, 1.0) } else { 1.0 };
+                // Eine Normale zählt als Fehler in Metern. An einem Zweig darf sie nicht so viel wiegen wie an einer Felswand.
+                // Nur bei Pflanzen: Eiszapfen an einem Dach wären sonst schon auf der Straße davor verschwunden
+                let thin = if leafy { (part_size(&idx, &self.vertices, &pos_id) * 0.1 / 0.35).clamp(0.06, 1.0) } else { 1.0 };
                 let weight = std::array::from_fn::<f32, 7, _>(|k| if k < 5 { weight[k] * thin } else { weight[k] });
                 let first = out.clusters.len();
                 hierarchy(&idx, m, &adapter, &attrs, &weight, &pos_id, &fixed, &mut out)?;
