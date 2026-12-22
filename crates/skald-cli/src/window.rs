@@ -138,9 +138,9 @@ impl App {
         Ok(())
     }
     fn load(&self, gpu: &Arc<Gpu>) -> JoinHandle<Loaded> {
-        let (gpu, root, game) = (gpu.clone(), self.o.root.clone(), self.o.game.clone());
+        let (gpu, root, game, scene) = (gpu.clone(), self.o.root.clone(), self.o.game.clone(), self.o.scene.clone());
         LOAD.begin(0, 1);
-        std::thread::Builder::new().name("laden".into()).stack_size(8 << 20).spawn(move || Engine::load(&gpu, &root, &game)).expect("Thread")
+        std::thread::Builder::new().name("laden".into()).stack_size(8 << 20).spawn(move || Engine::load(&gpu, &root, &game, scene.as_deref())).expect("Thread")
     }
     fn grab(&mut self, on: bool) {
         let Some(w) = &self.window else { return };
@@ -210,6 +210,7 @@ impl App {
                     let store = self.o.save.as_deref().map(Session::load_store).unwrap_or_default();
                     match Engine::new(gpu.clone(), a, r, self.o.scene.as_deref(), [z.width.max(1), z.height.max(1)], store) {
                         Ok(mut e) => {
+                            e.gentle = true;
                             if !self.o.mute {
                                 e.audio = skald_core::audio::Audio::open(&e.a.sounds());
                             }
@@ -228,8 +229,8 @@ impl App {
                 if error.is_some() && self.dev.as_mut().is_some_and(|d| d.touched()) {
                     // Fehler vermutlich behoben: noch einmal von vorn
                     (*error, *shown) = (None, 0.0);
-                    let (g, r, n) = (gpu.clone(), self.o.root.clone(), self.o.game.clone());
-                    *job = Some(std::thread::spawn(move || Engine::load(&g, &r, &n)));
+                    let (g, r, n, c) = (gpu.clone(), self.o.root.clone(), self.o.game.clone(), self.o.scene.clone());
+                    *job = Some(std::thread::spawn(move || Engine::load(&g, &r, &n, c.as_deref())));
                 }
             }
             Some(State::Running(s)) => {

@@ -1,0 +1,14 @@
+height = ""
+preload = ["held"]
+[env]
+fog = 0.01
+[camera]
+pos = [0, 2, 5]
+target = [0, 1, 0]
+[[entity]]
+name = "held"
+character = "held"
+glow = 1.0
+[[entity]]
+model = "boulder_01"
+pos = [2, 0, -2]

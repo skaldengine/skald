@@ -14,6 +14,14 @@ def fluss_x(z): return (5.2*np.sin((z+12)*.047)+1.6*np.sin(z*.13+1))*ss(-30, -8,
 def breite(z): return 7.6+1.5*np.sin(z*.09+2)+1.1*np.sin(z*.21)
 def spiegel(z): return -.62*ss(-20.5, -16.5, z)-.5*ss(3, 7, z)-.62*ss(31, 36, z)-.5*ss(64, 70, z)-.006*np.clip(z+20, 0, 200)
 def pfad_x(z): return fluss_x(z)-breite(z)/2-3.6-.9*np.sin(z*.11+.6)
+# Vom Ende der Platten am linken Ufer des Kessels entlang, durch den schmalen Fall in die Grotte: x, z, Höhe
+UFER = np.array([(-8.75, -18, .92), (-8.95, -21, 1.05), (-9.7, -24.5, .95), (-11.0, -28, .78), (-12.45, -32, .60), (-13.1, -36, .46), (-13.3, -39.6, .36), (-12.9, -42.6, .25), (-11.9, -44.8, .20), (-11.6, -46.6, .22), (-11.6, -49, .30), (-11.9, -52, .42), (-13.2, -55.6, .60), (-16.2, -58.6, .80), (-20.5, -60.2, 1.0), (-25., -60.4, 1.1)])
+_l = np.r_[0, np.cumsum(np.hypot(*np.diff(UFER[:, :2], axis=0).T))]
+def _glatt(n=.1): s = np.arange(0, _l[-1], n); return s, np.stack([gaussian_filter(np.interp(s, _l, UFER[:, a]), 9, mode='nearest') for a in range(3)], 1)
+UFER_S, UFER_P = _glatt(); UFER_N = np.gradient(UFER_P[:, :2], axis=0); UFER_N /= np.linalg.norm(UFER_N, axis=1, keepdims=True); UFER_BAUM = cKDTree(UFER_P[:, :2]); MUND = -45.75
+def ufer(x, z):
+    """Abstand zum Uferweg und seine Höhe dort"""
+    d, i = UFER_BAUM.query(np.stack([np.ravel(x), np.ravel(z)], 1), distance_upper_bound=6); ok = np.isfinite(d); i = np.where(ok, i, 0); return np.where(ok, d, 9.).reshape(np.shape(x)), UFER_P[i, 2].reshape(np.shape(x))
 # Karstnadeln: x, z, Radius, Höhe über dem Hochwald
 TUERME = [(-66, -205, 24, 92), (30, -262, 28, 150), (4, -372, 36, 215), (104, -214, 22, 88), (-150, -262, 32, 130), (150, -345, 38, 175), (78, -430, 40, 215), (-120, -440, 42, 205), (-215, -120, 30, 100), (215, -140, 32, 118), (240, -300, 40, 160), (-255, -290, 40, 170), (-230, 60, 34, 110), (235, 60, 30, 105), (46, 250, 28, 128), (-38, 330, 36, 176), (112, 380, 36, 165), (-120, 270, 30, 120)]
 def abstand(x, z):
@@ -35,7 +43,8 @@ def grob(x, z):
 def felder(x, z):
     y, D, d, t = grob(x, z); px = np.abs(x-pfad_x(z)); auf = ss(-24, -19, z); weg = ss(2.4, 1.1, px+.5*fbm(x*.4, z*.4, 3))*auf
     frei = 1-weg; y = y+frei*(.16*fbm(x*.7, z*.7, 4)+.05*fbm(x*2.3, z*2.3, 4))+.012*fbm(x*6, z*6, 3)
-    nass = np.abs(d)-breite(z)/2; ufer = ss(2.6, .2, nass+1.1*fbm(x*.35, z*.35, 4))*(D < 3); kies = np.maximum(ufer, np.maximum(t, .75*ss(.28, .5, fbm(x*.21+9, z*.21, 4))*(1-ss(0, 6, D)))); kies = np.maximum(kies*(1-.6*weg), 0)
+    ud, uy = ufer(x, z); uw = ss(1.9, .95, ud+.35*fbm(x*.5, z*.5, 3))*ss(-18.5, -21, z)*ss(MUND-.15, MUND+.25, z); y = y+(uy+.03*fbm(x*1.3, z*1.3, 3)-.05-y)*uw; weg = np.maximum(weg, uw*.8)
+    nass = np.abs(d)-breite(z)/2; ufer_ = ss(2.6, .2, nass+1.1*fbm(x*.35, z*.35, 4))*(D < 3); kies = np.maximum(ufer_, np.maximum(t, .75*ss(.28, .5, fbm(x*.21+9, z*.21, 4))*(1-ss(0, 6, D)))); kies = np.maximum(kies*(1-.6*weg), 0)
     moos = np.clip(ss(-.18, .35, fbm(x*.33+30, z*.33, 5)+.25*ss(-8, 3, D))*(1-t), 0, 1)
     return y, kies, moos
 def kachel(x0, z0, size, step, skirt=.6):
@@ -43,7 +52,7 @@ def kachel(x0, z0, size, step, skirt=.6):
     nx = -(felder(X+e, Z)[0]-felder(X-e, Z)[0])/(2*e); nz = -(felder(X, Z+e)[0]-felder(X, Z-e)[0])/(2*e); N = np.stack([nx, np.ones_like(nx), nz], -1).reshape(-1, 3)
     w = 3.; g = np.arange(-w, size+w+.1, .25); gx, gz = np.meshgrid(x0+g, z0+g, indexing='ij'); weit = map_coordinates(gaussian_filter(felder(gx, gz)[0], 4, mode='nearest'), [(X-x0+w)/.25, (Z-z0+w)/.25], order=1); hell = np.clip(1+(Y-weit)*.9, .4, 1)
     p = np.stack([X, Y, Z], -1).reshape(-1, 3); c = np.stack([hell, so, mo, 0*so], -1).reshape(-1, 4); i = np.arange(n*n).reshape(n, n); q = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
-    t = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); ring = np.concatenate([i[:-1, 0], i[-1, :-1], i[:0:-1, -1], i[0, :0:-1]]); m = len(ring); s = p[ring]-[0, skirt, 0]; k = np.arange(m); k2 = (k+1) % m; o = n*n
+    t = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); mi = p[t].mean(1); t = t[~((np.abs(mi[:, 0]+11.6) < 1.95) & (mi[:, 2] < MUND+.35) & (mi[:, 2] > MUND-2.5) & (mi[:, 1] < 4.4))]; ring = np.concatenate([i[:-1, 0], i[-1, :-1], i[:0:-1, -1], i[0, :0:-1]]); m = len(ring); s = p[ring]-[0, skirt, 0]; k = np.arange(m); k2 = (k+1) % m; o = n*n
     t = np.concatenate([t, np.stack([ring[k], ring[k2], o+k2], 1), np.stack([ring[k], o+k2, o+k], 1)]); return Part('terrain', np.vstack([p, s]), np.vstack([N, N[ring]]), t, None, np.vstack([c, c[ring]]))
 def boden():
     from concurrent.futures import ProcessPoolExecutor
@@ -54,7 +63,7 @@ def boden():
     with ProcessPoolExecutor(4) as ex: V = list(ex.map(kachel, *zip(*J), chunksize=6))
     write(SPIEL+'models/klamm.skraw', V); print('Boden', sum(len(v.tris) for v in V), flush=True)
 def hoehen():
-    a = np.arange(-120, 120.01, .25); X, Z = np.meshgrid(a, a, indexing='ij'); Y = (felder(X, Z)[0]+.045*ss(1.9, 1.5, np.abs(X-pfad_x(Z)))*ss(-24, -22, Z)*ss(75, 73, Z)).astype('<f4'); open(SPIEL+'klamm.hgt', 'wb').write(struct.pack('<4sIff', b'SKHF', len(a), -120., .25)+Y.tobytes()); print('Höhen', Y.shape, Y.min(), Y.max(), flush=True)
+    a = np.arange(-120, 120.01, .25); X, Z = np.meshgrid(a, a, indexing='ij'); Y = (felder(X, Z)[0]+.045*ss(1.9, 1.5, np.abs(X-pfad_x(Z)))*ss(-24, -22, Z)*ss(75, 73, Z)); ud, uy = ufer(X, Z); Y = np.where((ud < 1.25) & (Z < MUND+.4), uy, Y).astype('<f4'); open(SPIEL+'klamm.hgt', 'wb').write(struct.pack('<4sIff', b'SKHF', len(a), -120., .25)+Y.tobytes()); print('Höhen', Y.shape, Y.min(), Y.max(), flush=True)
 def boden_y(x, z): return felder(np.asarray(x, float), np.asarray(z, float))[0]
 def pfad():
     """Alte Steinplatten: unregelmäßige Vielecke, gekippt, abgetreten, manche fehlen"""
@@ -62,11 +71,14 @@ def pfad():
     P = []; s = np.arange(-22, 74, .62)
     for k, z in enumerate(s):
         for u in np.arange(-1.55, 1.6, .74): P.append((u+(k % 2)*.33+r.uniform(-.2, .2), z+r.uniform(-.2, .2)))
+    # Uferweg: Länge am Weg statt z, weit weg abgelegt
+    for k, l in enumerate(np.arange(2.6, 29.5, .62)):
+        for u in np.arange(-1.55, 1.6, .74): P.append((u+(k % 2)*.33+r.uniform(-.2, .2), 1000+l+r.uniform(-.2, .2)))
     P = np.array(P); V = Voronoi(P); teile = []
     for i, (u, z) in enumerate(P):
         reg = V.regions[V.point_region[i]]
         if -1 in reg or len(reg) < 4: continue
-        rand = abs(u)/1.6; weg = .10+.55*rand**3+.35*ss(.1, .4, fbm(np.array(u*.4), np.array(z*.25+3), 3))
+        am_ufer = z > 900; rand = abs(u)/(1.25 if am_ufer else 1.6); weg = (.10 if not am_ufer else .22)+.55*rand**3+.35*ss(.1, .4, fbm(np.array(u*.4), np.array(z*.25+3), 3))
         if r.random() < weg: continue
         q = V.vertices[reg]
         if np.abs(q-P[i]).max() > 1.3: continue
@@ -80,12 +92,31 @@ def pfad():
         for a in range(len(ringe)-1):
             o, p = a*m, (a+1)*m; j = np.arange(m); j2 = (j+1) % m; T += [np.stack([o+j, p+j, p+j2], 1), np.stack([o+j, p+j2, o+j2], 1)]
         o = (len(ringe)-1)*m; j = np.arange(m); T.append(np.stack([o+j, np.full(m, len(X)-1), o+(j+1) % m], 1)); T = np.concatenate(T)
-        kx, kz = r.normal(0, .035, 2); R = np.array([[1, -kx, 0], [kx, 1, -kz], [0, kz, 1]]); X = X@R.T; wx = c[0]+float(pfad_x(np.array(c[1]))); X = X+[wx, float(boden_y([wx], [c[1]])[0])+.045+r.normal(0, .014), c[1]]
+        kx, kz = r.normal(0, .035, 2); R = np.array([[1, -kx, 0], [kx, 1, -kz], [0, kz, 1]]); X = X@R.T; wx, wz = c[0]+float(pfad_x(np.array(c[1]))), c[1]
+        if am_ufer:
+            j = min(np.searchsorted(UFER_S, c[1]-1000), len(UFER_S)-1); tx, tz = UFER_N[j]; nx, nz = -tz, tx; X = np.column_stack([X[:, 0]*nx+X[:, 2]*tx, X[:, 1], X[:, 0]*nz+X[:, 2]*tz]); wx, wz = UFER_P[j, 0]+nx*c[0], UFER_P[j, 1]+nz*c[0]
+        X = X+[wx, (float(boden_y([wx], [wz])[0]) if wz > MUND+.3 else float(ufer(wx, wz)[1])-.05)+.045+r.normal(0, .014), wz]
         fn = np.cross(X[T[:, 1]]-X[T[:, 0]], X[T[:, 2]]-X[T[:, 0]]); N = np.zeros_like(X)
         for a in range(3): np.add.at(N, T[:, a], fn)
         if N[-1, 1] < 0: T = T[:, ::-1]; N = -N
         C = np.column_stack([np.where(ob, 1, .55), np.zeros(len(X)), np.full(len(X), r.random()), np.zeros(len(X))]); teile.append(Part('platte', X, N, T, None, C))
     write(SPIEL+'models/pfad.skraw', teile); print('Platten', len(teile), flush=True)
+def grotte():
+    """Felsgang hinter dem linken Fall: vorn wölbt sich der Rand auf die Wand, hinten biegt er ins Dunkle ab"""
+    s0 = UFER_S[np.argmin(np.abs(UFER_P[:, 1]-MUND)+(UFER_P[:, 1] > MUND+1)*9)]; S = np.arange(s0-.1, UFER_S[-1]-.2, .07); A = np.linspace(0, 2*np.pi, 260, endpoint=False); ringe = []
+    def ring(s, f, vor):
+        j = min(np.searchsorted(UFER_S, s), len(UFER_S)-1); m, n = UFER_P[j], np.array([-UFER_N[j, 1], UFER_N[j, 0]]); weit = 1+.45*ss(5, 11, s-s0)
+        u, v = np.sin(A), -np.cos(A); X = m[0]+n[0]*u*1.45*f*weit; Z = m[1]+n[1]*u*1.45*f*weit; h = np.where(v > 0, v*1.75*f*weit+1.35, 1.35+v*1.42*f); Y = m[2]+h; return np.stack([X+UFER_N[j, 0]*vor, Y, Z+UFER_N[j, 1]*vor], 1)
+    for f, vor in ((2.5, .9), (2.15, .45), (1.85, .1), (1.62, -.18), (1.42, -.36), (1.26, -.42), (1.14, -.38), (1.05, -.22)): ringe.append(ring(S[0], f, vor))
+    ringe = [a+(b-a)*t for a, b in zip(ringe[:-1], ringe[1:]) for t in np.arange(0, 1, .25)]+[ringe[-1]]+[ring(s, 1., 0) for s in S]+[ring(S[-1], f, 0) for f in (.8, .6, .4, .2, .02)]
+    P = np.array(ringe); n, m = P.shape[:2]; i = np.arange(n*m).reshape(n, m); a, b, c, d = i[:-1], np.roll(i, -1, 1)[:-1], np.roll(i, -1, 1)[1:], i[1:]; T = np.concatenate([np.stack([a, b, c], -1).reshape(-1, 3), np.stack([a, c, d], -1).reshape(-1, 3)]); X = P.reshape(-1, 3)
+    def nrm(X): fn = np.cross(X[T[:, 1]]-X[T[:, 0]], X[T[:, 2]]-X[T[:, 0]]); N = np.zeros_like(X); [np.add.at(N, T[:, a], fn) for a in range(3)]; return N/np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+    N = nrm(X); k = (n//2)*m+m//2; innen = 1 if N[k, 1] < 0 else -1; T = T if innen > 0 else T[:, ::-1]; N *= innen; x, y, z = X.T
+    bank = .5*fbm(x*.25+y*2.1+3, z*.3, 4)+.42*fbm(x*.55+7, y*.6+z*.55, 5, .55, True)+.16*fbm(x*1.9+y, z*1.9-y, 4)+.05*fbm(x*6+y*3, z*6-y*2, 3); boden = ss(.55, .15, y-ufer(x, z)[1]); d = (-.62*bank-.10)*(1-boden)+boden*(-.06+.05*fbm(x*1.5, z*1.5, 3)); X = X+N*np.minimum(d, .22)[:, None]*[1, 1, 1]
+    # Tropfsteine hängen vom Scheitel
+    r = np.random.default_rng(8); decke = (N[:, 1] < -.7) & (np.arange(len(X)) >= 40*m)
+    for q in X[r.choice(np.flatnonzero(decke), 70)]: l = r.uniform(.12, .75); e = np.hypot(X[:, 0]-q[0], X[:, 2]-q[2])/(.05+.11*l); X[:, 1] -= decke*l*np.exp(-e*1.6)*(e < 4)
+    N = nrm(X); nass = np.clip(.75-.045*np.arange(n)/4, .35, .75).repeat(m); C = np.stack([np.clip(.55+.5*N[:, 1]+.5*(1-boden), .35, 1), 0*x, .5+.5*fbm(x, z+y, 3), 0*x], 1); write(SPIEL+'models/grotte.skraw', [Part('grotte', X.astype('f4'), N.astype('f4'), T, None, np.clip(C, 0, 1))]); print('Grotte', len(T), X.min(0), X.max(0), flush=True)
 def lade(name):
     """Liest ein Modell aus games/klamm/models"""
     import json; f = open(SPIEL+f'models/{name}.skraw', 'rb'); f.read(4); k, = struct.unpack('<I', f.read(4)); h = json.loads(f.read(k)); v, t = h['verts'], h['tris']; g = lambda d, n, c: np.frombuffer(f.read(n*c*np.dtype(d).itemsize), d).reshape(n, c)

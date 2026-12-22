@@ -21,6 +21,8 @@ pub struct SceneDesc {
     pub script: Option<String>,
     /// Eigene Höhenkarte statt der aus game.toml
     pub height: Option<String>,
+    /// Modelle, Figuren und Materialien, die nur das Skript dieser Szene benutzt. Zählt bei `load = "scene"`
+    pub preload: Vec<String>,
 }
 
 #[derive(Clone, Deserialize, Serialize, Debug)]

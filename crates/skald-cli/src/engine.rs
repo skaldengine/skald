@@ -2,10 +2,25 @@
 use crate::boot::{self, Slots};
 use anyhow::{Context, Result};
 use glam::Vec3;
-use skald_core::{assets::Assets, audio::Audio, input::Input, script::Game, ui::Text};
+use skald_asset::{Mesh, Texture};
+use skald_core::{
+    assets::{Assets, Load, Needs},
+    audio::Audio,
+    input::Input,
+    script::Game,
+    ui::Text,
+};
 use skald_gpu::{Gpu, Swapchain};
-use skald_render::{Renderer, Stamp};
-use std::{path::Path, sync::Arc, time::Instant};
+use rayon::prelude::*;
+use skald_render::{Renderer, Stamp, View};
+use std::{
+    path::Path,
+    sync::{
+        Arc,
+        mpsc::{Receiver, sync_channel},
+    },
+    time::{Duration, Instant},
+};
 
 pub struct Img {
     pub w: u32,
@@ -27,6 +42,18 @@ impl Eye {
     }
 }
 
+enum Piece {
+    Set(String, Box<[Texture; 3]>),
+    Mesh(String, Box<Mesh>),
+}
+/// Nachschub für die nächste Szene: andere Threads lesen, jedes Bild wandert ein Teil auf die Karte
+struct Stream {
+    rx: Receiver<Result<Piece>>,
+    done: usize,
+    total: usize,
+    begin: Instant,
+}
+
 pub struct Engine {
     pub a: Assets,
     pub r: Renderer,
@@ -37,17 +64,23 @@ pub struct Engine {
     pub audio: Option<Audio>,
     /// Spuren im Schnee aus Schritten, die nicht gezeichnet wurden
     pub backlog: Vec<Stamp>,
+    /// Szene, für die gerade alles auf der Karte liegt
+    scene: String,
+    stream: Option<Stream>,
+    /// Im Fenster läuft das Laden nebenher weiter, sonst wartet der Schritt darauf
+    pub gentle: bool,
 }
 impl Engine {
     /// Shader, Texturen und Modelle laden. Läuft auf einem eigenen Thread, während das Fenster den Ladebalken zeigt.
-    pub fn load(gpu: &Arc<Gpu>, root: &Path, game: &str) -> Result<(Assets, Renderer)> {
+    pub fn load(gpu: &Arc<Gpu>, root: &Path, game: &str, scene: Option<&str>) -> Result<(Assets, Renderer)> {
         let t = Instant::now();
         let mut a = Assets::open(root, game)?;
         let models = a.all_models()?;
         a.ready(&models)?;
+        let need = a.needs(Some(scene.unwrap_or(&a.info.start)))?;
         let mut r = boot::renderer(gpu, root)?;
         log::info!("{} shaders ready after {:.1} s", r.pipelines.count(), t.elapsed().as_secs_f32());
-        a.upload(&mut r, &models)?;
+        a.upload(&mut r, &need)?;
         let (used, total) = gpu.memory();
         log::info!("Loaded after {:.1} s, graphics memory {} of {} MB", t.elapsed().as_secs_f32(), used >> 20, total >> 20);
         Ok((a, r))
@@ -55,17 +88,90 @@ impl Engine {
     pub fn new(gpu: Arc<Gpu>, a: Assets, r: Renderer, scene: Option<&str>, size: [u32; 2], store: serde_json::Map<String, serde_json::Value>) -> Result<Self> {
         let scene = scene.unwrap_or(&a.info.start).to_string();
         let game = Game::new(&a, &scene, store)?;
-        Ok(Self { a, r, gpu, game, slots: Slots::default(), size, audio: None, backlog: vec![] })
+        let mut e = Self { a, r, gpu, game, slots: Slots::default(), size, audio: None, backlog: vec![], scene, stream: None, gentle: false };
+        e.follow_scene()?;
+        Ok(e)
     }
     pub fn headless(root: &Path, game: &str, scene: Option<&str>, size: [u32; 2], validate: bool) -> Result<Self> {
         let gpu = boot::gpu(None, validate, root)?;
         log::info!("{} ({})", gpu.limits.name, gpu.limits.driver);
-        let (a, r) = Self::load(&gpu, root, game)?;
+        let (a, r) = Self::load(&gpu, root, game, scene)?;
         Self::new(gpu, a, r, scene, size, Default::default())
     }
 
+    /// Hat die Szene gewechselt und lädt das Spiel szenenweise: Altes entladen, Fehlendes holen.
+    fn follow_scene(&mut self) -> Result<()> {
+        let now = self.game.world.borrow().scene_name.clone();
+        if now == self.scene {
+            return Ok(());
+        }
+        self.scene = now;
+        if self.a.info.load != Load::Scene {
+            return Ok(());
+        }
+        let need = self.a.needs(Some(&self.scene))?;
+        self.gpu.wait_idle();
+        self.slots = Slots::default();
+        self.r.res.drop_skinned();
+        self.a.evict(&mut self.r, &need);
+        let Needs { models, sets } = need;
+        let sets: Vec<_> = sets.into_iter().filter(|s| !self.r.res.sets.contains_key(s)).collect();
+        let models: Vec<_> = models.into_iter().filter(|m| !self.r.res.mesh_ids.contains_key(m)).collect();
+        let (tx, rx) = sync_channel(4);
+        self.stream = Some(Stream { rx, done: 0, total: sets.len() + models.len(), begin: Instant::now() });
+        let cook = self.a.cook.clone();
+        std::thread::Builder::new().name("nachladen".into()).spawn(move || {
+            let send = |p: Result<Piece>| tx.send(p).ok();
+            sets.par_iter().try_for_each(|n| send(cook.set(n).map(|t| Piece::Set(n.clone(), Box::new(t)))))?;
+            models.par_iter().try_for_each(|n| send(cook.mesh(n).map(|m| Piece::Mesh(n.clone(), Box::new(m)))))
+        })?;
+        if !self.gentle {
+            self.pump(Duration::MAX)?;
+        }
+        Ok(())
+    }
+    /// Nachschub auf die Karte bringen, höchstens so lange.
+    fn pump(&mut self, limit: Duration) -> Result<()> {
+        let t = Instant::now();
+        while let Some(s) = &mut self.stream {
+            if s.done == s.total {
+                let begin = s.begin;
+                self.stream = None;
+                self.r.res.set_materials(&self.a.materials()?)?;
+                self.r.res.commit()?;
+                self.game.world.borrow_mut().cut = true;
+                self.r.trail_fresh = true;
+                let (used, total) = self.gpu.memory();
+                log::info!("Scene '{}' loaded after {:.1} s, graphics memory {} of {} MB", self.scene, begin.elapsed().as_secs_f32(), used >> 20, total >> 20);
+                break;
+            }
+            let Some(rest) = limit.checked_sub(t.elapsed()) else { break };
+            match if limit == Duration::MAX { s.rx.recv().ok() } else { s.rx.recv_timeout(rest).ok() } {
+                Some(p) => {
+                    match p? {
+                        Piece::Set(n, t) => self.r.res.set(&n, &t)?,
+                        Piece::Mesh(n, m) => {
+                            self.r.res.mesh(&n, &m)?;
+                        }
+                    }
+                    s.done += 1;
+                }
+                None if limit == Duration::MAX => anyhow::bail!("Loading the scene '{}' stopped halfway", self.scene),
+                None => break,
+            }
+        }
+        Ok(())
+    }
+
     pub fn tick(&mut self, i: Input) -> Result<()> {
+        if self.stream.is_some() {
+            self.pump(Duration::from_millis(12))?;
+            if self.stream.is_some() {
+                return Ok(());
+            }
+        }
         self.game.tick(&self.a, i, self.size)?;
+        self.follow_scene()?;
         let mut w = self.game.world.borrow_mut();
         match &mut self.audio {
             Some(a) => a.update(&mut w),
@@ -75,6 +181,17 @@ impl Engine {
     }
     /// Aktuellen Moment zeichnen. Rückgabe: Fenster muss neu angelegt werden.
     pub fn draw(&mut self, swap: Option<&Swapchain>, eye: &Eye) -> Result<bool> {
+        if let Some(s) = &self.stream {
+            // Schwarzbild mit einem schmalen Balken, die alte Szene gibt es nicht mehr
+            let mut w = self.game.world.borrow_mut();
+            let (k, x) = (s.done as f32 / s.total.max(1) as f32, w.ui.width / 2.0 - 160.0);
+            let show = (s.begin.elapsed().as_secs_f32() - 0.6).clamp(0.0, 1.0);
+            let old = std::mem::take(&mut w.ui.items);
+            w.ui.rect(x, 1000.0, 320.0, 2.0, [0.5, 0.5, 0.5, 0.25 * show], 1.0, 0.0);
+            w.ui.rect(x, 1000.0, (320.0 * k).max(2.0), 2.0, [0.93, 0.85, 0.7, 0.9 * show], 1.0, 0.0);
+            let v = View { fade: 0.0, cut: true, dt: 1.0 / 60.0, ui: std::mem::replace(&mut w.ui.items, old), ..Default::default() };
+            return self.r.render(&v, self.size, swap);
+        }
         let w = self.game.world.borrow();
         self.slots.update(&w, &mut self.r)?;
         let mut v = w.view(&self.r.res.mesh_ids, &self.slots.map);
@@ -126,14 +243,19 @@ impl Engine {
         w.ui.text(40.0, 1043.0, t, Text { size: 34.0, spacing: 1.0, ..Default::default() });
     }
     /// Spiel austauschen, z. B. nach dem Neuladen eines Skripts.
-    pub fn replace(&mut self, g: Game) {
+    pub fn replace(&mut self, g: Game) -> Result<()> {
         self.game = g;
+        self.stream = None;
         self.slots.clear(&self.r);
+        let gentle = std::mem::take(&mut self.gentle);
+        let r = self.follow_scene();
+        self.gentle = gentle;
         self.r.trail_fresh = true;
         self.backlog.clear();
         if let Some(a) = &mut self.audio {
             a.silence(0.2);
         }
+        r
     }
     pub fn timings(&self) -> Vec<(String, f32)> {
         self.gpu.timings.lock().iter().map(|(n, t)| (n.clone(), *t)).collect()

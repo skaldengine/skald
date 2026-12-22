@@ -29,9 +29,25 @@ pub struct GameInfo {
     /// Modelle, die nur Skripte erzeugen und die deshalb in keiner Szene stehen
     #[serde(default)]
     pub preload: Vec<String>,
+    /// "all": alles beim Start laden. "scene": nur, was die jetzige Szene braucht, der Rest beim Szenenwechsel
+    #[serde(default)]
+    pub load: Load,
     /// Höhenkarte des Geländes
     #[serde(default = "terrain")]
     pub height: String,
+}
+#[derive(Deserialize, Clone, Copy, Debug, Default, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum Load {
+    #[default]
+    All,
+    Scene,
+}
+/// Was auf der Grafikkarte liegen muss
+#[derive(Default, Debug, PartialEq, Clone)]
+pub struct Needs {
+    pub models: BTreeSet<String>,
+    pub sets: BTreeSet<String>,
 }
 fn terrain() -> String {
     "terrain.hgt".into()
@@ -119,7 +135,10 @@ impl Cooker {
         out.exists() && std::fs::read_to_string(out.with_extension("key")).is_ok_and(|k| k == key)
     }
     fn done(&self, out: &Path, key: &str) -> Result<()> {
-        Ok(std::fs::write(out.with_extension("key"), key)?)
+        // Erst daneben schreiben: der Cache kann über Hardlinks mit einem anderen Ordner geteilt sein
+        let (k, tmp) = (out.with_extension("key"), out.with_extension("key.tmp"));
+        std::fs::write(&tmp, key)?;
+        Ok(std::fs::rename(tmp, k)?)
     }
 
     /// Eine Quelldatei: erst im Spiel, dann in `cache/art`, dann in `assets`. Ohne Treffer der Ort in `cache/art`.
@@ -173,6 +192,13 @@ impl Cooker {
         self.done(&out, &key)?;
         log::info!("Model {name}: {} triangles, {} clusters, ray tracing {} (±{:.1} mm), {:.1} s", m.info.source_tris, m.clusters.len(), m.rt_indices.len() / 3, m.info.rt_error * 1000.0, t.elapsed().as_secs_f32());
         Ok(m)
+    }
+
+    /// Kopfdaten eines Modells. Liegt es noch nicht aufbereitet vor, wird es das jetzt
+    pub fn mesh_info(&self, name: &str) -> Result<MeshInfo> {
+        let (raw, out) = self.mesh_files(name);
+        let old = stamp(&raw).is_some_and(|st| !std::fs::read_to_string(out.with_extension("key")).is_ok_and(|k| k.starts_with(&format!("{}-{st}", skald_asset::MESH_VERSION))));
+        if old { Ok(self.mesh(name)?.info) } else { Mesh::info(&out).or_else(|_| Ok(self.mesh(name)?.info)) }
     }
 
     /// Himmel: Rohbild `skies/<name>.hdr` und aufbereitete Datei
@@ -331,12 +357,51 @@ impl Assets {
         bail!(t)
     }
 
-    /// Alles für die genannten Modelle laden: Netze, Materialien, Texturen, Schrift, Feuer.
-    pub fn upload(&mut self, r: &mut Renderer, models: &BTreeSet<String>) -> Result<()> {
-        self.upload_tables(r)?;
+    /// Was diese Szene braucht. Ohne Szene, oder wenn das Spiel alles auf einmal lädt: das ganze Spiel.
+    pub fn needs(&self, scene: Option<&str>) -> Result<Needs> {
         let mats = self.materials()?;
-        let sets: BTreeSet<_> = mats.iter().flat_map(|(_, m)| std::iter::once(m.a.set.clone()).chain(m.b.iter().chain(&m.c).map(|b| b.set.clone()))).chain(["snow_fresh", "snow_packed"].map(String::from)).chain(mats.iter().any(|(_, m)| m.moss > 0.0).then(|| "moss".to_string())).collect();
-        let todo: Vec<_> = sets.into_iter().filter(|s| !r.res.sets.contains_key(s)).collect();
+        let layers = |m: &MaterialDesc| -> Vec<String> { std::iter::once(&m.a).chain(&m.b).chain(&m.c).map(|l| l.set.clone()).collect() };
+        let base = ["snow_fresh", "snow_packed"].map(String::from).into_iter().chain(mats.iter().any(|(_, m)| m.moss > 0.0).then(|| "moss".to_string()));
+        let Some(scene) = scene.filter(|_| self.info.load == Load::Scene) else {
+            return Ok(Needs { models: self.all_models()?, sets: base.chain(mats.iter().flat_map(|(_, m)| layers(m))).collect() });
+        };
+        let d = crate::scene::SceneDesc::load(self, scene)?;
+        let mut models: BTreeSet<String> = d.models().cloned().collect();
+        let mut used: BTreeSet<String> = d.entity.iter().flat_map(|e| e.paint.values().cloned()).collect();
+        let chars = self.characters()?;
+        for n in d.entity.iter().filter_map(|e| e.character.as_ref()).chain(&d.preload).chain(&self.info.preload) {
+            if chars.contains(n) {
+                let c: crate::world::CharDesc = self.toml(&format!("characters/{n}.toml"))?;
+                models.insert(c.model);
+                models.extend(c.weapon.map(|w| w.model).filter(|w| !w.is_empty()));
+            } else if self.cook.has_mesh(n) {
+                models.insert(n.clone());
+            } else {
+                anyhow::ensure!(mats.iter().any(|m| m.0 == *n), "preload: '{n}' is neither a character nor a model nor a material");
+                used.insert(n.clone());
+            }
+        }
+        for m in &models {
+            match self.models.get(m) {
+                Some(i) => used.extend(i.materials.iter().cloned()),
+                None => used.extend(self.cook.mesh_info(m)?.materials),
+            }
+        }
+        Ok(Needs { sets: base.chain(mats.iter().filter(|m| used.contains(&m.0)).flat_map(|(_, m)| layers(m))).collect(), models })
+    }
+    /// Von der Grafikkarte nehmen, was nicht mehr gebraucht wird.
+    pub fn evict(&self, r: &mut Renderer, n: &Needs) {
+        let sets: Vec<_> = r.res.sets.keys().filter(|s| !n.sets.contains(*s)).cloned().collect();
+        sets.iter().for_each(|s| r.res.drop_set(s));
+        let models: Vec<_> = r.res.mesh_ids.keys().filter(|m| !n.models.contains(*m)).cloned().collect();
+        models.iter().for_each(|m| r.res.drop_mesh(m));
+    }
+
+    /// Alles Genannte laden: Netze, Materialien, Texturen, Schrift, Feuer.
+    pub fn upload(&mut self, r: &mut Renderer, need: &Needs) -> Result<()> {
+        self.upload_tables(r)?;
+        let (mats, models) = (self.materials()?, &need.models);
+        let todo: Vec<_> = need.sets.iter().filter(|s| !r.res.sets.contains_key(*s)).cloned().collect();
         LOAD.begin(2, todo.len());
         // Texturen sind groß: vier gleichzeitig reichen, um alle Kerne auszulasten
         for c in todo.chunks(4) {
@@ -345,6 +410,7 @@ impl Assets {
                 r.res.set(n, t)?;
             }
         }
+        r.res.partial = self.info.load == Load::Scene;
         r.res.set_materials(&mats)?;
         self.upload_skies(r)?;
         let new: Vec<_> = models.iter().filter(|m| !r.res.mesh_ids.contains_key(*m)).collect();
@@ -355,6 +421,11 @@ impl Assets {
                 r.res.mesh(n, m)?;
                 self.models.insert((*n).clone(), Arc::new(m.info.clone()));
             }
+        }
+        if self.info.load == Load::Scene {
+            // Der Rest wird erst später gezeichnet, aber Skripte und Figuren brauchen die Maße
+            let all = self.all_models()?;
+            self.load_infos(&all)?;
         }
         r.res.commit()
     }
@@ -377,9 +448,9 @@ impl Assets {
     /// Nur die Kopfdaten laden, für Läufe ohne Grafikkarte.
     pub fn load_infos(&mut self, models: &BTreeSet<String>) -> Result<()> {
         let new: Vec<_> = models.iter().filter(|m| !self.models.contains_key(*m)).cloned().collect();
-        let t: Vec<_> = new.par_iter().map(|n| self.mesh(n)).collect::<Result<_>>()?;
-        for (n, m) in new.into_iter().zip(t) {
-            self.models.insert(n, Arc::new(m.info));
+        let t: Vec<_> = new.par_iter().map(|n| self.cook.mesh_info(n)).collect::<Result<_>>()?;
+        for (n, i) in new.into_iter().zip(t) {
+            self.models.insert(n, Arc::new(i));
         }
         Ok(())
     }

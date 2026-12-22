@@ -239,6 +239,7 @@ pub struct World {
 impl World {
     pub fn new(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Self> {
         let height = match scene.height.as_deref() {
+            Some("") => None,
             Some(n) => Some(a.height_map(n).with_context(|| format!("scenes/{name}.toml, height"))?),
             None => a.height.clone(),
         };

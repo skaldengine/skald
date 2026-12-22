@@ -120,7 +120,7 @@ void spray_step(uint3 id: SV_DispatchThreadID) {
         s = {}; s.seed = rnd(r); bool dunst = id.x % 10 == 0; float3 n = 0; float kraft = 0;
         if (pc.falls_n > 0 && id.x % 4 != 1) {
             Fall a = pc.falls[min(uint(rnd(r) * pc.falls_n), pc.falls_n - 1)]; float d = length(a.base - pc.f->cam); float u = (rnd(r) + rnd(r) - 1) * .5, h = a.top.y - a.base.y; float3 seite = float3(-a.dir.y, 0, a.dir.x), vorn = float3(a.dir.x, 0, a.dir.y);
-            if (d < 70 && rnd(r) < saturate(1.2 - d / 80)) {
+            if (d < 70 && rnd(r) < saturate(1.2 - d / 80) * (dunst ? saturate(a.width / 6) : 1)) {
                 float t0 = rnd(r) < .55 ? 0 : rnd(r) * .7; float3 o = lerp(a.top, a.base, float3(pow(t0, .35), t0, pow(t0, .35))) + seite * u * a.width * 1.1 + vorn * (.1 + .5 * rnd(r)); o.y -= .25;
                 // Fällt der Strahl auf Fels, spritzt es dort. Sonst unten im Becken
                 float lang = o.y - a.base.y; float3 z = a.base + seite * u * a.width * 1.1 + vorn * (rnd(r) * 1.2 - .1); float3 dd = z - o; float dl = length(dd); dd /= max(dl, .01);
@@ -137,7 +137,7 @@ void spray_step(uint3 id: SV_DispatchThreadID) {
             }
         }
         if (kraft > 0) {
-            if (dunst) { s.kind = 1; s.vel = n * kraft * (.22 + .25 * rnd(r)); s.size = .16 + .30 * rnd(r); s.life = 1.0 + 1.8 * rnd(r); }
+            if (dunst) { s.kind = 1; float z = rnd(r); s.vel = n * kraft * (.10 + .55 * z * z) + float3(rnd(r) - .5, rnd(r) * .8, rnd(r) - .5) * 1.6; s.size = .14 + .42 * sq(rnd(r)); z = rnd(r); s.life = .7 + 3.2 * z * z; }
             else { float z = rnd(r); s.vel = n * kraft * (.18 + .42 * rnd(r)); s.size = lerp(.0035, .013, z * z * z); s.life = .5 + 1.4 * rnd(r); }
             s.age = 0;
         }

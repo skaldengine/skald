@@ -1020,6 +1020,17 @@ impl Mesh {
         std::fs::rename(tmp, path)?;
         Ok(())
     }
+    /// Nur die Kopfdaten: Maße, Materialien, Knochen
+    pub fn info(path: &Path) -> Result<MeshInfo> {
+        let mut z = zstd::Decoder::new(std::fs::File::open(path).with_context(|| format!("{} is missing", path.display()))?)?;
+        let mut n = [0; 4];
+        z.read_exact(&mut n)?;
+        let mut head = vec![0; u32::from_le_bytes(n) as usize];
+        z.read_exact(&mut head)?;
+        let info: MeshInfo = serde_json::from_slice(&head)?;
+        ensure!(info.version == MESH_VERSION, "{}: outdated format, version {} instead of {MESH_VERSION}", path.display(), info.version);
+        Ok(info)
+    }
     pub fn load(path: &Path) -> Result<Self> {
         let mut z = zstd::Decoder::new(std::fs::File::open(path).with_context(|| format!("{} is missing", path.display()))?)?;
         let mut n = [0; 4];
@@ -1027,7 +1038,7 @@ impl Mesh {
         let mut head = vec![0; u32::from_le_bytes(n) as usize];
         z.read_exact(&mut head)?;
         let info: MeshInfo = serde_json::from_slice(&head)?;
-        ensure!(info.version == MESH_VERSION, "outdated mesh format");
+        ensure!(info.version == MESH_VERSION, "{}: outdated format, version {} instead of {MESH_VERSION}", path.display(), info.version);
         fn get<T: Pod + Zeroable>(z: &mut impl Read, bytes: usize) -> Result<Vec<T>> {
             let mut v = vec![T::zeroed(); bytes / size_of::<T>()];
             z.read_exact(bytemuck::cast_slice_mut(&mut v))?;

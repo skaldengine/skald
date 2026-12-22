@@ -1,6 +1,7 @@
 //! Alles, was auf der Grafikkarte liegt: Netze, Texturen, Materialien.
 use crate::gpu_types::*;
 use anyhow::{Context, Result};
+use bytemuck::Zeroable;
 use serde::{Deserialize, Serialize};
 use skald_asset::{Format, Mesh, Texture};
 use skald_gpu::{Accel, BlasGeo, Buffer, Gpu, Image, ImageDesc, vk};
@@ -79,7 +80,8 @@ pub struct TexSet {
 pub struct GpuMesh {
     pub name: String,
     pub gpu: MeshGpu,
-    pub buf: Buffer,
+    /// Fehlt, solange das Netz entladen ist
+    pub buf: Option<Buffer>,
     pub skin: u64,
     pub vertex_count: u32,
     pub rt_tris: u32,
@@ -124,6 +126,10 @@ pub struct Resources {
     pub mesh_buf: Option<Buffer>,
     pub material_buf: Option<Buffer>,
     dirty: bool,
+    /// Nicht alle Textursätze sind da, weil das Spiel szenenweise lädt
+    pub partial: bool,
+    /// Plätze entladener Netze, die das nächste bekommt
+    holes: Vec<u32>,
 }
 
 fn vk_format(f: Format) -> vk::Format {
@@ -141,7 +147,7 @@ fn vk_format(f: Format) -> vk::Format {
 
 impl Resources {
     pub fn new(gpu: &Arc<Gpu>) -> Self {
-        Self { gpu: gpu.clone(), meshes: vec![], mesh_ids: HashMap::new(), sets: HashMap::new(), images: vec![], materials: vec![], material_ids: HashMap::new(), skinned: vec![], pool: None, mesh_buf: None, material_buf: None, dirty: true }
+        Self { gpu: gpu.clone(), meshes: vec![], mesh_ids: HashMap::new(), sets: HashMap::new(), images: vec![], materials: vec![], material_ids: HashMap::new(), skinned: vec![], pool: None, mesh_buf: None, material_buf: None, dirty: true, partial: false, holes: vec![] }
     }
     pub fn texture(&mut self, name: &str, t: &Texture) -> Result<u32> {
         let mut d = ImageDesc::d3(name, vk_format(t.format), t.size[0], t.size[1], t.size[2]).mips(t.offsets.len() as u32);
@@ -176,6 +182,32 @@ impl Resources {
             }
         }
         Ok(())
+    }
+
+    /// Textursatz von der Karte nehmen. Materialien, die ihn nennen, zeigen bis zum nächsten Laden einen anderen.
+    pub fn drop_set(&mut self, name: &str) {
+        for id in self.sets.remove(name).into_iter().flat_map(|s| s.ids) {
+            if let Some(i) = self.images.iter().position(|i| i.tex == id) {
+                let img = self.images.swap_remove(i);
+                self.gpu.destroy_image(img);
+            }
+        }
+        self.dirty = true;
+    }
+    /// Netz von der Karte nehmen. Seine Nummer bleibt frei für ein späteres.
+    pub fn drop_mesh(&mut self, name: &str) {
+        let Some(id) = self.mesh_ids.remove(name) else { return };
+        let m = &mut self.meshes[id as usize];
+        if let Some(b) = m.blas.take() {
+            self.gpu.destroy_accel(b);
+        }
+        if let Some(b) = m.buf.take() {
+            self.gpu.destroy_buffer(b);
+        }
+        (m.gpu, m.skin, m.rt_tris, m.rt_all) = (MeshGpu::zeroed(), 0, 0, 0);
+        m.material_names.clear();
+        self.holes.push(id);
+        self.dirty = true;
     }
 
     /// Netz laden oder ersetzen. Raytracing-Daten entstehen gesammelt in [`Self::commit`].
@@ -237,7 +269,7 @@ impl Resources {
         let gm = GpuMesh {
             name: name.into(),
             gpu: g,
-            buf,
+            buf: Some(buf),
             skin: if m.skin.is_empty() { 0 } else { a + off[7] },
             vertex_count: m.vertices.len() as u32,
             rt_tris: if m.info.rt_far > 0 { m.info.rt_far } else { (m.rt_indices.len() / 3) as u32 },
@@ -255,14 +287,22 @@ impl Resources {
         self.dirty = true;
         if let Some(&id) = self.mesh_ids.get(name) {
             let old = std::mem::replace(&mut self.meshes[id as usize], gm);
-            self.gpu.destroy_buffer(old.buf);
+            old.buf.into_iter().for_each(|b| self.gpu.destroy_buffer(b));
             if let Some(b) = old.blas {
                 self.gpu.destroy_accel(b);
             }
             return Ok(id);
         }
-        self.meshes.push(gm);
-        let id = self.meshes.len() as u32 - 1;
+        let id = match self.holes.pop() {
+            Some(i) => {
+                self.meshes[i as usize] = gm;
+                i
+            }
+            None => {
+                self.meshes.push(gm);
+                self.meshes.len() as u32 - 1
+            }
+        };
         self.mesh_ids.insert(name.into(), id);
         Ok(id)
     }
@@ -273,7 +313,8 @@ impl Resources {
         let mut ids = HashMap::new();
         for (name, d) in descs {
             let layer = |l: &LayerDesc| -> Result<(LayerGpu, TexSet)> {
-                let s = *self.sets.get(&l.set).with_context(|| format!("Material '{name}': texture set '{}' is missing. Available: {:?}", l.set, { let mut k: Vec<_> = self.sets.keys().collect(); k.sort(); k }))?;
+                // Lädt das Spiel szenenweise, fehlen Sätze anderer Szenen: ihr Material ist dann nirgends zu sehen
+                let s = *self.sets.get(&l.set).or_else(|| self.sets.values().next().filter(|_| self.partial)).with_context(|| format!("Material '{name}': texture set '{}' is missing. Available: {:?}", l.set, { let mut k: Vec<_> = self.sets.keys().collect(); k.sort(); k }))?;
                 Ok((LayerGpu { base: s.ids[0], norm: s.ids[1], orm: s.ids[2], tile: 1.0 / l.size, tint: [l.tint[0], l.tint[1], l.tint[2], l.detail], rough: l.rough, metal: l.metal, bump: l.bump, pom: l.depth }, s))
             };
             let (a, s) = layer(&d.a)?;
@@ -369,7 +410,8 @@ impl Resources {
         for (i, b) in todo.iter().zip(self.gpu.build_blas(&geos)?) {
             self.meshes[*i].blas = Some(b);
         }
-        for m in &mut self.meshes {
+        for m in self.meshes.iter_mut().filter(|m| m.buf.is_some()) {
+            let buf = m.buf.as_ref().unwrap();
             m.cut = m.material_names.iter().any(|n| self.material_ids.get(n).is_some_and(|i| self.materials[*i as usize].flags & 4096 != 0));
             let ids: Vec<u32> = m
                 .material_names
@@ -377,7 +419,7 @@ impl Resources {
                 .map(|n| self.material_ids.get(n).copied().with_context(|| format!("mesh '{}' needs material '{n}', which is missing in materials.toml", m.name)))
                 .collect::<Result<_>>()?;
             let s = self.gpu.buffer_with("mat table", &ids)?;
-            let (src, dst, off) = (s.raw, m.buf.raw, m.gpu.materials - m.buf.addr);
+            let (src, dst, off) = (s.raw, buf.raw, m.gpu.materials - buf.addr);
             self.gpu.immediate(|d, c| unsafe { d.cmd_copy_buffer(c, src, dst, &[vk::BufferCopy { src_offset: 0, dst_offset: off, size: ids.len() as u64 * 4 }]) })?;
             self.gpu.destroy_buffer(s);
         }

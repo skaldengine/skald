@@ -104,7 +104,7 @@ impl Dev {
         let gpu = crate::boot::gpu(None, validate, root)?;
         log::info!("{} ({})", gpu.limits.name, gpu.limits.driver);
         let mut s = loop {
-            let r = Engine::load(&gpu, root, game).and_then(|(a, r)| Engine::new(gpu.clone(), a, r, scene, size, Default::default()));
+            let r = Engine::load(&gpu, root, game, scene).and_then(|(a, r)| Engine::new(gpu.clone(), a, r, scene, size, Default::default()));
             match r {
                 Ok(e) => break Session::new(e),
                 Err(e) => {
@@ -312,6 +312,13 @@ impl Dev {
         let mut skinned = false;
         for c in cooked {
             let r = match c {
+                // Gehört zu einer anderen Szene, die gerade nicht geladen ist
+                Cooked::Set(n, Ok(_)) if s.e.r.res.partial && !s.e.r.res.sets.contains_key(&n) => Ok(()),
+                Cooked::Model(n, Ok(m)) if s.e.r.res.partial && !s.e.r.res.mesh_ids.contains_key(&n) => {
+                    s.e.a.models.insert(n, Arc::new(m.info));
+                    world = true;
+                    Ok(())
+                }
                 Cooked::Set(n, r) => r.and_then(|t| s.e.r.res.set(&n, &t)).and_then(|_| s.e.r.res.set_materials(&self.mats)),
                 Cooked::Model(n, r) => r.and_then(|m| {
                     skinned |= !m.info.bones.is_empty();
@@ -383,10 +390,11 @@ impl Dev {
     }
     fn materials(&mut self, s: &mut Session) -> Result<()> {
         let m = s.e.a.materials()?;
-        for l in m.iter().flat_map(|(_, m)| std::iter::once(&m.a).chain(&m.b).chain(&m.c)) {
-            if !s.e.r.res.sets.contains_key(&l.set) {
-                let t = s.e.a.set(&l.set)?;
-                s.e.r.res.set(&l.set, &t)?;
+        let scene = s.e.game.world.borrow().scene_name.clone();
+        for n in s.e.a.needs(Some(&scene))?.sets {
+            if !s.e.r.res.sets.contains_key(&n) {
+                let t = s.e.a.set(&n)?;
+                s.e.r.res.set(&n, &t)?;
             }
         }
         if let Err(e) = s.e.r.res.set_materials(&m).and_then(|_| s.e.r.res.commit()) {
@@ -401,8 +409,9 @@ impl Dev {
     fn world(&mut self, s: &mut Session) -> Result<()> {
         let g: skald_core::assets::GameInfo = s.e.a.toml("game.toml")?;
         s.e.a.info = g;
-        let models = s.e.a.all_models()?;
-        s.e.a.upload(&mut s.e.r, &models)?;
+        let scene = s.e.game.world.borrow().scene_name.clone();
+        let need = s.e.a.needs(Some(&scene))?;
+        s.e.a.upload(&mut s.e.r, &need)?;
         let n = s.e.game.replay.frames.len();
         let g = match s.e.game.resimulate(&s.e.a, n, Duration::from_secs(5)) {
             Ok(g) => g,
@@ -421,7 +430,7 @@ impl Dev {
                 g
             }
         };
-        s.e.replace(g);
+        s.e.replace(g)?;
         Ok(())
     }
 }

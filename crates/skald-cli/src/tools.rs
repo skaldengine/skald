@@ -177,6 +177,11 @@ pub fn check(root: &Path, game: &str) -> Result<Vec<String>> {
                 err.insert(format!("Model '{n}' needs material '{m}', which is missing in materials.toml"));
             }
         }
+        for s in a.list("scenes", "toml") {
+            if let Err(e) = a.needs(Some(&s)) {
+                err.insert(format!("Scene '{s}': {e:#}"));
+            }
+        }
         let a = &a;
         let runs: Vec<(Vec<String>, Vec<String>)> = a
             .list("scenes", "toml")
@@ -301,7 +306,7 @@ pub fn compare(root: &Path, game: &str, accept: bool, only: Option<&str>, valida
     let mut good = true;
     for p in p.picture.iter().filter(|p| only.is_none_or(|o| o == p.name)) {
         let g = Game::new(&e.a, &p.scene, Default::default())?;
-        e.replace(g);
+        e.replace(g)?;
         if !p.eval.is_empty() {
             e.game.eval(&p.eval)?;
         }
@@ -362,8 +367,8 @@ pub fn build(root: &Path, game: &str, out: Option<PathBuf>) -> Result<()> {
     // Alles aufbereiten und jeden Shader übersetzen, auch wenn der Dev-Modus noch nie lief
     let gpu = boot::gpu(None, false, root)?;
     let mut r = boot::renderer(&gpu, root)?;
-    let models = a.all_models()?;
-    a.upload(&mut r, &models)?;
+    let need = a.needs(None)?;
+    a.upload(&mut r, &need)?;
     // Der Titel wird zum Dateinamen, manche Zeichen darf Windows dort nicht haben
     let title = a.info.title.replace(|c: char| c.is_control() || "<>:\"/\\|?*".contains(c), " ").split_whitespace().collect::<Vec<_>>().join(" ");
     let title = title.trim_matches('.');
@@ -391,7 +396,7 @@ pub fn build(root: &Path, game: &str, out: Option<PathBuf>) -> Result<()> {
         copy(&f, &format!("cache/shaders/{}", f.file_name().unwrap().to_string_lossy()))?;
     }
     let ck = &a.cook;
-    for m in &models {
+    for m in &need.models {
         copy(&ck.mesh_files(m).1, &format!("cache/cooked/{m}.skm"))?;
     }
     for s in a.skies()? {

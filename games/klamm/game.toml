@@ -1,4 +1,5 @@
-title = "Klamm"
+title = "Die Klamm"
 start = "klamm"
 height = "klamm.hgt"
-preload = ["handlaterne", "rabe"]
+# Klamm und Tempel liegen nie gleichzeitig auf der Grafikkarte
+load = "scene"

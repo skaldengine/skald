@@ -420,7 +420,7 @@ pub fn run(d: &mut Dev, s: &mut Session, name: &str, a: &Args) -> Result<Value> 
             if !yes(a, "keep") {
                 s.e.game.replay.evals = evals;
                 let g = s.e.game.resimulate(&s.e.a, start, Duration::from_secs(60))?;
-                s.e.replace(g);
+                s.e.replace(g)?;
             }
             let p = out(d, a, "strip.png");
             Img::sheet(&pics, num(a, "cols").unwrap_or(4.0) as u32).save(&p)?;
@@ -434,7 +434,7 @@ pub fn run(d: &mut Dev, s: &mut Session, name: &str, a: &Args) -> Result<Value> 
                 left -= f[at].dt;
             }
             let g = s.e.game.resimulate(&s.e.a, at, Duration::from_secs(60))?;
-            s.e.replace(g);
+            s.e.replace(g)?;
             s.error = None;
             moment(s)
         }
@@ -442,7 +442,7 @@ pub fn run(d: &mut Dev, s: &mut Session, name: &str, a: &Args) -> Result<Value> 
             let sc = text(a, "scene").map(String::from).unwrap_or_else(|| s.e.game.world.borrow().scene_name.clone());
             let st = if yes(a, "keep") { s.e.game.world.borrow().store.clone() } else { Default::default() };
             let g = skald_core::script::Game::new(&s.e.a, &sc, st)?;
-            s.e.replace(g);
+            s.e.replace(g)?;
             s.error = None;
             moment(s)
         }
@@ -462,7 +462,7 @@ pub fn run(d: &mut Dev, s: &mut Session, name: &str, a: &Args) -> Result<Value> 
                 "load" => {
                     let r = Replay::load(&p)?;
                     let g = skald_core::script::Game::play(&s.e.a, &r, usize::MAX)?;
-                    s.e.replace(g);
+                    s.e.replace(g)?;
                 }
                 x => bail!("replay: unknown '{x}'. Allowed: save, load"),
             }

@@ -4,9 +4,23 @@ from klamm import *
 def f(v): return '['+', '.join(f'{a:.3f}'.rstrip('0').rstrip('.') if isinstance(a, (float, np.floating)) else str(a) for a in v)+']'
 def szene():
     r = np.random.default_rng(7); T = []
+    geschnitten = {}
+    def frei(model, pos, yaw, scale, nick, roll):
+        """Ragt ein Klippenscan in den Grottengang, kommt eine Fassung mit Loch zum Einsatz"""
+        if pos[2] > -30 or pos[2] < -72 or not -40 < pos[0] < 14: return model
+        P, N, U, C, Tr, M, mats = lade(model); a, b, c = np.radians([yaw, nick, roll]); Ry = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]]); Rx = np.array([[1, 0, 0], [0, np.cos(b), -np.sin(b)], [0, np.sin(b), np.cos(b)]]); Rz = np.array([[np.cos(c), -np.sin(c), 0], [np.sin(c), np.cos(c), 0], [0, 0, 1]])
+        mi = P[Tr].mean(1)*scale@(Ry@Rx@Rz).T+np.array(pos, float); d, y = ufer(mi[:, 0], mi[:, 2]); weit = 1+.45*ss(-51, -57, mi[:, 2]); weg = (mi[:, 2] < MUND+.6) & (d < 1.75*weit) & (mi[:, 1] > y-.6) & (mi[:, 1] < y+3.5*weit)
+        if not weg.any(): return model
+        name = f'loch{len(geschnitten)}'; geschnitten[name] = model; teile = []
+        for j, mat in enumerate(mats):
+            t = Tr[(M == j) & ~weg]
+            if len(t): v, i = np.unique(t, return_inverse=True); teile.append(Part(mat, P[v], N[v], i.reshape(-1, 3), U[v], C[v]))
+        write(SPIEL+f'models/{name}.skraw', teile); print(name, model, int(weg.sum()), flush=True); return name
     def ding(model, pos, yaw=0., scale=1., nick=0., roll=0., **k):
+        if 'fels' in k.get('tags', ''): model = frei(model, pos, yaw, scale, nick, roll)
         T.append('[[entity]]\nmodel = "%s"\npos = %s\nrot = %s\nscale = %.3f\n' % (model, f([float(a) for a in pos]), f([float(yaw) % 360, float(nick), float(roll)]), scale)+''.join(f'{a} = {b}\n' for a, b in k.items()))
     by = lambda x, z: float(boden_y([x], [z])[0])
+    def ding_block(x, z, k): return float(ufer(x, z)[0]) < 1.25+.95*k and z < -18
     def wand(model, seite, z, scale, y=-1.2, tief=1.5, dreh=0., **k):
         """An die Talwand stellen. Die Scans blicken nach −z"""
         x0 = float(fluss_x(z)); xs = x0+seite*np.arange(4, 30, .1); x = xs[np.argmax(abstand(xs, np.full_like(xs, z))[0] > tief)]
@@ -87,7 +101,7 @@ def szene():
             z = z0+q.uniform(-.55, .7); x = float(fluss_x(z))+(u+q.uniform(-.03, .03))*breite(z); k = q.uniform(.42, .95); ding(q.choice(M1+M2), (x, float(spiegel(z0-.8))-q.uniform(.05, .42)*k-.12, z), q.uniform(0, 360), k, q.uniform(-14, 14), q.uniform(-14, 14), tags='["block"]')
     for _ in range(34):
         a = r.uniform(-np.pi, 0); R = POOL[2]-r.uniform(-1, 5); x, z = POOL[0]+R*np.cos(a), POOL[1]+R*np.sin(a)/1.12; k = r.uniform(.6, 2.0)
-        if np.hypot(x-STATUE[0], z-STATUE[1]) < 5.5: continue
+        if np.hypot(x-STATUE[0], z-STATUE[1]) < 5.5 or ding_block(x, z, k): continue
         ding(r.choice(M1+M2), (x, by(x, z)-.25*k, z), r.uniform(0, 360), k, r.uniform(-14, 14), r.uniform(-14, 14), tags='["block"]')
     for a in np.linspace(0, 2*np.pi, 13, endpoint=False): x, z = STATUE[0]+(6+r.uniform(-.6, 1))*np.cos(a), STATUE[1]+.4+(5.4+r.uniform(-.6, 1))*np.sin(a); k = r.uniform(.8, 1.7); ding(r.choice(M1+M2), (x, by(x, z)+.35*k, z), r.uniform(0, 360), k, r.uniform(-14, 14), r.uniform(-14, 14), tags='["block"]')
     # ---------------- Totholz, Wurzeln, alte Bäume am Weg
@@ -98,9 +112,16 @@ def szene():
     # ---------------- Laternen am Weg
     for n, z in enumerate((-16., -3., 10.5, 24.)):
         x = float(pfad_x(z))+(1.75 if n % 2 else -1.85); y = by(x, z); ding(M2[(n*2) % 7], (x, y-.12, z), n*77, .62, tags='["block"]'); ding('wooden_lantern_01', (x, y+.27+(.06 if n % 2 else .0), z), r.uniform(0, 360), 1.25, glow=1, light='{ pos = [0, 0.22, 0], color = [1.0, 0.50, 0.17], power = 2.2, radius = 0.06, range = 9, flicker = 0.3 }')
+    for l, u in ((9.5, -1.35), (20.5, -1.3), (33.5, 1.0), (39.5, -1.15)):
+        j = int(l/.1); n = UFER_N[j]; x, z = UFER_P[j, 0]-n[1]*u, UFER_P[j, 1]+n[0]*u; y = float(ufer(x, z)[1]) if z < MUND else by(x, z); ding('wooden_lantern_01', (x, y+.02, z), r.uniform(0, 360), 1.25, glow=1, light='{ pos = [0, 0.22, 0], color = [1.0, 0.50, 0.17], power = 2.4, radius = 0.06, range = 9, flicker = 0.3 }')
+    # Aus der Tiefe des Gangs scheint die Quelle
+    for l, h, w in ((37.5, 2.3, 2.5), (43.5, 1.7, 11.), (49., 1.2, 30.)): j = min(int(l/.1), len(UFER_P)-1); T.append(f'[[entity]]\nname = "schein{int(l)}"\npos = {f([float(UFER_P[j, 0]), float(UFER_P[j, 2])+h, float(UFER_P[j, 1])])}\nlight = {{ color = [0.25, 1.0, 0.62], power = {w}, radius = 0.4, range = 20 }}\n')
+    # Bruchsteine und Farne säumen den Uferweg
+    for _ in range(46):
+        l = r.uniform(3, 28); u = r.choice([-1, 1])*r.uniform(1.2, 1.75); j = int(l/.1); n = UFER_N[j]; x, z = UFER_P[j, 0]-n[1]*u, UFER_P[j, 1]+n[0]*u; k = r.uniform(.16, .5); ding(r.choice(M1+M2), (x, by(x, z)-.12*k, z), r.uniform(0, 360), k, r.uniform(-20, 20), r.uniform(-20, 20), tags='["block"]')
     # ---------------- Bewuchs
     lin = lambda fx: '['+', '.join(f([float(fx(z)), float(z)]) for z in range(-24, 77, 5))+']'
-    FL, PF = lin(fluss_x), lin(pfad_x)
+    FL = lin(fluss_x); PF = '['+', '.join(f([float(x), float(z)]) for x, z in [(p[0], p[1]) for p in UFER[:10][::-1]]+[(pfad_x(z), z) for z in range(-14, 77, 5)])+']'
     def streu(models, count, **k): T.append('[[scatter]]\nmodels = '+str(list(models)).replace("'", '"')+f'\ncount = {count}\nseed = {len(T)}\n'+''.join(f'{a} = {b}\n' for a, b in k.items()))
     GR = [f'grass_medium_01_{a}' for a in ('large_a', 'large_b', 'large_c', 'mid_a', 'mid_b', 'tall_a', 'tall_b')]; GH = [f'grass_medium_02_{a}' for a in 'bcde']
     talgras = dict(wind='true', rt='false', align=.6, far=26)
@@ -130,7 +151,7 @@ def szene():
     for w in FAELLE:
         b, x0, z0, o = w['b'], w['x'], w['z'], w['oben']
         for u, dy, dz, k in ((-.54, -.45, -.9, 1.5), (-.17, -.38, -.3, .95), (.22, -.34, -.4, 1.1), (.56, -.4, -.9, 1.6)) if b > 4 else ((-.62, -.75, -1.0, 1.0), (.6, -.75, -1.0, 1.1)): ding(q.choice(M1+M2), (x0+u*b, o+dy-.15*k, z0+dz), q.uniform(0, 360), k, q.uniform(-14, 14), q.uniform(-14, 14), tags='["block"]')
-        for u, h, dz, k in ((-.62, .10, -.2, 2.6), (.60, .13, -.2, 2.8), (.12, .02, .6, 2.2), (-.35, .01, 1.0, 1.9)) if b > 4 else ((.62, .10, -.1, 2.0), (-.1, .02, .9, 1.4)): ding(q.choice(M1+M2), (x0+u*b, o*h, z0+dz), q.uniform(0, 360), k, q.uniform(-20, 20), q.uniform(-20, 20), tags='["block"]')
+        for u, h, dz, k in ((-.62, .10, -.2, 2.6), (.60, .13, -.2, 2.8), (.12, .02, .6, 2.2), (-.35, .01, 1.0, 1.9)) if b > 4 else ((1.25, .06, .35, 2.0), (-1.3, .07, .2, 1.7), (.9, .27, -.3, 1.5), (-.55, .30, -.4, 1.4)): ding(q.choice(M1+M2), (x0+u*b, o*h, z0+dz), q.uniform(0, 360), k, q.uniform(-20, 20), q.uniform(-20, 20), tags='["block"]')
     # ---------------- Wasser
     W = '[[water]]\nname = "fluss"\npath = ['+', '.join(f([float(fluss_x(z)), float(spiegel(z)), float(z), float(breite(z)+6)]) for z in np.r_[-20.5:-15:1.2, -15:2:3.4, 2:8:1.2, 8:30:3.6, 30:37:1.3, 37:63:4, 63:71:1.4, 71:118:6])+']\nflow = 1.3\nwaves = 0.35\nclear = 6\ncolor = [0.014, 0.050, 0.042]\nfoam = 1.0\n'
     W += '[[water]]\nname = "kessel"\npos = [0, 0, -39]\nsize = [46, 37]\nwaves = 0.4\nclear = 6\ncolor = [0.012, 0.055, 0.048]\nflow = 0.2\n'
@@ -138,9 +159,10 @@ def szene():
     for w in FAELLE:
         o, x, z, b = w['oben'], w['x'], w['z'], w['b']; q = lambda d: x+1.6*np.sin(d*.09)*float(ss(0., -12., d)); P = [(q(d), o-.03*-d*-1, z+d, b+1.4) for d in (-52, -40, -30, -20, -12, -6, -2.4)]+[(x, o-.05, z-.5, b-.3), (x, o-.9, z+.55, b-.5), (x, o*.55, z+1.15, b*.95), (x, .5, z+1.5, b*1.05), (x, -.12, z+3.4, b*1.4)]
         W += f'[[water]]\nname = "{w["name"]}"\npath = ['+', '.join(f([float(a) for a in p]) for p in P)+']\nflow = 1.4\nwaves = 0.3\nclear = 1.6\ncolor = [0.05, 0.11, 0.10]\nfoam = 1.3\n'
-        W += f'[[mist]]\npos = [{x}, 1.6, {z+3}]\nsize = [{b*1.1+2:.1f}, 4.5, 4.6]\ndensity = 0.09\nrise = 0.5\n'
+        W += f'[[mist]]\npos = [{x}, 1.6, {z+3}]\nsize = [{b*1.1+2:.1f}, 4.5, 4.6]\ndensity = 0.09\nrise = 0.5\n' if b > 4 else f'[[mist]]\npos = [{x+.8}, 1.2, {z+4}]\nsize = [5.5, 5.5, 6.5]\ndensity = 0.030\nrise = 0.5\n'
     W += '[[mist]]\npos = [0, 2.0, -34]\nsize = [18, 3.4, 16]\ndensity = 0.016\nrise = 0.15\n[[mist]]\npos = [2, 0.6, 12]\nsize = [11, 2.2, 30]\ndensity = 0.008\nrise = 0.08\n'
     kopf = '''# Von art/klamm_szene.py erzeugt: python art/klamm.py szene
+preload = ["held", "leute", "drache", "handlaterne", "rabe", "m_rot", "k_dunkel", "s_ocker"]
 [env]
 sun_angle = -105
 sun_height = 46
@@ -172,6 +194,9 @@ model = "klamm"
 [[entity]]
 name = "pfad"
 model = "pfad"
+[[entity]]
+name = "grotte"
+model = "grotte"
 [[entity]]
 name = "gipfel"
 model = "gipfel"
