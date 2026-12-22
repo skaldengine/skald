@@ -1,0 +1,89 @@
+# Testing
+
+Four commands answer four questions.
+
+| Command | Question | Needs a GPU |
+|---|---|---|
+| `skald check` | Is every file valid, and does every scene start? | No |
+| `skald test` | Can the game be played through? | No |
+| `skald compare` | Do fixed views still look the same? | Yes |
+| `skald rewind`, `skald replay` | What exactly happened there? | Yes, dev mode |
+
+`check`, `test` and `compare` exit with code 1 if something is wrong.
+
+## `skald check`
+
+It compiles every script, reads all scenes, materials, characters, clips and cutscenes, looks up all models, texture sets and sounds, and then runs every scene for three seconds of game time without drawing. All errors are listed at once. If nothing is wrong it prints `Alles in Ordnung`.
+
+## Bots
+
+A bot is a script in `bots/` that returns a function. The engine calls it every frame and uses the result as input. It sees the same world as the game's own scripts.
+
+```lua
+-- szene: winterwacht
+-- zeit: 180
+-- Walks to the altar and fights.
+return function(dt)
+    local hero = world:find("held")
+    if store.gewonnen then pass("boss defeated") end
+    if hero.clip == "tod" then fail("the hero died") end
+    return { x = 0, y = 1, sprint = true, attack = math.floor(time.now * 8) % 2 == 0 }
+end
+```
+
+| | |
+|---|---|
+| `-- szene:` | Scene to start, default is the game's start scene. Must be in the first eight lines. |
+| `-- zeit:` | Limit in seconds of game time, default 120 |
+| Result | `x`, `y`, `look_x`, `look_y` and every action as `true` |
+| `pass(text)`, `fail(text)` | End the test |
+
+`skald test` runs all bots side by side, as fast as the processor allows and without drawing. `skald test <bot>` runs one. A bot also fails if a script reports an error, if the time runs out, or after ten minutes of real time.
+
+A press counts only when a key goes down. A bot that wants to attack repeatedly has to let go in between, as in the example.
+
+A failed run is saved as `cache/tests/<bot>.replay`. Look at it in dev mode:
+
+```sh
+skald replay load cache/tests/fighter.replay
+```
+
+`skald bot <name>` lets a bot play in the running dev mode, `skald bot off` stops it.
+
+## Rewind and replay
+
+Dev mode records every input and every `skald eval`. Going back means building the world again and playing the recording up to an earlier moment.
+
+```sh
+skald rewind --seconds 5
+skald step --frames 10
+skald look --at boss
+```
+
+`skald replay save <file>` writes the inputs since the start, `load` plays a file. A recording is text: one line per change, with the number of frames, the length of each frame, movement, camera and actions.
+
+A replay file contains inputs only. Commands sent with `eval` and the contents of `store` at the start are not part of it. A recording is also only valid for the version of the game it was made with.
+
+## Comparing pictures
+
+`pictures.toml` lists views that should not change by accident:
+
+```toml
+[[picture]]
+name = "altar"
+scene = "winterwacht"
+at = 3
+cam = [1.7, 1.6, 2.3]
+target = [0, 0.8, 0]
+fov = 42
+limit = 2.0
+max_ms = 18
+```
+
+`skald compare` renders each view at 1280 × 720 and compares it with `pictures/<name>.png`. If more than `limit` percent of the image differ, it writes the old image, the new one and the difference side by side to `cache/compare/<name>.png`. If `max_ms` is set, it also reports a view that has become too slow.
+
+A missing reference is created. `skald compare --accept` replaces all of them, `skald compare altar` looks at one.
+
+Reference images belong to one graphics card. Another vendor or driver may well give small differences.
+
+All keys are listed in [the format reference](scene-format.md#picturestoml).
