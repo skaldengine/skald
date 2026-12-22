@@ -12,7 +12,10 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $sums = @{}
 (Invoke-WebRequest -UseBasicParsing "$base/SHA256SUMS" -OutFile (Join-Path $tmp "SHA256SUMS"))
-Get-Content (Join-Path $tmp "SHA256SUMS") | Where-Object { $_ } | ForEach-Object { $h, $n = $_ -split "\s+", 2; $sums[$n] = $h }
+Get-Content (Join-Path $tmp "SHA256SUMS") | Where-Object { $_ } | ForEach-Object {
+    $h, $n = $_ -split "\s+", 2
+    $sums[$n] = $h
+}
 foreach ($name in "skald-assets-models.zip", "skald-assets-textures.zip") {
     $zip = Join-Path $tmp $name
     if (-not (Test-Path $zip) -or (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower() -ne $sums[$name]) {
@@ -20,7 +23,10 @@ foreach ($name in "skald-assets-models.zip", "skald-assets-textures.zip") {
         # curl.exe is part of Windows and continues an interrupted download
         & curl.exe -fL --retry 5 -C - -o $zip "$base/$name"
         if ($LASTEXITCODE -ne 0) { throw "Download failed: $base/$name" }
-        if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower() -ne $sums[$name]) { Remove-Item $zip; throw "Wrong checksum, nothing installed: $name. Run the script again." }
+        if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower() -ne $sums[$name]) {
+            Remove-Item $zip
+            throw "Wrong checksum, nothing installed: $name. Run the script again."
+        }
     }
     Write-Host "Unpacking $name ..."
     $z = [IO.Compression.ZipFile]::OpenRead($zip)

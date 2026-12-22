@@ -29,9 +29,12 @@ if ((Get-SlangVersion) -eq $version) {
         Write-Host "Downloading $name (about 65 MB) ..."
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
         $zip = Join-Path $tmp $name
-        Invoke-WebRequest -UseBasicParsing "https://github.com/shader-slang/slang/releases/download/v$version/$name" -OutFile $zip
+        $url = "https://github.com/shader-slang/slang/releases/download/v$version/$name"
+        Invoke-WebRequest -UseBasicParsing $url -OutFile $zip
         $sum = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
-        if ($sum -ne $sums[$arch]) { throw "Checksum mismatch, nothing was installed. Expected $($sums[$arch]), got $sum" }
+        if ($sum -ne $sums[$arch]) {
+            throw "Checksum mismatch, nothing was installed. Expected $($sums[$arch]), got $sum"
+        }
         Expand-Archive $zip (Join-Path $tmp "slang")
         # .NET statt Remove-Item: folgt keiner Verknuepfung in fremde Ordner
         if (Test-Path $goal) { [IO.Directory]::Delete($goal, $true) }
