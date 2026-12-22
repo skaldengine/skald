@@ -114,7 +114,15 @@ The two demos, `winterwacht` and `weltenflug`, share their models, textures and 
 
 Four sources need more than Python. The sword, logs, rocks and plants are Blender scenes exported with `art/export.py`. The blade engraving starts from an EXR mask. The campfire volume comes from a Blender fluid simulation. The dragon is modelled in a separate project and only imported by `art/drache.py`.
 
-<!-- ASSETS: the release may ship a prebuilt cache/art archive; link it here. -->
+<!-- ASSETS -->
+You do not have to run any of these scripts. The [release](https://github.com/vibec-studios/skald/releases/tag/v0.0.1) contains the finished files, and a script downloads and unpacks them into `cache/art` (3.2 GB to download, 5 GB unpacked):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/assets.ps1     # Linux: scripts/assets.sh
+```
+
+The first start of a demo prepares the models for the engine and takes a few minutes. The result is kept in `cache/cooked`, about 2.6 GB. If you only want to see the demos, download `skald-weltenflug.zip` or `skald-winterwacht.zip` from the release instead. They run without Rust and without this repository.
+<!-- /ASSETS -->
 
 ## Run a demo
 

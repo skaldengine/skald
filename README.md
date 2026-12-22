@@ -53,12 +53,15 @@ target/release/skald --game mygame play
 
 `skald new` generates its models and textures, so nothing else has to be downloaded. `skald --game mygame import model.glb` brings in your own glTF models.
 
-The two demos need models, textures and sounds that are too large for Git. [Getting started](docs/en/getting-started.md#assets-of-the-demo-games) explains where they come from. With them in place:
+The two demos need 3.2 GB of models, textures and sounds that are too large for Git. One script fetches them:
 
 ```powershell
+powershell -ExecutionPolicy Bypass -File scripts/assets.ps1
 target/release/skald play                       # Winterwacht
 target/release/skald --game weltenflug play     # Weltenflug
 ```
+
+To see the demos without building anything, download them ready to run from the [release](https://github.com/vibec-studios/skald/releases/tag/v0.0.1).
 
 ## Working with an agent
 
