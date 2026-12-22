@@ -72,12 +72,7 @@ def stirnkante(S, P, K, haft, z):
         y = 1.2 + 12.7 * np.sin(t)
         x = np.sin(np.radians(a)) * 9.7 * np.cos(t)
         f = -1 + np.cos(np.radians(a)) * 11.4 * np.cos(t)
-        g = (
-            np.maximum((y - 5.0) * 0.8 + (f - 8.6) * 0.6, (f - 2.2) - 0.18 * y)
-            if False
-            else np.where(((y - 5.0) * 0.8 + (f - 8.6) * 0.6 < 0) & ((f - 2.2) - 0.18 * y > 0), -1, 1)
-        )
-        i = np.where(g < 0)[0]
+        i = np.where(((y - 5.0) * 0.8 + (f - 8.6) * 0.6 < 0) & ((f - 2.2) - 0.18 * y > 0))[0]
         i = min(i[-1] + 1, 399) if len(i) else None
         return None if i is None else (x[i], y[i], f[i])
 

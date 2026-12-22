@@ -21,11 +21,7 @@ class Strahl:
         return r["tfar"], r["primID"], np.stack([1 - r["u"] - r["v"], r["u"], r["v"]], 1)
 
     def zu(s, o, d, weit):
-        return (
-            s.sc.run(np.asarray(o, F), np.asarray(d, F), dists=np.full(len(o), weit, F), query="OCCLUDED") >= 0
-            if False
-            else s.sc.run(np.asarray(o, F), np.asarray(d, F), dists=np.full(len(o), weit, F), query="INTERSECT") >= 0
-        )
+        return s.sc.run(np.asarray(o, F), np.asarray(d, F), dists=np.full(len(o), weit, F), query="INTERSECT") >= 0
 
 
 def kugel(n, seed=0):
