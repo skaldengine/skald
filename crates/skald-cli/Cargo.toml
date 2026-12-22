@@ -30,3 +30,5 @@ gilrs.workspace = true
 image.workspace = true
 log.workspace = true
 rayon.workspace = true
+memchr.workspace = true
+zstd.workspace = true

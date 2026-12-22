@@ -1,6 +1,7 @@
 //! Gemeinsames Dateiformat von `.skm` und `.skt`: zstd-gepackt, Länge des Kopfs, Kopf als JSON, dann die Daten.
-use anyhow::{Context, Result};
+use anyhow::Result;
 use serde::Serialize;
+use skald_files::Stream;
 use std::{
     fs::File,
     io::{BufReader, Read, Write},
@@ -24,8 +25,8 @@ pub(crate) fn save(path: &Path, level: i32, head: &impl Serialize, parts: &[&[u8
 }
 
 /// Datei öffnen und den Kopf lesen. Der Leser steht danach am Anfang der Daten.
-pub(crate) fn open(path: &Path) -> Result<(zstd::Decoder<'static, BufReader<File>>, Vec<u8>)> {
-    let mut z = zstd::Decoder::new(File::open(path).with_context(|| format!("{} is missing", path.display()))?)?;
+pub(crate) fn open(path: &Path) -> Result<(zstd::Decoder<'static, BufReader<Stream<'static>>>, Vec<u8>)> {
+    let mut z = zstd::Decoder::new(skald_files::open(path)?)?;
     let mut n = [0; 4];
     z.read_exact(&mut n)?;
     let mut head = vec![0; u32::from_le_bytes(n) as usize];

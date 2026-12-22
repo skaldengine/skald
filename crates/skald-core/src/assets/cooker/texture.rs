@@ -1,5 +1,6 @@
 //! Bilder aufbereiten: Textursätze der Materialien und Himmel.
 use super::{Cooker, stamp};
+use crate::files;
 use anyhow::{Result, bail, ensure};
 use rayon::prelude::*;
 use skald_asset::{SKY_VERSION, TEX_VERSION, Texture, cook_set, cook_sky, make};
@@ -15,7 +16,7 @@ impl Cooker {
     pub fn sky(&self, name: &str) -> Result<Texture> {
         let (raw, out) = self.sky_files(name);
         let Some(st) = stamp(&raw) else {
-            ensure!(out.exists(), "Sky '{name}' does not exist. Expected: {}", raw.display());
+            ensure!(files::exists(&out), "Sky '{name}' does not exist. Expected: {}", raw.display());
             return Texture::load(&out);
         };
         let key = format!("{TEX_VERSION}-{SKY_VERSION}-{st}");
@@ -35,7 +36,7 @@ impl Cooker {
             .iter()
             .filter_map(|k| stamp(&dir.join(format!("{name}_{k}.png"))))
             .collect();
-        if st.is_empty() && !outs[0].exists() {
+        if st.is_empty() && !files::exists(&outs[0]) {
             if make::basic_set(&self.made.join("textures"), name)? {
                 return self.set(name);
             }

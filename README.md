@@ -118,6 +118,7 @@ Answers are JSON plus picture files. `skald mcp` offers the same commands as too
 | [Animation](docs/en/animation.md), [Cutscenes](docs/en/cutscenes.md) | Movement and camera work |
 | [Testing](docs/en/testing.md) | Bots, replays, picture comparison |
 | [Command line](docs/en/cli.md) | Every command |
+| [Shipping a game](docs/en/shipping.md) | Finished games, pack files, updates |
 | [Performance](docs/en/performance.md) | What the engine regulates and what you decide |
 | [Known limitations](docs/en/limitations.md) | Read before planning a game |
 
@@ -125,7 +126,7 @@ Answers are JSON plus picture files. `skald mcp` offers the same commands as too
 
 | | |
 |---|---|
-| `crates/` | The engine: `skald-gpu`, `skald-asset`, `skald-render`, `skald-core`, `skald-cli` |
+| `crates/` | The engine: `skald-files`, `skald-gpu`, `skald-asset`, `skald-render`, `skald-core`, `skald-cli` |
 | `shaders/` | Slang shaders |
 | `games/` | The three demos as text files |
 | `art/` | Python scripts that generate the models, textures and sounds of the demos |

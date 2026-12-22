@@ -79,12 +79,18 @@ impl Assets {
 
     /// Was diese Szene braucht. Ohne Szene, oder wenn das Spiel alles auf einmal lädt: das ganze Spiel.
     pub fn needs(&self, scene: Option<&str>) -> Result<Needs> {
+        if let Some(s) = scene.filter(|_| self.info.load == Load::Scene) {
+            return self.needs_of(s);
+        }
         let mats = self.materials()?;
         let mut sets = base_sets(&mats);
-        let Some(scene) = scene.filter(|_| self.info.load == Load::Scene) else {
-            sets.extend(mats.iter().flat_map(|(_, m)| layers(m)).cloned());
-            return Ok(Needs { models: self.all_models()?, sets });
-        };
+        sets.extend(mats.iter().flat_map(|(_, m)| layers(m)).cloned());
+        Ok(Needs { models: self.all_models()?, sets })
+    }
+    /// Was diese Szene für sich braucht, egal wie das Spiel lädt
+    pub fn needs_of(&self, scene: &str) -> Result<Needs> {
+        let mats = self.materials()?;
+        let mut sets = base_sets(&mats);
         let (models, used) = self.scene_needs(scene, &mats)?;
         sets.extend(mats.iter().filter(|m| used.contains(&m.0)).flat_map(|(_, m)| layers(m)).cloned());
         Ok(Needs { models, sets })

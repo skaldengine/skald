@@ -15,7 +15,8 @@ use twox_hash::XxHash3_128;
 const PAYS: f64 = 0.95;
 /// Erst an so vielen Blöcken probieren, ob es sich lohnt
 const PROBE: usize = 8;
-const LEVEL: i32 = 12;
+/// Darüber wird es kaum noch kleiner, nur langsamer
+const LEVEL: i32 = 9;
 
 /// Was in ein Paket soll
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]

@@ -1,19 +1,21 @@
 //! Dateien finden, bei Bedarf aufbereiten und auf die Grafikkarte laden.
 //! Quellen liegen im Spiel (`games/<spiel>/models`, `textures`, `sounds`) oder in `cache/art` (aus Skripten erzeugt),
 //! Schrift und Rauschen in `assets`. Aufbereitetes landet in `cache/cooked`.
+mod build_info;
 mod cooker;
 mod game_info;
 mod height;
 mod needs;
 mod upload;
 
+pub use build_info::{BuildInfo, MaxSize, Split};
 pub use cooker::Cooker;
 pub use game_info::{GameInfo, Load};
 pub use height::Height;
 pub use needs::Needs;
 
-use crate::ui::Font;
-use anyhow::{Context, Result, bail, ensure};
+use crate::{files, ui::Font};
+use anyhow::{Context, Result, anyhow, ensure};
 use cooker::stamp;
 use glam::Vec3;
 use skald_asset::{Mesh, MeshInfo, Texture};
@@ -43,14 +45,14 @@ pub struct Assets {
 /// `game.toml` lesen. Fehlt sie, nennt die Meldung die vorhandenen Spiele.
 fn game_info(root: &Path, dir: &Path) -> Result<GameInfo> {
     let f = dir.join("game.toml");
-    let t = std::fs::read_to_string(&f).with_context(|| {
+    let t = files::read_to_string(&f).map_err(|e| {
         let have: Vec<_> = std::fs::read_dir(root.join("games"))
             .into_iter()
             .flatten()
             .flatten()
             .map(|e| e.file_name().to_string_lossy().into_owned())
             .collect();
-        format!("{} is missing. Available games: {have:?}", f.display())
+        anyhow!("{e}. Available games: {have:?}")
     })?;
     toml::from_str(&t).with_context(|| f.display().to_string())
 }
@@ -61,12 +63,11 @@ impl Assets {
         let dir = root.join("games").join(game);
         let info = game_info(root, &dir)?;
         let cook = Cooker::new(root, game, &dir);
-        std::fs::create_dir_all(&cook.cooked)?;
         // Im fertigen Spiel gibt es keine Rohdateien, dort liegt alles aufbereitet
-        let h = cook.raw_or_cooked(&info.height, Path::exists);
-        let height = if h.is_file() { Some(Arc::new(Height::load(&h)?)) } else { None };
-        let f = cook.raw_or_cooked("font.json", Path::exists);
-        let font = Font::parse(&std::fs::read_to_string(&f).with_context(|| format!("{} is missing", f.display()))?)?;
+        let h = cook.raw_or_cooked(&info.height);
+        let height = if files::exists(&h) { Some(Arc::new(Height::load(&h)?)) } else { None };
+        let f = cook.raw_or_cooked("font.json");
+        let font = Font::parse(&files::read_to_string(&f)?)?;
         Ok(Self {
             root: root.into(),
             game: dir,
@@ -81,18 +82,14 @@ impl Assets {
 
     /// Eigene Höhenkarte einer Szene
     pub fn height_map(&self, n: &str) -> Result<Arc<Height>> {
-        let p = self.cook.raw_or_cooked(n, Path::is_file);
-        ensure!(p.is_file(), "the height map {n} is missing in {}", self.game.display());
+        let p = self.cook.raw_or_cooked(n);
+        ensure!(files::exists(&p), "the height map {n} is missing in {}", self.game.display());
         Ok(Arc::new(Height::load(&p)?))
     }
 
     /// Text aus dem Spielordner, Fehler nennen die Datei.
     pub fn text(&self, rel: &str) -> Result<String> {
-        let p = self.game.join(rel);
-        match std::fs::read_to_string(&p) {
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => bail!("{} is missing", p.display()),
-            t => t.with_context(|| format!("cannot read {}", p.display())),
-        }
+        Ok(files::read_to_string(self.game.join(rel))?)
     }
     pub fn toml<T: serde::de::DeserializeOwned>(&self, rel: &str) -> Result<T> {
         toml::from_str(&self.text(rel)?).with_context(|| format!("error in {}", self.game.join(rel).display()))
@@ -100,16 +97,10 @@ impl Assets {
 
     /// Namen aller Dateien mit dieser Endung in einem Ordner des Spiels.
     pub fn list(&self, dir: &str, ext: &str) -> Vec<String> {
-        let mut v: Vec<_> = std::fs::read_dir(self.game.join(dir))
-            .into_iter()
-            .flatten()
-            .flatten()
-            .map(|e| e.path())
-            .filter(|p| p.extension().is_some_and(|x| x == ext))
+        let v = files::list(self.game.join(dir)).into_iter();
+        v.filter(|p| p.extension().is_some_and(|x| x == ext))
             .filter_map(|p| Some(p.file_stem()?.to_str()?.to_string()))
-            .collect();
-        v.sort();
-        v
+            .collect()
     }
     pub fn characters(&self) -> Result<Vec<String>> {
         Ok(self.list("characters", "toml"))

@@ -2554,6 +2554,7 @@ dependencies = [
  "glam 0.30.10",
  "image",
  "log",
+ "memchr",
  "notify",
  "raw-window-handle",
  "rayon",
@@ -2566,6 +2567,7 @@ dependencies = [
  "skald-render",
  "toml",
  "winit",
+ "zstd",
 ]
 
 [[package]]

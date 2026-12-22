@@ -1,0 +1,158 @@
+//! Alle Dateien, die ein fertiges Spiel braucht: woher sie kommen und wie sie dort heißen.
+use crate::tools::files;
+use anyhow::Result;
+use rayon::prelude::*;
+use skald_core::{
+    assets::{Assets, Needs},
+    files::{Item, list},
+    scene::SceneDesc,
+};
+use skald_render::Renderer;
+use std::{
+    collections::BTreeMap,
+    path::{Path, PathBuf},
+};
+
+/// Name im Spiel → Datei auf der Platte. Sortiert, damit derselbe Stand immer dieselben Pakete ergibt
+#[derive(Default)]
+pub struct Items(BTreeMap<String, PathBuf>);
+
+impl Items {
+    /// Alles aufbereiten, was noch nicht im Cache liegt, und auflisten, was das Spiel wirklich benutzt.
+    pub fn collect(root: &Path, game: &str, a: &Assets, r: &mut Renderer) -> Result<Vec<Item>> {
+        let need = a.needs(None)?;
+        cook(a, &need)?;
+        a.upload_tables(r)?;
+        let mut i = Self::default();
+        i.texts(game, a)?;
+        i.shaders(root, r)?;
+        i.art(a, &need)?;
+        i.sources(a)?;
+        i.sounds(a);
+        Ok(i.0.into_iter().map(|(path, from)| Item { path, from }).collect())
+    }
+    fn add(&mut self, from: PathBuf, to: String) {
+        self.0.insert(to, from);
+    }
+    /// Alles aus einem Ordner, unter denselben Namen
+    fn all(&mut self, files: Vec<PathBuf>, dir: &str) {
+        for f in files {
+            let to = format!("{dir}/{}", f.file_name().unwrap().to_string_lossy());
+            self.add(f, to);
+        }
+    }
+    /// Szenen, Skripte und Werte des Spiels
+    fn texts(&mut self, game: &str, a: &Assets) -> Result<()> {
+        for f in shipped(&a.game) {
+            let to = format!("games/{game}/{}", f.strip_prefix(&a.game)?.to_string_lossy().replace('\\', "/"));
+            self.add(f, to);
+        }
+        Ok(())
+    }
+    /// Quelltexte und fertig übersetzte Shader
+    fn shaders(&mut self, root: &Path, r: &Renderer) -> Result<()> {
+        self.all(list(root.join("shaders")), "shaders");
+        self.all(r.pipelines.files()?, "cache/shaders");
+        Ok(())
+    }
+    /// Aufbereitete Modelle, Himmel und Texturen
+    fn art(&mut self, a: &Assets, need: &Needs) -> Result<()> {
+        let ck = &a.cook;
+        for m in &need.models {
+            self.add(ck.mesh_files(m).1, mesh(m));
+        }
+        for s in a.skies()? {
+            self.add(ck.sky_files(&s).1, sky(&s));
+        }
+        for s in &need.sets {
+            for (f, to) in ck.set_files(s).1.into_iter().zip(set(s)) {
+                self.add(f, to);
+            }
+        }
+        self.all(["font.skt", "blue.skt"].map(|f| ck.cooked.join(f)).into(), "cache/cooked");
+        Ok(())
+    }
+    /// Schrift, Feuer und Höhenkarten liegen unverändert bei
+    fn sources(&mut self, a: &Assets) -> Result<()> {
+        let own = a.list("scenes", "toml").into_iter().filter_map(|s| SceneDesc::load(a, &s).ok()?.height);
+        let all = ["font.json", a.info.height.as_str(), "fire.vol"].map(String::from);
+        for f in all.into_iter().chain(own) {
+            let p = a.cook.source(&f);
+            // Ohne Höhenkarte ist der Name leer und zeigt auf den Ordner
+            if p.is_file() {
+                self.add(p, source(&f));
+            }
+        }
+        Ok(())
+    }
+    /// Klänge aus dem Spiel zuletzt, sie gehen vor
+    fn sounds(&mut self, a: &Assets) {
+        for d in [&a.cook.art, &a.cook.game] {
+            self.all(list(d.join("sounds")), "cache/cooked/sounds");
+        }
+    }
+}
+
+// Wo Aufbereitetes im fertigen Spiel liegt
+pub fn mesh(n: &str) -> String {
+    format!("cache/cooked/{n}.skm")
+}
+pub fn sky(n: &str) -> String {
+    format!("cache/cooked/{n}.sky.skt")
+}
+pub fn set(n: &str) -> [String; 3] {
+    [0, 1, 2].map(|i| format!("cache/cooked/{n}.{i}.skt"))
+}
+pub fn source(n: &str) -> String {
+    format!("cache/cooked/{}", n.replace('\\', "/"))
+}
+
+/// Aufbereiten, was im Cache fehlt oder veraltet ist, auch wenn der Dev-Modus noch nie lief
+fn cook(a: &Assets, need: &Needs) -> Result<()> {
+    let (models, sets): (Vec<_>, Vec<_>) = (need.models.iter().collect(), need.sets.iter().collect());
+    // Immer nur wenige zugleich im Speicher
+    for c in models.chunks(6) {
+        c.par_iter().try_for_each(|m| a.cook.mesh_info(m).map(drop))?;
+    }
+    for c in sets.chunks(4) {
+        c.par_iter().try_for_each(|s| a.cook.set(s).map(drop))?;
+    }
+    a.skies()?.iter().try_for_each(|s| a.cook.sky(s).map(drop))
+}
+/// Texte, die das fertige Spiel braucht, samt Unterordnern: alles außer Testspielern und Vergleichsbildern.
+fn shipped(game: &Path) -> Vec<PathBuf> {
+    let mut v = vec![];
+    ["toml", "luau"].iter().for_each(|x| files(game, x, &mut v));
+    v.retain(|p| !["bots", "pictures", "pictures.toml"].iter().any(|n| p.starts_with(game.join(n))));
+    v
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeSet;
+    #[test]
+    fn ships_subfolders_but_no_bots() {
+        let g = std::env::temp_dir().join("skald_shipped_test");
+        std::fs::remove_dir_all(&g).ok();
+        for f in [
+            "game.toml",
+            "pictures.toml",
+            "scripts/a.luau",
+            "scripts/ui/hud.luau",
+            "dialoge/dorf/x.toml",
+            "bots/b.luau",
+            "pictures/p.png",
+            "models/m.skraw",
+        ] {
+            std::fs::create_dir_all(g.join(f).parent().unwrap()).unwrap();
+            std::fs::write(g.join(f), "").unwrap();
+        }
+        let have: BTreeSet<_> =
+            shipped(&g).iter().map(|p| p.strip_prefix(&g).unwrap().to_string_lossy().replace('\\', "/")).collect();
+        assert_eq!(
+            have,
+            ["game.toml", "scripts/a.luau", "scripts/ui/hud.luau", "dialoge/dorf/x.toml"].map(String::from).into()
+        );
+    }
+}

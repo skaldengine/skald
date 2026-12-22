@@ -1,0 +1,81 @@
+# Shipping a game
+
+```sh
+skald --game mygame build
+skald pack check "dist/My Game"
+```
+
+`skald build` runs `check`, builds the engine without its dev tools and puts everything the game uses into `dist/<title>/`. That needs Cargo and a graphics card, because the assets are cooked and the shaders compiled in the process. `skald pack check` then reads the finished folder completely, as a last test before it goes out.
+
+All `.toml` and `.luau` files of the game folder come along, subfolders included, except `bots/`, `pictures/` and `pictures.toml`. Of the models, textures and skies only those that a scene, a character or `preload` names.
+
+## What the folder contains
+
+| File | |
+|---|---|
+| `My Game.exe` | The program |
+| `base.skp`, `scene-….skp`, … | [Pack files](#pack-files) with everything else |
+| `skald.pack` | A small text file: which game to start and which pack files belong to it |
+
+The folder can be copied anywhere. The program reads only its own folder and writes nothing into it. The save file and the driver's pipeline cache are in `%APPDATA%/<game>/`, on Linux in `~/.local/share/<game>/`.
+
+If a pack file is missing, damaged or comes from another build, the game says so and names the file.
+
+## Ways to split
+
+In `game.toml`:
+
+```toml
+[build]
+split = "scenes"
+max_size = "1900MB"
+```
+
+or for a single build: `skald build --split scenes --max-size 1900MB`. Arguments win over the file.
+
+| `split` | Files |
+|---|---|
+| `"scenes"` | The default. `base.skp` holds what the start scene needs and what several scenes share. Every other scene gets a `scene-<name>.skp` with what only it needs. A new scene is then mostly a new file. |
+| `"kinds"` | `textures.skp`, `models.skp`, `sounds.skp` and `base.skp` for the rest |
+| `"none"` | One `base.skp` |
+| `"single"` | No pack files: everything is inside the program. Only up to 4 GB, because Windows starts nothing larger. Virus scanners may read the whole file before every start, so it suits small games. Signing the program afterwards does not work, because a signature takes the place where the program looks for its pack. |
+| `"loose"` | No pack files: about as many separate files as the game has assets |
+
+All pack files have to be there, whatever scene is played.
+
+`max_size` limits every pack file, for places that do not take large files: a GitHub release allows 2 GB, a FAT32 stick 4 GB. What does not fit continues in `base.2.skp`, `base.3.skp` and so on. Units are `MB`, `GB`, `MiB` and `GiB`. `none` lifts the limit.
+
+## Updates
+
+The same game files always give the same pack files, byte for byte. Players only need the files that changed, and `skald.pack`.
+
+If even that is too much, let Skald write only the difference to what the players have:
+
+```sh
+skald --game mygame build --patch "old/My Game"
+```
+
+This creates `dist/My Game patch1/` with `patch1.skp`, and with the program if that changed too. Copy the contents into the folder of the game. The next patch against that folder is `patch2.skp`.
+
+At the start, a game reads the packs that `skald.pack` lists, then every `patch*.skp` in its folder, lower numbers first. Later files win.
+
+## Pack files
+
+| Command | |
+|---|---|
+| `skald pack list FILE` | What a pack file holds, with the size of each file and the space it takes, as JSON |
+| `skald pack check FOLDER` | Reads the finished game completely and lists damaged and missing files. Also reports every file that contains the path of your user folder, even inside compressed assets. Exit code 1 if there is something to report. |
+
+A pack holds each file in blocks of 256 KB. Every block has a checksum and is compressed on its own with zstd, so that the engine can read any part of a file without the rest. Files that would shrink by less than 5 % are stored as they are. Cooked models and textures usually are, because they are compressed already.
+
+| Part | |
+|---|---|
+| Header, 32 bytes | `SKALDPK1`, then offset, length and checksum of the index as `u64`, little endian |
+| Blocks | Of all files, one after another |
+| Index | JSON compressed with zstd: block size, then for each file its path, size, hash, offset, and the stored length and checksum of every block |
+
+A block that is stored as long as its content is not compressed. Checksums are XXH3 with 64 bits, the hash of a file XXH3 with 128 bits. A file that continues in the next pack has an entry in both, `at` says where its part begins. `gone` marks a file that a patch removes.
+
+## Building again
+
+`skald build` deletes the files of its last build in the output folder and nothing else. It refuses a folder that holds something other than a build.

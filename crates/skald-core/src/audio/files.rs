@@ -1,8 +1,10 @@
 //! Klangdateien finden und laden. Mehrere Fassungen `<name>_1.wav`, `<name>_2.wav` … wechseln sich ab.
 use super::Audio;
+use crate::files;
 use kira::sound::static_sound::StaticSoundData;
 use std::{
     collections::BTreeMap,
+    io::Cursor,
     path::{Path, PathBuf},
 };
 
@@ -10,16 +12,8 @@ type Sounds = BTreeMap<String, Vec<StaticSoundData>>;
 
 /// Klänge eines Ordners, ohne die Namen, die es schon gibt.
 fn read(dir: &Path, found: &Sounds) -> Sounds {
-    let mut files: Vec<_> = std::fs::read_dir(dir)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|x| x == "wav" || x == "ogg"))
-        .collect();
-    files.sort();
     let mut here = Sounds::new();
-    for p in files {
+    for p in files::list(dir).into_iter().filter(|p| p.extension().is_some_and(|x| x == "wav" || x == "ogg")) {
         let stem = p.file_stem().unwrap_or_default().to_string_lossy().into_owned();
         let name = match stem.rsplit_once('_') {
             Some((n, k)) if k.parse::<u32>().is_ok() => n.to_string(),
@@ -28,9 +22,10 @@ fn read(dir: &Path, found: &Sounds) -> Sounds {
         if found.contains_key(&name) {
             continue;
         }
-        match StaticSoundData::from_file(&p) {
-            Ok(s) => here.entry(name).or_default().push(s),
-            Err(e) => log::warn!("{}: {e}", p.display()),
+        match files::read(&p).map(|b| StaticSoundData::from_cursor(Cursor::new(b))) {
+            Ok(Ok(s)) => here.entry(name).or_default().push(s),
+            Ok(Err(e)) => log::warn!("{}: {e}", p.display()),
+            Err(e) => log::warn!("{e}"),
         }
     }
     here

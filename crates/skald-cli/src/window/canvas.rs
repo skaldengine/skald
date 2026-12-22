@@ -1,7 +1,7 @@
 //! Malt Rechtecke und Schrift auf der CPU, weil es beim Laden noch keine fertigen Shader gibt.
 use anyhow::{Context, Result};
 use skald_asset::Texture;
-use skald_core::assets::Assets;
+use skald_core::{assets::Assets, files};
 
 /// Schriftbild: Helligkeit ist der Abstand zum Rand der Buchstaben
 pub struct Glyphs {
@@ -12,8 +12,8 @@ pub struct Glyphs {
 impl Glyphs {
     pub fn load(a: &Assets) -> Result<Option<Self>> {
         let png = a.cook.source("font.png");
-        if png.exists() {
-            let i = image::open(&png).context("font.png")?.to_luma8();
+        if files::exists(&png) {
+            let i = image::load_from_memory(&files::read(&png)?).context("font.png")?.to_luma8();
             let (w, h) = i.dimensions();
             return Ok(Some(Self { data: i.into_raw(), w, h }));
         }

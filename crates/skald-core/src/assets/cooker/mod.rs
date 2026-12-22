@@ -2,6 +2,7 @@
 mod mesh;
 mod texture;
 
+use crate::files;
 use anyhow::Result;
 use skald_asset::make;
 use std::{
@@ -44,8 +45,8 @@ impl Cooker {
         }
     }
     /// Eine Datei, die im fertigen Spiel nur noch bei den aufbereiteten liegt.
-    pub(super) fn raw_or_cooked(&self, n: &str, ok: impl Fn(&Path) -> bool) -> PathBuf {
-        Some(self.source(n)).filter(|p| ok(p)).unwrap_or_else(|| self.cooked.join(n))
+    pub(super) fn raw_or_cooked(&self, n: &str) -> PathBuf {
+        Some(self.source(n)).filter(|p| files::exists(p)).unwrap_or_else(|| self.cooked.join(n))
     }
     fn fresh(&self, out: &Path, key: &str) -> bool {
         out.exists() && std::fs::read_to_string(out.with_extension("key")).is_ok_and(|k| k == key)
@@ -63,7 +64,7 @@ impl Cooker {
         [&self.game, &self.art, &self.basic, &self.made]
             .map(|d| d.join(rel))
             .into_iter()
-            .find(|p| p.exists())
+            .find(|p| files::exists(p))
             .unwrap_or(art)
     }
     /// Wohin Aufbereitetes aus dieser Quelle gehört
@@ -83,10 +84,10 @@ impl Cooker {
     }
     pub fn has_mesh(&self, name: &str) -> bool {
         let (a, b) = self.mesh_files(name);
-        a.exists() || b.exists()
+        files::exists(a) || files::exists(b)
     }
     pub fn has_set(&self, name: &str) -> bool {
         let (a, b) = self.set_files(name);
-        a.join(format!("{name}_base.png")).exists() || b[0].exists() || make::BASIC.contains(&name)
+        files::exists(a.join(format!("{name}_base.png"))) || files::exists(&b[0]) || make::BASIC.contains(&name)
     }
 }

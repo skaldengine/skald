@@ -11,41 +11,42 @@ use ash::vk;
 use rayon::prelude::*;
 use std::{
     collections::{BTreeSet, HashMap},
-    path::{Path, PathBuf},
+    path::PathBuf,
     sync::Arc,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct Pipe(usize);
 
+/// Woher die Shader kommen
+#[derive(Clone)]
+pub struct ShaderPaths {
+    /// Ordner der Quelltexte
+    pub src: PathBuf,
+    /// Ordner der übersetzten Shader
+    pub spirv: PathBuf,
+    /// Hier merkt sich der Treiber fertige Pipelines
+    pub driver: PathBuf,
+    pub slangc: PathBuf,
+}
+
 /// Alle Pipelines der Engine. Werden beim Start komplett gebaut, damit im Spiel nichts ruckelt,
 /// und im Dev-Modus bei Shader-Änderungen einzeln ersetzt.
 pub struct Pipelines {
     gpu: Arc<Gpu>,
-    dir: PathBuf,
-    cache: PathBuf,
-    slangc: PathBuf,
+    paths: ShaderPaths,
     descs: Vec<PipeDesc>,
     raw: Vec<(u64, vk::Pipeline)>,
     vk_cache: vk::PipelineCache,
 }
 
 impl Pipelines {
-    pub fn new(gpu: &Arc<Gpu>, dir: &Path, cache: &Path, slangc: &Path) -> Result<Self> {
-        std::fs::create_dir_all(cache)?;
-        let blob = std::fs::read(cache.join("pipelines.bin")).unwrap_or_default();
+    pub fn new(gpu: &Arc<Gpu>, paths: ShaderPaths) -> Result<Self> {
+        let blob = std::fs::read(&paths.driver).unwrap_or_default();
         let vk_cache = unsafe {
             gpu.dev.create_pipeline_cache(&vk::PipelineCacheCreateInfo::default().initial_data(&blob), None)?
         };
-        Ok(Self {
-            gpu: gpu.clone(),
-            dir: dir.into(),
-            cache: cache.into(),
-            slangc: slangc.into(),
-            descs: vec![],
-            raw: vec![],
-            vk_cache,
-        })
+        Ok(Self { gpu: gpu.clone(), paths, descs: vec![], raw: vec![], vk_cache })
     }
     pub fn add(&mut self, d: PipeDesc) -> Pipe {
         self.descs.push(d);
@@ -105,7 +106,9 @@ impl Pipelines {
         if !names.is_empty() {
             unsafe {
                 if let Ok(b) = self.gpu.dev.get_pipeline_cache_data(self.vk_cache) {
-                    let _ = std::fs::write(self.cache.join("pipelines.bin"), b);
+                    let p = &self.paths.driver;
+                    p.parent().map(std::fs::create_dir_all);
+                    let _ = std::fs::write(p, b);
                 }
             }
         }

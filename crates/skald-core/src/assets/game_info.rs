@@ -1,4 +1,5 @@
 //! `game.toml`: Titel, erste Szene, Bildrate und was wann geladen wird.
+use super::BuildInfo;
 use serde::Deserialize;
 
 /// `game.toml`
@@ -22,6 +23,9 @@ pub struct GameInfo {
     /// Höhenkarte des Geländes
     #[serde(default = "terrain")]
     pub height: String,
+    /// Wie `skald build` das Spiel verpackt
+    #[serde(default)]
+    pub build: BuildInfo,
 }
 #[derive(Deserialize, Clone, Copy, Debug, Default, PartialEq)]
 #[serde(rename_all = "lowercase")]

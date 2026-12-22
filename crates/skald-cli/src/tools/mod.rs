@@ -3,9 +3,10 @@ mod build;
 mod check;
 mod compare;
 mod docs;
+pub mod pack;
 pub mod test;
 
-pub use build::build;
+pub use build::{Opts as BuildOpts, build};
 pub use check::check;
 pub use compare::compare;
 pub use docs::{DOCS, docs};

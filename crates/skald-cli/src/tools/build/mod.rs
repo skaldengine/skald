@@ -1,86 +1,142 @@
-//! `skald build`: fertiges Spiel zusammenstellen, Programm ohne Dev-Teile, dazu nur benutzte Dateien.
-mod pack;
+//! `skald build`: fertiges Spiel zusammenstellen, Programm ohne Dev-Teile, dazu nur benutzte Dateien,
+//! verpackt in eine oder mehrere Paketdateien.
+mod dist;
+mod items;
+mod patch;
 mod program;
+mod split;
 
 use super::check;
 use crate::boot;
-use anyhow::Result;
-use pack::Pack;
-use serde_json::json;
-use skald_core::assets::Assets;
+use anyhow::{Context, Result, ensure};
+pub use dist::all;
+use dist::{clear, report};
+use items::Items;
+use patch::Old;
+use skald_core::{
+    assets::{Assets, MaxSize, Split},
+    files::{Item, Manifest, Writer, seal},
+};
 use std::{
     path::{Path, PathBuf},
     time::Instant,
 };
 
-pub fn build(root: &Path, game: &str, out: Option<PathBuf>) -> Result<()> {
+/// Größer darf ein Programm unter Windows nicht sein
+const EXE_LIMIT: u64 = 4_000_000_000;
+
+#[derive(clap::Args)]
+pub struct Opts {
+    /// Output folder, default dist/<title>
+    #[arg(long)]
+    out: Option<PathBuf>,
+    /// How to split the game into files: none, scenes, kinds, loose or single. Default: [build] in game.toml
+    #[arg(long, value_name = "WAY")]
+    split: Option<Split>,
+    /// Cut pack files into parts of at most this size, for example 1900MB, or none
+    #[arg(long, value_name = "SIZE")]
+    max_size: Option<MaxSize>,
+    /// Write only what changed since this finished game, as patch<n>.skp to copy into its folder
+    #[arg(long, value_name = "FOLDER", conflicts_with = "split")]
+    patch: Option<PathBuf>,
+}
+
+pub fn build(root: &Path, game: &str, o: Opts) -> Result<()> {
     let t = Instant::now();
+    let old = o.patch.as_deref().map(Old::open).transpose()?;
     let err = check(root, game)?;
-    anyhow::ensure!(err.is_empty(), "Fix these errors first:\n{}", err.join("\n"));
+    ensure!(err.is_empty(), "Fix these errors first:\n{}", err.join("\n"));
     println!("Checked ({:.0} s). Building the program …", t.elapsed().as_secs_f32());
     let exe = program::program(root)?;
-    let mut a = Assets::open(root, game)?;
-    // Alles aufbereiten und jeden Shader übersetzen, auch wenn der Dev-Modus noch nie lief
-    let gpu = boot::gpu(None, false, root)?;
-    let mut r = boot::renderer(&gpu, root)?;
-    let need = a.needs(None)?;
-    a.upload(&mut r, &need)?;
+    let a = Assets::open(root, game)?;
+    let mut r = boot::renderer(&boot::gpu(None, false, root)?, root)?;
+    let items = Items::collect(root, game, &a, &mut r)?;
+    println!("{} files ready ({:.0} s). Writing …", items.len(), t.elapsed().as_secs_f32());
+
     let title = file_name(&a.info.title).unwrap_or(game.into());
-    let dist = out.unwrap_or_else(|| root.join("dist").join(&title));
-    clear(&dist)?;
-    let p = Pack { dist: &dist };
-    p.copy(&exe, &format!("{title}{}", std::env::consts::EXE_SUFFIX))?;
-    p.texts(game, &a)?;
-    p.shaders(root, &r)?;
-    p.art(&a, &r, &need)?;
-    p.sources(&a)?;
-    p.sounds(&a)?;
-    std::fs::write(dist.join("skald.pack"), serde_json::to_vec(&json!({"game": game}))?)?;
+    let folder = old.as_ref().map_or(title.clone(), |p| format!("{title} patch{}", p.next));
+    let dist = o.out.unwrap_or_else(|| root.join("dist").join(folder));
+    let program = format!("{title}{}", std::env::consts::EXE_SUFFIX);
+    let limit = o.max_size.unwrap_or(a.info.build.max_size).0;
+    if let (Some(old), Some(dir)) = (old, &o.patch) {
+        ensure!(!same(dir, &dist), "The patch needs a folder of its own, choose another one with --out");
+        clear(&dist, &program)?;
+        std::fs::create_dir_all(&dist)?;
+        let [new, gone] = old.write(&dist, limit, &items)?;
+        // Mit gleichem Inhalt braucht es das Programm nicht noch einmal
+        let prog = std::fs::read(&exe)? != std::fs::read(dir.join(&program)).unwrap_or_default();
+        if prog {
+            copy(&exe, &dist.join(&program))?;
+        }
+        println!("{new} files changed, {gone} removed, program {}", if prog { "changed" } else { "unchanged" });
+    } else {
+        clear(&dist, &program)?;
+        let m = Manifest { game: game.into(), files: vec![program.clone()], ..Default::default() };
+        let way = o.split.unwrap_or(a.info.build.split);
+        write(&dist, &exe, &program, m, way, limit, split::split(&a, way, items)?)?;
+    }
     report(&dist, t);
     Ok(())
+}
+/// `m` nennt das Spiel und sein Programm, die Pakete kommen hier dazu
+fn write(
+    dist: &Path,
+    exe: &Path,
+    program: &str,
+    mut m: Manifest,
+    way: Split,
+    limit: Option<u64>,
+    groups: Vec<(String, Vec<Item>)>,
+) -> Result<()> {
+    std::fs::create_dir_all(dist)?;
+    let to = dist.join(program);
+    if way == Split::Single {
+        copy(exe, &to)?;
+        let base = std::fs::metadata(&to)?.len();
+        let mut w = Writer::append(&to)?;
+        fill(&mut w, &groups[0].1)?;
+        w.finish()?;
+        seal(&to, base, &m)?;
+        let size = std::fs::metadata(&to)?.len();
+        let most = limit.unwrap_or(EXE_LIMIT).min(EXE_LIMIT);
+        if size > most {
+            std::fs::remove_file(&to)?;
+            anyhow::bail!("The game has {size} bytes, one program file may have {most}. Use --split scenes instead.");
+        }
+        return Ok(());
+    }
+    // Erst am Ende gilt der Ordner als fertig
+    Manifest { building: true, ..m.clone() }.write(dist)?;
+    copy(exe, &to)?;
+    for (name, items) in &groups {
+        if way == Split::Loose {
+            items.iter().try_for_each(|i| copy(&i.from, &dist.join(&i.path)))?;
+            m.files.extend(items.iter().map(|i| i.path.clone()));
+        } else {
+            let mut w = Writer::new(dist, name, limit);
+            fill(&mut w, items)?;
+            m.packs.extend(w.finish()?);
+        }
+    }
+    m.write(dist)
+}
+fn fill(w: &mut Writer, items: &[Item]) -> Result<()> {
+    for i in items {
+        w.add(&i.path, &std::fs::read(&i.from).with_context(|| format!("could not read {}", i.from.display()))?)?;
+    }
+    Ok(())
+}
+fn copy(from: &Path, to: &Path) -> Result<()> {
+    std::fs::create_dir_all(to.parent().unwrap())?;
+    std::fs::copy(from, to).with_context(|| format!("could not copy {} to {}", from.display(), to.display()))?;
+    Ok(())
+}
+fn same(a: &Path, b: &Path) -> bool {
+    std::fs::canonicalize(a).is_ok_and(|a| std::fs::canonicalize(b).is_ok_and(|b| a == b))
 }
 /// Der Titel wird zum Dateinamen, manche Zeichen darf Windows dort nicht haben
 fn file_name(title: &str) -> Option<String> {
     let t = title.replace(|c: char| c.is_control() || "<>:\"/\\|?*".contains(c), " ");
     let t = t.split_whitespace().collect::<Vec<_>>().join(" ");
     Some(t.trim_matches('.').to_string()).filter(|t| !t.is_empty())
-}
-/// Alten Stand löschen, aber nie einen Ordner mit fremden Dateien
-fn clear(dist: &Path) -> Result<()> {
-    if !dist.exists() {
-        return Ok(());
-    }
-    anyhow::ensure!(
-        dist.join("skald.pack").exists() || std::fs::read_dir(dist)?.next().is_none(),
-        "{} contains other files, nothing was deleted. Choose another folder with --out",
-        dist.display()
-    );
-    Ok(std::fs::remove_dir_all(dist)?)
-}
-/// Größe des Ordners und seine größten Dateien ausgeben
-fn report(dist: &Path, t: Instant) {
-    let mut all = vec![];
-    sizes(dist, &mut all);
-    all.sort();
-    let sum: u64 = all.iter().map(|x| x.0).sum();
-    println!(
-        "Done in {:.0} s: {} ({:.2} GB, {} files)",
-        t.elapsed().as_secs_f32(),
-        dist.display(),
-        sum as f64 / 1e9,
-        all.len()
-    );
-    for (b, p) in all.iter().rev().take(5) {
-        println!("  {:6} MB  {}", b >> 20, p.strip_prefix(dist).unwrap_or(p).display());
-    }
-}
-fn sizes(d: &Path, out: &mut Vec<(u64, PathBuf)>) {
-    for e in std::fs::read_dir(d).into_iter().flatten().flatten() {
-        let p = e.path();
-        if p.is_dir() {
-            sizes(&p, out);
-        } else {
-            out.push((e.metadata().map_or(0, |m| m.len()), p));
-        }
-    }
 }

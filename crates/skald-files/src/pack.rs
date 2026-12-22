@@ -2,6 +2,7 @@
 use crate::format::{Entry, HEAD, Head, Index, sum};
 use anyhow::{Context, Result, ensure};
 use std::{
+    cell::RefCell,
     fs::File,
     io::{self, Error, ErrorKind},
     path::{Path, PathBuf},
@@ -10,6 +11,7 @@ use std::{
         atomic::{AtomicUsize, Ordering},
     },
 };
+use zstd::bulk::Decompressor;
 
 /// Windows lässt je geöffneter Datei nur einen Leser zugleich zu, darum ist jede mehrfach offen
 const HANDLES: usize = 8;
@@ -65,7 +67,7 @@ impl Pack {
         }
         let mut b = vec![0; len as usize];
         self.fetch(at, &mut b)?;
-        if sum(&b) != check || zstd::bulk::decompress_to_buffer(&b, out).ok() != Some(out.len()) {
+        if sum(&b) != check || !unpack(&b, out) {
             return Err(self.damaged());
         }
         Ok(())
@@ -80,6 +82,17 @@ impl Pack {
         let n = file_name(&self.path);
         Error::new(ErrorKind::InvalidData, format!("{n} is damaged. Copy all files of the game again."))
     }
+}
+/// Rückgabe: Es kam genau so viel heraus, wie hineinpasst.
+fn unpack(b: &[u8], out: &mut [u8]) -> bool {
+    // Der Entpacker braucht Speicher, darum behält ihn jeder Thread
+    thread_local!(static UNPACK: RefCell<Option<Decompressor<'static>>> = const { RefCell::new(None) });
+    UNPACK.with_borrow_mut(|z| {
+        if z.is_none() {
+            *z = Decompressor::new().ok();
+        }
+        z.as_mut().and_then(|z| z.decompress_to_buffer(b, out).ok()) == Some(out.len())
+    })
 }
 fn index(f: &File, base: u64) -> Result<(Head, Index)> {
     let mut b = [0; HEAD as usize];
