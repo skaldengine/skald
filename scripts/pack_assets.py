@@ -43,6 +43,18 @@ pack(
     ART,
     "cache/art/",
 )
+KLAMM = ROOT / "games/klamm"
+if (KLAMM / "models").is_dir():
+    # Too much for one release file: textures apart from the rest
+    big = sorted((KLAMM / "textures").glob("*.png"))
+    half = sum(f.stat().st_size for f in big) / 2
+    size, first = 0, []
+    while size < half:
+        size += big[len(first)].stat().st_size
+        first.append(big[len(first)])
+    rest = [f for d in ("models", "sounds", "skies") for f in sorted((KLAMM / d).iterdir()) if f.is_file()] + sorted(KLAMM.glob("*.hgt"))
+    for n, part in (("models", rest), ("textures-1", first), ("textures-2", big[len(first) :])):
+        pack(f"assets-klamm-{n}", part, KLAMM, "games/klamm/")
 for g in sorted((ROOT / "dist").glob("*/skald.pack")):
     g = g.parent
     # The program first, models last: whoever forgets a part gets a message naming the missing model

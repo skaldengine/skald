@@ -28,7 +28,7 @@ Skald is written from scratch in Rust on top of Vulkan, with shaders in Slang an
 
 **Characters.** An animation says where hands, feet and blade are at a few moments. The engine solves the limbs and adds walking, foot placement, breathing, balance, cloth and hit reactions.
 
-**Stories.** Cutscenes, dialogue, quests, a follow camera, sword combat, crowds and flying creatures come as modules for scripts. Three demos show how they are used: *Winterwacht*, a short story with a boss fight, *Weltenflug*, a camera flight through a valley, a village and a castle, and *Klamm*, a gorge with a river and waterfalls.
+**Stories.** Cutscenes, dialogue, quests, a follow camera, sword combat, crowds and flying creatures come as modules for scripts. Three demos show how they are used: *Winterwacht*, a short story with a boss fight, *Weltenflug*, a camera flight through a valley, a village and a castle, and *Klamm*, a complete small game: a walk through a gorge, a passage behind a waterfall and a temple in the mountain, where a boss with two forms and a dragon waits.
 
 ![The castle of Weltenflug on its rock](docs/media/castle.jpg)
 
@@ -82,7 +82,7 @@ target/release/skald play                       # Winterwacht
 target/release/skald --game weltenflug play     # Weltenflug
 ```
 
-The third demo, Klamm, is built from public-domain photoscans that [three scripts download and convert](docs/en/getting-started.md#assets-of-the-demo-games).
+The third demo, Klamm, is newer than the release. Its files are [described here](docs/en/getting-started.md#assets-of-the-demo-games).
 
 To see the demos without building anything, download them ready to run from the [release](https://github.com/vibec-studios/skald/releases/tag/v0.0.1). Weltenflug comes in two parts, unpack both into the same folder.
 
@@ -136,10 +136,10 @@ Answers are JSON plus picture files. `skald mcp` offers the same commands as too
 
 Version 0.0.1 is the first public version. It has been tested on one computer, with an Intel Arc A750 under Windows 11. NVIDIA and AMD cards may work, because the engine uses no vendor-specific extensions, but nobody has tried. On Linux Skald builds and passes its automatic tests, but nobody has run it there with a graphics card. There is no fallback for cards without mesh shaders or ray tracing.
 
-Source comments and a few names in the file formats are German. File formats and script functions can change in any version. There is one terrain per game, no streaming, no glass, no networking and no key rebinding. The full list is under [Known limitations](docs/en/limitations.md).
+Source comments and a few names in the file formats are German. File formats and script functions can change in any version. There is no streaming while a scene runs, no glass, no networking and no key rebinding. The full list is under [Known limitations](docs/en/limitations.md).
 
 ## License
 
 <!-- LICENSE -->
-Skald is licensed under the [Apache License 2.0](LICENSE). This covers the engine, the demo games and the scripts in `art/` with the models, textures and sounds they generate. The scanned rocks, plants, ground textures and the sky of Klamm come from [Poly Haven](https://polyhaven.com) and are in the public domain (CC0). They are not part of the repository. The website uses the fonts Grenze and Source Sans 3 under the SIL Open Font License.
+Skald is licensed under the [Apache License 2.0](LICENSE). This covers the engine, the demo games and the scripts in `art/` with the models, textures and sounds they generate. The scanned rocks, plants, ground textures and the sky of Klamm come from [Poly Haven](https://polyhaven.com), the sculptures in its temple from 3D scans of the [Smithsonian](https://www.si.edu/openaccess). Both are in the public domain (CC0). Some sounds and pieces of music in Klamm are under CC BY, among them music by Kevin MacLeod, and its titles use the font Cinzel under the SIL Open Font License. Authors and links are listed in [`games/klamm/lizenzen`](games/klamm/lizenzen). None of these files except the font are part of the repository. The website uses the fonts Grenze and Source Sans 3 under the SIL Open Font License.
 <!-- /LICENSE -->
