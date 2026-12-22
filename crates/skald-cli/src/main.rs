@@ -49,7 +49,10 @@ struct Cli {
 #[derive(Subcommand)]
 enum Cmd {
     /// Create a new game in games/<name>: playable, with terrain, a character, light and a script
-    New { name: String },
+    New {
+        /// Name of the new game and its folder: a–z, digits, _ and -
+        name: String,
+    },
     /// Bring a glTF model (.glb, .gltf) with materials, textures and skeleton into a game
     Import(import::Opts),
     /// Play the game as players see it
@@ -235,7 +238,7 @@ fn run() -> Result<()> {
         Cmd::Check => {
             let e = tools::check(&root, &c.game)?;
             e.iter().for_each(|e| println!("{e}"));
-            anyhow::ensure!(e.is_empty(), "{} errors found", e.len());
+            anyhow::ensure!(e.is_empty(), "{} error{} found", e.len(), if e.len() == 1 { "" } else { "s" });
             println!("Everything is fine");
         }
         Cmd::Test { bot } => {

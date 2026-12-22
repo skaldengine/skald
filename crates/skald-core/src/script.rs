@@ -1,4 +1,4 @@
-//! Luau-Schnittstelle: Was Skripte sehen und tun können. Komplette Liste in docs/skripte.md.
+//! Luau-Schnittstelle: Was Skripte sehen und tun können. Komplette Liste in docs/en/scripting.md.
 use crate::{
     anim::EventDesc,
     assets::Assets,

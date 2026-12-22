@@ -205,7 +205,10 @@ impl Assets {
     /// Text aus dem Spielordner, Fehler nennen die Datei.
     pub fn text(&self, rel: &str) -> Result<String> {
         let p = self.game.join(rel);
-        std::fs::read_to_string(&p).with_context(|| format!("{} is missing", p.display()))
+        match std::fs::read_to_string(&p) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => bail!("{} is missing", p.display()),
+            t => t.with_context(|| format!("cannot read {}", p.display())),
+        }
     }
     pub fn toml<T: serde::de::DeserializeOwned>(&self, rel: &str) -> Result<T> {
         toml::from_str(&self.text(rel)?).with_context(|| format!("error in {}", self.game.join(rel).display()))
