@@ -77,6 +77,8 @@ struct App {
     gpu: Option<Arc<Gpu>>,
     window: Option<Window>,
     last: Instant,
+    /// So lange hat die letzte Ausgabe des Ladebildschirms gedauert (s)
+    wait: f32,
     dts: [f32; 4],
     focused: bool,
     grabbed: bool,
@@ -100,6 +102,7 @@ pub fn run(o: Opts) -> Result<()> {
         gpu: None,
         window: None,
         last: Instant::now(),
+        wait: 0.0,
         dts: [1.0 / 60.0; 4],
         focused: true,
         grabbed: false,
@@ -159,7 +162,8 @@ impl App {
         // Ohne sichtbares Fenster bremst kein Bildschirm: der Ladebildschirm darf dem Laden nicht die
         // Grafikkarte wegnehmen, und im Hintergrund soll das Spiel nicht heizen
         let least = match &self.state {
-            Some(State::Loading { .. }) => 1.0 / 30.0,
+            // Ein schlafender oder ferner Bildschirm hält jede Ausgabe lange auf, und solange wartet auch das Laden
+            Some(State::Loading { .. }) => (1.0 / 30.0f32).max(self.wait * 8.0),
             _ if !self.focused && !self.o.dev && self.o.bench.is_none() => 1.0 / 30.0,
             _ => 0.0,
         };
@@ -197,7 +201,9 @@ impl App {
                 let leaving = ready.is_some() && *shown > 0.985;
                 *fade = (*fade + if leaving { -dt / 0.45 } else { dt / 0.5 }).clamp(0.0, 1.0);
                 if !hidden {
+                    let t = Instant::now();
                     self.stale |= screen.draw(gpu, swap, *shown, *fade, if ready.is_some() { "Ready" } else { STAGES[s] }, error.as_deref())?;
+                    self.wait = t.elapsed().as_secs_f32().min(0.5);
                 }
                 if leaving && *fade <= 0.0 {
                     let (a, r) = ready.take().unwrap();

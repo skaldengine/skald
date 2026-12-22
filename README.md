@@ -37,10 +37,10 @@ Measured on an Intel Arc A750 (8 GB) with an i5-12600K under Windows 11, in a wi
 
 | Scene | Output | Frames per second | Slowest 1 % | GPU per frame | Drawn at |
 |---|---|---|---|---|---|
-| Weltenflug, the whole flight | 1080p | 77 | 58 | 12.9 ms | 69 % |
-| Weltenflug, the whole flight | 1440p | 72 | 56 | 13.8 ms | 52 % |
-| Weltenflug, the whole flight | 2160p | 45 | 35 | 21.8 ms | 45 % |
-| Winterwacht, opening at the fire | 1080p | 60 | 57 | 16.5 ms | 67 % |
+| Weltenflug, the whole flight | 1080p | 76 | 57 | 13.1 ms | 69 % |
+| Weltenflug, the whole flight | 1440p | 73 | 54 | 13.7 ms | 51 % |
+| Weltenflug, the whole flight | 2160p | 44 | 34 | 22.4 ms | 45 % |
+| Winterwacht, opening at the fire | 1080p | 64 | 56 | 15.5 ms | 62 % |
 | A game made with `skald new` | 1080p | 137 | 118 | 7.2 ms | 74 % |
 
 "Drawn at" is the share of the output resolution, per axis, that the engine really draws. It adjusts this share to hold 60 frames per second and reconstructs the rest over several frames. Weltenflug has 11,900 objects and 31 people, needs 5.7 GB of graphics memory and is loaded after 6 seconds. All light is ray traced in every row.

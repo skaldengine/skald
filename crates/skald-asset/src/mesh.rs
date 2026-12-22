@@ -16,7 +16,7 @@ use std::{
 const MAX_V: usize = 64;
 const MAX_T: usize = 124;
 /// Bei Formatänderung erhöhen, dann wird alles neu verarbeitet.
-pub const MESH_VERSION: u32 = 17;
+pub const MESH_VERSION: u32 = 18;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, Default, PartialEq, Debug)]
@@ -641,7 +641,9 @@ fn foliage(parts: Vec<Vec<u32>>, mat: u32, out: &mut Mesh) {
                         }
                         m.width = w;
                         // Pelzkragen würden sonst in der Ferne stachelig. Bäume dürfen etwas mehr ausfransen.
-                        m.err = a.err.max(b.err).max(w * 0.5) + if skinned { grown * 0.5 } else { 0.0 };
+                        // Stehen die beiden weit auseinander, ist die Pflanze licht: dort fiele ein breiter Halm als Pfeilspitze auf.
+                        let gap = (a.root + a.tip).distance(b.root + b.tip) * 0.5;
+                        m.err = a.err.max(b.err).max(w * 0.5).max((gap - len * 0.5) * 0.3) + if skinned { grown * 0.5 } else { 0.0 };
                         m.normal = (a.normal + b.normal).normalize_or(k.normal);
                         for e in 0..2 {
                             for c in 0..3 {
