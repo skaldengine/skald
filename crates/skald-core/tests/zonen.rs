@@ -73,6 +73,9 @@ fn zones_come_and_go_with_the_camera() {
     run(&mut g, &a, 130);
     is(&mut g, "da.dorf .. ' ' .. da.hof", "1 0");
     is(&mut g, "hoehe(310, 0)", "7");
+    // Auch Füße finden das Dach
+    let roof = g.world.borrow().below(310.0, 0.0, 20.0);
+    assert!((roof.y - 7.0).abs() < 1e-3 && roof.entity != 0, "{roof:?}");
     is(&mut g, "tostring(world:find('brunnen')) .. tostring(hoehe(0, -40))", "nilnil");
     is(&mut g, "world:water(300, 30).y", "5.5");
     // Lose Teile fallen dort weiter wie hier

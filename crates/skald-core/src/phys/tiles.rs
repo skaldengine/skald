@@ -91,6 +91,17 @@ mod tests {
         }
     }
     #[test]
+    fn new_soil_carries_after_a_change() {
+        let (mut p, low) = (Phys::default(), hill());
+        let high = low.moved(Vec3::Y * 3.0);
+        let at = drop(&mut p, &low, Vec3::ZERO, 90);
+        p.renew_soil();
+        assert!(p.soil.is_empty());
+        p.remove(5);
+        let y = drop(&mut p, &high, at.with_y(0.0), 90);
+        assert!((y.y - high.at(y.x, y.z) - 0.2).abs() < 0.05, "{y}");
+    }
+    #[test]
     fn unused_tiles_disappear() {
         let (mut p, h) = (Phys::default(), hill());
         drop(&mut p, &h, Vec3::ZERO, 1);
