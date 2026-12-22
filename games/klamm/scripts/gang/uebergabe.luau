@@ -5,7 +5,6 @@ local U = {}
 local T = G.T
 local HELD = { "ausdauer", "fokus", "flaschen", "warte" }
 local KAMERA = { "yaw", "pitch", "ab", "jetzt", "fov_ist", "weite_ist", "seite", "abstand" }
-local bestellt
 
 local function nimm(aus, namen)
     local r = {}
@@ -22,10 +21,6 @@ local function gib(an, werte)
 end
 
 function U.hinueber(h)
-    if G.s > T.laden and not bestellt then
-        bestellt = true
-        world:prepare("hoehle")
-    end
     if G.s < T.mass.naht or G.s < T.spaet and (h.zustand ~= "frei" or K.gelenkt()) then return false end
     local v, g = T.mass.versatz, K.glatt
     store.klamm = { ort = "hoehle", tor = store.klamm and store.klamm.tor }
