@@ -76,6 +76,25 @@ The two kinds of shot treat `event` differently: in a flight key it is an ordina
 
 `bars = false` at the top of the file turns off the black bars.
 
+## Paths for scripts
+
+A file can also hold named paths. The engine does not play them. They are a place for points that belong to the shots, such as the route of a creature:
+
+```toml
+[path]
+dragon = [[0, 40, 14, 70], [4, 0, 10, 45], [8, -45, 14, 60]]     # second, x, y, z
+```
+
+A script reads them with `data`:
+
+```lua
+local keys = {}
+for _, p in data("cutscenes/flight").path.dragon do
+    table.insert(keys, { p[1], v3(p[2], p[3], p[4]) })
+end
+creature.fly(dragon, { keys = keys })
+```
+
 ## What happens during a shot
 
 | List | Keys |

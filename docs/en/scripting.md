@@ -1,6 +1,6 @@
 # Scripting
 
-Game rules are written in [Luau](https://luau.org). A scene loads `scripts/<scene>.luau`, and the engine calls three functions if they exist:
+Game rules are written in [Luau](https://luau.org). A scene loads `scripts/<scene>.luau`, which has to exist, and the engine calls three functions if they exist:
 
 ```lua
 function start() end      -- once; may wait
@@ -191,7 +191,7 @@ The actions are fixed: `attack, heavy, dodge, jump, lock, use, heal, sprint, pau
 | `audio:loop(key, name, vol, fade, { pos, range })` | Start or adjust a loop. `vol = 0` fades it out. Defaults 1 s and 20 m. |
 | `audio:stop_all(fade)` | End all loops |
 
-Files are `cache/art/sounds/<name>.wav` or `.ogg`. If there are `name_1`, `name_2` and so on, they alternate. Sounds share a reverb and become muffled in slow motion.
+Files are `sounds/<name>.wav` or `.ogg` in the game folder or in `cache/art`. A missing sound is a warning, not an error. If there are `name_1`, `name_2` and so on, they alternate. Sounds share a reverb and become muffled in slow motion.
 
 ## `ui`
 
@@ -308,7 +308,7 @@ Fields: `hp`, `max_hp`, `shown` (follows `hp` slowly, for health bars), `poise`,
 | `radius` | from the weapon | |
 | `turn` | 0 | Degrees per second towards the target |
 | `stop`, `shake`, `knock` | 0.06, 0.3, 1 | Hit stop, camera shake, strength of the flinch |
-| `swing`, `pitch` | `"hieb"`, 1 | Sound of the swing |
+| `swing`, `pitch` | `"hieb"`, 1 | Sound of the swing. Give your game a sound of that name or set another one. |
 | `sound` | – | Sound of the hit |
 
 The timing comes from markers in the clip: `an` turns damage on, `aus` turns it off, `frei` allows the next action, `drehen_aus` stops turning. See [Animation](animation.md#events).

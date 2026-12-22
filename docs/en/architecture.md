@@ -1,6 +1,6 @@
 # Architecture
 
-Skald is about 13,000 lines of Rust, Slang and Luau. It targets one kind of game, story-driven third-person action, and one kind of author, someone who works through text files and commands. Most design decisions follow from those two constraints.
+Skald is about 17,000 lines of Rust, Slang and Luau. It targets one kind of game, story-driven third-person action, and one kind of author, someone who works through text files and commands. Most design decisions follow from those two constraints.
 
 - **One path per problem.** One renderer, one lighting method, one level-of-detail system. There is no fallback for older hardware.
 - **Nothing is baked.** No lightmaps, probes or navigation meshes. A saved file is visible as soon as it is loaded.
@@ -35,20 +35,20 @@ These are the passes in order. The names in the first column are the ones `skald
 
 | Pass | What happens |
 |---|---|
-| `spuren+himmel` | Updates the snow trail map (2048² texels over 48 m around the camera) and draws the sky into a 512 × 256 map with mips, used for ambient light and misses |
-| `figuren+welt` | Skins characters in a compute shader, refits or rebuilds their acceleration structures, rebuilds the top-level structure |
-| `auswahl` | Culls instances, then blocks of 64 clusters, then clusters |
-| `geometrie` | Draws the surviving clusters with mesh shaders into the G-buffer |
-| `nachprüfung` | Rebuilds the depth pyramid, tests again what was hidden last frame, draws what became visible |
-| `licht (rt)` | Traces sun shadow, one local light, one indirect ray and one reflection ray per pixel |
-| `entrauschen` | Denoises the lighting over time and space |
-| `nebel` | Lights and integrates a 160 × 90 × 72 fog volume that reaches 70 m |
-| `zusammenführen` | Combines surfaces, light, fog, fire, stars and aurora |
-| `partikel` | Snowflakes and script-driven particles |
-| `hochskalieren` | Temporal anti-aliasing and upscaling to the output resolution |
-| `nachbearbeitung` | Depth of field, bloom, exposure, sharpening, tone curve, interface |
+| `tracks+sky` | Updates the snow trail map (2048² texels over 48 m around the camera) and draws the sky into a 512 × 256 map with mips, used for ambient light and misses |
+| `characters+world` | Skins characters in a compute shader, refits or rebuilds their acceleration structures, rebuilds the top-level structure |
+| `select` | Culls instances, then blocks of 64 clusters, then clusters |
+| `geometry` | Draws the surviving clusters with mesh shaders into the G-buffer |
+| `recheck` | Rebuilds the depth pyramid, tests again what was hidden last frame, draws what became visible |
+| `light (rt)` | Traces sun shadow, one local light, one indirect ray and one reflection ray per pixel |
+| `denoise` | Denoises the lighting over time and space |
+| `fog` | Lights and integrates a 160 × 90 × 72 fog volume that reaches 70 m |
+| `composite` | Combines surfaces, light, fog, fire, stars and aurora |
+| `particles` | Snowflakes and script-driven particles |
+| `upscale` | Temporal anti-aliasing and upscaling to the output resolution |
+| `post` | Depth of field, bloom, exposure, sharpening, tone curve, interface |
 
-Everything up to `partikel` runs at the internal resolution, by default 67 % of the output per axis. The last two passes run at full resolution.
+Everything up to `particles` runs at the internal resolution, by default 67 % of the output per axis. The last two passes run at full resolution.
 
 ## Geometry
 
@@ -97,7 +97,7 @@ Footsteps, falls and blade tips press stamps into the trail map. The terrain sha
 
 ## Terrain
 
-Terrain is an ordinary mesh that goes through the same cluster pipeline, drawn with a material whose `special` is `terrain`. It mixes fresh snow, packed snow, one ground layer and rock on steep slopes, controlled by vertex colours, and can show real depth through parallax mapping. Beside the mesh there is a height map, which is what characters walk on.
+Terrain is an ordinary mesh that goes through the same cluster pipeline, drawn with a material whose `special` is `terrain`. It mixes fresh snow, packed snow, one ground layer and rock on steep slopes, controlled by vertex colours, and can show real depth through parallax mapping. Tracks press the mesh down only if its first material is called `terrain`. Beside the mesh there is a height map, which is what characters walk on. A game without one has flat ground at height 0.
 
 ## The simulation
 
@@ -126,23 +126,26 @@ The replay may take up to five seconds of computing time. If it takes longer, th
 
 ## Assets and formats
 
-Source files are in `cache/art`, cooked files in `cache/cooked`. A cooked file is reused as long as the format version, size and modification time of its source match.
+Source files are looked up in the game folder, then in `cache/art`, then in `assets`. Cooked files are in `cache/cooked/<game>` if they come from the game folder, otherwise in `cache/cooked`. A cooked file is reused as long as the format version, size and modification time of its source match.
 
 ### `.skraw`: source mesh
 
-A simple format for generators. `art/skraw.py` writes it from numpy arrays. All numbers are little-endian.
+A simple format for generators. `art/skraw.py` writes it from numpy arrays, `skald import` from glTF files. All numbers are little-endian.
 
 | Part | Type |
 |---|---|
 | Magic | `SKRW` |
 | Header length | `u32` |
-| Header | JSON: `verts`, `tris`, `materials`, `bones`, `skinned` |
+| Header | JSON: `verts`, `tris`, `materials`, `bones`, `skinned`, and optionally `tangents` |
 | Positions, normals | `f32 × 3` per vertex each |
 | UV | `f32 × 2` per vertex |
 | Colour | `u8 × 4` per vertex |
 | Joints, weights | `u8 × 4` per vertex each, only if `skinned` |
 | Indices | `u32 × 3` per triangle |
 | Material index | `u32` per triangle |
+| Tangents | `f32 × 4` per vertex, only if `tangents` is true: direction, and ±1 for the handedness |
+
+`tangents` is false if it is missing. The cooker then computes tangents from the UVs. The import stores them, so that normal maps from other tools look as intended.
 
 A bone is `{ name, parent, pos, rot }` relative to its parent, `rot` being a quaternion in x, y, z, w order. Parents come before their children. Coordinates are metres, right-handed, y up; characters face −z.
 
@@ -161,7 +164,7 @@ A zstd-compressed file with a JSON description and the arrays for vertices, clus
 
 ### Textures: PNG to `.skt`
 
-A texture set is a group of square or rectangular PNGs with power-of-two sizes in `cache/art/textures`, all the same size:
+A texture set is a group of square or rectangular PNGs with power-of-two sizes in a `textures` folder, all the same size:
 
 | File | Content |
 |---|---|

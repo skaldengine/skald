@@ -36,7 +36,7 @@ skald perf --at gate --memory
   "gpu_ms": 14.18,
   "budget_ms": 15.0,
   "fps_possible": 71.0,
-  "passes": [["geometrie", 4.4], ["licht (rt)", 2.83], ["entrauschen", 2.17], ["auswahl", 2.17]],
+  "passes": [["geometry", 4.4], ["light (rt)", 2.83], ["denoise", 2.17], ["select", 2.17]],
   "render": [1288, 724],
   "output": [1920, 1080],
   "scale": 0.67,
@@ -53,20 +53,20 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 
 | Pass | Work | Usual cause | What helps |
 |---|---|---|---|
-| `auswahl` | Choosing clusters | Very many instances or clusters | Fewer, larger models. Lower `count` in `[[scatter]]`. |
-| `geometrie` | Drawing geometry | Fine needles or grass close to the camera | Coarser model, fewer thin parts |
-| `nachprüfung` | Second visibility pass | Fast camera, many things becoming visible | |
-| `licht (rt)` | Tracing rays | Dense foliage | `rt = false` on small plants |
-| `entrauschen` | Denoising | Depends only on resolution | `quality.scale` to compare |
-| `figuren+welt` | Skinning, ray tracing structures | Many characters at once | Fewer characters near the camera |
-| `nebel` | Volumetric fog | Constant | |
-| `spuren+himmel`, `partikel`, `zusammenführen`, `hochskalieren`, `nachbearbeitung` | Snow tracks and sky, particles, composition, upscaling, post-processing | Small and mostly constant | |
+| `select` | Choosing clusters | Very many instances or clusters | Fewer, larger models. Lower `count` in `[[scatter]]`. |
+| `geometry` | Drawing geometry | Fine needles or grass close to the camera | Coarser model, fewer thin parts |
+| `recheck` | Second visibility pass | Fast camera, many things becoming visible | |
+| `light (rt)` | Tracing rays | Dense foliage | `rt = false` on small plants, in `[[scatter]]` and `[[entity]]` |
+| `denoise` | Denoising | Depends only on resolution | `quality.scale` to compare |
+| `characters+world` | Skinning, ray tracing structures | Many characters at once | Fewer characters near the camera |
+| `fog` | Volumetric fog | Constant | |
+| `tracks+sky`, `particles`, `composite`, `upscale`, `post` | Snow tracks and sky, particles, composition, upscaling, post-processing | Small and mostly constant | |
 
 `skald change` reports GPU time and memory before and after every edit. It warns when a change costs more than 12 percent and more than 0.4 ms.
 
 ## Processor
 
-`state` shows `cpu_ms`, the time for scripts, physics and animation. Above 8 ms the dev mode warns. The usual reason is a script that searches all entities every frame for every entity. Keep references instead of calling `world:find` in inner loops, and use `every(0.2, …)` for decisions that do not need every frame.
+`state` shows `cpu_ms`, the time for scripts, physics and animation. Above 8 ms the dev mode warns. The usual reason is a script that searches all entities every frame for every entity. Keep references instead of calling `world:find` in inner loops, and make decisions that do not need every frame in a loop with `wait(0.2)` inside `go`.
 
 ## Memory
 

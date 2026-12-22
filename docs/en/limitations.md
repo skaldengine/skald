@@ -6,19 +6,21 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 - Tested on one machine: Intel Arc A750, Windows 11. NVIDIA and AMD cards are untested.
 - Required: Vulkan 1.3 with mesh shaders, ray queries and acceleration structures. There is no fallback for older cards.
-- Linux is untested. The command that compiles shaders looks for `slangc.exe`.
+- Linux compiles in the automatic build, but nobody has run it there with a graphics card.
+- Upscaling is the engine's own. DLSS, FSR, XeSS and frame generation are not supported.
 
 ## Language
 
-- The program's output, its built-in manual, many file values and the names of render passes are German. So are the source comments.
-- Keys in the files and functions in scripts are mostly English. The remaining German names are listed under [German words you will meet](getting-started.md#german-words-you-will-meet).
+- The source comments are German.
+- Keys in the files and functions in scripts are mostly English. Easing names, combat markers, particle kinds and the keys of `skald/crowd` are German. They are listed under [German words you will meet](getting-started.md#german-words-you-will-meet).
 
 ## World
 
-- One terrain per game. Everything is loaded at the start: there is no streaming of large worlds.
+- One terrain per game. All models and textures of all scenes are loaded at the start and have to fit into graphics memory. Nothing is streamed.
 - Characters stand on the terrain only. They cannot climb onto colliders, stairs or platforms.
 - Loose bodies collide with the terrain only within about 60 m of the origin.
 - At most 16,384 instances per frame. The rest is not drawn.
+- No transparency: no glass, no leaves cut out of a texture, no blending. Leaves have to be real geometry.
 - No water, no sky textures, no spot lights.
 - In fog, only the sun casts visible shafts.
 
@@ -38,4 +40,6 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 ## Assets
 
-- The generator scripts in `art/` are part of the repository. Their results and some source files are too large for it. See [Getting started](getting-started.md#assets).
+- `skald import` reads glTF 2.0 only. It does not convert animation clips, morph targets, transparency or compressed meshes. The [full list](cli.md#skald-import-file) is on the command line page.
+- Characters need a human skeleton. Everything else is a rigid model or a bone chain. There is no four-legged walk.
+- The generator scripts of the demos are part of the repository. Their results and some source files are too large for it. See [Getting started](getting-started.md#assets-of-the-demo-games).

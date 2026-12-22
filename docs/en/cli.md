@@ -8,14 +8,52 @@ skald [--game NAME] [--validate] COMMAND
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--game NAME` | `winterwacht` | Folder under `games/`. Goes before the command. |
-| `--validate` | off | Vulkan validation layer. Slow, finds mistakes in the renderer. |
+| `--game NAME` | `winterwacht` | Folder under `games/`. May stand before or after the command. |
+| `--validate` | off | Vulkan validation layer. Slow, finds mistakes in the renderer. Must stand before the command. |
 
-The program's own output is German. This page and the [agent guide](agents.md) translate what matters.
+
 
 From source, replace `skald` with `cargo run --release -p skald-cli --`, or call `target/release/skald` directly after building.
 
 ## Commands that work on their own
+
+### `skald new NAME`
+
+Creates `games/NAME`: a small, playable game with terrain, a character, trees, a script, a bot and two reference views. All models and textures are generated into the folder, so nothing has to be downloaded. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched.
+
+### `skald import FILE`
+
+Brings a glTF 2.0 model (`.glb` or `.gltf`) into the game chosen with `--game`.
+
+| Option | Default | |
+|---|---|---|
+| `--name` | file name | Name of the model in the game |
+| `--scale` | 1 | For example 0.01 if the file was made in centimetres |
+| `--turn DEG` | 180 | Turns the model around the vertical axis. glTF looks along +z, Skald along −z. For a human skeleton the engine sees from left and right which way it faces. |
+| `--static` | off | Leave out the skeleton. The model keeps the pose of the file. |
+| `--masks` | off | The vertex colours are [Skald masks](architecture.md#skraw-source-mesh), not a colour |
+
+It writes `models/<name>.skraw`, the texture sets, and sections in `materials.toml`. Existing sections are not changed. To get a fresh one, delete it and import again. A second import replaces the model and the textures.
+
+**Skeletons.** A human skeleton is recognised by its bone names (Mixamo, Unreal, Rigify, Biped, VRM and similar). It is renamed to the [names Skald uses](scene-format.md#humanoid-skeleton), the feet are put on the ground, and `characters/<name>.toml` and `anims/<name>.toml` are created if they do not exist. The engine then animates it with its own clips. Any other skeleton only works as a [bone chain](scene-format.md#free-body-creatures). At most 256 bones.
+
+**Vertex colours.** Grey ones become occlusion. Coloured ones become up to 16 materials with a tint each.
+
+**Glow.** A material that emits light needs `glow = 1` on the entity.
+
+| Not supported | What happens |
+|---|---|
+| Animation clips | Not converted. Write [clips](animation.md) as poses. |
+| Morph targets | The base shape is used |
+| Transparency: `BLEND` and `MASK` | Drawn opaque |
+| Draco, meshopt and other required extensions | Error |
+| WebP and KTX2 textures | Error |
+| Instancing (`EXT_mesh_gpu_instancing`) | Ignored. Use [`[[scatter]]`](scene-format.md#scatter-many-copies). |
+| A texture with other UVs than the colour texture | Left out |
+| Points and lines | Left out |
+| Clearcoat, sheen, transmission and similar material extensions | Ignored |
+
+The import names what it left out.
 
 ### `skald play`
 
@@ -60,6 +98,28 @@ Renders one picture, or a sheet of several, without a window and without a runni
 | `--memory` | off | List graphics memory |
 | `-o`, `--out` | `cache/shot.png` | |
 
+### `skald film --to SECS`
+
+Renders a film without a window. The engine calculates every step of 1/60 s from the start of the scene and draws each picture completely, so the speed of the computer does not matter. There is no input and no sound. Use it for games that run by themselves or steer them with `--eval`.
+
+| Option | Default | |
+|---|---|---|
+| `--scene` | start scene | |
+| `--from`, `--to` | 0, required | First and last second of game time |
+| `--size` | `1920x1080` | |
+| `--fps` | 60 | Must divide 60: 60, 30, 20, 15, 12 … |
+| `--scale` | 1.0 | Internal resolution |
+| `--passes` | 3 | Draw each picture this many times. Smooths light and edges. |
+| `--lod` | 1.4 | Permitted geometry error in pixels |
+| `--debug N` | 0 | [Debug view](#views) |
+| `--crf` | 14 | Quality of the video, smaller is better |
+| `--eval LUAU` | – | Run code before the first frame. May be repeated. |
+| `-o`, `--out` | `cache/film.mp4` | `.mp4` and `.mkv` need `ffmpeg` on the `PATH`. Any other name is a folder for numbered PNG pictures. |
+
+```sh
+skald --game weltenflug film --from 10 --to 20 -o cache/flight.mp4
+```
+
 ### `skald check`
 
 Checks all files and starts every scene. No graphics card needed. See [Testing](testing.md#skald-check).
@@ -76,9 +136,9 @@ Compares fixed views with stored pictures. See [Comparing pictures](testing.md#c
 
 Runs `check`, builds the engine without its dev tools and puts the game into `dist/<title>/`. All `.toml` and `.luau` files of the game folder come along, subfolders included, except `bots/`, `pictures/` and `pictures.toml`. This needs Cargo and a graphics card, because the assets are cooked in the process. The finished executable starts in full screen, or in a window with `--window`.
 
-### `skald docs [topic]`
+### `skald docs [topic or words]`
 
-Prints the built-in German manual. Topics: `start`, `skripte`, `formate`, `grafik`, `befehle`.
+Prints this documentation, which is part of the program. `skald docs topics` lists the topics: the pages by name, such as `scene-format`, and `commands` for all live commands. Anything else is a search: `skald docs fog density` shows the lines that contain both words. Without a topic it prints [Getting started](getting-started.md).
 
 ### `skald mcp`
 
@@ -107,7 +167,7 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 | `--dist` | Distance as a multiple of the size, default 1 |
 | `--cam x,y,z`, `--target x,y,z` | A free camera |
 | `--fov` | Field of view, 32 with `--at` |
-| `--debug` | 1 colour, 2 normals, 3 roughness/metal/snow as red/green/blue, 4 light without colour, 5 occlusion, 6 distance, 7 clusters |
+| `--debug` | 1 colour, 2 normals, 3 roughness/metal/snow as red/green/blue, 4 light that arrives, without the colour of the surface, 5 occlusion, 6 distance, 7 clusters |
 
 ### Seeing
 
@@ -175,4 +235,4 @@ The answer is `{"ok": …}` or `{"error": "…"}`.
 | `cache/tests/`, `cache/compare/` | Failed bots and pictures |
 | `cache/cooked/`, `cache/shaders/` | Converted assets and shaders. Rebuilt when needed. |
 | `cache/save-<game>.json` | Save file in dev mode |
-| `%APPDATA%/<game>/spielstand.json` | Save file in `play` and in finished games |
+| `%APPDATA%/<game>/spielstand.json` | Save file in `play` and in finished games. On Linux `~/.local/share/<game>/`. |

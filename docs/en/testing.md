@@ -13,15 +13,15 @@ Four commands answer four questions.
 
 ## `skald check`
 
-It compiles every script, reads all scenes, materials, characters, clips and cutscenes, looks up all models, texture sets, sounds and the hooks of cutscenes, and then runs every scene for three seconds of game time without drawing. All errors are listed at once. If nothing is wrong it prints `Alles in Ordnung`.
+It compiles every script, reads all scenes, materials, characters, clips and cutscenes, looks up all models, texture sets, sounds and the hooks of cutscenes, and then runs every scene for three seconds of game time without drawing. All errors are listed at once. If nothing is wrong it prints `Everything is fine`.
 
 ## Bots
 
 A bot is a script in `bots/` that returns a function. The engine calls it every frame and uses the result as input. It sees the same world as the game's own scripts.
 
 ```lua
--- szene: winterwacht
--- zeit: 180
+-- scene: winterwacht
+-- time: 180
 -- Walks to the altar and fights.
 return function(dt)
     local hero = world:find("held")
@@ -33,8 +33,8 @@ end
 
 | | |
 |---|---|
-| `-- szene:` | Scene to start, default is the game's start scene. Must be in the first eight lines. |
-| `-- zeit:` | Limit in seconds of game time, default 120 |
+| `-- scene:` | Scene to start, default is the game's start scene. Must be in the first eight lines. |
+| `-- time:` | Limit in seconds of game time, default 120 |
 | Result | `x`, `y`, `look_x`, `look_y` and every action as `true` |
 | `pass(text)`, `fail(text)` | End the test |
 
