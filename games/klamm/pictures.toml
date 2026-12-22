@@ -27,7 +27,7 @@ max_ms = 22
 [[picture]]
 name = "drache"
 scene = "klamm"
-at = 5.3
+at = 4.4
 eval = "hin(90); tu(data('werte/klamm').ereignis[3])"
 limit = 2.5
 max_ms = 22

@@ -115,12 +115,17 @@ def szene():
     # ---------------- Laternen am Weg
     for n, z in enumerate((-16., -3., 10.5, 24.)):
         x = float(pfad_x(z))+(1.75 if n % 2 else -1.85); y = by(x, z); ding(M2[(n*2) % 7], (x, y-.12, z), n*77, .62, tags='["block"]'); ding('wooden_lantern_01', (x, y+.27+(.06 if n % 2 else .0), z), r.uniform(0, 360), 1.25, glow=1, light='{ pos = [0, 0.22, 0], color = [1.0, 0.50, 0.17], power = 2.2, radius = 0.06, range = 9, flicker = 0.3 }')
-    for l, u in ((9.5, -1.35), (20.5, -1.3), (33.5, 1.0), (39.5, -1.15)):
+    for l, u in ((9.5, -1.35), (20.5, -1.3), (33.5, 1.0), (39.5, -1.15), (44.5, 1.2), (49., 1.15)):
         j = int(l/.1); n = UFER_N[j]; x, z = UFER_P[j, 0]-n[1]*u, UFER_P[j, 1]+n[0]*u; y = float(ufer(x, z)[1]) if z < MUND else by(x, z); ding('wooden_lantern_01', (x, y+.02, z), r.uniform(0, 360), 1.25, glow=1, light='{ pos = [0, 0.22, 0], color = [1.0, 0.50, 0.17], power = 2.4, radius = 0.06, range = 9, flicker = 0.3 }')
     # Steine mit Inschrift am Weg, Texte in werte/klamm.toml
     for k, (x, z, w, nick) in enumerate(((-5.05, 37.07, 46.4, -3), (-4.78, 13.4, 56.8, 2.5), (-10.49, -19.06, 48.2, -4))): ding(f'stele{k}', (x, by(x, z)-.04, z), w, 1, nick, (4, -5, 2)[k], collider='{ shape = "mesh" }')
-    # Aus der Tiefe des Gangs scheint die Quelle
-    for l, h, w in ((37.5, 2.3, 1.0), (43.5, 1.7, 4.5), (49., 1.2, 16.)): j = min(int(l/.1), len(UFER_P)-1); T.append(f'[[entity]]\nname = "schein{int(l)}"\npos = {f([float(UFER_P[j, 0]), float(UFER_P[j, 2])+h, float(UFER_P[j, 1])])}\nlight = {{ color = [0.36, 1.0, 0.74], power = {w}, radius = 0.4, range = 20 }}\n')
+    # Im Gang wachsen Jadekristalle und leuchtende Pilze, zur Tiefe hin mehr: ihr Licht führt hinein. Modelle aus art/hoehle_dinge.py
+    q = np.random.default_rng(5)
+    def gang(l, u): j = min(int(l/.1), len(UFER_P)-1); n = UFER_N[j]; return float(UFER_P[j, 0]-n[1]*u), float(UFER_P[j, 2]), float(UFER_P[j, 1]+n[0]*u)
+    for l, u, k, w in ((31.5, -1.35, .42, 1.1), (37., 1.35, .40, 1.0), (42.5, -1.4, .52, 1.7), (47., 1.4, .46, 1.5), (50.5, -1.25, .62, 3.)):
+        x, y, z = gang(l, u); ding(f'hoehle_kristall{q.integers(0, 3)}', (x, y-.1, z), q.uniform(0, 360), k, q.uniform(-6, 6), -14*np.sign(u), glow=.45, light=f'{{ pos = [0, {.55+k:.2f}, 0], color = [0.25, 1.0, 0.62], power = {w}, radius = 0.25, range = 9 }}', tags='["kristall"]')
+        for _ in range(3): x, y, z = gang(l+q.uniform(-1.1, 1.1), u*q.uniform(.95, 1.15)); ding(f'hoehle_kristall{q.integers(0, 2)}', (x, y-.05, z), q.uniform(0, 360), k*q.uniform(.2, .45), q.uniform(-25, 25), q.uniform(-25, 25), glow=.35)
+    for _ in range(16): x, y, z = gang(q.uniform(29, 50), q.choice((-1, 1))*q.uniform(1.1, 1.5)); ding(f'hoehle_pilze{q.integers(0, 2)}', (x, y-.03, z), q.uniform(0, 360), q.uniform(.5, 1.0), glow=1)
     # Bruchsteine und Farne säumen den Uferweg
     for _ in range(46):
         l = r.uniform(3, 28); u = r.choice([-1, 1])*r.uniform(1.2, 1.75); j = int(l/.1); n = UFER_N[j]; x, z = UFER_P[j, 0]-n[1]*u, UFER_P[j, 1]+n[0]*u; k = r.uniform(.16, .5); ding(r.choice(M1+M2), (x, by(x, z)-.12*k, z), r.uniform(0, 360), k, r.uniform(-20, 20), r.uniform(-20, 20), tags='["block"]')

@@ -53,7 +53,7 @@ def platten():
     puh = lambda x, z: .55*rn(x, z, .16, 3, 2)+.45*rn(x, z, .7, 3, 3)
     def platte(a0, a1, r0, r1, j0, j1, dy, kx, kz, var):
         """a = Winkel, j = Zickzack der Bruchkante links und rechts"""
-        fein = (r1 > 9.2 and r0 < 15.4) or r0 < 1; s = (.060 if fein else .13)*GROB; rm = (r0+r1)/2; nu = max(int(np.ceil((a1-a0)*rm/s)), 6); nv = max(int(np.ceil((r1-r0)/s)), 5); fug = .011
+        fein = (r1 > 9.4 and r0 < 15.2) or r0 < 1; s = (.060 if fein else .13)*GROB; rm = (r0+r1)/2; nu = max(int(np.ceil((a1-a0)*rm/s)), 6); nv = max(int(np.ceil((r1-r0)/s)), 5); fug = .011
         def achse(n, w): e = np.array([0, .010, .028, .06])/w; i = np.linspace(.10/w, 1-.10/w, n); return np.r_[e, i, 1-e[::-1]], np.r_[-.034, -.012, -.003, 0, np.zeros(n), 0, -.003, -.012, -.034]
         u, fu = achse(nu, (a1-a0)*rm); v, fv = achse(nv, r1-r0); Uu, Vv = np.meshgrid(u, v, indexing='ij'); R = r0+fug+(r1-r0-2*fug)*Vv; l = a0+j0(R)+fug/R; q = a1+j1(R)-fug/R; A = l+(q-l)*Uu
         R = R+.012*np.sin(A*rm*2.3+var*20); X, Z_ = R*np.cos(A), R*np.sin(A); fase = np.minimum(fu[:, None], fv[None])*(1+1.6*np.clip(rn(X, Z_, 2.2, 3, 8), -.4, 1)); re = relief(X, Z_) if fein else 0*X

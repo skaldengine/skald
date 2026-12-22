@@ -98,7 +98,7 @@ function M.steinschlag(n, ziel)
         local von = OEFFNUNG + v3(math.cos(a) * r, rand(-1, 3), math.sin(a) * r)
         local auf = if ziel and i == 1 then ziel else v3(rand(-13, 13), 0, rand(-13, 13))
         local g = rand(0.6, 1.35)
-        local e = world:spawn({ model = arten[math.floor(rand(1, #arten + 0.999))], pos = von, rot = { rand(0, 360), rand(0, 360), 0 }, scale = g, mass = 400 * g, collider = { shape = "sphere", size = { 0.55 * g } }, tags = { "steinschlag" } })
+        local e = world:spawn({ model = arten[math.floor(rand(1, #arten + 0.999))], pos = von, rot = { rand(0, 360), rand(0, 360), 0 }, scale = g * 0.8, mass = 400 * g, collider = { shape = "sphere", size = { 0.55 * g } }, tags = { "steinschlag" } })
         local t = math.sqrt(2 * (von.y - 0.5) / 9.81)
         e:push((flat(auf) - flat(von)) / t, v3(rand(-3, 3), rand(-3, 3), rand(-3, 3)))
         table.insert(M.brocken, { e = e, g = g, alt = 0, unten = false })
@@ -127,7 +127,7 @@ function M.update(dt)
             b.unten = true
             cam:shake(0.3 * b.g)
             klang("stein_faellt", { pos = q, vol = 0.7, pitch = 0.8, range = 60 })
-            fx:burst({ kind = "staub", pos = flat(q) + UP * 0.2, count = 26, area = { 0.6, 0.1, 0.6 }, vel = UP * 1.2, spread = 2.6, size = 0.5, grow = 3.5, life = 1.8, drag = 2.2, color = { 0.42, 0.42, 0.44, 0.5 } })
+            fx:burst({ kind = "staub", pos = flat(q) + UP * 0.2, count = 26, area = { 0.6, 0.1, 0.6 }, vel = UP * 1.2, spread = 2.6, size = 0.5, grow = 3.5, life = 1.8, drag = 2.2, color = { 0.20, 0.20, 0.21, 0.34 } })
             fx:burst({ kind = "brocken", pos = flat(q) + UP * 0.3, count = 22, vel = UP * 3.5, spread = 3.2, size = 0.06, life = 1.5, gravity = 9.8, drag = 0.2, color = { 0.28, 0.29, 0.31, 1 } })
             if M.aufprall then M.aufprall(q, b.g) end
         end

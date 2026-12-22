@@ -125,8 +125,8 @@ local function wahl(liste, x, y, a, al)
     return nil
 end
 function A.draw_titel(name, unter, liste, a)
-    ui:gradient(0, 0, ui.width * 0.62, 1080, { 0, 0, 0, 0.72 * a }, { 0, 0, 0, 0 }, false)
-    text(150, 430, name, 128, HELL, a, { a = 0, s = 14, schatten = 0.2 }); ui:rect(154, 462, 560, 2, f(GOLD, 0.75 * a)); text(155, 506, unter, 25, GOLD, a, { a = 0, s = 3.5 })
+    ui:gradient(0, 0, ui.width * 0.66, 1080, { 0, 0, 0, 0.86 * a }, { 0, 0, 0, 0 }, false)
+    text(150, 430, name, 128, HELL, a, { a = 0, s = 14, schatten = 0.2 }); ui:rect(154, 462, 560, 2, f(GOLD, 0.75 * a)); text(155, 508, unter, 26, { 0.98, 0.86, 0.62 }, a, { a = 0, s = 3.5, schatten = 1 })
     return if a > 0.9 then wahl(liste, 155, 660, a, 0) else nil
 end
 function A.draw_pause(liste)

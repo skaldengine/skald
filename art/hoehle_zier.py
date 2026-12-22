@@ -12,7 +12,7 @@ def richtig(P, N, T):
 def drehkoerper(prof, n=24, mat='hoehle_eisen', mitte=(0, 0, 0), var=.5, maske=0.):
     """prof = [(r, y)…], außen in Laufrichtung links"""
     p = np.array(prof, float); a = np.arange(n+1)*2*np.pi/n; X = np.stack([p[:, None, 0]*np.cos(a), np.repeat(p[:, 1:], n+1, 1), p[:, None, 0]*np.sin(a)], -1); d = np.gradient(p, axis=0); nn = np.stack([d[:, 1], -d[:, 0]], 1); nn /= np.linalg.norm(nn, axis=1, keepdims=True).clip(1e-9)
-    N = np.stack([nn[:, None, 0]*np.cos(a), np.repeat(nn[:, 1:], n+1, 1), nn[:, None, 0]*np.sin(a)], -1).reshape(-1, 3); X = X.reshape(-1, 3)+np.array(mitte); return Part(mat, X, N, richtig(X, N, gitter(len(p), n+1)), None, np.tile([1, 0, var, maske], (len(X), 1)))
+    N = np.stack([nn[:, None, 0]*np.cos(a), np.repeat(nn[:, 1:], n+1, 1), nn[:, None, 0]*np.sin(a)], -1).reshape(-1, 3); X = X.reshape(-1, 3)+np.array(mitte); return Part(mat, X, N, richtig(X, N, gitter(len(p), n+1)), None, np.stack([np.ones(len(X)), np.zeros(len(X)), np.repeat(np.broadcast_to(var, len(p)), n+1), np.full(len(X), maske)], -1))
 def rohr(pts, r, n=8, mat='hoehle_eisen', col=(1, 0, .5, 0)):
     p = np.asarray(pts, float); r = np.broadcast_to(r, len(p)); t = np.gradient(p, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True).clip(1e-9); u = np.cross(t, [.13, .27, .95]); u /= np.linalg.norm(u, axis=1, keepdims=True).clip(1e-9); v = np.cross(t, u); a = np.arange(n)*2*np.pi/n
     N = u[:, None]*np.cos(a)[None, :, None]+v[:, None]*np.sin(a)[None, :, None]; X = (p[:, None]+N*r[:, None, None]).reshape(-1, 3); N = N.reshape(-1, 3); return Part(mat, X, N, richtig(X, N, gitter(len(p), n, True)), None, np.tile(col, (len(X), 1)))
@@ -27,11 +27,13 @@ def glied(c, L, d, dreh):
 def prisma(c, d, L, R, r):
     """Kristall mit harten Kanten"""
     c = np.array(c, float); d = np.array(d, float); d /= np.linalg.norm(d); u = np.cross(d, [.3, .1, .9]); u /= np.linalg.norm(u); v = np.cross(d, u); a = np.arange(6)*np.pi/3+r.uniform(0, 1); w = R*r.uniform(.75, 1.2, 6); k = np.cos(a)[:, None]*u+np.sin(a)[:, None]*v; A = c+k*w[:, None]*.85; B = c+d*L*r.uniform(.72, .85)+k*w[:, None]; S = c+d*L+u*R*r.uniform(-.3, .3); P, N, T, C = [], [], [], []
+    ph = r.uniform(0, 9, 4); hell = r.uniform(.75, 1.05); ax = c+d*L*.5
     for i in range(6):
-        j = (i+1) % 6
-        for q, g in (([A[i], A[j], B[j], B[i]], (.25, .25, .75, .75)), ([B[i], B[j], S], (.75, .75, 1.))):
-            n = np.cross(q[1]-q[0], q[2]-q[0]); n /= np.linalg.norm(n); o = len(P); f = 1 if n@(np.mean(q, 0)-c-d*L*.5) > 0 else -1; P += q; N += [n*f]*len(q); C += [[1, 0, x, 0] for x in g]
-            for t in range(len(q)-2): T.append([o, o+t+1, o+t+2][::f])
+        j = (i+1) % 6; fl = r.uniform(.62, 1.05)            # jede Fläche fängt das Licht von innen anders
+        for q, zeilen, t0, t1 in (([A[i], A[j], B[j], B[i]], 9, 0, .78), ([B[i], B[j], S, S], 4, .78, 1)):
+            n = np.cross(q[1]-q[0], q[2]-q[0]); n /= np.linalg.norm(n); f = 1 if n@(np.mean(q[:3], 0)-ax) > 0 else -1; U, V = np.meshgrid([0, .05, .3, .5, .7, .95, 1], np.linspace(0, 1, zeilen), indexing='ij'); X = (q[0]*(1-U[..., None])+q[1]*U[..., None])*(1-V[..., None])+(q[3]*(1-U[..., None])+q[2]*U[..., None])*V[..., None]
+            t = t0+(t1-t0)*V; rand = np.maximum(st(.10, 0, U), st(.90, 1, U)); schleier = np.sin(X@np.array([31., 17, 23])/L**.5+ph[0])*np.sin(X@np.array([-13., 29, 9])/L**.5+ph[1]); g = hell*fl*(1.0-.78*st(.0, .85, t)+.16*st(.86, 1, t))+.20*rand+.16*np.clip(schleier, -.6, 1); o = len(P); P += list(X.reshape(-1, 3)); N += [n*f]*U.size; C += [[1, 0, x, 0] for x in np.clip(g, .06, 1).ravel()]; T += list((gitter(*U.shape)[:, ::f]*1+o) if True else [])
+    P, N, T = np.array(P), np.array(N), np.array(T); T = richtig(P, N, T)
     return Part('hoehle_jade', P, N, T, None, C)
 def tuch(X, col, mat, da=None):
     """Tuch aus Gitterpunkten (n, m, 3), da = welche Punkte es noch gibt"""
@@ -53,7 +55,8 @@ def zier():
                 if all(np.hypot(x-a, z-c) > .10 for a, c in K): break
             K.append((x, z)); s = r.uniform(.8, 1.35)
             if r.random() < kerzen:
-                H = r.uniform(.06, .30); R = r.uniform(.026, .048); P.append(drehkoerper([(R*1.7, 0), (R*1.2, .012), (R, .03), (R*r.uniform(.9, 1), H*.6), (R*.95, H), (R*.6, H-.006), (0, H-.012)], 9, 'hoehle_wachs', (x, 0, z), .35+.4*r.random())); yf = H
+                H = r.uniform(.06, .30); R = r.uniform(.026, .048); P.append(drehkoerper([(R*1.7, 0), (R*1.2, .012), (R, .03), (R*r.uniform(.9, 1), H*.6), (R*.95, H), (R*.6, H-.006), (0, H-.012)], 12, 'hoehle_wachs', (x, 0, z), [.10, .10, .12, .16+.10*(H < .12), .62, .95, 1])); yf = H
+                for _ in range(r.integers(1, 5)): w = r.uniform(0, 6.28); l = H*r.uniform(.25, .8); e = R*np.array([np.cos(w), 0, np.sin(w)]); P.append(rohr([np.array([x, H-.003, z])+e*.9, np.array([x, H-.02, z])+e*1.0, np.array([x, H-l, z])+e*1.03, np.array([x, H-l-.008, z])+e*1.0], [.004, .0055, .0075, .002], 6, 'hoehle_wachs', (1, 0, .30, 0)))
             else: R = .055*s; P.append(drehkoerper([(R*.55, 0), (R*.35, .02*s), (R*.7, .03*s), (R, .055*s), (R*1.04, .062*s), (R*.9, .058*s), (R*.4, .045*s), (0, .044*s)], 10, 'hoehle_bronze', (x, 0, z), .5, r.uniform(0, .6))); yf = .05*s
             if r.random() < .88: h = r.uniform(.045, .075)*s; P.append(drehkoerper([(.002, yf), (.0095*s, yf+h*.22), (.0105*s, yf+h*.38), (.006*s, yf+h*.68), (.0005, yf+h)], 6, 'hoehle_flamme', (x, 0, z), .5))
         write(M+name+'.skraw', zusammen(P))
