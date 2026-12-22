@@ -62,5 +62,5 @@ def hohl(p, fein=True):
     # Stollen
     zz = np.clip(z, Z0, Z1); dx = _x(zz, 1); c = 1/np.sqrt(1+dx*dx); W, Hh = weg_w(zz), weg_h(zz); a = (x-weg_x(zz))*c/W; b = (y-weg_y(zz)-Hh*.42)/(Hh*.58); T = (np.sqrt(np.abs(a)**2.4+np.abs(b)**2.4+1e-9)**(2/2.4)-1)*np.minimum(W, Hh*.58)*.75; u3 = .20*noise(p, .42, 3, .5, 11)+.15*np.abs(noise(p, (.9, .25, .9), 4, .5, 5)); T = T+u3*2.1+schicht*.22 if fein else T
     T = np.maximum(T, np.maximum(26.-z, z-108)); H = smin(H, T, .5)
-    g = boden(x, z)+(.10*noise(p, .8, 3) if fein else 0); g = np.where((np.abs(x-weg_x(z)) < weg_w(z)+2.5) & (z > 26.5), g-.18, g); g = np.where((np.abs(x) < 5.5) & (z > 20) & (z < 27.2), g-.35, g)
+    g = boden(x, z)+(.10*noise(p, .8, 3) if fein else 0); g = np.where((np.abs(x-weg_x(z)) < weg_w(z)+2.5) & (z > 26.5), g-.18, g); g = np.where((np.abs(x) < 5.5) & (z > 20) & (z < 27.2), g-.35, g); g = np.where((np.abs(x) < 3.7) & (z < -20.4) & (z > -28.4), g-.25, g)      # unter Treppe und Brücke liegt der Fels tiefer
     return smax(H, (g-y)*.9, .9)

@@ -144,6 +144,7 @@ end
 local function anfang()
     h = held.neu(world:find("held")); s = strecke.neu("werte/weg", h.e, { von = O.von, rand = 0.3 }); P.h, P.s = h, s
     held.WERTE.tempo.laufen = O.tempo       -- hier drängt nichts
+    flug.wirkung = 1                        -- in der Höhle ist sie aus
     K.grenze, K.abstand = 1e6, 4.7; kern.radius = 1e6
     himmel.start{ gipfel = {}, voegel = O.himmel.voegel, schwarm = { vek(O.himmel.schwarm), O.himmel.weite, 9 } }
     for _, g in O.himmel.gipfel do himmel.fern{ vek(g), g[4], art = g.art or (if g[5] == 1 then "lindwurm" else "drache") } end

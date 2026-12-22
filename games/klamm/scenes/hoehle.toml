@@ -14,7 +14,7 @@ horizon = [0.10, 0.15, 0.20]
 sky = 0.05
 clouds = 0
 aurora = 0
-fog = 0.0022
+fog = 0.0028
 fog_height = 60
 fog_far = 110
 exposure = 1.7
@@ -2292,6 +2292,55 @@ scale = 1
 tags = ["arena"]
 
 [[entity]]
+model = "hoehle_arena016"
+pos = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+tags = ["arena"]
+
+[[entity]]
+model = "hoehle_arena017"
+pos = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+tags = ["arena"]
+
+[[entity]]
+model = "hoehle_arena018"
+pos = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+tags = ["arena"]
+
+[[entity]]
+model = "hoehle_arena019"
+pos = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+tags = ["arena"]
+
+[[entity]]
+model = "hoehle_arena020"
+pos = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+tags = ["arena"]
+
+[[entity]]
+model = "hoehle_arena021"
+pos = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+tags = ["arena"]
+
+[[entity]]
+model = "hoehle_arena022"
+pos = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+tags = ["arena"]
+
+[[entity]]
 model = "hoehle_ring000"
 pos = [0, 0, 0]
 rot = [0, 0, 0]
@@ -2510,118 +2559,6 @@ tags = ["arena"]
 
 [[entity]]
 model = "hoehle_ring031"
-pos = [0, 0, 0]
-rot = [0, 0, 0]
-scale = 1
-tags = ["arena"]
-
-[[entity]]
-model = "hoehle_ring032"
-pos = [0, 0, 0]
-rot = [0, 0, 0]
-scale = 1
-tags = ["arena"]
-
-[[entity]]
-model = "hoehle_ring033"
-pos = [0, 0, 0]
-rot = [0, 0, 0]
-scale = 1
-tags = ["arena"]
-
-[[entity]]
-model = "hoehle_ring034"
-pos = [0, 0, 0]
-rot = [0, 0, 0]
-scale = 1
-tags = ["arena"]
-
-[[entity]]
-model = "hoehle_ring035"
-pos = [0, 0, 0]
-rot = [0, 0, 0]
-scale = 1
-tags = ["arena"]
-
-[[entity]]
-model = "hoehle_ring036"
-pos = [0, 0, 0]
-rot = [0, 0, 0]
-scale = 1
-tags = ["arena"]
-
-[[entity]]
-model = "hoehle_ring037"
-pos = [0, 0, 0]
-rot = [0, 0, 0]
-scale = 1
-tags = ["arena"]
-
-[[entity]]
-model = "hoehle_ring038"
-pos = [0, 0, 0]
-rot = [0, 0, 0]
-scale = 1
-tags = ["arena"]
-
-[[entity]]
-model = "hoehle_ring039"
-pos = [0, 0, 0]
-rot = [0, 0, 0]
-scale = 1
-tags = ["arena"]
-
-[[entity]]
-model = "hoehle_ring040"
-pos = [0, 0, 0]
-rot = [0, 0, 0]
-scale = 1
-tags = ["arena"]
-
-[[entity]]
-model = "hoehle_ring041"
-pos = [0, 0, 0]
-rot = [0, 0, 0]
-scale = 1
-tags = ["arena"]
-
-[[entity]]
-model = "hoehle_ring042"
-pos = [0, 0, 0]
-rot = [0, 0, 0]
-scale = 1
-tags = ["arena"]
-
-[[entity]]
-model = "hoehle_ring043"
-pos = [0, 0, 0]
-rot = [0, 0, 0]
-scale = 1
-tags = ["arena"]
-
-[[entity]]
-model = "hoehle_ring044"
-pos = [0, 0, 0]
-rot = [0, 0, 0]
-scale = 1
-tags = ["arena"]
-
-[[entity]]
-model = "hoehle_ring045"
-pos = [0, 0, 0]
-rot = [0, 0, 0]
-scale = 1
-tags = ["arena"]
-
-[[entity]]
-model = "hoehle_ring046"
-pos = [0, 0, 0]
-rot = [0, 0, 0]
-scale = 1
-tags = ["arena"]
-
-[[entity]]
-model = "hoehle_ring047"
 pos = [0, 0, 0]
 rot = [0, 0, 0]
 scale = 1
@@ -9286,7 +9223,7 @@ scale = 1.058
 [[entity]]
 name = "kristall1"
 model = "hoehle_kristall2"
-pos = [-29.661, 0.206, 6.543]
+pos = [-29.661, -0.324, 6.543]
 rot = [93.639, 0, 0]
 scale = 1.95
 tags = ["kristall"]
@@ -9295,7 +9232,7 @@ light = { pos = [0, 2.6, 0], color = [0.25, 1, 0.62], power = 16, radius = 0.6, 
 
 [[entity]]
 model = "hoehle_kristall0"
-pos = [-29.714, 0.554, 8.948]
+pos = [-29.714, 0.434, 8.948]
 rot = [12.834, -0.677, 0.445]
 scale = 0.536
 tags = ["kristall_klein"]
@@ -9303,7 +9240,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall1"
-pos = [-28.756, -1.953, 5.157]
+pos = [-28.756, -2.073, 5.157]
 rot = [359.464, -7.156, -22.259]
 scale = 0.76
 tags = ["kristall_klein"]
@@ -9311,7 +9248,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall1"
-pos = [-30.439, 0.571, 6.749]
+pos = [-30.439, 0.451, 6.749]
 rot = [342.491, -4.571, 20.451]
 scale = 0.594
 tags = ["kristall_klein"]
@@ -9319,7 +9256,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall1"
-pos = [-30.827, 0.735, 8.268]
+pos = [-30.827, 0.615, 8.268]
 rot = [159.538, -8.05, -13.417]
 scale = 0.733
 tags = ["kristall_klein"]
@@ -9327,7 +9264,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall1"
-pos = [-32.792, 0.908, 3.884]
+pos = [-32.792, 0.788, 3.884]
 rot = [145.999, 3.338, -14.986]
 scale = 0.534
 tags = ["kristall_klein"]
@@ -9336,7 +9273,7 @@ glow = 0.7
 [[entity]]
 name = "kristall2"
 model = "hoehle_kristall2"
-pos = [29.743, 0.187, 4.249]
+pos = [29.743, -0.385, 4.249]
 rot = [250.692, 0, 0]
 scale = 2.08
 tags = ["kristall"]
@@ -9345,7 +9282,7 @@ light = { pos = [0, 2.6, 0], color = [0.25, 1, 0.62], power = 16, radius = 0.6, 
 
 [[entity]]
 model = "hoehle_kristall0"
-pos = [29.241, -1.594, 1.627]
+pos = [29.241, -1.714, 1.627]
 rot = [125.53, -13.203, -1.798]
 scale = 0.842
 tags = ["kristall_klein"]
@@ -9353,7 +9290,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall0"
-pos = [30.797, 0.479, 7.249]
+pos = [30.797, 0.359, 7.249]
 rot = [25.659, 28.645, 0.499]
 scale = 0.432
 tags = ["kristall_klein"]
@@ -9361,7 +9298,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall0"
-pos = [32.137, 0.524, -0.107]
+pos = [32.137, 0.404, -0.107]
 rot = [226.237, 10.287, 13.989]
 scale = 0.508
 tags = ["kristall_klein"]
@@ -9369,7 +9306,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall1"
-pos = [31.707, 0.348, 6.198]
+pos = [31.707, 0.228, 6.198]
 rot = [232.83, -6.735, -0.886]
 scale = 0.454
 tags = ["kristall_klein"]
@@ -9377,7 +9314,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall1"
-pos = [30.37, 0.395, 3.397]
+pos = [30.37, 0.275, 3.397]
 rot = [113.101, 31.081, 29.207]
 scale = 0.479
 tags = ["kristall_klein"]
@@ -9386,7 +9323,7 @@ glow = 0.7
 [[entity]]
 name = "kristall3"
 model = "hoehle_kristall0"
-pos = [-24.852, 0.189, -17.244]
+pos = [-24.852, -0.425, -17.244]
 rot = [88.669, 0, 0]
 scale = 2.21
 tags = ["kristall"]
@@ -9395,7 +9332,7 @@ light = { pos = [0, 2.6, 0], color = [0.25, 1, 0.62], power = 16, radius = 0.6, 
 
 [[entity]]
 model = "hoehle_kristall1"
-pos = [-25.848, 0.669, -19.477]
+pos = [-25.848, 0.549, -19.477]
 rot = [88.525, -14.039, -14.791]
 scale = 0.862
 tags = ["kristall_klein"]
@@ -9403,7 +9340,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall0"
-pos = [-25.352, -0.273, -15.958]
+pos = [-25.352, -0.393, -15.958]
 rot = [236.084, 6.076, 5.86]
 scale = 0.68
 tags = ["kristall_klein"]
@@ -9411,7 +9348,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall0"
-pos = [-23.319, -1.138, -18.983]
+pos = [-23.319, -1.258, -18.983]
 rot = [238.298, 13.707, 10.808]
 scale = 0.862
 tags = ["kristall_klein"]
@@ -9419,7 +9356,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall0"
-pos = [-26.646, 0.113, -15.06]
+pos = [-26.646, -0.007, -15.06]
 rot = [291.305, -2.601, 2.412]
 scale = 0.9
 tags = ["kristall_klein"]
@@ -9427,7 +9364,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall0"
-pos = [-26.358, 0.735, -19.163]
+pos = [-26.358, 0.615, -19.163]
 rot = [81.197, -10.189, 7.338]
 scale = 0.527
 tags = ["kristall_klein"]
@@ -9436,7 +9373,7 @@ glow = 0.7
 [[entity]]
 name = "kristall4"
 model = "hoehle_kristall1"
-pos = [26.956, 0.188, -16.385]
+pos = [26.956, -0.384, -16.385]
 rot = [341.25, 0, 0]
 scale = 2.08
 tags = ["kristall"]
@@ -9445,7 +9382,7 @@ light = { pos = [0, 2.6, 0], color = [0.25, 1, 0.62], power = 16, radius = 0.6, 
 
 [[entity]]
 model = "hoehle_kristall1"
-pos = [26.894, 0.154, -16.434]
+pos = [26.894, 0.034, -16.434]
 rot = [296.679, -34.813, -8.87]
 scale = 0.643
 tags = ["kristall_klein"]
@@ -9453,7 +9390,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall0"
-pos = [26.523, -1.579, -14.923]
+pos = [26.523, -1.699, -14.923]
 rot = [236.708, 19.408, 14.645]
 scale = 0.864
 tags = ["kristall_klein"]
@@ -9461,7 +9398,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall0"
-pos = [29.12, 0.569, -15.849]
+pos = [29.12, 0.449, -15.849]
 rot = [23.007, 2.874, -3.8]
 scale = 0.427
 tags = ["kristall_klein"]
@@ -9469,7 +9406,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall1"
-pos = [24.279, -2.5, -15.304]
+pos = [24.279, -2.62, -15.304]
 rot = [188.805, 0.952, 9.548]
 scale = 0.868
 tags = ["kristall_klein"]
@@ -9477,7 +9414,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall0"
-pos = [26.722, -1.085, -15.123]
+pos = [26.722, -1.205, -15.123]
 rot = [216.695, 6.267, 12.232]
 scale = 0.86
 tags = ["kristall_klein"]
@@ -9486,7 +9423,7 @@ glow = 0.7
 [[entity]]
 name = "kristall5"
 model = "hoehle_kristall2"
-pos = [-10.381, 0.269, -27.533]
+pos = [-10.381, -0.261, -27.533]
 rot = [248.643, 0, 0]
 scale = 1.95
 tags = ["kristall"]
@@ -9495,7 +9432,7 @@ light = { pos = [0, 2.6, 0], color = [0.25, 1, 0.62], power = 16, radius = 0.6, 
 
 [[entity]]
 model = "hoehle_kristall0"
-pos = [-13.649, 0.456, -27.696]
+pos = [-13.649, 0.336, -27.696]
 rot = [336.706, 22.887, -13.338]
 scale = 0.634
 tags = ["kristall_klein"]
@@ -9503,7 +9440,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall0"
-pos = [-11.058, 0.664, -29.353]
+pos = [-11.058, 0.544, -29.353]
 rot = [352.358, 12.518, 6.311]
 scale = 0.885
 tags = ["kristall_klein"]
@@ -9511,7 +9448,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall0"
-pos = [-14.077, 0.685, -28.722]
+pos = [-14.077, 0.565, -28.722]
 rot = [217.363, -3.741, -1.87]
 scale = 0.739
 tags = ["kristall_klein"]
@@ -9519,7 +9456,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall0"
-pos = [-8.939, 0.152, -27.111]
+pos = [-8.939, 0.032, -27.111]
 rot = [101.593, -2.287, 9.638]
 scale = 0.838
 tags = ["kristall_klein"]
@@ -9527,7 +9464,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall0"
-pos = [-10.735, -2.47, -25.85]
+pos = [-10.735, -2.59, -25.85]
 rot = [253.411, -2.789, 15.168]
 scale = 0.746
 tags = ["kristall_klein"]
@@ -9536,7 +9473,7 @@ glow = 0.7
 [[entity]]
 name = "kristall6"
 model = "hoehle_kristall2"
-pos = [10.767, 0.218, -27.814]
+pos = [10.767, -0.396, -27.814]
 rot = [136.46, 0, 0]
 scale = 2.21
 tags = ["kristall"]
@@ -9545,7 +9482,7 @@ light = { pos = [0, 2.6, 0], color = [0.25, 1, 0.62], power = 16, radius = 0.6, 
 
 [[entity]]
 model = "hoehle_kristall0"
-pos = [12.149, -2.5, -25.358]
+pos = [12.149, -2.62, -25.358]
 rot = [318.11, 2.438, -22.845]
 scale = 0.787
 tags = ["kristall_klein"]
@@ -9553,7 +9490,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall0"
-pos = [10.425, 0.536, -28.287]
+pos = [10.425, 0.416, -28.287]
 rot = [30.947, -21.786, 18.89]
 scale = 0.538
 tags = ["kristall_klein"]
@@ -9561,7 +9498,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall0"
-pos = [11.463, -2.5, -24.704]
+pos = [11.463, -2.62, -24.704]
 rot = [205.849, -23.531, 2.666]
 scale = 0.469
 tags = ["kristall_klein"]
@@ -9569,7 +9506,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall0"
-pos = [9.53, 0.688, -28.432]
+pos = [9.53, 0.568, -28.432]
 rot = [323.699, 25.283, 8.268]
 scale = 0.775
 tags = ["kristall_klein"]
@@ -9577,7 +9514,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall1"
-pos = [8.539, -2.429, -26.226]
+pos = [8.539, -2.549, -26.226]
 rot = [227.784, -11.939, 17.686]
 scale = 0.645
 tags = ["kristall_klein"]
@@ -9586,7 +9523,7 @@ glow = 0.7
 [[entity]]
 name = "kristall7"
 model = "hoehle_kristall1"
-pos = [-17.824, 0.2, 25.463]
+pos = [-17.824, -0.246, 25.463]
 rot = [39.061, 0, 0]
 scale = 1.69
 tags = ["kristall"]
@@ -9595,7 +9532,7 @@ light = { pos = [0, 2.6, 0], color = [0.25, 1, 0.62], power = 16, radius = 0.6, 
 
 [[entity]]
 model = "hoehle_kristall1"
-pos = [-18.966, 0.395, 24.458]
+pos = [-18.966, 0.275, 24.458]
 rot = [245.09, -16.817, -17.616]
 scale = 0.518
 tags = ["kristall_klein"]
@@ -9603,7 +9540,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall1"
-pos = [-16.913, -2.5, 22.72]
+pos = [-16.913, -2.62, 22.72]
 rot = [164.918, -7.177, -10.368]
 scale = 0.839
 tags = ["kristall_klein"]
@@ -9611,7 +9548,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall1"
-pos = [-19.43, 0.468, 24.403]
+pos = [-19.43, 0.348, 24.403]
 rot = [142.047, 12.781, -8.409]
 scale = 0.822
 tags = ["kristall_klein"]
@@ -9619,7 +9556,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall1"
-pos = [-19.125, 0.753, 26.557]
+pos = [-19.125, 0.633, 26.557]
 rot = [245.324, -16.001, -14.412]
 scale = 0.625
 tags = ["kristall_klein"]
@@ -9627,7 +9564,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall0"
-pos = [-17.32, -2.5, 22.603]
+pos = [-17.32, -2.62, 22.603]
 rot = [154.774, 0.416, -19.685]
 scale = 0.603
 tags = ["kristall_klein"]
@@ -9636,7 +9573,7 @@ glow = 0.7
 [[entity]]
 name = "kristall8"
 model = "hoehle_kristall0"
-pos = [17.891, 0.191, 25.346]
+pos = [17.891, -0.297, 25.346]
 rot = [202.038, 0, 0]
 scale = 1.82
 tags = ["kristall"]
@@ -9645,7 +9582,7 @@ light = { pos = [0, 2.6, 0], color = [0.25, 1, 0.62], power = 16, radius = 0.6, 
 
 [[entity]]
 model = "hoehle_kristall1"
-pos = [17.283, -1.133, 24.817]
+pos = [17.283, -1.253, 24.817]
 rot = [312.046, 15.055, 1.985]
 scale = 0.499
 tags = ["kristall_klein"]
@@ -9653,7 +9590,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall0"
-pos = [17.606, 0.572, 26.913]
+pos = [17.606, 0.452, 26.913]
 rot = [25.744, -0.571, -13.176]
 scale = 0.804
 tags = ["kristall_klein"]
@@ -9661,7 +9598,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall0"
-pos = [19.056, -0.193, 22.729]
+pos = [19.056, -0.313, 22.729]
 rot = [168.906, 18.108, 6.876]
 scale = 0.535
 tags = ["kristall_klein"]
@@ -9669,7 +9606,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall1"
-pos = [16.764, -1.403, 25.178]
+pos = [16.764, -1.523, 25.178]
 rot = [17.787, -16.282, -0.426]
 scale = 0.567
 tags = ["kristall_klein"]
@@ -9677,7 +9614,7 @@ glow = 0.7
 
 [[entity]]
 model = "hoehle_kristall0"
-pos = [18.665, -1.241, 22.264]
+pos = [18.665, -1.361, 22.264]
 rot = [21.082, -14.921, 13.153]
 scale = 0.838
 tags = ["kristall_klein"]

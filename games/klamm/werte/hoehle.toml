@@ -3,6 +3,7 @@ anfang = 13.0               # hier steht der Held, wenn er vom Wasserfall kommt
 von = 10.0
 tempo = 3.3
 hell = [1.8, 1.7]           # Belichtung im Stollen und in der Halle
+dunst = [0.0022, 0.0011]    # Nebel beim Gehen und im Kampf
 tor = 31.5                  # z: ab hier öffnet sich der Blick in die Halle
 
 [[ereignis]]

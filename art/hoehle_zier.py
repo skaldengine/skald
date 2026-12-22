@@ -1,7 +1,7 @@
 """Zierrat und Lichter der Höhle aus einfachen Netzen: Lampen, Glocke, Ketten, Banner, Gebetsfahnen, Kristalle, Pilze. Aufruf über art/hoehle.py zier"""
 import os, numpy as np
 from skraw import Part, write
-from sdf import noise
+from sdf import noise, st
 M = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/games/hoehle/models/'
 def gitter(n, m, zu=False):
     """Dreiecke eines Gitters n × m, zu = zweite Richtung geschlossen"""
@@ -32,7 +32,7 @@ def prisma(c, d, L, R, r):
         j = (i+1) % 6; fl = r.uniform(.62, 1.05)            # jede Fläche fängt das Licht von innen anders
         for q, zeilen, t0, t1 in (([A[i], A[j], B[j], B[i]], 9, 0, .78), ([B[i], B[j], S, S], 4, .78, 1)):
             n = np.cross(q[1]-q[0], q[2]-q[0]); n /= np.linalg.norm(n); f = 1 if n@(np.mean(q[:3], 0)-ax) > 0 else -1; U, V = np.meshgrid([0, .05, .3, .5, .7, .95, 1], np.linspace(0, 1, zeilen), indexing='ij'); X = (q[0]*(1-U[..., None])+q[1]*U[..., None])*(1-V[..., None])+(q[3]*(1-U[..., None])+q[2]*U[..., None])*V[..., None]
-            t = t0+(t1-t0)*V; rand = np.maximum(st(.10, 0, U), st(.90, 1, U)); schleier = np.sin(X@np.array([31., 17, 23])/L**.5+ph[0])*np.sin(X@np.array([-13., 29, 9])/L**.5+ph[1]); g = hell*fl*(1.0-.78*st(.0, .85, t)+.16*st(.86, 1, t))+.20*rand+.16*np.clip(schleier, -.6, 1); o = len(P); P += list(X.reshape(-1, 3)); N += [n*f]*U.size; C += [[1, 0, x, 0] for x in np.clip(g, .06, 1).ravel()]; T += list((gitter(*U.shape)[:, ::f]*1+o) if True else [])
+            t = t0+(t1-t0)*V; rand = np.maximum(st(.10, 0, U), st(.90, 1, U)); schleier = np.sin(X@np.array([31., 17, 23])/L**.5+ph[0])*np.sin(X@np.array([-13., 29, 9])/L**.5+ph[1]); g = hell*fl*(.98-.80*st(.05, .75, t)+.10*st(.86, 1, t))+.17*rand+.13*np.clip(schleier, -.6, 1); o = len(P); P += list(X.reshape(-1, 3)); N += [n*f]*U.size; C += [[1, 0, x, 0] for x in np.clip(g, .06, 1).ravel()]; T += list((gitter(*U.shape)[:, ::f]*1+o) if True else [])
     P, N, T = np.array(P), np.array(N), np.array(T); T = richtig(P, N, T)
     return Part('hoehle_jade', P, N, T, None, C)
 def tuch(X, col, mat, da=None):
@@ -90,9 +90,9 @@ def zier():
             t += (w+r.uniform(.02, .09))/L; j += 1
         write(M+f'hoehle_fahnen{k}.skraw', zusammen(P))
     # Jadekristalle: sechseckige Säulen in Drusen
-    for k, (n, L) in enumerate(((9, 1.5), (16, 1.1), (6, 2.6))):
+    for k, (n, L) in enumerate(((11, 1.5), (18, 1.1), (17, 2.4))):
         P = []
-        for i in range(n): a = r.uniform(0, 6.28); q = r.uniform(0, .32)*L; n_ = q/L*1.7+.1; P.append(prisma((np.cos(a)*q, -.12*L, np.sin(a)*q), (np.cos(a)*n_, 1, np.sin(a)*n_), L*r.uniform(.3, 1)*(1.1-q/L), L*r.uniform(.045, .11), r))
+        for i in range(n): a = r.uniform(0, 6.28); q = r.uniform(0, .32)*L; n_ = q/L*2.1+.06; P.append(prisma((np.cos(a)*q, -.12*L, np.sin(a)*q), (np.cos(a)*n_, 1, np.sin(a)*n_), L*(.28+.80*r.uniform(0, 1)**2.2)*(1.1-q/L), L*r.uniform(.035, .095), r))
         write(M+f'hoehle_kristall{k}.skraw', zusammen(P))
     # Hängende Wurzeln: dicke Stränge, die sich winden und in Haarwurzeln auslaufen
     for k, (n, L, R0) in enumerate(((5, 7., .16), (9, 4.5, .07), (4, 9.5, .22))):

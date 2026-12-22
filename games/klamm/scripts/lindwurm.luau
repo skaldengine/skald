@@ -32,11 +32,13 @@ local function vor(d, dt)
     -- Langsamer Flug und Steigen brauchen Schläge, im schnellen Flug trägt der Fahrtwind
     local halt = d.modus == "halt"
     local not_ = if halt then 0 else clamp((19 - d.v) / 9, 0, 1)
-    local will = d.schlagen or math.max(d.kraft * 1.25, not_, d.bremst * 0.9, d.auf * 0.9)
+    -- Wer steigt, schlägt: gleitend gewinnen zehn Tonnen keine Höhe
+    local steigt = if halt or not d.kurs then 0 else clamp(d.kurs.y * 7, 0, 0.95)
+    local will = d.schlagen or math.max(d.kraft * 1.25, not_, d.bremst * 0.9, d.auf * 0.9, steigt)
     if not d.schlagen and not halt and will < 0.62 then
         -- Zwei, drei Schläge, dann gleiten
         d.gleit -= dt
-        if d.gleit <= 0 then d.gleitet = not d.gleitet; d.gleit = if d.gleitet then rand(1.6, 3.4) else rand(2.2, 3.4); if not d.gleitet then d.takt = math.floor(d.takt) + AB end end
+        if d.gleit <= 0 then d.gleitet = not d.gleitet; d.gleit = if d.gleitet then rand(1.3, 2.8) else rand(2.2, 3.4); if not d.gleitet then d.takt = math.floor(d.takt) + AB end end
         will = if d.gleitet then 0 else math.max(will, 0.45)
     elseif d.gleitet then d.gleitet = false; d.gleit = rand(2, 3.4); d.takt = floor(d.takt) + AB end
     if halt and not d.schlagen then will = 0 end
@@ -191,7 +193,7 @@ function M.lande(d, ort, richtung, o)
     -- Anflug tief von unten: das letzte Steigen frisst die Fahrt
     local von = ort - f * 78 + UP * (o.hoch or 24) - q * (o.seit or 14)
     local da = false
-    d:fliege({ { von, 24 }, { ort - f * 34 + UP * 9 - q * 3, 21 }, { ort - f * 13 + UP * 3.4, 13 }, { ort - f * 1.0 + UP * 5.6, 7.5, ruf = function() da = true end }, ort + f * 6 + UP * 9 }, { neu = o.neu, v = o.neu and 26 or nil })
+    d:fliege({ { von, 24 }, { ort - f * 34 + UP * 8.5 - q * 3, 21 }, { ort - f * 13 + UP * 6.4, 13 }, { ort - f * 1.0 + UP * 5.6, 7.5, ruf = function() da = true end }, ort + f * 6 + UP * 9 }, { neu = o.neu, v = o.neu and 26 or nil })
     d.stuerzen = 0
     while not da do if d.modus ~= "bahn" then return end if d.p and mag(d.p[1] - ort) < 24 then d.greifen = 1; d.schlagen = 1 end wait(0) end
     d.schlagen, d.fest_auf = 1, true

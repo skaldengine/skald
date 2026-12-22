@@ -7,6 +7,8 @@ flug.wirkung = 0     -- Laub, Gischt und Furchen gehören nach draußen, in der 
 local M = {}
 local mag, norm = vector.magnitude, vector.normalize
 local OBEN, KREIS = 27, 21
+-- Der schräge Schacht in der Decke, dem Tageslicht entlang: Mitte und Richtung hinaus
+local LOCH, HINAUS = v3(22, 45, -13.8), v3(0.424, 0.866, -0.265)
 function M.neu() return setmetatable({}, D) end
 -- Ein unsichtbarer Punkt am Kopf, dem Einstellungen folgen können: look = "drachenblick"
 local punkt = nil
@@ -37,7 +39,8 @@ end
 -- Herab durch die Öffnung, einmal tief hinter dem Boss vorbei, dann hinauf in den Kreis
 function D:herein()
     local d = wesen(self, 34); self.rechts = 1; local m = kern.mitte
-    d:fliege({ { m + v3(3, 78, 2), 34 }, { m + v3(0, 52, -2), 34 }, { m + v3(-7, 34, -10), 30 }, { m + v3(-20, 15, -13), 26 }, { m + v3(-10, 8.5, -21), 23 }, { m + v3(8, 9, -21), 21 }, { m + v3(23, 16, -12), 22 }, { m + v3(24, 24, 8), 22 } }, { neu = true, v = 34 })
+    d:fliege({ { LOCH + HINAUS * 66, 34 }, { LOCH + HINAUS * 30, 38 }, { LOCH + HINAUS * 4, 42, ruf = function() W.beben(1.0); W.klang("drache_vorbei", LOCH, { pitch = 0.75, range = 200 }); if M.durchbruch then M.durchbruch() end end },
+        { LOCH - HINAUS * 16, 42 }, { m + v3(-5, 13.5, 1), 38 }, { m + v3(-19, 11, -6), 30 }, { m + v3(-12, 9.5, -20), 25 }, { m + v3(7, 10, -21), 22 }, { m + v3(22, 16, -12), 22 }, { m + v3(24, 24, 8), 22 } }, { neu = true, v = 34 })
     d.nachschub = function(x) self.w = yaw_to(m, (x:kopf())); x:fliege(runde(self, self.w, 6)) end
 end
 function D:fort(neu)
@@ -45,7 +48,7 @@ function D:fort(neu)
     local d = self.d; if not d then return end
     if self.lauf then stop(self.lauf); self.lauf = nil end; self.tut = nil; d.maul = 0
     local m = kern.mitte; d.nachschub = function() self:weg() end
-    d:fliege({ { m + v3(-21, 9, 6), 24 }, { m + v3(-17, 12, -12), 24 }, { m + v3(0, 19, -19), 24 }, { m + v3(9, 27, -9), 24 }, { m + v3(1, 48, 0), 26 }, { m + v3(2, 70, -2), 32 }, { m + v3(20, 120, -20), 40 }, m + v3(60, 190, -60) }, { neu = neu, v = 24 })
+    d:fliege({ { m + v3(-21, 9, 6), 24 }, { m + v3(-17, 12, -12), 24 }, { m + v3(0, 19, -19), 24 }, { LOCH - HINAUS * 17, 25 }, { LOCH, 28 }, { LOCH + HINAUS * 30, 34 }, { LOCH + HINAUS * 90, 42 }, LOCH + HINAUS * 170 }, { neu = neu, v = 24 })
 end
 -- Orun weicht im Rauch an den Rand aus, neben den Drachen
 local function beiseite(b, w, seite)

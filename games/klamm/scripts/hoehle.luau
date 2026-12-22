@@ -4,7 +4,7 @@ local kern, K, A, W, held, story = require("kern"), require("kamera"), require("
 local O = data("werte/hoehle")
 local P = { ort = "stollen", t = 0 }
 local h, s
-local getan, tropfen, drache_da = {}, 1, false
+local getan, tropfen = {}, 1
 local opt = {}
 local function vek(t) return v3(t[1], t[2], t[3]) end
 -- Im Stollen gilt die Mittellinie, ab dem Fuß der Treppe der Kreis der Arena
@@ -56,12 +56,14 @@ end
 local function am_kampf()
     on("phase", function(ev)
         if ev.name == "szene" then opt.eingang, opt.eingang_yaw = v3(0, 0, 19), 0
-        elseif ev.name == "eingang" then drache_da = false; if ort.jade_k > 0 then go(ort.warm, 0.05) end; ort.puls(0.2, 0.4)
+        elseif ev.name == "eingang" then if ort.jade_k > 0 then go(ort.warm, 0.05) end; ort.puls(0.2, 0.4)
         elseif ev.name == "kampf" then if ablauf.b.stufe >= 3 then ort.puls(1, 0.95) else ort.puls(0.35, 0.6) end end
     end)
     on("orun_wende", function() ort.puls(0.8, 0.8); go(function() wait(1.4); ort.steinschlag(4) end) end)
     on("orun_faellt", function(ev) if ev.stufe <= 2 then ort.puls(0, 0.3); go(function() wait(4.2); ort.jade(2.6); ort.puls(1, 0.9) end) end end)
     on("kampf_gewonnen", function() ort.puls(0, 0.3); go(ort.warm, 5) end)
+    -- Bricht der Drache durch die Öffnung, stürzt der Rand mit herab
+    require("drache").durchbruch = function() go(ort.steinschlag, 7) end
     ort.aufprall = function(q, g)
         if ablauf.phase == "kampf" and ablauf.b.f then kern.flaeche(ablauf.b.f, { ort = flat(q), radius = 0.9 * g + 0.3, act = { name = "steinschlag", schaden = 14, haltung = 20, art = "leicht" }, hoehe = 2 }) end
     end
@@ -116,6 +118,7 @@ function tick(dt)
     K.grenze = if ablauf.phase == "kampf" then 19.2 else 1e6
     if P.ort ~= "ende" then K.abstand = lerp(4.9, 2.9, clamp((h.e.pos.z - 27) / 8, 0, 1)); K.seite = lerp(0.42, 0.26, clamp((h.e.pos.z - 27) / 8, 0, 1)) end
     ablauf.tick(dt); ort.update(dt); klaenge(dt)
+    world.env.fog = damp(world.env.fog, if ablauf.phase == "eingang" then O.dunst[1] else O.dunst[2], 0.8, dt)
     world.env.exposure = lerp(O.hell[1], O.hell[2], clamp((46 - cam.pos.z) / 14, 0, 1))
     if ablauf.phase == "eingang" and drin and not story.active and not ablauf.pause then
         ereignisse()
@@ -126,9 +129,6 @@ function tick(dt)
         end
         if not K.gelenkt() then cam.pos = s:innen(cam.pos, 0.45) end
     end
-    -- Bricht der Drache durch die Öffnung, stürzt der Rand mit herab
-    local d = ablauf.b.drache
-    if d and d:da() ~= drache_da then drache_da = d:da(); if drache_da then go(function() wait(1.0); ort.steinschlag(7) end) end end
 end
 function draw()
     if not h then return end

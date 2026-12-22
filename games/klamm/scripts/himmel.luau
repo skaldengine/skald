@@ -301,7 +301,7 @@ local function broesel(l, ax, n, weite, hinab)
     local u = norm(cross(ax, if math.abs(ax.x) < 0.9 then v3(1, 0, 0) else v3(0, 0, 1))); local w = cross(ax, u)
     for i = 1, n do local q = rand(0, tau); local aus = u * cos(q) + w * sin(q); local p = l + aus * weite * rand(0.88, 1.08)
         fx:burst{ kind = "brocken", pos = p, count = 6, area = v3(0.8, 0.5, 0.8), vel = aus * -2.5 - UP * hinab, spread = 3, size = rand(0.05, 0.22), life = 3.4, gravity = 9.8, drag = 0.1, color = { 0.20, 0.19, 0.18, 1 } }
-        fx:burst{ kind = "staub", pos = p, count = 5, area = v3(1.8, 0.8, 1.8), vel = -UP * rand(1, 7) - aus * rand(0, 3), spread = 3, size = rand(0.3, 0.8), grow = 7, life = rand(2.5, 4.5), gravity = 1, drag = 1, color = { 0.40, 0.38, 0.35, 0.045 } } end
+        fx:burst{ kind = "staub", pos = p, count = 5, area = v3(1.8, 0.8, 1.8), vel = -UP * rand(1, 7) - aus * rand(0, 3), spread = 3, size = rand(0.3, 0.8), grow = 7, life = rand(2.5, 4.5), gravity = 1, drag = 1, color = { 0.40, 0.38, 0.35, 0.075 } } end
 end
 -- Durch die Decke herein: längs durch die Öffnung, abfangen, auf den Kreis. Wartet nicht. Kreist danach weiter, bis etwas anderes kommt
 function M.einbruch(a, d)
@@ -319,13 +319,13 @@ end
 function M.kreise(d, o)
     o = o or {}; local m, r, sinn = platz(d.platz or {}); local v = o.v or 19
     local function runde()
-        local p = d.bahn and d.modus == "bahn" and d.bahn.P[#d.bahn.P] or d.p[1]; local w = atan2(p.z - m.z, p.x - m.x); local P = {}
-        -- Aus dem Stand erst über das Ziel hinweg nach oben, dann in der Richtung auf den Kreis, in die der Kopf ohnehin zeigt
+        local p = d.bahn and d.modus == "bahn" and d.bahn.P[#d.bahn.P] or d.p[1]; local w = atan2(p.z - m.z, p.x - m.x); local P = {}; local hoch = 0
+        -- Aus dem Stand erst steil hoch und hoch über das Ziel hinweg, sonst schleift der Leib durch Spieler und Kamera, dann in der Richtung auf den Kreis, in die der Kopf ohnehin zeigt
         if d.modus ~= "bahn" then
-            local r = norm(d.p[1] - d.p[4]); local vorn = p + flat(r) * 9 + UP * 4.5; local quer = p.x * r.z - p.z * r.x; sinn = if quer >= 0 then 1 else -1; if d.platz then d.platz.sinn = sinn end
-            w = atan2(vorn.z - m.z, vorn.x - m.x) - sinn * 0.25; P[1] = { vorn, v * 0.8 }
+            local r = norm(d.p[1] - d.p[4]); local f = norm(flat(r)); local vorn = p + f * 12 + UP * math.max(13 - (p.y - m.y), 5); local quer = p.x * r.z - p.z * r.x; sinn = if quer >= 0 then 1 else -1; if d.platz then d.platz.sinn = sinn end
+            w = atan2(vorn.z - m.z, vorn.x - m.x) - sinn * 0.25; P[1] = { p + f * 3.5 + UP * math.max(8.5 - (p.y - m.y), 3), v * 0.7 }; P[2] = { vorn, v * 0.85 }; hoch = 6
         end
-        for i = 1, 6 do w += sinn * 0.95; P[#P + 1] = { rund(m, r * rand(0.92, 1.05), w, lerp(o.unten or 6, o.oben or 12, 0.5 + 0.5 * sin(w * 1.5 + d.saat)) - m.y * 0), v } end return P
+        for i = 1, 6 do w += sinn * 0.95; P[#P + 1] = { rund(m, r * rand(0.92, 1.05), w, hoch / i + lerp(o.unten or 6, o.oben or 12, 0.5 + 0.5 * sin(w * 1.5 + d.saat)) - m.y * 0), v } end return P
     end
     d.schau = o.schau; d.blick = o.schau; d.v0 = v
     d.nachschub = function() d:fliege(runde()) end

@@ -140,8 +140,8 @@ def szene():
     # ---------------------------------------------------------------- Jadekristalle
     for i, (x, z, g, m) in enumerate(((-27.2, 6, 1.5, 2), (28, 4, 1.6, 2), (-24.5, -17, 1.7, 0), (25.5, -15.5, 1.6, 1), (-11.5, -30.5, 1.5, 2), (12, -31, 1.7, 2), (-17.5, 25, 1.3, 1), (18, 25.5, 1.4, 0))):
         rr = float(ufer(np.array([x]), np.array([z]))[0]); a = np.arctan2(z, x); x, z = (rr+.4)*np.cos(a), (rr+.4)*np.sin(a); y = by(x, z); w = richte(x, z)
-        ding(f'hoehle_kristall{m}', (x, y-.1, z), r.uniform(0, 360), g*1.3, 0, 0, name=f'kristall{i+1}', tags=['kristall'], glow=1, light=dict(pos=[0, 2.6, 0], color=JADE, power=16, radius=.6, range=16))
-        for _ in range(5): b, d = r.normal(0, 1.7, 2); ding(f'hoehle_kristall{r.integers(0, 2)}', (x+b, by(x+b, z+d)-.1, z+d), r.uniform(0, 360), r.uniform(.4, .9), r.normal(0, 14), r.normal(0, 14), tags=['kristall_klein'], glow=.7)
+        ding(f'hoehle_kristall{m}', (x, y-.42*g, z), r.uniform(0, 360), g*1.3, 0, 0, name=f'kristall{i+1}', tags=['kristall'], glow=1, light=dict(pos=[0, 2.6, 0], color=JADE, power=16, radius=.6, range=16))
+        for _ in range(5): b, d = r.normal(0, 1.7, 2); ding(f'hoehle_kristall{r.integers(0, 2)}', (x+b, by(x+b, z+d)-.22, z+d), r.uniform(0, 360), r.uniform(.4, .9), r.normal(0, 14), r.normal(0, 14), tags=['kristall_klein'], glow=.7)
     # ---------------------------------------------------------------- Banner, Fahnen, Glocken
     for x, z, w, m, g in ((-8.8, -33.5, 180, 0, 1.5), (8.8, -33.5, 180, 0, 1.5), (-13.6, -33, 170, 1, 1.4), (13.8, -33, 190, 1, 1.4)):
         p, n, t = strahl((x, 14, z), (0, 1, 0)); y = 17.5; ding(f'hoehle_banner{m}', (x, y, z), w, g, wind=True, tags=['banner'])
@@ -181,7 +181,7 @@ height = "hoehle.hgt"
 [env]
 sun_angle = -32
 sun_height = 60
-sun_strength = 17.0
+sun_strength = 13.0
 sun_color = [1.0, 0.92, 0.78]
 sun_size = 1.6
 moon = false
@@ -190,7 +190,7 @@ horizon = [0.10, 0.15, 0.20]
 sky = 0.05
 clouds = 0
 aurora = 0
-fog = 0.0028
+fog = 0.0023
 fog_height = 60
 fog_far = 110
 exposure = 1.7
