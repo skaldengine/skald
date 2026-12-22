@@ -1,7 +1,9 @@
-"""Packs the generated demo assets (cache/art) for a release: python scripts/pack_assets.py [OUT]
+"""Packs everything a release needs: python scripts/pack_assets.py [OUT]
 
-Writes skald-assets-models.zip, skald-assets-textures.zip and SHA256SUMS. scripts/assets.ps1 and
-scripts/assets.sh download and unpack them again."""
+The generated demo assets (cache/art) become skald-assets-models.zip and skald-assets-textures.zip.
+scripts/assets.ps1 and scripts/assets.sh download and unpack them again.
+Finished games in dist/ (skald build) become skald-<name>.zip. A release file may have 2 GB at most, so a
+larger game is split into parts that all unpack into the same folder. SHA256SUMS lists everything."""
 import hashlib, sys, zipfile
 from pathlib import Path
 
@@ -11,19 +13,17 @@ sys.path.insert(0, str(ROOT / "art"))
 import leise  # noqa: F401  low priority
 
 OUT.mkdir(parents=True, exist_ok=True)
-SETS = {
-    "models": sorted((ART / "models").glob("*.skraw")),
-    "textures": sorted(f for d in ("textures", "sounds") for f in (ART / d).iterdir() if f.is_file())
-    + [ART / n for n in ("blue.png", "fire.vol", "font.json", "font.png", "tal.hgt", "terrain.hgt")],
-}
+LIMIT = 1_800_000_000
 sums = []
-for name, files in SETS.items():
-    p = OUT / f"skald-assets-{name}.zip"
+
+
+def pack(name, files, base, into):
+    p = OUT / f"skald-{name}.zip"
     with zipfile.ZipFile(p, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
         for f in files:
-            # Fixed date: the same assets give the same archive
-            i = zipfile.ZipInfo("cache/art/" + f.relative_to(ART).as_posix(), (2026, 1, 1, 0, 0, 0))
-            i.compress_type = zipfile.ZIP_STORED if f.suffix == ".png" else zipfile.ZIP_DEFLATED
+            # Fixed date: the same files give the same archive
+            i = zipfile.ZipInfo(into + f.relative_to(base).as_posix(), (2026, 1, 1, 0, 0, 0))
+            i.compress_type = zipfile.ZIP_STORED if f.suffix in (".png", ".skm") else zipfile.ZIP_DEFLATED
             with z.open(i, "w", force_zip64=True) as o, open(f, "rb") as s:
                 while b := s.read(1 << 22):
                     o.write(b)
@@ -33,4 +33,27 @@ for name, files in SETS.items():
             h.update(b)
     sums.append(f"{h.hexdigest()}  {p.name}")
     print(p.name, len(files), "files", p.stat().st_size // 1_000_000, "MB", flush=True)
+
+
+pack("assets-models", sorted((ART / "models").glob("*.skraw")), ART, "cache/art/")
+pack(
+    "assets-textures",
+    sorted(f for d in ("textures", "sounds") for f in (ART / d).iterdir() if f.is_file())
+    + [ART / n for n in ("blue.png", "fire.vol", "font.json", "font.png", "tal.hgt", "terrain.hgt")],
+    ART,
+    "cache/art/",
+)
+for g in sorted((ROOT / "dist").glob("*/skald.pack")):
+    g = g.parent
+    # The program first, models last: whoever forgets a part gets a message naming the missing model
+    files = sorted((f for f in g.rglob("*") if f.is_file()), key=lambda f: (f.suffix == ".skm", f.as_posix()))
+    parts, size = [[]], 0
+    for f in files:
+        size += f.stat().st_size
+        if size > LIMIT:
+            parts.append([])
+            size = f.stat().st_size
+        parts[-1].append(f)
+    for k, part in enumerate(parts):
+        pack(g.name.lower() + (f"-{k + 1}of{len(parts)}" if len(parts) > 1 else ""), part, g, g.name + "/")
 (OUT / "SHA256SUMS").write_text("\n".join(sums) + "\n", "utf8", newline="\n")

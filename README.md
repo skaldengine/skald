@@ -77,7 +77,7 @@ target/release/skald play                       # Winterwacht
 target/release/skald --game weltenflug play     # Weltenflug
 ```
 
-To see the demos without building anything, download them ready to run from the [release](https://github.com/vibec-studios/skald/releases/tag/v0.0.1).
+To see the demos without building anything, download them ready to run from the [release](https://github.com/vibec-studios/skald/releases/tag/v0.0.1). Weltenflug comes in two parts, unpack both into the same folder.
 
 ## Working with an agent
 

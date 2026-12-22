@@ -121,7 +121,7 @@ You do not have to run any of these scripts. The [release](https://github.com/vi
 powershell -ExecutionPolicy Bypass -File scripts/assets.ps1     # Linux: scripts/assets.sh
 ```
 
-The first start of a demo prepares the models for the engine and takes a few minutes. The result is kept in `cache/cooked`, about 2.6 GB. If you only want to see the demos, download `skald-weltenflug.zip` or `skald-winterwacht.zip` from the release instead. They run without Rust and without this repository.
+The first start of a demo prepares the models for the engine and takes a few minutes. The result is kept in `cache/cooked`, about 2.6 GB. If you only want to see the demos, download `skald-winterwacht.zip`, or both parts of `skald-weltenflug`, from the release instead. Unpack both parts into the same folder. The games run without Rust and without this repository.
 <!-- /ASSETS -->
 
 ## Run a demo
