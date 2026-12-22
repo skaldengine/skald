@@ -8,35 +8,91 @@ local function fluss_x(z)
     local k = clamp((z + 30) / 22, 0, 1)
     return (5.2 * math.sin((z + 12) * 0.047) + 1.6 * math.sin(z * 0.13 + 1)) * k * k * (3 - 2 * k)
 end
+
 local function breite(z) return 7.6 + 1.5 * math.sin(z * 0.09 + 2) + 1.1 * math.sin(z * 0.21) end
 local function weg_x(z) return fluss_x(z) - breite(z) / 2 - 3.6 - 0.9 * math.sin(z * 0.11 + 0.6) end
 
 local function auf_los()
-    for _, e in world:all("lebt") do e:remove() end
+    for _, e in world:all("lebt") do
+        e:remove()
+    end
     crowd.list, creature.list, raben = {}, {}, {}
-    wanderer = world:spawn({ name = "wanderer", character = "leute", pos = { weg_x(17), 0, 17 }, ground = true, tags = { "lebt" }, paint = { w_cloak = "m_rot", w_tunic = "k_dunkel", w_scarf = "s_ocker" } })
+    wanderer = world:spawn({
+        name = "wanderer",
+        character = "leute",
+        pos = { weg_x(17), 0, 17 },
+        ground = true,
+        tags = { "lebt" },
+        paint = { w_cloak = "m_rot", w_tunic = "k_dunkel", w_scarf = "s_ocker" },
+    })
     wanderer:base("laterne")
-    laterne = world:spawn({ model = "handlaterne", glow = 1, tags = { "lebt" }, light = { pos = { 0, -0.32, 0 }, color = { 1, 0.47, 0.16 }, power = 3, radius = 0.12, range = 8, flicker = 0.12 } })
+    laterne = world:spawn({
+        model = "handlaterne",
+        glow = 1,
+        tags = { "lebt" },
+        light = {
+            pos = { 0, -0.32, 0 },
+            color = { 1, 0.47, 0.16 },
+            power = 3,
+            radius = 0.12,
+            range = 8,
+            flicker = 0.12,
+        },
+    })
     local p = {}
-    for z = 17, -19, -3 do p[#p + 1] = v3(weg_x(z), 0, z) end
-    crowd.walk(wanderer, { punkte = p, speed = 1.35, start = 0, side = 0.2, ende = function(w)
-        crowd.drop(w.e)
-        w.e:look(v3(-0.6, 13, -36))
-    end })
+    for z = 17, -19, -3 do
+        p[#p + 1] = v3(weg_x(z), 0, z)
+    end
+    crowd.walk(wanderer, {
+        punkte = p,
+        speed = 1.35,
+        start = 0,
+        side = 0.2,
+        ende = function(w)
+            crowd.drop(w.e)
+            w.e:look(v3(-0.6, 13, -36))
+        end,
+    })
     -- Seine Bahn steht beim Flug und läuft mit dessen Uhr
     local bahn = {}
-    for i, k in data("cutscenes/flug").path.drache do bahn[i] = { k[1], v3(k[2], k[3], k[4]) } end
-    drache = creature.fly(world:spawn({ name = "drache", character = "drache", pos = { 0, 120, -300 }, glow = 1, tags = { "lebt" } }), { keys = bahn, t = 0, wave = 1.5, turns = 2.0, length = 46, legs = { "leg_fl", "leg_fr", "leg_hl", "leg_hr" }, jaw = "jaw" })
+    for i, k in data("cutscenes/flug").path.drache do
+        bahn[i] = { k[1], v3(k[2], k[3], k[4]) }
+    end
+    drache = creature.fly(
+        world:spawn({ name = "drache", character = "drache", pos = { 0, 120, -300 }, glow = 1, tags = { "lebt" } }),
+        {
+            keys = bahn,
+            t = 0,
+            wave = 1.5,
+            turns = 2.0,
+            length = 46,
+            legs = { "leg_fl", "leg_fr", "leg_hl", "leg_hr" },
+            jaw = "jaw",
+        }
+    )
     for i = 1, 9 do
-        raben[i] = { e = world:spawn({ model = "rabe", scale = 1.4, wind = false, tags = { "lebt" } }), m = if i < 5 then v3(-4, 30, -30) else v3(20, 62, -120), r = rand(9, 24), h = rand(-4, 7), w = rand(0.24, 0.42), p = rand(0, 6.28), f = rand(5, 8) }
+        raben[i] = {
+            e = world:spawn({ model = "rabe", scale = 1.4, wind = false, tags = { "lebt" } }),
+            m = if i < 5 then v3(-4, 30, -30) else v3(20, 62, -120),
+            r = rand(9, 24),
+            h = rand(-4, 7),
+            w = rand(0.24, 0.42),
+            p = rand(0, 6.28),
+            f = rand(5, 8),
+        }
     end
 end
 
 local M = {}
 M.fluss_x, M.breite, M.weg_x = fluss_x, breite, weg_x
+
 function M.start(still)
     world.fade = 0
-    if still then auf_los(); world.fade = 1; return end
+    if still then
+        auf_los()
+        world.fade = 1
+        return
+    end
     audio:loop("fall_links", "fall", 0.55, 1, { pos = v3(-11.6, 3, -44), range = 90 })
     audio:loop("fall_rechts", "fall", 0.9, 1, { pos = v3(10.2, 3, -48), range = 100 })
     while true do
@@ -58,7 +114,9 @@ function M.tick(dt)
         for _, b in { "leg_fl_0", "leg_hr_0" } do
             local p = drache.e:bone(b)
             local w = p and world:water(p.x, p.z)
-            if w and p.y - w.y < 11 then world:ripple(p + v3(rand(-1.5, 1.5), 0, rand(-1, 1)), rand(0.3, 0.8), rand(0.3, 0.9)) end
+            if w and p.y - w.y < 11 then
+                world:ripple(p + v3(rand(-1.5, 1.5), 0, rand(-1, 1)), rand(0.3, 0.8), rand(0.3, 0.9))
+            end
         end
     end
     for _, r in raben do
@@ -73,5 +131,6 @@ function M.tick(dt)
         laterne:rotate(wanderer.yaw, math.sin(time.now * 5.6) * 7 * s, math.sin(time.now * 2.8) * 5 * s)
     end
 end
+
 function M.draw() story.draw() end
 return M

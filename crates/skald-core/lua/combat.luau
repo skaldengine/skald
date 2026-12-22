@@ -7,21 +7,43 @@ F.__index = F
 
 -- o: { hp, poise (Standfestigkeit), poise_regen, team }
 function M.fighter(e, o)
-    local f = setmetatable({ e = e, hp = o.hp, max_hp = o.hp, poise = o.poise or 20, max_poise = o.poise or 20, poise_regen = o.poise_regen or 8, team = o.team or "",
-        state = "frei", t = 0, invuln = 0, shown = o.hp, hits = {}, free = true }, F)
+    local f = setmetatable({
+        e = e,
+        hp = o.hp,
+        max_hp = o.hp,
+        poise = o.poise or 20,
+        max_poise = o.poise or 20,
+        poise_regen = o.poise_regen or 8,
+        team = o.team or "",
+        state = "frei",
+        t = 0,
+        invuln = 0,
+        shown = o.hp,
+        hits = {},
+        free = true,
+    }, F)
     table.insert(M.list, f)
     return f
 end
-function M.of(e) for _, f in M.list do if f.e == e then return f end end return nil end
+
+function M.of(e)
+    for _, f in M.list do
+        if f.e == e then return f end
+    end
+    return nil
+end
+
 function M.clear() M.list = {} end
 
--- Angriff: a = { clip=, damage=, poise=, speed=, stop=, shake=, turn=, swing= (Klang beim Schwung), pitch=, sound= (Klang beim Treffer), knock= }
+-- Angriff: a = { clip=, damage=, poise=, speed=, stop=, shake=, turn=, swing= (Klang beim Schwung), pitch=, sound=
+-- (Klang beim Treffer), knock= }
 function F:attack(a)
     self.state, self.act, self.free, self.queued, self.turning = "angriff", a, false, nil, a.turn or 0
     self.t = 0
     self.e.vel = v3()
     self.e:play(a.clip, { fade = a.fade or 0.12, speed = a.speed or 1 })
 end
+
 -- Beliebige Aktion ohne Schaden. name = Zustand, o = { speed, fade, invuln = {von, bis}, hold }
 function F:action(name, clip, o)
     o = o or {}
@@ -30,7 +52,12 @@ function F:action(name, clip, o)
     self.e.vel = v3()
     self.e:play(clip, { fade = o.fade or 0.1, speed = o.speed or 1, hold = o.hold })
 end
-function F:reset() self.state, self.act, self.free = "frei", nil, true; self.e:attack_end() end
+
+function F:reset()
+    self.state, self.act, self.free = "frei", nil, true
+    self.e:attack_end()
+end
+
 function F:dead() return self.hp <= 0 end
 -- Darf jetzt etwas Neues beginnen?
 function F:ready() return self.free and not self:dead() and self.state ~= "taumeln" end
@@ -43,7 +70,9 @@ function F:update(dt, target)
     self.shown = if self.shown > self.hp then math.max(self.hp, self.shown - self.max_hp * 0.35 * dt) else self.hp
     local a = self.act
     if a then
-        if a.invuln and self.t >= a.invuln[1] and self.t < a.invuln[2] then self.invuln = math.max(self.invuln, 0.02) end
+        if a.invuln and self.t >= a.invuln[1] and self.t < a.invuln[2] then
+            self.invuln = math.max(self.invuln, 0.02)
+        end
         if self.turning > 0 and target then turn(self.e, yaw_to(self.e.pos, target.pos), self.turning, dt) end
     end
 end
@@ -55,11 +84,16 @@ on("anim", function(ev)
         local key = f.e:attack({ radius = f.act.radius })
         f.hits[key] = f.act
         audio:play(f.act.swing or "hieb", { pos = f.e.pos, pitch = (f.act.pitch or 1) * rand(0.94, 1.06), vol = 0.8 })
-    elseif ev.name == "aus" then f.e:attack_end()
-    elseif ev.name == "frei" then f.free = true
-    elseif ev.name == "drehen_aus" then f.turning = 0 end
+    elseif ev.name == "aus" then
+        f.e:attack_end()
+    elseif ev.name == "frei" then
+        f.free = true
+    elseif ev.name == "drehen_aus" then
+        f.turning = 0
+    end
     emit("clip:" .. ev.name, { f = f, value = ev.value })
 end)
+
 on("done", function(ev)
     local f = M.of(ev.who)
     if f and not f:dead() and f.state ~= "szene" then f:reset() end
@@ -68,7 +102,10 @@ end)
 -- Schaden zufügen. Meldet emit("damage", { f=, by=, amount=, pos=, dir=, act= }) und emit("dodged", …)
 function M.damage(f, by, act, pos, dir)
     if f:dead() then return end
-    if f.invuln > 0 then emit("dodged", { f = f, by = by, act = act }); return end
+    if f.invuln > 0 then
+        emit("dodged", { f = f, by = by, act = act })
+        return
+    end
     local amount = act.damage * (by and by.power or 1)
     f.hp = math.max(0, f.hp - amount)
     f.poise -= act.poise or act.damage
@@ -79,13 +116,21 @@ function M.damage(f, by, act, pos, dir)
     cam:shake(act.shake or 0.3)
     if act.sound then audio:play(act.sound, { pos = pos }) end
     emit("damage", { f = f, by = by, amount = amount, pos = pos, dir = dir, act = act })
-    if f.hp <= 0 then f.e:attack_end(); f.state, f.free = "tot", false; emit("death", { f = f, by = by })
-    elseif f.poise <= 0 then f.poise = f.max_poise; emit("stagger", { f = f, by = by, act = act, push = push }) end
+    if f.hp <= 0 then
+        f.e:attack_end()
+        f.state, f.free = "tot", false
+        emit("death", { f = f, by = by })
+    elseif f.poise <= 0 then
+        f.poise = f.max_poise
+        emit("stagger", { f = f, by = by, act = act, push = push })
+    end
 end
+
 on("hit", function(ev)
     local by, f = M.of(ev.who), M.of(ev.target)
     if not by or not f or by.team == f.team then return end
     local act = by.hits[ev.key]
     if act then M.damage(f, by, act, ev.pos, ev.dir) end
 end)
+
 return M

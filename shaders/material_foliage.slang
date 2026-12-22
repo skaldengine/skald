@@ -1,0 +1,33 @@
+// Nadeln und Halme aus der Ferne sind schmaler als ein Pixel: eine Projektion, ein Bild, Schnee im Mittel.
+// Davon gibt es Millionen, deshalb zählt hier jede Texturabfrage.
+#pragma once
+#include "material_pixel.slang"
+#include "noise.slang"
+
+/// Die beiden Achsen, auf die projiziert wird: von oben, von der Seite oder von vorn
+float2 plane(float3 a, bool top, bool side) { return top ? a.xz : side ? a.yz : a.xy; }
+
+void foliage_far(inout Work w, VOut v) {
+    float3 an = abs(normalize(v.rest));
+    bool top = an.y > an.x && an.y > an.z, side = !top && an.x > an.z;
+    float2 q = plane(v.local, top, side), qx = plane(w.lx, top, side), qy = plane(w.ly, top, side);
+    float4 c =
+        T2[NonUniformResourceIndex(w.m.a.base)].SampleGrad(S_REPEAT, q * w.m.a.tile, qx * w.m.a.tile, qy * w.m.a.tile);
+    w.s.base = c.rgb * w.m.a.tint.rgb * lerp(.82, 1.18, v.color.b) * lerp(float3(1), w.i->tint.rgb, w.i->tint.a)
+        * lerp(.92, 1.08, w.i->variation);
+    w.s.height = c.a;
+    w.s.n = w.n;
+    w.s.ao = v.color.r;
+    w.s.rough = w.m.a.rough * .85;
+    w.s.metal = 0;
+    w.s.mask = 0;
+    float cover = w.i->snow * w.m.snow_scale;
+    if (cover > 0 && (w.m.flags & M_NO_SNOW) == 0) {
+        float up = w.n.y + (c.a - .5) * -.25 + (vnoise(v.world * 5) * .875 - .5) * .55 + (v.color.r - 1) * .4;
+        float k = max(smoothstep(1.02 - cover * .85, 1.22 - cover * .85, up), v.color.g);
+        k = lerp(.06, .94, smoothstep(.15, .85, k));
+        w.s.base = lerp(w.s.base, T2[w.f->snow_base].SampleLevel(S_REPEAT, float2(.5), 12).rgb, k);
+        w.s.rough = lerp(w.s.rough, .8, k);
+        w.sss = max(w.sss * (1 - k), .55 * k);
+    }
+}

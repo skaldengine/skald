@@ -1,0 +1,75 @@
+// Himmel: Dämmerung, Wolken, Nordlicht, Sterne oder ein fotografierter Himmel.
+#pragma once
+#include "math.slang"
+#include "noise.slang"
+
+/// Himmel aus der Karte (Zylinderprojektion), mip = Unschärfe
+float3 sky_map(Frame* f, float3 d, float mip) {
+    float2 uv = float2(atan2(d.z, d.x) / (2 * PI) + .5, saturate(acos(clamp(d.y, -1, 1)) / PI));
+    return T2[f->sky_tex].SampleLevel(S_REPEAT, uv, mip).rgb;
+}
+/// Fotografierter Himmel
+float3 sky_photo(Frame* f, float3 d, float mip) {
+    float2 uv =
+        float2(atan2(d.z, d.x) / (2 * PI) + .5 + f->sky_turn, clamp(acos(clamp(d.y, -1, 1)) / PI, .0005, .9995));
+    return T2[f->sky_img].SampleLevel(S_REPEAT, uv, mip).rgb * f->sky_intensity;
+}
+/// Himmel ohne Wolken und Sterne: Dämmerung und Hof um die Sonne
+float3 sky_base(Frame* f, float3 d) {
+    if (f->sky_img != NONE) return sky_map(f, d, 3.5);
+    float h = saturate(d.y), g = pow(1 - h, 4.5);
+    float3 c = lerp(f->sky_zenith, f->sky_horizon, g);
+    float s = saturate(dot(d, f->sun_dir) * .5 + .5);
+    c += f->sun_color * (.012 * pow(s, 8) + .035 * pow(s, 64)) * (1 - f->moon * .8);
+    return c * f->sky_intensity;
+}
+/// Himmel mit allem. stars: auch Sterne und Sonnenscheibe, nur für den direkten Blick
+float3 sky_full(Frame* f, float3 d, bool stars) {
+    if (f->sky_img != NONE) {
+        float3 c = sky_photo(f, d, stars ? 0 : 2);
+        float s = saturate(dot(d, f->sun_dir));
+        // Das Foto schneidet die Sonne ab: Scheibe und Hof kommen aus ihrer wahren Helligkeit dazu
+        if (stars && f->moon < .5)
+            c += f->sun_color
+                * (6 * smoothstep(.99994, .99998, s) + .50 * pow(s, 6000) + .11 * pow(s, 700) + .030 * pow(s, 60));
+        return c;
+    }
+    float3 c = sky_base(f, d);
+    if (d.y > .01) {
+        float2 p = d.xz / (d.y + .12);
+        float t = f->time;
+        // Nordlicht: mehrere gestaffelte Vorhänge
+        if (f->aurora > 0) {
+            float3 au = 0;
+            [unroll] for (int i = 0; i < 10; i++) {
+                float hh = 1.1 + i * .11;
+                float2 q = d.xz / (d.y + .10) * hh * .55;
+                float w = fbm3(float3(q * .8, t * .025), 3) * 2.2;
+                float b = abs(sin(q.x * 1.35 + w * 2.6 + q.y * .45 + t * .02));
+                float cur = pow(saturate(1 - b * 1.9), 3) * (.35 + .65 * vnoise(float3(q * 7 + w * 3, t * .22)));
+                au += cur * lerp(float3(.05, 1.0, .48), float3(.42, .16, .95), saturate(i / 9.0)) * exp(-i * .16);
+            }
+            c += au * f->aurora * .19 * smoothstep(.03, .30, d.y) * smoothstep(1.0, .55, d.y);
+        }
+        float n = fbm3(float3(p * 1.1 + t * .006, t * .004), 5);
+        float cl = smoothstep(1 - f->cloud, 1.25 - f->cloud, n + .28) * smoothstep(.0, .16, d.y);
+        float night = smoothstep(.09, .03, lum(f->sky_zenith));
+        if (stars && night > 0) {
+            float3 q = d * 210;
+            float3 i = floor(q);
+            float r = hash31(i);
+            float s = r > .9965
+                ? smoothstep(.42, .0, length(frac(q) - .5)) * (.35 + .65 * sin(t * (2 + 5 * r) + r * 900))
+                : 0;
+            c +=
+                max(s, 0) * (1 - cl) * float3(.75, .85, 1) * f->sky_intensity * smoothstep(.02, .25, d.y) * 1.1 * night;
+        }
+        float lit = saturate(n - fbm3(float3((p + f->sun_dir.xz * .16) * 1.1 + t * .006, t * .004), 3) + .28);
+        float3 cc = lerp(f->sky_zenith * .55 + f->sky_horizon * .30,
+                        f->sky_horizon * .9 + f->sun_color * .055 * (1 - f->moon * .7), lit)
+            * f->sky_intensity;
+        c = lerp(c, cc, cl * .85);
+    }
+    if (d.y < 0) c = lerp(c, f->sky_horizon * f->sky_intensity * .35, saturate(-d.y * 4));
+    return c;
+}
