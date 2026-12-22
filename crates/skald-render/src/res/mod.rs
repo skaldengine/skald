@@ -3,13 +3,16 @@ mod commit;
 mod desc;
 mod material;
 mod mesh;
+mod pack;
+mod reach;
 mod skinned;
 mod texture;
 
 pub use desc::{LayerDesc, MaterialDesc};
-pub use mesh::GpuMesh;
+pub use mesh::{GpuMesh, Names};
+pub use reach::{Reach, Spot};
 pub use skinned::{POOL, Skinned};
-pub use texture::TexSet;
+pub use texture::{SetImages, TexSet};
 
 use crate::gpu_types::MaterialGpu;
 use skald_gpu::{Buffer, Gpu, Image};
@@ -27,7 +30,14 @@ pub struct Resources {
     pub pool: Option<Buffer>,
     pub mesh_buf: Option<Buffer>,
     pub material_buf: Option<Buffer>,
+    /// Etwas wurde ohne Hintergrund-Thread geladen, siehe [`Self::commit`]
     dirty: bool,
+    /// Zählt jede Änderung an Nummern oder Schaltern der Materialien
+    edition: u32,
+    /// Geänderte Zeilen der Netztabelle
+    rows: Vec<u32>,
+    new_materials: bool,
+    descs: Vec<(String, MaterialDesc)>,
     /// Nicht alle Textursätze sind da, weil das Spiel szenenweise lädt
     pub partial: bool,
     /// Plätze entladener Netze, die das nächste bekommt
@@ -49,6 +59,10 @@ impl Resources {
             mesh_buf: None,
             material_buf: None,
             dirty: true,
+            edition: 0,
+            rows: vec![],
+            new_materials: true,
+            descs: vec![],
             partial: false,
             holes: vec![],
         }

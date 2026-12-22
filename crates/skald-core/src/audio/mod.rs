@@ -31,6 +31,9 @@ struct Looped {
     src: Source,
     /// Bis dahin läuft eine Blende, die nicht überschrieben werden darf
     busy: f32,
+    /// So lange darf er nach einem nahtlosen Szenenwechsel noch weiterlaufen, ohne dass ihn die neue Szene nennt
+    left: Option<f32>,
+    name: String,
 }
 /// Wohin der Ton geht: auf die Lautsprecher oder in den Film
 enum Out {
@@ -137,6 +140,7 @@ impl Audio {
                 AudioCmd::Loop { key, name, vol, fade, pos, range } => {
                     self.keep(key, &name, fade, Source { vol, pos, range }, &ear)
                 }
+                AudioCmd::Pass => self.loops.values_mut().for_each(|l| l.left = Some(1.0)),
                 AudioCmd::StopAll { fade } => self.silence(fade),
             }
         }
@@ -155,7 +159,12 @@ impl Audio {
     /// Dauerklang beginnen oder ändern, wenn er schon läuft
     fn keep(&mut self, key: String, name: &str, fade: f32, src: Source, ear: &Ear) {
         let (k, pan) = ear.hear(src.pos, src.range);
+        if self.loops.get(&key).is_some_and(|l| l.name != name) {
+            // Gleicher Schlüssel, anderer Klang: überblenden
+            self.stop(&key, fade);
+        }
         if let Some(l) = self.loops.get_mut(&key) {
+            l.left = None;
             if (l.src.vol - src.vol).abs() > 1e-3 {
                 l.h.set_volume(db(k * src.vol), tween(fade));
                 l.busy = fade;
@@ -167,7 +176,7 @@ impl Audio {
         let s = s.loop_region(0.0..).volume(db(k * src.vol)).panning(Panning(pan)).fade_in_tween(tween(fade));
         let t = if key.starts_with("music:") { &mut self.music } else { &mut self.fx };
         if let Ok(h) = t.play(s) {
-            self.loops.insert(key, Looped { h, src, busy: fade });
+            self.loops.insert(key, Looped { h, src, busy: fade, left: None, name: name.into() });
         }
     }
     fn stop(&mut self, key: &str, fade: f32) {
@@ -177,6 +186,12 @@ impl Audio {
     }
     /// Dauerklänge im Raum der Kamera nachführen
     fn move_loops(&mut self, ear: &Ear, dt: f32) {
+        let over = |l: &mut Looped| {
+            l.left = l.left.map(|t| t - dt);
+            l.left.is_some_and(|t| t <= 0.0)
+        };
+        let gone: Vec<_> = self.loops.iter_mut().filter_map(|(k, l)| over(l).then(|| k.clone())).collect();
+        gone.iter().for_each(|k| self.stop(k, 2.0));
         for l in self.loops.values_mut() {
             l.busy -= dt;
             if l.src.pos.is_some() && l.busy <= 0.0 {

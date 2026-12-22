@@ -17,6 +17,8 @@ impl Slots {
             let s = self.map.remove(&id).unwrap();
             self.free.push((r.res.skinned[s as usize].mesh, s));
         }
+        // Mit einem entladenen Netz sind auch seine Figuren fort
+        self.free.retain(|f| r.res.skinned[f.1 as usize].mesh == f.0);
         for e in &w.entities {
             let Some(c) = &e.char else { continue };
             let Some(&m) = r.res.mesh_ids.get(&e.model) else { continue };
@@ -42,6 +44,12 @@ impl Slots {
             r.res.skinned[s as usize].bones.clone_from(&c.anim.skin);
         }
         Ok(())
+    }
+    /// Nahtlos gewechselt: Dieselben Figuren heißen jetzt anders. Die übrigen gibt es nicht mehr.
+    pub fn rename(&mut self, ids: &[(u32, u32)], r: &Renderer) {
+        let kept: Vec<_> = ids.iter().filter_map(|(a, b)| Some((*b, self.map.remove(a)?))).collect();
+        self.clear(r);
+        self.map.extend(kept);
     }
     /// Neues Spiel, gleiche Netze: alles wieder freigeben.
     pub fn clear(&mut self, r: &Renderer) {

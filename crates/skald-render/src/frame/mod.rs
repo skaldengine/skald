@@ -23,11 +23,12 @@ mod work;
 mod world;
 
 pub use eye::Last;
-pub use targets::{Targets, inner};
+pub use targets::{Inner, Targets, inner};
 
 use crate::{MAX_INST, Renderer, View};
 use anyhow::{Context, Result};
 use eye::Eye;
+use glam::{Vec2, Vec3};
 use skald_gpu::{Cmd, Gpu, Pipelines};
 use world::Scene;
 
@@ -68,6 +69,10 @@ impl Passes {
             world: world::World::new(gpu)?,
         })
     }
+    /// Spuren im Schnee ziehen mit um, siehe [`Renderer::shift`]
+    pub fn shift(&mut self, by: Vec3) {
+        self.tracks.center += Vec2::new(by.x, by.z);
+    }
 }
 
 /// Was jeder Schritt sehen darf
@@ -84,6 +89,7 @@ pub struct Ctx<'a> {
 
 impl Renderer {
     pub(crate) fn record(&mut self, cmd: &mut Cmd, v: &View) -> Result<()> {
+        self.res.sync(cmd);
         let t = self.t.as_ref().context("there are no render targets")?;
         let (cur, old) = ((self.n & 1) as usize, 1 - (self.n & 1) as usize);
         (self.stats_clusters, self.stats_tris) = self.passes.geometry.counts(self.n);

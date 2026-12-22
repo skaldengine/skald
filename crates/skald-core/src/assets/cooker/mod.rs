@@ -33,7 +33,7 @@ pub(super) fn stamp(p: &Path) -> Option<String> {
 impl Cooker {
     /// `root` enthält `games/`, `assets/` und `cache/`, `dir` ist der Ordner des Spiels.
     pub(super) fn new(root: &Path, game: &str, dir: &Path) -> Self {
-        let cooked = root.join("cache/cooked");
+        let cooked = root.join(std::env::var("SKALD_COOKED").unwrap_or("cache/cooked".into()));
         Self {
             game: dir.into(),
             art: root.join("cache/art"),

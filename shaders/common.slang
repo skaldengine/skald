@@ -18,6 +18,15 @@
 
 static const uint NONE = 0xffffffff;
 
+/// Kante einer Textur in Punkten. Feine Stufen können fehlen, deshalb steht die Größe nirgends fest
+float tex_size(uint id) {
+    uint w, h;
+    T2[NonUniformResourceIndex(id)].GetDimensions(w, h);
+    return float(max(w, h));
+}
+/// Stufe, in der die Textur etwa so viele Punkte breit ist
+float tex_level(uint id, float px) { return max(0, log2(tex_size(id) / px)); }
+
 struct Vertex {
     float3 pos;
     uint normal;
@@ -258,4 +267,6 @@ struct Frame {
     Tread* treads;
     uint treads_n;
     uint pad_t;
+    float3 origin; // Muster und Rauschen hängen an Ort - origin: So läuft nach einem Szenenwechsel alles weiter
+    uint pad_o;
 };

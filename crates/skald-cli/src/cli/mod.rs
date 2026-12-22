@@ -99,6 +99,9 @@ struct Win {
     /// Measure for this many seconds, print frame rate and frame times as JSON, then quit
     #[arg(long, value_name = "SECONDS")]
     bench: Option<f32>,
+    /// Let a bot from bots/ play
+    #[arg(long)]
+    bot: Option<String>,
 }
 
 pub fn run() -> Result<()> {
@@ -136,7 +139,7 @@ fn open(root: &Path, game: &str, validate: bool, w: Win, dev: bool) -> Result<()
     window::run(window::Opts {
         root: root.into(),
         game: game.into(),
-        scene: w.scene,
+        scene: w.scene.or_else(|| tools::bot_scene(root, game, w.bot.as_deref()?)),
         validate,
         fullscreen: w.fullscreen,
         size: w.size,
@@ -146,6 +149,7 @@ fn open(root: &Path, game: &str, validate: bool, w: Win, dev: bool) -> Result<()
         dev,
         mute: w.mute,
         bench: w.bench,
+        bot: w.bot,
     })
 }
 fn check(root: &Path, game: &str) -> Result<()> {

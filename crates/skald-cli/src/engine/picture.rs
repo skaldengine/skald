@@ -1,9 +1,11 @@
 //! Den jetzigen Moment zeichnen und aufnehmen, auf Wunsch mit einer anderen Kamera.
-use super::{Engine, Img};
+use super::{Engine, Img, detail::Gaze};
 use anyhow::Result;
 use glam::Vec3;
 use skald_core::ui::Text;
 use skald_gpu::Swapchain;
+use skald_render::Camera;
+use std::time::Duration;
 
 /// Andere Ansicht für eine Aufnahme, ohne die Kamera des Spiels anzufassen.
 #[derive(Clone, Copy, Default, Debug)]
@@ -17,21 +19,32 @@ impl Eye {
     pub fn free(&self) -> bool {
         self.pos.is_some() || self.target.is_some() || self.fov.is_some()
     }
+    fn turn(&self, c: &mut Camera) {
+        c.pos = self.pos.unwrap_or(c.pos);
+        c.target = self.target.unwrap_or(c.target);
+        c.fov = self.fov.unwrap_or(c.fov);
+    }
 }
 
 impl Engine {
     /// Aktuellen Moment zeichnen. Rückgabe: Fenster muss neu angelegt werden.
     pub fn draw(&mut self, swap: Option<&Swapchain>, eye: &Eye) -> Result<bool> {
-        if self.stream.is_some() {
-            return self.draw_waiting(swap);
+        if let Some(begin) = self.waiting {
+            return self.draw_waiting(begin, swap);
         }
         let w = self.game.world.borrow();
+        let mut cam = w.cam;
+        eye.turn(&mut cam);
+        let g = Gaze::new(&cam, self.size[1]);
+        if self.gentle {
+            self.stock.frame(&mut self.r, &w, &g)?;
+        } else {
+            // Einzelbilder warten auf jede Textur, damit sie immer gleich aussehen
+            self.stock.fill(&mut self.r, &w, &g, Duration::MAX)?;
+        }
         self.slots.update(&w, &mut self.r)?;
         let mut v = w.view(&self.r.res.mesh_ids, &self.slots.map);
-        drop(w);
-        v.cam.pos = eye.pos.unwrap_or(v.cam.pos);
-        v.cam.target = eye.target.unwrap_or(v.cam.target);
-        v.cam.fov = eye.fov.unwrap_or(v.cam.fov);
+        eye.turn(&mut v.cam);
         if eye.free() {
             v.cam.aperture = 0.0;
             v.cam.see_through = 0.0;
@@ -40,6 +53,7 @@ impl Engine {
             v.cam.roll = 0.0;
         }
         v.debug = eye.debug;
+        drop(w);
         let n = self.backlog.len().min(64);
         v.stamps.extend(self.backlog.drain(..n));
         self.r.render(&v, self.size, swap)

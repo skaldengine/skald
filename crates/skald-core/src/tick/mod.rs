@@ -46,7 +46,7 @@ impl World {
         self.place_colliders();
         let water = self.water.clone();
         if !water.list.is_empty() {
-            self.phys.float(self.dt, &|x, z| water.at(x, z), self.time, &mut self.drops);
+            self.phys.float(self.dt, &|x, z| water.at(x, z), self.lead + self.time, &mut self.drops);
         }
         let ents = &mut self.entities;
         self.phys.step(self.dt.max(1e-4), |id, p, q| {

@@ -19,11 +19,13 @@ use std::{
 
 /// Abschnitte beim Laden, passend zu `LOAD`
 pub const STAGES: [&str; 5] =
-    ["Graphics card", "Preparing shaders", "Loading textures", "Loading models", "Building the world"];
+    ["Graphics card", "Preparing shaders", "Loading models", "Loading textures", "Building the world"];
 
 pub struct Session {
     pub e: Engine,
     pub meter: Meter,
+    /// Letztes Bild: Schritt und Zeichnen samt Warten (ms)
+    pub spent: [f32; 2],
     /// Auflösung selbst anpassen, damit die Bildrate hält
     pub auto_scale: bool,
     pub paused: bool,
@@ -46,6 +48,7 @@ impl Session {
         Self {
             e,
             meter: Meter::default(),
+            spent: [0.0; 2],
             auto_scale: true,
             paused: false,
             overlay: 0,
@@ -82,7 +85,9 @@ impl Session {
         if self.paused || self.overlay > 0 || self.error.is_some() || self.banner.is_some() || self.note.is_some() {
             self.draw_overlay();
         }
+        let t = Instant::now();
         let stale = self.e.draw(swap, &Eye::default())?;
+        self.spent = [cpu, t.elapsed().as_secs_f32() * 1000.0];
         let gpu: f32 = self.e.gpu.timings.lock().iter().map(|x| x.1).sum();
         self.meter.push([real, cpu, gpu]);
         if self.paused {

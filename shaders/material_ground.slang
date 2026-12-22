@@ -68,11 +68,11 @@ void ground_second(inout Work w, VOut v, float2 p, float2 px, float2 py, float3 
 }
 /// Moosteppich: wächst zuerst in den Mulden der Textur
 void ground_moss(inout Work w, VOut v) {
-    float mid = fbm3(v.world * 4.3 + 11, 3);
+    float mid = fbm3(v.place * 4.3 + 11, 3);
     float k = height_blend(w.s.height, .52, saturate(v.color.b * 1.15 + (mid - .5) * .8), 4) * w.m.moss
         * (1 - smoothstep(.2, .7, v.color.g));
     if (k > .01) {
-        Surf q = moss_at(w.f, v.world, w.n, w.wx, w.wy, w.dist, mid);
+        Surf q = moss_at(w.f, v.place, w.n, w.wx, w.wy, w.dist, mid);
         float3 mx = normalize(float3(1, 0, 0) - w.n * w.n.x), md = q.n - w.n;
         k = height_blend(w.s.height, q.height, saturate(k), 5);
         w.s.base = lerp(w.s.base, q.base * 1.15, k);
@@ -85,19 +85,19 @@ void ground_moss(inout Work w, VOut v) {
 }
 /// Steile Stellen: Fels bricht durch, auf seinen Absätzen bleibt Schnee liegen
 void ground_rock(inout Work w, VOut v, bool schnee, float steep) {
-    Surf q = biplanar(w.m.c, v.world, w.n, w.wx, w.wy);
+    Surf q = biplanar(w.m.c, v.place, w.n, w.wx, w.wy);
     if (w.dist < 38) {
         Layer l = w.m.c;
         l.tile *= 3.7;
-        detail(q, l, v.world + 5, w.n, w.wx, w.wy, w.dist, 1);
+        detail(q, l, v.place + 5, w.n, w.wx, w.wy, w.dist, 1);
     }
     // Dunkle Wasserbahnen und Bewuchs
-    float bahn = smoothstep(.52, .70, fbm3(v.world * float3(.9, .07, .9), 3));
+    float bahn = smoothstep(.52, .70, fbm3(v.place * float3(.9, .07, .9), 3));
     q.base *= lerp(1, .52, bahn * .8);
     q.rough = lerp(q.rough, .5, bahn * .5);
     // Die Verdeckung sitzt an den Ecken des Höhenfelds und zieht sich am Hang in die Länge: hier zählt sie kaum
     if (w.m.moss > 0 && w.dist < 160)
-        grow(w.f, q, v.world, w.n, w.wx, w.wy, lerp(.8, v.color.r, .2), w.m.moss, w.dist, schnee ? .75 : .12);
+        grow(w.f, q, v.place, w.n, w.wx, w.wy, lerp(.8, v.color.r, .2), w.m.moss, w.dist, schnee ? .75 : .12);
     float ledge = smoothstep(.62, .80, q.n.y + (q.height - .5) * -.3);
     float k = height_blend(w.s.height, q.height, steep, 3) * (1 - ledge * .92);
     w.s = mix_surf(w.s, q, k);
@@ -113,6 +113,7 @@ void ground(inout Work w, VOut v) {
                    trail(w.f, p + float2(0, e)).x - trail(w.f, p - float2(0, e)).x)
         / (2 * e);
     w.n = normalize(w.n + float3(g.x, 0, g.y));
+    p = v.place.xz;
     float2 px = w.wx.xz, py = w.wy.xz;
     float3 vt = float3(w.view.x, w.view.z, w.view.y);
     ground_base(w, p, px, py, vt);
@@ -129,7 +130,7 @@ void ground(inout Work w, VOut v) {
     // Ebene xz: Tangente x, Bitangente z
     float3 tx = normalize(float3(1, 0, 0) - w.n * w.n.x), bz = cross(tx, w.n);
     w.s.n = normalize(tx * w.s.n.x + bz * w.s.n.y + w.n * w.s.n.z);
-    float steep = w.m.c.tile > 0 ? smoothstep(.86, .60, w.n.y + (fbm3(v.world * .55, 3) - .5) * .22) : 0;
+    float steep = w.m.c.tile > 0 ? smoothstep(.86, .60, w.n.y + (fbm3(v.place * .55, 3) - .5) * .22) : 0;
     if (steep > .01) ground_rock(w, v, schnee, steep);
     w.s.ao *= v.color.r;
 }

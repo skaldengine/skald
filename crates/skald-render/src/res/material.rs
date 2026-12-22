@@ -1,11 +1,11 @@
 //! Die Materialtabelle der Karte, gebaut aus den Beschreibungen in `materials.toml`.
 use super::{LayerDesc, MaterialDesc, Resources, TexSet};
 use crate::gpu_types::{LayerGpu, MaterialGpu};
-use anyhow::{Context, Result, bail};
+use anyhow::{Result, bail};
 use std::collections::HashMap;
 
 /// Schalter im Material: Blätter, deren Form die Textur ausschneidet
-const CUTOUT: u32 = 4096;
+pub(super) const CUTOUT: u32 = 4096;
 
 impl Resources {
     /// Materialtabelle aus den Textbeschreibungen bauen.
@@ -16,9 +16,28 @@ impl Resources {
             ids.insert(name.clone(), out.len() as u32);
             out.push(self.material(name, d)?);
         }
+        // Andere Nummern oder Schalter: Netze müssen sie neu lernen
+        let cut = |m: &[MaterialGpu]| m.iter().map(|m| m.flags & CUTOUT).collect::<Vec<_>>();
+        if self.material_ids != ids || cut(&self.materials) != cut(&out) {
+            self.meshes.iter_mut().for_each(|m| m.linked = false);
+            self.dirty = true;
+            self.edition += 1;
+        }
         self.materials = out;
         self.material_ids = ids;
-        self.dirty = true;
+        self.descs = descs.to_vec();
+        self.new_materials = true;
+        Ok(())
+    }
+    /// Materialien, die diesen Textursatz nennen, mit seinen jetzigen Bildern verbinden.
+    pub(super) fn relink(&mut self, set: &str) -> Result<()> {
+        for i in 0..self.descs.len() {
+            let (name, d) = &self.descs[i];
+            if [Some(&d.a), d.b.as_ref(), d.c.as_ref()].into_iter().flatten().any(|l| l.set == set) {
+                self.materials[i] = self.material(name, d)?;
+                self.new_materials = true;
+            }
+        }
         Ok(())
     }
 
@@ -53,16 +72,16 @@ impl Resources {
     }
 
     fn layer(&self, name: &str, l: &LayerDesc) -> Result<(LayerGpu, TexSet)> {
-        // Lädt das Spiel szenenweise, fehlen Sätze anderer Szenen: ihr Material ist dann nirgends zu sehen
-        let s = *self.sets.get(&l.set).or_else(|| self.sets.values().next().filter(|_| self.partial)).with_context(
-            || {
-                format!("Material '{name}': texture set '{}' is missing. Available: {:?}", l.set, {
-                    let mut k: Vec<_> = self.sets.keys().collect();
-                    k.sort();
-                    k
-                })
-            },
-        )?;
+        // Fehlt ein Satz, gehört er zu einer anderen Szene, oder er ist unterwegs: dann ist er auch nirgends zu sehen
+        let s = match self.sets.get(&l.set) {
+            Some(s) => *s,
+            None if self.partial => self.sets.values().next().copied().unwrap_or_default(),
+            None => {
+                let mut k: Vec<_> = self.sets.keys().collect();
+                k.sort();
+                bail!("Material '{name}': texture set '{}' is missing. Available: {k:?}", l.set)
+            }
+        };
         Ok((
             LayerGpu {
                 base: s.ids[0],

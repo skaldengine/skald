@@ -1,6 +1,6 @@
 //! Raytracing-Netze unbewegter Dinge: beim Laden in Stapeln gebaut und danach verdichtet.
 use super::{Accel, BlasGeo};
-use crate::{Buffer, Gpu};
+use crate::{Buffer, Gpu, Loader};
 use anyhow::Result;
 use ash::vk;
 
@@ -10,25 +10,39 @@ const FLAGS: vk::BuildAccelerationStructureFlagsKHR = vk::BuildAccelerationStruc
         | vk::BuildAccelerationStructureFlagsKHR::ALLOW_COMPACTION.as_raw(),
 );
 
+/// Führt Befehle aus und wartet auf sie
+type Run<'a> = &'a dyn Fn(&dyn Fn(&ash::Device, vk::CommandBuffer)) -> Result<()>;
+
+impl Loader {
+    /// Ein Netz neben dem laufenden Spiel bauen
+    pub fn blas(&self, g: &BlasGeo) -> Result<Accel> {
+        let mut v = self.gpu.build_batch(&[*g], &|f| self.run(f))?;
+        Ok(v.remove(0))
+    }
+}
+
 impl Gpu {
-    /// Viele statische BLAS in Stapeln bauen und anschließend verdichten.
+    /// Viele statische BLAS in Stapeln bauen und anschließend verdichten. Nur zwischen zwei Bildern aufrufen.
     pub fn build_blas(&self, geos: &[BlasGeo]) -> Result<Vec<Accel>> {
         let mut out = Vec::with_capacity(geos.len());
         for batch in groups(geos) {
-            let vkg: Vec<_> = batch.iter().map(|g| [g.vk()]).collect();
-            let fresh: Vec<Accel> =
-                batch.iter().zip(&vkg).map(|(g, v)| self.accel_new(KIND, v, g.tris, FLAGS)).collect::<Result<_>>()?;
-            let scratch = self.gpu_buffer("blas scratch", fresh.iter().map(|a| a.scratch).max().unwrap())?;
-            let sizes = self.build_fresh(batch, &vkg, &fresh, &scratch)?;
-            let small = self.compact(&fresh, &sizes)?;
-            for a in fresh {
-                self.destroy_accel(a);
-            }
-            self.destroy_buffer(scratch);
-            out.extend(small);
+            out.extend(self.build_batch(batch, &|f| self.immediate(f))?);
             self.flush();
         }
         Ok(out)
+    }
+    /// Ein Stapel: bauen, messen, verdichten
+    fn build_batch(&self, batch: &[BlasGeo], run: Run) -> Result<Vec<Accel>> {
+        let vkg: Vec<_> = batch.iter().map(|g| [g.vk()]).collect();
+        let fresh: Vec<Accel> =
+            batch.iter().zip(&vkg).map(|(g, v)| self.accel_new(KIND, v, g.tris, FLAGS)).collect::<Result<_>>()?;
+        let scratch = self.gpu_buffer("blas scratch", fresh.iter().map(|a| a.scratch).max().unwrap())?;
+        let sizes = self.build_fresh(batch, &vkg, &fresh, &scratch, run)?;
+        let small = self.compact(&fresh, &sizes, run)?;
+        // Beide sah nie ein Bild, und die Karte ist mit ihnen fertig
+        self.free_accels(fresh);
+        self.free_buffer(scratch);
+        Ok(small)
     }
 
     /// Einen Stapel bauen. Rückgabe: wie groß jedes Netz verdichtet wird.
@@ -38,6 +52,7 @@ impl Gpu {
         vkg: &[[vk::AccelerationStructureGeometryKHR; 1]],
         fresh: &[Accel],
         scratch: &Buffer,
+        run: Run,
     ) -> Result<Vec<u64>> {
         let al = self.limits.scratch_align;
         let q = unsafe {
@@ -56,7 +71,7 @@ impl Gpu {
             .dst_access_mask(
                 vk::AccessFlags2::ACCELERATION_STRUCTURE_READ_KHR | vk::AccessFlags2::ACCELERATION_STRUCTURE_WRITE_KHR,
             )];
-        self.immediate(|d, c| unsafe {
+        run(&|d, c| unsafe {
             for ((a, v), g) in fresh.iter().zip(vkg).zip(batch) {
                 let info = vk::AccelerationStructureBuildGeometryInfoKHR::default()
                     .ty(KIND)
@@ -92,7 +107,7 @@ impl Gpu {
     }
 
     /// Verdichtete Fassungen anlegen und füllen.
-    fn compact(&self, fresh: &[Accel], sizes: &[u64]) -> Result<Vec<Accel>> {
+    fn compact(&self, fresh: &[Accel], sizes: &[u64], run: Run) -> Result<Vec<Accel>> {
         let small: Vec<Accel> = sizes
             .iter()
             .map(|s| unsafe {
@@ -107,7 +122,7 @@ impl Gpu {
                 Ok(Accel { raw, addr, buf, scratch: 0 })
             })
             .collect::<Result<_>>()?;
-        self.immediate(|_, c| unsafe {
+        run(&|_, c| unsafe {
             for (a, b) in fresh.iter().zip(&small) {
                 self.accel.cmd_copy_acceleration_structure(
                     c,

@@ -78,6 +78,10 @@ fn play(root: &Path, a: &Assets, bot: &str) -> Result<TestResult> {
 pub fn scene(src: &str) -> Option<String> {
     head(src, "scene").or_else(|| head(src, "szene"))
 }
+/// Dasselbe für einen Testspieler des Spiels
+pub fn bot_scene(root: &Path, game: &str, bot: &str) -> Option<String> {
+    scene(&std::fs::read_to_string(root.join(format!("games/{game}/bots/{bot}.luau"))).ok()?)
+}
 /// Angabe aus den ersten Kommentarzeilen
 fn head(src: &str, key: &str) -> Option<String> {
     src.lines().take(8).find_map(|l| {

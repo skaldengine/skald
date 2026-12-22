@@ -6,13 +6,13 @@
 
 /// Nasser Saum über dem Wasserspiegel, darunter grünlicher Belag
 void wet_shore(inout Work w, VOut v) {
-    float over = v.world.y - water_at(w.f, v.world.xz) - (vnoise(v.world * 2.7) - .3) * w.f->water_area.w;
+    float over = v.world.y - water_at(w.f, v.world.xz) - (vnoise(v.place * 2.7) - .3) * w.f->water_area.w;
     float wet = smoothstep(w.f->water_area.w, 0, over) * (w.sss > .3 ? .4 : 1);
     if (wet > .01) {
         w.s.base *= lerp(1, .42, wet);
         w.s.rough = lerp(w.s.rough, .20 + .3 * w.s.rough * w.s.rough, wet);
         w.sparkle *= 1 - wet;
-        float alge = smoothstep(.05, -.35, over) * smoothstep(.35, .65, fbm3(v.world * 1.3, 3));
+        float alge = smoothstep(.05, -.35, over) * smoothstep(.35, .65, fbm3(v.place * 1.3, 3));
         w.s.base = lerp(w.s.base, w.s.base * float3(.75, .95, .45) + float3(.004, .007, .001), alge * .8);
     }
 }
@@ -25,7 +25,7 @@ void wet_falls(inout Work w, VOut v) {
         float u = abs(dot(r.xz, float2(-a.dir.y, a.dir.x))) - a.width * .5;
         float tief = abs(dot(r.xz, a.dir) + .4);
         float h = v.world.y - a.top.y;
-        float z = (vnoise(v.world * float3(1.3, .25, 1.3)) - .5) * 2.4 + (vnoise(v.world * 4.1) - .5) * .8;
+        float z = (vnoise(v.place * float3(1.3, .25, 1.3)) - .5) * 2.4 + (vnoise(v.place * 4.1) - .5) * .8;
         float nass = max(smoothstep(1.7, .2, max(u, tief - 1.8) + z) * smoothstep(.6, -.2, h),
                          smoothstep(6.5, 2, length(r) + z) * .85)
             * (w.sss > .3 ? .35 : 1);

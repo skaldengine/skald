@@ -83,6 +83,13 @@ impl Gpu {
             })
         }
     }
+    /// Sofort freigeben: nur für Netze, die kein Bild mehr benutzt
+    fn free_accels(&self, all: Vec<Accel>) {
+        for a in all {
+            self.collect(vec![Garbage::Accel(a.raw)]);
+            self.free_buffer(a.buf);
+        }
+    }
     pub fn destroy_accel(&self, a: Accel) {
         self.garbage.lock().push(Garbage::Accel(a.raw));
         self.destroy_buffer(a.buf);

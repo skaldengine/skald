@@ -75,6 +75,7 @@ gpu! { pub struct FrameGpu {
     moss_base: u32, moss_norm: u32, moss_orm: u32, falls_n: u32,
     falls: u64,
     treads: u64, treads_n: u32, pad_t: u32,
+    origin: [f32; 3], pad_o: u32,
 } }
 gpu! {
 /// Drückt Pflanzen beiseite oder zaust sie, `vel` in m/s

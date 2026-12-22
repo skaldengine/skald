@@ -4,16 +4,14 @@ use super::{
     screen::{Progress, Screen},
 };
 use crate::{
-    engine::Engine,
+    engine::{Engine, Loaded},
     session::{STAGES, Session},
 };
 use anyhow::Result;
 use skald_core::{assets::Assets, audio::Audio};
 use skald_gpu::{Gpu, Swapchain};
-use skald_render::{LOAD, Renderer};
+use skald_render::LOAD;
 use std::{sync::Arc, thread::JoinHandle, time::Instant};
-
-type Loaded = (Assets, Renderer);
 
 pub struct Loading {
     job: Option<JoinHandle<Result<Loaded>>>,
@@ -78,26 +76,30 @@ impl Loading {
     }
 }
 
+/// Fenstergröße, für die beim Laden Texturen gewählt werden
+const SIZE: [u32; 2] = [1920, 1080];
+
 fn start(gpu: &Arc<Gpu>, o: &Opts) -> JoinHandle<Result<Loaded>> {
     let (gpu, root, game, scene) = (gpu.clone(), o.root.clone(), o.game.clone(), o.scene.clone());
     LOAD.begin(0, 1);
     std::thread::Builder::new()
         .name("laden".into())
         .stack_size(8 << 20)
-        .spawn(move || Engine::load(&gpu, &root, &game, scene.as_deref()))
+        .spawn(move || Engine::load(&gpu, &root, &game, scene.as_deref(), SIZE))
         .expect("Thread")
 }
 /// Aus dem Geladenen wird das laufende Spiel mit Spielstand und Ton.
-pub fn begin(gpu: &Arc<Gpu>, (a, r): Loaded, o: &Opts, size: [u32; 2]) -> Result<Session> {
+pub fn begin(gpu: &Arc<Gpu>, l: Loaded, o: &Opts, size: [u32; 2]) -> Result<Session> {
     let store = o.save.as_deref().map(Session::load_store).unwrap_or_default();
-    let mut e = Engine::new(gpu.clone(), a, r, o.scene.as_deref(), size, store)?;
-    e.gentle = true;
+    let mut e = Engine::new(gpu.clone(), l, size, store)?;
+    e.gently();
     if !o.mute {
         e.audio = Audio::open(&e.a.sounds());
     }
     // Große Fenster beginnen mit kleinerem Anteil und arbeiten sich hoch, statt ruckelnd zu beginnen
     let k = e.r.quality.scale * (1080.0 / size[1] as f32).min(1.0);
     e.r.quality.scale = k.max(0.45);
+    e.game.set_bot(&e.a, o.bot.as_deref())?;
     let mut s = Session::new(e);
     s.save = o.save.clone();
     Ok(s)

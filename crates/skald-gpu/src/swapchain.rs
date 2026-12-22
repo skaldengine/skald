@@ -2,7 +2,13 @@
 use crate::{Gpu, Image, Use};
 use anyhow::Result;
 use ash::{khr, vk};
-use std::sync::{Arc, atomic::AtomicU32};
+use std::{
+    sync::{
+        Arc,
+        atomic::{AtomicU32, Ordering},
+    },
+    time::Instant,
+};
 
 pub struct Swapchain {
     gpu: Arc<Gpu>,
@@ -128,7 +134,10 @@ impl Swapchain {
     /// Nächstes Fensterbild. `None`: Fenster neu anlegen. Erst nach [`Gpu::begin`] aufrufen.
     pub fn acquire(&self, cmd: &crate::Cmd) -> Result<Option<u32>> {
         let sem = self.gpu.frames[cmd.idx].lock().acquire;
-        match unsafe { self.loader.acquire_next_image(self.raw, u64::MAX, sem, vk::Fence::null()) } {
+        let t = Instant::now();
+        let r = unsafe { self.loader.acquire_next_image(self.raw, u64::MAX, sem, vk::Fence::null()) };
+        self.gpu.waited.fetch_add(t.elapsed().as_micros() as u64, Ordering::Relaxed);
+        match r {
             Ok((i, _)) => Ok(Some(i)),
             Err(vk::Result::ERROR_OUT_OF_DATE_KHR) => Ok(None),
             Err(e) => Err(e.into()),

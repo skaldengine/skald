@@ -80,6 +80,9 @@ pub struct Emitter {
 }
 
 impl P {
+    pub fn shift(&mut self, by: Vec3) {
+        self.pos += by;
+    }
     /// Ein Bild weiter. `false`, wenn es vergangen ist
     pub fn step(
         &mut self,

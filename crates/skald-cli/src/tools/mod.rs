@@ -9,7 +9,7 @@ pub use build::build;
 pub use check::check;
 pub use compare::compare;
 pub use docs::{DOCS, docs};
-pub use test::test;
+pub use test::{bot_scene, test};
 
 use std::path::{Path, PathBuf};
 

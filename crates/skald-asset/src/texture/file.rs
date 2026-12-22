@@ -1,0 +1,158 @@
+//! Fertige Texturen (`.skt`) schreiben und lesen. Jede Mip-Stufe ist ein eigener zstd-Block, die kleinste zuerst:
+//! So lassen sich grobe Stufen sofort und feine erst bei Bedarf holen.
+//! Aufbau: "SKT2", Länge des Kopfs, Kopf als JSON, dann die Blöcke.
+use super::{TEX_VERSION, Texture};
+use crate::packed;
+use anyhow::{Context, Result, ensure};
+use rayon::prelude::*;
+use serde::{Deserialize, Serialize};
+use std::{
+    fs::File,
+    io::{Read, Seek, SeekFrom, Write},
+    path::Path,
+};
+
+const MAGIC: &[u8; 4] = b"SKT2";
+
+#[derive(Serialize, Deserialize)]
+struct Head {
+    #[serde(flatten)]
+    t: Texture,
+    /// Gepackte Länge je Stufe, die feinste zuerst
+    packed: Vec<u64>,
+    /// Länge aller Stufen zusammen, ausgepackt
+    bytes: u64,
+}
+impl Head {
+    fn read(f: &mut File, path: &Path) -> Result<(Self, u64)> {
+        let mut b = [0; 8];
+        f.read_exact(&mut b).with_context(|| format!("{} is damaged", path.display()))?;
+        ensure!(&b[..4] == MAGIC, "{}: outdated texture format", path.display());
+        let n = u32::from_le_bytes(b[4..].try_into()?) as usize;
+        let mut head = vec![0; n];
+        f.read_exact(&mut head)?;
+        let h: Head = serde_json::from_slice(&head)?;
+        ensure!(h.t.version == TEX_VERSION, "{}: outdated texture format", path.display());
+        Ok((h, 8 + n as u64))
+    }
+    fn end(&self, m: usize) -> u64 {
+        self.t.offsets.get(m + 1).copied().unwrap_or(self.bytes)
+    }
+}
+
+impl Texture {
+    pub fn save(&self, path: &Path) -> Result<()> {
+        let end = |m: usize| self.offsets.get(m + 1).map_or(self.data.len(), |o| *o as usize);
+        let blocks: Vec<Vec<u8>> = (0..self.offsets.len())
+            .into_par_iter()
+            .map(|m| Ok(zstd::bulk::compress(&self.data[self.offsets[m] as usize..end(m)], 3)?))
+            .collect::<Result<_>>()?;
+        let packed = blocks.iter().map(|b| b.len() as u64).collect();
+        let t = Texture { data: vec![], ..self.clone() };
+        let head = serde_json::to_vec(&Head { t, packed, bytes: self.data.len() as u64 })?;
+        // Erst daneben schreiben, dann umbenennen: So sieht niemand eine halbe Datei
+        let tmp = path.with_extension("tmp");
+        let mut f = std::io::BufWriter::new(File::create(&tmp)?);
+        f.write_all(MAGIC)?;
+        f.write_all(&(head.len() as u32).to_le_bytes())?;
+        f.write_all(&head)?;
+        blocks.iter().rev().try_for_each(|b| f.write_all(b))?;
+        f.into_inner().map_err(|e| e.into_error())?;
+        Ok(std::fs::rename(tmp, path)?)
+    }
+    pub fn load(path: &Path) -> Result<Self> {
+        Self::part(path, 0)
+    }
+    /// Ohne die `skip` feinsten Stufen. Größe und Stellen beziehen sich dann auf das kleinere Bild.
+    pub fn part(path: &Path, skip: usize) -> Result<Self> {
+        Ok(Self::read(path, |_| skip)?.0)
+    }
+    /// Nur die Stufen, die höchstens `top` Punkte breit und hoch sind. Dazu die Kante des ganzen Bildes
+    pub fn fit(path: &Path, top: u32) -> Result<(Self, u32)> {
+        Self::read(path, |full| (0..).find(|k| full >> k <= top).unwrap_or(0))
+    }
+    fn read(path: &Path, skip: impl FnOnce(u32) -> usize) -> Result<(Self, u32)> {
+        renew(path)?;
+        let mut f = open(path)?;
+        let (h, at) = Head::read(&mut f, path)?;
+        let full = h.t.size[0].max(h.t.size[1]);
+        let skip = skip(full).min(h.t.offsets.len() - 1);
+        let all = &h.packed[skip..];
+        f.seek(SeekFrom::Start(at))?;
+        let mut raw = vec![0; all.iter().sum::<u64>() as usize];
+        f.read_exact(&mut raw).with_context(|| format!("{} is damaged", path.display()))?;
+        // Die Blöcke liegen vom kleinsten zum größten, die Daten umgekehrt
+        let mut data = vec![0u8; (h.bytes - h.t.offsets[skip]) as usize];
+        let (mut from, mut to) = (&raw[..], &mut data[..]);
+        let mut work = vec![];
+        for (k, n) in all.iter().enumerate().rev() {
+            let (a, rest) = from.split_at(*n as usize);
+            let m = skip + k;
+            let cut = to.len() - (h.end(m) - h.t.offsets[m]) as usize;
+            let (left, b) = to.split_at_mut(cut);
+            work.push((a, b));
+            (from, to) = (rest, left);
+        }
+        work.into_par_iter().try_for_each(|(a, b)| -> Result<()> {
+            let n = zstd::bulk::decompress_to_buffer(a, b)?;
+            ensure!(n == b.len(), "{} is damaged", path.display());
+            Ok(())
+        })?;
+        let offsets = h.t.offsets[skip..].iter().map(|o| o - h.t.offsets[skip]).collect();
+        let size = [(h.t.size[0] >> skip).max(1), (h.t.size[1] >> skip).max(1), h.t.size[2]];
+        Ok((Texture { size, offsets, data, ..h.t }, full))
+    }
+}
+
+fn open(path: &Path) -> Result<File> {
+    File::open(path).with_context(|| format!("{} is missing", path.display()))
+}
+
+/// Dateien aus der Zeit, als alle Stufen in einem Stück lagen, einmal umschreiben.
+fn renew(path: &Path) -> Result<()> {
+    let mut b = [0; 4];
+    open(path)?.read_exact(&mut b).with_context(|| format!("{} is damaged", path.display()))?;
+    if b != 0xFD2F_B528u32.to_le_bytes() {
+        return Ok(());
+    }
+    let (mut z, head) = packed::open(path)?;
+    let mut t: Texture = serde_json::from_slice(&head)?;
+    ensure!(t.version == TEX_VERSION, "{}: outdated texture format", path.display());
+    z.read_to_end(&mut t.data)?;
+    drop(z);
+    t.save(path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Format;
+    fn sample() -> Texture {
+        let sizes = [64usize, 16, 16, 16];
+        let offsets = [0, 64, 80, 96].to_vec();
+        let data = (0..sizes.iter().sum::<usize>()).map(|i| (i * 7 % 251) as u8).collect();
+        Texture { version: TEX_VERSION, format: Format::R8, size: [8, 8, 1], offsets, mean: [0.5; 4], data }
+    }
+    #[test]
+    fn whole_and_coarse_parts() {
+        let p = std::env::temp_dir().join("skald_texture_part.skt");
+        let t = sample();
+        t.save(&p).unwrap();
+        let all = Texture::load(&p).unwrap();
+        assert_eq!((all.size, &all.offsets, &all.data), (t.size, &t.offsets, &t.data));
+        let part = Texture::part(&p, 2).unwrap();
+        assert_eq!((part.size, part.offsets, &part.data[..]), ([2, 2, 1], vec![0, 16], &t.data[80..]));
+        let (part, full) = Texture::fit(&p, 4).unwrap();
+        assert_eq!((part.size, full), ([4, 4, 1], 8));
+        // Mehr weglassen, als es gibt: die kleinste Stufe bleibt
+        assert_eq!(Texture::part(&p, 9).unwrap().size, [1, 1, 1]);
+    }
+    #[test]
+    fn old_files_are_rewritten() {
+        let p = std::env::temp_dir().join("skald_texture_old.skt");
+        let t = sample();
+        packed::save(&p, 1, &t, &[&t.data]).unwrap();
+        assert_eq!(Texture::part(&p, 1).unwrap().data, t.data[64..]);
+        assert_eq!(&std::fs::read(&p).unwrap()[..4], MAGIC);
+    }
+}

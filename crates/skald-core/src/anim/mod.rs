@@ -15,6 +15,7 @@ mod legs;
 mod math;
 mod pose;
 mod rig;
+mod shift;
 mod torso;
 
 pub use animator::{Animator, Footfall, Input, Line};
@@ -23,3 +24,4 @@ pub use clip_file::{ClipDesc, KeyDesc};
 pub use math::FWD;
 pub use pose::Pose;
 pub use rig::{Free, Rig};
+pub use shift::shift_bone;

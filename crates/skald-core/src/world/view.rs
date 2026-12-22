@@ -12,7 +12,7 @@ impl World {
         View {
             cam,
             env: self.scene.env.clone(),
-            time: self.time,
+            time: self.clock(),
             dt: self.dt.max(1e-4),
             fade: self.fade,
             cut: self.cut,

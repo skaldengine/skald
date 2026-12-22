@@ -9,7 +9,7 @@ pub struct Load {
 }
 pub static LOAD: Load = Load { stage: AtomicU32::new(0), done: AtomicU32::new(0), total: AtomicU32::new(1) };
 impl Load {
-    /// 0 Start, 1 Shader, 2 Texturen, 3 Modelle, 4 Welt
+    /// 0 Start, 1 Shader, 2 Modelle, 3 Texturen, 4 Welt
     pub fn begin(&self, stage: u32, total: usize) {
         self.done.store(0, Ordering::Relaxed);
         self.total.store(total.max(1) as u32, Ordering::Relaxed);

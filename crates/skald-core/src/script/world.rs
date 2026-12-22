@@ -4,19 +4,39 @@ use super::{
     access::{V3, attempt, with},
     entity::handle,
     env::EnvU,
-    error::err,
+    error::{bad, err},
 };
-use crate::scene::EntityDesc;
+use crate::{
+    scene::EntityDesc,
+    world::{Goto, Seam},
+};
 use glam::Vec3;
 use mlua::{Lua, LuaSerdeExt, Table, UserData, UserDataFields, UserDataMethods, Value};
+use serde::Deserialize;
 
 pub(super) fn register(lua: &Lua) -> R<()> {
     lua.globals().set("world", WorldU)
 }
 struct WorldU;
+/// Zweite Angabe von `world:load`
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct LoadOpts {
+    shift: Vec3,
+    #[serde(default)]
+    carry: Vec<String>,
+    #[serde(default = "nothing")]
+    data: serde_json::Value,
+}
+fn nothing() -> serde_json::Value {
+    serde_json::json!({})
+}
 impl UserData for WorldU {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
         f.add_field_method_get("env", |lua, _| lua.create_userdata(EnvU));
+        f.add_field_method_get("arrival", |lua, _| {
+            with(lua, |w| w.arrival.as_ref().map_or(Ok(Value::Nil), |v| lua.to_value(v)))?
+        });
         f.add_field_method_get("scene", |lua, _| with(lua, |w| w.scene_name.clone()));
         f.add_field_method_get("fire_power", |lua, _| with(lua, |w| w.scene.fire.map_or(0.0, |f| f.power)));
         f.add_field_method_set("fire_power", |lua, _, v: f32| {
@@ -33,7 +53,17 @@ impl UserData for WorldU {
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         things(m);
         places(m);
-        m.add_method("load", |lua, _, s: String| with(lua, |w| w.goto = Some(s)));
+        m.add_method("prepare", |lua, _, s: String| with(lua, |w| w.prepare = Some(s)));
+        m.add_method("load", |lua, _, (scene, o): (String, Option<Table>)| {
+            let seam = o.map(|t| lua.from_value::<LoadOpts>(Value::Table(t))).transpose()?;
+            if let Some(o) = &seam
+                && [o.shift.x, o.shift.z].iter().any(|a| (a * 4.0).fract() != 0.0)
+            {
+                return bad("world:load: shift must be a multiple of 0.25 m in x and z");
+            }
+            let seam = seam.map(|o| Seam { shift: o.shift, carry: o.carry, data: o.data });
+            with(lua, |w| w.goto = Some(Goto { scene, seam }))
+        });
         m.add_method("quit", |lua, _, ()| with(lua, |w| w.quit = true));
         m.add_method("random", |lua, _, (a, b): (f32, f32)| with(lua, |w| w.rng.range(a, b)));
     }

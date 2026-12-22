@@ -30,6 +30,10 @@ impl Cooker {
     }
 
     pub fn set(&self, name: &str) -> Result<[Texture; 3]> {
+        Ok(self.set_fit(name, u32::MAX)?.0)
+    }
+    /// Textursatz ohne die Stufen, die breiter als `top` Punkte sind, und die Kante des ganzen Bildes
+    pub fn set_fit(&self, name: &str, top: u32) -> Result<([Texture; 3], u32)> {
         let (dir, outs) = self.set_files(name);
         let st: Vec<_> = ["base", "norm", "orm", "height", "mask", "alpha"]
             .iter()
@@ -37,13 +41,13 @@ impl Cooker {
             .collect();
         if st.is_empty() && !outs[0].exists() {
             if make::basic_set(&self.made.join("textures"), name)? {
-                return self.set(name);
+                return self.set_fit(name, top);
             }
             bail!("Texture set '{name}' does not exist. Expected: {}", dir.join(format!("{name}_base.png")).display());
         }
         let key = format!("{TEX_VERSION}-{}", st.join("-"));
         if st.is_empty() || (self.fresh(&outs[0], &key) && outs[2].exists()) {
-            return Ok([Texture::load(&outs[0])?, Texture::load(&outs[1])?, Texture::load(&outs[2])?]);
+            return fit(&outs, top);
         }
         let t = Instant::now();
         std::fs::create_dir_all(outs[0].parent().unwrap())?;
@@ -51,6 +55,11 @@ impl Cooker {
         s.par_iter().zip(&outs).try_for_each(|(s, o)| s.save(o))?;
         self.done(&outs[0], &key)?;
         log::info!("Texture {name}: {}×{}, {:.1} s", s[0].size[0], s[0].size[1], t.elapsed().as_secs_f32());
-        Ok(s)
+        fit(&outs, top)
     }
+}
+/// Farbe, Normale, ORM laden
+fn fit(f: &[PathBuf; 3], top: u32) -> Result<([Texture; 3], u32)> {
+    let (a, full) = Texture::fit(&f[0], top)?;
+    Ok(([a, Texture::fit(&f[1], top)?.0, Texture::fit(&f[2], top)?.0], full))
 }

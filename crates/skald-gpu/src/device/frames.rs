@@ -3,7 +3,7 @@ use super::{Buffer, Garbage, Gpu};
 use anyhow::Result;
 use ash::vk;
 use gpu_allocator::MemoryLocation;
-use std::sync::atomic::Ordering;
+use std::{sync::atomic::Ordering, time::Instant};
 
 pub const FRAMES: usize = 2;
 const RING: u64 = 32 << 20;
@@ -58,11 +58,13 @@ impl Gpu {
     pub(crate) fn begin_frame_data(&self) -> Result<usize> {
         let idx = (self.frame.load(Ordering::Relaxed) % FRAMES as u64) as usize;
         let mut f = self.frames[idx].lock();
+        let t = Instant::now();
         unsafe {
             self.dev.wait_semaphores(
                 &vk::SemaphoreWaitInfo::default().semaphores(&[self.timeline]).values(&[f.value]),
                 u64::MAX,
             )?;
+            self.waited.store(t.elapsed().as_micros() as u64, Ordering::Relaxed);
             if let Some(t) = f.timings(self) {
                 *self.timings.lock() = t;
             }

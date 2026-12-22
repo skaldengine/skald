@@ -1,14 +1,22 @@
 //! Ein laufendes Spiel: Welt, Skript und Aufzeichnung, Bild für Bild.
 use super::{Script, access::Shared};
 use crate::{
-    assets::Assets,
+    assets::{Assets, Needs},
     input::{Input, Replay},
     scene::SceneDesc,
-    world::World,
+    world::{Goto, World},
 };
 use anyhow::{Context, Result};
 use serde_json::{Map, Value};
-use std::{cell::RefCell, rc::Rc};
+use std::{
+    cell::RefCell,
+    rc::Rc,
+    sync::{Arc, OnceLock},
+    thread::JoinHandle,
+};
+
+/// Zufall eines neuen Spiels
+const SEED: u64 = 7;
 
 /// Letzter Szenenwechsel. Von dort beginnt ein Neuaufbau.
 pub(super) struct Mark {
@@ -22,16 +30,51 @@ pub struct Game {
     pub replay: Replay,
     pub bot: Option<String>,
     pub(super) mark: Mark,
+    next: Option<Next>,
+}
+/// Die nächste Welt, die neben dem Spiel entsteht
+struct Next {
+    scene: String,
+    /// Steht fest, lange bevor die Welt fertig ist
+    need: Arc<OnceLock<Needs>>,
+    job: JoinHandle<Result<World>>,
+}
+impl Next {
+    fn begin(a: &Assets, scene: String, seed: u64) -> Result<Self> {
+        a.text(&format!("scenes/{scene}.toml")).with_context(|| format!("world:prepare(\"{scene}\")"))?;
+        let (a, s) = (a.clone(), scene.clone());
+        let need = Arc::new(OnceLock::new());
+        let told = need.clone();
+        let job = std::thread::Builder::new().name("next scene".into()).stack_size(8 << 20);
+        let work = move || {
+            let _ = told.set(a.needs(Some(&s))?);
+            build(&a, &s, seed)
+        };
+        Ok(Self { scene, need, job: job.spawn(work)? })
+    }
 }
 impl Game {
     pub fn new(a: &Assets, scene: &str, store: Map<String, Value>) -> Result<Self> {
-        Self::start(a, Replay { seed: 7, scene: scene.into(), store, ..Default::default() })
+        Self::start(a, Replay { seed: SEED, scene: scene.into(), store, ..Default::default() })
+    }
+    /// Die Welt einer Szene, noch ohne Skript. Geht auf jedem Thread
+    pub fn world(a: &Assets, scene: &str) -> Result<World> {
+        build(a, scene, SEED)
+    }
+    /// Mit einer Welt aus [`Self::world`] beginnen
+    pub fn with(a: &Assets, mut w: World, store: Map<String, Value>) -> Result<Self> {
+        let scene = w.scene_name.clone();
+        w.store = store.clone();
+        let (world, script) = run(a, w)?;
+        let replay = Replay { seed: SEED, scene: scene.clone(), store: store.clone(), ..Default::default() };
+        let mark = Mark { frame: 0, scene, store };
+        Ok(Self { world, script, mark, replay, bot: None, next: None })
     }
     /// Beginnen, wie es die Aufzeichnung vorgibt. Ihre Bilder kommen aus `run`.
     pub(super) fn start(a: &Assets, r: Replay) -> Result<Self> {
         let (world, script) = load(a, &r.scene, r.store.clone(), r.seed)?;
         let mark = Mark { frame: 0, scene: r.scene.clone(), store: r.store.clone() };
-        Ok(Self { world, script, mark, replay: r, bot: None })
+        Ok(Self { world, script, mark, replay: r, bot: None, next: None })
     }
     /// Testspieler übernehmen lassen, `None` beendet ihn.
     pub fn set_bot(&mut self, a: &Assets, name: Option<&str>) -> Result<()> {
@@ -57,24 +100,54 @@ impl Game {
         self.script.tick(&self.world)?;
         self.world.borrow_mut().step();
         self.script.after(&self.world)?;
-        let next = self.world.borrow_mut().goto.take();
-        next.map_or(Ok(()), |scene| self.enter(a, scene))
+        let (next, goto) = {
+            let mut w = self.world.borrow_mut();
+            (w.prepare.take(), w.goto.take())
+        };
+        if let Some(scene) = next.filter(|s| self.preparing() != Some(s)) {
+            self.next = Some(Next::begin(a, scene, self.replay.seed)?);
+        }
+        goto.map_or(Ok(()), |g| self.enter(a, g))
+    }
+    /// Szene, die das Skript mit `world:prepare` angekündigt hat
+    pub fn preparing(&self) -> Option<&str> {
+        self.next.as_ref().map(|n| &n.scene[..])
+    }
+    /// Was die angekündigte Szene auf der Karte braucht, sobald es feststeht
+    pub fn upcoming(&self) -> Option<&Needs> {
+        self.next.as_ref()?.need.get()
     }
     /// Szene wechseln, der Spielstand kommt mit.
-    fn enter(&mut self, a: &Assets, scene: String) -> Result<()> {
+    fn enter(&mut self, a: &Assets, g: Goto) -> Result<()> {
+        let ready = self.next.take().filter(|n| n.scene == g.scene);
+        let mut w = match ready {
+            Some(n) => n.job.join().unwrap_or_else(|_| anyhow::bail!("preparing the scene crashed")),
+            None => build(a, &g.scene, self.replay.seed),
+        }
+        .with_context(|| format!("scene '{}'", g.scene))?;
         let store = std::mem::take(&mut self.world.borrow_mut().store);
-        (self.world, self.script) =
-            load(a, &scene, store.clone(), self.replay.seed).with_context(|| format!("scene '{scene}'"))?;
-        self.mark = Mark { frame: self.replay.frames.len(), scene, store };
-        self.world.borrow_mut().store_dirty = true;
+        w.store = store.clone();
+        w.store_dirty = true;
+        match &g.seam {
+            // Von hier aus ließe sich nichts nachspielen, das Mitgebrachte fehlte. Es gilt weiter der letzte Schnitt
+            Some(s) => w.take_over(&mut self.world.borrow_mut(), s)?,
+            None => self.mark = Mark { frame: self.replay.frames.len(), scene: g.scene.clone(), store },
+        }
+        (self.world, self.script) = run(a, w).with_context(|| format!("scene '{}'", g.scene))?;
         self.script.set_bot(a, self.bot.as_deref())
     }
 }
 fn load(a: &Assets, scene: &str, store: Map<String, Value>, seed: u64) -> Result<(Shared, Script)> {
-    let d = SceneDesc::load(a, scene)?;
-    let file = d.script.clone().unwrap_or_else(|| format!("scripts/{scene}.luau"));
-    let mut w = World::new(a, scene, d, seed)?;
+    let mut w = build(a, scene, seed)?;
     w.store = store;
+    run(a, w)
+}
+fn build(a: &Assets, scene: &str, seed: u64) -> Result<World> {
+    World::new(a, scene, SceneDesc::load(a, scene)?, seed)
+}
+/// Das Skript der Szene beginnen
+fn run(a: &Assets, w: World) -> Result<(Shared, Script)> {
+    let file = w.scene.script.clone().unwrap_or_else(|| format!("scripts/{}.luau", w.scene_name));
     let w = Rc::new(RefCell::new(w));
     let s = Script::new(a, &w, &file)?;
     Ok((w, s))
