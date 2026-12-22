@@ -43,9 +43,10 @@ impl Engine {
     pub fn load(gpu: &Arc<Gpu>, root: &Path, game: &str) -> Result<(Assets, Renderer)> {
         let t = Instant::now();
         let mut a = Assets::open(root, game)?;
+        let models = a.all_models()?;
+        a.ready(&models)?;
         let mut r = boot::renderer(gpu, root)?;
         log::info!("{} Shader bereit nach {:.1} s", r.pipelines.count(), t.elapsed().as_secs_f32());
-        let models = a.all_models()?;
         a.upload(&mut r, &models)?;
         let (used, total) = gpu.memory();
         log::info!("Geladen nach {:.1} s, Grafikspeicher {} von {} MB", t.elapsed().as_secs_f32(), used >> 20, total >> 20);
@@ -153,6 +154,7 @@ impl Img {
     }
     /// Verkleinern um einen ganzen Faktor, gemittelt.
     pub fn half(&self, k: u32) -> Self {
+        let k = k.max(1);
         let (w, h) = (self.w / k, self.h / k);
         let mut px = Vec::with_capacity((w * h * 4) as usize);
         for y in 0..h {

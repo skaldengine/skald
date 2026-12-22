@@ -2527,7 +2527,7 @@ checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
 
 [[package]]
 name = "skald-asset"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -2545,7 +2545,7 @@ dependencies = [
 
 [[package]]
 name = "skald-cli"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -2568,7 +2568,7 @@ dependencies = [
 
 [[package]]
 name = "skald-core"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -2587,7 +2587,7 @@ dependencies = [
 
 [[package]]
 name = "skald-gpu"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "anyhow",
  "ash",
@@ -2602,7 +2602,7 @@ dependencies = [
 
 [[package]]
 name = "skald-render"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "anyhow",
  "ash",

@@ -163,11 +163,14 @@ impl Dev {
                 ("anims", "toml") => Some(Kind::Anims),
                 ("pictures", _) => None,
                 (_, "toml" | "luau") => Some(Kind::World),
-                _ => None,
+                _ => self.raw(p, ext, stem),
             };
         }
+        if ext == "slang" { Some(Kind::Shader) } else { self.raw(p, ext, stem) }
+    }
+    /// Modelle, Bilder und Klänge, egal ob im Spiel oder in `cache/art`
+    fn raw(&self, p: &Path, ext: &str, stem: String) -> Option<Kind> {
         match ext {
-            "slang" => Some(Kind::Shader),
             "skraw" => Some(Kind::Model(stem)),
             "png" if p.parent()?.ends_with("textures") => Some(Kind::Set(stem.rsplit_once('_')?.0.into())),
             "wav" | "ogg" => Some(Kind::Sound),
@@ -221,7 +224,7 @@ impl Dev {
     fn reload(&mut self, s: &mut Session) -> Result<()> {
         self.collect();
         // Programme schreiben Dateien oft in mehreren Schritten: kurz warten, bis Ruhe ist
-        let wait = |p: &Path| Duration::from_millis(if p.starts_with(self.root.join("cache")) { 500 } else { 120 });
+        let wait = |p: &Path| Duration::from_millis(if p.extension().is_some_and(|e| ["toml", "luau", "slang"].iter().any(|x| e == *x)) { 120 } else { 500 });
         if self.open.iter().any(|(p, t)| t.elapsed() < wait(p)) {
             return Ok(());
         }
@@ -234,8 +237,11 @@ impl Dev {
                 Kind::Model(n) if s.e.r.res.mesh_ids.contains_key(&n) => drop(std::thread::spawn(move || tx.send(Cooked::Model(n.clone(), c.mesh(&n).map(Box::new))))),
                 Kind::Set(n) if s.e.r.res.sets.contains_key(&n) => drop(std::thread::spawn(move || tx.send(Cooked::Set(n.clone(), c.set(&n).map(Box::new))))),
                 Kind::Model(_) | Kind::Set(_) => {
-                    // Noch unbenutzt: wird geladen, sobald eine Szene es braucht
+                    // Noch unbenutzt: wird geladen, sobald eine Szene es braucht. Vielleicht hat sie genau darauf gewartet
                     kinds.remove(&k);
+                    if s.banner.is_some() {
+                        kinds.insert(Kind::World);
+                    }
                     continue;
                 }
                 _ => continue,
@@ -282,9 +288,9 @@ impl Dev {
                     s.e.game.world.borrow_mut().reload_anims(&s.e.a)
                 }
                 Kind::Sound => {
-                    let [a, b] = s.e.a.sounds();
+                    let d = s.e.a.sounds();
                     if let Some(x) = &mut s.e.audio {
-                        x.load(&[&a, &b]);
+                        x.load(&d);
                     }
                     Ok(())
                 }

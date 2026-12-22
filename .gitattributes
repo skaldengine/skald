@@ -1,0 +1,2 @@
+# Skripte für bash dürfen auch auf Windows keine CRLF-Zeilen bekommen
+*.sh text eol=lf

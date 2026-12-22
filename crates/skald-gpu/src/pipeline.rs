@@ -171,7 +171,7 @@ impl Pipelines {
                 .arg("-o")
                 .arg(&tmp)
                 .output()
-                .with_context(|| format!("slangc nicht startbar: {}", self.slangc.display()))?;
+                .with_context(|| format!("Der Shader-Übersetzer slangc ist nicht startbar ({}).\nEinmal einrichten: scripts/setup.ps1 (Windows) oder scripts/setup.sh (Linux). Ein eigener slangc geht über die Umgebungsvariable SKALD_SLANGC.", self.slangc.display()))?;
             if !r.status.success() {
                 return Err(anyhow!("{file} [{entry}]\n{}{}", String::from_utf8_lossy(&r.stdout), String::from_utf8_lossy(&r.stderr)));
             }

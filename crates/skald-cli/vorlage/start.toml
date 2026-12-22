@@ -1,0 +1,188 @@
+# Erste Szene. Speichern genügt, `skald dev` zeigt die Änderung sofort. Alle Felder: skald docs formate
+[env]
+sun_angle = 118             # Himmelsrichtung in Grad
+sun_height = 24
+sun_color = [1.0, 0.70, 0.43]
+sun_strength = 8.5
+sun_size = 1.4
+moon = false
+sky = 0.9
+clouds = 0.42
+aurora = 0.0
+zenith = [0.055, 0.140, 0.360]
+horizon = [0.42, 0.42, 0.48]
+fog = 0.0022
+fog_height = 14
+exposure = 1.0
+contrast = 1.12
+vignette = 0.3
+wind = 0.8
+snowfall = 0.0
+snow_cover = 0.0            # 1 = Winter
+
+[camera]
+pos = [2.6, 2.2, 27.0]
+target = [0, 1.6, 12]
+fov = 52
+
+[[entity]]
+name = "gelaende"
+model = "gelaende"
+[[entity]]
+name = "berge"
+model = "berge"
+rt = false                  # nur Kulisse: wirft keine Schatten und spiegelt sich nicht
+
+[[entity]]
+name = "held"
+character = "wanderer"      # characters/wanderer.toml
+pos = [1.2, 0, 21]
+ground = true
+
+# ---------------- Tor
+[[entity]]
+name = "saeule_links"
+model = "saeule"
+pos = [-1.75, -0.05, 11.5]
+ground = true
+collider = { shape = "cylinder", size = [0.42, 1.8], offset = [0, 1.8, 0] }
+[[entity]]
+name = "saeule_rechts"
+model = "saeule"
+pos = [1.75, -0.05, 11.5]
+rot = [70, 0, 0]
+ground = true
+collider = { shape = "cylinder", size = [0.42, 1.8], offset = [0, 1.8, 0] }
+[[entity]]
+name = "balken"
+model = "balken"
+pos = [0, 3.50, 11.5]
+rot = [1.5, 0, 0]
+ground = true
+collider = { shape = "box", size = [2.05, 0.24, 0.42], offset = [0, 0.24, 0] }
+[[entity]]
+model = "saeule_kaputt"
+pos = [-3.9, -0.05, 15.4]
+ground = true
+collider = { shape = "cylinder", size = [0.42, 0.8], offset = [0, 0.8, 0] }
+[[entity]]
+model = "saeule_kaputt"
+pos = [4.6, -0.05, 14.6]
+rot = [130, 4, 0]
+ground = true
+collider = { shape = "cylinder", size = [0.42, 0.8], offset = [0, 0.8, 0] }
+
+# ---------------- Steinkreis
+[[entity]]
+name = "sockel"
+model = "sockel"
+ground = true
+collider = { shape = "box", size = [0.42, 0.5, 0.42], offset = [0, 0.5, 0] }
+[[entity]]
+name = "kristall"           # schwebt, siehe scripts/start.luau
+model = "kristall"
+pos = [0, 1.85, 0]
+ground = true
+glow = 0.6
+light = { color = [0.25, 0.85, 1.0], power = 5, radius = 0.15, range = 12 }
+[[entity]]
+model = "menhir0"
+pos = [3.79, 0, 5.41]
+rot = [35, 0, 0]
+ground = true
+collider = { shape = "box", size = [0.5, 1.25, 0.3], offset = [0, 1.25, 0] }
+[[entity]]
+model = "menhir1"
+pos = [6.38, 0, 1.71]
+rot = [75, 3, -1.5]
+ground = true
+collider = { shape = "box", size = [0.42, 1.45, 0.3], offset = [0, 1.45, 0] }
+[[entity]]
+model = "menhir2"
+pos = [6.12, 0, -2.47]
+rot = [112, -4, 2]
+ground = true
+collider = { shape = "box", size = [0.6, 1.05, 0.3], offset = [0, 1.05, 0] }
+[[entity]]
+model = "menhir0"
+pos = [3.30, 0, -5.72]
+rot = [150, 2, -1]
+ground = true
+collider = { shape = "box", size = [0.5, 1.25, 0.3], offset = [0, 1.25, 0] }
+[[entity]]
+model = "menhir1"
+pos = [-0.92, 0, -6.54]
+rot = [188, -3, 1.5]
+ground = true
+collider = { shape = "box", size = [0.42, 1.45, 0.3], offset = [0, 1.45, 0] }
+[[entity]]
+model = "menhir0"
+pos = [-4.75, 0, -4.58]
+rot = [226, 5, -2.5]
+ground = true
+collider = { shape = "box", size = [0.5, 1.25, 0.3], offset = [0, 1.25, 0] }
+[[entity]]
+model = "menhir2"
+pos = [-6.54, 0, -0.92]
+rot = [262, 2, -1]
+ground = true
+collider = { shape = "box", size = [0.6, 1.05, 0.3], offset = [0, 1.05, 0] }
+[[entity]]
+model = "menhir1"
+pos = [-5.72, 0, 3.30]
+rot = [300, -6, 3]
+ground = true
+collider = { shape = "box", size = [0.42, 1.45, 0.3], offset = [0, 1.45, 0] }
+[[entity]]
+model = "menhir2"
+pos = [-2.68, 0, 6.03]
+rot = [336, 3, -1.5]
+ground = true
+collider = { shape = "box", size = [0.6, 1.05, 0.3], offset = [0, 1.05, 0] }
+
+# ---------------- Verstreutes: zufällig, aber immer gleich
+[[scatter]]
+models = ["wiese0", "wiese1", "wiese0"]
+count = 1900
+seed = 3
+radius = [1.6, 34]
+center = [0, 8]
+scale = [0.8, 1.35]
+spacing = 0.85
+clump = 0.35
+align = 0.9
+path = [[0, 0], [0, 9], [1.3, 14], [-0.6, 21], [-2.2, 28], [-0.3, 40]]
+path_width = 1.6
+max_slope = 34
+wind = true
+rt = false
+[[scatter]]
+models = ["fels0", "fels1", "fels2"]
+count = 70
+seed = 5
+radius = [8.5, 80]
+scale = [0.25, 1.9]
+sink = 0.22
+align = 0.6
+tilt = 14
+path = [[0, 9], [1.3, 14], [-0.6, 21], [-2.2, 28], [-0.3, 40]]
+path_width = 3.0
+spacing = 1.6
+clump = 0.4
+collide = 0.75
+[[scatter]]
+models = ["baum0", "baum1", "baum0"]
+count = 230
+seed = 9
+radius = [19, 116]
+scale = [0.75, 1.45]
+sink = 0.1
+align = 0.0
+tilt = 3
+path = [[0, 9], [1.3, 14], [-0.6, 21], [-2.2, 28], [-0.3, 48]]
+path_width = 6.0
+spacing = 3.4
+clump = 0.75
+max_slope = 38
+wind = true
+collide = 0.3

@@ -92,7 +92,7 @@ pub fn check(root: &Path, game: &str) -> Result<Vec<String>> {
     }
     let sound = |n: &str, at: &str, err: &mut BTreeSet<String>| {
         if !sounds.is_empty() && !sounds.contains(n) {
-            err.insert(format!("{at}: Klang '{n}' gibt es nicht in cache/art/sounds"));
+            err.insert(format!("{at}: Klang '{n}' gibt es weder in sounds/ noch in cache/art/sounds"));
         }
     };
     for c in a.list("cutscenes", "toml") {
@@ -128,15 +128,8 @@ pub fn check(root: &Path, game: &str) -> Result<Vec<String>> {
             vec![]
         }
     };
-    for (n, m) in &mats {
-        for l in std::iter::once(&m.a).chain(&m.b).chain(&m.c) {
-            if !a.cook.art.join(format!("textures/{}_base.png", l.set)).exists() && !a.cook.cooked.join(format!("{}.0.skt", l.set)).exists() {
-                err.insert(format!("materials.toml: Material '{n}' benutzt den Textursatz '{}', den es nicht gibt", l.set));
-            }
-        }
-    }
     // Ohne vollständige Modelle lässt sich keine Szene starten
-    let models = match a.all_models().and_then(|m| a.load_infos(&m)) {
+    let models = match a.all_models().and_then(|m| if mats.is_empty() { Ok(m) } else { a.ready(&m).map(|_| m) }).and_then(|m| a.load_infos(&m)) {
         Ok(()) => true,
         Err(e) => {
             err.insert(format!("{e:#}"));
@@ -194,6 +187,7 @@ impl TestResult {
 pub fn test(root: &Path, game: &str, only: Option<&str>) -> Result<Vec<TestResult>> {
     let mut a = Assets::open(root, game)?;
     let m = a.all_models()?;
+    a.ready(&m)?;
     a.load_infos(&m)?;
     let bots: Vec<String> = a.list("bots", "luau").into_iter().filter(|b| only.is_none_or(|o| o == b)).collect();
     anyhow::ensure!(!bots.is_empty(), "Kein Testspieler in {}{}", a.game.join("bots").display(), only.map_or(String::new(), |o| format!(" mit Namen '{o}'")));
@@ -326,7 +320,11 @@ pub fn build(root: &Path, game: &str, out: Option<PathBuf>) -> Result<()> {
     let mut r = boot::renderer(&gpu, root)?;
     let models = a.all_models()?;
     a.upload(&mut r, &models)?;
-    let dist = out.unwrap_or_else(|| root.join("dist").join(&a.info.title));
+    // Der Titel wird zum Dateinamen, manche Zeichen darf Windows dort nicht haben
+    let title = a.info.title.replace(|c: char| c.is_control() || "<>:\"/\\|?*".contains(c), " ").split_whitespace().collect::<Vec<_>>().join(" ");
+    let title = title.trim_matches('.');
+    let title = if title.is_empty() { game } else { title };
+    let dist = out.unwrap_or_else(|| root.join("dist").join(title));
     if dist.exists() {
         anyhow::ensure!(dist.join("skald.pack").exists() || std::fs::read_dir(&dist)?.next().is_none(), "{} enthält fremde Dateien, lösche nichts. Anderen Ordner mit --out wählen", dist.display());
         std::fs::remove_dir_all(&dist)?;
@@ -338,7 +336,7 @@ pub fn build(root: &Path, game: &str, out: Option<PathBuf>) -> Result<()> {
         Ok(())
     };
     let exe = format!("skald{}", std::env::consts::EXE_SUFFIX);
-    copy(&td.join("dist").join(&exe), &format!("{}{}", a.info.title, std::env::consts::EXE_SUFFIX))?;
+    copy(&td.join("dist").join(&exe), &format!("{title}{}", std::env::consts::EXE_SUFFIX))?;
     for f in shipped(&a.game) {
         copy(&f, &format!("games/{game}/{}", f.strip_prefix(&a.game)?.to_string_lossy()))?;
     }
@@ -350,24 +348,28 @@ pub fn build(root: &Path, game: &str, out: Option<PathBuf>) -> Result<()> {
     }
     let ck = &a.cook;
     for m in &models {
-        copy(&ck.cooked.join(format!("{m}.skm")), &format!("cache/cooked/{m}.skm"))?;
+        copy(&ck.mesh_files(m).1, &format!("cache/cooked/{m}.skm"))?;
     }
     for s in r.res.sets.keys() {
-        for i in 0..3 {
-            copy(&ck.cooked.join(format!("{s}.{i}.skt")), &format!("cache/cooked/{s}.{i}.skt"))?;
+        for (i, f) in ck.set_files(s).1.iter().enumerate() {
+            copy(f, &format!("cache/cooked/{s}.{i}.skt"))?;
         }
     }
     for f in ["font.skt", "blue.skt"] {
         copy(&ck.cooked.join(f), &format!("cache/cooked/{f}"))?;
     }
     for f in ["font.json", a.info.height.as_str(), "fire.vol"] {
-        let p = ck.art.join(f);
-        if p.exists() {
+        let p = ck.source(f);
+        // Ohne Höhenkarte ist der Name leer und zeigt auf den Ordner
+        if p.is_file() {
             copy(&p, &format!("cache/cooked/{f}"))?;
         }
     }
-    for f in std::fs::read_dir(ck.art.join("sounds")).into_iter().flatten().flatten().map(|f| f.path()) {
-        copy(&f, &format!("cache/cooked/sounds/{}", f.file_name().unwrap().to_string_lossy()))?;
+    // Klänge aus dem Spiel zuletzt, sie gehen vor
+    for d in [&ck.art, &ck.game] {
+        for f in std::fs::read_dir(d.join("sounds")).into_iter().flatten().flatten().map(|f| f.path()) {
+            copy(&f, &format!("cache/cooked/sounds/{}", f.file_name().unwrap().to_string_lossy()))?;
+        }
     }
     std::fs::write(dist.join("skald.pack"), serde_json::to_vec(&json!({"game": game}))?)?;
     let mut all = vec![];

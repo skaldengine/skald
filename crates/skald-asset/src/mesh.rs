@@ -116,7 +116,7 @@ pub fn pack_normal(n: Vec3) -> u32 {
 pub fn unpack_normal(p: u32) -> Vec3 {
     oct_decode(Vec2::new((p & 0xffff) as f32, (p >> 16) as f32) / 65535.0 * 2.0 - 1.0)
 }
-fn pack_tangent(t: Vec3, sign: f32) -> u32 {
+pub fn pack_tangent(t: Vec3, sign: f32) -> u32 {
     (pack_normal(t) & !1) | (sign < 0.0) as u32
 }
 
@@ -129,6 +129,8 @@ struct RawHead {
     bones: Vec<Bone>,
     #[serde(default)]
     skinned: bool,
+    #[serde(default)]
+    tangents: bool,
 }
 
 /// Unverarbeitetes, indiziertes Netz.
@@ -140,6 +142,8 @@ pub struct RawMesh {
     pub tri_material: Vec<u32>,
     pub materials: Vec<String>,
     pub bones: Vec<Bone>,
+    /// Tangenten stehen schon fest (Import), sonst entstehen sie aus den UV
+    pub tangents: bool,
 }
 
 impl RawMesh {
@@ -148,7 +152,7 @@ impl RawMesh {
         let b = std::fs::read(path).with_context(|| format!("{} fehlt", path.display()))?;
         ensure!(b.len() > 8 && &b[..4] == b"SKRW", "{}: keine .skraw-Datei", path.display());
         let n = u32::from_le_bytes(b[4..8].try_into()?) as usize;
-        let h: RawHead = serde_json::from_slice(&b[8..8 + n])?;
+        let h: RawHead = serde_json::from_slice(b.get(8..8 + n).with_context(|| format!("{}: Datei ist unvollständig", path.display()))?).with_context(|| format!("{}: Kopf ist unlesbar", path.display()))?;
         let mut at = 8 + n;
         let mut take = |bytes: usize| -> Result<&[u8]> {
             ensure!(at + bytes <= b.len(), "{}: Datei ist unvollständig", path.display());
@@ -166,8 +170,9 @@ impl RawMesh {
         let tri_material = u(take(h.tris * 4)?);
         ensure!(pos.iter().all(|v| v.is_finite()), "{}: ungültige Positionen (NaN)", path.display());
         ensure!(indices.iter().all(|i| (*i as usize) < h.verts), "{}: Index außerhalb des Netzes", path.display());
+        ensure!(tri_material.iter().all(|m| (*m as usize) < h.materials.len()), "{}: Dreieck mit unbekanntem Material", path.display());
         let v3 = |a: &[f32], i: usize| Vec3::new(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]);
-        let vertices = (0..h.verts)
+        let mut vertices: Vec<Vertex> = (0..h.verts)
             .map(|i| Vertex {
                 pos: v3(&pos, i).into(),
                 normal: pack_normal(v3(&nrm, i)),
@@ -176,12 +181,16 @@ impl RawMesh {
                 color: col[i * 4..i * 4 + 4].try_into().unwrap(),
             })
             .collect();
+        if h.tangents {
+            let t = f(take(h.verts * 16)?);
+            vertices.iter_mut().zip(t.chunks_exact(4)).for_each(|(v, t)| v.tangent = pack_tangent(Vec3::new(t[0], t[1], t[2]), t[3]));
+        }
         let skin = if h.skinned {
             (0..h.verts).map(|i| Skin { joints: jn[i * 4..i * 4 + 4].try_into().unwrap(), weights: wt[i * 4..i * 4 + 4].try_into().unwrap() }).collect()
         } else {
             vec![]
         };
-        Ok(Self { vertices, skin, indices, tri_material, materials: h.materials, bones: h.bones })
+        Ok(Self { vertices, skin, indices, tri_material, materials: h.materials, bones: h.bones, tangents: h.tangents })
     }
 
     /// Doppelte Ecken verschmelzen, kaputte Dreiecke entfernen, Tangenten berechnen.
@@ -230,6 +239,9 @@ impl RawMesh {
         }
         self.indices = idx;
         self.tri_material = mat;
+        if self.tangents {
+            return;
+        }
 
         let mut tan = vec![Vec3::ZERO; count];
         let mut bit = vec![Vec3::ZERO; count];
