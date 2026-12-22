@@ -20,8 +20,9 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 - Characters stand on the terrain only. They cannot climb onto colliders, stairs or platforms.
 - Loose bodies collide with the terrain only within about 60 m of the origin.
 - At most 16,384 instances per frame. The rest is not drawn.
-- No transparency: no glass, no leaves cut out of a texture, no blending. Leaves have to be real geometry.
-- No water, no sky textures, no spot lights.
+- No glass and no blending. Leaves can be cut out of a texture with [`cutout`](scene-format.md#materials), water is a thing of its own.
+- Water has no volume: it does not fill or run off, and characters wade but do not swim. The camera can go under water, but the light there is simple.
+- No spot lights.
 - In fog, only the sun casts visible shafts.
 
 ## Game code
@@ -40,6 +41,6 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 ## Assets
 
-- `skald import` reads glTF 2.0 only. It does not convert animation clips, morph targets, transparency or compressed meshes. The [full list](cli.md#skald-import-file) is on the command line page.
+- `skald import` reads glTF 2.0 only. It does not convert animation clips, morph targets, blended transparency or compressed meshes. The [full list](cli.md#skald-import-file) is on the command line page.
 - Characters need a human skeleton. Everything else is a rigid model or a bone chain. There is no four-legged walk.
 - The generator scripts of the demos are part of the repository. Their results and some source files are too large for it. See [Getting started](getting-started.md#assets-of-the-demo-games).

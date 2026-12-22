@@ -85,6 +85,8 @@ pub struct EntityDesc {
     pub wind: bool,
     /// Wirft Schatten und erscheint in Spiegelungen. Für kleinen Kram abschalten
     pub rt: bool,
+    /// Ab dieser Entfernung in Metern unsichtbar, 0 = nie
+    pub far: f32,
     pub collider: Option<ColliderDesc>,
     /// Bewegliche Masse in kg, 0 = fest
     pub mass: f32,
@@ -110,6 +112,7 @@ impl Default for EntityDesc {
             visible: true,
             wind: false,
             rt: true,
+            far: 0.0,
             collider: None,
             mass: 0.0,
             tags: vec![],
@@ -167,6 +170,8 @@ pub struct ScatterDesc {
     /// Kugel- oder Zylinder-Radius für Kollisionen je Größe 1, 0 = keine
     pub collide: f32,
     pub rt: bool,
+    /// Bis zu dieser Entfernung in Metern lichtet sich der Bestand nach und nach, dahinter ist nichts mehr. 0 = überall
+    pub far: f32,
 }
 impl Default for ScatterDesc {
     fn default() -> Self {
@@ -194,6 +199,7 @@ impl Default for ScatterDesc {
             wind: false,
             collide: 0.0,
             rt: true,
+            far: 0.0,
         }
     }
 }

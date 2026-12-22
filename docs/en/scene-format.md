@@ -49,10 +49,13 @@ Every value can also be read and written at runtime as `world.env.<key>` or `ska
 | `zenith` | `[0.030, 0.060, 0.135]` | Sky colour overhead |
 | `horizon` | `[0.16, 0.24, 0.36]` | Sky colour at the horizon, also tints the fog |
 | `sky` | 1.0 | Brightness of the sky and its light |
+| `sky_image` | `""` | Photographed sky, `skies/<name>.hdr` (equirectangular Radiance HDR). It replaces the calculated sky and also supplies the ambient light. The sun still comes from `sun_angle` and `sun_height`, so turn the picture until its sun stands there. |
+| `sky_turn` | 0 | Turns the sky picture around the vertical axis, in degrees |
 | `clouds` | 0.45 | Cloud cover |
 | `aurora` | 1.0 | Strength of the northern lights, 0 = none |
 | `fog` | 0.010 | Density |
 | `fog_height` | 5.0 | Height in metres over which fog thins out |
+| `fog_far` | 70 | Reach of the fog volume with visible shafts of light, in metres. Farther away the fog is calculated without shadows. |
 | `snowfall` | 0.5 | Falling snow. Also sets how fast tracks fill up. |
 | `wind` | 1.0 | Moves plants, cloth, fog and particles |
 | `exposure` | 1.6 | Brightness of the image |
@@ -94,6 +97,7 @@ An entity needs at least one of `model`, `character`, `collider`, `light` or `fi
 | `visible` | true | |
 | `wind` | false | Bend with the wind, for plants. The alpha of the vertex colours says how far a point moves: 1 = about a metre, a blade of grass wants 0.1 at the tip and 0 at the root. |
 | `rt` | true | Visible to rays: casts shadows and appears in reflections. Turn it off for small things nobody would miss there. |
+| `far` | 0 | Not drawn beyond this distance in metres, 0 = always drawn. With `rt = false` it shrinks before it disappears. |
 | `collider` | – | See below |
 | `mass` | 0 | Above 0 the entity becomes a loose body of that many kilograms |
 | `tags` | `[]` | Groups for `world:all(tag)` |
@@ -135,9 +139,48 @@ A burning volume with its own light. A scene can have one `[fire]`. For more, gi
 | `power` | 14 | Light output, 0 = off |
 | `tint` | `[1, 1, 1]` | White means natural flame colours. Anything else gives ghost fire in that colour. |
 
+### `[[water]]`: rivers, lakes, waterfalls
+
+```toml
+[[water]]                      # a river: points on the surface in flow direction, [x, y, z, width]
+name = "river"
+path = [[0, 6, -40, 5], [1, 5.9, -20, 5], [1, 0.2, -18.5, 5], [3, 0, 0, 8], [6, -0.3, 40, 9]]
+flow = 1.3
+
+[[water]]                      # a lake: a level rectangle, the terrain cuts out the shore
+pos = [0, 0, 60]
+size = [46, 37]
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `name` | `""` | |
+| `path` | `[]` | River. Make it wider than the bed, the terrain cuts out the shore. Steep stretches turn into rapids and waterfalls by themselves. |
+| `pos`, `size` | – | Lake: centre of the surface and full lengths in x and z. Used when there is no `path`. |
+| `flow` | 1.0 | Speed in m/s, faster where it is steep |
+| `waves` | 0.4 | 0 = mirror, 0.4 = pond, 1 = wind on a lake, 2 = storm |
+| `clear` | 4.0 | How far one can see into the water, in metres |
+| `color` | `[0.035, 0.12, 0.10]` | Colour of deep water |
+| `foam` | 1.0 | Foam at shores, in rapids and falls |
+
+Water reflects and refracts with traced rays, throws moving light on its bed, and wets the ground at its edge. Characters who wade, footsteps and loose bodies make waves, and loose bodies float and drift with the current. Scripts use [`world:water` and `world:ripple`](scripting.md).
+
+The waves of a river that ends in a lake look calmest if both have the same height where they meet. A row of stones on each step of a river hides the straight edge.
+
+### `[[mist]]`: spray and haze
+
+A soft cloud in the shape of an ellipsoid, lit like the fog.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `pos` | `[0, 0, 0]` | |
+| `size` | `[5, 5, 5]` | Half extents |
+| `density` | 0.15 | In the middle. 0.01 = haze over a river, 0.1 = veil, 0.3 = spray of a waterfall |
+| `rise` | 0.2 | Speed at which it drifts upwards, in m/s |
+
 ### `[[scatter]]`: many copies
 
-Places models at random on the terrain. The same seed always gives the same result.
+Places models at random on the terrain or on other things. The same seed always gives the same result.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -145,7 +188,9 @@ Places models at random on the terrain. The same seed always gives the same resu
 | `count` | 0 | Target number. After 30 tries per copy the engine stops, so tight rules can give fewer. |
 | `seed` | 1 | |
 | `center` | `[0, 0]` | x, z |
-| `radius` | `[0, 10]` | Inner and outer radius of the ring that is filled |
+| `radius` | `[0, 10]` | Inner and outer radius of the ring that is filled. With `along`: smallest and largest distance from the line. |
+| `along` | `[]` | Spread along a line instead of around `center`: `[[x, z], …]`, such as the course of a river |
+| `on` | `[]` | Grow on the surface of these entities instead of the terrain: names, tags or models. `radius` then only counts if `center` is set. `max_slope` and `align` refer to that surface. |
 | `scale` | `[0.8, 1.2]` | Range. Small copies are more frequent than large ones. |
 | `sink` | 0 | How far copies sink into the ground, in metres at scale 1 |
 | `align` | 0.5 | 0 = upright, 1 = perpendicular to the slope |
@@ -162,6 +207,7 @@ Places models at random on the terrain. The same seed always gives the same resu
 | `wind` | false | |
 | `collide` | 0 | Collision radius at scale 1, 0 = none. The collider is an upright capsule. |
 | `rt` | true | Visible to rays. Turn it off for grass and small debris. |
+| `far` | 0 | The copies thin out up to this distance in metres, beyond it there are none. 0 = no limit |
 
 ```toml
 [[scatter]]
@@ -196,7 +242,7 @@ snow = 0.0
 |---|---|---|
 | `a` | rock | Base layer |
 | `b` | – | Second layer, where the mesh's alpha colour asks for it. On terrain: the ground under the snow, controlled by green. |
-| `c` | – | Terrain only: rock that appears by itself on steep slopes, with snow on its ledges |
+| `c` | – | On terrain: rock that appears by itself on steep slopes, with snow on its ledges. On anything else: fine structure that is added closer than 11 m, so that large scanned models stay sharp. |
 | `blend` | 3.0 | Sharpness of the edge between `a` and `b`. The edge follows the height of the textures. |
 | `emissive` | `[0, 0, 0]` | Emitted light, multiplied by the entity's `glow` |
 | `glow_mask` | 0 | 1 = glow only where the texture mask allows it, −1 = by the random value in the vertex colours |
@@ -204,6 +250,7 @@ snow = 0.0
 | `sparkle` | 0 | Ice crystals that flash from single angles |
 | `snow` | 1 | How readily snow stays, 0 or less = never |
 | `two_sided` | false | For thin sheets such as leaves and flags |
+| `cutout` | false | The alpha of the colour texture cuts out the shape, and light shines through: leaves, grass, ferns. `skald import` sets it. |
 | `cloth` | false | Soft sheen at grazing angles |
 | `grain` | false | Wood grain runs along each beam. Needs a direction in the UVs, which `art/maserung.py` computes. |
 | `wear` | automatic | 0–1: dirt in corners, water streaks, rubbed edges, stains |

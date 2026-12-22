@@ -88,9 +88,11 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `world.fire_power` | Power of the scene's `[fire]` |
 | `world.scene` | Name of the scene, read only |
 | `world:find(name)` | Entity or nil |
-| `world:all(tag)` | List of entities with this tag |
+| `world:all(what)` | List of entities with this tag or this model. Without argument: all of them |
 | `world:spawn{ … }` | Create an entity. Takes the same keys as [`[[entity]]`](scene-format.md#entity-a-thing). |
 | `world:ground(x, z)` | Terrain height |
+| `world:water(x, z)` | `{ y, depth, flow }`: water level, depth in metres and current as a vector. nil where there is no water |
+| `world:ripple(pos, size, power)` | Ring of waves on the water, `size` = radius of the impact in metres (0.3), `power` = 1 for a thrown stone. Characters, footsteps and bodies make their own |
 | `world:ray(from, dir, max)` | First hit as `{ pos, normal, dist, entity }` or nil. `entity` is nil for terrain. Characters are not hit. |
 | `world:load(scene)` | Load a scene immediately |
 | `world:quit()` | End the game |
@@ -111,7 +113,7 @@ Read and write:
 | `power` | Power of the entity's light |
 | `fire`, `fire_tint` | Power of its fire, and its tint as a vector |
 
-Read only: `id`, `alive`, `tags`, `forward`, `right`.
+Read only: `id`, `alive`, `model`, `tags`, `forward`, `right`.
 
 | Method | Effect |
 |---|---|

@@ -159,8 +159,11 @@ pub struct TlasInstance {
 }
 impl TlasInstance {
     /// `rows`: 3×4-Matrix zeilenweise.
-    pub fn new(rows: [f32; 12], id: u32, mask: u8, blas: u64) -> Self {
-        Self { xform: rows, id_mask: (id & 0xff_ffff) | (mask as u32) << 24, sbt_flags: vk::GeometryInstanceFlagsKHR::TRIANGLE_FACING_CULL_DISABLE.as_raw() << 24, blas }
+    ///
+    /// `solid`: ausgeschnittene Blätter gelten als voll, das spart dem Strahl das Nachsehen in der Textur
+    pub fn new(rows: [f32; 12], id: u32, mask: u8, blas: u64, solid: bool) -> Self {
+        let f = vk::GeometryInstanceFlagsKHR::TRIANGLE_FACING_CULL_DISABLE | if solid { vk::GeometryInstanceFlagsKHR::FORCE_OPAQUE } else { vk::GeometryInstanceFlagsKHR::empty() };
+        Self { xform: rows, id_mask: (id & 0xff_ffff) | (mask as u32) << 24, sbt_flags: f.as_raw() << 24, blas }
     }
 }
 

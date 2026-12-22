@@ -42,8 +42,9 @@ These are the passes in order. The names in the first column are the ones `skald
 | `recheck` | Rebuilds the depth pyramid, tests again what was hidden last frame, draws what became visible |
 | `light (rt)` | Traces sun shadow, one local light, one indirect ray and one reflection ray per pixel |
 | `denoise` | Denoises the lighting over time and space |
-| `fog` | Lights and integrates a 160 × 90 × 72 fog volume that reaches 70 m |
+| `fog` | Lights and integrates a 160 × 90 × 72 fog volume that reaches as far as `fog_far`, 70 m unless the scene says otherwise. Mist is added here. |
 | `composite` | Combines surfaces, light, fog, fire, stars and aurora |
+| `waves`, `water` | Only in scenes with water. Three wave fields by Fourier transform and the rings around whatever moves in it, then the surface with traced reflections, refraction, foam and light on the bed |
 | `particles` | Snowflakes and script-driven particles |
 | `upscale` | Temporal anti-aliasing and upscaling to the output resolution |
 | `post` | Depth of field, bloom, exposure, sharpening, tone curve, interface |
@@ -58,7 +59,7 @@ When a mesh is cooked, it is split into clusters of at most 64 vertices and 124 
 
 At runtime a cluster is drawn when its own error is below the allowed number of pixels and that of its replacement is not. Because group edges are locked and errors only grow towards coarser levels, neighbouring clusters always agree and the surface has no cracks. Detail therefore changes in small patches across a model instead of for the whole model at once, and there are no levels of detail to author.
 
-Leaves, needles and grass consist of many loose parts, which ordinary simplification would simply delete. For such meshes the cooker merges blades and keeps their total area, so a distant tree gets coarser but not thinner.
+Leaves whose shape a texture cuts out stay rectangles at every level: two become one larger one that keeps showing a leaf. Needles and grass made of geometry consist of many loose parts, which ordinary simplification would simply delete. For such meshes the cooker merges blades and keeps their total area, so a distant tree gets coarser but not thinner.
 
 ### Selection on the GPU
 

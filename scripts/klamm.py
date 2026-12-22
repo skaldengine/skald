@@ -1,5 +1,5 @@
 """Bereitet das Spiel `klamm` vor: Scans aus cache/scans werden Modelle, Texturen und Himmel in games/klamm.
-Aufruf: python scripts/fetch_scans.py && python scripts/klamm.py [modelle|texturen|himmel|gelaende] [Name ...]"""
+Aufruf: python scripts/fetch_scans.py && python scripts/klamm.py [modelle|texturen|himmel] [Name ...]"""
 import json, subprocess, sys
 from pathlib import Path
 import numpy as np

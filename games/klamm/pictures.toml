@@ -1,0 +1,36 @@
+# Fixed views: skald --game klamm compare checks them against pictures/, --accept takes over new ones.
+
+[[picture]]
+name = "fluss"
+scene = "klamm"
+at = 6
+limit = 2.0
+max_ms = 22
+
+[[picture]]
+name = "wanderer"
+scene = "klamm"
+at = 19
+limit = 2.0
+max_ms = 22
+
+[[picture]]
+name = "ufer"
+scene = "klamm"
+at = 24
+limit = 2.0
+max_ms = 22
+
+[[picture]]
+name = "drache"
+scene = "klamm"
+at = 32
+limit = 2.0
+max_ms = 22
+
+[[picture]]
+name = "tal"
+scene = "klamm"
+at = 37
+limit = 2.0
+max_ms = 22

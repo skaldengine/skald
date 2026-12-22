@@ -162,15 +162,21 @@ void shade_water(uint3 id: SV_DispatchThreadID) {
     bool hinten = dot(gn, v) < 0 && steep < .5; if (hinten) n = -n;
 
     // ---- Schaum: am Ufer, in Schnellen, auf brechenden Kämmen
-    float ufer = smoothstep(.22, .0, thick) * (.35 + min(sp, 2) * .4), schnell = smoothstep(.06, .45, steep) * 1.15 + smoothstep(1.2, 3.5, sp) * .35, kamm = saturate(-wv.fold * 1.4 - .55);
+    float ufer = smoothstep(.16, .0, thick) * (.10 + min(sp, 2) * .34) * smoothstep(.36, .62, vnoise(float3(xz * .55, 3 + t * .05))), schnell = smoothstep(.06, .45, steep + (vnoise(float3(xz * 1.1, 7 + t * .15)) - .5) * .5 * smoothstep(.02, .1, steep)) * 1.15 + smoothstep(1.2, 3.5, sp) * .35, kamm = saturate(-wv.fold * 1.4 - .55);
     float fm = saturate((ufer + schnell + kamm + saturate(ring * 1.5 - .25) + fl.w * 0) * w.foam); float schaum = 0;
     if (fm > .01) { float b = foam_pattern(xz * float2(1, 1), fl.xy, t); schaum = smoothstep(1 - fm, 1.25 - fm * .6, b + .12) * saturate(fm * 2.2); }
-    float fall = smoothstep(.42, .75, steep), dichte = 0;
+    float fall = smoothstep(.42, .75, steep), dichte = 0, streif = 1;
     if (fall > 0) {
+        // uv.y ist Laufzeit: Alle Muster wandern überall gleich schnell hindurch
+        float tempo = w.speed * 4.5;
         // Mehrere Schleier hintereinander, jeder fällt anders schnell
-        float rand = smoothstep(1.0, .72, abs(fl.w)), s0 = strands(suv, t, sp, 1), s1 = strands(suv * float2(1.3, 1) + 4, t, sp * .72, 5), s2 = strands(suv * float2(.8, 1) + 9, t, sp * 1.25, 9); float e = .03;
-        float gx = strands(suv + float2(e, 0), t, sp, 1) - s0; float3 quer = normalize(cross(gn, float3(0, 1, 0)) + 1e-4); n = normalize(n + quer * gx * 14);
-        dichte = saturate(1 - (1 - smoothstep(.40, .62, s0)) * (1 - .8 * smoothstep(.44, .64, s1)) * (1 - .7 * smoothstep(.46, .66, s2))) * rand; dichte = saturate(dichte * w.foam); schaum = lerp(schaum, dichte * (.55 + .45 * smoothstep(.35, .7, s0)), fall);
+        float zack = vnoise(float3(suv.x * 1.1 + 3, suv.y * .55 - t * tempo * .5, 2)) * .5 + vnoise(float3(suv.x * 4, suv.y * 1.6 - t * tempo * .8, 6)) * .25;
+        float rand = smoothstep(1.0, .80, abs(fl.w) + (zack - .30) * .75), s0 = strands(suv, t, tempo, 1), s1 = strands(suv * float2(1.3, 1) + 4, t, tempo * .72, 5), s2 = strands(suv * float2(.8, 1) + 9, t, tempo * 1.25, 9); float e = .03;
+        float gx = strands(suv + float2(e, 0), t, tempo, 1) - s0; float3 quer = normalize(cross(gn, float3(0, 1, 0)) + 1e-4); n = normalize(n + quer * gx * 14);
+        dichte = saturate(1 - (1 - smoothstep(.36, .66, s0)) * (1 - .75 * smoothstep(.40, .68, s1)) * (1 - .6 * smoothstep(.42, .70, s2))) * rand; dichte = saturate(dichte * w.foam);
+        // Fallende Pakete mit hellem Kopf, dazwischen dünne Schleier; feine Fäden geben Tiefe
+        float paket = vnoise(float3(suv.x * 1.9, suv.y * .75 - t * tempo * .95, 17)), fein = vnoise(float3(suv.x * 26 + paket * 3, suv.y * 1.1 - t * tempo * 1.1, 23)) * .6 + vnoise(float3(suv.x * 61, suv.y * 2.6 - t * tempo * 1.15, 29)) * .4;
+        streif = lerp(.34, 1.28, saturate(smoothstep(.25, .75, s0) * .55 + smoothstep(.3, .75, fein) * .40 + (paket - .5) * .55)); schaum = lerp(schaum, dichte * (.62 + .38 * smoothstep(.3, .7, paket)), fall);
     }
 
     // ---- Licht
@@ -207,7 +213,7 @@ void shade_water(uint3 id: SV_DispatchThreadID) {
     if (schaum > .003) {
         float wr = saturate(dot(n, f->sun_dir) * .55 + .45); float3 licht = sunc * (wr + .55 * pow(saturate(dot(d, f->sun_dir)), 3)) / PI + f->ambient * lerp(.75, 1, n.y * .5 + .5);
         Light l; float3 ld, e; float di; if (pick_light(f, p, n, s, l, ld, di, e, bl)) licht += e / PI * .8;
-        c = lerp(c, float3(.80, .86, .88) * licht, saturate(schaum) * lerp(.88, .96, fall));
+        c = lerp(c, lerp(float3(.80, .86, .88), float3(.86, .89, .90) * streif, fall) * licht, saturate(schaum) * lerp(.88, .96, fall));
     }
     // ---- Rand läuft weich aus
     if (steep < .4) { float rd = smoothstep(0, .035, thick); c = lerp(unten, c, rd); } else c = lerp(unten, c, saturate(dichte * 1.3 + .12) * fall + (1 - fall));

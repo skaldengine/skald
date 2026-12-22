@@ -100,7 +100,19 @@ A game folder with its own files is complete. `cache/` is never part of the repo
 
 ## Assets of the demo games
 
-The two demos, `winterwacht` and `weltenflug`, share their models, textures and sounds in `cache/art`. These files are too large for the repository. Without them the demos cannot start.
+The demo `klamm`, a gorge with a river and waterfalls, uses photoscanned rocks and plants, ground textures and a sky from [Poly Haven](https://polyhaven.com). They are in the public domain (CC0). Three scripts download them (1.9 GB into `cache/scans`) turn them into the game's files and build the terrain, path and sounds. They need Python 3.10 or newer with `numpy`, `scipy` and `pillow`:
+
+```sh
+cargo build --release
+python scripts/fetch_scans.py
+python scripts/klamm.py
+python art/klamm.py
+skald --game klamm play
+```
+
+The wanderer, his lantern, the ravens and the dragon come from `cache/art` like those of the other two demos, so run `scripts/assets.ps1` as well.
+
+The demos `winterwacht` and `weltenflug` share their models, textures and sounds in `cache/art`. These files are too large for the repository. Without them the demos cannot start.
 
 | Script | Produces |
 |---|---|

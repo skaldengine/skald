@@ -899,7 +899,9 @@ impl Renderer {
                     if i.flags & I_TERRAIN != 0 {
                         x.w_axis.y -= self.res.meshes[i.mesh as usize].info.rt_error;
                     }
-                    Some(TlasInstance::new(bytemuck::cast(rows(&x)), k as u32, 1, blas))
+                    // Durchbrochene Blätter prüft der Strahl nur in der Nähe genau
+                    let far = i.xform.w_axis.truncate().distance(c.pos) - self.res.meshes[i.mesh as usize].gpu.sphere[3] * inst[k].scale > 14.0;
+                    Some(TlasInstance::new(bytemuck::cast(rows(&x)), k as u32, 1, blas, far))
                 })
                 .collect();
             cmd.build_tlas(&self.tlas, &self.scratch, &tl);

@@ -4,7 +4,7 @@ Skald is a game engine for story-driven action games in which everything, from t
 
 [![Winter landscape from the demo game Weltenflug, rendered by Skald](docs/media/hero.jpg)](https://vibec-studios.github.io/skald/#trailer)
 
-*Weltenflug, one of the two demo games in this repository. The picture leads to the trailer. Trailer and pictures were rendered with `skald film`: the same engine and scene as in the game, at full resolution and finer detail. What the game looks like at 60 frames per second is shown under [Performance](#performance).*
+*Weltenflug, one of the three demo games in this repository. The picture leads to the trailer. Trailer and pictures were rendered with `skald film`: the same engine and scene as in the game, at full resolution and finer detail. What the game looks like at 60 frames per second is shown under [Performance](#performance).*
 
 [Trailer](https://vibec-studios.github.io/skald/#trailer) · [Website](https://vibec-studios.github.io/skald/) · [Documentation](https://vibec-studios.github.io/skald/docs/getting-started.html) · [Release 0.0.1](https://github.com/vibec-studios/skald/releases/tag/v0.0.1)
 
@@ -22,9 +22,13 @@ Skald is written from scratch in Rust on top of Vulkan, with shaders in Slang an
 
 **Winter.** Snow settles on whatever faces upwards, stays off sheltered places and keeps footprints. Fog is a lit volume. Fire is a volume that emits light.
 
+**Water and growth.** Rivers, lakes and waterfalls are described by a few points. The water reflects and refracts with traced rays, foams at stones and steps, carries loose bodies along and answers to every footstep. Plants spread over the ground and over rocks, logs and statues.
+
+![A wanderer in the gorge of Klamm](docs/media/gorge.jpg)
+
 **Characters.** An animation says where hands, feet and blade are at a few moments. The engine solves the limbs and adds walking, foot placement, breathing, balance, cloth and hit reactions.
 
-**Stories.** Cutscenes, dialogue, quests, a follow camera, sword combat, crowds and flying creatures come as modules for scripts. Two complete demos show how they are used: *Winterwacht*, a short story with a boss fight, and *Weltenflug*, a camera flight through a valley, a village and a castle.
+**Stories.** Cutscenes, dialogue, quests, a follow camera, sword combat, crowds and flying creatures come as modules for scripts. Three demos show how they are used: *Winterwacht*, a short story with a boss fight, *Weltenflug*, a camera flight through a valley, a village and a castle, and *Klamm*, a gorge with a river and waterfalls.
 
 ![The castle of Weltenflug on its rock](docs/media/castle.jpg)
 
@@ -40,6 +44,7 @@ Measured on an Intel Arc A750 (8 GB) with an i5-12600K under Windows 11, in a wi
 | Weltenflug, the whole flight | 1080p | 76 | 57 | 13.1 ms | 69 % |
 | Weltenflug, the whole flight | 1440p | 73 | 54 | 13.7 ms | 51 % |
 | Weltenflug, the whole flight | 2160p | 44 | 34 | 22.4 ms | 45 % |
+| Klamm, the whole flight | 1080p | 72 | 49 | 13.9 ms | 64 % |
 | Winterwacht, opening at the fire | 1080p | 64 | 56 | 15.5 ms | 62 % |
 | A game made with `skald new` | 1080p | 137 | 118 | 7.2 ms | 74 % |
 
@@ -69,13 +74,15 @@ target/release/skald --game mygame play
 
 `skald new` generates its models and textures, so nothing else has to be downloaded. `skald --game mygame import model.glb` brings in your own glTF models.
 
-The two demos need 3.2 GB of models, textures and sounds that are too large for Git. One script fetches them:
+The demos Winterwacht and Weltenflug need 3.2 GB of models, textures and sounds that are too large for Git. One script fetches them:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/assets.ps1
 target/release/skald play                       # Winterwacht
 target/release/skald --game weltenflug play     # Weltenflug
 ```
+
+The third demo, Klamm, is built from public-domain photoscans that [three scripts download and convert](docs/en/getting-started.md#assets-of-the-demo-games).
 
 To see the demos without building anything, download them ready to run from the [release](https://github.com/vibec-studios/skald/releases/tag/v0.0.1). Weltenflug comes in two parts, unpack both into the same folder.
 
@@ -120,7 +127,7 @@ Answers are JSON plus picture files. `skald mcp` offers the same commands as too
 |---|---|
 | `crates/` | The engine: `skald-gpu`, `skald-asset`, `skald-render`, `skald-core`, `skald-cli` |
 | `shaders/` | Slang shaders |
-| `games/` | The two demos as text files |
+| `games/` | The three demos as text files |
 | `art/` | Python scripts that generate the models, textures and sounds of the demos |
 | `docs/en/` | Documentation. `skald docs` prints and searches it. |
 | `site/`, `scripts/` | Website, setup and small tools |
@@ -129,10 +136,10 @@ Answers are JSON plus picture files. `skald mcp` offers the same commands as too
 
 Version 0.0.1 is the first public version. It has been tested on one computer, with an Intel Arc A750 under Windows 11. NVIDIA and AMD cards may work, because the engine uses no vendor-specific extensions, but nobody has tried. On Linux Skald builds and passes its automatic tests, but nobody has run it there with a graphics card. There is no fallback for cards without mesh shaders or ray tracing.
 
-Source comments and a few names in the file formats are German. File formats and script functions can change in any version. There is one terrain per game, no streaming, no transparency, no networking and no key rebinding. The full list is under [Known limitations](docs/en/limitations.md).
+Source comments and a few names in the file formats are German. File formats and script functions can change in any version. There is one terrain per game, no streaming, no glass, no networking and no key rebinding. The full list is under [Known limitations](docs/en/limitations.md).
 
 ## License
 
 <!-- LICENSE -->
-Skald is licensed under the [Apache License 2.0](LICENSE). This covers the engine, the demo games and the scripts in `art/` with the models, textures and sounds they generate. The website uses the fonts Grenze and Source Sans 3 under the SIL Open Font License.
+Skald is licensed under the [Apache License 2.0](LICENSE). This covers the engine, the demo games and the scripts in `art/` with the models, textures and sounds they generate. The scanned rocks, plants, ground textures and the sky of Klamm come from [Poly Haven](https://polyhaven.com) and are in the public domain (CC0). They are not part of the repository. The website uses the fonts Grenze and Source Sans 3 under the SIL Open Font License.
 <!-- /LICENSE -->

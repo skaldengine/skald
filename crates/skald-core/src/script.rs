@@ -161,6 +161,10 @@ impl UserData for Ent {
             w!(lua, w);
             Ok(w.get(t.0).is_some())
         });
+        f.add_field_method_get("model", |lua, t| {
+            w!(lua, w);
+            Ok(w.get(t.0).map(|e| e.model.clone()).unwrap_or_default())
+        });
         f.add_field_method_get("tags", |lua, t| {
             w!(lua, w);
             Ok(w.get(t.0).map(|e| e.tags.clone()).unwrap_or_default())
@@ -463,10 +467,10 @@ impl UserData for WorldU {
             };
             id.map_or(Ok(Value::Nil), |i| handle(lua, i))
         });
-        m.add_method("all", |lua, _, tag: String| {
+        m.add_method("all", |lua, _, tag: Option<String>| {
             let ids: Vec<u32> = {
                 w!(lua, w);
-                w.entities.iter().filter(|e| e.tags.contains(&tag)).map(|e| e.id).collect()
+                w.entities.iter().filter(|e| tag.as_ref().is_none_or(|t| e.tags.contains(t) || e.model == *t)).map(|e| e.id).collect()
             };
             ids.into_iter().map(|i| handle(lua, i)).collect::<R<Vec<_>>>()
         });
@@ -481,6 +485,25 @@ impl UserData for WorldU {
         m.add_method("ground", |lua, _, (x, z): (f32, f32)| {
             w!(lua, w);
             Ok(w.ground(x, z))
+        });
+        m.add_method("water", |lua, _, (x, z): (f32, f32)| {
+            let v = {
+                w!(lua, w);
+                w.water.at(x, z).map(|p| (p, w.ground(x, z)))
+            };
+            v.map(|(p, g)| {
+                let t = lua.create_table()?;
+                t.set("y", p.y)?;
+                t.set("depth", (p.y - g).max(0.0))?;
+                t.set("flow", V3(Vec3::new(p.x, 0.0, p.z)))?;
+                Ok::<_, mlua::Error>(t)
+            })
+            .transpose()
+        });
+        m.add_method("ripple", |lua, _, (at, size, power): (V3, Option<f32>, Option<f32>)| {
+            w!(lua, w);
+            w.drops.push([at.0.x, at.0.z, size.unwrap_or(0.3), -0.05 * power.unwrap_or(1.0)]);
+            Ok(())
         });
         m.add_method("ray", |lua, _, (from, dir, max): (V3, V3, f32)| {
             let (hit, h) = {

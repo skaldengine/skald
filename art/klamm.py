@@ -1,6 +1,6 @@
 """Die Klamm: Gelände, Steinpfad, Karstgipfel und die Szene selbst. Felsen und Pflanzen kommen aus scripts/klamm.py.
 -> games/klamm/models/{klamm,pfad,gipfel}.skraw, games/klamm/klamm.hgt, games/klamm/scenes/klamm.toml
-python art/klamm.py [hoehen] [boden] [pfad] [gipfel] [szene]"""
+python art/klamm.py [hoehen] [terrain] [pfad] [gipfel] [wiese] [klang] [szene]"""
 import numpy as np, os, sys, struct
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from skraw import Part, write
@@ -14,6 +14,8 @@ def fluss_x(z): return (5.2*np.sin((z+12)*.047)+1.6*np.sin(z*.13+1))*ss(-30, -8,
 def breite(z): return 7.6+1.5*np.sin(z*.09+2)+1.1*np.sin(z*.21)
 def spiegel(z): return -.62*ss(-20.5, -16.5, z)-.5*ss(3, 7, z)-.62*ss(31, 36, z)-.5*ss(64, 70, z)-.006*np.clip(z+20, 0, 200)
 def pfad_x(z): return fluss_x(z)-breite(z)/2-3.6-.9*np.sin(z*.11+.6)
+# Karstnadeln: x, z, Radius, Höhe über dem Hochwald
+TUERME = [(-66, -205, 24, 92), (30, -262, 28, 150), (4, -372, 36, 215), (104, -214, 22, 88), (-150, -262, 32, 130), (150, -345, 38, 175), (78, -430, 40, 215), (-120, -440, 42, 205), (-215, -120, 30, 100), (215, -140, 32, 118), (240, -300, 40, 160), (-255, -290, 40, 170), (-230, 60, 34, 110), (235, 60, 30, 105), (46, 250, 28, 128), (-38, 330, 36, 176), (112, 380, 36, 165), (-120, 270, 30, 120)]
 def abstand(x, z):
     """Entfernung zur Wand (negativ = im Tal) und zum Fluss"""
     d = x-fluss_x(z); w = np.where(d < 0, 13.5+2.5*np.sin(z*.07+1), 9.5+2.*np.sin(z*.083+3)); rand = np.where(z > POOL[1], np.abs(d)-w, 99)
@@ -42,7 +44,7 @@ def kachel(x0, z0, size, step, skirt=.6):
     w = 3.; g = np.arange(-w, size+w+.1, .25); gx, gz = np.meshgrid(x0+g, z0+g, indexing='ij'); weit = map_coordinates(gaussian_filter(felder(gx, gz)[0], 4, mode='nearest'), [(X-x0+w)/.25, (Z-z0+w)/.25], order=1); hell = np.clip(1+(Y-weit)*.9, .4, 1)
     p = np.stack([X, Y, Z], -1).reshape(-1, 3); c = np.stack([hell, so, mo, 0*so], -1).reshape(-1, 4); i = np.arange(n*n).reshape(n, n); q = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
     t = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); ring = np.concatenate([i[:-1, 0], i[-1, :-1], i[:0:-1, -1], i[0, :0:-1]]); m = len(ring); s = p[ring]-[0, skirt, 0]; k = np.arange(m); k2 = (k+1) % m; o = n*n
-    t = np.concatenate([t, np.stack([ring[k], ring[k2], o+k2], 1), np.stack([ring[k], o+k2, o+k], 1)]); return Part('boden', np.vstack([p, s]), np.vstack([N, N[ring]]), t, None, np.vstack([c, c[ring]]))
+    t = np.concatenate([t, np.stack([ring[k], ring[k2], o+k2], 1), np.stack([ring[k], o+k2, o+k], 1)]); return Part('terrain', np.vstack([p, s]), np.vstack([N, N[ring]]), t, None, np.vstack([c, c[ring]]))
 def boden():
     from concurrent.futures import ProcessPoolExecutor
     S = 10; J = []
@@ -52,7 +54,7 @@ def boden():
     with ProcessPoolExecutor(4) as ex: V = list(ex.map(kachel, *zip(*J), chunksize=6))
     write(SPIEL+'models/klamm.skraw', V); print('Boden', sum(len(v.tris) for v in V), flush=True)
 def hoehen():
-    a = np.arange(-120, 120.01, .25); X, Z = np.meshgrid(a, a, indexing='ij'); Y = felder(X, Z)[0].astype('<f4'); open(SPIEL+'klamm.hgt', 'wb').write(struct.pack('<4sIff', b'SKHF', len(a), -120., .25)+Y.tobytes()); print('Höhen', Y.shape, Y.min(), Y.max(), flush=True)
+    a = np.arange(-120, 120.01, .25); X, Z = np.meshgrid(a, a, indexing='ij'); Y = (felder(X, Z)[0]+.045*ss(1.9, 1.5, np.abs(X-pfad_x(Z)))*ss(-24, -22, Z)*ss(75, 73, Z)).astype('<f4'); open(SPIEL+'klamm.hgt', 'wb').write(struct.pack('<4sIff', b'SKHF', len(a), -120., .25)+Y.tobytes()); print('Höhen', Y.shape, Y.min(), Y.max(), flush=True)
 def boden_y(x, z): return felder(np.asarray(x, float), np.asarray(z, float))[0]
 def pfad():
     """Alte Steinplatten: unregelmäßige Vielecke, gekippt, abgetreten, manche fehlen"""
@@ -84,13 +86,35 @@ def pfad():
         if N[-1, 1] < 0: T = T[:, ::-1]; N = -N
         C = np.column_stack([np.where(ob, 1, .55), np.zeros(len(X)), np.full(len(X), r.random()), np.zeros(len(X))]); teile.append(Part('platte', X, N, T, None, C))
     write(SPIEL+'models/pfad.skraw', teile); print('Platten', len(teile), flush=True)
+def lade(name):
+    """Liest ein Modell aus games/klamm/models"""
+    import json; f = open(SPIEL+f'models/{name}.skraw', 'rb'); f.read(4); k, = struct.unpack('<I', f.read(4)); h = json.loads(f.read(k)); v, t = h['verts'], h['tris']; g = lambda d, n, c: np.frombuffer(f.read(n*c*np.dtype(d).itemsize), d).reshape(n, c)
+    P, N, U, C, T = g('<f4', v, 3), g('<f4', v, 3), g('<f4', v, 2), g('u1', v, 4)/255., g('<u4', t, 3); M = np.frombuffer(f.read(t*4), '<u4'); return P, N, U, C, T, M, h['materials']
+def wiese():
+    """Büschel zu Flecken von gut einem Meter zusammenfassen: dichter Bewuchs mit wenigen Dingen in der Szene"""
+    r = np.random.default_rng(3); G1 = ['mid_a', 'mid_b', 'mid_c', 'small_a', 'small_b', 'tall_a', 'tall_b', 'tall_c', 'large_a', 'tiny_a']; alle = {}
+    def fleck(name, n, wahl, radius, gr):
+        teile = []
+        for k in range(n):
+            m = wahl[r.integers(len(wahl))]; alle.setdefault(m, lade(m)); P, N, U, C, T, M, mats = alle[m]; a = r.uniform(0, 2*np.pi); q = radius*np.sqrt(r.random()); w = r.uniform(0, 2*np.pi); s = r.uniform(*gr)*(1.12-.35*q/radius); c, d = np.cos(a), np.sin(a); R = np.array([[c, 0, d], [0, 1, 0], [-d, 0, c]])
+            X = P@R.T*s+[q*np.cos(w), -.012, q*np.sin(w)]; Cc = C.copy(); Cc[:, 2] = r.random(); Cc[:, 0] *= .55+.45*np.clip(X[:, 1]/.12, 0, 1)
+            for j, mat in enumerate(mats): teile.append(Part(mat, X, N@R.T, T[M == j], U, Cc))
+        # je Material zusammenlegen
+        raus = []
+        for mat in dict.fromkeys(p.mat for p in teile):
+            V = [p for p in teile if p.mat == mat]; o = np.cumsum([0]+[len(p.pos) for p in V]); raus.append(Part(mat, np.vstack([p.pos for p in V]), np.vstack([p.nrm for p in V]), np.vstack([p.tris+a for p, a in zip(V, o)]), np.vstack([p.uv for p in V]), np.vstack([p.col for p in V])))
+        write(SPIEL+f'models/{name}.skraw', raus)
+    g1 = [f'grass_medium_01_{a}' for a in G1]; g2 = [f'grass_medium_02_{a}' for a in 'abcde']; kr = ['weed_plant_02_a', 'weed_plant_02_b', 'weed_plant_02_c', 'celandine_01_a', 'celandine_01_b', 'celandine_01_e', 'dandelion_01_d', 'shrub_sorrel_01_a', 'shrub_sorrel_01_d', 'shrub_sorrel_01_e']
+    for i in range(3): fleck(f'wiese{i}', 34, g1+g1+g2+kr[:3], .62, (1.1, 1.9))
+    for i in range(2): fleck(f'hoch{i}', 30, g2+[f'grass_medium_01_{a}' for a in ('tall_a', 'tall_b', 'tall_c', 'mid_a')], .55, (1.6, 2.7))
+    for i in range(2): fleck(f'kraut{i}', 30, kr+g1[3:5]+['grass_medium_01_tiny_a', 'grass_medium_01_tiny_b'], .55, (1.1, 2.0))
 def gipfel():
     """Karstnadeln im Dunst hinter der Klamm"""
     r = np.random.default_rng(11); R = 100*np.exp(np.linspace(0, np.log(16), 520)); th = np.linspace(0, 2*np.pi, 2400, endpoint=False); RR, T = np.meshgrid(R, th, indexing='ij'); X, Z = RR*np.cos(T), RR*np.sin(T)
     K = []
     for _ in range(190):
         a, q = r.uniform(0, 2*np.pi), 170*np.exp(r.uniform(0, 1.9)); K.append((q*np.cos(a), q*np.sin(a), r.uniform(18, 46)*(q/260)**.55, r.uniform(75, 190)*(q/300)**.5))
-    K += [(-62, -235, 26, 128), (48, -300, 34, 185), (-8, -420, 46, 240), (118, -250, 24, 118), (-150, -330, 40, 190), (160, -420, 44, 230)]
+    K = [k for k in K if np.hypot(k[0], k[1]) > 520]+[(a, b, c*.92, d*.97) for a, b, c, d in TUERME]
     def h(x, z):
         wx, wz = x+13*fbm(x*.013, z*.013, 4), z+13*fbm(x*.013+7, z*.013, 4); y = 18+14*fbm(x*.008, z*.008, 5)+ss(100, 125, np.hypot(x, z))*0
         for kx, kz, b, o in K:
@@ -101,8 +125,20 @@ def gipfel():
     Y = h(X, Z); e = np.maximum(RR*.0028, .35); nx = -(h(X+e, Z)-h(X-e, Z))/(2*e); nz = -(h(X, Z+e)-h(X, Z-e))/(2*e); n, m = X.shape; i = np.arange(n*m).reshape(n, m); a, b, c, d = i[:-1], np.roll(i, -1, 1)[:-1], np.roll(i, -1, 1)[1:], i[1:]
     t = np.concatenate([np.stack([a, b, c], -1).reshape(-1, 3), np.stack([a, c, d], -1).reshape(-1, 3)]); p = np.stack([X, Y, Z], -1).reshape(-1, 3); fn = np.cross(p[t[0, 1]]-p[t[0, 0]], p[t[0, 2]]-p[t[0, 0]]); t = t if fn[1] > 0 else t[:, ::-1]
     ny = 1/np.sqrt(1+nx**2+nz**2); gruen = ss(.34, .66, ny+.30*fbm(X*.05, Z*.05, 5)); ao = np.clip(.8+(Y-gaussian_filter(Y, (4, 6), mode=('nearest', 'wrap')))/RR*7, .4, 1); write(SPIEL+'models/gipfel.skraw', [Part('gipfel', p, np.stack([nx, np.ones_like(nx), nz], -1).reshape(-1, 3), t, None, np.stack([ao, 0*ao, .5+.5*fbm(X*.02, Z*.02, 3), gruen], -1).reshape(-1, 4))]); print('Gipfel', len(t), flush=True)
+def klang():
+    """Bach und Wasserfall als nahtlose Schleifen: gefiltertes Rauschen, darüber viele kleine Tropfentöne"""
+    from scipy.io import wavfile; r = np.random.default_rng(5); sr = 44100; os.makedirs(SPIEL+'sounds', exist_ok=True)
+    def rausch(n, kurve): s = np.fft.rfft(r.normal(size=n)); f = np.fft.rfftfreq(n, 1/sr); return (lambda x: x/np.abs(x).max())(np.fft.irfft(s*kurve(np.maximum(f, 1)), n))
+    def huelle(n, k, tief): return 1-tief+tief*(lambda x: (x-x.min())/np.ptp(x))(np.fft.irfft(np.where(np.arange(n//2+1) < k, 1, 0)*np.exp(2j*np.pi*r.random(n//2+1)), n))
+    def tropfen(n, zahl, f0, f1, d0, d1):
+        y = np.zeros(n)
+        for _ in range(zahl): d = int(sr*r.uniform(d0, d1)); t = np.arange(d)/sr; f = np.exp(r.uniform(np.log(f0), np.log(f1))); y[(r.integers(n)+np.arange(d)) % n] += np.sin(2*np.pi*(f*t+f*r.uniform(1, 5)*t*t))*np.exp(-t*r.uniform(35, 90))*np.minimum(t*900, 1)*r.random()**2
+        return y/np.abs(y).max()
+    n = sr*12
+    for name, spur in (('bach', lambda: rausch(n, lambda f: f**-.35*np.exp(-(np.log(f/900)/1.1)**2))*.32*huelle(n, 40, .5)+tropfen(n, 5200, 380, 2600, .02, .07)*.55), ('fall', lambda: rausch(n, lambda f: f**-.55*(f > 45)*np.exp(-(f/7500)**2))*.75*huelle(n, 60, .25)+rausch(n, lambda f: np.exp(-(np.log(f/3200)/.8)**2))*.22*huelle(n, 220, .6))):
+        y = np.stack([spur(), spur()], 1); y = .8*y/np.abs(y).max(); wavfile.write(SPIEL+f'sounds/{name}.wav', sr, (y*32767).astype('<i2'))
 if __name__ == '__main__':
-    A = sys.argv[1:] or ['hoehen', 'boden', 'pfad', 'gipfel', 'szene']
+    A = sys.argv[1:] or ['hoehen', 'boden', 'pfad', 'gipfel', 'wiese', 'klang', 'szene']
     if 'szene' in A:
         A.remove('szene'); import klamm_szene; klamm_szene.szene()
     for a in A: globals()[a]()

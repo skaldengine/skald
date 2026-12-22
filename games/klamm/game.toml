@@ -1,4 +1,4 @@
 title = "Klamm"
 start = "klamm"
-
 height = "klamm.hgt"
+preload = ["handlaterne", "rabe"]

@@ -645,7 +645,7 @@ mod tests {
         let d = std::env::temp_dir().join(format!("skald_new_{}", std::process::id()));
         models(&d).unwrap();
         for f in std::fs::read_dir(&d).unwrap().flatten() {
-            let m = RawMesh::load(&f.path()).unwrap().cook().unwrap();
+            let m = RawMesh::load(&f.path()).unwrap().cook(&[]).unwrap();
             if f.file_name() == "wanderer.skraw" {
                 skald_core::anim::Rig::new(&m.info.bones).unwrap();
             }

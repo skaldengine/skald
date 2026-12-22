@@ -101,10 +101,13 @@ impl WaterDesc {
                 if flat.length() > 0.02 {
                     dir = flat.normalize();
                 }
+                let steep = (-d.y / d.length().max(1e-4)).clamp(0.0, 1.0);
                 if i > 0 {
-                    along += line[i].truncate().distance(line[i - 1].truncate());
+                    // Laufzeit statt Länge: Muster, die gleichmäßig durch diese Koordinate wandern, fließen überall
+                    // so schnell wie das Wasser und verzerren sich nie
+                    along += line[i].truncate().distance(line[i - 1].truncate()) / (1.0 + steep * 3.5) * 4.5;
                 }
-                Run { p: line[i].truncate(), w: line[i].w, dir, steep: (-d.y / d.length().max(1e-4)).clamp(0.0, 1.0), along }
+                Run { p: line[i].truncate(), w: line[i].w, dir, steep, along }
             })
             .collect()
     }

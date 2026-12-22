@@ -295,14 +295,14 @@ Surf mix_surf(Surf a, Surf b, float t) {
 float height_blend(float ha, float hb, float t, float sharp) { return saturate((t * 2 - 1 + (hb - ha) * (1 - abs(t * 2 - 1))) * sharp * .5 + .5); }
 
 /// Moos sitzt in Fugen und auf Absätzen, Flechten als Krusten auf offenen Flächen
-void grow(inout Surf s, float3 p, float ao, float amount, float dist) {
+void grow(inout Surf s, float3 p, float ao, float amount, float dist, float braun) {
     float big = fbm3(p * .55 + 3, 3), mid = fbm3(p * 5.5 + 9, 3);
     float k = (big - .52) * 3.4 + (1 - ao) * 1.0 + (1 - s.ao) * .6 + (s.n.y - .1) * .55 + (mid - .5) * 1.5 + (amount - .5) * 1.5 - .15;
     k = height_blend(s.height, .55, saturate(k), 5);
     if (k > .01) {
         float fine = dist < 14 ? vnoise(p * 62) : .5;
         float3 c = lerp(float3(.020, .027, .009), float3(.082, .088, .028), saturate(fine * .55 + mid * .75 - .15));
-        c = lerp(c, float3(.120, .078, .030), smoothstep(.55, .75, vnoise(p * 1.7 + 31)) * .75); // im Winter teils braun
+        c = lerp(c, float3(.120, .078, .030), smoothstep(.55, .75, vnoise(p * 1.7 + 31)) * braun); // im Winter teils braun
         s.base = lerp(s.base, c, k * .92); s.rough = lerp(s.rough, .95, k); s.metal *= 1 - k; s.ao *= lerp(1, .55 + .45 * fine, k);
         if (dist < 14) s.n = normalize(s.n + (float3(vnoise(p * 40), vnoise(p * 40 + 7), vnoise(p * 40 + 13)) - .5) * 1.3 * k);
     }
@@ -390,6 +390,15 @@ GOut fs(VOut v, bool front: SV_IsFrontFace) {
             s = mix_surf(s, q, k); sss *= 1 - k; sparkle *= 1 - k;
             if (v.color.a > 0) { float gl = q.mask * k * v.color.a * (.55 + .45 * sin(f->time * 1.7 + vnoise(float3(p * 9, f->time * .5)) * 9)); emissive += float3(9, 1.9, .16) * gl * i->glow; }
         }
+        if (!schnee && v.color.b > .02) {
+            // Moosteppich: wächst zuerst in den Mulden der Textur
+            float mid = fbm3(v.world * 4.3 + 11, 3), k = height_blend(s.height, .52, saturate(v.color.b * 1.15 + (mid - .5) * .8), 4) * m.moss * (1 - smoothstep(.2, .7, v.color.g));
+            if (k > .01) {
+                float fine = dist < 16 ? vnoise(v.world * 58) * .6 + vnoise(v.world * 131) * .4 : .5; float3 c = lerp(float3(.026, .040, .010), float3(.105, .135, .032), saturate(fine * .8 + mid * .7 - .25));
+                s.base = lerp(s.base, c, k * .94); s.rough = lerp(s.rough, .95, k); s.ao *= lerp(1, .5 + .5 * fine, k); sss = max(sss, .35 * k); s.height += k * (fine - .3) * .3;
+                if (dist < 16) s.n.xy += (float2(vnoise(v.world * 41), vnoise(v.world * 41 + 7)) - .5) * 1.5 * k;
+            }
+        }
         s.n = normalize(s.n);
         // Ebene xz: Tangente x, Bitangente z
         float3 tx = normalize(float3(1, 0, 0) - n * n.x), bz = cross(tx, n);
@@ -400,7 +409,7 @@ GOut fs(VOut v, bool front: SV_IsFrontFace) {
             Surf q = biplanar(m.c, v.world, n, dpx * bias, dpy * bias);
             // Dunkle Wasserbahnen und Bewuchs
             float bahn = smoothstep(.52, .70, fbm3(v.world * float3(.9, .07, .9), 3)); q.base *= lerp(1, .52, bahn * .8); q.rough = lerp(q.rough, .5, bahn * .5);
-            if (m.moss > 0 && dist < 160) grow(q, v.world, v.color.r, m.moss, dist);
+            if (m.moss > 0 && dist < 160) grow(q, v.world, v.color.r, m.moss, dist, schnee ? .75 : .12);
             float ledge = smoothstep(.62, .80, q.n.y + (q.height - .5) * -.3);
             float k = height_blend(s.height, q.height, steep, 3) * (1 - ledge * .92);
             s = mix_surf(s, q, k); sss *= 1 - k; sparkle *= 1 - k;
@@ -428,12 +437,18 @@ GOut fs(VOut v, bool front: SV_IsFrontFace) {
             if ((m.flags & M_CUT) != 0) {
                 // In der Ferne franst der Rand zufällig aus, die Kantenglättung macht daraus weiche Kronen
                 float fern = saturate(dist / 30); float z = frac(52.9829189 * frac(dot(v.pos.xy + 5.588238 * (f->number % 8), float2(.06711056, .00583715))));
-                if (s.height < lerp(.5, lerp(.25, .75, z), fern)) weg = true;
+                if (s.height < lerp(.5, lerp(.12, .42, z), fern)) weg = true;
                 s.height = .5; special = LEAF * 4;
             }
             s.n = normalize(t * s.n.x + b * s.n.y + n * s.n.z);
         } else {
             s = project(m.a, m.flags, v, i, n, t, b, lpx, lpy, dist);
+        }
+        if (m.c.tile > 0 && dist < 11) {
+            // Gescannte Flächen werden aus der Nähe unscharf: darüber liegt dann eine zweite, feine Struktur
+            float k = smoothstep(11, 2.5, dist); Layer l = m.c; float3 p = i->skinned != nullptr ? v.local : v.world, r = i->skinned != nullptr ? normalize(v.rest) : n;
+            Surf q = biplanar(l, p, r, i->skinned != nullptr ? lpx : dpx * bias, i->skinned != nullptr ? lpy : dpy * bias); if (i->skinned == nullptr) s.n = normalize(s.n + (q.n - n) * k);
+            s.base *= lerp(float3(1), clamp(q.base * 2.2 + .25, .5, 1.5) * (.55 + .9 * q.height), k * .75); s.ao *= lerp(1, q.ao, k * .8); s.height = lerp(s.height, q.height, k * .5); s.rough = saturate(s.rough + (q.rough - .7) * .4 * k);
         }
         float schroff = 0;
         if ((m.flags & M_MOUNTAIN) != 0 && dist < 900) {
@@ -444,7 +459,7 @@ GOut fs(VOut v, bool front: SV_IsFrontFace) {
             s.height = lerp(s.height, saturate(s.height * .45 + q.height * .55), nah);
             float z = fbm3(v.local * .045 + 7, 4), y = fbm3(v.local * float3(.21, .09, .21), 3);
             schroff = nah * (smoothstep(.50, .68, z) * .55 + smoothstep(.55, .70, y) * .35 + (q.height - .5) * .55);
-            if (dist < 420) grow(s, v.world, .8, .35, dist);
+            if (dist < 420) grow(s, v.world, .8, .35, dist, .75);
         }
         if ((m.flags & M_LAYER_B) != 0 && v.color.a > .004) {
             Surf q;
@@ -471,7 +486,7 @@ GOut fs(VOut v, bool front: SV_IsFrontFace) {
             s.base *= lerp(float3(1), float3(.42, .37, .32), dirt * .85); s.base *= lerp(1, .58, run * .8); s.base = lerp(s.base, s.base * 1.45 + .012, edge * .7);
             s.rough = saturate(s.rough + dirt * .16 - run * .30 - edge * .08 + (w2 - .5) * .22 * m.wear);
         }
-        if (m.moss > 0 && dist < 160) grow(s, v.world, v.color.r, m.moss, dist);
+        if (m.moss > 0 && dist < 160) grow(s, v.world, v.color.r, m.moss, dist, i->snow > .05 ? .75 : .12);
         s.ao *= v.color.r;
         s.base *= lerp(.82, 1.18, v.color.b) * lerp(float3(1), i->tint.rgb, i->tint.a) * lerp(.92, 1.08, i->variation);
         if ((m.flags & M_RUNES) != 0) {

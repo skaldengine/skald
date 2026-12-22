@@ -53,6 +53,12 @@ pub struct Assets {
     surfaces: Mutex<HashMap<String, (String, Arc<Vec<[Vec3; 3]>>)>>,
 }
 
+/// Welche Materialien des Spiels schneidet ihre Textur aus?
+fn cutouts(game: &Path) -> Vec<String> {
+    let t: toml::Table = std::fs::read_to_string(game.join("materials.toml")).ok().and_then(|s| s.parse().ok()).unwrap_or_default();
+    t.iter().filter(|(_, m)| m.get("cutout").and_then(|c| c.as_bool()) == Some(true)).map(|(n, _)| n.clone()).collect()
+}
+
 /// Macht aus Rohdateien fertige Engine-Dateien. Merkt sich, was schon aktuell ist.
 #[derive(Clone)]
 pub struct Cooker {
@@ -147,13 +153,18 @@ impl Cooker {
             anyhow::ensure!(out.exists(), "Model '{name}' does not exist. Expected: {}", raw.display());
             return Mesh::load(&out).with_context(|| format!("model '{name}'"));
         };
-        let key = format!("{}-{st}", skald_asset::MESH_VERSION);
+        let mut key = format!("{}-{st}", skald_asset::MESH_VERSION);
+        let all = cutouts(&self.game);
+        let cut: Vec<String> = RawMesh::materials(&raw).unwrap_or_default().into_iter().filter(|m| all.contains(m)).collect();
+        if !cut.is_empty() {
+            key += &format!("-{}", cut.join(","));
+        }
         if self.fresh(&out, &key) {
             return Mesh::load(&out);
         }
         let t = Instant::now();
         std::fs::create_dir_all(out.parent().unwrap())?;
-        let m = RawMesh::load(&raw)?.cook().with_context(|| format!("model '{name}'"))?;
+        let m = RawMesh::load(&raw)?.cook(&cut).with_context(|| format!("model '{name}'"))?;
         m.save(&out)?;
         self.done(&out, &key)?;
         log::info!("Model {name}: {} triangles, {} clusters, ray tracing {} (±{:.1} mm), {:.1} s", m.info.source_tris, m.clusters.len(), m.rt_indices.len() / 3, m.info.rt_error * 1000.0, t.elapsed().as_secs_f32());

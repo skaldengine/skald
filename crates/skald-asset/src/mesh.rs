@@ -16,7 +16,7 @@ use std::{
 const MAX_V: usize = 64;
 const MAX_T: usize = 124;
 /// Bei Formatänderung erhöhen, dann wird alles neu verarbeitet.
-pub const MESH_VERSION: u32 = 18;
+pub const MESH_VERSION: u32 = 24;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, Default, PartialEq, Debug)]
@@ -74,6 +74,9 @@ pub struct MeshInfo {
     pub bones: Vec<Bone>,
     pub source_tris: usize,
     pub rt_error: f32,
+    /// Hat ausgeschnittene Blätter
+    #[serde(default)]
+    pub cards: bool,
     /// Ab diesem Dreieck beginnt das grobe Raytracing-Netz für ferne Figuren, 0 = keins
     pub rt_far: u32,
     /// Figuren: (Fehler, Eckenzahl). Wer höchstens so genau gezeichnet wird, braucht nur die ersten Ecken.
@@ -268,7 +271,17 @@ impl RawMesh {
         }
     }
 
-    pub fn cook(mut self) -> Result<Mesh> {
+    /// Materialnamen aus dem Kopf der Datei, ohne sie ganz zu lesen
+    pub fn materials(path: &Path) -> Result<Vec<String>> {
+        let mut f = std::fs::File::open(path)?;
+        let mut n = [0; 8];
+        f.read_exact(&mut n)?;
+        let mut h = vec![0; u32::from_le_bytes(n[4..].try_into()?) as usize];
+        f.read_exact(&mut h)?;
+        Ok(serde_json::from_slice::<RawHead>(&h)?.materials)
+    }
+    /// `cut`: Materialien, deren Umriss die Textur ausschneidet. Ihre Blätter bleiben auch in der Ferne Karten.
+    pub fn cook(mut self, cut: &[String]) -> Result<Mesh> {
         self.clean();
         if self.indices.is_empty() {
             bail!("the mesh contains no triangles");
@@ -336,8 +349,12 @@ impl RawMesh {
                 hierarchy(&idx, m, &adapter, &attrs, &weight, &pos_id, &fixed, &mut out)?;
             }
         }
+        // Kleine Felsen und Dinge behalten im Strahlennetz ihre Form, sonst liegt der Schatten auf der eigenen Oberfläche
+        let floor = if loose.is_empty() { 14_000 } else { 2_000 };
         for (parts, m) in loose {
-            foliage(parts, m, &mut out);
+            let cards = cut.contains(&self.materials[m as usize]);
+            out.info.cards |= cards;
+            foliage(parts, m, cards, &mut out);
         }
 
         prune(&mut out, 1.5e-4);
@@ -345,7 +362,7 @@ impl RawMesh {
         // Raytracing-Netz: ein Schnitt durch die Hierarchie mit begrenzter Dreieckszahl.
         let total = self.indices.len() / 3;
         // Gelände trägt weiche Streifschatten, dort fällt ein grobes Netz sofort auf.
-        let target = if radius > 9.0 && !out.skin.is_empty() { 180_000 } else if radius > 150.0 { (total / 2).clamp(2_000, 1_600_000) } else if radius > 9.0 { (total / 2).clamp(2_000, 900_000) } else { (total / 4).clamp(2_000, if out.skin.is_empty() { 160_000 } else { 60_000 }) };
+        let target = if radius > 9.0 && !out.skin.is_empty() { 180_000 } else if radius > 150.0 { (total / 2).clamp(2_000, 1_600_000) } else if radius > 9.0 { (total / 2).clamp(2_000, 900_000) } else { (total / 4).clamp(floor, if out.skin.is_empty() { 160_000 } else { 60_000 }) };
         let mut errs: Vec<f32> = out.clusters.iter().map(|c| c.lod_error).collect();
         errs.sort_by(f32::total_cmp);
         errs.dedup();
@@ -357,7 +374,7 @@ impl RawMesh {
             rt_mesh(&mut out, &errs, if radius > 9.0 { 24_000 } else { 3_500 });
         }
         let need = if out.skin.is_empty() { vec![] } else { sort_by_need(&mut out, far as usize) };
-        out.info = MeshInfo { version: MESH_VERSION, materials: self.materials, center, radius, min: lo, max: hi, bones: self.bones, source_tris: total, rt_error: cut, rt_far: far, need, lens: [0; 7] };
+        out.info = MeshInfo { version: MESH_VERSION, materials: self.materials, center, radius, min: lo, max: hi, bones: self.bones, source_tris: total, rt_error: cut, rt_far: far, need, lens: [0; 7], cards: out.info.cards };
         Ok(out)
     }
 }
@@ -486,9 +503,13 @@ struct Blade {
     normal: Vec3,
     ends: [u32; 2],
     color: [[f32; 4]; 2],
+    /// Mitte des Halms in der Textur. Ausgeschnittene Blätter sind dort sicher nicht durchsichtig
+    uv: Option<Vec2>,
+    /// Blattkarte mit eigenem Texturausschnitt: bleibt ein Viereck, dessen Umriss die Textur ausschneidet
+    card: Option<[Vec2; 4]>,
 }
 
-fn blade(part: &[u32], verts: &[Vertex]) -> Blade {
+fn blade(part: &[u32], verts: &[Vertex], cards: bool) -> Blade {
     let p = |i: u32| Vec3::from(verts[i as usize].pos);
     let far = |o: Vec3| part.iter().copied().max_by(|a, b| p(*a).distance_squared(o).total_cmp(&p(*b).distance_squared(o))).unwrap();
     let mid = part.iter().map(|i| p(*i)).sum::<Vec3>() / part.len() as f32;
@@ -512,6 +533,9 @@ fn blade(part: &[u32], verts: &[Vertex]) -> Blade {
     }
     let (r, e) = if spread[0] >= spread[1] { (a, b) } else { (b, a) };
     let col = |i: u32| verts[i as usize].color.map(|c| c as f32);
+    if cards && let Some(c) = card(part, verts, p(a), axis, len, wide, (r, e), n) {
+        return c;
+    }
     Blade {
         root: p(r),
         tip: p(e),
@@ -524,7 +548,65 @@ fn blade(part: &[u32], verts: &[Vertex]) -> Blade {
         normal: n.normalize_or(Vec3::Y),
         ends: [r, e],
         color: [col(r), col(e)],
+        uv: cards.then(|| part.iter().map(|i| Vec2::from(verts[*i as usize].uv)).sum::<Vec2>() / part.len() as f32),
+        card: None,
     }
+}
+
+/// Blätter und Halme mit Textur: ein Viereck um den ganzen Teil, die UV folgen der Fläche als lineare Abbildung.
+#[allow(clippy::too_many_arguments)]
+fn card(part: &[u32], verts: &[Vertex], a: Vec3, axis: Vec3, len: f32, wide: Vec3, (root, tip): (u32, u32), n: Vec3) -> Option<Blade> {
+    let side = wide.try_normalize()?;
+    let uv = |i: u32| Vec2::from(verts[i as usize].uv);
+    let used: f32 = part.chunks_exact(3).map(|t| (uv(t[1]) - uv(t[0])).perp_dot(uv(t[2]) - uv(t[0])).abs()).sum();
+    if used < 1e-7 {
+        return None;
+    }
+    let (mut lo, mut hi, mut flat) = (Vec2::MAX, Vec2::MIN, 0.0f32);
+    let up = axis.cross(side);
+    // Kleinste Quadrate: uv = c + s * längs + q * quer
+    let (mut m, mut r) = (glam::Mat3::ZERO, [Vec3::ZERO; 2]);
+    for i in part {
+        let d = Vec3::from(verts[*i as usize].pos) - a;
+        let c = Vec2::new(d.dot(axis) / len, d.dot(side) / len);
+        (lo, hi, flat) = (lo.min(c), hi.max(c), flat.max(d.dot(up).abs()));
+        let k = Vec3::new(1.0, c.x, c.y);
+        m += glam::Mat3::from_cols(k * k.x, k * k.y, k * k.z);
+        let t = uv(*i);
+        (r[0], r[1]) = (r[0] + k * t.x, r[1] + k * t.y);
+    }
+    if m.determinant().abs() < 1e-9 || hi.y - lo.y < 1e-4 {
+        return None;
+    }
+    let (u, v) = (m.inverse() * r[0], m.inverse() * r[1]);
+    let at = |s: f32, q: f32| Vec2::new(u.dot(Vec3::new(1.0, s, q)), v.dot(Vec3::new(1.0, s, q)));
+    // Gebogene Halme liegen gerade in der Textur. Ein Viereck darum zeigte fremde Stücke, sie bleiben ein schmales Dreieck
+    let diag = at(lo.x, lo.y).distance(at(hi.x, hi.y)).max(1e-6);
+    let off = part.iter().map(|i| {
+        let d = Vec3::from(verts[*i as usize].pos) - a;
+        at(d.dot(axis) / len, d.dot(side) / len).distance(uv(*i)) / diag
+    }).fold(0.0, f32::max);
+    let cross = at(0.0, lo.y).distance(at(0.0, hi.y)) / diag;
+    if off > 0.10 || off > cross * 0.2 {
+        return None;
+    }
+    // `a` ist das eine Ende. Die Wurzel kann auch das andere sein, dann nur die Farben tauschen
+    let base = a + side * (lo.y + hi.y) * 0.5 * len;
+    let col = |i: u32| verts[i as usize].color.map(|c| c as f32);
+    let near = Vec3::from(verts[root as usize].pos).distance_squared(a) < Vec3::from(verts[tip as usize].pos).distance_squared(a);
+    let ends = if near { [root, tip] } else { [tip, root] };
+    Some(Blade {
+        root: base + axis * lo.x * len,
+        tip: base + axis * hi.x * len,
+        side,
+        width: (hi.y - lo.y) * len,
+        err: (flat * 0.6).max(off * len),
+        normal: n.normalize_or(Vec3::Y),
+        ends,
+        color: ends.map(col),
+        uv: Some(at(0.5, 0.0)),
+        card: Some([at(lo.x, lo.y), at(lo.x, hi.y), at(hi.x, hi.y), at(hi.x, lo.y)]),
+    })
 }
 
 /// Reihenfolge, in der benachbarte Halme beieinander liegen (rekursive Halbierung).
@@ -547,10 +629,10 @@ fn by_place(ids: &mut [u32], at: &[Vec3]) {
 
 /// Detailstufen für Halme: jede Stufe hat halb so viele, dafür doppelt so breite Halme.
 /// Fläche, Farbe und Umriss bleiben dadurch gleich, die Zahl der Dreiecke sinkt.
-fn foliage(parts: Vec<Vec<u32>>, mat: u32, out: &mut Mesh) {
+fn foliage(parts: Vec<Vec<u32>>, mat: u32, cards: bool, out: &mut Mesh) {
     const PER: usize = MAX_V / 3;
     const GROUP: usize = 4;
-    let base: Vec<Blade> = parts.par_iter().map(|p| blade(p, &out.vertices)).collect();
+    let base: Vec<Blade> = parts.par_iter().map(|p| blade(p, &out.vertices, cards)).collect();
     let at: Vec<Vec3> = base.iter().map(|b| (b.root + b.tip) * 0.5).collect();
     let mut order: Vec<u32> = (0..parts.len() as u32).collect();
     by_place(&mut order, &at);
@@ -630,6 +712,19 @@ fn foliage(parts: Vec<Vec<u32>>, mat: u32, out: &mut Mesh) {
                         let (k, o) = if seed & 1 == 0 { (a, b) } else { (b, a) };
                         let mut m = *k;
                         let len = k.root.distance(k.tip);
+                        if k.card.is_some() {
+                            // Die verschwundene Karte geht als Größe in die andere ein
+                            let g = (1.0 + (o.width * o.root.distance(o.tip) / (k.width * len).max(1e-9)).min(1.6)).sqrt();
+                            let c = (k.root + k.tip) * 0.5;
+                            (m.root, m.tip, m.width) = (c + (k.root - c) * g, c + (k.tip - c) * g, k.width * g);
+                            m.err = a.err.max(b.err).max((m.width * len * g).sqrt() * 0.8);
+                            for e in 0..2 {
+                                for c in 0..3 {
+                                    m.color[e][c] = (a.color[e][c] + b.color[e][c]) * 0.5;
+                                }
+                            }
+                            return m;
+                        }
                         let mut w = k.width + o.width * o.root.distance(o.tip) / len.max(1e-5);
                         // Sehr breite Halme wachsen auch in die Länge, damit sie Halme bleiben.
                         let (limit, mut grown) = (len * 0.4, 0.0);
@@ -666,21 +761,26 @@ fn foliage(parts: Vec<Vec<u32>>, mat: u32, out: &mut Mesh) {
                 out.clusters[p.slot].parent_sphere = sphere;
                 out.clusters[p.slot].parent_error = err;
             }
-            for part in made.chunks(PER) {
+            for part in made.chunks(if made.iter().any(|b| b.card.is_some()) { MAX_V / 4 } else { PER }) {
                 let mut idx = vec![];
                 for b in part {
                     let n = out.vertices.len() as u32;
                     let axis = (b.tip - b.root).normalize_or(Vec3::Y);
                     let half = b.side * b.width * 0.5;
-                    for (p, e) in [(b.root - half, 0), (b.root + half, 0), (b.tip, 1)] {
-                        let src = out.vertices[b.ends[e] as usize];
-                        out.vertices.push(Vertex { pos: p.into(), normal: pack_normal(b.normal), tangent: pack_tangent(axis, 1.0), uv: src.uv, color: b.color[e].map(|c| c.round() as u8) });
+                    let quad = [(b.root - half, 0), (b.root + half, 0), (b.tip + half, 1), (b.tip - half, 1)];
+                    let corners = if b.card.is_some() { &quad[..] } else { &[quad[0], quad[1], (b.tip, 1)] };
+                    for (k, (p, e)) in corners.iter().copied().enumerate() {
+                        let src = out.vertices[b.ends[e] as usize].uv;
+                        out.vertices.push(Vertex { pos: p.into(), normal: pack_normal(b.normal), tangent: pack_tangent(axis, 1.0), uv: b.card.map(|c| c[k]).or(b.uv).map_or(src, |u| u.into()), color: b.color[e].map(|c| c.round() as u8) });
                         if skinned {
                             let s = out.skin[b.ends[e] as usize];
                             out.skin.push(s);
                         }
                     }
                     idx.extend([n, n + 1, n + 2]);
+                    if b.card.is_some() {
+                        idx.extend([n, n + 2, n + 3]);
+                    }
                 }
                 let slot = put(out, &idx, Some((sphere, err)));
                 next.push(Pack { slot, blades: part.to_vec(), sphere, err });
@@ -953,7 +1053,7 @@ mod tests {
     /// Jeder Schnitt durch die Hierarchie muss die Fläche genau einmal und ohne Risse abdecken.
     #[test]
     fn every_lod_cut_is_watertight() {
-        let m = bumpy(160).cook().unwrap();
+        let m = bumpy(160).cook(&[]).unwrap();
         let mut errs: Vec<f32> = m.clusters.iter().map(|c| c.lod_error).collect();
         errs.sort_by(f32::total_cmp);
         let mut last = usize::MAX;
@@ -1010,7 +1110,7 @@ mod tests {
             m.indices.extend([n, n + 1, n + 3, n + 1, n + 2, n + 3, n + 2, n, n + 3]);
             m.tri_material.extend([0; 3]);
         }
-        let m = m.cook().unwrap();
+        let m = m.cook(&[]).unwrap();
         let mut errs: Vec<f32> = m.clusters.iter().map(|c| c.lod_error).filter(|e| *e > 0.0).collect();
         errs.sort_by(f32::total_cmp);
         let cut = |e: f32| {
@@ -1036,7 +1136,7 @@ mod tests {
 
     #[test]
     fn roundtrip() {
-        let m = bumpy(40).cook().unwrap();
+        let m = bumpy(40).cook(&[]).unwrap();
         let p = std::env::temp_dir().join("skald_mesh_test.skm");
         m.save(&p).unwrap();
         let k = Mesh::load(&p).unwrap();

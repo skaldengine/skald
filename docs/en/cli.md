@@ -30,6 +30,7 @@ Brings a glTF 2.0 model (`.glb` or `.gltf`) into the game chosen with `--game`.
 | `--name` | file name | Name of the model in the game |
 | `--scale` | 1 | For example 0.01 if the file was made in centimetres |
 | `--turn DEG` | 180 | Turns the model around the vertical axis. glTF looks along +z, Skald along −z. For a human skeleton the engine sees from left and right which way it faces. |
+| `--split` | off | One model per object in the file, named after the objects, each standing at its own origin. For sets of rocks or plants. |
 | `--static` | off | Leave out the skeleton. The model keeps the pose of the file. |
 | `--masks` | off | The vertex colours are [Skald masks](architecture.md#skraw-source-mesh), not a colour |
 

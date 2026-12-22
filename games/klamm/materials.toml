@@ -1,8 +1,8 @@
 # Der Boden: Waldlaub, am Wasser Kies, an steilen Stellen Fels
-[boden]
+[terrain]
 special = "terrain"
-moss = 0.7
-a = { set = "forest_leaves_02", size = 2.6, depth = 0.05, tint = [0.72, 0.74, 0.66] }
+moss = 0.9
+a = { set = "forest_leaves_02", size = 2.6, depth = 0.05, tint = [0.40, 0.52, 0.47] }
 b = { set = "ganges_river_pebbles", size = 2.2, depth = 0.07, tint = [0.66, 0.68, 0.64] }
 c = { set = "mossy_rock", size = 5.0, bump = 1.3, tint = [0.62, 0.64, 0.58] }
 [platte]
@@ -22,7 +22,8 @@ wear = 0
 
 # From boulder_01.gltf
 [boulder_01]
-a = { set = "boulder_01", size = 1, uv = true, tint = [1, 1, 1], rough = 1, metal = 0, bump = 1 }
+a = { set = "boulder_01", size = 1, uv = true, tint = [0.5, 0.72, 0.9], rough = 1, metal = 0, bump = 1 }
+c = { set = "mossy_rock", size = 0.6 }
 wear = 0
 
 # From celandine_01_blatt.gltf
@@ -35,7 +36,9 @@ sss = 0.6
 # From coastal_cliff_02.gltf
 [coastal_cliff_02]
 a = { set = "coastal_cliff_02", size = 1, uv = true, tint = [1, 1, 1], rough = 1, metal = 0, bump = 1 }
+c = { set = "mossy_rock", size = 0.9 }
 wear = 0
+moss = 0.6
 
 # From coastal_cliff_04.gltf
 [coastal_cliff_04]
@@ -58,6 +61,7 @@ wear = 0
 [dead_tree_trunk_02]
 a = { set = "dead_tree_trunk_02", size = 1, uv = true, tint = [1, 1, 1], rough = 1, metal = 0, bump = 1 }
 wear = 0
+moss = 0.5
 
 # From dry_branches_medium_01.gltf
 [dry_branches_medium_01]
@@ -67,15 +71,17 @@ two_sided = true
 
 # From fern_02_blatt.gltf
 [fern_02]
-a = { set = "fern_02", size = 1, uv = true, tint = [1, 1, 1], rough = 1, metal = 0, bump = 1 }
+a = { set = "fern_02", size = 1, uv = true, tint = [0.80, 0.92, 0.75], rough = 1, metal = 0, bump = 1 }
 wear = 0
 cutout = true
 sss = 0.6
 
 # From gothic_statue.gltf
 [gothic_statue]
-a = { set = "gothic_statue", size = 1, uv = true, tint = [1, 1, 1], rough = 1, metal = 0, bump = 1 }
+a = { set = "gothic_statue", size = 1, uv = true, tint = [0.74, 0.92, 1.10], rough = 1.5, metal = 0, bump = 1 }
+c = { set = "mossy_rock", size = 0.8 }
 wear = 0
+moss = 0.45
 
 # From grass_medium_01_blatt.gltf
 [grass_medium_01]
@@ -97,7 +103,7 @@ a = { set = "island_tree_01", size = 1, uv = true, tint = [1, 1, 1], rough = 1, 
 wear = 0
 two_sided = true
 [island_tree_01_leaves]
-a = { set = "island_tree_01_leaves", size = 1, uv = true, tint = [1, 1, 1], rough = 1, metal = 0, bump = 1 }
+a = { set = "island_tree_01_leaves", size = 1, uv = true, tint = [0.72, 0.92, 0.60], rough = 1, metal = 0, bump = 1 }
 wear = 0
 cutout = true
 sss = 0.6
@@ -112,7 +118,7 @@ a = { set = "island_tree_02", size = 1, uv = true, tint = [1, 1, 1], rough = 1, 
 wear = 0
 two_sided = true
 [island_tree_02_leaves]
-a = { set = "island_tree_02_leaves", size = 1, uv = true, tint = [1, 1, 1], rough = 1, metal = 0, bump = 1 }
+a = { set = "island_tree_02_leaves", size = 1, uv = true, tint = [0.72, 0.92, 0.60], rough = 1, metal = 0, bump = 1 }
 wear = 0
 cutout = true
 sss = 0.6
@@ -131,7 +137,7 @@ a = { set = "jacaranda_tree_trunk", size = 1, uv = true, tint = [1, 1, 1], rough
 wear = 0
 two_sided = true
 [jacaranda_tree_leaves]
-a = { set = "jacaranda_tree_leaves", size = 1, uv = true, tint = [1, 1, 1], rough = 1, metal = 0, bump = 1 }
+a = { set = "jacaranda_tree_leaves", size = 1, uv = true, tint = [0.72, 0.90, 0.62], rough = 1, metal = 0, bump = 1 }
 wear = 0
 cutout = true
 sss = 0.6
@@ -145,12 +151,14 @@ sss = 0.6
 
 # From mountainside.gltf
 [mountainside]
-a = { set = "mountainside", size = 1, uv = true, tint = [1, 1, 1], rough = 1, metal = 0, bump = 1 }
+a = { set = "mountainside", size = 1, uv = true, tint = [0.70, 0.84, 0.90], rough = 1, metal = 0, bump = 1 }
+c = { set = "mossy_rock", size = 1.0 }
 wear = 0
+moss = 0.55
 
 # From namaqualand_boulder_02.gltf
 [namaqualand_boulder_02]
-a = { set = "namaqualand_boulder_02", size = 1, uv = true, tint = [1, 1, 1], rough = 1, metal = 0, bump = 1 }
+a = { set = "namaqualand_boulder_02", size = 1, uv = true, tint = [0.7,0.8,0.76], rough = 1, metal = 0, bump = 1 }
 wear = 0
 
 # From namaqualand_boulder_05.gltf
@@ -160,13 +168,17 @@ wear = 0
 
 # From namaqualand_cliff_01.gltf
 [namaqualand_cliff_01]
-a = { set = "namaqualand_cliff_01", size = 1, uv = true, tint = [1, 1, 1], rough = 1, metal = 0, bump = 1 }
+a = { set = "namaqualand_cliff_01", size = 1, uv = true, tint = [0.52, 0.70, 0.84], rough = 1, metal = 0, bump = 1 }
+c = { set = "mossy_rock", size = 0.9 }
 wear = 0
+moss = 0.6
 
 # From namaqualand_cliff_02.gltf
 [namaqualand_cliff_02]
-a = { set = "namaqualand_cliff_02", size = 1, uv = true, tint = [1, 1, 1], rough = 1, metal = 0, bump = 1 }
+a = { set = "namaqualand_cliff_02", size = 1, uv = true, tint = [0.70, 0.82, 0.86], rough = 1, metal = 0, bump = 1 }
+c = { set = "mossy_rock", size = 0.9 }
 wear = 0
+moss = 0.6
 
 # From nettle_plant_blatt.gltf
 [nettle_plant]
@@ -218,27 +230,33 @@ wear = 0
 
 # From rock_09.gltf
 [rock_09]
-a = { set = "rock_09", size = 1, uv = true, tint = [1, 1, 1], rough = 1, metal = 0, bump = 1 }
+a = { set = "rock_09", size = 1, uv = true, tint = [0.7,0.78,0.76], rough = 1, metal = 0, bump = 1 }
 wear = 0
 
 # From rock_face_01.gltf
 [rock_face_01]
-a = { set = "rock_face_01", size = 1, uv = true, tint = [1, 1, 1], rough = 1, metal = 0, bump = 1 }
+a = { set = "rock_face_01", size = 1, uv = true, tint = [0.72, 0.84, 0.92], rough = 1, metal = 0, bump = 1 }
+c = { set = "mossy_rock", size = 0.8 }
 wear = 0
+moss = 0.55
 
 # From rock_face_02.gltf
 [rock_face_02]
-a = { set = "rock_face_02", size = 1, uv = true, tint = [1, 1, 1], rough = 1, metal = 0, bump = 1 }
+a = { set = "rock_face_02", size = 1, uv = true, tint = [0.72, 0.84, 0.90], rough = 1, metal = 0, bump = 1 }
+c = { set = "mossy_rock", size = 0.8 }
 wear = 0
+moss = 0.4
 
 # From rock_moss_set_01.gltf
 [rock_moss_set_01]
-a = { set = "rock_moss_set_01", size = 1, uv = true, tint = [1, 1, 1], rough = 1, metal = 0, bump = 1 }
+a = { set = "rock_moss_set_01", size = 1, uv = true, tint = [0.58, 0.72, 0.86], rough = 1, metal = 0, bump = 1 }
+c = { set = "mossy_rock", size = 0.7 }
 wear = 0
 
 # From rock_moss_set_02.gltf
 [rock_moss_set_02]
-a = { set = "rock_moss_set_02", size = 1, uv = true, tint = [1, 1, 1], rough = 1, metal = 0, bump = 1 }
+a = { set = "rock_moss_set_02", size = 1, uv = true, tint = [0.86, 0.90, 0.84], rough = 1, metal = 0, bump = 1 }
+c = { set = "mossy_rock", size = 0.7 }
 wear = 0
 
 # From root_cluster_01.gltf
@@ -309,5 +327,94 @@ sss = 0.6
 a = { set = "wooden_lantern_01", size = 1, uv = true, tint = [1, 1, 1], rough = 1, metal = 1, bump = 1 }
 wear = 0
 [wooden_lantern_01_glass]
-a = { set = "wooden_lantern_01_glass", size = 1, uv = true, tint = [1, 1, 1], rough = 1, metal = 1, bump = 1 }
+a = { set = "wooden_lantern_01_glass", size = 1, uv = true, tint = [1, 0.8, 0.5], rough = 0.6, metal = 0, bump = 1 }
+emissive = [9.0, 3.6, 0.9]
 wear = 0
+
+# ---- Wanderer, Rabe und Drache wie im Weltenflug (Modelle und Texturen aus cache/art)
+[w_tunic]
+a = { set = "cloth_tunic", size = 0.16, tint = [0.62, 0.58, 0.52] }
+cloth = true
+[w_leather]
+a = { set = "leather", size = 0.30, tint = [1.5, 1.35, 1.2] }
+b = { set = "leather", size = 0.16, tint = [2.6, 2.1, 1.7], rough = 0.8 }
+[w_leather2]
+a = { set = "leather", size = 0.18, tint = [2.3, 1.7, 1.25], rough = 0.85 }
+[w_gold]
+a = { set = "gold", size = 0.10, rough = 1.3 }
+[w_iron]
+a = { set = "iron", size = 0.18 }
+[w_glove]
+a = { set = "leather", size = 0.14, tint = [1.0, 0.9, 0.8] }
+[w_pants]
+a = { set = "cloth_tunic", size = 0.13, tint = [0.30, 0.28, 0.27] }
+cloth = true
+[w_boot]
+a = { set = "leather", size = 0.22, tint = [1.5, 1.2, 1.0] }
+[w_scarf]
+a = { set = "cloth_tunic", size = 0.11, tint = [0.95, 0.80, 0.62] }
+cloth = true
+[w_skin]
+a = { set = "skin", size = 0.10, bump = 0.8 }
+sss = 0.45
+[w_eye]
+a = { set = "eye", size = 0.05, tint = [0.85, 0.85, 0.88] }
+b = { set = "eye", size = 0.05, tint = [0.035, 0.024, 0.016], rough = 2.5 }
+blend = 3
+[w_cloak]
+a = { set = "cloth_cloak", size = 0.20 }
+cloth = true
+[w_fur]
+a = { set = "fur", size = 0.07, uv = true, tint = [1.0, 0.92, 0.82] }
+sss = 0.35
+two_sided = true
+[m_rot]
+a = { set = "cloth_tunic", size = 0.20, tint = [0.92, 0.19, 0.11] }
+cloth = true
+[k_dunkel]
+a = { set = "cloth_tunic", size = 0.16, tint = [0.17, 0.17, 0.19] }
+cloth = true
+[s_ocker]
+a = { set = "cloth_tunic", size = 0.11, tint = [1.16, 0.75, 0.26] }
+cloth = true
+[altes_eisen]
+a = { set = "rost", size = 0.32 }
+[laternenglas]
+a = { set = "ice", size = 0.15, rough = 0.6, tint = [0.8, 0.6, 0.4] }
+emissive = [26.0, 10.0, 2.2]
+glow_mask = -1
+[rabe]
+a = { set = "fur", size = 0.12, tint = [0.05, 0.05, 0.07], rough = 0.6 }
+[d_schuppe]
+a = { set = "d_schuppe", tint = [1.2, 1.27, 1.38], uv = true, bump = 1.2 }
+sparkle = 0.25
+[d_bauch]
+a = { set = "d_bauch", tint = [1.12, 1.12, 1.12], uv = true }
+[d_kamm]
+a = { set = "d_kamm", uv = true }
+two_sided = true
+[d_haar]
+a = { set = "d_haar", tint = [1.2, 1.22, 1.26], uv = true }
+two_sided = true
+sss = 0.25
+[d_kopf]
+a = { set = "d_kopf", tint = [1.18, 1.2, 1.24], uv = true, bump = 1.1 }
+[d_geweih]
+a = { set = "d_geweih", uv = true }
+[d_auge]
+a = { set = "d_auge", uv = true }
+emissive = [0.25, 0.7, 1.3]
+glow_mask = 0
+[d_zahn]
+a = { set = "d_zahn", uv = true }
+[d_kralle]
+a = { set = "d_kralle", uv = true }
+[d_fuss_offen]
+a = { set = "d_fuss_offen", uv = true }
+[d_fuss_griff]
+a = { set = "d_fuss_griff", uv = true }
+[d_zunge]
+a = { set = "d_zunge", uv = true }
+sss = 0.4
+[d_kern]
+a = { set = "d_haut", tint = [1.1, 1.12, 1.16], size = 0.9, bump = 1.3 }

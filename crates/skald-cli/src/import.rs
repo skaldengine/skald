@@ -895,7 +895,7 @@ mod tests {
         assert_eq!((px("base"), px("norm"), px("orm"), px("mask")), ([200, 100, 50], [128, 55, 230], [178, 60, 90], [255; 3]));
         skald_asset::cook_set(&game.join("textures"), "mein_ding").unwrap();
         let m = RawMesh::load(&game.join("models/mein_ding.skraw")).unwrap();
-        assert_eq!((m.tri_material.len(), m.cook().unwrap().info.materials), (2, vec!["mein_ding".to_string()]));
+        assert_eq!((m.tri_material.len(), m.cook(&[]).unwrap().info.materials), (2, vec!["mein_ding".to_string()]));
         std::fs::remove_dir_all(root).ok();
     }
     #[test]

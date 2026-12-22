@@ -141,6 +141,8 @@ pub struct Entity {
     pub visible: bool,
     pub wind: bool,
     pub rt: bool,
+    /// Ab hier unsichtbar, 0 = nie
+    pub far: f32,
     pub tags: Vec<String>,
     pub light: Option<LightDesc>,
     pub fire: Option<FireDesc>,
@@ -291,7 +293,7 @@ impl World {
             for p in s.place(h.as_deref(), on.as_ref()) {
                 let id = w.add("", &s.models[p.model]);
                 let e = w.entities.last_mut().unwrap();
-                (e.pos, e.rot, e.scale, e.snow, e.wind, e.variation, e.rt) = (p.pos, p.rot, Vec3::splat(p.scale), s.snow * (0.55 + 0.6 * p.variation), s.wind, p.variation, s.rt);
+                (e.pos, e.rot, e.scale, e.snow, e.wind, e.variation, e.rt, e.far) = (p.pos, p.rot, Vec3::splat(p.scale), s.snow * (0.55 + 0.6 * p.variation), s.wind, p.variation, s.rt, s.far * (0.4 + 0.6 * p.variation));
                 e.prev = e.xform();
                 if let Some(d) = &body {
                     // Steht senkrecht, auch wenn das Ding geneigt ist
@@ -347,6 +349,7 @@ impl World {
             visible: true,
             wind: false,
             rt: true,
+            far: 0.0,
             tags: vec![],
             light: None,
             fire: None,
@@ -375,7 +378,7 @@ impl World {
             self.entities[i].paint = Some(Arc::new(d.paint.clone()));
         }
         let e = &mut self.entities[i];
-        (e.pos, e.rot, e.scale, e.snow, e.glow, e.tint, e.visible, e.wind, e.rt, e.tags, e.light, e.fire) = (pos, d.quat(), d.scale.vec(), d.snow, d.glow, d.tint, d.visible, d.wind, d.rt, d.tags.clone(), d.light, d.fire);
+        (e.pos, e.rot, e.scale, e.snow, e.glow, e.tint, e.visible, e.wind, e.rt, e.far, e.tags, e.light, e.fire) = (pos, d.quat(), d.scale.vec(), d.snow, d.glow, d.tint, d.visible, d.wind, d.rt, d.far, d.tags.clone(), d.light, d.fire);
         if let Some(n) = &d.character {
             let (desc, clips, rig) = self.chars.get(n).with_context(|| format!("characters/{n}.toml is missing. Available: {:?}", self.chars.keys().collect::<Vec<_>>()))?.clone();
             let bone = |b: &str| rig.bone(b).with_context(|| format!("characters/{n}.toml: there is no bone '{b}'"));
@@ -573,6 +576,10 @@ impl World {
         }
         for e in &self.entities {
             let Some(&m) = mesh.get(&e.model) else { continue };
+            let gone = if e.far > 0.0 { e.pos.distance(self.cam.pos) / e.far } else { 0.0 };
+            if gone >= 1.0 {
+                continue;
+            }
             if !e.visible || e.dissolve >= 1.0 || e.attach.as_ref().is_some_and(|a| self.get(a.parent).is_none_or(|p| !p.visible)) {
                 continue;
             }
@@ -585,6 +592,10 @@ impl World {
             let mut i = Instance::new(m, if skinned.is_some() { Mat4::IDENTITY } else { e.xform() });
             (i.snow, i.glow, i.tint, i.variation, i.dissolve, i.rt) = (if e.snow < 0.0 { env.snow_cover } else { e.snow }, e.glow, e.tint, e.variation, e.dissolve, e.rt);
             i.skinned = skinned;
+            if gone > 0.8 && !e.rt {
+                // Kurz vor der Grenze schrumpfen, sonst springt es ins Bild
+                i.xform *= Mat4::from_scale(Vec3::splat((1.0 - gone) * 5.0));
+            }
             i.paint = e.paint.clone();
             if skinned.is_none() {
                 i.prev = e.prev;
@@ -597,6 +608,9 @@ impl World {
             }
             if e.wind {
                 i.flags |= I_WIND;
+                if self.models.get(&e.model).is_some_and(|m| m.cards) {
+                    i.lod_bias = 0.45; // Laub verzeiht grobe Stufen, und es ist überall
+                }
             }
             if self.models.get(&e.model).is_some_and(|m| m.materials.first().is_some_and(|m| m == "terrain")) {
                 i.flags |= skald_render::I_TERRAIN;

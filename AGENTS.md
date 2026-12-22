@@ -10,7 +10,7 @@ cargo build --release            # target/release/skald
 cargo test --release --workspace # unit tests, no GPU needed
 ```
 
-`skald new mygame` creates a playable game that needs nothing else. The demo games `winterwacht` (default) and `weltenflug` need their models, textures and sounds in `cache/art`; see `docs/en/getting-started.md`. If those are missing, work with a game from `skald new` and pass `--game`.
+`skald new mygame` creates a playable game that needs nothing else. The demo games `winterwacht` (default), `weltenflug` and `klamm` need their models, textures and sounds, see `docs/en/getting-started.md`. If those are missing, work with a game from `skald new` and pass `--game`.
 
 ## The loop
 
