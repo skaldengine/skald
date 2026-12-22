@@ -1,0 +1,11 @@
+# Der erste Blick in die Halle: durch das Tor, am Drachen entlang, hinab zu dem, der wartet (0, 0, −9)
+[[shot]]
+fade_in = 0.6
+key = [
+  { t = 0,    pos = [-3.4, 4.5, 34.2],  look = [0.5, 6.0, 20],   fov = 48 },
+  { t = 2.2,  pos = [-0.4, 5.2, 28.2],  look = [0, 9.5, -20],    fov = 54 },
+  { t = 4.6,  pos = [-4.5, 9.5, 15.5],  look = [8, 21, -26],     fov = 58 },
+  { t = 7.0,  pos = [-9.5, 15.5, 1.5],  look = [7, 25, -33],     fov = 55 },
+  { t = 9.0,  pos = [-8.5, 13, -8.5],   look = [0, 15.5, -28],   fov = 50 },
+  { t = 11.6, pos = [-2.3, 2.1, -1.8],  look = [0, 2.5, -9],     fov = 42 },
+]

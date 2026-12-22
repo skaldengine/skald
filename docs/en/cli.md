@@ -93,6 +93,7 @@ Renders one picture, or a sheet of several, without a window and without a runni
 | `--size` | `1920x1080` | |
 | `--at SECS` | 0 | Run the game this long before the picture |
 | `--frames N` | 48 | Frames for light and anti-aliasing to settle |
+| `--bot NAME` | – | This bot from `bots/` plays while the film is rendered |
 | `--eval LUAU` | – | Run code before the first frame. May be repeated. |
 | `--strip 0.1,0.2,0.3` | – | Several moments on one sheet |
 | `--cols`, `--shrink` | 4, 2 | Columns and reduction factor of the sheet |
@@ -103,7 +104,7 @@ Renders one picture, or a sheet of several, without a window and without a runni
 
 ### `skald film --to SECS`
 
-Renders a film without a window. The engine calculates every step of 1/60 s from the start of the scene and draws each picture completely, so the speed of the computer does not matter. There is no input and no sound. Use it for games that run by themselves or steer them with `--eval`.
+Renders a film without a window. The engine calculates every step of 1/60 s from the start of the scene and draws each picture completely, so the speed of the computer does not matter. There is no sound, and nobody presses a button unless `--bot` names a player from `bots/`. Otherwise steer the game with `--eval`.
 
 | Option | Default | |
 |---|---|---|
@@ -116,6 +117,7 @@ Renders a film without a window. The engine calculates every step of 1/60 s from
 | `--lod` | 1.4 | Permitted geometry error in pixels |
 | `--debug N` | 0 | [Debug view](#views) |
 | `--crf` | 14 | Quality of the video, smaller is better |
+| `--bot NAME` | – | This bot from `bots/` plays while the film is rendered |
 | `--eval LUAU` | – | Run code before the first frame. May be repeated. |
 | `-o`, `--out` | `cache/film.mp4` | `.mp4` and `.mkv` need `ffmpeg` on the `PATH`. Any other name is a folder for numbered PNG pictures. |
 

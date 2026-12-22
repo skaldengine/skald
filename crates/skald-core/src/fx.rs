@@ -80,10 +80,12 @@ pub struct BoltDesc {
     pub life: f32,
     /// Wie weit er in Metern ausschlägt
     pub jag: f32,
+    /// Wie stark er seine Umgebung beleuchtet, 0 = gar nicht
+    pub light: f32,
 }
 impl Default for BoltDesc {
     fn default() -> Self {
-        Self { from: Vec3::ZERO, to: Vec3::Y, color: [6.0, 9.0, 14.0, 1.0], width: 0.06, life: 0.25, jag: 0.6 }
+        Self { from: Vec3::ZERO, to: Vec3::Y, color: [6.0, 9.0, 14.0, 1.0], width: 0.06, life: 0.25, jag: 0.6, light: 1.0 }
     }
 }
 /// Leuchtender Ring am Boden. `from == to` ergibt einen Warnkreis, der sich in `life` Sekunden füllt
@@ -186,7 +188,10 @@ impl Fx {
     pub fn lights(&self) -> Vec<(Vec3, [f32; 3], f32, f32)> {
         let mut v = vec![];
         for (d, t, _) in &self.bolts {
-            let ((c, p), k) = (hue(d.color), (1.0 - t / d.life).max(0.0));
+            let ((c, p), k) = (hue(d.color), (1.0 - t / d.life).max(0.0) * d.light);
+            if k <= 0.0 {
+                continue;
+            }
             v.push((d.to + Vec3::Y * 0.6, c, p * 9.0 * k, 26.0));
             v.push((d.from.lerp(d.to, 0.6), c, p * 5.0 * k, 26.0));
         }

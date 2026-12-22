@@ -222,7 +222,8 @@ local R = {}
 -- (a) Tiefflug über den Spieler von hinten. ort, richtung, hoehe = 8, v = 70, weg = eigene Punkte statt der geraden Linie (letzter = Ausgang)
 function R.vorbei(o)
     local d = neu(o, "drache"); local z, r = o.ort or cam.pos, norm(flat(o.richtung or v3(0, 0, -1))); local q = cross(r, UP) * (o.seite or 1); local v, h = o.v or 70, o.hoehe or 8.5
-    local w = o.weg or { { z - r * 210 + q * 46 + UP * 74, v * 0.8 }, { z - r * 95 + q * 20 + UP * 34, v * 0.95 }, { z - r * 22 + q * 3 + UP * (h + 3), v }, { z + r * 14 - q * 1.5 + UP * h, v }, { z + r * 48 - q * 1 + UP * (h + 2), v * 0.88 }, { z + r * 92 + q * 5 + UP * (h + 19), v * 0.65 }, { z + r * 134 + q * 34 + UP * (h + 50), v * 0.46 }, { z + r * 138 + q * 98 + UP * (h + 78), v * 0.48 }, z + r * 60 + q * 300 + UP * (h + 130) }
+    -- Nach dem Überflug bremst er im Steigen und zieht quer durchs Bild: erst da sieht man ihn in voller Länge
+    local w = o.weg or { { z - r * 210 + q * 46 + UP * 74, v * 0.8 }, { z - r * 95 + q * 20 + UP * 34, v * 0.95 }, { z - r * 22 + q * 3 + UP * (h + 3), v }, { z + r * 14 - q * 1.5 + UP * h, v }, { z + r * 48 - q * 1 + UP * (h + 2), v * 0.88 }, { z + r * 74 - q * 10 + UP * (h + 14), v * 0.68 }, { z + r * 98 - q * 6 + UP * (h + 36), v * 0.48 }, { z + r * 100 + q * 32 + UP * (h + 52), v * 0.42 }, { z + r * 82 + q * 74 + UP * (h + 58), v * 0.45 }, z + r * 10 + q * 240 + UP * (h + 100) }
     d:fliege(w, { neu = true, v = v * 0.85 }); d.blick = nil; abgang(d, o)
     if o.ruf ~= false then go(function() while d.e.alive and mag(d.p and d.p[1] - z or v3(999, 0, 0)) > 120 do wait(0) end if d.e.alive then d:bruelle(1.6) end end) end
     return d
@@ -294,17 +295,22 @@ function M.regie(o) local f = R[o.was]; if not f then error(`regie: unknown piec
 -- ---------------------------------------------------------------- Zweite Stufe des Endkampfs. d = Drache aus drachenflug (oder nil: neuer), a = Kampfplatz { mitte, radius = 20, loch = Mitte der Öffnung, sinn }
 local function platz(a) return a.mitte or v3(0, 0, 0), a.radius or 20, a.sinn or 1 end
 local function rund(m, r, w, h) return v3(m.x + cos(w) * r, m.y + h, m.z + sin(w) * r) end
--- Durch die Decke herein: senkrecht durch die Öffnung, abfangen, auf den Kreis. Wartet nicht. Kreist danach weiter, bis etwas anderes kommt
+-- Achse der Öffnung (Einheitsvektor nach oben hinaus). Ohne a.achse zeigt der Schacht von der Mitte des Platzes zur Öffnung, so fällt auch das Licht
+local function schacht(a) local m = platz(a); local l = a.loch or m + UP * 45; return l, a.achse or norm(l - m) end
+local function broesel(l, ax, n, weite, hinab)
+    local u = norm(cross(ax, if math.abs(ax.x) < 0.9 then v3(1, 0, 0) else v3(0, 0, 1))); local w = cross(ax, u)
+    for i = 1, n do local q = rand(0, tau); local aus = u * cos(q) + w * sin(q); local p = l + aus * weite * rand(0.88, 1.08)
+        fx:burst{ kind = "brocken", pos = p, count = 6, area = v3(0.8, 0.5, 0.8), vel = aus * -2.5 - UP * hinab, spread = 3, size = rand(0.05, 0.22), life = 3.4, gravity = 9.8, drag = 0.1, color = { 0.20, 0.19, 0.18, 1 } }
+        fx:burst{ kind = "staub", pos = p, count = 5, area = v3(1.8, 0.8, 1.8), vel = -UP * rand(1, 7) - aus * rand(0, 3), spread = 3, size = rand(0.3, 0.8), grow = 7, life = rand(2.5, 4.5), gravity = 1, drag = 1, color = { 0.40, 0.38, 0.35, 0.045 } } end
+end
+-- Durch die Decke herein: längs durch die Öffnung, abfangen, auf den Kreis. Wartet nicht. Kreist danach weiter, bis etwas anderes kommt
 function M.einbruch(a, d)
-    local m, r, sinn = platz(a); local l = a.loch or m + UP * 45; d = d or schlange{ v = 34, name = "drache" }; d.platz = a
-    local w = a.winkel or -math.pi / 2; local aus = v3(cos(w), 0, sin(w))
-    d:fliege({ { l + UP * 62 - aus * 34, 26 }, { l + UP * 30 - aus * 7, 34 }, { l + UP * 4, 42, ruf = function()
-        flug.beben(1.0); audio:play("drache_vorbei", { pos = l, vol = 1, pitch = 0.75, range = 200 })
-        -- Felsbrocken und Staub vom Rand der Öffnung
-        for i = 1, 26 do local q = rand(0, tau); local p = l + v3(cos(q), -0.05, sin(q)) * rand(6, 7.5)
-            fx:burst{ kind = "brocken", pos = p, count = 7, area = v3(0.8, 0.5, 0.8), vel = v3(-cos(q), -2, -sin(q)) * 2.5, spread = 3, size = rand(0.05, 0.22), life = 3.4, gravity = 9.8, drag = 0.1, color = { 0.20, 0.19, 0.18, 1 } }
-            if i % 2 == 0 then fx:burst{ kind = "staub", pos = p, count = 4, area = v3(1, 0.5, 1), vel = -UP * 6, spread = 2.5, size = 0.9, grow = 6, life = 4, gravity = 1, drag = 1, color = { 0.45, 0.43, 0.40, 0.16 } } end end
-    end }, { l - UP * 14 + aus * 1, 44 }, { m + aus * r * 0.35 + UP * 15, 42 }, { rund(m, r * 0.8, w + sinn * 0.35, 8), 34 }, { rund(m, r, w + sinn * 1.1, 6.5), 26 } }, { neu = true, v = 26 })
+    local m, r, sinn = platz(a); local l, ax = schacht(a); d = d or schlange{ v = 34, name = "drache" }; d.platz = a
+    -- Schräger Schacht: weiter in die Richtung, in die er zeigt. Senkrechter: nach a.winkel
+    local schraeg = mag(flat(ax)) > 0.1; local w = a.winkel or if schraeg then atan2(-ax.z, -ax.x) else -math.pi / 2; local aus = v3(cos(w), 0, sin(w))
+    d:fliege({ { l + ax * 66 - aus * (if schraeg then 0 else 34), 26 }, { l + ax * 30 - aus * (if schraeg then 0 else 7), 34 }, { l + ax * 4, 42, ruf = function()
+        flug.beben(1.0); audio:play("drache_vorbei", { pos = l, vol = 1, pitch = 0.75, range = 200 }); broesel(l, ax, 26, 7, 3)
+    end }, { l - ax * 16, 44 }, { m + aus * r * 0.35 + UP * 13, 42 }, { rund(m, r * 0.8, w + sinn * 0.35, 8), 34 }, { rund(m, r, w + sinn * 1.1, 6.5), 26 } }, { neu = true, v = 26 })
     M.kreise(d, { gleich = true })
     go(function() while d.e.alive and (not d.p or d.p[1].y > l.y - 12) do wait(0) end if d.e.alive then d:bruelle(2.2) end end)
     return d
@@ -416,8 +422,10 @@ function M.fegen(d, o)
 end
 -- Hinaus durch die Öffnung und fort. danach wird gerufen, wenn er weg ist
 function M.hinaus(d, danach)
-    local m, r, sinn = platz(d.platz or {}); local l = (d.platz and d.platz.loch) or m + UP * 45; local p = d.p[1]; local w = atan2(p.z - m.z, p.x - m.x); d.blick = nil
-    d.nachschub = nil; d:fliege{ { rund(m, r * 0.95, w + sinn * 0.8, 10), 24 }, { rund(m, r * 0.7, w + sinn * 1.7, 20), 28 }, { l - UP * 11 + (m - rund(m, 1, w + sinn * 1.7, 0)) * -2, 32 }, { l + UP * 3, 36, ruf = function() flug.beben(0.8); for i = 1, 14 do local q = rand(0, tau); fx:burst{ kind = "brocken", pos = l + v3(cos(q), 0, sin(q)) * 6.8, count = 5, vel = -UP * 2, spread = 2, size = rand(0.04, 0.16), life = 3.2, gravity = 9.8, drag = 0.1, color = { 0.2, 0.19, 0.18, 1 } } end end }, { l + UP * 50, 38 }, l + UP * 120 + v3(40, 0, 0) }
+    local m, r, sinn = platz(d.platz or {}); local l, ax = schacht(d.platz or {}); local p = d.p[1]; local w = atan2(p.z - m.z, p.x - m.x); d.blick = nil
+    -- Anlauf von der Gegenseite, damit er in der Flucht des Schachts steigt
+    local zu = flat(ax); local lauf = if mag(zu) > 0.1 then m - norm(zu) * r * 0.45 + UP * 17 else rund(m, r * 0.7, w + sinn * 1.7, 20)
+    d.nachschub = nil; d:fliege{ { rund(m, r * 0.95, w + sinn * 0.8, 10), 24 }, { lauf, 28 }, { l - ax * 13, 32 }, { l + ax * 3, 36, ruf = function() flug.beben(0.8); broesel(l, ax, 14, 7, 2) end }, { l + ax * 45, 38 }, l + ax * 120 }
     abgang(d, { danach = danach })
     go(function() wait(1.2); if d.e.alive then d:bruelle(1.6) end end)
 end

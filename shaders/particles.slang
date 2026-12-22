@@ -55,19 +55,21 @@ float4 ribbons_fs(B v): SV_Target {
     } else if (v.kind < 3.5) {
         // Warnkreis: fester Rand, die Füllung wächst bis zum Einschlag
         float n = vnoise(float3(cos(v.seed) * y * 5, sin(v.seed) * y * 5, t * 1.2)); float rand = smoothstep(.93, .97, y) * smoothstep(1, .985, y), front = smoothstep(.10, 0, abs(y - x)) * step(y, x + .1); a = rand * .9 + front * .55 + step(y, x) * (.07 + .16 * n * n) + .03; a *= saturate((sd - v.w + .25) * 5);
-    } else { float n = fbm3(float3(v.seed * 1.1, y * 2.2 - t * 3, t), 3); a = pow(1 - y, 1.6) * smoothstep(.25, .8, n + .3 * (1 - y)) * .8; a *= saturate((sd - v.w) * 4 + .2); }
+    } else { float n = fbm3(float3(v.seed * 1.1, y * 2.2 - t * 3, t), 3); a = pow(1 - y, 4.5) * smoothstep(.25, .8, n + .3 * (1 - y)) * .8; a *= saturate((sd - v.w) * 4 + .2); }
+    // Bodenringe blenden dicht vor der Kamera aus, sonst schneidet die nahe Ebene eine gerade Kante hinein
+    if (v.kind > 1.5) a *= smoothstep(.6, 3.2, v.w);
     a = saturate(a) * v.color.a; return float4(c * a, 0);
 }
 [shader("fragment")]
 float4 fs(V v): SV_Target {
     Frame* f = pc.f; float r = length(v.uv); if (r > 1) discard;
     float z = T2[pc.depth].Load(int3(v.pos.xy, 0)).x; float sd = z <= 0 ? 1e4 : f->near / z; float a;
-    if (v.k.x == 0 && v.k.y > 0) { a = smoothstep(1, .1, r) * (.35 + .9 * fbm3(float3(v.uv * 1.7 + v.k.y * 40, f->time * .5), 3)); a *= saturate((sd - v.w) * 5); }
+    if (v.k.x == 0 && v.k.y > 0) { a = smoothstep(1, .1, r) * (.35 + .9 * fbm3(float3(v.uv * 1.7 + v.k.y * 40, f->time * .5), 3)); a *= saturate((sd - v.w) * 5) * smoothstep(.3, 1.6, v.w); }
     else if (v.k.x == 4) {
         // Flamme: Zungen, die nach oben schmaler werden und von oben her aufreißen
         float2 u = v.uv; float h = u.y * .5 + .5, s0 = v.k.y * 40; u.x += (vnoise(float3(s0, h * 1.8 - f->time * 2.6, 3)) - .5) * .9 * h;
         float n = fbm3(float3(u.x * 1.9 + s0, h * 1.7 - f->time * 2.4, f->time * .7 + s0), 4), form = abs(u.x) * lerp(1.25, 3.2, h) + sq(max(h - .1, 0)) * .85 + smoothstep(.16, 0, h) * .8;
-        float hitze = saturate(n * 1.55 + .42 - form - (1 - v.color.a) * .7); a = smoothstep(.02, .42, hitze) * saturate((sd - v.w) * 4 + .15);
+        float hitze = saturate(n * 1.55 + .42 - form - (1 - v.color.a) * .7); a = smoothstep(.02, .42, hitze) * saturate((sd - v.w) * 4 + .15) * smoothstep(.8, 2.8, v.w);
         float3 c = v.color.rgb * (.10 + 1.25 * hitze * hitze); c = lerp(c, lum(c) * .9 + c * .6, smoothstep(.55, .95, hitze) * .6); return float4(c * a, a * .25);
     }
     else { a = smoothstep(1, .35, r); if (v.k.x == 5) a *= .7; if (sd < v.w) discard; }

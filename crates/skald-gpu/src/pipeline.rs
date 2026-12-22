@@ -1,5 +1,5 @@
 use crate::Gpu;
-use anyhow::{Context, Result, anyhow};
+use anyhow::{Context, Result, anyhow, ensure};
 use ash::vk;
 use rayon::prelude::*;
 use std::{
@@ -161,7 +161,9 @@ impl Pipelines {
                 vk::ShaderStageFlags::VERTEX => "vertex",
                 _ => "fragment",
             };
-            let tmp = out.with_extension(format!("{}.tmp", std::process::id()));
+            // Zwei Pipelines können denselben Eintrag gleichzeitig übersetzen, jede schreibt in ihre eigene Datei
+            static NR: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+            let tmp = out.with_extension(format!("{}-{}.tmp", std::process::id(), NR.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
             let r = Command::new(&self.slangc)
                 .arg(self.dir.join(file))
                 .args(["-entry", entry, "-stage", st, "-target", "spirv", "-profile", "spirv_1_6", "-O2"])
@@ -175,7 +177,10 @@ impl Pipelines {
             if !r.status.success() {
                 return Err(anyhow!("{file} [{entry}]\n{}{}", String::from_utf8_lossy(&r.stdout), String::from_utf8_lossy(&r.stderr)));
             }
-            std::fs::rename(&tmp, &out)?;
+            if let Err(e) = std::fs::rename(&tmp, &out) {
+                std::fs::remove_file(&tmp).ok();
+                ensure!(out.exists(), "{} could not be written: {e}", out.display());
+            }
         }
         Ok(ash::util::read_spv(&mut std::fs::File::open(out)?)?)
     }

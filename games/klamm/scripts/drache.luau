@@ -3,6 +3,7 @@
 -- schweif und atem geben ihre Dauer zurück und melden Treffer über kern.
 local kern, W, flug = require("kern"), require("wirkung"), require("drachenflug")
 local D = {}; D.__index = D
+flug.wirkung = 0     -- Laub, Gischt und Furchen gehören nach draußen, in der Höhle macht der Kampf seine Wirkungen selbst
 local M = {}
 local mag, norm = vector.magnitude, vector.normalize
 local OBEN, KREIS = 27, 21

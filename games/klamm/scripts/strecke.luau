@@ -43,4 +43,15 @@ function S:halte()
         local z = self:ort(m, q); e.pos = v3(z.x, e.pos.y, z.z); self.s, self.seite = m, q
     end
 end
+-- Einen beliebigen Punkt, etwa die Kamera, seitlich zwischen den Wänden halten
+function S:innen(p, rand)
+    local q, best, k0, t0 = flat(p), 1e9, 1, 0
+    for k = math.max(1, self.k - 24), math.min(#self.P - 1, self.k + 6) do
+        local a, b = self.P[k], self.P[k + 1]; local d = b - a; local t = clamp(dot(q - a, d) / dot(d, d), 0, 1); local w = mag(q - a - d * t)
+        if w < best then best, k0, t0 = w, k, t end
+    end
+    local a, b = self.P[k0], self.P[k0 + 1]; local d = norm(b - a); local n = v3(-d.z, 0, d.x); local c = lerp(a, b, t0); local seite = dot(q - c, n)
+    local l, r = lerp(self.W[k0][3], self.W[k0 + 1][3], t0), lerp(self.W[k0][4], self.W[k0 + 1][4], t0); local z = clamp(seite, -math.max(l - rand, 0), math.max(r - rand, 0))
+    return if math.abs(z - seite) < 0.001 then p else p + n * (z - seite)
+end
 return M

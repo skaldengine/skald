@@ -1,0 +1,29 @@
+# Der Stollen bis zum Tor des Tempels. Meter zählen entlang der Mittellinie (werte/stollen.toml).
+anfang = 13.0               # hier steht der Held, wenn er vom Wasserfall kommt
+von = 10.0
+tempo = 3.3
+hell = [1.8, 1.7]           # Belichtung im Stollen und in der Halle
+tor = 31.5                  # z: ab hier öffnet sich der Blick in die Halle
+
+[[ereignis]]
+bei = 26
+was = "beben"               # etwas Großes atmet im Berg
+staerke = 0.35
+klang = "drache_knurren"
+[[ereignis]]
+bei = 52
+was = "beben"
+staerke = 0.6
+klang = "drache_bruellen"
+[[ereignis]]
+bei = 60
+was = "hinweis"
+taste = "heal"
+text = "Trinken heilt"
+
+[ende]
+dauer = 46
+ort = [[2.5, 1.7, 6], [6, 3.2, 9], [9, 9, 10], [6, 18, 9], [3, 26, 6], [8, 33, -2]]
+blick = [[0, 1.4, 0], [0, 2.5, -6], [0, 9, -24], [2, 20, -26], [10, 32, -16], [17, 46, -12]]
+offen = [44, 58]
+text = [["Die Klamm", "Ende"], ["Mit Dank", "an alle, die Modelle, Klänge und Schriften frei teilen: siehe lizenzen/"], ["Skald", "Eine Engine ohne Editor"]]

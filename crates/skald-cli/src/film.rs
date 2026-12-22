@@ -39,6 +39,9 @@ pub struct Film {
     /// Luau to run before the first frame. May be repeated
     #[arg(long)]
     pub eval: Vec<String>,
+    /// Let a bot from bots/ play while the film is rendered
+    #[arg(long)]
+    pub bot: Option<String>,
     /// Output file. .mp4 and .mkv need ffmpeg, anything else is a folder for PNG pictures
     #[arg(long, short, default_value = "cache/film.mp4")]
     pub out: PathBuf,
@@ -48,6 +51,9 @@ pub fn run(mut e: Engine, s: &Film) -> Result<()> {
     ensure!((1..=60).contains(&s.fps) && 60 % s.fps == 0, "--fps {} does not work: 60 must be divisible by it", s.fps);
     ensure!(s.to > s.from, "--to must be later than --from");
     (e.r.quality.scale, e.r.quality.lod) = (s.scale, s.lod);
+    if let Some(b) = &s.bot {
+        e.game.set_bot(&e.a, Some(b))?;
+    }
     for l in &s.eval {
         e.game.script.eval(l)?;
     }

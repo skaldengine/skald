@@ -1,0 +1,17 @@
+# Orun. Platzhalter waechter, später Modell orun mit gleichem Skelett.
+model = "waechter"
+anims = "orun"
+idle = "lauern"
+scale = 2.45
+radius = 0.36
+height = 1.85
+weight = 1400
+accel = 9
+gap = 0.30
+print = [0, 0, 0]
+hurt = [["hips", "chest", 0.27], ["chest", "head", 0.20], ["arm_l", "fore_l", 0.12], ["arm_r", "fore_r", 0.12], ["leg_l", "foot_l", 0.15], ["leg_r", "foot_r", 0.15]]
+[weapon]
+model = "glefe"
+offset = [0.12, 0.0, 0.0]
+blade = [0.02, 1.22, 0.11]
+second = 0.45

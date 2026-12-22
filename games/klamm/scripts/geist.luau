@@ -11,10 +11,10 @@ on("geist_beginnt", function(ev) go(function()
     -- So weit hinten, dass die Klinge das Ziel trifft
     local seite = if rand() < 0.5 then 1 else -1; local quer = dir_of(yaw_to(v3(), r) + 90) * seite
     local ab = if z then clamp(dist(e.pos, z.e.pos) - 4.3, -3.4, 0.6) else -2.2
-    local g = world:spawn{ name = "geist", character = "geist", pos = e.pos + r * ab - quer * 1.1, rot = { e.yaw, 0, 0 }, paint = HUELLE, glow = 1, rt = false }
+    local g = world:spawn{ name = "geist", character = "geist", pos = e.pos + r * ab - quer * 1.1, rot = { e.yaw, 0, 0 }, paint = HUELLE, glow = 1 }
     M.e = g; g.dissolve = 0.98; g.solid, g.hurtable = false, false; g:play("geist", { fade = 0 })
     local wa = world:find("geist_waffe"); if wa then wa.tint = { 1, 0.85, 0.5, 0.9 }; wa.glow = 6 end
-    local l = world:spawn{ name = "geistlicht", pos = g.pos + UP * 3.4, light = { pos = { 0, 0, 0 }, color = { 1, 0.78, 0.42 }, power = 0, range = 24, radius = 0.7 } }
+    local l = world:spawn{ name = "geistlicht", pos = g.pos + UP * 3.4, light = { pos = { 0, 0, 0 }, color = { 1, 0.78, 0.42 }, power = 0, range = 24, radius = 1.4 } }
     W.klang("geist", e.pos, { vol = 1, range = 90 }); W.ring(e.pos, 0.3, 4.5, 0.8, { 5, 3.6, 1.6, 0.9 }, 0.5); W.kante = 0.8
     W.zeitlupe(0.55, 0.45, 0.3)
     -- Der Blick geht zur Seite, damit Geist, Held und Gegner im Bild stehen
@@ -25,7 +25,7 @@ on("geist_beginnt", function(ev) go(function()
     local t, spur, geschlagen = 0, false, false
     while t < 1.62 do
         local dt = time.dt; t += dt
-        local da = smooth(t / 0.45) * (1 - smooth((t - 1.22) / 0.4)); g.dissolve = 1 - 0.60 * da; if wa and wa.alive then wa.dissolve = 1 - 0.95 * da end; l.power = 70 * da; l.pos = g.pos + UP * 4.6 + r * 1.6
+        local da = smooth(t / 0.45) * (1 - smooth((t - 1.22) / 0.4)); g.dissolve = 1 - 0.72 * da; if wa and wa.alive then wa.dissolve = 1 - 0.95 * da end; l.power = 70 * da; l.pos = g.pos + UP * 4.2 + r * 2.2 + quer * 2.2
         -- Bis zum Schlag folgt er dem Ziel, halb neben dem Helden, damit der zu sehen bleibt
         if t < 0.86 then local zi = if z then z.e.pos else e.pos + r * 3.2; r = norm(flat(zi - e.pos) + v3(0, 0, 1e-4)); local st = e.pos - quer * 1.1 - r * 1.2; local w = yaw_to(st, zi); st = zi - dir_of(w) * clamp(dist(st, zi), 4.1, 4.5); g.pos = v3(st.x, e.pos.y, st.z); g.yaw = w end
         for _ = 1, 3 do local p = g.pos + v3(rand(-0.9, 0.9), rand(0.2, 5.4), rand(-0.9, 0.9)); fx:burst{ kind = "glut", pos = p, count = 1, vel = UP * 2.2, spread = 0.5, size = 0.016, life = 0.8, color = GOLD } end
