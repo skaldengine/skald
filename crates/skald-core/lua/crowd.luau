@@ -1,6 +1,7 @@
 -- Belebte Orte: Figuren laufen Wege ab, bleiben stehen, weichen einander aus.
--- crowd.walk(figur, { punkte = {v3…}, speed = 1.3, ring = true, start = 0.4, halt = { [3] = { secs = 4, clip = "winken" } } })
-local M = { list = {}, linse = 2.6 }      -- linse: so viel Platz bleibt um die Kamera, 0 = keiner
+-- crowd.walk(figur, { punkte = {v3…}, speed = 1.3, ring = true, start = 0.4, halt = { [3] = { secs = 4, clip = "winken"
+-- } } })
+local M = { list = {}, linse = 2.6 } -- linse: so viel Platz bleibt um die Kamera, 0 = keiner
 
 -- Punkte zu einer weichen Kurve mit gleichmäßigen Schritten von etwa 0,4 m machen
 local function curve(p, ring)
@@ -13,32 +14,64 @@ local function curve(p, ring)
         local k = math.max(1, math.ceil(dist(b, c) / 0.4))
         for j = 0, k - 1 do
             local t = j / k
-            table.insert(out, (b * 2 + (c - a) * t + (a * 2 - b * 5 + c * 4 - d) * (t * t) + (b * 3 - a - c * 3 + d) * (t * t * t)) * 0.5)
+            table.insert(
+                out,
+                (b * 2 + (c - a) * t + (a * 2 - b * 5 + c * 4 - d) * (t * t) + (b * 3 - a - c * 3 + d) * (t * t * t))
+                    * 0.5
+            )
         end
     end
-    if not ring then marks[#out + 1] = n; table.insert(out, p[n]) end
+    if not ring then
+        marks[#out + 1] = n
+        table.insert(out, p[n])
+    end
     return out, marks
 end
 
 function M.walk(e, o)
     local pts, marks = curve(o.punkte, o.ring)
-    local w = { e = e, pts = pts, marks = marks, speed = o.speed or 1.3, ring = o.ring, dir = o.dir or 1, halt = o.halt or {}, side = o.side or rand(-0.35, 0.35), wait = 0, now = 0, ende = o.ende }
+    local w = {
+        e = e,
+        pts = pts,
+        marks = marks,
+        speed = o.speed or 1.3,
+        ring = o.ring,
+        dir = o.dir or 1,
+        halt = o.halt or {},
+        side = o.side or rand(-0.35, 0.35),
+        wait = 0,
+        now = 0,
+        ende = o.ende,
+    }
     w.i = clamp(math.floor((o.start or 0) * #pts) + 1, 1, #pts)
     table.insert(M.list, w)
     local a, b = w.pts[w.i], M.next(w, 3)
     if o.start then e:teleport(v3(a.x, world:ground(a.x, a.z), a.z), yaw_to(a, b)) end
     return w
 end
+
 function M.next(w, k)
     local i = w.i + k * w.dir
     return w.pts[if w.ring then (i - 1) % #w.pts + 1 else clamp(i, 1, #w.pts)]
 end
-function M.drop(e) for i, w in M.list do if w.e == e then table.remove(M.list, i); e.vel = v3(); return end end end
+
+function M.drop(e)
+    for i, w in M.list do
+        if w.e == e then
+            table.remove(M.list, i)
+            e.vel = v3()
+            return
+        end
+    end
+end
 
 function M.update(dt)
     for k, w in M.list do
         local e = w.e
-        if not e.alive then table.remove(M.list, k); continue end
+        if not e.alive then
+            table.remove(M.list, k)
+            continue
+        end
         local p = e.pos
         -- Weiterrücken, sobald der nächste Punkt erreicht ist
         for _ = 1, 4 do
@@ -51,17 +84,23 @@ function M.update(dt)
                 break
             end
             local n = w.i + w.dir
-            if w.ring then w.i = (n - 1) % #w.pts + 1
+            if w.ring then
+                w.i = (n - 1) % #w.pts + 1
             elseif n < 1 or n > #w.pts then
                 if w.ende then w.ende(w) end
                 w.dir, w.last = -w.dir, nil
-            else w.i = n end
+            else
+                w.i = n
+            end
             if m and m ~= w.last then w.last = nil end
         end
         if w.wait > 0 then
             w.wait -= dt
             e.vel = v3()
-            if w.wait <= 0 then e:look(nil); w.i = clamp(w.i + w.dir, 1, #w.pts) end
+            if w.wait <= 0 then
+                e:look(nil)
+                w.i = clamp(w.i + w.dir, 1, #w.pts)
+            end
             continue
         end
         local goal = M.next(w, 2)
@@ -79,7 +118,9 @@ function M.update(dt)
                 local ahead = vector.dot(d / l, way)
                 if ahead > 0.35 then
                     way = vector.normalize(way + right * (0.55 * (1 - l / 2.6)))
-                    if l < 1.3 and vector.dot(o.e.vel, way) > 0 then speed = math.min(speed, vector.magnitude(o.e.vel) * 0.85) end
+                    if l < 1.3 and vector.dot(o.e.vel, way) > 0 then
+                        speed = math.min(speed, vector.magnitude(o.e.vel) * 0.85)
+                    end
                 end
             end
         end
@@ -97,4 +138,5 @@ function M.update(dt)
         e.vel = dir_of(e.yaw) * w.now
     end
 end
+
 return M

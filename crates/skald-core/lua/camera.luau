@@ -4,7 +4,9 @@ C.pos, C.target = cam.pos, cam.target
 local from = nil
 
 -- Von der jetzigen Ansicht in `s` Sekunden weich in die Verfolgung übergehen
-function C.take_over(s) from = { pos = cam.pos, target = cam.target, fov = cam.fov, roll = cam.roll, t = 0, s = s or 1.2 } end
+function C.take_over(s)
+    from = { pos = cam.pos, target = cam.target, fov = cam.fov, roll = cam.roll, t = 0, s = s or 1.2 }
+end
 
 -- e: Figur, lock: anvisiertes Ding oder nil
 function C.follow(e, lock, dt)
@@ -71,10 +73,14 @@ local function open_view(p0, p1, mid)
             local side = vector.normalize(vector.cross(UP, p - mid))
             for _, o in { v3(), side * 0.8, side * -0.8, UP * -0.7 } do
                 local to = p + o * 0.35 - (mid + o)
-                if world:ray(mid + o, to, vector.magnitude(to)) then bad += 1 end
+                if world:ray(mid + o, to, vector.magnitude(to)) then
+                    bad += 1
+                end
             end
         end
-        if bad < low then best, low = a, bad end
+        if bad < low then
+            best, low = a, bad
+        end
     end
     return turn(p0, best), turn(p1, best)
 end
@@ -88,8 +94,12 @@ function C.shot(s)
     local l0 = s.look
     local l1 = s.look_to or s.look
     local f0, f1 = s.fov or cam.fov, s.fov_to or s.fov or cam.fov
-    local at = function(l) return if type(l) == "function" then l() elseif type(l) == "userdata" then l.pos + UP * 1.5 * l.scale else l end
-    if s.clear then p0, p1 = open_view(p0, p1, at(l0)) end
+    local at = function(l)
+        return if type(l) == "function" then l() elseif type(l) == "userdata" then l.pos + UP * 1.5 * l.scale else l
+    end
+    if s.clear then
+        p0, p1 = open_view(p0, p1, at(l0))
+    end
     local t = 0
     repeat
         local k = if s.linear then t / s.time else smooth(t / s.time)
@@ -105,10 +115,13 @@ function C.shot(s)
     cam.aperture = 0
 end
 
--- Glatte Kurve durch Werte zu festen Zeiten (natürlicher kubischer Spline): kein Ruck, weder im Tempo noch in der Beschleunigung
+-- Glatte Kurve durch Werte zu festen Zeiten (natürlicher kubischer Spline): kein Ruck, weder im Tempo noch in der
+-- Beschleunigung
 local function spline(t, y)
     local n = #t
-    if n < 2 then return function() return y[1] end end
+    if n < 2 then
+        return function() return y[1] end
+    end
     local m, c, d = table.create(n, y[1] * 0), {}, {}
     c[1], d[1] = 0, y[1] * 0
     for i = 2, n - 1 do
@@ -117,37 +130,67 @@ local function spline(t, y)
         local k = 2 * (a + b) - a * c[i - 1]
         c[i], d[i] = b / k, (r - d[i - 1] * a) / k
     end
-    for i = n - 1, 2, -1 do m[i] = d[i] - m[i + 1] * c[i] end
+    for i = n - 1, 2, -1 do
+        m[i] = d[i] - m[i + 1] * c[i]
+    end
     return function(x)
         x = clamp(x, t[1], t[n])
         local i = 1
-        while i < n - 1 and x > t[i + 1] do i += 1 end
+        while i < n - 1 and x > t[i + 1] do
+            i += 1
+        end
         local h = t[i + 1] - t[i]
         local a, b = (t[i + 1] - x) / h, (x - t[i]) / h
         return y[i] * a + y[i + 1] * b + (m[i] * (a * a * a - a) + m[i + 1] * (b * b * b - b)) * (h * h / 6)
     end
 end
+
 local function track(keys, name, make)
     local t, y = {}, {}
-    for _, k in keys do if k[name] then table.insert(t, k.t); table.insert(y, make(k[name])) end end
+    for _, k in keys do
+        if k[name] then
+            table.insert(t, k.t)
+            table.insert(y, make(k[name]))
+        end
+    end
     return if #t > 0 then spline(t, y) else nil
 end
+
 local function mix(a, b, k)
     if type(a) == "number" then return a + (b - a) * k end
     if type(a) ~= "table" then return if k < 1 then a else b end
     local o = {}
-    for i, v in a do o[i] = mix(v, b[i], k) end
+    for i, v in a do
+        o[i] = mix(v, b[i], k)
+    end
     return o
 end
--- Flug durch viele Punkte: fly({ { t = 0, pos = {x,y,z}, look = {x,y,z}, fov = 50, env = { fog = 0.01 }, event = "name" }, … }). In go() benutzen.
+
+-- Flug durch viele Punkte: fly({ { t = 0, pos = {x,y,z}, look = {x,y,z}, fov = 50, env = { fog = 0.01 }, event = "name"
+-- }, … }). In go() benutzen.
 -- Jeder Wert läuft weich zwischen den Punkten, die ihn nennen. on(name) wird bei event gerufen.
 function C.fly(keys, o)
     o = o or {}
     local vec = function(p) return if type(p) == "table" then v3(p[1], p[2], p[3]) else p end
     local num = function(v) return v end
-    local pos, look, fov, roll, ap, focus = track(keys, "pos", vec), track(keys, "look", vec), track(keys, "fov", num), track(keys, "roll", num), track(keys, "aperture", num), track(keys, "focus", num)
+    local pos, look, fov, roll, ap, focus =
+        track(keys, "pos", vec),
+        track(keys, "look", vec),
+        track(keys, "fov", num),
+        track(keys, "roll", num),
+        track(keys, "aperture", num),
+        track(keys, "focus", num)
     local env = {}
-    for _, k in keys do for n, v in k.env or {} do env[n] = env[n] or { { t = 0, v = world.env[n] } }; if k.t <= 0 then env[n][1].v = v else table.insert(env[n], { t = k.t, v = v }) end end end
+    for _, k in keys do
+        for n, v in k.env or {} do
+            env[n] = env[n] or { { t = 0, v = world.env[n] } }
+            if k.t <= 0 then
+                env[n][1].v = v
+            else
+                table.insert(env[n], { t = k.t, v = v })
+            end
+        end
+    end
     if o.cut ~= false then cam:cut() end
     cam.see_through = 0
     local t, last, stop_at = o.start or 0, -1, keys[#keys].t
@@ -161,14 +204,19 @@ function C.fly(keys, o)
         cam.focus = if focus then focus(t) else vector.magnitude(cam.target - cam.pos)
         for n, l in env do
             local i = 1
-            while i < #l and t >= l[i + 1].t do i += 1 end
+            while i < #l and t >= l[i + 1].t do
+                i += 1
+            end
             local a, b = l[i], l[i + 1]
             world.env[n] = if b then mix(a.v, b.v, smooth((t - a.t) / (b.t - a.t))) else a.v
         end
-        for _, k in keys do if k.event and k.t > last and k.t <= t then emit(k.event, k) end end
+        for _, k in keys do
+            if k.event and k.t > last and k.t <= t then emit(k.event, k) end
+        end
         last = t
         t += wait_real(0)
     until t >= stop_at or C.skip
     cam.aperture = 0
 end
+
 return C
