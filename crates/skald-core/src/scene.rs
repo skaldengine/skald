@@ -56,11 +56,12 @@ impl Scale {
     }
 }
 
-/// Festkörper: "box" (halbe Kanten), "capsule"/"cylinder" (Radius, halbe Höhe), "sphere" (Radius), "none"
+/// Festkörper: "box" (halbe Kanten), "capsule"/"cylinder" (Radius, halbe Höhe), "sphere" (Radius), "mesh" (die Dreiecke des Modells), "none"
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ColliderDesc {
     pub shape: String,
+    #[serde(default)]
     pub size: Vec<f32>,
     #[serde(default)]
     pub offset: Vec3,

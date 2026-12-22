@@ -17,7 +17,10 @@ def szene():
             if len(t): v, i = np.unique(t, return_inverse=True); teile.append(Part(mat, P[v], N[v], i.reshape(-1, 3), U[v], C[v]))
         write(SPIEL+f'models/{name}.skraw', teile); print(name, model, int(weg.sum()), flush=True); return name
     def ding(model, pos, yaw=0., scale=1., nick=0., roll=0., **k):
-        if 'fels' in k.get('tags', ''): model = frei(model, pos, yaw, scale, nick, roll)
+        if 'fels' in k.get('tags', ''):
+            model = frei(model, pos, yaw, scale, nick, roll)
+            # Wo der Spieler hinkommt, halten die Felsen Kamera und Funken auf
+            if abs(pos[0]) < 34 and -72 < pos[2] < 96: k = dict(k, collider='{ shape = "mesh" }')
         T.append('[[entity]]\nmodel = "%s"\npos = %s\nrot = %s\nscale = %.3f\n' % (model, f([float(a) for a in pos]), f([float(yaw) % 360, float(nick), float(roll)]), scale)+''.join(f'{a} = {b}\n' for a, b in k.items()))
     by = lambda x, z: float(boden_y([x], [z])[0])
     def ding_block(x, z, k): return float(ufer(x, z)[0]) < 1.25+.95*k and z < -18
@@ -115,7 +118,7 @@ def szene():
     for l, u in ((9.5, -1.35), (20.5, -1.3), (33.5, 1.0), (39.5, -1.15)):
         j = int(l/.1); n = UFER_N[j]; x, z = UFER_P[j, 0]-n[1]*u, UFER_P[j, 1]+n[0]*u; y = float(ufer(x, z)[1]) if z < MUND else by(x, z); ding('wooden_lantern_01', (x, y+.02, z), r.uniform(0, 360), 1.25, glow=1, light='{ pos = [0, 0.22, 0], color = [1.0, 0.50, 0.17], power = 2.4, radius = 0.06, range = 9, flicker = 0.3 }')
     # Aus der Tiefe des Gangs scheint die Quelle
-    for l, h, w in ((37.5, 2.3, 2.5), (43.5, 1.7, 11.), (49., 1.2, 30.)): j = min(int(l/.1), len(UFER_P)-1); T.append(f'[[entity]]\nname = "schein{int(l)}"\npos = {f([float(UFER_P[j, 0]), float(UFER_P[j, 2])+h, float(UFER_P[j, 1])])}\nlight = {{ color = [0.25, 1.0, 0.62], power = {w}, radius = 0.4, range = 20 }}\n')
+    for l, h, w in ((37.5, 2.3, 1.0), (43.5, 1.7, 4.5), (49., 1.2, 16.)): j = min(int(l/.1), len(UFER_P)-1); T.append(f'[[entity]]\nname = "schein{int(l)}"\npos = {f([float(UFER_P[j, 0]), float(UFER_P[j, 2])+h, float(UFER_P[j, 1])])}\nlight = {{ color = [0.36, 1.0, 0.74], power = {w}, radius = 0.4, range = 20 }}\n')
     # Bruchsteine und Farne säumen den Uferweg
     for _ in range(46):
         l = r.uniform(3, 28); u = r.choice([-1, 1])*r.uniform(1.2, 1.75); j = int(l/.1); n = UFER_N[j]; x, z = UFER_P[j, 0]-n[1]*u, UFER_P[j, 1]+n[0]*u; k = r.uniform(.16, .5); ding(r.choice(M1+M2), (x, by(x, z)-.12*k, z), r.uniform(0, 360), k, r.uniform(-20, 20), r.uniform(-20, 20), tags='["block"]')
@@ -160,9 +163,9 @@ def szene():
         o, x, z, b = w['oben'], w['x'], w['z'], w['b']; q = lambda d: x+1.6*np.sin(d*.09)*float(ss(0., -12., d)); P = [(q(d), o-.03*-d*-1, z+d, b+1.4) for d in (-52, -40, -30, -20, -12, -6, -2.4)]+[(x, o-.05, z-.5, b-.3), (x, o-.9, z+.55, b-.5), (x, o*.55, z+1.15, b*.95), (x, .5, z+1.5, b*1.05), (x, -.12, z+3.4, b*1.4)]
         W += f'[[water]]\nname = "{w["name"]}"\npath = ['+', '.join(f([float(a) for a in p]) for p in P)+']\nflow = 1.4\nwaves = 0.3\nclear = 1.6\ncolor = [0.05, 0.11, 0.10]\nfoam = 1.3\n'
         W += f'[[mist]]\npos = [{x}, 1.6, {z+3}]\nsize = [{b*1.1+2:.1f}, 4.5, 4.6]\ndensity = 0.09\nrise = 0.5\n' if b > 4 else f'[[mist]]\npos = [{x+.8}, 1.2, {z+4}]\nsize = [5.5, 5.5, 6.5]\ndensity = 0.030\nrise = 0.5\n'
-    W += '[[mist]]\npos = [0, 2.0, -34]\nsize = [18, 3.4, 16]\ndensity = 0.016\nrise = 0.15\n[[mist]]\npos = [2, 0.6, 12]\nsize = [11, 2.2, 30]\ndensity = 0.008\nrise = 0.08\n'
+    W += '[[mist]]\npos = [0, 2.0, -34]\nsize = [18, 3.4, 16]\ndensity = 0.009\nrise = 0.15\n[[mist]]\npos = [2, 0.6, 12]\nsize = [11, 2.2, 30]\ndensity = 0.008\nrise = 0.08\n'
     kopf = '''# Von art/klamm_szene.py erzeugt: python art/klamm.py szene
-preload = ["held", "leute", "drache", "handlaterne", "rabe", "m_rot", "k_dunkel", "s_ocker"]
+preload = ["leute", "drache", "lindwurm", "handlaterne", "rabe", "vogel0", "vogel1", "vogel2", "vogel3", "segler0", "segler1", "segler2", "reiher", "reiher_l", "reiher_r", "m_rot", "k_dunkel", "s_ocker"]
 [env]
 sun_angle = -105
 sun_height = 46
@@ -192,11 +195,18 @@ fov = 46
 name = "boden"
 model = "klamm"
 [[entity]]
+name = "held"
+character = "held"
+pos = [-13.4, 0, 69]
+ground = true
+glow = 1.0
+[[entity]]
 name = "pfad"
 model = "pfad"
 [[entity]]
 name = "grotte"
 model = "grotte"
+collider = { shape = "mesh" }
 [[entity]]
 name = "gipfel"
 model = "gipfel"

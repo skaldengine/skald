@@ -8,6 +8,7 @@ use crate::{
     scene::{ColliderDesc, EntityDesc, FireDesc, LightDesc, Rng, SceneDesc, quat_deg},
     ui::Ui,
 };
+use rayon::prelude::*;
 use anyhow::{Context, Result, ensure};
 use glam::{Mat4, Quat, Vec3};
 use serde::{Deserialize, Serialize};
@@ -286,6 +287,12 @@ impl World {
         if let Some(h) = &h {
             w.phys.terrain(h, 60.0);
         }
+        // Dreiecke für Wände, an denen Sehstrahlen und Figuren hängen bleiben, gleichzeitig laden
+        let solid: BTreeSet<String> = w.scene.entity.iter().filter(|e| e.collider.as_ref().is_some_and(|c| c.shape == "mesh")).map(|e| e.model.clone()).collect();
+        solid.par_iter().try_for_each(|m| a.surface(m).map(|_| ()))?;
+        for m in &solid {
+            w.phys.add_mesh(m, &a.surface(m)?)?;
+        }
         for d in w.scene.entity.clone() {
             w.spawn(&d).with_context(|| format!("scenes/{name}.toml, entity '{}'", d.name))?;
         }
@@ -309,7 +316,7 @@ impl World {
                 if let Some(d) = &body {
                     // Steht senkrecht, auch wenn das Ding geneigt ist
                     e.body = Some(Body { desc: d.clone(), mass: 0.0, on: true, at: (e.pos, e.rot, e.scale) });
-                    w.phys.fixed(id, d, p.pos, Quat::IDENTITY, Vec3::splat(p.scale))?;
+                    w.phys.fixed(id, d, "", p.pos, Quat::IDENTITY, Vec3::splat(p.scale))?;
                 }
             }
         }
@@ -452,7 +459,7 @@ impl World {
         match on {
             false => self.phys.remove(id),
             true if b.mass > 0.0 => self.phys.dynamic(id, &b.desc, e.pos, e.rot, e.scale, b.mass)?,
-            true => self.phys.fixed(id, &b.desc, e.pos, e.rot, e.scale)?,
+            true => self.phys.fixed(id, &b.desc, &e.model, e.pos, e.rot, e.scale)?,
         }
         Ok(())
     }
@@ -466,7 +473,7 @@ impl World {
                 && b.at != at
             {
                 b.at = at;
-                self.phys.place(e.id, &b.desc, at.0, at.1, at.2);
+                self.phys.place(e.id, &b.desc, &e.model, at.0, at.1, at.2);
             }
         }
     }

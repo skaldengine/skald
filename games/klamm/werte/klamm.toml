@@ -1,0 +1,67 @@
+# Der Weg durch die Klamm. Meter zählen ab dem Taleingang entlang der Mittellinie (werte/weg.toml).
+von = 19.0                  # weiter zurück geht es nicht
+anfang = 22.0
+mund = -45.5                # z: ab hier ist man im Berg
+vorhang = -44.4             # z des Wasservorhangs
+hell = [1.15, 1.2]          # Belichtung draußen und im Gang
+
+[titel]
+ort = [-1.5, 3.4, 20]
+blick = [-2.2, 8.5, -30]
+weg = [1.1, 0.35, 1.4]
+offen = 46
+
+[auffahrt]                  # Kamera zu Beginn, gerechnet vom Helden aus
+dauer = 9.5
+offen = [58, 54]
+ort = [[9, 21, 16], [8.5, 13, 9], [5.5, 5.5, 4], [1.4, 2.0, 4.6]]
+blick = [[4, 9, -40], [3, 5, -30], [0.6, 2.2, -9], [-0.1, 1.55, -4]]
+
+[himmel]
+voegel = 90
+schwarm = [6, 34, -70]
+weite = 38
+# Drachen, die in der Ferne um die Nadeln kreisen: x, y, z, Radius, 1 = geflügelt
+gipfel = [[-45, 78, -185, 52, 1], [95, 100, -230, 66, 0], [-10, 150, -350, 105, 1], [-170, 120, -300, 80, 0], [70, 85, 60, 60, 1]]
+
+[[ereignis]]
+bei = 30
+was = "hinweis"
+taste = "sprint"
+text = "Rennen"
+[[ereignis]]
+bei = 33
+was = "scheuche"
+ort = [3, 0.5, 45]
+richtung = [0.3, 0, -1]
+zahl = 16
+[[ereignis]]
+bei = 46
+was = "vorbei"
+v = 62
+[[ereignis]]
+bei = 66
+was = "kampf"
+ort = [8, 74, -150]
+radius = 30
+dauer = 17
+[[ereignis]]
+bei = 92
+was = "sturz"
+von = [-60, 110, -240]
+durch = [[-14, 92, -150], [0, 66, -102], [2, 43, -72], [3, 31, -52]]
+tief = [3, 10, -30]
+hinaus = [[2, 11, -8], [4, 26, 32], [40, 75, 120]]
+[[ereignis]]
+bei = 144
+was = "schluss"
+
+[[inschrift]]
+ort = [-9.6, 57.5]
+text = ["Wer dem Wasser folgt, folgt ihm allein."]
+[[inschrift]]
+ort = [-5.2, 12.5]
+text = ["Orun band den Drachen an die Quelle.", "Die Quelle band Orun."]
+[[inschrift]]
+ort = [-10.4, -19.5]
+text = ["Er wacht nicht mehr über uns.", "Er wacht nur noch."]

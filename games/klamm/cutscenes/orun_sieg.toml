@@ -1,0 +1,27 @@
+# Er kniet nieder, die Glut geht aus ihm, der Drache verlässt die Halle. 10,6 s
+[[shot]]
+time = 3.6
+from = [4.8, 0.9, 2.6]
+to = [4.0, 1.0, 1.6]
+look = "orun:chest"
+fov = 40
+aperture = 0.4
+event = "letzter_atem"
+[[shot]]
+time = 2.6
+from = [-1.3, 1.5, 1.4]
+to = [-1.0, 1.4, 0.9]
+look = "orun:head"
+look_off = [0, 0.25, 0]
+fov = 30
+aperture = 0.35
+[[shot]]
+time = 5.0
+from = [1.5, 1.5, 6.0]
+to = [2.2, 2.2, 8.6]
+look = "orun:chest"
+look_to = "drachenblick"
+fov = 50
+fov_to = 60
+event = "vergehen"
+anim = [{ who = "held", clip = "senken", fade = 0.4, hold = true }]

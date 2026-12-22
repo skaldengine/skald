@@ -1,0 +1,113 @@
+# Alle Zahlen des Helden. Schaden bezieht sich auf Oruns Leben in werte/orun.toml.
+leben = 100
+ausdauer = 100
+fokus = 100
+flaschen = 4
+
+[tempo]                 # m/s
+gehen = 1.9
+laufen = 4.7
+rennen = 7.4
+heilen = 1.5
+block = 2.0
+wenden = 720            # Grad je Sekunde, frei
+wenden_ziel = 900       # im Hieb zum Ziel
+
+[ausdauer_regeln]
+erholung = 44           # je Sekunde
+erholung_block = 16
+pause = 0.42            # Sekunden nach einer Ausgabe
+rennen = 9
+schritt = 15
+rolle = 19
+sprung = 10
+mindest = 1             # mehr braucht es nicht: die letzte Aktion darf ins Minus gehen
+tiefst = -25
+
+[eingabe]
+puffer = 0.28           # so lange merkt sich der Held eine zu früh gedrückte Taste
+kette = 0.55            # so lange nach einem Hieb geht die Kette weiter
+frueh = 0.09            # so früh im Ausholen lässt sich ein Hieb noch in ein Ausweichen umlenken
+boden = 0.12            # Absprung auch noch kurz nach der Kante
+
+[abwehr]
+schritt_unverwundbar = [0.0, 0.30]
+rolle_unverwundbar = [0.0, 0.42]
+perfekt = 0.15          # Treffer in den ersten Sekunden des Ausweichens: perfekt
+parade = 0.18           # Block höchstens so lange vor dem Treffer: Parade
+block_schaden = 0.12
+block_ausdauer = 0.62   # Ausdauer je Haltungsschaden
+nach_treffer = 0.55     # unverwundbar nach einem Treffer
+nach_aufstehen = 0.75
+konter = 1.35           # Schaden nach perfektem Ausweichen
+konter_zeit = 2.2
+zeitlupe = 0.32
+zeitlupe_dauer = 0.42   # echte Sekunden
+
+[fokus_regeln]
+leicht = 2
+schwer = 5
+perfekt = 9
+parade = 13
+geist = 60              # Preis
+
+[heilung]
+menge = 52
+dauer = 0.6
+
+[hiebe.hieb1]
+schaden = 26
+haltung = 7
+ausdauer = 9
+[hiebe.hieb2]
+schaden = 26
+haltung = 7
+ausdauer = 9
+[hiebe.hieb3]
+schaden = 30
+haltung = 9
+ausdauer = 10
+[hiebe.hieb3b]          # wer nach dem zweiten Hieb kurz wartet
+schaden = 40
+haltung = 13
+ausdauer = 13
+[hiebe.hieb4]
+schaden = 32
+haltung = 10
+ausdauer = 11
+[hiebe.hieb5]
+schaden = 54
+haltung = 18
+ausdauer = 15
+stark = true
+[hiebe.schwer]
+schaden = 46
+haltung = 18
+ausdauer = 19
+stark = true
+[hiebe.schwer_voll]
+schaden = 74            # zwei Treffer
+haltung = 28
+ausdauer = 26
+stark = true
+[hiebe.lauf_hieb]
+schaden = 40
+haltung = 13
+ausdauer = 14
+stark = true
+[hiebe.sprung_hieb]
+schaden = 48
+haltung = 17
+ausdauer = 14
+stark = true
+[hiebe.geist]
+schaden = 210
+haltung = 34
+ausdauer = 0
+stark = true
+[hiebe.vollstreckung]
+stich = 110
+schnitt = 210
+
+[laden]
+stufe1 = 1.45           # Faktor auf schwer

@@ -1,6 +1,6 @@
 //! Körper, Kollisionen und Sehstrahlen. Boden kommt aus der Höhenkarte, alles andere aus einfachen Formen.
 use crate::{assets::Height, scene::ColliderDesc};
-use anyhow::{Result, bail, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use glam::{Quat, Vec3};
 use rapier3d::{
     control::{CharacterLength, KinematicCharacterController},
@@ -31,9 +31,11 @@ pub struct Phys {
     pub w: PhysicsWorld,
     bodies: HashMap<u32, RigidBodyHandle>,
     fixed: HashMap<u32, ColliderHandle>,
+    /// Dreiecke der Modelle, deren Dinge `shape = "mesh"` haben
+    pub meshes: HashMap<String, TriMesh>,
 }
 
-pub fn builder(d: &ColliderDesc, scale: Vec3) -> Result<Option<ColliderBuilder>> {
+fn builder(d: &ColliderDesc, scale: Vec3, mesh: Option<&TriMesh>) -> Result<Option<ColliderBuilder>> {
     let s = &d.size;
     let n = |k: usize| -> Result<()> {
         ensure!(s.len() == k, "collider '{}' needs {k} values in size, it has {}", d.shape, s.len());
@@ -58,12 +60,22 @@ pub fn builder(d: &ColliderDesc, scale: Vec3) -> Result<Option<ColliderBuilder>>
             n(2)?;
             ColliderBuilder::cylinder(s[1] * scale.y, s[0] * r)
         }
-        x => bail!("unknown collider shape '{x}'. Allowed: box, sphere, capsule, cylinder, none"),
+        "mesh" => {
+            n(0)?;
+            let m = mesh.context("collider shape 'mesh' only works for entities with a model that are listed in the scene file")?;
+            ColliderBuilder::new(SharedShape::new(m.clone().scaled(v(scale))))
+        }
+        x => bail!("unknown collider shape '{x}'. Allowed: box, sphere, capsule, cylinder, mesh, none"),
     };
     Ok(Some(b.friction(0.8)))
 }
 
 impl Phys {
+    pub fn add_mesh(&mut self, name: &str, t: &[[Vec3; 3]]) -> Result<()> {
+        let i = (0..t.len() as u32).map(|k| [3 * k, 3 * k + 1, 3 * k + 2]).collect();
+        self.meshes.insert(name.into(), TriMesh::new(t.iter().flatten().map(|p| v(*p)).collect(), i).map_err(|e| anyhow::anyhow!("model '{name}' cannot be a collider: {e}"))?);
+        Ok(())
+    }
     /// Boden im Umkreis der Mitte als Kollisionsfläche für lose Teile.
     pub fn terrain(&mut self, h: &Height, half: f32) {
         let n = 129;
@@ -78,24 +90,25 @@ impl Phys {
         let c = ColliderBuilder::heightfield(a, V::new(2.0 * half, 1.0, 2.0 * half)).friction(0.9).collision_groups(InteractionGroups::new(Group::GROUP_2, Group::GROUP_3, InteractionTestMode::And));
         self.w.insert_collider(c, None);
     }
-    pub fn fixed(&mut self, id: u32, d: &ColliderDesc, p: Vec3, q: Quat, scale: Vec3) -> Result<()> {
-        if let Some(b) = builder(d, scale)? {
+    pub fn fixed(&mut self, id: u32, d: &ColliderDesc, model: &str, p: Vec3, q: Quat, scale: Vec3) -> Result<()> {
+        if let Some(b) = builder(d, scale, self.meshes.get(model))? {
             let h = self.w.insert_collider(b.position(pose(p + q * (d.offset * scale), q)).user_data(id as u128).collision_groups(InteractionGroups::new(Group::GROUP_1, Group::ALL, InteractionTestMode::And)), None);
             self.fixed.insert(id, h);
         }
         Ok(())
     }
     /// Festen Körper an die neue Lage und Größe seines Dings setzen.
-    pub fn place(&mut self, id: u32, d: &ColliderDesc, p: Vec3, q: Quat, scale: Vec3) {
+    pub fn place(&mut self, id: u32, d: &ColliderDesc, model: &str, p: Vec3, q: Quat, scale: Vec3) {
         if let Some(c) = self.fixed.get(&id).and_then(|h| self.w.colliders.get_mut(*h))
-            && let Ok(Some(b)) = builder(d, scale)
+            && let Ok(Some(b)) = builder(d, scale, self.meshes.get(model))
         {
             c.set_position(pose(p + q * (d.offset * scale), q));
             c.set_shape(b.shape);
         }
     }
     pub fn dynamic(&mut self, id: u32, d: &ColliderDesc, p: Vec3, q: Quat, scale: Vec3, mass: f32) -> Result<()> {
-        if let Some(b) = builder(d, scale)? {
+        ensure!(d.shape != "mesh", "a loose body cannot use the collider shape 'mesh', give it a box, sphere, capsule or cylinder");
+        if let Some(b) = builder(d, scale, None)? {
             let body = RigidBodyBuilder::dynamic().pose(pose(p, q)).linear_damping(0.15).angular_damping(0.4).user_data(id as u128);
             let (h, _) = self.w.insert(body, b.translation(v(d.offset * scale)).mass(mass).restitution(0.18).user_data(id as u128).collision_groups(InteractionGroups::new(Group::GROUP_3, Group::ALL, InteractionTestMode::And)));
             self.bodies.insert(id, h);
@@ -237,7 +250,7 @@ mod tests {
     #[test]
     fn walls_stop_and_slide() {
         let mut p = Phys::default();
-        p.fixed(1, &ColliderDesc { shape: "box".into(), size: vec![0.5, 2.0, 5.0], offset: Vec3::ZERO }, Vec3::new(2.0, 0.0, 0.0), Quat::IDENTITY, Vec3::ONE).unwrap();
+        p.fixed(1, &ColliderDesc { shape: "box".into(), size: vec![0.5, 2.0, 5.0], offset: Vec3::ZERO }, "", Vec3::new(2.0, 0.0, 0.0), Quat::IDENTITY, Vec3::ONE).unwrap();
         p.step(0.016, |_, _, _| {});
         let mut at = Vec3::ZERO;
         for _ in 0..100 {
@@ -245,6 +258,18 @@ mod tests {
         }
         assert!(at.x < 1.25 && at.z > 1.5, "{at}");
         assert_eq!(p.ray(Vec3::new(0.0, 1.0, 0.0), Vec3::X, 9.0, None).unwrap().entity, 1);
+    }
+    #[test]
+    fn mesh_collider_stops_rays_from_both_sides() {
+        let mut p = Phys::default();
+        p.add_mesh("wand", &[[Vec3::new(0.0, 0.0, -1.0), Vec3::new(0.0, 0.0, 1.0), Vec3::new(0.0, 2.0, 0.0)]]).unwrap();
+        let d = ColliderDesc { shape: "mesh".into(), size: vec![], offset: Vec3::ZERO };
+        p.fixed(7, &d, "wand", Vec3::new(3.0, 0.0, 0.0), Quat::IDENTITY, Vec3::splat(2.0)).unwrap();
+        p.step(0.016, |_, _, _| {});
+        // Mit Größe 2 reicht die Wand bis 4 m Höhe
+        assert!((p.ray(Vec3::new(0.0, 3.0, 0.0), Vec3::X, 9.0, None).unwrap().dist - 3.0).abs() < 1e-3);
+        assert!((p.ray(Vec3::new(5.0, 1.0, 0.0), -Vec3::X, 9.0, None).unwrap().dist - 2.0).abs() < 1e-3);
+        assert!(p.fixed(8, &d, "fehlt", Vec3::ZERO, Quat::IDENTITY, Vec3::ONE).is_err());
     }
     #[test]
     fn terrain_matches_height_map() {

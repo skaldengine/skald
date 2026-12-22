@@ -1,0 +1,34 @@
+# Orun kniet, die Augen gehen auf, er steht auf, stößt die Glefe in den Stein und zeigt auf den Helden. 9,9 s
+[[shot]]
+time = 2.0
+from = [4.2, 0.55, -1.6]
+to = [3.5, 0.65, -2.4]
+look = "orun:chest"
+look_off = [0, 0.35, 0]
+fov = 40
+aperture = 0.2
+fade_in = 0.6
+[[shot]]
+time = 2.4
+from = [0.75, 2.0, -4.6]
+to = [0.55, 2.15, -5.2]
+look = "orun:head"
+look_off = [0, 0.3, 0]
+fov = 30
+aperture = 0.35
+event = "steh_auf"
+[[shot]]
+time = 3.0
+from = [-4.9, 0.4, -1.2]
+to = [-4.0, 0.5, -2.0]
+look = "orun:chest"
+look_off = [0, 0.35, 0]
+fov = 54
+[[shot]]
+time = 2.9
+from = [-1.5, 1.8, 10.6]
+to = [-1.3, 1.7, 10.0]
+look = "orun:chest"
+fov = 34
+fov_to = 31
+event = "name_waechter"

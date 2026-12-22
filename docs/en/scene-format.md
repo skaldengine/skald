@@ -116,6 +116,7 @@ An entity needs at least one of `model`, `character`, `collider`, `light` or `fi
 | `box` | Half extents `[x, y, z]` |
 | `sphere` | `[radius]` |
 | `capsule`, `cylinder` | `[radius, half height]` |
+| `mesh` | – The triangles of the model itself, for cliffs, caves and buildings. Only for fixed entities in the scene file. |
 | `none` | – |
 
 `offset` moves the collider relative to the entity and defaults to `[0, 0, 0]`. Without an offset it is centred on the entity's origin.
