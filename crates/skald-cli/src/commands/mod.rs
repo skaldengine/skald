@@ -1,0 +1,113 @@
+//! Befehle an das laufende Spiel. Eine Tabelle für Kommandozeile, Hilfe und MCP.
+//! Neuer Befehl: eine Datei mit Beschreibung und Funktion, dazu eine Zeile in `COMMANDS`.
+mod args;
+mod bot;
+mod change;
+mod eval;
+mod help;
+mod look;
+mod pause;
+mod perf;
+mod press;
+mod query;
+mod quit;
+mod replay;
+mod restart;
+mod rewind;
+mod set;
+mod state;
+mod step;
+mod strip;
+mod variants;
+mod view;
+
+pub use args::{Arg, Kind};
+pub use help::help;
+
+use crate::{dev::Dev, session::Session};
+use anyhow::{Context, Result, bail};
+use args::Args;
+use serde_json::{Map, Value, json};
+
+/// Reihenfolge wie in der Hilfe
+pub const COMMANDS: &[Command] = &[
+    look::LOOK,
+    change::CHANGE,
+    variants::VARIANTS,
+    set::SET,
+    query::QUERY,
+    eval::EVAL,
+    state::STATE,
+    perf::PERF,
+    press::PRESS,
+    step::STEP,
+    strip::STRIP,
+    rewind::REWIND,
+    restart::RESTART,
+    pause::PAUSE,
+    pause::RESUME,
+    bot::BOT,
+    replay::REPLAY,
+    quit::QUIT,
+];
+
+/// Führt einen Befehl aus. `images` in der Antwort nennt Bilddateien.
+type Run = fn(&mut Dev, &mut Session, &Args) -> Result<Value>;
+
+pub struct Command {
+    pub name: &'static str,
+    pub help: &'static str,
+    /// Pflichtangaben zuerst: Sie dürfen auf der Kommandozeile ohne Namen stehen.
+    own: &'static [Arg],
+    /// Nimmt auch die Angaben zur Kamera aus `view.rs`
+    view: bool,
+    run: Run,
+}
+impl Command {
+    const fn new(name: &'static str, help: &'static str, own: &'static [Arg], run: Run) -> Self {
+        Self { name, help, own, view: false, run }
+    }
+    const fn with_view(self) -> Self {
+        Self { view: true, ..self }
+    }
+    pub fn args(&self) -> impl Iterator<Item = &'static Arg> + use<> {
+        self.own.iter().chain(if self.view { view::VIEW } else { &[] })
+    }
+    /// Unbekannte und fehlende Angaben melden
+    fn verify(&self, a: &Args) -> Result<()> {
+        let name = self.name;
+        for k in a.0.keys() {
+            anyhow::ensure!(
+                self.args().any(|x| x.name == k),
+                "{name}: unknown option '{k}'. Allowed: {}",
+                self.args().map(|x| x.name).collect::<Vec<_>>().join(", ")
+            );
+        }
+        for x in self.args().filter(|x| x.need) {
+            anyhow::ensure!(a.get(x.name).is_some(), "{name}: '{}' is missing ({})", x.name, x.help);
+        }
+        Ok(())
+    }
+}
+
+pub fn find(name: &str) -> Option<&'static Command> {
+    COMMANDS.iter().find(|c| c.name == name)
+}
+/// Prüft die Angaben und führt einen Befehl aus.
+pub fn run(d: &mut Dev, s: &mut Session, name: &str, a: &Map<String, Value>) -> Result<Value> {
+    let c = find(name).with_context(|| {
+        let all: Vec<_> = COMMANDS.iter().map(|c| c.name).collect();
+        format!("Unknown command '{name}'. Available: {}", all.join(", "))
+    })?;
+    let a = Args(a);
+    c.verify(&a)?;
+    (c.run)(d, s, &a)
+}
+/// Antwort der Befehle, die das Spiel weiterbewegen: wo es jetzt steht
+fn moment(s: &Session) -> Result<Value> {
+    if let Some(e) = &s.error {
+        bail!("{e}");
+    }
+    let w = s.e.game.world.borrow();
+    Ok(json!({"scene": w.scene_name, "time": w.time, "frames": s.e.game.replay.frames.len(), "paused": s.paused}))
+}

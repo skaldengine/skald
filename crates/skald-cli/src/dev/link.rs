@@ -1,0 +1,64 @@
+//! Die andere Seite: den laufenden Dev-Modus finden, ihm Befehle schicken, ihn notfalls starten.
+use anyhow::{Context, Result};
+use serde_json::{Map, Value, json};
+use std::{
+    io::{BufRead, BufReader, Write},
+    net::TcpStream,
+    path::{Path, PathBuf},
+    time::{Duration, Instant},
+};
+
+/// Hier stehen Anschluss und Schlüssel des laufenden Dev-Modus
+pub(super) fn info(root: &Path) -> PathBuf {
+    root.join("cache/dev.json")
+}
+/// Verbindung zum laufenden Dev-Modus dieses Projekts.
+pub fn connect(root: &Path) -> Option<(TcpStream, String)> {
+    let j: Value = serde_json::from_slice(&std::fs::read(info(root)).ok()?).ok()?;
+    let port = j["port"].as_u64()? as u16;
+    let s = TcpStream::connect_timeout(&([127, 0, 0, 1], port).into(), Duration::from_millis(400)).ok()?;
+    Some((s, j["token"].as_str()?.to_string()))
+}
+
+/// Einen Befehl schicken und auf die Antwort warten.
+pub fn ask(root: &Path, cmd: &str, args: Map<String, Value>) -> Result<Value> {
+    let (mut s, token) = connect(root)
+        .context("The dev mode is not running. Start it with 'skald dev' (window) or 'skald dev --headless'.")?;
+    s.write_all(format!("{}\n", json!({"token": token, "cmd": cmd, "args": args})).as_bytes())?;
+    let mut l = String::new();
+    BufReader::new(s).read_line(&mut l)?;
+    let mut v: Value = serde_json::from_str(&l).context("The dev mode did not answer")?;
+    if let Some(e) = v.get("error") {
+        anyhow::bail!("{}", e.as_str().unwrap_or("unknown error"));
+    }
+    Ok(v["ok"].take())
+}
+/// Dev-Modus ohne Fenster im Hintergrund starten, falls keiner läuft.
+pub fn ensure(root: &Path, game: &str) -> Result<()> {
+    if connect(root).is_some() {
+        return Ok(());
+    }
+    let dir = root.join("cache/dev");
+    std::fs::create_dir_all(&dir)?;
+    let log = std::fs::File::create(dir.join("log.txt"))?;
+    let mut c = std::process::Command::new(std::env::current_exe()?);
+    c.args(["--game", game, "dev", "--headless"])
+        .current_dir(root)
+        .stdin(std::process::Stdio::null())
+        .stdout(log.try_clone()?)
+        .stderr(log);
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut c, 0x0800_0000);
+    let mut child = c.spawn()?;
+    let t = Instant::now();
+    while connect(root).is_none() {
+        if child.try_wait()?.is_some() || t.elapsed() > Duration::from_secs(60) {
+            anyhow::bail!(
+                "The dev mode did not start:\n{}",
+                std::fs::read_to_string(dir.join("log.txt")).unwrap_or_default()
+            );
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    Ok(())
+}

@@ -1,0 +1,144 @@
+//! Film aus dem laufenden Spiel: jeder Zeitschritt wird gerechnet und gezeichnet, egal wie lange das dauert.
+mod video;
+
+use crate::engine::{Engine, Eye, Img, idle};
+use anyhow::{Result, ensure};
+use skald_core::audio::Audio;
+use std::{
+    path::{Path, PathBuf},
+    time::Instant,
+};
+use video::Video;
+
+#[derive(clap::Args)]
+pub struct Film {
+    /// Scene, default is the start scene of the game
+    #[arg(long)]
+    scene: Option<String>,
+    /// First second of game time
+    #[arg(long, default_value_t = 0.0)]
+    from: f32,
+    /// Last second of game time
+    #[arg(long)]
+    to: f32,
+    /// Size of the picture in pixels
+    #[arg(long, default_value = "1920x1080", value_parser = crate::cli::values::size)]
+    size: [u32; 2],
+    /// Frames per second, a divisor of 60
+    #[arg(long, default_value_t = 60)]
+    fps: u32,
+    /// Internal resolution relative to the output
+    #[arg(long, default_value_t = 1.0)]
+    scale: f32,
+    /// Draw every frame this many times: smooths light and edges
+    #[arg(long, default_value_t = 3)]
+    passes: u32,
+    /// Permitted geometry error in pixels
+    #[arg(long, default_value_t = 1.4)]
+    lod: f32,
+    /// Debug view 1 to 7, as in look
+    #[arg(long, default_value_t = 0)]
+    debug: u32,
+    /// Quality for x264: smaller is better
+    #[arg(long, default_value_t = 14)]
+    crf: u32,
+    /// Luau to run before the first frame. May be repeated
+    #[arg(long)]
+    eval: Vec<String>,
+    /// Let a bot from bots/ play while the film is rendered
+    #[arg(long)]
+    bot: Option<String>,
+    /// No sound track
+    #[arg(long)]
+    mute: bool,
+    /// Output file. .mp4 and .mkv need ffmpeg, anything else is a folder for PNG pictures
+    #[arg(long, short, default_value = "cache/film.mp4")]
+    out: PathBuf,
+}
+
+/// Wohin die fertigen Bilder gehen
+enum Target {
+    Video(Video),
+    Folder(PathBuf),
+}
+impl Target {
+    fn picture(&mut self, n: usize, img: &Img) -> Result<()> {
+        match self {
+            Target::Video(v) => v.picture(&img.px),
+            Target::Folder(d) => img.save(&d.join(format!("{n:05}.png"))),
+        }
+    }
+}
+
+pub fn run(root: &Path, game: &str, validate: bool, s: &Film) -> Result<()> {
+    let mut e = Engine::headless(root, game, s.scene.as_deref(), s.size, validate)?;
+    ensure!((1..=60).contains(&s.fps) && 60 % s.fps == 0, "--fps {} does not work: 60 must be divisible by it", s.fps);
+    ensure!(s.to > s.from, "--to must be later than --from");
+    (e.r.quality.scale, e.r.quality.lod) = (s.scale, s.lod);
+    if let Some(b) = &s.bot {
+        e.game.set_bot(&e.a, Some(b))?;
+    }
+    for l in &s.eval {
+        e.game.script.eval(l)?;
+    }
+    let mut target = open(&mut e, s)?;
+    let t = Instant::now();
+    let n = render(&mut e, s, &mut target)?;
+    if let Target::Video(v) = target {
+        v.finish()?;
+    }
+    println!("{} | {n} frames in {:.0} s", s.out.display(), t.elapsed().as_secs_f32());
+    Ok(())
+}
+/// Video oder Ordner, je nach Endung. Zum Video schreibt die Engine den Ton mit.
+fn open(e: &mut Engine, s: &Film) -> Result<Target> {
+    if let Some(d) = s.out.parent() {
+        std::fs::create_dir_all(d)?;
+    }
+    if !s.out.extension().is_some_and(|x| x == "mp4" || x == "mkv") {
+        std::fs::create_dir_all(&s.out)?;
+        return Ok(Target::Folder(s.out.clone()));
+    }
+    if !s.mute {
+        e.audio = Some(Audio::tape(&e.a.sounds())?);
+    }
+    Ok(Target::Video(Video::start(s)?))
+}
+/// Rückgabe: Anzahl der Bilder
+fn render(e: &mut Engine, s: &Film, target: &mut Target) -> Result<usize> {
+    let step = 60 / s.fps;
+    let (from, to) = ((s.from * 60.0).round() as u32, (s.to * 60.0).round() as u32);
+    let eye = Eye { debug: s.debug, ..Default::default() };
+    let (t, mut n) = (Instant::now(), 0);
+    for i in 0..to {
+        e.tick(idle())?;
+        if let (Some(a), Target::Video(v)) = (&mut e.audio, &mut *target) {
+            // Auch vor dem ersten Bild mitlaufen lassen, damit Bild und Ton zusammenbleiben
+            let sound = a.record(idle().dt);
+            if i >= from {
+                v.sound(&sound)?;
+            }
+        }
+        // Eine Sekunde Vorlauf, damit Licht, Nebel und Kanten eingeschwungen sind
+        if i + 60 < from || (i >= from && (i - from) % step != 0) {
+            let l = std::mem::take(&mut e.game.world.borrow_mut().stamps);
+            e.backlog.extend(l);
+            continue;
+        }
+        let cut = e.game.world.borrow().cut;
+        let img = e.settle(&eye, if i < from { 1 } else { s.passes }, cut)?;
+        if i < from {
+            continue;
+        }
+        target.picture(n, &img)?;
+        n += 1;
+        if n % 120 == 0 {
+            println!(
+                "{n} frames, {:.1} s of film, rendering for {:.0} s",
+                n as f32 / s.fps as f32,
+                t.elapsed().as_secs_f32()
+            );
+        }
+    }
+    Ok(n)
+}

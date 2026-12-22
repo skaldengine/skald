@@ -1,0 +1,104 @@
+//! Die eingebaute Anleitung: Themen ausgeben und durchsuchen. Neue Seiten kommen in `DOCS`.
+use crate::commands::{COMMANDS, help};
+use anyhow::Result;
+
+macro_rules! pages { ($($n:literal),*) => { &[$(($n, include_str!(concat!("../../../../docs/en/", $n, ".md")))),*] } }
+/// Die englische Anleitung aus `docs/en`, fest eingebaut
+pub const DOCS: &[(&str, &str)] = pages!(
+    "getting-started",
+    "agents",
+    "cli",
+    "scene-format",
+    "scripting",
+    "animation",
+    "cutscenes",
+    "testing",
+    "performance",
+    "architecture",
+    "limitations"
+);
+/// Kurze und frühere Namen
+const ALIAS: [(&str, &str); 10] = [
+    ("start", "getting-started"),
+    ("scripts", "scripting"),
+    ("formats", "scene-format"),
+    ("graphics", "performance"),
+    ("mcp", "agents"),
+    ("skripte", "scripting"),
+    ("formate", "scene-format"),
+    ("grafik", "performance"),
+    ("befehle", "commands"),
+    ("help", "topics"),
+];
+fn topics() -> String {
+    let list: String = DOCS
+        .iter()
+        .map(|(n, t)| format!("  {n:<16} {}\n", t.lines().next().unwrap_or("").trim_start_matches("# ")))
+        .collect();
+    format!(
+        "Topics for 'skald docs <topic>':\n{list}  {:<16} All live commands with their arguments\n\
+         Any other word is searched for in all of them.\n",
+        "commands"
+    )
+}
+/// Ein Thema ausgeben oder, wenn es keins ist, alle Zeilen mit diesen Wörtern
+pub fn docs(topic: Option<&str>) -> Result<String> {
+    let t = topic.unwrap_or("getting-started").trim().to_lowercase();
+    let name = ALIAS.iter().find(|a| a.0 == t).map_or(t.as_str(), |a| a.1);
+    if name == "topics" || name.is_empty() {
+        return Ok(topics());
+    }
+    if name == "commands" {
+        return Ok(format!(
+            "# Commands for the running dev mode\n\n```\n{}```\n",
+            COMMANDS.iter().map(help).collect::<Vec<_>>().join("\n")
+        ));
+    }
+    if let Some(d) = DOCS.iter().find(|d| d.0 == name) {
+        let text: String = d.1.lines().filter(|l| !l.starts_with("<!--")).flat_map(|l| [l, "\n"]).collect();
+        return Ok(if topic.is_none() { format!("{text}\n{}", topics()) } else { text });
+    }
+    search(&t)
+}
+/// Alle Zeilen, in denen jedes der Wörter vorkommt, nach Seite und Abschnitt
+fn search(t: &str) -> Result<String> {
+    let words: Vec<&str> = t.split_whitespace().collect();
+    let (mut out, mut n) = (String::new(), 0);
+    for (page, text) in DOCS {
+        let (mut section, mut shown) = ("", "");
+        for l in text.lines() {
+            if l.starts_with('#') {
+                section = l.trim_start_matches(['#', ' ']);
+            }
+            let low = l.to_lowercase();
+            if words.iter().all(|w| low.contains(w)) {
+                n += 1;
+                if n > 60 {
+                    return Ok(out + "… more lines match. Add a word to narrow the search.\n");
+                }
+                if section != shown || shown.is_empty() {
+                    out += &format!("\n{page}: {section}\n");
+                    shown = section;
+                }
+                if !l.starts_with('#') {
+                    out += &format!("  {}\n", l.trim());
+                }
+            }
+        }
+    }
+    anyhow::ensure!(n > 0, "'{t}' is neither a topic nor found in the documentation.\n{}", topics().trim_end());
+    Ok(out.trim_start().into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn docs_by_topic_and_word() {
+        assert!(docs(None).unwrap().starts_with("# Getting started"));
+        assert_eq!(docs(Some("skripte")).unwrap(), docs(Some("scripting")).unwrap());
+        assert!(docs(Some("commands")).unwrap().contains("skald variants"));
+        assert!(docs(Some("sun_angle")).unwrap().starts_with("scene-format: "));
+        assert!(docs(Some("nosuchword")).is_err());
+    }
+}

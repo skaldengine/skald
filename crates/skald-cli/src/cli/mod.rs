@@ -1,0 +1,164 @@
+//! Die Kommandozeile von `skald`: welche Unterbefehle es gibt und wer sie ausführt.
+mod shot;
+pub mod values;
+
+use crate::{boot, client, dev, film, import, mcp, new, tools, window};
+use anyhow::{Result, ensure};
+use clap::{Parser, Subcommand};
+use std::path::{Path, PathBuf};
+
+#[derive(Parser)]
+#[command(
+    name = "skald",
+    version,
+    about = "Skald: a game engine for story games, controlled entirely through text",
+    after_help = "Commands for the running dev mode (look, change, variants, set, query, eval, state, perf, press, \
+                  step, strip, rewind, …): skald docs commands"
+)]
+struct Cli {
+    /// Game in games/<name>
+    #[arg(long, global = true, default_value = "winterwacht")]
+    game: String,
+    /// Turn on the Vulkan validation layer (slow, finds mistakes in the renderer)
+    #[arg(long)]
+    validate: bool,
+    #[command(subcommand)]
+    cmd: Cmd,
+}
+
+#[derive(Subcommand)]
+enum Cmd {
+    /// Create a new game in games/<name>: playable, with terrain, a character, light and a script
+    New {
+        /// Name of the new game and its folder: a–z, digits, _ and -
+        name: String,
+    },
+    /// Bring a glTF model (.glb, .gltf) with materials, textures and skeleton into a game
+    Import(import::Opts),
+    /// Play the game as players see it
+    Play(Win),
+    /// Develop: every saved file appears in the running game at once
+    Dev {
+        #[command(flatten)]
+        win: Win,
+        /// Without a window: works only when a command arrives
+        #[arg(long)]
+        headless: bool,
+    },
+    /// Render a picture without a window and without a running dev mode
+    Shot(shot::Shot),
+    /// Render a film without a window: every frame in full quality, evenly spaced in time
+    Film(film::Film),
+    /// Check all files, no graphics card needed
+    Check,
+    /// Let the bots in bots/ play the game, no graphics card needed
+    Test {
+        /// Only this bot
+        bot: Option<String>,
+    },
+    /// Compare the fixed views in pictures.toml with the stored pictures
+    Compare {
+        /// Only this picture
+        name: Option<String>,
+        /// Accept the current pictures as correct
+        #[arg(long)]
+        accept: bool,
+    },
+    /// Build the finished game into dist/
+    Build {
+        /// Output folder, default dist/<title>
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// Read the reference. Without a topic: getting-started. 'skald docs topics' lists all,
+    /// other words are searched for
+    Docs { topic: Vec<String> },
+    /// Tools for agents over the Model Context Protocol
+    Mcp,
+    #[command(external_subcommand)]
+    Live(Vec<String>),
+}
+
+#[derive(clap::Args)]
+struct Win {
+    /// Scene, default is the start scene of the game
+    #[arg(long)]
+    scene: Option<String>,
+    /// Full screen instead of a window
+    #[arg(long)]
+    fullscreen: bool,
+    /// Size of the picture in pixels
+    #[arg(long, default_value = "1920x1080", value_parser = values::size)]
+    size: [u32; 2],
+    /// Do not bind the frame rate to the screen
+    #[arg(long)]
+    no_vsync: bool,
+    /// No sound
+    #[arg(long)]
+    mute: bool,
+    /// Measure for this many seconds, print frame rate and frame times as JSON, then quit
+    #[arg(long, value_name = "SECONDS")]
+    bench: Option<f32>,
+}
+
+pub fn run() -> Result<()> {
+    let c = Cli::parse();
+    // Nachschlagen geht auch außerhalb eines Projekts
+    if let Cmd::Docs { topic } = &c.cmd {
+        print!("{}", tools::docs(Some(topic.join(" ")).filter(|t| !t.is_empty()).as_deref())?);
+        return Ok(());
+    }
+    let root = boot::root()?;
+    let (game, validate) = (c.game.as_str(), c.validate);
+    match c.cmd {
+        Cmd::New { name } => new::create(&root, &name),
+        Cmd::Import(o) => import::run(&root, game, &o),
+        Cmd::Play(w) => open(&root, game, validate, w, false),
+        Cmd::Dev { win, headless: false } => open(&root, game, validate, win, true),
+        Cmd::Dev { win, .. } => dev::headless(&root, game, win.scene.as_deref(), win.size, validate),
+        Cmd::Shot(s) => shot::run(&root, game, validate, &s),
+        Cmd::Film(s) => film::run(&root, game, validate, &s),
+        Cmd::Check => check(&root, game),
+        Cmd::Test { bot } => test(&root, game, bot.as_deref()),
+        Cmd::Compare { name, accept } => {
+            let good = tools::compare(&root, game, accept, name.as_deref(), validate)?;
+            ensure!(good, "Pictures differ. If that is intended: skald compare --accept");
+            Ok(())
+        }
+        Cmd::Build { out } => tools::build(&root, game, out),
+        Cmd::Docs { .. } => Ok(()),
+        Cmd::Mcp => mcp::serve(&root, game),
+        Cmd::Live(w) => client::call(&root, &w),
+    }
+}
+/// Spiel im Fenster, `dev`: mit Nachladen und Befehlen
+fn open(root: &Path, game: &str, validate: bool, w: Win, dev: bool) -> Result<()> {
+    window::run(window::Opts {
+        root: root.into(),
+        game: game.into(),
+        scene: w.scene,
+        validate,
+        fullscreen: w.fullscreen,
+        size: w.size,
+        vsync: !w.no_vsync,
+        // Ein Messlauf fasst den Spielstand nicht an
+        save: Some(window::save_path(root, game, dev)).filter(|_| w.bench.is_none()),
+        dev,
+        mute: w.mute,
+        bench: w.bench,
+    })
+}
+fn check(root: &Path, game: &str) -> Result<()> {
+    let e = tools::check(root, game)?;
+    e.iter().for_each(|e| println!("{e}"));
+    ensure!(e.is_empty(), "{} error{} found", e.len(), if e.len() == 1 { "" } else { "s" });
+    println!("Everything is fine");
+    Ok(())
+}
+fn test(root: &Path, game: &str, bot: Option<&str>) -> Result<()> {
+    let r = tools::test(root, game, bot)?;
+    r.iter().for_each(|r| println!("{}", r.line()));
+    let bad = r.iter().filter(|r| !r.ok).count();
+    ensure!(bad == 0, "{bad} of {} bots failed", r.len());
+    Ok(())
+}

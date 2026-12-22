@@ -1,0 +1,163 @@
+//! `set`: einen Wert im laufenden Spiel zeigen oder ändern, ohne eine Datei anzufassen.
+use super::{
+    Command,
+    args::{Args, Kind::*, may, must},
+};
+use crate::{dev::Dev, session::Session};
+use anyhow::{Context, Result, bail};
+use serde_json::{Value, json};
+
+pub const SET: Command = Command::new(
+    "set",
+    "Change a value in the running game without a file. Without value: show it. Keys: env.*, quality.*, \
+     material.<name>.*, <entity>.pos/yaw/scale/tint/glow/snow/visible/dissolve, time.scale",
+    &[must("key", Text, "Key"), may("value", Text, "New value: 0.5, true, 1;0.8;0.5")],
+    show_or_set,
+);
+
+fn show_or_set(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
+    let key = a.need_text("key")?;
+    let v = a.get("value").map(|v| v.as_str().map_or_else(|| v.clone(), parse));
+    let old = set(d, s, key, v.clone())?;
+    let note = "Lasts only until the file is loaded again. Write it into the file to keep it.";
+    Ok(match v {
+        Some(v) => json!({"key": key, "old": old, "new": v, "note": note}),
+        None => json!({"key": key, "value": old}),
+    })
+}
+
+/// Wert lesen und wahlweise setzen. Rückgabe: alter Wert.
+pub fn set(d: &mut Dev, s: &mut Session, key: &str, new: Option<Value>) -> Result<Value> {
+    let p: Vec<&str> = key.split('.').collect();
+    match p[0] {
+        "env" if p.len() == 2 => env(s, key, p[1], new),
+        "quality" if p.len() == 2 => quality(s, key, p[1], new),
+        "material" if p.len() >= 3 => material(d, s, key, p[1], &p[2..], new),
+        "time" if key == "time.scale" => time_scale(s, new),
+        name if p.len() == 2 => entity(s, key, name, p[1], new),
+        _ => bail!(
+            "'{key}': expected env.<value>, quality.<value>, material.<name>.<value>, <entity>.<value> or time.scale"
+        ),
+    }
+}
+fn env(s: &mut Session, key: &str, field: &str, new: Option<Value>) -> Result<Value> {
+    let mut j = serde_json::to_value(&s.e.game.world.borrow().scene.env)?;
+    let old = dig(&mut j, &[field], None, key)?;
+    if let Some(v) = new {
+        s.e.game.eval(&format!("world.env.{field} = {}", lua(&v, false)))?;
+    }
+    Ok(old)
+}
+fn quality(s: &mut Session, key: &str, field: &str, new: Option<Value>) -> Result<Value> {
+    let mut j = serde_json::to_value(s.e.r.quality)?;
+    let set = new.is_some();
+    let old = dig(&mut j, &[field], new, key)?;
+    if set {
+        s.e.r.quality = serde_json::from_value(j).with_context(|| key.to_string())?;
+        s.auto_scale &= field != "scale";
+    }
+    Ok(old)
+}
+fn material(d: &mut Dev, s: &mut Session, key: &str, name: &str, path: &[&str], new: Option<Value>) -> Result<Value> {
+    let mut mats = d.mats.clone();
+    let have = mats.iter().map(|m| m.0.clone()).collect::<Vec<_>>().join(", ");
+    let m = mats
+        .iter_mut()
+        .find(|m| m.0 == name)
+        .with_context(|| format!("Material '{name}' does not exist. Available: {have}"))?;
+    let mut j = serde_json::to_value(&m.1)?;
+    let set = new.is_some();
+    let old = dig(&mut j, path, new, key)?;
+    if set {
+        m.1 = serde_json::from_value(j).with_context(|| key.to_string())?;
+        s.e.r.res.set_materials(&mats)?;
+        s.e.r.res.commit()?;
+        d.mats = mats;
+    }
+    Ok(old)
+}
+fn time_scale(s: &mut Session, new: Option<Value>) -> Result<Value> {
+    let old = s.e.game.world.borrow().time_scale;
+    if let Some(v) = new {
+        s.e.game.eval(&format!("time.scale = {v}"))?;
+    }
+    Ok(json!(old))
+}
+fn entity(s: &mut Session, key: &str, name: &str, field: &str, new: Option<Value>) -> Result<Value> {
+    let old = {
+        let w = s.e.game.world.borrow();
+        let e = w.find(name).and_then(|i| w.get(i)).with_context(|| {
+            format!("'{key}': '{name}' is neither env, quality, material, time nor an entity of the scene")
+        })?;
+        match field {
+            "pos" => json!(e.pos.to_array()),
+            "yaw" => {
+                json!(e.char.as_ref().map_or_else(|| e.rot.to_euler(glam::EulerRot::YXZ).0.to_degrees(), |c| c.yaw))
+            }
+            "scale" => json!(e.scale.x),
+            "tint" => json!(e.tint),
+            "glow" => json!(e.glow),
+            "snow" => json!(e.snow),
+            "visible" => json!(e.visible),
+            "dissolve" => json!(e.dissolve),
+            x => bail!("'{x}' cannot be set. Allowed: pos, yaw, scale, tint, glow, snow, visible, dissolve"),
+        }
+    };
+    if let Some(mut v) = new {
+        if field == "tint" {
+            tint(&mut v, &old);
+        }
+        s.e.game.eval(&format!("world:find({name:?}).{field} = {}", lua(&v, true)))?;
+    }
+    Ok(old)
+}
+
+/// Text zu JSON: Zahlen, Listen und Wahrheitswerte erkennen, sonst Text.
+pub fn parse(v: &str) -> Value {
+    if v.contains(';') {
+        return Value::Array(v.trim_matches(['[', ']']).split(';').map(|x| parse(x.trim())).collect());
+    }
+    serde_json::from_str(v).unwrap_or_else(|_| Value::String(v.into()))
+}
+fn lua(v: &Value, vectors: bool) -> String {
+    match v {
+        Value::Array(a) if vectors && a.len() == 3 => format!("v3({}, {}, {})", a[0], a[1], a[2]),
+        Value::Array(a) => format!("{{ {} }}", a.iter().map(|x| lua(x, false)).collect::<Vec<_>>().join(", ")),
+        v => v.to_string(),
+    }
+}
+/// Wert unter einem Pfad wie `a.tint` holen und wahlweise ersetzen.
+fn dig(root: &mut Value, path: &[&str], new: Option<Value>, full: &str) -> Result<Value> {
+    let mut at = root;
+    for p in path {
+        let have = at.as_object().map(|o| o.keys().cloned().collect::<Vec<_>>().join(", ")).unwrap_or_default();
+        at = at.get_mut(*p).with_context(|| format!("{full}: '{p}' does not exist. Available: {have}"))?;
+    }
+    let old = at.clone();
+    if let Some(n) = new {
+        *at = n;
+    }
+    Ok(old)
+}
+/// Drei Werte sind nur die Farbe, dann bleibt die alte Stärke.
+fn tint(v: &mut Value, old: &Value) {
+    if let (Value::Array(v), Value::Array(old)) = (v, old)
+        && v.len() == 3
+    {
+        v.extend_from_slice(&old[3..]);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn tint_keeps_its_strength() {
+        let old = json!([1.0, 1.0, 1.0, 0.7]);
+        for (text, want) in [("1;0;0", json!([1, 0, 0, 0.7])), ("1;0;0;0.2", json!([1, 0, 0, 0.2]))] {
+            let mut v = parse(text);
+            tint(&mut v, &old);
+            assert_eq!(v, want);
+        }
+    }
+}

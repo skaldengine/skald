@@ -1,0 +1,36 @@
+//! `skald check`: alles prüfen, was ohne Grafikkarte geht.
+mod cutscenes;
+mod hooks;
+mod scenes;
+mod sounds;
+
+use super::files;
+use anyhow::Result;
+use skald_core::{assets::Assets, script::compile};
+use sounds::Sounds;
+use std::{collections::BTreeSet, path::Path};
+
+/// Sortiert und ohne Wiederholungen
+type Errors = BTreeSet<String>;
+
+/// Rückgabe: Fehlerliste
+pub fn check(root: &Path, game: &str) -> Result<Vec<String>> {
+    let mut a = Assets::open(root, game)?;
+    let mut err = Errors::new();
+    let mut lua = vec![];
+    files(&a.game, "luau", &mut lua);
+    for f in &lua {
+        if let Err(e) = compile(f) {
+            err.insert(format!("{e:#}"));
+        }
+    }
+    let hooks: Option<Vec<Vec<String>>> =
+        lua.iter().map(|f| hooks::hooks(&std::fs::read_to_string(f).unwrap_or_default())).collect();
+    let sounds = Sounds::find(&a);
+    cutscenes::cutscenes(&a, &sounds, hooks.map(|h| h.concat()).as_deref(), &mut err);
+    // Ohne vollständige Modelle lässt sich keine Szene starten
+    if scenes::models(&mut a, &mut err) {
+        scenes::scenes(&a, &sounds, &mut err);
+    }
+    Ok(err.into_iter().collect())
+}

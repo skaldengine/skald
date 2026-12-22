@@ -1,0 +1,104 @@
+//! Laden auf einem eigenen Thread, während das Fenster den Balken zeigt, danach die Übergabe an das Spiel.
+use super::{
+    Opts,
+    screen::{Progress, Screen},
+};
+use crate::{
+    engine::Engine,
+    session::{STAGES, Session},
+};
+use anyhow::Result;
+use skald_core::{assets::Assets, audio::Audio};
+use skald_gpu::{Gpu, Swapchain};
+use skald_render::{LOAD, Renderer};
+use std::{sync::Arc, thread::JoinHandle, time::Instant};
+
+type Loaded = (Assets, Renderer);
+
+pub struct Loading {
+    job: Option<JoinHandle<Result<Loaded>>>,
+    ready: Option<Loaded>,
+    pub error: Option<String>,
+    screen: Screen,
+    /// Balken, 0..1
+    shown: f32,
+    fade: f32,
+    /// So lange hat die letzte Ausgabe gedauert (s)
+    pub wait: f32,
+}
+impl Loading {
+    pub fn new(gpu: &Arc<Gpu>, a: &Assets, o: &Opts) -> Result<Self> {
+        let screen = Screen::new(a)?;
+        let job = Some(start(gpu, o));
+        Ok(Self { job, ready: None, error: None, screen, shown: 0.0, fade: 0.0, wait: 0.0 })
+    }
+    /// Noch einmal von vorn, der Fehler ist vermutlich behoben
+    pub fn retry(&mut self, gpu: &Arc<Gpu>, o: &Opts) {
+        (self.error, self.shown) = (None, 0.0);
+        self.job = Some(start(gpu, o));
+    }
+    /// Ein Bild. Rückgabe: Fenster muss neu angelegt werden. Fehler beim Laden bleiben im Dev-Modus auf dem Schirm.
+    pub fn frame(&mut self, gpu: &Arc<Gpu>, swap: Option<&Swapchain>, dt: f32, dev: bool) -> Result<bool> {
+        if self.job.as_ref().is_some_and(|j| j.is_finished()) {
+            match self.job.take().unwrap().join().unwrap_or_else(|_| Err(anyhow::anyhow!("Loading crashed"))) {
+                Ok(r) => self.ready = Some(r),
+                Err(e) if dev => {
+                    log::error!("{e:#}");
+                    self.error = Some(format!("{e:#}"));
+                }
+                Err(e) => return Err(e),
+            }
+        }
+        let stage = self.advance(dt);
+        let Some(swap) = swap else { return Ok(false) };
+        let t = Instant::now();
+        let p = Progress { bar: self.shown, fade: self.fade, stage, error: self.error.as_deref() };
+        let stale = self.screen.draw(gpu, swap, &p)?;
+        self.wait = t.elapsed().as_secs_f32().min(0.5);
+        Ok(stale)
+    }
+    /// Balken und Blende weiterbewegen: jeder Abschnitt hat einen festen Anteil und läuft nie rückwärts
+    fn advance(&mut self, dt: f32) -> &'static str {
+        const PART: [f32; 6] = [0.0, 0.03, 0.30, 0.62, 0.97, 1.0];
+        let (s, d, t) = LOAD.get();
+        let s = (s as usize).min(4);
+        let ready = self.ready.is_some();
+        let goal = if ready { 1.0 } else { PART[s] + (PART[s + 1] - PART[s]) * (d as f32 / t as f32).min(1.0) };
+        self.shown = self.shown.max(self.shown + (goal - self.shown) * (1.0 - (-9.0 * dt).exp()));
+        let step = if self.leaving() { -dt / 0.45 } else { dt / 0.5 };
+        self.fade = (self.fade + step).clamp(0.0, 1.0);
+        if ready { "Ready" } else { STAGES[s] }
+    }
+    fn leaving(&self) -> bool {
+        self.ready.is_some() && self.shown > 0.985
+    }
+    /// Alles geladen und ausgeblendet: einmal abholen, dann beginnt das Spiel.
+    pub fn done(&mut self) -> Option<Loaded> {
+        if self.leaving() && self.fade <= 0.0 { self.ready.take() } else { None }
+    }
+}
+
+fn start(gpu: &Arc<Gpu>, o: &Opts) -> JoinHandle<Result<Loaded>> {
+    let (gpu, root, game, scene) = (gpu.clone(), o.root.clone(), o.game.clone(), o.scene.clone());
+    LOAD.begin(0, 1);
+    std::thread::Builder::new()
+        .name("laden".into())
+        .stack_size(8 << 20)
+        .spawn(move || Engine::load(&gpu, &root, &game, scene.as_deref()))
+        .expect("Thread")
+}
+/// Aus dem Geladenen wird das laufende Spiel mit Spielstand und Ton.
+pub fn begin(gpu: &Arc<Gpu>, (a, r): Loaded, o: &Opts, size: [u32; 2]) -> Result<Session> {
+    let store = o.save.as_deref().map(Session::load_store).unwrap_or_default();
+    let mut e = Engine::new(gpu.clone(), a, r, o.scene.as_deref(), size, store)?;
+    e.gentle = true;
+    if !o.mute {
+        e.audio = Audio::open(&e.a.sounds());
+    }
+    // Große Fenster beginnen mit kleinerem Anteil und arbeiten sich hoch, statt ruckelnd zu beginnen
+    let k = e.r.quality.scale * (1080.0 / size[1] as f32).min(1.0);
+    e.r.quality.scale = k.max(0.45);
+    let mut s = Session::new(e);
+    s.save = o.save.clone();
+    Ok(s)
+}

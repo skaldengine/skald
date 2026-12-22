@@ -1,0 +1,64 @@
+//! Modelle und Materialien prüfen und jede Szene kurz laufen lassen.
+use super::{Errors, sounds::Sounds};
+use crate::engine::idle;
+use anyhow::Result;
+use rayon::prelude::*;
+use skald_core::{assets::Assets, script::Game, world::AudioCmd};
+
+/// Materialien und Modelle laden. Rückgabe: Szenen lassen sich starten.
+pub fn models(a: &mut Assets, err: &mut Errors) -> bool {
+    let mats = match a.materials() {
+        Ok(m) => m,
+        Err(e) => {
+            err.insert(format!("{e:#}"));
+            vec![]
+        }
+    };
+    let r = a
+        .all_models()
+        .and_then(|m| if mats.is_empty() { Ok(m) } else { a.ready(&m).map(|_| m) })
+        .and_then(|m| a.load_infos(&m));
+    if let Err(e) = r {
+        err.insert(format!("{e:#}"));
+        return false;
+    }
+    for (n, i) in &a.models {
+        for m in i.materials.iter().filter(|m| !mats.iter().any(|x| x.0 == **m)) {
+            err.insert(format!("Model '{n}' needs material '{m}', which is missing in materials.toml"));
+        }
+    }
+    true
+}
+/// Jede Szene drei Sekunden laufen lassen, mehrere gleichzeitig
+pub fn scenes(a: &Assets, sounds: &Sounds, err: &mut Errors) {
+    let all = a.list("scenes", "toml");
+    for s in &all {
+        if let Err(e) = a.needs(Some(s)) {
+            err.insert(format!("Scene '{s}': {e:#}"));
+        }
+    }
+    let runs: Vec<(Option<String>, Vec<String>)> = all
+        .par_iter()
+        .map(|s| {
+            let mut played = vec![];
+            let e = play(a, s, &mut played).err().map(|e| format!("Scene '{s}': {e:#}"));
+            (e, played)
+        })
+        .collect();
+    for (e, played) in runs {
+        err.extend(e);
+        played.iter().for_each(|n| sounds.check(n, "Script", err));
+    }
+}
+/// `played` sammelt die Namen der Klänge, auch wenn die Szene mit einem Fehler endet
+fn play(a: &Assets, scene: &str, played: &mut Vec<String>) -> Result<()> {
+    let mut g = Game::new(a, scene, Default::default())?;
+    for _ in 0..180 {
+        g.tick(a, idle(), [1920, 1080])?;
+        played.extend(g.world.borrow_mut().audio.drain(..).filter_map(|c| match c {
+            AudioCmd::Play { name, .. } | AudioCmd::Loop { name, .. } => Some(name),
+            _ => None,
+        }));
+    }
+    Ok(())
+}

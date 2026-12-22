@@ -1,0 +1,89 @@
+//! `skald test`: Testspieler ohne Bild, mehrere gleichzeitig.
+//! Kopfzeilen im Skript: `-- scene: name`, `-- time: Sekunden`, auch `szene` und `zeit`.
+use crate::engine::idle;
+use anyhow::Result;
+use rayon::prelude::*;
+use serde_json::json;
+use skald_core::{assets::Assets, script::Game, world::World};
+use std::{
+    path::Path,
+    time::{Duration, Instant},
+};
+
+pub struct TestResult {
+    pub bot: String,
+    pub ok: bool,
+    pub text: String,
+    pub game_secs: f32,
+    pub secs: f32,
+}
+impl TestResult {
+    pub fn line(&self) -> String {
+        format!(
+            "{}  {:<16} {:6.1} s game time in {:5.1} s   {}",
+            if self.ok { "OK    " } else { "FAILED" },
+            self.bot,
+            self.game_secs,
+            self.secs,
+            self.text
+        )
+    }
+}
+pub fn test(root: &Path, game: &str, only: Option<&str>) -> Result<Vec<TestResult>> {
+    let mut a = Assets::open(root, game)?;
+    let m = a.all_models()?;
+    a.ready(&m)?;
+    a.load_infos(&m)?;
+    let bots: Vec<String> = a.list("bots", "luau").into_iter().filter(|b| only.is_none_or(|o| o == b)).collect();
+    anyhow::ensure!(
+        !bots.is_empty(),
+        "No bot in {}{}",
+        a.game.join("bots").display(),
+        only.map_or(String::new(), |o| format!(" with the name '{o}'"))
+    );
+    let a = &a;
+    bots.par_iter().map(|b| play(root, a, b)).collect()
+}
+/// Ein Testspieler bis zu seinem Urteil. Wer scheitert, hinterlässt eine Aufzeichnung.
+fn play(root: &Path, a: &Assets, bot: &str) -> Result<TestResult> {
+    let t = Instant::now();
+    let src = a.text(&format!("bots/{bot}.luau"))?;
+    let scene = head(&src, "scene").or_else(|| head(&src, "szene")).unwrap_or_else(|| a.info.start.clone());
+    let limit: f32 = head(&src, "time").or_else(|| head(&src, "zeit")).and_then(|t| t.parse().ok()).unwrap_or(120.0);
+    let mut g = Game::new(a, &scene, Default::default())?;
+    g.set_bot(a, Some(bot))?;
+    let mut secs = 0.0;
+    let (ok, mut text) = loop {
+        if let Err(e) = g.tick(a, idle(), [1920, 1080]) {
+            break (false, format!("{e:#}"));
+        }
+        secs += 1.0 / 60.0;
+        let mut w = g.world.borrow_mut();
+        w.audio.clear();
+        if let Some(r) = w.store.get("_test") {
+            break (r["ok"] == json!(true), r["text"].as_str().unwrap_or("").to_string());
+        }
+        if secs > limit || t.elapsed() > Duration::from_secs(600) {
+            break (false, format!("no pass() after {limit:.0} s. State: {}", figures(&w)));
+        }
+    };
+    if !ok {
+        let p = root.join(format!("cache/tests/{bot}.replay"));
+        g.replay.save(&p)?;
+        text += &format!("\n        Recording: skald replay load {}", p.display());
+    }
+    Ok(TestResult { bot: bot.into(), ok, text, game_secs: secs, secs: t.elapsed().as_secs_f32() })
+}
+/// Angabe aus den ersten Kommentarzeilen
+fn head(src: &str, key: &str) -> Option<String> {
+    src.lines().take(8).find_map(|l| {
+        let v = l.trim().strip_prefix("--")?.trim().strip_prefix(key)?.trim().strip_prefix(':')?;
+        Some(v.trim().to_string())
+    })
+}
+/// Zustand aller Figuren, damit man sieht, woran es hing
+fn figures(w: &World) -> String {
+    let all = w.query("");
+    let e = all["entities"].as_array().map_or(&[][..], |e| e);
+    e.iter().filter(|e| e.get("animation").is_some()).map(|e| e.to_string()).collect::<Vec<_>>().join(" ")
+}

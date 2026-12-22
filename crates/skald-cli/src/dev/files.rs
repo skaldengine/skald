@@ -1,0 +1,121 @@
+//! Dateien beobachten und entscheiden, was eine geänderte Datei auslöst.
+use anyhow::{Context, Result};
+use notify::{RecursiveMode, Watcher};
+use std::{
+    collections::BTreeMap,
+    fmt,
+    path::{Path, PathBuf},
+    sync::mpsc::{Receiver, channel},
+    time::{Duration, Instant},
+};
+
+/// Was eine geänderte Datei auslöst
+#[derive(PartialEq, Eq, PartialOrd, Ord, Clone)]
+pub enum Kind {
+    Shader,
+    Materials,
+    Anims,
+    World,
+    Sound,
+    Art(Art),
+}
+/// Große Dateien, die erst aufbereitet werden müssen
+#[derive(PartialEq, Eq, PartialOrd, Ord, Clone)]
+pub enum Art {
+    Model(String),
+    Set(String),
+}
+impl fmt::Display for Art {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            Art::Model(n) => write!(f, "model {n}"),
+            Art::Set(n) => write!(f, "texture {n}"),
+        }
+    }
+}
+
+pub struct Files {
+    /// Ordner des Spiels
+    game: PathBuf,
+    changed: Receiver<PathBuf>,
+    _watch: notify::RecommendedWatcher,
+    /// Geänderte Dateien, die noch zur Ruhe kommen
+    open: BTreeMap<PathBuf, Instant>,
+}
+impl Files {
+    pub fn watch(root: &Path, game: &str) -> Result<Self> {
+        let game = root.join("games").join(game);
+        let (tx, changed) = channel();
+        let mut w = notify::recommended_watcher(move |e: notify::Result<notify::Event>| {
+            if let Ok(e) = e
+                && !matches!(e.kind, notify::EventKind::Access(_))
+            {
+                e.paths.into_iter().for_each(|p| drop(tx.send(p)));
+            }
+        })?;
+        w.watch(&game, RecursiveMode::Recursive).with_context(|| format!("{} is missing", game.display()))?;
+        for d in ["shaders", "cache/art/models", "cache/art/textures", "cache/art/sounds"] {
+            let d = root.join(d);
+            std::fs::create_dir_all(&d)?;
+            w.watch(&d, RecursiveMode::NonRecursive)?;
+        }
+        Ok(Self { game, changed, _watch: w, open: BTreeMap::new() })
+    }
+    pub fn collect(&mut self) {
+        while let Ok(p) = self.changed.try_recv() {
+            if self.kind(&p).is_some() {
+                self.open.insert(p, Instant::now());
+            }
+        }
+    }
+    /// Alles verarbeitet, nichts mehr unterwegs?
+    pub fn is_idle(&self) -> bool {
+        self.open.is_empty()
+    }
+    /// Hat sich irgendeine Datei geändert und ist zur Ruhe gekommen? Vergisst sie dabei.
+    pub fn touched(&mut self) -> bool {
+        self.collect();
+        let done = !self.open.is_empty() && self.open.values().all(|t| t.elapsed() > Duration::from_millis(300));
+        if done {
+            self.open.clear();
+        }
+        done
+    }
+    /// Geänderte Dateien abholen. `None`, solange eine davon noch geschrieben wird.
+    pub fn settled(&mut self) -> Option<Vec<PathBuf>> {
+        self.collect();
+        // Programme schreiben Dateien oft in mehreren Schritten: kurz warten, bis Ruhe ist
+        let wait = |p: &Path| {
+            let text = p.extension().is_some_and(|e| ["toml", "luau", "slang"].iter().any(|x| e == *x));
+            Duration::from_millis(if text { 120 } else { 500 })
+        };
+        if self.open.iter().any(|(p, t)| t.elapsed() < wait(p)) {
+            return None;
+        }
+        Some(std::mem::take(&mut self.open).into_keys().collect())
+    }
+    pub fn kind(&self, p: &Path) -> Option<Kind> {
+        let ext = p.extension()?.to_str()?;
+        let stem = p.file_stem()?.to_str()?.to_string();
+        if let Ok(r) = p.strip_prefix(&self.game) {
+            let top = r.components().next()?.as_os_str().to_str()?;
+            return match (top, ext) {
+                ("materials.toml", _) => Some(Kind::Materials),
+                ("anims", "toml") => Some(Kind::Anims),
+                ("pictures", _) => None,
+                (_, "toml" | "luau") => Some(Kind::World),
+                _ => self.raw(p, ext, stem),
+            };
+        }
+        if ext == "slang" { Some(Kind::Shader) } else { self.raw(p, ext, stem) }
+    }
+    /// Modelle, Bilder und Klänge, egal ob im Spiel oder in `cache/art`
+    fn raw(&self, p: &Path, ext: &str, stem: String) -> Option<Kind> {
+        match ext {
+            "skraw" => Some(Kind::Art(Art::Model(stem))),
+            "png" if p.parent()?.ends_with("textures") => Some(Kind::Art(Art::Set(stem.rsplit_once('_')?.0.into()))),
+            "wav" | "ogg" => Some(Kind::Sound),
+            _ => None,
+        }
+    }
+}
