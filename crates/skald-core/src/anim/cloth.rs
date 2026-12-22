@@ -23,6 +23,8 @@ struct Hang<'a> {
     s: &'a Sheet,
     scale: f32,
     at: (Quat, Vec3),
+    /// Drehung, um die der Stoff schwingen darf. Umhang und Haar: halb mit dem Rumpf geneigt, halb im Lot
+    drape: Quat,
     cols: usize,
     rows: usize,
 }
@@ -45,6 +47,10 @@ impl Hang<'_> {
     /// Ruhelage in der Welt
     fn goal(&self, c: usize, r: usize) -> Vec3 {
         self.at.1 + self.at.0 * ((self.rest(c, r) - self.rig.bind[self.s.parent]) * self.scale)
+    }
+    /// Mitte des erlaubten Bereichs. Beugt sich der Rumpf tief, hängt der Stoff herab, statt wie ein Brett abzustehen.
+    fn middle(&self, c: usize, r: usize) -> Vec3 {
+        self.goal(c, 0) + self.drape * ((self.rest(c, r) - self.rest(c, 0)) * self.scale)
     }
     /// So weit darf ein Punkt von seiner Ruhelage weg, gemessen an der Stofflänge bis dorthin
     fn reach(&self) -> Vec<f32> {
@@ -132,7 +138,7 @@ impl Hang<'_> {
             }
         }
     }
-    /// Punkte aus dem Körper und dem Boden schieben und nahe der Ruhelage halten
+    /// Punkte aus dem Körper und dem Boden schieben und in ihrem Bereich halten
     fn collide(&self, p: &mut [Vec3], f: &Frame, body: &[Capsule], reach: &[f32]) {
         for c in 0..self.cols {
             for r in 1..self.rows {
@@ -141,7 +147,7 @@ impl Hang<'_> {
                 for part in body {
                     push_out(p, part);
                 }
-                let t = self.goal(c, r);
+                let t = self.middle(c, r);
                 *p = t + (*p - t).clamp_length_max(reach[id]);
                 let gy = (f.ground)(p.x, p.z).0 + 0.015 * f.u;
                 if p.y < gy {
@@ -168,6 +174,14 @@ impl Hang<'_> {
         }
     }
 }
+/// Halb aufgerichtet, sobald der Körper sich über etwa 30° neigt. Die Blickrichtung bleibt.
+fn half_upright(q: Quat) -> Quat {
+    let turn = Quat::from_xyzw(0.0, q.y, 0.0, q.w);
+    // cos² der halben Neigung: 1 = aufrecht, 0.5 = waagrecht, 0 = kopfüber. Dort gibt es keine Blickrichtung mehr.
+    let l = turn.length_squared();
+    let part = 0.5 * ((0.93 - l) / 0.25).clamp(0.0, 1.0) * ((l - 0.2) / 0.2).clamp(0.0, 1.0);
+    if part > 0.0 { q.slerp(turn.normalize(), part) } else { q }
+}
 fn push_out(p: &mut Vec3, (a, b, rad): &Capsule) {
     let ab = *b - *a;
     let t = ((*p - *a).dot(ab) / ab.length_squared().max(1e-6)).clamp(0.0, 1.0);
@@ -184,7 +198,8 @@ impl Animator {
         let body = self.capsules(f);
         for (s, sim) in f.rig.sheets.iter().zip(&mut self.sheets) {
             let at = self.global[s.parent];
-            let hang = Hang { rig: f.rig, s, scale: f.i.scale, at, cols: s.cols, rows: s.rows + 1 };
+            let drape = if !s.closed && f.rig.spine.contains(&s.parent) { half_upright(at.0) } else { at.0 };
+            let hang = Hang { rig: f.rig, s, scale: f.i.scale, at, drape, cols: s.cols, rows: s.rows + 1 };
             hang.carry(sim, self.fresh);
             let reach = hang.reach();
             let sub = 3;

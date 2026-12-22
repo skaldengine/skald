@@ -7,8 +7,9 @@ for SC in "$SKALD_SLANGC" tools/slang/bin/slangc.exe tools/slang/bin/slangc "$(c
 export SC O="-target spirv -profile spirv_1_6 -matrix-layout-column-major -fvk-use-scalar-layout -fvk-use-entrypoint-name -default-image-format-unknown -warnings-disable 39001,41012,39029,30856,41017 -I shaders"
 T=$(mktemp -d); export T; trap 'rm -rf "$T"' EXIT
 one() {
-  "$SC" "$1" -entry "$2" -stage "$3" $O -o "$T/$2_$3.spv" > "$T/$2_$3.txt" 2>&1 && return
-  touch "$T/failed"; echo "FAILED $1 $2"; grep -E "error" -A6 "$T/$2_$3.txt" | head -"${LINES_MAX:-14}"
+  local o; o="$T/$(basename "$1" .slang)_$2_$3"
+  "$SC" "$1" -entry "$2" -stage "$3" $O -o "$o.spv" > "$o.txt" 2>&1 && return
+  touch "$T/failed"; echo "FAILED $1 $2"; grep -E "error" -A6 "$o.txt" | head -"${LINES_MAX:-14}"
 }
 export -f one
 for f in shaders/*.slang; do

@@ -82,7 +82,7 @@ impl Bindless {
         }
     }
 
-    /// Feste Sampler. Reihenfolge muss zu shaders/skald.slang passen.
+    /// Feste Sampler. Reihenfolge muss zu shaders/common.slang passen.
     pub fn samplers(&self, dev: &ash::Device) -> Result<()> {
         let lin = vk::Filter::LINEAR;
         let near = vk::Filter::NEAREST;
