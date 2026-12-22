@@ -13,6 +13,7 @@ local function schluss()
     K.grenze = 1e6
     local a = O.ende
     local n = #a.ort
+    world:prepare("klamm")
     K.moment(a.dauer, function(t)
         P.te = t
         local x = smooth(t / a.dauer) * (n - 1)
