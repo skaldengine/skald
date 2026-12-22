@@ -1,10 +1,12 @@
 //! Ton: einmalige Klänge im Raum, Dauerklänge mit weichen Übergängen, Hall und Dämpfung bei Zeitlupe.
 //! Dateien: `games/<spiel>/sounds/<name>.wav` oder `cache/art/sounds/<name>.wav`. Mehrere Fassungen `<name>_1.wav`, `<name>_2.wav` … wechseln sich ab.
+mod tape;
 use crate::world::{AudioCmd, World};
 use anyhow::Result;
 use glam::Vec3;
 use kira::{
     AudioManager, AudioManagerSettings, Decibels, Panning, Tween,
+    backend::Backend,
     effect::{
         filter::{FilterBuilder, FilterHandle},
         reverb::ReverbBuilder,
@@ -26,8 +28,14 @@ struct Looped {
     /// Bis dahin läuft eine Blende, die nicht überschrieben werden darf
     busy: f32,
 }
+pub use tape::RATE;
+/// Wohin der Ton geht: auf die Lautsprecher oder in den Film
+enum Out {
+    Device(AudioManager),
+    Tape(AudioManager<tape::Tape>),
+}
 pub struct Audio {
-    m: AudioManager,
+    out: Out,
     fx: TrackHandle,
     music: TrackHandle,
     filter: FilterHandle,
@@ -66,14 +74,35 @@ impl Audio {
     }
     fn new(dirs: &[PathBuf]) -> Result<Self> {
         let mut m = AudioManager::new(AudioManagerSettings::default()).map_err(|e| anyhow::anyhow!("{e}"))?;
+        let t = Self::tracks(&mut m)?;
+        Ok(Self::with(Out::Device(m), t, dirs))
+    }
+    /// Ohne Lautsprecher, [`Audio::record`] holt den Ton ab
+    pub fn tape(dirs: &[PathBuf]) -> Result<Self> {
+        let mut m = tape::manager()?;
+        let t = Self::tracks(&mut m)?;
+        Ok(Self::with(Out::Tape(m), t, dirs))
+    }
+    /// Der Ton der nächsten Sekunden, links und rechts im Wechsel, [`RATE`] Abtastungen je Sekunde. Leer, wenn er aus den Lautsprechern kommt.
+    pub fn record(&mut self, secs: f32) -> Vec<f32> {
+        match &mut self.out {
+            Out::Tape(m) => tape::wind(m, (secs * RATE as f32).round() as usize),
+            Out::Device(_) => vec![],
+        }
+    }
+    /// Spuren: Klänge mit Hall und Filter, Musik ohne beides
+    fn tracks<B: Backend>(m: &mut AudioManager<B>) -> Result<(TrackHandle, TrackHandle, FilterHandle)> {
         let hall = m.add_send_track(SendTrackBuilder::new().with_effect(ReverbBuilder::new().feedback(0.78).damping(0.55).mix(kira::Mix::WET)))?;
         let mut t = TrackBuilder::new().with_send(&hall, db(0.16)).sound_capacity(96);
         let filter = t.add_effect(FilterBuilder::new().cutoff(20000.0));
         let fx = m.add_sub_track(t)?;
         let music = m.add_sub_track(TrackBuilder::new().sound_capacity(16))?;
-        let mut a = Self { m, fx, music, filter, sounds: HashMap::new(), loops: HashMap::new(), turn: 0, missing: vec![], muffled: false };
+        Ok((fx, music, filter))
+    }
+    fn with(out: Out, (fx, music, filter): (TrackHandle, TrackHandle, FilterHandle), dirs: &[PathBuf]) -> Self {
+        let mut a = Self { out, fx, music, filter, sounds: HashMap::new(), loops: HashMap::new(), turn: 0, missing: vec![], muffled: false };
         a.load(dirs);
-        Ok(a)
+        a
     }
     /// Alle Klänge (neu) laden. Gibt es einen Namen in mehreren Ordnern, zählt der erste.
     pub fn load(&mut self, dirs: &[PathBuf]) {
@@ -182,6 +211,9 @@ impl Audio {
     }
     /// Gesamtlautstärke, z. B. 0 wenn das Fenster im Hintergrund ist.
     pub fn volume(&mut self, v: f32) {
-        self.m.main_track().set_volume(db(v), tween(0.3));
+        match &mut self.out {
+            Out::Device(m) => m.main_track().set_volume(db(v), tween(0.3)),
+            Out::Tape(m) => m.main_track().set_volume(db(v), tween(0.3)),
+        }
     }
 }

@@ -104,7 +104,7 @@ Renders one picture, or a sheet of several, without a window and without a runni
 
 ### `skald film --to SECS`
 
-Renders a film without a window. The engine calculates every step of 1/60 s from the start of the scene and draws each picture completely, so the speed of the computer does not matter. There is no sound, and nobody presses a button unless `--bot` names a player from `bots/`. Otherwise steer the game with `--eval`.
+Renders a film without a window. The engine calculates every step of 1/60 s from the start of the scene and draws each picture completely, so the speed of the computer does not matter. Music, sounds and voices are recorded in step with the pictures. Nobody presses a button unless `--bot` names a player from `bots/`. Otherwise steer the game with `--eval`.
 
 | Option | Default | |
 |---|---|---|
@@ -119,6 +119,7 @@ Renders a film without a window. The engine calculates every step of 1/60 s from
 | `--crf` | 14 | Quality of the video, smaller is better |
 | `--bot NAME` | – | This bot from `bots/` plays while the film is rendered |
 | `--eval LUAU` | – | Run code before the first frame. May be repeated. |
+| `--mute` | – | Film without sound |
 | `-o`, `--out` | `cache/film.mp4` | `.mp4` and `.mkv` need `ffmpeg` on the `PATH`. Any other name is a folder for numbered PNG pictures. |
 
 ```sh

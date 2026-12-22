@@ -1,8 +1,8 @@
 //! Film aus dem laufenden Spiel: jeder Zeitschritt wird gerechnet und gezeichnet, egal wie lange das dauert.
 use crate::engine::{Engine, Eye};
 use anyhow::{Context, Result, ensure};
-use skald_core::input::Input;
-use std::{io::Write, path::PathBuf, process::{Command, Stdio}, time::Instant};
+use skald_core::{audio::{Audio, RATE}, input::Input};
+use std::{fs::File, io::{BufWriter, Write}, path::{Path, PathBuf}, process::{Command, Stdio}, time::Instant};
 
 #[derive(clap::Args)]
 pub struct Film {
@@ -42,6 +42,9 @@ pub struct Film {
     /// Let a bot from bots/ play while the film is rendered
     #[arg(long)]
     pub bot: Option<String>,
+    /// No sound track
+    #[arg(long)]
+    pub mute: bool,
     /// Output file. .mp4 and .mkv need ffmpeg, anything else is a folder for PNG pictures
     #[arg(long, short, default_value = "cache/film.mp4")]
     pub out: PathBuf,
@@ -61,10 +64,18 @@ pub fn run(mut e: Engine, s: &Film) -> Result<()> {
         std::fs::create_dir_all(d)?;
     }
     let video = s.out.extension().is_some_and(|x| x == "mp4" || x == "mkv");
+    // Bild und Ton entstehen getrennt und kommen erst am Ende zusammen
+    let (raw, silent) = (s.out.with_extension("sound"), s.out.with_extension(format!("silent.{}", s.out.extension().unwrap_or_default().to_string_lossy())));
+    let mut sound = if video && !s.mute {
+        e.audio = Some(Audio::tape(&e.a.sounds())?);
+        Some(BufWriter::new(File::create(&raw)?))
+    } else {
+        None
+    };
     let mut pipe = if video {
         let mut c = Command::new("ffmpeg");
         c.args(["-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s"]).arg(format!("{}x{}", s.size[0], s.size[1]));
-        c.args(["-r", &s.fps.to_string(), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", &s.crf.to_string(), "-pix_fmt", "yuv420p", "-movflags", "+faststart"]).arg(&s.out);
+        c.args(["-r", &s.fps.to_string(), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", &s.crf.to_string(), "-pix_fmt", "yuv420p", "-movflags", "+faststart"]).arg(if s.mute { &s.out } else { &silent });
         Some(c.stdin(Stdio::piped()).spawn().context("ffmpeg not found. Install it, or give a folder for PNG pictures with --out")?)
     } else {
         std::fs::create_dir_all(&s.out)?;
@@ -76,6 +87,14 @@ pub fn run(mut e: Engine, s: &Film) -> Result<()> {
     let (t, mut n) = (Instant::now(), 0);
     for i in 0..to {
         e.tick(Input { dt, ..Default::default() })?;
+        if let (Some(f), Some(a)) = (&mut sound, &mut e.audio) {
+            let t = a.record(dt);
+            if i >= from {
+                for x in t {
+                    f.write_all(&x.to_le_bytes())?;
+                }
+            }
+        }
         // Eine Sekunde Vorlauf, damit Licht, Nebel und Kanten eingeschwungen sind
         if i + 60 < from || (i >= from && (i - from) % step != 0) {
             let l = std::mem::take(&mut e.game.world.borrow_mut().stamps);
@@ -100,6 +119,22 @@ pub fn run(mut e: Engine, s: &Film) -> Result<()> {
         drop(p.stdin.take());
         ensure!(p.wait()?.success(), "ffmpeg failed");
     }
+    if let Some(mut f) = sound {
+        f.flush()?;
+        drop(f);
+        join(&silent, &raw, &s.out)?;
+    }
     println!("{} | {n} frames in {:.0} s", s.out.display(), t.elapsed().as_secs_f32());
     Ok(())
+}
+
+/// Tonspur zum fertigen Bild, das Bild wird dabei nicht noch einmal komprimiert
+fn join(silent: &Path, raw: &Path, out: &Path) -> Result<()> {
+    let mut c = Command::new("ffmpeg");
+    c.args(["-v", "error", "-y", "-i"]).arg(silent).args(["-f", "f32le", "-ar", &RATE.to_string(), "-ac", "2", "-i"]).arg(raw);
+    // Der Begrenzer fängt Spitzen ab, wenn viele Klänge zusammenfallen
+    c.args(["-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", "alimiter=limit=0.95:level=false", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart"]).arg(out);
+    ensure!(c.status().context("could not start ffmpeg")?.success(), "ffmpeg could not add the sound to {}", out.display());
+    std::fs::remove_file(silent)?;
+    Ok(std::fs::remove_file(raw)?)
 }

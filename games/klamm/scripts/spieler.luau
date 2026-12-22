@@ -1,5 +1,5 @@
 -- Prüfspieler für bots/: spielt den Kampf mit menschlicher Schwäche.
---   return require("spieler").neu{ geschick = 0…1, saat = Zahl, versuche = höchstens so viele Leben, trinkt = true, verteidigt = true, fertig = function(m) … end }
+--   return require("spieler").neu{ geschick = 0…1, saat = Zahl, versuche = höchstens so viele Leben, trinkt = true, verteidigt = true, schaut = sieht Zwischenszenen an, fertig = function(m) … end }
 local kern = require("kern")
 local M = {}
 local norm, mag = vector.normalize, vector.magnitude
@@ -20,7 +20,7 @@ function M.neu(o)
         local story = require("skald/story")
         local function gib() local alt = S.taste; S.taste = {}; for k, v in a do if v == true and k ~= "skip" and k ~= "block" and k ~= "sprint" then S.taste[k] = true end end; return a end
         if ablauf.phase == "titel" then tipp("use", a); return gib() end
-        if story.active then a.skip = true; return gib() end
+        if story.active then a.skip = not o.schaut; return gib() end
         S.blieb = b.f.leben / b.f.max + (if b.stufe <= 2 then 1 else 0)
         if h.f:tot() then
             if not tot then tot = true; S.tode += 1; if o.tod then o.tod(S, ablauf) end; if S.tode >= (o.versuche or 99) then if o.fertig then o.fertig(S, false, ablauf) end end end

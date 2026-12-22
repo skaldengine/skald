@@ -5,7 +5,7 @@ local spieler = require("spieler")
 -- Mit jeder Szene beginnt der Bot von vorn, was er sich merken muss, steht in store
 local letzte, stand, orte = 0, 0, {}
 local t = store.pruefzeit or 0
-local kampf = spieler.neu{ geschick = 0.9, saat = 3, versuche = 8, fertig = function(s, sieg) if sieg then store.gesiegt_bot = true else fail("Nach acht Leben nicht gesiegt") end end }
+local kampf = spieler.neu{ schaut = true, geschick = 0.9, saat = 3, versuche = 8, fertig = function(s, sieg) if sieg then store.gesiegt_bot = true else fail("Nach acht Leben nicht gesiegt") end end }
 local function gehe(h, ziel, a)
     local w = vector.normalize(flat(ziel - h.e.pos) + v3(0, 0, -0.001)); local f = vector.normalize(flat(cam.target - cam.pos))
     a.y = w.x * f.x + w.z * f.z; a.x = w.x * -f.z + w.z * f.x; return a
