@@ -1,4 +1,11 @@
-from lib import *
+"""Boden des Lagers: Lage von Schwert und Feuer, dazu Höhe und geschmolzener Schnee an jeder Stelle"""
+
+import math
+
+import numpy as np
+from mathutils import Matrix
+
+from lib import fbm, sstep
 
 ANG = math.radians(212)
 PITCH = math.radians(2.2)

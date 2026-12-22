@@ -1,7 +1,29 @@
+"""Baut Scheite, Steine und Pflanzen aus dem Paket nature und legt sie als cache/assets_<art>.blend ab. In Blender"""
+
 import sys, os
 
 sys.path.insert(0, os.path.dirname(__file__))
-from nature import *
+import bpy
+import numpy as np
+
+from lib import capped, fbm, ico, merge, mesh_obj, new_coll, spline, sstep, tube
+from nature import (
+    align_x,
+    bark_mat,
+    grass,
+    grass_mat,
+    join,
+    log_mesh,
+    needle_mat,
+    needles,
+    rock_mat,
+    rock_mesh,
+    shrub,
+    snow_mat,
+    split_mesh,
+    sprig,
+    twig_mat,
+)
 from fire_common import logs
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

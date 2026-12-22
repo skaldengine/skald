@@ -1,3 +1,5 @@
+"""Lagerfeuer: Lage der Scheite und Material der Flammen. Für fire.py und nature_assets.py"""
+
 import numpy as np
 from mathutils import Vector
 

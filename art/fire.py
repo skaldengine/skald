@@ -1,9 +1,12 @@
-"""Mantaflow campfire simulation -> cache/fire_<tag>/"""
+"""Simuliert das Lagerfeuer mit Mantaflow -> cache/fire_<tag>/"""
 
 import sys, os
 
 sys.path.insert(0, os.path.dirname(__file__))
-from lib import *
+import bpy
+import numpy as np
+
+from lib import perlin
 from fire_common import logs
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
