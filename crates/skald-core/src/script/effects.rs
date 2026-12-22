@@ -57,7 +57,7 @@ fn desc(lua: &Lua, t: Table) -> R<FxDesc> {
 fn particles<M: UserDataMethods<FxU>>(m: &mut M) {
     m.add_method("burst", |lua, _, t: Table| {
         let d = desc(lua, t)?;
-        with(lua, |w| w.fx.burst(&d, d.count))
+        with(lua, |w| w.burst(&d, d.count))
     });
     m.add_method("emitter", |lua, _, (t, follow): (Table, Option<Ent>)| {
         let d = desc(lua, t)?;
@@ -97,6 +97,9 @@ fn ribbons<M: UserDataMethods<FxU>>(m: &mut M) {
     // Leuchtender Ring am Boden, from == to: Warnkreis
     m.add_method("ring", |lua, _, t: Table| {
         let d: RingDesc = lua.from_value(Value::Table(t))?;
-        with(lua, |w| w.fx.ring(d))
+        with(lua, |w| {
+            let deck = w.deck(d.pos);
+            w.fx.ring(d, deck)
+        })
     });
 }

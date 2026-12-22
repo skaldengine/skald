@@ -70,12 +70,19 @@ pub(super) struct P {
     wind: f32,
     color: [f32; 4],
     kind: u8,
+    /// Fester Körper unter dem Ursprung, etwa eine Brücke: Dort landen sie
+    floor: Option<Vec3>,
 }
+/// So weit um den Ursprung gilt `P::floor`, Meter
+const DECK: f32 = 1.5;
+
 pub struct Emitter {
     pub id: u32,
     pub desc: FxDesc,
     /// Entity, der die Quelle folgt
     pub follow: Option<u32>,
+    /// Fester Körper unter der Quelle
+    pub floor: Option<Vec3>,
     acc: f32,
 }
 
@@ -95,7 +102,8 @@ impl P {
             self.t = self.life;
         }
         if self.kind != EMBER && self.kind != FLAME {
-            let g = ground(self.pos.x, self.pos.z);
+            let deck = self.floor.filter(|f| (self.pos.x - f.x).hypot(self.pos.z - f.z) < DECK);
+            let g = ground(self.pos.x, self.pos.z).max(deck.map_or(f32::MIN, |f| f.y));
             if self.pos.y < g + self.size * 0.3 {
                 self.pos.y = g + self.size * 0.3;
                 let bounce = if self.kind == DUST { 0.0 } else { 0.28 };
@@ -121,7 +129,8 @@ impl P {
 }
 
 impl Fx {
-    pub fn burst(&mut self, d: &FxDesc, n: u32) {
+    /// `floor`: Stelle auf einem festen Körper darunter, ohne ihn zählt das Gelände
+    pub fn burst(&mut self, d: &FxDesc, n: u32, floor: Option<Vec3>) {
         let kind = KINDS.iter().position(|k| *k == d.kind).unwrap_or(0) as u8;
         for _ in 0..n {
             if self.p.len() >= MAX {
@@ -146,11 +155,12 @@ impl Fx {
                 wind: d.wind,
                 color: d.color,
                 kind,
+                floor,
             });
         }
     }
     pub fn emitter(&mut self, id: u32, desc: FxDesc, follow: Option<u32>) {
-        self.emitters.push(Emitter { id, desc, follow, acc: 0.0 });
+        self.emitters.push(Emitter { id, desc, follow, floor: None, acc: 0.0 });
     }
     /// Dauerhafte Quellen stoßen aus, was in dieser Zeit fällig ist.
     pub(super) fn emit(&mut self, dt: f32) {
@@ -160,11 +170,11 @@ impl Fx {
             let n = e.acc.floor();
             e.acc -= n;
             if n > 0.0 {
-                todo.push((e.desc.clone(), n as u32));
+                todo.push((e.desc.clone(), n as u32, e.floor));
             }
         }
-        for (d, n) in todo {
-            self.burst(&d, n);
+        for (d, n, floor) in todo {
+            self.burst(&d, n, floor);
         }
     }
     pub fn count(&self) -> usize {

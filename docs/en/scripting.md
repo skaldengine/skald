@@ -46,7 +46,7 @@ end)
 | `anim` | `who, name, value` | A marker in an animation clip is reached |
 | `done` | `who, clip` | A clip has ended |
 | `hit` | `who, target, key, pos, dir` | A blade touches a character. `key` is what `attack` returned. |
-| `step` | `who, pos, force` | A foot touches the ground |
+| `step` | `who, pos, force, on` | A foot touches the ground. `on` is the entity under it, nil for terrain: wood sounds different from snow. |
 
 The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `skipped`, `quest` and `quest_done`.
 
@@ -90,7 +90,7 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `world:find(name)` | Entity or nil |
 | `world:all(what)` | List of entities with this tag or this model. Without argument: all of them |
 | `world:spawn{ … }` | Create an entity. Takes the same keys as [`[[entity]]`](scene-format.md#entity-a-thing). |
-| `world:ground(x, z)` | Terrain height |
+| `world:ground(x, z, y)` | Terrain height. With `y`, the height of whatever carries at `y` or below: a bridge if the point is above it, the terrain under the bridge otherwise. |
 | `world:water(x, z)` | `{ y, depth, flow }`: water level, depth in metres and current as a vector. nil where there is no water |
 | `world:ripple(pos, size, power)` | Ring of waves on the water, `size` = radius of the impact in metres (0.3), `power` = 1 for a thrown stone. Characters, footsteps and bodies make their own |
 | `world:ray(from, dir, max)` | First hit as `{ pos, normal, dist, entity }` or nil. `entity` is nil for terrain. Characters are not hit. |
@@ -115,7 +115,7 @@ Read and write:
 
 `model` can be changed to another loaded model: `boss.model = "boss_angry"`. A character keeps its pose and movement, so both models need the same bones. List the second model under `preload`.
 
-Read only: `id`, `alive`, `tags`, `forward`, `right`.
+Read only: `id`, `alive`, `tags`, `forward`, `right`, and `smooth_pos`: like `pos`, but it glides over stairs instead of jumping from step to step. Use it for cameras.
 
 | Method | Effect |
 |---|---|
@@ -129,7 +129,7 @@ Read only: `id`, `alive`, `tags`, `forward`, `right`.
 
 `where` is a bone name, `"weapon"` (becomes the character's weapon), `"hand"` (right), `"hand_links"` (left), or nil for the entity's origin.
 
-A fixed collider follows its entity when a script moves, turns or scales it. Rays and characters notice from the next frame on. It does not push characters aside. The position of a loose body belongs to the physics, so move one with `e:push`.
+A fixed collider follows its entity when a script moves, turns or scales it. Rays and characters notice from the next frame on. It [carries characters](scene-format.md#what-characters-walk-on) that stand on it and pushes others aside. The position of a loose body belongs to the physics, so move one with `e:push`.
 
 ## Characters
 
@@ -139,7 +139,9 @@ Further fields of entities with a `character`:
 |---|---|
 | `vel` | Read: current velocity. Write: wanted velocity. Walking and running follow from it. |
 | `jump` | Set the upward speed |
-| `grounded` | Read only |
+| `grounded` | Stands on something. Read only |
+| `ground` | The entity it stands on, nil on terrain and in the air. Read only |
+| `sliding` | Slides down something too steep to stand on. Read only |
 | `solid` | Collide with walls and others |
 | `hurtable` | Can be hit |
 | `frozen` | Stop all movement and animation |
@@ -365,7 +367,7 @@ function tick(dt) crowd.update(dt) end
 
 | Key | Default | |
 |---|---|---|
-| `punkte` | required | Points of the path, connected by a smooth curve |
+| `punkte` | required | Points of the path, connected by a smooth curve. `y` only matters for `start` on a bridge or floor: give its height there. |
 | `speed` | 1.3 | m/s |
 | `ring` | false | Closed path. Otherwise walkers turn around at the ends. |
 | `dir` | 1 | −1 walks backwards along the path |

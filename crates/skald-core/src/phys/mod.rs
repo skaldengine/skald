@@ -1,16 +1,21 @@
 //! Körper und Kollisionen. Boden kommt aus der Höhenkarte, alles andere aus einfachen Formen.
+mod capsule;
 mod cast;
 mod float;
+mod ground;
 mod segment;
 mod shape;
+mod tiles;
 
+pub use capsule::Build;
 pub use cast::Hit;
+pub use ground::{Footing, Ground};
 pub use segment::seg_seg;
 
-use crate::{assets::Height, scene::ColliderDesc};
+use crate::scene::ColliderDesc;
 use anyhow::{Result, ensure};
 use glam::{Quat, Vec3};
-use rapier3d::{parry::utils::Array2, prelude::*};
+use rapier3d::prelude::*;
 use std::collections::{BTreeMap, HashMap};
 
 type V = rapier3d::math::Vector;
@@ -32,6 +37,20 @@ pub struct Phys {
     fixed: HashMap<u32, ColliderHandle>,
     /// Dreiecke der Modelle, deren Dinge `shape = "mesh"` haben
     pub meshes: HashMap<String, TriMesh>,
+    /// Kacheln des Geländes unter den losen Teilen
+    soil: BTreeMap<(i32, i32), ColliderHandle>,
+    /// Feste Körper, die in diesem Bild umgezogen sind, und seine Dauer
+    moved: Vec<Moved>,
+    span: f32,
+}
+/// Umzug eines festen Körpers in einem Bild
+#[derive(Clone, Copy, Debug)]
+pub struct Moved {
+    handle: ColliderHandle,
+    pub id: u32,
+    /// Lage seines Dings vorher und nachher
+    pub from: (Vec3, Quat),
+    pub to: (Vec3, Quat),
 }
 
 /// Gruppe eines Körpers und die Gruppen, mit denen er zusammenstößt:
@@ -41,22 +60,6 @@ fn group(own: Group, with: Group) -> InteractionGroups {
 }
 
 impl Phys {
-    /// Boden im Umkreis der Mitte als Kollisionsfläche für lose Teile.
-    pub fn terrain(&mut self, h: &Height, half: f32) {
-        let n = 129;
-        let step = 2.0 * half / (n - 1) as f32;
-        let mut a = Array2::zeros(n, n);
-        for i in 0..n {
-            for j in 0..n {
-                // Zeilen laufen entlang z, Spalten entlang x
-                a[(i, j)] = h.at(-half + j as f32 * step, -half + i as f32 * step);
-            }
-        }
-        let c = ColliderBuilder::heightfield(a, V::new(2.0 * half, 1.0, 2.0 * half))
-            .friction(0.9)
-            .collision_groups(group(Group::GROUP_2, Group::GROUP_3));
-        self.w.insert_collider(c, None);
-    }
     pub fn fixed(&mut self, id: u32, d: &ColliderDesc, model: &str, p: Vec3, q: Quat, scale: Vec3) -> Result<()> {
         if let Some(b) = shape::builder(d, scale, self.meshes.get(model))? {
             let b = b
@@ -74,7 +77,25 @@ impl Phys {
         {
             c.set_position(pose(p + q * (d.offset * scale), q));
             c.set_shape(b.shape);
+            // Figuren tasten noch in diesem Bild danach
+            let bounds = c.compute_aabb();
+            self.w.broad_phase.set_aabb(&self.w.integration_parameters, self.fixed[&id], bounds);
         }
+    }
+    /// Beginn eines Bildes: noch nichts ist umgezogen
+    pub fn begin(&mut self, dt: f32) {
+        self.moved.clear();
+        self.span = dt.max(1e-3);
+    }
+    pub fn note(&mut self, id: u32, from: (Vec3, Quat), to: (Vec3, Quat)) {
+        self.moved.extend(self.fixed.get(&id).map(|h| Moved { handle: *h, id, from, to }));
+    }
+    pub fn moved(&self) -> Vec<Moved> {
+        self.moved.clone()
+    }
+    /// Wie schnell sich die Stelle `p` eines Dings gerade bewegt
+    pub fn speed_of(&self, id: u32, p: Vec3) -> Vec3 {
+        self.moved.iter().find(|m| m.id == id).map_or(Vec3::ZERO, |m| (m.carry(p) - p) / self.span)
     }
     pub fn dynamic(&mut self, id: u32, d: &ColliderDesc, p: Vec3, q: Quat, scale: Vec3, mass: f32) -> Result<()> {
         ensure!(
@@ -134,27 +155,14 @@ impl Phys {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
-    #[test]
-    fn terrain_matches_height_map() {
-        let n = 65;
-        let h = Height { n, min: -32.0, step: 1.0, y: (0..n * n).map(|k| (k / n) as f32 * 0.05).collect() };
-        let mut p = Phys::default();
-        p.terrain(&h, 30.0);
-        p.dynamic(
-            5,
-            &ColliderDesc { shape: "sphere".into(), size: vec![0.2], offset: Vec3::ZERO },
-            Vec3::new(10.0, h.at(10.0, -8.0) + 1.0, -8.0),
-            Quat::IDENTITY,
-            Vec3::ONE,
-            1.0,
-        )
-        .unwrap();
-        let mut y = Vec3::ZERO;
-        for _ in 0..90 {
-            p.step(1.0 / 60.0, |_, q, _| y = q);
-        }
-        assert!((y.y - h.at(y.x, y.z) - 0.2).abs() < 0.05, "{y} {}", h.at(y.x, y.z));
+    /// Fester Quader mit halben Kanten `half`
+    pub fn boxed(p: &mut Phys, id: u32, at: Vec3, half: Vec3) {
+        turned(p, id, at, half, Quat::IDENTITY);
+    }
+    pub fn turned(p: &mut Phys, id: u32, at: Vec3, half: Vec3, q: Quat) {
+        let d = ColliderDesc { shape: "box".into(), size: half.to_array().into(), offset: Vec3::ZERO };
+        p.fixed(id, &d, "", at, q, Vec3::ONE).unwrap();
     }
 }

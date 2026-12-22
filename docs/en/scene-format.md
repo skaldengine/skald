@@ -119,6 +119,19 @@ An entity needs at least one of `model`, `character`, `collider`, `light` or `fi
 | `mesh` | – The triangles of the model itself, for cliffs, caves and buildings. Only for fixed entities in the scene file. |
 | `none` | – |
 
+### What characters walk on
+
+Ground is the highest surface under the feet that a step can reach: the terrain or the top of any fixed collider. So stairs, bridges, floors, rocks and roofs need nothing but a `collider`. Someone below a bridge stays below it, and low ceilings stop the head.
+
+- Use `mesh` for things whose shape matters, like stairs and rocks, and `box` for flat ones. The feet stand on the collider, not on the picture. A box that is larger than its model makes characters float.
+- Steps up to `step` are walked up and down without hopping, higher ones are walls. The body rises evenly, and each foot stands on its own step.
+- Faces steeper than `slope` cannot be climbed, also not by many small ledges. A character that jumps onto one slides down.
+- Gaps narrower than the feet, as between planks, carry.
+- A fixed collider that a script moves or turns is a platform: it carries whoever stands on it, and pushes aside whoever is in its way. Move it a little every frame. More than 2 m in one frame count as a jump that nobody follows.
+- Someone who falls into a hole between rocks without a way out pulls themselves out after half a second, as long as the edge is below 60 % of their height.
+- Characters with `solid = false` ignore colliders and stay on the terrain.
+- Snow tracks and dust appear on the terrain only.
+
 `offset` moves the collider relative to the entity and defaults to `[0, 0, 0]`. Without an offset it is centred on the entity's origin.
 
 ### `[[light]]`
@@ -313,6 +326,8 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `weight` | 80 | Who pushes whom when two characters touch |
 | `accel` | 16 | How fast the wanted velocity is reached, in m/s² |
 | `gap` | 0.15 | Distance that lunges keep to the opponent |
+| `step` | 0.35 | Highest step it walks up, in metres at scale 1. At most 40 % of `height`. See [What characters walk on](#what-characters-walk-on) |
+| `slope` | 50 | Steepest ground it can stand on, in degrees (0 to 89). Steeper faces are walls, and it slides down on them. |
 | `print` | `[0.15, 0.062, 0.05]` | Footprint in snow: length, width, depth. `[0, 0, 0]` means no footprints, for firm ground. |
 | `hurt` | `[]` | Hittable capsules: `[["hips", "chest", 0.20], …]`, two bones and a radius |
 | `body` | – | Name of a bone chain. Makes the character a free-body creature, see below. |

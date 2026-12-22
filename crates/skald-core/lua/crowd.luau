@@ -46,7 +46,8 @@ function M.walk(e, o)
     w.i = clamp(math.floor((o.start or 0) * #pts) + 1, 1, #pts)
     table.insert(M.list, w)
     local a, b = w.pts[w.i], M.next(w, 3)
-    if o.start then e:teleport(v3(a.x, world:ground(a.x, a.z), a.z), yaw_to(a, b)) end
+    -- Ein Weg über eine Brücke nennt seine Höhe in y, sonst zählt das Gelände
+    if o.start then e:teleport(v3(a.x, world:ground(a.x, a.z, a.y + 0.5), a.z), yaw_to(a, b)) end
     return w
 end
 

@@ -35,6 +35,7 @@ impl World {
     pub fn step(&mut self) {
         let wind = Vec3::new(1.6, 0.0, 0.7) * self.scene.env.wind;
         let chars: Vec<usize> = (0..self.entities.len()).filter(|i| self.entities[*i].char.is_some()).collect();
+        self.ride();
         self.move_chars(&chars, wind);
         self.move_bodies();
         self.follow();
@@ -48,6 +49,7 @@ impl World {
         if !water.list.is_empty() {
             self.phys.float(self.dt, &|x, z| water.at(x, z), self.time, &mut self.drops);
         }
+        self.tiles();
         let ents = &mut self.entities;
         self.phys.step(self.dt.max(1e-4), |id, p, q| {
             if let Ok(i) = ents.binary_search_by_key(&id, |e| e.id) {
@@ -62,6 +64,9 @@ impl World {
                 && let Some(p) = self.get(f).map(|e| e.pos)
             {
                 self.fx.emitters[k].desc.pos = p;
+            }
+            if self.fx.emitters[k].desc.rate > 0.0 {
+                self.fx.emitters[k].floor = self.deck(self.fx.emitters[k].desc.pos);
             }
         }
         for (id, who) in self.fx.trails() {

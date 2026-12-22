@@ -1,6 +1,7 @@
 //! Hüfte, Rücken, Brust, Hals und Kopf: Trägheit, federnde Treffer, Hang und Blick.
 use super::{
     animator::{Animator, Frame},
+    legs::Foot,
     math::damp,
     pose::Pose,
 };
@@ -22,11 +23,12 @@ impl Animator {
         pose.head = quat_deg([0.0, h.z * -50.0, h.x * 30.0]) * pose.head;
     }
 
-    pub(super) fn solve_torso(&mut self, f: &Frame, pose: &Pose) {
+    pub(super) fn solve_torso(&mut self, f: &Frame, pose: &Pose, feet: &[Foot; 2]) {
         let [hi, si, ci, ni, he] = f.rig.spine;
         let rh = f.ry * pose.hips_r;
-        let hips =
-            f.root(Vec3::new(0.0, f.rig.bind[hi].y * f.i.scale, 0.0) + pose.hips * f.u) + Vec3::Y * sink(f, pose);
+        let hips = f.root(Vec3::new(0.0, f.rig.bind[hi].y * f.i.scale, 0.0) + pose.hips * f.u);
+        let low = if f.probe.is_some() { reach(f, rh, hips, feet) } else { sink(f, pose) };
+        let hips = hips + Vec3::Y * self.ease_sink(f, low);
         self.global[hi] = (rh, hips);
         let rs = rh * pose.spine;
         self.global[si] = (rs, hips + rh * f.off(si, hi));
@@ -56,6 +58,23 @@ impl Animator {
         });
         self.look = self.look.lerp(want, damp(7.0, f.dt));
     }
+}
+/// Auf Stufen und Steinen: Hüfte sinkt nur so weit, wie ein Bein sonst zu kurz wäre
+fn reach(f: &Frame, rh: Quat, hips: Vec3, feet: &[Foot; 2]) -> f32 {
+    if f.i.airborne {
+        return 0.0;
+    }
+    // Wie viel das Bein fehlt: hier, und auf ebenem Boden, wo es so gewollt ist
+    let (mut here, mut flat) = (0.0f32, 0.0f32);
+    for (l, foot) in f.rig.leg.iter().zip(feet) {
+        let hip = hips + rh * f.off(l.a, f.rig.spine[0]);
+        let d = foot.ankle - hip;
+        let long = (l.la + l.lb) * f.i.scale * 0.985;
+        let need = d.y + (long * long - d.x * d.x - d.z * d.z).max(long * long * 0.1).sqrt();
+        here = here.min(need);
+        flat = flat.min(need - (foot.level - f.i.pos.y));
+    }
+    (here - flat).clamp(-0.5 * f.u, 0.0)
 }
 /// Hüfte sinkt so weit, dass der tiefere Fuß den Boden erreicht
 fn sink(f: &Frame, pose: &Pose) -> f32 {

@@ -41,8 +41,11 @@ impl Script {
                 (t.set("pos", V3(pos))?, t.set("dir", V3(dir))?);
                 "hit"
             }
-            Event::Step { entity, pos, force } => {
+            Event::Step { entity, pos, force, on } => {
                 (t.set("who", h(entity)?)?, t.set("pos", V3(pos))?, t.set("force", force)?);
+                if on != 0 {
+                    t.set("on", h(on)?)?;
+                }
                 "step"
             }
         };

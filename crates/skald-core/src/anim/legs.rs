@@ -1,9 +1,10 @@
 //! Beine: Füße stehen fest, bis sie nachsetzen müssen, folgen beim Laufen dem Gang und passen sich dem Boden an.
 use super::{
     animator::{Animator, Footfall, Frame},
-    gait::Gait,
+    gait::{Gait, Swing},
     math::{FWD, OrElse, mix, smooth, turn_to, two_bone, wrap},
     pose::Pose,
+    tread::Sole,
 };
 use glam::{Quat, Vec3};
 use std::f32::consts::PI;
@@ -32,6 +33,11 @@ impl Step {
         self.lift = (self.t * PI).sin() * (0.05 + 0.18 * self.from.distance(want) / u).min(0.16);
         self.t >= 1.0
     }
+    /// Mit der Plattform fahren, auf der er steht
+    pub fn ride(&mut self, carry: &dyn Fn(Vec3) -> Vec3, turn: f32) {
+        (self.pos, self.from) = (carry(self.pos), carry(self.from));
+        (self.yaw, self.from_yaw) = (self.yaw + turn, self.from_yaw + turn);
+    }
 }
 /// Wohin ein Fuß in diesem Bild will
 struct Goal {
@@ -40,12 +46,16 @@ struct Goal {
     yaw: f32,
     /// Im Gang
     walk: Vec3,
+    /// Wo er aufsetzen wird, wenn er im Gang gerade in der Luft ist
+    land: Vec3,
     /// Setzt im Gang gerade auf
     lands: bool,
 }
 /// Fertig hingestellter Fuß
-struct Foot {
-    ankle: Vec3,
+pub(super) struct Foot {
+    pub ankle: Vec3,
+    /// Höhe des Bodens unter ihm
+    pub level: f32,
     rot: Quat,
     /// Ausrichtung am Boden, ohne das Abrollen
     flat: Quat,
@@ -54,23 +64,29 @@ struct Foot {
 }
 
 impl Animator {
-    pub(super) fn solve_legs(&mut self, f: &Frame, pose: &Pose, gait: &Gait) {
-        for k in 0..2 {
+    /// Beide Füße hinstellen, noch ohne die Beine: die Hüfte richtet sich danach.
+    pub(super) fn plan_feet(&mut self, f: &Frame, pose: &Pose, gait: &Gait) -> [Foot; 2] {
+        [0, 1].map(|k| {
             let s = if k == 0 { -1.0 } else { 1.0 };
             let at = Vec3::new(pose.foot[k].x, 0.0, pose.foot[k].z);
             let swing = gait.swing(k);
-            let walk = Vec3::new(mix(at.x, s * mix(0.085, 0.05, gait.run), 0.7), 0.0, at.z * 0.3)
-                + gait.dir * swing.along * gait.stride();
+            let mid = Vec3::new(mix(at.x, s * mix(0.085, 0.05, gait.run), 0.7), 0.0, at.z * 0.3);
+            let walk = mid + gait.dir * swing.along * gait.stride();
             let goal = Goal {
                 want: f.root(at * f.u),
                 yaw: f.i.yaw + pose.foot_yaw[k],
                 walk: f.root(walk * f.u),
+                land: f.root((mid + gait.dir * 0.5 * gait.stride()) * f.u) + f.i.vel * swing.left,
                 lands: swing.lands,
             };
             self.step_foot(f, k, &goal, gait, pose.exact > 0.5);
             let pitch = swing.pitch * (-gait.dir.z).max(0.2);
-            let foot = self.place_foot(f, k, &goal, gait.w, (swing.lift, pitch), pose.foot[k].y);
-            self.solve_leg(f, k, &foot, (pose.knee[k] * s).to_radians());
+            self.place_foot(f, k, &goal, gait.w, &Swing { pitch, ..swing }, pose.foot[k].y)
+        })
+    }
+    pub(super) fn solve_legs(&mut self, f: &Frame, pose: &Pose, feet: &[Foot; 2]) {
+        for (k, s) in [(0, -1.0), (1, 1.0)] {
+            self.solve_leg(f, k, &feet[k], (pose.knee[k] * s).to_radians());
         }
     }
     /// Stand: Fuß bleibt am Boden, bis er zu weit weg ist, dann macht er einen Schritt.
@@ -80,19 +96,19 @@ impl Animator {
         let st = &mut self.feet[k];
         let landed = self.air && !f.i.airborne;
         if landed {
-            self.falls.push(Footfall { pos: goal.want, yaw: goal.yaw, right, force: 1.0 });
+            self.falls.push(Footfall { pos: goal.want, yaw: goal.yaw, right, force: 1.0, on: 0 });
         }
         if self.fresh || landed || f.i.airborne || exact {
             *st = Step::at(goal.want, goal.yaw);
         }
         if st.t < 1.0 && st.advance(goal.want, goal.yaw, f.dt, f.u) && w < 0.5 {
-            self.falls.push(Footfall { pos: st.pos, yaw: st.yaw, right, force: 0.6 });
+            self.falls.push(Footfall { pos: st.pos, yaw: st.yaw, right, force: 0.6, on: 0 });
         }
         if w > 0.6 {
             // Beim Laufen führt der Gang, der Stand läuft unsichtbar mit
             *st = Step::at(goal.walk, goal.yaw);
             if goal.lands {
-                self.falls.push(Footfall { pos: goal.walk, yaw: goal.yaw, right, force: 0.6 + 0.5 * gait.run });
+                self.falls.push(Footfall { pos: goal.walk, yaw: goal.yaw, right, force: 0.6 + 0.5 * gait.run, on: 0 });
             }
         } else if w <= 0.01 && st.t >= 1.0 {
             let far = Vec3::new(st.pos.x - goal.want.x, 0.0, st.pos.z - goal.want.z).length() / f.u;
@@ -102,21 +118,29 @@ impl Animator {
         }
     }
     /// Stand und Gang mischen und den Fuß an den Boden anpassen. `swing`: Höhe und Neigung aus dem Gang.
-    fn place_foot(&self, f: &Frame, k: usize, goal: &Goal, w: f32, (lift, pitch): (f32, f32), above: f32) -> Foot {
-        let st = self.feet[k];
+    fn place_foot(&mut self, f: &Frame, k: usize, goal: &Goal, w: f32, swing: &Swing, above: f32) -> Foot {
+        let (st, lift, pitch) = (self.feet[k], swing.lift, swing.pitch);
         let mut pos = st.pos.lerp(goal.walk, w);
         let yaw = st.yaw + wrap(goal.yaw - st.yaw) * w;
-        let (gy, gn) = (f.ground)(pos.x, pos.z);
-        pos.y = if f.i.airborne { f.i.pos.y } else { gy } + (mix(st.lift, lift, w) + above) * f.u;
+        let (move_, to) = match swing.way() {
+            Some(q) if w > 0.5 => (Some(q), goal.land),
+            _ if w <= 0.5 && st.t < 1.0 => (Some(st.t), goal.want),
+            _ => (None, pos),
+        };
+        let g = self.tread(f, k, &Sole { at: pos, yaw, move_, to });
+        for s in self.falls.iter_mut().filter(|s| s.right == (k == 1)) {
+            (s.pos.y, s.on) = (g.y, g.entity);
+        }
+        pos.y = if f.i.airborne { f.i.pos.y } else { g.y } + (mix(st.lift, lift, w) + above) * f.u;
         let up = if f.i.airborne || lift * w > 0.02 { 0.35 } else { 1.0 };
-        let gn = Vec3::Y.lerp(gn, up).normalize();
+        let gn = Vec3::Y.lerp(g.normal, up).normalize();
         let heel = mix(-st.lift * 160.0, pitch, w);
         // Um den Ballen kippen: beim Abrollen hebt sich die Ferse
         let flat = Quat::from_rotation_arc(Vec3::Y, gn) * Quat::from_rotation_y(yaw.to_radians());
         let roll = Quat::from_rotation_x(heel.to_radians());
         let ankle = Vec3::new(0.0, f.rig.ankle * f.i.scale, 0.0);
         let pivot = Vec3::new(0.0, 0.0, if heel < 0.0 { -0.13 } else { 0.05 } * f.u);
-        Foot { ankle: pos + flat * (pivot + roll * (ankle - pivot)), rot: flat * roll, flat, heel }
+        Foot { ankle: pos + flat * (pivot + roll * (ankle - pivot)), level: g.y, rot: flat * roll, flat, heel }
     }
     /// Knie und Knochen zwischen Hüfte und Fuß. `out`: Knie nach außen drehen, im Bogenmaß.
     fn solve_leg(&mut self, f: &Frame, k: usize, foot: &Foot, out: f32) {

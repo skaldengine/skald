@@ -28,11 +28,15 @@ impl World {
         if !e.visible {
             return;
         }
-        for f in falls {
-            self.events.push(Event::Step { entity: id, pos: f.pos, force: f.force });
+        for mut f in falls {
+            if f.on == 0 {
+                f.pos.y = self.ground(f.pos.x, f.pos.z);
+            }
+            self.events.push(Event::Step { entity: id, pos: f.pos, force: f.force, on: f.on });
             if let Some(w) = self.water.at(f.pos.x, f.pos.z).filter(|w| w.y > f.pos.y + 0.03) {
                 self.splash(Vec3::new(f.pos.x, w.y, f.pos.z), f.force, s, real);
-            } else if print[2] > 0.0 {
+            } else if print[2] > 0.0 && f.on == 0 {
+                // Schnee liegt nur auf dem Gelände, nicht auf Brücken und Stufen
                 self.imprint(&f, print, s, real);
             }
         }
@@ -51,7 +55,7 @@ impl World {
             color: [1.0, 1.0, 1.0, 0.55],
             ..Default::default()
         };
-        self.fx.burst(&drop, (22.0 * force * s) as u32);
+        self.burst(&drop, (22.0 * force * s) as u32);
     }
     /// Abdruck und Staub. `print = [0, 0, 0]` heißt fester Boden, dann kommt niemand hierher.
     fn imprint(&mut self, f: &Footfall, print: [f32; 3], s: f32, real: Vec3) {
@@ -76,6 +80,6 @@ impl World {
             wind: 0.3,
             ..Default::default()
         };
-        self.fx.burst(&puff, (3.0 * f.force * s) as u32);
+        self.burst(&puff, (3.0 * f.force * s) as u32);
     }
 }
