@@ -1,0 +1,96 @@
+//! Die Welt: alle Dinge, die gerade existieren, und alles, was zwischen zwei Bildern bestehen bleibt.
+mod body;
+mod build;
+mod character;
+mod entity;
+mod event;
+mod instances;
+mod lights;
+mod query;
+mod spawn;
+mod view;
+
+pub use character::{Attack, Char, CharDesc, Look, WeaponDesc};
+pub use entity::{Attach, AttachTo, Body, Entity};
+pub use event::{AudioCmd, Event};
+
+use crate::{assets::Height, fx::Fx, input::Input, phys::Phys, scene::Rng, scene::SceneDesc, ui::Ui};
+use character::Kind;
+use skald_render::{Camera, Stamp, WaterSet};
+use std::{
+    collections::{BTreeSet, HashMap},
+    sync::Arc,
+};
+
+pub struct World {
+    pub entities: Vec<Entity>,
+    pub scene: SceneDesc,
+    pub scene_name: String,
+    pub time: f32,
+    pub dt: f32,
+    pub cam: Camera,
+    pub cut: bool,
+    pub shake: f32,
+    pub fade: f32,
+    pub rng: Rng,
+    pub height: Option<Arc<Height>>,
+    pub phys: Phys,
+    pub fx: Fx,
+    pub ui: Ui,
+    pub audio: Vec<AudioCmd>,
+    pub stamps: Vec<Stamp>,
+    pub water: Arc<WaterSet>,
+    /// Störungen des Wassers: x, z, Radius, Stärke
+    pub drops: Vec<[f32; 4]>,
+    pub events: Vec<Event>,
+    pub input: Input,
+    pub last_down: u16,
+    pub time_scale: f32,
+    pub hitstop: f32,
+    /// Szenenwechsel, den ein Skript angefordert hat
+    pub goto: Option<String>,
+    pub quit: bool,
+    pub store: serde_json::Map<String, serde_json::Value>,
+    pub store_dirty: bool,
+    pub log: Vec<String>,
+    models: HashMap<String, Arc<skald_asset::MeshInfo>>,
+    materials: BTreeSet<String>,
+    chars: HashMap<String, Kind>,
+    next: u32,
+}
+
+impl World {
+    pub fn ground(&self, x: f32, z: f32) -> f32 {
+        self.height.as_ref().map_or(0.0, |h| h.at(x, z))
+    }
+    /// Boden oder Wasserspiegel, was höher liegt
+    pub fn surface(&self, x: f32, z: f32) -> f32 {
+        self.ground(x, z) + self.depth(x, z)
+    }
+    /// Wassertiefe über dem Boden, 0 = trocken
+    pub fn depth(&self, x: f32, z: f32) -> f32 {
+        self.water.at(x, z).map_or(0.0, |w| (w.y - self.ground(x, z)).max(0.0))
+    }
+    pub fn new_id(&mut self) -> u32 {
+        self.next += 1;
+        self.next - 1
+    }
+    pub fn index(&self, id: u32) -> Option<usize> {
+        self.entities.binary_search_by_key(&id, |e| e.id).ok()
+    }
+    pub fn get(&self, id: u32) -> Option<&Entity> {
+        self.index(id).map(|i| &self.entities[i])
+    }
+    pub fn get_mut(&mut self, id: u32) -> Option<&mut Entity> {
+        self.index(id).map(|i| &mut self.entities[i])
+    }
+    pub fn find(&self, name: &str) -> Option<u32> {
+        self.entities.iter().find(|e| e.name == name).map(|e| e.id)
+    }
+    pub fn shake(&mut self, a: f32) {
+        self.shake = (self.shake + a).min(1.4);
+    }
+    pub fn pressed(&self, bit: u16) -> bool {
+        self.input.down & bit != 0 && self.last_down & bit == 0
+    }
+}

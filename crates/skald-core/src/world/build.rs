@@ -1,0 +1,147 @@
+//! Eine Welt aus ihrer Szene aufbauen: Figuren laden, Boden und Wände anlegen, Dinge hinstellen, Bewuchs verteilen.
+use super::{Body, World};
+use crate::{
+    assets::{Assets, Height},
+    fx::Fx,
+    input::Input,
+    phys::Phys,
+    scene::{CamDesc, ColliderDesc, Placed, Rng, ScatterDesc, SceneDesc, Surface},
+    ui::Ui,
+};
+use anyhow::{Context, Result};
+use glam::{Quat, Vec3};
+use rayon::prelude::*;
+use skald_render::{Camera, WaterSet};
+use std::{
+    collections::{BTreeSet, HashMap},
+    sync::Arc,
+};
+
+impl World {
+    pub fn new(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Self> {
+        let mut w = Self::empty(a, name, scene, seed)?;
+        for n in a.characters()? {
+            w.load_char(a, &n)?;
+        }
+        if let Some(h) = &w.height {
+            w.phys.terrain(h, 60.0);
+        }
+        w.load_walls(a)?;
+        for d in w.scene.entity.clone() {
+            w.spawn(&d).with_context(|| format!("scenes/{name}.toml, entity '{}'", d.name))?;
+        }
+        for s in w.scene.scatter.clone() {
+            w.scatter(a, &s)?;
+        }
+        w.phys.step(1.0 / 60.0, |_, _, _| {});
+        Ok(w)
+    }
+    /// Die Welt vor dem ersten Ding
+    fn empty(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Self> {
+        let height = match scene.height.as_deref() {
+            Some("") => None,
+            Some(n) => Some(a.height_map(n).with_context(|| format!("scenes/{name}.toml, height"))?),
+            None => a.height.clone(),
+        };
+        Ok(Self {
+            entities: vec![],
+            scene_name: name.into(),
+            time: 0.0,
+            dt: 1.0 / 60.0,
+            cam: camera(&scene.camera),
+            cut: true,
+            shake: 0.0,
+            fade: 1.0,
+            rng: Rng(seed),
+            height,
+            phys: Phys::default(),
+            fx: Fx::default(),
+            ui: Ui::new(a.font.clone()),
+            audio: vec![],
+            stamps: vec![],
+            water: Arc::new(WaterSet::new(&scene.water)),
+            drops: vec![],
+            events: vec![],
+            input: Input::default(),
+            last_down: 0,
+            time_scale: 1.0,
+            hitstop: 0.0,
+            goto: None,
+            quit: false,
+            store: Default::default(),
+            store_dirty: false,
+            log: vec![],
+            models: a.models.clone(),
+            materials: a.materials()?.into_iter().map(|m| m.0).collect(),
+            chars: HashMap::new(),
+            next: 1,
+            scene,
+        })
+    }
+    /// Dreiecke für Wände, an denen Sehstrahlen und Figuren hängen bleiben, gleichzeitig laden
+    fn load_walls(&mut self, a: &Assets) -> Result<()> {
+        let solid: BTreeSet<String> = self
+            .scene
+            .entity
+            .iter()
+            .filter(|e| e.collider.as_ref().is_some_and(|c| c.shape == "mesh"))
+            .map(|e| e.model.clone())
+            .collect();
+        solid.par_iter().try_for_each(|m| a.surface(m).map(|_| ()))?;
+        for m in &solid {
+            self.phys.add_mesh(m, &a.surface(m)?)?;
+        }
+        Ok(())
+    }
+    fn scatter(&mut self, a: &Assets, s: &ScatterDesc) -> Result<()> {
+        let body = (s.collide > 0.0).then(|| {
+            Arc::new(ColliderDesc { shape: "capsule".into(), size: vec![s.collide, 1.2], offset: Vec3::ZERO })
+        });
+        let soil = if s.on.is_empty() { None } else { Some(self.soil(a, s)?) };
+        let height: Option<Arc<Height>> = self.height.clone();
+        for p in s.place(height.as_deref(), soil.as_ref()) {
+            self.plant(s, &p, body.as_ref())?;
+        }
+        Ok(())
+    }
+    /// Oberfläche der Dinge, auf denen dieser Bewuchs steht
+    fn soil(&self, a: &Assets, s: &ScatterDesc) -> Result<Surface> {
+        let mut f = Surface::default();
+        for e in &self.entities {
+            if !e.model.is_empty()
+                && e.char.is_none()
+                && s.on.iter().any(|n| *n == e.name || *n == e.model || e.tags.contains(n))
+            {
+                f.add(&a.surface(&e.model)?, e.xform(), s.max_slope);
+            }
+        }
+        Ok(f)
+    }
+    fn plant(&mut self, s: &ScatterDesc, p: &Placed, body: Option<&Arc<ColliderDesc>>) -> Result<()> {
+        let id = self.add("", &s.models[p.model]);
+        let e = self.entities.last_mut().unwrap();
+        (e.pos, e.rot, e.scale) = (p.pos, p.rot, Vec3::splat(p.scale));
+        e.snow = s.snow * (0.55 + 0.6 * p.variation);
+        e.far = s.far * (0.4 + 0.6 * p.variation);
+        (e.wind, e.variation, e.rt) = (s.wind, p.variation, s.rt);
+        e.prev = e.xform();
+        if let Some(d) = body {
+            // Steht senkrecht, auch wenn das Ding geneigt ist
+            e.body = Some(Body { desc: d.clone(), mass: 0.0, on: true, at: (e.pos, e.rot, e.scale) });
+            self.phys.fixed(id, d, "", p.pos, Quat::IDENTITY, Vec3::splat(p.scale))?;
+        }
+        Ok(())
+    }
+}
+/// Kamera beim Start der Szene
+fn camera(c: &CamDesc) -> Camera {
+    Camera {
+        pos: c.pos,
+        target: c.target,
+        fov: c.fov,
+        roll: 0.0,
+        focus: if c.focus > 0.0 { c.focus } else { c.pos.distance(c.target) },
+        aperture: c.aperture,
+        see_through: 0.0,
+    }
+}
