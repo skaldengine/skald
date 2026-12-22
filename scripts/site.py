@@ -2,6 +2,7 @@
 
 Standard library only. Pages come from docs/en/*.md, the landing page from site/index.html, pictures and
 videos from docs/media. Missing media are replaced by a plain area, so the site can be built without them."""
+
 import argparse, html, json, re, shutil, struct, sys
 from pathlib import Path
 
@@ -19,10 +20,32 @@ esc = html.escape
 STR = r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\''
 NUM = r"(?<![\w.])-?\d+(?:\.\d+)?(?:e-?\d+)?(?![\w.])"
 LANG = {
-    "lua": [("c", r"--[^\n]*"), ("s", STR), ("k", r"\b(?:and|break|do|else|elseif|end|false|for|function|if|in|local|nil|not|or|repeat|return|then|true|until|while)\b"), ("n", NUM), ("f", r"\b\w+(?=[({])")],
-    "toml": [("c", r"#[^\n]*"), ("h", r"(?m:^\[\[?[^\]\n]+\]\]?)"), ("s", STR), ("k", r"\b(?:true|false)\b"), ("f", r"[\w.]+(?=\s*=)"), ("n", NUM)],
+    "lua": [
+        ("c", r"--[^\n]*"),
+        ("s", STR),
+        (
+            "k",
+            r"\b(?:and|break|do|else|elseif|end|false|for|function|if|"
+            r"in|local|nil|not|or|repeat|return|then|true|until|while)\b",
+        ),
+        ("n", NUM),
+        ("f", r"\b\w+(?=[({])"),
+    ],
+    "toml": [
+        ("c", r"#[^\n]*"),
+        ("h", r"(?m:^\[\[?[^\]\n]+\]\]?)"),
+        ("s", STR),
+        ("k", r"\b(?:true|false)\b"),
+        ("f", r"[\w.]+(?=\s*=)"),
+        ("n", NUM),
+    ],
     "json": [("f", r'"(?:\\.|[^"\\\n])*"(?=\s*:)'), ("s", STR), ("k", r"\b(?:true|false|null)\b"), ("n", NUM)],
-    "sh": [("c", r"(?m:(?:^|(?<=\s))#[^\n]*)"), ("s", STR), ("k", r"\b(?:skald|cargo|git|cd|sed|python)\b(?=[ ])"), ("f", r"(?<=\s)--?[a-zA-Z][\w-]*")],
+    "sh": [
+        ("c", r"(?m:(?:^|(?<=\s))#[^\n]*)"),
+        ("s", STR),
+        ("k", r"\b(?:skald|cargo|git|cd|sed|python)\b(?=[ ])"),
+        ("f", r"(?<=\s)--?[a-zA-Z][\w-]*"),
+    ],
 }
 LANG["console"] = [("p", r"(?m:^\$ )")] + LANG["sh"]
 
@@ -59,7 +82,9 @@ def inline(s, link=lambda u: u):
 
     s = re.sub(r"`([^`]+)`", lambda m: hold(f"<code>{esc(m[1].replace(chr(92) + '|', '|'), False)}</code>"), s)
     s = esc(s, False).replace("\\|", "|")
-    s = re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", lambda m: f'<img src="{esc(link(m[2]))}" alt="{esc(m[1])}" loading="lazy">', s)
+    s = re.sub(
+        r"!\[([^\]]*)\]\(([^)]+)\)", lambda m: f'<img src="{esc(link(m[2]))}" alt="{esc(m[1])}" loading="lazy">', s
+    )
     s = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", lambda m: f'<a href="{esc(link(m[2]))}">{m[1]}</a>', s)
     s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
     s = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<em>\1</em>", s)
@@ -108,9 +133,17 @@ def markdown(text, link=lambda u: u):
             head, body = rows[0], rows[2:]
             w = len(head)
             assert all(len(r) == w for r in body), f"table with uneven rows: {head}"
-            th = "<thead><tr>" + "".join(f'<th scope="col">{inline(c, link)}</th>' for c in head) + "</tr></thead>" if any(head) else ""
+            th = (
+                "<thead><tr>" + "".join(f'<th scope="col">{inline(c, link)}</th>' for c in head) + "</tr></thead>"
+                if any(head)
+                else ""
+            )
             tb = "".join("<tr>" + "".join(f"<td>{inline(c, link)}</td>" for c in r) + "</tr>" for r in body)
-            out.append(f'<div class="table" tabindex="0" role="region" aria-label="{esc(plain(heads[-1][2] if heads else "Table"))}"><table>{th}<tbody>{tb}</tbody></table></div>')
+            out.append(
+                f'<div class="table" tabindex="0" role="region" '
+                f'aria-label="{esc(plain(heads[-1][2] if heads else "Table"))}">'
+                f"<table>{th}<tbody>{tb}</tbody></table></div>"
+            )
             [note(" ".join(r)) for r in body]
         elif m := re.match(r"(- |\d+\. )", l):
             tag = "ul" if m[1] == "- " else "ol"
@@ -150,7 +183,9 @@ def picture(media, name, alt, eager=False):
     if not p.exists():
         return '<div class="nothing"></div>'
     w, h = jpeg_size(p)
-    return f'<img src="media/{name}" width="{w}" height="{h}" alt="{esc(alt)}" ' + ('fetchpriority="high">' if eager else 'loading="lazy" decoding="async">')
+    return f'<img src="media/{name}" width="{w}" height="{h}" alt="{esc(alt)}" ' + (
+        'fetchpriority="high">' if eager else 'loading="lazy" decoding="async">'
+    )
 
 
 def between(text, name):
@@ -191,13 +226,25 @@ def build(out, media):
     license = markdown(between(readme, "LICENSE"), lambda u: u if ":" in u else f"{REPO}/blob/main/{u}")[0]
 
     # Search: one entry per section
-    index = [[f"{n}.html" + (f"#{a}" if lv > 1 else ""), title[n], "" if lv == 1 else t, re.sub(r"\s+", " ", x).strip()] for n in order for lv, a, t, x in pages[n][1]]
+    index = [
+        [f"{n}.html" + (f"#{a}" if lv > 1 else ""), title[n], "" if lv == 1 else t, re.sub(r"\s+", " ", x).strip()]
+        for n in order
+        for lv, a, t, x in pages[n][1]
+    ]
     (out / "docs/search.json").write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")), "utf8")
 
     doc = (site / "docs.html").read_text("utf8")
     for k, n in enumerate(order):
         body, heads = pages[n]
-        nav = "".join(f"<h2>{g}</h2><ul>" + "".join(f'<li><a href="{p}.html"' + (' aria-current="page"' if p == n else "") + f">{esc(title[p])}</a></li>" for p in ps) + "</ul>" for g, ps in NAV)
+        nav = "".join(
+            f"<h2>{g}</h2><ul>"
+            + "".join(
+                f'<li><a href="{p}.html"' + (' aria-current="page"' if p == n else "") + f">{esc(title[p])}</a></li>"
+                for p in ps
+            )
+            + "</ul>"
+            for g, ps in NAV
+        )
         toc = "".join(f'<li class="l{lv}"><a href="#{a}">{esc(t)}</a></li>' for lv, a, t, _ in heads if lv in (2, 3))
         turn = ""
         if k:
@@ -206,16 +253,42 @@ def build(out, media):
             turn += f'<a rel="next" href="{order[k + 1]}.html"><span>Next</span> {esc(title[order[k + 1]])}</a>'
         about = re.search(r"<p>(.*?)</p>", body, re.S)
         about = html.unescape(re.sub(r"<[^>]+>", "", about[1]))[:200]
-        (out / f"docs/{n}.html").write_text(fill(doc, title=esc(title[n]), about=esc(about), nav=nav, toc=toc, body=body, turn=turn, name=n, repo=REPO, url=URL), "utf8")
-    first = f'<!doctype html><html lang="en"><meta charset="utf-8"><title>Skald documentation</title><meta http-equiv="refresh" content="0; url={order[0]}.html"><a href="{order[0]}.html">Documentation</a></html>'
+        (out / f"docs/{n}.html").write_text(
+            fill(
+                doc,
+                title=esc(title[n]),
+                about=esc(about),
+                nav=nav,
+                toc=toc,
+                body=body,
+                turn=turn,
+                name=n,
+                repo=REPO,
+                url=URL,
+            ),
+            "utf8",
+        )
+    first = (
+        '<!doctype html><html lang="en"><meta charset="utf-8"><title>Skald documentation</title>'
+        f'<meta http-equiv="refresh" content="0; url={order[0]}.html">'
+        f'<a href="{order[0]}.html">Documentation</a></html>'
+    )
     (out / "docs/index.html").write_text(first, "utf8")
 
     # Landing page
     t = (site / "index.html").read_text("utf8")
     t = re.sub(r'\{\{picture (\S+) "([^"]*)"( eager)?\}\}', lambda m: picture(media, m[1], m[2], bool(m[3])), t)
-    t = re.sub(r"\{\{code (\w+)\n(.*?)\n\}\}", lambda m: f'<pre tabindex="0"><code>{highlight(m[2], m[1])}</code></pre>', t, flags=re.S)
+    t = re.sub(
+        r"\{\{code (\w+)\n(.*?)\n\}\}",
+        lambda m: f'<pre tabindex="0"><code>{highlight(m[2], m[1])}</code></pre>',
+        t,
+        flags=re.S,
+    )
     # Innermost conditions first
-    rx = re.compile(r"\{\{if ([\w.]+)\}\}((?:(?!\{\{(?:if|else|end)).)*)(?:\{\{else\}\}((?:(?!\{\{(?:if|end)).)*))?\{\{end\}\}", re.S)
+    rx = re.compile(
+        r"\{\{if ([\w.]+)\}\}((?:(?!\{\{(?:if|else|end)).)*)(?:\{\{else\}\}((?:(?!\{\{(?:if|end)).)*))?\{\{end\}\}",
+        re.S,
+    )
     while rx.search(t):
         t = rx.sub(lambda m: m[2] if (media / m[1]).exists() else m[3] or "", t)
     perf = markdown(between(readme, "PERF"))[0]
@@ -223,7 +296,10 @@ def build(out, media):
     (out / "404.html").write_text(fill((site / "404.html").read_text("utf8"), url=URL), "utf8")
     (out / ".nojekyll").touch()
     n = [p for p in out.rglob("*") if p.is_file()]
-    print(f"{len(order)} pages, {len(index)} search entries, {len(n)} files, {sum(p.stat().st_size for p in n) / 1e6:.1f} MB in {out}")
+    print(
+        f"{len(order)} pages, {len(index)} search entries, {len(n)} files, "
+        f"{sum(p.stat().st_size for p in n) / 1e6:.1f} MB in {out}"
+    )
 
 
 def check(out):
@@ -234,7 +310,10 @@ def check(out):
         found = re.findall(r'\sid="([^"]+)"', t)
         ids[p] = set(found)
         bad += [f"{p.name}: id used twice: {i}" for i in ids[p] if found.count(i) > 1]
-        bad += [f"{p.name}: loads from another server: {u}" for u in re.findall(r'<(?:script|img|video|source|iframe)[^>]*\s(?:src|poster)="(https?:[^"]+)"', t)]
+        bad += [
+            f"{p.name}: loads from another server: {u}"
+            for u in re.findall(r'<(?:script|img|video|source|iframe)[^>]*\s(?:src|poster)="(https?:[^"]+)"', t)
+        ]
         bad += [f"{p.name}: unfilled placeholder {u}" for u in re.findall(r"\{\{[^}]*\}\}", t)]
         refs += [(p, html.unescape(u)) for u in re.findall(r'\s(?:href|src|poster|data-src)="([^"]*)"', t)]
     for p in out.rglob("*.css"):
@@ -272,4 +351,6 @@ if __name__ == "__main__":
         import functools, http.server
 
         print(f"http://127.0.0.1:{o.serve}/")
-        http.server.ThreadingHTTPServer(("127.0.0.1", o.serve), functools.partial(http.server.SimpleHTTPRequestHandler, directory=out)).serve_forever()
+        http.server.ThreadingHTTPServer(
+            ("127.0.0.1", o.serve), functools.partial(http.server.SimpleHTTPRequestHandler, directory=out)
+        ).serve_forever()
