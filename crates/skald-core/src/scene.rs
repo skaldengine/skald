@@ -19,6 +19,8 @@ pub struct SceneDesc {
     pub mist: Vec<MistDesc>,
     /// Luau-Datei, die diese Szene steuert
     pub script: Option<String>,
+    /// Eigene Höhenkarte statt der aus game.toml
+    pub height: Option<String>,
 }
 
 #[derive(Clone, Deserialize, Serialize, Debug)]

@@ -224,11 +224,14 @@ fx:stamp{ pos = p, dir = d, len = 0.5, width = 0.1, depth = 0.1, pack = 1 }
 | `fx:burst(desc)` | `count` particles at once |
 | `fx:emitter(desc, follow)` | A lasting source with `rate` particles per second, returns an id |
 | `fx:rate(id, n)`, `fx:stop(id)` | |
+| `fx:trail{ who, color, life, from }` | A glowing trail behind the weapon of `who` until `fx:stop(id)`. `life` is how long it lingers, `from` how much of the blade near the hand stays dark, 0 to 1. |
+| `fx:bolt{ from, to, color, width, life, jag }` | A branching lightning bolt that lights its surroundings |
+| `fx:ring{ pos, from, to, width, life, color }` | A shock wave that runs along the ground from radius `from` to `to`. If both are equal it is a warning circle that fills up during `life`. |
 | `fx:stamp{ pos, dir, len, width, depth, pack }` | Press a mark into the snow |
 
 | Particle key | Default | |
 |---|---|---|
-| `kind` | `"staub"` | `staub` dust, `glut` embers, `brocken` chunks, `funke` sparks |
+| `kind` | `"staub"` | `staub` dust, `glut` embers, `brocken` chunks, `funke` sparks, `flamme` tongues of fire, `gischt` spray |
 | `pos` | 0 | |
 | `count` | 10 | For `burst` |
 | `rate` | 0 | Per second, for `emitter` |

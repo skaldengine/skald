@@ -145,6 +145,7 @@ pub struct View {
     pub instances: Vec<Instance>,
     pub lights: Vec<LightGpu>,
     pub particles: Vec<Particle>,
+    pub ribbons: Vec<RibbonVert>,
     pub stamps: Vec<Stamp>,
     pub ui: Vec<UiItem>,
     /// Ort und Größe, dann Farbe und Hitze
@@ -263,7 +264,7 @@ const RINGS: u32 = 512;
 const RING_SIZE: f32 = 40.0;
 
 macro_rules! pipes { ($($n:ident),*) => { #[derive(Clone, Copy)] struct Pipes { $($n: Pipe),* } } }
-pipes!(reset, cull_inst, cull_clust, cull_again, geo, geo_cut, resolve, hzb, skin, lighting, temporal, atrous, sky, fog_light, fog_sum, composite, flakes, parts, trails, taa, down, up, meter, dof, post, ui, spectrum, fft, ripples, water, water_shade, ground, advect, divergence, relax, project, spray_step, spray);
+pipes!(reset, cull_inst, cull_clust, cull_again, geo, geo_cut, resolve, hzb, skin, lighting, temporal, atrous, sky, fog_light, fog_sum, composite, flakes, parts, ribbons, trails, taa, down, up, meter, dof, post, ui, spectrum, fft, ripples, water, water_shade, ground, advect, divergence, relax, project, spray_step, spray);
 
 /// Platz und Aufwand einer Figur in diesem Bild
 struct Skin {
@@ -469,6 +470,7 @@ impl Renderer {
             composite: pl.compute("composite.slang", "composite"),
             flakes: pl.add(gfx("flakes", "particles.slang", vec![("flakes_vs", S::VERTEX), ("fs", S::FRAGMENT)], vec![F16], Blend::Premul, None, vk::CullModeFlags::NONE)),
             parts: pl.add(gfx("particles", "particles.slang", vec![("particles_vs", S::VERTEX), ("fs", S::FRAGMENT)], vec![F16], Blend::Premul, None, vk::CullModeFlags::NONE)),
+            ribbons: pl.add(gfx("ribbons", "particles.slang", vec![("ribbons_vs", S::VERTEX), ("ribbons_fs", S::FRAGMENT)], vec![F16], Blend::Premul, None, vk::CullModeFlags::NONE)),
             trails: pl.compute("trail.slang", "trails"),
             taa: pl.compute("taa.slang", "taa"),
             down: pl.compute("post.slang", "down"),
@@ -1197,6 +1199,8 @@ impl Renderer {
         cmd.scope("particles", |cmd| {
             let flakes = 14000;
             let parts: Vec<Particle> = if v.particles.is_empty() { vec![Particle::zeroed()] } else { v.particles.clone() };
+            let bands: Vec<RibbonVert> = if v.ribbons.is_empty() { vec![Zeroable::zeroed()] } else { v.ribbons.clone() };
+            let bp = PartPush { f, p: cmd.data(&bands), depth: t.depth[cur].tex, count: 0 };
             let pp = PartPush { f, p: cmd.data(&parts), depth: t.depth[cur].tex, count: 0 };
             cmd.render(&[Attach { img: &t.hdr[cur], clear: None }], None, |c| {
                 if e.snowfall > 0.0 {
@@ -1206,6 +1210,10 @@ impl Renderer {
                 if let Some(l) = self.water.as_ref().filter(|w| !w.counts.is_empty()) {
                     c.bind(pl.get(p.spray), &RiverPush { f, spray: l.river.spray.addr, a: t.depth[cur].tex, ..Zeroable::zeroed() });
                     c.draw(SPRAY * 6, 1);
+                }
+                if !v.ribbons.is_empty() {
+                    c.bind(pl.get(p.ribbons), &bp);
+                    c.draw(v.ribbons.len() as u32, 1);
                 }
                 if !v.particles.is_empty() {
                     c.bind(pl.get(p.parts), &pp);

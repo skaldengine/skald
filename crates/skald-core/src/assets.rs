@@ -243,6 +243,13 @@ impl Assets {
         Ok(Self { root: root.into(), game: dir, cook, info, models: HashMap::new(), height, font, surfaces: Default::default() })
     }
 
+    /// Eigene Höhenkarte einer Szene
+    pub fn height_map(&self, n: &str) -> Result<Arc<Height>> {
+        let p = Some(self.cook.source(n)).filter(|p| p.is_file()).unwrap_or_else(|| self.cook.cooked.join(n));
+        anyhow::ensure!(p.is_file(), "the height map {n} is missing in {}", self.game.display());
+        Ok(Arc::new(Height::load(&p)?))
+    }
+
     /// Text aus dem Spielordner, Fehler nennen die Datei.
     pub fn text(&self, rel: &str) -> Result<String> {
         let p = self.game.join(rel);

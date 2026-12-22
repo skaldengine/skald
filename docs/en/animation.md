@@ -44,7 +44,8 @@ The character faces −z. x is right, y is up. All lengths are given for a perso
 | `elbow_l`, `elbow_r` | 0 | Raise the elbow, in degrees |
 | `blade`, `blade_l` | `[0, 0, −1]` | Direction in which the object in the right or left hand points |
 | `roll` | 0 | Rotate the blade around its own axis |
-| `two` | 0 | 1 = the left hand grips the weapon as well |
+| `two` | 0 | 1 = the left hand grips the weapon as well, at the distance `second` of the [weapon](scene-format.md) |
+| `exact` | 0 | 1 = the feet follow the pose exactly instead of standing still until a step is due. For rolls, kicks and falls. |
 | `grip` | `[0.35, 0.35]` | How closed the left and right fists are |
 | `foot_l`, `foot_r` | `[∓0.11, 0, 0, ±8]` | Position and turn of the foot |
 | `knees` | `[0, 0]` | Turn the left and right knee outwards |

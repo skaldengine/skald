@@ -70,7 +70,7 @@ impl World {
                     e.pos = *p;
                 }
                 if !c.frozen || first {
-                    c.anim.solve_free(&AnimInput { pos: e.pos, yaw: c.yaw, scale: s, vel: c.vel, look: None, wind, airborne: true }, dt);
+                    c.anim.solve_free(&AnimInput { pos: e.pos, yaw: c.yaw, scale: s, vel: c.vel, look: None, wind, airborne: true, second: 0.0 }, dt);
                 }
                 continue;
             }
@@ -135,7 +135,7 @@ impl World {
             if adt > 0.0 {
                 let sink = c.desc.print[2] * 0.8 * s;
                 let ground = |x: f32, z: f32| h.as_ref().map_or((0.0, Vec3::Y), |h| (h.at(x, z) - sink, h.normal(x, z)));
-                let inp = AnimInput { pos: p, yaw: c.yaw, scale: s, vel: Vec3::new(real.x, 0.0, real.z), look, wind, airborne: !c.grounded };
+                let inp = AnimInput { pos: p, yaw: c.yaw, scale: s, vel: Vec3::new(real.x, 0.0, real.z), look, wind, airborne: !c.grounded, second: c.desc.weapon.as_ref().map_or(0.115, |w| w.second) };
                 c.anim.solve(&inp, adt, &ground);
             }
             // Waten: Wellenringe, solange der Körper den Spiegel durchstößt
@@ -190,7 +190,12 @@ impl World {
                 self.fx.emitters[k].desc.pos = p;
             }
         }
-        self.fx.step(dt, wind, &|x, z| h.as_ref().map_or(0.0, |h| h.at(x, z)));
+        for (id, who) in self.fx.trails() {
+            let b = self.blade(who);
+            self.fx.sweep(id, b);
+        }
+        let see = self.water.clone();
+        self.fx.step(dt, wind, &|x, z| h.as_ref().map_or(0.0, |h| h.at(x, z)), &|x, z| see.at(x, z).map_or(f32::MIN, |w| w.y));
     }
 
     /// Angehängtes folgt seinem Träger.

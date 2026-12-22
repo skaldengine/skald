@@ -54,6 +54,9 @@ pub struct CharDesc {
     #[serde(default = "print")]
     pub print: [f32; 3],
 }
+fn second() -> f32 {
+    0.115
+}
 fn one() -> f32 {
     1.0
 }
@@ -82,6 +85,9 @@ pub struct WeaponDesc {
     pub rot: [f32; 3],
     #[serde(default = "one")]
     pub scale: f32,
+    /// Wo die linke Hand bei `two = 1` greift: Abstand zur rechten entlang der Waffe
+    #[serde(default = "second")]
+    pub second: f32,
     /// Schneide: Anfang und Ende entlang x, Radius
     pub blade: [f32; 3],
 }
@@ -232,6 +238,10 @@ pub struct World {
 
 impl World {
     pub fn new(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Self> {
+        let height = match scene.height.as_deref() {
+            Some(n) => Some(a.height_map(n).with_context(|| format!("scenes/{name}.toml, height"))?),
+            None => a.height.clone(),
+        };
         let c = &scene.camera;
         let cam = Camera { pos: c.pos, target: c.target, fov: c.fov, roll: 0.0, focus: if c.focus > 0.0 { c.focus } else { c.pos.distance(c.target) }, aperture: c.aperture, see_through: 0.0 };
         let mut w = Self {
@@ -244,7 +254,7 @@ impl World {
             shake: 0.0,
             fade: 1.0,
             rng: Rng(seed),
-            height: a.height.clone(),
+            height: height.clone(),
             phys: Phys::default(),
             fx: Fx::default(),
             ui: Ui::new(a.font.clone()),
@@ -271,7 +281,7 @@ impl World {
         for n in a.characters()? {
             w.load_char(a, &n)?;
         }
-        let h = a.height.clone();
+        let h = height;
         if let Some(h) = &h {
             w.phys.terrain(h, 60.0);
         }
@@ -325,6 +335,10 @@ impl World {
     }
     pub fn ground(&self, x: f32, z: f32) -> f32 {
         self.height.as_ref().map_or(0.0, |h| h.at(x, z))
+    }
+    /// Boden oder Wasserspiegel, was höher liegt
+    pub fn surface(&self, x: f32, z: f32) -> f32 {
+        self.ground(x, z) + self.depth(x, z)
     }
     /// Wassertiefe über dem Boden, 0 = trocken
     pub fn depth(&self, x: f32, z: f32) -> f32 {
@@ -549,7 +563,7 @@ impl World {
             cam.pos += Vec3::new(n(0.7), n(1.17), n(1.05)) * a * 0.035;
             cam.roll += n(0.9) * a * 1.1;
         }
-        let mut v = View { cam, time: self.time, dt: self.dt.max(1e-4), fade: self.fade, cut: self.cut, particles: self.fx.view(), stamps: self.stamps.clone(), ui: self.ui.items.clone(), water: self.water.clone(), drops: self.drops.clone(), mists: self.scene.mist.iter().map(|m| MistGpu { pos: m.pos.into(), density: m.density, size: m.size.max(Vec3::splat(0.1)).into(), rise: m.rise }).collect(), ..Default::default() };
+        let mut v = View { cam, time: self.time, dt: self.dt.max(1e-4), fade: self.fade, cut: self.cut, particles: self.fx.view(), ribbons: self.fx.ribbons(cam.pos, &|x, z| self.surface(x, z)), stamps: self.stamps.clone(), ui: self.ui.items.clone(), water: self.water.clone(), drops: self.drops.clone(), mists: self.scene.mist.iter().map(|m| MistGpu { pos: m.pos.into(), density: m.density, size: m.size.max(Vec3::splat(0.1)).into(), rise: m.rise }).collect(), ..Default::default() };
         let mut light = |p: Vec3, c: [f32; 3], pw: f32, r: f32, range: f32| v.lights.push(LightGpu { pos: p.into(), radius: r, color: c.map(|k| k * pw), range, dir: [0.0; 3], cone: 0.0 });
         let on = self.entities.iter().filter(|e| e.visible).filter_map(|e| e.fire.map(|f| (FireDesc { pos: e.pos + e.rot * f.pos, ..f }, e.id as f32)));
         for (f, k) in self.scene.fire.iter().map(|f| (*f, 0.0)).chain(on) {
@@ -565,6 +579,9 @@ impl World {
         let flicker = |l: &LightDesc, k: f32| 1.0 + l.flicker * ((self.time * 11.0 + k).sin() * 0.6 + (self.time * 23.0 + k * 2.0).sin() * 0.4);
         for l in &self.scene.light {
             light(l.pos, l.color, l.power * flicker(l, l.pos.x), l.radius, l.range);
+        }
+        for (p, c, pw, range) in self.fx.lights() {
+            light(p, c, pw, 0.15, range);
         }
         for e in &self.entities {
             if let Some(l) = &e.light

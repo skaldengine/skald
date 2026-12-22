@@ -2,7 +2,7 @@
 use crate::{
     anim::EventDesc,
     assets::Assets,
-    fx::{FxDesc, KINDS},
+    fx::{BoltDesc, FxDesc, KINDS, RingDesc, TrailDesc},
     input::{ACTIONS, Input, Replay},
     scene::{EntityDesc, LightDesc, SceneDesc, quat_deg},
     ui::Text,
@@ -751,7 +751,32 @@ impl UserData for FxU {
         });
         m.add_method("stop", |lua, _, id: u32| {
             w!(lua, w);
-            w.fx.emitters.retain(|e| e.id != id);
+            w.fx.stop(id);
+            Ok(())
+        });
+        // Leuchtende Spur hinter einer Klinge
+        m.add_method("trail", |lua, _, t: Table| {
+            let who: Ent = t.get("who")?;
+            t.set("who", Value::Nil)?;
+            let d: TrailDesc = lua.from_value(Value::Table(t.clone()))?;
+            t.set("who", who)?;
+            w!(lua, w);
+            let id = w.new_id();
+            w.fx.trail(id, who.0, d);
+            Ok(id)
+        });
+        // Blitz zwischen zwei Punkten
+        m.add_method("bolt", |lua, _, t: Table| {
+            let d: BoltDesc = lua.from_value(Value::Table(t))?;
+            w!(lua, w);
+            w.fx.bolt(d);
+            Ok(())
+        });
+        // Leuchtender Ring am Boden, from == to: Warnkreis
+        m.add_method("ring", |lua, _, t: Table| {
+            let d: RingDesc = lua.from_value(Value::Table(t))?;
+            w!(lua, w);
+            w.fx.ring(d);
             Ok(())
         });
         // Abdruck im Schnee

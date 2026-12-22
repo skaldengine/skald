@@ -405,7 +405,8 @@ pub fn build(root: &Path, game: &str, out: Option<PathBuf>) -> Result<()> {
     for f in ["font.skt", "blue.skt"] {
         copy(&ck.cooked.join(f), &format!("cache/cooked/{f}"))?;
     }
-    for f in ["font.json", a.info.height.as_str(), "fire.vol"] {
+    let own: Vec<String> = a.list("scenes", "toml").iter().filter_map(|s| skald_core::scene::SceneDesc::load(&a, s).ok()?.height).collect();
+    for f in ["font.json", a.info.height.as_str(), "fire.vol"].into_iter().chain(own.iter().map(|s| s.as_str())) {
         let p = ck.source(f);
         // Ohne Höhenkarte ist der Name leer und zeigt auf den Ordner
         if p.is_file() {

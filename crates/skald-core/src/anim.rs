@@ -146,6 +146,8 @@ pub struct Pose {
     pub grip: [f32; 2],
     /// Linke Hand liegt mit an der Waffe (0..1)
     pub two: f32,
+    /// Füße folgen genau der Pose, ohne eigenen Nachstellschritt (0..1)
+    pub exact: f32,
 }
 impl Default for Pose {
     fn default() -> Self {
@@ -164,6 +166,7 @@ impl Default for Pose {
             knee: [0.0; 2],
             grip: [0.35, 0.35],
             two: 0.0,
+            exact: 0.0,
         }
     }
 }
@@ -203,6 +206,7 @@ impl Pose {
             knee: p(|q| q.knee, low),
             grip: p(|q| q.grip, up),
             two: mix(a.two, b.two, up),
+            exact: mix(a.exact, b.exact, low),
         }
     }
 }
@@ -231,6 +235,7 @@ pub struct KeyDesc {
     knees: Option<[f32; 2]>,
     grip: Option<[f32; 2]>,
     two: Option<f32>,
+    exact: Option<f32>,
     /// Zurückgelegter Weg bis hierher: [rechts, vorne] in Metern
     r#move: Option<[f32; 2]>,
 }
@@ -355,6 +360,7 @@ impl ClipSet {
             p.knee = k.knees.unwrap_or(p.knee);
             p.grip = k.grip.unwrap_or(p.grip);
             p.two = k.two.unwrap_or(p.two);
+            p.exact = k.exact.unwrap_or(p.exact);
             if let Some(m) = k.r#move {
                 mv = Vec3::new(m[0], 0.0, -m[1]);
             }
@@ -425,6 +431,8 @@ pub struct Input {
     pub wind: Vec3,
     /// Wie stark das Gelände die Füße kippt
     pub airborne: bool,
+    /// Abstand der linken Hand von der rechten an der Waffe, Meter
+    pub second: f32,
 }
 /// Linie, der ein freier Körper folgt, und was Skripte dazu drehen
 #[derive(Default)]
@@ -451,6 +459,8 @@ pub struct Animator {
     hurt_v: Vec3,
     time: f32,
     fresh: bool,
+    /// War im letzten Bild in der Luft
+    air: bool,
     moved: Vec3,
     /// Ergebnis: Knochen in der Welt
     pub global: Vec<(Quat, Vec3)>,
@@ -628,6 +638,7 @@ impl Animator {
             hurt_v: Vec3::ZERO,
             time: 0.0,
             fresh: true,
+            air: false,
             moved: Vec3::ZERO,
             global: vec![(Quat::IDENTITY, Vec3::ZERO); n],
             skin: vec![[[0.0; 4]; 3]; n],
@@ -841,7 +852,7 @@ impl Animator {
             blade[k] = ry * pose.blade[k];
             if k == 0 && pose.two > 0.0 {
                 // Zweite Hand sitzt hinter der ersten am Griff
-                t = t.lerp(hand_pos[1] - blade[1] * 0.115 * u, pose.two);
+                t = t.lerp(hand_pos[1] - blade[1] * i.second * u, pose.two);
                 blade[0] = slerp_dir(blade[0], blade[1], pose.two);
             }
             // Schlüsselbein folgt der Hand ein Stück
@@ -917,7 +928,11 @@ impl Animator {
             let want = root(foot_u * u);
             let want_yaw = i.yaw + pose.foot_yaw[k];
             let st = &mut self.feet[k];
-            if self.fresh {
+            let landed = self.air && !i.airborne;
+            if landed {
+                self.falls.push(Footfall { pos: want, yaw: want_yaw, right: k == 1, force: 1.0 });
+            }
+            if self.fresh || landed || i.airborne || pose.exact > 0.5 {
                 *st = Step { pos: want, yaw: want_yaw, from: want, from_yaw: want_yaw, t: 1.0, lift: 0.0 };
             }
             if st.t < 1.0 {
@@ -980,6 +995,7 @@ impl Animator {
 
         self.cloth(i, dt, ground);
         self.fresh = false;
+        self.air = i.airborne;
 
         // ---- Übrige Knochen hängen an ihren Eltern
         for b in 0..rig.bind.len() {

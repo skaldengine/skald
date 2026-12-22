@@ -15,7 +15,7 @@ Animation clips and cutscenes have their own pages: [Animation](animation.md), [
 | `fps` | integer | 60 | Frame rate the engine aims for |
 | `gpu_budget_ms` | number | 0 | GPU time per frame that the automatic resolution aims for. 0 means 90 % of a frame at `fps`. |
 | `preload` | list of strings | `[]` | Models that only scripts spawn. Models named in scenes and characters load by themselves. |
-| `height` | string | `"terrain.hgt"` | [Height map](architecture.md#height-map), shared by all scenes of the game. `""` means none: flat ground at height 0. |
+| `height` | string | `"terrain.hgt"` | [Height map](architecture.md#height-map), used by every scene that does not name its own. `""` means none: flat ground at height 0. |
 
 ## Where files are found
 
@@ -33,6 +33,8 @@ Files that are missing in both places are named by `skald check`.
 ## Scenes
 
 `scenes/<name>.toml` describes one place. Every scene needs a script, even if the file is empty. It is `scripts/<name>.luau` unless `script = "scripts/other.luau"` says otherwise. That key has to stand above the first `[table]`.
+
+A scene with ground of its own, a cave for instance, names it the same way: `height = "cave.hgt"`. `""` means flat ground at height 0.
 
 ### `[env]`: light, weather, look
 
@@ -318,6 +320,7 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 |---|---|---|
 | `model` | `""` | Empty means the character starts unarmed and a script attaches a weapon later |
 | `offset`, `rot`, `scale` | 0, 0, 1 | Position in the hand |
+| `second` | 0.115 | Where the left hand grips when a pose sets `two = 1`: metres along the weapon behind the right hand |
 | `blade` | required | `[from, to, radius]`: the part that hits, along the weapon, in metres |
 
 The weapon becomes its own entity called `<entity name>_waffe`.
