@@ -4,6 +4,7 @@
 
 [[vk::binding(0, 0)]] Texture2D<float4> T2[];
 [[vk::binding(0, 0)]] Texture3D<float4> T3[];
+[[vk::binding(0, 0)]] Texture2D<uint> TU[];
 [[vk::binding(1, 0)]] RWTexture2D<float4> RW[];
 [[vk::binding(1, 0)]] RWTexture3D<float4> RW3[];
 [[vk::binding(2, 0)]] SamplerState SMP[];
@@ -62,6 +63,8 @@ struct Instance {
 static const uint I_TERRAIN = 1;
 static const uint I_NO_SHADOW = 2;
 static const uint I_WIND = 4;
+static const uint I_CUT = 8;    // hat ausgeschnittenes Material
+static const uint I_HOLES = 16; // alles daran kann Löcher bekommen
 
 struct Layer { uint base, norm, orm; float tile; float4 tint; float rough; float metal; float bump; float pom; };
 struct Material {

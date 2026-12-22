@@ -36,17 +36,780 @@ model = "gipfel"
 rt = false
 
 [[entity]]
+model = "wand8"
+pos = [-21.807, -2.81, 110.069]
+rot = [273.579, -4.728, -3.61]
+scale = 1.286
+tags = ["fels"]
+
+[[entity]]
+model = "wand12"
+pos = [-18.824, -2.223, 96.817]
+rot = [316.484, 0.065, -0.861]
+scale = 3.298
+tags = ["fels"]
+
+[[entity]]
+model = "wand4"
+pos = [-28.538, -2.244, 83.242]
+rot = [265.111, -4.615, 1.433]
+scale = 1.297
+tags = ["fels"]
+
+[[entity]]
+model = "wand8"
+pos = [-22.316, -2.451, 71.483]
+rot = [251.532, -4.993, 0.027]
+scale = 1.183
+tags = ["fels"]
+
+[[entity]]
+model = "wand4"
+pos = [-20.067, -3.121, 57.484]
+rot = [248.436, -0.809, -0.412]
+scale = 1.133
+tags = ["fels"]
+
+[[entity]]
+model = "wand7"
+pos = [-11.572, -2.692, 48.46]
+rot = [268.746, -3.583, -3.884]
+scale = 1.263
+tags = ["fels"]
+
+[[entity]]
+model = "wand9"
+pos = [-10.657, -2.821, 32.32]
+rot = [269.973, 0.619, 0.449]
+scale = 1.500
+tags = ["fels"]
+
+[[entity]]
+model = "wand2"
+pos = [-25.824, -3.034, 15.72]
+rot = [276.821, -1.154, -3.143]
+scale = 1.380
+tags = ["fels"]
+
+[[entity]]
+model = "wand6"
+pos = [-14.035, -2.831, -0.244]
+rot = [277.984, -0.212, -0.956]
+scale = 1.428
+tags = ["fels"]
+
+[[entity]]
+model = "wand7"
+pos = [-13.816, -2.329, -14.514]
+rot = [271.251, -4.083, 1.703]
+scale = 1.408
+tags = ["fels"]
+
+[[entity]]
+model = "wand8"
+pos = [-17.074, -2.919, -26.331]
+rot = [290.029, -2.587, -3.993]
+scale = 1.245
+tags = ["fels"]
+
+[[entity]]
+model = "wand1"
+pos = [29.285, -2.27, -37.131]
+rot = [89.842, -0.027, -2.882]
+scale = 1.418
+tags = ["fels"]
+
+[[entity]]
+model = "wand5"
+pos = [10.139, -2.263, -25.226]
+rot = [68.244, -3.328, -0.423]
+scale = 1.167
+tags = ["fels"]
+
+[[entity]]
+model = "wand0"
+pos = [15.403, -2.232, -15.025]
+rot = [96.411, -2.117, -0.362]
+scale = 1.162
+tags = ["fels"]
+
+[[entity]]
+model = "wand6"
+pos = [16.352, -2.587, -2.43]
+rot = [107.45, -0.575, 0.011]
+scale = 1.514
+tags = ["fels"]
+
+[[entity]]
+model = "wand0"
+pos = [21.185, -3.241, 10.453]
+rot = [83.139, -3.697, 0.808]
+scale = 1.176
+tags = ["fels"]
+
+[[entity]]
+model = "wand8"
+pos = [15.455, -2.358, 21.446]
+rot = [82.682, 0.646, -0.994]
+scale = 1.227
+tags = ["fels"]
+
+[[entity]]
+model = "wand7"
+pos = [12.171, -2.694, 34.158]
+rot = [93.335, -0.648, 0.28]
+scale = 1.304
+tags = ["fels"]
+
+[[entity]]
+model = "wand3"
+pos = [23.631, -2.727, 49.318]
+rot = [81.67, -0.001, -3.839]
+scale = 1.247
+tags = ["fels"]
+
+[[entity]]
+model = "wand5"
+pos = [9.82, -2.624, 60.331]
+rot = [69.513, -2.049, 0.922]
+scale = 1.249
+tags = ["fels"]
+
+[[entity]]
+model = "wand2"
+pos = [18.088, -2.404, 77.785]
+rot = [70.941, 0.732, -1.648]
+scale = 1.312
+tags = ["fels"]
+
+[[entity]]
+model = "wand4"
+pos = [9.121, -2.266, 88.093]
+rot = [89.749, -4.018, 1.517]
+scale = 1.153
+tags = ["fels"]
+
+[[entity]]
+model = "wand2"
+pos = [17.348, -2.641, 99.222]
+rot = [98.002, -2.281, -1.805]
+scale = 1.135
+tags = ["fels"]
+
+[[entity]]
+model = "wand4"
+pos = [13.83, -3.068, 112.863]
+rot = [107.493, -3.057, -3.258]
+scale = 1.382
+tags = ["fels"]
+
+[[entity]]
+model = "wand0"
+pos = [-27.616, 6.369, 116.622]
+rot = [285.572, -3.546, 0.892]
+scale = 1.124
+tags = ["fels"]
+
+[[entity]]
+model = "wand9"
+pos = [-24.064, 5.687, 100.612]
+rot = [280.048, -1.246, 0.056]
+scale = 1.364
+tags = ["fels"]
+
+[[entity]]
+model = "wand1"
+pos = [-39.011, 6.437, 83.717]
+rot = [265.379, -2.754, 3.037]
+scale = 1.262
+tags = ["fels"]
+
+[[entity]]
+model = "wand4"
+pos = [-27.07, 5.575, 69.722]
+rot = [241.975, -4.626, 0.333]
+scale = 1.078
+tags = ["fels"]
+
+[[entity]]
+model = "wand0"
+pos = [-23.487, 6.441, 58.78]
+rot = [234.06, -4.32, -0.721]
+scale = 1.104
+tags = ["fels"]
+
+[[entity]]
+model = "wand8"
+pos = [-15.876, 5.613, 51.69]
+rot = [266.253, -2.119, -2.008]
+scale = 1.002
+tags = ["fels"]
+
+[[entity]]
+model = "wand9"
+pos = [-15.059, 6.189, 38.408]
+rot = [272.358, -0.72, -2.481]
+scale = 1.351
+tags = ["fels"]
+
+[[entity]]
+model = "wand3"
+pos = [-22.832, 5.703, 24.14]
+rot = [270.749, -2.353, -3.462]
+scale = 1.106
+tags = ["fels"]
+
+[[entity]]
+model = "wand9"
+pos = [-16.738, 6.265, 7.744]
+rot = [275.812, -3.443, -1.467]
+scale = 1.536
+tags = ["fels"]
+
+[[entity]]
+model = "wand8"
+pos = [-19.808, 5.868, -5.807]
+rot = [277.878, -2.157, 3.049]
+scale = 1.159
+tags = ["fels"]
+
+[[entity]]
+model = "wand1"
+pos = [-29.678, 5.778, -21.08]
+rot = [260.954, -0.294, -3.892]
+scale = 1.181
+tags = ["fels"]
+
+[[entity]]
+model = "wand12"
+pos = [-17.701, 5.528, -31.821]
+rot = [306.888, -2.76, -3.72]
+scale = 3.227
+tags = ["fels"]
+
+[[entity]]
+model = "wand0"
+pos = [-0.607, 5.319, -59.096]
+rot = [186.447, 0.589, -2.188]
+scale = 1.070
+tags = ["fels"]
+
+[[entity]]
+model = "wand5"
+pos = [17.419, 5.401, -35.547]
+rot = [95.099, -0.152, 1.334]
+scale = 1.063
+tags = ["fels"]
+
+[[entity]]
+model = "wand4"
+pos = [20.667, 5.382, -21.637]
+rot = [76.633, -1.472, -2.541]
+scale = 1.166
+tags = ["fels"]
+
+[[entity]]
+model = "wand2"
+pos = [28.598, 6.496, -11.439]
+rot = [97.673, 0.386, 2.391]
+scale = 1.301
+tags = ["fels"]
+
+[[entity]]
+model = "wand3"
+pos = [26.95, 5.925, 4.077]
+rot = [88.468, -1.868, 1.898]
+scale = 1.156
+tags = ["fels"]
+
+[[entity]]
+model = "wand0"
+pos = [25.306, 5.386, 17.039]
+rot = [79.902, -3.125, 0.484]
+scale = 1.123
+tags = ["fels"]
+
+[[entity]]
+model = "wand2"
+pos = [26.699, 6.399, 29.508]
+rot = [89.734, -2.355, -3.469]
+scale = 1.090
+tags = ["fels"]
+
+[[entity]]
+model = "wand3"
+pos = [26.023, 6.376, 38.934]
+rot = [104.631, -2.185, -2.092]
+scale = 1.138
+tags = ["fels"]
+
+[[entity]]
+model = "wand9"
+pos = [17.722, 6.285, 58.569]
+rot = [66.796, 0.761, -3.831]
+scale = 1.701
+tags = ["fels"]
+
+[[entity]]
+model = "wand1"
+pos = [22.065, 5.922, 74.975]
+rot = [73.634, -3.564, 1.201]
+scale = 1.151
+tags = ["fels"]
+
+[[entity]]
+model = "wand5"
+pos = [7.343, 5.691, 84.183]
+rot = [86.568, -2.282, -2.628]
+scale = 1.274
+tags = ["fels"]
+
+[[entity]]
+model = "wand7"
+pos = [10.83, 5.668, 97.347]
+rot = [100.812, -2.082, -0.608]
+scale = 1.346
+tags = ["fels"]
+
+[[entity]]
+model = "wand2"
+pos = [23.789, 5.923, 107.406]
+rot = [98.795, -4.108, 3.517]
+scale = 1.245
+tags = ["fels"]
+
+[[entity]]
+model = "wand3"
+pos = [-32.045, 12.732, 111.669]
+rot = [272.379, 0.739, 0.52]
+scale = 0.999
+tags = ["fels"]
+
+[[entity]]
+model = "wand5"
+pos = [-25.966, 13.049, 99.495]
+rot = [274.447, -4.089, -1.754]
+scale = 1.126
+tags = ["fels"]
+
+[[entity]]
+model = "wand7"
+pos = [-28.75, 13.694, 88.661]
+rot = [268.189, -3.986, 2.748]
+scale = 1.067
+tags = ["fels"]
+
+[[entity]]
+model = "wand6"
+pos = [-29.694, 13.687, 77.344]
+rot = [251.744, -0.625, -0.267]
+scale = 1.127
+tags = ["fels"]
+
+[[entity]]
+model = "wand4"
+pos = [-26.535, 13.284, 64.715]
+rot = [237.728, -0.034, 0.27]
+scale = 1.104
+tags = ["fels"]
+
+[[entity]]
+model = "wand0"
+pos = [-24.118, 13.631, 55.354]
+rot = [239.642, -4.627, -3.631]
+scale = 1.104
+tags = ["fels"]
+
+[[entity]]
+model = "wand1"
+pos = [-27.164, 12.766, 46.749]
+rot = [267.417, -1.77, 2.11]
+scale = 1.106
+tags = ["fels"]
+
+[[entity]]
+model = "wand4"
+pos = [-22.088, 13.632, 33.284]
+rot = [278.637, -2.597, 2.582]
+scale = 1.103
+tags = ["fels"]
+
+[[entity]]
+model = "wand0"
+pos = [-24.031, 12.789, 22.349]
+rot = [265.188, -2.486, 1.453]
+scale = 1.044
+tags = ["fels"]
+
+[[entity]]
+model = "wand5"
+pos = [-17.356, 13.051, 13.298]
+rot = [279.73, -3.961, 2.678]
+scale = 0.941
+tags = ["fels"]
+
+[[entity]]
+model = "wand3"
+pos = [-26.216, 12.959, 2.739]
+rot = [270.253, -1.906, 0.913]
+scale = 0.952
+tags = ["fels"]
+
+[[entity]]
+model = "wand6"
+pos = [-22.723, 13.036, -7.842]
+rot = [283.841, -3.345, 2.519]
+scale = 0.965
+tags = ["fels"]
+
+[[entity]]
+model = "wand4"
+pos = [-24.706, 12.623, -19.306]
+rot = [261.244, 0.333, -2.792]
+scale = 0.887
+tags = ["fels"]
+
+[[entity]]
+model = "wand7"
+pos = [-21.976, 13.088, -29.463]
+rot = [277.631, -2.245, -0.568]
+scale = 1.081
+tags = ["fels"]
+
+[[entity]]
+model = "wand0"
+pos = [-26.266, 12.64, -40.508]
+rot = [254.321, -2.817, 1.383]
+scale = 0.943
+tags = ["fels"]
+
+[[entity]]
+model = "wand8"
+pos = [23.287, 12.785, -40.917]
+rot = [106.87, 0.09, -3.747]
+scale = 1.050
+tags = ["fels"]
+
+[[entity]]
+model = "wand1"
+pos = [31.807, 12.546, -26.046]
+rot = [81.067, -4.239, -3.91]
+scale = 1.176
+tags = ["fels"]
+
+[[entity]]
+model = "wand5"
+pos = [17.046, 13.219, -14.676]
+rot = [94.732, -1.025, -2.358]
+scale = 1.045
+tags = ["fels"]
+
+[[entity]]
+model = "wand8"
+pos = [22.938, 13.046, -5.938]
+rot = [98.748, -0.654, -0.339]
+scale = 1.011
+tags = ["fels"]
+
+[[entity]]
+model = "wand5"
+pos = [20.771, 13.633, 5.856]
+rot = [88.203, -4.773, -0.298]
+scale = 1.086
+tags = ["fels"]
+
+[[entity]]
+model = "wand6"
+pos = [24.436, 12.584, 17.104]
+rot = [81.737, -2.971, -2.581]
+scale = 1.111
+tags = ["fels"]
+
+[[entity]]
+model = "wand5"
+pos = [18.487, 13.503, 27.399]
+rot = [89.692, -1.864, 2.245]
+scale = 1.140
+tags = ["fels"]
+
+[[entity]]
+model = "wand8"
+pos = [23.131, 13.381, 37.741]
+rot = [108.247, -4.725, -1.598]
+scale = 1.136
+tags = ["fels"]
+
+[[entity]]
+model = "wand1"
+pos = [33.165, 12.979, 49.624]
+rot = [89.525, 0.409, 0.779]
+scale = 1.089
+tags = ["fels"]
+
+[[entity]]
+model = "wand4"
+pos = [22.949, 12.789, 62.366]
+rot = [62.619, -4.061, -0.758]
+scale = 1.063
+tags = ["fels"]
+
+[[entity]]
+model = "wand7"
+pos = [13.839, 13.513, 73.13]
+rot = [64.799, -2.097, 0.313]
+scale = 1.187
+tags = ["fels"]
+
+[[entity]]
+model = "wand2"
+pos = [21.089, 13.405, 83.487]
+rot = [89.586, -2.876, -0.352]
+scale = 1.061
+tags = ["fels"]
+
+[[entity]]
+model = "wand1"
+pos = [22.57, 13.577, 94.175]
+rot = [89.883, -0.606, 0.684]
+scale = 0.982
+tags = ["fels"]
+
+[[entity]]
+model = "wand7"
+pos = [13.308, 13.148, 105.08]
+rot = [97.831, -4.247, -3.645]
+scale = 1.004
+tags = ["fels"]
+
+[[entity]]
+model = "wand0"
+pos = [22.075, 12.55, 113.338]
+rot = [102.536, 0.011, 1.618]
+scale = 1.171
+tags = ["fels"]
+
+[[entity]]
+model = "wand2"
+pos = [-37.385, 19.785, 111.541]
+rot = [277.371, -4.337, -3.127]
+scale = 0.920
+tags = ["fels"]
+
+[[entity]]
+model = "wand10"
+pos = [-29.492, 19.288, 102.539]
+rot = [277.671, -1.495, -3.919]
+scale = 0.911
+tags = ["fels"]
+
+[[entity]]
+model = "wand0"
+pos = [-36.459, 19.467, 95.028]
+rot = [283.651, 0.728, -1.621]
+scale = 0.983
+tags = ["fels"]
+
+[[entity]]
+model = "wand4"
+pos = [-34.69, 20.053, 83.595]
+rot = [259.219, -2.722, 1.446]
+scale = 0.935
+tags = ["fels"]
+
+[[entity]]
+model = "wand8"
+pos = [-31.858, 19.719, 74.601]
+rot = [259.504, -2.788, -0.587]
+scale = 0.947
+tags = ["fels"]
+
+[[entity]]
+model = "wand7"
+pos = [-26.006, 20.224, 65.17]
+rot = [246.593, -2.691, -1.254]
+scale = 1.138
+tags = ["fels"]
+
+[[entity]]
+model = "wand0"
+pos = [-26.119, 19.594, 53.585]
+rot = [249.393, -0.411, -0.291]
+scale = 1.015
+tags = ["fels"]
+
+[[entity]]
+model = "wand7"
+pos = [-20.495, 19.521, 46.597]
+rot = [278.187, -1.182, -2.9]
+scale = 0.901
+tags = ["fels"]
+
+[[entity]]
+model = "wand8"
+pos = [-23.967, 20.226, 36.115]
+rot = [283.171, 0.733, -1.339]
+scale = 1.105
+tags = ["fels"]
+
+[[entity]]
+model = "wand6"
+pos = [-24.698, 19.788, 25.195]
+rot = [256.618, -3.661, -0.631]
+scale = 0.929
+tags = ["fels"]
+
+[[entity]]
+model = "wand3"
+pos = [-29, 19.965, 14.257]
+rot = [276.053, -4.903, 1.406]
+scale = 0.996
+tags = ["fels"]
+
+[[entity]]
+model = "wand9"
+pos = [-22.663, 19.838, 0.632]
+rot = [278.629, -3.132, -1.042]
+scale = 1.161
+tags = ["fels"]
+
+[[entity]]
+model = "wand12"
+pos = [-23.579, 19.255, -11.325]
+rot = [322.291, 0.882, -2.709]
+scale = 2.458
+tags = ["fels"]
+
+[[entity]]
+model = "wand9"
+pos = [-24.815, 19.752, -26.357]
+rot = [263.445, -0.28, 3.993]
+scale = 1.466
+tags = ["fels"]
+
+[[entity]]
+model = "wand2"
+pos = [-31.909, 20.172, -40.057]
+rot = [251.582, 0.397, -0.78]
+scale = 0.856
+tags = ["fels"]
+
+[[entity]]
+model = "wand5"
+pos = [-19.781, 20.196, -48.194]
+rot = [236.944, -1.465, 3.425]
+scale = 0.936
+tags = ["fels"]
+
+[[entity]]
+model = "wand8"
+pos = [23.254, 19.58, -46.271]
+rot = [112.673, -4.681, 0.241]
+scale = 1.094
+tags = ["fels"]
+
+[[entity]]
+model = "wand3"
+pos = [29.7, 19.899, -35.933]
+rot = [92.003, -3.645, 3.084]
+scale = 0.875
+tags = ["fels"]
+
+[[entity]]
+model = "wand4"
+pos = [25.386, 19.262, -26.013]
+rot = [88.603, -1.797, -0.766]
+scale = 0.854
+tags = ["fels"]
+
+[[entity]]
+model = "wand9"
+pos = [23.118, 19.826, -11.745]
+rot = [93.945, 0.523, -3.346]
+scale = 1.349
+tags = ["fels"]
+
+[[entity]]
+model = "wand4"
+pos = [28.673, 19.679, 0.071]
+rot = [96.346, -0.02, 0.983]
+scale = 0.907
+tags = ["fels"]
+
+[[entity]]
+model = "wand2"
+pos = [37.327, 19.86, 11.927]
+rot = [89.039, -4.99, -1.709]
+scale = 1.112
+tags = ["fels"]
+
+[[entity]]
+model = "wand4"
+pos = [26.876, 19.64, 23.939]
+rot = [78.21, -0.613, -2.502]
+scale = 0.931
+tags = ["fels"]
+
+[[entity]]
+model = "wand8"
+pos = [24.843, 19.449, 34.185]
+rot = [102.828, 0.487, 2.488]
+scale = 1.069
+tags = ["fels"]
+
+[[entity]]
+model = "wand4"
+pos = [28.288, 19.765, 44.353]
+rot = [95.809, 0.158, -1.84]
+scale = 0.835
+tags = ["fels"]
+
+[[entity]]
+model = "wand2"
+pos = [34.793, 20.071, 58.726]
+rot = [80.628, -0.318, -1.881]
+scale = 1.063
+tags = ["fels"]
+
+[[entity]]
+model = "wand3"
+pos = [27.09, 20.18, 72.069]
+rot = [61.87, -3.303, -0.297]
+scale = 1.084
+tags = ["fels"]
+
+[[entity]]
+model = "wand5"
+pos = [14.171, 19.506, 79.189]
+rot = [77.245, -0.501, 0.62]
+scale = 1.025
+tags = ["fels"]
+
+[[entity]]
+model = "wand9"
+pos = [16.088, 19.22, 92.708]
+rot = [100.671, -4.589, 3.932]
+scale = 1.137
+tags = ["fels"]
+
+[[entity]]
+model = "wand7"
+pos = [17.98, 19.744, 106.96]
+rot = [95.457, -3.564, -2.725]
+scale = 1.179
+tags = ["fels"]
+
+[[entity]]
+model = "wand5"
+pos = [19.915, 19.306, 118.742]
+rot = [109.404, -1.648, 1.66]
+scale = 0.973
+tags = ["fels"]
+
+[[entity]]
 model = "namaqualand_cliff_02"
 pos = [-17.176, -1.868, -12]
 rot = [278, 0, 0]
 scale = 1.750
-tags = ["fels"]
-
-[[entity]]
-model = "coastal_cliff_02"
-pos = [-13.655, -2.572, 22]
-rot = [264, 0, 0]
-scale = 1.250
 tags = ["fels"]
 
 [[entity]]
@@ -78,13 +841,6 @@ scale = 3.200
 tags = ["fels"]
 
 [[entity]]
-model = "coastal_cliff_02"
-pos = [15.948, -1.916, -4]
-rot = [95, 0, 0]
-scale = 1.300
-tags = ["fels"]
-
-[[entity]]
 model = "namaqualand_cliff_02"
 pos = [14.002, -3.046, 34]
 rot = [82, 0, 0]
@@ -113,38 +869,24 @@ scale = 3.400
 tags = ["fels"]
 
 [[entity]]
-model = "coastal_cliff_02"
-pos = [-23.192, 10.308, -8]
-rot = [271.751, 0, 0]
-scale = 1.300
-tags = ["fels"]
-
-[[entity]]
 model = "namaqualand_cliff_02"
 pos = [-19.672, 9.504, 32]
-rot = [275.561, 0, 0]
+rot = [271.751, 0, 0]
 scale = 2.000
 tags = ["fels"]
 
 [[entity]]
 model = "mountainside"
 pos = [-19.426, 7.804, 56]
-rot = [273.86, 0, 0]
+rot = [275.561, 0, 0]
 scale = 1.600
 tags = ["fels"]
 
 [[entity]]
 model = "namaqualand_cliff_02"
 pos = [23.703, 10.748, 2]
-rot = [86.153, 0, 0]
+rot = [93.86, 0, 0]
 scale = 2.100
-tags = ["fels"]
-
-[[entity]]
-model = "coastal_cliff_02"
-pos = [23.014, 9.376, 44]
-rot = [87.202, 0, 0]
-scale = 1.300
 tags = ["fels"]
 
 [[entity]]
@@ -198,2289 +940,2297 @@ tags = ["fels"]
 
 [[entity]]
 model = "mountainside"
-pos = [-44.593, 1.749, -202.585]
-rot = [262.987, -7.182, -3.432]
-scale = 3.85
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-55.845, -0.596, -186.001]
-rot = [217.043, -4.244, 1.711]
-scale = 4.34
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-76.017, -4.381, -185.928]
-rot = [154.315, -8.736, 0.208]
-scale = 3.87
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-61.713, 25.846, -184.729]
-rot = [195.397, -7.796, -1.826]
-scale = 3.19
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-83.914, 25.508, -194.591]
-rot = [115.975, -3.718, 4.86]
-scale = 3.73
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-47.253, 31.892, -196.178]
-rot = [242.301, -5.411, -6.17]
-scale = 3.52
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-55.32, 54.989, -189.052]
-rot = [222.427, -5.46, 1.932]
-scale = 3.62
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-71.485, 55.511, -186.607]
-rot = [158.706, -6.585, -5.646]
-scale = 3.85
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-84.741, 57.495, -200.856]
-rot = [98.877, -3.756, -5.157]
-scale = 3.75
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-46.965, 52.983, -207.459]
-rot = [271.826, -3.433, 0.733]
+pos = [-72.586, -5.116, -184.489]
+rot = [167.982, -4.218, -2.758]
 scale = 3.22
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [-48.798, 79.764, -204.093]
-rot = [258.668, -3.743, 0.667]
-scale = 3.75
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-63.275, 77.698, -187.991]
-rot = [186.8, -8.818, -5.28]
-scale = 4.33
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-81.107, 81.584, -196.723]
-rot = [119.145, -3.763, 181.264]
-scale = 4.08
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [4.887, 2.96, -262.997]
-rot = [81.447, -3.399, -6.927]
-scale = 4.32
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [55.105, 2.013, -263.19]
-rot = [263.972, -5.229, 0.182]
-scale = 4.30
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [44.59, -4.199, -241.536]
-rot = [213.023, -7.924, 177.845]
-scale = 4.51
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [17.621, -2.773, -240.127]
-rot = [146.379, -3.288, 6.726]
-scale = 4.10
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [54.29, 29.025, -257.992]
-rot = [267.438, -6.53, 5.919]
-scale = 3.81
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [39.54, 29.995, -239.305]
-rot = [210.917, -7.494, 182.471]
-scale = 4.45
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [14.151, 34.716, -243.162]
-rot = [136.914, -6.61, 175.841]
-scale = 3.79
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [5.444, 34.13, -263.749]
-rot = [92.049, -8.326, 179.709]
-scale = 4.33
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [49.88, 63.326, -249.416]
-rot = [231.977, -8.629, -1.239]
-scale = 4.29
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [27.938, 64.27, -238.562]
-rot = [168.01, -3.52, 185.288]
-scale = 4.06
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [8.428, 57.461, -252.608]
-rot = [105.072, -8.879, 176.539]
-scale = 3.80
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [8.991, 94.376, -268.888]
-rot = [63.228, -7.137, 0.538]
-scale = 4.07
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [50.965, 93.406, -254.979]
-rot = [243.2, -4.19, 186.441]
-scale = 4.11
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [35.165, 91.198, -240.502]
-rot = [190.233, -8.324, 4.164]
+pos = [-84.948, -1.428, -194.751]
+rot = [118.489, -5.679, 6.937]
 scale = 3.63
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [11.212, 95.493, -250.344]
-rot = [115.14, -4.399, 5.357]
-scale = 3.53
+pos = [-44.507, -0.024, -206.451]
+rot = [265.652, -8.786, -0.473]
+scale = 3.73
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [50.364, 122.793, -259.726]
-rot = [269.458, -4.179, 3.109]
-scale = 4.65
+pos = [-53.143, -0.849, -187.715]
+rot = [216.588, -7.515, -6.835]
+scale = 3.16
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [32.718, 117.825, -241.69]
-rot = [179.104, -5.095, -3.995]
-scale = 4.34
+pos = [-57.869, 20.129, -185.766]
+rot = [208.856, -8.073, 5.325]
+scale = 3.77
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [11.388, 120.125, -253.429]
-rot = [110.278, -6.261, 174.415]
-scale = 4.16
+pos = [-80.496, 26.029, -189.969]
+rot = [140.389, -8.451, 0.576]
+scale = 3.77
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [48.119, 154.383, -258.963]
-rot = [255.355, -7.516, -2.382]
-scale = 3.84
+pos = [-45.14, 23.69, -204.047]
+rot = [264.198, -8.099, -1.688]
+scale = 4.18
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [34.288, 156.425, -244.136]
-rot = [194.922, -7.202, 3.685]
-scale = 3.55
+pos = [-48.766, 50.936, -196.165]
+rot = [241.101, -8.42, 186.55]
+scale = 3.44
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [14.188, 150.466, -252.647]
-rot = [113.069, -3.562, -3.231]
-scale = 3.71
+pos = [-66.161, 51.488, -185.634]
+rot = [186.257, -5.027, 4.831]
+scale = 4.06
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [31.605, 1.367, -355.203]
-rot = [231.423, -4.636, 4.561]
-scale = 6.04
+pos = [-83.38, 53.934, -196.455]
+rot = [109.799, -7.845, 5.991]
+scale = 3.73
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [3.294, -7.892, -339.694]
-rot = [179.085, -4.455, 175.672]
-scale = 5.49
+pos = [-49.451, 80.311, -199.902]
+rot = [251.277, -7.563, 185.267]
+scale = 3.34
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [-24.952, 1.904, -357.649]
-rot = [123.504, -8.246, 184.194]
-scale = 6.00
+pos = [-65.619, 79.861, -187.688]
+rot = [185.784, -8.849, -1.789]
+scale = 3.00
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [35.051, 47.246, -378.042]
-rot = [285.999, -6.63, 1.977]
-scale = 5.26
+pos = [-81.484, 85.215, -197.246]
+rot = [119.44, -6.431, 5.219]
+scale = 3.24
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [25.814, 46.051, -349.091]
-rot = [227.582, -6.331, -1.123]
-scale = 5.06
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-5.577, 43.037, -341.851]
-rot = [160.352, -5.712, 3.103]
-scale = 5.52
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-26.875, 48.316, -365.113]
-rot = [100.548, -8.173, 6.901]
-scale = 5.21
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [28.701, 92.56, -354.471]
-rot = [227.74, -7.939, 181.049]
-scale = 5.83
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-10.565, 80.943, -345.443]
-rot = [158.718, -7.697, 173.946]
-scale = 5.87
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-26.276, 82.739, -371.122]
-rot = [88.282, -4.682, 179.37]
-scale = 5.30
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [7.49, 126.314, -343.836]
-rot = [180.312, -8.802, 174.724]
-scale = 5.46
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-23.138, 130.057, -363.701]
-rot = [101.311, -4.981, -3.278]
-scale = 5.94
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [31.414, 130.813, -364.661]
-rot = [253.133, -4.255, -4.489]
-scale = 5.40
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [28.911, 172.045, -379.559]
-rot = [295.339, -7.753, 180.091]
-scale = 4.97
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [23.121, 169.715, -354.333]
-rot = [223.94, -5.4, 176.312]
-scale = 4.93
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-1.521, 178.546, -346.559]
-rot = [173.677, -4.434, 2.908]
-scale = 5.37
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-20.364, 178.236, -362.829]
-rot = [107.056, -7.994, -4.678]
-scale = 5.45
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [18.083, 206.822, -352.869]
-rot = [224.735, -5.548, 184.251]
-scale = 5.62
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-16.541, 215.757, -360.068]
-rot = [122.738, -3.297, -1.189]
-scale = 6.19
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [109.903, 1.302, -195.156]
-rot = [189.569, -4.633, -6.784]
-scale = 3.80
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [90.938, -1.746, -199.19]
-rot = [142.557, -5.86, 174.187]
-scale = 3.48
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [84.736, 2.681, -218.341]
-rot = [69.014, -6.283, 181.835]
-scale = 3.47
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [123.562, -3.554, -211.299]
-rot = [268.955, -7.813, 183.504]
-scale = 3.60
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [118.181, 26.565, -201.216]
-rot = [230.519, -6.563, 0.817]
-scale = 3.27
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [100.37, 24.105, -195.255]
-rot = [168.439, -4.467, 177.732]
-scale = 3.60
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [86.594, 27.941, -206.151]
-rot = [119.407, -6.316, 2.98]
-scale = 2.99
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [88.525, 28.07, -225.184]
-rot = [55.577, -5.653, 182.487]
-scale = 3.41
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [112.877, 48.878, -198.568]
-rot = [208.662, -3.006, -2.064]
-scale = 3.21
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [94.77, 51.195, -198.776]
-rot = [156.834, -3.666, 176.737]
-scale = 3.55
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [86.221, 52.031, -214.928]
-rot = [79.331, -3.801, -2.618]
-scale = 3.25
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [121.638, 53.171, -211.584]
-rot = [261.725, -4.393, 178.227]
-scale = 3.29
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [97.864, 77.359, -199.108]
-rot = [149.626, -4.603, 4.444]
-scale = 3.06
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [88.004, 76.689, -212.111]
-rot = [92.166, -5.14, 1.92]
-scale = 2.92
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [116.501, 73.021, -203.844]
-rot = [239.227, -7.265, -2.716]
-scale = 2.92
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-174.555, 1.015, -247.097]
-rot = [115.775, -8.178, 3.756]
-scale = 4.36
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-121.413, 1.454, -264.799]
-rot = [272.781, -7.458, -0.873]
-scale = 4.36
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-127.4, -1.876, -244.272]
-rot = [234.406, -8.186, 175.432]
-scale = 4.15
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-154.82, -6.356, -233.684]
-rot = [164.647, -8.01, -0.359]
+pos = [16.512, 1.619, -240.793]
+rot = [154.908, -8.094, 6.068]
 scale = 3.88
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [-133.079, 35.253, -239.795]
-rot = [211.622, -5.297, -1.154]
-scale = 5.12
+pos = [4.997, 2.109, -264.551]
+rot = [77.637, -6.487, 173.2]
+scale = 4.51
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [-160.062, 36.8, -235.959]
-rot = [165.957, -4.99, -6.308]
-scale = 4.95
+pos = [55.02, -4.203, -259.62]
+rot = [259.139, -6.821, 175.512]
+scale = 4.22
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [-122.111, 36.357, -260.764]
-rot = [260.521, -7.109, 4.633]
-scale = 5.23
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-123.982, 73.822, -264.013]
-rot = [276.365, -6.986, 0.18]
-scale = 4.73
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-141.176, 70.429, -237.441]
-rot = [198.342, -3.891, 177.714]
-scale = 4.80
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-167.465, 63.738, -242.61]
-rot = [134.461, -6.315, 185.992]
-scale = 5.05
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-127.059, 112.004, -258.226]
-rot = [256.076, -8.145, 2.609]
-scale = 4.88
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-148.342, 113.968, -238.81]
-rot = [179.924, -4.786, 174.814]
-scale = 5.61
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-171.125, 108.51, -252.291]
-rot = [106.316, -5.7, -5.818]
-scale = 4.95
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [119.436, 0.202, -360.141]
-rot = [62.832, -3.826, 177.101]
-scale = 6.41
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [180.311, 1.633, -329.358]
-rot = [246.276, -6.675, 6.481]
-scale = 6.34
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [153.093, 1.721, -311.032]
-rot = [181.219, -6.184, 5.038]
-scale = 5.97
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [121.724, -4.62, -325.925]
-rot = [116.39, -7.683, -4.578]
-scale = 5.43
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [157.359, 50.175, -312.762]
-rot = [188.771, -5.567, 0.094]
-scale = 5.12
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [129.504, 49.646, -319.05]
-rot = [141.233, -4.172, 1.327]
-scale = 6.16
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [118.732, 37.335, -355.76]
-rot = [71.401, -6.786, 3.641]
-scale = 5.11
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [182.185, 43.601, -337.412]
-rot = [265.168, -7.081, -1.509]
-scale = 5.22
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [121.11, 88.504, -356.525]
-rot = [70.901, -7.058, 0.996]
-scale = 5.51
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [179.908, 83.607, -336.456]
-rot = [255.546, -6.054, 1.668]
-scale = 5.59
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [160.658, 88.062, -315.779]
-rot = [204.245, -6.582, -3.219]
-scale = 5.05
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [127.695, 89.882, -323.322]
-rot = [135.249, -8.358, 185.934]
-scale = 4.72
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [162.249, 132.425, -319.047]
-rot = [197.062, -7.005, 175.695]
-scale = 5.37
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [133.222, 121.209, -321.717]
-rot = [138.305, -6.078, 183.437]
-scale = 5.33
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [121.432, 124.993, -342.269]
-rot = [104.138, -4.496, -5.371]
-scale = 5.80
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [164.785, 170.276, -324.009]
-rot = [215.299, -8.008, -3.017]
-scale = 5.53
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [130.425, 162.178, -328.385]
-rot = [129.691, -6.861, 1.216]
-scale = 5.86
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [132.078, 165.24, -363.385]
-rot = [48.863, -7.465, 3.57]
-scale = 6.04
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [65.632, -5.862, -396.294]
-rot = [153.361, -6.373, 1.435]
-scale = 7.22
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [43.921, 1.569, -418.699]
-rot = [107.905, -8.21, 2.741]
-scale = 5.99
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [103.685, 5.22, -404.912]
-rot = [217.268, -3.491, 181.563]
-scale = 5.90
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [45.418, 51.625, -417.259]
-rot = [114.573, -3.017, 4.38]
-scale = 5.98
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [106.883, 47.342, -410.259]
-rot = [243.618, -3.326, -1.78]
-scale = 6.73
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [74.121, 46.164, -395.231]
-rot = [178.254, -6.173, -1.594]
-scale = 6.01
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [108.24, 95.46, -416.129]
-rot = [248.454, -4.186, -3.779]
-scale = 5.21
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [85.039, 91.889, -397.484]
-rot = [196.908, -6.755, 1.908]
-scale = 5.15
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [54.346, 97.278, -406.605]
-rot = [139.301, -7.222, 1.905]
-scale = 4.95
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [46.659, 95.644, -441.163]
-rot = [65.956, -6.911, 181.259]
-scale = 5.11
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [91.029, 131.541, -401.662]
-rot = [213.539, -7.28, 1.474]
-scale = 7.38
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [51.169, 128.96, -414.097]
-rot = [121.037, -5.392, -2.297]
-scale = 6.36
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [49.732, 128.843, -443.182]
-rot = [65.9, -8.545, 175.835]
-scale = 6.37
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [108.664, 143.419, -435.705]
-rot = [279.374, -7.771, -6.868]
-scale = 6.23
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [105.375, 183.77, -423.391]
-rot = [247.929, -7.685, 173.356]
-scale = 6.04
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [75.592, 180.219, -401.942]
-rot = [168.899, -3.583, -2.338]
-scale = 5.98
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [50.291, 189.617, -424.973]
-rot = [101.132, -5.293, -5.595]
-scale = 6.25
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-84.316, -10.267, -452.161]
-rot = [295.853, -8.599, 2.703]
-scale = 7.44
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-93.359, -2.788, -413.326]
-rot = [219.151, -8.788, 4.919]
-scale = 7.70
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-124.741, 4.288, -402.6]
-rot = [171.021, -7.132, -6.886]
-scale = 6.84
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-154.594, 1.66, -425.017]
-rot = [113.463, -3.787, 5.553]
-scale = 6.64
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-155.693, 42.914, -432.055]
-rot = [111.376, -5.525, 180.158]
-scale = 6.92
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-83.434, 44.263, -440.176]
-rot = [264.007, -6.555, 4.676]
-scale = 7.11
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-99.855, 51.96, -409.483]
-rot = [208.21, -4.093, 2.779]
-scale = 6.42
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-134.197, 58.768, -406.302]
-rot = [157.857, -8.658, -0.997]
-scale = 7.17
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-114.002, 104.063, -406.257]
-rot = [187.947, -5.978, 182.195]
-scale = 5.29
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-150.458, 109.991, -424.287]
-rot = [117.162, -6.208, 5.035]
-scale = 5.44
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-90.312, 101.155, -457.124]
-rot = [301.823, -3.445, 4.302]
-scale = 5.78
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-88.968, 101.385, -425.454]
-rot = [237.135, -7.45, 1.724]
-scale = 5.19
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-90.346, 152.975, -451.32]
-rot = [296.413, -7.932, -4.162]
-scale = 7.11
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-99.314, 148.655, -415.926]
-rot = [221.056, -7.797, 180.273]
-scale = 6.23
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-129.984, 140.676, -409.87]
-rot = [167.088, -3.466, 173.186]
-scale = 6.19
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-151.74, 141.653, -440.267]
-rot = [91.018, -6.466, -0.991]
-scale = 6.10
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-140.515, 202.576, -420.59]
-rot = [128.85, -4.688, 5.522]
-scale = 5.89
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-91.82, 190.514, -441.871]
-rot = [267.261, -3.056, -6.593]
-scale = 5.76
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-111.812, 189.333, -412.971]
-rot = [190.759, -7.72, 179.607]
-scale = 6.17
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-194.935, 2.024, -102.042]
-rot = [229.289, -8.174, 0.587]
-scale = 4.47
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-217.964, 2.66, -93.236]
-rot = [171.702, -5.935, 180.89]
-scale = 4.61
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-189.614, -2.051, -128.981]
-rot = [287.95, -4.324, -4.54]
-scale = 4.48
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-203.269, 29.081, -143.025]
-rot = [340.55, -7.102, 178.731]
-scale = 5.21
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-189.22, 26.112, -118.218]
-rot = [274.946, -5.37, 174.034]
-scale = 4.72
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-198.743, 32.162, -99.912]
-rot = [213.321, -6.792, 1.431]
-scale = 5.08
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-229.372, 29.597, -98.524]
-rot = [147.464, -8.965, -1.79]
-scale = 5.23
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-202.873, 65.528, -140.008]
-rot = [333.786, -7.264, -5.841]
-scale = 3.78
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-191.628, 67.117, -118.929]
-rot = [261.029, -5.919, 177.158]
-scale = 4.19
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-204.209, 71.287, -99.241]
-rot = [199.528, -5.446, -0.563]
-scale = 4.41
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-224.226, 71.457, -98.5]
-rot = [158.252, -3.67, 184.02]
-scale = 4.50
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-214.411, 100.039, -99.532]
-rot = [183.95, -3.411, 175.708]
-scale = 4.09
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-202.511, 101.798, -136.226]
-rot = [325.205, -7.261, -5.78]
-scale = 4.18
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-196.588, 100.11, -111.041]
-rot = [236.011, -6.36, 1.154]
-scale = 4.31
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [202.904, -0.024, -113.948]
-rot = [162.05, -4.763, -0.408]
-scale = 5.67
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [186.346, 4.536, -138.005]
-rot = [90.068, -8.236, -2.838]
-scale = 5.71
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [199.696, -1.387, -164.306]
-rot = [24.763, -4.282, 173.923]
-scale = 5.85
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [233.127, 3.522, -117.719]
-rot = [218.768, -8.251, -3.545]
-scale = 5.17
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [222.408, 38.581, -113.55]
-rot = [204.458, -8.479, 0.151]
-scale = 5.44
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [196.189, 35.764, -119.984]
-rot = [137.784, -7.079, -5.813]
-scale = 4.62
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [187.847, 41.273, -144.149]
-rot = [77.59, -3.599, 185.511]
-scale = 5.46
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [206.133, 32.569, -165.997]
-rot = [16.809, -3.225, -6.165]
-scale = 5.19
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [230.814, 80.677, -120.506]
-rot = [216.5, -8.406, 183.184]
-scale = 4.80
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [204.52, 82.671, -117.191]
-rot = [156.4, -5.87, 176.977]
-scale = 5.86
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [190.847, 74.493, -146.833]
-rot = [71.094, -8.241, 185.819]
-scale = 4.86
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [207.324, 81.303, -163.899]
-rot = [19.573, -4.969, 173.597]
-scale = 4.75
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [213.727, 118.071, -118.334]
-rot = [178.737, -8.722, 176.313]
-scale = 5.26
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [195.367, 116.596, -130.748]
-rot = [107.133, -3.365, 178.74]
+pos = [39.156, -0.454, -238.594]
+rot = [198.486, -7.371, -0.777]
 scale = 4.87
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [203.197, 121.398, -158.214]
-rot = [37.198, -6.916, -5.945]
-scale = 5.05
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [256.849, 4.982, -268.295]
-rot = [211.36, -6.646, -0.466]
-scale = 5.29
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [227.502, -1.624, -266.342]
-rot = [155.69, -7.547, 175.079]
-scale = 5.32
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [206.071, 2.95, -288.255]
-rot = [115.356, -6.937, 185.632]
-scale = 5.22
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [210.793, -2.288, -320.881]
-rot = [57.143, -3.241, -5.059]
-scale = 5.98
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [269.85, 42.392, -281.995]
-rot = [234.656, -5.948, -4.184]
-scale = 5.60
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [235.275, 43.943, -265.462]
-rot = [175.192, -7.071, 182.214]
-scale = 5.63
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [208.169, 40.364, -285.788]
-rot = [116.169, -6.318, 3.162]
-scale = 6.18
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [212.209, 37.103, -321.044]
-rot = [45.447, -5.745, 1.719]
-scale = 6.85
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [269.463, 82.591, -286.67]
-rot = [249.206, -6.723, -0.164]
-scale = 6.57
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [237.178, 88.647, -267.786]
-rot = [178.201, -6.696, 2.483]
-scale = 6.29
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [208.692, 85.779, -291.906]
-rot = [105.626, -8.895, -3.92]
-scale = 6.35
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [218.48, 88.953, -324.138]
-rot = [48.802, -6.872, -5.529]
-scale = 6.70
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [262.028, 135.835, -281.705]
-rot = [223.411, -7.088, 182.986]
-scale = 7.26
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [229.4, 140.601, -273.399]
-rot = [151.799, -5.521, -0.942]
-scale = 6.20
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [211.956, 139.888, -305.786]
-rot = [71.755, -7.246, 6.894]
-scale = 6.69
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-220.588, 4.857, -300.244]
-rot = [283.011, -6.629, 173.311]
-scale = 6.62
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-227.833, 2.848, -266.525]
-rot = [224.376, -5.042, -0.499]
-scale = 5.87
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-261.385, 2.025, -254.668]
-rot = [164.161, -8.46, 179.479]
-scale = 5.94
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-225.017, 48.56, -307.411]
-rot = [294.511, -4.062, 183.456]
-scale = 6.72
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-224.888, 43.015, -272.813]
-rot = [243.388, -5.896, 177.73]
-scale = 6.17
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-248.981, 46.087, -255.855]
-rot = [187.635, -6.471, 2.541]
-scale = 6.70
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-285.595, 41.746, -273.687]
-rot = [118.208, -8.445, 178.499]
-scale = 7.10
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-231.727, 95.098, -312.14]
-rot = [308.077, -7.155, 6.838]
-scale = 6.24
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-226.198, 102.049, -275.779]
-rot = [237.217, -3.205, 4.946]
-scale = 6.71
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-261.522, 90.158, -258.547]
-rot = [161.196, -8.378, -1.3]
-scale = 7.13
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-227.457, 139.108, -297.705]
-rot = [286.593, -8.044, -6.451]
-scale = 6.69
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-236.521, 139.756, -268.171]
-rot = [213.08, -5.087, -6.837]
-scale = 6.37
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-269.451, 148.6, -265.319]
-rot = [149.446, -5.787, -0.599]
-scale = 6.32
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-230.429, -4.208, 29.485]
-rot = [9.08, -4.531, 182.784]
-scale = 4.45
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-205.613, -2.002, 41.651]
-rot = [303.239, -6.471, 183.797]
-scale = 4.19
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-200.271, -1.562, 66.895]
-rot = [260.115, -5.124, -5.526]
-scale = 4.30
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-217.047, -3.823, 87.633]
-rot = [209.715, -3.04, 182.564]
+pos = [5.531, 34.575, -264.086]
+rot = [86.578, -6.44, 185.295]
 scale = 4.14
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [-207.829, 31.672, 40.816]
-rot = [308.261, -5.199, -2.228]
-scale = 5.06
+pos = [54.545, 32.246, -262.79]
+rot = [279.961, -7.494, 182.471]
+scale = 4.44
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [-201.182, 28.83, 65.396]
-rot = [265.716, -5.252, 186.869]
-scale = 4.90
+pos = [41.894, 36.961, -240.515]
+rot = [205.958, -6.61, 175.841]
+scale = 3.79
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [-222.826, 37.679, 88.427]
-rot = [197.066, -8.6, 181.927]
-scale = 5.69
+pos = [19.61, 36.376, -239.749]
+rot = [161.093, -8.326, 179.709]
+scale = 4.32
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [-232.823, 33.254, 30.818]
-rot = [9.438, -5.791, -5.87]
-scale = 5.12
+pos = [21.196, 63.732, -240.279]
+rot = [160.241, -5.189, -4.426]
+scale = 3.91
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [-217.326, 74.325, 83.118]
-rot = [205.523, -6.825, -6.701]
-scale = 4.21
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-241.265, 72.636, 36.164]
-rot = [26.057, -7.671, 185.017]
-scale = 4.99
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-215.634, 69.858, 37.894]
-rot = [333.959, -7.208, 185.014]
-scale = 4.96
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-204.104, 75.174, 64.942]
-rot = [265.357, -6.233, -3.307]
-scale = 4.62
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-230.217, 106.048, 37.09]
-rot = [354.502, -6.698, 186.389]
-scale = 5.44
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-208, 113.216, 53.607]
-rot = [289.394, -7.378, -1.783]
-scale = 4.37
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-216.366, 107.691, 78.412]
-rot = [208.948, -7.106, 3.136]
-scale = 4.37
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [213.521, -4.707, 43.759]
-rot = [59.658, -4.436, 0.181]
-scale = 4.48
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [236.012, -2.83, 33.091]
-rot = [354.807, -8.634, 179.282]
-scale = 4.62
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [232.901, 0.044, 86.846]
-rot = [175.48, -7.814, 4.134]
-scale = 4.87
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [210.468, 1.174, 71.105]
-rot = [118.893, -3.906, 182.366]
-scale = 5.11
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [220.939, 33.188, 38.472]
-rot = [26.313, -6.619, 173.278]
-scale = 4.34
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [221.216, 39.179, 81.706]
-rot = [139.23, -7.84, 179.468]
-scale = 3.86
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [209.291, 34.077, 59.576]
-rot = [91.847, -5.812, 2.608]
-scale = 3.94
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [229.434, 62.27, 37.02]
-rot = [21.646, -5.539, 179.078]
-scale = 4.73
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [229.085, 65.703, 82.893]
-rot = [170.569, -6.375, -6.459]
+pos = [7.454, 66.938, -255.598]
+rot = [111.526, -4.62, 185.787]
 scale = 4.66
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [211.432, 61.618, 61.901]
-rot = [103.198, -7.238, -1.985]
-scale = 4.23
+pos = [53.174, 59.226, -265.502]
+rot = [270.138, -8.879, -3.461]
+scale = 4.10
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [230.224, 99.004, 79.938]
-rot = [169.438, -4.308, 3.636]
-scale = 5.10
+pos = [47.709, 64.82, -246.648]
+rot = [220.78, -5.458, 2.49]
+scale = 3.87
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [214.853, 99.759, 63.8]
-rot = [100.945, -4.783, -0.71]
-scale = 5.29
+pos = [49.473, 98.844, -252.05]
+rot = [244.929, -7.852, 1.042]
+scale = 3.61
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [225.193, 100.23, 41.996]
-rot = [24.797, -3.043, -3.814]
-scale = 4.39
+pos = [31.174, 101.857, -240.164]
+rot = [189.45, -8.696, -2.548]
+scale = 3.68
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [26.277, 2.29, 234.423]
-rot = [46.235, -4.774, 185.344]
-scale = 3.85
+pos = [12.219, 100.235, -249.271]
+rot = [122.246, -3.823, 4.16]
+scale = 3.69
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [53.19, 2.28, 225.918]
-rot = [338.966, -8.443, 1.206]
-scale = 4.14
+pos = [11.073, 129.049, -268.74]
+rot = [63.132, -5.033, 4.534]
+scale = 4.22
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [70.034, 1.694, 242.649]
-rot = [286.342, -6.018, -0.636]
-scale = 4.05
+pos = [40.182, 131.806, -244.68]
+rot = [204.357, -8.84, 2.111]
+scale = 3.68
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [22.397, -3.749, 258.635]
-rot = [115.185, -8.316, -4.124]
-scale = 4.16
+pos = [18.104, 132.31, -245.808]
+rot = [141.524, -7.483, 182.201]
+scale = 3.58
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [23.835, 34.975, 239.63]
-rot = [71.275, -6.42, 178.82]
-scale = 3.80
+pos = [25.492, 2.802, -347.87]
+rot = [219.474, -6.77, 0.553]
+scale = 4.93
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [45.602, 25.959, 225.532]
-rot = [355.622, -5.028, 1.254]
-scale = 3.84
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [66.944, 29.36, 237.343]
-rot = [302.879, -8.454, 174.442]
-scale = 3.95
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [62.782, 57.766, 234.033]
-rot = [305.149, -6.289, 173.885]
-scale = 5.11
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [24.016, 55.265, 257.298]
-rot = [108.347, -8.544, 2.627]
-scale = 4.48
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [36.088, 64.183, 229.064]
-rot = [22.21, -3.917, 186.012]
-scale = 4.74
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [61.498, 94.456, 235.674]
-rot = [305.302, -3.793, -3.752]
-scale = 4.14
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [25.831, 92.935, 256.216]
-rot = [98.907, -6.945, 6.852]
-scale = 3.81
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [34.466, 100.745, 232.325]
-rot = [24.247, -7.23, -5.66]
-scale = 4.49
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [27.917, 124.688, 244.635]
-rot = [71.39, -7.555, 177.087]
-scale = 4.18
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [46.713, 131.156, 231.151]
-rot = [355.315, -4.841, 176.931]
-scale = 4.36
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [64.238, 125.074, 245.187]
-rot = [286.201, -3.329, -2.834]
-scale = 4.84
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-45.88, 2.723, 298.662]
-rot = [22.665, -4.734, -3.103]
-scale = 4.99
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-21.843, -6.521, 302.016]
-rot = [328.901, -4.682, 183.898]
-scale = 4.41
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-5.687, -4.514, 330.235]
-rot = [265.844, -4.006, 3.31]
-scale = 4.78
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-67.418, 2.043, 316.63]
-rot = [64.996, -3.621, 178.383]
-scale = 5.26
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-69.497, 36.644, 332.533]
-rot = [87.59, -3.051, -6.475]
-scale = 6.16
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-56.426, 30.984, 304.33]
-rot = [41.441, -6.402, 182.985]
-scale = 6.00
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-24.935, 29.937, 301.229]
-rot = [341.381, -4.836, -3.218]
-scale = 5.95
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-6.404, 34.142, 329.586]
-rot = [269.135, -6.996, 173.08]
-scale = 5.23
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-42.1, 79.506, 300.354]
-rot = [3.996, -6.838, -0.423]
-scale = 5.07
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-14.395, 79.369, 311.601]
-rot = [315.087, -7.396, 180.267]
-scale = 5.18
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-9.415, 84.328, 338.864]
-rot = [252.749, -7.528, 4.418]
-scale = 5.11
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-65.43, 81.645, 318.03]
-rot = [73.926, -5.151, 181.432]
-scale = 4.83
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-64.569, 120.632, 321.509]
-rot = [76.546, -3.457, 183.775]
-scale = 5.45
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-39.423, 113.427, 302.143]
-rot = [2.336, -4.052, -6.507]
-scale = 5.23
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-12.819, 120.963, 318.003]
-rot = [291.335, -4.062, -2.756]
-scale = 5.57
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-54.804, 161.838, 311.316]
-rot = [49.124, -6.125, 5.825]
-scale = 5.35
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-26.893, 161.667, 307.459]
-rot = [330.269, -5.488, -4.959]
-scale = 6.20
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [-14.124, 152.721, 337.837]
-rot = [247.505, -4.196, 5.771]
-scale = 6.36
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [79.7, -1.596, 379.075]
-rot = [83.515, -8.028, 173.895]
-scale = 5.38
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [100.486, 0.482, 349.807]
-rot = [29.429, -3.685, 1.873]
-scale = 5.92
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [130.765, 2.454, 353.693]
-rot = [320.619, -5.84, 1.383]
-scale = 5.43
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [143.377, 34.871, 381.428]
-rot = [263.026, -3.327, 173.335]
-scale = 5.53
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [81.098, 37.82, 374.374]
-rot = [74.645, -3.886, -6.09]
-scale = 5.44
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [99.359, 45.82, 351.246]
-rot = [27.851, -5.616, 0.297]
-scale = 6.06
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [131.422, 37.148, 355.315]
-rot = [314.472, -7.794, 1.882]
-scale = 6.20
-rt = false
-tint = [0.62, 0.70, 0.66, 1.0]
-
-[[entity]]
-model = "mountainside"
-pos = [130.104, 88.935, 356.814]
-rot = [323.718, -5.716, 184.453]
+pos = [-2.902, -3.719, -340.432]
+rot = [166.901, -8.511, 1.107]
 scale = 5.03
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [82.843, 78.676, 376.103]
-rot = [75.785, -6.121, 3.715]
-scale = 4.46
+pos = [-26.343, 1.925, -360.888]
+rot = [103.473, -8.201, 174.83]
+scale = 4.77
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [98.498, 89.789, 353.865]
-rot = [23.956, -5.941, -4.059]
-scale = 4.56
+pos = [34.932, 2.832, -381.349]
+rot = [288.976, -7.877, 5.375]
+scale = 5.13
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [108.949, 125.203, 353.025]
-rot = [15.278, -5.645, -3.725]
-scale = 4.91
+pos = [29.488, 42.324, -353.103]
+rot = [239.31, -4.955, -1.81]
+scale = 5.09
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [137.583, 125.391, 370.92]
-rot = [280.598, -4.284, 2.344]
-scale = 4.71
+pos = [2.035, 42.059, -340.332]
+rot = [170.885, -7.403, 183.477]
+scale = 6.19
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [86.921, 118.348, 369.609]
-rot = [73.998, -7.739, -5.39]
-scale = 5.48
+pos = [-22.876, 34.051, -355.135]
+rot = [127.501, -5.133, 3.094]
+scale = 6.32
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [90.761, 164.009, 368.469]
-rot = [63.419, -7.813, 2.779]
+pos = [33.28, 84.443, -380.314]
+rot = [284.857, -6.731, -6.533]
+scale = 5.72
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [26.955, 80.082, -352.012]
+rot = [229.816, -4.67, -1.66]
+scale = 5.70
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-4.634, 80.081, -342.812]
+rot = [157.002, -4.438, 175.072]
+scale = 5.56
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-25.417, 87.046, -364.185]
+rot = [98.098, -8.449, 186.83]
+scale = 4.82
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-23.546, 124.94, -380.359]
+rot = [67.549, -3.513, 183.768]
+scale = 4.54
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [31.809, 119.489, -364.563]
+rot = [258.982, -6.27, -6.205]
+scale = 5.62
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [7.383, 127.004, -343.413]
+rot = [182.187, -6.635, 174.749]
 scale = 4.50
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [113.57, 160.527, 355.884]
-rot = [349.336, -8.364, 183.387]
+pos = [-17.292, 117.136, -352.628]
+rot = [126.471, -3.837, -0.221]
+scale = 4.67
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [3.126, 156.933, -345.138]
+rot = [178.428, -5.229, -1.462]
+scale = 5.99
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-22.455, 155.498, -367.264]
+rot = [93.603, -8.321, 6.714]
+scale = 6.19
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [30.038, 160.03, -365.34]
+rot = [255.604, -3.51, 177.415]
+scale = 5.75
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [7.937, 207.38, -347.915]
+rot = [193.981, -4.026, 3.655]
+scale = 5.15
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-18.838, 204.963, -363.399]
+rot = [114.879, -7.19, 3.591]
+scale = 4.53
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [28.254, 208.057, -369.291]
+rot = [257.42, -5.913, -5.718]
+scale = 5.45
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [119.303, 0.235, -201.519]
+rot = [238.909, -6.399, 2.69]
+scale = 3.63
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [102.655, 0.45, -194.299]
+rot = [170.857, -5.69, 3.768]
+scale = 3.02
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [85.496, -4.98, -207.104]
+rot = [118.689, -6.188, 3.086]
+scale = 3.38
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [88.785, -4.404, -226.589]
+rot = [51.526, -5.651, 6.05]
+scale = 3.00
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [88.872, 21.163, -225.683]
+rot = [54, -7.667, 5.302]
+scale = 3.05
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [118.656, 25.038, -201.731]
+rot = [235.595, -6.205, 1.685]
+scale = 3.52
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [100.842, 25.753, -195.149]
+rot = [168.799, -5.65, 3.42]
+scale = 3.19
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [86.476, 26.671, -206.368]
+rot = [113.6, -6.972, 4.575]
+scale = 3.19
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [116.433, 48.439, -201.17]
+rot = [230.586, -5.523, 2.306]
+scale = 3.70
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [93.151, 48.709, -199.805]
+rot = [136.912, -7.244, -2.899]
+scale = 3.50
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [88.021, 48.112, -221.991]
+rot = [62.483, -6.77, 6.271]
+scale = 3.88
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [101.662, 76.44, -198.16]
+rot = [174.943, -8.56, 5.132]
+scale = 3.08
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [88.635, 74.087, -209.495]
+rot = [104.905, -4.032, -0.369]
+scale = 3.42
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [118.993, 74.114, -208.38]
+rot = [246.151, -4.761, 183.787]
+scale = 2.89
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-124.029, 0.842, -274.27]
+rot = [290.72, -5.14, 1.92]
+scale = 4.77
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-128.215, -1.131, -243.28]
+rot = [231.684, -7.781, 6.469]
+scale = 4.81
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-154.106, -4.479, -233.572]
+rot = [163.996, -6.462, 182.934]
+scale = 4.70
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-176.196, -3.667, -250.218]
+rot = [119.045, -6.072, 185.925]
+scale = 5.24
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-130.609, 36.148, -281.787]
+rot = [315.386, -8.15, 1.958]
+scale = 4.66
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-122.974, 32.832, -255.906]
+rot = [253.392, -3.23, -6.639]
+scale = 4.72
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-141.945, 36.609, -235.492]
+rot = [188.175, -6.251, -3.225]
+scale = 5.44
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-169.025, 38.403, -241.861]
+rot = [134.943, -6.494, 4.436]
+scale = 4.69
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-125.312, 79.055, -255.16]
+rot = [249.363, -3.28, -5.399]
+scale = 5.00
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-144.531, 79.811, -236.973]
+rot = [199.799, -3.061, 181.567]
+scale = 5.42
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-174.198, 76.452, -253.59]
+rot = [117.309, -5.353, 180.18]
+scale = 4.64
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-133.507, 118.419, -277.583]
+rot = [310.434, -8.535, -5.149]
+scale = 4.68
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-128.567, 114.583, -254.551]
+rot = [258.54, -7.329, 2.526]
+scale = 5.46
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-151.14, 109.052, -239.338]
+rot = [182.285, -7.527, 174.995]
+scale = 5.40
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-172.33, 111.656, -257.971]
+rot = [96.044, -3.365, 182.834]
+scale = 4.61
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [175.876, -8.738, -322.778]
+rot = [230.246, -3.92, -5.818]
+scale = 5.78
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [141.612, -0.11, -311.939]
+rot = [162.394, -5.227, 5.073]
+scale = 5.81
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [117.19, 0.306, -335.676]
+rot = [110.192, -6.73, 3.149]
+scale = 6.39
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [123.419, -8.87, -366.375]
+rot = [59.528, -4.718, 3.231]
+scale = 5.79
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [146.426, 38.831, -312.143]
+rot = [168.743, -7.373, -4.578]
+scale = 5.08
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [119.246, 40.747, -332.896]
+rot = [115.781, -3.465, 1.011]
+scale = 5.66
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [122.247, 39.498, -362.948]
+rot = [64.035, -6.155, 4.265]
+scale = 5.09
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [173.656, 37.836, -321.919]
+rot = [226.096, -6.786, -5.975]
+scale = 5.35
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [120.675, 94.587, -334.68]
+rot = [106.146, -8.75, 178.491]
+scale = 5.61
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [178.115, 88.728, -331.734]
+rot = [247.389, -7.058, 3.531]
+scale = 6.23
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [147.478, 88.293, -314.015]
+rot = [169.913, -5.504, -0.127]
+scale = 5.63
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [160.162, 132.517, -318.681]
+rot = [196.972, -6.766, 182.613]
+scale = 5.95
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [131.843, 138.519, -323.407]
+rot = [147.57, -8.392, -3.507]
+scale = 5.42
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [126.857, 139.856, -361.135]
+rot = [46.913, -7.005, 179.573]
+scale = 6.44
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [162.911, 178.939, -323.801]
+rot = [215.762, -6.374, -5.024]
+scale = 5.02
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [131.207, 181.843, -328.785]
+rot = [123.882, -4.151, 3.94]
+scale = 4.60
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [128.354, 174.306, -357.146]
+rot = [59.907, -5.029, 0.11]
 scale = 4.79
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [135.621, 157.596, 374.892]
-rot = [282.591, -5.518, 6.07]
-scale = 4.41
+pos = [90.352, -2.022, -396.288]
+rot = [197.54, -5.479, 173.475]
+scale = 5.23
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [-94.972, 1.338, 260.064]
-rot = [297.501, -5.093, 1.721]
-scale = 5.34
+pos = [55.395, -4.828, -402.106]
+rot = [139.261, -4.47, -1.306]
+scale = 5.93
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [-97.915, -1.64, 285.407]
-rot = [226.507, -3.93, 3.899]
-scale = 4.39
+pos = [42.129, -4.093, -431.541]
+rot = [91.787, -7.481, -0.87]
+scale = 5.57
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [-142.01, -1.093, 254.486]
-rot = [58.231, -6.987, 6.663]
+pos = [111.12, -6.494, -416.138]
+rot = [255.797, -4.825, -5.196]
+scale = 5.96
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [108.572, 45.696, -412.509]
+rot = [231.82, -3.491, -6.061]
+scale = 5.60
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [82.43, 40.615, -395.058]
+rot = [191.496, -4.928, 6.961]
 scale = 5.07
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [-115.052, -6.655, 243.531]
-rot = [342.593, -3.895, 3.396]
-scale = 5.29
+pos = [51.591, 38.537, -406.695]
+rot = [136.527, -3.649, -3.275]
+scale = 5.45
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [-144.573, 38.629, 261.798]
-rot = [68.486, -6.02, 2.263]
-scale = 4.29
+pos = [43.498, 45.802, -437.085]
+rot = [76.107, -3.359, 178.682]
+scale = 5.35
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [-128.358, 31.308, 245.48]
-rot = [13.048, -3.857, 3.036]
-scale = 4.86
+pos = [50.781, 75.091, -409.932]
+rot = [130.971, -5.613, 4.233]
+scale = 5.50
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [-100.988, 31.468, 252.403]
-rot = [312.161, -3.822, 181.846]
-scale = 4.46
+pos = [47.34, 78.233, -444.267]
+rot = [61.517, -4.436, 178.239]
+scale = 5.63
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [-94.756, 37.401, 275.818]
-rot = [256.751, -6.926, -3.381]
-scale = 4.80
+pos = [109.101, 84.307, -416.722]
+rot = [251.497, -7.222, -6.523]
+scale = 5.74
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [-125.313, 70.673, 246.607]
-rot = [20.493, -4.69, -2.249]
-scale = 4.62
+pos = [78.053, 77.878, -396.183]
+rot = [177.358, -5.343, 1.259]
+scale = 5.40
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [-102.354, 76.059, 253.75]
-rot = [319.767, -5.045, 184.64]
-scale = 4.33
+pos = [103.811, 121.298, -411.501]
+rot = [229.935, -7.798, -2.988]
+scale = 6.44
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [-97.815, 66.936, 279.126]
-rot = [256.434, -4.199, -3.603]
-scale = 4.36
+pos = [68.192, 132.894, -399.797]
+rot = [153.772, -5.873, 181.418]
+scale = 6.58
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [-141.627, 69.272, 259.621]
-rot = [73.273, -4.484, -0.203]
-scale = 4.15
+pos = [46.862, 123.245, -423.765]
+rot = [92.401, -8.789, 174.062]
+scale = 5.85
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [-101.701, 106.236, 281.471]
-rot = [245.254, -6.81, -2.844]
-scale = 4.55
+pos = [106.098, 176.665, -422.784]
+rot = [246.768, -7.53, 6.45]
+scale = 5.92
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [-137.602, 105.525, 257.485]
-rot = [58.23, -3.958, 180.513]
+pos = [82.734, 168.447, -401.379]
+rot = [186.116, -8.832, 173.356]
+scale = 4.94
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [55.593, 168.544, -411.575]
+rot = [123.234, -3.583, -2.304]
+scale = 5.20
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [49.699, 177.834, -436.377]
+rot = [80.477, -5.717, 174.405]
+scale = 5.11
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [103.739, 206.746, -424.849]
+rot = [265.717, -8.599, -5.193]
+scale = 6.90
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [70.04, 219.313, -404.987]
+rot = [161.492, -7.938, 184.919]
+scale = 7.34
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [51.866, 220.608, -432.462]
+rot = [82.863, -7.132, 0.072]
+scale = 5.85
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-108.139, -1.738, -404.215]
+rot = [204.978, -3.62, 176.925]
+scale = 6.88
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-143.55, -7.992, -410.562]
+rot = [133.166, -3.057, 1.108]
+scale = 5.60
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-83.603, 5.135, -430.179]
+rot = [248.149, -8.09, 4.676]
+scale = 6.42
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-85.674, 40.503, -426.897]
+rot = [248.587, -3.149, 0.547]
+scale = 5.95
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-111.74, 48.126, -404.199]
+rot = [185.012, -7.484, 180.561]
+scale = 6.45
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-147.342, 42.163, -415.457]
+rot = [134.735, -7.961, 5.693]
+scale = 7.34
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-153.495, 92.667, -431.13]
+rot = [110.288, -7.276, 177.676]
+scale = 6.46
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-86.624, 96.591, -449.31]
+rot = [283.409, -6.898, 173.972]
+scale = 5.96
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-94.154, 89.673, -416.922]
+rot = [231.287, -3.226, 5.449]
+scale = 6.76
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-123.232, 103.26, -405.501]
+rot = [169.297, -3.786, 185.29]
+scale = 6.49
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-108.682, 140.557, -410.147]
+rot = [194.028, -8.231, 5.914]
+scale = 5.82
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-141.565, 140.134, -416.458]
+rot = [130.93, -7.868, 181.167]
+scale = 6.24
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-88.074, 140.54, -440.142]
+rot = [268.439, -6.22, 176.449]
+scale = 6.67
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-93.073, 197.76, -430.428]
+rot = [253.539, -8.434, 174.916]
+scale = 6.75
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-116.688, 189.14, -411.615]
+rot = [194.916, -8.909, 175.987]
+scale = 5.48
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-147.328, 193.501, -431.643]
+rot = [103.733, -8.348, 4.353]
+scale = 6.49
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-204.201, -2.315, -144.668]
+rot = [336.552, -8.315, 183.73]
+scale = 4.39
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-190.107, 3.868, -130.269]
+rot = [296.377, -6.457, -1.191]
+scale = 4.44
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-191.225, 0.249, -107.355]
+rot = [245.932, -5.902, -0.439]
 scale = 4.13
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [-120.64, 107.169, 248.412]
-rot = [8.917, -8.037, 176.857]
-scale = 3.82
+pos = [-210.686, 3.123, -93.42]
+rot = [185.912, -4.828, 178.731]
+scale = 4.59
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
 model = "mountainside"
-pos = [-102.125, 104.199, 257.879]
-rot = [300.178, -7.546, 174.379]
-scale = 3.96
+pos = [-190.196, 26.187, -127.493]
+rot = [286.756, -8.703, -4.404]
+scale = 3.94
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-192.77, 31.48, -106.689]
+rot = [244.889, -3.381, -2.396]
+scale = 4.13
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-209.902, 29.175, -94.596]
+rot = [199.639, -8.287, 2.135]
+scale = 3.87
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-208.155, 26.639, -144.99]
+rot = [349.183, -6.305, 175.064]
+scale = 4.07
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-202.159, 62.187, -140.164]
+rot = [336.216, -6.241, -5.638]
+scale = 4.69
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-191.459, 65.339, -115.84]
+rot = [265.146, -3.785, 173.802]
+scale = 4.54
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-204.7, 58.708, -98.427]
+rot = [202.369, -5.452, 6.04]
+scale = 3.83
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-228.515, 59.733, -100.281]
+rot = [151.298, -5.701, 0.168]
+scale = 4.58
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-215.919, 93.451, -99.029]
+rot = [184.333, -5.411, -0.839]
+scale = 4.54
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-198.139, 92.022, -132.502]
+rot = [304.902, -5.319, 5.409]
+scale = 4.89
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-196.321, 97.505, -110.424]
+rot = [242.594, -3.219, -5.217]
+scale = 5.02
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [235.18, 1.943, -119.56]
+rot = [216.82, -3.209, 5.278]
+scale = 4.40
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [207.105, 3.072, -112.383]
+rot = [163.683, -8.251, -3.545]
+scale = 4.51
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [186.471, 3.409, -136.665]
+rot = [102.084, -8.034, -0.317]
+scale = 4.60
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [199.933, -6.006, -164.454]
+rot = [31.832, -3.514, -3.336]
+scale = 4.67
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [223.235, 36.071, -113.537]
+rot = [193.562, -3.599, 5.511]
+scale = 5.10
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [195.336, 27.947, -120.469]
+rot = [132.782, -3.225, -6.165]
+scale = 4.85
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [189.824, 38.994, -151.586]
+rot = [69.176, -3.822, 184.784]
+scale = 4.48
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [233.119, 74.856, -121.84]
+rot = [226.01, -5.87, 176.977]
+scale = 5.64
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [199.854, 66.983, -119.295]
+rot = [140.704, -8.241, 185.819]
+scale = 4.68
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [189.373, 73.539, -141.156]
+rot = [89.184, -4.969, 173.597]
+scale = 4.57
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [209.321, 111.81, -118.173]
+rot = [158.634, -5.801, 173.701]
+scale = 5.31
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [192.517, 106.013, -138.214]
+rot = [95.383, -4.688, 3.309]
+scale = 4.65
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [269.948, -2.098, -280.196]
+rot = [236.931, -5.313, 186.854]
+scale = 5.71
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [241.52, 1.345, -264.128]
+rot = [181.827, -6.521, 179.908]
+scale = 5.19
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [213.678, -6.303, -275.581]
+rot = [131.776, -7.24, 4.717]
+scale = 5.91
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [204.623, 0.051, -306.131]
+rot = [87.409, -6.845, -0.79]
+scale = 5.66
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [260.301, 42.359, -271.69]
+rot = [220.969, -5.189, 5.184]
+scale = 6.35
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [227.714, 35.807, -267.402]
+rot = [159.505, -4.911, -6.144]
+scale = 7.06
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [205.494, 42.358, -295.214]
+rot = [94.682, -5.051, -5.826]
+scale = 6.86
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [217.032, 41.567, -326.193]
+rot = [40.293, -7.649, 179.498]
+scale = 6.99
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [215.46, 95.818, -320.711]
+rot = [41.866, -4.369, 176.659]
+scale = 6.35
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [266.647, 90.464, -282.08]
+rot = [239.58, -5.173, -1.623]
+scale = 6.33
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [238.956, 91.618, -267.905]
+rot = [177.408, -5.623, 173.246]
+scale = 6.07
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [212.174, 88.295, -283.972]
+rot = [112.271, -5.059, 177.964]
+scale = 5.52
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [258.234, 130.338, -277.928]
+rot = [217.075, -6.032, 174.65]
+scale = 5.91
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [229.373, 139.339, -273.416]
+rot = [166.964, -6.823, 174.965]
+scale = 6.29
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [211.555, 132.863, -303.245]
+rot = [89.282, -4.521, 174.876]
+scale = 5.88
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-233.573, 1.903, -318.809]
+rot = [325.964, -7.673, 1.73]
+scale = 6.78
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-219.151, -3.348, -291.995]
+rot = [264.586, -4.82, -0.79]
+scale = 6.59
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-234.836, 0.673, -260.293]
+rot = [217.283, -6.214, -1.359]
+scale = 6.52
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-270.283, -7.989, -257.511]
+rot = [154.138, -7.593, 4.208]
+scale = 6.62
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-242.531, 48.515, -257.593]
+rot = [205.489, -4.815, -2.83]
+scale = 6.46
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-274.694, 42.536, -261.402]
+rot = [142.33, -8.067, 179.881]
+scale = 6.02
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-234.143, 47.782, -317.761]
+rot = [331.795, -7.693, -5.705]
+scale = 6.06
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-220.891, 38.677, -283.5]
+rot = [263.85, -3.807, 0.125]
+scale = 6.64
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-271.906, 87.76, -262.474]
+rot = [144.978, -7.168, -2.308]
+scale = 5.57
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-235.032, 97.417, -315.392]
+rot = [324.465, -6.433, 175.761]
+scale = 5.40
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-222.785, 90.024, -292.384]
+rot = [272.561, -3.458, 6.869]
+scale = 6.25
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-237.115, 93.022, -263.1]
+rot = [207.488, -8.765, 6.213]
+scale = 5.72
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-231.905, 136.909, -272.2]
+rot = [223.588, -4.709, 183.928]
+scale = 5.60
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-263.821, 136.854, -262.208]
+rot = [165.559, -3.06, 4.17]
+scale = 5.06
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-233.982, 133.221, -310.21]
+rot = [309.343, -3.242, 4.942]
+scale = 5.88
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-238.759, 1.889, 30.766]
+rot = [9.042, -7.341, 179.706]
+scale = 5.12
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-207.843, 1.329, 39.013]
+rot = [306.341, -7.915, -3.056]
+scale = 5.21
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-201.616, 0.821, 71.213]
+rot = [240.039, -7.214, 4.242]
+scale = 5.40
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-222.523, -3.232, 89.588]
+rot = [191.573, -5.199, -2.228]
+scale = 4.56
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-211.857, 37.411, 82.886]
+rot = [227.238, -8.583, 178.124]
+scale = 4.89
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-237.72, 38.123, 31.834]
+rot = [14.458, -7.871, 179.531]
+scale = 4.80
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-213.319, 31.277, 36.028]
+rot = [320.429, -8.622, 175.671]
+scale = 4.25
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-200.916, 33.995, 57.343]
+rot = [272.746, -4.099, -5.552]
+scale = 4.90
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-220.819, 75.1, 34.868]
+rot = [345.765, -7.069, -6.657]
+scale = 5.62
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-203.291, 72.538, 61.587]
+rot = [273.047, -4.21, -0.152]
+scale = 5.56
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-224.532, 67.54, 86.192]
+rot = [191.45, -6.988, 183.74]
+scale = 5.55
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-216.657, 109.362, 78.716]
+rot = [223.698, -3.35, 3.217]
+scale = 4.92
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-232.43, 113.67, 37.143]
+rot = [2.037, -8.524, 177.418]
+scale = 4.53
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-207.484, 104.03, 55.377]
+rot = [276.744, -3.621, 1.806]
+scale = 4.79
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [234.241, -2.473, 86.917]
+rot = [175.346, -8.634, 178.689]
+scale = 4.20
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [213.236, -2.421, 75.857]
+rot = [123.06, -6.739, -0.037]
+scale = 3.95
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [209.967, -1.071, 50.077]
+rot = [67.627, -4.72, 3.53]
+scale = 4.59
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [227.239, 0.562, 34.215]
+rot = [20.731, -8.057, -3.438]
+scale = 4.01
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [218.141, 32.66, 79.725]
+rot = [143.945, -4.347, 174.804]
+scale = 4.28
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [209.624, 26.306, 54.582]
+rot = [72.429, -7.393, -4.59]
+scale = 4.18
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [221.012, 32.641, 38.145]
+rot = [33.186, -4.882, -3.551]
+scale = 4.35
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [245.4, 33.325, 36.227]
+rot = [328.603, -3.323, -3.188]
+scale = 4.08
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [219.876, 61.835, 78.652]
+rot = [132.658, -6.287, -4.181]
+scale = 3.80
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [211.5, 60.315, 55.064]
+rot = [78.813, -6.851, 5.612]
+scale = 4.72
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [223.167, 61.629, 39.105]
+rot = [27.249, -7.997, 2.263]
+scale = 4.57
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [213.714, 93.861, 59.847]
+rot = [88.675, -3.956, -3.24]
+scale = 4.05
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [230.364, 92.193, 39.224]
+rot = [4.426, -6.501, 2.093]
+scale = 3.91
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [228.268, 91.504, 80.194]
+rot = [168.434, -7.792, 4.742]
+scale = 4.01
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [22.614, -1.291, 240.794]
+rot = [73.576, -6.221, 179.958]
+scale = 3.83
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [38.387, -1.989, 226.048]
+rot = [11.528, -7.228, 176.475]
+scale = 4.10
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [58.412, -3.89, 228.146]
+rot = [330.882, -7.125, -3.638]
+scale = 3.73
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [71.066, 0.559, 248.164]
+rot = [282.689, -3.884, 179.323]
+scale = 3.77
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [29.853, 25.917, 231.515]
+rot = [49.003, -6.543, 1.348]
+scale = 3.57
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [55.67, 24.206, 227.441]
+rot = [334.892, -3.687, 5.656]
+scale = 4.25
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [69.562, 23.514, 243.124]
+rot = [285.401, -8.621, 186.447]
+scale = 3.50
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [22.853, 28.064, 258.165]
+rot = [101.799, -3.6, -1.82]
+scale = 4.26
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [23.168, 59.211, 245.296]
+rot = [75.69, -3.596, 186.2]
+scale = 4.32
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [37.674, 61.952, 228.226]
+rot = [23.893, -7.608, 177.315]
+scale = 4.92
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [65.21, 54.527, 236.794]
+rot = [296.284, -6.945, 6.852]
+scale = 4.19
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [67.36, 95.539, 249.54]
+rot = [263.956, -3.43, -4.997]
+scale = 4.74
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [28.492, 90.536, 237.754]
+rot = [50.364, -7.249, 175.46]
+scale = 5.08
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [55.701, 90.26, 230.964]
+rot = [336.475, -6.058, -2.106]
+scale = 5.14
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [29.157, 125.215, 241.558]
+rot = [68.939, -8.316, 3.267]
+scale = 4.36
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [48.218, 132.018, 231.291]
+rot = [357.035, -3.137, 0.302]
+scale = 3.80
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [63.176, 126.634, 242.257]
+rot = [298.22, -4.329, -6.762]
+scale = 4.49
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-16.88, -4.046, 305.544]
+rot = [318.518, -3.992, 184.274]
+scale = 6.18
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-5.924, 4.026, 333.914]
+rot = [260.964, -4.501, 1.956]
+scale = 5.58
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-70.004, -7.226, 325.537]
+rot = [90.907, -3.2, 6.22]
+scale = 5.85
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-53.161, 2.938, 301.464]
+rot = [26.775, -4.721, 4.581]
+scale = 5.86
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-29.8, 47.615, 299.693]
+rot = [340.723, -4.289, -2.029]
+scale = 4.79
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-10.246, 36.694, 315.32]
+rot = [293.044, -7.011, 174.518]
+scale = 5.20
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-69.381, 45.722, 331.006]
+rot = [91.293, -5.421, 180.798]
+scale = 5.35
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-58.827, 42.893, 306.505]
+rot = [44.925, -8.479, 6.468]
+scale = 4.89
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-40.104, 81.406, 300.2]
+rot = [11.53, -8.467, 183.4]
+scale = 5.62
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-14, 81.048, 312.211]
+rot = [304.534, -5.57, 0.767]
+scale = 5.60
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-66.833, 83.163, 322.183]
+rot = [74.176, -4.489, 179.543]
+scale = 5.51
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-60.23, 122.595, 313.388]
+rot = [48.631, -7.181, 0.753]
+scale = 5.05
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-30.558, 123.274, 303.265]
+rot = [339.948, -4.526, 178.406]
+scale = 5.19
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-11.095, 118.457, 323.195]
+rot = [291.684, -8.234, -4.673]
+scale = 5.18
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-47.774, 158.841, 306.664]
+rot = [16.34, -7.441, 5.771]
+scale = 5.99
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-20.137, 153.75, 312.082]
+rot = [314.102, -7.942, 179.944]
+scale = 5.17
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-14.386, 153.93, 339.083]
+rot = [241.112, -6.178, 182.12]
+scale = 6.13
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [131.796, 2.523, 354.46]
+rot = [318.341, -5.84, 186.718]
+scale = 5.70
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [80.559, -8.206, 372.54]
+rot = [71.942, -7.937, 6.237]
+scale = 4.96
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [98.693, -0.564, 350.553]
+rot = [27.974, -4.357, -1.634]
+scale = 5.21
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [82.19, 47.003, 389.763]
+rot = [112.254, -5.616, 2.708]
+scale = 6.00
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [87.836, 34.792, 359.999]
+rot = [45.002, -4.304, 1.882]
+scale = 6.23
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [114.959, 46.408, 348.772]
+rot = [352.468, -3.443, 0.662]
+scale = 6.26
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [142.119, 43.156, 371.237]
+rot = [280.058, -5.373, -2.009]
+scale = 5.25
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [84.17, 88.383, 389.3]
+rot = [101.68, -8.917, 177.382]
+scale = 5.00
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [89.777, 81.529, 360.839]
+rot = [47.474, -4.261, 173.546]
+scale = 5.38
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [122.993, 85.844, 352.794]
+rot = [335.478, -7.596, -2.473]
+scale = 5.40
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [139.166, 88.638, 368.908]
+rot = [295.224, -8.886, -6.026]
+scale = 5.27
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [90.946, 116.822, 363.094]
+rot = [45.466, -4.402, 2.266]
+scale = 6.16
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [121.274, 118.416, 354.641]
+rot = [343.485, -8.304, -3.223]
+scale = 5.77
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [138.833, 117.095, 376.983]
+rot = [279.157, -4.548, 178.458]
+scale = 5.44
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [90.915, 161.022, 369.253]
+rot = [70.348, -3.056, -2.152]
+scale = 5.73
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [114.937, 169.221, 356.517]
+rot = [349.071, -5.263, 174.499]
+scale = 5.42
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [133.495, 171.824, 370.098]
+rot = [299.746, -8.724, 183.441]
+scale = 5.69
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-134.553, -1.314, 247.344]
+rot = [24.903, -8.273, 3.396]
+scale = 5.06
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-108.003, -0.456, 245.892]
+rot = [334.095, -4.59, 177.623]
+scale = 4.69
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-93.179, 0.536, 267.604]
+rot = [269.996, -8.85, -4.491]
+scale = 5.09
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-141.977, 38.568, 256.153]
+rot = [57.95, -5.209, -1.761]
+scale = 4.37
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-117.945, 34.132, 244.106]
+rot = [352.683, -7.449, 177.451]
+scale = 4.84
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-97.675, 37.282, 256.721]
+rot = [298.494, -6.129, 185.986]
+scale = 5.00
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-99.017, 32.423, 285.311]
+rot = [240.008, -6.685, 5.543]
+scale = 4.93
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-129.531, 75.967, 247.961]
+rot = [28.791, -8.145, 176.397]
+scale = 4.64
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-102.786, 66.525, 253.26]
+rot = [322.491, -6.924, 3.536]
+scale = 4.54
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-96.356, 65.936, 274.186]
+rot = [252.543, -5.223, 183.829]
+scale = 4.99
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-143.71, 75.419, 266.206]
+rot = [88.448, -8.07, 2.852]
+scale = 4.77
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-141.385, 103.398, 268.276]
+rot = [91.966, -3.593, 175.248]
+scale = 5.15
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-126.411, 101.209, 249.526]
+rot = [11.937, -5.56, 176.392]
+scale = 4.39
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-102.326, 108.263, 257.836]
+rot = [295.926, -6.104, 1.439]
+scale = 4.34
+rt = false
+tint = [0.62, 0.70, 0.66, 1.0]
+
+[[entity]]
+model = "mountainside"
+pos = [-102.85, 109.845, 282.891]
+rot = [241.967, -3.898, 183.698]
+scale = 4.79
 rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
@@ -2542,162 +3292,154 @@ name = "statue"
 tags = ["statue"]
 
 [[entity]]
-model = "rock_moss_set_01_rock01"
-pos = [-0.233, -3.18, 50.991]
-rot = [105.83, 9.755, 11.864]
-scale = 0.477
-tags = ["block"]
-collider = { shape = "sphere", size = [0.8] }
-
-[[entity]]
-model = "rock_moss_set_01_rock03"
-pos = [4.6, -2.781, 58.079]
-rot = [173.119, 10.149, 9.054]
-scale = 0.544
-tags = ["block"]
-collider = { shape = "sphere", size = [0.8] }
-
-[[entity]]
-model = "rock_moss_set_01_rock01"
-pos = [1.714, -2.164, 15.413]
-rot = [81.101, 1.051, 4.711]
-scale = 1.458
-tags = ["block"]
-collider = { shape = "sphere", size = [0.8] }
-
-[[entity]]
-model = "rock_moss_set_01_rock05"
-pos = [5.011, -2.586, 23.845]
-rot = [91.827, 10.875, -11.806]
-scale = 0.477
-tags = ["block"]
-collider = { shape = "sphere", size = [0.8] }
-
-[[entity]]
-model = "rock_moss_set_02_rock11"
-pos = [-0.316, -2.761, 46.655]
-rot = [240.496, 4.988, 5.63]
-scale = 0.571
-tags = ["block"]
-collider = { shape = "sphere", size = [0.8] }
-
-[[entity]]
-model = "rock_moss_set_01_rock04"
-pos = [7.594, -0.753, 32.239]
-rot = [322.173, -5.073, 11.577]
-scale = 0.969
-tags = ["block"]
-collider = { shape = "sphere", size = [0.8] }
-
-[[entity]]
-model = "rock_moss_set_01_rock05"
-pos = [4.141, -0.485, -11.194]
-rot = [23.794, -2.815, -7.4]
-scale = 0.554
-tags = ["block"]
-collider = { shape = "sphere", size = [0.8] }
-
-[[entity]]
-model = "rock_moss_set_02_rock13"
-pos = [2.817, -3.371, 58.075]
-rot = [253.198, 11.789, -11.438]
-scale = 0.921
-tags = ["block"]
-collider = { shape = "sphere", size = [0.8] }
-
-[[entity]]
-model = "rock_moss_set_02_rock07"
-pos = [6.619, -2.589, 40.828]
-rot = [220.237, -5.696, -11.777]
-scale = 0.496
-tags = ["block"]
-collider = { shape = "sphere", size = [0.8] }
-
-[[entity]]
-model = "rock_moss_set_02_rock09"
-pos = [5.694, -2.157, 28.612]
-rot = [34.4, -0.145, -9.606]
-scale = 0.637
-tags = ["block"]
-collider = { shape = "sphere", size = [0.8] }
-
-[[entity]]
-model = "rock_moss_set_01_rock02"
-pos = [5.381, -3.063, 51.573]
-rot = [121.083, 8.528, -2.88]
-scale = 0.980
-tags = ["block"]
-collider = { shape = "sphere", size = [0.8] }
-
-[[entity]]
-model = "rock_moss_set_02_rock11"
-pos = [2.917, -2.252, 66.649]
-rot = [104.904, -1.826, 3.268]
-scale = 1.144
-tags = ["block"]
-collider = { shape = "sphere", size = [0.8] }
-
-[[entity]]
-model = "rock_moss_set_02_rock07"
-pos = [1.857, -1.64, -16.738]
-rot = [179.4, -4.116, -6.333]
-scale = 0.857
-tags = ["block"]
-collider = { shape = "sphere", size = [0.8] }
-
-[[entity]]
-model = "rock_moss_set_01_rock04"
-pos = [-8.037, -2.786, 65.972]
-rot = [94.759, -10.114, -0.786]
-scale = 0.837
-tags = ["block"]
-collider = { shape = "sphere", size = [0.8] }
-
-[[entity]]
-model = "rock_moss_set_02_rock13"
-pos = [6.146, -1.32, -5.189]
-rot = [49.12, 6.27, 0.792]
-scale = 1.539
-tags = ["block"]
-collider = { shape = "sphere", size = [0.8] }
-
-[[entity]]
-model = "rock_moss_set_02_rock13"
-pos = [-2.717, -0.823, -4.791]
-rot = [191.37, -4.789, 3.641]
-scale = 1.749
-tags = ["block"]
-collider = { shape = "sphere", size = [0.8] }
-
-[[entity]]
-model = "rock_moss_set_02_rock09"
-pos = [5.065, -1.45, -6.925]
-rot = [123.376, 4.734, 6.719]
-scale = 0.457
+model = "rock_moss_set_01_rock06"
+pos = [1.578, -2.278, 23.722]
+rot = [324.199, 11.671, 0.273]
+scale = 1.374
 tags = ["block"]
 collider = { shape = "sphere", size = [0.8] }
 
 [[entity]]
 model = "rock_moss_set_02_rock12"
-pos = [4.417, -3.237, 56.683]
-rot = [322.866, -10.961, -5.576]
-scale = 1.561
+pos = [-1.192, -0.746, -0.049]
+rot = [89.202, -4.875, -10.804]
+scale = 0.715
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_01_rock05"
+pos = [0.619, -1.53, 2.722]
+rot = [145.696, 2.286, -6.699]
+scale = 0.850
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [6.071, -3.153, 41.128]
+rot = [311.874, 1.739, 4.377]
+scale = 0.720
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [9.098, -2.03, 4.555]
+rot = [353.657, -9.469, 0.728]
+scale = 0.942
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-3.929, -1.548, -10.726]
+rot = [68.996, 8.407, -10.023]
+scale = 1.146
 tags = ["block"]
 collider = { shape = "sphere", size = [0.8] }
 
 [[entity]]
 model = "rock_moss_set_02_rock10"
-pos = [9.095, -1.335, 15.161]
-rot = [65.469, 6.246, -6.641]
-scale = 0.930
+pos = [5.739, -3.355, 42.883]
+rot = [268.185, 5.956, 5.137]
+scale = 0.816
 tags = ["block"]
 collider = { shape = "sphere", size = [0.8] }
 
 [[entity]]
-model = "rock_moss_set_02_rock08"
-pos = [-1.08, -0.576, 3.027]
-rot = [96.857, 11.548, 6.986]
-scale = 1.414
+model = "rock_moss_set_01_rock02"
+pos = [-5.7, -1.181, -14.284]
+rot = [3.345, 0.803, -9.83]
+scale = 0.594
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_01_rock05"
+pos = [0.249, -3.3, 48.6]
+rot = [35.915, 6.729, 1.44]
+scale = 0.722
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock13"
+pos = [8.22, -1.585, 0.826]
+rot = [136.794, 10.619, -4.869]
+scale = 0.920
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-10.855, -2.201, 70.546]
+rot = [229.027, -10.9, -6.635]
+scale = 0.683
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock10"
+pos = [5.167, 0.379, -11.326]
+rot = [85.002, 10.444, 0.18]
+scale = 0.631
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock10"
+pos = [6.205, -3.001, 39.494]
+rot = [168.208, -7.92, -11.51]
+scale = 0.493
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [2.678, -2.687, 64.531]
+rot = [191.882, -7.817, 11.575]
+scale = 0.869
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock13"
+pos = [0.156, -3.812, 67.426]
+rot = [234.615, -8.368, 2.804]
+scale = 0.615
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [1.76, -1.622, -14.856]
+rot = [280.781, 8.047, 2.78]
+scale = 0.833
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [4.12, -3.19, 57.747]
+rot = [96.353, -2.668, -5.947]
+scale = 1.130
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-1.396, -1.518, -4.549]
+rot = [80.392, -5.8, 11.219]
+scale = 0.868
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-0.811, -2.938, 49.927]
+rot = [284.788, -10.323, 4.964]
+scale = 0.990
 tags = ["block"]
 collider = { shape = "sphere", size = [0.8] }
 
@@ -2878,388 +3620,404 @@ tags = ["block"]
 collider = { shape = "sphere", size = [0.8] }
 
 [[entity]]
+model = "rock_moss_set_01_rock03"
+pos = [2.153, -2.562, 67.888]
+rot = [151.482, -6.727, 8.654]
+scale = 1.241
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-0.438, -2.673, 36.606]
+rot = [275.256, 5.627, 11.931]
+scale = 0.922
+tags = ["block"]
+collider = { shape = "sphere", size = [0.8] }
+
+[[entity]]
 model = "rock_moss_set_01_rock05"
-pos = [2.861, -0.236, -19.83]
-rot = [294.057, -8.378, -2.218]
-scale = 0.414
+pos = [-1.001, -1.274, -19.798]
+rot = [184.658, -1.139, 1.779]
+scale = 0.389
 tags = ["block"]
 
 [[entity]]
-model = "rock_moss_set_02_rock09"
-pos = [-4.314, -1.151, -19.333]
-rot = [227.096, -5.194, -9.058]
-scale = 0.730
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock10"
-pos = [1.901, -0.886, -18.804]
-rot = [201.432, -9, 3.067]
-scale = 0.682
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock10"
-pos = [-3.655, -1.182, -19.557]
-rot = [202.87, 11.799, 8.686]
-scale = 0.556
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock02"
-pos = [-2.409, -1.163, -19.116]
-rot = [198.5, 11.182, -0.225]
-scale = 0.709
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock12"
-pos = [-5.503, -1.135, -18.379]
-rot = [136.486, -2.161, -2.738]
-scale = 0.436
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock09"
-pos = [-4.666, -1.391, -18.358]
-rot = [116.68, -1.208, 12.185]
-scale = 0.347
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock01"
-pos = [-0.439, -1.467, -18.233]
-rot = [343.336, -12.129, -3.244]
+model = "rock_moss_set_02_rock08"
+pos = [2.526, -0.479, -19.619]
+rot = [294.24, 10.095, 7.671]
 scale = 0.705
 tags = ["block"]
 
 [[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-1.081, -1.328, -20.052]
+rot = [97.965, 4.41, -3.384]
+scale = 0.750
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-2.334, -1.15, -19.931]
+rot = [33.672, -12.626, 4.83]
+scale = 0.501
+tags = ["block"]
+
+[[entity]]
 model = "rock_moss_set_02_rock10"
-pos = [2.702, -0.304, -19.041]
-rot = [21.688, 11.073, -2.485]
-scale = 0.532
+pos = [-3.296, -1.225, -19.323]
+rot = [291.835, 7.345, 12.704]
+scale = 0.528
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_02_rock13"
-pos = [-1.59, -1.407, -18.993]
-rot = [348.551, -2.897, -7.072]
-scale = 0.768
+pos = [-5.884, -0.854, -17.971]
+rot = [167.196, 12.538, -8.824]
+scale = 0.492
 tags = ["block"]
 
 [[entity]]
-model = "rock_moss_set_02_rock09"
-pos = [-4.292, -1.739, -17.059]
-rot = [18.289, -12.769, -9.722]
-scale = 0.559
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock07"
-pos = [-0.698, -1.698, -17.628]
-rot = [220.952, 3.991, -13.46]
-scale = 0.691
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock07"
-pos = [-4.171, -1.738, -16.975]
-rot = [177.219, -7.768, -13.932]
-scale = 0.799
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock05"
-pos = [-4.449, -1.715, -17.685]
-rot = [160.982, 1.354, -0.724]
-scale = 0.461
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock08"
-pos = [-6.233, -0.686, -18.262]
-rot = [264.261, -0.662, 5.794]
-scale = 0.433
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock13"
-pos = [3.404, -1.859, 4.023]
-rot = [327.477, -4.805, -11.596]
-scale = 0.485
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock13"
-pos = [0.337, -1.11, 3.467]
-rot = [214.712, 9.657, 2.787]
-scale = 0.741
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock05"
-pos = [1.52, -1.712, 3.673]
-rot = [5.966, 13.039, -1.142]
-scale = 0.503
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock12"
-pos = [1.343, -1.67, 4.442]
-rot = [91.313, -8.665, 0.703]
-scale = 0.742
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock13"
-pos = [6.02, -2.015, 4.654]
-rot = [327.739, -4.422, 2.397]
-scale = 0.739
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock13"
-pos = [1.416, -1.857, 4.656]
-rot = [43.899, -5.56, -5.329]
-scale = 0.559
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock01"
-pos = [7.497, -2.092, 4.656]
-rot = [236.275, 4.838, 5.892]
-scale = 0.338
+model = "rock_moss_set_02_rock10"
+pos = [-5.948, -0.812, -18.588]
+rot = [337.059, -7.856, 13.11]
+scale = 0.748
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_01_rock06"
-pos = [7.655, -2.108, 5.538]
-rot = [29.35, -8.069, 6.761]
-scale = 0.631
+pos = [-2.677, -1.396, -18.973]
+rot = [186.642, -0.925, 10.811]
+scale = 0.424
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_02_rock08"
-pos = [2.135, -2.047, 4.864]
-rot = [155.259, 9.357, 4.498]
-scale = 0.565
+pos = [-6.04, -0.695, -18.452]
+rot = [281.284, -0.564, 3.185]
+scale = 0.322
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_01_rock02"
-pos = [4.778, -2.05, 5.42]
-rot = [158.382, 10.34, 5.389]
-scale = 0.437
+pos = [-0.284, -1.382, -18.955]
+rot = [359.193, -4.738, 12.506]
+scale = 0.310
 tags = ["block"]
 
 [[entity]]
-model = "rock_moss_set_02_rock11"
-pos = [10.478, -0.952, 6.56]
-rot = [198.147, 5.88, 9.588]
-scale = 0.632
+model = "rock_moss_set_02_rock07"
+pos = [-1.794, -1.582, -17.995]
+rot = [115.741, -1.7, -1.479]
+scale = 0.411
 tags = ["block"]
 
 [[entity]]
-model = "rock_moss_set_02_rock13"
-pos = [1.18, -1.784, 5.381]
-rot = [284.121, 6.035, 12.215]
+model = "rock_moss_set_01_rock01"
+pos = [-1.252, -1.711, -18.254]
+rot = [96.108, 12.937, -13.232]
 scale = 0.537
 tags = ["block"]
 
 [[entity]]
-model = "rock_moss_set_02_rock08"
-pos = [4.121, -2.244, 6.577]
-rot = [148.137, 9.362, -2.201]
-scale = 0.535
+model = "rock_moss_set_02_rock11"
+pos = [0.543, -1.55, -17.834]
+rot = [133.25, 0.47, 11.47]
+scale = 0.538
 tags = ["block"]
 
 [[entity]]
-model = "rock_moss_set_01_rock01"
-pos = [3.763, -2.19, 5.904]
-rot = [58.169, 9.184, 13.284]
-scale = 0.439
+model = "rock_moss_set_02_rock10"
+pos = [-3.377, -1.665, -18.246]
+rot = [317.365, -5.215, -10.653]
+scale = 0.343
 tags = ["block"]
 
 [[entity]]
-model = "rock_moss_set_01_rock03"
-pos = [1.253, -1.817, 5.305]
-rot = [335.543, -11.933, 5.045]
-scale = 0.327
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock07"
-pos = [1.707, -2.306, 32.266]
-rot = [6.473, 10.215, 1.898]
-scale = 0.399
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock04"
-pos = [1.212, -2.358, 32.217]
-rot = [226.559, -5.093, -4.647]
-scale = 0.404
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock04"
-pos = [2.863, -2.47, 32.476]
-rot = [230.707, 1.739, -0.29]
-scale = 0.755
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock07"
-pos = [4.437, -2.538, 32.316]
-rot = [65.543, -4.975, 10.449]
-scale = 0.546
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock04"
-pos = [2.369, -2.433, 32.11]
-rot = [36.671, 7.194, 4.644]
+model = "rock_moss_set_01_rock06"
+pos = [-0.787, -1.672, -18.088]
+rot = [146.064, -6.538, -13.536]
 scale = 0.722
 tags = ["block"]
 
 [[entity]]
-model = "rock_moss_set_02_rock13"
-pos = [1.511, -2.728, 33.476]
-rot = [20.52, -12.097, -7.607]
-scale = 0.731
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock02"
-pos = [3.939, -2.849, 32.831]
-rot = [224.101, -2.535, -1.634]
-scale = 0.708
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock02"
-pos = [5.544, -2.78, 34.154]
-rot = [280.497, -13.909, -9.786]
-scale = 0.760
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock05"
-pos = [3.768, -2.851, 33.521]
-rot = [142.731, -2.609, -6.48]
-scale = 0.778
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock02"
-pos = [1.359, -2.697, 32.944]
-rot = [199.465, -1.513, 5.962]
-scale = 0.419
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock12"
-pos = [4.201, -3.204, 35.135]
-rot = [138.517, 4.499, 8.539]
-scale = 0.776
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock05"
-pos = [2.293, -3.104, 34.784]
-rot = [39.881, 0.889, -11.342]
-scale = 0.523
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock03"
-pos = [0.944, -2.962, 35.299]
-rot = [93.847, -9.903, 0.521]
-scale = 0.612
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock13"
-pos = [2.643, -3.089, 34.976]
-rot = [255.488, 1.731, 3.401]
-scale = 0.490
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock06"
-pos = [3.745, -3.173, 35.225]
-rot = [352.618, 10.072, -11.067]
-scale = 0.638
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock13"
-pos = [-3.391, -3.597, 65.712]
-rot = [218.42, -12.453, -8.298]
-scale = 0.691
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock12"
-pos = [-3.965, -3.54, 65.622]
-rot = [310.239, -5.073, -3.34]
-scale = 0.335
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock06"
-pos = [0.522, -3.57, 65.37]
-rot = [78.328, 3.104, -8.418]
-scale = 0.580
+model = "rock_moss_set_02_rock08"
+pos = [10.004, -0.94, 3.489]
+rot = [318.566, 13.584, 8.848]
+scale = 0.530
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_02_rock07"
-pos = [-5.662, -3.393, 65.677]
-rot = [201.312, 3.745, -12.898]
-scale = 0.611
+pos = [2.582, -1.923, 4.117]
+rot = [316.225, 13.083, 11.491]
+scale = 0.395
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_02_rock07"
-pos = [-5.377, -3.391, 66.53]
-rot = [18.477, -4.28, -8.553]
-scale = 0.454
+pos = [3.504, -1.876, 3.473]
+rot = [186.796, -12.018, -10.884]
+scale = 0.593
 tags = ["block"]
 
 [[entity]]
-model = "rock_moss_set_01_rock01"
-pos = [-1.484, -3.67, 68.509]
-rot = [250.546, -7.925, 11.643]
-scale = 0.706
+model = "rock_moss_set_01_rock06"
+pos = [1.209, -1.574, 4.287]
+rot = [27.372, -10.888, 4.377]
+scale = 0.451
 tags = ["block"]
 
 [[entity]]
-model = "rock_moss_set_01_rock01"
-pos = [-5.968, -3.707, 67.405]
-rot = [164.178, 0.161, 11.104]
-scale = 0.694
+model = "rock_moss_set_01_rock05"
+pos = [6.951, -1.985, 4.308]
+rot = [238.653, 1.473, 6.758]
+scale = 0.655
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock10"
+pos = [0.973, -1.628, 4.77]
+rot = [191.071, -6.712, -1.924]
+scale = 0.406
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock10"
+pos = [8.848, -2.161, 5.123]
+rot = [98.471, 8.541, 4.397]
+scale = 0.630
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [4.723, -2.103, 5.873]
+rot = [239.179, 11.197, 1.411]
+scale = 0.735
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock10"
+pos = [7.549, -2.134, 4.627]
+rot = [170.72, 2.957, -12.382]
+scale = 0.721
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [8.378, -2.152, 5.021]
+rot = [168.896, 11.533, -2.478]
+scale = 0.658
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock13"
+pos = [8.951, -2.106, 5.773]
+rot = [99.812, -8.022, -1.92]
+scale = 0.511
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_01_rock04"
-pos = [0.092, -3.697, 67.902]
-rot = [135.105, 13.874, 5.06]
-scale = 0.573
+pos = [1.923, -2.215, 5.436]
+rot = [19.735, -13.895, 12.098]
+scale = 0.714
 tags = ["block"]
 
 [[entity]]
-model = "rock_moss_set_01_rock01"
-pos = [-4.719, -3.617, 68.375]
-rot = [34.481, 8.876, 4.785]
-scale = 0.482
+model = "rock_moss_set_02_rock13"
+pos = [1.006, -1.663, 5.725]
+rot = [71.359, -7.103, 5.311]
+scale = 0.640
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock05"
+pos = [0.423, -1.357, 5.63]
+rot = [75.002, 4.333, 3.621]
+scale = 0.732
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_02_rock08"
-pos = [-4.381, -3.623, 67.5]
-rot = [150.098, -12.562, -11.561]
-scale = 0.655
+pos = [3.558, -2.186, 5.949]
+rot = [327.77, 1.073, 9.522]
+scale = 0.467
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [4.148, -2.496, 32.253]
+rot = [176.95, 6.327, -8.902]
+scale = 0.581
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [1.841, -2.353, 31.853]
+rot = [303.506, 12.263, 2.197]
+scale = 0.737
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [0.244, -2.05, 31.707]
+rot = [310.672, -0.484, -12.404]
+scale = 0.678
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-0.002, -1.771, 32.154]
+rot = [293.465, -11.227, -13.375]
+scale = 0.414
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock05"
+pos = [4.016, -2.501, 32.449]
+rot = [330.846, 13.083, 7.816]
+scale = 0.505
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-0.677, -1.494, 33.622]
+rot = [343.903, -11.719, 0.418]
+scale = 0.375
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock05"
+pos = [2.316, -2.695, 33.179]
+rot = [85.811, -11.111, 1.514]
+scale = 0.503
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [2.692, -2.803, 33.696]
+rot = [343.007, -4.491, 10.71]
+scale = 0.656
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [2.226, -2.67, 33.355]
+rot = [160.617, 3.675, -10.898]
+scale = 0.630
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [3.345, -2.786, 33.115]
+rot = [224.301, 13.221, 13.982]
+scale = 0.347
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [1.225, -2.975, 34.518]
+rot = [136.596, 7.517, 5.871]
+scale = 0.373
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [3.588, -3.15, 34.715]
+rot = [243.675, 11.979, 12.507]
+scale = 0.611
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [6.866, -2.026, 34.532]
+rot = [281.369, -5.759, 2.988]
+scale = 0.730
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-0.388, -2.214, 34.46]
+rot = [25.27, -2.119, -7.557]
+scale = 0.402
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [5.942, -2.73, 35.023]
+rot = [201.48, -12.598, -7.908]
+scale = 0.459
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock05"
+pos = [-1.613, -3.551, 65.648]
+rot = [224.256, -0.152, -6.465]
+scale = 0.400
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-2.19, -3.534, 65.683]
+rot = [110.776, 10.604, -12.563]
+scale = 0.617
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-4.558, -3.452, 66.273]
+rot = [292.044, -12.392, 10.172]
+scale = 0.397
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock10"
+pos = [-0.663, -3.526, 65.71]
+rot = [283.847, -11.901, -1.231]
+scale = 0.408
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-2.787, -3.578, 66.471]
+rot = [196.698, -12.557, -1.961]
+scale = 0.748
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-5.051, -3.665, 67.867]
+rot = [131.334, 7.492, -11.318]
+scale = 0.798
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-0.125, -3.782, 67.909]
+rot = [255.719, -2.861, -9.991]
+scale = 0.635
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-4.586, -3.589, 67.915]
+rot = [297.027, -8.297, 0.023]
+scale = 0.326
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [1.68, -2.71, 68.563]
+rot = [242.988, 2.494, 2.292]
+scale = 0.714
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock11"
+pos = [-2.531, -3.702, 67.634]
+rot = [23.51, -3.664, 7.557]
+scale = 0.532
 tags = ["block"]
 
 [[entity]]
@@ -3508,332 +4266,332 @@ scale = 0.820
 tags = ["block"]
 
 [[entity]]
-model = "rock_moss_set_01_rock06"
-pos = [-2.485, -0.216, -47.438]
-rot = [180.294, 13.411, 9.169]
-scale = 0.885
+model = "rock_moss_set_01_rock05"
+pos = [2.804, 1.693, -50.985]
+rot = [14.927, 12.072, 4.251]
+scale = 1.740
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_01_rock03"
-pos = [13.293, 0.733, -39.777]
-rot = [216.445, -0.981, -3.902]
-scale = 1.425
+pos = [2.722, 1.348, -49.646]
+rot = [5.729, 0.569, -5.682]
+scale = 1.755
 tags = ["block"]
 
 [[entity]]
-model = "rock_moss_set_02_rock08"
-pos = [-12.885, 15.66, -46.715]
-rot = [277.164, 1.475, -9.408]
-scale = 1.117
+model = "rock_moss_set_01_rock01"
+pos = [-4.499, 1.339, -48.571]
+rot = [353.902, 4.974, -11.231]
+scale = 0.661
 tags = ["block"]
 
 [[entity]]
-model = "rock_moss_set_01_rock06"
-pos = [14.812, 2.809, -44.735]
-rot = [200.2, -2.447, 9.101]
-scale = 1.904
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock09"
-pos = [-17.9, 2.663, -36.341]
-rot = [106.945, -2.757, 1.025]
-scale = 1.328
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock11"
-pos = [-11.987, -1.01, -37.481]
-rot = [265.9, 0.921, 5.235]
-scale = 1.549
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock02"
-pos = [8.187, -1.446, -43.897]
-rot = [358.638, -0.648, -8.374]
-scale = 0.766
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock11"
-pos = [-6.116, 1.276, -49.021]
-rot = [24.018, 6.017, -0.062]
-scale = 1.853
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock07"
-pos = [14.799, 2.767, -44.703]
-rot = [321.43, -13.769, -0.646]
-scale = 1.811
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock08"
-pos = [-13.755, -0.172, -40.933]
-rot = [66.111, 4.709, 4.3]
-scale = 0.725
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock12"
-pos = [-8.919, 3.553, -48.62]
-rot = [14.327, -6.885, -4.852]
-scale = 1.881
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock04"
-pos = [4.125, 1.725, -49.604]
-rot = [260.671, 5.734, -0.292]
-scale = 0.756
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock08"
-pos = [-10.229, 15.792, -49.157]
-rot = [226.275, -1.645, 12.858]
-scale = 1.346
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock06"
-pos = [-10.556, -1.985, -42.949]
-rot = [332.839, -7.372, 11.811]
-scale = 1.606
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock12"
-pos = [-4.169, 0.467, -47.863]
-rot = [214.329, 2.322, -12.016]
-scale = 1.934
+model = "rock_moss_set_01_rock05"
+pos = [10.086, -2.003, -45.674]
+rot = [356.892, -10.685, 13.894]
+scale = 1.562
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_02_rock10"
-pos = [4.949, 1.717, -50.104]
-rot = [350.407, 3.858, 6.299]
-scale = 1.144
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock05"
-pos = [-13.85, -0.438, -43.459]
-rot = [43.286, 12.687, -2.033]
-scale = 1.828
+pos = [-1.22, 1.74, -50.955]
+rot = [131.155, 11.07, 0.68]
+scale = 1.123
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_01_rock03"
-pos = [-5.054, 1.318, -48.527]
-rot = [152.635, 5.649, -6.264]
-scale = 1.221
+pos = [-13.411, 0.136, -38.547]
+rot = [16.725, 10.22, 11]
+scale = 1.297
 tags = ["block"]
 
 [[entity]]
-model = "rock_moss_set_02_rock07"
-pos = [-13.335, -1.068, -42.865]
-rot = [161.056, -0.159, 7.961]
-scale = 0.724
+model = "rock_moss_set_02_rock11"
+pos = [-15.133, 1.667, -36.35]
+rot = [190.591, -11.503, 10.837]
+scale = 0.770
 tags = ["block"]
 
 [[entity]]
-model = "rock_moss_set_01_rock01"
-pos = [-14.711, 1.419, -40.684]
-rot = [301.039, 6.115, -12.832]
-scale = 1.693
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock05"
-pos = [-4.726, 0.138, -47.197]
-rot = [242.237, 13.721, 4.907]
-scale = 1.337
+model = "rock_moss_set_02_rock08"
+pos = [-11.726, -2.007, -42.814]
+rot = [77.209, 11.627, -12.886]
+scale = 1.515
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_01_rock05"
-pos = [1.863, -0.408, -47.418]
-rot = [98.091, 2.652, 12.551]
-scale = 1.202
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock01"
-pos = [5.382, 1.487, -49.735]
-rot = [144.056, -7.621, 1.482]
-scale = 1.990
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock06"
-pos = [-8.155, 1.465, -49.654]
-rot = [349.987, -10.168, 11.495]
-scale = 1.598
+pos = [-11.194, 8.832, -46.257]
+rot = [132.909, -10.882, 1.969]
+scale = 1.418
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_02_rock09"
-pos = [13.248, -1.314, -44.755]
-rot = [226.852, -5.181, -10.989]
-scale = 1.271
+pos = [8.914, -1.977, -45.373]
+rot = [3.695, 0.918, 3.599]
+scale = 1.285
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-2.247, -0.846, -46.747]
+rot = [293.078, 6.126, 11.181]
+scale = 0.883
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [16.116, 1.779, -39.476]
+rot = [244.469, 12.681, 2.67]
+scale = 1.891
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [4.527, 1.865, -51.162]
+rot = [86.802, -3.129, -3.42]
+scale = 1.435
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock10"
+pos = [14.124, 0.889, -37.058]
+rot = [109.542, 10.569, -10.633]
+scale = 1.615
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock03"
+pos = [15.268, 1.718, -38.023]
+rot = [185.271, -1.589, -0.825]
+scale = 1.146
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [-3.262, 0.506, -47.963]
+rot = [156.433, -11.528, -1.473]
+scale = 0.987
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock03"
+pos = [-0.236, 0.046, -47.868]
+rot = [142.876, 7.856, -4.529]
+scale = 0.753
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock05"
+pos = [11.917, 0.441, -42.015]
+rot = [275.892, 0.743, 4.841]
+scale = 0.658
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [13.942, 0.697, -36.39]
+rot = [304.602, -1.954, -13.708]
+scale = 1.364
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock10"
+pos = [-9.459, 0.694, -45.731]
+rot = [102.134, 13.81, -2.796]
+scale = 1.928
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [-11.08, -1.846, -44.601]
+rot = [40.163, 5.958, 5.361]
+scale = 1.082
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_01_rock02"
-pos = [14.832, 1.711, -43.439]
-rot = [325.09, 1.65, -2.117]
-scale = 1.287
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock06"
-pos = [15.843, 1.64, -37.032]
-rot = [84.225, 7.202, 7.035]
-scale = 1.617
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock04"
-pos = [12.945, 0.616, -42.926]
-rot = [327.681, -5.325, -13.436]
-scale = 0.911
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock09"
-pos = [-10.366, -1.781, -42.08]
-rot = [19.39, -11.247, 10.972]
-scale = 0.608
+pos = [17.113, 1.874, -37.339]
+rot = [91.113, -0.58, 3.644]
+scale = 1.875
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_02_rock11"
-pos = [-4.964, 0.581, -47.545]
-rot = [263.658, -1.086, 1.172]
-scale = 1.588
+pos = [-9.531, 10.009, -48.95]
+rot = [59.29, -0.26, -1.744]
+scale = 1.772
 tags = ["block"]
 
 [[entity]]
-model = "rock_moss_set_01_rock06"
-pos = [-10.259, 15.861, -49.193]
-rot = [95.627, -6.295, 10.606]
-scale = 1.431
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock01"
-pos = [-7.311, 1.513, -50.084]
-rot = [20.725, -4.23, 3.114]
-scale = 1.483
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock07"
-pos = [-7.71, -1.365, -44.307]
-rot = [181.516, 11.635, -13.027]
-scale = 1.719
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock05"
-pos = [-9.525, -1.309, -43.242]
-rot = [205.233, 6.446, 2.896]
-scale = 1.312
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock03"
-pos = [4.873, -1.025, -40.6]
-rot = [5.854, -11.646, 3.992]
-scale = 1.166
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock03"
-pos = [4.803, -0.788, -38.306]
-rot = [317.942, 3.059, 3.387]
-scale = 1.589
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock05"
-pos = [2.853, -1.26, -35.765]
-rot = [92.674, 10.497, -8.295]
-scale = 1.019
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock07"
-pos = [0.125, -1.155, -34.652]
-rot = [327.304, -8.219, -7.247]
-scale = 1.097
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock05"
-pos = [-3.018, -1.108, -35.7]
-rot = [317.516, -5.008, 13.915]
-scale = 1.098
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock01"
-pos = [-5.626, -1.14, -36.519]
-rot = [270.927, 9.148, -7.713]
-scale = 1.003
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock03"
-pos = [-6.163, -1.257, -39.358]
-rot = [151.632, 0.082, 3.589]
-scale = 0.924
+model = "rock_moss_set_01_rock02"
+pos = [13.972, 1.303, -39.923]
+rot = [126.916, 6.342, -7.449]
+scale = 1.194
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_02_rock13"
-pos = [-5.929, -1.131, -41.822]
-rot = [66.883, 12.216, -3.546]
-scale = 0.905
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_01_rock04"
-pos = [-4.808, -0.92, -44.49]
-rot = [285.989, 4.15, -3.411]
-scale = 1.676
+pos = [9.755, -1.613, -44.323]
+rot = [174.502, -7.78, 3.696]
+scale = 1.759
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_01_rock05"
-pos = [-2.744, -0.652, -45.54]
-rot = [176.182, 10.134, 4.262]
-scale = 1.526
+pos = [15.503, 2.043, -40.011]
+rot = [335.85, -13.83, -12.492]
+scale = 0.628
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock03"
+pos = [-12.05, -1.109, -39.434]
+rot = [248.98, 5.765, -1.848]
+scale = 1.137
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [10.159, -1.895, -46.134]
+rot = [0.699, 2.613, -6.562]
+scale = 1.359
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-8.261, -0.574, -44.645]
+rot = [36.847, 3.65, 1.076]
+scale = 1.107
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock12"
+pos = [-15.647, 1.568, -38.555]
+rot = [355.015, 8.371, 0.118]
+scale = 1.456
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [17.169, 4.023, -40.166]
+rot = [329.34, 0.244, -9.234]
+scale = 0.914
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_02_rock11"
-pos = [0.183, -1.157, -45.792]
-rot = [81.982, 11.55, 8.407]
+pos = [2.975, 0.421, -47.866]
+rot = [13.223, -2.602, -13.545]
+scale = 1.445
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [-13.654, 0.188, -39.297]
+rot = [30.787, 10.541, -3.682]
+scale = 1.214
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock07"
+pos = [13.389, 0.917, -40.596]
+rot = [241.918, -7.181, -6.792]
+scale = 1.469
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [6.2, -1.231, -40.6]
+rot = [268.099, -4.76, -3.753]
+scale = 1.147
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [5.47, -1.137, -38.216]
+rot = [99.085, -4.743, 10.696]
 scale = 1.017
 tags = ["block"]
 
 [[entity]]
-model = "rock_moss_set_01_rock06"
-pos = [3.285, -0.893, -45.634]
-rot = [275.622, -9.334, 4.362]
-scale = 1.524
+model = "rock_moss_set_02_rock12"
+pos = [2.759, -1.135, -35.337]
+rot = [304.801, -7.681, -7.922]
+scale = 1.539
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_01_rock06"
-pos = [4.242, -0.967, -43.549]
-rot = [59.384, 7.524, 9.062]
-scale = 1.592
+pos = [0.196, -1.18, -34.522]
+rot = [87.681, -10.147, -2.206]
+scale = 1.002
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock03"
+pos = [-2.8, -1.188, -35.172]
+rot = [69.19, -10.722, -6.44]
+scale = 0.850
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock03"
+pos = [-4.864, -1.033, -36.424]
+rot = [239.919, 13.241, 8.244]
+scale = 1.136
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock02"
+pos = [-6.85, -1.058, -39.306]
+rot = [108.768, 8.574, 8.493]
+scale = 1.163
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-6.603, -0.984, -42.079]
+rot = [96.76, -7.236, -7.624]
+scale = 1.387
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock09"
+pos = [-5.735, -0.798, -44.632]
+rot = [296.186, 8.538, -1.79]
+scale = 1.609
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock06"
+pos = [-2.949, -0.85, -45.337]
+rot = [347.679, 10.625, -9.381]
+scale = 1.390
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock01"
+pos = [0.199, -0.589, -46.673]
+rot = [203.8, -2.237, 3.325]
+scale = 0.838
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_01_rock05"
+pos = [3.273, -1.155, -45.502]
+rot = [202.228, -13.681, -10.308]
+scale = 0.990
+tags = ["block"]
+
+[[entity]]
+model = "rock_moss_set_02_rock08"
+pos = [4.691, -1.093, -42.963]
+rot = [243.4, 12.916, -1.174]
+scale = 1.014
 tags = ["block"]
 
 [[entity]]
@@ -3846,28 +4604,28 @@ tags = ["holz"]
 [[entity]]
 model = "tree_stump_01"
 pos = [-7.387, 0.329, 14]
-rot = [15.122, 0, 0]
+rot = [232.585, 0, 0]
 scale = 1.500
 tags = ["holz"]
 
 [[entity]]
 model = "tree_stump_02"
 pos = [-7.449, 0.445, 26]
-rot = [203.8, 0, 0]
+rot = [274.107, 0, 0]
 scale = 1.300
 tags = ["holz"]
 
 [[entity]]
 model = "tree_stump_02"
 pos = [-12.824, 1.088, -14]
-rot = [151.236, 0, 0]
+rot = [242.265, 0, 0]
 scale = 1.600
 tags = ["holz"]
 
 [[entity]]
 model = "tree_stump_01"
 pos = [-0.327, -2.636, 41]
-rot = [222.749, 0, 0]
+rot = [236.525, 0, 0]
 scale = 1.400
 tags = ["holz"]
 
@@ -3929,7 +4687,7 @@ tags = ["block"]
 [[entity]]
 model = "wooden_lantern_01"
 pos = [-10.609, 1.011, -16]
-rot = [319.092, 0, 0]
+rot = [0.422, 0, 0]
 scale = 1.250
 glow = 1
 light = { pos = [0, 0.22, 0], color = [1.0, 0.50, 0.17], power = 2.2, radius = 0.06, range = 9, flicker = 0.3 }
@@ -3944,7 +4702,7 @@ tags = ["block"]
 [[entity]]
 model = "wooden_lantern_01"
 pos = [-3.255, 0.416, -3]
-rot = [260.264, 0, 0]
+rot = [313.17, 0, 0]
 scale = 1.250
 glow = 1
 light = { pos = [0, 0.22, 0], color = [1.0, 0.50, 0.17], power = 2.2, radius = 0.06, range = 9, flicker = 0.3 }
@@ -3959,7 +4717,7 @@ tags = ["block"]
 [[entity]]
 model = "wooden_lantern_01"
 pos = [-5.073, 0.273, 10.5]
-rot = [76.015, 0, 0]
+rot = [58.055, 0, 0]
 scale = 1.250
 glow = 1
 light = { pos = [0, 0.22, 0], color = [1.0, 0.50, 0.17], power = 2.2, radius = 0.06, range = 9, flicker = 0.3 }
@@ -3974,7 +4732,7 @@ tags = ["block"]
 [[entity]]
 model = "wooden_lantern_01"
 pos = [-0.568, -0.385, 24]
-rot = [199.695, 0, 0]
+rot = [64.978, 0, 0]
 scale = 1.250
 glow = 1
 light = { pos = [0, 0.22, 0], color = [1.0, 0.50, 0.17], power = 2.2, radius = 0.06, range = 9, flicker = 0.3 }
@@ -3982,7 +4740,7 @@ light = { pos = [0, 0.22, 0], color = [1.0, 0.50, 0.17], power = 2.2, radius = 0
 [[scatter]]
 models = ["jacaranda_tree"]
 count = 74
-seed = 514
+seed = 622
 center = [0, -22]
 radius = [24, 78]
 height = [21, 90]
@@ -3998,7 +4756,7 @@ wind = true
 [[scatter]]
 models = ["island_tree_01", "island_tree_02"]
 count = 60
-seed = 515
+seed = 623
 center = [0, 0]
 radius = [14, 80]
 height = [9, 60]
@@ -4014,7 +4772,7 @@ wind = true
 [[scatter]]
 models = ["rock_moss_set_01_rock01", "rock_moss_set_01_rock02", "rock_moss_set_01_rock03", "rock_moss_set_01_rock04", "rock_moss_set_01_rock05", "rock_moss_set_01_rock06", "rock_moss_set_02_rock07", "rock_moss_set_02_rock08", "rock_moss_set_02_rock09", "rock_moss_set_02_rock10", "rock_moss_set_02_rock11", "rock_moss_set_02_rock12", "rock_moss_set_02_rock13"]
 count = 90
-seed = 516
+seed = 624
 along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
 radius = [2.5, 14]
 scale = [0.22, 0.8]
@@ -4030,7 +4788,7 @@ collide = 0.7
 [[scatter]]
 models = ["rock_07", "rock_09", "rock_moss_set_02_rock08", "rock_moss_set_02_rock12"]
 count = 900
-seed = 517
+seed = 625
 along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
 radius = [1.0, 6.5]
 scale = [0.12, 0.3]
@@ -4045,7 +4803,7 @@ far = 34
 [[scatter]]
 models = ["fern_02_b", "fern_02_c", "fern_02_b", "fern_02_a"]
 count = 1500
-seed = 518
+seed = 626
 along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
 radius = [4.6, 17]
 scale = [0.8, 2.1]
@@ -4063,7 +4821,7 @@ align = 0.5
 [[scatter]]
 models = ["wiese0", "wiese1", "wiese2", "wiese0", "wiese1", "wiese2", "kraut0", "kraut1"]
 count = 2600
-seed = 519
+seed = 627
 along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
 radius = [3.6, 16]
 scale = [0.8, 1.35]
@@ -4083,7 +4841,7 @@ far = 46
 [[scatter]]
 models = ["kraut0", "kraut1", "wiese0"]
 count = 240
-seed = 520
+seed = 628
 along = [[-7.755, -24], [-8.766, -19], [-8.424, -14], [-6.775, -9], [-5.234, -4], [-4.322, 1], [-3.747, 6], [-3.161, 11], [-2.564, 16], [-2.26, 21], [-2.449, 26], [-2.927, 31], [-3.27, 36], [-3.327, 41], [-3.513, 46], [-4.539, 51], [-6.757, 56], [-9.728, 61], [-12.427, 66], [-13.937, 71], [-14.029, 76]]
 radius = [1.0, 2.1]
 scale = [0.5, 0.9]
@@ -4101,7 +4859,7 @@ far = 46
 [[scatter]]
 models = ["hoch0", "hoch1"]
 count = 520
-seed = 521
+seed = 629
 along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
 radius = [3.7, 15]
 scale = [0.8, 1.4]
@@ -4121,7 +4879,7 @@ far = 46
 [[scatter]]
 models = ["wiese0", "wiese1", "wiese2", "hoch0", "hoch1"]
 count = 1500
-seed = 522
+seed = 630
 center = [0, -10]
 radius = [14, 62]
 height = [6, 60]
@@ -4139,7 +4897,7 @@ far = 46
 [[scatter]]
 models = ["fern_02_b", "fern_02_c", "fern_02_b", "fern_02_a"]
 count = 1500
-seed = 523
+seed = 631
 center = [0, 5]
 radius = [9, 60]
 height = [2, 45]
@@ -4155,7 +4913,7 @@ wind = true
 [[scatter]]
 models = ["periwinkle_plant_01", "periwinkle_plant_02", "nettle_plant_tall_a", "nettle_plant_tall_b", "periwinkle_plant_03"]
 count = 420
-seed = 524
+seed = 632
 along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
 radius = [4.6, 14]
 scale = [1.0, 1.9]
@@ -4173,7 +4931,7 @@ far = 26
 [[scatter]]
 models = ["weed_plant_02_a", "weed_plant_02_b", "celandine_01_c", "dandelion_01_a", "shrub_sorrel_01_d"]
 count = 700
-seed = 525
+seed = 633
 along = [[-7.755, -24], [-8.766, -19], [-8.424, -14], [-6.775, -9], [-5.234, -4], [-4.322, 1], [-3.747, 6], [-3.161, 11], [-2.564, 16], [-2.26, 21], [-2.449, 26], [-2.927, 31], [-3.27, 36], [-3.327, 41], [-3.513, 46], [-4.539, 51], [-6.757, 56], [-9.728, 61], [-12.427, 66], [-13.937, 71], [-14.029, 76]]
 radius = [1.0, 5]
 scale = [0.9, 1.8]
@@ -4188,7 +4946,7 @@ far = 26
 [[scatter]]
 models = ["dry_branches_medium_01_a", "dry_branches_medium_01_b", "dry_branches_medium_01_c", "bark_debris_01_a", "bark_debris_01_b"]
 count = 320
-seed = 526
+seed = 634
 along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
 radius = [4, 14]
 scale = [0.8, 1.9]
@@ -4203,7 +4961,7 @@ rt = false
 [[scatter]]
 models = ["fern_02_b", "fern_02_c", "fern_02_b", "fern_02_a"]
 count = 1700
-seed = 527
+seed = 635
 on = ["fels"]
 scale = [0.8, 2.4]
 sink = 0.03
@@ -4217,7 +4975,7 @@ wind = true
 [[scatter]]
 models = ["wiese0", "wiese1", "wiese2", "hoch0", "hoch1"]
 count = 900
-seed = 528
+seed = 636
 on = ["fels"]
 scale = [0.45, 0.9]
 tilt = 10
@@ -4231,7 +4989,7 @@ align = 1
 [[scatter]]
 models = ["island_tree_01", "island_tree_02"]
 count = 34
-seed = 529
+seed = 637
 on = ["fels"]
 avoid = [[10, -34, 11], [20, -26, 13]]
 scale = [0.8, 1.7]
@@ -4245,7 +5003,7 @@ wind = true
 [[scatter]]
 models = ["grass_medium_01_mid_a", "grass_medium_01_mid_b", "grass_medium_01_small_a", "celandine_01_a", "weed_plant_02_c"]
 count = 1300
-seed = 530
+seed = 638
 on = ["block", "holz"]
 scale = [0.7, 1.5]
 tilt = 8
@@ -4259,7 +5017,7 @@ far = 26
 [[scatter]]
 models = ["grass_medium_01_large_a", "grass_medium_01_mid_a", "fern_02_a", "fern_02_d", "grass_medium_02_d"]
 count = 260
-seed = 531
+seed = 639
 on = ["statue"]
 scale = [0.9, 2.0]
 tilt = 12

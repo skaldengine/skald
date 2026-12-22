@@ -92,6 +92,8 @@ pub struct GpuMesh {
     pub max: glam::Vec3,
     pub material_names: Vec<String>,
     pub tris: usize,
+    /// Hat ausgeschnittene Blätter
+    pub cut: bool,
 }
 
 /// Verformbare Figur. Ihre Ecken liegen jedes Bild woanders im gemeinsamen Speicher `pool`.
@@ -248,6 +250,7 @@ impl Resources {
             max: m.info.max,
             material_names: m.info.materials.clone(),
             tris: m.info.source_tris,
+            cut: false,
         };
         self.dirty = true;
         if let Some(&id) = self.mesh_ids.get(name) {
@@ -366,7 +369,8 @@ impl Resources {
         for (i, b) in todo.iter().zip(self.gpu.build_blas(&geos)?) {
             self.meshes[*i].blas = Some(b);
         }
-        for m in &self.meshes {
+        for m in &mut self.meshes {
+            m.cut = m.material_names.iter().any(|n| self.material_ids.get(n).is_some_and(|i| self.materials[*i as usize].flags & 4096 != 0));
             let ids: Vec<u32> = m
                 .material_names
                 .iter()

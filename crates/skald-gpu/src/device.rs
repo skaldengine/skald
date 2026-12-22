@@ -543,8 +543,12 @@ impl Gpu {
     pub fn image(&self, d: &ImageDesc) -> Result<Image> {
         unsafe {
             let is3d = d.size[2] > 1;
+            // Speicherbilder kennen kein sRGB: geschrieben wird durch eine lineare Sicht, gelesen wie gewohnt
+            let store = if d.usage.contains(vk::ImageUsageFlags::STORAGE) && d.format == vk::Format::R8G8B8A8_SRGB { vk::Format::R8G8B8A8_UNORM } else { d.format };
+            let two = store != d.format;
             let raw = self.dev.create_image(
                 &vk::ImageCreateInfo::default()
+                    .flags(if two { vk::ImageCreateFlags::MUTABLE_FORMAT | vk::ImageCreateFlags::EXTENDED_USAGE } else { Default::default() })
                     .image_type(if is3d { vk::ImageType::TYPE_3D } else { vk::ImageType::TYPE_2D })
                     .format(d.format)
                     .extent(vk::Extent3D { width: d.size[0], height: d.size[1], depth: d.size[2] })
@@ -568,9 +572,10 @@ impl Gpu {
                 (_, 1) => vk::ImageViewType::TYPE_2D,
                 _ => vk::ImageViewType::TYPE_2D_ARRAY,
             };
-            let mk = |mip: u32, n: u32| {
+            let mk = |mip: u32, n: u32, format: vk::Format| {
+                let mut only = vk::ImageViewUsageCreateInfo::default().usage(if format == store { d.usage } else { d.usage & !vk::ImageUsageFlags::STORAGE });
                 self.dev.create_image_view(
-                    &vk::ImageViewCreateInfo::default().image(raw).view_type(vt).format(d.format).subresource_range(vk::ImageSubresourceRange {
+                    &vk::ImageViewCreateInfo::default().push_next(&mut only).image(raw).view_type(vt).format(format).subresource_range(vk::ImageSubresourceRange {
                         aspect_mask: aspect,
                         base_mip_level: mip,
                         level_count: n,
@@ -580,14 +585,14 @@ impl Gpu {
                     None,
                 )
             };
-            let view = mk(0, d.mips)?;
+            let view = mk(0, d.mips, d.format)?;
             let tex = self.sampled.lock().get();
             let layout = if aspect == vk::ImageAspectFlags::DEPTH { vk::ImageLayout::DEPTH_READ_ONLY_OPTIMAL } else { vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL };
             self.write_image(0, tex, vk::DescriptorType::SAMPLED_IMAGE, view, layout);
             let (mut mip_views, mut rw) = (vec![], vec![]);
             if d.usage.contains(vk::ImageUsageFlags::STORAGE) {
                 for m in 0..d.mips {
-                    let v = mk(m, 1)?;
+                    let v = mk(m, 1, store)?;
                     let s = self.storage.lock().get();
                     self.write_image(1, s, vk::DescriptorType::STORAGE_IMAGE, v, vk::ImageLayout::GENERAL);
                     mip_views.push(v);

@@ -1,11 +1,14 @@
 // Geometrie: Die GPU entscheidet selbst, welche Cluster sichtbar sind und in welcher Stufe.
-// 1. Chunks prüfen, 2. Cluster prüfen (Detailgrad, Blickfeld, Rückseite, Verdeckung), 3. mit Mesh-Shadern zeichnen.
+// 1. Chunks prüfen, 2. Cluster prüfen (Detailgrad, Blickfeld, Rückseite, Verdeckung), 3. mit Mesh-Shadern zeichnen:
+// nur Tiefe und die Nummer des Dreiecks. 4. Je Pixel genau einmal das Material ausrechnen (resolve).
+// Dreiecke sind oft kleiner als ein Pixel; im Fragment-Shader würde jedes davon vier Pixel voll bezahlen.
 // Was im letzten Frame verdeckt war, wird nach dem ersten Zeichnen noch einmal gegen die neue Tiefe geprüft.
 #include "common.slang"
 
 struct Lists {
     // Indirekte Befehle: [0] Cluster-Prüfung, [3] zweite Prüfung, [6] Zeichnen 1, [9] Zeichnen 2,
     // Zähler: [12] Chunks, [13] sichtbar 1, [14] zurückgestellt, [15] sichtbar 2, [16] Dreiecke
+    // Blätter und Aufgelöstes brauchen einen Fragment-Shader, der Pixel verwirft: [20] sichtbar 1, [21] sichtbar 2, [22] Zeichnen 1, [25] Zeichnen 2
     uint args[32];
 };
 struct Push {
@@ -18,13 +21,18 @@ struct Push {
     uint hzb;
     uint hzb_mips;
     uint2 hzb_size;
-    uint phase;
+    uint phase;          // 1 = zweiter Durchgang, 2 = ausgeschnittene Cluster
     uint work_count;
+    uint vis;
+    uint2 size;
+    uint dst[5];
 };
 [[vk::push_constant]] Push pc;
 
 static const uint MAX_CHUNKS = 65535;
 static const uint MAX_CLUSTERS = 524288;
+static const uint MAX_CUT = 196608;    // stehen in derselben Liste von hinten
+static const uint MAX_SOLID = MAX_CLUSTERS - MAX_CUT;
 
 float3 obj_center(Instance* i, float4 s) { return i->skinned != nullptr ? i->origin.xyz + s.xyz * i->origin.w : xform(i->m0, i->m1, i->m2, s.xyz); }
 /// Figuren können sich strecken und drehen: großzügigere Hülle
@@ -46,7 +54,7 @@ void reset(uint3 id: SV_DispatchThreadID) {
     for (int i = 0; i < 32; i++) pc.l->args[i] = 0;
     pc.l->args[1] = pc.l->args[2] = 1;
     pc.l->args[4] = pc.l->args[5] = 1;
-    pc.l->args[8] = 1; pc.l->args[11] = 1;
+    pc.l->args[8] = 1; pc.l->args[11] = 1; pc.l->args[24] = 1; pc.l->args[27] = 1;
 }
 
 /// Die CPU liefert nur Instanzen im Blickfeld, zerlegt in Häppchen zu 32 Chunks: Ein Haus aus Millionen Dreiecken
@@ -92,15 +100,21 @@ bool occluded(float3 c, float r, bool prev) {
                   min(h.SampleLevel(S_MIN, float2(lo.x, hi.y), mip).x, h.SampleLevel(S_MIN, float2(hi.x, lo.y), mip).x));
     return pc.f->near / max(q.w - r, pc.f->near) < z;
 }
-void emit(uint2 v, uint tris, bool second) {
-    uint at; InterlockedAdd(pc.l->args[second ? 15 : 13], 1, at);
-    uint total = second ? at + pc.l->args[13] : at;
-    if (total >= MAX_CLUSTERS) return;
-    pc.visible[total] = v;
-    uint a = second ? 9 : 6;
-    InterlockedMax(pc.l->args[a], min(at + 1, 256u));
-    InterlockedMax(pc.l->args[a + 1], at / 256 + 1);
-    InterlockedAdd(pc.l->args[16], tris);
+/// Muss der Fragment-Shader Pixel verwerfen können?
+bool is_cut(Instance* i, Cluster* c) {
+    if ((i->flags & (I_CUT | I_HOLES)) != I_CUT) return (i->flags & I_HOLES) != 0;
+    return (pc.f->materials[i->materials[c->counts >> 16]].flags & M_CUT) != 0;
+}
+/// Zähler über die ganze Welle zusammenfassen: feste Adressen, ein Zugriff statt vieler
+void push(uint2 v, uint tris, uint n1, uint n2, uint a, bool second, bool cut) {
+    uint n = WaveActiveCountBits(true), at; if (WaveIsFirstLane()) InterlockedAdd(pc.l->args[second ? n2 : n1], n, at);
+    at = WaveReadLaneFirst(at); if (WaveIsFirstLane()) { InterlockedMax(pc.l->args[a], min(at + n, 256u)); InterlockedMax(pc.l->args[a + 1], (at + n - 1) / 256 + 1); }
+    uint total = at + WavePrefixCountBits(true) + (second ? pc.l->args[n1] : 0);
+    if (total < (cut ? MAX_CUT : MAX_SOLID)) pc.visible[cut ? MAX_CLUSTERS - 1 - total : total] = v;
+}
+void emit(uint2 v, uint tris, bool second, bool cut) {
+    if (cut) push(v, tris, 20, 21, second ? 25 : 22, second, true); else push(v, tris, 13, 15, second ? 9 : 6, second, false);
+    uint n = WaveActiveSum(tris); if (WaveIsFirstLane()) InterlockedAdd(pc.l->args[16], n);
 }
 
 [shader("compute")] [numthreads(64, 1, 1)]
@@ -118,7 +132,7 @@ void cull_clusters(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     uint tris = c->counts >> 8 & 0xff;
     bool soft = i->skinned != nullptr || (i->flags & (I_TERRAIN | I_WIND)) != 0;
     float3 wc = obj_center(i, c->sphere); float r = c->sphere.w * i->scale;
-    if (i->skinned != nullptr) { emit(uint2(w.x, ci), tris, false); return; }
+    if (i->skinned != nullptr) { emit(uint2(w.x, ci), tris, false, is_cut(i, c)); return; }
     r += soft ? .25 : 0;
     if (!in_frustum(wc, r)) return;
     if (!soft && (pc.f->materials[i->materials[c->counts >> 16]].flags & M_TWO_SIDED) == 0) {
@@ -136,7 +150,7 @@ void cull_clusters(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
             return;
         }
     }
-    emit(uint2(w.x, ci), tris, false);
+    emit(uint2(w.x, ci), tris, false, is_cut(i, c));
 }
 
 [shader("compute")] [numthreads(64, 1, 1)]
@@ -146,23 +160,10 @@ void cull_again(uint3 id: SV_DispatchThreadID) {
     Instance* i = pc.f->instances + v.x;
     Cluster* c = (pc.f->meshes + i->mesh)->clusters + v.y;
     float r = c->sphere.w * i->scale + ((i->flags & (I_TERRAIN | I_WIND)) != 0 ? .25 : 0);
-    if (!occluded(obj_center(i, c->sphere), r, false)) emit(v, c->counts >> 8 & 0xff, true);
+    if (!occluded(obj_center(i, c->sphere), r, false)) emit(v, c->counts >> 8 & 0xff, true, is_cut(i, c));
 }
 
 // ---------------------------------------------------------------- Mesh-Shader
-struct VOut {
-    float4 pos: SV_Position;
-    [[vk::location(0)]] float3 world: WORLD;
-    [[vk::location(1)]] float3 normal: NORMAL;
-    [[vk::location(2)]] float4 tangent: TANGENT;
-    [[vk::location(3)]] float2 uv: UV;
-    [[vk::location(4)]] float4 color: COLOR;
-    [[vk::location(5)]] nointerpolation float3 shift: SHIFT; // Weg seit dem letzten Bild, in der Welt. Bewusst ohne Verlauf: interpoliert kommt er auf Intel an Kanten falsch an, dann verliert die Glättung dort ihr Gedächtnis
-    [[vk::location(7)]] float3 local: LOCAL;
-    [[vk::location(8)]] nointerpolation uint2 ids: IDS;
-    [[vk::location(9)]] float3 rest: REST;       // Normale im Ruhezustand: wählt bei Figuren die Projektionsachsen
-    [[vk::location(10)]] float3 rest_t: REST_T;
-};
 float3 wind(Frame* f, float3 w, float amount, float t) {
     if (amount <= 0) return 0;
     float g = vnoise(float3(w.xz * .22 - t * float2(.9, .35), t * .25)) * 2 - .35;
@@ -170,44 +171,82 @@ float3 wind(Frame* f, float3 w, float amount, float t) {
     return float3(.9, -.10, .4) * (g + s) * amount * f->wind;
 }
 
-[shader("mesh")] [outputtopology("triangle")] [numthreads(64, 1, 1)]
-void ms(uint3 g: SV_GroupID, uint t: SV_GroupIndex, out OutputVertices<VOut, 64> verts, out OutputIndices<uint3, 124> tris) {
-    uint n = g.y * 256 + g.x;
-    bool second = pc.phase != 0;
-    uint count = second ? pc.l->args[15] : pc.l->args[13];
-    if (n >= count || n + (second ? pc.l->args[13] : 0) >= MAX_CLUSTERS) { SetMeshOutputCounts(0, 0); return; }
-    uint2 v = pc.visible[n + (second ? pc.l->args[13] : 0)];
-    Frame* f = pc.f;
-    Instance* i = f->instances + v.x;
-    Mesh* m = f->meshes + i->mesh;
-    Cluster* c = m->clusters + v.y;
-    uint nv = c->counts & 0xff, nt = c->counts >> 8 & 0xff;
-    SetMeshOutputCounts(nv, nt);
-    if (t < nv) {
-        uint vi = m->cverts[c->vert_off + t];
-        Vertex a = m->verts[vi];
-        float3 p = a.pos, pp = a.pos; uint nn = a.normal, tt = a.tangent;
-        if (i->skinned != nullptr) { SkinnedVertex s = i->skinned[vi]; p = s.pos; pp = s.prev; nn = s.normal; tt = s.tangent; }
-        VOut o;
-        o.color = unpack_u8(a.color);
-        if (f->debug == 7) { uint h = (v.y * 2654435761u) ^ (v.x * 40503u); h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; o.color = float4(unpack_u8(h).rgb, 0); }
-        o.local = a.pos; o.rest = unpack_n(a.normal); o.rest_t = unpack_n(a.tangent & ~1u);
-        float3 w = xform(i->m0, i->m1, i->m2, p), wp = xform(i->p0, i->p1, i->p2, pp);
-        o.normal = xform_n(i->m0, i->m1, i->m2, unpack_n(nn));
-        float3 tg = unpack_n(tt & ~1u);
-        o.tangent = float4(normalize(float3(dot(i->m0.xyz, tg), dot(i->m1.xyz, tg), dot(i->m2.xyz, tg))), (tt & 1) != 0 ? -1 : 1);
-        if ((i->flags & I_WIND) != 0) { w += wind(f, w, o.color.a, f->time); wp += wind(f, wp, o.color.a, f->time - f->dt); }
-        if ((i->flags & I_TERRAIN) != 0) { float d = trail(f, w.xz).x; w.y -= d; wp.y -= d; }
-        o.world = w;
-        o.pos = mul(f->vp, float4(w, 1));
-        o.shift = wp - w;
-        o.uv = a.uv;
-        o.ids = uint2(v.x, i->materials[c->counts >> 16]);
-        verts[t] = o;
-    }
-    // 124 Dreiecke auf 64 Aufrufe verteilt
-    for (uint k = t; k < nt; k += 64) { uint w = m->ctris[c->tri_off + k]; tris[k] = uint3(w & 255, w >> 8 & 255, w >> 16 & 255); }
+/// Eine Ecke in der Welt, jetzt und im letzten Bild
+void corner(Frame* f, Instance* i, Vertex* a, uint vi, float time, out float3 w, out float3 wp) {
+    float3 p = a->pos, pp = p;
+    if (i->skinned != nullptr) { p = i->skinned[vi].pos; pp = i->skinned[vi].prev; }
+    w = xform(i->m0, i->m1, i->m2, p); wp = xform(i->p0, i->p1, i->p2, pp);
+    if ((i->flags & I_WIND) != 0) { float k = float(a->color >> 24) / 255; w += wind(f, w, k, time); wp += wind(f, wp, k, time - f->dt); }
+    if ((i->flags & I_TERRAIN) != 0) { float d = trail(f, w.xz).x; w.y -= d; wp.y -= d; }
 }
+struct Solid { float4 pos: SV_Position; [[vk::location(0)]] nointerpolation uint id: IDS; };
+struct Cut { float4 pos: SV_Position; [[vk::location(0)]] nointerpolation uint id: IDS; [[vk::location(1)]] float2 uv: UV; [[vk::location(2)]] float3 world: WORLD; [[vk::location(3)]] float3 local: LOCAL; };
+struct Prim { uint tri: SV_PrimitiveID; };
+/// Platz des Clusters in der Liste oder NONE
+uint slot(uint3 g, uint n1, uint n2, bool cut) {
+    uint n = g.y * 256 + g.x, first = pc.l->args[n1]; bool second = (pc.phase & 1) != 0;
+    if (n >= (second ? pc.l->args[n2] : first)) return NONE;
+    if (second) n += first;
+    if (n >= (cut ? MAX_CUT : MAX_SOLID)) return NONE;
+    return cut ? MAX_CLUSTERS - 1 - n : n;
+}
+#define KOPF(T, n1, n2, cut) uint k = slot(g, n1, n2, cut); if (k == NONE) { SetMeshOutputCounts(0, 0); return; } \
+    uint2 v = pc.visible[k]; Frame* f = pc.f; Instance* i = f->instances + v.x; Mesh* m = f->meshes + i->mesh; Cluster* c = m->clusters + v.y; \
+    uint nv = c->counts & 0xff, nt = c->counts >> 8 & 0xff; SetMeshOutputCounts(nv, nt);
+// 124 Dreiecke auf 64 Aufrufe verteilt
+#define KANTEN for (uint q = t; q < nt; q += 64) { uint w = m->ctris[c->tri_off + q]; tris[q] = uint3(w & 255, w >> 8 & 255, w >> 16 & 255); prims[q].tri = q; }
+[shader("mesh")] [outputtopology("triangle")] [numthreads(64, 1, 1)]
+void ms(uint3 g: SV_GroupID, uint t: SV_GroupIndex, out OutputVertices<Solid, 64> verts, out OutputIndices<uint3, 124> tris, out OutputPrimitives<Prim, 124> prims) {
+    KOPF(Solid, 13, 15, false)
+    if (t < nv) { uint vi = m->cverts[c->vert_off + t]; float3 w, wp; corner(f, i, m->verts + vi, vi, f->time, w, wp); verts[t].pos = mul(f->vp, float4(w, 1)); verts[t].id = k; }
+    KANTEN
+}
+[shader("mesh")] [outputtopology("triangle")] [numthreads(64, 1, 1)]
+void ms_cut(uint3 g: SV_GroupID, uint t: SV_GroupIndex, out OutputVertices<Cut, 64> verts, out OutputIndices<uint3, 124> tris, out OutputPrimitives<Prim, 124> prims) {
+    KOPF(Cut, 20, 21, true)
+    if (t < nv) { uint vi = m->cverts[c->vert_off + t]; float3 w, wp; corner(f, i, m->verts + vi, vi, f->time, w, wp); verts[t].pos = mul(f->vp, float4(w, 1)); verts[t].id = k; verts[t].uv = m->verts[vi].uv; verts[t].world = w; verts[t].local = m->verts[vi].pos; }
+    KANTEN
+}
+[shader("fragment")]
+uint fs(Solid v, uint tri: SV_PrimitiveID): SV_Target0 { return (v.id << 7 | tri) + 1; }
+
+float dither(Frame* f, float2 p) { return frac(52.9829189 * frac(dot(p + 5.588238 * (f->number % 8), float2(.06711056, .00583715)))); }
+[shader("fragment")]
+uint fs_cut(Cut v, uint tri: SV_PrimitiveID, bool front: SV_IsFrontFace): SV_Target0 {
+    Frame* f = pc.f; uint2 c = pc.visible[v.id]; Instance* i = f->instances + c.x; Mesh* ms = f->meshes + i->mesh; Material* m = f->materials + i->materials[(ms->clusters + c.y)->counts >> 16];
+    // Verworfen wird erst ganz am Ende: Der Intel-Compiler verschiebt sonst das Auslesen von Eckwerten hinter das discard, wo sie auf schmalen Dreiecken Müll sind
+    bool weg = false;
+    if (i->dissolve > 0 && fbm3(v.local * 26, 4) * 1.15 < i->dissolve) weg = true;
+    float dist = length(v.world - f->cam);
+    // Was zwischen Kamera und Spielfigur steht, wird aufgelöst statt sie zu verdecken
+    if (f->see_through > 0 && i->skinned == nullptr && (i->flags & I_TERRAIN) == 0) {
+        float3 fw = -f->view[2].xyz, o = v.world - f->cam; float along = dot(o, fw), side = length(o - fw * along);
+        float gone = smoothstep(1.15, .55, side) * smoothstep(f->see_through - .8, f->see_through - 1.3, along) * .94;
+        gone = max(gone, !front && (m->flags & M_TWO_SIDED) == 0 && along < 6 ? 1 : smoothstep(1.5, .8, length(o))); // nie von innen in eine Mauer sehen
+        if (gone > 0 && dither(f, v.pos.xy) < gone) weg = true;
+    }
+    if ((m->flags & M_CUT) != 0) {
+        // In der Ferne franst der Rand zufällig aus, die Kantenglättung macht daraus weiche Kronen
+        float fern = saturate(dist / 30), a = T2[NonUniformResourceIndex(m->a.base)].SampleBias(S_REPEAT, v.uv * m->a.tile, f->mip_bias).a;
+        if (a < lerp(.5, lerp(.12, .42, dither(f, v.pos.xy)), fern)) weg = true;
+    }
+    if (weg) discard;
+    return (v.id << 7 | tri) + 1;
+}
+
+/// Alles, was ein Material über seinen Pixel wissen muss
+struct VOut {
+    float2 pixel;
+    float3 world, dwx, dwy;      // Ort und sein Zuwachs je Pixel
+    float3 local, dlx, dly;      // dasselbe im Modell
+    float2 uv, dux, duy;
+    float3 geo, normal; float4 tangent;
+    float4 color;
+    float3 shift;                // Weg seit dem letzten Bild
+    float3 rest, rest_t;         // Normale im Ruhezustand: wählt bei Figuren die Projektionsachsen
+    uint2 ids;
+    bool front;
+};
 
 // ---------------------------------------------------------------- Oberflächen
 struct Surf { float3 base; float height; float3 n; float ao, rough, metal, mask; };
@@ -341,41 +380,26 @@ void grow(Frame* f, inout Surf s, float3 p, float3 n, float3 dx, float3 dy, floa
 }
 
 struct GOut {
-    float4 albedo: SV_Target0;   // rgb, Verdeckung
-    float4 normal: SV_Target1;   // Oktaeder
-    float4 material: SV_Target2; // Rauheit, Metall, Durchscheinen, Sonderform
-    float2 motion: SV_Target3;
-    float4 emissive: SV_Target4;
+    float4 albedo;   // rgb, Verdeckung
+    float4 normal;   // Oktaeder
+    float4 material; // Rauheit, Metall, Durchscheinen, Sonderform
+    float2 motion;
+    float4 emissive;
 };
 
-[shader("fragment")]
-GOut fs(VOut v, bool front: SV_IsFrontFace) {
-    Frame* f = pc.f;
+GOut shade(VOut v) {
+    Frame* f = pc.f; bool front = v.front;
     Instance* i = f->instances + v.ids.x;
     Material m = f->materials[v.ids.y];
-    // Verworfen wird erst ganz am Ende: Der Intel-Compiler verschiebt sonst das Auslesen von Eckwerten hinter das discard, wo sie auf schmalen Dreiecken Müll sind
-    bool weg = false;
-    if (i->dissolve > 0) {
-        float d = fbm3(v.local * 26, 4) * 1.15;
-        if (d < i->dissolve) weg = true;
-    }
-    // Was zwischen Kamera und Spielfigur steht, wird aufgelöst statt sie zu verdecken
-    if (f->see_through > 0 && i->skinned == nullptr && (i->flags & I_TERRAIN) == 0) {
-        float3 fw = -f->view[2].xyz, o = v.world - f->cam; float along = dot(o, fw), side = length(o - fw * along);
-        float gone = smoothstep(1.15, .55, side) * smoothstep(f->see_through - .8, f->see_through - 1.3, along) * .94;
-        gone = max(gone, !front && (m.flags & M_TWO_SIDED) == 0 && along < 6 ? 1 : smoothstep(1.5, .8, length(o))); // nie von innen in eine Mauer sehen
-        if (gone > 0 && frac(52.9829189 * frac(dot(v.pos.xy + 5.588238 * (f->number % 8), float2(.06711056, .00583715)))) < gone) weg = true;
-    }
-    float3 dpx = ddx(v.world), dpy = ddy(v.world);
-    float3 ng = normalize(cross(dpy, dpx));
+    float3 dpx = v.dwx, dpy = v.dwy, ng = v.geo;
     float3 n = normalize(v.normal);
     float3 view = f->cam - v.world; float dist = length(view); view /= dist;
     if (dot(ng, view) < 0) ng = -ng;
     if ((m.flags & M_TWO_SIDED) != 0 && !front) n = -n;
     float bias = exp2(f->mip_bias);
-    float3 lpx = ddx(v.local) * bias, lpy = ddy(v.local) * bias;
+    float3 lpx = v.dlx * bias, lpy = v.dly * bias;
     float3 t = normalize(v.tangent.xyz - n * dot(n, v.tangent.xyz)), b = cross(n, t) * v.tangent.w;
-    float2 ux = ddx(v.uv) * bias, uy = ddy(v.uv) * bias;
+    float2 ux = v.dux * bias, uy = v.duy * bias;
     float3 emissive = 0;
     float sparkle = 0, sss = m.sss, special = 0;
     Surf s;
@@ -468,9 +492,6 @@ GOut fs(VOut v, bool front: SV_IsFrontFace) {
             float2 uv = m.a.pom > 0 ? parallax(m.a, v.uv * m.a.tile, ux * m.a.tile, uy * m.a.tile, vt, dist) : v.uv * m.a.tile;
             s = fetch(m.a, uv, ux * m.a.tile, uy * m.a.tile);
             if ((m.flags & M_CUT) != 0) {
-                // In der Ferne franst der Rand zufällig aus, die Kantenglättung macht daraus weiche Kronen
-                float fern = saturate(dist / 30); float z = frac(52.9829189 * frac(dot(v.pos.xy + 5.588238 * (f->number % 8), float2(.06711056, .00583715))));
-                if (s.height < lerp(.5, lerp(.12, .42, z), fern)) weg = true;
                 s.height = .5; special = LEAF * 4;
             }
             s.n = normalize(t * s.n.x + b * s.n.y + n * s.n.z);
@@ -582,9 +603,43 @@ GOut fs(VOut v, bool front: SV_IsFrontFace) {
     o.normal = float4(oct_enc(s.n) * .5 + .5, oct_enc(ng) * .5 + .5);
     // Sonderform: 0 normal, .25 Stoff, .5–1 Glitzern
     o.material = float4(clamp(s.rough, .035, 1), saturate(s.metal), saturate(sss), sparkle > 0 ? .5 + .5 * saturate(sparkle) : special * .25);
-    float2 ndc = v.pos.xy * f->res_inv * 2 - 1; float4 pc0 = mul(f->vp_prev, float4(v.world + v.shift, 1)); o.motion = (pc0.xy / pc0.w - (ndc - f->jitter * 2 * f->res_inv)) * .5;
+    float2 ndc = v.pixel * f->res_inv * 2 - 1; float4 pc0 = mul(f->vp_prev, float4(v.world + v.shift, 1)); o.motion = (pc0.xy / pc0.w - (ndc - f->jitter * 2 * f->res_inv)) * .5;
     o.emissive = float4(emissive, 0);
-    if (weg) discard;
     return o;
+}
+
+/// Material einmal je Pixel: Das Dreieck steht im Bild, seine Ecken werden hier noch einmal ausgerechnet
+[shader("compute")] [numthreads(8, 8, 1)]
+void resolve(uint3 id: SV_DispatchThreadID) {
+    if (any(id.xy >= pc.size)) return;
+    uint n = TU[pc.vis].Load(int3(id.xy, 0));
+    if (n == 0) { for (int k = 0; k < 5; k++) RW[pc.dst[k]][id.xy] = 0; return; }
+    Frame* f = pc.f; uint2 c = pc.visible[(n - 1) >> 7];
+    Instance* i = f->instances + c.x; Mesh* m = f->meshes + i->mesh; Cluster* cl = m->clusters + c.y;
+    uint w = m->ctris[cl->tri_off + (n - 1 & 127)]; uint3 vi = uint3(m->cverts[cl->vert_off + (w & 255)], m->cverts[cl->vert_off + (w >> 8 & 255)], m->cverts[cl->vert_off + (w >> 16 & 255)]);
+    Vertex* a = m->verts + vi.x; Vertex* b = m->verts + vi.y; Vertex* d = m->verts + vi.z;
+    float3 p0, p1, p2, q0, q1, q2; corner(f, i, a, vi.x, f->time, p0, q0); corner(f, i, b, vi.y, f->time, p1, q1); corner(f, i, d, vi.z, f->time, p2, q2);
+    // Sehstrahl gegen die Ebene des Dreiecks, dazu sein Zuwachs je Pixel
+    VOut v; v.pixel = float2(id.xy) + .5; v.ids = uint2(c.x, i->materials[cl->counts >> 16]);
+    float2 uv = v.pixel * f->res_inv; float4 h0 = mul(f->inv_vp, float4(uv * 2 - 1, 1e-3, 1)); float iw = 1 / h0.w; float3 d0 = h0.xyz * iw - f->cam, dx = mul(f->inv_vp, float4(2 * f->res_inv.x, 0, 0, 0)).xyz * iw, dy = mul(f->inv_vp, float4(0, 2 * f->res_inv.y, 0, 0)).xyz * iw;
+    float3 e1 = p1 - p0, e2 = p2 - p0, g = cross(e1, e2); float gg = max(dot(g, g), 1e-24), nd = dot(g, d0); nd = abs(nd) < 1e-14 ? 1e-14 : nd;
+    float t = dot(g, p0 - f->cam) / nd; float3 P = d0 * t + f->cam - p0; v.dwx = t * (dx - d0 * (dot(g, dx) / nd)); v.dwy = t * (dy - d0 * (dot(g, dy) / nd));
+    float3 g1 = cross(e2, g) / gg, g2 = cross(g, e1) / gg; float b1 = saturate(dot(g1, P)), b2 = saturate(dot(g2, P)); if (b1 + b2 > 1) { float s = 1 / (b1 + b2); b1 *= s; b2 *= s; } float b0 = 1 - b1 - b2;
+    float2 bx = float2(dot(g1, v.dwx), dot(g2, v.dwx)), by = float2(dot(g1, v.dwy), dot(g2, v.dwy));
+    #define MIX(x, y, z) ((x) * b0 + (y) * b1 + (z) * b2)
+    v.world = p0 + e1 * b1 + e2 * b2; v.shift = MIX(q0 - p0, q1 - p1, q2 - p2);
+    float3 l1 = b->pos - a->pos, l2 = d->pos - a->pos; v.local = a->pos + l1 * b1 + l2 * b2; v.dlx = l1 * bx.x + l2 * bx.y; v.dly = l1 * by.x + l2 * by.y;
+    float2 u1 = b->uv - a->uv, u2 = d->uv - a->uv; v.uv = a->uv + u1 * b1 + u2 * b2; v.dux = u1 * bx.x + u2 * bx.y; v.duy = u1 * by.x + u2 * by.y;
+    v.front = nd < 0; v.geo = g / sqrt(gg) * (v.front ? 1 : -1);
+    v.color = MIX(unpack_u8(a->color), unpack_u8(b->color), unpack_u8(d->color));
+    if (f->debug == 7) { uint h = (c.y * 2654435761u) ^ (c.x * 40503u); h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; v.color = float4(unpack_u8(h).rgb, 0); }
+    v.rest = MIX(unpack_n(a->normal), unpack_n(b->normal), unpack_n(d->normal)); v.rest_t = MIX(unpack_n(a->tangent & ~1u), unpack_n(b->tangent & ~1u), unpack_n(d->tangent & ~1u));
+    float3 nn = v.rest, tg = v.rest_t; uint hand = a->tangent & 1;
+    if (i->skinned != nullptr) { SkinnedVertex* s = i->skinned; nn = MIX(unpack_n(s[vi.x].normal), unpack_n(s[vi.y].normal), unpack_n(s[vi.z].normal)); tg = MIX(unpack_n(s[vi.x].tangent & ~1u), unpack_n(s[vi.y].tangent & ~1u), unpack_n(s[vi.z].tangent & ~1u)); hand = s[vi.x].tangent & 1; }
+    v.normal = xform_n(i->m0, i->m1, i->m2, nn); v.tangent = float4(normalize(float3(dot(i->m0.xyz, tg), dot(i->m1.xyz, tg), dot(i->m2.xyz, tg))), hand != 0 ? -1 : 1);
+    GOut o = shade(v);
+    // Speicherbilder kennen kein sRGB: hier von Hand
+    float3 al = o.albedo.rgb; al = select(al <= .0031308, al * 12.92, 1.055 * pow(max(al, 1e-5), 1 / 2.4) - .055);
+    RW[pc.dst[0]][id.xy] = float4(al, o.albedo.a); RW[pc.dst[1]][id.xy] = o.normal; RW[pc.dst[2]][id.xy] = o.material; RW[pc.dst[3]][id.xy] = float4(o.motion, 0, 0); RW[pc.dst[4]][id.xy] = o.emissive;
 }
 

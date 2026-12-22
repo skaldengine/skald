@@ -12,11 +12,41 @@ def szene():
         x0 = float(fluss_x(z)); xs = x0+seite*np.arange(4, 30, .1); x = xs[np.argmax(abstand(xs, np.full_like(xs, z))[0] > tief)]
         ding(model, (x, float(spiegel(z))+y, z), (270 if seite < 0 else 90)+dreh, scale, tags='["fels"]', **k)
     FELS = 'tags = ["fels"]'
-    # ---------------- Wände: unten die großen Stücke, darüber versetzt die zweite Reihe
-    wand('namaqualand_cliff_02', -1, -12, 1.75, tief=2.5, dreh=8); wand('coastal_cliff_02', -1, 22, 1.25, tief=2.8, dreh=-6); wand('namaqualand_cliff_02', -1, 58, 2.0, tief=2.5, dreh=4)
+    # ---------------- Wände: Schicht um Schicht Klippenscans, jede folgt der Höhenlinie des Geländes und tritt etwas zurück
+    from skimage.measure import find_contours
+    K = {}
+    for m, dreh in [(f'wand{i}', 0) for i in range(11)]+[('wand12', 35)]:
+        P = lade(m)[0][::23]; w = np.radians(dreh); c, s = np.cos(w), np.sin(w); X = P[:, 0]*c+P[:, 2]*s; Z = -P[:, 0]*s+P[:, 2]*c; K[m] = dict(P=P, dreh=dreh, b=np.ptp(np.percentile(X, (4, 96))), h=np.percentile(P[:, 1], 94), mx=np.median(X), vorn=np.percentile(Z, 12))
+    q = np.random.default_rng(5); GX = np.arange(-52, 52.1, .5); GZ = np.arange(-72, 122.1, .5); gx, gz = np.meshgrid(GX, GZ, indexing='ij'); GY = gaussian_filter(felder(gx, gz)[0], 5)
+    anzahl = 0; vorige = None
+    for unten, hoch in ((-2.6, 10.5), (6.0, 9.5), (13.2, 8.5), (19.8, 8.)):
+        for L in find_contours(GY, unten+hoch*.42):
+            L = np.stack([np.interp(L[:, 0], np.arange(len(GX)), GX), np.interp(L[:, 1], np.arange(len(GZ)), GZ)], 1); bogen = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]
+            if bogen[-1] < 40: continue
+            s = q.uniform(0, 5)
+            while s < bogen[-1]:
+                m = q.choice(list(K), p=np.array([.10]*6+[.10]*3+[.05, .04, .01])); 
+                if m == vorige: continue
+                vorige = m; k = K[m]; gr = hoch/k['h']*q.uniform(.92, 1.22); b = k['b']*gr; t = min(s+b/2, bogen[-1]); x, z = (np.interp(t, bogen, L[:, a]) for a in (0, 1)); A, B = (np.array([np.interp(np.clip(t+d, 0, bogen[-1]), bogen, L[:, a]) for a in (0, 1)]) for d in (-b*.36, b*.36)); r_ = B-A; r_ /= max(np.linalg.norm(r_), 1e-6)
+                nn = np.array([r_[1], -r_[0]]); tief = lambda u: np.interp(x+nn[0]*u, GX, GY[:, int(np.clip((z+nn[1]*u+72)*2, 0, len(GZ)-1))])
+                if tief(3.) > tief(-3.): nn = -nn
+                s += b*q.uniform(.66, .80)
+                # vor den Wasserfällen und unter dem Standbild bleibt die Wand frei
+                if any(abs(x-w['x']) < w['b']*.5+b*.42 and z < w['z']+9 and z > w['z']-22 for w in FAELLE) or z > 119 or z < -70: continue
+                yaw = np.degrees(np.arctan2(-nn[0], -nn[1]))+q.uniform(-7, 7); p = np.array([x, z])+nn*(k['vorn']*gr+q.uniform(.4, 1.3)); y = unten+q.uniform(-.7, .5)
+                # Der Weg bleibt begehbar: zur Not weiter in die Wand
+                w = np.radians(yaw+k['dreh']); V = k['P']*gr; vx, vz = V[:, 0]*np.cos(w)+V[:, 2]*np.sin(w), -V[:, 0]*np.sin(w)+V[:, 2]*np.cos(w)
+                for _ in range(24):
+                    X, Z = p[0]+vx, p[1]+vz; stoert = (np.abs(X-pfad_x(Z)) < 2.0) & (Z > -25) & (V[:, 1]+y < boden_y([p[0]+nn[0]*4], [p[1]+nn[1]*4])[0]+3.4)
+                    if stoert.sum() < 6: break
+                    p -= nn*.3
+                ding(m, (p[0], y, p[1]), yaw+k['dreh'], gr, q.uniform(-5, 1), q.uniform(-4, 4), tags='["fels"]'); anzahl += 1
+    print('Wandstücke', anzahl)
+    # Einzelne große Vorsprünge brechen die Schichten auf
+    wand('namaqualand_cliff_02', -1, -12, 1.75, tief=2.5, dreh=8); wand('namaqualand_cliff_02', -1, 58, 2.0, tief=2.5, dreh=4)
     wand('mountainside', -1, 4, 1.35, y=-2, tief=4.5, dreh=-10); wand('namaqualand_cliff_01', -1, 39, 2.6, tief=2.2, dreh=12); wand('rock_face_01', -1, -24, 3.2, y=-1.5, tief=1.5, dreh=20)
-    wand('coastal_cliff_02', 1, -4, 1.3, tief=2.8, dreh=5); wand('namaqualand_cliff_02', 1, 34, 1.9, tief=2.2, dreh=-8); wand('mountainside', 1, 15, 1.5, y=-2, tief=4.5, dreh=8); wand('namaqualand_cliff_01', 1, 55, 2.8, tief=2., dreh=-5); wand('rock_face_01', 1, -22, 3.4, y=-1.5, tief=1.6, dreh=-24)
-    for m, s, z, k, y in (('coastal_cliff_02', -1, -8, 1.3, 11), ('namaqualand_cliff_02', -1, 32, 2.0, 11), ('mountainside', -1, 56, 1.6, 10), ('namaqualand_cliff_02', 1, 2, 2.1, 11.5), ('coastal_cliff_02', 1, 44, 1.3, 11.5)): wand(m, s, z, k, y=y, tief=9.5, dreh=r.uniform(-7, 7))
+    wand('namaqualand_cliff_02', 1, 34, 1.9, tief=2.2, dreh=-8); wand('mountainside', 1, 15, 1.5, y=-2, tief=4.5, dreh=8); wand('namaqualand_cliff_01', 1, 55, 2.8, tief=2., dreh=-5); wand('rock_face_01', 1, -22, 3.4, y=-1.5, tief=1.6, dreh=-24)
+    for m, s, z, k, y in (('namaqualand_cliff_02', -1, 32, 2.0, 11), ('mountainside', -1, 56, 1.6, 10), ('namaqualand_cliff_02', 1, 2, 2.1, 11.5)): wand(m, s, z, k, y=y, tief=9.5, dreh=r.uniform(-7, 7))
     # Rückwand des Kessels
     for m, a, d, k, y in (('mountainside', -90, 1.5, 1.7, -2.5), ('namaqualand_cliff_01', -128, 2., 3.4, -2), ('mountainside', -38, 3.5, 1.9, -3), ('coastal_cliff_02', -90, 8., 1.1, 13), ('namaqualand_cliff_02', 200, 3., 1.7, -2), ('namaqualand_cliff_02', -12, 3., 1.6, -2), ('rock_face_02', -112, 2.5, 5., 6)):
         w = np.radians(a); R = POOL[2]+d; x, z = POOL[0]+R*np.cos(w), POOL[1]+R*np.sin(w)/1.12; ding(m, (x, y, z), 90-a, k, tags='["fels"]')

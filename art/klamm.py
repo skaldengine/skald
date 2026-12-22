@@ -1,6 +1,6 @@
 """Die Klamm: Gelände, Steinpfad, Karstgipfel und die Szene selbst. Felsen und Pflanzen kommen aus scripts/klamm.py.
 -> games/klamm/models/{klamm,pfad,gipfel}.skraw, games/klamm/klamm.hgt, games/klamm/scenes/klamm.toml
-python art/klamm.py [hoehen] [terrain] [pfad] [gipfel] [wiese] [klang] [szene]"""
+python art/klamm.py [hoehen] [terrain] [pfad] [module] [gipfel] [wiese] [klang] [szene]"""
 import numpy as np, os, sys, struct
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from skraw import Part, write
@@ -108,6 +108,28 @@ def wiese():
     for i in range(3): fleck(f'wiese{i}', 34, g1+g1+g2+kr[:3], .62, (1.1, 1.9))
     for i in range(2): fleck(f'hoch{i}', 30, g2+[f'grass_medium_01_{a}' for a in ('tall_a', 'tall_b', 'tall_c', 'mid_a')], .55, (1.6, 2.7))
     for i in range(2): fleck(f'kraut{i}', 30, kr+g1[3:5]+['grass_medium_01_tiny_a', 'grass_medium_01_tiny_b'], .55, (1.1, 2.0))
+MODULE = [('coastal_cliff_04', 6), ('coastal_cliff_02', 3), ('namaqualand_cliff_02', 1), ('mountainside', 1), ('namaqualand_cliff_01', 1), ('rock_face_01', 1)]
+def module():
+    """Die langen Klippenscans in Stücke zerlegen, aus denen klamm_szene.py die Wände schichtet. Die Ränder verschwinden im Nachbarn"""
+    n = 0
+    for name, k in MODULE:
+        P, N, U, C, T, M, mats = lade(name); x = P[T].mean(1)[:, 0]; g = np.linspace(P[:, 0].min(), P[:, 0].max(), k+1)
+        for a, b in zip(g[:-1], g[1:]):
+            t = T[(x >= a-.6) & (x < b+.6)]; v, i = np.unique(t, return_inverse=True); i = i.reshape(-1, 3); p = P[v]-np.array([(a+b)/2, P[v][:, 1].min(), 0], 'f4')
+            write(SPIEL+f'models/wand{n}.skraw', [Part(mats[0], p, N[v], i, U[v], C[v]), flanke(p, i, n)]); print(f'wand{n}', name, len(i), np.ptp(p, 0).round(1), flush=True); n += 1
+def flanke(P, T, saat):
+    """Die Scans sind offene Schalen. Vom Rand aus wächst eine unregelmäßige Felsflanke nach hinten, damit von der Seite keine Kante zu sehen ist"""
+    _, w = np.unique(np.round(P*500).astype('i8'), axis=0, return_inverse=True); w = w.ravel(); erst = np.zeros(w.max()+1, int); erst[w] = np.arange(len(P)); t = w[T]; t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 2] != t[:, 0])]
+    E = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]); q = np.sort(E, 1); _, i, z = np.unique(q, axis=0, return_index=True, return_counts=True); E = E[i[z == 1]]
+    # nur lange Ränder, keine kleinen Löcher
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    m = len(erst); _, g = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), (m, m)), False); lang = np.bincount(g[E[:, 0]], np.linalg.norm(P[erst[E[:, 0]]]-P[erst[E[:, 1]]], axis=1), len(g)); E = E[lang[g[E[:, 0]]] > np.ptp(P[:, 0])*.8]
+    v, e = np.unique(E, return_inverse=True); e = e.reshape(-1, 2); R = P[erst[v]].astype(float); mitte = np.array([(P[:, 0].min()+P[:, 0].max())/2, np.ptp(P[:, 1])*.5]); gr = np.ptp(P[:, 1]); X = [R]; hin = mitte-R[:, :2]; hin /= np.maximum(np.linalg.norm(hin, axis=1, keepdims=True), 1e-3); tiefen = np.r_[np.linspace(.012, .16, 9), np.linspace(.19, .75, 14)]*gr
+    for d in tiefen:
+        a = R+0; wild = lambda f, o: fbm(R[:, 0]*f+R[:, 1]*f*.7+saat*7, (R[:, 1]+R[:, 2])*f*.6+d*f+o, 5); ein = min(d, gr*.35)*(.28+.9*wild(.45/gr*8.7, 3))-gr*.05*ss(0, .06*gr, d)*(1+1.6*wild(1.6/gr*8.7, 9)); a[:, 2] = np.maximum(R[:, 2], P[:, 2].min()*.2)*0+R[:, 2]+d*(1+.35*wild(.8, 5)); a[:, :2] += hin*ein[:, None]; X.append(a)
+    n = len(v); T2 = np.concatenate([np.concatenate([np.stack([e[:, 1]+k*n, e[:, 0]+k*n, e[:, 0]+(k+1)*n], 1), np.stack([e[:, 1]+k*n, e[:, 0]+(k+1)*n, e[:, 1]+(k+1)*n], 1)]) for k in range(len(tiefen))]); X = np.vstack(X); fn = np.cross(X[T2[:, 1]]-X[T2[:, 0]], X[T2[:, 2]]-X[T2[:, 0]]); N = np.zeros_like(X)
+    for a in range(3): np.add.at(N, T2[:, a], fn)
+    N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9); k = np.repeat(np.r_[0, tiefen]/gr, n); C = np.stack([np.clip(1-.8*k, .5, 1), 0*k, np.full(len(k), .5), 0*k], 1); return Part('flanke', X.astype('f4'), N.astype('f4'), T2, None, C)
 def gipfel():
     """Karstnadeln im Dunst hinter der Klamm"""
     r = np.random.default_rng(11); R = 100*np.exp(np.linspace(0, np.log(16), 520)); th = np.linspace(0, 2*np.pi, 2400, endpoint=False); RR, T = np.meshgrid(R, th, indexing='ij'); X, Z = RR*np.cos(T), RR*np.sin(T)
@@ -138,7 +160,7 @@ def klang():
     for name, spur in (('bach', lambda: rausch(n, lambda f: f**-.35*np.exp(-(np.log(f/900)/1.1)**2))*.32*huelle(n, 40, .5)+tropfen(n, 5200, 380, 2600, .02, .07)*.55), ('fall', lambda: rausch(n, lambda f: f**-.55*(f > 45)*np.exp(-(f/7500)**2))*.75*huelle(n, 60, .25)+rausch(n, lambda f: np.exp(-(np.log(f/3200)/.8)**2))*.22*huelle(n, 220, .6))):
         y = np.stack([spur(), spur()], 1); y = .8*y/np.abs(y).max(); wavfile.write(SPIEL+f'sounds/{name}.wav', sr, (y*32767).astype('<i2'))
 if __name__ == '__main__':
-    A = sys.argv[1:] or ['hoehen', 'boden', 'pfad', 'gipfel', 'wiese', 'klang', 'szene']
+    A = sys.argv[1:] or ['hoehen', 'boden', 'pfad', 'module', 'gipfel', 'wiese', 'klang', 'szene']
     if 'szene' in A:
         A.remove('szene'); import klamm_szene; klamm_szene.szene()
     for a in A: globals()[a]()

@@ -131,6 +131,9 @@ impl Instance {
 }
 pub const I_TERRAIN: u32 = 1;
 pub const I_WIND: u32 = 4;
+/// Hat Material, das der Fragment-Shader ausschneidet / alles daran kann Löcher bekommen. Setzt der Renderer selbst
+const I_CUT: u32 = 8;
+const I_HOLES: u32 = 16;
 
 /// Alles, was ein Bild braucht. Das Spiel füllt es jeden Frame neu.
 #[derive(Default)]
@@ -186,6 +189,8 @@ struct Targets {
     res: [u32; 2],
     out: [u32; 2],
     depth: [Image; 2],
+    /// Je Pixel das vorderste Dreieck: Platz in der Clusterliste und Nummer darin
+    vis: Image,
     albedo: Image,
     normal: [Image; 2],
     material: Image,
@@ -258,7 +263,7 @@ const RINGS: u32 = 512;
 const RING_SIZE: f32 = 40.0;
 
 macro_rules! pipes { ($($n:ident),*) => { #[derive(Clone, Copy)] struct Pipes { $($n: Pipe),* } } }
-pipes!(reset, cull_inst, cull_clust, cull_again, geo, hzb, skin, lighting, temporal, atrous, sky, fog_light, fog_sum, composite, flakes, parts, trails, taa, down, up, meter, dof, post, ui, spectrum, fft, ripples, water, water_shade, ground, advect, divergence, relax, project, spray_step, spray);
+pipes!(reset, cull_inst, cull_clust, cull_again, geo, geo_cut, resolve, hzb, skin, lighting, temporal, atrous, sky, fog_light, fog_sum, composite, flakes, parts, trails, taa, down, up, meter, dof, post, ui, spectrum, fft, ripples, water, water_shade, ground, advect, divergence, relax, project, spray_step, spray);
 
 /// Platz und Aufwand einer Figur in diesem Bild
 struct Skin {
@@ -340,6 +345,9 @@ struct GeoPush {
     hzb_size: [u32; 2],
     phase: u32,
     work_count: u32,
+    vis: u32,
+    size: [u32; 2],
+    dst: [u32; 5],
 }
 /// Rahmenadresse plus bis zu 26 Nummern: passt für fast alle Rechenschritte.
 #[repr(C)]
@@ -447,7 +455,9 @@ impl Renderer {
             cull_inst: pl.compute("geometry.slang", "cull_instances"),
             cull_clust: pl.compute("geometry.slang", "cull_clusters"),
             cull_again: pl.compute("geometry.slang", "cull_again"),
-            geo: pl.add(gfx("geometry", "geometry.slang", vec![("ms", S::MESH_EXT), ("fs", S::FRAGMENT)], GFMT.to_vec(), Blend::Off, Some(D32), vk::CullModeFlags::NONE)),
+            geo: pl.add(gfx("geometry", "geometry.slang", vec![("ms", S::MESH_EXT), ("fs", S::FRAGMENT)], vec![vk::Format::R32_UINT], Blend::Off, Some(D32), vk::CullModeFlags::NONE)),
+            geo_cut: pl.add(gfx("geometry cut", "geometry.slang", vec![("ms_cut", S::MESH_EXT), ("fs_cut", S::FRAGMENT)], vec![vk::Format::R32_UINT], Blend::Off, Some(D32), vk::CullModeFlags::NONE)),
+            resolve: pl.compute("geometry.slang", "resolve"),
             hzb: pl.compute("hzb.slang", "hzb"),
             skin: pl.compute("skin.slang", "skin"),
             lighting: pl.compute("rt.slang", "lighting"),
@@ -548,7 +558,7 @@ impl Renderer {
         if let Some(t) = self.t.take() {
             let [d0, d1] = t.depth;
             let [n0, n1] = t.normal;
-            let mut all = vec![d0, d1, n0, n1, t.albedo, t.material, t.motion, t.emissive, t.hzb];
+            let mut all = vec![d0, d1, n0, n1, t.vis, t.albedo, t.material, t.motion, t.emissive, t.hzb];
             all.extend(t.noisy);
             all.extend(t.work.into_iter().flatten());
             all.extend(t.hist.into_iter().flatten());
@@ -567,7 +577,7 @@ impl Renderer {
         }
         let g = &self.gpu;
         let [w, h] = res;
-        let col = |n: &str, i: usize| g.image(&if i == 3 { ImageDesc::d2(n, GFMT[i], w, h).color().storage() } else { ImageDesc::d2(n, GFMT[i], w, h).color() });
+        let col = |n: &str, i: usize| g.image(&if i == 3 { ImageDesc::d2(n, GFMT[i], w, h).color().storage() } else { ImageDesc::d2(n, GFMT[i], w, h).storage() });
         let sto = |n: &str, f| g.image(&ImageDesc::d2(n, f, w, h).storage());
         let trio = |n: &str| -> Result<[Image; 3]> { Ok([sto(n, F16)?, sto(n, F16)?, sto(n, vk::Format::R16G16_SFLOAT)?]) };
         let pw = |v: u32| if v.is_power_of_two() { v } else { v.next_power_of_two() / 2 };
@@ -594,6 +604,7 @@ impl Renderer {
             res,
             out,
             depth: [g.image(&ImageDesc::d2("depth", D32, w, h).depth())?, g.image(&ImageDesc::d2("depth", D32, w, h).depth())?],
+            vis: g.image(&ImageDesc::d2("visibility", vk::Format::R32_UINT, w, h).color())?,
             albedo: col("albedo", 0)?,
             normal: [col("normal", 1)?, col("normal", 1)?],
             material: col("material", 2)?,
@@ -780,7 +791,12 @@ impl Renderer {
                 p: rows(&i.prev),
                 skinned: i.skinned.map_or(0, |s| pool + skins[&s].at),
                 mesh: i.mesh,
-                flags: i.flags,
+                flags: {
+                    let m = &self.res.meshes[i.mesh as usize];
+                    // Zwischen Kamera und Spielfigur wird Störendes aufgelöst
+                    let near = || i.skinned.is_none() && i.flags & I_TERRAIN == 0 && i.xform.transform_point3(Vec3::from_slice(&m.gpu.sphere[..3])).distance(c.pos) - m.gpu.sphere[3] * i.xform.x_axis.truncate().length() < c.see_through.max(6.0);
+                    i.flags | if i.dissolve > 0.0 || c.see_through > 0.0 && near() { I_HOLES } else { 0 } | if m.cut || i.paint.is_some() { I_CUT } else { 0 }
+                },
                 scale: i.origin.map_or_else(|| i.xform.x_axis.truncate().length().max(i.xform.y_axis.truncate().length()).max(i.xform.z_axis.truncate().length()), |o| o.1),
                 snow: i.snow,
                 glow: i.glow,
@@ -1003,10 +1019,15 @@ impl Renderer {
         }
         let works = work.len() as u32;
         let work = if work.is_empty() { 0 } else { cmd.data(&work) };
-        let gp = |phase| GeoPush { work, work_count: works, f, l: self.lists.addr, chunks: self.chunks.addr, visible: self.visible.addr, retry: self.retry.addr, hzb: hz.tex, hzb_mips: hz.mips, hzb_size: [hz.w(), hz.h()], phase };
-        let gbuf = |clear: bool| {
-            let z = clear.then_some([0.0; 4]);
-            [&t.albedo, &t.normal[cur], &t.material, &t.motion, &t.emissive].map(|img| Attach { img, clear: z })
+        let gp = |phase| GeoPush { work, work_count: works, f, l: self.lists.addr, chunks: self.chunks.addr, visible: self.visible.addr, retry: self.retry.addr, hzb: hz.tex, hzb_mips: hz.mips, hzb_size: [hz.w(), hz.h()], phase, vis: t.vis.tex, size: [w, h], dst: [t.albedo.rw[0], t.normal[cur].rw[0], t.material.rw[0], t.motion.rw[0], t.emissive.rw[0]] };
+        let draw = |cmd: &Cmd, again: bool| {
+            let clear = (!again).then_some([0.0; 4]);
+            cmd.render(&[Attach { img: &t.vis, clear }], Some(Attach { img: &t.depth[cur], clear }), |c| {
+                c.bind(pl.get(p.geo), &gp(again as u32));
+                c.mesh_tasks_indirect(&self.lists, if again { 36 } else { 24 });
+                c.bind(pl.get(p.geo_cut), &gp(2 | again as u32));
+                c.mesh_tasks_indirect(&self.lists, if again { 100 } else { 88 });
+            });
         };
         cmd.scope("select", |cmd| {
             cmd.sampled(&[hz]);
@@ -1017,23 +1038,19 @@ impl Renderer {
             cmd.dispatch_indirect(pl.get(p.cull_clust), &gp(0), &self.lists, 0);
             cmd.barrier();
         });
-        cmd.scope("geometry", |cmd| {
-            cmd.render(&gbuf(true), Some(Attach { img: &t.depth[cur], clear: Some([0.0; 4]) }), |c| {
-                c.bind(pl.get(p.geo), &gp(0));
-                c.mesh_tasks_indirect(&self.lists, 24);
-            });
-        });
+        cmd.scope("geometry", |cmd| draw(cmd, false));
         cmd.scope("recheck", |cmd| {
             pyramid(cmd, pl.get(p.hzb), &t.depth[cur], hz);
             cmd.sampled(&[hz]);
             cmd.dispatch_indirect(pl.get(p.cull_again), &gp(1), &self.lists, 12);
             cmd.barrier();
-            cmd.render(&gbuf(false), Some(Attach { img: &t.depth[cur], clear: None }), |c| {
-                c.bind(pl.get(p.geo), &gp(1));
-                c.mesh_tasks_indirect(&self.lists, 36);
-            });
+            draw(cmd, true);
             pyramid(cmd, pl.get(p.hzb), &t.depth[cur], hz);
             cmd.copy_buffer(&self.lists, 0, &self.stats[fi], 0, 128);
+        });
+        cmd.scope("materials", |cmd| {
+            cmd.sampled(&[&t.vis]).storage(&[&t.albedo, &t.normal[cur], &t.material, &t.motion, &t.emissive]);
+            cmd.dispatch_px(pl.get(p.resolve), &gp(0), w, h);
         });
 
         // ---- Licht
