@@ -1,0 +1,116 @@
+//! Rohnetze aus Blender oder dem Import (`.skraw`) lesen und prüfen. Das Schreiben steht in `make`.
+use super::{Bone, Skin, Vertex, pack_normal, pack_tangent};
+use anyhow::{Context, Result, ensure};
+use glam::Vec3;
+use serde::Deserialize;
+use std::{io::Read, path::Path};
+
+#[derive(Deserialize)]
+struct RawHead {
+    verts: usize,
+    tris: usize,
+    materials: Vec<String>,
+    #[serde(default)]
+    bones: Vec<Bone>,
+    #[serde(default)]
+    skinned: bool,
+    #[serde(default)]
+    tangents: bool,
+}
+
+/// Unverarbeitetes, indiziertes Netz.
+#[derive(Default, Clone)]
+pub struct RawMesh {
+    pub vertices: Vec<Vertex>,
+    pub skin: Vec<Skin>,
+    pub indices: Vec<u32>,
+    pub tri_material: Vec<u32>,
+    pub materials: Vec<String>,
+    pub bones: Vec<Bone>,
+    /// Tangenten stehen schon fest (Import), sonst entstehen sie aus den UV
+    pub tangents: bool,
+}
+
+/// Liest die Datenfelder nacheinander und merkt sich, wo es weitergeht
+struct Fields<'a> {
+    bytes: &'a [u8],
+    at: usize,
+    path: &'a Path,
+}
+impl<'a> Fields<'a> {
+    fn bytes(&mut self, n: usize) -> Result<&'a [u8]> {
+        ensure!(self.at + n <= self.bytes.len(), "{}: the file is incomplete", self.path.display());
+        self.at += n;
+        Ok(&self.bytes[self.at - n..self.at])
+    }
+    /// Vier Bytes je Eintrag
+    fn quads(&mut self, n: usize) -> Result<Vec<[u8; 4]>> {
+        Ok(self.bytes(n * 4)?.chunks_exact(4).map(|c| c.try_into().unwrap()).collect())
+    }
+    fn uints(&mut self, n: usize) -> Result<Vec<u32>> {
+        Ok(self.quads(n)?.into_iter().map(u32::from_le_bytes).collect())
+    }
+    /// `N` Kommazahlen je Eintrag
+    fn floats<const N: usize>(&mut self, n: usize) -> Result<Vec<[f32; N]>> {
+        let b = self.bytes(n * N * 4)?;
+        let one = |c: &[u8]| std::array::from_fn(|k| f32::from_le_bytes(c[k * 4..k * 4 + 4].try_into().unwrap()));
+        Ok(b.chunks_exact(N * 4).map(one).collect())
+    }
+}
+
+impl RawMesh {
+    /// Datei aus `art/export.py`: "SKRW", Länge, JSON-Kopf, dann die Datenfelder.
+    pub fn load(path: &Path) -> Result<Self> {
+        let b = std::fs::read(path).with_context(|| format!("{} is missing", path.display()))?;
+        ensure!(b.len() > 8 && &b[..4] == b"SKRW", "{}: not a .skraw file", path.display());
+        let n = u32::from_le_bytes(b[4..8].try_into()?) as usize;
+        let h: RawHead = serde_json::from_slice(
+            b.get(8..8 + n).with_context(|| format!("{}: the file is incomplete", path.display()))?,
+        )
+        .with_context(|| format!("{}: the header cannot be read", path.display()))?;
+        let mut f = Fields { bytes: &b, at: 8 + n, path };
+        let pos = f.floats::<3>(h.verts)?;
+        let nrm = f.floats::<3>(h.verts)?;
+        let uv = f.floats::<2>(h.verts)?;
+        let color = f.quads(h.verts)?;
+        let skin = if h.skinned {
+            let (joints, weights) = (f.quads(h.verts)?, f.quads(h.verts)?);
+            joints.into_iter().zip(weights).map(|(joints, weights)| Skin { joints, weights }).collect()
+        } else {
+            vec![]
+        };
+        let indices = f.uints(h.tris * 3)?;
+        let tri_material = f.uints(h.tris)?;
+        check(path, &h, &pos, &indices, &tri_material)?;
+        let mut vertices: Vec<Vertex> = (0..h.verts)
+            .map(|i| Vertex { pos: pos[i], normal: pack_normal(nrm[i].into()), tangent: 0, uv: uv[i], color: color[i] })
+            .collect();
+        if h.tangents {
+            let t = f.floats::<4>(h.verts)?;
+            vertices.iter_mut().zip(t).for_each(|(v, t)| v.tangent = pack_tangent(Vec3::new(t[0], t[1], t[2]), t[3]));
+        }
+        Ok(Self { vertices, skin, indices, tri_material, materials: h.materials, bones: h.bones, tangents: h.tangents })
+    }
+
+    /// Materialnamen aus dem Kopf der Datei, ohne sie ganz zu lesen
+    pub fn materials(path: &Path) -> Result<Vec<String>> {
+        let mut f = std::fs::File::open(path)?;
+        let mut n = [0; 8];
+        f.read_exact(&mut n)?;
+        let mut h = vec![0; u32::from_le_bytes(n[4..].try_into()?) as usize];
+        f.read_exact(&mut h)?;
+        Ok(serde_json::from_slice::<RawHead>(&h)?.materials)
+    }
+}
+
+/// Zahlen, Verweise und Materialien müssen gültig sein, sonst stürzt erst das Aufbereiten ab
+fn check(path: &Path, h: &RawHead, pos: &[[f32; 3]], indices: &[u32], tri_material: &[u32]) -> Result<()> {
+    ensure!(pos.iter().flatten().all(|v| v.is_finite()), "{}: invalid positions (NaN)", path.display());
+    ensure!(indices.iter().all(|i| (*i as usize) < h.verts), "{}: an index points outside the mesh", path.display());
+    ensure!(
+        tri_material.iter().all(|m| (*m as usize) < h.materials.len()),
+        "{}: a triangle has an unknown material",
+        path.display()
+    );
+    Ok(())
+}

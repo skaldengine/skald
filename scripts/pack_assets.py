@@ -4,6 +4,7 @@ The generated demo assets (cache/art) become skald-assets-models.zip and skald-a
 scripts/assets.ps1 and scripts/assets.sh download and unpack them again.
 Finished games in dist/ (skald build) become skald-<name>.zip. A release file may have 2 GB at most, so a
 larger game is split into parts that all unpack into the same folder. SHA256SUMS lists everything."""
+
 import hashlib, sys, zipfile
 from pathlib import Path
 
@@ -52,7 +53,9 @@ if (KLAMM / "models").is_dir():
     while size < half:
         size += big[len(first)].stat().st_size
         first.append(big[len(first)])
-    rest = [f for d in ("models", "sounds", "skies") for f in sorted((KLAMM / d).iterdir()) if f.is_file()] + sorted(KLAMM.glob("*.hgt"))
+    rest = [f for d in ("models", "sounds", "skies") for f in sorted((KLAMM / d).iterdir()) if f.is_file()] + sorted(
+        KLAMM.glob("*.hgt")
+    )
     for n, part in (("models", rest), ("textures-1", first), ("textures-2", big[len(first) :])):
         pack(f"assets-klamm-{n}", part, KLAMM, "games/klamm/")
 for g in sorted((ROOT / "dist").glob("*/skald.pack")):

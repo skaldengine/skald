@@ -2,6 +2,7 @@
 
 python scripts/check_size.py [ordner …]   Antwortet mit den Verstößen und endet dann mit 1.
 """
+
 import subprocess
 import sys
 from pathlib import Path
@@ -12,8 +13,14 @@ KINDS = {".rs", ".slang", ".luau", ".py", ".sh", ".ps1"}
 
 def main():
     root = Path(__file__).resolve().parent.parent
-    names = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", *sys.argv[1:]], cwd=root, check=True,
-                           capture_output=True, text=True, encoding="utf-8").stdout.splitlines()
+    names = subprocess.run(
+        ["git", "ls-files", "-co", "--exclude-standard", *sys.argv[1:]],
+        cwd=root,
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    ).stdout.splitlines()
     bad = 0
     for name in names:
         path = root / name
