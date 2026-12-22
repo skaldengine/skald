@@ -1125,6 +1125,8 @@ impl Renderer {
                 }
                 let all: Vec<&Image> = lake.maps.iter().flatten().collect();
                 cmd.sampled(&all);
+            });
+            cmd.scope("river", |cmd| {
                 // Wellenringe: Feld wandert in ganzen Zellen mit der Kamera
                 let cell = RING_SIZE / RINGS as f32;
                 let look = c.pos + (c.target - c.pos).normalize_or(Vec3::NEG_Z) * RING_SIZE * 0.35;

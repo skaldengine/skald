@@ -16,7 +16,7 @@ use std::{
 const MAX_V: usize = 64;
 const MAX_T: usize = 124;
 /// Bei Formatänderung erhöhen, dann wird alles neu verarbeitet.
-pub const MESH_VERSION: u32 = 24;
+pub const MESH_VERSION: u32 = 30;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, Default, PartialEq, Debug)]
@@ -338,6 +338,7 @@ impl RawMesh {
         let mut out = Mesh { vertices: self.vertices.clone(), skin: std::mem::take(&mut self.skin), ..Default::default() };
         // Halme hängen neue Ecken an, deshalb kommen sie nach allen geschlossenen Flächen.
         let mut loose = vec![];
+        let leafy = self.materials.iter().any(|m| cut.contains(m)) && out.skin.is_empty();
         for m in 0..self.materials.len() as u32 {
             let idx: Vec<u32> = self.indices.chunks_exact(3).zip(&self.tri_material).filter(|(_, k)| **k == m).flat_map(|(t, _)| t.iter().copied()).collect();
             if idx.is_empty() {
@@ -346,7 +347,19 @@ impl RawMesh {
             if let Some(parts) = tufts(&idx, &pos_id) {
                 loose.push((parts, m));
             } else {
+                // Eine Normale zählt als Fehler in Metern. An einem Zweig darf sie nicht so viel wiegen wie an einer Felswand
+                let thin = if out.skin.is_empty() { (part_size(&idx, &self.vertices, &pos_id) * 0.1 / 0.35).clamp(0.06, 1.0) } else { 1.0 };
+                let weight = std::array::from_fn::<f32, 7, _>(|k| if k < 5 { weight[k] * thin } else { weight[k] });
+                let first = out.clusters.len();
                 hierarchy(&idx, m, &adapter, &attrs, &weight, &pos_id, &fixed, &mut out)?;
+                if leafy {
+                    // Zweige stecken im Laub. Was dort fehlt, fällt viel später auf als sein Maß in Metern sagt
+                    let less = if part_size(&idx, &self.vertices, &pos_id) < 1.5 { 0.2 } else { 0.5 };
+                    for c in &mut out.clusters[first..] {
+                        c.lod_error *= less;
+                        c.parent_error = if c.parent_error < f32::MAX { c.parent_error * less } else { f32::MAX };
+                    }
+                }
             }
         }
         // Kleine Felsen und Dinge behalten im Strahlennetz ihre Form, sonst liegt der Schatten auf der eigenen Oberfläche
@@ -459,9 +472,26 @@ fn sort_by_need(out: &mut Mesh, far: usize) -> Vec<(f32, u32)> {
     table
 }
 
+/// Halbmesser der zusammenhängenden Teile, nach Zahl der Dreiecke gemittelt
+fn part_size(idx: &[u32], verts: &[Vertex], pos_id: &[u32]) -> f32 {
+    let (parts, mut sum) = (loose(idx, pos_id), 0.0);
+    for p in &parts {
+        let (lo, hi) = p.iter().map(|i| Vec3::from(verts[*i as usize].pos)).fold((Vec3::MAX, Vec3::MIN), |(l, h), p| (l.min(p), h.max(p)));
+        sum += lo.distance(hi) * 0.5 * p.len() as f32;
+    }
+    sum / idx.len().max(1) as f32
+}
+
 /// Nadeln, Gras und Haare bestehen aus tausenden losen Halmen. Normale Vereinfachung löscht sie
 /// einfach, der Baum wäre in der Ferne kahl. Solche Netze werden in ihre Halme zerlegt.
 fn tufts(idx: &[u32], pos_id: &[u32]) -> Option<Vec<Vec<u32>>> {
+    let parts = loose(idx, pos_id);
+    let small = parts.iter().all(|p| p.len() / 3 <= 60);
+    (parts.len() > 200 && small).then_some(parts)
+}
+
+/// In zusammenhängende Teile zerlegen
+fn loose(idx: &[u32], pos_id: &[u32]) -> Vec<Vec<u32>> {
     fn root(up: &mut [u32], mut i: u32) -> u32 {
         while up[i as usize] != i {
             up[i as usize] = up[up[i as usize] as usize];
@@ -487,8 +517,7 @@ fn tufts(idx: &[u32], pos_id: &[u32]) -> Option<Vec<Vec<u32>>> {
         });
         parts[s].extend_from_slice(t);
     }
-    let small = parts.iter().all(|p| p.len() / 3 <= 60);
-    (parts.len() > 200 && small).then_some(parts)
+    parts
 }
 
 /// Ein Halm als flaches Dreieck: breite Wurzel, spitzes Ende.
@@ -600,7 +629,7 @@ fn card(part: &[u32], verts: &[Vertex], a: Vec3, axis: Vec3, len: f32, wide: Vec
         tip: base + axis * hi.x * len,
         side,
         width: (hi.y - lo.y) * len,
-        err: (flat * 0.6).max(off * len),
+        err: (flat * 0.35).max(off * len * 0.6),
         normal: n.normalize_or(Vec3::Y),
         ends,
         color: ends.map(col),
@@ -697,7 +726,9 @@ fn foliage(parts: Vec<Vec<u32>>, mat: u32, cards: bool, out: &mut Mesh) {
     let mut seed = 0x9e37_79b9u32;
     while level.len() > 1 {
         let mut next = vec![];
-        for g in level.chunks(GROUP) {
+        // Große Blätter füllen allein einen Cluster. Als Karten passen viele zusammen
+        let per = level.iter().map(|p| p.blades.len()).sum::<usize>().div_ceil(level.len());
+        for g in level.chunks(if first { (MAX_V / per).clamp(GROUP, 16) } else { GROUP }) {
             let all: Vec<Blade> = g.iter().flat_map(|p| p.blades.iter().copied()).collect();
             // Die erste Stufe macht nur flach, danach verschmelzen je zwei Nachbarn.
             let made: Vec<Blade> = if first {
@@ -717,7 +748,7 @@ fn foliage(parts: Vec<Vec<u32>>, mat: u32, cards: bool, out: &mut Mesh) {
                             let g = (1.0 + (o.width * o.root.distance(o.tip) / (k.width * len).max(1e-9)).min(1.6)).sqrt();
                             let c = (k.root + k.tip) * 0.5;
                             (m.root, m.tip, m.width) = (c + (k.root - c) * g, c + (k.tip - c) * g, k.width * g);
-                            m.err = a.err.max(b.err).max((m.width * len * g).sqrt() * 0.8);
+                            m.err = a.err.max(b.err).max((m.width * len * g).sqrt() * 0.5);
                             for e in 0..2 {
                                 for c in 0..3 {
                                     m.color[e][c] = (a.color[e][c] + b.color[e][c]) * 0.5;
@@ -835,7 +866,6 @@ struct Node {
 fn hierarchy(idx: &[u32], mat: u32, vd: &VertexDataAdapter, attrs: &[f32], weight: &[f32], pos_id: &[u32], fixed: &[bool], out: &mut Mesh) -> Result<()> {
     let verts = &out.vertices.clone();
     let lost = !out.skin.is_empty();
-    let p = |i: u32| Vec3::from(verts[i as usize].pos);
     let split = |idx: &[u32]| -> Vec<(Vec<u32>, Vec<u8>)> {
         let ms = meshopt::build_meshlets(idx, vd, MAX_V, MAX_T, 0.4);
         ms.iter().map(|m| (m.vertices.to_vec(), m.triangles.to_vec())).collect()
@@ -878,7 +908,8 @@ fn hierarchy(idx: &[u32], mat: u32, vd: &VertexDataAdapter, attrs: &[f32], weigh
         let flat: Vec<u32> = level.iter().flat_map(|n| n.idx.iter().map(|i| pos_id[*i as usize])).collect();
         let counts: Vec<u32> = level.iter().map(|n| n.idx.len() as u32).collect();
         let mut part = vec![0u32; level.len()];
-        let np = meshopt::partition_clusters(&mut part, &flat, &counts, verts.len(), 8);
+        // Lose Teile wie Zweige haben keine gemeinsamen Ecken, sie finden über ihre Lage zusammen
+        let np = meshopt::partition_clusters_with_positions(&mut part, &flat, &counts, vd, 8);
         let mut groups: Vec<Vec<usize>> = vec![vec![]; np];
         for (i, g) in part.iter().enumerate() {
             groups[*g as usize].push(i);
@@ -906,19 +937,18 @@ fn hierarchy(idx: &[u32], mat: u32, vd: &VertexDataAdapter, attrs: &[f32], weigh
                 let merged: Vec<u32> = ms.iter().flat_map(|m| level[*m].idx.iter().copied()).collect();
                 let target = merged.len() / 3 / 2 * 3;
                 let mut err = 0.0;
-                let r = meshopt::simplify_with_attributes_and_locks(
-                    &merged,
-                    vd,
-                    attrs,
-                    weight,
-                    weight.len() * 4,
-                    &locks,
-                    target,
-                    f32::MAX,
-                    SimplifyOptions::Sparse | SimplifyOptions::ErrorAbsolute,
-                    Some(&mut err),
-                );
-                if r.is_empty() || r.len() as f32 > merged.len() as f32 * 0.85 {
+                let base = SimplifyOptions::Sparse | SimplifyOptions::ErrorAbsolute;
+                let mut less = |how| meshopt::simplify_with_attributes_and_locks(&merged, vd, attrs, weight, weight.len() * 4, &locks, target, f32::MAX, how, Some(&mut err));
+                let enough = |r: &[u32]| !r.is_empty() && r.len() as f32 <= merged.len() as f32 * 0.85;
+                // Was kleiner ist als der Fehler, darf in der Ferne ganz verschwinden
+                let mut r = less(if lost { base } else { base | SimplifyOptions::Prune });
+                if !enough(&r) && !lost {
+                    // Zu viele Texturnähte: darüber hinweg vereinfachen. Der Fehler zählt dafür mehr, so kommt es erst weit weg vor
+                    r = less(base | SimplifyOptions::Prune | SimplifyOptions::Permissive);
+                    let size = lod[&level[ms[0]].slot].0[3];
+                    err = err.max(size * 0.012);
+                }
+                if !enough(&r) {
                     return None;
                 }
                 // Hülle und Fehler wachsen nach oben immer an, so ist der Schnitt eindeutig.
@@ -932,9 +962,15 @@ fn hierarchy(idx: &[u32], mat: u32, vd: &VertexDataAdapter, attrs: &[f32], weigh
                 Some((split(&r), [c.x, c.y, c.z, rad], e * 1.0001 + 1e-7))
             })
             .collect();
+        let size = |l: &[Node]| l.iter().map(|n| n.idx.len()).sum::<usize>();
+        let before = size(&level);
         let mut next = vec![];
         for (ms, r) in groups.iter().zip(made) {
-            let Some((parts, sph, e)) = r else { continue };
+            let Some((parts, sph, e)) = r else {
+                // Diese Gruppe sperrt sich. In der nächsten Runde bekommt sie andere Nachbarn
+                next.extend(ms.iter().map(|m| Node { idx: level[*m].idx.clone(), slot: level[*m].slot }));
+                continue;
+            };
             for m in ms {
                 parents.push((level[*m].slot, sph, e));
             }
@@ -944,16 +980,13 @@ fn hierarchy(idx: &[u32], mat: u32, vd: &VertexDataAdapter, attrs: &[f32], weigh
             }
             next.extend(nodes);
         }
-        if next.len() >= level.len() {
-            // Kein Fortschritt mehr: diese Stufe bleibt die gröbste.
-            for n in &next {
-                debug_assert!(lod.contains_key(&n.slot));
-            }
+        // Kein Fortschritt mehr: diese Stufe bleibt die gröbste.
+        let stuck = size(&next) * 100 > before * 97;
+        level = next;
+        if stuck {
             break;
         }
-        level = next;
     }
-    let _ = p;
     for (slot, s, e) in parents {
         out.clusters[slot].parent_sphere = s;
         out.clusters[slot].parent_error = e;
@@ -1143,5 +1176,23 @@ mod tests {
         assert_eq!(k.vertices, m.vertices);
         assert_eq!(k.rt_indices, m.rt_indices);
         let _ = std::fs::remove_file(p);
+    }
+}
+#[cfg(test)]
+mod stufen {
+    #[test]
+    #[ignore]
+    fn stufen() {
+        for n in ["wand0", "wand7", "wand9", "jacaranda_tree", "island_tree_01", "island_tree_02", "tree_small_02", "shrub_01", "shrub_04", "hoch0"] {
+            let Ok(m) = super::Mesh::load(std::path::Path::new(&format!("../../cache/cooked/klamm/{n}.skm"))) else { println!("{n} fehlt"); continue };
+            for (k, name) in m.info.materials.iter().enumerate() {
+                print!("{n:16} {name:26}|");
+                for e in [0.0, 0.01, 0.03, 0.1, 0.3, 1.0, 1e20] {
+                    let c: Vec<_> = m.clusters.iter().filter(|c| c.counts >> 16 == k as u32 && c.lod_error <= e && c.parent_error > e).collect();
+                    print!(" {}:{}/{}", if e > 1e10 { -1.0 } else { e }, c.iter().map(|c| c.counts >> 8 & 255).sum::<u32>(), c.len());
+                }
+                println!();
+            }
+        }
     }
 }

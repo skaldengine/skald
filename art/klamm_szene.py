@@ -62,7 +62,8 @@ def szene():
                 if (x+np.cos(a)*ru)*x*-1+(z+np.sin(a)*ru)*z*-1 < -(x*x+z*z)*1.03 and R < 60: continue   # Rückseite sieht niemand
                 y = u+r.uniform(-.16, .10)*h; T.append(f'[[entity]]\nmodel = "mountainside"\npos = {f([float(x+np.cos(a)*ru*.88), float(y), float(z+np.sin(a)*ru*.88)])}\nrot = {f([float((-90-np.degrees(a)+r.uniform(-9, 9)) % 360), float(r.uniform(-9, -3)), float(r.choice([0, 0, 180])+r.uniform(-7, 7))])}\nscale = {k*r.uniform(.95, 1.2):.2f}\ntint = [0.62, 0.70, 0.66, 1.0]\n')
             u += h*.80
-    streu0 = '[[scatter]]\nmodels = ["jacaranda_tree"]\non = ["gipfel"]\ncount = 1500\nseed = 91\ncenter = [0, -1]\nradius = [100, 470]\nscale = [0.8, 1.5]\nsink = 0.6\nspacing = 7\nmax_slope = 44\nalign = 0\nrt = false\n'; T.append(streu0)
+    streu0 = '[[scatter]]\nmodels = ["jacaranda_tree"]\non = ["gipfel"]\ncount = 2600\nseed = 91\ncenter = [0, -1]\nradius = [100, 620]\nscale = [0.8, 1.5]\nsink = 0.6\nspacing = 8\nmax_slope = 44\nalign = 0\n'; T.append(streu0)
+    T.append('[[scatter]]\nmodels = ["jacaranda_tree"]\ncount = 420\nseed = 92\ncenter = [0, 20]\nradius = [30, 150]\nheight = [21, 90]\nscale = [0.6, 1.2]\nsink = 0.4\nspacing = 8\nmax_slope = 40\nalign = 0\ntilt = 4\n')
     # ---------------- Talabwärts: hier biegt die Klamm ab, Felsen und Dunst verdecken das Ende
     for m, x, y, z, w, k in (('mountainside', -1, -4, 104, 188, 2.0), ('namaqualand_cliff_02', 15, -3, 97, 160, 2.2), ('coastal_cliff_02', -19, -3, 99, 205, 1.5), ('mountainside', 13, 11, 113, 170, 2.0), ('mountainside', -15, 12, 114, 195, 1.9)): ding(m, (x, y, z), w, k, tags='["fels"]')
     # ---------------- Statue

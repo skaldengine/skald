@@ -90,6 +90,10 @@ impl Height {
         anyhow::ensure!(n > 1 && (b.len() - 16) / 4 / n >= n, "{}: the file is incomplete", p.display());
         Ok(Self { n, min: f(8), step: f(12), y: (0..n * n).map(|i| f(16 + i * 4)).collect() })
     }
+    pub fn covers(&self, x: f32, z: f32) -> bool {
+        let hi = self.min + self.step * (self.n - 1) as f32;
+        (self.min..=hi).contains(&x) && (self.min..=hi).contains(&z)
+    }
     pub fn at(&self, x: f32, z: f32) -> f32 {
         let m = (self.n - 1) as f32 - 0.001;
         let (u, v) = (((x - self.min) / self.step).clamp(0.0, m), ((z - self.min) / self.step).clamp(0.0, m));

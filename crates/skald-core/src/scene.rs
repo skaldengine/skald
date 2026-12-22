@@ -382,7 +382,8 @@ impl ScatterDesc {
             }
             let ground = h.map_or((0.0, Vec3::Y), |h| (h.at(p.x, p.y), h.normal(p.x, p.y)));
             let (y, n) = spot.unwrap_or(ground);
-            if spot.is_some() && h.is_some() && y < ground.0 {
+            // Unter dem Gelände liegt nichts. Jenseits seines Randes gibt es keins
+            if spot.is_some() && h.is_some_and(|h| h.covers(p.x, p.y)) && y < ground.0 {
                 continue;
             }
             if n.y < self.max_slope.to_radians().cos() || y < self.height[0] || y > self.height[1] {

@@ -128,10 +128,16 @@ def flanke(P, T, saat):
     # nur lange Ränder, keine kleinen Löcher
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
     m = len(erst); _, g = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), (m, m)), False); lang = np.bincount(g[E[:, 0]], np.linalg.norm(P[erst[E[:, 0]]]-P[erst[E[:, 1]]], axis=1), len(g)); E = E[lang[g[E[:, 0]]] > np.ptp(P[:, 0])*.8]
-    v, e = np.unique(E, return_inverse=True); e = e.reshape(-1, 2); R = P[erst[v]].astype(float); mitte = np.array([(P[:, 0].min()+P[:, 0].max())/2, np.ptp(P[:, 1])*.5]); gr = np.ptp(P[:, 1]); X = [R]; hin = mitte-R[:, :2]; hin /= np.maximum(np.linalg.norm(hin, axis=1, keepdims=True), 1e-3); tiefen = np.r_[np.linspace(.012, .16, 9), np.linspace(.19, .75, 14)]*gr
+    v, e = np.unique(E, return_inverse=True); e = e.reshape(-1, 2); R = P[erst[v]].astype(float); mitte = np.array([(P[:, 0].min()+P[:, 0].max())/2, np.ptp(P[:, 1])*.5]); gr = np.ptp(P[:, 1]); X = [R]; hin = mitte-R[:, :2]; hin /= np.maximum(np.linalg.norm(hin, axis=1, keepdims=True), 1e-3); tiefen = np.r_[.012, .03, .055, .085, .12, .16, np.linspace(.21, .75, 9)]*gr
     for d in tiefen:
         a = R+0; wild = lambda f, o: fbm(R[:, 0]*f+R[:, 1]*f*.7+saat*7, (R[:, 1]+R[:, 2])*f*.6+d*f+o, 5); ein = min(d, gr*.35)*(.28+.9*wild(.45/gr*8.7, 3))-gr*.05*ss(0, .06*gr, d)*(1+1.6*wild(1.6/gr*8.7, 9)); a[:, 2] = np.maximum(R[:, 2], P[:, 2].min()*.2)*0+R[:, 2]+d*(1+.35*wild(.8, 5)); a[:, :2] += hin*ein[:, None]; X.append(a)
-    n = len(v); T2 = np.concatenate([np.concatenate([np.stack([e[:, 1]+k*n, e[:, 0]+k*n, e[:, 0]+(k+1)*n], 1), np.stack([e[:, 1]+k*n, e[:, 0]+(k+1)*n, e[:, 1]+(k+1)*n], 1)]) for k in range(len(tiefen))]); X = np.vstack(X); fn = np.cross(X[T2[:, 1]]-X[T2[:, 0]], X[T2[:, 2]]-X[T2[:, 0]]); N = np.zeros_like(X)
+    # Nur der Saum ist so fein wie der Scan, dahinter trägt jede sechste Randecke die Flanke
+    n = len(v); nach = np.full(n, -1); nach[e[:, 0]] = e[:, 1]; vor = np.full(n, -1); vor[nach[nach >= 0]] = np.flatnonzero(nach >= 0); fuehrt = np.full(n, -1)
+    for anfang in np.r_[np.flatnonzero(vor < 0), np.arange(n)]:
+        i, j = anfang, 0
+        while i >= 0 and fuehrt[i] < 0: k0 = i if j % 6 == 0 else k0; fuehrt[i] = k0; i = nach[i]; j += 1
+    lage = lambda k: (np.arange(n) if k < 2 else fuehrt)+k*n
+    T2 = np.concatenate([np.concatenate([np.stack([lage(k)[e[:, 1]], lage(k)[e[:, 0]], lage(k+1)[e[:, 0]]], 1), np.stack([lage(k)[e[:, 1]], lage(k+1)[e[:, 0]], lage(k+1)[e[:, 1]]], 1)]) for k in range(len(tiefen))]); T2 = T2[(T2[:, 0] != T2[:, 1]) & (T2[:, 1] != T2[:, 2]) & (T2[:, 2] != T2[:, 0])]; X = np.vstack(X); fn = np.cross(X[T2[:, 1]]-X[T2[:, 0]], X[T2[:, 2]]-X[T2[:, 0]]); N = np.zeros_like(X)
     for a in range(3): np.add.at(N, T2[:, a], fn)
     N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9); k = np.repeat(np.r_[0, tiefen]/gr, n); C = np.stack([np.clip(1-.8*k, .5, 1), 0*k, np.full(len(k), .5), 0*k], 1); return Part('flanke', X.astype('f4'), N.astype('f4'), T2, None, C)
 def gipfel():

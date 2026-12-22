@@ -245,6 +245,8 @@ pub fn set(d: &mut Dev, s: &mut Session, key: &str, new: Option<Value>) -> Resul
 /// Mittlere Zeiten je Abschnitt über mehrere Bilder desselben Moments.
 pub fn measure(e: &mut Engine, eye: &Eye, frames: u32) -> Result<Vec<(String, f32)>> {
     let mut sum: Vec<(String, f32)> = vec![];
+    // Steht das Spiel auf einem Schnitt, begänne sonst jedes Bild ohne Vorwissen
+    let cut = std::mem::replace(&mut e.game.world.borrow_mut().cut, false);
     for i in 0..frames + 4 {
         e.draw(None, eye)?;
         if i < 4 {
@@ -257,6 +259,7 @@ pub fn measure(e: &mut Engine, eye: &Eye, frames: u32) -> Result<Vec<(String, f3
             }
         }
     }
+    e.game.world.borrow_mut().cut = cut;
     Ok(sum)
 }
 pub fn warnings(s: &Session, gpu: f32) -> Vec<String> {
