@@ -178,11 +178,29 @@ local function mix(a, b, k)
     return o
 end
 
+-- Der jetzige Blick als erster Punkt eines Flugs. Der Blickpunkt liegt so weit weg wie beim ersten gegebenen Punkt
+local function from_here(keys)
+    local first = keys[1]
+    local far = 10
+    if first.pos and first.look then
+        local p, l = first.pos, first.look
+        far = if type(p) == "table" then dist(v3(p[1], p[2], p[3]), v3(l[1], l[2], l[3])) else dist(p, l)
+    end
+    local look = cam.pos + vector.normalize(cam.target - cam.pos) * far
+    local all = { { t = 0, pos = cam.pos, look = look, fov = cam.fov, roll = cam.roll } }
+    for _, k in keys do
+        table.insert(all, k)
+    end
+    return all
+end
+
 -- Flug durch viele Punkte: fly({ { t = 0, pos = {x,y,z}, look = {x,y,z}, fov = 50, env = { fog = 0.01 }, event = "name"
 -- }, … }). In go() benutzen.
 -- Jeder Wert läuft weich zwischen den Punkten, die ihn nennen. on(name) wird bei event gerufen.
+-- fly(keys, { cut = false }) mit einem ersten Punkt nach t = 0 fliegt vom jetzigen Blick los. Zurück: C.take_over(s)
 function C.fly(keys, o)
     o = o or {}
+    if o.cut == false and keys[1].t > 0 then keys = from_here(keys) end
     local vec = function(p) return if type(p) == "table" then v3(p[1], p[2], p[3]) else p end
     local num = function(v) return v end
     local pos, look, fov, roll, ap, focus =

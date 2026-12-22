@@ -72,6 +72,22 @@ Only `t` is required, and at least two keys need a `pos`. Each value runs on its
 | `env` | Any [environment value](scene-format.md#env-light-weather-look). Blends to the next key that sets it. |
 | `event` | Sends an event for `on(name, f)` |
 
+### One take, from the game and back
+
+With `cut = false` and a first key later than `t = 0` the flight starts from wherever the game camera is at that moment, without a cut:
+
+```toml
+[[shot]]
+cut = false
+key = [
+  { t = 2, pos = [0, 5.4, 27], look = [0, 8, -12], fov = 56 },
+  { t = 7, pos = [-7, 14, 4],  look = [6, 23, -33] },
+  { t = 12, pos = [0, 6, 28],  look = [0, 4, -3] },
+]
+```
+
+Let the last key end near the player and hand the picture back with `camera.take_over(2)` from `skald/camera`: `camera.follow` then moves from there to its own place in two seconds. The same works after a skipped scene, because the camera stays where it was. A button of your own can skip by setting `camera.skip = true` while `story.active` is true.
+
 The two kinds of shot treat `event` differently: in a flight key it is an ordinary event, on a shot it calls a hook.
 
 `bars = false` at the top of the file turns off the black bars.
