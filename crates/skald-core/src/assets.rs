@@ -196,7 +196,7 @@ impl Assets {
         // Im fertigen Spiel gibt es keine Rohdateien, dort liegt alles aufbereitet
         let either = |n: &str| Some(cook.source(n)).filter(|p| p.exists()).unwrap_or_else(|| cook.cooked.join(n));
         let h = either(&info.height);
-        let height = if h.exists() { Some(Arc::new(Height::load(&h)?)) } else { None };
+        let height = if h.is_file() { Some(Arc::new(Height::load(&h)?)) } else { None };
         let f = either("font.json");
         let font = crate::ui::Font::parse(&std::fs::read_to_string(&f).with_context(|| format!("{} fehlt", f.display()))?)?;
         Ok(Self { root: root.into(), game: dir, cook, info, models: HashMap::new(), height, font })

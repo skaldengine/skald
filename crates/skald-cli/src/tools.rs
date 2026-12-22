@@ -297,7 +297,11 @@ pub fn build(root: &Path, game: &str, out: Option<PathBuf>) -> Result<()> {
     let mut r = boot::renderer(&gpu, root)?;
     let models = a.all_models()?;
     a.upload(&mut r, &models)?;
-    let dist = out.unwrap_or_else(|| root.join("dist").join(&a.info.title));
+    // Der Titel wird zum Dateinamen, manche Zeichen darf Windows dort nicht haben
+    let title = a.info.title.replace(|c: char| c.is_control() || "<>:\"/\\|?*".contains(c), " ").split_whitespace().collect::<Vec<_>>().join(" ");
+    let title = title.trim_matches('.');
+    let title = if title.is_empty() { game } else { title };
+    let dist = out.unwrap_or_else(|| root.join("dist").join(title));
     if dist.exists() {
         anyhow::ensure!(dist.join("skald.pack").exists() || std::fs::read_dir(&dist)?.next().is_none(), "{} enthält fremde Dateien, lösche nichts. Anderen Ordner mit --out wählen", dist.display());
         std::fs::remove_dir_all(&dist)?;
@@ -309,7 +313,7 @@ pub fn build(root: &Path, game: &str, out: Option<PathBuf>) -> Result<()> {
         Ok(())
     };
     let exe = format!("skald{}", std::env::consts::EXE_SUFFIX);
-    copy(&td.join("dist").join(&exe), &format!("{}{}", a.info.title, std::env::consts::EXE_SUFFIX))?;
+    copy(&td.join("dist").join(&exe), &format!("{title}{}", std::env::consts::EXE_SUFFIX))?;
     for (dir, exts) in [("scenes", "toml"), ("scripts", "luau"), ("anims", "toml"), ("characters", "toml"), ("cutscenes", "toml")] {
         for n in a.list(dir, exts) {
             copy(&a.game.join(dir).join(format!("{n}.{exts}")), &format!("games/{game}/{dir}/{n}.{exts}"))?;
@@ -338,7 +342,8 @@ pub fn build(root: &Path, game: &str, out: Option<PathBuf>) -> Result<()> {
     }
     for f in ["font.json", a.info.height.as_str(), "fire.vol"] {
         let p = ck.source(f);
-        if p.exists() {
+        // Ohne Höhenkarte ist der Name leer und zeigt auf den Ordner
+        if p.is_file() {
             copy(&p, &format!("cache/cooked/{f}"))?;
         }
     }
