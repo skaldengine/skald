@@ -39,6 +39,8 @@ def messen():
             continue
         if not os.path.exists(SPIEL + f"models/{m}.skraw"):
             continue
+        if "tritt" in e.get("tags", []):  # darauf steigt der Held, sie engen den Weg nicht ein
+            continue
         C.setdefault(m, lade(m)[0][::2])
         a, b, c = np.radians(e.get("rot", [0, 0, 0]))
         k = e.get("scale", 1)

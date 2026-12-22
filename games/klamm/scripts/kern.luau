@@ -37,8 +37,11 @@ end
 
 function F:tot() return self.leben <= 0 end
 function F:heilen(n) self.leben = math.min(self.max, self.leben + n) end
--- Fußpunkt der Figur; steht sie auf dem Boden, zählt Höhe 0
-function F:hoehe() return self.e.pos.y - world:ground(self.e.pos.x, self.e.pos.z) end
+-- Höhe über dem, was sie trägt: Gelände, Fels oder Steg. Steht sie darauf, ist sie 0
+function F:hoehe()
+    local p = self.e.pos
+    return p.y - world:ground(p.x, p.z, p.y + 0.1)
+end
 
 -- Klinge oder Knochen scharf schalten
 function F:scharf(act)
