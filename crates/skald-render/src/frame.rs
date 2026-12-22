@@ -223,6 +223,7 @@ pub struct Renderer {
     pub font: u32,
     /// Erste Textur-Nummer und Anzahl der Feuer-Volumen
     pub fire_tex: (u32, u32),
+    _noise: Image,
     lists: Buffer,
     chunks: Buffer,
     visible: Buffer,
@@ -384,6 +385,19 @@ impl Renderer {
             ui: pl.add(gfx("ui", "ui.slang", vec![("vs", S::VERTEX), ("fs", S::FRAGMENT)], vec![vk::Format::R8G8B8A8_UNORM], Blend::Premul, None, vk::CullModeFlags::NONE)),
         };
         pl.refresh()?;
+        // Zufallswürfel für `vnoise` in common.slang, das ihn als Bild 0 erwartet
+        let noise = gpu.image(&ImageDesc::d3("noise", vk::Format::R16_UNORM, 64, 64, 64))?;
+        let mut x = 0x2545_f491u32;
+        let cells: Vec<u8> = (0..64 * 64 * 64)
+            .flat_map(|_| {
+                x ^= x << 13;
+                x ^= x >> 17;
+                x ^= x << 5;
+                ((x >> 8) as u16).to_le_bytes()
+            })
+            .collect();
+        gpu.fill_image(&noise, &cells, &[0])?;
+        gpu.fixed_image(&noise);
         let mk3 = |n| gpu.image(&ImageDesc::d3(n, F16, FOG[0], FOG[1], FOG[2]).storage());
         let mkt = |n| gpu.image(&ImageDesc::d2(n, vk::Format::R16G16_SFLOAT, TRAIL, TRAIL).storage());
         let tlas = gpu.tlas(MAX_INST)?;
@@ -400,6 +414,7 @@ impl Renderer {
             trail: [mkt("trail a")?, mkt("trail b")?],
             trail_center: Vec2::ZERO,
             trail_fresh: true,
+            _noise: noise,
             blue_noise: 0,
             font: 0,
             fire_tex: (0, 0),

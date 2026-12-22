@@ -112,6 +112,12 @@ struct Win {
     /// Do not bind the frame rate to the screen
     #[arg(long)]
     no_vsync: bool,
+    /// No sound
+    #[arg(long)]
+    mute: bool,
+    /// Measure for this many seconds, print frame rate and frame times as JSON, then quit
+    #[arg(long, value_name = "SECONDS")]
+    bench: Option<f32>,
 }
 #[cfg(feature = "dev")]
 #[derive(clap::Args)]
@@ -192,8 +198,9 @@ fn run() -> Result<()> {
     let root = boot::root()?;
     let j: serde_json::Value = serde_json::from_slice(&std::fs::read(root.join("skald.pack"))?)?;
     let game = j["game"].as_str().unwrap_or("").to_string();
-    let windowed = std::env::args().any(|a| a == "--window");
-    window::run(window::Opts { save: Some(window::save_path(&root, &game, false)), root, game, scene: None, validate: false, fullscreen: !windowed, size: [1600, 900], vsync: true, dev: false })
+    let has = |n: &str| std::env::args().any(|a| a == n);
+    let windowed = has("--window");
+    window::run(window::Opts { save: Some(window::save_path(&root, &game, false)), root, game, scene: None, validate: false, fullscreen: !windowed, size: [1600, 900], vsync: true, dev: false, mute: has("--mute"), bench: None })
 }
 /// Ohne Konsole braucht ein Fehler ein eigenes Fenster.
 #[cfg(all(not(feature = "dev"), windows))]
@@ -227,7 +234,7 @@ fn run() -> Result<()> {
     let root = boot::root()?;
     let open = |w: Win, dev: bool| {
         let save = window::save_path(&root, &c.game, dev);
-        window::run(window::Opts { root: root.clone(), game: c.game.clone(), scene: w.scene, validate: c.validate, fullscreen: w.fullscreen, size: w.size, vsync: !w.no_vsync, save: Some(save), dev })
+        window::run(window::Opts { root: root.clone(), game: c.game.clone(), scene: w.scene, validate: c.validate, fullscreen: w.fullscreen, size: w.size, vsync: !w.no_vsync, save: Some(save).filter(|_| w.bench.is_none()), dev, mute: w.mute, bench: w.bench })
     };
     match c.cmd {
         Cmd::New { name } => new::create(&root, &name)?,

@@ -55,6 +55,7 @@ pub struct Session {
     pub save: Option<PathBuf>,
     pub note: Option<(String, Instant)>,
     saved: Instant,
+    last: Instant,
     calm: u32,
     ui_len: usize,
 }
@@ -62,7 +63,7 @@ const STEPS: [f32; 8] = [0.45, 0.5, 0.56, 0.62, 0.67, 0.75, 0.85, 1.0];
 
 impl Session {
     pub fn new(e: Engine) -> Self {
-        Self { e, meter: Meter::default(), auto_scale: true, paused: false, overlay: 0, error: None, banner: None, save: None, note: None, saved: Instant::now(), calm: 0, ui_len: 0 }
+        Self { e, meter: Meter::default(), auto_scale: true, paused: false, overlay: 0, error: None, banner: None, save: None, note: None, saved: Instant::now(), last: Instant::now(), calm: 0, ui_len: 0 }
     }
     pub fn budget(&self) -> f32 {
         let i = &self.e.a.info;
@@ -71,6 +72,9 @@ impl Session {
     /// Ein Bild. Rückgabe: Fenster muss neu angelegt werden.
     pub fn frame(&mut self, input: Input, swap: Option<&Swapchain>) -> Result<bool> {
         let t = Instant::now();
+        // Der echte Abstand, `input.dt` ist geglättet und begrenzt
+        let real = (t - self.last).as_secs_f32().min(1.0) * 1000.0;
+        self.last = t;
         if !self.paused && self.error.is_none() {
             self.step(input);
         }
@@ -86,7 +90,7 @@ impl Session {
         }
         let stale = self.e.draw(swap, &Eye::default())?;
         let gpu: f32 = self.e.gpu.timings.lock().iter().map(|x| x.1).sum();
-        self.meter.push([input.dt * 1000.0, cpu, gpu]);
+        self.meter.push([real, cpu, gpu]);
         if self.paused {
             // Im Hintergrund taktet die Karte herunter, diese Zeiten zählen nicht
             self.calm = 0;
@@ -131,11 +135,12 @@ impl Session {
         }
         let [real, _, g] = self.meter.avg(30);
         // Eine wenig belastete Karte taktet herunter und braucht dann länger, ohne dass ein Bild ausfällt:
-        // erst weniger zeichnen, wenn die Bildrate wirklich leidet
+        // erst weniger zeichnen, wenn die Bildrate wirklich leidet und die Karte der Grund dafür ist.
+        // Ein schlafender Bildschirm nimmt nur vier Bilder je Sekunde an, daran ändert die Auflösung nichts.
         let late = real > 1000.0 / self.e.a.info.fps.max(1) as f32 * 1.03;
         let (b, now) = (self.budget(), self.e.r.quality.scale);
         let i = STEPS.iter().position(|s| *s >= now - 0.01).unwrap_or(STEPS.len() - 1);
-        let next = if late && g > b && i > 0 {
+        let next = if late && g > b && g > real * 0.5 && i > 0 {
             STEPS[i - 1]
         } else if self.calm > 240 && i + 1 < STEPS.len() && STEPS[i + 1] <= 0.76 && g * (STEPS[i + 1] / now).powi(2) < b * 0.86 {
             STEPS[i + 1]

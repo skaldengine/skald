@@ -65,6 +65,8 @@ Play as players see it. No reloading, no developer keys except the overlay.
 | `--size WxH` | `1920x1080` | Window size |
 | `--fullscreen` | off | |
 | `--no-vsync` | off | |
+| `--mute` | off | No sound |
+| `--bench SECONDS` | | Measure that long, print frame rate, 1 % low, CPU and GPU time and render scale as JSON, then quit. Use it with `--no-vsync`. |
 
 ### `skald dev`
 

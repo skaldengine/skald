@@ -467,7 +467,8 @@ impl Gpu {
                 layout,
                 set,
                 alloc: Mutex::new(alloc),
-                sampled: Mutex::new(Slots { free: vec![], next: 0 }),
+                // Platz 0 ist fest vergeben, siehe `fixed_image`
+                sampled: Mutex::new(Slots { free: vec![], next: 1 }),
                 storage: Mutex::new(Slots { free: vec![], next: 0 }),
                 timeline,
                 submitted: AtomicU64::new(0),
@@ -597,6 +598,10 @@ impl Gpu {
         }
     }
 
+    /// Ein Bild zusätzlich als Nummer 0 eintragen: so erreichen Shader es, ohne die Nummer zu kennen.
+    pub fn fixed_image(&self, img: &Image) {
+        unsafe { self.write_image(0, 0, vk::DescriptorType::SAMPLED_IMAGE, img.view, vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL) };
+    }
     unsafe fn write_image(&self, binding: u32, idx: u32, ty: vk::DescriptorType, view: vk::ImageView, layout: vk::ImageLayout) {
         let info = [vk::DescriptorImageInfo { sampler: vk::Sampler::null(), image_view: view, image_layout: layout }];
         unsafe {

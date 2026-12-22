@@ -37,6 +37,31 @@ pub struct Opts {
     pub vsync: bool,
     pub save: Option<PathBuf>,
     pub dev: bool,
+    pub mute: bool,
+    /// So viele Sekunden messen, das Ergebnis ausgeben und beenden
+    pub bench: Option<f32>,
+}
+/// Messlauf: jedes Bild einzeln, denn Mittelwerte verstecken Ruckler
+#[derive(Default)]
+struct Bench {
+    /// Bildabstand, CPU, GPU (ms), Auflösung
+    frames: Vec<[f32; 4]>,
+}
+impl Bench {
+    fn report(&self, gpu: &str, size: [u32; 2]) -> serde_json::Value {
+        let n = self.frames.len().max(1) as f32;
+        let avg = |i: usize| self.frames.iter().map(|f| f[i]).sum::<f32>() / n;
+        let mut t: Vec<f32> = self.frames.iter().map(|f| f[0]).collect();
+        t.sort_by(|a, b| b.total_cmp(a));
+        let k = (t.len() / 100).max(1).min(t.len());
+        let low = t[..k].iter().sum::<f32>() / k.max(1) as f32;
+        let r = |v: f32| (v as f64 * 100.0).round() / 100.0;
+        serde_json::json!({
+            "gpu": gpu, "output": size, "seconds": r(avg(0) * n / 1000.0), "frames": self.frames.len(),
+            "fps": r(1000.0 / avg(0).max(1e-3)), "fps_1_percent_low": r(1000.0 / low.max(1e-3)), "slowest_frame_ms": r(t.first().copied().unwrap_or(0.0)),
+            "cpu_ms": r(avg(1)), "gpu_ms": r(avg(2)), "render_scale": r(avg(3)),
+        })
+    }
 }
 type Loaded = Result<(Assets, Renderer)>;
 enum State {
@@ -56,6 +81,7 @@ struct App {
     focused: bool,
     grabbed: bool,
     stale: bool,
+    bench: Bench,
     result: Result<()>,
     #[cfg(feature = "dev")]
     dev: Option<crate::dev::Dev>,
@@ -78,6 +104,7 @@ pub fn run(o: Opts) -> Result<()> {
         focused: true,
         grabbed: false,
         stale: false,
+        bench: Bench::default(),
         result: Ok(()),
         #[cfg(feature = "dev")]
         dev,
@@ -132,13 +159,14 @@ impl App {
         // Ohne sichtbares Fenster bremst kein Bildschirm: der Ladebildschirm darf dem Laden nicht die
         // Grafikkarte wegnehmen, und im Hintergrund soll das Spiel nicht heizen
         let least = match &self.state {
-            Some(State::Loading { .. }) => 1.0 / 60.0,
-            _ if !self.focused && !self.o.dev => 1.0 / 30.0,
+            Some(State::Loading { .. }) => 1.0 / 30.0,
+            _ if !self.focused && !self.o.dev && self.o.bench.is_none() => 1.0 / 30.0,
             _ => 0.0,
         };
         std::thread::sleep(Duration::from_secs_f32((least - self.last.elapsed().as_secs_f32()).max(0.0)));
         let dt = self.last.elapsed().as_secs_f32();
         self.last = Instant::now();
+        let real = dt * 1000.0;
         // Vier Bilder mitteln: gleichmäßige Schritte statt Zittern durch das Betriebssystem
         self.dts.rotate_left(1);
         self.dts[3] = dt.clamp(1.0 / 500.0, 1.0 / 20.0);
@@ -176,7 +204,9 @@ impl App {
                     let store = self.o.save.as_deref().map(Session::load_store).unwrap_or_default();
                     match Engine::new(gpu.clone(), a, r, self.o.scene.as_deref(), [z.width.max(1), z.height.max(1)], store) {
                         Ok(mut e) => {
-                            e.audio = skald_core::audio::Audio::open(&e.a.sounds());
+                            if !self.o.mute {
+                                e.audio = skald_core::audio::Audio::open(&e.a.sounds());
+                            }
                             let mut s = Session::new(e);
                             s.save = self.o.save.clone();
                             next = Some(State::Running(Box::new(s)));
@@ -202,7 +232,7 @@ impl App {
                         return Ok(());
                     }
                 }
-                if !self.o.dev {
+                if !self.o.dev && self.o.bench.is_none() {
                     s.paused = !self.focused;
                 }
                 let i = self.keys.take(dt);
@@ -212,6 +242,17 @@ impl App {
                     }
                 } else {
                     self.stale |= s.frame(i, Some(swap))?;
+                }
+                if let Some(t) = self.o.bench {
+                    let m = s.meter.avg(1);
+                    // Die ersten Bilder nach dem Laden gehören nicht zum Spiel
+                    if s.meter.frames.len() > 30 || !self.bench.frames.is_empty() {
+                        self.bench.frames.push([real, m[1], m[2], s.e.r.quality.scale]);
+                    }
+                    if self.bench.frames.iter().map(|f| f[0]).sum::<f32>() >= t * 1000.0 && !el.exiting() {
+                        println!("{:#}", self.bench.report(&gpu.limits.name, [z.width, z.height]));
+                        el.exit();
+                    }
                 }
                 if s.e.game.world.borrow().quit {
                     s.store(true);
@@ -223,7 +264,7 @@ impl App {
             self.state = Some(n);
             self.last = Instant::now();
             self.keys.clear();
-            if !self.o.dev {
+            if !self.o.dev && self.o.bench.is_none() {
                 self.grab(true);
             }
         }

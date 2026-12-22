@@ -16,7 +16,7 @@ use std::{
 const MAX_V: usize = 64;
 const MAX_T: usize = 124;
 /// Bei Formatänderung erhöhen, dann wird alles neu verarbeitet.
-pub const MESH_VERSION: u32 = 15;
+pub const MESH_VERSION: u32 = 17;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, Default, PartialEq, Debug)]

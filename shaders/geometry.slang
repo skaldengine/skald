@@ -405,6 +405,20 @@ GOut fs(VOut v, bool front: SV_IsFrontFace) {
             s = mix_surf(s, q, k); sss *= 1 - k; sparkle *= 1 - k;
         }
         s.ao *= v.color.r;
+    } else if ((i->flags & I_WIND) != 0 && dist > 22 && (m.flags & (M_UV_A | M_LAYER_B)) == 0) {
+        // Nadeln und Halme aus der Ferne sind schmaler als ein Pixel: eine Projektion, ein Bild, Schnee im Mittel.
+        // Davon gibt es Millionen, deshalb zählt hier jede Texturabfrage.
+        float3 an = abs(normalize(v.rest)); bool top = an.y > an.x && an.y > an.z, side = !top && an.x > an.z;
+        float2 q = top ? v.local.xz : side ? v.local.yz : v.local.xy, qx = top ? lpx.xz : side ? lpx.yz : lpx.xy, qy = top ? lpy.xz : side ? lpy.yz : lpy.xy;
+        float4 c = T2[NonUniformResourceIndex(m.a.base)].SampleGrad(S_REPEAT, q * m.a.tile, qx * m.a.tile, qy * m.a.tile);
+        s.base = c.rgb * m.a.tint.rgb * lerp(.82, 1.18, v.color.b) * lerp(float3(1), i->tint.rgb, i->tint.a) * lerp(.92, 1.08, i->variation);
+        s.height = c.a; s.n = n; s.ao = v.color.r; s.rough = m.a.rough * .85; s.metal = 0; s.mask = 0;
+        float cover = i->snow * m.snow_scale;
+        if (cover > 0 && (m.flags & M_NO_SNOW) == 0) {
+            float up = n.y + (c.a - .5) * -.25 + (vnoise(v.world * 5) * .875 - .5) * .55 + (v.color.r - 1) * .4;
+            float k = max(smoothstep(1.02 - cover * .85, 1.22 - cover * .85, up), v.color.g); k = lerp(.06, .94, smoothstep(.15, .85, k));
+            s.base = lerp(s.base, T2[f->snow_base].SampleLevel(S_REPEAT, float2(.5), 12).rgb, k); s.rough = lerp(s.rough, .8, k); sss = max(sss * (1 - k), .55 * k);
+        }
     } else {
         if ((m.flags & M_UV_A) != 0) {
             float3 vt = float3(dot(view, t), dot(view, b), dot(view, n));
