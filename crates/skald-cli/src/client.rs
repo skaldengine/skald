@@ -15,11 +15,11 @@ pub fn find(name: &str) -> Option<&'static Command> {
 }
 fn value(a: &Arg, v: &str) -> Result<Value> {
     Ok(match a.kind {
-        Kind::Num => json!(v.parse::<f64>().with_context(|| format!("{}: '{v}' ist keine Zahl", a.name))?),
+        Kind::Num => json!(v.parse::<f64>().with_context(|| format!("{}: '{v}' is not a number", a.name))?),
         Kind::Bool => json!(match v {
-            "true" | "ja" | "1" => true,
-            "false" | "nein" | "0" => false,
-            _ => bail!("{}: true oder false", a.name),
+            "true" | "yes" | "1" => true,
+            "false" | "no" | "0" => false,
+            _ => bail!("{}: expected true or false", a.name),
         }),
         // Dateien gelten ab dem Ordner, in dem der Befehl aufgerufen wurde
         Kind::Text if matches!(a.name, "out" | "file") => json!(std::path::absolute(v)?),
@@ -38,19 +38,19 @@ pub fn args(c: &Command, words: &[String]) -> Result<Map<String, Value>> {
         let named = w.strip_prefix("--").map(|k| k.split_once('=').map_or((k, None), |(k, v)| (k, Some(v)))).or_else(|| w.split_once('=').filter(|(k, _)| c.args.iter().any(|a| a.name == *k)).map(|(k, v)| (k, Some(v))));
         let (a, v) = match named {
             Some((k, v)) => {
-                let a = c.args.iter().find(|a| a.name == k).with_context(|| format!("{}: --{k} gibt es nicht. Erlaubt: {}", c.name, have()))?;
+                let a = c.args.iter().find(|a| a.name == k).with_context(|| format!("{}: unknown option --{k}. Allowed: {}", c.name, have()))?;
                 let v = match v {
                     Some(v) => v.to_string(),
-                    None if a.kind == Kind::Bool && !words.get(i).is_some_and(|w| matches!(w.as_str(), "true" | "false" | "ja" | "nein" | "1" | "0")) => "true".into(),
+                    None if a.kind == Kind::Bool && !words.get(i).is_some_and(|w| matches!(w.as_str(), "true" | "false" | "yes" | "no" | "1" | "0")) => "true".into(),
                     None => {
                         i += 1;
-                        words.get(i - 1).with_context(|| format!("{}: Wert für --{k} fehlt", c.name))?.clone()
+                        words.get(i - 1).with_context(|| format!("{}: --{k} needs a value", c.name))?.clone()
                     }
                 };
                 (a, v)
             }
             None => {
-                let a = c.args.get(place).with_context(|| format!("{}: '{w}' ist zu viel. Erlaubt: {}", c.name, have()))?;
+                let a = c.args.get(place).with_context(|| format!("{}: unexpected argument '{w}'. Allowed: {}", c.name, have()))?;
                 place += 1;
                 (a, w.clone())
             }
@@ -64,17 +64,17 @@ pub fn help(c: &Command) -> String {
     for a in c.args {
         let k = match a.kind {
             Kind::Text => "text",
-            Kind::Num => "zahl",
-            Kind::Bool => "ja/nein",
+            Kind::Num => "number",
+            Kind::Bool => "yes/no",
             Kind::Vec3 => "x,y,z",
             Kind::List => "a,b,c",
         };
-        s += &format!("    --{:<8} {:<8} {}{}\n", a.name, k, a.help, if a.need { " (nötig)" } else { "" });
+        s += &format!("    --{:<8} {:<8} {}{}\n", a.name, k, a.help, if a.need { " (required)" } else { "" });
     }
     s
 }
 pub fn call(root: &Path, words: &[String]) -> Result<()> {
-    let c = find(&words[0]).with_context(|| format!("Befehl '{}' gibt es nicht. 'skald docs befehle' listet alle", words[0]))?;
+    let c = find(&words[0]).with_context(|| format!("Unknown command '{}'. 'skald docs commands' lists all of them", words[0]))?;
     if words[1..].iter().any(|w| w == "--help" || w == "-h") {
         print!("{}", help(c));
         return Ok(());
@@ -123,11 +123,11 @@ pub fn mcp(root: &Path, game: &str) -> Result<()> {
         let Some(id) = j.get("id").filter(|i| !i.is_null()) else { continue };
         let r = match j["method"].as_str().unwrap_or("") {
             "initialize" => Ok(json!({"protocolVersion": j["params"]["protocolVersion"].as_str().unwrap_or("2025-06-18"), "capabilities": {"tools": {}}, "serverInfo": {"name": "skald", "version": env!("CARGO_PKG_VERSION")},
-                "instructions": "Skald ist eine Spiele-Engine ohne Editor: Spiele bestehen aus Textdateien in games/<name>. Datei ändern, dann 'change' aufrufen: liefert Vergleichsbild, Fehler und Leistung. 'look' zeigt das Bild, 'docs' erklärt Skripte und Dateiformate."})),
+                "instructions": "Skald is a game engine without an editor: a game is a folder of text files in games/<name>. Change a file, then call 'change': it returns a comparison picture, errors and GPU cost. 'look' shows the picture, 'docs' explains scripts and file formats."})),
             "ping" => Ok(json!({})),
             "tools/list" => Ok(json!({"tools": tools()})),
             "tools/call" => Ok(tool(root, game, j["params"]["name"].as_str().unwrap_or(""), j["params"]["arguments"].as_object().cloned().unwrap_or_default())),
-            m => Err(json!({"code": -32601, "message": format!("Methode '{m}' gibt es nicht")})),
+            m => Err(json!({"code": -32601, "message": format!("Unknown method '{m}'")})),
         };
         let a = match r {
             Ok(r) => json!({"jsonrpc": "2.0", "id": id, "result": r}),
@@ -159,15 +159,15 @@ fn tools() -> Vec<Value> {
             json!({"name": c.name, "description": c.help, "inputSchema": {"type": "object", "properties": p, "required": c.args.iter().filter(|a| a.need).map(|a| a.name).collect::<Vec<_>>(), "additionalProperties": false}})
         })
         .collect();
-    v.push(json!({"name": "check", "description": "Alle Dateien des Spiels prüfen, ohne Grafikkarte: Szenen, Skripte, Materialien, Animationen, Zwischenszenen.", "inputSchema": {"type": "object", "properties": {}}}));
-    v.push(json!({"name": "test", "description": "Testspieler aus bots/ ohne Bild durchspielen lassen.", "inputSchema": {"type": "object", "properties": {"bot": {"type": "string", "description": "Nur diesen"}}}}));
-    v.push(json!({"name": "docs", "description": "Anleitung lesen.", "inputSchema": {"type": "object", "properties": {"topic": {"type": "string", "enum": crate::tools::DOCS.map(|d| d.0)}}}}));
+    v.push(json!({"name": "check", "description": "Check all files of the game without a graphics card: scenes, scripts, materials, animations, cutscenes.", "inputSchema": {"type": "object", "properties": {}}}));
+    v.push(json!({"name": "test", "description": "Let the bots in bots/ play the game without a picture.", "inputSchema": {"type": "object", "properties": {"bot": {"type": "string", "description": "Only this bot"}}}}));
+    v.push(json!({"name": "docs", "description": "Read the reference. Without a topic: getting-started.", "inputSchema": {"type": "object", "properties": {"topic": {"type": "string", "description": format!("{}, commands. Any other text is searched for", crate::tools::DOCS.iter().map(|d| d.0).collect::<Vec<_>>().join(", "))}}}}));
     v
 }
 fn tool(root: &Path, game: &str, name: &str, args: Map<String, Value>) -> Value {
     let r = match name {
         "docs" => crate::tools::docs(args.get("topic").and_then(|t| t.as_str())).map(Value::String),
-        "check" => crate::tools::check(root, game).map(|e| if e.is_empty() { json!("Alles in Ordnung") } else { json!(e.join("\n")) }),
+        "check" => crate::tools::check(root, game).map(|e| if e.is_empty() { json!("Everything is fine") } else { json!(e.join("\n")) }),
         "test" => crate::tools::test(root, game, args.get("bot").and_then(|t| t.as_str())).map(|r| json!(r.iter().map(|x| x.line()).collect::<Vec<_>>().join("\n"))),
         _ => dev::ensure(root, game).and_then(|_| dev::ask(root, name, args)),
     };
@@ -217,6 +217,6 @@ mod tests {
         assert_eq!((m["at"].as_str(), m["fov"].as_f64(), m["ui"].as_bool()), (Some("boss"), Some(40.0), Some(false)));
         let m = args(find("variants").unwrap(), &w("env.fog 0.1,0.2 cols=2")).unwrap();
         assert_eq!((m["key"].as_str(), m["values"].as_str(), m["cols"].as_f64()), (Some("env.fog"), Some("0.1,0.2"), Some(2.0)));
-        assert!(args(c, &w("--gibtsnicht 1")).is_err());
+        assert!(args(c, &w("--nosuchoption 1")).is_err());
     }
 }

@@ -128,7 +128,7 @@ impl Pipelines {
             if !seen.insert(f.clone()) {
                 continue;
             }
-            let src = std::fs::read_to_string(self.dir.join(&f)).with_context(|| format!("Shader '{f}' fehlt"))?;
+            let src = std::fs::read_to_string(self.dir.join(&f)).with_context(|| format!("shader '{f}' is missing"))?;
             src.hash(&mut h);
             for l in src.lines() {
                 if let Some(r) = l.trim().strip_prefix("#include \"") {
@@ -171,7 +171,7 @@ impl Pipelines {
                 .arg("-o")
                 .arg(&tmp)
                 .output()
-                .with_context(|| format!("Der Shader-Übersetzer slangc ist nicht startbar ({}).\nEinmal einrichten: scripts/setup.ps1 (Windows) oder scripts/setup.sh (Linux). Ein eigener slangc geht über die Umgebungsvariable SKALD_SLANGC.", self.slangc.display()))?;
+                .with_context(|| format!("The shader compiler slangc could not be started ({}).\nSet it up once with scripts/setup.ps1 (Windows) or scripts/setup.sh (Linux). To use your own slangc, set the environment variable SKALD_SLANGC.", self.slangc.display()))?;
             if !r.status.success() {
                 return Err(anyhow!("{file} [{entry}]\n{}{}", String::from_utf8_lossy(&r.stdout), String::from_utf8_lossy(&r.stderr)));
             }

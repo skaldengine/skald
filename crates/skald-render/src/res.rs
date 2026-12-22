@@ -258,7 +258,7 @@ impl Resources {
         let mut ids = HashMap::new();
         for (name, d) in descs {
             let layer = |l: &LayerDesc| -> Result<(LayerGpu, TexSet)> {
-                let s = *self.sets.get(&l.set).with_context(|| format!("Material '{name}': Textursatz '{}' fehlt. Vorhanden: {:?}", l.set, { let mut k: Vec<_> = self.sets.keys().collect(); k.sort(); k }))?;
+                let s = *self.sets.get(&l.set).with_context(|| format!("Material '{name}': texture set '{}' is missing. Available: {:?}", l.set, { let mut k: Vec<_> = self.sets.keys().collect(); k.sort(); k }))?;
                 Ok((LayerGpu { base: s.ids[0], norm: s.ids[1], orm: s.ids[2], tile: 1.0 / l.size, tint: [l.tint[0], l.tint[1], l.tint[2], l.detail], rough: l.rough, metal: l.metal, bump: l.bump, pom: l.depth }, s))
             };
             let (a, s) = layer(&d.a)?;
@@ -281,7 +281,7 @@ impl Resources {
                 "gem" => 64,
                 "ember" => 512,
                 "mountain" => 2048,
-                x => anyhow::bail!("Material '{name}': unbekannte Sonderform '{x}'. Erlaubt: terrain, runes, gem, ember, mountain"),
+                x => anyhow::bail!("Material '{name}': unknown special '{x}'. Allowed: terrain, runes, gem, ember, mountain"),
             };
             let _ = sb;
             ids.insert(name.clone(), out.len() as u32);
@@ -312,9 +312,9 @@ impl Resources {
 
     /// Verformbare Instanz eines Netzes anlegen.
     pub fn add_skinned(&mut self, mesh: u32, bones: usize) -> Result<u32> {
-        anyhow::ensure!(self.meshes[mesh as usize].skin != 0, "Netz '{}' hat kein Skelett", self.meshes[mesh as usize].name);
+        anyhow::ensure!(self.meshes[mesh as usize].skin != 0, "mesh '{}' has no skeleton", self.meshes[mesh as usize].name);
         if self.pool.is_none() {
-            self.pool = Some(self.gpu.gpu_buffer("figuren", POOL * 32)?);
+            self.pool = Some(self.gpu.gpu_buffer("characters", POOL * 32)?);
         }
         let far = self.gpu.dynamic_blas(&self.skin_geo(mesh, true, 0))?;
         let id = [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0]];
@@ -358,7 +358,7 @@ impl Resources {
             let ids: Vec<u32> = m
                 .material_names
                 .iter()
-                .map(|n| self.material_ids.get(n).copied().with_context(|| format!("Netz '{}' braucht Material '{n}', das in materials.toml fehlt", m.name)))
+                .map(|n| self.material_ids.get(n).copied().with_context(|| format!("mesh '{}' needs material '{n}', which is missing in materials.toml", m.name)))
                 .collect::<Result<_>>()?;
             let s = self.gpu.buffer_with("mat table", &ids)?;
             let (src, dst, off) = (s.raw, m.buf.raw, m.gpu.materials - m.buf.addr);

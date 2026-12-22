@@ -292,17 +292,17 @@ impl World {
         let f = format!("characters/{n}.toml");
         let d: CharDesc = a.toml(&f)?;
         if let Some(body) = &d.body {
-            let m = self.models.get(&d.model).with_context(|| format!("{f}: Modell '{}' ist nicht geladen", d.model))?;
-            let rig = Arc::new(Rig::creature(&m.bones, body, &d.hair).with_context(|| format!("{f}: Modell '{}'", d.model))?);
+            let m = self.models.get(&d.model).with_context(|| format!("{f}: model '{}' is not loaded", d.model))?;
+            let rig = Arc::new(Rig::creature(&m.bones, body, &d.hair).with_context(|| format!("{f}: model '{}'", d.model))?);
             let clips = Arc::new(ClipSet([(d.idle.clone(), Arc::new(crate::anim::Clip::empty()))].into()));
             self.chars.insert(n.into(), (Arc::new(d), clips, rig));
             return Ok(());
         }
         let file = format!("anims/{}.toml", d.anims);
         let clips = Arc::new(ClipSet::parse(&a.text(&file)?, &file)?);
-        ensure!(clips.0.contains_key(&d.idle), "{f}: Grundhaltung '{}' fehlt in {file}. Vorhanden: {:?}", d.idle, clips.0.keys().collect::<Vec<_>>());
-        let m = self.models.get(&d.model).with_context(|| format!("{f}: Modell '{}' ist nicht geladen", d.model))?;
-        let rig = Arc::new(Rig::new(&m.bones).with_context(|| format!("{f}: Modell '{}'", d.model))?);
+        ensure!(clips.0.contains_key(&d.idle), "{f}: the idle clip '{}' is missing in {file}. Available: {:?}", d.idle, clips.0.keys().collect::<Vec<_>>());
+        let m = self.models.get(&d.model).with_context(|| format!("{f}: model '{}' is not loaded", d.model))?;
+        let rig = Arc::new(Rig::new(&m.bones).with_context(|| format!("{f}: model '{}'", d.model))?);
         self.chars.insert(n.into(), (Arc::new(d), clips, rig));
         Ok(())
     }
@@ -342,15 +342,15 @@ impl World {
         if d.ground {
             pos.y += self.ground(pos.x, pos.z);
         }
-        ensure!(d.model.is_empty() || self.models.contains_key(&d.model), "Modell '{}' ist nicht geladen. Trage es in game.toml unter preload ein.", d.model);
+        ensure!(d.model.is_empty() || self.models.contains_key(&d.model), "Model '{}' is not loaded. Add it to preload in game.toml.", d.model);
         let id = self.add(&d.name, &d.model);
         let i = self.entities.len() - 1;
         if !d.paint.is_empty() {
             let model = d.character.as_ref().and_then(|c| self.chars.get(c)).map_or(&d.model, |c| if d.model.is_empty() { &c.0.model } else { &d.model });
             if let Some(m) = self.models.get(model) {
                 for (from, to) in &d.paint {
-                    ensure!(m.materials.contains(from), "paint: Modell '{model}' hat kein Material '{from}'. Vorhanden: {:?}", m.materials);
-                    ensure!(self.materials.contains(to), "paint: Material '{to}' fehlt in materials.toml");
+                    ensure!(m.materials.contains(from), "paint: model '{model}' has no material '{from}'. Available: {:?}", m.materials);
+                    ensure!(self.materials.contains(to), "paint: material '{to}' is missing in materials.toml");
                 }
             }
             self.entities[i].paint = Some(Arc::new(d.paint.clone()));
@@ -358,8 +358,8 @@ impl World {
         let e = &mut self.entities[i];
         (e.pos, e.rot, e.scale, e.snow, e.glow, e.tint, e.visible, e.wind, e.rt, e.tags, e.light, e.fire) = (pos, d.quat(), d.scale.vec(), d.snow, d.glow, d.tint, d.visible, d.wind, d.rt, d.tags.clone(), d.light, d.fire);
         if let Some(n) = &d.character {
-            let (desc, clips, rig) = self.chars.get(n).with_context(|| format!("characters/{n}.toml fehlt. Vorhanden: {:?}", self.chars.keys().collect::<Vec<_>>()))?.clone();
-            let bone = |b: &str| rig.bone(b).with_context(|| format!("characters/{n}.toml: Knochen '{b}' gibt es nicht"));
+            let (desc, clips, rig) = self.chars.get(n).with_context(|| format!("characters/{n}.toml is missing. Available: {:?}", self.chars.keys().collect::<Vec<_>>()))?.clone();
+            let bone = |b: &str| rig.bone(b).with_context(|| format!("characters/{n}.toml: there is no bone '{b}'"));
             let hurt = desc.hurt.iter().map(|(a, b, r)| Ok((bone(a)?, bone(b)?, *r))).collect::<Result<_>>()?;
             let anim = Animator::new(rig.clone(), clips.0[&desc.idle].clone());
             if e.model.is_empty() {
@@ -405,7 +405,7 @@ impl World {
         let Some(i) = self.index(id) else { return Ok(()) };
         let e = &mut self.entities[i];
         let Some(b) = &mut e.body else {
-            ensure!(!on, "'{}' hat keinen collider", if e.name.is_empty() { &e.model } else { &e.name });
+            ensure!(!on, "'{}' has no collider", if e.name.is_empty() { &e.model } else { &e.name });
             return Ok(());
         };
         if b.on == on {
@@ -463,8 +463,8 @@ impl World {
         self.entities.iter().find(|e| e.name == name).map(|e| e.id)
     }
     pub fn clip(&self, id: u32, name: &str) -> Result<Arc<Clip>> {
-        let c = self.get(id).and_then(|e| e.char.as_ref()).context("nur Figuren können Animationen abspielen")?;
-        c.clips.0.get(name).cloned().with_context(|| format!("Animation '{name}' fehlt in anims/{}.toml. Vorhanden: {:?}", c.desc.anims, c.clips.0.keys().collect::<Vec<_>>()))
+        let c = self.get(id).and_then(|e| e.char.as_ref()).context("only characters can play animations")?;
+        c.clips.0.get(name).cloned().with_context(|| format!("Animation '{name}' is missing in anims/{}.toml. Available: {:?}", c.desc.anims, c.clips.0.keys().collect::<Vec<_>>()))
     }
     /// Animationen und Figuren aus den Dateien neu lesen, ohne das Spiel anzuhalten.
     pub fn reload_anims(&mut self, a: &Assets) -> Result<()> {
@@ -488,13 +488,13 @@ impl World {
     }
     pub fn start_attack(&mut self, id: u32, radius: Option<f32>, bone: Option<&str>) -> Result<u32> {
         let key = self.new_id();
-        let e = self.get_mut(id).context("Figur gibt es nicht mehr")?;
+        let e = self.get_mut(id).context("the character no longer exists")?;
         let s = e.scale.x;
-        let c = e.char.as_mut().context("nur Figuren können angreifen")?;
+        let c = e.char.as_mut().context("only characters can attack")?;
         let (from, to, r, b) = match bone {
-            Some(b) => (Vec3::ZERO, Vec3::ZERO, radius.unwrap_or(0.4), Some(c.anim.rig.bone(b).with_context(|| format!("Knochen '{b}' gibt es nicht"))?)),
+            Some(b) => (Vec3::ZERO, Vec3::ZERO, radius.unwrap_or(0.4), Some(c.anim.rig.bone(b).with_context(|| format!("there is no bone '{b}'"))?)),
             None => {
-                let w = c.desc.weapon.as_ref().context("Figur hat keine Waffe")?;
+                let w = c.desc.weapon.as_ref().context("the character has no weapon")?;
                 (w.offset + Vec3::X * w.blade[0] * w.scale, w.offset + Vec3::X * w.blade[1] * w.scale, radius.unwrap_or(w.blade[2]) * s, None)
             }
         };
@@ -601,7 +601,7 @@ impl World {
                 if let Some(c) = &e.char {
                     j["yaw"] = c.yaw.rem_euclid(360.0).round().into();
                     j["velocity"] = serde_json::json!(r(c.vel));
-                    j["animation"] = c.anim.current().map(|(n, t, l)| serde_json::json!({"name": n, "t": t, "length": l})).unwrap_or("Grundhaltung".into());
+                    j["animation"] = c.anim.current().map(|(n, t, l)| serde_json::json!({"name": n, "t": t, "length": l})).unwrap_or("idle".into());
                     j["attacking"] = c.attack.is_some().into();
                 }
                 if e.dissolve > 0.0 {

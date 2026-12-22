@@ -1,6 +1,6 @@
-# Erste Szene. Speichern genügt, `skald dev` zeigt die Änderung sofort. Alle Felder: skald docs formate
+# The first scene. Save the file and `skald dev` shows the change at once. All keys: skald docs scene-format
 [env]
-sun_angle = 118             # Himmelsrichtung in Grad
+sun_angle = 118             # compass direction in degrees
 sun_height = 24
 sun_color = [1.0, 0.70, 0.43]
 sun_strength = 8.5
@@ -18,7 +18,7 @@ contrast = 1.12
 vignette = 0.3
 wind = 0.8
 snowfall = 0.0
-snow_cover = 0.0            # 1 = Winter
+snow_cover = 0.0            # 1 = winter
 
 [camera]
 pos = [2.6, 2.2, 27.0]
@@ -26,61 +26,61 @@ target = [0, 1.6, 12]
 fov = 52
 
 [[entity]]
-name = "gelaende"
-model = "gelaende"
+name = "terrain"
+model = "terrain"
 [[entity]]
-name = "berge"
-model = "berge"
-rt = false                  # nur Kulisse: wirft keine Schatten und spiegelt sich nicht
+name = "mountains"
+model = "mountains"
+rt = false                  # only a backdrop: casts no shadow and has no reflection
 
 [[entity]]
-name = "held"
+name = "hero"
 character = "wanderer"      # characters/wanderer.toml
 pos = [1.2, 0, 21]
 ground = true
 
-# ---------------- Tor
+# ---------------- Gate
 [[entity]]
-name = "saeule_links"
-model = "saeule"
+name = "column_left"
+model = "column"
 pos = [-1.75, -0.05, 11.5]
 ground = true
 collider = { shape = "cylinder", size = [0.42, 1.8], offset = [0, 1.8, 0] }
 [[entity]]
-name = "saeule_rechts"
-model = "saeule"
+name = "column_right"
+model = "column"
 pos = [1.75, -0.05, 11.5]
 rot = [70, 0, 0]
 ground = true
 collider = { shape = "cylinder", size = [0.42, 1.8], offset = [0, 1.8, 0] }
 [[entity]]
-name = "balken"
-model = "balken"
+name = "lintel"
+model = "lintel"
 pos = [0, 3.50, 11.5]
 rot = [1.5, 0, 0]
 ground = true
 collider = { shape = "box", size = [2.05, 0.24, 0.42], offset = [0, 0.24, 0] }
 [[entity]]
-model = "saeule_kaputt"
+model = "column_broken"
 pos = [-3.9, -0.05, 15.4]
 ground = true
 collider = { shape = "cylinder", size = [0.42, 0.8], offset = [0, 0.8, 0] }
 [[entity]]
-model = "saeule_kaputt"
+model = "column_broken"
 pos = [4.6, -0.05, 14.6]
 rot = [130, 4, 0]
 ground = true
 collider = { shape = "cylinder", size = [0.42, 0.8], offset = [0, 0.8, 0] }
 
-# ---------------- Steinkreis
+# ---------------- Stone circle
 [[entity]]
-name = "sockel"
-model = "sockel"
+name = "pedestal"
+model = "pedestal"
 ground = true
 collider = { shape = "box", size = [0.42, 0.5, 0.42], offset = [0, 0.5, 0] }
 [[entity]]
-name = "kristall"           # schwebt, siehe scripts/start.luau
-model = "kristall"
+name = "crystal"           # floats, see scripts/start.luau
+model = "crystal"
 pos = [0, 1.85, 0]
 ground = true
 glow = 0.6
@@ -140,9 +140,9 @@ rot = [336, 3, -1.5]
 ground = true
 collider = { shape = "box", size = [0.6, 1.05, 0.3], offset = [0, 1.05, 0] }
 
-# ---------------- Verstreutes: zufällig, aber immer gleich
+# ---------------- Scattered things: random, but always the same
 [[scatter]]
-models = ["wiese0", "wiese1", "wiese0"]
+models = ["meadow0", "meadow1", "meadow0"]
 count = 1900
 seed = 3
 radius = [1.6, 34]
@@ -157,7 +157,7 @@ max_slope = 34
 wind = true
 rt = false
 [[scatter]]
-models = ["fels0", "fels1", "fels2"]
+models = ["rock0", "rock1", "rock2"]
 count = 70
 seed = 5
 radius = [8.5, 80]
@@ -171,7 +171,7 @@ spacing = 1.6
 clump = 0.4
 collide = 0.75
 [[scatter]]
-models = ["baum0", "baum1", "baum0"]
+models = ["tree0", "tree1", "tree0"]
 count = 230
 seed = 9
 radius = [19, 116]

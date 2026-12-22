@@ -40,23 +40,23 @@ pub fn float(v: &Value, or: f32) -> f32 {
 
 impl Doc {
     pub fn open(path: &Path) -> Result<Self> {
-        let b = std::fs::read(path).with_context(|| format!("{} ist nicht lesbar", path.display()))?;
+        let b = std::fs::read(path).with_context(|| format!("could not read {}", path.display()))?;
         Self::parse(&b, path.parent().unwrap_or(Path::new("."))).with_context(|| path.display().to_string())
     }
     pub fn parse(b: &[u8], dir: &Path) -> Result<Self> {
         let (json, mut bin) = if b.starts_with(b"glTF") { chunks(b)? } else { (b, None) };
-        let j: Value = serde_json::from_slice(json).context("weder .glb noch .gltf (JSON ist unlesbar)")?;
-        ensure!(j["asset"]["version"].as_str().is_some_and(|v| v.starts_with("2.")), "nur glTF 2.0 geht");
+        let j: Value = serde_json::from_slice(json).context("neither .glb nor .gltf (the JSON cannot be read)")?;
+        ensure!(j["asset"]["version"].as_str().is_some_and(|v| v.starts_with("2.")), "only glTF 2.0 is supported");
         let mut d = Self { j, buffers: vec![], dir: dir.into() };
         let need: Vec<&str> = d.list("extensionsRequired").iter().filter_map(Value::as_str).filter(|e| !KNOWN.iter().any(|k| e.starts_with(k))).collect();
-        ensure!(need.is_empty(), "braucht {}, das kann der Import nicht. Bitte ohne Komprimierung exportieren", need.join(", "));
+        ensure!(need.is_empty(), "the file requires {}, which the import does not support. Export it without compression", need.join(", "));
         for i in 0..d.list("buffers").len() {
             let x = &d.j["buffers"][i];
             let v = match x["uri"].as_str() {
                 Some(u) => d.uri(u)?,
-                None => bin.take().filter(|_| i == 0).with_context(|| format!("Puffer {i} hat keine Daten"))?.to_vec(),
+                None => bin.take().filter(|_| i == 0).with_context(|| format!("buffer {i} has no data"))?.to_vec(),
             };
-            ensure!(v.len() >= index(&x["byteLength"]).unwrap_or(0), "Puffer {i} ist zu kurz");
+            ensure!(v.len() >= index(&x["byteLength"]).unwrap_or(0), "buffer {i} is too short");
             d.buffers.push(v);
         }
         Ok(d)
@@ -65,13 +65,13 @@ impl Doc {
         self.j[k].as_array().map_or(&[], |a| a)
     }
     fn at(&self, k: &str, i: usize) -> Result<&Value> {
-        self.list(k).get(i).with_context(|| format!("{k}[{i}] gibt es nicht"))
+        self.list(k).get(i).with_context(|| format!("{k}[{i}] does not exist"))
     }
     fn uri(&self, u: &str) -> Result<Vec<u8>> {
         if let Some(d) = u.strip_prefix("data:") {
-            return base64(d.split_once(";base64,").context("eingebettete Daten sind nicht base64")?.1);
+            return base64(d.split_once(";base64,").context("embedded data is not base64")?.1);
         }
-        ensure!(!u.contains("://"), "'{u}' liegt im Netz, bitte daneben speichern");
+        ensure!(!u.contains("://"), "'{u}' is a web address. Save the file next to the model");
         // %20 und Verwandte
         let (b, mut o, mut i) = (u.as_bytes(), vec![], 0);
         while i < b.len() {
@@ -80,14 +80,14 @@ impl Doc {
             i += if hex.is_some() { 3 } else { 1 };
         }
         let p = self.dir.join(String::from_utf8(o)?);
-        std::fs::read(&p).with_context(|| format!("{} fehlt", p.display()))
+        std::fs::read(&p).with_context(|| format!("{} is missing", p.display()))
     }
     /// Bytes eines Pufferabschnitts und sein Zeilenabstand
     fn view(&self, i: usize) -> Result<(&[u8], Option<usize>)> {
         let v = self.at("bufferViews", i)?;
-        let b = self.buffers.get(index(&v["buffer"]).context("bufferView ohne Puffer")?).context("Puffer fehlt")?;
+        let b = self.buffers.get(index(&v["buffer"]).context("a bufferView has no buffer")?).context("a buffer is missing")?;
         let (at, n) = (index(&v["byteOffset"]).unwrap_or(0), index(&v["byteLength"]).unwrap_or(0));
-        Ok((b.get(at..at.saturating_add(n)).with_context(|| format!("bufferView {i} liegt außerhalb der Daten"))?, index(&v["byteStride"])))
+        Ok((b.get(at..at.saturating_add(n)).with_context(|| format!("bufferView {i} lies outside the data"))?, index(&v["byteStride"])))
     }
     /// Zahlenfeld als (Werte je Eintrag, Werte). Normalisierte Ganzzahlen werden zu 0..1 oder −1..1.
     pub fn read(&self, i: usize) -> Result<(usize, Vec<f64>)> {
@@ -98,7 +98,7 @@ impl Doc {
             "VEC3" => 3,
             "VEC4" => 4,
             "MAT4" => 16,
-            t => bail!("Zahlenfeld {i}: Art '{t}' geht nicht"),
+            t => bail!("accessor {i}: type '{t}' is not supported"),
         };
         let count = index(&a["count"]).unwrap_or(0);
         let norm = a["normalized"].as_bool().unwrap_or(false);
@@ -108,12 +108,12 @@ impl Doc {
                 5120 | 5121 => 1,
                 5122 | 5123 => 2,
                 5125 | 5126 => 4,
-                k => bail!("Zahlenfeld {i}: Zahlenart {k} geht nicht"),
+                k => bail!("accessor {i}: component type {k} is not supported"),
             };
-            let (b, stride) = self.view(index(view).context("bufferView fehlt")?)?;
+            let (b, stride) = self.view(index(view).context("a bufferView is missing")?)?;
             let (off, step) = (index(off).unwrap_or(0), stride.unwrap_or(size * n));
             let end = count.saturating_sub(1).saturating_mul(step).saturating_add(off).saturating_add(size * n);
-            ensure!(count == 0 || end <= b.len(), "Zahlenfeld {i} liegt außerhalb der Daten");
+            ensure!(count == 0 || end <= b.len(), "accessor {i} lies outside the data");
             let one = |b: &[u8]| -> f64 {
                 let v = match kind {
                     5120 => b[0] as i8 as f64,
@@ -134,7 +134,7 @@ impl Doc {
             Ok((0..count * n).map(|k| one(&b[off + k / n * step + k % n * size..])).collect())
         };
         let mut v = if a["bufferView"].is_null() {
-            ensure!(count < 1 << 26, "Zahlenfeld {i} ist zu groß");
+            ensure!(count < 1 << 26, "accessor {i} is too large");
             vec![0.0; count * n]
         } else {
             get(&a["bufferView"], &a["byteOffset"], kind, norm, count, n)?
@@ -145,7 +145,7 @@ impl Doc {
             let at = get(&x["bufferView"], &x["byteOffset"], index(&x["componentType"]).unwrap_or(0), false, m, 1)?;
             let new = get(&y["bufferView"], &y["byteOffset"], kind, norm, m, n)?;
             for (at, new) in at.iter().zip(new.chunks_exact(n)) {
-                v.get_mut(*at as usize * n..(*at as usize + 1) * n).with_context(|| format!("Zahlenfeld {i}: Ersatzwert außerhalb"))?.copy_from_slice(new);
+                v.get_mut(*at as usize * n..(*at as usize + 1) * n).with_context(|| format!("accessor {i}: a sparse value lies outside"))?.copy_from_slice(new);
             }
         }
         Ok((n, v))
@@ -153,19 +153,19 @@ impl Doc {
     /// Zahlenfeld mit fester Breite
     pub fn vecs<const N: usize>(&self, i: usize) -> Result<Vec<[f32; N]>> {
         let (n, v) = self.read(i)?;
-        ensure!(n == N, "Zahlenfeld {i}: {n} statt {N} Werte je Eintrag");
+        ensure!(n == N, "accessor {i}: {n} values per entry instead of {N}");
         Ok(v.chunks_exact(N).map(|c| std::array::from_fn(|k| c[k] as f32)).collect())
     }
     /// Bild hinter einer Textur
     pub fn image(&self, texture: usize) -> Result<image::RgbaImage> {
         let t = self.at("textures", texture)?;
-        let i = index(&t["source"]).with_context(|| format!("Textur {texture} gibt es nur als WebP oder KTX2, bitte als PNG oder JPEG exportieren"))?;
+        let i = index(&t["source"]).with_context(|| format!("Texture {texture} exists only as WebP or KTX2. Export it as PNG or JPEG"))?;
         let x = self.at("images", i)?;
         let b = match x["uri"].as_str() {
             Some(u) => self.uri(u)?,
-            None => self.view(index(&x["bufferView"]).with_context(|| format!("Bild {i} hat keine Daten"))?)?.0.to_vec(),
+            None => self.view(index(&x["bufferView"]).with_context(|| format!("image {i} has no data"))?)?.0.to_vec(),
         };
-        Ok(image::load_from_memory(&b).with_context(|| format!("Bild {i} ist weder PNG noch JPEG"))?.into_rgba8())
+        Ok(image::load_from_memory(&b).with_context(|| format!("image {i} is neither PNG nor JPEG"))?.into_rgba8())
     }
     /// Alle Knoten der Szene mit ihrer Lage in der Welt
     pub fn nodes(&self) -> Vec<Node> {
@@ -204,12 +204,12 @@ impl Doc {
 
 /// `.glb`: Kopf, dann Blöcke aus Länge, Art und Daten
 fn chunks(b: &[u8]) -> Result<(&[u8], Option<&[u8]>)> {
-    let u = |at: usize| b.get(at..at + 4).map(|x| u32::from_le_bytes(x.try_into().unwrap())).context("Datei ist unvollständig");
-    ensure!(u(4)? == 2, "nur glTF 2.0 geht");
+    let u = |at: usize| b.get(at..at + 4).map(|x| u32::from_le_bytes(x.try_into().unwrap())).context("the file is incomplete");
+    ensure!(u(4)? == 2, "only glTF 2.0 is supported");
     let (mut at, mut json, mut bin) = (12, None, None);
     while at + 8 <= b.len() {
         let (n, kind) = (u(at)? as usize, u(at + 4)?);
-        let d = b.get(at + 8..at + 8 + n).context("Datei ist unvollständig")?;
+        let d = b.get(at + 8..at + 8 + n).context("the file is incomplete")?;
         match kind {
             0x4E4F_534A if json.is_none() => json = Some(d),
             0x004E_4942 if bin.is_none() => bin = Some(d),
@@ -217,7 +217,7 @@ fn chunks(b: &[u8]) -> Result<(&[u8], Option<&[u8]>)> {
         }
         at += 8 + n.next_multiple_of(4);
     }
-    Ok((json.context("Datei enthält kein JSON")?, bin))
+    Ok((json.context("the file contains no JSON")?, bin))
 }
 fn base64(s: &str) -> Result<Vec<u8>> {
     let (mut o, mut acc, mut bits) = (Vec::with_capacity(s.len() * 3 / 4), 0u32, 0);
@@ -228,7 +228,7 @@ fn base64(s: &str) -> Result<Vec<u8>> {
             b'0'..=b'9' => c - b'0' + 52,
             b'+' | b'-' => 62,
             b'/' | b'_' => 63,
-            _ => bail!("eingebettete Daten sind beschädigt"),
+            _ => bail!("embedded data is damaged"),
         };
         acc = acc << 6 | v as u32;
         bits += 6;
@@ -283,7 +283,7 @@ mod tests {
         .unwrap();
         assert_eq!(d.vecs::<2>(0).unwrap(), [[0.0, 1.0], [128.0 / 255.0, 64.0 / 255.0]]);
         assert_eq!(d.vecs::<2>(1).unwrap(), [[0.0, 1.0], [0.2, 0.4]]);
-        assert!(d.read(2).is_err(), "zu lang");
+        assert!(d.read(2).is_err(), "too long");
         assert_eq!(d.read(3).unwrap(), (1, vec![0.0; 2]));
         assert!(d.vecs::<3>(0).is_err());
         assert!(d.read(7).is_err());
@@ -308,7 +308,7 @@ mod tests {
         let ok = glb(json!({"asset": {"version": "2.0"}, "buffers": [{"byteLength": 8}]}), &[0; 8]);
         assert!(Doc::parse(&ok, Path::new(".")).is_ok());
         for n in 0..ok.len() {
-            assert!(Doc::parse(&ok[..n], Path::new(".")).is_err(), "{n} Bytes");
+            assert!(Doc::parse(&ok[..n], Path::new(".")).is_err(), "{n} bytes");
         }
         let e = doc(json!({"asset": {"version": "2.0"}, "extensionsRequired": ["KHR_draco_mesh_compression"]}), &[]).err().unwrap();
         assert!(e.to_string().contains("KHR_draco"));

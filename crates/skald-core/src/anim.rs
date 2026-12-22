@@ -60,12 +60,12 @@ impl Rig {
         let parent: Vec<i32> = bones.iter().map(|b| b.parent).collect();
         let mut bind = vec![Vec3::ZERO; bones.len()];
         for (i, b) in bones.iter().enumerate() {
-            ensure!(b.parent < i as i32, "Knochen '{}': Eltern müssen vor Kindern stehen", b.name);
+            ensure!(b.parent < i as i32, "bone '{}': parents must come before their children", b.name);
             bind[i] = b.pos + if b.parent >= 0 { bind[b.parent as usize] } else { Vec3::ZERO };
         }
         let chain = |n: &str| -> Result<Vec<usize>> {
             let c: Vec<usize> = (0..).map_while(|k| names.iter().position(|x| *x == format!("{n}_{k}") || *x == format!("{n}_{k:02}"))).collect();
-            ensure!(c.len() > 1, "Knochenkette '{n}_0, {n}_1 …' fehlt. Vorhanden: {names:?}");
+            ensure!(c.len() > 1, "bone chain '{n}_0, {n}_1 …' is missing. Available: {names:?}");
             Ok(c)
         };
         let free = Free { body: chain(body)?, hair: hair.iter().map(|h| chain(h)).collect::<Result<_>>()? };
@@ -77,11 +77,11 @@ impl Rig {
         let parent: Vec<i32> = bones.iter().map(|b| b.parent).collect();
         let mut bind = vec![Vec3::ZERO; bones.len()];
         for (i, b) in bones.iter().enumerate() {
-            ensure!(b.parent < i as i32, "Knochen '{}': Eltern müssen vor Kindern stehen", b.name);
+            ensure!(b.parent < i as i32, "bone '{}': parents must come before their children", b.name);
             bind[i] = b.pos + if b.parent >= 0 { bind[b.parent as usize] } else { Vec3::ZERO };
         }
         let find = |n: &str| names.iter().position(|x| x == n);
-        let need = |n: &str| find(n).with_context(|| format!("Skelett braucht einen Knochen '{n}'"));
+        let need = |n: &str| find(n).with_context(|| format!("the skeleton needs a bone called '{n}'"));
         let limb = |a: &str, b: &str, c: &str, e: &str| -> Result<Limb> {
             let (a, b, c) = (need(a)?, need(b)?, need(c)?);
             Ok(Limb { a, b, c, end: find(e), la: bind[a].distance(bind[b]), lb: bind[b].distance(bind[c]) })
@@ -297,7 +297,7 @@ impl Clip {
 pub struct ClipSet(pub BTreeMap<String, Arc<Clip>>);
 impl ClipSet {
     pub fn parse(text: &str, file: &str) -> Result<Self> {
-        let d: BTreeMap<String, ClipDesc> = toml::from_str(text).with_context(|| format!("Fehler in {file}"))?;
+        let d: BTreeMap<String, ClipDesc> = toml::from_str(text).with_context(|| format!("error in {file}"))?;
         let mut out: BTreeMap<String, Arc<Clip>> = BTreeMap::new();
         // Clips können aufeinander aufbauen: so oft durchgehen, bis alle fertig sind
         let mut left: Vec<_> = d.into_iter().collect();
@@ -315,23 +315,23 @@ impl ClipSet {
                     },
                     None => Pose::default(),
                 };
-                let clip = Self::build(&name, c, base).with_context(|| format!("{file}, Animation '{name}'"))?;
+                let clip = Self::build(&name, c, base).with_context(|| format!("{file}, animation '{name}'"))?;
                 out.insert(name, Arc::new(clip));
             }
             if wait.len() == n {
-                bail!("{file}: Ausgangspose fehlt oder dreht sich im Kreis bei {:?}", wait.iter().map(|w| format!("{} → {}", w.0, w.1.base.as_ref().unwrap())).collect::<Vec<_>>());
+                bail!("{file}: the base pose is missing or refers to itself for {:?}", wait.iter().map(|w| format!("{} → {}", w.0, w.1.base.as_ref().unwrap())).collect::<Vec<_>>());
             }
             left = wait;
         }
         Ok(Self(out))
     }
     fn build(name: &str, c: ClipDesc, base: Pose) -> Result<Clip> {
-        ensure!(!c.key.is_empty(), "braucht mindestens einen [[{name}.key]]");
+        ensure!(!c.key.is_empty(), "needs at least one [[{name}.key]]");
         let mut p = base;
         let mut mv = Vec3::ZERO;
         let mut keys = vec![];
         for (i, k) in c.key.iter().enumerate() {
-            ensure!(i == 0 || k.t > c.key[i - 1].t, "Zeiten müssen aufsteigen (Key {} bei t = {})", i + 1, k.t);
+            ensure!(i == 0 || k.t > c.key[i - 1].t, "times must ascend (key {} at t = {})", i + 1, k.t);
             if let Some(v) = k.hips {
                 p.hips = v;
             }
@@ -364,7 +364,7 @@ impl ClipSet {
                 Some("raus") => 2,
                 Some("linear") => 3,
                 Some("halt") => 4,
-                Some(x) => bail!("unbekannter Verlauf '{x}'. Erlaubt: weich, rein, raus, linear, halt"),
+                Some(x) => bail!("unknown ease '{x}'. Allowed: weich, rein, raus, linear, halt"),
             };
             keys.push(Key { t: k.t, ease: e, pose: p, mv });
         }
@@ -372,7 +372,7 @@ impl ClipSet {
         let mut events = c.event;
         events.sort_by(|a, b| a.t.total_cmp(&b.t));
         if let Some(e) = events.iter().find(|e| e.t > len) {
-            bail!("Ereignis '{}' liegt bei {} s, die Animation endet aber bei {len} s", e.name, e.t);
+            bail!("event '{}' is at {} s, but the animation ends at {len} s", e.name, e.t);
         }
         Ok(Clip { name: name.into(), looped: c.r#loop, upper: c.upper, len, keys, events })
     }
@@ -1155,7 +1155,7 @@ mod tests {
         assert_eq!(s.0["b"].sample(0.0).0.two, 1.0);
         assert!((s.0["a"].sample(0.5).0.hips.y + 0.1).abs() < 1e-5);
         let e = |t: &str| format!("{:#}", ClipSet::parse(t, "t.toml").err().unwrap());
-        assert!(e("[a]\nkey=[{t=1.0},{t=0.5}]").contains("aufsteigen"));
+        assert!(e("[a]\nkey=[{t=1.0},{t=0.5}]").contains("ascend"));
         assert!(e("[a]\nbase=\"z\"\nkey=[{t=0.0}]").contains("a → z"));
         assert!(e("[a]\nkey=[{t=0.0, hnd_r=[0,0,0]}]").contains("hnd_r"));
     }

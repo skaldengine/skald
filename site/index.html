@@ -137,7 +137,7 @@ $ skald look --at boss --side front
     </li>
     <li>
       <div><h3>Save a file</h3><p>The game reloads what changed and returns to the same moment. The report shows before, after and difference in one picture, and it does not hide the price.</p>
-      <p class="note">A real report from working on the engine, shortened. The program speaks German. The first warning says: this change costs 4.7 ms more per frame.</p></div>
+      <p class="note">A real report from working on the engine, shortened.</p></div>
 {{code console
 $ skald change
 {
@@ -145,10 +145,10 @@ $ skald change
   "errors": [],
   "files": ["shaders/geometry.slang"],
   "gpu_ms": {"after":15.73,"before":11.04},
-  "images": ["cache/dev/vergleich.png", …],
+  "images": ["cache/dev/compare.png", …],
   "warnings": [
-    "Diese Änderung kostet 4.7 ms mehr je Bild (11.0 → 15.7)",
-    "Grafikkarte braucht 15.7 ms, Ziel sind 15.0 ms. …"
+    "This change costs 4.7 ms more per frame (11.0 → 15.7)",
+    "The GPU needs 15.7 ms, the target is 15.0 ms. …"
   ]
 }
 }}
@@ -165,7 +165,7 @@ $ skald rewind 3
       <div><h3>Let it be tested</h3><p>One command validates every file and starts every scene without a graphics card. Another lets bots play the game to the end.</p></div>
 {{code console
 $ skald --game weltenflug check
-Alles in Ordnung
+Everything is fine
 $ skald test
 }}
     </li>

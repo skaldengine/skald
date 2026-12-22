@@ -1,4 +1,4 @@
-//! Luau-Schnittstelle: Was Skripte sehen und tun können. Komplette Liste in docs/skripte.md.
+//! Luau-Schnittstelle: Was Skripte sehen und tun können. Komplette Liste in docs/en/scripting.md.
 use crate::{
     anim::EventDesc,
     assets::Assets,
@@ -44,7 +44,7 @@ fn err(e: anyhow::Error) -> mlua::Error {
     mlua::Error::runtime(format!("{e:#}"))
 }
 fn world(lua: &Lua) -> R<Shared> {
-    lua.app_data_ref::<Shared>().map(|w| w.clone()).ok_or_else(|| mlua::Error::runtime("keine Welt"))
+    lua.app_data_ref::<Shared>().map(|w| w.clone()).ok_or_else(|| mlua::Error::runtime("there is no world"))
 }
 macro_rules! w {
     ($lua:expr, $n:ident) => {
@@ -60,7 +60,7 @@ impl FromLua for Ent {
     fn from_lua(v: Value, _: &Lua) -> R<Self> {
         match &v {
             Value::UserData(u) => Ok(*u.borrow::<Ent>()?),
-            _ => bad(format!("erwartet ein Ding aus der Welt, bekam {}", v.type_name())),
+            _ => bad(format!("expected an entity, got {}", v.type_name())),
         }
     }
 }
@@ -135,12 +135,12 @@ macro_rules! field {
     ($f:ident, $n:literal, $t:ty, |$e:ident| $get:expr, |$e2:ident, $v:ident| $set:expr) => {
         $f.add_field_method_get($n, |lua, this| {
             w!(lua, w);
-            let Some($e) = w.get_mut(this.0) else { return bad(concat!("'", $n, "' lesen: das Ding gibt es nicht mehr")) };
+            let Some($e) = w.get_mut(this.0) else { return bad(concat!("'", $n, "' cannot be read: the entity no longer exists")) };
             Ok($get)
         });
         $f.add_field_method_set($n, |lua, this, $v: $t| {
             w!(lua, w);
-            let Some($e2) = w.get_mut(this.0) else { return bad(concat!("'", $n, "' setzen: das Ding gibt es nicht mehr")) };
+            let Some($e2) = w.get_mut(this.0) else { return bad(concat!("'", $n, "' cannot be set: the entity no longer exists")) };
             $set;
             Ok(())
         });
@@ -150,7 +150,7 @@ macro_rules! char {
     ($e:expr) => {
         match $e.char.as_mut() {
             Some(c) => c,
-            None => return bad(format!("'{}' ist keine Figur", $e.name)),
+            None => return bad(format!("'{}' is not a character", $e.name)),
         }
     };
 }
@@ -226,7 +226,7 @@ impl UserData for Ent {
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_meta_method("__tostring", |lua, t, ()| {
             w!(lua, w);
-            Ok(w.get(t.0).map_or("(entfernt)".into(), |e| format!("{}#{}", if e.name.is_empty() { &e.model } else { &e.name }, t.0)))
+            Ok(w.get(t.0).map_or("(removed)".into(), |e| format!("{}#{}", if e.name.is_empty() { &e.model } else { &e.name }, t.0)))
         });
         m.add_method("remove", |lua, t, ()| {
             w!(lua, w);
@@ -277,7 +277,7 @@ impl UserData for Ent {
                 Some("hand_links") => AttachTo::Hand(0),
                 Some(b) => match w.get(p.0).and_then(|e| e.char.as_ref()).and_then(|c| c.anim.rig.bone(b)) {
                     Some(i) => AttachTo::Bone(i),
-                    None => return bad(format!("Knochen '{b}' gibt es nicht")),
+                    None => return bad(format!("there is no bone '{b}'")),
                 },
             };
             let r = rot.map_or(Vec3::ZERO, |r| r.0);
@@ -350,10 +350,10 @@ impl UserData for Ent {
             let Some(e) = w.get_mut(t.0) else { return Ok(()) };
             let c = char!(e);
             if c.anim.rig.free.is_none() {
-                return bad("e:body braucht eine Figur mit `body = \"…\"` in characters/");
+                return bad("e:body needs a character with `body = \"…\"` in characters/");
             }
             if pts.len() < 2 {
-                return bad("e:body braucht mindestens zwei Punkte, vom Hals zum Schwanz");
+                return bad("e:body needs at least two points, from neck to tail");
             }
             c.anim.line.at = pts.into_iter().map(|p| p.0).collect();
             c.anim.line.up = ups.unwrap_or_default().into_iter().map(|p| p.0).collect();
@@ -363,16 +363,16 @@ impl UserData for Ent {
             w!(lua, w);
             let Some(e) = w.get_mut(t.0) else { return Ok(()) };
             let c = char!(e);
-            let Some(k) = c.anim.rig.bone(&n) else { return bad(format!("Knochen '{n}' gibt es nicht")) };
+            let Some(k) = c.anim.rig.bone(&n) else { return bad(format!("there is no bone '{n}'")) };
             c.anim.line.turn.insert(k, crate::scene::quat_deg([a, b.unwrap_or(0.0), r.unwrap_or(0.0)]));
             Ok(())
         });
         m.add_method("bone", |lua, t, n: String| {
             w!(lua, w);
-            let Some(e) = w.get_mut(t.0) else { return bad("Figur gibt es nicht mehr") };
+            let Some(e) = w.get_mut(t.0) else { return bad("the character no longer exists") };
             match char!(e).anim.bone_pos(&n) {
                 Some(p) => Ok(V3(p)),
-                None => bad(format!("Knochen '{n}' gibt es nicht")),
+                None => bad(format!("there is no bone '{n}'")),
             }
         });
         m.add_method("blade", |lua, t, ()| {
@@ -404,7 +404,7 @@ impl UserData for EnvU {
             let j = serde_json::to_value(&w.scene.env).map_err(mlua::Error::external)?;
             match j.get(&k) {
                 Some(v) => lua.to_value(v),
-                None => bad(format!("world.env.{k} gibt es nicht. Vorhanden: {}", j.as_object().unwrap().keys().cloned().collect::<Vec<_>>().join(", "))),
+                None => bad(format!("world.env.{k} does not exist. Available: {}", j.as_object().unwrap().keys().cloned().collect::<Vec<_>>().join(", "))),
             }
         });
         m.add_meta_method("__newindex", |lua, _, (k, v): (String, Value)| {
@@ -418,7 +418,7 @@ impl World {
     pub fn set_env(&mut self, k: &str, v: serde_json::Value) -> Result<()> {
         let mut j = serde_json::to_value(&self.scene.env)?;
         let o = j.as_object_mut().unwrap();
-        anyhow::ensure!(o.contains_key(k), "env.{k} gibt es nicht. Vorhanden: {}", o.keys().cloned().collect::<Vec<_>>().join(", "));
+        anyhow::ensure!(o.contains_key(k), "env.{k} does not exist. Available: {}", o.keys().cloned().collect::<Vec<_>>().join(", "));
         o.insert(k.into(), v);
         self.scene.env = serde_json::from_value(j).with_context(|| format!("env.{k}"))?;
         Ok(())
@@ -561,7 +561,7 @@ impl UserData for CamU {
 struct InputU;
 impl InputU {
     fn bit(n: &str) -> R<u16> {
-        Input::action(n).ok_or_else(|| mlua::Error::runtime(format!("Aktion '{n}' gibt es nicht. Vorhanden: {}", ACTIONS.join(", "))))
+        Input::action(n).ok_or_else(|| mlua::Error::runtime(format!("Unknown action '{n}'. Available: {}", ACTIONS.join(", "))))
     }
 }
 impl UserData for InputU {
@@ -702,7 +702,7 @@ impl UserData for FxU {
         fn desc(lua: &Lua, t: Table) -> R<FxDesc> {
             let d: FxDesc = lua.from_value(Value::Table(t))?;
             if !KINDS.contains(&d.kind.as_str()) {
-                return bad(format!("fx kind '{}' gibt es nicht. Erlaubt: {}", d.kind, KINDS.join(", ")));
+                return bad(format!("Unknown fx kind '{}'. Allowed: {}", d.kind, KINDS.join(", ")));
             }
             Ok(d)
         }
@@ -796,7 +796,7 @@ impl Script {
             lua.create_function(move |lua, v: MultiValue| {
                 let t = lua.globals().get::<Function>("tostring")?;
                 let s = v.into_iter().map(|v| t.call::<String>(v)).collect::<R<Vec<_>>>()?.join(" ");
-                log::info!("[skript] {s}");
+                log::info!("[script] {s}");
                 let mut w = sh.borrow_mut();
                 w.log.push(s);
                 let n = w.log.len();
@@ -821,7 +821,7 @@ impl Script {
                     lua.load(*s).set_name(format!("={n}.luau")).eval()?
                 } else {
                     let p = game.join("scripts").join(format!("{n}.luau"));
-                    let s = std::fs::read_to_string(&p).map_err(|_| mlua::Error::runtime(format!("require(\"{n}\"): {} fehlt. Mitgeliefert sind: {}", p.display(), STD.map(|s| s.0).join(", "))))?;
+                    let s = std::fs::read_to_string(&p).map_err(|_| mlua::Error::runtime(format!("require(\"{n}\"): {} is missing. Included modules: {}", p.display(), STD.map(|s| s.0).join(", "))))?;
                     fl.borrow_mut().push(p);
                     lua.load(s).set_name(format!("=scripts/{n}.luau")).eval()?
                 };
@@ -837,7 +837,7 @@ impl Script {
             "data",
             lua.create_function(move |lua, n: String| {
                 let p = game.join(format!("{n}.toml"));
-                let s = std::fs::read_to_string(&p).map_err(|_| mlua::Error::runtime(format!("data(\"{n}\"): {} fehlt", p.display())))?;
+                let s = std::fs::read_to_string(&p).map_err(|_| mlua::Error::runtime(format!("data(\"{n}\"): {} is missing", p.display())))?;
                 fl.borrow_mut().push(p);
                 let t: toml::Table = toml::from_str(&s).map_err(|e| mlua::Error::runtime(format!("{n}.toml: {e}")))?;
                 lua.to_value(&t)
@@ -847,7 +847,7 @@ impl Script {
         let c = clock.clone();
         lua.set_interrupt(move |_| {
             if c.get().elapsed() > Duration::from_secs(3) {
-                return Err(mlua::Error::runtime("Skript braucht länger als 3 s: wahrscheinlich eine Endlosschleife ohne wait()"));
+                return Err(mlua::Error::runtime("the script runs for more than 3 s: probably an endless loop without wait()"));
             }
             Ok(VmState::Continue)
         });
@@ -871,7 +871,7 @@ impl Script {
         };
         let f = format!("bots/{name}.luau");
         let v: Value = self.lua.load(a.text(&f)?).set_name(format!("={f}")).eval().map_err(clean)?;
-        self.bot = Some(v.as_function().with_context(|| format!("{f} muss eine Funktion zurückgeben"))?.clone());
+        self.bot = Some(v.as_function().with_context(|| format!("{f} must return a function"))?.clone());
         Ok(())
     }
     /// Eingabe vom Bot: { x, y, look_x, look_y, attack = true, … }
@@ -1003,15 +1003,15 @@ impl Game {
         for k in self.replay.frames.len()..=to {
             for (_, code) in r.evals.iter().filter(|e| e.0 == k) {
                 if let Err(e) = self.script.eval(code) {
-                    log::warn!("eval beim Nachspielen: {e:#}");
+                    log::warn!("eval during replay: {e:#}");
                 }
             }
             if k == to {
                 break;
             }
-            self.tick(a, r.frames[k], [1920, 1080]).with_context(|| format!("beim Nachspielen, Bild {k}"))?;
+            self.tick(a, r.frames[k], [1920, 1080]).with_context(|| format!("during replay, frame {k}"))?;
             self.world.borrow_mut().audio.clear();
-            anyhow::ensure!(t.elapsed() < limit, "Nachspielen dauert länger als {:.0} s", limit.as_secs_f32());
+            anyhow::ensure!(t.elapsed() < limit, "the replay takes longer than {:.0} s", limit.as_secs_f32());
         }
         Ok(())
     }
@@ -1051,7 +1051,7 @@ impl Game {
         let next = self.world.borrow_mut().goto.take();
         if let Some(n) = next {
             let store = std::mem::take(&mut self.world.borrow_mut().store);
-            (self.world, self.script) = Self::load(a, &n, store.clone(), self.replay.seed).with_context(|| format!("Szene '{n}'"))?;
+            (self.world, self.script) = Self::load(a, &n, store.clone(), self.replay.seed).with_context(|| format!("scene '{n}'"))?;
             self.mark = (self.replay.frames.len(), n, store);
             self.world.borrow_mut().store_dirty = true;
             self.script.set_bot(a, self.bot.as_deref())?;

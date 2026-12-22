@@ -1,4 +1,4 @@
-# Bewegungen sind Posen mit Zeitpunkten. Achsen: x rechts, y oben, vorne ist negatives z. Mehr: skald docs formate
+# Movements are poses with a time. Axes: x right, y up, forward is negative z. More: skald docs animation
 [stand]
 loop = true
 key = [

@@ -304,8 +304,8 @@ impl SceneDesc {
         let s: Self = a.toml(&format!("scenes/{name}.toml"))?;
         let mut seen = std::collections::BTreeSet::new();
         for (i, e) in s.entity.iter().enumerate() {
-            ensure!(!e.model.is_empty() || e.character.is_some() || e.collider.is_some() || e.light.is_some() || e.fire.is_some(), "scenes/{name}.toml: [[entity]] Nr. {} ('{}') braucht model, character, light, fire oder collider", i + 1, e.name);
-            ensure!(e.name.is_empty() || seen.insert(&e.name), "scenes/{name}.toml: der Name '{}' kommt zweimal vor", e.name);
+            ensure!(!e.model.is_empty() || e.character.is_some() || e.collider.is_some() || e.light.is_some() || e.fire.is_some(), "scenes/{name}.toml: [[entity]] no. {} ('{}') needs model, character, light, fire or collider", i + 1, e.name);
+            ensure!(e.name.is_empty() || seen.insert(&e.name), "scenes/{name}.toml: the name '{}' is used twice", e.name);
         }
         Ok(s)
     }

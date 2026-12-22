@@ -149,13 +149,13 @@ pub struct RawMesh {
 impl RawMesh {
     /// Datei aus `tools/blender/export.py`: "SKRW", Länge, JSON-Kopf, dann die Datenfelder.
     pub fn load(path: &Path) -> Result<Self> {
-        let b = std::fs::read(path).with_context(|| format!("{} fehlt", path.display()))?;
-        ensure!(b.len() > 8 && &b[..4] == b"SKRW", "{}: keine .skraw-Datei", path.display());
+        let b = std::fs::read(path).with_context(|| format!("{} is missing", path.display()))?;
+        ensure!(b.len() > 8 && &b[..4] == b"SKRW", "{}: not a .skraw file", path.display());
         let n = u32::from_le_bytes(b[4..8].try_into()?) as usize;
-        let h: RawHead = serde_json::from_slice(b.get(8..8 + n).with_context(|| format!("{}: Datei ist unvollständig", path.display()))?).with_context(|| format!("{}: Kopf ist unlesbar", path.display()))?;
+        let h: RawHead = serde_json::from_slice(b.get(8..8 + n).with_context(|| format!("{}: the file is incomplete", path.display()))?).with_context(|| format!("{}: the header cannot be read", path.display()))?;
         let mut at = 8 + n;
         let mut take = |bytes: usize| -> Result<&[u8]> {
-            ensure!(at + bytes <= b.len(), "{}: Datei ist unvollständig", path.display());
+            ensure!(at + bytes <= b.len(), "{}: the file is incomplete", path.display());
             at += bytes;
             Ok(&b[at - bytes..at])
         };
@@ -168,9 +168,9 @@ impl RawMesh {
         let (jn, wt) = if h.skinned { (take(h.verts * 4)?.to_vec(), take(h.verts * 4)?.to_vec()) } else { (vec![], vec![]) };
         let indices = u(take(h.tris * 12)?);
         let tri_material = u(take(h.tris * 4)?);
-        ensure!(pos.iter().all(|v| v.is_finite()), "{}: ungültige Positionen (NaN)", path.display());
-        ensure!(indices.iter().all(|i| (*i as usize) < h.verts), "{}: Index außerhalb des Netzes", path.display());
-        ensure!(tri_material.iter().all(|m| (*m as usize) < h.materials.len()), "{}: Dreieck mit unbekanntem Material", path.display());
+        ensure!(pos.iter().all(|v| v.is_finite()), "{}: invalid positions (NaN)", path.display());
+        ensure!(indices.iter().all(|i| (*i as usize) < h.verts), "{}: an index points outside the mesh", path.display());
+        ensure!(tri_material.iter().all(|m| (*m as usize) < h.materials.len()), "{}: a triangle has an unknown material", path.display());
         let v3 = |a: &[f32], i: usize| Vec3::new(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]);
         let mut vertices: Vec<Vertex> = (0..h.verts)
             .map(|i| Vertex {
@@ -271,7 +271,7 @@ impl RawMesh {
     pub fn cook(mut self) -> Result<Mesh> {
         self.clean();
         if self.indices.is_empty() {
-            bail!("Netz enthält keine Dreiecke");
+            bail!("the mesh contains no triangles");
         }
         let (mut lo, mut hi) = (Vec3::MAX, Vec3::MIN);
         for v in &self.vertices {
@@ -886,13 +886,13 @@ impl Mesh {
         Ok(())
     }
     pub fn load(path: &Path) -> Result<Self> {
-        let mut z = zstd::Decoder::new(std::fs::File::open(path).with_context(|| format!("{} fehlt", path.display()))?)?;
+        let mut z = zstd::Decoder::new(std::fs::File::open(path).with_context(|| format!("{} is missing", path.display()))?)?;
         let mut n = [0; 4];
         z.read_exact(&mut n)?;
         let mut head = vec![0; u32::from_le_bytes(n) as usize];
         z.read_exact(&mut head)?;
         let info: MeshInfo = serde_json::from_slice(&head)?;
-        ensure!(info.version == MESH_VERSION, "veraltetes Netz-Format");
+        ensure!(info.version == MESH_VERSION, "outdated mesh format");
         fn get<T: Pod + Zeroable>(z: &mut impl Read, bytes: usize) -> Result<Vec<T>> {
             let mut v = vec![T::zeroed(); bytes / size_of::<T>()];
             z.read_exact(bytemuck::cast_slice_mut(&mut v))?;
@@ -977,14 +977,14 @@ mod tests {
                         let (x, z) = (f32::from_bits(p[0]), f32::from_bits(p[2]));
                         x == 0.0 || x == 10.0 || z == 0.0 || z == 10.0
                     };
-                    assert!(on(a) && on(b), "Riss bei Fehler {e}");
+                    assert!(on(a) && on(b), "crack at error {e}");
                 }
-                assert!(*n <= 2, "doppelte Fläche bei Fehler {e}");
+                assert!(*n <= 2, "duplicate surface at error {e}");
             }
             assert!(tris <= last);
             last = tris;
         }
-        assert!(last < 160 * 160 * 2 / 20, "gröbste Stufe hat noch {last} Dreiecke");
+        assert!(last < 160 * 160 * 2 / 20, "the coarsest level still has {last} triangles");
     }
 
     /// Halme dürfen in der Ferne weniger werden, aber nicht verschwinden: die Fläche bleibt gleich.
@@ -1027,7 +1027,7 @@ mod tests {
         for q in [0.7, 0.9, 1.0] {
             let c = cut(errs[((errs.len() - 1) as f32 * q) as usize]);
             // Flaches Dreieck: halbe Oberfläche bei gleicher Wirkung.
-            assert!((c.0 / full.0 - 0.5).abs() < 0.12, "Fläche {} statt {}", c.0, full.0 * 0.5);
+            assert!((c.0 / full.0 - 0.5).abs() < 0.12, "area {} instead of {}", c.0, full.0 * 0.5);
         }
         assert!(cut(f32::MAX * 0.5).1 < 60);
     }

@@ -53,13 +53,13 @@ impl Texture {
         Ok(())
     }
     pub fn load(path: &Path) -> Result<Self> {
-        let mut z = zstd::Decoder::new(std::fs::File::open(path).with_context(|| format!("{} fehlt", path.display()))?)?;
+        let mut z = zstd::Decoder::new(std::fs::File::open(path).with_context(|| format!("{} is missing", path.display()))?)?;
         let mut n = [0; 4];
         z.read_exact(&mut n)?;
         let mut head = vec![0; u32::from_le_bytes(n) as usize];
         z.read_exact(&mut head)?;
         let mut t: Texture = serde_json::from_slice(&head)?;
-        ensure!(t.version == TEX_VERSION, "veraltetes Textur-Format");
+        ensure!(t.version == TEX_VERSION, "outdated texture format");
         z.read_to_end(&mut t.data)?;
         Ok(t)
     }
@@ -82,7 +82,7 @@ fn to_srgb(c: f32) -> f32 {
 
 impl Plane {
     pub fn load(path: &Path, srgb: bool) -> Result<Self> {
-        let mut r = image::ImageReader::open(path).with_context(|| format!("{} fehlt", path.display()))?;
+        let mut r = image::ImageReader::open(path).with_context(|| format!("{} is missing", path.display()))?;
         r.no_limits();
         let img = r.decode()?.into_rgba32f();
         let (w, h) = (img.width() as usize, img.height() as usize);
@@ -192,10 +192,10 @@ pub fn cook_set(dir: &Path, name: &str) -> Result<[Texture; 3]> {
     let mut orm = Plane::load(&f("orm"), false)?;
     let height = Plane::load(&f("height"), false)?;
     if !base.w.is_power_of_two() || !base.h.is_power_of_two() {
-        bail!("{name}: Kantenlänge muss eine Zweierpotenz sein, ist {}×{}", base.w, base.h);
+        bail!("{name}: the edge length must be a power of two, it is {}×{}", base.w, base.h);
     }
     for (k, p) in [("norm", &norm), ("orm", &orm), ("height", &height)] {
-        ensure!((p.w, p.h) == (base.w, base.h), "{name}: {k} ist {}×{}, Farbe ist {}×{}", p.w, p.h, base.w, base.h);
+        ensure!((p.w, p.h) == (base.w, base.h), "{name}: {k} is {}×{}, the colour is {}×{}", p.w, p.h, base.w, base.h);
     }
     base.px.par_iter_mut().zip(&height.px).for_each(|(b, h)| b[3] = h[0]);
     if f("mask").exists() {

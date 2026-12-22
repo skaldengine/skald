@@ -15,11 +15,24 @@ Animation clips and cutscenes have their own pages: [Animation](animation.md), [
 | `fps` | integer | 60 | Frame rate the engine aims for |
 | `gpu_budget_ms` | number | 0 | GPU time per frame that the automatic resolution aims for. 0 means 90 % of a frame at `fps`. |
 | `preload` | list of strings | `[]` | Models that only scripts spawn. Models named in scenes and characters load by themselves. |
-| `height` | string | `"terrain.hgt"` | Height map in `cache/art`, shared by all scenes of the game |
+| `height` | string | `"terrain.hgt"` | [Height map](architecture.md#height-map), shared by all scenes of the game. `""` means none: flat ground at height 0. |
+
+## Where files are found
+
+Models, texture sets, sounds and the height map are looked up in the game folder first, then in `cache/art`, which all games of a project share:
+
+| Named in a file | Looked up as |
+|---|---|
+| `model = "stone"` | `models/stone.skraw` |
+| `set = "rock"` | `textures/rock_base.png` and the other pictures of the set |
+| `name = "wind"` for a sound | `sounds/wind.wav` or `sounds/wind.ogg` |
+| `height = "terrain.hgt"` | `terrain.hgt` |
+
+Files that are missing in both places are named by `skald check`.
 
 ## Scenes
 
-`scenes/<name>.toml` describes one place. Its script is `scripts/<name>.luau` unless `script = "scripts/other.luau"` says otherwise. That key has to stand above the first `[table]`.
+`scenes/<name>.toml` describes one place. Every scene needs a script, even if the file is empty. It is `scripts/<name>.luau` unless `script = "scripts/other.luau"` says otherwise. That key has to stand above the first `[table]`.
 
 ### `[env]`: light, weather, look
 
@@ -68,7 +81,7 @@ An entity needs at least one of `model`, `character`, `collider`, `light` or `fi
 | Key | Default | Meaning |
 |---|---|---|
 | `name` | `""` | Name for scripts and commands, unique in the scene |
-| `model` | `""` | `cache/art/models/<model>.skraw` |
+| `model` | `""` | `models/<model>.skraw` |
 | `character` | – | `characters/<name>.toml` instead of a model |
 | `pos` | `[0, 0, 0]` | |
 | `rot` | `[0, 0, 0]` | Yaw, pitch, roll |
@@ -80,6 +93,7 @@ An entity needs at least one of `model`, `character`, `collider`, `light` or `fi
 | `paint` | `{}` | Swap materials for this entity only: `{ w_cloak = "cloak_red" }` |
 | `visible` | true | |
 | `wind` | false | Bend with the wind, for plants |
+| `rt` | true | Visible to rays: casts shadows and appears in reflections. Turn it off for small things nobody would miss there. |
 | `collider` | – | See below |
 | `mass` | 0 | Above 0 the entity becomes a loose body of that many kilograms |
 | `tags` | `[]` | Groups for `world:all(tag)` |
@@ -144,9 +158,9 @@ Places models at random on the terrain. The same seed always gives the same resu
 | `spacing` | 0 | Minimum distance between copies at scale 1 |
 | `clump` | 0 | 0 = even, 1 = only in groups |
 | `max_slope` | 90 | Steepest slope in degrees |
-| `snow` | −1 | As for entities |
+| `snow` | −1 | As for entities. A value of 0 or more varies from copy to copy, between 0.55 and 1.15 times the value. |
 | `wind` | false | |
-| `collide` | 0 | Collision radius at scale 1, 0 = none |
+| `collide` | 0 | Collision radius at scale 1, 0 = none. The collider is an upright capsule. |
 | `rt` | true | Visible to rays. Turn it off for grass and small debris. |
 
 ```toml
@@ -194,13 +208,15 @@ snow = 0.0
 | `grain` | false | Wood grain runs along each beam. Needs a direction in the UVs, which `art/maserung.py` computes. |
 | `wear` | automatic | 0–1: dirt in corners, water streaks, rubbed edges, stains |
 | `folds` | automatic | Wrinkles in cloth, 0 = none |
-| `special` | `""` | `terrain`, `runes`, `gem` or `ember` |
+| `moss` | 0 | 0–1: moss in joints and on ledges, and lichen on open stone. On terrain it grows on the rock. Visible up to about 160 m. |
+| `special` | `""` | `terrain`, `mountain`, `runes`, `gem` or `ember` |
 
 If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs, have `sss`, are cloth or have a `special`. If `folds` is not set, it is 1 for cloth and 0 otherwise.
 
 | `special` | Effect |
 |---|---|
-| `terrain` | Ground with fresh snow, packed snow and tracks. Must be the first material of the terrain mesh, and the material must be called `terrain`. |
+| `terrain` | Ground with fresh snow, packed snow, a ground layer and rock on steep slopes. For footprints that press the ground down, the first material of the mesh must also be called `terrain`. |
+| `mountain` | Large rock faces. From less than 900 m the rock appears a second time at a smaller scale, with ribs and blocks that break through the snow, so a mountain keeps its detail when the camera comes close. |
 | `runes` | Engraved blade. Layer `b` holds the engraving mask, `glow` lets light run along it. |
 | `gem` | Refracting stone with inner light |
 | `ember` | Glowing cracks that move slowly |
@@ -209,7 +225,7 @@ If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that g
 
 | Key | Default | Meaning |
 |---|---|---|
-| `set` | `"rock"` | Texture set, `cache/art/textures/<set>_*.png` |
+| `set` | `"rock"` | Texture set, `textures/<set>_*.png` |
 | `size` | 1.0 | Edge length of one tile in metres |
 | `tint` | `[1, 1, 1]` | Multiplies the colour |
 | `rough` | 1 | Multiplies the roughness |
@@ -223,7 +239,7 @@ Without `uv` a layer is projected from the two axes that face the surface best. 
 
 Tone and contrast are not material properties. They belong to the scene: `env.contrast`, `env.saturation`, `env.lift`.
 
-The sets `snow_fresh` and `snow_packed` are always loaded because the engine uses them for every snow surface. The texture files are described in [Architecture](architecture.md#textures-png-to-skt).
+The sets `snow_fresh` and `snow_packed` are always loaded because the engine uses them for every snow surface. If neither the game nor `cache/art` has them, the engine generates them. The texture files are described in [Architecture](architecture.md#textures-png-to-skt).
 
 ## Characters
 
@@ -240,7 +256,7 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `weight` | 80 | Who pushes whom when two characters touch |
 | `accel` | 16 | How fast the wanted velocity is reached, in m/s² |
 | `gap` | 0.15 | Distance that lunges keep to the opponent |
-| `print` | `[0.15, 0.062, 0.05]` | Footprint in snow: length, width, depth |
+| `print` | `[0.15, 0.062, 0.05]` | Footprint in snow: length, width, depth. `[0, 0, 0]` means no footprints, for firm ground. |
 | `hurt` | `[]` | Hittable capsules: `[["hips", "chest", 0.20], …]`, two bones and a radius |
 | `body` | – | Name of a bone chain. Makes the character a free-body creature, see below. |
 | `hair` | `[]` | Bone chains that trail behind a creature by themselves |

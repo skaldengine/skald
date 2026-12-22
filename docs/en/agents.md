@@ -6,6 +6,8 @@ Skald has no graphical editor. Everything a coding agent needs is in text files 
 
 ## The loop
 
+A new project starts with `skald new mygame`. The examples below use the demo game `winterwacht`, in which `held` is the hero. For your own game, put `--game mygame` after `skald`.
+
 1. Start the dev mode once and leave it running: `skald dev --headless`.
 2. Choose a view: `skald look --at boss --side front`.
 3. Change a file in `games/<name>/`.

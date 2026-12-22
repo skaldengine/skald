@@ -1,15 +1,16 @@
 # Skald: notes for coding agents
 
-Skald is a game engine without an editor. A game is a folder of text files in `games/<name>/`. The program `skald` runs, photographs, tests and packages it. Program output and source comments are German, public documentation is English (`docs/en/`).
+Skald is a game engine without an editor. A game is a folder of text files in `games/<name>/`. The program `skald` runs, photographs, tests and packages it. Program output and documentation (`docs/en/`) are English, source comments are German.
 
 ## Build
 
 ```sh
+scripts/setup.sh                 # once: shader compiler to tools/slang. PowerShell: scripts/setup.ps1
 cargo build --release            # target/release/skald
-cargo test --release             # unit tests, no GPU needed
+cargo test --release --workspace # unit tests, no GPU needed
 ```
 
-`slangc` must be at `tools/slang/bin/slangc.exe`. Models, textures and sounds must be in `cache/art`; the scripts in `art/` generate most of them. See `docs/en/getting-started.md`.
+`skald new mygame` creates a playable game that needs nothing else. The demo games `winterwacht` (default) and `weltenflug` need their models, textures and sounds in `cache/art`; see `docs/en/getting-started.md`. If those are missing, work with a game from `skald new` and pass `--game`.
 
 ## The loop
 
@@ -32,6 +33,9 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | let time pass | `skald step --seconds 2` |
 | read state | `skald state`, `skald query boss`, `skald eval "return store"` |
 | find what costs time | `skald perf` |
+| bring in a model | `skald --game mygame import chair.glb` |
+| look something up | `skald docs topics`, `skald docs scene-format`, `skald docs fog density` |
+| render a film | `skald film --to 10 -o cache/film.mp4` |
 | take a picture without dev mode | `skald shot --scene winterwacht --cam 0,2,6 --target 0,1,0 -o out.png` |
 
 Every command answers with JSON and exits with 1 on errors. `skald <command> --help` lists arguments. `skald --game <name> …` selects the game, default `winterwacht`. The same commands are available as MCP tools through `skald mcp`.
@@ -57,8 +61,9 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 | `crates/skald-core/src/script.rs` | Everything a script can call |
 | `crates/skald-core/src/scene.rs` | All scene keys and their defaults |
 | `crates/skald-cli/src/commands.rs` | All live commands |
+| `crates/skald-cli/template/`, `src/new.rs`, `src/import.rs` | `skald new` and `skald import` |
 | `crates/skald-render/src/frame.rs` | The frame, pass by pass |
-| `docs/en/` | Reference. `docs/*.md` in German is embedded in `skald docs`. |
+| `docs/en/` | Reference, embedded in `skald docs`, source of the website (`python scripts/site.py`) |
 | `cache/` | Generated, not in the repository |
 
 ## Conventions
@@ -66,8 +71,10 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 - Metres, seconds, degrees. y is up, forward is −z, right is +x.
 - Numbers belong in TOML, logic in scripts. Unknown TOML keys are errors.
 - Randomness and time come from the engine (`rand`, `time.now`, `wait`), so that recordings stay valid.
-- `scripts/<scene>.luau` belongs to the scene of the same name.
-- When you add a key, function or command, update `docs/en/` and the German file behind `skald docs`.
+- `scripts/<scene>.luau` belongs to the scene of the same name and has to exist.
+- Models, textures and sounds are looked up in the game folder first, then in `cache/art`.
+- When you add a key, function or command, update `docs/en/`. A new page also has to be added to `DOCS` in `crates/skald-cli/src/tools.rs` and to `scripts/site.py`.
+- Messages say what is wrong and how to fix it, in one plain English sentence.
 
 ## Pitfalls
 
@@ -77,4 +84,4 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 - A bot's button counts when it goes down. Holding `attack = true` strikes once.
 - Characters walk on the terrain only, not on top of colliders.
 - Models that only a script creates must be listed under `preload` in `game.toml`.
-- German names you will meet: `weich`, `rein`, `raus`, `halt` (easing), `an`, `aus`, `frei` (combat markers), `held` (hero), `szene`, `zeit`. Glossary in `docs/en/getting-started.md`.
+- German names you will meet: `weich`, `rein`, `raus`, `halt` (easing), `an`, `aus`, `frei` (combat markers), `held` (hero), `staub`, `glut`, `brocken`, `funke` (particles). Glossary in `docs/en/getting-started.md`.

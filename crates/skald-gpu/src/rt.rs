@@ -181,7 +181,7 @@ impl Cmd {
                 }
                 (at, n) = (next, n + 1);
             }
-            assert!(at <= scratch.addr + scratch.size, "Scratch zu klein für ein einzelnes Netz");
+            assert!(at <= scratch.addr + scratch.size, "the scratch buffer is too small for a single mesh");
             let (now, later) = rest.split_at(n);
             self.build_batch(now, base);
             rest = later;

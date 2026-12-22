@@ -6,45 +6,47 @@ use std::{io::Write, path::PathBuf, process::{Command, Stdio}, time::Instant};
 
 #[derive(clap::Args)]
 pub struct Film {
+    /// Scene, default is the start scene of the game
     #[arg(long)]
     pub scene: Option<String>,
-    /// Beginn in Sekunden Spielzeit
+    /// First second of game time
     #[arg(long, default_value_t = 0.0)]
     pub from: f32,
-    /// Ende in Sekunden Spielzeit
+    /// Last second of game time
     #[arg(long)]
     pub to: f32,
+    /// Size of the picture in pixels
     #[arg(long, default_value = "1920x1080", value_parser = crate::size)]
     pub size: [u32; 2],
-    /// Bilder je Sekunde, ein Teiler von 60
+    /// Frames per second, a divisor of 60
     #[arg(long, default_value_t = 60)]
     pub fps: u32,
-    /// Renderauflösung im Verhältnis zur Ausgabe
+    /// Internal resolution relative to the output
     #[arg(long, default_value_t = 1.0)]
     pub scale: f32,
-    /// Jedes Bild so oft zeichnen: glättet Licht und Kanten
+    /// Draw every frame this many times: smooths light and edges
     #[arg(long, default_value_t = 3)]
     pub passes: u32,
-    /// Erlaubter Geometriefehler in Bildpunkten
+    /// Permitted geometry error in pixels
     #[arg(long, default_value_t = 1.4)]
     pub lod: f32,
-    /// Kontrollansicht wie bei look
+    /// Debug view 1 to 7, as in look
     #[arg(long, default_value_t = 0)]
     pub debug: u32,
-    /// Qualität für x264: kleiner ist besser
+    /// Quality for x264: smaller is better
     #[arg(long, default_value_t = 14)]
     pub crf: u32,
-    /// Luau vor dem ersten Bild
+    /// Luau to run before the first frame. May be repeated
     #[arg(long)]
     pub eval: Vec<String>,
-    /// Zieldatei. Mit .mp4 oder .mkv über ffmpeg, sonst ein Ordner für PNG-Bilder
+    /// Output file. .mp4 and .mkv need ffmpeg, anything else is a folder for PNG pictures
     #[arg(long, short, default_value = "cache/film.mp4")]
     pub out: PathBuf,
 }
 
 pub fn run(mut e: Engine, s: &Film) -> Result<()> {
-    ensure!((1..=60).contains(&s.fps) && 60 % s.fps == 0, "--fps {} geht nicht: 60 muss sich dadurch teilen lassen", s.fps);
-    ensure!(s.to > s.from, "--to muss nach --from liegen");
+    ensure!((1..=60).contains(&s.fps) && 60 % s.fps == 0, "--fps {} does not work: 60 must be divisible by it", s.fps);
+    ensure!(s.to > s.from, "--to must be later than --from");
     (e.r.quality.scale, e.r.quality.lod) = (s.scale, s.lod);
     for l in &s.eval {
         e.game.script.eval(l)?;
@@ -57,7 +59,7 @@ pub fn run(mut e: Engine, s: &Film) -> Result<()> {
         let mut c = Command::new("ffmpeg");
         c.args(["-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s"]).arg(format!("{}x{}", s.size[0], s.size[1]));
         c.args(["-r", &s.fps.to_string(), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", &s.crf.to_string(), "-pix_fmt", "yuv420p", "-movflags", "+faststart"]).arg(&s.out);
-        Some(c.stdin(Stdio::piped()).spawn().context("ffmpeg nicht gefunden. Installiere es oder gib mit --out einen Ordner für PNG-Bilder an")?)
+        Some(c.stdin(Stdio::piped()).spawn().context("ffmpeg not found. Install it, or give a folder for PNG pictures with --out")?)
     } else {
         std::fs::create_dir_all(&s.out)?;
         None
@@ -80,18 +82,18 @@ pub fn run(mut e: Engine, s: &Film) -> Result<()> {
             continue;
         }
         match &mut pipe {
-            Some(p) => p.stdin.as_mut().unwrap().write_all(&img.px).context("ffmpeg nimmt keine Bilder mehr an")?,
+            Some(p) => p.stdin.as_mut().unwrap().write_all(&img.px).context("ffmpeg stopped accepting pictures")?,
             None => img.save(&s.out.join(format!("{n:05}.png")))?,
         }
         n += 1;
         if n % 120 == 0 {
-            println!("{n} Bilder, {:.1} s Film, {:.0} s gerechnet", n as f32 / s.fps as f32, t.elapsed().as_secs_f32());
+            println!("{n} frames, {:.1} s of film, rendering for {:.0} s", n as f32 / s.fps as f32, t.elapsed().as_secs_f32());
         }
     }
     if let Some(mut p) = pipe {
         drop(p.stdin.take());
-        ensure!(p.wait()?.success(), "ffmpeg ist gescheitert");
+        ensure!(p.wait()?.success(), "ffmpeg failed");
     }
-    println!("{} | {n} Bilder in {:.0} s", s.out.display(), t.elapsed().as_secs_f32());
+    println!("{} | {n} frames in {:.0} s", s.out.display(), t.elapsed().as_secs_f32());
     Ok(())
 }

@@ -23,20 +23,55 @@ use std::{
     time::{Duration, Instant},
 };
 
-pub const DOCS: [(&str, &str); 5] = [
-    ("start", include_str!("../../../docs/start.md")),
-    ("skripte", include_str!("../../../docs/skripte.md")),
-    ("formate", include_str!("../../../docs/formate.md")),
-    ("grafik", include_str!("../../../docs/grafik.md")),
-    ("befehle", ""),
-];
+macro_rules! pages { ($($n:literal),*) => { &[$(($n, include_str!(concat!("../../../docs/en/", $n, ".md")))),*] } }
+/// Die englische Anleitung aus `docs/en`, fest eingebaut
+pub const DOCS: &[(&str, &str)] = pages!("getting-started", "agents", "cli", "scene-format", "scripting", "animation", "cutscenes", "testing", "performance", "architecture", "limitations");
+/// Kurze und frühere Namen
+const ALIAS: [(&str, &str); 10] = [("start", "getting-started"), ("scripts", "scripting"), ("formats", "scene-format"), ("graphics", "performance"), ("mcp", "agents"), ("skripte", "scripting"), ("formate", "scene-format"), ("grafik", "performance"), ("befehle", "commands"), ("help", "topics")];
+fn topics() -> String {
+    let list: String = DOCS.iter().map(|(n, t)| format!("  {n:<16} {}\n", t.lines().next().unwrap_or("").trim_start_matches("# "))).collect();
+    format!("Topics for 'skald docs <topic>':\n{list}  {:<16} All live commands with their arguments\nAny other word is searched for in all of them.\n", "commands")
+}
+/// Ein Thema ausgeben oder, wenn es keins ist, alle Zeilen mit diesen Wörtern
 pub fn docs(topic: Option<&str>) -> Result<String> {
-    let t = topic.unwrap_or("start");
-    if t == "befehle" {
-        return Ok(format!("# Befehle an den laufenden Dev-Modus\n\n```\n{}```\n", COMMANDS.iter().map(help).collect::<Vec<_>>().join("\n")));
+    let t = topic.unwrap_or("getting-started").trim().to_lowercase();
+    let name = ALIAS.iter().find(|a| a.0 == t).map_or(t.as_str(), |a| a.1);
+    if name == "topics" || name.is_empty() {
+        return Ok(topics());
     }
-    let d = DOCS.iter().find(|d| d.0 == t).with_context(|| format!("Thema '{t}' gibt es nicht. Vorhanden: {}", DOCS.map(|d| d.0).join(", ")))?;
-    Ok(d.1.into())
+    if name == "commands" {
+        return Ok(format!("# Commands for the running dev mode\n\n```\n{}```\n", COMMANDS.iter().map(help).collect::<Vec<_>>().join("\n")));
+    }
+    if let Some(d) = DOCS.iter().find(|d| d.0 == name) {
+        let text: String = d.1.lines().filter(|l| !l.starts_with("<!--")).flat_map(|l| [l, "\n"]).collect();
+        return Ok(if topic.is_none() { format!("{text}\n{}", topics()) } else { text });
+    }
+    let words: Vec<&str> = t.split_whitespace().collect();
+    let (mut out, mut n) = (String::new(), 0);
+    for (page, text) in DOCS {
+        let (mut section, mut shown) = ("", "");
+        for l in text.lines() {
+            if l.starts_with('#') {
+                section = l.trim_start_matches(['#', ' ']);
+            }
+            let low = l.to_lowercase();
+            if words.iter().all(|w| low.contains(w)) {
+                n += 1;
+                if n > 60 {
+                    return Ok(out + "… more lines match. Add a word to narrow the search.\n");
+                }
+                if section != shown || shown.is_empty() {
+                    out += &format!("\n{page}: {section}\n");
+                    shown = section;
+                }
+                if !l.starts_with('#') {
+                    out += &format!("  {}\n", l.trim());
+                }
+            }
+        }
+    }
+    anyhow::ensure!(n > 0, "'{t}' is neither a topic nor found in the documentation.\n{}", topics().trim_end());
+    Ok(out.trim_start().into())
 }
 
 fn step() -> Input {
@@ -92,7 +127,7 @@ pub fn check(root: &Path, game: &str) -> Result<Vec<String>> {
     }
     let sound = |n: &str, at: &str, err: &mut BTreeSet<String>| {
         if !sounds.is_empty() && !sounds.contains(n) {
-            err.insert(format!("{at}: Klang '{n}' gibt es weder in sounds/ noch in cache/art/sounds"));
+            err.insert(format!("{at}: sound '{n}' is neither in sounds/ nor in cache/art/sounds"));
         }
     };
     for c in a.list("cutscenes", "toml") {
@@ -100,18 +135,18 @@ pub fn check(root: &Path, game: &str) -> Result<Vec<String>> {
             Ok(d) => {
                 for (i, s) in d.shot.iter().enumerate() {
                     if s.key.is_empty() && (s.time.is_none() || s.from.is_none() || s.look.is_none()) {
-                        err.insert(format!("cutscenes/{c}.toml: [[shot]] Nr. {} braucht time, from und look oder einen Flug aus key", i + 1));
+                        err.insert(format!("cutscenes/{c}.toml: [[shot]] no. {} needs time, from and look, or a flight in key", i + 1));
                     }
                     if !s.key.is_empty() && s.key.iter().filter(|k| k.pos.is_some()).count() < 2 {
-                        err.insert(format!("cutscenes/{c}.toml: [[shot]] Nr. {}: key braucht mindestens zwei Punkte mit pos", i + 1));
+                        err.insert(format!("cutscenes/{c}.toml: [[shot]] no. {}: key needs at least two points with pos", i + 1));
                     }
                     if s.key.windows(2).any(|w| w[1].t <= w[0].t) {
-                        err.insert(format!("cutscenes/{c}.toml: [[shot]] Nr. {}: die Zeiten in key müssen aufsteigen", i + 1));
+                        err.insert(format!("cutscenes/{c}.toml: [[shot]] no. {}: the times in key must ascend", i + 1));
                     }
                     if let (Some(e), Some(h)) = (&s.event, &hooks)
                         && !h.iter().flatten().any(|h| h == e)
                     {
-                        err.insert(format!("cutscenes/{c}.toml: [[shot]] Nr. {}: kein Skript meldet das Ereignis '{e}' mit story.hook(\"{e}\", …) an", i + 1));
+                        err.insert(format!("cutscenes/{c}.toml: [[shot]] no. {}: no script registers the event '{e}' with story.hook(\"{e}\", …)", i + 1));
                     }
                 }
                 for s in d.shot.iter().flat_map(|s| &s.sound) {
@@ -139,7 +174,7 @@ pub fn check(root: &Path, game: &str) -> Result<Vec<String>> {
     if models {
         for (n, i) in &a.models {
             for m in i.materials.iter().filter(|m| !mats.iter().any(|x| x.0 == **m)) {
-                err.insert(format!("Modell '{n}' braucht Material '{m}', das in materials.toml fehlt"));
+                err.insert(format!("Model '{n}' needs material '{m}', which is missing in materials.toml"));
             }
         }
         let a = &a;
@@ -159,13 +194,13 @@ pub fn check(root: &Path, game: &str) -> Result<Vec<String>> {
                     }
                     Ok(())
                 };
-                let e = run().err().map(|e| format!("Szene '{s}': {e:#}"));
+                let e = run().err().map(|e| format!("Scene '{s}': {e:#}"));
                 (e.into_iter().collect(), played)
             })
             .collect();
         for (e, p) in runs {
             err.extend(e);
-            p.iter().for_each(|n| sound(n, "Skript", &mut err));
+            p.iter().for_each(|n| sound(n, "Script", &mut err));
         }
     }
     Ok(err.into_iter().collect())
@@ -180,25 +215,25 @@ pub struct TestResult {
 }
 impl TestResult {
     pub fn line(&self) -> String {
-        format!("{}  {:<16} {:6.1} s Spielzeit in {:5.1} s   {}", if self.ok { "OK    " } else { "FEHLER" }, self.bot, self.game_secs, self.secs, self.text)
+        format!("{}  {:<16} {:6.1} s game time in {:5.1} s   {}", if self.ok { "OK    " } else { "FAILED" }, self.bot, self.game_secs, self.secs, self.text)
     }
 }
-/// Testspieler ohne Bild, mehrere gleichzeitig. Kopfzeilen: `-- szene: name`, `-- zeit: Sekunden`.
+/// Testspieler ohne Bild, mehrere gleichzeitig. Kopfzeilen: `-- scene: name`, `-- time: Sekunden`, auch `szene` und `zeit`.
 pub fn test(root: &Path, game: &str, only: Option<&str>) -> Result<Vec<TestResult>> {
     let mut a = Assets::open(root, game)?;
     let m = a.all_models()?;
     a.ready(&m)?;
     a.load_infos(&m)?;
     let bots: Vec<String> = a.list("bots", "luau").into_iter().filter(|b| only.is_none_or(|o| o == b)).collect();
-    anyhow::ensure!(!bots.is_empty(), "Kein Testspieler in {}{}", a.game.join("bots").display(), only.map_or(String::new(), |o| format!(" mit Namen '{o}'")));
+    anyhow::ensure!(!bots.is_empty(), "No bot in {}{}", a.game.join("bots").display(), only.map_or(String::new(), |o| format!(" with the name '{o}'")));
     let a = &a;
     bots.par_iter()
         .map(|b| {
             let t = Instant::now();
             let src = a.text(&format!("bots/{b}.luau"))?;
             let head = |k: &str| src.lines().take(8).find_map(|l| l.trim().strip_prefix("--")?.trim().strip_prefix(k)?.trim().strip_prefix(':').map(|v| v.trim().to_string()));
-            let scene = head("szene").unwrap_or_else(|| a.info.start.clone());
-            let limit: f32 = head("zeit").and_then(|t| t.parse().ok()).unwrap_or(120.0);
+            let scene = head("scene").or_else(|| head("szene")).unwrap_or_else(|| a.info.start.clone());
+            let limit: f32 = head("time").or_else(|| head("zeit")).and_then(|t| t.parse().ok()).unwrap_or(120.0);
             let mut g = Game::new(a, &scene, Default::default())?;
             g.set_bot(a, Some(b))?;
             let mut secs = 0.0;
@@ -213,14 +248,14 @@ pub fn test(root: &Path, game: &str, only: Option<&str>) -> Result<Vec<TestResul
                     break (r["ok"] == json!(true), r["text"].as_str().unwrap_or("").to_string());
                 }
                 if secs > limit || t.elapsed() > Duration::from_secs(600) {
-                    break (false, format!("nach {limit:.0} s kein pass(). Zustand: {}", w.query("")["entities"].as_array().map_or(String::new(), |e| e.iter().filter(|e| e.get("animation").is_some()).map(|e| e.to_string()).collect::<Vec<_>>().join(" "))));
+                    break (false, format!("no pass() after {limit:.0} s. State: {}", w.query("")["entities"].as_array().map_or(String::new(), |e| e.iter().filter(|e| e.get("animation").is_some()).map(|e| e.to_string()).collect::<Vec<_>>().join(" "))));
                 }
             };
             let mut text = text;
             if !ok {
                 let p = root.join(format!("cache/tests/{b}.replay"));
                 g.replay.save(&p)?;
-                text += &format!("\n        Aufzeichnung: skald replay load {}", p.display());
+                text += &format!("\n        Recording: skald replay load {}", p.display());
             }
             Ok(TestResult { bot: b.clone(), ok, text, game_secs: secs, secs: t.elapsed().as_secs_f32() })
         })
@@ -284,22 +319,22 @@ pub fn compare(root: &Path, game: &str, accept: bool, only: Option<&str>, valida
         let f = gold.join(format!("{}.png", p.name));
         // Die Prüfschicht bremst, ihre Zeiten sagen nichts
         let slow = !validate && p.max_ms > 0.0 && ms > p.max_ms;
-        let note = if slow { format!(", zu langsam: Grenze {} ms", p.max_ms) } else { String::new() };
+        let note = if slow { format!(", too slow: limit {} ms", p.max_ms) } else { String::new() };
         good &= !slow;
         if accept || !f.exists() {
             img.save(&f)?;
-            println!("NEU     {:<16} {ms:5.1} ms{note}", p.name);
+            println!("NEW     {:<16} {ms:5.1} ms{note}", p.name);
             continue;
         }
         let old = Img::load(&f)?;
         let (d, _, map) = old.diff(&img);
         let bad = d * 100.0 > p.limit;
         good &= !bad;
-        println!("{}  {:<16} {:5.2} % anders, {ms:5.1} ms{note}", if bad || slow { "FEHLER" } else { "OK    " }, p.name, d * 100.0);
+        println!("{}  {:<16} {:5.2} % different, {ms:5.1} ms{note}", if bad || slow { "FAILED" } else { "OK    " }, p.name, d * 100.0);
         if bad {
             let o = root.join(format!("cache/compare/{}.png", p.name));
             Img::sheet(&[old, img, map], 2).save(&o)?;
-            println!("        alt, neu, Unterschied: {}", o.display());
+            println!("        old, new, difference: {}", o.display());
         }
     }
     Ok(good)
@@ -309,11 +344,11 @@ pub fn compare(root: &Path, game: &str, accept: bool, only: Option<&str>, valida
 pub fn build(root: &Path, game: &str, out: Option<PathBuf>) -> Result<()> {
     let t = Instant::now();
     let err = check(root, game)?;
-    anyhow::ensure!(err.is_empty(), "Erst diese Fehler beheben:\n{}", err.join("\n"));
-    println!("Geprüft ({:.0} s). Baue Programm …", t.elapsed().as_secs_f32());
+    anyhow::ensure!(err.is_empty(), "Fix these errors first:\n{}", err.join("\n"));
+    println!("Checked ({:.0} s). Building the program …", t.elapsed().as_secs_f32());
     let td = root.join("target/spiel");
-    let ok = std::process::Command::new("cargo").args(["build", "--profile", "dist", "-p", "skald-cli", "--no-default-features", "--target-dir"]).arg(&td).current_dir(root).status().context("cargo nicht startbar")?;
-    anyhow::ensure!(ok.success(), "Programm ließ sich nicht bauen");
+    let ok = std::process::Command::new("cargo").args(["build", "--profile", "dist", "-p", "skald-cli", "--no-default-features", "--target-dir"]).arg(&td).current_dir(root).status().context("could not start cargo")?;
+    anyhow::ensure!(ok.success(), "The program could not be built");
     let mut a = Assets::open(root, game)?;
     // Alles aufbereiten und jeden Shader übersetzen, auch wenn der Dev-Modus noch nie lief
     let gpu = boot::gpu(None, false, root)?;
@@ -326,13 +361,13 @@ pub fn build(root: &Path, game: &str, out: Option<PathBuf>) -> Result<()> {
     let title = if title.is_empty() { game } else { title };
     let dist = out.unwrap_or_else(|| root.join("dist").join(title));
     if dist.exists() {
-        anyhow::ensure!(dist.join("skald.pack").exists() || std::fs::read_dir(&dist)?.next().is_none(), "{} enthält fremde Dateien, lösche nichts. Anderen Ordner mit --out wählen", dist.display());
+        anyhow::ensure!(dist.join("skald.pack").exists() || std::fs::read_dir(&dist)?.next().is_none(), "{} contains other files, nothing was deleted. Choose another folder with --out", dist.display());
         std::fs::remove_dir_all(&dist)?;
     }
     let copy = |from: &Path, to: &str| -> Result<()> {
         let to = dist.join(to);
         std::fs::create_dir_all(to.parent().unwrap())?;
-        std::fs::copy(from, &to).with_context(|| format!("{} kopieren", from.display()))?;
+        std::fs::copy(from, &to).with_context(|| format!("could not copy {}", from.display()))?;
         Ok(())
     };
     let exe = format!("skald{}", std::env::consts::EXE_SUFFIX);
@@ -376,7 +411,7 @@ pub fn build(root: &Path, game: &str, out: Option<PathBuf>) -> Result<()> {
     size_of_dir(&dist, &mut all);
     all.sort();
     let sum: u64 = all.iter().map(|x| x.0).sum();
-    println!("Fertig in {:.0} s: {} ({:.2} GB, {} Dateien)", t.elapsed().as_secs_f32(), dist.display(), sum as f64 / 1e9, all.len());
+    println!("Done in {:.0} s: {} ({:.2} GB, {} files)", t.elapsed().as_secs_f32(), dist.display(), sum as f64 / 1e9, all.len());
     for (b, p) in all.iter().rev().take(5) {
         println!("  {:6} MB  {}", b >> 20, p.strip_prefix(&dist).unwrap_or(p).display());
     }
@@ -406,6 +441,14 @@ mod tests {
         }
         let have: BTreeSet<_> = shipped(&g).iter().map(|p| p.strip_prefix(&g).unwrap().to_string_lossy().replace('\\', "/")).collect();
         assert_eq!(have, ["game.toml", "scripts/a.luau", "scripts/ui/hud.luau", "dialoge/dorf/x.toml"].map(String::from).into());
+    }
+    #[test]
+    fn docs_by_topic_and_word() {
+        assert!(docs(None).unwrap().starts_with("# Getting started"));
+        assert_eq!(docs(Some("skripte")).unwrap(), docs(Some("scripting")).unwrap());
+        assert!(docs(Some("commands")).unwrap().contains("skald variants"));
+        assert!(docs(Some("sun_angle")).unwrap().starts_with("scene-format: "));
+        assert!(docs(Some("nosuchword")).is_err());
     }
     #[test]
     fn finds_hook_names() {

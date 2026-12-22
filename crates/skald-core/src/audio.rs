@@ -59,7 +59,7 @@ impl Audio {
         match Self::new(dirs) {
             Ok(a) => Some(a),
             Err(e) => {
-                log::warn!("Kein Ton: {e:#}");
+                log::warn!("No sound: {e:#}");
                 None
             }
         }
@@ -110,7 +110,7 @@ impl Audio {
         self.turn = self.turn.wrapping_add(1);
         let Some(v) = self.sounds.get(n) else {
             if !self.missing.iter().any(|m| m == n) {
-                log::warn!("Klang '{n}' fehlt (sounds/{n}.wav im Spiel oder in cache/art)");
+                log::warn!("Sound '{n}' is missing (sounds/{n}.wav in the game or in cache/art)");
                 self.missing.push(n.into());
             }
             return None;
