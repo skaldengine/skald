@@ -1,0 +1,56 @@
+//! Bilder aufbereiten: Textursätze der Materialien und Himmel.
+use super::{Cooker, stamp};
+use anyhow::{Result, bail, ensure};
+use rayon::prelude::*;
+use skald_asset::{SKY_VERSION, TEX_VERSION, Texture, cook_set, cook_sky, make};
+use std::{path::PathBuf, time::Instant};
+
+impl Cooker {
+    /// Himmel: Rohbild `skies/<name>.hdr` und aufbereitete Datei
+    pub fn sky_files(&self, name: &str) -> (PathBuf, PathBuf) {
+        let raw = self.source(&format!("skies/{name}.hdr"));
+        let out = self.target(&raw).join(format!("{name}.sky.skt"));
+        (raw, out)
+    }
+    pub fn sky(&self, name: &str) -> Result<Texture> {
+        let (raw, out) = self.sky_files(name);
+        let Some(st) = stamp(&raw) else {
+            ensure!(out.exists(), "Sky '{name}' does not exist. Expected: {}", raw.display());
+            return Texture::load(&out);
+        };
+        let key = format!("{TEX_VERSION}-{SKY_VERSION}-{st}");
+        if self.fresh(&out, &key) {
+            return Texture::load(&out);
+        }
+        std::fs::create_dir_all(out.parent().unwrap())?;
+        let t = cook_sky(&raw)?;
+        t.save(&out)?;
+        self.done(&out, &key)?;
+        Ok(t)
+    }
+
+    pub fn set(&self, name: &str) -> Result<[Texture; 3]> {
+        let (dir, outs) = self.set_files(name);
+        let st: Vec<_> = ["base", "norm", "orm", "height", "mask", "alpha"]
+            .iter()
+            .filter_map(|k| stamp(&dir.join(format!("{name}_{k}.png"))))
+            .collect();
+        if st.is_empty() && !outs[0].exists() {
+            if make::basic_set(&self.made.join("textures"), name)? {
+                return self.set(name);
+            }
+            bail!("Texture set '{name}' does not exist. Expected: {}", dir.join(format!("{name}_base.png")).display());
+        }
+        let key = format!("{TEX_VERSION}-{}", st.join("-"));
+        if st.is_empty() || (self.fresh(&outs[0], &key) && outs[2].exists()) {
+            return Ok([Texture::load(&outs[0])?, Texture::load(&outs[1])?, Texture::load(&outs[2])?]);
+        }
+        let t = Instant::now();
+        std::fs::create_dir_all(outs[0].parent().unwrap())?;
+        let s = cook_set(&dir, name)?;
+        s.par_iter().zip(&outs).try_for_each(|(s, o)| s.save(o))?;
+        self.done(&outs[0], &key)?;
+        log::info!("Texture {name}: {}×{}, {:.1} s", s[0].size[0], s[0].size[1], t.elapsed().as_secs_f32());
+        Ok(s)
+    }
+}
