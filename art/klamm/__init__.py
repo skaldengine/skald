@@ -23,7 +23,6 @@ from .verlauf import (
 )
 from .gelaende import boden, boden_y, hoehen, kachel
 from .steinweg import pfad
-from .felsgang import grotte
 from .inschrift import stele
 from .wiesenstuecke import lade, wiese
 from .klippen import MODULE, flanke, module

@@ -9,8 +9,8 @@ import hoehle_form as form
 from hoehle.ausgabe import GROB, M, SPIEL, farbe, stuecke
 from sdf import F, ev, mesh as netz, noise, st
 from skraw import Part, write
-from .form import PFUETZEN, SINTER, bodenhoehe, kammer, spiegel_y, _blob
-from .linie import GETEILT, S, VERSATZ, bei, lage
+from .form import PFUETZEN, bodenhoehe, kammer, spiegel_y, _blob
+from .linie import GETEILT, VERSATZ, bei, lage
 
 TEILE = ("vorn", "naht", "innen")  # nur Klamm, beide Szenen, nur Höhle
 HALLE = 33.0  # ab hier gehört der Fels zu hoehle_fels
@@ -37,7 +37,10 @@ def schreibe(name, netze):
                 continue
             for t in stuecke(T[w == k], P[T[w == k]].mean(1)):
                 v, i = np.unique(t, return_inverse=True)
-                write(M + f"gang_{TEILE[k]}_{name}{nr[k]:02d}.skraw", [Part(mat, P[v], N[v], i.reshape(-1, 3), None, C[v])])
+                write(
+                    M + f"gang_{TEILE[k]}_{name}{nr[k]:02d}.skraw",
+                    [Part(mat, P[v], N[v], i.reshape(-1, 3), None, C[v])],
+                )
                 nr[k] += 1
                 n += len(t)
     print("Gang", name, nr, "Stücke", n, "Dreiecke", flush=True)
@@ -66,11 +69,15 @@ def fels():
     v = P[:, 1] - bei(s)[:, 2]
     fahne = st(0.10, 0.34, noise(P, (0.9, 0.06, 0.9), 3, 0.5, 7) + 0.25 * noise(P, 0.2, 3, 0.5, 8)) * st(0.6, 2.2, v)
     decke = 0.55 * st(-0.45, -0.9, N[:, 1])
-    C = farbe(ao.clip(0.16, 1), 0.5 + 0.5 * noise(P, 0.9, 2), np.clip(np.maximum(sint, np.maximum(0.8 * fahne, decke)), 0, 1))
+    C = farbe(
+        ao.clip(0.16, 1), 0.5 + 0.5 * noise(P, 0.9, 2), np.clip(np.maximum(sint, np.maximum(0.8 * fahne, decke)), 0, 1)
+    )
     m = P[T].mean(1)
     wo = lage(m[:, 0], m[:, 2])[0] + 3.5 * noise(m.astype(F), 0.5, 3, 0.5, 40)
     stoff = np.where(wo < 7, 0, np.where(wo < 19, 1, 2))
-    schreibe("fels", [(n, P, N, T[stoff == k], C) for k, n in enumerate(("gang_fels_moos", "gang_fels_feucht", "gang_fels"))])
+    schreibe(
+        "fels", [(n, P, N, T[stoff == k], C) for k, n in enumerate(("gang_fels_moos", "gang_fels_feucht", "gang_fels"))]
+    )
 
 
 def gitter(schritt, weit):
@@ -102,7 +109,9 @@ def grund():
     p = P.astype(F)
     d = np.abs(u) / a[:, 3]
     kies = np.clip(
-        st(0.0, 0.40, noise(p * [1, 0, 1], 0.55, 4, 0.5, 3)) + 0.9 * st(0.62, 1.0, d) + 0.8 * np.exp(-((q / 0.3) ** 2)), 0, 1
+        st(0.0, 0.40, noise(p * [1, 0, 1], 0.55, 4, 0.5, 3)) + 0.9 * st(0.62, 1.0, d) + 0.8 * np.exp(-((q / 0.3) ** 2)),
+        0,
+        1,
     )
     kies *= 1 - 0.8 * tief
     hoch = Y - a[:, 2]

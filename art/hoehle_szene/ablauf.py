@@ -10,7 +10,6 @@ from .gewaesser import dunst, uferbewuchs, wasser
 from .knochen import gerippe, ketten
 from .raenge import figuren, galerien
 from .schmuck import ampeln, behang
-from .zugang import stollen
 
 
 def szene():
@@ -33,7 +32,5 @@ def szene():
     ampeln(r, ding, licht)
     rand_oeffnung(r, ding)
     dunst(tab)
-    # ---------------------------------------------------------------- Stollen
-    stollen(r, ding, licht, huelle)
     open(ROOT + "/games/klamm/scenes/hoehle.toml", "w", encoding="utf8", newline="\n").write(KOPF + "\n".join(buch.T))
     print("Szene:", len(buch.T), "Einträge,", buch.lichter, "Lichter")

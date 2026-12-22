@@ -1,6 +1,7 @@
 """Die Höhle der Quelle: Fels, Boden, Arena, Drachengerippe, Bauten, Lichter. Die Szene selbst schreibt hoehle_szene.py.
 Den Gang dorthin macht danach gang.py.
-python art/hoehle.py [huelle] [platten] [stein] [bau] [gerippe] [zier] [stoffe] [scans] [szene]      LAUT=1 rechnet auf allen freigegebenen Kernen"""
+python art/hoehle.py [huelle] [platten] [stein] [bau] [gerippe] [zier] [stoffe] [scans] [szene]
+LAUT=1 rechnet auf allen freigegebenen Kernen"""
 
 import os
 import sys

@@ -35,7 +35,7 @@ def messen():
     G = np.where(innen, uy, G)
     for e in S["entity"]:
         m = e.get("model")
-        if not m or m in ("klamm", "pfad", "gipfel", "grotte") or abs(e["pos"][0]) > 60 or not -80 < e["pos"][2] < 90:
+        if not m or m in ("klamm", "pfad", "gipfel") or abs(e["pos"][0]) > 60 or not -80 < e["pos"][2] < 90:
             continue
         if not os.path.exists(SPIEL + f"models/{m}.skraw"):
             continue

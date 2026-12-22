@@ -4,7 +4,7 @@ Boden mit Rinnsal und Pfützen. < 0 = Luft."""
 import numpy as np
 
 from sdf import F, noise, smax, smin, st
-from .linie import NAHT, S, bei, lage, meter
+from .linie import NAHT, S, bei, lage
 
 # Sinterkaskaden: Meter, Seite (−1 links, 1 rechts), Mitte über dem Boden, Breite entlang, Höhe, Tiefe
 SINTER = (
@@ -72,6 +72,9 @@ def bodenhoehe(x, z):
         g = st(1.15, 0.45, r) * nah
         y = y + (np.minimum(y, spiegel_y(k) - 0.055) - y) * g
         tief = np.maximum(tief, g)
+        # Ufer: ringsum liegt der Boden über dem Spiegel, sonst liefe die Pfütze aus
+        g = st(0.8, 1.2, r) * st(2.6, 2.1, _blob(s, u, k)) * nah
+        y = y + np.maximum(spiegel_y(k) + 0.03 - y, 0) * g
     return y - 0.02, tief, q
 
 
@@ -131,7 +134,7 @@ def kammer(p):
         d = np.where(nah, smax(d, -r, 0.35), d)
         sint = np.where(nah, np.maximum(sint, st(0.25, -0.05, r)), sint)
     # Der Weg selbst bleibt frei
-    frei = np.maximum(0.74, 0.50 * w)
+    frei = np.maximum(0.93, 0.55 * w)
     u0 = lage(x, z)[1]
     k = np.maximum(np.maximum(np.abs(u0) - frei + 0.10 * n2, v - 2.35 + 0.12 * n1), -0.5 - v)
     return smin(d, k, 0.35), sint

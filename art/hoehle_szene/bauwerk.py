@@ -13,7 +13,7 @@ from .buch import JADE, KALT
 def rohbau(ding):
     """Fels, Boden, Treppe, Brücke, Tor und Thron"""
     # ---------------------------------------------------------------- Rohbau
-    for m, tag in (("fels", "fels"), ("grund", "stollen"), ("arena", "arena"), ("ring", "arena"), ("siegel", "arena")):
+    for m, tag in (("fels", "fels"), ("arena", "arena"), ("ring", "arena"), ("siegel", "arena")):
         for f in sorted(glob.glob(ROOT + f"/games/klamm/models/hoehle_{m}[0-9]*.skraw")):
             ding(os.path.basename(f)[:-6], (0, 0, 0), tags=[tag])
     for m in ("treppe", "mantel"):
@@ -29,7 +29,6 @@ def tageslicht(licht):
     licht(SONNE * 46, KALT, 900, 5.0, 95)
     licht((-19 + SONNE[0] * 40, 37, -4 + SONNE[2] * 40), KALT, 90, 2.0, 60)
     licht((0, 9.5, -44), JADE, 46, 1.2, 26)
-    licht((-7, 4.5, 99.5), KALT, 60, 1.6, 26)
 
 
 def feuerschalen(r, ding, huelle):

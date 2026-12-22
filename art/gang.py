@@ -1,5 +1,5 @@
 """Der Gang vom Wasserfall in den Tempel, gemeinsames Stück beider Szenen inbegriffen. Teile in gang/.
-python art/gang.py [sicht] [fels] [grund] [hoehen] [ding] [szene] [strecke]      ohne Namen: alles"""
+python art/gang.py [sicht] [fels] [grund] [hoehen] [ding] [zeichen] [szene] [strecke]      ohne Namen: alles"""
 
 import os
 import sys
@@ -12,6 +12,7 @@ SCHRITTE = {
     "grund": "netze",
     "hoehen": "netze",
     "ding": "dinge",
+    "zeichen": "zeichen",
     "szene": "szene",
     "strecke": "strecke",
 }

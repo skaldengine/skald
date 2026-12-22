@@ -38,7 +38,7 @@ def pfad_x(z):
     return fluss_x(z) - breite(z) / 2 - 3.6 - 0.9 * np.sin(z * 0.11 + 0.6)
 
 
-# Vom Ende der Platten am linken Ufer des Kessels entlang, durch den schmalen Fall in die Grotte: x, z, Höhe
+# Vom Ende der Platten am linken Ufer des Kessels entlang, durch den schmalen Fall in den Gang: x, z, Höhe
 UFER = np.array(
     [
         (-8.75, -18, 0.92),
@@ -51,12 +51,7 @@ UFER = np.array(
         (-12.9, -42.6, 0.25),
         (-11.9, -44.8, 0.20),
         (-11.6, -46.6, 0.22),
-        (-11.6, -49, 0.30),
-        (-11.9, -52, 0.42),
-        (-13.2, -55.6, 0.60),
-        (-16.2, -58.6, 0.80),
-        (-20.5, -60.2, 1.0),
-        (-25.0, -60.4, 1.1),
+        (-11.6, -49.75, 0.32),  # dahinter weiter in gang/linie.py
     ]
 )
 _l = np.r_[0, np.cumsum(np.hypot(*np.diff(UFER[:, :2], axis=0).T))]
