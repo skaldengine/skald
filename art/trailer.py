@@ -65,7 +65,7 @@ def laden(name, tempo=1.0):
     sr, x = wavfile.read(os.path.join(ROOT, 'cache', 'art', 'sounds', name+'.wav')); x = x.astype(float)/32768; x = np.stack([x, x], 1) if x.ndim == 1 else x[:, :2]
     p = int(round(1000/tempo)); return resample_poly(x, p*SR//100, 1000*sr//100, axis=0) if (tempo != 1 or sr != SR) else x
 def ton():
-    m = musik(); fx = np.zeros((n(LEN+4), 2)); w = laden('wind'); w = np.tile(w, (int(np.ceil(len(fx)/len(w))), 1))[:len(fx)]; x = np.arange(len(fx))/SR
+    m = musik(); y = m[:n(102)]*.8; y[-n(2):] *= np.linspace(1, 0, n(2))[:, None]; wavfile.write(os.path.join(ROOT, 'cache', 'art', 'sounds', 'musik_flug.wav'), SR, (np.tanh(y)*32767).astype(np.int16)); fx = np.zeros((n(LEN+4), 2)); w = laden('wind'); w = np.tile(w, (int(np.ceil(len(fx)/len(w))), 1))[:len(fx)]; x = np.arange(len(fx))/SR
     fx += w*np.interp(x, (0, 2, 8, 24, 30, 48, 62, 72, 84, 98, 104), (0, .5, .38, .22, .12, .22, .25, .55, .5, .4, 0))[:, None]
     def an(name, wo, laut, p=0., tempo=1.0): q = laden(name, tempo); add(fx, q*np.array([1-max(p, 0), 1+min(p, 0)]), wo, laut)
     # Drache: Rauschen des Leibes beim Vorbeiflug, Ruf aus der Ferne und einmal nah
@@ -87,12 +87,14 @@ def schrift(name, zeilen, x, y, mitte=False, dunkel=False):
     S = {'titel': 'grenze.woff2', 'text': 'source-sans-3.woff2'}; o = Image.new('RGBA', (W, H)); sch = Image.new('L', (W, H)); d, ds = ImageDraw.Draw(o), ImageDraw.Draw(sch)
     for text, g, s, sp, farbe, ab in zeilen:
         f = ImageFont.truetype(os.path.join(ROOT, 'site', 'fonts', S[s]), g)
-        try: f.set_variation_by_axes([560 if s == 'titel' else 400])
+        try: f.set_variation_by_axes([600 if s == 'titel' else 560])
         except Exception: pass
         b = sum(f.getlength(c)+sp for c in text)-sp; q = x-b/2 if mitte else x; y += ab
         for c in text: d.text((q, y), c, font=f, fill=farbe, anchor='ls'); ds.text((q, y), c, font=f, fill=255, anchor='ls'); q += f.getlength(c)+sp
-    s = sch.filter(ImageFilter.GaussianBlur(22)).point(lambda v: min(255, int(v*1.15))); u = Image.new('RGBA', (W, H), (4, 7, 12, 0)); u.putalpha(s.point(lambda v: int(v*.62))); u.alpha_composite(o); u.save(os.path.join(T, name+'.png'))
-HELL, GRAU = (240, 243, 248, 255), (206, 214, 226, 255)
+    # Zwei Schatten: einer eng um die Buchstaben, einer weit für ruhigen Grund
+    eng, weit = (np.asarray(sch.filter(ImageFilter.GaussianBlur(r)), np.float32)/255 for r in (7, 70)); s = 1-(1-np.clip(eng*1.5, 0, 1)*.62)*(1-np.clip(weit*3.2, 0, 1)*.58)
+    u = Image.new('RGBA', (W, H), (4, 7, 12, 0)); u.putalpha(Image.fromarray((s*255).astype(np.uint8))); u.alpha_composite(o); u.save(os.path.join(T, name+'.png'))
+HELL, GRAU = (244, 246, 250, 255), (222, 228, 237, 255)
 TEXTE = [  # Name, Beginn, Ende, Zeilen, x, y, mittig
     ('t_titel', 3.0, 7.6, [('SKALD', 250, 'titel', 46, HELL, 0), ('A game engine for story games', 62, 'text', 3, GRAU, 112)], W//2, 700, True),
     ('t_text', 11.6, 16.2, [('Rust, Vulkan, Luau.', 60, 'text', 1, HELL, 0), ('No editor. Everything is a text file.', 60, 'text', 1, GRAU, 78)], 150, 1220, False),

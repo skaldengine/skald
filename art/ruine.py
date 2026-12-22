@@ -79,7 +79,7 @@ def tube(P, R_, n, u0=0.):
     i = np.arange((len(P)-1)*(n+1)).reshape(-1, n+1)[:, :-1].ravel(); w = n+1; T = np.concatenate([np.stack([i, i+w, i+w+1], 1), np.stack([i, i+w+1, i+1], 1)]); q = pos.reshape(-1, 3); m = N.reshape(-1, 3); k = np.cross(q[T[:, 1]]-q[T[:, 0]], q[T[:, 2]]-q[T[:, 0]]); T = T if (k*m[T[:, 0]]).sum() > 0 else T[:, ::-1]
     return q.astype(F), m.astype(F), T, uv.reshape(-1, 2).astype(F)
 def kiefer(seed, H, lush):
-    r = np.random.RandomState(seed); y = np.linspace(-.5, H, 160); bend = np.stack([.10*np.sin(y*.42+seed), y, .10*np.cos(y*.36+seed*2)], 1).astype(F); rad = (.030*H*(1-np.clip(y/H, 0, 1))**.85+.012)*(1+.6*np.exp(-np.clip(y, 0, 9)*3.2)); q, m, T, uv = tube(bend, rad, 56); h = noise(np.stack([uv[:, 0]*6, uv[:, 1]*1.2, 0*uv[:, 0]], 1), 1, 3)*.012; q = q+m*h[:, None]; col = np.stack([.75+0*h, .75*st(.25, .8, m[:, 0]*.8+noise(q, 1.4, 3)*.5), .5+0*h, 0*h], 1); parts = [skraw.Part('log', q, m, T, uv, col)]
+    r = np.random.RandomState(seed); y = np.linspace(-.5, H, 160); bend = np.stack([.10*np.sin(y*.42+seed), y, .10*np.cos(y*.36+seed*2)], 1).astype(F); rad = (.030*H*(1-np.clip(y/H, 0, 1))**.85+.012)*(1+.6*np.exp(-np.clip(y, 0, 9)*3.2)); q, m, T, uv = tube(bend, rad, 56); h = noise(np.stack([uv[:, 0]*6, uv[:, 1]*1.2, 0*uv[:, 0]], 1), 1, 3)*.012; q = q+m*h[:, None]; col = np.stack([.75+0*h, .7*st(.55, .95, m[:, 0]*.6+.8*noise(np.stack([m[:, 0]*2.2, q[:, 1]*1.7, m[:, 2]*2.2], 1), 1, 3)), .5+0*h, 0*h], 1); parts = [skraw.Part('log', q, m, T, uv, col)]
     BP, BR, ND = [], [], []; k = 0; yy = H*.13
     while yy < H*.985:
         t = yy/H; n = r.randint(5, 8); ln_ = (1-t)**.72*H*.27*lush+.18

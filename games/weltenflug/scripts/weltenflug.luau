@@ -123,11 +123,12 @@ function start()
     for i, k in data("cutscenes/flug").path.drache do bahn[i] = { k[1], v3(k[2], k[3], k[4]) } end
     drache = creature.fly(world:spawn({ name = "drache", character = "drache", pos = { 70, 62, 290 }, snow = 0, glow = 1 }), { keys = bahn, wave = 1.7, turns = 2.1, length = 46, legs = { "leg_fl", "leg_fr", "leg_hl", "leg_hr" }, jaw = "jaw" })
     audio:loop("wind", "wind", 0.5, 2)
-    play_music("musik_ruhe", 0.7, 3)
     if store.standbild then world.fade = 1; return end
     go(function() fade_to(1, 1.8) end)
     while true do
+        musik = not musik; audio:loop(if musik then "flug_a" else "flug_b", "musik_flug", 0.8, 0.3)
         story.play("flug")
+        audio:loop(if musik then "flug_a" else "flug_b", "musik_flug", 0, 1)
         fade_to(0, 1.5)
         fade_to(1, 1.5)
     end
@@ -135,7 +136,14 @@ end
 
 function tick(dt)
     crowd.update(dt)
-    if drache then drache.t = (camera.time or 0) - dt; creature.update(dt) end
+    if drache then
+        local t = camera.time or 0
+        drache.t = t - dt; creature.update(dt)
+        -- Er ruft einmal aus der Ferne und einmal ganz nah
+        for _, r in { { 2.1, 0.35 }, { 77.2, 0.9 } } do
+            if t >= r[1] and t - dt < r[1] then audio:play("bruellen", { vol = r[2], pitch = 0.64 }) end
+        end
+    end
     story.update(time.real_dt)
     for _, r in raben or {} do
         local a = r.p + time.now * r.w

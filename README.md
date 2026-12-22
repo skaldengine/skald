@@ -107,3 +107,5 @@ The output of the program, its built-in manual and the source comments are Germa
 ## License
 
 <!-- LICENSE -->
+Skald is licensed under the [Apache License 2.0](LICENSE). This covers the engine, the demo games and the scripts in `art/` with the models, textures and sounds they generate. The website uses the fonts Grenze and Source Sans 3 under the SIL Open Font License.
+<!-- /LICENSE -->

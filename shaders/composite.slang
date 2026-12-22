@@ -95,7 +95,7 @@ void composite(uint3 id: SV_DispatchThreadID) {
     if (z <= 0) {
         c = sky_full(f, d, true); t = 1e4;
         // Sonnen- oder Mondscheibe
-        float s = dot(d, f->sun_dir); if (s > .9994) { float r = saturate((s - .9994) / .0006); float cr = f->moon != 0 ? lerp(.55, 1, fbm3(d * 95, 4)) : 1; c += f->sun_color * smoothstep(0, .10, r) * cr * (f->moon != 0 ? 2.2 : 14); }
+        float s = dot(d, f->sun_dir); if (s > .9994) { float r = saturate((s - .9994) / .0006); float cr = f->moon != 0 ? lerp(.22, 1, smoothstep(.34, .60, fbm3(d * 70, 5))) : 1; c += f->sun_color * smoothstep(0, .10, r) * cr * (f->moon != 0 ? .85 : 14); }
     } else {
         float3 p = world_of(f, uv, z); t = length(p - f->cam); float3 v = -d;
         float4 al = T2[pc.albedo].Load(int3(px, 0)), nn = T2[pc.normal].Load(int3(px, 0)), m = T2[pc.material].Load(int3(px, 0)); float3 n = oct_dec(nn.xy * 2 - 1);
