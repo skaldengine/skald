@@ -22,7 +22,7 @@ Skald is written from scratch in Rust on top of Vulkan, with shaders in Slang an
 
 **Winter.** Snow settles on whatever faces upwards, stays off sheltered places and keeps footprints. Fog is a lit volume. Fire is a volume that emits light.
 
-**Water and growth.** Rivers, lakes and waterfalls are described by a few points. The water reflects and refracts with traced rays, flows around every stone and leg in its way, breaks into spray where it hits, falls as a volume, carries loose bodies along and answers to every footstep. Plants spread over the ground and over rocks, logs and statues.
+**Water and growth.** Rivers, lakes and waterfalls are described by a few points. The water reflects and refracts with traced rays, flows around every stone and leg in its way, breaks into spray where it hits, falls as a volume, carries loose bodies along and answers to every footstep. Plants spread over the ground and over rocks, logs and statues, and give way when somebody walks through them.
 
 ![A wanderer in the gorge of Klamm](docs/media/gorge.jpg)
 

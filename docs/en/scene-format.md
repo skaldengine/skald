@@ -100,7 +100,7 @@ An entity needs at least one of `model`, `character`, `collider`, `light` or `fi
 | `tint` | `[1, 1, 1, 0]` | Colour, and how strongly it applies |
 | `paint` | `{}` | Swap materials for this entity only: `{ w_cloak = "cloak_red" }` |
 | `visible` | true | |
-| `wind` | false | Bend with the wind, for plants. The alpha of the vertex colours says how far a point moves: 1 = about a metre, a blade of grass wants 0.1 at the tip and 0 at the root. |
+| `wind` | false | Bend with the wind, for plants. They also give way to the feet of characters and to the downwash of flying creatures. The alpha of the vertex colours says how far a point moves: 1 = about a metre, a blade of grass wants 0.1 at the tip and 0 at the root. |
 | `rt` | true | Visible to rays: casts shadows and appears in reflections. Turn it off for small things nobody would miss there. |
 | `far` | 0 | Not drawn beyond this distance in metres, 0 = always drawn. With `rt = false` it shrinks before it disappears. |
 | `collider` | – | See below |

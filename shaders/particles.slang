@@ -64,7 +64,10 @@ float4 ribbons_fs(B v): SV_Target {
 float4 fs(V v): SV_Target {
     Frame* f = pc.f; float r = length(v.uv); if (r > 1) discard;
     float z = T2[pc.depth].Load(int3(v.pos.xy, 0)).x; float sd = z <= 0 ? 1e4 : f->near / z; float a;
-    if (v.k.x == 0 && v.k.y > 0) { a = smoothstep(1, .1, r) * (.35 + .9 * fbm3(float3(v.uv * 1.7 + v.k.y * 40, f->time * .5), 3)); a *= saturate((sd - v.w) * 5) * smoothstep(.3, 1.6, v.w); }
+    if (v.k.x == 0 && v.k.y > 0) {
+        // Schwade: der Rand franst aus, innen Knäuel statt einer glatten Kugel
+        float n = fbm3(float3(v.uv * 1.7 + v.k.y * 40, f->time * .5), 4), g = fbm3(float3(v.uv * .9 - v.k.y * 23, f->time * .3 + 7), 3);
+        a = smoothstep(1, .12, r + 1.1 * (g - .5)) * smoothstep(1, .72, r) * smoothstep(.12, .8, n + .32 * (1 - r)) * 1.35; a *= saturate((sd - v.w) * 5) * smoothstep(.3, 1.6, v.w); }
     else if (v.k.x == 4) {
         // Flamme: Zungen, die nach oben schmaler werden und von oben her aufreißen
         float2 u = v.uv; float h = u.y * .5 + .5, s0 = v.k.y * 40; u.x += (vnoise(float3(s0, h * 1.8 - f->time * 2.6, 3)) - .5) * .9 * h;

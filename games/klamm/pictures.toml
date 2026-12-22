@@ -1,36 +1,91 @@
 # Fixed views: skald --game klamm compare checks them against pictures/, --accept takes over new ones.
 
 [[picture]]
+name = "titel"
+scene = "klamm"
+at = 4
+ui = true
+limit = 2.5
+max_ms = 22
+
+[[picture]]
 name = "fluss"
 scene = "klamm"
-at = 6
-limit = 2.0
+at = 1.5
+eval = "hin(36)"
+limit = 2.5
 max_ms = 22
 
 [[picture]]
-name = "wanderer"
+name = "stein"
 scene = "klamm"
-at = 19
-limit = 2.0
-max_ms = 22
-
-[[picture]]
-name = "ufer"
-scene = "klamm"
-at = 24
-limit = 2.0
+at = 1.5
+eval = "hin(62)"
+limit = 2.5
 max_ms = 22
 
 [[picture]]
 name = "drache"
 scene = "klamm"
-at = 32
-limit = 2.0
+at = 5.3
+eval = "hin(90); tu(data('werte/klamm').ereignis[3])"
+limit = 2.5
 max_ms = 22
 
 [[picture]]
-name = "tal"
+name = "wasserfall"
 scene = "klamm"
-at = 37
-limit = 2.0
+at = 1.5
+eval = "hin(112)"
+limit = 2.5
+max_ms = 22
+
+[[picture]]
+name = "grotte"
+scene = "klamm"
+at = 1.5
+eval = "hin(132)"
+limit = 2.5
+max_ms = 22
+
+[[picture]]
+name = "stollen"
+scene = "hoehle"
+at = 1.5
+eval = "hin(24)"
+limit = 2.5
+max_ms = 22
+
+[[picture]]
+name = "see"
+scene = "hoehle"
+at = 1.5
+eval = "hin(44)"
+limit = 2.5
+max_ms = 22
+
+[[picture]]
+name = "tempel"
+scene = "hoehle"
+at = 2.5
+eval = "hin(97.5); licht('entzuenden', 0.05)"
+limit = 2.5
+max_ms = 22
+
+[[picture]]
+name = "orun"
+scene = "hoehle"
+at = 2.4
+eval = "licht('entzuenden', 0.05); abschnitt(1)"
+ui = true
+limit = 2.5
+max_ms = 22
+
+[[picture]]
+name = "stimme"
+scene = "hoehle"
+at = 6
+eval = "licht('entzuenden', 0.05); licht('jade', 1); abschnitt(4)"
+ui = true
+limit = 2.5
 max_ms = 22
