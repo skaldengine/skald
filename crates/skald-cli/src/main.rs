@@ -9,6 +9,8 @@ mod commands;
 #[cfg(feature = "dev")]
 mod dev;
 mod engine;
+#[cfg(feature = "dev")]
+mod import;
 mod keys;
 #[cfg(feature = "dev")]
 mod new;
@@ -33,7 +35,7 @@ use {
 #[command(name = "skald", version, about = "Skald: Spiele-Engine für Story-Spiele, komplett aus Text steuerbar", after_help = "Befehle an den laufenden Dev-Modus (look, change, variants, set, query, eval, state, perf, press, step, strip, rewind, …): skald docs befehle")]
 struct Cli {
     /// Spiel aus games/<name>
-    #[arg(long, default_value = "winterwacht")]
+    #[arg(long, global = true, default_value = "winterwacht")]
     game: String,
     /// Vulkan-Prüfschicht einschalten (langsam, findet Fehler im Renderer)
     #[arg(long)]
@@ -46,6 +48,8 @@ struct Cli {
 enum Cmd {
     /// Neues Spiel in games/<name> anlegen: spielbar, mit Gelände, Figur, Licht und Skript
     New { name: String },
+    /// glTF-Modell (.glb, .gltf) mit Materialien, Texturen und Skelett in ein Spiel holen
+    Import(import::Opts),
     /// Spielen, wie es Spieler sehen
     Play(Win),
     /// Entwickeln: jede gespeicherte Datei erscheint sofort im laufenden Spiel
@@ -204,6 +208,7 @@ fn run() -> Result<()> {
     };
     match c.cmd {
         Cmd::New { name } => new::create(&root, &name)?,
+        Cmd::Import(o) => import::run(&root, &c.game, &o)?,
         Cmd::Play(w) => open(w, false)?,
         Cmd::Dev { win, headless: false } => open(win, true)?,
         Cmd::Dev { win, .. } => dev::Dev::headless(&root, &c.game, win.scene.as_deref(), win.size, c.validate)?,
