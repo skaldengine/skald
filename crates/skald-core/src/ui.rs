@@ -38,7 +38,11 @@ impl Font {
     }
     /// Breite bei Schriftgröße `size` (Höhe der Großbuchstaben)
     pub fn width(&self, t: &str, size: f32, spacing: f32) -> f32 {
-        t.chars().map(|c| if c == ' ' { self.space * size } else { self.glyph(c).map_or(0.4 * size, |(g, s)| g.adv * s * size) } + spacing).sum::<f32>() - if t.is_empty() { 0.0 } else { spacing }
+        let one = |c| match c {
+            ' ' => self.space * size,
+            c => self.glyph(c).map_or(0.4 * size, |(g, s)| g.adv * s * size),
+        };
+        t.chars().map(|c| one(c) + spacing).sum::<f32>() - if t.is_empty() { 0.0 } else { spacing }
     }
     pub fn wrap(&self, t: &str, size: f32, max: f32) -> Vec<String> {
         let mut out = vec![];

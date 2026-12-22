@@ -1,6 +1,10 @@
 //! Ton: einmalige Klänge im Raum, Dauerklänge mit weichen Übergängen, Hall und Dämpfung bei Zeitlupe.
-//! Dateien: `games/<spiel>/sounds/<name>.wav` oder `cache/art/sounds/<name>.wav`. Mehrere Fassungen `<name>_1.wav`, `<name>_2.wav` … wechseln sich ab.
+//! Dateien: `games/<spiel>/sounds/<name>.wav` oder `cache/art/sounds/<name>.wav`.
+mod files;
 mod tape;
+
+pub use tape::RATE;
+
 use crate::world::{AudioCmd, World};
 use anyhow::Result;
 use glam::Vec3;
@@ -14,21 +18,20 @@ use kira::{
     sound::static_sound::{StaticSoundData, StaticSoundHandle},
     track::{SendTrackBuilder, TrackBuilder, TrackHandle},
 };
-use std::{
-    collections::{BTreeMap, HashMap},
-    path::PathBuf,
-    time::Duration,
-};
+use std::{collections::HashMap, path::PathBuf, time::Duration};
 
-struct Looped {
-    h: StaticSoundHandle,
+/// Lautstärke, Ort und Reichweite eines Klangs
+struct Source {
     vol: f32,
     pos: Option<Vec3>,
     range: f32,
+}
+struct Looped {
+    h: StaticSoundHandle,
+    src: Source,
     /// Bis dahin läuft eine Blende, die nicht überschrieben werden darf
     busy: f32,
 }
-pub use tape::RATE;
 /// Wohin der Ton geht: auf die Lautsprecher oder in den Film
 enum Out {
     Device(AudioManager),
@@ -52,13 +55,20 @@ fn db(v: f32) -> Decibels {
 fn tween(s: f32) -> Tween {
     Tween { duration: Duration::from_secs_f32(s.max(0.005)), ..Default::default() }
 }
-/// Lautstärke und Seite für eine Quelle im Raum.
-fn place(ear: Vec3, right: Vec3, pos: Option<Vec3>, range: f32) -> (f32, f32) {
-    let Some(p) = pos else { return (1.0, 0.0) };
-    let d = p - ear;
-    let l = d.length();
-    let k = (1.0 - l / range.max(0.1)).clamp(0.0, 1.0);
-    (k * k / (1.0 + l * 0.06), (d.dot(right) / l.max(0.5)).clamp(-1.0, 1.0) * (l / 1.5).min(1.0) * 0.75)
+/// Wo die Kamera steht und was für sie rechts ist
+struct Ear {
+    pos: Vec3,
+    right: Vec3,
+}
+impl Ear {
+    /// Lautstärke und Seite für eine Quelle im Raum.
+    fn hear(&self, pos: Option<Vec3>, range: f32) -> (f32, f32) {
+        let Some(p) = pos else { return (1.0, 0.0) };
+        let d = p - self.pos;
+        let l = d.length();
+        let k = (1.0 - l / range.max(0.1)).clamp(0.0, 1.0);
+        (k * k / (1.0 + l * 0.06), (d.dot(self.right) / l.max(0.5)).clamp(-1.0, 1.0) * (l / 1.5).min(1.0) * 0.75)
+    }
 }
 
 impl Audio {
@@ -83,7 +93,8 @@ impl Audio {
         let t = Self::tracks(&mut m)?;
         Ok(Self::with(Out::Tape(m), t, dirs))
     }
-    /// Der Ton der nächsten Sekunden, links und rechts im Wechsel, [`RATE`] Abtastungen je Sekunde. Leer, wenn er aus den Lautsprechern kommt.
+    /// Der Ton der nächsten Sekunden, links und rechts im Wechsel, [`RATE`] Abtastungen je Sekunde.
+    /// Leer, wenn er aus den Lautsprechern kommt.
     pub fn record(&mut self, secs: f32) -> Vec<f32> {
         match &mut self.out {
             Out::Tape(m) => tape::wind(m, (secs * RATE as f32).round() as usize),
@@ -116,107 +127,67 @@ impl Audio {
         a.load(dirs);
         a
     }
-    /// Alle Klänge (neu) laden. Gibt es einen Namen in mehreren Ordnern, zählt der erste.
-    pub fn load(&mut self, dirs: &[PathBuf]) {
-        let mut found: BTreeMap<String, Vec<StaticSoundData>> = BTreeMap::new();
-        for d in dirs {
-            let mut files: Vec<_> = std::fs::read_dir(d)
-                .into_iter()
-                .flatten()
-                .flatten()
-                .map(|e| e.path())
-                .filter(|p| p.extension().is_some_and(|x| x == "wav" || x == "ogg"))
-                .collect();
-            files.sort();
-            let mut here: BTreeMap<String, Vec<StaticSoundData>> = BTreeMap::new();
-            for p in files {
-                let stem = p.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-                let name = match stem.rsplit_once('_') {
-                    Some((n, k)) if k.parse::<u32>().is_ok() => n.to_string(),
-                    _ => stem,
-                };
-                if found.contains_key(&name) {
-                    continue;
-                }
-                match StaticSoundData::from_file(&p) {
-                    Ok(s) => here.entry(name).or_default().push(s),
-                    Err(e) => log::warn!("{}: {e}", p.display()),
-                }
-            }
-            found.extend(here);
-        }
-        self.sounds = found.into_iter().collect();
-        self.missing.clear();
-    }
-    pub fn names(&self) -> Vec<String> {
-        let mut v: Vec<_> = self.sounds.keys().cloned().collect();
-        v.sort();
-        v
-    }
-    fn pick(&mut self, n: &str) -> Option<StaticSoundData> {
-        self.turn = self.turn.wrapping_add(1);
-        let Some(v) = self.sounds.get(n) else {
-            if !self.missing.iter().any(|m| m == n) {
-                log::warn!("Sound '{n}' is missing (sounds/{n}.wav in the game or in cache/art)");
-                self.missing.push(n.into());
-            }
-            return None;
-        };
-        Some(v[self.turn % v.len()].clone())
-    }
-
     /// Einmal pro Bild: Befehle der Skripte ausführen und Dauerklänge an die Kamera anpassen.
     pub fn update(&mut self, w: &mut World) {
-        let ear = w.cam.pos;
-        let right = (w.cam.target - w.cam.pos).cross(Vec3::Y).normalize_or(Vec3::X);
-        let real = w.input.dt;
+        let ear = Ear { pos: w.cam.pos, right: (w.cam.target - w.cam.pos).cross(Vec3::Y).normalize_or(Vec3::X) };
         for c in std::mem::take(&mut w.audio) {
             match c {
-                AudioCmd::Play { name, pos, vol, pitch, range } => {
-                    let (k, pan) = place(ear, right, pos, range);
-                    if k * vol < 0.004 {
-                        continue;
-                    }
-                    if let Some(s) = self.pick(&name) {
-                        let _ = self.fx.play(s.volume(db(k * vol)).panning(Panning(pan)).playback_rate(pitch as f64));
-                    }
-                }
+                AudioCmd::Play { name, pos, vol, pitch, range } => self.play(&name, vol, pitch, ear.hear(pos, range)),
+                AudioCmd::Loop { key, vol, fade, .. } if vol <= 0.0 => self.stop(&key, fade),
                 AudioCmd::Loop { key, name, vol, fade, pos, range } => {
-                    if vol <= 0.0 {
-                        if let Some(mut l) = self.loops.remove(&key) {
-                            l.h.stop(tween(fade));
-                        }
-                        continue;
-                    }
-                    let (k, pan) = place(ear, right, pos, range);
-                    if let Some(l) = self.loops.get_mut(&key) {
-                        if (l.vol - vol).abs() > 1e-3 {
-                            l.h.set_volume(db(k * vol), tween(fade));
-                            l.busy = fade;
-                        }
-                        (l.vol, l.pos, l.range) = (vol, pos, range);
-                        continue;
-                    }
-                    let Some(s) = self.pick(&name) else { continue };
-                    let s = s.loop_region(0.0..).volume(db(k * vol)).panning(Panning(pan)).fade_in_tween(tween(fade));
-                    let t = if key.starts_with("music:") { &mut self.music } else { &mut self.fx };
-                    if let Ok(h) = t.play(s) {
-                        self.loops.insert(key, Looped { h, vol, pos, range, busy: fade });
-                    }
+                    self.keep(key, &name, fade, Source { vol, pos, range }, &ear)
                 }
                 AudioCmd::StopAll { fade } => self.silence(fade),
             }
         }
+        self.move_loops(&ear, w.input.dt);
+        self.muffle(w.time_scale < 0.6 && w.time_scale > 0.0);
+    }
+    /// Einmaliger Klang
+    fn play(&mut self, name: &str, vol: f32, pitch: f32, (k, pan): (f32, f32)) {
+        if k * vol < 0.004 {
+            return;
+        }
+        if let Some(s) = self.pick(name) {
+            let _ = self.fx.play(s.volume(db(k * vol)).panning(Panning(pan)).playback_rate(pitch as f64));
+        }
+    }
+    /// Dauerklang beginnen oder ändern, wenn er schon läuft
+    fn keep(&mut self, key: String, name: &str, fade: f32, src: Source, ear: &Ear) {
+        let (k, pan) = ear.hear(src.pos, src.range);
+        if let Some(l) = self.loops.get_mut(&key) {
+            if (l.src.vol - src.vol).abs() > 1e-3 {
+                l.h.set_volume(db(k * src.vol), tween(fade));
+                l.busy = fade;
+            }
+            l.src = src;
+            return;
+        }
+        let Some(s) = self.pick(name) else { return };
+        let s = s.loop_region(0.0..).volume(db(k * src.vol)).panning(Panning(pan)).fade_in_tween(tween(fade));
+        let t = if key.starts_with("music:") { &mut self.music } else { &mut self.fx };
+        if let Ok(h) = t.play(s) {
+            self.loops.insert(key, Looped { h, src, busy: fade });
+        }
+    }
+    fn stop(&mut self, key: &str, fade: f32) {
+        if let Some(mut l) = self.loops.remove(key) {
+            l.h.stop(tween(fade));
+        }
+    }
+    /// Dauerklänge im Raum der Kamera nachführen
+    fn move_loops(&mut self, ear: &Ear, dt: f32) {
         for l in self.loops.values_mut() {
-            l.busy -= real;
-            if l.pos.is_some() && l.busy <= 0.0 {
-                let (k, pan) = place(ear, right, l.pos, l.range);
-                l.h.set_volume(db(k * l.vol), tween(0.08));
+            l.busy -= dt;
+            if l.src.pos.is_some() && l.busy <= 0.0 {
+                let (k, pan) = ear.hear(l.src.pos, l.src.range);
+                l.h.set_volume(db(k * l.src.vol), tween(0.08));
                 l.h.set_panning(Panning(pan), tween(0.08));
             }
         }
-        // Zeitlupe klingt dumpf
-        let slow = w.time_scale < 0.6 && w.time_scale > 0.0;
+    }
+    /// Zeitlupe klingt dumpf
+    fn muffle(&mut self, slow: bool) {
         if slow != self.muffled {
             self.muffled = slow;
             self.filter.set_cutoff(if slow { 700.0 } else { 20000.0 }, tween(0.15));
