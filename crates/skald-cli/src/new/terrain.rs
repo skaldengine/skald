@@ -7,6 +7,10 @@ pub fn way(x: f32, z: f32) -> f32 {
     let c = 2.2 * (z * 0.16).sin() * st(9.0, 18.0, z);
     (x - c).abs().hypot((z - 40.0).max(0.0)).hypot((2.0 - z).max(0.0))
 }
+/// Ebener Platz östlich des Wegs für Treppe, Brücke und Steine: 1 = ganz eben
+fn yard(x: f32, z: f32) -> f32 {
+    st(12.0, 8.5, (x - 13.0).hypot(z - 18.5))
+}
 pub fn height(x: f32, z: f32) -> f32 {
     let r = x.hypot(z);
     let free = st(10.0, 26.0, r).min(0.25 + 0.75 * st(1.5, 9.0, way(x, z)));
@@ -23,7 +27,8 @@ pub fn height(x: f32, z: f32) -> f32 {
     } else {
         0.0
     };
-    hills + ridge.max(0.0) + 0.04 * fbm(x * 0.6, z * 0.6, 2, 3) * (0.3 + 0.7 * free) * st(48.0, 22.0, r)
+    let y = hills + ridge.max(0.0) + 0.04 * fbm(x * 0.6, z * 0.6, 2, 3) * (0.3 + 0.7 * free) * st(48.0, 22.0, r);
+    y + (0.1 - y) * yard(x, z)
 }
 pub fn slope(x: f32, z: f32, e: f32) -> Vec3 {
     Vec3::new(height(x - e, z) - height(x + e, z), 2.0 * e, height(x, z - e) - height(x, z + e)).normalize()

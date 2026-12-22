@@ -1,4 +1,5 @@
 //! Modelle des Startspiels: hier steht die Liste, gebaut wird in den Dateien daneben.
+mod bridge;
 mod crystal;
 mod ground;
 mod meadow;
@@ -18,7 +19,7 @@ use stones::{column, menhir, rock};
 use tree::tree;
 
 type Make = fn() -> RawMesh;
-const ALL: [(&str, Make); 18] = [
+const ALL: [(&str, Make); 21] = [
     ("terrain", ground::terrain),
     ("mountains", ground::mountains),
     ("rock0", || rock(3, Vec3::new(0.95, 0.70, 0.80), 44)),
@@ -31,6 +32,9 @@ const ALL: [(&str, Make); 18] = [
     ("column_broken", || column(6, Some(1.7))),
     ("lintel", stones::lintel),
     ("pedestal", stones::pedestal),
+    ("stairs", bridge::stairs),
+    ("bridge", bridge::bridge),
+    ("slab", bridge::slab),
     ("crystal", crystal::crystal),
     ("meadow0", || meadow(2, 0)),
     ("meadow1", || meadow(5, 9)),

@@ -10,13 +10,14 @@ use skald_asset::make::save_height;
 use std::path::Path;
 
 /// Textdateien des Startspiels. `NAME` wird durch den Namen ersetzt.
-const FILES: [(&str, &str); 8] = [
+const FILES: [(&str, &str); 9] = [
     ("materials.toml", include_str!("../../template/materials.toml")),
     ("scenes/start.toml", include_str!("../../template/start.toml")),
     ("scripts/start.luau", include_str!("../../template/start.luau")),
     ("characters/wanderer.toml", include_str!("../../template/character.toml")),
     ("anims/wanderer.toml", include_str!("../../template/anims.toml")),
     ("bots/walk.luau", include_str!("../../template/walk.luau")),
+    ("bots/climb.luau", include_str!("../../template/climb.luau")),
     ("pictures.toml", include_str!("../../template/pictures.toml")),
     ("game.toml", include_str!("../../template/game.toml")),
 ];

@@ -38,6 +38,8 @@ sss = 0.6
 [wood]
 grain = true
 a = { set = "wood", size = 0.35 }
+[plank]
+a = { set = "wood", size = 0.35, tint = [0.36, 0.42, 0.46], rough = 0.95 }
 [joint]
 grain = true
 a = { set = "wood", size = 0.25, tint = [0.32, 0.26, 0.22], rough = 0.8 }
