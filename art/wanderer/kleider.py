@@ -4,7 +4,7 @@ import numpy as np
 
 import skraw
 from figure import cloth, mirror, part, plate, solid
-from sdf import F, V, ball, cone, ell, noise, smax, smin, st, uni
+from sdf import F, V, ball, cone, ell, noise, smax, smin, st
 from .gestalt import R, TOP, TR, W_, arm_d, folds
 
 
@@ -57,12 +57,6 @@ def rock():
 
 @part("w", "w_leather")
 def wams():
-    def f(p):
-        q = mirror(p)
-        t = TR(p, 0.017) + noise(p, 18, 2, seed=5) * 0.0018
-        reg = uni()
-        return t
-
     def f(p):
         q = mirror(p)
         x, y, z = p[:, 0], p[:, 1], p[:, 2]

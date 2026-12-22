@@ -48,7 +48,6 @@ def krug(h, s):
         r = np.hypot(x, z)
         d = np.maximum(ab(r - R + 0.012) - 0.012, np.maximum(-y, y - h)) * 0.8
         d = np.minimum(d, np.maximum(r - R, ab(y - 0.01) - 0.012))
-        w = np.arctan2(z, x)
         d = d - 0.0025 * np.sin(y * 150) * 0.5
         e = (
             np.sqrt(
@@ -84,11 +83,6 @@ def korb(r, h):
 def kohl(r, s):
     def f(q):
         w = np.arctan2(q[:, 2], q[:, 0])
-        d = ln(q) - r
-        k = 0
-
-    def g(q):
-        w = np.arctan2(q[:, 2], q[:, 0])
         e = np.arcsin(np.clip(q[:, 1] / np.maximum(ln(q), 1e-4), -1, 1))
         d = ln(q) - r * (0.93 + 0.07 * np.sin(w * 2.5 + s + e * 3) + 0.10 * ab(np.sin(w * 1.5 + s)) * st(0.9, -0.3, e))
         return (
@@ -97,7 +91,7 @@ def kohl(r, s):
             - 0.006 * ab(np.sin(w * 31 + 5 * np.sin(e * 4))) * st(1.1, 0.2, e)
         )
 
-    return g
+    return f
 
 
 TISCH = 0.906  # Höhe der Auslage

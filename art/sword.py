@@ -1,4 +1,4 @@
-"""Baut das Schwert (Form, Gravur, Materialien) -> cache/sword.blend
+"""Baut das Schwert (Form, Gravur, Materialien) -> cache/blend/sword.blend
 Im Raum des Schwerts: +X = Klingenspitze, Y = Parierstange, Z = Fläche der Klinge. Gebaut in cm, abgelegt in m."""
 
 import sys, os
@@ -11,4 +11,5 @@ from sword import bau
 if __name__ == "__main__":
     for o in bau().objects:
         print(o.name, len(o.data.polygons))
-    bpy.ops.wm.save_as_mainfile(filepath=ROOT + "/cache/sword.blend", compress=False)
+    os.makedirs(ROOT + "/cache/blend", exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=ROOT + "/cache/blend/sword.blend", compress=False)

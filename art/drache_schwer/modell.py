@@ -5,9 +5,9 @@ import os
 import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
-from skraw_lesen import lies
 
 from skraw import write
+from skraw_lesen import lies
 from .masse import ART, F, ROH
 from .schuppenkleid import haut, schuppen, vorbild
 from .umbau import alte_ellipsen, bauch_kamm, behalten, beine, kopf_fahne

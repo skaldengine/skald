@@ -72,7 +72,7 @@ def melodie(b, bar, y):
             add(
                 y,
                 pan(horn(MIDI(m + o), d * b + 0.6, 0.12), (0.15, -0.15)[o == 0]),
-                22 * bar + q * b * 0.75 if False else 22.5 * bar + q * b * 0.72,
+                22.5 * bar + q * b * 0.72,
                 g,
             )
 

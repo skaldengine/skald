@@ -3,7 +3,9 @@
 # Needed only for the demos. A game made with "skald new" brings its own files.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) exec powershell -NoProfile -ExecutionPolicy Bypass -File scripts/assets.ps1 ;; esac
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*) exec powershell -NoProfile -ExecutionPolicy Bypass -File scripts/assets.ps1 ;;
+esac
 base=https://github.com/vibec-studios/skald/releases/download/v0.0.1
 command -v unzip >/dev/null || { echo "unzip is missing" >&2; exit 1; }
 mkdir -p cache/download
@@ -12,7 +14,11 @@ for name in skald-assets-models.zip skald-assets-textures.zip; do
     (cd cache/download && grep " $name\$" SHA256SUMS | sha256sum -c --quiet 2>/dev/null) || {
         echo "Downloading $name …"
         curl -fL --retry 5 -C - -o "cache/download/$name" "$base/$name"
-        (cd cache/download && grep " $name\$" SHA256SUMS | sha256sum -c --quiet) || { rm -f "cache/download/$name"; echo "Wrong checksum, nothing installed: $name" >&2; exit 1; }
+        (cd cache/download && grep " $name\$" SHA256SUMS | sha256sum -c --quiet) || {
+            rm -f "cache/download/$name"
+            echo "Wrong checksum, nothing installed: $name" >&2
+            exit 1
+        }
     }
     echo "Unpacking $name …"
     unzip -qo "cache/download/$name" 'cache/art/*' -d .

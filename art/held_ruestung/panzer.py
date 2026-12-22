@@ -24,7 +24,6 @@ def scheiben(S, w0):
             tag=1,
         )
     n0 = len(S.o)
-    C_ = S.stand()
     drache(S, X, Y, 1.12)
     for i in range(n0, len(S.o)):
         S.o[i] = S.o[i][:4] + (1,) + S.o[i][5:]

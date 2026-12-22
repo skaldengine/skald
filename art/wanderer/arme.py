@@ -41,7 +41,6 @@ def armschienen():
 def schnallen():
     a, b = R.E + R.d * 0.045, R.W - R.d * 0.012
     L = np.linalg.norm(b - a)
-    M = np.stack([V(0, 0, 1), R.d, -R.inw], 1)
 
     def f(p):
         q = mirror(p)
@@ -56,14 +55,10 @@ def schnallen():
             )
             e = np.minimum(e, cone(q2, (-0.009, 0, 0.001), (0.009, 0, 0.002), 0.0013, 0.0011))
             d = e if d is None else np.minimum(d, e)
-        h = (q - a) @ R.d
-        o = limb(q, a, b, [(0, 0.069), (0.4, 0.065), (1, 0.054)])
-        s = -((q - a) @ R.inw)
         for t in (0.16, 0.5, 0.84):
             for z in (-0.018, 0.018):
                 d = np.minimum(d, ball(q, a + R.d * L * t - R.inw * (0.0655 - 0.012 * t) + V(0, 0, z), 0.0042))
         # Schulterstück links aus drei Lamellen
-        l = -p[:, 0]
         pl = p * V(-1, 1, 1)
         for i in range(3):
             c = R.A + R.d * (0.004 + 0.034 * i)
@@ -91,7 +86,6 @@ def haende():
     def f(p):
         q = mirror(p)
         d = hand(R, q, 1.05)
-        h = (q - R.W) @ R.d
         d = smin(d, limb(q, R.W - R.d * 0.035, R.W + R.d * 0.01, [(0, 0.034), (1, 0.031)]), 0.012)
         return d + noise(p, 70, 2) * 0.0006 + folds(q, R.W, R.d, 330, 0.0010, 0.018)
 

@@ -197,7 +197,7 @@ def bild():
     buf[..., 1] = height * 0.5 + 0.5
     buf[..., 2] = dark
     img.pixels.foreach_set(buf.ravel())
-    img.filepath_raw = ROOT + "/textures/blade_engraving.exr"
+    img.filepath_raw = ROOT + "/cache/art/blade_engraving.exr"
     img.file_format = "OPEN_EXR"
     img.save()
     return img

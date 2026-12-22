@@ -10,7 +10,7 @@ from .gestalt import TR, W_
 @part("w", "w_leather2")
 def gurte():
     def f(p):
-        x, y, z = p[:, 0], p[:, 1], p[:, 2]
+        x, y = p[:, 0], p[:, 1]
         b = plate(TR(p, 0.026), np.abs(y - 1.005 - 0.004 * np.sin(x * 9)) - 0.024, 0.005, 0.0022, 0.004)
         n = V(0.60, -0.76, 0.25)
         n = n / np.linalg.norm(n)

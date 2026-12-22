@@ -51,7 +51,6 @@ def klinge(stahl):
 
     VV = (halfY / w[:, None].clip(1e-4)) ** 22
     Zh = zprof(halfY, w, T, fhw)
-    nh = halfY.shape[1]
     V = []
     F = []
     UV = []

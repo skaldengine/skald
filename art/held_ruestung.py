@@ -1,5 +1,6 @@
 """Gegossene und getriebene Teile der Rüstung: Brustpanzer mit Drachenrelief, Tierkopf (Schulter, Knie, Gürtel), Arm-
-und Beinschienen, Handschuh, Stiefel."""
+und Beinschienen, Handschuh, Stiefel.
+python art/held_ruestung.py <Teil aus KASTEN> [Raster]   zeichnet ein Teil nach cache/bilder/a.png"""
 
 import held_form  # zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
 
@@ -16,6 +17,8 @@ from orte import ROOT
 from sdf import V
 
 if __name__ == "__main__":
+    if len(sys.argv) < 2 or sys.argv[1] not in KASTEN:
+        raise SystemExit("Name one part, for example: python art/held_ruestung.py brust. Parts: " + ", ".join(KASTEN))
     D = os.path.join(ROOT, "cache", "bilder")
     w = sys.argv[1]
     h = float(sys.argv[2]) if len(sys.argv) > 2 else 0.001

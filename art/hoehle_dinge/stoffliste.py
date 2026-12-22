@@ -53,7 +53,7 @@ def stoffe():
     Engine alle Texturen"""
     import re
 
-    K = open(os.path.join(ROOT, "..", "..", "games/klamm/materials.toml"), encoding="utf8").read()
+    K = open(ROOT + "/games/klamm/materials.toml", encoding="utf8").read()
     H = open(ROOT + "/art/hoehle_stoffe.toml", encoding="utf8").read()
     teile = {}
     for t in re.split(r"(?m)^(?=\[)", K + "\n" + H):

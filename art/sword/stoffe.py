@@ -58,7 +58,6 @@ def steel_mat(img):
     brush = s.noise(s.map(o, (6, 900, 900)), 1.0, 4, 0.6)
     brush2 = s.noise(s.map(o, (30, 3500, 900)), 1.0, 2, 0.6)
     # pattern-welded folds, faint
-    warp = s.noise(s.map(o, (14, 40, 40)), 1, 4, 0.55)
     dam = s.n(
         "TexWave",
         dict(wave_type="BANDS", bands_direction="Y"),
