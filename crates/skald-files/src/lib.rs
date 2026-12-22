@@ -1,0 +1,115 @@
+//! Der eine Weg, auf dem die Engine Dateien liest. Im Projekt sind es lose Dateien auf der Platte. Ein fertiges Spiel
+//! hängt seine Pakete (`*.skp`) einmal beim Start ein, danach finden dieselben Pfade ihren Inhalt darin.
+//! Alles ist von beliebig vielen Threads zugleich benutzbar, beim Lesen wartet keiner auf einen anderen.
+mod format;
+mod manifest;
+mod pack;
+mod packs;
+mod stream;
+mod write;
+
+#[cfg(test)]
+mod tests;
+
+pub use format::{BLOCK, Entry, is_pack};
+pub use manifest::{MANIFEST, Manifest, PackId, own_pack, seal};
+pub use pack::Pack;
+pub use packs::{File, Packs};
+pub use stream::Stream;
+pub use write::{Item, Writer, hash};
+
+use std::{
+    io::{Error, ErrorKind, Result},
+    path::{Path, PathBuf},
+    sync::OnceLock,
+};
+
+static PACKS: OnceLock<Packs> = OnceLock::new();
+
+/// Pakete eines fertigen Spiels einhängen. Ab jetzt kommt alles unter ihrem Ordner nur noch aus ihnen.
+pub fn mount(p: Packs) -> anyhow::Result<()> {
+    PACKS.set(p).map_err(|_| anyhow::anyhow!("The game's pack files are already open"))
+}
+/// Kommen die Dateien unter diesem Pfad aus Paketen?
+pub fn packed(p: &Path) -> bool {
+    inside(p).is_some()
+}
+/// Zuständige Pakete und der Name darin, `None` für lose Dateien
+fn inside(p: &Path) -> Option<(&'static Packs, String)> {
+    let k = PACKS.get()?;
+    Some((k, k.name(p)?))
+}
+fn missing(p: &Path) -> Error {
+    Error::new(ErrorKind::NotFound, format!("{} is missing", p.display()))
+}
+/// Fehler der Platte um den Namen der Datei ergänzen
+fn named(p: &Path) -> impl Fn(Error) -> Error {
+    move |e| match e.kind() {
+        ErrorKind::NotFound => missing(p),
+        k => Error::new(k, format!("{} cannot be read: {e}", p.display())),
+    }
+}
+
+/// Ganze Datei. Fehler nennen sie, `ErrorKind::NotFound` heißt: es gibt sie nicht.
+pub fn read(p: impl AsRef<Path>) -> Result<Vec<u8>> {
+    let p = p.as_ref();
+    match inside(p) {
+        Some((k, n)) => k.read(&n),
+        None => std::fs::read(p).map_err(named(p)),
+    }
+}
+pub fn read_to_string(p: impl AsRef<Path>) -> Result<String> {
+    let p = p.as_ref();
+    String::from_utf8(read(p)?)
+        .map_err(|_| Error::new(ErrorKind::InvalidData, format!("{} is not UTF-8 text", p.display())))
+}
+/// Nur `len` Bytes ab `offset`, z. B. eine einzelne Mip-Stufe. Reicht der Bereich über das Ende, ist das ein Fehler.
+pub fn read_range(p: impl AsRef<Path>, offset: u64, len: usize) -> Result<Vec<u8>> {
+    let p = p.as_ref();
+    match inside(p) {
+        Some((k, n)) => k.read_range(&n, offset, len),
+        None => {
+            let mut b = vec![0; len];
+            std::fs::File::open(p).and_then(|f| pack::read_at(&f, &mut b, offset)).map_err(named(p))?;
+            Ok(b)
+        }
+    }
+}
+/// Zum Lesen der Reihe nach, mit `Seek`, ohne die ganze Datei im Speicher
+pub fn open(p: impl AsRef<Path>) -> Result<Stream<'static>> {
+    let p = p.as_ref();
+    match inside(p) {
+        Some((k, n)) => k.stream(&n),
+        None => std::fs::File::open(p).map(Stream::Disk).map_err(named(p)),
+    }
+}
+/// Größe in Bytes
+pub fn size(p: impl AsRef<Path>) -> Result<u64> {
+    let p = p.as_ref();
+    match inside(p) {
+        Some((k, n)) => k.get(&n).map(|f| f.size).ok_or_else(|| missing(p)),
+        None => std::fs::metadata(p).map(|m| m.len()).map_err(named(p)),
+    }
+}
+/// Gibt es diese Datei? Ordner zählen nicht.
+pub fn exists(p: impl AsRef<Path>) -> bool {
+    let p = p.as_ref();
+    match inside(p) {
+        Some((k, n)) => k.get(&n).is_some(),
+        None => p.is_file(),
+    }
+}
+/// Dateien direkt in diesem Ordner, sortiert. Leer, wenn es ihn nicht gibt.
+pub fn list(dir: impl AsRef<Path>) -> Vec<PathBuf> {
+    let dir = dir.as_ref();
+    if let Some((k, n)) = inside(dir) {
+        return k.list(&n).map(|f| dir.join(f)).collect();
+    }
+    on_disk(dir)
+}
+fn on_disk(dir: &Path) -> Vec<PathBuf> {
+    let all = std::fs::read_dir(dir).into_iter().flatten().flatten();
+    let mut v: Vec<_> = all.map(|e| e.path()).filter(|p| p.is_file()).collect();
+    v.sort();
+    v
+}

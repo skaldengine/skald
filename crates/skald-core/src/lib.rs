@@ -10,3 +10,6 @@ pub mod script;
 pub mod tick;
 pub mod ui;
 pub mod world;
+
+/// Dateien lesen, lose oder aus den Paketen eines fertigen Spiels
+pub use skald_files as files;
