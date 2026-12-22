@@ -1,0 +1,59 @@
+//! Nachspielen: Aufzeichnungen laufen lassen, zurückspulen und nach Änderungen denselben Stand neu ausrechnen.
+use super::Game;
+use crate::{assets::Assets, input::Replay};
+use anyhow::{Context, Result, ensure};
+use std::time::{Duration, Instant};
+
+impl Game {
+    /// Aufzeichnung abspielen: liefert ein Spiel im Zustand nach `frames` Bildern.
+    pub fn play(a: &Assets, r: &Replay, frames: usize) -> Result<Self> {
+        let mut g = Self::start(a, Replay { frames: vec![], evals: vec![], ..r.clone() })?;
+        g.run(a, r, frames.min(r.frames.len()), Duration::MAX)?;
+        Ok(g)
+    }
+    /// Die Aufzeichnung ab dem jetzigen Bild weiterspielen, bis zum Bild `to`.
+    fn run(&mut self, a: &Assets, r: &Replay, to: usize, limit: Duration) -> Result<()> {
+        let t = Instant::now();
+        self.replay.evals = r.evals.iter().filter(|e| e.0 <= to).cloned().collect();
+        for k in self.replay.frames.len()..=to {
+            for (_, code) in r.evals.iter().filter(|e| e.0 == k) {
+                if let Err(e) = self.script.eval(code) {
+                    log::warn!("eval during replay: {e:#}");
+                }
+            }
+            if k == to {
+                break;
+            }
+            self.tick(a, r.frames[k], [1920, 1080]).with_context(|| format!("during replay, frame {k}"))?;
+            self.world.borrow_mut().audio.clear();
+            ensure!(t.elapsed() < limit, "the replay takes longer than {:.0} s", limit.as_secs_f32());
+        }
+        Ok(())
+    }
+    /// Neu aufbauen und dieselben Eingaben noch einmal durchspielen, bis zum Bild `frames`.
+    /// Beginnt beim letzten Szenenwechsel, wenn das Ziel dahinter liegt. `limit`: höchste Rechenzeit.
+    pub fn resimulate(&self, a: &Assets, frames: usize, limit: Duration) -> Result<Game> {
+        let frames = frames.min(self.replay.frames.len());
+        let (from, scene, store) = if frames >= self.mark.frame {
+            (self.mark.frame, &self.mark.scene, &self.mark.store)
+        } else {
+            (0, &self.replay.scene, &self.replay.store)
+        };
+        let mut g = Self::start(
+            a,
+            Replay { seed: self.replay.seed, scene: scene.clone(), store: store.clone(), ..Default::default() },
+        )?;
+        g.mark.frame = from;
+        g.replay = Replay {
+            frames: self.replay.frames[..from].to_vec(),
+            scene: self.replay.scene.clone(),
+            store: self.replay.store.clone(),
+            ..g.replay
+        };
+        // Bots sind Eingaben und stecken schon in der Aufzeichnung, danach spielen sie weiter
+        g.run(a, &self.replay, frames, limit)?;
+        g.set_bot(a, self.bot.as_deref())?;
+        g.world.borrow_mut().cut = true;
+        Ok(g)
+    }
+}
