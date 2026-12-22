@@ -242,7 +242,10 @@ float3 sky_base(Frame* f, float3 d) {
     return c * f->sky_intensity;
 }
 float3 sky_full(Frame* f, float3 d, bool stars) {
-    if (f->sky_img != NONE) return sky_photo(f, d, stars ? 0 : 2);
+    if (f->sky_img != NONE) { // Das Foto schneidet die Sonne ab: Scheibe und Hof kommen aus ihrer wahren Helligkeit dazu
+        float3 c = sky_photo(f, d, stars ? 0 : 2); float s = saturate(dot(d, f->sun_dir));
+        return stars && f->moon < .5 ? c + f->sun_color * (6 * smoothstep(.99994, .99998, s) + .50 * pow(s, 6000) + .11 * pow(s, 700) + .030 * pow(s, 60)) : c;
+    }
     float3 c = sky_base(f, d);
     if (d.y > .01) {
         float2 p = d.xz / (d.y + .12);

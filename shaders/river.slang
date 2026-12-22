@@ -144,11 +144,11 @@ V spray_vs(uint vi: SV_VertexID) {
     float ph = pow(saturate(dot(-v, f->sun_dir)), 6);
     if (dunst) {
         size *= 1 + s.age * 1.9; float w = s.seed * 6.28 + s.age * (s.seed - .5); float2 c = float2(cos(w), sin(w)); q = float2(q.x * c.x - q.y * c.y, q.x * c.y + q.y * c.x); a = .055 * smoothstep(0, .25, s.age) * smoothstep(0, .9, s.life) / (1 + s.age * .7) * smoothstep(.4, 2, d);
-        o.color.rgb = f->ambient * .95 + f->sun_color * s.sun * (.11 + .5 * ph);
+        o.color.rgb = f->ambient * .95 + f->sun_color * s.sun * (.10 + .30 * ph);
     } else {
         float px = size * f->lod_px / d * 2; size *= min(1, 2.2 / px); px = min(px, 2.2); float l = length(s.vel); a = saturate(px / 1.0) * .85; size *= max(1, 1.0 / max(px, .01)); a *= smoothstep(.6, 2.2, d) * smoothstep(0, .1, s.life);
         float3 dir = s.vel / max(l, .01), sd = cross(dir, v); if (dot(sd, sd) > 1e-5) { rt = normalize(sd); up = dir * (1 + l * .006 / size); }
-        o.color.rgb = f->ambient * 1.1 + f->sun_color * s.sun * (.22 + 1.1 * ph);
+        o.color.rgb = f->ambient * 1.1 + f->sun_color * s.sun * (.14 + .30 * ph);
     }
     o.pos = mul(f->vp, float4(s.pos + (rt * q.x + up * q.y) * size, 1)); o.uv = Q[vi % 6]; o.w = o.pos.w; o.color.a = a; o.k = float2(s.kind, s.seed); return o;
 }

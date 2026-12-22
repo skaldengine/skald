@@ -202,7 +202,10 @@ void shade_water(uint3 id: SV_DispatchThreadID) {
     float fall = smoothstep(.42, .75, steep), glas = 1;
     // ---- Licht
     float3 o = p + n * (.01 + dist * .001); float2 bl = blue2(f, id.xy, 9); float3 tt, bb; basis(f->sun_dir, tt, bb); float rr = sqrt(bl.x) * f->sun_radius * .5;
-    float sun = shadowed(f, o, normalize(f->sun_dir + tt * rr * cos(6.2832 * bl.y) + bb * rr * sin(6.2832 * bl.y)), .01, 300, 1) ? 0 : 1; float3 sunc = f->sun_color * sun;
+    // Im Fall streut das Wasser das Licht: Schattenkanten laufen weich aus
+    float3 sd = normalize(f->sun_dir + tt * rr * cos(6.2832 * bl.y) + bb * rr * sin(6.2832 * bl.y)); float sun = 0; uint sn = fall > .05 ? 4 : 1;
+    for (uint i = 0; i < sn; i++) { float2 bs = frac(blue2(f, id.xy, 12) + float2(i * .5 + .25, i * .25)) - .5; sun += shadowed(f, o + (float3(-fl.y, 0, fl.x) / max(length(fl.xy), .1) * bs.x * 1.3 + float3(0, bs.y * 2.2, 0)) * fall, sd, .01, 300, 1) ? 0 : 1. / sn; }
+    float3 sunc = f->sun_color * sun;
     uint s = seed_of(id.xy, f->number, 3);
 
     // ---- Brechung: was darunter liegt, verschoben, gefärbt und vom Lichtnetz überzogen

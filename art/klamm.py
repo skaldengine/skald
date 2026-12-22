@@ -8,7 +8,7 @@ from terrain import fbm, ss
 from scipy.ndimage import gaussian_filter, map_coordinates
 from scipy.spatial import cKDTree
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SPIEL = ROOT+'/games/klamm/'
-POOL = (0., -36., 17.); STATUE = (-.6, -41.)
+POOL = (0., -36., 17.); STATUE = (-.6, -36.)
 FAELLE = [dict(name='fall_rechts', x=10.2, z=-50.5, oben=15.2, b=5.4), dict(name='fall_links', x=-11.6, z=-46.5, oben=17.8, b=2.4)]
 def fluss_x(z): return (5.2*np.sin((z+12)*.047)+1.6*np.sin(z*.13+1))*ss(-30, -8, z)
 def breite(z): return 7.6+1.5*np.sin(z*.09+2)+1.1*np.sin(z*.21)
@@ -113,9 +113,13 @@ def module():
     """Die langen Klippenscans in Stücke zerlegen, aus denen klamm_szene.py die Wände schichtet. Die Ränder verschwinden im Nachbarn"""
     n = 0
     for name, k in MODULE:
-        P, N, U, C, T, M, mats = lade(name); x = P[T].mean(1)[:, 0]; g = np.linspace(P[:, 0].min(), P[:, 0].max(), k+1)
+        P, N, U, C, T, M, mats = lade(name); m = P[T].mean(1); x, y, z = m.T; g = np.linspace(P[:, 0].min(), P[:, 0].max(), k+1); gr = np.ptp(np.percentile(y, (2, 98))); u = 8.7/gr
+        from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
         for a, b in zip(g[:-1], g[1:]):
-            t = T[(x >= a-.6) & (x < b+.6)]; v, i = np.unique(t, return_inverse=True); i = i.reshape(-1, 3); p = P[v]-np.array([(a+b)/2, P[v][:, 1].min(), 0], 'f4')
+            # Der Umriss bricht unregelmäßig: große Ausbrüche, darin kleine Zacken
+            bruch = lambda s, o: gr*(.075+.19*fbm(s*.55*u+o, s*0+n*3.1+z*.25*u, 3)+.05*fbm(s*2.6*u+o, z*1.4*u, 3)); rand = .07*gr if k > 1 else 0
+            t = T[(x-a+rand > bruch(y, 1)) & (b-x+rand > bruch(y, 9)) & (y-np.percentile(y, 1) > bruch(x, 17)*.8)]
+            _, w = np.unique(np.round(P*500).astype('i8'), axis=0, return_inverse=True); w = w.ravel(); q = w[t]; nn = w.max()+1; _, h = connected_components(coo_matrix((np.ones(2*len(q)), (np.r_[q[:, 0], q[:, 1]], np.r_[q[:, 1], q[:, 2]])), (nn, nn)), False); gross = np.bincount(h[q[:, 0]]).argmax(); t = t[h[q[:, 0]] == gross]; v, i = np.unique(t, return_inverse=True); i = i.reshape(-1, 3); p = P[v]-np.array([(a+b)/2, P[v][:, 1].min(), 0], 'f4')
             write(SPIEL+f'models/wand{n}.skraw', [Part(mats[0], p, N[v], i, U[v], C[v]), flanke(p, i, n)]); print(f'wand{n}', name, len(i), np.ptp(p, 0).round(1), flush=True); n += 1
 def flanke(P, T, saat):
     """Die Scans sind offene Schalen. Vom Rand aus wächst eine unregelmäßige Felsflanke nach hinten, damit von der Seite keine Kante zu sehen ist"""

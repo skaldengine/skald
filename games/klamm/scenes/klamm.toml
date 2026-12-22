@@ -1,19 +1,19 @@
 # Von art/klamm_szene.py erzeugt: python art/klamm.py szene
 [env]
-sun_angle = 40
-sun_height = 41
+sun_angle = -105
+sun_height = 46
 sun_strength = 13.0
 sun_color = [1.0, 0.83, 0.62]
 sun_size = 1.0
 moon = false
 sky = 2.0
 sky_image = "sunflowers"
-sky_turn = -0.0106
-fog = 0.0026
+sky_turn = 0.3922
+fog = 0.0012
 fog_height = 16
 fog_far = 120
 exposure = 1.15
-contrast = 1.18
+contrast = 1.28
 vignette = 0.2
 snow_cover = 0
 snowfall = 0
@@ -37,772 +37,800 @@ rt = false
 
 [[entity]]
 model = "wand8"
-pos = [-21.807, -2.81, 110.069]
-rot = [273.579, -4.728, -3.61]
-scale = 1.286
+pos = [-21.791, -2.81, 110.305]
+rot = [273.722, -4.728, -3.61]
+scale = 1.302
 tags = ["fels"]
 
 [[entity]]
 model = "wand12"
-pos = [-18.824, -2.223, 96.817]
-rot = [316.484, 0.065, -0.861]
-scale = 3.298
+pos = [-17.78, -2.223, 97.313]
+rot = [316.459, 0.065, -0.861]
+scale = 3.292
 tags = ["fels"]
 
 [[entity]]
 model = "wand4"
-pos = [-28.538, -2.244, 83.242]
-rot = [265.111, -4.615, 1.433]
-scale = 1.297
+pos = [-20.597, -2.244, 85.041]
+rot = [267.346, -4.615, 1.433]
+scale = 1.397
 tags = ["fels"]
 
 [[entity]]
 model = "wand8"
-pos = [-22.316, -2.451, 71.483]
-rot = [251.532, -4.993, 0.027]
-scale = 1.183
+pos = [-22.832, -2.451, 72.867]
+rot = [253.519, -4.993, 0.027]
+scale = 1.197
 tags = ["fels"]
 
 [[entity]]
 model = "wand4"
-pos = [-20.067, -3.121, 57.484]
-rot = [248.436, -0.809, -0.412]
-scale = 1.133
+pos = [-15.168, -3.121, 61.66]
+rot = [246.479, -0.809, -0.412]
+scale = 1.220
 tags = ["fels"]
 
 [[entity]]
 model = "wand7"
-pos = [-11.572, -2.692, 48.46]
-rot = [268.746, -3.583, -3.884]
-scale = 1.263
+pos = [-11.534, -2.692, 50.869]
+rot = [263.754, -3.583, -3.884]
+scale = 1.274
 tags = ["fels"]
 
 [[entity]]
 model = "wand9"
-pos = [-10.657, -2.821, 32.32]
-rot = [269.973, 0.619, 0.449]
-scale = 1.500
+pos = [-10.376, -2.821, 34.384]
+rot = [270.957, 0.619, 0.449]
+scale = 1.580
 tags = ["fels"]
 
 [[entity]]
-model = "wand2"
-pos = [-25.824, -3.034, 15.72]
-rot = [276.821, -1.154, -3.143]
-scale = 1.380
-tags = ["fels"]
-
-[[entity]]
-model = "wand6"
-pos = [-14.035, -2.831, -0.244]
-rot = [277.984, -0.212, -0.956]
-scale = 1.428
-tags = ["fels"]
-
-[[entity]]
-model = "wand7"
-pos = [-13.816, -2.329, -14.514]
-rot = [271.251, -4.083, 1.703]
-scale = 1.408
-tags = ["fels"]
-
-[[entity]]
-model = "wand8"
-pos = [-17.074, -2.919, -26.331]
-rot = [290.029, -2.587, -3.993]
-scale = 1.245
+model = "wand5"
+pos = [-8.235, -3.034, 16.609]
+rot = [275.932, -1.154, -3.143]
+scale = 1.387
 tags = ["fels"]
 
 [[entity]]
 model = "wand1"
-pos = [29.285, -2.27, -37.131]
-rot = [89.842, -0.027, -2.882]
-scale = 1.418
-tags = ["fels"]
-
-[[entity]]
-model = "wand5"
-pos = [10.139, -2.263, -25.226]
-rot = [68.244, -3.328, -0.423]
-scale = 1.167
-tags = ["fels"]
-
-[[entity]]
-model = "wand0"
-pos = [15.403, -2.232, -15.025]
-rot = [96.411, -2.117, -0.362]
-scale = 1.162
-tags = ["fels"]
-
-[[entity]]
-model = "wand6"
-pos = [16.352, -2.587, -2.43]
-rot = [107.45, -0.575, 0.011]
-scale = 1.514
-tags = ["fels"]
-
-[[entity]]
-model = "wand0"
-pos = [21.185, -3.241, 10.453]
-rot = [83.139, -3.697, 0.808]
-scale = 1.176
-tags = ["fels"]
-
-[[entity]]
-model = "wand8"
-pos = [15.455, -2.358, 21.446]
-rot = [82.682, 0.646, -0.994]
-scale = 1.227
+pos = [-25.122, -2.831, 2.429]
+rot = [275.214, -0.212, -0.956]
+scale = 1.394
 tags = ["fels"]
 
 [[entity]]
 model = "wand7"
-pos = [12.171, -2.694, 34.158]
-rot = [93.335, -0.648, 0.28]
-scale = 1.304
+pos = [-13.344, -2.329, -10.834]
+rot = [282.922, -4.083, 1.703]
+scale = 1.419
 tags = ["fels"]
 
 [[entity]]
-model = "wand3"
-pos = [23.631, -2.727, 49.318]
-rot = [81.67, -0.001, -3.839]
-scale = 1.247
+model = "wand8"
+pos = [-15.897, -2.919, -23.396]
+rot = [276.213, -2.587, -3.993]
+scale = 1.261
+tags = ["fels"]
+
+[[entity]]
+model = "wand4"
+pos = [-12.868, -2.113, -36.747]
+rot = [271.397, -3.874, 2.586]
+scale = 1.380
 tags = ["fels"]
 
 [[entity]]
 model = "wand5"
-pos = [9.82, -2.624, 60.331]
-rot = [69.513, -2.049, 0.922]
-scale = 1.249
+pos = [11.896, -2.263, -40.223]
+rot = [104.506, -3.328, -0.423]
+scale = 1.211
+tags = ["fels"]
+
+[[entity]]
+model = "wand0"
+pos = [18.874, -2.232, -27.937]
+rot = [68.681, -2.117, -0.362]
+scale = 1.172
+tags = ["fels"]
+
+[[entity]]
+model = "wand6"
+pos = [12.442, -2.587, -17.887]
+rot = [88.962, -0.575, 0.011]
+scale = 1.537
+tags = ["fels"]
+
+[[entity]]
+model = "wand0"
+pos = [17.295, -3.241, -9.28]
+rot = [104.291, -3.697, 0.808]
+scale = 1.186
+tags = ["fels"]
+
+[[entity]]
+model = "wand8"
+pos = [16.206, -2.358, 2.929]
+rot = [96.088, 0.646, -0.994]
+scale = 1.242
+tags = ["fels"]
+
+[[entity]]
+model = "wand7"
+pos = [13.121, -2.694, 15.372]
+rot = [80.392, -0.648, 0.28]
+scale = 1.315
+tags = ["fels"]
+
+[[entity]]
+model = "wand3"
+pos = [14.137, -2.727, 29.682]
+rot = [83.462, -0.001, -3.839]
+scale = 1.331
+tags = ["fels"]
+
+[[entity]]
+model = "wand5"
+pos = [11.236, -2.624, 42.229]
+rot = [102.41, -2.049, 0.922]
+scale = 1.296
 tags = ["fels"]
 
 [[entity]]
 model = "wand2"
-pos = [18.088, -2.404, 77.785]
-rot = [70.941, 0.732, -1.648]
+pos = [21.39, -2.404, 58.31]
+rot = [68.099, 0.732, -1.648]
 scale = 1.312
 tags = ["fels"]
 
 [[entity]]
 model = "wand4"
-pos = [9.121, -2.266, 88.093]
-rot = [89.749, -4.018, 1.517]
-scale = 1.153
+pos = [6.256, -2.266, 67.791]
+rot = [64.308, -4.018, 1.517]
+scale = 1.242
 tags = ["fels"]
 
 [[entity]]
 model = "wand2"
-pos = [17.348, -2.641, 99.222]
-rot = [98.002, -2.281, -1.805]
+pos = [12.167, -2.641, 80.382]
+rot = [83.341, -2.281, -1.805]
 scale = 1.135
 tags = ["fels"]
 
 [[entity]]
 model = "wand4"
-pos = [13.83, -3.068, 112.863]
-rot = [107.493, -3.057, -3.258]
-scale = 1.382
-tags = ["fels"]
-
-[[entity]]
-model = "wand0"
-pos = [-27.616, 6.369, 116.622]
-rot = [285.572, -3.546, 0.892]
-scale = 1.124
+pos = [3.61, -3.068, 93.022]
+rot = [100.052, -3.057, -3.258]
+scale = 1.488
 tags = ["fels"]
 
 [[entity]]
 model = "wand9"
-pos = [-24.064, 5.687, 100.612]
-rot = [280.048, -1.246, 0.056]
-scale = 1.364
+pos = [8.553, -3.042, 111.237]
+rot = [95.143, -2.494, 0.813]
+scale = 1.720
+tags = ["fels"]
+
+[[entity]]
+model = "wand9"
+pos = [-22.733, 5.687, 106.969]
+rot = [278.725, -1.246, 0.056]
+scale = 1.437
 tags = ["fels"]
 
 [[entity]]
 model = "wand1"
-pos = [-39.011, 6.437, 83.717]
-rot = [265.379, -2.754, 3.037]
-scale = 1.262
+pos = [-39.329, 6.437, 92.691]
+rot = [276.266, -2.754, 3.037]
+scale = 1.304
 tags = ["fels"]
 
 [[entity]]
 model = "wand4"
-pos = [-27.07, 5.575, 69.722]
-rot = [241.975, -4.626, 0.333]
-scale = 1.078
+pos = [-23.393, 5.575, 78.345]
+rot = [250.454, -4.626, 0.333]
+scale = 1.161
 tags = ["fels"]
 
 [[entity]]
 model = "wand0"
-pos = [-23.487, 6.441, 58.78]
-rot = [234.06, -4.32, -0.721]
-scale = 1.104
+pos = [-27.227, 6.441, 65.482]
+rot = [237.667, -4.32, -0.721]
+scale = 1.113
 tags = ["fels"]
 
 [[entity]]
 model = "wand8"
-pos = [-15.876, 5.613, 51.69]
-rot = [266.253, -2.119, -2.008]
-scale = 1.002
+pos = [-17.996, 5.613, 58.415]
+rot = [250.301, -2.119, -2.008]
+scale = 1.015
 tags = ["fels"]
 
 [[entity]]
 model = "wand9"
-pos = [-15.059, 6.189, 38.408]
-rot = [272.358, -0.72, -2.481]
-scale = 1.351
+pos = [-13.663, 6.189, 45.216]
+rot = [267.94, -0.72, -2.481]
+scale = 1.423
 tags = ["fels"]
 
 [[entity]]
 model = "wand3"
-pos = [-22.832, 5.703, 24.14]
-rot = [270.749, -2.353, -3.462]
-scale = 1.106
+pos = [-17.268, 5.703, 31.185]
+rot = [273.567, -2.353, -3.462]
+scale = 1.180
 tags = ["fels"]
 
 [[entity]]
 model = "wand9"
-pos = [-16.738, 6.265, 7.744]
-rot = [275.812, -3.443, -1.467]
-scale = 1.536
+pos = [-15.697, 6.265, 13.675]
+rot = [275.788, -3.443, -1.467]
+scale = 1.618
 tags = ["fels"]
 
 [[entity]]
 model = "wand8"
-pos = [-19.808, 5.868, -5.807]
-rot = [277.878, -2.157, 3.049]
-scale = 1.159
+pos = [-18.85, 5.868, -0.444]
+rot = [269.719, -2.157, 3.049]
+scale = 1.173
 tags = ["fels"]
 
 [[entity]]
 model = "wand1"
-pos = [-29.678, 5.778, -21.08]
-rot = [260.954, -0.294, -3.892]
-scale = 1.181
+pos = [-31.25, 5.778, -13.108]
+rot = [269.871, -0.294, -3.892]
+scale = 1.220
 tags = ["fels"]
 
 [[entity]]
 model = "wand12"
-pos = [-17.701, 5.528, -31.821]
-rot = [306.888, -2.76, -3.72]
-scale = 3.227
+pos = [-15.126, 5.528, -25.157]
+rot = [303.955, -2.76, -3.72]
+scale = 3.221
 tags = ["fels"]
 
 [[entity]]
 model = "wand0"
-pos = [-0.607, 5.319, -59.096]
-rot = [186.447, 0.589, -2.188]
-scale = 1.070
+pos = [-25.58, 6.291, -36.44]
+rot = [268.926, -4.963, -3.537]
+scale = 1.114
 tags = ["fels"]
 
 [[entity]]
-model = "wand5"
-pos = [17.419, 5.401, -35.547]
-rot = [95.099, -0.152, 1.334]
-scale = 1.063
+model = "wand12"
+pos = [16.035, 5.888, -33.434]
+rot = [123.194, -1.074, -1.909]
+scale = 2.933
 tags = ["fels"]
 
 [[entity]]
-model = "wand4"
-pos = [20.667, 5.382, -21.637]
-rot = [76.633, -1.472, -2.541]
-scale = 1.166
+model = "wand3"
+pos = [18.97, 5.605, -21.525]
+rot = [80.512, 0.4, 0.703]
+scale = 1.211
 tags = ["fels"]
 
 [[entity]]
 model = "wand2"
-pos = [28.598, 6.496, -11.439]
-rot = [97.673, 0.386, 2.391]
-scale = 1.301
-tags = ["fels"]
-
-[[entity]]
-model = "wand3"
-pos = [26.95, 5.925, 4.077]
-rot = [88.468, -1.868, 1.898]
-scale = 1.156
+pos = [23.726, 5.699, -11.61]
+rot = [106.219, -1.501, 0.68]
+scale = 1.235
 tags = ["fels"]
 
 [[entity]]
 model = "wand0"
-pos = [25.306, 5.386, 17.039]
-rot = [79.902, -3.125, 0.484]
-scale = 1.123
+pos = [25.387, 5.393, 2.111]
+rot = [96.381, -3.724, 3.902]
+scale = 1.299
 tags = ["fels"]
 
 [[entity]]
 model = "wand2"
-pos = [26.699, 6.399, 29.508]
-rot = [89.734, -2.355, -3.469]
-scale = 1.090
-tags = ["fels"]
-
-[[entity]]
-model = "wand3"
-pos = [26.023, 6.376, 38.934]
-rot = [104.631, -2.185, -2.092]
-scale = 1.138
-tags = ["fels"]
-
-[[entity]]
-model = "wand9"
-pos = [17.722, 6.285, 58.569]
-rot = [66.796, 0.761, -3.831]
-scale = 1.701
-tags = ["fels"]
-
-[[entity]]
-model = "wand1"
-pos = [22.065, 5.922, 74.975]
-rot = [73.634, -3.564, 1.201]
-scale = 1.151
-tags = ["fels"]
-
-[[entity]]
-model = "wand5"
-pos = [7.343, 5.691, 84.183]
-rot = [86.568, -2.282, -2.628]
-scale = 1.274
-tags = ["fels"]
-
-[[entity]]
-model = "wand7"
-pos = [10.83, 5.668, 97.347]
-rot = [100.812, -2.082, -0.608]
-scale = 1.346
-tags = ["fels"]
-
-[[entity]]
-model = "wand2"
-pos = [23.789, 5.923, 107.406]
-rot = [98.795, -4.108, 3.517]
-scale = 1.245
-tags = ["fels"]
-
-[[entity]]
-model = "wand3"
-pos = [-32.045, 12.732, 111.669]
-rot = [272.379, 0.739, 0.52]
-scale = 0.999
-tags = ["fels"]
-
-[[entity]]
-model = "wand5"
-pos = [-25.966, 13.049, 99.495]
-rot = [274.447, -4.089, -1.754]
-scale = 1.126
-tags = ["fels"]
-
-[[entity]]
-model = "wand7"
-pos = [-28.75, 13.694, 88.661]
-rot = [268.189, -3.986, 2.748]
-scale = 1.067
-tags = ["fels"]
-
-[[entity]]
-model = "wand6"
-pos = [-29.694, 13.687, 77.344]
-rot = [251.744, -0.625, -0.267]
-scale = 1.127
-tags = ["fels"]
-
-[[entity]]
-model = "wand4"
-pos = [-26.535, 13.284, 64.715]
-rot = [237.728, -0.034, 0.27]
-scale = 1.104
-tags = ["fels"]
-
-[[entity]]
-model = "wand0"
-pos = [-24.118, 13.631, 55.354]
-rot = [239.642, -4.627, -3.631]
-scale = 1.104
-tags = ["fels"]
-
-[[entity]]
-model = "wand1"
-pos = [-27.164, 12.766, 46.749]
-rot = [267.417, -1.77, 2.11]
-scale = 1.106
-tags = ["fels"]
-
-[[entity]]
-model = "wand4"
-pos = [-22.088, 13.632, 33.284]
-rot = [278.637, -2.597, 2.582]
-scale = 1.103
-tags = ["fels"]
-
-[[entity]]
-model = "wand0"
-pos = [-24.031, 12.789, 22.349]
-rot = [265.188, -2.486, 1.453]
-scale = 1.044
-tags = ["fels"]
-
-[[entity]]
-model = "wand5"
-pos = [-17.356, 13.051, 13.298]
-rot = [279.73, -3.961, 2.678]
-scale = 0.941
-tags = ["fels"]
-
-[[entity]]
-model = "wand3"
-pos = [-26.216, 12.959, 2.739]
-rot = [270.253, -1.906, 0.913]
-scale = 0.952
-tags = ["fels"]
-
-[[entity]]
-model = "wand6"
-pos = [-22.723, 13.036, -7.842]
-rot = [283.841, -3.345, 2.519]
-scale = 0.965
-tags = ["fels"]
-
-[[entity]]
-model = "wand4"
-pos = [-24.706, 12.623, -19.306]
-rot = [261.244, 0.333, -2.792]
-scale = 0.887
-tags = ["fels"]
-
-[[entity]]
-model = "wand7"
-pos = [-21.976, 13.088, -29.463]
-rot = [277.631, -2.245, -0.568]
-scale = 1.081
-tags = ["fels"]
-
-[[entity]]
-model = "wand0"
-pos = [-26.266, 12.64, -40.508]
-rot = [254.321, -2.817, 1.383]
-scale = 0.943
-tags = ["fels"]
-
-[[entity]]
-model = "wand8"
-pos = [23.287, 12.785, -40.917]
-rot = [106.87, 0.09, -3.747]
-scale = 1.050
-tags = ["fels"]
-
-[[entity]]
-model = "wand1"
-pos = [31.807, 12.546, -26.046]
-rot = [81.067, -4.239, -3.91]
-scale = 1.176
-tags = ["fels"]
-
-[[entity]]
-model = "wand5"
-pos = [17.046, 13.219, -14.676]
-rot = [94.732, -1.025, -2.358]
-scale = 1.045
-tags = ["fels"]
-
-[[entity]]
-model = "wand8"
-pos = [22.938, 13.046, -5.938]
-rot = [98.748, -0.654, -0.339]
-scale = 1.011
-tags = ["fels"]
-
-[[entity]]
-model = "wand5"
-pos = [20.771, 13.633, 5.856]
-rot = [88.203, -4.773, -0.298]
-scale = 1.086
-tags = ["fels"]
-
-[[entity]]
-model = "wand6"
-pos = [24.436, 12.584, 17.104]
-rot = [81.737, -2.971, -2.581]
-scale = 1.111
-tags = ["fels"]
-
-[[entity]]
-model = "wand5"
-pos = [18.487, 13.503, 27.399]
-rot = [89.692, -1.864, 2.245]
-scale = 1.140
-tags = ["fels"]
-
-[[entity]]
-model = "wand8"
-pos = [23.131, 13.381, 37.741]
-rot = [108.247, -4.725, -1.598]
-scale = 1.136
-tags = ["fels"]
-
-[[entity]]
-model = "wand1"
-pos = [33.165, 12.979, 49.624]
-rot = [89.525, 0.409, 0.779]
+pos = [25.855, 5.347, 15.234]
+rot = [81.136, -3.266, -1.949]
 scale = 1.089
 tags = ["fels"]
 
 [[entity]]
+model = "wand1"
+pos = [30.135, 5.38, 27.939]
+rot = [89.088, -2.906, 0.196]
+scale = 1.315
+tags = ["fels"]
+
+[[entity]]
+model = "wand3"
+pos = [20.557, 5.586, 40.431]
+rot = [106.59, 0.467, 3.074]
+scale = 1.284
+tags = ["fels"]
+
+[[entity]]
+model = "wand1"
+pos = [29.324, 5.325, 55.724]
+rot = [83.15, -3.865, -0.616]
+scale = 1.117
+tags = ["fels"]
+
+[[entity]]
+model = "wand5"
+pos = [11.472, 6.08, 64.416]
+rot = [65.486, -1.506, 3.565]
+scale = 1.268
+tags = ["fels"]
+
+[[entity]]
+model = "wand1"
+pos = [19.87, 5.506, 79.438]
+rot = [72.361, -0.759, 2.581]
+scale = 1.087
+tags = ["fels"]
+
+[[entity]]
+model = "wand0"
+pos = [16.584, 5.809, 86.987]
+rot = [94.655, -3.708, 1.835]
+scale = 1.374
+tags = ["fels"]
+
+[[entity]]
+model = "wand8"
+pos = [12.764, 6.428, 97.714]
+rot = [94.906, 0.107, 2.679]
+scale = 1.083
+tags = ["fels"]
+
+[[entity]]
 model = "wand4"
-pos = [22.949, 12.789, 62.366]
-rot = [62.619, -4.061, -0.758]
-scale = 1.063
+pos = [9.782, 5.345, 110.075]
+rot = [101.516, -0.978, -2.454]
+scale = 1.301
+tags = ["fels"]
+
+[[entity]]
+model = "wand10"
+pos = [14.074, 5.313, 117.827]
+rot = [113.109, -3.682, -0.337]
+scale = 1.065
+tags = ["fels"]
+
+[[entity]]
+model = "wand3"
+pos = [-26.71, 13.512, 113.64]
+rot = [287.988, -0.351, 0.808]
+scale = 0.998
+tags = ["fels"]
+
+[[entity]]
+model = "wand5"
+pos = [-23.687, 13.375, 102.042]
+rot = [281.63, -2.201, -0.458]
+scale = 1.058
+tags = ["fels"]
+
+[[entity]]
+model = "wand8"
+pos = [-29.739, 13.493, 94.424]
+rot = [286.05, -1.797, -3.67]
+scale = 0.904
+tags = ["fels"]
+
+[[entity]]
+model = "wand5"
+pos = [-25.89, 12.575, 84.465]
+rot = [264.62, -4.723, -3.175]
+scale = 1.090
+tags = ["fels"]
+
+[[entity]]
+model = "wand6"
+pos = [-29.239, 13.146, 72.76]
+rot = [258.33, -0.417, -3.059]
+scale = 1.255
+tags = ["fels"]
+
+[[entity]]
+model = "wand4"
+pos = [-19.951, 13.632, 64.299]
+rot = [242.666, -2.597, 2.582]
+scale = 1.188
+tags = ["fels"]
+
+[[entity]]
+model = "wand0"
+pos = [-22.543, 12.789, 53.237]
+rot = [254.898, -2.486, 1.453]
+scale = 1.053
+tags = ["fels"]
+
+[[entity]]
+model = "wand5"
+pos = [-14.451, 13.051, 45.324]
+rot = [276.306, -3.961, 2.678]
+scale = 0.976
+tags = ["fels"]
+
+[[entity]]
+model = "wand3"
+pos = [-20.004, 12.959, 34.889]
+rot = [273.862, -1.906, 0.913]
+scale = 1.016
+tags = ["fels"]
+
+[[entity]]
+model = "wand6"
+pos = [-20.054, 13.036, 23.897]
+rot = [265.073, -3.345, 2.519]
+scale = 0.979
+tags = ["fels"]
+
+[[entity]]
+model = "wand4"
+pos = [-16.74, 12.623, 13.423]
+rot = [276.631, 0.333, -2.792]
+scale = 0.955
 tags = ["fels"]
 
 [[entity]]
 model = "wand7"
-pos = [13.839, 13.513, 73.13]
-rot = [64.799, -2.097, 0.313]
-scale = 1.187
+pos = [-19.666, 13.088, 3.6]
+rot = [274.937, -2.245, -0.568]
+scale = 1.090
+tags = ["fels"]
+
+[[entity]]
+model = "wand0"
+pos = [-25.056, 12.64, -4.315]
+rot = [281.946, -2.817, 1.383]
+scale = 0.951
+tags = ["fels"]
+
+[[entity]]
+model = "wand8"
+pos = [-24.764, 13.477, -15.263]
+rot = [267.368, -1.612, 2.415]
+scale = 1.127
+tags = ["fels"]
+
+[[entity]]
+model = "wand6"
+pos = [-22.641, 12.811, -24.019]
+rot = [268.872, 0.418, 3.987]
+scale = 0.995
+tags = ["fels"]
+
+[[entity]]
+model = "wand3"
+pos = [-23.398, 12.78, -35.669]
+rot = [267.718, -0.021, 0.377]
+scale = 1.076
+tags = ["fels"]
+
+[[entity]]
+model = "wand8"
+pos = [22.987, 13.046, -34.041]
+rot = [80.151, -0.654, -0.339]
+scale = 1.023
+tags = ["fels"]
+
+[[entity]]
+model = "wand5"
+pos = [17.287, 13.633, -23.514]
+rot = [75.79, -4.773, -0.298]
+scale = 1.128
+tags = ["fels"]
+
+[[entity]]
+model = "wand6"
+pos = [21.039, 12.584, -12.886]
+rot = [96.93, -2.971, -2.581]
+scale = 1.127
+tags = ["fels"]
+
+[[entity]]
+model = "wand5"
+pos = [18.968, 13.503, -1.733]
+rot = [105.966, -1.864, 2.245]
+scale = 1.183
+tags = ["fels"]
+
+[[entity]]
+model = "wand8"
+pos = [25.284, 13.381, 8.448]
+rot = [98.477, -4.725, -1.598]
+scale = 1.150
+tags = ["fels"]
+
+[[entity]]
+model = "wand1"
+pos = [32.515, 12.979, 21.28]
+rot = [80.776, 0.409, 0.779]
+scale = 1.124
+tags = ["fels"]
+
+[[entity]]
+model = "wand4"
+pos = [17.607, 12.789, 30.411]
+rot = [85.786, -4.061, -0.758]
+scale = 1.145
+tags = ["fels"]
+
+[[entity]]
+model = "wand7"
+pos = [21.824, 13.513, 42.937]
+rot = [95.794, -2.097, 0.313]
+scale = 1.197
 tags = ["fels"]
 
 [[entity]]
 model = "wand2"
-pos = [21.089, 13.405, 83.487]
-rot = [89.586, -2.876, -0.352]
+pos = [28.434, 13.405, 54.737]
+rot = [77.573, -2.876, -0.352]
 scale = 1.061
 tags = ["fels"]
 
 [[entity]]
 model = "wand1"
-pos = [22.57, 13.577, 94.175]
-rot = [89.883, -0.606, 0.684]
-scale = 0.982
+pos = [26.691, 13.577, 68.586]
+rot = [55.481, -0.606, 0.684]
+scale = 1.014
 tags = ["fels"]
 
 [[entity]]
 model = "wand7"
-pos = [13.308, 13.148, 105.08]
-rot = [97.831, -4.247, -3.645]
-scale = 1.004
+pos = [13.527, 13.148, 71.831]
+rot = [70.51, -4.247, -3.645]
+scale = 1.013
 tags = ["fels"]
 
 [[entity]]
 model = "wand0"
-pos = [22.075, 12.55, 113.338]
-rot = [102.536, 0.011, 1.618]
-scale = 1.171
-tags = ["fels"]
-
-[[entity]]
-model = "wand2"
-pos = [-37.385, 19.785, 111.541]
-rot = [277.371, -4.337, -3.127]
-scale = 0.920
-tags = ["fels"]
-
-[[entity]]
-model = "wand10"
-pos = [-29.492, 19.288, 102.539]
-rot = [277.671, -1.495, -3.919]
-scale = 0.911
-tags = ["fels"]
-
-[[entity]]
-model = "wand0"
-pos = [-36.459, 19.467, 95.028]
-rot = [283.651, 0.728, -1.621]
-scale = 0.983
+pos = [16.974, 12.55, 81.918]
+rot = [80.388, 0.011, 1.618]
+scale = 1.182
 tags = ["fels"]
 
 [[entity]]
 model = "wand4"
-pos = [-34.69, 20.053, 83.595]
-rot = [259.219, -2.722, 1.446]
-scale = 0.935
+pos = [10.772, 12.818, 93.175]
+rot = [102.84, -0.373, 0.615]
+scale = 1.070
 tags = ["fels"]
 
 [[entity]]
-model = "wand8"
-pos = [-31.858, 19.719, 74.601]
-rot = [259.504, -2.788, -0.587]
-scale = 0.947
-tags = ["fels"]
-
-[[entity]]
-model = "wand7"
-pos = [-26.006, 20.224, 65.17]
-rot = [246.593, -2.691, -1.254]
-scale = 1.138
-tags = ["fels"]
-
-[[entity]]
-model = "wand0"
-pos = [-26.119, 19.594, 53.585]
-rot = [249.393, -0.411, -0.291]
-scale = 1.015
-tags = ["fels"]
-
-[[entity]]
-model = "wand7"
-pos = [-20.495, 19.521, 46.597]
-rot = [278.187, -1.182, -2.9]
-scale = 0.901
-tags = ["fels"]
-
-[[entity]]
-model = "wand8"
-pos = [-23.967, 20.226, 36.115]
-rot = [283.171, 0.733, -1.339]
-scale = 1.105
-tags = ["fels"]
-
-[[entity]]
-model = "wand6"
-pos = [-24.698, 19.788, 25.195]
-rot = [256.618, -3.661, -0.631]
-scale = 0.929
-tags = ["fels"]
-
-[[entity]]
-model = "wand3"
-pos = [-29, 19.965, 14.257]
-rot = [276.053, -4.903, 1.406]
-scale = 0.996
-tags = ["fels"]
-
-[[entity]]
-model = "wand9"
-pos = [-22.663, 19.838, 0.632]
-rot = [278.629, -3.132, -1.042]
-scale = 1.161
-tags = ["fels"]
-
-[[entity]]
-model = "wand12"
-pos = [-23.579, 19.255, -11.325]
-rot = [322.291, 0.882, -2.709]
-scale = 2.458
-tags = ["fels"]
-
-[[entity]]
-model = "wand9"
-pos = [-24.815, 19.752, -26.357]
-rot = [263.445, -0.28, 3.993]
-scale = 1.466
+model = "wand5"
+pos = [10.77, 13.343, 103.697]
+rot = [90.823, -1.312, 0.486]
+scale = 1.073
 tags = ["fels"]
 
 [[entity]]
 model = "wand2"
-pos = [-31.909, 20.172, -40.057]
-rot = [251.582, 0.397, -0.78]
+pos = [21.208, 12.912, 111.084]
+rot = [99.044, -1.486, 3.437]
+scale = 0.946
+tags = ["fels"]
+
+[[entity]]
+model = "wand0"
+pos = [-32.985, 19.917, 116.298]
+rot = [286.351, -2.323, -0.036]
+scale = 0.923
+tags = ["fels"]
+
+[[entity]]
+model = "wand8"
+pos = [-31.379, 19.719, 107.399]
+rot = [278.043, -2.788, -0.587]
+scale = 0.959
+tags = ["fels"]
+
+[[entity]]
+model = "wand7"
+pos = [-30.118, 20.224, 97.403]
+rot = [282.388, -2.691, -1.254]
+scale = 1.148
+tags = ["fels"]
+
+[[entity]]
+model = "wand0"
+pos = [-36.797, 19.594, 86.666]
+rot = [264.746, -0.411, -0.291]
+scale = 1.024
+tags = ["fels"]
+
+[[entity]]
+model = "wand7"
+pos = [-30.644, 19.521, 78.677]
+rot = [262.672, -1.182, -2.9]
+scale = 0.908
+tags = ["fels"]
+
+[[entity]]
+model = "wand8"
+pos = [-29.766, 20.226, 67.731]
+rot = [250.313, 0.733, -1.339]
+scale = 1.119
+tags = ["fels"]
+
+[[entity]]
+model = "wand6"
+pos = [-24.505, 19.788, 58.654]
+rot = [232.815, -3.661, -0.631]
+scale = 0.943
+tags = ["fels"]
+
+[[entity]]
+model = "wand3"
+pos = [-21.626, 19.965, 49.193]
+rot = [275.304, -4.903, 1.406]
+scale = 1.063
+tags = ["fels"]
+
+[[entity]]
+model = "wand9"
+pos = [-22.173, 19.838, 35.319]
+rot = [283.839, -3.132, -1.042]
+scale = 1.223
+tags = ["fels"]
+
+[[entity]]
+model = "wand12"
+pos = [-20.46, 19.255, 23.7]
+rot = [300.8, 0.882, -2.709]
+scale = 2.453
+tags = ["fels"]
+
+[[entity]]
+model = "wand9"
+pos = [-22.274, 19.752, 7.331]
+rot = [266.471, -0.28, 3.993]
+scale = 1.544
+tags = ["fels"]
+
+[[entity]]
+model = "wand2"
+pos = [-27.837, 20.172, -3.835]
+rot = [275.172, 0.397, -0.78]
 scale = 0.856
 tags = ["fels"]
 
 [[entity]]
 model = "wand5"
-pos = [-19.781, 20.196, -48.194]
-rot = [236.944, -1.465, 3.425]
-scale = 0.936
-tags = ["fels"]
-
-[[entity]]
-model = "wand8"
-pos = [23.254, 19.58, -46.271]
-rot = [112.673, -4.681, 0.241]
-scale = 1.094
-tags = ["fels"]
-
-[[entity]]
-model = "wand3"
-pos = [29.7, 19.899, -35.933]
-rot = [92.003, -3.645, 3.084]
-scale = 0.875
-tags = ["fels"]
-
-[[entity]]
-model = "wand4"
-pos = [25.386, 19.262, -26.013]
-rot = [88.603, -1.797, -0.766]
-scale = 0.854
-tags = ["fels"]
-
-[[entity]]
-model = "wand9"
-pos = [23.118, 19.826, -11.745]
-rot = [93.945, 0.523, -3.346]
-scale = 1.349
-tags = ["fels"]
-
-[[entity]]
-model = "wand4"
-pos = [28.673, 19.679, 0.071]
-rot = [96.346, -0.02, 0.983]
-scale = 0.907
-tags = ["fels"]
-
-[[entity]]
-model = "wand2"
-pos = [37.327, 19.86, 11.927]
-rot = [89.039, -4.99, -1.709]
-scale = 1.112
-tags = ["fels"]
-
-[[entity]]
-model = "wand4"
-pos = [26.876, 19.64, 23.939]
-rot = [78.21, -0.613, -2.502]
-scale = 0.931
-tags = ["fels"]
-
-[[entity]]
-model = "wand8"
-pos = [24.843, 19.449, 34.185]
-rot = [102.828, 0.487, 2.488]
-scale = 1.069
-tags = ["fels"]
-
-[[entity]]
-model = "wand4"
-pos = [28.288, 19.765, 44.353]
-rot = [95.809, 0.158, -1.84]
-scale = 0.835
-tags = ["fels"]
-
-[[entity]]
-model = "wand2"
-pos = [34.793, 20.071, 58.726]
-rot = [80.628, -0.318, -1.881]
-scale = 1.063
-tags = ["fels"]
-
-[[entity]]
-model = "wand3"
-pos = [27.09, 20.18, 72.069]
-rot = [61.87, -3.303, -0.297]
-scale = 1.084
-tags = ["fels"]
-
-[[entity]]
-model = "wand5"
-pos = [14.171, 19.506, 79.189]
-rot = [77.245, -0.501, 0.62]
-scale = 1.025
-tags = ["fels"]
-
-[[entity]]
-model = "wand9"
-pos = [16.088, 19.22, 92.708]
-rot = [100.671, -4.589, 3.932]
-scale = 1.137
+pos = [-23.349, 20.196, -15.221]
+rot = [267.374, -1.465, 3.425]
+scale = 0.971
 tags = ["fels"]
 
 [[entity]]
 model = "wand7"
-pos = [17.98, 19.744, 106.96]
-rot = [95.457, -3.564, -2.725]
-scale = 1.179
+pos = [-24.587, 19.824, -24.857]
+rot = [265.838, -4.947, -3.579]
+scale = 0.941
+tags = ["fels"]
+
+[[entity]]
+model = "wand3"
+pos = [-26.631, 19.762, -34.733]
+rot = [262.836, -1.852, 2.766]
+scale = 0.925
+tags = ["fels"]
+
+[[entity]]
+model = "wand8"
+pos = [-24.624, 19.58, -45.841]
+rot = [242.168, -4.681, 0.241]
+scale = 1.108
+tags = ["fels"]
+
+[[entity]]
+model = "wand4"
+pos = [20.336, 19.225, -43.704]
+rot = [116.746, -1.369, 3.363]
+scale = 1.131
+tags = ["fels"]
+
+[[entity]]
+model = "wand0"
+pos = [28.404, 19.656, -34.128]
+rot = [79.62, -2.106, 2.639]
+scale = 1.015
+tags = ["fels"]
+
+[[entity]]
+model = "wand6"
+pos = [24.727, 19.247, -25.505]
+rot = [97.785, -1.202, -3.987]
+scale = 0.986
+tags = ["fels"]
+
+[[entity]]
+model = "wand2"
+pos = [28.26, 19.877, -14.854]
+rot = [95.907, -2.301, 1.85]
+scale = 0.967
+tags = ["fels"]
+
+[[entity]]
+model = "wand1"
+pos = [36.193, 20.04, -6.175]
+rot = [107, -3.257, 3.316]
+scale = 1.137
+tags = ["fels"]
+
+[[entity]]
+model = "wand8"
+pos = [28.626, 19.308, 6.774]
+rot = [99.144, -1.675, 2.877]
+scale = 0.980
+tags = ["fels"]
+
+[[entity]]
+model = "wand2"
+pos = [31.319, 19.814, 16.7]
+rot = [81.446, -0.147, 2.243]
+scale = 0.904
+tags = ["fels"]
+
+[[entity]]
+model = "wand3"
+pos = [25.18, 20.18, 27.701]
+rot = [82.371, -3.303, -0.297]
+scale = 1.157
 tags = ["fels"]
 
 [[entity]]
 model = "wand5"
-pos = [19.915, 19.306, 118.742]
-rot = [109.404, -1.648, 1.66]
-scale = 0.973
+pos = [21.972, 19.506, 39.82]
+rot = [106.284, -0.501, 0.62]
+scale = 1.064
+tags = ["fels"]
+
+[[entity]]
+model = "wand9"
+pos = [25.383, 19.22, 53.3]
+rot = [84.462, -4.589, 3.932]
+scale = 1.198
+tags = ["fels"]
+
+[[entity]]
+model = "wand7"
+pos = [21.521, 19.744, 66.647]
+rot = [60.443, -3.564, -2.725]
+scale = 1.189
+tags = ["fels"]
+
+[[entity]]
+model = "wand5"
+pos = [14.516, 19.306, 76.153]
+rot = [72.493, -1.648, 1.66]
+scale = 1.010
+tags = ["fels"]
+
+[[entity]]
+model = "wand10"
+pos = [14.131, 20.135, 84.545]
+rot = [86.857, -4.649, 0.201]
+scale = 0.893
+tags = ["fels"]
+
+[[entity]]
+model = "wand0"
+pos = [20.517, 19.422, 91.218]
+rot = [106.862, -2.682, 1.401]
+scale = 0.981
+tags = ["fels"]
+
+[[entity]]
+model = "wand1"
+pos = [27.975, 19.965, 100.977]
+rot = [91.918, 0.146, 2.263]
+scale = 1.106
+tags = ["fels"]
+
+[[entity]]
+model = "wand5"
+pos = [16.028, 19.91, 112.042]
+rot = [104.676, -0.263, -3.557]
+scale = 0.903
 tags = ["fels"]
 
 [[entity]]
@@ -817,13 +845,6 @@ model = "namaqualand_cliff_02"
 pos = [-13.231, -3.408, 58]
 rot = [274, 0, 0]
 scale = 2.000
-tags = ["fels"]
-
-[[entity]]
-model = "mountainside"
-pos = [-15.25, -2.842, 4]
-rot = [260, 0, 0]
-scale = 1.350
 tags = ["fels"]
 
 [[entity]]
@@ -911,10 +932,31 @@ scale = 1.900
 tags = ["fels"]
 
 [[entity]]
-model = "coastal_cliff_02"
-pos = [0, 13, -58.321]
-rot = [180, 0, 0]
-scale = 1.100
+model = "wand7"
+pos = [-0.621, -1.5, -51.883]
+rot = [182, 0, 0]
+scale = 0.950
+tags = ["fels"]
+
+[[entity]]
+model = "wand3"
+pos = [0.335, 6.2, -53.14]
+rot = [179, 0, 0]
+scale = 0.950
+tags = ["fels"]
+
+[[entity]]
+model = "wand8"
+pos = [-1.099, 13.5, -54.724]
+rot = [183, 0, 0]
+scale = 0.900
+tags = ["fels"]
+
+[[entity]]
+model = "wand4"
+pos = [-6.798, 3, -54.681]
+rot = [198, 0, 0]
+scale = 1.350
 tags = ["fels"]
 
 [[entity]]
@@ -943,7 +985,6 @@ model = "mountainside"
 pos = [-72.586, -5.116, -184.489]
 rot = [167.982, -4.218, -2.758]
 scale = 3.22
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -951,7 +992,6 @@ model = "mountainside"
 pos = [-84.948, -1.428, -194.751]
 rot = [118.489, -5.679, 6.937]
 scale = 3.63
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -959,7 +999,6 @@ model = "mountainside"
 pos = [-44.507, -0.024, -206.451]
 rot = [265.652, -8.786, -0.473]
 scale = 3.73
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -967,7 +1006,6 @@ model = "mountainside"
 pos = [-53.143, -0.849, -187.715]
 rot = [216.588, -7.515, -6.835]
 scale = 3.16
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -975,7 +1013,6 @@ model = "mountainside"
 pos = [-57.869, 20.129, -185.766]
 rot = [208.856, -8.073, 5.325]
 scale = 3.77
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -983,7 +1020,6 @@ model = "mountainside"
 pos = [-80.496, 26.029, -189.969]
 rot = [140.389, -8.451, 0.576]
 scale = 3.77
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -991,7 +1027,6 @@ model = "mountainside"
 pos = [-45.14, 23.69, -204.047]
 rot = [264.198, -8.099, -1.688]
 scale = 4.18
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -999,7 +1034,6 @@ model = "mountainside"
 pos = [-48.766, 50.936, -196.165]
 rot = [241.101, -8.42, 186.55]
 scale = 3.44
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1007,7 +1041,6 @@ model = "mountainside"
 pos = [-66.161, 51.488, -185.634]
 rot = [186.257, -5.027, 4.831]
 scale = 4.06
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1015,7 +1048,6 @@ model = "mountainside"
 pos = [-83.38, 53.934, -196.455]
 rot = [109.799, -7.845, 5.991]
 scale = 3.73
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1023,7 +1055,6 @@ model = "mountainside"
 pos = [-49.451, 80.311, -199.902]
 rot = [251.277, -7.563, 185.267]
 scale = 3.34
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1031,7 +1062,6 @@ model = "mountainside"
 pos = [-65.619, 79.861, -187.688]
 rot = [185.784, -8.849, -1.789]
 scale = 3.00
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1039,7 +1069,6 @@ model = "mountainside"
 pos = [-81.484, 85.215, -197.246]
 rot = [119.44, -6.431, 5.219]
 scale = 3.24
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1047,7 +1076,6 @@ model = "mountainside"
 pos = [16.512, 1.619, -240.793]
 rot = [154.908, -8.094, 6.068]
 scale = 3.88
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1055,7 +1083,6 @@ model = "mountainside"
 pos = [4.997, 2.109, -264.551]
 rot = [77.637, -6.487, 173.2]
 scale = 4.51
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1063,7 +1090,6 @@ model = "mountainside"
 pos = [55.02, -4.203, -259.62]
 rot = [259.139, -6.821, 175.512]
 scale = 4.22
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1071,7 +1097,6 @@ model = "mountainside"
 pos = [39.156, -0.454, -238.594]
 rot = [198.486, -7.371, -0.777]
 scale = 4.87
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1079,7 +1104,6 @@ model = "mountainside"
 pos = [5.531, 34.575, -264.086]
 rot = [86.578, -6.44, 185.295]
 scale = 4.14
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1087,7 +1111,6 @@ model = "mountainside"
 pos = [54.545, 32.246, -262.79]
 rot = [279.961, -7.494, 182.471]
 scale = 4.44
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1095,7 +1118,6 @@ model = "mountainside"
 pos = [41.894, 36.961, -240.515]
 rot = [205.958, -6.61, 175.841]
 scale = 3.79
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1103,7 +1125,6 @@ model = "mountainside"
 pos = [19.61, 36.376, -239.749]
 rot = [161.093, -8.326, 179.709]
 scale = 4.32
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1111,7 +1132,6 @@ model = "mountainside"
 pos = [21.196, 63.732, -240.279]
 rot = [160.241, -5.189, -4.426]
 scale = 3.91
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1119,7 +1139,6 @@ model = "mountainside"
 pos = [7.454, 66.938, -255.598]
 rot = [111.526, -4.62, 185.787]
 scale = 4.66
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1127,7 +1146,6 @@ model = "mountainside"
 pos = [53.174, 59.226, -265.502]
 rot = [270.138, -8.879, -3.461]
 scale = 4.10
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1135,7 +1153,6 @@ model = "mountainside"
 pos = [47.709, 64.82, -246.648]
 rot = [220.78, -5.458, 2.49]
 scale = 3.87
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1143,7 +1160,6 @@ model = "mountainside"
 pos = [49.473, 98.844, -252.05]
 rot = [244.929, -7.852, 1.042]
 scale = 3.61
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1151,7 +1167,6 @@ model = "mountainside"
 pos = [31.174, 101.857, -240.164]
 rot = [189.45, -8.696, -2.548]
 scale = 3.68
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1159,7 +1174,6 @@ model = "mountainside"
 pos = [12.219, 100.235, -249.271]
 rot = [122.246, -3.823, 4.16]
 scale = 3.69
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1167,7 +1181,6 @@ model = "mountainside"
 pos = [11.073, 129.049, -268.74]
 rot = [63.132, -5.033, 4.534]
 scale = 4.22
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1175,7 +1188,6 @@ model = "mountainside"
 pos = [40.182, 131.806, -244.68]
 rot = [204.357, -8.84, 2.111]
 scale = 3.68
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1183,7 +1195,6 @@ model = "mountainside"
 pos = [18.104, 132.31, -245.808]
 rot = [141.524, -7.483, 182.201]
 scale = 3.58
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1191,7 +1202,6 @@ model = "mountainside"
 pos = [25.492, 2.802, -347.87]
 rot = [219.474, -6.77, 0.553]
 scale = 4.93
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1199,7 +1209,6 @@ model = "mountainside"
 pos = [-2.902, -3.719, -340.432]
 rot = [166.901, -8.511, 1.107]
 scale = 5.03
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1207,7 +1216,6 @@ model = "mountainside"
 pos = [-26.343, 1.925, -360.888]
 rot = [103.473, -8.201, 174.83]
 scale = 4.77
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1215,7 +1223,6 @@ model = "mountainside"
 pos = [34.932, 2.832, -381.349]
 rot = [288.976, -7.877, 5.375]
 scale = 5.13
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1223,7 +1230,6 @@ model = "mountainside"
 pos = [29.488, 42.324, -353.103]
 rot = [239.31, -4.955, -1.81]
 scale = 5.09
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1231,7 +1237,6 @@ model = "mountainside"
 pos = [2.035, 42.059, -340.332]
 rot = [170.885, -7.403, 183.477]
 scale = 6.19
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1239,7 +1244,6 @@ model = "mountainside"
 pos = [-22.876, 34.051, -355.135]
 rot = [127.501, -5.133, 3.094]
 scale = 6.32
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1247,7 +1251,6 @@ model = "mountainside"
 pos = [33.28, 84.443, -380.314]
 rot = [284.857, -6.731, -6.533]
 scale = 5.72
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1255,7 +1258,6 @@ model = "mountainside"
 pos = [26.955, 80.082, -352.012]
 rot = [229.816, -4.67, -1.66]
 scale = 5.70
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1263,7 +1265,6 @@ model = "mountainside"
 pos = [-4.634, 80.081, -342.812]
 rot = [157.002, -4.438, 175.072]
 scale = 5.56
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1271,7 +1272,6 @@ model = "mountainside"
 pos = [-25.417, 87.046, -364.185]
 rot = [98.098, -8.449, 186.83]
 scale = 4.82
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1279,7 +1279,6 @@ model = "mountainside"
 pos = [-23.546, 124.94, -380.359]
 rot = [67.549, -3.513, 183.768]
 scale = 4.54
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1287,7 +1286,6 @@ model = "mountainside"
 pos = [31.809, 119.489, -364.563]
 rot = [258.982, -6.27, -6.205]
 scale = 5.62
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1295,7 +1293,6 @@ model = "mountainside"
 pos = [7.383, 127.004, -343.413]
 rot = [182.187, -6.635, 174.749]
 scale = 4.50
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1303,7 +1300,6 @@ model = "mountainside"
 pos = [-17.292, 117.136, -352.628]
 rot = [126.471, -3.837, -0.221]
 scale = 4.67
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1311,7 +1307,6 @@ model = "mountainside"
 pos = [3.126, 156.933, -345.138]
 rot = [178.428, -5.229, -1.462]
 scale = 5.99
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1319,7 +1314,6 @@ model = "mountainside"
 pos = [-22.455, 155.498, -367.264]
 rot = [93.603, -8.321, 6.714]
 scale = 6.19
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1327,7 +1321,6 @@ model = "mountainside"
 pos = [30.038, 160.03, -365.34]
 rot = [255.604, -3.51, 177.415]
 scale = 5.75
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1335,7 +1328,6 @@ model = "mountainside"
 pos = [7.937, 207.38, -347.915]
 rot = [193.981, -4.026, 3.655]
 scale = 5.15
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1343,7 +1335,6 @@ model = "mountainside"
 pos = [-18.838, 204.963, -363.399]
 rot = [114.879, -7.19, 3.591]
 scale = 4.53
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1351,7 +1342,6 @@ model = "mountainside"
 pos = [28.254, 208.057, -369.291]
 rot = [257.42, -5.913, -5.718]
 scale = 5.45
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1359,7 +1349,6 @@ model = "mountainside"
 pos = [119.303, 0.235, -201.519]
 rot = [238.909, -6.399, 2.69]
 scale = 3.63
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1367,7 +1356,6 @@ model = "mountainside"
 pos = [102.655, 0.45, -194.299]
 rot = [170.857, -5.69, 3.768]
 scale = 3.02
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1375,7 +1363,6 @@ model = "mountainside"
 pos = [85.496, -4.98, -207.104]
 rot = [118.689, -6.188, 3.086]
 scale = 3.38
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1383,7 +1370,6 @@ model = "mountainside"
 pos = [88.785, -4.404, -226.589]
 rot = [51.526, -5.651, 6.05]
 scale = 3.00
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1391,7 +1377,6 @@ model = "mountainside"
 pos = [88.872, 21.163, -225.683]
 rot = [54, -7.667, 5.302]
 scale = 3.05
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1399,7 +1384,6 @@ model = "mountainside"
 pos = [118.656, 25.038, -201.731]
 rot = [235.595, -6.205, 1.685]
 scale = 3.52
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1407,7 +1391,6 @@ model = "mountainside"
 pos = [100.842, 25.753, -195.149]
 rot = [168.799, -5.65, 3.42]
 scale = 3.19
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1415,7 +1398,6 @@ model = "mountainside"
 pos = [86.476, 26.671, -206.368]
 rot = [113.6, -6.972, 4.575]
 scale = 3.19
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1423,7 +1405,6 @@ model = "mountainside"
 pos = [116.433, 48.439, -201.17]
 rot = [230.586, -5.523, 2.306]
 scale = 3.70
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1431,7 +1412,6 @@ model = "mountainside"
 pos = [93.151, 48.709, -199.805]
 rot = [136.912, -7.244, -2.899]
 scale = 3.50
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1439,7 +1419,6 @@ model = "mountainside"
 pos = [88.021, 48.112, -221.991]
 rot = [62.483, -6.77, 6.271]
 scale = 3.88
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1447,7 +1426,6 @@ model = "mountainside"
 pos = [101.662, 76.44, -198.16]
 rot = [174.943, -8.56, 5.132]
 scale = 3.08
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1455,7 +1433,6 @@ model = "mountainside"
 pos = [88.635, 74.087, -209.495]
 rot = [104.905, -4.032, -0.369]
 scale = 3.42
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1463,7 +1440,6 @@ model = "mountainside"
 pos = [118.993, 74.114, -208.38]
 rot = [246.151, -4.761, 183.787]
 scale = 2.89
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1471,7 +1447,6 @@ model = "mountainside"
 pos = [-124.029, 0.842, -274.27]
 rot = [290.72, -5.14, 1.92]
 scale = 4.77
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1479,7 +1454,6 @@ model = "mountainside"
 pos = [-128.215, -1.131, -243.28]
 rot = [231.684, -7.781, 6.469]
 scale = 4.81
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1487,7 +1461,6 @@ model = "mountainside"
 pos = [-154.106, -4.479, -233.572]
 rot = [163.996, -6.462, 182.934]
 scale = 4.70
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1495,7 +1468,6 @@ model = "mountainside"
 pos = [-176.196, -3.667, -250.218]
 rot = [119.045, -6.072, 185.925]
 scale = 5.24
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1503,7 +1475,6 @@ model = "mountainside"
 pos = [-130.609, 36.148, -281.787]
 rot = [315.386, -8.15, 1.958]
 scale = 4.66
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1511,7 +1482,6 @@ model = "mountainside"
 pos = [-122.974, 32.832, -255.906]
 rot = [253.392, -3.23, -6.639]
 scale = 4.72
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1519,7 +1489,6 @@ model = "mountainside"
 pos = [-141.945, 36.609, -235.492]
 rot = [188.175, -6.251, -3.225]
 scale = 5.44
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1527,7 +1496,6 @@ model = "mountainside"
 pos = [-169.025, 38.403, -241.861]
 rot = [134.943, -6.494, 4.436]
 scale = 4.69
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1535,7 +1503,6 @@ model = "mountainside"
 pos = [-125.312, 79.055, -255.16]
 rot = [249.363, -3.28, -5.399]
 scale = 5.00
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1543,7 +1510,6 @@ model = "mountainside"
 pos = [-144.531, 79.811, -236.973]
 rot = [199.799, -3.061, 181.567]
 scale = 5.42
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1551,7 +1517,6 @@ model = "mountainside"
 pos = [-174.198, 76.452, -253.59]
 rot = [117.309, -5.353, 180.18]
 scale = 4.64
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1559,7 +1524,6 @@ model = "mountainside"
 pos = [-133.507, 118.419, -277.583]
 rot = [310.434, -8.535, -5.149]
 scale = 4.68
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1567,7 +1531,6 @@ model = "mountainside"
 pos = [-128.567, 114.583, -254.551]
 rot = [258.54, -7.329, 2.526]
 scale = 5.46
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1575,7 +1538,6 @@ model = "mountainside"
 pos = [-151.14, 109.052, -239.338]
 rot = [182.285, -7.527, 174.995]
 scale = 5.40
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1583,7 +1545,6 @@ model = "mountainside"
 pos = [-172.33, 111.656, -257.971]
 rot = [96.044, -3.365, 182.834]
 scale = 4.61
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1591,7 +1552,6 @@ model = "mountainside"
 pos = [175.876, -8.738, -322.778]
 rot = [230.246, -3.92, -5.818]
 scale = 5.78
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1599,7 +1559,6 @@ model = "mountainside"
 pos = [141.612, -0.11, -311.939]
 rot = [162.394, -5.227, 5.073]
 scale = 5.81
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1607,7 +1566,6 @@ model = "mountainside"
 pos = [117.19, 0.306, -335.676]
 rot = [110.192, -6.73, 3.149]
 scale = 6.39
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1615,7 +1573,6 @@ model = "mountainside"
 pos = [123.419, -8.87, -366.375]
 rot = [59.528, -4.718, 3.231]
 scale = 5.79
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1623,7 +1580,6 @@ model = "mountainside"
 pos = [146.426, 38.831, -312.143]
 rot = [168.743, -7.373, -4.578]
 scale = 5.08
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1631,7 +1587,6 @@ model = "mountainside"
 pos = [119.246, 40.747, -332.896]
 rot = [115.781, -3.465, 1.011]
 scale = 5.66
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1639,7 +1594,6 @@ model = "mountainside"
 pos = [122.247, 39.498, -362.948]
 rot = [64.035, -6.155, 4.265]
 scale = 5.09
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1647,7 +1601,6 @@ model = "mountainside"
 pos = [173.656, 37.836, -321.919]
 rot = [226.096, -6.786, -5.975]
 scale = 5.35
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1655,7 +1608,6 @@ model = "mountainside"
 pos = [120.675, 94.587, -334.68]
 rot = [106.146, -8.75, 178.491]
 scale = 5.61
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1663,7 +1615,6 @@ model = "mountainside"
 pos = [178.115, 88.728, -331.734]
 rot = [247.389, -7.058, 3.531]
 scale = 6.23
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1671,7 +1622,6 @@ model = "mountainside"
 pos = [147.478, 88.293, -314.015]
 rot = [169.913, -5.504, -0.127]
 scale = 5.63
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1679,7 +1629,6 @@ model = "mountainside"
 pos = [160.162, 132.517, -318.681]
 rot = [196.972, -6.766, 182.613]
 scale = 5.95
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1687,7 +1636,6 @@ model = "mountainside"
 pos = [131.843, 138.519, -323.407]
 rot = [147.57, -8.392, -3.507]
 scale = 5.42
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1695,7 +1643,6 @@ model = "mountainside"
 pos = [126.857, 139.856, -361.135]
 rot = [46.913, -7.005, 179.573]
 scale = 6.44
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1703,7 +1650,6 @@ model = "mountainside"
 pos = [162.911, 178.939, -323.801]
 rot = [215.762, -6.374, -5.024]
 scale = 5.02
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1711,7 +1657,6 @@ model = "mountainside"
 pos = [131.207, 181.843, -328.785]
 rot = [123.882, -4.151, 3.94]
 scale = 4.60
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1719,7 +1664,6 @@ model = "mountainside"
 pos = [128.354, 174.306, -357.146]
 rot = [59.907, -5.029, 0.11]
 scale = 4.79
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1727,7 +1671,6 @@ model = "mountainside"
 pos = [90.352, -2.022, -396.288]
 rot = [197.54, -5.479, 173.475]
 scale = 5.23
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1735,7 +1678,6 @@ model = "mountainside"
 pos = [55.395, -4.828, -402.106]
 rot = [139.261, -4.47, -1.306]
 scale = 5.93
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1743,7 +1685,6 @@ model = "mountainside"
 pos = [42.129, -4.093, -431.541]
 rot = [91.787, -7.481, -0.87]
 scale = 5.57
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1751,7 +1692,6 @@ model = "mountainside"
 pos = [111.12, -6.494, -416.138]
 rot = [255.797, -4.825, -5.196]
 scale = 5.96
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1759,7 +1699,6 @@ model = "mountainside"
 pos = [108.572, 45.696, -412.509]
 rot = [231.82, -3.491, -6.061]
 scale = 5.60
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1767,7 +1706,6 @@ model = "mountainside"
 pos = [82.43, 40.615, -395.058]
 rot = [191.496, -4.928, 6.961]
 scale = 5.07
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1775,7 +1713,6 @@ model = "mountainside"
 pos = [51.591, 38.537, -406.695]
 rot = [136.527, -3.649, -3.275]
 scale = 5.45
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1783,7 +1720,6 @@ model = "mountainside"
 pos = [43.498, 45.802, -437.085]
 rot = [76.107, -3.359, 178.682]
 scale = 5.35
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1791,7 +1727,6 @@ model = "mountainside"
 pos = [50.781, 75.091, -409.932]
 rot = [130.971, -5.613, 4.233]
 scale = 5.50
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1799,7 +1734,6 @@ model = "mountainside"
 pos = [47.34, 78.233, -444.267]
 rot = [61.517, -4.436, 178.239]
 scale = 5.63
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1807,7 +1741,6 @@ model = "mountainside"
 pos = [109.101, 84.307, -416.722]
 rot = [251.497, -7.222, -6.523]
 scale = 5.74
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1815,7 +1748,6 @@ model = "mountainside"
 pos = [78.053, 77.878, -396.183]
 rot = [177.358, -5.343, 1.259]
 scale = 5.40
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1823,7 +1755,6 @@ model = "mountainside"
 pos = [103.811, 121.298, -411.501]
 rot = [229.935, -7.798, -2.988]
 scale = 6.44
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1831,7 +1762,6 @@ model = "mountainside"
 pos = [68.192, 132.894, -399.797]
 rot = [153.772, -5.873, 181.418]
 scale = 6.58
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1839,7 +1769,6 @@ model = "mountainside"
 pos = [46.862, 123.245, -423.765]
 rot = [92.401, -8.789, 174.062]
 scale = 5.85
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1847,7 +1776,6 @@ model = "mountainside"
 pos = [106.098, 176.665, -422.784]
 rot = [246.768, -7.53, 6.45]
 scale = 5.92
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1855,7 +1783,6 @@ model = "mountainside"
 pos = [82.734, 168.447, -401.379]
 rot = [186.116, -8.832, 173.356]
 scale = 4.94
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1863,7 +1790,6 @@ model = "mountainside"
 pos = [55.593, 168.544, -411.575]
 rot = [123.234, -3.583, -2.304]
 scale = 5.20
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1871,7 +1797,6 @@ model = "mountainside"
 pos = [49.699, 177.834, -436.377]
 rot = [80.477, -5.717, 174.405]
 scale = 5.11
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1879,7 +1804,6 @@ model = "mountainside"
 pos = [103.739, 206.746, -424.849]
 rot = [265.717, -8.599, -5.193]
 scale = 6.90
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1887,7 +1811,6 @@ model = "mountainside"
 pos = [70.04, 219.313, -404.987]
 rot = [161.492, -7.938, 184.919]
 scale = 7.34
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1895,7 +1818,6 @@ model = "mountainside"
 pos = [51.866, 220.608, -432.462]
 rot = [82.863, -7.132, 0.072]
 scale = 5.85
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1903,7 +1825,6 @@ model = "mountainside"
 pos = [-108.139, -1.738, -404.215]
 rot = [204.978, -3.62, 176.925]
 scale = 6.88
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1911,7 +1832,6 @@ model = "mountainside"
 pos = [-143.55, -7.992, -410.562]
 rot = [133.166, -3.057, 1.108]
 scale = 5.60
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1919,7 +1839,6 @@ model = "mountainside"
 pos = [-83.603, 5.135, -430.179]
 rot = [248.149, -8.09, 4.676]
 scale = 6.42
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1927,7 +1846,6 @@ model = "mountainside"
 pos = [-85.674, 40.503, -426.897]
 rot = [248.587, -3.149, 0.547]
 scale = 5.95
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1935,7 +1853,6 @@ model = "mountainside"
 pos = [-111.74, 48.126, -404.199]
 rot = [185.012, -7.484, 180.561]
 scale = 6.45
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1943,7 +1860,6 @@ model = "mountainside"
 pos = [-147.342, 42.163, -415.457]
 rot = [134.735, -7.961, 5.693]
 scale = 7.34
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1951,7 +1867,6 @@ model = "mountainside"
 pos = [-153.495, 92.667, -431.13]
 rot = [110.288, -7.276, 177.676]
 scale = 6.46
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1959,7 +1874,6 @@ model = "mountainside"
 pos = [-86.624, 96.591, -449.31]
 rot = [283.409, -6.898, 173.972]
 scale = 5.96
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1967,7 +1881,6 @@ model = "mountainside"
 pos = [-94.154, 89.673, -416.922]
 rot = [231.287, -3.226, 5.449]
 scale = 6.76
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1975,7 +1888,6 @@ model = "mountainside"
 pos = [-123.232, 103.26, -405.501]
 rot = [169.297, -3.786, 185.29]
 scale = 6.49
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1983,7 +1895,6 @@ model = "mountainside"
 pos = [-108.682, 140.557, -410.147]
 rot = [194.028, -8.231, 5.914]
 scale = 5.82
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1991,7 +1902,6 @@ model = "mountainside"
 pos = [-141.565, 140.134, -416.458]
 rot = [130.93, -7.868, 181.167]
 scale = 6.24
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -1999,7 +1909,6 @@ model = "mountainside"
 pos = [-88.074, 140.54, -440.142]
 rot = [268.439, -6.22, 176.449]
 scale = 6.67
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2007,7 +1916,6 @@ model = "mountainside"
 pos = [-93.073, 197.76, -430.428]
 rot = [253.539, -8.434, 174.916]
 scale = 6.75
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2015,7 +1923,6 @@ model = "mountainside"
 pos = [-116.688, 189.14, -411.615]
 rot = [194.916, -8.909, 175.987]
 scale = 5.48
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2023,7 +1930,6 @@ model = "mountainside"
 pos = [-147.328, 193.501, -431.643]
 rot = [103.733, -8.348, 4.353]
 scale = 6.49
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2031,7 +1937,6 @@ model = "mountainside"
 pos = [-204.201, -2.315, -144.668]
 rot = [336.552, -8.315, 183.73]
 scale = 4.39
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2039,7 +1944,6 @@ model = "mountainside"
 pos = [-190.107, 3.868, -130.269]
 rot = [296.377, -6.457, -1.191]
 scale = 4.44
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2047,7 +1951,6 @@ model = "mountainside"
 pos = [-191.225, 0.249, -107.355]
 rot = [245.932, -5.902, -0.439]
 scale = 4.13
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2055,7 +1958,6 @@ model = "mountainside"
 pos = [-210.686, 3.123, -93.42]
 rot = [185.912, -4.828, 178.731]
 scale = 4.59
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2063,7 +1965,6 @@ model = "mountainside"
 pos = [-190.196, 26.187, -127.493]
 rot = [286.756, -8.703, -4.404]
 scale = 3.94
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2071,7 +1972,6 @@ model = "mountainside"
 pos = [-192.77, 31.48, -106.689]
 rot = [244.889, -3.381, -2.396]
 scale = 4.13
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2079,7 +1979,6 @@ model = "mountainside"
 pos = [-209.902, 29.175, -94.596]
 rot = [199.639, -8.287, 2.135]
 scale = 3.87
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2087,7 +1986,6 @@ model = "mountainside"
 pos = [-208.155, 26.639, -144.99]
 rot = [349.183, -6.305, 175.064]
 scale = 4.07
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2095,7 +1993,6 @@ model = "mountainside"
 pos = [-202.159, 62.187, -140.164]
 rot = [336.216, -6.241, -5.638]
 scale = 4.69
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2103,7 +2000,6 @@ model = "mountainside"
 pos = [-191.459, 65.339, -115.84]
 rot = [265.146, -3.785, 173.802]
 scale = 4.54
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2111,7 +2007,6 @@ model = "mountainside"
 pos = [-204.7, 58.708, -98.427]
 rot = [202.369, -5.452, 6.04]
 scale = 3.83
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2119,7 +2014,6 @@ model = "mountainside"
 pos = [-228.515, 59.733, -100.281]
 rot = [151.298, -5.701, 0.168]
 scale = 4.58
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2127,7 +2021,6 @@ model = "mountainside"
 pos = [-215.919, 93.451, -99.029]
 rot = [184.333, -5.411, -0.839]
 scale = 4.54
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2135,7 +2028,6 @@ model = "mountainside"
 pos = [-198.139, 92.022, -132.502]
 rot = [304.902, -5.319, 5.409]
 scale = 4.89
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2143,7 +2035,6 @@ model = "mountainside"
 pos = [-196.321, 97.505, -110.424]
 rot = [242.594, -3.219, -5.217]
 scale = 5.02
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2151,7 +2042,6 @@ model = "mountainside"
 pos = [235.18, 1.943, -119.56]
 rot = [216.82, -3.209, 5.278]
 scale = 4.40
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2159,7 +2049,6 @@ model = "mountainside"
 pos = [207.105, 3.072, -112.383]
 rot = [163.683, -8.251, -3.545]
 scale = 4.51
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2167,7 +2056,6 @@ model = "mountainside"
 pos = [186.471, 3.409, -136.665]
 rot = [102.084, -8.034, -0.317]
 scale = 4.60
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2175,7 +2063,6 @@ model = "mountainside"
 pos = [199.933, -6.006, -164.454]
 rot = [31.832, -3.514, -3.336]
 scale = 4.67
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2183,7 +2070,6 @@ model = "mountainside"
 pos = [223.235, 36.071, -113.537]
 rot = [193.562, -3.599, 5.511]
 scale = 5.10
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2191,7 +2077,6 @@ model = "mountainside"
 pos = [195.336, 27.947, -120.469]
 rot = [132.782, -3.225, -6.165]
 scale = 4.85
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2199,7 +2084,6 @@ model = "mountainside"
 pos = [189.824, 38.994, -151.586]
 rot = [69.176, -3.822, 184.784]
 scale = 4.48
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2207,7 +2091,6 @@ model = "mountainside"
 pos = [233.119, 74.856, -121.84]
 rot = [226.01, -5.87, 176.977]
 scale = 5.64
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2215,7 +2098,6 @@ model = "mountainside"
 pos = [199.854, 66.983, -119.295]
 rot = [140.704, -8.241, 185.819]
 scale = 4.68
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2223,7 +2105,6 @@ model = "mountainside"
 pos = [189.373, 73.539, -141.156]
 rot = [89.184, -4.969, 173.597]
 scale = 4.57
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2231,7 +2112,6 @@ model = "mountainside"
 pos = [209.321, 111.81, -118.173]
 rot = [158.634, -5.801, 173.701]
 scale = 5.31
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2239,7 +2119,6 @@ model = "mountainside"
 pos = [192.517, 106.013, -138.214]
 rot = [95.383, -4.688, 3.309]
 scale = 4.65
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2247,7 +2126,6 @@ model = "mountainside"
 pos = [269.948, -2.098, -280.196]
 rot = [236.931, -5.313, 186.854]
 scale = 5.71
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2255,7 +2133,6 @@ model = "mountainside"
 pos = [241.52, 1.345, -264.128]
 rot = [181.827, -6.521, 179.908]
 scale = 5.19
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2263,7 +2140,6 @@ model = "mountainside"
 pos = [213.678, -6.303, -275.581]
 rot = [131.776, -7.24, 4.717]
 scale = 5.91
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2271,7 +2147,6 @@ model = "mountainside"
 pos = [204.623, 0.051, -306.131]
 rot = [87.409, -6.845, -0.79]
 scale = 5.66
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2279,7 +2154,6 @@ model = "mountainside"
 pos = [260.301, 42.359, -271.69]
 rot = [220.969, -5.189, 5.184]
 scale = 6.35
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2287,7 +2161,6 @@ model = "mountainside"
 pos = [227.714, 35.807, -267.402]
 rot = [159.505, -4.911, -6.144]
 scale = 7.06
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2295,7 +2168,6 @@ model = "mountainside"
 pos = [205.494, 42.358, -295.214]
 rot = [94.682, -5.051, -5.826]
 scale = 6.86
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2303,7 +2175,6 @@ model = "mountainside"
 pos = [217.032, 41.567, -326.193]
 rot = [40.293, -7.649, 179.498]
 scale = 6.99
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2311,7 +2182,6 @@ model = "mountainside"
 pos = [215.46, 95.818, -320.711]
 rot = [41.866, -4.369, 176.659]
 scale = 6.35
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2319,7 +2189,6 @@ model = "mountainside"
 pos = [266.647, 90.464, -282.08]
 rot = [239.58, -5.173, -1.623]
 scale = 6.33
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2327,7 +2196,6 @@ model = "mountainside"
 pos = [238.956, 91.618, -267.905]
 rot = [177.408, -5.623, 173.246]
 scale = 6.07
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2335,7 +2203,6 @@ model = "mountainside"
 pos = [212.174, 88.295, -283.972]
 rot = [112.271, -5.059, 177.964]
 scale = 5.52
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2343,7 +2210,6 @@ model = "mountainside"
 pos = [258.234, 130.338, -277.928]
 rot = [217.075, -6.032, 174.65]
 scale = 5.91
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2351,7 +2217,6 @@ model = "mountainside"
 pos = [229.373, 139.339, -273.416]
 rot = [166.964, -6.823, 174.965]
 scale = 6.29
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2359,7 +2224,6 @@ model = "mountainside"
 pos = [211.555, 132.863, -303.245]
 rot = [89.282, -4.521, 174.876]
 scale = 5.88
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2367,7 +2231,6 @@ model = "mountainside"
 pos = [-233.573, 1.903, -318.809]
 rot = [325.964, -7.673, 1.73]
 scale = 6.78
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2375,7 +2238,6 @@ model = "mountainside"
 pos = [-219.151, -3.348, -291.995]
 rot = [264.586, -4.82, -0.79]
 scale = 6.59
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2383,7 +2245,6 @@ model = "mountainside"
 pos = [-234.836, 0.673, -260.293]
 rot = [217.283, -6.214, -1.359]
 scale = 6.52
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2391,7 +2252,6 @@ model = "mountainside"
 pos = [-270.283, -7.989, -257.511]
 rot = [154.138, -7.593, 4.208]
 scale = 6.62
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2399,7 +2259,6 @@ model = "mountainside"
 pos = [-242.531, 48.515, -257.593]
 rot = [205.489, -4.815, -2.83]
 scale = 6.46
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2407,7 +2266,6 @@ model = "mountainside"
 pos = [-274.694, 42.536, -261.402]
 rot = [142.33, -8.067, 179.881]
 scale = 6.02
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2415,7 +2273,6 @@ model = "mountainside"
 pos = [-234.143, 47.782, -317.761]
 rot = [331.795, -7.693, -5.705]
 scale = 6.06
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2423,7 +2280,6 @@ model = "mountainside"
 pos = [-220.891, 38.677, -283.5]
 rot = [263.85, -3.807, 0.125]
 scale = 6.64
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2431,7 +2287,6 @@ model = "mountainside"
 pos = [-271.906, 87.76, -262.474]
 rot = [144.978, -7.168, -2.308]
 scale = 5.57
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2439,7 +2294,6 @@ model = "mountainside"
 pos = [-235.032, 97.417, -315.392]
 rot = [324.465, -6.433, 175.761]
 scale = 5.40
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2447,7 +2301,6 @@ model = "mountainside"
 pos = [-222.785, 90.024, -292.384]
 rot = [272.561, -3.458, 6.869]
 scale = 6.25
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2455,7 +2308,6 @@ model = "mountainside"
 pos = [-237.115, 93.022, -263.1]
 rot = [207.488, -8.765, 6.213]
 scale = 5.72
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2463,7 +2315,6 @@ model = "mountainside"
 pos = [-231.905, 136.909, -272.2]
 rot = [223.588, -4.709, 183.928]
 scale = 5.60
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2471,7 +2322,6 @@ model = "mountainside"
 pos = [-263.821, 136.854, -262.208]
 rot = [165.559, -3.06, 4.17]
 scale = 5.06
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2479,7 +2329,6 @@ model = "mountainside"
 pos = [-233.982, 133.221, -310.21]
 rot = [309.343, -3.242, 4.942]
 scale = 5.88
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2487,7 +2336,6 @@ model = "mountainside"
 pos = [-238.759, 1.889, 30.766]
 rot = [9.042, -7.341, 179.706]
 scale = 5.12
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2495,7 +2343,6 @@ model = "mountainside"
 pos = [-207.843, 1.329, 39.013]
 rot = [306.341, -7.915, -3.056]
 scale = 5.21
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2503,7 +2350,6 @@ model = "mountainside"
 pos = [-201.616, 0.821, 71.213]
 rot = [240.039, -7.214, 4.242]
 scale = 5.40
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2511,7 +2357,6 @@ model = "mountainside"
 pos = [-222.523, -3.232, 89.588]
 rot = [191.573, -5.199, -2.228]
 scale = 4.56
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2519,7 +2364,6 @@ model = "mountainside"
 pos = [-211.857, 37.411, 82.886]
 rot = [227.238, -8.583, 178.124]
 scale = 4.89
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2527,7 +2371,6 @@ model = "mountainside"
 pos = [-237.72, 38.123, 31.834]
 rot = [14.458, -7.871, 179.531]
 scale = 4.80
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2535,7 +2378,6 @@ model = "mountainside"
 pos = [-213.319, 31.277, 36.028]
 rot = [320.429, -8.622, 175.671]
 scale = 4.25
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2543,7 +2385,6 @@ model = "mountainside"
 pos = [-200.916, 33.995, 57.343]
 rot = [272.746, -4.099, -5.552]
 scale = 4.90
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2551,7 +2392,6 @@ model = "mountainside"
 pos = [-220.819, 75.1, 34.868]
 rot = [345.765, -7.069, -6.657]
 scale = 5.62
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2559,7 +2399,6 @@ model = "mountainside"
 pos = [-203.291, 72.538, 61.587]
 rot = [273.047, -4.21, -0.152]
 scale = 5.56
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2567,7 +2406,6 @@ model = "mountainside"
 pos = [-224.532, 67.54, 86.192]
 rot = [191.45, -6.988, 183.74]
 scale = 5.55
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2575,7 +2413,6 @@ model = "mountainside"
 pos = [-216.657, 109.362, 78.716]
 rot = [223.698, -3.35, 3.217]
 scale = 4.92
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2583,7 +2420,6 @@ model = "mountainside"
 pos = [-232.43, 113.67, 37.143]
 rot = [2.037, -8.524, 177.418]
 scale = 4.53
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2591,7 +2427,6 @@ model = "mountainside"
 pos = [-207.484, 104.03, 55.377]
 rot = [276.744, -3.621, 1.806]
 scale = 4.79
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2599,7 +2434,6 @@ model = "mountainside"
 pos = [234.241, -2.473, 86.917]
 rot = [175.346, -8.634, 178.689]
 scale = 4.20
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2607,7 +2441,6 @@ model = "mountainside"
 pos = [213.236, -2.421, 75.857]
 rot = [123.06, -6.739, -0.037]
 scale = 3.95
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2615,7 +2448,6 @@ model = "mountainside"
 pos = [209.967, -1.071, 50.077]
 rot = [67.627, -4.72, 3.53]
 scale = 4.59
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2623,7 +2455,6 @@ model = "mountainside"
 pos = [227.239, 0.562, 34.215]
 rot = [20.731, -8.057, -3.438]
 scale = 4.01
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2631,7 +2462,6 @@ model = "mountainside"
 pos = [218.141, 32.66, 79.725]
 rot = [143.945, -4.347, 174.804]
 scale = 4.28
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2639,7 +2469,6 @@ model = "mountainside"
 pos = [209.624, 26.306, 54.582]
 rot = [72.429, -7.393, -4.59]
 scale = 4.18
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2647,7 +2476,6 @@ model = "mountainside"
 pos = [221.012, 32.641, 38.145]
 rot = [33.186, -4.882, -3.551]
 scale = 4.35
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2655,7 +2483,6 @@ model = "mountainside"
 pos = [245.4, 33.325, 36.227]
 rot = [328.603, -3.323, -3.188]
 scale = 4.08
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2663,7 +2490,6 @@ model = "mountainside"
 pos = [219.876, 61.835, 78.652]
 rot = [132.658, -6.287, -4.181]
 scale = 3.80
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2671,7 +2497,6 @@ model = "mountainside"
 pos = [211.5, 60.315, 55.064]
 rot = [78.813, -6.851, 5.612]
 scale = 4.72
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2679,7 +2504,6 @@ model = "mountainside"
 pos = [223.167, 61.629, 39.105]
 rot = [27.249, -7.997, 2.263]
 scale = 4.57
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2687,7 +2511,6 @@ model = "mountainside"
 pos = [213.714, 93.861, 59.847]
 rot = [88.675, -3.956, -3.24]
 scale = 4.05
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2695,7 +2518,6 @@ model = "mountainside"
 pos = [230.364, 92.193, 39.224]
 rot = [4.426, -6.501, 2.093]
 scale = 3.91
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2703,7 +2525,6 @@ model = "mountainside"
 pos = [228.268, 91.504, 80.194]
 rot = [168.434, -7.792, 4.742]
 scale = 4.01
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2711,7 +2532,6 @@ model = "mountainside"
 pos = [22.614, -1.291, 240.794]
 rot = [73.576, -6.221, 179.958]
 scale = 3.83
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2719,7 +2539,6 @@ model = "mountainside"
 pos = [38.387, -1.989, 226.048]
 rot = [11.528, -7.228, 176.475]
 scale = 4.10
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2727,7 +2546,6 @@ model = "mountainside"
 pos = [58.412, -3.89, 228.146]
 rot = [330.882, -7.125, -3.638]
 scale = 3.73
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2735,7 +2553,6 @@ model = "mountainside"
 pos = [71.066, 0.559, 248.164]
 rot = [282.689, -3.884, 179.323]
 scale = 3.77
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2743,7 +2560,6 @@ model = "mountainside"
 pos = [29.853, 25.917, 231.515]
 rot = [49.003, -6.543, 1.348]
 scale = 3.57
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2751,7 +2567,6 @@ model = "mountainside"
 pos = [55.67, 24.206, 227.441]
 rot = [334.892, -3.687, 5.656]
 scale = 4.25
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2759,7 +2574,6 @@ model = "mountainside"
 pos = [69.562, 23.514, 243.124]
 rot = [285.401, -8.621, 186.447]
 scale = 3.50
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2767,7 +2581,6 @@ model = "mountainside"
 pos = [22.853, 28.064, 258.165]
 rot = [101.799, -3.6, -1.82]
 scale = 4.26
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2775,7 +2588,6 @@ model = "mountainside"
 pos = [23.168, 59.211, 245.296]
 rot = [75.69, -3.596, 186.2]
 scale = 4.32
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2783,7 +2595,6 @@ model = "mountainside"
 pos = [37.674, 61.952, 228.226]
 rot = [23.893, -7.608, 177.315]
 scale = 4.92
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2791,7 +2602,6 @@ model = "mountainside"
 pos = [65.21, 54.527, 236.794]
 rot = [296.284, -6.945, 6.852]
 scale = 4.19
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2799,7 +2609,6 @@ model = "mountainside"
 pos = [67.36, 95.539, 249.54]
 rot = [263.956, -3.43, -4.997]
 scale = 4.74
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2807,7 +2616,6 @@ model = "mountainside"
 pos = [28.492, 90.536, 237.754]
 rot = [50.364, -7.249, 175.46]
 scale = 5.08
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2815,7 +2623,6 @@ model = "mountainside"
 pos = [55.701, 90.26, 230.964]
 rot = [336.475, -6.058, -2.106]
 scale = 5.14
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2823,7 +2630,6 @@ model = "mountainside"
 pos = [29.157, 125.215, 241.558]
 rot = [68.939, -8.316, 3.267]
 scale = 4.36
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2831,7 +2637,6 @@ model = "mountainside"
 pos = [48.218, 132.018, 231.291]
 rot = [357.035, -3.137, 0.302]
 scale = 3.80
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2839,7 +2644,6 @@ model = "mountainside"
 pos = [63.176, 126.634, 242.257]
 rot = [298.22, -4.329, -6.762]
 scale = 4.49
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2847,7 +2651,6 @@ model = "mountainside"
 pos = [-16.88, -4.046, 305.544]
 rot = [318.518, -3.992, 184.274]
 scale = 6.18
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2855,7 +2658,6 @@ model = "mountainside"
 pos = [-5.924, 4.026, 333.914]
 rot = [260.964, -4.501, 1.956]
 scale = 5.58
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2863,7 +2665,6 @@ model = "mountainside"
 pos = [-70.004, -7.226, 325.537]
 rot = [90.907, -3.2, 6.22]
 scale = 5.85
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2871,7 +2672,6 @@ model = "mountainside"
 pos = [-53.161, 2.938, 301.464]
 rot = [26.775, -4.721, 4.581]
 scale = 5.86
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2879,7 +2679,6 @@ model = "mountainside"
 pos = [-29.8, 47.615, 299.693]
 rot = [340.723, -4.289, -2.029]
 scale = 4.79
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2887,7 +2686,6 @@ model = "mountainside"
 pos = [-10.246, 36.694, 315.32]
 rot = [293.044, -7.011, 174.518]
 scale = 5.20
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2895,7 +2693,6 @@ model = "mountainside"
 pos = [-69.381, 45.722, 331.006]
 rot = [91.293, -5.421, 180.798]
 scale = 5.35
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2903,7 +2700,6 @@ model = "mountainside"
 pos = [-58.827, 42.893, 306.505]
 rot = [44.925, -8.479, 6.468]
 scale = 4.89
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2911,7 +2707,6 @@ model = "mountainside"
 pos = [-40.104, 81.406, 300.2]
 rot = [11.53, -8.467, 183.4]
 scale = 5.62
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2919,7 +2714,6 @@ model = "mountainside"
 pos = [-14, 81.048, 312.211]
 rot = [304.534, -5.57, 0.767]
 scale = 5.60
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2927,7 +2721,6 @@ model = "mountainside"
 pos = [-66.833, 83.163, 322.183]
 rot = [74.176, -4.489, 179.543]
 scale = 5.51
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2935,7 +2728,6 @@ model = "mountainside"
 pos = [-60.23, 122.595, 313.388]
 rot = [48.631, -7.181, 0.753]
 scale = 5.05
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2943,7 +2735,6 @@ model = "mountainside"
 pos = [-30.558, 123.274, 303.265]
 rot = [339.948, -4.526, 178.406]
 scale = 5.19
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2951,7 +2742,6 @@ model = "mountainside"
 pos = [-11.095, 118.457, 323.195]
 rot = [291.684, -8.234, -4.673]
 scale = 5.18
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2959,7 +2749,6 @@ model = "mountainside"
 pos = [-47.774, 158.841, 306.664]
 rot = [16.34, -7.441, 5.771]
 scale = 5.99
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2967,7 +2756,6 @@ model = "mountainside"
 pos = [-20.137, 153.75, 312.082]
 rot = [314.102, -7.942, 179.944]
 scale = 5.17
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2975,7 +2763,6 @@ model = "mountainside"
 pos = [-14.386, 153.93, 339.083]
 rot = [241.112, -6.178, 182.12]
 scale = 6.13
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2983,7 +2770,6 @@ model = "mountainside"
 pos = [131.796, 2.523, 354.46]
 rot = [318.341, -5.84, 186.718]
 scale = 5.70
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2991,7 +2777,6 @@ model = "mountainside"
 pos = [80.559, -8.206, 372.54]
 rot = [71.942, -7.937, 6.237]
 scale = 4.96
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -2999,7 +2784,6 @@ model = "mountainside"
 pos = [98.693, -0.564, 350.553]
 rot = [27.974, -4.357, -1.634]
 scale = 5.21
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3007,7 +2791,6 @@ model = "mountainside"
 pos = [82.19, 47.003, 389.763]
 rot = [112.254, -5.616, 2.708]
 scale = 6.00
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3015,7 +2798,6 @@ model = "mountainside"
 pos = [87.836, 34.792, 359.999]
 rot = [45.002, -4.304, 1.882]
 scale = 6.23
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3023,7 +2805,6 @@ model = "mountainside"
 pos = [114.959, 46.408, 348.772]
 rot = [352.468, -3.443, 0.662]
 scale = 6.26
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3031,7 +2812,6 @@ model = "mountainside"
 pos = [142.119, 43.156, 371.237]
 rot = [280.058, -5.373, -2.009]
 scale = 5.25
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3039,7 +2819,6 @@ model = "mountainside"
 pos = [84.17, 88.383, 389.3]
 rot = [101.68, -8.917, 177.382]
 scale = 5.00
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3047,7 +2826,6 @@ model = "mountainside"
 pos = [89.777, 81.529, 360.839]
 rot = [47.474, -4.261, 173.546]
 scale = 5.38
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3055,7 +2833,6 @@ model = "mountainside"
 pos = [122.993, 85.844, 352.794]
 rot = [335.478, -7.596, -2.473]
 scale = 5.40
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3063,7 +2840,6 @@ model = "mountainside"
 pos = [139.166, 88.638, 368.908]
 rot = [295.224, -8.886, -6.026]
 scale = 5.27
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3071,7 +2847,6 @@ model = "mountainside"
 pos = [90.946, 116.822, 363.094]
 rot = [45.466, -4.402, 2.266]
 scale = 6.16
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3079,7 +2854,6 @@ model = "mountainside"
 pos = [121.274, 118.416, 354.641]
 rot = [343.485, -8.304, -3.223]
 scale = 5.77
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3087,7 +2861,6 @@ model = "mountainside"
 pos = [138.833, 117.095, 376.983]
 rot = [279.157, -4.548, 178.458]
 scale = 5.44
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3095,7 +2868,6 @@ model = "mountainside"
 pos = [90.915, 161.022, 369.253]
 rot = [70.348, -3.056, -2.152]
 scale = 5.73
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3103,7 +2875,6 @@ model = "mountainside"
 pos = [114.937, 169.221, 356.517]
 rot = [349.071, -5.263, 174.499]
 scale = 5.42
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3111,7 +2882,6 @@ model = "mountainside"
 pos = [133.495, 171.824, 370.098]
 rot = [299.746, -8.724, 183.441]
 scale = 5.69
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3119,7 +2889,6 @@ model = "mountainside"
 pos = [-134.553, -1.314, 247.344]
 rot = [24.903, -8.273, 3.396]
 scale = 5.06
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3127,7 +2896,6 @@ model = "mountainside"
 pos = [-108.003, -0.456, 245.892]
 rot = [334.095, -4.59, 177.623]
 scale = 4.69
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3135,7 +2903,6 @@ model = "mountainside"
 pos = [-93.179, 0.536, 267.604]
 rot = [269.996, -8.85, -4.491]
 scale = 5.09
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3143,7 +2910,6 @@ model = "mountainside"
 pos = [-141.977, 38.568, 256.153]
 rot = [57.95, -5.209, -1.761]
 scale = 4.37
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3151,7 +2917,6 @@ model = "mountainside"
 pos = [-117.945, 34.132, 244.106]
 rot = [352.683, -7.449, 177.451]
 scale = 4.84
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3159,7 +2924,6 @@ model = "mountainside"
 pos = [-97.675, 37.282, 256.721]
 rot = [298.494, -6.129, 185.986]
 scale = 5.00
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3167,7 +2931,6 @@ model = "mountainside"
 pos = [-99.017, 32.423, 285.311]
 rot = [240.008, -6.685, 5.543]
 scale = 4.93
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3175,7 +2938,6 @@ model = "mountainside"
 pos = [-129.531, 75.967, 247.961]
 rot = [28.791, -8.145, 176.397]
 scale = 4.64
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3183,7 +2945,6 @@ model = "mountainside"
 pos = [-102.786, 66.525, 253.26]
 rot = [322.491, -6.924, 3.536]
 scale = 4.54
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3191,7 +2952,6 @@ model = "mountainside"
 pos = [-96.356, 65.936, 274.186]
 rot = [252.543, -5.223, 183.829]
 scale = 4.99
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3199,7 +2959,6 @@ model = "mountainside"
 pos = [-143.71, 75.419, 266.206]
 rot = [88.448, -8.07, 2.852]
 scale = 4.77
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3207,7 +2966,6 @@ model = "mountainside"
 pos = [-141.385, 103.398, 268.276]
 rot = [91.966, -3.593, 175.248]
 scale = 5.15
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3215,7 +2973,6 @@ model = "mountainside"
 pos = [-126.411, 101.209, 249.526]
 rot = [11.937, -5.56, 176.392]
 scale = 4.39
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3223,7 +2980,6 @@ model = "mountainside"
 pos = [-102.326, 108.263, 257.836]
 rot = [295.926, -6.104, 1.439]
 scale = 4.34
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[entity]]
@@ -3231,7 +2987,6 @@ model = "mountainside"
 pos = [-102.85, 109.845, 282.891]
 rot = [241.967, -3.898, 183.698]
 scale = 4.79
-rt = false
 tint = [0.62, 0.70, 0.66, 1.0]
 
 [[scatter]]
@@ -3285,11 +3040,41 @@ tags = ["fels"]
 
 [[entity]]
 model = "gothic_statue"
-pos = [-0.6, -0.55, -41]
+pos = [-0.6, -0.55, -36]
 rot = [180, 0, 0]
 scale = 8.900
 name = "statue"
 tags = ["statue"]
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [-5.6, -1.62, -31.4]
+rot = [160, 0, 0]
+scale = 1.500
+tags = ["block"]
+
+[[entity]]
+model = "schale"
+pos = [-5.6, 0.16, -31.4]
+rot = [210, 0, 0]
+scale = 1.450
+glow = 1
+fire = { pos = [0, 1.2, 0], scale = 2.0, power = 34 }
+
+[[entity]]
+model = "rock_moss_set_01_rock04"
+pos = [3.3, -1.62, -31.1]
+rot = [156, 0, 0]
+scale = 1.500
+tags = ["block"]
+
+[[entity]]
+model = "schale"
+pos = [3.3, 0.16, -31.1]
+rot = [117, 0, 0]
+scale = 1.450
+glow = 1
+fire = { pos = [0, 1.2, 0], scale = 2.0, power = 34 }
 
 [[entity]]
 model = "rock_moss_set_01_rock06"
@@ -4505,91 +4290,91 @@ tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_01_rock06"
-pos = [6.2, -1.231, -40.6]
+pos = [6.2, -1.11, -35.6]
 rot = [268.099, -4.76, -3.753]
 scale = 1.147
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_01_rock02"
-pos = [5.47, -1.137, -38.216]
+pos = [5.47, -1.287, -33.216]
 rot = [99.085, -4.743, 10.696]
 scale = 1.017
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_02_rock12"
-pos = [2.759, -1.135, -35.337]
+pos = [2.759, -0.868, -30.337]
 rot = [304.801, -7.681, -7.922]
 scale = 1.539
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_01_rock06"
-pos = [0.196, -1.18, -34.522]
+pos = [0.196, -1.246, -29.522]
 rot = [87.681, -10.147, -2.206]
 scale = 1.002
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_01_rock03"
-pos = [-2.8, -1.188, -35.172]
+pos = [-2.8, -1.167, -30.172]
 rot = [69.19, -10.722, -6.44]
 scale = 0.850
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_01_rock03"
-pos = [-4.864, -1.033, -36.424]
+pos = [-4.864, -1.034, -31.424]
 rot = [239.919, 13.241, 8.244]
 scale = 1.136
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_01_rock02"
-pos = [-6.85, -1.058, -39.306]
+pos = [-6.85, -1.126, -34.306]
 rot = [108.768, 8.574, 8.493]
 scale = 1.163
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_01_rock04"
-pos = [-6.603, -0.984, -42.079]
+pos = [-6.603, -0.997, -37.079]
 rot = [96.76, -7.236, -7.624]
 scale = 1.387
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_02_rock09"
-pos = [-5.735, -0.798, -44.632]
+pos = [-5.735, -0.985, -39.632]
 rot = [296.186, 8.538, -1.79]
 scale = 1.609
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_01_rock06"
-pos = [-2.949, -0.85, -45.337]
+pos = [-2.949, -1.091, -40.337]
 rot = [347.679, 10.625, -9.381]
 scale = 1.390
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_01_rock01"
-pos = [0.199, -0.589, -46.673]
+pos = [0.199, -1.159, -41.673]
 rot = [203.8, -2.237, 3.325]
 scale = 0.838
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_01_rock05"
-pos = [3.273, -1.155, -45.502]
+pos = [3.273, -1.167, -40.502]
 rot = [202.228, -13.681, -10.308]
 scale = 0.990
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_02_rock08"
-pos = [4.691, -1.093, -42.963]
+pos = [4.691, -0.917, -37.963]
 rot = [243.4, 12.916, -1.174]
 scale = 1.014
 tags = ["block"]
@@ -4740,7 +4525,7 @@ light = { pos = [0, 0.22, 0], color = [1.0, 0.50, 0.17], power = 2.2, radius = 0
 [[scatter]]
 models = ["jacaranda_tree"]
 count = 74
-seed = 622
+seed = 632
 center = [0, -22]
 radius = [24, 78]
 height = [21, 90]
@@ -4756,7 +4541,7 @@ wind = true
 [[scatter]]
 models = ["island_tree_01", "island_tree_02"]
 count = 60
-seed = 623
+seed = 633
 center = [0, 0]
 radius = [14, 80]
 height = [9, 60]
@@ -4772,7 +4557,7 @@ wind = true
 [[scatter]]
 models = ["rock_moss_set_01_rock01", "rock_moss_set_01_rock02", "rock_moss_set_01_rock03", "rock_moss_set_01_rock04", "rock_moss_set_01_rock05", "rock_moss_set_01_rock06", "rock_moss_set_02_rock07", "rock_moss_set_02_rock08", "rock_moss_set_02_rock09", "rock_moss_set_02_rock10", "rock_moss_set_02_rock11", "rock_moss_set_02_rock12", "rock_moss_set_02_rock13"]
 count = 90
-seed = 624
+seed = 634
 along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
 radius = [2.5, 14]
 scale = [0.22, 0.8]
@@ -4788,7 +4573,7 @@ collide = 0.7
 [[scatter]]
 models = ["rock_07", "rock_09", "rock_moss_set_02_rock08", "rock_moss_set_02_rock12"]
 count = 900
-seed = 625
+seed = 635
 along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
 radius = [1.0, 6.5]
 scale = [0.12, 0.3]
@@ -4803,7 +4588,7 @@ far = 34
 [[scatter]]
 models = ["fern_02_b", "fern_02_c", "fern_02_b", "fern_02_a"]
 count = 1500
-seed = 626
+seed = 636
 along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
 radius = [4.6, 17]
 scale = [0.8, 2.1]
@@ -4821,7 +4606,7 @@ align = 0.5
 [[scatter]]
 models = ["wiese0", "wiese1", "wiese2", "wiese0", "wiese1", "wiese2", "kraut0", "kraut1"]
 count = 2600
-seed = 627
+seed = 637
 along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
 radius = [3.6, 16]
 scale = [0.8, 1.35]
@@ -4841,7 +4626,7 @@ far = 46
 [[scatter]]
 models = ["kraut0", "kraut1", "wiese0"]
 count = 240
-seed = 628
+seed = 638
 along = [[-7.755, -24], [-8.766, -19], [-8.424, -14], [-6.775, -9], [-5.234, -4], [-4.322, 1], [-3.747, 6], [-3.161, 11], [-2.564, 16], [-2.26, 21], [-2.449, 26], [-2.927, 31], [-3.27, 36], [-3.327, 41], [-3.513, 46], [-4.539, 51], [-6.757, 56], [-9.728, 61], [-12.427, 66], [-13.937, 71], [-14.029, 76]]
 radius = [1.0, 2.1]
 scale = [0.5, 0.9]
@@ -4859,7 +4644,7 @@ far = 46
 [[scatter]]
 models = ["hoch0", "hoch1"]
 count = 520
-seed = 629
+seed = 639
 along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
 radius = [3.7, 15]
 scale = [0.8, 1.4]
@@ -4879,7 +4664,7 @@ far = 46
 [[scatter]]
 models = ["wiese0", "wiese1", "wiese2", "hoch0", "hoch1"]
 count = 1500
-seed = 630
+seed = 640
 center = [0, -10]
 radius = [14, 62]
 height = [6, 60]
@@ -4897,7 +4682,7 @@ far = 46
 [[scatter]]
 models = ["fern_02_b", "fern_02_c", "fern_02_b", "fern_02_a"]
 count = 1500
-seed = 631
+seed = 641
 center = [0, 5]
 radius = [9, 60]
 height = [2, 45]
@@ -4913,7 +4698,7 @@ wind = true
 [[scatter]]
 models = ["periwinkle_plant_01", "periwinkle_plant_02", "nettle_plant_tall_a", "nettle_plant_tall_b", "periwinkle_plant_03"]
 count = 420
-seed = 632
+seed = 642
 along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
 radius = [4.6, 14]
 scale = [1.0, 1.9]
@@ -4931,7 +4716,7 @@ far = 26
 [[scatter]]
 models = ["weed_plant_02_a", "weed_plant_02_b", "celandine_01_c", "dandelion_01_a", "shrub_sorrel_01_d"]
 count = 700
-seed = 633
+seed = 643
 along = [[-7.755, -24], [-8.766, -19], [-8.424, -14], [-6.775, -9], [-5.234, -4], [-4.322, 1], [-3.747, 6], [-3.161, 11], [-2.564, 16], [-2.26, 21], [-2.449, 26], [-2.927, 31], [-3.27, 36], [-3.327, 41], [-3.513, 46], [-4.539, 51], [-6.757, 56], [-9.728, 61], [-12.427, 66], [-13.937, 71], [-14.029, 76]]
 radius = [1.0, 5]
 scale = [0.9, 1.8]
@@ -4946,7 +4731,7 @@ far = 26
 [[scatter]]
 models = ["dry_branches_medium_01_a", "dry_branches_medium_01_b", "dry_branches_medium_01_c", "bark_debris_01_a", "bark_debris_01_b"]
 count = 320
-seed = 634
+seed = 644
 along = [[-0.757, -24], [-1.636, -19], [-1.355, -14], [0.457, -9], [2.648, -4], [4.43, 1], [5.458, 6], [5.633, 11], [5.131, 16], [4.311, 21], [3.568, 26], [3.162, 31], [3.119, 36], [3.224, 41], [3.126, 46], [2.494, 51], [1.174, 56], [-0.724, 61], [-2.851, 66], [-4.734, 71], [-5.949, 76]]
 radius = [4, 14]
 scale = [0.8, 1.9]
@@ -4961,7 +4746,7 @@ rt = false
 [[scatter]]
 models = ["fern_02_b", "fern_02_c", "fern_02_b", "fern_02_a"]
 count = 1700
-seed = 635
+seed = 645
 on = ["fels"]
 scale = [0.8, 2.4]
 sink = 0.03
@@ -4975,7 +4760,7 @@ wind = true
 [[scatter]]
 models = ["wiese0", "wiese1", "wiese2", "hoch0", "hoch1"]
 count = 900
-seed = 636
+seed = 646
 on = ["fels"]
 scale = [0.45, 0.9]
 tilt = 10
@@ -4989,7 +4774,7 @@ align = 1
 [[scatter]]
 models = ["island_tree_01", "island_tree_02"]
 count = 34
-seed = 637
+seed = 647
 on = ["fels"]
 avoid = [[10, -34, 11], [20, -26, 13]]
 scale = [0.8, 1.7]
@@ -5003,7 +4788,7 @@ wind = true
 [[scatter]]
 models = ["grass_medium_01_mid_a", "grass_medium_01_mid_b", "grass_medium_01_small_a", "celandine_01_a", "weed_plant_02_c"]
 count = 1300
-seed = 638
+seed = 648
 on = ["block", "holz"]
 scale = [0.7, 1.5]
 tilt = 8
@@ -5017,7 +4802,7 @@ far = 26
 [[scatter]]
 models = ["grass_medium_01_large_a", "grass_medium_01_mid_a", "fern_02_a", "fern_02_d", "grass_medium_02_d"]
 count = 260
-seed = 639
+seed = 649
 on = ["statue"]
 scale = [0.9, 2.0]
 tilt = 12
@@ -5056,71 +4841,57 @@ tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_01_rock04"
-pos = [8.364, 10.032, -51.25]
+pos = [6.852, 1.52, -50.7]
 rot = [37.347, -8.606, -7.911]
-scale = 2.200
+scale = 2.600
 tags = ["block"]
 
 [[entity]]
 model = "rock_moss_set_01_rock06"
-pos = [12.468, 5.472, -51]
+pos = [13.44, 1.976, -50.7]
 rot = [6.955, 13.699, 15.876]
-scale = 2.300
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock12"
-pos = [8.58, 3.648, -50.85]
-rot = [228.746, 3.813, 6.448]
 scale = 2.800
 tags = ["block"]
 
 [[entity]]
-model = "rock_moss_set_02_rock07"
-pos = [10.848, 0.608, -49.9]
-rot = [357.987, 3.108, -14.325]
+model = "rock_moss_set_02_rock12"
+pos = [10.848, 0.304, -49.9]
+rot = [228.746, 3.813, 6.448]
 scale = 2.200
 tags = ["block"]
 
 [[entity]]
-model = "rock_moss_set_02_rock11"
-pos = [7.5, 0.304, -49.6]
-rot = [248.575, 14.167, 7.196]
-scale = 1.700
+model = "rock_moss_set_02_rock07"
+pos = [8.31, 0.152, -49.5]
+rot = [357.987, 3.108, -14.325]
+scale = 1.900
 tags = ["block"]
 
 [[entity]]
-model = "rock_moss_set_02_rock10"
+model = "rock_moss_set_02_rock11"
 pos = [-13.088, 16.9, -47.5]
-rot = [116.448, -12.858, -1.456]
+rot = [248.575, 9.917, 5.037]
 scale = 1.000
 tags = ["block"]
 
 [[entity]]
-model = "rock_moss_set_02_rock11"
+model = "rock_moss_set_02_rock10"
 pos = [-10.16, 16.885, -47.5]
-rot = [264.294, 4.792, 2.743]
+rot = [116.448, -12.858, -1.456]
 scale = 1.100
 tags = ["block"]
 
 [[entity]]
-model = "rock_moss_set_02_rock09"
-pos = [-12.44, 9.968, -46.85]
-rot = [217.692, -10.667, -4.295]
-scale = 1.700
-tags = ["block"]
-
-[[entity]]
-model = "rock_moss_set_02_rock09"
-pos = [-10.64, 4.45, -46.4]
-rot = [14.996, 18.095, -16.655]
+model = "rock_moss_set_02_rock11"
+pos = [-10.112, 1.78, -46.6]
+rot = [264.294, 6.846, 3.918]
 scale = 2.000
 tags = ["block"]
 
 [[entity]]
-model = "rock_moss_set_01_rock06"
-pos = [-11.84, 0.534, -45.6]
-rot = [349.291, 11.703, -11.109]
+model = "rock_moss_set_02_rock09"
+pos = [-11.84, 0.356, -45.6]
+rot = [217.692, -10.667, -4.295]
 scale = 1.400
 tags = ["block"]
 
@@ -5156,7 +4927,7 @@ foam = 1.3
 [[mist]]
 pos = [10.2, 1.6, -47.5]
 size = [7.9, 4.5, 4.6]
-density = 0.13
+density = 0.09
 rise = 0.5
 [[water]]
 name = "fall_links"
@@ -5169,12 +4940,12 @@ foam = 1.3
 [[mist]]
 pos = [-11.6, 1.6, -43.5]
 size = [4.6, 4.5, 4.6]
-density = 0.13
+density = 0.09
 rise = 0.5
 [[mist]]
 pos = [0, 2.0, -34]
 size = [18, 3.4, 16]
-density = 0.030
+density = 0.016
 rise = 0.15
 [[mist]]
 pos = [2, 0.6, 12]

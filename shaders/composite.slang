@@ -109,7 +109,7 @@ void composite(uint3 id: SV_DispatchThreadID) {
         float3 sun = f->sun_color * su * saturate(abs(nl) * 1.35 + 2.1 * ao * ao - 1);
         if (abs(m.w - LEAF) < .02) {
             // Blatt: Vorderseite matt, von hinten leuchtet es gelbgrün durch
-            float3 durch = al.rgb * float3(1.55, 1.30, .42) + al.g * float3(.03, .03, 0); c = (alb * .8 * saturate(nl) + durch * (saturate(-nl) * .75 + .10) * (1 + 1.8 * pow(saturate(dot(d, f->sun_dir)), 6))) * f->sun_color * su * (.35 + .65 * ao) / PI;
+            float3 durch = al.rgb * float3(1.55, 1.30, .42) + al.g * float3(.03, .03, 0); c = (alb * .8 * saturate(nl) + durch * (saturate(-nl) * .62 + .08) * (1 + .8 * pow(saturate(dot(d, f->sun_dir)), 6))) * f->sun_color * su * (.35 + .65 * ao) / PI;
         } else if (m.z > 0) {
             // Schnee streut Licht in sich: weicherer Übergang, bläuliche Schatten, durchleuchtete Kanten
             float w = m.z * .45; float3 wr = saturate((nl + w * float3(.75, .95, 1.2)) / sq(1 + w)); c = alb * (sun * wr / PI);
@@ -119,7 +119,7 @@ void composite(uint3 id: SV_DispatchThreadID) {
         c += alb * di * aoc;
         float sh = m.w > .1 && m.w < .4 ? 1 : 0; if (sh > 0) c += (di + sun * saturate(nl + .3) / PI) * lerp(al.rgb, float3(1), .25) * pow(1 - nv, 3.5) * .55;
         float so = saturate(pow(nv + ao, exp2(-16 * m.x - 1)) - 1 + ao); c += sp * env_brdf(f0, m.x, nv) * so;
-        if (nl > 0) { float3 h = normalize(v + f->sun_dir); float as = max(a, .012); c += sun * nl * d_ggx(saturate(dot(n, h)), as) * v_smith(nv, nl, as) * f_schlick(f0, dot(v, h)); }
+        if (nl > 0) { float3 h = normalize(v + f->sun_dir); float as = max(a, .012); c += sun * (abs(m.w - LEAF) < .02 ? .3 : 1) * nl * d_ggx(saturate(dot(n, h)), as) * v_smith(nv, nl, as) * f_schlick(f0, dot(v, h)); }
         if (m.w > .5) {
             // Eiskristalle: jeder hat eine eigene Neigung und blitzt nur aus einem Winkel
             float3 q = floor(p * 520); float r1 = hash31(q), r2 = hash31(q + 7.7); float3 cn = normalize(n + (float3(r1, hash31(q + 3.1), r2) - .5) * 1.5);

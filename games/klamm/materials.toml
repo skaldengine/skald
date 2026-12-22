@@ -430,3 +430,10 @@ a = { set = "d_zunge", uv = true }
 sss = 0.4
 [d_kern]
 a = { set = "d_haut", tint = [1.1, 1.12, 1.16], size = 0.9, bump = 1.3 }
+
+# Feuerschalen am Standbild
+[schmiede]
+a = { set = "rost", size = 0.45, tint = [0.55, 0.55, 0.58] }
+[kohle]
+special = "ember"
+a = { set = "ash", size = 0.4, tint = [0.4, 0.38, 0.36] }

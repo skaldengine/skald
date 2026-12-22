@@ -33,6 +33,8 @@ def szene():
                 s += b*q.uniform(.66, .80)
                 # vor den Wasserfällen und unter dem Standbild bleibt die Wand frei
                 if any(abs(x-w['x']) < w['b']*.5+b*.42 and z < w['z']+9 and z > w['z']-22 for w in FAELLE) or z > 119 or z < -70: continue
+                # Zwei Stücke zeigen am Weg ihre Kante wie einen Stapel Teller: dort steht gewachsener Fels
+                if unten < 0 and x < 0 and (m == 'wand6' and abs(z-2) < 7 or m == 'wand2' and abs(z-17) < 5): m = 'wand1' if m == 'wand6' else 'wand5'; gr *= k['h']/K[m]['h']; k = K[m]
                 yaw = np.degrees(np.arctan2(-nn[0], -nn[1]))+q.uniform(-7, 7); p = np.array([x, z])+nn*(k['vorn']*gr+q.uniform(.4, 1.3)); y = unten+q.uniform(-.7, .5)
                 # Der Weg bleibt begehbar: zur Not weiter in die Wand
                 w = np.radians(yaw+k['dreh']); V = k['P']*gr; vx, vz = V[:, 0]*np.cos(w)+V[:, 2]*np.sin(w), -V[:, 0]*np.sin(w)+V[:, 2]*np.cos(w)
@@ -44,11 +46,11 @@ def szene():
     print('Wandstücke', anzahl)
     # Einzelne große Vorsprünge brechen die Schichten auf
     wand('namaqualand_cliff_02', -1, -12, 1.75, tief=2.5, dreh=8); wand('namaqualand_cliff_02', -1, 58, 2.0, tief=2.5, dreh=4)
-    wand('mountainside', -1, 4, 1.35, y=-2, tief=4.5, dreh=-10); wand('namaqualand_cliff_01', -1, 39, 2.6, tief=2.2, dreh=12); wand('rock_face_01', -1, -24, 3.2, y=-1.5, tief=1.5, dreh=20)
+    wand('namaqualand_cliff_01', -1, 39, 2.6, tief=2.2, dreh=12); wand('rock_face_01', -1, -24, 3.2, y=-1.5, tief=1.5, dreh=20)
     wand('namaqualand_cliff_02', 1, 34, 1.9, tief=2.2, dreh=-8); wand('mountainside', 1, 15, 1.5, y=-2, tief=4.5, dreh=8); wand('namaqualand_cliff_01', 1, 55, 2.8, tief=2., dreh=-5); wand('rock_face_01', 1, -22, 3.4, y=-1.5, tief=1.6, dreh=-24)
     for m, s, z, k, y in (('namaqualand_cliff_02', -1, 32, 2.0, 11), ('mountainside', -1, 56, 1.6, 10), ('namaqualand_cliff_02', 1, 2, 2.1, 11.5)): wand(m, s, z, k, y=y, tief=9.5, dreh=r.uniform(-7, 7))
     # Rückwand des Kessels
-    for m, a, d, k, y in (('mountainside', -90, 1.5, 1.7, -2.5), ('namaqualand_cliff_01', -128, 2., 3.4, -2), ('mountainside', -38, 3.5, 1.9, -3), ('coastal_cliff_02', -90, 8., 1.1, 13), ('namaqualand_cliff_02', 200, 3., 1.7, -2), ('namaqualand_cliff_02', -12, 3., 1.6, -2), ('rock_face_02', -112, 2.5, 5., 6)):
+    for m, a, d, k, y in (('mountainside', -90, 1.5, 1.7, -2.5), ('namaqualand_cliff_01', -128, 2., 3.4, -2), ('mountainside', -38, 3.5, 1.9, -3), ('wand7', -92, .8, .95, -1.5), ('wand3', -89, 2.2, .95, 6.2), ('wand8', -93, 4.0, .9, 13.5), ('wand4', -108, 5.0, 1.35, 3.), ('namaqualand_cliff_02', 200, 3., 1.7, -2), ('namaqualand_cliff_02', -12, 3., 1.6, -2), ('rock_face_02', -112, 2.5, 5., 6)):
         w = np.radians(a); R = POOL[2]+d; x, z = POOL[0]+R*np.cos(w), POOL[1]+R*np.sin(w)/1.12; ding(m, (x, y, z), 90-a, k, tags='["fels"]')
     # ---------------- Karstnadeln: Scans in mehreren Ringen um einen bewaldeten Kern
     for x, z, R, H in TUERME:
@@ -58,13 +60,16 @@ def szene():
             for i in range(n):
                 a = a0+2*np.pi*(i+r.uniform(-.12, .12))/n
                 if (x+np.cos(a)*ru)*x*-1+(z+np.sin(a)*ru)*z*-1 < -(x*x+z*z)*1.03 and R < 60: continue   # Rückseite sieht niemand
-                y = u+r.uniform(-.16, .10)*h; T.append(f'[[entity]]\nmodel = "mountainside"\npos = {f([float(x+np.cos(a)*ru*.88), float(y), float(z+np.sin(a)*ru*.88)])}\nrot = {f([float((-90-np.degrees(a)+r.uniform(-9, 9)) % 360), float(r.uniform(-9, -3)), float(r.choice([0, 0, 180])+r.uniform(-7, 7))])}\nscale = {k*r.uniform(.95, 1.2):.2f}\nrt = false\ntint = [0.62, 0.70, 0.66, 1.0]\n')
+                y = u+r.uniform(-.16, .10)*h; T.append(f'[[entity]]\nmodel = "mountainside"\npos = {f([float(x+np.cos(a)*ru*.88), float(y), float(z+np.sin(a)*ru*.88)])}\nrot = {f([float((-90-np.degrees(a)+r.uniform(-9, 9)) % 360), float(r.uniform(-9, -3)), float(r.choice([0, 0, 180])+r.uniform(-7, 7))])}\nscale = {k*r.uniform(.95, 1.2):.2f}\ntint = [0.62, 0.70, 0.66, 1.0]\n')
             u += h*.80
     streu0 = '[[scatter]]\nmodels = ["jacaranda_tree"]\non = ["gipfel"]\ncount = 1500\nseed = 91\ncenter = [0, -1]\nradius = [100, 470]\nscale = [0.8, 1.5]\nsink = 0.6\nspacing = 7\nmax_slope = 44\nalign = 0\nrt = false\n'; T.append(streu0)
     # ---------------- Talabwärts: hier biegt die Klamm ab, Felsen und Dunst verdecken das Ende
     for m, x, y, z, w, k in (('mountainside', -1, -4, 104, 188, 2.0), ('namaqualand_cliff_02', 15, -3, 97, 160, 2.2), ('coastal_cliff_02', -19, -3, 99, 205, 1.5), ('mountainside', 13, 11, 113, 170, 2.0), ('mountainside', -15, 12, 114, 195, 1.9)): ding(m, (x, y, z), w, k, tags='["fels"]')
     # ---------------- Statue
     ding('gothic_statue', (STATUE[0], -.55, STATUE[1]), 180, 8.9, name='"statue"', tags='["statue"]')
+    # Feuerschalen links und rechts: warmes Licht auf der Schattenseite
+    for sx, sz in ((-5.0, 4.6), (3.9, 4.9)):
+        x, z = STATUE[0]+sx, STATUE[1]+sz; ding('rock_moss_set_01_rock04', (x, -1.62, z), 40*sx, 1.5, tags='["block"]'); ding('schale', (x, .16, z), 30*sx, 1.45, glow=1, fire='{ pos = [0, 1.2, 0], scale = 2.0, power = 34 }')
     # ---------------- Blöcke im und am Wasser
     M1 = [f'rock_moss_set_01_rock0{i}' for i in range(1, 7)]; M2 = [f'rock_moss_set_02_rock{i:02}' for i in range(7, 14)]
     for _ in range(46):
@@ -124,7 +129,7 @@ def szene():
     for w in FAELLE:
         b, x0, z0, o = w['b'], w['x'], w['z'], w['oben']
         for u, dy, dz, k in ((-.54, -.45, -.9, 1.5), (-.17, -.38, -.3, .95), (.22, -.34, -.4, 1.1), (.56, -.4, -.9, 1.6)) if b > 4 else ((-.62, -.75, -1.0, 1.0), (.6, -.75, -1.0, 1.1)): ding(q.choice(M1+M2), (x0+u*b, o+dy-.15*k, z0+dz), q.uniform(0, 360), k, q.uniform(-14, 14), q.uniform(-14, 14), tags='["block"]')
-        for u, h, dz, k in ((-.34, .66, -.75, 2.2), (.42, .36, -.5, 2.3), (-.30, .24, -.35, 2.8), (.12, .04, .6, 2.2), (-.5, .02, .9, 1.7)) if b > 4 else ((-.35, .56, -.35, 1.7), (.4, .25, .1, 2.0), (-.1, .03, .9, 1.4)): ding(q.choice(M1+M2), (x0+u*b, o*h, z0+dz), q.uniform(0, 360), k, q.uniform(-20, 20), q.uniform(-20, 20), tags='["block"]')
+        for u, h, dz, k in ((-.62, .10, -.2, 2.6), (.60, .13, -.2, 2.8), (.12, .02, .6, 2.2), (-.35, .01, 1.0, 1.9)) if b > 4 else ((.62, .10, -.1, 2.0), (-.1, .02, .9, 1.4)): ding(q.choice(M1+M2), (x0+u*b, o*h, z0+dz), q.uniform(0, 360), k, q.uniform(-20, 20), q.uniform(-20, 20), tags='["block"]')
     # ---------------- Wasser
     W = '[[water]]\nname = "fluss"\npath = ['+', '.join(f([float(fluss_x(z)), float(spiegel(z)), float(z), float(breite(z)+6)]) for z in np.r_[-20.5:-15:1.2, -15:2:3.4, 2:8:1.2, 8:30:3.6, 30:37:1.3, 37:63:4, 63:71:1.4, 71:118:6])+']\nflow = 1.3\nwaves = 0.35\nclear = 6\ncolor = [0.014, 0.050, 0.042]\nfoam = 1.0\n'
     W += '[[water]]\nname = "kessel"\npos = [0, 0, -39]\nsize = [46, 37]\nwaves = 0.4\nclear = 6\ncolor = [0.012, 0.055, 0.048]\nflow = 0.2\n'
@@ -132,12 +137,12 @@ def szene():
     for w in FAELLE:
         o, x, z, b = w['oben'], w['x'], w['z'], w['b']; q = lambda d: x+1.6*np.sin(d*.09)*float(ss(0., -12., d)); P = [(q(d), o-.03*-d*-1, z+d, b+1.4) for d in (-52, -40, -30, -20, -12, -6, -2.4)]+[(x, o-.05, z-.5, b-.3), (x, o-.9, z+.55, b-.5), (x, o*.55, z+1.15, b*.95), (x, .5, z+1.5, b*1.05), (x, -.12, z+3.4, b*1.4)]
         W += f'[[water]]\nname = "{w["name"]}"\npath = ['+', '.join(f([float(a) for a in p]) for p in P)+']\nflow = 1.4\nwaves = 0.3\nclear = 1.6\ncolor = [0.05, 0.11, 0.10]\nfoam = 1.3\n'
-        W += f'[[mist]]\npos = [{x}, 1.6, {z+3}]\nsize = [{b*1.1+2:.1f}, 4.5, 4.6]\ndensity = 0.13\nrise = 0.5\n'
-    W += '[[mist]]\npos = [0, 2.0, -34]\nsize = [18, 3.4, 16]\ndensity = 0.030\nrise = 0.15\n[[mist]]\npos = [2, 0.6, 12]\nsize = [11, 2.2, 30]\ndensity = 0.008\nrise = 0.08\n'
+        W += f'[[mist]]\npos = [{x}, 1.6, {z+3}]\nsize = [{b*1.1+2:.1f}, 4.5, 4.6]\ndensity = 0.09\nrise = 0.5\n'
+    W += '[[mist]]\npos = [0, 2.0, -34]\nsize = [18, 3.4, 16]\ndensity = 0.016\nrise = 0.15\n[[mist]]\npos = [2, 0.6, 12]\nsize = [11, 2.2, 30]\ndensity = 0.008\nrise = 0.08\n'
     kopf = '''# Von art/klamm_szene.py erzeugt: python art/klamm.py szene
 [env]
-sun_angle = 40
-sun_height = 41
+sun_angle = -105
+sun_height = 46
 sun_strength = 13.0
 sun_color = [1.0, 0.83, 0.62]
 sun_size = 1.0
@@ -145,11 +150,11 @@ moon = false
 sky = 2.0
 sky_image = "sunflowers"
 sky_turn = %.4f
-fog = 0.0026
+fog = 0.0012
 fog_height = 16
 fog_far = 120
 exposure = 1.15
-contrast = 1.18
+contrast = 1.28
 vignette = 0.2
 snow_cover = 0
 snowfall = 0
@@ -171,5 +176,5 @@ name = "gipfel"
 model = "gipfel"
 rt = false
 
-''' % (.6005-.5-40/360)
+''' % (.6005-.5+105/360)
     open(SPIEL+'scenes/klamm.toml', 'w', encoding='utf8', newline='\n').write(kopf+'\n'.join(T)+'\n'+W); print('Szene', len(T), flush=True)
