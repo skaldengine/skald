@@ -14,7 +14,7 @@ def rohbau(ding):
     """Fels, Boden, Treppe, Brücke, Tor und Thron"""
     # ---------------------------------------------------------------- Rohbau
     for m, tag in (("fels", "fels"), ("grund", "stollen"), ("arena", "arena"), ("ring", "arena"), ("siegel", "arena")):
-        for f in sorted(glob.glob(ROOT + f"/games/hoehle/models/hoehle_{m}[0-9]*.skraw")):
+        for f in sorted(glob.glob(ROOT + f"/games/klamm/models/hoehle_{m}[0-9]*.skraw")):
             ding(os.path.basename(f)[:-6], (0, 0, 0), tags=[tag])
     for m in ("treppe", "mantel"):
         ding("hoehle_" + m, (0, 0, 0), name=m)

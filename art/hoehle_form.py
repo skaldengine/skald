@@ -1,56 +1,12 @@
-"""Form der Höhle: Verlauf des Stollens, Boden, Hohlraum als Abstandsfunktion. Alles andere (Netze, Szene, Höhenkarte)
-fragt hier nach.
+"""Form der Höhle: Boden und Hohlraum als Abstandsfunktion. Alles andere (Netze, Szene, Höhenkarte) fragt hier nach.
 Achsen wie in der Engine: y oben, der Spieler geht nach −z. Arena: Mitte (0,0), Höhe 0, Radius 20 eben."""
 
 import numpy as np
-from scipy.interpolate import PchipInterpolator, CubicSpline
+from gang.form import bodenhoehe, fenster, kammer
+from gang.linie import P as WEG, lage
 from sdf import noise, smin, smax, ln, st, F
 
-# Stollen: z, x, y Boden, halbe Breite, Höhe
-WEG = np.array(
-    [
-        (110, -7, 1.5, 4.0, 6.5),
-        (97, -6.5, 1.5, 3.4, 5.6),
-        (91, -6, 1.45, 2.7, 4.6),
-        (84, -9.5, 1.0, 2.3, 4.2),
-        (77, -7, 0.2, 2.4, 4.0),
-        (71, 0, -0.5, 3.6, 5.2),
-        (65, 6, -0.7, 5.6, 8.2),
-        (58, 9.5, 0.1, 3.0, 5.0),
-        (51, 6, 1.4, 2.3, 4.2),
-        (45, -2, 2.3, 2.5, 4.4),
-        (39, -7, 2.8, 3.0, 5.2),
-        (34, -4.5, 3.0, 3.6, 6.6),
-        (30, -0.4, 3.0, 4.0, 8.0),
-        (27, 0, 3.0, 4.2, 8.8),
-        (20, 0, 3.0, 4.2, 9.0),
-    ],
-    float,
-)[::-1]
-_x, _w, _h = (
-    CubicSpline(WEG[:, 0], WEG[:, i], bc_type="natural") if i == 1 else PchipInterpolator(WEG[:, 0], WEG[:, i])
-    for i in (1, 3, 4)
-)
-_y = PchipInterpolator(WEG[:, 0], WEG[:, 2])
-Z0, Z1 = 20.0, 110.0
-
-
-def weg_x(z):
-    return _x(np.clip(z, Z0, Z1))
-
-
-def weg_y(z):
-    return _y(np.clip(z, Z0, Z1))
-
-
-def weg_w(z):
-    return _w(np.clip(z, Z0, Z1))
-
-
-def weg_h(z):
-    return _h(np.clip(z, Z0, Z1))
-
-
+# Der Gang hierher: Verlauf und Form stehen in gang/
 WASSER = -0.55
 TREPPE = (25.6, 20.9)  # oben 3 m, unten 0
 STUFEN = 15
@@ -98,8 +54,15 @@ def boden(x, z):
     tr = 3 * st(TREPPE[1], TREPPE[0], z) * 0 + 3 * np.clip((z - TREPPE[1]) / (TREPPE[0] - TREPPE[1]), 0, 1)
     k = st(5.4, 4.4, np.abs(x)) * st(20.2, 21.2, z) * (z < 29)
     y = np.where(z > 20.2, y + (np.minimum(tr, 3) - y) * k, y)
-    q = st(0.9, 0, (np.abs(x - weg_x(z)) - weg_w(z) - 1.5)) * (z > 26.5)
-    return y + (weg_y(z) - y) * np.where(z > 29, 1, q)
+    # Im Gang gilt dessen eigener Boden
+    m = z > 26.5
+    if m.any():
+        x, z, y = np.broadcast_arrays(x, z, np.array(y))
+        y = y.copy()
+        _, u, i = lage(x[m], z[m])
+        q = np.where(z[m] > 29, 1, st(0.9, 0, np.abs(u) - WEG[i, 3] - 1.5))
+        y[m] += (bodenhoehe(x[m], z[m])[0] - y[m]) * q
+    return y
 
 
 def rau(p):
@@ -190,22 +153,20 @@ def hohl(p, fein=True):
     u = e2 @ w
     v = ln(e2 - u[:, None] * w)
     H = smin(H, np.maximum(np.maximum(np.abs(u) - 3.4 + 0.8 * n, v - 0.62 + 0.35 * n), 34 - y), 1.2)
-    # Stollen
-    zz = np.clip(z, Z0, Z1)
-    dx = _x(zz, 1)
-    c = 1 / np.sqrt(1 + dx * dx)
-    W, Hh = weg_w(zz), weg_h(zz)
-    a = (x - weg_x(zz)) * c / W
-    b = (y - weg_y(zz) - Hh * 0.42) / (Hh * 0.58)
-    T = (np.sqrt(np.abs(a) ** 2.4 + np.abs(b) ** 2.4 + 1e-9) ** (2 / 2.4) - 1) * np.minimum(W, Hh * 0.58) * 0.75
-    u3 = 0.20 * noise(p, 0.42, 3, 0.5, 11) + 0.15 * np.abs(noise(p, (0.9, 0.25, 0.9), 4, 0.5, 5))
-    T = T + u3 * 2.1 + schicht * 0.22 if fein else T
-    T = np.maximum(T, np.maximum(26.0 - z, z - 108))
-    H = smin(H, T, 0.5)
+    # Gang
     g = boden(x, z) + (0.10 * noise(p, 0.8, 3) if fein else 0)
-    g = np.where((np.abs(x - weg_x(z)) < weg_w(z) + 2.5) & (z > 26.5), g - 0.18, g)
+    k = np.full(len(p), 0.9, F)
+    m = z > 25.0
+    if m.any():
+        q = p[m]
+        T = np.maximum(kammer(q)[0], 26.0 - z[m])
+        _, u, i = lage(x[m], z[m])
+        H[m] = smin(smin(H[m], T, 0.5), fenster(q), 0.3)
+        innen = (np.abs(u) < WEG[i, 3] + 2.5) & (z[m] > 26.5)
+        g[m] -= 0.18 * innen
+        k[m] = np.where(innen, 0.35, 0.9)
     g = np.where((np.abs(x) < 5.5) & (z > 20) & (z < 27.2), g - 0.35, g)
     g = np.where(
         (np.abs(x) < 3.7) & (z < -20.4) & (z > -28.4), g - 0.25, g
     )  # unter Treppe und Brücke liegt der Fels tiefer
-    return smax(H, (g - y) * 0.9, 0.9)
+    return smax(H, (g - y) * 0.9, k)

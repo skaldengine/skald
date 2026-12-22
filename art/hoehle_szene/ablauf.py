@@ -35,5 +35,5 @@ def szene():
     dunst(tab)
     # ---------------------------------------------------------------- Stollen
     stollen(r, ding, licht, huelle)
-    open(ROOT + "/games/hoehle/scenes/hoehle.toml", "w", encoding="utf8", newline="\n").write(KOPF + "\n".join(buch.T))
+    open(ROOT + "/games/klamm/scenes/hoehle.toml", "w", encoding="utf8", newline="\n").write(KOPF + "\n".join(buch.T))
     print("Szene:", len(buch.T), "Einträge,", buch.lichter, "Lichter")

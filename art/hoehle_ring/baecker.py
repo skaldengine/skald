@@ -13,7 +13,7 @@ from .siegel import siegelbild
 from .stoffe import bronze, kratzer, lin, normalen, puetz, srgb, steinboden
 from .zeichnung import RM
 
-TEX = ROOT + "/games/hoehle/textures/"
+TEX = ROOT + "/games/klamm/textures/"
 
 
 def backe(name, t, ziel, sb, sh):
