@@ -7,7 +7,7 @@ use super::{
 };
 use crate::{
     scene::{LightDesc, quat_deg},
-    world::{Attach, AttachTo, Entity, World},
+    world::{Attach, AttachTo, Entity, Stance, World},
 };
 use glam::{EulerRot, Mat4, Quat, Vec3};
 use mlua::{FromLua, IntoLua, Lua, Table, UserData, UserDataFields, UserDataMethods, Value};
@@ -95,6 +95,8 @@ impl UserData for Ent {
         info(f, "right", |e| V3(e.map_or(Vec3::X, |e| e.rot * Vec3::X)));
         value(f, "name", |e| e.name.clone(), |e, v| e.name = v);
         value(f, "pos", |e| V3(e.pos), |e, v| e.pos = v.0);
+        // Ort ohne die Rucke von Stufen, für Kameras
+        info(f, "smooth_pos", |e| V3(e.map_or(Vec3::ZERO, smooth_pos)));
         value(f, "scale", |e| e.scale.x, |e, v| e.scale = Vec3::splat(v));
         value(f, "visible", |e| e.visible, |e, v| e.visible = v);
         value(f, "glow", |e| e.glow, |e, v| e.glow = v);
@@ -141,6 +143,9 @@ fn edit(lua: &Lua, t: &Ent, f: impl FnOnce(&mut Entity)) -> R<()> {
     with(lua, |w| w.get_mut(t.0).map_or((), f))
 }
 
+fn smooth_pos(e: &Entity) -> Vec3 {
+    e.pos + Vec3::Y * e.char.as_ref().map_or(0.0, |c| c.stance.ease)
+}
 fn power(e: &Entity) -> f32 {
     e.light.map_or(0.0, |l| l.power)
 }
@@ -167,6 +172,7 @@ fn teleport(e: &mut Entity, to: Vec3, yaw: Option<f32>) {
     if let Some(c) = &mut e.char {
         (c.vel, c.want, c.vy, c.grounded) = (Vec3::ZERO, Vec3::ZERO, 0.0, true);
         c.yaw = yaw.unwrap_or(c.yaw);
+        c.stance = Stance { rope: to, last: to, ..Default::default() };
         c.anim.reset();
     }
 }

@@ -4,6 +4,8 @@ local camera = require("skald/camera")
 
 local hero, crystal = world:find("hero"), world:find("crystal")
 local home = crystal.pos
+local lift = world:find("lift")
+local low = lift.pos
 local WALK, RUN = 1.9, 5.2
 local hint = 0 -- how visible the hint is, 0 to 1
 
@@ -27,7 +29,14 @@ local function walk(dt)
     turn(hero, yaw_to(v3(), way), 480, dt)
 end
 
+-- The slab waits three seconds below, floats up to the bridge, waits, and comes back. Whoever stands on it rides along.
+local function ride()
+    local k = math.abs((time.now / 6) % 2 - 1) -- 1 to 0 and back in twelve seconds
+    lift.pos = low + UP * 2.24 * smooth(clamp(k * 2 - 0.5, 0, 1))
+end
+
 function tick(dt)
+    ride()
     walk(dt)
     camera.follow(hero, nil, dt)
     -- The crystal floats and gets brighter when someone comes near

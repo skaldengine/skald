@@ -136,6 +136,7 @@ impl World {
         *wet |= !z.scene.water.is_empty();
         if let Some(h) = &z.height {
             self.height = Some(Arc::new(self.height.as_ref().map_or_else(|| h.clone(), |old| old.with(h))));
+            self.phys.renew_soil();
         }
     }
     fn depart(&mut self, k: usize, wet: &mut bool) {
@@ -145,6 +146,7 @@ impl World {
         z.need = Default::default();
         if let (Some(h), Some(all)) = (z.height.take(), &self.height) {
             self.height = Some(Arc::new(all.without(&h)));
+            self.phys.renew_soil();
         }
     }
     fn announce(&mut self, k: usize, here: bool) {

@@ -106,7 +106,7 @@ Footsteps, falls and blade tips press stamps into the trail map. The terrain sha
 
 ## Terrain
 
-Terrain is an ordinary mesh that goes through the same cluster pipeline, drawn with a material whose `special` is `terrain`. It mixes fresh snow, packed snow, one ground layer and rock on steep slopes, controlled by vertex colours, and can show real depth through parallax mapping. Tracks press the mesh down only if its first material is called `terrain`. Beside the mesh there is a height map, which is what characters walk on. A game without one has flat ground at height 0.
+Terrain is an ordinary mesh that goes through the same cluster pipeline, drawn with a material whose `special` is `terrain`. It mixes fresh snow, packed snow, one ground layer and rock on steep slopes, controlled by vertex colours, and can show real depth through parallax mapping. Tracks press the mesh down only if its first material is called `terrain`. Beside the mesh there is a height map. Characters walk on it and on fixed colliders. A game without one has flat ground at height 0.
 
 ## Streaming
 
@@ -118,11 +118,11 @@ A seamless scene change moves the coordinates of everything that lasts from fram
 
 ## The simulation
 
-One simulation step runs in this order: waiting script coroutines, the script's `tick`, characters with movement and animation, loose bodies, attached objects, blade hits, particles. Then the events of that step are delivered to the script and its `draw` builds the interface.
+One simulation step runs in this order: waiting script coroutines, the script's `tick`, moved platforms with whoever stands on them, characters with movement and animation, loose bodies, attached objects, blade hits, particles. Then the events of that step are delivered to the script and its `draw` builds the interface.
 
 In a window a step is as long as a frame, averaged over the last four and limited to 1/20 s. Without a window, and in tests, bots and pictures, it is exactly 1/60 s.
 
-Characters are not physics bodies. They are capsules that follow the height map, slide along colliders and push each other apart. Physics handles loose bodies, rays and static colliders.
+Characters are not physics bodies. They are capsules that slide along colliders and push each other apart. A ray under the feet finds the ground, terrain or collider, and the capsule begins above the height of a step. Without a collider nearby all of this costs one lookup in the height map. Feet are placed on colliders only within 45 m of the camera, further away they follow the plane the character stands on. Physics handles loose bodies, rays and static colliders. The terrain becomes a collider in tiles of 30 m, wherever a loose body is.
 
 Animation clips describe where hands, feet, hips and blade are. The engine solves arms and legs with inverse kinematics, puts feet on the ground, and adds walking, breathing, leaning, looking and hit reactions procedurally. Cloaks and skirts are cloth simulations on bone chains. See [Animation](animation.md).
 

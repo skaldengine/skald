@@ -14,6 +14,11 @@ pub(super) fn smooth(t: f32) -> f32 {
 pub(super) fn damp(rate: f32, dt: f32) -> f32 {
     1.0 - (-rate * dt).exp()
 }
+/// Kritisch gedämpfte Feder: `x` geht ohne Ruck und ohne Überschwingen auf 0. `v` ist sein Tempo
+pub fn spring(x: &mut f32, v: &mut f32, rate: f32, dt: f32) {
+    let (k, e) = ((*v + rate * *x) * dt, (-rate * dt).exp());
+    (*x, *v) = ((*x + k) * e, (*v - rate * k) * e);
+}
 /// Winkel in Grad auf -180..180
 pub(super) fn wrap(a: f32) -> f32 {
     (a + 180.0).rem_euclid(360.0) - 180.0

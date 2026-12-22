@@ -13,6 +13,7 @@ impl Animator {
     pub fn shift(&mut self, by: Vec3) {
         self.line.at.iter_mut().for_each(|p| *p += by);
         self.feet.iter_mut().for_each(|f| f.shift(by));
+        self.treads.shift(by);
         for s in &mut self.sheets {
             s.at.1 += by;
             s.p.iter_mut().chain(&mut s.old).for_each(|p| *p += by);

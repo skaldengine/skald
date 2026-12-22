@@ -1,5 +1,5 @@
 //! Figuren: ihre Datei in `characters/`, ihr Zustand in der Welt und das Laden ihrer Animationen.
-use super::World;
+use super::{Stance, World};
 use crate::{
     anim::{Animator, Clip, ClipSet, Rig},
     assets::Assets,
@@ -38,6 +38,12 @@ pub struct CharDesc {
     /// So viel Platz lassen Ausfallschritte zum Gegner, Meter bei Größe 1
     #[serde(default = "gap")]
     pub gap: f32,
+    /// So hohe Stufen steigt sie im Gehen, Meter bei Größe 1
+    #[serde(default = "step")]
+    pub step: f32,
+    /// Steiler als so viele Grad ist kein Boden, sondern eine Wand, von der sie abrutscht
+    #[serde(default = "slope")]
+    pub slope: f32,
     pub weapon: Option<WeaponDesc>,
     /// Treffbare Stellen: von Knochen, bis Knochen, Radius
     #[serde(default)]
@@ -60,6 +66,12 @@ fn accel() -> f32 {
 }
 fn gap() -> f32 {
     0.15
+}
+fn step() -> f32 {
+    0.35
+}
+fn slope() -> f32 {
+    50.0
 }
 fn print() -> [f32; 3] {
     [0.15, 0.062, 0.05]
@@ -113,6 +125,7 @@ pub struct Char {
     pub vy: f32,
     pub yaw: f32,
     pub grounded: bool,
+    pub stance: Stance,
     pub look: Look,
     pub root_scale: f32,
     pub attack: Option<Attack>,
@@ -126,6 +139,8 @@ impl Char {
     /// Nach einem nahtlosen Szenenwechsel: alles Gemerkte an den neuen Ort. Nummern anderer Dinge gelten dort nicht mehr.
     pub(super) fn shift(&mut self, by: Vec3) {
         self.anim.shift(by);
+        self.stance.shift(by);
+        self.stance.on = 0;
         self.attack = None;
         self.look = match self.look {
             Look::At(p) => Look::At(p + by),
@@ -163,6 +178,7 @@ impl World {
     pub(super) fn load_char(&mut self, a: &Assets, n: &str) -> Result<()> {
         let f = format!("characters/{n}.toml");
         let d: CharDesc = a.toml(&f)?;
+        ensure!((0.0..=89.0).contains(&d.slope), "{f}: slope is an angle from 0 to 89 degrees");
         let clips = d.clips(a, &f)?;
         let m = self.models.get(&d.model).with_context(|| format!("{f}: model '{}' is not loaded", d.model))?;
         let rig = match &d.body {

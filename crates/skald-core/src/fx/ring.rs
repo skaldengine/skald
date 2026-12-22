@@ -23,13 +23,15 @@ impl Default for RingDesc {
 pub(super) struct Ring {
     d: RingDesc,
     t: f32,
+    /// Höhe des festen Körpers, auf dem er liegt
+    floor: f32,
 }
 /// Stück des Kreises zwischen zwei Winkeln
 type Arc = (f32, f32);
 
 impl Ring {
-    pub fn new(d: RingDesc) -> Self {
-        Self { d, t: 0.0 }
+    pub fn new(d: RingDesc, floor: Option<Vec3>) -> Self {
+        Self { floor: floor.map_or(d.pos.y - 1.0, |f| f.y), d, t: 0.0 }
     }
     pub fn step(&mut self, dt: f32) -> bool {
         self.t += dt;
@@ -52,7 +54,7 @@ impl Ring {
         // Punkt am Boden: Winkel, Radius, Höhe darüber
         let on = |a: f32, r: f32, h: f32| {
             let (x, z) = (d.pos.x + a.cos() * r, d.pos.z + a.sin() * r);
-            Vec3::new(x, ground(x, z).max(d.pos.y - 1.0) + 0.05 + h, z)
+            Vec3::new(x, ground(x, z).max(self.floor) + 0.05 + h, z)
         };
         let mark = self.is_mark();
         let r = if mark { d.to } else { d.from + (d.to - d.from) * (1.0 - (1.0 - q).powf(1.7)) };

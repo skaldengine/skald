@@ -140,11 +140,60 @@ rot = [336, 3, -1.5]
 ground = true
 collider = { shape = "box", size = [0.6, 1.05, 0.3], offset = [0, 1.05, 0] }
 
+# ---------------- Stairs, bridge, rocks and a floating slab: characters walk on every collider
+[[entity]]
+name = "stairs"
+model = "stairs"
+pos = [6.6, 0, 17]
+ground = true
+collider = { shape = "mesh" }        # the triangles of the model, for things you walk on
+[[entity]]
+name = "bridge"
+model = "bridge"
+pos = [11.02, 0, 17]
+ground = true
+collider = { shape = "mesh" }
+[[entity]]
+name = "lift"               # goes up and down, see scripts/start.luau
+model = "slab"
+pos = [18.22, 0.08, 17]
+ground = true
+collider = { shape = "box", size = [0.95, 0.13, 0.95], offset = [0, -0.13, 0] }
+[[entity]]
+name = "heap"
+model = "rock2"
+pos = [14.0, -0.16, 21.6]
+rot = [20, 0, 0]
+scale = 1.35
+ground = true
+collider = { shape = "mesh" }
+[[entity]]
+model = "rock0"
+pos = [13.0, -0.22, 20.9]
+rot = [140, 0, 0]
+scale = 1.1
+ground = true
+collider = { shape = "mesh" }
+[[entity]]
+model = "rock1"
+pos = [15.2, -0.25, 21.0]
+rot = [75, 0, 0]
+scale = 1.1
+ground = true
+collider = { shape = "mesh" }
+[[entity]]
+model = "rock2"
+pos = [14.1, 0.12, 20.7]
+rot = [200, 4, 3]
+ground = true
+collider = { shape = "mesh" }
+
 # ---------------- Scattered things: random, but always the same
 [[scatter]]
 models = ["meadow0", "meadow1", "meadow0"]
 count = 1900
 seed = 3
+avoid = [[7.4, 17, 1.4], [8.8, 17, 1.4], [10.2, 17, 1.4], [16.8, 17, 0.9], [18.2, 17, 1.5], [14, 21, 2.0]]
 radius = [1.6, 34]
 center = [0, 8]
 scale = [0.8, 1.35]
@@ -160,6 +209,7 @@ rt = false
 models = ["rock0", "rock1", "rock2"]
 count = 70
 seed = 5
+avoid = [[13, 18.5, 9]]
 radius = [8.5, 80]
 scale = [0.25, 1.9]
 sink = 0.22
@@ -174,6 +224,7 @@ collide = 0.75
 models = ["tree0", "tree1", "tree0"]
 count = 230
 seed = 9
+avoid = [[13, 18.5, 10]]
 radius = [19, 116]
 scale = [0.75, 1.45]
 sink = 0.1

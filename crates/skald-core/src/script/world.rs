@@ -90,7 +90,10 @@ fn things<M: UserDataMethods<WorldU>>(m: &mut M) {
 }
 /// Boden, Wasser, Sehstrahlen
 fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
-    m.add_method("ground", |lua, _, (x, z): (f32, f32)| with(lua, |w| w.ground(x, z)));
+    // Ohne Höhe das Gelände, mit Höhe auch feste Körper in dieser Höhe oder darunter
+    m.add_method("ground", |lua, _, (x, z, y): (f32, f32, Option<f32>)| {
+        with(lua, |w| y.map_or_else(|| w.ground(x, z), |y| w.below(x, z, y).y))
+    });
     m.add_method("water", |lua, _, (x, z): (f32, f32)| {
         let Some((p, ground)) = with(lua, |w| w.water.at(x, z).map(|p| (p, w.ground(x, z))))? else {
             return Ok(None);

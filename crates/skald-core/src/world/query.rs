@@ -13,7 +13,7 @@ impl World {
                     || e.model.contains(filter)
                     || e.tags.iter().any(|t| t == filter))
         };
-        let e: Vec<_> = self.entities.iter().filter(wanted).map(|e| describe(e, self.cam.pos)).collect();
+        let e: Vec<_> = self.entities.iter().filter(wanted).map(|e| self.describe(e)).collect();
         let (b, c) = self.phys.count();
         json!({
             "scene": self.scene_name,
@@ -25,28 +25,34 @@ impl World {
             "store": self.store,
         })
     }
+    /// Ein Ding mit allem, was man beim Prüfen wissen will
+    fn describe(&self, e: &Entity) -> Value {
+        let mut j = json!({
+            "id": e.id,
+            "name": e.name,
+            "model": e.model,
+            "pos": round(e.pos),
+            "visible": e.visible,
+            "distance": (e.pos.distance(self.cam.pos) as f64 * 100.0).round() / 100.0,
+        });
+        if let Some(c) = &e.char {
+            j["yaw"] = c.yaw.rem_euclid(360.0).round().into();
+            j["velocity"] = json!(round(c.vel));
+            let clip = c.anim.current().map(|(n, t, l)| json!({ "name": n, "t": t, "length": l }));
+            j["animation"] = clip.unwrap_or("idle".into());
+            j["grounded"] = c.grounded.into();
+            if let Some(g) = self.get(c.stance.on) {
+                // Gelände und Luft bleiben weg
+                j["ground"] = if g.name.is_empty() { g.model.as_str() } else { g.name.as_str() }.into();
+            }
+            j["attacking"] = c.attack.is_some().into();
+        }
+        if e.dissolve > 0.0 {
+            j["dissolve"] = e.dissolve.into();
+        }
+        j
+    }
 }
 fn round(v: Vec3) -> [f64; 3] {
     [v.x, v.y, v.z].map(|x| (x as f64 * 1000.0).round() / 1000.0)
-}
-fn describe(e: &Entity, cam: Vec3) -> Value {
-    let mut j = json!({
-        "id": e.id,
-        "name": e.name,
-        "model": e.model,
-        "pos": round(e.pos),
-        "visible": e.visible,
-        "distance": (e.pos.distance(cam) as f64 * 100.0).round() / 100.0,
-    });
-    if let Some(c) = &e.char {
-        j["yaw"] = c.yaw.rem_euclid(360.0).round().into();
-        j["velocity"] = json!(round(c.vel));
-        let clip = c.anim.current().map(|(n, t, l)| json!({ "name": n, "t": t, "length": l }));
-        j["animation"] = clip.unwrap_or("idle".into());
-        j["attacking"] = c.attack.is_some().into();
-    }
-    if e.dissolve > 0.0 {
-        j["dissolve"] = e.dissolve.into();
-    }
-    j
 }

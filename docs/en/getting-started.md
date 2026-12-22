@@ -54,7 +54,7 @@ skald new mygame
 skald --game mygame play
 ```
 
-`skald new` creates `games/mygame`: a meadow between mountains with trees, a gate and a stone circle, a character that walks and runs, and a crystal that reacts when touched. The models, textures and the height map are generated into the game folder as ordinary files, about 30 MB. Replace them one by one. The name may contain the letters a–z, digits, `_` and `-`. An existing folder is never overwritten.
+`skald new` creates `games/mygame`: a meadow between mountains with trees, a gate and a stone circle, a character that walks and runs, a crystal that reacts when touched, and a place to climb: stairs, a bridge, rocks and a slab that floats up and down. The models, textures and the height map are generated into the game folder as ordinary files, about 30 MB. Replace them one by one. The name may contain the letters a–z, digits, `_` and `-`. An existing folder is never overwritten.
 
 The new game passes `skald --game mygame check` and `skald --game mygame test`. Good places to start are `scenes/start.toml` (what stands where, light, weather) and `scripts/start.luau` (what happens).
 

@@ -10,6 +10,7 @@ mod plot;
 mod query;
 mod seam;
 mod spawn;
+mod stance;
 mod view;
 mod zone;
 
@@ -17,10 +18,20 @@ pub use character::{Attack, Char, CharDesc, Look, WeaponDesc};
 pub use entity::{Attach, AttachTo, Body, Entity};
 pub use event::{AudioCmd, Event};
 pub use seam::{Goto, Moved, Seam};
+pub use stance::Stance;
 pub use zone::Zone;
 
-use crate::{assets::Height, fx::Fx, input::Input, phys::Phys, scene::Rng, scene::SceneDesc, ui::Ui};
+use crate::{
+    assets::Height,
+    fx::{Fx, FxDesc},
+    input::Input,
+    phys::{Ground, Phys},
+    scene::Rng,
+    scene::SceneDesc,
+    ui::Ui,
+};
 use character::Kind;
+use glam::Vec3;
 use skald_render::{Camera, Stamp, WaterSet};
 use std::{
     collections::{BTreeSet, HashMap},
@@ -81,6 +92,20 @@ pub struct World {
 impl World {
     pub fn ground(&self, x: f32, z: f32) -> f32 {
         self.height.as_ref().map_or(0.0, |h| h.at(x, z))
+    }
+    /// Was in Höhe `y` oder darunter trägt: Gelände oder ein fester Körper
+    pub fn below(&self, x: f32, z: f32, y: f32) -> Ground {
+        self.phys.footing(self.height.as_deref(), 0).top(x, z, y + 0.01, 1e4)
+    }
+    /// Stelle auf einem festen Körper bis 3 m unter `p`, `None` über dem Gelände
+    pub fn deck(&self, p: Vec3) -> Option<Vec3> {
+        let g = self.phys.footing(self.height.as_deref(), 0).top(p.x, p.z, p.y + 0.3, 3.3);
+        (g.entity != 0).then_some(Vec3::new(p.x, g.y, p.z))
+    }
+    /// Teilchen ausstoßen, die auf dem landen, was unter ihnen liegt
+    pub fn burst(&mut self, d: &FxDesc, n: u32) {
+        let deck = self.deck(d.pos);
+        self.fx.burst(d, n, deck);
     }
     /// Boden oder Wasserspiegel, was höher liegt
     pub fn surface(&self, x: f32, z: f32) -> f32 {

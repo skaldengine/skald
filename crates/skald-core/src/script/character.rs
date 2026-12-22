@@ -2,7 +2,7 @@
 use super::{
     R,
     access::{V3, attempt, table_or, with},
-    entity::{Ent, field, info},
+    entity::{Ent, field, handle, info},
     error::{bad, err},
 };
 use crate::{
@@ -56,6 +56,12 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
         e.and_then(|e| e.char.as_deref())
     }
     info(f, "grounded", |e| char(e).is_none_or(|c| c.grounded));
+    info(f, "sliding", |e| char(e).is_some_and(|c| c.stance.sliding));
+    // Ding, auf dem sie steht, nil = Gelände oder Luft
+    f.add_field_method_get("ground", |lua, t| match with(lua, |w| char(w.get(t.0)).map_or(0, |c| c.stance.on))? {
+        0 => Ok(Value::Nil),
+        id => handle(lua, id),
+    });
     // Aktuelle Animation: Name, Zeit
     info(f, "clip", |e| char(e).and_then(|c| c.anim.current()).map(|x| x.0.to_string()));
     info(f, "clip_time", |e| char(e).and_then(|c| c.anim.current()).map_or(0.0, |x| x.1));

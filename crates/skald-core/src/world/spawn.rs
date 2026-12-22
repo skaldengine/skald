@@ -1,5 +1,5 @@
 //! Dinge entstehen und vergehen: aus einer Beschreibung in der Szene oder im Skript.
-use super::{Body, Char, Entity, Look, World, character::Kind};
+use super::{Body, Char, Entity, Look, Stance, World, character::Kind};
 use crate::{anim::Animator, scene::EntityDesc};
 use anyhow::{Context, Result, ensure};
 use glam::{Mat4, Quat, Vec3};
@@ -34,7 +34,13 @@ impl World {
         let e = &mut self.entities[i];
         e.prev = e.xform();
         if let Some(c) = &d.collider {
-            e.body = Some(Body { desc: Arc::new(c.clone()), mass: d.mass, on: false, at: Default::default() });
+            e.body = Some(Body {
+                desc: Arc::new(c.clone()),
+                mass: d.mass,
+                on: false,
+                at: Default::default(),
+                rode: Default::default(),
+            });
             self.collider(id, true)?;
         }
         Ok(())
@@ -149,6 +155,7 @@ impl Char {
             attack: None,
             solid: true,
             hurtable: true,
+            stance: Stance::default(),
             frozen: false,
             hurt,
             desc,

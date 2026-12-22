@@ -21,10 +21,12 @@ pub enum Event {
         pos: Vec3,
         dir: Vec3,
     },
+    /// `on`: Ding unter dem Fuß, 0 = Gelände
     Step {
         entity: u32,
         pos: Vec3,
         force: f32,
+        on: u32,
     },
     /// Eine Zone ist jetzt da oder geht gerade
     Zone {

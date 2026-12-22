@@ -87,6 +87,6 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 - Values changed with `set` are gone after the file reloads. Write them into the file.
 - Vectors in scripts are real vectors: `v3(1, 2, 3)`, not `{1, 2, 3}`. On the command line, use semicolons: `1;2;3`.
 - A bot's button counts when it goes down. Holding `attack = true` strikes once.
-- Characters walk on the terrain only, not on top of colliders.
+- Characters walk on colliders, not on models: a thing without `collider` is air, and a box larger than its model makes them float.
 - Models that only a script creates must be listed under `preload` in `game.toml`.
 - German names you will meet: `weich`, `rein`, `raus`, `halt` (easing), `an`, `aus`, `frei` (combat markers), `held` (hero), `staub`, `glut`, `brocken`, `funke` (particles). Glossary in `docs/en/getting-started.md`.

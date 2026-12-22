@@ -37,6 +37,8 @@ pub struct Body {
     pub on: bool,
     /// Lage und Größe, für die er gerade steht
     pub at: (Vec3, Quat, Vec3),
+    /// Lage am Anfang des letzten Bildes. Wer auf ihm steht, fährt von dort aus mit
+    pub rode: (Vec3, Quat),
 }
 #[derive(Clone, Debug)]
 pub struct Attach {

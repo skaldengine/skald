@@ -24,7 +24,8 @@ end
 function C.follow(e, lock, dt)
     C.yaw = C.yaw - input.look_x
     C.pitch = clamp(C.pitch + input.look_y, -25, 62)
-    local head = e.pos + UP * C.height * e.scale
+    -- `smooth_pos` federt Treppenstufen ab
+    local head = e.smooth_pos + UP * C.height * e.scale
     local want = C.dist
     if lock and lock.alive then
         local d = dist(e.pos, lock.pos)

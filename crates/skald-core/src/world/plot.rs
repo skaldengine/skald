@@ -89,6 +89,7 @@ impl Plot {
         }
         if let Some(b) = &mut e.body {
             b.at.0 += self.by;
+            b.rode.0 += self.by;
             match solid {
                 Some(s) => w.phys.put_solid(id, s, self.by),
                 None if b.on && b.mass > 0.0 => w.phys.dynamic(id, &b.desc, e.pos, e.rot, e.scale, b.mass)?,

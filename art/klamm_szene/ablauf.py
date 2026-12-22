@@ -9,6 +9,7 @@ from .fluss import wasser
 from .kessel import bloecke, fallsteine, schwellen, statue
 from .polster import felsbewuchs
 from .talgrund import talboden, wiesen
+from .trittfelsen import trittfelsen
 from .uferweg import inschriften, laternen, totholz, wegsaum
 
 
@@ -44,6 +45,7 @@ def szene():
     W3, H2 = wiesen(streu, FL, PF, talgras)
     felsbewuchs(streu, talgras, W3, H2)
     fallsteine(ding)
+    trittfelsen(ding)
     W = wasser()
     open(SPIEL + "scenes/klamm.toml", "w", encoding="utf8", newline="\n").write(KOPF + "\n".join(T) + "\n" + W)
     print("Szene", len(T), flush=True)

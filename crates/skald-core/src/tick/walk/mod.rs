@@ -1,22 +1,30 @@
 //! Figuren bewegen: Animation weiterdrehen, laufen, ausweichen, fallen, danach die Haltung berechnen.
+mod pose;
+mod ride;
+mod step;
+
 use crate::{
     anim::Input as AnimInput,
     world::{Char, Entity, Event, Look, World},
 };
 use glam::{Quat, Vec3};
+use step::Mover;
 
 /// Was eine Figur über die anderen wissen muss
 struct Other {
     id: u32,
     pos: Vec3,
     radius: f32,
+    height: f32,
     weight: f32,
     solid: bool,
 }
 impl Other {
-    /// Kann diese Figur `e` im Weg stehen?
+    /// Kann diese Figur `e` im Weg stehen? Nicht, wenn eine über den Kopf der anderen geht, etwa auf einer Brücke.
     fn blocks(&self, e: &Entity, c: &Char) -> bool {
-        self.id != e.id && self.solid && c.solid && (self.pos.y - e.pos.y).abs() <= 3.0
+        let up = self.pos.y - e.pos.y;
+        let room = if up > 0.0 { c.desc.height * e.scale.y } else { self.height };
+        self.id != e.id && self.solid && c.solid && up.abs() <= room.min(3.0)
     }
 }
 
@@ -31,6 +39,7 @@ impl World {
                     id: e.id,
                     pos: e.pos,
                     radius: c.desc.radius * e.scale.x,
+                    height: c.desc.height * e.scale.y,
                     weight: c.desc.weight,
                     solid: c.solid && e.visible,
                 }
@@ -77,59 +86,69 @@ impl World {
         let d = c.want - c.vel;
         c.vel += d.clamp_length_max(c.desc.accel * dt);
         let mv = way(e, others, root, dt);
-        let real = self.walk(i, mv);
+        let (near, real) = self.walk(i, mv);
         if adt > 0.0 {
-            self.pose(i, adt, real, look, wind);
+            self.pose(i, near, real, look, wind);
         }
         self.wade(i, real);
         self.footfalls(i, real);
     }
-    /// Um `mv` bewegen, an Wänden entlang und auf dem Boden. Gibt die wirkliche Geschwindigkeit zurück.
-    fn walk(&mut self, i: usize, mv: Vec3) -> Vec3 {
-        let dt = self.dt;
-        let e = &mut self.entities[i];
+    /// Um `mv` bewegen, an Wänden entlang und auf dem Boden. Gibt zurück, ob feste Körper in der Nähe sind, und die
+    /// wirkliche Geschwindigkeit.
+    fn walk(&mut self, i: usize, mv: Vec3) -> (bool, Vec3) {
+        let (dt, eye) = (self.dt, self.cam.pos);
+        let Self { entities, phys, height, .. } = self;
+        let e = &mut entities[i];
+        let (id, s, old) = (e.id, e.scale.x, e.pos);
         let c = e.char.as_mut().unwrap();
-        let (s, old) = (e.scale.x, e.pos);
-        let mut p = if c.solid {
-            self.phys.slide(e.id, old, c.desc.radius * s, c.desc.height * s, mv, dt.max(1e-3))
-        } else {
-            old + mv
-        };
-        c.vy -= 19.0 * dt;
-        p.y = old.y + c.vy * dt;
-        let gy = self.height.as_ref().map_or(0.0, |h| h.at(p.x, p.z));
-        // Bergab am Boden bleiben
-        c.grounded = p.y <= gy || (c.grounded && c.vy <= 0.0 && p.y < gy + 0.45);
-        if c.grounded {
-            p.y = gy;
-            c.vy = 0.0;
+        c.stance.settle(old, s);
+        let mv = mv + c.stance.push * dt;
+        // So weit reichen in diesem Bild der Leib und die Füße, auch der nächste Schritt
+        let wide = c.desc.radius * s + mv.length() + (c.vel.length() * 0.4).max(0.6 * s);
+        let (low, high) =
+            (c.step(s) * 1.4 + wide * 0.8 - (c.vy * dt).min(0.0), c.desc.height * s + (c.vy * dt).max(0.0));
+        let mut foot = phys.footing(height.as_deref(), id);
+        if c.solid {
+            foot = foot.within(old - Vec3::new(wide, low, wide), old + Vec3::new(wide, high, wide));
         }
-        e.pos = p;
-        e.rot = Quat::from_rotation_y(c.yaw.to_radians());
+        let m = Mover::new(phys, foot, c.build(id, s), c, s);
+        let was = c.grounded;
+        let mut p = old;
+        // Unter dem Gelände ist nichts, dorthin kommt nur, wen ein Skript versetzt
+        let soil = foot.terrain(p.x, p.z).y;
+        if soil > p.y + m.step {
+            p.y = soil;
+        }
+        if foot.near && c.solid {
+            p += phys.free(&m.build, p);
+        }
+        let from = p;
+        p = m.go(&mut c.stance, c.grounded, p, mv);
+        p = m.fall(c, p, dt);
+        let d = p - from;
+        // Stufen federt der Körper ab. Reines Gelände hat keine, und aus der Ferne sieht es niemand.
+        let (jump, aim) = if was && c.grounded && foot.near && eye.distance(p) < pose::FINE * s {
+            (d.y, m.ahead(p, d / dt.max(1e-3)) - p.y)
+        } else {
+            (0.0, 0.0)
+        };
+        c.stance.soften(jump, aim, m.step * 1.3, dt);
         // Gegen eine Wand laufen: Geschwindigkeit geht verloren
-        let (want, got) = (Vec3::new(mv.x, 0.0, mv.z).length(), Vec3::new(p.x - old.x, 0.0, p.z - old.z).length());
+        let (want, got) = (Vec3::new(mv.x, 0.0, mv.z).length(), Vec3::new(d.x, 0.0, d.z).length());
         if want > 1e-5 && got < want * 0.4 {
             c.vel *= 1.0 - 8.0 * dt;
         }
-        if dt > 1e-5 { (p - old) / dt } else { Vec3::ZERO }
-    }
-    fn pose(&mut self, i: usize, dt: f32, real: Vec3, look: Option<Vec3>, wind: Vec3) {
-        let h = self.height.as_deref();
-        let e = &mut self.entities[i];
-        let c = e.char.as_mut().unwrap();
-        // Füße sinken fast so tief ein, wie ihr Abdruck ist
-        let sink = c.desc.print[2] * 0.8 * e.scale.x;
-        let input = AnimInput {
-            pos: e.pos,
-            yaw: c.yaw,
-            scale: e.scale.x,
-            vel: Vec3::new(real.x, 0.0, real.z),
-            look,
-            wind,
-            airborne: !c.grounded,
-            second: c.desc.weapon.as_ref().map_or(0.115, |w| w.second),
-        };
-        c.anim.solve(&input, dt, &|x, z| h.map_or((0.0, Vec3::Y), |h| (h.at(x, z) - sink, h.normal(x, z))));
+        // Zwischen Felsen eingeklemmt: nach einer halben Sekunde herausklettern lassen
+        let stuck = foot.near && c.grounded && c.want.length() > 0.3 && got < 0.1 * c.want.length() * dt;
+        c.stance.stuck = if stuck { c.stance.stuck + dt } else { 0.0 };
+        c.stance.climb -= dt;
+        if c.stance.stuck > 0.5 {
+            c.stance.stuck = 0.0;
+            c.stance.climb = if m.enclosed(&c.stance, p) { 1.2 } else { 0.0 };
+        }
+        c.stance.last = p;
+        (e.pos, e.rot) = (p, Quat::from_rotation_y(c.yaw.to_radians()));
+        (foot.near, if dt > 1e-5 { (p - old) / dt } else { Vec3::ZERO })
     }
 }
 /// Weg in diesem Bild: Geschwindigkeit, Ausfallschritt der Animation (`root`) und Abstand zu den anderen
@@ -180,6 +199,7 @@ fn glide(e: &mut Entity, dt: f32, wind: Vec3) {
             wind,
             airborne: true,
             second: 0.0,
+            on: 0,
         };
         c.anim.solve_free(&input, dt);
     }

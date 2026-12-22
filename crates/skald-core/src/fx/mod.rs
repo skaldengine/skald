@@ -42,8 +42,8 @@ impl Fx {
         let seed = (self.rng.range(0.0, 1.0) * 1e9) as u64;
         self.bolts.push(Bolt::new(d, seed));
     }
-    pub fn ring(&mut self, d: RingDesc) {
-        self.rings.push(Ring::new(d));
+    pub fn ring(&mut self, d: RingDesc, floor: Option<Vec3>) {
+        self.rings.push(Ring::new(d, floor));
     }
     /// Quelle oder Spur beenden. Was schon fliegt, vergeht von selbst.
     pub fn stop(&mut self, id: u32) {

@@ -31,6 +31,9 @@ pub(super) struct Swing {
     pub pitch: f32,
     /// Setzt in diesem Bild auf
     pub lands: bool,
+    /// In der Luft: Anteil des Schwungs und Sekunden, bis er aufsetzt
+    pub air: f32,
+    pub left: f32,
 }
 
 impl Animator {
@@ -44,6 +47,8 @@ impl Animator {
         let speed = self.gait.length().max(0.01);
         let run = ((speed - 2.4) / 2.2).clamp(0.0, 1.0);
         let cycle = mix(1.12 / (0.55 + 0.32 * speed).max(0.6), 0.70 / (0.72 + 0.055 * speed), run);
+        // Auf Treppen werden die Schritte kürzer, sonst hängt die Hüfte zwischen drei Stufen
+        let cycle = cycle * (1.0 - 0.55 * self.steepness(f).min(0.6));
         let old_phase = self.phase;
         if self.walk > 0.0 {
             self.phase = (self.phase + f.dt / cycle).fract();
@@ -98,7 +103,7 @@ impl Gait {
         if p < self.duty {
             let q = p / self.duty;
             let pitch = mix(18.0, 0.0, (q * 5.0).min(1.0)) - ((q - 0.62) / 0.38).max(0.0).powi(2) * 44.0;
-            return Swing { along: 0.5 - q, lift: 0.0, pitch, lands };
+            return Swing { along: 0.5 - q, lift: 0.0, pitch, lands, air: 0.0, left: 0.0 };
         }
         let q = (p - self.duty) / (1.0 - self.duty);
         let c = smooth(q);
@@ -107,6 +112,8 @@ impl Gait {
             lift: (q * PI).sin().powf(0.8) * mix(0.085, 0.24, self.run) * (1.0 + 0.6 * (1.0 - q) * self.run),
             pitch: mix(-44.0, 18.0, c) - self.run * 24.0 * (q * PI).sin(),
             lands,
+            air: q,
+            left: (1.0 - q) * (1.0 - self.duty) * self.cycle,
         }
     }
 }

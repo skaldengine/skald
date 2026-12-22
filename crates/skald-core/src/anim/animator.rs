@@ -5,6 +5,7 @@ use super::{
     layers::Playing,
     legs::Step,
     rig::Rig,
+    tread::{Probe, Treads},
 };
 use glam::{Mat4, Quat, Vec3};
 use std::{collections::BTreeMap, sync::Arc};
@@ -16,6 +17,8 @@ pub struct Footfall {
     pub yaw: f32,
     pub right: bool,
     pub force: f32,
+    /// Ding, auf dem er steht, 0 = Gelände
+    pub on: u32,
 }
 #[derive(Clone, Debug)]
 pub struct Input {
@@ -30,6 +33,8 @@ pub struct Input {
     pub airborne: bool,
     /// Abstand der linken Hand von der rechten an der Waffe, Meter
     pub second: f32,
+    /// Ding, auf dem die Figur steht, 0 = Gelände
+    pub on: u32,
 }
 /// Linie, der ein freier Körper folgt, und was Skripte dazu drehen
 #[derive(Default)]
@@ -48,6 +53,7 @@ pub struct Animator {
     pub(super) walk: f32,
     pub(super) gait: Vec3,
     pub(super) feet: [Step; 2],
+    pub(super) treads: Treads,
     pub(super) sheets: Vec<SheetSim>,
     pub(super) look: Vec3,
     pub(super) lean: Vec3,
@@ -76,6 +82,8 @@ pub(super) struct Frame<'a> {
     pub i: &'a Input,
     pub dt: f32,
     pub ground: Ground<'a>,
+    /// Ertastet feste Körper unter den Füßen. Fehlt, wo keine in der Nähe sind
+    pub probe: Option<Probe<'a>>,
     /// Meter in der Welt je Meter in der Pose
     pub u: f32,
     /// Blickrichtung der Figur
@@ -106,6 +114,7 @@ impl Animator {
             walk: 0.0,
             gait: Vec3::ZERO,
             feet: Default::default(),
+            treads: Treads::default(),
             look: Vec3::ZERO,
             lean: Vec3::ZERO,
             last_vel: Vec3::ZERO,
@@ -138,19 +147,21 @@ impl Animator {
         self.rig.bone(n).map(|b| self.global[b].1)
     }
 
-    /// Pose berechnen. `ground(x, z)` liefert Höhe und Normale des Bodens.
-    pub fn solve(&mut self, i: &Input, dt: f32, ground: &dyn Fn(f32, f32) -> (f32, Vec3)) {
+    /// Pose berechnen. `ground(x, z)` liefert Höhe und Normale des Bodens, `probe` auch feste Körper darauf.
+    pub fn solve(&mut self, i: &Input, dt: f32, ground: &dyn Fn(f32, f32) -> (f32, Vec3), probe: Option<Probe>) {
         self.falls.clear();
         let rig = self.rig.clone();
         let ry = Quat::from_rotation_y(i.yaw.to_radians());
-        let f = Frame { rig: &rig, i, dt, ground, u: rig.unit() * i.scale, ry };
+        let f = Frame { rig: &rig, i, dt, ground, probe, u: rig.unit() * i.scale, ry };
+        self.notice(&f);
         let mut mix = self.blend(dt);
         let gait = self.step_gait(&f, mix.full);
         gait.sway(&mut mix.pose, mix.act);
         self.spring(&f, &mut mix.pose);
-        self.solve_torso(&f, &mix.pose);
+        let feet = self.plan_feet(&f, &mix.pose, &gait);
+        self.solve_torso(&f, &mix.pose, &feet);
         self.solve_arms(&f, &mix.pose);
-        self.solve_legs(&f, &mix.pose, &gait);
+        self.solve_legs(&f, &mix.pose, &feet);
         self.cloth(&f);
         self.fresh = false;
         self.air = i.airborne;

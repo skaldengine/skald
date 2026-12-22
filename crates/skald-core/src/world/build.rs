@@ -26,6 +26,7 @@ impl World {
         w.furnish_scene(a)?;
         w.plan_zones();
         w.tend_zones(a, true)?;
+        w.tiles();
         w.phys.step(1.0 / 60.0, |_, _, _| {});
         Ok(w)
     }
@@ -33,9 +34,6 @@ impl World {
     pub(super) fn furnish_scene(&mut self, a: &Assets) -> Result<()> {
         let name = self.scene_name.clone();
         let w = self;
-        if let Some(h) = &w.height {
-            w.phys.terrain(h, 60.0);
-        }
         w.load_walls(a)?;
         for d in w.scene.entity.clone() {
             w.spawn(&d).with_context(|| format!("scenes/{name}.toml, entity '{}'", d.name))?;
@@ -144,7 +142,8 @@ impl World {
         e.prev = e.xform();
         if let Some(d) = body {
             // Steht senkrecht, auch wenn das Ding geneigt ist
-            e.body = Some(Body { desc: d.clone(), mass: 0.0, on: true, at: (e.pos, e.rot, e.scale) });
+            e.body =
+                Some(Body { desc: d.clone(), mass: 0.0, on: true, at: (e.pos, e.rot, e.scale), rode: (e.pos, e.rot) });
             self.phys.fixed(id, d, "", p.pos, Quat::IDENTITY, Vec3::splat(p.scale))?;
         }
         Ok(())
