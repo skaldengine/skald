@@ -104,6 +104,10 @@ function K.folge(h, ziel, dt)
     if not K.innen then K.jetzt = math.min(frei, K.jetzt) end
     local pos = K.glatt + zurueck * K.jetzt
     pos = halte(if K.innen then K.innen(pos) else pos)
+    -- Steht sie noch oben auf der Treppe, die er hinabgeht, sieht sie über die Kante
+    local boden = world:ground(pos.x, pos.z)
+    local stufe = clamp(boden - e.pos.y, 0, 1.2)
+    if stufe > 0.2 and not K.innen then pos = v3(pos.x, math.max(pos.y, boden + 0.28 + stufe), pos.z) end
     local hin = K.glatt - zurueck * 4
     -- Blick zwischen Held und Gegner: nah am Riesen höher
     if blick then

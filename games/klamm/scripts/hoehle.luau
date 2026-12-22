@@ -57,7 +57,7 @@ end
 -- Zum Prüfen: hin(40) = Meter im Stollen, abschnitt(1 … 4) = Teil des Kampfes
 function hin(m)
     P.gesehen = s:ort(m).z < O.tor
-    if P.gesehen then ort.entzuenden(0) end
+    if P.gesehen then go(ort.entzuenden, 0) end
     for i, e in O.ereignis do
         P.getan[i] = e.bei <= m
     end

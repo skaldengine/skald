@@ -662,19 +662,19 @@ a = { set = "l_horn", size = 0.3, tint = [0.9, 0.7, 0.35] }
 snow = 0
 # Gang zwischen Schlucht und Tempel: dieselben Texturen wie Grotte und Halle, nach innen weniger Moos (art/gang/)
 [gang_fels_moos]
-a = { set = "rock_pitted_mossy", size = 3.6, bump = 1.3, tint = [0.33, 0.50, 0.84], rough = 0.55 }
+a = { set = "rock_pitted_mossy", size = 3.6, bump = 1.3, tint = [0.33, 0.47, 0.68], rough = 0.55 }
 b = { set = "hoehle_rock_boulder_dry", size = 3.4, bump = 1.2, tint = [0.70, 0.71, 0.69], rough = 0.34 }
 blend = 2.0
 moss = 0.75
 wear = 0
 [gang_fels_feucht]
-a = { set = "rock_pitted_mossy", size = 3.6, bump = 1.3, tint = [0.33, 0.50, 0.84], rough = 0.50 }
+a = { set = "rock_pitted_mossy", size = 3.6, bump = 1.3, tint = [0.33, 0.47, 0.68], rough = 0.50 }
 b = { set = "hoehle_rock_boulder_dry", size = 3.4, bump = 1.2, tint = [0.72, 0.73, 0.71], rough = 0.30 }
 blend = 2.0
 moss = 0.30
 wear = 0
 [gang_fels]
-a = { set = "rock_pitted_mossy", size = 3.6, bump = 1.3, tint = [0.33, 0.50, 0.84], rough = 0.58 }
+a = { set = "rock_pitted_mossy", size = 3.6, bump = 1.3, tint = [0.33, 0.47, 0.68], rough = 0.58 }
 b = { set = "hoehle_rock_boulder_dry", size = 3.4, bump = 1.2, tint = [0.74, 0.75, 0.74], rough = 0.34 }
 blend = 2.0
 moss = 0.08
@@ -685,7 +685,7 @@ a = { set = "monastery_stone_floor", size = 3.0, depth = 0.05, tint = [0.36, 0.3
 b = { set = "ganges_river_pebbles", size = 1.5, depth = 0.07, tint = [0.42, 0.42, 0.41], rough = 0.40 }
 c = { set = "mossy_rock", size = 4.0, bump = 1.3, tint = [0.48, 0.49, 0.50] }
 [gang_wasser]
-a = { set = "hoehle_rock_2", size = 2.4, bump = 0.03, tint = [0.045, 0.085, 0.080], rough = 0.05 }
+a = { set = "hoehle_rock_2", size = 2.4, bump = 0.03, tint = [0.028, 0.050, 0.046], rough = 0.05 }
 [gang_becken]                # Sinterbecken: klar und türkis
 a = { set = "hoehle_rock_2", size = 2.4, bump = 0.03, tint = [0.10, 0.36, 0.34], rough = 0.05 }
 [gang_sinter]

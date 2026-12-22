@@ -99,7 +99,7 @@ def kluften(L, r):
     lampe(L, r, 18.9, 1, 0.86, 2, 2.6, 1.0)
     schlot(L, 15.0, -0.2, 34)
     for s in (7.5, 12.0, 24.5, 38.0, 44.5, 56.0):
-        L.licht(s, punkt(s, 0.0, float(bei(np.array(s))[4]) * 0.66), DAEMMER, 1.5, 0.7, 9)
+        L.licht(s, punkt(s, 0.0, float(bei(np.array(s))[4]) * 0.66), DAEMMER, 2.6, 0.7, 9)
     lampe(L, r, 22.8, -1, 0.85, 0, 2.2, 0.8)
     kristall(L, r, 42.6, 1, 0.92, 0.45, 2.2)
     schlot(L, 47.0, -0.25, 34)
@@ -176,7 +176,7 @@ def aufstieg(L, r):
     nische(L, 91.0, -1, "hoehle_fluegelwesen", 1.7)
     schlot(L, 98.0, 0.05, 60)
     for s in (72.0, 88.0, 94.5, 104.0, 109.5, 116.0):
-        L.licht(s, punkt(s, 0.0, float(bei(np.array(s))[4]) * 0.66), DAEMMER, 1.6, 0.7, 10)
+        L.licht(s, punkt(s, 0.0, float(bei(np.array(s))[4]) * 0.66), DAEMMER, 2.6, 0.7, 10)
     lampe(L, r, 100.2, -1, 0.80, 2, 2.6, 1.0)
     kristall(L, r, 107.2, 1, 0.92, 0.5, 3.0, "kristall_s4")
     L.licht(112.6, (-10.6, 5.3, 31.0), JADE, 16, 0.35, 15, 0, "jadelicht")
@@ -186,7 +186,7 @@ def aufstieg(L, r):
     # Die Pfosten des Tors: Bildplatten zum Gang hin und ein Licht, das über sie streicht
     for x, platte in ((4.3, "hoehle_paradies"), (-4.3, "hoehle_versammlung")):
         L.ding(123.0, platte, (x, 5.05, 29.02), 0, 0.52)
-        L.licht(123.0, (x * 0.62, 4.5, 31.4), WARM, 5.0, 0.25, 7)
+        L.licht(123.0, (x * 0.62, 4.5, 31.4), WARM, 3.2, 0.25, 6)
 
 
 def saum(L, r):

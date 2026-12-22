@@ -11862,7 +11862,7 @@ flicker = 0
 [[light]]
 pos = [-4.469, 4.672, 117.506]
 color = [0.42, 0.6, 0.8]
-power = 1.5
+power = 2.6
 radius = 0.7
 range = 9
 flicker = 0
@@ -11870,7 +11870,7 @@ flicker = 0
 [[light]]
 pos = [-5.634, 5.176, 113.202]
 color = [0.42, 0.6, 0.8]
-power = 1.5
+power = 2.6
 radius = 0.7
 range = 9
 flicker = 0
@@ -11878,7 +11878,7 @@ flicker = 0
 [[light]]
 pos = [-15.961, 5.043, 106.815]
 color = [0.42, 0.6, 0.8]
-power = 1.5
+power = 2.6
 radius = 0.7
 range = 9
 flicker = 0
@@ -11886,7 +11886,7 @@ flicker = 0
 [[light]]
 pos = [-16.213, 4.746, 94.652]
 color = [0.42, 0.6, 0.8]
-power = 1.5
+power = 2.6
 radius = 0.7
 range = 9
 flicker = 0
@@ -11894,7 +11894,7 @@ flicker = 0
 [[light]]
 pos = [-10.713, 4.627, 91.286]
 color = [0.42, 0.6, 0.8]
-power = 1.5
+power = 2.6
 radius = 0.7
 range = 9
 flicker = 0
@@ -11902,7 +11902,7 @@ flicker = 0
 [[light]]
 pos = [-7.526, 3.015, 81.629]
 color = [0.42, 0.6, 0.8]
-power = 1.5
+power = 2.6
 radius = 0.7
 range = 9
 flicker = 0
@@ -12429,7 +12429,7 @@ flicker = 0
 [[light]]
 pos = [0.781, 2.797, 70.4]
 color = [0.42, 0.6, 0.8]
-power = 1.6
+power = 2.6
 radius = 0.7
 range = 10
 flicker = 0
@@ -12437,7 +12437,7 @@ flicker = 0
 [[light]]
 pos = [9.367, 3.685, 57.482]
 color = [0.42, 0.6, 0.8]
-power = 1.6
+power = 2.6
 radius = 0.7
 range = 10
 flicker = 0
@@ -12445,7 +12445,7 @@ flicker = 0
 [[light]]
 pos = [6.518, 5.07, 51.738]
 color = [0.42, 0.6, 0.8]
-power = 1.6
+power = 2.6
 radius = 0.7
 range = 10
 flicker = 0
@@ -12453,7 +12453,7 @@ flicker = 0
 [[light]]
 pos = [-0.899, 6.069, 45.863]
 color = [0.42, 0.6, 0.8]
-power = 1.6
+power = 2.6
 radius = 0.7
 range = 10
 flicker = 0
@@ -12461,7 +12461,7 @@ flicker = 0
 [[light]]
 pos = [-5.255, 6.28, 42.525]
 color = [0.42, 0.6, 0.8]
-power = 1.6
+power = 2.6
 radius = 0.7
 range = 10
 flicker = 0
@@ -12469,7 +12469,7 @@ flicker = 0
 [[light]]
 pos = [-6.083, 6.863, 36.597]
 color = [0.42, 0.6, 0.8]
-power = 1.6
+power = 2.6
 radius = 0.7
 range = 10
 flicker = 0
@@ -12574,9 +12574,9 @@ scale = 0.52
 [[light]]
 pos = [2.666, 4.5, 31.4]
 color = [1, 0.56, 0.24]
-power = 5
+power = 3.2
 radius = 0.25
-range = 7
+range = 6
 flicker = 0
 
 [[entity]]
@@ -12588,9 +12588,9 @@ scale = 0.52
 [[light]]
 pos = [-2.666, 4.5, 31.4]
 color = [1, 0.56, 0.24]
-power = 5
+power = 3.2
 radius = 0.25
-range = 7
+range = 6
 flicker = 0
 
 [[entity]]
