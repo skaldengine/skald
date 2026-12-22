@@ -1,6 +1,7 @@
 #!/bin/bash
 # Prüft alle Shader-Einstiegspunkte parallel. Ausgabe nur bei Fehlern.
-cd "$(dirname "$0")/.."; SC=tools/slang/bin/slangc.exe
+cd "$(dirname "$0")/.."; SC=${SKALD_SLANGC:-tools/slang/bin/slangc}
+[ -n "$SKALD_SLANGC" ] || [ -x $SC ] || { [ -x $SC.exe ] && SC=$SC.exe; } || SC=slangc
 O="-target spirv -profile spirv_1_6 -matrix-layout-column-major -fvk-use-scalar-layout -fvk-use-entrypoint-name -default-image-format-unknown -warnings-disable 39001,41012,39029,30856,41017 -I shaders"
 T=$(mktemp -d)
 for f in shaders/*.slang; do
