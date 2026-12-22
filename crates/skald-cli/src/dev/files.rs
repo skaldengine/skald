@@ -100,7 +100,7 @@ impl Files {
         if let Ok(r) = p.strip_prefix(&self.game) {
             let top = r.components().next()?.as_os_str().to_str()?;
             return match (top, ext) {
-                ("materials.toml", _) => Some(Kind::Materials),
+                ("materials.toml", _) | ("materials", "toml") => Some(Kind::Materials),
                 ("anims", "toml") => Some(Kind::Anims),
                 ("pictures", _) => None,
                 (_, "toml" | "luau") => Some(Kind::World),

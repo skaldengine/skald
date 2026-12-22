@@ -136,7 +136,15 @@ impl Assets {
         [&self.game, &self.cook.art, &self.cook.cooked].map(|d| d.join("sounds"))
     }
 
+    /// Aus `materials.toml` und allen Dateien in `materials/`
     pub fn materials(&self) -> Result<Vec<(String, MaterialDesc)>> {
-        Ok(self.toml::<BTreeMap<String, MaterialDesc>>("materials.toml")?.into_iter().collect())
+        let mut all: BTreeMap<String, MaterialDesc> = self.toml("materials.toml")?;
+        for f in self.list("materials", "toml") {
+            let f = format!("materials/{f}.toml");
+            for (n, m) in self.toml::<BTreeMap<String, MaterialDesc>>(&f)? {
+                ensure!(all.insert(n.clone(), m).is_none(), "{f}: the material '{n}' already exists in another file");
+            }
+        }
+        Ok(all.into_iter().collect())
     }
 }

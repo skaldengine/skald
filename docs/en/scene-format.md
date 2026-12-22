@@ -285,7 +285,7 @@ A zone always comes back as its file describes it. What the player changed there
 
 ## Materials
 
-`materials.toml` has one table per material name. Meshes refer to materials by name. Changes appear in dev mode without a restart.
+`materials.toml` has one table per material name. A game with many materials can spread them over more files in the folder `materials/`, for example `materials/cave.toml`. All of them count as one list, so every name may exist only once. Meshes refer to materials by name. Changes appear in dev mode without a restart.
 
 ```toml
 [gold]

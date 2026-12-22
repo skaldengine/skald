@@ -7,8 +7,10 @@ use std::{path::Path, time::Instant};
 
 /// Welche Materialien des Spiels schneidet ihre Textur aus?
 fn cutouts(game: &Path) -> Vec<String> {
-    let t: toml::Table =
-        std::fs::read_to_string(game.join("materials.toml")).ok().and_then(|s| s.parse().ok()).unwrap_or_default();
+    let mut t = toml::Table::new();
+    for f in files::list(game.join("materials")).into_iter().chain([game.join("materials.toml")]) {
+        t.extend(files::read_to_string(f).ok().and_then(|s| s.parse::<toml::Table>().ok()).unwrap_or_default());
+    }
     t.iter().filter(|(_, m)| m.get("cutout").and_then(|c| c.as_bool()) == Some(true)).map(|(n, _)| n.clone()).collect()
 }
 

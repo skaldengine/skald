@@ -1,0 +1,6 @@
+# Laborwelt: für jedes Thema der Engine eine kleine Szene zum Ansehen, Testen und Messen.
+# Modelle und Texturen der Grundausstattung erzeugt `skald new`, siehe README.md
+title = "Labor"
+start = "start"
+height = "terrain.hgt"
+load = "scene"
