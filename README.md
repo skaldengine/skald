@@ -127,7 +127,7 @@ Answers are JSON plus picture files. `skald mcp` offers the same commands as too
 
 ## Status
 
-Version 0.0.1 is the first public version. It has been tested on one computer, with an Intel Arc A750 under Windows 11. NVIDIA and AMD cards may work, because the engine uses no vendor-specific extensions, but nobody has tried. Linux is untested. There is no fallback for cards without mesh shaders or ray tracing.
+Version 0.0.1 is the first public version. It has been tested on one computer, with an Intel Arc A750 under Windows 11. NVIDIA and AMD cards may work, because the engine uses no vendor-specific extensions, but nobody has tried. On Linux Skald builds and passes its automatic tests, but nobody has run it there with a graphics card. There is no fallback for cards without mesh shaders or ray tracing.
 
 Source comments and a few names in the file formats are German. File formats and script functions can change in any version. There is one terrain per game, no streaming, no transparency, no networking and no key rebinding. The full list is under [Known limitations](docs/en/limitations.md).
 
