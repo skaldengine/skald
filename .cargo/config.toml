@@ -1,0 +1,4 @@
+# Luau und die anderen C++-Teile sonst mit allen inneren Prüfungen: langsamer, und jede Prüfung nennt den Pfad der Quelldatei
+[env]
+CFLAGS = "-DNDEBUG"
+CXXFLAGS = "-DNDEBUG"

@@ -347,7 +347,16 @@ pub fn build(root: &Path, game: &str, out: Option<PathBuf>) -> Result<()> {
     anyhow::ensure!(err.is_empty(), "Fix these errors first:\n{}", err.join("\n"));
     println!("Checked ({:.0} s). Building the program …", t.elapsed().as_secs_f32());
     let td = root.join("target/spiel");
-    let ok = std::process::Command::new("cargo").args(["build", "--profile", "dist", "-p", "skald-cli", "--no-default-features", "--target-dir"]).arg(&td).current_dir(root).status().context("could not start cargo")?;
+    // Meldungen im Programm nennen Quelldateien. Der Name des Benutzers und seine Ordner gehen Spieler nichts an.
+    // Bei mehreren Treffern gilt der letzte
+    let home = std::env::home_dir().unwrap_or_default();
+    let remap: Vec<_> = [(home.as_path(), "~"), (root, "skald")].iter().filter(|(p, _)| p.components().count() > 1).map(|(p, n)| format!("--remap-path-prefix={}={n}", p.display())).collect();
+    let ok = std::process::Command::new("cargo")
+        .args(["build", "--profile", "dist", "-p", "skald-cli", "--no-default-features", "--target-dir"])
+        .arg(&td)
+        .env("CARGO_ENCODED_RUSTFLAGS", remap.join("\x1f"))
+        .current_dir(root)
+        .status().context("could not start cargo")?;
     anyhow::ensure!(ok.success(), "The program could not be built");
     let mut a = Assets::open(root, game)?;
     // Alles aufbereiten und jeden Shader übersetzen, auch wenn der Dev-Modus noch nie lief
