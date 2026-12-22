@@ -395,7 +395,7 @@ GOut shade(VOut v) {
     float3 n = normalize(v.normal);
     float3 view = f->cam - v.world; float dist = length(view); view /= dist;
     if (dot(ng, view) < 0) ng = -ng;
-    if ((m.flags & M_TWO_SIDED) != 0 && !front) n = -n;
+    if ((m.flags & M_TWO_SIDED) != 0 && dot(n, v.geo) < 0) n = -n;   // Blattkarten haben gemittelte Normalen, die nicht zur Drehrichtung passen müssen
     float bias = exp2(f->mip_bias);
     float3 lpx = v.dlx * bias, lpy = v.dly * bias;
     float3 t = normalize(v.tangent.xyz - n * dot(n, v.tangent.xyz)), b = cross(n, t) * v.tangent.w;

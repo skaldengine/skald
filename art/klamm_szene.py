@@ -70,7 +70,7 @@ def szene():
     ding('gothic_statue', (STATUE[0], -.55, STATUE[1]), 180, 8.9, name='"statue"', tags='["statue"]')
     # Feuerschalen links und rechts: warmes Licht auf der Schattenseite
     for sx, sz in ((-5.0, 4.6), (3.9, 4.9)):
-        x, z = STATUE[0]+sx, STATUE[1]+sz; ding('rock_moss_set_01_rock04', (x, -1.62, z), 40*sx, 1.5, tags='["block"]'); ding('schale', (x, .16, z), 30*sx, 1.45, glow=1, fire='{ pos = [0, 1.2, 0], scale = 2.0, power = 34 }')
+        x, z = STATUE[0]+sx, STATUE[1]+sz; ding('rock_moss_set_01_rock04', (x, -1.62, z), 40*sx, 1.5, tags='["block"]'); ding('schale', (x, .16, z), 30*sx, 1.45, glow=1, fire='{ pos = [0, 1.2, 0], scale = 2.0, power = 24 }')
     # ---------------- Blöcke im und am Wasser
     M1 = [f'rock_moss_set_01_rock0{i}' for i in range(1, 7)]; M2 = [f'rock_moss_set_02_rock{i:02}' for i in range(7, 14)]
     for _ in range(46):
