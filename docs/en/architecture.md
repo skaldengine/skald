@@ -38,13 +38,14 @@ These are the passes in order. The names in the first column are the ones `skald
 | `tracks+sky` | Updates the snow trail map (2048² texels over 48 m around the camera) and draws the sky into a 512 × 256 map with mips, used for ambient light and misses |
 | `characters+world` | Skins characters in a compute shader, refits or rebuilds their acceleration structures, rebuilds the top-level structure |
 | `select` | Culls instances, then blocks of 64 clusters, then clusters |
-| `geometry` | Draws the surviving clusters with mesh shaders into the G-buffer |
+| `geometry` | Draws the surviving clusters with mesh shaders into a visibility buffer: one number per pixel that names cluster and triangle |
 | `recheck` | Rebuilds the depth pyramid, tests again what was hidden last frame, draws what became visible |
+| `materials` | Looks up the triangle of every pixel, evaluates its material and writes the G-buffer |
 | `light (rt)` | Traces sun shadow, one local light, one indirect ray and one reflection ray per pixel |
 | `denoise` | Denoises the lighting over time and space |
 | `fog` | Lights and integrates a 160 × 90 × 72 fog volume that reaches as far as `fog_far`, 70 m unless the scene says otherwise. Mist is added here. |
 | `composite` | Combines surfaces, light, fog, fire, stars and aurora |
-| `waves`, `water` | Only in scenes with water. Three wave fields by Fourier transform and the rings around whatever moves in it. The current of rivers on a 512 × 512 grid that moves with the camera: rays find obstacles, a pressure solve lets the water flow around them. 14,000 drops and wisps of spray that collide with rocks. Then the surface with traced reflections, refraction, foam and light on the bed, and waterfalls as a volume with 14 steps per ray |
+| `waves`, `river`, `water` | Only in scenes with water. Three wave fields by Fourier transform. The current of rivers on a 512 × 512 grid that moves with the camera: rays find obstacles, a pressure solve lets the water flow around them. 14,000 drops and wisps of spray that collide with rocks, and the rings around whatever moves in the water. Then the surface with traced reflections, refraction, foam and light on the bed, and waterfalls as a volume with 14 steps per ray |
 | `particles` | Snowflakes, spray and script-driven particles |
 | `upscale` | Temporal anti-aliasing and upscaling to the output resolution |
 | `post` | Depth of field, bloom, exposure, sharpening, tone curve, interface |
@@ -55,7 +56,7 @@ Everything up to `particles` runs at the internal resolution, by default 67 % of
 
 ### Clusters and levels of detail
 
-When a mesh is cooked, it is split into clusters of at most 64 vertices and 124 triangles. Neighbouring clusters are grouped, each group is simplified to about half its triangles with its outer edge locked, and the result is split into clusters again. This repeats until nothing useful is left to remove. Every cluster stores its own error and the error of the coarser version that replaces it.
+When a mesh is cooked, it is split into clusters of at most 64 vertices and 124 triangles. Neighbouring clusters are grouped, each group is simplified to about half its triangles with its outer edge locked, and the result is split into clusters again. This repeats until nothing useful is left to remove. Loose parts such as twigs are grouped by position, and parts smaller than the error disappear. Where texture seams block a group, coarse levels simplify across them. Every cluster stores its own error and the error of the coarser version that replaces it.
 
 At runtime a cluster is drawn when its own error is below the allowed number of pixels and that of its replacement is not. Because group edges are locked and errors only grow towards coarser levels, neighbouring clusters always agree and the surface has no cracks. Detail therefore changes in small patches across a model instead of for the whole model at once, and there are no levels of detail to author.
 
@@ -67,7 +68,13 @@ The CPU submits a list of instances. A compute shader tests each against the vie
 
 Clusters that were hidden according to last frame's depth go on a second list. After the first pass the depth pyramid is rebuilt from the current frame and that list is tested again, so a surface that has just come into view appears in the same frame.
 
-The frame's limits are 16,384 instances, 65,535 cluster blocks and 524,288 clusters.
+The frame's limits are 32,768 instances, 65,535 cluster blocks and 524,288 clusters.
+
+### Visibility buffer
+
+Geometry writes no colours, only which triangle covers which pixel. The `materials` pass then computes every material once per visible pixel, no matter how many surfaces lie behind each other, and it does not pay for the partly covered pixel groups at the edges of tiny triangles. It fetches the three vertices, derives position, texture coordinates and their exact change from pixel to pixel, and evaluates the layers of the material.
+
+Solid clusters need no fragment work at all. Only clusters with holes, such as leaves cut out by a texture or a wall that fades in front of the camera, are drawn by a second pipeline that can discard pixels.
 
 ### Characters
 

@@ -180,7 +180,7 @@ impl Default for Quality {
 const FOG: [u32; 3] = [160, 90, 72];
 const SKY: [u32; 2] = [512, 256];
 const TRAIL: u32 = 2048;
-const MAX_INST: u32 = 16384;
+pub const MAX_INST: u32 = 32768;
 const F16: vk::Format = vk::Format::R16G16B16A16_SFLOAT;
 const D32: vk::Format = vk::Format::D32_SFLOAT;
 const GFMT: [vk::Format; 5] = [vk::Format::R8G8B8A8_SRGB, vk::Format::R16G16B16A16_UNORM, vk::Format::R8G8B8A8_UNORM, vk::Format::R16G16_SFLOAT, vk::Format::B10G11R11_UFLOAT_PACK32];

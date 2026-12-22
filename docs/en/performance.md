@@ -21,7 +21,7 @@ There are no quality levels, and a game cannot set one. The four values under `q
 |---|---|---|
 | `quality.scale` | 0.67 | Internal resolution, 0.33 to 1. Setting it turns the automatic resolution off. |
 | `quality.gi` | true | Indirect light |
-| `quality.lod` | 1.6 | Permitted geometry error in pixels |
+| `quality.lod` | 2.2 | Permitted geometry error in pixels |
 | `quality.sharpen` | 0.55 | |
 
 ## Reading `skald perf`
@@ -54,13 +54,14 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 | Pass | Work | Usual cause | What helps |
 |---|---|---|---|
 | `select` | Choosing clusters | Very many instances or clusters | Fewer, larger models. Lower `count` in `[[scatter]]`. |
-| `geometry` | Drawing geometry | Fine needles or grass close to the camera | Coarser model, fewer thin parts |
+| `geometry` | Drawing geometry | Leaves, needles or grass close to the camera, many layers behind each other | Coarser model, fewer thin parts |
+| `materials` | Evaluating materials, once per pixel | Depends mostly on resolution | Fewer layers per material |
 | `recheck` | Second visibility pass | Fast camera, many things becoming visible | |
 | `light (rt)` | Tracing rays | Dense foliage | `rt = false` on small plants, in `[[scatter]]` and `[[entity]]` |
 | `denoise` | Denoising | Depends only on resolution | `quality.scale` to compare |
 | `characters+world` | Skinning, ray tracing structures | Many characters at once | Fewer characters near the camera |
 | `fog` | Volumetric fog | Constant | |
-| `waves`, `water` | Water surface | Water that fills the screen | |
+| `waves`, `river`, `water` | Waves, current and spray, water surface | Water that fills the screen | |
 | `tracks+sky`, `particles`, `composite`, `upscale`, `post` | Snow tracks and sky, particles, composition, upscaling, post-processing | Small and mostly constant | |
 
 `skald change` reports GPU time and memory before and after every edit. It warns when a change costs more than 12 percent and more than 0.4 ms.
@@ -77,7 +78,7 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 
 | | |
 |---|---|
-| Instances | 16,384 |
+| Instances | 32,768 |
 | Clusters drawn per pass | 524,288 |
 | Vertices of all visible animated characters together | 5 million |
 | Characters with their full mesh in ray tracing | 6, within 11 m. The others use a simplified one. |

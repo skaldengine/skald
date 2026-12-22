@@ -268,6 +268,10 @@ pub fn warnings(s: &Session, gpu: f32) -> Vec<String> {
     if gpu > b {
         w.push(format!("The GPU needs {gpu:.1} ms, the target is {b:.1} ms. 'skald perf' shows which pass costs most"));
     }
+    let n = s.e.game.world.borrow().entities.iter().filter(|e| !e.model.is_empty() && e.visible).count();
+    if n > skald_render::MAX_INST as usize {
+        w.push(format!("The scene has {n} visible entities, only {} are drawn. Lower 'count' in [[scatter]]", skald_render::MAX_INST));
+    }
     let (u, t) = s.e.gpu.memory();
     if u as f64 > t as f64 * 0.85 {
         w.push(format!("Graphics memory is almost full: {} of {} MB. 'skald perf --memory' shows the largest allocations", u >> 20, t >> 20));
