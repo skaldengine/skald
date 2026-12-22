@@ -22,7 +22,7 @@ gpu! { pub struct InstanceGpu {
 gpu! { pub struct LayerGpu { base: u32, norm: u32, orm: u32, tile: f32, tint: [f32; 4], rough: f32, metal: f32, bump: f32, pom: f32 } }
 gpu! { pub struct MaterialGpu {
     a: LayerGpu, b: LayerGpu, c: LayerGpu, emissive: [f32; 3], flags: u32, mean: [f32; 3], mean_rough: f32,
-    mean_metal: f32, sss: f32, folds: f32, sparkle: f32, blend_sharp: f32, snow_scale: f32, glow_mask: f32, wear: f32,
+    mean_metal: f32, sss: f32, folds: f32, sparkle: f32, blend_sharp: f32, snow_scale: f32, glow_mask: f32, wear: f32, moss: f32,
 } }
 gpu! { pub struct LightGpu { pos: [f32; 3], radius: f32, color: [f32; 3], range: f32, dir: [f32; 3], cone: f32 } }
 gpu! {

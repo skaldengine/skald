@@ -264,7 +264,7 @@ impl World {
             for p in s.place(h.as_deref()) {
                 let id = w.add("", &s.models[p.model]);
                 let e = w.entities.last_mut().unwrap();
-                (e.pos, e.rot, e.scale, e.snow, e.wind, e.variation, e.rt) = (p.pos, p.rot, Vec3::splat(p.scale), s.snow, s.wind, p.variation, s.rt);
+                (e.pos, e.rot, e.scale, e.snow, e.wind, e.variation, e.rt) = (p.pos, p.rot, Vec3::splat(p.scale), s.snow * (0.55 + 0.6 * p.variation), s.wind, p.variation, s.rt);
                 e.prev = e.xform();
                 if s.collide > 0.0 {
                     let d = ColliderDesc { shape: "capsule".into(), size: vec![s.collide, 1.2], offset: Vec3::ZERO };
@@ -342,7 +342,7 @@ impl World {
             self.entities[i].paint = Some(Arc::new(d.paint.clone()));
         }
         let e = &mut self.entities[i];
-        (e.pos, e.rot, e.scale, e.snow, e.glow, e.tint, e.visible, e.wind, e.tags, e.light, e.fire) = (pos, d.quat(), d.scale.vec(), d.snow, d.glow, d.tint, d.visible, d.wind, d.tags.clone(), d.light, d.fire);
+        (e.pos, e.rot, e.scale, e.snow, e.glow, e.tint, e.visible, e.wind, e.rt, e.tags, e.light, e.fire) = (pos, d.quat(), d.scale.vec(), d.snow, d.glow, d.tint, d.visible, d.wind, d.rt, d.tags.clone(), d.light, d.fire);
         if let Some(n) = &d.character {
             let (desc, clips, rig) = self.chars.get(n).with_context(|| format!("characters/{n}.toml fehlt. Vorhanden: {:?}", self.chars.keys().collect::<Vec<_>>()))?.clone();
             let bone = |b: &str| rig.bone(b).with_context(|| format!("characters/{n}.toml: Knochen '{b}' gibt es nicht"));

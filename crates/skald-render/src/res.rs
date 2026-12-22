@@ -52,6 +52,8 @@ pub struct MaterialDesc {
     pub grain: bool,
     /// Schmutz, Wasserläufe und abgeriebene Kanten 0..1, ohne Angabe 0.6 auf allem, was nicht leuchtet
     pub wear: Option<f32>,
+    /// Moos in Fugen und auf Absätzen, dazu Flechten, 0..1. Beim Gelände wächst es auf dem Fels
+    pub moss: f32,
     /// Knitterfalten, ohne Angabe 1 auf Stoff
     pub folds: Option<f32>,
     /// Sonderform: "terrain", "runes", "gem", "ember" oder leer
@@ -59,7 +61,7 @@ pub struct MaterialDesc {
 }
 impl Default for MaterialDesc {
     fn default() -> Self {
-        Self { a: Default::default(), b: None, c: None, blend: 3.0, emissive: [0.0; 3], glow_mask: 0.0, sss: 0.0, sparkle: 0.0, snow: 1.0, two_sided: false, cloth: false, grain: false, wear: None, folds: None, special: String::new() }
+        Self { a: Default::default(), b: None, c: None, blend: 3.0, emissive: [0.0; 3], glow_mask: 0.0, sss: 0.0, sparkle: 0.0, snow: 1.0, two_sided: false, cloth: false, grain: false, wear: None, moss: 0.0, folds: None, special: String::new() }
     }
 }
 
@@ -298,6 +300,7 @@ impl Resources {
                 snow_scale: d.snow,
                 glow_mask: d.glow_mask,
                 wear: if d.special.is_empty() && !d.cloth { d.wear.unwrap_or(if d.emissive == [0.0; 3] && !d.a.uv && d.sss == 0.0 { 0.6 } else { 0.0 }) } else { 0.0 },
+                moss: d.moss,
             });
         }
         self.materials = out;

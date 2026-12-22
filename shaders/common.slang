@@ -79,6 +79,7 @@ struct Material {
     float snow_scale;
     float glow_mask;
     float wear;          // Schmutz, Wasserläufe, abgeriebene Kanten
+    float moss;          // Moos und Flechten
 };
 static const uint M_UV_A = 1;
 static const uint M_UV_B = 2;

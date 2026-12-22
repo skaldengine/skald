@@ -157,7 +157,7 @@ pub struct Quality {
 }
 impl Default for Quality {
     fn default() -> Self {
-        Self { scale: 0.67, gi: true, lod: 1.6, sharpen: 0.55 }
+        Self { scale: 0.67, gi: true, lod: 2.2, sharpen: 0.55 }
     }
 }
 
@@ -247,11 +247,12 @@ struct GeoPush {
     chunks: u64,
     visible: u64,
     retry: u64,
+    work: u64,
     hzb: u32,
     hzb_mips: u32,
     hzb_size: [u32; 2],
     phase: u32,
-    base: u32,
+    work_count: u32,
 }
 /// Rahmenadresse plus bis zu 26 Nummern: passt für fast alle Rechenschritte.
 #[repr(C)]
@@ -745,7 +746,13 @@ impl Renderer {
                         }
                         None => self.res.meshes[i.mesh as usize].blas.as_ref()?.addr,
                     };
-                    Some(TlasInstance::new(bytemuck::cast(rows(&i.xform)), k as u32, 1, blas))
+                    // Das Strahlennetz des Geländes ist gröber als das sichtbare. Um den größten Fehler abgesenkt, ragt es
+                    // nirgends heraus und wirft keine falschen Schattenflecken in Mulden.
+                    let mut x = i.xform;
+                    if i.flags & I_TERRAIN != 0 {
+                        x.w_axis.y -= self.res.meshes[i.mesh as usize].info.rt_error;
+                    }
+                    Some(TlasInstance::new(bytemuck::cast(rows(&x)), k as u32, 1, blas))
                 })
                 .collect();
             cmd.build_tlas(&self.tlas, &self.scratch, &tl);
@@ -761,7 +768,30 @@ impl Renderer {
 
         // ---- Geometrie in zwei Durchgängen mit Verdeckungsprüfung
         let hz = &t.hzb;
-        let gp = |phase| GeoPush { f, l: self.lists.addr, chunks: self.chunks.addr, visible: self.visible.addr, retry: self.retry.addr, hzb: hz.tex, hzb_mips: hz.mips, hzb_size: [hz.w(), hz.h()], phase, base: 0 };
+        let mut work: Vec<[u32; 2]> = vec![];
+        // Von nah nach fern: Was vorne steht, erspart dem Dahinter das teure Schattieren
+        let mut order: Vec<(f32, u32)> = v.instances[..count].iter().zip(&inst).enumerate().map(|(k, (i, g))| {
+            let s = &self.res.meshes[i.mesh as usize].gpu.sphere;
+            (i.xform.transform_point3(Vec3::from_slice(&s[..3])).distance(c.pos) - s[3] * g.scale, k as u32)
+        }).collect();
+        order.sort_by(|a, b| a.0.total_cmp(&b.0));
+        for (_, k) in order {
+            let k = k as usize;
+            let i = &inst[k];
+            let g = &self.res.meshes[i.mesh as usize].gpu;
+            let s = Vec3::from_slice(&g.sphere[..3]);
+            let (mid, r) = if i.skinned != 0 {
+                (Vec3::from_slice(&i.origin[..3]) + s * i.origin[3], g.sphere[3] * i.scale * 2.2)
+            } else {
+                (v.instances[k].xform.transform_point3(s), g.sphere[3] * i.scale)
+            };
+            if frame.frustum.iter().all(|p| Vec3::from_slice(p).dot(mid) + p[3] >= -r) {
+                work.extend((0..g.chunk_count).step_by(32).map(|c| [k as u32, c]));
+            }
+        }
+        let works = work.len() as u32;
+        let work = if work.is_empty() { 0 } else { cmd.data(&work) };
+        let gp = |phase| GeoPush { work, work_count: works, f, l: self.lists.addr, chunks: self.chunks.addr, visible: self.visible.addr, retry: self.retry.addr, hzb: hz.tex, hzb_mips: hz.mips, hzb_size: [hz.w(), hz.h()], phase };
         let gbuf = |clear: bool| {
             let z = clear.then_some([0.0; 4]);
             [&t.albedo, &t.normal[cur], &t.material, &t.motion, &t.emissive].map(|img| Attach { img, clear: z })
@@ -770,7 +800,7 @@ impl Renderer {
             cmd.sampled(&[hz]);
             cmd.dispatch(pl.get(p.reset), &gp(0), [1, 1, 1]);
             cmd.barrier();
-            cmd.dispatch(pl.get(p.cull_inst), &gp(0), [(count as u32).div_ceil(16), 1, 1]);
+            cmd.dispatch(pl.get(p.cull_inst), &gp(0), [works.min(4096), works.div_ceil(4096).max(1), 1]);
             cmd.barrier();
             cmd.dispatch_indirect(pl.get(p.cull_clust), &gp(0), &self.lists, 0);
             cmd.barrier();
@@ -916,8 +946,11 @@ impl Renderer {
         let mut out = BTreeMap::new();
         let mut at = 0u64;
         let mut fine = 0;
+        let limit = crate::res::POOL * 32;
         let mut who: Vec<_> = v.instances[..count].iter().filter_map(|i| Some((i.skinned?, i.spot(cam)?, i.lod_bias, !i.body.is_empty()))).collect();
         who.sort_by(|a, b| a.1.0.distance_squared(cam).total_cmp(&b.1.0.distance_squared(cam)));
+        struct Want { s: u32, error: f32, seen: bool, near: bool, build: bool }
+        let mut all = vec![];
         for (s, (pos, scale), bias, free) in who {
             let k = &self.res.skinned[s as usize];
             let m = &self.res.meshes[k.mesh as usize];
@@ -929,20 +962,27 @@ impl Renderer {
             // Kleinster Fehler, der von hier aus noch erlaubt ist: geometry.slang benutzt genau denselben Wert
             let mid = if free { pos } else { pos + Vec3::Y * (cam.y - pos.y).clamp(0.0, m.max.y * scale) };
             let error = (mid.distance(cam) - 0.35 * scale).max(0.15) / (scale * lod_px * bias);
-            let rt = Mesh::need(&m.info, f32::MAX);
-            let mut n = if seen { Mesh::need(&m.info, error) } else { rt };
-            if near {
-                n = n.max(Mesh::need(&m.info, m.info.rt_error));
-            }
             // Unsichtbares und Fernes wirft Schatten, die nicht in jedem Bild neu sein müssen
             let every = if near { 1 } else if seen { (d / 18.0) as u64 + 1 } else { (d / 9.0) as u64 + 2 }.min(12);
             let build = k.fresh || !k.built[near as usize] || (self.n + s as u64) % every == 0;
-            let n = n.clamp(rt, m.vertex_count);
-            if at + n as u64 * 32 > crate::res::POOL * 32 {
-                log::warn!("zu viele Figuren auf einmal, einige bleiben stehen");
-                break;
+            all.push(Want { s, error, seen, near, build });
+        }
+        let verts = |w: &Want, more: f32| {
+            let m = &self.res.meshes[self.res.skinned[w.s as usize].mesh as usize];
+            let rt = Mesh::need(&m.info, if w.near { m.info.rt_error } else { f32::MAX });
+            (if w.seen { Mesh::need(&m.info, w.error * more).max(rt) } else { rt }).min(m.vertex_count)
+        };
+        // Stehen zu viele Figuren direkt vor der Kamera, werden alle gemeinsam etwas gröber
+        let mut more = 1.0;
+        while more < 1e4 && all.iter().map(|w| (verts(w, more) as u64 * 32).next_multiple_of(256)).sum::<u64>() > limit {
+            more *= 1.2;
+        }
+        for w in &all {
+            let n = verts(w, more);
+            if at + n as u64 * 32 > limit {
+                log::warn!("zu viele Figuren auf einmal: höchstens {} Mio. Ecken passen in den Speicher", crate::res::POOL / 1_000_000);
             }
-            out.insert(s, Skin { at, count: n, error, near, build });
+            out.insert(w.s, Skin { at: if at + n as u64 * 32 > limit { 0 } else { at }, count: n, error: w.error * more, near: w.near, build: w.build });
             at = (at + n as u64 * 32).next_multiple_of(256);
         }
         for (s, p) in &out {

@@ -1,5 +1,5 @@
 -- Weltenflug: Die Kamera fliegt durchs Tal, im Dorf laufen die Leute ihrer Wege.
-local crowd, story, camera = require("skald/crowd"), require("skald/story"), require("skald/camera")
+local crowd, story, camera, creature = require("skald/crowd"), require("skald/story"), require("skald/camera"), require("skald/creature")
 local P = function(t) local o = {}; for i, p in t do o[i] = v3(p[1], 0, p[2]) end; return o end
 local WEG = P({ { 60, 104 }, { 57, 78 }, { 48, 58.5 }, { 41, 55 }, { 31.7, 55 }, { 22, 55 }, { 12, 50 }, { 3, 39 }, { -3, 24 }, { -3.5, 14 }, { -0.5, 7 }, { -2, -6 }, { -2, -16 }, { 3, -40 }, { 3, -62 }, { 0.5, -74 } })
 local GASSE = P({ { -1.5, 3 }, { -8.6, 11.6 }, { -14, 10.6 }, { -22, 8.6 }, { -31, 11 }, { -39, 19 } })
@@ -70,7 +70,7 @@ function start()
         local p = feuer + v3(math.cos(r), 0, math.sin(r)) * 2.0
         runde[i] = mensch(p.x, p.z, yaw_to(p, feuer), ({ { "weiss", "rot", "blau" }, { "gruen", "braun", "ocker" }, { "dunkel", "weiss", "rot" }, { "rot", "blau", "ocker" } })[i], if i == 3 then "frieren" else "stand")
     end
-    runde[1]:look(runde[2]); runde[2]:look(runde[1])
+    for a, b in { 2, 1 } do local p, q = runde[a].pos, runde[b].pos; runde[a]:teleport(p, yaw_to(p, q) + (if a == 1 then -28 else 28)); runde[a]:look(runde[b]) end
     -- Händler hinter ihren Ständen, Kundschaft davor
     for i, s in { "stand_0", "stand_1" } do
         local t = world:find(s)
@@ -111,12 +111,17 @@ function start()
         local p = h.pos + h.right * o.x + h.forward * -o.z + UP * o.y
         fx:emitter({ kind = "staub", pos = p, rate = 5, vel = v3(0, 0.9, 0), spread = 0.25, size = 0.28, grow = 2.6, life = 6.5, drag = 0.25, wind = 0.5, color = { 0.55, 0.56, 0.60, 0.13 } })
     end
+    fluegel = world:find("fluegel")
     -- Raben kreisen über Turm und Burg
     raben = {}
     for i = 1, 14 do
         local burg = i > 6
         table.insert(raben, { e = world:spawn({ model = "rabe", scale = 1.5, snow = 0, wind = false }), m = if burg then v3(-20, 84, -170) else v3(-46, 33, 44), r = rand(9, 26), h = rand(-6, 8), w = rand(0.22, 0.4), p = rand(0, 6.28), f = rand(5, 8) })
     end
+    -- Der weiße Drache: seine Bahn steht beim Flug und läuft mit dessen Uhr
+    local bahn = {}
+    for i, k in data("cutscenes/flug").path.drache do bahn[i] = { k[1], v3(k[2], k[3], k[4]) } end
+    drache = creature.fly(world:spawn({ name = "drache", character = "drache", pos = { 70, 62, 290 }, snow = 0, glow = 1 }), { keys = bahn, wave = 1.7, turns = 2.1, length = 46, legs = { "leg_fl", "leg_fr", "leg_hl", "leg_hr" }, jaw = "jaw" })
     audio:loop("wind", "wind", 0.5, 2)
     play_music("musik_ruhe", 0.7, 3)
     if store.standbild then world.fade = 1; return end
@@ -130,6 +135,7 @@ end
 
 function tick(dt)
     crowd.update(dt)
+    if drache then drache.t = (camera.time or 0) - dt; creature.update(dt) end
     story.update(time.real_dt)
     for _, r in raben or {} do
         local a = r.p + time.now * r.w
@@ -138,6 +144,8 @@ function tick(dt)
         r.e.pos = p
         r.e:rotate(yaw_to(p, q), math.sin(time.now * r.f) * 6, -24 + math.sin(time.now * r.f) * 9)
     end
+    -- Die Mühle dreht sich im Wind, mal schneller, mal langsamer
+    if fluegel then fluegel:rotate(38, 0, time.now * 16 + math.sin(time.now * 0.21) * 22) end
     -- Laternen hängen unter der Faust und pendeln beim Gehen
     for _, m in mit do
         local l, e = m[1], m[2]

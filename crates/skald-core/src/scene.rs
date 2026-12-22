@@ -81,6 +81,8 @@ pub struct EntityDesc {
     pub paint: BTreeMap<String, String>,
     pub visible: bool,
     pub wind: bool,
+    /// Wirft Schatten und erscheint in Spiegelungen. Für kleinen Kram abschalten
+    pub rt: bool,
     pub collider: Option<ColliderDesc>,
     /// Bewegliche Masse in kg, 0 = fest
     pub mass: f32,
@@ -105,6 +107,7 @@ impl Default for EntityDesc {
             paint: BTreeMap::new(),
             visible: true,
             wind: false,
+            rt: true,
             collider: None,
             mass: 0.0,
             tags: vec![],
@@ -317,6 +320,9 @@ impl SceneDesc {
 pub struct CutDesc {
     /// Schwarze Balken oben und unten, Vorgabe ja
     pub bars: Option<bool>,
+    /// Bahnen für Wesen, die neben der Kamera durchs Bild ziehen: name = [[sekunde, x, y, z], …]. Skripte lesen sie mit data().
+    #[serde(default)]
+    pub path: std::collections::BTreeMap<String, Vec<[f32; 4]>>,
     pub shot: Vec<ShotDesc>,
 }
 #[derive(Deserialize)]
