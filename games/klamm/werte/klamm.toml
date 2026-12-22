@@ -1,9 +1,10 @@
 # Der Weg durch die Klamm. Meter zählen ab dem Taleingang entlang der Mittellinie (werte/weg.toml).
 von = 19.0                  # weiter zurück geht es nicht
 anfang = 22.0
+tempo = 3.5                 # m/s ohne Rennen
 mund = -45.5                # z: ab hier ist man im Berg
 vorhang = -44.4             # z des Wasservorhangs
-hell = [1.15, 1.2]          # Belichtung draußen und im Gang
+hell = [1.15, 1.75]         # Belichtung draußen und im Gang
 
 [titel]
 ort = [-1.5, 3.4, 20]
@@ -57,11 +58,11 @@ bei = 144
 was = "schluss"
 
 [[inschrift]]
-ort = [-9.6, 57.5]
+ort = [-5.05, 37.07]
 text = ["Wer dem Wasser folgt, folgt ihm allein."]
 [[inschrift]]
-ort = [-5.2, 12.5]
+ort = [-4.78, 13.4]
 text = ["Orun band den Drachen an die Quelle.", "Die Quelle band Orun."]
 [[inschrift]]
-ort = [-10.4, -19.5]
+ort = [-10.49, -19.06]
 text = ["Er wacht nicht mehr über uns.", "Er wacht nur noch."]

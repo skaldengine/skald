@@ -12,7 +12,7 @@ use rayon::prelude::*;
 use anyhow::{Context, Result, ensure};
 use glam::{Mat4, Quat, Vec3};
 use serde::{Deserialize, Serialize};
-use skald_render::{Camera, I_WIND, Instance, LightGpu, MistGpu, Stamp, View, WaterSet};
+use skald_render::{Camera, I_WIND, Instance, LightGpu, MistGpu, Stamp, Tread, View, WaterSet};
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
     sync::Arc,
@@ -642,6 +642,18 @@ impl World {
                 i.lod_bias = 2.0;
             }
             v.instances.push(i);
+        }
+        for e in self.entities.iter().filter(|e| e.visible) {
+            let Some(c) = &e.char else { continue };
+            if c.anim.rig.free.is_none() {
+                v.treads.push(Tread { pos: e.pos.into(), radius: 0.30 + c.desc.radius * 1.4 * e.scale.x, vel: c.vel.into(), gust: 0.0 });
+            } else if c.anim.line.at.len() > 3 {
+                // Große Leiber ziehen Luft mit: drei Stellen vom Hals zum Schwanz
+                let (at, v0) = (&c.anim.line.at, c.vel.length());
+                for k in [1, at.len() / 3, at.len() * 2 / 3] {
+                    v.treads.push(Tread { pos: at[k].into(), radius: 9.0 + 3.0 * c.desc.radius * e.scale.x, vel: ((at[k - 1] - at[k]).normalize_or_zero() * v0).into(), gust: (v0 / 25.0).min(2.5) });
+                }
+            }
         }
         v.env = env;
         v

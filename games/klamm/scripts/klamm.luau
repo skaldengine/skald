@@ -82,6 +82,7 @@ local function inschriften()
     naechste = nil
     if P.phase ~= "spiel" then return end
     for i, q in O.inschrift do local p = v3(q.ort[1], h.e.pos.y, q.ort[2]); if dist(p, h.e.pos) < 2.3 then naechste = q end end
+    P.naechste, P.liest, P.steine = naechste, lesen ~= nil, O.inschrift
     if naechste and input:pressed("use") and not lesen then
         input:consume("use"); lesen = { q = naechste, t = 0 }; audio:play("quest", { vol = 0.5 }); h.e:look(v3(naechste.ort[1], h.e.pos.y + 1, naechste.ort[2]))
     elseif lesen and (lesen.t > 0.6 and (input:pressed("use") or input:pressed("dodge") or input:pressed("attack")) or dist(v3(lesen.q.ort[1], 0, lesen.q.ort[2]), h.e.pos) > 3.6) and not lesen.zu then lesen.zu = lesen.t; h.e:look(nil) end
@@ -142,6 +143,7 @@ local function auffahrt()
 end
 local function anfang()
     h = held.neu(world:find("held")); s = strecke.neu("werte/weg", h.e, { von = O.von, rand = 0.3 }); P.h, P.s = h, s
+    held.WERTE.tempo.laufen = O.tempo       -- hier drängt nichts
     K.grenze, K.abstand = 1e6, 4.7; kern.radius = 1e6
     himmel.start{ gipfel = {}, voegel = O.himmel.voegel, schwarm = { vek(O.himmel.schwarm), O.himmel.weite, 9 } }
     for _, g in O.himmel.gipfel do himmel.fern{ vek(g), g[4], art = g.art or (if g[5] == 1 then "lindwurm" else "drache") } end

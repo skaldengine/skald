@@ -16,8 +16,14 @@ moss = 0.75
 wear = 0
 [grotte]
 a = { set = "mossy_rock", size = 3.0, bump = 1.4, tint = [0.50, 0.52, 0.52], rough = 0.6 }
-c = { set = "rock_pitted_mossy", size = 1.3 }
-moss = 0.5
+c = { set = "mossy_rock", size = 1.1, bump = 1.5, tint = [0.36, 0.38, 0.38], rough = 0.45 }
+moss = 0.12
+wear = 0
+# Inscribed stones along the path
+[stele]
+a = { set = "mossy_rock", size = 1.7, bump = 0.7, tint = [0.60, 0.63, 0.62], rough = 0.9 }
+c = { set = "mossy_rock", size = 2.6, tint = [0.66, 0.68, 0.64] }
+moss = 0.2
 wear = 0
 [gipfel]
 a = { set = "mossy_rock", size = 60.0, bump = 1.2, tint = [0.62, 0.64, 0.60] }

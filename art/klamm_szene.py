@@ -117,6 +117,8 @@ def szene():
         x = float(pfad_x(z))+(1.75 if n % 2 else -1.85); y = by(x, z); ding(M2[(n*2) % 7], (x, y-.12, z), n*77, .62, tags='["block"]'); ding('wooden_lantern_01', (x, y+.27+(.06 if n % 2 else .0), z), r.uniform(0, 360), 1.25, glow=1, light='{ pos = [0, 0.22, 0], color = [1.0, 0.50, 0.17], power = 2.2, radius = 0.06, range = 9, flicker = 0.3 }')
     for l, u in ((9.5, -1.35), (20.5, -1.3), (33.5, 1.0), (39.5, -1.15)):
         j = int(l/.1); n = UFER_N[j]; x, z = UFER_P[j, 0]-n[1]*u, UFER_P[j, 1]+n[0]*u; y = float(ufer(x, z)[1]) if z < MUND else by(x, z); ding('wooden_lantern_01', (x, y+.02, z), r.uniform(0, 360), 1.25, glow=1, light='{ pos = [0, 0.22, 0], color = [1.0, 0.50, 0.17], power = 2.4, radius = 0.06, range = 9, flicker = 0.3 }')
+    # Steine mit Inschrift am Weg, Texte in werte/klamm.toml
+    for k, (x, z, w, nick) in enumerate(((-5.05, 37.07, 46.4, -3), (-4.78, 13.4, 56.8, 2.5), (-10.49, -19.06, 48.2, -4))): ding(f'stele{k}', (x, by(x, z)-.04, z), w, 1, nick, (4, -5, 2)[k], collider='{ shape = "mesh" }')
     # Aus der Tiefe des Gangs scheint die Quelle
     for l, h, w in ((37.5, 2.3, 1.0), (43.5, 1.7, 4.5), (49., 1.2, 16.)): j = min(int(l/.1), len(UFER_P)-1); T.append(f'[[entity]]\nname = "schein{int(l)}"\npos = {f([float(UFER_P[j, 0]), float(UFER_P[j, 2])+h, float(UFER_P[j, 1])])}\nlight = {{ color = [0.36, 1.0, 0.74], power = {w}, radius = 0.4, range = 20 }}\n')
     # Bruchsteine und Farne säumen den Uferweg

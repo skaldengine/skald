@@ -104,6 +104,8 @@ struct Light { float3 pos; float radius; float3 color; float range; float3 dir; 
 /// Feuer als Volumen: Farbe wird mit der Flammenfarbe gemischt, heat = 0 ist aus
 struct Fire { float3 pos; float scale; float3 tint; float heat; };
 /// Dunst: Ellipsoid, das den Volumennebel verdichtet. rise = Auftrieb der Schwaden
+/// Was Pflanzen beiseite drückt (gust = 0) oder mit seinem Luftzug zaust (gust > 0)
+struct Tread { float3 pos; float radius; float3 vel; float gust; };
 struct Mist { float3 pos; float density; float3 size; float rise; };
 
 /// Wasserfall: Mitte der Kante, Mitte des Aufschlags, Fallrichtung in der Ebene
@@ -146,6 +148,7 @@ struct Frame {
     Mist* mists; uint mists_n; float fog_far;
     uint moss_base; uint moss_norm; uint moss_orm; uint falls_n;
     Fall* falls;
+    Tread* treads; uint treads_n; uint pad_t;
 };
 
 // ---------------------------------------------------------------- Mathe

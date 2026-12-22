@@ -65,7 +65,11 @@ gpu! { pub struct FrameGpu {
     mists: u64, mists_n: u32, fog_far: f32,
     moss_base: u32, moss_norm: u32, moss_orm: u32, falls_n: u32,
     falls: u64,
+    treads: u64, treads_n: u32, pad_t: u32,
 } }
+gpu! {
+/// Drückt Pflanzen beiseite oder zaust sie, `vel` in m/s
+pub struct Tread { pos: [f32; 3], radius: f32, vel: [f32; 3], gust: f32 } }
 gpu! { pub struct MistGpu { pos: [f32; 3], density: f32, size: [f32; 3], rise: f32 } }
 gpu! { pub struct WaterSetGpu {
     depth: u32, normal: u32, sun: u32, hdr_in: u32, hdr_out: u32, motion_out: u32, fog: u32,

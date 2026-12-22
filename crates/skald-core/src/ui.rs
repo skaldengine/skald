@@ -14,9 +14,15 @@ pub struct Font {
     x0: f32,
     y0: f32,
     h: f32,
+    /// Breite des Leerzeichens
+    #[serde(default = "space")]
+    space: f32,
     glyphs: HashMap<char, Glyph>,
 }
-/// Kleinbuchstaben erscheinen als Kapitälchen in dieser Größe.
+fn space() -> f32 {
+    0.34
+}
+/// Hat die Schrift keine Kleinbuchstaben, erscheinen sie als Kapitälchen in dieser Größe.
 const SMALL: f32 = 0.78;
 
 impl Font {
@@ -25,14 +31,14 @@ impl Font {
     }
     fn glyph(&self, c: char) -> Option<(&Glyph, f32)> {
         if let Some(g) = self.glyphs.get(&c) {
-            return Some((g, if c == 'ß' { SMALL } else { 1.0 }));
+            return Some((g, if c == 'ß' && !self.glyphs.contains_key(&'s') { SMALL } else { 1.0 }));
         }
         let u = c.to_uppercase().next()?;
         self.glyphs.get(&u).map(|g| (g, SMALL))
     }
     /// Breite bei Schriftgröße `size` (Höhe der Großbuchstaben)
     pub fn width(&self, t: &str, size: f32, spacing: f32) -> f32 {
-        t.chars().map(|c| if c == ' ' { 0.34 * size } else { self.glyph(c).map_or(0.4 * size, |(g, s)| g.adv * s * size) } + spacing).sum::<f32>() - if t.is_empty() { 0.0 } else { spacing }
+        t.chars().map(|c| if c == ' ' { self.space * size } else { self.glyph(c).map_or(0.4 * size, |(g, s)| g.adv * s * size) } + spacing).sum::<f32>() - if t.is_empty() { 0.0 } else { spacing }
     }
     pub fn wrap(&self, t: &str, size: f32, max: f32) -> Vec<String> {
         let mut out = vec![];
@@ -108,7 +114,7 @@ impl Ui {
         let mut at = x - w * s.align;
         for c in t.chars() {
             if c == ' ' {
-                at += 0.34 * s.size + s.spacing;
+                at += self.font.space * s.size + s.spacing;
                 continue;
             }
             let Some((g, k)) = self.font.glyph(c) else {

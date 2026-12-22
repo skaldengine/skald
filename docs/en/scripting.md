@@ -209,7 +209,7 @@ The screen is always 1080 units high and `ui.width` wide, whatever the resolutio
 | `ui:ring(x, y, radius, thickness, fill, color)` | `fill` 0…1 |
 | `ui:project(pos)` | `x, y, visible` of a point in the world |
 
-There is one font. Lower-case letters appear as small capitals.
+There is one font per game. The built-in one has capitals only, lower-case letters appear as small capitals. To use your own, turn a TTF or OTF file into `font.png` and `font.json` in the game folder: `python scripts/font.py Cinzel.ttf games/mygame --weight 500`.
 
 ## `fx`
 

@@ -13,7 +13,7 @@ V vs(uint vi: SV_VertexID) {
 float4 fs(V v): SV_Target {
     Item i = pc.items[v.id];
     if (i.kind == 1) {
-        float2 uv = lerp(i.uv.xy, i.uv.zw, v.q); float d = T2[pc.font].SampleLevel(S_LINEAR, uv, 0).r; float w = max(fwidth(d), 1e-4); float a = smoothstep(.5 - w * .7, .5 + w * .7, d + i.param); float sh = smoothstep(.12, .55, d) * i.soft;
+        float2 uv = lerp(i.uv.xy, i.uv.zw, v.q); float d = T2[pc.font].SampleLevel(S_LINEAR, uv, 0).r; float w = max(fwidth(d), 1e-4); float a = smoothstep(.5 - w * .7, .5 + w * .7, d + i.param); float sh = smoothstep(0, .62, d); sh *= sh * i.soft;
         float k = a * i.color.a; float s = sh * (1 - k) * i.color.a; return float4(i.color.rgb * k, k + s);
     }
     float2 h = i.rect.zw * .5, p = abs(v.q - h) - h + i.radius; float d = length(max(p, 0)) + min(max(p.x, p.y), 0) - i.radius; float a = 1 - smoothstep(-.7, max(i.soft, .7), d); float t = v.q.x / max(i.rect.z, 1); float4 c = lerp(i.color, i.color2, i.kind == 2 ? saturate(v.q.y / max(i.rect.w, 1)) : saturate(t));

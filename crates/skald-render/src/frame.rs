@@ -151,6 +151,8 @@ pub struct View {
     /// Ort und Größe, dann Farbe und Hitze
     pub fires: Vec<[f32; 8]>,
     pub mists: Vec<MistGpu>,
+    /// Füße und Flügel, denen Pflanzen nachgeben. Die acht nächsten zählen
+    pub treads: Vec<Tread>,
     pub water: Arc<WaterSet>,
     /// Störungen der Wasseroberfläche in diesem Bild: x, z, Radius, Stärke
     pub drops: Vec<[f32; 4]>,
@@ -765,6 +767,13 @@ impl Renderer {
         let mut mists = v.mists.clone();
         mists.truncate(32);
         let mists_n = mists.len() as u32;
+        let mut treads = v.treads.clone();
+        treads.sort_by(|a, b| Vec3::from(a.pos).distance_squared(c.pos).total_cmp(&Vec3::from(b.pos).distance_squared(c.pos)));
+        treads.truncate(8);
+        let treads_n = treads.len() as u32;
+        if treads.is_empty() {
+            treads.push(Tread::zeroed());
+        }
         if mists.is_empty() {
             mists.push(MistGpu::zeroed());
         }
@@ -913,6 +922,9 @@ impl Renderer {
             moss_orm: moss[2],
             falls_n: self.water.as_ref().map_or(0, |w| w.falls_n),
             falls: self.water.as_ref().map_or(0, |w| w.falls.addr),
+            treads: cmd.data(&treads),
+            treads_n,
+            pad_t: 0,
         };
         let f = cmd.data(&[frame]);
         let (pl, p) = (&self.pipelines, self.p);
