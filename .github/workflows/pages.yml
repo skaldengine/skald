@@ -25,6 +25,10 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
+      # The trailer is too large for Git and lies next to the release
+      - run: gh release download v0.0.1 --pattern trailer-web.mp4 --output docs/media/trailer.mp4 || echo "::warning::No trailer in the release, the page links to it instead"
+        env:
+          GH_TOKEN: ${{ github.token }}
       # Fails on a broken link or anchor
       - run: python scripts/site.py
       - uses: actions/configure-pages@v6

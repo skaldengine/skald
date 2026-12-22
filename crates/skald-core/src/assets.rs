@@ -336,14 +336,8 @@ impl Assets {
             let n = u32::from_le_bytes(b[4..8].try_into()?) as usize;
             let h: Head = serde_json::from_slice(&b[8..8 + n])?;
             let len = (h.size[0] * h.size[1] * h.size[2] * 2) as usize;
-            for i in 0..h.frames as usize {
-                let id = r.res.texture("fire", &volume(h.size, Format::Rg8, b[8 + n + i * len..8 + n + (i + 1) * len].to_vec()))?;
-                if i == 0 {
-                    r.fire_tex = (id, h.frames);
-                } else {
-                    anyhow::ensure!(id == r.fire_tex.0 + i as u32, "the fire pictures must have consecutive ids");
-                }
-            }
+            let all = (0..h.frames as usize).map(|i| volume(h.size, Format::Rg8, b[8 + n + i * len..8 + n + (i + 1) * len].to_vec()));
+            r.fire_tex = (r.res.sequence("fire", all)?, h.frames);
         }
         Ok(())
     }

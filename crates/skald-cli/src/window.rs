@@ -207,6 +207,9 @@ impl App {
                             if !self.o.mute {
                                 e.audio = skald_core::audio::Audio::open(&e.a.sounds());
                             }
+                            // Große Fenster beginnen mit kleinerem Anteil und arbeiten sich hoch, statt ruckelnd zu beginnen
+                            let k = e.r.quality.scale * (1080.0 / z.height.max(1) as f32).min(1.0);
+                            e.r.quality.scale = k.max(0.45);
                             let mut s = Session::new(e);
                             s.save = self.o.save.clone();
                             next = Some(State::Running(Box::new(s)));

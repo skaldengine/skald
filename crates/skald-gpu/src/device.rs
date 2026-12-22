@@ -598,9 +598,15 @@ impl Gpu {
         }
     }
 
-    /// Ein Bild zusätzlich als Nummer 0 eintragen: so erreichen Shader es, ohne die Nummer zu kennen.
-    pub fn fixed_image(&self, img: &Image) {
-        unsafe { self.write_image(0, 0, vk::DescriptorType::SAMPLED_IMAGE, img.view, vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL) };
+    /// Zusammenhängende Nummern, auch wenn andere Threads gleichzeitig Bilder anlegen.
+    pub fn reserve_images(&self, n: u32) -> u32 {
+        let mut s = self.sampled.lock();
+        s.next += n;
+        s.next - n
+    }
+    /// Ein Bild zusätzlich unter einer festen Nummer eintragen: 0 oder aus `reserve_images`.
+    pub fn fixed_image(&self, img: &Image, slot: u32) {
+        unsafe { self.write_image(0, slot, vk::DescriptorType::SAMPLED_IMAGE, img.view, vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL) };
     }
     unsafe fn write_image(&self, binding: u32, idx: u32, ty: vk::DescriptorType, view: vk::ImageView, layout: vk::ImageLayout) {
         let info = [vk::DescriptorImageInfo { sampler: vk::Sampler::null(), image_view: view, image_layout: layout }];

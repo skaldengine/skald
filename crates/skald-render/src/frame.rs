@@ -397,7 +397,7 @@ impl Renderer {
             })
             .collect();
         gpu.fill_image(&noise, &cells, &[0])?;
-        gpu.fixed_image(&noise);
+        gpu.fixed_image(&noise, 0);
         let mk3 = |n| gpu.image(&ImageDesc::d3(n, F16, FOG[0], FOG[1], FOG[2]).storage());
         let mkt = |n| gpu.image(&ImageDesc::d2(n, vk::Format::R16G16_SFLOAT, TRAIL, TRAIL).storage());
         let tlas = gpu.tlas(MAX_INST)?;

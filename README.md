@@ -2,9 +2,9 @@
 
 Skald is a game engine for story-driven action games in which everything, from the scene to the camera work to the test run, is a text file and a command.
 
-[![Winter landscape from the demo game Weltenflug, rendered in real time](docs/media/hero.jpg)](https://github.com/vibec-studios/skald/releases/tag/v0.0.1)
+[![Winter landscape from the demo game Weltenflug, rendered by Skald](docs/media/hero.jpg)](https://github.com/vibec-studios/skald/releases/tag/v0.0.1)
 
-*Weltenflug, one of the two demo games in this repository. The picture leads to the trailer.*
+*Weltenflug, one of the two demo games in this repository. The picture leads to the trailer. Trailer and pictures were rendered with `skald film`: the same engine and scene as in the game, at full resolution and finer detail. What the game looks like at 60 frames per second is shown under [Performance](#performance).*
 
 [Website](https://vibec-studios.github.io/skald/) · [Documentation](https://vibec-studios.github.io/skald/docs/getting-started.html) · [Release 0.0.1](https://github.com/vibec-studios/skald/releases/tag/v0.0.1)
 
@@ -33,8 +33,24 @@ Skald is written from scratch in Rust on top of Vulkan, with shaders in Slang an
 ## Performance
 
 <!-- PERF -->
-Measured numbers for the demo scenes follow here.
+Measured on an Intel Arc A750 (8 GB) with an i5-12600K under Windows 11, in a window without vertical sync.
+
+| Scene | Output | Frames per second | Slowest 1 % | GPU per frame | Drawn at |
+|---|---|---|---|---|---|
+| Weltenflug, the whole flight | 1080p | 77 | 58 | 12.9 ms | 69 % |
+| Weltenflug, the whole flight | 1440p | 72 | 56 | 13.8 ms | 52 % |
+| Weltenflug, the whole flight | 2160p | 45 | 35 | 21.8 ms | 45 % |
+| Winterwacht, opening at the fire | 1080p | 60 | 57 | 16.5 ms | 67 % |
+| A game made with `skald new` | 1080p | 137 | 118 | 7.2 ms | 74 % |
+
+"Drawn at" is the share of the output resolution, per axis, that the engine really draws. It adjusts this share to hold 60 frames per second and reconstructs the rest over several frames. Weltenflug has 11,900 objects and 31 people, needs 5.7 GB of graphics memory and is loaded after 6 seconds. All light is ray traced in every row.
+
+`skald --game weltenflug play --no-vsync --bench 88` repeats the first row on your machine.
 <!-- /PERF -->
+
+![A frame of Weltenflug at the settings of the first row](docs/media/realtime.jpg)
+
+*A frame at the settings of the first row.*
 
 `skald perf` shows the time of every render pass on your own machine. What the numbers mean is explained in the [performance guide](docs/en/performance.md).
 

@@ -367,16 +367,17 @@ GOut fs(VOut v, bool front: SV_IsFrontFace) {
         s = mix_surf(s1, s2, mv); s.n = normalize(s.n);
         s.base *= .94 + .12 * fbm3(float3(p * .9, 9), 2);
         sparkle = m.sparkle * s.mask; sss = m.sss;
+        bool schnee = m.sparkle > 0; // Wiese und Erde bekommen weder Harsch noch Eis
         // Kein Schnee ist überall gleich: alter und frischer Schnee, vom Wind geriffelter Harsch, vereiste Stellen
         float alt = fbm3(float3(p * .045, 1), 3), fl = fbm3(float3(p * .19, 5), 4);
-        s.base *= lerp(float3(.74, .80, .90), float3(1.03, 1.01, .98), smoothstep(.30, .62, alt * .6 + fl * .4));
-        float harsch = smoothstep(.50, .60, fbm3(float3(p * .13 + 7, 2), 4) + (fl - .5) * .25);
+        s.base *= lerp(schnee ? float3(.74, .80, .90) : float3(.86, .80, .72), schnee ? float3(1.03, 1.01, .98) : float3(1.08, 1.05, .96), smoothstep(.30, .62, alt * .6 + fl * .4));
+        float harsch = !schnee ? 0 : smoothstep(.50, .60, fbm3(float3(p * .13 + 7, 2), 4) + (fl - .5) * .25);
         if (harsch > .01) {
             float2 wd = float2(.93, .37); float ph = dot(p, wd) * 21 + fbm3(float3(p * 1.3, 4), 3) * 13, sharp = sin(ph + .7 * sin(ph));
             float fade = smoothstep(38, 9, dist) * harsch;
             s.n.xy += wd * sharp * .20 * fade; s.base *= 1 - .10 * fade * (.5 - .5 * sin(ph + 1.2)); s.rough = lerp(s.rough, .46, harsch * .6); sparkle *= 1 - harsch * .6;
         }
-        float eis = smoothstep(.605, .66, fbm3(float3(p * .33 + 23, 3), 4)) * smoothstep(.80, .93, n.y);
+        float eis = !schnee ? 0 : smoothstep(.605, .66, fbm3(float3(p * .33 + 23, 3), 4)) * smoothstep(.80, .93, n.y);
         if (eis > .01) { float g = eis * smoothstep(.65, .35, s.height); s.base = lerp(s.base, float3(.50, .63, .74), g * .75); s.rough = lerp(s.rough, .16, g); s.n = normalize(lerp(s.n, float3(0, 0, 1), g * .7)); }
         Layer pk; pk.base = f->packed_base; pk.norm = f->packed_norm; pk.orm = f->packed_orm; pk.tile = .62; pk.tint = 1; pk.rough = 1; pk.metal = 0; pk.bump = 1; pk.pom = 0;
         float pack = max(tr.y, v.color.b);
@@ -385,7 +386,7 @@ GOut fs(VOut v, bool front: SV_IsFrontFace) {
             float2 up = parallax(m.b, p * m.b.tile, px * m.b.tile, py * m.b.tile, vt, dist);
             Surf q = fetch(m.b, up, px * m.b.tile, py * m.b.tile); float k = height_blend(s.height * .7 + .3, q.height, v.color.g, 4);
             // Am Rand taut der Schnee: dunkler und nasser
-            float wet = saturate(v.color.g * 2.2) * (1 - k); s.base *= lerp(float3(1), float3(.62, .70, .80), wet); s.rough = lerp(s.rough, .22, wet * .8);
+            float wet = saturate(v.color.g * 2.2) * (1 - k); s.base *= lerp(float3(1), schnee ? float3(.62, .70, .80) : float3(.72, .66, .58), wet); s.rough = lerp(s.rough, schnee ? .22 : .6, wet * .8);
             s = mix_surf(s, q, k); sss *= 1 - k; sparkle *= 1 - k;
             if (v.color.a > 0) { float gl = q.mask * k * v.color.a * (.55 + .45 * sin(f->time * 1.7 + vnoise(float3(p * 9, f->time * .5)) * 9)); emissive += float3(9, 1.9, .16) * gl * i->glow; }
         }
