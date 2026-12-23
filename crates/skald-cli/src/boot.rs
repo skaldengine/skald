@@ -38,8 +38,15 @@ pub fn open_finished() -> Result<Workspace> {
     let m = Manifest::read(dir)?.context(
         "This program plays finished games of Skald, but there is none beside it. To make a game, start skald.",
     )?;
-    ensure!(!m.building, "The game in {} is incomplete, its build was interrupted.", dir.display());
-    Packs::of(dir, &m)?.map(files::mount).transpose()?;
+    ensure!(
+        !m.building,
+        "The game in {} is incomplete, its build was interrupted. Run 'skald build' again.",
+        dir.display()
+    );
+    match Packs::of(dir, &m)? {
+        Some(p) => files::mount(p)?,
+        None => files::loose(),
+    }
     FINISHED.set(m).ok();
     Ok(Workspace::flat(dir))
 }

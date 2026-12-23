@@ -25,19 +25,24 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         OnceLock,
-        atomic::{AtomicU32, Ordering},
+        atomic::{AtomicBool, AtomicU32, Ordering},
     },
 };
 
 static PACKS: OnceLock<Packs> = OnceLock::new();
+static LOOSE: AtomicBool = AtomicBool::new(false);
 
 /// Pakete eines fertigen Spiels einhängen. Ab jetzt kommt alles unter ihrem Ordner nur noch aus ihnen.
 pub fn mount(p: Packs) -> anyhow::Result<()> {
     PACKS.set(p).map_err(|_| anyhow::anyhow!("The game's pack files are already open"))
 }
-/// Läuft ein fertiges Spiel aus seinen Paketen?
+/// Ein fertiges Spiel, das der Bau in losen Dateien gelassen hat
+pub fn loose() {
+    LOOSE.store(true, Ordering::Relaxed);
+}
+/// Läuft ein fertiges Spiel? Dann ist alles aufbereitet und übersetzt, und nichts davon entsteht noch einmal
 pub fn packed() -> bool {
-    PACKS.get().is_some()
+    PACKS.get().is_some() || LOOSE.load(Ordering::Relaxed)
 }
 /// Zuständige Pakete und der Name darin, `None` für lose Dateien
 fn inside(p: &Path) -> Option<(&'static Packs, String)> {
