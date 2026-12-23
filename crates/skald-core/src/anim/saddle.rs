@@ -29,6 +29,8 @@ pub struct Ride {
     pub trot: f32,
     pub gallop: f32,
     pub phase: f32,
+    /// Ein Stuhl statt eines Sattels: Füße so weit nach vorn, Hände am Lenkrad oder an der Waffe
+    pub chair: Option<(f32, Option<Vec3>)>,
 }
 /// Nachfedern: Höhe über dem Sattel und ihr Tempo, dazu geglättet Trab und Galopp
 #[derive(Clone, Copy, Debug, Default)]
@@ -73,8 +75,10 @@ impl Animator {
         let rock = (beat + 0.6).sin() * (2.0 + 3.0 * gallop) * (gallop.max(trot * 0.4));
         let rise = Vec3::new(0.0, 0.105 + post, -0.05 * gallop) * sat;
         let sit = (tilt * (rise * u) + Vec3::Y * off * sat) / u;
-        let fold = 9.0 + 7.0 * trot + 22.0 * gallop;
-        let t = tilt.slerp(Quat::IDENTITY, 0.45);
+        // Auf einem Stuhl lehnt er sich an und kippt mit ihm
+        let chair = r.chair.is_some();
+        let fold = if chair { -13.0 } else { 9.0 + 7.0 * trot + 22.0 * gallop };
+        let t = if chair { tilt } else { tilt.slerp(Quat::IDENTITY, 0.45) };
         let mut p = Pose {
             hips: sit,
             hips_r: t * quat_deg([0.0, -fold * 0.5 + rock, 0.0]),
@@ -92,8 +96,16 @@ impl Animator {
             exact: 1.0,
             ..Pose::default()
         };
-        if r.k < 1.0 {
-            self.climb(r, &mut p, u);
+        if let Some((reach, aim)) = r.chair {
+            at_the_wheel(&mut p, tilt, [r.stirrup[0], low, reach].map(|x| x / u));
+            if let Some(a) = aim {
+                shoulder(&mut p, f.ry.inverse() * a);
+            }
+        }
+        match r.chair {
+            _ if r.k >= 1.0 => {}
+            Some(_) => step_in(r, &mut p, u),
+            None => self.climb(r, &mut p, u),
         }
         // Stehende Haltung der Animation, dorthin verschoben, wo er neben dem Tier steht
         let stand = {
@@ -173,6 +185,48 @@ impl Animator {
         p.hand = [0, 1].map(|i| p.hand[i].lerp(want[i], hold));
         p.knee[far] = mix(p.knee[far], 55.0, bump(k, 0.4, 0.95));
     }
+}
+/// Füße nach vorn, Hände ans Lenkrad. `legs`: seitlich, unten, vorn
+fn at_the_wheel(p: &mut Pose, tilt: Quat, [wide, low, reach]: [f32; 3]) {
+    p.foot = [-1.0, 1.0].map(|s| tilt * Vec3::new(wide * s, -low, -reach));
+    (p.foot_yaw, p.knee) = ([6.0, -6.0], [10.0; 2]);
+    p.hand = [-1.0, 1.0].map(|s| tilt * Vec3::new(0.17 * s, -0.17, -0.40));
+    p.blade = [-1.0, 1.0].map(|s| tilt * Vec3::new(-0.35 * s, 0.9, 0.25).normalize());
+}
+/// Waffe im Anschlag nach `a`, in Figurachsen. Was der Rumpf nicht schafft, machen Kopf und Arme
+fn shoulder(p: &mut Pose, a: Vec3) {
+    let side = a.cross(Vec3::Y).normalize_or(Vec3::X);
+    let up = side.cross(a);
+    p.hand = [a * 0.56 - up * 0.07 - side * 0.02, a * 0.32 - up * 0.10 + side * 0.13];
+    p.blade = [up; 2];
+    let turn = (-a.x).atan2(-a.z).to_degrees().clamp(-110.0, 110.0);
+    let lift = a.y.clamp(-1.0, 1.0).asin().to_degrees();
+    p.spine = quat_deg([turn * 0.22, 0.0, 0.0]) * p.spine;
+    p.chest = quat_deg([turn * 0.28, lift * 0.25, 0.0]) * p.chest;
+    p.head = quat_deg([turn * 0.35, lift * 0.5, 0.0]) * p.head;
+}
+/// In ein Fahrzeug: das nahe Bein über die Schwelle, hinsetzen, das andere nachziehen
+fn step_in(r: &Ride, p: &mut Pose, u: f32) {
+    let (s, k, at) = (r.side, r.k, r.stand.0 / u);
+    let near = if s < 0.0 { 0 } else { 1 };
+    let far = 1 - near;
+    // Von links steigt zuerst das rechte Bein ein
+    let sill = |x: &Vec3| Vec3::new(at.x * 0.45, x.y + 0.22, x.z * 0.7);
+    let (first, second) = (p.foot[far], p.foot[near]);
+    let hip = [
+        (0.0, at + Vec3::Y * 0.93),
+        (0.3, Vec3::new(at.x * 0.8, (at.y + 0.86).max(0.16), at.z * 0.5)),
+        (0.62, Vec3::new(at.x * 0.25, 0.14, 0.0)),
+        (1.0, p.hips),
+    ];
+    let stand = |x: f32| at + Vec3::X * x;
+    let one = if far == 0 { -0.11 } else { 0.11 };
+    p.foot[far] = along(&[(0.0, stand(one)), (0.12, stand(one)), (0.32, sill(&first)), (0.52, first)], k);
+    p.foot[near] = along(&[(0.0, stand(-one)), (0.55, stand(-one)), (0.76, sill(&second)), (0.96, second)], k);
+    p.hips = along(&hip, k);
+    let lean = bump(k, 0.15, 0.95) * 30.0;
+    p.hips_r = quat_deg([0.0, -lean, 0.0]) * p.hips_r;
+    p.head = quat_deg([0.0, lean * 0.5, 0.0]) * p.head;
 }
 /// 0 an beiden Enden, 1 in der Mitte
 fn bump(k: f32, a: f32, b: f32) -> f32 {

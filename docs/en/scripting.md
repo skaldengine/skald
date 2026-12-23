@@ -273,6 +273,7 @@ Further fields of entities with a `character`:
 | `e:traverse(…)`, `e:steer{…}`, `e:moving()`, `e:release()`, `e:grapple(rope)`, `e:grips()` | [Climbing, ropes and swimming](traversal.md#without-the-module) |
 | `e:body(points, ups)` | Lay a creature's spine along these points, neck first |
 | `e:mount(animal, seconds)`, `e:dismount(seconds, side)` | [Ride](beasts.md#riding) an animal with a saddle. Fields `mounted`, `seated`, `rider` |
+| `e:sit(thing, o)`, `e:sit_aim(dir)` | [Sit](cars.md#getting-in) in a car or anything else that moves |
 | `e:feet()` | Feet of an [animal](beasts.md#in-scripts). Fields `pace`, `stride` |
 
 `e:go_to`, `e:halt`, `e:senses`, `e:knows` and the rest of what a character does by itself are in [Characters that think](ai.md).

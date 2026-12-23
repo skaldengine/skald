@@ -118,15 +118,27 @@ end
 function modes.zone.kill(g, p, by)
     if by and g:side(by) ~= g:side(p) then by.points += 1 end
 end
--- Zu zweit in die Zone, die anderen davor. Wem sie nicht gehört, der geht ganz hinein
+-- Wie weit es von einer Zone zur nächsten ist. Mit nur einer: 0
+local function apart(g, i)
+    local near
+    for k, x in g.cfg.zone do
+        local d = dist(x.pos, g.cfg.zone[i].pos)
+        if k ~= i and (not near or d < near) then near = d end
+    end
+    return near or 0
+end
+-- Zu zweit in die Zone, die anderen davor. Wem sie nicht gehört, der geht ganz hinein. Bei mehreren hütet jeder Vierte
+-- seine, die anderen ziehen weiter, auch wenn der Weg auf einer großen Karte weit ist
 function modes.zone.goal(g, p)
     local best, score
     local rank = g:rank(p)
     for i, x in g.cfg.zone do
         if not modes.zone.active(g, i) then continue end
         local z = g.s.mode.zones[i]
-        local mine = z.owner == g:side(p) and z.by ~= modes.other(g, g:side(p))
-        local n = dist(x.pos, p.e.pos) + (if mine then 18 else 0) + ((rank * 7 + i * 13) % 5)
+        local mine = z.owner == g:side(p) and not z.busy and z.by ~= modes.other(g, g:side(p))
+        local far, spread = apart(g, i), (rank * 7 + i * 13) % 5
+        local n = dist(x.pos, p.e.pos) + spread * math.max(1, far / 8)
+        if mine and rank % 4 == i % 4 then n -= far * 0.5 elseif mine then n += 18 + far * 1.5 end
         if not score or n < score then
             best, score = i, n
         end

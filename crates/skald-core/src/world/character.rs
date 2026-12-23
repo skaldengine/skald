@@ -1,5 +1,5 @@
 //! Figuren: ihre Datei in `characters/`, ihr Zustand in der Welt. Geladen werden sie in `kind.rs`.
-use super::{Stance, Tie, Tied, World};
+use super::{Mount, Stance, Tie, Tied, World};
 use crate::{
     anim::{Animator, BeastDesc, Clip, ClipSet, RagdollDesc},
     face::Face,
@@ -195,29 +195,13 @@ pub struct Char {
     pub marks: Marks,
     /// Waffe auf dem Rücken statt in der Hand, 0..1
     pub stow: f32,
-    /// Sitzt auf einem Tier
+    /// Sitzt auf einem Tier oder in einem Ding
     pub mount: Option<Mount>,
     pub face: Option<Box<Face>>,
     /// Weg dieses Bildes, wenn ihn das Netz bestimmt
     pub led: Option<crate::tick::Led>,
     /// So weit neben `pos` ist der Körper zu sehen, solange eine Berichtigung des Servers ausklingt
     pub slip: Vec3,
-}
-/// Aufsteigen, reiten, absteigen
-#[derive(Clone, Copy, Debug)]
-pub struct Mount {
-    /// Das Tier
-    pub on: u32,
-    /// 0 = steht daneben, 1 = sitzt. `rate`: Änderung je Sekunde, beim Absteigen negativ
-    pub k: f32,
-    pub rate: f32,
-    /// Auf- und Absteigen: −1 links, 1 rechts
-    pub side: f32,
-    /// Standort neben dem Tier in dessen Achsen und die Drehung gegen das Tier in Grad
-    pub from: Vec3,
-    pub turn: f32,
-    /// Beim Absteigen: wo er landet
-    pub place: Option<Vec3>,
 }
 
 impl Char {

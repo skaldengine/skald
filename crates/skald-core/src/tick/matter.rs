@@ -41,6 +41,10 @@ impl World {
             let Some(c) = e.char.as_ref().filter(|c| e.stands() && c.anim.rig.free.is_none()) else {
                 continue;
             };
+            // Wer in einem Auto sitzt, den schützt es
+            if c.mount.is_some_and(|m| m.chair.is_some()) {
+                continue;
+            }
             let s = e.scale.x;
             let weight = c.desc.weight * s.powi(3);
             let vel = (e.pos - e.prev.w_axis.truncate()) / dt;

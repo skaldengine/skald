@@ -7,6 +7,15 @@ function S.home(g, team)
     return if team == g.cfg.teams[1].name then g.cfg.teams[2].name else g.cfg.teams[1].name
 end
 
+-- Eine Stelle mit `zone` gehört dem, der diese Zone hält, solange niemand sie ihm streitig macht
+local function held(g, p, x)
+    if x.zone == "" then return true end
+    for i, z in g.cfg.zone do
+        local now = g.s.mode.zones and g.s.mode.zones[i]
+        if z.name == x.zone and now then return now.owner == g:side(p) and not now.busy and now.k <= 0 end
+    end
+    return false
+end
 local function rate(g, p, x, fresh)
     local notes = {}
     local sum, close = rand(0, 1.5), math.huge
@@ -48,8 +57,10 @@ function S.pick(g, p)
     local best, score
     local rated = {}
     for _, x in g.cfg.spawn do
-        if x.team == "" or x.team == home or p.team == "" then
+        if (x.team == "" or x.team == home or p.team == "") and held(g, p, x) then
             local n, notes = rate(g, p, x, fresh)
+            -- Weiter vorn lohnt sich, solange nichts dagegen spricht
+            if x.zone ~= "" then n += 9 end
             table.insert(rated, { pos = x.pos, score = n, notes = notes })
             if not score or n > score then
                 best, score = x, n

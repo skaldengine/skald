@@ -124,6 +124,13 @@ function S.fields(q)
     for k, v in new do
         if old[k] ~= v then f[k] = v end
     end
+    -- Ein leeres Feld steht in keiner Tabelle, deshalb eigens
+    local r = if s.leaving then nil else s.ride
+    new.car = r and r.shared and r.e.id or nil
+    if old.car ~= new.car or r and old.place ~= s.place then
+        f.ride, f.seat = if new.car then r.e else nil, s.place or 0
+    end
+    new.place = s.place
     told[q.key] = new
 end
 

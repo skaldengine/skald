@@ -1,12 +1,12 @@
 -- Beine eines Testspielers: Wege auf dem Netz, Ausweichen im Kampf, Springen, wenn er hängt.
 local L = {}
 
--- Woanders hin. Der Weg wird höchstens alle halbe Sekunde neu gesucht
+-- Woanders hin. Der Weg wird höchstens alle halbe Sekunde neu gesucht, ein weiter zu einem festen Ziel seltener
 function L.go(b, pos, o)
     o = o or {}
     local same = b.to and dist(b.to, pos) < 0.8 and math.abs(b.to.y - pos.y) < 1.5
     b.run, b.near = o.run ~= false, o.near or 0.7
-    if same and b.path[1] and time.now - (b.planned or -9) < 2.5 then return end
+    if same and b.path[1] and time.now - (b.planned or -9) < 2.5 + math.min(dist(b.e.pos, pos) / 20, 8) then return end
     if time.now - (b.planned or -9) < 0.4 and b.path[1] then return end
     b.to, b.planned = pos, time.now
     local p = nav.ready and nav:path(b.e.pos, pos)
