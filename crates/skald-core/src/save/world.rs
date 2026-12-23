@@ -4,10 +4,10 @@
 use super::{
     Remember,
     here::MAPS,
-    thing::{Paint, Thing, held, hold, put_on},
+    thing::{Thing, held, hold, put_on},
 };
 use crate::{
-    scene::{EntityDesc, flat2d::SpriteDesc},
+    scene::EntityDesc,
     world::{Entity, World},
 };
 use anyhow::Result;
@@ -116,7 +116,7 @@ impl World {
     fn write_down(&mut self, place: &str) {
         for (what, m) in [("_world", self.note(place)), ("_doors", self.doors_of(place))] {
             if m.is_empty() {
-                self.strike(what, place);
+                self.strike_out(what, place);
             } else if let Some(all) = self.store.entry(what).or_insert_with(|| json!({})).as_object_mut() {
                 all.insert(place.into(), Value::Object(m));
             }
@@ -124,9 +124,9 @@ impl World {
         self.store_dirty = true;
     }
     fn forget(&mut self, place: &str) {
-        ["_world", "_doors"].into_iter().for_each(|what| self.strike(what, place));
+        ["_world", "_doors"].into_iter().for_each(|what| self.strike_out(what, place));
     }
-    fn strike(&mut self, what: &str, place: &str) {
+    fn strike_out(&mut self, what: &str, place: &str) {
         if let Some(all) = self.store.get_mut(what).and_then(Value::as_object_mut) {
             all.remove(place);
         }
@@ -270,23 +270,6 @@ impl World {
         }
         if want {
             self.collider(id, true)?;
-        }
-        Ok(())
-    }
-    /// Bild und Bewegung wie im Spielstand. Was zu Ende war, bleibt zu Ende
-    fn redraw(&mut self, id: u32, p: Paint) -> Result<()> {
-        let old = self.get(id).and_then(|e| e.sprite.as_ref()).map(|s| s.desc.clone());
-        let Some(old) = old else { return Ok(()) };
-        if old.image != p.image {
-            self.set_sprite(id, &SpriteDesc { image: p.image, clip: String::new(), ..old })?;
-        }
-        let Some(s) = self.get_mut(id).and_then(|e| e.sprite.as_mut()) else { return Ok(()) };
-        (s.desc.flip, s.desc.flop, s.alpha) = (p.flip, p.flop, p.alpha.clamp(0.0, 1.0));
-        if !p.clip.is_empty() {
-            s.go(&p.clip, false)?;
-        }
-        if p.done {
-            s.play.finish(&s.drawn.sheet.clips);
         }
         Ok(())
     }

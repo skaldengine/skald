@@ -178,7 +178,7 @@ impl Bob {
         let force = (joint + rest - from) * w.pull + heavy + breeze * w.air;
         self.vel = drift + (self.vel - drift) * w.keep + force * w.h;
         let mut to = from + self.vel * w.h;
-        for (k, c) in a.body.iter().enumerate().filter(|(k, _)| l.inside >> k & 1 == 0) {
+        for (_, c) in a.body.iter().enumerate().filter(|(k, _)| l.inside >> k & 1 == 0) {
             to += c.out_of(to, d.thick * a.unit);
         }
         let (mut dir, still) = ((to - joint).normalize_or(rest / long), rest / long);

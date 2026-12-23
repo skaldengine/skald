@@ -62,7 +62,7 @@ impl World {
                 let s = Smash { at, impulse, radius: 0.0, speed: 0.0, felt: None };
                 self.shove_chips(id, &s, 0.6, &push);
             }
-            None if falls => self.loosen(id),
+            None if falls => self.untie_wreck(id),
             _ => {}
         }
         self.tell_break(id, &tears);

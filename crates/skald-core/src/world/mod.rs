@@ -205,7 +205,7 @@ pub struct World {
     pub speech: Speech,
     /// Autos und Rennstrecke, nur wenn die Szene welche hat
     pub garage: Option<Box<crate::cars::Garage>>,
-    models: HashMap<String, Arc<skald_asset::MeshInfo>>,
+    pub(crate) models: HashMap<String, Arc<skald_asset::MeshInfo>>,
     materials: BTreeSet<String>,
     /// Die davon, die sich aufkleben lassen
     decal_materials: BTreeSet<String>,

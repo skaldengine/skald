@@ -63,7 +63,7 @@ impl Others {
     }
     /// Der Server hat dieses Ding erzeugt
     pub fn made(&mut self, id: u32) {
-        self.server.iter_mut().for_each(|k| drop(k.made.insert(id)));
+        self.server.iter_mut().for_each(|k| k.made.extend([id]));
     }
     pub(super) fn broke(&mut self, id: u32, hit: Option<(Vec3, Vec3)>) {
         if self.tell {

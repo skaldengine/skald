@@ -111,7 +111,7 @@ impl Nav {
             let (old, new) = (&self.wet.list, &w.water.list);
             let gone = old.iter().filter(|d| !new.contains(d));
             let all = new.iter().filter(|d| !old.contains(d)).chain(gone);
-            areas.extend(all.filter(|d| !near.contains(d) && !self.lakes.contains(d)).map(|d| d.area()));
+            areas.extend(all.filter(|d| !near.contains(d) && !self.lakes.contains(d)).map(|d| d.bed()));
             (self.wet, self.lakes) = (w.water.clone(), near);
         }
         for (lo, hi) in areas {
