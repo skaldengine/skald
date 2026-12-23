@@ -67,6 +67,7 @@ impl Shell {
         let o = ctx.run_ui(raw, |ui| {
             cx.shortcuts(ui.ctx());
             if main {
+                crate::bots::step(ui.ctx(), &mut cx);
                 topbar::ui(ui, &mut cx);
                 status::ui(ui, &mut cx);
             }

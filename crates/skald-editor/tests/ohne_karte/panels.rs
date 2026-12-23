@@ -63,3 +63,77 @@ fn the_profiler_shows_the_slow_frame() {
     h.click_at(at, PointerButton::Primary);
     h.picture("zeiten_gewaehlt");
 }
+#[test]
+fn a_pose_moves_in_time_and_a_new_one_changes_nothing() {
+    let mut h = Hand::new();
+    assert!(h.shell.ed.open_clips("anims/ki_wache.toml"));
+    assert!(!h.shell.ed.open_clips("moves/ki_wache.toml"));
+    h.frames(6);
+    h.picture("animation");
+    let name = h.shell.ed.clips.name.clone();
+    assert!(!name.is_empty(), "the first clip is open");
+    h.shell.ed.run("clips.new");
+    h.frames(3);
+    h.write("Wave twice");
+    h.key("Enter");
+    h.frames(4);
+    assert_eq!(h.shell.ed.clips.name, "wave_twice");
+    let id = h.shell.ed.docs.p.table("anims/ki_wache.toml", "wave_twice").unwrap();
+    h.shell.ed.docs.p.set(id, "key.1.hand_r", json!([0.3, 0.2, 0])).unwrap();
+    h.frames(3);
+    // Ein Doppelklick in die Zeile der Haltungen setzt eine dazwischen
+    let at = h.at("Poses");
+    let at = skald_editor::egui::pos2(at.x + 200.0, at.y);
+    h.click_at(at, PointerButton::Primary);
+    h.click_at(at, PointerButton::Primary);
+    h.frames(4);
+    h.picture("animation_haltung");
+    let k = h.shell.ed.docs.p.get(id, "key").unwrap();
+    assert_eq!(k.as_array().unwrap().len(), 3, "{k}");
+    let (t, x) = (k[1]["t"].as_f64().unwrap(), k[1]["hand_r"][0].as_f64().unwrap());
+    assert!(t > 0.0 && t < 0.6 && x > 0.25 && x < 0.31, "{k}");
+}
+#[test]
+fn states_of_a_movement_are_boxes() {
+    let mut h = Hand::new();
+    assert!(h.shell.ed.open_moves("moves/animation_held.toml"));
+    h.frames(6);
+    h.picture("bewegung");
+    assert!(h.sees("free") && h.sees("idle"));
+}
+#[test]
+fn an_action_gets_a_key_by_pressing_it() {
+    let mut h = Hand::new();
+    h.shell.ed.run("player.action");
+    h.frames(3);
+    h.write("Open glider");
+    h.key("Enter");
+    h.frames(6);
+    h.picture("tasten");
+    assert!(h.sees("Open glider"), "it is in the list");
+    let listen =
+        skald_editor::player::Listen { action: "open_glider".into(), device: skald_core::input::Device::Keys, slot: 0 };
+    h.shell.ed.player.listen = Some(listen);
+    h.frames(1);
+    // F6 hielte sonst das Spiel an, hier wird es die Taste der Handlung
+    h.key("F6");
+    let text = h.shell.ed.docs.p.text("input.toml").unwrap();
+    assert!(text.contains("keys = [\"F6\"]"), "{text}");
+    assert!(h.shell.ed.player.listen.is_none());
+    h.shell.ed.run("player.option");
+    h.frames(3);
+    h.write("game.difficulty");
+    h.key("Enter");
+    h.frames(6);
+    h.picture("optionen");
+    let text = h.shell.ed.docs.p.text("settings.toml").unwrap();
+    assert!(text.contains("key = \"game.difficulty\"") && text.contains("[[group]]"), "{text}");
+}
+#[test]
+fn the_tests_of_the_game_are_listed() {
+    let mut h = Hand::new();
+    h.shell.ed.show.push("bots".into());
+    h.frames(4);
+    h.picture("tests");
+    assert!(h.sees("Files and scenes") && h.shell.ed.bots.now.is_none());
+}

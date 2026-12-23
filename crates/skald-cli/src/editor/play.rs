@@ -60,9 +60,15 @@ impl Desk {
         let (scene, cam) = (self.shell.ed.docs.scene.clone(), self.shell.ed.look.cam);
         let Some(s) = self.game.as_mut().filter(|_| self.parked.is_none()) else { return };
         self.shell.ed.docs.p.publish(&s.e.a);
-        let r = Game::new(&s.e.a, &scene, Default::default()).and_then(|g| {
+        let bot = self.shell.ed.bots.watch.clone();
+        // Tasten und Optionen können sich seit dem letzten Mal geändert haben
+        let own = s.e.a.desk.settings.again(&s.e.a).map(|n| s.e.a.desk.settings = n);
+        let r = own.and_then(|_| Game::new(&s.e.a, &scene, Default::default())).and_then(|mut g| {
             if from == Start::Camera {
                 hero_to(&g, &cam);
+            }
+            if let Some(b) = &bot {
+                g.set_bot(&s.e.a, Some(b))?;
             }
             self.parked = Some(s.e.exchange(g)?);
             Ok(())
@@ -79,7 +85,7 @@ impl Desk {
         self.shell.ed.enter_play(&s.e.game.world.borrow());
         self.shell.ed.play.steps = self.shell.ed.docs.p.steps().1;
         let p = &mut self.shell.ed.play;
-        (p.mode, p.start, p.captured, p.error) = (Mode::Running, from, true, None);
+        (p.mode, p.start, p.captured, p.error) = (Mode::Running, from, bot.is_none(), None);
     }
     /// Nur im laufenden Spiel, nie in der stillen Szene
     pub(super) fn code(&mut self, code: &str) {
@@ -102,6 +108,7 @@ impl Desk {
         s.e.audio = None;
         self.tell(r);
         self.after_play();
+        self.shell.ed.bots.watch = None;
         self.dev.still = true;
         self.steps = 0;
         let p = &mut self.shell.ed.play;

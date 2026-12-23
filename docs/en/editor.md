@@ -108,6 +108,38 @@ Base layer, second layer and fine structure are closed groups. The plus next to 
 
 The line under the preview says how many things of the scene use the material and selects them. *Create → New material* and the copy button make a new one.
 
+## Animation
+
+The panel *Animation* opens a file from `anims/`. On the left are its clips, in the middle the character that uses them, below it the time line, on the right the fields.
+
+Every diamond in the row *Poses* is one line `{ t = 0.2, hand_r = … }` of the clip. The rows below show in which of them each part of the body moves. A click on a diamond shows its numbers and puts the character into this pose. What a pose does not name appears pale, with the value that still holds from before. Drag a diamond to change its moment, in hundredths of a second, or freely with Alt. A double click into the row adds a pose there that changes nothing yet, so you can start from it.
+
+*Markers* are the events of a clip. The script receives them, and `an`, `aus` and `frei` tell the combat module when a blade hurts and when the next action may begin. See [clips](motion.md).
+
+Clips that show a piece of a recording have a bar instead of diamonds. Set where it begins and ends, whether left and right are swapped and which part of the body it moves. Animals have their own parts: neck, tail, four feet.
+
+The character changes while you drag. The scene in the picture uses the new clip as well.
+
+## Movement
+
+The panel *Movement* shows how a character gets around, a file from `moves/`, as boxes with arrows. A box is a state, an arrow is a way out of it with its condition. Click a box to choose its recordings, click an arrow to change when it is taken. Conditions are checked while you type.
+
+A state that mixes recordings by speed and direction shows them as points on a field. Drag a point to say for which speed a recording is meant. While the game runs, the state of the character is lit and a dot on the field shows its present speed.
+
+## Keys and options
+
+The panel *Keys and options* shows every action of the game with its keys and gamepad buttons, and writes [`input.toml`](settings.md#keys-inputtoml). Click a key and press the new one, or choose it from the list. The plus behind the last key adds another. Right of the list you change the label, the heading in the menu, and whether an action is held or has a strength. If an action of yours shares a key with another one, the key is red. The hint names the other action.
+
+*Options* shows what the player finds in the menu, and writes [`settings.toml`](settings.md#a-games-own-options-settingstoml). The control in each row is the default in this game. The eye hides an option from the menu. *Create → New option* adds one of your own, as a switch, a choice or a slider.
+
+A running game keeps its keys and options until the next start.
+
+## Tests
+
+The panel *Tests* lists the [bots](testing.md) of the game with what each of them checks and how its last run ended. The triangle runs one without a picture in a process of its own, *Run all* runs all of them one after another, after reading every file and trying every scene. You can go on working meanwhile.
+
+*Watch* lets the bot play inside the picture. When it has passed or failed, the game pauses, and you can look around. *Create → New test* writes a bot that walks ahead for three seconds.
+
 ## Where the time goes
 
 The panel *Profiler* measures while it is visible. The curve shows the last 600 frames, the slowest stand out. Click one to stop there. Below it are the parts of this frame one after another, for the processor and for the graphics card. The table on the right shows the mean and the longest time of every part.

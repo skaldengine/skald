@@ -51,11 +51,13 @@ pub struct Keys {
     pub own: BTreeMap<String, String>,
     /// Dieser Befehl wartet auf seine neue Taste
     pub waiting: Option<&'static str>,
+    /// Ein Bereich wartet selbst auf eine Taste, Befehle ruhen
+    pub quiet: bool,
 }
 impl Keys {
     pub fn load(file: PathBuf) -> Self {
         let own = std::fs::read_to_string(&file).ok().and_then(|t| toml::from_str(&t).ok()).unwrap_or_default();
-        Self { file, own, waiting: None }
+        Self { file, own, waiting: None, quiet: false }
     }
     pub fn of(&self, a: &Action) -> Option<Chord> {
         Chord::parse(self.own.get(a.id).map_or(a.keys, String::as_str))
@@ -91,6 +93,10 @@ impl Keys {
     /// Welche Befehle gerade gedrückt wurden. `typing`: Jemand schreibt, einzelne Buchstaben gehören ihm.
     /// `inside`: Etwas liegt darüber und will Escape selbst
     pub fn pressed(&mut self, ctx: &Context, typing: bool, inside: bool) -> Vec<&'static Action> {
+        // Gilt nur, solange der Bereich zu sehen ist und jedes Bild darum bittet
+        if std::mem::take(&mut self.quiet) {
+            return vec![];
+        }
         if let Some(id) = self.waiting {
             if let Some(c) = caught(ctx) {
                 self.waiting = None;

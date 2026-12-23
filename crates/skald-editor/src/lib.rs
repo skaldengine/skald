@@ -3,6 +3,7 @@
 pub mod action;
 pub mod arrange;
 pub mod asset;
+pub mod bots;
 pub mod clips;
 mod commands;
 pub mod console;
@@ -26,6 +27,7 @@ pub mod paint;
 pub mod panel;
 pub mod pictures;
 pub mod play;
+pub mod player;
 pub mod pose;
 pub mod prefs;
 pub mod preview;

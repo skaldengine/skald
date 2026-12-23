@@ -1,6 +1,6 @@
 //! `anims/<name>.toml`: jede Tabelle ist eine Animation aus Haltungen oder ein Stück einer Aufnahme.
 use serde_json::{Value, json};
-use skald_edit::{Project, ThingId};
+use skald_edit::{Info, Project, ThingId};
 
 #[derive(Clone, Debug)]
 pub struct Clip {
@@ -9,6 +9,8 @@ pub struct Clip {
     pub name: String,
     pub thing: ThingId,
     pub v: Value,
+    /// Haltung, bevor die erste eigene gilt: aus `base`, was von der stehenden abweicht
+    pub start: Value,
 }
 /// Körperteile auf der Zeitachse und die Schlüssel, die zu ihnen gehören
 const PARTS: &[(&str, &[&str])] = &[
@@ -23,7 +25,27 @@ const PARTS: &[(&str, &[&str])] = &[
 
 pub fn read(p: &Project, file: &str, beast: bool) -> Vec<Clip> {
     let own = p.list(file).into_iter().filter(|i| !i.key.is_empty());
-    own.map(|i| Clip { beast, v: p.values(i.id).cloned().unwrap_or_default(), name: i.key, thing: i.id }).collect()
+    let clip = |i: Info| Clip {
+        beast,
+        v: p.values(i.id).cloned().unwrap_or_default(),
+        name: i.key,
+        thing: i.id,
+        start: Value::Null,
+    };
+    let mut all: Vec<_> = own.map(clip).collect();
+    for i in 0..all.len() {
+        all[i].start = start(&all, all[i].v["base"].as_str(), 0);
+    }
+    all
+}
+/// Erste Haltung von `name`, mit der Haltung, auf der sie selbst beruht
+fn start(all: &[Clip], name: Option<&str>, deep: usize) -> Value {
+    let Some(c) = name.and_then(|n| all.iter().find(|c| c.name == n)).filter(|_| deep < 8) else { return json!({}) };
+    let mut out = start(all, c.v["base"].as_str(), deep + 1);
+    for (k, v) in c.keys().first().and_then(|k| k.as_object()).into_iter().flatten() {
+        out[k] = v.clone();
+    }
+    out
 }
 pub fn time(v: &Value) -> f32 {
     v["t"].as_f64().unwrap_or(0.0) as f32
@@ -58,7 +80,7 @@ impl Clip {
     /// Was vor dem Schlüssel `nr` zuletzt für `key` galt. Jede Haltung nennt nur, was sich ändert
     pub fn before(&self, nr: usize, key: &str) -> Value {
         let own = self.keys().iter().take(nr).rev().map(|k| &k[key]).find(|v| !v.is_null());
-        own.cloned().unwrap_or_else(|| self.neutral(key))
+        own.or(self.start.get(key)).cloned().unwrap_or_else(|| self.neutral(key))
     }
     /// Neuer Schlüssel bei `t`, der die Bewegung lässt, wie sie ist. Rückgabe: Nummer und Werte
     pub fn between(&self, t: f32) -> (usize, Value) {
@@ -119,7 +141,7 @@ mod tests {
             { "t": 1, "hand_r": [1, 0, 0], "ease": "linear", "elbow_r": 40 },
             { "t": 2, "hips": [0, -1, 0] },
         ] });
-        Clip { beast: false, name: "x".into(), thing: ThingId(1), v }
+        Clip { beast: false, name: "x".into(), thing: ThingId(1), v, start: json!({}) }
     }
     #[test]
     fn a_key_in_between_changes_nothing() {
@@ -148,6 +170,8 @@ mod tests {
         p.open("anims/animation_held.toml").unwrap();
         let all = read(&p, "anims/animation_held.toml", false);
         let of = |n: &str| all.iter().find(|c| c.name == n).unwrap();
+        let c = Clip { start: start(&all, Some("guard"), 0), ..clip() };
+        assert_eq!(c.before(0, "hand_l"), of("guard").keys()[0]["hand_l"]);
         assert!(of("guard").keys().len() == 1 && of("strike1").motion() == Some("held/strike1"));
     }
 }
