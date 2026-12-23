@@ -18,6 +18,7 @@ mod part;
 mod pose;
 mod record;
 mod refs;
+mod shade;
 mod single;
 mod skeleton;
 mod source;

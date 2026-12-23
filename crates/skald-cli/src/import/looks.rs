@@ -3,6 +3,7 @@
 use super::{
     convert::Import,
     material::{list, material},
+    shade::Shade,
     slug,
     textures::Set,
     tones::palette,
@@ -32,6 +33,7 @@ pub struct Looks {
     taken: BTreeSet<String>,
     done: HashMap<Option<usize>, Look>,
     sets: Vec<Set>,
+    pub shade: Shade,
 }
 impl Looks {
     /// `name`: Name des Modells. Gibt es nur ein Material, heißt es genauso

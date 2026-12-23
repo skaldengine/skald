@@ -105,7 +105,7 @@ impl Source<'_> {
             let mesh = self.doc.list("meshes").get(mesh).context("a mesh is missing in the file")?;
             for by in copies(self.doc, n, alone, &mut shape.notes)? {
                 for p in mesh["primitives"].as_array().map_or(&[][..], |a| a) {
-                    scene.add(at, &by, mesh, p, &mut shape)?;
+                    scene.add((at, &by), mesh, p, &mut self.looks.shade, &mut shape)?;
                     ensure!(
                         shape.mesh.indices.len() < 3 * MOST && shape.mesh.vertices.len() < 3 * MOST,
                         "'{}' brings the model above {MOST} triangles. Import with --split and place the copies with \

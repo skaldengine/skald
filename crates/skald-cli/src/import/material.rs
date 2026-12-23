@@ -135,7 +135,8 @@ fn picks(src: &Value, glows: bool, name: &str, i: &mut Import) -> [Option<Pick>;
     let mut tex = [None; 5];
     for (k, t) in textures(src).into_iter().enumerate().filter(|(k, t)| !t.is_null() && (*k != 4 || glows)) {
         tex[k] = pick(t, &way);
-        if tex[k].is_none() {
+        // Verdeckung rettet `shade.rs`
+        if tex[k].is_none() && k != 3 {
             i.notes.insert(format!("Material '{name}': {} uses different UVs and is left out", ROLES[k]));
         }
     }

@@ -137,8 +137,9 @@ The names are those of glTF. Values from FBX and OBJ files take the same way.
 | `KHR_materials_sheen` | `cloth` |
 | `KHR_materials_emissive_strength`, `pbrSpecularGlossiness` | Counted in |
 | `KHR_materials_unlit` | Matt, and lit like everything else |
-| `KHR_texture_transform` | Counted in. If the pictures of a material repeat at different rates, the finer one is drawn into the coarser one |
-| A picture on other UVs than the colour | Left out |
+| `KHR_texture_transform` | Counted in. If the pictures of a material repeat at different rates, the finer one is drawn into the coarser one. Turned and mirrored normal maps keep their direction |
+| Occlusion on UVs of its own, as from a light map | Kept at the corners of the mesh: the large shadows stay, the fine ones go. More corners keep more |
+| Any other picture on other UVs than the colour | Left out |
 | Iridescence, anisotropy and other extensions | Ignored |
 
 Cut-out parts that are not metal count as leaves: light shines through them, and a model without a skeleton sways in the wind. For a paper sign or a lace curtain turn that off with `--calm`.

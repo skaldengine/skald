@@ -4,7 +4,8 @@ use super::{
     fields::Fields,
     morphs::{self, Part},
     pose::{Pose, Skins},
-    refs::lead,
+    refs::{lead, pick, textures, twist},
+    shade::Shade,
     tangents::tangents,
     tones::paint,
 };
@@ -39,7 +40,14 @@ pub struct Shape {
 
 impl Scene<'_> {
     /// `at`: Knoten, `by`: Lage des Abzugs an ihm, `p`: ein Eintrag aus `primitives`
-    pub fn add(&self, at: usize, by: &Mat4, mesh: &Value, p: &Value, out: &mut Shape) -> Result<()> {
+    pub fn add(
+        &self,
+        (at, by): (usize, &Mat4),
+        mesh: &Value,
+        p: &Value,
+        shade: &mut Shade,
+        out: &mut Shape,
+    ) -> Result<()> {
         let f = Fields::open(self.doc, p)?;
         let Some(mut idx) = f.triangles(&mut out.notes)? else { return Ok(()) };
         let Pose { place, mut skin } = self.pose(at, by, &f)?;
@@ -47,10 +55,17 @@ impl Scene<'_> {
         if mirror {
             idx.chunks_exact_mut(3).for_each(|t| t.swap(1, 2));
         }
-        let paint = paint(&f, &idx, self.masks, &mut out.notes)?;
+        let mut paint = paint(&f, &idx, self.masks, &mut out.notes)?;
         let mat = index(&p["material"]);
-        let way = lead(mat.and_then(|k| self.doc.list("materials").get(k)).unwrap_or(&Value::Null));
-        let mut c = corners(&f, &place, mirror, &way, &paint.color)?;
+        let src = mat.and_then(|k| self.doc.list("materials").get(k)).unwrap_or(&Value::Null);
+        let way = lead(src);
+        if !self.masks {
+            shade.paint((self.doc, src, &way), &f, &idx, &mut paint.color, &mut out.notes)?;
+        } else if !textures(src)[3].is_null() && pick(textures(src)[3], &way).is_none() {
+            out.notes.insert("With --masks an occlusion picture on UVs of its own is left out".into());
+        }
+        let bumps = pick(textures(src)[1], &way).and_then(|p| twist(&p.by?));
+        let mut c = corners(&f, &place, mirror, (&way, bumps), &paint.color)?;
         ensure!(
             c.v.iter().all(|v| v.pos.iter().chain(&v.uv).all(|x| x.is_finite())),
             "the mesh contains invalid numbers (NaN)"
