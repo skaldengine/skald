@@ -27,7 +27,10 @@ local function finish(t)
         save.hold(false)
     end
     for _, e in t.cast do
-        if e.alive then e:look(nil) end
+        if e.alive then
+            e:look(nil)
+            voice.feel(e, {})
+        end
     end
     t.over = true
     emit("talk_end", { talk = t.file })
@@ -194,7 +197,7 @@ on_tick(function(_, real)
     end
     D.skip = math.min(hold / 0.45, 1)
     if not choices.open() and any(o.next) then D.now.next = true end
-    if not choices.open() then input:consume() end
+    if not choices.open() then input:seize() end
 end, -60)
 
 return D

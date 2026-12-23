@@ -1,4 +1,4 @@
--- Die Klamm, abseits des Wegs: an der Wand klettern, im Kessel schwimmen. Wo, steht in werte/klettern.toml.
+-- Die Klamm, abseits des Wegs: im Kessel schwimmen, an freigegebenem Fels klettern. Wo, steht in werte/klettern.toml.
 -- Nur in diesen Feldern ist skald/traverse eingeschaltet, sonst gehört der Held allein held/ und dem Streifen.
 local P = require("klamm/stand")
 local A, K = require("anzeige"), require("kamera")
@@ -14,7 +14,7 @@ function M.start()
     k = traverse.new(P.h.e, {})
     P.h.e:traverse(false)
     ort, frei, tief = nil, false, 0
-    for _, f in W.fels do
+    for _, f in W.fels or {} do
         local von = vek(f.von)
         local t = world:ray(von, vek(f.nach) - von, dist(von, vek(f.nach)))
         if t and t.entity then t.entity.climb = true end
@@ -44,7 +44,7 @@ end
 
 -- Am Ufer: Springen zur offenen Seite löst ihn vom Weg
 local function hinein(h)
-    if frei or not input:pressed("jump") then return end
+    if frei or not input:pressed("jump") or P.rudel.kampf then return end
     local s = P.s
     local r = s:richtung(s.s)
     local quer = v3(-r.z, 0, r.x) * (if ort.offen == "links" then -1 else 1)
@@ -126,11 +126,11 @@ function M.ueber_wasser()
 end
 
 function M.hinweise()
-    if not ort or haengt() or P.liest then return end
+    if not ort or haengt() or P.h.gesperrt then return end
     for _, q in ort.hinweis or {} do
         if dist(P.h.e.pos, vek(q.ort)) < q.nah and time.now - (q.war or -99) > 25 then
             q.war = time.now
-            A.hinweis(q.taste, q.text, 3.5)
+            A.hinweis(q.taste, tr(q.text), 3.5)
         end
     end
 end

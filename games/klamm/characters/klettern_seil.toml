@@ -1,5 +1,0 @@
-# Ein Seil: die Kette von Knochen aus `body`, bewegt wird sie von der Engine (`rope` am Ding)
-model = "klettern_seil"
-body = "spine"
-radius = 0.02
-height = 0.1

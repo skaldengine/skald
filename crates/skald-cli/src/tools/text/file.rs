@@ -31,9 +31,9 @@ fn unquote(t: &str) -> String {
 }
 /// Schlüssel einer Zeile `name = …` oder `"a.b" = …`
 fn key(l: &str) -> Option<String> {
-    if l.starts_with('"') {
-        let end = l[1..].find('"')? + 1;
-        return l[end + 1..].trim_start().starts_with('=').then(|| l[1..end].to_string());
+    if let Some(r) = l.strip_prefix('"') {
+        let (k, rest) = r.split_once('"')?;
+        return rest.trim_start().starts_with('=').then(|| k.to_string());
     }
     let (k, _) = l.split_once('=')?;
     let k = k.trim();

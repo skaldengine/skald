@@ -108,7 +108,7 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     );
     // Zustand aus moves/ und die Aufnahme, die gerade läuft
     info(f, "state", |e| report(e).map(|r| r.state));
-    info(f, "motion", |e| report(e).map(|r| r.take));
+    info(f, "motion", |e| report(e).map(|r| r.take).filter(|t| !t.is_empty()));
 }
 pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
     m.add_method("enter", |lua, t, n: String| steer(lua, t, &format!("state '{n}'"), |b| b.enter(&n)));

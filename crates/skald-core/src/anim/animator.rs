@@ -210,7 +210,8 @@ impl Animator {
     /// Pose berechnen. `ground(x, z)` liefert Höhe und Normale des Bodens, `probe` auch feste Körper darauf.
     pub fn solve(&mut self, i: &Input, dt: f32, ground: &dyn Fn(f32, f32) -> (f32, Vec3), probe: Option<Probe>) {
         self.falls.clear();
-        if self.motion.is_some() {
+        // Im Sattel führt das Tier den Leib, nicht die Aufnahme
+        if self.motion.is_some() && self.saddle.is_none() {
             return self.solve_bones(i, dt, ground, probe);
         }
         let rig = self.rig.clone();

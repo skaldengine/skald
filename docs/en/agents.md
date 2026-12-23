@@ -1,6 +1,6 @@
 # Working with an agent
 
-Skald has no graphical editor. Everything a coding agent needs is in text files and in a program that answers with text and pictures. This page describes the loop: change a file, see what it did, decide.
+Everything a coding agent needs is in text files and in a program that answers with text and pictures. This page describes the loop: change a file, see what it did, decide.
 
 [`AGENTS.md`](../../AGENTS.md) in the repository is the short version for the agent itself.
 
@@ -25,12 +25,23 @@ $ skald change
 | Field | |
 |---|---|
 | `images` | First a sheet with before, after and difference, then the new picture at full size |
-| `changed_percent`, `area` | How much of the picture changed, and where |
+| `changed_percent`, `difference` | How much of the picture changed visibly, how strongly, where and probably why. See [Comparing pictures as the eye does](seeing.md#comparing-pictures-as-the-eye-does). |
 | `errors` | File, line and reason. The last working state keeps running. |
 | `gpu_ms`, `vram_mb` | Before and after |
 | `warnings` | For example that the change is expensive, or that nothing visible changed because the view points elsewhere |
 
 After a change to a scene or a script, the engine rebuilds the world and replays the recorded inputs up to the same moment. The before and after pictures therefore show the same situation. If the replay would take longer than five seconds, the scene starts again from the beginning.
+
+## Before you look
+
+A picture costs about 1500 tokens. Often an answer in words is enough and more exact:
+
+```sh
+skald describe                 # what is visible, how bright, what hides it, where one can walk
+skald inspect                  # what is wrong: floating, stuck, holes, flicker, coarse textures, …
+```
+
+Run `inspect` after building something and once more before finishing. [Seeing, measured](seeing.md) explains both, and `place`, which finds a spot for a thing from relations such as "beside the altar".
 
 ## Finding the right value
 
@@ -53,6 +64,8 @@ A single picture does not show a movement. `strip` photographs several moments a
 ```sh
 skald strip 0.1,0.2,0.3,0.4 --code "world:find('held'):play('hieb1')" --at held --side right
 ```
+
+`skald strip --auto --at held --code "…"` picks the moments itself and draws a time line, and `--versus` puts a second movement below the first. See [Judging a movement](seeing.md#judging-a-movement).
 
 `--at` follows neither the character nor the camera: the view is fixed at the start. Use `--dist 1.5` if something leaves the picture.
 
@@ -81,6 +94,8 @@ For longer sequences, write a [bot](testing.md#bots). It can check the result an
 | Question | Command |
 |---|---|
 | Is something broken? | `skald state` |
+| What is in the picture, what is around? | `skald describe` |
+| Is anything in the scene wrong? | `skald inspect` |
 | Where is everything? | `skald query`, `skald query boss` |
 | What does this script see? | `skald eval "return store.gewonnen"` |
 | What costs time? | `skald perf` |
@@ -118,9 +133,12 @@ Start it inside the project, or use an executable that lies inside the project, 
 | Tool | |
 |---|---|
 | `look`, `change`, `variants`, `strip` | Answer with text and a picture |
+| `describe`, `inspect`, `place` | Answer with text, with a picture only if `picture` is true |
 | `state`, `query`, `eval`, `set`, `perf` | Read and change |
 | `press`, `step`, `rewind`, `restart`, `pause`, `resume`, `bot`, `replay`, `quit` | Play and control time |
-| `check`, `test`, `docs` | Work without the dev mode and without a graphics card |
+| `check`, `test`, `docs`, `recipe` | Work without the dev mode and without a graphics card |
+
+Every answer of a live command says how many `tokens` it has, roughly, and how many more its picture costs.
 
 The arguments are those of the [command line](cli.md#live-commands). Two differ in type: positions are arrays of three numbers, and lists are arrays of texts.
 

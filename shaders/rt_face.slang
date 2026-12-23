@@ -1,10 +1,12 @@
 // Strahlen für Haut und Haar: Schatten der Lampen ohne ihren Glanz, Licht durch dünne Stellen, Umgebung.
 #pragma once
+#include "cloud_shade.slang"
 #include "face_light.slang"
 #include "trace.slang"
 
 /// Ist der Weg versperrt? Durch Haare kommt ein Teil des Lichts
 bool blocked(Frame* f, float3 o, float3 d, float tmax, inout uint s) {
+    if (tmax <= .0005) return false;
     RayQuery<RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH | RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
     RayDesc r;
     r.Origin = o;
@@ -46,16 +48,17 @@ bool choose(Frame* f, float3 p, float3 n, float wrap, float2 u, inout uint s, ou
     e = 0;
     dir = 0;
     tmax = 0;
-    for (uint k = 0; k < f->light_count; k++) {
+    Cell near = cell_at(f, p);
+    for (uint k = 0; k < near.n; k++) {
         float3 d;
         float di;
-        float3 c = lamp(f->lights[k], p, d, di);
+        float3 c = lamp(f, near.at + k, p, d, di);
         c *= share(n, d, wrap);
         float g = lum(c);
         if (g <= 0) continue;
         sum += g;
         if (rnd(s) * sum < g) {
-            id = k;
+            id = f->lamps->entries[near.at + k].light & 0xffff;
             best = g;
             e = c;
         }
@@ -63,11 +66,9 @@ bool choose(Frame* f, float3 p, float3 n, float wrap, float2 u, inout uint s, ou
     if (sum <= 0) return false;
     e *= sum / best;
     Light l = f->lights[id];
-    float z = 1 - 2 * u.x, r = sqrt(max(0, 1 - z * z));
-    dir = l.pos + l.radius * float3(r * cos(2 * PI * u.y), z, r * sin(2 * PI * u.y)) - p;
-    tmax = length(dir);
-    dir /= tmax;
-    tmax -= max(.03, l.radius * 1.2);
+    Ray2Lamp r = to_lamp(l, p, u);
+    dir = r.dir;
+    tmax = (l.flags & LF_BARE) != 0 ? 0 : r.free;
     return true;
 }
 
@@ -86,10 +87,13 @@ FaceRays face_rays(Frame* f, uint2 px, float3 p, float3 n, float4 mt, bool hair,
     basis(f->sun_dir, t, b);
     float r = sqrt(u.x) * f->sun_radius, k = 2 * PI * u.y;
     float3 ds = normalize(f->sun_dir + t * r * cos(k) + b * r * sin(k));
+    // Unter einem berechneten Himmel werfen auch ferne Berge Schatten
+    float far = (f->air->on & AIR_SKY) != 0 ? 7000 : 300;
     if (hair || dot(n, f->sun_dir) > 0)
-        o.sun = blocked(f, hair ? p + ds * lift : at, ds, 300, s) ? 0 : 1;
+        o.sun = blocked(f, hair ? p + ds * lift : at, ds, far, s) ? 0 : 1;
     else if (mt.z > .1)
-        o.sun = behind(f, p, n, ds, 300, s).r * mt.z;
+        o.sun = behind(f, p, n, ds, far, s).r * mt.z;
+    o.sun *= cloud_shade(f, p);
     if (choose(f, p, n, hair ? WRAP_HAIR : WRAP_SKIN, blue2(f, px, 1), s, dir, tmax, e)
         && !blocked(f, hair ? p + dir * lift : at, dir, tmax, s))
         o.lit = e;
@@ -98,7 +102,7 @@ FaceRays face_rays(Frame* f, uint2 px, float3 p, float3 n, float4 mt, bool hair,
     if (gi) {
         float3 d = cosine_dir(n, blue2(f, px, 2));
         Hit h = trace(f, hair ? p + d * lift : at, d, 60, .08);
-        o.diff += limit(shade(f, h, d, s), f, 12);
+        o.diff += limit(shade(f, h, d, s, 0), f, 12);
         o.hit = h.t;
     } else
         o.diff += lerp(f->ambient * .30, f->ambient, n.y * .5 + .5);

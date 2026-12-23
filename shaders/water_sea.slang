@@ -47,8 +47,17 @@ WOut sea_vs(uint vi: SV_VertexID, uint ii: SV_InstanceID) {
     float s = share(l, p), y = l->level, wet = 1, deep = 9;
     float2 flow = 0, slope = 0, side = 0;
     bool main = pc.id == t->main && covers(t, p);
+    float gate = 0;
     if (in_cells(l, p)) {
-        Pond a = pond_at(l, p);
+        // Ein Viereck bleibt ganz auf der Seite eines Tors, auf der seine Mitte liegt
+        float2 at = p;
+        if (size <= 16) {
+            float2 home = tile.xy + (float2(uint2(q % QUADS, q / QUADS)) + .5) / float(QUADS) * size;
+            home = side_of(l, home);
+            for (int i = 1; i < 4 && gate == 0; i++) gate = barred(l, lerp(home, p, i / 3.)) ? 1 : 0;
+            if (gate > 0) at = home;
+        }
+        Pond a = pond_at(l, at);
         y = a.y;
         wet = a.wet > .001 ? 1 : 0;
         if (y < -9000) y = l->level;
@@ -56,7 +65,7 @@ WOut sea_vs(uint vi: SV_VertexID, uint ii: SV_InstanceID) {
         flow = a.flow;
         slope = a.slope;
         if (main) {
-            float2 u = in_window(t, p);
+            float2 u = in_window(t, at);
             float2 v = T2[t->level].SampleLevel(S_LINEAR, u, 0).xy;
             if (abs(v.x - y) < 3) {
                 y = v.x;
@@ -72,7 +81,7 @@ WOut sea_vs(uint vi: SV_VertexID, uint ii: SV_InstanceID) {
     }
     o.world = float3(p.x + side.x, y, p.y + side.y);
     o.flow = float4(flow, 0, 0);
-    o.uv = float4(p, wet, 0);
+    o.uv = float4(p, wet, gate);
     o.half = s;
     o.n = normalize(float3(-slope.x, 1, -slope.y));
     o.world += displace(f, o.world, w->waves * saturate(deep * 1.5)) * wet;
@@ -84,6 +93,12 @@ FOut sea_fs(WOut v) {
     if (v.uv.z < .6 || T2[pc.s->depth].Load(int3(int2(v.pos.xy), 0)).x > v.pos.z) discard;
     Tide* t = pc.s->tide;
     if (t->hulls_n > 0 && in_hull(t, v.world)) discard;
+    // Was über das Tor hinausragt, gehört der anderen Seite
+    Live* l = t->list + pc.id;
+    if (v.uv.w > 0 && in_cells(l, v.world.xz)) {
+        Pond a = pond_at(l, side_of(l, v.world.xz));
+        if (a.wet > .001 && abs(a.y - v.world.y) > .3) discard;
+    }
     FOut o;
     o.flow = v.flow;
     o.n = float4(oct_enc(normalize(v.n)), v.half, pc.id + 1);

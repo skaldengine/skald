@@ -3,12 +3,16 @@
 mod args;
 mod bot;
 mod change;
+pub mod cost;
+mod describe;
 mod eval;
 mod help;
+mod inspect;
 mod look;
 mod matching;
 mod pause;
 mod perf;
+mod place;
 mod press;
 mod query;
 mod quit;
@@ -18,6 +22,7 @@ mod rewind;
 mod save;
 mod set;
 mod settings;
+mod sound;
 mod state;
 mod step;
 mod story;
@@ -37,6 +42,8 @@ use serde_json::{Map, Value, json};
 /// Reihenfolge wie in der Hilfe
 pub const COMMANDS: &[Command] = &[
     look::LOOK,
+    describe::DESCRIBE,
+    inspect::INSPECT,
     change::CHANGE,
     variants::VARIANTS,
     matching::MATCH,
@@ -48,9 +55,11 @@ pub const COMMANDS: &[Command] = &[
     story::STORY,
     save::SAVE,
     perf::PERF,
+    sound::SOUND,
     press::PRESS,
     step::STEP,
     strip::STRIP,
+    place::PLACE,
     rewind::REWIND,
     restart::RESTART,
     pause::PAUSE,
@@ -110,7 +119,7 @@ pub fn run(d: &mut Dev, s: &mut Session, name: &str, a: &Map<String, Value>) -> 
     })?;
     let a = Args(a);
     c.verify(&a)?;
-    (c.run)(d, s, &a)
+    (c.run)(d, s, &a).map(cost::noted)
 }
 /// Antwort der Befehle, die das Spiel weiterbewegen: wo es jetzt steht
 fn moment(s: &Session) -> Result<Value> {

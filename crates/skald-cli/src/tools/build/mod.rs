@@ -4,6 +4,7 @@ mod dist;
 mod items;
 mod patch;
 mod program;
+mod sound;
 mod split;
 
 use super::check;

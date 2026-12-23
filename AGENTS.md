@@ -1,6 +1,6 @@
 # Skald: notes for coding agents
 
-Skald is a game engine without an editor. A game is a folder of text files in `games/<name>/`. The program `skald` runs, photographs, tests and packages it. Program output and documentation (`docs/en/`) are English, source comments are German.
+Skald is a game engine whose games are text files. A game is a folder of text files in `games/<name>/`. The program `skald` runs, photographs, tests and packages it. Program output and documentation (`docs/en/`) are English, source comments are German.
 
 ## Build
 
@@ -16,6 +16,8 @@ cargo test --release --workspace # unit tests, no GPU needed
 
 ```sh
 skald dev --headless &                    # once, keep it running
+skald describe                            # what is visible and around, in words; cheaper than a picture
+skald inspect                             # what is wrong: floating, stuck, holes, flicker, … with a fix
 skald look --at boss --side front         # picture in cache/dev/look.png, view is remembered
 # edit a file in games/<name>/
 skald change                              # waits, then: before/after/difference picture, errors, GPU cost
@@ -27,8 +29,10 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 |---|---|
 | try several values at once | `skald variants env.fog 0.004,0.01,0.02` |
 | try one value without a file | `skald set material.gold.a.rough 0.4` |
+| put something somewhere | `skald place lantern --beside altar:left --facing altar`, then `--apply 1` |
+| find an example of a feature | `skald recipe`, `skald recipe water` |
+| see a movement | `skald strip --auto --code "…" --at held`, or `skald strip 0.1,0.2,0.3 --code "world:find('held'):play('hieb1')" --at held` |
 | edit a scene from the command line | `skald scene list tag:rock`, `skald scene set lamp light.power 12` |
-| see a movement | `skald strip 0.1,0.2,0.3 --code "world:find('held'):play('hieb1')" --at held` |
 | play | `skald press attack --frames 6 --after 40`, `skald press --move "0;1" --frames 60` |
 | go back | `skald rewind 3`, `skald restart` |
 | let time pass | `skald step --seconds 2` |
@@ -38,6 +42,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | translate | `skald text export`, `skald text check` |
 | find what costs time | `skald perf` |
 | bring in a model | `skald --game mygame import chair.glb` |
+| open the editor, or click through it without hands | `skald edit`, `skald edit --script steps.json --shot out.png` |
 | build the finished game | `skald build`, then `skald pack check dist/<title>` |
 | look something up | `skald docs topics`, `skald docs scene-format`, `skald docs fog density` |
 | render a film | `skald film --to 10 -o cache/film.mp4` |
@@ -69,6 +74,7 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 | `crates/skald-core/src/settings/` | Options of the player (`options/*.toml`), key bindings, `settings.toml`. What a quality means is in `skald-render/src/quality/` |
 | `crates/skald-core/src/scene/` | All scene keys and their defaults, one file per topic. `[env]` and `[[water]]` are in `skald-render` |
 | `crates/skald-edit/` | Editing scene and other TOML files without losing comments. `src/lib.rs` explains it |
+| `crates/skald-editor/` | The editor: panels, viewport, inspector. `docs/en/editor.md` explains how to add a panel |
 | `crates/skald-files/` | Reading files, loose or from the packs of a finished game. Never use `std::fs` for something a game reads. |
 | `crates/skald-cli/src/commands/` | All live commands, one file each, listed in `mod.rs` |
 | `crates/skald-cli/template/`, `src/new/`, `src/import/` | `skald new` and `skald import` |
@@ -96,4 +102,5 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 - A bot's button counts when it goes down. Holding `attack = true` strikes once.
 - Characters walk on colliders, not on models: a thing without `collider` is air, and a box larger than its model makes them float.
 - Models that only a script creates must be listed under `preload` in `game.toml`.
+- The modules in `crates/skald-core/lua/` are part of the program. With `SKALD_LUA=crates/skald-core/lua` in the environment the dev mode reads them from there and reloads them while running.
 - German names you will meet: `weich`, `rein`, `raus`, `halt` (easing), `an`, `aus`, `frei` (combat markers), `held` (hero), `staub`, `glut`, `brocken`, `funke` (particles). Glossary in `docs/en/getting-started.md`.

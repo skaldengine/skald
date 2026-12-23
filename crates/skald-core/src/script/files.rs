@@ -71,7 +71,8 @@ fn require(lua: &Lua, n: String, loaded: &Table, game: &Path, seen: &Read) -> R<
         return Ok(have);
     }
     let v: Value = if let Some((_, s)) = STD.iter().find(|(k, _)| *k == n) {
-        code::chunk(lua, &format!("{n}.luau"), s).eval()?
+        let own = fresh(&n, seen);
+        code::chunk(lua, &format!("{n}.luau"), own.as_deref().unwrap_or(s)).eval()?
     } else {
         let p = game.join(code::module(&n));
         let Ok(s) = code::read(&p) else {
@@ -87,6 +88,13 @@ fn require(lua: &Lua, n: String, loaded: &Table, game: &Path, seen: &Read) -> R<
     let v = if v.is_nil() { Value::Boolean(true) } else { v };
     loaded.set(n, &v)?;
     Ok(v)
+}
+/// Für die Arbeit an den Bausteinen selbst: SKALD_LUA nennt den Ordner, aus dem sie statt aus dem Programm kommen
+fn fresh(n: &str, seen: &Read) -> Option<String> {
+    let p = Path::new(&std::env::var_os("SKALD_LUA")?).join(format!("{}.luau", n.strip_prefix("skald/")?));
+    let s = std::fs::read_to_string(&p).ok()?;
+    seen.borrow_mut().push(p);
+    Some(s)
 }
 /// Tabellen aus toml-Dateien des Spiels, z. B. Dialoge
 fn data(lua: &Lua, n: &str, game: &Path, seen: &Read) -> R<Value> {

@@ -40,6 +40,7 @@ def haare(
     schwung=0.25,
     buendel=0.55,
     wind=1.0,
+    frei=0.0008,
 ):
     """`strich`, `laenge`, `dichte`, `art` (v der Farbtafel) gelten je Ecke von `teil`. `hebung`: 0 liegt an, 1 steht"""
     rng = np.random.default_rng(seed)
@@ -77,6 +78,8 @@ def haare(
             + ziel * (buendel * k**1.4)
             + Q * (L * schwung * 0.22 * zufall[:, 2] * k * k)[:, None]
             - V(0, 1, 0) * (L * 0.10 * k * k)[:, None]
+            # Über der Haut bleiben: ihre gröberen Stufen heben sich um bis zu einen Millimeter
+            + N * (frei * min(1.0, k * 3))
         )
     X[0] = P - N * 0.0012
     R = einheit(X[3] - X[0])

@@ -22,6 +22,8 @@ mod commands;
 #[cfg(feature = "dev")]
 mod dev;
 #[cfg(feature = "dev")]
+mod editor;
+#[cfg(feature = "dev")]
 mod film;
 #[cfg(feature = "dev")]
 mod import;
@@ -31,6 +33,8 @@ mod mcp;
 mod names;
 #[cfg(feature = "dev")]
 mod new;
+#[cfg(feature = "dev")]
+mod see;
 #[cfg(feature = "dev")]
 mod skin;
 #[cfg(feature = "dev")]

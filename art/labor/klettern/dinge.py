@@ -190,5 +190,3 @@ if __name__ == "__main__":
     balken()
     mauer()
     leiter()
-    # Für den Aufstieg in der Klamm
-    leiter(hoch=6.5, ziel=ROOT + "/games/klamm/models/klettern_leiter")

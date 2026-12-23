@@ -2,9 +2,11 @@
 mod body;
 mod build;
 mod character;
+mod edit;
 mod entity;
 mod event;
 mod instances;
+mod kind;
 mod lights;
 mod mood;
 mod place;
@@ -20,8 +22,9 @@ mod wet;
 mod zone;
 
 pub use character::{Attack, Char, CharDesc, Look, Mount, WeaponDesc};
+pub use edit::{Follow, Followed};
 pub use entity::{Attach, AttachTo, Body, Entity};
-pub use event::{AudioCmd, Event};
+pub use event::{AudioCmd, Event, Ring, Tune};
 pub use mood::{Moods, merge};
 pub use seam::{Goto, Moved, Seam};
 pub use sight::Sight;
@@ -29,8 +32,10 @@ pub use stance::Stance;
 pub use zone::Zone;
 
 use crate::{
+    acoustics::Acoustics,
     assets::{Height, Speech},
     basin::Pools,
+    audio::{Tape, book::Book},
     fx::{Fx, FxDesc},
     input::{Bits, Input},
     phys::{Ground, Phys},
@@ -40,8 +45,8 @@ use crate::{
     ui::Ui,
     weather::Weather,
 };
-use character::Kind;
 use glam::Vec3;
+use kind::Kind;
 use skald_render::{Camera, Stamp, WaterSet};
 use std::{
     collections::{BTreeSet, HashMap},
@@ -68,11 +73,18 @@ pub struct World {
     pub fx: Fx,
     pub ui: Ui,
     pub audio: Vec<AudioCmd>,
+    /// Raum um den Hörer, nur mit `[sound] space = true`
+    pub acoustics: Option<Box<Acoustics>>,
+    pub book: Arc<Book>,
+    /// Der letzte Ton, wenn ein Test zuhört
+    pub tape: Option<Box<Tape>>,
     pub stamps: Vec<Stamp>,
     pub water: Arc<WaterSet>,
     /// Gezeiten, Dünung und gerechnete Becken dazu
     pub pools: Pools,
     pub zones: Vec<Zone>,
+    /// Bewuchs: erste Nummer und die nach der letzten, je `[[scatter]]`
+    pub grown: Vec<(u32, u32)>,
     flood: Option<zone::Flood>,
     /// Wo die Kamera war, als zuletzt nach den Zonen gesehen wurde
     eye: glam::Vec3,
@@ -85,6 +97,7 @@ pub struct World {
     pub last_down: Bits,
     /// Einstellungen des Spielers und was Skripte vom Fenster wollen
     pub desk: Desk,
+    heard: Option<speech::Heard>,
     pub story: Arc<crate::story::Story>,
     pub texts: Arc<crate::texts::Texts>,
     /// Anfang der Dinge, um Änderungen in den Spielstand zu schreiben
@@ -115,6 +128,8 @@ pub struct World {
     pub speech: Speech,
     models: HashMap<String, Arc<skald_asset::MeshInfo>>,
     materials: BTreeSet<String>,
+    /// Bilder für Lampen, die es gibt
+    pub pictures: BTreeSet<String>,
     chars: HashMap<String, Kind>,
     next: u32,
 }
@@ -140,6 +155,9 @@ impl World {
     /// Uhr für alles, was über einen nahtlosen Szenenwechsel hinweg gleichmäßig weiterläuft
     pub fn clock(&self) -> f32 {
         self.time + self.lead
+    }
+    pub fn materials_of(&self, model: &str) -> &[String] {
+        self.models.get(model).map_or(&[], |m| &m.materials)
     }
     pub fn new_id(&mut self) -> u32 {
         self.next += 1;

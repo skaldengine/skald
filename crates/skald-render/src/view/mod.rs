@@ -3,6 +3,8 @@ mod air;
 mod camera;
 mod curve;
 mod develop;
+#[cfg(feature = "editor")]
+mod edit;
 mod env;
 mod instance;
 
@@ -10,10 +12,12 @@ pub use air::*;
 pub use camera::Camera;
 pub use curve::{CURVE, curve};
 pub use develop::{Glare, Grade, Lens, Meter, Probe, Regions, Tone};
+#[cfg(feature = "editor")]
+pub use edit::*;
 pub use env::Env;
 pub use instance::*;
 
-use crate::{LightGpu, MistGpu, Particle, RibbonVert, Sheet, Stamp, Tide, Tread, UiFrame, UiItem, WaterSet};
+use crate::{Lamp, MistGpu, Particle, RibbonVert, Sheet, Stamp, Tide, Tread, UiFrame, UiItem, WaterSet};
 use std::sync::Arc;
 
 /// Alles, was ein Bild braucht. Das Spiel füllt es jeden Frame neu.
@@ -25,7 +29,7 @@ pub struct View {
     pub time: f32,
     pub dt: f32,
     pub instances: Vec<Instance>,
-    pub lights: Vec<LightGpu>,
+    pub lights: Vec<Lamp>,
     pub particles: Vec<Particle>,
     pub ribbons: Vec<RibbonVert>,
     pub stamps: Vec<Stamp>,
@@ -47,6 +51,8 @@ pub struct View {
     /// Harter Schnitt: Zeitverlauf verwerfen
     pub cut: bool,
     pub debug: u32,
+    #[cfg(feature = "editor")]
+    pub edit: Option<EditView>,
     /// Diese Figur mit dem Hintergrund vergleichen. Das Ergebnis steht in `Renderer::contrast`
     pub probe: Option<Probe>,
     /// Hintergrund eines Menüs: 0 = scharf, 1 = Mattglas

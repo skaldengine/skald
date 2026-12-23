@@ -45,7 +45,7 @@ impl Thing {
             glow: e.glow,
             dissolve: e.dissolve,
             tint: e.tint,
-            light: e.light.map(|l| l.power),
+            light: e.light.as_ref().map(|l| l.strength()),
             fire: e.fire.map(|f| f.power),
             solid: e.body.as_ref().map(|b| b.on),
         }
@@ -101,7 +101,7 @@ pub fn put_on(e: &mut Entity, m: &Map<String, Value>) {
     e.glow = num("glow").unwrap_or(e.glow);
     e.dissolve = num("dissolve").unwrap_or(e.dissolve);
     if let Some(p) = num("light") {
-        e.light.get_or_insert_with(Default::default).power = p;
+        e.light.get_or_insert_with(Default::default).power = Some(p);
     }
     if let Some(p) = num("fire") {
         e.fire.get_or_insert_with(Default::default).power = p;

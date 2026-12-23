@@ -79,6 +79,8 @@ Below refraction(Frame* f, Spot s, float3 n, float waves) {
     b.deep = max(s.p.y - rp.y, 0);
     b.c = T2[pc.s->hdr_in].SampleLevel(S_LINEAR, ru, 0).rgb;
     float bvz = rz > 0 ? f->near / rz : f->fog_far;
+    // Hinter einem Vorhang aus Wasser steht wieder Luft: Nur der Nebel davor kommt später noch einmal dazu
+    if (s.steep > .5) bvz = min(bvz, f->near / s.z);
     float4 fb = T3[pc.s->fog].SampleLevel(S_LINEAR, float3(ru, pow(saturate(bvz / f->fog_far), 1 / 2.2)), 0);
     b.c = max(b.c - fb.rgb, 0) / max(fb.a, .05);
     if (rz > 0 && b.deep > .02 && s.steep < .4)
@@ -108,6 +110,9 @@ float3 mirror(Frame* f, Spot s, float3 o, float3 n, float waves, bool back, inou
     float3 q = reflect(s.d, normalize(n + (bl.y - .5) * float3(a, 0, 0) + (bl.x - .5) * float3(0, 0, a)));
     if (!back && q.y < .01 && s.steep < .4) q = normalize(float3(q.x, .01 + abs(q.y) * .2, q.z));
     Hit h = trace(f, o, q, float4(50, 100, 160, 240)[f->water - 1], .004 + a * .2);
+    float3 shine;
+    Light lamp;
+    if (f->lamps->shown_n > 0 && lamp_seen(f, o, q, h.t, shine, lamp)) return limit(shine, f, 40);
     float3 c = h.sky ? sky_full(f, q, false) : limit(shade(f, h, q, r), f, 40);
     if (!h.sky) {
         float k = 1 - exp(-max(h.t - 8, 0) * f->fog_density * .5);

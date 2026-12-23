@@ -18,9 +18,10 @@ function C.row(e, i, pick)
         w = "grow",
         fill = { 0, 0, 0, 0 },
         color = if e.old then { 0.7, 0.7, 0.68, 0.75 } else PALE,
-        focus = { fill = { 0.95, 0.76, 0.42, 0.13 }, color = { 1, 0.94, 0.80, 1 } },
+        fade = true,
+        focus = { fill = { 0.95, 0.72, 0.36, 0.30 }, color = { 1, 0.94, 0.80, 1 } },
         enter = { x = -14, time = 0.28, delay = 0.05 * i },
-        U.icon({ icon = "mark", size = 13, color = if e.old then { 1, 1, 1, 0.25 } else GOLD }),
+        U.icon({ icon = "mark", size = 15, color = if e.old then { 1, 1, 1, 0.25 } else GOLD }),
         U.text(e.text, "choice", { w = "grow", at = "center" }),
         if tag
             then U.text(tr("choice." .. tag, nil, tag), "small", { color = GOLD, at = "center", wrap = false })
@@ -28,14 +29,14 @@ function C.row(e, i, pick)
     })
 end
 function C.box(rows, left)
-    local n = { w = 820, pad = { 16, 10 }, gap = 3, back = nil }
+    local n = { w = 720, pad = { 18, 14 }, gap = 3 }
     for _, r in rows do
         table.insert(n, r)
     end
     if left then
         table.insert(n, 1, U.bar({ w = "grow", h = 3, value = left, color = GOLD, fill = { 1, 1, 1, 0.12 } }))
     end
-    n.fill, n.radius, n.soft = { 0.012, 0.014, 0.018, 0.62 }, 4, 0
+    n.fill, n.radius, n.soft = { 0.012, 0.014, 0.018, 0.66 }, 24, 60
     return U.column(n)
 end
 
@@ -49,7 +50,7 @@ function C.ask(list, secs, talk)
             table.insert(rows, C.row(e, i, function() a.got = i end))
         end
         return C.box(rows, if secs then 1 - a.t / secs else nil)
-    end, { modal = true, back = false, anchor = "bottom", margin = 86, time = 0.18 })
+    end, { modal = true, back = false, anchor = "bottom", margin = 70, time = 0.18 })
     while not a.got and not a.gone do
         a.t += wait_real(0)
         if talk and talk.stopped then break end
