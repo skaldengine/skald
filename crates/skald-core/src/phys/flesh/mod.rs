@@ -1,12 +1,13 @@
 //! Weiche Körper: Kissen, Reifen, Gallert, Blech mit Beulen. Sie bestehen aus kleinen Zellen, die sich verformen,
 //! und stoßen, tragen und rollen wie alles andere.
+mod fill;
 #[cfg(test)]
 mod tests;
 
 use super::{End, Phys, Tag, g, layer::*, pose, v};
 use anyhow::{Context, Result, ensure};
 use glam::{Quat, Vec3};
-use rapier3d::{parry::transformation::VolumeMeshParameters, prelude::*};
+use rapier3d::prelude::*;
 
 /// Neuer weicher Körper
 pub struct FleshDesc<'a> {
@@ -52,13 +53,6 @@ fn share(p: Vec3, [a, b, c, d]: [Vec3; 4]) -> Option<[f32; 4]> {
     let w = (m.determinant().abs() > 1e-12).then(|| m.inverse() * (p - a))?;
     Some([1.0 - w.x - w.y - w.z, w.x, w.y, w.z])
 }
-fn inside(points: &[Vec3], tris: &[[u32; 3]]) -> f32 {
-    let six = |t: &[u32; 3]| {
-        let [a, b, c] = t.map(|k| points[k as usize]);
-        a.dot(b.cross(c))
-    };
-    tris.iter().map(six).sum::<f32>() / 6.0
-}
 
 impl Phys {
     pub fn add_flesh(&mut self, d: &FleshDesc) -> Result<()> {
@@ -66,13 +60,12 @@ impl Phys {
         // Um einen Punkt in der Nähe gerechnet, weit weg vom Ursprung wäre der Rauminhalt ungenau
         let mid = d.points.iter().sum::<Vec3>() / d.points.len() as f32;
         let near: Vec<Vec3> = d.points.iter().map(|p| *p - mid).collect();
-        let full = inside(&near, d.tris);
-        let tris: Vec<[u32; 3]> = d.tris.iter().map(|t| if full < 0.0 { [t[0], t[2], t[1]] } else { *t }).collect();
+        let f = fill::fill(&near, d.tris, d.cell);
+        let f = f.context("the model encloses no space. A solid fabric needs a closed mesh")?;
+        ensure!(f.cells.len() < 20_000, "it would have {} cells, raise 'spacing'", f.cells.len());
+        let tris: Vec<[u32; 3]> = d.tris.iter().map(|t| if f.turned { [t[0], t[2], t[1]] } else { *t }).collect();
         let skin: Vec<_> = near.iter().map(|p| v(*p)).collect();
-        let fill = VolumeMeshParameters { cover_smoothing: 2, ..VolumeMeshParameters::new(d.cell) };
-        let b = SoftBodyBuilder::volumetric_with(&skin, &tris, &fill)
-            .context("the model encloses no space. A solid fabric needs a closed mesh")?;
-        ensure!(b.cells.len() < 20_000, "it would have {} cells, raise 'spacing'", b.cells.len());
+        let b = SoftBodyBuilder::new(f.points.iter().map(|p| v(*p)).collect()).cells(f.cells);
         let corners: Vec<[Vec3; 4]> = b.cells.iter().map(|c| c.map(|k| g(b.positions[k as usize]))).collect();
         let seat = |p: &Vec3| {
             let best = (0..corners.len())
@@ -81,7 +74,7 @@ impl Phys {
             best.map(|(_, k, w)| (b.cells[k], w))
         };
         let seats: Vec<_> = near.iter().map(seat).collect::<Option<_>>().context("its cells are flat")?;
-        let mass = (full.abs() * d.density).max(0.05);
+        let mass = (f.volume * d.density).max(0.05);
         let mut stuff = SoftBodyMaterial { young_modulus: d.firm, poisson_ratio: 0.35, ..Default::default() };
         stuff.elastic_damping_ratio = d.damping;
         stuff.deformation_damping = d.damping;

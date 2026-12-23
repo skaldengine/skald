@@ -111,9 +111,6 @@ impl Cloth {
     pub fn bounds(&self) -> (Vec3, Vec3) {
         self.p.iter().fold((Vec3::MAX, Vec3::MIN), |(l, h), p| (l.min(*p), h.max(*p)))
     }
-    pub fn faces(&self) -> &[[u32; 3]] {
-        &self.tris
-    }
     /// Kanten, die noch halten
     pub fn threads(&self) -> impl Iterator<Item = (Vec3, Vec3)> {
         self.edges.iter().filter(|e| !e.bend).map(|e| (self.p[e.a as usize], self.p[e.b as usize]))

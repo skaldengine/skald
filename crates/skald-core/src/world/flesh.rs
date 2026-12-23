@@ -16,7 +16,8 @@ impl World {
         self.phys.add_flesh(&FleshDesc {
             id,
             points: &c.p,
-            tris: c.faces(),
+            // Wie im Modell: außen ist außen
+            tris: &c.weave.tris,
             // Zellen dürfen gröber sein als die Haut, die auf ihnen sitzt
             cell: d.spacing * c.scale * 1.6,
             density: d.density,
