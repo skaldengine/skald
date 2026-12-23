@@ -65,6 +65,16 @@ impl World {
         }
         self.show_eye(eye);
     }
+    /// Nahtlos aus einer anderen Szene: Wer jemandem folgt, folgt ihm weiter. Sonst gilt, was in dieser Szene steht
+    pub(crate) fn take_eye(&mut self, old: &World, shift: Vec2) {
+        let Some(p) = &self.flat else { return };
+        let mut eye = p.eye.clone();
+        if let Some(o) = old.flat.as_ref().filter(|_| p.desc.canvas.follow.is_some()) {
+            eye = Eye2 { at: o.eye.at + shift, who: None, ..o.eye.clone() };
+            eye.follow.shift(shift);
+        }
+        self.show_eye(eye);
+    }
     /// Kamera übernehmen, hier und in `cam`
     pub fn show_eye(&mut self, eye: Eye2) {
         let Some(p) = &mut self.flat else { return };

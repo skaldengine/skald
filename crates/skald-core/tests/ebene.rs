@@ -91,3 +91,24 @@ fn gravity_reaches_what_is_loose() {
     run(&mut g, &a, 40);
     assert!(high(&mut g, "box").unwrap() > 1.5);
 }
+#[test]
+fn a_seamless_change_keeps_speed_and_view() {
+    let files = [("scenes/s.toml", SCENE), ("scenes/t.toml", SCENE), ("scripts/s.luau", ""), ("scripts/t.luau", "")];
+    let a = game("ebene_naht", &files);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    run(&mut g, &a, 10);
+    g.eval("canvas.zoom = 2; world:find('hero').vel = v3(3, 9, 0)").unwrap();
+    run(&mut g, &a, 5);
+    let now = |g: &Game| {
+        let w = g.world.borrow();
+        let id = w.find("hero").unwrap();
+        (w.get(id).unwrap().pos.truncate(), w.vel2(id).unwrap(), w.flat.as_ref().unwrap().eye.clone())
+    };
+    let old = now(&g);
+    g.eval("world:load('t', { shift = v3(-2, 0, 0), carry = { 'hero' } })").unwrap();
+    run(&mut g, &a, 1);
+    let new = now(&g);
+    assert_eq!(g.world.borrow().scene_name, "t");
+    assert!((new.0.x - old.0.x + 2.0).abs() < 0.11 && (new.1 - old.1).length() < 1.1, "{new:?} after {old:?}");
+    assert!((new.2.at.x - old.2.at.x + 2.0).abs() < 0.11 && new.2.zoom == 2.0, "{new:?} after {old:?}");
+}
