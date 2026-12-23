@@ -53,8 +53,8 @@ pub struct Plants {
     have: BTreeMap<Key, Cell>,
     /// Netze der Arten, erst Gras, dann Pflanzen
     models: [Vec<Models>; 2],
-    /// Bis zu welchem Teil ihrer Sichtweite sie stehen, siehe `cell::limit`
-    limit: [f32; 2],
+    /// Bis zu welchem Teil ihrer Sichtweite sie stehen, je Kamera, siehe `cell::limit`
+    limit: Vec<[f32; 2]>,
     /// Schnee, Anteil des Grases, Zahl der Gefällten beim letzten Bild
     was: (f32, f32, usize),
     /// Zählt, was alle Stücke zugleich ändert
@@ -88,7 +88,7 @@ impl Plants {
             crew,
             have: BTreeMap::new(),
             models: Default::default(),
-            limit: [1.0; 2],
+            limit: vec![],
             was: (0.0, 0.0, 0),
             mark: 0,
             want: vec![],
@@ -101,8 +101,21 @@ impl Plants {
     pub fn count(&self) -> usize {
         self.have.values().map(|c| c.sown.len()).sum()
     }
-    fn select(&mut self, eye: Vec2) {
+    fn select(&mut self, eyes: &[Vec3]) {
         self.want.clear();
+        eyes.iter().for_each(|e| self.look_around(e.xz()));
+        let reach = self.reach;
+        self.want.sort_by(|a, b| {
+            let d = |k: &Key| {
+                let near = eyes.iter().map(|e| k.distance(e.xz())).fold(f32::MAX, f32::min);
+                near / reach[k.ring as usize]
+            };
+            d(a).total_cmp(&d(b)).then(a.cmp(b))
+        });
+        // Was zwei Kameras vermissen, steht jetzt nebeneinander
+        self.want.dedup();
+    }
+    fn look_around(&mut self, eye: Vec2) {
         for (ring, far) in self.reach.iter().enumerate().filter(|r| *r.1 > 0.0) {
             let edge = RINGS[ring].0;
             let (a, b) = (((eye - *far) / edge).floor().as_ivec2(), ((eye + *far) / edge).floor().as_ivec2());
@@ -119,16 +132,11 @@ impl Plants {
                 }
             }
         }
-        let reach = self.reach;
-        self.want.sort_by(|a, b| {
-            let d = |k: &Key| k.distance(eye) / reach[k.ring as usize];
-            d(a).total_cmp(&d(b)).then(a.cmp(b))
-        });
     }
-    /// Warten, bis alles um diese Stelle da ist
-    pub fn arrive(&mut self, eye: Vec3, limit: Duration) -> bool {
+    /// Warten, bis alles um diese Stellen da ist
+    pub fn arrive(&mut self, eyes: &[Vec3], limit: Duration) -> bool {
         let t = Instant::now();
-        self.select(eye.xz());
+        self.select(eyes);
         self.crew.wish(self.want.iter().copied());
         let mut open: HashSet<Key> = self.want.iter().copied().collect();
         while !open.is_empty() {
@@ -141,20 +149,26 @@ impl Plants {
         self.want.clear();
         true
     }
-    pub fn frame(&mut self, c: &Camera, s: &Shown, mesh: &HashMap<String, u32>, out: &mut Vec<Instance>) {
+    /// Einmal je Bild, danach [`Self::show`] für jede Kamera
+    pub fn begin(&mut self, eyes: &[Vec3], s: &Shown, mesh: &HashMap<String, u32>) {
         self.n += 1;
-        let (n, eye) = (self.n, c.pos);
+        let n = self.n;
         while let Some((k, v)) = self.crew.take(Duration::ZERO) {
             self.have.insert(k, Cell::new(k, v, n));
         }
         if n % 8 == 1 {
-            self.select(eye.xz());
+            self.select(eyes);
             self.crew.wish(self.want.iter().copied());
             self.have.retain(|_, c| c.seen + 240 > n);
             self.have.values_mut().for_each(|c| c.rest(n));
         }
-        self.look(eye, s, mesh);
+        self.look(eyes, s, mesh);
+    }
+    /// Die Pflanzen für Kamera `nr`
+    pub fn show(&mut self, nr: usize, c: &Camera, s: &Shown, out: &mut Vec<Instance>) {
+        let (n, eye) = (self.n, c.pos);
         let Self { have, flora, models, limit, reach, mark, .. } = self;
+        let limit = limit[nr];
         for (k, cell) in have {
             let part = (k.ring > 0) as usize;
             let far = reach[k.ring as usize] * limit[part];
@@ -162,12 +176,12 @@ impl Plants {
                 continue;
             }
             let stand = Stand { flora, models: &models[part], grass: part == 0, limit: limit[part], eye, s };
-            let list = cell.show(eye, (*mark, limit[part]), far * 0.012, n, |all, out| stand.put(all, out));
+            let list = cell.show((nr, eye), (*mark, limit[part]), far * 0.012, n, |all, out| stand.put(all, out));
             out.extend_from_slice(list);
         }
     }
     /// Was für alle Stücke gilt. Ändert es sich, werden alle neu hingestellt
-    fn look(&mut self, eye: Vec3, s: &Shown, mesh: &HashMap<String, u32>) {
+    fn look(&mut self, eyes: &[Vec3], s: &Shown, mesh: &HashMap<String, u32>) {
         let find = |m: &String| mesh.get(m).map(|i| (*i, (s.cards)(m)));
         let of = |m: &Vec<String>| m.iter().map(find).collect::<Vec<_>>();
         let models = [
@@ -177,13 +191,19 @@ impl Plants {
         let (snow, amount, cut) = self.was;
         let mut new = models != self.models || cut != s.cut.len();
         new |= (snow - s.snow).abs() > 0.01 || (amount - s.amount).abs() > 0.001;
-        if new || self.n % 8 == 1 {
+        let fresh = self.limit.len() != eyes.len();
+        self.limit.resize(eyes.len(), [1.0; 2]);
+        if new || fresh || self.n % 8 == 1 {
+            // Jedes Bild eines geteilten Bildschirms ist kleiner und kommt mit weniger aus
+            let most = MOST.map(|m| (m as f32 / (eyes.len() as f32).sqrt()) as usize);
             let cells = |grass: bool| self.have.iter().filter(move |c| (c.0.ring == 0) == grass).map(|c| c.1);
-            let want =
-                [limit(cells(true), eye, MOST[0], |d| thin(d) * s.amount), limit(cells(false), eye, MOST[1], |_| 1.0)];
-            let far = |a: f32, b: f32| (a - b).abs() > 0.02 * b;
-            if far(want[0], self.limit[0]) || far(want[1], self.limit[1]) {
-                self.limit = want;
+            for (now, eye) in self.limit.iter_mut().zip(eyes) {
+                let grass = limit(cells(true), *eye, most[0], |d| thin(d) * s.amount);
+                let want = [grass, limit(cells(false), *eye, most[1], |_| 1.0)];
+                let far = |a: f32, b: f32| (a - b).abs() > 0.02 * b;
+                if far(want[0], now[0]) || far(want[1], now[1]) {
+                    *now = want;
+                }
             }
         }
         if new {
