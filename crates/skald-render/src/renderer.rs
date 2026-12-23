@@ -219,7 +219,7 @@ impl Renderer {
 /// Candela je Quadratmeter zu einem Wert der Kurve PQ
 fn from_pq(v: f32) -> f32 {
     let p = v.clamp(0.0, 1.0).powf(1.0 / 78.84375);
-    10000.0 * ((p - 0.8359375).max(0.0) / (18.8515625 - 18.6875 * p)).powf(1.0 / 0.1593017578125)
+    10000.0 * ((p - 0.835_937_5).max(0.0) / (18.851_563 - 18.6875 * p)).powf(1.0 / 0.159_301_76)
 }
 
 /// Zufallswürfel für `vnoise` in noise.slang, das ihn als Bild 0 erwartet

@@ -11,6 +11,11 @@ use crate::{
 };
 use mlua::{IntoLua, Lua, LuaSerdeExt, Table, UserData, UserDataFields, UserDataMethods, Value};
 
+/// Mehrere Felder einer Tabelle
+macro_rules! set {
+    ($t:ident, $($k:literal => $v:expr),+ $(,)?) => { $($t.set($k, $v)?;)+ };
+}
+
 pub(super) fn register(lua: &Lua) -> R<()> {
     lua.globals().set("settings", SettingsU)
 }
@@ -28,9 +33,9 @@ impl UserData for SettingsU {
         m.add_method("stats", |lua, _, ()| {
             let (s, card, busy) = with(lua, |w| (w.desk.stats, w.desk.machine.card.clone(), w.desk.detect))?;
             let t = lua.create_table()?;
-            (t.set("gpu_ms", s.gpu_ms)?, t.set("fps", s.fps)?, t.set("card", card)?, t.set("measuring", busy)?);
-            (t.set("memory", s.memory[0])?, t.set("memory_total", s.memory[1])?);
-            (t.set("render", s.render.to_vec())?, t.set("output", s.output.to_vec())?);
+            set!(t, "gpu_ms" => s.gpu_ms, "fps" => s.fps, "card" => card, "measuring" => busy);
+            set!(t, "memory" => s.memory[0], "memory_total" => s.memory[1]);
+            set!(t, "render" => s.render.to_vec(), "output" => s.output.to_vec());
             Ok(t)
         });
     }
@@ -90,7 +95,7 @@ fn lists<M: UserDataMethods<SettingsU>>(m: &mut M) {
         l.into_iter()
             .map(|(name, label)| {
                 let t = lua.create_table()?;
-                (t.set("name", name)?, t.set("label", label)?);
+                set!(t, "name" => name, "label" => label);
                 Ok(t)
             })
             .collect::<R<Vec<_>>>()
@@ -110,11 +115,11 @@ fn option(lua: &Lua, d: &Desk, o: &Opt) -> R<Table> {
     let (t, s) = (lua.create_table()?, &d.settings);
     let l = s.language();
     let v = s.get(&o.key);
-    (t.set("key", &o.key[..])?, t.set("group", o.section())?, t.set("kind", o.kind())?);
-    (t.set("label", o.label.get(l))?, t.set("help", o.help.get(l))?, t.set("unit", &o.unit[..])?);
-    (t.set("default", lua_val(lua, s.default(&o.key))?)?, t.set("value", lua_val(lua, v.clone())?)?);
-    (t.set("chosen", s.chosen(&o.key))?, t.set("sign", o.sign)?, t.set("confirm", o.apply == "confirm")?);
-    (t.set("gpu", o.gpu)?, t.set("memory", o.memory)?);
+    set!(t, "key" => &o.key[..], "group" => o.section(), "kind" => o.kind());
+    set!(t, "label" => o.label.get(l), "help" => o.help.get(l), "unit" => &o.unit[..]);
+    set!(t, "default" => lua_val(lua, s.default(&o.key))?, "value" => lua_val(lua, v.clone())?);
+    set!(t, "chosen" => s.chosen(&o.key), "sign" => o.sign, "confirm" => o.apply == "confirm");
+    set!(t, "gpu" => o.gpu, "memory" => o.memory);
     let ms = o.ms.iter().map(|(k, v)| (&k[..], *v)).collect::<Vec<_>>();
     t.set("ms", lua.create_table_from(ms)?)?;
     for (k, w) in [("zero", o.zero.get(l)), ("preview", &o.preview[..])] {
@@ -126,7 +131,7 @@ fn option(lua: &Lua, d: &Desk, o: &Opt) -> R<Table> {
         t.set("blocked", why)?;
     }
     if let Some([a, b]) = o.range {
-        (t.set("min", a)?, t.set("max", b)?, t.set("step", o.step)?);
+        set!(t, "min" => a, "max" => b, "step" => o.step);
     }
     if o.kind() == "choice" {
         t.set("values", choices(d, o).iter().map(|p| pick(lua, p, l)).collect::<R<Vec<_>>>()?)?;
@@ -149,7 +154,7 @@ fn choices(d: &Desk, o: &Opt) -> Vec<Pick> {
 }
 fn pick(lua: &Lua, p: &Pick, lang: &str) -> R<Table> {
     let t = lua.create_table()?;
-    (t.set("value", &p.value[..])?, t.set("label", p.label.get(lang))?);
+    set!(t, "value" => &p.value[..], "label" => p.label.get(lang));
     if let Some(m) = &p.missing {
         t.set("missing", &m[..])?;
     }
@@ -169,8 +174,8 @@ fn keys<M: UserDataMethods<SettingsU>>(m: &mut M) {
             .iter()
             .map(|a| {
                 let t = lua.create_table()?;
-                (t.set("name", &a.name[..])?, t.set("label", a.label.get(l))?, t.set("fixed", a.fixed)?);
-                (t.set("group", &a.group[..])?, t.set("group_label", group(&a.group))?, t.set("hold", a.hold)?);
+                set!(t, "name" => &a.name[..], "label" => a.label.get(l), "fixed" => a.fixed);
+                set!(t, "group" => &a.group[..], "group_label" => group(&a.group), "hold" => a.hold);
                 Device::ALL.iter().try_for_each(|v| t.set(v.name(), s.bound(a, *v).to_vec()))?;
                 Ok(t)
             })
@@ -195,7 +200,7 @@ fn keys<M: UserDataMethods<SettingsU>>(m: &mut M) {
         l.into_iter()
             .map(|c| {
                 let t = lua.create_table()?;
-                (t.set("action", c.action)?, t.set("slot", c.slot + 1)?);
+                set!(t, "action" => c.action, "slot" => c.slot + 1);
                 Ok(t)
             })
             .collect::<R<Vec<_>>>()

@@ -39,20 +39,59 @@ pos = [0, -9, 0]
 rt = false
 
 [[entity]]
-name = "court"
-model = "einstellungen_hof"
+name = "court0"
+model = "einstellungen_hof0"
 collider = { shape = "mesh" }
 [[entity]]
-name = "steps"
-model = "einstellungen_stufen"
+name = "court1"
+model = "einstellungen_hof1"
 collider = { shape = "mesh" }
+[[entity]]
+name = "court2"
+model = "einstellungen_hof2"
+collider = { shape = "mesh" }
+[[entity]]
+name = "court3"
+model = "einstellungen_hof3"
+collider = { shape = "mesh" }
+[[entity]]
+name = "steps0"
+model = "einstellungen_stufen0"
+collider = { shape = "mesh" }
+[[entity]]
+name = "steps1"
+model = "einstellungen_stufen1"
+collider = { shape = "mesh" }
+[[entity]]
+name = "steps2"
+model = "einstellungen_stufen2"
+collider = { shape = "mesh" }
+[[entity]]
+name = "steps3"
+model = "einstellungen_stufen3"
+collider = { shape = "mesh" }
+[[entity]]
+name = "base"
+model = "einstellungen_sohle"
 [[entity]]
 name = "basin"
 model = "einstellungen_becken"
 collider = { shape = "mesh" }
 [[entity]]
-name = "mosaic"
-model = "einstellungen_grund"
+name = "mosaic0"
+model = "einstellungen_grund0"
+[[entity]]
+name = "mosaic1"
+model = "einstellungen_grund1"
+[[entity]]
+name = "mosaic2"
+model = "einstellungen_grund2"
+[[entity]]
+name = "mosaic3"
+model = "einstellungen_grund3"
+[[entity]]
+name = "bottom"
+model = "einstellungen_boden"
 [[water]]
 name = "pool"
 pos = [0, 0.27, 0]

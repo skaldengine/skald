@@ -27,6 +27,15 @@ def schreibe(name, *teile):
     skraw.write(os.path.join(ZIEL, "models", f"einstellungen_{name}.skraw"), list(teile))
 
 
+def viertel(name, stoff, steine, ao, maske, bunt):
+    """Vier Netze nach Himmelsrichtung. Ab 9 m Halbmesser vergröbert die Engine das Strahlennetz wie Gelände"""
+    ort = np.array([(g[0][:, 0].mean() > 0) * 2 + (g[0][:, 2].mean() > 0) for g in steine])
+    for q in range(4):
+        i = np.flatnonzero(ort == q)
+        je = lambda w: np.concatenate([np.full(len(steine[k][0]), w[k]) for k in i])
+        schreibe(f"{name}{q}", teil(stoff, zusammen([steine[k] for k in i]), ao, je(maske), je(bunt)))
+
+
 INNEN, AUSSEN, HOF = 4.1, 4.75, 9.6
 
 
@@ -49,27 +58,17 @@ def hof():
             h = rng.normal(0, 0.008)
             g = quader((0, 0, 0), ((b - a) / 2 - 0.012, 0.14, tief / 2 - 0.012), 0.014, rng, 0.006)
             platten.append(kippen(g, 0, rng.normal(0, 0.25), rng.normal(0, 0.25), (mx, -0.14 + h, my)))
-            n = len(g[0])
             nah = max(0.0, 1 - (HOF - max(abs(mx), abs(my))) / 2.2)
-            moos.append(np.full(n, np.clip(rng.uniform(-0.2, 0.5) + nah * 0.6, 0, 1)))
-            bunt.append(np.full(n, rng.uniform(0.1, 0.9)))
+            moos.append(np.clip(rng.uniform(-0.2, 0.5) + nah * 0.6, 0, 1))
+            bunt.append(rng.uniform(0.1, 0.9))
         y += tief
-    g = zusammen(platten)
+    viertel("hof", "einstellungen_stein", platten, 1.0, moos, bunt)
     unten = quader((0, -0.62, 0), (HOF - 0.05, 0.42, HOF - 0.05), 0.03)
+    schreibe("sohle", teil("einstellungen_stein", unten, 0.5, 0.6))
     rand = []
     for k in range(2):
-        a = HOF + 0.32 * (k + 1)
-        rand += mauer(a, 0.36, -0.17 * (k + 1), 0.17, 1.3)
-    r = zusammen(rand)
-    schreibe(
-        "hof",
-        teil("einstellungen_stein", g, 1.0, np.concatenate(moos), np.concatenate(bunt)),
-    )
-    schreibe(
-        "stufen",
-        teil("einstellungen_stein", unten, 0.5, 0.6),
-        teil("einstellungen_stein", r, 0.95, 0.55, rng.uniform(0.2, 0.8, len(r[0]) // 132).repeat(132)),
-    )
+        rand += mauer(HOF + 0.32 * (k + 1), 0.36, -0.17 * (k + 1), 0.17, 1.3)
+    viertel("stufen", "einstellungen_stein", rand, 0.95, [0.55] * len(rand), rng.uniform(0.2, 0.8, len(rand)))
 
 
 def mauer(a, dick, oben, hoch, lang):
@@ -104,17 +103,13 @@ def becken():
                 continue
             q = quader((0, 0, 0), (np.pi * r / n - 0.01, 0.05, 0.215), 0.012, rng, 0.003)
             boden.append(kippen(q, 90 - np.degrees(a), 0, 0, (x, -0.27 + rng.normal(0, 0.004), z)))
-    b = zusammen(boden)
-    farbe = rng.uniform(0, 1, len(b[0]) // 132).repeat(132)
+    farbe = rng.uniform(0, 1, len(boden))
+    viertel("grund", "einstellungen_grund", boden, 0.9, (farbe > 0.62) * 1.0, farbe)
     grund = quader((0, -0.36, 0), (INNEN + 0.1, 0.05, INNEN + 0.1), 0.01)
+    schreibe("boden", teil("einstellungen_grund", grund, 0.6, 0.0))
     schreibe(
         "becken",
         teil("einstellungen_stein", w, 1.0, 0.25, rng.uniform(0.2, 0.8, len(w[0]) // 132).repeat(132)),
-    )
-    schreibe(
-        "grund",
-        teil("einstellungen_grund", b, 0.9, (farbe > 0.62) * 1.0, farbe),
-        teil("einstellungen_grund", grund, 0.6, 0.0),
     )
 
 

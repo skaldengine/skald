@@ -82,7 +82,7 @@ fn shapes<M: UserDataMethods<UiU>>(m: &mut M) {
         with(lua, |w| w.ui.line([x, y], [x2, y2], th, c))
     });
     m.add_method("frame", |lua, _, (x, y, wide, high, th, c, r): (f32, f32, f32, f32, f32, Color, Option<f32>)| {
-        with(lua, |w| w.ui.frame(x, y, wide, high, th, c, r.unwrap_or(0.0)))
+        with(lua, |w| w.ui.frame([x, y, wide, high], th, c, r.unwrap_or(0.0)))
     });
     // Das Spiel hinter einem Menü verschwimmen lassen, 0 bis 1
     m.add_method("backdrop", |lua, _, k: f32| with(lua, |w| w.desk.backdrop = k.clamp(0.0, 1.0)));
