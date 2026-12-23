@@ -196,14 +196,15 @@ pub struct Knot {
     /// Grad, positiv: rechts tiefer
     pub bank: f32,
 }
-pub const SLOTS: [&str; 9] =
-    ["road", "line", "kerb_a", "kerb_b", "verge", "rail", "concrete", "tyres", "fence"];
+pub const SLOTS: [&str; 9] = ["road", "line", "kerb_a", "kerb_b", "verge", "rail", "concrete", "tyres", "fence"];
 
 impl TrackDesc {
     pub fn parse(text: &str) -> Result<Self> {
         let d: Self = toml::from_str(text)?;
         ensure!(d.width > 1.0, "width is in metres and has to be above 1");
-        if let Some(m) = d.materials.keys().find(|m| !SLOTS.contains(&m.as_str()) && d.patch.iter().all(|p| p.surface != **m)) {
+        if let Some(m) =
+            d.materials.keys().find(|m| !SLOTS.contains(&m.as_str()) && d.patch.iter().all(|p| p.surface != **m))
+        {
             bail!("materials.{m} does not exist. Allowed: {} and the surface of a [[patch]]", SLOTS.join(", "));
         }
         for k in &d.kerb {
@@ -235,7 +236,8 @@ impl TrackDesc {
                 if *w == "~" {
                     continue;
                 }
-                let v: f32 = w.parse().ok().with_context(|| format!("points, line {}: '{w}' is not a number", n + 1))?;
+                let v: f32 =
+                    w.parse().ok().with_context(|| format!("points, line {}: '{w}' is not a number", n + 1))?;
                 match *c {
                     "x" => k.x = v,
                     "z" => k.z = v,

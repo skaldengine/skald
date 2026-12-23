@@ -48,7 +48,8 @@ impl Rubber {
                 }
                 // Die Schultern des Reifens drücken stärker als die Mitte
                 let edge = ((j as f32 + 0.5) / across as f32 * 2.0 - 1.0).abs();
-                let grain = 0.7 + 0.3 * (((i.wrapping_mul(2654435761) ^ (y as u32).wrapping_mul(40503)) >> 13) % 8) as f32 / 7.0;
+                let grain = 0.7
+                    + 0.3 * (((i.wrapping_mul(2654435761) ^ (y as u32).wrapping_mul(40503)) >> 13) % 8) as f32 / 7.0;
                 let v = dark * (0.62 + 0.38 * edge) * grain * 26.0;
                 let y = row * self.band + y as u32;
                 let c = &mut self.data[(y * WIDE + x) as usize];

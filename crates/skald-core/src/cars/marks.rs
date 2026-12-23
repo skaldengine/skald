@@ -65,7 +65,11 @@ impl Garage {
                     }
                     w.burst(&puff(k, o.at, v.car.s.vel, back, o.flow, up, s.color, width), n as u32);
                 }
-                if s.loose > 0.3 && o.slide > 4.0 && far < 60.0 && (o.slide * 0.6 * w.dt) > self.seed as f32 % 97.0 / 97.0 {
+                if s.loose > 0.3
+                    && o.slide > 4.0
+                    && far < 60.0
+                    && (o.slide * 0.6 * w.dt) > self.seed as f32 % 97.0 / 97.0
+                {
                     w.burst(&stones(o.at, o.flow, up, s.color), 2);
                 }
             }
@@ -83,7 +87,8 @@ impl Garage {
 #[allow(clippy::too_many_arguments)]
 fn puff(k: usize, at: Vec3, vel: Vec3, back: Vec3, flow: Vec3, up: Vec3, color: [f32; 3], width: f32) -> FxDesc {
     let [r, g, b] = color;
-    let base = FxDesc { pos: at + up * 0.08, area: Vec3::new(width, 0.05, width) * 0.5, wind: 0.6, ..Default::default() };
+    let base =
+        FxDesc { pos: at + up * 0.08, area: Vec3::new(width, 0.05, width) * 0.5, wind: 0.6, ..Default::default() };
     match k {
         0 => FxDesc {
             vel: vel * 0.22 + flow * 0.12 + up * 0.7,

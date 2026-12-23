@@ -130,7 +130,7 @@ function C.step(car, view, dt)
     else
         chase(car, C.set[view] or C.set.chase, dt)
     end
-    now.view = view
+    now.view, car.inside = view, view == "cockpit"
     cam.see_through = 0
 end
 return C

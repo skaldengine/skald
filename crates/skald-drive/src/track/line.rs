@@ -146,7 +146,9 @@ fn finish(r: &Road, t: Vec<f32>, step: f32) -> Line {
     }
     // Einzelne Punkte zittern, gefahren wird über mehrere
     let blur = |v: &Vec<f32>| -> Vec<f32> {
-        let at = |i: isize| if closed { v[i.rem_euclid(n as isize) as usize] } else { v[i.clamp(0, n as isize - 1) as usize] };
+        let at = |i: isize| {
+            if closed { v[i.rem_euclid(n as isize) as usize] } else { v[i.clamp(0, n as isize - 1) as usize] }
+        };
         (0..n as isize).map(|i| (at(i - 1) + 2.0 * at(i) + at(i + 1)) * 0.25).collect()
     };
     (l.k, l.up) = (blur(&l.k), blur(&blur(&l.up)));
@@ -158,7 +160,13 @@ impl Line {
     pub fn index(&self, s: f32) -> (usize, usize, f32) {
         let (n, x) = (self.t.len(), (s / self.step).max(0.0));
         let i = (x as usize) % n;
-        let j = if i + 1 < n { i + 1 } else if self.closed { 0 } else { i };
+        let j = if i + 1 < n {
+            i + 1
+        } else if self.closed {
+            0
+        } else {
+            i
+        };
         (i, j, x.fract())
     }
     pub fn read(&self, v: &[f32], s: f32) -> f32 {

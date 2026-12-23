@@ -104,11 +104,8 @@ impl Garage {
         }
     }
     fn slipstream(&mut self) {
-        let all: Vec<_> = self
-            .cars
-            .iter()
-            .map(|(id, v)| (*id, v.car.s.pos.as_vec3(), v.car.s.vel, v.make.desc.aero.draft))
-            .collect();
+        let all: Vec<_> =
+            self.cars.iter().map(|(id, v)| (*id, v.car.s.pos.as_vec3(), v.car.s.vel, v.make.desc.aero.draft)).collect();
         for (id, v) in &mut self.cars {
             let at = v.car.s.pos.as_vec3();
             let hole = |(o, p, vel, draft): &(u32, Vec3, Vec3, f32)| {
@@ -118,7 +115,11 @@ impl Garage {
                 }
                 let back = -(at - *p).dot(*vel) / speed;
                 let side = ((at - *p) + *vel / speed * back).length();
-                if !(1.0..60.0).contains(&back) { 0.0 } else { draft * (-back / 22.0).exp() * (-side * side / 2.6).exp() }
+                if !(1.0..60.0).contains(&back) {
+                    0.0
+                } else {
+                    draft * (-back / 22.0).exp() * (-side * side / 2.6).exp()
+                }
             };
             v.draft = all.iter().map(hole).fold(0.0, f32::max);
         }
@@ -165,7 +166,8 @@ impl Garage {
             }
         }
         for who in asked.into_inner() {
-            let name = w.get(who).and_then(|e| w.surface_of(&w.book.surfaces, e)).map(|i| w.book.surfaces.get(i).name.clone());
+            let name =
+                w.get(who).and_then(|e| w.surface_of(&w.book.surfaces, e)).map(|i| w.book.surfaces.get(i).name.clone());
             let kind = name.and_then(|n| self.surfaces.find(ground_name(&n))).unwrap_or(0);
             self.known.insert(who, kind);
         }
@@ -181,7 +183,9 @@ impl Garage {
             let (lap, events) = (v.lap.lap, &mut w.events);
             v.lap.step(&t.road, v.place, along, w.dt, &mut |m| {
                 let (kind, name, value, by) = match m {
-                    Mark::Sector(k, time, gap) => ("sector", gap.map_or(String::new(), |g| g.to_string()), time, k as u32),
+                    Mark::Sector(k, time, gap) => {
+                        ("sector", gap.map_or(String::new(), |g| g.to_string()), time, k as u32)
+                    }
                     Mark::Lap(time, best) => ("lap", if best { "best".into() } else { String::new() }, time, lap),
                 };
                 events.push(Event::Note { kind, who: *id, by, pos: v.car.origin(), name, value });
@@ -190,7 +194,7 @@ impl Garage {
     }
     /// Dinge dorthin stellen, wo Auto und Räder sind
     pub(super) fn show(&mut self, w: &mut World) {
-        for (id, v) in &self.cars {
+        for (id, v) in &mut self.cars {
             let (pos, rot) = (v.car.origin(), v.car.s.rot);
             let Some(e) = w.get_mut(*id) else { continue };
             (e.pos, e.rot) = (pos, rot);
@@ -214,6 +218,7 @@ impl Garage {
                 }
             }
             v.parts.iter().for_each(|p| p.show(w, pos, rot, seen));
+            v.cabin.show(w, &v.make.desc, &v.car, seen, jumped);
         }
     }
 }

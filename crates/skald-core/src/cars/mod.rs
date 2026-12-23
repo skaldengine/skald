@@ -1,5 +1,6 @@
 //! Autos und Rennstrecken in der Welt. Gerechnet wird in `skald-drive`, hier bekommen sie Boden, Wände, Räder zum
 //! Ansehen, Klang und Spuren. Eine Szene ohne Autos und ohne Strecke hat keine Garage und zahlt nichts.
+mod cabin;
 mod crash;
 mod floor;
 mod load;
@@ -47,6 +48,7 @@ pub struct Vehicle {
     pub wheels: [u32; 4],
     pub calipers: [u32; 4],
     pub parts: Vec<Part>,
+    pub cabin: cabin::Cabin,
     /// 0 bis 1
     pub damage: f32,
     /// Festgehalten bis zum Start
@@ -68,6 +70,13 @@ pub struct Driver {
     basis: (f32, f32),
 }
 
+impl Vehicle {
+    /// Alle Dinge, die am Auto hängen
+    pub fn things(&self) -> impl Iterator<Item = u32> {
+        let fixed = self.wheels.into_iter().chain(self.calipers).chain(self.cabin.things());
+        fixed.chain(self.parts.iter().map(|p| p.thing)).filter(|t| *t > 0)
+    }
+}
 impl Garage {
     pub fn road(&self) -> Option<&Road> {
         self.track.as_ref().map(|t| &t.road)
@@ -91,7 +100,6 @@ impl World {
         if g.cars.contains_key(&id) {
             return Some(id);
         }
-        let has = |v: &Vehicle| v.wheels.contains(&id) || v.calipers.contains(&id) || v.parts.iter().any(|p| p.thing == id);
-        g.cars.iter().find(|(_, v)| has(v)).map(|(k, _)| *k)
+        g.cars.iter().find(|(_, v)| v.things().any(|t| t == id)).map(|(k, _)| *k)
     }
 }

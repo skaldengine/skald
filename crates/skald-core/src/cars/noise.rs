@@ -78,7 +78,14 @@ fn sing(id: u32, v: &mut Vehicle, loose: f32, wet: f32, w: &mut World) {
     let touching = car.out.wheels.iter().any(|o| o.touching);
     let roll = if touching { smooth(1.0, 45.0, speed) * 0.45 } else { 0.0 };
     let values = [v.noise.slip, speed * 3.6 / 100.0, loose, wet];
-    let how = Ring { on: Some(id), pos: at(mid * 0.3), values: Some(values), range: Some(160.0), priority, ..Ring::default() };
+    let how = Ring {
+        on: Some(id),
+        pos: at(mid * 0.3),
+        values: Some(values),
+        range: Some(160.0),
+        priority,
+        ..Ring::default()
+    };
     let vol_t = vol * (roll + 0.75 * v.noise.slip).min(1.0);
     v.noise.hold(id, 1, "synth:tyre".into(), vol_t, how, out);
 

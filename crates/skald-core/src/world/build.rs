@@ -181,7 +181,8 @@ impl World {
         });
         let soil = if s.on.is_empty() { None } else { Some(self.soil(a, s)?) };
         let height: Option<Arc<Height>> = self.height.clone();
-        for p in s.place(height.as_deref(), soil.as_ref()) {
+        let track = self.garage.as_ref().and_then(|g| g.track.clone());
+        for p in s.place(height.as_deref(), soil.as_ref(), track.as_ref().map(|t| &t.road)) {
             self.plant(s, &p, body.as_ref())?;
         }
         Ok(())

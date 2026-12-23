@@ -64,7 +64,9 @@ impl Road {
             }
             from = k.height(1.0, s) * rise * (1.0 - smooth(0.0, BACK, e - w));
         }
-        let hit = |p: &&super::road::Patch| p.side == side && e >= p.gap && e < p.gap + p.width && self.within(s, p.from, p.to);
+        let hit = |p: &&super::road::Patch| {
+            p.side == side && e >= p.gap && e < p.gap + p.width && self.within(s, p.from, p.to)
+        };
         let surface = self.patches.iter().find(hit).map_or(self.surfaces[1], |p| p.surface);
         Cut { y: base - fall + from, surface, even: false }
     }
@@ -112,6 +114,20 @@ impl Road {
             take = take.max(k);
         }
         if weight <= 0.0 { ground } else { ground + (sum / weight - ground) * take }
+    }
+    /// Meter bis zum eigenen Boden der Straße mit Bankett und Auslauf, darauf negativ. Weit weg: sehr viel
+    pub fn outside(&self, x: f32, z: f32) -> f32 {
+        let past = |at: &Place| {
+            let c = self.at(at.s);
+            at.t.abs() - c.half - c.out[(at.t > 0.0) as usize]
+        };
+        self.places(x, z).iter().map(past).fold(f32::MAX, f32::min)
+    }
+    /// Stelle neben der Straße: `share` 0 bis 1 entlang, `side` −1 bis 1 quer, bis `far` Meter neben ihrem Boden
+    pub fn verge(&self, share: f32, side: f32, far: f32) -> Vec2 {
+        let c = self.at(self.wrap(share * self.len));
+        let t = side.signum() * (c.half + c.out[(side > 0.0) as usize] + side.abs() * far);
+        Vec2::new(c.p.x, c.p.z) + c.right() * t
     }
     pub fn point(&self, s: f32, t: f32) -> Vec3 {
         let c = self.at(s);

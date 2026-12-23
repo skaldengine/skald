@@ -146,7 +146,8 @@ impl SceneDesc {
         }
         for p in &self.place {
             let b = &p.base;
-            let some = b.car.is_some() || p.models.iter().any(|m| !m.is_empty()) || b.collider.is_some() || b.light.is_some();
+            let some =
+                b.car.is_some() || p.models.iter().any(|m| !m.is_empty()) || b.collider.is_some() || b.light.is_some();
             let at = p.origin().map(|o| o.to_string()).unwrap_or_default();
             ensure!(
                 some || b.fire.is_some() || p.rows.is_empty(),

@@ -1,11 +1,13 @@
 //! `cars/<name>.toml`: ein Auto in den Einheiten eines Datenblatts. Was fehlt, kommt aus einer Vorlage.
 mod axle;
+mod cabin;
 mod drive;
 mod engine;
 mod preset;
 mod tyre;
 
 pub use axle::{AxleDesc, SteerDesc};
+pub use cabin::{CabinDesc, LampDesc};
 pub use drive::{AeroDesc, BrakeDesc, DriveDesc, Layout, LockDesc};
 pub use engine::{EngineDesc, GearDesc, SOUNDS, Shift, TurboDesc};
 pub use preset::{PRESETS, merge, table};
@@ -101,6 +103,10 @@ pub struct CarDesc {
     pub drive: DriveDesc,
     pub brakes: BrakeDesc,
     pub aero: AeroDesc,
+    #[serde(default)]
+    pub cabin: CabinDesc,
+    #[serde(default)]
+    pub lamps: LampDesc,
     #[serde(default)]
     pub part: Vec<PartDesc>,
     #[serde(default)]

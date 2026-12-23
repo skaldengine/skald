@@ -21,6 +21,7 @@ pub struct Skill {
 impl Skill {
     pub fn of(d: &CarDesc, t: &[TyreDesc; 2], wet: f32) -> Self {
         let share = d.balance;
+        let side = Self::corner(d, t);
         let mu = t[0].grip * share + t[1].grip * (1.0 - share);
         let damp = 1.0 - (1.0 - (t[0].wet + t[1].wet) * 0.5) * wet.clamp(0.0, 1.0);
         // In Kurven und beim Bremsen verliert, wer viel Last verlagert
@@ -45,7 +46,7 @@ impl Skill {
             })
             .collect();
         Self {
-            side: mu * damp * shift(d.front.track.min(d.rear.track)) * 0.965,
+            side: side * damp,
             brake: mu * damp * shift(d.wheelbase) * 0.96,
             drive: split,
             mass: d.mass,
@@ -53,6 +54,29 @@ impl Skill {
             down: 0.6 * (d.aero.front + d.aero.rear),
             pull,
         }
+    }
+    /// Querbeschleunigung in g, bis die erste Achse aufgibt: Wer außen mehr Last trägt, verliert Haftung
+    fn corner(d: &CarDesc, t: &[TyreDesc; 2]) -> f32 {
+        let axles = [&d.front, &d.rear];
+        let share = [d.balance, 1.0 - d.balance];
+        let stiff = axles.map(|a| (a.spring + a.bar) * a.track * a.track);
+        let arm = d.centre - axles[0].roll_centre * share[0] - axles[1].roll_centre * share[1];
+        let holds = |a: f32| {
+            (0..2).all(|i| {
+                let (x, own) = (axles[i], share[i] * 0.5);
+                let roll = arm * stiff[i] / (stiff[0] + stiff[1]) + share[i] * x.roll_centre;
+                let moved = (a * roll / x.track).min(own) / own;
+                let mu = |l: f32| l * (1.0 - t[i].load * (l - 1.0) * if l > 1.0 { 1.0 } else { 0.7 });
+                t[i].grip * (mu(1.0 + moved) + mu(1.0 - moved)) * 0.5 >= a
+            })
+        };
+        let (mut low, mut high) = (0.1, 4.0);
+        for _ in 0..20 {
+            let mid = (low + high) * 0.5;
+            if holds(mid) { low = mid } else { high = mid }
+        }
+        // Sturz, Vorspur und der Antrieb kosten auch etwas
+        low * 0.95
     }
 }
 #[derive(Clone, Debug, Default)]
@@ -93,13 +117,25 @@ pub fn pace(l: &Line, c: &Skill, level: f32, grip: &dyn Fn(usize) -> f32) -> Pac
     }
     for k in (0..n * turns).rev() {
         let i = k % n;
-        let j = if i + 1 < n { i + 1 } else if l.closed { 0 } else { continue };
+        let j = if i + 1 < n {
+            i + 1
+        } else if l.closed {
+            0
+        } else {
+            continue;
+        };
         let a = hold(i, v[j].min(v[i]), c.brake) + c.drag * v[j] * v[j] / c.mass + G * l.slope[i];
         v[i] = v[i].min((v[j] * v[j] + 2.0 * a.max(0.3) * l.dist[i]).sqrt());
     }
     for k in 0..n * turns {
         let i = k % n;
-        let j = if i + 1 < n { i + 1 } else if l.closed { 0 } else { continue };
+        let j = if i + 1 < n {
+            i + 1
+        } else if l.closed {
+            0
+        } else {
+            continue;
+        };
         let a = (along(&c.pull, v[i]) / c.mass).min(hold(i, v[i], c.brake * c.drive));
         let a = a - c.drag * v[i] * v[i] / c.mass - G * l.slope[i];
         v[j] = v[j].min((v[i] * v[i] + 2.0 * a * l.dist[i]).max(4.0).sqrt());

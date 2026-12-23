@@ -143,7 +143,11 @@ fn check(a: &Assets, name: &str) -> Result<Value> {
         if i + 1 < n || r.desc.closed {
             let bend = (next.slope - c.slope) / r.step;
             if bend < -0.018 {
-                say("crest that throws cars into the air", s, "raise the points beside it or leave it as a jump".into());
+                say(
+                    "crest that throws cars into the air",
+                    s,
+                    "raise the points beside it or leave it as a jump".into(),
+                );
             }
             if (next.k - c.k).abs() / r.step > 0.012 {
                 say("kink", s, "the corner begins at once: give it one more point before it".into());

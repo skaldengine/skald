@@ -23,7 +23,10 @@ impl Make {
     pub fn models(&self) -> impl Iterator<Item = &String> {
         let d = &self.desc;
         let own = [&d.model, &d.front.wheel, &d.front.caliper, &d.rear.wheel, &d.rear.caliper];
-        own.into_iter().chain(d.part.iter().map(|p| &p.model)).filter(|m| !m.is_empty())
+        own.into_iter()
+            .chain(super::cabin::Cabin::models(d))
+            .chain(d.part.iter().map(|p| &p.model))
+            .filter(|m| !m.is_empty())
     }
 }
 /// `assist` einer Szene
@@ -108,9 +111,11 @@ impl Assets {
     }
     pub fn track_desc(&self, name: &str) -> Result<TrackDesc> {
         let file = format!("tracks/{name}.toml");
-        TrackDesc::parse(&self.text(&file).with_context(|| {
-            format!("track '{name}' does not exist. Available: {:?}", self.list("tracks", "toml"))
-        })?)
+        TrackDesc::parse(
+            &self.text(&file).with_context(|| {
+                format!("track '{name}' does not exist. Available: {:?}", self.list("tracks", "toml"))
+            })?,
+        )
         .with_context(|| file)
     }
     pub fn track(&self, name: &str) -> Result<Track> {

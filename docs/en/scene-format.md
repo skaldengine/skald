@@ -411,6 +411,7 @@ Places models at random on the terrain or on other things. The same seed always 
 | `center` | `[0, 0]` | x, z |
 | `radius` | `[0, 10]` | Inner and outer radius of the ring that is filled. With `along`: smallest and largest distance from the line. |
 | `along` | `[]` | Spread along a line instead of around `center`: `[[x, z], …]`, such as the course of a river |
+| `road` | `[0, 0]` | Spread beside the [track](racing.md) of the scene: smallest and largest distance in metres from the edge of its verge and run-off. Nothing that is scattered ever stands on a track, with or without this key. |
 | `on` | `[]` | Grow on the surface of these entities instead of the terrain: names, tags or models. `radius` then only counts if `center` is set. `max_slope` and `align` refer to that surface. |
 | `scale` | `[0.8, 1.2]` | Range. Small copies are more frequent than large ones. |
 | `sink` | 0 | How far copies sink into the ground, in metres at scale 1 |

@@ -12,6 +12,7 @@ fn main() {
     let r = Road::new(&desc, &all, &|_, _| 0.0).unwrap();
     let (d, t) = CarDesc::preset(&a[1]).unwrap();
     let mood = Mood { level: a.get(2).map_or(1.0, |l| l.parse().unwrap()), mistakes: 0.0, ..Default::default() };
+    println!("side {:.3} g", Skill::of(&d, &t, 0.0).side);
     let l = line::best(&r, d.size[1] * 0.5 + 0.35);
     let pace = pace(&l, &Skill::of(&d, &t, 0.0), mood.use_of_grip(), &|_| 1.0);
     let part = |i: usize, or: f32| a.get(i).map_or(or, |v| v.parse().unwrap());
@@ -20,7 +21,14 @@ fn main() {
     if a.get(5).is_some() {
         for i in 0..l.t.len() {
             let s = i as f32 * l.step;
-            println!("{s:7.1} mid {:7.4} line {:7.4} at {:5.2} of {:4.1} v {:5.1}", r.at(s).k, l.k[i], l.t[i], r.at(s).half, pace.v[i] * 3.6);
+            println!(
+                "{s:7.1} mid {:7.4} line {:7.4} at {:5.2} of {:4.1} v {:5.1}",
+                r.at(s).k,
+                l.k[i],
+                l.t[i],
+                r.at(s).half,
+                pace.v[i] * 3.6
+            );
         }
         return;
     }
@@ -46,8 +54,23 @@ fn main() {
             let (o, q) = (&car.out, &car.pedals);
             println!(
                 "{:5.1}s {:6.1} t{:6.2} line{:6.2} v{:6.1} of{:6.1} k{:7.4} st{:5.2} g{:4.2} b{:4.2} slip {:4.2} {:4.2} {:4.2} {:4.2} gear{} g{:5.2} {:5.2}",
-                k as f32 / 60.0, p.s, p.t, l.read(&l.t, p.s), car.speed() * 3.6, l.read(&pace.v, p.s) * 3.6, l.read(&l.k, p.s),
-                q.steer, q.throttle, q.brake, o.wheels[0].slip, o.wheels[1].slip, o.wheels[2].slip, o.wheels[3].slip, car.s.gear, o.g.x, o.g.z
+                k as f32 / 60.0,
+                p.s,
+                p.t,
+                l.read(&l.t, p.s),
+                car.speed() * 3.6,
+                l.read(&pace.v, p.s) * 3.6,
+                l.read(&l.k, p.s),
+                q.steer,
+                q.throttle,
+                q.brake,
+                o.wheels[0].slip,
+                o.wheels[1].slip,
+                o.wheels[2].slip,
+                o.wheels[3].slip,
+                car.s.gear,
+                o.g.x,
+                o.g.z
             );
         }
     }

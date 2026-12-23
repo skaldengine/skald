@@ -101,7 +101,11 @@ class Surface:
             (u0, u1), (v0, v1) = box
             U, V = np.meshgrid(np.linspace(u0, u1, size[0] + 1), np.linspace(v0, v1, size[1] + 1), indexing="ij")
             uv = np.stack([U.ravel(), V.ravel()], -1)
-            s.grids[key] = (uv, *s.at(uv[:, 0], uv[:, 1]))
+            made = (uv, *s.at(uv[:, 0], uv[:, 1]))
+            # Merken lohnt nur für das Übersichtsraster, die anderen liegen jedes Mal woanders
+            if size != (270, 165) and size != (540, 330):
+                return made
+            s.grids[key] = made
         return s.grids[key]
 
     def inner(s, by):
@@ -146,6 +150,14 @@ class Mesh:
 def cut(surface, region, step=0.012, box=((0, 1), (0, 1)), size=None, wrap=0.0025, depth=0.014, gap=0.0, edge=True):
     """Blech: alle Stellen von `surface`, an denen `region(p, n)` < -gap ist. Die Kante wird mit Radius `wrap` umgelegt
     und reicht `depth` nach innen. `step`: Maschenweite in Metern"""
+    if box == ((0, 1), (0, 1)):
+        # Nur der Teil der Fläche, in dem die Region liegt
+        near, q, m = surface.grid(box, (270, 165))
+        near = near[region(q, m) < 0.03]
+        if not len(near):
+            return Mesh(np.zeros((0, 3)), np.zeros((0, 3)), np.zeros((0, 3), int))
+        lo, hi = np.clip(near.min(0) - 0.008, 0, 1), np.clip(near.max(0) + 0.008, 0, 1)
+        box = (float(lo[0]), float(hi[0])), (float(lo[1]), float(hi[1]))
     (u0, u1), (v0, v1) = box
     if size is None:
         t = np.linspace(0, 1, 60)
@@ -234,6 +246,43 @@ def clip(surface, region, gap, uv, f, tri):
     keep = to[keep]
     keep = keep[(keep[:, 0] != keep[:, 1]) & (keep[:, 1] != keep[:, 2]) & (keep[:, 2] != keep[:, 0])]
     return uv[used], keep, on_rim[used]
+
+
+def split(m, f):
+    """Netz entlang f(p) = 0 teilen, ohne Kante: (innen, außen). Für Farbflächen"""
+    v = f(m.pos)
+    pos, nrm, uv = [m.pos], [m.nrm], [m.uv]
+    n, seen, out = len(m.pos), {}, ([], [])
+
+    def at(a, b):
+        key = (min(a, b), max(a, b))
+        if key not in seen:
+            t = v[key[0]] / (v[key[0]] - v[key[1]])
+            seen[key] = n + len(seen)
+            for l, q in ((pos, m.pos), (nrm, m.nrm), (uv, m.uv)):
+                l.append((q[key[0]] + (q[key[1]] - q[key[0]]) * t)[None])
+        return seen[key]
+
+    k = (v[m.tri] < 0).sum(1)
+    whole = [m.tri[k == 3], m.tri[k == 0]]
+    for t in m.tri[(k == 1) | (k == 2)]:
+        inside = [v[q] < 0 for q in t]
+        one = inside.index(True) if sum(inside) == 1 else inside.index(False)
+        a, b, c = (int(t[(one + j) % 3]) for j in range(3))
+        x, y = at(a, b), at(a, c)
+        side = 0 if inside[one] else 1
+        out[side].append((a, x, y))
+        out[1 - side].extend([(x, b, c), (x, c, y)])
+    P, N, U = np.concatenate(pos), np.concatenate(nrm), np.concatenate(uv)
+    N = N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+    done = []
+    for w, extra in zip(whole, out):
+        tri = np.r_[w, A(extra, int).reshape(-1, 3)]
+        used = np.unique(tri)
+        to = np.zeros(len(P), int)
+        to[used] = np.arange(len(used))
+        done.append(Mesh(P[used], N[used], to[tri], U[used]))
+    return done
 
 
 def loops(tri):

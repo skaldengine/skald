@@ -96,7 +96,8 @@ impl Car {
         // Wenig Gas: früh schalten. Beim Bremsen niedrig bleiben, für den Weg aus der Kurve
         let push = p.throttle.max(p.brake * 0.9);
         let idle = self.desc.engine.idle * RPM;
-        let up = (idle * 2.1).max(self.fixed.up[k].min(self.desc.engine.limit * RPM) * (0.42 + 0.58 * smooth(0.1, 0.85, push)));
+        let up = (idle * 2.1)
+            .max(self.fixed.up[k].min(self.desc.engine.limit * RPM) * (0.42 + 0.58 * smooth(0.1, 0.85, push)));
         let up = if k + 1 == g.gears.len() { f32::MAX } else { up };
         let spun = self.s.cut && self.s.since > 0.6 && real > up * 0.55;
         if self.s.since > 0.25 && p.brake < 0.1 && (self.s.engine >= up && real >= up * 0.9 || spun) {

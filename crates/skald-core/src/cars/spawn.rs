@@ -1,13 +1,13 @@
 //! Autos und Straße hinstellen.
-use super::{Garage, Vehicle, load::model_of, noise::Noise, parts::Part};
-use crate::{
-    assets::Assets,
-    scene::EntityDesc,
-    world::World,
-};
+use super::{Garage, Vehicle, cabin::Cabin, load::model_of, noise::Noise, parts::Part};
+use crate::{assets::Assets, scene::EntityDesc, world::World};
 use anyhow::{Context, Result};
 use glam::{Quat, Vec3};
-use skald_drive::{Car, car::Help, track::{Lap, walls::walls}};
+use skald_drive::{
+    Car,
+    car::Help,
+    track::{Lap, walls::walls},
+};
 use std::sync::Arc;
 
 impl World {
@@ -91,6 +91,7 @@ impl World {
             wheels[i] = extra(&ends[i / 2].wheel)?;
             calipers[i] = extra(&ends[i / 2].caliper)?;
         }
+        let cabin = Cabin::new(&make.desc, &mut extra)?;
         let mut parts = vec![];
         for p in &make.desc.part {
             parts.push(Part::new(p, extra(&p.model)?));
@@ -109,6 +110,7 @@ impl World {
             wheels,
             calipers,
             parts,
+            cabin,
             damage: 0.0,
             held: false,
             draft: 0.0,
@@ -124,7 +126,7 @@ impl World {
             g.show(self);
             self.garage = Some(g);
         }
-        for t in wheels.into_iter().chain(calipers).filter(|t| *t > 0) {
+        for t in self.car(id).map_or_else(Vec::new, |v| v.things().collect()) {
             self.get_mut(t).into_iter().for_each(|e| e.prev = e.xform());
         }
         Ok(())
@@ -132,7 +134,7 @@ impl World {
     /// Ein Auto verschwindet mit allem, was dazugehört
     pub(crate) fn scrap(&mut self, id: u32) {
         let Some(v) = self.garage.as_mut().and_then(|g| g.cars.remove(&id)) else { return };
-        for t in v.wheels.into_iter().chain(v.calipers).chain(v.parts.iter().map(|p| p.thing)).filter(|t| *t > 0) {
+        for t in v.things() {
             self.remove(t);
         }
         v.noise.silence(id, &mut self.audio);

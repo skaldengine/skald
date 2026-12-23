@@ -87,7 +87,8 @@ impl Tyre {
     /// Reibung ohne Rücksicht auf die Richtung
     pub fn grip(&self, p: &Patch) -> f32 {
         let (d, s) = (&self.desc, p.surface);
-        let heavy = 1.0 - d.load * (p.load / self.load - 1.0).clamp(-1.0, 3.0) * if p.load > self.load { 1.0 } else { 0.7 };
+        let heavy =
+            1.0 - d.load * (p.load / self.load - 1.0).clamp(-1.0, 3.0) * if p.load > self.load { 1.0 } else { 0.7 };
         let base = s.grip * (1.0 + (d.loose - 1.0) * s.loose);
         let damp = p.wet.min(1.0);
         let wet = 1.0 + (d.wet * (1.0 - s.slick) - 1.0) * damp * (1.0 - 0.6 * s.loose);

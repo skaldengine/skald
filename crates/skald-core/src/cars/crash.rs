@@ -46,7 +46,9 @@ impl Garage {
             let out = -(c.normal - Vec3::Y * c.normal.y).normalize_or(Vec3::X);
             let mut gone = vec![];
             for (k, p) in v.parts.iter_mut().enumerate() {
-                if p.desc.side == side && p.strike(w, hard, -out, v.car.s.vel, v.car.s.spin, (dice + k as f32 * 0.37).fract()) {
+                if p.desc.side == side
+                    && p.strike(w, hard, -out, v.car.s.vel, v.car.s.spin, (dice + k as f32 * 0.37).fract())
+                {
                     gone.push((p.desc.name.clone(), p.thing));
                 }
             }

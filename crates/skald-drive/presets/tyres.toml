@@ -24,7 +24,7 @@ loose = 0.9
 spring = 250
 roll = 0.012
 [semi]
-grip = 1.42
+grip = 1.405
 peak = [6.8, 0.10]
 slide = 0.77
 stiff = 2.1

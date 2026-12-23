@@ -56,7 +56,7 @@ rough = 0.65
 gears = [3.66, 2.43, 1.69, 1.32, 1.0, 0.72]
 final = 3.55
 reverse = 3.3
-shift = 0.22
+shift = 0.17
 kind = "auto"
 efficiency = 0.91
 [drive]

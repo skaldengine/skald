@@ -24,11 +24,8 @@ pub struct Block {
 pub fn walls(r: &Road, ground: &dyn Fn(f32, f32) -> f32) -> Vec<Wall> {
     let mut out = vec![];
     for w in &r.desc.wall {
-        let (from, to, side) = if r.desc.reverse {
-            (r.len - w.to, r.len - w.from, w.side.swap())
-        } else {
-            (w.from, w.to, w.side)
-        };
+        let (from, to, side) =
+            if r.desc.reverse { (r.len - w.to, r.len - w.from, w.side.swap()) } else { (w.from, w.to, w.side) };
         let height = w.height.unwrap_or(match w.kind {
             WallKind::Rail => 0.76,
             WallKind::Concrete => 1.0,
@@ -119,7 +116,8 @@ fn post(p: &mut Piece, at: (Vec3, Vec3), half: Vec2, height: f32, back: f32) {
     for i in 0..4 {
         let (a, b) = (ring[i], ring[(i + 1) % 4]);
         let n = (a + b).normalize_or(f);
-        let v = [mid + a - Vec3::Y * 0.3, mid + b - Vec3::Y * 0.3, mid + b + Vec3::Y * height, mid + a + Vec3::Y * height];
+        let v =
+            [mid + a - Vec3::Y * 0.3, mid + b - Vec3::Y * 0.3, mid + b + Vec3::Y * height, mid + a + Vec3::Y * height];
         let turn = (v[1] - v[0]).cross(v[3] - v[0]).dot(n) < 0.0;
         let q = v.map(|x| p.corner(x, n, Vec2::new(x.x + x.z, x.y), 0.0));
         if turn { p.quad(q[3], q[2], q[1], q[0]) } else { p.quad(q[0], q[1], q[2], q[3]) }
@@ -150,7 +148,20 @@ pub fn mesh(w: &Wall, out: &mut Vec<Piece>) {
             w.line.iter().step_by(2).for_each(|at| post(&mut p, *at, Vec2::new(0.03, 0.05), h - 0.02, 0.07));
         }
         WallKind::Concrete => {
-            pull(&mut p, w, &[(0.12, -0.3), (0.12, 0.08), (0.0, 0.3), (-0.05, h), (-0.2, h), (-0.25, 0.3), (-0.37, 0.08), (-0.37, -0.3)]);
+            pull(
+                &mut p,
+                w,
+                &[
+                    (0.12, -0.3),
+                    (0.12, 0.08),
+                    (0.0, 0.3),
+                    (-0.05, h),
+                    (-0.2, h),
+                    (-0.25, 0.3),
+                    (-0.37, 0.08),
+                    (-0.37, -0.3),
+                ],
+            );
         }
         WallKind::Tyres => tyres(&mut p, w),
         WallKind::Fence => {
@@ -190,7 +201,8 @@ fn tyres(p: &mut Piece, w: &Wall) {
 }
 fn ring(p: &mut Piece, mid: Vec3, r: f32, half: f32) {
     const N: usize = 12;
-    let shape = [(0.55, 0.6), (0.72, 1.0), (0.93, 0.85), (1.0, 0.4), (1.0, -0.4), (0.93, -0.85), (0.72, -1.0), (0.55, -0.6)];
+    let shape =
+        [(0.55, 0.6), (0.72, 1.0), (0.93, 0.85), (1.0, 0.4), (1.0, -0.4), (0.93, -0.85), (0.72, -1.0), (0.55, -0.6)];
     let mut first = 0;
     for i in 0..=N {
         let a = i as f32 / N as f32 * std::f32::consts::TAU;

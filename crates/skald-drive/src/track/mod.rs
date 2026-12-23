@@ -122,9 +122,9 @@ gap = 6
             assert!(t.abs() < c.half - 1.2 + 0.85, "{i}: {t}");
         }
         let fast = pace(&l, &skill, 1.0, &|_| 1.0);
-        let bends = |k: &[f32]| k.iter().map(|k| k * k).sum::<f32>();
-        let mid: Vec<f32> = (0..l.t.len()).map(|i| r.at(i as f32 * l.step).k).collect();
-        assert!(bends(&l.k) < 0.75 * bends(&mid), "{} {}", bends(&l.k), bends(&mid));
+        // Ohne Platz zum Ausholen bleibt nur die Mitte
+        let mid = pace(&line::best(&r, 50.0), &skill, 1.0, &|_| 1.0);
+        assert!(fast.lap < 0.98 * mid.lap, "line {} s, middle {} s", fast.lap, mid.lap);
         assert!(fast.lap > 20.0 && fast.lap < 50.0, "{}", fast.lap);
     }
     #[test]
@@ -150,7 +150,8 @@ gap = 6
             let s = r.wrap(r.start - 10.0 + k as f32 * v / 60.0);
             lap.step(&r, Some(Place { s, t: 0.0 }), v, 1.0 / 60.0, &mut |m| marks.push(m));
         }
-        let laps: Vec<_> = marks.iter().filter_map(|m| if let Mark::Lap(t, b) = m { Some((*t, *b)) } else { None }).collect();
+        let laps: Vec<_> =
+            marks.iter().filter_map(|m| if let Mark::Lap(t, b) = m { Some((*t, *b)) } else { None }).collect();
         assert_eq!(laps.len(), 2, "{marks:?}");
         assert!((laps[0].0 - r.len / v).abs() < 0.004, "{laps:?} {}", r.len / v);
         assert_eq!(marks.len(), 2 * 3 + 2 + 1);

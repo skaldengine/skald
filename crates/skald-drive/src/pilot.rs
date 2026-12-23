@@ -101,7 +101,12 @@ impl Pilot {
         let off = me.t - (line + self.aside);
         let ds = 3.0 + v * 0.08;
         let lean = (l.read(&l.t, r.wrap(me.s + ds)) - l.read(&l.t, me.s)) / ds;
-        let course = if flat.length() > 2.0 { flat } else { let f = car.forward(); Vec2::new(f.x, f.z) };
+        let course = if flat.length() > 2.0 {
+            flat
+        } else {
+            let f = car.forward();
+            Vec2::new(f.x, f.z)
+        };
         let turn = c.t.perp_dot(course).atan2(c.t.dot(course)) - lean.atan();
         let w = 2.4f32.min(quick * 0.22);
         let bend = l.read(&l.k, r.wrap(see)) - (w / quick).powi(2) * off.clamp(-6.0, 6.0) - 1.7 * w / quick * turn;
@@ -127,6 +132,9 @@ impl Pilot {
         if self.slip == Slip::Lift {
             target = target.min(v - 1.0);
         }
+        // Weiter außen als die Linie, oder bald: Nur langsamer kommt er wieder nach innen
+        let out = ((off + turn * v * 0.7) * -k.signum()).max(0.0) * crate::smooth(0.002, 0.008, k.abs());
+        target *= 1.0 - (out * 0.045).min(0.25);
         target = target.min(most).min(self.mood.pace.unwrap_or(f32::MAX));
         let ahead = (next - near_v) / 4.0 * v;
         let lost = target - v;
@@ -139,8 +147,8 @@ impl Pilot {
         }
         // Untersteuern: weniger Gas hilft mehr als mehr Lenkung
         let push = car.out.wheels[0].slip.max(car.out.wheels[1].slip);
-        if push > 1.2 {
-            p.throttle *= (2.2 - push).clamp(0.2, 1.0);
+        if push > 1.02 {
+            p.throttle *= (1.0 - (push - 1.02) * 1.6).clamp(0.15, 1.0);
         }
         self.free(&mut p, v, target, dt);
         p
@@ -154,14 +162,30 @@ impl Pilot {
         let often = self.mood.mistakes * if pressed { 0.12 } else { 0.05 };
         if self.roll() < often * dt {
             let kind = self.roll();
-            self.slip = if kind < 0.45 { Slip::Late } else if kind < 0.8 { Slip::Wide } else { Slip::Lift };
+            self.slip = if kind < 0.45 {
+                Slip::Late
+            } else if kind < 0.8 {
+                Slip::Wide
+            } else {
+                Slip::Lift
+            };
             self.left = 0.8 + self.roll() * 1.6;
         }
     }
     /// Querlage und Höchsttempo wegen anderer Autos
     #[allow(clippy::too_many_arguments)]
     fn traffic(
-        &self, r: &Road, s: f32, t: f32, v: f32, line: f32, room: f32, half: f32, long: f32, near: &[Other], pace: &Pace,
+        &self,
+        r: &Road,
+        s: f32,
+        t: f32,
+        v: f32,
+        line: f32,
+        room: f32,
+        half: f32,
+        long: f32,
+        near: &[Other],
+        pace: &Pace,
         l: &Line,
     ) -> (f32, f32) {
         let mut want = line;
@@ -188,7 +212,8 @@ impl Pilot {
             };
             let sides = [o.t - clear, o.t + clear];
             // Innen in der nächsten Kurve zählt, und wer schon neben ihm ist, bleibt dort
-            let cost = |x: f32| (x - here).abs() - 1.5 * (x - o.t).signum() * bend.signum() * (bend.abs() * 100.0).min(1.0);
+            let cost =
+                |x: f32| (x - here).abs() - 1.5 * (x - o.t).signum() * bend.signum() * (bend.abs() * 100.0).min(1.0);
             let best = sides.into_iter().filter(|x| free(*x)).min_by(|a, b| cost(*a).total_cmp(&cost(*b)));
             let blocked = (o.t - here).abs() < clear;
             match best {
@@ -221,7 +246,13 @@ impl Pilot {
         }
         let stands = v.abs() < 1.2 && target > 3.0;
         self.stuck = if stands { self.stuck + dt } else { (self.stuck - dt * 2.0).max(0.0) };
-        self.lost = if stands { self.lost + dt } else if v > 4.0 { 0.0 } else { self.lost };
+        self.lost = if stands {
+            self.lost + dt
+        } else if v > 4.0 {
+            0.0
+        } else {
+            self.lost
+        };
         if self.stuck > 2.2 {
             (self.stuck, self.back) = (0.0, 1.8);
         }

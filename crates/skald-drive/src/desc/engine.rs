@@ -2,9 +2,8 @@
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 
-pub const SOUNDS: [&str; 14] = [
-    "i3", "i4", "i5", "i6", "f4", "f6", "v6", "v8", "v8flat", "v10", "v12", "diesel", "kart", "electric",
-];
+pub const SOUNDS: [&str; 14] =
+    ["i3", "i4", "i5", "i6", "f4", "f6", "v6", "v8", "v8flat", "v10", "v12", "diesel", "kart", "electric"];
 
 #[derive(Clone, Copy, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]

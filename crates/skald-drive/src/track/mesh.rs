@@ -76,7 +76,13 @@ impl Maker<'_> {
             let c = &r.list[i];
             let next = r.list[(i + 4) % n];
             let bend = (next.slope - c.slope).abs();
-            i += if c.k.abs() > 1.0 / 60.0 || bend > 0.02 { 1 } else if c.k.abs() > 1.0 / 300.0 { 2 } else { 4 };
+            i += if c.k.abs() > 1.0 / 60.0 || bend > 0.02 {
+                1
+            } else if c.k.abs() > 1.0 / 300.0 {
+                2
+            } else {
+                4
+            };
             let s = i as f32 * r.step;
             if s < r.len - r.step * 0.5 {
                 out.push(s);
@@ -111,7 +117,8 @@ impl Maker<'_> {
                 let d = x - best;
                 much * (0.75 * (-d * d / 2.2).exp() + 0.25 * (-d * d / 9.0).exp())
             };
-            let edge = if lines.edge > 0.0 { vec![c.half, c.half - 0.1, c.half - 0.1 - lines.edge] } else { vec![c.half] };
+            let edge =
+                if lines.edge > 0.0 { vec![c.half, c.half - 0.1, c.half - 0.1 - lines.edge] } else { vec![c.half] };
             let end = *edge.last().unwrap_or(&c.half);
             let mut xs: Vec<f32> = edge.iter().map(|e| -e).collect();
             xs.extend((1..inner).map(|k| end * (2.0 * k as f32 / inner as f32 - 1.0)));
@@ -181,7 +188,9 @@ impl Maker<'_> {
             let mid = (b[k] + b[k + 1]) * 0.5;
             let c = r.at(t);
             let e = (Vec2::new(mid.x - c.p.x, mid.z - c.p.z).dot(c.right())).abs() - half;
-            let on = |p: &&super::road::Patch| p.side == side && e >= p.gap && e < p.gap + p.width && r.within(t, p.from, p.to);
+            let on = |p: &&super::road::Patch| {
+                p.side == side && e >= p.gap && e < p.gap + p.width && r.within(t, p.from, p.to)
+            };
             let slot = r.patches.iter().find(on).map_or("verge".into(), |p| format!("surface:{}", p.surface));
             let n = (b[k] - a[k]).cross(a[k + 1] - a[k]).normalize_or(Vec3::Y);
             let n = if n.y < 0.0 { -n } else { n };
@@ -206,8 +215,10 @@ impl Maker<'_> {
             let row = |i: usize| -> Vec<Vec3> {
                 let s = k.from + l * i as f32 / n as f32;
                 let (c, s) = (r.at(r.wrap(s)), r.wrap(s));
-                let mut v: Vec<Vec3> =
-                    xs.iter().map(|x| r.point_on(&c, s, sign * (c.half + x.max(0.0) * k.desc.width + 1e-3), k)).collect();
+                let mut v: Vec<Vec3> = xs
+                    .iter()
+                    .map(|x| r.point_on(&c, s, sign * (c.half + x.max(0.0) * k.desc.width + 1e-3), k))
+                    .collect();
                 let q = c.right() * sign;
                 v[0] -= Vec3::new(q.x * 0.05, 0.02, q.y * 0.05);
                 let last = v[v.len() - 1];

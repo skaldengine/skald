@@ -120,7 +120,13 @@ fn brake(d: &Arc<CarDesc>, t: &[TyreDesc; 2], s: &mut Sheet) {
     s.brake_100 = Some(f.car.origin().distance(start));
 }
 /// Kreis fahren und langsam schneller werden, bis es nicht mehr geht: (g, Neigung, Untersteuern)
-fn circle(d: &Arc<CarDesc>, t: &[TyreDesc; 2], radius: f32, wet: f32, mut trace: Option<&mut Trace>) -> (f32, f32, f32) {
+fn circle(
+    d: &Arc<CarDesc>,
+    t: &[TyreDesc; 2],
+    radius: f32,
+    wet: f32,
+    mut trace: Option<&mut Trace>,
+) -> (f32, f32, f32) {
     let mut f = Field::new(d, t, 0.0, wet);
     // Ohne Hilfen, damit das Auto misst und nicht die Regelung
     let mut v = (0.35 * G * radius).sqrt();
@@ -146,18 +152,10 @@ fn circle(d: &Arc<CarDesc>, t: &[TyreDesc; 2], radius: f32, wet: f32, mut trace:
         let gas = ((v - speed) * 0.6 + 0.12).clamp(0.0, 1.0);
         f.go(Pedals { steer: steer.clamp(-1.0, 1.0), throttle: gas, ..Default::default() });
         let g = speed * speed / r / G;
-        if k % 30 == 0 && std::env::var_os("KREIS").is_some() {
-            let o = &f.car.out;
-            let w = |q: &dyn Fn(usize) -> f32| (0..4).map(|i| format!("{:7.2}", q(i))).collect::<String>();
-            eprintln!(
-                "r{radius} t{:5.1} g{g:5.2} off{off:6.2} st{:5.2} gas{gas:4.2} v{speed:5.1} N{} slip{} heat{} trav{} mu{}",
-                k as f32 / 60.0, f.car.s.steer, w(&|i| o.wheels[i].load), w(&|i| o.wheels[i].slip),
-                w(&|i| f.car.s.wheels[i].heat.skin), w(&|i| f.car.s.wheels[i].travel * 1000.0), w(&|i| f.car.grip[i] / o.wheels[i].load.max(1.0))
-            );
-        }
         smooth += (g - smooth) * 0.05;
         if k > 180 && (off.abs() < radius * 0.05) {
-            v += DT * 0.22;
+            // Auf großen Kreisen ist es schneller, da muss auch das Tempo schneller steigen
+            v += DT * 0.02 * v;
             let w = &f.car.s.wheels;
             let deg = ((w[0].steer + w[1].steer) * 0.5).to_degrees() - (d.wheelbase / r).atan().to_degrees();
             if let Some(t) = trace.as_deref_mut().filter(|_| k % 12 == 0) {

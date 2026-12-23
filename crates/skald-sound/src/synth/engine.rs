@@ -47,8 +47,7 @@ pub const V8: Kind = kind(even!(8: 0 1 1 0 1 0 0 1), [2.6, 2.9], 0.7, 0.4, 0.8);
 pub const V8FLAT: Kind = kind(even!(8: 0 1 0 1 0 1 0 1), [1.6, 1.68], 1.3, 0.9, 0.7);
 pub const V10: Kind = kind(even!(10: 0 1 0 1 0 1 0 1 0 1), [1.5, 1.6], 1.4, 1.0, 0.68);
 pub const V12: Kind = kind(even!(12: 0 1 0 1 0 1 0 1 0 1 0 1), [1.35, 1.42], 1.35, 0.9, 0.65);
-pub const DIESEL: Kind =
-    Kind { knock: 1.0, turbo: 1.0, ..kind(even!(6: 0 0 0 0 0 0), [3.6, 3.6], 0.32, 0.7, 1.05) };
+pub const DIESEL: Kind = Kind { knock: 1.0, turbo: 1.0, ..kind(even!(6: 0 0 0 0 0 0), [3.6, 3.6], 0.32, 0.7, 1.05) };
 /// Zweitakter mit einem Zylinder: zündet bei jeder Umdrehung
 pub const KART: Kind = kind(even!(2: 0 0), [0.85, 0.85], 1.8, 0.8, 0.85);
 
@@ -221,7 +220,8 @@ impl Synth for Electric {
                     self.turn[i] = (self.turn[i] + steps[i]) % 1.0;
                     y += (self.turn[i] * std::f32::consts::TAU).sin() * a;
                 }
-                let v = y * (0.25 + 0.75 * self.load) * fast.min(1.0).sqrt() + self.air.tick(self.r.white()) * fast * 0.12;
+                let v =
+                    y * (0.25 + 0.75 * self.load) * fast.min(1.0).sqrt() + self.air.tick(self.r.white()) * fast * 0.12;
                 *o = [v * (0.35 + 0.4 * loud); 2];
             }
         }

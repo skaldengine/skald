@@ -105,6 +105,17 @@ The origin of a car is on the ground, in the middle between the axles. Forward i
 
 `drag` (c·A in m²), `front`, `rear` (downforce c·A in m², negative = lift), `draft` (0–1, how much of a hole it leaves for the car behind).
 
+### `[cabin]` and `[lamps]`
+
+Models that belong to the car but are not part of its body. All are optional and use the axes of the car.
+
+| Key | Meaning |
+|---|---|
+| `cabin.wheel`, `cabin.at`, `cabin.tilt` | Steering wheel, which turns: its middle is the origin of the model and the side towards the driver faces +z. Place in the car and degrees it leans forward |
+| `cabin.driver` | Who sits in it. Not drawn from the cockpit camera |
+| `lamps.brake`, `lamps.front`, `lamps.reverse` | Models with an `emissive` material. Their [`glow`](scene-format.md#entity-one-thing) follows the pedal, `car.lights` and the reverse gear |
+| `lamps.glow` | `[0.12, 1.0]`: of the brake lamps with the lights on, and when braking |
+
 ### `[[part]]`: what can come off
 
 ```toml
@@ -173,6 +184,8 @@ nil if the thing is not a car. Inputs stay until they are changed.
 | `wheels` | Four tables, front left, front right, rear left, rear right: `load` (N), `slip`, `angle`, `heat`, `wear`, `surface`, `wet`, `touching`, `travel` (0–1), `spin` (rad/s), `pos` |
 | `airborne` | Seconds since the last wheel left the ground |
 | `damage` | 0–1 |
+| `lights` | 0–1, headlamps and tail lamps |
+| `inside` | true = the camera sits in the car, so the driver is not drawn. `drive.camera` sets it |
 | `track`, `lap`, … | See [Racing](racing.md) |
 | `car:place(pos, yaw, speed)` | Put it somewhere, standing or rolling |
 | `car:repair()` | New tyres, all parts back |

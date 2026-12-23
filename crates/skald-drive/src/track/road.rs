@@ -190,12 +190,24 @@ impl Road {
         for side in 0..2 {
             for k in 0..n * 2 {
                 let i = k % n;
-                let j = if i > 0 { i - 1 } else if d.closed { n - 1 } else { 0 };
+                let j = if i > 0 {
+                    i - 1
+                } else if d.closed {
+                    n - 1
+                } else {
+                    0
+                };
                 self.list[i].out[side] = self.list[i].out[side].max(self.list[j].out[side] - most);
             }
             for k in (0..n * 2).rev() {
                 let i = k % n;
-                let j = if i + 1 < n { i + 1 } else if d.closed { 0 } else { n - 1 };
+                let j = if i + 1 < n {
+                    i + 1
+                } else if d.closed {
+                    0
+                } else {
+                    n - 1
+                };
                 self.list[i].out[side] = self.list[i].out[side].max(self.list[j].out[side] - most);
             }
         }
@@ -208,7 +220,13 @@ impl Road {
         let (n, mut out) = (self.list.len(), vec![]);
         let sharp = |i: usize| {
             let k = self.list[i % n].k;
-            if k > TIGHT { 1 } else if k < -TIGHT { -1 } else { 0 }
+            if k > TIGHT {
+                1
+            } else if k < -TIGHT {
+                -1
+            } else {
+                0
+            }
         };
         // Hinter einer Geraden anfangen, damit keine Kurve am Anfang zerschnitten wird
         let first = if self.desc.closed { (0..n).find(|i| sharp(*i) == 0).unwrap_or(0) } else { 0 };
@@ -246,7 +264,13 @@ impl Road {
         let n = self.list.len();
         let x = self.wrap(s) / self.step;
         let i = (x as usize).min(n - 1);
-        let j = if i + 1 < n { i + 1 } else if self.desc.closed { 0 } else { i };
+        let j = if i + 1 < n {
+            i + 1
+        } else if self.desc.closed {
+            0
+        } else {
+            i
+        };
         (&self.list[i], &self.list[j], (x - i as f32).clamp(0.0, 1.0))
     }
     /// Station an beliebiger Stelle, Lage kubisch

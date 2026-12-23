@@ -1,11 +1,11 @@
 """Bleche und Scheiben: teilt Rumpf und Dach an echten Fugen auf. Jede Region ist eine Funktion, innen negativ."""
 
 import numpy as np
-from form import Mesh, cut, disc, polygon
+from form import Mesh, cut, disc, polygon, split
 from karosse import FRONT, REAR, WHEEL, body, body_top, roof, roof_top
 
 GAP = 0.0019
-STEP = 0.0085
+STEP = 0.0105
 
 
 def both(*f):
@@ -47,7 +47,7 @@ arches = either(
 cabin = both(where(lambda x, y, z: y - roof_top(x, z) + 0.004), where(lambda x, y, z: 0.6 - y))
 floor = both(where(lambda x, y, z: y - 0.285), lambda p, n: 0.62 + n[:, 1])
 mouth = both(front([(-0.5, 0.175), (0.44, 0.175), (0.50, 0.275), (0.42, 0.335), (-0.5, 0.335)], 0.032), where(lambda x, y, z: z + 1.9))
-gill = both(front([(0.555, 0.180), (0.800, 0.205), (0.765, 0.400), (0.600, 0.345)], 0.03), where(lambda x, y, z: z + 1.62))
+gill = both(front([(0.555, 0.180), (0.780, 0.205), (0.745, 0.395), (0.600, 0.345)], 0.03), where(lambda x, y, z: z + 1.62), lambda p, n: (n[:, 2] + 0.45) * 0.2)
 scoop = both(side([(0.72, 0.475), (0.845, 0.450), (0.885, 0.700), (0.800, 0.690)], 0.03), where(lambda x, y, z: 0.6 - x))
 lamp = both(
     lambda p, n: polygon([(0.545, 0.0), (0.615, -0.055), (0.80, 0.075), (0.835, 0.235), (0.75, 0.215), (0.60, 0.095)], 0.026)(
@@ -72,7 +72,19 @@ tail_line = side([(3, -1), (1.62, -1), (1.62, 0.33), (1.70, 0.560), (1.82, 0.672
 hatch = both(top([(-0.7, 0.9), (0.52, 0.9), (0.545, 1.70), (0.50, 1.985), (-0.7, 1.985)], 0.04), where(lambda x, y, z: 0.6 - y))
 sill = both(where(lambda x, y, z: y - 0.228), where(lambda x, y, z: np.abs(z) - 1.0), where(lambda x, y, z: 0.6 - x))
 flap = both(where(lambda x, y, z: disc(0.0, 0.0, 0.074)(z + 0.98, x - 0.775)), where(lambda x, y, z: 0.7 - y))
-stripe_a = where(lambda x, y, z: np.abs(x - 0.215) - 0.105)
+
+
+def stripe(p):
+    """Zwei Rennstreifen von der Nase bis zum Heck, jeder mit einer feinen Linie daneben"""
+    x = np.abs(p[:, 0])
+    return np.minimum(np.abs(x - 0.150) - 0.085, np.abs(x - 0.262) - 0.007)
+
+
+def roundel(p):
+    """Kreis für die Startnummer auf der Tür"""
+    d = np.hypot(p[:, 2] - 0.02, p[:, 1] - 0.555) - 0.150
+    return np.where(p[:, 0] > 0.6, d, 1.0)
+
 
 PANELS = {
     "nose": but(nose_line, holes),
@@ -120,6 +132,9 @@ def build():
     out["floor", "under"] = cut(body, both(floor, but(where(lambda x, y, z: x * 0 - 1), arches)), 0.03, edge=False)
     out["lamp", "clear"] = cut(body.inner(0.001), lamp, 0.010, gap=GAP, wrap=0.001, depth=0.006)
     out["light", "tail"] = cut(body.inner(0.004), light, 0.009, gap=GAP, wrap=0.002, depth=0.012)
+    for name in ("nose", "bonnet", "roof", "hatch", "tail", "door"):
+        a, b = split(out[name, "paint"], roundel if name == "door" else stripe)
+        out[name, "second"], out[name, "paint"] = a, b
     return out
 
 

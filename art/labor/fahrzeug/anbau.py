@@ -7,66 +7,62 @@ from karosse import body, body_top, roof_top
 from koerper import bend, box, facing, join, loft, revolve, rounded, tube, turn
 
 
-def hexagons(w, h, cell, at, rot=np.eye(3), bar=0.0016):
-    """Wabengitter in der Ebene x–y"""
-    out = []
-    dx, dy = cell * 1.5, cell * np.sqrt(3)
-    c = np.radians(np.arange(6) * 60)
-    P = np.c_[np.cos(c), np.sin(c)]
-    # Ein Steg je Kante, jede nur einmal
-    for i in range(int(-w / 2 / dx) - 1, int(w / 2 / dx) + 2):
-        for j in range(int(-h / 2 / dy) - 1, int(h / 2 / dy) + 2):
-            m = A([i * dx, (j + 0.5 * (i % 2)) * dy])
-            for k in range(3):
-                a, b = m + P[k] * cell, m + P[k + 1] * cell
-                if max(abs(a[0]), abs(b[0])) > w / 2 or max(abs(a[1]), abs(b[1])) > h / 2:
-                    continue
-                d = (b - a) / np.linalg.norm(b - a)
-                n = A([-d[1], d[0]]) * bar
-                q = A([[*(a - n), 0], [*(b - n), 0], [*(b + n), 0], [*(a + n), 0]])
-                z = A([0, 0, 0.010])
-                out.append((q, q + z, n / bar))
-    pos, nrm, tri = [], [], []
-    for q, r, n in out:
-        for face, m in (([q[0], q[1], q[2], q[3]], [0, 0, -1]), ([q[3], q[2], r[2], r[3]], [*n, 0]), ([q[1], q[0], r[0], r[1]], [*-n, 0])):
-            k = len(pos)
-            pos += face
-            nrm += [m] * 4
-            tri += [(k, k + 1, k + 2), (k, k + 2, k + 3)]
-    return facing(Mesh(pos, nrm, tri)).moved(at, rot)
+def comb(cell, bar, turned=lambda p: (p[:, 0], p[:, 1])):
+    """Waben als Region: innen negativ auf den Stegen. `turned` gibt die Ebene, in der sie regelmäßig sind"""
+
+    def f(p, n):
+        x, y = turned(p)
+        q, r = 2 / 3 * x / cell, (-x / 3 + np.sqrt(3) / 3 * y) / cell
+        a, b, c = np.round(q), np.round(r), np.round(-q - r)
+        da, db, dc = abs(a - q), abs(b - r), abs(c + q + r)
+        a = np.where((da > db) & (da > dc), -b - c, a)
+        b = np.where((db >= da) & (db > dc), -a - c, b)
+        u, v = x - 1.5 * cell * a, y - np.sqrt(3) * cell * (b + a / 2)
+        # Abstand zur nächsten Kante des Sechsecks
+        k = np.max([abs(v), abs(v * 0.5 + u * 0.8660254), abs(v * 0.5 - u * 0.8660254)], 0)
+        return 0.8660254 * cell - k - bar
+
+    return f
 
 
-def pocket(f, zs, r=0.02):
-    """Schacht nach innen: f(z) gibt (Mitte x, y, Breite, Höhe)"""
-    rings = []
-    for z in zs:
-        x, y, w, h = f(z)
-        rings.append(np.c_[rounded(w, h, r, 5) + [x, y], np.full(24, z)])
-    m = loft(rings, 40)
-    return Mesh(m.pos, -m.nrm, m.tri[:, ::-1], m.uv)
+def shaft(region, deep, grid=None, sunk=0.022, cell=0.0125, bar=0.0012):
+    """Öffnung im Blech: Wände nach innen, dunkler Grund und davor ein Wabengitter: (Wand und Grund, Gitter)"""
+    # Nur die umgelegte Kante ist die Wand, und man sieht sie von innen
+    wall = cut(body.inner(0.001), region, 0.011, wrap=0.0005, depth=deep)
+    n = len(cut(body.inner(0.001), region, 0.011, edge=False).pos)
+    wall.tri = wall.tri[wall.tri.min(1) >= n]
+    wall = Mesh(wall.pos, -wall.nrm, wall.tri[:, ::-1], wall.uv)
+    back = cut(body.inner(deep), region, 0.02, edge=False)
+    if grid is None:
+        return wall + back, None
+    # Grob gesucht wird die Öffnung, die feinen Stege fände das Übersichtsraster nicht
+    lattice = comb(cell, bar, grid)
+    bars = lambda p, n: np.where(len(p) == 271 * 166, region(p, n), np.maximum(region(p, n), lattice(p, n)))
+    return wall + back, cut(body.inner(sunk), bars, 0.0034, wrap=0.0003, depth=0.007)
+
+
+def on(region, x, share, by):
+    """Punkt `by` Meter unter der Fläche bei x, `share` vom vorderen unteren zum hinteren oberen Rand der Region"""
+    _, p, n = body.grid(((0, 1), (0, 1)), (540, 330))
+    k = (region(p, n) < 0) & (np.abs(p[:, 0] - x) < 0.006)
+    p, n = p[k], n[k]
+    high = p[:, 1] * 0.70 + p[:, 2] * 0.72
+    i = np.argmin(np.abs(high - (high.min() + share * np.ptp(high))))
+    return p[i] - n[i] * by
 
 
 def headlamp():
-    """Gehäuse unter dem Glas, drei Linsen und ein Tagfahrlicht"""
-    tray = cut(body.inner(0.055), bleche.lamp, 0.012, edge=False)
-    wall = cut(body.inner(0.002), bleche.lamp, 0.010, wrap=0.0005, depth=0.058)
-    # Nur die umgelegte Kante behalten
-    n = len(cut(body.inner(0.002), bleche.lamp, 0.010, edge=False).pos)
-    wall.tri = wall.tri[wall.tri.min(1) >= n]
-    wall = Mesh(wall.pos, -wall.nrm, wall.tri[:, ::-1], wall.uv)
-    lenses, rings, lamps = [], [], []
-    for x, y, z, r in ((0.655, 0.585, -1.905, 0.034), (0.715, 0.625, -1.815, 0.031), (0.765, 0.660, -1.715, 0.027)):
-        to = turn("y", -14) @ turn("x", 6)
-        aim = to @ turn("y", 90)
-        ring = revolve([(-0.06, r * 1.20), (0.004, r * 1.25), (0.006, r * 1.16), (0.0, r * 1.04), (-0.03, r * 0.9)], 40)
-        ball = revolve([(0.012 * np.cos(t), r * np.sin(t)) for t in np.linspace(np.pi / 2, 0, 9)], 40)
-        rings.append(ring.moved((x, y, z), aim))
-        lenses.append(ball.moved((x, y, z), aim))
-        lamps.append(revolve([(-0.004, r * 0.55), (-0.004, 0.0)], 24).moved((x, y, z), aim))
-    # Leuchtband am unteren Rand
-    lo = bend([(0.600, 0.535, -1.985), (0.665, 0.545, -1.955), (0.740, 0.580, -1.880), (0.800, 0.640, -1.760), (0.826, 0.690, -1.650)], 8)
-    strip = tube(lo + A([-0.004, 0.012, 0.022]), 0.0052, 10)
-    return tray + wall, join(rings), join(lenses), strip
+    """Gehäuse unter dem Glas, drei Linsen und ein Leuchtband am unteren Rand"""
+    tray, _ = shaft(bleche.lamp, 0.075)
+    lenses, rings = [], []
+    for x, share, r in ((0.655, 0.58, 0.026), (0.715, 0.60, 0.027), (0.770, 0.62, 0.025)):
+        at, aim = on(bleche.lamp, x, share, 0.044), turn("y", -12) @ turn("y", 90)
+        ring = revolve([(-0.035, r * 1.10), (0.004, r * 1.22), (0.006, r * 1.14), (0.0, r * 1.02), (-0.02, r * 0.9)], 40)
+        ball = revolve([(0.010 * np.cos(t), r * np.sin(t)) for t in np.linspace(np.pi / 2, 0, 9)], 40)
+        rings.append(ring.moved(at, aim))
+        lenses.append(ball.moved(at, aim))
+    line = bend([on(bleche.lamp, x, 0.14, 0.015) for x in (0.615, 0.66, 0.71, 0.76, 0.80)], 8)
+    return tray, join(rings), join(lenses), tube(line, 0.0045, 10)
 
 
 def mirror():
@@ -137,10 +133,6 @@ def splitter():
     x, z = np.r_[-x[:0:-1], x], np.r_[z[:0:-1], z]
     rings = [A([(q, 0.098, r - 0.040), (q, 0.104, r - 0.046), (q, 0.110, r - 0.040), (q, 0.114, r + 0.10), (q, 0.098, r + 0.10)]) for q, r in zip(x, z)]
     lip = loft(rings, 40)
-    fins = []
-    for s in (-1, 1):
-        o = A([(-1.93, 0.29), (-1.70, 0.36), (-1.69, 0.335), (-1.945, 0.265)])
-        fins.append(loft([np.c_[s * (0.800 + (o[:, 0] + 1.93) * 0.30 + d), o[:, 1], o[:, 0]] for d in (0.0, 0.055)], 30))
     return lip
 
 
@@ -161,7 +153,7 @@ def diffuser():
     for x in (-0.52, -0.31, -0.105, 0.105, 0.31, 0.52):
         o = A([(1.60, 0.112), (2.08, 0.132), (2.165, 0.20), (2.165, 0.318), (1.90, 0.205), (1.60, 0.128)])
         fins.append(loft([np.c_[np.full(6, x + d), o[:, 1], o[:, 0]] for d in (-0.004, 0.004)], 30))
-    back = box((1.42, 0.12, 0.02), 0.004).moved((0, 0.375, 2.03))
+    back = box((0.98, 0.12, 0.02), 0.004).moved((0, 0.375, 2.03))
     return plate + join(fins), back
 
 
@@ -209,21 +201,17 @@ def plate():
     return b.moved((0, 0.520, 2.212), turn("x", 4))
 
 
-def intakes():
+def intakes(front):
     grid, dark = [], []
-    grid.append(hexagons(0.98, 0.20, 0.0105, (0, 0.255, -2.075)))
-    dark.append(pocket(lambda z: (0, 0.255, 1.06, 0.21), (-2.10, -1.98, -1.80)))
-    for s in (-1, 1):
-        grid.append(hexagons(0.30, 0.26, 0.0105, (s * 0.685, 0.285, -1.905), turn("y", s * -28)))
-        dark.append(pocket(lambda z: (s * 0.68, 0.285, 0.30, 0.27), (-1.93, -1.80, -1.70)))
-        grid.append(hexagons(0.36, 0.24, 0.0105, (s * 0.66, 0.52, 2.02), turn("y", s * 25)))
-        dark.append(pocket(lambda z: (s * 0.65, 0.52, 0.36, 0.25), (1.80, 1.90, 2.0)))
-        q = pocket(lambda z: (0, 0.575, 0.18, 0.28), (0.0, 0.10, 0.16))
-        dark.append(q.moved((s * 0.90, 0, 0.80), turn("y", s * -90)))
-        # Lamellen im seitlichen Einlass
-        for y in (0.50, 0.545, 0.59, 0.635):
-            grid.append(box((0.012, 0.005, 0.15), 0.002, 1).moved((s * 0.875, y, 0.81), turn("z", s * 20)))
-    return join(grid), join(dark)
+    along = lambda p: (p[:, 2], p[:, 1])
+    for region, deep, plane in ((bleche.mouth, 0.16, comb.__defaults__[0]), (bleche.gill, 0.05, comb.__defaults__[0]),
+                                (bleche.vent, 0.06, comb.__defaults__[0]), (bleche.scoop, 0.12, along)):
+        if front != (region in (bleche.mouth, bleche.gill)):
+            continue
+        d, g = shaft(region, deep, plane)
+        dark.append(d)
+        grid.append(g)
+    return join(grid).both(), join(dark).both()
 
 
 def build():
@@ -233,11 +221,19 @@ def build():
     floor, back = diffuser()
     pipe, soot = exhaust()
     grip, pins, hook, fin = handles()
-    grid, dark = intakes()
-    return [
+    grid, dark = intakes(False)
+    grid_v, dark_v = intakes(True)
+    auto = [
         ("trim", tray.both()), ("chrome", rings.both()), ("lens", lenses.both()), ("lamp", strip.both()),
-        ("paint", case.both()), ("mirror", face.both()), ("carbon", arm.both()),
-        ("carbon", blade + ends), ("nut", necks), ("carbon", splitter()), ("carbon", skirts()),
-        ("carbon", floor), ("under", back + soot + dark), ("chrome", pipe), ("trim", wiper() + fin),
-        ("paint", grip.both()), ("nut", pins.both()), ("hook", hook), ("plate", plate()), ("trim", grid),
+        ("carbon", skirts()), ("carbon", floor), ("under", back + soot + dark), ("chrome", pipe), ("trim", wiper() + fin),
+        ("paint", grip.both()), ("nut", pins.both()), ("plate", plate()), ("trim", grid),
     ]
+    right = [("paint", case), ("mirror", face), ("carbon", arm)]
+    # Was abgehen kann, ist ein Modell für sich
+    return {
+        "auto": auto,
+        "bug": [("carbon", splitter()), ("under", dark_v), ("trim", grid_v), ("hook", hook)],
+        "fluegel": [("carbon", blade + ends), ("nut", necks)],
+        "spiegel_r": right,
+        "spiegel_l": [(m, q.mirror()) for m, q in right],
+    }

@@ -37,7 +37,7 @@ def dash():
         b = np.exp(-(((x + 0.37) / 0.20) ** 4))
         y = 0.800 - 0.05 * (x / 0.76) ** 2 + 0.035 * b
         z = -0.50 - 0.035 * b + 0.05 * (x / 0.76) ** 2
-        p = A([(y - 0.015, -1.02), (y, -0.80), (y + 0.004, z - 0.06), (y - 0.004, z - 0.012), (y - 0.03, z), (y - 0.06, z - 0.035), (y - 0.15, z - 0.045), (y - 0.21, z - 0.02), (y - 0.25, z - 0.05), (y - 0.30, z - 0.22), (y - 0.28, -1.02)])
+        p = A([(y - 0.075, -0.84), (y - 0.02, -0.74), (y + 0.004, z - 0.06), (y - 0.004, z - 0.012), (y - 0.03, z), (y - 0.06, z - 0.035), (y - 0.15, z - 0.045), (y - 0.21, z - 0.02), (y - 0.25, z - 0.05), (y - 0.30, z - 0.22), (y - 0.28, -0.84)])
         top.append(np.c_[np.full(len(p), x), p])
     pad = loft(top, 40)
     screen = box((0.235, 0.105, 0.012), 0.008).moved((-0.37, 0.762, -0.548), turn("x", -12))
@@ -110,7 +110,7 @@ def cage():
     out.append(tube([(-0.62, 0.30, 0.48), (0.50, 1.08, 0.50)], r))
     for s in (-1, 1):
         out.append(tube([(s * 0.50, 1.10, 0.50), (s * 0.46, 0.80, 1.12)], r))
-        out.append(tube(bend([(s * 0.53, 1.075, 0.49), (s * 0.545, 1.09, 0.10), (s * 0.565, 1.035, -0.16), (s * 0.655, 0.78, -0.62), (s * 0.68, 0.20, -0.75)], 8), r))
+        out.append(tube(bend([(s * 0.50, 1.085, 0.49), (s * 0.49, 1.095, 0.12), (s * 0.480, 1.025, -0.12), (s * 0.545, 0.86, -0.38), (s * 0.60, 0.70, -0.58), (s * 0.66, 0.20, -0.70)], 8), r))
     return join(out)
 
 
@@ -158,9 +158,9 @@ def build():
         at = SEAT * [-x, 1, 1]
         out += [("carbon", s.moved(at)), ("seat", pads.moved(at)), ("belt", belts.moved(at))]
     suit, dark, helmet, visor = person()
-    out += [("suit", suit.moved(SEAT)), ("seat", dark.moved(SEAT)), ("helmet", helmet.moved(SEAT)), ("visor", visor.moved(SEAT))]
+    person_ = [("suit", suit.moved(SEAT)), ("seat", dark.moved(SEAT)), ("helmet", helmet.moved(SEAT)), ("visor", visor.moved(SEAT))]
     ring, pad, paddles, mark, buttons = steering()
-    place = lambda m: m.moved(WHEEL_AT, turn("x", -WHEEL_TILT))
-    out += [("seat", place(ring)), ("dash", place(pad)), ("carbon", place(paddles)), ("belt", place(mark)), ("lamp_red", place(buttons))]
+    # Dreht sich, steht deshalb um den Ursprung
+    round_ = [("seat", ring), ("dash", pad), ("carbon", paddles), ("belt", mark), ("lamp_red", buttons)]
     pedals = [box((0.055, 0.09, 0.008), 0.003, 2).moved((-0.37 + x, 0.26, -0.965), turn("x", -30)) for x in (-0.11, 0.02, 0.12)]
-    return out + [("chrome", join(pedals))]
+    return {"auto": out + [("chrome", join(pedals))], "fahrer": person_, "lenkrad": round_}

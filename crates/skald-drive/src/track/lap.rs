@@ -1,5 +1,8 @@
 //! Runden zählen: Sektoren in ihrer Reihenfolge, Zeiten auf den Bruchteil eines Schritts genau, falsche Richtung.
-use super::{desc::Sectors, road::{Place, Road}};
+use super::{
+    desc::Sectors,
+    road::{Place, Road},
+};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]

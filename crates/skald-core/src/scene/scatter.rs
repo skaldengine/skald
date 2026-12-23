@@ -3,6 +3,7 @@ use super::{Rng, Surface, random::noise};
 use crate::assets::Height;
 use glam::{EulerRot, Quat, Vec2, Vec3, Vec3Swizzles};
 use serde::{Deserialize, Serialize};
+use skald_drive::track::Road;
 use std::{collections::HashMap, f32::consts::TAU};
 
 /// Viele Kopien zufällig, aber immer gleich verteilen: Gras, Steine, Bäume.
@@ -18,6 +19,8 @@ pub struct ScatterDesc {
     pub on: Vec<String>,
     /// Entlang dieser Strecke verteilen, `radius` ist dann der Abstand zu ihr
     pub along: Vec<Vec2>,
+    /// Neben der Rennstrecke der Szene verteilen: kleinster und größter Abstand vom Rand ihres Banketts
+    pub road: [f32; 2],
     /// Ring: innerer und äußerer Radius
     pub radius: [f32; 2],
     pub scale: [f32; 2],
@@ -59,6 +62,7 @@ impl Default for ScatterDesc {
             center: Vec2::ZERO,
             on: vec![],
             along: vec![],
+            road: [0.0; 2],
             radius: [0.0, 10.0],
             scale: [0.8, 1.2],
             sink: 0.0,
@@ -114,8 +118,8 @@ struct Grid {
 }
 
 impl ScatterDesc {
-    /// `on` sind die Flächen zu `ScatterDesc::on`
-    pub fn place(&self, h: Option<&Height>, on: Option<&Surface>) -> Vec<Placed> {
+    /// `on` sind die Flächen zu `ScatterDesc::on`. Auf der Rennstrecke `road` wächst nie etwas
+    pub fn place(&self, h: Option<&Height>, on: Option<&Surface>, road: Option<&Road>) -> Vec<Placed> {
         let mut r = Rng(self.seed.wrapping_mul(0x5851F42D4C957F2D));
         let mut out: Vec<Placed> = vec![];
         if self.models.is_empty() {
@@ -126,7 +130,7 @@ impl ScatterDesc {
         let mut tries = 0;
         while (out.len() as u32) < self.count && tries < self.count * 30 {
             tries += 1;
-            let spot = match self.draw(&mut r, on, &band) {
+            let spot = match self.draw(&mut r, on, &band, road) {
                 Draw::Spot(s) => s,
                 Draw::Miss => continue,
                 Draw::Never => break,
@@ -134,6 +138,9 @@ impl ScatterDesc {
             // Immer gleich viele Zahlen ziehen, damit ein verworfener Platz die folgenden nicht verschiebt
             let dice: [f32; 6] = std::array::from_fn(|_| r.f());
             let scale = self.scale[0] + (self.scale[1] - self.scale[0]) * dice[1] * dice[1];
+            if road.is_some_and(|r| r.outside(spot.p.x, spot.p.y) < self.road[0].max(0.2)) {
+                continue;
+            }
             if self.kept_free(spot.p) || (self.spacing > 0.0 && grid.crowded(&out, spot.p, scale, self.spacing)) {
                 continue;
             }
@@ -146,7 +153,7 @@ impl ScatterDesc {
         out
     }
     /// Platz vorschlagen: im Ring, auf einer Oberfläche oder in einem Band um die Strecke
-    fn draw(&self, r: &mut Rng, on: Option<&Surface>, band: &Band) -> Draw {
+    fn draw(&self, r: &mut Rng, on: Option<&Surface>, band: &Band, road: Option<&Road>) -> Draw {
         let ring = self.radius[0]..=self.radius[1];
         let (a, u) = (r.f() * TAU, r.f());
         if let Some(s) = on {
@@ -155,6 +162,12 @@ impl ScatterDesc {
                 return Draw::Miss;
             }
             return Draw::Spot(Spot { p: q.xz(), on: Some((q.y, n)) });
+        }
+        if self.road[1] > 0.0 {
+            let Some(road) = road else { return Draw::Never };
+            // Außen in Kurven ist mehr Platz als innen, das gleicht sich aus
+            let p = road.verge(a / TAU, u * 2.0 - 1.0, self.road[1]);
+            return if road.outside(p.x, p.y) <= self.road[1] { Draw::Spot(Spot { p, on: None }) } else { Draw::Miss };
         }
         if self.along.len() > 1 {
             let p = band.pick(r, self.radius[1]);

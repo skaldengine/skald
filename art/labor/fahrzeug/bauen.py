@@ -30,8 +30,15 @@ if "raeder" in want:
 if "auto" in want:
     import anbau, bleche, innen
 
-    write("auto", [(m, q.both()) for (_, m), q in bleche.build().items()] + anbau.build() + innen.build())
-if "test" in want:
-    import anbau, innen
-
-    write("rest", anbau.build() + innen.build())
+    out = anbau.build()
+    for name, parts in innen.build().items():
+        out[name] = out.get(name, []) + parts
+    for (sheet, m), q in bleche.build().items():
+        # Der Bug kann abgehen, die Rückleuchten hellen beim Bremsen auf
+        name = "bug" if sheet == "nose" else "rueck" if m == "tail" else "auto"
+        out[name] = [(m, q.both())] + out.get(name, [])
+    front = [p for p in out["auto"] if p[0] == "lamp"]
+    out["auto"] = [p for p in out["auto"] if p[0] != "lamp"]
+    out["licht"] = front
+    for name, parts in out.items():
+        write(name, parts)

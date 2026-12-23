@@ -1,4 +1,7 @@
 //! `entity.car`: Pedale, Messwerte, Runden und der Fahrer eines Autos. `world:track()` beschreibt die Strecke.
+mod track;
+pub(super) use track::{describe, track, track_at};
+
 use super::{
     R,
     access::{V3, attempt, with},
@@ -65,9 +68,12 @@ impl UserData for CarRef {
         value(f, "brake", |v| v.car.pedals.brake, |v, x| v.car.pedals.brake = unit(x));
         value(f, "handbrake", |v| v.car.pedals.hand, |v, x| v.car.pedals.hand = unit(x));
         value(f, "clutch", |v| v.car.pedals.clutch, |v, x| v.car.pedals.clutch = unit(x));
-        value(f, "steer", |v| v.car.pedals.steer, |v, x: f32| {
-            v.car.pedals.steer = if x.is_finite() { x.clamp(-1.0, 1.0) } else { 0.0 }
-        });
+        value(
+            f,
+            "steer",
+            |v| v.car.pedals.steer,
+            |v, x: f32| v.car.pedals.steer = if x.is_finite() { x.clamp(-1.0, 1.0) } else { 0.0 },
+        );
         value(f, "gear", |v| v.car.s.gear, |v, x| v.car.shift_to_gear(x));
         value(f, "auto", |v| v.car.auto, |v, x| v.car.auto = x);
         value(f, "held", |v| v.held, |v, x| v.held = x);
@@ -103,21 +109,29 @@ impl UserData for CarRef {
         info(f, "align", |v| v.car.out.align);
         info(f, "shifted", |v| v.car.out.shifted);
         info(f, "bang", |v| v.bang);
-        info(f, "wheel_turn", |v| v.car.s.steer.to_degrees() * v.make.desc.steering.turns * 180.0 / v.make.desc.steering.lock);
+        info(f, "wheel_turn", |v| {
+            v.car.s.steer.to_degrees() * v.make.desc.steering.turns * 180.0 / v.make.desc.steering.lock
+        });
         info(f, "abs_works", |v| v.car.out.abs);
         info(f, "traction_works", |v| v.car.out.traction);
         info(f, "airborne", |v| v.car.s.air);
         info(f, "damage", |v| v.damage);
         info(f, "draft", |v| v.draft);
         info(f, "make", |v| v.make.name.clone());
-        info(f, "title", |v| if v.make.desc.title.is_empty() { v.make.name.clone() } else { v.make.desc.title.clone() });
+        info(
+            f,
+            "title",
+            |v| if v.make.desc.title.is_empty() { v.make.name.clone() } else { v.make.desc.title.clone() },
+        );
         info(f, "size", |v| {
             let [l, w, h] = v.make.desc.size;
             V3(Vec3::new(w, h, l))
         });
+        value(f, "inside", |v| v.cabin.inside, |v, x| v.cabin.inside = x);
+        value(f, "lights", |v| v.cabin.lights, |v, x| v.cabin.lights = unit(x));
         info(f, "eyes", |v| V3(v.make.desc.eyes()));
         f.add_field_method_get("wheels", wheels);
-        laps(f);
+        track::laps(f);
         f.add_field_method_get("driver", |lua, t| {
             let m = see(lua, t, |v| v.driver.as_ref().map(|d| d.pilot.mood.clone()))?;
             m.map(|m| lua.to_value(&m)).transpose()
@@ -166,7 +180,9 @@ impl UserData for CarRef {
         // Auf einen Startplatz, 1 = ganz vorn
         m.add_method("grid", |lua, t, k: u32| {
             attempt(lua, |w| {
-                let Some(road) = w.garage.as_ref().and_then(|g| g.track.clone()) else { return bad("there is no track") };
+                let Some(road) = w.garage.as_ref().and_then(|g| g.track.clone()) else {
+                    return bad("there is no track");
+                };
                 let Some(v) = w.car_mut(t.0) else { return bad("the car no longer exists") };
                 let (s, across) = road.road.slot(k.max(1) - 1);
                 let (pos, rot) = road.road.pose(s - v.make.desc.size[0] * 0.5, across);
@@ -215,30 +231,6 @@ fn settle(w: &mut World, id: u32) {
         e.prev = e.xform();
     }
 }
-/// Runden und Ort auf der Strecke
-fn laps<F: UserDataFields<CarRef>>(f: &mut F) {
-    info(f, "lap", |v| v.lap.lap);
-    info(f, "sector", |v| v.lap.sector + 1);
-    info(f, "lap_time", |v| v.lap.time);
-    info(f, "best", |v| v.lap.best);
-    info(f, "last", |v| v.lap.last);
-    info(f, "total", |v| v.lap.total);
-    info(f, "wrong_way", |v| v.lap.wrong_way);
-    info(f, "across", |v| v.place.map(|p| p.t));
-    f.add_field_method_get("along", |lua, t| {
-        with(lua, |w| {
-            let g = w.garage.as_ref()?;
-            Some(g.road()?.from_start(g.cars.get(&t.0)?.place?.s))
-        })
-    });
-    f.add_field_method_get("off_track", |lua, t| {
-        with(lua, |w| {
-            let Some((r, v)) = w.garage.as_ref().and_then(|g| Some((g.road()?, g.cars.get(&t.0)?))) else { return false };
-            let half = v.make.desc.size[1] * 0.5;
-            v.place.is_none_or(|p| p.t.abs() > r.at(p.s).half + half + 0.8)
-        })
-    });
-}
 fn wheels(lua: &Lua, t: &CarRef) -> R<Table> {
     let all = attempt(lua, |w| {
         let Some(g) = &w.garage else { return bad("the car no longer exists") };
@@ -272,50 +264,4 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
         let q = if q.length_squared() > 1e-6 { q.normalize() } else { Quat::IDENTITY };
         with(lua, |w| w.get_mut(t.0).map_or((), |e| e.rot = q))
     });
-}
-/// Was `world` über die Strecke weiß
-pub(super) fn track(lua: &Lua) -> R<Option<Table>> {
-    let all = with(lua, |w| {
-        let g = w.garage.as_ref()?;
-        let r = g.road()?;
-        let (name, t) = (g.track.as_ref()?.name.clone(), r.desc.title.clone());
-        Some((name, t, r.len, r.desc.closed, r.sectors(), r.desc.grid.slots, r.corners().len()))
-    })?;
-    let Some((name, title, len, closed, sectors, slots, corners)) = all else { return Ok(None) };
-    let t = lua.create_table()?;
-    (t.set("title", if title.is_empty() { name.clone() } else { title })?, t.set("name", name)?, t.set("length", len)?);
-    (t.set("closed", closed)?, t.set("sectors", sectors)?, t.set("slots", slots)?, t.set("corners", corners)?);
-    Ok(Some(t))
-}
-/// Stelle auf der Straße: Ort, Blickrichtung in Grad, halbe Breite
-pub(super) fn track_at(lua: &Lua, along: f32, across: f32) -> R<(Option<V3>, Option<f32>, Option<f32>)> {
-    with(lua, |w| {
-        let Some(r) = w.garage.as_ref().and_then(|g| g.road()) else { return (None, None, None) };
-        let s = r.wrap(along + r.start);
-        let (p, q) = r.pose(s, across);
-        (Some(V3(p)), Some(q.to_euler(EulerRot::YXZ).0.to_degrees()), Some(r.at(s).half))
-    })
-}
-/// Felder eines Ereignisses so nennen, wie es in docs/en/cars.md steht
-pub(super) fn describe(kind: &str, t: &Table, by: u32) -> R<()> {
-    let value: f32 = t.get("value")?;
-    let name: String = t.get("name")?;
-    match kind {
-        "crash" => {
-            let n: Vec<f32> = name.split(' ').filter_map(|x| x.parse().ok()).collect();
-            t.set("normal", V3(if n.len() == 3 { Vec3::new(n[0], n[1], n[2]) } else { Vec3::Y }))?;
-            (t.set("speed", value)?, t.set("with", t.get::<Value>("by")?)?);
-        }
-        "part" => (t.set("speed", value)?, t.set("thing", t.get::<Value>("by")?)?).0,
-        "lap" => {
-            (t.set("time", value)?, t.set("best", name == "best")?, t.set("lap", by)?);
-            t.set("by", Value::Nil)?;
-        }
-        "sector" => {
-            (t.set("time", value)?, t.set("gap", name.parse::<f32>().ok())?, t.set("sector", by)?);
-            t.set("by", Value::Nil)?;
-        }
-        _ => {}
-    }
-    Ok(())
 }

@@ -31,7 +31,8 @@ impl Grid {
             let b = (p + far) / CELL;
             for y in a.y as usize..=(b.y as usize).min(size[1] - 1) {
                 for x in a.x as usize..=(b.x as usize).min(size[0] - 1) {
-                    let near = p.clamp(Vec2::new(x as f32, y as f32) * CELL, Vec2::new(x as f32 + 1.0, y as f32 + 1.0) * CELL);
+                    let near =
+                        p.clamp(Vec2::new(x as f32, y as f32) * CELL, Vec2::new(x as f32 + 1.0, y as f32 + 1.0) * CELL);
                     if near.distance(p) <= far {
                         cells[y * size[0] + x].push((i / EACH) as u16);
                     }

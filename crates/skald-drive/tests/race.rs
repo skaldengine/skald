@@ -66,7 +66,9 @@ fn every_car_gets_round() {
         let should = c[0].pace.lap;
         run(&mut c, &r, &l, should * 2.6 + 12.0);
         println!("{name}: {} m, planned {should:.2} s, driven {:?}, off by {:.2} m", r.len, c[0].laps, c[0].off);
-        if c[0].laps.len() < 2 || c[0].off > 1.0 || c[0].laps[1] > should * 1.08 {
+        // Der Plan kennt keine Schaltpausen, und davon hat der Lkw mit zwölf Gängen viele
+        let slack = if name == "truck" { 1.12 } else { 1.08 };
+        if c[0].laps.len() < 2 || c[0].off > 1.0 || c[0].laps[1] > should * slack {
             wrong.push(name);
         }
     }

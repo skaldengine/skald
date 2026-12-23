@@ -1,5 +1,8 @@
 //! Teile der Karosserie: erst fest, dann schief, dann liegen sie auf der Straße.
-use crate::{scene::ColliderDesc, world::{Body, World}};
+use crate::{
+    scene::ColliderDesc,
+    world::{Body, World},
+};
 use glam::{Mat4, Quat, Vec3};
 use skald_drive::desc::PartDesc;
 use std::sync::Arc;
@@ -55,7 +58,11 @@ impl Part {
         }
         self.hold = Hold::Off;
         let Some(i) = w.index(self.thing) else { return false };
-        let desc = Arc::new(ColliderDesc { shape: "box".into(), size: self.desc.half.to_array().into(), offset: self.desc.middle });
+        let desc = Arc::new(ColliderDesc {
+            shape: "box".into(),
+            size: self.desc.half.to_array().into(),
+            offset: self.desc.middle,
+        });
         let e = &mut w.entities[i];
         e.pos += side * 0.12 + Vec3::Y * 0.05;
         let at = (e.pos, e.rot, e.scale);
