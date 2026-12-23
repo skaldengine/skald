@@ -107,9 +107,11 @@ impl Audio {
             if nr < ECHOING && i.rule.space > 0.0 && (new || (i.turn + nr as u32).is_multiple_of(6)) {
                 let (size, range) = (i.size, i.range);
                 i.taps = a.echoes(w, s.near, &|d| hear::fall(d, size, range * 2.5));
-                // Hinter der Wand kommen auch die Echos nicht an
-                let seen = 1.0 - i.heard.hidden * 0.8;
-                i.taps.iter_mut().for_each(|t| t.gain *= seen);
+                // Hinter der Wand kommen auch die Echos nur so weit an wie der Klang selbst, und dumpf
+                let h = &i.heard;
+                let rest = h.around.map_or(h.direct[1], |a| a.0[1].max(h.direct[1]));
+                let (seen, clear) = (1.0 - h.hidden * (1.0 - rest), 1.0 - h.hidden * 0.7);
+                i.taps.iter_mut().for_each(|t| (t.gain, t.clear) = (t.gain * seen, t.clear * clear));
             }
         }
         let r = room.map(|a| &a.room);

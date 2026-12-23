@@ -16,7 +16,8 @@ impl Portal {
     /// Kreuzt die Strecke diese Öffnung?
     fn crossed(&self, a: Vec3, b: Vec3) -> bool {
         let (da, db) = ((a - self.desc.pos).dot(self.normal), (b - self.desc.pos).dot(self.normal));
-        if da * db >= 0.0 {
+        // Auch ein Weg mit einer Ecke genau in der Öffnung kreuzt sie einmal
+        if (da > 0.0) == (db > 0.0) {
             return false;
         }
         let p = a + (b - a) * (da / (da - db)) - self.desc.pos;
