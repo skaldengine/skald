@@ -121,6 +121,7 @@ impl Renderer {
             figures::faces(cmd, &mut self.res, &skins, self.n);
             skins
         };
+        let rich = self.res.is_rich(things, &v.fields);
         let mut inst = {
             part!("rows");
             let land = v.land.as_ref().map_or(0, |l| cmd.data(&[LandGpu::new(l, &self.res)]));
@@ -173,7 +174,7 @@ impl Renderer {
         let p = &mut *self.passes;
         let fx = self.effects.as_mut().context("there are no particles without the 3D side")?;
         p.weather.fine = self.quality.weather;
-        p.geometry.rich = self.res.rich;
+        p.geometry.rich = rich;
         cmd.scope("tracks+sky", |cmd| {
             p.tracks.record(cmd, &x, shift);
             p.weather.before(cmd, &x);

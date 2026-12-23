@@ -561,6 +561,7 @@ snow = 0.0
 | `two_sided` | false | For thin sheets such as leaves and flags |
 | `cutout` | false | The alpha of the colour texture cuts out the shape, and light shines through: leaves, grass, ferns. `skald import` sets it. |
 | `cloth` | false | Soft sheen at grazing angles |
+| `fabric` | – | Values of [fabric](materials.md#fabric): threads, fuzz, hanging folds. Includes `cloth`, needs no textures |
 | `fur` | false | Hair: highlights along the strands, light from behind, wind. See [Fur](beasts.md#fur). |
 | `grain` | false | Wood grain runs along each beam. Needs a direction in the UVs, which `art/maserung.py` computes. |
 | `wear` | automatic | 0–1: dirt in corners, water streaks, rubbed edges, stains |
@@ -573,7 +574,7 @@ snow = 0.0
 | `paint` | – | Values of [car paint](materials.md#car-paint), switches it on |
 | `special` | `""` | `terrain`, `mountain`, `road`, `runes`, `gem`, `ember`, `skin`, `eye`, `hair`, `teeth` or `paint` |
 
-If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs, have `sss`, are cloth or have a `special`. If `folds` is not set, it is 1 for cloth and 0 otherwise.
+If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs, have `sss`, are cloth or `fabric` or have a `special`. If `folds` is not set, it is 1 for cloth and `fabric` and 0 otherwise.
 
 | `special` | Effect |
 |---|---|
@@ -596,7 +597,7 @@ If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that g
 | `rough` | 1 | Multiplies the roughness |
 | `metal` | 1 | Multiplies the metalness of the texture. Stone, wood and cloth have none, so 1 does not turn them into metal: use a metal texture or `set = ""` |
 | `bump` | 1 | Strength of the normal map |
-| `depth` | 0 | Real, visible depth in metres (parallax). Only with `uv = true` and on terrain. Fades out between 5 and 14 m. |
+| `depth` | 0 | Visible depth in metres: joints and pits shift against the top as you pass (parallax). The outline stays flat. On terrain, with `uv` and without, not on figures without `uv`. Brick 0.02, rubble 0.05. Fades out between 5 and 14 m. Without `uv` the [larger pass](materials.md#layers) runs. |
 | `relief` | 0 | Height in metres by which the surface stands out of the mesh, taken from `<set>_height.png`: real geometry near the camera, with real outlines. At most 0.5. Not for figures, for `cutout` or together with `grain`. Needs smooth normals: at hard edges and texture seams the surface stays where it is. Replaces `depth` where it is visible. |
 | `uv` | false | Use the UVs of the mesh |
 | `detail` | 1 | Fine structure close up and large blotches from afar. Only without `uv`. |

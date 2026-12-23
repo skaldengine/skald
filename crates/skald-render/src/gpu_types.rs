@@ -56,7 +56,8 @@ gpu! { pub struct TermGpu { by: u32, from: f32, scale: f32, size: f32 } }
 gpu! {
 /// Eine Lage aus `res/stack.rs`. Liegt in einer Zeile der Materialtabelle und muss hineinpassen
 pub struct StackGpu {
-    a: LayerGpu, sharp: f32, amount: f32, coat: f32, flags: u32, terms: u32, term: [TermGpu; 4],
+    a: LayerGpu, sharp: f32, amount: f32, coat: f32, flags: u32, terms: u32, lip: f32,
+    term: [TermGpu; 4],
 } }
 const _: () = assert!(size_of::<StackGpu>() <= size_of::<MaterialGpu>());
 gpu! {

@@ -1,5 +1,5 @@
 //! Materialien, wie sie in `materials.toml` stehen.
-use super::{DecalDesc, GlassDesc, PaintDesc, StackDesc, VeilDesc};
+use super::{DecalDesc, FabricDesc, GlassDesc, PaintDesc, StackDesc, VeilDesc};
 use serde::{Deserialize, Serialize};
 
 /// Eine Materiallage, z. B. „gold“ aus `assets/materials.toml`.
@@ -94,6 +94,8 @@ pub struct MaterialDesc {
     pub decal: Option<DecalDesc>,
     /// Autolack. `special = "paint"` ist dasselbe mit den Vorgaben
     pub paint: Option<PaintDesc>,
+    /// Woraus Stoff besteht, schließt `cloth` ein
+    pub fabric: Option<FabricDesc>,
 }
 impl Default for MaterialDesc {
     fn default() -> Self {
@@ -125,6 +127,7 @@ impl Default for MaterialDesc {
             veil: None,
             decal: None,
             paint: None,
+            fabric: None,
         }
     }
 }
@@ -133,11 +136,16 @@ impl MaterialDesc {
     pub fn painted(&self) -> Option<PaintDesc> {
         self.paint.clone().or_else(|| (self.special == "paint").then(Default::default))
     }
+    /// Schimmert wie Stoff
+    pub fn woven(&self) -> bool {
+        self.cloth || self.fabric.is_some()
+    }
     /// Braucht keine Texturen, weil keine genannt sind
     pub fn bare(&self) -> bool {
-        (self.glass.is_some() || self.veil.is_some() || self.painted().is_some()) && self.a == LayerDesc::default()
+        let own = self.glass.is_some() || self.veil.is_some() || self.fabric.is_some() || self.painted().is_some();
+        own && self.a == LayerDesc::default()
     }
-    /// Alle Lagen mit Texturen, gleich wo sie stehen. Glattes Glas und glatter Lack haben keine
+    /// Alle Lagen, gleich wo sie stehen. Glattes Glas, glatter Lack und Stoff aus bloßen Fäden haben keine
     pub fn every_layer(&self) -> impl Iterator<Item = &LayerDesc> {
         let a = Some(&self.a).filter(|_| !self.bare());
         let all = a.into_iter().chain(&self.b).chain(&self.c).chain(self.layers.iter().map(|l| &l.a));
