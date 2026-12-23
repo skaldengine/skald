@@ -140,7 +140,7 @@ mod tests {
     use bytemuck::Zeroable;
     #[test]
     fn more_parts_know_how_far_behind_their_thing_they_are() {
-        let see = See { flags: 0, rt: true, casts: true, far: false };
+        let see = See { flags: 0, rt: true, casts: true, far: false, thin: false };
         let mut f = Found::default();
         // Ding in Zeile 2 mit zwei weiteren Teilen
         f.own.put(&Mat4::IDENTITY, 2, 1, 7, &see);

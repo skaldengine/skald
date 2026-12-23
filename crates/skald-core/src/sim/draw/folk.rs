@@ -14,6 +14,8 @@ use skald_work::gather;
 
 /// So weit kann die Tür oder der Platz vor einem Haus von seiner Mitte weg sein
 const AROUND: f32 = 60.0;
+/// So weit sieht man, wer vor einem Haus steht
+const OUTSIDE: f32 = 300.0;
 
 impl Living {
     pub(super) fn people(&self, w: &World, t: &Town, mesh: Mesh, part: f32, out: &mut Vec<Instance>) {
@@ -42,7 +44,8 @@ impl Living {
             let f = self.figure(p, r);
             let pose = &poses[f.look];
             let (a, d, way) = t.walker(stage, r, part)?;
-            if a.distance_squared(eye) > far(pose.look).powi(2) {
+            let left = pose.look.left(a.distance(eye));
+            if left <= 0.0 {
                 return None;
             }
             let (b, e, _) = t.walker(stage, r, part - self.moved)?;
@@ -53,7 +56,7 @@ impl Living {
             };
             let (now, was) = ((high(a), turn(d)), (high(b), turn(e)));
             let (id, near) = (code(PEOPLE, p.id(r)), now.0.distance_squared(w.cam.pos) < SHADE * SHADE);
-            Some(self.put(pose.look, Stand { mesh: m, id, now, was, size: f.size, luck: f.luck, near }))
+            Some(self.put(pose.look, Stand { mesh: m, id, now, was, size: f.size * left, luck: f.luck, near }))
         };
         out.append(&mut gather(p.rows(), GRAIN, |r, out| out.extend(r.filter_map(walks))));
         // Wer irgendwo ist und draußen steht
@@ -62,13 +65,16 @@ impl Living {
             let mut v = vec![];
             let desc = &t.works(stage, k).desc;
             let mid = Vec2::new(h.f(X)[k], h.f(Z)[k]);
-            if desc.spots.is_empty() || mid.distance_squared(eye) > 300.0 * 300.0 {
+            // Vor ihrer Grenze werden sie kleiner, statt auf einmal zu gehen
+            let left = ((OUTSIDE - mid.distance(eye)) / 40.0).min(1.0);
+            if desc.spots.is_empty() || left <= 0.0 {
                 return v;
             }
             let q = Mat4::from_rotation_y(h.f(HEADING)[k].to_radians());
             let there = t.inside[k].iter().filter(|r| ![AT_HOME, SLEEPS, ILL].contains(&p.u(DOING)[**r as usize]));
             for (s, r) in desc.spots.iter().zip(there) {
                 let Figure { look, luck, size } = self.figure(p, *r as usize);
+                let size = size * left;
                 let pose = &poses[look];
                 let o = q.transform_vector3(Vec3::new(s[0], 0.0, s[1]));
                 let at = Vec3::new(mid.x + o.x, w.ground(mid.x + o.x, mid.y + o.z), mid.y + o.z);

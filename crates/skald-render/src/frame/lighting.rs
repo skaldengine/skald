@@ -49,8 +49,9 @@ impl Lighting {
             rays: pl.add(PipeDesc { name: "lighting_rays", file, entries, kind: Kind::Rays { depth: 1 } }),
         })
     }
-    /// `visible`: Liste der gezeichneten Cluster. `glass`: ob es Glas oder Aufkleber gibt
-    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, q: &Quality, visible: u64, glass: &Glass) {
+    /// `visible`: Liste der gezeichneten Cluster. `glass`: ob es Glas oder Aufkleber gibt. `was`: Tiefe des
+    /// letzten Bildes ohne Bilder, die in der Welt stehen
+    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, q: &Quality, visible: u64, glass: &Glass, was: &Image) {
         let (t, cur, old) = (x.t, x.cur, x.old);
         let last_hdr = glass.clean(x).unwrap_or(&t.hdr[old]);
         let g = [
@@ -64,6 +65,7 @@ impl Lighting {
             &t.depth[old],
             &t.normal[old],
             last_hdr,
+            was,
         ];
         // `now` lebt nur in diesem Bild, `last` trägt die Wahl ins nächste
         let [now, last] = [t.pool[0].addr, t.pool[1].addr];
@@ -79,7 +81,7 @@ impl Lighting {
                     t.albedo.tex,
                     t.motion.tex,
                     t.vis.tex,
-                    t.depth[old].tex,
+                    was.tex,
                     t.normal[old].tex,
                     plain,
                 ]);

@@ -29,6 +29,8 @@ pub struct MapDesc {
     /// LDtk: Werte des IntGrid, die fest sind und die nur von oben tragen
     pub solid: Vec<String>,
     pub one_way: Vec<String>,
+    /// Karten aus einem Editor: Punkte je Meter, wenn sie gröber oder feiner gemalt sind als die Szene
+    pub texels: Option<f32>,
     pub tint: Option<[f32; 3]>,
 }
 impl MapDesc {
@@ -47,6 +49,9 @@ impl MapDesc {
         }
         let grid = !self.solid.is_empty() || !self.one_way.is_empty();
         ensure!(!grid || is_ldtk(&self.file), "solid and one_way are for maps from LDtk, a tile set has its own");
+        let texels = self.texels.is_none() || drawn;
+        ensure!(texels, "texels is for maps from Tiled and LDtk, write it into tiles/{}.toml instead", self.tiles);
+        ensure!(self.texels.is_none_or(|t| t > 0.0), "texels has to be a positive number");
         Ok(())
     }
 }

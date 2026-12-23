@@ -13,6 +13,9 @@ struct Push {
 };
 [[vk::push_constant]] Push pc;
 
+/// So weit neben dem Bild wirft noch etwas Schatten hinein, wie in crates/skald-core/src/flat/light.rs
+static const float REACH = 14;
+
 /// Richtung als Winkel. Genau auf der Lampe gibt es keine, dort dürfte atan2 alles liefern, auch NaN
 float turn_of(float2 v) { return any(v != 0) ? atan2(v.y, v.x) : 0; }
 /// Schnitt des Strahls aus dem Ursprung mit einer Kante, 1e9 ohne
@@ -30,6 +33,9 @@ void clear(uint3 id: SV_DispatchThreadID) {
     if (id.x < pc.lamp_count * RAYS) pc.depth[id.x] = asuint(1e9);
 }
 
+/// Die Strahlen der Sonne liegen fest in der Welt, sonst zitterten ihre Schatten, sobald die Kamera zieht. So weit
+/// rückt ihr Raster, als Anteil eines Strahls. `pos` der Sonne ist die Bildmitte, r: halbe Breite aller Strahlen
+float sun_shift(Glim g, float r) { return frac(dot(g.pos.xy, float2(-g.dir.y, g.dir.x)) * RAYS / (2 * r)); }
 /// x: Kante, y: Lampe
 [shader("compute")] [numthreads(32, 1, 1)]
 void cast(uint3 id: SV_DispatchThreadID) {
@@ -44,10 +50,12 @@ void cast(uint3 id: SV_DispatchThreadID) {
         float r = length(pc.f->half_size) * 1.5;
         float2 a = float2(dot(w.xy, s), dot(w.xy, d)), b = float2(dot(w.zw, s), dot(w.zw, d));
         if (a.x > b.x) { float2 t = a; a = b; b = t; }
-        int from = int(ceil((a.x / r * .5 + .5) * RAYS - .5)), to = int(floor((b.x / r * .5 + .5) * RAYS - .5));
+        float shift = sun_shift(g, r) - .5;
+        int from = int(ceil((a.x / r * .5 + .5) * RAYS + shift));
+        int to = int(floor((b.x / r * .5 + .5) * RAYS + shift));
         from = max(from, 0); to = min(to, int(RAYS) - 1);
         for (int i = from; i <= to; i++) {
-            float x = ((i + .5) / RAYS * 2 - 1) * r;
+            float x = ((i - shift) / RAYS * 2 - 1) * r;
             float t = saturate((x - a.x) / max(b.x - a.x, 1e-6));
             // Tiefe ab weit hinter dem Bild, damit sie nie negativ wird
             InterlockedMin(pc.depth[row + i], asuint(lerp(a.y, b.y, t) + 1000));
@@ -105,10 +113,11 @@ float seen(uint row, float u) {
     return asfloat(pc.depth[row + i]);
 }
 /// Anteil des Lichts, das hier ankommt. `u`: Richtung, `d`: Abstand, `wide`: so breit wirkt die Quelle je Meter,
-/// `into`: so weit hinter der ersten Kante liegt die Stelle
-float shade(uint row, float u, float d, float r, bool sun, out float into) {
+/// `into`: so weit hinter der ersten Kante liegt die Stelle, `by`: in diesem Abstand steht, was sie verdeckt
+float shade(uint row, float u, float d, float r, bool sun, out float into, out float by) {
     float first = seen(row, u);
     into = max(d - first, 0);
+    by = 0;
     // Suche nach Hindernissen dort, wo die Quelle sie noch umspülen könnte
     float span = sun ? r * .15 : atan(r / max(d, .05)) / (2 * PI) * 3;
     float sum = 0, n = 0;
@@ -118,6 +127,7 @@ float shade(uint row, float u, float d, float r, bool sun, out float into) {
     }
     if (n == 0) return 1;
     float b = sum / n;
+    by = b;
     float w = sun ? r * (d - b) * .004 : r * (1 / max(b, .05) - 1 / d) / (2 * PI);
     w = clamp(w, .6 / RAYS, .08);
     float lit = 0;
@@ -145,7 +155,8 @@ L lamp_fs(V v) {
     if (sun) {
         dir = normalize(float3(-g.dir, max(g.pos.z, .05)));
         float2 s = float2(-g.dir.y, g.dir.x);
-        u = dot(v.at, s) / (length(pc.f->half_size) * 1.5) * .5 + .5;
+        float r = length(pc.f->half_size) * 1.5;
+        u = dot(v.at, s) / r * .5 + .5 + sun_shift(g, r) / RAYS;
         along = dot(v.at, g.dir) + 1000;
     } else {
         float x = d / g.range;
@@ -161,8 +172,11 @@ L lamp_fs(V v) {
     }
     float open = 1;
     if (g.flags & G_SHADOW) {
-        float into;
-        open = shade(v.id * RAYS, u, along, g.radius, sun, into);
+        float into, by;
+        open = shade(v.id * RAYS, u, along, g.radius, sun, into, by);
+        // Weit neben dem Bild rechnet niemand mehr Kanten mit. Ihr Schatten verblasst vorher, statt auf einmal zu gehen
+        float2 off = abs(sun ? v.at + g.dir * (by - along) : g.pos.xy - to / d * by) - pc.f->half_size;
+        open = lerp(1, open, saturate((REACH - max(off.x, off.y)) / 4));
         float2 uv = v.pos.xy / pc.f->size;
         float hard = T2[pc.f->mask].SampleLevel(S_LINEAR, flat_uv(pc.f, v.at), 0).x;
         // In Festem versickert das Licht, statt an der Kante aufzuhören
