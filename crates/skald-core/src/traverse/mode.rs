@@ -36,19 +36,24 @@ pub enum Mode {
 }
 impl Mode {
     pub fn floor(&self) -> f32 {
-        if let Mode::Way(w) = self { w.floor } else { f32::MIN }
+        match self {
+            Mode::Way(w) => w.floor,
+            Mode::Swim(s) => s.floor,
+            _ => f32::MIN,
+        }
     }
-    /// Fels vor der Figur, in dem Knie und Ellenbogen nicht stecken dürfen
-    pub fn rock(&self) -> [Option<Rock>; 2] {
+    /// Fels vor der Figur, in dem Knie und Ellenbogen nicht stecken dürfen, links und rechts
+    pub fn rock(&self) -> Sides {
         let one = match self {
             Mode::Way(w) => w.rock,
             // An einer Ecke hat jede Hand ihre eigene Wand
-            Mode::Hang(h) => return h.side.map(|l| Some(l.rock(9.0))),
+            Mode::Hang(h) => return Sides(h.side.map(|l| Some(l.rock(9.0)))),
             Mode::Wall(w) => Some(Rock { p: w.plane.p, n: w.plane.n, top: 1e9, deep: 9.0 }),
             Mode::Rope(r) => r.rock(),
+            Mode::Squeeze(q) => q.rock(),
             _ => None,
         };
-        [one; 2]
+        Sides([one; 2])
     }
     pub fn name(&self) -> &'static str {
         match self {
@@ -63,5 +68,22 @@ impl Mode {
             Mode::Swim(_) => "swim",
             Mode::Squeeze(_) => "squeeze",
         }
+    }
+}
+/// Fels links und rechts
+pub struct Sides([Option<Rock>; 2]);
+impl Sides {
+    /// Für jeden Ellenbogen und jedes Knie: Wo der Fels vor ihm wirklich ist, mit allen Buckeln
+    pub fn near(self, me: &Me, cx: &Ctx) -> [Option<Rock>; 4] {
+        std::array::from_fn(|k| {
+            let r = self.0[k % 2]?;
+            let at = me.pos + me.bend[k];
+            if r.deep < 2.0 || at.y > r.top {
+                return Some(r);
+            }
+            let h = cx.feel.ray(at + r.n * 0.32 * me.s, -r.n, 0.6 * me.s);
+            let more = h.map_or(0.0, |h| (h.pos - r.p).dot(r.n)).clamp(-0.04 * me.s, 0.26 * me.s);
+            Some(Rock { p: r.p + r.n * more, ..r })
+        })
     }
 }

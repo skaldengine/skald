@@ -19,6 +19,7 @@ mod plan;
 mod probe;
 mod rope;
 mod rungs;
+mod scale;
 mod squeeze;
 mod swim;
 #[cfg(test)]
@@ -74,6 +75,8 @@ pub struct Travel {
     /// Körperteile, die seit dem Boden schon einmal frei waren, und Sekunden seitdem
     free: [bool; 9],
     held: f32,
+    /// Im letzten Bild kam ein neuer Zustand, seine Haltung ist erst in diesem zu sehen
+    fresh: bool,
 }
 /// Was `run` für dieses Bild will
 pub struct Frame {
@@ -112,6 +115,7 @@ impl Travel {
             seen: [None; 9],
             free: [false; 9],
             held: 0.0,
+            fresh: false,
         }
     }
     pub fn attached(&self) -> bool {
@@ -163,7 +167,7 @@ impl Travel {
             placed: false,
             launch: None,
             pull: None,
-            cut: false,
+            cut: std::mem::take(&mut self.fresh),
         };
         let before = me.vel;
         let (body, go) = match &mut self.mode {
@@ -211,10 +215,13 @@ impl Travel {
         };
         f.hold = match body {
             Some((b, point)) => {
-                let (rock, floor) = (self.mode.rock(), self.mode.floor());
+                let (rock, floor) = (self.mode.rock().near(me, cx), self.mode.floor());
                 Some(Hold { rock, floor, ..self.limbs.hold(b, point) })
             }
-            None if self.attached() => Some(Hold { walks: true, ..self.limbs.hold(Quat::IDENTITY, 0.0) }),
+            None if self.attached() => {
+                let rock = self.mode.rock().near(me, cx);
+                Some(Hold { walks: true, rock, ..self.limbs.hold(Quat::IDENTITY, 0.0) })
+            }
             None => None,
         };
         if let Some(b) = f.hold.filter(|h| !h.walks) {
@@ -226,7 +233,7 @@ impl Travel {
         }
         let now = self.mode.name();
         if now != was {
-            f.cut = true;
+            (self.fresh, f.cut) = (self.attached(), f.cut || !self.attached());
             self.tell(now, 0.0, before.length());
         }
         f

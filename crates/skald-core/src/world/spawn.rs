@@ -140,9 +140,11 @@ impl Entity {
     /// Ein Seil: seine Figur ist ein freier Körper, der an der Kette liegt
     fn hang_rope(&mut self, r: &RopeDesc) -> Result<()> {
         let (at, scale) = (self.pos, self.scale.x);
-        let long = self.char.as_ref().and_then(|c| c.anim.rig.long()).context(
-            "rope: the entity needs a character with `body`, a chain of bones that the rope can move",
-        )?;
+        let long = self
+            .char
+            .as_ref()
+            .and_then(|c| c.anim.rig.long())
+            .context("rope: the entity needs a character with `body`, a chain of bones that the rope can move")?;
         self.rope = Some(Box::new(Cord::new(r.clone(), at, long * scale)));
         Ok(())
     }

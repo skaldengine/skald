@@ -160,7 +160,7 @@ impl Travel {
         {
             return way(w);
         }
-        way(cx.leap(me, l, "leap"))
+        if cx.dangles(l) { way(cx.leap(me, l, "leap")) } else { None }
     }
     /// Hinab: an der Kante hängen, die Leiter hinunter
     fn downward(&mut self, me: &mut Me, dir: Vec3, cx: &Ctx) -> Option<Go> {
@@ -192,7 +192,7 @@ impl Travel {
         let l = cx.lips(base, dir, 1.35 * s, 2.35 * s, 0.75 * s).into_iter().rfind(|l| l.n.dot(dir) < -0.45);
         if let Some(l) = l {
             let low = cx.floor(l.p + l.n * 0.3 * s, 1.9 * s).is_some();
-            if !low {
+            if !low && cx.dangles(&l) {
                 return Some(Go::Way(Box::new(cx.catch(me, &l))));
             }
             let sh = cx.shelf(me, &l);

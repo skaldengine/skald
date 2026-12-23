@@ -18,9 +18,25 @@ mod tests {
     fn every_pose_exists() {
         let none = ClipSet(Default::default());
         for n in [
-            "tr_vault", "tr_mantle", "tr_leap", "tr_jump", "tr_fall", "tr_land", "tr_hang", "tr_dangle", "tr_climb",
-            "tr_rope", "tr_swing", "tr_throw", "tr_crawl", "tr_tread", "tr_breast", "tr_float", "tr_balance",
-            "tr_slide", "tr_squeeze",
+            "tr_vault",
+            "tr_mantle",
+            "tr_leap",
+            "tr_jump",
+            "tr_fall",
+            "tr_land",
+            "tr_hang",
+            "tr_dangle",
+            "tr_climb",
+            "tr_rope",
+            "tr_swing",
+            "tr_throw",
+            "tr_crawl",
+            "tr_tread",
+            "tr_breast",
+            "tr_float",
+            "tr_balance",
+            "tr_slide",
+            "tr_squeeze",
         ] {
             assert!(find(&none, n).is_some(), "{n}");
         }

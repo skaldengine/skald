@@ -32,8 +32,12 @@ pub struct Swing {
     face: Vec3,
     /// Schwingt oder klettert der Stick?
     swings: bool,
+    /// So lange holt sie schon keinen Schwung mehr
+    lazy: f32,
     /// Wand vor den Füßen
     wall: Option<Vec3>,
+    /// Stehen die Füße an der Wand?
+    treads: bool,
     /// Griffe der Hände, Meter vom Anfang
     at: [f32; 2],
     pub t: f32,
@@ -41,6 +45,8 @@ pub struct Swing {
     throw: Option<(f32, f32)>,
     /// So viel wird noch eingeholt oder nachgelassen
     reel: f32,
+    /// Tempo am Seil hinab
+    pace: f32,
     up: Vec3,
     /// Abstand der Hüfte von der Wand
     gap: f32,
@@ -69,7 +75,26 @@ impl Swing {
         let face = dir_of(me.yaw);
         let v = if me.grounded { me.vel * 0.3 } else { me.vel };
         let (at, up) = ([s, s - APART * me.s], Vec3::Y);
-        Self { id, s, hand, v, face, swings, wall: None, at, t: 0.0, throw: None, reel: 0.0, up, gap: 9.0, front: hand, size: me.s }
+        Self {
+            id,
+            s,
+            hand,
+            v,
+            face,
+            swings,
+            lazy: 0.0,
+            wall: None,
+            treads: false,
+            at,
+            t: 0.0,
+            throw: None,
+            reel: 0.0,
+            pace: 0.0,
+            up,
+            gap: 9.0,
+            front: hand,
+            size: me.s,
+        }
     }
     /// Haken an den Anfang dieses Seils werfen und sich daran wegschwingen
     pub fn grapple(me: &Me, id: u32, cx: &Ctx) -> Option<Self> {
@@ -120,7 +145,9 @@ impl Swing {
         if self.throw.is_some() {
             return self.wait(me, limbs, anchor, cx);
         }
-        self.climb(ask, c.len, s, dt);
+        // Hand über Hand: Weiter geht es erst, wenn die obere nachkommt
+        let slow = |up: f32| limbs.brake(2, Vec3::Y * up, me);
+        self.climb(ask, c.len, (s, dt), slow);
         self.feel_wall(me, cx);
         let old = self.hand;
         self.fall(anchor, ask, s, dt);
@@ -148,6 +175,9 @@ impl Swing {
         me.yaw = yaw_of(self.face);
         self.hands(limbs, anchor, self.hand - old, s);
         self.feet(me, limbs, body, self.hand - old, cx);
+        if self.wall.is_some() {
+            limbs.strain(me);
+        }
         (body, self.leave(me, ask, anchor, cx))
     }
     /// Auf den Haken warten: frei fallen oder stehen, der Arm zeigt dorthin
@@ -175,23 +205,29 @@ impl Swing {
         }
         (stand(self.face, Vec3::Y), None)
     }
-    fn climb(&mut self, ask: &Ask, len: f32, s: f32, dt: f32) {
-        let fast = self.v.length() > 1.3 * s;
-        if ask.fast && ask.way().length() > 0.3 {
-            self.swings = true;
-        } else if !fast && ask.way().length() < 0.2 {
-            self.swings = false;
-        }
+    fn climb(&mut self, ask: &Ask, len: f32, (s, dt): (f32, f32), slow: impl Fn(f32) -> f32) {
+        // Schwung holt sie nur mit gedrückter Lauftaste. Der Anlauf trägt sie noch ein Stück
+        self.lazy = if ask.fast { 0.0 } else { self.lazy + dt };
+        self.swings = (ask.fast && ask.way().length() > 0.3) || (self.swings && self.lazy < 0.6);
         let mut v = 0.0;
         if !self.swings {
-            v = if ask.y > 0.2 { -UP * ask.y } else if ask.y < -0.2 { -DOWN * ask.y } else { 0.0 };
+            v = if ask.y > 0.2 {
+                -UP * ask.y
+            } else if ask.y < -0.2 {
+                -DOWN * ask.y
+            } else {
+                0.0
+            };
         }
         v += f32::from(ask.sink) * DOWN - f32::from(ask.rise) * UP;
-        let mut d = v * s * dt;
+        self.pace += (v * slow(-v) - self.pace) * damp(14.0, dt);
+        let mut d = self.pace * s * dt;
         if self.reel != 0.0 {
             let step = self.reel.signum() * self.reel.abs().min(5.5 * s * dt);
             self.reel -= step;
             d += step;
+            // Der Haken holt das Seil ein, die Hände bleiben dabei, wo sie es halten
+            self.at.iter_mut().for_each(|a| *a += step);
         }
         self.s = (self.s + d).clamp(0.55 * s, (len - 0.12).max(0.6 * s));
     }

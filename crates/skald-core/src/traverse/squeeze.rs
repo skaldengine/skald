@@ -4,7 +4,10 @@ use super::{
     ctx::{Ctx, Me, damp, level, yaw_of},
     limb::Limbs,
 };
-use crate::{anim::Grip, phys::Blob};
+use crate::{
+    anim::{Grip, Rock},
+    phys::Blob,
+};
 use glam::Vec3;
 
 /// So eng darf es sein, und ab hier geht sie wieder normal
@@ -20,6 +23,8 @@ pub struct Squeeze {
     n: Vec3,
     v: f32,
     t: f32,
+    /// Wand vor den Knien
+    front: Option<Vec3>,
     /// Sekunden, seit es weit genug ist
     wide: f32,
 }
@@ -54,6 +59,9 @@ impl Squeeze {
     pub fn dir(&self) -> Vec3 {
         self.dir
     }
+    pub fn rock(&self) -> Option<Rock> {
+        self.front.map(|p| Rock { p, n: self.n, top: 1e9, deep: 9.0 })
+    }
     pub fn find(me: &Me, dir: Vec3, cx: &Ctx) -> Option<Self> {
         let s = cx.s;
         // Nur wo der volle Leib anstößt und dahinter doch Platz ist
@@ -73,7 +81,7 @@ impl Squeeze {
         }
         let along = Vec3::Y.cross(g.n);
         let along = if along.dot(dir) < 0.0 { -along } else { along };
-        (along.dot(dir) > 0.8).then_some(Self { dir: along, n: g.n, v: 0.0, t: 0.0, wide: 0.0 })
+        (along.dot(dir) > 0.8).then_some(Self { dir: along, n: g.n, v: 0.0, t: 0.0, front: None, wide: 0.0 })
     }
     pub fn run(&mut self, me: &mut Me, limbs: &mut Limbs, ask: &Ask, cx: &Ctx) -> Option<Go> {
         let (s, dt) = (cx.s, cx.dt);
@@ -91,6 +99,7 @@ impl Squeeze {
             self.n = self.n.lerp(n, damp(8.0, dt)).normalize_or(n);
             let along = Vec3::Y.cross(self.n);
             self.dir = if along.dot(self.dir) < 0.0 { -along } else { along };
+            self.front = Some(g.mid - self.n * g.width * 0.5);
             side = (g.mid - me.pos) * damp(9.0, dt);
         }
         let old = me.pos;

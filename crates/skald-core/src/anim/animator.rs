@@ -81,7 +81,9 @@ pub struct Animator {
     /// So weit hält der Fels die Füße gerade ab
     pub(super) push: [Vec3; 2],
     pub(super) settle: Settle,
+    /// Mitte der Figur im letzten Bild, um sie dreht sich der Leib, und seine Lage
     pub(super) last_pos: Vec3,
+    last_turn: Quat,
     /// Ergebnis: Knochen in der Welt
     pub global: Vec<(Quat, Vec3)>,
     pub skin: Vec<[[f32; 4]; 3]>,
@@ -146,6 +148,7 @@ impl Animator {
             push: [Vec3::ZERO; 2],
             settle: Settle::default(),
             last_pos: Vec3::ZERO,
+            last_turn: Quat::IDENTITY,
             global: vec![(Quat::IDENTITY, Vec3::ZERO); n],
             skin: vec![[[0.0; 4]; 3]; n],
             weapon: [Mat4::IDENTITY; 2],
@@ -188,8 +191,13 @@ impl Animator {
         if self.fresh {
             self.bent = [None; 4];
         }
-        self.settle.begin(dt, i.pos - self.last_pos, self.fresh);
-        self.last_pos = i.pos;
+        let mid = f.root(Vec3::Y * rig.bind[rig.spine[0]].y * i.scale);
+        if self.settle.begin(dt, mid - self.last_pos, self.fresh) {
+            // Auch die Knie bleiben erst, wohin sie zeigten
+            let back = ry.inverse() * self.last_turn;
+            self.bent.iter_mut().flatten().for_each(|b| *b = back * *b);
+        }
+        (self.last_pos, self.last_turn) = (mid, ry);
         let mut mix = self.blend(dt);
         let gait = self.step_gait(&f, mix.full);
         gait.sway(&mut mix.pose, mix.act);
@@ -201,7 +209,7 @@ impl Animator {
         for (k, foot) in feet.iter_mut().enumerate() {
             let firm = leib.map_or(0.0, |h| h.foot[k].w);
             (foot.rot, foot.ankle) = self.settle.ease(FOOT + k, (foot.rot, foot.ankle), firm);
-            let rock = leib.and_then(|h| h.rock[k]);
+            let rock = leib.and_then(|h| h.rock[2 + k]);
             let out = rock.map_or(Vec3::ZERO, |r| r.before(foot.ankle, 0.06 * f.u) - foot.ankle);
             self.push[k] = self.push[k].lerp(out, damp(28.0, dt));
             foot.ankle += self.push[k] * (1.0 - firm);

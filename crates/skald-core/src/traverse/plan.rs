@@ -57,6 +57,9 @@ impl Ctx<'_> {
         let high = l.p.y - me.pos.y;
         let at = |out: f32, down: f32| l.p + l.n * out * s - up * down * s;
         let hangs = name == "climb_up";
+        // Vor einer nahen Wand bleibt der Kopf zurück
+        let deep = self.behind(l);
+        let bow = (deep / (0.8 * s)).clamp(0.1, 1.0);
         let mut w = Way::new(name, "tr_mantle", me, yaw_of(into), Then::Walk(Vec3::ZERO));
         (w.on, w.rock) = (l.id, Some(l.rock(9.0)));
         let palm = |k: f32| flat_grip(l.p + into * 0.07 * s + r * k * s, up, into);
@@ -82,7 +85,7 @@ impl Ctx<'_> {
                 }
             }
             w = w.to(0.24, at(0.35, 1.36), 4.0);
-            w = w.to(0.20, at(0.28, 0.88), 22.0);
+            w = w.to(0.20, at(0.28, 0.88), 22.0 * bow);
             let t = w.len() - 0.10;
             w = w.grab(t, LEFT, palm(-0.21), l.id, 0.14).grab(t + 0.07, RIGHT, palm(0.21), l.id, 0.14);
         } else {
@@ -94,15 +97,22 @@ impl Ctx<'_> {
         }
         // Ein Knie hoch, Fuß auf die Kante, über ihm aufrichten
         let foot = |k: f32, d: f32| {
+            let d = d.min(deep / s - 0.12).max(0.04);
             let q = l.p + into * d * s + r * k * s + up * 0.3 * s;
             let (p, n) = self.floor(q, 0.6 * s).unwrap_or((q - up * 0.3 * s, up));
             sole_grip(p, n, l.n)
         };
         let lift = w.len();
-        w = w.to(0.22, at(0.16, 0.50), 42.0);
-        w = w.to(0.24, at(-0.10, 0.28), 38.0);
+        w = w.to(0.22, at(0.16, 0.50), 42.0 * bow);
+        w = w.to(0.24, at(-(deep / s - 0.24).clamp(0.0, 0.10), 0.28), 38.0 * bow);
         w = w.to(0.26, room, 0.0);
-        w = w.tread(lift, FOOT + 1, foot(0.13, 0.17), l.id, 0.26).tread(lift + 0.16, FOOT, foot(-0.12, 0.30), l.id, 0.40);
+        w = w.tread(lift, FOOT + 1, foot(0.13, 0.17), l.id, 0.26).tread(
+            lift + 0.16,
+            FOOT,
+            foot(-0.12, 0.30),
+            l.id,
+            0.40,
+        );
         w.drop(lift + 0.40, LEFT, 0.2).drop(lift + 0.46, RIGHT, 0.2)
     }
     /// Zu einer Kante springen und sich daran hängen

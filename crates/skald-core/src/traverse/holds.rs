@@ -1,9 +1,6 @@
 //! Griffe und Tritte im Fels: Rund um den Ort, an den ein Glied will, werden Strahlen in die Wand geschickt, und der
 //! beste Vorsprung gewinnt. Nichts davon steht in der Szene, es zählt nur das Netz.
-use super::{
-    ctx::Ctx,
-    way::sole_grip,
-};
+use super::{ctx::Ctx, way::sole_grip};
 use crate::anim::Grip;
 use glam::Vec3;
 
@@ -83,9 +80,8 @@ impl Ctx<'_> {
         let top = self.feel.free(from, 0.01 * s).then(|| self.feel.ray(from, -u, 0.2 * s)).flatten();
         if let Some(t) = top.filter(|t| t.normal.dot(u) > 0.5) {
             let at = t.pos + pl.n * 0.03 * s;
-            let face = self.feel.ray(at - u * 0.04 * s + pl.n * 0.2 * s, -pl.n, 0.35 * s).map_or(at, |f| {
-                f.pos + u * 0.04 * s
-            });
+            let face =
+                self.feel.ray(at - u * 0.04 * s + pl.n * 0.2 * s, -pl.n, 0.35 * s).map_or(at, |f| f.pos + u * 0.04 * s);
             return Grip { at: face, out: pl.n, up: u, bend: 72.0, w: 1.0 };
         }
         let out = (h.normal + pl.n * 0.6).normalize_or(pl.n);

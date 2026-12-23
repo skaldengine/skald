@@ -132,7 +132,7 @@ function Body:target()
     local ahead = vector.normalize(flat(look))
     local way = ahead * input.y + vector.cross(ahead, UP) * input.x
     local side = if vector.magnitude(way) > 0.3 then vector.normalize(way) else ahead
-    local best, score = nil, 0.9
+    local best, score = nil, 0.55
     for _, g in world:all("grapple") do
         local d = g.pos - from
         local far = vector.magnitude(d)
