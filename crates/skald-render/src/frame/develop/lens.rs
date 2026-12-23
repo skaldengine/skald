@@ -1,8 +1,12 @@
 //! Tiefenschärfe in halber Auflösung, hinten und vorn getrennt. Siehe shaders/dof_gather.slang
 use super::{FILE, Push, size};
-use crate::{View, frame::Ctx, frame::pipes::F16};
+use crate::{
+    View,
+    frame::{Ctx, later::Later, pipes::F16},
+};
 use anyhow::Result;
 use skald_gpu::{Cmd, Gpu, Image, ImageDesc, Pipe, Pipelines, vk};
+use std::sync::Arc;
 
 /// Kante einer Kachel in halber Auflösung, wie `TILE` in shaders/dof_types.slang
 const TILE: u32 = 8;
@@ -17,6 +21,8 @@ pub struct Lens {
     smooth: Pipe,
     merge: Pipe,
     room: Option<Room>,
+    coming: Later<Room>,
+    on: bool,
 }
 /// Halbes Bild mit Unschärfekreis und Stufen, Kacheln, je zwei Bilder für hinten und vorn
 struct Room {
@@ -43,21 +49,28 @@ impl Lens {
             smooth: p("dof_smooth"),
             merge: p("dof_merge"),
             room: None,
+            coming: Later::default(),
+            on: false,
         }
     }
-    /// Der Platz entsteht mit dem ersten unscharfen Bild und bleibt dann
-    pub fn fit(&mut self, gpu: &Gpu, out: [u32; 2], on: bool) -> Result<()> {
-        if self.room.as_ref().map_or(on, |r| r.out != out) {
-            self.room.take().into_iter().for_each(|r| r.free(gpu));
-            if on {
-                self.room = Some(Room::new(gpu, out)?);
-            }
+    /// Der Platz entsteht mit dem ersten unscharfen Bild und bleibt dann. Bis er da ist, bleibt alles scharf
+    pub fn fit(&mut self, gpu: &Arc<Gpu>, out: [u32; 2], on: bool, live: bool) -> Result<()> {
+        self.on = on;
+        if let Some(r) = self.room.take_if(|r| r.out != out) {
+            r.free(gpu);
+        }
+        if on && self.room.is_none() {
+            let g = gpu.clone();
+            self.coming.want(move || Room::new(&g, out));
+        }
+        if let Some(r) = self.coming.take(live)? {
+            if r.out == out && self.room.is_none() { self.room = Some(r) } else { r.free(gpu) }
         }
         Ok(())
     }
     /// `to`: Platz in voller Auflösung
     pub fn record<'a>(&self, cmd: &mut Cmd, x: &Ctx, base: &Push, src: &'a Image, to: &'a Image) -> &'a Image {
-        let Some(r) = self.room.as_ref().filter(|_| wanted(x.v)) else { return src };
+        let Some(r) = self.room.as_ref().filter(|_| self.on) else { return src };
         cmd.scope("lens", |cmd| self.steps(cmd, x, base, r, src, to));
         to
     }

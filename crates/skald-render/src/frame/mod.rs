@@ -8,6 +8,7 @@ mod figures;
 mod fog;
 mod geometry;
 mod instances;
+mod later;
 mod lighting;
 mod mips;
 mod particles;
@@ -26,11 +27,12 @@ mod world;
 pub use eye::Last;
 pub use targets::{Inner, Targets, inner};
 
-use crate::{MAX_INST, Renderer, View};
+use crate::{Look, MAX_INST, Quality, Renderer, View};
 use anyhow::{Context, Result};
 use eye::Eye;
 use glam::{Vec2, Vec3};
 use skald_gpu::{Cmd, Gpu, Pipelines};
+use std::sync::Arc;
 use world::Scene;
 
 /// Alle Schritte mit dem, was sie von Bild zu Bild behalten. Die Reihenfolge hier ist die der Pipelines.
@@ -51,6 +53,11 @@ pub struct Passes {
     world: world::World,
 }
 impl Passes {
+    /// Platz für das, was Stufe und Geschmack verlangen. `live`: Er darf ein paar Bilder später kommen
+    pub fn fit(&mut self, gpu: &Arc<Gpu>, v: &View, r: &Wish, n: u64, live: bool) -> Result<()> {
+        self.fog.fit(gpu, r.quality.fog, n, live)?;
+        self.post.fit(gpu, v, r, live)
+    }
     /// Meldet alle Pipelines an. Übersetzt werden sie danach gemeinsam mit [`Pipelines::refresh`].
     pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
         Ok(Self {
@@ -70,15 +77,18 @@ impl Passes {
             world: world::World::new(gpu)?,
         })
     }
-    /// Platz für Belichtung und Unschärfe dieses Bildes
-    pub fn develop(&mut self, gpu: &Gpu, v: &View, out: [u32; 2]) -> Result<()> {
-        self.post.develop.prepare(gpu, v, out)
-    }
     /// Spuren im Schnee ziehen mit um, siehe [`Renderer::shift`]
     pub fn shift(&mut self, by: Vec3) {
         self.tracks.center += Vec2::new(by.x, by.z);
         self.water.shift(Vec2::new(by.x, by.z));
     }
+}
+
+/// Wofür [`Passes::fit`] Platz schaffen soll
+pub struct Wish {
+    pub quality: Quality,
+    pub look: Look,
+    pub out: [u32; 2],
 }
 
 /// Was jeder Schritt sehen darf
@@ -91,6 +101,8 @@ pub struct Ctx<'a> {
     /// Welche Hälfte der Bilderpaare zu diesem und welche zum letzten Bild gehört
     cur: usize,
     old: usize,
+    /// Anteil von allem, was in Massen fliegt
+    crowd: f32,
 }
 
 impl Renderer {
@@ -112,7 +124,8 @@ impl Renderer {
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
         let data = self.data(cmd, v, &eye, &inst, reset);
 
-        let x = Ctx { v, t: self.t.as_ref().unwrap(), pl: &self.pipelines, f: cmd.data(&[data]), cur, old };
+        let crowd = self.quality.particles;
+        let x = Ctx { v, t: self.t.as_ref().unwrap(), pl: &self.pipelines, f: cmd.data(&[data]), cur, old, crowd };
         let p = &mut self.passes;
         cmd.scope("tracks+sky", |cmd| {
             p.tracks.record(cmd, &x, shift);
@@ -129,16 +142,17 @@ impl Renderer {
 
         let work = work::list(&self.res, &scene);
         p.geometry.record(cmd, &x, &work, self.n);
-        p.lighting.record(cmd, &x, self.quality.gi);
-        p.denoise.record(cmd, &x);
+        p.lighting.record(cmd, &x, self.quality.gi, self.quality.sparse());
+        p.denoise.record(cmd, &x, self.quality.denoise);
         p.fog.record(cmd, &x, &p.sky);
         p.composite.record(cmd, &x, &p.fog, &p.sky);
         p.water.record(cmd, &x, &p.fog);
         p.particles.record(cmd, &x, &p.water);
         p.upscale.record(cmd, &x);
         cmd.scope("post", |cmd| {
-            p.post.record(cmd, &x, self.quality.sharpen, &self.luts);
+            let rest = p.post.record(cmd, &x, &post::Taste { q: &self.quality, l: &self.look, hdr: self.hdr }, &self.luts);
             p.ui.record(cmd, &x, self.font);
+            rest.into_iter().for_each(|look| p.post.display(cmd, &x, look));
         });
         self.last = Last { vp: eye.vp_clean, inv: eye.vp.inverse(), cam: eye.pos };
         Ok(())

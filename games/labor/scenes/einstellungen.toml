@@ -1,0 +1,210 @@
+# Settings: a court with everything that costs time or can be switched. Fast rings for motion blur, a row of balls
+# for reflections, a pool, fires with shadows, meadow, haze. scripts/einstellungen.luau opens the menus.
+height = "einstellungen.hgt"
+preload = ["wanderer"]
+
+[env]
+sun_angle = 292
+sun_height = 13
+sun_color = [1.0, 0.64, 0.36]
+sun_strength = 7.5
+sun_size = 1.6
+moon = false
+sky = 0.85
+clouds = 0.5
+aurora = 0.0
+zenith = [0.050, 0.115, 0.290]
+horizon = [0.46, 0.38, 0.38]
+fog = 0.0045
+fog_height = 9
+exposure = 1.05
+contrast = 1.10
+vignette = 0.35
+wind = 0.9
+snowfall = 0.0
+snow_cover = 0.0
+
+[camera]
+pos = [-6.4, 2.0, 11.6]
+target = [0.4, 2.1, 0]
+fov = 50
+
+[[entity]]
+name = "terrain"
+model = "einstellungen_land"
+[[entity]]
+name = "mountains"
+model = "mountains"
+pos = [0, -9, 0]
+rt = false
+
+[[entity]]
+name = "court"
+model = "einstellungen_hof"
+collider = { shape = "mesh" }
+[[entity]]
+name = "steps"
+model = "einstellungen_stufen"
+collider = { shape = "mesh" }
+[[entity]]
+name = "basin"
+model = "einstellungen_becken"
+collider = { shape = "mesh" }
+[[entity]]
+name = "mosaic"
+model = "einstellungen_grund"
+[[water]]
+name = "pool"
+pos = [0, 0.27, 0]
+size = [8.3, 8.3]
+flow = 0.0
+waves = 0.12
+clear = 5.0
+color = [0.02, 0.09, 0.10]
+foam = 0.0
+
+# ---------------- Armillary sphere
+[[entity]]
+name = "plinth"
+model = "einstellungen_sockel"
+collider = { shape = "cylinder", size = [0.75, 0.6], offset = [0, 0.6, 0] }
+[[entity]]
+name = "horizon"
+model = "einstellungen_horizont"
+pos = [0, 3.32, 0]
+[[entity]]
+name = "ring0"
+model = "einstellungen_ring0"
+pos = [0, 3.32, 0]
+[[entity]]
+name = "ring1"
+model = "einstellungen_ring1"
+pos = [0, 3.32, 0]
+[[entity]]
+name = "ring2"
+model = "einstellungen_ring2"
+pos = [0, 3.32, 0]
+[[entity]]
+name = "core"
+model = "einstellungen_kern"
+pos = [0, 3.32, 0]
+glow = 1.0
+light = { color = [1.0, 0.62, 0.28], power = 9, radius = 0.46, range = 14 }
+
+# ---------------- Balls from mirror to matt
+[[entity]]
+name = "ball0"
+model = "einstellungen_kugel0"
+pos = [-3.0, 0, 7.1]
+collider = { shape = "cylinder", size = [0.26, 0.58], offset = [0, 0.58, 0] }
+[[entity]]
+name = "ball1"
+model = "einstellungen_kugel1"
+pos = [-1.5, 0, 7.1]
+collider = { shape = "cylinder", size = [0.26, 0.58], offset = [0, 0.58, 0] }
+[[entity]]
+name = "ball2"
+model = "einstellungen_kugel2"
+pos = [0, 0, 7.1]
+collider = { shape = "cylinder", size = [0.26, 0.58], offset = [0, 0.58, 0] }
+[[entity]]
+name = "ball3"
+model = "einstellungen_kugel3"
+pos = [1.5, 0, 7.1]
+collider = { shape = "cylinder", size = [0.26, 0.58], offset = [0, 0.58, 0] }
+[[entity]]
+name = "ball4"
+model = "einstellungen_kugel4"
+pos = [3.0, 0, 7.1]
+collider = { shape = "cylinder", size = [0.26, 0.58], offset = [0, 0.58, 0] }
+
+# ---------------- Columns and fires at the corners
+[[entity]]
+model = "column"
+pos = [-7.4, 0, -7.4]
+collider = { shape = "cylinder", size = [0.42, 1.8], offset = [0, 1.8, 0] }
+[[entity]]
+model = "column"
+pos = [7.4, 0, -7.4]
+rot = [90, 0, 0]
+collider = { shape = "cylinder", size = [0.42, 1.8], offset = [0, 1.8, 0] }
+[[entity]]
+model = "column"
+pos = [7.4, 0, 7.4]
+rot = [200, 0, 0]
+collider = { shape = "cylinder", size = [0.42, 1.8], offset = [0, 1.8, 0] }
+[[entity]]
+model = "column_broken"
+pos = [-7.4, 0, 7.4]
+rot = [40, 0, 0]
+collider = { shape = "cylinder", size = [0.42, 0.8], offset = [0, 0.8, 0] }
+[[entity]]
+name = "fire0"
+model = "einstellungen_schale"
+pos = [-6.0, 0, -3.2]
+glow = 1.0
+fire = { pos = [0, 0.46, 0], scale = 0.42, power = 9 }
+collider = { shape = "cylinder", size = [0.4, 0.28], offset = [0, 0.28, 0] }
+[[entity]]
+name = "fire1"
+model = "einstellungen_schale"
+pos = [6.0, 0, -3.2]
+glow = 1.0
+fire = { pos = [0, 0.46, 0], scale = 0.42, power = 9 }
+collider = { shape = "cylinder", size = [0.4, 0.28], offset = [0, 0.28, 0] }
+[[entity]]
+name = "fire2"
+model = "einstellungen_schale"
+pos = [6.0, 0, 3.6]
+glow = 1.0
+fire = { pos = [0, 0.46, 0], scale = 0.42, power = 9 }
+collider = { shape = "cylinder", size = [0.4, 0.28], offset = [0, 0.28, 0] }
+
+[[mist]]
+pos = [0, -1.0, -24]
+size = [34, 3.5, 12]
+density = 0.05
+
+[[entity]]
+name = "hero"
+character = "wanderer"
+pos = [-3.4, 0, 8.6]
+rot = [-30, 0, 0]
+
+# ---------------- Around the court
+[[scatter]]
+models = ["meadow0", "meadow1", "meadow0"]
+count = 2600
+seed = 3
+radius = [10.6, 42]
+scale = [0.8, 1.4]
+spacing = 0.7
+clump = 0.35
+align = 0.9
+max_slope = 38
+wind = true
+rt = false
+[[scatter]]
+models = ["rock0", "rock1", "rock2"]
+count = 60
+seed = 5
+radius = [14.5, 90]
+scale = [0.3, 2.2]
+sink = 0.22
+align = 0.6
+tilt = 14
+spacing = 1.6
+clump = 0.4
+[[scatter]]
+models = ["tree0", "tree1", "tree0"]
+count = 210
+seed = 11
+radius = [24, 125]
+scale = [0.75, 1.5]
+sink = 0.1
+align = 0.0
+tilt = 3
+spacing = 3.4
+clump = 0.75
+max_slope = 38
+wind = true

@@ -1,0 +1,47 @@
+//! Eine Eingabe als Zeile einer Aufzeichnung: `dt mx my lx ly`, dann gedrückte Handlungen und was selten vorkommt.
+use super::{Actions, Input};
+use anyhow::{Context, Result, bail};
+use glam::Vec2;
+
+pub(super) fn write(f: &Input, acts: &Actions) -> String {
+    let mut s = format!("{} {} {} {} {}", f.dt, f.mv.x, f.mv.y, f.look.x, f.look.y);
+    // Nach den Zahlen steht immer ein Leerzeichen, auch wenn nichts gedrückt ist
+    s += if f.pad { " pad" } else { "" };
+    if let Some(p) = f.at {
+        s += &format!(" at={};{}", p.x, p.y);
+    }
+    if f.wheel != 0.0 {
+        s += &format!(" wheel={}", f.wheel);
+    }
+    for (k, p) in f.pull.iter().enumerate().filter(|p| *p.1 != 0.0) {
+        s += &format!(" pull{k}={p}");
+    }
+    for (_, a) in acts.list.iter().enumerate().filter(|(k, _)| f.down >> k & 1 != 0) {
+        s += &format!(" {}", a.name);
+    }
+    s
+}
+/// Anzahl der Bilder und ihre Eingabe. `at` nennt Datei und Zeile für Meldungen.
+pub(super) fn read(line: &str, acts: &Actions, at: &str) -> Result<(usize, Input)> {
+    let w: Vec<_> = line.split_whitespace().collect();
+    let num =
+        |t: Option<&str>| t.and_then(|x| x.parse::<f32>().ok()).with_context(|| format!("{at}: expected a number"));
+    let f = |i: usize| num(w.get(i).copied());
+    let mut a = Input { dt: f(1)?, mv: Vec2::new(f(2)?, f(3)?), look: Vec2::new(f(4)?, f(5)?), ..Default::default() };
+    for x in &w[6..] {
+        match x.split_once('=') {
+            None if *x == "pad" => a.pad = true,
+            None => a.down |= acts.bit(x).with_context(|| at.to_string())?,
+            Some(("at", v)) => {
+                let (x, y) = v.split_once(';').unwrap_or((v, ""));
+                a.at = Some(Vec2::new(num(Some(x))?, num(Some(y))?));
+            }
+            Some(("wheel", v)) => a.wheel = num(Some(v))?,
+            Some((k, v)) => match k.strip_prefix("pull").and_then(|k| a.pull.get_mut(k.parse::<usize>().ok()?)) {
+                Some(p) => *p = num(Some(v))?,
+                None => bail!("{at}: '{k}' is unknown"),
+            },
+        }
+    }
+    Ok((f(0)? as usize, a))
+}

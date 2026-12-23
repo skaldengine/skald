@@ -1,13 +1,20 @@
-//! Nachbearbeitung in voller Auflösung: Überstrahlen, Schärfe und das fertige Bild. Belichtung, Farben und Unschärfe
-//! stehen in `develop`.
+//! Nachbearbeitung in voller Auflösung: Bewegungsunschärfe, Überstrahlen, Schärfe und das fertige Bild. Belichtung,
+//! Farben und Tiefenschärfe stehen in `develop`. Nach der Oberfläche folgt auf Wunsch noch die Anpassung an Augen und
+//! Bildschirm.
+mod look;
+mod motion;
+
 use super::{
     Ctx,
     develop::{Develop, Plate},
 };
+use crate::{Level, Look, Quality, View};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
-use skald_gpu::{Cmd, Gpu, Image, Pipe, Pipelines};
-use std::collections::HashMap;
+use look::LookGpu;
+use motion::Motion;
+use skald_gpu::{Cmd, Gpu, HdrSpace, Image, Pipe, Pipelines};
+use std::{collections::HashMap, sync::Arc};
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -24,12 +31,26 @@ struct PostPush {
     expo: u64,
     /// Adresse der Werte aus `develop`
     dev: u64,
+    look: u64,
+    /// Bewegungsunschärfe: Kacheln. Zuletzt: weiches Bild für den Hintergrund von Menüs
+    near: u32,
+    tiles: [f32; 2],
+    tile: f32,
+}
+
+/// Was Rechner und Spieler verlangen
+pub struct Taste<'a> {
+    pub q: &'a Quality,
+    pub l: &'a Look,
+    pub hdr: Option<HdrSpace>,
 }
 
 pub struct Post {
     down: Pipe,
     up: Pipe,
     last: Pipe,
+    display: Pipe,
+    motion: Motion,
     pub develop: Develop,
 }
 impl Post {
@@ -39,21 +60,44 @@ impl Post {
             down: pl.compute(file, "down"),
             up: pl.compute(file, "up"),
             last: pl.compute(file, "final"),
+            display: pl.compute(file, "display"),
+            motion: Motion::new(pl),
             develop: Develop::new(gpu, pl)?,
         })
     }
 
-    /// `luts`: geladene Farbtabellen
-    pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, sharpen: f32, luts: &HashMap<String, (u32, u64)>) {
+    /// Platz für das, was gerade eingeschaltet ist
+    pub fn fit(&mut self, gpu: &Arc<Gpu>, v: &View, w: &super::Wish, live: bool) -> Result<()> {
+        self.motion.fit(gpu, w.out, w.look.motion_blur > 0.0, live)?;
+        self.develop.fit(gpu, v, w.out, w.look.depth_of_field && w.quality.effects > Level::Off, live)
+    }
+    /// `luts`: geladene Farbtabellen. Rückgabe: Adresse von [`LookGpu`] für [`Self::display`], falls es danach noch
+    /// etwas zu tun gibt
+    pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, w: &Taste, luts: &HashMap<String, (u32, u64)>) -> Option<u64> {
         let (t, [ow, oh]) = (&x.t.full, x.t.out);
+        let own = LookGpu::new(w.l, x.v.backdrop, w.hdr);
+        let look = cmd.data(&[own]);
         let mut plate = self.develop.begin(cmd, x, luts);
-        let src = self.develop.focus(cmd, x, &plate, &t.taa[x.cur], &t.dof);
+        let mut src = self.develop.focus(cmd, x, &plate, &t.taa[x.cur], &t.dof);
+        if w.l.motion_blur > 0.0 {
+            let base = PostPush { amount: w.l.motion_blur.min(1.0), ..self.push(x, src, None) };
+            src = self.motion.record(cmd, x, src, &base, w.q.effects);
+        }
         let glow = self.bloom(cmd, x, src, &mut plate);
         let dev = self.develop.finish(cmd, &plate);
         cmd.sampled(&[glow, src]).storage(&[&t.ldr]);
         let size = [ow as f32, oh as f32];
-        let q = PostPush { aux: glow.tex, amount: sharpen, size, dev, ..self.push(x, src, Some(&t.ldr)) };
+        let (amount, near) = (w.q.sharpen * w.l.sharpness, t.bloom_up[2].tex);
+        let q = PostPush { aux: glow.tex, amount, size, look, near, dev, ..self.push(x, src, Some(&t.ldr)) };
         cmd.dispatch_px(x.pl.get(self.last), &q, ow, oh);
+        own.last_step().then_some(look)
+    }
+    /// Farben für Sehschwächen, Gamma und HDR, auch über der Oberfläche
+    pub fn display(&self, cmd: &Cmd, x: &Ctx, look: u64) {
+        let ldr = &x.t.full.ldr;
+        cmd.storage(&[ldr]);
+        cmd.barrier();
+        cmd.dispatch_px(x.pl.get(self.display), &PostPush { look, ..self.push(x, ldr, Some(ldr)) }, ldr.w(), ldr.h());
     }
 
     /// Helles in sechs Stufen verkleinern, daran die Belichtung messen und weich wieder vergrößern
@@ -93,7 +137,7 @@ impl Post {
             amount: 0.0,
             mode: 0,
             expo: self.develop.expo.addr,
-            dev: 0,
+            ..Zeroable::zeroed()
         }
     }
 }

@@ -87,8 +87,9 @@ struct Win {
     #[arg(long)]
     fullscreen: bool,
     /// Size of the picture in pixels
-    #[arg(long, default_value = "1920x1080", value_parser = values::size)]
-    size: [u32; 2],
+    /// [default: 1920x1080]
+    #[arg(long, value_parser = values::size)]
+    size: Option<[u32; 2]>,
     /// Do not bind the frame rate to the screen
     #[arg(long)]
     no_vsync: bool,
@@ -120,7 +121,9 @@ pub fn run() -> Result<()> {
         Cmd::Import(o) => import::run(&root, game, &o),
         Cmd::Play(w) => open(&root, game, validate, w, false),
         Cmd::Dev { win, headless: false } => open(&root, game, validate, win, true),
-        Cmd::Dev { win, .. } => dev::headless(&root, game, win.scene.as_deref(), win.size, validate),
+        Cmd::Dev { win, .. } => {
+            dev::headless(&root, game, win.scene.as_deref(), win.size.unwrap_or([1920, 1080]), validate)
+        }
         Cmd::Shot(s) => shot::run(&root, game, validate, &s),
         Cmd::Film(s) => film::run(&root, game, validate, &s),
         Cmd::Check => check(&root, game),
@@ -143,11 +146,12 @@ fn open(root: &Path, game: &str, validate: bool, w: Win, dev: bool) -> Result<()
         game: game.into(),
         scene: w.scene.or_else(|| tools::bot_scene(root, game, w.bot.as_deref()?)),
         validate,
-        fullscreen: w.fullscreen,
-        size: w.size,
+        mode: if w.fullscreen { Some("borderless") } else { w.size.map(|_| "window") },
+        size: w.size.unwrap_or([1920, 1080]),
         vsync: !w.no_vsync,
         // Ein Messlauf fasst den Spielstand nicht an
         save: Some(window::save_path(root, game, dev)).filter(|_| w.bench.is_none()),
+        prefs: Some(window::prefs_path(root, game, dev)).filter(|_| w.bench.is_none()),
         dev,
         mute: w.mute,
         bench: w.bench,

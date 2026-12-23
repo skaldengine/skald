@@ -14,7 +14,7 @@ pub fn headless(root: &Path, game: &str, scene: Option<&str>, size: [u32; 2], va
     let gpu = boot::gpu(None, validate, root)?;
     log::info!("{} ({})", gpu.limits.name, gpu.limits.driver);
     let mut s = loop {
-        let r = Engine::load(&gpu, root, game, scene, size)
+        let r = Engine::load(&gpu, root, game, scene, size, None)
             .and_then(|l| Engine::new(gpu.clone(), l, size, Default::default()));
         match r {
             Ok(e) => break Session::new(e),

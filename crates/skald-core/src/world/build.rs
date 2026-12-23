@@ -92,6 +92,7 @@ impl World {
             events: vec![],
             input: Input::default(),
             last_down: 0,
+            desk: a.desk.clone(),
             time_scale: 1.0,
             hitstop: 0.0,
             goto: None,

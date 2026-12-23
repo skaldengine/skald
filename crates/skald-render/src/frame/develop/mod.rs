@@ -12,7 +12,7 @@ use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use data::{DevelopGpu, Recipe, curves};
 use skald_gpu::{Buffer, Cmd, Gpu, Image, Pipe, Pipelines};
-use std::collections::HashMap;
+use std::{collections::HashMap, sync::Arc};
 
 pub const FILE: &str = "develop.slang";
 
@@ -61,11 +61,12 @@ impl Develop {
             lens: lens::Lens::new(pl),
         })
     }
-    /// Platz schaffen, bevor das Bild beginnt
-    pub fn prepare(&mut self, gpu: &Gpu, v: &View, out: [u32; 2]) -> Result<()> {
+    /// Platz schaffen, bevor das Bild beginnt. `blur`: Tiefenschärfe ist erlaubt. `live`: Ihr Platz darf ein paar Bilder
+    /// später kommen
+    pub fn fit(&mut self, gpu: &Arc<Gpu>, v: &View, out: [u32; 2], blur: bool, live: bool) -> Result<()> {
         self.local.fit(gpu, out)?;
         self.glare.fit(gpu, out)?;
-        self.lens.fit(gpu, out, lens::wanted(v))
+        self.lens.fit(gpu, out, blur && lens::wanted(v), live)
     }
 
     /// Farbtabelle backen, falls sich etwas geändert hat, und die Werte für alle folgenden Schritte festlegen

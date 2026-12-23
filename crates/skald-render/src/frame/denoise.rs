@@ -14,8 +14,8 @@ impl Denoise {
         let file = "denoise.slang";
         Self { temporal: pl.compute(file, "temporal"), atrous: pl.compute(file, "atrous") }
     }
-    /// Das Ergebnis liegt in `work[1]`.
-    pub fn record(&self, cmd: &mut Cmd, x: &Ctx) {
+    /// Das Ergebnis liegt in `work[1]`. `rounds`: wie oft geglättet wird, 2 bis 4
+    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, rounds: u32) {
         let (t, cur, old) = (x.t, x.cur, x.old);
         let [w, h] = t.res;
         cmd.scope("denoise", |cmd| {
@@ -25,13 +25,13 @@ impl Denoise {
             cmd.dispatch_px(x.pl.get(self.temporal), &q, w, h);
             cmd.sampled(&[&t.len[cur]]);
             // Erste Glättung wird zum Verlauf für den nächsten Frame
-            let order: [(&[Image; 3], &[Image; 3], u32); 4] = [
-                (&t.work[0], &t.hist[cur], 1),
-                (&t.hist[cur], &t.work[1], 2),
-                (&t.work[1], &t.work[0], 4),
-                (&t.work[0], &t.work[1], 8),
-            ];
-            for (a, b, s) in order {
+            let [a, b] = [&t.work[0], &t.work[1]];
+            let order: &[(&[Image; 3], &[Image; 3], u32)] = match rounds {
+                0..=2 => &[(a, &t.hist[cur], 1), (&t.hist[cur], b, 2)],
+                3 => &[(a, &t.hist[cur], 1), (&t.hist[cur], a, 2), (a, b, 4)],
+                _ => &[(a, &t.hist[cur], 1), (&t.hist[cur], b, 2), (b, a, 4), (a, b, 8)],
+            };
+            for (a, b, s) in order.iter().copied() {
                 cmd.sampled(&a.each_ref()).storage(&b.each_ref());
                 let q = numbers(x, [a, a, b], [&t.len[cur], &t.len[old]], s);
                 cmd.dispatch_px(x.pl.get(self.atrous), &q, w, h);
