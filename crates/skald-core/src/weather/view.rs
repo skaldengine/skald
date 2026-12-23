@@ -35,6 +35,7 @@ impl World {
         let k = light::key(s, &b, a.haze, self.cam.pos.y);
         (a.sun_dir, a.moon_dir, a.moon_age) = (b.sun.into(), b.moon.into(), b.age);
         (a.sun_light, a.moon_light, a.key_light) = (k.sun_light.into(), k.moon_light.into(), (k.outside * open).into());
+        a.key_y = k.y;
         [a.star_x, a.star_y, a.star_z] = b.stars.map(Into::into);
         (a.ozone, a.altitude, a.night) = (s.ozone, s.altitude, k.night);
         // Sterne erscheinen, sobald der Himmel dunkel genug ist. Vollmond überstrahlt die schwachen
@@ -87,7 +88,8 @@ impl Weather {
         env.exposure *= 1.0 + 0.42 * dark * open;
         // Tiefe Sonne im Nebel blendet
         let milk = (n.bank * 26.0 + n.fog * 60.0).min(1.0) * below * (1.0 - dark).max(0.0);
-        let low = smooth(-2.0, 3.0, env.sun_height) * smooth(38.0, 14.0, env.sun_height);
+        let sun = if a.on & AIR_SKY != 0 { a.sun_dir[1].asin().to_degrees() } else { env.sun_height };
+        let low = smooth(-3.0, 3.0, sun) * smooth(38.0, 14.0, sun);
         env.exposure *= if env.moon { 1.0 } else { 1.0 - 0.45 * milk * low * open };
         a.bow = d.rainbow * self.bow(env);
     }

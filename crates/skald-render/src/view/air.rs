@@ -76,7 +76,8 @@ pub struct AirGpu {
     pub snow_line: f32,
     pub autumn: f32,
     pub drip: f32,
-    pub sway: f32,
+    /// Sinus der wahren Höhe von Sonne oder Mond, je nachdem, wer leuchtet
+    pub key_y: f32,
     pub melt: f32,
     pub wind: [f32; 2],
     pub drift: [f32; 2],
