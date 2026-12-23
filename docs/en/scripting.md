@@ -183,6 +183,7 @@ Read and write:
 | `name`, `pos`, `yaw`, `visible` | |
 | `scale` | One number |
 | `glow`, `snow`, `tint` | As in the scene file. `tint` is a list of four numbers. |
+| `dirt`, `dirt_color` | How [dirty](materials.md#dirt) it is, 0–1, and with what. Belongs to the saved game. |
 | `dissolve` | 0 = solid, 1 = gone. The surface breaks up in patches. |
 | `power` | Power of the entity's light |
 | `channels` | [Light channels](lights.md#channels) it listens to, a list of numbers |
@@ -202,6 +203,8 @@ Read only: `id`, `alive`, `tags`, `forward`, `right`, and `smooth_pos`: like `po
 | `e:push(velocity, spin)` | Add to the velocity of a loose body |
 | `e:collider(on)` | Switch the collider off or on again. It comes back where the entity is now. |
 | `e:attach(other, where, offset, rot)` | Hang the entity on another one |
+| `e:attach_like(body, like, own)` | Hang it on `body` the way `like` hangs on `own`: for a copy of something made of parts, such as a ghost car |
+| `e:turn_to(x, y, z, w)` | Turn it, as a quaternion |
 | `e:detach()` | |
 | `e:light{ kind, power, … }` | Change some keys of its [lamp](lights.md), or give it one. Returns all keys. `e:light(false)` removes it. |
 

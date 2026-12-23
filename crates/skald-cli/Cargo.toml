@@ -10,7 +10,7 @@ path = "src/main.rs"
 [features]
 # Ohne "dev" entsteht das reine Spielprogramm: kein Server, kein Nachladen, keine Werkzeuge.
 default = ["dev"]
-dev = ["dep:notify", "dep:skald-editor", "dep:skald-edit"]
+dev = ["dep:notify", "dep:skald-editor", "dep:skald-edit", "dep:skald-matter"]
 [dependencies]
 skald-files.workspace = true
 skald-gpu.workspace = true
@@ -19,6 +19,7 @@ skald-render.workspace = true
 skald-sound.workspace = true
 skald-core.workspace = true
 skald-drive.workspace = true
+skald-matter = { workspace = true, optional = true }
 skald-editor = { workspace = true, optional = true }
 skald-edit = { workspace = true, optional = true }
 raw-window-handle.workspace = true

@@ -1,5 +1,5 @@
-// Was ein Rennen am Lack hinterlässt: Schrammen auf der Seite, die etwas abbekam, und Dreck von unten und hinter den
-// Rädern. Beides steht am Ding (Instance.scars), nicht am Material, und gilt in den Achsen seines Modells.
+// Was ein Rennen am Lack hinterlässt: Schrammen auf der Seite, die etwas abbekam. Sie stehen am Ding (Instance.scars),
+// nicht am Material, und gelten in den Achsen seines Modells. Den Dreck macht material_dirt.slang.
 #pragma once
 #include "material_pixel.slang"
 #include "math.slang"
@@ -17,7 +17,6 @@ float strokes(float2 q, float seed, float much, float px) {
 void scars(inout Work w, VOut v) {
     uint s = w.i->scars;
     float4 side = float4(s & 63, (s >> 6) & 63, (s >> 12) & 63, (s >> 18) & 63) / 63;
-    float dirt = float(s >> 24) / 255;
     float3 p = v.local, n = normalize(v.rest);
     float px = length(w.lx) + length(w.ly);
     // Vorn, hinten, links, rechts: Wohin die Fläche zeigt
@@ -35,6 +34,7 @@ void scars(inout Work w, VOut v) {
         w.s.base = lerp(w.s.base, lerp(float3(.34, .33, .32), float3(.52, .52, .53), bare), cut * .85);
         w.s.rough = lerp(w.s.rough, lerp(.62, .38, bare), max(cut, spot * .45 * much));
         w.s.metal = lerp(w.s.metal, bare, cut);
+        if (cut > .45) w.special = 0; // dort ist kein Klarlack mehr
         // Beulen: Die Fläche ist nicht mehr glatt, die Spiegelung verrät es
         float e = .03;
         float3 b = p * 6.5;
@@ -44,17 +44,5 @@ void scars(inout Work w, VOut v) {
         g -= n * dot(g, n);
         g = float3(dot(w.i->m0.xyz, g), dot(w.i->m1.xyz, g), dot(w.i->m2.xyz, g));
         w.s.n = normalize(w.s.n - g / max(w.i->scale, 1e-3));
-    }
-    if (dirt > .004) {
-        // Unten am meisten, hinter den Rädern in Fahnen, oben nur Staub
-        float low = smoothstep(.95, .12, p.y + (fbm3(p * float3(5, 9, 2.4), 3) - .45) * .5);
-        float fan = max(smoothstep(.62, .0, abs(p.z + .72) + p.y * .35), smoothstep(.62, .0, abs(p.z - 1.95) + p.y * .3));
-        float speck = smoothstep(.66, .80, vnoise(p * 95)) * saturate(1 - px * 40);
-        float top = saturate(n.y) * .30;
-        float k = saturate((max(low, fan * .9) * 1.15 + top + speck * .5 * low) * dirt * 1.35 - .12 * (1 - dirt));
-        k *= .82 + .30 * vnoise(p * float3(31, 12, 9));
-        w.s.base = lerp(w.s.base, float3(.235, .190, .135) * (.8 + .4 * vnoise(p * 7)), saturate(k) * .92);
-        w.s.rough = lerp(w.s.rough, .93, saturate(k * 1.4));
-        w.s.metal *= 1 - saturate(k * 1.2);
     }
 }

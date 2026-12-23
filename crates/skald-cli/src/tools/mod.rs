@@ -5,6 +5,7 @@ mod check;
 mod compare;
 mod docs;
 pub mod listen;
+pub mod material;
 pub mod motions;
 pub mod pack;
 pub mod recipe;

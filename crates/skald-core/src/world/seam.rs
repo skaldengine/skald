@@ -108,7 +108,7 @@ impl World {
 impl Entity {
     /// Aussehen eines anderen Dings übernehmen
     fn dress(&mut self, a: &Entity) {
-        self.wet = a.wet;
+        (self.wet, self.dirt, self.dirt_color) = (a.wet, a.dirt, a.dirt_color);
         (self.snow, self.glow, self.tint, self.variation) = (a.snow, a.glow, a.tint, a.variation);
         (self.dissolve, self.visible, self.wind, self.rt, self.far) = (a.dissolve, a.visible, a.wind, a.rt, a.far);
         (self.light, self.fire, self.paint) = (a.light.clone(), a.fire, a.paint.clone());

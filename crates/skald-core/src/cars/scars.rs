@@ -1,5 +1,5 @@
-//! Was man einem Auto nach einem Rennen ansieht: Schrammen je Seite und Dreck. Die Zahlen reisen gepackt am Ding zum
-//! Shader (`material_scars.slang`).
+//! Was man einem Auto nach einem Rennen ansieht: Schrammen je Seite und Dreck. Die Schrammen reisen gepackt am Ding
+//! zum Shader (`material_scars.slang`), der Dreck ist der jedes Dings (`dirt`).
 use super::Vehicle;
 use crate::world::World;
 use skald_drive::{Surfaces, desc::Side};
@@ -14,8 +14,7 @@ pub struct Scars {
 impl Scars {
     pub fn bits(&self) -> u32 {
         let six = |x: f32| (x.clamp(0.0, 1.0) * 63.0).round() as u32;
-        let sides = self.sides.iter().enumerate().fold(0, |all, (i, x)| all | six(*x) << (i * 6));
-        sides | ((self.dirt.clamp(0.0, 1.0) * 255.0).round() as u32) << 24
+        self.sides.iter().enumerate().fold(0, |all, (i, x)| all | six(*x) << (i * 6))
     }
     pub(super) fn hit(&mut self, side: Side, much: f32) {
         let i = match side {
@@ -41,12 +40,11 @@ impl Vehicle {
     }
     pub(super) fn show_scars(&self, w: &mut World, body: u32) {
         let bits = self.scars.bits();
-        let dirt = bits & 0xff00_0000;
-        let round = self.wheels.iter().chain(&self.calipers).map(|t| (*t, dirt));
+        let round = self.wheels.iter().chain(&self.calipers).map(|t| (*t, 0));
         let rest = self.parts.iter().map(|p| p.thing).chain(self.cabin.lamps()).map(|t| (t, bits));
         for (thing, bits) in rest.chain(round).chain([(body, bits)]).filter(|t| t.0 > 0) {
             if let Some(e) = w.get_mut(thing) {
-                e.scars = bits;
+                (e.scars, e.dirt) = (bits, self.scars.dirt);
             }
         }
     }
@@ -60,7 +58,5 @@ mod tests {
         assert_eq!(s.bits(), 0);
         s.hit(Side::Rear, 2.0);
         assert_eq!(s.bits(), 63 << 6);
-        s.dirt = 1.0;
-        assert_eq!(s.bits(), 63 << 6 | 255 << 24);
     }
 }

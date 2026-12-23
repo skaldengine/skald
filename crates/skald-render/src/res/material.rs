@@ -1,7 +1,8 @@
 //! Die Materialtabelle der Karte, gebaut aus den Beschreibungen in `materials.toml`.
-use super::{LayerDesc, MaterialDesc, Resources, TexSet, stack};
-use crate::gpu_types::{LayerGpu, MaterialGpu};
-use anyhow::{Result, bail};
+use super::{LayerDesc, MaterialDesc, Resources, TexSet, paint, stack};
+use crate::gpu_types::{LayerGpu, MaterialGpu, PaintGpu};
+use anyhow::{Result, bail, ensure};
+use bytemuck::Zeroable;
 use std::collections::HashMap;
 
 /// Schalter im Material: Blätter, deren Form die Textur ausschneidet
@@ -23,6 +24,9 @@ const HAIR: u32 = 1 << 23;
 const FOLD_MAPS: u32 = 1 << 24;
 /// Straße: Reifenspuren mischen die zweite Lage dazu
 const ROAD: u32 = 1 << 28;
+/// Autolack, und Materialien, deren Lage `a` nur eine Farbe ist
+const PAINT: u32 = 1 << 25;
+const PLAIN: u32 = 1 << 26;
 /// Darin wandert Licht
 pub(super) const FLESH: u32 = SKIN | TEETH;
 
@@ -78,7 +82,13 @@ impl Resources {
     }
 
     fn material(&self, name: &str, d: &MaterialDesc) -> Result<MaterialGpu> {
-        let (a, s) = self.layer(name, d, &d.a)?;
+        let (mut a, s) = if d.bare() { no_layer() } else { self.layer(name, d, &d.a)? };
+        let lack = d.painted();
+        if let Some(p) = &lack {
+            for (t, c) in a.tint.iter_mut().zip(p.color) {
+                *t *= c;
+            }
+        }
         let b = match &d.b {
             Some(b) => self.layer(name, d, b)?.0,
             None => a,
@@ -93,9 +103,9 @@ impl Resources {
             c,
             emissive: d.emissive,
             flags: flags(name, d)?,
-            mean: [0, 1, 2].map(|i| s.mean[i] * d.a.tint[i]),
+            mean: [0, 1, 2].map(|i| s.mean[i] * a.tint[i]),
             mean_rough: s.mean_rough * d.a.rough,
-            mean_metal: s.mean_metal * d.a.metal,
+            mean_metal: lack.as_ref().map_or(s.mean_metal * d.a.metal, |p| p.metal),
             sss: d.sss,
             folds: d.folds.unwrap_or(d.cloth as u8 as f32),
             sparkle: d.sparkle,
@@ -105,9 +115,11 @@ impl Resources {
             wear: wear(d),
             moss: d.moss,
             contact: contact(d),
-            vary: d.vary.clamp(0.0, 1.0),
+            // Teile eines Autos kommen aus einem Topf
+            vary: if lack.is_some() { 0.0 } else { d.vary.clamp(0.0, 1.0) },
             stack: 0,
             stack_n: 0,
+            paint: lack.map_or(Ok(PaintGpu::zeroed()), |p| paint::row(name, &p))?,
         })
     }
 
@@ -160,8 +172,19 @@ impl Resources {
     }
 }
 
+/// Statt einer Lage aus Texturen: glatt und weiß
+fn no_layer() -> (LayerGpu, TexSet) {
+    let a = LayerGpu { tile: 1.0, tint: [1.0; 4], rough: 1.0, hex: -1.0, ..LayerGpu::zeroed() };
+    (a, TexSet { mean: [1.0; 3], mean_rough: 0.3, ..Default::default() })
+}
+
 /// Schalter für den Shader. Gegenstück: shaders/common.slang
 fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
+    ensure!(
+        d.paint.is_none() || ["", "paint"].contains(&d.special.as_str()),
+        "Material '{name}': paint does not go together with special = \"{}\"",
+        d.special
+    );
     let mut flags = 0;
     for (on, f) in [
         (d.a.uv, 1),
@@ -172,13 +195,15 @@ fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
         (d.snow <= 0.0, 128),
         (d.cloth, 256),
         (d.fur, FUR),
+        (d.painted().is_some(), PAINT),
+        (d.bare(), PLAIN),
         (d.grain, 1024),
         (d.evergreen, 8192),
     ] {
         flags |= if on { f } else { 0 };
     }
     flags |= match d.special.as_str() {
-        "" => 0,
+        "" | "paint" => 0,
         "terrain" => 16,
         "runes" => 32,
         "gem" => 64,
@@ -193,7 +218,7 @@ fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
         "road" => bail!("Material '{name}': special = \"road\" needs a layer b, the rubber on the road"),
         x => bail!(
             "Material '{name}': unknown special '{x}'. Allowed: terrain, runes, gem, ember, mountain, skin, teeth, \
-             eye, hair, road"
+             eye, hair, road, paint"
         ),
     };
     Ok(flags)
@@ -207,13 +232,16 @@ fn hex(d: &MaterialDesc, l: &LayerDesc) -> f32 {
 /// Stoff, Blätter, Leuchtendes und Sonderformen bleiben sauber, wenn niemand es anders will
 fn contact(d: &MaterialDesc) -> f32 {
     // Woran nie Schnee liegen soll, das trägt jemand am Leib
-    let plain =
-        ["", "mountain"].contains(&d.special.as_str()) && d.emissive == [0.0; 3] && d.sss == 0.0 && d.snow > 0.0;
+    let plain = ["", "mountain"].contains(&d.special.as_str())
+        && d.paint.is_none()
+        && d.emissive == [0.0; 3]
+        && d.sss == 0.0
+        && d.snow > 0.0;
     d.contact.unwrap_or((plain && !d.cloth && !d.cutout && !d.fur) as u8 as f32).clamp(0.0, 1.0)
 }
 
 fn wear(d: &MaterialDesc) -> f32 {
-    if d.special.is_empty() && !d.cloth && !d.cutout && !d.fur {
+    if d.special.is_empty() && d.paint.is_none() && !d.cloth && !d.cutout && !d.fur {
         d.wear.unwrap_or(if d.emissive == [0.0; 3] && !d.a.uv && d.sss == 0.0 { 0.6 } else { 0.0 })
     } else {
         0.0

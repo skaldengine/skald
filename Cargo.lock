@@ -2903,6 +2903,7 @@ dependencies = [
  "skald-editor",
  "skald-files",
  "skald-gpu",
+ "skald-matter",
  "skald-render",
  "skald-sound",
  "toml",
@@ -3016,6 +3017,16 @@ dependencies = [
  "raw-window-handle",
  "rayon",
  "skald-files",
+]
+
+[[package]]
+name = "skald-matter"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "glam 0.30.10",
+ "rayon",
+ "skald-asset",
 ]
 
 [[package]]

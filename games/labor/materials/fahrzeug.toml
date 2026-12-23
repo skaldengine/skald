@@ -1,38 +1,22 @@
 # The car lab. Textures: art/labor/fahrzeug/flaechen.py and holen.py
 # ---- car ---------------------------------------------------------------------------------------------------------
 [fahrzeug_paint]
-a = { set = "fahrzeug_lack", size = 0.34, tint = [0.012, 0.11, 0.42], rough = 0.24, metal = 0.75, bump = 0.6, detail = 0 }
-wear = 0
-vary = 0
+paint = { color = [0.010, 0.095, 0.40], metal = 0.8, flakes = 0.55, flip = [0.004, 0.022, 0.16] }
 snow = 0.6
 [fahrzeug_paint_red]
-a = { set = "fahrzeug_lack", size = 0.34, tint = [0.46, 0.012, 0.014], rough = 0.24, metal = 0.6, bump = 0.6, detail = 0 }
-wear = 0
-vary = 0
+paint = { color = [0.50, 0.012, 0.014], metal = 0.55, flakes = 0.35, flip = [0.20, 0.004, 0.012] }
 [fahrzeug_paint_green]
-a = { set = "fahrzeug_lack", size = 0.34, tint = [0.012, 0.12, 0.045], rough = 0.24, metal = 0.7, bump = 0.6, detail = 0 }
-wear = 0
-vary = 0
+paint = { color = [0.010, 0.115, 0.045], metal = 0.75, flakes = 0.6, flip = [0.006, 0.045, 0.05] }
 [fahrzeug_paint_orange]
-a = { set = "fahrzeug_lack", size = 0.34, tint = [0.80, 0.19, 0.012], rough = 0.24, metal = 0.45, bump = 0.5, detail = 0 }
-wear = 0
-vary = 0
+paint = { color = [0.82, 0.19, 0.012], metal = 0.45, flakes = 0.4, flip = [0.52, 0.06, 0.008] }
 [fahrzeug_paint_silver]
-a = { set = "fahrzeug_lack", size = 0.34, tint = [0.52, 0.54, 0.56], rough = 0.28, metal = 0.9, bump = 0.8, detail = 0 }
-wear = 0
-vary = 0
+paint = { color = [0.56, 0.58, 0.60], metal = 0.95, flakes = 0.7 }
 [fahrzeug_paint_black]
-a = { set = "fahrzeug_lack", size = 0.34, tint = [0.010, 0.011, 0.014], rough = 0.20, metal = 0.5, bump = 0.7, detail = 0 }
-wear = 0
-vary = 0
+paint = { color = [0.011, 0.012, 0.015], metal = 0.6, flakes = 0.8 }
 [fahrzeug_second]
-a = { set = "fahrzeug_glatt", size = 0.5, tint = [0.80, 0.80, 0.76], rough = 0.16, metal = 0 }
-wear = 0
-vary = 0
+paint = { color = [0.80, 0.80, 0.76], metal = 0, flakes = 0 }
 [fahrzeug_second_black]
-a = { set = "fahrzeug_glatt", size = 0.5, tint = [0.012, 0.012, 0.014], rough = 0.14, metal = 0 }
-wear = 0
-vary = 0
+paint = { color = [0.012, 0.012, 0.014], metal = 0, flakes = 0 }
 [fahrzeug_glass]
 a = { set = "fahrzeug_glatt", size = 0.5, tint = [0.010, 0.013, 0.014], rough = 0.04, metal = 0 }
 wear = 0

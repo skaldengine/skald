@@ -12,6 +12,7 @@ struct VOut {
     float3 geo, normal;
     float4 tangent;
     float4 color;
+    float bend; // Krümmung im Modell, 1/m: groß an Kanten, unter 0 in Kehlen
     float3 shift; // Weg seit dem letzten Bild
     float3 rest, rest_t; // Normale im Ruhezustand: wählt bei Figuren die Projektionsachsen
     uint2 ids;
