@@ -71,6 +71,7 @@ fn tools(ui: &mut Ui, cx: &mut Cx) {
 }
 fn snapping(ui: &mut Ui, cx: &mut Cx) {
     button(ui, cx, "tool.snap", cx.ed.prefs.snap, icons::MAGNET);
+    button(ui, cx, "tool.sides", cx.ed.prefs.snap_sides, icons::ALIGN_LEFT_SIMPLE);
     let p = &mut cx.ed.prefs;
     let list = |ui: &mut Ui, v: &mut f32, all: &[f32], unit: &str, tip: &str| {
         let text = RichText::new(format!("{v}{unit}")).size(12.0);

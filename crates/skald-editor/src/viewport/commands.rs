@@ -37,6 +37,10 @@ pub const ACTIONS: &[Action] = &[
     tool("tool.tiles", "Paint tiles", "T", icons::GRID_FOUR, super::craft::tiles::start).when(|cx| cx.ed.look.flat),
     tool("tool.measure", "Measure", "M", icons::RULER, |cx| cx.ed.look.tool = Tool::Measure),
     tool("tool.snap", "Snapping", "G", icons::MAGNET, |cx| cx.ed.prefs.snap ^= true).toggle(|cx| cx.ed.prefs.snap),
+    tool("tool.sides", "Snap to the sides of neighbours", "Shift+G", icons::ALIGN_LEFT_SIMPLE, |cx| {
+        cx.ed.prefs.snap_sides ^= true
+    })
+    .toggle(|cx| cx.ed.prefs.snap_sides),
     view("view.focus", "Look at the selection", "F", fly::focus)
         .icon(icons::CROSSHAIR)
         .when(|cx| !cx.ed.select.is_empty()),

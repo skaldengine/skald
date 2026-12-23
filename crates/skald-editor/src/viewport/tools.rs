@@ -117,6 +117,7 @@ impl Tools {
             ui.input(|i| (!i.pointer.primary_down(), i.key_pressed(Key::Escape), i.modifiers, i.key_down(Key::V)));
         if let Some(m) = mouse {
             d.go(cx, p, m, mods, v);
+            d.draw(&g, p, v);
             super::drop::label(&g, m + egui::vec2(20.0, 20.0), &d.text());
         }
         if let Some(f) = gizmo::frame(cx, p) {

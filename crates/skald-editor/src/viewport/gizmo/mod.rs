@@ -3,6 +3,7 @@ mod drag;
 mod draw;
 mod hit;
 mod settle;
+mod sides;
 mod snap;
 
 pub use drag::Drag;

@@ -30,7 +30,8 @@ F1 explains whatever is selected, in the manual inside the editor. The question 
 | remember a camera, return to it | Ctrl+1 to 4, 1 to 4 |
 | select | click, Ctrl + click adds, drag a frame for several |
 | select, move, rotate, scale | Q, W, E, R. X changes between world and local axes |
-| snap | G, or hold Ctrl for the opposite. Hold V while moving to snap corner to corner |
+| snap | G, or hold Ctrl for the opposite. Hold V while moving to snap corner to corner, also to the middle of an edge or of a side |
+| snap to neighbours | Shift+G: while moving along the axes of the world, sides and middles of things nearby attract, flush or side by side. With Alt the copy also joins its original. Ctrl lets go |
 | drag one point | things made of points show them as small squares: the ends of a rope, the pivot of a joint, wheels, fastenings of a cloth, the course of a river, the edges of a scatter, the target of a lamp or camera, the direction of a lamp or a [decal](transparency.md#decal), the points of a road, a river or a [race track](#landscapes-and-tracks). Shift moves up and down, V jumps to a corner. On a course, Alt + drag adds a point and a double click removes one |
 | slide along surfaces | drag the dot in the middle of the arrows. With Shift, the thing leans with the slope. Decals always lie flat on the surface, with Shift they keep their direction. Snapping stays on the surface, on walls too |
 | stick on blood, moss, cracks, signs | drag a material with `decal` from the library onto any surface, or **Create** › **Decal on the surface ahead**. The box shows what receives it, the arrow where it is thrown, the green line where the top of the picture is |

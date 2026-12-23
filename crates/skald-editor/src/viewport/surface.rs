@@ -128,19 +128,22 @@ fn cast(tris: &[[Vec3; 3]], o: Vec3, d: Vec3) -> Option<(f32, Vec3)> {
     }
     best
 }
-/// Ecke, die auf dem Bildschirm am nächsten an der Maus liegt
+/// Ecke, die auf dem Bildschirm am nächsten an der Maus liegt. Auch die Mitte einer Kante oder einer viereckigen Seite
+/// zählt, aber eine Ecke daneben geht vor
 pub fn vertex(cx: &Cx, p: &Proj, m: Pos2, want: impl Fn(u32) -> bool, reach: f32) -> Option<Vec3> {
     let (o, d) = p.ray(m);
     let per_metre = p.metre(o + d) * reach;
     let f = &cx.ed.look.frame;
     let mut best: Option<(f32, Vec3)> = None;
     for (_, x, tris) in near(cx, f.out(o), f.dir_out(d), per_metre, want) {
-        for v in tris.iter().flatten() {
-            let w = f.into(x.transform_point3(*v));
+        let mid = |t: &[Vec3; 3]| [(t[0] + t[1]) * 0.5, (t[1] + t[2]) * 0.5, (t[2] + t[0]) * 0.5];
+        let ends = tris.iter().flatten().map(|v| (*v, 0.0));
+        for (v, less) in ends.chain(tris.iter().flat_map(|t| mid(t).map(|v| (v, 5.0)))) {
+            let w = f.into(x.transform_point3(v));
             let Some(at) = p.at(w) else { continue };
             // Von zwei Ecken hintereinander die vordere
             let far = at.distance(m);
-            let rank = far + w.distance(o) * 0.02;
+            let rank = far + less + w.distance(o) * 0.02;
             if far < reach && best.is_none_or(|b| rank < b.0) {
                 best = Some((rank, w));
             }
