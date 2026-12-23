@@ -28,6 +28,7 @@ mod wall;
 mod way;
 
 pub use apply::Marks;
+pub(crate) use apply::{afar, pivot};
 pub use ask::{Ask, Free, Opts};
 pub use check::Report;
 pub use clips::find as pose;
@@ -203,7 +204,8 @@ impl Travel {
             }
             Mode::Swim(s) => {
                 let (b, go) = s.run(me, &ask, cx);
-                (f.clip, f.pace, f.afloat) = s.look();
+                (f.clip, f.pace) = s.look();
+                f.afloat = clips::afloat(f.clip);
                 if self.limbs.0.iter().any(|l| l.goal().w > 0.0) {
                     self.limbs.free(0.2);
                 }
