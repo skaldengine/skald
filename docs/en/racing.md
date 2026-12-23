@@ -216,3 +216,31 @@ A driver steers a real car with the same physics as the player. It follows the f
 | `line` | 0 | m beside the fastest line |
 
 `car.driver = nil` gives the car back.
+
+### Without a track
+
+`car.driver` needs the track of the scene. `car:course(points, options)` gives the same driver a way of its own, for example one from [`nav:path`](ai.md#nav-in-scripts), and leaves the car as it is until a script calls `drive`:
+
+```lua
+local way = nav:path(van.pos, goal, { agent = "car" })
+local course = van.car:course(way.points, { level = 0.4, pace = 14 })
+-- every step
+if course:drive(dt) < 3 and van.car.speed < 0.5 then arrived() end
+```
+
+It starts straight ahead, rounds every corner to a bend of about 5 m radius, stays about a metre from the corner and stops at the last point. It does not turn round on the spot, so ask for a course only where the car already faces the way. Other cars are not seen.
+
+| Option | Default | |
+|---|---|---|
+| `level`, `mistakes` | 0.5, 0 | As above |
+| `pace` | 100 | m/s at most |
+| `width` | car + 1.6 | m that the driver uses |
+| `surface` | `"gravel"` | [Surface](#surfaces) it reckons with. Something slippery makes it careful |
+
+| Member | |
+|---|---|
+| `course:drive(dt)` | Sets the pedals for this step. Returns the metres that are left |
+| `course.left`, `course.length`, `course.off` | Metres to the end, of the whole way, and beside its middle |
+| `course.lost` | Seconds since it cannot get any further |
+| `course.pace` | Can be set on the way, 0 = stop |
+| `course:at(s)` | The place after `s` metres |

@@ -172,6 +172,7 @@ Play the animation for jumps and ladders in `on("hop", …)`: `ev.name` is `"jum
 |---|---|
 | `nav.ready` | Does the scene have a mesh? |
 | `nav.busy` | Are tiles being rebuilt? |
+| `nav.agents` | The sizes there are meshes for, a list of `{ name, radius, height }`. Without a mesh it is empty |
 | `nav:path(a, b, { agent, costs })` | `{ points, length, whole }` or nil. `whole = false`: it ends as close as possible |
 | `nav:next(a, b)` | The next place to head for on the way from a to b, for things that move themselves. `skald/beast` and `skald/pack` use it, so packs run around walls in every scene with a mesh. |
 | `nav:reach(a, b)` | Is there any way? Fast |

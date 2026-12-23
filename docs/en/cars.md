@@ -212,6 +212,7 @@ nil if the thing is not a car. Inputs stay until they are changed.
 | `manned` | false = the model `cabin.driver` is not drawn, because somebody else sits there or nobody |
 | `track`, `lap`, … | See [Racing](racing.md) |
 | `car:place(pos, yaw, speed)` | Put it somewhere, standing or rolling |
+| `car:course(points, o)` | A driver for a way of its own, see [Without a track](racing.md#without-a-track) |
 | `car:repair()` | New tyres, all parts back |
 | `car:state()`, `car:restore(t)` | Everything that moves, as a table, for ghosts and networks |
 

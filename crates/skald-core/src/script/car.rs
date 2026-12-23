@@ -1,4 +1,5 @@
 //! `entity.car`: Pedale, Messwerte, Runden und der Fahrer eines Autos. `world:track()` beschreibt die Strecke.
+mod course;
 mod track;
 mod wheels;
 pub(super) use track::{describe, track, track_at};
@@ -232,6 +233,7 @@ impl UserData for CarRef {
             change(lua, t, |v| (v.car.s, v.lap, v.damage, v.scars) = (s.car, s.lap, s.damage, s.scars))?;
             with(lua, |w| settle(w, t.0))
         });
+        course::methods(m);
         // Neu gezählte Runden, für ein neues Rennen
         m.add_method("clear_laps", |lua, t, ()| change(lua, t, |v| v.lap = Lap::default()));
     }
