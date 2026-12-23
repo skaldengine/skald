@@ -160,6 +160,7 @@ range = 6
 |---|---|---|
 | `at`, `color`, `power`, `range`, `flicker` | | As in `light` of an entity |
 | `life` | 0 | Goes out after so many seconds, 0 = as long as the effect runs |
+| `fog` | 1 | How much it brightens fog. A flash that repeats many times a second wants little, or the whole room flickers |
 
 `[sound]` with `name`, `vol` and `range` plays one sound at the start.
 

@@ -107,12 +107,13 @@ impl Fx {
     pub fn stirs(&self) -> impl Iterator<Item = (Vec3, f32, Vec3)> {
         self.trails.iter().filter_map(Trail::stir)
     }
-    /// Lichter der Effekte: Ort, Farbe, Stärke, Reichweite
-    pub fn lights(&self) -> Vec<Glow> {
+    /// Lichter der Effekte: Ort, Farbe, Stärke, Reichweite. Dazu, wie sehr sie den Nebel erhellen
+    pub fn lights(&self) -> Vec<(Glow, f32)> {
         let mut v = vec![];
         v.extend(self.bolts.iter().filter_map(Bolt::lights).flatten());
         v.extend(self.rings.iter().filter_map(Ring::light));
         v.extend(self.trails.iter().filter_map(Trail::light));
+        let mut v: Vec<_> = v.into_iter().map(|g| (g, 1.0)).collect();
         v.extend(self.glows());
         v
     }
