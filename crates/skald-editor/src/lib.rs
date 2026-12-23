@@ -7,6 +7,7 @@ pub mod bots;
 pub mod clips;
 mod commands;
 pub mod console;
+pub mod data;
 mod dice;
 pub mod docs;
 pub mod editor;

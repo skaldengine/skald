@@ -33,6 +33,8 @@ pub enum Hint {
     Text,
     /// Nur zeigen, wenn es im Text steht
     Rare,
+    /// Niemand weiß, was hineingehört: Zahl, `true`, Liste, sonst ist es ein Text
+    Free,
 }
 use Hint::*;
 

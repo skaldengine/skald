@@ -61,7 +61,7 @@ fn read(text: &str, table: &str, m: &mut Words) {
     }
 }
 /// Ohne Auszeichnung: `code`, [Text](Verweis)
-fn plain(t: &str) -> String {
+pub fn plain(t: &str) -> String {
     let mut out = String::new();
     let mut rest = t.trim_matches(['|', ' ']);
     while let Some(i) = rest.find(['`', '[']) {

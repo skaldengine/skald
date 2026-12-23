@@ -50,7 +50,8 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field, vals: &[Value]) -
         }
         (Hint::Text, Value::String(t)) => text::long(ui, t, same).map(|t| Change::All(json!(t))),
         (_, Value::String(t)) => text::line(ui, t, same).map(|t| Change::All(json!(t))),
-        _ => raw(ui, first, same),
+        (Hint::Free, _) => raw(ui, first, same, true),
+        _ => raw(ui, first, same, false),
     }
 }
 fn toggle(ui: &mut Ui, on: bool, same: bool) -> Option<Change> {
@@ -252,9 +253,17 @@ fn channels(ui: &mut Ui, v: &Value, same: bool) -> Option<Change> {
     });
     out
 }
-/// Alles andere so, wie es im Text steht
-fn raw(ui: &mut Ui, v: &Value, same: bool) -> Option<Change> {
+/// Was jemand tippt, als Wert: `4`, `true`, `[1, 2]`, alles andere ist ein Text
+pub fn typed(t: &str) -> Value {
+    serde_json::from_str(t.trim()).unwrap_or_else(|_| json!(t))
+}
+/// Alles andere so, wie es im Text steht. `free`: Was sich nicht lesen lässt, ist ein Text
+fn raw(ui: &mut Ui, v: &Value, same: bool, free: bool) -> Option<Change> {
     let now = if v.is_null() { String::new() } else { v.to_string() };
     let t = text::line(ui, &now, same)?;
-    serde_json::from_str(&t).ok().map(Change::All)
+    // Eine Liste darf man ohne Klammern schreiben: `wolf boss`
+    if let (true, Value::Array(_), Value::String(t)) = (free, v, typed(&t)) {
+        return Some(Change::All(t.split([' ', ',']).filter(|w| !w.is_empty()).collect::<Vec<_>>().into()));
+    }
+    if free { Some(Change::All(typed(&t))) } else { serde_json::from_str(&t).ok().map(Change::All) }
 }

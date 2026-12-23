@@ -107,6 +107,8 @@ pub struct Editor {
     pub pictures: crate::pictures::Pictures,
     pub sequence: crate::sequence::Sequence,
     pub story: crate::story::Story,
+    /// Offene Textdatei im Bereich „Files“
+    pub data: crate::data::Data,
     pub material: crate::material::Open,
     pub clips: crate::clips::Clips,
     pub bots: crate::bots::Bots,
@@ -154,6 +156,7 @@ impl Editor {
             pictures: Default::default(),
             sequence: Default::default(),
             story: Default::default(),
+            data: Default::default(),
             material: Default::default(),
             clips: Default::default(),
             bots: Default::default(),

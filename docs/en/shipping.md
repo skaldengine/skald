@@ -40,6 +40,12 @@ The icon of the program is Skald's, unless the game names a square picture of it
 icon = "icon.png"
 ```
 
+| Key of `[build]` | Default | Meaning |
+|---|---|---|
+| `split` | `"scenes"` | `"scenes"`, `"kinds"`, `"none"`, `"single"` or `"loose"`, see below |
+| `max_size` | `"none"` | No pack file gets larger, for example 1900MB |
+| `icon` | – | Square picture in the game folder |
+
 The way to split can also be chosen for a single build: `skald build --split scenes --max-size 1900MB`. Arguments win over the file.
 
 | `split` | Files |

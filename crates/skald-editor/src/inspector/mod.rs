@@ -3,7 +3,7 @@ mod fits;
 pub mod form;
 pub mod help;
 pub mod hints;
-mod names;
+pub mod names;
 pub mod parts;
 pub mod pick;
 mod points;

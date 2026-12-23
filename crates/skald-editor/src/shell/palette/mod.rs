@@ -198,7 +198,7 @@ fn run(cx: &mut Cx, a: &Act) {
         Act::Seek(panel, text) => ed.find_in(panel, text),
         // Was der Editor selbst bearbeitet, öffnet er selbst
         Act::File(f) if f.starts_with("cutscenes/") => ed.open_cut(f),
-        Act::File(f) if ed.open_story(f) || ed.open_moves(f) || ed.open_clips(f) => {}
+        Act::File(f) if ed.open_story(f) || ed.open_moves(f) || ed.open_clips(f) || ed.open_data(f) => {}
         Act::File(f) => ed.open_file(f),
         Act::Page(at) => ed.explain(at),
     }
