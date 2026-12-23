@@ -275,3 +275,41 @@ eval = "world:find('hero'):teleport(v3(-3.2, 0.14, 3.2), 20); lift(true)"
 cam = [-5.6, 1.7, 4.6]
 target = [-3.3, 0.95, 2.8]
 fov = 40
+
+# Sky and weather: fair morning, storm, dusk after rain, snow
+[[picture]]
+name = "himmel_fair"
+scene = "himmel"
+at = 4
+eval = "world.sky.speed=0 world.sky.time=9.5 world.weather:set('fair',0)"
+cam = [7, 7.2, 31]
+target = [-4, 7.5, -60]
+fov = 60
+limit = 6
+[[picture]]
+name = "himmel_storm"
+scene = "himmel"
+at = 4
+eval = "world.sky.speed=0 world.sky.time=14 world.weather:set('storm',0) world.weather.wet=1 world.weather.puddles=1"
+cam = [7, 7.2, 31]
+target = [-4, 7.5, -60]
+fov = 60
+limit = 6
+[[picture]]
+name = "himmel_dusk"
+scene = "himmel"
+at = 4
+eval = "world.sky.speed=0 world.sky.time=19.3 world.weather:set('cloudy',0) world.weather.wet=1"
+cam = [7, 7.2, 31]
+target = [-4, 7.5, -60]
+fov = 60
+limit = 6
+[[picture]]
+name = "himmel_snow"
+scene = "himmel"
+at = 4
+eval = "world.sky.speed=0 world.sky.time=11 world.weather:set('snow',0) world.weather.snow_depth=0.2"
+cam = [7, 7.2, 31]
+target = [-4, 7.5, -60]
+fov = 60
+limit = 6

@@ -1,0 +1,214 @@
+//! Handlungen mit Namen und ihre Tasten: die eingebauten aus `actions.toml`, dazu die des Spiels aus `input.toml`.
+use super::Bits;
+use crate::{Folder, files, words::Words};
+use anyhow::{Context, Result, ensure};
+use serde::Deserialize;
+use std::collections::BTreeSet;
+
+/// So viele Handlungen passen in eine Eingabe
+const MOST: usize = Bits::BITS as usize;
+/// So viele davon dürfen stufenlos sein
+pub const PULLS: usize = 4;
+
+/// Tastatur mit Maus oder Controller
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Device {
+    Keys,
+    Pad,
+}
+impl Device {
+    pub const ALL: [Self; 2] = [Self::Keys, Self::Pad];
+    pub fn name(self) -> &'static str {
+        ["keys", "pad"][self as usize]
+    }
+    pub fn of(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|d| d.name() == name)
+    }
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Action {
+    pub name: String,
+    pub label: Words,
+    /// Abschnitt im Menü
+    pub group: String,
+    pub keys: Vec<String>,
+    pub pad: Vec<String>,
+    /// Wird gehalten: der Spieler darf stattdessen Umschalten wählen
+    pub hold: bool,
+    /// Stufenlos: `input:value(name)` liefert 0 bis 1
+    pub analog: bool,
+    /// Lässt sich nicht umbelegen und steht nicht im Menü
+    pub fixed: bool,
+}
+impl Action {
+    pub fn on(&self, d: Device) -> &[String] {
+        if d == Device::Keys { &self.keys } else { &self.pad }
+    }
+}
+/// Eine eingebaute Handlung ändern: nur, was dasteht
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Change {
+    name: String,
+    label: Option<Words>,
+    group: Option<String>,
+    keys: Option<Vec<String>>,
+    pad: Option<Vec<String>>,
+    hold: Option<bool>,
+    analog: Option<bool>,
+    fixed: Option<bool>,
+}
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Group {
+    pub name: String,
+    pub label: Words,
+}
+/// Wie stark Maus und Stick den Blick drehen
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct LookSpeed {
+    /// Grad je Mausschritt
+    pub mouse: f32,
+    /// Grad je Sekunde bei ganz geneigtem Stick, waagerecht und senkrecht
+    pub pad: [f32; 2],
+}
+impl Default for LookSpeed {
+    fn default() -> Self {
+        Self { mouse: 0.075, pad: [190.0, 133.0] }
+    }
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct File {
+    #[serde(default)]
+    look: LookSpeed,
+    #[serde(default)]
+    group: Vec<Group>,
+    #[serde(default)]
+    action: Vec<Change>,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Actions {
+    /// Der Platz in der Liste ist das Bit in [`super::Input::down`]
+    pub list: Vec<Action>,
+    pub groups: Vec<Group>,
+    pub look: LookSpeed,
+}
+impl Actions {
+    pub fn builtin() -> Self {
+        let mut a = Self::default();
+        a.add(include_str!("actions.toml")).expect("actions.toml");
+        a
+    }
+    /// Die eingebauten und die des Spiels
+    pub fn of(a: &Folder) -> Result<Self> {
+        let mut all = Self::builtin();
+        let f = a.game.join("input.toml");
+        if files::exists(&f) {
+            all.add(&files::read_to_string(&f)?).with_context(|| format!("error in {}", f.display()))?;
+        }
+        Ok(all)
+    }
+    fn add(&mut self, text: &str) -> Result<()> {
+        let f: File = toml::from_str(text)?;
+        self.look = f.look;
+        for g in f.group {
+            match self.groups.iter_mut().find(|h| h.name == g.name) {
+                Some(h) => *h = g,
+                None => self.groups.push(g),
+            }
+        }
+        for c in f.action {
+            let k = self.index(&c.name).unwrap_or_else(|| {
+                let label = Words::One(c.name.clone());
+                self.list.push(Action { name: c.name.clone(), label, group: "world".into(), ..Default::default() });
+                self.list.len() - 1
+            });
+            self.change(k, c)?;
+        }
+        let known: BTreeSet<_> = self.groups.iter().map(|g| &g.name).collect();
+        for a in &self.list {
+            ensure!(known.contains(&a.group), "Action '{}': there is no [[group]] named '{}'", a.name, a.group);
+        }
+        ensure!(self.list.len() <= MOST, "There are {} actions, at most {MOST} are possible", self.list.len());
+        let pulls = self.list.iter().filter(|a| a.analog).count();
+        ensure!(pulls <= PULLS, "{pulls} actions are analog, at most {PULLS} are possible");
+        Ok(())
+    }
+    fn change(&mut self, k: usize, c: Change) -> Result<()> {
+        let word = |n: &str| !n.is_empty() && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+        let number = c.name.starts_with(|x: char| x.is_ascii_digit());
+        ensure!(
+            word(&c.name) && !number && !["pad", "x", "y", "look_x", "look_y", "wheel"].contains(&&c.name[..]),
+            "'{}' is not a possible name for an action, use letters, digits and _",
+            c.name
+        );
+        let a = &mut self.list[k];
+        let own = !a.fixed;
+        ensure!(own || c.keys.is_none() && c.pad.is_none(), "The keys of '{}' cannot be changed", c.name);
+        (a.label, a.group) = (c.label.unwrap_or(a.label.clone()), c.group.unwrap_or(a.group.clone()));
+        (a.keys, a.pad) = (c.keys.unwrap_or(a.keys.clone()), c.pad.unwrap_or(a.pad.clone()));
+        (a.hold, a.analog) = (c.hold.unwrap_or(a.hold), c.analog.unwrap_or(a.analog));
+        a.fixed = c.fixed.unwrap_or(a.fixed);
+        for (d, n) in a.keys.iter().map(|n| (Device::Keys, n)).chain(a.pad.iter().map(|n| (Device::Pad, n))) {
+            super::button::check(d, n).with_context(|| format!("Action '{}'", a.name))?;
+        }
+        Ok(())
+    }
+    pub fn index(&self, name: &str) -> Option<usize> {
+        self.list.iter().position(|a| a.name == name)
+    }
+    pub fn get(&self, name: &str) -> Option<&Action> {
+        self.list.iter().find(|a| a.name == name)
+    }
+    /// Bit einer Handlung. Der Fehler nennt alle, die es gibt
+    pub fn bit(&self, name: &str) -> Result<Bits> {
+        let i = self.index(name);
+        i.map(|i| 1 << i).with_context(|| format!("Unknown action '{name}'. Allowed: {}", self.names().join(", ")))
+    }
+    pub fn names(&self) -> Vec<&str> {
+        self.list.iter().map(|a| &a.name[..]).collect()
+    }
+    /// Platz einer stufenlosen Handlung in [`super::Input::pull`]
+    pub fn pull(&self, name: &str) -> Option<usize> {
+        self.list.iter().filter(|a| a.analog).position(|a| a.name == name)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn old_actions_keep_their_place() {
+        let a = Actions::builtin();
+        for (i, n) in super::super::ACTIONS.iter().enumerate() {
+            assert_eq!(a.index(n), Some(i));
+        }
+        assert!(a.get("menu_ok").unwrap().fixed);
+    }
+    #[test]
+    fn a_game_changes_and_adds() {
+        let mut a = Actions::builtin();
+        let n = a.list.len();
+        a.add(
+            "[[action]]\nname = 'jump'\nkeys = ['KeyC']\n[[action]]\nname = 'throttle'\nanalog = true\n\
+             group = 'move'\npad = ['RightTrigger2']",
+        )
+        .unwrap();
+        assert_eq!((a.list.len(), a.index("throttle"), a.pull("throttle")), (n + 1, Some(n), Some(0)));
+        assert_eq!((&a.get("jump").unwrap().keys[0][..], &a.get("jump").unwrap().pad[0][..]), ("KeyC", "South"));
+    }
+    #[test]
+    fn mistakes_are_named() {
+        let bad = |t: &str| format!("{:#}", Actions::builtin().add(t).unwrap_err());
+        assert!(bad("[[action]]\nname='a b'").contains("possible name"));
+        assert!(bad("[[action]]\nname='roll'\nkeys=['KeyÄ']").contains("KeyÄ"));
+        assert!(bad("[[action]]\nname='roll'\ngroup='nowhere'").contains("[[group]]"));
+        assert!(bad("[[action]]\nname='menu_ok'\nkeys=['KeyX']").contains("cannot be changed"));
+        assert!(bad("[[action]]\nname='roll'\nkey=['KeyX']").contains("key"));
+    }
+}
