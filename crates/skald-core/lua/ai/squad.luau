@@ -26,6 +26,8 @@ function Squad:add(me)
     if me.squad == self then return end
     if me.squad then me.squad:leave(me) end
     me.squad = self
+    -- Von den Alten steht keiner mehr: Die Neuen fangen ohne deren Verluste an
+    if not self:lead() then self.had, self.broken, self.plan = 0, nil, nil end
     self.had += 1
     table.insert(self.list, me)
 end
