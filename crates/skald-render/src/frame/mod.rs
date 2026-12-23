@@ -1,5 +1,6 @@
 //! Ein Bild von Anfang bis Ende: welche Schritte in welcher Reihenfolge laufen. Jeder Schritt hat seine eigene Datei.
 mod composite;
+mod contact;
 mod data;
 mod denoise;
 mod eye;
@@ -48,6 +49,7 @@ pub struct Passes {
     sky: sky::Sky,
     fog: fog::Fog,
     composite: composite::Composite,
+    pub contact: contact::Contact,
     particles: particles::Particles,
     tracks: tracks::Tracks,
     upscale: upscale::Upscale,
@@ -75,6 +77,7 @@ impl Passes {
             sky: sky::Sky::new(gpu, pl)?,
             fog: fog::Fog::new(gpu, pl)?,
             composite: composite::Composite::new(pl),
+            contact: contact::Contact::new(pl),
             particles: particles::Particles::new(pl),
             tracks: tracks::Tracks::new(gpu, pl)?,
             upscale: upscale::Upscale::new(pl),
@@ -91,6 +94,7 @@ impl Passes {
         self.tracks.center += Vec2::new(by.x, by.z);
         self.water.shift(Vec2::new(by.x, by.z));
         self.weather.shift(Vec2::new(by.x, by.z));
+        self.contact.shift();
     }
 }
 
@@ -157,6 +161,7 @@ impl Renderer {
         });
         figures::settle(&mut self.res, &skins);
         p.weather.shelter(cmd, &x);
+        cmd.scope("contact", |cmd| p.contact.record(cmd, &x));
 
         let work = work::list(&self.res, &scene);
         p.geometry.record(cmd, &x, &work, self.n);

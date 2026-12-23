@@ -1,11 +1,13 @@
 //! Was das Spiel dem Renderer für ein Bild übergibt.
 mod air;
 mod camera;
+mod contact;
 mod env;
 mod instance;
 
 pub use air::*;
 pub use camera::Camera;
+pub use contact::{ContactDesc, ContactGpu};
 pub use env::Env;
 pub use instance::*;
 

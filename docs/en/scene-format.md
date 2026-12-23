@@ -91,6 +91,8 @@ Every value can also be read and written at runtime as `world.env.<key>` or `ska
 | `vignette` | 0.55 | Darkening towards the corners |
 | `snow_cover` | 0.6 | How much snow lies on things that do not set their own `snow` |
 
+`[env.contact]` joins things to the ground they stand on, see [Surfaces with history](materials.md#contact-with-the-ground).
+
 ### `[sky]` and `[weather]`
 
 A sky calculated from the time of day, clouds, rain, snow, storms: see [Sky and weather](weather.md).
@@ -408,6 +410,9 @@ snow = 0.0
 | `wear` | automatic | 0–1: dirt in corners, water streaks, rubbed edges, stains |
 | `folds` | automatic | Wrinkles in cloth, 0 = none |
 | `moss` | 0 | 0–1: moss in joints and on ledges, and lichen on open stone. On terrain it grows on the rock. Its texture comes with the engine. Visible up to about 160 m. |
+| `layers` | – | Up to eight further layers with conditions, see [Surfaces with history](materials.md#layers) |
+| `vary` | 0.2 | 0–1: how much things made of this material differ in brightness, above 0.2 also in warmth |
+| `contact` | automatic | 0–1: how much ground, dirt and damp climb up on it with [`[env.contact]`](materials.md#contact-with-the-ground) |
 | `special` | `""` | `terrain`, `mountain`, `runes`, `gem`, `ember`, `skin`, `eye`, `hair` or `teeth` |
 
 If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs, have `sss`, are cloth or have a `special`. If `folds` is not set, it is 1 for cloth and 0 otherwise.
@@ -434,6 +439,7 @@ If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that g
 | `depth` | 0 | Real, visible depth in metres (parallax). Only with `uv = true` and on terrain. Fades out between 5 and 14 m. |
 | `uv` | false | Use the UVs of the mesh |
 | `detail` | 1 | Fine structure close up and large blotches from afar. Only without `uv`. |
+| `hex` | automatic | [Pattern without repetition](materials.md#patterns-that-do-not-repeat): 1 turned and shifted, 0 only shifted, −1 off. Automatic: 1 on terrain, otherwise −1 |
 
 Without `uv` a layer is projected from the two axes that face the surface best. Models then need no UVs and show no seams.
 

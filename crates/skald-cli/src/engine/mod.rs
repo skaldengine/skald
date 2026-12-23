@@ -210,7 +210,7 @@ impl Engine {
     /// Andere Materialien benutzen und holen, was sie an Texturen brauchen.
     pub fn use_materials(&mut self, m: &[(String, MaterialDesc)]) -> Result<()> {
         for (n, d) in m {
-            for l in std::iter::once(&d.a).chain(&d.b).chain(&d.c) {
+            for l in d.every_layer() {
                 anyhow::ensure!(self.a.cook.has_set(&l.set), "Material '{n}': texture set '{}' does not exist", l.set);
             }
         }

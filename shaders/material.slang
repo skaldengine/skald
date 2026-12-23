@@ -1,6 +1,7 @@
 // Aussehen eines Bildpunkts: Boden, ferne Pflanzen oder Gegenstand, dann Nässe. Ergebnis sind die Bilder für das Licht.
 #pragma once
 #include "geometry_lists.slang"
+#include "material_contact.slang"
 #include "material_face.slang"
 #include "material_foliage.slang"
 #include "material_glow.slang"
@@ -8,29 +9,56 @@
 #include "material_moss.slang"
 #include "material_object.slang"
 #include "material_snow.slang"
+#include "material_stack.slang"
 #include "material_wear.slang"
 #include "material_weather.slang"
 #include "material_wet.slang"
 
+/// Kein Stein gleicht dem anderen: heller oder dunkler, wärmer oder kühler
+float3 varied(Work w) {
+    float a = w.i->variation, b = frac(a * 7.31), k = w.m.vary;
+    return (1 + (a - .5) * .8 * k) * lerp(float3(1), float3(1.10, 1, .88), (b - .5) * 2 * max(k - .2, 0));
+}
 /// Gegenstände, Figuren und Berge: alle Schritte in ihrer Reihenfolge
 void object(inout Work w, VOut v) {
     object_base(w, v);
     float schroff = 0;
     if ((w.m.flags & M_MOUNTAIN) != 0 && w.dist < 900) schroff = mountain(w, v);
     if ((w.m.flags & M_LAYER_B) != 0 && v.color.a > .004) object_second(w, v);
+    if (w.m.stack_n > 0) stack(w, v);
     if (w.m.folds > 0 && w.dist < 26) folds(w, v);
     if (w.m.wear > 0) wear(w, v);
     if (w.m.moss > 0 && w.dist < 160)
         grow(w.f, w.s, v.place, w.n, w.wx, w.wy, v.color.r, w.m.moss, w.dist, w.i->snow > .05 ? .75 : .12);
     w.s.ao *= v.color.r;
     w.s.base *=
-        lerp(.82, 1.18, v.color.b) * lerp(float3(1), w.i->tint.rgb, w.i->tint.a) * lerp(.92, 1.08, w.i->variation);
+        lerp(.82, 1.18, v.color.b) * lerp(float3(1), w.i->tint.rgb, w.i->tint.a) * varied(w);
     if ((w.m.flags & M_RUNES) != 0) runes(w, v);
     if ((w.m.flags & M_EMBER) != 0) ember(w, v);
     w.emissive += w.m.emissive * w.i->glow * (w.m.glow_mask < 0 ? sq(v.color.b) : lerp(1, w.s.mask, w.m.glow_mask));
     snow_cover(w, v, schroff);
     if ((w.m.flags & M_CLOTH) != 0) w.special = 1;
     if ((w.m.flags & M_GEM) != 0) gem(w, v);
+}
+
+/// Der Boden: entweder ist der Bildpunkt selbst einer, oder er liegt auf dem Fuß eines Dings. Nur ein Aufruf, damit der
+/// Shader klein bleibt
+void stand(inout Work w, inout VOut v, bool soil) {
+    Foot foot = {};
+    float near = 0, cover = soil ? 1 : touch(w, v, foot);
+    if (cover <= .004) return;
+    Own own = {};
+    float4 color = v.color;
+    if (soil)
+        ground_near(w, v, near);
+    else
+        own = touch_begin(w, v, foot, cover);
+    ground(w, v);
+    if (soil) {
+        ground_near_after(w, near);
+        v.color = color;
+    } else
+        touch_end(w, v, own);
 }
 
 /// Ein Bildpunkt, von der Fläche bis zu den Bildern für das Licht
@@ -65,15 +93,17 @@ GOut shade(VOut v) {
     w.sparkle = 0;
     w.sss = w.m.sss;
     w.special = 0;
+    w.snowed = 0;
     w.geo = ng;
-    if ((w.m.flags & M_TERRAIN) != 0)
-        ground(w, v);
-    else if ((w.i->flags & I_WIND) != 0 && w.dist > 22 && (w.m.flags & (M_UV_A | M_LAYER_B)) == 0)
+    bool soil = (w.m.flags & M_TERRAIN) != 0;
+    if (soil) {
+    } else if ((w.i->flags & I_WIND) != 0 && w.dist > 22 && (w.m.flags & (M_UV_A | M_LAYER_B)) == 0)
         foliage_far(w, v);
     else if ((w.m.flags & M_BODY) != 0)
         body(w, v);
     else
         object(w, v);
+    stand(w, v, soil);
     if (w.i->wet.x >= 1) wet_body(w, v);
     if (f->water_map != NONE) wet_shore(w, v);
     wet_falls(w, v);
