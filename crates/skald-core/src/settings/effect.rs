@@ -54,6 +54,7 @@ impl Settings {
             reflection_rough: r.reflection_rough,
             fog: from("graphics.fog").fog,
             water: from("graphics.water").water,
+            weather: from("graphics.weather").weather,
             lod: from("graphics.geometry").lod,
             textures: from("graphics.textures").textures,
             memory: self.share("graphics.texture_memory"),

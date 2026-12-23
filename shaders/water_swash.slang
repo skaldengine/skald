@@ -25,19 +25,20 @@ float4 spline(float f) {
     float g = 1 - f;
     return float4(g * g * g, 3 * f * f * f - 6 * f * f + 4, 3 * g * g * g - 6 * g * g + 4, f * f * f) / 6;
 }
-Cell cell_at(Live* l, int2 c) {
+LiveCell cell_at(Live* l, int2 c) {
     c = clamp(c, int2(0), int2(l->nx, l->nz) - 1);
     return l->cells[c.y * int(l->nx) + c.x];
 }
 /// Spiegel aus 16 Zellen. Hinter einer Wand liegt anderes Wasser: Es zählt nur, was über nasse Zellen zu erreichen ist
 Pond smooth_pond(Live* l, float2 p) {
     Pond o = {};
+    p = side_of(l, p);
     float2 u = (p - l->corner) / l->cell - .5;
     int2 c = int2(floor(u));
     float2 f = u - float2(c);
     float4 wx = spline(f.x), wz = spline(f.y);
     int2 own = int2(round(u));
-    Cell[16] z;
+    LiveCell[16] z;
     for (int k = 0; k < 16; k++) z[k] = cell_at(l, c + int2(k & 3, k >> 2) - 1);
 #define DEEP(q) halves(z[clamp(q.y, 0, 3) * 4 + clamp(q.x, 0, 3)].deep).x
     int2 me = own - c + 1;
@@ -101,8 +102,8 @@ void swash_foam(uint3 id: SV_DispatchThreadID) {
     float4 old = known ? T2[pc.c].Load(int3(int2(o), 0)) : float4(0, 0, -99, 0);
     bool wet = lv.y > .004;
     // Was gerade erst ins Bild kommt, sieht aus, als wäre dort schon länger Brandung
-    float2 guess = float2(st.z * .6, saturate(smoothstep(2.2, .3, lv.y) * .75 + st.z) * smoothstep(.25, .75, fbm3(float3(at * .35, 3), 3)))
-        * saturate(length(st.xy) * 1.5) * float(wet);
+    float fleck = smoothstep(.25, .75, fbm3(float3(at * .35, 3), 3)) * saturate(smoothstep(2.2, .3, lv.y) * .75 + st.z);
+    float2 guess = float2(st.z * .6, fleck) * saturate(length(st.xy) * 1.5) * float(wet);
     float2 foam = known ? T2[pc.c].SampleLevel(S_LINEAR, (q + .5) / n, 0).xy : guess;
 
     float src = st.z * 9;

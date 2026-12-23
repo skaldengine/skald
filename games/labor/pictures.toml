@@ -107,6 +107,16 @@ scene = "animation"
 at = 1.6
 eval = "run_to(v3(1, 0, -0.6))"
 [[picture]]
+name = "gallery"
+scene = "augen"
+at = 1
+[[picture]]
+name = "gallery_wall"
+scene = "augen"
+at = 1
+cam = [-6.0, 1.9, -3.0]
+target = [-9, 1.4, -8]
+fov = 55
 name = "szenen_village"
 scene = "szenen"
 at = 3

@@ -363,7 +363,7 @@ The swell never repeats and moves boats exactly as it looks. Where `sim` covers 
 
 A loose body (`mass`) floats by the shape of its collider: a flat box lies flat, a heavy one lies deeper, and one with more mass than the water it pushes aside sinks. Current and waves take it along.
 
-`boat = { size = [5.2, 1.75, 0.8], mass = 380 }` turns an entity into a boat. It has a hull of its own, keeps water out, carries whoever stands on its `collider`, leaves a wake and is steered with [`e:steer`](scripting.md#water). The bow points to −z like everything else.
+`boat = { size = [5.2, 1.75, 0.8], mass = 380 }` turns an entity into a boat. It has a hull of its own, keeps water out, carries whoever stands on its `collider`, leaves a wake and is steered with [`e:sail`](scripting.md#water). The bow points to −z like everything else.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -445,6 +445,16 @@ align = 0.3
 wind = true
 collide = 0.3
 ```
+
+### `[[accept]]`: a finding that is meant to be
+
+[`skald inspect`](seeing.md#skald-inspect) no longer reports what is listed here. The game itself ignores it.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `kind` | required | Kind of finding, for example `floats`. `skald inspect --only list` shows all |
+| `thing` | `""` | Name or model, `*` at the end stands for any rest. Empty: the picture as a whole |
+| `reason` | required | Why it is right |
 
 ### `[[zone]]`: parts of a large world
 
@@ -614,6 +624,7 @@ Fixed views for `skald compare`. See [Testing](testing.md#comparing-pictures).
 | `at` | 0 | Seconds to simulate first |
 | `eval` | `""` | Luau to run before the picture |
 | `cam`, `target`, `fov` | – | View. Without them the game's own camera is used. |
-| `limit` | 2.0 | Allowed deviation in percent |
+| `limit` | 2.0 | On so many percent of the picture a difference may be visible |
+| `flip` | 0.1 | Largest mean [FLIP](seeing.md#comparing-pictures-as-the-eye-does) value |
 | `max_ms` | 0 | Allowed GPU time, 0 = not checked |
 | `ui` | false | Include the interface |

@@ -1,6 +1,6 @@
 //! Eine Szene aus ihren Dateien zusammensetzen: `scenes/<name>.toml`, dann alles in `scenes/<name>/` nach Namen sortiert.
 use super::{
-    CamDesc, FireDesc, MoodDesc, PhysicsDesc, SceneDesc, SceneSound, ThingKind,
+    AcceptDesc, CamDesc, FireDesc, MoodDesc, PhysicsDesc, SceneDesc, SceneSound, ThingKind,
     file::{Changes, File, things},
     prefab::Prefabs,
 };
@@ -30,9 +30,11 @@ struct Head {
     preload: Vec<String>,
     remember: Option<bool>,
     sound: SceneSound,
+    accept: Vec<AcceptDesc>,
 }
-pub const HEAD: [&str; 12] =
-    ["env", "sky", "weather", "camera", "fire", "physics", "mood", "script", "height", "preload", "remember", "sound"];
+pub const HEAD: [&str; 13] = [
+    "env", "sky", "weather", "camera", "fire", "physics", "mood", "script", "height", "preload", "remember", "sound", "accept",
+];
 
 impl SceneDesc {
     /// Die Dateien einer Szene in der Reihenfolge, in der sie gelesen werden, Pfade im Ordner des Spiels
@@ -44,6 +46,7 @@ impl SceneDesc {
     pub fn load(a: &Assets, name: &str) -> Result<Self> {
         let s = Self::read(a, name)?;
         s.verify(a, name)?;
+        s.check_accept(name)?;
         s.check_zones(a, name)?;
         Ok(s)
     }
@@ -90,7 +93,7 @@ impl SceneDesc {
         }
         let h: Head = f.rest(t)?;
         (self.env, self.camera, self.fire) = (h.env, h.camera, h.fire);
-        (self.sky, self.weather, self.physics, self.mood) = (h.sky, h.weather, h.physics, h.mood);
+        (self.sky, self.weather, self.physics, self.mood, self.accept) = (h.sky, h.weather, h.physics, h.mood, h.accept);
         (self.script, self.height, self.preload) = (h.script, h.height, h.preload);
         (self.remember, self.sound) = (h.remember, h.sound);
         Ok(())
@@ -109,6 +112,9 @@ impl SceneDesc {
         let pics = if self.light.is_empty() { Default::default() } else { a.lamp_pictures() };
         for (i, l) in self.light.iter().enumerate() {
             l.check(&format!("scenes/{name}.toml: [[light]] no. {}", i + 1), false, &pics)?;
+        }
+        if let Some(w) = &self.weather {
+            w.check().with_context(|| format!("scenes/{name}.toml"))?;
         }
         let mut seen: BTreeMap<&str, String> = BTreeMap::new();
         for e in &self.entity {

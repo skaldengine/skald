@@ -1,7 +1,8 @@
 -- scene: himmel
 -- time: 75
 -- Bot for `skald test`: one day of weather. The hero stands in the rain and gets wet, stands under the roof of the
--- hut and dries there although it still rains, the ground gets wet and dries, lightning is followed by thunder that is late by the distance.
+-- hut and dries there although it still rains, the ground gets wet and dries, lightning is followed by thunder
+-- that is late by the distance.
 local hero, weather, sky = world:find("hero"), world.weather, world.sky
 local top = { rain = 0, wet = 0, puddles = 0, hero = 0, wind = 0 }
 local flashes, thunders, waiting = 0, 0, {}
@@ -36,7 +37,9 @@ local function shelter()
         hero.pos = hut.pos + v3(0, 0.4, 0)
         if time.now < roof.at + 3 then return end
         if weather.rain < 0.3 then fail("the storm was over before the hero came out of the hut") end
-        if hero.wet > roof.wet - 0.05 then fail(`{hero.wet} wet after three seconds under the roof, before {roof.wet}`) end
+        if hero.wet > roof.wet - 0.05 then
+            fail(`{hero.wet} wet after three seconds under the roof, before {roof.wet}`)
+        end
         hero.pos, roof.done = outside, true
     end
 end
