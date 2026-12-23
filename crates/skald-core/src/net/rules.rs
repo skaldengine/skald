@@ -38,6 +38,8 @@ pub struct NetDesc {
     pub window: u32,
     /// Sekunden
     pub grace: f32,
+    /// Geht der Server, macht ein Mitspieler weiter
+    pub hand_over: bool,
     pub version: String,
     pub port: u16,
     pub directory: String,
@@ -62,6 +64,7 @@ impl Default for NetDesc {
             delay: 1,
             window: 10,
             grace: 60.0,
+            hand_over: false,
             version: String::new(),
             port: PORT,
             directory: String::new(),
@@ -157,6 +160,7 @@ impl Rules {
         ensure!(desc.thing.len() <= 100, "more than 100 [thing.…] entries");
         ensure!((0.0..=1000.0).contains(&desc.rewind), "rewind = {}: possible are 0 to 1000 ms", desc.rewind);
         if desc.model == Model::Rollback {
+            ensure!(!desc.hand_over, "hand_over does not exist with model = \"rollback\"");
             ensure!(desc.watchers == 0, "watchers do not exist with model = \"rollback\"");
             ensure!(desc.tick >= 20, "tick = {}: model = \"rollback\" needs at least 20", desc.tick);
             if let Some((n, _)) = desc.message.iter().find(|m| m.1.from == From::Both) {
@@ -186,8 +190,10 @@ impl Rules {
         };
         let messages: Vec<_> = desc.message.iter().map(message).collect::<Result<_>>()?;
         ensure!(messages.len() < 1 << 10, "more than 1023 [message.…] entries");
-        const TAKEN: [&str; 11] =
-            ["join", "leave", "watch", "unwatch", "lost", "back", "player", "state", "field", "closed", "games"];
+        const TAKEN: [&str; 12] = [
+            "takeover", "join", "leave", "watch", "unwatch", "lost", "back", "player", "state", "field", "closed",
+            "games",
+        ];
         if let Some(m) = messages.iter().find(|m| TAKEN.contains(&&m.name[..])) {
             anyhow::bail!("[message.{}]: '{0}' is already an event of the engine, choose another name", m.name);
         }

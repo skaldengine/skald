@@ -59,11 +59,23 @@ pub struct JoinOpts {
     pub token: String,
     /// Nur zusehen
     pub watch: bool,
+    /// Nicht weitermachen, wenn der Server geht
+    pub declines: bool,
     pub line: Option<Box<dyn Line>>,
 }
 /// Tests und Prüfungen sprechen nur mit diesem Computer
 fn local_only() -> bool {
     std::env::var("SKALD_NET").is_ok_and(|v| v == "local")
+}
+/// Was sich an einem offenen Spiel ändern lässt, `None`: bleibt
+#[derive(Default)]
+pub struct News {
+    pub name: Option<String>,
+    pub tags: Option<String>,
+    /// Suchenden antworten
+    pub open: Option<bool>,
+    /// Im Verzeichnis stehen
+    pub public: Option<bool>,
 }
 /// Spiele, die gerade zu finden sind
 #[derive(Default)]
@@ -72,7 +84,7 @@ pub struct Lobby {
     /// Die Liste hat sich geändert
     pub news: bool,
     /// Was dieses Spiel über sich sagen würde, wenn es zu finden wäre
-    shut: Option<Info>,
+    pub(super) shut: Option<Info>,
 }
 impl Net {
     /// Aus dem laufenden Spiel wird ein Server
@@ -101,14 +113,10 @@ impl Net {
         let me = self.me.filter(|_| o.player.is_some()).unwrap_or(0);
         let players = o.players.unwrap_or(most).max(me + 1).min(most);
         let info = Info {
-            name,
-            scene: self.scene.clone(),
+            tags: o.tags,
             players: o.player.is_some() as u8,
             most: players as u8,
-            locked: !o.password.is_empty(),
-            key: pair.public,
-            version: self.version,
-            tags: o.tags,
+            ..self.about(name, !o.password.is_empty(), pair.public)
         };
         let mut door = Host::new(House {
             game: number(&self.game),
@@ -198,7 +206,9 @@ impl Net {
             r.name = door.wish.name.clone();
             r.open(Way::Guest(Box::new(door)), line);
         } else {
-            self.role = Role::Follow(Box::new(Follow::new(door, line, &self.rules)));
+            let mut f = Follow::new(door, line, &self.rules);
+            f.declines = o.declines;
+            self.role = Role::Follow(Box::new(f));
         }
         self.awake = true;
         Ok(())
@@ -237,15 +247,25 @@ impl Net {
             _ => None,
         }
     }
+    pub(super) fn about(&self, name: String, locked: bool, key: Key) -> Info {
+        let (scene, most) = (self.scene.clone(), self.rules.desc.players as u8);
+        Info { name, scene, players: 0, most, locked, key, version: self.version, tags: String::new() }
+    }
     /// Was andere beim Suchen über dieses Spiel erfahren, auch während es läuft. `None`: wie bisher
-    pub fn describe(&mut self, name: Option<String>, tags: Option<String>, open: Option<bool>) -> Result<()> {
+    pub fn describe(&mut self, n: News) -> Result<()> {
+        let News { name, tags, open, public } = n;
         let mut shut = self.lobby.shut.take();
-        let was = shut.is_none();
+        let (was, list) = (shut.is_none(), self.directory());
         let Some(d) = self.door() else { bail!("net.describe: this game is not hosting, call net.host() first") };
         if let Some(mut i) = d.info.take().or(shut.take()) {
             name.into_iter().for_each(|n| i.name = n);
             tags.into_iter().for_each(|t| i.tags = t);
             if open.unwrap_or(was) { d.info = Some(i) } else { shut = Some(i) }
+        }
+        match public {
+            Some(true) if d.listing.is_none() => d.listing = list.map(Listing::new),
+            Some(false) => d.listing = None,
+            _ => {}
         }
         self.lobby.shut = shut;
         Ok(())

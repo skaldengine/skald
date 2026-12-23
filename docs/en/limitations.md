@@ -49,7 +49,7 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 - [Playing together](networking.md) has only been tried on one computer, over simulated bad lines and between programs on it. Nobody has played it over the internet yet.
 - On a server, the water of the rivers of a [landscape](land.md) and [simulated water](scene-format.md#water-that-rises-and-runs) lie only around its own camera, not around players far away from it.
 - A game with a server computes only walking figures ahead. Vehicles, climbing and loose bodies answer after one round trip.
-- If the player who hosts leaves, the game ends for the others. Nobody takes over.
+- If the player who hosts leaves, the game ends for the others, unless the game sets [`hand_over`](networking.md#when-the-host-leaves). With `model = "rollback"` nobody takes over.
 - The settings menu speaks English and German. Other languages need [translated words](settings.md#skaldmenu).
 - Camera obstruction tests do not include characters.
 - The sound engine knows colliders, not models: what has no collider neither reflects nor muffles. Sound goes round one or two corners, not through a whole maze.

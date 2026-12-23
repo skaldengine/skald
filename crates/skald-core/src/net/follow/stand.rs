@@ -50,8 +50,22 @@ impl Net {
     }
     pub(super) fn stand(&mut self, w: &mut World) {
         self.follow_zones(w);
+        let now = self.now;
         let Some(f) = self.role.follow() else { return };
-        for (net, birth) in std::mem::take(&mut f.mirror.went) {
+        let mut went = std::mem::take(&mut f.mirror.went);
+        if now < f.patience {
+            f.absent.extend(went.drain(..));
+        }
+        // Dasselbe Ding ist wieder da, ein anderes trägt seine Nummer, oder es kommt nicht mehr
+        f.absent.retain(|net, birth| match f.mirror.get(*net) {
+            None if now < f.patience => true,
+            Some(c) if c.birth == *birth => false,
+            _ => {
+                went.push((*net, *birth));
+                false
+            }
+        });
+        for (net, birth) in went {
             f.waiting.remove(&net);
             f.away.remove(&net);
             let Some(ent) = self.stage.nets.get(&net).copied() else { continue };
@@ -63,7 +77,7 @@ impl Net {
             match birth {
                 Birth::Made(_) => w.remove(ent),
                 // Nur zu weit weg
-                _ => w.get_mut(ent).map_or((), |e| e.visible = false),
+                _ => self.stage.hide(w, ent),
             }
         }
         f.waiting.extend(f.mirror.came.drain(..));

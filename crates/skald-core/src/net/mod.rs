@@ -6,6 +6,7 @@ mod address;
 mod alone;
 mod cells;
 mod follow;
+mod heir;
 mod letters;
 mod memory;
 mod moment;
@@ -22,7 +23,7 @@ mod stats;
 mod walk;
 
 pub use address::version;
-pub use open::{HostOpts, JoinOpts, Lobby};
+pub use open::{HostOpts, JoinOpts, Lobby, News};
 pub use party::{Member, Party, PartyOpts, Turn};
 pub use past::{Past, Shot, Stand, ray};
 pub use players::Player;
@@ -70,6 +71,8 @@ pub enum Deed {
         args: Vec<Value>,
     },
     Closed(String),
+    /// Der Server ging, und jetzt entscheidet dieses Programm
+    Takeover,
 }
 pub enum Role {
     Alone,
@@ -88,6 +91,13 @@ impl Role {
     pub fn roll(&mut self) -> Option<&mut Round> {
         if let Role::Roll(r) = self { Some(r) } else { None }
     }
+}
+/// Der Server ging, seine Dinge brauchen einen neuen Herrn
+struct Orphan {
+    /// Seine Beschreibungen
+    kinds: Vec<Option<EntityDesc>>,
+    /// Hier geht es für alle weiter, nicht nur für den Spieler an diesem Rechner
+    heir: bool,
 }
 /// Woher die Zeit der Leitung kommt
 enum Watch {
@@ -118,8 +128,7 @@ pub struct Net {
     /// Dinge der Szene, die der Server entfernt hat, und die davon, deren Zone hier noch fehlt
     lost: Vec<u32>,
     dead: HashSet<u32>,
-    /// Der Server ging, seine Dinge brauchen einen neuen Herrn. Darin: seine Beschreibungen
-    orphan: Option<Vec<Option<EntityDesc>>>,
+    orphan: Option<Orphan>,
     /// Läuft gerade `net.move` für diese Figur?
     pub moving: Option<u32>,
     pub lobby: Lobby,

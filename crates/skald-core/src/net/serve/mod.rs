@@ -5,7 +5,7 @@ mod tales;
 
 use super::{
     Deed, Net, Player,
-    letters::{Letter, SAY, roster},
+    letters::{Heir, Letter, Peer, SAY, roster},
     moment::meant,
     past::Past,
     rules::From,
@@ -17,6 +17,7 @@ use skald_net::{
     conn::TALK,
     door::{Host as Door, News},
     line::{Line, SEC},
+    secret::Key,
     share::{Queue, Value, View, read_presses},
 };
 use std::collections::BTreeMap;
@@ -35,6 +36,10 @@ pub struct Seat {
     gone: usize,
     /// Er weiß, was zerbrochen und gefällt ist
     told: bool,
+    /// Er könnte weitermachen, wenn dieser Server geht: sein Schlüssel dafür
+    pub able: Option<Key>,
+    /// Er weiß, wer es wird
+    pub heired: bool,
     /// Noch erlaubte Nachrichten je Sorte
     purse: Vec<f32>,
     /// Augenblick der anderen, den er zuletzt sah
@@ -52,6 +57,9 @@ pub struct Serve {
     pinged: f64,
     /// Zerbrochenes, das erst im Spiel entstand
     wounds: BTreeMap<u32, Name>,
+    /// Wer nach diesem Server weitermacht und was er schon über die anderen weiß
+    pub heir: Option<Heir>,
+    pub will: Option<Vec<Peer>>,
     /// Verworfene Nachrichten
     pub refused: u32,
 }
@@ -69,6 +77,8 @@ impl Serve {
             past: Past::default(),
             pinged: 0.0,
             wounds: BTreeMap::new(),
+            heir: None,
+            will: None,
             refused: 0,
         }
     }
@@ -143,7 +153,7 @@ impl Net {
                     self.players[k] = Some(Player { here: false, ..Player::new(&name) });
                 }
                 // Hat er sein Programm neu gestartet, zählt er seine Eingaben wieder von vorn
-                seat.queue = Queue::default();
+                seat.queue.restart();
                 seat.ready = false;
                 self.begin(k);
             }
@@ -173,6 +183,7 @@ impl Net {
                 }
                 Ok(Letter::Ready { .. }) => {}
                 Ok(Letter::Say { message, at, args }) => self.said(k, message, at, args),
+                Ok(Letter::Able(key)) if self.rules.desc.hand_over => s.seats[k].able = Some(key),
                 _ => self.strike(k, 20.0),
             },
             News::Letter { seat: k, .. } => self.strike(k, 20.0),
@@ -195,7 +206,9 @@ impl Net {
         let Some(s) = self.role.serve() else { return };
         let seat = &mut s.seats[k];
         let again = std::mem::replace(&mut seat.ready, true);
-        (seat.kinds, seat.gone, seat.told) = (0, 0, false);
+        (seat.kinds, seat.gone, seat.told, seat.heired) = (0, 0, false, false);
+        // War seine Leitung weg, haben sich vielleicht auch die anderen bewegt
+        s.will.take_if(|_| s.heir.is_some_and(|h| h.seat == k));
         seat.view.get_or_insert_with(|| View::new(k)).reset();
         let first = !std::mem::replace(&mut seat.met, true);
         if let Some(p) = &mut self.players[k] {

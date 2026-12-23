@@ -88,6 +88,7 @@ Without a connection the same script runs as if you were alone on your own serve
 | `delay` | 1 | `rollback`: steps between a press and its effect. More means fewer corrections |
 | `window` | 10 | `rollback`: steps that are guessed at most before the game waits |
 | `grace` | 60 | Seconds in which somebody who was cut off finds their place again |
+| `hand_over` | false | If the program of the host ends, one of the players goes on as the server. Only with `server`. See [When the host leaves](#when-the-host-leaves) |
 | `version` | `""` | Your own version. The engine also compares the text files of the game |
 | `port` | 7461 | UDP |
 | `with` | none | Ready-made parts for modules of the engine: `["match"]` adds what [`skald/match/online`](matches.md#online) shares. An entry of the same name in your file replaces theirs |
@@ -176,6 +177,7 @@ A value outside its range is clamped, a value of a wrong type is an error that n
 | `player` `(p, here)` | everywhere | The list of players changed |
 | `state` `(name, new, old)` | everywhere | A shared value changed |
 | `field` `(e, name, new, old)` | everywhere | A field of an entity changed. On a client also when an entity appears whose fields are not at their first value |
+| `takeover` `()` | client | The host left and this program decides from now on, see [When the host leaves](#when-the-host-leaves) |
 | `closed` `(why)` | client | The connection ended: `"host left"`, `"kicked: …"`, `"timeout"`, … The game goes on alone |
 
 A player has `id` (1 to `players`), `name`, `figure`, `input`, `ping` in ms, `ago` (server: how many seconds in the past this player sees the others, at most `rewind`), `here` (false while the line is lost or the scene is loading), `bot`, `watcher`, `watching`, and `data`, a table for your own values that is not sent. `e.net.owner` is the player who owns an entity, `nil` for most.
@@ -247,7 +249,7 @@ net.host({ name = "Friday", password = "elk", public = true })   -- the running 
 net.join("192.168.1.20")                                          -- address, address:port or an invitation
 net.leave()
 net.find(function(games) … end)    -- called whenever the list changes: { name, tags, players, most, scene, ping, address, locked, fits }
-net.describe({ tags = "duel, canyon", hidden = false })            -- change what others find while the game runs: name, tags, hidden
+net.describe({ tags = "duel, canyon", hidden = false })            -- change what others find while the game runs: name, tags, hidden, public
 net.invite()                       -- text to send to a friend: address and key of this game
 ```
 
@@ -274,7 +276,28 @@ end)
 
 Somebody whose program crashed gets their old place back, with figure and points, if they join the same game again within `grace` seconds. The engine remembers the place in the folder of the saves until the player leaves on purpose. Whoever closes the window leaves on purpose.
 
-If the program of the host ends, the game ends for the others with the event `closed`.
+### When the host leaves
+
+If the program of the host ends, the game ends for the others with the event `closed`, and each goes on alone. With `hand_over = true` in `net.toml` one of the players becomes the server instead, and the others find it by themselves. If the host closes the game that takes about as long as a ping, after a crash or a broken line about six seconds. Everything stays where it is: figures, shared entities, `net.state`, fields and places.
+
+The server names the successor in advance: a player whom the others can reach by the address the server sees, and among those the one with the shortest ping. That program gets everything that `for = "all"` allows, however far away it is. It hears `takeover`, `net.server` turns true for it, and then `leave` for everybody who did not come along, and `back` for each player who has arrived.
+
+```lua
+-- What only the server knew has to be found again. Keep it in net.state, in fields or on the entities themselves
+net.on("takeover", function()
+    for _, p in net.players do p.data.score = p.figure and p.figure.net.score or 0 end
+    start_enemies()
+end)
+```
+
+- What a script of the old server kept in variables, in `p.data` or in running `wait()` is gone. Things that only another player or another team was allowed to see begin as in the scene file, and so do zones in which the successor was not.
+- The players learn the address of the successor, and the successor those of all players. Tell people that before you switch it on. Who does not want to be it joins with `net.join(address, { take_over = false })` or `--no-take-over`.
+- The successor could change its program and so cheat, as every player who hosts can. For ranked matches use a server of your own.
+- With `--tokens` nobody new can come in after the change, because only you can check a token.
+- The game is no longer in the lists. `net.describe({ name = "Friday", hidden = false, public = true })` puts it there again.
+- Behind routers that give every connection a new port the others do not find the successor.
+
+`skald net sim --players 4 --host-leaves 10` shows whether your game survives it.
 
 ## Commands
 
@@ -283,7 +306,7 @@ If the program of the host ends, the game ends for the others with the event `cl
 | `skald host` | Server without graphics: no pictures, no sound, no cloth, and `draw` is not called. `--scene`, `--port`, `--players`, `--name`, `--tags`, `--password`, `--tokens`, `--directory`, `--local` (only this computer) |
 | `skald play --join <address>`, `--host` | Also with `skald dev`. `--name` sets the name of the player, `--watch` only watches |
 | `skald directory` | The list of open games |
-| `skald net sim` | Server and clients in one process over a simulated line, faster than real time: `--players`, `--loss` (%), `--delay` (ms there and back), `--jitter` (ms), `--reorder` (%), `--duplicate` (%), `--limit` (kB/s), `--bot`, `--seconds`, `--scene` |
+| `skald net sim` | Server and clients in one process over a simulated line, faster than real time: `--players`, `--loss` (%), `--delay` (ms there and back), `--jitter` (ms), `--reorder` (%), `--duplicate` (%), `--limit` (kB/s), `--watchers`, `--host-leaves` (seconds), `--bot`, `--seconds`, `--scene` |
 | `skald net stats` | The connections of the running dev mode |
 | `skald net find` | Games in the local network and in the directory |
 | `skald net token` | A key for `skald host --tokens`, and tokens for players |

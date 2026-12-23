@@ -1,5 +1,5 @@
 //! Das Ende einer Verbindung: Das Spiel geht hier allein weiter, mit allem, was gerade dasteht.
-use super::{Deed, Net, Player, Role, follow::weigh, stage::Stage};
+use super::{Deed, Net, Orphan, Player, Role, follow::weigh, stage::Stage};
 use crate::world::World;
 use skald_net::{door::LEFT, share::Birth};
 
@@ -29,11 +29,11 @@ impl Net {
         }
     }
     pub(super) fn alone(&mut self) {
-        let heir = match std::mem::replace(&mut self.role, Role::Alone) {
-            Role::Follow(f) if f.here.is_some() => Some(f.kinds),
+        let orphan = match std::mem::replace(&mut self.role, Role::Alone) {
+            Role::Follow(f) if f.here.is_some() => Some(Orphan { kinds: f.kinds, heir: false }),
             _ => None,
         };
-        let led = heir.is_some();
+        let led = orphan.is_some();
         // Wer nur zusah, bekommt jetzt den ersten Platz
         let stays = Some(*self.me.get_or_insert(0)).filter(|k| !self.is_watcher(*k));
         for k in 0..self.players.len() {
@@ -47,18 +47,26 @@ impl Net {
         self.me = Some(me);
         self.players[me].get_or_insert_with(|| Player::new("Player 1"));
         self.deeds.extend(stays.is_none().then_some(Deed::Join(me)));
-        self.orphan = heir;
+        self.orphan = orphan;
     }
     /// Der Server ist weg: Was hier steht, gehört jetzt diesem Programm
     pub(super) fn inherit(&mut self, w: &mut World) {
-        let Some(kinds) = self.orphan.take() else { return };
+        let Some(Orphan { kinds, heir }) = self.orphan.take() else { return };
+        for (ent, l) in &self.stage.live {
+            if l.mass > 0.0 && w.get(*ent).is_some_and(|e| e.char.is_none()) {
+                weigh(w, *ent, l.mass);
+            }
+        }
+        self.stage.unhide(w);
+        if heir {
+            let dead = std::mem::take(&mut self.dead);
+            self.stage.succeed(w, &kinds, dead);
+            return self.turn_heads(w);
+        }
         let old = std::mem::replace(&mut self.stage, Stage::new(&self.rules, w, true));
         self.stage.secs = old.secs;
         self.stage.state = old.state;
         for (ent, l) in old.live {
-            if l.mass > 0.0 && w.get(ent).is_some_and(|e| e.char.is_none()) {
-                weigh(w, ent, l.mass);
-            }
             if let Birth::Made(n) = l.birth
                 && let Some(Some(d)) = kinds.get(n as usize)
             {
@@ -67,6 +75,14 @@ impl Net {
             if let Some(n) = self.stage.live.get_mut(&ent).filter(|n| n.sort == l.sort) {
                 (n.own, n.owner, n.figure) = (l.own, l.owner, l.figure);
             }
+        }
+    }
+    /// Bis die anderen wieder da sind, blicken sie dorthin, wohin ihre Figuren blicken
+    fn turn_heads(&mut self, w: &World) {
+        let Some(s) = self.role.serve() else { return };
+        for (seat, p) in s.seats.iter_mut().zip(&self.players) {
+            let c = p.as_ref().and_then(|p| w.get(p.figure?)?.char.as_deref());
+            seat.queue.done.yaw = c.map_or(0, |c| (c.yaw.rem_euclid(360.0) / 360.0 * 65536.0) as u32 as u16);
         }
     }
 }

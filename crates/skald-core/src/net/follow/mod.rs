@@ -1,17 +1,19 @@
 //! Beim Mitspieler: Der Spiegel wird zur Welt. Andere stehen dort, wo sie vor einem Augenblick waren, dafür geht alles
 //! gleichmäßig.
 mod marks;
+mod post;
 mod show;
 mod stand;
 
+pub use post::plain;
 pub use stand::weigh;
 
 use super::{
     Deed, FINE, Net, Player, Role,
-    letters::{Hurt, Letter, SAY, STATE, mark},
+    letters::{Hurt, Letter, Peer, SAY, STATE, mark},
     moment::moment,
     own::{Own, Pin},
-    stage::{Name, led},
+    stage::Name,
     walk::Settled,
 };
 use crate::{scene::EntityDesc, world::World};
@@ -20,7 +22,8 @@ use skald_net::{
     conn::TALK,
     door::{Guest as Door, News, Phase},
     line::{Line, MS, SEC, Time},
-    share::{Clock, Mirror, Press, Value, write_presses},
+    secret::Pair,
+    share::{Birth, Clock, Mirror, Press, Value, write_presses},
 };
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
@@ -34,12 +37,15 @@ pub struct Follow {
     /// Lauf und Szene des Servers, die hier gerade gelten
     pub here: Option<(u64, u8)>,
     /// Was er spielt, solange es hier noch lädt
-    next: Option<(u64, u8, String)>,
-    seat: usize,
+    pub next: Option<(u64, u8, String)>,
+    pub seat: usize,
     /// Noch nicht hingestellt: Die Beschreibung fehlt
     waiting: BTreeSet<u16>,
     /// Aus einer Zone, die hier gerade nicht da ist
     away: BTreeSet<u16>,
+    /// Fehlt seit einer Unterbrechung und bleibt bis zu diesem Augenblick stehen
+    absent: BTreeMap<u16, Birth>,
+    patience: Time,
     /// Gemeldet und noch nicht in der Welt
     hurts: Vec<Hurt>,
     felled: Vec<u64>,
@@ -55,6 +61,13 @@ pub struct Follow {
     sent: Time,
     /// Wann er zuletzt um alles von vorn bat
     asked: Time,
+    /// Er will nicht weitermachen, wenn der Server geht
+    pub declines: bool,
+    /// Schlüssel, unter dem ihn die anderen dann finden, und wer sie sind
+    pub pair: Option<Pair>,
+    pub peers: Vec<Peer>,
+    /// Er ist es, der weitermacht
+    pub succeeds: bool,
 }
 impl Follow {
     pub fn new(door: Door, line: Box<dyn Line>, net: &super::rules::Rules) -> Self {
@@ -71,6 +84,8 @@ impl Follow {
             seat: 0,
             waiting: BTreeSet::new(),
             away: BTreeSet::new(),
+            absent: BTreeMap::new(),
+            patience: 0,
             hurts: vec![],
             felled: vec![],
             scars: BTreeMap::new(),
@@ -80,6 +95,10 @@ impl Follow {
             shown: 0.0,
             sent: 0,
             asked: 0,
+            declines: false,
+            pair: None,
+            peers: vec![],
+            succeeds: false,
         }
     }
     /// Alles, was an der Welt hing, gilt nicht mehr
@@ -89,6 +108,8 @@ impl Follow {
         self.mirror.went.clear();
         self.waiting.clear();
         self.away.clear();
+        self.absent.clear();
+        self.patience = 0;
         self.hurts.clear();
         self.felled.clear();
         self.scars.clear();
@@ -142,63 +163,13 @@ impl Net {
             }
         }
         let Some(f) = self.role.follow() else { return };
+        if f.is_called() {
+            return self.succeed();
+        }
         if let Phase::Over(why) = f.door.phase.clone() {
             self.memory.hold(None);
             self.deeds.push(Deed::Closed(why));
             self.alone();
-        }
-    }
-    fn letter(&mut self, l: Letter) {
-        let now = self.now;
-        let Some(f) = self.role.follow() else { return };
-        match l {
-            Letter::Begin { session, epoch, scene } => {
-                if f.here == Some((session, epoch)) {
-                    // Nur die Leitung war weg. Der Server schickt alles neu
-                    f.kinds.clear();
-                    f.mirror.reset();
-                    f.clock.reset();
-                    f.next = None;
-                    self.tell_ready();
-                } else if plain(&scene) {
-                    f.next = Some((session, epoch, scene));
-                }
-            }
-            Letter::Roster(all) => {
-                let old = std::mem::take(&mut self.players);
-                self.players = (0..self.rules.seats()).map(|_| None).collect();
-                for (k, name, bot, here, ping) in all {
-                    let Some(place) = self.players.get_mut(k) else { continue };
-                    let was = old.get(k).cloned().flatten().unwrap_or_else(|| Player::new(""));
-                    *place = Some(Player { name, bot, here, ping: ping as f32, ..was });
-                }
-                for (k, was) in old.into_iter().enumerate() {
-                    match (was, self.players.get(k).and_then(Option::as_ref)) {
-                        (None, Some(p)) => self.deeds.push(Deed::Player(k, true, p.serial)),
-                        (Some(p), None) => {
-                            self.deeds.push(Deed::Player(k, false, p.serial));
-                            self.parted.push((k, p));
-                        }
-                        _ => {}
-                    }
-                }
-            }
-            // Wer neu anfing, bekommt manche noch einmal
-            Letter::Kind(n, t) if n as usize == f.kinds.len() => f.kinds.push(led(&t)),
-            Letter::Gone(ids) => self.lost.extend(ids),
-            Letter::Hurt(h) => f.hurts.push(h),
-            Letter::Felled(ids) => f.felled.extend(ids),
-            Letter::Say { message, at, args } => f.held.push_back((at, now, message, args)),
-            Letter::Able(_) | Letter::Heir(_) | Letter::Will(_) => {}
-            Letter::Kind(..) | Letter::Ready { .. } | Letter::Round { .. } | Letter::Facts { .. } => {}
-        }
-    }
-    /// Die Welt steht, ab jetzt will er Stände
-    pub(super) fn tell_ready(&mut self) {
-        if let Some(f) = self.role.follow()
-            && let (Some((_, epoch)), Some(c)) = (f.here, f.door.conn())
-        {
-            c.write(TALK, &Letter::Ready { epoch }.write(&self.rules));
         }
     }
     fn state_card(&mut self, data: &[u8]) -> Option<()> {
@@ -221,8 +192,7 @@ impl Net {
                 if now.saturating_sub(f.asked) > SEC / 2 {
                     log::warn!("net: a state from the server cannot be read, asking for all of it again: {e}");
                     f.asked = now;
-                    f.mirror.reset();
-                    f.clock.reset();
+                    f.again(now);
                     self.tell_ready();
                 }
                 return None;
@@ -293,8 +263,4 @@ impl Net {
             c.card(None, b);
         }
     }
-}
-/// Ein Name, der aus dem Ordner des Spiels nicht hinausführt
-pub fn plain(t: &str) -> bool {
-    !t.contains("..") && !t.contains([':', '\\']) && !t.starts_with('/')
 }

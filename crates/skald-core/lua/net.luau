@@ -18,6 +18,7 @@ local own = {
     state = true,
     field = true,
     closed = true,
+    takeover = true,
 }
 
 raw:hook(function(name, ...)

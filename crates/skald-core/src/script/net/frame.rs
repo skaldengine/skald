@@ -118,6 +118,7 @@ impl Script {
                 forget(lua, serial)
             }
             Deed::Player(k, here, serial) => f.call(("player", who(lua, k, serial)?, here)),
+            Deed::Takeover => f.call("takeover"),
             Deed::Closed(why) => f.call(("closed", why)),
             Deed::State { field, new, old } => {
                 let all = {

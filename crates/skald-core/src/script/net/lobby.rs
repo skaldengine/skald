@@ -7,7 +7,7 @@ use super::{
     },
     NetU, net,
 };
-use crate::net::{HostOpts, JoinOpts, Net};
+use crate::net::{HostOpts, JoinOpts, Net, News};
 use mlua::{Lua, Table, UserDataMethods};
 use serde::Deserialize;
 use skald_net::secret::spell;
@@ -35,6 +35,7 @@ struct Described {
     name: Option<String>,
     tags: Option<String>,
     hidden: Option<bool>,
+    public: Option<bool>,
 }
 #[derive(Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -44,6 +45,8 @@ struct Joining {
     player: String,
     /// Nur zusehen
     watch: bool,
+    /// Weitermachen, wenn der Server geht. Ohne Angabe: ja, wenn das Spiel es vorsieht
+    take_over: Option<bool>,
 }
 pub(super) fn methods<M: UserDataMethods<NetU>>(m: &mut M) {
     m.add_method("host", |lua, _, t: Option<Table>| {
@@ -63,12 +66,15 @@ pub(super) fn methods<M: UserDataMethods<NetU>>(m: &mut M) {
     });
     m.add_method("join", |lua, _, (to, t): (String, Option<Table>)| {
         let j: Joining = table_or(lua, t)?;
-        let o = JoinOpts { name: j.player, password: j.password, token: j.token, watch: j.watch, line: None };
+        let declines = j.take_over == Some(false);
+        let (name, watch) = (j.player, j.watch);
+        let o = JoinOpts { name, password: j.password, token: j.token, watch, declines, line: None };
         net(lua, |n| if n.replaying { Ok(()) } else { n.join(&to, o).map_err(err) })
     });
     m.add_method("describe", |lua, _, t: Option<Table>| {
         let d: Described = table_or(lua, t)?;
-        net(lua, |n| n.describe(d.name, d.tags, d.hidden.map(|h| !h)).map_err(err))
+        let news = News { name: d.name, tags: d.tags, open: d.hidden.map(|h| !h), public: d.public };
+        net(lua, |n| n.describe(news).map_err(err))
     });
     m.add_method("leave", |lua, _, ()| {
         net(lua, |n| {

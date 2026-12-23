@@ -78,6 +78,7 @@ impl Net {
         }
         s.door.flush(&mut *s.line, now);
         if ping {
+            self.choose_heir();
             self.tell_roster();
         }
     }
