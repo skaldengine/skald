@@ -17,3 +17,17 @@ at = 1
 cam = [9.5, 2.4, 26.5]
 target = [12.6, 1.1, 17]
 fov = 52
+[[picture]]
+name = "physik_yard"
+scene = "physik"
+at = 2
+cam = [-9.5, 4.2, 15.5]
+target = [0.5, 1.4, -1]
+fov = 55
+[[picture]]
+name = "physik_catapult"
+scene = "physik"
+at = 2
+cam = [4.5, 2.0, 12.0]
+target = [0, 1.3, 7]
+fov = 50

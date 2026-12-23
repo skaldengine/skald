@@ -1,0 +1,23 @@
+# Which models are cloth. All keys: skald docs physics
+[physik_banner]
+spacing = 0.07
+weight = 0.32
+stiff = 0.25
+tear = 0.45
+[physik_fahne]
+spacing = 0.07
+weight = 0.18
+stiff = 0.12
+tear = 0.5
+[physik_tischtuch]
+spacing = 0.065
+weight = 0.22
+stiff = 0.1
+grip = 0.75
+tear = 0.6
+[physik_zelt]
+spacing = 0.12
+weight = 0.45
+stiff = 0.35
+stretch = 0.01
+tear = 0.4
