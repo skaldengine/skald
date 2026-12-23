@@ -102,7 +102,7 @@ impl Renderer {
         mut top: Option<&mut dyn Overlay>,
     ) -> Result<bool> {
         self.res.commit()?;
-        self.passes.water.prepare(&self.gpu, &v.water)?;
+        self.passes.water.prepare(&self.gpu, v)?;
         self.hdr = swap.and_then(|s| s.hdr);
         self.passes.weather.prepare(&self.gpu, &v.air, out)?;
         self.resize(out, self.passes.water.is_wet(), swap.is_some())?;

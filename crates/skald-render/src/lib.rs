@@ -18,4 +18,6 @@ pub use res::*;
 pub use skald_gpu::LOAD;
 pub use snapshot::Snapshot;
 pub use view::*;
-pub use water::{WaterDesc, WaterSet};
+pub use water::{
+    Cell, Cells, Edge, Hull, Live, SimDesc, SpringDesc, Swell, SwellDesc, TRAINS, Tide, Train, WaterDesc, WaterSet,
+};

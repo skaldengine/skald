@@ -17,6 +17,7 @@ mod spawn;
 mod speech;
 mod stance;
 mod view;
+mod wet;
 mod zone;
 
 pub use character::{Attack, Char, CharDesc, Look, Mount, WeaponDesc};
@@ -31,6 +32,7 @@ pub use zone::Zone;
 
 use crate::{
     assets::{Height, Speech},
+    basin::Pools,
     fx::{Fx, FxDesc},
     input::{Bits, Input},
     phys::{Ground, Phys},
@@ -70,6 +72,8 @@ pub struct World {
     pub audio: Vec<AudioCmd>,
     pub stamps: Vec<Stamp>,
     pub water: Arc<WaterSet>,
+    /// Gezeiten, Dünung und gerechnete Becken dazu
+    pub pools: Pools,
     pub zones: Vec<Zone>,
     /// Bewuchs: erste Nummer und die nach der letzten, je `[[scatter]]`
     pub grown: Vec<(u32, u32)>,
@@ -136,14 +140,6 @@ impl World {
     pub fn burst(&mut self, d: &FxDesc, n: u32) {
         let deck = self.deck(d.pos);
         self.fx.burst(d, n, deck);
-    }
-    /// Boden oder Wasserspiegel, was höher liegt
-    pub fn surface(&self, x: f32, z: f32) -> f32 {
-        self.ground(x, z) + self.depth(x, z)
-    }
-    /// Wassertiefe über dem Boden, 0 = trocken
-    pub fn depth(&self, x: f32, z: f32) -> f32 {
-        self.water.at(x, z).map_or(0.0, |w| (w.y - self.ground(x, z)).max(0.0))
     }
     /// Uhr für alles, was über einen nahtlosen Szenenwechsel hinweg gleichmäßig weiterläuft
     pub fn clock(&self) -> f32 {
