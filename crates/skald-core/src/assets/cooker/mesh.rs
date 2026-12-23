@@ -2,7 +2,7 @@
 use super::{Cooker, shards::whole, stamp};
 use crate::files;
 use anyhow::{Context, Result, ensure};
-use skald_asset::{MESH_VERSION, MeshInfo, Model, RawMesh, room};
+use skald_asset::{MESH_VERSION, MeshInfo, Model, RawMesh, with_room};
 use std::{
     path::{Path, PathBuf},
     sync::{Mutex, PoisonError},
@@ -69,14 +69,16 @@ impl Cooker {
         }
         let t = Instant::now();
         std::fs::create_dir_all(out.parent().unwrap())?;
-        let _room = room(std::fs::metadata(&raw).map_or(0, |d| d.len() * 8));
-        let mut r = track.map_or_else(|| RawMesh::load(&raw), |f| self.raw_track(&f))?;
-        if let Some(d) = &soft {
-            r.soften(d);
-        }
-        let m = r.cook(&cut, &fur).with_context(|| format!("model '{name}'"))?;
-        let (tris, clusters) = (m.info.source_tris, m.clusters.len());
-        let m = m.save(&out)?;
+        let need = std::fs::metadata(&raw).map_or(0, |d| d.len() * 8);
+        let (m, tris, clusters) = with_room(need, || -> Result<_> {
+            let mut r = track.as_ref().map_or_else(|| RawMesh::load(&raw), |f| self.raw_track(f))?;
+            if let Some(d) = &soft {
+                r.soften(d);
+            }
+            let m = r.cook(&cut, &fur).with_context(|| format!("model '{name}'"))?;
+            let (tris, clusters) = (m.info.source_tris, m.clusters.len());
+            Ok((m.save(&out)?, tris, clusters))
+        })?;
         self.done(&out, &key)?;
         log::info!(
             "Model {name}: {tris} triangles, {clusters} clusters, {} pages, ray tracing {} (±{:.1} mm), {:.1} s",
