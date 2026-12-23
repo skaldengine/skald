@@ -72,13 +72,14 @@ local function wipe(names)
     end
 end
 function S.fresh(scene, more)
-    wiped = { "facts", "quests", "quest", "bag", "codex", "skills", "_follow", "_talks", "_talk", "_played" }
-    for _, list in { { "_minds", "_parts", "_wanted" }, more or {} } do
-        for _, n in list do
-            table.insert(wiped, n)
-        end
+    -- Nur, was die Bausteine selbst ablegen: Was das Spiel nach diesem Aufruf in store schreibt, soll bleiben
+    wiped = { "quests", "bag", "codex", "skills", "_follow", "_talks", "_talk", "_played" }
+    for _, n in { "_minds", "_parts", "_wanted" } do
+        table.insert(wiped, n)
     end
     wipe(wiped)
+    wipe({ "facts", "quest" })
+    wipe(more or {})
     S.played, waiting = 0, {}
     world:load(scene or world.scene)
 end
