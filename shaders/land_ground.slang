@@ -37,8 +37,8 @@ Surf land_layer(Layer l, Work w, float3 p, bool sides) {
     Surf s = {};
     if (far < .99) {
         s = land_side(l, w, p, sides);
-        // Körner und Risse, wo man davorsteht
-        if (w.dist < 24) detail(s, l, p + 5, w.n, w.wx, w.wy, w.dist + 6, sides ? 1 : .5);
+        // Körner und Risse, wo man davorsteht. detail() endet bei 38 m, hier soll es schon bei 24 auslaufen
+        if (w.dist < 24) detail(s, l, p + 5, w.n, w.wx, w.wy, max(w.dist + 6, w.dist * 1.584), sides ? 1 : .5);
     }
     if (far > .01) {
         Layer q = l;
@@ -52,13 +52,13 @@ Surf land_layer(Layer l, Work w, float3 p, bool sides) {
     }
     return s;
 }
-/// Fels: Schichten, dunkle Wasserbahnen
-void land_rock(inout Surf s, float3 p, float3 n, float dist) {
+/// Fels: Schichten, dunkle Wasserbahnen. foot: Breite eines Bildpunkts in Metern. Ferne Wände flimmerten sonst
+void land_rock(inout Surf s, float3 p, float3 n, float foot) {
     float bend = fbm3(p * .011, 3) * 9;
-    float band = vnoise(float3(p.xz * .02, p.y * .31 + bend)) * .6
-        + vnoise(float3(p.xz * .05, p.y * 1.3 + bend * 3)) * .4;
+    float band = vnoise_seen(float3(p.xz * .02, p.y * .31 + bend), foot * .4) * .6
+        + vnoise_seen(float3(p.xz * .05, p.y * 1.3 + bend * 3), foot * 1.6) * .4;
     s.base *= lerp(.74, 1.24, band);
-    float run = smoothstep(.52, .70, fbm3(p * float3(.32, .03, .32), 3)) * smoothstep(.75, .5, n.y);
+    float run = smoothstep(.52, .70, fbm_seen(p * float3(.32, .03, .32), 3, foot * .32)) * smoothstep(.75, .5, n.y);
     s.base *= lerp(1, .58, run * .75);
     s.rough = lerp(s.rough, .55, run * .4);
 }
@@ -100,7 +100,7 @@ float land_ground(inout Work w, VOut v, LandLook* l, float part[8], float moist)
         Material* m = w.f->materials + l->ids[k[i]];
         float4 g = l->ground[k[i]];
         Surf s = land_layer(m->a, w, p, g.z > 0);
-        if (g.z > 0) land_rock(s, p, w.n, w.dist);
+        if (g.z > 0) land_rock(s, p, w.n, foot_of(w.wx, w.wy));
 #ifdef OWN
         float3 glow = own_ground(w, v.world, l->ids[k[i]], s);
 #endif
