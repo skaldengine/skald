@@ -93,7 +93,8 @@ local function zone(at, click)
 end
 local function demolish(at, click)
     local d, dir = nil, nil
-    if input.pointer_x then d, dir = ui:ray(input.pointer_x, input.pointer_y) end
+    local x, y = V.pointer()
+    if x then d, dir = ui:ray(x, y) end
     local id = d and sim:pick(d, dir, "buildings")
     victim = id
     local r = if id then nil else sim:nearest_road(at, 4)
@@ -133,7 +134,7 @@ function B.tick(_)
 end
 -- Preis oder Grund am Zeiger
 function B.draw()
-    local x, y = input.pointer_x, input.pointer_y
+    local x, y = V.pointer()
     if not x then return end
     local text, color
     if B.note and time.now - B.note.t < 2.2 then

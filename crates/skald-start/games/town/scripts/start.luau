@@ -10,7 +10,10 @@ local desk = require("desk") -- scripts/desk.luau
 local CREDIT = "Made with Skald" -- shown in the pause menu. We are glad if you keep it, but you may delete it
 local T = data("town")
 
-view.keys = { select = "select", order = "stop", drag = "drag", fast = "fast", left = "left", right = "right" }
+view.keys = {
+    select = "select", order = "stop", drag = "drag", fast = "fast", left = "turn_left", right = "turn_right",
+    near = "closer", far = "farther",
+}
 build.keys = { turn = "turn", stop = "stop" }
 
 local sails, look_again, hour = {}, 0, 7

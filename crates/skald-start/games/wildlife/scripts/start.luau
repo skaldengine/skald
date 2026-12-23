@@ -8,7 +8,10 @@ local desk = require("desk") -- scripts/desk.luau
 local CREDIT = "Made with Skald" -- shown in the pause menu. We are glad if you keep it, but you may delete it
 local T = data("wildlife")
 
-view.keys = { select = "select", order = "stop", drag = "drag", fast = "fast", left = "left", right = "right" }
+view.keys = {
+    select = "select", order = "stop", drag = "drag", fast = "fast", left = "turn_left", right = "turn_right",
+    near = "closer", far = "farther",
+}
 
 -- The kind that is gone, nil while there are both
 local function gone()
