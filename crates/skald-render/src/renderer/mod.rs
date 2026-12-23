@@ -22,6 +22,8 @@ pub struct Renderer {
     pub(crate) fields: Fields,
     /// Für Messungen: 1 = ohne Filmkorn und mit fester Belichtung, 2 = zusätzlich ein Vergleichsbild ansammeln
     pub reference: u32,
+    /// Zum Messen einzeln abgeschaltet, siehe `frame/trial.rs`
+    pub tests: u32,
     /// Geschmack des Spielers
     pub look: Look,
     /// Alle Hochskalierer, auch die, die hier nicht gehen, und der gewählte
@@ -88,6 +90,7 @@ impl Renderer {
             quality: Default::default(),
             fields: Fields::default(),
             reference: 0,
+            tests: 0,
             look: Default::default(),
             upscalers: vec![],
             upscaling: Default::default(),

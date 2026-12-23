@@ -1,5 +1,5 @@
 //! Die Rahmendaten: alles, was die Shader über dieses Bild wissen. Gegenstück: `Frame` in shaders/common.slang
-use super::{eye::Eye, tracks};
+use super::{T_WIND, eye::Eye, tracks};
 use crate::{Env, MistGpu, Quality, Renderer, Tread, View, gpu_types::FrameGpu};
 use bytemuck::Zeroable;
 use glam::Vec3;
@@ -29,6 +29,10 @@ impl Renderer {
         d.reset = reset;
         d.origin = self.origin.into();
         d.reference = self.reference;
+        d.tests = self.tests;
+        if self.tests & T_WIND != 0 {
+            d.wind = 0.0;
+        }
         quality(&mut d, &self.quality);
         d
     }

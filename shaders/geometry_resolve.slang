@@ -53,11 +53,11 @@ void pixel(uint3 id) {
         [loop]
         for (uint n0 = 0; n0 < 3; n0++) e[n0] = patch_corner(p, grid_corner(n - 1 & 127, n0), now[n0], old[n0]);
     } else {
-        sl = slab(f, m, c.y);
+        sl = slab_drawn(f, m, pc.w->visible[at]);
         k = slab_tri(m, sl, n - 1 & 127);
         [loop]
         for (uint n0 = 0; n0 < 3; n0++) {
-            e[n0] = slab_point(m, sl, k[n0]);
+            e[n0] = drawn_point(m, sl, k[n0]);
             corner(f, i, m, sl, k[n0], e[n0].pos, e[n0].color, now[n0], old[n0]);
         }
     }

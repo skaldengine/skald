@@ -43,7 +43,7 @@ void drown(Frame* f, int2 px, float2 uv, float3 d) {
         float3 p = z <= 0 ? f->cam + d * 60 : world_of(f, uv, z);
         Spot s = {};
         s.p = p;
-        s.pxm = length(p - f->cam) / f->lod_px;
+        s.pxm = length(p - f->cam) * pixel_size(f) * 2.2; // gewollt weich: Das Lichtnetz bekommt keine Glättung
         s.fine = pc.s->tide != nullptr && pc.s->above == pc.s->tide->main && covers(pc.s->tide, p.xz);
         float deep = pc.s->eye_level - p.y;
         if (z > 0 && deep > .02) c *= caustics_live(f, s, p, deep, uv, w->waves) * exp(-w->absorb * deep * .7);
@@ -87,9 +87,10 @@ void shade_water(uint3 id: SV_DispatchThreadID) {
     } else {
         foam = foam_at(s, n, foam_amount(s, re, w->foam, f->time), f->time);
     }
+    if ((f->tests & T_FOAM) != 0) foam = foam_at(s, n, 0, f->time);
 
     float3 o = s.p + n * (.01 + s.dist * .001);
-    float2 bl = blue2(f, id.xy, 9);
+    float2 bl = (f->tests & T_SPREAD) != 0 ? float2(.5) : blue2(f, id.xy, 9);
     float3 sun = f->sun_color * sun_on_water(f, s, o, fall, bl);
     uint r = seed_of(id.xy, f->number, 3);
 
