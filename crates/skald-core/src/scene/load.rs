@@ -26,8 +26,9 @@ struct Head {
     script: Option<String>,
     height: Option<String>,
     preload: Vec<String>,
+    remember: Option<bool>,
 }
-pub const HEAD: [&str; 8] = ["env", "sky", "weather", "camera", "fire", "script", "height", "preload"];
+pub const HEAD: [&str; 9] = ["env", "sky", "weather", "camera", "fire", "script", "height", "preload", "remember"];
 
 impl SceneDesc {
     /// Die Dateien einer Szene in der Reihenfolge, in der sie gelesen werden, Pfade im Ordner des Spiels
@@ -87,6 +88,7 @@ impl SceneDesc {
         (self.env, self.camera, self.fire) = (h.env, h.camera, h.fire);
         (self.sky, self.weather) = (h.sky, h.weather);
         (self.script, self.height, self.preload) = (h.script, h.height, h.preload);
+        self.remember = h.remember;
         Ok(())
     }
     fn verify(&self, name: &str) -> Result<()> {

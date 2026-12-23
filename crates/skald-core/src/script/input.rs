@@ -26,17 +26,21 @@ impl UserData for InputU {
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_method("pressed", |lua, _, n: String| attempt(lua, |w| bit(w, &n).map(|b| w.pressed(b))));
         m.add_method("down", |lua, _, n: String| {
-            attempt(lua, |w| bit(w, &n).map(|b| w.input.down & b != 0 && !w.desk.seized))
+            attempt(lua, |w| bit(w, &n).map(|b| w.input.down & !w.muted & b != 0 && !w.desk.seized))
         });
         // Taste verbrauchen: danach meldet pressed() in diesem Bild nichts mehr
-        m.add_method("consume", |lua, _, n: String| attempt(lua, |w| bit(w, &n).map(|b| w.last_down |= b)));
-        // Alles an sich nehmen: für den Rest dieses Bildes sieht das Spiel keine Eingabe. Für Menüs
-        m.add_method("seize", |lua, _, ()| {
-            with(lua, |w| {
-                w.desk.seized = true;
-                w.last_down |= w.input.down;
+        // Ohne Namen alles, auch Bewegung und Blick: für Menüs, die über dem Spiel liegen
+        m.add_method("consume", |lua, _, n: Option<String>| {
+            attempt(lua, |w| {
+                match n {
+                    Some(n) => w.last_down |= bit(w, &n)?,
+                    None => seize(w),
+                }
+                Ok(())
             })
         });
+        // Alles an sich nehmen: für den Rest dieses Bildes sieht das Spiel keine Eingabe. Für Menüs
+        m.add_method("seize", |lua, _, ()| with(lua, seize));
         // Stufenlos von 0 bis 1, bei gewöhnlichen Handlungen 0 oder 1
         m.add_method("value", |lua, _, n: String| {
             attempt(lua, |w| {
@@ -52,6 +56,12 @@ impl UserData for InputU {
             with(lua, |w| w.desk.rumble.push(r))
         });
     }
+}
+/// Bis zum nächsten Bild gibt es keine Eingabe mehr
+fn seize(w: &mut World) {
+    w.desk.seized = true;
+    (w.last_down, w.muted) = (Bits::MAX, Bits::MAX);
+    (w.input.mv, w.input.look) = Default::default();
 }
 /// Achse, solange kein Menü die Eingabe hat
 fn open(w: &World, v: f32) -> f32 {

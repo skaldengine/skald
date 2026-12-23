@@ -7,6 +7,7 @@ pub mod motions;
 pub mod pack;
 pub mod scene;
 pub mod test;
+pub mod text;
 
 pub use build::{Opts as BuildOpts, build};
 pub use check::{check, long_files};

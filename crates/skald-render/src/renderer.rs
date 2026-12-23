@@ -171,6 +171,14 @@ impl Renderer {
         Ok(())
     }
 
+    /// Das nächste Bild klein und ohne Anzeigen aufheben, [`Self::snapped`] gibt es ein paar Bilder später heraus
+    pub fn snap(&mut self) {
+        self.passes.snap.ask();
+    }
+    /// RGBA in der Größe [`crate::SNAP`]
+    pub fn snapped(&mut self) -> Option<Vec<u8>> {
+        self.passes.snap.take(self.n)
+    }
     /// Letztes Bild als RGBA8 lesen.
     pub fn capture(&self) -> Result<(u32, u32, Vec<u8>)> {
         let t = self.t.as_ref().context("no frame has been rendered yet")?;

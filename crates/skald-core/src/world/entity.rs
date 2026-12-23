@@ -44,6 +44,8 @@ pub struct Entity {
     pub rope: Option<Box<Cord>>,
     /// Nass aus dem Wasser: 0..1 und bis zu welcher Höhe über den Füßen, Meter
     pub soak: [f32; 2],
+    /// Vom Skript erzeugt und trotzdem im Spielstand: Beschreibung und Anfang
+    pub saved: Option<Arc<(crate::scene::EntityDesc, crate::save::Thing)>>,
 }
 /// Festkörper eines Dings: zieht mit ihm um und lässt sich aus- und wieder einschalten
 pub struct Body {

@@ -1,0 +1,86 @@
+# Saving
+
+The engine writes down what has changed in the world. A script does not have to do anything for a thing that was moved, opened, broken or switched off to be so again after loading.
+
+```lua
+local save = require("skald/save")
+save.write("slot1", { name = "The camp" })
+save.load("slot1")
+save.auto()                  -- as soon as no conversation and no cutscene runs
+save.checkpoint("Bridge")    -- the same for save.retry()
+```
+
+In a save are:
+
+- `store`, and with it [facts, quests and belongings](quests.md)
+- every entity of the scene whose position, rotation, scale, visibility, glow, light, fire, tint, model, collider or attachment differs from the scene file, and those that are gone
+- entities from `world:spawn` with `save = true`
+- values of `world.env` that a script has changed, the camera, the music
+- the conversation that is running, up to the line
+- a small picture without the interface
+
+Not in a save: running coroutines and local variables. `world.restored` is true in `start()` after loading. Do not build up things a second time then:
+
+```lua
+function start()
+    if store.lit then audio:loop("fire", "fire", 0.8) end    -- sounds of the present state
+    if world.restored then return end
+    bag.give("lantern")                                      -- only at the beginning
+end
+```
+
+`on("saving", f)` comes right before a save, to put something into `store`.
+
+## Slots
+
+| | |
+|---|---|
+| `save.list()` | Newest first: `slot`, `name`, `scene`, `played` (seconds), `when` (seconds since 1970), `count`, `auto`, `version`, `info` |
+| `save.latest()` | For "Continue" |
+| `save.picture(slot)` | Name for `ui:image`, nil if there is none |
+| `save.exists`, `save.delete`, `save.retry` | |
+| `save.every = 300` | Automatic save every five minutes |
+| `save.hold(true)`, `save.hold(false)` | No automatic save meanwhile |
+| `save.place = function() return "Camp" end` | Name of saves that have none |
+| `save.played` | Seconds played |
+
+```toml
+# game.toml
+[save]
+version = 1
+slots = 10
+autos = 3            # automatic saves that take turns
+remember = "none"    # "zones": zones keep what happened in them. "all": scenes too
+```
+
+With `remember`, a zone that is unloaded and comes back looks the way it was left. `"all"` does the same for a scene the game returns to.
+
+## Files
+
+Saves are in the folder of the player, `<slot>.save` with a head, a checksum and the content. A file is written beside the old one and then takes its place, and the last one stays as `.bak`: a crash or a full disk costs at most the newest save. A damaged file is reported and the older one is used. Each slot is one file, so cloud services can copy it. In dev mode they are in `cache/saves/<game>/`.
+
+## A new version of the game
+
+New facts, quests and entities need nothing: they start with their first value. If the meaning of something in `store` changes, raise `version` and lift old saves in `scripts/migrate.luau`:
+
+```lua
+return {
+    [2] = function(store)
+        store.facts["beacon.lit"] = store.fire == "on"
+        store.fire = nil
+    end,
+}
+```
+
+A save of a newer version than the game is refused.
+
+## Commands
+
+```sh
+skald save list
+skald save show slot1       # what is in it
+skald save write test
+skald save load test
+```
+
+A bot can save and load too: `save.write("bot"); save.load("bot")`, see `games/labor/bots/story.luau`. Recordings and `skald rewind` never read or write the slots of the player.

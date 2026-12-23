@@ -15,7 +15,7 @@ mod surface;
 mod zone;
 
 pub use camera::CamDesc;
-pub use cutscene::{CutAnim, CutDesc, CutLine, CutSound, FlyKey, Point, ShotDesc};
+pub use cutscene::{CutAnim, CutDesc, CutLine, CutSound, FlyKey, Point, ShotDesc, TrackDesc};
 pub use entity::{ColliderDesc, EntityDesc, Scale, quat_deg};
 pub use light::{FireDesc, LightDesc, MistDesc};
 pub use load::HEAD;
@@ -56,6 +56,8 @@ pub struct SceneDesc {
     pub height: Option<String>,
     /// Modelle, Figuren, Prefabs und Materialien, die nur das Skript dieser Szene benutzt. Zählt bei `load = "scene"`
     pub preload: Vec<String>,
+    /// Beim Verlassen behalten, was hier geschah. Vorgabe aus `[save]` in game.toml
+    pub remember: Option<bool>,
     /// Alle benutzten und vorgemerkten Prefabs, in ihren eigenen Koordinaten
     pub prefabs: BTreeMap<String, Arc<SceneDesc>>,
     /// Was noch auf den Boden gehoben werden muss
