@@ -171,7 +171,7 @@ fn pose(cx: &mut Cx, file: &str, motion: &str, at: f32) {
 }
 /// Über den Feldern einer Bewegung: die Figuren der Szene an dieser Stelle zeigen. Die Szene selbst bleibt, wie sie ist
 pub fn preview(ui: &mut Ui, cx: &mut Cx, e: &Entry, file: &str) {
-    let id = Id::new("figure preview");
+    let id = Id::unique("figure preview");
     let old: Option<Held> = ui.data(|d| d.get_temp(id));
     let still = !cx.ed.play.on();
     let on = still
