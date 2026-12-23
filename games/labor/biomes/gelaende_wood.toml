@@ -1,0 +1,55 @@
+[[plant]]
+name = "boulder"
+models = ["geometrie_namaqualand_boulder_02", "geometrie_namaqualand_boulder_05", "geometrie_boulder_01"]
+spacing = 26
+share = 0.3
+clump = 0.8
+where = { slope = [0, 42] }
+scale = [0.7, 2.4]
+sink = 0.3
+align = 0.7
+mesh = true
+wind = false
+far = 700
+
+[[plant]]
+name = "tree"
+models = ["geometrie_island_tree_01", "geometrie_island_tree_02", "geometrie_jacaranda_tree"]
+spacing = 9
+share = 0.85
+where = { slope = [0, 37], height = [-50, 400], moist = [0.18, 1], noise = [160, 0.62] }
+shy = { boulder = 2.5 }
+scale = [0.8, 1.5]
+sink = 0.15
+align = 0.05
+collide = 0.4
+far = 2600
+
+[[plant]]
+name = "shrub"
+models = ["geometrie_shrub_01_a", "geometrie_shrub_04_0", "geometrie_tree_small_02"]
+spacing = 3.4
+share = 0.4
+clump = 0.8
+where = { slope = [0, 40], height = [-50, 460] }
+shy = { boulder = 1.6, tree = 1.2 }
+scale = [0.6, 1.3]
+far = 220
+
+[[plant]]
+name = "fern"
+models = ["geometrie_fern_02_a", "geometrie_fern_02_b", "geometrie_fern_02_c"]
+of = "tree"
+within = [0.7, 5]
+spacing = 1.1
+share = 0.45
+clump = 0.6
+where = { moist = [0.25, 1] }
+scale = [0.7, 1.3]
+far = 85
+
+[[grass]]
+models = ["geometrie_grass_medium_01_mid_a", "geometrie_grass_medium_01_mid_b", "geometrie_grass_medium_02_a", "geometrie_grass_medium_02_b"]
+per_m2 = 7
+ground = ["meadow"]
+far = 80

@@ -182,6 +182,9 @@ impl SplineDesc {
         }
         Ok(k)
     }
+    pub fn is_road(&self) -> bool {
+        self.kind == SplineKind::Road
+    }
     /// Fahrbar oder begehbar: Es gibt eine Fläche
     fn paved(&self) -> bool {
         matches!(self.kind, SplineKind::Road | SplineKind::Path)

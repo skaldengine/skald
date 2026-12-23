@@ -1,0 +1,104 @@
+# The lab landscape: a mountain valley with a river, a tarn, a pass road, woods, a cliff and a place for a village.
+#   skald --game labor land map gelaende
+size = 4096
+seed = 11
+base = 60
+
+[[layer]]
+name = "range"
+kind = "mountains"
+height = 760
+size = 2300
+
+[[layer]]                      # the main valley, from the north-west to the south-east
+name = "valley"
+kind = "valley"
+rows = """
+-1500 -2048
+ -700  -900
+  100  -150
+  500   700
+ 1300  2048
+"""
+width = 1500
+depth = 210
+soft = 0.9
+
+[[layer]]
+name = "shoulder"              # the high ground above the river, where the village stands
+kind = "plateau"
+at = [-330, 260]
+radius = 190
+height = 118
+soft = 150
+
+[[layer]]
+name = "rain"
+kind = "erosion"
+rock = 0.45
+
+[[layer]]
+name = "scree"
+kind = "slump"
+angle = 44
+amount = 0.7
+
+[[layer]]
+name = "tarn"
+kind = "lake"
+at = [560, -640]
+radius = 130
+depth = 14
+
+[[layer]]
+name = "aare"
+kind = "river"
+from = [-1380, -1950]
+via = [[-650, -880], [120, 40], [520, 720]]
+to = [1290, 2040]
+width = [9, 26]
+depth = 1.9
+valley = 46
+wind = 0.75
+
+[[layer]]
+name = "beck"                  # leaves the tarn and joins the river
+kind = "river"
+from = [480, -560]
+to = [150, 60]
+width = [3, 6]
+depth = 0.8
+valley = 9
+
+[[layer]]
+name = "green"                 # even ground for houses
+kind = "plateau"
+at = [-330, 260]
+radius = 85
+soft = 60
+strength = 0.8
+
+[[layer]]
+name = "bluff"
+kind = "cliff"
+rows = """
+-160  60
+-210 230
+-190 420
+"""
+height = 26
+soft = 5
+
+[[layer]]
+name = "bumps"
+kind = "rough"
+height = 2.4
+size = 34
+octaves = 4
+
+[[layer]]
+name = "stones"
+kind = "rough"
+height = 0.32
+size = 3.4
+octaves = 3

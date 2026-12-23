@@ -12,6 +12,7 @@ mod mask;
 mod noise;
 mod shape;
 pub mod tile;
+pub mod tools;
 mod volume;
 mod way;
 

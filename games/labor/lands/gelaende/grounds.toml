@@ -1,0 +1,34 @@
+[[ground]]
+name = "meadow"
+material = { set = "himmel_wiese", size = 3 }
+
+[[ground]]
+name = "wood"                  # leaves and needles, wherever trees like it
+material = { set = "geometrie_forest_leaves_02", size = 2.5 }
+where = { moist = [0.22, 0.95], height = [-50, 430], slope = [0, 38], noise = [90, 0.62] }
+
+[[ground]]
+name = "earth"
+material = { set = "earth", size = 2 }
+where = { slope = [27, 40], noise = [24, 0.55] }
+
+[[ground]]
+name = "pebbles"
+material = { set = "geometrie_ganges_river_pebbles", size = 2.5 }
+where = { near = { river = 3.5, lake = 5 } }
+
+[[ground]]
+name = "gravel"
+material = { set = "himmel_kies", size = 2.2 }
+
+[[ground]]
+name = "rock"
+material = { set = "geometrie_rock_pitted_mossy", size = 5 }
+sides = true
+where = { slope = [38, 90] }
+
+[[ground]]
+name = "snow"
+material = { color = [0.86, 0.89, 0.94], rough = 0.6 }
+where = { height = [560, 2000], slope = [0, 47] }
+soft = 0.25

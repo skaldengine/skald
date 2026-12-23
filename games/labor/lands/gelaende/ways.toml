@@ -1,0 +1,32 @@
+[[spline]]                     # comes down from the pass, crosses the river and leaves to the south
+name = "pass"
+kind = "road"
+width = 6.5
+grade = 11
+camber = 5
+paint = "gravel"
+rows = """
+-1500  -40
+-1050  190
+ -760  120
+ -520  330
+ -300  400
+  -60  520
+  180  420
+  420  430
+  700  760
+  960 1200
+ 1010 2030
+"""
+
+[[spline]]
+name = "lane"                  # from the road into the village
+kind = "path"
+width = 2.6
+paint = "earth"
+rows = """
+-430 372
+-372 300
+-330 250
+-268 215
+"""
