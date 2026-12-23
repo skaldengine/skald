@@ -125,11 +125,13 @@ mod tests {
     #[test]
     fn hands_go_where_the_body_will_land() {
         for way in [Vec3::NEG_Z, Vec3::Z, Vec3::X] {
-            // 45° gekippt, gleich schlägt sie auf
+            // 45° gekippt, die Hüfte schon unten: Jetzt muss eine Hand am Boden sein. Fällt sie zur Seite, liegt die
+            // andere Schulter dafür zu hoch
             let tilt = Quat::from_axis_angle(Vec3::Y.cross(way), 0.8);
-            let (h, chest) = hands(tilt, way * 1.5 - Vec3::Y * 1.5, 0.0);
+            let (h, chest) = hands(tilt, way * 1.5 - Vec3::Y * 1.5, -0.5);
+            assert!(h[0].y.min(h[1].y) < 0.2, "{way}: hands at {h:?}, chest at {chest}");
             for p in h {
-                assert!(p.y < chest.y - 0.35, "{way}: hand at {p}, chest at {chest}");
+                assert!(p.y < chest.y - 0.1 && p.y > -0.05, "{way}: hand at {p}, chest at {chest}");
                 assert!((p - chest).dot(way) > -0.05, "{way}: hand at {p}, chest at {chest}");
             }
         }
