@@ -43,6 +43,8 @@ pub struct View {
     seat: usize,
     /// Er erfährt auch, was weit weg ist: Er soll das Spiel weiterführen können
     pub whole: bool,
+    /// Wer noch vor demselben Bildschirm sitzt, mit Platz und Blick
+    pub beside: Vec<(usize, Eye)>,
     seen: Vec<Seen>,
     /// Woran noch etwas fehlt oder wovon nicht sicher ist, ob es ankam
     active: Vec<u16>,
@@ -50,9 +52,9 @@ pub struct View {
     calm: Vec<u16>,
     /// Bis hierher sind die Neuigkeiten des Regals gelesen
     read: u64,
-    /// So oft noch genügen die Neuigkeiten, und wo er beim letzten ganzen Durchgang stand
+    /// So oft noch genügen die Neuigkeiten, und wo alle beim letzten ganzen Durchgang standen
     rest: u32,
-    from: Vec3,
+    from: Vec<(usize, Vec3)>,
     round: u32,
     parcels: HashMap<u32, Parcel>,
     next: u32,
@@ -76,12 +78,13 @@ impl View {
         Self {
             seat,
             whole: false,
+            beside: vec![],
             seen: vec![],
             active: vec![],
             calm: vec![],
             read: 0,
             rest: 0,
-            from: Vec3::ZERO,
+            from: vec![],
             round: 0,
             parcels: HashMap::new(),
             next: 0,
