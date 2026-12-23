@@ -36,7 +36,7 @@ pub fn run(root: &Path, name: &str) -> Result<()> {
     ensure!(bad.is_empty(), "{} mistakes in the package {name}", bad.len());
     println!("{name} {}: files and example scenes are fine", p.info.version);
     if dir.join("bots").exists() {
-        let r = tools::test(root, &game, None)?;
+        let r = tools::test(root, &game, None, 2)?;
         r.iter().for_each(|r| println!("{}", r.line()));
         ensure!(r.iter().all(|r| r.ok), "a bot of the package {name} failed");
     }
