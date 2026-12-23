@@ -808,3 +808,7 @@ fov = 52
 name = "koepfe_boss"
 scene = "koepfe_boss"
 at = 12
+[[picture]]
+name = "koepfe_begleiter"
+scene = "koepfe_begleiter"
+at = 9
