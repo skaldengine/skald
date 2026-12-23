@@ -26,6 +26,8 @@ return function(G, M)
             p.s.held = c.freeze > 0
         end
     end
+    -- Nach einem Wechsel der Partie gibt es ihre Zonen und Fahnen erst mit dem nächsten `begin`
+    function G:ready() return self.mode.begin == nil or next(self.s.mode) ~= nil end
     -- Auch nach dem Ende einer Partie: fängt mit denselben Leuten von vorn an
     function G:begin()
         self:prune()
@@ -82,7 +84,7 @@ return function(G, M)
     end
     local function live(g, dt)
         local s, c = g.s, g.cfg
-        if g.mode.tick then g.mode.tick(g, dt) end
+        if g.mode.tick and g:ready() then g.mode.tick(g, dt) end
         if s.phase ~= "live" then return end
         if c.score > 0 then
             for _, side in g:sides() do
@@ -194,7 +196,7 @@ return function(G, M)
                 if near and not p.s.carries then return { pos = x.pos, radius = 2.5, why = "asked to go there" } end
             end
         end
-        if g.mode.goal then
+        if g.mode.goal and g:ready() then
             local r = g.mode.goal(g, p)
             if r then return r end
         end
