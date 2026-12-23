@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 pub const AI: Command = Command::new(
     "ai",
     "What characters know, want and do. list: everybody in one line. who <name>: options with scores and reasons, \
-     history. show mesh,paths,senses,places: draw into the picture, show off: stop. mesh: size and cost of the \
+     history. show mesh,paths,senses,places,cover: draw into the picture, show off: stop. mesh: size and cost of the \
      navigation mesh.",
     &[
         may("what", Text, "list, who, show or mesh. Default: list"),

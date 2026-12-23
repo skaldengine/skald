@@ -3,7 +3,7 @@ use super::{Errors, sounds::Sounds};
 use crate::engine::idle;
 use anyhow::{Context, Result};
 use serde::Deserialize;
-use skald_core::{assets::Assets, audio::book::Book, script::Game};
+use skald_core::{assets::Assets, audio::book::Book, effects::Library, script::Game};
 
 /// Was `skald/arms/check` findet. Zu jedem Namen, wo er steht
 #[derive(Deserialize, Default)]
@@ -12,6 +12,7 @@ struct Found {
     wrong: Vec<String>,
     models: Vec<(String, String)>,
     sounds: Vec<(String, String)>,
+    effects: Vec<(String, String)>,
 }
 
 pub fn arms(a: &Assets, sounds: &Sounds, err: &mut Errors) -> Result<()> {
@@ -30,6 +31,12 @@ pub fn arms(a: &Assets, sounds: &Sounds, err: &mut Errors) -> Result<()> {
     for (m, at) in f.models {
         if !a.cook.has_mesh(&m) {
             err.insert(format!("{at}: there is no model '{m}' in models/"));
+        }
+    }
+    let fx = Library::load(a)?;
+    for (n, at) in f.effects {
+        if let Err(e) = fx.get(&n) {
+            err.insert(format!("{at}: [flash] shell: {e:#}"));
         }
     }
     let book = Book::load(a)?;

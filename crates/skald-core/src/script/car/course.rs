@@ -1,10 +1,16 @@
 //! `car:course(points)`: der Fahrer aus `skald-drive` auf einem eigenen Weg statt auf der Strecke der Szene. Der Weg
-//! ist eine Reihe von Ecken, etwa aus `nav:path`. Daraus wird eine Straße, die nur er sieht.
+//! ist eine Reihe von Ecken, etwa aus `nav:path`. Fängt er hinter ihm an, wendet er zuerst.
+mod near;
+mod turn;
+mod way;
+
 use super::{
     super::{
         R,
         access::{V3, attempt, table_or},
-        error::{bad, err},
+        entity::Ent,
+        error::bad,
+        nav::{agent, mesh},
     },
     CarRef,
 };
@@ -12,20 +18,14 @@ use crate::world::World;
 use glam::Vec3;
 use mlua::{Table, UserData, UserDataFields, UserDataMethods};
 use serde::Deserialize;
-use skald_drive::{
-    Pedals,
-    pilot::{Mood, Pilot},
-    track::{Line, Pace, Road, Skill, TrackDesc, line, pace},
-};
-use std::fmt::Write;
+use skald_drive::Pedals;
+use turn::Turn;
+use way::Way;
 
-/// Abstand der Punkte. So viele Runden mit 1‑2‑1 machen aus einer rechtwinkligen Ecke einen Bogen von gut 5 m
-const STEP: f32 = 2.5;
-const ROUNDS: usize = 16;
-/// Glätten schneidet Ecken ab, deshalb rücken sie vorher so weit nach außen
-const PUSH: f32 = 2.4;
 /// Womit er vor dem Ende bremst, m/s²
 const CALM: f32 = 3.0;
+/// So lange darf ihn jemand aufhalten, bevor es heißt, er stecke fest
+const PATIENCE: f32 = 5.0;
 
 #[derive(Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -36,156 +36,137 @@ struct Opts {
     pace: f32,
     width: Option<f32>,
     surface: String,
+    /// Das Netz, aus dem der Weg stammt. Daraus weiß er, wie viel Platz neben ihm ist
+    agent: Option<String>,
 }
 impl Default for Opts {
     fn default() -> Self {
-        Self { level: 0.5, mistakes: 0.0, pace: 100.0, width: None, surface: "gravel".into() }
+        Self { level: 0.5, mistakes: 0.0, pace: 100.0, width: None, surface: "gravel".into(), agent: None }
     }
 }
 struct Course {
     car: u32,
-    road: Road,
-    line: Line,
-    pace: Pace,
-    pilot: Pilot,
-    most: f32,
+    o: Opts,
+    corners: Vec<Vec3>,
+    net: Option<usize>,
+    /// Solange er wendet, gibt es noch keine Straße
+    turn: Option<Turn>,
+    way: Option<Way>,
+    /// Wen er nicht anfahren soll
+    mind: Vec<u32>,
+    length: f32,
     /// Meter bis zum Ende und neben der Mitte
     left: f32,
     off: f32,
+    /// Sekunden, in denen er steht, obwohl er fahren will
+    still: f32,
 }
 
-/// Aus Ecken ein Weg, den ein Auto fahren kann. Er beginnt hinter dem Auto und führt erst einmal geradeaus
-fn rounded(from: Vec3, ahead: Vec3, corners: &[Vec3]) -> Vec<Vec3> {
-    let flat = |v: Vec3| v.with_y(0.0).normalize_or_zero();
-    let mut p = vec![from - ahead * 4.0, from, from + ahead * 3.0];
-    for q in corners {
-        if q.distance(from) > 5.0 && q.distance(p[p.len() - 1]) > 0.5 {
-            p.push(*q);
-        }
-    }
-    let bends: Vec<Vec3> = p.windows(3).map(|w| flat(w[2] - w[1]) - flat(w[1] - w[0])).collect();
-    let last = p.len() - 1;
-    for i in 3..last {
-        p[i] -= bends[i - 1] * PUSH;
-    }
-    let (mut out, mut at) = (vec![p[0]], STEP);
-    for w in p.windows(2) {
-        let d = w[0].distance(w[1]);
-        while at <= d {
-            out.push(w[0].lerp(w[1], at / d));
-            at += STEP;
-        }
-        at -= d;
-    }
-    if out[out.len() - 1].distance(p[last]) < 0.8 {
-        out.pop();
-    }
-    out.push(p[last]);
-    for _ in 0..ROUNDS {
-        let old = out.clone();
-        for i in 3..out.len().max(4) - 1 {
-            out[i] = (old[i - 1] + old[i] * 2.0 + old[i + 1]) * 0.25;
-        }
-    }
-    out
-}
-
-fn build(w: &mut World, id: u32, corners: &[Vec3], o: &Opts) -> R<Course> {
-    let Some(seed) = w.garage.as_mut().map(|g| g.dice()) else { return bad("there are no cars in this scene") };
-    let Some(g) = &w.garage else { return bad("there are no cars in this scene") };
-    let Some(v) = g.cars.get(&id) else { return bad("the car no longer exists") };
-    let (size, forward) = (v.make.desc.size, (v.car.s.rot * Vec3::NEG_Z).with_y(0.0).normalize_or(Vec3::NEG_Z));
-    let way = rounded(v.car.origin(), forward, corners);
-    if way.len() < 6 {
-        return bad("car:course: the way ends right beside the car, there is nothing to drive");
-    }
-    let mut points = String::new();
-    for p in &way {
-        writeln!(points, "{:.3} {:.3} {:.3}", p.x, p.z, w.below(p.x, p.z, p.y + 1.0).y).ok();
-    }
-    let desc = TrackDesc {
-        closed: false,
-        width: o.width.unwrap_or(size[1] + 1.6).max(size[1] + 0.6),
-        points,
-        columns: "x z y".into(),
-        surface: o.surface.clone(),
-        verge: o.surface.clone(),
-        ..Default::default()
+fn build(w: &mut World, id: u32, corners: Vec<Vec3>, o: Opts) -> R<Course> {
+    let net = match &o.agent {
+        Some(name) => Some(mesh(w, |n, _| agent(n, Some(name.as_str())))?),
+        None => None,
     };
-    let road = Road::new(&desc, &g.surfaces, &|_, _| 0.0).map_err(err)?;
-    let line = line::best(&road, size[1] * 0.5 + 0.2);
-    let mood = Mood { level: o.level, mistakes: o.mistakes, ..Default::default() };
-    let s = g.surfaces.get(g.surfaces.find(&o.surface).unwrap_or(0));
-    let hold = s.grip * (1.0 + (v.car.tyres[0].desc.loose - 1.0) * s.loose) * v.car.condition();
-    let skill = Skill::of(&v.make.desc, &v.car.tyres.each_ref().map(|t| t.desc.clone()), w.weather.wet.min(1.0));
-    let pace = pace(&line, &skill, mood.use_of_grip(), &|_| hold);
-    let left = road.len;
-    Ok(Course { car: id, road, line, pace, pilot: Pilot::new(mood, seed), most: o.pace, left, off: 0.0 })
+    let Some(v) = w.car(id) else { return bad("the car no longer exists") };
+    let turn = Turn::new(v, &corners);
+    let ends = [v.car.origin()].into_iter().chain(corners.iter().copied()).collect::<Vec<_>>();
+    let far = ends.windows(2).map(|p| p[0].distance(p[1])).sum::<f32>();
+    let way = if turn.is_none() { Some(way::build(w, id, &corners, &o, net)?) } else { None };
+    let length = way.as_ref().map_or(far, |w| w.road.len);
+    Ok(Course { car: id, o, corners, net, turn, way, mind: vec![], length, left: length, off: 0.0, still: 0.0 })
 }
 
 impl Course {
     /// Ein Schritt. Rückgabe: Meter bis zum Ende
     fn drive(&mut self, w: &mut World, dt: f32) -> R<f32> {
-        let Some(v) = w.car_mut(self.car) else { return Ok(0.0) };
-        match self.road.place(v.car.origin()) {
-            Some(p) => (self.left, self.off) = (self.road.len - p.s, p.t),
+        if w.car(self.car).is_none() {
+            return Ok(0.0);
+        }
+        if let Some(t) = self.turn.as_mut().filter(|_| self.o.pace > 0.0) {
+            if let Some(p) = t.step(w, self.car, &self.corners, self.net, &self.mind, dt) {
+                self.press(w, p);
+                return Ok(self.left);
+            }
+            self.turn = None;
+            // Liegt das Ziel jetzt direkt neben ihm, ist er da
+            self.way = way::build(w, self.car, &self.corners, &self.o, self.net).ok();
+            (self.length, self.left) = self.way.as_ref().map_or((0.0, 0.0), |y| (y.road.len, y.road.len));
+        }
+        let (Some(y), Some(v)) = (&mut self.way, w.car(self.car)) else {
+            self.press(w, Pedals { hand: 1.0, pilot: true, ..Default::default() });
+            return Ok(self.left);
+        };
+        let place = y.road.place(v.car.origin());
+        match place {
+            Some(p) => (self.left, self.off) = (y.road.len - p.s, p.t),
             // Hinter dem Ende
             None if self.left < 4.0 => self.left = 0.0,
             None => {}
         }
-        let most = (2.0 * CALM * (self.left - 1.5).max(0.0)).sqrt().min(self.most);
-        v.car.pedals = if most < 0.6 {
-            let brake = if v.car.speed() > 0.5 { 0.6 } else { 0.0 };
+        let most = (2.0 * CALM * (self.left - 1.5).max(0.0)).sqrt().min(self.o.pace);
+        let speed = v.car.speed();
+        self.still = if most > 1.0 && speed.abs() < 0.5 {
+            self.still + dt
+        } else if speed.abs() > 2.0 {
+            0.0
+        } else {
+            self.still
+        };
+        let p = if most < 0.6 {
+            let brake = if speed > 0.5 { 0.6 } else { 0.0 };
             Pedals { brake, hand: 1.0, steer: v.car.pedals.steer, pilot: true, ..Default::default() }
         } else {
-            self.pilot.mood.pace = Some(most);
-            self.pilot.drive(&v.car, &self.road, &self.line, &self.pace, &[], dt)
+            let others = place.map_or(vec![], |p| near::near(w, self.car, &y.road, p.s, &self.mind));
+            y.pilot.mood.pace = Some(most);
+            y.pilot.drive(&v.car, &y.road, &y.line, &y.pace, &others, dt)
         };
+        self.press(w, p);
         Ok(self.left)
+    }
+    fn press(&self, w: &mut World, p: Pedals) {
+        if let Some(v) = w.car_mut(self.car) {
+            v.car.pedals = p;
+        }
+    }
+    /// Sekunden, seit denen er nicht mehr weiterkommt
+    fn lost(&self) -> f32 {
+        if self.turn.as_ref().is_some_and(|t| t.failed) {
+            return 99.0;
+        }
+        self.way.as_ref().map_or(0.0, |y| y.pilot.lost).max(self.still - PATIENCE)
     }
 }
 impl UserData for Course {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
         f.add_field_method_get("left", |_, c| Ok(c.left));
         f.add_field_method_get("off", |_, c| Ok(c.off));
-        f.add_field_method_get("length", |_, c| Ok(c.road.len));
-        // Sekunden, seit denen er nicht mehr weiterkommt
-        f.add_field_method_get("lost", |_, c| Ok(c.pilot.lost));
-        f.add_field_method_get("pace", |_, c| Ok(c.most));
+        f.add_field_method_get("length", |_, c| Ok(c.length));
+        f.add_field_method_get("lost", |_, c| Ok(c.lost()));
+        f.add_field_method_get("turning", |_, c| Ok(c.turn.is_some()));
+        f.add_field_method_get("pace", |_, c| Ok(c.o.pace));
         f.add_field_method_set("pace", |_, c, v: f32| {
-            c.most = v.max(0.0);
+            c.o.pace = v.max(0.0);
             Ok(())
         });
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_method_mut("drive", |lua, c, dt: f32| attempt(lua, |w| c.drive(w, dt)));
-        // Wo der Weg nach `s` Metern ist
-        m.add_method("at", |_, c, s: f32| Ok(V3(c.road.at(s).p)));
+        // Wen er nicht anfahren soll, statt der bisherigen
+        m.add_method_mut("mind", |_, c, who: Vec<Ent>| {
+            c.mind = who.into_iter().map(|e| e.0).collect();
+            Ok(())
+        });
+        // Wo der Weg nach `s` Metern ist. Solange er wendet, das Ziel
+        m.add_method("at", |_, c, s: f32| {
+            let end = c.corners.last().copied().unwrap_or_default();
+            Ok(V3(c.way.as_ref().map_or(end, |y| y.road.at(s).p)))
+        });
     }
 }
 pub(super) fn methods<M: UserDataMethods<CarRef>>(m: &mut M) {
     m.add_method("course", |lua, t, (points, o): (Vec<V3>, Option<Table>)| {
         let o: Opts = table_or(lua, o)?;
         let corners: Vec<Vec3> = points.into_iter().map(|p| p.0).collect();
-        attempt(lua, |w| build(w, t.0, &corners, &o))
+        attempt(lua, |w| build(w, t.0, corners, o))
     });
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn a_corner_becomes_a_bend_a_car_can_take() {
-        let corners = [Vec3::new(0.0, 0.0, -40.0), Vec3::new(40.0, 0.0, -40.0)];
-        let way = rounded(Vec3::ZERO, Vec3::NEG_Z, &corners);
-        assert_eq!((way[0], way[way.len() - 1]), (Vec3::Z * 4.0, corners[1]));
-        for w in way.windows(3) {
-            let (a, b) = ((w[1] - w[0]).normalize(), (w[2] - w[1]).normalize());
-            let radius = w[0].distance(w[2]) * 0.5 / a.angle_between(b).max(1e-6);
-            assert!(radius > 5.0, "{radius} m at {}", w[1]);
-        }
-        // Es bleibt nahe an der Ecke, statt sie weit abzuschneiden
-        let near = way.iter().map(|p| p.distance(corners[0])).fold(f32::MAX, f32::min);
-        assert!(near < 1.6, "{near} m");
-    }
 }

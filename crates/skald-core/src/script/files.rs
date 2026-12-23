@@ -14,7 +14,7 @@ use std::{
 pub(super) type Read = Rc<RefCell<Vec<PathBuf>>>;
 
 /// Mitgelieferte Bausteine, erreichbar mit `require("skald/…")`
-pub const STD: [(&str, &str); 127] = [
+pub const STD: [(&str, &str); 131] = [
     ("skald/creature", include_str!("../../lua/creature.luau")),
     ("skald/crowd", include_str!("../../lua/crowd.luau")),
     ("skald/combat", include_str!("../../lua/combat.luau")),
@@ -86,6 +86,7 @@ pub const STD: [(&str, &str); 127] = [
     ("skald/arms/check", include_str!("../../lua/arms/check.luau")),
     ("skald/arms/desc", include_str!("../../lua/arms/desc.luau")),
     ("skald/arms/gun", include_str!("../../lua/arms/gun.luau")),
+    ("skald/arms/kick", include_str!("../../lua/arms/kick.luau")),
     ("skald/arms/shell", include_str!("../../lua/arms/shell.luau")),
     ("skald/arms/blast", include_str!("../../lua/arms/blast.luau")),
     ("skald/ability", include_str!("../../lua/ability/init.luau")),
@@ -100,6 +101,7 @@ pub const STD: [(&str, &str); 127] = [
     ("skald/shooter/carry", include_str!("../../lua/shooter/carry.luau")),
     ("skald/shooter/past", include_str!("../../lua/shooter/past.luau")),
     ("skald/shooter/show", include_str!("../../lua/shooter/show.luau")),
+    ("skald/shooter/noise", include_str!("../../lua/shooter/noise.luau")),
     ("skald/shooter/far", include_str!("../../lua/shooter/far.luau")),
     ("skald/ai/gunner/ride", include_str!("../../lua/ai/gunner/ride.luau")),
     ("skald/shooter/ride", include_str!("../../lua/shooter/ride.luau")),
@@ -119,6 +121,7 @@ pub const STD: [(&str, &str); 127] = [
     ("skald/ai/gunner", include_str!("../../lua/ai/gunner.luau")),
     ("skald/ai/gunner/aim", include_str!("../../lua/ai/gunner/aim.luau")),
     ("skald/ai/gunner/legs", include_str!("../../lua/ai/gunner/legs.luau")),
+    ("skald/ai/gunner/cover", include_str!("../../lua/ai/gunner/cover.luau")),
     ("skald/ai/gunner/wits", include_str!("../../lua/ai/gunner/wits.luau")),
     ("skald/match", include_str!("../../lua/match/init.luau")),
     ("skald/match/desc", include_str!("../../lua/match/desc.luau")),
@@ -137,6 +140,7 @@ pub const STD: [(&str, &str); 127] = [
     ("skald/match/places", include_str!("../../lua/match/places.luau")),
     ("skald/match/news", include_str!("../../lua/match/news.luau")),
     ("skald/match/ranks", include_str!("../../lua/match/ranks.luau")),
+    ("skald/match/aims", include_str!("../../lua/match/aims.luau")),
     ("skald/match/replay", include_str!("../../lua/match/replay.luau")),
     ("skald/match/trials", include_str!("../../lua/match/trials.luau")),
     ("skald/overview", include_str!("../../lua/overview.luau")),

@@ -7,6 +7,7 @@ mod camera;
 mod car;
 mod character;
 mod code;
+mod cover;
 mod decals;
 mod effects;
 mod entity;

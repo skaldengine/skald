@@ -10,8 +10,14 @@ local HEAD = {
     cost = 1, equip = 0.5, speed = 1, noise = 40, icon = "", note = "",
 }
 local PARTS = {
-    spread = { hip = 2, aim = 0.2, move = 1.5, air = 5, crouch = 0.7, shot = 0.3, most = 4, settle = 8, pattern = {} },
-    recoil = { pattern = { { 0, 0.5 } }, random = 0.1, aim = 0.8, crouch = 0.85, back = 9, rest = 0.25 },
+    spread = {
+        hip = 2, aim = 0.2, move = 1.5, run = 0, air = 5, land = 0, crouch = 0.7, shot = 0.3, most = 4, settle = 8,
+        pattern = {},
+    },
+    recoil = {
+        pattern = { { 0, 0.5 } }, again = 1, random = 0.1, aim = 0.8, crouch = 0.85, rise = 0.03, back = 9,
+        rest = 0.25, shake = 0,
+    },
     reload = { secs = 2, empty = 0, at = 0.7, each = false, auto = true },
     aim = { secs = 0.2, zoom = 1.25, speed = 0.6, scope = false },
     shot = {
@@ -29,9 +35,10 @@ local PARTS = {
         muzzle = NONE, draw = NONE,
     },
     sound = {
-        fire = "", far = "", empty = "", reload = "", equip = "", hit = "", impact = "bullet", cues = {}, after = {},
+        fire = "", far = "", blend = { 35, 60 }, tail = "", room = "", empty = "", reload = "", equip = "", hit = "",
+        impact = "bullet", glance = "", pass = "", shell = "", cues = {}, after = {},
     },
-    flash = { size = 1, smoke = 1, shells = 1, tracer = 1, model = "" },
+    flash = { size = 1, light = 1, smoke = 1, shells = 1, shell = "casing", shell_at = 0, tracer = 1, model = "" },
 }
 local BLAST = { radius = 4, damage = 90, edge = 0.2, push = 6, own = 0.5, power = -1 }
 local CHOICE = {
@@ -108,7 +115,21 @@ function M.make(name, raw, bad)
         bad(`{at}: rate has to be more than 0`)
         w.rate = 600
     end
+    for part, what in { spread = "places [x, y]", recoil = "kicks [right, up]" } do
+        for _, p in w[part].pattern do
+            if type(p) ~= "table" or #p ~= 2 or type(p[1]) ~= "number" or type(p[2]) ~= "number" then
+                bad(`{at}: [{part}] pattern needs {what}, two numbers each`)
+                w[part].pattern = {}
+                break
+            end
+        end
+    end
     if #w.recoil.pattern == 0 then w.recoil.pattern = { { 0, 0 } } end
+    local near = w.sound.blend
+    if #near ~= 2 or type(near[1]) ~= "number" or type(near[2]) ~= "number" or near[2] <= near[1] then
+        bad(`{at}: [sound] blend needs two growing distances in metres, for example [35, 60]`)
+        w.sound.blend = { 35, 60 }
+    end
     for i, f in w.falloff do
         if type(f) ~= "table" or #f ~= 2 or (i > 1 and f[1] <= w.falloff[i - 1][1]) then
             bad(`{at}: falloff needs pairs [metres, factor] with growing distance`)
