@@ -68,7 +68,7 @@ impl Ui {
         });
     }
     /// Dasselbe ohne Welt dahinter, für 2D: Nichts kann eine Anzeige verdecken
-    pub fn over(&self, cmd: &Cmd, pl: &Pipelines, v: &View, font: u32, on: &Image) {
+    pub fn over(&self, cmd: &Cmd, pl: &Pipelines, v: &View, font: u32, on: &Image, wide: bool) {
         if v.ui.is_empty() {
             return;
         }
@@ -82,7 +82,7 @@ impl Ui {
             depth: 0,
         };
         cmd.render(&[Attach { img: on, clear: None }], None, |c| {
-            c.bind(pl.get(self.pipe), &up);
+            c.bind(pl.get(if wide { self.wide } else { self.pipe }), &up);
             c.draw(v.ui.len() as u32 * 6, 1);
         });
     }

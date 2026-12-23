@@ -86,6 +86,26 @@ fn octahedron(x: u16, y: u16) -> Vec3 {
 }
 
 impl Seen {
+    /// Eine 2D-Szene: `size` Meter um das Ziel der Kamera, von vorn gesehen
+    pub fn flat([w, h]: [u32; 2], size: [f32; 2], cam: &crate::Camera, thing: Vec<u32>, depth: Vec<f32>) -> Self {
+        let n = thing.len();
+        let eye = cam.target.with_z(9.0);
+        let half = Vec2::from(size) * 0.5;
+        let to = glam::Mat4::orthographic_rh(-half.x, half.x, half.y, -half.y, 0.0, 100.0)
+            * glam::Mat4::look_to_rh(eye, Vec3::NEG_Z, Vec3::Y);
+        Self {
+            w,
+            h,
+            thing,
+            depth,
+            normal: vec![Vec3::Z; n],
+            albedo: vec![[0.5; 3]; n],
+            sun: vec![0.0; n],
+            cam: eye,
+            inv: to.inverse(),
+            to,
+        }
+    }
     /// Richtung, in die ein Bildpunkt blickt
     pub fn ray(&self, x: u32, y: u32) -> Vec3 {
         let u = Vec2::new((x as f32 + 0.5) / self.w as f32, (y as f32 + 0.5) / self.h as f32) * 2.0 - 1.0;

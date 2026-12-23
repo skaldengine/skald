@@ -22,7 +22,8 @@ hero:on("dash", function() cam:shake(0.12) end)
 
 on("touch", function(e)
     if not e.who.alive or not table.find(e.who.tags, "ember") then return end
-    fx:burst({ kind = "funke", pos = e.who.pos, count = 26, spread = 4, size = 0.05, life = 0.5, gravity = 3, color = { 4, 2, 0.6, 1 } })
+    fx:burst({ kind = "funke", pos = e.who.pos, count = 26, spread = 4, size = 0.05, life = 0.5,
+        gravity = 3, color = { 4, 2, 0.6, 1 } })
     store.embers = (store.embers or 0) + 1
     e.who:remove()
 end)

@@ -1,5 +1,5 @@
 //! Bilder für 2D, jedes nur einmal gelesen. Alle Szenen eines Spiels teilen sie sich.
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use skald_render::Art;
 use skald_scene::flat2d::{Atlas, Paper, Sheet, tiles::TileSet};
 use skald_ui::Folder;
@@ -54,6 +54,12 @@ impl Shelf {
     pub fn has(&self, name: &str) -> bool {
         ["toml", "png"].iter().any(|x| self.folder.has(&format!("sprites/{name}.{x}")))
     }
+    /// Gibt es den eigenen Shader, den ein Bild nennt?
+    pub fn check_effect(&self, name: &str) -> Result<()> {
+        let file = format!("shaders/{name}.slang");
+        ensure!(name.is_empty() || self.folder.has(&file), "sprite.effect: {file} is missing in the folder of the game");
+        Ok(())
+    }
     /// Datei aus dem Ordner des Spiels. Text kommt so, wie er im Editor steht
     pub(super) fn read(&self, n: &str) -> Result<Vec<u8>> {
         if n.ends_with(".toml") {
@@ -98,12 +104,6 @@ impl Shelf {
         all.retain(|_, d| is_fresh(&d.files));
         sets.retain(|_, d| is_fresh(&d.files));
         old
-    }
-    /// Dateien, die der Dev-Modus beobachten soll
-    pub fn files(&self) -> Vec<PathBuf> {
-        let (all, sets) = (self.all.lock().unwrap(), self.sets.lock().unwrap());
-        let files = all.values().map(|d| &d.files).chain(sets.values().map(|d| &d.files));
-        files.flatten().map(|f| f.0.clone()).collect()
     }
 }
 fn age(p: &PathBuf) -> Option<SystemTime> {

@@ -79,7 +79,8 @@ impl Plane {
             }
             let m = &self.stage.maps[i].map;
             let all = solids(m);
-            (self.stage.edges.extend(edges(m)), self.stage.mass.extend(triangles(m)));
+            let dark = m.shades(24);
+            (self.stage.edges.extend(edges(&dark)), self.stage.mass.extend(triangles(&dark)));
             all.into_iter().for_each(|s| self.stage.solids.add(s));
         }
         self.space.set_ground(self.stage.solids.still());

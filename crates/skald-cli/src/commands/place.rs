@@ -10,6 +10,7 @@ use crate::{
     see::{
         clear::clear,
         draw,
+        flat,
         hero::hero,
         name::{find, label},
         put::{Facing, On, Side, Spot, Wish, spots, write},
@@ -30,7 +31,7 @@ pub const PLACE: Command = Command::new(
     "Put a thing somewhere by relations instead of coordinates: on, against, beside, facing, reachable from. \
      Answers with several places that are level, free and visible. --apply 1 writes the first into the scene file.",
     &[
-        must("what", Text, "A model, or the name of an entity of the scene to move it"),
+        must("what", Text, "A model (in 2D a prefab or a picture), or the name of an entity of the scene to move it"),
         may("on", Text, "What it stands on: ground (default) or an entity"),
         may("against", Text, "Its back touches this wall, rock or building"),
         may("beside", Text, "Next to this entity, also with a side as seen by it: altar:left, right, front, back"),
@@ -50,6 +51,9 @@ pub const PLACE: Command = Command::new(
 .with_view();
 
 fn place(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
+    if s.e.game.world.borrow().is_flat() {
+        return flat::place::place(&s.e.game.world.borrow(), &s.e.a.game, a);
+    }
     let what = a.need_text("what")?;
     let eye = view(&s.e, a)?.unwrap_or(d.eye);
     let count = a.num("count").unwrap_or(3.0).clamp(1.0, 12.0) as usize;

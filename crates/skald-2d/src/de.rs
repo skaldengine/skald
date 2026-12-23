@@ -2,7 +2,7 @@
 //! in 3D, deshalb benutzen die gemeinsamen Beschreibungen in `skald-scene` dieselben Funktionen.
 use glam::Vec3;
 use serde::{
-    Deserializer,
+    Deserialize, Deserializer,
     de::{Error, SeqAccess, Visitor},
 };
 use std::fmt;
@@ -56,10 +56,23 @@ pub fn turn<'de, D: Deserializer<'de>>(d: D) -> Result<[f32; 3], D::Error> {
     d.deserialize_any(Few { least: 3, single: Some(2) })
 }
 
+/// Eine Farbe aus drei Zahlen oder vier. Ohne die vierte wirkt sie ganz
+pub fn color<'de, D: Deserializer<'de>>(d: D) -> Result<[f32; 4], D::Error> {
+    #[derive(serde::Deserialize)]
+    #[serde(untagged)]
+    enum C {
+        Four([f32; 4]),
+        Three([f32; 3]),
+    }
+    Ok(match C::deserialize(d).map_err(|_| D::Error::custom("a colour is [red, green, blue] or four numbers"))? {
+        C::Four(c) => c,
+        C::Three([r, g, b]) => [r, g, b, 1.0],
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde::Deserialize;
     #[derive(Deserialize, Debug)]
     struct T {
         #[serde(default, deserialize_with = "point")]

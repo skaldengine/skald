@@ -87,7 +87,8 @@ struct V {
 };
 [shader("vertex")]
 V lamp_vs(uint vi: SV_VertexID, uint id: SV_InstanceID) {
-    static const float2 Q[6] = { float2(-1, -1), float2(1, -1), float2(1, 1), float2(-1, -1), float2(1, 1), float2(-1, 1) };
+    static const float2 Q[6] = { float2(-1, -1), float2(1, -1), float2(1, 1),
+                                 float2(-1, -1), float2(1, 1), float2(-1, 1) };
     Glim g = pc.glims[id];
     V o;
     o.at = g.flags & G_SUN ? Q[vi] * pc.f->half_size : g.pos.xy + Q[vi] * g.range;

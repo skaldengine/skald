@@ -2,11 +2,14 @@
 //! Ein reines 2D-Spiel übersetzt so keinen einzigen Shader für 3D und braucht auch keine Karte, die ihn ausführen kann.
 use crate::{
     Overlay, Renderer, View,
-    frame::{Passes, flat::Flat},
+    frame::{
+        Passes,
+        flat::{Flat, Set},
+    },
     show,
 };
-use anyhow::{Context, Result};
-use skald_gpu::{Image, Swapchain};
+use anyhow::{Context, Result, ensure};
+use skald_gpu::{Extra, Image, Swapchain};
 use std::ops::{Deref, DerefMut};
 
 /// Schritte für 3D. Vor [`Renderer::ready_3d`] gibt es sie nicht
@@ -30,6 +33,12 @@ impl Renderer {
     /// Alles für 3D-Szenen bereit machen. Beim ersten Mal dauert es, danach kostet es nichts
     pub fn ready_3d(&mut self) -> Result<()> {
         if self.passes.0.is_none() {
+            ensure!(
+                self.gpu.extras.has(Extra::World),
+                "This scene is 3D, and {} cannot draw it: that needs mesh shaders and ray queries (RTX 20, RX 6000, \
+                 Arc A or newer). 2D scenes run. `skald doctor` lists what is missing.",
+                self.gpu.limits.name
+            );
             let p = Passes::new(&self.gpu, &mut self.pipelines)?;
             self.pipelines.refresh()?;
             self.upscalers = p.upscale.list(&self.gpu);
@@ -46,10 +55,15 @@ impl Renderer {
         }
         Ok(())
     }
-    /// Eigene Shader des Spiels für Bilder in 2D, alle auf einmal, damit im Spiel nichts stockt
-    pub fn effects(&mut self, folder: std::path::PathBuf, names: &[String]) -> Result<()> {
-        self.pipelines.own = Some(folder);
-        self.flat.as_mut().map_or(Ok(()), |f| f.paint.effects(&mut self.pipelines, names))
+    /// Die Seite für eine flache oder eine räumliche Szene, samt den Shadern aus dem Ordner des Spiels. Alle auf einmal,
+    /// damit im Spiel nichts stockt
+    pub fn ready_for(&mut self, game: &std::path::Path, own: &[String], flat: bool) -> Result<()> {
+        if !flat {
+            return self.ready_3d();
+        }
+        self.ready_2d()?;
+        self.pipelines.own = Some(game.join("shaders"));
+        self.flat.as_mut().map_or(Ok(()), |f| f.paint.effects(&mut self.pipelines, own))
     }
     /// Gibt es die Schritte für 3D schon?
     pub fn is_3d(&self) -> bool {
@@ -69,10 +83,11 @@ impl Renderer {
             self.gpu.wait_idle();
             t.free(&self.gpu);
         }
-        self.hdr = None;
+        self.hdr = swap.and_then(|s| s.hdr);
         let (Some(w), Some(f)) = (&v.flat, &mut self.flat) else { return Ok(false) };
         let mut cmd = self.gpu.begin()?;
-        f.record(&mut cmd, &mut self.pipelines, v, w, out, self.font, self.n)?;
+        let set = Set { font: self.font, n: self.n, look: &self.look, hdr: self.hdr };
+        f.record(&mut cmd, &mut self.pipelines, v, w, out, &set)?;
         let ldr = f.picture().context("there are no render targets")?;
         if let Some(t) = &mut top {
             t.draw(&mut cmd, ldr)?;

@@ -84,11 +84,13 @@ pub struct Engine {
     pub gentle: bool,
     /// Spielstand, dessen Bild gerade entsteht
     snapping: Option<String>,
+    /// Ansicht und Bilder der 2D-Szene, die zuletzt gezeichnet wurde
+    pub flat: Option<(skald_render::Camera, Box<skald_render::FlatView>)>,
 }
 impl Engine {
     /// Nur die Seite des Renderers starten, die diese Szene braucht. Die andere folgt, wenn das Spiel zu ihr wechselt
     fn ready(r: &mut Renderer, a: &Assets, scene: &str) -> Result<()> {
-        if SceneDesc::head(a, scene)?.is_flat() { r.ready_2d() } else { r.ready_3d() }
+        r.ready_for(&a.game, &a.list("shaders", "slang"), SceneDesc::head(a, scene)?.is_flat())
     }
     /// Shader, Texturen und Modelle laden. Läuft auf einem eigenen Thread, während das Fenster den Ladebalken zeigt.
     pub fn load(
@@ -188,6 +190,7 @@ impl Engine {
             applied: Applied::default(),
             gentle: false,
             snapping: None,
+            flat: None,
             moving: Default::default(),
         }
     }

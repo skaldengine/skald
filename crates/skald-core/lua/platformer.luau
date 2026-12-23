@@ -39,6 +39,12 @@ platformer.defaults = {
     dash_end = 0.45, -- Anteil des Tempos danach
     dash_wait = 0.12,
     dash_ways = 8, -- 2: nur waagerecht
+    -- In einem [[pool]], swim = false: Er läuft am Grund weiter
+    swim = true,
+    swim_speed = 5,
+    swim_accel = 22,
+    stroke = 7.5, -- m/s nach oben mit der Sprungtaste
+    sink = 2.2, -- m/s, die er von selbst sinkt
     -- Aussehen
     squash = 1, -- wie stark er sich beim Springen und Landen verformt, 0 = gar nicht
     hard = 9, -- m/s, ab denen das Landen `land` abspielt
@@ -53,10 +59,12 @@ platformer.clips = {
     land = { "land" },
     slide = { "wall", "fall", "jump", "idle" },
     dash = { "dash", "jump", "run", "idle" },
+    swim = { "swim", "fall", "jump", "idle" },
 }
 
 local Hero = {}
 Hero.__index = Hero
+require("skald/platformer/leap")(Hero)
 
 local function check(set, all, what)
     for k in set do
@@ -79,11 +87,14 @@ function platformer.new(who, set)
     for k, v in set do
         all[k] = v
     end
-    local free = { coyote = 0, buffer = 0, lock = 0, grip = 0, drop = 0, dash = 0, wall_time = 0, dash_wait = 0, landing = 0 }
+    local free = {}
+    for _, n in { "coyote", "buffer", "lock", "grip", "drop", "dash", "wall_time", "dash_wait", "landing" } do
+        free[n] = 0
+    end
     return setmetatable({
         who = who,
         set = all,
-        state = "fall", -- idle, run, rise, fall, slide, dash
+        state = "fall", -- idle, run, rise, fall, slide, dash, swim
         face = if who.flip then -1 else 1,
         t = free,
         left = 0, -- Sprünge in der Luft, die noch gehen
@@ -154,6 +165,10 @@ function Hero:step(dt, want)
         self:dash(x, want.y or 0)
         return self:show(dt, x)
     end
+    if set.swim and who.water > 0.55 and not (ground and x ~= 0 and who.water < 0.8) then
+        self:swimming(want, x, vx, vy, dt)
+        return self:show(dt, x)
+    end
     -- Waagerecht
     if t.lock == 0 then
         local rate = if x == 0
@@ -179,108 +194,6 @@ function Hero:step(dt, want)
     self:show(dt, x)
 end
 
--- Rutschen, solange er gegen die Wand drückt
-function Hero:walls(x, vx, vy, ground, dt)
-    local set, t = self.set, self.t
-    local wall = self.who.wall
-    local was = self.side
-    if not set.wall or ground or vy > 0.5 then
-        self.side = 0
-        if wall ~= 0 and set.wall and not ground then t.wall_time, self.last = set.wall_coyote, wall end
-        return vx, vy
-    end
-    if wall ~= 0 and x * wall > 0 then
-        self.side, t.grip = wall, set.grip
-    elseif self.side ~= 0 and t.grip == 0 then
-        self.side = 0
-    end
-    if self.side == 0 then return vx, vy end
-    -- Nur wo wirklich noch eine Wand ist
-    local size = self.who.size
-    local mid = self.who.pos + v2(0, size.y * 0.5)
-    if not world:ray(mid, v2(self.side, 0), size.x * 0.5 + 0.12, self.who) then
-        self.side = 0
-        return vx, vy
-    end
-    if was == 0 then self:tell("slide", self.side) end
-    self.face = self.side
-    t.wall_time, self.last = set.wall_coyote, self.side
-    return self.side * 0.5, math.max(vy, -set.slide)
-end
-
-function Hero:jumping(want, vx, vy)
-    local set, t = self.set, self.t
-    if self.held and vy > 0 and not want.hold then
-        vy, self.held = vy * set.low, false
-    end
-    if t.buffer == 0 then return vx, vy end
-    local how
-    if t.coyote > 0 then
-        vy, how = self:jump_speed(set.height), "jump"
-    elseif t.wall_time > 0 and set.wall then
-        vx, vy, how = -self.last * set.kick, self:jump_speed(set.kick_height), "wall_jump"
-        t.lock, self.face, self.side = set.kick_lock, -self.last, 0
-    elseif self.left > 0 then
-        vy, how = self:jump_speed(set.air_height), "air_jump"
-        self.left -= 1
-    else
-        return vx, vy
-    end
-    t.buffer, t.coyote, t.wall_time = 0, 0, 0
-    self.held = true
-    self.who.on_ground = false
-    -- Wer die Taste schon wieder losgelassen hat, springt niedrig
-    if not want.hold then
-        vy, self.held = vy * math.sqrt(set.low), false
-    end
-    self:squash(0.72, 1.28)
-    self:tell(how, vy)
-    return vx, vy
-end
-
--- Schwere je nach Lage: oben kurz schweben, danach zügig hinunter
-function Hero:weight(want, vy, ground)
-    local set = self.set
-    local k = 1
-    if self.side ~= 0 then
-        k = 0.4
-    elseif not ground and math.abs(vy) < set.hang_speed and want.hold then
-        k = set.hang
-    elseif vy < 0 then
-        k = if (want.y or 0) < -0.6 then set.fast_fall else set.fall
-    end
-    self.who.gravity = k
-end
-
-function Hero:dash(x, y)
-    local set = self.set
-    local way = v2(if x == 0 then 0 else math.sign(x), if set.dash_ways > 2 and math.abs(y) > 0.4 then math.sign(y) else 0)
-    if vector.magnitude(way) == 0 then way = v2(self.face, 0) end
-    if way.x ~= 0 then self.face = way.x end
-    self.way = vector.normalize(way)
-    self.dashes -= 1
-    self.state, self.t.dash = "dash", set.dash_time
-    self.who.gravity, self.who.vel = 0, self.way * set.dash_speed
-    self.who.on_ground = false
-    self:squash(1.3, 0.75)
-    self:tell("dash", self.way)
-end
-function Hero:dashing(vx, vy, want)
-    local set, t = self.set, self.t
-    -- Aus dem Stoß springen nimmt das Tempo mit
-    if t.buffer > 0 and t.coyote > 0 then
-        self.who.gravity, self.state = 1, "rise"
-        local nx, ny = self:jumping(want, vx, vy)
-        self.who.vel, t.dash_wait = v2(nx, ny), set.dash_wait
-        return
-    end
-    if t.dash > 0 then
-        self.who.vel = self.way * set.dash_speed
-        return
-    end
-    self.who.vel = self.way * set.dash_speed * set.dash_end
-    self.who.gravity, self.state, t.dash_wait = 1, "fall", set.dash_wait
-end
 function Hero:land(speed)
     local k = clamp(speed / 14, 0, 1)
     self:squash(1 + 0.32 * k, 1 - 0.3 * k)

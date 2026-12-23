@@ -1,4 +1,5 @@
 """Pixelheld: ein kleiner Wanderer mit Kapuze und langem Schal. Jede Haltung entsteht aus wenigen Zahlen."""
+
 import numpy as np
 
 from core import grid, image, normals, pick, ramp, rgb, rim, sheet
@@ -51,8 +52,14 @@ def pose(bob=0.0, lean=0.0, legs=((0, 0), (0, 0)), wind=0.0, phase=0.0, squash=0
         line(out, foot, (foot[0] + 1.0, foot[1]), 0.9, c)
     # Umhang: von den Schultern zum weiten Saum
     side = 4.7 + squash * 0.4
-    body = [(hx - 3.0, neck), (hx + 3.0, neck), (mx + side - hem * 0.3, low + 0.6), (mx + 1.5, low + 1.4),
-            (mx - 1.5, low + 0.5), (mx - side - hem, low + 1.2 - abs(hem) * 0.5)]
+    body = [
+        (hx - 3.0, neck),
+        (hx + 3.0, neck),
+        (mx + side - hem * 0.3, low + 0.6),
+        (mx + 1.5, low + 1.4),
+        (mx - 1.5, low + 0.5),
+        (mx - side - hem, low + 1.2 - abs(hem) * 0.5),
+    ]
     on = inside(body, x, y)
     t = (x - (mx + (hx - mx) * (low - y) / tall)) / side
     fold = np.sin((x - mx) * 1.5 + phase * 6.28 * 0.5) * 0.12 * np.clip((y - neck) / 6, 0, 1)
@@ -99,7 +106,9 @@ def run(n=8):
         legs = []
         for q in (p, p + np.pi):
             legs.append((np.cos(q) * 4.6, max(0, np.sin(q)) * 3.6))
-        out.append(pose(bob=-abs(np.sin(p + 0.4)) * 1.5 + 0.4, lean=2.2, legs=legs, wind=0.85, phase=i / n * 2, hem=1.6))
+        out.append(
+            pose(bob=-abs(np.sin(p + 0.4)) * 1.5 + 0.4, lean=2.2, legs=legs, wind=0.85, phase=i / n * 2, hem=1.6)
+        )
     return out
 
 
@@ -115,12 +124,26 @@ def all_poses():
     put("idle", [pose(bob=b, phase=i / 6, wind=0.12) for i, b in enumerate((0, 0, 0.6, 1, 1, 0.6))], speed=7)
     put("run", run(), speed=17)
     put("jump", [pose(lean=1, legs=((-1.5, 1), (1.5, 3)), wind=0.15, phase=0.3, tuck=1.5, hem=0.8, squash=-1.5)])
-    put("fall", [pose(lean=0.6, legs=((-1, 1), (2, 0)), wind=-0.55, phase=i / 2, hem=2, squash=-0.6) for i in (0, 1)],
-        speed=8)
-    put("land", [pose(squash=3.4, bob=0.5, legs=((-2, 0), (2, 0)), hem=1.4, phase=0.2),
-                 pose(squash=1.6, legs=((-1, 0), (1, 0)), hem=0.6, phase=0.35)], speed=16, once=True, next="idle")
-    put("dash", [pose(lean=4.2, legs=((-6, 3), (-3.5, 2)), wind=1.0, phase=i / 2, squash=1.8, hem=4) for i in (0, 1)],
-        speed=16)
+    put(
+        "fall",
+        [pose(lean=0.6, legs=((-1, 1), (2, 0)), wind=-0.55, phase=i / 2, hem=2, squash=-0.6) for i in (0, 1)],
+        speed=8,
+    )
+    put(
+        "land",
+        [
+            pose(squash=3.4, bob=0.5, legs=((-2, 0), (2, 0)), hem=1.4, phase=0.2),
+            pose(squash=1.6, legs=((-1, 0), (1, 0)), hem=0.6, phase=0.35),
+        ],
+        speed=16,
+        once=True,
+        next="idle",
+    )
+    put(
+        "dash",
+        [pose(lean=4.2, legs=((-6, 3), (-3.5, 2)), wind=1.0, phase=i / 2, squash=1.8, hem=4) for i in (0, 1)],
+        speed=16,
+    )
     put("wall", [pose(lean=1.4, legs=((2.4, 1), (1.4, 5)), wind=-0.35, phase=i / 2, look=-3) for i in (0, 1)], speed=5)
     put("hurt", [pose(lean=-2.4, legs=((2, 1), (3, 2)), wind=0.4, phase=0.6, hem=-1.5)])
     return f, clips

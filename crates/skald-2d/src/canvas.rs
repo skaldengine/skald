@@ -161,6 +161,7 @@ pub struct LayerDesc {
     pub haze: f32,
     /// Unschärfe in Metern
     pub blur: f32,
+    #[serde(deserialize_with = "crate::de::color")]
     pub tint: [f32; 4],
     pub visible: bool,
 }

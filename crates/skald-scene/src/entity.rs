@@ -59,6 +59,7 @@ pub struct EntityDesc {
     /// Automatische Schneeauflage, -1 = Wert der Szene
     pub snow: f32,
     pub glow: f32,
+    #[serde(deserialize_with = "skald_2d::de::color")]
     pub tint: [f32; 4],
     /// Dreck, 0 = sauber, 1 = verkrustet, und seine Farbe
     pub dirt: f32,

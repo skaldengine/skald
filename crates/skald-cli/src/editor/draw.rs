@@ -1,6 +1,6 @@
 //! Ein Bild des Editors: das Spiel mit der Oberfläche darüber, oder nur die Oberfläche.
 use super::desk::Desk;
-use crate::engine::Eye;
+use crate::{engine::Eye, see::flat::owner};
 use anyhow::Result;
 use skald_core::input::Input;
 use skald_editor::paint::{Canvas, Drawing, Top};
@@ -37,7 +37,9 @@ impl Desk {
         let s = self.game.as_mut().unwrap();
         s.e.size = ed.look.size;
         let playing = ed.play.on();
-        let edit = if playing { None } else { Some(ed.edit_view()) };
+        let mut edit = if playing { None } else { Some(ed.edit_view()) };
+        // In 2D weiß die Grafikkarte nicht, wem ein Punkt gehört. Die Antwort kommt vom Prozessor, siehe unten
+        let ask = edit.as_mut().filter(|_| ed.look.flat).and_then(|e| e.pick.take());
         let clear_air = ed.look.side.is_some() && !playing;
         let preview = self.studio.picture();
         let mut top = Top { painter: &self.painter, canvas, drawing: d, preview, edit, clear_air };
@@ -59,7 +61,8 @@ impl Desk {
             let eye = Eye { pos: Some(c.pos), target, fov: Some(c.fov), debug: ed.look.debug };
             s.e.draw_with(swap, &eye, Some(&mut top))?
         };
-        if let Some(p) = s.e.r.picked() {
+        let flat = ask.and_then(|p| Some((p, s.e.flat.as_ref()?)));
+        if let Some(p) = flat.map(|(p, (cam, v))| owner::pick(v, cam, p, s.e.size)).or_else(|| s.e.r.picked()) {
             ed.picked(p, &s.e.game.world.borrow());
         }
         ed.stats.cpu_ms = t.elapsed().as_secs_f32() * 1000.0;

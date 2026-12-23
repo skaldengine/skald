@@ -4,11 +4,13 @@ mod bodies;
 mod cam;
 mod chain;
 mod light;
+mod paint;
 mod shelf;
 mod sprite;
 mod stage;
 mod tiles;
 mod view;
+mod water;
 
 pub use bodies::{Body2, angle};
 pub use cam::Eye2;
@@ -18,7 +20,7 @@ pub use stage::{Placed, Stage};
 
 use crate::{assets::Assets, scene::EntityDesc, world::World};
 use anyhow::{Context, Result, ensure};
-use skald_scene::{FlatDesc, flat2d::{Space, SpriteDesc}};
+use skald_scene::{FlatDesc, flat2d::{Pool, Space, SpriteDesc}};
 use std::sync::Arc;
 
 /// Was eine 2D-Szene außer ihren Dingen hat
@@ -31,6 +33,7 @@ pub struct Plane {
     pub stage: Stage,
     /// Lose Körper und Gelenke
     pub space: Space,
+    pub pools: Vec<Pool>,
 }
 impl Plane {
     pub fn new(a: &Assets, d: &FlatDesc) -> Self {
@@ -40,6 +43,7 @@ impl Plane {
             shelf: a.shelf.clone(),
             stage: Stage::default(),
             space: Space::new(d.canvas.gravity),
+            pools: d.pools.iter().map(Pool::new).collect(),
         }
     }
 }
@@ -70,6 +74,7 @@ impl World {
     fn picture(&self, s: &SpriteDesc) -> Result<Box<Sprite>> {
         let p = self.flat.as_ref().context("sprite only works in a 2D scene, one with a [canvas]")?;
         s.check()?;
+        p.shelf.check_effect(&s.effect)?;
         Ok(Box::new(Sprite::new(s, p.shelf.get(&s.image)?, p.desc.layer(&s.layer)?)?))
     }
     fn hang(&mut self, id: u32, sprite: Option<Box<Sprite>>) {

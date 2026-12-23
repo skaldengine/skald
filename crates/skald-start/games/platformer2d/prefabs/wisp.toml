@@ -1,0 +1,11 @@
+# A light to collect. It follows whoever took it, see scripts/start.luau
+[[entity]]
+tags = ["wisp"]
+sprite = { image = "wisp", order = 8, glow = 1.5 }
+body = { kind = "trigger", size = [1.0, 1.0], offset = [0, 0] }
+[entity.light]
+pos = [0, 0, 0.7]
+color = [0.45, 1.0, 0.75]
+power = 1.0
+range = 4.5
+shadow = false

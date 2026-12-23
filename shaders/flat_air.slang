@@ -92,10 +92,13 @@ float4 fs(V v): SV_Target {
     bool shines = a->kind == 4;
     if (a->kind == 0) o = fog(p / s, t / s) * a->amount;
     else if (a->kind == 1) o = rain(p, t);
-    else if (a->kind == 2) o = max(max(dots(p, t, .8 * s, .045 * s, 1.1, .16, 0), dots(p, t, .55 * s, .03 * s, .8, .18, 1) * .8),
+    else if (a->kind == 2) o = max(max(dots(p, t, .8 * s, .045 * s, 1.1, .16, 0),
+                                 dots(p, t, .55 * s, .03 * s, .8, .18, 1) * .8),
                                    dots(p, t, 1.4 * s, .07 * s, 1.6, .12, 2));
-    else if (a->kind == 3) o = max(dots(p, t, .9 * s, .022 * s, .02, .2, 0), dots(p, t, .6 * s, .015 * s, -.03, .2, 1) * .7);
-    else if (a->kind == 4) o = dots(p, t, 2.1 * s, .05 * s, -.12, .22, 0) * (.5 + .5 * sin(t * 1.7 + floor(p.x / 2) * 2))
+    else if (a->kind == 3) o = max(dots(p, t, .9 * s, .022 * s, .02, .2, 0),
+                                 dots(p, t, .6 * s, .015 * s, -.03, .2, 1) * .7);
+    else if (a->kind == 4) o = dots(p, t, 2.1 * s, .05 * s, -.12, .22, 0)
+                               * (.5 + .5 * sin(t * 1.7 + floor(p.x / 2) * 2))
         + dots(p, t, 1.5 * s, .03 * s, -.08, .22, 1) * .6;
     else o = max(leaf(p, t, 0), leaf(p, t, 1));
     if (a->high > a->low) {

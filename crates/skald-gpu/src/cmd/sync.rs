@@ -1,6 +1,6 @@
 //! Reihenfolge auf der Karte: Bild-Übergänge und Barrieren.
 use super::Cmd;
-use crate::{Image, Use, device::shaders};
+use crate::{Image, Use, device::{building, shaders}};
 use ash::vk;
 use std::sync::atomic::Ordering;
 
@@ -78,10 +78,11 @@ impl Cmd {
     /// Buffer-Barriere: alles bisher Geschriebene wird für alle folgenden Schritte sichtbar.
     pub fn barrier(&self) -> &Self {
         use vk::{AccessFlags2 as A, PipelineStageFlags2 as S};
-        let st = shaders() | S::ALL_TRANSFER | S::ACCELERATION_STRUCTURE_BUILD_KHR;
+        let (build, reads, writes) = building();
+        let st = shaders() | S::ALL_TRANSFER | build;
         let b = [vk::MemoryBarrier2::default()
             .src_stage_mask(st & self.can())
-            .src_access_mask(A::SHADER_STORAGE_WRITE | A::TRANSFER_WRITE | A::ACCELERATION_STRUCTURE_WRITE_KHR)
+            .src_access_mask(A::SHADER_STORAGE_WRITE | A::TRANSFER_WRITE | writes)
             .dst_stage_mask((st | S::DRAW_INDIRECT | S::INDEX_INPUT) & self.can())
             .dst_access_mask(
                 A::SHADER_READ
@@ -90,8 +91,8 @@ impl Cmd {
                     | A::TRANSFER_WRITE
                     | A::INDIRECT_COMMAND_READ
                     | if self.on_side { A::NONE } else { A::INDEX_READ }
-                    | A::ACCELERATION_STRUCTURE_READ_KHR
-                    | A::ACCELERATION_STRUCTURE_WRITE_KHR,
+                    | reads
+                    | writes,
             )];
         unsafe { self.gpu.dev.cmd_pipeline_barrier2(self.raw, &vk::DependencyInfo::default().memory_barriers(&b)) };
         self

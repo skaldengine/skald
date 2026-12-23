@@ -53,6 +53,7 @@ impl UserData for CanvasU {
             })
         });
         // Wem die Kamera folgt: Ding, Name oder nil
+        f.add_field_method_get("gravity", |lua, _| attempt(lua, |w| Ok(plane(w)?.desc.canvas.gravity)));
         f.add_field_method_set("follow", |lua, _, v: Value| {
             let (id, name) = match &v {
                 Value::Nil => (None, None),
@@ -113,6 +114,30 @@ impl UserData for CanvasU {
             })
         });
         super::flat_map::methods(m);
+        // Luft ändern: Nummer wie in der Szene ab 1
+        m.add_method("air", |lua, _, (n, v): (usize, Value)| {
+            let old = attempt(lua, |w| match plane(w)?.desc.airs.get(n.wrapping_sub(1)) {
+                Some(a) => Ok(a.clone()),
+                None => bad(format!("canvas:air: this scene has no [[air]] no. {n}")),
+            })?;
+            let new = change(lua, &old, v, "canvas:air")?;
+            new.check().map_err(err)?;
+            attempt(lua, |w| {
+                plane(w)?.desc.airs[n - 1] = new;
+                Ok(())
+            })
+        });
+        // Wellen schlagen: Stelle, Breite, Tempo nach oben
+        m.add_method("splash", |lua, _, (at, wide, vel): (V3, f32, f32)| {
+            attempt(lua, |w| {
+                for p in &mut plane(w)?.pools {
+                    if p.top(at.0.x).is_some_and(|t| (t - at.0.y).abs() < wide + 1.0) {
+                        p.splash(at.0.x, wide, vel);
+                    }
+                }
+                Ok(())
+            })
+        });
         // Sichtbarer Ausschnitt: links, unten, rechts, oben
         m.add_method("view", |lua, _, ()| {
             attempt(lua, |w| {
@@ -169,6 +194,10 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     value(f, "flop", |s| s.desc.flop, |s, v| s.desc.flop = v);
     value(f, "alpha", |s| s.alpha, |s, v| s.alpha = v.clamp(0.0, 1.0));
     value(f, "order", |s| s.desc.order, |s, v| s.desc.order = v);
+    // Vier Zahlen für den eigenen Shader
+    value(f, "values", |s| s.desc.values, |s, v| s.desc.values = v);
+    // Anteil unter Wasser, 0 bis 1
+    field(f, "water", |e| Ok(body(e)?.wet), |_, _: f32| Ok(()));
     walker(f, "wall", |m| m.wall, |_, _| ());
     walker(f, "thin", |m| m.thin, |_, _| ());
     walker(f, "ceiling", |m| m.ceiling, |_, _| ());
@@ -196,6 +225,8 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
             None => Ok(()),
         })
     };
+    // Berühren sich die Körper?
+    m.add_method("meets", |lua, t, o: Ent| with(lua, |w| w.meet2(t.0, o.0)));
     m.add_method("has_clip", |lua, t, n: String| {
         with(lua, |w| w.get(t.0).and_then(|e| e.sprite.as_ref()).is_some_and(|s| s.drawn.sheet.clip(&n).is_some()))
     });

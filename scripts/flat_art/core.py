@@ -1,5 +1,6 @@
 """Werkzeug für Bilder aus Code: Rauschen, Farbleitern, Normalen, Speichern. Alles rechnet mit numpy-Feldern in der
 Reihenfolge [Zeile, Spalte], Zeile 0 ist oben."""
+
 from pathlib import Path
 
 import numpy as np
@@ -9,7 +10,7 @@ from PIL import Image
 def rgb(text):
     """'1b2a3c' nach 0 bis 1"""
     t = text.lstrip("#")
-    return np.array([int(t[i:i + 2], 16) / 255 for i in (0, 2, 4)])
+    return np.array([int(t[i : i + 2], 16) / 255 for i in (0, 2, 4)])
 
 
 def ramp(text):
@@ -54,7 +55,7 @@ def noise(x, y, period=0, seed=0):
 def fbm(x, y, octaves=4, period=0, seed=0):
     out, amp, total = 0, 1.0, 0
     for i in range(octaves):
-        out = out + noise(x * 2 ** i, y * 2 ** i, period * 2 ** i, seed + i * 17) * amp
+        out = out + noise(x * 2**i, y * 2**i, period * 2**i, seed + i * 17) * amp
         total += amp
         amp *= 0.5
     return out / total
@@ -126,6 +127,41 @@ def save(path, img):
     im.save(path, optimize=True)
 
 
+def save_normal(path, img):
+    """Normalen in 64 Stufen und ohne Deckkraft: nur ein Drittel so groß, zu sehen ist davon nichts"""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data = np.rint(np.clip(img[..., :3], 0, 1) * 63) * 255 / 63
+    Image.fromarray(np.rint(data).astype(np.uint8), "RGB").save(path, optimize=True)
+
+
+def save_color(path, img):
+    """Farbe, wo etwas zu sehen ist. Sonst überall dasselbe, das spart Platz"""
+    data = np.rint(np.clip(img, 0, 1) * 255).astype(np.uint8)
+    data[..., :3] = data[..., :3] // 3 * 3
+    data[data[..., 3] == 0] = 0
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(data, "RGBA").save(path, optimize=True)
+
+
+def save_glow(path, img):
+    data = np.rint(np.clip(img[..., :3], 0, 1) * 63) * 255 / 63
+    Image.fromarray(np.rint(data).astype(np.uint8), "RGB").quantize(96, dither=0).save(path, optimize=True)
+
+
+def save_ramp(path, colors, v, a, steps=42, clear=6):
+    """Bild aus einer Farbleiter mit Palette: ein Sechstel so groß wie mit vollen Farben"""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    t = np.repeat(np.linspace(0, 1, steps), clear)
+    q = np.tile(np.linspace(0, 1, clear), steps)
+    index = np.rint(np.clip(v, 0, 1) * (steps - 1)) * clear + np.rint(np.clip(a, 0, 1) * (clear - 1))
+    # Unsichtbares ist überall dasselbe
+    im = Image.fromarray(np.where(a < 0.5 / clear, 0, index).astype(np.uint8), "P")
+    im.putpalette((np.clip(blend(colors, t), 0, 1) * 255 + 0.5).astype(np.uint8).tobytes())
+    im.save(path, optimize=True, transparency=bytes((q * 255 + 0.5).astype(np.uint8)))
+
+
 def sheet(frames, columns=None):
     """Gleich große Bilder zu einem Bogen"""
     columns = columns or len(frames)
@@ -134,7 +170,7 @@ def sheet(frames, columns=None):
     out = np.zeros((rows * h, columns * w, 4))
     for i, f in enumerate(frames):
         y, x = i // columns * h, i % columns * w
-        out[y:y + h, x:x + w] = f
+        out[y : y + h, x : x + w] = f
     return out
 
 
@@ -164,7 +200,7 @@ def paste(base, part, x, y):
     H, W = base.shape[:2]
     x0, y0, x1, y1 = max(x, 0), max(y, 0), min(x + w, W), min(y + h, H)
     if x0 < x1 and y0 < y1:
-        base[y0:y1, x0:x1] = over(base[y0:y1, x0:x1], part[y0 - y:y1 - y, x0 - x:x1 - x])
+        base[y0:y1, x0:x1] = over(base[y0:y1, x0:x1], part[y0 - y : y1 - y, x0 - x : x1 - x])
     return base
 
 

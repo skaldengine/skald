@@ -1,5 +1,6 @@
 //! Überstrahlen und Entwickeln. Danach hat das Bild die Größe des Bildschirms.
 use super::Ctx;
+use crate::frame::post::{PostPush, look::LookGpu};
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Cmd, Image, Pipe, Pipelines};
 
@@ -24,15 +25,29 @@ pub struct Finish {
     down: Pipe,
     up: Pipe,
     last: Pipe,
+    /// Gamma, Sehschwächen und HDR, derselbe Schritt wie in 3D
+    display: Pipe,
 }
 impl Finish {
     pub fn new(pl: &mut Pipelines) -> Self {
         let file = "flat_post.slang";
-        Self { down: pl.compute(file, "down"), up: pl.compute(file, "up"), last: pl.compute(file, "finish") }
+        Self {
+            down: pl.compute(file, "down"),
+            up: pl.compute(file, "up"),
+            last: pl.compute(file, "finish"),
+            display: pl.compute("post_display.slang", "display"),
+        }
     }
     pub fn record(&self, cmd: &mut Cmd, x: &Ctx) {
         let (t, w) = (x.t, x.w);
-        let look = cmd.data(&[w.look]);
+        // Was die Szene vorsieht, mal dem Geschmack des Spielers
+        let (mut l, own) = (w.look, x.s.look);
+        l.exposure *= own.brightness.clamp(0.1, 4.0);
+        l.bloom *= own.bloom.max(0.0);
+        l.grain *= own.grain.max(0.0);
+        l.vignette *= own.vignette.max(0.0);
+        l.fringe *= own.aberration.max(0.0);
+        let look = cmd.data(&[l]);
         let push = |src: &Image, dst: &Image| FinishPush {
             f: x.f,
             look,
@@ -69,5 +84,16 @@ impl Finish {
             ..push(&t.scene, &t.ldr)
         };
         cmd.dispatch_px(x.pl.get(self.last), &q, t.ldr.w(), t.ldr.h());
+    }
+    /// Zuletzt, auch über den Anzeigen: was Augen und Bildschirm brauchen
+    pub fn display(&self, cmd: &mut Cmd, x: &Ctx) {
+        let (own, ldr) = (LookGpu::new(x.s.look, 0.0, x.s.hdr), &x.t.ldr);
+        if !own.last_step() {
+            return;
+        }
+        let look = cmd.data(&[own]);
+        cmd.storage(&[ldr]);
+        cmd.barrier();
+        cmd.dispatch_px(x.pl.get(self.display), &PostPush::display(ldr, look), ldr.w(), ldr.h());
     }
 }

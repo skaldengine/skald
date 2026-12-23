@@ -71,7 +71,8 @@ fn place(wish: Option<&Path>, notes: &Path) -> Result<PathBuf> {
 /// Rechner, Karten und Werkzeuge
 pub fn facts(root: &Path) -> Result<Value> {
     let all = cards()?;
-    let best = all.iter().filter(|c| c.lacks.is_empty()).max_by_key(|c| (c.kind == "discrete", c.vram));
+    let best = all.iter().filter(|c| c.lacks_2d.is_empty());
+    let best = best.max_by_key(|c| (c.lacks.is_empty(), c.kind == "discrete", c.vram));
     let layer = skald_gpu::has_validation(&root.join("tools/vksdk/Bin"));
     let warnings = ill::warnings(&all, best);
     Ok(json!({
@@ -91,6 +92,7 @@ fn card(c: &CardInfo) -> Value {
     json!({
         "name": c.name, "kind": c.kind, "vendor": format!("{:#06x}", c.vendor), "device": format!("{:#06x}", c.device),
         "driver": c.driver, "vulkan": c.vulkan, "memory_mb": c.vram >> 20, "missing": c.lacks,
+        "missing_for_2d": c.lacks_2d,
         "queues": c.queues.iter().map(|(n, t)| format!("{n} × {t}")).collect::<Vec<_>>(),
         "limits": limits, "extensions": c.extensions.len(),
     })

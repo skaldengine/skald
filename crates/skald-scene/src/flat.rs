@@ -1,36 +1,49 @@
 //! 2D-Szenen: `[canvas]` macht eine Szene flach, `[[layer]]` staffelt sie. Die Schlüssel selbst beschreibt `skald-2d`.
 use super::SceneDesc;
 use anyhow::{Context, Result, bail, ensure};
-use skald_2d::{CanvasDesc, JointDesc, LayerDesc, tiles::MapDesc};
+use skald_2d::{AirDesc, CanvasDesc, JointDesc, LayerDesc, PoolDesc, tiles::MapDesc};
 
 /// Was eine Szene zur 2D-Szene macht
-#[derive(Clone, Debug)]
+#[derive(Clone, Default, Debug)]
 pub struct FlatDesc {
     pub canvas: CanvasDesc,
     /// Hinten zuerst, `main` ist immer dabei
     pub layers: Vec<LayerDesc>,
     pub maps: Vec<MapDesc>,
     pub joints: Vec<JointDesc>,
+    /// Wasser und Luft
+    pub pools: Vec<PoolDesc>,
+    pub airs: Vec<AirDesc>,
 }
 impl FlatDesc {
-    pub(super) fn new(
-        canvas: Option<CanvasDesc>,
-        layers: Vec<LayerDesc>,
-        maps: Vec<MapDesc>,
-        joints: Vec<JointDesc>,
-    ) -> Result<Option<Box<Self>>> {
+    /// `all`: was die Datei außer `[canvas]` nennt
+    pub(super) fn new(canvas: Option<CanvasDesc>, all: Self) -> Result<Option<Box<Self>>> {
         let Some(canvas) = canvas else {
-            let few = layers.is_empty() && maps.is_empty() && joints.is_empty();
-            ensure!(few, "[[layer]], [[map]] and [[joint]] only work in a 2D scene, one with a [canvas]");
+            let lists = [
+                ("layer", all.layers.is_empty()),
+                ("map", all.maps.is_empty()),
+                ("joint", all.joints.is_empty()),
+                ("pool", all.pools.is_empty()),
+                ("air", all.airs.is_empty()),
+            ];
+            if let Some((key, _)) = lists.iter().find(|l| !l.1) {
+                bail!("[[{key}]] only works in a 2D scene, one with a [canvas]. See: skald docs 2d");
+            }
             return Ok(None);
         };
         canvas.check()?;
-        let s = Self { canvas, layers: LayerDesc::complete(layers)?, maps, joints };
+        let s = Self { canvas, layers: LayerDesc::complete(all.layers)?, ..all };
         for (i, m) in s.maps.iter().enumerate() {
             let at = || format!("[[map]] no. {} '{}'", i + 1, m.name);
             m.check().and_then(|_| s.layer(&m.layer).map(drop)).with_context(at)?;
         }
         s.joints.iter().try_for_each(|j| j.check())?;
+        for p in &s.pools {
+            p.check().and_then(|_| s.layer(&p.layer).map(drop)).context("[[pool]]")?;
+        }
+        for a in &s.airs {
+            a.check().and_then(|_| s.layer(&a.layer).map(drop)).context("[[air]]")?;
+        }
         Ok(Some(Box::new(s)))
     }
     /// Stelle einer Ebene, leer = `main`

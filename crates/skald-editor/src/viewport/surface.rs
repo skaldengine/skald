@@ -36,6 +36,10 @@ fn near(cx: &Cx, o: Vec3, d: Vec3, extra: f32, want: impl Fn(u32) -> bool) -> Ve
 }
 /// Erste Fläche auf dem Strahl: Dinge, Gelände, sonst die Ebene y = 0. `skip`: gehört selbst zur Auswahl
 pub fn ray(cx: &Cx, o: Vec3, d: Vec3, skip: &HashSet<u32>) -> Option<Hit> {
+    if cx.ed.look.flat {
+        let k = -o.z / d.z;
+        return (k > 0.0).then(|| Hit { pos: (o + d * k).with_z(0.0), normal: Vec3::Y, dist: k });
+    }
     let mut best: Option<Hit> = None;
     for (t, x, tris) in near(cx, o, d, 0.0, |id| !skip.contains(&id)) {
         if best.is_some_and(|b| b.dist < t) {

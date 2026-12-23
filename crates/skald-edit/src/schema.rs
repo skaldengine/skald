@@ -78,7 +78,7 @@ fn thing(k: ThingKind) -> Value {
         }
         ThingKind::Prefab => json!({
             "prefab": "", "pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0], "scale": 1.0, "ground": false,
-            "set": null, "without": [],
+            "set": null, "without": [], "columns": null,
         }),
         ThingKind::Scatter => plain(&ScatterDesc::default()),
         ThingKind::Light => plain(&LightDesc::default()),

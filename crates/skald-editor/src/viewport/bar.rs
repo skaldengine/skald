@@ -18,8 +18,11 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, r: Rect) {
     ui.scope_builder(build(Layout::right_to_left(Align::Center)), |ui| {
         ui.spacing_mut().item_spacing.x = 6.0;
         plate(ui, |ui| show(ui, cx));
-        plate(ui, |ui| shading(ui, cx));
-        plate(ui, |ui| camera(ui, cx));
+        // In 2D gibt es weder eine andere Seite noch Prüfbilder
+        if !cx.ed.look.flat {
+            plate(ui, |ui| shading(ui, cx));
+            plate(ui, |ui| camera(ui, cx));
+        }
     });
 }
 /// Dunkle, leicht durchsichtige Unterlage

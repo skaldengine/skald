@@ -215,7 +215,8 @@ impl Renderer {
     /// Letztes Bild als RGBA8 lesen.
     pub fn capture(&self) -> Result<(u32, u32, Vec<u8>)> {
         let picture = self.picture().context("no frame has been rendered yet")?;
-        if self.t.as_ref().is_some_and(|t| t.full.wide) { self.read_wide(picture) } else { self.read(picture) }
+        let flat = || self.flat.as_ref().is_some_and(|f| f.wide());
+        if self.t.as_ref().map_or_else(flat, |t| t.full.wide) { self.read_wide(picture) } else { self.read(picture) }
     }
     pub(crate) fn read(&self, img: &Image) -> Result<(u32, u32, Vec<u8>)> {
         let size = img.w() as u64 * img.h() as u64 * 4;

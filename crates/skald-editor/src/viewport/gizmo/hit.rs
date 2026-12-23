@@ -52,7 +52,7 @@ fn turning(p: &Proj, f: &Frame, m: Pos2, mid: Pos2) -> Option<Handle> {
         let pts = arc(p, f, i);
         pts.windows(2).map(|w| segment(m, w[0], w[1])).fold(f32::MAX, f32::min)
     };
-    let best = (0..3).map(|i| (i, ring(i))).min_by(|a, b| a.1.total_cmp(&b.1))?;
+    let best = f.turns().map(|i| (i, ring(i))).min_by(|a, b| a.1.total_cmp(&b.1))?;
     if best.1 < NEAR {
         return Some(Handle::Turn(best.0));
     }
@@ -105,7 +105,7 @@ mod tests {
         let cam = Cam::looking(Vec3::new(4.0, 3.0, 6.0), Vec3::ZERO, 50.0);
         let p = Proj::new(&cam, Rect::from_min_size(pos2(0.0, 0.0), vec2(1600.0, 900.0)));
         let can = Can { turn: true, scale: true };
-        (p, Frame { tool, at: Vec3::ZERO, axes: Quat::IDENTITY, can, size: p.metre(Vec3::ZERO) * 86.0 })
+        (p, Frame { tool, at: Vec3::ZERO, axes: Quat::IDENTITY, can, size: p.metre(Vec3::ZERO) * 86.0, flat: false })
     }
     #[test]
     fn every_handle_is_where_it_is_drawn() {

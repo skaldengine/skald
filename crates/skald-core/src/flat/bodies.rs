@@ -13,6 +13,8 @@ pub struct Body2 {
     /// Nur Läufer
     pub mover: Option<Mover>,
     pub on: bool,
+    /// Anteil unter Wasser
+    pub wet: f32,
     /// Wer gerade in diesem Auslöser steht
     inside: BTreeSet<u32>,
     /// Wo er zuletzt stand. Ist er woanders, hat ihn ein Skript versetzt
@@ -24,7 +26,7 @@ impl Body2 {
             let m = Mover::new(d.half(scale));
             Mover { corner: d.corner, step: d.step, top_down, ..m }
         });
-        Self { desc: d.clone(), mover, on: true, inside: BTreeSet::new(), last: (Vec2::MAX, 0.0) }
+        Self { desc: d.clone(), mover, on: true, wet: 0.0, inside: BTreeSet::new(), last: (Vec2::MAX, 0.0) }
     }
 }
 /// Drehung in der Bildebene
@@ -108,6 +110,7 @@ impl World {
         p.renew();
         let dt = self.dt.max(1e-5);
         self.lay_live(&mut p, dt);
+        self.step_pools(&mut p, dt);
         self.walk2(&mut p, dt);
         self.apart(&p);
         self.fall(&mut p, dt);
@@ -248,6 +251,13 @@ impl World {
             hit && tag.is_none_or(|t| e.tags.iter().any(|n| n == t))
         };
         self.entities.iter().filter(on).map(|e| e.id).collect()
+    }
+}
+impl World {
+    /// Berühren sich zwei Dinge? Nur mit eingeschalteten Körpern
+    pub fn meet2(&self, a: u32, b: u32) -> bool {
+        let on = |id| self.get(id).filter(|e| e.body2.as_ref().is_some_and(|b| b.on));
+        on(a).zip(on(b)).is_some_and(|(a, b)| overlap(a, b))
     }
 }
 /// Überdecken sich zwei Körper? Kreise genau, alles andere als aufrechter Kasten

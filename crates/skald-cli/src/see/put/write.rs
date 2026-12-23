@@ -55,6 +55,30 @@ pub fn add(game: &Path, w: &World, new: &New) -> Result<(String, String)> {
     let text = p.source(id).unwrap_or_default().trim().to_string();
     Ok((save(p)?, text))
 }
+/// In 2D: ein Bild oder ein Prefab
+pub fn add2(game: &Path, w: &World, what: &str, prefab: bool, name: &str, pos: Vec3) -> Result<(String, String)> {
+    ensure!(name.is_empty() || w.find(name).is_none(), "name: '{name}' is already used in this scene");
+    let mut p = open(game, &w.scene_name)?;
+    let (kind, key) = if prefab { (ThingKind::Prefab, "prefab") } else { (ThingKind::Entity, "sprite") };
+    let mut v = json!({"name": name, "pos": [n(pos.x), n(pos.y)]});
+    v[key] = what.into();
+    let id = p.add(&format!("scenes/{}.toml", w.scene_name), kind, v, None)?;
+    let text = p.source(id).unwrap_or_default().trim().to_string();
+    Ok((save(p)?, text))
+}
+/// Ein Ding in 2D umsetzen, auch eine Zeile. Steht es allein in einem Prefab, wandert dieses
+pub fn shift2(game: &Path, w: &World, e: &Entity, pos: Vec3) -> Result<(String, String)> {
+    let (who, from) = (label(e), e.origin.as_ref());
+    let from = from.with_context(|| format!("'{who}' comes from a script, so write the position there"))?;
+    let mut p = open(game, &w.scene_name)?;
+    let (item, part) = p.hit(e).with_context(|| format!("'{who}' is not in {from} any more, wait for the reload"))?;
+    let own = part.and_then(|p2| p.value(p2, "pos")).and_then(|v| Some([v.get(0)?.as_f64()?, v.get(1)?.as_f64()?]));
+    let [x, y] = own.unwrap_or_default();
+    let pos = pos - Vec3::new(x as f32, y as f32, 0.0);
+    p.set(item, "pos", list(pos))?;
+    let line = p.line(item).map_or(String::new(), |l| format!(":{l}"));
+    Ok((save(p)? + &line, format!("pos = [{}, {}]", n(pos.x), n(pos.y))))
+}
 /// Ein Ding umsetzen, auch eine Zeile eines `[[place]]`. Neigung und Rollen bleiben
 pub fn shift(game: &Path, w: &World, e: &Entity, pos: Vec3, yaw: f32) -> Result<(String, String)> {
     let who = label(e);

@@ -37,7 +37,7 @@ Files that are missing in both places are named by `skald check`.
 
 ## Scenes
 
-`scenes/<name>.toml` describes one place. Every scene needs a script, even if the file is empty. It is `scripts/<name>.luau` unless `script = "scripts/other.luau"` says otherwise. That key has to stand above the first `[table]`.
+`scenes/<name>.toml` describes one place. With a table `[canvas]` it is a [2D scene](2d.md). Every scene needs a script, even if the file is empty. It is `scripts/<name>.luau` unless `script = "scripts/other.luau"` says otherwise. That key has to stand above the first `[table]`.
 
 A scene with ground of its own, a cave for instance, names it the same way: `height = "cave.hgt"`. `""` means flat ground at height 0.
 
@@ -132,7 +132,7 @@ An entity needs at least one of `model`, `character`, `collider`, `light`, `fire
 | `ground` | false | Count `pos.y` from the terrain |
 | `snow` | −1 | Snow cover, −1 = `env.snow_cover` |
 | `glow` | 0 | Multiplies all emissive parts of the material |
-| `tint` | `[1, 1, 1, 0]` | Colour, and how strongly it applies |
+| `tint` | `[1, 1, 1, 0]` | Colour, and how strongly it applies. Three numbers apply fully |
 | `dirt` | 0 | 0–1: [mud and dust](materials.md#dirt), 1 = caked |
 | `dirt_color` | `[0.20, 0.135, 0.08]` | |
 | `paint` | `{}` | Swap materials for this entity only: `{ w_cloak = "cloak_red" }` |
@@ -239,6 +239,7 @@ without = ["tent"]
 | `ground` | false | Count `pos.y` from the terrain below the origin, for everything in it together |
 | `set.<thing>.<key>` | | Change a value of one thing in this instance only. Everything else follows the prefab. |
 | `without` | `[]` | Leave out these things |
+| `rows`, `columns` | | Instead of `pos`: one instance per line, as in [`[[place]]`](#place-many-things-one-line-each). With a `name` they are called `east1`, `east2`, … |
 
 Things in nested prefabs are reached the same way: `set.house.set.oven.glow = 2`. Scripts place prefabs with [`world:spawn`](scripting.md#world). A prefab that only a script uses has to be listed under `preload`.
 

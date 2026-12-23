@@ -8,10 +8,10 @@ mod paint;
 mod targets;
 
 use super::{snap::Snap, ui::Ui};
-use crate::{FlatView, View};
+use crate::{FlatView, Look, View};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
-use skald_gpu::{Cmd, Gpu, Image, Pipelines};
+use skald_gpu::{Cmd, Gpu, HdrSpace, Image, Pipelines};
 use targets::Targets;
 
 /// Gegenstück: `Flat` in shaders/flat_types.slang
@@ -40,8 +40,16 @@ struct FlatGpu {
 }
 const NONE: u32 = u32::MAX;
 
+/// Was nicht zur Szene gehört: Schrift, Nummer des Bildes, Geschmack des Spielers, Farbraum des Bildschirms
+pub struct Set<'a> {
+    pub font: u32,
+    pub n: u64,
+    pub look: &'a Look,
+    pub hdr: Option<HdrSpace>,
+}
 /// Was die Schritte sehen dürfen
 struct Ctx<'a> {
+    s: &'a Set<'a>,
     v: &'a View,
     w: &'a FlatView,
     t: &'a Targets,
@@ -78,6 +86,10 @@ impl Flat {
     pub fn picture(&self) -> Option<&Image> {
         self.t.as_ref().map(|t| &t.ldr)
     }
+    /// Ist das Bild für einen HDR-Bildschirm?
+    pub fn wide(&self) -> bool {
+        self.t.as_ref().is_some_and(|t| t.want.wide)
+    }
     /// Größe, in der die Bilder gezeichnet werden
     pub fn size(&self) -> [u32; 2] {
         self.t.as_ref().map_or([0; 2], |t| t.size)
@@ -93,21 +105,20 @@ impl Flat {
         v: &View,
         w: &FlatView,
         out: [u32; 2],
-        font: u32,
-        n: u64,
+        s: &Set,
     ) -> Result<()> {
-        let want = targets::Want::new(w, out);
+        let want = targets::Want::new(w, out, s.hdr.is_some());
         if self.t.as_ref().is_none_or(|t| t.want != want) {
             self.t = Some(Targets::new(&cmd.gpu, want)?);
         }
         self.paint.effects(pl, &w.effects)?;
-        let ids = cmd.scope("pictures", |cmd| self.art.fetch(cmd, &w.art, n))?;
+        let ids = cmd.scope("pictures", |cmd| self.art.fetch(cmd, &w.art, s.n))?;
         let f = cmd.data(&[data(v, w, self.t.as_ref().unwrap())]);
-        if self.paint.needs_behind(&Ctx { v, w, t: self.t.as_ref().unwrap(), pl, f }) {
+        if self.paint.needs_behind(&Ctx { s, v, w, t: self.t.as_ref().unwrap(), pl, f }) {
             self.t.as_mut().unwrap().need_behind(&cmd.gpu)?;
         }
         let t = self.t.as_ref().unwrap();
-        let x = Ctx { v, w, t, pl, f };
+        let x = Ctx { s, v, w, t, pl, f };
         let lists = self.paint.lists(cmd, &x, &ids);
         if w.lit {
             cmd.scope("light", |cmd| self.light.record(cmd, &x));
@@ -118,11 +129,12 @@ impl Flat {
         cmd.scope("sprites", |cmd| self.paint.record(cmd, &x, &lists));
         cmd.scope("post", |cmd| {
             self.finish.record(cmd, &x);
-            self.snap.record(cmd, &t.ldr, n)
+            self.snap.record(cmd, &t.ldr, s.n)
         })?;
         cmd.scope("ui", |cmd| {
             self.ui.renew(cmd, v)?;
-            self.ui.over(cmd, pl, v, font, &t.ldr);
+            self.ui.over(cmd, pl, v, s.font, &t.ldr, t.want.wide);
+            self.finish.display(cmd, &x);
             anyhow::Ok(())
         })
     }

@@ -1,5 +1,5 @@
 //! Umrisse dessen, was Zahlen im Text bedeuten: Reichweite eines Lichts, Kasten einer Wand, Rand einer Zone.
-use super::Proj;
+use super::{Proj, flat};
 use crate::{
     editor::Cx,
     pose,
@@ -82,6 +82,10 @@ impl Wire<'_> {
 
 /// Alles zur Auswahl
 pub fn draw(g: &Painter, cx: &Cx, p: &Proj) {
+    if let (Some(h), Some(l), true) = (cx.ed.select.hover, &cx.live, cx.ed.look.flat) {
+        let (w, line) = (l.game.world.borrow(), Wire { g, p, stroke: Stroke::new(1.0, theme::BRIGHT) });
+        cx.ed.docs.map.ids(h).iter().filter_map(|id| w.get(*id)).for_each(|e| flat::frame(&line, &w, e));
+    }
     for i in cx.ed.select.items().iter().rev().take(40) {
         one(g, cx, p, *i);
     }
@@ -94,6 +98,9 @@ fn one(g: &Painter, cx: &Cx, p: &Proj, i: Item) {
     let vec = |k: &str| docs.p.value(i, k).as_ref().and_then(pose::vec3).unwrap_or_default();
     let line = |c: Color32| Wire { g, p, stroke: Stroke::new(1.3, c) };
     let lamp = |at: Vec3, path: &str| {
+        if w.is_flat() {
+            return line(ACCENT.gamma_multiply(0.5)).circle(at.with_z(0.0), Vec3::X * num(path), Vec3::Y * num(path));
+        }
         line(ACCENT.gamma_multiply(0.5)).ball(Mat4::from_translation(at) * Mat4::from_scale(Vec3::splat(num(path))));
     };
     let bound = |m: Vec3, h: Vec3| Mat4::from_scale_rotation_translation(h, Quat::IDENTITY, m);
@@ -122,6 +129,8 @@ fn one(g: &Painter, cx: &Cx, p: &Proj, i: Item) {
                 lamp(pose.pos + pose.rot * vec("light.pos"), "light.range");
             }
             for e in docs.map.ids(i).iter().take(200).filter_map(|id| w.get(*id)) {
+                flat::frame(&line(ACCENT), &w, e);
+                flat::body(&line(theme::GOOD.gamma_multiply(0.8)), e);
                 if let Some(b) = &e.body {
                     solid(&line(theme::GOOD.gamma_multiply(0.8)), &b.desc, e);
                 }

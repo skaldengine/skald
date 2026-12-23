@@ -1,6 +1,6 @@
 //! Was eine 2D-Szene dem Renderer für ein Bild übergibt. Alle Orte zählen in Metern ab der Bildmitte, x nach rechts,
 //! y nach oben: So bleibt es auch weit weg vom Ursprung genau.
-use crate::{AirGpu, Art, PoolView};
+use crate::{WindGpu, Art, PoolView};
 use bytemuck::{Pod, Zeroable};
 use std::sync::Arc;
 
@@ -116,11 +116,13 @@ pub struct FlatView {
     /// Von hinten nach vorn
     pub sprites: Vec<SpriteGpu>,
     pub runs: Vec<Run>,
+    /// Wem jedes der `sprites` gehört, 0 = der Karte oder niemandem. Nur für Werkzeuge
+    pub owner: Vec<u32>,
     pub effects: Vec<String>,
     /// Zahlen für eigene Shader. Welche gilt, steht in den Bits ab 8 von [`SpriteGpu::flags`]
     pub values: Vec<[f32; 4]>,
     pub pools: Vec<PoolView>,
-    pub airs: Vec<AirGpu>,
+    pub airs: Vec<WindGpu>,
     pub layers: Vec<LayerGpu>,
     pub glims: Vec<GlimGpu>,
     /// Kanten, die Schatten werfen: je zwei Punkte

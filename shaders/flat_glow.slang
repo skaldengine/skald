@@ -78,7 +78,8 @@ void cascade(uint3 id: SV_DispatchThreadID) {
         float4 far = 0;
         for (uint i = 0; i < 4; i++) {
             uint e = d * 4 + i;
-            far += T2[pc.far].SampleLevel(S_LINEAR, (float2(e % side2, e / side2) * grid2 + q) / float2(pc.dst_size), 0);
+            float2 at = (float2(e % side2, e / side2) * grid2 + q) / float2(pc.dst_size);
+            far += T2[pc.far].SampleLevel(S_LINEAR, at, 0);
         }
         o.rgb += o.a * far.rgb / 4;
         if (n < pc.near) open *= far.a / 4;

@@ -1,0 +1,192 @@
+# 2D: water with waves and reflections, lava that lights its surroundings, fog, rain and a gate with a shader of its own.
+# The pictures are made with code: python scripts/flat_art/cave.py games/labor
+[canvas]
+style = "pixel"
+height = 11.25
+texels = 16
+at = [14, 6.4]
+bounds = [0, 0.5, 40, 16]
+back = [[0.020, 0.030, 0.070], [0.030, 0.070, 0.130], [0.040, 0.110, 0.170], [0.015, 0.030, 0.070]]
+ambient = [0.24, 0.29, 0.46]
+haze = [0.030, 0.080, 0.150]
+air = 0.10
+[canvas.sun]
+dir = [0.3, -1]
+color = [0.55, 0.80, 1.0]
+power = 0.45
+fog = 0.8
+[canvas.look]
+bloom = 0.7
+bloom_from = 0.7
+vignette = 0.3
+
+[[layer]]
+name = "far"
+parallax = 0.25
+haze = 0.5
+lit = 0.0
+[[layer]]
+name = "city"
+parallax = 0.4
+haze = 0.3
+lit = 0.0
+[[layer]]
+name = "wall"
+[[layer]]
+name = "main"
+
+[[map]]
+name = "wall"
+tiles = "cave"
+layer = "wall"
+tint = [0.85, 0.9, 1.0]
+rows = '''
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%........%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%..............%%%%%..........%%%%%%
+%%%%................%%%............%%%%%
+%%%%................%%%............%%%%%
+%%%%................%%%............%%%%%
+%%%%................%%%............%%%%%
+%%%%................%%%............%%%%%
+%%%%................%%%............%%%%%
+%%%%%..............%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%........%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+'''
+[[map]]
+name = "ground"
+tiles = "cave"
+rows = '''
+########################################
+########################################
+####........####..............##########
+####..........................##########
+####...............................#####
+##.................................#####
+##.................................#####
+##....................................##
+##..........................====......##
+##.......===..........................##
+##...............##########...........##
+########.........##########......#######
+########.........##########......#######
+########.........##########......#######
+########################################
+########################################
+'''
+
+[[pool]]
+area = [8, 2, 17, 4.1]
+color = [0.10, 0.40, 0.50]
+deep = [0.010, 0.040, 0.080]
+clear = 3
+reflect = 0.6
+waves = 0.05
+[[pool]]
+area = [27, 2, 33, 3.6]
+color = [3.2, 0.9, 0.12]
+deep = [0.9, 0.12, 0.02]
+foam = [5, 2.4, 0.7]
+glow = 1
+clear = 2
+reflect = 0.05
+waves = 0.07
+
+[[air]]
+kind = "fog"
+color = [0.30, 0.55, 0.65]
+amount = 0.5
+between = [1.5, 7]
+[[air]]
+kind = "rain"
+layer = "far"
+amount = 0.5
+color = [0.5, 0.7, 0.9]
+[[air]]
+kind = "spores"
+amount = 0.25
+color = [0.5, 1.4, 1.2]
+
+[[entity]]
+name = "gate"
+sprite = { image = "cave/gate", order = -1 }
+pos = [22, 6]
+[[entity]]
+name = "portal"
+sprite = { image = "cave/pane", effect = "flach_portal", values = [1, 1.6, 0, 0], order = -2 }
+pos = [22, 6]
+[entity.light]
+pos = [0, 1.7, 1.2]
+color = [0.25, 0.75, 1.0]
+power = 1.8
+range = 7
+
+[[place]]
+sprite = { image = "cave/crystal_1", order = -1, glow = 1.6 }
+light = { pos = [0, 0.9, 0.7], color = [0.25, 0.75, 1.0], power = 1.2, range = 6 }
+rows = '''
+3.6   5
+12.5  2
+'''
+[[place]]
+sprite = { image = "cave/mushrooms", order = 1, glow = 1.5 }
+light = { pos = [0, 0.6, 0.6], color = [1.0, 0.35, 0.75], power = 0.7, range = 3 }
+rows = '''
+6.8    5
+18.4   6
+25.6   6
+35.2   5
+'''
+[[place]]
+sprite = { image = "cave/vines_1", sway = 0.12, order = 2 }
+rows = '''
+13.2  13
+31.5  12
+'''
+[[place]]
+sprite = { image = "cave/vines_2", sway = 0.1, order = -3 }
+rows = '''
+4.8   14
+17.5  14
+26    14
+'''
+[[place]]
+sprite = { image = "cave/far", layer = "far", size = [120, 16.875], repeat = true }
+rows = "10 -2.6"
+[[place]]
+sprite = { image = "cave/city", layer = "city", size = [120, 12.5], repeat = true, glow = 2 }
+rows = "18 -1.0"
+
+# Crates that fall into the water and float
+[[place]]
+tags = ["crate"]
+sprite = "cave/crate"
+body = { kind = "loose", size = [1, 1], buoyancy = 1.8, shadow = true }
+rows = '''
+10.4  6.5
+14.2  8
+'''
+[[entity]]
+name = "lamp"
+sprite = { image = "cave/lantern", glow = 2.2, order = 3 }
+pos = [15, 9.4]
+body = { kind = "loose", size = [0.6, 0.9], offset = [0, -0.6], mass = 2, drag = 0.4 }
+[entity.light]
+pos = [0, -0.7, 0.9]
+color = [1.0, 0.62, 0.28]
+power = 2.6
+range = 9
+radius = 0.25
+flicker = 0.12
+fog = 1.5
+[[joint]]
+kind = "rope"
+a = "lamp"
+at = [14, 13]
+length = 4.2
+sprite = "cave/link"

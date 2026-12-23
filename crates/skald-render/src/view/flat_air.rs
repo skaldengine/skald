@@ -31,7 +31,7 @@ pub struct PoolView {
 /// Gegenstück: `Air` in shaders/flat_air.slang
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, Debug)]
-pub struct AirGpu {
+pub struct WindGpu {
     pub color: [f32; 3],
     pub amount: f32,
     pub at: [f32; 2],

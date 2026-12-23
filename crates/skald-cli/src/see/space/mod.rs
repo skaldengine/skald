@@ -82,6 +82,10 @@ impl Space {
         let bodies = all.iter().map(body).collect();
         Ok(Self::of(bodies, w.height.clone()))
     }
+    /// Eine Welt ohne Modelle: 2D
+    pub fn empty() -> Self {
+        Self::of(vec![], None)
+    }
     fn of(bodies: Vec<Body>, height: Option<Arc<Height>>) -> Self {
         let boxes: Vec<_> = bodies.iter().map(|b: &Body| (b.lo, b.hi)).collect();
         Self { bvh: Bvh::new(&boxes), bodies, height }

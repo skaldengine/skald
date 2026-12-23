@@ -45,6 +45,8 @@ pub struct SpriteDesc {
     pub sway: f32,
     /// Eigener Shader aus `shaders/<effect>.slang` des Spiels
     pub effect: String,
+    /// Vier Zahlen für ihn, in Slang `p.values`
+    pub values: [f32; 4],
 }
 impl Default for SpriteDesc {
     fn default() -> Self {
@@ -65,6 +67,7 @@ impl Default for SpriteDesc {
             outline_width: 1.0,
             sway: 0.0,
             effect: String::new(),
+            values: [0.0; 4],
         }
     }
 }

@@ -1,0 +1,44 @@
+# Meadow, path, pond and old walls, seen from above. Painted by scripts/flat_art of the repository of Skald
+normal = "vale_n"
+size = 16
+
+[tile.grass]
+key = ","
+fill = { at = [0, 0], size = [4, 4] }
+at = [0, 0]
+
+[tile.path]
+key = ":"
+at = [4, 0]
+auto = "blob"
+fill = { at = [6, 0], size = [2, 2] }
+
+[tile.water]
+key = "~"
+at = [0, 4]
+auto = "blob"
+fill = { at = [2, 4], size = [2, 2] }
+frames = 4
+speed = 3
+step = [4, 0]
+solid = true
+shadow = false
+
+[tile.wall]
+key = "#"
+at = [8, 0]
+auto = "blob"
+solid = true
+# Where nothing stands in front of it, the wall shows its stones
+[[tile.wall.rule]]
+near = "???/.#./?.?"
+at = [[14, 0]]
+[[tile.wall.rule]]
+near = "???/.##/?.?"
+at = [[10, 0]]
+[[tile.wall.rule]]
+near = "???/##./?.?"
+at = [[13, 0]]
+[[tile.wall.rule]]
+near = "???/###/?.?"
+at = [[11, 0], [12, 0]]

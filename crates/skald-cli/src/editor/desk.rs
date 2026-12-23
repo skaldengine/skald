@@ -152,11 +152,10 @@ impl Desk {
     }
     fn begin(&mut self, mut e: Engine) {
         e.gently();
-        let c = e.game.world.borrow().cam;
         let ed = &mut self.shell.ed;
         ed.docs.p.publish(&e.a);
         ed.enter_world(&e.game.world.borrow());
-        ed.look.enter(&ed.docs.scene, Cam::looking(c.pos, c.target, c.fov.max(40.0)));
+        ed.look.enter(&ed.docs.scene, &e.game.world.borrow());
         let mut s = Session::new(e);
         (s.auto_scale, s.paused) = (false, true);
         s.e.r.quality.scale = 0.75;

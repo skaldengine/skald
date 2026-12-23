@@ -99,6 +99,7 @@ impl Engine {
             self.r.snap();
         }
         let r = self.r.render_with(&v, self.size, swap, top);
+        self.flat = v.flat.take().map(|f| (v.cam, f));
         if let Some(px) = self.r.snapped()
             && let Some(slot) = self.snapping.take()
         {

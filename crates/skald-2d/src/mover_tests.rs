@@ -40,7 +40,7 @@ fn very_fast_things_do_not_pass_through() {
 fn walks_up_over_and_down_a_slope_without_leaving_it() {
     let s = world(&[
         Solid::rect(v(-10.0, -1.0), v(2.0, 0.0)),
-        slope(v(2.0, -1.0), v(4.0, 1.0), 1.0, 3.0),
+        slope(v(2.0, -1.0), v(4.0, 2.0), 1.0, 3.0),
         Solid::rect(v(4.0, -1.0), v(6.0, 2.0)),
         slope(v(6.0, -1.0), v(10.0, 2.0), 3.0, 1.0),
         Solid::rect(v(10.0, -1.0), v(20.0, 0.0)),

@@ -1,13 +1,13 @@
 //! Ein Bild einer 2D-Szene beschreiben: was zu sehen ist, von hinten nach vorn, in Metern ab der Bildmitte.
 use super::{
-    Eye2, Plane, Sprite, chain,
+    Eye2, Plane, chain, paint::paint,
     light::{glims, mass, walls},
-    tiles,
+    tiles, water,
 };
-use crate::world::{Entity, World};
-use glam::{Vec2, Vec3};
+use crate::world::World;
+use glam::Vec2;
 use skald_render::*;
-use skald_scene::flat2d::{Blend, CanvasDesc, LookDesc, Sort};
+use skald_scene::flat2d::{CanvasDesc, LookDesc, Sort};
 use std::{collections::HashMap, sync::Arc};
 
 /// Sammelt Bilder mit ihrem Platz in der Reihenfolge
@@ -20,7 +20,10 @@ pub(super) struct Easel<'a> {
     art: Vec<Arc<Art>>,
     ids: HashMap<u64, u32>,
     effects: Vec<String>,
-    list: Vec<(u32, f32, u32, Brush, SpriteGpu)>,
+    values: Vec<[f32; 4]>,
+    list: Vec<(u32, f32, u32, Brush, SpriteGpu, u32)>,
+    /// Wer gerade gezeichnet wird
+    pub who: u32,
 }
 impl Easel<'_> {
     pub fn art(&mut self, a: &Arc<Art>) -> u32 {
@@ -41,19 +44,24 @@ impl Easel<'_> {
             Sort::Order => order,
             Sort::Y => order - y,
         };
-        self.list.push((layer as u32, key, self.list.len() as u32, brush, s));
+        self.list.push((layer as u32, key, self.list.len() as u32, brush, s, self.who));
     }
-    fn effect(&mut self, n: &str) -> Brush {
+    /// Etwas, das kein Bild ist, sondern seine Fläche selbst kennt
+    pub fn cover(&mut self, layer: usize, order: f32, brush: Brush) {
+        self.list.push((layer as u32, order, self.list.len() as u32, brush, BLANK, 0));
+    }
+    /// Eigener Shader und die Nummer seiner Zahlen
+    pub fn effect(&mut self, n: &str, v: [f32; 4]) -> (Brush, u32) {
+        let nr = self.values.iter().rposition(|o| *o == v).unwrap_or_else(|| {
+            self.values.push(v);
+            self.values.len() - 1
+        });
         let i = self.effects.iter().position(|e| e == n).unwrap_or_else(|| {
             self.effects.push(n.into());
             self.effects.len() - 1
         });
-        Brush::Effect(i as u32)
+        (Brush::Effect(i as u32), nr as u32)
     }
-}
-/// Farbe von 0 bis 1 mit Deckkraft in einer Zahl
-pub(super) fn packed(c: [f32; 4]) -> u32 {
-    c.iter().rev().fold(0, |n, v| n << 8 | (v.clamp(0.0, 1.0) * 255.0).round() as u32)
 }
 pub(super) const BLANK: SpriteGpu = SpriteGpu {
     pos: [0.0; 2],
@@ -100,7 +108,9 @@ impl World {
             art: vec![],
             ids: HashMap::new(),
             effects: vec![],
+            values: vec![],
             list: vec![],
+            who: 0,
         };
         for m in &p.stage.maps {
             tiles::paint(&mut e, m, self.time);
@@ -108,10 +118,13 @@ impl World {
         chain::paint(&mut e);
         for t in self.entities.iter().filter(|t| t.visible) {
             if let Some(s) = &t.sprite {
+                e.who = t.id;
                 paint(&mut e, t, s);
             }
         }
+        e.who = 0;
         self.sparks(&mut e);
+        water::paint(&mut e);
         let (main, half) = (e.at[main(p)], e.half);
         e.list.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)).then(a.2.cmp(&b.2)));
         let runs = e.list.chunk_by(|a, b| a.3 == b.3).scan(0, |first, r| {
@@ -119,11 +132,15 @@ impl World {
             *first += run.count;
             Some(run)
         });
-        Some(Box::new(FlatView {
+        let mut v = Box::new(FlatView {
             runs: runs.collect(),
             sprites: e.list.iter().map(|s| s.4).collect(),
+            owner: e.list.iter().map(|s| s.5).collect(),
             art: e.art,
             effects: e.effects,
+            values: e.values,
+            pools: vec![],
+            airs: vec![],
             layers: layers(p),
             glims: if c.lit { glims(self, p, main, half) } else { vec![] },
             walls: if c.lit { walls(self, p, main, half) } else { vec![] },
@@ -139,7 +156,9 @@ impl World {
             soak: c.soak,
             bounce: c.bounce,
             look: look(&c.look),
-        }))
+        });
+        water::show(p, &e.at, &mut v);
+        Some(v)
     }
     /// `cam:shake` verschiebt das Bild
     fn shake_flat(&self, c: &CanvasDesc) -> Vec2 {
@@ -210,102 +229,6 @@ fn look(l: &LookDesc) -> FlatLook {
     }
 }
 
-/// Lage eines Bildes in der Welt: Fußpunkt und zwei Richtungen je Meter
-struct Pose {
-    at: Vec2,
-    x: Vec2,
-    y: Vec2,
-}
-/// Rechteck des Bildes in Metern ab dem Fußpunkt und sein Ausschnitt in Punkten des Bogens
-type Part = ([f32; 4], [f32; 4]);
-
-fn paint(e: &mut Easel, t: &Entity, s: &Sprite) {
-    let (sheet, d) = (&s.drawn.sheet, &s.desc);
-    if s.layer >= e.at.len() || !e.plane.desc.layers[s.layer].visible {
-        return;
-    }
-    let texels = sheet.texels.unwrap_or(e.plane.desc.canvas.texels);
-    let nr = s.play.cell(&sheet.clips) as usize;
-    let Some(cell) = sheet.atlas.cells.get(nr).map(|c| c.map(|v| v as f32)) else { return };
-    let turn = |v: Vec3| (t.rot * v).truncate();
-    let side = if d.flip { -1.0 } else { 1.0 };
-    let up = if d.flop { -1.0 } else { 1.0 };
-    let pose = Pose {
-        at: t.pos.truncate() - e.at[s.layer],
-        x: turn(Vec3::X) * t.scale.x * s.squash[0] * side,
-        y: turn(Vec3::Y) * t.scale.y * s.squash[1] * up,
-    };
-    let art = e.art(s.drawn.art());
-    let mut brush = Brush::Plain;
-    if !d.effect.is_empty() {
-        brush = e.effect(&d.effect);
-    }
-    let mut g = SpriteGpu {
-        color: art,
-        cell: [cell[0], cell[1], cell[0] + cell[2], cell[1] + cell[3]],
-        tint: [t.tint[0], t.tint[1], t.tint[2], s.alpha],
-        glow_power: (d.glow + t.glow).max(0.0),
-        lit: d.lit.unwrap_or(e.plane.desc.layers[s.layer].lit),
-        dissolve: t.dissolve,
-        sway: d.sway,
-        seed: (t.id as f32 * 1.618) % 97.0,
-        flash: packed(s.flash),
-        outline: d.outline.map_or(0, packed),
-        outline_width: d.outline_width,
-        ..BLANK
-    };
-    match d.blend {
-        Blend::Normal => {}
-        Blend::Add => g.flags |= S_ADD,
-        Blend::Multiply => brush = Brush::Multiply,
-    }
-    if d.repeat {
-        g.flags |= S_REPEAT;
-    }
-    let still = t.rot.z.abs() < 1e-6 && pose.x.x.abs() == 1.0 && pose.y.y.abs() == 1.0;
-    let grid = (e.fit.pixel && still).then_some(e.fit.texels);
-    for (r, uv) in parts(s, cell, sheet.shift[nr], texels) {
-        let mut mid = pose.at + pose.x * (r[0] + r[2]) * 0.5 + pose.y * (r[1] + r[3]) * 0.5;
-        let half = Vec2::new(r[2] - r[0], r[3] - r[1]) * 0.5;
-        if let Some(k) = grid {
-            // Ecke auf das Punktraster, sonst entscheidet der Zufall über die Reihe am Rand
-            let odd = Vec2::from(e.fit.size.map(|s| (s * k).round() % 2.0 * 0.5));
-            mid = ((mid - half) * k - odd + 0.01).floor() / k + odd / k + half;
-        }
-        g.pos = mid.into();
-        (g.ax, g.ay) = ((pose.x * half.x).into(), (pose.y * half.y).into());
-        g.uv = uv;
-        e.put(s.layer, d.order, t.pos.y, brush, g);
-    }
-}
-/// Ein Bild am Stück, oder neun Teile, von denen die Ecken ihre Größe behalten
-fn parts(s: &Sprite, c: [f32; 4], shift: [f32; 2], texels: f32) -> Vec<Part> {
-    let (sheet, d) = (&s.drawn.sheet, &s.desc);
-    let own = sheet.size.map(|v| v / texels);
-    let size = d.size.unwrap_or(own);
-    let foot = [sheet.foot[0] / sheet.size[0] * size[0], sheet.foot[1] / sheet.size[1] * size[1]];
-    // Links und oben des ganzen Bildes ab dem Fußpunkt
-    let (left, top) = (-foot[0], foot[1]);
-    if d.repeat {
-        let uv = [c[0], c[1], c[0] + size[0] * texels, c[1] + size[1] * texels];
-        return vec![([left, top - size[1], left + size[0], top], uv)];
-    }
-    if let (Some(n), true) = (sheet.nine, d.size.is_some()) {
-        let n = n.map(|v| v as f32);
-        // Zu klein für seine Ränder: Dann schrumpfen auch sie
-        let k = |a: f32, b: f32, s: f32| (s * texels / (a + b).max(1e-3)).min(1.0) / texels;
-        let (kx, ky) = (k(n[0], n[2], size[0]), k(n[1], n[3], size[1]));
-        let x = [left, left + n[0] * kx, left + size[0] - n[2] * kx, left + size[0]];
-        let y = [top, top - n[1] * ky, top - size[1] + n[3] * ky, top - size[1]];
-        let u = [c[0], c[0] + n[0], c[0] + c[2] - n[2], c[0] + c[2]];
-        let v = [c[1], c[1] + n[1], c[1] + c[3] - n[3], c[1] + c[3]];
-        let all = (0..9).map(|i| (i % 3, i / 3)).filter(|(i, j)| x[i + 1] - x[*i] > 1e-5 && y[*j] - y[j + 1] > 1e-5);
-        return all.map(|(i, j)| ([x[i], y[j + 1], x[i + 1], y[j]], [u[i], v[j], u[i + 1], v[j + 1]])).collect();
-    }
-    let k = [size[0] / sheet.size[0], size[1] / sheet.size[1]];
-    let (l, t) = (left + shift[0] * k[0], top - shift[1] * k[1]);
-    vec![([l, t - c[3] * k[1], l + c[2] * k[0], t], [c[0], c[1], c[0] + c[2], c[1] + c[3]])]
-}
 impl Eye2 {
     /// Was die Kamera ohne Wackeln zeigt: links, unten, rechts, oben
     pub fn frame(&self, fit: Fit) -> [f32; 4] {

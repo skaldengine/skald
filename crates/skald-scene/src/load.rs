@@ -8,7 +8,7 @@ use crate::weather::{SkyDesc, WeatherDesc};
 use anyhow::{Context, Result, bail, ensure};
 use serde::Deserialize;
 use skald_2d::{
-    CanvasDesc, JointDesc, LayerDesc,
+    AirDesc, CanvasDesc, JointDesc, LayerDesc, PoolDesc,
     tiles::{MapDesc, Tiled},
 };
 use skald_render::Env;
@@ -37,10 +37,12 @@ struct Head {
     layer: Vec<LayerDesc>,
     map: Vec<MapDesc>,
     joint: Vec<JointDesc>,
+    pool: Vec<PoolDesc>,
+    air: Vec<AirDesc>,
 }
-pub const HEAD: [&str; 17] = [
+pub const HEAD: [&str; 19] = [
     "env", "sky", "weather", "camera", "fire", "mood", "script", "height", "preload", "remember", "nav", "sound",
-    "accept", "canvas", "layer", "map", "joint",
+    "accept", "canvas", "layer", "map", "joint", "pool", "air",
 ];
 
 impl SceneDesc {
@@ -112,7 +114,15 @@ impl SceneDesc {
         (self.sky, self.weather, self.mood, self.accept) = (h.sky, h.weather, h.mood, h.accept);
         (self.script, self.height, self.preload) = (h.script, h.height, h.preload);
         (self.remember, self.nav, self.sound) = (h.remember, h.nav, h.sound);
-        self.flat = FlatDesc::new(h.canvas, h.layer, h.map, h.joint).with_context(|| format!("error in {}", f.name))?;
+        let flat = FlatDesc {
+            layers: h.layer,
+            maps: h.map,
+            joints: h.joint,
+            pools: h.pool,
+            airs: h.air,
+            ..Default::default()
+        };
+        self.flat = FlatDesc::new(h.canvas, flat).with_context(|| format!("error in {}", f.name))?;
         Ok(())
     }
     fn verify(&self, a: &Folder, name: &str) -> Result<()> {

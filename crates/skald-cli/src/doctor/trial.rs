@@ -3,7 +3,7 @@
 use super::shoot::{LOG, Shot};
 use anyhow::{Context, Result};
 use serde_json::{Value, json};
-use skald_gpu::{EXTRAS, ExtraInfo, Usual, survey_extras};
+use skald_gpu::{EXTRAS, Extra, ExtraInfo, Usual, survey_extras};
 use std::{
     path::Path,
     process::{Command, Stdio},
@@ -33,7 +33,7 @@ pub fn all(root: &Path, to: &Path, game: &str, n: usize, layer: bool) -> Result<
     let p = Plan { root, to, game, n };
     let mut out = vec![p.trial("normal", false, &[])?];
     // Sieht es nur mit den Zusätzen falsch aus, liegt es an ihnen
-    out.push(p.trial("without optional features", false, &[("SKALD_WITHOUT", names(|_| true))])?);
+    out.push(p.trial("without optional features", false, &[("SKALD_WITHOUT", names(|e| e.id != Extra::World))])?);
     // Was hier langsamer war, kann auf anderen Karten schneller sein
     let off = |e: &ExtraInfo| e.state == Usual::Off;
     if survey_extras().is_ok_and(|x| EXTRAS.iter().any(|e| off(e) && x.can(e.id))) {

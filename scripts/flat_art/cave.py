@@ -1,4 +1,5 @@
 """Höhle im Pixelstil: python scripts/flat_art/cave.py <Spielordner>. Schreibt sprites/cave/ und tiles/cave.toml."""
+
 import sys
 from pathlib import Path
 
@@ -7,6 +8,7 @@ import numpy as np
 import hero
 import props
 import rock
+import ruins
 from core import paste, ramp, save
 
 FAR = ramp("0d1026 12183a 1a2550 264070")
@@ -30,6 +32,8 @@ def clip_text(clips):
         out.append(f"[clip.{n}]")
         for k, v in c.items():
             t = "true" if v is True else f'"{v}"' if isinstance(v, str) else v
+            if isinstance(v, dict):
+                t = "{ " + ", ".join(f'{a} = "{b}"' for a, b in v.items()) + " }"
             out.append(f"{k} = {t}")
     return "\n".join(out)
 
@@ -42,11 +46,12 @@ def tiles(folder):
     def at(x, y, pair):
         for img, part in zip((color, normal), pair):
             if part is not None:
-                img[y * S:y * S + part.shape[0], x * S:x * S + part.shape[1]] = part
+                img[y * S : y * S + part.shape[0], x * S : x * S + part.shape[1]] = part
 
     at(0, 0, rock.block(rock.ROCK, rock.MOSS, 1))
     at(2, 0, rock.inside(rock.ROCK, 4, 1))
     at(6, 0, rock.wall(rock.WALL, 4, 2))
+    at(10, 0, rock.broken(rock.WALL, 2))
     at(0, 3, rock.ramps(rock.ROCK, rock.MOSS, 1))
     at(2, 4, rock.planks(rock.WOOD, 3))
     at(5, 4, (rock.tufts(rock.MOSS, 5, 6), None))
@@ -99,7 +104,8 @@ at = [[4, 4]]
 
 [tile.wall]
 key = "%"
-at = [6, 0]
+at = [10, 0]
+auto = "blob" # broken stones at its end
 fill = { at = [6, 0], size = [4, 4] }
 """
 
@@ -120,6 +126,9 @@ def main(game):
     put(out, "statue", props.statue())
     put(out, "far", props.far(480, 270, FAR, 4, 0.8, 54, 0.45))
     put(out, "mid", props.far(560, 270, MID, 9, 0.9, 90, 0.35))
+    put(out, "city", ruins.city(480, 200, FAR, 5, 0.5, 0.55, 0.22))
+    put(out, "gate", ruins.gate(rock.ROCK, 3))
+    put(out, "pane", ruins.pane())
     put(out, "shaft", props.shaft())
     tiles(game / "tiles")
 

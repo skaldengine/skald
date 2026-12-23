@@ -48,7 +48,8 @@ float surface(float x) {
     uint i = min(uint(s), w->count - 2);
     float h = lerp(w->heights[i], w->heights[i + 1], s - i), t = pc.f->time;
     float q = x + w->at.x - w->flow * t;
-    return w->area.w + h + w->waves * (sin(q * 1.7 + t * 1.5) * .6 + sin(q * 3.9 - t * 2.1) * .3 + sin(q * 7.3 + t * 3.1) * .15);
+    return w->area.w + h
+        + w->waves * (sin(q * 1.7 + t * 1.5) * .6 + sin(q * 3.9 - t * 2.1) * .3 + sin(q * 7.3 + t * 3.1) * .15);
 }
 [shader("fragment")]
 float4 fs(V v): SV_Target {
@@ -70,7 +71,8 @@ float4 fs(V v): SV_Target {
     c = c * lerp(1, w->color * 2.2, saturate(.35 + k)) * (1 - k * .8);
     c += lerp(w->color * .35, w->deep, saturate(k * 1.5)) * light * lerp(.45, 1, k);
     // Lichtnetz, das mit der Tiefe verblasst
-    float n = value2(q * float2(1.6, .7) + float2(t * .35, t * .2)) - value2(q * float2(1.9, .8) - float2(t * .3, -t * .15) + 5);
+    float n = value2(q * float2(1.6, .7) + float2(t * .35, t * .2))
+            - value2(q * float2(1.9, .8) - float2(t * .3, -t * .15) + 5);
     float net = pow(saturate(1 - abs(n) * 3.2), 4) * exp(-d * .8) * saturate(d * 3);
     if (pc.f->pixel) net = floor(net * 3 + .4) / 3;
     c += net * w->color * light * .9;

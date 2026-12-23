@@ -5,7 +5,7 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 ## Hardware
 
 - Tested on one machine: Intel Arc A750, Windows 11. NVIDIA and AMD cards are untested. If you have one, a [report](graphics-cards.md#a-report-from-somebody-elses-computer) helps.
-- Required: Vulkan 1.3 with mesh shaders, ray queries and acceleration structures. There is no fallback for older cards.
+- Required for 3D: Vulkan 1.3 with mesh shaders, ray queries and acceleration structures. There is no fallback for older cards. [2D games](2d.md) need only Vulkan 1.3. That they start on such a card was only tried on a new one with these features switched off.
 - Linux compiles in the automatic build, but nobody has run it there with a graphics card.
 - The engine's own [upscaler](upscaling.md), FSR 3.1 and frame generation work. DLSS and XeSS are connected, but have never run with the real libraries.
 
@@ -29,6 +29,13 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 - One weather for the whole scene. There is no rain in one valley and sun in the next, apart from the front that passes when the weather changes.
 - Lamps reach about 1 km from the camera. Beyond the distance `env.fog_far` they do not light the fog.
 - [Projector pictures and profiles](lights.md#pictures-and-profiles) are loaded once at the start.
+
+## 2D
+
+- A [2D scene](2d.md) is flat all the way: no models, no characters with bones, no cutscenes with 3D cameras.
+- Pictures are drawn as rectangles. There is no bone animation for 2D figures and no deformable mesh.
+- Shadows come from the outlines of bodies and tiles, not from the pictures.
+- The camera does not turn.
 
 ## Game code
 

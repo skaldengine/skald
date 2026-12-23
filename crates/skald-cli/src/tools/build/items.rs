@@ -187,11 +187,11 @@ fn cook(a: &Assets, need: &Needs) -> Result<()> {
 /// Testspielern und Vergleichsbildern. `pictures.toml` geht mit, daraus macht `--report` seine Bilder.
 fn shipped(game: &Path) -> Vec<PathBuf> {
     let mut v = walk(game);
-    let pictures = game.join("ui");
+    let pictures = ["ui", "sprites", "tiles", "maps"].map(|d| game.join(d));
     let voice = game.join("voice");
     v.retain(|p| match p.extension().and_then(|x| x.to_str()).unwrap_or("") {
-        "toml" | "luau" | "talk" | "cube" => true,
-        "png" | "jpg" => p.starts_with(&pictures),
+        "toml" | "luau" | "talk" | "cube" | "slang" | "tmj" | "tsj" => true,
+        "png" | "jpg" | "json" | "txt" => pictures.iter().any(|d| p.starts_with(d)),
         "ogg" | "wav" => p.starts_with(&voice),
         _ => false,
     });

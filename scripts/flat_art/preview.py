@@ -1,4 +1,5 @@
 """Bilder vergrößert nebeneinander ansehen: python preview.py aus.png eins.png zwei.png"""
+
 import sys
 
 from PIL import Image

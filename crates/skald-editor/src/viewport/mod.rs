@@ -3,6 +3,7 @@ mod bar;
 pub mod cam;
 mod commands;
 mod drop;
+pub mod flat;
 pub use drop::{label, place, put_on};
 mod fly;
 mod gizmo;

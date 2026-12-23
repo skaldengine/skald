@@ -149,7 +149,7 @@ pub fn edges(m: &TileMap) -> Vec<Edge> {
     }
     out
 }
-/// Dieselben Flächen als Dreiecke
+/// Feste Flächen als Dreiecke. Für das Licht zuerst [`TileMap::shades`]
 pub fn triangles(m: &TileMap) -> Vec<Vec2> {
     let quad = |a: Vec2, b: Vec2, l: f32, r: f32| {
         let (p, q) = (Vec2::new(a.x, a.y + l), Vec2::new(b.x, a.y + r));
@@ -159,5 +159,5 @@ pub fn triangles(m: &TileMap) -> Vec<Vec2> {
         Form::Box => quad(s.min, s.max, s.max.y - s.min.y, s.max.y - s.min.y),
         Form::Slope(l, r) => quad(s.min, s.max, l, r),
     };
-    solids(&m.shades()).into_iter().flat_map(one).collect()
+    solids(m).into_iter().flat_map(one).collect()
 }

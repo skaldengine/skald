@@ -171,15 +171,19 @@ impl TileMap {
         }
         self.solid(x, y).map_or(Shape::Full, |s| s.0)
     }
-    /// Dieselbe Karte nur mit dem, was Schatten wirft
-    pub(super) fn shades(&self) -> Self {
-        let mut m = self.clone();
-        for c in &mut m.cells {
-            if c.tile > 0 && !self.set.tiles[c.tile as usize - 1].shadow {
-                *c = Cell::default();
-            }
-        }
-        m
+    /// Dieselbe Karte nur mit dem, was Schatten wirft, und `more` Kacheln weiter nach allen Seiten: Der Rand geht
+    /// weiter, wie er aufhört, sonst schiene am Ende der Karte Licht in den Fels
+    pub fn shades(&self, more: i32) -> Self {
+        let (w, h) = (self.w as i32, self.h as i32);
+        let at = |x: i32, y: i32| {
+            let (a, b) = (x.clamp(0, w - 1), y.clamp(0, h - 1));
+            let slope = matches!(self.shade(a, b), Shape::Slope(..)) && (a, b) != (x, y);
+            if slope || self.shade(a, b) == Shape::None { Cell::default() } else { self.at(a, b) }
+        };
+        let rows = (-more..h + more).flat_map(|y| (-more..w + more).map(move |x| (x, y)));
+        let cells = rows.map(|(x, y)| at(x, y)).collect();
+        let pos = self.pos - Vec2::splat(more as f32 * self.tile);
+        Self { cells, w: (w + more * 2) as u32, h: (h + more * 2) as u32, pos, ..self.clone() }
     }
     /// Kacheln in diesem Ausschnitt: von, bis, ohne das Ende
     pub fn range(&self, min: Vec2, max: Vec2) -> [i32; 4] {
@@ -238,7 +242,7 @@ mod tests {
         let e = edges(&map("....\n./#.\n...."));
         let long: f32 = e.iter().map(|e| (e[1] - e[0]).length()).sum();
         assert!((long - (2.0 + 1.0 + 1.0 + 2f32.sqrt())).abs() < 1e-4, "{e:?}");
-        assert_eq!(triangles(&map("--\n##")).len(), 6);
+        assert_eq!(triangles(&map("--\n##").shades(0)).len(), 6);
     }
     #[test]
     fn things_stand_on_the_lower_edge() {

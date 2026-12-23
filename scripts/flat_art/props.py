@@ -1,4 +1,5 @@
 """Kleines für die Höhle im Pixelstil. Jede Funktion liefert Farbe, Normale und Leuchtendes, fehlt eins, None."""
+
 import numpy as np
 
 from core import blend, fbm, grid, image, noise, normals, pick, ramp, rgb, sheet, smooth
@@ -123,7 +124,7 @@ def ember(n=8, s=12):
         p = i / n * 2 * np.pi
         r = 3.0 + 0.45 * np.sin(p)
         ax, ay = np.abs(x - s / 2), np.abs(y - s / 2)
-        k = (ax ** 0.8 + ay ** 0.8) ** 1.25 / r
+        k = (ax**0.8 + ay**0.8) ** 1.25 / r
         ang = np.arctan2(y - s / 2, x - s / 2) + p / 2
         v = 1.12 - k * 0.75 + 0.1 * np.sin(ang * 2)
         on = k < 1.12

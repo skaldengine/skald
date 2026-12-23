@@ -1,5 +1,5 @@
 //! Buffer: Speicher auf der Grafikkarte, angesprochen über seine Adresse.
-use super::{Bin, Garbage, Gpu};
+use super::{Bin, Extra, Garbage, Gpu};
 use anyhow::{Context, Result};
 use ash::vk;
 use gpu_allocator::{
@@ -48,16 +48,20 @@ impl Gpu {
         let size = size.max(16).next_multiple_of(16);
         unsafe {
             let both = self.families();
+            let rays = if self.extras.has(Extra::World) {
+                U::ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_KHR | U::ACCELERATION_STRUCTURE_STORAGE_KHR
+            } else {
+                U::empty()
+            };
             let raw = self.dev.create_buffer(
                 &shared(vk::BufferCreateInfo::default().size(size), &both).usage(
-                    more | U::STORAGE_BUFFER
+                    more | rays
+                        | U::STORAGE_BUFFER
                         | U::TRANSFER_DST
                         | U::TRANSFER_SRC
                         | U::INDIRECT_BUFFER
                         | U::INDEX_BUFFER
-                        | U::SHADER_DEVICE_ADDRESS
-                        | U::ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_KHR
-                        | U::ACCELERATION_STRUCTURE_STORAGE_KHR,
+                        | U::SHADER_DEVICE_ADDRESS,
                 ),
                 None,
             )?;

@@ -1,6 +1,6 @@
 //! `[[prefab]]`: ein Stück Welt aus `prefabs/<name>.toml` hinstellen, beliebig oft und mit eigenen Abweichungen.
 use super::{
-    EntityDesc, Lift, Origin, Scale, SceneDesc,
+    EntityDesc, Lift, Origin, PlaceDesc, Scale, SceneDesc,
     file::{Changes, File, things},
     quat_deg,
 };
@@ -78,6 +78,31 @@ impl<'a> Prefabs<'a> {
         let p = if c.is_empty() { self.plain(&d.prefab) } else { self.read(&d.prefab, c).map(Arc::new) };
         let p = p.with_context(here)?;
         out.put(&p, &d, Some(&Arc::new(at.clone())));
+        Ok(())
+    }
+    /// Dasselbe Prefab einmal je Zeile. `rows`: Spalten, Text und seine erste Zeile in der Datei
+    pub fn put_rows(
+        &mut self,
+        d: PrefabDesc,
+        at: Origin,
+        c: Changes,
+        rows: (Option<&str>, &str, u32),
+        out: &mut SceneDesc,
+    ) -> Result<()> {
+        let here = || format!("{at}: prefab '{}'", d.prefab);
+        let p = if c.is_empty() { self.plain(&d.prefab) } else { self.read(&d.prefab, c).map(Arc::new) };
+        let p = p.with_context(here)?;
+        // Ein Prefab aus Bildern steht in der Ebene
+        let sprite = p.entity.iter().chain(p.place.iter().map(|p| &p.base)).find_map(|e| e.sprite.clone());
+        let base = EntityDesc { rot: d.rot, scale: Scale::One(d.scale), sprite, ..Default::default() };
+        let list = PlaceDesc::new(base, rows.0, rows.1, rows.2).with_context(here)?;
+        for (i, r) in list.rows.iter().enumerate() {
+            let s = r.scale;
+            ensure!(s.x > 0.0 && s.x == s.y && s.y == s.z, "{}:{}: a prefab needs one positive scale", at.file, r.line);
+            let name = if d.name.is_empty() { String::new() } else { format!("{}{}", d.name, i + 1) };
+            let one = PrefabDesc { name, pos: r.pos, rot: r.rot, scale: s.x, ..d.clone() };
+            out.put(&p, &one, Some(&Arc::new(Origin { line: r.line, ..at.clone() })));
+        }
         Ok(())
     }
 }

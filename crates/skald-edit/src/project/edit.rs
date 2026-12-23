@@ -7,6 +7,16 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use std::sync::Arc;
 
+/// Wer einen Ort mit zwei Zahlen geschrieben hat oder eine Drehung mit einer, soll sie so wiederfinden
+fn like(old: Option<&Value>, v: Value) -> Value {
+    let zero = |v: &Value| v.as_f64() == Some(0.0);
+    match (old, v.as_array().map(Vec::as_slice)) {
+        (Some(Value::Array(o)), Some([x, y, z])) if o.len() == 2 && zero(z) => crate::json!([x, y]),
+        (Some(Value::Number(_)), Some([x, y, z])) if zero(x) && zero(y) => z.clone(),
+        _ => v,
+    }
+}
+
 impl Project {
     /// Einen Wert setzen. Ist es die Vorgabe der Engine, verschwindet der Schlüssel stattdessen aus dem Text.
     /// Fehlende Tabellen auf dem Weg entstehen: `set(id, "light.power", json!(3))` gibt dem Ding ein Licht.
@@ -19,12 +29,13 @@ impl Project {
             if let Some(r) = i.row {
                 return p.set_row(i.thing, r, path, &v);
             }
+            let v = like(p.get(i, path).as_ref(), v);
             let b = p.block(i.thing).context("the thing does not exist any more")?;
             let (k, key) = (kind(b), b.key.clone());
             let inherited = schema::default(k, &key, path).filter(|d| schema::equal(d, &v)).is_some();
             let whole = path.split('.').next_back().is_some_and(|l| l.parse::<usize>().is_err());
             let known = Path::parse(path)?;
-            if k == Kind::Thing(crate::ThingKind::Place) {
+            if matches!(k, Kind::Thing(crate::ThingKind::Place | crate::ThingKind::Prefab)) {
                 ensure!(known.first() != "rows", "change the rows of a [[place]] with add_rows, set and delete");
             }
             p.change(i.thing, |b| b.set(&known, if inherited && whole { None } else { Some(&v) }))

@@ -32,7 +32,7 @@ mod strip;
 mod variants;
 mod view;
 
-pub use args::{Arg, Kind};
+pub use args::{Arg, Args, Kind};
 pub use help::help;
 pub use set::parse;
 

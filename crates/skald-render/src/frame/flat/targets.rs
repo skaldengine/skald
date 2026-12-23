@@ -10,13 +10,15 @@ pub struct Want {
     size: [u32; 2],
     /// Das Licht reicht in halber Auflösung
     half: bool,
+    /// Mit Platz für einen HDR-Bildschirm
+    pub wide: bool,
 }
 impl Want {
-    pub fn new(w: &FlatView, out: [u32; 2]) -> Self {
+    pub fn new(w: &FlatView, out: [u32; 2], wide: bool) -> Self {
         // Im Pixelstil ein Punkt Rand auf jeder Seite, dorthin gleitet das Bild zwischen zwei Punkten der Kamera
         let edge = if w.fit.pixel { 2.0 } else { 0.0 };
         let size = w.fit.size.map(|s| (((s * w.fit.texels).round() + edge) as u32).clamp(8, 8192));
-        Self { out, size, half: !w.fit.pixel }
+        Self { out, size, half: !w.fit.pixel, wide }
     }
 }
 pub struct Targets {
@@ -86,7 +88,8 @@ impl Targets {
             gpu.image(&ImageDesc::d2(n, F16, s[0], s[1]).storage())
         };
         let r8 = ImageDesc::d2("flat mask", vk::Format::R8_UNORM, small[0], small[1]).color();
-        let ldr = ImageDesc::d2("picture", vk::Format::R8G8B8A8_UNORM, want.out[0], want.out[1]);
+        let format = if want.wide { F16 } else { vk::Format::R8G8B8A8_UNORM };
+        let ldr = ImageDesc::d2("picture", format, want.out[0], want.out[1]);
         Ok(Self {
             want,
             size,

@@ -47,6 +47,8 @@ pub struct BodyDesc {
     pub spin: bool,
     /// Lose: Widerstand der Luft
     pub drag: f32,
+    /// Lose: Auftrieb in Wasser. 1 schwebt, 2 schwimmt halb eingetaucht, 0 geht unter wie ein Stein
+    pub buoyancy: f32,
     /// Läufer: so weit schiebt ihn eine Ecke zur Seite
     pub corner: f32,
     /// Läufer: so hohe Stufen nimmt er im Gehen
@@ -71,6 +73,7 @@ impl Default for BodyDesc {
             friction: 0.6,
             spin: true,
             drag: 0.1,
+            buoyancy: 1.6,
             corner: 0.2,
             step: 0.0,
             apart: 0.0,

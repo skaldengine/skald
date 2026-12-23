@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
+# Nur Spielordner, bis das Programm dazu aus henny/r3-modi kommt
+exclude = ["crates/skald-start"]
 
 [workspace.package]
 version = "0.0.1"

@@ -69,7 +69,12 @@ impl Paint {
             if !self.own.contains_key(n) {
                 // Es sind wenige, und sie gelten, solange das Programm läuft
                 let file: &'static str = Box::leak(format!("{n}.slang").into_boxed_str());
-                let behind = pl.text(file)?.contains("behind(");
+                let text = pl.text(file)?;
+                if !text.contains("void effect(") {
+                    // Gehört zu einem anderen, der ihn einbindet
+                    continue;
+                }
+                let behind = text.contains("behind(");
                 self.own.insert(n.clone(), (pl.add(overlay("flat effect", file, ["vs", "fs"], F16)), behind));
                 new = true;
             }

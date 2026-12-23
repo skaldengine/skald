@@ -8,6 +8,7 @@ mod develop;
 mod edit;
 mod env;
 mod flat;
+mod flat_air;
 mod instance;
 
 pub use air::*;
@@ -19,6 +20,7 @@ pub use develop::{Glare, Grade, Lens, Meter, Probe, Regions, Tone};
 pub use edit::*;
 pub use env::Env;
 pub use flat::*;
+pub use flat_air::*;
 pub use instance::*;
 
 use crate::{Lamp, MistGpu, Particle, RibbonVert, Sheet, Stamp, Tide, Tread, UiFrame, UiItem, WaterSet};
