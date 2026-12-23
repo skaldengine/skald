@@ -60,7 +60,8 @@ return function(B, tools)
                 local x, y, seen = B.project(q.e.smooth_pos + v3(0, 2.05, 0))
                 if seen then
                     local d = vector.magnitude(q.e.pos - cam.pos)
-                    local a = clamp(1.4 - d / 45, 0.3, 0.9)
+                    -- Weit weg nur noch blass, bei vielen Leuten stünde sonst alles voll
+                    local a = clamp(1.4 - d / 45, if d < 90 then 0.3 else 0.12, 0.9)
                     text(x, y - 18, q.name, 15, with(g:color(q.team), a), 0.5)
                 end
             end

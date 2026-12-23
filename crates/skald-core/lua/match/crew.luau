@@ -74,15 +74,15 @@ function C.switch(g, p, team)
     p.team, p.seek = team, nil
     s.team, s.f.team = team, team
     if s.kit then s.kit.team = team end
-    C.paint(g, p)
+    C.paint(g, p, old)
     require("skald/ai/gunner").notice(s)
     emit("match:team", { p = p, was = was, team = team })
     return true
 end
--- Farben seiner Mannschaft
-function C.paint(g, p)
+-- Farben seiner Mannschaft. `old`: Wessen Farben er bisher trug, eine Mannschaft ohne eigene nimmt sie ihm ab
+function C.paint(g, p, old)
     local t = g:team(p.team)
-    if t and next(t.paint) and p.e.alive then p.e:paint(t.paint) end
+    if t and p.e.alive and (next(t.paint) or old and next(old.paint)) then p.e:paint(t.paint) end
 end
 -- Die größte und die kleinste Mannschaft, wenn zwischen beiden zwei Menschen oder mehr liegen
 local function uneven(g)

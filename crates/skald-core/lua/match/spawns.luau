@@ -16,21 +16,29 @@ local function held(g, p, x)
     end
     return false
 end
-local function rate(g, p, x, fresh)
+-- Wer sonst noch steht, einmal für alle Stellen: Mit 64 Spielern wären es sonst Tausende Fragen an die Engine
+local function around(g, p)
+    local out, side = {}, g:side(p)
+    for _, q in g.players do
+        if q == p or not q.alive or not q.e or not q.e.alive then continue end
+        table.insert(out, { pos = q.e.pos, mate = g:side(q) == side, name = q.name })
+    end
+    return out
+end
+local function rate(g, all, x, fresh)
     local notes = {}
     local sum, close = rand(0, 1.5), math.huge
     local mates, n = 0, 0
-    for _, q in g.players do
-        if q == p or not q.alive or not q.e or not q.e.alive then continue end
-        local d = dist(q.e.pos, x.pos)
-        if math.abs(q.e.pos.y - x.pos.y) > 2.5 then d += 5 end
+    for _, q in all do
+        local d = dist(q.pos, x.pos)
+        if math.abs(q.pos.y - x.pos.y) > 2.5 then d += 5 end
         if d < 1.1 then return -200, { taken = q.name } end
-        if g:side(q) == g:side(p) then
+        if q.mate then
             mates += d
             n += 1
         elseif not fresh then
             close = math.min(close, d)
-            if d < 45 and nav:sees(q.e.pos + v3(0, 1.6, 0), x.pos + v3(0, 1.2, 0)) then
+            if d < 45 and nav:sees(q.pos + v3(0, 1.6, 0), x.pos + v3(0, 1.2, 0)) then
                 sum -= 14
                 notes.seen = q.name
             end
@@ -55,10 +63,10 @@ function S.pick(g, p)
     local home = S.home(g, p.team)
     local fresh = table.find({ "freeze", "wait", "lobby" }, g.s.phase) ~= nil
     local best, score
-    local rated = {}
+    local rated, all = {}, around(g, p)
     for _, x in g.cfg.spawn do
         if (x.team == "" or x.team == home or p.team == "") and held(g, p, x) then
-            local n, notes = rate(g, p, x, fresh)
+            local n, notes = rate(g, all, x, fresh)
             -- Weiter vorn lohnt sich, solange nichts dagegen spricht
             if x.zone ~= "" then n += 9 end
             table.insert(rated, { pos = x.pos, score = n, notes = notes })

@@ -188,9 +188,10 @@ function S.flush(dt)
         since = 0
     end
     for _, x in queue do
-        for _, p in net.players do
-            local q = not p.bot and p ~= net.me and of(p)
-            if q and (not x.team or x.team == q.team) then net.send_to(p, "match_event", x.name, x.text) end
+        for _, q in game.players do
+            local p = q.net
+            if q.bot or not p or p == net.me then continue end
+            if not x.team or x.team == q.team then net.send_to(p, "match_event", x.name, x.text) end
         end
     end
     queue = {}

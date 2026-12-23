@@ -137,9 +137,13 @@ return function(B, tools)
             rated = rated or q.rating ~= nil
         end
         local w, row = if rated then 734 else 620, 34
+        -- Ohne Mannschaften bei vielen Leuten zwei Spalten, die Besten links
+        local wide = #g.cfg.teams == 0 and #g.players > 20
+        local rows = if wide then math.ceil(#g.players / 2) else math.huge
+        if wide then sides = { "", "" } end
         local all, most = w * #sides + 24 * (#sides - 1), 0
         for _, side in sides do
-            most = math.max(most, if side == "" then #g.players else g:size(side))
+            most = math.max(most, if side == "" then math.min(#g.players, rows) else g:size(side))
         end
         -- Was nicht ins Bild passt, wird kleiner. Am Ende steht darunter die Ehrentafel
         local room = B.hall_room(g)
@@ -157,6 +161,7 @@ return function(B, tools)
                 if a.points + a.kills ~= b.points + b.kills then return a.points + a.kills > b.points + b.kills end
                 return a.n < b.n
             end)
+            if rows < math.huge then list = table.move(list, (i - 1) * rows + 1, math.min(i * rows, #list), 1, {}) end
             local col = if side ~= "" then g:color(side) else L.ink
             plate(x, y0, w, 58 + #list * row + 12, { 0.02, 0.025, 0.03, 0.74 }, 4)
             ui:box(x, y0, w, 3, { fill = with(col, 1), radius = 1 })
