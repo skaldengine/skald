@@ -56,11 +56,18 @@ pub struct Renderer {
 
 impl Renderer {
     pub fn new(gpu: &Arc<Gpu>, shaders: ShaderPaths) -> Result<Self> {
-        let mut pipelines = Pipelines::new(gpu, shaders)?;
-        let passes = Passes::new(gpu, &mut pipelines)?;
+        let (mut r, mut pipelines) = Self::bare(gpu, shaders)?;
         pipelines.refresh()?;
+        r.pipelines = pipelines;
+        Ok(r)
+    }
+    /// Noch ohne Shader: Er kann schon alles aufnehmen, aber nichts zeichnen. Der Aufrufer übersetzt inzwischen die
+    /// Pipelines und setzt sie dann ein.
+    pub fn bare(gpu: &Arc<Gpu>, shaders: ShaderPaths) -> Result<(Self, Pipelines)> {
+        let mut pipelines = Pipelines::new(gpu, shaders.clone())?;
+        let passes = Passes::new(gpu, &mut pipelines)?;
         let upscalers = passes.upscale.list(gpu);
-        Ok(Self {
+        let r = Self {
             passes,
             res: Resources::new(gpu),
             quality: Default::default(),
@@ -86,9 +93,10 @@ impl Renderer {
             skies: HashMap::new(),
             pictures: HashMap::new(),
             luts: HashMap::new(),
-            pipelines,
+            pipelines: Pipelines::none(gpu, shaders),
             gpu: gpu.clone(),
-        })
+        };
+        Ok((r, pipelines))
     }
 
     /// Womit das letzte Bild hochskaliert wurde. Kann vom gewünschten abweichen, siehe `upscalers`

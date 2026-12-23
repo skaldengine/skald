@@ -1,4 +1,5 @@
 //! Laufendes Spiel samt Renderer. Grundlage für Fenster, Dev-Modus, Einzelbilder und Tests.
+mod ahead;
 mod aside;
 mod detail;
 mod img;
@@ -12,6 +13,7 @@ mod stock;
 mod stream;
 mod supply;
 
+pub use ahead::Ahead;
 pub use img::Img;
 pub use load::Loaded;
 pub use picture::Eye;
@@ -119,7 +121,7 @@ impl Engine {
     pub fn headless(root: &Workspace, game: &str, scene: Option<&str>, size: [u32; 2], validate: bool) -> Result<Self> {
         let gpu = boot::gpu(None, validate, root)?;
         log::info!("{} ({})", gpu.limits.name, gpu.limits.driver);
-        let l = Self::load(&gpu, root, game, scene, size, None, Duration::MAX)?;
+        let l = Self::load(&gpu, root, Ahead::new(root, game, scene, None)?, size, Duration::MAX)?;
         Self::new(gpu, l, size, Default::default())
     }
 

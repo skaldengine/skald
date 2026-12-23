@@ -1,13 +1,16 @@
-//! Alles laden, bevor das erste Bild entsteht: Shader, Welt und Modelle nebeneinander, danach die Texturen für den
-//! ersten Blick.
-use super::{Engine, detail::Gaze, stock::Stock};
+//! Alles laden, bevor das erste Bild entsteht: Shader, Welt, Modelle und Texturen nebeneinander.
+use super::{
+    Engine,
+    ahead::{Ahead, Found, aside, wait},
+    detail::Gaze,
+    stock::Stock,
+};
 use crate::boot;
 use anyhow::Result;
 use skald_core::{
     assets::{Assets, Needs},
     files::Workspace,
     script::Game,
-    settings::Desk,
     world::World,
 };
 use skald_gpu::{Gpu, LOAD};
@@ -16,7 +19,6 @@ use skald_work::{Clock, part};
 use std::{
     path::Path,
     sync::Arc,
-    thread::JoinHandle,
     time::{Duration, Instant},
 };
 
@@ -35,92 +37,30 @@ impl Loaded {
     }
 }
 
-/// Etwas auf einem eigenen Thread anfangen
-fn aside<T: Send + 'static>(
-    name: &str,
-    f: impl FnOnce() -> Result<T> + Send + 'static,
-) -> Result<JoinHandle<Result<T>>> {
-    Ok(std::thread::Builder::new().name(name.into()).stack_size(8 << 20).spawn(f)?)
-}
-fn wait<T>(h: JoinHandle<Result<T>>) -> Result<T> {
-    let name = h.thread().name().unwrap_or_default().to_string();
-    h.join().unwrap_or_else(|_| anyhow::bail!("loading crashed ({name})"))
-}
-
 impl Engine {
     /// Shader, Texturen und Modelle laden. Läuft auf einem eigenen Thread, während das Fenster den Ladebalken zeigt.
-    /// `limit`: So lange werden Texturen verfeinert, der Rest kommt neben dem Spiel.
-    pub fn load(
-        gpu: &Arc<Gpu>,
-        root: &Workspace,
-        game: &str,
-        scene: Option<&str>,
-        size: [u32; 2],
-        desk: Option<Desk>,
-        limit: Duration,
-    ) -> Result<Loaded> {
+    /// `limit`: So lange werden Texturen noch verfeinert, wenn alles andere da ist. Der Rest kommt neben dem Spiel.
+    pub fn load(gpu: &Arc<Gpu>, root: &Workspace, ahead: Ahead, size: [u32; 2], limit: Duration) -> Result<Loaded> {
         skald_work::begin(Clock::Wall);
-        let files = skald_work::enter("files");
-        let mut a = Assets::open(root, game)?;
-        // Einstellungen, die das Fenster schon gelesen hat
-        a.desk = desk.unwrap_or(a.desk);
-        let models = a.all_models()?;
-        // Die Shader brauchen nichts vom Spiel und das Spiel nichts von ihnen
-        let shaders = {
-            let (gpu, root) = (gpu.clone(), root.clone());
-            aside("shaders", move || {
-                let t = Instant::now();
-                let r = boot::renderer(&gpu, &root)?;
-                log::info!("{} shaders ready after {:.1} s", r.pipelines.count(), t.elapsed().as_secs_f32());
-                Ok(r)
-            })?
+        let (mut r, mut pipes) = {
+            part!("renderer");
+            Renderer::bare(gpu, boot::shaders(root))?
         };
-        let scene = scene.unwrap_or(&a.info.start).to_string();
-        let skies = {
-            let a = a.clone();
-            aside("skies", move || a.read_skies(|_| true))?
-        };
+        // Die Shader brauchen nichts vom Spiel und das Spiel nichts von ihnen, erst das erste Bild braucht beide
+        let shaders = aside("shaders", move || {
+            let t = Instant::now();
+            pipes.refresh()?;
+            log::info!("{} shaders ready after {:.1} s", pipes.count(), t.elapsed().as_secs_f32());
+            Ok(pipes)
+        })?;
+        let rest = Self::stock_up(gpu, &mut r, ahead, size, limit, &|| !shaders.is_finished());
+        LOAD.begin(4, 1);
         // Fehlt etwas, gehen die Shader trotzdem zu Ende: Sie benutzen die Karte
-        let world = a.ready(&models).and_then(|_| a.load_infos(&models)).and_then(|_| {
-            let (a, scene) = (a.clone(), scene.clone());
-            aside("world", move || Game::world(&a, &scene))
-        });
-        let stock = Stock::new(gpu, &a).and_then(|mut s| {
-            let base = a.needs(Some(&scene))?;
-            s.enter(base.clone(), Needs::default());
-            s.load_ahead();
-            Ok((s, base))
-        });
-        drop(files);
-        let mut r = {
+        r.pipelines = {
             part!("shaders");
             wait(shaders)?
         };
-        let world = world?;
-        {
-            part!("basics");
-            a.upload_basics(&mut r, &models, wait(skies)?)?;
-        }
-        let (mut stock, base) = stock?;
-        r.quality = a.desk.settings.quality();
-        stock.share = r.quality.memory;
-        {
-            part!("models");
-            stock.load_first(&mut r)?;
-        }
-        let world = {
-            part!("world");
-            wait(world)?
-        };
-        let (mut need, next) = world.zone_needs();
-        need.add(&base);
-        stock.enter(need, next);
-        let gaze = Gaze::new(&world.cam, size[1], r.quality.textures);
-        {
-            part!("textures");
-            stock.load_sets(&mut r, &world, &gaze, limit)?;
-        }
-        LOAD.begin(4, 1);
+        let (a, world, stock, base) = rest?;
         let took = skald_work::end();
         let parts: Vec<_> =
             took.iter().filter(|p| p.depth == 1).map(|p| format!("{} {:.1}", p.name, p.ms / 1e3)).collect();
@@ -133,6 +73,44 @@ impl Engine {
             total >> 20
         );
         Ok(Loaded { a, r, world, stock, base })
+    }
+    /// Alles außer den Shadern. `busy`: Sie sind noch nicht fertig, so lange kosten feinere Texturen keine Zeit
+    fn stock_up(
+        gpu: &Arc<Gpu>,
+        r: &mut Renderer,
+        ahead: Ahead,
+        size: [u32; 2],
+        limit: Duration,
+        busy: &dyn Fn() -> bool,
+    ) -> Result<(Assets, World, Stock, Needs)> {
+        let Found { mut a, models, base, skies, world } = {
+            part!("files");
+            ahead.found()?
+        };
+        let mut stock = Stock::new(gpu, &a)?;
+        stock.enter(base.clone(), Needs::default());
+        stock.load_ahead();
+        {
+            part!("basics");
+            a.upload_basics(r, &models, wait(skies)?)?;
+        }
+        r.quality = a.desk.settings.quality();
+        stock.share = r.quality.memory;
+        {
+            part!("models");
+            stock.load_first(r)?;
+        }
+        let world = {
+            part!("world");
+            wait(world)?
+        };
+        let (mut need, next) = world.zone_needs();
+        need.add(&base);
+        stock.enter(need, next);
+        let gaze = Gaze::new(&world.cam, size[1], r.quality.textures);
+        part!("textures");
+        stock.load_sets(r, &world, &gaze, limit, busy)?;
+        Ok((a, world, stock, base))
     }
     /// Kleine Engine für Vorschaubilder: nur diese eine Szene aus schon geöffneten Dateien
     #[cfg(feature = "dev")]

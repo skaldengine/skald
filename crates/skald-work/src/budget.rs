@@ -2,7 +2,7 @@
 //! ```toml
 //! [all]              # gilt überall, wo eine Szene nichts Eigenes sagt
 //! step_ms = 4
-//! [scene.klamm]
+//! [scene.yard]
 //! step_ms = 2.5
 //! parts = { physics = 0.8 }
 //! ```

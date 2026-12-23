@@ -131,10 +131,23 @@ impl Stock {
         }
         Ok(())
     }
-    /// Beim Start: Texturen für den ersten Blick, die gröbsten zuerst. Was nach `limit` fehlt, kommt neben dem Spiel
-    pub fn load_sets(&mut self, r: &mut Renderer, w: &World, g: &Gaze, limit: Duration) -> Result<()> {
+    /// Beim Start: Texturen für den ersten Blick, die gröbsten zuerst. Solange anderes `busy` ist, kostet das keine Zeit.
+    /// Was `limit` danach noch fehlt, kommt neben dem Spiel
+    pub fn load_sets(
+        &mut self,
+        r: &mut Renderer,
+        w: &World,
+        g: &Gaze,
+        limit: Duration,
+        busy: &dyn Fn() -> bool,
+    ) -> Result<()> {
         self.look(r, w, g, 1);
         LOAD.begin(3, self.sets(r, &self.need).len() + self.finer(r).len());
+        while busy() {
+            if self.fill(r, w, g, Duration::from_millis(40))? {
+                return Ok(());
+            }
+        }
         self.fill(r, w, g, limit).map(drop)
     }
 

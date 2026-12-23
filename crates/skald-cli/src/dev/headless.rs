@@ -2,7 +2,7 @@
 use super::Dev;
 use crate::{
     boot, crash,
-    engine::{Engine, Eye, idle},
+    engine::{Ahead, Engine, Eye, idle},
     link::Link,
     session::Session,
     window,
@@ -25,7 +25,8 @@ pub fn headless(
     let gpu = boot::gpu(None, validate, root)?;
     log::info!("{} ({})", gpu.limits.name, gpu.limits.driver);
     let mut s = loop {
-        let r = Engine::load(&gpu, root, game, scene, size, None, Duration::MAX)
+        let r = Ahead::new(root, game, scene, None)
+            .and_then(|a| Engine::load(&gpu, root, a, size, Duration::MAX))
             .inspect(|l| l.open_saves(&window::saves_dir(root, game, true)))
             .and_then(|l| Engine::new(gpu.clone(), l, size, Default::default()));
         match r {

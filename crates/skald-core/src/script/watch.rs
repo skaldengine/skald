@@ -30,7 +30,7 @@ struct Inner {
 /// Eine Zeile, an der ein Skript Zeit verbrachte
 #[derive(Clone, Debug)]
 pub struct Hot {
-    /// `scripts/klamm.luau:212`
+    /// `scripts/yard.luau:212`
     pub at: &'static str,
     pub function: &'static str,
     /// Anteil an der Zeit aller Skripte

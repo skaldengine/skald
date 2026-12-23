@@ -6,7 +6,7 @@ use super::{
     loading::{Loading, begin},
     pace::Pace,
 };
-use crate::{boot, crash::Trail, hitch::Recorder, keys::Keys, session::Session};
+use crate::{boot, crash::Trail, engine::Ahead, hitch::Recorder, keys::Keys, session::Session};
 use anyhow::Result;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use skald_core::{
@@ -96,6 +96,8 @@ impl App {
         // Beim Entwickeln ein Fenster, es sei denn, jemand hat etwas anderes gewählt
         let quiet = crate::boot::finished().is_none() && !s.chosen("display.mode");
         self.o.mode = self.o.mode.or(quiet.then_some("window"));
+        // Fenster und Karte brauchen ihre Zeit, die Dateien und die Welt warten nicht darauf
+        let ahead = Ahead::new(&self.o.root, &self.o.game, self.o.scene.as_deref(), Some(a.clone()))?;
         let w = Window::default_attributes()
             .with_title(&a.info.title)
             .with_inner_size(PhysicalSize::new(self.o.size[0], self.o.size[1]))
@@ -113,7 +115,7 @@ impl App {
             if self.o.vsync { Sync::On } else { Sync::Fast },
             false,
         )?;
-        self.state = Some(State::Loading(Box::new(Loading::new(&gpu, &a, &self.o)?)));
+        self.state = Some(State::Loading(Box::new(Loading::new(&gpu, &a, ahead, &self.o)?)));
         (self.window, self.gpu, self.swap) = (Some(win), Some(gpu), Some(Arc::new(swap)));
         self.desk = a.desk;
         self.ask_for_outputs();
@@ -219,6 +221,7 @@ impl App {
             self.state = Some(State::Running(Box::new(s)));
             self.pace.reset();
             self.keys.clear();
+            log::info!("The game begins");
             self.first_start()?;
         }
         Ok(())
