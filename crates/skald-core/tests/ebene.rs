@@ -1,0 +1,93 @@
+//! Kleine 2D-Spiele aus Textdateien, ohne Bilder und ohne Grafikkarte.
+mod hilfe;
+
+use hilfe::{game, run};
+use skald_core::script::Game;
+
+const SCENE: &str = r#"
+[canvas]
+[canvas.follow]
+who = "hero"
+dead = [1, 1]
+ahead = 0
+lag = [0, 0]
+on_landing = true
+[[pool]]
+area = [6, -1, 14, 1]
+[[entity]]
+name = "floor"
+pos = [0, -1, 0]
+body = { size = [12, 1] }
+[[entity]]
+name = "hero"
+body = { kind = "mover", size = [0.6, 1] }
+[[entity]]
+name = "box"
+pos = [3, 2, 0]
+body = { kind = "loose" }
+[[entity]]
+name = "duck"
+pos = [10, 3, 0]
+body = { kind = "loose" }
+[[link]]
+kind = "rope"
+a = "box"
+at = [3, 0.8]
+"#;
+
+/// Lage aller Dinge, auf das letzte Bit
+fn all(g: &Game) -> String {
+    let w = g.world.borrow();
+    let p = w.flat.as_ref().unwrap();
+    let things: Vec<_> = w.entities.iter().map(|e| (e.id, e.pos, e.rot)).collect();
+    format!("{things:?} {:?} {:?}", p.eye, p.pools)
+}
+#[test]
+fn a_flat_scene_goes_back_and_does_the_same_again() {
+    let a = game("ebene_back", &[("scenes/s.toml", SCENE), ("scripts/s.luau", "")]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    run(&mut g, &a, 20);
+    g.world.borrow_mut().begin_round();
+    let (kept, before) = (g.world.borrow().keep(), all(&g));
+    let once = |g: &mut Game| {
+        g.eval("canvas:set{ gravity = 9 }; canvas.zoom = 2; world:find('hero').vel = v3(1, 6, 0)").unwrap();
+        run(g, &a, 90);
+        g.eval("world:find('box'):remove()").unwrap();
+        run(g, &a, 5);
+        all(g)
+    };
+    let first = once(&mut g);
+    assert!(first != before);
+    for _ in 0..2 {
+        g.world.borrow_mut().go_back(&kept);
+        assert_eq!(all(&g), before);
+        assert_eq!(g.eval("return canvas.gravity, canvas.zoom").unwrap(), "30 1");
+        assert!(once(&mut g) == first, "it goes on differently");
+    }
+}
+#[test]
+fn the_camera_waits_for_the_landing() {
+    let a = game("ebene_eye", &[("scenes/s.toml", SCENE), ("scripts/s.luau", "")]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    run(&mut g, &a, 10);
+    let y = |g: &mut Game, what: &str| g.eval(&format!("return {what}")).unwrap().parse::<f32>().unwrap();
+    let calm = y(&mut g, "canvas.at.y");
+    g.eval("world:find('hero').vel = v3(0, 8, 0)").unwrap();
+    run(&mut g, &a, 14);
+    assert!(y(&mut g, "world:find('hero').pos.y") > 0.8);
+    assert!((y(&mut g, "canvas.at.y") - calm).abs() < 0.01, "the camera jumps along");
+}
+#[test]
+fn gravity_reaches_what_is_loose() {
+    let a = game("ebene_pull", &[("scenes/s.toml", SCENE), ("scripts/s.luau", "")]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    run(&mut g, &a, 240);
+    let high = |g: &mut Game, n: &str| g.eval(&format!("return world:find('{n}').pos.y")).unwrap().parse::<f32>();
+    assert!(high(&mut g, "box").unwrap() < 0.1);
+    g.eval("canvas:set{ gravity = -10 }").unwrap();
+    run(&mut g, &a, 40);
+    assert!(high(&mut g, "box").unwrap() > 0.5);
+    g.eval("canvas:set{ gravity = 30 }; world:find('box').gravity = -1").unwrap();
+    run(&mut g, &a, 40);
+    assert!(high(&mut g, "box").unwrap() > 1.5);
+}

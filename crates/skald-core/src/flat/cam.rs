@@ -53,7 +53,10 @@ impl World {
                 if far {
                     eye.follow.jump();
                 }
-                eye.at = eye.follow.step(d, eye.at, e.pos.truncate(), vel, true, self.dt);
+                // Wer weder steht noch fällt, zählt wie einer, der steht
+                let mover = e.body2.as_ref().and_then(|b| b.mover.as_ref());
+                let ground = mover.is_none_or(|m| m.ground || m.top_down);
+                eye.at = eye.follow.step(d, eye.at, e.pos.truncate(), vel, ground, self.dt);
             }
         }
         if let Some(b) = bounds {
