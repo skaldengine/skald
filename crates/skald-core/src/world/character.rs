@@ -231,7 +231,7 @@ impl Char {
         self.doll = None;
         self.anim.worn = false;
         if let Some(t) = &mut self.travel {
-            t.release();
+            t.shift(by);
         }
         if let Some(p) = self.mount.as_mut().and_then(|m| m.place.as_mut()) {
             *p += by;

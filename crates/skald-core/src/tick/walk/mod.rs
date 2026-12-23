@@ -118,6 +118,10 @@ impl World {
         }
         let e = &mut self.entities[i];
         let c = e.char.as_mut().unwrap();
+        // Angehalten an der Wand oder im Wasser: Auch die Schwerkraft wartet
+        if adt == 0.0 && c.travel.as_ref().is_some_and(|t| t.attached()) {
+            return None;
+        }
         let d = c.wish() - c.vel;
         c.reel = (c.reel - dt).max(0.0);
         c.vel += d.clamp_length_max(c.grip() * dt);

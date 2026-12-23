@@ -43,6 +43,7 @@ impl Place {
         for v in [&mut d.height, &mut d.step, &mut d.first] {
             *v *= e.scale.y;
         }
+        d.step = d.step.max(0.05);
         d.width *= e.scale.x;
         d.round *= e.scale.x;
         Some(Self { base: e.pos, rot: e.rot, up: e.rot * Vec3::Y, n: e.rot * Vec3::NEG_Z, d })
