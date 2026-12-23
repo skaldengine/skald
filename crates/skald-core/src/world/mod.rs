@@ -62,7 +62,7 @@ pub use sight::Sight;
 pub use stance::Stance;
 pub use things::{CHAR, CLIMB, HANGS, HELD, LOOSE, NAMED, SHINES, Things};
 pub use tie::{Tie, Tied};
-pub use wreck::{Smash, Wrecks};
+pub use wreck::{Broken, Smash, Wrecks};
 pub use yard::{Blast, Cart, Impacts, Stir, Yard, end_in};
 pub use zone::Zone;
 

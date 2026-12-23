@@ -26,7 +26,7 @@ pub(super) fn shape_of(k: &skald_land::desc::PlantDesc, mesh: bool, yaw: f32) ->
     (ColliderDesc { shape: shape.into(), size, material, ..Default::default() }, turn)
 }
 /// Stämme eines Felds: Pflanze und Körper
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Cell {
     list: Vec<(u64, u32)>,
     /// Bild, in dem zuletzt jemand in der Nähe war

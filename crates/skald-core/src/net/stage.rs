@@ -16,7 +16,7 @@ use std::{
     sync::Arc,
 };
 
-pub use zones::{thing_of, zone_of};
+pub use zones::{Name, thing_of, zone_of};
 
 /// Schritte des Regals je Sekunde. Feiner als jedes Bild, damit auch ungleich lange Bilder ihren Platz haben
 pub const FINE: f64 = 240.0;
@@ -36,6 +36,8 @@ pub struct Live {
     rest: Rest,
     /// Im letzten Bild stand es dort, wo es vermutlich ist, weil der nächste Stand auf sich warten ließ
     pub guess: bool,
+    /// Was es wog, bevor es hier nur noch folgte
+    pub mass: f32,
 }
 #[derive(Clone)]
 pub struct Stage {
@@ -51,6 +53,8 @@ pub struct Stage {
     known: HashMap<String, u32>,
     /// Dinge der Szene und ihrer Zonen, die es nicht mehr gibt, mit ihrem Namen auf der Leitung
     pub gone: Vec<u32>,
+    /// Nummern davor stehen in der Szene, bei allen dieselben
+    first: u32,
     /// Sekunden seit dem Beginn dieser Welt
     pub secs: f64,
     /// Zeitpunkt des letzten Stands
@@ -76,14 +80,18 @@ impl Stage {
             kinds: vec![],
             known: HashMap::new(),
             gone: vec![],
+            first: w.first_free(),
             secs: 0.0,
             taken: 0.0,
         };
         (w.others.births, w.others.zones) = (lead.then(Vec::new), Some(vec![]));
         w.others.everywhere = s.rules.roll();
+        w.follow_server(!lead);
         if lead {
-            let fit = w.entities.iter().filter_map(|e| Some((e.id, s.rules.sort_of(e)?)));
-            let (fit, names) = (fit.collect::<Vec<_>>(), zones::names(w));
+            let names = zones::names(w);
+            // Was erst im Spiel entstand, hat sonst niemand
+            let all = w.entities.iter().filter(|e| e.id < s.first || names.contains_key(&e.id));
+            let fit: Vec<_> = all.filter_map(|e| Some((e.id, s.rules.sort_of(e)?))).collect();
             for (id, sort) in fit {
                 s.track(w, id, sort, Birth::Scene(names.get(&id).copied().unwrap_or(id)));
             }
@@ -97,7 +105,7 @@ impl Stage {
     pub fn enter(&mut self, ent: u32, net: u16, sort: usize, birth: Birth, last: Vec3) {
         let own = blank(&self.rules.plans[sort].fields[self.rules.sorts[sort].own..], &self.shelf.texts);
         let (rest, guess) = (Rest::default(), false);
-        let l = Live { sort, net, own, owner: None, figure: false, birth, leap: 0, last, rest, guess };
+        let l = Live { sort, net, own, owner: None, figure: false, birth, leap: 0, last, rest, guess, mass: 0.0 };
         self.live.insert(ent, l);
         self.nets.insert(net, ent);
     }
@@ -123,6 +131,11 @@ impl Stage {
                 self.gone.extend(if let Birth::Scene(n) = l.birth { Some(n) } else { None });
             }
         }
+    }
+    /// Ein Ding, das der vorige Server erzeugt hat
+    pub fn take_over(&mut self, w: &World, ent: u32, sort: usize, d: EntityDesc) {
+        let n = self.kind(d);
+        self.track(w, ent, sort, Birth::Made(n));
     }
     /// Beschreibung ohne das, was ohnehin geteilt wird
     fn kind(&mut self, mut d: EntityDesc) -> u32 {
@@ -193,14 +206,13 @@ fn plain_all(v: &serde_json::Value) -> bool {
         _ => true,
     }
 }
-/// Beschreibung beim Mitspieler: Lose Körper bewegt nur der Server
+/// Beschreibung beim Mitspieler
 pub fn led(t: &str) -> Option<EntityDesc> {
     // Der Server darf nur nennen, was es hier im Spiel gibt
     if !plain_all(&serde_json::from_str(t).ok()?) {
         return None;
     }
     let mut d: EntityDesc = serde_json::from_str(t).ok()?;
-    d.mass = 0.0;
     d.scale = match d.scale {
         Scale::One(s) if s.is_finite() => Scale::One(s),
         Scale::Each(s) => Scale::Each(s),

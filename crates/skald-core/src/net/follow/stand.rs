@@ -1,9 +1,9 @@
 //! Der Spiegel wird zur Welt: hinstellen, was der Server kennt, und fortnehmen, was es dort nicht mehr gibt.
 use super::super::{
     Net,
-    stage::{thing_of, zone_of},
+    stage::{Name, thing_of, zone_of},
 };
-use crate::world::{Body, World};
+use crate::world::World;
 use glam::Vec3;
 use skald_net::share::Birth;
 
@@ -14,6 +14,7 @@ impl Net {
             if let Some((zone, 0)) = zone_of(n) {
                 // Beim Server kam die Zone neu, alles darin lebt wieder
                 self.dead.retain(|d| zone_of(*d).is_none_or(|z| z.0 != zone));
+                self.heal_zone(zone);
                 continue;
             }
             self.dead.extend(zone_of(n).map(|_| n));
@@ -36,6 +37,7 @@ impl Net {
                 if let Some(f) = self.role.follow() {
                     f.waiting.append(&mut f.away);
                 }
+                self.mark_zone(zone);
                 continue;
             }
             for id in self.stage.in_zone(zone) {
@@ -93,23 +95,33 @@ impl Net {
                 continue;
             };
             self.stage.enter(ent, net, plan, birth, Vec3::ZERO);
-            rest(w, ent);
+            if let Birth::Made(_) = birth {
+                w.others.made(ent);
+            }
+            // Zerbrach es, bevor es hier ankam?
+            f.hurts.extend(f.scars.get(&Name::Net(net)).cloned());
+            let mass = rest(w, ent);
+            self.stage.live.entry(ent).and_modify(|l| l.mass = mass);
         }
     }
 }
-/// Einen losen Körper stilllegen: Hier bewegt ihn nur der Server
-fn rest(w: &mut World, ent: u32) {
-    let loose = |b: &Body| b.mass > 0.0;
-    let Some(e) = w.get(ent) else { return };
-    if e.body.as_ref().is_some_and(loose) {
-        let on = e.body.as_ref().is_some_and(|b| b.on);
-        let _ = w.collider(ent, false);
-        if let Some(b) = w.get_mut(ent).and_then(|e| e.body.as_mut()) {
-            b.mass = 0.0;
-        }
-        let _ = w.collider(ent, on);
+/// Einen losen Körper stilllegen: Hier bewegt ihn nur der Server. Rückgabe: was er wog
+fn rest(w: &mut World, ent: u32) -> f32 {
+    let mass = w.get(ent).and_then(|e| e.body.as_ref()).map_or(0.0, |b| b.mass);
+    if mass > 0.0 {
+        weigh(w, ent, 0.0);
     }
     if let Some(e) = w.get_mut(ent) {
         e.visible = true;
     }
+    mass
+}
+/// Einem Körper eine andere Masse geben, 0 = er steht fest
+pub fn weigh(w: &mut World, ent: u32, mass: f32) {
+    let on = w.get(ent).and_then(|e| e.body.as_ref()).is_some_and(|b| b.on);
+    let _ = w.collider(ent, false);
+    if let Some(b) = w.get_mut(ent).and_then(|e| e.body.as_mut()) {
+        b.mass = mass;
+    }
+    let _ = w.collider(ent, on);
 }

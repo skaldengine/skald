@@ -24,6 +24,7 @@ impl Net {
         let loss = f.door.conn().map_or(0.0, |c| c.pace.loss);
         f.shown = f.clock.show(now, loss).unwrap_or(0.0).max(f.shown);
         self.stand(w);
+        self.mark(w);
         self.show(w);
         self.values();
         self.talk();

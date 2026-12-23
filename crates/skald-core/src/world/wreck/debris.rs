@@ -11,7 +11,7 @@ use glam::Vec3;
 /// So lange dauert das Verschwinden
 const FADE: f32 = 1.6;
 /// Größere Klumpen bleiben liegen, kg
-const KEEP: f32 = 160.0;
+pub(super) const KEEP: f32 = 160.0;
 
 impl Wrecks {
     /// Jedem neuen losen Klumpen sagen, wie lange er liegen bleibt

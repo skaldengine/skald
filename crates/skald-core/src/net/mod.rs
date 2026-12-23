@@ -29,7 +29,7 @@ pub use rules::{From, Message, Model, NetDesc, PORT, Rules};
 pub use stage::{FINE, Live, Stage, round};
 pub use walk::{Hush, Job};
 
-use crate::world::World;
+use crate::{scene::EntityDesc, world::World};
 use follow::Follow;
 use serve::Serve;
 use skald_net::{line::Time, share::Value};
@@ -115,8 +115,8 @@ pub struct Net {
     /// Dinge der Szene, die der Server entfernt hat, und die davon, deren Zone hier noch fehlt
     lost: Vec<u32>,
     dead: HashSet<u32>,
-    /// Der Server ging, seine Dinge brauchen einen neuen Herrn
-    orphan: bool,
+    /// Der Server ging, seine Dinge brauchen einen neuen Herrn. Darin: seine Beschreibungen
+    orphan: Option<Vec<Option<EntityDesc>>>,
     /// Läuft gerade `net.move` für diese Figur?
     pub moving: Option<u32>,
     pub lobby: Lobby,
@@ -145,7 +145,7 @@ impl Net {
             hush: None,
             lost: vec![],
             dead: HashSet::new(),
-            orphan: false,
+            orphan: None,
             moving: None,
             lobby: Lobby::default(),
             awake: false,
@@ -242,6 +242,7 @@ impl Net {
         if self.leads() {
             self.stage.adopt(w);
         }
+        self.tell_changes(w);
         self.serve(w);
         self.send(w);
     }

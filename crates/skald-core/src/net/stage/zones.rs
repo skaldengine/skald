@@ -29,12 +29,34 @@ pub fn thing_of(w: &World, key: u32) -> Option<u32> {
     };
     w.get(id).map(|e| e.id)
 }
+/// Ein Ding, das jeder hat, auch wenn es sonst nicht geteilt wird
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Name {
+    /// Aus der Szene oder einer Zone
+    Scene(u32),
+    /// Geteilt und erst im Spiel entstanden
+    Net(u16),
+}
 /// Name jedes Dings aus einer Zone, die da ist
 pub(super) fn names(w: &World) -> HashMap<u32, u32> {
     let all = (0..w.zones.len()).flat_map(|z| w.zone_things(z).iter().map(move |t| (z, *t)));
     all.filter_map(|(z, (id, place))| Some((id, key(z, place)?))).collect()
 }
 impl Stage {
+    pub fn names(&self, w: &World) -> HashMap<u32, u32> {
+        names(w)
+    }
+    /// `names`: aus [`Stage::names`]
+    pub fn name(&self, names: &HashMap<u32, u32>, id: u32) -> Option<Name> {
+        let scene = names.get(&id).copied().or((id < self.first).then_some(id));
+        scene.map(Name::Scene).or_else(|| self.live.get(&id).map(|l| Name::Net(l.net)))
+    }
+    pub fn find(&self, w: &World, n: Name) -> Option<u32> {
+        match n {
+            Name::Scene(k) => thing_of(w, k),
+            Name::Net(n) => self.nets.get(&n).copied(),
+        }
+    }
     /// Auf der Seite, die entscheidet: Was mit einer Zone kommt, wird geteilt, was mit ihr geht, ist nicht tot
     pub(super) fn tend_zones(&mut self, w: &mut World) {
         for (zone, here) in w.others.zones.as_mut().map(std::mem::take).unwrap_or_default() {

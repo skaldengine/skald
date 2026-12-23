@@ -1,6 +1,7 @@
 //! Die Seite, die entscheidet, sobald sie jemanden hereinlässt: Eingaben annehmen, Stände verschicken.
 mod around;
 mod out;
+mod tales;
 
 use super::{
     Deed, Net, Player,
@@ -8,6 +9,7 @@ use super::{
     moment::meant,
     past::Past,
     rules::From,
+    stage::Name,
 };
 use glam::Vec3;
 use skald_net::{
@@ -17,6 +19,7 @@ use skald_net::{
     line::{Line, SEC},
     share::{Queue, Value, View, read_presses},
 };
+use std::collections::BTreeMap;
 
 #[derive(Default)]
 pub struct Seat {
@@ -30,6 +33,8 @@ pub struct Seat {
     pub met: bool,
     kinds: usize,
     gone: usize,
+    /// Er weiß, was zerbrochen und gefällt ist
+    told: bool,
     /// Noch erlaubte Nachrichten je Sorte
     purse: Vec<f32>,
     /// Augenblick der anderen, den er zuletzt sah
@@ -45,6 +50,8 @@ pub struct Serve {
     due: f64,
     pub past: Past,
     pinged: f64,
+    /// Zerbrochenes, das erst im Spiel entstand
+    wounds: BTreeMap<u32, Name>,
     /// Verworfene Nachrichten
     pub refused: u32,
 }
@@ -52,13 +59,25 @@ impl Serve {
     pub fn new(door: Door, line: Box<dyn Line>) -> Self {
         let seats = (0..door.rules.players).map(|_| Seat::default()).collect();
         let session = u64::from_le_bytes(skald_net::secret::random());
-        Self { door, line, seats, session, epoch: 0, due: 0.0, past: Past::default(), pinged: 0.0, refused: 0 }
+        Self {
+            door,
+            line,
+            seats,
+            session,
+            epoch: 0,
+            due: 0.0,
+            past: Past::default(),
+            pinged: 0.0,
+            wounds: BTreeMap::new(),
+            refused: 0,
+        }
     }
     /// Andere Szene: Alle müssen sie erst laden
     pub fn fresh(&mut self) {
         self.epoch = self.epoch.wrapping_add(1);
         (self.due, self.pinged) = (0.0, 0.0);
         self.past.clear();
+        self.wounds.clear();
         for s in &mut self.seats {
             // Auch das Skript der neuen Szene hat noch niemanden begrüßt
             (s.ready, s.met) = (false, false);
@@ -174,7 +193,7 @@ impl Net {
         let Some(s) = self.role.serve() else { return };
         let seat = &mut s.seats[k];
         let again = std::mem::replace(&mut seat.ready, true);
-        (seat.kinds, seat.gone) = (0, 0);
+        (seat.kinds, seat.gone, seat.told) = (0, 0, false);
         seat.view.get_or_insert_with(|| View::new(k)).reset();
         let first = !std::mem::replace(&mut seat.met, true);
         if let Some(p) = &mut self.players[k] {

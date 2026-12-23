@@ -1,8 +1,9 @@
-//! Was die Welt vom Netz weiß: wo noch jemand spielt, den hier keine Kamera zeigt, und was das Netz über Neues erfahren
-//! will. Ohne Verbindung ist alles leer.
+//! Was die Welt vom Netz weiß: wo noch jemand spielt, den hier keine Kamera zeigt, was hier ein anderer entscheidet,
+//! und was das Netz über Neues erfahren will. Ohne Verbindung ist alles leer.
 use super::{World, zone::JUMP};
 use crate::scene::{EntityDesc, ZoneDesc};
 use glam::Vec3;
+use std::collections::{BTreeMap, HashSet};
 
 /// Kameras stehen hinter ihren Figuren. So viel früher kommt eine Zone, von der hier nur die Figur bekannt ist
 const EARLY: f32 = 12.0;
@@ -16,6 +17,23 @@ pub struct Others {
     pub births: Option<Vec<(u32, Box<EntityDesc>)>>,
     /// Zonen, die seitdem kamen oder gingen
     pub zones: Option<Vec<(usize, bool)>>,
+    /// Es gibt Gäste, die von Brüchen und Gefälltem hören wollen
+    pub tell: bool,
+    /// Zerbrochenes oder Geflicktes, dazu Ort und Stoß des letzten Schlags
+    pub breaks: BTreeMap<u32, Option<(Vec3, Vec3)>>,
+    pub plants: Vec<u64>,
+    /// Nummern davor stehen in der Szene
+    first: Option<u32>,
+    /// Hier entscheidet der Server über alles, was er kennt
+    server: Option<Known>,
+}
+/// Dinge, die auch der Server hat
+#[derive(Default)]
+struct Known {
+    /// Nummern davor stehen in der Szene
+    first: u32,
+    /// Von ihm erzeugt
+    made: HashSet<u32>,
 }
 /// Platz und Ort eines Mitspielers. `fresh`: Er ist eben erst dorthin gekommen und darf nicht ins Leere fallen
 struct Spot {
@@ -32,8 +50,28 @@ impl Others {
     }
     /// Niemand will mehr etwas wissen
     pub fn sleep(&mut self) {
-        (self.births, self.zones) = (None, None);
+        (self.births, self.zones, self.tell) = (None, None, false);
         self.at.clear();
+    }
+    /// Bestimmt der Server über dieses Ding?
+    pub(super) fn leads(&self, w: &World, id: u32) -> bool {
+        let of_zone = || w.zones.iter().any(|z| z.things().iter().any(|t| t.0 == id));
+        self.server.as_ref().is_some_and(|k| id < k.first || k.made.contains(&id) || of_zone())
+    }
+    pub(super) fn follows(&self) -> bool {
+        self.server.is_some()
+    }
+    /// Der Server hat dieses Ding erzeugt
+    pub fn made(&mut self, id: u32) {
+        self.server.iter_mut().for_each(|k| drop(k.made.insert(id)));
+    }
+    pub(super) fn broke(&mut self, id: u32, hit: Option<(Vec3, Vec3)>) {
+        if self.tell {
+            self.breaks.insert(id, hit);
+        }
+    }
+    pub(super) fn felled(&mut self, plant: u64) {
+        self.plants.extend(self.tell.then_some(plant));
     }
     pub(super) fn distance(&self, z: &ZoneDesc) -> f32 {
         if self.everywhere {
@@ -47,6 +85,15 @@ impl Others {
     }
 }
 impl World {
+    /// Ab jetzt gilt, was der Server über die Dinge dieser Szene sagt, oder wieder, was hier geschieht
+    pub fn follow_server(&mut self, on: bool) {
+        let first = self.first_free();
+        self.others.server = on.then(|| Known { first, ..Default::default() });
+    }
+    /// Alle Nummern davor kamen mit der Szene. Zuerst gefragt, bevor ihr Skript läuft
+    pub fn first_free(&mut self) -> u32 {
+        *self.others.first.get_or_insert(self.next)
+    }
     /// Dinge aus der Datei einer Zone, die ganz da ist: Nummer hier und Nummer in der Datei. Nach der zweiten geordnet
     pub fn zone_things(&self, zone: usize) -> &[(u32, u32)] {
         self.zones.get(zone).map_or(&[], |z| z.things())

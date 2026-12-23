@@ -2,6 +2,7 @@
 use super::{
     Deed, Follow, Net, Player, Role, Serve, Watch,
     address::{address, version},
+    follow::weigh,
     roll::Way,
     serve::grace,
     stage::Stage,
@@ -14,6 +15,7 @@ use skald_net::{
     lan::Finder,
     line::{Line, Udp},
     secret::{Key, Pair, spell},
+    share::Birth,
 };
 use std::net::{SocketAddr, ToSocketAddrs};
 
@@ -201,8 +203,11 @@ impl Net {
         self.alone();
     }
     pub(super) fn alone(&mut self) {
-        let led = matches!(&self.role, Role::Follow(f) if f.here.is_some());
-        self.role = Role::Alone;
+        let heir = match std::mem::replace(&mut self.role, Role::Alone) {
+            Role::Follow(f) if f.here.is_some() => Some(f.kinds),
+            _ => None,
+        };
+        let led = heir.is_some();
         let me = *self.me.get_or_insert(0);
         for k in 0..self.players.len() {
             if let Some(p) = self.players[k].take_if(|p| k != me && (led || !p.bot)) {
@@ -212,17 +217,23 @@ impl Net {
             }
         }
         self.players[me].get_or_insert_with(|| Player::new("Player 1"));
-        self.orphan = led;
+        self.orphan = heir;
     }
     /// Der Server ist weg: Was hier steht, gehört jetzt diesem Programm
     pub(super) fn inherit(&mut self, w: &mut World) {
-        if !std::mem::take(&mut self.orphan) {
-            return;
-        }
+        let Some(kinds) = self.orphan.take() else { return };
         let old = std::mem::replace(&mut self.stage, Stage::new(&self.rules, w, true));
         self.stage.secs = old.secs;
         self.stage.state = old.state;
         for (ent, l) in old.live {
+            if l.mass > 0.0 && w.get(ent).is_some_and(|e| e.char.is_none()) {
+                weigh(w, ent, l.mass);
+            }
+            if let Birth::Made(n) = l.birth
+                && let Some(Some(d)) = kinds.get(n as usize)
+            {
+                self.stage.take_over(w, ent, l.sort, d.clone());
+            }
             if let Some(n) = self.stage.live.get_mut(&ent).filter(|n| n.sort == l.sort) {
                 (n.own, n.owner, n.figure) = (l.own, l.owner, l.figure);
             }
