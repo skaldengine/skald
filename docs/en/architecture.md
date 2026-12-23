@@ -17,13 +17,13 @@ Skald is about 17,000 lines of Rust, Slang and Luau. It targets one kind of game
 | `skald-render` | The frame: resources, passes, limits, quality settings |
 | `skald-nav` | Navigation mesh, path search, avoidance and air space as plain functions, without knowing the engine |
 | `skald-sound` | The mixer: voices, buses, reverberation, head filters, computed sounds, music, reading and writing sound files. Knows nothing about games. |
+| `skald-core` | The game: scenes, world, scripting, animation, physics, sound, particles, interface, input. Knows nothing about Vulkan. |
+| `skald-edit` | Edits the text files of a game without touching what nobody changed: things with stable numbers, undo, merging with changes from outside. Used by `skald scene`, not part of a finished game. |
 | `skald-ui` | Everything between the game and the person in front of it: fonts and signs, texts in all languages, dialogues, input, settings. Knows no world. |
 | `skald-scene` | The scene format with all keys and defaults, prefabs, zones, height maps |
-| `skald-core` | The game: world, scripting, animation, physics, sound, particles. Knows nothing about Vulkan. Passes `skald-ui` and `skald-scene` on under the old names, `skald_core::scene`, `skald_core::text`, … |
-| `skald-edit` | Edits the text files of a game without touching what nobody changed: things with stable numbers, undo, merging with changes from outside. Used by `skald scene`, not part of a finished game. |
 | `skald-cli` | The `skald` binary: window, dev mode, commands, tests, packaging, MCP server |
 
-Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `skald-scene` → `skald-ui` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-core` also uses `skald-sound`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. The shaders are in `shaders/`.
+Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `skald-scene` → `skald-ui` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-core` also uses `skald-sound`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. `skald-core` passes `skald-scene` and `skald-ui` on under short names, `skald_core::scene`, `skald_core::text`, `skald_core::input` and so on. The shaders are in `shaders/`.
 
 Third-party libraries cover the parts that are not specific to this engine: `rapier3d` for physics, `cpal`, `symphonia` and `libopus` for reaching the sound device and unpacking sound files, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads.
 

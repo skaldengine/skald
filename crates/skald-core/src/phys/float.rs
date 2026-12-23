@@ -1,8 +1,8 @@
 //! Lose Teile und Boote im Wasser: Auftrieb Zelle für Zelle, Widerstand gegen die Strömung, Antrieb und Ruder. Was das
 //! Wasser dabei abbekommt, geht als Stoß an es zurück.
 use super::{
-    BoatDesc, Phys, g,
-    hull::{Helm, Hull},
+    Phys, g,
+    hull::{BoatDesc, Helm, Hull},
     v,
 };
 use crate::basin::{Push, Surface};

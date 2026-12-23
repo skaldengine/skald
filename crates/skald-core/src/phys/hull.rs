@@ -4,7 +4,7 @@ use super::{Phys, V, g, group, pose, v};
 use anyhow::{Context, Result};
 use glam::{Quat, Vec3};
 use rapier3d::prelude::*;
-use skald_scene::BoatDesc;
+pub use skald_scene::BoatDesc;
 
 /// Ungefähr so viele Zellen hat ein Teil
 const CELLS: f32 = 40.0;

@@ -5,12 +5,12 @@ license.workspace = true
 repository.workspace = true
 edition.workspace = true
 [dependencies]
+skald-scene.workspace = true
+skald-ui.workspace = true
 skald-files.workspace = true
 skald-asset.workspace = true
 skald-render.workspace = true
 skald-nav.workspace = true
-skald-scene.workspace = true
-skald-ui.workspace = true
 zstd.workspace = true
 bytemuck.workspace = true
 rayon.workspace = true
