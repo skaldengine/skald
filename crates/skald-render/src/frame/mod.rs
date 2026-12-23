@@ -127,7 +127,7 @@ impl Renderer {
             figures::faces(cmd, &mut self.res, &skins, self.n);
             skins
         };
-        let rich = self.res.is_rich(things, &v.fields);
+        let rich = self.res.is_rich(things, v);
         let mut inst = {
             part!("rows");
             let land = v.land.as_ref().map_or(0, |l| cmd.data(&[LandGpu::new(l, &self.res)]));
@@ -144,7 +144,7 @@ impl Renderer {
         self.passes.decals.record(cmd, &self.res, &v.decals)?;
         let (fields, table, rows) = {
             part!("fields");
-            let fields = self.fields.list(cmd, &self.res, v);
+            let fields = self.fields.list(cmd, &self.res, v)?;
             if fields.at == 0 {
                 (fields, cmd.data(&inst), [inst.len() as u32, 0])
             } else {

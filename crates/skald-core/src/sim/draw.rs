@@ -49,10 +49,28 @@ struct Stand {
     luck: u32,
     near: bool,
 }
-/// So weit werfen kleine Dinge Schatten
 /// So viele Zeilen sieht ein Kern am Stück durch
-const GRAIN: usize = 512;
-const SHADE: f32 = 110.0;
+pub(super) const GRAIN: usize = 512;
+/// So weit werfen kleine Dinge Schatten
+pub(super) const SHADE: f32 = 110.0;
+
+/// Ein Mensch, wie er aussieht
+pub(super) struct Figure {
+    /// Platz unter den Erwachsenen, dahinter unter den Kindern
+    pub look: usize,
+    pub luck: u32,
+    pub size: f32,
+}
+impl Figure {
+    /// Nicht alle treten zugleich auf: so viele Meter voraus
+    pub fn lag(&self) -> f32 {
+        (self.luck >> 12 & 63) as f32 * 0.03
+    }
+}
+/// Zufall eines Dings ohne eigenen
+pub(super) fn luck(row: usize) -> u32 {
+    (row as u32).wrapping_mul(0x9E37_79B1)
+}
 impl Living {
     pub(crate) fn instances(&self, w: &World, mesh: Mesh, out: &mut Vec<Instance>) {
         let part = self.sim.clock.part();
@@ -76,9 +94,8 @@ impl Living {
         };
         let mut i = Instance::new(s.mesh, at(s.now));
         i.prev = at(s.was);
-        i.variation = (s.luck >> 8 & 1023) as f32 / 1023.0;
-        if !d.tints.is_empty() {
-            let t = d.tints[s.luck as usize % d.tints.len()];
+        i.variation = Self::shade(s.luck);
+        if let Some(t) = look.tint(s.luck) {
             i.tint = [t[0], t[1], t[2], 1.0];
         }
         if self.marked.contains(&s.id) {
@@ -88,7 +105,21 @@ impl Living {
         i.rt = s.near;
         i
     }
-    fn size(d: &skald_sim::desc::LookDesc, luck: u32) -> f32 {
+    pub(super) fn shade(luck: u32) -> f32 {
+        (luck >> 8 & 1023) as f32 / 1023.0
+    }
+    /// Aussehen, Zufall und Größe eines Menschen
+    pub(super) fn figure(&self, p: &Table, r: usize) -> Figure {
+        let (big, small) = (self.looks.people.len(), self.looks.children.len());
+        let (age, luck) = (p.f(AGE)[r], p.u(LUCK)[r]);
+        let k = luck as usize;
+        let look = if age < 14.0 && small > 0 { big + k % small } else { k % big };
+        // Kinder ohne eigenes Modell sind kleine Erwachsene
+        let grown = if age < 17.0 && (small == 0 || age >= 14.0) { 0.45 + 0.55 * (age / 17.0) } else { 1.0 };
+        let size = Self::size(&self.looks.figure(look).desc, luck.rotate_left(9)) * grown.max(0.5);
+        Figure { look, luck, size }
+    }
+    pub(super) fn size(d: &skald_sim::desc::LookDesc, luck: u32) -> f32 {
         let [a, b] = d.size.unwrap_or([1.0, 1.0]);
         a + (b - a) * (luck >> 18 & 255) as f32 / 255.0
     }
@@ -98,14 +129,18 @@ impl Living {
         let (x, z, yaw) = (t.f(X), t.f(Z), t.f(HEADING));
         let (eye, far) = (w.cam.pos, if p.look.desc.far > 0.0 { p.look.desc.far } else { 1e9 });
         let back = (part - self.moved).max(0.0);
+        let far_off = self.far.holds(table);
         let one = |r: usize| -> Option<Instance> {
             let now = Vec2::new(x[r], z[r]);
-            if !t.is_live(r) || now.distance_squared(Vec2::new(eye.x, eye.z)) > far * far {
+            if !t.is_live(r)
+                || far_off.get(r) == Some(&true)
+                || now.distance_squared(Vec2::new(eye.x, eye.z)) > far * far
+            {
                 return None;
             }
             let was = if moves { Vec2::new(t.f(WAS_X)[r], t.f(WAS_Z)[r]) } else { now };
             let high = |p: Vec2| Vec3::new(p.x, w.ground(p.x, p.y), p.y);
-            let luck = (r as u32).wrapping_mul(0x9E37_79B1);
+            let luck = luck(r);
             let walked = moves.then(|| t.f(PACE)[r] - was.distance(now) * (1.0 - part));
             let runs = moves && was.distance_squared(now) > 1e-5;
             let mesh = p.at(walked.filter(|_| runs), w.time + (luck >> 20) as f32 * 0.01, false)?;
@@ -144,7 +179,7 @@ impl Living {
     /// Licht in den Fenstern: wenn es dunkel ist und jemand wach. Nicht alle machen es zugleich an
     fn lit(&self, t: &Town, house: usize) -> f32 {
         let (hour, p) = (self.sim.clock.hour(), &self.sim.stage.tables[PEOPLE]);
-        let own = (house as u32).wrapping_mul(0x9E37_79B1) >> 24;
+        let own = luck(house) >> 24;
         let late = own as f32 / 255.0 * 0.9;
         let dark = hour > 18.4 + late || hour < 6.2 + late;
         (dark && t.inside[house].iter().any(|r| p.u(DOING)[*r as usize] != SLEEPS)) as u32 as f32
@@ -165,48 +200,35 @@ impl Living {
         out.push(i);
     }
     fn people(&self, w: &World, t: &Town, mesh: Mesh, part: f32, out: &mut Vec<Instance>) {
-        let of = |v: &'_ [Look]| -> Vec<usize> { (0..v.len()).collect() };
-        let (big, small) = (&self.looks.people, &self.looks.children);
-        if big.is_empty() {
+        if self.looks.people.is_empty() {
             return;
         }
-        let (bp, sp): (Vec<Pose>, Vec<Pose>) = (
-            of(big).iter().map(|k| Pose::new(&big[*k], mesh)).collect(),
-            of(small).iter().map(|k| Pose::new(&small[*k], mesh)).collect(),
-        );
+        let poses: Vec<Pose> =
+            self.looks.people.iter().chain(&self.looks.children).map(|l| Pose::new(l, mesh)).collect();
         let (stage, eye) = (&self.sim.stage, Vec2::new(w.cam.pos.x, w.cam.pos.z));
         let p = &stage.tables[PEOPLE];
-        let shape = |r: usize| {
-            let (age, luck) = (p.f(AGE)[r], p.u(LUCK)[r]);
-            let pose = if age < 14.0 && !sp.is_empty() {
-                &sp[luck as usize % sp.len()]
-            } else {
-                &bp[luck as usize % bp.len()]
-            };
-            // Kinder ohne eigenes Modell sind kleine Erwachsene
-            let grown = if age < 17.0 && (sp.is_empty() || age >= 14.0) { 0.45 + 0.55 * (age / 17.0) } else { 1.0 };
-            (pose, luck, Self::size(&pose.look.desc, luck.rotate_left(9)) * grown.max(0.5))
-        };
+        let far_off = self.far.holds(PEOPLE);
         let far = |l: &Look| if l.desc.far > 0.0 { l.desc.far } else { 1e9 };
         let walks = |r: usize| -> Option<Instance> {
             let edge = p.u(EDGE)[r];
-            if !p.is_live(r) || edge == 0 {
+            if !p.is_live(r) || edge == 0 || far_off.get(r) == Some(&true) {
                 return None;
             }
-            let (pose, luck, size) = shape(r);
+            let f = self.figure(p, r);
+            let pose = &poses[f.look];
             let (a, d, way) = t.walker(stage, r, part)?;
             if a.distance_squared(eye) > far(pose.look).powi(2) {
                 return None;
             }
             let (b, e, _) = t.walker(stage, r, part - self.moved)?;
-            let m = pose.at(Some(way + (luck >> 12 & 63) as f32 * 0.03), 0.0, p.u(DOING)[r] == SHOPS)?;
+            let m = pose.at(Some(way + f.lag()), 0.0, p.u(DOING)[r] == SHOPS)?;
             let high = |p: Vec2| {
                 let y = self.bridges.under(&self.sim, edge, p).unwrap_or_else(|| w.ground(p.x, p.y));
                 Vec3::new(p.x, y, p.y)
             };
             let (now, was) = ((high(a), turn(d)), (high(b), turn(e)));
             let (id, near) = (super::code(PEOPLE, p.id(r)), now.0.distance_squared(w.cam.pos) < SHADE * SHADE);
-            Some(self.put(pose.look, Stand { mesh: m, id, now, was, size, luck, near }))
+            Some(self.put(pose.look, Stand { mesh: m, id, now, was, size: f.size, luck: f.luck, near }))
         };
         out.append(&mut gather(p.rows(), GRAIN, |r, out| out.extend(r.filter_map(walks))));
         // Wer irgendwo ist und draußen steht
@@ -221,7 +243,8 @@ impl Living {
             let q = Mat4::from_rotation_y(h.f(HEADING)[k].to_radians());
             let there = t.inside[k].iter().filter(|r| ![AT_HOME, SLEEPS, ILL].contains(&p.u(DOING)[**r as usize]));
             for (s, r) in desc.spots.iter().zip(there) {
-                let (pose, luck, size) = shape(*r as usize);
+                let Figure { look, luck, size } = self.figure(p, *r as usize);
+                let pose = &poses[look];
                 let o = q.transform_vector3(Vec3::new(s[0], 0.0, s[1]));
                 let at = Vec3::new(mid.x + o.x, w.ground(mid.x + o.x, mid.y + o.z), mid.y + o.z);
                 let yaw = h.f(HEADING)[k] + s[2] + ((luck >> 6 & 31) as f32 - 15.0);
@@ -250,7 +273,7 @@ impl Living {
                 Vec3::new(p.x, y, p.y)
             };
             let (now, was) = ((high(p), turn(d)), (high(q), turn(e)));
-            let luck = r.wrapping_mul(0x9E37_79B1);
+            let luck = luck(r as usize);
             let id = super::code(CARTS, c.id(r as usize));
             let (size, near) = (Self::size(&l.desc, luck), now.0.distance_squared(w.cam.pos) < (2.0 * SHADE).powi(2));
             let mut i = self.put(l, Stand { mesh: m, id, now, was, size, luck, near });
@@ -265,7 +288,7 @@ impl Living {
 fn ids(v: &[String], mesh: Mesh) -> Vec<u32> {
     v.iter().filter_map(|n| mesh.get(n).copied()).collect()
 }
-fn turn(d: Vec2) -> f32 {
+pub(super) fn turn(d: Vec2) -> f32 {
     (-d.x).atan2(-d.y).to_degrees()
 }
 /// Karren folgen der Steigung des Weges

@@ -1,5 +1,5 @@
 //! Felder auf der Karte und was die Shader über sie wissen müssen.
-use super::{BLOCK, Field};
+use super::{BLOCK, Field, crowd::Herd};
 use crate::{I_WIND, View, frame::Rays, gpu_types::InstanceGpu, res::Resources};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
@@ -10,27 +10,39 @@ use std::collections::HashMap;
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 pub struct KindGpu {
-    mesh: u32,
-    flags: u32,
-    lod_bias: f32,
-    pad: u32,
+    pub mesh: u32,
+    pub flags: u32,
+    pub lod_bias: f32,
+    /// Eigene Sichtweite, 0 = die des Felds, und bis zu welchem Teil davon in diesem Bild etwas steht
+    pub far: f32,
+    pub limit: f32,
+    /// Ab 0: Steht nach außen hin dünner, und nur dieser Anteil. Darunter: nicht
+    pub amount: f32,
+    pub pad: [u32; 2],
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 pub struct FieldGpu {
-    seeds: u64,
-    blocks: u64,
-    kinds: u64,
-    count: u32,
-    block_count: u32,
-    snow: f32,
-    far: f32,
-    rt: u32,
+    pub seeds: u64,
+    pub blocks: u64,
+    pub kinds: u64,
+    pub count: u32,
+    pub block_count: u32,
+    pub snow: f32,
+    pub far: f32,
+    pub rt: u32,
     /// Echter Schnee liegt mindestens so hoch
-    least: f32,
+    pub least: f32,
     /// Dieser Anteil fehlt auf schwachen Karten, nah bleibt alles stehen
-    fewer: f32,
-    pad: u32,
+    pub fewer: f32,
+    pub pad: u32,
+    /// Gehende statt fester Kopien, 0 = keine. Siehe `crowd.rs`
+    pub walkers: u64,
+    pub gaits: u64,
+    pub part: f32,
+    pub was: f32,
+    pub time: f32,
+    pub pad_w: u32,
 }
 /// Platz für sichtbare Kopien: am Anfang und höchstens
 const ROWS: u32 = 1 << 16;
@@ -56,6 +68,7 @@ pub struct Fields {
     /// Zeilen der Instanztabelle, wenn es Felder gibt: vorn die Dinge, dann die nahen Kopien, dahinter schreibt die Karte
     table: Option<Buffer>,
     rows: u32,
+    herd: Option<Herd>,
     /// Hier beginnen die nahen Kopien
     first: u32,
     /// Welche Kamera ihre dort liegen hat und ab wo
@@ -149,7 +162,7 @@ impl Fields {
         }
         cmd.barrier();
     }
-    pub fn list(&mut self, cmd: &Cmd, res: &Resources, v: &View) -> FieldSet {
+    pub fn list(&mut self, cmd: &Cmd, res: &Resources, v: &View) -> Result<FieldSet> {
         self.update(cmd, v);
         let (mut all, mut blocks) = (vec![], vec![]);
         for f in &v.fields {
@@ -166,25 +179,40 @@ impl Fields {
                 rt: f.looks.rt as u32,
                 least: v.snow_least,
                 fewer: if f.looks.rt || f.looks.far <= 0.0 { 0.0 } else { v.fewer },
-                pad: 0,
+                ..Zeroable::zeroed()
             });
             blocks.push(f.blocks.len() as u32);
         }
-        FieldSet { at: if all.is_empty() { 0 } else { cmd.data(&all) }, blocks }
+        if let Some(f) = v.growth.as_ref().map(|g| g.field(cmd, res, v)).transpose()?.flatten() {
+            all.push(f);
+            blocks.push(f.block_count);
+        }
+        if let Some(f) = Herd::follow(&mut self.herd, cmd, res, v.crowd.as_ref())? {
+            all.push(f);
+            blocks.push(f.block_count);
+        }
+        Ok(FieldSet { at: if all.is_empty() { 0 } else { cmd.data(&all) }, blocks })
     }
 }
-/// Fehlt das Netz noch, bleibt die Kopie unsichtbar
 fn kind(res: &Resources, model: &str, f: &Field) -> KindGpu {
+    let mut k = bare(res, model);
+    k.flags |= if f.looks.wind { I_WIND } else { 0 };
+    k.lod_bias = lod_bias(res, Some(k.mesh).filter(|m| *m != u32::MAX), f);
+    k
+}
+/// Fehlt das Netz noch, bleibt die Kopie unsichtbar
+pub(super) fn bare(res: &Resources, model: &str) -> KindGpu {
     let id = res.mesh_ids.get(model).copied();
     let m = id.map(|i| &res.meshes[i as usize]);
     let clear = m.map_or(0, |m| crate::frame::see(m.clear));
     KindGpu {
         mesh: id.unwrap_or(u32::MAX),
-        flags: if f.looks.wind { I_WIND } else { 0 }
-            | if m.is_some_and(|m| m.cut) { crate::view::I_CUT } else { 0 }
-            | clear,
-        lod_bias: lod_bias(res, id, f),
-        pad: 0,
+        flags: if m.is_some_and(|m| m.cut) { crate::view::I_CUT } else { 0 } | clear,
+        lod_bias: 1.0,
+        far: 0.0,
+        limit: 1.0,
+        amount: -1.0,
+        pad: [0; 2],
     }
 }
 /// Laub verzeiht grobe Stufen, und es ist überall

@@ -2,7 +2,7 @@
 //! nächsten zuerst. Gesucht wird erst wieder, wenn sich die Kamera ein Stück bewegt hat, und jeder Block wählt seine Teile
 //! nur neu, wenn er an der Reihe ist oder die Kamera es eilig hat.
 use super::{
-    Field,
+    meadow,
     patch::{Patch, Sort},
     shelf::Shelf,
 };
@@ -18,6 +18,7 @@ use skald_work::each_with;
 use std::{
     collections::HashMap,
     hash::{DefaultHasher, Hash, Hasher},
+    sync::Arc,
 };
 
 /// So viele nahe Kopien kommen höchstens in die Raytracing-Welt
@@ -50,6 +51,9 @@ pub struct Near {
     /// Hier wurde zuletzt gesucht
     at: Vec3,
     known: Vec<Known>,
+    /// Dasselbe für die Pflanzen einer Landschaft, und der Stand ihrer Stücke, für den gesucht wurde
+    plants: Option<(Arc<Vec<meadow::Sort>>, Known)>,
+    age: u64,
     moves: u64,
     /// Fassung jedes Felds, die in den Blöcken steckt
     versions: Vec<(u64, u64)>,
@@ -65,21 +69,30 @@ impl Near {
     /// `exact`: Das Bild steht für sich allein und darf nicht davon abhängen, was vorher war
     pub fn refresh(&mut self, res: &mut Resources, v: &View, n: u64, exact: bool) {
         self.balls.clear();
-        if v.fields.is_empty() && self.patches.is_empty() {
+        if v.fields.is_empty() && v.growth.is_none() && self.patches.is_empty() {
             return;
         }
         if self.id == 0 {
             self.id = super::next();
         }
-        let news = self.learn(res, v);
-        let Self { known, patches, shelf, .. } = self;
-        let sorts: Vec<Sort> = v
+        let mut news = self.learn(res, v);
+        let soil = v.growth.as_ref().map(|g| (g, g.soil()));
+        let age = soil.as_ref().map_or(0, |s| s.1.age());
+        news |= age != self.age;
+        self.age = age;
+        let Self { known, plants, patches, shelf, .. } = self;
+        let mut sorts: Vec<Sort> = v
             .fields
             .iter()
             .zip(known.iter())
             .filter(|(_, k)| k.hit)
             .map(|(f, k)| Sort::new(f, &k.meshes, k.sign, v))
             .collect();
+        // Danach die Stücke einer Landschaft: Jedes ist wie ein kleines Feld
+        if let (Some((g, soil)), Some((_, k))) = (&soil, plants.as_ref().filter(|p| p.1.hit)) {
+            let beds = soil.beds().values().filter(|b| b.rt);
+            sorts.extend(beds.map(|b| Sort::plants(b, g, &k.meshes, k.sign, v)));
+        }
         let look = Look::new(res, v.cam.pos);
         let moved = self.at.distance(look.eye);
         if news || moved >= STEP || exact && moved > 0.0 {
@@ -88,7 +101,7 @@ impl Near {
         }
         renew(patches, &sorts, &self.versions);
         self.versions.clear();
-        self.versions.extend(sorts.iter().map(|s| (s.field.key, s.field.version)));
+        self.versions.extend(sorts.iter().filter_map(|s| s.field).map(|f| (f.key, f.version)));
         let pause = n > self.last + PAUSE;
         (self.last, self.beat) = (n, self.beat + 1);
         let beat = self.beat;
@@ -127,11 +140,19 @@ impl Near {
     fn learn(&mut self, res: &Resources, v: &View) -> bool {
         let same =
             self.known.len() == v.fields.len() && self.known.iter().zip(&v.fields).all(|(k, f)| k.field == f.key);
-        if same && self.moves == res.moves() {
+        let plants = match (&self.plants, &v.growth) {
+            (Some((old, _)), Some(g)) => Arc::ptr_eq(old, &g.sorts),
+            (old, new) => old.is_none() && new.is_none(),
+        };
+        if same && plants && self.moves == res.moves() {
             return false;
         }
         self.moves = res.moves();
-        self.known = v.fields.iter().map(|f| known(f, res)).collect();
+        self.known = v.fields.iter().map(|f| known(f.key, &mut f.looks.models.iter(), f.looks.rt, res)).collect();
+        self.plants = v.growth.as_ref().map(|g| {
+            let rt = g.sorts.iter().any(|s| s.rt);
+            (g.sorts.clone(), known(0, &mut g.sorts.iter().map(|s| &s.model), rt, res))
+        });
         true
     }
     /// So viele Zeilen brauchen die Kopien
@@ -160,26 +181,26 @@ impl Near {
         }
     }
 }
-fn known(f: &Field, res: &Resources) -> Known {
-    let meshes: Vec<Option<u32>> = f.looks.models.iter().map(|m| res.mesh_ids.get(m).copied()).collect();
+fn known(field: u64, models: &mut dyn Iterator<Item = &String>, rt: bool, res: &Resources) -> Known {
+    let meshes: Vec<Option<u32>> = models.map(|m| res.mesh_ids.get(m).copied()).collect();
     let mut h = DefaultHasher::new();
     for i in &meshes {
         let about = |m: &GpuMesh| (m.key, m.clear.kinds, m.clear.mixed, m.gpu.materials);
         i.map(|i| (i, about(&res.meshes[i as usize]))).hash(&mut h);
     }
-    let hit = f.looks.rt || meshes.iter().flatten().any(|i| res.meshes[*i as usize].clear.kinds != 0);
-    Known { field: f.key, meshes, sign: h.finish(), hit }
+    let hit = rt || meshes.iter().flatten().any(|i| res.meshes[*i as usize].clear.kinds != 0);
+    Known { field, meshes, sign: h.finish(), hit }
 }
 /// Die nächsten Blöcke aller Felder. Was schon da war, behält seine Zeilen
 fn search(patches: &mut Vec<Patch>, shelf: &mut Shelf, sorts: &[Sort], l: &Look) {
     let mut found: Vec<(f32, u32, u32)> = vec![];
     for (k, s) in sorts.iter().enumerate() {
-        let size = s.meshes.iter().flatten().map(|i| l.meshes[*i as usize].radius).fold(0.0, f32::max);
-        if size <= 0.0 {
+        let size = s.size(l);
+        let far = if s.far > 0.0 { s.far + SLACK } else { f32::MAX };
+        if size <= 0.0 || s.all.is_some_and(|b| l.eye.distance(Vec3::from_slice(&b)) - b[3] > far) {
             continue;
         }
-        let far = if s.field.looks.far > 0.0 { s.field.looks.far + SLACK } else { f32::MAX };
-        for (n, (b, most)) in s.field.blocks.iter().zip(&s.field.most).enumerate() {
+        for (n, (b, most)) in s.blocks.iter().zip(s.most).enumerate() {
             let d = l.eye.distance(Vec3::from_slice(b)) - b[3];
             if d < far && d < reach(most * size) + SLACK {
                 found.push((d, k as u32, n as u32));
@@ -194,7 +215,7 @@ fn search(patches: &mut Vec<Patch>, shelf: &mut Shelf, sorts: &[Sort], l: &Look)
             break;
         }
         let s = &sorts[sort as usize];
-        let p = match old.remove(&(s.field.key, block)) {
+        let p = match old.remove(&(s.key, block)) {
             Some(mut p) => {
                 p.fresh |= p.sign != s.sign;
                 (p.sort, p.sign) = (sort, s.sign);
@@ -213,10 +234,11 @@ fn search(patches: &mut Vec<Patch>, shelf: &mut Shelf, sorts: &[Sort], l: &Look)
 /// Blöcke, in denen seither Kopien verschwanden oder wiederkamen
 fn renew(patches: &mut [Patch], sorts: &[Sort], versions: &[(u64, u64)]) {
     for (k, s) in sorts.iter().enumerate() {
-        let key = s.field.key;
+        let Some(field) = s.field else { break };
+        let key = field.key;
         let old = versions.get(k).filter(|x| x.0 == key).or_else(|| versions.iter().find(|x| x.0 == key));
-        let Some((_, old)) = old.filter(|x| x.1 != s.field.version) else { continue };
-        let blocks = s.field.since(*old);
+        let Some((_, old)) = old.filter(|x| x.1 != field.version) else { continue };
+        let blocks = field.since(*old);
         let other = |p: &Patch| blocks.as_ref().is_none_or(|b| b.binary_search(&p.block).is_ok());
         patches.iter_mut().filter(|p| p.sort == k as u32 && other(p)).for_each(|p| p.fresh = true);
     }

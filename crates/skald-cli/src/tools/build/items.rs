@@ -127,8 +127,10 @@ impl Items {
         let used = a.list("scenes", "toml").into_iter().filter_map(|s| SceneDesc::head(a, &s).ok()?.land);
         for n in used {
             let c = a.land(&n)?;
-            let [own, cooked] = a.cook.land_dirs().map(|d| d.join(c.land.file()));
-            self.add(if own.is_file() { own } else { cooked }, format!("cache/cooked/{}", c.land.file()));
+            for f in c.land.files() {
+                let [own, cooked] = a.cook.land_dirs().map(|d| d.join(&f));
+                self.add(if own.is_file() { own } else { cooked }, format!("cache/cooked/{f}"));
+            }
         }
         Ok(())
     }

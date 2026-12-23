@@ -99,6 +99,11 @@ impl LandDesc {
         for s in &self.spline {
             ensure!(!s.name.is_empty(), "[[spline]] needs a name");
             s.knots()?;
+            ensure!(
+                !s.find || s.kind != SplineKind::Cable,
+                "[[spline]] '{}': a cable hangs straight from point to point, 'find' is for roads and paths",
+                s.name
+            );
             self.ground_or_none(&s.paint).with_context(|| format!("[[spline]] '{}', paint", s.name))?;
         }
         for v in &self.volume {

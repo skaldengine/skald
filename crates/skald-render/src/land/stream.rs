@@ -98,7 +98,7 @@ impl LandStream {
     /// Bis alles für diese Blicke da ist, höchstens so lange. Rückgabe: ob nichts mehr fehlt
     pub fn arrive(&mut self, res: &mut Resources, eyes: &[Vec3], limit: Duration) -> Result<bool> {
         let t = Instant::now();
-        let grown = self.plants.as_mut().is_none_or(|p| p.arrive(eyes, limit));
+        let grown = self.plants.as_mut().is_none_or(|p| p.arrive(res, eyes, limit));
         loop {
             self.select(eyes);
             if self.want.is_empty() {
@@ -125,7 +125,7 @@ impl LandStream {
             self.hands.wish(&self.want);
         }
         if let Some(p) = &mut self.plants {
-            p.begin(&eyes, s, &res.mesh_ids);
+            p.begin(&eyes, s, res);
         }
         for (k, v) in views.iter_mut().enumerate() {
             let sight = &mut self.sights[k];
@@ -141,9 +141,7 @@ impl LandStream {
                 v.instances.push(i);
             }
             self.rocks.show(v.cam.pos, &mut v.instances);
-            if let Some(p) = &mut self.plants {
-                p.show(k, &v.cam, s, &mut v.instances);
-            }
+            v.growth = self.plants.as_ref().map(|p| p.show(k, s));
             v.land = Some(self.look.clone());
         }
         if self.n.is_multiple_of(16) {
