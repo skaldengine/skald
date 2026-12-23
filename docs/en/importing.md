@@ -1,6 +1,6 @@
 # Models from other programs
 
-`skald import` turns a model, a figure or a recorded motion into files of your game. This page says what arrives and as what. The options are listed under [`skald import`](cli.md#skald-import-file).
+`skald import` turns a model, a figure or a recorded motion into files of your game. In the [editor](editor.md), drop the file into the window. This page says what arrives and as what. The options are listed under [`skald import`](cli.md#skald-import-file).
 
 ```sh
 skald import chair.glb

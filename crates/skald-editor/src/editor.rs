@@ -88,6 +88,7 @@ pub struct Editor {
     pub clip: String,
     pub copied: Option<String>,
     pub prompt: Option<Prompt>,
+    pub import: crate::import::Import,
     pub question: Option<Question>,
     /// Feld, dessen Änderung noch nicht abgeschlossen ist, siehe [`Self::step`]
     pub editing: Option<egui::Id>,
@@ -185,6 +186,7 @@ impl Editor {
             clip: String::new(),
             copied: None,
             prompt: None,
+            import: Default::default(),
             question: None,
             editing: None,
             root,

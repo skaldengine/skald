@@ -17,6 +17,7 @@ pub mod files;
 pub mod fuzzy;
 pub mod graph;
 pub mod history;
+pub mod import;
 pub mod inspector;
 mod job;
 pub mod keys;
