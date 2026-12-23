@@ -39,8 +39,10 @@ pub struct Geometry {
     reset: Pipe,
     things: Pipe,
     blocks: Pipe,
+    blocks_late: Pipe,
     seeds: Pipe,
     seeds_late: Pipe,
+    seeds_again: Pipe,
     nodes: Pipe,
     late: Pipe,
     clusters: Pipe,
@@ -72,8 +74,10 @@ impl Geometry {
             reset: pl.compute(file, "reset"),
             things: pl.compute(file, "cull_things"),
             blocks: pl.compute(file, "cull_blocks"),
+            blocks_late: pl.compute(file, "cull_blocks_late"),
             seeds: pl.compute(file, "cull_seeds"),
             seeds_late: pl.compute(file, "cull_seeds_late"),
+            seeds_again: pl.compute(file, "cull_seeds_again"),
             nodes: pl.compute(file, "cull_nodes"),
             late: pl.compute(file, "cull_late"),
             clusters: pl.compute(file, "cull_clusters"),
@@ -184,6 +188,9 @@ impl Geometry {
             indirect(cmd, self.late, &second, Q_LATE_NODES);
             if j.fields.at != 0 {
                 indirect(cmd, self.seeds_late, &second, Q_LATE_SEEDS);
+                indirect(cmd, self.blocks_late, &second, Q_LATE_BLOCKS);
+                cmd.barrier();
+                indirect(cmd, self.seeds_again, &second, Q_BLOCKS_AGAIN);
             }
             cmd.barrier();
             descend(cmd, 1);
