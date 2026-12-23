@@ -64,6 +64,11 @@ pub(super) struct Order {
     pub narrow: bool,
 }
 impl Scratch {
+    /// Was die letzte Suche erreicht hat. Nach einem Umbau liegen hier auch Reste früherer Suchen, unter anderen Nummern
+    /// und manchmal für dasselbe Vieleck
+    pub(super) fn reached(&self) -> impl Iterator<Item = &Node> {
+        self.node.iter().filter(|n| n.stamp == self.stamp)
+    }
     pub(super) fn known(&self, m: &Mesh, r: Ref) -> Option<&Node> {
         self.node.get(m.number(r)).filter(|n| n.stamp == self.stamp && n.poly == r)
     }
@@ -114,7 +119,7 @@ impl Mesh {
                     total = cost;
                 }
                 let n = &mut node[self.number(to)];
-                if cost > o.far || (n.stamp == stamp && n.cost <= cost) {
+                if !(cost <= o.far) || (n.stamp == stamp && n.cost <= cost) {
                     return;
                 }
                 *n = Node { stamp, poly: to, from: top.poly, cost, at, via };
