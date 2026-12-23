@@ -1,6 +1,6 @@
 //! Ein Bild für alle Autos: Fahrer denken, jedes Auto rechnet seine kleinen Schritte, dann stößt die Engine sie an
 //! Wände und aneinander.
-use super::{Assist, Driver, Garage, Vehicle, soil};
+use super::{Assist, Garage, back::put_ahead, soil};
 use crate::world::{Event, World};
 use glam::{Vec2, Vec3};
 use skald_drive::{
@@ -106,7 +106,8 @@ impl Garage {
             // Aussichtslos: zurück auf die Straße
             if d.pilot.lost > 9.0 && !v.held {
                 d.pilot.lost = 0.0;
-                put_back(v, &t.road);
+                let by = d.again(r, me);
+                put_ahead(v, r, by);
             }
         }
     }
@@ -193,25 +194,6 @@ impl Garage {
             if glides {
                 (v.car.s.pos, v.car.s.rot) = real;
             }
-        }
-    }
-}
-/// Zurück auf die Straße, dort wo es sie verlassen hat, ohne Tempo
-pub fn put_back(v: &mut Vehicle, r: &skald_drive::track::Road) {
-    let at = r.place(v.car.origin()).or(v.place).unwrap_or_default();
-    let c = r.at(at.s);
-    let room = (c.half - v.make.desc.size[1] * 0.5 - 0.3).max(0.0);
-    let (pos, rot) = r.pose(at.s, at.t.clamp(-room, room));
-    v.car.place(pos + rot * Vec3::Y * 0.05, rot, 0.0);
-    v.lap.moved();
-    v.ghost = 2.5;
-}
-impl Driver {
-    pub fn new(mood: skald_drive::pilot::Mood, seed: u64) -> Self {
-        Self {
-            pilot: skald_drive::pilot::Pilot::new(mood, seed),
-            pace: Default::default(),
-            basis: [-1.0, 0.0, 0.0, 0.0],
         }
     }
 }

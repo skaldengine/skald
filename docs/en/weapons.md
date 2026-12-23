@@ -410,7 +410,7 @@ step = 0.25
 slope = 24
 ```
 
-Who has more than 45 m to go and a vehicle of nobody or of the own team within 25 m takes the wheel, if the vehicle fits through. It turns the vehicle first if it faces the wrong way. Others with the same goal get in too, shoot from their seats and get out where the driver stops. With a person at the wheel they ride along until their goal is near. It drives round people of its own team and round other vehicles, or waits until they are gone; enemies have to look out for themselves. If it gets stuck, it looks for another way once, and the second time it gets out and walks.
+Who has more than 45 m to go and a vehicle of nobody or of the own team within 25 m takes the wheel, if the vehicle fits through. It leaves the wheel to a person of its team who is on the way there. It turns the vehicle first if it faces the wrong way. Others with the same goal get in too, shoot from their seats and get out where the driver stops. With a person at the wheel they ride along until their goal is near. It drives round people of its own team and round other vehicles, or waits until they are gone; enemies have to look out for themselves. If it gets stuck, it looks for another way once, and the second time it gets out and walks.
 
 ## Bots
 

@@ -67,7 +67,7 @@ The answer contains a before/after/difference image, the share of pixels that ch
 
 [Working with an agent](agents.md) describes this loop in full. Whoever prefers a mouse opens the [editor](editor.md) with `skald edit`: it writes the same files.
 
-For every feature of the engine there is an example: `skald recipe` lists them, `skald recipe water` prints one.
+For every feature of the engine there is an example: `skald recipe` lists them, `skald recipe water` prints one. If a surface should look like nothing the engine has, write [your first shader](first-shader.md): it takes five minutes.
 
 ## Bring your own models
 
