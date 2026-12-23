@@ -24,12 +24,22 @@ fn forgets_what_no_longer_counts() {
     assert_eq!(k.at(0.0).unwrap().pos.x, 5.0);
 }
 #[test]
-fn bones_survive_packing() {
-    let m = [[0.6, -0.8, 0.0, 12.345], [0.8, 0.6, 0.0, -3.2], [0.0, 0.0, 1.0, 99.001]];
-    let r = pack(&[m])[0].rows();
-    for (a, b) in m.iter().flatten().zip(r.iter().flatten()) {
-        assert!((a - b).abs() < 1e-3);
-    }
+fn bones_survive_packing_and_mixing() {
+    let bone = |deg: f32, x: f32| {
+        let (q, t) = (Quat::from_rotation_y(deg.to_radians()), Vec3::new(x, 1.0, -x));
+        let d = Quat::from_xyzw(t.x, t.y, t.z, 0.0) * q * 0.5;
+        ([q.into(), d.into(), [1.1, 0.0, 0.0, 0.0]], t)
+    };
+    // Wo ein dualer Quaternion hinschiebt
+    let place = |m: [[f32; 4]; 3]| 2.0 * (Quat::from_array(m[1]) * Quat::from_array(m[0]).conjugate()).xyz();
+    let ((a, ta), (b, tb)) = (bone(10.0, 20.0), bone(30.0, 20.4));
+    let (pa, mut pb) = (pack(&[a])[0], pack(&[b])[0]);
+    assert!(place(pa.rows()).distance(ta) < 2e-3);
+    let mid = |b| pa.mix(&b, 0.5).rows();
+    assert!(place(mid(pb)).distance((ta + tb) * 0.5) < 0.05);
+    // Dieselbe Drehung mit umgekehrtem Vorzeichen
+    pb = pack(&[[b[0].map(|x| -x), b[1].map(|x| -x), b[2]]])[0];
+    assert!(place(mid(pb)).distance((ta + tb) * 0.5) < 0.05);
 }
 #[test]
 fn slow_motion() {

@@ -1,6 +1,6 @@
-//! Eine Spur: die Lagen eines Dings, nur dort, wo sich etwas ändert. Dazu Knochen in 30 statt 48 Byte.
+//! Eine Spur: die Lagen eines Dings, nur dort, wo sich etwas ändert. Dazu Knochen in 28 statt 48 Byte.
 use super::RATE;
-use glam::{Quat, Vec3};
+use glam::{Quat, Vec3, Vec4};
 use std::collections::VecDeque;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -61,30 +61,37 @@ impl Keys {
         })
     }
 }
-/// Drei Zeilen einer Knochenmatrix: Drehung in Schritten von 1/8192, Verschiebung genau
+/// Ein Knochen, wie ihn die Karte bekommt (`anim::animator::skin_bone`): Drehung, Verschiebung als dualer Teil, Größe.
+/// Die Drehung in Schritten von 1/32767
 #[derive(Clone, Copy)]
 pub(super) struct Bone {
-    turn: [i16; 9],
-    at: [f32; 3],
+    turn: [i16; 4],
+    dual: [f32; 4],
+    scale: f32,
 }
-const FINE: f32 = 8192.0;
+const FINE: f32 = 32767.0;
 pub(super) fn pack(skin: &[[[f32; 4]; 3]]) -> Box<[Bone]> {
-    let one = |m: &[[f32; 4]; 3]| Bone {
-        turn: std::array::from_fn(|i| (m[i / 3][i % 3] * FINE).round().clamp(-32767.0, 32767.0) as i16),
-        at: [m[0][3], m[1][3], m[2][3]],
-    };
+    let one = |m: &[[f32; 4]; 3]| Bone::new(m[0].into(), m[1].into(), m[2][0]);
     skin.iter().map(one).collect()
 }
 impl Bone {
+    fn new(q: Vec4, d: Vec4, scale: f32) -> Self {
+        Self { turn: (q * FINE).round().to_array().map(|x| x as i16), dual: d.into(), scale }
+    }
+    fn turn(&self) -> Vec4 {
+        Vec4::from(self.turn.map(f32::from)) / FINE
+    }
     pub fn mix(&self, b: &Self, u: f32) -> Self {
-        let near = |a: i16, b: i16| (a as f32 + (b as f32 - a as f32) * u).round() as i16;
-        Self {
-            turn: std::array::from_fn(|i| near(self.turn[i], b.turn[i])),
-            at: std::array::from_fn(|i| self.at[i] + (b.at[i] - self.at[i]) * u),
-        }
+        let (qa, qb) = (self.turn(), b.turn());
+        // q und −q sind dieselbe Drehung, gemischt wird auf dem kurzen Weg
+        let s = if qa.dot(qb) < 0.0 { -1.0 } else { 1.0 };
+        let q = qa.lerp(qb * s, u);
+        let d = Vec4::from(self.dual).lerp(Vec4::from(b.dual) * s, u);
+        let k = q.length().max(1e-6).recip();
+        let (q, d) = (q * k, d * k);
+        Self::new(q, d - q * q.dot(d), self.scale + (b.scale - self.scale) * u)
     }
     pub fn rows(&self) -> [[f32; 4]; 3] {
-        let t = |i: usize| self.turn[i] as f32 / FINE;
-        [0, 1, 2].map(|r| [t(r * 3), t(r * 3 + 1), t(r * 3 + 2), self.at[r]])
+        [self.turn().normalize_or(Vec4::W).into(), self.dual, [self.scale, 0.0, 0.0, 0.0]]
     }
 }
