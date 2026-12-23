@@ -2,7 +2,7 @@
 mod hilfe;
 
 use hilfe::{game, puppe, run};
-use skald_core::{assets::Assets, script::Game};
+use skald_core::{assets::Assets, input::Input, script::Game};
 
 /// Dasselbe Spiel aus seinem Spielstand
 fn again(g: &Game, a: &Assets) -> Game {
@@ -26,6 +26,17 @@ fn things_with_the_same_name_are_told_apart() {
     let mut g = again(&g, &a);
     run(&mut g, &a, 2);
     assert_eq!(at(&g), left, "another one is gone");
+}
+#[test]
+fn a_scene_that_does_not_begin_takes_nothing_with_it() {
+    let files =
+        [("scenes/s.toml", ""), ("scripts/s.luau", ""), ("scenes/t.toml", ""), ("scripts/t.luau", "error('broken')")];
+    let a = game("stand_kaputt", &files);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    g.eval("store.coins = 3; world:load('t')").unwrap();
+    let input = || Input { dt: 1.0 / 60.0, ..Default::default() };
+    assert!((0..3).any(|_| g.tick(&a, input(), [1920, 1080]).is_err()));
+    assert_eq!(g.world.borrow().store["coins"].as_f64(), Some(3.0));
 }
 #[test]
 fn the_sky_the_fire_and_the_weather_stay() {
