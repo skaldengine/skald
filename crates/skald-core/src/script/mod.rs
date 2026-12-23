@@ -4,6 +4,7 @@ mod access;
 mod bot;
 mod camera;
 mod character;
+mod code;
 mod effects;
 mod entity;
 mod env;
