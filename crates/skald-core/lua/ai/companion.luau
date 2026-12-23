@@ -244,7 +244,7 @@ return function(e, o)
     local me = frame.base(e, o, "companion", { fov = 160, range = 26 }, list)
     me.company = {
         of = o.of, speed = o.speed, walk = o.walk or 1.6, guard = o.guard or 12, catch_up = o.catch_up or 40,
-        begs = o.begs or 0.4, mends = o.mends or 0,
+        begs = o.begs or 0.4, mends = o.mends or 0, lose = o.lose,
     }
     me.marks, me.ranged = {}, o.bow ~= nil and not o.attacks
     me.judge, me.each = orders.judge, function() think(me) end

@@ -91,9 +91,10 @@ on("hurt", function(ev) mark(ev.who, ev.by) end)
 -- Lebt der noch, den er angreifen soll, und ist er noch zu finden?
 function O.watch(me)
     local t = me.target
-    if not t then return end
-    local k = t.alive and not mind.dead(t) and me.e:knows(t)
+    local k = t and t.alive and not mind.dead(t) and me.e:knows(t)
     if not k or k.since > LOST then me.target = nil end
+    -- So lange geht er auch dorthin, wo er ihn gerade nicht sieht
+    me.o.lose = if me.target then LOST + 1 else me.company.lose
 end
 
 -- Alle, die ihm folgen. Ohne Angabe alle Begleiter
