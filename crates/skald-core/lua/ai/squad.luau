@@ -75,7 +75,7 @@ function Squad:call(me, foe, radius)
     go(function()
         wait(rand(0.35, 0.6))
         for _, o in self:others(me) do
-            if dist(o.e.pos, from) < (radius or 30) then
+            if o.e.alive and dist(o.e.pos, from) < (radius or 30) then
                 wait(rand(0.05, 0.25))
                 if o.e.alive and not o.gone and foe.who.alive then o.e:tell(foe.who, at, 1) end
             end
