@@ -228,6 +228,8 @@ function S:step(c, dt)
     }
     if (c.fire or c.aim) and s.shield > 0 and c.fire then s.shield = 0 end
     for _, ev in arms.step(self.arms, c, dt, body) do
+        -- Der eigene Schuss kann ihn getroffen haben
+        if self.gone or not self.e.alive then return end
         ev.s, ev.weapon = self, arms.now(self.arms)
         if ev.kind == "fire" then
             fire.shot(self, ev)
@@ -236,6 +238,7 @@ function S:step(c, dt)
             emit(ev.kind, { s = self, weapon = ev.weapon.name })
         end
     end
+    if self.gone or not self.e.alive then return end
     fire.step(self, dt)
     show.tick(self, dt)
 end
