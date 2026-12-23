@@ -18,6 +18,8 @@ skald import chair
 | `.fbx` | The same from Mixamo, Maya, 3ds Max, Blender and shops, any version since FBX 6, see [FBX](#fbx) |
 | `.obj` | Meshes and materials (`.mtl`), nothing that moves, see [OBJ](#obj) |
 | `.vrm`, `.vrma` | Figures and motions as VRM, which say themselves which bone is which |
+| `.tscn` | A scene of [Godot](#from-a-godot-project) with everything it points to |
+| `.unity`, `.prefab` | A scene or prefab of [Unity](#from-a-unity-project), the same way |
 | `.bvh` | [Recorded motion](motion.md#import) |
 | A folder | [Everything in it](#a-whole-folder) at once |
 
@@ -70,12 +72,71 @@ skald play --scene winter
 | Lamps | `[[light]]`, each at its place |
 | Sun | `sun_angle`, `sun_height` and `sun_color` in `[env]`. Its strength is that of a clear day, since programs disagree about the unit |
 | Cameras | The first is the `[camera]` of the scene. Each of them also marks a place, an entity with the tag `camera` and its field of view in a comment, for [cutscenes](cutscenes.md) and scripts. Cameras without perspective are left out |
-| Figures with a skeleton | Stand still in their pose. Import the file once more without `--scene` for one that moves |
-| Animations | Left out |
+| Humans and animals with a skeleton | [Characters](own-characters.md) as without `--scene`, each at its place and looking where it looks in the file. What hangs on a bone comes with them. Copies of a figure share one character. Humans bring their motions: with a walk or a run they stand and go by themselves, otherwise they play the first one. An animal walks by itself, its own animations are left out. At most 64 different figures |
+| Other things with a skeleton | Stand still in their pose |
+| Animations of things, lamps and cameras | Play in the game, see [Things that move](#things-that-move). `--no-motions` leaves them out |
 
 Two files come out of it. `scenes/winter.toml` has the light and the view and is yours from the start. If the scene exists already, it stays as it is, so several files can be brought into one scene. `scenes/winter/village.toml` has the things. Every import writes it again, until you or the editor change something in it. From then on it is left alone, and only the models follow the file. To build on it without losing that, put your own things into another file of the [same folder](scene-format.md#a-scene-in-several-files).
 
 The ground is one of the things (`height = "none"`), and only what has a collider carries. At most 200 000 things and 5000 different models fit into one import.
+
+### Things that move
+
+What an animation of the file moves without a skeleton moves in the game too: wheels, lifts, doors with their handles, lamps on a chain. Every such thing is an `[[entity]]` of its own with the part [`clip`](building-blocks.md#clip). How it moves is in `clips/<name>.toml`.
+
+- An animation that ends as it began runs round and round, also if only its last picture is missing.
+- One that ends somewhere else runs once, as soon as the scene begins.
+- If the thing or the animation is called `door`, `gate`, `open`, `lid` or the like, it waits, and the player opens and closes it (`use = "Open"`). What hangs on it goes along. Change that in the scene: `near = 2.5` opens by itself, `needs = ["lever"]` with a switch.
+- If several animations move the same thing, the first that runs round plays. The others are there for a script: `parts.of(e, "clip"):play("name")`.
+- A camera that moves becomes a flight in [`cutscenes/`](cutscenes.md#flights-through-many-points). If the import writes the script of the scene, the flight plays when the scene begins. Otherwise the import says how to play it.
+
+Things can change their size only evenly while they move. Shapes, colours and the strength of lamps do not change along. The sun stands still.
+
+### From a Godot project
+
+A `.tscn` file is text, so the import reads it without Godot. Leave it where it is, in its project, since the models, pictures and other scenes it names are looked up there:
+
+```sh
+skald import ~/godot/mygame/levels/town.tscn --scene town --turn 0
+```
+
+`--turn 0` keeps the coordinates of Godot, where forward is −z as well. Without `--scene` the file becomes one model, which is right for a small scene such as a crate or a lamp post. Godot 3 and 4 both work.
+
+| In Godot | In the game |
+|---|---|
+| Scenes inside scenes, inherited scenes, changed values inside them | Put together as Godot does it |
+| `.glb`, `.gltf`, `.fbx`, `.obj` | Read from the project, with their animations |
+| Box, sphere, cylinder, capsule, plane, quad, prism, torus, also as CSG | Models of the same size. CSG shapes that cut something out are left out |
+| MultiMesh | One model in many places |
+| `StandardMaterial3D`, `ORMMaterial3D` | [Materials](#materials): colour, roughness, metal, occlusion, normal, emission, transparency, how often the pictures repeat |
+| Lamps, sun, cameras | As in any [scene](#a-whole-scene). A `light_energy` of 1 becomes 80 candela |
+| `CollisionShape3D` under a body | What belongs to the body collides with this shape. Shapes of areas and of characters are left out, so are convex ones: there the thing gets a collider of its own |
+
+Scripts, shaders, sounds, particles, `AnimationPlayer`, `GridMap`, user interface and `WorldEnvironment` do not come along, nor do meshes that Godot has saved in its own files (`.res`, `.mesh`). The import lists what it left out and says what to use instead.
+
+### From a Unity project
+
+`.unity`, `.prefab` and `.mat` files are text if the project says so: *Edit > Project Settings > Editor > Asset Serialization: Force Text*, which is what new projects have. The import then reads them without Unity. Leave the file in its project, with the `.meta` files, since Unity writes down only a number for each thing and the `.meta` files say which file that is:
+
+```sh
+skald import ~/unity/mygame/Assets/Levels/Town.unity --scene town
+```
+
+A prefab without `--scene` becomes one model.
+
+| In Unity | In the game |
+|---|---|
+| Prefabs, prefabs inside prefabs, variants, everything a scene changes in them | Put together as Unity does it. What is switched off stays invisible |
+| Models (`.fbx`, `.obj`, `.glb`, `.gltf`) | Read from the project, with their animations |
+| Cube, sphere, capsule, cylinder, plane, quad | Models of the same size |
+| Materials with the shaders Standard, URP Lit, HDRP Lit | [Materials](#materials): colour, smoothness as roughness, metal, occlusion, normal, emission, transparency, tiling. Those of other shaders may arrive wrong, the import names them |
+| Lamps, sun, cameras | As in any [scene](#a-whole-scene). An intensity of 1 becomes 80 candela, HDRP says it in candela itself |
+| Box, sphere and capsule colliders | The thing collides with this shape. Triggers and the capsule of a `CharacterController` are left out. What has another collider or none gets one of its own |
+| LOD groups | The finest version, Skald makes the others |
+
+Unity counts x the other way round: a place `(3, 0, 5)` there is `[3, 0, -5]` here.
+
+Scripts, Animator Controllers, animations made in Unity, particles, terrains, sounds, user interface and lamps with an area do not come along, nor do meshes that Unity has saved itself (`.asset`, ProBuilder) and figures that were unpacked. The import lists what it left out and says what to use instead.
 
 ## What becomes of it
 
@@ -89,7 +150,7 @@ The ground is one of the things (`height = "none"`), and only what has a collide
 | Any other skeleton | A [bone chain](scene-format.md#free-body-creatures) |
 | Morph targets | Shapes of a [face](faces.md#the-model), with their names. A thing without a skeleton gets a character file too, and `e:face{ name = 0.5 }` moves its shapes |
 | Animations of a figure | One motion each in [`motions/<name>.skmo`](motion.md), and with a walk or a run [a graph](motion.md#what-it-sets-up) that uses them. Names such as `mixamo.com` or `Take 001` say nothing, the file name takes their place |
-| Animations of objects without a skeleton | Left out. A script moves things |
+| Animations of objects without a skeleton | Left out, except with [`--scene`](#things-that-move) |
 | Lamps | [Lamps](lights.md) in `prefabs/<name>.toml`, next to the model. A sun is left out, the scene has its own, unless you import the [whole scene](#a-whole-scene) |
 | Vertex colours | Grey ones become occlusion. Coloured ones become up to 16 materials with a tint each. With `--masks` they count as [Skald masks](architecture.md#skraw-source-mesh) |
 | Cameras | Left out, except with [`--scene`](#a-whole-scene) |
@@ -135,17 +196,19 @@ OBJ knows no unit and no axes. The import assumes metres, or centimetres if the 
 - If the same thing lies there in several formats, the best one is taken: `.glb`, `.gltf`, `.vrm`, `.fbx`, `.obj`, in this order.
 - Files that only contain animations go into one library, named after the folder or with `--library`. A library belongs to one skeleton, so the motions of another animal get one of their own, such as `pack_wolf`, and the import says so. With `--motions` no file brings its model, only its motions, and files without any are skipped.
 - All other options apply to every file. With `--split` each object of each file is a model.
+- Scenes of Godot and Unity in the folder are only mentioned. Import each [by itself](#from-a-godot-project), it brings its models along.
 - A damaged file does not stop the others. At the end the import says how many arrived, which failed and why, and which files only their own program can read (`.blend`, `.max`, `.usd` and others). If any failed, it exits with 1.
 
 ## Importing again
 
-Changed the model? Import it again, with the same command or just by its name: `skald import chair` repeats the import from the same file with the same options.
+Changed the model? Import it again, with the same command or just by its name: `skald import chair` repeats the import from the same file with the same options. Options you add count too: `skald import chair --scale 2` changes the size and keeps the rest.
 
 | | |
 |---|---|
 | Models, motions, pictures in `textures/` | Replaced by what the file has now |
 | Materials | Only what changed in the file changes in `materials.toml`. A value you have set yourself stays, together with your comments and the keys you added. The import names what it kept |
 | `characters/`, `anims/`, `prefabs/` | Stay as they are. Delete a file to get a new one |
+| With `--scene`: the things in `scenes/<scene>/`, `clips/`, `cutscenes/` | Written again as long as nobody has changed them. The light in `scenes/<scene>.toml` and the script stay |
 
 To forget your changes to a material, delete its section and import again. Sections the import did not write stay untouched, so do materials from games made before Skald remembered its imports.
 

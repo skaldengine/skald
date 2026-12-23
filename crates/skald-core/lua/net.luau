@@ -105,6 +105,10 @@ end
 -- Was sich das Skript zu dieser Figur merkt, in einer Tabelle: Wird sie berichtigt, gilt wieder, was darin stand.
 -- Ein Held aus skald/platformer oder skald/topdown nennt in `kept` selbst, was davon zählt
 function net.keep(e, t)
+    -- Von Figuren, die es nicht mehr gibt, muss sich niemand etwas merken
+    for old in kept do
+        if not old.alive then kept[old] = nil end
+    end
     kept[e] = { of = t, names = t.kept, at = {}, last = -1 }
     return t
 end

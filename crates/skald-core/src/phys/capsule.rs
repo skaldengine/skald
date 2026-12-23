@@ -1,5 +1,5 @@
 //! Figuren als Kapsel durch die Welt schieben: an Wänden entlang, unter Decken, von Kanten herunter.
-use super::{Phys, ask::Ask, g, layer::*, pose, v};
+use super::{Moved, Phys, ask::Ask, g, layer::*, pose, v};
 use glam::{Quat, Vec3};
 use rapier3d::{
     parry::{
@@ -31,6 +31,12 @@ impl Build {
     fn at(&self, feet: Vec3) -> Pose {
         pose(feet + Vec3::Y * (self.foot + self.half() + self.radius), Quat::IDENTITY)
     }
+}
+/// Ein fester Körper, der in diesem Bild umzog, und wie weit er reicht
+pub struct Pusher {
+    id: u32,
+    handle: ColliderHandle,
+    reach: Aabb,
 }
 
 impl Phys {
@@ -99,13 +105,23 @@ impl Phys {
         let q = self.w.query_pipeline_with_filter(Self::solid(self.fixed.get(&b.id).copied()));
         q.intersect_shape(b.at(feet), &b.shape(0.03)).next().is_none()
     }
+    /// Was in diesem Bild umzog. Einmal je Bild, damit nicht jede Figur jede Hülle vermisst
+    pub fn pushers(&self) -> Vec<Pusher> {
+        let of = |m: &Moved| {
+            let reach = self.w.colliders.get(m.handle)?.compute_aabb();
+            Some(Pusher { id: m.id, handle: m.handle, reach })
+        };
+        self.moved.iter().filter_map(of).collect()
+    }
     /// Körper, die in diesem Bild umgezogen sind, schieben die Figur vor sich her. Gibt den Weg hinaus zurück.
-    pub fn shove(&self, b: &Build, feet: Vec3) -> Vec3 {
-        let fixed = self.moved.iter().filter(|m| m.id != b.id).filter_map(|m| self.w.colliders.get(m.handle));
+    pub fn shove(&self, b: &Build, feet: Vec3, by: &[Pusher]) -> Vec3 {
+        let (shape, at) = (b.shape(0.0), b.at(feet));
+        let mine = shape.compute_aabb(&at);
+        let near = by.iter().filter(|p| p.id != b.id && p.reach.intersects(&mine));
+        let fixed = near.filter_map(|p| Some((p.handle, self.w.colliders.get(p.handle)?)));
         let f = QueryFilter::only_dynamic().groups(group(FEEL, FIRM));
-        let (q, shape) = (self.w.query_pipeline_with_filter(f), b.shape(0.0));
-        let loose = q.intersect_shape(b.at(feet), &shape).map(|(_, c)| c);
-        self.push_out(b, feet, fixed.chain(loose))
+        let q = self.w.query_pipeline_with_filter(f);
+        self.push_out(b, feet, fixed.chain(q.intersect_shape(at, &shape)))
     }
     /// Steckt sie in etwas fest, weil ein Skript sie dorthin gesetzt hat: Weg hinaus, höchstens 10 cm je Bild
     pub fn free(&self, b: &Build, feet: Vec3) -> Vec3 {
@@ -113,12 +129,15 @@ impl Phys {
             return Vec3::ZERO;
         }
         let q = self.w.query_pipeline_with_filter(Self::solid(self.fixed.get(&b.id).copied()));
-        self.push_out(b, feet, q.intersect_shape(b.at(feet), &b.shape(0.0)).map(|(_, c)| c)).clamp_length_max(0.1)
+        self.push_out(b, feet, q.intersect_shape(b.at(feet), &b.shape(0.0))).clamp_length_max(0.1)
     }
-    fn push_out<'a>(&self, b: &Build, feet: Vec3, from: impl Iterator<Item = &'a Collider>) -> Vec3 {
+    fn push_out<'a>(&self, b: &Build, feet: Vec3, from: impl Iterator<Item = (ColliderHandle, &'a Collider)>) -> Vec3 {
         let (shape, at) = (b.shape(0.0), b.at(feet));
         let mut out = Vec3::ZERO;
-        for c in from {
+        // Die Reihenfolge aus dem Suchbaum ist nicht verlässlich, die der Nummern schon
+        let mut from: Vec<_> = from.collect();
+        from.sort_by_key(|(h, _)| h.into_raw_parts());
+        for (_, c) in from {
             if !c.compute_aabb().intersects(&shape.compute_aabb(&at)) {
                 continue;
             }

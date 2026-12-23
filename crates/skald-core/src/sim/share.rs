@@ -21,6 +21,8 @@ pub(crate) struct Share {
     wait: f32,
     /// Vor Kurzem verlangt, von jeder Sorte das Letzte
     hushed: Vec<(Wish, f32)>,
+    /// Beim Gast: was er hier selbst gespielt hat, wie es im Spielstand stand. Die Stadt des Servers ersetzt es nicht
+    pub(super) own: Option<String>,
 }
 impl Share {
     /// Ein Bild weiter: selbst gerechnet, oder dem Server nach
@@ -29,6 +31,8 @@ impl Share {
             if let Some(g) = self.guest.take() {
                 g.take_over(s);
             }
+            // Ab jetzt ist es seine
+            self.own = None;
             s.advance(dt);
             return;
         }
@@ -49,6 +53,12 @@ impl Share {
     pub(super) fn refused(&mut self) -> impl Iterator<Item = Event> + use<> {
         let all = self.guest.as_mut().map(|g| std::mem::take(&mut g.refused)).unwrap_or_default();
         all.into_iter().map(|(what, why)| Event::Refused { what, why })
+    }
+    /// Eine Bitte, die gar nicht erst hinausging
+    pub fn deny(&mut self, w: &Wish, why: String) {
+        if let Some(g) = &mut self.guest {
+            g.refused.push((w.what().into(), why));
+        }
     }
     /// `true`: Alles, was vorher galt, ist vorbei
     fn hear(&mut self, s: &mut Sim, b: &[u8]) -> bool {
@@ -110,6 +120,11 @@ impl Living {
         if matches!(wish, Wish::Speed(_) | Wish::Pause(_)) {
             s.hushed.retain(|h| !same(h));
             s.hushed.push((wish.clone(), HUSH));
+        }
+        // Einem Zeiger nach: Nur der letzte Ort zählt noch
+        let last = (&wish, g.asks.last());
+        if matches!(last, (Wish::Send { ids, .. }, Some(Wish::Send { ids: old, .. })) if ids == old) {
+            g.asks.pop();
         }
         g.asks.push(wish);
         true

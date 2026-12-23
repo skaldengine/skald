@@ -176,7 +176,8 @@ impl Net {
     /// An alle, die ihn hören sollen
     fn relay(&mut self, mut p: Piece, range: f32, w: &mut World) {
         let k = p.seat;
-        if self.players[k].as_ref().is_none_or(|q| q.muted) {
+        // Hat der Server eben aufgelegt, kann noch ein Stück von ihm daliegen, mit einem Platz, den es hier nicht gibt
+        if self.players.get(k).and_then(|q| q.as_ref()).is_none_or(|q| q.muted) {
             return;
         }
         let body = |k: usize| self.players[k].as_ref().and_then(|q| q.figure.or(q.watching));

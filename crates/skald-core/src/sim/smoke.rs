@@ -3,11 +3,12 @@
 use super::Living;
 use crate::{fx::FxDesc, world::World};
 use glam::{Quat, Vec3};
-use skald_render::Lamp;
+use skald_render::{Camera, Lamp};
 use skald_sim::{
     table::{HEADING, X, Z},
     town::{Town, col::*},
 };
+use std::iter::once;
 
 /// So oft in der Sekunde kommt eine Gruppe von Häusern dran, und so viele Gruppen gibt es
 const TURNS: f32 = 60.0;
@@ -42,18 +43,22 @@ impl Living {
             fall(w, at);
         }
     }
-    /// Ort im Haus zu Ort in der Welt, `None` = zu weit weg oder hinter der Kamera. Bis `near` gilt auch, was hinter ihr
-    /// ist
+    /// Ort im Haus zu Ort in der Welt und wie weit die nächste Kamera weg ist, die es sieht. `None` = keine: zu weit weg
+    /// oder hinter ihr. Bis `near` gilt auch, was hinter ihr ist
     fn on_house(&self, w: &World, r: usize, p: [f32; 3], near: f32) -> Option<(Vec3, f32)> {
         let h = &self.sim.stage.tables[HOUSES];
         let (x, z) = (h.f(X)[r], h.f(Z)[r]);
-        let way = Vec3::new(x, w.ground(x, z), z) - w.cam.pos;
-        let far = way.length();
-        if far > FAR || far > near && way.dot((w.cam.target - w.cam.pos).normalize_or(Vec3::NEG_Z)) < far * 0.45 {
-            return None;
-        }
+        let at = Vec3::new(x, w.ground(x, z), z);
+        // Auf einem geteilten Bildschirm raucht es für jeden
+        let seen = |c: &Camera| {
+            let way = at - c.pos;
+            let far = way.length();
+            let ahead = || way.dot((c.target - c.pos).normalize_or(Vec3::NEG_Z)) >= far * 0.45;
+            (far <= FAR && (far <= near || ahead())).then_some(far)
+        };
+        let far = once(&w.cam).chain(w.panes.more.iter().map(|m| &m.0)).filter_map(seen).min_by(f32::total_cmp)?;
         let turned = Quat::from_rotation_y(h.f(HEADING)[r].to_radians()) * Vec3::from(p);
-        Some((w.cam.pos + way + turned, far))
+        Some((at + turned, far))
     }
     fn chimney(&self, w: &mut World, t: &Town, r: usize) {
         let h = &self.sim.stage.tables[HOUSES];
@@ -177,7 +182,7 @@ impl Living {
 }
 /// Ein ausgebranntes Haus stürzt zusammen: eine Wolke, die am Boden entlangrollt, und Funken
 fn fall(w: &mut World, at: Vec3) {
-    if at.distance(w.cam.pos) > FAR {
+    if at.distance(w.eye_near(at)) > FAR {
         return;
     }
     let dust = FxDesc {

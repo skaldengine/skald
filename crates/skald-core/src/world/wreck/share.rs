@@ -3,9 +3,11 @@
 use super::{NONE, Smash, crack::Tear, debris::KEEP, gape::OPEN, hurt_of, levels};
 use crate::world::World;
 use glam::Vec3;
+use serde::{Deserialize, Serialize};
 
 /// Zustand eines zerbrochenen Dings
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Broken {
     /// Ein Bit je Bindung, 1 = gerissen. Leer: Es ist ganz
     pub torn: Vec<u8>,

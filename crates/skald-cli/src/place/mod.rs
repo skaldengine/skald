@@ -85,6 +85,19 @@ fn list(all: &[PathBuf]) -> String {
         }
     }
 }
+/// Fast jeder Befehl legt etwas in `cache/` ab. Darf er das nicht, sagt das System nur, dass es nicht geht
+pub fn hint(e: &anyhow::Error) {
+    let denied = |e: &std::io::Error| {
+        use std::io::ErrorKind::*;
+        matches!(e.kind(), PermissionDenied | ReadOnlyFilesystem)
+    };
+    if e.chain().filter_map(|c| c.downcast_ref::<std::io::Error>()).any(denied) {
+        eprintln!(
+            "Skald keeps what it makes in the folder of the game, in cache/ and dist/. If you may not write there, move \
+             the game into a folder of your own. If you may, another program has the file open."
+        );
+    }
+}
 /// Ausgaben unter `cache/` gehören in den Cache des Spiels, auch wenn der Befehl in einem anderen Ordner steht
 pub fn output(root: &Path, p: PathBuf) -> PathBuf {
     let here = std::env::current_dir().is_ok_and(|d| d == root);

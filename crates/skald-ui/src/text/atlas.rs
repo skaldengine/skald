@@ -34,7 +34,8 @@ impl Atlas {
         self.cells.get(&key).copied().flatten()
     }
     /// Fehlende Buchstaben gleichzeitig zeichnen und auf den Bogen setzen
-    pub fn need(&mut self, kit: &Kit, keys: impl Iterator<Item = (u16, u32)>) {
+    pub fn need(&mut self, kit: &Kit, keys: impl Iterator<Item = (u16, u32)> + Clone) {
+        let all = keys.clone();
         let mut todo: Vec<_> = keys.filter(|k| !self.cells.contains_key(k)).collect();
         if todo.is_empty() {
             return;
@@ -47,15 +48,21 @@ impl Atlas {
         let mut made: Vec<_> = todo.par_iter().map(|k| (*k, kit.field(*k))).collect();
         // Hohe zuerst, dann bleiben in den Reihen kaum Lücken
         made.sort_by_key(|(k, f)| (f.as_ref().map_or(0, |f| u32::MAX - f.h), *k));
+        let fresh = self.row == [0; 3];
         for (k, f) in &made {
             if let Some(f) = f
                 && !self.fits(f)
             {
+                if fresh {
+                    // Selbst ein leerer Bogen reicht nicht: Das bleibt leer, sonst finge er endlos neu an
+                    self.cells.insert(*k, None);
+                    continue;
+                }
                 // Voll: neu anfangen mit dem, was jetzt gebraucht wird
                 self.cells.clear();
                 self.row = [0; 3];
                 log::info!("The glyph sheet is full and starts again");
-                return self.need(kit, todo.into_iter());
+                return self.need(kit, all);
             }
             let c = f.as_ref().map(|f| self.place(f, kit.unit(k.0)));
             self.cells.insert(*k, c);
@@ -64,7 +71,11 @@ impl Atlas {
     fn fits(&self, f: &Field) -> bool {
         let [x, y, h] = self.row;
         let y = if x + f.w > SIZE[0] { y + h } else { y };
-        y + f.h <= SIZE[1]
+        f.w <= SIZE[0] && y + f.h <= SIZE[1]
+    }
+    /// Ist noch ein Viertel frei?
+    pub fn has_room(&self) -> bool {
+        self.row[1] < SIZE[1] / 4 * 3
     }
     fn place(&mut self, f: &Field, unit: f32) -> Cell {
         let [x, y, h] = &mut self.row;

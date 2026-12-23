@@ -60,7 +60,10 @@ pub fn covered(doc: &Doc, nodes: &[Node], roles: &[Role]) -> HashSet<usize> {
         names.extend([Some(stem), short].into_iter().flatten().map(String::from));
         above.extend(n.parent);
     }
-    let own = |k: &usize| above.contains(k) || names.contains(label(doc, &nodes[*k]).trim_end_matches("_lod0"));
+    // Szenen aus anderen Engines sagen es dazu, denn dort haben Körper keine Namen, an denen man sie erkennt
+    let said = |k: usize| doc.list("nodes")[nodes[k].index]["extras"]["skald_body"] == true;
+    let named = |k: usize| names.contains(label(doc, &nodes[k]).trim_end_matches("_lod0"));
+    let own = |k: &usize| above.contains(k) || said(*k) || named(*k);
     (0..nodes.len()).filter(own).collect()
 }
 /// Wie ein Knoten heißt, ohne angehängte Nummer. Namenlose heißen wie ihr Netz
