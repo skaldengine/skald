@@ -75,6 +75,29 @@ fn a_sprint_and_a_stop_neither_tear_nor_pierce() {
     assert!(c.p[6].y < 0.36, "{}", c.p[6].y);
 }
 #[test]
+fn far_away_it_is_coarse_but_calm() {
+    // Jedes vierte Bild und so grob es geht: weht im Lauf, hängt danach, zappelt nicht
+    let (n, mut c, dt) = (cape(), Cloth::default(), DT * 4.0);
+    let (mut z, mut high) = (0.0, 0.0f32);
+    for k in 0..120 {
+        z -= if (10..60).contains(&k) { 5.0 * dt } else { 0.0 };
+        let at = Vec3::new(0.0, 1.5, z);
+        let b = body(at);
+        c.step(&n, &ClothDesc::default(), &Env { dt, detail: 0.05, ..env(at, &b) });
+        assert!(stretch(&n, &c) < 0.12, "{k}: stretched by {}", stretch(&n, &c));
+        high = high.max(c.p[6].y);
+    }
+    let was = c.p.clone();
+    c.step(
+        &n,
+        &ClothDesc::default(),
+        &Env { dt, detail: 0.05, ..env(Vec3::new(0.0, 1.5, z), &body(Vec3::new(0.0, 1.5, z))) },
+    );
+    let most = was.iter().zip(&c.p).map(|(a, b)| a.distance(*b)).fold(0.0, f32::max);
+    println!("coarse: hem up to {high:.2} m, still moves {most:.4} m");
+    assert!(high > 0.36 && c.p[6].y < 0.36 && most < 0.01, "{high} {} {most}", c.p[6].y);
+}
+#[test]
 fn heavy_cloth_minds_the_wind_less() {
     let lift = |weight: f32| {
         let (n, mut c) = (cape(), Cloth::default());

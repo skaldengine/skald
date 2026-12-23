@@ -88,7 +88,7 @@ impl Cloth {
             self.look_around(net, e, d.thick * e.unit);
             let flow = (e.wind - (e.at.1 - self.at.1) / e.dt).length().min(15.0);
             self.flap = (self.flap + e.dt * (1.5 + 1.6 * flow)) % std::f32::consts::TAU;
-            let want = (e.dt / STEP * e.detail.clamp(0.1, 1.0)).ceil().clamp(1.0, 16.0) as u32;
+            let want = (e.dt / STEP * e.detail.clamp(0.04, 1.0)).ceil().clamp(1.0, 16.0) as u32;
             let h = e.dt / want as f32;
             for k in 0..want {
                 self.small_step(net, d, e, h, k as f32 / want as f32, (k + 1) as f32 / want as f32);
