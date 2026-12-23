@@ -121,6 +121,9 @@ fn thing(l: &Look, i: &Instance, k: u32, own: &mut InstanceGpu, figures: (&Skins
     let see = See { flags, rt: i.rt, casts, far: l.is_far(i.mesh, at, scale) };
     if let Some(s) = i.skinned {
         let f = &figures.1[s as usize];
+        if figures.0[&s].count == 0 {
+            return;
+        }
         let blas = if figures.0[&s].near { f.near.as_ref() } else { f.far.as_ref() };
         if let Some(blas) = blas {
             if flags & I_MOVED != 0 {

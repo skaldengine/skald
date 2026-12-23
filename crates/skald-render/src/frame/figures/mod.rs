@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 /// Platz und Aufwand einer Figur in diesem Bild
 pub struct Skin {
     pub at: u64,
+    /// 0 = kein Platz mehr, sie fehlt in diesem Bild
     pub count: u32,
     /// Erlaubter Fehler am Anfang und am Ende des Übergangs, siehe `levels.rs`
     pub error: [f32; 2],
