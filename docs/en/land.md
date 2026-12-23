@@ -206,7 +206,7 @@ side = 4.2                     # to the right of the middle, negative = left
 | `closed` | false | The end meets the start: a circuit |
 | `width` | 6 / 1.6 / 0 | Of the surface |
 | `shoulder` | 1.5 | Flat ground beside it |
-| `blend` | 12 | Over this distance the ground returns to its own shape |
+| `blend` | 12 | Over this distance the ground returns to its own shape. Where the line cuts deep into a slope or stands high above it, a bank of about 45 degrees, steeper the higher it is, takes over: it ends where it meets the slope, `blend` × 2.5 away at most |
 | `shape` | road, path: 1 | How much the ground follows the line, 0 = not at all |
 | `grade` | 10 / 25 | Steepest climb in percent. The line cuts through and fills up for it. |
 | `camber` | 0 | Most lean in bends, in degrees. The tighter the bend, the more. |

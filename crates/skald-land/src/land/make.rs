@@ -108,6 +108,7 @@ impl Land {
             let way = Way::new(&l.desc, ground)?;
             let mut l = Line::new(&l.name, l.kind, way, l.desc);
             if l.desc.shape() > 0.0 {
+                l.folds = l.turns_back();
                 l.bridges = bridges(&l.way, |p| over(p).is_some_and(|w| self.height(p, 0.5, Use::Walk) < w + 0.1));
             }
             done.push(l);

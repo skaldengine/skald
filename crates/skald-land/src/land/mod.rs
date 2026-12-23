@@ -1,5 +1,6 @@
 //! Ein Land aus seiner Beschreibung: erst alles, was das ganze Gebiet auf einmal braucht (auf einem Raster, wird
 //! aufgehoben), dann ist jede Stelle für sich berechenbar, so fein man will.
+mod bank;
 mod beyond;
 mod cache;
 mod carpet;
@@ -11,9 +12,10 @@ mod paint;
 #[cfg(test)]
 pub(crate) mod tests;
 
+pub(crate) use bank::SPREAD;
+pub use bank::lean;
 pub use carpet::Carpet;
-pub(crate) use height::SPREAD;
-pub use height::{Use, lean};
+pub use height::Use;
 pub use paint::Paint;
 
 use crate::{
