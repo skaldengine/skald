@@ -86,6 +86,34 @@ pub struct EffectKind {
     pub pad: [u32; 2],
 }
 
+fn both(p: u32) -> [f32; 2] {
+    [p as u16, (p >> 16) as u16].map(|h| half::f16::from_bits(h).to_f32())
+}
+impl EffectKind {
+    /// Farbe mit Deckkraft und Größe nach dem Anteil `q` des Lebens, wie `color_over` und `size_over` auf der Karte
+    pub fn over(&self, q: f32) -> ([f32; 4], f32) {
+        let x = q.clamp(0.0, 1.0) * (STEPS - 1) as f32;
+        let i = (x as usize).min(STEPS - 2);
+        let color = |i: usize| {
+            let [[r, g], [b, a]] = self.color[i].map(both);
+            [r, g, b, a]
+        };
+        let size = |i: usize| both(self.size[i / 2])[i % 2];
+        let mix = |a: f32, b: f32| a + (b - a) * (x - i as f32);
+        let (a, b) = (color(i), color(i + 1));
+        (std::array::from_fn(|k| mix(a[k], b[k])), mix(size(i), size(i + 1)))
+    }
+    /// Eine Farbe aus der Auswahl, `r` von 0 bis 1
+    pub fn shade(&self, r: f32) -> [f32; 3] {
+        let n = (self.palette_n as usize).min(PALETTE);
+        if n == 0 {
+            return [1.0; 3];
+        }
+        let [[r, g], [b, _]] = self.palette[((r * n as f32) as usize).min(n - 1)].map(both);
+        [r, g, b]
+    }
+}
+
 /// Teilchen, die zugleich entstehen. Als Vorlage für Kinder zählt nur, was nicht den Ort betrifft
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, Debug)]
