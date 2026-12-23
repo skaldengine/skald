@@ -2,17 +2,21 @@
 //! (`sense`), gute Plätze (`seek`). Was sie wollen, entscheidet Luau, siehe `lua/ai`.
 mod air;
 mod bake;
+mod cover;
 mod door;
 mod flaws;
 mod nav;
+mod places;
 mod seek;
 mod sense;
 mod show;
 mod tend;
 mod walk;
 
+pub use cover::{Cover, Guard, Hide};
 pub use door::Door;
 pub use nav::{Nav, Net};
+pub use places::{Doubt, Place};
 pub use seek::{Found, Seek, Test};
 pub use sense::{Heard, Noise, Profile, SenseDesc, Senses, Track, sight_clear};
 pub use show::Show;

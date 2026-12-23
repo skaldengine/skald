@@ -15,7 +15,7 @@ impl World {
             part!("lights");
             self.lights(mesh)
         };
-        let mut ribbons = self.fx.ribbons(cam.pos, &|x, z| self.surface(x, z));
+        let (mut ribbons, bands) = self.fx.ribbons(cam.pos, &|x, z| self.surface(x, z));
         self.ai_lines(&mut ribbons);
         let (env, air) = self.air();
         let instances = {
@@ -32,6 +32,8 @@ impl World {
             cut: self.cut,
             fields: self.fields.clone(),
             shades: self.shades.all.clone(),
+            compute: self.steps.compute.clone(),
+            screens: self.screens.view(self.clock()),
             crowd: self.sim.as_ref().and_then(|l| l.crowd(self)),
             snow_cover: if self.scene.weather.is_some() { 0.0 } else { self.scene.env.snow_cover },
             snow_least: if self.scene.weather.is_some() { self.weather.cover() } else { 0.0 },
@@ -48,6 +50,7 @@ impl World {
             instances,
             volumes: self.fx.volumes(cam.pos, self.wind()),
             ribbons,
+            bands,
             stamps: self.stamps.clone(),
             decals: self.decals.all.clone(),
             ui: self.ui.items.clone(),

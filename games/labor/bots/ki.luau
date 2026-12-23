@@ -1,7 +1,8 @@
 -- scene: ki
 -- time: 420
 -- Bot for `skald test`: gets the seal through the ditch and the breach without being seen, then walks into the light
--- and fights. Fails if somebody notices the thief, if nobody defends the fort, or if more than two strike at once.
+-- and fights: it waits for a blow, dodges it and strikes back. Fails if somebody notices the thief, if nobody defends
+-- the fort, or if more than two strike at once.
 local combat = require("skald/combat")
 local ai = require("skald/ai")
 local HIN = {
@@ -89,11 +90,47 @@ local function clear(hero)
     return true
 end
 
+-- Wer hat ihn wie oft und wie schwer getroffen? Steht dabei, wenn er stirbt
+local wounds = {}
+on("damage", function(ev)
+    if not ev.by or ev.f.e ~= world:find("hero") then return end
+    local w = wounds[ev.by.e.name] or { 0, 0 }
+    wounds[ev.by.e.name] = { w[1] + 1, w[2] + ev.amount }
+end)
+local function harm()
+    local out = {}
+    for name, w in wounds do
+        table.insert(out, `{name} {w[1]} times for {w[2]}`)
+    end
+    table.sort(out)
+    return table.concat(out, ", ")
+end
+-- Sekunden, bis sein Schlag wehtut: Das sagt die Marke `an` in seiner Animation. nil: Er schlägt gerade nicht zu
+local marks = {}
+local function lands(m)
+    local clip = m.e.clip
+    if not clip or m.f.state ~= "angriff" or m.f.free then return nil end
+    if not marks[clip] then
+        marks[clip] = -1
+        for _, k in m.e:events(clip) do
+            if k.name == "an" then marks[clip] = k.t end
+        end
+    end
+    local left = (marks[clip] - m.e.clip_time) / math.max(m.e.clip_speed, 0.1)
+    return if left > 0 then left else nil
+end
+local pressed = false
+local function tap(key, more)
+    pressed = not pressed
+    more[key] = pressed
+    return more
+end
+
 return function()
     local hero = world:find("hero")
     local me = combat.of(hero)
     if not me then return {} end
-    if me:dead() then fail("the thief died in the phase " .. phase) end
+    if me:dead() then fail(`the thief died in the phase {phase}: {harm()}, at most {store.most or 0} at once`) end
     if phase == "sneak" then
         if store.seen then
             local by = world:find(store.by)
@@ -118,7 +155,7 @@ return function()
         phase, since, way = "fight", time.now, nil
     end
     -- Mitten in den Hof und warten, bis sie kommen
-    local down, close, near = 0, nil, 99
+    local down, close, near, soon = 0, nil, 99, 99
     for _, m in ai.list do
         if m.gone then
             down += 1
@@ -127,6 +164,7 @@ return function()
             if d < near and math.abs(m.e.pos.y - hero.pos.y) < 1 then
                 close, near = m, d
             end
+            if d < 3.4 then soon = math.min(soon, lands(m) or 99) end
         end
     end
     if (store.most or 0) > 2 then fail(store.most .. " guards struck at once, only two may") end
@@ -141,12 +179,8 @@ return function()
         return r
     end
     way = nil
-    -- Ausweichen, wenn einer ausholt, sonst zuschlagen
-    local beat = math.floor(time.now * 5) % 2 == 0
-    if close.f.state == "angriff" and close.f.t > 0.2 and close.f.t < 0.5 then
-        return { x = 1, y = -0.3, dodge = beat }
-    end
-    local r = steer(hero, close.e.pos)
-    r.attack = beat
-    return r
+    -- Kurz bevor es wehtut ausweichen. Holt einer aus, keinen eigenen Hieb mehr beginnen: Aus dem käme er nicht heraus
+    if soon < 0.22 then return tap("dodge", { x = 1, y = -0.3 }) end
+    if soon < 0.55 then return {} end
+    return tap("attack", steer(hero, close.e.pos))
 end

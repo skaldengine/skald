@@ -105,6 +105,7 @@ to = [-60, -190]
 width = [3, 6]
 depth = 0.8
 valley = 9
+steps = 0.9                    # it leaps from pool to pool
 sound = "synth:brook"
 water = { clear = 5, flow = 1.2 }
 

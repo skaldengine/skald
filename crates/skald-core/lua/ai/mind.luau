@@ -10,6 +10,8 @@ local FAR = 60
 -- So viel besser muss eine andere sein, damit jemand mitten in etwas aufhört
 local STICKY = 0.08
 local HISTORY = 16
+-- So viele sieht er sich an, wenn er sich für einen Gegner entscheidet
+local NEAR = 12
 
 -- o: { team, senses = {…}, options = {…}, search = 20, every = 0.25, data = {} }
 function M.new(e, o)
@@ -75,13 +77,12 @@ function Mind:set_level(l, why)
     emit("ai:level", { me = self, who = self.e, level = l, was = was, foe = self.foe and self.foe.who })
 end
 
--- Ruhig, misstrauisch, suchend oder im Kampf? Das folgt allein aus dem, was er weiß.
-function Mind:look_around()
-    local all = self.e:known()
-    local best
+-- Der wichtigste Gegner von diesen. Tote vergisst er
+local function pick(self, all)
+    local best, here = nil, self.e.pos
     for _, k in all do
         if k.who.alive and not (M.dead and M.dead(k.who)) then
-            local d = dist(k.pos, self.e.pos)
+            local d = dist(k.pos, here)
             local s = (if k.level == "spotted" then 2 else k.aware) + (if k.seen then 0.5 else 0) - d * 0.02
             -- Beim alten Gegner bleiben, wenn der neue nicht klar wichtiger ist
             if self.foe and self.foe.who == k.who then s += 0.25 end
@@ -90,7 +91,17 @@ function Mind:look_around()
             self.e:forget(k.who)
         end
     end
-    self.foe = best and best.k
+    return best and best.k
+end
+
+-- Ruhig, misstrauisch, suchend oder im Kampf? Das folgt allein aus dem, was er weiß.
+function Mind:look_around()
+    -- In einer Schlacht kennt er Hunderte. Die besten genügen, dazu der bisherige Gegner
+    local all = self.e:known(NEAR)
+    local many = #all == NEAR
+    if many and self.foe then table.insert(all, self.e:knows(self.foe.who)) end
+    self.foe = pick(self, all)
+    if many and not self.foe then self.foe = pick(self, self.e:known()) end
     local f = self.foe
     if f and f.level == "spotted" then
         if f.since < (self.o.lose or 3.5) then
@@ -127,7 +138,7 @@ function Mind:rate(list, depth)
             s, r = o.want(self)
             s = s or 0
         end
-        self.scores[depth .. o.name] = { name = o.name, depth = depth, score = s, why = r or "" }
+        self.scores[depth .. o.name] = { name = o.name, depth = depth, score = s, why = r or "", at = o.at }
         local has = s + (if self.path[depth] and self.path[depth].o == o then STICKY else 0)
         if s > 0 and has > top then
             best, top, why = o, has, r or ""
@@ -213,6 +224,7 @@ function Mind:update(dt)
     if self.asleep or time.now < self.next then return end
     self.next = time.now + (self.o.every or 0.25) * (if self.e.watched > FAR then 3 else 1)
     self:look_around()
+    if self.each then self.each() end
     self.scores = {}
     self:choose(self.options, 1)
 end

@@ -5,7 +5,7 @@ use clap::Args;
 use serde::Deserialize;
 use serde_json::{Map, json};
 use skald_core::files::Workspace;
-use skald_sim::trial::tip;
+use skald_sim::trial::{stuck, tip};
 use std::{fmt::Write, path::PathBuf, time::Instant};
 
 #[derive(Args, Deserialize, Default)]
@@ -70,6 +70,7 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<String> {
         let all: Map<_, _> = cols.iter().map(|c| (c.clone(), json!(s.series.get(c)))).collect();
         let events: Map<_, _> = seen.iter().map(|((k, n), c)| (format!("{k}.{n}"), json!(c))).collect();
         let v = json!({
+            "stuck": stuck(&s),
             "simulation": r.name, "days": s.clock.day(), "hours_per_value": s.series.hours(), "series": all,
             "events": events, "ms_per_tick": secs * 1000.0 / n as f32, "tip": tipped.map(|t| words(&t)),
         });
@@ -94,6 +95,7 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<String> {
     if let Some(t) = tipped {
         let _ = writeln!(out, "{}", words(&t));
     }
+    let _ = writeln!(out, "{}", stuck(&s).unwrap_or_else(|| "Nothing is stuck".into()));
     if o.books {
         out += &books::books(&s)?;
     }

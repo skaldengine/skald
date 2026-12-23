@@ -82,10 +82,10 @@ impl Ctx<'_> {
             let at = t.pos + pl.n * 0.03 * s;
             let face =
                 self.feel.ray(at - u * 0.04 * s + pl.n * 0.2 * s, -pl.n, 0.35 * s).map_or(at, |f| f.pos + u * 0.04 * s);
-            return Grip { at: face, out: pl.n, up: u, bend: 72.0, w: 1.0 };
+            return Grip { at: face, out: pl.n, up: u, bend: 72.0, round: 0.0, w: 1.0 };
         }
         let out = (h.normal + pl.n * 0.6).normalize_or(pl.n);
-        Grip { at: h.pos + h.normal * 0.004, out, up: u, bend: 22.0, w: 1.0 }
+        Grip { at: h.pos + h.normal * 0.004, out, up: u, bend: 22.0, round: 0.0, w: 1.0 }
     }
     fn toe(&self, h: &crate::phys::Hit, pl: &Plane) -> Grip {
         let sole = (h.normal * 0.55 + pl.up() * 0.9).normalize_or(Vec3::Y);

@@ -27,6 +27,10 @@ struct ReachOpts {
     bone: Option<String>,
     /// Drehung der Hand, Grad: in der Welt oder gegen das Ding
     rot: Option<[f32; 3]>,
+    /// Anderes Ende einer Stange, in denselben Achsen wie `at`: Die Hand greift, wo sie am nächsten ist
+    to: Option<Vec3>,
+    /// Radius dessen, was sie umfasst, Meter
+    round: Option<f32>,
 }
 #[derive(Deserialize, Default)]
 #[serde(default, deny_unknown_fields)]
@@ -99,9 +103,10 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
         let k = hand(&n, "e:reach")?;
         let o: ReachOpts = table_or(lua, o)?;
         let (fade, w, rot) = (o.fade.unwrap_or(0.2), o.weight.unwrap_or(1.0).clamp(0.0, 1.0), o.rot.map(quat_deg));
+        let round = o.round.or(o.to.map(|_| 0.02)).map(|r| r.clamp(0.002, 1.0));
         let (to, link) = match target(lua, to)? {
             None => (None, None),
-            Some(Target::Spot(p)) => (Some(Reach { pos: p + o.at, rot, w }), None),
+            Some(Target::Spot(p)) => (Some(Reach { pos: p + o.at, rot, w, round, bar: o.to.map(|b| p + b) }), None),
             Some(Target::Thing(id)) => thing(lua, id, |e| {
                 let bone = match &o.bone {
                     None => None,
@@ -111,8 +116,9 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
                     },
                 };
                 let (q, pos) = e.spot_on(bone, o.at);
-                let link = Tie { what: Tied::Hand(k), to: id, bone, at: o.at, rot };
-                Ok((Some(Reach { pos, rot: rot.map(|r| q * r), w }), Some(link)))
+                let link = Tie { what: Tied::Hand(k), to: id, bone, at: o.at, rot, bar: o.to };
+                let bar = o.to.map(|b| pos + q * (b - o.at));
+                Ok((Some(Reach { pos, rot: rot.map(|r| q * r), w, round, bar }), Some(link)))
             })?,
         };
         edit(lua, t, |c| {
@@ -138,7 +144,7 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
             Some(Target::Spot(p)) => (Some(p + o.at), None),
             Some(Target::Thing(id)) => {
                 let p = thing(lua, id, |e| Ok(e.mark() + e.rot * o.at))?;
-                (Some(p), Some(Tie { what: Tied::Aim, to: id, bone: None, at: o.at, rot: None }))
+                (Some(p), Some(Tie { what: Tied::Aim, to: id, bone: None, at: o.at, rot: None, bar: None }))
             }
         };
         edit(lua, t, |c| {

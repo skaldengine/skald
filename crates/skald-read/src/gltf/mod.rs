@@ -2,6 +2,7 @@
 //! Was daraus im Spiel wird, entscheidet `skald import`.
 mod accessor;
 mod build;
+mod cameras;
 mod container;
 mod draco;
 mod instances;
@@ -18,6 +19,7 @@ mod squeeze;
 #[cfg(test)]
 mod tests;
 use anyhow::{Context, Result, bail, ensure};
+pub use cameras::Camera;
 use container::{base64, chunks, unescape};
 use image::RgbaImage;
 pub use lamps::{Lamp, Shape};

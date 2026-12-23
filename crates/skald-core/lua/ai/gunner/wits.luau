@@ -1,7 +1,9 @@
 -- Verstand eines Testspielers: Wen angreifen, wohin gehen, welche Waffe, wann nachladen, wann in Deckung.
 local arms = require("skald/arms")
 local aim = require("skald/ai/gunner/aim")
+local cover = require("skald/ai/gunner/cover")
 local legs = require("skald/ai/gunner/legs")
+local wheels = require("skald/ai/gunner/ride")
 local shooter = require("skald/shooter")
 local W = {}
 
@@ -46,6 +48,7 @@ local function choose(b, d)
     local pick, score = a.at, worth(a, a.at, d) * (if a.mags[a.at] > 0 then 0.55 else 1)
     for i in a.list do
         local n = worth(a, i, d)
+        if b.s.ride and arms.load(a.list[i]).kind == "blade" then continue end
         if n < score then
             pick, score = i, n
         end
@@ -84,14 +87,6 @@ local function enemy(b)
     end
     return pick, know
 end
-local function hide(b)
-    if not nav.ready or time.now - (b.hid or -9) < 3 then return nil end
-    b.hid = time.now
-    local spots = nav:seek({
-        at = b.e.pos, from = b.e.pos, radius = 11, step = 2, cover = { b.foe.e, 1.2 }, path = 0.8, count = 1,
-    })
-    return spots[1] and spots[1].score > 0.5 and spots[1].pos or nil
-end
 
 -- Auf den Weg zum Ziel, falsch wenn er schon da ist
 local function to_goal(b)
@@ -120,6 +115,7 @@ function W.think(b, M)
             b.pick = time.now
             b.switch = choose(b, d)
         end
+        if s.ride then return wheels.think(b) end
         -- Leer oder angeschlagen: weg aus der Sicht, wenn er vorsichtig ist
         local weak = hurt < 0.35 or (a.reload > 0.5 and d > 5)
         if b.mode == "hide" and not legs.there(b) then
@@ -127,13 +123,12 @@ function W.think(b, M)
             return
         end
         if weak and not b.bolts and rand() < l.care then
-            local p = hide(b)
-            if p then
+            if cover.hide(b) then
                 b.mode, b.why = "hide", if hurt < 0.35 then "hurt" else "reloading"
-                legs.go(b, p)
                 return
             end
         end
+        if b.mode == "cover" and cover.holds(b) then return end
         if w and w.kind == "blade" and not b.bolts and d > w.blade.reach * 0.8 then
             b.mode, b.why = "rush", "blade in the hand"
             legs.go(b, foe.e.pos, { near = 0.9 })
@@ -144,11 +139,18 @@ function W.think(b, M)
             b.mode, b.why = "goal", b.goal.why
             return
         end
+        if cover.take(b, w, d) then
+            b.mode, b.why = "cover", `fights {foe.name} from cover`
+            return
+        end
         b.mode, b.why = "fight", `sees {foe.name}`
         return
     end
     -- Wer im Gefecht zur Pistole griff, nimmt danach wieder die Hauptwaffe und lädt sie
     if b.calm > 1 then b.switch = main(b) end
+    if s.ride then return wheels.think(b) end
+    -- Aus der Deckung sieht er seinen Gegner nur, wenn er herausschaut
+    if b.mode == "cover" and cover.holds(b) then return end
     if b.mode == "hide" and not legs.there(b) then return end
     if b.mode == "hide" and (a.reload > 0 or b.calm < 1.2) then return end
     -- Zuletzt gesehen: nachsehen, wenn es nicht vom Ziel ablenkt
@@ -161,6 +163,7 @@ function W.think(b, M)
         end
     end
     b.watch = if foe and k.since < 3 then k.pos + v3(0, 1.3, 0) else nil
+    if wheels.board(b) then return end
     if b.goal then
         b.mode, b.why = "goal", b.goal.why or "objective"
         local r = b.goal.radius or 1.2

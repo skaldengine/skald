@@ -2,30 +2,33 @@
 -- demselben Befehl wie ein Mensch an der Tastatur. Beschreibung in docs/en/weapons.md#bots
 local shooter = require("skald/shooter")
 local aim = require("skald/ai/gunner/aim")
+local cover = require("skald/ai/gunner/cover")
 local legs = require("skald/ai/gunner/legs")
+local wheels = require("skald/ai/gunner/ride")
 local wits = require("skald/ai/gunner/wits")
 local M = { list = {}, aim = aim, legs = legs, wits = wits, frozen = false }
 local by_id = {}
 
 -- react: Sekunden bis zur ersten Antwort. error: Grad daneben beim ersten Blick. settle: wie schnell es besser wird.
 -- shake: Grad Zittern. recoil: Anteil des Rückstoßes, den er ausgleicht. head: wie oft er auf den Kopf zielt.
--- turn: Grad je Sekunde. care: wie gern er Deckung sucht. dance: wie gern er im Kampf ausweicht. tricks: Fähigkeiten
+-- turn: Grad je Sekunde. care: wie gern er sich versteckt. cover: wie gern er aus einer Deckung heraus kämpft.
+-- dance: wie gern er im Kampf ausweicht. tricks: wie gern er Fähigkeiten benutzt
 M.levels = {
     easy = {
         react = 0.55, error = 6.0, settle = 1.6, shake = 1.5, recoil = 0.2, head = 0.0, turn = 260, care = 0.2,
-        dance = 0.35, tricks = 0.25, slack = 1.6, hear = 0.6, fov = 100,
+        dance = 0.35, cover = 0.1, tricks = 0.25, slack = 1.6, hear = 0.6, fov = 100,
     },
     normal = {
         react = 0.35, error = 3.5, settle = 2.6, shake = 0.85, recoil = 0.5, head = 0.12, turn = 420, care = 0.5,
-        dance = 0.6, tricks = 0.5, slack = 1.3, hear = 0.85, fov = 110,
+        dance = 0.6, cover = 0.35, tricks = 0.5, slack = 1.3, hear = 0.85, fov = 110,
     },
     hard = {
         react = 0.24, error = 2.0, settle = 4.2, shake = 0.45, recoil = 0.8, head = 0.35, turn = 620, care = 0.8,
-        dance = 0.85, tricks = 0.8, slack = 1.1, hear = 1.0, fov = 120,
+        dance = 0.85, cover = 0.6, tricks = 0.8, slack = 1.1, hear = 1.0, fov = 120,
     },
     master = {
         react = 0.17, error = 1.1, settle = 7.0, shake = 0.2, recoil = 0.95, head = 0.6, turn = 900, care = 0.95,
-        dance = 1.0, tricks = 1.0, slack = 1.0, hear = 1.2, fov = 130,
+        dance = 1.0, cover = 0.75, tricks = 1.0, slack = 1.0, hear = 1.2, fov = 130,
     },
 }
 -- Wohin: goal(bot) → { pos, radius, why, hold, use, urgent, run }. Spiele mit Zielen setzen das. urgent: Er geht hin,
@@ -72,6 +75,8 @@ function M.new(s, o)
     by_id[s.e.id] = b
     table.insert(M.list, b)
     wake(b)
+    -- Jetzt und nicht mitten im Gefecht nachsehen, wo Deckung ist
+    if nav.ready then nav:cover() end
     return b
 end
 function M.of(e) return e and by_id[e.id] end
@@ -87,7 +92,8 @@ end
 function M.command(b, dt)
     local s = b.s
     if s:dead() then
-        b.foe, b.dead, b.path = nil, true, {}
+        b.foe, b.dead, b.path, b.post = nil, true, {}, nil
+        wheels.forget(b)
         return shooter.NOTHING
     end
     if b.dead then
@@ -106,8 +112,9 @@ function M.command(b, dt)
     end
     b.bolts = legs.bolts(b)
     aim.step(b, c, dt)
-    legs.step(b, c, dt)
-    wits.act(b, c, dt)
+    if s.ride then wheels.step(b, c) else legs.step(b, c, dt) end
+    if not s.ride or not s.course then wits.act(b, c, dt) end
+    cover.step(b, c, dt)
     return c
 end
 

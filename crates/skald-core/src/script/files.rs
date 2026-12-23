@@ -14,7 +14,7 @@ use std::{
 pub(super) type Read = Rc<RefCell<Vec<PathBuf>>>;
 
 /// Mitgelieferte Bausteine, erreichbar mit `require("skald/…")`
-pub const STD: [(&str, &str); 122] = [
+pub const STD: [(&str, &str); 131] = [
     ("skald/creature", include_str!("../../lua/creature.luau")),
     ("skald/crowd", include_str!("../../lua/crowd.luau")),
     ("skald/combat", include_str!("../../lua/combat.luau")),
@@ -29,6 +29,7 @@ pub const STD: [(&str, &str); 122] = [
     ("skald/drive/camera", include_str!("../../lua/drive/camera.luau")),
     ("skald/drive/hud", include_str!("../../lua/drive/hud.luau")),
     ("skald/drive/shots", include_str!("../../lua/drive/shots.luau")),
+    ("skald/fly", include_str!("../../lua/fly.luau")),
     ("skald/race", include_str!("../../lua/race.luau")),
     ("skald/race/ghost", include_str!("../../lua/race/ghost.luau")),
     ("skald/race/cup", include_str!("../../lua/race/cup.luau")),
@@ -85,6 +86,7 @@ pub const STD: [(&str, &str); 122] = [
     ("skald/arms/check", include_str!("../../lua/arms/check.luau")),
     ("skald/arms/desc", include_str!("../../lua/arms/desc.luau")),
     ("skald/arms/gun", include_str!("../../lua/arms/gun.luau")),
+    ("skald/arms/kick", include_str!("../../lua/arms/kick.luau")),
     ("skald/arms/shell", include_str!("../../lua/arms/shell.luau")),
     ("skald/arms/blast", include_str!("../../lua/arms/blast.luau")),
     ("skald/ability", include_str!("../../lua/ability/init.luau")),
@@ -99,7 +101,9 @@ pub const STD: [(&str, &str); 122] = [
     ("skald/shooter/carry", include_str!("../../lua/shooter/carry.luau")),
     ("skald/shooter/past", include_str!("../../lua/shooter/past.luau")),
     ("skald/shooter/show", include_str!("../../lua/shooter/show.luau")),
+    ("skald/shooter/noise", include_str!("../../lua/shooter/noise.luau")),
     ("skald/shooter/far", include_str!("../../lua/shooter/far.luau")),
+    ("skald/ai/gunner/ride", include_str!("../../lua/ai/gunner/ride.luau")),
     ("skald/shooter/ride", include_str!("../../lua/shooter/ride.luau")),
     ("skald/shooter/ride/desc", include_str!("../../lua/shooter/ride/desc.luau")),
     ("skald/shooter/ride/harm", include_str!("../../lua/shooter/ride/harm.luau")),
@@ -117,6 +121,7 @@ pub const STD: [(&str, &str); 122] = [
     ("skald/ai/gunner", include_str!("../../lua/ai/gunner.luau")),
     ("skald/ai/gunner/aim", include_str!("../../lua/ai/gunner/aim.luau")),
     ("skald/ai/gunner/legs", include_str!("../../lua/ai/gunner/legs.luau")),
+    ("skald/ai/gunner/cover", include_str!("../../lua/ai/gunner/cover.luau")),
     ("skald/ai/gunner/wits", include_str!("../../lua/ai/gunner/wits.luau")),
     ("skald/match", include_str!("../../lua/match/init.luau")),
     ("skald/match/desc", include_str!("../../lua/match/desc.luau")),
@@ -130,8 +135,12 @@ pub const STD: [(&str, &str); 122] = [
     ("skald/match/board/places", include_str!("../../lua/match/board/places.luau")),
     ("skald/match/board/talk", include_str!("../../lua/match/board/talk.luau")),
     ("skald/match/board/ride", include_str!("../../lua/match/board/ride.luau")),
+    ("skald/match/board/bounds", include_str!("../../lua/match/board/bounds.luau")),
+    ("skald/match/bounds", include_str!("../../lua/match/bounds.luau")),
+    ("skald/match/places", include_str!("../../lua/match/places.luau")),
     ("skald/match/news", include_str!("../../lua/match/news.luau")),
     ("skald/match/ranks", include_str!("../../lua/match/ranks.luau")),
+    ("skald/match/aims", include_str!("../../lua/match/aims.luau")),
     ("skald/match/replay", include_str!("../../lua/match/replay.luau")),
     ("skald/match/trials", include_str!("../../lua/match/trials.luau")),
     ("skald/overview", include_str!("../../lua/overview.luau")),
@@ -164,6 +173,12 @@ pub(super) fn register(lua: &Lua, packs: &Packages, seen: &Read) -> R<()> {
         Ok(Vec::from_iter(all))
     };
     g.set("folder", lua.create_function(names)?)?;
+    let dir = packs.clone();
+    // Zeilen, in denen `[[key]]` in dieser Datei steht
+    let lines = move |_: &Lua, (n, key): (String, String)| {
+        Ok(code::read(&dir.path(&format!("{n}.toml"))).map_or(vec![], |s| code::lines(&s, &key)))
+    };
+    g.set("_lines", lua.create_function(lines)?)?;
     let (dir, read) = (packs.clone(), seen.clone());
     g.set("data", lua.create_function(move |lua, n: String| data(lua, &n, &dir, &read))?)
 }

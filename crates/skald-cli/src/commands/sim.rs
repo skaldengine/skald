@@ -7,13 +7,14 @@ use crate::{dev::Dev, session::Session};
 use anyhow::{Context, Result, bail, ensure};
 use serde_json::{Value, json};
 use skald_core::sim::{Living, code, decode, person};
-use skald_sim::Ask;
+use skald_sim::{Ask, trial};
 
 pub const SIM: Command = Command::new(
     "sim",
     "Ask the simulation of the running scene. do = state (time, counts, last numbers), ask (of = \"mean(people, \
-     mood)\", or a kind with when = \"food < 0.2\" for a list), why (of = id of a person, building or cart), plan (of \
-     = file, writes streets, buildings and zones as [[start.…]]), speed (of = 0, 1, 10, …).",
+     mood)\", or a kind with when = \"food < 0.2\" for a list), why (without of: what is stuck and what would help; of \
+     = id of a person, building or cart: why it does what it does), plan (of = file, writes streets, buildings and \
+     zones as [[start.…]]), speed (of = 0, 1, 10, …).",
     &[
         must("do", Text, "state, ask, why, plan or speed"),
         may("of", Text, "Question, kind, id, file or speed"),
@@ -33,7 +34,7 @@ fn sim(_: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     match a.need_text("do")? {
         "state" => Ok(state(l)),
         "ask" => ask(l, need("what to ask, for example \"mean(people, mood)\"")?, a),
-        "why" => why(l, need("the id, from skald sim ask people")?),
+        "why" => of.map_or_else(|| Ok(json!({"stuck": trial::stuck(&l.sim)})), |id| why(l, id)),
         "speed" => {
             let v: f32 = need("how fast")?.parse().context("sim speed: expected a number")?;
             (l.sim.clock.paused, l.sim.clock.speed) = (v <= 0.0, if v > 0.0 { v } else { l.sim.clock.speed });

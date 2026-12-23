@@ -2,14 +2,20 @@
 //! die Haltung einer anderen, deshalb rechnen alle gleichzeitig.
 use super::far::Sight;
 use crate::{
-    anim::{Input, Probe, Stand, motion::Go},
+    anim::{
+        Input, Probe, Stand,
+        motion::{Crowd, Go},
+    },
     assets::Height,
     phys::{Ground, Phys},
     traverse::{afar, pivot},
     world::{Entity, World},
 };
 use glam::{Quat, Vec3};
-use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
+use std::sync::{
+    Arc,
+    atomic::{AtomicU32, Ordering::Relaxed},
+};
 
 /// Weiter weg von der Kamera genügt den Füßen die Ebene, auf der die Figur steht. Meter bei Größe 1
 pub(super) const FINE: f32 = 45.0;
@@ -31,6 +37,7 @@ struct Around<'a> {
     bare: bool,
     wind: Vec3,
     sight: Sight,
+    crowd: Option<Arc<Crowd>>,
     phys: &'a Phys,
     height: Option<&'a Height>,
 }
@@ -43,6 +50,7 @@ impl World {
             dt: self.dt,
             bare: self.blind && !self.seen,
             wind,
+            crowd: sight.measures().then(|| self.crowd.clone()),
             sight,
             phys: &self.phys,
             height: self.height.as_deref(),
@@ -53,6 +61,11 @@ impl World {
         skald_work::each_with(&mut all, 2, |_, (e, j)| {
             new.fetch_add(a.pose(e, j) as u32, Relaxed);
         });
+        let shares = a.crowd.is_some();
+        drop(a);
+        if shares && let Some(c) = Arc::get_mut(&mut self.crowd) {
+            c.add(all.iter_mut().filter_map(|(e, _)| e.char.as_mut()?.anim.gift()), self.time);
+        }
         new.into_inner()
     }
     /// Nur diese eine, sofort
@@ -69,6 +82,11 @@ impl Around<'_> {
         let c = e.char.as_mut().unwrap();
         let place = Stand { pos, yaw: c.yaw, scale: s };
         let Some(dt) = c.anim.due(far.every, id, self.dt, place) else { return false };
+        if far.share
+            && let Some(crowd) = &self.crowd
+        {
+            c.anim.join(crowd);
+        }
         // Füße sinken fast so tief ein, wie ihr Abdruck ist
         let sink = c.desc.print[2] * 0.8 * s;
         let st = c.stance.clone();
@@ -148,7 +166,7 @@ impl Around<'_> {
         } else {
             c.anim.solve(&input, dt, &soil, probe)
         }
-        c.anim.rested(far.every, place);
+        c.anim.rested(place, far.coarse >= 1.0);
         true
     }
 }

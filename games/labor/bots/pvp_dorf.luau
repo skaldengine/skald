@@ -2,8 +2,9 @@
 -- time: 640
 -- The large map: gets into the car of its team, drives along the road to the first place, gets out and fights there
 -- with keys and mouse like a person. Fails if the car or the places do not do what they should, or if somebody falls
--- through the ground or leaves the map.
+-- through the ground or leaves the map. The bots have to use a car too: one drives at least 40 m, another rides along.
 local match = require("skald/match")
+local shooter = require("skald/shooter")
 local ride = require("skald/shooter/ride")
 local play = require("skald/shooter/play")
 local hands = require("pvp/hands")
@@ -13,8 +14,23 @@ local function count(k) seen[k] = (seen[k] or 0) + 1 end
 on("match:zone", function(ev)
     if ev.what == "taken" then taken[ev.zone] = (taken[ev.zone] or 0) + 1 end
 end)
-on("match:kill", function() count("kills") end)
-on("ride", function(ev) count(if ev.on then "got in" else "got out") end)
+on("match:kill", function(ev)
+    count("kills")
+    if ev.by and ev.by.s.ride then count("kills from a car") end
+end)
+local began = {}
+on("ride", function(ev)
+    local s = ev.s
+    if not s.p or not s.p.bot then
+        count(if ev.on then "got in" else "got out")
+    elseif ev.on then
+        began[s] = ev.ride.e.pos
+    elseif began[s] then
+        local far = dist(began[s], ev.ride.e.pos)
+        if far > 40 then count(if ride.drives(s) then "bot drove" else "bot rode along") end
+        began[s] = nil
+    end
+end)
 on("ride_wreck", function() count("wrecks") end)
 
 -- Does what `ride.near` allows and waits for it
@@ -67,6 +83,25 @@ local function out(s)
     return {}
 end
 
+-- What the bots at the wheel do: turning the car is counted, standing somewhere with the engine on for long is not
+-- allowed, because whoever is stuck has to get out
+local stands = {}
+local function wheels()
+    for _, s in shooter.list do
+        local c = s.course
+        if not c or not s.ride then
+            stands[s] = nil
+            continue
+        end
+        if c.turning then count("beats of turning") end
+        local slow = math.abs(s.ride.car.speed) < 0.3
+        stands[s] = if slow then (stands[s] or time.now) else nil
+        if slow and time.now - stands[s] > 25 then
+            fail(`{s.name} has been standing at the wheel for 25 s at {s.e.pos}: {s.bot and s.bot.why}`)
+        end
+    end
+end
+
 -- Nobody falls through the landscape, and bots stay on their map
 local function everybody(g)
     for _, p in g.players do
@@ -79,7 +114,7 @@ local function everybody(g)
     end
 end
 local function check(g)
-    for _, k in { "drove", "got in", "got out", "kills" } do
+    for _, k in { "drove", "got in", "got out", "kills", "bot drove", "bot rode along" } do
         if not seen[k] then fail(`a whole match without: {k}`) end
     end
     local n, all = 0, 0
@@ -88,14 +123,19 @@ local function check(g)
         all += times
     end
     if n < 3 then fail(`only {n} of 3 places were taken`) end
-    pass(`{g.score.amber}:{g.score.teal}, places taken {all} times, {seen.kills} kills, {seen.wrecks or 0} wrecks`)
+    pass(`{g.score.amber}:{g.score.teal}, places taken {all} times, {seen.kills} kills, {seen.wrecks or 0} wrecks, `
+        .. `bots drove {seen["bot drove"]} times, {seen["kills from a car"] or 0} kills from a car, `
+        .. `{seen["beats of turning"] or 0} times seen turning`)
 end
 
 return function(dt)
     local g = match.now
     if not g or not g.me then return {} end
     beat += 1
-    if beat % 30 == 1 then everybody(g) end
+    if beat % 30 == 1 then
+        everybody(g)
+        wheels()
+    end
     if g.phase == "over" then
         check(g)
         return {}

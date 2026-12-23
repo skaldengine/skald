@@ -1,6 +1,9 @@
 //! Was die Karte noch nicht gesehen hat, und die Tabelle der Arten, auf die lebende Teilchen verweisen.
 //! Das Spiel kennt nur Anzahl und Lebensdauer. Wo ein Teilchen gerade fliegt, weiß allein die Karte.
-use super::Fx;
+use super::{
+    Fx,
+    looks::{Looks, Who},
+};
 use crate::{
     effects::{EffectDesc, EmitterDesc, Library},
     scene::Rng,
@@ -58,6 +61,7 @@ pub(super) struct Stock {
     until: f64,
     kinds: Vec<(EffectKind, f64)>,
     models: Vec<EffectBatch>,
+    pub looks: Looks,
     broods: Vec<Brood>,
     due: Vec<Due>,
     homes: Vec<Home>,
@@ -80,6 +84,7 @@ impl Default for Stock {
             until: 0.0,
             kinds: vec![],
             models: vec![],
+            looks: Looks::default(),
             broods: vec![],
             due: vec![],
             homes: vec![],
@@ -169,7 +174,8 @@ impl Stock {
         let (first, n) = (self.broods[b].first, self.broods[b].n);
         for (i, x) in own.iter().enumerate() {
             let end = until + x.life[1] as f64 + 0.1;
-            self.models[first + i].kind = self.kind(x.kind(None), end)?;
+            let look = self.looks.place(x, None, self.now, end)?;
+            self.models[first + i].kind = self.kind(EffectKind { own: look, ..x.kind(None) }, end)?;
             self.until = self.until.max(end);
         }
         Ok(Some((first as u32, n as u32)))
@@ -177,6 +183,7 @@ impl Stock {
     /// Die neue Welt übernimmt alles, was in der alten noch flog
     pub fn inherit(&mut self, old: &mut Stock, by: Vec3) {
         *self = Self { stays: self.stays, ..std::mem::take(old) };
+        self.looks.orphan();
         for d in &mut self.due {
             d.batch.pos = (Vec3::from(d.batch.pos) + by).into();
         }
@@ -214,6 +221,7 @@ impl Stock {
             nr: self.nr,
             wind: s.wind,
             kinds: if self.until > self.now { self.kinds.iter().map(|k| k.0).collect() } else { vec![] },
+            looks: if self.until > self.now { self.looks.view() } else { vec![] },
             models: self.models.clone(),
             batches,
             homes: if self.homes.is_empty() {
@@ -227,13 +235,14 @@ impl Stock {
 }
 
 impl Fx {
-    /// `n` Teilchen einer Quelle entstehen jetzt oder entstanden vor `late` Sekunden. `set` trägt Ort, Drehung und Farbe ein
+    /// `n` Teilchen einer Quelle entstehen jetzt oder entstanden vor `late` Sekunden. `who`: sie hat eigene Werte für
+    /// ihren Shader. `set` trägt Ort, Drehung und Farbe ein
     pub(super) fn release(
         &mut self,
         l: &Library,
         e: &EmitterDesc,
         range: f32,
-        (n, late): (u32, f64),
+        (n, late, who): (u32, f64, Who),
         set: impl FnOnce(&mut EffectBatch),
     ) -> Result<()> {
         if !e.model.is_empty() && !self.stock.stays {
@@ -246,7 +255,8 @@ impl Fx {
         let until = s.now + e.life[1] as f64 + 0.1;
         s.until = s.until.max(until);
         let child = s.brood(l, &e.child, until)?;
-        let kind = s.kind(e.kind(child), until)?;
+        let look = s.looks.place(e, who, s.now, until)?;
+        let kind = s.kind(EffectKind { own: look, ..e.kind(child) }, until)?;
         let mut batch = EffectBatch { count: n, seed: seed(&mut self.rng), ..e.batch(kind) };
         set(&mut batch);
         self.lamps.add(e, s.kinds[kind as usize].0, &batch, s.now - late, &mut self.rng);

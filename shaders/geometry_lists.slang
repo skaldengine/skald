@@ -78,7 +78,7 @@ struct Field {
     uint rt;
     float least; // so hoch liegt echter Schnee mindestens
     float fewer; // Anteil, der auf schwachen Karten fehlt
-    uint pad;
+    float reach; // so weit verschiebt ein Shader des Spiels die Ecken höchstens
     Walker* walkers; // statt seeds, wenn die Kopien gehen
     Gait* gaits;
     float part; // Anteil des Wegs in diesem Bild
@@ -86,6 +86,8 @@ struct Field {
     float time;
     uint pad_w;
     uint* paints; // eigene Materialtabellen, siehe Kind::paint
+    float* reaches; // eigene Sichtweite jedes Blocks, negativ bei Gras. Fehlt oft
+    float2 limit; // Teil davon, bis zu dem in diesem Bild etwas steht: Gras, alles andere
 };
 
 struct Sieve {

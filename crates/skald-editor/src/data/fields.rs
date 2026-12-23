@@ -1,7 +1,7 @@
 //! Felder einer Tabelle, die der Editor nicht einzeln kennt: aus dem, was dasteht, und dem, was die Anleitung nennt.
 //! Erklärungen kommen von dort oder aus dem Kommentar neben dem Schlüssel.
 use super::{
-    kinds,
+    figure, kinds,
     list::{self, quoted},
     words::{self, Word, keep},
 };
@@ -25,6 +25,7 @@ pub fn fields(p: &Project, i: &Info, at: &str) -> Vec<schema::Field> {
     let said = comments(&p.source(i.id).unwrap_or_default());
     let mut m = Make { file: &i.file, key: &i.key, base: at, said, out: vec![] };
     m.top(at, &v.unwrap_or_default(), part.map_or("", |p| p.at));
+    figure::refine(p, i, at, &mut m.out);
     m.out
 }
 /// Stimmungen haben die Felder der Umgebung. `[grade]` ist hier eine eigene Tabelle

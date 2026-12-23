@@ -56,6 +56,7 @@ function draw() game:draw() end
 | `shield` | 2 | Seconds nobody can hurt someone who has just come |
 | `loadouts` | `{}` | Sets to choose from: `loadouts.scout = { weapons = ["smg", "knife"], abilities = ["dash"] }` |
 | `overtime` | true | A tie goes on until somebody is ahead |
+| `death_cam` | true | Who has fallen may see how it happened, see [Spectators](#spectators) |
 | `take`, `zone_mode`, `turn` | 2.5, `"all"`, 60 | Mode `zone`: seconds one alone needs to take a zone, which zones count, seconds until the next one with `"turn"` |
 | `recall` | 18 | Mode `flag`: seconds until a dropped flag is back home by itself |
 | `attack` | first team | Mode `bomb`: who plants |
@@ -65,11 +66,34 @@ function draw() game:draw() end
 
 `[[spawn]]`: `team` (empty = everybody), `pos`, `yaw`, `radius`, `zone`. A place with the name of a zone belongs to whoever holds that zone, as long as nobody contests it: on a large map people return near the front instead of walking all the way again. Each team needs places without `zone` too. Nobody arrives where an enemy looks: each place is rated by the distance to enemies, whether they see it, where somebody has just died, and how far the own team is away. `match.explain()` shows the last ratings.
 
+### Places check themselves
+
+In a scene with [`[nav]`](ai.md#nav-in-the-scene-file) `skald check` tries every `[[spawn]]`, `[[zone]]`, `[[flag]]` and `[[site]]` of the matches its script plays, the ones that follow each other, those with `like` on one of them, and the `[[nav.spot]]` of the scene:
+
+```
+matches/depot.toml:41: [[spawn]] 3: nobody can stand there: it lies in something solid, under the ground or where there is no ground. The nearest free place is pos = [6.35, 0, -2.1]
+```
+
+It also reports places that hang in the air, a zone with no room in it, places from where nobody gets to the others, and a `radius` that reaches into a closed room. What it suggests can be written into the file as it is, with `ground = true` too.
+
+### The edge of the map
+
+```toml
+[bounds]
+area = [-424, 124, -232, 366]     # [x, z, x, z] in metres, the smaller corner first
+seconds = 8
+damage = 30
+```
+
+Walls are not needed where a map ends. Whoever leaves `area`, on foot or in a vehicle, sees how many `seconds` are left and an arrow that leads back; near the edge a line on the ground shows where it runs. After that everybody outside takes `damage` per second, past armour. Time comes back twice as fast as it went, so a short step inside does not start it anew. Bots choose nothing outside and come back if something pushed them out. Without `area` there is no edge.
+
+`game.cfg.bounds` holds the values, `player.out` the seconds somebody has left, nil inside. The part of the [screen](#on-the-screen) is `board.bounds`. All places in the file have to be inside, `skald check` says which are not.
+
 ### Large maps
 
-A match on a [landscape](land.md) is a match file with `ground = true` and a scene with `land` and [`[nav]`](ai.md#nav-in-the-scene-file). Give `area` there: bots stay inside it, and only this part gets a mesh. `cell = 0.2` is enough outdoors. On slopes a zone needs height, 6 m instead of 3; its floor is the ground in its middle.
+A match on a [landscape](land.md) is a match file with `ground = true` and a scene with `land` and [`[nav]`](ai.md#nav-in-the-scene-file). Give `area` there: bots stay inside it, and only this part gets a mesh. People are held by [`[bounds]`](#the-edge-of-the-map). `cell = 0.2` is enough outdoors. On slopes a zone needs height, 6 m instead of 3; its floor is the ground in its middle.
 
-Several zones, `[[spawn]]` with `zone` near each of them and a [vehicle](weapons.md#vehicles) per team keep the walks short. Bots go on foot. `games/labor/scenes/pvp_dorf.toml` in the repository of the engine is an example with sixteen players, three zones and two cars.
+Several zones, `[[spawn]]` with `zone` near each of them and a [vehicle](weapons.md#vehicles) per team keep the walks short. Bots drive them where the scene has a [mesh for cars](weapons.md#vehicles). `games/labor/scenes/pvp_dorf.toml` in the repository of the engine is an example with sixteen players, three zones and two cars.
 
 ## Modes
 
@@ -119,6 +143,7 @@ Everything about the state of a match is plain values in `game.s`, for the netwo
 |---|---|
 | `match:phase` | `phase, was, round` |
 | `match:kill` | `p, by, assists, weapon, zone, dist` |
+| `match:bounds` | `p, out`: somebody has left the area, or is back and has all the time again |
 | `match:score` | `team, p, points, why` |
 | `match:win` | `team, why, over` |
 | `match:ping` | `p, pos, kind` |
@@ -190,13 +215,30 @@ Each picture has its own weapon in front of the eye, its own display, a little s
 
 `game:draw()` draws what a player needs: crosshair, health, magazine, abilities, score and clock, objectives with their distance, kills, pings, where damage came from, and the table of players while `scores` is held or `board.open` is true. Every part is a function in `skald/match/board` that can be replaced: `board.kills = function(game, player) … end`. It draws into the picture of that player: use `board.w` and `board.h` instead of the size of the screen, `board.cam`, and `board.project(pos)`. `board.say(game, text, color, player)` shows a line in the middle, without `player` for everybody at this screen. Colours and sizes are in `board.look`.
 
+A hit shows a short cross at the crosshair, longer the more damage it did: bluish if the armour took most of it, with a ring when the armour breaks, golden and thick for the head, red and longer for the last one. `board.look.mark = { secs, down, size, head }` changes how long and how large it is, `secs = 0` switches it off. Sounds for it only play if they have names. Whatever is missing sounds like `hit`, higher or lower:
+
+```lua
+local sounds = require("skald/match/board").look.sounds
+sounds.hit, sounds.down = "ui_hit", "ui_kill"        -- also head, armour, broke
+```
+
 ## Spectators
 
 ```lua
 require("skald/match/replay").start(game)
 ```
 
-Who has fallen sees how it happened once more from the other side, over the shoulder of whoever shot, slower at the end. `skip` or `jump` leaves it. If there is no way back into the round, the view then goes to the others: `attack` next, `heavy` previous, `use` changes between their eyes and behind them. `game:watch(p)` does the same from a script. `start(game, { film = false })` leaves out the replay.
+Who has fallen sees how it happened once more from the other side: the last seconds through the eyes of whoever shot, slower at the end. `use` changes to the view over their shoulder and back, `skip` or `jump` leaves it. It begins after a second and is only as long as the time until the return allows; with less than about 3 s until then there is none.
+
+It gives nothing away. Only the one who shot, the own team and the one who fell are to be seen, no other enemy with what they carry, and none of their shots. It ends half a second after the hit, so where the enemy went afterwards stays unknown. A vehicle somebody hidden drove is still there, without its driver.
+
+| To turn it off | |
+|---|---|
+| for a match | `death_cam = false` in the match file, for example where nobody comes back within a round |
+| for a game | `require("skald/match/replay").view = "off"`, or `"eyes"` or `"shoulder"` to decide for everybody |
+| for each player | The option `display.death_cam` with `"eyes"`, `"shoulder"` and `"off"`. It appears in the menu if the game lists it under `use` in its [`settings.toml`](settings.md#what-the-game-has-to-do-itself) |
+
+If there is no way back into the round, the view then goes to the others: `attack` next, `heavy` previous, `use` changes between their eyes and behind them. `game:watch(p)` does the same from a script. `start(game, { film = false })` leaves out the replay.
 
 When a match is over, everybody sees its last kill, as long as it happened within the last seconds and `pause` leaves time for it: 4 seconds or more. `require("skald/match/replay").final = false` turns that off. The recording shows the whole world of that moment in every picture, so on a split screen there is no replay of the own death.
 
@@ -241,7 +283,7 @@ tape:play({ ago = 4, secs = 3.4, speed = 0.5 })
 | | |
 |---|---|
 | `tape:keep(secs)` | 0 stops it and frees the memory. `tape.on` tells whether it runs, `tape.bytes` how much it holds |
-| `tape:play({ ago, secs, speed })` | Shows it, the script moves the camera. `speed` can be a list `{ { second, speed }, … }` |
+| `tape:play({ ago, secs, speed, hide })` | Shows it, the script moves the camera. `speed` can be a list `{ { second, speed }, … }`. `hide` is a list of figures that are left out with everything they carry |
 | `tape:stop()` | Back to the present |
 | `tape.time` | How many seconds ago the picture is, nil in the present |
 | `tape:pose(e, ago)` | `{ pos, yaw }` of a figure or thing at that time, nil if it was not there |

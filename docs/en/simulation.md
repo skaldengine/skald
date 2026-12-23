@@ -54,6 +54,8 @@ skald sim run meadow --days 5        # without graphics: a table of what happene
 skald sim balance meadow --try layer.grass.grow=0.005,0.01,0.02,0.04
 ```
 
+`skald new mymeadow --kind wildlife` makes a small game out of this, with foxes, charts and models that hop. [More examples](#without-a-town): a flu, a flock that flees a hawk, a hall that empties.
+
 A simulation is one file `sims/<name>.toml` and, if it is long, more files in `sims/<name>/`. Every file may contain every table. Unknown keys are errors.
 
 ## Time
@@ -436,6 +438,122 @@ fill = 1.0                # build in the zones until all people have a home
 
 Nothing grows on streets, yards and houses: `[[scatter]]`, and grass, bushes, trees and rocks of a [landscape](land.md), disappear where something is built and come back when it is torn down, with their colliders. At a wall without a `yard`, wide plants keep up to 2 m away. Beside a street and a yard everything may stand 0.4 m from the edge, so an avenue is possible.
 
+## Without a town
+
+Everything below is a whole file. Nothing in it is special to animals or people: a kind is a name, and what it does stands in the rules. Put one into `sims/`, name it in a scene, and give the kind a [look](#looks). `skald sim run flu --days 5` shows it as numbers at once.
+
+**An epidemic.** Whoever is healthy counts the sick within two metres. The sum of a field, `near(person, 2, ill)`, is all it takes.
+
+```toml
+# sims/flu.toml
+[time]
+day = 60
+
+[ground]
+area = [-60, -60, 60, 60]
+
+[param]
+risk = 0.25          # per second and sick neighbour
+
+[kind.person]
+start = 400
+speed = 1.2
+fields = { state = { choice = ["healthy", "sick", "immune"] }, ill = 0, rest = 0 }
+
+[[rule]]
+for = "person"
+go = "if state == sick then wander() * 0.3 else wander()"
+
+[[rule]]
+name = "the first ones"
+for = "person"
+when = "time < 1 and chance(0.01)"
+set = { state = "sick", ill = 1, rest = "rand(20, 40)" }
+
+[[rule]]
+name = "catch it"
+for = "person"
+every = 0.5
+when = "state == healthy and chance(near(person, 2, ill) * risk * dt)"
+set = { state = "sick", ill = 1, rest = "rand(20, 40)" }
+
+[[rule]]
+name = "get well"
+for = "person"
+when = "state == sick"
+set = { rest = "rest - dt" }
+
+[[rule]]
+for = "person"
+when = "state == sick and rest <= 0"
+set = { state = "immune", ill = 0 }
+
+[series]
+sick = "count(person, state == sick)"
+immune = "count(person, state == immune)"
+```
+
+`skald sim balance flu --try param.risk=0.05,0.1,0.25,0.5` shows from where on it no longer dies down by itself. In a town, sickness is [built in](#fire-and-sickness).
+
+**A flock.** Two thousand birds circle around the middle and part before a hawk. Directions are added like forces.
+
+```toml
+# sims/flock.toml
+[ground]
+area = [-200, -200, 200, 200]
+cell = 10
+
+[kind.hawk]
+start = 2
+speed = 14
+turn = 90
+
+[kind.starling]
+start = 2000
+where = "x * x + z * z < 6400"
+speed = 11
+turn = 220
+radius = 0.6
+
+[[rule]]
+for = "hawk"
+go = "toward(nearest(starling, 200))"
+
+[[rule]]
+for = "starling"
+go = "vec(-x - z, x - z) * 0.012 + away(nearest(hawk, 25)) * 2 + wander() * 0.4"
+```
+
+For birds, `height` in the look lifts them off the ground.
+
+**A crowd with one goal.** Fifteen hundred guests leave a hall through one door. All of them follow [one field of directions](#ways-for-masses), so ten times as many cost no more search.
+
+```toml
+# sims/hall.toml
+[ground]
+area = [-60, -40, 60, 40]
+cell = 2
+
+[goal.door]
+pos = [58, 0, 0]
+
+[kind.guest]
+start = 1500
+speed = 1.5
+
+[[rule]]
+for = "guest"
+go = "way(door)"
+
+[[rule]]
+for = "guest"
+when = "x > 52 and abs(z) < 7"
+remove = true
+event = "out"
+```
+
+What else fits: a fire that eats wood (the rule under [Ground](#ground)), soldiers that a script sends with [`sim:send`](#scripts), sheep that follow grass. Carts and queues at crossings belong to the [streets](#streets) of a town.
+
 ## Looks
 
 Everything that acts is drawn as copies of a few models. Walking is baked: a figure and a recording or clip become a handful of still poses, and every person shows the one that fits the distance walked. So a crowd costs as much as a forest. Far away the engine's [levels of detail](architecture.md#clusters-and-levels-of-detail) reduce a person to a few triangles.
@@ -483,17 +601,18 @@ paints = [                 # clothes: swaps materials of the model, everybody we
 | `sim:write(kind, field, buffer)` | |
 | `sim:spawn(kind, { pos, … })`, `sim:remove(id)` | |
 | `sim:pos(id)`, `sim:kind(id)`, `sim:name(id)` | |
-| `sim:pick(from, dir)`, `sim:inside(x0, y0, x1, y1, kind)` | Under the mouse, inside a rectangle on the screen |
+| `sim:pick(from, dir, kind)`, `sim:inside(x0, y0, x1, y1, kind)` | Under the mouse, inside a rectangle on the screen. `kind` may be missing. With it, everything else is looked through, and it is cheaper |
 | `sim:send(ids, pos)`, `sim:halt(ids)` | Orders for kinds with `speed` |
 | `sim:mark(ids)` | Rings on the ground around them, until the next call |
 | `sim:layer(name, pos)`, `sim:paint(name, pos, radius, value)` | |
 | `sim:price(good)`, `sim:stock(good)` | |
 | `sim:flows()` | What the town took in (positive) and spent (negative) since midnight: `{ { "tax on wages", 412 }, { "help", -95 }, … }` |
-| `sim:shortage(people)` | How many more buildings of each kind would be useful: `{ { name, number }, … }` |
-| `sim:series(name)` | [Time series](#numbers-over-time) as a list |
+| `sim:shortage(people)` | How many more buildings of each kind would be useful, by name: `sim:shortage(500).bakery`. Fractions are meant: 0.35 of a bakery |
+| `sim:series(name, n)` | [Time series](#numbers-over-time) as a list, the hours between two values, and how many older ones were left out. With `n` only the last `n` |
 | `sim:last(name)` | Its newest number, `nil` during the first hour. Costs nothing, good for every frame |
+| `sim:stuck()` | What holds the simulation up most, why and what would help, in one sentence, `nil` if nothing does. Looks at everything, so ask once a second at most |
 | `sim:explain(id)` | Why somebody does what they do, or why a building does not work, as text |
-| `on("sim", f)` | `name` = `born, died, arrived, left, built, fire, saved, burnt, broke, sick, starved` or an event of a rule, and `id`, `kind`, `pos`, `count` |
+| `on("sim", f)` | `name` = `born, died, arrived, left, built, fire, saved, burnt, broke, sick, starved` or an event of a rule, and `id`, `kind`, `pos`, `count`. `starved` comes just before the `died` of the same person. Whoever died is gone by then: `sim:name(id)` is `nil` |
 
 ### Building
 
@@ -583,11 +702,22 @@ Without a name they take the simulation of the start scene, or the only one. `--
 | `skald sim bench [NAME] --people 100000` | Time per step and system |
 | `skald sim rules [NAME]` | Every rule with what it costs and how many rows it touched |
 | `skald sim ask "mean(people, mood)"` | In the running dev mode. `skald sim ask people "food < 0.2"` lists some |
+| `skald sim why` | What holds the running simulation up most, see [below](#what-is-stuck) |
 | `skald sim why ID` | Why somebody does what they do |
 | `skald sim bake FIGURE` | Turn a character into [still poses](#looks) |
 | `skald sim plan FILE` | Write the streets, buildings and zones of the running town as `[[start.…]]` tables |
 
 Over MCP, `sim` also takes `do = "state"` (time, counts, last numbers) and `do = "speed"`. `simulate` runs `run`, `balance` and `bench`. A file in `sims/` that changes while the dev mode runs starts the simulation again with the new rules.
+
+### What is stuck
+
+`skald sim run` ends with one sentence, `skald sim why` says it about the running dev mode, `sim:stuck()` to a script: the worst bottleneck, its cause, what would help.
+
+```
+People lack food (12 % on average) because the bakeries wait for flour, the mills wait for grain and all 3 farms work as much as they can: build 2 more farms
+```
+
+In a town it compares unmet needs, workshops that wait, beds, empty places of work, people without work, the money of the town and traffic, and follows a missing good back to the building where it really hangs. Without a town it names the kind that dies out, the rule that took most of them, and a `skald sim balance` to try.
 
 ## Speed
 

@@ -39,7 +39,7 @@ impl Car {
         let extra = self.steady();
         self.gearbox(h);
         if self.desc.lean.is_some() {
-            self.lean_in(h);
+            self.lean_in(all, h);
         } else {
             self.steering(all.get(self.out.wheels[0].surface), h);
         }

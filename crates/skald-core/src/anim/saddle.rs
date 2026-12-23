@@ -2,10 +2,12 @@
 //! federt den Tritt des Tiers ab, trabt leicht und beugt sich im Galopp vor. Auf- und Absteigen ist derselbe Weg.
 use super::{
     animator::{Animator, Frame},
+    hold::Hold,
     layers::Blend,
     math::{damp, mix, smooth, spring},
     pose::Pose,
     skin::skin_bone,
+    wheel::{Hands, Rim},
 };
 use crate::scene::quat_deg;
 use glam::{Quat, Vec3};
@@ -31,6 +33,10 @@ pub struct Ride {
     pub phase: f32,
     /// Ein Stuhl statt eines Sattels: Füße so weit nach vorn, Hände am Lenkrad oder an der Waffe
     pub chair: Option<(f32, Option<Vec3>)>,
+    /// Das Lenkrad vor ihm, wenn er dort die Hände haben soll
+    pub wheel: Option<Rim>,
+    /// Auf diesem Platz gibt es nichts zu lenken: Die Hände liegen auf den Schenkeln
+    pub lap: bool,
 }
 /// Nachfedern: Höhe über dem Sattel und ihr Tempo, dazu geglättet Trab und Galopp
 #[derive(Clone, Copy, Debug, Default)]
@@ -40,6 +46,7 @@ pub(super) struct Bounce {
     ready: bool,
     trot: f32,
     gallop: f32,
+    hands: Hands,
 }
 
 /// Weg zwischen zwei Werten einer Liste (k, Wert)
@@ -50,6 +57,13 @@ fn along(list: &[(f32, Vec3)], k: f32) -> Vec3 {
 }
 
 impl Animator {
+    /// Hände am Lenkrad, sobald er sitzt. Eine Waffe im Anschlag oder eine Aktion braucht sie selbst
+    pub(super) fn steer(&mut self, u: f32, dt: f32) -> Option<Hold> {
+        let r = self.saddle?;
+        let free = self.layers.is_empty() && r.chair.is_some_and(|c| c.1.is_none());
+        let w = if free { smooth(((r.k - 0.75) / 0.25).clamp(0.0, 1.0)) } else { 0.0 };
+        self.bounce.hands.steer(&r.wheel?, w, u, dt)
+    }
     /// Haltung im Sattel über die der Animation legen. Der Standort der Figur ist dabei die Höhe der Steigbügel.
     pub(super) fn sit(&mut self, f: &Frame, r: &Ride, mix_: &mut Blend) {
         let u = f.u;
@@ -98,7 +112,13 @@ impl Animator {
         };
         if let Some((reach, aim)) = r.chair {
             at_the_wheel(&mut p, tilt, [r.stirrup[0], low, reach].map(|x| x / u));
+            if r.lap {
+                p.hand = [-1.0, 1.0].map(|s| tilt * Vec3::new(0.14 * s, -0.43, -0.27));
+                p.blade = [-1.0, 1.0].map(|s| tilt * Vec3::new(-0.8 * s, 0.1, -0.5).normalize());
+                p.grip = [0.3; 2];
+            }
             if let Some(a) = aim {
+                p.grip = [0.95; 2];
                 shoulder(&mut p, f.ry.inverse() * a);
             }
         }

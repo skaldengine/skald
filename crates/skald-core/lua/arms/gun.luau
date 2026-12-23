@@ -1,26 +1,19 @@
 -- Eine Waffe in der Hand: Magazin, Streuung, Rückstoß, Nachladen. Der Zustand ist eine flache Tabelle aus Zahlen und
 -- ändert sich nur in `step`. Zufall kommt aus der Nummer des Schusses, also rechnen Server und Schütze dasselbe.
 local desc = require("skald/arms/desc")
+local kick = require("skald/arms/kick")
 local G = {}
 
--- Zahl von 0 bis 1 aus drei Nummern
-local function luck(seed, n, k)
-    local h = bit32.bxor(seed * 73856093 % 4294967296, n * 19349663 % 4294967296, k * 83492791 % 4294967296)
-    h = bit32.bxor(h, bit32.rshift(h, 15))
-    h = (bit32.band(h, 0xffff) * 0x2c1b3c6d % 4294967296 + bit32.lshift(bit32.rshift(h, 16) * 0x3c6d, 16)) % 4294967296
-    h = bit32.bxor(h, bit32.rshift(h, 12))
-    h = (bit32.band(h, 0xffff) * 0x297a2d39 % 4294967296 + bit32.lshift(bit32.rshift(h, 16) * 0x2d39, 16)) % 4294967296
-    return bit32.bxor(h, bit32.rshift(h, 15)) / 4294967296
-end
+local luck = kick.luck
 G.luck = luck
 
 -- names: Waffen in der Hand, seed: eigene Nummer für den Zufall
 function G.hold(names, seed)
     local a = {
         list = table.clone(names), at = 1, mags = {}, stock = {}, seed = seed or 1, shots = 0, wait = 0, equip = 0,
-        reload = 0, whole = 0, loaded = false, bloom = 0, n = 0, since = 9, held = false, left = 0, aim = 0, rx = 0,
-        ry = 0, want = 0,
+        reload = 0, whole = 0, loaded = false, since = 9, held = false, left = 0, aim = 0, want = 0,
     }
+    kick.rest(a)
     for i, n in names do
         local w = desc.load(n)
         a.mags[i], a.stock[i] = w.magazine, w.reserve
@@ -60,19 +53,14 @@ function G.fill(a)
         local w = desc.load(n)
         a.mags[i], a.stock[i] = w.magazine, w.reserve
     end
-    a.reload, a.bloom, a.n, a.left, a.rx, a.ry, a.aim, a.wait, a.since = 0, 0, 0, 0, 0, 0, 0, 0, 9
+    a.reload, a.left, a.aim, a.wait, a.since = 0, 0, 0, 0, 9
+    kick.rest(a)
 end
 
--- Streuung gerade jetzt in Grad. b = { speed, grounded, crouch } wie bei `step`
+-- Streuung gerade jetzt in Grad. b = { speed, grounded, crouch, runs } wie bei `step`
 function G.spread(a, b)
     local w = G.now(a)
-    if not w then return 0 end
-    b = b or a.body or {}
-    local s = w.spread
-    local d = lerp(s.hip, s.aim, smooth(a.aim)) + s.move * clamp((b.speed or 0) / 5.5, 0, 1) * lerp(1, 0.45, a.aim)
-    if b.grounded == false then d += s.air end
-    if b.crouch then d *= s.crouch end
-    return d + a.bloom
+    return if w then kick.spread(a, w, b or a.body or {}) else 0
 end
 
 local function rest(a) return if a.stock[a.at] < 0 then 1e9 else a.stock[a.at] end
@@ -148,6 +136,7 @@ end
 G.rays = rays
 local function fire(a, w, c, b, out)
     a.shots += 1
+    kick.whole(a)
     local cone = G.spread(a, b)
     table.insert(out, {
         kind = "fire",
@@ -157,22 +146,12 @@ local function fire(a, w, c, b, out)
         spread = cone,
     })
     if w.magazine > 0 then a.mags[a.at] = math.max(0, a.mags[a.at] - w.cost) end
-    if a.since > w.recoil.rest + 60 / w.rate then a.n = 0 end
-    a.n += 1
-    local k = w.recoil.pattern[math.min(a.n, #w.recoil.pattern)]
-    local f = lerp(1, w.recoil.aim, a.aim) * (if b.crouch then w.recoil.crouch else 1)
-    local size = math.max(math.abs(k[1]), math.abs(k[2])) * w.recoil.random
-    local side = (luck(a.seed, a.shots, 101) * 2 - 1) * size
-    local up = (luck(a.seed, a.shots, 102) * 2 - 1) * size
-    -- [rechts, hoch]. Nach rechts wird yaw kleiner
-    a.rx -= (k[1] + side) * f
-    a.ry += (k[2] + up) * f
-    a.bloom = math.min(a.bloom + w.spread.shot, w.spread.most)
+    kick.shot(a, w, b)
     a.wait += 60 / w.rate
     a.since = 0
 end
 
--- Einen Schritt weiter. c: Befehl, b: { speed, grounded, crouch, busy }. Gibt zurück, was geschah
+-- Einen Schritt weiter. c: Befehl, b: { speed, grounded, crouch, runs, busy }. Gibt zurück, was geschah
 function G.step(a, c, dt, b)
     local out = {}
     a.body = b
@@ -186,15 +165,8 @@ function G.step(a, c, dt, b)
     local ready = a.equip <= 0 and not b.busy
     local aims = c.aim and ready and a.reload <= 0
     a.aim = clamp(a.aim + (if aims then dt else -dt) / math.max(w.aim.secs, 0.01), 0, 1)
-    a.bloom = math.max(0, a.bloom - w.spread.settle * dt)
-    -- Was der Spieler schon herunterzieht, muss nicht mehr von selbst zurück
-    if c.pull then
-        a.rx, a.ry = a.rx - c.pull[1], math.max(0, a.ry - c.pull[2])
-    end
-    if a.since > 60 / w.rate + 0.03 then
-        local k = math.exp(-w.recoil.back * dt)
-        a.rx, a.ry = a.rx * k, a.ry * k
-    end
+    kick.body(a, w, b, dt)
+    kick.settle(a, w, c.pull, dt)
     local fresh = c.fire and not a.held
     a.held = c.fire or false
     -- Ein wenig zu früh gedrückt zählt auch

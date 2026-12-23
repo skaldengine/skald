@@ -9,6 +9,11 @@ respawn = 6
 take = 4
 ground = true                  # all heights here count from the landscape
 
+[bounds]                       # whoever goes further has to turn back
+area = [-424, 124, -232, 366]
+seconds = 8
+damage = 30
+
 [[zone]]                       # where the lane leaves the road
 name = "A"
 pos = [-281, 0, 262]

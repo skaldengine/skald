@@ -2,6 +2,7 @@
 use super::ribbon::{Glow, Kind, Quad, Ribbon, hue};
 use glam::Vec3;
 use serde::Deserialize;
+use skald_render::Shade;
 
 /// Leuchtende Spur hinter einer Klinge
 #[derive(Clone, Deserialize, Debug)]
@@ -12,10 +13,13 @@ pub struct TrailDesc {
     pub life: f32,
     /// Ab welchem Teil der Klinge, 0 = am Heft
     pub from: f32,
+    /// Shader des Spiels statt des Aussehens der Engine, und seine Werte
+    pub shader: String,
+    pub values: Shade,
 }
 impl Default for TrailDesc {
     fn default() -> Self {
-        Self { color: [1.0; 4], life: 0.25, from: 0.3 }
+        Self { color: [1.0; 4], life: 0.25, from: 0.3, shader: String::new(), values: Shade::new() }
     }
 }
 /// Lage der Klinge in einem Bild
@@ -36,10 +40,22 @@ pub(super) struct Trail {
     pub on: bool,
     /// Zurückgelegter Weg, damit das Muster an der Luft haftet
     way: f32,
+    /// Werte aus `fx:shade`
+    values: Shade,
 }
 impl Trail {
     pub fn new(id: u32, who: u32, d: TrailDesc) -> Self {
-        Self { id, who, d, at: vec![], on: true, way: 0.0 }
+        Self { id, who, values: d.values.clone(), d, at: vec![], on: true, way: 0.0 }
+    }
+    pub fn shader(&self) -> &String {
+        &self.d.shader
+    }
+    /// Leer = zurück zu den Werten vom Anfang
+    pub fn shade(&mut self, new: &Shade) {
+        if new.is_empty() {
+            self.values.clone_from(&self.d.values);
+        }
+        self.values.extend(new.clone());
     }
     pub fn sweep(&mut self, blade: Option<(Vec3, Vec3)>) {
         match blade {
@@ -76,6 +92,7 @@ impl Trail {
         Some((e.hilt.lerp(e.tip, 0.7), c, p * 0.6 * (e.speed / 20.0).min(1.0), 9.0))
     }
     pub fn draw(&self, out: &mut Ribbon) {
+        out.wear(&self.d.shader, &self.values);
         let n = self.at.len();
         let mut way = self.way;
         for i in 0..n.saturating_sub(1) {

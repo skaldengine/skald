@@ -1,7 +1,7 @@
 //! Fallende Figuren Bild für Bild: Muskeln anspannen, nach dem Rechenschritt die Haltung ablesen.
 use super::{Doll, Fate};
 use crate::{
-    anim::{DollPlan, Input, Tumble},
+    anim::{Brace, DollPlan, Input, Tumble},
     assets::Height,
     phys::Phys,
     world::{CHAR, Char, Entity, Event, Stir, World},
@@ -25,8 +25,7 @@ impl Doll {
         self.time += dt;
         let catch = if self.fate == Fate::Down { self.brace(phys, scale, soil, dt) } else { vec![] };
         // Zuerst fängt sie sich ab, am Boden lassen die Muskeln nach
-        let calm = (-(self.low - 0.25).max(0.0) * 1.9).exp();
-        let tone = if self.fate == Fate::Down { self.limp + (self.tone - self.limp) * calm } else { 1.0 };
+        let calm = Tumble::calm(self.low);
         let strong = c.desc.weight / 80.0 * scale.powi(4);
         let global = &c.anim.global;
         for (k, p) in self.plan.parts.iter().enumerate() {
@@ -37,12 +36,13 @@ impl Doll {
                 continue;
             };
             let now = a.at.1.inverse() * b.at.1;
-            // Wer sich abfängt, spannt Arme, Rumpf und Kopf an. Mit steifen Beinen fiele er um wie ein Brett
-            let hold = catch.iter().find(|c| c.0 == k);
-            let effort = if hold.is_some() { 1.0 + 0.7 * calm } else { 1.0 };
+            // Mit steifen Beinen fiele er um wie ein Brett: Nur wer sich mit einem Teil abfängt, spannt es an
+            let hold = catch.iter().find(|h| h.part == k);
+            let (firm, effort) = hold.map_or((calm, 1.0), |h| (h.firm, h.effort));
+            let tone = if self.fate == Fate::Down { self.limp + (self.tone - self.limp) * firm } else { 1.0 };
             let want = match self.fate {
                 Fate::Down => match hold {
-                    Some((_, q, share)) => p.socket.brace.slerp(*q, share * calm),
+                    Some(h) => p.socket.brace.slerp(h.to, h.share),
                     None => p.socket.brace,
                 },
                 _ => global[bone].0.inverse() * global[p.bone].0,
@@ -67,7 +67,7 @@ impl Doll {
         }
     }
     /// Wohin Arme und Kopf sollen, solange sie fällt
-    fn brace(&mut self, phys: &Phys, scale: f32, soil: Option<&Height>, dt: f32) -> Vec<(usize, Quat, f32)> {
+    fn brace(&mut self, phys: &Phys, scale: f32, soil: Option<&Height>, dt: f32) -> Vec<Brace> {
         let limbs: Vec<_> = self.limbs.iter().filter_map(|h| phys.limb(*h)).collect();
         let Some(arms) = self.plan.arms.filter(|_| limbs.len() == self.plan.parts.len()) else {
             self.low = (self.time - 0.1).max(0.0);
@@ -77,14 +77,15 @@ impl Doll {
         // Unten ist, wer liegt oder irgendwo hängen geblieben ist
         let down = chest.at.0.y - self.floor < 0.5 * scale || chest.vel.length() < 0.5 && self.time > 0.6;
         self.low += if down { dt } else { 0.0 };
-        if !self.catch || self.low > 1.2 {
+        if !self.catch || self.low > Tumble::LAST {
             return vec![];
         }
         let at: Vec<_> = limbs.iter().map(|m| (m.at.1, m.at.0)).collect();
         let (floor, x, z) = (self.floor, hips.at.0.x, hips.at.0.z);
         let ground = |a: f32, b: f32| floor + soil.map_or(0.0, |h| (h.at(a, b) - h.at(x, z)).clamp(-0.6, 0.6));
         let gravity = phys.rules.gravity.length();
-        self.plan.catch(&Tumble { at: &at, vel: chest.vel, ground: &ground, gravity, scale, time: self.time })
+        let (vel, time, low) = (chest.vel, self.time, self.low);
+        self.plan.catch(&Tumble { at: &at, vel, ground: &ground, gravity, scale, time, low })
     }
     /// Haltung aller Teile, Physik und Animation gemischt
     fn read(&self, plan: &DollPlan, anim: &[(Quat, Vec3)], phys: &Phys, scale: f32) -> Vec<(usize, Quat, Vec3)> {

@@ -57,7 +57,8 @@ impl Walk {
     /// Wer seinem Platz hinterherhinkt, geht schneller, wer zu weit vorn ist, langsamer
     pub(super) fn haste(&self, m: &Mover, p: Vec3) -> f32 {
         let Goal::Slot(id, _) = m.order.goal else { return m.order.speed };
-        let lead = self.figs.iter().find(|f| f.id == id).map_or(0.0, |f| f.vel.length());
+        // Nach Nummern sortiert, wie die Dinge der Welt
+        let lead = self.figs.binary_search_by_key(&id, |f| f.id).map_or(0.0, |k| self.figs[k].vel.length());
         let gap = m.corners.iter().fold((0.0, p), |(d, q), c| (d + flat(c.at - q).length(), c.at)).0;
         (lead + (gap - m.order.near) * 1.1).clamp(0.3, m.order.speed.max(lead * 1.4))
     }

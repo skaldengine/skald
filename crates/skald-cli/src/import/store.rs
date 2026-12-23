@@ -17,12 +17,12 @@ impl Job<'_> {
         Ok(())
     }
     /// Datei `<dir>/<name>.toml` anlegen. Gibt es sie schon, bleibt sie
-    pub fn keep(&self, what: &str, dir: &str, text: &str) -> Result<()> {
-        let p = self.dir.join(dir).join(format!("{}.toml", self.name));
+    pub fn keep(&self, what: &str, dir: &str, name: &str, text: &str) -> Result<()> {
+        let p = self.dir.join(dir).join(format!("{name}.toml"));
         if !p.exists() {
             std::fs::create_dir_all(self.dir.join(dir))?;
             std::fs::write(p, text.replace("\r\n", "\n"))?;
-            println!("  {what} {dir}/{}.toml", self.name);
+            println!("  {what} {dir}/{name}.toml");
         }
         Ok(())
     }

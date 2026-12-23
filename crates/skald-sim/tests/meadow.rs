@@ -187,6 +187,14 @@ fn mistakes_are_explained() {
     }
 }
 #[test]
+fn a_kind_that_dies_out_is_named() {
+    let mut s = sim(&MEADOW.replace("start = 600", "start = 0"), 2);
+    (0..1200).for_each(|_| s.step());
+    let said = skald_sim::trial::stuck(&s).expect("the foxes have nothing to eat");
+    println!("{said}");
+    assert!(said.contains("no fox left") && said.contains("--try param.bite=0.2,0.4,0.8"), "{said}");
+}
+#[test]
 fn trying_values() {
     let files = [("m.toml".to_string(), MEADOW.to_string())];
     let d = SimDesc::read(&files, &[("param.bite".into(), "0.9".into()), ("kind.fox.start".into(), "3".into())]);

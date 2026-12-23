@@ -3,6 +3,7 @@
 mod cells;
 mod edit;
 mod fields;
+mod figure;
 mod kinds;
 mod list;
 mod shelf;
@@ -169,6 +170,7 @@ fn values(ui: &mut Ui, cx: &mut Cx, all: &[Entry], e: &Entry, i: &Info) {
             if f.all.is_empty() {
                 ui.weak("Nothing in here yet");
             }
+            figure::preview(ui, cx, e, &i.file);
             form::show(ui, cx, &[e.id.into()], &f.all, "");
             ui.add_space(3.0);
             edit::lists(ui, cx, e);

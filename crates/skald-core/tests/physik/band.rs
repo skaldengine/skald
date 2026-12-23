@@ -26,14 +26,14 @@ fn the_tape_shows_a_wall_whole_before_it_breaks_and_in_pieces_after() {
     y.run(1.5);
     let (now, lies) = (stones(&y), sack(&y));
     // 2,6 s zurück: Die Mauer steht noch, der Sack fällt gerade
-    y.g.world.borrow_mut().play_tape(2.6, 1.0, vec![]);
+    y.g.world.borrow_mut().play_tape(2.6, 1.0, vec![], vec![]);
     y.g.world.borrow_mut().reel_in();
     assert!(stones(&y).is_empty(), "the wall is broken too early");
     let far = |a: &[Vec3], b: &[Vec3]| a.iter().zip(b).map(|(a, b)| a.distance(*b)).fold(0.0, f32::max);
     assert!(far(&sack(&y), &hung) < 0.12, "the sack is {} m off", far(&sack(&y), &hung));
     y.g.world.borrow_mut().reel_out();
     assert!(stones(&y) == now && sack(&y) == lies, "the present is not back");
-    y.g.world.borrow_mut().play_tape(1.5, 1.0, vec![]);
+    y.g.world.borrow_mut().play_tape(1.5, 1.0, vec![], vec![]);
     y.g.world.borrow_mut().reel_in();
     let shown = stones(&y);
     assert_eq!(shown.len(), then.len());
@@ -71,4 +71,31 @@ fn a_game_that_goes_back_forgets_what_it_recorded_since() {
     assert!(y.num("tape.bytes") > bytes);
     y.g.world.borrow_mut().go_back(&kept);
     assert_eq!(y.num("tape.bytes"), bytes);
+}
+
+/// Todeskamera: Wen das Opfer nicht sehen darf, der fehlt samt seiner Waffe, und wohin der Schütze sah, ist bekannt
+#[test]
+fn some_can_be_left_out_of_the_tape() {
+    let two = "[[entity]]\nname = \"held\"\ncharacter = \"mensch\"\n\
+               [[entity]]\nname = \"other\"\ncharacter = \"mensch\"\npos = [3, 0, 0]\n";
+    let mut y = Yard::new("tape_hide", two);
+    y.eval(
+        "tape:keep(12)\n\
+         gun = world:spawn({ model = 'jar', pos = { 0, 0, 0 } })\n\
+         gun:attach(other, 'hand_r')\n\
+         aims, shooter = require('skald/match/aims'), require('skald/shooter')\n\
+         shooter.quiet = true\n\
+         p = { alive = true, s = shooter.new(held, {}) }\n\
+         go(function() while true do p.s.s.yaw = time.now * 90; aims.note({ p }); wait(0.001) end end)",
+    );
+    y.run(1.5);
+    y.eval("tape:play({ ago = 1, secs = 0.8, hide = { other } })");
+    y.run(0.1);
+    y.g.world.borrow_mut().reel_in();
+    assert_eq!(y.eval("return held.visible, other.visible, gun.visible"), "true false false");
+    y.g.world.borrow_mut().reel_out();
+    assert_eq!(y.eval("return other.visible, gun.visible"), "true true");
+    // Vor einer halben Sekunde: 45 Grad weiter hinten als jetzt
+    let off = y.num("(function() local _, d = aims.read(p, 0.5) return wrap(yaw_to(v3(), d) - time.now * 90) end)()");
+    assert!((-52.0..-38.0).contains(&off), "{off}");
 }

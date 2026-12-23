@@ -25,7 +25,7 @@ From outside, `--game` takes the path: `skald --game path/to/mygame check`. If t
 
 ### `skald new NAME`
 
-Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which-game): a small game that can be played at once, with scenes, scripts, a bot and reference views. `--kind` says which one: `story`, `thirdperson` (default), `firstperson`, `platformer`, `platformer2d`, `topdown`, `topdown2d`, `racing`, `strategy`, `town`, `survival`, `tactics`, `cards`, `rhythm`, `puzzle` or `empty`, see [Which kind of game](kinds-of-games.md). All models, textures and sounds are generated into the folder, so nothing has to be downloaded. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched. `AGENTS.md` in the new game has the most important commands for a coding agent, `.gitignore` leaves out what Skald makes.
+Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which-game): a small game that can be played at once, with scenes, scripts, a bot and reference views. `--kind` says which one: `story`, `thirdperson` (default), `firstperson`, `platformer`, `platformer2d`, `topdown`, `topdown2d`, `racing`, `strategy`, `town`, `wildlife`, `survival`, `tactics`, `cards`, `rhythm`, `puzzle` or `empty`, see [Which kind of game](kinds-of-games.md). All models, textures and sounds are generated into the folder, so nothing has to be downloaded. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched. `AGENTS.md` in the new game has the most important commands for a coding agent, `.gitignore` leaves out what Skald makes.
 
 ### `skald import FILE`
 
@@ -34,9 +34,11 @@ Brings a model, a figure or a motion of another program into the game chosen wit
 | Option | Default | |
 |---|---|---|
 | `--name` | file name | Name of the model in the game. With a folder it goes in front of each file name |
-| `--scale` | 1 | For example 0.01 if the file was made in centimetres |
+| `--scale` | 1 | For example 0.01 if the file was made in centimetres. Without it, a size that cannot be true is [put right](importing.md#ready-to-be-placed) for humans and OBJ files |
+| `--up AXIS` | y | `z` for a model that arrives on its side |
 | `--turn DEG` | 180 | Turns the model around the vertical axis. glTF and FBX look along +z, Skald along −z. For a human skeleton the engine sees from left and right which way it faces. |
-| `--scene NAME` | the first | Scene in the file, if it has several |
+| `--scene NAME` | off | The whole file as [a scene](importing.md#a-whole-scene) of the game: every thing at its place, with lamps, sun and cameras |
+| `--file-scene NAME` | the first | Which scene of the file, if it has several |
 | `--split` | off | One model per object in the file, named after the objects, each standing at its own origin. For sets of rocks or plants. |
 | `--static` | off | Leave out the skeleton. The model keeps the pose of the file. |
 | `--masks` | off | The vertex colours are [Skald masks](architecture.md#skraw-source-mesh), not a colour |
@@ -44,7 +46,7 @@ Brings a model, a figure or a motion of another program into the game chosen wit
 | `--no-motions` | off | Only the model, not its animations |
 | `--motions` | off | Only the animations, not the model |
 
-It writes `models/<name>.skraw`, the texture sets, and sections in `materials.toml`. A second import replaces the model, the textures and the motions. In `materials.toml` it changes only what has changed in the file and keeps [what you have set yourself](importing.md#importing-again). To get a fresh section, delete it and import again.
+It writes `models/<name>.skraw`, the texture sets, sections in `materials.toml`, and for things that do not move [`prefabs/<name>.toml`](importing.md#ready-to-be-placed) with a collider. With `--scene` it writes `scenes/NAME.toml` and `scenes/NAME/<name>.toml` instead. A second import replaces the model, the textures and the motions. In `materials.toml` it changes only what has changed in the file and keeps [what you have set yourself](importing.md#importing-again). To get a fresh section, delete it and import again.
 
 **Skeletons.** A human skeleton is recognised by its bone names: Mixamo, Unreal, Rigify, Auto-Rig Pro, Biped, Daz, Character Creator, Synty and similar, also skeletons named after joints (`Knee` instead of `Shin`). A `.vrm` file says itself which bone is which. If bones are not recognised, the import lists them: assign them in a TOML file, `fore_l = "MyElbowL"`, and pass it with `--bones FILE`. Feet that hang on the root for the controls of another program are put back on the shins. The skeleton is renamed to the [names Skald uses](scene-format.md#humanoid-skeleton), the feet are put on the ground, and `characters/<name>.toml` and `anims/<name>.toml` are created if they do not exist. The engine then animates it with its own clips. A skeleton with four or more feet on the ground, or two and a tail, is taken for an [animal](beasts.md). It is turned to the front, keeps its bone names and gets the same two files. Check the printed roles. [Characters of your own](own-characters.md) goes through it step by step. Any other skeleton only works as a [bone chain](scene-format.md#free-body-creatures). At most 256 bones.
 

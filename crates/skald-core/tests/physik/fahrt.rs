@@ -5,7 +5,10 @@ const SCENE: &str = "[[entity]]\nname = \"held\"\ncharacter = \"mensch\"\npos = 
                      [[entity]]\nname = \"buggy\"\ncar = \"gt\"\npos = [0, 0.05, 20]\n";
 
 fn seated(name: &str) -> Yard {
-    let mut y = Yard::new(name, SCENE);
+    with(name, "")
+}
+fn with(name: &str, more: &str) -> Yard {
+    let mut y = Yard::new(name, &format!("{SCENE}{more}"));
     y.eval(
         "shooter, ride = require('skald/shooter'), require('skald/shooter/ride')\n\
          shooter.quiet = true\n\
@@ -33,6 +36,52 @@ fn a_shooter_drives_away() {
     y.eval("s.command = { x = 0, y = 0, use = true }");
     y.run(1.2);
     assert_eq!(y.eval("return s.ride == nil and held.mounted == nil and next(r.seats) == nil"), "true");
+}
+
+/// Ein Weg um eine Ecke, wie ihn ein Testspieler aus dem Netz bekommt
+#[test]
+fn a_course_leads_round_a_corner_and_ends_there() {
+    let mut y = seated("ride_course");
+    y.eval("s.command = { x = 0, y = 0 }\ns.course = r.car:course({ v3(0, 0, -6), v3(26, 0, -6) }, { pace = 12 })");
+    assert!((45.0..60.0).contains(&y.num("s.course.length")), "{} m", y.num("s.course.length"));
+    y.run(3.0);
+    assert!(y.num("r.car.speed") > 3.0, "{} m/s", y.num("r.car.speed"));
+    assert!(y.num("math.abs(s.course.off)") < 1.5, "{} m beside the way", y.num("s.course.off"));
+    y.run(15.0);
+    let end = y.num("dist(r.e.pos, v3(26, 0, -6))");
+    assert!(end < 4.0, "{end} m from the end, {}", y.eval("return tostring(r.e.pos)"));
+    assert!(y.num("math.abs(r.car.speed)") < 0.3 && y.num("s.course.left") < 4.0);
+}
+
+/// Das Ziel liegt schräg hinter ihm: Er wendet erst und fährt dann hin
+#[test]
+fn a_course_that_begins_behind_turns_the_car_first() {
+    let mut y = seated("ride_turn");
+    y.eval("s.command = { x = 0, y = 0 }\ns.course = r.car:course({ v3(-34, 0, 34) }, { pace = 9 })");
+    assert_eq!(y.eval("return s.course.turning"), "true");
+    y.run(25.0);
+    assert_eq!(y.eval("return s.course.turning"), "false");
+    let end = y.num("dist(r.e.pos, v3(-34, 0, 34))");
+    assert!(end < 5.0, "{end} m from the end, {}, lost {}", y.eval("return tostring(r.e.pos)"), y.num("s.course.lost"));
+}
+
+/// Auf seine Leute achtet er: außen herum, wo Platz ist, sonst bleibt er stehen
+#[test]
+fn a_course_leads_round_a_friend() {
+    let mate = "[[entity]]\nname = \"mate\"\ncharacter = \"mensch\"\npos = [0.2, 0, 0]\n";
+    for (width, left) in [(8.0, 4.0), (3.0, 40.0)] {
+        let mut y = with(&format!("ride_mate_{width}"), mate);
+        y.eval(&format!(
+            "s.command = {{ x = 0, y = 0 }}\nmate, near = world:find('mate'), 99\n\
+             s.course = r.car:course({{ v3(0, 0, -30) }}, {{ pace = 8, width = {width} }})\n\
+             s.course:mind({{ mate }})\n\
+             go(function() while true do wait(0.001) near = math.min(near, dist(mate.pos, r.e.pos)) end end)"
+        ));
+        y.run(16.0);
+        let near = y.num("near");
+        assert!(near > 1.25, "{near} m from the middle of the car, way {width} m wide");
+        assert!(y.num("s.course.left") < left, "{} m left, way {width} m wide", y.num("s.course.left"));
+    }
 }
 
 #[test]

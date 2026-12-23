@@ -67,6 +67,15 @@ float land_ground(inout Work w, VOut v, LandLook* l, float part[8], float moist)
     float3 p = v.place;
     w.m = w.f->materials[l->ids[k[0]]];
     float sum = 0, wet = 0;
+    // Zwischen zwei Ecken der Kachel ginge ein Boden gleichmäßig in den anderen über: nah zerfällt der Rand in Flecken
+    // von der Größe eines Schritts und einer Hand
+    float torn = 0;
+    if (a[1] > a[3] && w.dist < 90) {
+        torn = (vnoise(float3(p.xz * 1.9, 3)) * .6 + vnoise(float3(p.xz * 5.7, 8)) * .4 - .5)
+            * 2.4 * smoothstep(90, 45, w.dist);
+        // Wo zwei die Plätze tauschen, darf nichts springen
+        torn *= saturate((a[1] - a[2]) / (a[1] - a[3]) * 3) * (k[1] > k[0] ? 1 : -1);
+    }
     w.sparkle = w.sss = 0;
     for (uint i = 0; i < 3; i++) {
         float x = a[i] - a[3];
@@ -76,7 +85,10 @@ float land_ground(inout Work w, VOut v, LandLook* l, float part[8], float moist)
         Surf s = land_layer(m->a, w, p, g.z > 0);
         if (g.z > 0) land_rock(s, p, w.n, w.dist);
         sum += x;
-        float t = i == 0 ? 1 : height_blend(w.s.height, s.height, x / sum, 1 / g.x);
+        // In der Mitte des Übergangs am stärksten, an seinen Enden gar nicht
+        float q = x / sum;
+        if (i == 1) q = saturate(q + torn * q * (1 - q));
+        float t = i == 0 ? 1 : height_blend(w.s.height, s.height, q, 1 / g.x);
         if (i == 0)
             w.s = s;
         else

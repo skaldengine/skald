@@ -22,7 +22,10 @@ impl LayerDesc {
             Erosion => (&["amount", "rock", "size", "fine"], &[]),
             Slump => (&["angle", "amount"], &[]),
             Smooth => (&["radius"], &[]),
-            River => (&["from", "to", "via", "width", "depth", "valley", "wind", "water", "sound"], &["from", "name"]),
+            River => (
+                &["from", "to", "via", "width", "depth", "valley", "wind", "steps", "water", "sound"],
+                &["from", "name"],
+            ),
             Lake => (&["at", "level", "depth", "radius", "water"], &["at", "name"]),
             Strokes => (&["mode", "rows", "ground", "kinds"], &["rows"]),
         };
@@ -80,6 +83,7 @@ impl LayerDesc {
             ("via", !self.via.is_empty()),
             ("valley", self.valley.is_some()),
             ("wind", self.wind.is_some()),
+            ("steps", self.steps.is_some()),
             ("level", self.level.is_some()),
             ("water", self.water.is_some()),
             ("sound", !self.sound.is_empty()),

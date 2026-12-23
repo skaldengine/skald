@@ -82,6 +82,7 @@ void own_trace(Frame* f, Instance* i, Mesh* m, uint4 t, float2 bc, float3 at, fl
     s.metal = metal;
     s.glow = 0;
     s.ao = 1;
+    s.opacity = 1;
     own_surface_of(f, o.nr, o.now, s, p);
     color = clamp(s.color, 0, 1);
     rough = clamp(s.rough, .035, 1);

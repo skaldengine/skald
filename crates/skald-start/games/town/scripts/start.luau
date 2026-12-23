@@ -14,7 +14,7 @@ view.keys = { select = "select", order = "stop", drag = "drag", fast = "fast", l
 build.keys = { turn = "turn", stop = "stop" }
 
 local sails, look_again, hour = {}, 0, 7
-local houses, starved = nil, 0
+local houses -- how many there were at the last look
 
 -- Sails belong to mills, and mills come and go
 local function dress()
@@ -98,6 +98,7 @@ game = phase.new({
 
 on("sim", function(e)
     if e.name == "broke" then board.note(`A {sim:name(e.id) or "workshop"} has no money left`, 3) end
+    if e.name == "starved" then board.note("Somebody has starved", 3) end
 end)
 
 function start()
@@ -113,13 +114,12 @@ function start()
     audio:loop("wind", "wind", 0.2, 2)
     board.banner("TITLE", 3, { small = `Make it a town: {T.goal} people who like to live here` })
 end
--- Twice a second: new mills, new houses, bad news
+-- Twice a second: new mills, new houses
 local function look()
     dress()
-    local n, dead = sim:count("buildings"), sim:last("starved") or 0
+    local n = sim:count("buildings")
     if houses and n > houses then audio:play("build", { vol = 0.6 }) end
-    if dead > starved then board.note("Somebody has starved", 3) end
-    houses, starved = n, dead
+    houses = n
 end
 function tick(dt)
     if input:pressed("pause") then menu.pause({ note = CREDIT }) end

@@ -2,7 +2,7 @@
 use super::{Fx, ribbon::Glow};
 use crate::effects::{EffectDesc, EmitterDesc, Library, Shape};
 use glam::{Quat, Vec3};
-use skald_render::{EffectGust, VolumeView};
+use skald_render::{EffectGust, Shade, VolumeView};
 use std::sync::Arc;
 
 #[derive(Clone)]
@@ -21,10 +21,14 @@ pub struct Source {
     pub tint: [f32; 4],
     /// Faktor für alle Raten, 0 = Pause
     pub rate: f32,
+    /// Faktor für das Licht
+    pub light: f32,
     /// Tempo, das sie ihren Teilchen mitgibt. Wer einem Ding folgt, misst es selbst
     pub vel: Vec3,
     /// Sein Ding ist unsichtbar
     pub hidden: bool,
+    /// Werte für die Shader des Spiels an seinen Teilchen, sie gehen vor denen aus der Datei
+    pub values: Shade,
     /// Ort im letzten Schritt: Dazwischen verteilen sich die Teilchen, sonst entstünden Klumpen
     last: Vec3,
     age: f32,
@@ -45,8 +49,10 @@ impl Source {
             scale: 1.0,
             tint: [1.0; 4],
             rate: 1.0,
+            light: 1.0,
             vel: Vec3::ZERO,
             hidden: false,
+            values: Shade::new(),
             last: Vec3::NAN,
             age: 0.0,
         }
@@ -112,7 +118,7 @@ impl Source {
         let (t, k) = (self.age, self.id as f32 * 1.7);
         let wave = (t * 11.0 + k).sin() * 0.6 + (t * 23.0 + k * 2.0).sin() * 0.4;
         let left = if l.life > 0.0 { (1.0 - t / l.life).max(0.0).powi(2) } else { 1.0 };
-        let power = l.power * (1.0 + l.flicker * wave).max(0.0) * left * self.rate.min(1.5);
+        let power = l.power * (1.0 + l.flicker * wave).max(0.0) * left * self.rate.min(1.5) * self.light;
         let color = std::array::from_fn(|i| l.color[i] * self.tint[i]);
         let pos = self.pos + self.rot * l.at * self.scale;
         (power > 0.0).then_some(((pos, color, power * self.scale, l.range), l.fog, self.id))
@@ -159,9 +165,11 @@ impl Fx {
             }
             let late = if burst { self.begin(&s.name, k, s.pos) } else { Some(0.0) };
             let Some(late) = late else { continue };
+            let worn = (!s.values.is_empty() && !e.shader.is_empty()).then(|| e.shaded(&s.values));
+            let (e, who) = worn.as_ref().map_or((e, None), |o| (o, Some((s.id, k))));
             let (from, k) = (s.pos + s.rot * e.at * s.scale, s.scale);
             let home = if e.is_tied() { self.stock.home(s.id, (s.pos, s.rot, s.scale), e.life[1]) } else { 0 };
-            let r = self.release(l, e, effect.range, (n, late), |b| {
+            let r = self.release(l, e, effect.range, (n, late, who), |b| {
                 (b.home, b.thing) = (home, if e.shape == Shape::Surface { s.follow.unwrap_or(0) } else { 0 });
                 b.pos = from.into();
                 (b.step, b.span) = if e.rate > 0.0 || e.per_metre > 0.0 { (step.into(), dt) } else { ([0.0; 3], 0.0) };

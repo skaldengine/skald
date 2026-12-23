@@ -4,11 +4,12 @@ local D = {}
 
 local HEAD = {
     title = "", mode = "deathmatch", size = 4, score = -1, time = 300, rounds = 1, swap = 0, warmup = 10, freeze = 3,
-    pause = 6, respawn = 4, shield = 2, overtime = true, attack = "", zone_mode = "all", turn = 60, take = 2.5,
-    recall = 18, ground = false, loadouts = {}, teams = {}, spawn = {}, zone = {}, flag = {}, site = {},
+    pause = 6, respawn = 4, shield = 2, overtime = true, death_cam = true, attack = "", zone_mode = "all", turn = 60,
+    take = 2.5, recall = 18, ground = false, loadouts = {}, teams = {}, spawn = {}, zone = {}, flag = {}, site = {},
 }
 local PARTS = {
     player = { character = "", stats = {} },
+    bounds = { area = {}, seconds = 8, damage = 30 },
     bomb = { plant = 3, defuse = 5, fuse = 40, radius = 18, damage = 400, model = "" },
 }
 local TEAM = { name = "", title = "", color = { 1, 1, 1 }, character = "", paint = {} }
@@ -66,6 +67,7 @@ function D.make(name, raw, bad)
             c[k][i] = y
         end
     end
+    require("skald/match/bounds").check(c, at, bad, PLACE)
     if not modes[c.mode] or type(modes[c.mode]) ~= "table" then
         local all = {}
         for n, m in modes do

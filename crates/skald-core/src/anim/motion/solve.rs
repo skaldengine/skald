@@ -47,10 +47,18 @@ impl Animator {
         };
         m.drive(place, d, u, busy, self.fresh);
         self.tell(&mut m);
+        let key = self.alike(&m, i, u, ground);
+        if key.is_some_and(|k| self.mimic(&k, &mut m, i, u)) {
+            self.motion = Some(m);
+            return;
+        }
+        self.return_to_self();
+        let settled = !self.fresh;
         // Ab hier steht die Figur, wo man sie sieht
         let mut i = Input { pos: i.pos + m.drift.pos, yaw: i.yaw + m.drift.yaw.to_degrees(), ..i.clone() };
         let ry = Quat::from_rotation_y(i.yaw.to_radians());
-        let look = i.look.take();
+        // Aus der Ferne sieht niemand, wohin sie schaut, und andere schauen woandershin
+        let look = i.look.take().filter(|_| key.is_none());
         let f = Frame { rig: &rig, i: &i, dt, ground, probe, u, ry };
         self.notice(&f);
         self.sight(&f);
@@ -71,11 +79,11 @@ impl Animator {
         if let Some(feet) = &feet {
             if !m.keyed {
                 let hip = self.global[rig.spine[0]];
-                let up = self.on_toes(&f, &m.map, &m.plants, feet).map(|r| r.0);
+                let up = self.on_toes(&f, &m.map, &m.plants, feet, false).map(|r| r.0);
                 let low = self.ease_sink(&f, reach(&f, hip.0, hip.1, &up));
                 now.root.y += low / u;
                 m.map.write(&f, &now, &mut self.global);
-                let feet = self.on_toes(&f, &m.map, &m.plants, feet);
+                let feet = self.on_toes(&f, &m.map, &m.plants, feet, true);
                 self.fit_legs(&f, &m.map, &feet);
             } else {
                 self.fit_legs(&f, &m.map, &feet.map(|f| (f, Quat::IDENTITY)));
@@ -95,7 +103,10 @@ impl Animator {
         self.air = f.i.airborne;
         self.read_fists(&m);
         self.hang_rest(&f);
-        if !self.worn {
+        if let Some(k) = key {
+            self.give(k, &m, f.i, settled);
+        }
+        if !self.worn && !self.mixes() {
             self.write_skin(f.i.scale);
         }
         self.motion = Some(m);
@@ -239,10 +250,7 @@ impl Animator {
             }
         }
         for k in 0..2 {
-            if let Some(r) = m.holding(k, dt) {
-                self.stretch_to(f, &m.map, k, r.pos, r.w);
-                self.reach_hand(f, &m.map, k, &r);
-            }
+            self.lead_hand(f, m, k, dt);
         }
     }
     /// Knochen in der Welt von außen vorgeben, etwa aus einem Sturz der Physik. Die nächste Bewegung geht von hier weiter.
