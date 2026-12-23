@@ -1,7 +1,8 @@
 //! Flüsse, Seen und Meer eines Landes als `[[water]]`. Das ganze Land voll Wasser fasst keine Karte: In der Welt steht
 //! immer nur, was um die Kamera liegt, weiter weg malt der Boden es auf.
+use crate::basin::{Surface, apart};
 use anyhow::{Context, Result};
-use glam::{Vec2, Vec3};
+use glam::{Vec2, Vec3, Vec3Swizzles};
 use skald_land::{Land, Line};
 use skald_render::{Shore, WaterDesc};
 use std::sync::Arc;
@@ -12,6 +13,8 @@ pub const REACH: f32 = 500.0;
 const CALM: f32 = 6.0;
 /// Ab diesem Gefälle zählt jeder Meter
 const RAPID: f32 = 0.2;
+/// Steiler fällt Wasser, dort trägt es nichts
+const FALL: f32 = 0.75;
 
 pub struct Waters {
     lakes: Vec<WaterDesc>,
@@ -24,7 +27,7 @@ fn read(t: Option<&toml::Table>, name: &str) -> Result<WaterDesc> {
         Some(t) => toml::Value::Table(t.clone()).try_into().with_context(|| format!("'{name}', water"))?,
         None => WaterDesc::default(),
     };
-    d.name = name.into();
+    (d.name, d.land) = (name.into(), true);
     Ok(d)
 }
 /// Punkte des Laufs: weit auseinander, wo er ruhig fließt. Dicht auch einen Meter vor und hinter jeder Stufe, sonst
@@ -81,6 +84,26 @@ impl Waters {
     pub fn any(&self) -> bool {
         !self.lakes.is_empty() || !self.rivers.is_empty() || self.sea.is_some()
     }
+    /// Fluss oder See an dieser Stelle, wie das Land sie kennt: auch weit weg von jeder Kamera. Von mehreren der, der
+    /// zur Höhe von `p` gehört, dazu sein Name. Das Meer fehlt, es reicht in der Welt überallhin
+    pub fn at(&self, land: &Land, p: Vec3) -> Option<(Surface, &str)> {
+        let at = p.xz();
+        let still = |y: f32, flow: Vec3| Surface { y, depth: f32::MAX, flow, normal: Vec3::Y };
+        let lake = land.lake_at(at).and_then(|l| {
+            let d = land.lakes.iter().zip(&self.lakes).find(|k| std::ptr::eq(k.0, l))?.1;
+            Some((still(l.level, Vec3::ZERO), d.name.as_str()))
+        });
+        let lines = land.lines.iter().filter(|l| l.river.is_some());
+        let rivers = lines.zip(&self.rivers).filter_map(|(l, (d, _))| {
+            let n = l.way.within(at, l.widest * 0.5)?;
+            let s = l.way.at(n.s);
+            let dir = s.dir.xz().normalize_or_zero() * d.flow;
+            let wet = n.away <= s.width * 0.5 && s.grade > -FALL;
+            wet.then(|| (still(s.pos.y, Vec3::new(dir.x, 0.0, dir.y)), d.name.as_str()))
+        });
+        let far = |w: &(Surface, &str)| apart(w.0.y, p.y);
+        lake.into_iter().chain(rivers).min_by(|a, b| far(a).total_cmp(&far(b)))
+    }
     /// Alles Wasser um diese Stellen, jedes nur einmal: Beim geteilten Bildschirm sind es mehrere Kameras
     pub fn near(&self, eyes: &[Vec2]) -> Vec<WaterDesc> {
         let mut out = vec![];
@@ -117,5 +140,31 @@ impl Waters {
             out.push(WaterDesc { pos: Vec3::new(c.x, d.pos.y, c.y), ..d.clone() });
         }
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use skald_land::{LandDesc, Sources};
+
+    #[test]
+    fn a_land_knows_its_water_without_a_camera() {
+        let text = "size = 1024\nbase = 40\n\
+            [[layer]]\nkind = \"tilt\"\nangle = 180\nheight = 60\n\
+            [[layer]]\nkind = \"lake\"\nname = \"tarn\"\nat = [250, 0]\nradius = 60\ndepth = 6\n\
+            [[layer]]\nkind = \"river\"\nname = \"brook\"\nfrom = [-200, -380]\nwidth = [6, 9]\n\
+            water = { flow = 2 }\n";
+        let d = LandDesc::parse(&[("a.toml".into(), text.into())]).unwrap();
+        let land = Land::new(d, &Sources { read: &|_| anyhow::bail!("none"), keep: None }).unwrap();
+        let w = Waters::new(&land).unwrap();
+        let level = land.lakes[0].level;
+        let (s, name) = w.at(&land, Vec3::new(250.0, level, 0.0)).unwrap();
+        assert!(name == "tarn" && s.y == level && s.flow == Vec3::ZERO);
+        let brook = land.line("brook").unwrap();
+        let calm = brook.way.points().find(|p| p.grade.abs() < 0.3 && land.lake_at(p.pos.xz()).is_none()).unwrap();
+        let (s, name) = w.at(&land, calm.pos).unwrap();
+        assert!(name == "brook" && (s.y - calm.pos.y).abs() < 0.3, "{s:?} {calm:?}");
+        assert!((s.flow.length() - 2.0).abs() < 1e-3 && s.flow.dot(calm.dir) > 1.0, "{s:?} {calm:?}");
     }
 }
