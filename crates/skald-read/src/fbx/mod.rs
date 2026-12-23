@@ -1,4 +1,4 @@
-//! FBX lesen und als glTF im Speicher ausgeben. Das Entziffern besorgt `ufbx`, das alle Fassungen seit den Neunzigern
+//! FBX und OBJ lesen und als glTF im Speicher ausgeben. Das Entziffern besorgt `ufbx`, das alle Fassungen seit den Neunzigern
 //! kennt, und rechnet dabei Einheit und Achsen um: Meter, y nach oben, nach vorn +z wie in glTF.
 //!
 //! Danach weiß niemand mehr, woher die Datei kam. Was der Import aus Modellen macht, steht nur einmal da.
@@ -7,6 +7,7 @@ mod mesh;
 mod mix;
 mod moves;
 mod nodes;
+pub mod obj;
 mod shapes;
 mod skin;
 #[cfg(test)]

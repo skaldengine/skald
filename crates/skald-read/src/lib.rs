@@ -13,7 +13,7 @@ use anyhow::{Result, bail};
 use std::path::Path;
 
 /// Endungen der Modelle, die [`open`] liest. Kommt ein Ding in mehreren davon, ist die erste die beste
-pub const MODELS: [&str; 3] = ["glb", "gltf", "fbx"];
+pub const MODELS: [&str; 4] = ["glb", "gltf", "fbx", "obj"];
 
 /// Ein Modell öffnen, gleich in welchem Format
 pub fn open(path: &Path) -> Result<gltf::Doc> {
@@ -21,6 +21,7 @@ pub fn open(path: &Path) -> Result<gltf::Doc> {
     match end.as_str() {
         "glb" | "gltf" => gltf::Doc::open(path),
         "fbx" => fbx::open(path),
+        "obj" => fbx::obj::open(path),
         "" => bail!("{} is not a file with an ending. Models end in {}", path.display(), endings()),
         e => bail!(
             "{}: .{e} files cannot be read. Export the model as .glb from the program it was made in. \

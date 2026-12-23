@@ -29,7 +29,7 @@ Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which
 
 ### `skald import FILE`
 
-Brings a model, a figure or a motion of another program into the game chosen with `--game`: glTF 2.0 (`.glb`, `.gltf`), FBX (`.fbx`) and `.bvh`. [Models from other programs](importing.md) says what becomes of meshes, skeletons, materials and lamps.
+Brings a model, a figure or a motion of another program into the game chosen with `--game`: glTF 2.0 (`.glb`, `.gltf`), FBX (`.fbx`), OBJ (`.obj`) and `.bvh`. [Models from other programs](importing.md) says what becomes of meshes, skeletons, materials and lamps.
 
 | Option | Default | |
 |---|---|---|

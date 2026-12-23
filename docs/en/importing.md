@@ -14,6 +14,7 @@ skald import village.glb --scene winter
 |---|---|
 | `.glb`, `.gltf` | glTF 2.0: models, figures, materials, lamps, animations. The best choice if you have one |
 | `.fbx` | The same from Mixamo, Maya, 3ds Max, Blender and shops, any version since FBX 6, see [FBX](#fbx) |
+| `.obj` | Meshes and materials (`.mtl`), nothing that moves, see [OBJ](#obj) |
 | `.bvh` | [Recorded motion](motion.md#import) |
 
 Compressed glTF files are fine: `EXT_meshopt_compression` (gltfpack) and `KHR_draco_mesh_compression` are unpacked. The game stores its meshes compressed in its own way, so nothing is gained by it either.
@@ -67,11 +68,17 @@ FBX does not say how bright a lamp is in a unit anybody shares. Lamps from Blend
 
 For **Mixamo**, download the figure once with skin and the other animations without. `skald import hero.fbx` makes the character, `skald import walk.fbx --library hero` adds each further motion.
 
+## OBJ
+
+The materials come from the `.mtl` file the model names, or from one with the same name as the model. If it is missing, everything arrives in grey and the import says so. Roughness, metalness, clear coat, sheen, opacity, emission and bump pictures of newer files (`Pr`, `Pm`, `Pc`, `Ps`, `d`, `Ke`, `map_Bump`, `norm`) are taken. Colours behind the vertices (`v x y z r g b`) are vertex colours.
+
+OBJ knows no unit and no axes. The import assumes metres and y up. For a file in centimetres use `--scale 0.01`, for one that looks the wrong way `--turn`. Every `o` and `g` is an object of its own, so `--split` works.
+
 ## Materials
 
 Each material becomes a section in `materials.toml` and, if it has pictures, a set in `textures/`.
 
-The names are those of glTF. Values from an FBX file take the same way.
+The names are those of glTF. Values from FBX and OBJ files take the same way.
 
 | glTF | Skald |
 |---|---|

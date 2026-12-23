@@ -33,7 +33,7 @@ use std::path::PathBuf;
 
 #[derive(clap::Args)]
 pub struct Opts {
-    /// File: .glb, .gltf or .fbx, a motion as .bvh, or a recipe for motions as .toml
+    /// File: .glb, .gltf, .fbx or .obj, a motion as .bvh, or a recipe for motions as .toml
     file: PathBuf,
     /// Name in the game, default is the file name
     #[arg(long)]

@@ -7,6 +7,7 @@ mod figure;
 mod glb;
 mod materials;
 mod morphs;
+mod other;
 mod scene;
 
 use super::{
