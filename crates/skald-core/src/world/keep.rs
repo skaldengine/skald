@@ -76,9 +76,23 @@ impl World {
     }
     /// Dinge, die heute anders dastehen können als zu Beginn der Runde. Ohne Runde: alle
     pub(super) fn moving(&self) -> impl Iterator<Item = &Entity> {
-        let moves =
-            |i: usize, e: &Entity| self.base.as_ref().is_none_or(|b| b.moves(e, self.entities.touched_in_round(i)));
-        self.entities.iter().enumerate().filter(move |(i, e)| moves(*i, e)).map(|x| x.1)
+        let mut k = 0;
+        std::iter::from_fn(move || {
+            let i = self.next_moving(k)?;
+            k = i + 1;
+            Some(&self.entities[i])
+        })
+    }
+    /// Das erste davon ab dieser Stelle
+    fn next_moving(&self, mut from: usize) -> Option<usize> {
+        let Some(b) = &self.base else { return (from < self.entities.len()).then_some(from) };
+        loop {
+            let i = self.entities.next_in_round(from)?;
+            if b.moves(&self.entities[i], self.entities.touched_in_round(i)) {
+                return Some(i);
+            }
+            from = i + 1;
+        }
     }
     /// Von hier wird gemessen, was fern genug ist, um es grob zu rechnen. In einer Runde ist nichts fern
     pub(crate) fn eye(&self, p: glam::Vec3) -> glam::Vec3 {
@@ -89,15 +103,8 @@ impl World {
         }
     }
     pub fn keep(&self) -> Kept {
-        let mut runs: Vec<(u32, u32)> = vec![];
-        for e in &self.entities {
-            match runs.last_mut() {
-                Some(r) if r.1 == e.id => r.1 += 1,
-                _ => runs.push((e.id, e.id + 1)),
-            }
-        }
         Kept {
-            runs,
+            runs: self.entities.runs(),
             things: self.moving().cloned().collect(),
             plain: Plain::of(self),
             phys: self.phys.keep(),
@@ -114,7 +121,30 @@ impl World {
             rooted: self.scape.as_ref().map(|s| s.keep()),
         }
     }
-    pub fn go_back(&mut self, k: &Kept) {
+    /// Alle Dinge wie damals
+    fn put_things(&mut self, k: &Kept) {
+        if self.entities.runs() == k.runs {
+            // Keines kam dazu, keines ging: nur zurückstellen, was sich bewegt
+            let (mut lost, mut from) = (vec![], 0);
+            while let Some(i) = self.next_moving(from) {
+                from = i + 1;
+                let id = self.entities[i].id;
+                if k.things.binary_search_by_key(&id, |e| e.id).is_err() {
+                    lost.push((i, id));
+                }
+            }
+            for (i, id) in lost {
+                if let Some(e) = self.base.as_ref().and_then(|b| b.find(id)) {
+                    self.entities[i] = e.clone();
+                }
+            }
+            for e in &k.things {
+                if let Some(i) = self.entities.at(e.id) {
+                    self.entities[i] = e.clone();
+                }
+            }
+            return;
+        }
         let mut now = self.entities.take().peekable();
         let mut kept = k.things.iter().peekable();
         let base = self.base.as_deref();
@@ -130,6 +160,9 @@ impl World {
                 self.entities.push(e.clone());
             }
         }
+    }
+    pub fn go_back(&mut self, k: &Kept) {
+        self.put_things(k);
         self.fx.go_back(k.sources.clone(), self.time - k.plain.time);
         k.plain.put(self);
         self.phys.go_back(&k.phys);

@@ -112,9 +112,13 @@ void cloud_shade_map(uint3 id: SV_DispatchThreadID) {
     Air* a = f->air;
     if (any(id.xy >= pc.size)) return;
     if (f->reset != 1 && pc.steps == 0 && any(int2(id.xy & 1) != TURN[f->number & 3])) return;
-    float2 u = (float2(id.xy) + .5) / float2(pc.size) - .5;
+    // Die Zelle der Welt, die gerade an diesem Platz liegt, siehe cloud_shade.slang
+    const int m = SHADE_CELLS;
+    float cell = a->shade_size / m;
+    int2 mid = int2(round((a->shade_center - f->origin.xz) / cell)), k = int2(id.xy) - mid + m / 2;
+    float2 u = (float2(mid + ((k % m) + m) % m - m / 2) + .5) * cell + f->origin.xz;
     float3 l = float3(f->sun_dir.x, max(f->sun_dir.y, .06), f->sun_dir.z);
-    float3 p0 = float3(a->shade_center.x + u.x * a->shade_size, 0, a->shade_center.y + u.y * a->shade_size);
+    float3 p0 = float3(u.x, 0, u.y);
     float4 od = 0;
     const int n = 12;
     float dy = (a->cloud_high - a->cloud_low) / n;

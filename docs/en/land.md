@@ -74,7 +74,7 @@ where = { height = [30, 420], slope = [0, 34] }
 
 ### Layers
 
-Layers are like those of a picture: each changes what the ones before it made, none is ever destroyed, and `off = true` takes one out. The land is computed again from the text whenever it changes.
+Layers are like those of a picture: each changes what the ones before it made, none is ever destroyed, and `off = true` takes one out. The land is computed again from the text whenever it changes. That happens when a scene that names it is loaded, never for the other scenes of the game, and the result is kept in `cache/cooked`.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -339,6 +339,12 @@ far = 90
 | `far` | 200 | Not drawn beyond |
 | `detail` | 1 | 2 = twice as fine from afar, 0.5 = coarser and cheaper. `[[grass]]` has it too |
 | `tint` | `[1, 1, 1]` | |
+| `tint_to` | – | A second colour. Every plant lies somewhere between both, and neighbours are mostly alike |
+| `vary` | 0.3 | How much brightness and hue differ from plant to plant, 0 = not at all |
+| `girth` | `[0.9, 1.1]` | Width compared with its height |
+| `spread` | 0.2 | Trees (`far` from 600) grow wider by this part where they stand free or at the edge of a wood |
+
+A wood looks like one when its edge is soft: give it a second row with the same models, `scale = [0.3, 0.8]`, `far = 450` and `where = { cover = [0.1, 0.55] }`, which puts young trees where the wood begins. From 700 m on, crowns are also painted on the ground in the mean colour of the trees, so that a wood stays closed when its trees thin out.
 
 Grass ends 75 m from the camera at the latest and gets thinner towards that. Do not plant single blades: a model that is a patch of about a metre with more than 200 loose blades keeps its shape from afar, because blades then join into wider ones instead of disappearing. `per_m2` between 1 and 2 is dense with such patches.
 
@@ -381,4 +387,4 @@ sound = "moor_wind"
 
 ## What it costs
 
-The ground around the camera is a tree of tiles with 56 × 56 fields each. Far tiles are larger. Before a tile is replaced by finer ones it has already taken their shape, so nothing jumps. Tiles are computed on other threads. The numbers are in [Performance](performance.md#land).
+The ground around the camera is a tree of tiles with 56 × 56 fields each. Far tiles are larger. A tile takes the shape of the coarser one, and its grounds, light and moisture, before that one replaces it, so nothing jumps. Tiles are computed on other threads. The numbers are in [Performance](performance.md#land).

@@ -15,7 +15,8 @@ struct Push {
     depth: u32,
     kind: u32,
     count: u32,
-    pad: u32,
+    /// Siehe `Glass::side`
+    pane: u32,
 }
 impl Rain {
     pub fn new(pl: &mut Pipelines) -> Self {
@@ -23,12 +24,12 @@ impl Rain {
         Self { fall: add("rain", "fall_vs"), splash: add("splashes", "splash_vs"), drip: add("drips", "drip_vs") }
     }
     /// `most`: Teile bei voller Stärke
-    pub fn draw(&self, c: &Cmd, x: &Ctx, fine: f32) {
+    pub fn draw(&self, c: &Cmd, x: &Ctx, fine: f32, pane: u32) {
         let a = &x.v.air.gpu;
         let run = |pipe: Pipe, kind: u32, k: f32, most: f32| {
             let count = (k.clamp(0.0, 1.5) * most * fine) as u32;
             if count > 0 {
-                c.bind(x.pl.get(pipe), &Push { f: x.f, depth: x.t.depth[x.cur].tex, kind, count, pad: 0 });
+                c.bind(x.pl.get(pipe), &Push { f: x.f, depth: x.t.depth[x.cur].tex, kind, count, pane });
                 c.draw(count * 6, 1);
             }
         };

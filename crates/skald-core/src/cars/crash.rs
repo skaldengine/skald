@@ -59,9 +59,8 @@ impl Garage {
             v.scars.hit(side, ((hard - 0.4) * 0.09).clamp(0.02, 0.8));
             let out = -(c.normal - Vec3::Y * c.normal.y).normalize_or(Vec3::X);
             let mut gone: Vec<(String, u32)> = vec![];
-            for (name, thing) in v.cabin.strike(&v.make.desc, hard, side) {
-                let inside = v.car.origin() + v.car.s.rot * v.make.desc.eyes();
-                splinters(w, if thing == v.cabin.glass() { inside } else { c.pos }, was);
+            if let Some((name, thing)) = v.cabin.strike(&v.make.desc, hard, side) {
+                splinters(w, c.pos, was);
                 gone.push((name.into(), thing));
             }
             for (k, p) in v.parts.iter_mut().enumerate() {
@@ -70,6 +69,10 @@ impl Garage {
                 {
                     gone.push((p.desc.name.clone(), p.thing));
                 }
+            }
+            let holds = v.make.desc.cabin.glass_holds;
+            if holds > 0.0 && hard >= holds && v.cabin.burst(w, id, &v.car, was) {
+                gone.push(("glass".into(), v.cabin.glass));
             }
             for (name, thing) in gone {
                 w.events.push(Event::Note { kind: "part", who: id, by: thing, pos: c.pos, name, value: hard });
@@ -81,17 +84,18 @@ impl Garage {
     }
     pub fn repair(&mut self, id: u32, w: &mut World) {
         let Some(v) = self.cars.get_mut(&id) else { return };
-        (v.damage, v.scars, v.cabin.broken) = (0.0, Default::default(), Default::default());
+        (v.damage, v.scars) = (0.0, Default::default());
         v.car.renew();
         v.parts.iter_mut().for_each(|p| p.mend(w));
+        v.cabin.mend(w);
     }
 }
-/// Splitter von Glas, die mit dem Auto weiterfliegen
+/// Splitter der Lampen, die mit dem Auto weiterfliegen
 fn splinters(w: &mut World, at: Vec3, flow: Vec3) {
     let d = FxDesc {
         kind: "brocken".into(),
         pos: at,
-        area: Vec3::new(0.5, 0.2, 0.5),
+        area: Vec3::new(0.3, 0.15, 0.3),
         vel: flow * 0.8 + Vec3::Y * 1.5,
         spread: 2.2,
         size: 0.008,
@@ -101,7 +105,7 @@ fn splinters(w: &mut World, at: Vec3, flow: Vec3) {
         color: [0.75, 0.86, 0.84, 1.0],
         ..Default::default()
     };
-    w.puff(&d, 60);
+    w.puff(&d, 40);
 }
 pub(super) fn sparks(w: &mut World, at: Vec3, n: Vec3, flow: Vec3, much: f32) {
     let d = FxDesc {

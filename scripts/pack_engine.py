@@ -27,6 +27,12 @@ NAME = f"skald-{VERSION}-{platform.system().lower()}-{platform.machine().lower()
 # The whole compiler for Slang has 200 MB. These files are what it needs to write SPIR-V
 SLANG = ["slangc.exe", "slang-compiler.dll", "slang-glslang.dll"]
 SLANG_LINUX = ["bin/slangc", "lib/libslang-compiler.so*", "lib/libslang-glslang*.so*"]
+LINUX = "" if EXE else """On Linux nobody has run it with a graphics card yet. It needs libvulkan.so.1, libasound.so.2
+and libudev.so.1, on Debian and Ubuntu the packages libvulkan1, libasound2 and libudev1. If a program is not allowed to
+start, then:
+chmod +x skald player/skald-player tools/slang/bin/slangc
+
+"""
 README = f"""Skald {VERSION}: a game engine for 3D and 2D games of every kind
 
 Leave the files of this folder together. Add the folder to your PATH, or call the program with its full path.
@@ -43,7 +49,7 @@ skald docs          the documentation
 skald recipe        an example for every feature
 skald doctor        what this computer can do
 
-You need a graphics card with Vulkan 1.3, mesh shaders and ray queries, and nothing else: no Rust, no Vulkan SDK.
+{LINUX}You need a graphics card with Vulkan 1.3, mesh shaders and ray queries, and nothing else: no Rust, no Vulkan SDK.
 Skald is under the Apache License 2.0, see LICENSE. The licences of what it contains are in licences/. A game you
 build contains a part of it: hand out that folder with your game, or name it in the credits.
 """
@@ -127,6 +133,8 @@ def archive(folder):
 
 
 def main():
+    if platform.system() not in ("Windows", "Linux"):
+        sys.exit(f"The engine can not be packed on {platform.system()}, only on Windows and Linux.")
     if "--no-build" not in sys.argv:
         build()
     new, to = OUT / f"{NAME}.new", OUT / NAME
@@ -135,7 +143,7 @@ def main():
     put(READY / f"skald-player{EXE}", new / f"player/skald-player{EXE}")
     for f in tracked("shaders"):
         put(f, new / "shaders" / f.name)
-    for f in ("font.json", "font.png", "blue.png"):
+    for f in ("font.json", "font.png", "blue.png", "fire.vol"):
         put(ROOT / "assets" / f, new / "assets" / f)
     for f in tracked("docs/en"):
         put(f, new / "docs/en" / f.name)

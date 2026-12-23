@@ -1,7 +1,10 @@
 //! Stämme, gegen die man läuft und fährt: Körper gibt es nur um Figuren, Autos und lose Teile. Alles hängt allein davon
 //! ab, wo die sind, nie von der Uhr, damit jeder Lauf gleich verläuft.
 use super::Scape;
-use crate::{scene::ColliderDesc, world::World};
+use crate::{
+    scene::ColliderDesc,
+    world::{CHAR, LOOSE, World},
+};
 use glam::{IVec2, Quat, Vec2, Vec3, Vec3Swizzles};
 use std::collections::{BTreeMap, HashSet};
 
@@ -97,7 +100,7 @@ impl World {
         let mut new: Vec<(i32, i32)> = vec![];
         let cars = self.garage.iter().flat_map(|g| g.cars.values());
         let cars = cars.flat_map(|v| [0.0, AHEAD].map(|t| (v.car.origin() + v.car.s.vel * t).xz()));
-        for p in self.entities.iter().filter(loose).map(|e| e.pos.xz()).chain(cars) {
+        for p in self.entities.of(CHAR | LOOSE).filter(loose).map(|e| e.pos.xz()).chain(cars) {
             for c in cells(p) {
                 match s.trunks.get_mut(&c) {
                     Some(t) => t.seen = s.tick,
@@ -132,7 +135,7 @@ impl World {
             let (d, turn) = shape_of(k, mesh, p.yaw);
             let id = FIRST + s.next;
             s.next = (s.next + 1) % 0x3FFF_FFFF;
-            if self.phys.fixed(id, &d, model, p.pos, turn, Vec3::splat(p.scale)).is_ok() {
+            if self.phys.fixed(id, &d, model, p.pos, turn, p.size()).is_ok() {
                 cell.list.push((p.id, id));
             }
         }

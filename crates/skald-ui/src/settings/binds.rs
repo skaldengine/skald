@@ -64,9 +64,10 @@ impl Settings {
     /// stören sich nicht
     pub fn clashes(&self, name: &str, d: Device, input: &str) -> Vec<Clash> {
         let Some(me) = self.actions.get(name) else { return vec![] };
-        let scene = |a: &Action| a.group == "scene";
+        let alone = |a: &Action| self.actions.groups.iter().any(|g| g.name == a.group && g.alone);
+        let meet = |a: &Action| a.group == me.group || !alone(a) && !alone(me);
         let share = |a: &Action| a.on(d).iter().any(|k| me.on(d).contains(k));
-        let others = self.actions.list.iter().filter(|a| !a.fixed && a.name != me.name && scene(a) == scene(me));
+        let others = self.actions.list.iter().filter(|a| !a.fixed && a.name != me.name && meet(a));
         others
             .filter(|a| !share(a))
             .filter_map(|a| {

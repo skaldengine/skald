@@ -1,11 +1,10 @@
 """Lage von Fluss, Uferweg und Wänden und die Höhe des Geländes an jeder Stelle"""
 
 import numpy as np
+from hoehen import fbm, ss
+from orte import ROOT
 from scipy.ndimage import gaussian_filter
 from scipy.spatial import cKDTree
-
-from orte import ROOT
-from terrain import fbm, ss
 
 SPIEL = ROOT + "/games/klamm/"
 POOL = (0.0, -36.0, 17.0)

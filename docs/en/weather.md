@@ -45,6 +45,8 @@ The game `labor` shows everything in one scene, a day in a minute: `skald --game
 | `altitude` | 600 | Metres above the sea at y = 0. Higher places have a darker sky. |
 | `adapt` | 1 | How much the eye gets used to dusk and night. 0 leaves the night really dark. |
 
+The light has no steps: the sun fades where it really sets, clouds and high peaks glow for some minutes longer, and the moon takes over once the sun has left them too.
+
 `[sky]` replaces these keys of `[env]`: `sun_angle`, `sun_height`, `sun_color`, `sun_strength`, `sun_size`, `moon`, `zenith`, `horizon`, `sky_image`, `clouds`, `aurora`. The others still apply: `exposure` is multiplied by the adaptation of the eye, and `sky` is the brightness of the sky and its light: more than 1 brightens the shade, less than 1 also dims sun and moon. Lower `sky` to 0 where a tunnel leaves the daylight behind: the sun, the haze of the weather and the adaptation of the eye fade with it, so nothing jumps when the next scene has no sky at all.
 
 Distant things fade into the colour of the air in front of them. That needs no key and no fog.
@@ -57,6 +59,7 @@ Distant things fade into the colour of the air in front of them. That needs no k
 | `cloud_base`, `cloud_top` | 900, 3000 | Height of the clouds, y in metres. Low values hang them into mountains. |
 | `wind_angle` | 24 | Where the wind blows to, measured like `sun_angle` |
 | `bank_level`, `bank_height` | 0, 30 | Fog bank in a valley: height y of its centre, and how far it reaches above and below |
+| `morning_mist` | 0 | Density the fog bank gathers by itself in a calm, clear night, `0.02` is thick. The morning sun, wind and clouds dissolve it. Needs `[sky]`. |
 | `wet`, `puddles` | 0 | At the beginning, 0 to 1 |
 | `snow_depth` | 0 | Snow at the beginning, in metres |
 | `pace` | 1 | How fast things get wet, dry and white. With 1, rain fills puddles in about two minutes. |
@@ -99,7 +102,7 @@ A new state comes as a front: wind first, then the clouds from upwind, then the 
 
 ### What gets wet and white
 
-- The engine looks at the scene from the direction of the rain. What lies under a roof, a bridge or a tree stays dry and free of snow. This follows moving things as well: a driving car keeps its seats dry.
+- The engine looks at the scene from the direction of the rain. What lies under a roof, a bridge or a tree stays dry and free of snow. This follows moving things as well: a driving car keeps its seats dry. Exact are up to twelve moving things at a time with a radius of 0.4 to 9 m within 32 m of the camera; anything else that moves is followed within half a second. The lab scene `himmel_dach` shows it.
 - Rain darkens porous surfaces and makes them shine, runs down steep rock and gathers in hollows of the terrain: puddles stand where water would stand. Nothing has to be marked for that.
 - Characters get wet and dry one by one, and faster in the wind. `ent.wet` reads and sets it. Wading makes them wet as well.
 - Snow lies on what faces up, drifts away from the wind and is pushed aside by feet. It melts when no snow falls, faster in the sun and in rain.
@@ -116,7 +119,7 @@ local rough = world.weather:cloud(plane.pos)   -- 0 to 1
 cam:shake(rough * 0.05)
 ```
 
-`:cloud` calculates the same clouds as the picture, without the finest shreds, so it gives the same answer in a recording and without a graphics card. One call costs some microseconds: ask for a few places per frame, not for hundreds. The scene `himmel_flug` of the game `labor` follows a dragon from above the clouds down to the valley and back.
+`:cloud` calculates the same clouds as the picture, without the finest shreds, so it gives the same answer in a recording and without a graphics card. One call costs some microseconds: ask for a few places per frame, not for hundreds. The scene `himmel_flug` of the game `labor` follows a flying serpent from above the clouds down to the valley and back.
 
 ## In scripts
 
@@ -158,5 +161,7 @@ Measured on an Intel Arc A750 in the game `klamm` with an output of 2560×1440, 
 | Laying air and clouds over the picture | 0.15 |
 | Falling rain and splashes | 0.05 |
 | Everything together, against the same scene with a photographed sky | about 1 in the sun, 0.9 to 1.5 in the rain |
+
+A flight through the clouds costs more, because they fill the picture and are close. In the lab scene `himmel_flug` at the same size the pass `clouds` takes 2.3 ms above them, 3.6 ms inside and 0.8 and 1.7 ms at two other places of the flight, in a frame of 10 to 15 ms.
 
 The rain costs more than its drops because wet things shine: puddles and smooth films get a reflection ray each. Rough wet rock under the open sky does without one. `graphics.weather` lowers the quality of clouds and the number of drops, see [Settings](settings.md). `skald perf` lists the passes `air`, `far air`, `clouds`, `cloud maps`, `shelter`, `tracks+sky` and `particles`.

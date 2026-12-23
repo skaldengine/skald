@@ -2,10 +2,10 @@
 use super::wipers::Wipers;
 use crate::{
     scene::{Kind, LightDesc},
-    world::{MOST, World},
+    world::{Attach, AttachTo, MOST, World},
 };
 use anyhow::Result;
-use glam::{Quat, Vec3};
+use glam::{Mat4, Quat, Vec3};
 use skald_drive::{Car, CarDesc, desc::Side};
 use skald_scene::cars::Make;
 
@@ -13,7 +13,7 @@ use skald_scene::cars::Make;
 pub struct Cabin {
     wheel: u32,
     driver: u32,
-    glass: u32,
+    pub(super) glass: u32,
     brake: u32,
     front: u32,
     reverse: u32,
@@ -54,22 +54,17 @@ fn beam(d: &CarDesc, share: f32) -> LightDesc {
     }
 }
 impl Cabin {
-    pub fn glass(&self) -> u32 {
-        self.glass
-    }
-    /// Ein Aufprall mit `hard` m/s auf dieser Seite. Zurück kommt, was dabei kaputtging, mit seinem Ding
-    pub(super) fn strike(&mut self, d: &CarDesc, hard: f32, side: Side) -> Vec<(&'static str, u32)> {
-        let over = |limit: f32| limit > 0.0 && hard >= limit;
-        let (was, b) = (self.broken, &mut self.broken);
-        b.glass |= self.glass > 0 && over(d.cabin.breaks);
-        b.front |= self.front > 0 && side == Side::Front && over(d.lamps.breaks);
-        b.rear |= self.brake > 0 && side == Side::Rear && over(d.lamps.breaks);
-        let all = [
-            (b.glass && !was.glass, "windows", self.glass),
-            (b.front && !was.front, "front lamps", self.front),
-            (b.rear && !was.rear, "rear lamps", self.brake),
-        ];
-        all.into_iter().filter(|a| a.0).map(|a| (a.1, a.2)).collect()
+    /// Ein Aufprall mit `hard` m/s auf dieser Seite. Zurück kommen die Lampen, die dabei erloschen, mit ihrem Ding
+    pub(super) fn strike(&mut self, d: &CarDesc, hard: f32, side: Side) -> Option<(&'static str, u32)> {
+        let over = d.lamps.breaks > 0.0 && hard >= d.lamps.breaks;
+        let (out, name, thing) = match side {
+            Side::Front => (&mut self.broken.front, "front lamps", self.front),
+            Side::Rear => (&mut self.broken.rear, "rear lamps", self.brake),
+            _ => return None,
+        };
+        let new = over && thing > 0 && !*out;
+        *out |= new;
+        new.then_some((name, thing))
     }
     /// Leuchten und Scheiben: Sie sitzen außen und werden schmutzig
     pub(super) fn outside(&self) -> [u32; 4] {
@@ -116,6 +111,32 @@ impl Cabin {
         }
         !shared && self.inside & 1 == 1
     }
+    /// Nur ein Stoß des Autos bricht die Scheiben. Bräche sie etwas anderes, blieben die Splitter in der Luft stehen
+    pub(super) fn guard(&self, w: &mut World) {
+        w.get_mut(self.glass).into_iter().for_each(|e| e.breaks = false);
+    }
+    /// Alle Scheiben bersten und fliegen mit dem Tempo weiter, das der Wagen vor dem Stoß hatte. true: gerade eben
+    pub(super) fn burst(&mut self, w: &mut World, id: u32, car: &Car, vel: Vec3) -> bool {
+        let dt = w.dt.max(1e-3);
+        let Some(e) = w.get_mut(self.glass).filter(|e| !e.breaks) else { return false };
+        (e.pos, e.rot, e.breaks) = (car.origin(), car.s.rot, true);
+        if w.breakable(self.glass).is_none() {
+            self.guard(w);
+            return false;
+        }
+        if let Some(e) = w.get_mut(self.glass) {
+            // Was an etwas hing, ist danach lose. Sein Tempo steckt im Weg seit dem letzten Bild
+            e.attach = Some(Attach { parent: id, to: AttachTo::Root, local: Mat4::IDENTITY });
+            e.prev.w_axis = (e.pos - vel * dt).extend(1.0);
+        }
+        self.broken.glass = w.crumble(self.glass);
+        self.broken.glass
+    }
+    pub(super) fn mend(&mut self, w: &mut World) {
+        self.broken = Broken::default();
+        w.mend(self.glass);
+        self.guard(w);
+    }
     pub(super) fn show(&mut self, w: &mut World, d: &CarDesc, car: &Car, seen: bool, jumped: bool) {
         let (pos, rot) = (car.origin(), car.s.rot);
         let on = if car.pedals.brake > 0.02 && car.s.gear >= 0 { 1.0 } else { 0.0 };
@@ -126,11 +147,10 @@ impl Cabin {
         let hidden = self.veil(w, d.cabin.clear);
         let lights = if self.broken.front { 0.0 } else { self.lights };
         let [stop, back] = if self.broken.rear { [0.0; 2] } else { [self.warm * full, self.lights * calm] };
-        let whole = seen && !self.broken.glass;
         let all = [
             (self.wheel, d.cabin.at, ring, seen, None),
             (self.driver, Vec3::ZERO, rot, seen && !hidden, None),
-            (self.glass, Vec3::ZERO, rot, whole && (d.cabin.clear || !hidden), None),
+            (self.glass, Vec3::ZERO, rot, seen && (d.cabin.clear || !hidden), None),
             (self.brake, Vec3::ZERO, rot, seen, Some(stop + (1.0 - self.warm) * back)),
             (self.front, Vec3::ZERO, rot, seen, Some(lights)),
             (self.reverse, Vec3::ZERO, rot, seen, Some(if car.s.gear < 0 { 1.0 } else { 0.0 })),
@@ -146,6 +166,6 @@ impl Cabin {
                 e.light = (lights > 0.0).then(|| beam(d, lights));
             }
         }
-        self.wipers.show(w, &d.wiper, (pos, rot), whole, jumped);
+        self.wipers.show(w, &d.wiper, (pos, rot), seen && !self.broken.glass, jumped);
     }
 }

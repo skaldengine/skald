@@ -1,9 +1,8 @@
 """Was die Wachen tragen. Griff im Ursprung, Klinge entlang +x, wie beim Schwert des Wanderers"""
 
 import numpy as np
-
-from dorf import ab, bx, maser, tl, varia
 from sdf import V, ball, box, cone, cyl, ell, noise, rot, smin, torus
+from werkstoff import ab, bx, maser, tl, varia
 
 
 def X(p):

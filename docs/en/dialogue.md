@@ -150,6 +150,8 @@ subtitles.show({ who = "Ketil", text = "Mind the wall.", secs = 3 })
 | `pace` | 15 | Letters per second without a recording |
 | `bottom` | 96 | |
 
+On a split screen every player sees the line in the own picture. `view = 2` in `show` keeps it to the second one.
+
 `subtitles.set({ on, size, background, names })` changes the player's own options. Whether subtitles appear, how large they are, the box behind them and the name of the speaker belong to the player: [`access.subtitles`](settings.md#options-a-game-gets-for-free) and the options after it.
 
 ## Voices

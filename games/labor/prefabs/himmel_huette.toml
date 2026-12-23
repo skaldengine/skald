@@ -1,0 +1,25 @@
+# Log hut to walk into, the door is at +z. Built by art/labor/himmel/huette.py; four models, so that each of them has
+# a ray mesh of its own that is fine enough to stand beside
+[[entity]]
+name = "walls"
+model = "himmel_huette"
+collider = { shape = "mesh" }
+[[entity]]
+name = "roof"
+model = "himmel_huette_dach"
+collider = { shape = "mesh" }
+[[entity]]
+name = "turf"
+model = "himmel_huette_soden"
+[[entity]]
+name = "room"
+model = "himmel_huette_stube"
+collider = { shape = "mesh" }
+[[entity]]
+name = "lamp"                # hangs from the middle beam
+pos = [-0.4, 2.2, 0.3]
+light = { power = 3.5, range = 12, color = [1, 0.68, 0.38], radius = 0.07, flicker = 0.08 }
+[[entity]]
+name = "hearth"
+pos = [2.3, 0.55, 0]
+fire = { scale = 0.28, power = 2.5 }

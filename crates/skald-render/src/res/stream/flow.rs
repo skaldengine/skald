@@ -102,7 +102,6 @@ impl Resources {
                     let m = &mut self.meshes[mesh as usize];
                     if m.key == key && m.model.is_some() {
                         s.ray_bytes += ray.bytes();
-                        s.parts += 1;
                         m.rays[part as usize] = Slot { ray: Some(ray), ordered: false, used: n };
                     } else {
                         self.gpu.destroy_accel(ray.blas);
@@ -155,7 +154,6 @@ impl Resources {
                     && let Some(r) = r.ray.take()
                 {
                     s.ray_bytes -= r.bytes();
-                    s.parts += 1;
                     self.gpu.destroy_accel(r.blas);
                     self.gpu.destroy_buffer(r.data);
                 }

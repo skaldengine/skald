@@ -53,7 +53,7 @@ The origin of a car is on the ground, in the middle between the axles. Forward i
 | `clearance` | Free space under the floor, m |
 | `wheelbase` | Distance between the axles, m |
 | `inertia` | Around pitch, yaw and roll in kg m². Without it, it is estimated from size and mass |
-| `model`, `paint` | Model of the body, materials to exchange as in [`[[entity]]`](scene-format.md#entity-one-thing) |
+| `model`, `paint` | Model of the body, materials to exchange as in [`[[entity]]`](scene-format.md#entity-a-thing) |
 | `eyes` | Eyes of the driver for the cockpit camera, `[x, y, z]` |
 
 ### `[front]` and `[rear]`
@@ -115,12 +115,13 @@ Models that belong to the car but are not part of its body. All are optional and
 |---|---|
 | `cabin.wheel`, `cabin.at`, `cabin.tilt` | Steering wheel, which turns: its middle is the origin of the model and the side towards the driver faces +z. Place in the car and degrees it leans forward |
 | `cabin.driver` | Who sits in it. Not drawn from the cockpit camera |
-| `cabin.glass` | The windows. Not drawn from the cockpit camera, so that it looks out and light falls in |
-| `cabin.clear` | true = the windows have a [`glass`](transparency.md#glass) material. Then the cockpit camera looks through them, with drops, dirt and reflections |
-| `lamps.brake`, `lamps.front`, `lamps.reverse` | Models with an `emissive` material. In the body of the car such a material always glows: instruments. Their [`glow`](scene-format.md#entity-one-thing) follows the pedal, `car.lights` and the reverse gear |
+| `cabin.glass` | The windows: single sheets of [thin glass](transparency.md#which-kind-for-what), so that one sees the inside. Not drawn from the cockpit camera |
+| `cabin.clear` | false. true = drawn from the cockpit camera too, with drops, dirt and reflections. Only for windows of real glass; it costs what [a windscreen](transparency.md#cost) costs |
+| `cabin.glass_holds` | 0 = never. Speed of a crash in m/s at which all windows burst. Their model must be in [`breakables.toml`](physics.md#panes), best with `pattern = "crumbs"`. The event `part` then has the name `glass`, `car:repair()` puts new ones in |
+| `lamps.brake`, `lamps.front`, `lamps.reverse` | Models with an `emissive` material. In the body of the car such a material always glows: instruments. Their [`glow`](scene-format.md#entity-a-thing) follows the pedal, `car.lights` and the reverse gear |
 | `lamps.beam`, `lamps.beam_at` | 0, `[0, 0.65, -2.1]`: power of the light both headlamps throw together, 1 = 10 candela, and where it starts. 1500 is a good low beam |
 | `lamps.glow` | `[0.12, 1.0]`: of the brake lamps with the lights on, and when braking |
-| `cabin.breaks`, `lamps.breaks` | 0 = never. Speed of a crash in m/s that shatters the windows, and from which the lamps at that end stay dark. Reported as `on("part", …)` with the name `windows`, `front lamps` or `rear lamps` |
+| `lamps.breaks` | 0 = never. Speed of a crash in m/s from which the lamps at that end stay dark until `car:repair()`. Reported as `on("part", …)` with the name `front lamps` or `rear lamps` |
 
 ### `[[wiper]]`
 

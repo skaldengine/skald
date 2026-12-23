@@ -1,10 +1,8 @@
 """Mauern der kleinen Festung: Stück, Bresche, Eckbastion, Torbau, Treppe. Wehrgang auf 3,6 m, außen ist +z"""
 
 import numpy as np
-
-from arena import hsh, quader, rau
-from dorf import ab, tl
 from sdf import F, V, box, noise, rot, st
+from werkstoff import ab, hsh, quader, rau, tl
 
 GANG = 3.6
 

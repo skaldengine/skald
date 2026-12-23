@@ -1,6 +1,6 @@
 //! Vulkan starten und die Meldungen seiner Prüfschicht einsammeln.
 use anyhow::{Context, Result};
-use ash::{ext, vk};
+use ash::{ext, khr, vk};
 use parking_lot::Mutex;
 use std::{
     ffi::{CStr, CString, c_char, c_void},
@@ -47,7 +47,12 @@ pub(super) fn open(
     guests: &[CString],
 ) -> Result<(ash::Entry, ash::Instance, Arc<Messages>)> {
     unsafe {
-        let entry = ash::Entry::load().context("Vulkan is not installed. Update the graphics driver")?;
+        let entry = ash::Entry::load().context(match std::env::consts::OS {
+            "linux" => {
+                "Vulkan is not installed. It needs a graphics driver and libvulkan.so.1, often a package libvulkan1"
+            }
+            _ => "Vulkan is not installed. Update the graphics driver",
+        })?;
         let app = vk::ApplicationInfo::default()
             .api_version(vk::API_VERSION_1_3)
             .engine_name(c"Skald")
@@ -62,6 +67,12 @@ pub(super) fn open(
         let space = ext::swapchain_colorspace::NAME;
         if display.is_some() && has(space) {
             exts.push(space.as_ptr());
+        }
+        // Auf einem Mac setzt MoltenVK auf Metal auf. Solche Treiber nennt Vulkan nur, wenn man danach fragt
+        let mut flags = vk::InstanceCreateFlags::empty();
+        if cfg!(target_os = "macos") && has(khr::portability_enumeration::NAME) {
+            exts.push(khr::portability_enumeration::NAME.as_ptr());
+            flags |= vk::InstanceCreateFlags::ENUMERATE_PORTABILITY_KHR;
         }
         for g in guests.iter().filter(|g| has(g.as_c_str())) {
             if !exts.iter().any(|e| CStr::from_ptr(*e) == g.as_c_str()) {
@@ -83,6 +94,7 @@ pub(super) fn open(
         let messages = Arc::new(Messages::default());
         let instance = entry.create_instance(
             &vk::InstanceCreateInfo::default()
+                .flags(flags)
                 .application_info(&app)
                 .enabled_extension_names(&exts)
                 .enabled_layer_names(&layers),

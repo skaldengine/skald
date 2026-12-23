@@ -1,6 +1,6 @@
 """Szenen lesen und schreiben: scenes/<name>.toml und alles im Ordner scenes/<name>/.
 Generatoren schreiben ihre Einträge an einem Stück, das Teilen auf Dateien und das Zusammenfassen gleicher Dinge zu
-[[place]] übernimmt `skald scene split`. Das Programm muss dafür gebaut sein: cargo build --release"""
+[[place]] übernimmt `skald scene split`. Das Programm muss dafür gebaut sein oder im PATH liegen"""
 
 import glob
 import os
@@ -15,6 +15,12 @@ SCHLUESSEL = dict(
     x=("pos", 0), y=("pos", 1), z=("pos", 2), yaw=("rot", 0), pitch=("rot", 1), roll=("rot", 2),
     scale_x=("scale", 0), scale_y=("scale", 1), scale_z=("scale", 2),
 )  # fmt: skip
+
+
+def programm():
+    """Wo skald liegt: SKALD in der Umgebung, sonst selbst gebaut, sonst irgendwo im PATH"""
+    gebaut = os.path.join(ROOT, "target", "release", "skald" + (".exe" if os.name == "nt" else ""))
+    return os.environ.get("SKALD") or (gebaut if os.path.exists(gebaut) else shutil.which("skald") or "skald")
 
 
 def dateien(spiel, name):
@@ -84,6 +90,5 @@ def schreibe(spiel, name, text, teil=None, andere=()):
     os.makedirs(os.path.dirname(ziel), exist_ok=True)
     with open(ziel, "w", encoding="utf8", newline="\n") as f:
         f.write(text)
-    skald = os.path.join(ROOT, "target/release/skald" + (".exe" if os.name == "nt" else ""))
-    ruf = [skald, "--game", os.path.basename(os.path.normpath(spiel)), "scene", "--scene", name, "split"]
+    ruf = [programm(), "--game", os.path.abspath(spiel), "scene", "--scene", name, "split"]
     subprocess.run(ruf, cwd=ROOT, check=True, stdout=subprocess.DEVNULL)

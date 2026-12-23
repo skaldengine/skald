@@ -2,6 +2,7 @@
 // Eigener Einstieg neben resolve(), damit Spiele ohne Landschaft nichts davon merken und kein Shader zu groß wird.
 #include "geometry_corner.slang"
 #include "geometry_lists.slang"
+#include "land_far.slang"
 #include "land_ground.slang"
 #include "material_weather.slang"
 #include "material_wet.slang"
@@ -12,6 +13,15 @@ struct Spot {
     float light, moist, wood, water;
 };
 
+/// Böden und Eigenschaften einer Ecke mit Gewicht `w` dazuzählen
+void ink(inout Spot s, uint ground, uint facts, float w) {
+    for (uint n = 0; n < 8; n++) s.w[n] += land_part(ground, n) * w;
+    float4 g = unpack_u8(facts) * w;
+    s.light += g.x;
+    s.moist += g.y;
+    s.wood += g.z;
+    s.water += g.w;
+}
 /// Dreieck und Stelle darin. Wie resolve() in geometry_resolve.slang, nur ohne alles, was der Boden nicht braucht
 void find(uint2 id, uint n, uint2 c, out VOut v, out Spot s) {
     Frame* f = pc.f;
@@ -20,10 +30,12 @@ void find(uint2 id, uint n, uint2 c, out VOut v, out Spot s) {
     Slab sl = slab(f, m, c.y);
     uint3 k3 = slab_tri(m, sl, n - 1 & 127);
     Vertex e[3];
+    uint at[3];
     float3 now[3], old[3];
     [loop]
     for (uint n0 = 0; n0 < 3; n0++) {
-        e[n0] = m->verts[figure_vertex(m, sl.c, k3[n0])];
+        at[n0] = figure_vertex(m, sl.c, k3[n0]);
+        e[n0] = m->verts[at[n0]];
         corner(f, i, m, sl, k3[n0], e[n0].pos, e[n0].color, now[n0], old[n0]);
     }
     Vertex a = e[0], b = e[1], d = e[2];
@@ -57,13 +69,17 @@ void find(uint2 id, uint n, uint2 c, out VOut v, out Spot s) {
     float3 fine = unpack_n(a.normal) * w.x + unpack_n(b.normal) * w.y + unpack_n(d.normal) * w.z;
     float3 wide = land_coarse_n(a.uv.y) * w.x + land_coarse_n(b.uv.y) * w.y + land_coarse_n(d.uv.y) * w.z;
     v.normal = normalize(lerp(fine, wide, k));
-    for (uint n = 0; n < 8; n++)
-        s.w[n] = land_part(a.color, n) * w.x + land_part(b.color, n) * w.y + land_part(d.color, n) * w.z;
-    float4 g4 = unpack_u8(a.tangent) * w.x + unpack_u8(b.tangent) * w.y + unpack_u8(d.tangent) * w.z;
-    s.light = g4.x;
-    s.moist = g4.y;
-    s.wood = g4.z;
-    s.water = g4.w;
+    s = {};
+    [loop]
+    for (uint n1 = 0; n1 < 3; n1++) {
+        ink(s, e[n1].color, e[n1].tangent, w[n1] * (1 - k));
+        if (k <= 0) continue;
+        // Auch die Farbe nimmt schon vor dem Wechsel die der gröberen Kachel an: Die hat nur jede zweite Ecke
+        uint2 c2 = land_even(at[n1]);
+        Vertex* v0 = m->verts;
+        ink(s, v0[c2.x].color, v0[c2.x].tangent, w[n1] * k * .5);
+        ink(s, v0[c2.y].color, v0[c2.y].tangent, w[n1] * k * .5);
+    }
 }
 /// Spuren von Füßen, Körpern und Rädern: ihre Wände und ihr festgetretener Grund
 void tracks(inout Work w, VOut v) {
@@ -80,33 +96,6 @@ void tracks(inout Work w, VOut v) {
     w.s.ao *= 1 - saturate(tr.x * 2.5) * .35;
     w.sparkle *= 1 - tr.y * .8;
 }
-/// Was weit weg niemand mehr einzeln zeichnet: Baumkronen und Wasser
-void beyond(inout Work w, VOut v, LandLook* l, Spot s) {
-    float far = smoothstep(.75, 1.25, w.dist / l->wood_from) * smoothstep(.12, .5, s.wood);
-    if (far > .01) {
-        float3 p = v.place;
-        float big = vnoise(float3(p.xz * .021, 3)), one = vnoise(float3(p.xz * .19, 5));
-        float gap = smoothstep(.25, .55, s.wood + (one - .5) * .7 * smoothstep(5000, 1200, w.dist));
-        far *= gap;
-        w.s.base = lerp(w.s.base, l->wood * lerp(.62, 1.45, big * .55 + one * .45), far);
-        w.s.rough = lerp(w.s.rough, 1, far);
-        w.s.ao = lerp(w.s.ao, lerp(.5, 1, one), far);
-        float2 n = float2(vnoise(float3(p.xz * .23, 8)), vnoise(float3(p.xz * .23, 11))) - .5;
-        w.s.n = normalize(lerp(w.s.n, normalize(w.n + float3(n.x, .25, n.y) * 1.5), far * .75));
-        w.sss = lerp(w.sss, .25, far);
-        w.sparkle *= 1 - far;
-    }
-    float wet = smoothstep(.45, .55, s.water) * smoothstep(.9, 1.1, w.dist / l->water_from);
-    if (wet > .01) {
-        w.s.base = lerp(w.s.base, l->water, wet);
-        w.s.rough = lerp(w.s.rough, .12, wet);
-        w.s.n = normalize(lerp(w.s.n, float3(0, 1, 0), wet));
-        w.s.ao = lerp(w.s.ao, 1, wet);
-        w.sparkle *= 1 - wet;
-        w.sss *= 1 - wet;
-    }
-}
-
 [shader("compute")] [numthreads(8, 8, 1)]
 void resolve_land(uint3 id: SV_DispatchThreadID) {
     if (any(id.xy >= pc.size)) return;
@@ -136,7 +125,8 @@ void resolve_land(uint3 id: SV_DispatchThreadID) {
     float wet = land_ground(w, v, l, s.w, s.moist);
     v.color = float4(1, wet, 0, 0);
     tracks(w, v);
-    beyond(w, v, l, s);
+    far_wood(w, v, l, s.wood);
+    far_water(w, l, s.water);
     w.s.ao *= lerp(.4, 1, s.light);
     if (f->water_map != NONE) wet_shore(w, v);
     wet_falls(w, v);

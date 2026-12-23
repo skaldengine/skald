@@ -13,12 +13,12 @@ pub struct CabinDesc {
     pub tilt: f32,
     /// Modell des Menschen, in den Achsen des Autos. Die Kamera im Wagen sieht ihn nicht
     pub driver: String,
-    /// Modell der Scheiben, in den Achsen des Autos. Die Kamera im Wagen sieht sie nicht
+    /// Modell der Scheiben, in den Achsen des Autos
     pub glass: String,
     /// Die Scheiben sind aus Glas (`glass = …` im Material): Sie bleiben auch von innen da, mit Tropfen und Wischern
     pub clear: bool,
-    /// Ab diesem Tempo eines Aufpralls zersplittern sie, m/s. 0 = nie
-    pub breaks: f32,
+    /// Stoß in m/s, bei dem alle Scheiben bersten, 0 = nie. Das Modell muss in `breakables.toml` stehen
+    pub glass_holds: f32,
 }
 /// Ein Scheibenwischer auf `cabin.glass`
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]

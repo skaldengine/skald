@@ -55,6 +55,17 @@ pub struct PlantDesc {
     pub detail: f32,
     #[serde(default = "white")]
     pub tint: [f32; 3],
+    /// Zweite Farbe: Jede Pflanze liegt irgendwo zwischen beiden, Nachbarn meist ähnlich
+    pub tint_to: Option<[f32; 3]>,
+    /// Wie verschieden Helligkeit und Farbton sind
+    #[serde(default = "vary")]
+    pub vary: f32,
+    /// Breite im Verhältnis zur Höhe
+    #[serde(default = "girth")]
+    pub girth: [f32; 2],
+    /// Um wie viel breiter sie wächst, wo sie frei steht
+    #[serde(default = "spread")]
+    pub spread: f32,
 }
 impl PlantDesc {
     /// Stößt man dagegen?
@@ -96,6 +107,15 @@ fn within() -> [f32; 2] {
 fn scale() -> [f32; 2] {
     [0.8, 1.2]
 }
+fn vary() -> f32 {
+    0.3
+}
+fn girth() -> [f32; 2] {
+    [0.9, 1.1]
+}
+fn spread() -> f32 {
+    0.2
+}
 fn align() -> f32 {
     0.2
 }
@@ -129,8 +149,9 @@ impl BiomeDesc {
             ensure!(!p.models.is_empty(), "[[plant]] '{}' needs models", p.name);
             ensure!(p.spacing >= 0.15, "[[plant]] '{}': spacing below 0.15 m, use [[grass]] for that", p.name);
             ensure!(!known(&p.name), "[[plant]] '{}' exists twice", p.name);
+            ensure!(p.girth[0] > 0.0 && p.girth[1] > 0.0, "[[plant]] '{}': girth has to be above 0", p.name);
             ensure!(
-                p.place.cover.is_none() || p.far < 600.0,
+                p.place.cover.is_none() || p.far < crate::flora::TREE,
                 "[[plant]] '{}' is itself what 'cover' measures (far >= 600). Use 'near' or 'noise'",
                 p.name
             );

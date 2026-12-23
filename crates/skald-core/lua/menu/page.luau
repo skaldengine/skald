@@ -12,7 +12,7 @@ S.__index = S
 
 function S.open(o)
     o = o or {}
-    local p = setmetatable({ full = true, blur = 1, live = o.live, tab = 1, x = 0, tabs = {} }, S)
+    local p = setmetatable({ full = true, blur = 1, live = o.live, by = o.by, tab = 1, x = 0, tabs = {} }, S)
     p.on_close = o.closed
     for _, g in settings:groups() do
         if not o.tabs or table.find(o.tabs, g.name) then
@@ -148,7 +148,7 @@ function S:head(x, w, a)
     local k = math.min(1, (w - 110) / all)
     size, gap = size * k, gap * k
     local at = x + 52
-    G.action("menu_prev", x, 158, 30, 0.9 * a)
+    G.action("menu_prev", x, 158, 30, 0.9 * a, B.device())
     for i, t in self.tabs do
         local tw = ui:measure(t.label, size, size * 0.04)
         local here = i == self.tab
@@ -163,7 +163,7 @@ function S:head(x, w, a)
         B.spot(at - gap / 2, 134, tw + gap, 50, { click = open })
         at += tw + gap
     end
-    G.action("menu_next", at - gap + 22, 158, 30, 0.9 * a)
+    G.action("menu_next", at - gap + 22, 158, 30, 0.9 * a, B.device())
     ui:rect(x, 187, w, 1, B.col("text", 0.13 * a))
     ui:rect(self.line_x or x, 185.5, self.line_w or 0, 3, B.col("accent", a), 1.5)
 end
@@ -191,7 +191,10 @@ function S:show(a)
         end
         if t.name == "graphics" or t.name == "picture" or t.name == "display" then P.stats(rx, BOTTOM - 116, rw, a) end
     end
-    D.foot(foot, x + w, 1032, a)
+    local free = D.foot(foot, x + w, 1032, a) - x
+    if B.look.version and world.version ~= "" and free > 60 then
+        B.text(x, 1032, world.version, 15, { a = 0.6 * a, color = "dim", max = free })
+    end
 end
 
 function S:list(t, x, w, a)

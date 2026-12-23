@@ -16,6 +16,7 @@ struct StackLayer {
     float sharp, amount, coat;
     uint flags; // 1 = UV, 2 = Stoff
     uint terms;
+    float lip;
     Term t0, t1, t2, t3;
 };
 
@@ -61,7 +62,13 @@ void stack(inout Work w, VOut v) {
             q.n = normalize(w.t * q.n.x + w.b * q.n.y + w.n * q.n.z);
         } else
             q = project(a, 0, v, w);
-        k = height_blend(w.s.height, q.height, k, o.sharp) * o.amount;
+        float edge = o.lip * smoothstep(0, .5, k);
+        k = height_blend(w.s.height, q.height, k, o.sharp);
+        // Die Lage ist dick: Was dicht an ihrem Rand darunter liegt, hat Schatten
+        edge *= (1 - k) * o.amount;
+        w.s.ao *= 1 - .55 * edge;
+        w.s.base *= 1 - .3 * edge;
+        k *= o.amount;
         w.s = mix_surf(w.s, q, k);
         float coat = o.coat * k;
         w.s.rough = lerp(w.s.rough, .07, coat);

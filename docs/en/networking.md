@@ -180,7 +180,7 @@ A player has `id` (1 to `players`), `name`, `figure`, `input`, `ping` in ms, `ag
 - Sounds, particles and shaking in it are only carried out the first time.
 - `net.again` is true while old input is walked again, and `input.n` is the number of an input, the same both times. With them a script can note what it worked out the first time and take that instead of computing it again.
 - `input` is the same as the [global one](scripting.md#cam-input-time), but belongs to that player.
-- Climbing, riding, vehicles and loose bodies are not computed ahead. The client shows them as the server sends them. For races take `rollback` and [`skald/race/online`](racing.md#over-the-network).
+- Climbing, riding, vehicles and loose bodies are not computed ahead. The client shows them as the server sends them. [`skald/traverse`](traversal.md#several-players) takes the input of a player. For races take `rollback` and [`skald/race/online`](racing.md#over-the-network).
 - A client that claims more time than has passed is held back by the server.
 
 ### Hits

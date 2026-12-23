@@ -28,7 +28,7 @@ impl World {
         let id = s.plant_of(body)?;
         let p = s.country.flora.plant(&s.country.land, id)?;
         let k = &s.country.flora.kinds[p.kind as usize].desc;
-        let need = STRONG * (k.collide * p.scale).powi(3);
+        let need = STRONG * (k.collide * p.size().x).powi(3);
         if k.mesh || impulse < need || !self.fell(id, vel) {
             return None;
         }
@@ -45,12 +45,12 @@ impl World {
         }
         let Some(high) = self.models.get(&model).map(|m| m.max.y).filter(|h| *h > 0.3 && !mesh) else { return true };
         let size = vec![radius, (high * 0.4 - radius).max(0.1)];
-        let volume = std::f32::consts::PI * radius * radius * high * p.scale.powi(3);
+        let volume = std::f32::consts::PI * radius * radius * high * p.size().element_product();
         let d = EntityDesc {
             model,
             pos: p.pos + Vec3::Y * 0.05,
             rot: [p.yaw, 0.0, 0.0],
-            scale: Scale::One(p.scale),
+            scale: Scale::Each(p.size().to_array()),
             mass: (volume * DENSE).clamp(4.0, 4000.0),
             collider: Some(ColliderDesc {
                 shape: "capsule".into(),

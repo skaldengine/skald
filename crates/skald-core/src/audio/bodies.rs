@@ -36,9 +36,9 @@ impl Audio {
             return;
         }
         let mut all = std::mem::take(&mut self.bodies.0);
-        let ear = self.ear.pos;
         let loose = |e: &&crate::world::Entity| e.body.as_ref().is_some_and(|b| b.mass > 0.0 && b.on);
-        let near: Vec<_> = w.entities.of(LOOSE).filter(loose).filter(|e| e.pos.distance(ear) < NEAR).collect();
+        let near: Vec<_> =
+            w.entities.of(LOOSE).filter(loose).filter(|e| e.pos.distance(self.ear_by(e.pos, w)) < NEAR).collect();
         all.retain(|id, m| {
             let here = near.binary_search_by_key(id, |e| e.id).is_ok();
             if !here && m.rolls {

@@ -25,6 +25,16 @@ void land_corner(Frame* f, Instance* i, float coarse, inout float3 p, inout floa
     p.y = lerp(p.y, coarse, land_morph(i, distance(now, f->cam)));
     pp.y = lerp(pp.y, coarse, land_morph(i, distance(old, f->cam_prev)));
 }
+/// Ecken je Kante einer Kachel, siehe `SIDE` in crates/skald-land/src/tile
+static const uint LAND_SIDE = 57;
+/// Zwischen welchen beiden Ecken der gröberen Kachel diese Ecke liegt, siehe `between` dort. Eine, die es auch in ihr
+/// gibt, liegt zwischen sich und sich, und der Saum bleibt, wie er ist
+uint2 land_even(uint at) {
+    uint2 p = uint2(at % LAND_SIDE, at / LAND_SIDE);
+    if (p.y >= LAND_SIDE) return at;
+    uint2 a = p & ~1u, b = p + 1 & ~1u;
+    return uint2(a.y * LAND_SIDE + a.x, b.y * LAND_SIDE + b.x);
+}
 /// Normale der groben Gestalt, zweimal 12 Bit in einer Zahl
 float3 land_coarse_n(float c) {
     float x = floor(c / 4096);

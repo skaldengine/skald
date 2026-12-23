@@ -1,10 +1,9 @@
 """Höhe des Geländes und die Masken darauf: Wege, Burg, Tempel, Fluss"""
 
 import numpy as np
-from scipy.spatial import cKDTree
-
+from hoehen import fbm, ss
 from plan import BRUECKE, BURG, EIS_Y, FLUSS_B, GASSE, HAEUSER, PLATZ, STEG, TEMPEL, TURM, WEG, fluss_x, pfade, spline
-from terrain import fbm, ss
+from scipy.spatial import cKDTree
 
 W = [spline(p, 0.25) for p in (WEG, GASSE, STEG)]
 TREE = [cKDTree(w) for w in W]

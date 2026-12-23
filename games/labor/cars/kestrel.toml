@@ -27,7 +27,7 @@ tilt = 24
 driver = "fahrzeug_fahrer"
 glass = "fahrzeug_scheiben"
 clear = true
-breaks = 14
+glass_holds = 14
 [lamps]
 brake = "fahrzeug_rueck"
 front = "fahrzeug_licht"
