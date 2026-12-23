@@ -11,11 +11,8 @@ skald-files.workspace = true
 skald-asset.workspace = true
 skald-render.workspace = true
 skald-nav.workspace = true
-<<<<<<< HEAD
 skald-land.workspace = true
-=======
 skald-net.workspace = true
->>>>>>> wasser
 zstd.workspace = true
 bytemuck.workspace = true
 rayon.workspace = true

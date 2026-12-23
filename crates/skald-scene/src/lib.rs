@@ -32,13 +32,8 @@ pub use camera::CamDesc;
 pub use climb::{LadderDesc, RopeDesc};
 pub use curve::{Curve, Named};
 pub use cutscene::{CutAnim, CutDesc, CutFace, CutLine, CutSound, FlyKey, Point, ShotDesc, TrackDesc};
-<<<<<<< HEAD
-pub use entity::{ColliderDesc, EntityDesc, Scale, quat_deg};
-pub use height::{Height, Soil};
-=======
 pub use entity::{ColliderDesc, EntityDesc, MUD, Scale, quat_deg};
-pub use height::Height;
->>>>>>> wasser
+pub use height::{Height, Soil};
 pub use lamp::{Kind, LightDesc, Unit, bits, channels};
 pub use light::FireDesc;
 pub use load::HEAD;

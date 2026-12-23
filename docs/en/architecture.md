@@ -25,11 +25,7 @@ Skald is about 17,000 lines of Rust, Slang and Luau. It targets one kind of game
 | `skald-scene` | The scene format with all keys and defaults, prefabs, zones, height maps |
 | `skald-cli` | The `skald` binary: window, dev mode, commands, tests, packaging, MCP server |
 
-<<<<<<< HEAD
-Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `skald-scene` → `skald-ui` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-core` also uses `skald-sound`, and both it and `skald-render` use `skald-land`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. `skald-core` passes `skald-scene` and `skald-ui` on under short names, `skald_core::scene`, `skald_core::text`, `skald_core::input` and so on. The shaders are in `shaders/`.
-=======
-Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `skald-scene` → `skald-ui` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-core` also uses `skald-sound` and `skald-net`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. `skald-core` passes `skald-scene` and `skald-ui` on under short names, `skald_core::scene`, `skald_core::text`, `skald_core::input` and so on. The shaders are in `shaders/`.
->>>>>>> wasser
+Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `skald-scene` → `skald-ui` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-core` also uses `skald-sound` and `skald-net`, and both it and `skald-render` use `skald-land`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. `skald-core` passes `skald-scene` and `skald-ui` on under short names, `skald_core::scene`, `skald_core::text`, `skald_core::input` and so on. The shaders are in `shaders/`.
 
 Third-party libraries cover the parts that are not specific to this engine: `rapier3d` for physics, `cpal`, `symphonia` and `libopus` for reaching the sound device and unpacking sound files, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads.
 

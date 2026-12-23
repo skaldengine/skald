@@ -10,11 +10,8 @@ pub mod audio;
 pub mod basin;
 pub mod face;
 pub mod fx;
-<<<<<<< HEAD
 pub mod land;
-=======
 pub mod net;
->>>>>>> wasser
 pub mod phys;
 pub mod save;
 pub mod script;

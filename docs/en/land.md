@@ -57,7 +57,7 @@ where = { height = [30, 420], slope = [0, 34] }
 
 | Key | Default | Meaning |
 |---|---|---|
-| `size` | 2048 | Edge of the land, up to 16384. It lies around the origin. Beyond it the first layers go on without erosion up to the horizon. |
+| `size` | 2048 | Edge of the land, up to 16384. It lies around the origin. Beyond it the same layers, rain and woods go on in coarse form up to the horizon. |
 | `seed` | 1 | Another number, another land |
 | `base` | 0 | Height before the first layer |
 | `grid` | automatic | Distance of the points on which erosion, rivers and lakes are computed: `size` / 2048, at least 1. Smaller is finer and slower. |
@@ -339,6 +339,8 @@ far = 90
 | `far` | 200 | Not drawn beyond |
 | `detail` | 1 | 2 = twice as fine from afar, 0.5 = coarser and cheaper. `[[grass]]` has it too |
 | `tint` | `[1, 1, 1]` | |
+
+Grass ends 75 m from the camera at the latest and gets thinner towards that. Do not plant single blades: a model that is a patch of about a metre with more than 200 loose blades keeps its shape from afar, because blades then join into wider ones instead of disappearing. `per_m2` between 1 and 2 is dense with such patches.
 
 Plants are not entities. Nobody finds them with `world:find`, and a million of them cost a few megabytes. Scripts ask with `world:plants(pos, radius)` and take one away with `world:cut_plant(id)`. A [saved game](saving.md) remembers it.
 

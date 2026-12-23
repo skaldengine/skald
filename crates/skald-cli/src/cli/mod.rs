@@ -206,13 +206,12 @@ pub fn run() -> Result<()> {
             println!("{}", client::pretty(&tools::scene::run(&root, game, o)?));
             Ok(())
         }
-<<<<<<< HEAD
         Cmd::Land(o) => {
             println!("{}", client::pretty(&tools::land::run(&root, game, o)?));
-=======
+            Ok(())
+        }
         Cmd::Material(o) => {
             println!("{}", client::pretty(&tools::material::run(&root, game, &o)?));
->>>>>>> wasser
             Ok(())
         }
         Cmd::Build(o) => tools::build(&root, game, o),

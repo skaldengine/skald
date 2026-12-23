@@ -44,11 +44,8 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | translate | `skald text export`, `skald text check` |
 | find what goes wrong when people play | `skald playtest --runs 10`, then open `cache/playtest/<game>/report.html` |
 | find what costs time | `skald perf` |
-<<<<<<< HEAD
 | make a landscape | `skald land sketch "river from the north, village on the plateau"`, `skald land describe`, `skald land map` |
-=======
 | get a surface without a download | `skald material list`, `skald --game mygame material new wall --like brick` |
->>>>>>> wasser
 | bring in a model | `skald --game mygame import chair.glb` |
 | open the editor, or click through it without hands | `skald edit`, `skald edit --script steps.json --shot out.png` |
 | build the finished game | `skald build`, then `skald pack check dist/<title>` |
@@ -75,11 +72,7 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 
 | Path | |
 |---|---|
-<<<<<<< HEAD
-| `games/<name>/` | `game.toml`, `materials.toml`, `scenes/`, `scripts/`, `characters/`, `anims/`, `cutscenes/`, `bots/`, `pictures.toml`, optional `lands/`, `biomes/`, `dialogue/`, `quests/`, `texts/`, `facts.toml`, `ui.toml`, `settings.toml`, `input.toml` |
-=======
-| `games/<name>/` | `game.toml`, `materials.toml`, `scenes/`, `scripts/`, `characters/`, `anims/`, `cutscenes/`, `bots/`, `pictures.toml`, optional `dialogue/`, `quests/`, `texts/`, `facts.toml`, `ui.toml`, `settings.toml`, `input.toml`, `playtest.toml` |
->>>>>>> wasser
+| `games/<name>/` | `game.toml`, `materials.toml`, `scenes/`, `scripts/`, `characters/`, `anims/`, `cutscenes/`, `bots/`, `pictures.toml`, optional `lands/`, `biomes/`, `dialogue/`, `quests/`, `texts/`, `facts.toml`, `ui.toml`, `settings.toml`, `input.toml`, `playtest.toml` |
 | `shaders/` | Slang shaders, reloaded while running |
 | `crates/skald-core/lua/` | Luau modules `skald/combat`, `camera`, `story`, `crowd`, `creature`, `beast`, `pack`, `menu`, `glyphs`, `traverse`, `ai` |
 | `crates/skald-nav/`, `crates/skald-core/src/ai/` | Navigation mesh and avoidance; walking, senses, doors |

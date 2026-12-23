@@ -18,12 +18,9 @@ skald-asset.workspace = true
 skald-render.workspace = true
 skald-sound.workspace = true
 skald-core.workspace = true
-<<<<<<< HEAD
 skald-land.workspace = true
-=======
 skald-matter = { workspace = true, optional = true }
 skald-net.workspace = true
->>>>>>> wasser
 skald-editor = { workspace = true, optional = true }
 skald-edit = { workspace = true, optional = true }
 raw-window-handle.workspace = true

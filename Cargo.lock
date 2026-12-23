@@ -3342,12 +3342,9 @@ dependencies = [
  "skald-editor",
  "skald-files",
  "skald-gpu",
-<<<<<<< HEAD
  "skald-land",
-=======
  "skald-matter",
  "skald-net",
->>>>>>> wasser
  "skald-render",
  "skald-sound",
  "toml",
@@ -3455,7 +3452,6 @@ dependencies = [
 ]
 
 [[package]]
-<<<<<<< HEAD
 name = "skald-land"
 version = "0.0.1"
 dependencies = [
@@ -3468,7 +3464,9 @@ dependencies = [
  "toml",
  "twox-hash",
  "zstd",
-=======
+]
+
+[[package]]
 name = "skald-matter"
 version = "0.0.1"
 dependencies = [
@@ -3476,7 +3474,6 @@ dependencies = [
  "glam 0.30.10",
  "rayon",
  "skald-asset",
->>>>>>> wasser
 ]
 
 [[package]]

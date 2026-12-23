@@ -3,11 +3,7 @@ use super::{Script, SharedNet, access::Shared, code, next::Next, roll::Rolled};
 use crate::{
     assets::Assets,
     input::{Input, Replay},
-<<<<<<< HEAD
-=======
     net::{Net, Rules},
-    scene::SceneDesc,
->>>>>>> wasser
     settings::Saved,
     world::{Goto, World},
 };
@@ -217,13 +213,8 @@ fn load(a: &Assets, r: &Replay) -> Result<Running> {
     w.desk.settings.saved = r.settings.clone();
     run(a, w, None)
 }
-<<<<<<< HEAD
-fn build(a: &Assets, scene: &str, seed: u64) -> Result<World> {
-    World::new(a, scene, a.scene(scene)?, seed)
-=======
 pub(super) fn build(a: &Assets, scene: &str, seed: u64) -> Result<World> {
-    World::new(a, scene, SceneDesc::load(a, scene)?, seed)
->>>>>>> wasser
+    World::new(a, scene, a.scene(scene)?, seed)
 }
 type Running = (Shared, Script, Option<SharedNet>);
 /// Das Skript der Szene beginnen. `net`: Verbindung aus der vorigen Szene
