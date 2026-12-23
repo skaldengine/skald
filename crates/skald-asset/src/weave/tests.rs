@@ -23,6 +23,12 @@ fn sheet(n: u32, size: f32) -> RawMesh {
     m
 }
 #[test]
+fn a_cloth_in_centimetres_is_refused_before_it_fills_the_memory() {
+    let raw = sheet(2, 150.0);
+    let fits = |spacing: f32| knots::knots(&raw, |_| true, spacing).is_some();
+    assert!(!fits(0.06) && fits(20.0));
+}
+#[test]
 fn a_double_sheet_becomes_one_even_layer() {
     let mut raw = sheet(8, 1.0);
     raw.soften(&FabricDesc::default());

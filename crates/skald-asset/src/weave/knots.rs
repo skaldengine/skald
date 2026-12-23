@@ -29,13 +29,20 @@ impl Grid {
     }
 }
 
-/// Dreiecke so weit teilen, dass keine Kante länger ist als `most`
-fn dense(raw: &RawMesh, of: impl Fn(u32) -> bool, most: f32) -> Vec<[(Vec3, u32); 3]> {
+/// Mehr Teile hat kein Stoff, dessen Punkte noch erlaubt sind, auch nicht in vielen Lagen
+const PARTS: usize = 6_000_000;
+
+/// Dreiecke so weit teilen, dass keine Kante länger ist als `most`. `None`: Es wären zu viele, etwa weil das Modell in
+/// Zentimetern statt Metern kam. Ohne diese Grenze füllten sie den ganzen Speicher
+fn dense(raw: &RawMesh, of: impl Fn(u32) -> bool, most: f32) -> Option<Vec<[(Vec3, u32); 3]>> {
     let corner = |i: u32| (Vec3::from(raw.vertices[i as usize].pos), i);
     let tris = raw.indices.chunks_exact(3).zip(&raw.tri_material).filter(|(_, m)| of(**m));
     let mut todo: Vec<[(Vec3, u32); 3]> = tris.map(|(t, _)| [corner(t[0]), corner(t[1]), corner(t[2])]).collect();
     let mut out = vec![];
     while let Some(t) = todo.pop() {
+        if out.len() + todo.len() > PARTS {
+            return None;
+        }
         let len = |k: usize| t[k].0.distance_squared(t[(k + 1) % 3].0);
         let k = (0..3).max_by(|a, b| len(*a).total_cmp(&len(*b))).unwrap();
         if len(k) <= most * most {
@@ -48,11 +55,12 @@ fn dense(raw: &RawMesh, of: impl Fn(u32) -> bool, most: f32) -> Vec<[(Vec3, u32)
         todo.push([a, m, c]);
         todo.push([m, b, c]);
     }
-    out
+    Some(out)
 }
 
-pub(super) fn knots(raw: &RawMesh, of: impl Fn(u32) -> bool, spacing: f32) -> (Vec<Knot>, Vec<[u32; 3]>) {
-    let tris = dense(raw, of, spacing * 0.34);
+/// Punkte und Dreiecke des Rechennetzes. `None`: Der Stoff ist viel zu groß für diesen Abstand
+pub(super) fn knots(raw: &RawMesh, of: impl Fn(u32) -> bool, spacing: f32) -> Option<(Vec<Knot>, Vec<[u32; 3]>)> {
+    let tris = dense(raw, of, spacing * 0.34)?;
     let key = |p: Vec3| (p * 1e4).round().to_array().map(|x| x as i32);
     // Ränder zuerst, sonst wird der Saum krumm
     let mut edges: HashMap<_, u32> = HashMap::new();
@@ -97,7 +105,7 @@ pub(super) fn knots(raw: &RawMesh, of: impl Fn(u32) -> bool, spacing: f32) -> (V
             out.push(k);
         }
     }
-    (knots, out)
+    Some((knots, out))
 }
 
 /// Lage eines Punktes auf einem Dreieck, auf seine Fläche geklemmt
