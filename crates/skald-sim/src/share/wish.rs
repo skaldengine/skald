@@ -20,8 +20,9 @@ pub enum Wish {
         at: [f32; 2],
         yaw: f32,
     },
+    /// Tabelle und Kennung in einer Zahl, wie bei [`Wish::Send`]
     Demolish {
-        id: u32,
+        id: u64,
     },
     Road {
         kind: String,
@@ -115,8 +116,9 @@ impl Sim {
                 t.build(s, k.with_context(|| format!("there is no [building.{kind}]"))?, on(at)?, yaw)?;
             }
             Wish::Demolish { id } => {
-                ensure!(s.tables[HOUSES].at(Id(*id)).is_some(), "this building is gone");
-                t.demolish(s, Id(*id))?;
+                let (table, id) = ((id >> 32) as usize, Id(*id as u32));
+                ensure!(table == HOUSES && s.tables[HOUSES].at(id).is_some(), "this building is gone");
+                t.demolish(s, id)?;
             }
             Wish::Road { kind, points } => {
                 let k = t.roads.names.iter().position(|n| n == kind);
