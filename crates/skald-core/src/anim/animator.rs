@@ -85,7 +85,7 @@ pub struct Animator {
     /// Etwas anderes zieht der Figur die fertige Haltung an, siehe `wear`
     pub worn: bool,
     /// Knochen im letzten Bild
-    past: Vec<(Quat, Vec3)>,
+    pub(super) past: Vec<(Quat, Vec3)>,
     /// Drehung aus dem Weg einer Aufnahme seit dem letzten Abholen, Bogenmaß
     pub turned: f32,
     pub warp: Option<Warp>,
@@ -265,23 +265,6 @@ impl Animator {
         if !self.worn {
             self.write_skin(i.scale);
         }
-    }
-    /// Haltung für `moving` merken, wenn in diesem Bild keine Animation gerechnet wurde
-    pub fn remember(&mut self) {
-        self.past.clone_from(&self.global);
-    }
-    /// Geschwindigkeit und Drehung eines Knochens seit dem letzten Bild
-    pub fn moving(&self, bone: usize, dt: f32) -> (Vec3, Vec3) {
-        let (Some((q0, p0)), (q1, p1)) = (self.past.get(bone).copied(), self.global[bone]) else {
-            return Default::default();
-        };
-        let v = (p1 - p0) / dt;
-        // Nach einem Ortswechsel sagt der Unterschied nichts
-        if v.length() > 40.0 {
-            return Default::default();
-        }
-        let q = q1 * q0.inverse();
-        (v, (if q.w < 0.0 { -q } else { q }).to_scaled_axis() / dt)
     }
     /// Übrige Knochen hängen an ihren Eltern
     pub(super) fn hang_rest(&mut self, f: &Frame) {
