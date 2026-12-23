@@ -36,7 +36,6 @@ struct Spot {
     p: Vec2,
     dice: u32,
     rank: u32,
-    chance: f32,
     scale: f32,
     /// Boden der Höhle, in der er liegt
     den: Option<f32>,
@@ -174,7 +173,6 @@ impl Flora {
                     p,
                     dice,
                     rank: hash(i, j, kind.seed ^ 0x77),
-                    chance,
                     scale,
                     den,
                 })
