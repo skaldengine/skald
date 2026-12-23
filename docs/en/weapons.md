@@ -218,7 +218,7 @@ The thickness is that of the collider. A box around a hollow crate counts as sol
 | Function | |
 |---|---|
 | `shooter.new(e, { team, weapons, hp, armour, abilities, … })` | Make a character a shooter |
-| `shooter.play(s, { view })` | It belongs to the player of this machine. `view` is `"first"` or `"third"` |
+| `shooter.play(s, { view, fov, pane, input })` | It belongs to the player of this machine. `view` is `"first"` or `"third"`. `pane` and `input` are picture and device on a [split screen](matches.md#a-split-screen) |
 | `shooter.of(e)`, `shooter.list` | |
 | `shooter.command()` | What the player of this machine wants, from keys and mouse |
 | `s:step(command, dt)` | One step of one shooter. `shooter.update(dt)` does it for all: the player, bots, and whoever has a `s.command` |
