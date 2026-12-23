@@ -26,7 +26,12 @@ pub(super) fn wait<T>(h: Job<T>) -> Result<T> {
 }
 
 /// Läuft schon, [`super::Engine::load`] holt es ab
-pub struct Ahead(Job<Found>, Receiver<Side>);
+pub struct Ahead {
+    files: Job<Found>,
+    side: Receiver<Side>,
+    /// Kaputte Shader des Spiels halten den Start nicht auf
+    pub(super) lenient: bool,
+}
 /// Welche Seite des Renderers die erste Szene braucht: die eigenen Shader, und ob sie flach ist
 pub(super) type Side = (Vec<ShaderFile>, bool);
 /// Die Dateien sind gelesen, Himmel und Welt entstehen noch
@@ -64,13 +69,17 @@ impl Ahead {
             a.load_infos(&base.models)?;
             Ok(Found { a, models, base, skies, world })
         };
-        Ok(Self(aside("files", find)?, side))
+        Ok(Self { files: aside("files", find)?, side, lenient: false })
+    }
+    /// Beim Entwickeln: Ein kaputter Shader des Spiels fehlt nur, bis seine Datei behoben ist
+    pub fn lenient(self, on: bool) -> Self {
+        Self { lenient: on, ..self }
     }
     /// `None`: Es fehlt etwas, [`Self::found`] sagt was
     pub(super) fn side(&self) -> Option<Side> {
-        self.1.recv().ok()
+        self.side.recv().ok()
     }
     pub(super) fn found(self) -> Result<Found> {
-        wait(self.0)
+        wait(self.files)
     }
 }

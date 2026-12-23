@@ -171,13 +171,17 @@ impl Seen<'_> {
         let c = &clips[i];
         Some(Some(Run { clip: i, at: second(c, since, rate, now), len: c.len(), once: c.once, rate }))
     }
-    /// Alles außer dem Bild selbst. `now`: gezeigter Augenblick in Sekunden
-    pub fn paint(&self, s: &mut Sprite, now: f64) {
-        if let Some(n) = self.held_number(F::Flip).map(|n| n as u8) {
-            (s.desc.flip, s.desc.flop) = (n & 1 != 0, n & 2 != 0);
-        }
+    /// Alles außer dem Bild selbst. `now`: gezeigter Augenblick in Sekunden. `own`: Seine Bewegung, seine Richtung und
+    /// seine Knochen bestimmt hier das Skript
+    pub fn paint(&self, s: &mut Sprite, now: f64, own: bool) {
         if let Some(a) = self.number(F::Alpha) {
             s.alpha = a as f32;
+        }
+        if own {
+            return;
+        }
+        if let Some(n) = self.held_number(F::Flip).map(|n| n as u8) {
+            (s.desc.flip, s.desc.flop) = (n & 1 != 0, n & 2 != 0);
         }
         let drawn = s.drawn.clone();
         let clips = &drawn.sheet.clips;

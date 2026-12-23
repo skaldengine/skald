@@ -44,7 +44,8 @@ pub(super) struct Ring {
 type Arc = (f32, f32);
 
 impl Ring {
-    pub fn new(d: RingDesc, floor: Option<Vec3>) -> Self {
+    pub fn new(mut d: RingDesc, floor: Option<Vec3>) -> Self {
+        d.life = d.life.max(1e-3);
         Self { floor: floor.map_or(d.pos.y - 1.0, |f| f.y), d, t: 0.0 }
     }
     pub fn step(&mut self, dt: f32) -> bool {

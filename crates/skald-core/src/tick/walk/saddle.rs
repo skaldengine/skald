@@ -38,6 +38,7 @@ impl World {
         let turn = c.yaw - yaw - chair.yaw;
         c.mount = Some(Mount { on, k, rate, side, from, turn, place: None, chair: Some(chair) });
         c.attack = None;
+        c.unhand(true);
         Ok(())
     }
     /// Aufsteigen. `seconds`: so lange dauert es, 0 = sitzt sofort.
@@ -61,6 +62,7 @@ impl World {
         let side = if from.x > 0.0 { 1.0 } else { -1.0 };
         c.mount = Some(Mount { on, k: 0.0, rate, side, from, turn: c.yaw - yaw, place: None, chair: None });
         c.attack = None;
+        c.unhand(true);
         Ok(())
     }
     /// Absteigen, auf der Seite `side` (−1 links, 1 rechts)

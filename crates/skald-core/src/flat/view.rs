@@ -5,7 +5,7 @@ use super::{
     paint::paint,
     tiles, water,
 };
-use crate::world::{Entity, World};
+use crate::world::{DRAWN, Entity, World};
 use glam::Vec2;
 use skald_render::*;
 use skald_scene::flat2d::{CanvasDesc, LookDesc, Sort};
@@ -117,7 +117,7 @@ impl World {
             tiles::paint(&mut e, m, self.time);
         }
         chain::paint(&mut e);
-        for t in self.entities.iter().filter(|t| t.visible && !self.hidden_here(t)) {
+        for t in self.entities.of(DRAWN).filter(|t| t.visible && !self.hidden_here(t)) {
             if let Some(s) = &t.sprite {
                 e.who = t.id;
                 paint(&mut e, t, s);

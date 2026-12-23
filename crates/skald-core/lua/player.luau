@@ -63,7 +63,11 @@ function M.new(e, o)
     p.keys = {}
     for k, n in with(M.keys, o.keys) do
         -- `dash` liegt ohne eigene Handlung auf dem Ausweichen
-        if pcall(input.down, input, n) then p.keys[k] = n elseif k == "dash" then p.keys[k] = "dodge" end
+        if pcall(input.down, input, n) then
+            p.keys[k] = n
+        elseif k == "dash" and pcall(input.down, input, "dodge") then
+            p.keys[k] = "dodge"
+        end
     end
     p:change(o.kind or "third", o.view)
     who.add(p)

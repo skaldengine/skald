@@ -1,0 +1,139 @@
+# Floors and walls on a grid of 4 m. `x y z yaw`, a wall stands on the edge between two tiles.
+# Turned by half a circle the yard is the same again, so neither team has the better side: x z becomes -x -z.
+[[place]]
+model = "floor"
+collider = { shape = "box", size = [2.0, 0.15, 2.0], offset = [0, -0.15, 0] }
+rows = """
+-14 0 -10
+-10 0 -10
+ -6 0 -10
+ -2 0 -10
+  2 0 -10
+  6 0 -10
+ 10 0 -10
+ 14 0 -10
+-14 0  -6
+-10 0  -6
+ -6 0  -6
+ -2 0  -6
+  2 0  -6
+  6 0  -6
+ 10 0  -6
+ 14 0  -6
+-14 0  -2
+-10 0  -2
+ -6 0  -2
+ -2 0  -2
+  2 0  -2
+  6 0  -2
+ 10 0  -2
+ 14 0  -2
+-14 0   2
+-10 0   2
+ -6 0   2
+ -2 0   2
+  2 0   2
+  6 0   2
+ 10 0   2
+ 14 0   2
+-14 0   6
+-10 0   6
+ -6 0   6
+ -2 0   6
+  2 0   6
+  6 0   6
+ 10 0   6
+ 14 0   6
+-14 0  10
+-10 0  10
+ -6 0  10
+ -2 0  10
+  2 0  10
+  6 0  10
+ 10 0  10
+ 14 0  10
+"""
+[[place]]                   # around it
+model = "wall"
+collider = { shape = "box", size = [2.0, 2.0, 0.15], offset = [0, 2.0, 0] }
+rows = """
+-14 0 -12
+-10 0 -12
+ -6 0 -12
+ -2 0 -12
+  2 0 -12
+  6 0 -12
+ 10 0 -12
+ 14 0 -12
+-14 0  12
+-10 0  12
+ -6 0  12
+ -2 0  12
+  2 0  12
+  6 0  12
+ 10 0  12
+ 14 0  12
+-16 0 -10 90
+-16 0  -6 90
+-16 0  -2 90
+-16 0   2 90
+-16 0   6 90
+-16 0  10 90
+ 16 0 -10 90
+ 16 0  -6 90
+ 16 0  -2 90
+ 16 0   2 90
+ 16 0   6 90
+ 16 0  10 90
+"""
+[[place]]                   # screens: nobody looks from one end to the other
+model = "wall"
+collider = { shape = "box", size = [2.0, 2.0, 0.15], offset = [0, 2.0, 0] }
+rows = """
+-11 0 -8 90
+-11 0  0 90
+-11 0  8 90
+ 11 0 -8 90
+ 11 0  0 90
+ 11 0  8 90
+ -5 0  7
+  5 0 -7
+"""
+[[place]]
+model = "gate"
+collider = { shape = "mesh" }
+rows = """
+ 5 0  7
+-5 0 -7
+"""
+[[place]]                   # low enough to shoot over
+model = "wall"
+scale = [1, 0.3, 1]
+collider = { shape = "box", size = [2.0, 0.6, 0.15], offset = [0, 0.6, 0] }
+rows = """
+-8 0 -1 90
+ 8 0  1 90
+"""
+
+# ---------------- The deck in the middle, 1.6 m high, with steps for each team
+[[entity]]
+name = "deck"
+model = "floor"
+pos = [0, 1.6, 0]
+collider = { shape = "box", size = [2.15, 0.8, 2.15], offset = [0, -0.8, 0] }
+[[place]]                   # its sides, the box above is what one runs into
+model = "wall"
+scale = [1, 0.39, 1]
+rows = """
+ 0 0 -2
+ 0 0  2
+-2 0  0 90
+ 2 0  0 90
+"""
+[[place]]
+model = "steps"
+collider = { shape = "mesh" }
+rows = """
+-4.4 0  1 -90
+ 4.4 0 -1  90
+"""

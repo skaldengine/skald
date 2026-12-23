@@ -2,6 +2,7 @@
 //! Das Spiel kennt nur Anzahl und Lebensdauer. Wo ein Teilchen gerade fliegt, weiß allein die Karte.
 use super::{
     Fx,
+    homes::Homes,
     looks::{Looks, Who},
 };
 use crate::{
@@ -10,9 +11,9 @@ use crate::{
 };
 use anyhow::{Result, ensure};
 use glam::{Quat, Vec3};
-use skald_render::{EffectBatch, EffectHome, EffectKind, EffectsView};
+use skald_render::{EffectBatch, EffectKind, EffectsView};
 use std::{
-    iter::once,
+    collections::BTreeMap,
     sync::{
         Arc,
         atomic::{AtomicU64, Ordering},
@@ -40,14 +41,6 @@ struct Due {
     always: bool,
     batch: EffectBatch,
 }
-/// Quelle, nach der sich Teilchen richten. Ihr Platz bleibt, bis das letzte vergangen ist
-struct Home {
-    id: u32,
-    until: f64,
-    at: EffectHome,
-}
-/// Mehr solche Quellen zugleich fliegen frei
-const HOMES: usize = 1024;
 /// Vorlagen eines Effekts, der aus anderen Teilchen entsteht
 struct Brood {
     effect: Arc<EffectDesc>,
@@ -64,14 +57,14 @@ pub(super) struct Stock {
     pub looks: Looks,
     broods: Vec<Brood>,
     due: Vec<Due>,
-    homes: Vec<Home>,
+    homes: Homes,
     nr: u64,
     /// Letzter Stoß, den der Renderer bekommen hat
     shown: AtomicU64,
-    /// So viele Plätze für Quellen wurden schon vergeben
-    settled: u64,
-    /// Zahl der lebenden Teilchen, geschätzt: Ende und Anzahl
-    alive: Vec<(f64, u32)>,
+    /// Zahl der lebenden Teilchen, geschätzt: Ende in Hundertsteln einer Sekunde und wie viele dann vergehen
+    alive: BTreeMap<u64, u64>,
+    /// Dass eine Zahl keine war, steht schon im Protokoll
+    warned: bool,
     /// Stöße bleiben bis zu ihrem Ende, statt nur bis die Karte sie kennt
     pub stays: bool,
 }
@@ -87,11 +80,11 @@ impl Default for Stock {
             looks: Looks::default(),
             broods: vec![],
             due: vec![],
-            homes: vec![],
+            homes: Homes::default(),
             nr: 0,
             shown: AtomicU64::new(0),
-            settled: 0,
-            alive: vec![],
+            alive: BTreeMap::new(),
+            warned: false,
             stays: false,
         }
     }
@@ -101,14 +94,16 @@ impl Stock {
         self.now += dt as f64;
         let (now, shown) = (self.now, self.shown.load(Ordering::Relaxed));
         self.due.retain(|d| d.until > now && (self.stays || d.nr > shown));
-        self.alive.retain(|a| a.0 > now);
+        while self.alive.first_key_value().is_some_and(|(end, _)| *end as f64 <= now * 100.0) {
+            self.alive.pop_first();
+        }
     }
     pub fn flying(&self) -> impl Iterator<Item = (&EffectBatch, &EffectKind, f32)> {
         let on = self.due.iter().filter(|d| self.stays && d.until > self.now);
         on.map(|d| (&d.batch, &self.kinds[d.batch.kind as usize].0, (self.now - d.born) as f32))
     }
     pub fn count(&self) -> usize {
-        self.alive.iter().map(|a| a.1 as usize).sum()
+        self.alive.values().sum::<u64>() as usize
     }
     /// Platz einer Art in der Tabelle. Sie bleibt dort, bis das letzte Teilchen vergangen ist
     fn kind(&mut self, k: EffectKind, until: f64) -> Result<u32> {
@@ -129,31 +124,25 @@ impl Stock {
         Ok(i as u32)
     }
     /// Platz für eine Quelle, 0 = keiner frei
-    pub fn home(&mut self, id: u32, (pos, rot, scale): (Vec3, Quat, f32), life: f32) -> u32 {
-        let (now, until) = (self.now, self.now + life as f64 + 0.1);
-        if let Some(i) = self.homes.iter().position(|h| h.id == id && h.until > now) {
-            self.homes[i].until = self.homes[i].until.max(until);
-            return i as u32 + 1;
-        }
-        self.settled += 1;
-        let new = Home { id, until, at: EffectHome { nr: self.settled, pos, rot, scale } };
-        match self.homes.iter().position(|h| h.until <= now) {
-            Some(i) => {
-                self.homes[i] = new;
-                i as u32 + 1
-            }
-            None if self.homes.len() < HOMES => {
-                self.homes.push(new);
-                self.homes.len() as u32
-            }
-            None => 0,
-        }
+    pub fn home(&mut self, id: u32, at: (Vec3, Quat, f32), life: f32) -> u32 {
+        self.homes.take(id, at, self.now, self.now + life as f64 + 0.1)
     }
     /// Die Quelle steht jetzt dort
     pub fn settle(&mut self, id: u32, pos: Vec3, rot: Quat) {
-        for h in self.homes.iter_mut().filter(|h| h.id == id) {
-            (h.at.pos, h.at.rot) = (pos, rot);
+        self.homes.settle(id, pos, rot);
+    }
+    /// Eine Zahl, die keine ist, etwa die Richtung eines Vektors ohne Länge, breitete sich über das ganze Bild aus
+    fn accepts(&mut self, e: &EmitterDesc, b: &EffectBatch) -> bool {
+        let rest = [b.spread, b.outward, e.gravity, e.drag, e.wind];
+        let all: [&[f32]; 9] = [&b.pos, &b.step, &b.area, &b.vel, &b.rot, &b.tint, &b.life, &b.size, &rest];
+        let good = all.iter().all(|v| v.iter().all(|x| x.is_finite()));
+        if !good && !std::mem::replace(&mut self.warned, true) {
+            log::warn!(
+                "Particles were left out: their place, speed, size or color is not a number. Normalizing a vector \
+                 of length 0 in a script does that"
+            );
         }
+        good
     }
     /// Vorlagen für die Kinder eines Teilchens, das spätestens zur Zeit `until` vergeht
     fn brood(&mut self, l: &Library, name: &str, until: f64) -> Result<Option<(u32, u32)>> {
@@ -187,10 +176,16 @@ impl Stock {
         for d in &mut self.due {
             d.batch.pos = (Vec3::from(d.batch.pos) + by).into();
         }
-        for h in &mut self.homes {
-            // Eine Quelle der neuen Welt kann dieselbe Nummer haben
-            (h.id, h.at.pos) = (u32::MAX, h.at.pos + by);
-        }
+        self.homes.orphan(by);
+    }
+    /// Dinge, auf denen seit dem letzten Bild etwas entstand: jedes einmal, aufsteigend
+    pub fn things(&self) -> Vec<u32> {
+        let shown = self.shown.load(Ordering::Relaxed);
+        let new = self.due.iter().filter(|d| d.nr > shown && d.batch.thing > 0);
+        let mut all: Vec<u32> = new.map(|d| d.batch.thing).collect();
+        all.sort_unstable();
+        all.dedup();
+        all
     }
     /// Ohne Druckwellen, die kommen von den Quellen
     pub fn view(&self, s: &Scenery) -> EffectsView {
@@ -224,11 +219,7 @@ impl Stock {
             looks: if self.until > self.now { self.looks.view() } else { vec![] },
             models: self.models.clone(),
             batches,
-            homes: if self.homes.is_empty() {
-                vec![]
-            } else {
-                once(EffectHome::default()).chain(self.homes.iter().map(|h| h.at)).collect()
-            },
+            homes: self.homes.view(),
             gusts: vec![],
         }
     }
@@ -248,20 +239,29 @@ impl Fx {
         if !e.model.is_empty() && !self.stock.stays {
             let mut b = EffectBatch { count: n, ..e.batch(0) };
             set(&mut b);
-            self.pieces.add(e, &b, &mut self.rng);
+            if self.stock.accepts(e, &b) {
+                self.pieces.add(e, &b, &mut self.rng);
+            }
             return Ok(());
         }
+        let mut batch = EffectBatch { count: n, seed: seed(&mut self.rng), ..e.batch(0) };
+        set(&mut batch);
         let s = &mut self.stock;
+        if !s.accepts(e, &batch) {
+            return Ok(());
+        }
+        // Auf der Karte ist sie eine halbe Zahl, darüber wäre sie unendlich
+        batch.tint = batch.tint.map(|v| v.clamp(0.0, 6e4));
         let until = s.now + e.life[1] as f64 + 0.1;
         s.until = s.until.max(until);
         let child = s.brood(l, &e.child, until)?;
         let look = s.looks.place(e, who, s.now, until)?;
         let kind = s.kind(EffectKind { own: look, ..e.kind(child) }, until)?;
-        let mut batch = EffectBatch { count: n, seed: seed(&mut self.rng), ..e.batch(kind) };
-        set(&mut batch);
+        batch.kind = kind;
         self.lamps.add(e, s.kinds[kind as usize].0, &batch, s.now - late, &mut self.rng);
         s.nr += 1;
-        s.alive.push((s.now + (e.life[0] + e.life[1]) as f64 * 0.5, n));
+        let end = s.now + (e.life[0] + e.life[1]) as f64 * 0.5;
+        *s.alive.entry((end * 100.0).round() as u64).or_default() += n as u64;
         s.due.push(Due { nr: s.nr, born: s.now - late, until, range, always: e.always, batch });
         Ok(())
     }

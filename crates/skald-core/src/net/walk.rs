@@ -4,6 +4,7 @@ mod plan;
 
 use super::{Deed, Net, mates::own_of};
 use crate::{
+    flat::Sprite,
     input::Bits,
     scene::Rng,
     world::{AudioCmd, MOST, Thrown, World},
@@ -30,6 +31,8 @@ pub struct Settled {
     /// Von hier gleitet das Bild zur neuen Lage
     pub from: Option<(Vec3, Quat)>,
     pub own: Vec<Value>,
+    /// Nur in 2D: Dieselbe Bewegung läuft danach weiter, wo sie war
+    pub sprite: Option<Box<Sprite>>,
 }
 /// Was ein Schritt an Klang und Funken auslöste, zählt beim zweiten Mal nicht
 pub struct Hush {
@@ -116,6 +119,10 @@ impl Net {
                         if let Some(c) = &mut e.char {
                             c.slip = if d.length() < 3.0 { d } else { Vec3::ZERO };
                         }
+                        e.body2.iter_mut().for_each(|b| b.glide(d.truncate()));
+                        if let (Some(s), Some(old)) = (&mut e.sprite, was.sprite) {
+                            s.resume(*old);
+                        }
                     }
                     if let (Some(v), Some(from)) = (w.car_mut(ent), was.from) {
                         v.glide(from);
@@ -160,11 +167,23 @@ impl Net {
         let loose = |id: u32| self.stage.live.get(&id).is_some_and(|l| l.mass > 0.0);
         w.drive_car(j.ent, j.dt, j.again, &loose);
     }
+    /// Ein Läufer in 2D geht je Eingabe wie ein Auto
+    fn drive_flat(&self, j: Job, w: &mut World) {
+        if self.leads() {
+            if !self.moves || self.is_local(j.player) {
+                return;
+            }
+            w.ahead2(j.ent, false);
+        }
+        w.drive2(j.ent, j.dt);
+    }
     /// Das Skript hat gesagt, wohin. Jetzt geht die Figur
     pub fn moved(&mut self, j: Job, w: &mut World) {
         self.moving = None;
         if w.car(j.ent).is_some() {
             self.drive_car(j, w);
+        } else if w.is_flat() {
+            self.drive_flat(j, w);
         } else {
             w.drive(j.ent, j.dt);
         }

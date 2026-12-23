@@ -22,6 +22,7 @@ local enemies = {} -- entity → { speed, blow }
 local wave, number = nil, 0
 local cool, heat, hit = 0, 0, 0
 local record = false
+local function again() world:load("start") end
 
 -- Enemies ---------------------------------------------------------------------
 local function enemy(pos)
@@ -137,7 +138,7 @@ game = phase.new({
     ready = {
         secs = 1.5,
         next = "wave",
-        start = function() board.banner("TITLE", 1.5, { small = "Hold out until morning" }) end,
+        start = function() board.banner("TITLE", 1.5, { small = `Hold out for {#B.waves.count} waves` }) end,
     },
     wave = {
         start = function()
@@ -174,7 +175,7 @@ game = phase.new({
             board.banner(if won then "Morning" else "Beaten", 2.5)
         end,
         tick = function(g)
-            if g.t > 1.2 and input:pressed("use") then world:load("start") end
+            if g.t > 1.2 and input:pressed("use") then again() end
         end,
         draw = function(g)
             if g.t < 1.5 then return end
@@ -183,7 +184,7 @@ game = phase.new({
                 { "Best", score.record("points") },
                 { "Wave", `{number} of {#B.waves.count}` },
             })
-            board.note("Press use to play again", 0.3)
+            board.press("use", "Play again")
         end,
     },
 }, "ready")
@@ -228,7 +229,7 @@ function start()
     audio:loop("wind", "wind", 0.3, 2)
 end
 function tick(dt)
-    if input:pressed("pause") then menu.pause({ note = CREDIT }) end
+    if input:pressed("pause") then menu.pause({ restart = again, note = CREDIT }) end
     -- In the order of the world, a table of entities has none: only so a recording plays the same again
     for _, e in world:all("enemy") do
         if enemies[e] then hunt(e, enemies[e], dt) end
@@ -238,6 +239,9 @@ end
 function draw()
     board.bar(health.of(hero).k, { at = "bottom left", text = "Health", low = 0.35 })
     board.count(score.get("points"), { at = "top right", icon = "star" })
+    if game.name ~= "over" then
+        board.keys({ { "move", "Walk" }, { "look", "Aim" }, { "attack", "Shoot" }, { "dodge", "Dash" } }, { secs = 14 })
+    end
     if game.name == "wave" then
         board.count(wave.left + wave.alive, { at = "top left", text = `left in wave {number}`, key = "left" })
     end

@@ -75,7 +75,7 @@ mod tests {
             path: dir.join(format!("{n}.slang")),
             label: format!("shaders/{n}.slang"),
         };
-        Shelf::load(&SHADERS.iter().map(|s| file(s.0)).collect::<Vec<_>>()).unwrap()
+        Shelf::load(&SHADERS.iter().map(|s| file(s.0)).collect::<Vec<_>>())
     }
     /// Eingerückte Zeilen im Kopf, die mit einer Tabelle beginnen
     fn tables(t: &str) -> Vec<String> {

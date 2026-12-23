@@ -8,7 +8,7 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use skald_asset::{Format, volume};
-use skald_render::{OwnKind, Renderer, Shelf, VolumeTex};
+use skald_render::{OwnKind, OwnShader, Renderer, Shelf, VolumeTex};
 use std::{borrow::Cow, collections::BTreeSet};
 
 /// Kopf einer Datei, als JSON
@@ -23,7 +23,7 @@ struct VolHead {
 impl VolHead {
     /// Größe eines der Volumen: je Punkt Hitze und Ruß
     fn bytes(&self) -> usize {
-        self.size.iter().product::<u32>() as usize * 2
+        self.size.iter().map(|n| *n as usize).product::<usize>() * 2
     }
 }
 /// Kopf und Volumen. Die Volumen dürfen mit zstd gepackt sein
@@ -32,6 +32,8 @@ fn read(b: &[u8]) -> Result<(VolHead, Cow<'_, [u8]>)> {
     let n = u32::from_le_bytes(b[4..8].try_into()?) as usize;
     let (head, rest) = b[8..].split_at_checked(n).context("the file is cut off")?;
     let h: VolHead = serde_json::from_slice(head)?;
+    ensure!(h.size.iter().all(|n| (1..=1024).contains(n)), "size needs three numbers from 1 to 1024");
+    ensure!((0..3).all(|i| h.max[i] > h.min[i]), "max has to be above min on every axis");
     let packed = rest.starts_with(&[0x28, 0xb5, 0x2f, 0xfd]);
     let all = if packed { Cow::from(zstd::decode_all(rest)?) } else { Cow::from(rest) };
     ensure!(h.frames > 0 && all.len() == h.bytes() * h.frames as usize, "the file is cut off");
@@ -95,28 +97,29 @@ impl Assets {
         if all.iter().all(|e| e.shader.is_empty()) {
             return Ok(BTreeSet::new());
         }
-        let shelf = Shelf::load(&self.shaders())?;
-        let sets = all.iter().filter_map(|e| Some(shelf.find(&e.shader)?.1.sets(&e.values)));
-        Ok(sets.flatten().cloned().collect())
+        let shelf = Shelf::load(&self.shaders());
+        Ok(all.iter().flat_map(|e| shelf.sets(&e.shader, &e.values)).cloned().collect())
     }
     /// Dazu die, die Schritte dieser Szene benutzen, ohne Namen die aller Szenen
     pub(super) fn shader_sets(&self, scene: Option<&str>) -> Result<BTreeSet<String>> {
         let mut out = self.effect_sets()?;
-        let shelf = Shelf::load(&self.shaders())?;
-        if !shelf.is_solid() {
+        let shelf = Shelf::load(&self.shaders());
+        let broken = shelf.sound().is_err();
+        if !shelf.is_solid() && !broken {
             return Ok(out);
         }
         let all = scene.map_or_else(|| self.list("scenes", "toml"), |s| vec![s.to_string()]);
-        let wet = shelf.shaders.iter().any(|s| s.does.water && s.values.iter().any(|v| v.kind == OwnKind::Image));
+        let image = |s: &OwnShader| s.values.iter().any(|v| v.kind == OwnKind::Image);
+        let wet = broken || shelf.shaders.iter().any(|s| s.does.water && image(s));
         for s in all {
             // Gewässer stehen auch in anderen Dateien der Szene
             let d = if wet { self.scene(&s)? } else { SceneDesc::head(self, &s)? };
             let land = d.land.as_ref().filter(|_| wet).map(|n| self.land(n)).transpose()?;
             let waters = d.water.iter().chain(land.iter().flat_map(|l| l.waters.every()));
-            out.extend(waters.filter_map(|w| Some(shelf.find(&w.shader)?.1.sets(&w.values))).flatten().cloned());
+            out.extend(waters.flat_map(|w| shelf.sets(&w.shader, &w.values)).cloned());
             let steps = d.compute.iter().map(|c| (&c.shader, &c.values));
             let steps = steps.chain(d.screen.iter().map(|c| (&c.shader, &c.values)));
-            out.extend(steps.filter_map(|(s, v)| Some(shelf.find(s)?.1.sets(v))).flatten().cloned());
+            out.extend(steps.flat_map(|(s, v)| shelf.sets(s, v)).cloned());
         }
         Ok(out)
     }

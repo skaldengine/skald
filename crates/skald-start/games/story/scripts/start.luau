@@ -7,6 +7,7 @@ local quests = require("skald/quests")
 local journal = require("skald/journal")
 local parts = require("skald/parts")
 local bag = require("skald/bag")
+local board = require("skald/board")
 local save = require("skald/save")
 local menu = require("skald/menu") -- pause, settings, title: skald docs settings
 local CREDIT = "Made with Skald" -- shown in the pause menu. We are glad if you keep it, but you may delete it
@@ -74,6 +75,7 @@ local function pause()
     local latest = save.latest()
     local items = { { "Resume", "back" }, { "Save", function() save.write("slot1") end } }
     if latest then table.insert(items, { "Load the last save", function() save.load(latest.slot) end }) end
+    table.insert(items, { "Start again", function() save.fresh("start") end })
     table.insert(items, { "Settings", "settings" })
     table.insert(items, { "Quit", "quit" })
     menu.pause({ items = items, note = CREDIT })
@@ -97,4 +99,11 @@ function tick(dt)
         end
     end
 end
-function draw() story.draw() end
+function draw()
+    story.draw()
+    if not me.active then return end
+    board.keys({
+        { "move", "Walk" }, { "look", "Look around" }, { "sprint", "Run" }, { "jump", "Jump" },
+        { "journal", "Journal" }, { "pause", "Menu, save" },
+    }, { secs = 16 })
+end

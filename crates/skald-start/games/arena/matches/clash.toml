@@ -1,0 +1,80 @@
+# Red against blue: the team that beats 25 opponents first. All keys: skald docs matches
+title = "Clash"
+mode = "deathmatch"
+size = 3                    # per team. Bots take the places nobody sits on
+score = 25
+time = 300                  # seconds
+warmup = 5
+freeze = 2
+respawn = 4
+pause = 7                   # after the end, then the next match of scripts/start.luau begins
+
+[player]
+character = "wanderer"      # characters/wanderer.toml
+stats = { hp = 100 }
+
+[loadouts]
+soldier = { title = "Soldier", weapons = ["repeater", "scatter", "longshot"] }
+
+[[teams]]
+name = "red"
+title = "Red"
+color = [1.0, 0.32, 0.22]
+paint = { cloak = "cloak_red", wood = "wood_red" }
+[[teams]]
+name = "blue"
+title = "Blue"
+color = [0.30, 0.58, 1.0]
+paint = { cloak = "cloak_blue", wood = "wood_blue" }
+
+# Where they come from, behind the screens at both ends. yaw -90 looks to the east
+[[spawn]]
+team = "red"
+pos = [-14.2, 0, -9]
+yaw = -90
+radius = 0.5
+[[spawn]]
+team = "red"
+pos = [-14.2, 0, -7]
+yaw = -90
+radius = 0.5
+[[spawn]]
+team = "red"
+pos = [-14.2, 0, 0]
+yaw = -90
+radius = 0.5
+[[spawn]]
+team = "red"
+pos = [-14.2, 0, 7]
+yaw = -90
+radius = 0.5
+[[spawn]]
+team = "red"
+pos = [-14.2, 0, 9]
+yaw = -90
+radius = 0.5
+[[spawn]]
+team = "blue"
+pos = [14.2, 0, 9]
+yaw = 90
+radius = 0.5
+[[spawn]]
+team = "blue"
+pos = [14.2, 0, 7]
+yaw = 90
+radius = 0.5
+[[spawn]]
+team = "blue"
+pos = [14.2, 0, 0]
+yaw = 90
+radius = 0.5
+[[spawn]]
+team = "blue"
+pos = [14.2, 0, -7]
+yaw = 90
+radius = 0.5
+[[spawn]]
+team = "blue"
+pos = [14.2, 0, -9]
+yaw = 90
+radius = 0.5
