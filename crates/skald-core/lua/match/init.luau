@@ -167,7 +167,7 @@ function G:join(o)
         p.s = shooter.new(o.e, kit(self, p))
     else
         p.s = (self.o.make or function(q) return body(self, q) end)(p)
-        p.s.held = self.s.phase == "freeze"
+        p.s.held = self.s.phase == "freeze" or self.s.phase == "lobby"
     end
     p.e = p.s.e
     p.s.p, p.worn = p, p.loadout

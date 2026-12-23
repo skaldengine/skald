@@ -14,7 +14,7 @@ use std::{
 pub(super) type Read = Rc<RefCell<Vec<PathBuf>>>;
 
 /// Mitgelieferte Bausteine, erreichbar mit `require("skald/…")`
-pub const STD: [(&str, &str); 133] = [
+pub const STD: [(&str, &str); 136] = [
     ("skald/creature", include_str!("../../lua/creature.luau")),
     ("skald/crowd", include_str!("../../lua/crowd.luau")),
     ("skald/combat", include_str!("../../lua/combat.luau")),
@@ -113,6 +113,8 @@ pub const STD: [(&str, &str); 133] = [
     ("skald/match/drive", include_str!("../../lua/match/drive.luau")),
     ("skald/match/veil", include_str!("../../lua/match/veil.luau")),
     ("skald/match/crew", include_str!("../../lua/match/crew.luau")),
+    ("skald/match/lobby", include_str!("../../lua/match/lobby.luau")),
+    ("skald/match/honours", include_str!("../../lua/match/honours.luau")),
     ("skald/match/server", include_str!("../../lua/match/server.luau")),
     ("skald/match/client", include_str!("../../lua/match/client.luau")),
     ("skald/match/online", include_str!("../../lua/match/online.luau")),
@@ -138,6 +140,7 @@ pub const STD: [(&str, &str); 133] = [
     ("skald/match/board/talk", include_str!("../../lua/match/board/talk.luau")),
     ("skald/match/board/ride", include_str!("../../lua/match/board/ride.luau")),
     ("skald/match/board/bounds", include_str!("../../lua/match/board/bounds.luau")),
+    ("skald/match/board/hall", include_str!("../../lua/match/board/hall.luau")),
     ("skald/match/bounds", include_str!("../../lua/match/bounds.luau")),
     ("skald/match/places", include_str!("../../lua/match/places.luau")),
     ("skald/match/news", include_str!("../../lua/match/news.luau")),

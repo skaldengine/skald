@@ -12,7 +12,7 @@ local B = {
         sounds = { hit = "", head = "", armour = "", broke = "", down = "" },
     },
     parts = { "marks", "pings", "sight", "life", "weapon", "tricks", "ride", "score", "kills", "wounds", "bounds",
-        "words", "table" },
+        "words", "honours", "lobby", "table" },
     -- Was nur zu dem gehört, durch dessen Augen man sieht
     own = { "life", "weapon", "tricks", "ride", "sight", "wounds", "bounds" },
     feed = {},
@@ -246,12 +246,14 @@ require("skald/match/board/places")(B, tools)
 require("skald/match/board/talk")(B, tools)
 require("skald/match/board/ride")(B, tools)
 require("skald/match/board/bounds")(B)
+require("skald/match/board/hall")(B, tools)
 
 local function one(g, p)
     if not p.e.alive then return end
     if p.s.seat then p.s.seat.draw(B.w, B.h) end
     local away = p.eyes and p.eyes.busy
     for _, n in B.parts do
+        if g.s.phase == "lobby" and n ~= "lobby" and n ~= "table" then continue end
         if B.hides(p, n) then continue end
         if away and table.find(B.own, n) then continue end
         if not p.alive and (n == "ride" or n == "life" or n == "weapon" or n == "tricks") then continue end

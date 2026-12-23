@@ -52,6 +52,7 @@ function draw() game:draw() end
 | `rounds` | 1 | Rounds won that win the match |
 | `swap` | 0 | The teams change sides after so many rounds |
 | `warmup`, `freeze`, `pause` | 10, 3, 6 | Seconds before the match, before each round (nobody can move), after each round |
+| `ending` | as `pause` | Seconds after the last round, while the [honours](#on-the-screen) are on the screen |
 | `respawn` | 4 | Seconds until a fallen one is back, −1 = not in this round |
 | `shield` | 2 | Seconds nobody can hurt someone who has just come |
 | `loadouts` | `{}` | Sets to choose from: `loadouts.scout = { weapons = ["smg", "knife"], abilities = ["dash"] }` |
@@ -174,6 +175,8 @@ function draw() game:draw() end
 | `view`, `fov`, `replay` | As in `shooter.play`. `replay = false` keeps no recording |
 | `make` | As in `match.new`. The figure needs the tag `match_player` |
 | `ranks` | `true`, or the options of [`ranks.start`](#a-ranking): matches count for a rating |
+| `lobby` | `true`, or the options of the [waiting room](#a-waiting-room) before and between the matches |
+| `balance` | `true`: [teams even out](#who-plays-where). `"rating"`: before each match also by rating. `false`: never |
 | `device` | What the first person plays with while the [screen is split](#a-split-screen), `"keys"` |
 
 `online.new({ "depot", "depot_flag" })` plays several matches in turn, with the same people. `online.next()` goes on at once, alone and on the server. Whoever joins plays what the server plays, whatever their own script says; the match file has to be in their game too.
@@ -189,6 +192,34 @@ What happens where:
 - States that others put on you (`stun`, `root`, …) come from the server. Your own hold immediately.
 
 [Vehicles](weapons.md#vehicles) need the tag `match_ride` in the scene. The server drives them, so the steering answers after one trip there and back, and each machine makes the vehicle with `ride.new` itself.
+
+### A waiting room
+
+```lua
+online.new({ "depot", "depot_flag" }, {
+    lobby = { least = 2, maps = { { scene = "village", match = "village" } } },
+})
+```
+
+Before the first match and after each one everybody stands at their place, sees who is there, votes for what comes next and says when they are ready. `menu_ok` (or an action `ready` of the game) is ready, `menu_left` and `menu_right` vote.
+
+| `lobby` | Default | |
+|---|---|---|
+| `least` | 1 | So many people have to be there. Bots do not count and are always ready |
+| `secs` | 20 | The match begins after so many seconds once more than half are ready |
+| `all` | 3 | … and after so many once everybody is |
+| `wait` | 90 | Nobody waits longer than this for the others. 0 = they do |
+| `maps` | `{}` | Matches in other scenes: `{ scene, match, title }`. The matches given to `online.new` are always on the list |
+
+Most votes win, a tie is decided by chance, without a vote the next match in the row comes. If a map in another scene wins, the server loads it and everybody follows. The script there calls `online.new` with its own row and its own `maps`, and the match that was chosen begins at once. Put the list into a module that both scripts use.
+
+`game.s.lobby` holds `ready`, `votes`, `maps`, `least` and `runs` on every machine. `game:ready(true)` and `game:vote(2)` do the same as the keys, for a menu of your own. `skald/match/board` draws it as the part `lobby`.
+
+### Who plays where
+
+People come to the team with the fewest people. When some leave and one team has two more than another, the fallen one who joined last changes sides after a few seconds, or, at the latest, somebody does before the next round. Nobody changes who carries something, and no team with a `character` of its own takes anybody from another. The event is `match:team` `{ p, was, team }`, and `game:switch(p, "teal")` does it by hand where `net.server` is true.
+
+Whoever is cut off keeps their place for [`grace`](networking.md) seconds, the table says so. Whoever leaves and joins the running match again under the same name gets team, equipment, kills and points back, then `match:back` `{ p }` comes.
 
 ### What a player knows
 
@@ -235,6 +266,8 @@ A hit shows a short cross at the crosshair, longer the more damage it did: bluis
 local sounds = require("skald/match/board").look.sounds
 sounds.hit, sounds.down = "ui_hit", "ui_kill"        -- also head, armour, broke
 ```
+
+After the last round the best three and up to five honours stand below the table: most takedowns, most damage, longest streak, longest shot and so on, at most two for one player. `game.s.honours` = `{ top = { key, … }, list = { { what, key, n }, … } }` has them on every machine. `require("skald/match/honours").list` takes your own, `{ "planted", 1, function(p) return p.planted or 0 end }` with the name, the least it takes and the value, and `board.honour(what, n)` returns the words for it. Give them time with `ending = 14` in the match file.
 
 ## Spectators
 

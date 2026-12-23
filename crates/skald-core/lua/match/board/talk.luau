@@ -141,10 +141,12 @@ return function(B, tools)
         for _, side in sides do
             most = math.max(most, if side == "" then #g.players else g:size(side))
         end
-        -- Was nicht ins Bild passt, wird kleiner
-        local k = math.min(1, (B.w - 30) / all, (B.h - 150) / (most * row + 70))
+        -- Was nicht ins Bild passt, wird kleiner. Am Ende steht darunter die Ehrentafel
+        local room = B.hall_room(g)
+        local k = math.min(1, (B.w - 30) / all, (B.h - 150 - room) / (most * row + 70))
         local x0, y0 = -all / 2, 0
-        ui:push({ x = B.w / 2, y = math.max(120, math.min(B.h / 3, B.h - 30 - (most * row + 70) * k)), scale = k })
+        local top = math.max(120, math.min(B.h / 3, B.h - 30 - room - (most * row + 70) * k))
+        ui:push({ x = B.w / 2, y = top, scale = k })
         for i, side in sides do
             local x = x0 + (i - 1) * (w + 24)
             local list = {}

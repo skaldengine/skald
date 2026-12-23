@@ -53,7 +53,7 @@ local function rate(g, p, x, fresh)
 end
 function S.pick(g, p)
     local home = S.home(g, p.team)
-    local fresh = g.s.phase == "freeze" or g.s.phase == "wait"
+    local fresh = table.find({ "freeze", "wait", "lobby" }, g.s.phase) ~= nil
     local best, score
     local rated = {}
     for _, x in g.cfg.spawn do
