@@ -42,7 +42,7 @@ impl Loader {
         unsafe {
             let pool = d.create_command_pool(
                 &vk::CommandPoolCreateInfo::default()
-                    .queue_family_index(gpu.side.as_ref().map_or(gpu.family, |s| s.family))
+                    .queue_family_index(gpu.load_side().map_or(gpu.family, |s| s.family))
                     .flags(vk::CommandPoolCreateFlags::TRANSIENT),
                 None,
             )?;
@@ -89,7 +89,7 @@ impl Loader {
                 })
                 .collect();
             let src = self.staging.as_ref().unwrap().raw;
-            let can = if self.gpu.side.is_some() { SIDE } else { ANY };
+            let can = if self.gpu.load_side().is_some() { SIDE } else { ANY };
             let (first, last) = (rest.len() == all.len(), later.is_empty());
             self.run(|d, c| unsafe {
                 if first {
@@ -125,7 +125,7 @@ impl Loader {
             let sent = {
                 let _q = self.gpu.queue_lock.lock();
                 let info = vk::SubmitInfo2::default().command_buffer_infos(&ci);
-                match &self.gpu.side {
+                match self.gpu.load_side() {
                     Some(o) => {
                         let n = o.send();
                         let tell = [vk::SemaphoreSubmitInfo::default()
@@ -143,7 +143,7 @@ impl Loader {
             };
             d.wait_for_fences(&[self.fence], true, u64::MAX)?;
             d.reset_fences(&[self.fence])?;
-            self.gpu.side.iter().for_each(|o| o.arrived(sent));
+            self.gpu.load_side().iter().for_each(|o| o.arrived(sent));
         }
         crate::mark("copying to the graphics card", self.what.as_str(), begin, 0);
         // Zeichnet gerade niemand, geht es bald weiter

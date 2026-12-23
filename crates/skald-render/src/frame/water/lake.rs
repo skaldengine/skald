@@ -21,6 +21,8 @@ pub struct Lake {
     /// Um so viel liegt das Raster des Fensters neben dem Nullpunkt
     slip: Vec2,
     fresh: bool,
+    /// Bilder seit dem letzten Schnitt. Daraus würfelt die Gischt, damit dieselbe Szene immer gleich spritzt
+    age: u32,
     pub river: Current,
 }
 /// Strömung um Hindernisse, im selben Fenster wie die Wellenringe
@@ -48,6 +50,8 @@ pub struct Window {
     pub shift: [f32; 2],
     /// Inhalt verwerfen
     pub fresh: bool,
+    /// Bilder seit dem letzten Schnitt
+    pub age: u32,
 }
 pub const CELL: f32 = RING_SIZE / RINGS as f32;
 
@@ -59,7 +63,7 @@ impl std::ops::Deref for Lake {
 }
 impl Lake {
     pub fn new(bed: Bed, Fields { h0, work, maps, rings, river }: Fields) -> Self {
-        Self { bed, h0, work, maps, rings, river, ring_corner: Vec2::ZERO, slip: Vec2::ZERO, fresh: true }
+        Self { bed, h0, work, maps, rings, river, ring_corner: Vec2::ZERO, slip: Vec2::ZERO, fresh: true, age: 0 }
     }
     /// Anderes Wasser, dieselben Felder: Ringe und Strömung laufen weiter
     pub fn refill(&mut self, g: &Gpu, bed: Bed) {
@@ -81,7 +85,8 @@ impl Lake {
         let shift = if new { [1e4; 2] } else { ((corner - self.ring_corner) / CELL).round().to_array() };
         let fresh = new || shift[0].abs().max(shift[1].abs()) > RINGS as f32 * 0.5;
         (self.ring_corner, self.fresh) = (corner, false);
-        Window { corner, shift, fresh }
+        self.age = if fresh { 0 } else { self.age.wrapping_add(1) };
+        Window { corner, shift, fresh, age: self.age }
     }
 }
 

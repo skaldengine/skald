@@ -32,6 +32,13 @@ pub enum Event {
     Language {
         now: String,
     },
+    /// Etwas Loses schlägt aufs Wasser, `speed` in m/s
+    Splash {
+        entity: u32,
+        pos: Vec3,
+        speed: f32,
+        size: f32,
+    },
     /// Eine Einstellung ist jetzt anders. Abschnitt oder leer: mehrere
     Setting {
         key: String,

@@ -6,7 +6,7 @@ mod walk;
 
 use crate::{
     input::Input,
-    world::{Event, World},
+    world::{Entity, Event, World},
 };
 use glam::Vec3;
 
@@ -53,13 +53,32 @@ impl World {
         self.attacks(&chars);
         self.move_fx(wind);
     }
+    /// Figuren einer stehenden Welt: Wer neu ist oder versetzt wurde, nimmt seine Haltung ein. Dabei rührt sich niemand
+    pub(crate) fn hold_still(&mut self) {
+        let stale = |e: &Entity| e.char.as_ref().is_some_and(|c| c.anim.is_fresh() || e.prev != e.xform());
+        if !self.entities.iter().any(stale) {
+            return;
+        }
+        let chars: Vec<usize> = (0..self.entities.len()).filter(|i| self.entities[*i].char.is_some()).collect();
+        let was: Vec<_> = chars.iter().map(|i| (self.entities[*i].pos, self.entities[*i].rot)).collect();
+        for e in self.entities.iter_mut().filter(|e| stale(e)) {
+            e.char.iter_mut().for_each(|c| c.anim.reset());
+        }
+        let (dt, wind) = (std::mem::replace(&mut self.dt, 1.0 / 60.0), self.wind());
+        self.move_chars(&chars, wind);
+        self.ropes(&chars, wind);
+        self.follow();
+        self.dt = dt;
+        for (i, (pos, rot)) in chars.into_iter().zip(was) {
+            let e = &mut self.entities[i];
+            (e.pos, e.rot) = (pos, rot);
+            e.char.iter_mut().for_each(|c| c.vel = Vec3::ZERO);
+        }
+    }
     /// Feste Körper ziehen mit ihrem Ding um, lose Teile bewegen sich.
     fn move_bodies(&mut self) {
         self.place_colliders();
-        let water = self.water.clone();
-        if !water.list.is_empty() {
-            self.phys.float(self.dt, &|x, z| water.at(x, z), self.lead + self.time, &mut self.drops);
-        }
+        self.tend_water_level();
         self.tiles();
         let ents = &mut self.entities;
         self.phys.step(self.dt.max(1e-4), |id, p, q| {
@@ -84,9 +103,14 @@ impl World {
             let b = self.blade(who);
             self.fx.sweep(id, b);
         }
-        let (h, water) = (self.height.as_deref(), &self.water);
+        let (h, water, pools) = (self.height.as_deref(), &self.water, &self.pools);
         self.fx.step(self.dt, wind, &|x, z| h.map_or(0.0, |h| h.at(x, z)), &|x, z| {
-            water.at(x, z).map_or(f32::MIN, |w| w.y)
+            // Ohne bewegtes Wasser genügt die Karte
+            if pools.any() {
+                pools.at(water, Vec3::new(x, 0.0, z)).map_or(f32::MIN, |w| w.1.y)
+            } else {
+                water.at(x, z).map_or(f32::MIN, |w| w.y)
+            }
         });
     }
 }

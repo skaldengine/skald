@@ -3,7 +3,7 @@ use super::{Engine, detail::Gaze};
 use anyhow::Result;
 use skald_core::assets::Needs;
 use skald_gpu::Swapchain;
-use skald_render::View;
+use skald_render::{Overlay, View};
 use std::time::{Duration, Instant};
 
 impl Engine {
@@ -74,6 +74,12 @@ impl Engine {
         }
         Ok(())
     }
+    /// Steht die Zeit, holt sonst niemand den Nachschub. Rückgabe: Es ist alles da
+    #[cfg(feature = "dev")]
+    pub fn arrive(&mut self, limit: Duration) -> Result<bool> {
+        self.wait(limit)?;
+        Ok(self.waiting.is_none())
+    }
     /// Nachschub für die neue Szene holen, höchstens so lange. Ist alles da, beginnt sie mit einem Schnitt.
     pub(super) fn wait(&mut self, limit: Duration) -> Result<()> {
         let Some(begin) = self.waiting else { return Ok(()) };
@@ -97,7 +103,12 @@ impl Engine {
         log::info!("{what}, graphics memory {} of {} MB", used >> 20, total >> 20);
     }
     /// Schwarzbild mit einem schmalen Balken, die alte Szene gibt es nicht mehr
-    pub(super) fn draw_waiting(&mut self, begin: Instant, swap: Option<&Swapchain>) -> Result<bool> {
+    pub(super) fn draw_waiting(
+        &mut self,
+        begin: Instant,
+        swap: Option<&Swapchain>,
+        top: Option<&mut dyn Overlay>,
+    ) -> Result<bool> {
         let mut w = self.game.world.borrow_mut();
         let (k, x) = (self.stock.share(&self.r), w.ui.width / 2.0 - 160.0);
         let show = (begin.elapsed().as_secs_f32() - 0.6).clamp(0.0, 1.0);
@@ -111,6 +122,6 @@ impl Engine {
             ui: std::mem::replace(&mut w.ui.items, old),
             ..Default::default()
         };
-        self.r.render(&v, self.size, swap)
+        self.r.render_with(&v, self.size, swap, top)
     }
 }

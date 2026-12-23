@@ -1,6 +1,6 @@
 //! Sprache dieser Welt: Texte und Schriften umstellen, Tasten in Texten beschriften.
 use super::{Event, World};
-use crate::{input::Device, settings::Saved, texts::pseudo};
+use crate::{assets::Speech, input::Device, settings::Saved, texts::pseudo};
 use anyhow::Result;
 
 /// Einstellungen, nach denen Texte und Tasten zuletzt gerichtet wurden
@@ -27,9 +27,7 @@ impl World {
     pub fn speak(&mut self, code: Option<&str>) -> Result<()> {
         let code = code.map_or_else(|| self.wanted(), String::from);
         if self.texts.language() != code {
-            let mut voiced: Vec<_> = self.story.talks.keys().cloned().collect();
-            voiced.push("cutscene".into());
-            self.texts.select(&code, &voiced)?;
+            self.select(&code)?;
         }
         if self.ui.kit.language() != code {
             self.ui.kit.set_language(&code);
@@ -62,6 +60,16 @@ impl World {
         let label = |k: &String| d.machine.key_name(device, k, d.playstation(), lang);
         let all = s.actions.list.iter().filter_map(|a| Some((a.name.clone(), label(s.bound(a, device).first()?))));
         self.ui.kit.name_keys(all.collect());
+    }
+    fn select(&self, code: &str) -> Result<()> {
+        let mut voiced: Vec<_> = self.story.talks.keys().cloned().collect();
+        voiced.push("cutscene".into());
+        self.texts.select(code, &voiced)
+    }
+    /// Aufnahmen kamen dazu oder klingen jetzt anders
+    pub fn revoice(&mut self, speech: Speech) -> Result<()> {
+        self.speech = speech;
+        self.select(&self.texts.language())
     }
     /// Buchstaben dieser Sprache nebenher zeichnen, damit später keiner beim ersten Auftritt bremst
     fn warm(&self) {

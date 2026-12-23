@@ -22,6 +22,8 @@ mod commands;
 #[cfg(feature = "dev")]
 mod dev;
 #[cfg(feature = "dev")]
+mod editor;
+#[cfg(feature = "dev")]
 mod film;
 #[cfg(feature = "dev")]
 mod import;
@@ -35,6 +37,8 @@ mod new;
 mod skin;
 #[cfg(feature = "dev")]
 mod tools;
+#[cfg(feature = "dev")]
+mod upscale;
 
 #[cfg(any(not(feature = "dev"), test))]
 mod launch;

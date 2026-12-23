@@ -1,5 +1,6 @@
 //! Die zweite Warteschlange: Sie rechnet neben dem Zeichnen und lädt, ohne dass ein Bild darauf wartet.
-use super::timeline;
+use super::{Extra, timeline};
+use crate::Gpu;
 use anyhow::Result;
 use ash::vk;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
@@ -17,6 +18,10 @@ pub(crate) struct Side {
     /// Für den Nachschub. Hat die Karte nur eine Warteschlange dieser Art, ist es dieselbe wie `queue`
     pub load: vk::Queue,
     pub loaded: vk::Semaphore,
+    /// Zeigt Bilder an, während die erste noch zeichnet, siehe `swapchain/pacer.rs`
+    pub show: vk::Queue,
+    /// `show` ist zugleich eine der anderen: Wer sie benutzt, braucht `Gpu::queue_lock`
+    pub shared: bool,
     /// Ladungen: abgeschickt und angekommen
     sent: AtomicU64,
     here: AtomicU64,
@@ -31,7 +36,9 @@ impl Side {
             fore: timeline(dev)?,
             back: timeline(dev)?,
             count: AtomicU64::new(0),
-            load: queue(queues - 1),
+            load: queue((queues - 1).min(1)),
+            show: queue(queues - 1),
+            shared: queues < 3,
             loaded: timeline(dev)?,
             sent: AtomicU64::new(0),
             here: AtomicU64::new(0),
@@ -48,5 +55,11 @@ impl Side {
     /// das Geladene auch für die andere Warteschlange sichtbar.
     pub fn here(&self) -> u64 {
         self.here.load(Relaxed)
+    }
+}
+impl Gpu {
+    /// Darüber kommt der Nachschub, wenn er neben dem Zeichnen laufen darf
+    pub(crate) fn load_side(&self) -> Option<&Side> {
+        self.side.as_ref().filter(|_| self.extras.has(Extra::AsyncLoading))
     }
 }

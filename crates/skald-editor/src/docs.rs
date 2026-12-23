@@ -1,0 +1,162 @@
+//! Geöffnete Dateien der Szene: Liste der Dinge, Speichern, Sicherung, und welches Ding der Welt zu welchem Text gehört.
+use anyhow::Result;
+use skald_core::{scene::ThingKind, world::World};
+use skald_edit::{Info, Item, Kind, Project, RowId, ThingId};
+use std::{collections::HashMap, path::PathBuf, sync::Arc, time::Instant};
+
+pub struct Docs {
+    pub p: Project,
+    pub scene: String,
+    list: (u64, Arc<Vec<Info>>),
+    /// Sicherung des Ungespeicherten
+    side: PathBuf,
+    kept: (u64, Instant),
+    pub map: WorldMap,
+}
+/// Dinge der Welt und ihr Text
+#[derive(Default)]
+pub struct WorldMap {
+    pub of: HashMap<Item, Vec<u32>>,
+    pub item: HashMap<u32, Item>,
+    /// Bei Teilen eines Prefabs: das Teil in dessen Datei
+    pub part: HashMap<u32, Item>,
+}
+
+impl Docs {
+    pub fn new(root: &std::path::Path, game: &str) -> Self {
+        Self {
+            p: Project::new(root.join("games").join(game)),
+            scene: String::new(),
+            list: (u64::MAX, Default::default()),
+            side: root.join("cache/editor").join(game).join("unsaved.json"),
+            kept: (0, Instant::now()),
+            map: WorldMap::default(),
+        }
+    }
+    /// Für Skripte und Tests: Ihre Sicherung darf die des Benutzers nicht überschreiben
+    pub fn apart(&mut self) {
+        self.side.set_file_name("unsaved_script.json");
+    }
+    pub fn open(&mut self, scene: &str) -> Result<()> {
+        self.p.open_scene(scene)?;
+        self.scene = scene.into();
+        self.list.0 = u64::MAX;
+        Ok(())
+    }
+    /// Alle Dinge der Szene, einmal je Änderung gelesen
+    pub fn list(&mut self) -> Arc<Vec<Info>> {
+        let r = self.p.revision();
+        if self.list.0 != r {
+            let files = self.p.scene_files(&self.scene);
+            self.list = (r, Arc::new(files.iter().flat_map(|f| self.p.list(f)).collect()));
+        }
+        self.list.1.clone()
+    }
+    /// Hauptdatei der Szene: Dort stehen `[env]` und die Kamera
+    pub fn main(&self) -> String {
+        format!("scenes/{}.toml", self.scene)
+    }
+    /// Datei, in die Neues kommt: die des zuletzt gewählten Dings, sonst die Hauptdatei
+    pub fn target(&self, near: Option<Item>) -> (String, Option<ThingId>) {
+        let own = |f: &String| self.p.scene_files(&self.scene).contains(f);
+        let at = near.and_then(|i| self.p.info(i.thing)).filter(|i| own(&i.file) && matches!(i.kind, Kind::Thing(_)));
+        at.map_or_else(|| (self.main(), None), |i| (i.file, Some(i.id)))
+    }
+    /// Das Ding im Text zu einem Ding der Welt. Bei Bewuchs das `[[scatter]]`, aus dem es kommt
+    pub fn item_of(&self, id: u32, w: &World) -> Option<Item> {
+        if let Some(i) = self.map.item.get(&id) {
+            return Some(*i);
+        }
+        let nr = w.grown.iter().position(|(a, b)| (*a..*b).contains(&id))?;
+        let files = self.p.scene_files(&self.scene);
+        let all = files.iter().flat_map(|f| self.p.list(f)).filter(|i| i.kind == Kind::Thing(ThingKind::Scatter));
+        all.map(|i| i.id.into()).nth(nr)
+    }
+    /// Sicherung schreiben, wenn seit der letzten genug Zeit vergangen ist
+    pub fn keep(&mut self, every: f32) {
+        let r = self.p.revision();
+        if self.kept.0 != r && self.kept.1.elapsed().as_secs_f32() > every {
+            self.kept = (r, Instant::now());
+            if let Err(e) = self.p.autosave(&self.side) {
+                log::warn!("The unsaved work could not be backed up: {e:#}");
+            }
+        }
+    }
+    /// Beim Beenden und nach dem Speichern: Die Sicherung ist überflüssig oder ganz neu
+    pub fn keep_now(&mut self) {
+        self.kept.0 = self.p.revision();
+        if let Err(e) = self.p.autosave(&self.side) {
+            log::warn!("The unsaved work could not be backed up: {e:#}");
+        }
+    }
+    /// Beim letzten Mal ging etwas verloren?
+    pub fn lost(&self) -> bool {
+        self.side.is_file()
+    }
+    pub fn recover(&mut self) -> Result<Vec<String>> {
+        self.p.restore(&self.side)
+    }
+    pub fn forget_lost(&self) {
+        let _ = std::fs::remove_file(&self.side);
+    }
+    /// Kurzer Name für Listen und Meldungen
+    pub fn name(&self, i: Item) -> String {
+        let Some(x) = self.p.info(i.thing) else { return "?".into() };
+        match i.row {
+            None => x.label,
+            Some(r) => {
+                let nr = self.p.rows(i.thing).iter().position(|o| *o == r).unwrap_or(0) + 1;
+                let model = self.p.get(i, "model").and_then(|m| m.as_str().map(String::from));
+                format!("{} {nr}", model.unwrap_or(x.label))
+            }
+        }
+    }
+}
+
+/// Ein Block und seine Zeilen
+type Things = (ThingId, Vec<RowId>);
+impl WorldMap {
+    /// Nach jedem Neuaufbau: Herkunft jedes Dings der Welt nachschlagen
+    pub fn build(p: &Project, w: &World) -> Self {
+        let mut files: HashMap<String, HashMap<ThingKind, Vec<Things>>> = HashMap::new();
+        for f in p.files() {
+            let own = files.entry(f.into()).or_default();
+            for i in p.list(f) {
+                if let Kind::Thing(k) = i.kind {
+                    let rows = if k == ThingKind::Place { p.rows(i.id) } else { vec![] };
+                    own.entry(k).or_default().push((i.id, rows));
+                }
+            }
+        }
+        let find = |o: &skald_edit::Origin, row: Option<u32>| {
+            let (id, rows) = files.get(&*o.file)?.get(&o.kind)?.get(o.nr as usize)?;
+            Some(match row {
+                Some(r) => Item::row(*id, *rows.get(r as usize)?),
+                None => Item::from(*id),
+            })
+        };
+        let mut m = Self::default();
+        for e in &w.entities {
+            let Some(o) = &e.origin else { continue };
+            let root = o.root();
+            let part = o.within.as_ref().and_then(|_| find(o, e.row));
+            let Some(i) = find(root, if o.within.is_some() { None } else { e.row }) else { continue };
+            m.of.entry(i).or_default().push(e.id);
+            m.item.insert(e.id, i);
+            if let Some(q) = part {
+                m.part.insert(e.id, q);
+            }
+        }
+        m
+    }
+    /// Alle Dinge der Welt zu einer Auswahl. Ein ganzes `[[place]]` meint alle seine Zeilen
+    pub fn ids(&self, i: Item) -> Vec<u32> {
+        if let Some(v) = self.of.get(&i) {
+            return v.clone();
+        }
+        if i.row.is_some() {
+            return vec![];
+        }
+        self.of.iter().filter(|(k, _)| k.thing == i.thing).flat_map(|(_, v)| v).copied().collect()
+    }
+}

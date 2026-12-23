@@ -52,6 +52,11 @@ impl Script {
                 t.set("now", now)?;
                 "language"
             }
+            Event::Splash { entity, pos, speed, size } => {
+                (t.set("who", h(entity)?)?, t.set("pos", V3(pos))?);
+                (t.set("speed", speed)?, t.set("size", size)?);
+                "splash"
+            }
             Event::Setting { key } => {
                 t.set("key", key)?;
                 "setting"

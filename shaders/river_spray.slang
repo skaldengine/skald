@@ -96,7 +96,8 @@ void born_at_stone(inout Spray s, inout Birth b, inout uint r) {
             b.kraft = 1.3 + st * 2.4;
             float a = rnd(r) * 6.283;
             b.n = normalize(float3(cos(a) * .5 - g.y * .25, 1, sin(a) * .5 - g.z * .25));
-            b.dunst = false;
+            // Brandung schlägt so hart auf, dass auch Dunst aufsteigt
+            b.dunst = b.dunst && pc.pad > 0 && st > .6;
         }
     }
 }
@@ -117,13 +118,13 @@ void launch(inout Spray s, Birth b, inout uint r) {
     }
 }
 
-/// a: Aufprall mit Stufen, c: Untergrund
+/// a: Aufprall mit Stufen, c: Untergrund, pad: 1 = es gibt bewegtes Wasser
 [shader("compute")] [numthreads(64, 1, 1)]
 void spray_step(uint3 id: SV_DispatchThreadID) {
     if (id.x >= pc.n) return;
     Spray s = pc.spray[id.x];
     float dt = pc.dt;
-    uint r = pcg(id.x * 7919 + pcg(pc.f->number * 31 + uint(pc.pad.y)));
+    uint r = pcg(id.x * 7919 + pcg(pc.turn * 31));
     if (pc.fresh == 1) s.life = 0;
     if (s.life > 0) fly(s, dt);
     if (s.life <= 0) {
@@ -137,7 +138,7 @@ void spray_step(uint3 id: SV_DispatchThreadID) {
             born_at_stone(s, b, r);
         if (b.kraft > 0) launch(s, b, r);
     }
-    if (s.life > 0 && ((id.x + pc.f->number) % 4 == 0 || s.age <= dt))
+    if (s.life > 0 && ((id.x + pc.turn) % 4 == 0 || s.age <= dt))
         s.sun = shadowed(pc.f, s.pos, pc.f->sun_dir, .05, 200, 1) ? 0 : 1;
     pc.spray[id.x] = s;
 }

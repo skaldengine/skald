@@ -1,86 +1,117 @@
-//! Lippen für eine Zeile ohne Aufnahme: die Laute des Textes mit ihrer üblichen Dauer, auf die Länge der Zeile gebracht.
+//! Lippen ohne Aufnahme: Laute und Betonung kommen aus dem Text, die Dauern aus der Tabelle der Laute.
 use super::{
     align::Seg,
     dsp::{BANDS, Frame, STEP},
     lips::Lips,
     phones::{Kind, get},
-    text::{Lang, guess, parse, silence},
+    text::{Lang, parse},
+    voice::{Voice, timeline},
 };
 
-/// Vor dem ersten Laut und nach dem letzten bleibt der Mund so lange zu
-const REST: f32 = 0.12;
-/// Schneller oder langsamer spricht niemand. Ist mehr Zeit da, schweigt die Figur am Ende.
-const TEMPO: std::ops::RangeInclusive<f32> = 0.65..=1.25;
-
-pub fn silent(text: &str, lang: Option<Lang>, secs: f32) -> Lips {
-    let words = parse(text, lang.unwrap_or_else(|| guess(text)));
-    let mut segs: Vec<Seg> = vec![];
-    let mut t = 0.0;
-    let mut put = |phone: u8, len: f32, stress: f32| {
-        segs.push(Seg { phone, from: t, to: t + len, stress });
-        t += len;
+/// `secs`: so lange steht die Zeile. Gesprochen wird im eigenen Tempo und nur so viel schneller oder langsamer, dass
+/// es passt; davon bleibt am Ende etwas Ruhe.
+pub fn lips_of(text: &str, lang: &str, secs: Option<f32>) -> Lips {
+    let words = match lang {
+        "en" => parse(text, Lang::En),
+        // Deutsche Regeln lesen fast, wie es dasteht: gut genug für alle anderen Sprachen
+        _ => parse(&latin(text), Lang::De),
     };
-    for w in &words {
-        for (i, p) in w.phones.iter().enumerate() {
-            let heavy = i == w.stress && w.heavy;
-            let stress = if heavy { 1.0 } else { 0.0 };
-            put(*p, get(*p).ms * 0.001 * if heavy { 1.15 } else { 0.95 }, stress);
-        }
-        if w.pause > 0.0 {
-            put(silence(), w.pause, 0.0);
-        }
-    }
-    if segs.is_empty() || !secs.is_finite() || secs < REST * 3.0 {
+    if words.is_empty() {
         return Lips::default();
     }
-    // Die Pause hinter dem letzten Satz zählt nicht zum Sprechen
-    let end = segs.iter().rev().find(|s| get(s.phone).kind != Kind::Pause).map_or(t, |s| s.to);
-    let k = ((secs - REST * 2.0) / end).clamp(*TEMPO.start(), *TEMPO.end());
-    for s in &mut segs {
-        (s.from, s.to) = (REST + s.from * k, REST + s.to * k);
-    }
-    Lips::shape(&segs, &frames(&segs, secs))
+    let mut segs = timeline(&words, &Voice::default());
+    let own = segs.last().unwrap().to;
+    let k = secs.map_or(1.0, |s| ((s - 0.2).max(0.3) / own).clamp(0.0, 1.2));
+    segs.iter_mut().for_each(|s| (s.from, s.to) = (s.from * k, s.to * k));
+    Lips::shape(&segs, &frames(&segs, own * k))
 }
-/// Lautstärke und Tonhöhe, wie sie eine Aufnahme hätte: betonte Silben lauter und höher, zum Satzende fällt der Ton.
-fn frames(segs: &[Seg], secs: f32) -> Vec<Frame> {
-    let mut i = 0;
-    (0..(secs / STEP).ceil() as usize)
-        .map(|n| {
-            let t = n as f32 * STEP;
-            while i + 1 < segs.len() && segs[i].to < t {
-                i += 1;
+/// Lautstärke, wie eine Aufnahme sie hätte
+fn frames(segs: &[Seg], len: f32) -> Vec<Frame> {
+    let mut at = 0;
+    (0..(len / STEP).ceil() as usize)
+        .map(|i| {
+            while at + 1 < segs.len() && segs[at].to <= i as f32 * STEP {
+                at += 1;
             }
-            let (s, p) = (segs[i], get(segs[i].phone));
-            let on = t >= s.from && t < s.to && p.kind != Kind::Pause;
-            let voiced = on && !matches!(p.kind, Kind::Fric(false) | Kind::Stop(false));
-            Frame {
-                band: [0.0; BANDS],
-                level: if on { p.level + s.stress * 3.0 } else { -45.0 },
-                voiced: if voiced { 1.0 } else { 0.0 },
-                pitch: if voiced { 118.0 * (1.0 + s.stress * 0.12) } else { 0.0 },
-            }
+            let level = match get(segs[at].phone).kind {
+                Kind::Vowel => -3.0 + 3.0 * segs[at].stress,
+                Kind::Glide => -7.0,
+                Kind::Pause => -45.0,
+                _ => -16.0,
+            };
+            Frame { band: [0.0; BANDS], level, voiced: 0.0, pitch: 0.0 }
         })
         .collect()
+}
+
+const CYRILLIC: [&str; 32] = [
+    "a", "b", "w", "g", "d", "je", "sch", "s", "i", "j", "k", "l", "m", "n", "o", "p", "r", "s", "t", "u", "f", "ch",
+    "z", "tsch", "sch", "sch", "", "i", "", "e", "ju", "ja",
+];
+/// Fremde Buchstaben in solche, die sich lesen lassen. Schriften aus ganzen Silben bekommen erfundene, aber immer
+/// dieselben: Der Mund bewegt sich im richtigen Takt.
+fn latin(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() * 2);
+    let mut odd = false;
+    for c in text.to_lowercase().chars() {
+        let n = c as u32;
+        match c {
+            'à'..='å' if c != 'ä' => out.push('a'),
+            'è'..='ë' => out.push('e'),
+            'ì'..='ï' | 'ı' => out.push('i'),
+            'ò'..='õ' | 'ø' | 'ő' => out.push('o'),
+            'ù'..='û' | 'ů' | 'ű' => out.push('u'),
+            'ç' | 'ś' | 'ć' => out.push('s'),
+            'ñ' | 'ń' | 'ň' => out.push('n'),
+            'š' | 'ş' | 'č' | 'ž' => out.push_str("sch"),
+            '。' | '؟' | '？' | '！' | '।' => out.push('.'),
+            '，' | '、' | '،' | '；' | '：' => out.push(','),
+            'а'..='я' => out.push_str(CYRILLIC[(n - 'а' as u32) as usize]),
+            _ if n < 0x250 || !c.is_alphabetic() => out.push(c),
+            _ => {
+                let h = n.wrapping_mul(0x9e37_79b1) >> 16;
+                let (v, k) = (b"aeiou"[h as usize % 5] as char, b"bdfgklmnpstw"[(h >> 5) as usize % 12] as char);
+                // Ab hier schreiben Zeichen ganze Silben: Kana, Chinesisch, Hangul
+                if n >= 0x3040 {
+                    out.extend([k, v, ' ']);
+                } else {
+                    out.push(if odd { v } else { k });
+                    odd = !odd;
+                }
+            }
+        }
+    }
+    out
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::speech::STRESS;
-
     #[test]
-    fn the_mouth_follows_the_words() {
-        let l = silent("Mama kam am Abend. Papa blieb.", Some(Lang::De), 3.0);
-        assert!((l.len() - 3.0).abs() < 0.05, "{}", l.len());
-        let max = |k: usize| (0..300).map(|i| l.at(i as f32 * 0.01)[k]).fold(0.0, f32::max);
-        // Offen beim a, zu beim m und p, und mindestens eine Silbe ist betont
-        assert!(max(0) > 0.4 && max(3) > 0.8 && max(STRESS) > 0.2, "{} {} {}", max(0), max(3), max(STRESS));
-        assert!(l.at(0.0)[0] < 0.2 && l.at(2.98)[0] < 0.2);
+    fn text_alone_moves_the_mouth_for_as_long_as_the_line() {
+        let l = lips_of("With this knee? I got as far as the first bend.", "en", Some(3.0));
+        assert!((1.8..2.95).contains(&l.len()), "{}", l.len());
+        let open = |a: f32, b: f32| (0..60).map(|i| l.at(a + (b - a) * i as f32 / 60.0)[0]).fold(0.0, f32::max);
+        assert!(open(0.0, l.len()) > 0.3);
+        // Zwischen den Sätzen geht der Mund zu
+        let gap = l.phones().iter().skip(1).find(|p| p.0 == "_").unwrap();
+        assert!(l.at((gap.1 + gap.2) * 0.5)[0] < 0.12);
+        assert_eq!(
+            l.phones().len(),
+            lips_of("With this knee? I got as far as the first bend.", "en", None).phones().len()
+        );
     }
     #[test]
-    fn a_long_line_ends_in_silence() {
-        let l = silent("Nein.", None, 6.0);
-        assert!((3..6).all(|t| l.at(t as f32)[0] < 0.1));
-        assert!(silent("…", None, 2.0).is_empty());
+    fn every_language_has_syllables() {
+        for (lang, t) in [
+            ("ru", "Подойди ближе."),
+            ("zh", "靠近一点。你把冷气放进来了。"),
+            ("ar", "اقترب. أنت تدخل البرد."),
+            ("fr", "Ça va, élève ?"),
+        ] {
+            let l = lips_of(t, lang, None);
+            assert!(l.phones().len() > 8 && l.len() > 0.7, "{lang}: {:?}", l.phones());
+        }
+        assert!(lips_of("…", "en", Some(2.0)).is_empty());
     }
 }
