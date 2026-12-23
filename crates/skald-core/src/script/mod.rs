@@ -38,6 +38,7 @@ mod time;
 mod traverse;
 mod ui;
 mod ui_kit;
+mod ui_lines;
 mod vm;
 mod water;
 mod weather;

@@ -11,7 +11,7 @@ use skald_scene::cars::TRACK as PREFIX;
 use std::path::PathBuf;
 
 /// Erhöhen, wenn dasselbe `.toml` ein anderes Netz ergibt
-const MAKER: u32 = 5;
+const MAKER: u32 = 6;
 
 impl Cooker {
     /// Datei der Strecke, wenn `model` das Modell einer ist und sie lose vorliegt
@@ -59,8 +59,8 @@ impl Cooker {
                 out.materials.push(name);
                 out.materials.len() - 1
             });
-            // Bei `special = "terrain"` ist das der Anteil der Erde: auf dem Bankett keine
-            let earth = if slot == "verge" { 0 } else { 255 };
+            // Bei `special = "terrain"` ist Grün der Anteil der Erde
+            let verge = slot == "verge";
             let first = out.vertices.len() as u32;
             let mix = |i: usize| (p.mix[i].clamp(0.0, 1.0) * 255.0).round() as u8;
             out.vertices.extend((0..p.pos.len()).map(|i| Vertex {
@@ -68,7 +68,7 @@ impl Cooker {
                 normal: pack_normal(p.normal[i]),
                 tangent: 0,
                 uv: p.uv[i].into(),
-                color: [255, earth, 128, mix(i)],
+                color: if verge { [255, mix(i), 128, 0] } else { [255, 255, 128, mix(i)] },
             }));
             out.indices.extend(p.index.iter().map(|i| i + first));
             out.tri_material.extend(std::iter::repeat_n(m as u32, p.index.len() / 3));

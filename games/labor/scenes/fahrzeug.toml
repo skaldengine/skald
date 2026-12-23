@@ -45,7 +45,7 @@ name = "slopes"
 model = "fahrzeug_hang"
 [[entity]]
 name = "mountains"
-model = "fahrzeug_berge"
+model = "fahrzeug_berge2"
 
 [[entity]]
 name = "player"

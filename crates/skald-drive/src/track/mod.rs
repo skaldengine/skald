@@ -15,6 +15,7 @@ pub use desc::TrackDesc;
 pub use lap::{Lap, Mark};
 pub use line::Line;
 pub use road::{Place, Road, Station};
+pub use shape::Lane;
 pub use speed::{Pace, Skill, pace};
 
 use glam::{Quat, Vec2, Vec3};

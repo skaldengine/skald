@@ -2,10 +2,15 @@
 use crate::{assets::Height, phys::Phys};
 use glam::Vec3;
 use skald_drive::{Ground, Spot, surface::bumps, track::Road};
-use std::{cell::RefCell, collections::BTreeSet};
+use std::{
+    cell::{Cell, RefCell},
+    collections::BTreeSet,
+};
 
 pub struct Floor<'a> {
     pub road: Option<&'a Road>,
+    /// Wo entlang der Straße das letzte Rad stand, `NAN` am Anfang eines Bildes
+    pub last: Cell<f32>,
     pub phys: &'a Phys,
     pub height: Option<&'a Height>,
     /// Nummern der Beläge fester Dinge und des Geländes
@@ -60,7 +65,7 @@ impl Floor<'_> {
 }
 impl Ground for Floor<'_> {
     fn cast(&self, from: Vec3, dir: Vec3, max: f32) -> Option<Spot> {
-        let soil = self.road.and_then(|r| r.cast(from, dir, max));
+        let soil = self.road.and_then(|r| r.cast_near(from, dir, max, &self.last));
         let mut best = soil.or_else(|| self.terrain(from, dir, max));
         if self.solid
             && let Some((dist, normal, who)) = self.phys.wheel_ray(from, dir, best.map_or(max, |b| b.dist))

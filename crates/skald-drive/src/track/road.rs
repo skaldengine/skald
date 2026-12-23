@@ -139,7 +139,14 @@ impl Road {
         Ok(r)
     }
     pub fn wrap(&self, s: f32) -> f32 {
-        if self.desc.closed { s.rem_euclid(self.len) } else { s.clamp(0.0, self.len) }
+        // Fast immer schon richtig, und Teilen mit Rest ist teuer
+        if (0.0..self.len).contains(&s) {
+            s
+        } else if self.desc.closed {
+            s.rem_euclid(self.len)
+        } else {
+            s.clamp(0.0, self.len)
+        }
     }
     /// Weg von `a` nach `b`, bei einem Rundkurs der kürzere, rückwärts negativ
     pub fn gap(&self, a: f32, b: f32) -> f32 {
@@ -165,6 +172,15 @@ impl Road {
             i
         };
         (&self.list[i], &self.list[j], (x - i as f32).clamp(0.0, 1.0))
+    }
+    /// Nur Lage, Richtung und Krümmung, für die Suche nach dem Lot
+    pub(super) fn foot(&self, s: f32) -> (Vec2, Vec2, f32) {
+        let (a, b, x) = self.pair(s);
+        let (l, y) = (self.step, 1.0 - x);
+        let (x2, y2) = (x * x, y * y);
+        let flat = |p: Vec3| Vec2::new(p.x, p.z);
+        let p = flat(a.p) * (y2 * (1.0 + 2.0 * x)) + flat(b.p) * (x2 * (3.0 - 2.0 * x));
+        (p + (a.t * (x * y2) - b.t * (x2 * y)) * l, a.t.lerp(b.t, x).normalize_or(a.t), a.k + (b.k - a.k) * x)
     }
     /// Station an beliebiger Stelle, Lage kubisch
     pub fn at(&self, s: f32) -> Station {

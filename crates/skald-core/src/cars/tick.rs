@@ -11,7 +11,11 @@ use skald_drive::{
     pilot::Other,
     track::{Mark, Skill, pace},
 };
-use std::{cell::RefCell, collections::BTreeSet, sync::Arc};
+use std::{
+    cell::{Cell, RefCell},
+    collections::BTreeSet,
+    sync::Arc,
+};
 
 /// So nah dürfen Autos an festen Dingen sein, bevor Räder danach tasten
 const REACH: f32 = 1.2;
@@ -140,6 +144,7 @@ impl Garage {
             let mid = c.s.pos.as_vec3();
             let floor = Floor {
                 road: self.track.as_ref().map(|t| &t.road),
+                last: Cell::new(f32::NAN),
                 phys: &w.phys,
                 height: w.height.as_deref(),
                 known: &self.known,

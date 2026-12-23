@@ -2,6 +2,22 @@
 local H = {}
 local WHITE, DIM, RED = { 1, 1, 1, 0.95 }, { 1, 1, 1, 0.42 }, { 1, 0.24, 0.16, 1 }
 local BACK = { 0.02, 0.025, 0.03, 0.5 }
+-- Striche des Drehzahlmessers, einmal ausgemessen. Ab LATE sind sie rot
+local TICKS, LATE, R = 44, 0.88, 118
+local dial = {}
+for i = 0, TICKS do
+    local a = math.rad(222 - 264 * i / TICKS)
+    local inner = R - (if i % 11 == 0 then 18 else 11)
+    local out = v3(math.cos(a), -math.sin(a), 0)
+    table.insert(dial, out * inner)
+    table.insert(dial, out * R)
+end
+-- Die Striche von `first` bis `last`, bis zur Drehzahl hell
+local function ticks(x, y, first, last, rev, color, pale)
+    local lit = clamp(math.floor(rev * TICKS) + 1, first - 1, last)
+    ui:lines(dial, 4, color, { x = x, y = y, pairs = true, first = first, last = lit })
+    ui:lines(dial, 2.5, pale, { x = x, y = y, pairs = true, first = lit + 1, last = last })
+end
 
 -- Text in der Schrift `race` aus ui.toml, ohne sie in der des Spiels. y ist die Grundlinie
 function H.say(x, y, s, o)
@@ -20,20 +36,12 @@ end
 function H.draw(car, o)
     o = o or {}
     local x, y = o.x or ui.width - 250, o.y or 900
-    local r = 118
     local rev = clamp(car.rpm / car.limit, 0, 1)
     -- Drehzahl als Bogen aus Strichen, die letzten rot
-    ui:ring(x, y, r + 16, r + 16, 1, { 0.02, 0.025, 0.03, 0.38 })
-    local n = 44
-    for i = 0, n do
-        local k = i / n
-        local a = math.rad(222 - 264 * k)
-        local on, late = k <= rev, k > 0.88
-        local c = if late then { 1, 0.24, 0.16, if on then 1 else 0.35 } else { 1, 1, 1, if on then 0.95 else 0.2 }
-        local inner = r - (if i % 11 == 0 then 18 else 11)
-        local dx, dy = math.cos(a), -math.sin(a)
-        ui:line(x + dx * inner, y + dy * inner, x + dx * r, y + dy * r, if on then 4 else 2.5, c)
-    end
+    ui:ring(x, y, R + 16, R + 16, 1, { 0.02, 0.025, 0.03, 0.38 })
+    local red = math.floor(LATE * TICKS) + 1
+    ticks(x, y, 1, red, rev, WHITE, { 1, 1, 1, 0.2 })
+    ticks(x, y, red + 1, TICKS + 1, rev, RED, { 1, 0.24, 0.16, 0.35 })
     local kmh = string.format("%d", math.abs(car.kmh) + 0.5)
     H.say(x, y + 22, kmh, { size = 74, align = 0.5, color = WHITE, weight = 0.06 })
     H.say(x, y + 50, "km/h", { size = 17, align = 0.5, color = DIM })

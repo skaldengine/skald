@@ -3,6 +3,7 @@ local H = {}
 local say = require("skald/drive/hud").say
 local WHITE, DIM = { 1, 1, 1, 0.95 }, { 1, 1, 1, 0.55 }
 local GREEN, RED, GOLD = { 0.4, 0.95, 0.5, 1 }, { 1, 0.26, 0.18, 1 }, { 1, 0.78, 0.25, 1 }
+local BLUE, SHADE, ROAD = { 0.25, 0.62, 1, 0.95 }, { 0, 0, 0, 0.45 }, { 1, 1, 1, 0.85 }
 local map, split = nil, nil
 
 function H.time(t)
@@ -16,32 +17,27 @@ end)
 -- Umriss der Strecke einmal ausmessen
 local function outline()
     local t = world:track()
-    local list, lo, hi = {}, v3(1e9, 0, 1e9), v3(-1e9, 0, -1e9)
+    local list, lo, hi = {}, v3(1e9, 1e9, 0), v3(-1e9, -1e9, 0)
     local n = math.clamp(math.floor(t.length / 18), 40, 240)
     for i = 0, n do
-        local p = world:track_at(t.length * i / n, 0)
+        local at = world:track_at(t.length * i / n, 0)
+        local p = v3(at.x, at.z, 0)
         list[i + 1] = p
         lo, hi = vector.min(lo, p), vector.max(hi, p)
     end
-    return { list = list, mid = (lo + hi) * 0.5, size = math.max(hi.x - lo.x, hi.z - lo.z, 1), closed = t.closed }
+    return { list = list, mid = (lo + hi) * 0.5, size = math.max(hi.x - lo.x, hi.y - lo.y, 1) }
 end
-local function draw_map(race, x, y, size)
+local function draw_map(race, list, x, y, size)
     map = map or outline()
     local k = size / map.size
-    local at = function(p) return x + (p.x - map.mid.x) * k, y + (p.z - map.mid.z) * k end
-    for _, l in { { 8, { 0, 0, 0, 0.45 } }, { 3.5, { 1, 1, 1, 0.85 } } } do
-        for i = 1, #map.list - 1 do
-            local ax, ay = at(map.list[i])
-            local bx, by = at(map.list[i + 1])
-            ui:line(ax, ay, bx, by, l[1], l[2])
-        end
-    end
-    local list = race.order()
+    local put = { x = x - map.mid.x * k, y = y - map.mid.y * k, scale = k }
+    ui:lines(map.list, 8, SHADE, put)
+    ui:lines(map.list, 3.5, ROAD, put)
     for i = #list, 1, -1 do
         local e = list[i].car
-        local px, py = at(e.pos)
-        local own = e == race.player
-        ui:ring(px, py, if own then 9 else 7, if own then 9 else 7, 1, if own then GOLD else { 0.25, 0.62, 1, 0.95 })
+        local p, own = e.pos, e == race.player
+        local r = if own then 9 else 7
+        ui:ring(put.x + p.x * k, put.y + p.z * k, r, r, 1, if own then GOLD else BLUE)
     end
 end
 function H.draw(race, o)
@@ -49,7 +45,10 @@ function H.draw(race, o)
     local e = race.player
     if not (e and e.alive) then return end
     local c, list = e.car, race.order()
-    local place = race.place(e)
+    local place = 0
+    for i, p in list do
+        if p.car == e then place = i end
+    end
     say(64, 128, tostring(place), { size = 96, color = WHITE, weight = 0.08 })
     local wide = ui:size(tostring(place), { font = "race", size = 96 })
     say(64 + wide + 12, 128, "/ " .. #list, { size = 34, color = DIM })
@@ -64,6 +63,7 @@ function H.draw(race, o)
         say(ui.width / 2, 170, text, { size = 40, align = 0.5, color = tint, weight = 0.06 })
     end
     if o.list ~= false then
+        local length = world:track().length
         for i, p in list do
             if i > 8 then break end
             local y = 280 + i * 30
@@ -71,7 +71,7 @@ function H.draw(race, o)
             if own then ui:rect(56, y - 22, 262, 29, { 1, 1, 1, 0.14 }, 5) end
             say(66, y, tostring(i), { size = 19, color = if own then GOLD else DIM })
             say(98, y, (p.car.name:gsub("<", "<<")), { size = 19, color = WHITE })
-            local laps = p.behind // world:track().length
+            local laps = p.behind // length
             local gap = if i == 1
                 then ""
                 elseif laps > 0 then string.format("+%d L", laps)
@@ -79,7 +79,7 @@ function H.draw(race, o)
             say(308, y, gap, { size = 19, align = 1, color = DIM })
         end
     end
-    if o.map ~= false then draw_map(race, ui.width - 190, 190, 250) end
+    if o.map ~= false then draw_map(race, list, ui.width - 190, 190, 250) end
     if c.wrong_way then say(ui.width / 2, 330, "WRONG WAY", { size = 58, align = 0.5, color = RED, weight = 0.1 }) end
     if race.state == "countdown" or race.state == "grid" then
         for i = 1, 5 do

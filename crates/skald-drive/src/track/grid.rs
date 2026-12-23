@@ -61,15 +61,15 @@ impl Road {
         let near = EACH as f32 * self.step;
         let (mut low, mut high) = (s - near * 1.5, s + near * 1.5);
         for _ in 0..12 {
-            let c = self.at(self.wrap(s));
-            let d = p - Vec2::new(c.p.x, c.p.z);
-            let ahead = d.dot(c.t);
+            let (at, t, k) = self.foot(s);
+            let d = p - at;
+            let ahead = d.dot(t);
             if ahead > 0.0 {
                 low = s
             } else {
                 high = s
             }
-            let mut next = s + ahead / (1.0 - c.k * d.dot(c.right())).max(0.25);
+            let mut next = s + ahead / (1.0 - k * d.dot(Vec2::new(-t.y, t.x))).max(0.25);
             if !(low..=high).contains(&next) {
                 next = (low + high) * 0.5;
             }
@@ -82,6 +82,12 @@ impl Road {
         let s = self.wrap(s);
         let c = self.at(s);
         Place { s, t: (p - Vec2::new(c.p.x, c.p.z)).dot(c.right()) }
+    }
+    /// Dasselbe, wenn `s` vom letzten Mal schon fast stimmt. Führt das Lot von dort zu weit weg, wird neu gesucht
+    pub fn place_near(&self, p: Vec3, s: f32) -> Option<Place> {
+        let at = self.drop(Vec2::new(p.x, p.z), s);
+        let open = self.desc.closed || (at.s > 0.0 && at.s < self.len);
+        if open && self.gap(s, at.s).abs() < EACH as f32 * self.step { Some(at) } else { self.place(p) }
     }
     /// Nächster Teil der Straße. Wo zwei übereinander liegen, entscheidet die Höhe
     pub fn place(&self, p: Vec3) -> Option<Place> {

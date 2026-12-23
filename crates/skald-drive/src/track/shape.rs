@@ -8,6 +8,7 @@ use crate::{
     surface::{Ground, Spot},
 };
 use glam::{Vec2, Vec3};
+use std::cell::Cell;
 
 /// Was an einer Stelle des Querschnitts liegt
 #[derive(Clone, Copy, Debug)]
@@ -72,7 +73,9 @@ impl Road {
     }
     /// Höhe und Normale der Straße. Nichts, wo ihr eigener Boden aufhört
     pub fn surface(&self, p: Vec3) -> Option<(f32, Vec3, Cut, Place)> {
-        let at = self.place(p)?;
+        self.surface_at(self.place(p)?)
+    }
+    fn surface_at(&self, at: Place) -> Option<(f32, Vec3, Cut, Place)> {
         let c = self.at(at.s);
         if at.t.abs() > c.half + c.out[(at.t > 0.0) as usize] {
             return None;
@@ -135,8 +138,10 @@ impl Road {
         Vec3::new(p.x, self.cut(&c, self.wrap(s), t).y, p.y)
     }
 }
-impl Ground for Road {
-    fn cast(&self, from: Vec3, dir: Vec3, max: f32) -> Option<Spot> {
+impl Road {
+    /// Strahl nach unten. `last` merkt sich, wo entlang der Straße der vorige ankam: Räder eines Autos tasten Hunderte
+    /// Male in der Sekunde fast dieselbe Stelle ab. Ohne vorigen steht `NAN` darin
+    pub fn cast_near(&self, from: Vec3, dir: Vec3, max: f32, last: &Cell<f32>) -> Option<Spot> {
         if dir.y > -0.05 {
             return None;
         }
@@ -144,7 +149,10 @@ impl Ground for Road {
         let mut found = None;
         for k in 0..3 {
             let p = from + dir * dist;
-            let (y, n, cut, _) = self.surface(if k == 0 { from } else { p })?;
+            let s = last.get();
+            let at = if s.is_nan() { self.place(p) } else { self.place_near(p, s) }?;
+            last.set(at.s);
+            let (y, n, cut, _) = self.surface_at(at)?;
             if k == 0 && from.y < y {
                 return None;
             }
@@ -169,5 +177,25 @@ impl Ground for Road {
             who: 0,
             vel: Vec3::ZERO,
         })
+    }
+}
+/// Eine Straße, auf der ein einzelnes Auto rollt
+pub struct Lane<'a> {
+    road: &'a Road,
+    last: Cell<f32>,
+}
+impl<'a> Lane<'a> {
+    pub fn new(road: &'a Road) -> Self {
+        Self { road, last: Cell::new(f32::NAN) }
+    }
+}
+impl Ground for Lane<'_> {
+    fn cast(&self, from: Vec3, dir: Vec3, max: f32) -> Option<Spot> {
+        self.road.cast_near(from, dir, max, &self.last)
+    }
+}
+impl Ground for Road {
+    fn cast(&self, from: Vec3, dir: Vec3, max: f32) -> Option<Spot> {
+        self.cast_near(from, dir, max, &Cell::new(f32::NAN))
     }
 }

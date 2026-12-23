@@ -15,7 +15,7 @@ pub struct Piece {
     pub normal: Vec<Vec3>,
     /// Meter: quer, längs
     pub uv: Vec<Vec2>,
-    /// Anteil der zweiten Schicht: Gummi auf der Ideallinie
+    /// Anteil der zweiten Schicht: Gummi auf der Ideallinie, auf dem Bankett nackte Erde
     pub mix: Vec<f32>,
     pub index: Vec<u32>,
 }
@@ -150,7 +150,7 @@ impl Maker<'_> {
             }
         }
     }
-    /// Boden neben der Straße bis unter das Gelände
+    /// Boden neben der Straße bis unter das Gelände. Wo Räder über den Rand geraten, wächst nichts mehr
     fn verges(&mut self, rows: &[f32]) {
         const PARTS: usize = 9;
         let r = self.r;
@@ -182,7 +182,7 @@ impl Maker<'_> {
         }
     }
     fn strip(&mut self, a: &[Vec3], b: &[Vec3], side: usize, from: f32, to: f32, t: f32) {
-        let r = self.r;
+        let (r, line) = (self.r, self.line);
         let half = r.at(t).half;
         let mut up = Vec3::Y;
         for k in 0..a.len() - 1 {
@@ -200,8 +200,8 @@ impl Maker<'_> {
             up = n;
             let p = self.piece(&slot);
             let q = |p: Vec3| Vec2::new(p.x, p.z);
-            let v = [a[k], a[k + 1], b[k + 1], b[k]].map(|x| p.corner(x, n, q(x), 0.0));
-            let _ = (from, to);
+            let v = [(a[k], from), (a[k + 1], from), (b[k + 1], to), (b[k], to)];
+            let v = v.map(|(x, s)| p.corner(x, n, q(x), worn(r, line, side, s, q(x))));
             if side == 1 { p.quad(v[0], v[1], v[2], v[3]) } else { p.quad(v[3], v[2], v[1], v[0]) }
         }
     }
@@ -273,4 +273,15 @@ impl Maker<'_> {
             flat(s - 0.9, t + 1.13, 0.9, 0.12);
         }
     }
+}
+/// Anteil nackter Erde neben dem Asphalt: ein schmaler, unruhiger Saum, breiter dort, wo die Ideallinie den Rand streift
+fn worn(r: &Road, line: &Line, side: usize, s: f32, p: Vec2) -> f32 {
+    let s = if r.desc.closed && s >= r.len { 0.0 } else { s };
+    let (c, sign) = (r.at(s), if side == 0 { -1.0 } else { 1.0 });
+    let x = (p - Vec2::new(c.p.x, c.p.z)).dot(c.right()).abs() - c.half;
+    let room = c.half - sign * line.read(&line.t, s);
+    let wide = 1.0 - crate::smooth(1.2, 3.4, room);
+    let uneven = 0.5 + 0.28 * (p.x * 0.9 + p.y * 0.37).sin() + 0.22 * (p.y * 0.61 - p.x * 0.23).sin();
+    let reach = 0.25 + 0.5 * uneven + 1.9 * wide;
+    (0.35 + 0.35 * uneven + 0.5 * wide) * (1.0 - x / reach).clamp(0.0, 1.0).sqrt()
 }

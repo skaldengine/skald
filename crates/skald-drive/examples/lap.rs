@@ -3,8 +3,10 @@ use skald_drive::{
     Air, Car, CarDesc, Surfaces,
     car::Help,
     pilot::{Mood, Pilot},
-    track::{Road, Skill, TrackDesc, line, pace},
+    track::{Lane, Road, Skill, TrackDesc, line, pace},
 };
+use std::time::{Duration, Instant};
+
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let all = Surfaces::default();
@@ -38,9 +40,14 @@ fn main() {
     car.help = Help { abs: 1.0, traction: 1.0, stability: 0.4, steer: 0.0 };
     let mut pilot = Pilot::new(mood, 1);
     let (mut way, mut was) = (0.0, None::<f32>);
+    // Was Fahrer und Auto je Bild kosten
+    let (mut think, mut roll, mut n) = (Duration::ZERO, Duration::ZERO, 0);
     for k in 0..60 * 240 {
+        let t = Instant::now();
         car.pedals = pilot.drive(&car, &r, &l, &pace, &[], 1.0 / 60.0);
-        car.step(1.0 / 60.0, &r, &all, &Air::default());
+        let half = t.elapsed();
+        car.step(1.0 / 60.0, &Lane::new(&r), &all, &Air::default());
+        (think, roll, n) = (think + half, roll + t.elapsed() - half, n + 1);
         let Some(p) = r.place(car.origin()) else {
             println!("lost at {way:.0}");
             return;
@@ -74,4 +81,6 @@ fn main() {
             );
         }
     }
+    let us = |t: Duration| t.as_secs_f64() * 1e6 / n as f64;
+    println!("driver {:.1} µs, car {:.1} µs per frame, {n} frames", us(think), us(roll));
 }
