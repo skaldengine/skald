@@ -43,12 +43,20 @@ local function draw_map(race, list, who, x, y, size)
         ui:ring(put.x + p.x * k, put.y + p.z * k, r, r, 1, tint)
     end
 end
+-- In der Pause steht die Uhr, ein Auto kann trotzdem verschwinden
+local function fresh()
+    if listed.at ~= time.now then return false end
+    for _, p in listed.list do
+        if not p.car.alive then return false end
+    end
+    return true
+end
 function H.draw(race, o, wide, high)
     o = o or {}
     wide = wide or ui.width
     local e = o.player or race.player
     if not (e and e.alive) then return end
-    if listed.at ~= time.now then listed = { at = time.now, list = race.order() } end
+    if not fresh() then listed = { at = time.now, list = race.order() } end
     local c, list = e.car, listed.list
     local mid, split = wide / 2, splits[e]
     local place = 0
