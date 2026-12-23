@@ -46,7 +46,7 @@ mod wall;
 mod wing;
 
 pub use bundle::Beam;
-pub use capsule::Build;
+pub use capsule::{Build, Pusher};
 pub use car::{Crash, Trip, spin_between};
 pub use cart::Pedals;
 pub use cast::Hit;
