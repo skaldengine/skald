@@ -18,7 +18,7 @@ const REACH: f32 = 1.2;
 
 impl World {
     /// Vor dem Schritt der Physik
-    pub(crate) fn drive(&mut self) {
+    pub(crate) fn drive_cars(&mut self) {
         let Some(mut g) = self.garage.take() else { return };
         if self.dt > 1e-5 && !g.cars.is_empty() {
             g.follow_things(self);

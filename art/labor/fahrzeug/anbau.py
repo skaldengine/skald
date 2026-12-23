@@ -133,8 +133,12 @@ def handles():
         .moved((x, float(body_top(A([x]), A([z]))[0]), z))
         for x, z in ((0.40, -1.80), (0.46, -0.98))
     ]
-    ring = [(0.017 * np.cos(t), 0.017 * np.sin(t)) for t in np.linspace(0, 2 * np.pi, 25)]
-    hook = tube([(0.33 + x, 0.41 + y, -2.215) for x, y in ring], 0.0045, 8, False)
+    # Abschleppöse: steht mit einem Steg aus dem Blech, wo auch immer die Haut dort liegt
+    _, p, _ = body.grid(((0, 1), (0, 1)), (540, 330))
+    p = p[p[:, 2] < -1.5]
+    x, y, z = p[np.argmin((p[:, 0] - 0.36) ** 2 + (p[:, 1] - 0.41) ** 2)]
+    ring = [(x, y + 0.023 * np.sin(t), z - 0.046 + 0.023 * np.cos(t)) for t in np.linspace(0, 2 * np.pi, 25)]
+    hook = tube(ring, 0.0055, 8, False) + tube([(x, y, z + 0.02), (x, y, z - 0.023)], 0.0075, 10)
     fin = loft(
         [
             np.c_[A([(0.0, -0.05), (0.006, 0.0), (0.0, 0.05), (-0.006, 0.0)]) * [k, k * 1.0], np.zeros(4)][:, [0, 2, 1]]

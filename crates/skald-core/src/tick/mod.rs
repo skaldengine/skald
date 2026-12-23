@@ -51,7 +51,7 @@ impl World {
         self.ride();
         self.move_chars(&chars, wind);
         self.ropes(&chars, wind);
-        self.drive();
+        self.drive_cars();
         self.move_bodies();
         self.driven();
         self.follow();
