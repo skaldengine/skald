@@ -69,6 +69,7 @@ local function perform(me, p, speed)
     b.last, b.doing = p, p.name
     b.cool[p] = time.now + p.cooldown
     me.e:halt()
+    squad.hold(me)
     for k, m in p.moves do
         if k > 1 and called(me) then break end
         if not me.foe or not me.foe.who.alive or f:dead() then break end
@@ -78,6 +79,7 @@ local function perform(me, p, speed)
         else
             if not chase(me, m, p.chase, speed) then break end
             me:turn_to(me.foe.who.pos, 420)
+            squad.struck(me, me.foe.who, "melee")
             if not tell.strike(me, m, phase.speed) then break end
         end
     end

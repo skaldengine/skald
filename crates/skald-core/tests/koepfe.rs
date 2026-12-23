@@ -115,6 +115,43 @@ fn blocks_run_under_their_conditions() {
     assert_eq!(n(&mut g, "ai.of(world:find('beacon')) == nil and #ai.list == 0"), "true");
 }
 
+/// Drei wollen zuschlagen, zwei dürfen, und ein Schlag dauert länger, als eine Marke ohne Nachfragen gilt
+#[test]
+fn a_turn_lasts_as_long_as_the_blow() {
+    let one = |n: u32| format!("[[entity]]\nname = \"m{n}\"\n");
+    let scene = format!("[[entity]]\nname = \"foe\"\n{}{}{}", one(1), one(2), one(3));
+    let s = r#"
+        ai = require("skald/ai")
+        busy, most, blows, last, close = 0, 0, 0, -9, 9
+        local foe = world:find("foe")
+        local strike = {
+            name = "strike",
+            lock = true,
+            want = function(me) return if ai.ask(me, foe, "melee") then 1 else 0, "waits for a turn" end,
+            run = function(me)
+                ai.hold(me)
+                ai.space(me, foe, "melee")
+                close, last = math.min(close, time.now - last), time.now
+                busy, blows = busy + 1, blows + 1
+                most = math.max(most, busy)
+                wait(2)
+                busy -= 1
+            end,
+            exit = ai.free,
+        }
+        for n = 1, 3 do
+            ai.mind(world:find("m" .. n), { options = { strike } })
+        end
+        function tick(dt) ai.update(dt) end
+    "#;
+    let a = game("marken", &[("scenes/s.toml", &scene), ("scripts/s.luau", s)]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    run(&mut g, &a, 600);
+    assert_eq!(g.eval("return most").unwrap(), "2");
+    let n = |g: &mut Game, code: &str| g.eval(&format!("return {code}")).unwrap().parse::<f32>().unwrap();
+    assert!(n(&mut g, "blows") >= 6.0 && n(&mut g, "close") >= 0.59, "{}", n(&mut g, "close"));
+}
+
 #[test]
 fn mistakes_in_minds_name_the_file() {
     let bad = |text: &str| {

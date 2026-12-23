@@ -19,6 +19,7 @@ end
 local function loose(me, b, arrow)
     local e, foe = me.e, me.foe.who
     e:look(foe)
+    squad.space(me, foe, "ranged")
     me:turn_to(foe.pos, 300)
     local secs = if b.clip then e:play(b.clip, { fade = 0.2 }) else 1
     local free = b.at or secs * 0.6
@@ -35,6 +36,8 @@ local function loose(me, b, arrow)
     -- Vorhalten, aber nie ganz richtig
     local ahead = foe.pos + foe.vel * (dist(from, foe.pos) / speed) * rand(0.6, 1.05) + v3(0, 1.15, 0)
     local err = (b.spread or 1.6) * (if vector.magnitude(foe.vel) > 3 then 1.6 else 1)
+    -- Wer Deckung gibt, schießt schneller und dafür ungenauer: Er soll stören, nicht töten
+    if me.role == "cover" then err *= 1.8 end
     local dir = shot.aim(from, ahead, speed)
     if dir and nav:sees(from, foe.pos + v3(0, 1.2, 0)) then
         dir = vector.normalize(dir + v3(rand(-err, err), rand(-err, err) * 0.5, rand(-err, err)) * 0.0175)
@@ -43,7 +46,6 @@ local function loose(me, b, arrow)
     end
     wait(math.max(0, secs - free))
     local r = b.every or { 1.6, 3.4 }
-    -- Wer Deckung gibt, hält den anderen nieder und schießt schneller
     me.rest = time.now + rand(r[1], r[2]) * (if me.role == "cover" then 0.65 else 1)
 end
 
@@ -62,6 +64,7 @@ function M.shoot(b, o)
         end,
         run = function(me)
             me.e:halt()
+            squad.hold(me)
             loose(me, b, o.arrow)
             squad.free(me)
         end,
@@ -207,10 +210,10 @@ function M.use_cover(b, o)
                 end
                 if not me.foe then return end
                 me.aims = true
+                squad.hold(me)
                 if c.low then me.e:stop(0.2) else me:reach(c.peek, { speed = 2.6, near = 0.15 }, 2) end
                 wait_for(function() return not me.foe or me.foe.seen end, 1)
                 if me.foe and me.foe.seen then
-                    squad.ask(me, me.foe.who, "ranged", 1)
                     loose(me, b, o.arrow)
                     missed = 0
                 else

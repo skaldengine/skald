@@ -450,7 +450,7 @@ Whoever fights in a squad has a task. It is given out anew every few seconds and
 |---|---|---|
 | `"press"` | The closest, as many as may strike at once | attack from the front |
 | `"flank"` | The next one, `flankers` of them | walks around the enemy and comes from the side. Among archers alone, one moves while the others shoot |
-| `"cover"` | Archers | shoot faster and keep the enemy busy |
+| `"cover"` | Archers | shoot faster but less exactly, and keep the enemy busy |
 | `"hold"` | Everybody else | wait in a circle |
 
 When the enemy is lost, each one searches in a direction of its own, one of them where it was last heading.
@@ -459,7 +459,9 @@ How many go around, and when a squad has had enough, is in [`[tactics]`](#tactic
 
 `ai.alarm(me, radius)` tells everybody of its team in this circle where the enemy is.
 
-Not everybody attacks at once. `ai.limit` says how many may, per enemy: `{ melee = 2, ranged = 2, charge = 1 }`. The others circle and wait. Your own options ask with `ai.ask(me, foe, "melee", priority)`, which is true while they have the turn, and give it back with `ai.free(me)`.
+Not everybody attacks at once. `ai.limit` says how many may, per enemy: `{ melee = 2, ranged = 2, charge = 1 }`. The others circle and wait. Between the blows of two attackers against the same enemy there are at least `ai.gap = { melee = 0.6, ranged = 0.5 }` seconds, so that both can be dodged.
+
+Your own options ask with `ai.ask(me, foe, "melee", priority)`, which is true while they have the turn. When the blow begins, `ai.hold(me)` keeps the turn however long it takes, `ai.space(me, foe, "melee")` waits for the gap, and `ai.free(me)` in `exit` gives the turn back.
 
 ### Spots and routines
 

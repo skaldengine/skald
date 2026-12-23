@@ -118,11 +118,11 @@ on("ai:level", function(ev)
     if me.stance then me.e:base(if ev.level == "combat" then me.stance else me.rest_pose) end
 end)
 
--- Wie viele schlagen gerade zu? Daran erkennt man, ob die Marken wirken
+-- Wie viele schlagen gerade zu, ob mit Marke oder ohne? Daran erkennt man, ob die Marken wirken
 function M.attackers()
     local n = 0
     for _, me in M.all do
-        if me.token == "melee" and me.f and me.f.state == "angriff" then n += 1 end
+        if me.f and me.f.state == "angriff" and not me.f.free then n += 1 end
     end
     return n
 end

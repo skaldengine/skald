@@ -1,7 +1,11 @@
 -- Trupps: Einer sieht etwas, alle erfahren es. Und nicht alle greifen zugleich an: Wer zuschlagen will, braucht eine
 -- Marke. Von jeder Art gibt es je Ziel nur wenige.
 local mind = require("skald/ai/mind")
-local M = { all = {}, limit = { melee = 2, ranged = 2, charge = 1 }, asks = {}, held = {} }
+-- gap: Sekunden zwischen den Schlägen zweier Angreifer gegen denselben, damit man beiden ausweichen kann
+local M = {
+    all = {}, limit = { melee = 2, ranged = 2, charge = 1 }, gap = { melee = 0.6, ranged = 0.5 }, asks = {}, held = {},
+    last = {},
+}
 local Squad = {}
 Squad.__index = Squad
 
@@ -117,6 +121,25 @@ function M.ask(me, foe, kind, prio)
     return false
 end
 
+-- Er ist mitten im Schlag: Die Marke bleibt seine, bis er sie mit `free` zurückgibt, auch wenn es länger dauert
+function M.hold(me)
+    for _, h in M.held do
+        if h[me] then h[me].till = math.huge end
+    end
+end
+-- Dieser Angriff zählt. Wer danach kommt, wartet `gap`
+function M.struck(me, foe, kind) M.last[`{foe.id} {kind}`] = { by = me, t = time.now } end
+-- Warten, bis der Schlag eines anderen lange genug her ist. Läuft in einem Ablauf
+function M.space(me, foe, kind)
+    local key = `{foe.id} {kind}`
+    local function due()
+        local l = M.last[key]
+        return not l or l.by == me or time.now - l.t >= (M.gap[kind] or 0)
+    end
+    if not due() then wait_for(due, 3) end
+    M.struck(me, foe, kind)
+end
+
 function M.free(me)
     me.token = nil
     for _, h in M.held do
@@ -129,6 +152,9 @@ end
 
 -- Freie Marken an die geben, die am besten stehen und am längsten warten
 function M.update()
+    for key, l in M.last do
+        if time.now - l.t > 5 then M.last[key] = nil end
+    end
     for id, asks in M.asks do
         local held = M.held[id] or {}
         M.held[id] = held
