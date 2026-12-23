@@ -39,6 +39,26 @@ fn a_scene_that_does_not_begin_takes_nothing_with_it() {
     assert_eq!(g.world.borrow().store["coins"].as_f64(), Some(3.0));
 }
 #[test]
+fn a_new_game_finds_the_world_as_it_was_built() {
+    let files = [
+        ("game.toml", "title = \"t\"\nstart = \"s\"\n[save]\nremember = \"all\"\n"),
+        ("scenes/s.toml", "[[entity]]\nname = \"vase\"\nlight = {}\n"),
+        ("scripts/s.luau", ""),
+        ("scenes/t.toml", ""),
+        ("scripts/t.luau", ""),
+    ];
+    let a = game("stand_neu", &files);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    let mut gone = |code: &str| {
+        g.eval(code).unwrap();
+        run(&mut g, &a, 3);
+        g.eval("return world:find('vase') == nil").unwrap()
+    };
+    gone("world:find('vase'):remove(); world:load('t')");
+    assert_eq!(gone("world:load('s')"), "true", "a scene that is remembered");
+    assert_eq!(gone("require('skald/save').fresh('s')"), "false");
+}
+#[test]
 fn the_sky_the_fire_and_the_weather_stay() {
     let scene = "[sky]\ntime = 8\nspeed = 60\n[weather]\nstate = \"clear\"\n[fire]\npower = 5\n";
     let a = game("stand_himmel", &[("scenes/s.toml", scene), ("scripts/s.luau", "")]);

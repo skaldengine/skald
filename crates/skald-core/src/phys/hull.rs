@@ -162,6 +162,13 @@ impl Phys {
             self.put(id, p, q, false);
         }
     }
+    /// Nur das Deck eines Boots fortnehmen, es schwimmt und fährt weiter
+    pub fn strip_deck(&mut self, id: u32) {
+        self.apart.belts.remove(&id);
+        if let Some(h) = self.fixed.remove(&id) {
+            self.w.remove_collider(h);
+        }
+    }
     /// Steuer eines Boots, `None` wenn das Ding keines ist
     pub fn helm(&mut self, id: u32) -> Option<&mut Helm> {
         self.hulls.get_mut(&id)?.boat.as_mut().map(|b| &mut b.1)

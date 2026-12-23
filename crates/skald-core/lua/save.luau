@@ -65,14 +65,14 @@ function S.load(slot)
 end
 S.slots, S.version = rules.slots, rules.version
 
--- Neues Spiel: vergisst Fakten, Aufgaben, Tasche, Wissen und Gespräche, dazu, was das Spiel selbst nennt, und lädt die
--- Szene. Spielstände bleiben. save.fresh("village", { "door", "met" })
 local wiped = nil
 local function wipe(names)
     for _, n in names do
         store[n] = nil
     end
 end
+-- Neues Spiel: vergisst Fakten, Aufgaben, Tasche, Wissen und Gespräche, was in Szenen und Zonen geschah, dazu, was das
+-- Spiel selbst nennt, und lädt die Szene. Spielstände bleiben. save.fresh("village", { "door", "met" })
 function S.fresh(scene, more)
     -- Nur, was die Bausteine selbst ablegen: Was das Spiel nach diesem Aufruf in store schreibt, soll bleiben
     wiped = { "quests", "bag", "codex", "skills", "_follow", "_talks", "_talk", "_played" }
@@ -82,6 +82,7 @@ function S.fresh(scene, more)
     wipe(wiped)
     wipe({ "facts", "quest" })
     wipe(more or {})
+    _saves.forget()
     S.played, waiting = 0, {}
     world:load(scene or world.scene)
 end

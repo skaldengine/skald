@@ -104,7 +104,9 @@ fn things<M: UserDataMethods<WorldU>>(m: &mut M) {
     m.add_method("find", |lua, _, n: String| with(lua, |w| w.find(&n))?.map_or(Ok(Value::Nil), |i| handle(lua, i)));
     m.add_method("all", |lua, _, tag: Option<String>| {
         let ids: Vec<u32> = with(lua, |w| {
-            let tagged = w.entities.iter().filter(|e| tag.as_ref().is_none_or(|t| e.tags.contains(t) || e.model == *t));
+            let Some(t) = &tag else { return w.entities.iter().map(|e| e.id).collect() };
+            w.entities.asked();
+            let tagged = w.entities.called(t).filter(|e| e.tags.contains(t) || e.model == *t);
             tagged.map(|e| e.id).collect()
         })?;
         ids.into_iter().map(|i| handle(lua, i)).collect::<R<Vec<_>>>()
@@ -115,7 +117,12 @@ fn things<M: UserDataMethods<WorldU>>(m: &mut M) {
     });
     // Alles in der Nähe, das Nächste zuerst: mit diesem Tag, Modell oder Namen, ohne Angabe was sich bewegen kann
     m.add_method("near", |lua, _, (at, far, what): (V3, f32, Option<String>)| {
-        let ids = with(lua, |w| w.near(at.0, far, what.as_deref()))?;
+        let ids = with(lua, |w| {
+            if what.is_some() {
+                w.entities.asked();
+            }
+            w.near(at.0, far, what.as_deref())
+        })?;
         ids.into_iter().map(|i| handle(lua, i)).collect::<R<Vec<_>>>()
     });
     m.add_method("spawn", |lua, _, t: Table| {
