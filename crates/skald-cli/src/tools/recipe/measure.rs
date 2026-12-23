@@ -19,7 +19,9 @@ pub fn measure(root: &Path, only: Option<&str>) -> Result<()> {
         let (img, eye) = view.shoot(&mut e)?;
         let picture = dir.join(format!("{n}.png"));
         img.save(&picture)?;
-        let mut passes = timing::measure(&mut e, &eye, 20)?;
+        let passes = timing::measure(&mut e, &eye, 20)?;
+        let ms = passes.total;
+        let mut passes = passes.passes;
         passes.sort_by(|a, b| b.1.total_cmp(&a.1));
         passes.truncate(4);
         let vram_mb = e.gpu.memory().0 as f32 / 1e6;
