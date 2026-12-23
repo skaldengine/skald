@@ -50,6 +50,8 @@ glyphs.action("dodge", x, y, 34)     -- only the key, 34 high
 glyphs.hint("use", "Open", x, y, 34, 1, nil, p.input)  -- for one of several players: the button of their device
 ```
 
+A whole row of keys with their meaning, or "press this key now", is one call of [`skald/board`](building-blocks.md#skaldboard): `board.keys` and `board.press`.
+
 They show what the player really has to press: the key of their keyboard layout, or the button of an Xbox or PlayStation gamepad. All symbols are drawn by the engine. `glyphs.draw(name, x, y, height)` draws any key from the list in [`input.toml`](#keys-inputtoml). `glyphs.of("use", p.input)` returns its name. When several play at one computer, pass the device of the player as the last argument, otherwise the symbol follows whoever pressed something last.
 
 ## Options a game gets for free
@@ -182,6 +184,8 @@ keys = ["KeyC"]
 `only` keeps a puzzle from offering keys for sword and shield: the other built-in actions lose their keys and do not appear in the menu. Walking, `pause`, the menus and everything that has its own `[[action]]` in the file stay. A script that asks for one of the others always gets `false`.
 
 There can be 128 actions in total. Keys are named after their place on a US keyboard: `KeyA`…`KeyZ`, `Digit0`…, `F1`…, `Space`, `Enter`, `Escape`, `Tab`, `ShiftLeft`, `ControlLeft`, `AltLeft`, `ArrowUp`…, `Numpad0`…, `MouseLeft`, `MouseRight`, `MouseMiddle`, `MouseBack`, `MouseForward`, `WheelUp`, `WheelDown`. Buttons are named after their direction: `South`, `East`, `West`, `North`, `DPadUp`…, `LeftTrigger` (the upper one), `LeftTrigger2` (the lower one), `LeftThumb`, `LeftStickUp`…, `Start`, `Select`. A name that does not exist is an error that lists the possible ones.
+
+The left stick always walks. The D-pad walks too, as long as no action of the game uses one of its four buttons.
 
 When a player gives an action a key that another one uses, the menu asks: swap, use for both, or cancel. Actions that share a key by default do not disturb each other.
 

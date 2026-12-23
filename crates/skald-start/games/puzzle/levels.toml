@@ -4,9 +4,10 @@
 #   > < ^ v  a lamp that shines that way            o  crystal that wants light
 #   / \  a mirror that can be pushed like a stone
 # A level is done when every socket has a stone and every crystal has light. Stones, walls and you yourself stop light.
-# `way` is one solution, for the bot in bots/solve.luau: R L U D = right, left, up, down.
+# `way` is one solution, for the bot in bots/solve.luau: R L U D = right, left, up, down. `hint` is optional.
 [[level]]
 name = "First stone"
+hint = "Push the stone into its socket"
 map = '''
 #######
 #@....#
@@ -29,6 +30,7 @@ map = '''
 way = "LUURRRLLLDDRRRRRUUULDDULLDULLDDRR"
 [[level]]
 name = "Light"
+hint = "Mirrors can be pushed too. Lead the light to the crystal"
 map = '''
 ########
 #..@...#
@@ -41,6 +43,7 @@ map = '''
 way = "DRURD"
 [[level]]
 name = "In the way"
+hint = "Stones stop the light. Every socket and every crystal counts"
 map = '''
 ########
 #..@...#
