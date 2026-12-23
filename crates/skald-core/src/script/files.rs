@@ -112,6 +112,7 @@ pub const STD: [(&str, &str); 132] = [
     ("skald/shooter/keys", include_str!("../../lua/shooter/keys.luau")),
     ("skald/match/wire", include_str!("../../lua/match/wire.luau")),
     ("skald/match/drive", include_str!("../../lua/match/drive.luau")),
+    ("skald/match/veil", include_str!("../../lua/match/veil.luau")),
     ("skald/match/server", include_str!("../../lua/match/server.luau")),
     ("skald/match/client", include_str!("../../lua/match/client.luau")),
     ("skald/match/online", include_str!("../../lua/match/online.luau")),

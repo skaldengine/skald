@@ -79,6 +79,15 @@ impl RigMap {
             out.root = back * (global[b].1 - f.i.pos) / f.u;
         }
     }
+    /// Was `write` geschrieben hat, um `by` verschieben: dasselbe, wie es mit einer anderen Hüfte neu zu schreiben,
+    /// solange sich keine Drehung geändert hat
+    pub(in super::super) fn shift(&self, by: Vec3, global: &mut [(Quat, Vec3)]) {
+        for (b, up) in self.bone.iter().zip(&self.skel.parent) {
+            if let Some(b) = b.filter(|_| *up < 0 || self.bone[*up as usize].is_some()) {
+                global[b].1 += by;
+            }
+        }
+    }
     /// Haltung in die Knochen der Figur schreiben
     pub(in super::super) fn write(&self, f: &Frame, p: &BonePose, global: &mut [(Quat, Vec3)]) {
         for i in 0..self.skel.len() {

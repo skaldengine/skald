@@ -76,6 +76,7 @@ local function subject()
 end
 -- Nach hinten zu sehen lohnt sich nur, wenn dort jemand ist
 local function chased(e)
+    if not (e and e.alive) then return false end
     for _, b in cars do
         if b ~= e and b.alive then
             local d = b.pos - e.pos

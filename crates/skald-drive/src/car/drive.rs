@@ -29,11 +29,11 @@ impl Car {
         if ratio != 0.0 {
             let input: f32 = (0..4).map(|i| part[i] * spin[i]).sum::<f32>() * ratio;
             let give: f32 = (0..4).map(|i| (part[i] * ratio).powi(2) * ease[i]).sum();
-            let most = self.clutch(foot);
+            let most = self.clutch(foot).max(0.0);
             // Ein Motorrad hat eine Kupplung, die rutscht, bevor der Motor beim Bremsen das leichte Hinterrad blockiert
             let back = if d.lean.is_some() {
                 let driven = (0..4).filter(|i| part[*i] > 0.0).map(|i| rolls[i].most * rolls[i].radius);
-                (driven.sum::<f32>() * 0.4 * d.gearbox.efficiency / ratio.abs()).min(most)
+                (driven.sum::<f32>() * 0.4 * d.gearbox.efficiency / ratio.abs()).clamp(0.0, most)
             } else {
                 most
             };
@@ -70,7 +70,8 @@ impl Car {
             let w = &mut self.s.wheels[i];
             w.abs = if want > 1.0 { press / want } else { 1.0 };
             self.out.abs = self.out.abs.max(if want > 1.0 { 1.0 - w.abs } else { 0.0 });
-            let stop = press + if i >= 2 { hand * 0.5 } else { 0.0 } + extra[i] + r.load * r.radius * r.drag;
+            // `max` macht aus dem, was keine Zahl ist, eine 0, und `clamp` verlangt eine
+            let stop = (press + if i >= 2 { hand * 0.5 } else { 0.0 } + extra[i] + r.load * r.radius * r.drag).max(0.0);
             let need = spin[i] / ease[i];
             spin[i] -= need.clamp(-stop, stop) * ease[i];
         }
@@ -110,7 +111,7 @@ impl Car {
 
 /// Zwei Seiten aneinander binden, höchstens mit dem Moment der Sperre
 fn lock(spin: &mut [f32; 4], ease: &[f32; 4], a: &[usize; 2], b: &[usize], l: &LockDesc, torque: f32) {
-    let most = l.preload + torque.abs() * if torque >= 0.0 { l.power } else { l.coast };
+    let most = (l.preload + torque.abs() * if torque >= 0.0 { l.power } else { l.coast }).max(0.0);
     if most <= 0.0 {
         return;
     }

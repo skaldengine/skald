@@ -119,9 +119,7 @@ float3 haze(Frame* f, float2 px, float3 p, float w, float3 c) {
     float2 uv = px * f->res_inv;
     through_air(f, uv, d, dist, c);
     fog_beyond(f, d, f->fog_far, dist, c);
-    float2 j = blue2(f, uint2(px), 6) - .5;
-    float4 fg = T3[pc.fog].SampleLevel(
-        S_LINEAR, float3(uv + j / float2(160, 90) * .8, pow(saturate(w / f->fog_far), 1 / 2.2) - .5 / 72), 0);
+    float4 fg = fog_within(f, pc.fog, uv, uint2(px), w);
     c = c * fg.a + fg.rgb;
     if ((f->air->on & AIR_SKY) != 0) return c;
     float far = max(min(dist, 900) - f->fog_far, 0);

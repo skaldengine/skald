@@ -35,6 +35,8 @@ pub struct Live {
     leap: u8,
     last: Vec3,
     rest: Rest,
+    /// Beim Mitspieler: Der Server sagt gerade nicht, wo es ist
+    pub veiled: bool,
     /// Im letzten Bild stand es dort, wo es vermutlich ist, weil der nächste Stand auf sich warten ließ
     pub guess: bool,
     /// Was es wog, bevor es hier nur noch folgte
@@ -114,13 +116,18 @@ impl Stage {
     pub fn enter(&mut self, ent: u32, net: u16, sort: usize, birth: Birth, last: Vec3) {
         let own = blank(&self.rules.plans[sort].fields[self.rules.sorts[sort].own..], &self.shelf.texts);
         let (rest, guess) = (Rest::default(), false);
-        let l = Live { sort, net, own, owner: None, figure: false, birth, leap: 0, last, rest, guess, mass: 0.0 };
+        let (owner, figure, veiled) = (None, false, false);
+        let l = Live { sort, net, own, owner, figure, birth, leap: 0, last, rest, veiled, guess, mass: 0.0 };
         self.hidden.remove(&ent);
         // Es kann bis eben anders geheißen haben
         if let Some(old) = self.live.insert(ent, l) {
             self.nets.remove(&old.net);
         }
         self.nets.insert(net, ent);
+    }
+    /// Kann es jemandem verborgen sein?
+    pub fn can_hide(&self, l: &Live) -> bool {
+        self.rules.plans[l.sort].veil.is_some()
     }
     pub fn forget(&mut self, ent: u32) -> Option<Live> {
         let l = self.live.remove(&ent)?;

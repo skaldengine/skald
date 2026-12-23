@@ -17,6 +17,7 @@ const PAGES: &[(&str, &str)] = &[
     ("ai", include_str!("../../../../docs/en/ai.md")),
     ("bosses", include_str!("../../../../docs/en/bosses.md")),
     ("companions", include_str!("../../../../docs/en/companions.md")),
+    ("villages", include_str!("../../../../docs/en/villages.md")),
     ("cutscenes", include_str!("../../../../docs/en/cutscenes.md")),
     ("playtest", include_str!("../../../../docs/en/playtest.md")),
     ("quests", include_str!("../../../../docs/en/quests.md")),
@@ -202,7 +203,7 @@ mod tests {
         assert_eq!(word("sound#master", "output").choice.len(), 4);
         assert!(word("sound#sound.<name>", "files").help.contains("Without it: the file of the same name."));
         assert_eq!(word("ai#tactics", "flankers").default, json!(1));
-        assert_eq!(word("ai#minds/<name>.toml", "like").choice.len(), 9);
+        assert_eq!(word("ai#minds/<name>.toml", "like").choice.len(), 10);
         assert_eq!(word("bosses#tell", "least").default, json!(0.45));
         assert!(word("bosses#pattern", "moves").need && word("bosses#phase", "patterns").texts);
         assert_eq!(word("bosses#react", "to").choice.len(), 4);

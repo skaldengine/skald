@@ -1,5 +1,6 @@
 //! Rennstrecken: aus einer Textdatei wird eine Straße mit Höhe, Belag, Netz, Ideallinie und Runden.
 mod beside;
+mod check;
 pub mod desc;
 mod grid;
 pub mod lap;

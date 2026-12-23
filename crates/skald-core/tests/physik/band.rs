@@ -99,3 +99,50 @@ fn some_can_be_left_out_of_the_tape() {
     let off = y.num("(function() local _, d = aims.read(p, 0.5) return wrap(yaw_to(v3(), d) - time.now * 90) end)()");
     assert!((-52.0..-38.0).contains(&off), "{off}");
 }
+/// So viele Krüge sind zu sehen
+fn jars(y: &Yard) -> usize {
+    y.g.world.borrow().entities.iter().filter(|e| e.model == "jar" && e.visible).count()
+}
+#[test]
+fn what_only_stood_there_is_on_the_tape_after_it_was_taken() {
+    let two = "[[entity]]\nname = \"pot\"\nmodel = \"jar\"\n\
+               [[entity]]\nname = \"cup\"\nmodel = \"jar\"\npos = [2, 0, 0]\n";
+    let mut y = Yard::new("tape_gone", two);
+    y.eval("tape:keep(12)");
+    y.run(1.0);
+    y.eval("world:find('pot'):remove() world:find('cup').visible = false");
+    y.run(0.5);
+    assert_eq!(jars(&y), 0);
+    for (ago, count) in [(1.0, 2), (0.2, 0)] {
+        y.g.world.borrow_mut().play_tape(ago, 1.0, vec![], vec![]);
+        y.g.world.borrow_mut().reel_in();
+        assert_eq!(jars(&y), count, "{ago} s ago");
+        y.g.world.borrow_mut().reel_out();
+    }
+    assert_eq!(jars(&y), 0);
+}
+#[test]
+fn the_tape_shows_cracks_only_while_they_were_there() {
+    let mut y = Yard::new("tape_crack", SCENE);
+    y.eval("tape:keep(12)");
+    y.run(0.3);
+    y.eval(
+        "go(function() for k = 1, 60 do world:find('wall'):smash(v3(0, 1, 0.15), v3(0, 0, -4 * k), 0.3)\n\
+         wait(0.02)\nif log.crack > 0 then return end end end)",
+    );
+    y.run(2.2);
+    y.eval("world:find('wall'):mend()");
+    y.run(0.5);
+    let cracked = |y: &Yard| {
+        let w = y.g.world.borrow();
+        w.entities.iter().any(|e| w.wrecks.cracked(e).is_some())
+    };
+    assert!(!cracked(&y) && y.num("log.crack") > 0.0);
+    for (ago, seen) in [(2.8, false), (0.7, true), (0.2, false)] {
+        y.g.world.borrow_mut().play_tape(ago, 1.0, vec![], vec![]);
+        y.g.world.borrow_mut().reel_in();
+        assert_eq!(cracked(&y), seen, "{ago} s ago");
+        y.g.world.borrow_mut().reel_out();
+    }
+    assert!(!cracked(&y), "the present is not back");
+}

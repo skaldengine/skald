@@ -87,7 +87,7 @@ impl Car {
         // Drehung nach rechts ist um y negativ
         let turn = -(self.s.rot.inverse() * self.s.spin).y;
         let want = v * self.s.steer.tan() / (self.desc.wheelbase + 0.0028 * v * v);
-        let most = 0.95 * grip / v;
+        let most = (0.95 * grip / v).max(0.0);
         let off = turn - want.clamp(-most, most);
         let moment = (off.abs() - 0.04).max(0.0) * self.fixed.inertia.y * 7.0 * k;
         let mut out = [0.0; 4];

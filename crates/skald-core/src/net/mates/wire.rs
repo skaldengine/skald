@@ -89,7 +89,11 @@ impl Net {
         for n in 1..=MATES {
             let Some(m) = self.mates.list.get(&n).filter(|m| m.wire.is_none()) else { continue };
             match self.wire(n, m) {
-                Ok(w) => self.mates.list.get_mut(&n).into_iter().for_each(|m| m.wire = Some(Box::new(w))),
+                Ok(w) => {
+                    if let Some(m) = self.mates.list.get_mut(&n) {
+                        m.wire = Some(Box::new(w));
+                    }
+                }
                 Err(e) => return self.deny(n, format!("{e:#}")),
             }
         }

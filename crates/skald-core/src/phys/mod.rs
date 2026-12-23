@@ -32,6 +32,7 @@ mod nature;
 mod pierce;
 mod rock;
 mod ruin;
+mod sane;
 mod segment;
 mod shape;
 mod sketch;
@@ -66,6 +67,7 @@ pub use moved::Moved;
 pub use mover::{Met, Slid, SlideDesc};
 pub use pierce::{Bore, ray_capsule};
 pub use rock::{Moving, Rock, mold};
+pub(crate) use sane::tell;
 pub use segment::seg_seg;
 pub use shape::{Faces, solid_mesh};
 pub use solid::Solid;
@@ -78,7 +80,7 @@ use anyhow::Result;
 use glam::{Quat, Vec3};
 use layer::{DECK, FIXED};
 use rapier3d::prelude::*;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 
 /// Ab hier gehören Nummern von Körpern zu keinem Ding: Häuser einer Simulation, danach die Pflanzen einer Landschaft
 pub const NOBODY: u32 = 0xA000_0000;
@@ -150,6 +152,9 @@ pub struct Phys {
     still: BTreeMap<(u32, u32), far::Still>,
     /// Kann noch einmal rechnen, was schon war, siehe `keep.rs`
     again: bool,
+    /// Wo sich zuletzt Festes änderte und wie viel es je war, siehe `keep.rs`
+    past: VecDeque<Moving>,
+    told: u64,
 }
 impl Default for Phys {
     /// Eine leere Welt, die mit geteilten Steinen umgehen kann
@@ -186,6 +191,8 @@ impl Default for Phys {
             flesh: Default::default(),
             still: Default::default(),
             again: false,
+            past: Default::default(),
+            told: 0,
         }
     }
 }
@@ -209,12 +216,16 @@ impl Phys {
     }
     /// Festen Körper an die neue Lage und Größe seines Dings setzen.
     pub fn place(&mut self, id: u32, d: &ColliderDesc, model: &str, p: Vec3, q: Quat, scale: Vec3) {
+        if !sane::sound("a new place or size of", id, &[p, scale]) || !sane::sound_turn(q) {
+            return;
+        }
         self.touch(id);
-        if let Some(c) = self.fixed.get(&id).and_then(|h| self.w.colliders.get_mut(*h))
-            && let Ok(Some(b)) = shape::builder(d, scale, self.meshes.get(model))
-        {
+        if let Some(c) = self.fixed.get(&id).and_then(|h| self.w.colliders.get_mut(*h)) {
             c.set_position(pose(p + q * (d.offset * scale), q));
-            c.set_shape(b.shape);
+            // Zu klein für eine Hülle: Die alte Form zieht mit um
+            if let Ok(Some(b)) = shape::builder(d, scale, self.meshes.get(model)) {
+                c.set_shape(b.shape);
+            }
             // Figuren tasten noch in diesem Bild danach
             let bounds = c.compute_aabb();
             self.w.broad_phase.set_aabb(&self.w.integration_parameters, self.fixed[&id], bounds);
@@ -227,12 +238,7 @@ impl Phys {
             && !self.is_deck(id)
         {
             let b = c.compute_aabb();
-            let (low, high) = (g(b.mins), g(b.maxs));
-            self.touched.push((low, high));
-            self.shaken.push((low, high));
-            if let Some(s) = &mut self.stirred {
-                s.push((id, low, high));
-            }
+            self.mark(id, g(b.mins), g(b.maxs));
         }
     }
     /// Beginn eines Bildes: noch nichts ist umgezogen
@@ -243,8 +249,13 @@ impl Phys {
         self.sweep_carts();
         self.span = dt.max(1e-3);
     }
+    /// Alles, was zu diesem Ding gehört, auch seine schlaffen Glieder
     pub fn remove(&mut self, id: u32) {
         self.drop_limbs(id);
+        self.clear(id);
+    }
+    /// Nur der Körper des Dings. Fällt es gerade als Figur, liegen seine Glieder weiter da
+    pub fn clear(&mut self, id: u32) {
         if let Some(h) = self.men.remove(&id) {
             self.w.remove_body(h);
         }

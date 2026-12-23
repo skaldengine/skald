@@ -54,7 +54,7 @@ impl Phys {
         let c = self.w.colliders.get(own)?;
         let (shape, at) = (c.shared_shape().clone(), *c.position());
         if let Some(h) = h {
-            let b = c.compute_aabb().loosened(way.length() + d.snap + 0.5);
+            let b = c.compute_aabb().loosened(super::sane::near(v(way), 90.0) + d.snap + 0.5);
             self.lay(h, g(b.mins), g(b.maxs));
         }
         let abs = CharacterLength::Absolute;
