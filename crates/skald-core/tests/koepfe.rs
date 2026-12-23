@@ -115,6 +115,29 @@ fn blocks_run_under_their_conditions() {
     assert_eq!(n(&mut g, "ai.of(world:find('beacon')) == nil and #ai.list == 0"), "true");
 }
 
+/// Kämpfer werden über ein Verzeichnis gefunden. Es muss auch stimmen, wenn jemand die Liste selbst ändert
+#[test]
+fn fighters_are_found_whatever_happens_to_the_list() {
+    let s = r#"
+        local combat = require("skald/combat")
+        local a, b, c = world:spawn({ name = "a" }), world:spawn({ name = "b" }), world:spawn({ name = "c" })
+        local f, g = combat.fighter(a, { hp = 1 }), combat.fighter(b, { hp = 1 })
+        assert(combat.of(a) == f and combat.of(b) == g and combat.of(c) == nil and combat.of(nil) == nil)
+        assert(combat.fighter(c, { hp = 1 }) == combat.of(c))
+        -- Weg und gleich ein neuer für dasselbe Ding: Die Liste ist so lang wie vorher
+        table.remove(combat.list, table.find(combat.list, f))
+        local new = combat.fighter(a, { hp = 2 })
+        assert(combat.of(a) == new and combat.of(b) == g)
+        table.remove(combat.list, table.find(combat.list, g))
+        assert(combat.of(b) == nil and combat.of(a) == new)
+        combat.clear()
+        assert(combat.of(a) == nil and combat.fighter(b, { hp = 1 }) == combat.of(b))
+    "#;
+    let a = game("fighters", &[("scenes/s.toml", ""), ("scripts/s.luau", s)]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    run(&mut g, &a, 1);
+}
+
 /// Drei wollen zuschlagen, zwei dürfen, und ein Schlag dauert länger, als eine Marke ohne Nachfragen gilt
 #[test]
 fn a_turn_lasts_as_long_as_the_blow() {
