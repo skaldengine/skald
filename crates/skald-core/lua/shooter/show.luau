@@ -141,7 +141,7 @@ local function tracers(s, w, ev, at)
         local to = if last then last.pos else ev.from + dir * math.min(w.range, 120)
         if dist(at, to) > 3 then
             local thin = #ev.dirs > 1
-            fx:tracer({ from = at, to = to, width = if thin then 0.006 else 0.011, len = if thin then 2 else 5 })
+            fx:tracer({ from = at, to = to, width = if thin then 0.006 else 0.011, len = if thin then 1.5 else 3 })
         end
     end
 end
