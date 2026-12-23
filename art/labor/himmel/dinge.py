@@ -15,7 +15,6 @@ KLAMM, ALLE, ZIEL = ROOT + "/games/klamm/", ROOT + "/cache/art/", ROOT + "/games
 MODELLE = {
     "kiefer0": ("kiefer0", ALLE),
     "kiefer1": ("kiefer3", ALLE),
-    "haus": ("haus1", ALLE),
     "boot": ("boot", ALLE),
     "findling": ("boulder_01", KLAMM),
     **{f"stein{k}": (f"rock_moss_set_01_rock0{k + 1}", KLAMM) for k in range(6)},

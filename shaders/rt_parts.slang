@@ -134,6 +134,9 @@ float4 indirect_ray(Frame* f, Lit s, float2 u, float reach, inout uint r) {
     float3 d = cosine_dir(s.nd, u);
     if (is_kind(s.mt.w, K_PAINT) && rnd(r) < s.mt.y) d = glossy_dir(s, max(s.mt.z * s.mt.z, .02), u);
     if (dot(d, s.ng) < 0) d = reflect(d, s.ng);
+    // In der Ferne reicht der Strahl weiter: Sonst bekäme ein Hang statt des Bergs gegenüber den Himmel dahinter ab,
+    // und Täler im Schatten lägen flach und blau da
+    reach *= clamp(s.dist / 150, 1, 8);
     float t;
     float3 c = seen(f, s.o, d, reach, .08, 0, r, t);
     return float4(limit(c, f, 12) * k, t);

@@ -607,3 +607,19 @@ scene = "himmel_flug"
 at = 3
 eval = "world.sky.time=19.3 store.second=105"
 limit = 6
+
+# Under a roof that moves at 6 m/s in the rain: dry below it, rain beyond its edge
+[[picture]]
+name = "himmel_roof"
+scene = "himmel_dach"
+at = 2.4
+limit = 6
+[[picture]]
+name = "himmel_hut"
+scene = "himmel"
+at = 4
+eval = "store.own_weather=true world.sky.speed=0 world.sky.time=20.2 world.weather:set('fair',0)"
+cam = [18.07, 4.17, 10.33]
+target = [18.02, 3.17, 15.7]
+fov = 68
+limit = 6
