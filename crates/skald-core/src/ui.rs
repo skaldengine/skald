@@ -1,7 +1,9 @@
 //! Schrift und Flächen für Spieloberfläche und Dev-Anzeige. Einheiten: Pixel bei 1080 Zeilen, danach skaliert.
+use crate::text::{Frames, Kit};
+use bytemuck::Zeroable;
 use serde::Deserialize;
-use skald_render::UiItem;
-use std::collections::HashMap;
+use skald_render::{Sheet, UiItem};
+use std::{collections::HashMap, sync::Arc};
 
 #[derive(Deserialize, Clone)]
 struct Glyph {
@@ -35,6 +37,10 @@ impl Font {
         }
         let u = c.to_uppercase().next()?;
         self.glyphs.get(&u).map(|g| (g, SMALL))
+    }
+    /// Vorschub eines Zeichens
+    pub fn advance(&self, c: char, size: f32) -> f32 {
+        self.width(c.encode_utf8(&mut [0; 4]), size, 0.0)
     }
     /// Breite bei Schriftgröße `size` (Höhe der Großbuchstaben)
     pub fn width(&self, t: &str, size: f32, spacing: f32) -> f32 {
@@ -82,19 +88,27 @@ pub struct Ui {
     pub items: Vec<UiItem>,
     /// Breite bei 1080 Zeilen
     pub width: f32,
-    k: f32,
+    pub(crate) k: f32,
+    /// Schriften, Stile und Bilder des Spiels
+    pub kit: Arc<Kit>,
+    pub(crate) sheets: Vec<Arc<Sheet>>,
+    pub(crate) frames: Frames,
 }
 impl Ui {
-    pub fn new(font: Font) -> Self {
-        Self { font, items: vec![], width: 1920.0, k: 1.0 }
+    pub fn new(kit: Arc<Kit>) -> Self {
+        let font = kit.built_in().clone();
+        let (sheets, frames) = Default::default();
+        Self { font, items: vec![], width: 1920.0, k: 1.0, kit, sheets, frames }
     }
     pub fn begin(&mut self, out: [u32; 2]) {
         self.items.clear();
         self.k = out[1] as f32 / 1080.0;
         self.width = out[0] as f32 / self.k;
+        self.sheets = self.kit.pictures.values().cloned().collect();
+        self.frames.begin(self.k);
     }
-    fn item(&mut self, r: [f32; 4], color: [f32; 4], kind: u32) -> &mut UiItem {
-        let k = self.k;
+    pub(crate) fn item(&mut self, r: [f32; 4], color: [f32; 4], kind: u32) -> &mut UiItem {
+        let (k, frame) = (self.k, self.frames.now());
         self.items.push(UiItem {
             rect: r.map(|v| v * k),
             uv: [0.0; 4],
@@ -104,6 +118,8 @@ impl Ui {
             soft: 0.0,
             kind,
             param: 0.0,
+            frame,
+            ..Zeroable::zeroed()
         });
         self.items.last_mut().unwrap()
     }
@@ -125,17 +141,21 @@ impl Ui {
     pub fn line(&mut self, a: [f32; 2], b: [f32; 2], thick: f32, color: [f32; 4]) {
         let (k, r) = (self.k, thick * 0.5);
         let (x, y) = (a[0].min(b[0]) - r, a[1].min(b[1]) - r);
-        let i = self.item([x, y, (a[0] - b[0]).abs() + thick, (a[1] - b[1]).abs() + thick], color, 4);
+        let i = self.item([x, y, (a[0] - b[0]).abs() + thick, (a[1] - b[1]).abs() + thick], color, 8);
         (i.radius, i.uv) = (r * k, [a[0] - x, a[1] - y, b[0] - x, b[1] - y].map(|v| v * k));
     }
     /// Rahmen, `thick` nach innen
     pub fn frame(&mut self, rect: [f32; 4], thick: f32, color: [f32; 4], radius: f32) {
         let k = self.k;
-        let i = self.item(rect, color, 5);
+        let i = self.item(rect, color, 9);
         (i.radius, i.param) = (radius * k, thick * k);
     }
     /// `y` ist die Grundlinie. Gibt die Breite zurück.
     pub fn text(&mut self, x: f32, y: f32, t: &str, s: Text) -> f32 {
+        if self.kit.has_fonts() { self.kit_text(x, y, t, s) } else { self.old_text(x, y, t, s) }
+    }
+    /// Mit der eingebauten Schrift
+    pub(crate) fn old_text(&mut self, x: f32, y: f32, t: &str, s: Text) -> f32 {
         let w = self.font.width(t, s.size, s.spacing);
         let mut at = x - w * s.align;
         for c in t.chars() {

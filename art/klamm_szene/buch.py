@@ -21,15 +21,7 @@ preload = ["leute", "drache", "lindwurm", "handlaterne", "rabe", "vogel0", "voge
 "vogel2", "vogel3", "segler0", "segler1", "segler2", "reiher", "reiher_l", \
 "reiher_r", "m_rot", "k_dunkel", "s_ocker"]
 [env]
-sun_angle = -105
-sun_height = 46
-sun_strength = 13.0
-sun_color = [1.0, 0.83, 0.62]
-sun_size = 1.0
-moon = false
-sky = 2.0
-sky_image = "sunflowers"
-sky_turn = %.4f
+sky = 1.0
 fog = 0.0012
 fog_height = 16
 fog_far = 120
@@ -39,6 +31,31 @@ vignette = 0.2
 snow_cover = 0
 snowfall = 0
 wind = 0.5
+
+[sky]                       # Nachmittag im Juni, die Sonne steht wie auf dem alten Himmelsbild
+time = 15.12
+day = 172
+latitude = 47
+north = 0.7
+altitude = 700
+sun_size = 1.0
+
+[weather]                   # ein Schauer zieht durch: werte/klamm.toml, [[ereignis]] wetter
+state = "heiter"
+cloud_base = 420
+cloud_top = 1900
+wind_angle = 70
+pace = 3
+[weather.states.heiter]
+base = "fair"
+clouds = 0.52
+wind = 2.6
+[weather.states.schauer]
+base = "rain"
+rain = 0.85
+clouds = 0.84
+wind = 6.5
+fog = 0.0016
 
 [camera]
 pos = [-6.2, 1.9, 20]
@@ -62,7 +79,7 @@ name = "gipfel"
 model = "gipfel"
 rt = false
 
-""" % (0.6005 - 0.5 + 105 / 360)
+"""
 
 
 class Buch:

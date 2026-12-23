@@ -16,6 +16,7 @@ impl World {
         self.last_down = self.input.down;
         self.input = i;
         self.desk.seized = false;
+        self.muted = 0;
         let real = i.dt.clamp(0.0, 0.05);
         let k = if self.hitstop > 0.0 {
             self.hitstop -= real;
@@ -43,6 +44,7 @@ impl World {
         let chars: Vec<usize> = (0..self.entities.len()).filter(|i| self.entities[*i].char.is_some()).collect();
         self.ride();
         self.move_chars(&chars, wind);
+        self.ropes(&chars, wind);
         self.move_bodies();
         self.follow();
         self.attacks(&chars);

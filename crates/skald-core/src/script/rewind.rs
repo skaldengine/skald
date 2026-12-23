@@ -14,6 +14,8 @@ impl Game {
     /// Die Aufzeichnung ab dem jetzigen Bild weiterspielen, bis zum Bild `to`.
     fn run(&mut self, a: &Assets, r: &Replay, to: usize, limit: Duration) -> Result<()> {
         let t = Instant::now();
+        // Was damals gespeichert wurde, liegt schon auf der Platte
+        let _hush = a.saves.quiet();
         self.replay.evals = r.evals.iter().filter(|e| e.0 <= to).cloned().collect();
         for k in self.replay.frames.len()..=to {
             for (_, code) in r.evals.iter().filter(|e| e.0 == k) {

@@ -12,7 +12,7 @@
 
 /// Himmel hinter allem, mit Sonnen- oder Mondscheibe
 float3 backdrop(Frame* f, float3 d) {
-    if ((f->air->on & AIR_SKY) != 0) return sky_air(f, d) + sky_behind(f, d);
+    if ((f->air->on & AIR_SKY) != 0) return (sky_air(f, d) + sky_behind(f, d)) * f->sky_intensity;
     float3 c = sky_full(f, d, true);
     float s = dot(d, f->sun_dir);
     if (s > .9994) {
@@ -39,7 +39,12 @@ void composite(uint3 id: SV_DispatchThreadID) {
     } else {
         float3 p = world_of(f, uv, z);
         t = length(p - f->cam);
-        c = surface(f, pixel_at(px, p, d)) + T2[pc.emissive].Load(int3(px, 0)).rgb;
+        Pixel s = pixel_at(px, p, d);
+        float3 e = T2[pc.emissive].Load(int3(px, 0)).rgb;
+        if (is_kind(s.special, K_FUR))
+            c = fur(f, s, normalize(e * 2 - 1));
+        else
+            c = (s.special > .01 && s.special < .08 ? flesh(f, s, px) : surface(f, s)) + e;
     }
     through_air(f, uv, d, t, c);
     fog_beyond(f, d, f->fog_far, z <= 0 ? 9000 : t, c);

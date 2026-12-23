@@ -22,7 +22,7 @@ void dof(uint3 id: SV_DispatchThreadID) {
     float j = blue2(f, id.xy, 7).x * 6.28;
     for (int i = 1; i < n; i++) {
         float r = sqrt(float(i) / n) * R, a = i * 2.39996 + j;
-        float2 u = uv + float2(cos(a), sin(a)) * r / pc.size;
+        float2 u = uv + float2(cos(a) / f->squeeze, sin(a)) * r / pc.size;
         float cc = coc(f, u);
         float k = saturate(abs(cc) - r + 1.5);
         if (cc > c0 + 1) k *= saturate(abs(c0) * .5);

@@ -7,12 +7,14 @@ mod segment;
 mod shape;
 mod solid;
 mod tiles;
+mod touch;
 
 pub use capsule::Build;
 pub use cast::Hit;
 pub use ground::{Footing, Ground};
 pub use segment::seg_seg;
 pub use solid::Solid;
+pub use touch::{Blob, Touch};
 
 use crate::scene::ColliderDesc;
 use anyhow::{Result, ensure};
@@ -94,6 +96,9 @@ impl Phys {
     }
     pub fn moved(&self) -> Vec<Moved> {
         self.moved.clone()
+    }
+    pub fn moved_of(&self, id: u32) -> Option<Moved> {
+        self.moved.iter().find(|m| m.id == id).copied()
     }
     /// Wie schnell sich die Stelle `p` eines Dings gerade bewegt
     pub fn speed_of(&self, id: u32, p: Vec3) -> Vec3 {

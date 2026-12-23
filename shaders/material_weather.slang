@@ -114,12 +114,12 @@ void weathered(inout Work w, VOut v) {
     if ((a->on & AIR_WEATHER) == 0) return;
     autumn_leaves(w, v);
     bool terrain = (w.m.flags & M_TERRAIN) != 0;
-    if (a->wet <= .004 && w.i->wet <= .004 && a->pool <= .01 && !(terrain && a->snow_depth > .0008)) return;
+    if (a->wet <= .004 && rained(w.i) <= .004 && a->pool <= .01 && !(terrain && a->snow_depth > .0008)) return;
     float3 rand = float3(vnoise(v.place * 3.1), vnoise(v.place * 3.1 + 9), vnoise(v.place * 3.1 + 21)) - .5;
     float open = open_sky(f, v.world + w.n * .04 + rand * .45);
     if (terrain) snowed_ground(w, v, open);
     bool figur = w.i->skinned != nullptr;
-    float nass = figur ? w.i->wet : a->wet * open * facing_rain(a, w.n);
+    float nass = figur ? rained(w.i) : a->wet * open * facing_rain(a, w.n);
     // Fleckig trocknen: Was tief liegt, bleibt länger nass
     float fleck = vnoise(v.place * 1.9) * .6 + vnoise(v.place * 7) * .4;
     nass = saturate(nass * 1.55 - (1 - nass) * (fleck * .8 + (w.s.height - .5) * .5)) * (w.sss > .3 ? .35 : 1);

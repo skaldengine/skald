@@ -1,0 +1,28 @@
+# How the lab hero gets around. All keys: skald docs motion#moves. The library is built by art/labor/animation/held.toml
+start = "free"
+
+[param]
+guard = 0
+
+[match.free]
+motions = ["held/idle", "held/walk*", "held/run*", "held/jog", "held/sprint"]
+mirror = true
+fade = 0.3
+rate = [0.85, 1.25]
+
+[state.free]
+match = "free"
+upper = "carry"
+upper_weight = 0.75
+to = [{ state = "guard", when = "guard and speed < 3.5", fade = 0.3 }]
+
+[state.guard]
+blend = { axes = ["side", "ahead"], motions = [
+  { motion = "held/guard_idle", at = [0, 0] },
+  { motion = "held/guard_f", at = [0, 1.9] },
+  { motion = "held/guard_b", at = [0, -1.6] },
+  { motion = "held/guard_l", at = [-1.5, 0] },
+  { motion = "held/guard_l", at = [1.5, 0], mirror = true },
+] }
+upper = "guard"
+to = [{ state = "free", when = "not guard", fade = 0.35 }]

@@ -71,10 +71,11 @@ impl World {
         if self.scene.weather.is_some() {
             // Dann schneit es wirklich, statt nach [env] zu liegen
             i.snow = e.snow.max(self.weather.cover());
-            i.wet = e.wet;
         }
         (i.glow, i.tint, i.variation, i.dissolve, i.rt) = (e.glow, e.tint, e.variation, e.dissolve, e.rt);
         i.skinned = skinned;
+        let who = e.attach.as_ref().and_then(|a| self.get(a.parent)).unwrap_or(e);
+        i.wet = [(who.soak[0] * 255.0).floor() + who.wet.min(0.999), who.pos.y + who.soak[1]];
         i.paint = e.paint.clone();
         if skinned.is_none() {
             i.prev = e.prev;
@@ -96,7 +97,7 @@ impl World {
                 i.lod_bias = 0.45; // Laub verzeiht grobe Stufen, und es ist überall
             }
         }
-        if model.is_some_and(|m| m.materials.first().is_some_and(|m| m == "terrain")) {
+        if model.is_some_and(|m| m.ground || m.materials.first().is_some_and(|m| m == "terrain")) {
             i.flags |= I_TERRAIN;
             i.lod_bias = 2.0;
         }

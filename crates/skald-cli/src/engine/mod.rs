@@ -2,6 +2,7 @@
 mod detail;
 mod diff;
 mod img;
+mod marks;
 pub mod measure;
 mod picture;
 mod prefs;
@@ -44,6 +45,12 @@ pub struct Loaded {
     base: Needs,
 }
 
+impl Loaded {
+    pub fn open_saves(&self, dir: &Path) {
+        self.a.saves.open(dir);
+    }
+}
+
 /// Ein Schritt von 1/60 s, in dem niemand etwas drückt
 pub fn idle() -> Input {
     Input { dt: 1.0 / 60.0, ..Default::default() }
@@ -73,6 +80,8 @@ pub struct Engine {
     pub applied: Applied,
     /// Im Fenster läuft das Laden nebenher weiter, sonst wartet der Schritt darauf
     pub gentle: bool,
+    /// Spielstand, dessen Bild gerade entsteht
+    snapping: Option<String>,
 }
 impl Engine {
     /// Shader, Texturen und Modelle laden. Läuft auf einem eigenen Thread, während das Fenster den Ladebalken zeigt.
@@ -146,6 +155,7 @@ impl Engine {
             waiting: None,
             applied: Applied::default(),
             gentle: false,
+            snapping: None,
         })
     }
     pub fn headless(root: &Path, game: &str, scene: Option<&str>, size: [u32; 2], validate: bool) -> Result<Self> {

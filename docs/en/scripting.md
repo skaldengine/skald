@@ -46,10 +46,12 @@ end)
 |---|---|---|
 | `anim` | `who, name, value` | A marker in an animation clip is reached |
 | `done` | `who, clip` | A clip has ended |
+| `say` | `who, sound, text, secs` | A character begins to speak, see [Faces](faces.md#speech) |
 | `hit` | `who, target, key, pos, dir` | A blade touches a character. `key` is what `attack` returned. |
 | `step` | `who, pos, force, on` | A foot touches the ground. `on` is the entity under it, nil for terrain: wood sounds different from snow. |
 | `lightning` | `pos, distance, ground` | [Lightning](weather.md#in-scripts) flashes, `ground` = it struck the ground |
 | `thunder` | `pos, distance, volume` | Its thunder arrives |
+| `traverse` | `who, what, value, speed` | A character with [traversal](traversal.md#skaldtraverse) changes its state |
 | `zone` | `name, here` | A [zone](scene-format.md#zone-parts-of-a-large-world) is complete (`here` = true) or about to leave (false) |
 | `setting` | `key` | The player changed an [option](settings.md) |
 | `draw` | | After the game's own `draw()`, for modules that draw on top |
@@ -73,6 +75,9 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `rand(a, b)` | Random number, default 0…1 |
 | `print(…)` | Shows up in `skald state` and in the log |
 | `require(name)` | `scripts/<name>.luau` or a `skald/…` module |
+| `tr(key, values, text)` | Text in the present language, see [Texts](texts.md) |
+| `facts.name` | What is [true in the story](quests.md#facts) |
+| `on_tick(f, order)`, `on_draw(f, order)` | For modules: run `f` before the `tick` or with the `draw` of the scene script. Smaller `order` comes first. |
 | `data(path)` | Read `<path>.toml` from the game folder as a table |
 
 `rand`, `math.random` and `os.clock` use the world's own generator and clock, so recordings stay valid. `math.randomseed` does nothing.
@@ -99,6 +104,7 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `world:spawn{ … }` | Create an entity. Takes the same keys as [`[[entity]]`](scene-format.md#entity-a-thing). With `prefab = "camp"` it places a [prefab](scene-format.md#prefab-a-group-of-things-as-one) and returns an entity that carries everything fixed in it: move or remove it, and the rest follows. Characters and loose bodies are free. Its keys are `prefab`, `name`, `pos`, `rot`, `scale` and `ground`. |
 | `world:ground(x, z, y)` | Terrain height. With `y`, the height of whatever carries at `y` or below: a bridge if the point is above it, the terrain under the bridge otherwise. |
 | `world:water(x, z)` | `{ y, depth, flow }`: water level, depth in metres and current as a vector. nil where there is no water |
+| `world:ledge(from, dir, { low, high, reach })` | The first edge in this direction, see [traversal](traversal.md#without-the-module) |
 | `world:ripple(pos, size, power)` | Ring of waves on the water, `size` = radius of the impact in metres (0.3), `power` = 1 for a thrown stone. Characters, footsteps and bodies make their own |
 | `world:ray(from, dir, max)` | First hit as `{ pos, normal, dist, entity }` or nil. `entity` is nil for terrain. Characters are not hit. |
 | `world:load(scene, options)` | Change to another scene, see [below](#scene-changes) |
@@ -146,7 +152,8 @@ Read and write:
 | `glow`, `snow`, `tint` | As in the scene file. `tint` is a list of four numbers. |
 | `dissolve` | 0 = solid, 1 = gone. The surface breaks up in patches. |
 | `power` | Power of the entity's light |
-| `wet` | How wet it is, 0 to 1. Changes by itself in [weather](weather.md#what-gets-wet-and-white). |
+| `wet` | 0 = dry, 1 = soaked. Characters get wet in [rain](weather.md#what-gets-wet-and-white) and up to the waterline in water, and dry again. |
+| `climb` | As in the scene file: true, false or nil |
 | `fire`, `fire_tint` | Power of its fire, and its tint as a vector |
 
 `model` can be changed to another loaded model: `boss.model = "boss_angry"`. A character keeps its pose and movement, so both models need the same bones. List the second model under `preload`.
@@ -184,21 +191,30 @@ Further fields of entities with a `character`:
 | `root_scale` | Scales the distance clips travel |
 | `clip`, `clip_time` | Current clip and its time, read only |
 | `clip_speed` | Speed of the current clip, 1 if none is playing |
+| `face` | Direction in degrees that the character is turning to. `turn()` sets it. |
+| `state`, `motion` | Current state of its [`moves`](motion.md#moves) and the recording that plays. Read only |
 
 | Method | Effect |
 |---|---|
-| `e:play(clip, { fade, speed, start, hold })` | Play a clip, returns its duration. Defaults 0.14, 1, 0, false. `hold` keeps the last pose. |
+| `e:play(clip, { fade, speed, start, hold })` | Play a clip, returns its duration. Defaults 0.14, 1, 0, false. `hold` keeps the last pose. `to`, `yaw`, `from`, `until`, `most` and `within` make it [arrive exactly](motion.md#arriving-exactly) somewhere. |
 | `e:stop(fade)` | Back to the resting pose, default 0.2 s |
 | `e:base(clip)` | Change the resting pose |
+| `e:enter(state)`, `e:param(name, value)` | Control the [`moves`](motion.md#moves) of a character with recorded motion |
+| `e:overlay(slot, clip, { fade, speed, weight })` | Put a clip on top of everything else, one per slot. nil takes it away. |
+| `e:reach("hand_r", pos, { fade, weight, rot })` | Bring a hand to a place in the world and keep it there. nil lets go. |
 | `e:events(clip)` | Markers of a clip as `{ { t, name, value }, … }` |
 | `e:look(target)` | Head and eyes follow an entity or a point. nil ends it. |
+| `e:express(…)`, `e:say(…)`, `e:face{…}`, `e:shape(name)`, `e:hush()`, `e.speaking` | Expressions and speech, see [Faces](faces.md) |
 | `e:flinch(v)` | Send a jolt through the body, on top of any clip |
 | `e:bone(name)` | Position of a bone |
 | `e:blade()` | Start and tip of the blade |
 | `e:attack{ radius, bone }` | From now on the blade hits, or a bone if given. Returns a number that comes back as `key` in the `hit` event. Each target is hit once. |
 | `e:attack_end()` | |
 | `e:turn(bone, yaw, pitch, roll)` | Rotate a bone of a creature |
+| `e:traverse(…)`, `e:steer{…}`, `e:moving()`, `e:release()`, `e:grapple(rope)`, `e:grips()` | [Climbing, ropes and swimming](traversal.md#without-the-module) |
 | `e:body(points, ups)` | Lay a creature's spine along these points, neck first |
+| `e:mount(animal, seconds)`, `e:dismount(seconds, side)` | [Ride](beasts.md#riding) an animal with a saddle. Fields `mounted`, `seated`, `rider` |
+| `e:feet()` | Feet of an [animal](beasts.md#in-scripts). Fields `pace`, `stride` |
 
 Between two frames the blade is tested as a swept area, so fast swings do not pass through a target.
 
@@ -210,6 +226,7 @@ Between two frames the blade is tested as a swept area, so fast swings do not pa
 |---|---|
 | `cam.pos`, `cam.target`, `cam.fov`, `cam.roll` | |
 | `cam.focus`, `cam.aperture` | Distance in focus, depth of field |
+| `cam.sway`, `cam.squeeze` | Shake of a camera on the shoulder (0 to 1), anamorphic lens (1 = off, 1.6 = oval blur and streaks) |
 | `cam.see_through` | Fixed things closer than this distance dissolve in the middle of the image. 0 = off. |
 | `cam:cut()` | A hard cut. Clears the image history. Call it after every jump. |
 | `cam:shake(strength)` | |
@@ -223,7 +240,7 @@ Between two frames the blade is tested as a swept area, so fast swings do not pa
 | `input:seize()` | For menus: nobody else sees input for the rest of this frame |
 | `input:pressed(action)` | Pressed in this frame |
 | `input:down(action)` | Held |
-| `input:consume(action)` | Use up a key press: `pressed` is false for the rest of this frame |
+| `input:consume(action)` | Use up a key press: `pressed` is false for the rest of this frame. Without an action all keys and the movement. |
 | `time.now`, `time.dt`, `time.real_dt` | |
 | `time.scale` | Slow motion, 0–4 |
 | `time:hitstop(s)` | Almost stop the world for a moment |
@@ -237,10 +254,13 @@ Every game has the actions `attack, heavy, dodge, jump, lock, use, heal, sprint,
 | `audio:play(name, { pos, vol, pitch, range })` | Play once. Defaults 1, 1 and 30 m. Without `pos` it is not placed in space. |
 | `audio:loop(key, name, vol, fade, { pos, range })` | Start or adjust a loop. `vol = 0` fades it out. Defaults 1 s and 20 m. |
 | `audio:stop_all(fade)` | End all loops |
+| `audio:voice(key, pos, vol)` | Play the [recording](dialogue.md#voices) of a line in the present language. Returns its seconds, nil if there is none. `audio:voice_stop()` ends it. |
 
 Files are `sounds/<name>.wav` or `.ogg` in the game folder or in `cache/art`. A missing sound is a warning, not an error. If there are `name_1`, `name_2` and so on, they alternate. Sounds share a reverb and become muffled in slow motion.
 
 ## `ui`
+
+Panels, buttons, images, icons and styled text in every script are on the page [Interface](ui.md). The methods here are the plain ones.
 
 The screen is always 1080 units high and `ui.width` wide, whatever the resolution. Colours are `{ r, g, b, a }`. The list is emptied at the start of every frame.
 
@@ -257,7 +277,7 @@ The screen is always 1080 units high and `ui.width` wide, whatever the resolutio
 | `ui:backdrop(k)` | Blur the game behind the interface, 0…1 |
 | `ui:project(pos)` | `x, y, visible` of a point in the world |
 
-There is one font per game. The built-in one has capitals only, lower-case letters appear as small capitals. To use your own, turn a TTF or OTF file into `font.png` and `font.json` in the game folder: `python scripts/font.py Cinzel.ttf games/mygame --weight 500`.
+`ui:text` uses the font `text` of [`ui.toml`](texts.md#fonts). A game without that file has one font: the built-in one has capitals only, lower-case letters appear as small capitals. Or turn a TTF or OTF file into `font.png` and `font.json` in the game folder: `python scripts/font.py Cinzel.ttf games/mygame --weight 500`.
 
 ## `fx`
 
@@ -311,6 +331,7 @@ function tick(dt) camera.follow(hero, target, dt) end
 | `shot{ … }` | A camera move between two points. Waits. |
 | `fly(keys, { cut, start })` | A flight through many points on a smooth curve. Waits. |
 | `yaw`, `pitch`, `dist`, `height`, `side`, `fov` | 0, 12, 4.2, 1.45, 0.35, 52 |
+| `low`, `high` | Limits of `pitch`: −25 and 62 |
 | `skip` | Set to true to end a running shot |
 | `time` | Current time of a flight |
 
@@ -359,6 +380,7 @@ Fields: `hp`, `max_hp`, `shown` (follows `hp` slowly, for health bars), `poise`,
 | `poise` | = damage | Poise it takes. At 0 the target staggers. |
 | `speed`, `fade` | 1, 0.12 | |
 | `radius` | from the weapon | |
+| `bone` | – | This bone hits instead of the weapon: `"jaw"`, `"paw_l"` |
 | `turn` | 0 | Degrees per second towards the target |
 | `stop`, `shake`, `knock` | 0.06, 0.3, 1 | Hit stop, camera shake, strength of the flinch |
 | `swing`, `pitch` | `"hieb"`, 1 | Sound of the swing. Give your game a sound of that name or set another one. |
@@ -385,14 +407,14 @@ function draw() story.draw() end
 | Function | |
 |---|---|
 | `say(who, text, secs, voice)` | Show a subtitle and wait. The duration depends on the length of the text if `secs` is missing. |
-| `play(name)` | Play `cutscenes/<name>.toml` and wait |
+| `play(name, { background })` | Play [`cutscenes/<name>.toml`](cutscenes.md) and wait |
 | `hook(name, f)` | Function for `event = "name"` in a shot |
 | `letterbox(on)` | Black bars |
 | `quest(id, text)` | Set the current task, also stored in `store.quest` |
 | `finish(id)` | |
 | `update(real_dt)`, `draw()` | Call both every frame |
 
-`story.active` is true during a cutscene, and `story.current` is the current task as `{ id, text, t }`. Drawing the task is up to you.
+`story.active` is true during a cutscene, and `story.current` is the current task as `{ id, text, t }`. Drawing the task is up to you. For whole quests with steps, journal and markers see [Story](quests.md), for conversations [Dialogue](dialogue.md).
 
 `draw` follows what the player chose for [subtitles](settings.md#options-a-game-gets-for-free). `line_at(x, y, who, text, alpha, max_width, scale)` draws a line in the same way anywhere.
 
@@ -457,3 +479,7 @@ function tick(dt) creature.update(dt) end
 | `jaw` | – | Bone that opens and closes |
 
 The returned object has a writable `t`, the time on the path. `creature.at(w, s)` gives the point at path length `s`, `creature.drop(e)` ends the flight.
+
+## `skald/beast`, `skald/pack`
+
+Steering and riding animals, and packs that hunt together. See [Animals](beasts.md#in-scripts).

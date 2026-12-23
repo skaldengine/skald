@@ -150,6 +150,8 @@ Options are data. `crates/skald-core/src/settings/options/*.toml` describes ever
 
 Input goes through named actions. Keys and buttons press actions, recordings contain only the actions, so a replay does not depend on how the player arranged the keys. The settings that change the course of a game are stored in the recording as well, and a change during the game is an event in it.
 
+[Recorded motion](motion.md) runs next to it on one common human skeleton of 23 bones. A character that uses it has a base (`PoseSource` in `anim/motion/source.rs`: motion matching, a blend space, one recording, or something written in Rust), on top of it the clip that a script plays, then overlays for parts of the body. Clips of poses are solved as always and read back as bones, so both can lie above or below each other. A change is a cut, and the difference fades out in a critically damped curve. Then feet are locked to the ground and hands to their targets. The result only depends on the inputs and the step, so recordings stay valid. A character without recorded motion takes the old path and pays nothing.
+
 ## Hot reload
 
 Dev mode records all input since the game started. What happens on a save depends on the file:
@@ -177,7 +179,7 @@ A simple format for generators. `art/skraw.py` writes it from numpy arrays, `ska
 |---|---|
 | Magic | `SKRW` |
 | Header length | `u32` |
-| Header | JSON: `verts`, `tris`, `materials`, `bones`, `skinned`, and optionally `tangents` |
+| Header | JSON: `verts`, `tris`, `materials`, `bones`, `skinned`, and optionally `tangents` and `morphs` |
 | Positions, normals | `f32 × 3` per vertex each |
 | UV | `f32 × 2` per vertex |
 | Colour | `u8 × 4` per vertex |
@@ -185,8 +187,12 @@ A simple format for generators. `art/skraw.py` writes it from numpy arrays, `ska
 | Indices | `u32 × 3` per triangle |
 | Material index | `u32` per triangle |
 | Tangents | `f32 × 4` per vertex, only if `tangents` is true: direction, and ±1 for the handedness |
+| Points of the morph targets | `u32` per vertex, only with `morphs`: which point it belongs to, 0xffffffff = never moves. Vertices that differ only in UV or normal share one. |
+| For each morph target | `u32` per entry: the point. Then `f32 × 3` per entry: shift. Then `f32 × 3` per entry: change of the normal |
 
 `tangents` is false if it is missing. The cooker then computes tangents from the UVs. The import stores them, so that normal maps from other tools look as intended.
+
+`morphs` is a list of `{ name, count }`, `count` being the number of entries.
 
 A bone is `{ name, parent, pos, rot }` relative to its parent, `rot` being a quaternion in x, y, z, w order. Parents come before their children. Coordinates are metres, right-handed, y up; characters face −z.
 

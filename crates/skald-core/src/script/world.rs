@@ -5,6 +5,7 @@ use super::{
     entity::handle,
     env::EnvU,
     error::{bad, err},
+    traverse,
     weather::{SkyU, WeatherU},
 };
 use crate::{
@@ -40,6 +41,8 @@ impl UserData for WorldU {
         f.add_field_method_get("arrival", |lua, _| {
             with(lua, |w| w.arrival.as_ref().map_or(Ok(Value::Nil), |v| lua.to_value(v)))?
         });
+        // Aus einem Spielstand geladen: start() soll nicht von vorn erzählen
+        f.add_field_method_get("restored", |lua, _| with(lua, |w| w.memory.restored.is_some()));
         f.add_field_method_get("scene", |lua, _| with(lua, |w| w.scene_name.clone()));
         f.add_field_method_get("fire_power", |lua, _| with(lua, |w| w.scene.fire.map_or(0.0, |f| f.power)));
         f.add_field_method_set("fire_power", |lua, _, v: f32| {
@@ -65,7 +68,7 @@ impl UserData for WorldU {
                 return bad("world:load: shift must be a multiple of 0.25 m in x and z");
             }
             let seam = seam.map(|o| Seam { shift: o.shift, carry: o.carry, data: o.data });
-            with(lua, |w| w.goto = Some(Goto { scene, seam }))
+            with(lua, |w| w.goto = Some(Goto { scene, seam, store: None }))
         });
         // Ist diese Zone gerade da?
         m.add_method("zone", |lua, _, n: String| {
@@ -111,6 +114,7 @@ fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
         t.set("flow", V3(Vec3::new(p.x, 0.0, p.z)))?;
         Ok(Some(t))
     });
+    m.add_method("ledge", |lua, _, a: (V3, V3, Option<Table>)| traverse::ledge(lua, a));
     m.add_method("ripple", |lua, _, (at, size, power): (V3, Option<f32>, Option<f32>)| {
         with(lua, |w| w.drops.push([at.0.x, at.0.z, size.unwrap_or(0.3), -0.05 * power.unwrap_or(1.0)]))
     });

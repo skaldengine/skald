@@ -1,0 +1,7 @@
+title = "The beacons"
+text = """
+Nine fires stand between the lowlands and the sea, each in sight of the next. When one is lit, the next one answers.
+
+The keepers are paid in salt. The fourth fire belongs to Ketil and Runa. Their mother had it before them."""
+group = "The pass"
+unlock = "quest('beacon') ~= 'none'"

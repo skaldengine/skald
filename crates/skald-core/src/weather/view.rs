@@ -41,7 +41,6 @@ impl World {
         (env.sun_color, env.sun_strength) = (k.ground.into(), 1.0);
         (env.moon, env.sun_size, env.aurora, env.clouds) = (k.moon, s.sun_size, 0.0, 0.0);
         env.sky_image.clear();
-        env.sky = 1.0;
         env.exposure *= k.eye;
     }
 }
@@ -71,8 +70,8 @@ impl Weather {
         (a.wind, a.drift) = (self.wind.into(), self.drift.into());
         (a.rain_dir, a.rain_speed) = (self.rain_dir().into(), wind::RAIN);
         (a.rain_path, a.snow_path, a.sand_color) = (self.rain_path.into(), self.snow_path.into(), d.sand_color);
-        // Pflanzen biegen sich nicht beliebig weit
-        env.wind = 2.8 * (1.0 - (-self.wind.length() / 5.2).exp());
+        // Pflanzen biegen sich nicht beliebig weit. Was ein Skript über 1 hinaus bläst, kommt dazu
+        env.wind = 2.8 * (1.0 - (-self.wind.length() / 5.2).exp()) + (env.wind - 1.0).max(0.0);
         env.fog += n.fog * below;
         env.clouds = 0.0;
         // Unter dichten Wolken öffnet sich das Auge
