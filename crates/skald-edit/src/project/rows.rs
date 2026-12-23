@@ -59,6 +59,9 @@ impl Project {
             *whole.get_mut(i).with_context(|| format!("'{p}' has no number {i}"))? = v.clone();
             return self.set_row(id, r, p, &whole);
         }
+        // Hat die Größe drei Spalten, gilt eine einzelne Zahl für alle drei
+        let three = (path == "scale" && v.is_number() && all.contains(&Column::ScaleX)).then(|| json!([v, v, v]));
+        let v = three.as_ref().unwrap_or(v);
         if let Some(p) = parts(path) {
             // In der Ebene gibt es keine Spalte für z, und eine 0 braucht dort auch keine
             let flat = !all.contains(&Column::Z);
