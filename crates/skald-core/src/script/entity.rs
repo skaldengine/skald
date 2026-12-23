@@ -4,7 +4,7 @@ use super::{
     access::{V3, attempt, with},
     beast, character,
     error::{bad, err},
-    lamp, mind, traverse,
+    lamp, mind, physics, traverse,
 };
 use crate::{
     scene::{LightDesc, bits, quat_deg},
@@ -94,6 +94,7 @@ impl UserData for Ent {
         info(f, "tags", |e| e.map(|e| e.tags.clone()).unwrap_or_default());
         info(f, "forward", |e| V3(e.map_or(Vec3::NEG_Z, |e| e.rot * Vec3::NEG_Z)));
         info(f, "right", |e| V3(e.map_or(Vec3::X, |e| e.rot * Vec3::X)));
+        info(f, "up", |e| V3(e.map_or(Vec3::Y, |e| e.rot * Vec3::Y)));
         f.add_field_method_get("net", |_, t| Ok(super::net::EntNet(t.0)));
         value(f, "name", |e| e.name.clone(), |e, v| e.name = v);
         value(f, "pos", |e| V3(e.pos), |e, v| e.pos = v.0);
@@ -120,6 +121,7 @@ impl UserData for Ent {
         value(f, "fire", fire, |e, v| e.fire.get_or_insert_with(Default::default).power = v);
         value(f, "fire_tint", tint, |e, v| e.fire.get_or_insert_with(Default::default).tint = v.0.into());
         character::fields(f);
+        physics::fields(f);
         mind::fields(f);
         super::motion::fields(f);
         beast::fields(f);
@@ -153,6 +155,7 @@ impl UserData for Ent {
         m.add_method("detach", |lua, t, ()| edit(lua, t, |e| e.attach = None));
         super::water::boat(m);
         character::methods(m);
+        physics::methods(m);
         mind::methods(m);
         super::motion::methods(m);
         traverse::methods(m);

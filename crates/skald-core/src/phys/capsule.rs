@@ -1,5 +1,5 @@
 //! Figuren als Kapsel durch die Welt schieben: an Wänden entlang, unter Decken, von Kanten herunter.
-use super::{Phys, g, pose, v};
+use super::{Phys, g, layer::*, pose, v};
 use glam::{Quat, Vec3};
 use rapier3d::{
     parry::{
@@ -35,7 +35,7 @@ impl Build {
 
 impl Phys {
     /// Erstes Hindernis auf dem Weg: Strecke bis dorthin und seine Normale
-    fn sweep(&self, b: &Build, feet: Vec3, way: Vec3) -> Option<(f32, Vec3)> {
+    pub(super) fn sweep(&self, b: &Build, feet: Vec3, way: Vec3) -> Option<(f32, Vec3, ColliderHandle)> {
         let len = way.length();
         let q = self.w.query_pipeline_with_filter(Self::solid(self.fixed.get(&b.id).copied()));
         let o = ShapeCastOptions {
@@ -44,7 +44,7 @@ impl Phys {
             stop_at_penetration: false,
             compute_impact_geometry_on_penetration: true,
         };
-        q.cast_shape(&b.at(feet), v(way / len), &b.shape(0.0), o).map(|(_, h)| (h.time_of_impact, g(h.normal1)))
+        q.cast_shape(&b.at(feet), v(way / len), &b.shape(0.0), o).map(|(c, h)| (h.time_of_impact, g(h.normal1), c))
     }
     /// Waagrecht verschieben und an Hindernissen entlanggleiten. Zwei Wände zugleich halten auf, statt zu zittern.
     pub fn slide(&self, b: &Build, feet: Vec3, mv: Vec3) -> Vec3 {
@@ -54,7 +54,7 @@ impl Phys {
             if rest.length_squared() < 1e-10 {
                 break;
             }
-            let Some((d, n)) = self.sweep(b, at, rest) else {
+            let Some((d, n, _)) = self.sweep(b, at, rest) else {
                 at += rest;
                 break;
             };
@@ -87,7 +87,7 @@ impl Phys {
     /// Fallend mit dem Leib auf einer Kante: wie tief es noch geht und wohin sie abrutscht
     pub fn edge(&self, b: &Build, feet: Vec3, down: f32) -> Option<(f32, Vec3)> {
         // An einer glatten Wand entlang fällt sie einfach weiter
-        let (d, n) = self.sweep(b, feet, Vec3::NEG_Y * down).filter(|h| h.1.y > 0.15)?;
+        let (d, n, _) = self.sweep(b, feet, Vec3::NEG_Y * down).filter(|h| h.1.y > 0.15)?;
         Some((d, Vec3::new(n.x, 0.0, n.z).normalize_or_zero()))
     }
     /// Passt sie hierher, ohne in etwas zu stecken?
@@ -97,11 +97,11 @@ impl Phys {
     }
     /// Körper, die in diesem Bild umgezogen sind, schieben die Figur vor sich her. Gibt den Weg hinaus zurück.
     pub fn shove(&self, b: &Build, feet: Vec3) -> Vec3 {
-        self.push_out(
-            b,
-            feet,
-            self.moved.iter().filter(|m| m.id != b.id).filter_map(|m| self.w.colliders.get(m.handle)),
-        )
+        let fixed = self.moved.iter().filter(|m| m.id != b.id).filter_map(|m| self.w.colliders.get(m.handle));
+        let f = QueryFilter::only_dynamic().groups(group(FEEL, HEAVY));
+        let (q, shape) = (self.w.query_pipeline_with_filter(f), b.shape(0.0));
+        let loose = q.intersect_shape(b.at(feet), &shape).map(|(_, c)| c);
+        self.push_out(b, feet, fixed.chain(loose))
     }
     /// Steckt sie in etwas fest, weil ein Skript sie dorthin gesetzt hat: Weg hinaus, höchstens 10 cm je Bild
     pub fn free(&self, b: &Build, feet: Vec3) -> Vec3 {

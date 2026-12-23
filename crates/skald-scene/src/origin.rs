@@ -13,9 +13,14 @@ pub enum ThingKind {
     Mist,
     Zone,
     Indoor,
+    Joint,
+    Rope,
+    Cloth,
+    Volume,
+    Vehicle,
 }
 impl ThingKind {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 14] = [
         Self::Entity,
         Self::Prefab,
         Self::Place,
@@ -25,6 +30,11 @@ impl ThingKind {
         Self::Mist,
         Self::Zone,
         Self::Indoor,
+        Self::Joint,
+        Self::Rope,
+        Self::Cloth,
+        Self::Volume,
+        Self::Vehicle,
     ];
     /// Name der Tabelle: `[[entity]]`
     pub const fn key(self) -> &'static str {
@@ -38,6 +48,11 @@ impl ThingKind {
             Self::Mist => "mist",
             Self::Zone => "zone",
             Self::Indoor => "indoor",
+            Self::Joint => "joint",
+            Self::Rope => "rope",
+            Self::Cloth => "cloth",
+            Self::Volume => "volume",
+            Self::Vehicle => "vehicle",
         }
     }
     pub fn from_key(k: &str) -> Option<Self> {

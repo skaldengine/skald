@@ -9,7 +9,8 @@ impl World {
     /// Feste Körper an ihren neuen Ort, Figuren darauf mitnehmen, Figuren im Weg beiseite schieben.
     pub(in crate::tick) fn ride(&mut self) {
         self.track_colliders();
-        let moved = self.phys.moved();
+        let mut moved = self.phys.moved();
+        moved.extend(self.phys.rolled());
         let dt = self.dt.max(1e-3);
         for e in &mut self.entities {
             let (e_id, scale) = (e.id, e.scale.x);

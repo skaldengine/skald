@@ -1,0 +1,288 @@
+# Physics
+
+Loose things fall and collide, characters go limp and get up again, walls break where they are hit, cloth hangs in the wind. All of it is described in text files, reacts to scripts, and gives the same result for the same recording. A scene that uses none of it pays nothing.
+
+The lab scene shows everything on this page: `skald --game labor play --scene physik`.
+
+## Loose bodies
+
+An [entity](scene-format.md#entity-a-thing) with a `collider` and a `mass` above 0 is loose. More keys for `collider`:
+
+| Key | Default | |
+|---|---|---|
+| `shape = "hull"` | | The convex hull of the model. Models that a script creates with it must be listed in `[physics] hulls`. |
+| `material` | `""` | Name for [sounds and dust](#sounds-and-dust), such as `"stone"` |
+| `friction`, `bounce` | 0.8, 0.18 | `bounce` 1 jumps back to the same height. Fixed things have 0. |
+| `layer` | – | A layer from `[physics]` |
+| `fast` | false | For arrows and cannon balls: never passes through anything between two frames |
+| `carries` | false | Characters stand on it although it weighs less than 25 kg. Planks of a `[[rope]]` with `box` always do. |
+
+Characters kick light things aside and push heavy ones. From 25 kg on, a loose thing stops them and carries whoever stands on it.
+
+```toml
+[physics]
+gravity = [0, -9.81, 0]
+steps = 1               # calculation steps per frame, 2 for very fast or very high piles
+iterations = 4          # more makes chains and towers stiffer
+debris = 600            # at most this many fragments lie around, the oldest small ones fade first
+debris_time = 25        # seconds a small fragment stays after it has come to rest, 0 = forever
+hulls = ["crate"]       # models a script creates with shape = "hull"
+layers = { ghost = ["fixed", "soil"] }   # own layers and what they collide with
+```
+
+A layer may list `fixed`, `soil`, `loose`, `limbs`, `debris`, `characters` and other layers of the scene.
+
+## Joints
+
+`[[joint]]` connects two entities, or one entity with the world.
+
+```toml
+[[joint]]
+name = "door_hinge"
+kind = "hinge"
+a = "door"              # what moves: an entity, or "guard/hand_r" for a bone
+b = ""                  # what it hangs from, empty = the world
+at = [-0.5, 0, 0]       # pivot in the axes of a
+axis = [0, 1, 0]
+limit = [-100, 0]       # degrees
+friction = 4
+```
+
+| Key | Default | |
+|---|---|---|
+| `kind` | `"ball"` | `hinge`, `slider`, `ball`, `fixed`, `spring`, `rope` |
+| `to` | – | Spring and rope: the other end, in the axes of `b` or in the world |
+| `limit` | – | Degrees for hinges, metres for sliders, twist for balls |
+| `swing` | – | Balls: how far they tilt, degrees |
+| `length` | distance at the start | Of springs and ropes |
+| `target`, `speed` | – | Motor of hinges and sliders: degrees or metres, or degrees and metres per second |
+| `stiffness`, `damping` | 60, 8 | Of motors and springs, in Nm per radian and Nm per rad/s, or N per metre and N per m/s |
+| `force` | 0 | The motor never pulls harder, Nm or N. 0 = unlimited |
+| `friction` | 0 | Nm or N |
+| `strength` | 0 | Tears at this force in N, 0 = never. A thing of 100 kg pulls with 981 N. |
+| `contacts` | false | Do the two still collide with each other? |
+
+When the thing that holds a joint breaks, the joint stays on the fragment it was fixed to.
+
+`[[rope]]` builds ropes, chains and hanging bridges from links. Every link is an entity with the rope's name as tag.
+
+| Key | Default | |
+|---|---|---|
+| `model` | – | One link, lying along x, centred on its origin. Without a model the rope is invisible. |
+| `from`, `to` | | Ends in the world, or in the axes of `a` and `b` |
+| `a`, `b` | – | Entities or `name/bone` at the ends |
+| `loose` | false | The end at `to` hangs free |
+| `link` | 0.2 | Distance between two joints |
+| `slack` | 1.03 | Length compared with the distance of the ends |
+| `radius`, `box` | 0.02, – | Round link, or a plank with half edges |
+| `mass` | 0.4 | Per link |
+| `twist` | 0 | Every second link is turned by this many degrees, 90 for chains |
+| `pair` | 0 | Two joints side by side at this distance keep a bridge level |
+| `damping`, `strength`, `material`, `scale` | 0.6, 0, –, 1 | |
+
+## Vehicles
+
+`[[vehicle]]` puts a loose entity on sprung wheels. Every wheel is a ray with a spring and tyre friction. If the body breaks, the wheels roll away.
+
+```toml
+[[vehicle]]
+name = "cart"
+body = "cart_body"      # an entity with collider and mass
+power = 4000            # N, all wheels together
+wheel = [
+  { model = "wheel", at = [-0.8, 0.4, -1.1], radius = 0.4, steer = true },
+  { model = "wheel", at = [0.8, 0.4, -1.1], radius = 0.4, steer = true, turn = 180 },
+  { model = "wheel", at = [-0.8, 0.4, 1.1], radius = 0.4 },
+  { model = "wheel", at = [0.8, 0.4, 1.1], radius = 0.4, turn = 180 },
+]
+```
+
+The axle of a wheel model lies along x. More keys: `brake` (6000 N), `angle` (32°, how far the front wheels turn), `travel` (0.15 m of springing), `stiffness` (40), `damping` (0.4), `grip` (1.4), `roll` (0.03, rolling resistance as a share of the weight), and `drive = false` for a wheel that only rolls.
+
+## Volumes
+
+`[[volume]]` is a room that reports who enters and leaves, and in which other forces can rule.
+
+| Key | Default | |
+|---|---|---|
+| `shape`, `size` | `"box"` | Half edges, or `"sphere"` with a radius |
+| `pos`, `rot`, `name` | | |
+| `only` | `[]` | Only things with one of these tags count |
+| `gravity` | – | Instead of the gravity of the scene |
+| `wind` | `[0, 0, 0]` | m/s |
+| `pull` | 0 | Towards the centre, m/s², negative = away |
+| `swirl` | 0 | Around the upright axis, m/s |
+| `drag` | 0 | Slows everything down, per second |
+| `fade` | 0.2 | Share of the edge where the effect runs out |
+| `on` | true | |
+
+## Ragdolls
+
+Every character can fall. The engine measures the limbs from the skin and builds bodies and joints from the skeleton, for humans, four-legged animals and chains of bones. Muscles keep pulling towards the animation, so nobody collapses like a sack.
+
+```lua
+guard:fall{ vel = v3(0, 3, -6) }                    -- thrown
+guard:fall{ limp = 0 }                              -- dead
+guard:strike(hit.pos, hit.dir * 25)                 -- only the part that was hit gives way
+guard:rise()                                        -- gets up from any position
+```
+
+A `[ragdoll]` table in `characters/<name>.toml` changes what was measured:
+
+| Key | Default | |
+|---|---|---|
+| `power` | 1 | Strength of the muscles |
+| `limp` | 0.05 | How much of it is left on the ground |
+| `knock` | 0 | Falls by itself when something pushes it by this many m/s, 0 = only when a script says so |
+| `rise` | – | Gets up this many seconds after coming to rest |
+| `rise_back`, `rise_front` | built in | Clips for getting up |
+| `material` | `"flesh"` | For sounds |
+| `part.<bone>` | measured | `radius`, `mass` (share), `power` (Nm at 80 kg), `twist`, `side`, `bend` (degrees, `[from, to]`) |
+
+## Things that break
+
+`breakables.toml` and all files in `breakables/` list models that can break. The engine cuts them into fragments while cooking: real pieces with inner faces, held together by bonds. A hit tears the bonds around it. What loses its hold falls, and what has to carry too much gives way after a moment.
+
+```toml
+[wall]
+kind = "stone"          # stone, wood, clay, glass or metal
+pieces = 120            # roughly
+parts = true            # separate parts of the mesh, such as bricks, stay whole where possible
+inside = "rubble"       # material of the broken faces
+```
+
+| Key | Default | |
+|---|---|---|
+| `gap` | 0.02 | Separate parts closer than this hold on to each other |
+| `strength` | 1 | Compared with what is usual for the kind. Mortar is about 0.1. |
+| `density` | by kind | kg/m³. A loose entity weighs what its `mass` says. |
+| `rough` | 1 | How uneven the broken faces are |
+| `grain` | longest side | Wood: direction of the grain |
+| `anchor` | 0.06 | Fragments that reach down to this height stand in the ground. −1 = stands nowhere |
+| `seed` | 0 | Another pattern |
+
+The mesh should be closed. Texture coordinates of inner faces are in metres. `breaks = false` on an entity protects it.
+
+What still stands stays solid for characters, rays and the [navigation mesh](ai.md): a hole in a wall becomes a way through it.
+
+## Cloth
+
+`fabrics.toml` and all files in `fabrics/` list models that are cloth. The simulation runs on the triangles of the model, collides with characters, the ground and things, and follows the wind.
+
+```toml
+[banner]
+spacing = 0.07          # distance of the simulated points in m
+weight = 0.3            # kg per m²
+stiff = 0.2             # 0 = silk, 1 = leather
+tear = 0.4              # tears when stretched by 40 %, 0 = never
+```
+
+More keys: `stretch` (0), `sail` (1, how much wind it catches), `damping` (0.6), `thick` (0.012), `grip` (0.5), `materials` (only these are cloth). Characters whose model is listed wear it: `pins` names the bones it is sewn to, otherwise the top `hem` metres (0.05) are.
+
+```toml
+[[cloth]]
+name = "banner"
+model = "banner"
+pos = [0, 4, 0]
+pin = [{ edge = "top", to = "pole" }]
+```
+
+| Key | Default | |
+|---|---|---|
+| `pin` | `[]` | `edge` (`top`, `bottom`, `left`, `right`, `front`, `back`, `corners`) or `at` in the axes of the model, `radius` (0.05), `to` (an entity or bone, empty = the world), `name` for `unpin` |
+| `wind` | 1 | Share of the wind |
+| `tear` | from `fabrics.toml` | |
+| `settle` | 1.5 | Seconds it has already been hanging when the scene begins |
+
+`rot`, `scale`, `paint`, `tags` and `far` work as in `[[entity]]`.
+
+### Soft all the way through
+
+With `solid = true` in `fabrics.toml` a closed model is not a skin but filled: a sack, a tyre, a cushion, jelly, a tin can that keeps its dents. It is placed like cloth, with `[[cloth]]` or `world:cloth{ … }`, and `pin`, `unpin`, `kick`, `pos` and `speed` work on it.
+
+```toml
+[straw_sack]
+solid = true
+spacing = 0.08          # size of the cells, coarser is cheaper
+density = 90            # kg/m³
+firm = 18               # kPa: 5 jelly, 20 cushion, 300 tyre
+dent = 0                # 0.02 = what is bent by more than 2 % stays bent
+material = "cloth"      # sound and dust
+```
+
+Things of the scene, fragments and falling characters press into it. Characters that walk do not: put a thin collider where they shall stand on it.
+
+## Sounds and dust
+
+`impacts.toml` says what is heard and seen. `[[impact]]` is for two materials that meet, `[[break]]` for something that breaks. `earth` is the terrain, and `flesh` is a character unless its `[ragdoll]` says otherwise.
+
+```toml
+[[impact]]
+a = "stone"
+b = "metal"             # leave it out for "whatever it hits"
+sound = "clang"
+fx = [{ kind = "funke", count = 20, spread = 3, size = 0.006 }]
+[[break]]
+kind = "wood"           # material of the collider, or kind from breakables.toml
+sound = "crack"
+heavy_sound = "splinter"
+heavy = 0.2             # from this many m² of broken surface on
+```
+
+`[[impact]]` also has `heavy_sound`, `heavy` (Ns), `min` and `full` (m/s for silence and full volume), `every` (seconds between two sounds of this rule). Both have `vol`, `pitch = [low, high]` and `range`.
+
+## In scripts
+
+| | |
+|---|---|
+| `world:joint{ … }`, `world:joint(name)` | Create or find. The keys are those of `[[joint]]`; `a` and `b` can be entities, with `a_bone` and `b_bone`. Fields: `alive`, `name`, `at`, `speed`, `force`, `strength` (write only). `j:drive{ target, speed, stiffness, damping, force }`, `j:remove()`. |
+| `world:rope{ … }` | List of links |
+| `world:volume{ … }`, `world:volume(name)` | Fields `on`, `pos`, `wind`, `gravity`, `pull`, `swirl`. `v:inside()`, `v:remove()`. |
+| `world:vehicle{ … }`, `world:vehicle(name)` | Fields `drive` (−1 to 1), `steer` (−1 left to 1), `brake` (0 to 1), `speed` (m/s forward), `body`, `alive` |
+| `world:cloth{ … }` | The cloth as an entity. `c:pin{ … }`, `c:unpin(name)` (without a name all of it), `c:slash(a, b, radius)` cuts it. |
+| `world:blast{ pos, radius, power, lift, cover, soft }` | Pressure wave. `power` is in Ns per m²: 200 topples crates, 2000 takes a wall apart. Walls protect characters unless `cover = false`. `soft` breaks nothing. |
+| `world:gravity(v)`, `world:wind(pos)` | Read or change gravity, read the wind |
+| `world:overlap{ shape, size, pos, rot }` | Entities a shape touches. Also `fixed`, `loose`, `limbs`, `ignore`. |
+| `world:sweep{ shape, size, pos, dir, max }` | The first thing a moving shape hits, like `world:ray` |
+| `e.speed`, `e.spin` | Of a loose body, m/s and rad/s. Writing sets it. |
+| `e.mass`, `e.asleep` | |
+| `e:slide(way, { … })` | Moves a thing that has a collider but no mass and no skeleton as far as nothing is in the way. See [Moving things by hand](#moving-things-by-hand). |
+| `e:kick(impulse, at)` | Push in Ns |
+| `e:grab(item, { bone, at, force })`, `e:throw(velocity)`, `e.holding` | Carry and throw, without a velocity it is let go. Too heavy a thing slips away (`drop`). |
+| `e:fall{ vel, impulse, at, tone, limp, rise }`, `e:strike(at, impulse, s)`, `e:rise()`, `e:stand()`, `e.down` | Ragdoll. `stand` is up at once. |
+| `e:loosen(collider, mass)` | A thing in a hand becomes a loose body |
+| `e:smash(at, impulse, radius)` | Hit a breakable thing. Returns how much of the push it used up. |
+| `e:crumble()`, `e:mend()`, `e.broken`, `e.standing` | Break all of it, make it whole, 1 = stands completely |
+
+`world.show_physics = true` draws colliders, joints and cloth over the picture: blue is fixed, orange moves, grey sleeps, pink is a joint, green is cloth. In dev mode: `skald eval "world.show_physics = true"`.
+
+| Event | Fields |
+|---|---|
+| `touch` | `a, b, a_material, b_material, pos, normal, speed, impulse` |
+| `enter`, `leave` | `name, who` |
+| `break` | `who, pos, area, left` |
+| `rip` | `who, pos` |
+| `snap` | `name, id, pos`: a joint has torn |
+| `bump` | `who, by, pos, dir, speed, impulse`: something heavy hit a character |
+| `fall`, `rest`, `rise` | `who` |
+| `drop` | `who, item` |
+
+## Moving things by hand
+
+Characters walk by themselves. Everything else that a script steers, such as a ball, a tank, a beetle on the ceiling or the hero of a game seen from the side, moves with `e:slide`: it glides along obstacles, climbs steps and stays on the ground.
+
+```lua
+local r = beetle:slide(beetle.forward * 2 * dt - up * 9 * dt, { up = up, step = 0.1 })
+if r.grounded then fall = 0 end
+for _, h in r.hits do up = h.normal end
+```
+
+| Key | Default | |
+|---|---|---|
+| `up` | `v3(0, 1, 0)` | Any direction: walk on walls or around a planet |
+| `step` | 0 | Climbs steps up to this height in m |
+| `slope` | 50 | Steeper than this many degrees is a wall |
+| `snap` | 0.1 | Stays on ground that drops by up to this many m |
+| `push` | 0 | Pushes loose things with this force in N |
+
+It returns `way` (how far it really went), `grounded`, `sliding` and `hits`, a list of `{ pos, normal, entity }`.
