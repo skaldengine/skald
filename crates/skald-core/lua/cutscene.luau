@@ -103,6 +103,8 @@ local function accompany(name, i, s, story)
         if a.look then e:look(world:find(a.look)) end
         if a.clip then e:play(a.clip, { fade = a.fade or 0.3, hold = a.hold, speed = a.speed }) end
     end
+    if s.mood then world:mood(s.mood, s.mood_time) end
+    if s.blur then cam.lens = s.blur end
     if s.event then
         local f = X.hooks[s.event]
         if not f then
@@ -200,7 +202,8 @@ function X.play(name, o)
     camera.skip, camera.held = false, true
     story.letterbox(d.bars ~= false)
     save.hold(true)
-    cam.sway, cam.squeeze = 0, d.squeeze or 1
+    local mood, lens = world.mood_name, cam.lens
+    cam.sway, cam.squeeze = 0, d.squeeze or cam.squeeze
     local whole = run_tracks(d, name, story, nil)
     local i, count, jobs = 1, 0, {}
     while d.shot[i] and not camera.skip do
@@ -236,7 +239,9 @@ function X.play(name, o)
     if skipped then emit("skipped", { name = name }) end
     camera.skip, camera.held, story.active, X.active = false, false, false, false
     story.silence()
-    cam.sway, cam.squeeze, cam.roll = 0, 1, 0
+    -- Was die Szene an Stimmung und Objektiv geändert hat, gilt nur in ihr
+    if world.mood_name ~= mood then world:mood(mood, 1) end
+    cam.sway, cam.lens, cam.roll = 0, lens, 0
     story.letterbox(false)
     save.hold(false)
     if d.blend_out then camera.take_over(d.blend_out) end

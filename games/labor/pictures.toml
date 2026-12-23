@@ -97,7 +97,26 @@ at = 14
 name = "vierbeiner_rudel"
 scene = "vierbeiner"
 at = 47
-
+# Picture: exposure, colours, lens
+[[picture]]
+name = "bild_mouth"
+scene = "bild"
+at = 2
+cam = [-1.7, 2.2, 39]
+target = [-1.7, 1.6, 28]
+fov = 60
+[[picture]]
+name = "bild_meadow"
+scene = "bild"
+at = 2
+cam = [-1.9, 2.2, 27]
+target = [0, 1.6, 12]
+fov = 55
+[[picture]]
+name = "bild_night"
+scene = "bild"
+at = 7
+eval = "world:find('hero').pos = v3(-2, world:ground(-2, 24), 24)"
 [[picture]]
 name = "gesichter_portrait"
 scene = "gesichter"
@@ -109,3 +128,22 @@ at = 1.1
 cam = [0.13, 1.655, -0.46]
 target = [0.01, 1.645, -0.07]
 fov = 20
+# Graphics card
+[[picture]]
+name = "karte circle"
+scene = "karte"
+at = 9
+[[picture]]
+name = "karte lamps"
+scene = "karte"
+at = 6.5
+cam = [7.5, 20.1, 12.0]
+target = [0, 20.2, 0]
+fov = 46
+[[picture]]
+name = "karte grove"
+scene = "karte"
+at = 5
+cam = [22, 19.0, 58]
+target = [27, 19.5, 73]
+fov = 52

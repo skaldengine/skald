@@ -6,7 +6,7 @@ use super::{
     loading::{Loading, begin},
     pace::Pace,
 };
-use crate::{boot, keys::Keys, session::Session};
+use crate::{boot, crash::Trail, hitch::Recorder, keys::Keys, session::Session};
 use anyhow::Result;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use skald_core::{
@@ -45,6 +45,8 @@ pub struct App {
     /// Die Bilder des Fensters müssen neu angelegt werden
     pub(super) stale: bool,
     bench: Bench,
+    hitches: Option<Recorder>,
+    trail: Option<Trail>,
     pub result: Result<()>,
     #[cfg(feature = "dev")]
     dev: Option<crate::dev::Dev>,
@@ -53,7 +55,10 @@ impl App {
     pub fn new(o: Opts) -> Result<Self> {
         #[cfg(feature = "dev")]
         let dev = if o.dev { Some(crate::dev::Dev::start(&o.root, &o.game)?) } else { None };
+        let notes = boot::notes_dir(&o.root);
         Ok(Self {
+            hitches: o.hitches.then(|| Recorder::new(notes.join("hitches"))),
+            trail: Some(Trail::new(&notes.join("crash"))),
             o,
             keys: Keys::default(),
             state: None,
@@ -139,6 +144,7 @@ impl App {
         if !hidden && (self.stale || swap.images.first().is_some_and(|i| i.w() != z.width || i.h() != z.height)) {
             swap.resize((z.width, z.height))?;
             self.stale = false;
+            self.hitches.iter_mut().for_each(Recorder::skip);
         }
         Ok(Some([z.width, z.height]))
     }
@@ -185,11 +191,16 @@ impl App {
         let Some(State::Running(s)) = &mut self.state else { return Ok(()) };
         s.e.size = self.display.output([w.max(1), h.max(1)]);
         #[cfg(feature = "dev")]
-        if let Some(d) = &mut self.dev
-            && d.pump(s)?
-        {
-            el.exit();
-            return Ok(());
+        if let Some(d) = &mut self.dev {
+            let t = std::time::Instant::now();
+            if d.pump(s)? {
+                el.exit();
+                return Ok(());
+            }
+            // Ein Befehl oder eine geänderte Datei darf dauern
+            if t.elapsed() > Duration::from_millis(3) {
+                self.hitches.iter_mut().for_each(Recorder::skip);
+            }
         }
         if !self.o.dev && self.o.bench.is_none() {
             let stop = s.e.a.desk.settings.get("display.pause_in_background").on();
@@ -202,6 +213,14 @@ impl App {
             self.stale |= s.frame(i, self.swap.as_ref())?;
         } else if !s.paused {
             s.step(i);
+        }
+        if let Some(t) = &mut self.trail {
+            t.follow(&s.e.game);
+        }
+        match &mut self.hitches {
+            Some(h) if hidden => h.skip(),
+            Some(h) => h.frame(s, real),
+            None => {}
         }
         if let Some(t) = self.o.bench {
             self.bench.push(s, real);
