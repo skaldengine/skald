@@ -81,7 +81,9 @@ pub const LOOK: usize = OWN + 16;
 pub const SHOPPER: usize = OWN + 17;
 /// 1 = von selbst in einer Zone entstanden
 pub const GROWN: usize = OWN + 18;
-pub const STOCK: usize = OWN + 19;
+/// Leute auf dem Weg zu einem Besuch hierher
+pub const COMING: usize = OWN + 19;
+pub const STOCK: usize = OWN + 20;
 
 /// Karren
 pub const OWNER: usize = TRAVEL;
@@ -144,7 +146,7 @@ pub fn houses(kinds: &[String], goods: &[String]) -> Table {
     ["burning", "damage", "value"].iter().for_each(|n| add(&mut t, n, Type::Number));
     add(&mut t, "recipe", Type::Whole);
     add(&mut t, "busy", Type::Number);
-    ["broke", "wanted", "look", "shopper", "grown"].iter().for_each(|n| add(&mut t, n, Type::Whole));
+    ["broke", "wanted", "look", "shopper", "grown", "coming"].iter().for_each(|n| add(&mut t, n, Type::Whole));
     for part in ["stock", "coming", "held"] {
         goods.iter().for_each(|g| add(&mut t, &format!("{part}_{g}"), Type::Number));
     }

@@ -183,6 +183,7 @@ impl Town {
         }
         if part(3) {
             self.feed(s);
+            self.count_coming(s);
         }
         if part(4) {
             self.count_vacant(s);

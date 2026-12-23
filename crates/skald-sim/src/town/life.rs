@@ -117,7 +117,7 @@ impl Town {
         let rich = self.books.money > self.books.reserve as f64;
         let (help, days) = if rich { ((self.people.help * self.books.wage).max(bread), 6.0) } else { (bread, 2.0) };
         if t.f(MONEY)[r] < help * days && self.books.money > help as f64 {
-            self.books.money -= help as f64;
+            self.books.town("help", -help as f64);
             s.tables[PEOPLE].f_mut(MONEY)[r] += help;
         }
     }
@@ -163,7 +163,7 @@ impl Town {
         let heirs = self.house(s, PEOPLE, r, HOME).map(|h| self.residents[h].clone()).unwrap_or_default();
         match heirs.iter().find(|o| **o as usize != r) {
             Some(o) => s.tables[PEOPLE].f_mut(MONEY)[*o as usize] += money,
-            None => self.books.money += money as f64,
+            None => self.books.town("inherited", money as f64),
         }
         self.gone(s, r, how);
     }

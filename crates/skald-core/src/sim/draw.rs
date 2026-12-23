@@ -47,7 +47,10 @@ struct Stand {
     was: (Vec3, f32),
     size: f32,
     luck: u32,
+    near: bool,
 }
+/// So weit werfen kleine Dinge Schatten
+const SHADE: f32 = 110.0;
 impl Living {
     pub(crate) fn instances(&self, w: &World, mesh: Mesh, out: &mut Vec<Instance>) {
         let part = self.sim.clock.part();
@@ -79,8 +82,8 @@ impl Living {
         if self.marked.contains(&s.id) {
             i.glow = 2.0;
         }
-        // Menschen sind für Spiegelungen zu klein, sie kosten dort nur
-        i.rt = false;
+        // Schatten wirft, was nah genug ist, damit man ihn sieht. Weiter weg kostet es nur
+        i.rt = s.near;
         i
     }
     fn size(d: &skald_sim::desc::LookDesc, luck: u32) -> f32 {
@@ -107,7 +110,8 @@ impl Living {
             let id = super::code(table, t.id(r));
             let size = Self::size(&p.look.desc, luck);
             let (now, was) = ((high(was.lerp(now, part)), yaw[r]), (high(was.lerp(now, back)), yaw[r]));
-            Some(self.put(p.look, Stand { mesh, id, now, was, size, luck }))
+            let near = now.0.distance_squared(eye) < SHADE * SHADE;
+            Some(self.put(p.look, Stand { mesh, id, now, was, size, luck, near }))
         };
         out.par_extend((0..t.rows()).into_par_iter().with_min_len(512).filter_map(one));
     }
@@ -198,7 +202,8 @@ impl Living {
                 Vec3::new(p.x, y, p.y)
             };
             let (now, was) = ((high(a), turn(d)), (high(b), turn(e)));
-            Some(self.put(pose.look, Stand { mesh: m, id: super::code(PEOPLE, p.id(r)), now, was, size, luck }))
+            let (id, near) = (super::code(PEOPLE, p.id(r)), now.0.distance_squared(w.cam.pos) < SHADE * SHADE);
+            Some(self.put(pose.look, Stand { mesh: m, id, now, was, size, luck, near }))
         };
         out.par_extend((0..p.rows()).into_par_iter().with_min_len(512).filter_map(walks));
         // Wer irgendwo ist und draußen steht
@@ -219,7 +224,8 @@ impl Living {
                 let yaw = h.f(HEADING)[k] + s[2] + ((luck >> 6 & 31) as f32 - 15.0);
                 let Some(m) = pose.at(None, w.time + (luck >> 10 & 255) as f32 * 0.1, false) else { continue };
                 let id = super::code(PEOPLE, p.id(*r as usize));
-                v.push(self.put(pose.look, Stand { mesh: m, id, now: (at, yaw), was: (at, yaw), size, luck }));
+                let near = at.distance_squared(w.cam.pos) < SHADE * SHADE;
+                v.push(self.put(pose.look, Stand { mesh: m, id, now: (at, yaw), was: (at, yaw), size, luck, near }));
             }
             v
         };
@@ -242,7 +248,8 @@ impl Living {
             let (now, was) = ((high(p), turn(d)), (high(old.0), turn(old.1)));
             let luck = r.wrapping_mul(0x9E37_79B1);
             let id = super::code(CARTS, c.id(r as usize));
-            let mut i = self.put(l, Stand { mesh: m, id, now, was, size: Self::size(&l.desc, luck), luck });
+            let (size, near) = (Self::size(&l.desc, luck), now.0.distance_squared(w.cam.pos) < (2.0 * SHADE).powi(2));
+            let mut i = self.put(l, Stand { mesh: m, id, now, was, size, luck, near });
             i.xform = tilt(w, i.xform, p, d);
             out.push(i);
         }

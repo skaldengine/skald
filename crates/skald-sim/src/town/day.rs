@@ -133,8 +133,18 @@ impl Town {
         (o[1] - o[0] >= 24.0 || within(self.now.hour, o)) && s.tables[HOUSES].f(BURNING)[h] == 0.0
     }
     fn has_room(&self, s: &Stage, h: usize, r: usize) -> bool {
-        s.tables[HOUSES].u(VISITORS)[h] < self.works(s, h).desc.room
+        let t = &s.tables[HOUSES];
+        t.u(VISITORS)[h] + t.u(COMING)[h] < self.works(s, h).desc.room
             || self.inside[h].binary_search(&(r as u32)).is_ok()
+    }
+    /// Jede Stunde neu gezählt: Wer unterwegs etwas anderes vorhat, hält so keinen Platz frei
+    pub(super) fn count_coming(&self, s: &mut Stage) {
+        let mut n = vec![0; s.tables[HOUSES].rows()];
+        let p = &s.tables[PEOPLE];
+        for r in p.each().filter(|r| p.u(EDGE)[*r] != 0 && p.u(DOING)[*r] == VISITS) {
+            self.house(s, PEOPLE, r, PLACE).into_iter().for_each(|h| n[h] += 1);
+        }
+        s.tables[HOUSES].u_mut(COMING).copy_from_slice(&n);
     }
     /// Das nächste Haus einer Gruppe, für das `good` gilt
     pub(crate) fn closest(&self, s: &Stage, from: usize, g: &Group, good: impl Fn(usize) -> bool) -> Option<usize> {
@@ -180,6 +190,9 @@ impl Town {
             return;
         }
         self.step_out(s, r);
+        if does == VISITS {
+            s.tables[HOUSES].u_mut(COMING)[to] += 1;
+        }
         self.set_out(s, PEOPLE, r, here, to);
     }
     /// Das Haus verlassen
@@ -203,6 +216,10 @@ impl Town {
             home.into_iter().for_each(|h| self.enter(s, r, h));
             return self.ring(s, PEOPLE, r, self.now.tick + 1);
         };
+        if s.tables[PEOPLE].u(DOING)[r] == VISITS {
+            let c = &mut s.tables[HOUSES].u_mut(COMING)[h];
+            *c = c.saturating_sub(1);
+        }
         self.enter(s, r, h);
         self.begin(s, r, h);
         let stay = s.tables[PEOPLE].u(STAY)[r].max(self.now.tick + self.now.per_hour / 12);

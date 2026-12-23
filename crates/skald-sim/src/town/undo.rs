@@ -68,7 +68,7 @@ impl Town {
         let w = self.way(s, kind, points);
         ensure!(w.why.is_empty(), "{}", w.why);
         let new = self.pave(s, kind, &w.curve)?;
-        self.books.money -= w.money as f64;
+        self.books.town("building", -w.money as f64);
         self.books.flow("built", -w.money);
         self.undo.add(Step::Road { kind, curve: w.curve, built: true });
         Ok(new)
@@ -147,7 +147,7 @@ impl Town {
                 }
                 if built {
                     let k = if back { 1.0 } else { -1.0 };
-                    self.books.money += (money * k) as f64;
+                    self.books.town("building", (money * k) as f64);
                     self.books.flow("built", money * k);
                 }
                 Step::Road { kind, curve, built }

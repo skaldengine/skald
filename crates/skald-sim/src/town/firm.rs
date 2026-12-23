@@ -123,7 +123,7 @@ impl Town {
     fn settle_up(&mut self, s: &mut Stage, h: usize, w: &Works) {
         let d = &w.desc;
         if d.public {
-            self.books.money -= d.upkeep as f64;
+            self.books.town("upkeep", -d.upkeep as f64);
             self.books.flow("upkeep", -d.upkeep);
             s.tables[HOUSES].u_mut(WANTS)[h] =
                 if self.books.money > self.books.reserve as f64 { d.workers } else { d.workers.div_ceil(2) };
@@ -133,7 +133,7 @@ impl Town {
         let t = &mut s.tables[HOUSES];
         let rent = d.upkeep.min(t.f(CASH)[h].max(0.0));
         t.f_mut(CASH)[h] -= rent;
-        self.books.money += rent as f64;
+        self.books.town("ground rent", rent as f64);
         let cash = t.f(CASH)[h];
         // Was nicht für Löhne und Zutaten gebraucht wird, bekommen die, die hier arbeiten
         let store: f32 = w.buys.iter().map(|g| self.books.prices[*g] * w.store[*g] * 0.8).sum();
@@ -143,7 +143,7 @@ impl Town {
             let gain = (cash - keep) * 0.35;
             s.tables[HOUSES].f_mut(CASH)[h] -= gain;
             let tax = gain * self.people.tax;
-            self.books.money += tax as f64;
+            self.books.town("tax on profits", tax as f64);
             let each = (gain - tax) / staff.len() as f32;
             staff.iter().for_each(|r| s.tables[PEOPLE].f_mut(MONEY)[*r as usize] += each);
         }

@@ -1,5 +1,5 @@
 //! Rauch aus den Schornsteinen, solange jemand wach ist oder arbeitet, und Feuer auf Häusern, die brennen. Nur im
-//! Bild und in der Nähe, je Haus etwa einmal in der Sekunde, reihum.
+//! Bild und in der Nähe, je Haus ein paar Mal in der Sekunde, reihum.
 use super::Living;
 use crate::{fx::FxDesc, world::World};
 use glam::{Quat, Vec3};
@@ -8,8 +8,9 @@ use skald_sim::{
     town::{Town, col::*},
 };
 
-/// So oft in der Sekunde kommt eine Gruppe von Häusern dran
+/// So oft in der Sekunde kommt eine Gruppe von Häusern dran, und so viele Gruppen gibt es
 const TURNS: f32 = 60.0;
+const GROUPS: usize = 15;
 const FAR: f32 = 620.0;
 
 /// Wo in der Runde und wie viel Zeit noch offen ist
@@ -25,8 +26,8 @@ impl Living {
         let rows = self.sim.stage.tables[HOUSES].rows();
         while self.turn.left >= 1.0 {
             self.turn.left -= 1.0;
-            self.turn.at = (self.turn.at + 1) % TURNS as usize;
-            for r in (self.turn.at..rows).step_by(TURNS as usize) {
+            self.turn.at = (self.turn.at + 1) % GROUPS;
+            for r in (self.turn.at..rows).step_by(GROUPS) {
                 self.chimney(w, t, r);
             }
         }
@@ -66,21 +67,21 @@ impl Living {
         }
         let Some((pos, far)) = self.on_house(w, r, *p) else { return };
         // Fern genügen weniger, dafür größere Wolken
-        let few = (150.0 / far).clamp(0.2, 1.0);
+        let few = (90.0 / far).powi(2).clamp(0.04, 1.0);
         if w.fx.chance() > few {
             return;
         }
-        let size = 0.42 / few.sqrt();
+        let size = 0.3 / few.powf(0.28);
         let desc = FxDesc {
             pos,
-            vel: Vec3::Y * 1.5,
-            spread: 0.18,
+            vel: Vec3::Y * 1.7,
+            spread: 0.22,
             size,
-            grow: 5.0,
-            life: 6.5,
+            grow: 6.0,
+            life: 6.0,
             drag: 0.35,
             wind: 0.35,
-            color: [0.62, 0.62, 0.64, if busy { 0.34 } else { 0.24 }],
+            color: [0.55, 0.55, 0.57, if busy { 0.2 } else { 0.13 }],
             ..FxDesc::default()
         };
         w.fx.burst(&desc, 1, None);

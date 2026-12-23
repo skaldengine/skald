@@ -193,7 +193,11 @@ impl Town {
         // Steht das Haus weiter weg, etwa auf einem Platz, geht es schräg hinüber
         let near = |p: Vec2, h: usize, k: f32, back: f32| {
             let door = self.door(s, h);
-            let q = p.lerp(door, (1.0 - k / door.distance(p).max(3.0)).clamp(0.0, 1.0));
+            let (far, over) = (door.distance(p), door - p);
+            let t = (1.0 - k / far.max(3.0)).clamp(0.0, 1.0);
+            // Über einen Platz geht jeder in einem anderen Bogen, sonst liefen alle hintereinander her
+            let arc = ((luck >> 20 & 255) as f32 / 255.0 - 0.5) * (far - 5.0).max(0.0) * 0.6;
+            let q = p + over * t + over.perp().normalize_or_zero() * arc * (t * std::f32::consts::PI).sin();
             (q, (d + (q - p) * 0.4 * back).normalize_or(d))
         };
         if let (0, Some(h)) = (l.next, to) {

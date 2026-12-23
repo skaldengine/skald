@@ -33,6 +33,9 @@ pub struct Books {
     pub brought: Vec<f32>,
     /// Geld von und nach draußen
     pub flows: BTreeMap<String, f64>,
+    /// Was heute in die Kasse der Stadt kam und aus ihr ging
+    #[serde(default)]
+    pub today: BTreeMap<String, f64>,
     pub open: u32,
     pub beds: u32,
     pub idle: u32,
@@ -90,10 +93,18 @@ impl Books {
         self
     }
     pub fn flow(&mut self, what: &str, sum: f32) {
-        match self.flows.get_mut(what) {
-            Some(v) => *v += sum as f64,
-            None => drop(self.flows.insert(what.into(), sum as f64)),
-        }
+        note(&mut self.flows, what, sum as f64);
+    }
+    /// Die Stadt nimmt ein oder gibt aus
+    pub fn town(&mut self, what: &str, sum: f64) {
+        self.money += sum;
+        note(&mut self.today, what, sum);
+    }
+}
+fn note(all: &mut BTreeMap<String, f64>, what: &str, sum: f64) {
+    match all.get_mut(what) {
+        Some(v) => *v += sum,
+        None => drop(all.insert(what.into(), sum)),
     }
 }
 impl Town {
@@ -144,6 +155,7 @@ impl Town {
         if self.now.tick / self.now.per_hour % 24 == 0 {
             b.traded.iter_mut().for_each(|v| *v = 0.0);
             b.brought.iter_mut().for_each(|v| *v = 0.0);
+            b.today.clear();
         }
     }
     /// Stimmen Geld und Waren mit dem überein, was aufgeschrieben ist?

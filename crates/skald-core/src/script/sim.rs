@@ -110,9 +110,12 @@ fn questions<M: UserDataMethods<SimU>>(m: &mut M) {
             Ok(rows.into_iter().map(|r| code(a.table, s.tables[a.table].id(r))).collect::<Vec<_>>())
         })
     });
+    m.add_method("last", |lua, _, n: String| living(lua, |l, _| Ok(l.sim.series.last(&n))));
     m.add_method("series", |lua, _, n: String| {
         living(lua, |l, _| match l.sim.series.get(&n) {
             Some(v) => Ok((v.to_vec(), l.sim.series.hours())),
+            // Vor der ersten vollen Stunde steht noch nichts da
+            None if l.sim.series.names().next().is_none() => Ok((vec![], 1)),
             None => {
                 let all = l.sim.series.names().cloned().collect::<Vec<_>>().join(", ");
                 bad(format!("there is no series '{n}'. Known: {all}"))

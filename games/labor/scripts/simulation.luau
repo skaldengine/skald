@@ -16,6 +16,7 @@ local INK, GOLD, SOFT = { 0.95, 0.92, 0.85, 1 }, { 0.98, 0.78, 0.42, 1 }, { 0.95
 local sails = {}
 local shown, panel, hour = nil, "", 9
 local skip = nil -- Bis zu dieser Zeit läuft die Stadt für ein Bild schnell vor
+local after = nil -- und danach geschieht das
 local plain = false -- ohne Bedienung, für Bilder und Filme
 
 function start()
@@ -33,10 +34,17 @@ function pose(o)
     if o.hour then
         skip = sim.time + (o.hour - sim.hour) % 24 * 100
         sim.speed = 100
+        after = o.after
     end
 end
 
--- Mühlenflügel und Rauch gehören zu Häusern, die kommen und gehen
+function panel_figures()
+    panel = "figures"
+    sim:show("mood")
+    sim.speed = 100
+end
+
+-- Mühlenflügel gehören zu Häusern, die kommen und gehen
 local function dress()
     local here = {}
     for _, id in sim:find("buildings", "kind == mill", 200) do
@@ -68,6 +76,7 @@ local wait_dress = 0
 function tick(dt)
     if skip and sim.time >= skip then
         skip, sim.speed = nil, 1
+        if after then after() end
         hour = sim.hour
     end
     wait_dress -= dt
@@ -97,7 +106,7 @@ local function clock()
     item("People", tostring(sim:count("people")))
     item("Treasury", string.format("%.0f", sim.money), GOLD)
     item("Mood", string.format("%.0f %%", (sim:mean("people", "mood")) * 100))
-    item("Without work", tostring(sim:count("people", "job == none and age >= 16 and age < 65")))
+    item("Looking for work", tostring(sim:last("idle") or "–"))
     local bx = ui.width - 330
     for i, s in { 0, 1, 3, 10, 30, 100 } do
         local on = if s == 0 then sim.paused else not sim.paused and sim.speed == s

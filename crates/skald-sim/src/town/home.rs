@@ -179,12 +179,12 @@ impl Town {
         let have = if public { self.books.money as f32 } else { s.tables[HOUSES].f(CASH)[h] };
         let paid = wage.min(have.max(0.0));
         if public {
-            self.books.money -= paid as f64;
+            self.books.town("wages", -paid as f64);
         } else {
             s.tables[HOUSES].f_mut(CASH)[h] -= paid;
         }
         let tax = paid * self.people.tax;
-        self.books.money += tax as f64;
+        self.books.town("tax on wages", tax as f64);
         s.tables[PEOPLE].f_mut(MONEY)[r] += paid - tax;
         if paid < wage * 0.5 {
             // Wer nicht bezahlt wird, sucht sich etwas anderes

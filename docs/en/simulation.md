@@ -460,9 +460,10 @@ far = 400                  # not drawn beyond
 | `sim:mark(ids)` | Rings on the ground around them, until the next call |
 | `sim:layer(name, pos)`, `sim:paint(name, pos, radius, value)` | |
 | `sim:price(good)`, `sim:stock(good)` | |
-| `sim:flows()` | Where the money of the town came from and went today: `{ { name, value }, … }` |
+| `sim:flows()` | What the town took in (positive) and spent (negative) since midnight: `{ { "tax on wages", 412 }, { "help", -95 }, … }` |
 | `sim:shortage(people)` | How many more buildings of each kind would be useful: `{ { name, number }, … }` |
 | `sim:series(name)` | [Time series](#numbers-over-time) as a list |
+| `sim:last(name)` | Its newest number, `nil` during the first hour. Costs nothing, good for every frame |
 | `sim:explain(id)` | Why somebody does what they do, or why a building does not work, as text |
 | `on("sim", f)` | `name` = `born, died, arrived, left, built, fire, saved, burnt, broke, sick, starved` or an event of a rule, and `id`, `kind`, `pos`, `count` |
 

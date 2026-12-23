@@ -195,7 +195,7 @@ impl Town {
     pub(crate) fn bill(&mut self, s: &mut Stage, kind: usize, k: f32) {
         let w = self.list.works[kind].clone();
         let money = w.desc.cost.money() * k;
-        self.books.money -= money as f64;
+        self.books.town("building", -money as f64);
         self.books.flow("built", -money);
         let homes = |t: &Self, s: &Stage, h: usize| t.works(s, h).desc.homes > 0;
         for (g, n) in w.cost {
@@ -225,7 +225,7 @@ impl Town {
         }
         let inside = std::mem::take(&mut self.inside[h]);
         let cash = s.tables[HOUSES].f(CASH)[h];
-        self.books.money += cash as f64;
+        self.books.town("closed firms", cash as f64);
         for g in 0..self.list.goods.len() {
             self.books.lost[g] += s.tables[HOUSES].f(self.list.stock(g))[h] as f64;
         }

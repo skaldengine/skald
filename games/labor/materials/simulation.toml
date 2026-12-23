@@ -2,7 +2,7 @@
 [simulation_land]
 special = "terrain"
 moss = 0.35
-a = { set = "himmel_wiese", size = 2.6, tint = [0.60, 0.66, 0.42] }
+a = { set = "himmel_wiese", size = 2.6, tint = [0.78, 0.84, 0.52] }
 b = { set = "simulation_weg", size = 2.4, tint = [0.62, 0.60, 0.54] }
 c = { set = "himmel_fels", size = 5.0, tint = [0.7, 0.7, 0.66] }
 [simulation_ferne]
@@ -116,12 +116,12 @@ a = { set = "cloth", size = 0.2, tint = [0.14, 0.1, 0.07] }
 [simulation_laub]
 a = { set = "simulation_laub", size = 1, uv = true, tint = [0.66, 0.68, 0.62] }
 cutout = true
-sss = 0.22
+sss = 0.4
 vary = 0.45
 [simulation_laub_hell]
 a = { set = "simulation_laub", size = 1, uv = true, tint = [0.90, 0.84, 0.62] }
 cutout = true
-sss = 0.22
+sss = 0.4
 vary = 0.45
 # ---------------- Colours
 [simulation_putz_a]
@@ -149,31 +149,31 @@ a = { set = "wood", size = 0.8, tint = [0.16, 0.27, 0.42], rough = 0.8 }
 [simulation_laden_c]
 a = { set = "wood", size = 0.8, tint = [0.48, 0.14, 0.10], rough = 0.8 }
 [simulation_stoff_rost]
-a = { set = "cloth", size = 0.3, tint = [0.72, 0.34, 0.18] }
+a = { set = "cloth", size = 0.3, tint = [0.72, 0.34, 0.18], bump = 0.25 }
 cloth = true
 vary = 0.5
 [simulation_stoff_blau]
-a = { set = "cloth", size = 0.3, tint = [0.24, 0.36, 0.62] }
+a = { set = "cloth", size = 0.3, tint = [0.24, 0.36, 0.62], bump = 0.25 }
 cloth = true
 vary = 0.5
 [simulation_stoff_gruen]
-a = { set = "cloth", size = 0.3, tint = [0.30, 0.46, 0.24] }
+a = { set = "cloth", size = 0.3, tint = [0.30, 0.46, 0.24], bump = 0.25 }
 cloth = true
 vary = 0.5
 [simulation_stoff_rot]
-a = { set = "cloth", size = 0.3, tint = [0.72, 0.16, 0.14] }
+a = { set = "cloth", size = 0.3, tint = [0.72, 0.16, 0.14], bump = 0.25 }
 cloth = true
 vary = 0.5
 [simulation_stoff_ocker]
-a = { set = "cloth", size = 0.3, tint = [0.92, 0.64, 0.24] }
+a = { set = "cloth", size = 0.3, tint = [0.92, 0.64, 0.24], bump = 0.25 }
 cloth = true
 vary = 0.5
 [simulation_stoff_grau]
-a = { set = "cloth", size = 0.3, tint = [0.50, 0.47, 0.43] }
+a = { set = "cloth", size = 0.3, tint = [0.50, 0.47, 0.43], bump = 0.25 }
 cloth = true
 vary = 0.5
 [simulation_stoff_braun]
-a = { set = "cloth", size = 0.3, tint = [0.42, 0.29, 0.19] }
+a = { set = "cloth", size = 0.3, tint = [0.42, 0.29, 0.19], bump = 0.25 }
 cloth = true
 vary = 0.5
 [simulation_tuch]
@@ -193,5 +193,5 @@ cloth = true
 a = { set = "cloth", size = 0.4, tint = [0.20, 0.50, 0.26] }
 cloth = true
 [simulation_leinen]
-a = { set = "cloth", size = 0.4, tint = [1.40, 1.35, 1.22] }
+a = { set = "cloth", size = 0.4, tint = [1.10, 1.06, 0.96], bump = 0.25 }
 cloth = true
