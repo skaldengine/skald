@@ -84,6 +84,10 @@ fn build(b: &[u8], dir: &Path, stem: &str, o: LoadOpts) -> Result<Doc> {
         pictures: HashMap::new(),
         corners: 0,
     };
+    // Wer die Lage aus einem anderen Programm kennt, muss wissen, wie die Datei vorher lag
+    if scene.settings.original_axis_up == ufbx::CoordinateAxis::PositiveZ {
+        x.doc.j["asset"]["extras"] = serde_json::json!({"up": "z"});
+    }
     x.nodes()?;
     x.looks()?;
     x.moves();

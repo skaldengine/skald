@@ -5,10 +5,10 @@ use crate::world::World;
 use glam::Vec2;
 use skald_sim::share::{EVERY, Viewer, Wish};
 
-/// So viele Bitten warten höchstens auf das nächste Bild
+/// So viele Bitten eines Gastes warten höchstens
 const MANY: usize = 256;
-/// Bytes einer Bitte. Tausende Kennungen passen hinein
-const LONG: usize = 1 << 18;
+/// So viele davon kommen in einem Bild dran: Auch wer hundert Straßen auf einmal will, hält niemanden auf
+const AT_ONCE: usize = 8;
 /// Dieser Teil der Leitung gehört ihr höchstens: Figuren und Nachrichten brauchen den Rest
 const PART: f64 = 0.5;
 
@@ -23,14 +23,26 @@ pub struct Asked {
 impl Asked {
     /// Er weiß nichts mehr
     pub(super) fn anew(&mut self, seat: usize) {
-        self.anew.push(seat);
+        if !self.anew.contains(&seat) {
+            self.anew.push(seat);
+        }
         self.wishes.retain(|w| w.0 != seat);
     }
 }
 impl Net {
-    /// Bitten seit dem letzten Bild
+    /// Bitten, die jetzt dran sind, jeder Gast in seiner Reihenfolge
     pub fn wishes(&mut self) -> Vec<(usize, Wish)> {
-        self.role.serve().map(|s| std::mem::take(&mut s.sim.wishes)).unwrap_or_default()
+        let Some(s) = self.role.serve().filter(|s| !s.sim.wishes.is_empty()) else { return vec![] };
+        let (seats, mut had) = (&s.seats, vec![0_usize; s.seats.len()]);
+        // Wer inzwischen ging, will nichts mehr
+        let all = std::mem::take(&mut s.sim.wishes).into_iter().filter(|w| seats[w.0].ready);
+        let (now, later) = all.partition(|w| {
+            let turn = had[w.0] < AT_ONCE;
+            had[w.0] += w.1.heavy();
+            turn
+        });
+        s.sim.wishes = later;
+        now
     }
     /// Eine Bitte ist da. Gibt zurück, wie sehr sie dem Gast angekreidet wird
     pub(super) fn wished(&mut self, k: usize, b: &[u8]) -> f32 {
@@ -39,19 +51,24 @@ impl Net {
             // Noch aus der vorigen Szene
             return 0.0;
         }
-        if b.len() > LONG {
-            return 20.0;
-        }
-        match serde_json::from_slice(b) {
+        match Wish::open(b) {
             Err(_) => 20.0,
             Ok(Wish::Again) => {
                 s.sim.anew(k);
                 1.0
             }
-            Ok(_) if s.sim.wishes.len() >= MANY => 0.5,
             Ok(w) => {
+                let mut mine = s.sim.wishes.iter_mut().filter(|o| o.0 == k);
+                // Eine große Gruppe kommt in Stücken und soll trotzdem zusammen gehen
+                if mine.next_back().is_some_and(|o| o.1.join(&w)) {
+                    return 0.01;
+                }
+                if s.sim.wishes.iter().filter(|o| o.0 == k).map(|o| o.1.heavy()).sum::<usize>() >= MANY {
+                    return 0.5;
+                }
                 s.sim.wishes.push((k, w));
-                0.05
+                // So wenig, dass auch jemand davonkommt, der ein Heer dem Zeiger nachschickt
+                0.01
             }
         }
     }

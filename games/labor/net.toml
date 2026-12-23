@@ -1,5 +1,6 @@
 # What is shared when the lab is played together. Only scenes whose scripts require "skald/net" take part.
 players = 8
+watchers = 4
 with = ["match"] # scenes pvp and pvp_dorf, see skald/match/online
 
 # ---------------- Scene netz: two teams throw kegs into each other's fire

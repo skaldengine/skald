@@ -136,18 +136,20 @@ function M.retreat(o)
         end,
         run = function(me)
             local foe = me.foe.who
+            -- Immer ein Stück weiter weg als jetzt, sonst bliebe er stehen, wenn er gerade weit genug weg ist
+            local far = math.max(8, foe_dist(me) + 4)
             local list = nav:seek({
                 at = me.e.pos,
                 radius = 14,
                 step = 2,
                 from = me.e.pos,
-                range = { foe, 8, 16, 1 },
+                range = { foe, far, far + 8, 1 },
                 cover = { foe, 0.8 },
                 path = 0.4,
                 count = 2,
             })
             if list[1] then me:reach(list[1].pos, { speed = o.speed or 4, near = 0.5 }, 4) end
-            me:turn_to(foe.pos, 300)
+            if foe.alive then me:turn_to(foe.pos, 300) end
             wait(rand(1, 2))
         end,
     }

@@ -89,6 +89,10 @@ impl Wrecks {
         }
         self.dents.get(&e.id).filter(|d| d.iter().any(|h| *h > OPEN)).map(|d| &d[..])
     }
+    /// Hat dieses Ding schon einmal Schaden genommen?
+    pub fn touched(&self, id: u32) -> bool {
+        self.list.contains_key(&id) || self.dents.contains_key(&id)
+    }
     /// Alles, was zerbrochen ist oder sichtbare Risse hat
     pub fn marked(&self) -> impl Iterator<Item = u32> {
         let seen = self.dents.iter().filter(|d| d.1.iter().any(|h| *h > OPEN));

@@ -126,6 +126,8 @@ pub struct Solids {
     /// Fest an ihrem Platz. Kopien teilen es sich
     still: Arc<Vec<Solid>>,
     cells: Arc<HashMap<(i32, i32), Vec<u32>>>,
+    /// Erstes und letztes Fach, in dem etwas liegt
+    span: [(i32, i32); 2],
     /// Bewegt sich, jedes Bild neu
     pub live: Vec<Solid>,
 }
@@ -136,6 +138,8 @@ impl Solids {
     pub fn add(&mut self, s: Solid) {
         let (a, b) = (cell(s.min), cell(s.max));
         let i = self.still.len() as u32;
+        let [lo, hi] = if i == 0 { [a, b] } else { self.span };
+        self.span = [(lo.0.min(a.0), lo.1.min(a.1)), (hi.0.max(b.0), hi.1.max(b.1))];
         let cells = Arc::make_mut(&mut self.cells);
         for y in a.1..=b.1 {
             for x in a.0..=b.0 {
@@ -152,7 +156,9 @@ impl Solids {
     }
     /// Alles, was in der Nähe dieser Fläche liegt, jedes einmal und immer in derselben Reihenfolge
     pub fn near(&self, min: Vec2, max: Vec2) -> Vec<Solid> {
-        let (a, b) = (cell(min), cell(max));
+        // Wer bis ans Ende der Welt schaut, soll nicht jedes leere Fach auf dem Weg dorthin durchsuchen
+        let (a, b, [lo, hi]) = (cell(min), cell(max), self.span);
+        let (a, b) = ((a.0.max(lo.0), a.1.max(lo.1)), (b.0.min(hi.0), b.1.min(hi.1)));
         let mut ids: Vec<u32> = vec![];
         for y in a.1..=b.1 {
             for x in a.0..=b.0 {
@@ -168,11 +174,15 @@ impl Solids {
     pub fn hit(&self, min: Vec2, max: Vec2, but: u32) -> Option<Solid> {
         self.near(min, max).into_iter().find(|s| !s.one_way && (s.owner == 0 || s.owner != but) && s.meets(min, max))
     }
-    /// Erstes Hindernis auf dem Weg von `from` um `by`: Anteil des Weges und Richtung der getroffenen Fläche
-    pub fn ray(&self, from: Vec2, by: Vec2, one_way: bool) -> Option<(f32, Vec2, u32)> {
+    /// Erstes Hindernis auf dem Weg von `from` um `by`: Anteil des Weges und Richtung der getroffenen Fläche. Was dem
+    /// Ding `but` gehört, zählt nicht
+    pub fn ray(&self, from: Vec2, by: Vec2, one_way: bool, but: u32) -> Option<(f32, Vec2, u32)> {
         let to = from + by;
         let mut best: Option<(f32, Vec2, u32)> = None;
         for s in self.near(from.min(to), from.max(to)) {
+            if s.owner != 0 && s.owner == but {
+                continue;
+            }
             let hit = if s.one_way {
                 let t = (s.max.y - from.y) / by.y;
                 let x = from.x + by.x * t;
@@ -225,18 +235,26 @@ mod tests {
         let mut s = Solids::default();
         s.add(Solid::rect(v(10.0, 0.0), v(30.0, 2.0)));
         s.add(Solid { form: Form::Slope(0.0, 2.0), ..Solid::rect(v(5.0, 0.0), v(9.0, 2.0)) });
-        let (t, n, _) = s.ray(v(0.0, 1.0), v(20.0, 0.0), true).unwrap();
+        let (t, n, _) = s.ray(v(0.0, 1.0), v(20.0, 0.0), true, 0).unwrap();
         assert!((t * 20.0 - 7.0).abs() < 1e-4 && n.x < 0.0 && n.y > 0.0, "{t} {n}");
-        assert!(s.ray(v(0.0, 5.0), v(40.0, 0.0), true).is_none());
+        assert!(s.ray(v(0.0, 5.0), v(40.0, 0.0), true, 0).is_none());
+        // Auch wer sehr weit schaut, bekommt sofort eine Antwort
+        assert!(s.ray(v(0.0, 1.0), v(-1e5, 1e5), true, 0).is_none());
+        assert_eq!(s.near(v(-1e9, -1e9), v(1e9, 1e9)).len(), 2);
         // Aus dem Inneren trifft er sofort
-        assert_eq!(s.ray(v(20.0, 1.0), v(1.0, 0.0), true).unwrap().0, 0.0);
+        assert_eq!(s.ray(v(20.0, 1.0), v(1.0, 0.0), true, 0).unwrap().0, 0.0);
+        // Wer selbst fest ist, sieht durch sich hindurch, aber nicht durch die Wand dahinter
+        s.live.push(Solid { owner: 7, ..Solid::rect(v(0.0, 0.0), v(2.0, 2.0)) });
+        assert_eq!(s.ray(v(1.0, 0.5), v(20.0, 0.0), true, 0).unwrap().2, 7);
+        let (t, _, id) = s.ray(v(1.0, 0.5), v(20.0, 0.0), true, 7).unwrap();
+        assert!(t > 0.1 && id == 0, "{t} {id}");
     }
     #[test]
     fn one_way_floors_stop_only_from_above() {
         let mut s = Solids::default();
         s.add(Solid { one_way: true, ..Solid::rect(v(0.0, 1.0), v(4.0, 1.2)) });
-        assert!(s.ray(v(1.0, 3.0), v(0.0, -4.0), true).is_some());
-        assert!(s.ray(v(1.0, 0.0), v(0.0, 4.0), true).is_none());
+        assert!(s.ray(v(1.0, 3.0), v(0.0, -4.0), true, 0).is_some());
+        assert!(s.ray(v(1.0, 0.0), v(0.0, 4.0), true, 0).is_none());
         assert!(s.hit(v(1.0, 0.5), v(2.0, 1.5), 0).is_none());
     }
 }

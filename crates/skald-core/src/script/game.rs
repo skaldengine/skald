@@ -5,7 +5,7 @@ use crate::{
     input::{Input, Replay},
     net::{Net, Rules},
     settings::Saved,
-    world::{Goto, World},
+    world::{AudioCmd, Goto, World},
 };
 use anyhow::{Context, Result};
 use serde_json::{Map, Value};
@@ -199,7 +199,8 @@ impl Game {
         let store = g.store.unwrap_or_else(|| {
             let mut old = self.world.borrow_mut();
             old.leave();
-            std::mem::take(&mut old.store)
+            // Kopiert: Beginnt die neue Szene nicht, steht noch die alte da, und ihr Spielstand kommt auf die Platte
+            old.store.clone()
         });
         w.store = store.clone();
         w.store_dirty = true;
@@ -208,6 +209,11 @@ impl Game {
             // Von hier aus ließe sich nichts nachspielen, das Mitgebrachte fehlte. Es gilt weiter der letzte Schnitt
             Some(s) => w.take_over(&mut self.world.borrow_mut(), s)?,
             None => {
+                // Was das alte Skript im letzten Bild noch bestellt hat, gilt, danach kommt der Schnitt
+                let mut all = std::mem::take(&mut self.world.borrow_mut().audio);
+                all.push(AudioCmd::Cut);
+                all.append(&mut w.audio);
+                w.audio = all;
                 let settings = w.desk.settings.saved.clone();
                 self.mark = Mark { frame: self.replay.frames.len(), scene: g.scene.clone(), store, settings }
             }

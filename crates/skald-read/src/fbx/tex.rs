@@ -57,7 +57,7 @@ impl Build<'_> {
     }
     /// Ein Bild, das es in der Datei so nicht gibt
     pub fn made(&mut self, img: RgbaImage) -> usize {
-        self.doc.made.push(img);
+        self.doc.made.push(img.into());
         let i = self.doc.add("images", json!({"made": self.doc.made.len() - 1}));
         self.doc.add("textures", json!({"source": i}))
     }

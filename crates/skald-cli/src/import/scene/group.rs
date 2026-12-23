@@ -1,5 +1,6 @@
 //! Was mehrmals in der Datei steht, wird ein Modell mit vielen Plätzen. Eine Lage aus der Datei besteht dafür aus zwei
 //! Teilen: Was sich mit Ort, Drehung und Größe sagen lässt, steht in der Szene, der Rest steckt im Modell.
+use super::{moves::Moves, text::even};
 use crate::import::{
     convert::has_faces,
     roles::{Role, covered},
@@ -9,7 +10,7 @@ use anyhow::{Result, ensure};
 use glam::{Mat4, Quat, Vec3, Vec4};
 use std::{
     cmp::Reverse,
-    collections::{BTreeSet, HashMap},
+    collections::{BTreeSet, HashMap, HashSet},
     f32::consts::{FRAC_PI_2, PI},
 };
 
@@ -30,6 +31,15 @@ pub struct Row {
     pub turn: Quat,
     pub scale: Vec3,
 }
+/// Wie ein Platz zu einem Knoten gehört, der sich bewegt
+#[derive(Clone, Copy)]
+pub struct Moved {
+    pub node: usize,
+    /// Vom Knoten zum Netz, in den Achsen von Skald
+    pub by: Mat4,
+    /// Lage, zu der der Platz gehört
+    pub rest: Mat4,
+}
 /// Ein Modell und wo es überall steht
 pub struct Group {
     /// Knoten, dessen Netz es ist
@@ -38,6 +48,10 @@ pub struct Group {
     pub form: Mat4,
     back: Mat4,
     pub rows: Vec<Row>,
+    /// Je Platz sein Knoten
+    pub nodes: Vec<usize>,
+    /// Je Platz, ob sich da etwas bewegt
+    pub moved: Vec<Option<Moved>>,
     /// Unsichtbar, nur zum Dagegenstoßen
     pub solid: bool,
     /// Die Datei hat dafür einen eigenen Körper
@@ -46,54 +60,74 @@ pub struct Group {
     pub posed: bool,
 }
 
-pub fn collect(file: &Source, notes: &mut BTreeSet<String>) -> Result<Vec<Group>> {
+pub fn collect(
+    file: &Source,
+    moves: &Moves,
+    done: &HashSet<usize>,
+    notes: &mut BTreeSet<String>,
+) -> Result<Vec<Group>> {
     let back = file.base.inverse();
     let own = covered(file.doc, &file.nodes, &file.roles);
-    let (mut spots, mut flat): (Vec<(usize, Mat4)>, usize) = (vec![], 0);
+    let (mut spots, mut thin): (Vec<(usize, Mat4, Option<Moved>)>, usize) = (vec![], 0);
     let mut out: Vec<Group> = vec![];
     for (k, n) in file.nodes.iter().enumerate() {
-        if file.roles[k] == Role::Coarse || !has_faces(file.doc, n) {
+        if file.roles[k] == Role::Coarse || done.contains(&k) || !has_faces(file.doc, n) {
             continue;
         }
         if n.skin.is_some() {
             notes.insert(format!(
-                "'{}' has a skeleton and stands still in the scene. For a figure that moves import the file once more \
-                 without --scene",
+                "'{}' has a skeleton and stands still in its pose. In a scene only humans and animals move",
                 n.name
             ));
             ensure!(out.len() < MODELS, "more than {MODELS} different things do not fit into a scene");
             let row = Row { pos: Vec3::ZERO, turn: Quat::IDENTITY, scale: Vec3::ONE };
             let form = Mat4::IDENTITY;
-            out.push(Group { node: k, form, back: form, rows: vec![row], solid: false, covered: false, posed: true });
+            let (rows, nodes, moved) = (vec![row], vec![k], vec![None]);
+            out.push(Group {
+                node: k,
+                form,
+                back: form,
+                rows,
+                nodes,
+                moved,
+                solid: false,
+                covered: false,
+                posed: true,
+            });
             continue;
         }
         let copies = file.doc.instances(n.index)?.unwrap_or(vec![Mat4::IDENTITY]);
         ensure!(spots.len() + copies.len() <= THINGS, "more than {THINGS} things do not fit into a scene");
+        let (moving, place) = (moves.any(k), moves.shown(file, k));
         for by in copies {
-            let m = file.base * n.global * by * back;
+            let by = by * back;
+            let m = file.base * place * by;
             ensure!(
                 m.is_finite() && m.w_axis.truncate().abs().max_element() < FAR,
                 "'{}' stands more than 1000 km away. If the unit is wrong, import with --scale",
                 n.name
             );
-            let size = m.x_axis.length() * m.y_axis.length() * m.z_axis.length();
-            // Auf nichts zusammengedrückt: So verstecken manche Programme etwas
-            if m.determinant().abs() <= 1e-9 * size { flat += 1 } else { spots.push((k, m)) }
+            let moved = moving.then_some(Moved { node: k, by, rest: m });
+            if flat(&m) { thin += 1 } else { spots.push((k, m, moved)) }
         }
     }
-    if flat > 0 {
-        notes.insert(format!("{flat} things without any thickness are left out: their scale is 0"));
+    if thin > 0 {
+        notes.insert(format!("{thin} things without any thickness are left out: their scale is 0"));
     }
     let mesh = |k: usize| file.nodes[k].mesh.unwrap_or_default();
-    let up = upright(spots.iter().map(|(k, m)| (mesh(*k), *m)));
+    let up = upright(spots.iter().map(|(k, m, _)| (mesh(*k), *m)));
     let mut known: HashMap<(usize, bool), Vec<usize>> = HashMap::new();
-    for (k, m) in spots {
+    for (k, m, moved) in spots {
         let solid = file.roles[k] == Role::Solid;
         let same = known.entry((mesh(k), solid)).or_default();
         let near = same.iter().rev().take(LOOK).find_map(|g| Some((*g, row(&m, &out[*g].back)?)));
+        // Ein Skript kennt nur eine Größe für alle Richtungen
+        let near = near.filter(|(_, r)| moved.is_none() || even(r.scale));
         let at = match near {
             Some((g, r)) => {
                 out[g].rows.push(r);
+                out[g].nodes.push(k);
+                out[g].moved.push(moved);
                 g
             }
             None => {
@@ -102,7 +136,8 @@ pub fn collect(file: &Source, notes: &mut BTreeSet<String>) -> Result<Vec<Group>
                 let back = form.inverse();
                 let own = Row { pos: m.w_axis.truncate(), turn: Quat::IDENTITY, scale: Vec3::ONE };
                 let rows = vec![row(&m, &back).unwrap_or(own)];
-                out.push(Group { node: k, form, back, rows, solid, covered: false, posed: false });
+                let (nodes, moved) = (vec![k], vec![moved]);
+                out.push(Group { node: k, form, back, rows, nodes, moved, solid, covered: false, posed: false });
                 same.push(out.len() - 1);
                 out.len() - 1
             }
@@ -112,6 +147,11 @@ pub fn collect(file: &Source, notes: &mut BTreeSet<String>) -> Result<Vec<Group>
     // Körper zuletzt: Sie borgen sich ein Material von dem, was man sieht
     out.sort_by_key(|g| g.solid);
     Ok(out)
+}
+/// Auf nichts zusammengedrückt: So verstecken manche Programme etwas
+pub fn flat(m: &Mat4) -> bool {
+    let size = m.x_axis.length() * m.y_axis.length() * m.z_axis.length();
+    m.determinant().abs() <= 1e-9 * size
 }
 /// Welche Achse je Netz meistens nach oben zeigt, als Stelle in `UP`
 fn upright(spots: impl Iterator<Item = (usize, Mat4)>) -> HashMap<usize, usize> {

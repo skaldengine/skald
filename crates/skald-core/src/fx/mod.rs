@@ -95,7 +95,7 @@ impl Fx {
         }
     }
     pub fn tracer(&mut self, d: TracerDesc) {
-        if !self.muted && is_real(&[d.from, d.to], &d.color) {
+        if !self.muted && is_real(&[d.from, d.to], &d.color) && d.len.is_finite() {
             self.tracers.push(Tracer::new(d));
         }
     }

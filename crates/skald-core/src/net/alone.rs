@@ -36,12 +36,13 @@ impl Net {
             _ => None,
         };
         let led = orphan.is_some();
-        // Wer nur zusah, bekommt jetzt den ersten Platz
-        let stays = Some(*self.me.get_or_insert(0)).filter(|k| !self.is_watcher(*k));
+        // Wer nur zusah oder hier gar nicht mitspielte, bekommt jetzt den ersten Platz
+        let stays = self.me.filter(|k| !self.is_watcher(*k));
         let here = self.locals();
         for k in 0..self.players.len() {
             let sits = Some(k) == stays || (here.iter().any(|l| l.0 == k) && !self.is_watcher(k));
-            if let Some(p) = self.players[k].take_if(|p| !sits && (led || !p.bot)) {
+            let taken = stays.is_none() && k == 0;
+            if let Some(p) = self.players[k].take_if(|p| taken || (!sits && (led || !p.bot))) {
                 let (why, n) = ("the game was closed".into(), p.serial);
                 self.deeds.push(if led { Deed::Player(k, false, n) } else { Deed::Leave(k, why, n) });
                 self.parted.push((k, p));
@@ -57,11 +58,16 @@ impl Net {
     /// Der Server ist weg: Was hier steht, gehört jetzt diesem Programm
     pub(super) fn inherit(&mut self, w: &mut World) {
         let Some(Orphan { kinds, heir }) = self.orphan.take() else { return };
-        for (ent, l) in &self.stage.live {
-            w.lead2(*ent, false);
-            w.car_back(*ent, false);
-            if l.mass > 0.0 && w.get(*ent).is_some_and(|e| e.char.is_none()) {
-                weigh(w, *ent, l.mass);
+        // Auch was zuletzt zu fern war, um davon zu hören
+        let far = std::mem::take(&mut self.stage.far);
+        for (ent, h) in self.stage.live.iter().map(|(ent, l)| (*ent, l.heft)).chain(far) {
+            w.lead2(ent, false);
+            w.car_back(ent, false);
+            if h.mass > 0.0 && w.get(ent).is_some_and(|e| e.char.is_none()) {
+                weigh(w, ent, h.mass);
+            }
+            if let Some(e) = w.get_mut(ent).filter(|_| h.falls > 0.0) {
+                e.falls = h.falls;
             }
         }
         self.stage.unhide(w);

@@ -75,5 +75,7 @@ pub fn center(m: &mut RawMesh) -> (Vec3, Vec3) {
     let (lo, hi) = bounds(m);
     let mid = Vec3::new((lo.x + hi.x) * 0.5, lo.y, (lo.z + hi.z) * 0.5);
     m.vertices.iter_mut().for_each(|v| v.pos = (Vec3::from(v.pos) - mid).into());
+    // Das Skelett kommt mit, alle anderen Knochen zählen von ihren Eltern aus
+    m.bones.iter_mut().filter(|b| b.parent < 0).for_each(|b| b.pos -= mid);
     (mid, hi - lo)
 }

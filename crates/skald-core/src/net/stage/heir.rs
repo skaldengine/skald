@@ -14,6 +14,11 @@ impl Stage {
             e.visible = false;
         }
     }
+    /// Vergessen, was es nicht mehr gibt: Was fern war, kann mit seiner Zone gegangen sein
+    pub fn tidy_far(&mut self, w: &World) {
+        self.far.retain(|id, _| w.get(*id).is_some());
+        self.hidden.retain(|id, _| w.get(*id).is_some());
+    }
     /// Wieder in Sicht
     fn unveil(&mut self, w: &mut World, ent: u32) {
         if let (Some(was), Some(e)) = (self.hidden.remove(&ent), w.get_mut(ent)) {

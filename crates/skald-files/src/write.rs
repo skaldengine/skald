@@ -1,5 +1,5 @@
 //! Pakete schreiben. Gleicher Inhalt in gleicher Reihenfolge ergibt Byte für Byte dieselben Dateien.
-use crate::format::{BLOCK, Entry, HEAD, Head, Index, sum};
+use crate::format::{BLOCK, Entry, HEAD, Head, Index, MAGIC, sum};
 use crate::manifest::PackId;
 use anyhow::{Context, Result};
 use rayon::prelude::*;
@@ -44,7 +44,11 @@ struct Part {
 impl Part {
     fn new(path: PathBuf, file: File, base: u64) -> Result<Self> {
         let mut out = BufWriter::with_capacity(1 << 20, file);
-        out.write_all(&[0; HEAD as usize])?;
+        // Die Kennung steht sofort auf der Platte: Bricht der Bau ab, erkennt der nächste seine eigene halbe Datei.
+        // Wo das Verzeichnis liegt, kommt erst am Ende dazu, vorher ist sie nicht zu lesen
+        out.write_all(MAGIC)?;
+        out.write_all(&[0; HEAD as usize - MAGIC.len()])?;
+        out.flush()?;
         Ok(Self { path, out, base, pos: HEAD, entries: vec![], index: 64 })
     }
     /// Größe der Datei, wenn noch so viel dazukommt

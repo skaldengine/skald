@@ -152,10 +152,10 @@ impl Items {
             }
         }
     }
-    /// Klänge aus dem Spiel zuletzt, sie gehen vor
+    /// Klänge aus dem Spiel, seinen Paketen und cache/art
     fn sounds(&mut self, a: &Assets) -> Result<()> {
         for (from, name) in super::sound::cook(a)? {
-            // Dasselbe in einem anderen Format aus dem Spiel ersetzt das aus cache/art
+            // Derselbe Klang liegt manchmal in zwei Formaten im Ordner, einer genügt
             let stem = format!("cache/cooked/sounds/{}.", name.rsplit_once('.').map_or(&*name, |n| n.0));
             self.0.retain(|to, _| !to.starts_with(&stem));
             self.add(from, format!("cache/cooked/sounds/{name}"));

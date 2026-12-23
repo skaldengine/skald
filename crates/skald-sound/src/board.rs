@@ -123,9 +123,9 @@ impl Board {
             d.move_to(name);
         }
     }
-    /// Name des Ausgabegeräts
+    /// Name des Ausgabegeräts. `None`, solange es keines gibt
     pub fn device(&self) -> Option<String> {
-        self.device.as_ref().map(device::Device::name)
+        self.device.as_ref().map(device::Device::name).filter(|n| !n.is_empty())
     }
 }
 /// Thread, der gepackte Dateien beim Spielen entpackt

@@ -61,6 +61,11 @@ label = { en = "First or third person", de = "Ich-Ansicht oder von hinten" }
 keys = ["KeyV"]
 pad = ["RightThumb"]
 [[action]]
+name = "use"
+label = { en = "Other view while looking on", de = "Andere Ansicht beim Zusehen" }
+keys = ["KeyE"]
+pad = ["DPadLeft"]
+[[action]]
 name = "join"                # a second, third, fourth person at this screen
 label = { en = "Join or leave at this screen", de = "An diesem Bildschirm mitspielen" }
 pad = ["DPadRight"]

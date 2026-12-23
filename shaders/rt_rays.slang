@@ -4,10 +4,11 @@
 
 [shader("raygeneration")]
 void lighting_rays() { light_at(DispatchRaysIndex()); }
-/// Loch im Laub?
+/// Loch im Laub, oder ein Ding, das gerade verblasst?
 [shader("anyhit")]
 void leaf(inout BounceRay p, BuiltInTriangleIntersectionAttributes at) {
-    if (!solid_at(pc.f, InstanceID(), PrimitiveIndex(), at.barycentrics)) IgnoreHit();
+    if (!solid_at(pc.f, InstanceID(), PrimitiveIndex(), at.barycentrics) || slips(pc.f, InstanceID(), at.barycentrics))
+        IgnoreHit();
 }
 [shader("closesthit")]
 void surface(inout BounceRay p, BuiltInTriangleIntersectionAttributes at) {

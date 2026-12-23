@@ -3,6 +3,7 @@ use super::{
     Audio, Bus,
     book::SoundRule,
     item::{Clip, Item, Owner, Place},
+    ready,
     shape::Shape,
 };
 use crate::{
@@ -14,8 +15,14 @@ use skald_sound::{gain, mixer::Params, synth};
 use std::sync::Arc;
 
 /// Hörweite, wenn niemand etwas sagt, wie sie Skripte seit jeher kennen
-const ONCE: f32 = 30.0;
+pub(super) const ONCE: f32 = 30.0;
 const LOOP: f32 = 20.0;
+/// Tiefer spielt der Mischer nichts ab. Ein Klang ohne Tempo käme nie zu seinem Ende
+const SLOWEST: f32 = 0.05;
+
+pub(super) fn senseless(name: &str) -> String {
+    format!("Sound '{name}' is left out: its volume, place or another value is not a number")
+}
 
 /// Fassungen eines Klangs in zufälliger Folge
 #[derive(Default)]
@@ -44,6 +51,9 @@ impl Bag {
 impl Audio {
     /// Einmaliger Klang
     pub(super) fn play(&mut self, name: &str, how: &Ring, w: &World) {
+        if !how.is_whole() {
+            return self.tell(senseless(name));
+        }
         let Some(mut i) = self.make(Owner::Nobody, name, how, w) else { return };
         i.level = how.vol.unwrap_or(1.0).max(0.0);
         i.goal = i.level;
@@ -72,6 +82,9 @@ impl Audio {
     /// Dauerklang beginnen oder ändern, wenn er schon läuft
     pub(super) fn keep(&mut self, owner: Owner, name: &str, vol: f32, fade: f32, how: &Ring, w: &World) {
         let vol = vol * how.vol.unwrap_or(1.0);
+        if !vol.is_finite() || !how.is_whole() {
+            return self.tell(senseless(name));
+        }
         if let Some(k) = self.items.iter().position(|i| i.owner == owner && !i.leaving) {
             if self.items[k].name == name {
                 let place = self.place(how, w);
@@ -81,9 +94,9 @@ impl Audio {
                 if how.path.is_empty() {
                     i.place = place;
                 }
-                i.pitch = how.pitch.unwrap_or(1.0) * i.rule.pitch;
+                i.pitch = (how.pitch.unwrap_or(1.0) * i.rule.pitch).max(SLOWEST);
                 i.values = how.values.unwrap_or(i.values);
-                i.range = how.range.unwrap_or(i.range);
+                i.range = how.range.map_or(i.range, |r| r.max(0.1));
                 return;
             }
             // Gleicher Schlüssel, anderer Klang: überblenden
@@ -157,7 +170,8 @@ impl Audio {
             self.tell(format!("Sound '{name}': {e:#}"));
             0
         });
-        let size = how.size.or(rule.size);
+        // Ohne jede Größe wäre er an seinem Ort unendlich laut
+        let size = how.size.or(rule.size).map(|s| s.max(0.01));
         let old = if owner == Owner::Nobody { ONCE } else { LOOP };
         let range = how.range.or(rule.range).unwrap_or(size.map_or(old, |s| (s * 60.0).clamp(20.0, 600.0)));
         let mut any = |by: f32| 1.0 + by * (self.rng.f() * 2.0 - 1.0);
@@ -171,10 +185,10 @@ impl Audio {
             bus_name,
             place,
             gain: loud,
-            pitch,
+            pitch: pitch.max(SLOWEST),
             values: how.values.unwrap_or(rule.values),
             size,
-            range,
+            range: range.max(0.1),
             least: how.least.unwrap_or(0.0),
             sky: false,
             priority: how.priority.unwrap_or(rule.priority),
@@ -183,6 +197,8 @@ impl Audio {
             rate: 0.0,
             looped: false,
             clock: 0.0,
+            fresh: true,
+            held: 0.0,
             wait: how.delay.max(0.0),
             length: f32::INFINITY,
             leaving: false,
@@ -215,19 +231,21 @@ impl Audio {
         }
         let own = [name.to_string()];
         let files = if r.files.is_empty() { &own[..] } else { &r.files[..] };
-        let count: Vec<usize> = files.iter().map(|f| self.lib.versions(f)).collect();
-        let all: usize = count.iter().sum();
-        if all == 0 {
+        let mut all = vec![];
+        for f in files {
+            all.extend((0..self.lib.versions(f)).map(|k| (f, k)));
+        }
+        let some = !all.is_empty();
+        // Eine kaputte Fassung macht die anderen nicht stumm
+        all.retain(|(f, k)| !self.lib.is_broken(f, *k));
+        if all.is_empty() {
+            if some {
+                self.tell(ready::unreadable(name));
+            }
             return None;
         }
-        let mut k = self.bags.entry(name.into()).or_default().draw(all, &mut self.rng);
-        for (f, n) in files.iter().zip(count) {
-            if k < n {
-                return Some(Clip::File { name: f.clone(), version: k });
-            }
-            k -= n;
-        }
-        None
+        let k = self.bags.entry(name.into()).or_default().draw(all.len(), &mut self.rng);
+        all.get(k).map(|(f, k)| Clip::File { name: f.to_string(), version: *k })
     }
     /// Eine Meldung nur einmal
     pub(super) fn tell(&mut self, m: String) {

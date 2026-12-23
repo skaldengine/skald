@@ -8,19 +8,19 @@ use skald_read::gltf::Camera;
 pub struct Thing<'a> {
     pub name: &'a str,
     /// Ohne Modell bleibt nur ein Körper
-    pub model: bool,
+    pub model: Option<&'a str>,
     pub visible: bool,
     /// Zeilen wie `glow = 1`
     pub keys: String,
     pub body: Solid,
     pub rows: &'a [Row],
 }
-fn digits(x: f32, n: usize) -> String {
+pub fn digits(x: f32, n: usize) -> String {
     let s = format!("{x:.n$}");
     let s = if s.contains('.') { s.trim_end_matches('0').trim_end_matches('.') } else { s.as_str() };
     if s == "-0" { "0".into() } else { s.into() }
 }
-fn place(p: Vec3) -> [String; 3] {
+pub fn place(p: Vec3) -> [String; 3] {
     p.to_array().map(|x| digits(x, 4))
 }
 /// Drehung um y, x und z in Grad
@@ -28,7 +28,7 @@ fn angles(r: &Row) -> [String; 3] {
     let (y, x, z) = r.turn.to_euler(EulerRot::YXZ);
     [y, x, z].map(|a| digits(a.to_degrees(), 3))
 }
-fn even(s: Vec3) -> bool {
+pub fn even(s: Vec3) -> bool {
     s.max_element() - s.min_element() <= 1e-3 * s.max_element()
 }
 /// Eine Zahl, wenn es nach allen Seiten gleich ist, sonst drei
@@ -46,7 +46,7 @@ pub fn fits(body: &Solid, rows: &[Row]) -> bool {
 }
 /// Einmal da: ein Ding mit Namen. Mehrmals: eine Zeile je Platz
 pub fn thing(t: &Thing) -> String {
-    let model = if t.model { format!("model = \"{}\"\n", t.name) } else { String::new() };
+    let model = t.model.map_or(String::new(), |m| format!("model = \"{m}\"\n"));
     let hidden = if t.visible { "" } else { "visible = false\n" };
     let rest = format!("{hidden}{}{}", t.keys, t.body.line());
     if let [r] = t.rows {
@@ -134,7 +134,7 @@ mod tests {
         Row { pos: Vec3::X * x, turn: Quat::from_rotation_y(turn.to_radians()), scale }
     }
     fn of(rows: &[Row]) -> String {
-        thing(&Thing { name: "t", model: true, visible: true, keys: String::new(), body: Solid::MESH, rows })
+        thing(&Thing { name: "t", model: Some("t"), visible: true, keys: String::new(), body: Solid::MESH, rows })
     }
     #[test]
     fn rows_are_short() {

@@ -189,6 +189,7 @@ impl Renderer {
         data.own = if own.data.is_empty() { 0 } else { cmd.data(&own.data) };
         data.grids = self.passes.compute.addr();
         data.lifts = (self.tests & T_LIFT == 0 && skins.values().any(|s| s.seen && s.lift > 0.0)) as u32;
+        data.thin = things.iter().any(|i| i.dissolve < 0.0) as u32;
         self.passes.glass.begin(&mut data, self.t.as_ref().and_then(|t| t.glass.as_ref()), seen, cur, stuck);
 
         let (t, crowd) = (self.t.as_ref().unwrap(), self.quality.particles);
@@ -245,9 +246,10 @@ impl Renderer {
         let task = Task { things: things.len() as u32, rows, depth, fields };
         p.geometry.record(cmd, &x, &task, now);
         cmd.join()?;
-        p.lighting.record(cmd, &x, &self.quality, p.geometry.visible(), &p.glass);
+        let was = p.cards.behind(&x);
+        p.lighting.record(cmd, &x, &self.quality, p.geometry.visible(), &p.glass, was);
         if !p.reference.record(cmd, &x) {
-            p.denoise.record(cmd, &x, self.quality.denoise);
+            p.denoise.record(cmd, &x, self.quality.denoise, was);
         }
         p.skin.record(cmd, &x);
         p.glass.tint(cmd, &x);

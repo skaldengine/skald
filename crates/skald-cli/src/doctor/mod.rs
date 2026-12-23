@@ -20,7 +20,7 @@ pub struct Opts {
     #[cfg_attr(feature = "dev", arg(long))]
     pub report: bool,
     /// Where to write the report, default skald-report.html
-    #[cfg_attr(feature = "dev", arg(short, long))]
+    #[cfg_attr(feature = "dev", arg(short, long, requires = "report"))]
     pub out: Option<PathBuf>,
     /// Pictures in the report
     #[cfg_attr(feature = "dev", arg(long, default_value_t = 10))]

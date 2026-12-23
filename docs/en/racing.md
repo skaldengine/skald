@@ -175,7 +175,7 @@ speed = 22           # m/s
 | `lane`, `stand` | 5, 9 | Metres from the edge of the road to the middle of the lane and of the stands |
 | `stands` | 12 | Spread evenly between `from` and `to` |
 | `speed` | 22 | m/s |
-| `blend` | 70 | Metres before and after it on which drivers change over |
+| `blend` | 70 | Metres before and after it on which drivers change over, on a short circuit no more than fit into the rest of the lap |
 
 ```lua
 race.start{ laps = 8, rivals = 7, wear = 12, pits = { must = 1 } }
@@ -221,7 +221,7 @@ With `replay = true` the last ten minutes are recorded, 30 times a second and fo
 | `views` | a mix | Shots in turn: those of [`drive.view`](cars.md#skalddrive) |
 | `loop`, `hud`, `on_end` | false, true | Again from the start; name and time bar; a function for the end |
 
-What broke stays broken: the tape knows where cars were, not the damage to them or to a fence. It does not run while others play along over the network. `world:record_cars(seconds)`, `world:replay_cars(t)` (nil = end) and `world:recorded_cars()` (from, to) do the same without `race`, for instance for a game with its own cameras.
+What broke stays broken: the tape knows where cars were, not the damage to them or to a fence. It does not run while others play along over the network. `world:record_cars(seconds)`, `world:replay_cars(t)` (nil = end) and `world:recorded_cars()` (from, to) do the same without `race`, for instance for a game with its own cameras. Nothing is recorded while a replay runs. `world:replay_cars(t)` jumps over such a hole and returns the second it really shows.
 
 ## Several people
 

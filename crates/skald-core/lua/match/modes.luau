@@ -24,11 +24,14 @@ end
 -- Wer übrig bleibt
 modes.elimination = { title = "Elimination", hint = "Be the last ones standing", once = true }
 local function last_one(g)
+    -- Einmal durch alle, nicht je Seite: Ohne Mannschaften ist jeder eine
     local left, n = nil, 0
-    for _, side in g:sides() do
-        if g:alive_in(side) > 0 then
+    for _, p in g.players do
+        local side = if p.alive then g:side(p) else left
+        if side ~= left then
             left, n = side, n + 1
         end
+        if n > 1 then break end
     end
     return n, left
 end

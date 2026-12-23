@@ -40,6 +40,11 @@ impl Space {
         }
     }
     pub fn set(&mut self, s: &SpaceSet) {
+        // Was keine Zahl ist, liefe in den Leitungen für immer im Kreis
+        let h = &s.hall;
+        if !(h.path + h.level + h.rt.iter().chain(&h.sides).sum::<f32>()).is_finite() {
+            return;
+        }
         if s.cut || !self.begun {
             (self.begun, self.active) = (true, 0);
             self.feed = [1.0, 0.0, 0.0];

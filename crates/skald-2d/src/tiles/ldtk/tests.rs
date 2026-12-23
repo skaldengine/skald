@@ -53,6 +53,15 @@ fn all_levels_become_one_map() {
     assert_eq!(classes("maps/w.ldtk", &read).unwrap(), ["coin", "note"]);
 }
 #[test]
+fn a_map_can_be_coarser_than_the_scene() {
+    let d = MapDesc { file: "maps/w.ldtk".into(), texels: Some(16.0), ..Default::default() };
+    d.check().unwrap();
+    let t = open(&d, 96.0, &read).unwrap();
+    assert_eq!((t.layers[0].map.tile, t.things[0].pos), (1.0, Vec2::new(1.5, 2.0)));
+    let own = MapDesc { rows: "#".into(), tiles: "cave".into(), texels: Some(16.0), ..Default::default() };
+    assert!(own.check().unwrap_err().to_string().contains("tiles/cave.toml"));
+}
+#[test]
 fn a_single_level_and_its_own_walls() {
     let d = MapDesc { file: "maps/w.ldtk#A".into(), solid: vec!["2".into()], ..Default::default() };
     let t = open(&d, 16.0, &read).unwrap();

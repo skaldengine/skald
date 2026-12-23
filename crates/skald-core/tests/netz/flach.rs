@@ -9,6 +9,7 @@ match = "tag:player"
 [thing.lift]
 match = "name:lift"
 range = 0
+fields = { used = "3..9" }
 "#;
 const SCENE: &str = r#"
 [canvas]
@@ -40,6 +41,8 @@ net.move(function(e, input, dt)
     heroes[e]:step(dt, platformer.input(input))
 end)
 moves = false
+-- Beim Mitspieler sagte der Server hier noch nichts über ihn
+first = world:find("lift").net.used
 function tick()
     if net.server and moves then world:find("lift").pos = v3(math.sin(time.now) * 3, 4 + math.sin(time.now * 1.7), 0) end
 end
@@ -121,6 +124,7 @@ fn whoever_stands_on_a_lift_in_2d_stands_on_it_everywhere() {
     let a = world("netz_flach_lift");
     let mut p = Party::new(&a, &opts(1, 0.02, 80, false)).unwrap();
     run(&mut p, &a, 2.0);
+    assert_eq!(say(&mut p.guests[0], "return first"), "3");
     say(&mut p.host, "moves = true");
     run(&mut p, &a, 0.5);
     say(&mut p.host, "net.players[1].figure.pos = world:find('lift').pos + v3(0.2, 0.36, 0)");

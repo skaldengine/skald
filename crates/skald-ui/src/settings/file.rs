@@ -69,7 +69,7 @@ impl Settings {
         }
         let tmp = p.with_extension("tmp");
         std::fs::write(&tmp, self.text()?)?;
-        Ok(std::fs::rename(tmp, p)?)
+        Ok(skald_files::replace(&tmp, p)?)
     }
     pub(super) fn text(&self) -> Result<String> {
         let mut t = Table::new();

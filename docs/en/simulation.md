@@ -674,7 +674,7 @@ idle_time = 3              # seconds for one cycle
 load = "sim_man_carry_#"   # while carrying goods
 tints = [[0.7, 0.3, 0.2], [0.3, 0.4, 0.5]]
 size = [0.92, 1.08]
-far = 400                  # not drawn beyond
+far = 400                  # not drawn beyond, smaller just before
 paints = [                 # clothes: swaps materials of the model, everybody wears one of these and keeps it
     { wool_red = "wool_blue", linen = "linen_grey" },
     { wool_red = "wool_green" },
@@ -801,12 +801,14 @@ A [save](saving.md) contains the whole simulation. Columns are stored one after 
 
 ## Several players
 
-In a game with a [`net.toml`](networking.md) the server computes the simulation, and all others watch it. Whoever joins gets the town piece by piece, what is near first. From then on only changes are sent, near ones more often. Between two messages everybody walks on by themselves, so a street full of people costs little. If the host leaves and the game [goes on](networking.md#when-the-host-leaves), the town goes on with it.
+In a game with a [`net.toml`](networking.md) the server computes the simulation, and all others watch it. Whoever joins gets the town piece by piece, what is near first. From then on only changes are sent, near ones more often. Between two messages everybody walks on by themselves, so a street full of people costs little. If the host leaves and the game [goes on](networking.md#when-the-host-leaves), the town goes on with it. A town of their own that a player had saved in this scene stays in their save while they visit somebody else's. Only whoever plays on after the host has left saves the joint town in its place.
 
 Scripts and the [builder](#camera-tools-and-charts) stay as they are. On a client these become requests to the server: `sim:build`, `sim:demolish`, `sim:road`, `sim:demolish_road`, `sim:zone`, `sim:undo`, `sim:redo`, `sim:send`, `sim:halt`, `sim.speed` and `sim.paused`. The result is seen a moment later:
 
 - `sim:build` gives neither an id nor a reason if the request is on its way, `sim:road` says `built = true`, `sim:undo` says `true`.
 - What the client itself can see is wrong, such as a place that is taken, is said at once. If the server says no, the client gets `on("refused", f)` with `what` (one of the words of `ask` below) and `why`.
+- Requests leave ten times a second. Whoever drags a group along with the pointer and calls `sim:send` in every frame only asks for the last place. A group may have any size up to 65,000.
+- A place that is not a number, because the script divided by zero, is not sent and ends in `on("refused", f)` as well.
 - What a script asks for before it has seen the simulation of the server is not sent. So a `start()` that builds a first street or sets the speed does this once, on the server.
 - `undo` takes back the last step of all, not that of the one who asks.
 
@@ -829,7 +831,7 @@ sim.allow = function(player, what, args)
 end
 ```
 
-`args` holds what was asked for: `kind`, `at = { x, z }` and `yaw` for `build`, `id` or `at` for `demolish`, `kind` and `points` for `road`, `kind` and `area` for `zone`, `ids` and `to` for `send`, a number or `true` / `false` for `speed`. Whoever only watches the game can change nothing.
+Names in a request are checked before the function is called: an `args.kind` is always a building, road or zone of this simulation, and only when a zone is taken away is it `nil`. `args` holds what was asked for: `kind`, `at = { x, z }` and `yaw` for `build`, `id` or `at` for `demolish`, `kind` and `points` for `road`, `kind` and `area` for `zone`, `ids` and `to` for `send`, a number or `true` / `false` for `speed`. Whoever only watches the game can change nothing.
 
 `near` is measured from the figure of the player, or from the camera if they have none. A server sends all of this in addition to the `budget` in `net.toml`, but not more than half of what the line carries. Only until a new player has seen everything once, it may be up to four times as much.
 

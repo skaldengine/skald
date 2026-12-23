@@ -37,7 +37,7 @@ return function(B)
                     t = time.now, head = ev.zone == "head", down = ev.s:dead(), plate = plate > ev.amount,
                     broke = plate > 0 and ev.s.s.armour < 0.5, k = clamp((ev.amount + plate) / 40, 0.6, 1.6),
                 })
-            elseif ev.s == p.s and ev.by then
+            elseif ev.s == p.s and ev.by and p.e.alive then
                 -- Wer verborgen ist, steht hier irgendwo. Die Richtung des Treffers verrät er trotzdem
                 local q = ev.by.p
                 local gone = q and q.unseen and time.now - q.unseen < 0.1
@@ -73,6 +73,12 @@ return function(B)
         for _, me in g.locals do
             if ev.by ~= me or ev.p == me then continue end
             B.say(g, if me.streak > 2 then `{me.streak} in a row` else `You got {ev.p.name}`, nil, me)
+        end
+    end)
+    on("match:team", function(ev)
+        local g = game()
+        for _, me in if g then g.locals else {} do
+            if ev.p == me then B.say(g, `You play for {g:team(ev.team).title} now`, g:color(ev.team), me) end
         end
     end)
     local function team(g, name) return g:team(name) and g:team(name).title or name end

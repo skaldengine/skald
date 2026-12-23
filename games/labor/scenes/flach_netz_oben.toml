@@ -73,6 +73,7 @@ rows = '''
 sprite = { image = "cave/crystal_2", glow = 1.8 }
 light = { pos = [0, 0.4, 0.8], color = [0.8, 0.9, 1.0], power = 0.7, range = 4 }
 tags = ["flach_crystal"]
+columns = "x y"
 rows = '''
 3.5   3
 12    2.6
@@ -85,6 +86,7 @@ rows = '''
 sprite = "cave/crate"
 body = { kind = "loose", size = [0.95, 0.95], mass = 3, drag = 3 }
 tags = ["flach_crate"]
+columns = "x y"
 rows = '''
 11.2  5.4
 12.2  5.4
