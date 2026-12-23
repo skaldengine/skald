@@ -2,6 +2,7 @@
 mod bend;
 mod cards;
 mod composite;
+mod compute;
 mod contact;
 mod data;
 mod decals;
@@ -34,6 +35,7 @@ mod pyramid;
 mod rays;
 mod reference;
 mod rubber;
+mod screens;
 mod sieve;
 mod skin;
 mod sky;
@@ -90,6 +92,8 @@ pub struct Ctx<'a> {
     crowd: f32,
     /// Bild mit dem Licht in der Haut, siehe `skin.rs`
     skin: u32,
+    /// Erste Zeile der Shader des Spiels an Teilchen, Bändern, in Rechenschritten und über dem Bild
+    looks: [u32; 4],
 }
 
 impl Renderer {
@@ -114,10 +118,7 @@ impl Renderer {
         if v.land.is_some() {
             self.passes.geometry.want_land(&mut self.pipelines)?;
         }
-        if self.res.own.any() {
-            self.passes.geometry.want_own(&mut self.pipelines)?;
-            self.passes.bend.want(&mut self.pipelines)?;
-        }
+        self.passes.want_own(&mut self.pipelines, v, self.res.own.any())?;
         let t = self.t.as_ref().context("there are no render targets")?;
         let (cur, old) = ((self.n & 1) as usize, 1 - (self.n & 1) as usize);
         self.stats = self.passes.geometry.sieve.counts(now);
@@ -134,7 +135,8 @@ impl Renderer {
             skins
         };
         let rich = self.res.is_rich(things, v);
-        let own = self.own.build(&self.res, v, things);
+        let grids = self.passes.compute.plan(&self.gpu, v)?;
+        let own = self.own.build(&self.res, v, things, &grids, self.n);
         let mut inst = {
             part!("rows");
             let land = v.land.as_ref().map_or(0, |l| cmd.data(&[LandGpu::new(l, &self.res)]));
@@ -180,18 +182,21 @@ impl Renderer {
         let stuck = !v.decals.is_empty() || inst.iter().any(|i| i.flags >> DECALS_AT & 31 != 0);
         data.clear_world = self.passes.world.clear();
         data.own = if own.data.is_empty() { 0 } else { cmd.data(&own.data) };
+        data.grids = self.passes.compute.addr();
         data.lifts = (self.tests & T_LIFT == 0 && skins.values().any(|s| s.seen && s.lift > 0.0)) as u32;
         self.passes.glass.begin(&mut data, self.t.as_ref().and_then(|t| t.glass.as_ref()), seen, cur, stuck);
 
         let (t, crowd) = (self.t.as_ref().unwrap(), self.quality.particles);
         let skin = self.passes.skin.tex(t, things.iter().any(|i| self.res.has_skin(i.mesh)));
         let (f, expo) = (cmd.data(&[data]), self.passes.post.develop.expo.addr);
-        let x = Ctx { v, t, pl: &self.pipelines, f, cur, old, eye: &eye, last: &self.last, reset, expo, crowd, skin };
+        let (pl, last) = (&self.pipelines, &self.last);
+        let x = Ctx { v, t, pl, f, cur, old, eye: &eye, last, reset, expo, crowd, skin, looks: own.looks };
         let p = &mut *self.passes;
         let fx = self.effects.as_mut().context("there are no particles without the 3D side")?;
         p.weather.fine = self.quality.weather;
         p.geometry.rich = rich;
         p.geometry.mine = own.shown() || fields.own;
+        p.compute.record(cmd, &x);
         cmd.scope("tracks+sky", |cmd| {
             p.tracks.record(cmd, &x, shift);
             p.weather.before(cmd, &x);
@@ -254,10 +259,12 @@ impl Renderer {
         p.particles.record(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), (&p.volumes, &*fx));
         p.motes.record(cmd, &x, &p.fog);
         p.haze.record(cmd, &x, &*fx, &p.glass, false)?;
+        p.screens.record(cmd, &x, false)?;
         p.upscale.record(cmd, &x, Method::of(&self.upscaling.name));
         let rest = cmd.scope("post", |cmd| {
             let taste = &post::Taste { q: &self.quality, l: &self.look, hdr: self.hdr, n: self.n };
             let rest = p.post.record(cmd, &x, taste, &self.luts);
+            p.screens.record(cmd, &x, true)?;
             p.snap.record(cmd, &x.t.full.ldr, self.n)?;
             anyhow::Ok(rest)
         })?;

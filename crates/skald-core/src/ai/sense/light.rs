@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, HashMap};
 /// Alles Licht der Szene, höchstens zehnmal in der Sekunde gesammelt
 #[derive(Clone, Default)]
 pub(super) struct Lamps {
-    time: f32,
+    time: Option<f32>,
     /// Ort, Stärke, Reichweite, Richtung, Kosinus am Rand des Kegels
     list: Vec<(Vec3, f32, f32, Vec3, f32)>,
     /// Zuletzt gemessen: Zeit, Ort, Helligkeit
@@ -19,21 +19,22 @@ fn lum(c: [f32; 3]) -> f32 {
 impl Lamps {
     /// 0 = stockdunkel, 1 = hell. `id`: für wen, damit nicht jeder Beobachter neu misst
     pub fn at(&mut self, w: &World, p: Vec3, id: Option<u32>) -> f32 {
+        // Auch eine Szene ganz ohne Lampen wird nur zehnmal in der Sekunde durchsucht
+        if !self.time.is_some_and(|t| (0.0..=0.1).contains(&(w.time - t))) {
+            self.time = Some(w.time);
+            let edge = |c: Option<[f32; 2]>| c.map_or(-1.0, |c| c[1].to_radians().cos());
+            let lamps = w.lights(&HashMap::new()).0.into_iter();
+            self.list = lamps.map(|l| (l.pos, lum(l.color.into()), l.range, l.dir, edge(l.cone))).collect();
+            self.known.retain(|_, k| (0.0..5.0).contains(&(w.time - k.0)));
+        }
         if let Some((t, at, l)) = id.and_then(|id| self.known.get(&id))
             && w.time - t < 0.12
             && at.distance(p) < 0.5
         {
             return *l;
         }
-        if w.time - self.time > 0.1 || w.time < self.time || self.list.is_empty() {
-            self.time = w.time;
-            let edge = |c: Option<[f32; 2]>| c.map_or(-1.0, |c| c[1].to_radians().cos());
-            let lamps = w.lights(&HashMap::new()).0.into_iter();
-            self.list = lamps.map(|l| (l.pos, lum(l.color.into()), l.range, l.dir, edge(l.cone))).collect();
-        }
         let l = self.measure(w, p);
         if let Some(id) = id {
-            self.known.retain(|_, k| w.time - k.0 < 5.0);
             self.known.insert(id, (w.time, p, l));
         }
         l

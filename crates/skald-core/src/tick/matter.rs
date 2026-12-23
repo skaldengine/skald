@@ -19,6 +19,7 @@ impl World {
             self.pull_dolls();
             self.pull_yard();
             self.rest_far();
+            self.fly();
         }
     }
     /// Loses weit weg von jeder Kamera wartet, wenn die Szene es erlaubt. Nicht, wo mehrere dasselbe Spiel rechnen: Dort

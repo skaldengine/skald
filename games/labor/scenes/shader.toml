@@ -1,0 +1,135 @@
+# Shaders of the game: ice that melts, a rock that breathes, a pool with waves, a column of light, a burning stone.
+# E draws the picture as if with ink. How to write one: skald docs shaders
+# The surfaces are in materials/shader.toml, the shaders in shaders/, the embers in effects/shader_ember.toml.
+
+[env]
+sun_angle = 118
+sun_height = 11
+sun_color = [1.0, 0.62, 0.36]
+sun_strength = 6.0
+sun_size = 1.4
+moon = false
+sky = 0.75
+clouds = 0.42
+aurora = 0.0
+zenith = [0.045, 0.110, 0.300]
+horizon = [0.42, 0.38, 0.42]
+fog = 0.0030
+fog_height = 14
+exposure = 1.1
+contrast = 1.12
+vignette = 0.3
+wind = 0.8
+snowfall = 0.0
+snow_cover = 0.0
+
+[camera]
+pos = [0.4, 2.3, 27.5]
+target = [0.2, 1.1, 19]
+fov = 52
+
+# A step with memory: shaders/ripple.slang moves the waves, shaders/pool.slang shows them
+[[compute]]
+name = "ripples"
+shader = "ripple"
+size = [160, 160]
+
+# The whole picture, faded in by the script
+[[screen]]
+shader = "ink"
+strength = 0
+
+[[entity]]
+name = "terrain"
+model = "terrain"
+[[entity]]
+name = "mountains"
+model = "mountains"
+rt = false
+
+[[entity]]
+name = "hero"
+character = "wanderer"
+pos = [0.4, 0, 24.5]
+ground = true
+
+[[entity]]
+name = "ice"                # melts when somebody stands beside it
+model = "menhir1"
+paint = { stone = "shader_frost" }
+pos = [-5.2, 0, 19.6]
+rot = [20, 0, 0]
+ground = true
+collider = { shape = "box", size = [0.42, 1.45, 0.3], offset = [0, 1.45, 0] }
+[[entity]]
+name = "beast"
+model = "rock0"
+paint = { rock = "shader_breathe" }
+pos = [-2.7, 0.25, 18.6]
+rot = [40, 0, 0]
+scale = 0.9
+ground = true
+collider = { shape = "sphere", size = [0.7] }
+[[entity]]
+name = "pool"
+model = "slab"
+paint = { stone = "shader_pool" }
+pos = [0.2, 0.34, 19.2]
+scale = 1.35
+ground = true
+collider = { shape = "box", size = [1.28, 0.18, 1.28], offset = [0, -0.18, 0] }
+
+[[entity]]
+name = "stump"
+model = "column_broken"
+pos = [3.0, -0.05, 18.2]
+ground = true
+collider = { shape = "cylinder", size = [0.42, 1.8], offset = [0, 1.8, 0] }
+[[entity]]
+name = "light"              # what the stump has lost, a little wider so that it covers the break
+model = "column"
+paint = { stone = "shader_light" }
+pos = [3.0, -0.05, 18.2]
+scale = 1.02
+ground = true
+light = { color = [0.35, 0.75, 1.0], power = 0, radius = 0.3, range = 8, pos = [0, 2.6, 0] }
+[[entity]]
+name = "ash"
+model = "menhir0"
+paint = { stone = "shader_burn" }
+pos = [5.6, 0, 19.4]
+rot = [-20, 0, 0]
+ground = true
+collider = { shape = "box", size = [0.5, 1.25, 0.3], offset = [0, 1.25, 0] }
+
+[[scatter]]
+models = ["meadow0", "meadow1", "meadow0"]
+count = 1100
+seed = 3
+avoid = [[-5.2, 19.6, 0.8], [-2.7, 18.6, 1.1], [0.2, 19.2, 1.9], [3, 18.2, 0.9], [5.6, 19.4, 0.9]]
+radius = [0, 26]
+center = [0, 14]
+scale = [0.6, 1.05]
+spacing = 0.85
+clump = 0.35
+align = 0.9
+path = [[-6, 21.6], [0, 22], [6, 21.6]]
+path_width = 1.4
+max_slope = 34
+wind = true
+rt = false
+[[scatter]]
+models = ["tree0", "tree1", "tree0"]
+count = 160
+seed = 9
+avoid = [[0, 20, 13]]
+radius = [19, 100]
+scale = [0.75, 1.45]
+sink = 0.1
+align = 0.0
+tilt = 3
+spacing = 3.4
+clump = 0.75
+max_slope = 38
+wind = true
+collide = 0.3

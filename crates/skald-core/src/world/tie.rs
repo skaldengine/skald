@@ -17,6 +17,8 @@ pub struct Tie {
     pub bone: Option<usize>,
     pub at: Vec3,
     pub rot: Option<Quat>,
+    /// Anderes Ende einer Stange, in denselben Achsen wie `at`
+    pub bar: Option<Vec3>,
 }
 
 impl Entity {
@@ -48,7 +50,10 @@ impl World {
                 });
                 let anim = &mut self.entities[i].char.as_mut().unwrap().anim;
                 let there = match (t.what, place) {
-                    (Tied::Hand(k), Some((q, p))) => anim.motion().lead(k, p, t.rot.map(|r| q * r)),
+                    (Tied::Hand(k), Some((q, p))) => {
+                        let bar = t.bar.map(|b| p + q * (b - t.at));
+                        anim.motion().lead(k, p, t.rot.map(|r| q * r), bar)
+                    }
                     (Tied::Aim, Some((_, p))) => anim.aim_on(p),
                     // Das Ding ist weg
                     (Tied::Hand(k), None) => {

@@ -84,9 +84,6 @@ pub struct Spot(pub String, pub String, pub f32, #[serde(default)] pub String);
 fn second() -> f32 {
     0.115
 }
-fn fist() -> f32 {
-    0.85
-}
 fn one() -> f32 {
     1.0
 }
@@ -127,9 +124,10 @@ pub struct WeaponDesc {
     /// Wo die linke Hand bei `two = 1` greift: Abstand zur rechten entlang der Waffe
     #[serde(default = "second")]
     pub second: f32,
-    /// So weit schließen sich die Finger um den Griff, 0,35 = locker, 1 = Faust. Nur für Hände mit einzelnen Fingern
-    #[serde(default = "fist")]
-    pub fist: f32,
+    /// So weit schließen sich die Finger um den Griff, 0,35 = locker, 1 = Faust. Fehlt es, wird der Griff gemessen.
+    /// Nur für Hände mit einzelnen Fingern
+    #[serde(default)]
+    pub fist: Option<f32>,
     /// Schneide: Anfang und Ende entlang x, Radius
     pub blade: [f32; 3],
 }

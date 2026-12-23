@@ -71,6 +71,12 @@ pub struct View {
     pub effects: EffectsView,
     pub volumes: Vec<VolumeView>,
     pub ribbons: Vec<RibbonVert>,
+    /// Shader des Spiels, auf die Ecken der Bänder zeigen
+    pub bands: Vec<crate::OwnLook>,
+    /// Schritte des Spiels mit eigenem Speicher
+    pub compute: Arc<Vec<crate::ComputeDesc>>,
+    /// Und die über das ganze Bild, die gerade zu sehen sind
+    pub screens: Vec<crate::ScreenView>,
     pub stamps: Vec<Stamp>,
     pub ui: Vec<UiItem>,
     pub frames: Vec<UiFrame>,

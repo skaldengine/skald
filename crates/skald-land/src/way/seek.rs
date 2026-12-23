@@ -81,16 +81,18 @@ impl Seek<'_> {
     pub fn leg(&self, a: Vec2, b: Vec2, dir: &mut Option<usize>) -> Vec<Vec2> {
         let m = self.map(a, b);
         let (from, to) = (m.cell(a), m.cell(b));
-        let run = self.search(&m, from, to, *dir, DEEPEST).or_else(|| self.search(&m, from, to, *dir, f32::MAX));
+        let tries = [(*dir, DEEPEST), (*dir, f32::MAX), (None, f32::MAX)];
+        let run = tries.iter().find_map(|(dir, deepest)| self.search(&m, from, to, *dir, *deepest));
         let Some(run) = run else { return vec![] };
-        *dir = run.last().map(|s| s % STATES / LAYERS);
         let mut p: Vec<Vec2> = run.iter().map(|s| m.place(s / STATES)).collect();
         let last = p.len() - 1;
         (p[0], p[last]) = (a, b);
-        // Das Raster kennt nur 16 Richtungen: Dazwischen läuft sie in Zacken, die glättet das
+        // Das Raster kennt nur 16 Richtungen: Dazwischen läuft sie in Zacken, die glättet das. Der erste Punkt bleibt
+        // liegen, wenn sie schon eine Richtung hat, sonst zöge ihn die Kurve danach wieder zurück
+        let first = if dir.is_some() { 2 } else { 1 };
         for _ in 0..2 {
             let old = p.clone();
-            for i in 1..last {
+            for i in first..last {
                 p[i] = (old[i - 1] + old[i] * 2.0 + old[i + 1]) * 0.25;
             }
         }
@@ -98,6 +100,7 @@ impl Seek<'_> {
         p.drain(..1);
         // Zu nah an den Enden knickt die Kurve
         p.retain(|q| q.distance(a).min(q.distance(b)) > m.step * 0.9);
+        *dir = Some(facing(b - *p.last().unwrap_or(&a)));
         p
     }
     fn map(&self, a: Vec2, b: Vec2) -> Map {
@@ -134,14 +137,14 @@ impl Seek<'_> {
         let layer = |off: f32| ((off / LAYER).round() + 3.0).clamp(0.0, (LAYERS - 1) as f32) as usize;
         let mut all = vec![State { cost: f32::MAX, y: 0.0, back: u32::MAX, done: false }; m.h.len() * STATES];
         let mut heap = BinaryHeap::new();
-        for d in (0..MOVES.len()).filter(|d| dir.is_none_or(|o| turn(*d, o) <= 2)) {
+        for d in (0..MOVES.len()).filter(|d| dir.is_none_or(|o| *d == o)) {
             let s = from * STATES + d * LAYERS + layer(0.0);
             (all[s].cost, all[s].y) = (0.0, m.h[from]);
             heap.push(Reverse((rest(from, m.h[from]).to_bits(), s as u32)));
         }
         while let Some(Reverse((_, s))) = heap.pop() {
             let s = s as usize;
-            let State { cost, y, done, .. } = all[s];
+            let State { cost, y, done, back } = all[s];
             if done {
                 continue;
             }
@@ -156,7 +159,9 @@ impl Seek<'_> {
                 return Some(run);
             }
             let (x, z) = ((i % m.nx) as i32, (i / m.nx) as i32);
-            for by in [0, 1, 15, 2, 14] {
+            // Aus einem Punkt der Datei geht sie so hinaus, wie sie hineinkam
+            let bends = if back == u32::MAX && dir.is_some() { 3 } else { 5 };
+            for by in [0, 1, 15, 2, 14].into_iter().take(bends) {
                 let e = (d + by) % MOVES.len();
                 let (a, b) = (x + MOVES[e].0, z + MOVES[e].1);
                 if a < 0 || b < 0 || a >= m.nx as i32 || b >= m.nz as i32 {
@@ -185,6 +190,11 @@ impl Seek<'_> {
         }
         None
     }
+}
+/// Die Richtung, die am besten passt
+fn facing(v: Vec2) -> usize {
+    let fit = |d: &usize| Vec2::new(MOVES[*d].0 as f32, MOVES[*d].1 as f32).normalize().dot(v);
+    (0..MOVES.len()).max_by(|a, b| fit(a).total_cmp(&fit(b))).unwrap_or(0)
 }
 /// So viele Richtungen liegen dazwischen
 fn turn(a: usize, b: usize) -> usize {
@@ -239,6 +249,7 @@ mod tests {
         let s = seek(&even, &dry);
         let mut dir = None;
         s.leg(Vec2::new(-200.0, 0.0), Vec2::ZERO, &mut dir);
+        assert_eq!(dir, Some(0));
         let p = s.leg(Vec2::ZERO, Vec2::new(-200.0, 60.0), &mut dir);
         assert!(p[0].x > 0.0, "{:?}", &p[..3]);
     }

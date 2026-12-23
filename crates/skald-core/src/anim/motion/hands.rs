@@ -4,17 +4,18 @@ use super::{
         animator::{Animator, Frame},
         arms::held,
         math::{FWD, smooth, turn_to},
-        side::{Fists, angle},
+        side::{Fists, Grasp, angle},
     },
     feet::bend,
     map::RigMap,
     mixer::Motion,
+    rail::Arm,
 };
 use glam::{Quat, Vec3};
 use skald_asset::motion::Human as H;
 
 /// Ziel einer Hand oder eines Fußes in der Welt
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Reach {
     /// Mitte der Handfläche, beim Fuß der Ballen
     pub pos: Vec3,
@@ -22,6 +23,10 @@ pub struct Reach {
     pub rot: Option<Quat>,
     /// 0..1
     pub w: f32,
+    /// Radius dessen, was sie umfasst, Meter in der Welt. Ohne: offene Hand
+    pub round: Option<f32>,
+    /// Anderes Ende einer Stange, die bei `pos` anfängt
+    pub bar: Option<Vec3>,
 }
 
 /// Was die rechte Hand hält und wohin es zeigt, etwa ein Gewehr
@@ -80,11 +85,14 @@ impl Animator {
         let rot = r.rot.map_or(q, |r| q.slerp(r, w));
         let to = p.lerp(r.pos - rot * palm(f, k), w);
         // Der Ellenbogen weicht nach unten und außen aus
-        let s = if k == 0 { -1.0 } else { 1.0 };
+        let s = SIDE[k];
+        let fingers = map.bone[H::FINGERS[k]].map(|e| (e, q.inverse() * self.global[e].0));
         bend(&mut self.global, [a, b, c], to, f.ry * Vec3::new(s * 0.5, -0.8, 0.3), 0.985);
         self.global[c].0 = rot;
-        if let Some(e) = map.bone[H::FINGERS[k]] {
-            self.global[e] = (rot, self.global[c].1 + rot * f.off(e, c));
+        if let Some((e, was)) = fingers {
+            let curl = r.round.map_or(0.0, |x| Fists::around(x / f.u.max(1e-3)));
+            let now = was.slerp(Quat::from_axis_angle(FWD, s * curl), w);
+            self.global[e] = ((rot * now).normalize(), self.global[c].1 + rot * f.off(e, c));
         }
     }
     /// Linke Hand an den Griff der Waffe in der rechten
@@ -95,7 +103,36 @@ impl Animator {
         let pos = p + q * palm(f, 1) - rod * f.i.second * f.u;
         let elbow = self.global[l[0].b].1;
         let rot = turn_to((rod, pos - elbow), (FWD, knuckles(f, 0)));
-        self.reach_hand(f, map, 0, &Reach { pos, rot: Some(rot), w });
+        self.reach_hand(f, map, 0, &Reach { pos, rot: Some(rot), w, round: self.gripped(f), bar: None });
+    }
+    /// Dicke der Waffe in der rechten Hand, ungemessen die eines Griffs
+    fn gripped(&self, f: &Frame) -> Option<f32> {
+        Some(self.side.fists.round(1).unwrap_or(0.017) * f.i.scale)
+    }
+    /// Eine Hand dorthin führen, wo ein Skript sie haben will, auch an eine Stange
+    pub(super) fn lead_hand(&mut self, f: &Frame, m: &mut Motion, k: usize, dt: f32) {
+        let (Some(a), l) = (m.map.bone[H::ARM[k]], &f.rig.arm[k]) else { return };
+        let arm = Arm {
+            shoulder: self.global[a].1,
+            long: (l.la + l.lb) * f.i.scale + 0.085 * f.u,
+            vel: f.i.vel,
+            ahead: f.ry * FWD,
+            u: f.u,
+            knuckles: knuckles(f, k),
+        };
+        let Some((mut r, firm)) = m.holding(k, &arm, dt) else { return };
+        if let Some(x) = r.round {
+            // Dickes liegt weiter vor der Handfläche
+            let q = r.rot.unwrap_or(self.global[f.rig.arm[k].c].0);
+            r.pos += q * Vec3::X * SIDE[k] * (x - 0.014 * f.u).max(0.0);
+            if firm && r.w > 0.5 {
+                self.side.fists.hold(k, Grasp::Round(x / f.i.scale.max(1e-3)));
+            }
+        }
+        if r.bar.is_none() {
+            self.stretch_to(f, &m.map, k, r.pos, r.w);
+        }
+        self.reach_hand(f, &m.map, k, &r);
     }
     /// Erst dreht sich die rechte Hand, bis der Lauf dorthin zeigt, wohin er soll, dann greift die linke zu
     pub(super) fn hold_stock(&mut self, f: &Frame, map: &RigMap, s: &mut Stock, dt: f32) {
@@ -108,7 +145,8 @@ impl Animator {
             let rest = (fist.transform_vector3(a.line), fist.transform_vector3(a.up));
             let rot = turn_to((a.dir, Vec3::Y), rest);
             let pos = p + q * palm(f, 1);
-            self.reach_hand(f, map, 1, &Reach { pos, rot: Some(rot), w: smooth(s.w[1]) });
+            let r = Reach { pos, rot: Some(rot), w: smooth(s.w[1]), round: self.gripped(f), bar: None };
+            self.reach_hand(f, map, 1, &r);
         }
         if s.w[0] > 0.0 {
             self.grip_stock(f, map, s.at, smooth(s.w[0]));
@@ -130,7 +168,7 @@ impl Animator {
             (q * FWD, arm)
         };
         let rot = turn_to((rod, along), (FWD, knuckles(f, 0)));
-        self.reach_hand(f, map, 0, &Reach { pos, rot: Some(rot), w });
+        self.reach_hand(f, map, 0, &Reach { pos, rot: Some(rot), w, round: self.gripped(f), bar: None });
     }
     /// Hände aus Schlüsseln in die Haltung schreiben. Wer einen Knochen für alle Finger hat, bei dem steht es schon da
     pub(super) fn write_fists(&self, m: &mut Motion) {

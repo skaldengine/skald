@@ -98,6 +98,10 @@ Look put(uint vi, bool haze) {
     o.k = float4(k->look, frac(p.turn * 1.273), life, k->soft);
     o.size = size;
     o.lit = k->lit;
+#ifdef OWN
+    o.at = at;
+    o.own = k->own;
+#endif
     return o;
 }
 [shader("vertex")]

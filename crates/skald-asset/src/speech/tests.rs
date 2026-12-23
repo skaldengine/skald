@@ -38,6 +38,13 @@ fn text_finds_its_place_in_the_sound() {
     assert!(!bad, "boundaries are too far off on average, see above");
 }
 
+#[test]
+fn german_words_stress_a_vowel() {
+    for w in ["berg", "nicht", "der", "stadt", "wanderer", "geschlagen"] {
+        let (p, at) = super::german::word(w);
+        assert!(get(p[at]).kind == Kind::Vowel, "{w}");
+    }
+}
 /// Ohne Text zählt, ob der Mund zur rechten Zeit offen, rund und geschlossen ist
 #[test]
 fn sound_alone_moves_the_mouth() {

@@ -1,0 +1,46 @@
+# Who fights the boss of the scene koepfe_boss. Drinks and runs away, so that one can see how the boss answers
+like = "melee"
+team = "strangers"
+hp = 700
+poise = 60
+speed = 4.6
+combo = 3
+[senses]
+range = 30
+[clips]
+calm = "stand"
+combat = "kampf"
+hurt = "treffer"
+death = "tod"
+[[attacks]]
+clip = "hieb1"
+damage = 9
+poise = 6
+reach = [0.8, 1.9]
+turn = 360
+stop = 0.0
+shake = 0.0
+[[attacks]]
+clip = "hieb3"
+damage = 14
+poise = 12
+reach = [0.8, 1.9]
+turn = 300
+stop = 0.0
+shake = 0.0
+# Out of reach first, then a drink
+[[do]]
+what = "retreat"
+below = 1
+speed = 4.4
+cooldown = 13
+[[do]]
+what = "play"
+name = "drink"
+clip = "nehmen"
+sends = "drink"
+fight = true
+beyond = 4
+want = 0.97
+hurt = 0.98
+cooldown = 11

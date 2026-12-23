@@ -3,6 +3,7 @@ use super::ribbon::{Glow, Kind, Quad, Ribbon, hue};
 use crate::scene::Rng;
 use glam::Vec3;
 use serde::Deserialize;
+use skald_render::Shade;
 
 /// Blitz zwischen zwei Punkten
 #[derive(Clone, Deserialize, Debug)]
@@ -18,6 +19,9 @@ pub struct BoltDesc {
     pub jag: f32,
     /// Wie stark er seine Umgebung beleuchtet, 0 = gar nicht
     pub light: f32,
+    /// Shader des Spiels statt des Aussehens der Engine, und seine Werte
+    pub shader: String,
+    pub values: Shade,
 }
 impl Default for BoltDesc {
     fn default() -> Self {
@@ -29,6 +33,8 @@ impl Default for BoltDesc {
             life: 0.25,
             jag: 0.6,
             light: 1.0,
+            shader: String::new(),
+            values: Shade::new(),
         }
     }
 }
@@ -63,6 +69,7 @@ impl Bolt {
     }
     pub fn draw(&self, out: &mut Ribbon, cam: Vec3) {
         let d = &self.d;
+        out.wear(&d.shader, &d.values);
         // Alle paar hundertstel Sekunden springt der Blitz in eine neue Form
         let mut r = Rng(self.seed.wrapping_add((self.t / 0.045) as u64 * 7919) | 1);
         let main = Branch { from: d.from, to: d.to, jag: d.jag, width: d.width, bright: 1.0 };

@@ -1,6 +1,8 @@
 //! Skald-Renderer: GPU-gesteuerte Cluster-Geometrie, Raytracing-Licht, Entrauschen, Hochskalieren.
 mod fields;
 mod frame;
+#[cfg(test)]
+mod gpu_layout;
 mod gpu_types;
 mod lamps;
 mod land;
@@ -26,7 +28,10 @@ pub use gpu_types::{MistGpu, RibbonVert, Stamp, Tread, UiFrame, UiItem, rows};
 pub use lamps::{Glow, Lamp, MAX_LAMPS, Pictures, Shape};
 pub use land::{GroundLook, LandLook, LandStream, Shown as LandShown};
 pub use overlay::Overlay;
-pub use own::{Given, Kind as OwnKind, OwnShader, OwnValue, Shade, ShaderFile, Shelf};
+pub use own::{
+    ComputeDesc, Does, Given, Hook, Kind as OwnKind, OwnLook, OwnShader, OwnValue, ScreenAt, ScreenDesc, ScreenView,
+    Shade, ShaderFile, Shelf,
+};
 pub use probe::{NOTHING, Seen};
 pub use quality::{Hdr, Level, Look, PRESETS, Quality, Rays, Upscaler, Upscaling, Vision};
 pub use renderer::{Renderer, show};

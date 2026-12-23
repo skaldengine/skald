@@ -4,6 +4,7 @@ local P = require("skald/parts")
 local kinds = require("skald/ai/kinds")
 local blocks = require("skald/ai/blocks")
 local spots = require("skald/ai/spots")
+local boss = require("skald/ai/boss/check")
 local who = require("skald/who")
 local M = {}
 
@@ -30,6 +31,10 @@ local KEYS = {
     civilian = { plan = L, safe = S, shy = Y, speed = N, call = N },
     trader = {
         plan = L, safe = S, shy = Y, speed = N, call = N, stall = S, open = L, greet = N, lines = T, yaw = N,
+    },
+    boss = {
+        route = L, post = A, yaw = N, walk = N, wait = N, attacks = L, speed = N, stalk = N, rest = L, ring = L,
+        pattern = L, phase = L, react = L, tell = T, leash = N, resets = Y,
     },
     mind = {},
 }
@@ -69,6 +74,14 @@ local function merge(base, more)
     return out
 end
 
+-- Wo ein Eintrag steht: "minds/captain.toml:12". Nur für die aus Dateien
+local from = setmetatable({}, { __mode = "k" })
+local function mark(list, file, lines)
+    for k, b in list or {} do
+        if type(b) == "table" and lines[k] then from[b] = `{file}:{lines[k]}` end
+    end
+end
+
 -- Was in `kind` stehen darf. Fehler nennen Datei oder Ding
 local function check(kind, raw, where)
     local keys = table.clone(EVERY)
@@ -87,8 +100,9 @@ local function check(kind, raw, where)
         local c = P.options({ keys = CLIPS }, o.clips, where .. ".clips")
         if c.combat and not c.calm then error(`{where}.clips needs 'calm' as well, for after the fight`, 0) end
     end
+    if kind == "boss" then boss.items(o, where, from) end
     for k, b in o["do"] or {} do
-        blocks.read(b, `{where}: do[{k}]`)
+        blocks.read(b, `{from[b] or where}: do[{k}]`)
     end
     return o
 end
@@ -111,7 +125,12 @@ local function read(name, trail)
         local all = join(M.kinds(), folder("minds"))
         error(`{file}: there is nothing called '{like}'. There are: {table.concat(all, ", ")}`, 0)
     end
+    for _, list in { "do", "attacks", "pattern", "phase", "react" } do
+        if type(raw[list]) == "table" then mark(raw[list], file, _lines("minds/" .. name, list)) end
+    end
     local o = merge(base, check(kind, raw, file))
+    -- Namen können aus dem Vorbild kommen, also erst jetzt. Einem Vorbild darf noch etwas fehlen
+    if kind == "boss" and o.attacks then boss.build(o, file, from) end
     o.like = nil
     files[name] = { kind = kind, o = o }
     return kind, o
@@ -139,6 +158,7 @@ function M.merged(name, more, where)
         error(`{where}: a {kind} needs attacks, a list with clip, damage and reach = [from, to] for each`, 0)
     end
     if kind == "archer" and not o.bow then error(`{where}: an archer needs a bow with damage and a clip`, 0) end
+    if kind == "boss" then boss.build(o, where, from) end
     return kind, o
 end
 
@@ -178,17 +198,20 @@ function M.make(e, name, more)
         o.tactics = table.clone(o.tactics)
         o.tactics.rally = place(o.tactics.rally, where .. ".tactics.rally")
     end
-    o.data = table.clone(o.data or {})
+    o.data, o.from, o.where = table.clone(o.data or {}), from, where
     o.options, o.fight = {}, {}
     for k, b in o["do"] or {} do
         local opt, fight = blocks.make(b, `{where}: do[{k}]`, place)
+        opt.at = from[b]
         table.insert(if fight then o.fight else o.options, opt)
     end
     -- Wer kämpft, braucht ein Leben, das man ihm nehmen kann
     if not o.hp and (o.attacks or o.bow or #o.fight > 0) then o.hp = 60 end
     used = true
     local me = kinds[kind](e, o)
-    if name ~= kind then me.kind = name end
+    if name ~= kind then
+        me.kind, me.file = name, `minds/{name}.toml`
+    end
     return me
 end
 

@@ -140,14 +140,20 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
         let (k, now) = with(lua, |w| (w.ai.senses.tracks.get(&(t.0, of.0)).cloned(), w.time))?;
         k.map(|k| track(lua, of.0, &k, now)).transpose()
     });
-    // Alle, von denen sie etwas weiß, die wichtigsten zuerst
-    m.add_method("known", |lua, t, ()| {
+    // Alle, von denen sie etwas weiß, oder nur die `most` wichtigsten. Die Reihenfolge ist die von `Mind:look_around`
+    m.add_method("known", |lua, t, most: Option<usize>| {
         let (mut all, now) = with(lua, |w| {
+            let here = w.get(t.0).map_or(Vec3::ZERO, |e| e.pos);
+            let rank = |v: &Track| {
+                let sure = if v.level == 2 { 2.0 } else { v.aware };
+                sure + if v.seen { 0.5 } else { 0.0 } - here.distance(v.at) * 0.02
+            };
             let own = w.ai.senses.tracks.range((t.0, 0)..=(t.0, u32::MAX));
-            (own.map(|(k, v)| (k.1, v.clone())).collect::<Vec<_>>(), w.time)
+            (own.map(|(k, v)| (rank(v), k.1, v.clone())).collect::<Vec<_>>(), w.time)
         })?;
-        all.sort_by(|a, b| (b.1.level, b.1.aware).partial_cmp(&(a.1.level, a.1.aware)).unwrap());
-        all.iter().map(|(of, k)| track(lua, *of, k, now)).collect::<R<Vec<_>>>()
+        all.sort_by(|a, b| b.0.total_cmp(&a.0));
+        all.truncate(most.unwrap_or(usize::MAX));
+        all.iter().map(|(_, of, k)| track(lua, *of, k, now)).collect::<R<Vec<_>>>()
     });
     // Einer Figur von einem anderen erzählen. Mit `ago` weiß sie es schon so viele Sekunden, und niemand merkt auf
     m.add_method("tell", |lua, t, (of, at, aware, ago): (Ent, Option<V3>, Option<f32>, Option<f32>)| {
@@ -162,6 +168,9 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
         })
     });
     m.add_method("forget", |lua, t, of: Option<Ent>| {
-        with(lua, |w| w.ai.senses.tracks.retain(|k, _| k.0 != t.0 || of.is_some_and(|o| o.0 != k.1)))
+        with(lua, |w| match of {
+            Some(o) => drop(w.ai.senses.tracks.remove(&(t.0, o.0))),
+            None => w.ai.senses.tracks.retain(|k, _| k.0 != t.0),
+        })
     });
 }

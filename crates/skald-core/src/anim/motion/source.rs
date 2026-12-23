@@ -144,6 +144,10 @@ pub trait PoseSource: Send + Sync + Twin {
     fn playing(&self) -> Option<Playing<'_>> {
         None
     }
+    /// Steht die Haltung allein durch `playing` und die Geschwindigkeit fest? Nur dann teilen ferne Figuren sie sich
+    fn alone(&self) -> bool {
+        false
+    }
     /// Marken, die in diesem Bild vorbeikamen
     fn fired(&mut self, _out: &mut Vec<String>) {}
     fn report(&self) -> Report {

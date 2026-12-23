@@ -187,7 +187,7 @@ on("match:kill", function(ev)
             ok, w = pcall(shooter.ability.load, ev.weapon)
         end
         what = if ok then w.title else ev.weapon
-        if ev.dist then what ..= `, {math.floor(ev.dist)} m` end
+        if ev.dist and by then what ..= `, {math.floor(ev.dist)} m` end
     end
     local d = { t = time.now, by = by, p = ev.p, what = what, ride = by ~= nil and by.s.ride ~= nil }
     if by and g.s.phase ~= "warmup" then last = d end

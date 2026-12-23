@@ -62,14 +62,17 @@ uint right_level(Instance* i, Mesh* m, Cluster c, uint2 v) {
     uint ends = v.x >> 21 & 3 & ~finer;
     return ends == 0 ? NONE : fade_state(pc.f, ends);
 }
+/// Gemessen im Modell, mal seine Größe: Ein flach gedrückter Stein dreht seine Normalen anders als seine Ecken
 bool turned_away(Instance* i, Cluster c, float3 at, float r) {
     if ((pc.f->materials[i->materials[c.counts >> 16]].flags & M_TWO_SIDED) != 0) return false;
     int4 q = (int4(uint4(c.cone, c.cone >> 8, c.cone >> 16, c.cone >> 24) & 255) ^ 128) - 128;
     // 127 = keine gemeinsame Richtung. Achse wäre dann 0 und der Vergleich mit NaN je nach Treiber verschieden.
-    float3 ax = normalize(float3(.00001, 0, 0)
-        + float3(dot(i->m0.xyz, float3(q.xyz)), dot(i->m1.xyz, float3(q.xyz)), dot(i->m2.xyz, float3(q.xyz))));
-    float3 v = at - pc.f->cam;
-    return q.w < 127 && dot(v, ax) >= q.w / 127.0 * length(v) + r;
+    float3 ax = normalize(float3(.00001, 0, 0) + float3(q.xyz)), w = at - pc.f->cam;
+    float3 r0 = cross(i->m1.xyz, i->m2.xyz), r1 = cross(i->m2.xyz, i->m0.xyz), r2 = cross(i->m0.xyz, i->m1.xyz);
+    float det = dot(i->m0.xyz, r0);
+    if (q.w >= 127 || abs(det) < 1e-20) return false;
+    float3 v = (r0 * w.x + r1 * w.y + r2 * w.z) * (i->scale / det);
+    return dot(v, ax) >= q.w / 127.0 * length(v) + r;
 }
 
 [shader("compute")] [numthreads(64, 1, 1)]

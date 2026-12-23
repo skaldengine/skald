@@ -1,7 +1,7 @@
 //! Die Höhe an einer Stelle: Raster, feine Schichten, Flussbetten, Straßen. Was eine Straße aus dem Boden macht, steht
 //! in `bank.rs`.
 use super::{Land, beyond::banks};
-use crate::{desc::LayerKind, noise::smooth, shape::carve};
+use crate::{desc::LayerKind, mask::Setting, noise::smooth, shape::carve};
 use glam::Vec2;
 
 /// Wofür die Höhe gebraucht wird
@@ -24,7 +24,8 @@ impl Land {
     /// Ohne Straßen, aber mit Flussbetten
     pub(super) fn soil(&self, p: Vec2, least: f32) -> f32 {
         let mut h = self.rough(p, least);
-        let s = self.setting();
+        // Höhlen entstehen erst nach dem Boden, in dem sie liegen
+        let s = Setting { volumes: &[], ..self.setting() };
         for l in &self.late {
             let new = l.apply(p, h, least, &s);
             let k = if matches!(l.d.kind, LayerKind::Rough | LayerKind::Crags) {
@@ -41,7 +42,7 @@ impl Land {
         // Der spätere mündet in den früheren, dessen Bett gilt deshalb zuletzt
         for l in self.lines.iter().rev() {
             if let Some(r) = &l.river {
-                h = carve(p, h, &l.way, r, valley, self.shore.as_ref().map_or(f32::MAX, |s| s.linear(p)));
+                h = carve(p, h, l, r, valley, self.shore.as_ref().map_or(f32::MAX, |s| s.linear(p)));
             }
         }
         h
@@ -64,7 +65,7 @@ impl Land {
         let h = match self.far.as_ref().filter(|f| f.covers(p)) {
             Some(f) => f.cubic(p),
             None => {
-                let s = crate::mask::Setting { field: None, far: None, maps: None, ..self.setting() };
+                let s = Setting { field: None, far: None, maps: None, volumes: &[], ..self.setting() };
                 self.early.iter().fold(self.desc.base, |h, l| l.apply(p, h, least, &s))
             }
         };

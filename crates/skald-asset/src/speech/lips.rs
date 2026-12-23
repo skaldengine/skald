@@ -16,7 +16,7 @@ const CHANNELS: usize = LIPS + 1;
 /// Bilder je Sekunde
 const RATE: f32 = 60.0;
 /// Bei Änderungen an Analyse oder Format erhöhen
-pub const LIPS_VERSION: u32 = 1;
+pub const LIPS_VERSION: u32 = 2;
 
 #[derive(Serialize, Deserialize, Default, Clone, Debug)]
 struct Head {

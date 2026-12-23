@@ -1,5 +1,5 @@
 //! Ein Bild beginnen, abschicken, anzeigen und auf seine Fertigstellung warten.
-use super::{Cmd, aside::plan};
+use super::{Cmd, Room, aside::plan};
 use crate::{Gpu, Shot, Swapchain};
 use anyhow::Result;
 use ash::vk;
@@ -13,7 +13,7 @@ impl Gpu {
         let idx = self.begin_frame_data()?;
         let mut f = self.frames[idx].lock();
         let (raw, queries) = (f.lanes.main[0], f.queries);
-        let ring = (f.ring.addr, f.ring.mapped().as_mut_ptr(), f.ring.size);
+        let room = Room::new(&mut f.ring).into();
         drop(f);
         self.open(raw, false)?;
         Ok(Cmd {
@@ -23,7 +23,8 @@ impl Gpu {
             idx,
             queries,
             next_query: 0,
-            ring,
+            room,
+            more: Default::default(),
             scopes: vec![],
             parts: vec![],
             parts_main: 1,
@@ -44,6 +45,7 @@ impl Gpu {
             let mut f = self.frames[cmd.idx].lock();
             f.value = value;
             f.scopes = std::mem::take(&mut cmd.scopes);
+            f.more.truncate(cmd.more.get());
         }
         let all = vk::PipelineStageFlags2::ALL_COMMANDS;
         let to = |s, v, stage| vk::SemaphoreSubmitInfo::default().semaphore(s).value(v).stage_mask(stage);

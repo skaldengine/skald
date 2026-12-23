@@ -42,8 +42,9 @@ kind = "rail"
 | `verge` | `"grass"` | Surface beside it |
 | `shoulder`, `blend` | 2.5, 20 | |
 | `height` | that of the game | Height map the road lies on, the same as in the scene |
-| `start` | 0 | Start and finish |
-| `reverse` | false | Drive it the other way round |
+| `start` | 0 | Metres along the line: start and finish of a lap, the start of a stage |
+| `finish` | 0 | Stages only: the finish lies this many metres before the end of the road. The rest is for slowing down, 150 is enough for most cars. Drivers stop there |
+| `reverse` | false | Drive it the other way round. On a stage `start` and `finish` then count from the other ends |
 | `sectors` | 3 | Number, or a list of metres |
 | `[grid]` | | `slots` 12, `gap` 8 (m between two rows), `lanes` 2 |
 | `[lines]` | | `edge` 0.12 (width of the white line), `middle` `"none"` (`none`, `dashed`, `solid`), `rubber` 0.7 (dark line of tyres, 0 to 1) |
@@ -291,3 +292,31 @@ On a long straight it stays in the slipstream until it has to pull out. If someb
 | `line` | 0 | m beside the fastest line |
 
 `car.driver = nil` gives the car back.
+
+### Without a track
+
+`car.driver` needs the track of the scene. `car:course(points, options)` gives the same driver a way of its own, for example one from [`nav:path`](ai.md#nav-in-scripts), and leaves the car as it is until a script calls `drive`:
+
+```lua
+local way = nav:path(van.pos, goal, { agent = "car" })
+local course = van.car:course(way.points, { level = 0.4, pace = 14 })
+-- every step
+if course:drive(dt) < 3 and van.car.speed < 0.5 then arrived() end
+```
+
+It starts straight ahead, rounds every corner to a bend of about 5 m radius, stays about a metre from the corner and stops at the last point. It does not turn round on the spot, so ask for a course only where the car already faces the way. Other cars are not seen.
+
+| Option | Default | |
+|---|---|---|
+| `level`, `mistakes` | 0.5, 0 | As above |
+| `pace` | 100 | m/s at most |
+| `width` | car + 1.6 | m that the driver uses |
+| `surface` | `"gravel"` | [Surface](#surfaces) it reckons with. Something slippery makes it careful |
+
+| Member | |
+|---|---|
+| `course:drive(dt)` | Sets the pedals for this step. Returns the metres that are left |
+| `course.left`, `course.length`, `course.off` | Metres to the end, of the whole way, and beside its middle |
+| `course.lost` | Seconds since it cannot get any further |
+| `course.pace` | Can be set on the way, 0 = stop |
+| `course:at(s)` | The place after `s` metres |

@@ -20,7 +20,7 @@ impl Senses {
                     let v = w.get(*entity).and_then(|e| e.char.as_ref()).map_or(0.0, |c| c.vel.length());
                     // Schleichen 2 m, Gehen 5 m, Rennen 15 m
                     let far = 1.0 + 1.9 * v + 0.16 * v * v;
-                    (*entity, *pos, far * self.profile(*entity).noise, "step")
+                    (*entity, *pos, far * self.profiles.get(entity).map_or(1.0, |p| p.noise), "step")
                 }
                 Event::Hit { entity, pos, .. } => (*entity, *pos, 20.0, "fight"),
                 _ => continue,

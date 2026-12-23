@@ -120,6 +120,8 @@ pub struct LayerDesc {
     pub via: Vec<[f32; 2]>,
     pub valley: Option<f32>,
     pub wind: Option<f32>,
+    /// Wie sehr er auf steilen Strecken in Stufen und Becken zerfällt
+    pub steps: Option<f32>,
     /// See
     pub level: Option<f32>,
     /// Schlüssel für das `[[water]]`, das entsteht. Diese Kiste kennt sie nicht
@@ -184,6 +186,7 @@ impl LayerDesc {
             via: vec![],
             valley: None,
             wind: None,
+            steps: None,
             level: None,
             water: None,
             sound: String::new(),
