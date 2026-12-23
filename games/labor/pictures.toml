@@ -18,6 +18,20 @@ cam = [9.5, 2.4, 26.5]
 target = [12.6, 1.1, 17]
 fov = 52
 [[picture]]
+name = "story_talk"
+scene = "story"
+at = 4
+eval = """world:find("hero"):teleport(v3(2.6, world:ground(2.6, 37.6), 37.6), 20)
+require("skald/dialogue").start("camp")"""
+ui = true
+[[picture]]
+name = "story_journal"
+scene = "story"
+at = 3
+eval = """require("skald/quests").start("beacon")
+language:set("ar")
+require("skald/journal").open("quests")"""
+ui = true
 name = "editor_hall"
 scene = "editor"
 at = 2

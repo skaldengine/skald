@@ -11,7 +11,8 @@ function V.say(e, key, text, secs, flat)
     local there = being(e)
     local long = audio:voice(key, if there and not flat then e.pos + UP * 1.6 * e.scale else nil, V.volume)
     if there then
-        e:say(key, { text = text, time = long or secs, sound = false })
+        -- Auszeichnungen wie <b> spricht niemand
+        e:say(key, { text = string.gsub(text, "<[^>]*>", ""), time = long or secs, sound = false })
         last = e
     end
     return long

@@ -1,0 +1,5 @@
+title = "Orun"
+text = "Hält die Quelle, seit Halms Großmutter ein Kind war. Einmal wollte er wissen, wer im Dorf geboren ist und wer gestorben. Dann fragte er nicht mehr."
+group = "Menschen"
+order = 2
+unlock = "halm.brot or weg.tempel"
