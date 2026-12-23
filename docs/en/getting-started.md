@@ -1,6 +1,6 @@
 # Getting started
 
-Skald is a game engine for story-driven action games. There is no editor. A game is a folder of text files, and one program, `skald`, runs it, checks it, photographs it and packages it.
+Skald is a game engine for story-driven action games. A game is a folder of text files, written by hand, by a coding agent or in the [editor](editor.md), and one program, `skald`, runs it, checks it, photographs it and packages it.
 
 This page takes you from a fresh clone to a changed game.
 

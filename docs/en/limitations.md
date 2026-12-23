@@ -39,7 +39,6 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 ## Tools
 
-- No graphical editor. That is intentional.
 - Only one dev mode per project at a time.
 
 ## Assets

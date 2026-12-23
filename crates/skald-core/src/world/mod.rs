@@ -2,6 +2,7 @@
 mod body;
 mod build;
 mod character;
+mod edit;
 mod entity;
 mod event;
 mod instances;
@@ -20,6 +21,7 @@ mod wet;
 mod zone;
 
 pub use character::{Attack, Char, CharDesc, Look, Mount, WeaponDesc};
+pub use edit::{Follow, Followed};
 pub use entity::{Attach, AttachTo, Body, Entity};
 pub use event::{AudioCmd, Event, Ring, Tune};
 pub use mood::{Moods, merge};
@@ -80,6 +82,8 @@ pub struct World {
     /// Gezeiten, Dünung und gerechnete Becken dazu
     pub pools: Pools,
     pub zones: Vec<Zone>,
+    /// Bewuchs: erste Nummer und die nach der letzten, je `[[scatter]]`
+    pub grown: Vec<(u32, u32)>,
     flood: Option<zone::Flood>,
     /// Wo die Kamera war, als zuletzt nach den Zonen gesehen wurde
     eye: glam::Vec3,

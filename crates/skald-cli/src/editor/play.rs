@@ -1,0 +1,156 @@
+//! Szene wechseln, neu aufbauen, spielen und danach genau zum Stand davor zurück.
+use super::{desk::Desk, sound};
+use crate::{engine::Engine, session::Session};
+use anyhow::Result;
+use skald_core::{input::Input, script::Game};
+use skald_editor::{
+    Editor,
+    play::{Mode, Start},
+    toast::Tone,
+    viewport::Cam,
+};
+use skald_gpu::Swapchain;
+use skald_render::Overlay;
+
+impl Desk {
+    /// Fehler gehören in die Konsole und als Hinweis ins Bild, der alte Stand bleibt
+    fn tell(&mut self, r: Result<()>) -> bool {
+        if let Err(e) = &r {
+            log::error!("{e:#}");
+            self.shell.ed.toasts.add(Tone::Bad, format!("{e:#}"));
+        }
+        r.is_ok()
+    }
+    pub(super) fn open(&mut self, scene: &str) {
+        self.stop();
+        let Some(s) = &mut self.game else { return };
+        let mut r = self.shell.ed.docs.open(scene);
+        self.shell.ed.docs.p.publish(&s.e.a);
+        r = r.and_then(|_| still(s, scene));
+        if !self.tell(r) {
+            return;
+        }
+        let c = self.game.as_ref().unwrap().e.game.world.borrow().cam;
+        let ed = &mut self.shell.ed;
+        ed.enter_world(&self.game.as_ref().unwrap().e.game.world.borrow());
+        ed.look.enter(scene, Cam::looking(c.pos, c.target, c.fov.max(40.0)));
+        let _ = skald_editor::files::write(&ed.dir().join("scene.txt"), scene.as_bytes());
+    }
+    pub(super) fn rebuild(&mut self) {
+        let scene = self.shell.ed.docs.scene.clone();
+        if self.parked.is_none()
+            && let Some(s) = &mut self.game
+        {
+            self.shell.ed.docs.p.publish(&s.e.a);
+            let r = still(s, &scene);
+            if self.tell(r) {
+                self.shell.ed.enter_world(&self.game.as_ref().unwrap().e.game.world.borrow());
+                self.shell.ed.problem = None;
+            }
+        }
+    }
+    /// Nachladen, was der geänderte Text braucht
+    pub(super) fn supply(&mut self, f: impl FnOnce(&mut Engine) -> Result<()>) {
+        if let Some(s) = &mut self.game {
+            let r = f(&mut s.e);
+            self.tell(r);
+        }
+    }
+    pub(super) fn play(&mut self, from: Start) {
+        let (scene, cam) = (self.shell.ed.docs.scene.clone(), self.shell.ed.look.cam);
+        let Some(s) = self.game.as_mut().filter(|_| self.parked.is_none()) else { return };
+        self.shell.ed.docs.p.publish(&s.e.a);
+        let r = Game::new(&s.e.a, &scene, Default::default()).and_then(|g| {
+            if from == Start::Camera {
+                hero_to(&g, &cam);
+            }
+            self.parked = Some(s.e.exchange(g)?);
+            Ok(())
+        });
+        if !self.tell(r) {
+            return;
+        }
+        let s = self.game.as_mut().unwrap();
+        if !self.mute && s.e.audio.is_none() {
+            s.e.audio = sound::open(s);
+        }
+        (s.paused, s.error) = (false, None);
+        self.dev.still = false;
+        self.shell.ed.enter_play(&s.e.game.world.borrow());
+        self.shell.ed.play.steps = self.shell.ed.docs.p.steps().1;
+        let p = &mut self.shell.ed.play;
+        (p.mode, p.start, p.captured, p.error) = (Mode::Running, from, true, None);
+    }
+    pub(super) fn pause(&mut self, on: bool) {
+        let p = &mut self.shell.ed.play;
+        if p.on() {
+            p.mode = if on { Mode::Paused } else { Mode::Running };
+            p.captured &= !on;
+        }
+    }
+    pub(super) fn stop(&mut self) {
+        let (Some(old), Some(s)) = (self.parked.take(), &mut self.game) else { return };
+        let r = s.e.exchange(old).map(drop);
+        (s.error, s.paused) = (None, true);
+        s.e.audio = None;
+        self.tell(r);
+        self.after_play();
+        self.dev.still = true;
+        self.steps = 0;
+        let p = &mut self.shell.ed.play;
+        (p.mode, p.captured, p.error, p.time) = (Mode::Edit, false, None, 0.0);
+    }
+}
+impl Desk {
+    /// Zurück in der alten Welt: Was beim Spielen geändert wurde, bleibt nur auf Wunsch
+    fn after_play(&mut self) {
+        let ed = &mut self.shell.ed;
+        ed.back_to_edit(&self.game.as_ref().unwrap().e.game.world.borrow());
+        let new = ed.docs.p.steps().1.saturating_sub(ed.play.steps);
+        ed.play.fresh = new;
+    }
+}
+fn still(s: &mut Session, scene: &str) -> Result<()> {
+    let w = Game::world(&s.e.a, scene)?;
+    s.e.replace(Game::still(&s.e.a, w)?)
+}
+/// Die Spielfigur dorthin, wo die Kamera steht: auf den Boden darunter
+fn hero_to(g: &Game, c: &Cam) {
+    let mut w = g.world.borrow_mut();
+    let any = || w.entities.iter().find(|e| e.char.is_some()).map(|e| e.id);
+    let Some(id) = w.find("held").or_else(any) else { return };
+    let y = w.below(c.pos.x, c.pos.z, c.pos.y).y;
+    let e = w.get_mut(id).unwrap();
+    e.pos = glam::Vec3::new(c.pos.x, y, c.pos.z);
+    if let Some(ch) = &mut e.char {
+        ch.yaw = c.yaw;
+    }
+}
+
+/// Ein Bild des laufenden Spiels
+pub(super) fn frame(
+    s: &mut Session,
+    ed: &mut Editor,
+    keys: Input,
+    steps: &mut u32,
+    swap: Option<&Swapchain>,
+    top: &mut dyn Overlay,
+) -> Result<bool> {
+    let step = *steps > 0;
+    *steps = steps.saturating_sub(1);
+    s.paused = ed.play.mode == Mode::Paused && !step;
+    let input = if step { Input { dt: 1.0 / 60.0, ..Default::default() } } else { keys };
+    // Was der Dev-Modus sonst ins Bild schreibt, zeigt hier der Editor
+    if let Some((n, _)) = s.note.take() {
+        ed.toasts.add(Tone::Agent, n);
+    }
+    if let Some(b) = s.banner.take() {
+        ed.toasts.add(Tone::Bad, b);
+    }
+    let r = s.frame_with(input, swap, Some(top))?;
+    let p = &mut ed.play;
+    p.time = s.e.game.world.borrow().time;
+    p.captured &= s.error.is_none();
+    p.error.clone_from(&s.error);
+    Ok(r)
+}

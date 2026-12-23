@@ -32,6 +32,13 @@ cam = [-0.2, 1.8, -31]
 target = [-3.4, 2.6, -50]
 fov = 62
 [[picture]]
+name = "editor_hall"
+scene = "editor"
+at = 2
+cam = [5.6, 2.3, 12.6]
+target = [-0.6, 1.5, 0]
+fov = 50
+[[picture]]
 name = "hochrechnen_fence"
 scene = "hochrechnen"
 at = 2.2

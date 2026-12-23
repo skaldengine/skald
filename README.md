@@ -8,7 +8,7 @@ Skald is a game engine for story-driven action games in which everything, from t
 
 [Trailer](https://vibec-studios.github.io/skald/#trailer) · [Website](https://vibec-studios.github.io/skald/) · [Documentation](https://vibec-studios.github.io/skald/docs/getting-started.html) · [Release 0.0.1](https://github.com/vibec-studios/skald/releases/tag/v0.0.1)
 
-Skald is written from scratch in Rust on top of Vulkan, with shaders in Slang and game code in Luau. It has no graphical editor. A coding agent, or a person with a text editor, changes a file, and the running game shows the result, says what it cost and reports what broke.
+Skald is written from scratch in Rust on top of Vulkan, with shaders in Slang and game code in Luau. A game is a folder of text files. A coding agent, or a person with a text editor or in the graphical editor `skald edit`, changes a file, and the running game shows the result, says what it cost and reports what broke.
 
 ## What it does
 
