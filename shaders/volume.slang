@@ -30,7 +30,8 @@ bool glow_at(Frame* f, float3 p, float3 n, out Glow w) {
     for (uint k = 0; k < VOL_LEVELS && left > .01; k++) {
         float size = g->vol[k].w;
         float3 q = o + n * size * .45;
-        if (room >= 0) q = off_walls(g->rooms[room], q + f->origin, size) - f->origin;
+        // Wer erst halb drinnen ist, etwa ein Wasserfall vor der Höhle, fragt auch nur halb drinnen
+        if (room >= 0) q = lerp(q, off_walls(g->rooms[room], q + f->origin, size) - f->origin, inside);
         float3 e = VOL_SIZE * .5 - .6 - abs(q / size - g->vol[k].xyz);
         float in_ = saturate(min(e.x, min(e.y, e.z)) * .5);
         if (in_ <= 0) continue;
