@@ -52,7 +52,7 @@ pub use indirect::RoomGpu;
 pub(crate) use instances::see;
 pub use passes::Passes;
 pub(crate) use rays::{Found, Look, One, Rays, See, mark};
-pub use sieve::{CLUSTERS, Counts};
+pub use sieve::Counts;
 pub use snap::SNAP;
 pub use targets::{Inner, Targets, Want};
 pub use trial::*;
