@@ -32,11 +32,12 @@ pub fn resample(x: &[f32], from: f32, to: f32) -> Vec<f32> {
     let half = (12.0 / cut).ceil() as isize;
     (0..(x.len() as f32 / step) as usize)
         .map(|i| {
-            let at = i as f32 * step;
-            let mid = at.floor() as isize;
+            // Nach einer Minute wäre f32 hier gröber als ein halber Wert
+            let at = i as f64 * step as f64;
+            let (mid, part) = (at.floor() as isize, at.fract() as f32);
             let (mut sum, mut all) = (0.0, 0.0);
             for k in mid - half..=mid + half {
-                let d = at - k as f32;
+                let d = part - (k - mid) as f32;
                 let w = 0.5 + 0.5 * (std::f32::consts::PI * d / (half as f32 + 1.0)).cos();
                 let p = std::f32::consts::PI * d * cut;
                 let s = if p.abs() < 1e-4 { 1.0 } else { p.sin() / p } * w;
