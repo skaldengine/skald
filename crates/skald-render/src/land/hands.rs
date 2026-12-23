@@ -156,7 +156,9 @@ fn upload(
         if made.is_err() {
             // Sonst gälten sie für immer als begonnen und kämen nie wieder an die Reihe
             let mut d = desk.0.lock().unwrap();
-            all.iter().for_each(|t| drop(d.busy.remove(&t.0.key)));
+            for t in &all {
+                d.busy.remove(&t.0.key);
+            }
         }
         if tx.send(made).is_err() {
             return;

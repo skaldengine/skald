@@ -1,5 +1,5 @@
 //! Slang-Shader übersetzen. Das Ergebnis liegt unter dem Fingerabdruck seines Quelltexts im Cache.
-use super::{OWN, Pipelines, ShaderPaths};
+use super::{OWN, PipeDesc, Pipelines, ShaderPaths};
 use anyhow::{Context, Result, anyhow, ensure};
 use ash::vk;
 use rayon::prelude::*;
@@ -17,19 +17,28 @@ impl Pipelines {
     pub fn text(&self, file: &str) -> Result<String> {
         self.paths.text(file)
     }
-    /// Übersetzte Shader zum jetzigen Stand, zum Ausliefern.
+    /// Übersetzte Shader zum jetzigen Stand, zum Ausliefern
     pub fn files(&self) -> Result<Vec<PathBuf>> {
+        self.paths.ship(&self.descs)
+    }
+}
+impl ShaderPaths {
+    /// Alles, was diese Pipelines lesen werden, auch die noch nie gebauten. Was fehlt, wird hier übersetzt: Wo das
+    /// fertige Spiel läuft, kann das niemand mehr
+    pub(super) fn ship(&self, all: &[PipeDesc]) -> Result<Vec<PathBuf>> {
         let mut v = BTreeSet::new();
-        for d in self.descs.iter().filter(|d| !self.paths.gone(d.file)) {
-            for (e, _) in &d.entries {
-                let file = self.paths.real(d.file, e);
-                v.insert(self.paths.spv(file, e, self.paths.source_hash(file)?));
+        for d in all.iter().filter(|d| !self.gone(d.file)) {
+            for (e, stage) in &d.entries {
+                let file = self.real(d.file, e);
+                let out = self.spv(file, e, self.source_hash(file)?);
+                if !skald_files::exists(&out) {
+                    self.compile(file, e, *stage, &out)?;
+                }
+                v.insert(out);
             }
         }
         Ok(v.into_iter().collect())
     }
-}
-impl ShaderPaths {
     /// Eine Datei des Spiels heißt `own/…`, siehe `own.rs`
     fn find(&self, file: &str) -> PathBuf {
         match file.strip_prefix(OWN) {
@@ -79,7 +88,7 @@ impl ShaderPaths {
     }
 
     /// Ein mitgelieferter Shader, sonst der Ort im Cache
-    fn spv(&self, file: &str, entry: &str, hash: u64) -> PathBuf {
+    pub(super) fn spv(&self, file: &str, entry: &str, hash: u64) -> PathBuf {
         let name = format!("{}_{entry}_{hash:016x}.spv", file.trim_end_matches(".slang").replace('/', "_"));
         let ready = self.ready.join(&name);
         if skald_files::exists(&ready) { ready } else { self.spirv.join(name) }
@@ -93,6 +102,10 @@ impl ShaderPaths {
         Ok(ash::util::read_spv(&mut Cursor::new(skald_files::read(out)?))?)
     }
     fn compile(&self, file: &str, entry: &str, stage: vk::ShaderStageFlags, out: &Path) -> Result<()> {
+        ensure!(
+            !skald_files::finished(),
+            "This game was built without its shader {file} [{entry}]. Build it again with skald build."
+        );
         let st = STAGES.iter().find(|s| s.1 == stage).map_or("fragment", |s| s.0);
         std::fs::create_dir_all(&self.spirv)?;
         // Zwei Pipelines können denselben Eintrag gleichzeitig übersetzen, jede schreibt in ihre eigene Datei

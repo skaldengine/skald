@@ -12,13 +12,33 @@ const ALIKE: f32 = 60.0;
 /// Außerhalb des Bildes zählt nur noch der Schatten
 const HIDDEN: f32 = 8.0;
 
-/// Woher geschaut wird
-pub(super) struct Sight {
+/// Eine Kamera
+struct View {
     eye: Vec3,
     dir: Vec3,
     /// Sinus und Kosinus vom halben Öffnungswinkel bis in die Ecke des Bildes
     edge: (f32, f32),
     zoom: f32,
+}
+impl View {
+    fn new(c: &Camera) -> Self {
+        let half = (c.fov * 0.5).to_radians().tan();
+        // Breitbild 21:9 und die Ecke dazu
+        let edge = (half * 2.6).atan();
+        let zoom = half / 25f32.to_radians().tan();
+        Self { eye: c.pos, dir: (c.target - c.pos).normalize_or(Vec3::NEG_Z), edge: edge.sin_cos(), zoom }
+    }
+    /// Entfernung einer Kugel, und ob sie den Kegel des Blicks berührt
+    fn of(&self, mid: Vec3, r: f32) -> (f32, bool) {
+        let d = mid - self.eye;
+        let along = d.dot(self.dir);
+        let across = (d.length_squared() - along * along).max(0.0).sqrt();
+        (d.length() * self.zoom, across * self.edge.1 - along * self.edge.0 < r)
+    }
+}
+/// Woher geschaut wird: jede Kamera auf einem geteilten Bildschirm
+pub(super) struct Sight {
+    views: Vec<View>,
     /// Diese Entfernung gilt für alle, statt zu messen
     same: Option<f32>,
 }
@@ -40,24 +60,24 @@ impl Sight {
     /// In einer Runde, die zurückspulen kann, ist nichts fern, und wo niemand zusieht, alles
     pub fn of_world(w: &World) -> Self {
         let same = if w.base.is_some() { Some(0.0) } else { (w.blind && !w.seen).then_some(f32::MAX) };
-        Self { same, ..Self::new(&w.cam) }
-    }
-    fn new(c: &Camera) -> Self {
-        let half = (c.fov * 0.5).to_radians().tan();
-        // Breitbild 21:9 und die Ecke dazu
-        let edge = (half * 2.6).atan();
-        let zoom = half / 25f32.to_radians().tan();
-        Self { eye: c.pos, dir: (c.target - c.pos).normalize_or(Vec3::NEG_Z), edge: edge.sin_cos(), zoom, same: None }
+        Self { same, views: w.cameras().map(View::new).collect() }
     }
     pub fn of(&self, e: &Entity) -> Far {
         let Some(c) = &e.char else { return Far { every: 1, coarse: 0.0, away: 0.0, share: false } };
-        let size = e.scale.x * c.anim.rig.unit().max(0.2) * c.desc.detail;
-        let mid = e.pos + Vec3::Y * 0.5 * c.desc.height * e.scale.y - self.eye;
-        let away = self.same.unwrap_or(mid.length() * self.zoom / size.max(1e-3));
-        // Kugel um die Figur gegen den Kegel des Blicks
-        let (along, r) = (mid.dot(self.dir), c.desc.height * e.scale.y);
-        let across = (mid.length_squared() - along * along).max(0.0).sqrt();
-        let seen = self.same.is_some() || e.visible && across * self.edge.1 - along * self.edge.0 < r;
+        let size = (e.scale.x * c.anim.rig.unit().max(0.2) * c.desc.detail).max(1e-3);
+        let (mid, tall) = (e.pos + Vec3::Y * 0.5 * c.desc.height * e.scale.y, c.desc.height * e.scale.y);
+        // Es zählt, wer am genauesten hinsieht
+        let (mut away, mut every) = (f32::MAX, RAREST);
+        for v in &self.views {
+            let (d, seen) = v.of(mid, tall);
+            let d = d / size;
+            away = away.min(d);
+            every = every.min(if e.visible && seen || d <= HIDDEN { rate(d) } else { rate(d).max(4) });
+        }
+        // Wo niemand zusieht, zählt trotzdem, wo Hände und Füße sind
+        if let Some(d) = self.same {
+            (away, every) = (d, rate(d).min(4));
+        }
         // Was eine Klinge trifft, darf nicht von der Kamera abhängen
         let busy = c.attack.is_some()
             || c.marks.hands.is_some()
@@ -67,13 +87,7 @@ impl Sight {
             || c.pair != 0
             || c.doll.is_some()
             || c.anim.bound();
-        let every = match away {
-            _ if busy => 1,
-            // Wo niemand zusieht, zählt trotzdem, wo Hände und Füße sind
-            _ if self.same.is_some() => rate(away).min(4),
-            a if !seen && a > HIDDEN => rate(a).max(4),
-            a => rate(a),
-        };
+        let every = if busy { 1 } else { every };
         let coarse = if busy { 0.0 } else { ((away - 12.0) / 28.0).clamp(0.0, 1.0) };
         Far { every, coarse, away, share: self.measures() && !busy && away > ALIKE }
     }

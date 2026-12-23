@@ -123,6 +123,7 @@ impl World {
                 c.anim.dress(&c.desc.cloth);
                 c.anim.hang(&c.desc.spring);
                 c.anim.breath.deep = c.desc.breath;
+                c.anim.life.desc = c.desc.life;
                 if let Some(m) = &k.moves {
                     c.anim.set_source(Some(m.start()), 0.2);
                     c.anim.motion().shape(m.body);
