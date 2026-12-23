@@ -44,7 +44,8 @@ pub(super) struct Trail {
     values: Shade,
 }
 impl Trail {
-    pub fn new(id: u32, who: u32, d: TrailDesc) -> Self {
+    pub fn new(id: u32, who: u32, mut d: TrailDesc) -> Self {
+        d.life = d.life.max(0.01);
         Self { id, who, values: d.values.clone(), d, at: vec![], on: true, way: 0.0 }
     }
     pub fn shader(&self) -> &String {

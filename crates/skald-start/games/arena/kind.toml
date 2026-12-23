@@ -1,0 +1,9 @@
+# What `skald new --kind arena` makes besides the files in this folder. It is not copied into the game.
+title = "Arena"
+about = "a shooter for two teams: alone with bots, over the network, or several people at one screen"
+models = [
+    "floor", "wall", "gate", "pillar", "steps", "crate", "barrel", "girder", "pipes", "strip",
+    "repeater", "scatter", "longshot", "hand_right", "hand_left", "wanderer",
+]
+textures = ["concrete", "steel", "paint", "wood", "cloth"]
+sounds = ["repeater", "scatter", "longshot", "reload", "click", "hit", "hurt", "point", "win", "lose", "wind"]

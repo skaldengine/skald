@@ -67,14 +67,10 @@ end
 
 -- What the keys do, for the device that is in use
 local function controls()
-    local x, y = 64, 1020
-    x += glyphs.action("left", x, y, 34) + 6
-    for _, h in {
-        { "right", "Steer" }, { "throttle", "Throttle" }, { "brake", "Brake" }, { "handbrake", "Handbrake" },
+    board.keys({
+        { "sides", "Steer" }, { "throttle", "Throttle" }, { "brake", "Brake" }, { "handbrake", "Handbrake" },
         { "camera", "Camera" }, { "reset", "Back on the road" },
-    } do
-        x += glyphs.hint(h[1], h[2], x, y, 34) + 34
-    end
+    })
 end
 local function results()
     local rows = {}
@@ -90,7 +86,7 @@ local function results()
         local text = (if record then "New best lap: " else "Best lap: ") .. score.time(best)
         ui:text(x, y, text, { size = 26, align = 0.5, shadow = 0.7 })
     end
-    if since > 1.5 then glyphs.hint("use", "Race again", x - 75, y + 50, 38) end
+    if since > 1.5 then board.press("use", "Race again") end
 end
 
 function draw()

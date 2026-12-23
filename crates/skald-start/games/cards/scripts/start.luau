@@ -42,6 +42,10 @@ local function run(f, follows)
         if fight.over() then game:go("after") elseif follows then game:go(follows) end
     end)
 end
+local function again()
+    store.run = fresh()
+    world:load("start")
+end
 local function no() audio:play("click", { vol = 0.4, pitch = 0.6 }) end
 
 local function rewards()
@@ -66,7 +70,8 @@ function start()
             next = "mine",
             start = function()
                 fight.begin(store.run)
-                board.banner(fight.foe.name, 1.8, { small = `Fight {store.run.number} of {#FOES.foe}` })
+                local small = `Fight {store.run.number} of {#FOES.foe}. Your wounds stay`
+                board.banner(fight.foe.name, 1.8, { small = small })
             end,
         },
         mine = {
@@ -86,6 +91,10 @@ function start()
             draw = function()
                 face.mine:draw(fight.deck.hand)
                 face.table(true)
+                board.keys({
+                    { if input.pad then { "sides", "use" } else "select", "Play a card while you have energy" },
+                    { "end_turn", "Let the foe act" },
+                }, { at = "top left", secs = 24 })
             end,
         },
         theirs = {
@@ -155,13 +164,13 @@ function start()
                         { "Cards", #store.run.cards },
                     }, { title = "The way is free" })
                 end
-                board.note("Press use to play again", 0.3)
+                board.press("use", "Play again")
             end,
         },
     }, "ready")
 end
 function tick()
-    if input:pressed("pause") then menu.pause({ note = CREDIT }) end
+    if input:pressed("pause") then menu.pause({ restart = again, note = CREDIT }) end
 end
 function draw()
     if game.name ~= "choose" and game.name ~= "over" then face.sides(game.name == "mine") end

@@ -9,6 +9,7 @@ local function box(x, y, w, h, a)
     ui:rect(x, y, w, h, B.col("shade", 0.97 * a, 1.9), B.look.round * 1.6)
     ui:frame(x, y, w, h, 1.5, B.col("accent", 0.35 * a), B.look.round * 1.6)
 end
+D.box = box
 
 -- Frage. o: { title, text = string | function, choices = { { label, f }, … }, back = f?, time = s?, glyph }
 -- Mit `time` gilt nach Ablauf die Antwort `back`
@@ -66,9 +67,9 @@ function D.ask(o)
     return B.push(p)
 end
 
--- Liste. o: { title, values = { { value, label, missing? }, … }, value, pick = f(value) }
+-- Liste. o: { title, values = { { value, label, missing? }, … }, value, pick = f(value), closed = f? }
 function D.pick(o)
-    local p = { at = 1, top = 0 }
+    local p = { at = 1, top = 0, leave = o.closed }
     for i, v in o.values do
         if v.value == o.value then p.at = i end
     end
@@ -81,6 +82,8 @@ function D.pick(o)
         o.pick(v.value)
     end
     function p.update(n)
+        -- Die Liste darf sich ändern, während sie offen ist
+        p.at = clamp(p.at, 1, #o.values)
         local d = n.y - n.wheel
         if d ~= 0 then
             p.at = clamp(p.at + (if d > 0 then math.ceil(d) else math.floor(d)), 1, #o.values)

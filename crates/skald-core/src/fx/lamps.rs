@@ -84,7 +84,8 @@ pub(super) fn thrown(b: &EffectBatch, r: &mut Rng) -> (Vec3, Vec3) {
         _ => ball(at),
     };
     let (from, rot) = (at * Vec3::from(b.area), Quat::from_array(b.rot));
-    let out = from.normalize_or_zero() * b.outward * r.range(0.5, 1.2);
+    // Beginnen alle an einem Punkt, zeigt ihr Zufall, wo außen ist
+    let out = from.normalize_or(at.normalize_or_zero()) * b.outward * r.range(0.5, 1.2);
     let vel = Vec3::from(b.vel) * r.range(0.72, 1.22) + any * b.spread + out;
     (Vec3::from(b.pos) + rot * from - Vec3::from(b.step) * r.f(), rot * vel)
 }

@@ -1,0 +1,15 @@
+# Everybody in the arena. The engine works out walking and running from the velocity, no animation is needed for that.
+model = "wanderer"
+anims = "wanderer"          # anims/wanderer.toml
+idle = "stand"
+radius = 0.30
+height = 1.8
+weight = 80
+accel = 22
+print = [0, 0, 0]           # no footprints
+# Where a shot can hit: from bone to bone, radius, and the zone whose factor counts: head 2, arm and leg 0.85
+hurt = [
+  ["neck", "head", 0.125, "head"], ["hips", "spine", 0.16, "body"], ["spine", "chest", 0.17, "body"], ["chest", "neck", 0.16, "body"],
+  ["arm_l", "fore_l", 0.07, "arm"], ["fore_l", "hand_l", 0.06, "arm"], ["arm_r", "fore_r", 0.07, "arm"], ["fore_r", "hand_r", 0.06, "arm"],
+  ["leg_l", "shin_l", 0.09, "leg"], ["shin_l", "foot_l", 0.075, "leg"], ["leg_r", "shin_r", 0.09, "leg"], ["shin_r", "foot_r", 0.075, "leg"],
+]

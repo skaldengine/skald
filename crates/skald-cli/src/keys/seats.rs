@@ -40,6 +40,13 @@ impl Keys {
                 (walk, look) = (look, walk);
             }
             seat.mv = left.apply(walk);
+            if seat.mv == Vec2::ZERO && self.map.cross {
+                let on = |bit: Bits| {
+                    let mut l = self.map.binds.iter().filter(|b| b.device == Device::Pad && b.bit == bit);
+                    l.any(|b| value(&b.key) > 0.5)
+                };
+                seat.mv = way(self.map.walk.map(on));
+            }
             seat.look = right.curve(right.apply(look)) * s.look_speed().1 * Vec2::new(1.0, -1.0) * dt;
         }
         Arc::new(all)
