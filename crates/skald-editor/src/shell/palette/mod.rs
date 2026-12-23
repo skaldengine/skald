@@ -175,10 +175,13 @@ fn row(ui: &mut Ui, h: &Hit, on: bool, jump: bool) -> bool {
     let t = theme::widgets::cut(ui, &h.title, 13.0, theme::BRIGHT, r.width() * 0.62);
     let w = t.size().x;
     p.galley(r.left_center() + vec2(38.0, -t.size().y / 2.0), t, theme::BRIGHT);
-    let more = theme::widgets::cut(ui, &h.more, 11.5, theme::WEAK, r.width() - w - 190.0);
-    p.galley(r.left_center() + vec2(50.0 + w, -more.size().y / 2.0), more, theme::WEAK);
     let small = egui::FontId::proportional(11.0);
-    p.text(r.right_center() - vec2(12.0, 0.0), Align2::RIGHT_CENTER, &h.tail, small, theme::FAINT);
+    let end = p.text(r.right_center() - vec2(12.0, 0.0), Align2::RIGHT_CENTER, &h.tail, small, theme::FAINT);
+    let room = end.left() - r.left() - w - 62.0;
+    if room > 30.0 {
+        let more = theme::widgets::cut(ui, &h.more, 11.5, theme::WEAK, room);
+        p.galley(r.left_center() + vec2(50.0 + w, -more.size().y / 2.0), more, theme::WEAK);
+    }
     resp.clicked()
 }
 fn run(cx: &mut Cx, a: &Act) {

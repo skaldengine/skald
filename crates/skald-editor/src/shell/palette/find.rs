@@ -158,7 +158,8 @@ pub fn find(cx: &mut Cx, src: &Sources, q: &str, only: Option<Kind>) -> Vec<Hit>
     }
     order(b.all, only.is_none())
 }
-/// Arten bleiben beisammen, die mit dem besten Treffer steht oben
+/// Arten bleiben beisammen, die mit dem besten Treffer steht oben. Die Anleitung kommt zuletzt: Sie erklärt, statt zu
+/// tun, und ihre Überschriften heißen oft genau wie das Gesuchte
 fn order(mut all: Vec<(i32, Hit)>, mixed: bool) -> Vec<Hit> {
     all.sort_by_key(|h| -h.0);
     let mut kinds: Vec<Kind> = vec![];
@@ -167,6 +168,7 @@ fn order(mut all: Vec<(i32, Hit)>, mixed: bool) -> Vec<Hit> {
             kinds.push(h.kind);
         }
     }
+    kinds.sort_by_key(|k| *k == Kind::Manual);
     let mut lists: Vec<Vec<Hit>> = kinds.iter().map(|_| vec![]).collect();
     let most = if mixed { FEW } else { MANY };
     for (_, h) in all {
@@ -200,7 +202,9 @@ fn things(cx: &mut Cx, b: &mut Bag) {
         h.more = s.more;
         h.tail = if i.group.is_empty() { i.key.clone() } else { i.group.clone() };
         let also = format!("{} {} {} {}", i.key, i.group, i.file, h.more);
-        b.add(6, &also, h);
+        // Wer `light` sucht, meint zuerst die Lampen dieser Szene
+        let kind = b.q.trim().eq_ignore_ascii_case(&i.key);
+        b.add(if kind { 200 } else { 6 }, &also, h);
     }
 }
 fn settings(cx: &Cx, b: &mut Bag) {
@@ -226,6 +230,8 @@ mod tests {
         let all = vec![(5, h(Kind::File, "a")), (9, h(Kind::Thing, "b")), (7, h(Kind::File, "c"))];
         let v: Vec<String> = order(all, true).into_iter().map(|h| h.title).collect();
         assert_eq!(v, ["b", "c", "a"]);
+        let all = vec![(99, h(Kind::Manual, "m")), (1, h(Kind::File, "f"))];
+        assert_eq!(order(all, true)[0].title, "f");
         let many = (0..50).map(|k| (k, h(Kind::Thing, "x"))).collect();
         assert_eq!(order(many, true).len(), FEW);
     }

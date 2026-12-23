@@ -165,7 +165,7 @@ impl Panel for Moves {
         let pick = cx.ed.moves.pick.as_deref().and_then(|k| g.find(k));
         let (left, right) = halves(ui, true);
         if fit {
-            cx.ed.moves.view = Default::default();
+            cx.ed.moves.view = graph::View::whole();
         }
         let mood = |i: usize| match &live {
             Some(n) if n.state == g.nodes[i].key => Mood::Live,

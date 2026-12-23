@@ -7,6 +7,7 @@ use crate::{
     viewport::Tool,
 };
 use egui::{DragAndDrop, Frame, Margin, Rect, RichText, ScrollArea, Slider, Stroke, Ui, UiBuilder, vec2};
+use std::collections::BTreeSet;
 
 const WIDTH: f32 = 236.0;
 
@@ -33,6 +34,7 @@ fn title(ui: &mut Ui, icon: &str, text: &str) {
 fn brush_ui(ui: &mut Ui, cx: &mut Cx) {
     title(ui, icons::PAINT_BRUSH_BROAD, "Brush");
     models(ui, cx);
+    fit(cx);
     let s = &mut cx.ed.look.craft.brush;
     ui.spacing_mut().slider_width = 92.0;
     ui.horizontal(|ui| {
@@ -106,6 +108,22 @@ fn models(ui: &mut Ui, cx: &mut Cx) {
         }
     });
     ui.add_space(6.0);
+}
+/// Andere Modelle im Pinsel: Der Abstand folgt ihrer Breite, damit sie nicht ineinander stehen
+fn fit(cx: &mut Cx) {
+    let s = &cx.ed.look.craft.brush;
+    let Some(l) = cx.live.as_ref().filter(|_| s.fit != s.models && !s.models.is_empty()) else { return };
+    let there = |m: &&String| cx.ed.library.has(AssetKind::Model, m) && !l.a.models.contains_key(*m);
+    let new: BTreeSet<String> = s.models.iter().filter(there).cloned().collect();
+    if !new.is_empty() {
+        return cx.ed.fetch(l.a, new);
+    }
+    let wide = |m: &String| l.a.models.get(m).map_or(0.8, |m| (m.max.x - m.min.x).max(m.max.z - m.min.z));
+    let mean = s.models.iter().map(wide).sum::<f32>() / s.models.len() as f32;
+    let s = &mut cx.ed.look.craft.brush;
+    s.gap = ((mean * 11.0).round() / 10.0).clamp(0.05, 20.0);
+    s.radius = s.radius.max(s.gap * 1.5);
+    s.fit = s.models.clone();
 }
 fn add(s: &mut brush::Set, n: String) {
     if !s.models.contains(&n) {

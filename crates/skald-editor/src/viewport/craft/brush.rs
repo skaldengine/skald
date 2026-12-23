@@ -39,6 +39,9 @@ pub struct Set {
     /// Figuren stoßen daran
     pub solid: bool,
     pub erase: bool,
+    /// Für diese Modelle ist der Abstand schon gewählt
+    #[serde(skip)]
+    pub fit: Vec<String>,
 }
 impl Default for Set {
     fn default() -> Self {
@@ -53,6 +56,7 @@ impl Default for Set {
             slope: 50.0,
             solid: false,
             erase: false,
+            fit: vec![],
         }
     }
 }

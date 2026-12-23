@@ -54,7 +54,7 @@ The tabs above the picture are the open scenes. The plus opens another one, Ctrl
 
 **Arrange** (menu *Edit → Arrange*) lines several things up, gives them equal gaps, stacks them or turns each of them at random. It works with the real outline of the models, and the thing selected last stays where it is.
 
-**Brush** (B) spreads models over whatever lies below it, terrain or things. Drag models into its box from the library, or press B with something selected. Shift erases, Ctrl + wheel changes the radius. A stroke is one step for undo. It writes rows into a `[[place]]` in the group `Painted`, with the columns `model x y z yaw pitch roll scale variation`. The eraser takes only the models of the brush, or everything painted if the brush is empty.
+**Brush** (B) spreads models over whatever lies below it, terrain or things. Drag models into its box from the library, or press B with something selected. Shift erases, Ctrl + wheel changes the radius. With other models the distance follows their width, then it is yours to change. A stroke is one step for undo. It writes rows into a `[[place]]` in the group `Painted`, with the columns `model x y z yaw pitch roll scale variation`. The eraser takes only the models of the brush, or everything painted if the brush is empty.
 
 **Blocks** (N) are for the first rough version of a place: drag the floor plan, let go, move for the height, click. A line becomes a wall. Box, ramp, stairs, cylinder, cone, walls with a door or a window, arch. Ramps and stairs rise the way you drag. They are ordinary models, one metre large and sized with `scale`, with a grid of one metre as material `block`. The editor writes a form to `models/block_….skraw` when you first use it.
 
@@ -168,7 +168,7 @@ F5 plays the scene inside the picture, Alt+F5 starts at the camera. F6 pauses, F
 
 Everything you play is recorded. While the game is paused or the mouse is free, a timeline lies below the picture: drag the handle to any moment, F8 goes back three seconds, Shift+F7 one frame. The world is calculated again from the same inputs, so everything stands exactly where it stood then. If you changed a value or a script in between, you see the same seconds with the new value. Shift+F8 shows the recording from this moment on, F5 plays on yourself: what came after is forgotten. Going back takes as long as calculating the time up to that moment since the last change of scene.
 
-The panels work while playing. What you change is in the running game at once. After stopping, a bar below asks whether to keep these changes.
+The panels work while playing. What you change, add or delete is in the running game at once, except rows of a `[[place]]` and scatter, which follow after stopping. After stopping, a bar below asks whether to keep these changes.
 
 Scripts, shaders and textures reload as in `skald dev`.
 

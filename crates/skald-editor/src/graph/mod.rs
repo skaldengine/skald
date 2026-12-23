@@ -78,13 +78,19 @@ impl Node {
     }
 }
 
-/// Ausschnitt. `zoom` 0: alles zeigen
+/// Ausschnitt. `zoom` 0: der Anfang, groß genug zum Lesen
 #[derive(Clone, Copy, Debug, Default)]
 pub struct View {
     pub pan: Vec2,
     pub zoom: f32,
     /// Diesen Kasten in die Mitte holen
     pub seek: Option<usize>,
+}
+impl View {
+    /// Alles auf einmal, notfalls klein
+    pub fn whole() -> Self {
+        Self { zoom: -1.0, ..Self::default() }
+    }
 }
 /// Was die Maus getan hat
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -107,10 +113,13 @@ pub fn show(ui: &mut Ui, g: &Graph, v: &mut View, pick: Option<usize>, mood: imp
     let all = g.bounds();
     if v.zoom <= 0.0 {
         let fit = (area.width() - 40.0) / all.width().max(1.0);
-        v.zoom = fit.min((area.height() - 40.0) / all.height().max(1.0)).clamp(0.35, 1.0);
-        // Passt nicht alles hinein, zählt der Anfang
+        let fit = fit.min((area.height() - 40.0) / all.height().max(1.0));
+        let part = v.zoom == 0.0 && fit < 0.6;
+        v.zoom = if part { 0.75 } else { fit.clamp(0.2, 1.0) };
         let left = (area.width() / v.zoom - all.width()).max(40.0) / 2.0;
-        v.pan = vec2(all.left() - left, all.center().y - area.height() / v.zoom / 2.0);
+        // Passt nicht alles hinein, zählt der Anfang
+        let mid = if part { g.rect(0).center().y } else { all.center().y };
+        v.pan = vec2(all.left() - left, mid - area.height() / v.zoom / 2.0);
     }
     if let Some(i) = v.seek.take().filter(|i| *i < g.nodes.len()) {
         v.pan = g.rect(i).center().to_vec2() - area.size() / v.zoom / 2.0;

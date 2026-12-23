@@ -1,5 +1,5 @@
 [
-  { "settle": 60 }, { "wait": 10 },
+  { "settle": 120 }, { "wait": 10 },
   { "click": "Lit" }, { "wait": 5 }, { "see": "Normals" },
   { "shot": "cache/editor/test/menu.png" },
   { "key": "Escape" }, { "wait": 5 }, { "miss": "Normals" },

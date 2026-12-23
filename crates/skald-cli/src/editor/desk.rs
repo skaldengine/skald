@@ -212,10 +212,17 @@ impl Desk {
             Ask::Scene(s) => self.open(&s),
             Ask::Rebuild => self.rebuild(),
             Ask::Stock => self.supply(|e| e.restock()),
-            Ask::Materials => self.supply(|e| {
-                let m = e.a.materials()?;
-                e.use_materials(&m)
-            }),
+            Ask::Materials => {
+                let mut now = None;
+                self.supply(|e| {
+                    let m = e.a.materials()?;
+                    e.use_materials(&m)?;
+                    now = Some(m);
+                    Ok(())
+                });
+                // Der Dev-Modus setzt seinen Stand ein, wenn eine Textur neu ist: Es muss derselbe sein
+                self.dev.mats = now.unwrap_or(std::mem::take(&mut self.dev.mats));
+            }
             Ask::Play(s) => self.play(s),
             Ask::Pause(p) => self.pause(p),
             Ask::Step(n) => self.steps += n,

@@ -8,6 +8,10 @@ fn a_conversation_is_a_graph_and_its_text_can_be_changed() {
     assert!(h.shell.ed.open_story("dialogue/camp.talk"));
     h.frames(6);
     h.picture("gespraech");
+    // Beim Öffnen steht der Anfang groß da, dieser Knopf zeigt alles
+    h.click(skald_editor::theme::icons::CORNERS_OUT);
+    h.frames(4);
+    h.picture("gespraech_ganz");
     h.click("promise");
     h.frames(4);
     h.picture("gespraech_knoten");

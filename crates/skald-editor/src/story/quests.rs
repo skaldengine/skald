@@ -73,7 +73,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
     let (left, right) = halves(ui, pick.is_some_and(|i| i < all.len()));
     let s = &mut cx.ed.story;
     if fit {
-        s.quest.view = Default::default();
+        s.quest.view = graph::View::whole();
     }
     let mut view = s.quest.view;
     let mood = |i: usize| quest::mood(&s.now.quests, &name, &g.nodes[i].key);

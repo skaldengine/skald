@@ -22,7 +22,9 @@ pub fn one(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str, same: bool) -> Opt
     };
     let g = ui.painter();
     g.rect(r, 4.0, theme::WELL, line, egui::StrokeKind::Inside);
-    let known = now.is_empty() || cx.ed.library.has(k, now);
+    let known = now.is_empty() || cx.ed.library.has(k, now)
+        // Eben erst angelegt: Die Bibliothek liest gleich nach
+        || k == AssetKind::Material && cx.ed.docs.p.table("materials.toml", now).is_some();
     let (text, ink) = match () {
         _ if !same => ("—", theme::WEAK),
         _ if now.is_empty() => ("none", theme::FAINT),

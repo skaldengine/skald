@@ -83,7 +83,11 @@ fn node(ui: &Ui, p: &egui::Painter, g: &Graph, s: Screen, i: usize, r: Rect, on:
     // Halbe Größen genügen, sonst entstünde beim Zoomen für jede Stufe eine eigene Schrift
     let font = |x: f32| (x * z * 2.0).round() / 2.0;
     let ink = if ghost { theme::WEAK } else { theme::BRIGHT };
-    if z < 0.3 {
+    if z < 0.42 {
+        // Überblick: nur der Name, aber lesbar
+        let t = widgets::cut(ui, &n.title, 10.0, ink, r.width() - 4.0);
+        let high = r.height().max(t.size().y);
+        p.galley(r.center_top() + vec2(-t.size().x, (high - t.size().y).min(3.0)) / 2.0, t, ink);
         return;
     }
     let left = top.left_center();

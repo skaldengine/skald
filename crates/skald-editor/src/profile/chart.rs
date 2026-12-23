@@ -43,6 +43,8 @@ pub fn ui(ui: &mut Ui, p: &mut Profile) {
     {
         g.vline(x(k), r.y_range(), Stroke::new(1.0, theme::GOOD));
     }
+    let key = Rect::from_min_size(pos2(r.right() - 106.0, r.top()), vec2(106.0, 48.0));
+    g.rect_filled(key, 4.0, theme::WELL.gamma_multiply(0.85));
     for (i, (t, ink)) in [("Processor", CPU), ("Graphics card", GPU), ("Whole frame", theme::WEAK)].iter().enumerate() {
         let at = pos2(r.right() - 88.0, r.top() + 10.0 + i as f32 * 14.0);
         g.rect_filled(Rect::from_center_size(at - vec2(8.0, 0.0), vec2(8.0, 3.0)), 1.0, *ink);

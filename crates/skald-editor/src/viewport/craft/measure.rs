@@ -46,7 +46,11 @@ impl Measure {
         for w in all.windows(3) {
             let a = angle(w[0], w[1], w[2]);
             if let Some(s) = p.at(w[1]) {
-                label(g, s + vec2(10.0, 12.0), &format!("{a:.1}°"));
+                // Außen an der Ecke, die Längen stehen an den Schenkeln
+                let out = [w[0], w[2]].into_iter().filter_map(|q| Some((p.at(q)? - s).normalized()));
+                let d = -out.fold(egui::Vec2::ZERO, |a, b| a + b).normalized();
+                let d = if d.length() < 0.5 { vec2(0.0, 1.0) } else { d };
+                label(g, s + d * 34.0 - vec2(26.0, 12.0), &format!("{a:.1}°"));
             }
         }
         for s in self.pts.iter().filter_map(|w| p.at(*w)) {

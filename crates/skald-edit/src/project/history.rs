@@ -23,6 +23,26 @@ impl Changes {
     pub fn is_empty(&self) -> bool {
         self.files.is_empty()
     }
+    /// Zwei Stände hintereinander als einer
+    pub fn then(mut self, later: Self) -> Self {
+        for id in later.added {
+            if self.removed.remove(&id) {
+                self.changed.insert(id)
+            } else {
+                self.added.insert(id)
+            };
+        }
+        self.changed.extend(later.changed.into_iter().filter(|id| !self.added.contains(id)));
+        for id in later.removed {
+            self.changed.remove(&id);
+            // Was dazwischen erst entstand, hat niemand gesehen
+            if !self.added.remove(&id) {
+                self.removed.insert(id);
+            }
+        }
+        self.files.extend(later.files);
+        self
+    }
     fn add(&mut self, file: &str, old: &[Arc<Block>], new: &[Arc<Block>]) {
         self.files.insert(file.into());
         let had: BTreeSet<ThingId> = old.iter().filter(|b| b.is_thing()).map(|b| b.id).collect();

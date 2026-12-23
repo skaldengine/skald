@@ -100,7 +100,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
     let (left, right) = halves(ui, own);
     let s = &mut cx.ed.story;
     if fit {
-        s.talk.view = Default::default();
+        s.talk.view = graph::View::whole();
     }
     let (now, name) = (&s.now, &s.talk.name);
     let mood = |i: usize| {

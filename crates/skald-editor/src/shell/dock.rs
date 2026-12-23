@@ -72,8 +72,11 @@ impl Behavior<Pane> for Dock<'_, '_> {
     fn tab_title_for_pane(&mut self, pane: &Pane) -> WidgetText {
         panel::find(&pane.id).map_or_else(|| pane.id.clone().into(), |p| format!("{}  {}", p.icon, p.title).into())
     }
-    fn is_tab_closable(&self, tiles: &Tiles<Pane>, _: TileId) -> bool {
-        !self.main || tiles.tiles().filter(|t| matches!(t, Tile::Pane(_))).count() > 1
+    /// Nur der vordere Reiter hat ein Kreuz: So passen mehr nebeneinander, und keiner geht aus Versehen zu
+    fn is_tab_closable(&self, tiles: &Tiles<Pane>, tile: TileId) -> bool {
+        let up = tiles.parent_of(tile).and_then(|p| tiles.get(p));
+        let front = !matches!(up, Some(Tile::Container(Container::Tabs(t))) if t.active != Some(tile));
+        front && (!self.main || tiles.tiles().filter(|t| matches!(t, Tile::Pane(_))).count() > 1)
     }
     fn on_tab_button(&mut self, tiles: &mut Tiles<Pane>, tile: TileId, r: Response) -> Response {
         let Some(id) = tiles.get_pane(&tile).map(|p| p.id.clone()) else { return r };
@@ -109,7 +112,7 @@ impl Behavior<Pane> for Dock<'_, '_> {
         90.0
     }
     fn tab_title_spacing(&self, _: &egui::Visuals) -> f32 {
-        11.0
+        10.0
     }
     fn close_button_outer_size(&self) -> f32 {
         15.0
