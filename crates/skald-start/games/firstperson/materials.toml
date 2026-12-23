@@ -1,0 +1,34 @@
+# Surfaces. `skald dev` shows every change at once. All keys: skald docs scene-format
+[concrete]
+a = { set = "concrete", size = 2.4, tint = [1.08, 1.05, 1.0] }
+wear = 0.5
+[seam]
+a = { set = "steel", size = 0.7, tint = [0.16, 0.16, 0.17], rough = 1.5 }
+[steel]
+a = { set = "steel", size = 0.7 }
+[paint]
+a = { set = "paint", size = 1.0, tint = [1.35, 0.52, 0.12] }
+[yellow]
+a = { set = "paint", size = 0.8, tint = [1.5, 1.05, 0.16] }
+[lit]                                     # emissive, times the `glow` of the entity
+a = { set = "paint", size = 0.8, tint = [1.4, 1.3, 1.1] }
+emissive = [4.2, 3.4, 2.4]
+[beam]
+a = { set = "paint", size = 0.8, tint = [1.5, 0.1, 0.05] }
+emissive = [14.0, 0.7, 0.35]
+[crystal]
+a = { set = "stone", size = 0.6, tint = [0.10, 0.35, 0.40], rough = 0.15, bump = 0.2 }
+emissive = [0.12, 1.5, 2.1]
+glow_mask = -1
+sss = 0.6
+
+[wood]
+grain = true
+a = { set = "wood", size = 0.35 }
+[joint]
+grain = true
+a = { set = "wood", size = 0.25, tint = [0.32, 0.26, 0.22], rough = 0.8 }
+[cloak]
+a = { set = "cloth", size = 0.16, tint = [0.55, 0.20, 0.04] }
+cloth = true
+two_sided = true

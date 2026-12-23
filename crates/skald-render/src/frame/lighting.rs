@@ -1,6 +1,6 @@
 //! Licht mit Strahlen: Lichtgitter, erste Wahl der Lampen, dann Sonne, Lampen, Umgebung und Spiegelungen, noch
 //! verrauscht.
-use super::Ctx;
+use super::{Ctx, glass::Glass};
 use crate::{Quality, lamps::Store};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
@@ -9,6 +9,8 @@ use skald_gpu::{Cmd, Extra, Gpu, Kind, Pipe, PipeDesc, Pipelines, vk};
 pub struct Lighting {
     first: Pipe,
     pipe: Pipe,
+    /// `pipe` und `sparse` mit allem, was Glas und Aufkleber an Strahlen ändern. Ohne sie zahlt niemand dafür
+    clear: [Pipe; 2],
     pub(crate) lamps: Store,
     /// Weniger oder mehr als ein Strahl je Punkt
     sparse: Pipe,
@@ -38,14 +40,19 @@ impl Lighting {
         Ok(Self {
             first: pl.compute("lamp_first.slang", "lamp_first"),
             pipe: pl.compute("rt.slang", "lighting"),
+            clear: [
+                pl.compute("rt_clear.slang", "lighting_clear"),
+                pl.compute("rt_sparse_clear.slang", "lighting_sparse_clear"),
+            ],
             lamps: Store::new(gpu, pl)?,
             sparse: pl.compute("rt_sparse.slang", "lighting_sparse"),
             rays: pl.add(PipeDesc { name: "lighting_rays", file, entries, kind: Kind::Rays { depth: 1 } }),
         })
     }
-    /// `visible`: Liste der gezeichneten Cluster
-    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, q: &Quality, visible: u64) {
+    /// `visible`: Liste der gezeichneten Cluster. `glass`: ob es Glas oder Aufkleber gibt
+    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, q: &Quality, visible: u64, glass: &Glass) {
         let (t, cur, old) = (x.t, x.cur, x.old);
+        let last_hdr = glass.clean(x).unwrap_or(&t.hdr[old]);
         let g = [
             &t.depth[cur],
             &t.albedo,
@@ -56,7 +63,7 @@ impl Lighting {
             &t.vis,
             &t.depth[old],
             &t.normal[old],
-            &t.hdr[old],
+            last_hdr,
         ];
         // `now` lebt nur in diesem Bild, `last` trägt die Wahl ins nächste
         let [now, last] = [t.pool[0].addr, t.pool[1].addr];
@@ -88,7 +95,7 @@ impl Lighting {
                 t.material.tex,
                 t.albedo.tex,
                 t.vis.tex,
-                t.hdr[old].tex,
+                last_hdr.tex,
                 t.depth[old].tex,
                 t.noisy[0].rw[0],
                 t.noisy[1].rw[0],
@@ -97,8 +104,13 @@ impl Lighting {
                 plain,
             ];
             let p = Push { f: x.f, pools: [now, last], visible, v };
-            let pipe = if q.sparse() { self.sparse } else { self.pipe };
-            match x.pl.rays(self.rays).filter(|_| !q.sparse() && cmd.gpu.extras.on(Extra::RayPipeline)) {
+            let pipe = match glass.marks() {
+                true => self.clear[q.sparse() as usize],
+                false if q.sparse() => self.sparse,
+                false => self.pipe,
+            };
+            let whole = pipe == self.pipe;
+            match x.pl.rays(self.rays).filter(|_| whole && cmd.gpu.extras.on(Extra::RayPipeline)) {
                 Some(r) => cmd.trace(r, &p, t.res[0], t.res[1]),
                 None => cmd.dispatch_px(x.pl.get(pipe), &p, t.res[0], t.res[1]),
             }

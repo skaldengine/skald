@@ -1,0 +1,35 @@
+# Keys. Built-in actions change here, new ones are added: skald docs settings
+# Walking steers. Built-in actions this game has besides walking, pause and the menus:
+only = []
+[[action]]
+name = "throttle"
+label = { en = "Throttle", de = "Gas" }
+keys = ["KeyW", "ArrowUp"]
+pad = ["RightTrigger2"]
+hold = true
+[[action]]
+name = "brake"
+label = { en = "Brake, reverse", de = "Bremse, zurück" }
+keys = ["KeyS", "ArrowDown"]
+pad = ["LeftTrigger2"]
+hold = true
+[[action]]
+name = "handbrake"
+label = { en = "Handbrake", de = "Handbremse" }
+keys = ["Space"]
+pad = ["South"]
+hold = true
+[[action]]
+name = "camera"
+label = { en = "Camera", de = "Kamera" }
+keys = ["KeyC"]
+pad = ["North"]
+[[action]]
+name = "reset"
+label = { en = "Back on the road", de = "Zurück auf die Strecke" }
+keys = ["KeyR"]
+pad = ["East"]
+[[action]]
+name = "use"
+keys = ["Enter", "KeyE"]
+pad = ["West"]

@@ -1,11 +1,15 @@
 //! Jedes Bild mit seinen Zeiten: Grundlage für `--bench` und die Suche nach Rucklern.
 use crate::session::Session;
 use skald_gpu::FRAMES;
+use skald_work::Part;
 use std::{
     collections::{HashMap, VecDeque},
     sync::atomic::Ordering,
     time::Instant,
 };
+
+/// Abschnitt, in dem der Prozessor auf die Karte wartet. Das ist keine Arbeit
+pub const WAIT: &str = "wait for the card";
 
 /// Ein Bild, alle Zeiten in ms
 #[derive(Clone)]
@@ -25,6 +29,8 @@ pub struct Frame {
     pub time: f32,
     pub scene: String,
     pub passes: Vec<(String, f32)>,
+    /// Arbeit des Prozessors: `step` oder `draw`, Abschnitt darin, Zeit ohne seine Teile
+    pub parts: Vec<(&'static str, &'static str, f32)>,
     /// Bild der Aufzeichnung
     pub replay: usize,
 }
@@ -45,18 +51,19 @@ impl Log {
             f.real = real;
         }
         let w = s.e.game.world.borrow();
-        let [wait, rest] = [&s.e.gpu.waited, &s.e.gpu.rested].map(|t| t.load(Ordering::Relaxed) as f32 / 1000.0);
+        let rest = s.e.gpu.rested.load(Ordering::Relaxed) as f32 / 1000.0;
         self.frames.push_back(Frame {
             at: Instant::now(),
             real: 0.0,
             step: s.spent[0],
-            draw: (s.spent[1] - wait).max(0.0),
-            wait: wait + rest,
+            draw: s.spent[1],
+            wait: s.spent[2] + rest,
             gpu: 0.0,
-            scale: s.e.r.quality.scale,
+            scale: s.scale,
             time: w.time,
             scene: w.scene_name.clone(),
             passes: vec![],
+            parts: parts(s.work.last()),
             replay: s.e.game.replay.frames.len(),
         });
     }
@@ -71,6 +78,29 @@ impl Log {
     pub fn settled(&self) -> Option<usize> {
         self.frames.len().checked_sub(FRAMES + 1)
     }
+}
+
+/// Abschnitte eines Bildes, die der Rede wert sind
+fn parts(all: &[Part]) -> Vec<(&'static str, &'static str, f32)> {
+    let mut top = "";
+    let mut out = Vec::with_capacity(16);
+    for p in all.iter().filter(|p| p.depth > 0) {
+        if p.depth == 1 {
+            top = p.name;
+        }
+        if p.own_ms > 0.05 && p.name != WAIT {
+            out.push((top, p.name, p.own_ms));
+        }
+    }
+    out
+}
+/// Abschnitte des Prozessors, die länger brauchten als in den Bildern davor
+pub fn longer(f: &Frame, before: &[&Frame], top: &str, least: f32) -> Vec<(&'static str, f32)> {
+    let of = |f: &Frame, name: &str| f.parts.iter().filter(|p| p.0 == top && p.1 == name).map(|p| p.2).sum::<f32>();
+    let more = |p: &(&str, &'static str, f32)| (p.1, p.2 - median(before.iter().map(|b| of(b, p.1))));
+    let mut v: Vec<_> = f.parts.iter().filter(|p| p.0 == top).map(more).filter(|p| p.1 > least).collect();
+    v.sort_by(|a, b| b.1.total_cmp(&a.1));
+    v
 }
 
 /// Mittlerer Wert, unbeeindruckt von Ausreißern

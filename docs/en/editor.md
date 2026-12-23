@@ -4,7 +4,7 @@
 
 ```sh
 skald edit                          # game and scene of last time
-skald --game mygame edit --scene harbour
+skald edit --scene harbour
 ```
 
 It reads and writes the same text files as everybody else. Comments, order and spelling of the files stay as they are. An agent or a text editor may change the same scene at the same time: the change appears in the picture, glows violet for a moment and is a step in the history like any other. If both sides changed the same key of the same thing, the history panel asks which one to keep. Everything else is merged.
@@ -176,6 +176,10 @@ The panel *Profiler* measures while it is visible. The curve shows the last 600 
 *Compare from now on* keeps the present times. Change something, and the table shows what became faster and what became slower.
 
 The numbers come from the editor with its interface around the picture. The finished game is faster: `skald perf` and `skald play --bench` measure that.
+
+### 2D scenes
+
+A [2D scene](2d.md) is shown straight from the front, with a grid of 1 m and 10 m over the picture. The right or middle mouse button moves the view, the wheel zooms. Click a picture to select it: a line shows its edge, a green one its body, a circle the reach of its lamp. Moving, rotating, scaling, snapping, copying and the inspector work as in 3D, and prefabs can be dragged in from the library. Tiles are edited as text, there is no brush for them yet.
 
 ## Play
 

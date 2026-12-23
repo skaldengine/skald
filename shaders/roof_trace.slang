@@ -41,7 +41,16 @@ void roof_trace(uint3 at: SV_DispatchThreadID) {
     d.TMin = 0;
     d.TMax = 400;
     r.TraceRayInline(TLAS[0], RAY_FLAG_NONE, 32, d);
-    WALK(r, f)
+    // Glas hält den Regen ab, auch wenn Licht hindurchgeht
+    while (r.Proceed()) {
+        if (r.CandidateType() != CANDIDATE_NON_OPAQUE_TRIANGLE) continue;
+        uint id = r.CandidateInstanceID(), prim = r.CandidatePrimitiveIndex();
+        Instance* i = f->instances + id;
+        Material* m = f->materials + i->materials[ray_tri(i, f->meshes + i->mesh, prim).w];
+        if ((m->flags & M_GLASS) != 0 ? m->glass.kind != G_VEIL
+                                      : solid_at(f, id, prim, r.CandidateTriangleBarycentrics()))
+            r.CommitNonOpaqueTriangleHit();
+    }
     float y = r.CommittedStatus() == COMMITTED_NOTHING ? -1e4 : top + dir.y * r.CommittedRayT();
     RW[pc.dst][id] = y;
 }

@@ -1,0 +1,5 @@
+# Walks to and fro. Jump on it or dash through it
+[[entity]]
+tags = ["beetle"]
+sprite = { image = "beetle", order = 3, glow = 1.5, clip = "walk" }
+body = { kind = "mover", size = [1.0, 0.7] }

@@ -1,0 +1,87 @@
+# Surfaces. `skald dev` shows every change at once. All keys: skald docs scene-format
+[ground]
+a = { set = "grass", size = 2.2, tint = [1.0, 1.05, 0.72] }
+b = { set = "earth", size = 1.8, tint = [1.0, 0.92, 0.8] }
+
+# ---------------- The road
+[track_road]
+special = "road"
+a = { set = "concrete", size = 1.3, tint = [0.36, 0.36, 0.38], rough = 1.05 }
+b = { set = "concrete", size = 1.3, tint = [0.12, 0.12, 0.13], rough = 0.8 }
+[track_line]
+a = { set = "paint", size = 1.2, tint = [1.3, 1.3, 1.25], rough = 1.4 }
+[track_kerb_a]
+a = { set = "paint", size = 1.0, tint = [1.35, 0.12, 0.08], rough = 1.3 }
+[track_kerb_b]
+a = { set = "paint", size = 1.0, tint = [1.4, 1.4, 1.35], rough = 1.3 }
+[track_verge]
+a = { set = "grass", size = 2.0, tint = [1.0, 1.05, 0.72] }
+[track_rail]
+a = { set = "steel", size = 0.7 }
+[track_concrete]
+a = { set = "concrete", size = 1.6 }
+[track_tyres]
+a = { set = "concrete", size = 0.5, tint = [0.08, 0.08, 0.085], rough = 0.9 }
+[track_tyres_b]
+a = { set = "concrete", size = 0.5, tint = [0.62, 0.61, 0.58], rough = 0.95 }
+[track_fence]
+a = { set = "steel", size = 0.7 }
+
+# ---------------- The karts. Other colors: `paints` in scripts/start.luau
+[paint]
+a = { set = "paint", size = 0.9, tint = [1.45, 0.16, 0.06], rough = 0.55 }
+[paint_blue]
+a = { set = "paint", size = 0.9, tint = [0.06, 0.32, 1.25], rough = 0.55 }
+[paint_yellow]
+a = { set = "paint", size = 0.9, tint = [1.5, 1.05, 0.08], rough = 0.55 }
+[paint_green]
+a = { set = "paint", size = 0.9, tint = [0.10, 0.85, 0.32], rough = 0.55 }
+[paint_violet]
+a = { set = "paint", size = 0.9, tint = [0.55, 0.16, 1.1], rough = 0.55 }
+[stripe]
+a = { set = "paint", size = 0.8, tint = [1.45, 1.42, 1.35], rough = 0.6 }
+[suit]
+a = { set = "cloth", size = 0.14, tint = [0.32, 0.34, 0.40] }
+[helmet]
+a = { set = "paint", size = 1.2, tint = [1.45, 0.16, 0.06], rough = 0.3 }
+[visor]
+a = { set = "paint", size = 1.2, tint = [0.03, 0.035, 0.05], rough = 0.2 }
+[tyre]
+a = { set = "concrete", size = 0.3, tint = [0.09, 0.09, 0.095], rough = 1.0, bump = 0.5 }
+[rubber]
+a = { set = "concrete", size = 0.4, tint = [0.07, 0.07, 0.075], rough = 0.8, bump = 0.4 }
+[seat]
+a = { set = "paint", size = 0.6, tint = [0.10, 0.10, 0.11], rough = 0.9 }
+[metal]
+a = { set = "steel", size = 0.3, tint = [1.2, 1.2, 1.25], rough = 0.8 }
+[steel]
+a = { set = "steel", size = 0.5, tint = [0.5, 0.5, 0.54] }
+
+# ---------------- Around
+[concrete]
+a = { set = "concrete", size = 1.6 }
+[lit]
+a = { set = "paint", size = 0.8, tint = [0.7, 0.1, 0.05] }
+emissive = [9, 0.5, 0.2]
+[pole]
+a = { set = "wood", size = 0.35 }
+[gold]
+a = { set = "paint", size = 0.6, tint = [0.95, 0.62, 0.12], rough = 0.35, metal = 1.0 }
+[flag]
+a = { set = "cloth", size = 0.2, tint = [1.6, 0.28, 0.10] }
+cloth = true
+two_sided = true
+emissive = [0.1, 0.02, 0.0]
+[rock]
+a = { set = "rock", size = 1.6, bump = 1.2 }
+b = { set = "moss", size = 0.6 }
+[grass_blade]
+a = { set = "moss", size = 0.5, tint = [1.5, 1.5, 1.0], rough = 0.75 }
+sss = 0.35
+[blossom]
+a = { set = "cloth", size = 0.2, tint = [1.9, 1.6, 0.7] }
+[needles]
+a = { set = "moss", size = 0.6, tint = [0.7, 0.95, 0.7], rough = 0.8 }
+sss = 0.25
+[bark]
+a = { set = "rock", size = 0.8, tint = [0.62, 0.46, 0.34], bump = 1.4 }

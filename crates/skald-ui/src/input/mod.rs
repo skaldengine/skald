@@ -3,9 +3,11 @@ mod actions;
 pub mod button;
 mod line;
 mod replay;
+mod seat;
 
 pub use actions::{Action, Actions, Device, Group, LookSpeed, PULLS};
 pub use replay::Replay;
+pub use seat::{SEATS, Seat, Seats};
 
 use glam::Vec2;
 
@@ -18,7 +20,7 @@ pub const ACTIONS: [&str; 16] = [
     "up", "down", "walk",
 ];
 
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Input {
     /// Sekunden seit dem letzten Bild
     pub dt: f32,
@@ -35,6 +37,8 @@ pub struct Input {
     pub wheel: f32,
     /// Stufenlose Handlungen, 0 bis 1
     pub pull: [f32; PULLS],
+    /// Dasselbe noch einmal je Gerät, sobald ein Skript danach fragt: `input:apart(true)`
+    pub seats: Seats,
 }
 impl Input {
     /// Eine der eingebauten Handlungen aus [`ACTIONS`]

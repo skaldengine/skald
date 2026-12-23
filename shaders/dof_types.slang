@@ -11,6 +11,14 @@ float circle(float z, float high) {
     float r = (1 - f->focus * z / f->near) * pc.d->blur.x;
     return clamp(r, -pc.d->blur.y, pc.d->blur.y) * high;
 }
+/// Tiefe an einer Stelle des Bildes. Wo mehr vom Glas als vom Dahinter zu sehen ist, zählt der Abstand des Glases
+float sharp_at(float2 uv) {
+    Frame* f = pc.f;
+    float z = T2[pc.depth].SampleLevel(S_POINT, uv, 0).x;
+    if (f->glass_depth != NONE && T2[f->glass_mask].SampleLevel(S_POINT, uv, 0).x > .3)
+        z = max(z, f->near / max(abs(T2[f->glass_depth].SampleLevel(S_POINT, uv, 0).x), f->near));
+    return z;
+}
 /// Stelle a (Winkel) auf dem Rand der Blende, 1 = Kreis. Vieleck mit etwas runden Lamellen
 float2 rim(Develop* d, float a) {
     float r = 1;

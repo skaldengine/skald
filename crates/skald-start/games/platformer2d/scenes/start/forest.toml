@@ -1,0 +1,188 @@
+# What stands around. Columns: x y roll scale
+[[place]]
+sprite = { image = "moon", layer = "sky", blend = "add" }
+rows = '''
+7.5   12.2
+'''
+[[place]]
+sprite = { image = "far", layer = "far", size = [200, 18.5], repeat = true }
+rows = '''
+30    -6.5
+'''
+[[place]]
+sprite = { image = "mid", layer = "mid", size = [226, 15.3], repeat = true }
+rows = '''
+40    -6.4
+'''
+[[place]]
+sprite = { image = "near", layer = "near", size = [244, 14.6], repeat = true, order = 1 }
+rows = '''
+50    -5.6
+'''
+[[place]]
+sprite = { image = "front", layer = "front" }
+rows = '''
+14   20.2
+47   21.5   0  1.2
+84   22.5
+122  32     0  1.2
+'''
+
+[[place]]
+sprite = { image = "trunk", order = -20 }
+tint = [0.75, 0.85, 1.0, 1.0]
+rows = '''
+13.5  4.9
+31    6.9    0  1.15
+51    9.8
+73.5  9.9    0  0.9
+112   13.9   0  1.1
+'''
+[[place]]
+sprite = { image = "boulder", order = -3 }
+rows = '''
+14.5  4.9
+22.5  5.9    0  0.8
+47    8.9    0  0.7
+57.5  1.9
+84    18.9   0  0.8
+101   15.9   0  0.6
+'''
+[[place]]
+sprite = { image = "pillar", order = -4 }
+rows = '''
+9     6
+30    7      0  0.9
+65    2     -8
+115.4 15
+121.4 15     0  0.8
+'''
+[[place]]
+sprite = { image = "fern", sway = 0.06, order = 6 }
+rows = '''
+3.4   6.9    0  0.7
+12.9  4.95
+24.3  5.95   0  0.9
+45.8  8.95   0  0.8
+71.4  7.95   0  0.8
+78.2  9.95   0  0.7
+111   13.95  0  0.9
+'''
+[[place]]
+sprite = { image = "fern2", sway = 0.06, order = -2 }
+rows = '''
+8.2   5.95
+28.5  6.95
+32    6.95   0  1.2
+52    9.95
+83    18.95
+101.8 16.95
+117   14.95  0  1.1
+'''
+
+[[place]]
+sprite = { image = "bells", sway = 0.05, order = -1, glow = 1.4 }
+light = { pos = [0, 1.2, 0.7], color = [0.30, 0.75, 1.0], power = 1.1, range = 5, shadow = false }
+rows = '''
+10.2  5.95
+23.4  5.95   0  0.9
+49.8  9.95
+56.5  1.95   0  1.1
+73    9.95   0  1.05
+85.2  18.95
+112.8 13.95  0  1.1
+'''
+[[place]]
+sprite = { image = "lamps", sway = 0.05, order = -1, glow = 1.6 }
+light = { pos = [0, 1.0, 0.7], color = [1.0, 0.55, 0.25], power = 1.2, range = 5, shadow = false }
+rows = '''
+15    4.95
+29.2  6.95
+46.2  8.95   0  0.9
+66.5  1.95
+100.6 16.95
+120.4 14.95  0  1.1
+116.2 14.95
+'''
+[[place]]
+sprite = { image = "caps", order = 7, glow = 1.3 }
+light = { pos = [0, 0.7, 0.6], color = [1.0, 0.35, 0.75], power = 0.7, range = 3.5, shadow = false }
+rows = '''
+3.0   7.0    0  0.6
+20.8  5.95   0  0.8
+50.6  9.95   0  0.9
+63.5  1.95
+74.4  9.95   0  0.7
+113.6 13.95  0  0.8
+'''
+[[place]]
+sprite = { image = "vine", sway = -0.1, order = -2 }
+rows = '''
+3.5   14
+25.4  17
+26.6  17     0  0.8
+47.3  20
+49.2  20     0  0.9
+60.6  6
+62.3  6      0  0.7
+66    24
+76.4  13     0  0.7
+'''
+[[place]]
+sprite = { image = "vine2", sway = -0.1, order = 3 }
+rows = '''
+2.8   14
+24.5  19
+46.6  20
+59.5  8
+61.5  6
+70    24     0  1.2
+'''
+
+# Prefabs from prefabs/: what they do is in scripts/start.luau
+[[prefab]]
+prefab = "wisp"
+rows = '''
+9     7.4
+18    8.2
+26.5  8.4
+36.5  10.6
+40.5  12.7
+57    4
+61.5  3.6
+66.5  5.5
+78    14
+78    17.6
+93    20
+106.5 18.6
+'''
+[[prefab]]
+prefab = "thorns"
+rows = '''
+17    2
+19    2
+34    3
+36    3
+38    3
+40    3
+42    3
+44    3
+87    8
+89    8
+91    8
+93    8
+95    8
+97    8
+98    8
+104   6
+106   6
+108   6
+109   6
+'''
+[[prefab]]
+prefab = "beetle"
+rows = '''
+30    7
+50.5  10
+113   14
+'''

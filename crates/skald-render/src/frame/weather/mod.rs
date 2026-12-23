@@ -7,7 +7,7 @@ mod rain;
 mod roof;
 mod stars;
 
-use super::{Ctx, world::Scene};
+use super::{Ctx, instances::Scene};
 use crate::{AIR_CLOUDS, AIR_SKY, AIR_WEATHER, AirView, Soil, res::Resources};
 use anyhow::Result;
 use glam::Vec2;

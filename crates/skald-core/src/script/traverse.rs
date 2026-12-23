@@ -7,7 +7,7 @@ use super::{
 };
 use crate::{
     traverse::{Ask, Ctx, Free, Go, Me, Opts, Travel},
-    world::World,
+    world::{CHAR, World},
 };
 use glam::Vec3;
 use mlua::{Lua, Table, UserDataMethods, Value};
@@ -145,7 +145,7 @@ impl Default for LedgeOpts {
 pub(super) fn ledge(lua: &Lua, (from, dir, o): (V3, V3, Option<Table>)) -> R<Option<Table>> {
     let o: LedgeOpts = table_or(lua, o)?;
     let found = with(lua, |w| {
-        let me = w.entities.iter().find(|e| e.char.as_ref().is_some_and(|c| c.travel.is_some())).map(Me::read)?;
+        let me = w.entities.of(CHAR).find(|e| e.char.as_ref().is_some_and(|c| c.travel.is_some())).map(Me::read)?;
         let cx = Ctx::new(w, &me);
         let d = Vec3::new(dir.0.x, 0.0, dir.0.z).normalize_or(Vec3::NEG_Z);
         let l = *cx.lips(from.0, d, o.low, o.high, o.reach).first()?;

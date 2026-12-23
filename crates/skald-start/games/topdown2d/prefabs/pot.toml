@@ -1,0 +1,5 @@
+# Breaks under the sword. Some hold a heart
+[[entity]]
+tags = ["cut", "pot"]
+sprite = "pot"
+body = { size = [0.7, 0.4] }

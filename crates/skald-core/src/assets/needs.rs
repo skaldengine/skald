@@ -1,8 +1,9 @@
 //! Was das Spiel oder eine Szene braucht, und ob alles da ist.
 use super::{Assets, Load};
-use crate::{scene::SceneDesc, world::CharDesc};
+use crate::world::CharDesc;
 use anyhow::{Result, bail, ensure};
 use skald_render::MaterialDesc;
+use skald_scene::SceneDesc;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Was auf der Grafikkarte liegen muss
@@ -18,12 +19,15 @@ impl Needs {
         self.sets.extend(n.sets.iter().cloned());
     }
 }
-/// Textursätze, die ein Material benutzt
+/// Textursätze, die ein Material benutzt. Glattes Glas hat keinen
 fn layers(m: &MaterialDesc) -> impl Iterator<Item = &String> {
     m.every_layer().map(|l| &l.set)
 }
 /// Textursätze, die auch ohne Material gebraucht werden
-fn base_sets(mats: &[(String, MaterialDesc)]) -> BTreeSet<String> {
+fn base_sets(mats: &[(String, MaterialDesc)], flat: bool) -> BTreeSet<String> {
+    if flat {
+        return BTreeSet::new();
+    }
     let moss = mats.iter().any(|(_, m)| m.moss > 0.0).then_some("moss");
     ["snow_fresh", "snow_packed"].into_iter().chain(moss).map(String::from).collect()
 }
@@ -41,12 +45,13 @@ impl Assets {
     }
     /// Alle Modelle, die das Spiel irgendwo benutzt: Szenen, Figuren, Waffen, preload.
     pub fn all_models(&self) -> Result<BTreeSet<String>> {
-        let mut m: BTreeSet<String> = self.info.preload.iter().cloned().collect();
+        let mut m = self.unfold(self.info.preload.iter())?;
         for s in self.list("scenes", "toml") {
-            let d = SceneDesc::load(self, &s)?;
+            let d = self.scene(&s)?;
             m.extend(d.models().cloned());
+            m.extend(crate::sim::sim_models(&d, self)?);
             // Figuren kommen unten dazu, Materialien sind keine Modelle
-            m.extend(d.preload.into_iter().filter(|n| self.cook.has_mesh(n)));
+            m.extend(self.unfold(d.preload.iter())?.into_iter().filter(|n| self.cook.has_mesh(n)));
         }
         for c in self.characters()? {
             m.extend(self.character(&c)?.models());
@@ -67,6 +72,11 @@ impl Assets {
                 .map(|(s, m)| format!("texture set '{s}' (material '{m}')")),
         );
         if miss.is_empty() { Ok(()) } else { bail!(self.missing(&miss)) }
+    }
+    /// Gibt es in diesem Spiel nur 2D-Szenen?
+    pub fn is_flat_game(&self) -> bool {
+        let all = self.list("scenes", "toml");
+        !all.is_empty() && all.iter().all(|s| SceneDesc::head(self, s).is_ok_and(|s| s.is_flat()))
     }
     fn missing(&self, miss: &[String]) -> String {
         let (n, name) = (miss.len(), self.game.file_name().unwrap_or_default().to_string_lossy());
@@ -94,7 +104,7 @@ impl Assets {
         if let Some(scene) = scene.filter(|_| self.info.load == Load::Scene) {
             return self.of_scene(scene, mats);
         }
-        let mut sets = base_sets(mats);
+        let mut sets = base_sets(mats, self.is_flat_game());
         sets.extend(mats.iter().flat_map(|(_, m)| layers(m)).cloned());
         Ok(Needs { models: self.all_models()?, sets })
     }
@@ -103,7 +113,7 @@ impl Assets {
         self.of_scene(scene, &self.materials()?)
     }
     fn of_scene(&self, scene: &str, mats: &[(String, MaterialDesc)]) -> Result<Needs> {
-        let mut sets = base_sets(mats);
+        let mut sets = base_sets(mats, SceneDesc::head(self, scene)?.is_flat());
         let (models, used) = self.scene_needs(scene, mats)?;
         sets.extend(mats.iter().filter(|m| used.contains(&m.0)).flat_map(|(_, m)| layers(m)).cloned());
         Ok(Needs { models, sets })
@@ -114,19 +124,24 @@ impl Assets {
         scene: &str,
         mats: &[(String, MaterialDesc)],
     ) -> Result<(BTreeSet<String>, BTreeSet<String>)> {
-        let d = SceneDesc::load(self, scene)?;
+        let d = self.scene(scene)?;
         let mut models: BTreeSet<String> = d.models().cloned().collect();
+        models.extend(crate::sim::sim_models(&d, self)?);
         let mut used: BTreeSet<String> = d.descs().flat_map(|e| e.paint.values().cloned()).collect();
+        used.extend(d.fleet.values().flat_map(|c| c.desc.paint.values().cloned()));
+        used.extend(crate::sim::sim_materials(&d, self, mats)?);
+        used.extend(d.decal.iter().map(|d| d.material.clone()));
         let chars = self.characters()?;
-        for n in d.descs().filter_map(|e| e.character.as_ref()).chain(&d.preload).chain(&self.info.preload) {
+        let more = self.unfold(d.preload.iter().chain(&self.info.preload))?;
+        for n in d.descs().filter_map(|e| e.character.as_ref()).chain(&more) {
             if chars.contains(n) {
                 models.extend(self.character(n)?.models());
             } else if self.cook.has_mesh(n) {
                 models.insert(n.clone());
-            } else if !d.prefabs.contains_key(n) {
+            } else if !d.prefabs.contains_key(n) && !d.fleet.contains_key(n) && !self.shelf.has(n) {
                 ensure!(
                     mats.iter().any(|m| m.0 == *n),
-                    "preload: '{n}' is neither a character nor a model nor a prefab nor a material"
+                    "preload: '{n}' is neither a character nor a model nor a car nor a prefab nor a material"
                 );
                 used.insert(n.clone());
             }

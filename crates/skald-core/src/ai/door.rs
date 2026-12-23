@@ -2,7 +2,7 @@
 use super::Nav;
 use crate::{
     scene::{ColliderDesc, DoorDesc},
-    world::{Event, World},
+    world::{CHAR, Event, World},
 };
 use glam::{Quat, Vec2, Vec3};
 use skald_nav::{DOOR, Mark};
@@ -103,7 +103,7 @@ impl Nav {
                 e.char.is_some() && (e.pos - d.at).with_y(0.0).length() < r + d.desc.depth + 0.35 && e.visible
             };
             // Niemandem ins Kreuz fallen
-            let held = d.open > 0.0 && w.entities.iter().any(near);
+            let held = d.open > 0.0 && w.entities.of(CHAR).any(near);
             if d.asked || held {
                 d.hold = d.hold.max(d.desc.close);
             }

@@ -14,3 +14,13 @@ hurt = [["hips", "chest", 0.20], ["chest", "head", 0.17], ["leg_l", "foot_l", 0.
 model = "sword"
 offset = [0.10, 0.0, 0.0]
 blade = [0.05, 0.98, 0.14]
+# Schwere Wolle
+[cloth.cape]
+weight = 1.2
+stiff = 0.3
+# Schuppen auf Leder: schwer, steif, kaum Wind. room hält das Knie davon ab, ihn bis zur Hüfte zu werfen
+[cloth.skirt]
+weight = 3
+stiff = 0.6
+air = 0.4
+room = 0.5

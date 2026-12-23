@@ -1,0 +1,21 @@
+# What the players of `skald playtest` know about this game. All keys: skald docs playtest
+hero = "hero"
+won = "require('skald/phase').is('over')"
+
+[probe]
+hp = "require('skald/health').of(world:find('hero')).hp"
+max = "require('skald/health').of(world:find('hero')).max"
+
+# `feet = false`: nobody gets there without jumping
+[[goal]]
+name = "first checkpoint"
+entity = "point1"
+feet = false
+[[goal]]
+name = "second checkpoint"
+entity = "point2"
+feet = false
+[[goal]]
+name = "flag"
+entity = "goal"
+feet = false

@@ -97,9 +97,9 @@ impl World {
         n += self.redo_some(&mut y.vehicle, &keys, bad, |w, i| {
             let d = s.vehicle[i].clone();
             let body = w.end(&d.body)?.id;
-            w.yard.vehicles.retain(|v| v.id != body);
+            w.yard.carts.retain(|v| v.id != body);
             w.vehicle(d).with_context(|| format!("[[vehicle]] '{}'", s.vehicle[i].name))?;
-            Ok(w.yard.vehicles.last().map(|v| v.wheels.clone()).unwrap_or_default())
+            Ok(w.yard.carts.last().map(|v| v.wheels.clone()).unwrap_or_default())
         });
         let key = print(&s.volume);
         if key != y.volume.key {
@@ -148,7 +148,7 @@ impl World {
     }
     fn unhang(&mut self, ids: &[u32]) {
         self.cloths.list.retain(|id, _| !ids.contains(id));
-        self.yard.vehicles.retain(|v| !v.wheels.iter().any(|w| ids.contains(w)));
+        self.yard.carts.retain(|v| !v.wheels.iter().any(|w| ids.contains(w)));
         self.remove_all(ids);
     }
     /// Mitten im Spiel: Kräfte in Räumen und die Werte von Wagen gelten sofort. Was ein Skript aufgestellt hat, bleibt
@@ -163,7 +163,7 @@ impl World {
             }
         }
         for d in s.vehicle.iter().filter(|d| d.check().is_ok()) {
-            if let Some(v) = self.yard.vehicles.iter_mut().find(|v| v.desc.body == d.body)
+            if let Some(v) = self.yard.carts.iter_mut().find(|v| v.desc.body == d.body)
                 && v.desc.wheel.len() == d.wheel.len()
             {
                 let wheel = v.desc.wheel.clone();

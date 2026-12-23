@@ -8,6 +8,9 @@ use std::{
     sync::{Arc, OnceLock},
 };
 
+/// Schalter der Prüfschicht
+const SYNC: &str = "VK_KHRONOS_VALIDATION_VALIDATE_SYNC";
+
 static FINISHED: OnceLock<Manifest> = OnceLock::new();
 
 /// Läuft hier ein fertiges Spiel aus `skald build`? Dann seine Beschreibung
@@ -71,6 +74,10 @@ pub fn gpu(display: Option<raw_window_handle::RawDisplayHandle>, validate: bool,
         if d.exists() {
             unsafe { std::env::set_var("VK_ADD_LAYER_PATH", d) };
         }
+        // Auch Barrieren, die fehlen: Auf der eigenen Karte sieht man davon oft nichts
+        if std::env::var_os(SYNC).is_none() {
+            unsafe { std::env::set_var(SYNC, "1") };
+        }
     }
     let mut libs = skald_render::Libraries::find(&root.home);
     let gpu = Gpu::new(display, validate, &mut libs.guests())?;
@@ -88,7 +95,8 @@ pub fn shaders(root: &Workspace) -> ShaderPaths {
     // Ein fertiges Spiel schreibt nichts in seinen Ordner
     let own = finished().and_then(|m| user_dir(&m.game));
     let driver = own.unwrap_or_else(|| spirv.clone()).join("pipelines.bin");
-    ShaderPaths { src: root.engine("shaders"), ready: root.engine("spirv"), spirv, driver, slangc: slangc(root) }
+    let (src, ready) = (root.engine("shaders"), root.engine("spirv"));
+    ShaderPaths { own: None, src, ready, spirv, driver, slangc: slangc(root) }
 }
 /// Shader-Übersetzer: SKALD_SLANGC, sonst der aus scripts/setup, sonst irgendeiner im Suchpfad.
 pub fn slangc(root: &Workspace) -> PathBuf {

@@ -1,0 +1,186 @@
+# A yard at night. Lanterns, walls and barrels stand here, the enemies come from scripts/start.luau.
+# All keys: skald docs scene-format
+[env]
+sun_angle = 140             # the moon: compass direction in degrees
+sun_height = 46
+sun_color = [0.42, 0.60, 1.0]
+sun_strength = 1.0
+sun_size = 1.4
+moon = true
+sky = 0.42
+clouds = 0.3
+aurora = 0.0
+zenith = [0.016, 0.040, 0.110]
+horizon = [0.040, 0.075, 0.160]
+fog = 0.004
+fog_height = 5
+dust = 0.4
+exposure = 1.6
+contrast = 1.2
+vignette = 0.45
+wind = 0.4
+snowfall = 0.0
+snow_cover = 0.0
+
+[camera]
+pos = [0, 15, 10]
+target = [0, 0, 0]
+fov = 40
+
+[nav]                       # ways for the enemies: skald docs ai
+area = [-26, -22, 26, 22]
+
+[[entity]]
+name = "plain"
+model = "plain"
+
+[[entity]]
+name = "hero"
+character = "hunter"        # characters/hunter.toml
+pos = [0, 0, 2.5]
+parts.health = { hp = 100, team = "hero", safe = 0.35 }
+
+# ---------------- Places the enemies come from
+[[entity]]
+name = "gate_north"
+pos = [0, 0, -20.5]
+tags = ["gate"]
+[[entity]]
+name = "gate_south"
+pos = [0, 0, 20.5]
+tags = ["gate"]
+[[entity]]
+name = "gate_west"
+pos = [-24.5, 0, 0]
+tags = ["gate"]
+[[entity]]
+name = "gate_east"
+pos = [24.5, 0, 0]
+tags = ["gate"]
+
+# ---------------- The wall around, with a gap on each side
+[[place]]
+model = "parapet"
+collider = { shape = "box", size = [2.0, 0.6, 0.24], offset = [0, 0.6, 0] }
+rows = """
+-18 0 -18
+-14 0 -18
+-10 0 -18
+ -6 0 -18
+  6 0 -18
+ 10 0 -18
+ 14 0 -18
+ 18 0 -18
+-18 0 18
+-14 0 18
+-10 0 18
+ -6 0 18
+  6 0 18
+ 10 0 18
+ 14 0 18
+ 18 0 18
+-20 0 -16 90
+-20 0 -12 90
+-20 0  -8 90
+-20 0   8 90
+-20 0  12 90
+-20 0  16 90
+ 20 0 -16 90
+ 20 0 -12 90
+ 20 0  -8 90
+ 20 0   8 90
+ 20 0  12 90
+ 20 0  16 90
+ -7 0  -4 35      # cover inside
+  8 0   4 -20
+ -6 0   8 100
+  7 0  -8 75
+"""
+# Nobody sees these four walls. They stand behind the gaps, so that the hero stays near the lamps
+[[entity]]
+name = "end_north"
+pos = [0, 0, -23]
+collider = { shape = "box", size = [28, 1, 0.5], offset = [0, 1, 0] }
+[[entity]]
+name = "end_south"
+pos = [0, 0, 23]
+collider = { shape = "box", size = [28, 1, 0.5], offset = [0, 1, 0] }
+[[entity]]
+name = "end_west"
+pos = [-27, 0, 0]
+collider = { shape = "box", size = [0.5, 1, 24], offset = [0, 1, 0] }
+[[entity]]
+name = "end_east"
+pos = [27, 0, 0]
+collider = { shape = "box", size = [0.5, 1, 24], offset = [0, 1, 0] }
+
+[[place]]
+model = "post"
+collider = { shape = "box", size = [0.36, 0.95, 0.36], offset = [0, 0.95, 0] }
+rows = """
+-20 0 -18
+ 20 0 -18
+-20 0 18
+ 20 0 18
+ -3.7 0 -18
+  3.7 0 -18
+ -3.7 0 18
+  3.7 0 18
+-20 0 -5.7
+-20 0  5.7
+ 20 0 -5.7
+ 20 0  5.7
+"""
+[[place]]
+model = "lantern"
+glow = 1.6
+collider = { shape = "cylinder", size = [0.2, 1.8], offset = [0, 1.8, 0] }
+light = { pos = [0, 3.2, 0], color = [1.0, 0.62, 0.30], power = 42, radius = 0.14, range = 12, curve = "candle" }
+rows = """
+-10.5 0 -9.5
+ 10.5 0 -9.5
+-10.5 0  9.5
+ 10.5 0  9.5
+  0   0  0
+"""
+[[place]]
+model = "barrel"
+tags = ["barrel"]
+parts.health = { hp = 30 }
+collider = { shape = "cylinder", size = [0.29, 0.45], offset = [0, 0.45, 0] }
+rows = """
+-6.2 0 -7.0
+-5.5 0 -7.3  40
+ 9.2 0  0.8  80
+ 13  0 -13
+ 12.3 0 -13.4 25
+-13  0  13.2
+-14  0  1.0  10
+ 1.6 0  12.6 60
+ 2.3 0  12.4
+ 4.8 0 -14.0
+"""
+[[place]]
+model = "crate"
+collider = { shape = "box", size = [0.5, 0.5, 0.5], offset = [0, 0.5, 0] }
+rows = """
+-15 0 -14   12
+-14 0 -14.6 50
+-14.6 1 -14.4 80
+ 15.4 0 13  -8
+ 14.6 0 14.2 30
+ 16.2 0 -4  12
+-16 0 6     70
+"""
+[[scatter]]
+models = ["tree0", "tree1"]
+count = 110
+seed = 11
+radius = [30, 80]
+scale = [0.8, 1.5]
+sink = 0.1
+align = 0
+tilt = 3
+spacing = 3.4
+clump = 0.5
+wind = true

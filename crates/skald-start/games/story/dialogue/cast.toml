@@ -1,0 +1,13 @@
+# Who speaks. The name of an entry is the name in the .talk files: skald docs dialogue
+[Wren]
+name = "Wren"
+entity = "wren"
+color = [0.93, 0.74, 0.44, 1]
+anim = { nod = "nod", no = "shake", point = "point" }
+gestures = ["speak"]
+[Hero]
+name = "You"
+entity = "hero"
+player = true
+color = [0.72, 0.82, 0.95, 1]
+anim = { nod = "nod" }

@@ -180,7 +180,7 @@ impl Net {
         match player {
             Some(n) => {
                 r.name = if n.is_empty() { r.name.clone() } else { n };
-                door.sit_at(me, &r.name);
+                door.sit_at(me, &r.name, false);
                 self.me = Some(me);
             }
             None => {
@@ -204,7 +204,7 @@ impl Net {
     /// Eigene Eingabe für den nächsten Schritt
     pub fn press_step(&mut self, input: &Input, w: &World) {
         let (rate, delay) = (self.rules.desc.tick as f32, self.rules.desc.delay);
-        let mut i = *input;
+        let mut i = input.clone();
         if w.desk.seized {
             (i.mv, i.look, i.down) = Default::default();
         }

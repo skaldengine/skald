@@ -1,0 +1,8 @@
+# Workers and raiders. The engine works out walking and running from the velocity, no animation is needed for that.
+model = "wanderer"
+anims = "wanderer"          # anims/wanderer.toml
+idle = "stand"
+radius = 0.30
+height = 1.8
+weight = 70
+print = [0, 0, 0]           # no footprints

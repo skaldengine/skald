@@ -1,0 +1,10 @@
+# Whole matches: is one side of the map better than the other?
+scene = "pvp"
+each = "match"
+match = "depot"
+rounds = 24
+level = "normal"
+[rules]
+score = 40
+[wish]
+win = [0.35, 0.65]

@@ -16,7 +16,7 @@ struct Pixel {
     float rough, metal, sss;
     float special; // Sonderform, siehe shade() in material.slang
     float3 diff, spec; // indirektes Licht und Spiegelung
-    float sun; // 1 = in der Sonne
+    float3 sun; // 1 = in der Sonne, hinter Glas farbig
 };
 Pixel pixel_at(int2 px, float3 p, float3 d) {
     Pixel s;
@@ -34,6 +34,10 @@ Pixel pixel_at(int2 px, float3 p, float3 d) {
     s.diff = T2[pc.diff].Load(int3(px, 0)).rgb;
     s.spec = T2[pc.spec].Load(int3(px, 0)).rgb;
     s.sun = T2[pc.sun].Load(int3(px, 0)).x;
+    if (pc.f->glass_tint != NONE) {
+        float3 t = T2[pc.f->glass_tint].Load(int3(px, 0)).rgb;
+        s.sun *= t * t;
+    }
     return s;
 }
 
@@ -67,7 +71,7 @@ float3 crystals(Frame* f, Pixel s, float3 di, float3 sun) {
 float3 fur(Frame* f, Pixel s, float3 t) {
     float deep = lerp(s.ao, 1, .25), nv = max(dot(s.n, s.v), .02);
     float3 sun = f->sun_color * s.sun * deep;
-    float3 c = sun * hair_scatter(t, s.n, s.v, f->sun_dir, s.albedo, s.sun * s.ao);
+    float3 c = sun * hair_scatter(t, s.n, s.v, f->sun_dir, s.albedo, lum(s.sun) * s.ao);
     c += sun * saturate(dot(s.n, f->sun_dir) * 1.6 + .5) * hair_shine(t, s.v, f->sun_dir, s.albedo, s.rough, .6 * s.ao);
     c += s.albedo * s.diff * lerp(s.ao, 1, .3 * s.albedo.g);
     // Umgebung: am stärksten quer zur Strähne, am Rand scheint der Himmel durch die Spitzen
@@ -87,7 +91,7 @@ float3 flesh(Frame* f, Pixel s, int2 px) {
     q.ao = s.ao;
     q.rough = s.rough;
     q.y = s.metal;
-    q.sun = s.sun;
+    q.sun = lum(s.sun);
     q.diff = s.diff;
     q.spec = s.spec;
     return is_kind(s.special, K_SKIN) ? skin_surface(f, q, px)

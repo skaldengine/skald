@@ -1,6 +1,6 @@
 //! Alles Bewegliche einer Welt über die einzelnen Dinge hinaus: Räume, Gelenke, Seile, Getragenes, Klang beim Aufprall.
 mod blast;
-mod car;
+mod cart;
 mod hold;
 mod impact;
 mod join;
@@ -9,7 +9,7 @@ mod sketch;
 mod volume;
 
 pub use blast::Blast;
-pub use car::Vehicle;
+pub use cart::Cart;
 pub use impact::Impacts;
 pub use join::end_in;
 pub use volume::Volume;
@@ -23,7 +23,7 @@ use std::sync::Arc;
 #[derive(Clone, Default)]
 pub struct Yard {
     pub volumes: Vec<Volume>,
-    pub vehicles: Vec<Vehicle>,
+    pub carts: Vec<Cart>,
     pub(super) holds: Vec<Hold>,
     pub(super) impacts: Arc<Impacts>,
     /// Wann jede Regel aus `impacts` zuletzt geklungen hat
@@ -101,7 +101,7 @@ impl World {
         let of = zone.map_or(&self.scene, |k| &self.zones[k].scene);
         let file = format!("scenes/{}.toml", zone.map_or(&self.scene_name, |k| &self.zones[k].desc.scene));
         let (ropes, joints, volumes) = (of.rope.clone(), of.joint.clone(), of.volume.clone());
-        let (cloths, of_cars) = (of.cloth.clone(), of.vehicle.clone());
+        let (cloths, of_carts) = (of.cloth.clone(), of.vehicle.clone());
         let mut new = vec![];
         for d in &ropes {
             new.extend(self.rope(d).with_context(|| format!("{file}, rope '{}'", d.name))?);
@@ -109,7 +109,7 @@ impl World {
         for d in &joints {
             self.join(d).with_context(|| format!("{file}, joint '{}'", d.name))?;
         }
-        for d in of_cars {
+        for d in of_carts {
             let name = d.name.clone();
             self.vehicle(d).with_context(|| format!("{file}, vehicle '{name}'"))?;
         }
@@ -125,7 +125,7 @@ impl World {
     pub fn pull_yard(&mut self) {
         self.draw_holds();
         self.draw_volumes();
-        self.drive_cars();
+        self.drive_carts();
     }
     /// Danach: was klingt und wer wo ist
     pub fn sound_yard(&mut self, t: &[crate::phys::Contact]) {

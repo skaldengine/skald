@@ -1,6 +1,7 @@
 //! Befehle an das laufende Spiel. Eine Tabelle für Kommandozeile, Hilfe und MCP.
 //! Neuer Befehl: eine Datei mit Beschreibung und Funktion, dazu eine Zeile in `COMMANDS`.
 mod ai;
+mod anim;
 mod args;
 mod bot;
 mod change;
@@ -24,6 +25,7 @@ mod rewind;
 mod save;
 mod set;
 mod settings;
+mod sim;
 mod sound;
 mod state;
 mod step;
@@ -32,13 +34,12 @@ mod strip;
 mod variants;
 mod view;
 
-pub use args::{Arg, Kind};
+pub use args::{Arg, Args, Kind};
 pub use help::help;
 pub use set::parse;
 
 use crate::{dev::Dev, session::Session};
 use anyhow::{Context, Result, bail};
-use args::Args;
 use serde_json::{Map, Value, json};
 
 /// Reihenfolge wie in der Hilfe
@@ -54,10 +55,12 @@ pub const COMMANDS: &[Command] = &[
     query::QUERY,
     eval::EVAL,
     ai::AI,
+    anim::ANIM,
     net::NET,
     state::STATE,
     story::STORY,
     save::SAVE,
+    sim::SIM,
     perf::PERF,
     sound::SOUND,
     press::PRESS,

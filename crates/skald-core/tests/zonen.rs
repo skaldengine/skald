@@ -76,7 +76,8 @@ fn zones_come_and_go_with_the_camera() {
     // Auch Füße finden das Dach
     let roof = g.world.borrow().below(310.0, 0.0, 20.0);
     assert!((roof.y - 7.0).abs() < 1e-3 && roof.entity != 0, "{roof:?}");
-    is(&mut g, "tostring(world:find('brunnen')) .. tostring(hoehe(0, -40))", "nilnil");
+    // Dort ist wieder nur der ebene Boden
+    is(&mut g, "tostring(world:find('brunnen')) .. (hoehe(0, -40) < 0.01 and ' eben' or '')", "nil eben");
     is(&mut g, "world:water(300, 30).y", "5.5");
     // Lose Teile fallen dort weiter wie hier
     is(&mut g, "world:find('ball').pos.y < 5", "true");

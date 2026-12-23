@@ -47,6 +47,8 @@ pub struct Site<'a> {
     pub shapes: &'a [Shape],
     /// Höhe des Geländes und y seiner Normale
     pub land: &'a dyn Fn(f32, f32) -> Option<(f32, f32)>,
+    /// Ist an dieser Stelle unter dem Gelände Luft? Für Höhlen
+    pub hollow: &'a dyn Fn(Vec3) -> bool,
     /// Wasserspiegel
     pub water: &'a dyn Fn(f32, f32) -> Option<f32>,
     pub marks: &'a [Mark],

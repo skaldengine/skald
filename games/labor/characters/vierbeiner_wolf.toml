@@ -1,6 +1,8 @@
 # Wolf. Everything about its gait follows from the skeleton: skald docs beasts
 model = "vierbeiner_wolf"
 anims = "vierbeiner_wolf"
+# The bot measures feet to the millimetre, wherever the camera looks
+detail = 10
 idle = "rest"
 radius = 0.24
 height = 0.95

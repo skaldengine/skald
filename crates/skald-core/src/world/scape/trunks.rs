@@ -1,0 +1,113 @@
+//! Stämme, gegen die man läuft: Körper gibt es nur um Figuren und lose Teile. Alles hängt allein davon ab, wo die
+//! sind, nie von der Uhr, damit jeder Lauf gleich verläuft.
+use super::Scape;
+use crate::{scene::ColliderDesc, world::World};
+use glam::{IVec2, Quat, Vec2, Vec3, Vec3Swizzles};
+use std::collections::HashSet;
+
+/// Kante eines Felds
+const EDGE: f32 = 16.0;
+/// So nah an einem Feld muss etwas sein, damit seine Stämme fest werden
+const NEAR: f32 = 10.0;
+/// So viele Felder kommen in einem Bild dazu
+const PORTION: usize = 2;
+/// Nummern der Stämme beginnen hinter denen aller Dinge
+const FIRST: u32 = 0xC000_0000;
+
+/// Gehört dieser Körper zu einer Pflanze?
+pub(crate) fn is_plant(body: u32) -> bool {
+    body >= FIRST
+}
+/// Ein Stamm ist eine Kapsel, ein Fels besteht aus seinen Dreiecken
+pub(super) fn shape_of(k: &skald_land::desc::PlantDesc, mesh: bool, yaw: f32) -> (ColliderDesc, Quat) {
+    let (shape, size) = if mesh { ("mesh", vec![]) } else { ("capsule", vec![k.collide, 1.2]) };
+    let turn = if mesh { Quat::from_rotation_y(yaw.to_radians()) } else { Quat::IDENTITY };
+    let material = if mesh { "stone" } else { "wood" }.into();
+    (ColliderDesc { shape: shape.into(), size, material, ..Default::default() }, turn)
+}
+/// Stämme eines Felds: Pflanze und Körper
+#[derive(Default)]
+pub struct Cell {
+    list: Vec<(u64, u32)>,
+    /// Bild, in dem zuletzt jemand in der Nähe war
+    seen: u32,
+}
+impl Cell {
+    pub fn bodies(&self) -> impl Iterator<Item = u32> {
+        self.list.iter().map(|t| t.1)
+    }
+    pub fn take(&mut self, plant: u64) -> Option<u32> {
+        let k = self.list.iter().position(|t| t.0 == plant)?;
+        Some(self.list.swap_remove(k).1)
+    }
+}
+impl Scape {
+    /// Pflanze, zu der dieser Körper gehört
+    pub fn plant_of(&self, body: u32) -> Option<u64> {
+        if !is_plant(body) {
+            return None;
+        }
+        self.trunks.values().flat_map(|c| &c.list).find(|t| t.1 == body).map(|t| t.0)
+    }
+}
+fn cells(p: Vec2) -> impl Iterator<Item = (i32, i32)> {
+    let (a, b): (IVec2, IVec2) = (((p - NEAR) / EDGE).floor().as_ivec2(), ((p + NEAR) / EDGE).floor().as_ivec2());
+    (a.y..=b.y).flat_map(move |z| (a.x..=b.x).map(move |x| (x, z)))
+}
+
+impl World {
+    /// Einmal je Bild. `all`: gleich alles hinstellen
+    pub(crate) fn tend_trunks(&mut self, all: bool) {
+        let Some(mut s) = self.scape.take() else { return };
+        if s.country.flora.kinds.iter().any(|k| k.desc.hard()) {
+            self.trunks(&mut s, all);
+        }
+        self.scape = Some(s);
+    }
+    fn trunks(&mut self, s: &mut Scape, all: bool) {
+        s.tick += 1;
+        let loose =
+            |e: &&crate::world::Entity| e.char.is_some() || e.body.as_ref().is_some_and(|b| b.on && b.mass > 0.0);
+        let mut new: Vec<(i32, i32)> = vec![];
+        for e in self.entities.iter().filter(loose) {
+            for c in cells(e.pos.xz()) {
+                match s.trunks.get_mut(&c) {
+                    Some(t) => t.seen = s.tick,
+                    None if !new.contains(&c) => new.push(c),
+                    None => {}
+                }
+            }
+        }
+        for c in new.into_iter().take(if all { usize::MAX } else { PORTION }) {
+            let cell = self.sprout(s, c);
+            s.trunks.insert(c, cell);
+        }
+        // Etwas später als nötig, damit niemand am Rand eines Felds ständig Stämme auf- und abbaut
+        let old: Vec<_> = s.trunks.iter().filter(|c| c.1.seen + 120 < s.tick).map(|c| *c.0).collect();
+        for c in old {
+            for (_, id) in s.trunks.remove(&c).unwrap().list {
+                self.phys.remove(id);
+            }
+        }
+    }
+    fn sprout(&mut self, s: &mut Scape, c: (i32, i32)) -> Cell {
+        let lo = Vec2::new(c.0 as f32, c.1 as f32) * EDGE;
+        let country = s.country.clone();
+        let hard = |k: &skald_land::flora::Kind| k.desc.hard();
+        let none = HashSet::new();
+        let felled = if s.felled.is_empty() { &none } else { &s.felled };
+        let mut cell = Cell { list: vec![], seen: s.tick };
+        for p in country.flora.some(&country.land, lo, lo + EDGE, &hard, felled) {
+            let k = &country.flora.kinds[p.kind as usize].desc;
+            let model = &k.models[p.model as usize];
+            let mesh = k.mesh && self.phys.has_mesh(model);
+            let (d, turn) = shape_of(k, mesh, p.yaw);
+            let id = FIRST + s.next;
+            s.next = (s.next + 1) % 0x3FFF_FFFF;
+            if self.phys.fixed(id, &d, model, p.pos, turn, Vec3::splat(p.scale)).is_ok() {
+                cell.list.push((p.id, id));
+            }
+        }
+        cell
+    }
+}

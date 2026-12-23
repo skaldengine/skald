@@ -1,6 +1,7 @@
 // Boden: Neuschnee, Harsch, Eis, festgetretener Schnee, Erde und Asche, Moosteppich, Fels an Steilhängen.
 #pragma once
 #include "ground_maps.slang"
+#include "ground_plan.slang"
 #include "material_hex.slang"
 #include "material_moss.slang"
 #include "material_snow.slang"
@@ -115,6 +116,7 @@ void ground(inout Work w, VOut v) {
     ground_weather(w, p, schnee);
     float pack = schnee ? max(tr.y, v.color.b) : 0;
     if (pack > .01) ground_packed(w, p, px, py, pack);
+    ground_plan(w, v);
     if (v.color.g > .01) ground_second(w, v, p, px, py, vt, schnee);
     // Von oben projiziert zieht sich die Höhe am Hang zu Streifen: dort zählt sie nicht mehr
     w.s.height = lerp(w.s.height, .5, smoothstep(.93, .74, w.n.y));
@@ -126,4 +128,5 @@ void ground(inout Work w, VOut v) {
     float steep = w.m.c.tile > 0 ? smoothstep(.86, .60, w.n.y + (fbm3(v.place * .55, 3) - .5) * .22) : 0;
     if (steep > .01) ground_rock(w, v, schnee, steep);
     w.s.ao *= v.color.r;
+    ground_colors(w, v);
 }

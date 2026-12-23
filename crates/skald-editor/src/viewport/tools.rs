@@ -32,6 +32,9 @@ impl Tools {
         let mods = ctx.input(|i| i.modifiers);
         self.signs.refresh(cx);
         let dropping = self.drop.ui(ui, cx, &p, r);
+        if cx.ed.look.flat && cx.ed.look.show.grid {
+            super::flat::grid(&g, &p);
+        }
         if cx.ed.look.show.outline {
             shapes::draw(&g, cx, &p);
         }

@@ -2,8 +2,9 @@
 use super::{
     super::{clip::Clip, math::smooth},
     BoneClip, PoseSource, RigMap,
+    body::Body,
     feet::Plant,
-    hands::Reach,
+    hands::{Muzzle, Reach, Stock},
     inertia::{Inertia, Off},
     source::Drive,
 };
@@ -51,7 +52,12 @@ pub struct Motion {
     pub(super) now: BonePose,
     pub(super) spare: BonePose,
     pub(super) keyed: bool,
+    pub(super) body: Body,
     pub(super) two: Off,
+    /// Ballen stehender Füße im letzten Bild, und wie schnell sie gerade rutschen, m/s
+    pub(super) stood: [Option<Vec3>; 2],
+    pub slide: f32,
+    pub(super) stock: Stock,
     cut: Option<f32>,
     /// Platz der Figur im letzten Bild und wie weit die gezeigte daneben steht
     sim: Spot,
@@ -80,11 +86,19 @@ impl Motion {
             now: BonePose::default(),
             spare: BonePose::default(),
             keyed: false,
+            body: Body::new(),
             two: Off::default(),
+            stood: [None; 2],
+            slide: 0.0,
+            stock: Stock::default(),
             cut: None,
             sim: Spot::default(),
             drift: Spot::default(),
         }
+    }
+    /// Wie der Körper sich dazu neigt, `[body]` in `moves/`
+    pub fn shape(&mut self, d: super::BodyDesc) {
+        self.body.desc = d;
     }
     /// Ab jetzt zeigt die Figur etwas anderes. Der Unterschied klingt in `fade` Sekunden aus.
     pub fn cut(&mut self, fade: f32) {
@@ -103,8 +117,9 @@ impl Motion {
         let old = self.overlays.iter().position(|o| o.name == name).map(|k| self.overlays.remove(k).w);
         self.overlays.push(Overlay {
             name: name.into(),
+            // Eine einzelne Haltung hat kein Ende
+            looped: clip.looped || bones.len() < 0.05,
             clip: bones,
-            looped: clip.looped,
             t: 0.0,
             speed,
             w: old.unwrap_or(0.0),
@@ -126,6 +141,20 @@ impl Motion {
             (None, Some(h)) => (h.goal, h.fade) = (0.0, fade),
             _ => {}
         }
+    }
+    /// Das Ziel einer geführten Hand ist weitergezogen. `false`: Sie wurde losgelassen
+    pub fn lead(&mut self, k: usize, pos: Vec3, rot: Option<glam::Quat>) -> bool {
+        let Some(h) = self.hold[k].as_mut().filter(|h| h.goal > 0.0) else { return false };
+        (h.to.pos, h.to.rot) = (pos, rot);
+        true
+    }
+    /// Führt ein Skript gerade eine Hand?
+    pub fn led_hands(&self) -> bool {
+        self.stock.active() || self.hold.iter().any(Option::is_some)
+    }
+    /// Linke Hand an einen Ort der rechten Waffe legen und diese ausrichten, `None` nimmt es wieder weg
+    pub fn grip(&mut self, at: Option<Vec3>, aim: Option<Muzzle>) {
+        self.stock.set(at, aim);
     }
     pub(super) fn holding(&mut self, k: usize, dt: f32) -> Option<Reach> {
         let h = self.hold[k].as_mut()?;
@@ -156,11 +185,13 @@ impl Motion {
     }
     pub fn shift(&mut self, by: Vec3) {
         self.sim.pos += by;
+        self.stood = [None; 2];
         self.plants.iter_mut().for_each(|p| p.shift(by));
         self.hold.iter_mut().flatten().for_each(|h| h.to.pos += by);
     }
     pub fn ride(&mut self, carry: &dyn Fn(Vec3) -> Vec3, turn: f32) {
         self.plants.iter_mut().for_each(|p| p.ride(carry));
+        self.stood = [None; 2];
         self.sim = Spot { pos: carry(self.sim.pos), yaw: self.sim.yaw + turn.to_radians() };
     }
     /// Grundbewegung ein Bild weiter. `to`: Platz der Figur jetzt, `busy`: eine Aktion führt die Beine.
@@ -180,7 +211,10 @@ impl Motion {
         (d.vel, d.want) = (see * d.vel / u, see * d.want / u);
         d.face = wrap_rad(d.face - self.drift.yaw);
         d.drift = Spot { pos: see * self.drift.pos / u, yaw: self.drift.yaw };
-        let way = base.step(&d);
+        (d.slope, d.brisk) = (self.body.slope, self.body.brisk());
+        let mut way = base.step(&d);
+        self.body.step(&d, way, jump);
+        way.pos *= self.body.stride;
         if let Some(c) = base.cut() {
             self.cut = Some(self.cut.map_or(c, |f| f.min(c)));
         }

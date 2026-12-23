@@ -2,7 +2,7 @@
 use super::{AHEAD, BODY, WIDTH};
 use crate::anim::motion::{BoneClip, ball};
 use glam::Vec3;
-use skald_asset::motion::{BonePose, Spot};
+use skald_asset::motion::{BonePose, Skeleton, Spot};
 
 pub type Row = [f32; WIDTH];
 
@@ -12,6 +12,20 @@ pub fn write_path(r: &mut Row, at: [Spot; 3]) {
         (r[BODY + k * 2], r[BODY + k * 2 + 1]) = (s.pos.x, s.pos.z);
         (r[BODY + 6 + k * 2], r[BODY + 7 + k * 2]) = (-s.yaw.sin(), -s.yaw.cos());
     }
+}
+/// Füße jetzt, dazu Füße und Hüfte am Anfang und Ende von `dt` Sekunden, in denen die Figur `way` ging
+fn write_body(now: [Vec3; 3], x: [Vec3; 3], y: [Vec3; 3], way: Spot, dt: f32) -> Row {
+    let speed = |k: usize| (way.pos + way.turn() * y[k] - x[k]) / dt;
+    let mut r = [0.0; WIDTH];
+    for (k, v) in [now[0], now[1], speed(0), speed(1), speed(2)].into_iter().enumerate() {
+        r[k * 3..k * 3 + 3].copy_from_slice(&v.to_array());
+    }
+    r
+}
+/// Der Teil, der nur die Haltung beschreibt, aus zwei Haltungen hintereinander
+pub fn body(s: &Skeleton, a: &BonePose, b: &BonePose, way: Spot, dt: f32) -> Row {
+    let at = |p: &BonePose| [ball(s, p, 0), ball(s, p, 1), p.root];
+    write_body(at(b), at(a), at(b), way, dt)
 }
 /// Alle Augenblicke einer Aufnahme
 pub fn rows(c: &BoneClip) -> Vec<Row> {
@@ -31,12 +45,7 @@ pub fn rows(c: &BoneClip) -> Vec<Row> {
             let (a, b) = if back { (t - dt, t) } else { (t, t + dt) };
             let (now, x, y) = (at(t), at(a), at(b));
             let way = c.travel(a, b);
-            let speed = |k: usize| (way.pos + way.turn() * y[k] - x[k]) / dt;
-            let mut r = [0.0; WIDTH];
-            let mut put = |k: usize, v: Vec3| r[k..k + 3].copy_from_slice(&v.to_array());
-            for (k, v) in [now[0], now[1], speed(0), speed(1), speed(2)].into_iter().enumerate() {
-                put(k * 3, v);
-            }
+            let mut r = write_body(now, x, y, way, dt);
             write_path(&mut r, AHEAD.map(|h| ahead(c, t, h, last)));
             r
         })

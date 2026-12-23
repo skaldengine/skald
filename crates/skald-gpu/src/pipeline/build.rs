@@ -108,6 +108,14 @@ fn mix(blend: Blend) -> vk::PipelineColorBlendAttachmentState {
         Blend::Off => return all,
         Blend::Premul => vk::BlendFactor::ONE_MINUS_SRC_ALPHA,
         Blend::Add => vk::BlendFactor::ONE,
+        Blend::Multiply => {
+            return all
+                .blend_enable(true)
+                .src_color_blend_factor(vk::BlendFactor::ZERO)
+                .dst_color_blend_factor(vk::BlendFactor::SRC_COLOR)
+                .src_alpha_blend_factor(vk::BlendFactor::ZERO)
+                .dst_alpha_blend_factor(vk::BlendFactor::ONE);
+        }
     };
     all.blend_enable(true)
         .src_color_blend_factor(vk::BlendFactor::ONE)

@@ -12,26 +12,42 @@ macro_rules! gpu {
 }
 
 gpu! { pub struct MeshGpu {
-    verts: u64, clusters: u64, cverts: u64, ctris: u64, rt_idx: u64, rt_mat: u64, materials: u64, chunks: u64,
-    sphere: [f32; 4], cluster_count: u32, chunk_count: u32, rt_error: f32, pad: u32,
+    clusters: u64, data: u64, nodes: u64, materials: u64, verts: u64, cverts: u64, ctris: u64, rt_idx: u64, rt_mat: u64,
+    sphere: [f32; 4], grid_min: [i32; 3], grid: f32,
+    page_first: u32, page_count: u32, node_count: u32, rt_error: f32,
 } }
-gpu! { pub struct ChunkGpu { sphere: [f32; 4], min_error: f32, max_parent: f32, first: u32, count: u32 } }
+gpu! {
+/// Speicher der Seiten, siehe `res/stream`
+pub struct PagesGpu { table: u64, feed: u64, asked: u64, chunks: [u64; 64] } }
+gpu! {
+/// Kopf eines Strahlenteils auf der Karte
+pub struct RayPartGpu { uv: [f32; 4], verts: u32, tris: u32, error: f32, pad: u32 } }
 gpu! { pub struct InstanceGpu {
     m: [[f32; 4]; 3], p: [[f32; 4]; 3], skinned: u64, mesh: u32, flags: u32,
     scale: f32, snow: f32, glow: f32, variation: f32, tint: [f32; 4],
     lod_bias: f32, dissolve: f32, materials: u64, origin: [f32; 4], rt_first: u32, lod_error: f32, wet: [f32; 2],
-    face: u64, channels: u32, dirt: u32,
+    face: u64, decals: u64, rays: u64, channels: u32, scars: u32, dirt: u32, pad: [u32; 3],
 } }
 gpu! { pub struct LayerGpu {
     base: u32, norm: u32, orm: u32, tile: f32, tint: [f32; 4],
-    rough: f32, metal: f32, bump: f32, pom: f32, hex: f32,
+    rough: f32, metal: f32, bump: f32, pom: f32, hex: f32, relief: f32,
 } }
 gpu! { pub struct MaterialGpu {
     a: LayerGpu, b: LayerGpu, c: LayerGpu, emissive: [f32; 3], flags: u32, mean: [f32; 3], mean_rough: f32,
     mean_metal: f32, sss: f32, folds: f32, sparkle: f32, blend_sharp: f32,
     snow_scale: f32, glow_mask: f32, wear: f32, moss: f32, contact: f32, vary: f32, stack: u32, stack_n: u32,
-    pane: f32,
-    paint: PaintGpu,
+    relief: f32, pane: f32, glass: GlassGpu, paint: PaintGpu,
+} }
+gpu! {
+/// `kind`: 0 undurchsichtig, 1 Körper, 2 Scheibe, 4 Schleier. Werte je Meter, siehe `res/glass.rs`
+pub struct GlassGpu {
+    absorb: [f32; 3], kind: u32, haze_color: [f32; 3], haze: f32,
+    ior: f32, rough: f32, dispersion: f32, thick: f32,
+    dirt: f32, scratches: f32, flaws: f32, flaw_size: f32,
+    wavy: f32, scale: f32, opacity: f32, rim: f32,
+    rim_power: f32, soft: f32, edge: f32, distort: f32,
+    flow: [f32; 3], ragged: f32,
+    add: u32, pattern: u32, bounces: u32, textured: u32,
 } }
 gpu! { pub struct PaintGpu {
     flip: [f32; 3], metal: f32, rough: f32, coat_rough: f32, flakes: f32, flake_size: f32, peel: f32,
@@ -43,9 +59,6 @@ pub struct StackGpu {
     a: LayerGpu, sharp: f32, amount: f32, coat: f32, flags: u32, terms: u32, term: [TermGpu; 4],
 } }
 const _: () = assert!(size_of::<StackGpu>() <= size_of::<MaterialGpu>());
-gpu! {
-/// `kind`: 0 Staub/Atem, 1 Glut, 2 Schneebrocken, 3 Funke, 4 Flamme, 5 Gischt
-pub struct Particle { pos: [f32; 3], size: f32, color: [f32; 4], vel: [f32; 3], kind: f32 } }
 gpu! {
 /// Ecke eines leuchtenden Bandes. `kind`: 0 Klingenspur, 1 Blitz, 2 Ring, 3 Warnkreis, 4 stehende Kante des Rings
 pub struct RibbonVert { pos: [f32; 3], kind: f32, color: [f32; 4], uv: [f32; 2], seed: f32, pad: f32 } }
@@ -99,11 +112,19 @@ gpu! { pub struct FrameGpu {
     treads: u64, treads_n: u32, squeeze: f32,
     origin: [f32; 3], damp_map: u32,
     damp_area: [f32; 4],
-    lamps: u64, pad_l: [u32; 2],
+    glass_n: u32, glass_tint: u32, glass_depth: u32, decals_n: u32, decals: u64,
+    glass_mask: u32, pad_g: u32, clear_world: u64, decal_world: u64,
+    lamps: u64, plan: u64,
     rays: [u32; 4],
     reach: [f32; 4],
     hit_shadows: u32, bounces: u32, water: u32, reference: u32,
-    air: u64, indirect: u64, contact: u64,
+    air: u64, indirect: u64, contact: u64, pages: u64,
+    rubber: u32, rubber_band: f32, rubber_half: f32, pad_r: u32,
+} }
+gpu! { pub struct DecalGpu {
+    m: [[f32; 4]; 3], uv: [f32; 4], tint: [f32; 3], material: u32,
+    alpha: f32, color: f32, normal: f32, rough: f32, metal: f32, wet: f32, glow: f32, angle: f32,
+    edge: f32, ragged: f32, born: f32, ends: f32, fade_in: f32, fade: f32, seed: f32, pad: u32,
 } }
 gpu! {
 /// Drückt Pflanzen beiseite oder zaust sie, `vel` in m/s

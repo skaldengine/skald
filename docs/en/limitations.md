@@ -5,7 +5,7 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 ## Hardware
 
 - Tested on one machine: Intel Arc A750, Windows 11. NVIDIA and AMD cards are untested. If you have one, a [report](graphics-cards.md#a-report-from-somebody-elses-computer) helps.
-- Required: Vulkan 1.3 with mesh shaders, ray queries and acceleration structures. There is no fallback for older cards.
+- Required for 3D: Vulkan 1.3 with mesh shaders, ray queries and acceleration structures. There is no fallback for older cards. [2D games](2d.md) need only Vulkan 1.3. That they start on such a card was only tried on a new one with these features switched off.
 - Linux compiles in the automatic build, but nobody has run it there with a graphics card.
 - The engine's own [upscaler](upscaling.md), FSR 3.1 and frame generation work. DLSS and XeSS are connected, but have never run with the real libraries.
 
@@ -16,12 +16,17 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 ## World
 
-- Models have to fit into graphics memory for the current scene and its nearby [zones](scene-format.md#zone-parts-of-a-large-world). Only textures are streamed by size.
-- Worlds reach about 4 km from the origin.
+- Models of characters have to fit into graphics memory as a whole. Everything else is streamed in pages, textures by size.
+- Worlds reach about 4 km from the origin, [landscapes](land.md) 8 km.
+- In a landscape, real water lies within 500 m of the camera. Further away the ground is painted like water.
+- Characters that find their way by themselves do not enter the caves of a landscape, and walk around the trunks of its trees only when they bump into them.
 - A zone forgets what happened in it when it leaves, unless the script writes it into `store`.
 - Characters [walk on fixed colliders](scene-format.md#what-characters-walk-on), but not on loose bodies or on each other. There are no ladders, ledges to grab or ropes.
-- At most 32,768 instances at once. The farthest ones are left out, `skald perf` warns about it.
-- No glass and no blending. Leaves can be cut out of a texture with [`cutout`](scene-format.md#materials), water is a thing of its own.
+- A [simulation](simulation.md) draws what is in view up to the limit above. People in it walk on streets and in straight lines beside them, they do not use the navigation mesh, and entities do not collide with them.
+- At most 32,768 entities with a model at once. The farthest ones are left out, `skald perf` warns about it. Copies from [`[[scatter]]`](scene-format.md#scatter-many-copies) without `collide` do not count.
+- [`relief`](scene-format.md#materials) is not visible to rays: it casts no shadow of its own and does not appear in reflections. Characters stand on the mesh below it.
+- [Glass and veils](transparency.md) are traced by rays: no more than 4,096 things with them at once, and only 16 surfaces along one look. Glass in reflections of rough surfaces only colours what is behind it, without bending it. Ghosts and glass do not throw patterns of light from more than 16 bodies near the camera, and copies from [`[[scatter]]`](scene-format.md#scatter-many-copies) without `collide` throw none.
+- [Decals](transparency.md#decal) do not lie on water, plants of `[[scatter]]` keep theirs only as long as they do not sway.
 - Water with [`sim`](scene-format.md#water-that-rises-and-runs) is one surface per place: a breaking wave gets steep and foams, but does not roll over and enclose air. Loose bodies are carried by it but do not dam it up, fixed colliders do. At most 1024 cells per edge.
 - Only the computed water next to the camera gets foam that stays, wet shores and spray, within 48 m.
 - The current of rivers with a `path` is computed for rivers within about 20 m of the view, further away it follows the path.
@@ -30,9 +35,17 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 - Lamps reach about 1 km from the camera. Beyond the distance `env.fog_far` they do not light the fog.
 - [Projector pictures and profiles](lights.md#pictures-and-profiles) are loaded once at the start.
 
+## 2D
+
+- A [2D scene](2d.md) is flat all the way: no models, no characters with bones, no cutscenes with 3D cameras.
+- Pictures are drawn as rectangles. There is no bone animation for 2D figures and no deformable mesh.
+- Shadows come from the outlines of bodies and tiles, not from the pictures.
+- The camera does not turn.
+
 ## Game code
 
 - One [font](scripting.md#ui) per game.
+- In a [split screen](building-blocks.md#skaldplayers) weather and mood follow the first picture, sounds are muffled by walls as the first player hears them, and there is no frame generation. Every picture costs about what a whole one of its size costs.
 - [Playing together](networking.md) has only been tried on one computer, over simulated bad lines and between programs on it. Nobody has played it over the internet yet.
 - A game with a server computes only walking figures ahead. Vehicles, climbing and loose bodies answer after one round trip.
 - If the player who hosts leaves, the game ends for the others. Nobody takes over.
@@ -51,4 +64,4 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 - Characters need a human skeleton, or legs that reach the ground for an [animal](beasts.md). Everything else is a rigid model or a bone chain.
 - Animals walk, but do not climb or swim, and birds do not fly.
 - Rays do not see single hairs: fur casts the shadow of the skin below, and mirrors show the skin.
-- The generator scripts of the demos are part of the repository. Their results and some source files are too large for it. See [Getting started](getting-started.md#assets-of-the-demo-games).
+- The generator scripts of the demos are part of the repository. Their results and some source files are too large for it. See [The demo games](demos.md#assets).

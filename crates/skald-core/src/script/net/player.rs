@@ -130,6 +130,8 @@ impl UserData for InputOf {
         f.add_field_method_get("look_y", |lua, i| i.0.read(lua, |p| p.look()[1]));
         f.add_field_method_get("yaw", |lua, i| i.0.read(lua, Player::yaw));
         f.add_field_method_get("dir", |lua, i| i.0.read(lua, Player::dir).map(V3));
+        // Nummer der Eingabe bei einem Mitspieler, bei einer Wiederholung dieselbe wie beim ersten Mal
+        f.add_field_method_get("n", |lua, i| i.0.read(lua, |p| p.now.n));
         f.add_field_method_get("wheel", |lua, i| i.0.read(lua, |p| p.now.wheel as f32 / 8.0));
         f.add_field_method_get("pad", |lua, i| i.0.read(lua, |p| p.now.pad));
     }

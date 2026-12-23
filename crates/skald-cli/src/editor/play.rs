@@ -35,10 +35,9 @@ impl Desk {
         if !self.tell(r) {
             return;
         }
-        let c = self.game.as_ref().unwrap().e.game.world.borrow().cam;
         let ed = &mut self.shell.ed;
         ed.enter_world(&self.game.as_ref().unwrap().e.game.world.borrow());
-        ed.look.enter(scene, Cam::looking(c.pos, c.target, c.fov.max(40.0)));
+        ed.look.enter(scene, &self.game.as_ref().unwrap().e.game.world.borrow());
         let _ = skald_editor::files::write(&ed.dir().join("scene.txt"), scene.as_bytes());
     }
     pub(super) fn rebuild(&mut self) {

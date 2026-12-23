@@ -8,7 +8,7 @@ mod swash;
 mod tiles;
 mod waves;
 
-use super::{Ctx, fog::Fog};
+use super::{Ctx, fog::Fog, glass::Glass};
 use crate::{View, WaterSet, gpu_types::FrameGpu};
 use anyhow::Result;
 use bed::Bed;
@@ -116,6 +116,11 @@ impl Water {
         self.wet().is_some()
     }
 
+    /// Karte der Strömung, liegt wie die des Wasserstands. `u32::MAX`: kein Wasser
+    pub fn flow(&self) -> u32 {
+        self.wet().map_or(u32::MAX, |w| w.flow.tex)
+    }
+
     /// Das Fenster für bewegtes Wasser vor die Kamera schieben. Vor den Rahmendaten, die schon davon wissen
     pub fn follow(&mut self, cmd: &Cmd, v: &View, cur: usize) {
         let Some(s) = &mut self.moving else { return };
@@ -153,7 +158,7 @@ impl Water {
         }
     }
 
-    pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, fog: &Fog) {
+    pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, fog: &Fog, glass: &Glass) {
         let (Some(lake), Some(wt)) = (&mut self.lake, &x.t.water) else { return };
         let moving = self.moving.as_ref().filter(|s| s.tide != 0);
         let base = WaterPush { f: x.f, w: lake.list.addr, h0: lake.h0.addr, ..Zeroable::zeroed() };
@@ -163,7 +168,7 @@ impl Water {
             self.river.record(cmd, x, lake, &win, moving);
             self.rings.record(cmd, x, lake, &win, &base);
         });
-        cmd.scope("water", |cmd| self.surface.record(cmd, x, lake, wt, fog, moving, &base));
+        cmd.scope("water", |cmd| self.surface.record(cmd, x, lake, wt, fog, glass, moving, &base));
     }
 
     /// Tropfen und Schwaden, wo Wasser aufschlägt. Läuft mitten im Zeichnen der Partikel.

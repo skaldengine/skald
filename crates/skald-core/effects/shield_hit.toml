@@ -1,0 +1,30 @@
+# Something strikes a force field. y points away from it. Tint it with `color`
+range = 150
+[[emitter]]
+name = "flash"
+look = "flash"
+burst = 1
+life = [0.05, 0.09]
+size = [0.18, 0.28]
+color = [4, 12, 26, 1]
+stretch = 0
+fade = [0, 0.9]
+[[emitter]]
+name = "sparks"
+look = "spark"
+burst = 36
+shape = "ring"
+area = [0.06, 0.01, 0.06]
+vel = [0, 0.8, 0]
+spread = 0.5
+outward = 5
+life = [0.12, 0.4]
+size = [0.002, 0.0045]
+color = [4, 12, 26, 1]
+drag = 4
+[light]
+color = [0.3, 0.6, 1]
+power = 12
+range = 6
+flicker = 0
+life = 0.18

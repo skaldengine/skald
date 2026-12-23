@@ -24,6 +24,13 @@ impl Excerpt {
             .with_context(|| format!("There is no recipe '{name}'"))?;
         let mut files = vec![(format!("{name}.toml"), scene.clone())];
         more(&home.join("scenes"), name, &mut files);
+        // Ein Land derselben Szene steht in eigenen Dateien
+        if let Ok(t) = std::fs::read_to_string(home.join(format!("lands/{name}.toml"))) {
+            files.push((format!("../lands/{name}.toml"), t));
+            let first = files.len();
+            more(&home.join("lands"), name, &mut files);
+            files[first..].iter_mut().for_each(|f| f.0.insert_str(0, "../lands/"));
+        }
         let known = keys(&read(format!("scenes/{base}.toml")));
         let known_mats = keys(&read("materials.toml".into()));
         let script = read(format!("scripts/{name}.luau"));
@@ -51,7 +58,8 @@ impl Excerpt {
         let n = &self.name;
         let mut t = format!("# {n}\n{}\n", self.about);
         for (file, text) in self.scenes.iter().filter(|s| !s.1.is_empty()) {
-            t += &format!("## {from}/scenes/{file}, what is special in it\n{}\n", text.trim_end());
+            let file = file.strip_prefix("../").map_or(format!("scenes/{file}"), String::from);
+            t += &format!("## {from}/{file}, what is special in it\n{}\n", text.trim_end());
         }
         if !self.materials.is_empty() {
             t += &format!("## {from}/materials/{n}.toml\n{}\n", self.materials.trim_end());

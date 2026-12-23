@@ -1,0 +1,113 @@
+//! Autos und Rennstrecken in der Welt. Gerechnet wird in `skald-drive`, hier bekommen sie Boden, Wände, Räder zum
+//! Ansehen, Klang und Spuren. Eine Szene ohne Autos und ohne Strecke hat keine Garage und zahlt nichts.
+mod cabin;
+mod crash;
+mod floor;
+mod keep;
+mod load;
+mod marks;
+mod noise;
+mod parts;
+mod scars;
+mod spawn;
+mod tick;
+
+pub use keep::Kept;
+pub use load::Track;
+pub use parts::Part;
+pub use scars::Scars;
+pub use skald_scene::cars::{Assist, Make, model_of};
+pub use tick::put_back;
+
+use crate::world::World;
+use glam::Vec3;
+use skald_drive::{
+    Car, Surfaces,
+    pilot::Pilot,
+    track::{Lap, Line, Pace, Place, Road},
+};
+use std::{collections::BTreeMap, sync::Arc};
+
+/// Eine Strecke mit den Ideallinien für verschieden breite Autos
+pub struct Garage {
+    pub surfaces: Arc<Surfaces>,
+    pub track: Option<Arc<Track>>,
+    /// Ding, das die Straße zeigt
+    pub road: u32,
+    /// Geordnet, damit jeder Lauf gleich rechnet
+    pub cars: BTreeMap<u32, Vehicle>,
+    pub help: f32,
+    pub marks: marks::Marks,
+    /// Beläge fester Dinge, sobald ein Rad sie berührt hat
+    known: BTreeMap<u32, u8>,
+    seed: u64,
+}
+#[derive(Clone)]
+pub struct Vehicle {
+    pub make: Arc<Make>,
+    pub car: Car,
+    pub lap: Lap,
+    pub place: Option<Place>,
+    pub line: Option<Arc<Line>>,
+    pub driver: Option<Driver>,
+    /// Dinge, die Räder und Bremssättel zeigen, 0 = keins
+    pub wheels: [u32; 4],
+    pub calipers: [u32; 4],
+    pub parts: Vec<Part>,
+    pub cabin: cabin::Cabin,
+    /// 0 bis 1
+    pub damage: f32,
+    pub scars: Scars,
+    /// Festgehalten bis zum Start
+    pub held: bool,
+    pub draft: f32,
+    /// Zeit, in der es nach einem Zurücksetzen durch andere hindurchfährt
+    pub ghost: f32,
+    /// Vor dem Schritt der Engine: Ort, Drehung und Tempo, das sie bekommen hat
+    sent: (Vec3, glam::Quat, Vec3, Vec3),
+    since_crash: f32,
+    /// Letzter Aufprall, für Rütteln und Klang
+    pub bang: f32,
+    noise: noise::Noise,
+}
+#[derive(Clone)]
+pub struct Driver {
+    pub pilot: Pilot,
+    pub pace: Arc<Pace>,
+    /// Womit `pace` gerechnet ist: Können und Nässe
+    basis: (f32, f32),
+}
+
+impl Vehicle {
+    /// Alle Dinge, die am Auto hängen
+    pub fn things(&self) -> impl Iterator<Item = u32> {
+        let fixed = self.wheels.into_iter().chain(self.calipers).chain(self.cabin.things());
+        fixed.chain(self.parts.iter().map(|p| p.thing)).filter(|t| *t > 0)
+    }
+}
+impl Garage {
+    pub fn road(&self) -> Option<&Road> {
+        self.track.as_ref().map(|t| &t.road)
+    }
+}
+impl World {
+    pub fn car(&self, id: u32) -> Option<&Vehicle> {
+        self.garage.as_ref()?.cars.get(&id)
+    }
+    pub fn car_mut(&mut self, id: u32) -> Option<&mut Vehicle> {
+        self.garage.as_mut()?.cars.get_mut(&id)
+    }
+    /// Oberfläche der Straße, wo es eine gibt
+    pub fn on_road(&self, x: f32, z: f32, from: f32) -> Option<f32> {
+        let r = self.garage.as_ref()?.road()?;
+        r.surface(Vec3::new(x, from, z)).map(|s| s.0)
+    }
+    /// Auto oder Ding, das zu einem gehört
+    pub fn car_of(&self, id: u32) -> Option<u32> {
+        let g = self.garage.as_ref()?;
+        if g.cars.contains_key(&id) {
+            return Some(id);
+        }
+        g.cars.iter().find(|(_, v)| v.things().any(|t| t == id)).map(|(k, _)| *k)
+    }
+}

@@ -1,0 +1,69 @@
+use super::*;
+
+struct Dir(PathBuf);
+impl Dir {
+    fn new(name: &str) -> Self {
+        let d = std::env::temp_dir().join(format!("skald-packages-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(d.join("games/g")).unwrap();
+        Self(d)
+    }
+    fn put(&self, rel: &str, text: &str) -> &Self {
+        let p = self.0.join(rel);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, text).unwrap();
+        self
+    }
+    fn load(&self, wanted: &str) -> Result<Packages> {
+        Packages::load(&self.0, &self.0.join("games/g"), &toml::from_str(wanted).unwrap())
+    }
+}
+impl Drop for Dir {
+    fn drop(&mut self) {
+        std::fs::remove_dir_all(&self.0).ok();
+    }
+}
+fn package(d: &Dir, home: &str, name: &str, version: &str, more: &str) {
+    d.put(&format!("{home}/{name}/package.toml"), &format!("name='{name}'\nversion='{version}'\n{more}"));
+}
+
+#[test]
+fn the_game_comes_first_then_its_packages() {
+    let d = Dir::new("order");
+    package(&d, "packages", "lamps", "1.2.0", "[needs]\nskald='0.1'\ntools='2'");
+    package(&d, "packages", "tools", "2.1.0", "");
+    package(&d, "games/g/packages", "tools", "2.4.0", "");
+    d.put("packages/lamps/prefabs/post.toml", "").put("packages/lamps/characters/man.toml", "");
+    d.put("games/g/packages/tools/scripts/x.luau", "").put("games/g/characters/man.toml", "");
+    let p = d.load("lamps='1'").unwrap();
+    assert_eq!(p.list.iter().map(|p| p.info.name.as_str()).collect::<Vec<_>>(), ["lamps", "tools"]);
+    // Die eigene Fassung des Spiels geht der gemeinsamen vor
+    assert_eq!(p.list[1].info.version, Version([2, 4, 0]));
+    assert!(p.path("prefabs/lamps/post.toml").starts_with(d.0.join("packages")));
+    assert!(p.path("scripts/tools/x.luau").ends_with("packages/tools/scripts/x.luau"));
+    assert!(p.path("characters/man.toml").starts_with(d.0.join("games/g/characters")));
+    assert_eq!(p.list("prefabs", "toml"), ["lamps/post"]);
+    assert_eq!(p.list("characters", "toml"), ["man"]);
+    // Was es nirgends gibt, soll im Spiel gesucht werden: So steht es in der Fehlermeldung
+    assert!(p.path("prefabs/other.toml").starts_with(d.0.join("games/g")));
+}
+#[test]
+fn errors_name_who_needs_what() {
+    let d = Dir::new("errors");
+    package(&d, "packages", "lamps", "1.2.0", "[needs]\ntools='3'");
+    package(&d, "packages", "tools", "2.1.0", "");
+    let say = |w: &str| format!("{:#}", d.load(w).unwrap_err());
+    assert!(say("lamps='1.3'").contains("game.toml needs 'lamps' 1.3, but"));
+    assert!(say("lamps='1'").contains("the package 'lamps' needs 'tools' 3"));
+    assert!(say("none='1'").contains("the package 'none' is missing"));
+}
+#[test]
+fn two_packages_may_not_bring_the_same_thing() {
+    let d = Dir::new("clash");
+    package(&d, "packages", "a", "1.0.0", "");
+    package(&d, "packages", "b", "1.0.0", "");
+    d.put("packages/a/models/box.skraw", "").put("packages/b/models/box.skraw", "");
+    let p = d.load("a='1'\nb='1'").unwrap();
+    assert_eq!(p.clashes().len(), 1);
+    d.put("games/g/models/box.skraw", "");
+    assert!(p.clashes().is_empty());
+}

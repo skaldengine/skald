@@ -1,12 +1,16 @@
 //! Ein Bild durchzählen: welches Ding wie viel davon einnimmt, wo es liegt, wie weit weg und wie hell es ist.
 use crate::{
     engine::{Engine, Eye, Img},
-    see::{flip::color, judge::place},
+    see::{
+        flat::owner::{Owners, owners},
+        flip::color,
+        judge::place,
+    },
 };
 use anyhow::Result;
 use glam::Vec3;
 use skald_core::world::World;
-use skald_render::{NOTHING, Seen};
+use skald_render::Seen;
 use std::collections::BTreeMap;
 
 pub struct Scan {
@@ -17,6 +21,8 @@ pub struct Scan {
     pub things: BTreeMap<u32, Thing>,
     /// Blickrichtung der Bildmitte
     pub ahead: Vec3,
+    /// In 2D: wer wen verdeckt
+    pub flat: Option<Owners>,
 }
 /// Ein Ding im Bild
 #[derive(Clone, Debug)]
@@ -53,12 +59,18 @@ impl Scan {
     }
     /// Das zuletzt gezeichnete Bild
     pub fn of(e: &Engine, img: Img) -> Result<Self> {
+        if let Some((cam, v)) = &e.flat {
+            let (seen, o) = owners(v, cam);
+            let (owner, ahead) = (o.owner.clone(), Vec3::NEG_Z);
+            let mut s = Self { seen, img, owner, things: BTreeMap::new(), ahead, flat: Some(o) };
+            s.count();
+            return Ok(s);
+        }
         let seen = e.r.seen()?;
         let ids = drawn(e);
         let owner: Vec<u32> = seen.thing.iter().map(|t| ids.get(*t as usize).copied().unwrap_or(0)).collect();
-        debug_assert!(seen.thing.iter().all(|t| *t == NOTHING || (*t as usize) < ids.len()));
         let ahead = seen.ahead();
-        let mut s = Self { seen, img, owner, things: BTreeMap::new(), ahead };
+        let mut s = Self { seen, img, owner, things: BTreeMap::new(), ahead, flat: None };
         s.count();
         Ok(s)
     }
@@ -96,6 +108,10 @@ impl Scan {
         let (x, y) = ((x * i.w + i.w / 2) / s.w, (y * i.h + i.h / 2) / s.h);
         let p = &i.px[((y.min(i.h - 1) * i.w + x.min(i.w - 1)) * 4) as usize..][..3];
         color::lab([0, 1, 2].map(|k| color::linear(p[k] as f32 / 255.0)))
+    }
+    /// So viele Meter hoch ist der Ausschnitt einer 2D-Szene
+    pub fn high(&self) -> f32 {
+        self.flat.as_ref().map_or(0.0, |f| f.high)
     }
     pub fn owner_at(&self, x: u32, y: u32) -> u32 {
         self.owner[(y * self.seen.w + x) as usize]

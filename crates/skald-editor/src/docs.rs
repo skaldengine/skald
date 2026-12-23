@@ -68,7 +68,7 @@ impl Docs {
         if let Some(i) = self.map.item.get(&id) {
             return Some(*i);
         }
-        let nr = w.grown.iter().position(|(a, b)| (*a..*b).contains(&id))?;
+        let nr = w.grown.iter().position(|(a, b, _)| (*a..*b).contains(&id))?;
         let files = self.p.scene_files(&self.scene);
         let all = files.iter().flat_map(|f| self.p.list(f)).filter(|i| i.kind == Kind::Thing(ThingKind::Scatter));
         all.map(|i| i.id.into()).nth(nr)

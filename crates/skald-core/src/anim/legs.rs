@@ -57,6 +57,7 @@ struct Goal {
     lands: bool,
 }
 /// Fertig hingestellter Fuß
+#[derive(Clone, Copy)]
 pub(super) struct Foot {
     pub ankle: Vec3,
     /// Höhe des Bodens unter ihm

@@ -1,0 +1,155 @@
+# Keys only the arena needs (scene pvp). The other scenes get along with the built-in actions
+[[group]]
+name = "arena"
+label = { en = "Arena" }
+[[action]]
+name = "fire"
+label = { en = "Fire" }
+group = "arena"
+keys = ["MouseLeft"]
+pad = ["RightTrigger2"]
+[[action]]
+name = "aim"
+label = { en = "Aim" }
+group = "arena"
+keys = ["MouseRight"]
+pad = ["LeftTrigger2"]
+[[action]]
+name = "reload"
+label = { en = "Reload" }
+group = "arena"
+keys = ["KeyR"]
+pad = ["West"]
+[[action]]
+name = "crouch"
+label = { en = "Crouch" }
+group = "arena"
+keys = ["ControlLeft", "KeyC"]
+pad = ["East"]
+[[action]]
+name = "leap"
+label = { en = "Jump" }
+group = "arena"
+keys = ["Space"]
+pad = ["South"]
+[[action]]
+name = "weapon_1"
+label = { en = "Main weapon" }
+group = "arena"
+keys = ["Digit1"]
+[[action]]
+name = "weapon_2"
+label = { en = "Sidearm" }
+group = "arena"
+keys = ["Digit2"]
+[[action]]
+name = "weapon_3"
+label = { en = "Blade" }
+group = "arena"
+keys = ["Digit3"]
+[[action]]
+name = "weapon_next"
+label = { en = "Next weapon" }
+group = "arena"
+keys = ["WheelDown"]
+pad = ["North"]
+[[action]]
+name = "weapon_prev"
+label = { en = "Previous weapon" }
+group = "arena"
+keys = ["WheelUp"]
+[[action]]
+name = "ability_1"
+label = { en = "First ability" }
+group = "arena"
+keys = ["KeyG"]
+pad = ["LeftTrigger"]
+[[action]]
+name = "ability_2"
+label = { en = "Second ability" }
+group = "arena"
+keys = ["KeyF"]
+pad = ["RightTrigger"]
+[[action]]
+name = "ping"
+label = { en = "Mark a place" }
+group = "arena"
+keys = ["MouseMiddle", "KeyX"]
+pad = ["DPadUp"]
+[[action]]
+name = "scores"
+label = { en = "Table of players" }
+group = "arena"
+keys = ["Tab"]
+pad = ["Select"]
+[[action]]
+name = "view"
+label = { en = "First or third person" }
+group = "arena"
+keys = ["KeyV"]
+pad = ["RightThumb"]
+[[action]]
+name = "shoulder"
+label = { en = "Other shoulder" }
+group = "arena"
+keys = ["KeyQ"]
+pad = ["DPadLeft"]
+[[action]]
+name = "match"
+label = { en = "Next match" }
+group = "arena"
+keys = ["KeyN"]
+[[action]]
+name = "loadout"
+label = { en = "Choose equipment" }
+group = "arena"
+keys = ["KeyB"]
+pad = ["DPadDown"]
+# Actions of the car lab. Every other lab uses the built-in ones
+[[group]]
+name = "driving"
+label = { en = "Driving", de = "Fahren" }
+[[action]]
+name = "throttle"
+label = { en = "Throttle", de = "Gas" }
+group = "driving"
+keys = ["KeyW", "ArrowUp"]
+pad = ["RightTrigger2"]
+analog = true
+[[action]]
+name = "brake"
+label = { en = "Brake, reverse", de = "Bremse, rückwärts" }
+group = "driving"
+keys = ["KeyS", "ArrowDown"]
+pad = ["LeftTrigger2"]
+analog = true
+[[action]]
+name = "handbrake"
+label = { en = "Handbrake", de = "Handbremse" }
+group = "driving"
+keys = ["Space"]
+pad = ["South"]
+[[action]]
+name = "shift_up"
+label = { en = "Gear up", de = "Hochschalten" }
+group = "driving"
+keys = ["KeyE"]
+pad = ["East"]
+[[action]]
+name = "shift_down"
+label = { en = "Gear down", de = "Herunterschalten" }
+group = "driving"
+keys = ["KeyQ"]
+pad = ["West"]
+[[action]]
+name = "camera"
+label = { en = "Camera", de = "Kamera" }
+group = "driving"
+keys = ["KeyC"]
+pad = ["North"]
+[[action]]
+name = "reset"
+label = { en = "Back to the road", de = "Zurück auf die Straße" }
+group = "driving"
+keys = ["Backspace"]
+pad = ["DPadUp"]

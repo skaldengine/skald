@@ -63,7 +63,7 @@ impl Painter {
                 if m.indices.is_empty() {
                     continue;
                 }
-                unsafe { cmd.gpu.dev.cmd_set_scissor(cmd.raw, 0, &[area]) };
+                unsafe { cmd.gpu.dev.cmd_set_scissor(cmd.raw(), 0, &[area]) };
                 let (corners, order) = (cmd.data(&m.vertices), cmd.data(&m.indices));
                 cmd.bind(self.pipelines.get(self.pipe), &Push { corners, order, size: points, tex, pad: 0 });
                 cmd.draw(m.indices.len() as u32, 1);

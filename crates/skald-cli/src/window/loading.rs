@@ -4,14 +4,18 @@ use super::{
     screen::{Progress, Screen},
 };
 use crate::{
-    engine::{Engine, Loaded},
+    engine::{Ahead, Engine, Loaded},
     session::{STAGES, Session},
 };
 use anyhow::Result;
 use skald_core::{assets::Assets, audio::Audio, settings::Desk};
 use skald_gpu::{Gpu, Swapchain};
 use skald_render::LOAD;
-use std::{sync::Arc, thread::JoinHandle, time::Instant};
+use std::{
+    sync::Arc,
+    thread::JoinHandle,
+    time::{Duration, Instant},
+};
 
 pub struct Loading {
     job: Option<JoinHandle<Result<Loaded>>>,
@@ -26,15 +30,21 @@ pub struct Loading {
     pub wait: f32,
 }
 impl Loading {
-    pub fn new(gpu: &Arc<Gpu>, a: &Assets, o: &Opts) -> Result<Self> {
+    pub fn new(gpu: &Arc<Gpu>, a: &Assets, ahead: Ahead, o: &Opts) -> Result<Self> {
         let screen = Screen::new(a)?;
-        let job = Some(start(gpu, o, &a.desk));
+        let job = Some(start(gpu, o, || Ok(ahead)));
         Ok(Self { desk: a.desk.clone(), job, ready: None, error: None, screen, shown: 0.0, fade: 0.0, wait: 0.0 })
     }
     /// Noch einmal von vorn, der Fehler ist vermutlich behoben
     pub fn retry(&mut self, gpu: &Arc<Gpu>, o: &Opts) {
         (self.error, self.shown) = (None, 0.0);
-        self.job = Some(start(gpu, o, &self.desk));
+        let (root, game, scene, desk) = (o.root.clone(), o.game.clone(), o.scene.clone(), self.desk.clone());
+        self.job = Some(start(gpu, o, move || {
+            let mut a = Assets::open(&root, &game)?;
+            // Einstellungen, die das Fenster schon gelesen hat
+            a.desk = desk;
+            Ahead::new(&root, &game, scene.as_deref(), Some(a))
+        }));
     }
     /// Ein Bild. Rückgabe: Fenster muss neu angelegt werden. Fehler beim Laden bleiben im Dev-Modus auf dem Schirm.
     pub fn frame(&mut self, gpu: &Arc<Gpu>, swap: Option<&Swapchain>, dt: f32, dev: bool) -> Result<bool> {
@@ -56,17 +66,17 @@ impl Loading {
         self.wait = t.elapsed().as_secs_f32().min(0.5);
         Ok(stale)
     }
-    /// Balken und Blende weiterbewegen: jeder Abschnitt hat einen festen Anteil und läuft nie rückwärts
+    /// Balken und Blende weiterbewegen. Rückwärts läuft er nie
     fn advance(&mut self, dt: f32) -> &'static str {
-        const PART: [f32; 6] = [0.0, 0.03, 0.30, 0.62, 0.97, 1.0];
-        let (s, d, t) = LOAD.get();
-        let s = (s as usize).min(4);
+        let (stage, share) = LOAD.get();
         let ready = self.ready.is_some();
-        let goal = if ready { 1.0 } else { PART[s] + (PART[s + 1] - PART[s]) * (d as f32 / t as f32).min(1.0) };
-        self.shown = self.shown.max(self.shown + (goal - self.shown) * (1.0 - (-9.0 * dt).exp()));
-        let step = if self.leaving() { -dt / 0.45 } else { dt / 0.5 };
+        let goal = if ready { 1.0 } else { share * 0.97 };
+        // Ist alles da, wartet der Spieler nur noch auf den Balken
+        let speed = if ready { 60.0 } else { 9.0 };
+        self.shown = self.shown.max(self.shown + (goal - self.shown) * (1.0 - (-speed * dt).exp()));
+        let step = if self.leaving() { -dt / 0.12 } else { dt / 0.5 };
         self.fade = (self.fade + step).clamp(0.0, 1.0);
-        if ready { "Ready" } else { STAGES[s] }
+        if ready { "Ready" } else { STAGES[stage as usize] }
     }
     fn leaving(&self) -> bool {
         self.ready.is_some() && self.shown > 0.985
@@ -79,15 +89,20 @@ impl Loading {
 
 /// Fenstergröße, für die beim Laden Texturen gewählt werden
 const SIZE: [u32; 2] = [1920, 1080];
+/// So lange werden vor dem ersten Bild noch Texturen verfeinert, wenn alles andere da ist
+const SHARPEN: Duration = Duration::from_millis(150);
 
-fn start(gpu: &Arc<Gpu>, o: &Opts, desk: &Desk) -> JoinHandle<Result<Loaded>> {
-    let desk = desk.clone();
-    let (gpu, root, game, scene) = (gpu.clone(), o.root.clone(), o.game.clone(), o.scene.clone());
+fn start(
+    gpu: &Arc<Gpu>,
+    o: &Opts,
+    ahead: impl FnOnce() -> Result<Ahead> + Send + 'static,
+) -> JoinHandle<Result<Loaded>> {
+    let (gpu, root) = (gpu.clone(), o.root.clone());
     LOAD.begin(0, 1);
     std::thread::Builder::new()
         .name("laden".into())
         .stack_size(8 << 20)
-        .spawn(move || Engine::load(&gpu, &root, &game, scene.as_deref(), SIZE, Some(desk)))
+        .spawn(move || Engine::load(&gpu, &root, ahead()?, SIZE, SHARPEN))
         .expect("Thread")
 }
 /// Aus dem Geladenen wird das laufende Spiel mit Spielstand und Ton.

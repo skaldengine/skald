@@ -1,0 +1,28 @@
+# What the players of `skald playtest` know about this game. All keys: skald docs playtest
+hero = "hero"
+won = "require('skald/phase').is('over')"
+
+[probe]
+hp = "require('skald/health').of(world:find('hero')).hp"
+max = "require('skald/health').of(world:find('hero')).max"
+
+# `feet = false`: one has to jump, slide or run along a wall to get there
+[[goal]]
+name = "first door"
+entity = "button1"
+do = "use"
+done = "require('skald/parts').on('knob1')"
+[[goal]]
+name = "second checkpoint"
+at = [0, 0, -48.8]
+feet = false
+[[goal]]
+name = "plate"
+entity = "plate1"
+radius = 0.6
+feet = false
+[[goal]]
+name = "way out"
+entity = "goal"
+radius = 0.6
+feet = false

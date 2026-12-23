@@ -9,8 +9,8 @@ A new game rarely has the textures it needs. `skald material` makes them from ru
 ```sh
 skald material sheet                                  # all of them side by side: cache/materials.png
 skald material list metal                             # names and what they are
-skald --game mygame material new shed_wall --like corrugated --wear 0.7
-skald --game mygame material new shed_wall --like corrugated --wear 0.9 --seed 4   # try again
+skald material new shed_wall --like corrugated --wear 0.7
+skald material new shed_wall --like corrugated --wear 0.9 --seed 4   # try again
 ```
 
 `new` writes `textures/shed_wall_*.png` and, the first time, the table `[shed_wall]` in `materials/shed_wall.toml`. Repeated, it only changes the pictures, and a running dev mode shows them at once.
@@ -65,7 +65,7 @@ A texture of two metres repeats fifty times on a hundred metres, and the eye fin
 
 | Layer key | Default | Meaning |
 |---|---|---|
-| `hex` | 1 on terrain, otherwise −1 | 1 = turned and shifted, 0 = only shifted, for patterns with a direction such as sand ripples, −1 = off. For masonry and tiles always −1: a hexagon would cut through the stones. |
+| `hex` | 1 on terrain and on the grounds of a [land](land.md#ground), otherwise −1 | 1 = turned and shifted, 0 = only shifted, for patterns with a direction such as sand ripples, −1 = off. For masonry and tiles always −1: a hexagon would cut through the stones. |
 
 It works on terrain and on every layer without `uv`. Away from terrain it is off until you ask for it, because a layer there is projected from two sides and broken up by `detail` anyway. Long rock faces, plaster and concrete are worth it. It needs no further texture reads there.
 

@@ -88,14 +88,16 @@ impl Ui {
         self.frames.open.len()
     }
     /// Rahmen für diese Kamera ausrechnen und mit den Bögen ins Bild geben
-    pub fn hand_over(&self, v: &mut View) {
+    /// `pane`: Teil des Bildschirms, den diese Kamera füllt
+    pub fn hand_over(&self, v: &mut View, pane: [f32; 4]) {
         let k = self.frames.scale;
-        let half = Vec2::new(self.width, 1080.0) * 0.5 * k;
+        let half = Vec2::new(pane[2], pane[3]) * 0.5 * k;
+        let mid = Vec2::new(pane[0], pane[1]) * k + half;
         let look = view_of(&v.cam);
         let far = half.y / (v.cam.fov.to_radians() * 0.5).tan();
         // Aus Sichtraum auf den Schirm: (x, y, z) → Bildpunkt mal Tiefe, Tiefe
         let lens =
-            Mat3::from_cols(Vec3::new(far, 0.0, 0.0), Vec3::new(0.0, -far, 0.0), Vec3::new(-half.x, -half.y, -1.0));
+            Mat3::from_cols(Vec3::new(far, 0.0, 0.0), Vec3::new(0.0, -far, 0.0), Vec3::new(-mid.x, -mid.y, -1.0));
         let place = |p: &Panel| {
             let to = Mat3::from_mat4(look);
             lens * Mat3::from_cols(to * p.right, to * p.down, look.transform_point3(p.pos))

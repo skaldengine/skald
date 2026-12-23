@@ -1,7 +1,7 @@
 //! Den Inhalt eines Bildes in Worte fassen: was zu sehen ist, das Größte zuerst, wo es liegt, wie es beleuchtet ist.
 use super::{
     hidden::hidden,
-    name::{label, named},
+    name::{label, look, named},
     scan::{Scan, Thing},
     space::Space,
 };
@@ -25,7 +25,7 @@ pub fn visible(s: &Scan, space: &Space, w: &World) -> Vec<Value> {
     let mut rows: Vec<(f32, Value)> = vec![];
     for (id, t) in &s.things {
         let Some(e) = w.get(*id) else { continue };
-        if !named(e) { groups.entry(&e.model).or_default().push((e, t)) } else { rows.push(one(s, space, w, e, t)) }
+        if !named(e) { groups.entry(look(e)).or_default().push((e, t)) } else { rows.push(one(s, space, w, e, t)) }
     }
     for (model, g) in groups {
         if let [(e, t)] = g[..] {
@@ -52,8 +52,8 @@ fn one(s: &Scan, space: &Space, w: &World, e: &Entity, t: &Thing) -> (f32, Value
         "id": label(e), "percent": percent(share), "at": t.at(s), "dist": r1(t.near), "sun": lit(t.sun, w),
         "brightness": t.light().round(),
     });
-    if named(e) && !e.model.is_empty() && e.model != e.name {
-        j["model"] = e.model.as_str().into();
+    if named(e) && !look(e).is_empty() && look(e) != e.name {
+        j[if e.model.is_empty() { "sprite" } else { "model" }] = look(e).into();
     }
     let land = space.body(e.id).is_some_and(|i| space.bodies[i].land());
     if !land && (e.char.is_some() || named(e)) {
@@ -65,6 +65,10 @@ fn one(s: &Scan, space: &Space, w: &World, e: &Entity, t: &Thing) -> (f32, Value
     {
         j["hidden_percent"] = percent(h.share).round().into();
         j["hidden_by"] = h.by.and_then(|b| w.get(b)).map(label).into();
+    }
+    if let Some((k, by)) = s.flat.as_ref().and_then(|f| f.hidden(e.id, t.px)).filter(|h| share > SMALL && h.0 > 0.1) {
+        j["hidden_percent"] = percent(k).round().into();
+        j["hidden_by"] = by.and_then(|b| w.get(b)).map(label).into();
     }
     let weight = if e.char.is_some() {
         8.0
@@ -129,7 +133,7 @@ pub fn whole(v: &mut Value) {
 /// Sonnenlicht in einem Wort. Ohne Sonne bleibt das Feld leer.
 fn lit(sun: f32, w: &World) -> Value {
     match sun {
-        _ if w.scene.env.sun_strength <= 0.0 => Value::Null,
+        _ if w.is_flat() || w.scene.env.sun_strength <= 0.0 => Value::Null,
         s if s > 0.7 => "full".into(),
         s if s > 0.15 => "partly".into(),
         _ => "shade".into(),

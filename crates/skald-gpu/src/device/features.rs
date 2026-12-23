@@ -3,20 +3,24 @@ use super::{
     card::{Card, NEED},
     extras::{Extra, Extras},
     guest::{self, Guests},
-    usage::with_rays,
+    usage::{with_rays, with_world},
 };
 use anyhow::{Context, Result};
 use ash::{ext, khr, vk};
 use std::ffi::{CString, c_char};
 
-/// Eine Gruppe von Pflicht-Fähigkeiten: `on` schaltet sie ein, `lacks` nennt, was davon fehlt.
+/// Eine Gruppe von Pflicht-Fähigkeiten: `on` schaltet sie ein, `lacks` nennt, was davon fehlt. Die zweite Klammer
+/// zählt nur für 3D: Ein 2D-Spiel läuft auch ohne sie.
 macro_rules! must {
-    ($name:ident, $type:ty, $($feature:ident),+ $(,)?) => {
+    ($name:ident, $type:ty, [$($flat:ident),* $(,)?], [$($solid:ident),* $(,)?]) => {
         struct $name;
+        // `solid` bleibt ungenutzt, wo die zweite Klammer leer ist
+        #[allow(unused_variables)]
         impl $name {
-            fn on() -> $type { <$type>::default()$(.$feature(true))+ }
-            fn lacks(have: &$type, out: &mut Vec<&'static str>) {
-                $(if have.$feature == 0 { out.push(stringify!($feature)); })+
+            fn on(solid: bool) -> $type { <$type>::default()$(.$flat(true))*$(.$solid(solid))* }
+            fn lacks(have: &$type, solid: bool, out: &mut Vec<&'static str>) {
+                $(if have.$flat == 0 { out.push(stringify!($flat)); })*
+                $(if solid && have.$solid == 0 { out.push(stringify!($solid)); })*
             }
         }
     };
@@ -24,79 +28,77 @@ macro_rules! must {
 must!(
     Core,
     vk::PhysicalDeviceFeatures,
-    shader_storage_image_read_without_format,
-    shader_storage_image_write_without_format,
-    sampler_anisotropy,
-    independent_blend,
-    shader_int64,
-    shader_int16,
-    multi_draw_indirect,
-    // Die Nummer des Dreiecks im Fragment-Shader verlangt es
-    geometry_shader,
-    texture_compression_bc,
+    [
+        shader_storage_image_read_without_format,
+        shader_storage_image_write_without_format,
+        sampler_anisotropy,
+        independent_blend,
+        texture_compression_bc,
+    ],
+    // Die Nummer des Dreiecks im Fragment-Shader verlangt `geometry_shader`
+    [shader_int64, shader_int16, multi_draw_indirect, geometry_shader]
 );
-must!(V11, vk::PhysicalDeviceVulkan11Features<'static>, storage_buffer16_bit_access, shader_draw_parameters);
+must!(V11, vk::PhysicalDeviceVulkan11Features<'static>, [shader_draw_parameters], [storage_buffer16_bit_access]);
 must!(
     V12,
     vk::PhysicalDeviceVulkan12Features<'static>,
-    buffer_device_address,
-    descriptor_indexing,
-    runtime_descriptor_array,
-    descriptor_binding_partially_bound,
-    descriptor_binding_sampled_image_update_after_bind,
-    descriptor_binding_storage_image_update_after_bind,
-    descriptor_binding_update_unused_while_pending,
-    shader_sampled_image_array_non_uniform_indexing,
-    shader_storage_image_array_non_uniform_indexing,
-    scalar_block_layout,
-    timeline_semaphore,
-    host_query_reset,
-    draw_indirect_count,
-    storage_buffer8_bit_access,
-    shader_int8,
-    shader_float16,
-    vulkan_memory_model,
-    vulkan_memory_model_device_scope,
-    sampler_filter_minmax,
+    [
+        buffer_device_address,
+        descriptor_indexing,
+        runtime_descriptor_array,
+        descriptor_binding_partially_bound,
+        descriptor_binding_sampled_image_update_after_bind,
+        descriptor_binding_storage_image_update_after_bind,
+        descriptor_binding_update_unused_while_pending,
+        shader_sampled_image_array_non_uniform_indexing,
+        scalar_block_layout,
+        timeline_semaphore,
+        host_query_reset,
+    ],
+    [
+        shader_storage_image_array_non_uniform_indexing,
+        draw_indirect_count,
+        storage_buffer8_bit_access,
+        shader_int8,
+        shader_float16,
+        vulkan_memory_model,
+        vulkan_memory_model_device_scope,
+        sampler_filter_minmax,
+    ]
 );
 must!(
     V13,
     vk::PhysicalDeviceVulkan13Features<'static>,
-    dynamic_rendering,
-    synchronization2,
-    maintenance4,
-    shader_demote_to_helper_invocation,
+    [dynamic_rendering, synchronization2, maintenance4, shader_demote_to_helper_invocation],
+    []
 );
-must!(Mesh, vk::PhysicalDeviceMeshShaderFeaturesEXT<'static>, mesh_shader, task_shader);
+must!(Mesh, vk::PhysicalDeviceMeshShaderFeaturesEXT<'static>, [], [mesh_shader, task_shader]);
 must!(
     Accel,
     vk::PhysicalDeviceAccelerationStructureFeaturesKHR<'static>,
-    acceleration_structure,
-    descriptor_binding_acceleration_structure_update_after_bind,
+    [],
+    [acceleration_structure, descriptor_binding_acceleration_structure_update_after_bind]
 );
-must!(Query, vk::PhysicalDeviceRayQueryFeaturesKHR<'static>, ray_query);
+must!(Query, vk::PhysicalDeviceRayQueryFeaturesKHR<'static>, [], [ray_query]);
 
-/// Welche Pflicht-Fähigkeiten fehlen dieser Karte? Sie muss Vulkan 1.3 und alle Erweiterungen aus `NEED` haben.
-pub(super) fn lacks(instance: &ash::Instance, phys: vk::PhysicalDevice) -> Vec<&'static str> {
+/// Welche Pflicht-Fähigkeiten fehlen dieser Karte? Sie muss Vulkan 1.3 haben und für 3D (`solid`) alles aus `NEED`.
+pub(super) fn lacks(instance: &ash::Instance, phys: vk::PhysicalDevice, solid: bool) -> Vec<&'static str> {
     let (mut v11, mut v12, mut v13) = Default::default();
     let (mut ms, mut asf, mut rq) = Default::default();
-    let mut f = vk::PhysicalDeviceFeatures2::default()
-        .push_next(&mut v11)
-        .push_next(&mut v12)
-        .push_next(&mut v13)
-        .push_next(&mut ms)
-        .push_next(&mut asf)
-        .push_next(&mut rq);
+    let mut f = vk::PhysicalDeviceFeatures2::default().push_next(&mut v11).push_next(&mut v12).push_next(&mut v13);
+    if solid {
+        f = f.push_next(&mut ms).push_next(&mut asf).push_next(&mut rq);
+    }
     unsafe { instance.get_physical_device_features2(phys, &mut f) };
     let core = f.features;
     let mut out = vec![];
-    Core::lacks(&core, &mut out);
-    V11::lacks(&v11, &mut out);
-    V12::lacks(&v12, &mut out);
-    V13::lacks(&v13, &mut out);
-    Mesh::lacks(&ms, &mut out);
-    Accel::lacks(&asf, &mut out);
-    Query::lacks(&rq, &mut out);
+    Core::lacks(&core, solid, &mut out);
+    V11::lacks(&v11, solid, &mut out);
+    V12::lacks(&v12, solid, &mut out);
+    V13::lacks(&v13, solid, &mut out);
+    Mesh::lacks(&ms, solid, &mut out);
+    Accel::lacks(&asf, solid, &mut out);
+    Query::lacks(&rq, solid, &mut out);
     out
 }
 
@@ -129,7 +131,8 @@ fn open(
     come: &mut [bool],
     more: &[CString],
 ) -> Result<ash::Device> {
-    let mut exts: Vec<*const c_char> = NEED.iter().map(|n| n.as_ptr()).collect();
+    let solid = extras.has(Extra::World);
+    let mut exts: Vec<*const c_char> = NEED.iter().filter(|_| solid).map(|n| n.as_ptr()).collect();
     if window {
         exts.push(khr::swapchain::NAME.as_ptr());
     }
@@ -146,8 +149,8 @@ fn open(
         exts.push(khr::ray_tracing_pipeline::NAME.as_ptr());
         with_rays();
     }
-    let (core, mut v11, mut v12, mut v13) = (Core::on(), V11::on(), V12::on(), V13::on());
-    let (mut ms, mut asf, mut rq) = (Mesh::on(), Accel::on(), Query::on());
+    let (core, mut v11, mut v12, mut v13) = (Core::on(solid), V11::on(solid), V12::on(solid), V13::on(solid));
+    let (mut ms, mut asf, mut rq) = (Mesh::on(solid), Accel::on(solid), Query::on(solid));
     let mut rp = vk::PhysicalDeviceRayTracingPipelineFeaturesKHR::default().ray_tracing_pipeline(true);
     // Das Laden darf warten, das Bild nicht
     let prio = [1.0, 0.0, 1.0];
@@ -159,10 +162,11 @@ fn open(
         .features(core)
         .push_next(&mut v11)
         .push_next(&mut v12)
-        .push_next(&mut v13)
-        .push_next(&mut ms)
-        .push_next(&mut asf)
-        .push_next(&mut rq);
+        .push_next(&mut v13);
+    if solid {
+        with_world();
+        chain = chain.push_next(&mut ms).push_next(&mut asf).push_next(&mut rq);
+    }
     if rays {
         chain = chain.push_next(&mut rp);
     }

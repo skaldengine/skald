@@ -1,0 +1,19 @@
+# Pollen and tiny seeds that glow against the sun, 20 m at scale 1
+range = 40
+[[emitter]]
+name = "pollen"
+look = "mote"
+rate = 70
+area = [10, 1.6, 10]
+at = [0, 1.6, 0]
+spread = 0.08
+life = [6, 12]
+size = [0.002, 0.005]
+color = [1.0, 0.93, 0.68, 0.85]
+fade = [0.15, 0.2]
+gravity = 0.01
+drag = 0.8
+wind = 0.4
+swirl = 0.35
+swirl_size = 1.6
+hit = "slide"

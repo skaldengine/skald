@@ -1,0 +1,15 @@
+# Keys. Built-in actions change here, new ones are added: skald docs settings
+# Built-in actions this game has. Those below, walking, pause and the menus come in addition
+only = []
+[[action]]
+name = "undo"
+label = { en = "Undo", de = "Zurücknehmen" }
+group = "world"
+keys = ["KeyZ", "Backspace"]
+pad = ["West"]
+[[action]]
+name = "again"
+label = { en = "Start the level again", de = "Level neu beginnen" }
+group = "world"
+keys = ["KeyR"]
+pad = ["North"]
