@@ -3,6 +3,7 @@
 #include "decals.slang"
 #include "geometry_lists.slang"
 #include "material_contact.slang"
+#include "material_crown.slang"
 #include "material_dirt.slang"
 #include "material_face.slang"
 #include "material_foliage.slang"
@@ -122,6 +123,7 @@ GOut shade(VOut v) {
         body(w, v);
     else
         object(w, v);
+    if ((w.i->flags & I_WIND) != 0 && w.m.sss > 0 && w.dist > 35) crown(w, v);
     if (w.i->dirt != 0) dirty(w, v);
     stand(w, v, soil);
     if (f->decals_n != 0 || (w.i->flags >> 16 & 31) != 0) decals(w, v);

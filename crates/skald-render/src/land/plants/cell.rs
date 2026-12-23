@@ -12,6 +12,7 @@ pub(super) struct Sown {
     pub kind: u16,
     pub model: u16,
     pub variation: f32,
+    pub hue: f32,
     pub far: f32,
 }
 /// Wie hoch die Pflanzen eines Rings werden, in Metern
@@ -163,6 +164,7 @@ mod tests {
             kind: 0,
             model: 0,
             variation: 0.5,
+            hue: 0.5,
             far: 300.0,
         };
         Cell::new(k, (0..count).map(one).collect(), 0)

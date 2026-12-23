@@ -2,7 +2,7 @@
 //! sind, nie von der Uhr, damit jeder Lauf gleich verläuft.
 use super::Scape;
 use crate::{scene::ColliderDesc, world::World};
-use glam::{IVec2, Quat, Vec2, Vec3, Vec3Swizzles};
+use glam::{IVec2, Quat, Vec2, Vec3Swizzles};
 use std::collections::HashSet;
 
 /// Kante eines Felds
@@ -104,7 +104,7 @@ impl World {
             let (d, turn) = shape_of(k, mesh, p.yaw);
             let id = FIRST + s.next;
             s.next = (s.next + 1) % 0x3FFF_FFFF;
-            if self.phys.fixed(id, &d, model, p.pos, turn, Vec3::splat(p.scale)).is_ok() {
+            if self.phys.fixed(id, &d, model, p.pos, turn, p.size()).is_ok() {
                 cell.list.push((p.id, id));
             }
         }

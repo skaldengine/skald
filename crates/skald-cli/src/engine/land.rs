@@ -26,7 +26,14 @@ fn look(c: &Country) -> LandLook {
         blend: g.blend,
         wet: g.wet,
     };
-    LandLook { grounds: c.land.desc.ground.iter().map(one).collect(), water_from: WATER, ..Default::default() }
+    let base = LandLook::default();
+    let leaves = c.flora.leaves().to_array();
+    LandLook {
+        grounds: c.land.desc.ground.iter().map(one).collect(),
+        wood: [0, 1, 2].map(|i| base.wood[i] * leaves[i]),
+        water_from: WATER,
+        ..base
+    }
 }
 /// Hat die Szene eine andere Landschaft als die auf der Karte?
 pub(super) fn follow(

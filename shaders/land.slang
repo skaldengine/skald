@@ -2,6 +2,7 @@
 // Eigener Einstieg neben resolve(), damit Spiele ohne Landschaft nichts davon merken und kein Shader zu groß wird.
 #include "geometry_corner.slang"
 #include "geometry_lists.slang"
+#include "land_far.slang"
 #include "land_ground.slang"
 #include "material_weather.slang"
 #include "material_wet.slang"
@@ -95,33 +96,6 @@ void tracks(inout Work w, VOut v) {
     w.s.ao *= 1 - saturate(tr.x * 2.5) * .35;
     w.sparkle *= 1 - tr.y * .8;
 }
-/// Was weit weg niemand mehr einzeln zeichnet: Baumkronen und Wasser
-void beyond(inout Work w, VOut v, LandLook* l, Spot s) {
-    float far = smoothstep(.75, 1.25, w.dist / l->wood_from) * smoothstep(.12, .5, s.wood);
-    if (far > .01) {
-        float3 p = v.place;
-        float big = vnoise(float3(p.xz * .021, 3)), one = vnoise(float3(p.xz * .19, 5));
-        float gap = smoothstep(.25, .55, s.wood + (one - .5) * .7 * smoothstep(5000, 1200, w.dist));
-        far *= gap;
-        w.s.base = lerp(w.s.base, l->wood * lerp(.62, 1.45, big * .55 + one * .45), far);
-        w.s.rough = lerp(w.s.rough, 1, far);
-        w.s.ao = lerp(w.s.ao, lerp(.5, 1, one), far);
-        float2 n = float2(vnoise(float3(p.xz * .23, 8)), vnoise(float3(p.xz * .23, 11))) - .5;
-        w.s.n = normalize(lerp(w.s.n, normalize(w.n + float3(n.x, .25, n.y) * 1.5), far * .75));
-        w.sss = lerp(w.sss, .25, far);
-        w.sparkle *= 1 - far;
-    }
-    float wet = smoothstep(.45, .55, s.water) * smoothstep(.9, 1.1, w.dist / l->water_from);
-    if (wet > .01) {
-        w.s.base = lerp(w.s.base, l->water, wet);
-        w.s.rough = lerp(w.s.rough, .12, wet);
-        w.s.n = normalize(lerp(w.s.n, float3(0, 1, 0), wet));
-        w.s.ao = lerp(w.s.ao, 1, wet);
-        w.sparkle *= 1 - wet;
-        w.sss *= 1 - wet;
-    }
-}
-
 [shader("compute")] [numthreads(8, 8, 1)]
 void resolve_land(uint3 id: SV_DispatchThreadID) {
     if (any(id.xy >= pc.size)) return;
@@ -151,7 +125,8 @@ void resolve_land(uint3 id: SV_DispatchThreadID) {
     float wet = land_ground(w, v, l, s.w, s.moist);
     v.color = float4(1, wet, 0, 0);
     tracks(w, v);
-    beyond(w, v, l, s);
+    far_wood(w, v, l, s.wood);
+    far_water(w, l, s.water);
     w.s.ao *= lerp(.4, 1, s.light);
     if (f->water_map != NONE) wet_shore(w, v);
     wet_falls(w, v);

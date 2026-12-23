@@ -1,12 +1,14 @@
 //! Bewuchs eines Landes im Bild: Stücke kommen neben dem Spiel, kleine Pflanzen nur nahe der Kamera, große weit weg.
 mod cell;
+mod stand;
 
 use super::crew::Crew;
-use crate::view::{Camera, I_WIND, Instance};
+use crate::view::{Camera, Instance};
 use anyhow::Result;
 use cell::{Cell, Sown, limit};
 use glam::{EulerRot, Mat4, Quat, Vec2, Vec3, Vec3Swizzles};
 use skald_land::{Flora, Land, flora::Plant};
+use stand::{Models, Stand, thin};
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
     sync::Arc,
@@ -212,56 +214,6 @@ impl Plants {
         }
     }
 }
-/// Weiter weg stehen kleine Pflanzen dünner
-fn thin(d: f32) -> f32 {
-    (1.35 - d * 1.2).min(1.0)
-}
-/// Netze einer Art, soweit sie da sind, und ob sie ausgeschnittene Blätter haben
-type Models = Vec<Option<(u32, bool)>>;
-/// Pflanzen eines Stücks als Dinge im Bild
-struct Stand<'a> {
-    flora: &'a Flora,
-    models: &'a [Models],
-    grass: bool,
-    limit: f32,
-    eye: Vec3,
-    s: &'a Shown<'a>,
-}
-impl Stand<'_> {
-    fn put(&self, all: &[Sown], out: &mut Vec<Instance>) {
-        let s = self.s;
-        for p in all {
-            // 1 = an der Grenze, ab der sie verschwindet
-            let d = p.xform.w_axis.truncate().distance(self.eye) / p.far;
-            if d >= self.limit || self.grass && p.variation >= thin(d) * s.amount || s.cut.contains(&p.id) {
-                continue;
-            }
-            let Some((mesh, cards)) = self.models[p.kind as usize][p.model as usize] else { continue };
-            // Kurz vor der Grenze schrumpfen, sonst springt es ins Bild
-            let size = ((1.0 - d / self.limit) * 7.0).min(1.0);
-            let mut i = Instance::new(mesh, p.xform * Mat4::from_scale(Vec3::splat(size.max(0.02))));
-            (i.variation, i.snow) = (p.variation, s.snow);
-            let (wind, detail);
-            (wind, i.rt, i.tint, detail) = if self.grass {
-                let g = &self.flora.grasses[p.kind as usize].desc;
-                (true, false, dyed(g.tint), g.detail)
-            } else {
-                let k = &self.flora.kinds[p.kind as usize].desc;
-                (k.wind, k.rt, dyed(k.tint), k.detail)
-            };
-            if wind {
-                i.flags |= I_WIND;
-            }
-            // Dünne Blätter verschwinden in groben Stufen, und große Lappen statt Laub sieht man weit
-            i.lod_bias = detail * if cards { 1.5 } else { 1.0 };
-            out.push(i);
-        }
-    }
-}
-/// Farbe eines Dings: Der vierte Wert sagt, wie stark sie wirkt
-fn dyed(t: [f32; 3]) -> [f32; 4] {
-    [t[0], t[1], t[2], (t != [1.0; 3]) as u8 as f32]
-}
 fn sow(land: &Land, flora: &Flora, k: Key) -> Vec<Sown> {
     let (lo, edge) = (k.lo(), RINGS[k.ring as usize].0);
     let mut out = vec![];
@@ -285,10 +237,11 @@ fn sown(p: &Plant, far: f32) -> Sown {
     let variation = (p.yaw * 7.31 + (p.id % 1009) as f32 * 0.618).fract();
     Sown {
         id: p.id,
-        xform: Mat4::from_scale_rotation_translation(Vec3::splat(p.scale), rot, p.pos),
+        xform: Mat4::from_scale_rotation_translation(p.size(), rot, p.pos),
         kind: p.kind,
         model: p.model,
         variation,
+        hue: p.hue,
         far: far * (0.7 + 0.3 * variation),
     }
 }
