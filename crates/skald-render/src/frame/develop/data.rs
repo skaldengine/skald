@@ -66,10 +66,13 @@ impl DevelopGpu {
             zones = [1.0; 12];
         }
         let min = m.min.max(0.01);
+        // Drinnen gewöhnt sich das Auge an weit weniger Licht
+        let max = m.max.max(min);
+        let max = max * (m.indoor.max(max) / max).powf(v.indoor_at(v.cam.pos));
         Self {
             strength: m.strength.clamp(0.0, 1.0),
             min,
-            max: m.max.max(min),
+            max,
             to_light: m.to_light.max(0.0),
             to_dark: m.to_dark.max(0.0),
             skip: m.skip.map(|s| s.clamp(0.0, 0.49)),

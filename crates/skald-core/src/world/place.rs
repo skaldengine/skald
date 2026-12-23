@@ -53,8 +53,8 @@ impl World {
             format!("Prefab '{}' is not loaded. Add it to preload in the scene file. Loaded: {have:?}", d.prefab)
         })?;
         ensure!(
-            p.scatter.is_empty() && p.water.is_empty() && p.mist.is_empty(),
-            "Prefab '{}' has scatter, water or mist. Scripts can only place prefabs without them",
+            p.scatter.is_empty() && p.water.is_empty() && p.mist.is_empty() && p.indoor.is_empty(),
+            "Prefab '{}' has scatter, water, mist or indoor. Scripts can only place prefabs without them",
             d.prefab
         );
         let mut s = SceneDesc::default();
@@ -92,7 +92,7 @@ impl World {
         }
         Ok(())
     }
-    /// Datei und Zeile, aus der ein Ding stammt: `scenes/klamm/rocks.toml:120`
+    /// Datei und Zeile, aus der ein Ding stammt: `scenes/valley/rocks.toml:120`
     pub fn whence(&self, e: &Entity) -> Option<String> {
         let o = e.origin.as_ref()?;
         let row = e.row.and_then(|r| {

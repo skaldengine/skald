@@ -4,16 +4,14 @@ mod tools;
 
 use anyhow::Result;
 use serde_json::{Value, json};
-use std::{
-    io::{BufRead, Write},
-    path::Path,
-};
+use skald_core::files::Workspace;
+use std::io::{BufRead, Write};
 
-const INSTRUCTIONS: &str = "Skald is a game engine without an editor: a game is a folder of text files in \
-    games/<name>. Change a file, then call 'change': it returns a comparison picture, errors and GPU cost. \
+const INSTRUCTIONS: &str = "Skald is a game engine whose games are folders of text files. \
+    Change a file of the game, then call 'change': it returns a comparison picture, errors and GPU cost. \
     'look' shows the picture, 'docs' explains scripts and file formats.";
 
-pub fn serve(root: &Path, game: &str) -> Result<()> {
+pub fn serve(root: &Workspace, game: &str) -> Result<()> {
     let mut out = std::io::stdout();
     for l in std::io::stdin().lock().lines() {
         let Ok(j) = serde_json::from_str::<Value>(&l?) else { continue };
@@ -33,7 +31,7 @@ pub fn serve(root: &Path, game: &str) -> Result<()> {
     Ok(())
 }
 /// `None`: diese Methode gibt es nicht
-fn answer(root: &Path, game: &str, method: &str, params: &Value) -> Option<Value> {
+fn answer(root: &Workspace, game: &str, method: &str, params: &Value) -> Option<Value> {
     Some(match method {
         "initialize" => json!({
             "protocolVersion": params["protocolVersion"].as_str().unwrap_or("2025-06-18"),

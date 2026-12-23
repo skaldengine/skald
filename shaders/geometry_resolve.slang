@@ -4,9 +4,19 @@
 #include "material.slang"
 #include "view.slang"
 
-/// Material einmal je Pixel: Das Dreieck steht im Bild, seine Ecken werden hier noch einmal ausgerechnet
 [shader("compute")] [numthreads(8, 8, 1)]
 void resolve(uint3 id: SV_DispatchThreadID) {
+    RICH = false;
+    pixel(id);
+}
+/// Dasselbe für Spiele, in denen ein Material Lack oder weitere Lagen hat
+[shader("compute")] [numthreads(8, 8, 1)]
+void resolve_rich(uint3 id: SV_DispatchThreadID) {
+    RICH = true;
+    pixel(id);
+}
+/// Material einmal je Pixel: Das Dreieck steht im Bild, seine Ecken werden hier noch einmal ausgerechnet
+void pixel(uint3 id) {
     if (any(id.xy >= pc.size)) return;
     uint n = TU[pc.vis].Load(int3(id.xy, 0));
     // Einzeln, nicht als Schleife: Mit laufendem Index in den Push-Konstanten schreibt der Treiber von Intel in

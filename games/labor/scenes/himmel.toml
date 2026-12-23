@@ -67,6 +67,12 @@ name = "hut"
 pos = [17.5, 0, 13.5]
 rot = [-64, 0, 0]
 ground = true
+# Inside the hut only the light counts that comes through its windows, and the camera adapts
+[[indoor]]
+pos = [17.5, 4.95, 13.5]
+size = [6.4, 5.4, 5.2]
+turn = -64
+fade = 0.15
 [[entity]]
 name = "boat"
 model = "himmel_boot"

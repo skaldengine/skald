@@ -95,3 +95,58 @@ fn a_mistake_costs_only_itself() {
     w.adapt(&a, &mut f, SceneDesc::load(&a, "s").unwrap()).unwrap();
     assert_eq!(w.entities.len(), n);
 }
+const YARD: &str = "
+[[entity]]
+name = \"post\"
+model = \"wurm\"
+pos = [4, 3, 0]
+[[entity]]
+name = \"cart\"
+model = \"wurm\"
+mass = 100
+collider = { shape = \"box\", size = [1, 0.5, 2] }
+[[rope]]
+name = \"line\"
+from = [0, 3, 0]
+to = [0, 0, 0]
+b = \"post\"
+[[vehicle]]
+body = \"cart\"
+wheel = [{ model = \"wurm\", at = [-1, 0, 1] }, { model = \"wurm\", at = [1, 0, 1] }]
+[[volume]]
+name = \"wind\"
+size = [1, 1, 1]
+wind = [3, 0, 0]
+";
+/// Seile, Räder und Räume folgen ihrem Text und den Dingen, an denen sie hängen
+#[test]
+fn the_yard_follows() {
+    let a = game("folgen_hof", &[("scenes/s.toml", YARD), ("scripts/s.luau", "")]);
+    let mut w = Game::world(&a, "s").unwrap();
+    let mut f = Follow::adopt(&w);
+    let look = |w: &World| {
+        let v: Vec<_> = w.yard.volumes.iter().map(|v| format!("{:?}", v.desc)).collect();
+        (seen(w), v, w.yard.vehicles.len())
+    };
+    let texts = [
+        // Nur ein Kommentar darüber: Alles bleibt stehen, die Herkunft wandert mit
+        format!("# a line more\n{YARD}"),
+        YARD.replace("pos = [4, 3, 0]", "pos = [5, 2, 0]"),
+        YARD.replace("from = [0, 3, 0]", "from = [1, 3, 0]\nslack = 1.3"),
+        YARD.replace("[{ model = \"wurm\", at = [-1, 0, 1] }, ", "["),
+        YARD.replace("wind = [3, 0, 0]", "wind = [0, 0, 9]"),
+        YARD.split("[[rope]]").next().unwrap().into(),
+        YARD.into(),
+    ];
+    for t in &texts {
+        publish(&a, t);
+        w.adapt(&a, &mut f, SceneDesc::load(&a, "s").unwrap()).unwrap();
+        assert_eq!(look(&w), look(&Game::world(&a, "s").unwrap()), "after\n{t}");
+    }
+    let ids = |w: &World| w.entities.iter().map(|e| e.id).collect::<Vec<_>>();
+    let (before, line) = (ids(&w), w.entities.iter().find(|e| e.tags.iter().any(|t| t == "line")).unwrap());
+    assert!(line.origin.as_ref().is_some_and(|o| o.kind == skald_core::scene::ThingKind::Rope));
+    publish(&a, &format!("\n{}", YARD.replace("size = [1, 1, 1]", "size = [2, 1, 1]")));
+    w.adapt(&a, &mut f, SceneDesc::load(&a, "s").unwrap()).unwrap();
+    assert_eq!(ids(&w), before);
+}

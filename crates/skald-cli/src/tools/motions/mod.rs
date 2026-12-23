@@ -6,10 +6,8 @@ use anyhow::{Result, ensure};
 use canvas::Canvas;
 use serde_json::json;
 use skald_asset::motion::{Library, Skeleton, Take};
-use std::{
-    path::{Path, PathBuf},
-    sync::Arc,
-};
+use skald_core::files::Workspace;
+use std::{path::PathBuf, sync::Arc};
 
 #[derive(clap::Args)]
 pub struct Opts {
@@ -31,9 +29,9 @@ struct Shown {
     take: Arc<Take>,
     skel: Arc<Skeleton>,
 }
-fn libraries(root: &Path, game: &str) -> Result<Vec<(String, PathBuf)>> {
+fn libraries(root: &Workspace, game: &str) -> Result<Vec<(String, PathBuf)>> {
     let mut all = vec![];
-    for d in [root.join("games").join(game).join("motions"), root.join("cache/art/motions")] {
+    for d in [root.game(game).join("motions"), root.join("cache/art/motions")] {
         for f in std::fs::read_dir(d).into_iter().flatten() {
             let p = f?.path();
             let n = p.file_stem().unwrap_or_default().to_string_lossy().to_string();
@@ -45,7 +43,7 @@ fn libraries(root: &Path, game: &str) -> Result<Vec<(String, PathBuf)>> {
     all.sort();
     Ok(all)
 }
-pub fn run(root: &Path, game: &str, o: &Opts) -> Result<()> {
+pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
     let mut found: Vec<Shown> = vec![];
     let mut list = vec![];
     for (lib, p) in libraries(root, game)? {

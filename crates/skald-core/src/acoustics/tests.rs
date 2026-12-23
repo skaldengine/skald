@@ -10,7 +10,8 @@ fn world(phys: Phys) -> World {
     w
 }
 fn wall(p: &mut Phys, id: u32, at: Vec3, half: Vec3) {
-    let d = ColliderDesc { shape: "box".into(), size: half.to_array().to_vec(), offset: Vec3::ZERO };
+    let d =
+        ColliderDesc { shape: "box".into(), size: half.to_array().to_vec(), offset: Vec3::ZERO, ..Default::default() };
     p.fixed(id, &d, "", at, Quat::IDENTITY, Vec3::ONE).unwrap();
 }
 /// Raum mit den Kanten `s`, in der Wand bei +x eine Tür von 1 m

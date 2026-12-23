@@ -6,6 +6,7 @@ mod manifest;
 mod pack;
 mod packs;
 mod stream;
+mod workspace;
 mod write;
 
 #[cfg(test)]
@@ -16,6 +17,7 @@ pub use manifest::{MANIFEST, Manifest, PackId, own_pack, seal};
 pub use pack::Pack;
 pub use packs::{File, Packs};
 pub use stream::Stream;
+pub use workspace::{MARK, Workspace, children, games, is_game};
 pub use write::{Item, Writer, hash};
 
 use std::{

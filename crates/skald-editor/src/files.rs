@@ -34,7 +34,7 @@ impl crate::Editor {
             Some((f, n)) => (f, n),
             None => (at, "1"),
         };
-        let p = self.root.join("games").join(&self.game).join(file);
+        let p = self.root.game(&self.game).join(file);
         let p = if p.is_file() { p } else { self.root.join(file) };
         if !p.is_file() {
             return self.toasts.add(crate::toast::Tone::Bad, format!("{file} does not exist"));

@@ -2,11 +2,13 @@
 use serde::Deserialize;
 use std::str::FromStr;
 
-#[derive(Clone, Copy, Deserialize, Debug, Default)]
+#[derive(Clone, Deserialize, Debug, Default)]
 #[serde(default, deny_unknown_fields)]
 pub struct BuildInfo {
     pub split: Split,
     pub max_size: MaxSize,
+    /// Bild für das Symbol des Programms, im Ordner des Spiels. Leer = das von Skald
+    pub icon: String,
 }
 #[derive(Clone, Copy, Deserialize, Debug, Default, PartialEq)]
 #[serde(rename_all = "lowercase")]

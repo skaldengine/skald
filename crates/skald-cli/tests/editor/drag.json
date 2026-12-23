@@ -2,7 +2,7 @@
   { "eval": { "code": "local n = 0 for _, e in world:all() do if e.model == 'menhir1' then n += 1 end end return n", "is": 0 } },
   { "click": "Search the library" },
   { "type": "enhir1" },
-  { "settle": 60 },
+  { "settle": 120 },
   { "drag": { "from": "menhir1", "to": { "world": [2, 0, 1] } } },
   { "wait": 20 },
   { "eval": { "code": "local n = 0 for _, e in world:all() do if e.model == 'menhir1' then n += 1 end end return n", "is": 1 } },

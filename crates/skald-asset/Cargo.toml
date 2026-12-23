@@ -18,3 +18,4 @@ zstd.workspace = true
 image.workspace = true
 intel_tex_2.workspace = true
 log.workspace = true
+spade.workspace = true
