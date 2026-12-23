@@ -3,7 +3,7 @@ use super::motions::Canvas;
 use anyhow::{Result, ensure};
 use serde_json::{Value, json};
 use skald_core::{assets::Assets, cars::Make, files::Workspace};
-use skald_drive::{desc::PRESETS, measure};
+use skald_drive::{CarDesc, desc::PRESETS, measure};
 use std::path::PathBuf;
 
 #[derive(clap::Subcommand)]
@@ -25,10 +25,44 @@ pub enum Cmd {
     },
 }
 
+/// Das Auto, das gemeint ist, wenn niemand eines nennt: das einzige des Spiels, sonst `gt`
+pub(super) fn usual(a: &Assets) -> String {
+    match &a.list("cars", "toml")[..] {
+        [one] => one.clone(),
+        _ => "gt".into(),
+    }
+}
 fn numbers(a: &Assets, name: &str) -> Result<(Value, measure::Trace)> {
     let m = Make::read(a, name)?;
     let (sheet, trace) = measure::sheet((*m.desc).clone(), &m.tyres);
     Ok((rounded(serde_json::to_value(sheet)?), trace))
+}
+/// Was die Zahlen nicht selbst sagen: warum eine fehlt und was am Auto noch fehlt
+fn notes(d: &CarDesc, v: &Value) -> Vec<String> {
+    let mut out = vec![];
+    let top = v["top_kmh"].as_f64().unwrap_or(0.0) as f32;
+    if v["to_100"].is_null() {
+        out.push(format!(
+            "it only reaches {top:.0} km/h, so there is no time to 100: give [engine] more torque, or let a larger \
+             'final' in [gearbox] turn it into more pull"
+        ));
+    }
+    // So schnell drehen die Räder, wenn der letzte Gang am Begrenzer ist
+    let front = d.drive.share();
+    let radius = d.front.radius * front + d.rear.radius * (1.0 - front);
+    let ratio = d.gearbox.ratio(d.gearbox.gears.len() as i32).max(0.01);
+    let most = d.engine.limit / 60.0 * std::f32::consts::TAU * radius / ratio * 3.6;
+    if top > most * 0.95 {
+        out.push(format!(
+            "the last gear ends at {most:.0} km/h, not the power: a smaller 'final' or one more gear makes it faster"
+        ));
+    }
+    if d.model.is_empty() {
+        out.push("it has no 'model', so nobody sees it: name one, or give the [[entity]] a model".into());
+    } else if d.front.wheel.is_empty() || d.rear.wheel.is_empty() {
+        out.push("it has no wheels to see: name a model as 'wheel' under [front] and [rear]".into());
+    }
+    out
 }
 /// Zwei Stellen genügen zum Lesen
 fn rounded(v: Value) -> Value {
@@ -58,6 +92,11 @@ pub fn run(root: &Workspace, game: &str, c: &Cmd) -> Result<Value> {
         Cmd::Test { name, chart } => {
             let (mut v, trace) = numbers(&a, name)?;
             v["car"] = json!(name);
+            v["units"] = json!("seconds, km/h, metres, g, degrees. null = it never gets that fast");
+            let notes = notes(&Make::read(&a, name)?.desc, &v);
+            if !notes.is_empty() {
+                v["notes"] = json!(notes);
+            }
             if let Some(p) = chart {
                 draw(name, &trace).save(p)?;
                 v["chart"] = json!(p);

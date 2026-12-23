@@ -31,6 +31,8 @@ impl Default for PlaneDesc {
 }
 impl PlaneDesc {
     pub fn check(&self) -> Result<()> {
+        let all = [self.speed, self.stall, self.accel, self.glide, self.load, self.roll, self.steady, self.spool];
+        ensure!(all.iter().all(|v| v.is_finite()), "plane: every value has to be an ordinary number");
         ensure!(self.stall > 1.0, "plane: stall must be above 1 m/s, the lowest speed at which the wings carry");
         ensure!(self.speed > self.stall * 1.2, "plane: speed must be at least 1.2 times stall, or it never takes off");
         ensure!(self.glide >= 1.0, "plane: glide must be at least 1, a real aeroplane has 8 to 15");
