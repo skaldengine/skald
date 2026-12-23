@@ -252,7 +252,7 @@ function M.update(dt)
     end
     if #ride.list > 0 then ride.update(dt) end
     ability.world(dt)
-    for _, u in ability.list do
+    for _, u in table.clone(ability.list) do
         if not u.own then ability.step(u, dt) end
     end
     for _, p in M.seats do

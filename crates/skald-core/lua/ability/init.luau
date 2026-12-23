@@ -24,6 +24,7 @@ end
 function M.forget(e)
     local u = by_id[e.id]
     if not u then return end
+    buffs.hush(u)
     by_id[e.id] = nil
     table.remove(M.list, table.find(M.list, u))
 end
@@ -38,7 +39,7 @@ end
 -- Schaden und Heilung. Ein Spiel darf beides ersetzen
 function M.hurt(e, amount, x)
     local f = combat.of(e)
-    if not f then return end
+    if not f or not e.alive then return end
     local act = { damage = amount, poise = 0, stop = 0, shake = 0, knock = 0.4 }
     combat.damage(f, x.by and combat.of(x.by), act, e.pos + v3(0, 1.1, 0), x.dir or UP)
 end
@@ -50,7 +51,7 @@ end
 function M.bodies()
     local out = {}
     for _, f in combat.list do
-        table.insert(out, f.e)
+        if f.e.alive then table.insert(out, f.e) end
     end
     return out
 end
@@ -88,7 +89,7 @@ end
 function U:reset()
     buffs.clear(self)
     self.s.casting, self.s.dash, self.s.recover, self.s.wait = nil, nil, 0, {}
-    self.casting = nil
+    self.casting, self.next = nil, nil
     for n, c in self.s.cool do
         c.n, c.t = desc.load(n).charges, 0
     end
@@ -129,11 +130,14 @@ function U:can(name, o)
     return true
 end
 local function phase(u, k, at)
+    if not u.e.alive then return end
     local a = desc.load(k.name)
+    -- Ein Ziel, das inzwischen fort ist: dorthin, wo es zuletzt stand
     local on = k.target
+    if on and on.alive then k.last = on.pos end
     M.run(a.effect, u, {
         at = at, on = on, dir = k.dir, from = k.from, name = k.name,
-        pos = if on then on.pos else (k.pos or u.e.pos),
+        pos = k.last or k.pos or u.e.pos,
     })
 end
 local function pay(u, a)
@@ -220,6 +224,7 @@ function M.advance(u, dt)
     end
 end
 local function step(u, dt)
+    if not u.e.alive then return M.forget(u.e) end
     local s = u.s
     for n, c in s.cool do
         local a = desc.load(n)
@@ -245,7 +250,7 @@ local function step(u, dt)
     end
     buffs.step(u, dt)
     M.advance(u, dt)
-    if u.next then
+    if u.next and u.e.alive then
         local n = u.next
         n.left -= dt
         if n.left <= 0 then
@@ -271,7 +276,7 @@ end
 function M.clear()
     kinds.clear()
     shell.clear()
-    for _, u in M.list do
+    for _, u in table.clone(M.list) do
         u:reset()
     end
 end

@@ -76,6 +76,12 @@ function B.clear(u)
         if u.s.buffs[i] then drop(u, i, false) end
     end
 end
+-- Klänge beenden, wenn die Figur geht
+function B.hush(u)
+    for _, b in u.s.buffs do
+        loops(u, b, false)
+    end
+end
 function B.has(u, what)
     for _, b in u.s.buffs do
         if b.name == what or table.find(sheet(b).tags, what) then return true end
