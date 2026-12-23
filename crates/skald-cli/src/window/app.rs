@@ -43,7 +43,7 @@ pub struct App {
     pub focused: bool,
     pub grabbed: bool,
     /// Die Bilder des Fensters müssen neu angelegt werden
-    stale: bool,
+    pub(super) stale: bool,
     /// Diese Karte kann keine Zwischenbilder zeigen
     alone: bool,
     /// So lange dauerte es zuletzt von der Eingabe bis zum Abschicken (s), großzügig geschätzt
@@ -144,7 +144,7 @@ impl App {
     /// Alles Warten auf Karte und Bildschirm, bevor die nächste Eingabe gelesen wird: Was in dieser Zeit gedrückt
     /// wird, gehört noch zum nächsten Bild
     pub fn rest(&mut self) -> Result<()> {
-        let (Some(gpu), Some(swap), Some(State::Running(s))) = (&self.gpu, &self.swap, &self.state) else {
+        let (Some(gpu), Some(swap), Some(State::Running(_))) = (&self.gpu, &self.swap, &self.state) else {
             return Ok(());
         };
         swap.catch_up();

@@ -115,7 +115,10 @@ fn runs(e: &Engine, o: &Opts) -> Result<Vec<(Method, Mode)>> {
             for n in &o.modes {
                 let have = || info.modes.iter().map(|m| &m.0[..]).collect::<Vec<_>>().join(", ");
                 let mode = info.modes.iter().find(|m| m.0 == *n);
-                v.push((m, mode.cloned().with_context(|| format!("Mode '{n}' does not exist. Available: {}", have()))?));
+                v.push((
+                    m,
+                    mode.cloned().with_context(|| format!("Mode '{n}' does not exist. Available: {}", have()))?,
+                ));
             }
         }
     }
@@ -202,7 +205,7 @@ fn trial(
         pics.push(i);
         let t = e.timings();
         up += t.iter().filter(|t| t.0 == "upscale").map(|t| t.1).sum::<f32>() / o.frames as f32;
-        all += measure::total(&t) / o.frames as f32;
+        all += e.gpu_ms() / o.frames as f32;
         Ok(())
     });
     let res = e.r.render_size();
