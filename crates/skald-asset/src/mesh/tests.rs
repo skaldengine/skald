@@ -47,7 +47,7 @@ fn errors(m: &Mesh) -> Vec<f32> {
 /// Jeder Schnitt durch die Hierarchie muss die Fläche genau einmal und ohne Risse abdecken.
 #[test]
 fn every_lod_cut_is_watertight() {
-    let m = bumpy(160).cook(&[]).unwrap();
+    let m = bumpy(160).cook(&[], &[]).unwrap();
     let errs = errors(&m);
     let mut last = usize::MAX;
     for q in [0.0, 0.3, 0.6, 0.8, 0.95, 1.0] {
@@ -104,7 +104,7 @@ fn needles_keep_their_area() {
         m.indices.extend([n, n + 1, n + 3, n + 1, n + 2, n + 3, n + 2, n, n + 3]);
         m.tri_material.extend([0; 3]);
     }
-    let m = m.cook(&[]).unwrap();
+    let m = m.cook(&[], &[]).unwrap();
     let errs: Vec<f32> = errors(&m).into_iter().filter(|e| *e > 0.0).collect();
     let area = |e: f32| {
         cut(&m, e)
@@ -122,6 +122,27 @@ fn needles_keep_their_area() {
     assert!(cut(&m, f32::MAX * 0.5).len() < 60);
 }
 
+/// Viele lose Teile, deren Flächen keine Ecken teilen: Keines passt in einen Cluster, der Zeichner erlaubt nicht mehr
+#[test]
+fn loose_blocks_fit_into_clusters() {
+    let mut m = RawMesh { materials: vec!["a".into()], ..Default::default() };
+    for part in 0..220 {
+        for t in 0..40u32 {
+            let (x, y) = ((t / 2 % 5) as f32 + part as f32 * 9.0, (t / 10) as f32);
+            let square = [[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]];
+            for k in if t % 2 == 0 { [0, 1, 2] } else { [2, 1, 3] } {
+                m.indices.push(m.vertices.len() as u32);
+                let normal = pack_normal(Vec3::new(t as f32, 9.0, 1.0).normalize());
+                let [a, b] = square[k];
+                m.vertices.push(Vertex { pos: [x + a, 0.0, y + b], normal, ..Default::default() });
+            }
+            m.tri_material.push(0);
+        }
+    }
+    let m = m.cook(&[], &[]).unwrap();
+    assert!(m.clusters.iter().all(|c| c.verts() <= MAX_V && c.tris() <= MAX_T));
+}
+
 fn saved(m: &Mesh, name: &str) -> Model {
     let dir = std::env::temp_dir().join(format!("skald_{name}_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
@@ -133,7 +154,7 @@ fn saved(m: &Mesh, name: &str) -> Model {
 /// Mit jeder erlaubten Auswahl geladener Seiten bedeckt die Auswahl der Karte die Fläche genau einmal.
 #[test]
 fn any_set_of_pages_gives_a_whole_surface() {
-    let m = saved(&bumpy(420).cook(&[]).unwrap(), "pages");
+    let m = saved(&bumpy(420).cook(&[], &[]).unwrap(), "pages");
     assert!(m.pages.len() > 8, "{} pages", m.pages.len());
     let pages: Vec<Blob> = (0..m.pages.len()).map(|p| m.page(p).unwrap()).collect();
     for (p, b) in m.pages.iter().zip(&pages) {
@@ -181,7 +202,7 @@ fn any_set_of_pages_gives_a_whole_surface() {
 /// Jede Stufe des Strahlennetzes bedeckt das Ganze, und die Teile überlappen nicht.
 #[test]
 fn ray_levels_cover_everything() {
-    let m = saved(&bumpy(300).cook(&[]).unwrap(), "rays");
+    let m = saved(&bumpy(300).cook(&[], &[]).unwrap(), "rays");
     assert!(m.levels.len() > 2 && m.levels[0].count >= 4, "{:?}", m.levels);
     for l in &m.levels {
         let mut area = 0.0f64;
@@ -198,6 +219,32 @@ fn ray_levels_cover_everything() {
         assert!((area - 100.0).abs() < 0.2, "error {}: area {area}", l.error);
     }
     assert!(!m.surface().unwrap().is_empty());
+}
+
+/// Formziele folgen ihren Ecken durch alle Schritte und überstehen das Speichern
+#[test]
+fn morph_targets_follow_their_vertices() {
+    let mut m = bumpy(40);
+    m.skin = vec![Skin { joints: [0; 4], weights: [255, 0, 0, 0] }; m.vertices.len()];
+    m.bones = vec![Bone { name: "a".into(), parent: -1, pos: Vec3::ZERO, rot: glam::Quat::IDENTITY }];
+    let slots: Vec<u32> = (0..m.vertices.len() as u32).collect();
+    // Jede Ecke mit x > 5 hebt sich um x cm, daran ist sie später wiederzuerkennen
+    let pos: Vec<[f32; 3]> =
+        m.vertices.iter().map(|v| [0.0, (v.pos[0] > 5.0) as u32 as f32 * v.pos[0] * 0.01, 0.0]).collect();
+    let up = RawMorph { name: "up".into(), slots: slots.clone(), normal: vec![[0.0; 3]; pos.len()], pos };
+    m.morphs = RawMorphs { of: slots, targets: vec![up] };
+    let m = m.cook(&[], &[]).unwrap();
+    let model = saved(&m, "morph");
+    let k = &model.figure;
+    let info = model.info.morph.as_ref().unwrap();
+    assert_eq!((info.targets[0].name.as_str(), k.morph_of.len()), ("up", k.vertices.len()));
+    let mut lift = vec![0.0; info.slots as usize];
+    k.morphs.iter().for_each(|e| lift[e.slot() as usize] = e.pos(info.targets[0].reach)[1]);
+    for (v, s) in k.vertices.iter().zip(&k.morph_of) {
+        let got = if *s == STILL { 0.0 } else { lift[*s as usize] };
+        let want = if v.pos[0] > 5.0 { v.pos[0] * 0.01 } else { 0.0 };
+        assert!((got - want).abs() < 1e-4, "{got} instead of {want}");
+    }
 }
 
 /// Kein Test, sondern eine Tabelle zum Ansehen: Dreiecke und Cluster je Material und Fehler bei Pflanzen und Wänden.
@@ -218,7 +265,7 @@ fn stufen() {
         "hoch0",
     ] {
         let raw = format!("../../games/klamm/models/{n}.skraw");
-        let Ok(m) = RawMesh::load(std::path::Path::new(&raw)).and_then(|r| r.cook(&[])) else {
+        let Ok(m) = RawMesh::load(std::path::Path::new(&raw)).and_then(|r| r.cook(&[], &[])) else {
             println!("{n} is missing");
             continue;
         };

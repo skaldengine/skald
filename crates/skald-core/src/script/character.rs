@@ -4,6 +4,7 @@ use super::{
     access::{V3, attempt, table_or, with},
     entity::{Ent, field, handle, info},
     error::{bad, err},
+    face,
 };
 use crate::{
     scene::quat_deg,
@@ -28,7 +29,7 @@ struct AttackOpts {
     bone: Option<String>,
 }
 
-fn figure(e: &mut Entity) -> R<&mut Char> {
+pub(super) fn figure(e: &mut Entity) -> R<&mut Char> {
     match e.char.as_mut() {
         Some(c) => Ok(c),
         None => bad(format!("'{}' is not a character", e.name)),
@@ -44,7 +45,7 @@ fn value<F: UserDataFields<Ent>, T: FromLua + IntoLua + 'static>(
     field(f, name, move |e| figure(e).map(|c| get(c)), move |e, v| figure(e).map(|c| set(c, v)));
 }
 /// Etwas mit der Figur machen. Gibt es das Ding nicht mehr, passiert nichts.
-fn edit(lua: &Lua, t: &Ent, f: impl FnOnce(&mut Char) -> R<()>) -> R<()> {
+pub(super) fn edit(lua: &Lua, t: &Ent, f: impl FnOnce(&mut Char) -> R<()>) -> R<()> {
     attempt(lua, |w| match w.get_mut(t.0) {
         Some(e) => f(figure(e)?),
         None => Ok(()),
@@ -71,23 +72,28 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     value(f, "hurtable", |c| c.hurtable, |c, v| c.hurtable = v);
     value(f, "frozen", |c| c.frozen, |c, v| c.frozen = v);
     value(f, "root_scale", |c| c.root_scale, |c, v| c.root_scale = v);
+    face::fields(f);
     value(f, "clip_speed", |c| c.anim.speed(), |c, v| c.anim.set_speed(v));
 }
 pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
     animation(m);
     body(m);
     fight(m);
+    face::methods(m);
 }
 
 fn animation<M: UserDataMethods<Ent>>(m: &mut M) {
     m.add_method("play", |lua, t, (n, o): (String, Option<Table>)| {
+        let c = attempt(lua, |w| w.clip(t.0, &n).map_err(err))?;
+        let (o, aim) = super::motion::aim(lua, &c, o)?;
         let o: PlayOpts = table_or(lua, o)?;
         attempt(lua, |w| {
-            let c = w.clip(t.0, &n).map_err(err)?;
             let len = c.len;
             let sp = o.speed.unwrap_or(1.0);
-            figure(w.get_mut(t.0).unwrap())?.anim.play(c, o.fade.unwrap_or(0.14), sp, o.start, o.hold);
-            Ok((len - o.start) / sp.max(0.01))
+            let f = figure(w.get_mut(t.0).unwrap())?;
+            f.anim.play(c, o.fade.unwrap_or(0.14), sp, o.start, o.hold);
+            aim(f);
+            Ok(f.anim.left().unwrap_or((len - o.start) / sp.max(0.01)))
         })
     });
     m.add_method("stop", |lua, t, fade: Option<f32>| {
@@ -99,7 +105,12 @@ fn animation<M: UserDataMethods<Ent>>(m: &mut M) {
     m.add_method("base", |lua, t, n: String| {
         attempt(lua, |w| {
             let c = w.clip(t.0, &n).map_err(err)?;
-            figure(w.get_mut(t.0).unwrap())?.anim.set_base(c);
+            let figure = figure(w.get_mut(t.0).unwrap())?;
+            figure.anim.set_base(c);
+            // Heißt ein Zustand aus moves/ genauso, gilt auch der
+            if let Some(b) = figure.anim.motion.as_mut().and_then(|m| m.base.as_mut()) {
+                b.enter(&n);
+            }
             Ok(())
         })
     });

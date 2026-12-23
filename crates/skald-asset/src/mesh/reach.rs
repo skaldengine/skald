@@ -1,6 +1,6 @@
 //! Wie groß ein Netz seine Texturen zeigt: je Material die Fläche, die es in der Welt und in UV einnimmt, und wo.
-use glam::{Vec2, Vec3};
 use super::Mesh;
+use glam::{Vec2, Vec3};
 
 /// Eine Stelle des Netzes: Quader und welche Materialien darin vorkommen
 #[derive(Clone, Debug)]

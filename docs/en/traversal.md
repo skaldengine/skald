@@ -1,0 +1,181 @@
+# Climbing, ropes and swimming
+
+Characters can cross everything that is not a stair: walls, ledges, rock faces, tree trunks, narrow gaps, ladders, ropes and water. The engine feels its way along the real geometry, the same triangles and terrain that characters walk on. No markers are needed. Hands and feet are placed on what is found there, and the body stays outside of it.
+
+```lua
+local traverse = require("skald/traverse")
+local hero = world:find("hero")
+local body = traverse.new(hero)
+
+function tick(dt)
+    if not body:control(dt) then walk(dt) end   -- your own walking
+    body:camera(nil, dt)                        -- instead of camera.follow
+end
+function draw() body:draw() end                 -- stamina and breath
+```
+
+That is all a game needs. A complete example is the scene `klettern` of the game `labor`: `scenes/klettern.toml`, `scripts/klettern.luau` and the bot `bots/klettern.luau` that plays the course.
+
+A scene without a traversing character pays nothing for this.
+
+## What a character does by itself
+
+All lengths are for a person 1.80 m tall and grow with the character.
+
+| Obstacle | Input | What happens | `e:moving()` |
+|---|---|---|---|
+| Up to `step` of the character | walk | An ordinary step | `foot` |
+| Edge 0.42 to 1.3 m high | walk against it, or jump | Climbs up with one hand | `step_up` |
+| Thin wall 0.35 to 1.3 m high | run, or jump | Vaults over it with one hand on top | `vault` |
+| Edge up to 2.3 m | jump | Pulls itself up | `mantle` |
+| Edge up to 3.15 m, or no room on top | jump | Jumps and hangs | `leap`, `hang` |
+| Gap | run and jump | The jump picks its landing place and adjusts its speed by up to 30 %. It catches the far edge if it falls short. | `foot` |
+| Brink | rope key | Lowers itself and hangs | `let_down` |
+| Rock with `climb = true` | walk against it, or jump | Free climbing, each hand and foot on a hold that is really there | `climb` |
+| Gap 0.36 to 0.74 m wide | walk into it | Turns sideways and squeezes through | `squeeze` |
+| Something narrow such as a trunk | walk | Balances, arms out | `foot` |
+| Slope steeper than `slope` | – | Slides down, `jump` gets off | `foot` |
+| [Ladder](#ladders) | walk against it, rope key at the top | Climbs | `ladder` |
+| [Rope](#ropes) | jump at it, rope key at the top | Hangs, climbs, swings. Against a wall: abseils. | `rope`, `rappel` |
+| Water deeper than 1.3 m | – | Swims, dives | `swim`, `dive` |
+
+While hanging, the stick shimmies along the ledge and around inner and outer corners. Up pulls up if there is room. Jump leaps to the next ledge in the direction of the stick: up, sideways, or behind. Down lets the feet look for a lower ledge.
+
+## Keys
+
+| Action | Default | Meaning |
+|---|---|---|
+| `jump` | `jump` | Jump, leap to the next hold, push off, swim up under water |
+| `drop` | `dodge` | Let go. In water: dive. |
+| `fast` | `sprint` | Climb and swim faster, swing on a rope, slide down a ladder |
+| `rope` | `use`, on a gamepad `block` | Throw the hook, let go of a rope, climb down at a brink |
+
+`traverse.keys` holds the names and can be changed, for example `traverse.keys.drop = "block"`.
+
+## `skald/traverse`
+
+`traverse.new(e, options)`
+
+| Option | Default | |
+|---|---|---|
+| `climb` | `"marked"` | Free climbing on things with `climb = true`. `"soil"`: also on steep terrain. `"none"`: never. |
+| `auto` | true | Steps up, squeezes and gets on ladders without a key |
+| `swim` | true | Without it the character walks on the bottom |
+| `grab` | true | Reaches for edges and ropes in the air |
+| `jump` | 6.2 | Upward speed of a jump in m/s, about 1 m high |
+| `stamina` | 1 | How fast stamina drains, 0 = endless |
+| `breath` | 30 | Seconds under water |
+| `rope` | – | Character file of the rope that the hook pulls along. Without it there is no grappling hook. |
+| `hook` | 14 | Reach of the hook in metres |
+| `effects` | true | Spray, dripping, dust |
+
+| Member | |
+|---|---|
+| `body:control(dt, held)` | Read the input and move. Returns true while the body is busy and the game must not move it. `held` replaces single inputs, for bots and staged moments: `{ y = 1, jump = true }`. |
+| `body:camera(lock, dt)` | `camera.follow` with distance, height and limits for each state. Set them in `traverse.view`. |
+| `body:draw()` | Rings for stamina and breath, a circle on the point the hook would hit |
+| `body:target()`, `body:throw(point)`, `body:let_go()` | The grappling hook |
+| `body.mode`, `body.stamina`, `body.breath` | State, and two numbers from 0 to 1 |
+| `body:pay(x)` | Take stamina, for your own actions |
+| `traverse.cost`, `traverse.leap` | Stamina per second in each state, and per jump |
+| `traverse.fall_damage(speed)` | Speed on landing to damage. Replace it with your own rule. |
+
+| Event | Fields | |
+|---|---|---|
+| `fall` | `who, height, speed, damage` | Landed after a fall. Below about 4 m `damage` is 0, from 12 m on it is above 100. |
+| `exhausted` | `who` | Lost its grip |
+| `drowning` | `who, dt` | Every frame without air |
+| `traverse` | `who, what, value, speed` | Every change of state: `what` is the new `e:moving()`, or `jump`, `land` (`value` = height of the fall) and `splash` |
+
+```lua
+on("fall", function(ev) hero:damage(ev.damage) end)
+```
+
+## Ledges and rock
+
+Anything with a collider can be climbed over. Use `shape = "mesh"` for rock, then hands find the edges that the picture shows. A ledge needs about 5 cm of depth to hang on.
+
+| `[[entity]]` key | |
+|---|---|
+| `climb = true` | This surface can be climbed freely. Show it to the player with a material of its own. |
+| `climb = false` | Nobody holds on to it, not even to its edges |
+
+Scripts read and change it as `e.climb`. The holds for free climbing come from the surface: bulges, cracks and lips within reach of each hand and foot. A smooth wall works, but rock with relief of 5 to 15 cm looks best.
+
+## Ladders
+
+```toml
+[[entity]]
+model = "ladder"
+pos = [4, 0, -2]                # its foot
+rot = [90, 0, 0]
+ladder = { height = 4.3 }
+```
+
+The ladder stands at `pos` and is climbed on its forward side (−z). It needs no collider, not even a model.
+
+| `ladder` key | Default | |
+|---|---|---|
+| `height` | 3 | Metres up to where people get off |
+| `width` | 0.44 | Between the stiles |
+| `step` | 0.3 | From rung to rung |
+| `first` | 0.3 | Height of the lowest rung |
+
+Hands and feet go from rung to rung, so `step` and `first` have to match the model. Lean the entity with its pitch, and the climber leans along.
+
+## Ropes
+
+A rope is a character with a chain of bones, see [free-body creatures](scene-format.md#free-body-creatures), and a `rope` key:
+
+```toml
+[[entity]]
+name = "swing"
+character = "rope"              # characters/rope.toml: model = "rope", body = "spine"
+pos = [0, 9, 4]                 # where it is tied
+rope = {}
+```
+
+| `rope` key | Default | |
+|---|---|---|
+| `length` | 0 | Metres, 0 = as long as the model |
+| `end` | – | Point where the other end is tied. Such a rope hangs in a curve and nobody climbs it. |
+| `climb` | true | |
+| `radius` | 0.018 | For lying on rock |
+
+The rope hangs, swings in the wind, lies on edges and carries whoever holds on to it. With `fast` held, the stick swings in its direction. Jump leaves the rope with the speed it has. A character next to a wall puts its feet against it and walks down. Ropes are calculated within 80 m of the camera and rest when nothing touches them.
+
+**Grappling hook:** give entities the tag `grapple` and the module a rope: `traverse.new(hero, { rope = "line" })`. The model has to be at least as long as the reach of the hook. List it under `preload`. From your own code, `e:grapple(rope)` does the same with any rope whose start is within its length.
+
+## Water
+
+Every [`[[water]]`](scene-format.md#water-rivers-lakes-waterfalls) can be swum in. The current of a river carries swimmers along. They wade up to the chest, then swim. Under water the character goes where the camera looks. It climbs out at banks and walls whose edge is less than about 1 m above the water: swim against them.
+
+Whoever was in the water is wet up to where it reached: darker, glossier cloth and skin that dry within a minute and a half. `e.wet` reads and sets it from 0 to 1, for rain for example. It works on every character and thing.
+
+## Weapon, cape, clips
+
+The weapon in the right hand goes to the back as soon as the hands are needed, and returns afterwards. Capes and skirts hang, and float under water.
+
+The poses between the holds are ordinary [clips](animation.md) that come with the engine. A clip of the same name in the character's file replaces it:
+
+`tr_vault`, `tr_mantle`, `tr_leap`, `tr_jump`, `tr_fall`, `tr_land`, `tr_hang` (feet on the wall), `tr_dangle` (feet free), `tr_climb` (also ladders), `tr_rope`, `tr_swing`, `tr_throw`, `tr_breast` (swimming), `tr_tread` (treading water), `tr_crawl` (fast), `tr_float` (under water), `tr_balance`, `tr_slide`, `tr_squeeze`.
+
+## Without the module
+
+| Method | |
+|---|---|
+| `e:traverse(options)` | Switch it on: `climb, auto, swim, grab, jump` as above. `e:traverse(false)` switches it off. |
+| `e:steer{ x, y, view, jump, drop, fast, rise, sink }` | What it wants in this frame. `view` is the direction of the camera. Say it again every frame. |
+| `e:moving()` | State, see the table at the top. `"off"` without traversal |
+| `e:release()` | Let go, whatever it is doing |
+| `e:grapple(rope)` | Throw a hook to the start of this rope entity. Returns false if it is too far. |
+| `e:grips()` | Measures the last frame in metres: `deep` = how far a body part (`part`) is inside rock, `slip` = how far a hand or foot slid on its hold, `miss` = how far one is off its hold. For bots. |
+| `world:ledge(from, dir, { low, high, reach })` | The first edge in this direction: `{ pos, normal, depth, room, back, entity }`. `room` is a place to stand on top, nil if there is none. |
+
+```lua
+-- bots/climb.luau: fails if the hero sinks into the rock
+local g = world:find("hero"):grips()
+if g.deep > 0.03 then fail(`{g.part} is {g.deep} m inside the rock`) end
+```
+
+Bots, replays and rewinding work as everywhere else: the same input gives the same movement.

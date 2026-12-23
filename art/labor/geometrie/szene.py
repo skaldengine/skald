@@ -8,7 +8,8 @@ import numpy as np
 
 from tal import SPIEL, bach
 
-KOPF = """# Written by art/labor/geometrie/szene.py. A valley with {n} scattered copies, {t:.0f} billion triangles in the source
+KOPF = """# Written by art/labor/geometrie/szene.py. A valley with {n} scattered copies,
+# {t:.0f} billion triangles in the source
 # models. Scatter without `collide` costs the game nothing per frame: the GPU picks what is visible.
 height = "geometrie.hgt"
 [env]
@@ -70,7 +71,8 @@ STREU = [
     dict(models=["grass_medium_01_mid_a", "grass_medium_01_mid_b", "grass_medium_01_mid_c", "grass_medium_01_small_a",
                  "grass_medium_02_a", "grass_medium_02_b", "grass_medium_02_c", "celandine_01_c", "celandine_01_d",
                  "dandelion_01_c"],
-         count=520000, bachnah=[3.4, 90], scale=[0.8, 2.0], sink=0.01, align=1, tilt=8, max_slope=50, wind=True, rt=False),
+         count=520000, bachnah=[3.4, 90], scale=[0.8, 2.0],
+          sink=0.01, align=1, tilt=8, max_slope=50, wind=True, rt=False),
 ]
 
 

@@ -1,7 +1,7 @@
 //! Der Weg vom Rohnetz zum fertigen Netz, Schritt für Schritt.
 use super::{
     MESH_VERSION, Mesh, MeshInfo, RawMesh, Vertex,
-    foliage::foliage,
+    foliage::{Sort, foliage},
     hierarchy::{Surface, hierarchy},
     parts::{part_size, tufts},
     ray::add_ray_meshes,
@@ -14,6 +14,8 @@ use meshopt::VertexDataAdapter;
 
 /// Eigenschaften je Ecke, die beim Vereinfachen zählen: Normale, zwei Masken, Knochen
 const ATTRS: usize = 7;
+/// Dazu kommen so viele Zahlen, die für die Bewegung durch Formziele stehen
+const MORPHS: usize = 6;
 
 struct Bounds {
     min: Vec3,
@@ -36,32 +38,45 @@ impl Bounds {
 
 impl RawMesh {
     /// `cut`: Materialien, deren Umriss die Textur ausschneidet. Ihre Blätter bleiben auch in der Ferne Karten.
-    pub fn cook(mut self, cut: &[String]) -> Result<Mesh> {
+    /// `fur`: Fell. Durch einzelne Haare gehen Strahlen hindurch bis zur Haut, die Schatten wirft und empfängt.
+    pub fn cook(mut self, cut: &[String], fur: &[String]) -> Result<Mesh> {
         self.clean();
         if self.indices.is_empty() {
             bail!("the mesh contains no triangles");
         }
         let bounds = Bounds::of(&self.vertices);
-        let (attrs, weight) = (self.attributes(), self.weights());
+        let (attrs, weight) = self.surface();
         let mut out =
             Mesh { vertices: self.vertices.clone(), skin: std::mem::take(&mut self.skin), ..Default::default() };
+        let morph = out.take_morphs(&mut self);
 
-        let loose = self.solids(cut, &attrs, weight, &mut out)?;
+        let loose = self.solids(cut, &attrs, &weight, &mut out)?;
         let floor = if loose.is_empty() { 14_000 } else { 2_000 };
+        // Glattes Haarkleid auf geschlossener Haut bleibt für Strahlen sichtbar, nur einzelne Haare nicht
+        let hair: Vec<u32> = loose.iter().map(|l| l.1).filter(|m| fur.contains(&self.materials[*m as usize])).collect();
         out.cut = self.materials.iter().map(|m| cut.contains(m)).collect();
+        out.airy = (0..self.materials.len() as u32).map(|m| hair.contains(&m)).collect();
         out.leafy = !loose.is_empty() || out.cut.contains(&true);
         for (parts, m) in loose {
             let cards = cut.contains(&self.materials[m as usize]);
             out.info.cards |= cards;
-            foliage(parts, m, cards, &mut out);
+            let sort = if cards {
+                Sort::Cards
+            } else if hair.contains(&m) {
+                Sort::Hair
+            } else {
+                Sort::Blades
+            };
+            foliage(parts, m, sort, &mut out);
         }
         prune(&mut out, 1.5e-4);
 
-        let total = self.indices.len() / 3;
         let (mut rt_error, mut rt_far, mut need) = (0.0, 0, vec![]);
         if !out.skin.is_empty() {
-            (rt_error, rt_far) = add_ray_meshes(&mut out, bounds.radius, total, floor);
-            need = sort_by_need(&mut out, rt_far as usize);
+            let total = self.tri_material.iter().filter(|m| !hair.contains(m)).count();
+            let cards = out.cut.clone();
+            (rt_error, rt_far) = add_ray_meshes(&mut out, bounds.radius, total, floor, &hair, &cards);
+            need = sort_by_need(&mut out, rt_far as usize, !hair.is_empty());
         }
         out.info = MeshInfo {
             version: MESH_VERSION,
@@ -71,11 +86,13 @@ impl RawMesh {
             min: bounds.min,
             max: bounds.max,
             bones: self.bones,
-            source_tris: total,
+            source_tris: self.tri_material.len(),
             rt_error,
             rt_far,
             need,
+            morph,
             cards: out.info.cards,
+            ground: false,
         };
         Ok(out)
     }
@@ -86,7 +103,7 @@ impl RawMesh {
         &self,
         cut: &[String],
         attrs: &[f32],
-        weight: [f32; ATTRS],
+        weight: &[f32],
         out: &mut Mesh,
     ) -> Result<Vec<(Vec<Vec<u32>>, u32)>> {
         let vd = VertexDataAdapter::new(bytemuck::cast_slice(&self.vertices), size_of::<Vertex>(), 0)?;
@@ -107,7 +124,7 @@ impl RawMesh {
             // Eine Normale zählt als Fehler in Metern. An einem Zweig darf sie nicht so viel wiegen wie an einer
             // Felswand. Nur bei Pflanzen: Eiszapfen an einem Dach wären sonst schon auf der Straße davor verschwunden
             let thin = if leafy { (size * 0.1 / 0.35).clamp(0.06, 1.0) } else { 1.0 };
-            let weight: [f32; ATTRS] = std::array::from_fn(|k| if k < 5 { weight[k] * thin } else { weight[k] });
+            let weight: Vec<f32> = weight.iter().enumerate().map(|(k, w)| if k < 5 { w * thin } else { *w }).collect();
             let first = out.clusters.len();
             let surface =
                 Surface { verts: &self.vertices, vd: &vd, attrs, weight: &weight, pos_id: &pos_id, fixed: &fixed };
@@ -148,6 +165,17 @@ impl RawMesh {
             }
         }
         fixed
+    }
+
+    /// Eigenschaften und ihre Gewichte. Formziele kommen nur bei Netzen dazu, die welche haben.
+    fn surface(&self) -> (Vec<f32>, Vec<f32>) {
+        let (attrs, weight) = (self.attributes(), self.weights().to_vec());
+        if self.morphs.targets.is_empty() {
+            return (attrs, weight);
+        }
+        let more = self.morphs.features::<MORPHS>();
+        let all = attrs.chunks_exact(ATTRS).zip(&more).flat_map(|(a, m)| a.iter().chain(m).copied()).collect();
+        (all, [weight, vec![0.5; MORPHS]].concat())
     }
 
     /// Normale, Masken und Knochen beeinflussen den Fehler, damit Kanten und Übergänge erhalten bleiben.

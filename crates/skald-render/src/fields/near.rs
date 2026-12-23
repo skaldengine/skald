@@ -49,7 +49,8 @@ impl Near {
         self.stale = true;
         let mut blocks: Vec<(f32, &Arc<Field>, usize)> = vec![];
         for f in fields() {
-            let size = f.looks.models.iter().filter_map(|m| res.mesh_ids.get(m)).map(|i| res.meshes[*i as usize].radius);
+            let size =
+                f.looks.models.iter().filter_map(|m| res.mesh_ids.get(m)).map(|i| res.meshes[*i as usize].radius);
             let size = size.fold(0.0, f32::max);
             for (k, b) in f.blocks.iter().enumerate() {
                 let d = v.cam.pos.distance(Vec3::from_slice(b)) - b[3];
@@ -74,7 +75,7 @@ impl Near {
                         xform: s.xform(),
                         scale: s.scale,
                         flags: if f.looks.wind { I_WIND } else { 0 },
-                        snow: store::snow(f, v) * (0.55 + 0.6 * s.variation()),
+                        snow: (store::snow(f, v) * (0.55 + 0.6 * s.variation())).max(v.snow_least),
                         variation: s.variation(),
                     });
                 }

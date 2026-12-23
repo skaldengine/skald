@@ -2,14 +2,12 @@
 use anyhow::Result;
 use skald_files::Stream;
 use std::{
-    io::{BufReader, Read},
+    io::{BufReader, Read, Write},
     path::Path,
 };
 
 /// Erst daneben schreiben, dann umbenennen: So sieht niemand eine halbe Datei.
-#[cfg(test)]
 pub(crate) fn save(path: &Path, level: i32, head: &impl serde::Serialize, parts: &[&[u8]]) -> Result<()> {
-    use std::io::Write;
     let head = serde_json::to_vec(head)?;
     let tmp = path.with_extension("tmp");
     let mut z = zstd::Encoder::new(std::fs::File::create(&tmp)?, level)?;

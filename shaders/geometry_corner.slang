@@ -10,8 +10,10 @@ float3 wind(Frame* f, float3 w, float amount, float t) {
     if (amount <= 0) return 0;
     w -= f->origin;
     float g = vnoise(float3(w.xz * .22 - t * float2(.9, .35), t * .25)) * 2 - .35;
+    // Böen ziehen als Wellen über Wiesen und Wälder und drücken alles in ihre Richtung
+    float b = f->air->gust > 0 ? f->air->gust * (vnoise(float3((w.xz - f->air->drift * 1.6) * .045, 7)) * 2.4 - .5) : 0;
     float s = sin(t * 2.3 + w.x * 1.7 + w.z * 1.1) * .35 + sin(t * 5.1 + w.x * 4.1 + w.y * 3.3) * .16;
-    return float3(.9, -.10, .4) * (g + s) * amount * f->wind;
+    return float3(.9, -.10, .4) * (g + s + b) * amount * f->wind;
 }
 
 /// Ganze Bäume wiegen sich: oben viel, am Fuß nichts, jeder in seinem Takt. at: Fuß, tall: Höhe
@@ -47,6 +49,13 @@ float3 yield(Frame* f, float3 w, float amount, float t, float back) {
     return l > .24 ? o * (.24 / l) : o;
 }
 
+/// Höhe der Schneedecke auf dem Gelände. Wo jemand gegangen ist, liegt sie flach
+float snow_lift(Frame* f, float3 w, float d) {
+    float2 q = w.xz - f->origin.xz;
+    float weh = vnoise(float3(q * .35, 5)) * .6 + vnoise(float3(q * 1.3, 8)) * .3 + .45;
+    return min(f->air->snow_depth, .4) * weh * saturate(1 - d * 14);
+}
+
 /// Vom Modell in die Welt, jetzt und im letzten Bild. p, pp: Ruhelage oder Stelle der verformten Figur
 void place(Frame* f, Instance* i, float3 p, float3 pp, uint color, out float3 w, out float3 wp) {
     float time = f->time;
@@ -74,6 +83,11 @@ void place(Frame* f, Instance* i, float3 p, float3 pp, uint color, out float3 w,
     }
     if ((i->flags & I_TERRAIN) != 0) {
         float d = trail(f, w.xz).x;
+        if (f->air->snow_depth > 0) {
+            float up = snow_lift(f, w, d);
+            w.y += up;
+            wp.y += up;
+        }
         w.y -= d;
         wp.y -= d;
     }

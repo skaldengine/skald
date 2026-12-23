@@ -47,7 +47,12 @@ impl RayPart {
                 p.holes |= cut.get(t.m as usize) == Some(&true);
             }
         }
-        assert!(p.corners.len() <= 65536, "a part of a ray tracing mesh is too large: {} triangles, {} corners, {min} to {max}", tris.len(), p.corners.len());
+        assert!(
+            p.corners.len() <= 65536,
+            "a part of a ray tracing mesh is too large: {} triangles, {} corners, {min} to {max}",
+            tris.len(),
+            p.corners.len()
+        );
         p
     }
     /// Orte der Ecken, wie der Bau der Strahlenstruktur sie braucht

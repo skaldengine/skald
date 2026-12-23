@@ -26,7 +26,7 @@ Skald is written from scratch in Rust on top of Vulkan, with shaders in Slang an
 
 ![A wanderer in the gorge of Klamm](docs/media/gorge.jpg)
 
-**Characters.** An animation says where hands, feet and blade are at a few moments. The engine solves the limbs and adds walking, foot placement, breathing, balance, cloth and hit reactions.
+**Characters.** An animation says where hands, feet and blade are at a few moments. The engine solves the limbs and adds walking, foot placement, breathing, balance, cloth and hit reactions. Motion capture and animations from other programs can be imported, fitted to any body and mixed in; starts, turns and stops are then found in the recordings while playing.
 
 **Stories.** Cutscenes, dialogue, quests, a follow camera, sword combat, crowds and flying creatures come as modules for scripts. Three demos show how they are used: *Winterwacht*, a short story with a boss fight, *Weltenflug*, a camera flight through a valley, a village and a castle, and *Klamm*, a complete small game: a walk through a gorge, a passage behind a waterfall and a temple in the mountain, where a boss with two forms and a dragon waits.
 
@@ -115,7 +115,9 @@ Answers are JSON plus picture files. `skald mcp` offers the same commands as too
 | [Architecture](docs/en/architecture.md) | How a frame and the simulation work |
 | [Scene and data formats](docs/en/scene-format.md) | Every key with type and default |
 | [Scripting](docs/en/scripting.md) | Every function and module |
-| [Animation](docs/en/animation.md), [Cutscenes](docs/en/cutscenes.md) | Movement and camera work |
+| [Climbing, ropes and swimming](docs/en/traversal.md) | Ledges, rock, ladders, ropes, water |
+| [Animation](docs/en/animation.md), [Recorded motion](docs/en/motion.md), [Cutscenes](docs/en/cutscenes.md) | Movement and camera work |
+| [Settings, menus and input](docs/en/settings.md) | Quality levels, ready-made menus, keys, accessibility |
 | [Testing](docs/en/testing.md) | Bots, replays, picture comparison |
 | [Command line](docs/en/cli.md) | Every command |
 | [Shipping a game](docs/en/shipping.md) | Finished games, pack files, updates |

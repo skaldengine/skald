@@ -38,7 +38,12 @@ pub struct PartJob {
 pub enum Done {
     /// Seite, Bestellung, Schale
     Page(u32, u32, Result<usize>),
-    Part { mesh: u32, key: u64, part: u32, ray: Result<RayGpu> },
+    Part {
+        mesh: u32,
+        key: u64,
+        part: u32,
+        ray: Result<RayGpu>,
+    },
     Chunk(Result<Buffer>),
     /// Kopien eines Felds, dahinter seine Blöcke
     Field(u64, Result<Buffer>),
@@ -76,7 +81,9 @@ impl Hands {
         let mut all = vec![];
         for k in 0..HANDS {
             let (desk, tx, gpu) = (desk.clone(), tx.clone(), gpu.clone());
-            all.push(std::thread::Builder::new().name(format!("pages {k}")).spawn(move || pages(desk, tx, gpu, shelf))?);
+            all.push(
+                std::thread::Builder::new().name(format!("pages {k}")).spawn(move || pages(desk, tx, gpu, shelf))?,
+            );
         }
         let (d, l) = (desk.clone(), Loader::new(gpu)?);
         all.push(std::thread::Builder::new().name("ray parts".into()).spawn(move || parts(d, tx, l))?);

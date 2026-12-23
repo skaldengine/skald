@@ -43,7 +43,7 @@ void grow(uint row, Field* f, Seed s, Kind kind, float v, float shrink) {
     float near = length(xform(i.m0, i.m1, i.m2, m->sphere.xyz) - pc.f->cam) - m->sphere.w * size;
     if (pc.f->see_through > 0 && near < max(pc.f->see_through, 6)) i.flags |= I_HOLES;
     i.scale = size;
-    i.snow = f->snow * (.55 + .6 * v);
+    i.snow = max(f->snow * (.55 + .6 * v), f->least);
     i.glow = 1;
     i.variation = v;
     i.tint = float4(1, 1, 1, 0);
@@ -53,6 +53,8 @@ void grow(uint row, Field* f, Seed s, Kind kind, float v, float shrink) {
     i.origin = 0;
     i.rt_first = 0;
     i.lod_error = 0;
+    i.wet = 0;
+    i.face = nullptr;
     i.rays = nullptr;
     pc.f->instances[row] = i;
 }
@@ -66,9 +68,15 @@ void look(uint2 id, bool late) {
     Mesh* m = pc.f->meshes + kind.mesh;
     if (m->node_count == 0) return;
     float v = float(s.variation) / 65535, d = length(s.pos - pc.f->cam), shrink = 1;
-    float gone = f->far > 0 ? d / (f->far * (.4 + .6 * v)) : 0;
+    float gone = f->far > 0 ? d / (f->far * (.4 + .6 * v) * (1 - f->fewer * .45)) : 0;
     if (gone >= 1) return;
     if (gone > .8 && f->rt == 0) shrink = (1 - gone) * 5;
+    if (f->fewer > 0) {
+        // Schwache Karten: Weiter weg schrumpfen erst die einen, dann die anderen
+        float luck = float(id.y * 0x9E3779B1 >> 16) / 65536;
+        shrink *= saturate((1 - f->fewer * saturate((d - 7) / 12) - luck) * 9);
+        if (shrink <= 0) return;
+    }
     // Hülle ohne Drehung: Kugel um den Ursprung, in der die des Netzes liegt
     float4 q = normalize(float4(int4(s.rot[0], s.rot[1], s.rot[2], s.rot[3])));
     float3 o = m->sphere.xyz, c = s.pos + (o + 2 * cross(q.xyz, cross(q.xyz, o) + q.w * o)) * s.scale * shrink;

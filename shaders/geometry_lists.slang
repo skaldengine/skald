@@ -53,6 +53,8 @@ struct Field {
     float snow;
     float far;
     uint rt;
+    float least; // so hoch liegt echter Schnee mindestens
+    float fewer; // Anteil, der auf schwachen Karten fehlt
     uint pad;
 };
 

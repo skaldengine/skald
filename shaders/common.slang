@@ -1,6 +1,9 @@
 // Was alle Shader teilen: Bindungen und Speicherlayouts.
 // Der Aufbau muss zu crates/skald-render/src/gpu_types.rs passen.
 #pragma once
+#include "air_types.slang"
+#include "face.slang"
+#include "mesh_types.slang"
 
 [[vk::binding(0, 0)]] Texture2D<float4> T2[];
 [[vk::binding(0, 0)]] Texture3D<float4> T3[];
@@ -27,90 +30,6 @@ float tex_size(uint id) {
 /// Stufe, in der die Textur etwa so viele Punkte breit ist
 float tex_level(uint id, float px) { return max(0, log2(tex_size(id) / px)); }
 
-struct Vertex {
-    float3 pos;
-    uint normal;
-    uint tangent;
-    float2 uv;
-    uint color;
-};
-/// Cluster in einem Block, siehe cluster.slang
-struct Cluster {
-    float4 sphere;
-    float4 lod_sphere;
-    float4 uv; // Anfang und Schrittweite
-    uint cone;
-    uint vert_off;
-    uint tri_off;
-    uint counts; // Bits 0–7 Ecken, 8–15 Dreiecke, 16–31 Material
-    float lod_error;
-    float parent_error;
-    uint child; // Seite mit der feineren Fassung, FINEST oder HERE
-    uint pad;
-};
-static const uint FINEST = 0xffffffff;
-static const uint HERE = 0xfffffffe;
-/// Knoten im Baum eines Netzes. Mit GROUP in `count` eine Gruppe, ihre Kinder sind dann Cluster
-struct Node {
-    float4 sphere;
-    float4 lod_sphere;
-    float error;
-    uint first;
-    uint count;
-    uint page; // HERE = liegt immer auf der Karte
-};
-static const uint GROUP = 0x80000000;
-/// Ecke eines Clusters: Ort auf dem Raster des Netzes, Normale und Tangente zusammen in 32 Bit
-struct Corner {
-    uint2 pos;
-    uint frame;
-    uint uv;
-    uint color;
-};
-/// Speicher der Seiten. `table` nennt zu jeder Seite ihren Platz, NONE = nicht da
-struct Pages {
-    uint* table;
-    uint* feed; // wie dringend jede Seite in diesem Bild gebraucht wird, 0 = nicht
-    uint* asked; // welche das sind
-    uint* chunks[64];
-};
-/// Teil eines Strahlennetzes. Dahinter stehen seine Ecken, dann seine Dreiecke
-struct RayPart {
-    float4 uv;
-    uint verts;
-    uint tris;
-    uint2 pad;
-};
-struct RayTri {
-    uint16_t v[3];
-    uint16_t material;
-};
-struct SkinnedVertex {
-    float3 pos;
-    uint normal;
-    float3 prev;
-    uint tangent;
-};
-
-struct Mesh {
-    Cluster* clusters; // Block, der immer da ist. Seine Verweise zählen ab `data`
-    uint* data;
-    Node* nodes;
-    uint* materials;
-    Vertex* verts; // ab hier nur Figuren: gemeinsame Ecken und Listen darüber
-    uint* cverts;
-    uint* ctris;
-    uint* rt_idx;
-    uint* rt_mat;
-    float4 sphere;
-    int3 grid_min;
-    float grid;
-    uint page_first; // erste Seite in `Pages::table`
-    uint page_count;
-    uint node_count;
-    float rt_error;
-};
-
 struct Instance {
     float4 m0, m1, m2; // Objekt → Welt, zeilenweise
     float4 p0, p1, p2; // dasselbe im letzten Frame
@@ -128,7 +47,9 @@ struct Instance {
     float4 origin; // Figuren: Standort und Größe
     uint rt_first; // Figuren: erstes Dreieck des benutzten Raytracing-Netzes
     float lod_error; // Figuren: erlaubter Fehler für alle Cluster gemeinsam, passend zu den verformten Ecken
-    RayPart* rays; // alles andere: Teil des Strahlennetzes, zu dem dieser Eintrag gehört
+    float2 wet; // siehe material_wet.slang: ganzer Teil Wasser * 255, Bruchteil Regen; Höhe in der Welt
+    Face* face; // Figuren mit Gesicht
+    uint* rays; // alles andere: Teil des Strahlennetzes, zu dem dieser Eintrag gehört
 };
 static const uint I_TERRAIN = 1;
 static const uint I_NO_SHADOW = 2;
@@ -178,6 +99,8 @@ static const uint M_EMBER = 512;
 static const uint M_GRAIN = 1024;
 static const uint M_MOUNTAIN = 2048;
 static const uint M_CUT = 4096; // Blatt: Deckkraft statt Höhe im Alphakanal, Licht scheint durch
+static const uint M_EVERGREEN = 8192; // färbt sich im Herbst nicht
+static const uint M_FUR = 1u << 19; // Haare: Emission trägt dann die Richtung der Strähne
 static const float LEAF = .45; // Kennung im vierten Materialkanal
 
 struct Light {
@@ -304,8 +227,16 @@ struct Frame {
     Fall* falls;
     Tread* treads;
     uint treads_n;
-    uint pad_t;
+    float squeeze; // Stauchung der Linse, 1 = keine
     float3 origin; // Muster und Rauschen hängen an Ort - origin: So läuft nach einem Szenenwechsel alles weiter
     uint pad_o;
+    // Was der Spieler sich leistet, siehe crates/skald-render/src/quality
+    uint4 rays; // ein Strahl je so viele Punkte für Sonne, Indirektes, Spiegelungen (0 = keiner); Proben je Strahl
+    float4 reach; // wie weit Indirektes und Spiegelungen reichen (m), bis zu welcher Rauheit gespiegelt wird
+    uint hit_shadows; // Schatten der Lampen auch an Treffern
+    uint bounces;
+    uint water; // 1 niedrig … 4 sehr hoch
+    uint pad_q;
+    Air* air; // Himmel, Wolken, Wetter
     Pages* pages;
 };

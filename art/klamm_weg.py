@@ -1,12 +1,12 @@
 """Begehbare Strecke der Klamm: Mittellinie mit freiem Raum links und rechts, aus der fertigen Szene gemessen.
 -> games/klamm/werte/weg.toml.  python art/klamm_weg.py"""
 
-import tomllib, sys
 import os
 
 import numpy as np
 from scipy.ndimage import gaussian_filter
 
+import szenen
 from klamm import MUND, SPIEL, UFER_P, felder, lade, pfad_x, spiegel, ufer
 
 
@@ -22,7 +22,6 @@ def linie():
 
 
 def messen():
-    S = tomllib.load(open(SPIEL + "scenes/klamm.toml", "rb"))
     g = 0.1
     x0, z0 = -34, -66
     nx, nz = 460, 1440
@@ -33,7 +32,7 @@ def messen():
     ud, uy = ufer(gx, gz)
     innen = (gz < MUND + 0.4) & (ud < 1.3)
     G = np.where(innen, uy, G)
-    for e in S["entity"]:
+    for e in szenen.dinge(SPIEL, "klamm"):
         m = e.get("model")
         if not m or m in ("klamm", "pfad", "gipfel") or abs(e["pos"][0]) > 60 or not -80 < e["pos"][2] < 90:
             continue

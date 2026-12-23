@@ -17,7 +17,10 @@ pub fn warnings(s: &Session, gpu: f32) -> Vec<String> {
         w.push("Too much geometry is visible at once, some of it is missing in the picture. Set 'far' in [[scatter]] or look at fewer things".into());
     }
     if s.e.r.res.streaming().rough > 1.3 {
-        w.push("Graphics memory does not hold the geometry in view, detail was reduced. Fewer different models help".into());
+        w.push(
+            "Graphics memory does not hold the geometry in view, detail was reduced. Fewer different models help"
+                .into(),
+        );
     }
     let (u, t) = s.e.gpu.memory();
     if u as f64 > t as f64 * 0.85 {

@@ -113,20 +113,24 @@ Point slab_point(Mesh* m, Slab s, uint k) {
     return unpack(m, corner_at(s.data + s.c->vert_off, k), s.c->uv);
 }
 
+/// Kopf eines Strahlenteils: Bereich der UV, Zahl der Ecken und Dreiecke, zwei leer. Gegenstück: `RayPartGpu`
+static const uint RAY_HEAD = 8;
+float4 ray_range(uint* r) { return asfloat(uint4(r[0], r[1], r[2], r[3])); }
 /// Dreieck, das ein Strahl getroffen hat: Nummern seiner Ecken und sein Material im Netz
 uint4 ray_tri(Instance* i, Mesh* m, uint prim) {
     if (i->rays == nullptr) {
         uint k = prim + i->rt_first;
         return uint4(m->rt_idx[k * 3], m->rt_idx[k * 3 + 1], m->rt_idx[k * 3 + 2], m->rt_mat[k]);
     }
-    RayTri t = ((RayTri*)((uint*)(i->rays + 1) + i->rays->verts * 5))[prim];
-    return uint4(t.v[0], t.v[1], t.v[2], t.material);
+    // Vier Zahlen zu 16 Bit, als Worte gelesen: siehe `corner_at`
+    uint* w = i->rays + RAY_HEAD + i->rays[4] * 5 + prim * 2;
+    return uint4(w[0] & 0xffff, w[0] >> 16, w[1] & 0xffff, w[1] >> 16);
 }
 Point ray_point(Instance* i, Mesh* m, uint k) {
     if (i->rays == nullptr) return unpack(m->verts[k]);
-    return unpack(m, corner_at((uint*)(i->rays + 1), k), i->rays->uv);
+    return unpack(m, corner_at(i->rays + RAY_HEAD, k), ray_range(i->rays));
 }
 float2 ray_uv(Instance* i, Mesh* m, uint k) {
     if (i->rays == nullptr) return m->verts[k].uv;
-    return corner_uv(i->rays->uv, corner_at((uint*)(i->rays + 1), k).uv);
+    return corner_uv(ray_range(i->rays), corner_at(i->rays + RAY_HEAD, k).uv);
 }

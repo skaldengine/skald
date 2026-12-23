@@ -39,6 +39,7 @@ struct Work {
     float2 ux, uy;
     Surf s;
     float3 emissive;
+    float3 geo; // geometrische Normale fürs Licht, bei Haut und Haar anders belegt, siehe face.slang
     float sparkle, sss, special;
 };
 

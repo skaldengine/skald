@@ -6,7 +6,7 @@ mod part;
 
 pub use part::{RayPart, RayTri};
 
-use super::{Mesh, MeshInfo, paged::Grid};
+use super::{Cluster, Mesh, MeshInfo, paged::Grid};
 use cells::{Cells, Tri};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -41,9 +41,8 @@ fn budget(info: &MeshInfo, leafy: bool) -> usize {
 }
 
 /// Fehler der Stufen, von fein nach grob
-fn errors(m: &Mesh, leafy: bool) -> Vec<(f32, usize)> {
-    let mut all: Vec<(f32, f32, usize)> =
-        m.clusters.iter().map(|c| (c.lod_error, c.parent_error, c.tris())).collect();
+fn errors(m: &Mesh, airy: &[bool], leafy: bool) -> Vec<(f32, usize)> {
+    let mut all: Vec<(f32, f32, usize)> = solid(m, airy).map(|c| (c.lod_error, c.parent_error, c.tris())).collect();
     all.sort_by(|a, b| a.0.total_cmp(&b.0));
     let tris = |e: f32| all.iter().take_while(|c| c.0 <= e).filter(|c| c.1 > e).map(|c| c.2).sum::<usize>();
     let most = budget(&m.info, leafy);
@@ -63,14 +62,19 @@ fn errors(m: &Mesh, leafy: bool) -> Vec<(f32, usize)> {
     out
 }
 
-/// `cut`: je Material, ob seine Textur Löcher hat
-pub fn rays(m: &Mesh, grid: &Grid, cut: &[bool], leafy: bool) -> Rays {
-    let wish = errors(m, leafy);
+/// Cluster, die Strahlen aufhalten: alles außer losem Haar
+fn solid<'a>(m: &'a Mesh, airy: &'a [bool]) -> impl Iterator<Item = &'a Cluster> {
+    m.clusters.iter().filter(|c| airy.get(c.material() as usize) != Some(&true))
+}
+
+/// `cut`: je Material, ob seine Textur Löcher hat. `airy`: je Material, ob Strahlen hindurchgehen
+pub fn rays(m: &Mesh, grid: &Grid, cut: &[bool], airy: &[bool], leafy: bool) -> Rays {
+    let wish = errors(m, airy, leafy);
     let split = wish.iter().take_while(|w| w.1 > PART).count();
     // Eine zerlegte Stufe mehr als nötig: Neben einer feinen Zelle darf eine grobe liegen
     let split = if split > 0 { (split + 1).min(wish.len()) } else { 0 };
     let mut verts = m.vertices.clone();
-    let tris: Vec<Vec<Tri>> = wish.iter().map(|w| level(m, w.0)).collect();
+    let tris: Vec<Vec<Tri>> = wish.iter().map(|w| level(m, airy, w.0)).collect();
     let (fine, coarse) = tris.split_at(split);
     let mut out = Rays::default();
     if !fine.is_empty() {
@@ -95,7 +99,7 @@ impl Rays {
     }
 }
 /// Alle Dreiecke des Schnitts mit höchstens diesem Fehler
-fn level(m: &Mesh, error: f32) -> Vec<Tri> {
-    let cut = m.clusters.iter().filter(|c| c.in_cut(error));
+fn level(m: &Mesh, airy: &[bool], error: f32) -> Vec<Tri> {
+    let cut = solid(m, airy).filter(|c| c.in_cut(error));
     cut.flat_map(|c| (0..c.tris()).map(|t| Tri { v: m.corners(c, t), m: c.material() })).collect()
 }

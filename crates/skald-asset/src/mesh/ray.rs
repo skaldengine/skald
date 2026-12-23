@@ -1,16 +1,35 @@
 //! Strahlennetze der Figuren: ein Schnitt durch die Hierarchie mit begrenzter Dreieckszahl.
-use super::Mesh;
+use super::{Cluster, Mesh};
 
 /// Hängt das nahe und das ferne Raytracing-Netz an. `floor`: Dreiecke, die kleine Dinge behalten.
-/// Liefert den Fehler des nahen Netzes und ab welchem Dreieck das ferne beginnt.
-pub(super) fn add_ray_meshes(out: &mut Mesh, radius: f32, total: usize, floor: usize) -> (f32, u32) {
+/// `cards`: ist dieses Material ausgeschnitten? Liefert den Fehler des nahen Netzes und ab welchem Dreieck das ferne
+/// beginnt. `fur`: Materialien, die Strahlen durchlassen
+pub(super) fn add_ray_meshes(
+    out: &mut Mesh,
+    radius: f32,
+    total: usize,
+    floor: usize,
+    fur: &[u32],
+    cards: &[bool],
+) -> (f32, u32) {
     let mut errs: Vec<f32> = out.clusters.iter().map(|c| c.lod_error).collect();
     errs.sort_by(f32::total_cmp);
     errs.dedup();
-    let error = cut(out, &errs, budget(radius, total, floor));
+    let real = |m: u32| !fur.contains(&m);
+    let is_card = |m: u32| cards[m as usize];
+    let error = if !out.morph_of.is_empty() && radius < 9.0 {
+        // Ein Gesicht braucht sein Relief auch für Schatten. Haare bekommen ein eigenes Kontingent, sonst nähmen sie
+        // alles
+        if cards.contains(&true) {
+            cut(out, &errs, 36_000, |m| is_card(m) && real(m));
+        }
+        cut(out, &errs, 110_000, |m| !is_card(m) && real(m))
+    } else {
+        cut(out, &errs, budget(radius, total, floor), real)
+    };
     // Figuren in der Ferne: eigenes grobes Netz, das sich fast umsonst mitbewegen lässt
     let far = out.rt_materials.len() as u32;
-    cut(out, &errs, if radius > 9.0 { 24_000 } else { 3_500 });
+    cut(out, &errs, if radius > 9.0 { 24_000 } else { 3_500 }, real);
     (error, far)
 }
 
@@ -20,8 +39,9 @@ fn budget(radius: f32, total: usize, floor: usize) -> usize {
 }
 
 /// Schnitt mit höchstens `target` Dreiecken anhängen. `errs`: alle Fehler im Netz, aufsteigend. Liefert den Fehler.
-fn cut(out: &mut Mesh, errs: &[f32], target: usize) -> f32 {
-    let tris_at = |e: f32| out.clusters.iter().filter(|c| c.in_cut(e)).map(|c| c.tris()).sum::<usize>();
+fn cut(out: &mut Mesh, errs: &[f32], target: usize, only: impl Fn(u32) -> bool) -> f32 {
+    let of = |c: &Cluster| only(c.material());
+    let tris_at = |e: f32| out.clusters.iter().filter(|c| of(c) && c.in_cut(e)).map(|c| c.tris()).sum::<usize>();
     let (mut a, mut b) = (0, errs.len() - 1);
     while a < b {
         let mid = (a + b) / 2;
@@ -29,7 +49,7 @@ fn cut(out: &mut Mesh, errs: &[f32], target: usize) -> f32 {
     }
     let error = errs[a];
     let (mut indices, mut materials) = (vec![], vec![]);
-    for c in out.clusters.iter().filter(|c| c.in_cut(error)) {
+    for c in out.clusters.iter().filter(|c| of(c) && c.in_cut(error)) {
         for t in 0..c.tris() {
             indices.extend(out.corners(c, t));
             materials.push(c.material());

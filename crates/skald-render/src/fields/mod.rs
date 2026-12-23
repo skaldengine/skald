@@ -73,7 +73,8 @@ impl Field {
         by_place(&mut seeds);
         let ball = |s: &[Seed]| {
             let r = |s: &Seed| sizes[s.kind as usize] * s.scale;
-            let (lo, hi) = s.iter().fold((Vec3::MAX, Vec3::MIN), |(l, h), s| (l.min(s.pos.into()), h.max(s.pos.into())));
+            let (lo, hi) =
+                s.iter().fold((Vec3::MAX, Vec3::MIN), |(l, h), s| (l.min(s.pos.into()), h.max(s.pos.into())));
             let c = (lo + hi) * 0.5;
             let r = s.iter().map(|s| c.distance(s.pos.into()) + r(s)).fold(0.0, f32::max);
             [c.x, c.y, c.z, r * 1.0001]
@@ -83,7 +84,8 @@ impl Field {
     }
     /// Dasselbe Feld an einem anderen Ort
     pub fn moved(&self, by: Vec3) -> Self {
-        let mut f = Self { key: next(), looks: self.looks.clone(), seeds: self.seeds.clone(), blocks: self.blocks.clone() };
+        let mut f =
+            Self { key: next(), looks: self.looks.clone(), seeds: self.seeds.clone(), blocks: self.blocks.clone() };
         let add = |p: &mut [f32]| p.iter_mut().zip(by.to_array()).for_each(|(a, b)| *a += b);
         f.seeds.iter_mut().for_each(|s| add(&mut s.pos));
         f.blocks.iter_mut().for_each(|b| add(&mut b[..3]));
@@ -107,7 +109,13 @@ fn by_place(s: &mut [Seed]) {
     }
     let (lo, hi) = s.iter().fold((Vec3::MAX, Vec3::MIN), |(l, h), s| (l.min(s.pos.into()), h.max(s.pos.into())));
     let d = hi - lo;
-    let k = if d.x >= d.y && d.x >= d.z { 0 } else if d.z >= d.y { 2 } else { 1 };
+    let k = if d.x >= d.y && d.x >= d.z {
+        0
+    } else if d.z >= d.y {
+        2
+    } else {
+        1
+    };
     let m = (s.len() / BLOCK).div_ceil(2) * BLOCK;
     let m = if m >= s.len() { s.len() / 2 / BLOCK * BLOCK } else { m }.max(BLOCK);
     s.select_nth_unstable_by(m, |a, b| a.pos[k].total_cmp(&b.pos[k]));

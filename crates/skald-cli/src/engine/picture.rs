@@ -1,5 +1,5 @@
 //! Den jetzigen Moment zeichnen und aufnehmen, auf Wunsch mit einer anderen Kamera.
-use super::{Engine, Img, detail::Gaze};
+use super::{Engine, Img, detail::Gaze, marks};
 use anyhow::Result;
 use glam::Vec3;
 use skald_core::ui::Text;
@@ -47,10 +47,12 @@ impl Engine {
             return self.draw_waiting(begin, swap);
         }
         self.visit(eye)?;
+        let q = &self.r.quality;
+        self.game.world.borrow_mut().desk.fewer = [1.0 - q.plants, 1.0 - q.particles];
         let w = self.game.world.borrow();
         let mut cam = w.cam;
         eye.turn(&mut cam);
-        let g = Gaze::new(&cam, self.size[1]);
+        let g = Gaze::new(&cam, self.size[1], self.r.quality.textures);
         self.r.live = self.gentle && !std::mem::take(&mut self.fresh);
         if self.gentle {
             self.stock.frame(&mut self.r, &w, &g)?;
@@ -67,11 +69,23 @@ impl Engine {
             // Freie Ansichten zeigen die Szene auch, wenn das Spiel gerade abgeblendet hat
             v.fade = 1.0;
             v.cam.roll = 0.0;
+            w.ui.hand_over(&mut v);
         }
         v.debug = eye.debug;
+        if eye.debug == marks::VIEW {
+            v.debug = 0;
+            marks::draw(&w, &mut v, self.size);
+        }
         drop(w);
         let n = self.backlog.len().min(64);
         v.stamps.extend(self.backlog.drain(..n));
+        // Bild für einen Spielstand: entsteht nebenher, sobald wieder die Ansicht des Spiels zu sehen ist
+        if !eye.free()
+            && let Some(slot) = self.game.world.borrow_mut().snap.take()
+        {
+            self.snapping = Some(slot);
+            self.r.snap();
+        }
         let mut again = self.r.render(&v, self.size, swap)?;
         // Nach einem Schnitt fehlt Geometrie. Einzelbilder fangen noch einmal an, sobald sie da ist
         for _ in 0..4 {
@@ -80,6 +94,11 @@ impl Engine {
             }
             v.stamps.clear();
             again = self.r.render(&v, self.size, swap)?;
+        }
+        if let Some(px) = self.r.snapped()
+            && let Some(slot) = self.snapping.take()
+        {
+            self.a.saves.set_picture(&slot, skald_render::SNAP, px);
         }
         Ok(again)
     }

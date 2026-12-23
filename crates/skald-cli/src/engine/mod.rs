@@ -2,8 +2,10 @@
 mod detail;
 mod diff;
 mod img;
+mod marks;
 pub mod measure;
 mod picture;
+mod prefs;
 mod slots;
 mod stock;
 mod stream;
@@ -11,6 +13,7 @@ mod supply;
 
 pub use img::Img;
 pub use picture::Eye;
+pub use prefs::Applied;
 pub use slots::Slots;
 
 use crate::boot;
@@ -21,6 +24,7 @@ use skald_core::{
     audio::Audio,
     input::Input,
     script::Game,
+    settings::Desk,
     world::World,
 };
 use skald_gpu::{Gpu, LOAD};
@@ -39,6 +43,12 @@ pub struct Loaded {
     world: World,
     stock: Stock,
     base: Needs,
+}
+
+impl Loaded {
+    pub fn open_saves(&self, dir: &Path) {
+        self.a.saves.open(dir);
+    }
 }
 
 /// Ein Schritt von 1/60 s, in dem niemand etwas drückt
@@ -67,16 +77,28 @@ pub struct Engine {
     key: (u64, bool),
     /// Seitdem wartet das Spiel auf seine neue Szene
     waiting: Option<Instant>,
+    pub applied: Applied,
     /// Im Fenster läuft das Laden nebenher weiter, sonst wartet der Schritt darauf
     pub gentle: bool,
     /// Die Szene hat gerade begonnen: Das erste Bild wartet auf seine Geometrie
     fresh: bool,
+    /// Spielstand, dessen Bild gerade entsteht
+    snapping: Option<String>,
 }
 impl Engine {
     /// Shader, Texturen und Modelle laden. Läuft auf einem eigenen Thread, während das Fenster den Ladebalken zeigt.
-    pub fn load(gpu: &Arc<Gpu>, root: &Path, game: &str, scene: Option<&str>, size: [u32; 2]) -> Result<Loaded> {
+    pub fn load(
+        gpu: &Arc<Gpu>,
+        root: &Path,
+        game: &str,
+        scene: Option<&str>,
+        size: [u32; 2],
+        desk: Option<Desk>,
+    ) -> Result<Loaded> {
         let t = Instant::now();
         let mut a = Assets::open(root, game)?;
+        // Einstellungen, die das Fenster schon gelesen hat
+        a.desk = desk.unwrap_or(a.desk);
         let models = a.all_models()?;
         a.ready(&models)?;
         let mut r = boot::renderer(gpu, root)?;
@@ -91,12 +113,15 @@ impl Engine {
             let job = std::thread::Builder::new().name("world".into()).stack_size(8 << 20);
             job.spawn(move || Game::world(&a, &scene))?
         };
+        r.quality = a.desk.settings.quality();
+        stock.share = r.quality.memory;
         stock.load_meshes(&mut r)?;
         let world = world.join().unwrap_or_else(|_| anyhow::bail!("building the world crashed"))?;
         let (mut need, next) = world.zone_needs();
         need.add(&base);
         stock.enter(need, next);
-        stock.load_sets(&mut r, &world, &Gaze::new(&world.cam, size[1]))?;
+        let gaze = Gaze::new(&world.cam, size[1], r.quality.textures);
+        stock.load_sets(&mut r, &world, &gaze)?;
         LOAD.begin(4, 1);
         let (used, total) = gpu.memory();
         log::info!(
@@ -130,14 +155,16 @@ impl Engine {
             ahead: None,
             key: Default::default(),
             waiting: None,
+            applied: Applied::default(),
             gentle: false,
             fresh: false,
+            snapping: None,
         })
     }
     pub fn headless(root: &Path, game: &str, scene: Option<&str>, size: [u32; 2], validate: bool) -> Result<Self> {
         let gpu = boot::gpu(None, validate, root)?;
         log::info!("{} ({})", gpu.limits.name, gpu.limits.driver);
-        let l = Self::load(&gpu, root, game, scene, size)?;
+        let l = Self::load(&gpu, root, game, scene, size, None)?;
         Self::new(gpu, l, size, Default::default())
     }
 
@@ -150,6 +177,7 @@ impl Engine {
         }
         self.game.tick(&self.a, i, self.size)?;
         self.follow_scene()?;
+        self.obey(false);
         let mut w = self.game.world.borrow_mut();
         match &mut self.audio {
             Some(a) => a.update(&mut w),
@@ -159,7 +187,10 @@ impl Engine {
     }
     /// Spiel austauschen, z. B. nach dem Neuladen eines Skripts.
     pub fn replace(&mut self, g: Game) -> Result<()> {
+        // Zurückspulen und Neuladen ändert nicht, was dieser Rechner kann
+        g.world.borrow_mut().desk.machine = self.a.desk.machine.clone();
         self.game = g;
+        self.obey(false);
         self.waiting = None;
         self.slots.clear(&self.r);
         let base = self.a.needs(Some(&self.game.world.borrow().scene_name))?;

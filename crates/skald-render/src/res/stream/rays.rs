@@ -44,7 +44,8 @@ impl RayGpu {
         let bodies: Vec<Vec<u8>> = all
             .iter()
             .map(|p| {
-                let head = RayPartGpu { uv: p.uv, verts: p.corners.len() as u32, tris: p.tris.len() as u32, pad: [0; 2] };
+                let head =
+                    RayPartGpu { uv: p.uv, verts: p.corners.len() as u32, tris: p.tris.len() as u32, pad: [0; 2] };
                 [bytemuck::bytes_of(&head), &p.bytes()].concat()
             })
             .collect();

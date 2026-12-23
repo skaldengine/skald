@@ -32,6 +32,8 @@ pub fn table(cmd: &Cmd, res: &Resources, c: &Camera, things: &[Instance], skins:
             materials: paints.table(i),
             rt_first: skin.map_or(0, |s| if s.near { 0 } else { m.info.rt_far }),
             lod_error: skin.map_or(0.0, |s| s.error),
+            wet: i.wet,
+            face: i.skinned.and_then(|s| res.skinned[s as usize].face.as_ref()).map_or(0, |f| f.at),
             rays: 0,
             origin: i.spot(c.pos).map_or([0.0; 4], |o| {
                 let p = if !i.body.is_empty() { o.0 - m.center * o.1 } else { o.0 };

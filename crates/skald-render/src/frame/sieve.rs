@@ -136,7 +136,8 @@ impl Sieve {
     }
     pub fn allow_fields(&mut self, gpu: &Gpu) -> Result<()> {
         if self.fields.is_none() {
-            self.fields = Some([gpu.gpu_buffer("blocks", NODES as u64 * 8)?, gpu.gpu_buffer("late seeds", LATE as u64 * 8)?]);
+            self.fields =
+                Some([gpu.gpu_buffer("blocks", NODES as u64 * 8)?, gpu.gpu_buffer("late seeds", LATE as u64 * 8)?]);
         }
         Ok(())
     }

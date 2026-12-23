@@ -26,6 +26,10 @@ pub struct FieldGpu {
     snow: f32,
     far: f32,
     rt: u32,
+    /// Echter Schnee liegt mindestens so hoch
+    least: f32,
+    /// Dieser Anteil fehlt auf schwachen Karten, nah bleibt alles stehen
+    fewer: f32,
     pad: u32,
 }
 /// Platz für sichtbare Kopien: am Anfang und höchstens
@@ -104,6 +108,8 @@ impl Fields {
                 snow: snow(f, v),
                 far: f.looks.far,
                 rt: f.looks.rt as u32,
+                least: v.snow_least,
+                fewer: if f.looks.rt || f.looks.far <= 0.0 { 0.0 } else { v.fewer },
                 pad: 0,
             });
             blocks.push(f.blocks.len() as u32);

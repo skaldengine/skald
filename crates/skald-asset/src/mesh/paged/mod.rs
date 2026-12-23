@@ -14,7 +14,7 @@ pub use table::{Block, PageInfo, PartInfo};
 pub use tree::{LEAF, Node};
 
 use super::{
-    Mesh, MeshInfo, Reach, Skin, Vertex,
+    Mesh, MeshInfo, MorphEntry, Reach, Skin, Vertex,
     rays::{RayLevel, RayPart, rays},
 };
 use anyhow::{Context, Result};
@@ -64,6 +64,9 @@ pub struct Figure {
     pub cluster_tris: Vec<u32>,
     pub rt_indices: Vec<u32>,
     pub rt_materials: Vec<u32>,
+    /// Formziele: Platz je Ecke, dann alle Ziele hintereinander
+    pub morph_of: Vec<u32>,
+    pub morphs: Vec<MorphEntry>,
 }
 
 impl Mesh {
@@ -83,6 +86,8 @@ impl Mesh {
                 cluster_tris: self.cluster_tris.clone(),
                 rt_indices: self.rt_indices.clone(),
                 rt_materials: self.rt_materials.clone(),
+                morph_of: self.morph_of.clone(),
+                morphs: self.morphs.clone(),
             };
             return m.write(path, &bodies);
         }
@@ -94,7 +99,7 @@ impl Mesh {
             m.pages.push(PageInfo { size, need: m.needs.len() as u32, needs: n.len() as u32, ..Default::default() });
             m.needs.extend(n);
         }
-        let r = rays(self, &m.grid, &self.cut, self.leafy);
+        let r = rays(self, &m.grid, &self.cut, &self.airy, self.leafy);
         m.levels = r.levels;
         m.info.rt_error = m.levels.first().map_or(0.0, |l| l.error);
         m.parts = r.parts.iter().map(PartInfo::new).collect();

@@ -14,7 +14,7 @@ pub(super) struct Packed {
     /// Beginn jedes Teils
     off: [u64; PARTS],
 }
-const PARTS: usize = 9;
+const PARTS: usize = 11;
 
 impl Packed {
     /// `ids`: Nummern der Materialien, sie stehen am Ende
@@ -31,6 +31,8 @@ impl Packed {
             bytemuck::cast_slice(&f.rt_materials),
             bytemuck::cast_slice(&f.skin),
             bytemuck::cast_slice(ids),
+            bytemuck::cast_slice(&f.morph_of),
+            bytemuck::cast_slice(&f.morphs),
         ];
         let mut data = Vec::with_capacity(parts.iter().map(|p| p.len() + 64).sum::<usize>());
         let mut off = [0u64; PARTS];
@@ -68,14 +70,19 @@ impl Packed {
             node_count: m.nodes.len() as u32,
             rt_error: i.rt_error,
         };
+        let need = |i: &[u32]| i.iter().max().map_or(0, |v| v + 1);
+        let far = m.info.rt_far as usize * 3;
         GpuMesh {
             name: name.into(),
             key: KEYS.fetch_add(1, Ordering::Relaxed),
             gpu,
             skin: own(7),
+            morph_of: own(9),
+            morphs: own(10),
             buf: Some(buf),
             vertex_count: f.vertices.len() as u32,
             rt_all: (f.rt_indices.len() / 3) as u32,
+            rt_need: [need(&f.rt_indices[..far]), need(&f.rt_indices[far..])],
             depth: m.depth,
             info: i.clone(),
             center: i.center,
@@ -85,6 +92,8 @@ impl Packed {
             material_names: i.materials.clone(),
             tris: i.source_tris,
             cut: false,
+            blows: false,
+            flesh: false,
             linked: false,
             edition: 0,
             reach: Arc::new(m.reach.clone()),

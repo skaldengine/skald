@@ -91,9 +91,9 @@ struct OnlyVersion {
 }
 
 /// Namen der Blöcke, die jedes Netz haben kann. Alle übrigen landen in [`Model::extra`]
-const OWN: [&str; 13] = [
+const OWN: [&str; 15] = [
     "nodes", "root", "pages", "needs", "parts", "reach", "verts", "skin", "clusters", "cverts", "ctris", "rt_idx",
-    "rt_mat",
+    "rt_mat", "morph_of", "morphs",
 ];
 
 /// Schreibt Blöcke hintereinander und merkt sich, wo
@@ -134,6 +134,8 @@ impl Model {
         s.list("ctris", &f.cluster_tris)?;
         s.list("rt_idx", &f.rt_indices)?;
         s.list("rt_mat", &f.rt_materials)?;
+        s.list("morph_of", &f.morph_of)?;
+        s.list("morphs", &f.morphs)?;
         for (n, b) in &self.extra {
             ensure!(!OWN.contains(&n.as_str()), "the block name '{n}' is taken");
             s.add(n, b)?;
@@ -204,6 +206,8 @@ impl Model {
                 cluster_tris: list(raw("ctris")?),
                 rt_indices: list(raw("rt_idx")?),
                 rt_materials: list(raw("rt_mat")?),
+                morph_of: list(raw("morph_of")?),
+                morphs: list(raw("morphs")?),
             },
             extra,
             path: path.into(),

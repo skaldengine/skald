@@ -1,6 +1,6 @@
 //! Tabellen der Netze und Materialien auf der Karte. Beim Laden baut `commit` alles auf einmal, im laufenden Spiel
 //! ändert `sync` nur die Zeilen, die ein Hintergrund-Thread erneuert hat, und wartet dabei auf nichts.
-use super::{GpuMesh, Resources};
+use super::{GpuMesh, Resources, material::blows};
 use crate::gpu_types::{MaterialGpu, MeshGpu};
 use anyhow::{Context, Result};
 use skald_gpu::{Buffer, Cmd, vk};
@@ -15,6 +15,8 @@ impl Resources {
             for i in 0..self.meshes.len() {
                 if self.meshes[i].buf.is_some() && !self.meshes[i].linked {
                     self.meshes[i].cut = self.cut(&self.meshes[i].material_names);
+                    self.meshes[i].blows = blows(&self.flags(&self.meshes[i].material_names));
+                    self.meshes[i].flesh = self.flesh(&self.meshes[i].material_names);
                     self.write_materials(&self.meshes[i])?;
                     self.meshes[i].linked = true;
                 }

@@ -8,6 +8,9 @@ pub struct Tri {
     pub v: [u32; 3],
     pub m: u32,
 }
+/// So viele Dreiecke haben auch ohne gemeinsame Ecken nie mehr als 65.536
+const SAFE: usize = 65536 / 3;
+
 pub struct Cells<'a> {
     /// Schnittpunkte kommen hinten dazu
     pub verts: &'a mut Vec<Vertex>,
@@ -20,8 +23,17 @@ pub struct Cells<'a> {
 
 impl Cells<'_> {
     pub fn split(&mut self, levels: Vec<Vec<Tri>>, depth: u32) {
-        let plane = if levels[0].len() > self.most && depth < 24 { self.plane(&levels[0]) } else { None };
+        // Meist entscheidet die feinste Stufe. Die gröberen können in einer Zelle aber auch mehr Dreiecke haben
+        let full = levels.iter().find(|l| l.len() > self.most).filter(|_| depth < 32);
+        let plane = full.and_then(|l| self.plane(l));
         let Some((axis, at)) = plane else {
+            // Alles auf einem Fleck: Dann eben nach der Reihe, sonst passen die Nummern nicht in 16 Bit
+            if levels.iter().any(|l| l.len() > SAFE) {
+                let half = |l: &Vec<Tri>| (l[..l.len() / 2].to_vec(), l[l.len() / 2..].to_vec());
+                let (a, b) = levels.iter().map(half).unzip();
+                self.split(a, depth.max(32));
+                return self.split(b, depth.max(32));
+            }
             if levels.iter().any(|l| !l.is_empty()) {
                 self.out.push(levels);
             }

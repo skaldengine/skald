@@ -107,7 +107,14 @@ pub struct Finder {
     wants: Vec<(u32, u32, f32)>,
 }
 impl Finder {
-    fn parts(&mut self, res: &Resources, eye: &Eye, o: &One, table: &mut Vec<InstanceGpu>, out: &mut Vec<TlasInstance>) {
+    fn parts(
+        &mut self,
+        res: &Resources,
+        eye: &Eye,
+        o: &One,
+        table: &mut Vec<InstanceGpu>,
+        out: &mut Vec<TlasInstance>,
+    ) {
         let m = &res.meshes[o.mesh as usize];
         let from = self.used.len();
         let wants = &mut self.wants;
@@ -116,8 +123,8 @@ impl Finder {
             wants.push((o.mesh, p, w));
         });
         let far = is_far(res, o.mesh, &o.x, o.scale, eye);
-        // 8: steht dem Wasser im Weg
-        let mask = if o.flags & I_WIND == 0 { 1 | 8 } else { 1 };
+        // 8: steht dem Wasser im Weg, 32: hält Regen ab
+        let mask = if o.flags & I_WIND == 0 { 1 | 8 | 32 } else { 1 | 32 };
         for (_, p) in &self.used[from..] {
             let Some(r) = &m.rays[*p as usize].ray else { continue };
             let mut row = o.row;

@@ -5,6 +5,7 @@ mod clean;
 mod cook;
 mod foliage;
 mod hierarchy;
+mod morph;
 mod pack;
 mod paged;
 mod parts;
@@ -16,6 +17,7 @@ mod shrink;
 #[cfg(test)]
 mod tests;
 mod types;
+pub use morph::*;
 pub use pack::*;
 pub use paged::*;
 pub use raw::RawMesh;
@@ -27,4 +29,4 @@ pub use types::*;
 const MAX_V: usize = 64;
 const MAX_T: usize = 124;
 /// Bei Formatänderung erhöhen, dann wird alles neu verarbeitet.
-pub const MESH_VERSION: u32 = 32;
+pub const MESH_VERSION: u32 = 33;

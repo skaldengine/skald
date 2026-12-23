@@ -1,15 +1,19 @@
 //! Alles, was auf der Grafikkarte liegt: Netze, Texturen, Materialien.
 mod commit;
 mod desc;
+mod face;
 mod material;
 mod mesh;
 mod pack;
+mod sheet;
 mod skinned;
 mod stream;
 mod texture;
 
 pub use desc::{LayerDesc, MaterialDesc};
+pub use face::{Face, FaceLook};
 pub use mesh::{GpuMesh, Names};
+pub use sheet::Sheet;
 pub use skald_asset::{Reach, Spot};
 pub use skinned::{POOL, Skinned};
 pub use stream::StreamStats;
