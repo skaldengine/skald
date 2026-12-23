@@ -15,6 +15,7 @@ mod face;
 mod files;
 mod game;
 mod input;
+mod lamp;
 mod motion;
 mod print;
 mod rewind;
@@ -28,6 +29,7 @@ mod traverse;
 mod ui;
 mod ui_kit;
 mod vm;
+mod water;
 mod weather;
 mod world;
 

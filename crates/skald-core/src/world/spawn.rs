@@ -2,7 +2,7 @@
 use super::{Body, Char, Entity, Look, Stance, World, character::Kind};
 use crate::{
     anim::Animator,
-    scene::EntityDesc,
+    scene::{EntityDesc, bits, channels},
     traverse::{Cord, RopeDesc},
 };
 use anyhow::{Context, Result, ensure};
@@ -29,6 +29,11 @@ impl World {
             self.check_paint(d)?;
             self.entities[i].paint = Some(Arc::new(d.paint.clone()));
         }
+        let at = if d.name.is_empty() { &d.model } else { &d.name };
+        channels(&d.channels, at)?;
+        if let Some(l) = &d.light {
+            l.check(&format!("light of '{at}'"), !d.model.is_empty() && d.character.is_none(), &self.pictures)?;
+        }
         self.entities[i].describe(d);
         if d.ground {
             self.entities[i].pos.y += self.ground(d.pos.x, d.pos.z);
@@ -41,6 +46,10 @@ impl World {
         }
         let e = &mut self.entities[i];
         e.prev = e.xform();
+        if let Some(b) = &d.boat {
+            e.boat = Some(Arc::new(b.clone()));
+            self.phys.launch(id, b, e.pos, e.rot, e.scale.x)?;
+        }
         if let Some(c) = &d.collider {
             e.body = Some(Body {
                 desc: Arc::new(c.clone()),
@@ -82,10 +91,12 @@ impl World {
             far: 0.0,
             tags: vec![],
             light: None,
+            channels: 1,
             fire: None,
             char: None,
             attach: None,
             body: None,
+            boat: None,
             origin: None,
             row: None,
             climb: None,
@@ -162,7 +173,8 @@ impl Entity {
         (self.snow, self.glow, self.tint) = (d.snow, d.glow, d.tint);
         (self.visible, self.wind, self.rt, self.far) = (d.visible, d.wind, d.rt, d.far);
         self.tags = d.tags.clone();
-        (self.light, self.fire) = (d.light, d.fire);
+        (self.light, self.fire) = (d.light.clone(), d.fire);
+        self.channels = bits(&d.channels);
         self.origin = d.origin.clone();
         (self.climb, self.ladder) = (d.climb, d.ladder.clone());
     }

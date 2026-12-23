@@ -27,7 +27,10 @@ local function finish(t)
         save.hold(false)
     end
     for _, e in t.cast do
-        if e.alive then e:look(nil) end
+        if e.alive then
+            e:look(nil)
+            voice.feel(e, {})
+        end
     end
     t.over = true
     emit("talk_end", { talk = t.file })

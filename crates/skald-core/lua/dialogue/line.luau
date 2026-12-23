@@ -53,8 +53,8 @@ local function act(t, line, e, other)
     end
     local c = D.cast_of(line.who)
     local clip = line.tags.anim
-    for _, m in line.moods do
-        if not voice.express(e, m) and c and c.anim[m] then clip = clip or c.anim[m] end
+    for _, m in voice.feel(e, line.moods) do
+        if c and c.anim[m] then clip = clip or c.anim[m] end
     end
     if clip then
         e:play(c and c.anim[clip] or clip, { fade = 0.35 })
@@ -81,8 +81,9 @@ return function(t, line)
         end
     end
     local c = D.cast_of(line.who)
-    local secs = voice.say(e, line.tags.voice or (t.file .. "/" .. line.key), text)
-    secs = (secs and secs + 0.25) or tonumber(line.tags.time) or subtitles.time(text, c and c.pace)
+    local stands = tonumber(line.tags.time) or subtitles.time(text, c and c.pace)
+    local secs = voice.say(e, line.tags.voice or (t.file .. "/" .. line.key), text, stands)
+    secs = secs and secs + 0.25 or stands
     D.note({ who = line.who, name = name, text = text })
     emit("line", { who = line.who, name = name, text = text, key = line.key, talk = t.file })
     if line.tags.event then emit(line.tags.event, {}) end

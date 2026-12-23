@@ -2,7 +2,7 @@
 mod shot;
 pub mod values;
 
-use crate::{boot, client, dev, doctor, film, import, mcp, new, tools, window};
+use crate::{boot, client, dev, doctor, editor, film, import, mcp, new, tools, upscale, window};
 use anyhow::{Result, ensure};
 use clap::{Parser, Subcommand};
 use std::path::Path;
@@ -47,10 +47,14 @@ enum Cmd {
         #[arg(long)]
         headless: bool,
     },
+    /// Open the editor: the game in the middle, panels around it, writes the same text files
+    Edit(editor::Opts),
     /// Render a picture without a window and without a running dev mode
     Shot(shot::Shot),
     /// Render a film without a window: every frame in full quality, evenly spaced in time
     Film(film::Film),
+    /// Compare the upscalers on a moving scene: sharpness, flicker and time per mode, with pictures
+    Upscale(upscale::Opts),
     /// Check all files, no graphics card needed
     Check,
     /// Let the bots in bots/ play the game, no graphics card needed
@@ -72,6 +76,8 @@ enum Cmd {
     Scene(tools::scene::Opts),
     /// Build the finished game into dist/
     Build(tools::BuildOpts),
+    /// Render the sound of a scene to a WAV file and a picture, or look at a sound file. No graphics card needed
+    Listen(tools::Listen),
     /// Translate the game: export, import and check the texts of all languages
     #[command(subcommand)]
     Text(tools::text::Cmd),
@@ -118,6 +124,10 @@ struct Win {
     /// Let a bot from bots/ play
     #[arg(long)]
     bot: Option<String>,
+    /// One setting of the player, for example graphics.upscaler=fsr. May be repeated. The saved settings are then
+    /// neither read nor written
+    #[arg(long, value_name = "KEY=VALUE")]
+    set: Vec<String>,
 }
 
 pub fn run() -> Result<()> {
@@ -141,8 +151,10 @@ pub fn run() -> Result<()> {
         Cmd::Dev { win, .. } => {
             dev::headless(&root, game, win.scene.as_deref(), win.size.unwrap_or([1920, 1080]), validate)
         }
+        Cmd::Edit(o) => editor::run(&root, game, validate, o),
         Cmd::Shot(s) => shot::run(&root, game, validate, &s),
         Cmd::Film(s) => film::run(&root, game, validate, &s),
+        Cmd::Upscale(o) => upscale::run(&root, game, validate, &o),
         Cmd::Check => check(&root, game),
         Cmd::Test { bot } => test(&root, game, bot.as_deref()),
         Cmd::Compare { name, accept } => {
@@ -150,6 +162,7 @@ pub fn run() -> Result<()> {
             ensure!(good, "Pictures differ. If that is intended: skald compare --accept");
             Ok(())
         }
+        Cmd::Listen(o) => tools::listen(&root, game, &o),
         Cmd::Doctor(o) => doctor::run(&root, game, validate, &o),
         Cmd::Scene(o) => {
             println!("{}", client::pretty(&tools::scene::run(&root, game, o)?));
@@ -176,12 +189,13 @@ fn open(root: &Path, game: &str, validate: bool, w: Win, dev: bool) -> Result<()
         vsync: !w.no_vsync,
         // Ein Messlauf fasst den Spielstand nicht an
         save: Some(window::save_path(root, game, dev)).filter(|_| w.bench.is_none()),
-        prefs: Some(window::prefs_path(root, game, dev)).filter(|_| w.bench.is_none()),
+        prefs: Some(window::prefs_path(root, game, dev)).filter(|_| w.bench.is_none() && w.set.is_empty()),
         dev,
         mute: w.mute,
         bench: w.bench,
         hitches: true,
         bot: w.bot,
+        set: w.set,
     })
 }
 fn check(root: &Path, game: &str) -> Result<()> {

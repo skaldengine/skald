@@ -1,6 +1,7 @@
 // Was alle Durchgänge des Wassers teilen: Daten vom Programm und Maße der Wellenfelder.
 #pragma once
 #include "common.slang"
+#include "water_live.slang"
 
 /// edge: 1 = Rand des Wassers, der Vorhang eines Falls reicht darüber hinaus. drop: gefallene Meter. turb: Unruhe
 /// hinter einem Fall. half: halbe Breite
@@ -26,6 +27,8 @@ struct Water {
     float murk;
     float3 absorb;
     float speed;
+    float rain; // Tropfen, die darauf fallen
+    float pad;
 };
 struct Set {
     uint depth, normal, sun, hdr_in, hdr_out, motion_out, fog;
@@ -38,6 +41,12 @@ struct Set {
     uint river, ground;
     Fall* falls;
     uint falls_n;
+    uint mask_out;
+    uint above; // Nummer des Wassers über der Kamera
+    uint pad_w;
+    Tide* tide; // bewegtes Wasser, sonst leer
+    uint lace; // Muster des Schaums
+    float eye_level; // Spiegel über oder knapp unter der Kamera, sonst weit unten
 };
 struct Push {
     Frame* f;

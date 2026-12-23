@@ -1,7 +1,7 @@
 //! Die Rahmendaten: alles, was die Shader über dieses Bild wissen. Gegenstück: `Frame` in shaders/common.slang
 use super::{eye::Eye, tracks};
 use crate::{
-    Env, LightGpu, MistGpu, Quality, Renderer, Tread, View,
+    Env, MistGpu, Quality, Renderer, Tread, View,
     gpu_types::{FrameGpu, InstanceGpu},
 };
 use bytemuck::Zeroable;
@@ -16,7 +16,7 @@ impl Renderer {
         lists(&mut d, cmd, v, eye.pos);
         eye.fill(&mut d, &self.last);
         self.sizes(&mut d);
-        self.scene(&mut d);
+        self.scene(&mut d, cmd, v);
         sky(&mut d, &v.env, self.skies.get(&v.env.sky_image).copied());
         look(&mut d, v);
         let air = self.passes.weather.data(&v.air, (self.n & 1) as usize, eye.pos, d.sun_dir.into());
@@ -27,6 +27,7 @@ impl Renderer {
         d.number = self.n as u32;
         d.reset = reset;
         d.origin = self.origin.into();
+        d.reference = self.reference;
         quality(&mut d, &self.quality);
         d
     }
@@ -41,7 +42,7 @@ impl Renderer {
     }
 
     /// Tabellen und Bilder, die über das einzelne Bild hinaus leben
-    fn scene(&self, d: &mut FrameGpu) {
+    fn scene(&self, d: &mut FrameGpu, cmd: &Cmd, v: &View) {
         d.meshes = self.res.mesh_buf.as_ref().map_or(0, |b| b.addr);
         d.materials = self.res.material_buf.as_ref().map_or(0, |b| b.addr);
         let pick = |n: &str| self.res.sets.get(n).map_or([0; 3], |s| s.ids);
@@ -51,21 +52,20 @@ impl Renderer {
         d.blue_noise = self.blue_noise;
         (d.fire_first, d.fire_count) = self.fire_tex;
         let p = &self.passes;
+        let l = p.lighting.lamps.now;
+        (d.lights, d.lamps, d.light_count) = (l.lights, l.lamps, l.count);
         d.sky_tex = p.sky.img.tex;
         d.fog_tex = p.fog.sum().tex;
         d.trail_tex = p.tracks.now((self.n & 1) as usize).tex;
         d.trail_center = p.tracks.center.into();
         d.trail_size = tracks::SIZE;
         d.trail_depth = 1.0;
-        p.water.fill(d);
+        p.water.fill(d, cmd, v, (self.n & 1) as usize);
     }
 }
 
-/// Lichter, Feuer, Schwaden und Tritte. Leere Listen bekommen einen Platzhalter, damit ihre Adresse gilt.
+/// Feuer, Schwaden und Tritte. Leere Listen bekommen einen Platzhalter, damit ihre Adresse gilt.
 fn lists(d: &mut FrameGpu, cmd: &Cmd, v: &View, cam: Vec3) {
-    let lights: Vec<LightGpu> = if v.lights.is_empty() { vec![LightGpu::zeroed()] } else { v.lights.clone() };
-    d.lights = cmd.data(&lights);
-    d.light_count = v.lights.len() as u32;
     // Fernes zuerst, damit sich Flammen richtig überdecken
     let mut fires = v.fires.clone();
     fires.retain(|f| f[3] > 0.0 && f[7] > 0.0);

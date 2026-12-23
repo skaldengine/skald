@@ -17,9 +17,10 @@ float3 skin_surface(Frame* f, Flesh s, int2 px) {
     float nv = max(dot(s.n, s.v), .02), f0 = .028;
     float3 c = s.albedo * l, got = arrives(f, s.p, s.g, WRAP_SKIN, s.spec), sum = 0, d;
     float di, so = saturate(pow(nv + s.ao, exp2(-16 * s.rough - 1)) - 1 + s.ao);
-    for (uint k = 0; k < f->light_count; k++) {
-        float3 e = lamp(f->lights[k], s.p, d, di);
-        sum += e * skin_gloss(s.n, s.v, d, s.rough, f->lights[k].radius / (2.5 * max(di, .05)), f0);
+    Cell near = cell_at(f, s.p);
+    for (uint k = 0; k < near.n; k++) {
+        float3 e = lamp(f, near.at + k, s.p, d, di);
+        sum += e * skin_gloss(s.n, s.v, d, s.rough, di * .4, f0);
     }
     c += sum * got * so;
     if (dot(s.g, f->sun_dir) > 0) c += f->sun_color * s.sun * so * skin_gloss(s.n, s.v, f->sun_dir, s.rough, .004, f0);
@@ -34,10 +35,11 @@ float3 hair_surface(Frame* f, Flesh s) {
     float di, rough = clamp(s.rough, .12, .8), open = lerp(.35, 1, s.ao);
     // Jede Strähne kippt ein wenig anders: Der Glanz bricht auf
     float3 t = normalize(s.g + s.n * (s.y - .5) * .16);
-    for (uint k = 0; k < f->light_count; k++) {
-        float3 e = lamp(f->lights[k], s.p, d, di) * got;
+    Cell near = cell_at(f, s.p);
+    for (uint k = 0; k < near.n; k++) {
+        float3 e = lamp(f, near.at + k, s.p, d, di) * got;
         if (lum(e) <= 0) continue;
-        c += e * (strand(t, s.v, d, s.albedo, rough, saturate(f->lights[k].radius / max(di, .05)) * .35, open)
+        c += e * (strand(t, s.v, d, s.albedo, rough, saturate(di) * .35, open)
             + strand_glow(t, s.n, s.v, d, s.albedo, lum(got)));
     }
     if (s.sun > .001)

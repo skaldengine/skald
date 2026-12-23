@@ -28,12 +28,15 @@ pub struct Shot {
     /// Seconds of game time before the picture
     #[arg(long, default_value_t = 0.0)]
     at: f32,
-    /// Debug view 1 to 8, as in look
+    /// Debug view 1 to 10, as in look
     #[arg(long, default_value_t = 0)]
     debug: u32,
     /// Internal resolution relative to the output
     #[arg(long)]
     scale: Option<f32>,
+    /// Average the raw light of this many frames instead of denoising it: a noise-free picture to compare with
+    #[arg(long, default_value_t = 0)]
+    reference: u32,
     /// Quality level: low, medium, high, ultra, cinematic
     #[arg(long, default_value = "high")]
     quality: String,
@@ -100,9 +103,16 @@ fn shoot(e: &mut Engine, s: &Shot) -> Result<Vec<Img>> {
                 e.draw(None, &eye)?;
             }
         }
-        out.push(e.capture()?);
+        out.push(if s.reference > 0 { reference(e, &eye, s.reference)? } else { e.capture()? });
     }
     Ok(out)
+}
+/// Denselben Moment so oft zeichnen, bis das Mittel des Lichts nicht mehr rauscht
+fn reference(e: &mut Engine, eye: &Eye, frames: u32) -> Result<Img> {
+    e.r.quality.reference = true;
+    let img = e.settle(eye, frames, false);
+    e.r.quality.reference = false;
+    img
 }
 /// Eckdaten zum Bild, Zeiten je Abschnitt und auf Wunsch der Speicher
 fn report(e: &Engine, s: &Shot) {

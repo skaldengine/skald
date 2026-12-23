@@ -95,14 +95,15 @@ def felsen():
 
 
 def szene(a, b):
-    """Liste der Stücke hinter die Marke in der Szene schreiben"""
-    p = ROOT + "/games/labor/scenes/klettern.toml"
-    marke = "# ---------------- Rock pieces, written by art/labor/klettern/fels.py\n"
-    t = open(p, encoding="utf8").read().split(marke)[0].rstrip() + "\n\n" + marke
+    """Die Liste der Stücke steht für sich in scenes/klettern/rock.toml"""
+    sys.path.insert(0, ROOT + "/art")
+    import szenen
+
+    t = "# Rock pieces, written by art/labor/klettern/fels.py\n"
     for name, n, mehr in (("fels", a, ""), ("wand", b, "climb = true\n")):
-        for k in range(n):
-            t += f'[[entity]]\nmodel = "klettern_{name}{k:02d}"\ntags = ["fels"]\ncollider = {{ shape = "mesh" }}\n{mehr}'
-    open(p, "w", encoding="utf8", newline="\n").write(t)
+        t += f'[[place]]\ntags = ["fels"]\ncollider = {{ shape = "mesh" }}\n{mehr}columns = "model x y z"\nrows = """\n'
+        t += "".join(f"klettern_{name}{k:02d} 0 0 0\n" for k in range(n)) + '"""\n\n'
+    szenen.schreibe(ROOT + "/games/labor", "klettern", t.rstrip("\n") + "\n", teil="rock")
 
 
 def boden():

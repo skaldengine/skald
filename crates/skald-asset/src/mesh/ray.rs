@@ -44,7 +44,8 @@ fn budget(radius: f32, total: usize, floor: usize, figure: bool) -> usize {
     } else if radius > 150.0 {
         (total / 2).clamp(2_000, 1_600_000)
     } else if radius > 9.0 {
-        (total / 2).clamp(2_000, 900_000)
+        // Kleines Gelände bleibt ganz, sonst liegt Schatten auf der eigenen Oberfläche
+        (total / 2).clamp(total.clamp(2_000, 340_000), 900_000)
     } else {
         (total / 4).clamp(floor, if figure { 60_000 } else { 160_000 })
     }

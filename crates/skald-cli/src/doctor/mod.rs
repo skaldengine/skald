@@ -102,7 +102,7 @@ fn features() -> Result<Value> {
         let state = match (has.can(e.id), e.state) {
             (false, _) => "missing",
             (_, Usual::Planned) => "available, not used yet",
-            (_, Usual::Off) if !has.has(e.id) => "available, off unless SKALD_WITH names it",
+            (_, Usual::Off) if !has.on(e.id) => "available, off unless SKALD_WITH names it",
             _ if has.has(e.id) => "used",
             _ => "switched off by SKALD_WITHOUT",
         };
