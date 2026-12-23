@@ -23,7 +23,7 @@ impl Reel {
         self.things.retain(|_, k| {
             k.keys.undo(t);
             k.gone = k.gone.filter(|g| *g <= t);
-            k.born.is_none_or(|b| b <= t) && !k.keys.is_empty()
+            k.since <= t && !k.keys.is_empty()
         });
         self.ruins.undo(t);
         self.sheets.undo(t);
