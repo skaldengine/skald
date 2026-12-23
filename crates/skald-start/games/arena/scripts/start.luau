@@ -1,7 +1,7 @@
 -- Belongs to scenes/start.toml. The same script for playing alone with bots, as the host and as somebody who joins:
 --   skald play                   alone
 --   skald play --host            others may come
---   skald play --join ADDRESS    go to them
+--   skald play --join ADDRESS    go to them, with --watch only to look on
 -- Rules, teams and equipment are in matches/, weapons in weapons/. How it works: skald docs matches
 local online = require("skald/match/online")
 local board = require("skald/match/board")

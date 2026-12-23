@@ -2,10 +2,13 @@
 -- Partie sehen alle den letzten Treffer. Die Aufzeichnung zeigt die ganze Welt von damals, auf einem geteilten
 -- Bildschirm also in jedem Bild: Dort gibt es nur den letzten Treffer, nicht den eigenen Tod.
 -- Beim eigenen Tod fehlen alle, von denen er sonst nichts wüsste: Zu sehen sind nur der Schütze und die eigenen Leute.
--- `p.eyes` ist der Stand jedes Spielers hier: { busy, film, label, sub, who, close, last, death }
+-- `p.eyes` ist der Stand jedes Spielers hier: { busy, film, label, sub, who, way, last, death }
 local shooter = require("skald/shooter")
 local past = require("skald/shooter/past")
+local net = require("skald/net")
 local aims = require("skald/match/aims")
+local keys = require("skald/shooter/keys")
+local watch = require("skald/match/watch")
 -- `view`: "eyes", "shoulder" oder "off" für alle, sonst entscheidet jeder in den Einstellungen
 local R = { keep = 10, secs = 4.2, wait = 1.3, on = true, final = true, view = nil }
 local g_now
@@ -26,12 +29,7 @@ function R.start(g, o)
     end
     if o.film ~= false then tape:keep(R.keep) end
 end
-local function close_up(p, on)
-    local e, seat = eyes(p), p.s.seat
-    if e.last and e.last.alive then seat.cam:hide(e.last, false) end
-    e.last = on
-    if on then seat.cam:hide(on, true) end
-end
+local function close_up(p, on) watch.hide(eyes(p), p.s.seat.cam, on) end
 local function others(g, p)
     local out = {}
     for _, q in g.players do
@@ -94,8 +92,8 @@ local function show_film()
     local over = ago == nil
     for _, p in reel.who do
         local i = p.s.seat and p.s.seat.input
-        over = over or not i or i:pressed("skip") or i:pressed("jump")
-        if i and i:pressed("use") and not d.ride then
+        over = over or not i or i:pressed("skip") or keys.pressed(i, "jump")
+        if i and keys.pressed(i, "use") and not d.ride then
             reel.eyes, reel.eye, reel.look = not reel.eyes, nil, nil
             for _, q in reel.who do
                 q.s.seat.cam:cut()
@@ -139,61 +137,35 @@ local function show_film()
     end
 end
 
--- Bei jemandem zusehen: durch seine Augen oder von hinten
-local function follow(g, p)
+-- Den anderen zusehen, siehe `skald/match/watch`
+local function follow(g, p, dt)
     local e, seat = eyes(p), p.s.seat
-    local c, i = seat.cam, seat.input
-    local q, all = e.who, others(g, p)
-    if not q or not q.alive or not q.e.alive then
-        q = all[1]
-        c:cut()
-    end
-    local step = (if i:pressed("attack") then 1 else 0) - (if i:pressed("heavy") then 1 else 0)
-    if step ~= 0 and #all > 0 then
-        q = all[((table.find(all, q) or 1) - 1 + step) % #all + 1]
-        c:cut()
-    end
-    if e.who ~= q or e.told ~= q then
+    -- Eine freie Kamera darf den eigenen Leuten nichts verraten: Wo Gegner verborgen sind, zeigt sie nur, was die
+    -- ohnehin wissen, außer beim Gastgeber, der weiß alles. Allein ist es gleich
+    local open = p.team == "" or not net.online or g.cfg.hidden and not net.server
+    local ways = if open then watch.ways else watch.close
+    local q = watch.step(e, others(g, p), seat.cam, seat.input, dt, ways)
+    if e.told ~= q then
         -- Erst wenn der Server davon weiß, kommt hier an, was der andere sieht
         if g.ask and q then g.ask("watch", q.net) end
         e.told = q
     end
-    e.who = q
-    if not q then
-        e.busy, e.label, e.sub = false, nil, nil
-        return
-    end
-    if i:pressed("use") then
-        e.close = not e.close
-        c:cut()
-    end
-    e.busy, e.label, e.sub = true, q.name, `{ui:key("attack")} next   {ui:key("use")} view`
-    local s = q.s
-    local dir = s:aim()
-    local eye = s:eye()
-    if not e.close then
-        local far = if s.ride then s.ride.d.view[1] else 2.6
-        local back = eye - dir * far + s.e.right * 0.45 + UP * (if s.ride then s.ride.d.view[3] else 0.2)
-        local h = world:ray(eye, back - eye, far + 0.3, s.ride and s.ride.e)
-        if h then back = eye + vector.normalize(back - eye) * math.max(0.4, h.dist - 0.25) end
-        eye = back
-    end
-    local see = if e.close then s.e else nil
-    if e.last ~= see then close_up(p, see) end
-    c.pos, c.target, c.roll, c.fov = eye, eye + dir * 5, 0, 52
+    e.busy = q ~= nil
+    if not q then e.label, e.sub = nil, nil end
 end
 function R.watch(g, p)
     g.eyes = R
     if g.me then eyes(g.me).who, eyes(g.me).busy = p, true end
 end
 
-local function one(g, p)
+local function one(g, p, dt)
     local e = eyes(p)
     if not p.e.alive then return end
     if p.alive then
         if e.busy then
             close_up(p, nil)
-            e.busy, e.film, e.label, e.sub, e.who = false, false, nil, nil, nil
+            watch.reset(e)
+            e.busy, e.film = false, false
             p.s.seat.rest(false)
         end
         e.death = nil
@@ -208,11 +180,11 @@ local function one(g, p)
         if #g.locals == 1 and how ~= "off" and g.cfg.death_cam and secs > 1.4 then
             local hide, ids = secret(g, d)
             local o = { eyes = how == "eyes", hide = hide, ids = ids, slow = if quick then 0.6 else nil }
-            local keys = `{ui:key("use")} view   {ui:key("jump")} skip`
-            if film(d, { p }, secs, d.by.name, if d.what == "" then keys else `{d.what}   {keys}`, o) then return end
+            local hint = `{ui:key(keys.name("use"))} view   {ui:key(keys.name("jump"))} skip`
+            if film(d, { p }, secs, d.by.name, if d.what == "" then hint else `{d.what}   {hint}`, o) then return end
         end
     end
-    if (not d or d.shown or not R.on) and p.back > 30 then follow(g, p) end
+    if (not d or d.shown or not R.on) and p.back > 30 then follow(g, p, dt) end
 end
 function R.update(g, dt)
     if tape.on then aims.note(g.players) end
@@ -236,7 +208,7 @@ function R.update(g, dt)
     end
     if reel then return show_film() end
     for _, p in g.locals do
-        if p.s.seat then one(g, p) end
+        if p.s.seat then one(g, p, dt) end
     end
 end
 on("match:kill", function(ev)

@@ -36,6 +36,12 @@ group = "arena"
 keys = ["ControlLeft", "KeyC"]
 pad = ["East"]
 [[action]]
+name = "use"
+label = { en = "Other view while watching" }
+group = "arena"
+keys = ["KeyE"]
+pad = ["DPadLeft"]
+[[action]]
 name = "weapon_1"
 label = { en = "Main weapon" }
 group = "arena"

@@ -6,18 +6,18 @@ local match = require("skald/match")
 local server = require("skald/match/server")
 local client = require("skald/match/client")
 local lobby = require("skald/match/lobby")
+local watch = require("skald/match/watch")
 require("skald/match/honours")
 local O = {}
 local KNOWN = {
     team = true, loadout = true, name = true, level = true, view = true, fov = true, bots = true, replay = true,
-    make = true, device = true, ranks = true, balance = true,
-    lobby = true,
+    make = true, device = true, ranks = true, balance = true, lobby = true, watch = true,
 }
 -- Wer vor diesem Bildschirm sitzt, solange es mehrere sind: { p, input }
 local seats = {}
 
 -- what: eine Partie oder mehrere, die sich abwechseln
--- o: { team, loadout, name, level, view, fov, bots, replay, make, device, ranks, balance, lobby }, alles
+-- o: { team, loadout, name, level, view, fov, bots, replay, make, device, ranks, balance, lobby, watch }, alles
 function O.new(what, o)
     o = table.clone(o or {})
     for k in o do
@@ -100,6 +100,15 @@ function O.leave(device)
     end
     return false
 end
+-- Wer hier sitzt, sieht nur noch zu, mit false spielt er wieder mit. Nur wo entschieden wird und nicht auf einem
+-- geteilten Bildschirm. Gibt zurück, ob es ging
+function O.watch(on)
+    local g = O.game
+    if not g or not net.server or #seats > 0 then return false end
+    O.opts.watch = on ~= false
+    if O.opts.watch and g.me then g:leave(g.me) end
+    return true
+end
 -- Die Partie mit dieser Nummer aus der Reihe, mit denselben Leuten. Nur wo entschieden wird
 function O.play(i)
     if not O.game or not net.server then return end
@@ -130,6 +139,9 @@ function O.update(dt)
         client.after(dt)
     end
     lobby.hands(g)
+    -- Ohne eigene Figur: Er hat es so gewollt, oder er kam nur zum Zusehen
+    local only = if net.server then O.opts.watch else net.me ~= nil and net.me.watcher
+    if only and #g.locals == 0 then watch.update(g, dt) else watch.stop(g) end
 end
 -- Reißt die Verbindung ab, fängt die Szene allein von vorn an
 net.on("closed", function(why)

@@ -11,8 +11,8 @@ local B = {
         -- Klänge dazu. Wo keiner steht, klingt `hit` höher oder tiefer
         sounds = { hit = "", head = "", armour = "", broke = "", down = "" },
     },
-    parts = { "marks", "pings", "sight", "life", "weapon", "tricks", "ride", "score", "kills", "wounds", "bounds",
-        "words", "honours", "lobby", "table" },
+    parts = { "marks", "pings", "sight", "life", "weapon", "tricks", "ride", "watched", "score", "kills", "wounds",
+        "bounds", "words", "honours", "lobby", "table" },
     -- Was nur zu dem gehört, durch dessen Augen man sieht
     own = { "life", "weapon", "tricks", "ride", "sight", "wounds", "bounds" },
     feed = {},
@@ -247,6 +247,7 @@ require("skald/match/board/talk")(B, tools)
 require("skald/match/board/ride")(B, tools)
 require("skald/match/board/bounds")(B)
 require("skald/match/board/hall")(B, tools)
+require("skald/match/board/watch")(B)
 
 local function one(g, p)
     if not p.e.alive then return end
@@ -262,6 +263,10 @@ local function one(g, p)
 end
 -- Jedem, der hier sitzt, seine Anzeige. Auf einem geteilten Bildschirm kleiner, damit in jedes Bild alles passt
 function B.draw(g)
+    if g.viewer then
+        B.cam, B.pane, B.x, B.y, B.k, B.w, B.h = cam, 1, 0, 0, 1, ui.width, 1080
+        return B.audience(g, g.viewer)
+    end
     for _, p in g.locals do
         local seat = p.s.seat
         B.cam, B.pane = if seat then seat.cam else cam, if seat then seat.pane else 1

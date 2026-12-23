@@ -54,15 +54,16 @@ return function(B, tools)
             diamond(x, y, 8, with(c, 0.95 * a), { 0, 0, 0, 0.5 * a })
             text(x, y + 16, `{math.floor(vector.magnitude(m.pos - cam.pos))} m`, 14, with(c, a), 0.5)
         end
-        -- Namen der eigenen Leute
+        -- Namen der eigenen Leute. Wer nicht mitspielt, liest alle
         for _, q in g.players do
-            if q ~= p and q.alive and q.e.alive and p.team ~= "" and q.team == p.team then
+            local own = g.viewer or p.team ~= "" and q.team == p.team
+            if q ~= p and q.alive and q.e.alive and own then
                 local x, y, seen = B.project(q.e.smooth_pos + v3(0, 2.05, 0))
                 if seen then
                     local d = vector.magnitude(q.e.pos - cam.pos)
                     -- Weit weg nur noch blass, bei vielen Leuten stünde sonst alles voll
                     local a = clamp(1.4 - d / 45, if d < 90 then 0.3 else 0.12, 0.9)
-                    text(x, y - 18, q.name, 15, with(g:color(q.team), a), 0.5)
+                    text(x, y - 18, q.name, 15, with(g:color(g:side(q)), a), 0.5)
                 end
             end
         end

@@ -122,6 +122,9 @@ function L.step()
         if opts.wait > 0 then now = opts.wait end
         if ready * 2 > #all then now = math.min(now, opts.secs) end
         if ready == #all then now = math.min(now, opts.all) end
+    elseif #all == 0 and game.viewer then
+        -- Hier sieht nur jemand zu
+        now = opts.secs
     end
     if now ~= want then
         -- Kürzer: gleich. Länger, weil jemand zurücknimmt: von vorn

@@ -107,9 +107,10 @@ return function(B, tools)
                 if q.key == s.winner then who = q.name end
             end
             local head = if not s.winner then "Draw" elseif mine then "Victory" else "Defeat"
+            if s.phase == "over" and s.winner and g.viewer then head = `{who} wins` end
             if s.phase == "after" then head = if not s.winner then "Round drawn" else `{who} takes the round` end
             big(head, WHY[s.why] or s.why, if s.winner then g:color(s.winner) else L.ink)
-        elseif not p.alive and p.back < 60 and not (p.eyes and p.eyes.film) then
+        elseif not p.alive and p.player and p.back < 60 and not (p.eyes and p.eyes.film) then
             B.line(cx, B.h - 260, `Back in {math.max(1, math.ceil(p.back))}`, 24)
         end
         if s.overtime and s.phase == "live" then B.line(cx, 90, "Overtime. The next point wins", 20, L.bad) end
@@ -118,11 +119,7 @@ return function(B, tools)
             local a = clamp(2.6 - (time.now - n.t), 0, 1) * clamp((time.now - n.t) / 0.15, 0, 1)
             B.line(cx, 150, n.text, 28, n.color, a)
         end
-        local e = p.eyes
-        if e and e.label then
-            B.line(cx, B.h - 186, e.label, 26)
-            if e.sub then B.line(cx, B.h - 142, e.sub, 17) end
-        end
+        B.caption(p.eyes)
     end
 
     -- Tafel aller Spieler, solange `scores` gehalten wird und nach dem Ende

@@ -177,6 +177,7 @@ function draw() game:draw() end
 | `ranks` | `true`, or the options of [`ranks.start`](#a-ranking): matches count for a rating |
 | `lobby` | `true`, or the options of the [waiting room](#a-waiting-room) before and between the matches |
 | `balance` | `true`: [teams even out](#who-plays-where). `"rating"`: before each match also by rating. `false`: never |
+| `watch` | `true`: the person at this screen only [looks on](#watching-a-match) |
 | `device` | What the first person plays with while the [screen is split](#a-split-screen), `"keys"` |
 
 `online.new({ "depot", "depot_flag" })` plays several matches in turn, with the same people. `online.next()` goes on at once, alone and on the server. Whoever joins plays what the server plays, whatever their own script says; the match file has to be in their game too.
@@ -285,9 +286,32 @@ It gives nothing away. Only the one who shot, the own team and the one who fell 
 | for a game | `require("skald/match/replay").view = "off"`, or `"eyes"` or `"shoulder"` to decide for everybody |
 | for each player | The option `display.death_cam` with `"eyes"`, `"shoulder"` and `"off"`. It appears in the menu if the game lists it under `use` in its [`settings.toml`](settings.md#what-the-game-has-to-do-itself) |
 
-If there is no way back into the round, the view then goes to the others: `attack` next, `heavy` previous, `use` changes between their eyes and behind them. `game:watch(p)` does the same from a script. `start(game, { film = false })` leaves out the replay.
+If there is no way back into the round, the view then goes to the others, see [Watching a match](#watching-a-match). `game:watch(p)` begins with somebody in particular. `start(game, { film = false })` leaves out the replay.
 
 When a match is over, everybody sees its last kill, as long as it happened within the last seconds and `pause` leaves time for it: 4 seconds or more. `require("skald/match/replay").final = false` turns that off. The recording shows the whole world of that moment in every picture, so on a split screen there is no replay of the own death.
+
+### Watching a match
+
+Whoever is out of the round, and whoever came only to look on, has the same camera:
+
+| View | |
+|---|---|
+| `eyes` | Through the eyes of a player, with their zoom, crosshair, health and magazine |
+| `shoulder` | From behind |
+| `free` | A camera that flies: walking, `leap` up, `crouch` down, `sprint` faster |
+| `top` | From above, it follows the player. Walking moves the picture, the wheel or `leap` and `crouch` change the height. Roofs dissolve |
+
+`use` changes the view, `fire` goes to the next player and `aim` to the one before (`attack` and `heavy` if the game does not have these). Whoever falls stays in the picture for a moment, then comes the next one.
+
+Somebody who is out follows their own team, without teams anybody. All four views are theirs only where a free camera gives nothing away: alone, without teams, and as a guest of a match with `hidden`, because a guest is sent only what the own people know. The others have the first two.
+
+To come only to look on, a game needs places for it, `watchers = 4` in `net.toml`:
+
+```sh
+skald play --join 192.168.1.20 --watch
+```
+
+They see both teams with their names, score, clock, kills, table, waiting room and honours. The server tells them everything, `hidden` or not, so on a serious server let in only people who do not talk to the players. `online.new(match, { watch = true })` lets bots play in front of you, alone or on the computer that hosts, and `online.watch(true)` and `online.watch(false)` change it during a match. `game.me` is nil then, and `game.viewer` = `{ who, way }`. `require("skald/match/watch")` has `ways`, `fov`, `speed` and `height` of the camera, `board.seen` the parts on the screen.
 
 ## A ranking
 
