@@ -5,6 +5,7 @@ hell = [-3.0, 5.5]          # Meter der Kamera: über dieses Stück gewöhnen si
 tag = [20.0, 30.0]          # Tag → naht: außer Sicht des Falls, vor dem Wechsel
 offen = 36.0                # z in der Höhle: ab hier steht die Kamera wieder frei
 halle = [38.0, 62.0]        # naht → Halle
+wechsel = 3.5               # Sekunden, in denen Farben und Augen dem Ort folgen (moods/)
 
 [naht]                      # so steht die Luft, wenn die Szene wechselt. Ohne Sonne und Himmel: die sind verschieden
 sun_strength = 0

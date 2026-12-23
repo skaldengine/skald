@@ -1,15 +1,19 @@
 //! Was das Spiel dem Renderer für ein Bild übergibt.
 mod air;
 mod camera;
+mod curve;
+mod develop;
 mod env;
 mod instance;
 
 pub use air::*;
 pub use camera::Camera;
+pub use curve::{CURVE, curve};
+pub use develop::{Glare, Grade, Lens, Meter, Probe, Regions, Tone};
 pub use env::Env;
 pub use instance::*;
 
-use crate::{LightGpu, MistGpu, Particle, RibbonVert, Sheet, Stamp, Tread, UiFrame, UiItem, WaterSet};
+use crate::{LightGpu, MistGpu, Particle, RibbonVert, Sheet, Stamp, Tide, Tread, UiFrame, UiItem, WaterSet};
 use std::sync::Arc;
 
 /// Alles, was ein Bild braucht. Das Spiel füllt es jeden Frame neu.
@@ -34,6 +38,8 @@ pub struct View {
     /// Füße und Flügel, denen Pflanzen nachgeben. Die acht nächsten zählen
     pub treads: Vec<Tread>,
     pub water: Arc<WaterSet>,
+    /// Wasser, das steigt, fließt oder wogt. `None`, wenn alles stillsteht
+    pub tide: Option<Tide>,
     /// Störungen der Wasseroberfläche in diesem Bild: x, z, Radius, Stärke
     pub drops: Vec<[f32; 4]>,
     /// 0 = schwarz, 1 = normal
@@ -41,6 +47,8 @@ pub struct View {
     /// Harter Schnitt: Zeitverlauf verwerfen
     pub cut: bool,
     pub debug: u32,
+    /// Diese Figur mit dem Hintergrund vergleichen. Das Ergebnis steht in `Renderer::contrast`
+    pub probe: Option<Probe>,
     /// Hintergrund eines Menüs: 0 = scharf, 1 = Mattglas
     pub backdrop: f32,
 }

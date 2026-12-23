@@ -49,6 +49,7 @@ end)
 | `say` | `who, sound, text, secs` | A character begins to speak, see [Faces](faces.md#speech) |
 | `hit` | `who, target, key, pos, dir` | A blade touches a character. `key` is what `attack` returned. |
 | `step` | `who, pos, force, on` | A foot touches the ground. `on` is the entity under it, nil for terrain: wood sounds different from snow. |
+| `splash` | `who, pos, speed, size` | A body falls into the water. `speed` in m/s, `size` = its radius in metres |
 | `lightning` | `pos, distance, ground` | [Lightning](weather.md#in-scripts) flashes, `ground` = it struck the ground |
 | `thunder` | `pos, distance, volume` | Its thunder arrives |
 | `traverse` | `who, what, value, speed` | A character with [traversal](traversal.md#skaldtraverse) changes its state |
@@ -95,6 +96,10 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | Member | Meaning |
 |---|---|
 | `world.env.<key>` | Read and write [environment values](scene-format.md#env-light-weather-look) |
+| `world:mood(name, secs)` | Blend to a [mood](picture.md#moods), `nil` = back to that of the scene |
+| `world:env_here(key)` | The environment value at the camera, with all moods. `world.env` leaves them out. |
+| `world:env_pin(path, value)` | What `skald set env.…` calls: sets a value such as `"grade.tint"` in the scene and keeps moods from covering it. The old value releases it. |
+| `world.mood_name` | The mood a script or cutscene has set, `""` = none |
 | `world.weather`, `world.sky` | [Weather and time of day](weather.md#in-scripts), in scenes that have them |
 | `world.fade` | Brightness of the image, 0 = black |
 | `world.fire_power` | Power of the scene's `[fire]` |
@@ -103,7 +108,8 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `world:all(what)` | List of entities with this tag or this model. Without argument: all of them |
 | `world:spawn{ … }` | Create an entity. Takes the same keys as [`[[entity]]`](scene-format.md#entity-a-thing). With `prefab = "camp"` it places a [prefab](scene-format.md#prefab-a-group-of-things-as-one) and returns an entity that carries everything fixed in it: move or remove it, and the rest follows. Characters and loose bodies are free. Its keys are `prefab`, `name`, `pos`, `rot`, `scale` and `ground`. |
 | `world:ground(x, z, y)` | Terrain height. With `y`, the height of whatever carries at `y` or below: a bridge if the point is above it, the terrain under the bridge otherwise. |
-| `world:water(x, z)` | `{ y, depth, flow }`: water level, depth in metres and current as a vector. nil where there is no water |
+| `world:water(x, z, y)` | `{ y, depth, flow, normal, name }`: water level, depth in metres, current as a vector, direction of the surface and name of the water. With `y` the water that counts at that height, if several lie above each other. nil where there is no water |
+| `world:pool(name)` | A `[[water]]` of the scene, see [Water](#water) |
 | `world:ledge(from, dir, { low, high, reach })` | The first edge in this direction, see [traversal](traversal.md#without-the-module) |
 | `world:ripple(pos, size, power)` | Ring of waves on the water, `size` = radius of the impact in metres (0.3), `power` = 1 for a thrown stone. Characters, footsteps and bodies make their own |
 | `world:ray(from, dir, max)` | First hit as `{ pos, normal, dist, entity }` or nil. `entity` is nil for terrain. Characters are not hit. |
@@ -113,6 +119,27 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `world:zone(name)` | Is this [zone](scene-format.md#zone-parts-of-a-large-world) complete? |
 | `world:quit()` | End the game |
 | `world:random(a, b)` | Same as `rand` |
+
+### Water
+
+```lua
+local harbour = world:pool("harbour")
+harbour:spring("canal", 9)          -- let 9 m³/s in
+wait_for(function() return world:water(0, -11).y > 2.35 end)
+harbour:spring("canal", 0)
+boat:steer(1, 0.3)                  -- ahead, slightly to starboard
+```
+
+| Member | Meaning |
+|---|---|
+| `pool.name` | |
+| `pool.level` | Current height of the calm surface. With `sim`, the height at the edges of the sea or the level of the scene file |
+| `pool.volume` | m³ of water in the computed area, nil without `sim` |
+| `pool:tide(y, seconds)` | Raise or lower the level in so many seconds. With `sim` and `edge = "sea"` the tide comes in from outside |
+| `pool:swell(k, seconds)` | Make the swell stronger or calmer: 1 = as in the scene, 0 = flat |
+| `pool:spring(name, rate)` | Open or close a spring or drain, m³/s |
+| `e:steer(power, rudder)` | Drive a boat: −1…1 astern and ahead, −1…1 port and starboard. Stays until the next call |
+| `e:moor(pos, slack)` | Tie a boat to a point with a rope of this slack in metres (0.5). `nil` casts off |
 
 A model that no scene mentions has to be listed under `preload` in `game.toml` before a script can spawn it. If the game loads per scene (`load = "scene"`), list it under `preload` in the scene file, characters and materials too.
 
@@ -226,7 +253,9 @@ Between two frames the blade is tested as a swept area, so fast swings do not pa
 |---|---|
 | `cam.pos`, `cam.target`, `cam.fov`, `cam.roll` | |
 | `cam.focus`, `cam.aperture` | Distance in focus, depth of field |
-| `cam.sway`, `cam.squeeze` | Shake of a camera on the shoulder (0 to 1), anamorphic lens (1 = off, 1.6 = oval blur and streaks) |
+| `cam.lens` | Shape of the blur, a table with any of the keys of [`[camera.lens]`](picture.md#cameralens-blur) |
+| `cam:focus_on(who, secs)` | Keep an entity, `"entity"` or `"entity:bone"` in focus, `nil` = no longer |
+| `cam.sway`, `cam.squeeze` | Shake of a camera on the shoulder (0 to 1), anamorphic lens (1 = off, 1.6 = oval blur and streaks). `cam.squeeze` is the same as `cam.lens.squeeze`. |
 | `cam.see_through` | Fixed things closer than this distance dissolve in the middle of the image. 0 = off. |
 | `cam:cut()` | A hard cut. Clears the image history. Call it after every jump. |
 | `cam:shake(strength)` | |

@@ -71,6 +71,11 @@ pub struct ShotDesc {
     pub roll: Option<f32>,
     pub aperture: Option<f32>,
     pub focus: Option<Point>,
+    /// Stimmung aus `moods/` ab dieser Einstellung, `""` = die der Szene. Danach gilt wieder die alte
+    pub mood: Option<String>,
+    pub mood_time: Option<f32>,
+    /// Form der Unschärfe, wie `[camera.lens]`
+    pub blur: Option<skald_render::Lens>,
     pub cut: Option<bool>,
     pub linear: Option<bool>,
     pub clear: Option<bool>,
@@ -99,6 +104,8 @@ pub struct FlyKey {
     pub aperture: Option<f32>,
     pub focus: Option<f32>,
     pub event: Option<String>,
+    pub mood: Option<String>,
+    pub mood_time: Option<f32>,
     /// Stimmung ab hier, z. B. `{ fog = 0.01 }`
     #[serde(default)]
     pub env: BTreeMap<String, toml::Value>,

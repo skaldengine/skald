@@ -138,7 +138,11 @@ impl Gpu {
         } else {
             Default::default()
         };
-        let ci = vk::ImageCreateInfo::default()
+        // Geladenes und Speicherbilder lesen beide Warteschlangen. Nur Zeichenflächen gehören der ersten allein:
+        // Geteilt könnten manche Karten sie nicht mehr verdichten
+        let drawn = vk::ImageUsageFlags::COLOR_ATTACHMENT | vk::ImageUsageFlags::DEPTH_STENCIL_ATTACHMENT;
+        let both = if d.usage.intersects(drawn) { vec![] } else { self.families() };
+        let mut ci = vk::ImageCreateInfo::default()
             .flags(flags)
             .image_type(if d.size[2] > 1 { vk::ImageType::TYPE_3D } else { vk::ImageType::TYPE_2D })
             .format(d.format)
@@ -148,6 +152,9 @@ impl Gpu {
             .samples(vk::SampleCountFlags::TYPE_1)
             .tiling(vk::ImageTiling::OPTIMAL)
             .usage(d.usage);
+        if both.len() > 1 {
+            ci = ci.sharing_mode(vk::SharingMode::CONCURRENT).queue_family_indices(&both);
+        }
         unsafe {
             let raw = self.dev.create_image(&ci, None)?;
             let alloc = self

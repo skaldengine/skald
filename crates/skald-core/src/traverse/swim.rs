@@ -33,7 +33,7 @@ impl Swim {
     /// Ist es hier tief genug, und ist sie tief genug drin?
     pub fn enter(me: &Me, cx: &Ctx) -> Option<Self> {
         let s = cx.s;
-        let w = cx.w.water.at(me.pos.x, me.pos.z)?;
+        let w = cx.w.wet(me.pos)?;
         let sunk = w.y - me.pos.y;
         let ground = cx.floor(me.pos + Vec3::Y * 0.3 * s, 2.0 * s).map_or(-9e9, |f| f.0.y);
         (sunk > DEEP * s && w.y - ground > DEEP * s && sunk < 60.0).then(|| {
@@ -56,17 +56,16 @@ impl Swim {
     pub fn run(&mut self, me: &mut Me, ask: &Ask, cx: &Ctx) -> (Quat, Option<Go>) {
         let (s, dt) = (cx.s, cx.dt);
         let hips = me.pos + Vec3::Y * 0.96 * s;
-        let Some(w) = cx.w.water.at(hips.x, hips.z) else { return (Quat::IDENTITY, Some(Go::Fall(me.vel))) };
+        let Some(w) = cx.w.wet(hips) else { return (Quat::IDENTITY, Some(Go::Fall(me.vel))) };
         self.t += dt;
         let depth = w.y - hips.y;
         self.below = if self.under { self.below + dt } else { 0.0 };
         self.steer(ask, depth, s, dt);
-        let flow = Vec3::new(w.x, 0.0, w.z);
         let body = self.lie(me, dt);
         // Der liegende Leib stößt mit Kopf und Füßen an
         let blob = Blob { half: body * Vec3::Y * 0.52 * s, radius: 0.24 * s };
         let mid = hips + body * Vec3::Y * 0.05 * s;
-        let way = (self.v + flow) * dt;
+        let way = (self.v + w.flow) * dt;
         let (to, hit) = cx.feel.drift(&blob, mid, way);
         if let Some(n) = hit {
             self.v -= n * self.v.dot(n).min(0.0);

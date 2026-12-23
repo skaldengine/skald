@@ -6,25 +6,31 @@ mod entity;
 mod event;
 mod instances;
 mod lights;
+mod mood;
 mod place;
 mod plot;
 mod query;
 mod seam;
+mod sight;
 mod spawn;
 mod speech;
 mod stance;
 mod view;
+mod wet;
 mod zone;
 
 pub use character::{Attack, Char, CharDesc, Look, Mount, WeaponDesc};
 pub use entity::{Attach, AttachTo, Body, Entity};
 pub use event::{AudioCmd, Event};
+pub use mood::{Moods, merge};
 pub use seam::{Goto, Moved, Seam};
+pub use sight::Sight;
 pub use stance::Stance;
 pub use zone::Zone;
 
 use crate::{
     assets::{Height, Speech},
+    basin::Pools,
     fx::{Fx, FxDesc},
     input::{Bits, Input},
     phys::{Ground, Phys},
@@ -50,6 +56,9 @@ pub struct World {
     pub time: f32,
     pub dt: f32,
     pub cam: Camera,
+    /// Schärfe auf einem Ding, geht vor `cam.focus`
+    pub sight: Option<Sight>,
+    pub moods: Moods,
     pub cut: bool,
     pub shake: f32,
     pub fade: f32,
@@ -61,6 +70,8 @@ pub struct World {
     pub audio: Vec<AudioCmd>,
     pub stamps: Vec<Stamp>,
     pub water: Arc<WaterSet>,
+    /// Gezeiten, Dünung und gerechnete Becken dazu
+    pub pools: Pools,
     pub zones: Vec<Zone>,
     flood: Option<zone::Flood>,
     /// Wo die Kamera war, als zuletzt nach den Zonen gesehen wurde
@@ -125,14 +136,6 @@ impl World {
     pub fn burst(&mut self, d: &FxDesc, n: u32) {
         let deck = self.deck(d.pos);
         self.fx.burst(d, n, deck);
-    }
-    /// Boden oder Wasserspiegel, was höher liegt
-    pub fn surface(&self, x: f32, z: f32) -> f32 {
-        self.ground(x, z) + self.depth(x, z)
-    }
-    /// Wassertiefe über dem Boden, 0 = trocken
-    pub fn depth(&self, x: f32, z: f32) -> f32 {
-        self.water.at(x, z).map_or(0.0, |w| (w.y - self.ground(x, z)).max(0.0))
     }
     /// Uhr für alles, was über einen nahtlosen Szenenwechsel hinweg gleichmäßig weiterläuft
     pub fn clock(&self) -> f32 {

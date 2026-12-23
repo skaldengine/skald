@@ -12,6 +12,10 @@ pub enum Blend {
 #[derive(Clone, Debug)]
 pub enum Kind {
     Compute,
+    /// Strahlen mit eigenen Shadern für Treffer und Fehlschuss. `depth`: Strahlen aus Treffern heraus
+    Rays {
+        depth: u32,
+    },
     Graphics {
         colors: Vec<vk::Format>,
         blend: Blend,

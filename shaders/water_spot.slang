@@ -24,10 +24,35 @@ struct Spot {
     float4 sim; // Strömung aus der Simulation, siehe river_at
     float sim_k; // wie weit sie hier gilt
     float thick; // Wasser bis zum Untergrund in Metern
+    bool live; // bewegtes Wasser: dann gelten auch die letzten vier
+    bool fine; // liegt im Fenster
+    float2 rest; // Ort ohne die Verschiebung durch die Dünung
+    float sea; // Anteil des offenen Wassers
+    float2 wash; // frischer und alter Schaum
 };
 
+/// Bewegtes Wasser: Schaum und Strömung stehen im Fenster
+void alive(inout Spot s, float sea, float2 flow) {
+    Tide* t = pc.s->tide;
+    s.live = true;
+    s.rest = s.place.xy;
+    s.place = 0;
+    s.half = 1;
+    s.sea = sea;
+    s.sim_k = 0;
+    s.flow = flow;
+    s.fine = uint(s.id + .5) - 1 == t->main && covers(t, s.p.xz);
+    if (s.fine) {
+        float2 u = in_window(t, s.p.xz);
+        s.flow = T2[t->stream].SampleLevel(S_LINEAR, u, 0).xy;
+        s.wash = T2[t->wash].SampleLevel(S_LINEAR, u, 0).xy;
+        s.n = float3(0, 1, 0);
+    }
+    s.speed = length(s.flow);
+}
+
 Spot spot_at(Frame* f, int2 px, float2 uv, float3 d, float z) {
-    Spot s;
+    Spot s = {};
     s.px = px;
     s.uv = uv;
     s.d = d;
@@ -51,5 +76,6 @@ Spot spot_at(Frame* f, int2 px, float2 uv, float3 d, float z) {
     s.bed_z = T2[pc.s->depth].Load(int3(px, 0)).x;
     s.bed = s.bed_z > 0 ? world_of(f, uv, s.bed_z) : s.p + d * 60;
     s.thick = max(s.p.y - s.bed.y, 0) * (1 - s.steep) + length(s.bed - s.p) * s.steep;
+    if (pc.s->tide != nullptr && pc.w[uint(s.id + .5) - 1].verts == nullptr) alive(s, nn.z, fl.xy);
     return s;
 }

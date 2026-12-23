@@ -70,8 +70,15 @@ impl Engine {
     pub fn wear(&mut self, preset: &str, set: &[String]) -> Result<()> {
         {
             let mut w = self.game.world.borrow_mut();
+            w.desk.settings.set("graphics.preset", preset.into()).map_err(anyhow::Error::msg)?;
+        }
+        self.choose(set)
+    }
+    /// Einzelne Optionen `schlüssel=wert`
+    pub fn choose(&mut self, set: &[String]) -> Result<()> {
+        {
+            let mut w = self.game.world.borrow_mut();
             let s = &mut w.desk.settings;
-            s.set("graphics.preset", preset.into()).map_err(anyhow::Error::msg)?;
             for t in set {
                 let (k, v) = t.split_once('=').with_context(|| format!("--set {t}: expected key=value"))?;
                 s.set(k, Val::parse(v)).map_err(anyhow::Error::msg)?;

@@ -87,7 +87,7 @@ impl Clip {
     /// Haltung und zurückgelegter Weg zur Zeit `t`
     pub fn sample(&self, t: f32) -> (Pose, Vec3) {
         let (i, n, u) = self.between(t);
-        let (a, b) = (&self.keys[i], &self.keys[n]);
+        let (Some(a), Some(b)) = (self.keys.get(i), self.keys.get(n)) else { return Default::default() };
         if i == n { (a.pose, a.mv) } else { (a.pose.lerp(&b.pose, u), a.mv.lerp(b.mv, u)) }
     }
     /// Haltung eines Tiers zur Zeit `t`

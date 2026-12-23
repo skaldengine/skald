@@ -16,7 +16,7 @@ impl Renderer {
         lists(&mut d, cmd, v, eye.pos);
         eye.fill(&mut d, &self.last);
         self.sizes(&mut d);
-        self.scene(&mut d);
+        self.scene(&mut d, cmd, v);
         sky(&mut d, &v.env, self.skies.get(&v.env.sky_image).copied());
         look(&mut d, v);
         let air = self.passes.weather.data(&v.air, (self.n & 1) as usize, eye.pos, d.sun_dir.into());
@@ -27,6 +27,7 @@ impl Renderer {
         d.number = self.n as u32;
         d.reset = reset;
         d.origin = self.origin.into();
+        d.reference = self.reference;
         quality(&mut d, &self.quality);
         d
     }
@@ -41,7 +42,7 @@ impl Renderer {
     }
 
     /// Tabellen und Bilder, die über das einzelne Bild hinaus leben
-    fn scene(&self, d: &mut FrameGpu) {
+    fn scene(&self, d: &mut FrameGpu, cmd: &Cmd, v: &View) {
         d.meshes = self.res.mesh_buf.as_ref().map_or(0, |b| b.addr);
         d.materials = self.res.material_buf.as_ref().map_or(0, |b| b.addr);
         let pick = |n: &str| self.res.sets.get(n).map_or([0; 3], |s| s.ids);
@@ -57,7 +58,7 @@ impl Renderer {
         d.trail_center = p.tracks.center.into();
         d.trail_size = tracks::SIZE;
         d.trail_depth = 1.0;
-        p.water.fill(d);
+        p.water.fill(d, cmd, v, (self.n & 1) as usize);
     }
 }
 
@@ -134,7 +135,7 @@ fn look(d: &mut FrameGpu, v: &View) {
     d.see_through = c.see_through;
     d.focus = c.focus;
     d.aperture = c.aperture;
-    d.squeeze = c.squeeze.max(1.0);
+    d.squeeze = c.lens.squeeze.max(1.0);
     d.exposure = e.exposure;
     d.grade_lift = e.lift;
     d.saturation = e.saturation;

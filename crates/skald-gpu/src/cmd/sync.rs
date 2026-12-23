@@ -1,10 +1,31 @@
 //! Reihenfolge auf der Karte: Bild-Übergänge und Barrieren.
 use super::Cmd;
-use crate::{Image, Use};
+use crate::{Image, Use, device::shaders};
 use ash::vk;
 use std::sync::atomic::Ordering;
 
+/// Was eine Warteschlange, die nur rechnet, in Barrieren nennen darf
+pub(crate) const SIDE: vk::PipelineStageFlags2 = vk::PipelineStageFlags2::from_raw(
+    vk::PipelineStageFlags2::COMPUTE_SHADER.as_raw()
+        | vk::PipelineStageFlags2::RAY_TRACING_SHADER_KHR.as_raw()
+        | vk::PipelineStageFlags2::ALL_TRANSFER.as_raw()
+        | vk::PipelineStageFlags2::ACCELERATION_STRUCTURE_BUILD_KHR.as_raw()
+        | vk::PipelineStageFlags2::DRAW_INDIRECT.as_raw()
+        | vk::PipelineStageFlags2::ALL_COMMANDS.as_raw(),
+);
+pub(crate) const ANY: vk::PipelineStageFlags2 = vk::PipelineStageFlags2::from_raw(!0);
+
 pub(crate) unsafe fn transition(d: &ash::Device, c: vk::CommandBuffer, img: &Image, to: Use) {
+    unsafe { transition_on(d, c, img, to, ANY) }
+}
+/// `can`: Stufen, die die Warteschlange kennt
+pub(crate) unsafe fn transition_on(
+    d: &ash::Device,
+    c: vk::CommandBuffer,
+    img: &Image,
+    to: Use,
+    can: vk::PipelineStageFlags2,
+) {
     let from = Use::from(img.state.load(Ordering::Relaxed));
     if from == to && !to.writes() {
         return;
@@ -12,9 +33,9 @@ pub(crate) unsafe fn transition(d: &ash::Device, c: vk::CommandBuffer, img: &Ima
     let (ol, os, oa) = from.info();
     let (nl, ns, na) = to.info();
     let b = [vk::ImageMemoryBarrier2::default()
-        .src_stage_mask(os)
+        .src_stage_mask(os & can)
         .src_access_mask(if from.writes() { oa } else { vk::AccessFlags2::NONE })
-        .dst_stage_mask(ns)
+        .dst_stage_mask(ns & can)
         .dst_access_mask(na)
         .old_layout(ol)
         .new_layout(nl)
@@ -31,8 +52,11 @@ pub(crate) unsafe fn transition(d: &ash::Device, c: vk::CommandBuffer, img: &Ima
 }
 
 impl Cmd {
+    fn can(&self) -> vk::PipelineStageFlags2 {
+        if self.on_side { SIDE } else { ANY }
+    }
     pub fn using(&self, img: &Image, to: Use) -> &Self {
-        unsafe { transition(&self.gpu.dev, self.raw, img, to) };
+        unsafe { transition_on(&self.gpu.dev, self.raw, img, to, self.can()) };
         self
     }
     pub fn sampled(&self, imgs: &[&Image]) -> &Self {
@@ -54,22 +78,18 @@ impl Cmd {
     /// Buffer-Barriere: alles bisher Geschriebene wird für alle folgenden Schritte sichtbar.
     pub fn barrier(&self) -> &Self {
         use vk::{AccessFlags2 as A, PipelineStageFlags2 as S};
-        let st = S::COMPUTE_SHADER
-            | S::ALL_TRANSFER
-            | S::PRE_RASTERIZATION_SHADERS
-            | S::FRAGMENT_SHADER
-            | S::ACCELERATION_STRUCTURE_BUILD_KHR;
+        let st = shaders() | S::ALL_TRANSFER | S::ACCELERATION_STRUCTURE_BUILD_KHR;
         let b = [vk::MemoryBarrier2::default()
-            .src_stage_mask(st)
+            .src_stage_mask(st & self.can())
             .src_access_mask(A::SHADER_STORAGE_WRITE | A::TRANSFER_WRITE | A::ACCELERATION_STRUCTURE_WRITE_KHR)
-            .dst_stage_mask(st | S::DRAW_INDIRECT | S::INDEX_INPUT)
+            .dst_stage_mask((st | S::DRAW_INDIRECT | S::INDEX_INPUT) & self.can())
             .dst_access_mask(
                 A::SHADER_READ
                     | A::SHADER_WRITE
                     | A::TRANSFER_READ
                     | A::TRANSFER_WRITE
                     | A::INDIRECT_COMMAND_READ
-                    | A::INDEX_READ
+                    | if self.on_side { A::NONE } else { A::INDEX_READ }
                     | A::ACCELERATION_STRUCTURE_READ_KHR
                     | A::ACCELERATION_STRUCTURE_WRITE_KHR,
             )];

@@ -1,6 +1,6 @@
 //! Eine Szene aus ihren Dateien zusammensetzen: `scenes/<name>.toml`, dann alles in `scenes/<name>/` nach Namen sortiert.
 use super::{
-    CamDesc, FireDesc, SceneDesc, ThingKind,
+    CamDesc, FireDesc, MoodDesc, SceneDesc, ThingKind,
     file::{Changes, File, things},
     prefab::Prefabs,
 };
@@ -23,12 +23,14 @@ struct Head {
     weather: Option<WeatherDesc>,
     camera: CamDesc,
     fire: Option<FireDesc>,
+    mood: Vec<MoodDesc>,
     script: Option<String>,
     height: Option<String>,
     preload: Vec<String>,
     remember: Option<bool>,
 }
-pub const HEAD: [&str; 9] = ["env", "sky", "weather", "camera", "fire", "script", "height", "preload", "remember"];
+pub const HEAD: [&str; 10] =
+    ["env", "sky", "weather", "camera", "fire", "mood", "script", "height", "preload", "remember"];
 
 impl SceneDesc {
     /// Die Dateien einer Szene in der Reihenfolge, in der sie gelesen werden, Pfade im Ordner des Spiels
@@ -86,7 +88,7 @@ impl SceneDesc {
         }
         let h: Head = f.rest(t)?;
         (self.env, self.camera, self.fire) = (h.env, h.camera, h.fire);
-        (self.sky, self.weather) = (h.sky, h.weather);
+        (self.sky, self.weather, self.mood) = (h.sky, h.weather, h.mood);
         (self.script, self.height, self.preload) = (h.script, h.height, h.preload);
         self.remember = h.remember;
         Ok(())
@@ -96,12 +98,9 @@ impl SceneDesc {
             w.check().with_context(|| format!("scenes/{name}.toml"))?;
         }
         for (i, w) in self.water.iter().enumerate() {
-            ensure!(
-                w.path.len() >= 2 || (w.path.is_empty() && w.size[0] > 0.0 && w.size[1] > 0.0),
-                "scenes/{name}.toml: [[water]] no. {} needs either a path with at least \
-                 two points [x, y, z, width] or a size",
-                i + 1
-            );
+            if let Some(c) = w.complaint() {
+                bail!("scenes/{name}.toml: [[water]] no. {} {c}", i + 1);
+            }
         }
         let mut seen: BTreeMap<&str, String> = BTreeMap::new();
         for e in &self.entity {
