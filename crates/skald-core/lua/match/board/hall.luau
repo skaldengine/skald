@@ -103,7 +103,8 @@ return function(B, tools)
             x += w + 20
         end
         ui:pop()
-        local keys = `{ui:key(require("skald/shooter/keys").name("ready"))}  {if l.ready[p.key] then "not ready yet" else "ready"}`
+        local enter = ui:key(require("skald/shooter/keys").name("ready"))
+        local keys = `{enter}  {if l.ready[p.key] then "not ready yet" else "ready"}`
         if #l.maps > 1 then keys ..= `      {ui:key("menu_left")} {ui:key("menu_right")}  vote` end
         B.line(cx, B.h - 66, keys, 20)
     end
