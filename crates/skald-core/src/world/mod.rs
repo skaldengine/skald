@@ -177,12 +177,15 @@ impl World {
     pub(crate) fn set_next_id(&mut self, n: u32) {
         self.next = n;
     }
+    #[inline]
     pub fn index(&self, id: u32) -> Option<usize> {
         self.entities.binary_search_by_key(&id, |e| e.id).ok()
     }
+    #[inline]
     pub fn get(&self, id: u32) -> Option<&Entity> {
         self.index(id).map(|i| &self.entities[i])
     }
+    #[inline]
     pub fn get_mut(&mut self, id: u32) -> Option<&mut Entity> {
         self.index(id).map(|i| &mut self.entities[i])
     }
