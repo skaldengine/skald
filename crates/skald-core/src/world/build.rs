@@ -109,7 +109,7 @@ impl World {
             let first = w.entities.len();
             w.place(&p).with_context(|| format!("{}, [[place]]", p.origin().map_or("".into(), |o| o.to_string())))?;
             // Der Ort aus der Datei, wie bei `[[entity]]`: Ein Spielstand passt auch noch, wenn der Boden sich hebt
-            let rows = w.entities[first..].iter().zip(&p.rows);
+            let rows = w.entities.iter().skip(first).zip(&p.rows);
             born.extend(rows.map(|(e, r)| (e.id, key_at(&e.model, r.pos))));
         }
         drop(things);
@@ -133,7 +133,7 @@ impl World {
         let mats = a.materials()?;
         Ok(Self {
             weather: Weather::new(&scene, height.as_deref(), seed).with_context(|| format!("scenes/{name}.toml"))?,
-            entities: vec![],
+            entities: Default::default(),
             scene_name: name.into(),
             time: 0.0,
             dt: 1.0 / 60.0,

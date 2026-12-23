@@ -4,7 +4,7 @@ use crate::scene::Kind;
 use glam::{Mat4, Vec3};
 use skald_asset::MeshInfo;
 use skald_render::{I_LAMP, I_TERRAIN, I_WIND, Instance, MAX_INST};
-use skald_work::each_with;
+use skald_work::{each_with, gather};
 use std::collections::HashMap;
 
 /// So viele Dinge sieht ein Kern am Stück durch
@@ -21,15 +21,10 @@ struct Shown<'a> {
 
 impl World {
     pub(super) fn instances(&self, mesh: &HashMap<String, u32>, slot: &HashMap<u32, u32>) -> Vec<Instance> {
-        let mut parts: Vec<Vec<Shown>> = vec![];
-        parts.resize_with(self.entities.len().div_ceil(CHUNK), Vec::new);
-        each_with(&mut parts, 1, |k, out| {
-            let all = &self.entities[k * CHUNK..];
-            self.shown(&all[..all.len().min(CHUNK)], mesh, slot, out);
-        });
+        let all: &[Entity] = &self.entities;
+        let shown = gather(all.len(), CHUNK, |r, out| self.shown(&all[r], mesh, slot, out));
         // Zerbrochenes zeigt statt seines Netzes viele Stücke
-        let (broken, shown): (Vec<_>, Vec<_>) =
-            parts.into_iter().flatten().partition(|s: &Shown| self.wrecks.of(s.e).is_some());
+        let (broken, shown): (Vec<_>, Vec<_>) = shown.into_iter().partition(|s: &Shown| self.wrecks.of(s.e).is_some());
         // Die Liste von vorhin: Ihr Speicher ist schon da
         let mut out = self.spare.take();
         out.resize_with(shown.len(), || Instance::new(0, Mat4::IDENTITY));

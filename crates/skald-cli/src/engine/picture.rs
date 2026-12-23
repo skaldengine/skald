@@ -135,9 +135,7 @@ impl Engine {
             }
             let mut w = self.game.world.borrow_mut();
             w.stamps.clear();
-            for e in &mut w.entities {
-                e.prev = e.xform();
-            }
+            w.entities.rest();
         }
         self.game.world.borrow_mut().cut = old;
         self.capture()

@@ -6,13 +6,14 @@ use crate::traverse::{
     limb::{LEFT, RIGHT},
     way::{Then, Way},
 };
+use crate::world::CLIMB;
 use glam::Vec3;
 
 impl Swing {
     /// Ein Seil, das neben den Füßen über eine Kante hinabhängt
     pub fn from_top(me: &Me, dir: Vec3, cx: &Ctx) -> Option<Way> {
         let s = cx.s;
-        let ropes = cx.w.entities.iter().filter_map(|e| Some((e.id, e.rope.as_deref()?)));
+        let ropes = cx.w.entities.of(CLIMB).filter_map(|e| Some((e.id, e.rope.as_deref()?)));
         let mut near: Vec<_> = ropes
             .filter(|(_, c)| c.desc.climb && c.desc.end.is_none())
             .filter_map(|(id, c)| {

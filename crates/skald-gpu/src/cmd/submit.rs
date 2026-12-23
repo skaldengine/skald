@@ -19,6 +19,7 @@ impl Gpu {
         Ok(Cmd {
             gpu: self.clone(),
             raw,
+            due: Default::default(),
             idx,
             queries,
             next_query: 0,

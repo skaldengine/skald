@@ -3,6 +3,7 @@
 mod alloc;
 mod budget;
 mod clock;
+mod gather;
 mod history;
 mod jobs;
 mod lent;
@@ -16,6 +17,7 @@ mod tally;
 pub use alloc::{Counting, held, seen as allocated};
 pub use budget::{Limits, Measured, Over, Table};
 pub use clock::Clock;
+pub use gather::gather;
 pub use history::{Entry, History};
 pub use jobs::{each, each_with, hands, join, serial};
 pub use lent::Lent;

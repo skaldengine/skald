@@ -7,8 +7,11 @@ use crate::{
 };
 use anyhow::Result;
 use skald_gpu::{Accel, Buffer, Cmd, Gpu, TlasInstance};
+use skald_work::gather;
 use std::sync::Arc;
 
+/// So viele Dinge trägt ein Kern am Stück ein
+const GRAIN: usize = 512;
 /// Ab diesem Fehler in Metern gilt ein Netz als Landschaft
 const COARSE: f32 = 0.4;
 
@@ -31,7 +34,9 @@ impl World {
     pub fn record(&self, cmd: &Cmd, res: &Resources, s: &Scene, n: u64) {
         self.figures(cmd, res, s.skins, n);
         cmd.barrier();
-        let all: Vec<_> = (0..s.things.len()).filter(|k| s.casts(res, *k)).filter_map(|k| s.entry(res, k)).collect();
+        let all = gather(s.things.len(), GRAIN, |r, out| {
+            out.extend(r.filter(|k| s.casts(res, *k)).filter_map(|k| s.entry(res, k)));
+        });
         cmd.build_tlas(&self.tlas, &self.scratch, &all);
         cmd.barrier();
     }

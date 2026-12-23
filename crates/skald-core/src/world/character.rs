@@ -213,7 +213,8 @@ impl World {
         let new = self.models.get(name).with_context(|| {
             format!("The model '{name}' is not loaded. List it under preload in the scene or in game.toml.")
         })?;
-        let Some(e) = self.entities.iter_mut().find(|e| e.id == id) else { return Ok(()) };
+        let Some(i) = self.index(id) else { return Ok(()) };
+        let e = &mut self.entities[i];
         if e.char.is_some() {
             let old = self.models.get(&e.model).with_context(|| format!("The model '{}' is not loaded.", e.model))?;
             ensure!(

@@ -23,6 +23,7 @@ mod slide;
 mod spawn;
 mod speech;
 mod stance;
+mod things;
 mod view;
 mod wet;
 mod wreck;
@@ -41,6 +42,7 @@ pub use mood::{Moods, merge};
 pub use seam::{Goto, Moved, Seam};
 pub use sight::Sight;
 pub use stance::Stance;
+pub use things::{CHAR, CLIMB, HANGS, LOOSE, NAMED, SHINES, Things};
 pub use wreck::{Smash, Wrecks};
 pub use yard::{Blast, Impacts, Stir, Vehicle, Yard, end_in};
 pub use zone::Zone;
@@ -68,7 +70,7 @@ use std::{
 };
 
 pub struct World {
-    pub entities: Vec<Entity>,
+    pub entities: Things,
     pub scene: SceneDesc,
     pub scene_name: String,
     pub weather: Weather,
@@ -206,11 +208,10 @@ impl World {
     }
     #[inline]
     pub fn get_mut(&mut self, id: u32) -> Option<&mut Entity> {
-        self.base.iter_mut().for_each(|b| b.touch(id));
         self.index(id).map(|i| &mut self.entities[i])
     }
     pub fn find(&self, name: &str) -> Option<u32> {
-        self.entities.iter().find(|e| e.name == name).map(|e| e.id)
+        self.entities.of(NAMED).find(|e| e.name == name).map(|e| e.id)
     }
     pub fn shake(&mut self, a: f32) {
         self.shake = (self.shake + a).min(1.4);

@@ -1,7 +1,7 @@
 //! `[sound] bodies = true`: Bewegliche Dinge klingen von selbst. Ein Ruck ist ein Aufprall, wer liegt und sich dreht,
 //! rollt, wer liegt und sich nicht dreht, rutscht.
 use super::{Audio, item::Owner};
-use crate::world::{Ring, World};
+use crate::world::{LOOSE, Ring, World};
 use glam::{Quat, Vec3};
 use skald_sound::synth;
 use std::collections::BTreeMap;
@@ -38,7 +38,7 @@ impl Audio {
         let mut all = std::mem::take(&mut self.bodies.0);
         let ear = self.ear.pos;
         let loose = |e: &&crate::world::Entity| e.body.as_ref().is_some_and(|b| b.mass > 0.0 && b.on);
-        let near: Vec<_> = w.entities.iter().filter(loose).filter(|e| e.pos.distance(ear) < NEAR).collect();
+        let near: Vec<_> = w.entities.of(LOOSE).filter(loose).filter(|e| e.pos.distance(ear) < NEAR).collect();
         all.retain(|id, m| {
             let here = near.binary_search_by_key(id, |e| e.id).is_ok();
             if !here && m.rolls {

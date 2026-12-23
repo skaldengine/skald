@@ -84,6 +84,6 @@ impl Cmd {
                 device_address: scratch.addr.next_multiple_of(self.gpu.limits.scratch_align),
             });
         let r = [vk::AccelerationStructureBuildRangeInfoKHR::default().primitive_count(inst.len() as u32)];
-        unsafe { self.gpu.accel.cmd_build_acceleration_structures(self.raw, &[info], &[&r]) };
+        unsafe { self.gpu.accel.cmd_build_acceleration_structures(self.raw(), &[info], &[&r]) };
     }
 }

@@ -14,12 +14,18 @@ pub(crate) use sync::{ANY, SIDE, transition, transition_on};
 
 use crate::Gpu;
 use ash::vk;
-use std::sync::{Arc, atomic::Ordering};
+use std::{
+    cell::RefCell,
+    sync::{Arc, atomic::Ordering},
+};
+use sync::Due;
 
 /// Befehle eines Frames. Bild-Übergänge laufen über [`Cmd::using`].
 pub struct Cmd {
     pub gpu: Arc<Gpu>,
-    pub raw: vk::CommandBuffer,
+    raw: vk::CommandBuffer,
+    /// Barrieren, die vor der nächsten Arbeit gemeinsam hineinkommen, siehe `sync.rs`
+    due: RefCell<Due>,
     pub(crate) idx: usize,
     queries: vk::QueryPool,
     next_query: u32,
@@ -35,6 +41,11 @@ pub struct Cmd {
 }
 
 impl Cmd {
+    /// Der Befehlspuffer für eigene Befehle. Alles davor Verlangte ist dann schon darin
+    pub fn raw(&self) -> vk::CommandBuffer {
+        self.settle();
+        self.raw
+    }
     /// Daten nur für diesen Frame, Rückgabe ist die GPU-Adresse.
     pub fn data<T: bytemuck::NoUninit>(&self, d: &[T]) -> u64 {
         let b: &[u8] = bytemuck::cast_slice(d);
