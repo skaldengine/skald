@@ -4,9 +4,9 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use skald_core::{
     scene::{
-    COLUMNS, CamDesc, ClothDesc, EntityDesc, FireDesc, JointDesc, LightDesc, MistDesc, PhysicsDesc, RopeDesc,
-    ScatterDesc, VehicleDesc, VolumeDesc,
-},
+        COLUMNS, CamDesc, ClothDesc, EntityDesc, FireDesc, JointDesc, LightDesc, MistDesc, PhysicsDesc, RopeDesc,
+        ScatterDesc, VehicleDesc, VolumeDesc,
+    },
     weather::{SkyDesc, WeatherDesc},
 };
 use std::sync::OnceLock;

@@ -33,8 +33,8 @@ impl Settle {
     pub fn ask(&mut self) {
         self.asked = true;
     }
-    /// Beginn eines Bildes. `drift`: so weit hat sich die Figur bewegt
-    pub fn begin(&mut self, dt: f32, drift: Vec3, fresh: bool) {
+    /// Beginn eines Bildes. `drift`: so weit hat sich die Figur bewegt. `true`: Ein Übergang beginnt
+    pub fn begin(&mut self, dt: f32, drift: Vec3, fresh: bool) -> bool {
         self.begins = std::mem::take(&mut self.asked) && !fresh;
         self.t = if self.begins {
             0.0
@@ -44,6 +44,7 @@ impl Settle {
             self.t + dt
         };
         self.drift = drift;
+        self.begins
     }
     /// `firm`: so fest hat der Körperteil schon neuen Halt, 0..1. Dort bleibt nichts vom Alten
     pub fn ease(&mut self, part: usize, now: (Quat, Vec3), firm: f32) -> (Quat, Vec3) {

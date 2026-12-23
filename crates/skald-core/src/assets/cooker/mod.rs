@@ -99,6 +99,10 @@ impl Cooker {
         let out = self.target(&base);
         (base.parent().unwrap().into(), [0, 1, 2].map(|i| out.join(format!("{name}.{i}.skt"))))
     }
+    /// Wo das Netz der Wege einer Szene liegt: beim Entwickeln, im fertigen Spiel
+    pub fn nav_files(&self, scene: &str) -> [PathBuf; 2] {
+        [&self.own, &self.cooked].map(|d| d.join(format!("nav_{scene}.nav")))
+    }
     pub fn has_mesh(&self, name: &str) -> bool {
         let (a, b) = self.mesh_files(name);
         files::exists(a) || files::exists(b)

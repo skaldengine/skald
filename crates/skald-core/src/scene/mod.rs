@@ -11,6 +11,7 @@ mod light;
 mod load;
 mod mist;
 mod mood;
+mod nav;
 mod origin;
 mod physics;
 mod place;
@@ -31,6 +32,7 @@ pub use light::FireDesc;
 pub use load::HEAD;
 pub use mist::{MistDesc, MistShape};
 pub use mood::MoodDesc;
+pub use nav::{AgentDesc, AirSpace, DoorDesc, HopDesc, NavDesc, PatchDesc, SpotDesc};
 pub use origin::{Origin, ThingKind};
 pub use physics::{ClothDesc, JointDesc, PhysicsDesc, RopeDesc, VehicleDesc, VolumeDesc};
 pub use place::{COLUMNS, Column, PlaceDesc, Row};
@@ -73,6 +75,8 @@ pub struct SceneDesc {
     pub cloth: Vec<ClothDesc>,
     pub vehicle: Vec<VehicleDesc>,
     pub volume: Vec<VolumeDesc>,
+    /// Netz für Wege von Figuren
+    pub nav: Option<NavDesc>,
     pub sound: SceneSound,
     /// Luau-Datei, die diese Szene steuert
     pub script: Option<String>,

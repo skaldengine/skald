@@ -18,6 +18,7 @@ mod limb;
 mod look;
 mod many;
 mod men;
+mod rock;
 mod segment;
 mod shape;
 mod sketch;
@@ -39,6 +40,7 @@ pub use layer::{HEFT, Rules, Tag};
 pub use limb::{LimbDesc, LimbId, Motion, TieId};
 pub use look::Sight;
 pub use men::Bump;
+pub use rock::{Moving, Rock};
 pub use segment::seg_seg;
 pub use shape::Faces;
 pub use solid::Solid;
@@ -91,6 +93,8 @@ pub struct Phys {
     span: f32,
     /// Feste Zahl von Kernen, 0 = so viele, wie sich lohnen
     pub threads: usize,
+    /// Wo sich Festes geändert hat, falls jemand zuhört
+    stirred: Option<Vec<Moving>>,
     /// Quader, in denen feste Körper dazukamen, gingen oder umzogen. Gerechnetes Wasser tastet dort neu ab
     pub touched: Vec<(Vec3, Vec3)>,
     /// Auftrieb der losen Teile, siehe `hull.rs`
@@ -145,7 +149,11 @@ impl Phys {
             && !self.is_deck(id)
         {
             let b = c.compute_aabb();
-            self.touched.push((g(b.mins), g(b.maxs)));
+            let (low, high) = (g(b.mins), g(b.maxs));
+            self.touched.push((low, high));
+            if let Some(s) = &mut self.stirred {
+                s.push((id, low, high));
+            }
         }
     }
     /// Beginn eines Bildes: noch nichts ist umgezogen

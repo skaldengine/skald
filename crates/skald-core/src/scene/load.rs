@@ -1,6 +1,6 @@
 //! Eine Szene aus ihren Dateien zusammensetzen: `scenes/<name>.toml`, dann alles in `scenes/<name>/` nach Namen sortiert.
 use super::{
-    AcceptDesc, CamDesc, FireDesc, MoodDesc, PhysicsDesc, SceneDesc, SceneSound, ThingKind,
+    AcceptDesc, CamDesc, FireDesc, MoodDesc, NavDesc, PhysicsDesc, SceneDesc, SceneSound, ThingKind,
     file::{Changes, File, things},
     prefab::Prefabs,
 };
@@ -29,11 +29,13 @@ struct Head {
     height: Option<String>,
     preload: Vec<String>,
     remember: Option<bool>,
+    nav: Option<NavDesc>,
     sound: SceneSound,
     accept: Vec<AcceptDesc>,
 }
-pub const HEAD: [&str; 13] = [
-    "env", "sky", "weather", "camera", "fire", "physics", "mood", "script", "height", "preload", "remember", "sound", "accept",
+pub const HEAD: [&str; 14] = [
+    "env", "sky", "weather", "camera", "fire", "physics", "mood", "script", "height", "preload", "remember", "nav",
+    "sound", "accept",
 ];
 
 impl SceneDesc {
@@ -93,9 +95,10 @@ impl SceneDesc {
         }
         let h: Head = f.rest(t)?;
         (self.env, self.camera, self.fire) = (h.env, h.camera, h.fire);
-        (self.sky, self.weather, self.physics, self.mood, self.accept) = (h.sky, h.weather, h.physics, h.mood, h.accept);
+        (self.sky, self.weather, self.physics, self.mood, self.accept) =
+            (h.sky, h.weather, h.physics, h.mood, h.accept);
         (self.script, self.height, self.preload) = (h.script, h.height, h.preload);
-        (self.remember, self.sound) = (h.remember, h.sound);
+        (self.remember, self.nav, self.sound) = (h.remember, h.nav, h.sound);
         Ok(())
     }
     fn verify(&self, a: &Assets, name: &str) -> Result<()> {
@@ -104,6 +107,7 @@ impl SceneDesc {
             w.check().with_context(|| format!("scenes/{name}.toml"))?;
         }
         self.check_physics().with_context(|| format!("scenes/{name}.toml"))?;
+        self.nav.iter().try_for_each(|n| n.check(name))?;
         for (i, w) in self.water.iter().enumerate() {
             if let Some(c) = w.complaint() {
                 bail!("scenes/{name}.toml: [[water]] no. {} {c}", i + 1);

@@ -240,7 +240,10 @@ fn glide(e: &mut Entity, dt: f32, wind: Vec3) {
     if let Some(p) = c.anim.line.at.first() {
         let v = (*p - e.pos) / dt.max(1e-4);
         c.vel = if first { Vec3::ZERO } else { v };
-        e.pos = *p;
+        // Ein Seil bleibt, wo es fest ist, auch wenn sein Anfang gerade fliegt
+        if e.rope.is_none() {
+            e.pos = *p;
+        }
     }
     if !c.frozen || first {
         let input = AnimInput {

@@ -103,7 +103,7 @@ impl Strike {
             soft: 0.04 + 0.7 * hard * (0.4 + 0.6 * power),
             z: 0.0,
             thud: m.thud,
-            loud: 0.09 + 0.5 * power * power,
+            loud: 0.027 + 0.15 * power * power,
             left: (RATE as f32 * (m.ring * damp * 6.0).clamp(0.12, 6.0)) as usize,
             r,
         }
@@ -164,7 +164,7 @@ impl Synth for Armour {
                 y += m.iter_mut().map(|m| m.tick(x)).sum::<f32>();
             }
             self.cloth += (self.r.white() - self.cloth) * 0.2;
-            *o = [y * 0.45 + self.cloth * self.k * self.k * 0.05; 2];
+            *o = [y * 0.28 + self.cloth * self.k * self.k * 0.05; 2];
         }
         true
     }

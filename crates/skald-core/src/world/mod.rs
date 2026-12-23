@@ -42,8 +42,8 @@ pub use zone::Zone;
 use crate::{
     acoustics::Acoustics,
     assets::{Height, Speech},
-    basin::Pools,
     audio::{Tape, book::Book},
+    basin::Pools,
     fx::{Fx, FxDesc},
     input::{Bits, Input},
     phys::{Ground, Phys},
@@ -135,6 +135,8 @@ pub struct World {
     pub store: serde_json::Map<String, serde_json::Value>,
     pub store_dirty: bool,
     pub log: Vec<String>,
+    /// Wege, Sinne und Pläne der Figuren
+    pub ai: crate::ai::Ai,
     /// Lippenbewegungen der Sprachaufnahmen
     pub speech: Speech,
     models: HashMap<String, Arc<skald_asset::MeshInfo>>,

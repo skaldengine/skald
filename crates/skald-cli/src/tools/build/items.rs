@@ -5,6 +5,7 @@ use skald_core::{
     assets::{Assets, Needs},
     files::{Item, list, walk},
     scene::SceneDesc,
+    script::Game,
     world::CharDesc,
 };
 use skald_render::Renderer;
@@ -28,6 +29,7 @@ impl Items {
         i.shaders(root, r)?;
         i.art(a, &need)?;
         i.sources(a)?;
+        i.nets(a)?;
         i.sounds(a)?;
         CharDesc::cook_moves(a)?;
         i.motions(game, a);
@@ -94,6 +96,18 @@ impl Items {
             if p.is_file() {
                 self.add(p, source(&f));
             }
+        }
+        Ok(())
+    }
+    /// Wegenetze der Szenen mit `[nav]`. Fehlt eines, entsteht es beim Aufbau der Welt
+    fn nets(&mut self, a: &Assets) -> Result<()> {
+        for s in a.list("scenes", "toml") {
+            if SceneDesc::load(a, &s)?.nav.is_none() {
+                continue;
+            }
+            drop(Game::world(a, &s)?);
+            let [f, _] = a.cook.nav_files(&s);
+            self.add(f, format!("cache/cooked/nav_{s}.nav"));
         }
         Ok(())
     }

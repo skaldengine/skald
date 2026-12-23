@@ -54,6 +54,10 @@ end)
 | `thunder` | `pos, distance, volume` | Its thunder arrives |
 | `traverse` | `who, what, value, speed` | A character with [traversal](traversal.md#skaldtraverse) changes its state |
 | `zone` | `name, here` | A [zone](scene-format.md#zone-parts-of-a-large-world) is complete (`here` = true) or about to leave (false) |
+| `arrived`, `blocked`, `stuck` | `who, pos` | A character sent with [`e:go_to`](ai.md#walking-ego_to) is there, or cannot get there |
+| `hop` | `who, name, pos, value` | It begins a jump or a ladder on its way. `name` is the kind, `value` the seconds it takes. |
+| `door` | `who, name, pos` | The [door](ai.md#navdoor) `who` begins to open or has closed, `name` is `"open"` or `"closed"` |
+| `suspicious`, `spotted`, `lost`, `calm`, `heard` | `who, by, pos` | [Senses](ai.md#senses) |
 | `setting` | `key` | The player changed an [option](settings.md) |
 | `draw` | | After the game's own `draw()`, for modules that draw on top |
 
@@ -246,6 +250,8 @@ Further fields of entities with a `character`:
 | `e:body(points, ups)` | Lay a creature's spine along these points, neck first |
 | `e:mount(animal, seconds)`, `e:dismount(seconds, side)` | [Ride](beasts.md#riding) an animal with a saddle. Fields `mounted`, `seated`, `rider` |
 | `e:feet()` | Feet of an [animal](beasts.md#in-scripts). Fields `pace`, `stride` |
+
+`e:go_to`, `e:halt`, `e:senses`, `e:knows` and the rest of what a character does by itself are in [Characters that think](ai.md).
 
 Between two frames the blade is tested as a swept area, so fast swings do not pass through a target.
 
@@ -459,7 +465,7 @@ Ready-made menus, key symbols and the player's options are described in [Setting
 
 ## `skald/crowd`
 
-Characters that walk along paths, stop, greet and step out of each other's way.
+Characters that walk along paths, stop, greet and step out of each other's way. For those who find their own way, use [`e:go_to`](ai.md#walking-ego_to).
 
 ```lua
 local crowd = require("skald/crowd")

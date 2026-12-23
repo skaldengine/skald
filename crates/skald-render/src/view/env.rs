@@ -1,4 +1,5 @@
 //! Licht, Wetter und Bildstimmung einer Szene.
+use super::ContactDesc;
 use super::{Glare, Grade, Meter, Regions};
 use serde::{Deserialize, Serialize};
 
@@ -39,6 +40,8 @@ pub struct Env {
     pub vignette: f32,
     /// Automatischer Schnee auf allen Objekten
     pub snow_cover: f32,
+    /// Boden und Dinge verwachsen miteinander. Ohne diese Tabelle kostet es nichts
+    pub contact: Option<ContactDesc>,
     pub meter: Meter,
     pub regions: Regions,
     pub grade: Grade,
@@ -72,6 +75,7 @@ impl Default for Env {
             lift: [0.004, 0.006, 0.012],
             vignette: 0.55,
             snow_cover: 0.6,
+            contact: None,
             meter: Meter::default(),
             regions: Regions::default(),
             grade: Grade::default(),
