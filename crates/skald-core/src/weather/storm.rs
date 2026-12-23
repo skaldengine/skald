@@ -91,7 +91,7 @@ impl Weather {
     /// Blitz über `at`. `ground`: schlägt dort ein, sonst leuchtet nur die Wolke
     pub(super) fn strike(&mut self, w: &mut World, d: &WeatherDesc, at: Vec3, ground: bool) {
         let r = &mut self.rng;
-        let high = d.cloud_top - d.cloud_base;
+        let high = d.top() - d.cloud_base;
         let from = Vec3::new(
             at.x + r.range(-350.0, 350.0),
             d.cloud_base + high * r.range(0.08, 0.30),
