@@ -12,6 +12,15 @@ struct Spot {
     float light, moist, wood, water;
 };
 
+/// Böden und Eigenschaften einer Ecke mit Gewicht `w` dazuzählen
+void ink(inout Spot s, uint ground, uint facts, float w) {
+    for (uint n = 0; n < 8; n++) s.w[n] += land_part(ground, n) * w;
+    float4 g = unpack_u8(facts) * w;
+    s.light += g.x;
+    s.moist += g.y;
+    s.wood += g.z;
+    s.water += g.w;
+}
 /// Dreieck und Stelle darin. Wie resolve() in geometry_resolve.slang, nur ohne alles, was der Boden nicht braucht
 void find(uint2 id, uint n, uint2 c, out VOut v, out Spot s) {
     Frame* f = pc.f;
@@ -20,10 +29,12 @@ void find(uint2 id, uint n, uint2 c, out VOut v, out Spot s) {
     Slab sl = slab(f, m, c.y);
     uint3 k3 = slab_tri(m, sl, n - 1 & 127);
     Vertex e[3];
+    uint at[3];
     float3 now[3], old[3];
     [loop]
     for (uint n0 = 0; n0 < 3; n0++) {
-        e[n0] = m->verts[figure_vertex(m, sl.c, k3[n0])];
+        at[n0] = figure_vertex(m, sl.c, k3[n0]);
+        e[n0] = m->verts[at[n0]];
         corner(f, i, m, sl, k3[n0], e[n0].pos, e[n0].color, now[n0], old[n0]);
     }
     Vertex a = e[0], b = e[1], d = e[2];
@@ -57,13 +68,17 @@ void find(uint2 id, uint n, uint2 c, out VOut v, out Spot s) {
     float3 fine = unpack_n(a.normal) * w.x + unpack_n(b.normal) * w.y + unpack_n(d.normal) * w.z;
     float3 wide = land_coarse_n(a.uv.y) * w.x + land_coarse_n(b.uv.y) * w.y + land_coarse_n(d.uv.y) * w.z;
     v.normal = normalize(lerp(fine, wide, k));
-    for (uint n = 0; n < 8; n++)
-        s.w[n] = land_part(a.color, n) * w.x + land_part(b.color, n) * w.y + land_part(d.color, n) * w.z;
-    float4 g4 = unpack_u8(a.tangent) * w.x + unpack_u8(b.tangent) * w.y + unpack_u8(d.tangent) * w.z;
-    s.light = g4.x;
-    s.moist = g4.y;
-    s.wood = g4.z;
-    s.water = g4.w;
+    s = {};
+    [loop]
+    for (uint n1 = 0; n1 < 3; n1++) {
+        ink(s, e[n1].color, e[n1].tangent, w[n1] * (1 - k));
+        if (k <= 0) continue;
+        // Auch die Farbe nimmt schon vor dem Wechsel die der gröberen Kachel an: Die hat nur jede zweite Ecke
+        uint2 c2 = land_even(at[n1]);
+        Vertex* v0 = m->verts;
+        ink(s, v0[c2.x].color, v0[c2.x].tangent, w[n1] * k * .5);
+        ink(s, v0[c2.y].color, v0[c2.y].tangent, w[n1] * k * .5);
+    }
 }
 /// Spuren von Füßen, Körpern und Rädern: ihre Wände und ihr festgetretener Grund
 void tracks(inout Work w, VOut v) {

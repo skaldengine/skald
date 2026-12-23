@@ -381,4 +381,4 @@ sound = "moor_wind"
 
 ## What it costs
 
-The ground around the camera is a tree of tiles with 56 × 56 fields each. Far tiles are larger. Before a tile is replaced by finer ones it has already taken their shape, so nothing jumps. Tiles are computed on other threads. The numbers are in [Performance](performance.md#land).
+The ground around the camera is a tree of tiles with 56 × 56 fields each. Far tiles are larger. A tile takes the shape of the coarser one, and its grounds, light and moisture, before that one replaces it, so nothing jumps. Tiles are computed on other threads. The numbers are in [Performance](performance.md#land).
