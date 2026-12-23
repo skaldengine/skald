@@ -36,10 +36,12 @@ struct Build<'a> {
     done: HashMap<(u32, Vec<u32>), Option<mesh::Made>>,
     /// Woher ein Bild stammt → Textur in der Ausgabe
     pictures: HashMap<String, Option<usize>>,
+    /// Ecken aller Netze bisher
+    corners: usize,
 }
 
 pub fn open(path: &Path) -> Result<Doc> {
-    let b = std::fs::read(path).with_context(|| format!("could not read {}", path.display()))?;
+    let b = crate::load(path)?;
     let stem = path.file_stem().unwrap_or_default().to_string_lossy();
     parse(&b, path.parent().unwrap_or(Path::new(".")), &stem).with_context(|| path.display().to_string())
 }
@@ -80,11 +82,13 @@ fn build(b: &[u8], dir: &Path, stem: &str, o: LoadOpts) -> Result<Doc> {
         looks: vec![],
         done: HashMap::new(),
         pictures: HashMap::new(),
+        corners: 0,
     };
     x.nodes()?;
     x.looks()?;
     x.moves();
     x.losses();
+    x.doc.guard()?;
     Ok(x.doc)
 }
 impl Build<'_> {

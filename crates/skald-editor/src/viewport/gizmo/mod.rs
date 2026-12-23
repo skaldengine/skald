@@ -2,10 +2,11 @@
 mod drag;
 mod draw;
 mod hit;
+mod settle;
 mod snap;
 
 pub use drag::Drag;
-pub use snap::step;
+pub use snap::{on_plane, step};
 
 use super::{Proj, Space, Tool};
 use crate::{

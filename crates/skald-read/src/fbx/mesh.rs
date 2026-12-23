@@ -1,12 +1,14 @@
 //! Netze: Vielecke in Dreiecke zerlegen, nach Material teilen und gleiche Ecken zusammenlegen.
 use super::{Build, name, three};
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap};
 use ufbx::{List, Mesh, Node};
 
 /// Mehr UV-Sätze nimmt der Import nicht mit
 const SETS: usize = 4;
+/// Ecken aller Netze zusammen. Dasselbe Netz kann mit immer neuen Materialien dastehen und zählt dann jedes Mal
+const MOST: usize = 150_000_000;
 /// Eine Ecke: Punkt, Normale, UV, Farbe. Gleich ist, was in allen Bits gleich ist
 type Key = [u32; 4 + 2 * SETS + 4];
 
@@ -67,6 +69,8 @@ impl<'a> Build<'a> {
         if let Some(made) = self.done.get(&which) {
             return Ok(*made);
         }
+        self.corners += m.num_indices;
+        ensure!(self.corners <= MOST, "its meshes have more than {MOST} corners. Split the file");
         let skin = self.skin(m);
         let shapes = self.shapes(m);
         let mut parts = vec![];

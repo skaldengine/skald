@@ -87,6 +87,17 @@ function H.draw(race, o, wide, high)
         end
     end
     if o.map ~= false then draw_map(race, list, e, wide - 190, 190, 250) end
+    -- Boxengasse: was die Mannschaft noch tut, und wann es Zeit wird
+    local pit = race.pit.see(e)
+    if pit and pit.left then
+        local left = string.format("%.1f", math.max(pit.left, 0))
+        say(mid, 330, left, { size = 64, align = 0.5, color = WHITE, weight = 0.08 })
+    elseif pit and pit.inside then
+        local limit = string.format("PIT LANE %d", world:track().pit.speed * 3.6 + 0.5)
+        say(mid, 330, limit, { size = 34, align = 0.5, color = WHITE })
+    elseif pit and pit.why and race.state == "racing" then
+        say(mid, 330, "BOX: " .. pit.why, { size = 30, align = 0.5, color = GOLD })
+    end
     if c.wrong_way then say(mid, 330, "WRONG WAY", { size = 58, align = 0.5, color = RED, weight = 0.1 }) end
     if race.state == "countdown" or race.state == "grid" then
         for i = 1, 5 do

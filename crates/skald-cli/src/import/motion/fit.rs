@@ -194,7 +194,7 @@ impl Fit {
 fn reach(from: Vec3, to: Vec3, [a, b]: [Vec3; 2]) -> (Quat, Quat) {
     let (la, lb) = (a.length(), b.length());
     let d = to - from;
-    let l = d.length().clamp((la - lb).abs() + 1e-3, (la + lb) * 0.9995);
+    let l = d.length().min((la + lb) * 0.9995).max((la - lb).abs() + 1e-3);
     let (dir, old) = (d.normalize_or(Vec3::NEG_Y), (a + b).normalize_or(Vec3::NEG_Y));
     let out = arc(old, dir) * (a - old * a.dot(old));
     let out = (out - dir * out.dot(dir)).normalize_or(dir.any_orthonormal_vector());

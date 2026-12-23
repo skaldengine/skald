@@ -62,6 +62,7 @@ fn moves(p: &Part, f: &Fields, t: &Value) -> Result<(Vec<Vec3>, Vec<Vec3>)> {
         let Some(a) = index(&t[k]) else { return Ok(None) };
         let v = p.doc.vecs::<3>(a)?;
         ensure!(v.len() == f.n, "it has {} vertices instead of {}", v.len(), f.n);
+        ensure!(v.iter().flatten().all(|x| x.is_finite()), "it contains invalid numbers (NaN)");
         Ok(Some(v.into_iter().enumerate().map(|(i, v)| Mat3::from_mat4(p.place[i]) * Vec3::from(v)).collect()))
     };
     let pos = read("POSITION")?.unwrap_or_else(|| vec![Vec3::ZERO; f.n]);

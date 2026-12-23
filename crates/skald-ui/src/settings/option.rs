@@ -172,6 +172,9 @@ impl Catalog {
         if !a.info.languages.is_empty() {
             c.languages = a.info.languages.clone();
         }
+        if talks(a) {
+            c.hidden.retain(|k| !["sound.microphone", "sound.voice"].contains(&&k[..]));
+        }
         if a.has("settings.toml") {
             let at = || format!("error in {}", a.game.join("settings.toml").display());
             c.add(&a.text("settings.toml")?).with_context(at)?;
@@ -224,6 +227,11 @@ impl Catalog {
     pub fn get(&self, key: &str) -> Option<&Opt> {
         self.list.iter().find(|o| o.key == key)
     }
+}
+/// Können die Spieler miteinander reden? Dann brauchen sie die Optionen dazu
+fn talks(a: &Folder) -> bool {
+    let t = a.has("net.toml").then(|| a.text("net.toml").ok()).flatten();
+    t.and_then(|t| toml::from_str::<toml::Table>(&t).ok()).is_some_and(|t| t.contains_key("voice"))
 }
 pub(super) fn unknown(k: &str) -> String {
     format!("There is no option '{k}'. `skald settings` lists all of them")

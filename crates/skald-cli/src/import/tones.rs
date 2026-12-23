@@ -29,7 +29,9 @@ pub fn paint(f: &Fields, idx: &[u32], masks: bool, notes: &mut BTreeSet<String>)
 }
 impl Paint {
     fn tint(&mut self, field: &Field, n: usize, idx: &[u32], notes: &mut BTreeSet<String>) {
-        let c: Vec<Vec3> = (0..n).map(|i| field.vec(i)).collect();
+        // Eine Unzahl ist zu jeder Farbe gleich weit weg, damit fände `palette` nie ein Ende
+        let good = |c: Vec3| if c.is_finite() { c.clamp(Vec3::ZERO, Vec3::splat(100.0)) } else { Vec3::ONE };
+        let c: Vec<Vec3> = (0..n).map(|i| good(field.vec(i))).collect();
         let top = c.iter().map(|c| c.max_element()).fold(0.0, f32::max);
         if c.iter().all(|x| x.distance(c[0]) < 0.004) {
             self.tones.fill(c[0]);

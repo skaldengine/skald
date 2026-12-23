@@ -116,8 +116,8 @@ fn build(w: &mut World, id: u32, corners: &[Vec3], o: &Opts) -> R<Course> {
     let line = line::best(&road, size[1] * 0.5 + 0.2);
     let mood = Mood { level: o.level, mistakes: o.mistakes, ..Default::default() };
     let s = g.surfaces.get(g.surfaces.find(&o.surface).unwrap_or(0));
-    let hold = s.grip * (1.0 + (v.make.tyres[0].loose - 1.0) * s.loose);
-    let skill = Skill::of(&v.make.desc, &v.make.tyres, w.weather.wet.min(1.0));
+    let hold = s.grip * (1.0 + (v.car.tyres[0].desc.loose - 1.0) * s.loose) * v.car.condition();
+    let skill = Skill::of(&v.make.desc, &v.car.tyres.each_ref().map(|t| t.desc.clone()), w.weather.wet.min(1.0));
     let pace = pace(&line, &skill, mood.use_of_grip(), &|_| hold);
     let left = road.len;
     Ok(Course { car: id, road, line, pace, pilot: Pilot::new(mood, seed), most: o.pace, left, off: 0.0 })

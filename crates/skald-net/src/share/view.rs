@@ -240,7 +240,7 @@ impl View {
                 }
             }
             None => {
-                w.put(t.plan as u32, 8);
+                w.put(t.plan as u32, 9);
                 let (kind, n) = match t.birth {
                     Birth::Scene(n) => (0, n),
                     Birth::Made(n) => (1, n),

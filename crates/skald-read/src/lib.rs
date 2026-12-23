@@ -9,7 +9,7 @@ mod fbx;
 pub mod gltf;
 pub mod picture;
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use std::path::Path;
 
 /// Endungen der Modelle, die [`open`] liest. Kommt ein Ding in mehreren davon, ist die erste die beste
@@ -32,6 +32,16 @@ pub fn open(path: &Path) -> Result<gltf::Doc> {
             endings()
         ),
     }
+}
+/// Größer ist keine Datei, die der Import liest
+const LARGEST: u64 = 4 << 30;
+
+/// Eine ganze Datei. Nur gewöhnliche: Ein Gerät oder eine Leitung gäbe womöglich nie etwas zurück
+fn load(p: &Path) -> Result<Vec<u8>> {
+    let m = std::fs::metadata(p).with_context(|| format!("{} is missing", p.display()))?;
+    ensure!(m.is_file(), "{} is not a file", p.display());
+    ensure!(m.len() <= LARGEST, "{} has more than 4 GB. Split it", p.display());
+    std::fs::read(p).with_context(|| format!("could not read {}", p.display()))
 }
 /// Alle Endungen in einem Satz
 pub fn endings() -> String {

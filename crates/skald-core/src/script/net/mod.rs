@@ -5,6 +5,7 @@ mod heap;
 mod lobby;
 mod player;
 mod value;
+mod voice;
 
 pub use heap::Heap;
 pub(super) use value::EntNet;
@@ -138,6 +139,7 @@ impl UserData for NetU {
             all.into_iter().map(|(k, s)| who(lua, k, s)).collect::<R<Vec<_>>>()
         });
         f.add_field_method_get("state", |_, _| Ok(StateU));
+        voice::fields(f);
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_method("hook", |lua, _, (hear, walk): (Function, Function)| {
@@ -228,5 +230,6 @@ impl UserData for NetU {
             })
         });
         lobby::methods(m);
+        voice::methods(m);
     }
 }

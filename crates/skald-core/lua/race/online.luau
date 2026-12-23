@@ -8,6 +8,7 @@ local O = { state = "waiting", left = 0, seats = {} }
 local OPTIONS = {
     car = false, cars = 8, least = 1, wait = 20, again = 12, laps = 3, level = 0.8, ready = "use", view = "chase",
     makes = false, paints = false, hud = true, on_finish = false,
+    wear = 1, pits = false,
 }
 local o = nil
 
@@ -34,7 +35,7 @@ local function begin()
     end
     race.start({
         players = all, rivals = math.max(o.cars - #all, 0), makes = o.makes or { make_of(O.seats[1].p) },
-        paints = o.paints or nil, laps = o.laps, level = o.level,
+        paints = o.paints or nil, laps = o.laps, level = o.level, wear = o.wear, pits = o.pits,
         on_finish = function(results)
             O.state, O.left = "results", o.again
             if o.on_finish then o.on_finish(results) end
