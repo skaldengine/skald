@@ -4,7 +4,7 @@ use crate::solid::{Form, Solid, Solids};
 use glam::Vec2;
 
 /// Luft zwischen Kasten und Wand
-const SKIN: f32 = 1e-3;
+pub(crate) const SKIN: f32 = 1e-3;
 
 #[derive(Clone, Debug)]
 pub struct Mover {
@@ -61,6 +61,13 @@ impl Mover {
         near.retain(|s| s.owner == 0 || s.owner != me);
         self.crushed = false;
         at = self.ride(&near, at);
+        if near.iter().any(Solid::is_cell) {
+            if self.top_down {
+                return self.glide(&near, at, by);
+            }
+            // Von der Seite zählt das ganze Rechteck
+            near.iter_mut().filter(|s| s.is_cell()).for_each(|s| s.form = Form::Box);
+        }
         let was = self.ground;
         (self.wall, self.ceiling, self.ground) = (0.0, false, false);
         at = self.across(&near, at, by, was);
@@ -234,7 +241,7 @@ impl Mover {
         (self.on, self.thin) = (s.owner, s.one_way);
         self.vel.y = 0.0;
         self.slope = match s.form {
-            Form::Box => 0.0,
+            Form::Box | Form::Cut(..) => 0.0,
             Form::Slope(l, r) => (r - l) / (s.max.x - s.min.x),
         };
         Vec2::new(at.x, y + self.half.y)

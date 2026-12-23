@@ -31,14 +31,13 @@ impl MapU {
 }
 impl UserData for MapU {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
-        // Kantenlänge einer Kachel
+        // Breite einer Kachel, dazu Breite und Höhe
         f.add_field_method_get("tile", |lua, t| t.with(lua, |m| Ok(m.tile)));
+        f.add_field_method_get("cell", |lua, t| t.with(lua, |m| Ok(v3(m.grid.cell))));
         f.add_field_method_get("name", |lua, t| t.with(lua, |m| Ok(m.name.clone())));
         // Linke untere und rechte obere Ecke
         f.add_field_method_get("low", |lua, t| t.with(lua, |m| Ok(v3(m.pos))));
-        f.add_field_method_get("high", |lua, t| {
-            t.with(lua, |m| Ok(v3(m.pos + Vec2::new(m.w as f32, m.h as f32) * m.tile)))
-        });
+        f.add_field_method_get("high", |lua, t| t.with(lua, |m| Ok(v3(m.high()))));
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_method("get", |lua, t, at: V3| {
@@ -61,6 +60,16 @@ impl UserData for MapU {
                 Ok(v3(m.middle(x, y)))
             })
         });
+        // Mitten der Nachbarn: vier Seiten eines Quadrats oder einer Raute, sechs eines Sechsecks
+        m.add_method("around", |lua, t, at: V3| {
+            t.with(lua, |m| {
+                let (x, y) = m.find(at.0.truncate());
+                let (n, count) = m.grid.around(x, y, m.h as i32);
+                let own = |c: &(i32, i32)| c.0 >= 0 && c.1 >= 0 && c.0 < m.w as i32 && c.1 < m.h as i32;
+                let sides = n[..count].iter().step_by(if count == 8 { 2 } else { 1 });
+                Ok(sides.filter(|c| own(*c)).map(|c| v3(m.middle(c.0, c.1))).collect::<Vec<_>>())
+            })
+        });
         // Mitten aller Kacheln mit diesem Merkmal
         m.add_method("all", |lua, t, tag: String| {
             t.with(lua, |m| Ok(m.tagged(&tag).map(|(x, y)| v3(m.middle(x, y))).collect::<Vec<_>>()))
@@ -78,10 +87,11 @@ fn path(w: &mut World, from: Vec2, to: Vec2, o: &WayOpts) -> R<Option<Vec<V3>>> 
     let p = plane(w)?;
     let maps: Vec<&TileMap> = p.grounds().map(|m: &Placed| &m.map).collect();
     let Some(first) = maps.first() else { return bad("canvas:way needs a [[map]]") };
-    let tiles = |v: Option<f32>, or: f32| (v.unwrap_or(or) / first.tile).floor() as i32;
+    let tiles = |v: Option<f32>, or: f32, one: f32| (v.unwrap_or(or) / one).floor() as i32;
+    let cell = first.grid.cell;
     let how = match p.desc.canvas.gravity == 0.0 {
         true => Walk::Free,
-        false => Walk::Side { up: tiles(o.up, 2.0), far: tiles(o.far, 3.0) },
+        false => Walk::Side { up: tiles(o.up, 2.0, cell.y), far: tiles(o.far, 3.0, cell.x) },
     };
     Ok(way(&maps, how, from, to).map(|v| v.into_iter().map(v3).collect()))
 }

@@ -1,11 +1,12 @@
 //! `tiles/<name>.toml`: ein Satz Kacheln.
 use super::{
-    Auto, DecoDesc, Fill, RuleDesc, Shape, Tile,
+    Auto, DecoDesc, Fill, Grid, GridKind, RuleDesc, Shape, Tile,
     press::{Press, glue},
 };
 use crate::{Atlas, Paper, Relief};
 use anyhow::{Context, Result, ensure};
-use serde::Deserialize;
+use glam::Vec2;
+use serde::{Deserialize, Deserializer, de::Error};
 use std::collections::BTreeMap;
 
 #[derive(Clone, Deserialize, Debug, Default)]
@@ -15,11 +16,50 @@ pub struct SetDesc {
     pub normal: String,
     pub glow: String,
     pub relief: Option<Relief>,
-    /// Kantenlänge einer Kachel in Punkten
-    pub size: u32,
+    /// Größe eines Bildes in Punkten: eine Kantenlänge oder Breite und Höhe
+    #[serde(deserialize_with = "size")]
+    pub size: [u32; 2],
+    pub grid: GridKind,
+    /// Breite und Höhe der Zelle, auf der ein Bild steht. Höhere Bilder ragen über sie hinaus
+    pub cell: Option<[u32; 2]>,
+    /// Sechsecke: Länge der senkrechten Seite, bei `hex_flat` der waagerechten
+    pub side: Option<u32>,
+    /// So weit liegt das Bild neben seiner Zelle, nach rechts und oben
+    pub offset: [i32; 2],
+    /// Punkte am Rand des Bogens und zwischen zwei Bildern
+    pub margin: u32,
+    pub spacing: u32,
     /// Punkte je Meter, ohne Angabe wie die Szene
     pub texels: Option<f32>,
     pub tile: BTreeMap<String, TileDesc>,
+}
+fn size<'de, D: Deserializer<'de>>(d: D) -> Result<[u32; 2], D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Any {
+        One(u32),
+        Two([u32; 2]),
+    }
+    Ok(match Any::deserialize(d).map_err(|_| D::Error::custom("size is one number or [width, height], in points"))? {
+        Any::One(s) => [s, s],
+        Any::Two(s) => s,
+    })
+}
+impl SetDesc {
+    /// Raster in Punkten
+    fn grid(&self) -> Result<Grid> {
+        let [w, h] = self.size;
+        let cell = self.cell.unwrap_or(match self.grid {
+            GridKind::Iso | GridKind::Stagger => [w, w / 2],
+            _ => [w, h],
+        });
+        ensure!(cell[0] >= 2 && cell[1] >= 2, "cell is the width and height of a tile in points");
+        let along = if self.grid == GridKind::HexFlat { cell[0] } else { cell[1] };
+        let side = self.side.unwrap_or(along / 2);
+        ensure!(self.side.is_none() || self.grid.is_hex(), "side is for the grids hex and hex_flat");
+        ensure!(!self.grid.is_hex() || side > 0 && side < along, "side has to be shorter than the tile, {along}");
+        Ok(Grid { kind: self.grid, cell: Vec2::from(cell.map(|c| c as f32)), side: side as f32, second: true })
+    }
 }
 #[derive(Clone, Deserialize, Debug)]
 #[serde(default, deny_unknown_fields)]
@@ -44,6 +84,9 @@ pub struct TileDesc {
     pub frames: u32,
     pub speed: f32,
     pub step: [u32; 2],
+    /// Aus Tiled: Spalte und Reihe jedes Bildes der Bewegung, statt `frames` und `step`
+    #[serde(skip)]
+    pub film: Vec<[u32; 2]>,
     pub tags: Vec<String>,
 }
 impl Default for TileDesc {
@@ -63,6 +106,7 @@ impl Default for TileDesc {
             frames: 1,
             speed: 6.0,
             step: [1, 0],
+            film: vec![],
             tags: vec![],
         }
     }
@@ -73,7 +117,11 @@ pub struct TileSet {
     pub name: String,
     pub atlas: Atlas,
     pub tiles: Vec<Tile>,
-    pub size: u32,
+    /// Größe eines Bildes in Punkten
+    pub size: [u32; 2],
+    /// Raster in Punkten
+    pub grid: Grid,
+    pub offset: [i32; 2],
     pub texels: Option<f32>,
     pub files: Vec<String>,
 }
@@ -101,13 +149,14 @@ impl TileSet {
         Ok(s)
     }
     pub fn build(name: &str, d: &SetDesc, mut src: [Option<Paper>; 3]) -> Result<Self> {
-        ensure!(d.size >= 2 && d.size.is_multiple_of(2), "size is the edge of a tile in points and has to be even");
+        ensure!(d.size[0] >= 2 && d.size[1] >= 2, "size is missing, the edge of a tile in points");
+        let grid = d.grid()?;
         let c = src[0].as_ref().context("the picture is missing")?;
         let whole = [0, 0, c.w, c.h];
         if let (None, Some(r)) = (&src[1], &d.relief) {
             src[1] = Some(r.normal(src[0].as_ref().unwrap(), &[whole]));
         }
-        let mut p = Press { src: &src, out: vec![], size: d.size };
+        let mut p = Press { src: &src, out: vec![], size: d.size, gaps: [d.margin, d.spacing], kind: d.grid };
         let names: Vec<&String> = d.tile.keys().collect();
         let mut tiles = vec![];
         for (n, t) in &d.tile {
@@ -118,7 +167,8 @@ impl TileSet {
                 anyhow::bail!("[tile.{}] and [tile.{}] have the same key", o.name, t.name);
             }
         }
-        Ok(Self { name: name.into(), atlas: glue(p.out, d.size), tiles, size: d.size, texels: d.texels, files: vec![] })
+        let (atlas, size, offset, texels) = (glue(p.out, d.size), d.size, d.offset, d.texels);
+        Ok(Self { name: name.into(), atlas, tiles, size, grid, offset, texels, files: vec![] })
     }
     pub fn find(&self, name: &str) -> Option<u16> {
         self.tiles.iter().position(|t| t.name == name).map(|i| i as u16)

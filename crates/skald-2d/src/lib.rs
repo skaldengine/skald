@@ -9,6 +9,7 @@ mod body;
 mod canvas;
 mod clip;
 mod follow;
+mod glide;
 mod look;
 mod mover;
 mod paper;

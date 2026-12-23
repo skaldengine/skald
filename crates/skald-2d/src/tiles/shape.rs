@@ -1,5 +1,5 @@
 //! Was an Kacheln fest ist: große Kästen statt vieler kleiner, und der saubere Umriss für Schatten.
-use super::TileMap;
+use super::{TileMap, cells};
 use crate::solid::{Form, Solid};
 use anyhow::{Result, bail};
 use glam::Vec2;
@@ -62,7 +62,10 @@ impl Shape {
 
 /// Feste Flächen in Metern. Volle Kacheln werden zu möglichst großen Kästen
 pub fn solids(m: &TileMap) -> Vec<Solid> {
-    let k = m.tile;
+    if !m.grid.is_square() {
+        return cells::solids(m);
+    }
+    let k = m.grid.cell;
     let at = |x: i32, y: i32| m.pos + Vec2::new(x as f32, y as f32) * k;
     let mut out = vec![];
     for one_way in [false, true] {
@@ -92,7 +95,7 @@ pub fn solids(m: &TileMap) -> Vec<Solid> {
     for y in 0..m.h as i32 {
         for x in 0..m.w as i32 {
             if let Some((Shape::Slope(l, r), one_way)) = m.solid(x, y) {
-                let form = Form::Slope(l * k, r * k);
+                let form = Form::Slope(l * k.y, r * k.y);
                 out.push(Solid { form, one_way, ..Solid::rect(at(x, y), at(x + 1, y + 1)) });
             }
         }
@@ -104,7 +107,10 @@ pub fn solids(m: &TileMap) -> Vec<Solid> {
 pub type Edge = [Vec2; 2];
 /// Umriss aller Kacheln, die Schatten werfen. Was gerade weitergeht, ist eine einzige Kante
 pub fn edges(m: &TileMap) -> Vec<Edge> {
-    let k = m.tile;
+    if !m.grid.is_square() {
+        return cells::edges(m);
+    }
+    let k = m.grid.cell;
     let at = |x: i32, y: f32| m.pos + Vec2::new(x as f32, y) * k;
     let shape = |x, y| m.shade(x, y);
     let (w, h) = (m.w as i32, m.h as i32);
@@ -154,12 +160,15 @@ pub fn edges(m: &TileMap) -> Vec<Edge> {
 }
 /// Feste Flächen als Dreiecke. Für das Licht zuerst [`TileMap::shades`]
 pub fn triangles(m: &TileMap) -> Vec<Vec2> {
+    if !m.grid.is_square() {
+        return cells::triangles(m);
+    }
     let quad = |a: Vec2, b: Vec2, l: f32, r: f32| {
         let (p, q) = (Vec2::new(a.x, a.y + l), Vec2::new(b.x, a.y + r));
         [a, Vec2::new(b.x, a.y), q, a, q, p]
     };
     let one = |s: Solid| match s.form {
-        Form::Box => quad(s.min, s.max, s.max.y - s.min.y, s.max.y - s.min.y),
+        Form::Box | Form::Cut(..) => quad(s.min, s.max, s.max.y - s.min.y, s.max.y - s.min.y),
         Form::Slope(l, r) => quad(s.min, s.max, l, r),
     };
     solids(m).into_iter().flat_map(one).collect()

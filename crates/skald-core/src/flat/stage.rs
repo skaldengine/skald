@@ -8,7 +8,7 @@ use skald_scene::{
     EntityDesc, PrefabDesc, SceneDesc,
     flat2d::{
         solid::Solids,
-        tiles::{Edge, MapDesc, TileMap, Tiled, edges, solids, triangles},
+        tiles::{Edge, MapDesc, TileMap, edges, is_drawn, open, solids, triangles},
     },
 };
 use std::sync::Arc;
@@ -40,12 +40,17 @@ impl Plane {
     pub(super) fn lay(&mut self, d: &MapDesc) -> Result<Vec<Guest>> {
         let texels = self.desc.canvas.texels;
         let tint = d.tint.unwrap_or([1.0; 3]);
-        if d.file.ends_with(".tmj") {
-            let t = Tiled::load(&d.file, d.pos.into(), texels, |n| self.shelf.read(n))?;
+        if is_drawn(&d.file) {
+            let t = open(d, texels, &|n: &str| self.shelf.read(n))?;
+            let mut sets: Vec<Arc<Laid>> = vec![];
             for l in t.layers {
-                let name = if d.layer.is_empty() { &l.layer } else { &d.layer };
+                // Was nur fest ist, gehört zur Spielebene
+                let name = if d.layer.is_empty() || l.map.hidden { &l.layer } else { &d.layer };
                 let layer = self.desc.layer(name)?;
-                let laid = self.shelf.wrap(l.map.set.clone());
+                // Ebenen mit demselben Satz teilen sich seine Bilder
+                let known = sets.iter().find(|s| Arc::ptr_eq(&s.set, &l.map.set)).cloned();
+                let laid = known.unwrap_or_else(|| self.shelf.wrap(l.map.set.clone()));
+                sets.push(laid.clone());
                 self.stage.maps.push(Placed { map: l.map, laid, layer, order: d.order, tint });
             }
             return Ok(t.things.into_iter().map(|t| (t.class, t.pos, t.name)).collect());
