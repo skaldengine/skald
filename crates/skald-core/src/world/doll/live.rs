@@ -37,8 +37,11 @@ impl Doll {
                 continue;
             };
             let now = a.at.1.inverse() * b.at.1;
+            // Wer sich abfängt, spannt Arme, Rumpf und Kopf an. Mit steifen Beinen fiele er um wie ein Brett
+            let hold = catch.iter().find(|c| c.0 == k);
+            let effort = if hold.is_some() { 1.0 + 0.7 * calm } else { 1.0 };
             let want = match self.fate {
-                Fate::Down => match catch.iter().find(|c| c.0 == k) {
+                Fate::Down => match hold {
                     Some((_, q, share)) => p.socket.brace.slerp(*q, share * calm),
                     None => p.socket.brace,
                 },
@@ -50,12 +53,7 @@ impl Doll {
             } else {
                 tone
             };
-            phys.flex(
-                tie,
-                &p.socket,
-                way(now, want) * HASTE,
-                p.power * strong * hurt * if catch.is_empty() { 1.0 } else { 1.0 + 0.7 * calm },
-            );
+            phys.flex(tie, &p.socket, way(now, want) * HASTE, p.power * strong * hurt * effort);
         }
         if self.fate == Fate::Struck {
             for (k, p) in
