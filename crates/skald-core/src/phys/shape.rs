@@ -43,6 +43,9 @@ pub(super) fn builder(d: &ColliderDesc, scale: Vec3, mesh: Option<&TriMesh>) -> 
 }
 
 impl Phys {
+    pub fn has_mesh(&self, name: &str) -> bool {
+        self.meshes.contains_key(name)
+    }
     pub fn add_mesh(&mut self, name: &str, t: &[[Vec3; 3]]) -> Result<()> {
         let i = (0..t.len() as u32).map(|k| [3 * k, 3 * k + 1, 3 * k + 2]).collect();
         self.meshes.insert(

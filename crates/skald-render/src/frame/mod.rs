@@ -3,6 +3,8 @@ mod composite;
 mod data;
 mod denoise;
 mod develop;
+#[cfg(feature = "editor")]
+mod editor;
 mod eye;
 mod figures;
 mod fog;
@@ -59,6 +61,8 @@ pub struct Passes {
     pub framegen: framegen::FrameGen,
     pub weather: weather::Weather,
     ui: ui::Ui,
+    #[cfg(feature = "editor")]
+    pub editor: editor::Editor,
     pub snap: snap::Snap,
     world: world::World,
 }
@@ -87,6 +91,8 @@ impl Passes {
             framegen: framegen::FrameGen::new(pl),
             weather: weather::Weather::new(pl),
             ui: ui::Ui::new(pl),
+            #[cfg(feature = "editor")]
+            editor: editor::Editor::new(gpu, pl)?,
             snap: Default::default(),
             world: world::World::new(gpu)?,
         })
@@ -147,6 +153,7 @@ impl Renderer {
         figures::faces(cmd, &mut self.res, &skins, self.n);
         let inst = instances::table(cmd, &self.res, &v.cam, things, &skins);
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
+        self.passes.water.follow(cmd, v, cur);
         let data = self.data(cmd, v, &eye, &inst, reset);
 
         let (t, crowd) = (self.t.as_ref().unwrap(), self.quality.particles);
@@ -182,6 +189,7 @@ impl Renderer {
             p.fog.record(cmd, &x, &p.sky);
         })?;
         figures::settle(&mut self.res, &skins);
+        p.water.tend(cmd, &x);
 
         let work = work::list(&self.res, &scene);
         p.geometry.record(cmd, &x, &work, self.n);
@@ -210,6 +218,8 @@ impl Renderer {
             }
             anyhow::Ok(())
         })?;
+        #[cfg(feature = "editor")]
+        p.editor.record(cmd, &x, things, p.geometry.visible(), eye.vp_clean, self.n);
         self.last = Last { vp: eye.vp_clean, inv: eye.vp.inverse(), cam: eye.pos };
         Ok(())
     }
