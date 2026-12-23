@@ -79,7 +79,8 @@ impl Hull {
         if cells.is_empty() {
             cells.push(g(own.translation));
         }
-        let half = Vec3::Y.dot(step) * 0.5;
+        // Eine Scheibe ohne Dicke taucht trotzdem nach und nach ein
+        let half = (step.y * 0.5).max(1e-3);
         Self {
             volume: volume / cells.len() as f32,
             half,

@@ -25,6 +25,7 @@ const MOST: usize = 12;
 #[derive(Default)]
 pub struct Menu {
     pub shelf: Shelf,
+    pub build: super::build::Build,
     form: Option<Form>,
     pick: Option<Pick>,
     /// Für das Menü, wann gelesen
@@ -82,6 +83,7 @@ pub fn recent(ui: &mut Ui, cx: &mut Cx) {
 }
 /// Einmal je Bild im Hauptfenster
 pub fn ui(ctx: &Context, cx: &mut Cx) {
+    super::build::step(ctx, cx);
     if let Some(p) = folder::ui(ctx, &mut cx.ed.projects.pick) {
         cx.ed.leave_for(Ask::Project(Some(p)));
     }

@@ -23,11 +23,17 @@ fn letters_arrive_and_nonsense_does_not_hurt() {
         },
         Letter::Hurt(Hurt {
             name: Name::Net(7),
-            how: Broken { torn: vec![255, 3], fallen: false },
+            how: Broken {
+                torn: vec![255, 3],
+                open: vec![(0, 15), (1, 1), (900, 7)],
+                bare: vec![2, 3, 70_000],
+                fallen: false,
+            },
             hit: Some((Vec3::X, Vec3::Y)),
             late: true,
         }),
         Letter::Felled(vec![1, u64::MAX]),
+        Letter::Sim(vec![0, 255, 7]),
         Letter::Able([3; 32]),
         Letter::Heir(None),
         Letter::With([7; 16]),

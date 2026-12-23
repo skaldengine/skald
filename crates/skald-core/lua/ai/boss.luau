@@ -77,7 +77,8 @@ local function perform(me, p, speed)
         if type(m) == "number" then
             pause(me, m * phase.pace)
         else
-            if not chase(me, m, p.chase, speed) then break end
+            -- Beim Nachsetzen kann er vergessen haben, um wen es ging
+            if not chase(me, m, p.chase, speed) or not me.foe then break end
             -- Beim Hindrehen kann er ihn aus den Augen verlieren
             local foe = me.foe.who
             me:turn_to(foe.pos, 420)

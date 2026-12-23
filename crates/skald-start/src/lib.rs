@@ -51,12 +51,25 @@ pub fn fill(dir: &Path, name: &str, kind: &Kind) -> Result<()> {
         let p = dir.join(f);
         std::fs::create_dir_all(p.parent().unwrap())?;
         match std::str::from_utf8(t) {
-            Ok(t) => std::fs::write(p, t.replace("\r\n", "\n").replace("TITLE", &title).replace("NAME", name))?,
+            Ok(t) => std::fs::write(p, word(&word(&t.replace("\r\n", "\n"), "TITLE", &title), "NAME", name))?,
             // Bilder bleiben, wie sie sind
             Err(_) => std::fs::write(p, t)?,
         }
     }
     Ok(())
+}
+/// Ersetzt `mark`, wo es allein steht: `NAMES` in einem Skript ist ein eigenes Wort
+fn word(text: &str, mark: &str, by: &str) -> String {
+    let part = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '_');
+    let (mut out, mut rest) = (String::with_capacity(text.len()), text);
+    while let Some(i) = rest.find(mark) {
+        let (before, after) = (&rest[..i], &rest[i + mark.len()..]);
+        let inside = part(before.chars().last().or(out.chars().last())) || part(after.chars().next());
+        out.push_str(before);
+        out.push_str(if inside { mark } else { by });
+        rest = after;
+    }
+    out + rest
 }
 /// Nur was gerechnet wird
 pub fn assets(dir: &Path, kind: &Kind) -> Result<()> {
@@ -74,6 +87,10 @@ pub fn assets(dir: &Path, kind: &Kind) -> Result<()> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_name_goes_only_where_it_stands_alone() {
+        assert_eq!(word("for NAMES in NAME, my_NAME: NAME", "NAME", "duel"), "for NAMES in duel, my_NAME: duel");
+    }
     /// Jede Art nennt nur, was es gibt, und nichts doppelt
     #[test]
     fn kinds_are_complete() {

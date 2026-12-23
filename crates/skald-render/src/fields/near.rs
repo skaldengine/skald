@@ -92,7 +92,7 @@ impl Near {
             .collect();
         // Danach die Stücke einer Landschaft: Jedes ist wie ein kleines Feld
         if let (Some((g, soil)), Some((_, k))) = (&soil, plants.as_ref().filter(|p| p.1.hit)) {
-            let beds = soil.beds().values().filter(|b| b.rt);
+            let beds = soil.beds().values().filter(|b| b.rt && b.ripe);
             sorts.extend(beds.map(|b| Sort::plants(b, g, (&k.meshes, &k.own), k.sign, v)));
         }
         let look = Look::new(res, v.cam.pos);

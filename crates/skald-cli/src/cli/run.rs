@@ -2,9 +2,9 @@
 use super::{Cmd, shot, trial, win::open};
 use crate::{calm, client, dev, doctor, film, import, mcp, net, place, tools, upscale};
 use anyhow::{Result, ensure};
-use std::path::Path;
+use skald_core::files::Workspace;
 
-pub(super) fn run(cmd: Cmd, root: &Path, game: &str, validate: bool) -> Result<()> {
+pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Result<()> {
     match cmd {
         Cmd::Import(o) => import::run(root, game, &o),
         Cmd::Motions(o) => tools::motions::run(root, game, &o),
