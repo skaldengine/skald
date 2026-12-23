@@ -181,7 +181,7 @@ impl Engine {
             applied: Applied::default(),
             gentle: false,
             snapping: None,
-                    moving: Default::default(),
+            moving: Default::default(),
         }
     }
     pub fn headless(root: &Path, game: &str, scene: Option<&str>, size: [u32; 2], validate: bool) -> Result<Self> {

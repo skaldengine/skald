@@ -445,6 +445,10 @@ wind = true
 collide = 0.3
 ```
 
+### `[nav]`: ways for characters
+
+Gives the scene a navigation mesh, so that characters find their way with `e:go_to`. An empty table is enough. Sizes, doors, costs, ladders and places to sit are in [Characters that think](ai.md#nav-in-the-scene-file).
+
 ### `[[accept]]`: a finding that is meant to be
 
 [`skald inspect`](seeing.md#skald-inspect) no longer reports what is listed here. The game itself ignores it.
