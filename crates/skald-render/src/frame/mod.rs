@@ -49,7 +49,7 @@ pub use fit::Wish;
 pub use indirect::RoomGpu;
 pub(crate) use instances::see;
 pub use passes::Passes;
-pub use rays::{Finder, Rays};
+pub(crate) use rays::{Found, Look, One, Rays, See, mark};
 pub use sieve::{CLUSTERS, Counts};
 pub use snap::SNAP;
 pub use targets::{Inner, Targets, Want};
@@ -61,6 +61,7 @@ use eye::Eye;
 use geometry::Task;
 use instances::Scene;
 use skald_gpu::{Cmd, Pipelines};
+use skald_work::part;
 
 /// Was jeder Schritt sehen darf
 pub struct Ctx<'a> {
@@ -111,26 +112,36 @@ impl Renderer {
         }
         let timing = skald_work::enter("table");
         let things = &v.instances[..v.instances.len().min(MAX_INST as usize)];
-        let skins = figures::place(&mut self.res, things, &eye, self.n)?;
-        figures::faces(cmd, &mut self.res, &skins, self.n);
-        let land = v.land.as_ref().map_or(0, |l| cmd.data(&[LandGpu::new(l, &self.res)]));
-        let mut inst = instances::table(cmd, &self.res, &v.cam, things, &skins, land);
-        let mut rays = rays::things(&mut self.res, &eye, things, &skins, &mut inst, now);
-        self.fields.near.refresh(&self.res, v);
-        rays::copies(&mut self.res, &eye, &mut self.fields.near, &mut inst, &mut rays, now);
+        let skins = {
+            part!("figures");
+            let skins = figures::place(&mut self.res, things, &eye, self.n)?;
+            figures::faces(cmd, &mut self.res, &skins, self.n);
+            skins
+        };
+        let mut inst = {
+            part!("rows");
+            let land = v.land.as_ref().map_or(0, |l| cmd.data(&[LandGpu::new(l, &self.res)]));
+            instances::table(cmd, &self.res, &v.cam, things, &skins, land)
+        };
+        let mut rays = {
+            part!("rays");
+            rays::things(&mut self.res, &eye, things, &skins, &mut inst, now)
+        };
+        {
+            part!("copies");
+            self.fields.near.refresh(&mut self.res, v, now, !self.live);
+        }
         self.passes.decals.record(cmd, &self.res, &v.decals);
-        let fields = self.fields.list(cmd, &self.res, v);
-        let mut rows = [inst.len() as u32, 0];
-        let table = if fields.at == 0 {
-            cmd.data(&inst)
-        } else {
-            self.passes.geometry.sieve.allow_fields(&self.gpu)?;
-            let (t, room) = self.fields.table(&self.gpu, inst.len(), self.stats.copies)?;
-            rows[1] = room;
-            cmd.barrier();
-            cmd.upload(t, 0, &inst);
-            cmd.barrier();
-            t.addr
+        let (fields, table, rows) = {
+            part!("fields");
+            let fields = self.fields.list(cmd, &self.res, v);
+            if fields.at == 0 {
+                (fields, cmd.data(&inst), [inst.len() as u32, 0])
+            } else {
+                self.passes.geometry.sieve.allow_fields(&self.gpu)?;
+                let (table, rows) = self.fields.lay(&self.gpu, cmd, &inst, &mut rays, self.stats.copies)?;
+                (fields, table, rows)
+            }
         };
         drop(timing);
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
