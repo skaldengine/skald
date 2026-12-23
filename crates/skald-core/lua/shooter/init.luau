@@ -19,8 +19,10 @@ local KNOWN = { team = true, weapons = true, abilities = true, seed = true, name
 
 -- Ein Platz vor dem Bildschirm wird frei
 function M.stand(seat)
-    local n = table.find(M.seats, seat)
-    if n then table.remove(M.seats, n) end
+    -- Die Nummer ist das Bild: Die anderen Plätze behalten ihre
+    for n, p in M.seats do
+        if p == seat then M.seats[n] = nil end
+    end
     if M.player == seat.me then M.player = nil end
     seat.leave()
 end
