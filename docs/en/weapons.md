@@ -141,7 +141,7 @@ secs = 2.1
 | `[sound]` `cues` | `[]` | Sounds on the way through a reload: `[[0.24, "clip_out"], [0.58, "clip_in"]]`, 0 = beginning, 1 = end. They fit however long it takes. |
 | `[sound]` `after` | `[]` | Sounds so many seconds after a shot: `[[0.32, "pump"]]` |
 | `[sound]` `impact` | `"bullet"` | First half of the [pair](sound.md#pairwhatsurface-footsteps-and-hits) that sounds where a shot arrives: `bullet/metal`, `bullet/flesh` |
-| `[flash]` `size`, `light`, `smoke`, `shells` | 1, 1, 1, 1 | Factors, 0 = none |
+| `[flash]` `size`, `smoke`, `shells` | 1, 1, 1 | Factors, 0 = none. The pictures are the [effects](effects.md) `muzzle_flash`, from 1.3 on `muzzle_heavy`, then `muzzle_smoke` and `casing`. |
 | `[flash]` `tracer` | 1 | 1 = every shot leaves a visible line, 3 = every third, 0 = none |
 
 `skald check` reads all weapon files, names unknown keys, and models, sounds and clips that are missing.
@@ -182,7 +182,7 @@ Each hit is `{ pos, normal, dist, entity, surface, zone, left, out, depth }` in 
 
 ### Marks
 
-`require("skald/shooter/impact").holes` names the models that stay where a shot arrives, one per surface: `holes.metal = "hole_metal"`, `holes.any` for all others. A hole is a flat disc whose y points away from the wall. The newest 90 stay.
+`require("skald/shooter/impact").holes` names the models that stay where a shot arrives, one per surface: `holes.metal = "hole_metal"`, `holes.any` for all others. A hole is a flat disc whose y points away from the wall. The newest 90 stay. What flies away is the [effect](effects.md) `bullet` of that surface, or `blood`. A file of the same name in `effects/` replaces it.
 
 ### Zones
 
