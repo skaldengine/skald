@@ -6,7 +6,10 @@ use skald_core::input::Input;
 use skald_editor::paint::{Canvas, Drawing, Top};
 use skald_gpu::Swapchain;
 use skald_render::show;
-use std::time::{Duration, Instant};
+use std::{
+    sync::atomic::Ordering,
+    time::{Duration, Instant},
+};
 
 impl Desk {
     /// Muss das Spiel in diesem Bild neu gezeichnet werden?
@@ -62,7 +65,9 @@ impl Desk {
         if let Some(p) = s.e.r.picked() {
             ed.picked(p, &s.e.game.world.borrow());
         }
-        ed.stats.cpu_ms = t.elapsed().as_secs_f32() * 1000.0;
+        // Warten auf die Karte ist keine Arbeit des Prozessors
+        let waited = self.gpu.waited.load(Ordering::Relaxed) as f32 / 1000.0;
+        ed.stats.cpu_ms = (t.elapsed().as_secs_f32() * 1000.0 - waited).max(0.0);
         self.measure();
         Ok(stale)
     }

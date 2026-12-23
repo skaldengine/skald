@@ -1,11 +1,12 @@
 //! Formen der Festkörper: aus dem Schlüssel `collider` einer Szene oder aus den Dreiecken eines Modells.
-use super::{Phys, v};
+use super::{Phys, Stone, v};
 use crate::scene::ColliderDesc;
 use anyhow::{Context, Result, bail, ensure};
 use glam::Vec3;
 use rapier3d::prelude::*;
+use std::{collections::HashMap, sync::Arc};
 
-pub(super) fn builder(d: &ColliderDesc, scale: Vec3, mesh: Option<&TriMesh>) -> Result<Option<ColliderBuilder>> {
+pub(super) fn builder(d: &ColliderDesc, scale: Vec3, mesh: Option<&Arc<TriMesh>>) -> Result<Option<ColliderBuilder>> {
     let s = &d.size;
     let n = |k: usize| -> Result<()> {
         ensure!(s.len() == k, "collider '{}' needs {k} values in size, it has {}", d.shape, s.len());
@@ -35,7 +36,7 @@ pub(super) fn builder(d: &ColliderDesc, scale: Vec3, mesh: Option<&TriMesh>) -> 
             let m = mesh.context(
                 "collider shape 'mesh' only works for entities with a model that are listed in the scene file",
             )?;
-            ColliderBuilder::new(SharedShape::new(m.clone().scaled(v(scale))))
+            ColliderBuilder::new(Stone::shape(m, scale))
         }
         x => bail!("unknown collider shape '{x}'. Allowed: box, sphere, capsule, cylinder, mesh, none"),
     };
@@ -47,12 +48,22 @@ impl Phys {
         self.meshes.contains_key(name)
     }
     pub fn add_mesh(&mut self, name: &str, t: &[[Vec3; 3]]) -> Result<()> {
-        let i = (0..t.len() as u32).map(|k| [3 * k, 3 * k + 1, 3 * k + 2]).collect();
-        self.meshes.insert(
-            name.into(),
-            TriMesh::new(t.iter().flatten().map(|p| v(*p)).collect(), i)
-                .map_err(|e| anyhow::anyhow!("model '{name}' cannot be a collider: {e}"))?,
-        );
+        let m = solid_mesh(t).with_context(|| format!("model '{name}' cannot be a collider"))?;
+        self.meshes.insert(name.into(), Arc::new(m));
         Ok(())
     }
+}
+/// Dreiecke mit Suchbaum. Gleiche Ecken liegen nur einmal da
+pub fn solid_mesh(t: &[[Vec3; 3]]) -> Result<TriMesh> {
+    let mut points = Vec::with_capacity(t.len());
+    let mut known = HashMap::with_capacity(t.len());
+    let mut corner = |p: Vec3| {
+        *known.entry(p.to_array().map(f32::to_bits)).or_insert_with(|| {
+            points.push(v(p));
+            points.len() as u32 - 1
+        })
+    };
+    let faces = t.iter().map(|t| t.map(&mut corner)).collect();
+    points.shrink_to_fit();
+    Ok(TriMesh::new(points, faces)?)
 }

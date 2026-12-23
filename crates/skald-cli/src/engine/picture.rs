@@ -5,6 +5,7 @@ use glam::Vec3;
 use skald_core::ui::Text;
 use skald_gpu::Swapchain;
 use skald_render::{Camera, Overlay};
+use skald_work::part;
 use std::time::Duration;
 
 /// Andere Ansicht für eine Aufnahme, ohne die Kamera des Spiels anzufassen.
@@ -52,8 +53,10 @@ impl Engine {
         eye: &Eye,
         mut top: Option<&mut dyn Overlay>,
     ) -> Result<bool> {
+        self.collect()?;
+        let old = self.stale();
         if let Some(begin) = self.waiting {
-            return self.draw_waiting(begin, swap, top);
+            return Ok(self.draw_waiting(begin, swap, top)? || old);
         }
         self.visit(eye)?;
         let q = &self.r.quality;
@@ -62,14 +65,20 @@ impl Engine {
         let mut cam = w.cam;
         eye.turn(&mut cam);
         let g = Gaze::new(&cam, self.size[1], self.r.quality.textures);
-        if self.gentle {
-            self.stock.frame(&mut self.r, &w, &g)?;
-        } else {
-            // Einzelbilder warten auf jede Textur, damit sie immer gleich aussehen
-            self.stock.fill(&mut self.r, &w, &g, Duration::MAX)?;
+        {
+            part!("streaming");
+            if self.gentle {
+                self.stock.frame(&mut self.r, &w, &g)?;
+            } else {
+                // Einzelbilder warten auf jede Textur, damit sie immer gleich aussehen
+                self.stock.fill(&mut self.r, &w, &g, Duration::MAX)?;
+            }
         }
-        self.slots.update(&w, &mut self.r)?;
-        let mut v = w.view(&self.r.res.mesh_ids, &self.slots.map);
+        let mut v = {
+            part!("view");
+            self.slots.update(&w, &mut self.r)?;
+            w.view(&self.r.res.mesh_ids, &self.slots.map)
+        };
         eye.turn(&mut v.cam);
         if eye.free() {
             v.cam.aperture = 0.0;
@@ -97,13 +106,17 @@ impl Engine {
             self.snapping = Some(slot);
             self.r.snap();
         }
-        let r = self.r.render_with(&v, self.size, swap, top);
-        if let Some(px) = self.r.snapped()
+        part!("render");
+        Ok(self.render(v, swap, top)? || old)
+    }
+    /// Das fertige Bild für einen Spielstand abholen
+    pub(super) fn snapped(&mut self) {
+        if self.snapping.is_some()
+            && let Some(px) = self.r.snapped()
             && let Some(slot) = self.snapping.take()
         {
             self.a.saves.set_picture(&slot, skald_render::SNAP, px);
         }
-        r
     }
     /// Denselben Moment mehrfach zeichnen, bis Licht und Kanten ruhig sind.
     pub fn settle(&mut self, eye: &Eye, frames: u32, cut: bool) -> Result<Img> {

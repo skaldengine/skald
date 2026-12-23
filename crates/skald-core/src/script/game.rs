@@ -10,6 +10,7 @@ use crate::{
 use anyhow::{Context, Result};
 use serde_json::{Map, Value};
 use skald_render::WaterSet;
+use skald_work::part;
 use std::{
     cell::RefCell,
     rc::Rc,
@@ -129,15 +130,25 @@ impl Game {
         let input = self.script.bot_input(input.dt, &self.replay.actions)?.unwrap_or(input);
         self.replay.frames.push(input);
         {
+            part!("begin");
             let mut w = self.world.borrow_mut();
             w.begin(input);
             w.ui.begin(out);
         }
-        self.script.tick(&self.world)?;
+        {
+            part!("script");
+            self.script.tick(&self.world)?;
+        }
         self.world.borrow_mut().step();
-        let jump = self.world.borrow().cut;
-        self.world.borrow_mut().tend_zones(a, jump)?;
-        self.script.after(&self.world)?;
+        {
+            part!("zones");
+            let jump = self.world.borrow().cut;
+            self.world.borrow_mut().tend_zones(a, jump)?;
+        }
+        {
+            part!("events and draw()");
+            self.script.after(&self.world)?;
+        }
         let (next, goto) = {
             let mut w = self.world.borrow_mut();
             (w.prepare.take(), w.goto.take())

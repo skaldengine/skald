@@ -14,6 +14,7 @@ impl Script {
         self.react(w).map_err(clean)
     }
     fn react(&self, w: &Shared) -> R<()> {
+        let _call = self.watch.call();
         let events = std::mem::take(&mut w.borrow_mut().events);
         for e in events {
             self.dispatch.call::<()>(self.describe(e)?)?;

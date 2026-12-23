@@ -20,7 +20,7 @@ pub(super) struct Plot {
     born: Vec<(u32, String)>,
     /// Alte und neue Nummern
     ids: HashMap<u32, u32>,
-    meshes: HashMap<String, rapier3d::prelude::TriMesh>,
+    meshes: HashMap<String, Arc<rapier3d::prelude::TriMesh>>,
     pub scene: SceneDesc,
     /// Eigene Höhenkarte, schon am richtigen Ort
     pub height: Option<Height>,

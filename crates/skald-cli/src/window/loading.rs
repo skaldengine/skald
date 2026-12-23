@@ -63,8 +63,10 @@ impl Loading {
         let s = (s as usize).min(4);
         let ready = self.ready.is_some();
         let goal = if ready { 1.0 } else { PART[s] + (PART[s + 1] - PART[s]) * (d as f32 / t as f32).min(1.0) };
-        self.shown = self.shown.max(self.shown + (goal - self.shown) * (1.0 - (-9.0 * dt).exp()));
-        let step = if self.leaving() { -dt / 0.45 } else { dt / 0.5 };
+        // Ist alles da, wartet der Spieler nur noch auf den Balken
+        let speed = if ready { 60.0 } else { 9.0 };
+        self.shown = self.shown.max(self.shown + (goal - self.shown) * (1.0 - (-speed * dt).exp()));
+        let step = if self.leaving() { -dt / 0.12 } else { dt / 0.5 };
         self.fade = (self.fade + step).clamp(0.0, 1.0);
         if ready { "Ready" } else { STAGES[s] }
     }

@@ -51,6 +51,32 @@ impl Session {
         self.e.r.quality.scale = next;
         self.calm = 0;
     }
+    /// Zeichnen und Rechnen gleichzeitig, wenn der Prozessor die Bildrate bestimmt. Ist die Karte langsamer, brächte es
+    /// nichts, und die Eingabe wartete länger
+    pub(super) fn share_out(&mut self) {
+        let k = 0.05;
+        let now = [self.real, self.spent[0] + self.spent[1], self.e.gpu_ms()];
+        (0..3).for_each(|i| self.load[i] += (now[i] - self.load[i]) * k);
+        self.since += 1;
+        if self.since < 60 {
+            return;
+        }
+        let [real, cpu, gpu] = self.load;
+        let next = if self.apart {
+            // Nacheinander ginge es jetzt genauso schnell
+            !(cpu < gpu * 1.05 || cpu < real * 0.8)
+        } else {
+            // Ein Bild dauert so lange wie beides zusammen und länger als auf der Karte
+            cpu > gpu * 1.15 && cpu > 2.0 && real < cpu * 1.25
+        };
+        if next != self.apart {
+            log::info!(
+                "Drawing {} the game (processor {cpu:.1} ms, GPU {gpu:.1} ms)",
+                if next { "beside" } else { "after" }
+            );
+            (self.apart, self.since) = (next, 0);
+        }
+    }
     /// Messwerte dahin, wo das Skript sie findet
     pub(super) fn tell(&self) {
         let [real, _, gpu_ms] = self.meter.avg(30);

@@ -110,7 +110,7 @@ impl Tally {
     pub fn measured(&self, what: &str) -> Measured {
         let (t, all) = (self.times(), self.rows());
         let mut values = BTreeMap::from([(format!("{what}_ms"), t.mean), (format!("{what}_worst_ms"), t.worst_1)]);
-        if let Some(r) = all.first() {
+        if let Some(r) = all.iter().find(|r| r.name == self.rows[0].name) {
             values.extend([("allocs".into(), r.allocs), ("alloc_kb".into(), r.kb)]);
         }
         Measured { values, parts: self.parts() }
@@ -130,6 +130,10 @@ impl Recent {
         let mut v = if self.ring.len() < Self::KEEP { vec![] } else { self.ring.pop_front().unwrap_or_default() };
         crate::end_into(&mut v);
         self.ring.push_back(v);
+    }
+    /// Was ein anderer Thread nebenher für das letzte Bild tat. Es beginnt wieder mit einem Ganzen
+    pub fn beside(&mut self, parts: &[Part]) {
+        self.ring.back_mut().iter_mut().for_each(|v| v.extend_from_slice(parts));
     }
     pub fn last(&self) -> &[Part] {
         self.ring.back().map_or(&[], |v| v)
@@ -164,5 +168,12 @@ mod tests {
         assert_eq!(t.parts()["x"], 1.25);
         let m = t.measured("step");
         assert_eq!((m.values["step_ms"], m.values["step_worst_ms"], m.values["allocs"]), (3.0, 4.0, 2.0));
+    }
+    #[test]
+    fn another_thread_stands_beside_the_frame() {
+        let mut t = Tally::default();
+        t.add(&[part("frame", 0, 2.0), part("a", 1, 1.0), part("picture", 0, 6.0), part("record", 1, 5.0)]);
+        assert_eq!((t.times().mean, t.parts()["record"], t.measured("cpu").values["cpu_ms"]), (2.0, 5.0, 2.0));
+        assert_eq!(t.rows()[0].name, "picture");
     }
 }

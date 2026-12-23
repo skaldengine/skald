@@ -243,7 +243,7 @@ impl World {
                     self.remove_all(&other.ids());
                     done.made += 1;
                     let first = self.next;
-                    if let Err(e) = self.scatter(a, s) {
+                    if let Err(e) = self.scatter(a, s, &mut None) {
                         bad.get_or_insert(e.context(format!("[[scatter]] no. {}", i + 1)));
                     }
                     (first..self.next).collect()

@@ -9,6 +9,7 @@ use crate::{
     world::{Entity, Event, World},
 };
 use glam::Vec3;
+use skald_work::part;
 
 impl World {
     /// Anfang eines Bildes: Zeit und Eingabe festlegen.
@@ -42,19 +43,28 @@ impl World {
 
     /// Bewegung, Animation, Physik und Treffer für ein Bild.
     pub fn step(&mut self) {
-        self.weather_step();
-        let wind = self.wind();
+        let wind = {
+            part!("weather");
+            self.weather_step();
+            self.wind()
+        };
         let chars: Vec<usize> = (0..self.entities.len()).filter(|i| self.entities[*i].char.is_some()).collect();
-        self.walk_ai();
-        self.ride();
-        self.move_chars(&chars, wind);
-        self.ropes(&chars, wind);
-        self.move_bodies();
-        self.follow();
-        self.attacks(&chars);
-        self.move_fx(wind);
-        self.sense_ai();
-        self.step_acoustics();
+        self.named("ways", Self::walk_ai);
+        self.named("characters", |w| {
+            w.ride();
+            w.move_chars(&chars, wind);
+            w.ropes(&chars, wind);
+        });
+        self.named("physics", Self::move_bodies);
+        self.named("attached", Self::follow);
+        self.named("hits", |w| w.attacks(&chars));
+        self.named("particles", |w| w.move_fx(wind));
+        self.named("senses", Self::sense_ai);
+        self.named("acoustics", Self::step_acoustics);
+    }
+    fn named(&mut self, name: &'static str, f: impl FnOnce(&mut Self)) {
+        part!(name);
+        f(self);
     }
     /// Figuren einer stehenden Welt: Wer neu ist oder versetzt wurde, nimmt seine Haltung ein. Dabei rührt sich niemand
     pub(crate) fn hold_still(&mut self) {

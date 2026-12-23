@@ -31,8 +31,9 @@ impl Watch {
         });
         Self { gpu, tx, sum }
     }
-    pub fn sent(&self, since: Instant) {
-        let _ = self.tx.send((self.gpu.newest(), since));
+    pub fn sender(&self) -> impl Fn(Instant) + Send + Sync + 'static {
+        let (gpu, tx) = (self.gpu.clone(), self.tx.clone());
+        move |since| drop(tx.send((gpu.newest(), since)))
     }
     pub fn mean(&self) -> f32 {
         let s = self.sum.lock().unwrap();

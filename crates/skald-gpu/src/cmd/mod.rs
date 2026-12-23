@@ -55,8 +55,9 @@ impl Cmd {
             unsafe { self.gpu.dev.cmd_bind_descriptor_sets(self.raw, bp, self.gpu.layout, 0, &[self.gpu.set], &[]) };
         }
     }
-    /// GPU-Zeit eines Abschnitts messen.
-    pub fn scope<R>(&mut self, name: &str, f: impl FnOnce(&mut Self) -> R) -> R {
+    /// Zeit eines Abschnitts messen: auf der Karte und beim Aufschreiben auf diesem Thread.
+    pub fn scope<R>(&mut self, name: &'static str, f: impl FnOnce(&mut Self) -> R) -> R {
+        skald_work::part!(name);
         let q = self.next_query;
         self.next_query += 2;
         let on = q + 1 < 256;

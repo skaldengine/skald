@@ -1,8 +1,12 @@
 //! Senkrecht durch die festen Körper: Wo ist an dieser Stelle Stein, wo Luft?
-use super::{Phys, group, v};
+use super::{Phys, Stone, group, v};
 use glam::{Vec2, Vec3};
 use rapier3d::{
-    parry::{bounding_volume::Aabb, query::Ray, shape::TriMesh},
+    parry::{
+        bounding_volume::Aabb,
+        query::Ray,
+        shape::{Shape, Triangle},
+    },
     prelude::*,
 };
 
@@ -16,7 +20,11 @@ impl Phys {
         for (_, c) in q.intersect_aabb_conservative(line) {
             let at = c.position();
             if let Some(m) = c.shape().as_trimesh() {
-                shell(m, at, p, bottom, top, &mut out);
+                shell(m, |k| m.triangle(k), at, p, bottom, top, &mut out);
+                continue;
+            }
+            if let Some(m) = Stone::of(c.shape()) {
+                shell(m, |k| m.triangle(k), at, p, bottom, top, &mut out);
                 continue;
             }
             let cast = |y: f32, d: f32| {
@@ -32,13 +40,21 @@ impl Phys {
 }
 /// Netz aus Dreiecken: Nach oben gewandte Flächen beginnen einen vollen Abschnitt, nach unten gewandte beenden ihn.
 /// Fehlt die Unterseite, ist darunter alles voll.
-fn shell(m: &TriMesh, at: &Pose, p: Vec2, bottom: f32, top: f32, out: &mut Vec<(f32, f32)>) {
+fn shell(
+    m: &dyn Shape,
+    triangle: impl Fn(u32) -> Triangle,
+    at: &Pose,
+    p: Vec2,
+    bottom: f32,
+    top: f32,
+    out: &mut Vec<(f32, f32)>,
+) {
     let ray = |y: f32| Ray::new(v(Vec3::new(p.x, y, p.y)), v(Vec3::NEG_Y));
     let (mut y, mut roof, mut depth) = (top, None, 0);
     for _ in 0..24 {
         let Some(hit) = m.cast_ray_and_get_normal(at, &ray(y), y - bottom, false) else { break };
         let here = y - hit.time_of_impact;
-        let up = (at.rotation * m.triangle(hit.subshape).scaled_normal()).y > 0.0;
+        let up = (at.rotation * triangle(hit.subshape).scaled_normal()).y > 0.0;
         if up {
             roof.get_or_insert(here);
             depth += 1;

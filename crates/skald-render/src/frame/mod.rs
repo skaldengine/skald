@@ -162,10 +162,12 @@ impl Renderer {
         if self.n == 0 || reset == 1 {
             (self.last.vp, self.last.cam) = (eye.vp_clean, eye.pos);
         }
+        let table = skald_work::enter("table");
         let things = &v.instances[..v.instances.len().min(MAX_INST as usize)];
         let skins = figures::place(&mut self.res, things, &eye, self.n)?;
         figures::faces(cmd, &mut self.res, &skins, self.n);
         let inst = instances::table(cmd, &self.res, &v.cam, things, &skins);
+        drop(table);
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
         self.passes.water.follow(cmd, v, cur);
         let still = reset == 0 && eye.vp_clean == self.last.vp;

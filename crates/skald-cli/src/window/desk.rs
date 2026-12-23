@@ -6,6 +6,7 @@ use super::{
 use crate::session::Session;
 use anyhow::Result;
 use skald_core::input::Input;
+use std::sync::Arc;
 
 impl App {
     pub(super) fn session(&mut self) -> Option<&mut Session> {
@@ -69,7 +70,10 @@ impl App {
             return Ok(());
         }
         let want = self.wish(&self.desk);
-        let (Some(win), Some(swap)) = (&self.window, &mut self.swap) else { return Ok(()) };
+        s.e.let_go()?;
+        let (Some(win), Some(swap)) = (&self.window, self.swap.as_mut().and_then(Arc::get_mut)) else {
+            return Ok(());
+        };
         self.display.show(want, win);
         self.stale |= display::tune(swap, &self.desk.settings, self.o.vsync);
         let Some(State::Running(s)) = &mut self.state else { return Ok(()) };

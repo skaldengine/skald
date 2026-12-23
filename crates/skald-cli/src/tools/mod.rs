@@ -18,4 +18,4 @@ pub use compare::compare;
 pub use docs::{DOCS, docs};
 pub use listen::{Listen, listen};
 pub use speech::{VoiceOpts, lips, voice};
-pub use test::{bot_scene, test};
+pub use test::{TestOpts, bot_scene, test};

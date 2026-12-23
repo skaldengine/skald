@@ -2,6 +2,7 @@
 use super::{Cooker, stamp};
 use crate::files;
 use anyhow::{Context, Result, ensure};
+use glam::Vec3;
 use skald_asset::{MESH_VERSION, Mesh, MeshInfo, RawMesh};
 use std::{path::Path, time::Instant};
 
@@ -16,10 +17,18 @@ fn marked(game: &Path, key: &str) -> Vec<String> {
 
 impl Cooker {
     pub fn mesh(&self, name: &str) -> Result<Mesh> {
+        self.load(name, Mesh::load, |m| m)
+    }
+    /// Nur die groben Dreiecke. Der Rest eines Netzes ist zehnmal so groß
+    pub fn faces(&self, name: &str) -> Result<Vec<[Vec3; 3]>> {
+        self.load(name, Mesh::faces, |m| m.coarse())
+    }
+    /// Aus der aufbereiteten Datei lesen. Fehlt sie oder ist sie alt, entsteht sie neu, dann gilt `cut`
+    fn load<T>(&self, name: &str, read: fn(&Path) -> Result<T>, cut: fn(Mesh) -> T) -> Result<T> {
         let (raw, out) = self.mesh_files(name);
         let Some(st) = stamp(&raw) else {
             ensure!(files::exists(&out), "Model '{name}' does not exist. Expected: {}", raw.display());
-            return Mesh::load(&out).with_context(|| format!("model '{name}'"));
+            return read(&out).with_context(|| format!("model '{name}'"));
         };
         let mut key = format!("{MESH_VERSION}-{st}");
         let mats = RawMesh::materials(&raw).unwrap_or_default();
@@ -34,7 +43,7 @@ impl Cooker {
             key += &format!("-fur3-{}", fur.join(","));
         }
         if self.fresh(&out, &key) {
-            return Mesh::load(&out);
+            return read(&out);
         }
         let t = Instant::now();
         std::fs::create_dir_all(out.parent().unwrap())?;
@@ -49,7 +58,7 @@ impl Cooker {
             m.info.rt_error * 1000.0,
             t.elapsed().as_secs_f32()
         );
-        Ok(m)
+        Ok(cut(m))
     }
     /// Kopfdaten eines Modells. Liegt es noch nicht aufbereitet vor, wird es das jetzt
     pub fn mesh_info(&self, name: &str) -> Result<MeshInfo> {

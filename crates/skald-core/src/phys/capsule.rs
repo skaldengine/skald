@@ -1,9 +1,9 @@
 //! Figuren als Kapsel durch die Welt schieben: an Wänden entlang, unter Decken, von Kanten herunter.
-use super::{Phys, g, pose, v};
+use super::{Phys, ask::Ask, g, pose, v};
 use glam::{Quat, Vec3};
 use rapier3d::{
     parry::{
-        query::{self, ShapeCastOptions},
+        query::{QueryDispatcher, ShapeCastOptions},
         shape::{Capsule, Shape},
     },
     prelude::*,
@@ -118,8 +118,8 @@ impl Phys {
             if !c.compute_aabb().intersects(&shape.compute_aabb(&at)) {
                 continue;
             }
-            if let Ok(Some(k)) = query::contact(&at, &shape, c.position(), c.shape(), 0.0) {
-                let n = -g(k.normal1);
+            if let Ok(Some(k)) = Ask.contact(&at.inv_mul(c.position()), &shape, c.shape(), 0.0) {
+                let n = -g(at.rotation * k.normal1);
                 out += Vec3::new(n.x, 0.0, n.z).normalize_or_zero() * (GAP - k.dist);
             }
         }

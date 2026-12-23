@@ -1,6 +1,7 @@
 //! Körper und Kollisionen. Boden kommt aus der Höhenkarte, alles andere aus einfachen Formen.
 #[cfg(test)]
 mod afloat;
+mod ask;
 mod capsule;
 mod cast;
 mod column;
@@ -11,6 +12,7 @@ mod rock;
 mod segment;
 mod shape;
 mod solid;
+mod stone;
 mod tiles;
 mod touch;
 
@@ -21,14 +23,19 @@ pub use ground::{Footing, Ground};
 pub use hull::{BoatDesc, Helm};
 pub use rock::{Moving, Rock};
 pub use segment::seg_seg;
+pub use shape::solid_mesh;
 pub use solid::Solid;
+pub use stone::Stone;
 pub use touch::{Blob, Touch};
 
 use crate::scene::ColliderDesc;
 use anyhow::{Result, ensure};
 use glam::{Quat, Vec3};
 use rapier3d::prelude::*;
-use std::collections::{BTreeMap, HashMap};
+use std::{
+    collections::{BTreeMap, HashMap},
+    sync::Arc,
+};
 
 type V = rapier3d::math::Vector;
 fn v(a: Vec3) -> V {
@@ -41,14 +48,13 @@ fn pose(p: Vec3, q: Quat) -> Pose {
     Pose::from_parts(v(p), rapier3d::math::Rotation::from_xyzw(q.x, q.y, q.z, q.w))
 }
 
-#[derive(Default)]
 pub struct Phys {
     pub w: PhysicsWorld,
     /// Geordnet, damit jeder Lauf gleich rechnet
     bodies: BTreeMap<u32, RigidBodyHandle>,
     fixed: HashMap<u32, ColliderHandle>,
     /// Dreiecke der Modelle, deren Dinge `shape = "mesh"` haben
-    pub meshes: HashMap<String, TriMesh>,
+    pub meshes: HashMap<String, Arc<TriMesh>>,
     /// Kacheln des Geländes unter den losen Teilen
     soil: BTreeMap<(i32, i32), ColliderHandle>,
     /// Feste Körper, die in diesem Bild umgezogen sind, und seine Dauer
@@ -77,6 +83,25 @@ fn group(own: Group, with: Group) -> InteractionGroups {
     InteractionGroups::new(own, with, InteractionTestMode::And)
 }
 
+impl Default for Phys {
+    /// Eine leere Welt, die mit geteilten Steinen umgehen kann
+    fn default() -> Self {
+        let mut w = PhysicsWorld::default();
+        w.narrow_phase = NarrowPhase::with_query_dispatcher(ask::Ask);
+        Self {
+            w,
+            bodies: BTreeMap::new(),
+            fixed: HashMap::new(),
+            meshes: HashMap::new(),
+            soil: BTreeMap::new(),
+            moved: vec![],
+            span: 0.0,
+            stirred: None,
+            touched: vec![],
+            hulls: BTreeMap::new(),
+        }
+    }
+}
 impl Phys {
     pub fn fixed(&mut self, id: u32, d: &ColliderDesc, model: &str, p: Vec3, q: Quat, scale: Vec3) -> Result<()> {
         if let Some(b) = shape::builder(d, scale, self.meshes.get(model))? {

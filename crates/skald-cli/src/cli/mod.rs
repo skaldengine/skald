@@ -61,6 +61,9 @@ enum Cmd {
     Test {
         /// Only this bot
         bot: Option<String>,
+        /// At most this many at the same time. Without it as many as there are cores and free memory for
+        #[arg(long)]
+        jobs: Option<usize>,
     },
     /// Compare the fixed views in pictures.toml with the stored pictures
     Compare {
@@ -164,7 +167,7 @@ pub fn run() -> Result<()> {
         Cmd::Film(s) => film::run(&root, game, validate, &s),
         Cmd::Upscale(o) => upscale::run(&root, game, validate, &o),
         Cmd::Check => check(&root, game),
-        Cmd::Test { bot } => test(&root, game, bot.as_deref()),
+        Cmd::Test { bot, jobs } => test(&root, game, tools::TestOpts { bot: bot.as_deref(), jobs }),
         Cmd::Compare { name, accept } => {
             let good = tools::compare(&root, game, accept, name.as_deref(), validate)?;
             ensure!(good, "Pictures differ. If that is intended: skald compare --accept");
@@ -187,7 +190,7 @@ pub fn run() -> Result<()> {
             Ok(())
         }
         Cmd::Mcp => mcp::serve(&root, game),
-        Cmd::Live(w) => client::call(&root, &w),
+        Cmd::Live(w) => client::call(&root, game, &w),
     }
 }
 /// Spiel im Fenster, `dev`: mit Nachladen und Befehlen
@@ -219,9 +222,8 @@ fn check(root: &Path, game: &str) -> Result<()> {
     println!("Everything is fine");
     Ok(())
 }
-fn test(root: &Path, game: &str, bot: Option<&str>) -> Result<()> {
-    let r = tools::test(root, game, bot)?;
-    r.iter().for_each(|r| println!("{}", r.line()));
+fn test(root: &Path, game: &str, o: tools::TestOpts) -> Result<()> {
+    let r = tools::test(root, game, o, |r| println!("{}", r.line()))?;
     let bad = r.iter().filter(|r| !r.ok).count();
     ensure!(bad == 0, "{bad} of {} bots failed", r.len());
     Ok(())

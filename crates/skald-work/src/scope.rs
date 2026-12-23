@@ -57,13 +57,18 @@ pub fn watching() -> bool {
 }
 /// Ab hier zählt alles auf diesem Thread zu einem neuen Bild
 pub fn begin(clock: Clock) {
+    begin_as("frame", clock);
+}
+/// Dasselbe mit einem anderen Namen für das Ganze
+pub fn begin_as(name: &'static str, clock: Clock) {
     BOOK.with_borrow_mut(|b| {
         b.clock = clock;
         b.frame = b.frame.wrapping_add(1);
         b.open.clear();
         if b.nodes.is_empty() {
-            b.nodes.push(Node { name: "frame", ..Default::default() });
+            b.nodes.push(Node::default());
         }
+        b.nodes[0].name = name;
         // Die Knoten bleiben, so fordert ein eingespieltes Bild keinen Speicher an
         for n in &mut b.nodes {
             (n.calls, n.ns, n.helped, n.allocs, n.bytes) = (0, 0, 0, 0, 0);
