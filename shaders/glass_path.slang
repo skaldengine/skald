@@ -125,6 +125,20 @@ struct Walk {
         o = past;
         return F;
     }
+    /// Ein Tropfen zeigt winzig klein, was meist auch im Bild steht. Dort nachzusehen spart den langen Strahl und
+    /// flimmert nicht. Falsch, wenn es neben dem Bild liegt oder dort etwas vor dem Glas steht
+    [mutating]
+    bool lens() {
+        float4 q = mul(f->vp, float4(o + d * max(tmax - gone, .5), 1));
+        if (q.w <= f->near) return false;
+        float2 at = q.xy / q.w * .5 + .5;
+        if (any(at <= .002) || any(at >= .998)) return false;
+        float z = T2[pc.s->depth].SampleLevel(S_POINT, at, 0).x, glass = dot(o - f->cam, ahead(f));
+        if (f->near / max(z, 1e-7) < glass * 1.05 + .05) return false;
+        r.c += thr * behind(f, at, 3);
+        done = true;
+        return true;
+    }
     /// In einen Körper hinein oder heraus. m: worin der Weg bisher steckt
     [mutating]
     float solid(Side a, float3 on, float3 past, float c, bool head, uint id, uint m) {
@@ -184,7 +198,7 @@ struct Walk {
     }
     [mutating]
     void step(float tmin) {
-        Next h = next(f, o, d, tmin, r.bent ? 300 : max(tmax - gone, 0), r.bent ? 129 : 128);
+        Next h = next(f, o, d, tmin, r.bent ? 300 : max(tmax - gone, 0), r.bent);
         uint m = in_.top(f);
         if (m != 0) {
             uint2 e = in_.e[m - 1];
@@ -221,12 +235,14 @@ struct Walk {
         }
         if (a.g.kind == G_PANE) r.c += thr * a.emissive * a.keep;
         cone += sq(a.rough) * .9;
+        bool straight = !r.bent;
         float F = a.g.kind == G_PANE ? pane(a, on, past, c, head) : solid(a, on, past, c, head, h.body, m);
         mirror(a, on, din, F, head);
+        if (a.g.kind == G_PANE && a.drop > .5 && straight && r.bent) lens();
     }
 };
 
-/// tmin, tmax: Bereich des geraden Blicks. band: 0 bis 2 nur eine Farbe, 3 alle
+/// tmin, tmax: Bereich des geraden Blicks, tmin dicht vor der ersten Fläche. band: 0 bis 2 nur eine Farbe, 3 alle
 Sight sight(Frame* f, float2 uv, float3 d, float tmin, float tmax, uint band, float zap, inout uint s) {
     Walk w = {};
     w.f = f;

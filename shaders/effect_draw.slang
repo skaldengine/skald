@@ -3,6 +3,7 @@
 #include "effect_looks.slang"
 #include "effect_types.slang"
 #include "mask.slang"
+#include "pane_side.slang"
 
 static const float2 Q[6] = { float2(-1, -1), float2(1, -1), float2(1, 1), float2(-1, -1), float2(1, 1), float2(-1, 1) };
 
@@ -101,16 +102,9 @@ Look put(uint vi, bool haze) {
 }
 [shader("vertex")]
 Look fx_vs(uint vi: SV_VertexID) { return put(vi, false); }
-/// Auf der falschen Seite des Glases? w: Tiefe
-bool other_side(float2 px, float w) {
-    uint side = pc.pane & 3;
-    if (side == 0) return false;
-    float z = abs(T2[pc.pane >> 2].Load(int3(px, 0)).x);
-    return side == 1 ? z == 0 || w <= z : z > 0 && w > z;
-}
 [shader("fragment")]
 Over fx_fs(Look v) {
-    if (other_side(v.pos.xy, v.w)) discard;
+    if (other_side(pc.pane, v.pos.xy, v.w)) discard;
     float4 c = seen_as(v);
     if (max(c.a, lum(c.rgb)) <= 0) discard;
     c.rgb = c.rgb * v.fog.a + v.fog.rgb * c.a;

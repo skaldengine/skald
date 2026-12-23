@@ -18,7 +18,7 @@ float4 haze_fs(Look v) {
     float gap = (z <= 0 ? 1e4 : pc.f->near / z) - v.w;
     // Das Viereck steht gedreht auf dem Bild: Wohin es dort nach außen geht, sagt die Änderung von r
     float2 out_dir = float2(ddx(r), ddy(r));
-    if (r > 1 || gap < 0) discard;
+    if (r > 1 || gap < 0 || other_side(pc.pane, v.pos.xy * 2, v.w)) discard;
     float a = saturate(v.color.a);
     // So hoch ist das Teilchen auf dem Bild
     float tall = v.size * pc.f->lod_px / v.w * pc.f->res_inv.y;

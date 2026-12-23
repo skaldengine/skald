@@ -1,6 +1,6 @@
 //! Nachsehen, was im letzten Bild steht: je Bildpunkt Ding, Entfernung, Richtung der Fläche, Farbe und Licht.
 //! Nur auf Abruf, das laufende Spiel kostet es nichts.
-use crate::{Renderer, frame::CLUSTERS};
+use crate::Renderer;
 use anyhow::{Context, Result};
 use glam::{Mat4, Vec2, Vec3, Vec4};
 use skald_gpu::{Buffer, Image, gpu_location_readback};
@@ -9,6 +9,8 @@ use skald_gpu::{Buffer, Image, gpu_location_readback};
 const START: u64 = 1024;
 /// Vordere Grenze des Bildes, wie in `frame/eye.rs`
 const NEAR: f32 = 0.05;
+/// Das Ding in seinem Wort in der Liste der Cluster, darüber steht anderes: `thing_of` in cluster.slang
+const THING: u32 = 0x1f_ffff;
 
 /// Das letzte Bild in Renderauflösung, zeilenweise von links oben
 pub struct Seen {
@@ -34,6 +36,15 @@ impl Renderer {
     /// Ab jetzt fallen die Zufallszahlen wie bei jeder anderen Aufnahme. Danach gehört ein Schnitt.
     pub fn steady(&mut self) {
         self.n = START;
+        // Sonst hinge das Bild davon ab, was vorher zu sehen war
+        self.forget_light();
+    }
+    /// Für das gemittelte Vergleichsbild (`reference` = 2): Das Mittel beginnt neu, was verdeckt ist und wie das Licht
+    /// fällt, bleibt bekannt. Die Zufallszahlen sind danach jedes Mal dieselben, wenn bis dahin gerade viele Bilder
+    /// gezeichnet wurden.
+    pub fn average(&mut self) {
+        self.n = START + ((self.n ^ START) & 1);
+        self.passes.upscale.forget();
     }
     /// Das nächste Bild ersetzt das letzte: gleiche Nummer, gleiche Zufallszahlen
     pub fn once_more(&mut self) {
@@ -60,12 +71,7 @@ impl Renderer {
         let owners: &[[u32; 2]] = bytemuck::cast_slice(&clusters.read()[..list.size as usize]);
         let quads: &[[u16; 4]] = bytemuck::cast_slice(&back[2].read()[..n * 8]);
         let color = |v: &u32| [0, 8, 16].map(|s| linear((v >> s & 255) as f32 / 255.0));
-        // Hinter den Clustern stehen Teile von Reliefs, dort teilt sich das Ding sein Wort mit anderem
-        let thing = |v: &u32| match v.wrapping_sub(1) as usize >> 7 {
-            _ if *v == 0 => NOTHING,
-            k if k >= CLUSTERS as usize => owners[k][0] & 0x1f_ffff,
-            k => owners[k][0],
-        };
+        let thing = |v: &u32| if *v == 0 { NOTHING } else { owners[(*v - 1) as usize >> 7][0] & THING };
         let seen = Seen {
             w,
             h,
@@ -80,6 +86,32 @@ impl Renderer {
         };
         back.into_iter().chain([clusters]).for_each(|b| self.gpu.destroy_buffer(b));
         Ok(seen)
+    }
+}
+impl Renderer {
+    /// Bewegung des letzten Bildes: wo jeder Bildpunkt vorher war, in Teilen des Bildes. Wartet auf die Karte.
+    pub fn movement(&self) -> Result<Vec<[f32; 2]>> {
+        let t = self.t.as_ref().context("no frame has been rendered yet")?;
+        self.fetch(&t.motion, 4, |b| {
+            let v: &[[u16; 2]] = bytemuck::cast_slice(b);
+            v.iter().map(|m| m.map(|h| half::f16::from_bits(h).to_f32())).collect()
+        })
+    }
+    /// Wo im letzten Bild Wasser zu sehen ist
+    pub fn water(&self) -> Result<Vec<bool>> {
+        let t = self.t.as_ref().context("no frame has been rendered yet")?;
+        self.fetch(&t.mask, 2, |b| b.chunks_exact(2).map(|m| m[1] > 0).collect())
+    }
+    fn fetch<T>(&self, i: &Image, bytes: u64, f: impl FnOnce(&[u8]) -> T) -> Result<T> {
+        let size = i.w() as u64 * i.h() as u64 * bytes;
+        let b = self.gpu.buffer("seen", size, gpu_location_readback())?;
+        let cmd = self.gpu.begin()?;
+        cmd.copy_to_buffer(i, &b);
+        self.gpu.submit(cmd, None)?;
+        self.gpu.wait_submitted()?;
+        let v = f(&b.read()[..size as usize]);
+        self.gpu.destroy_buffer(b);
+        Ok(v)
     }
 }
 fn linear(s: f32) -> f32 {

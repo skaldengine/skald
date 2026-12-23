@@ -7,6 +7,7 @@ impl Phys {
     /// Lose Teile bewegen. Meldet neue Lagen.
     pub fn step(&mut self, dt: f32, mut f: impl FnMut(u32, Vec3, Quat)) {
         self.heard.clear();
+        self.rolled.clear();
         if self.bodies.is_empty() && self.others == 0 {
             // Suchbaum für Sehstrahlen und Figuren trotzdem aktuell halten
             self.w.detect_collisions(&(), &());

@@ -3,6 +3,7 @@
 #include "ambient.slang"
 #include "mask.slang"
 #include "noise.slang"
+#include "pane_side.slang"
 #include "river_types.slang"
 
 struct V {
@@ -64,12 +65,12 @@ V spray_vs(uint vi: SV_VertexID) {
     return o;
 }
 
-/// a: Tiefe des Bildes
+/// a: Tiefe des Bildes, b: siehe pane_side.slang
 [shader("fragment")]
 Over spray_fs(V v) {
     Frame* f = pc.f;
     float r = length(v.uv);
-    if (r > 1) discard;
+    if (r > 1 || other_side(pc.b, v.pos.xy, v.w)) discard;
     float z = T2[pc.a].Load(int3(v.pos.xy, 0)).x;
     float sd = z <= 0 ? 1e4 : f->near / z;
     float a;

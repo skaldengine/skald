@@ -1,4 +1,4 @@
-# The hero of Klamm with recorded motion. How he moves stands in moves/animation_held.toml
+# The hero with recorded motion. How he moves stands in moves/animation_held.toml
 model = "animation_held"
 anims = "animation_held"
 moves = "animation_held"

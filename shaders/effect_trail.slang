@@ -94,7 +94,7 @@ Band fx_trail_vs(uint vi: SV_VertexID) {
 [shader("fragment")]
 Over fx_trail_fs(Band v) {
     float z = T2[pc.depth].Load(int3(v.pos.xy, 0)).x, gap = (z <= 0 ? 1e4 : pc.f->near / z) - v.w;
-    if (gap < 0 || other_side(v.pos.xy, v.w)) discard;
+    if (gap < 0 || other_side(pc.pane, v.pos.xy, v.w)) discard;
     float a = v.k.x * sq(1 - v.uv.y) * smoothstep(1, .15, abs(v.uv.x)) * saturate(gap / max(v.k.y, .003) + .3);
     if (a < .002) discard;
     float4 c = float4(v.color.rgb * a, v.color.a * a);

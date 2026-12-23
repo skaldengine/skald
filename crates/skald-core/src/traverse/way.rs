@@ -4,11 +4,14 @@ use super::{
     Go,
     ctx::{Ctx, Me, dir_of, stand, wrap},
     ledge::Lip,
-    limb::Limbs,
+    limb::{Limbs, moved},
     rope::Swing,
     rungs::Rungs,
 };
-use crate::anim::{Grip, Rock};
+use crate::{
+    anim::{Grip, Rock},
+    phys::Moved,
+};
 use glam::{Quat, Vec3};
 
 #[derive(Clone, Copy, Debug)]
@@ -131,13 +134,23 @@ impl Way {
             + (self.tempo(k) * (x3 - 2.0 * x2 + x) + self.tempo(k + 1) * (x3 - x2)) * len;
         (pos, a.lean + (b.lean - a.lean) * super::ctx::smooth(x))
     }
+    /// Das Ding, über das der Weg führt, ist umgezogen
+    fn ride(&mut self, m: &Moved) {
+        self.stops.iter_mut().for_each(|s| s.pos = m.carry(s.pos));
+        self.reaches.iter_mut().for_each(|r| r.to = r.to.map(|(g, id)| (moved(&g, m), id)));
+        self.yaw = self.yaw.map(|y| y + m.turn());
+        for r in self.rock.iter_mut().chain(self.next.iter_mut().map(|n| &mut n.1)) {
+            let to = m.carry(r.p);
+            (r.top, r.n, r.p) = (r.top + to.y - r.p.y, m.spin() * r.n, to);
+        }
+        if let Then::Hang(l) = &mut self.then {
+            *l = l.moved(m);
+        }
+    }
     /// Ein Bild weiter. `Some`, wenn der Weg zu Ende ist
     pub fn run(&mut self, me: &mut Me, limbs: &mut Limbs, cx: &Ctx) -> (Quat, Option<Then>) {
-        if let Some((m, _)) = cx.carry(self.on) {
-            self.stops.iter_mut().for_each(|s| s.pos = m.carry(s.pos));
-            for r in &mut self.reaches {
-                r.to = r.to.map(|(g, id)| (Grip { at: m.carry(g.at), ..g }, id));
-            }
+        if let Some(m) = cx.carry(self.on) {
+            self.ride(&m);
         }
         self.t = (self.t + cx.dt).min(self.len());
         if let Some((_, r)) = self.next.take_if(|n| self.t >= n.0) {

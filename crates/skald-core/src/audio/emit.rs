@@ -152,7 +152,8 @@ impl Audio {
     fn look(&mut self, f: &mut Field, w: &World) {
         let due = self.clock - f.looked > LOOK || f.from.distance(self.ear.pos) > 2.0;
         if due {
-            let near = f.near(self.ear.pos, w);
+            let mut near = f.near(self.ear.pos, w);
+            near.extend(w.other_ears().flat_map(|o| f.near(o.0, w)));
             let ids: BTreeSet<(u32, u32)> =
                 near.iter().map(|k| &f.spots[*k as usize]).map(|s| (s.emitter, s.entity)).collect();
             // Wer außer Hörweite ist oder verschwunden, geht

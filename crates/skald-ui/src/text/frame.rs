@@ -4,14 +4,39 @@ use crate::ui::Ui;
 use glam::{Mat3, Mat4, Vec2, Vec3};
 use skald_render::{Camera, UiFrame, View};
 
-/// Eine Tafel in der Welt. `right` und `down` sind so lang wie ein Bildpunkt der Oberfläche
+/// Eine Tafel in der Welt
 #[derive(Clone, Copy, Debug)]
 pub struct Panel {
     pub pos: Vec3,
-    pub right: Vec3,
-    pub down: Vec3,
+    pub stands: Stands,
     /// Weicher Rand an Dingen, die davorstehen, in Metern. 0 = immer sichtbar
     pub hide: f32,
+    /// Nur diese Kamera eines geteilten Bildschirms zeigt sie, ab 0
+    pub only: Option<usize>,
+}
+/// Wie eine Tafel steht. `right` und `down` sind so lang wie ein Bildpunkt der Oberfläche
+#[derive(Clone, Copy, Debug)]
+pub enum Stands {
+    Fixed {
+        right: Vec3,
+        down: Vec3,
+    },
+    /// Schaut jede Kamera an. Ein Bildpunkt ist so viele Meter lang, ohne Angabe immer gleich groß auf dem Schirm
+    Facing(Option<f32>),
+}
+impl Panel {
+    /// Eine Achse nach rechts und eine nach unten, `far`: Punkte der Oberfläche, die einem Meter in 1 m Abstand gleichen
+    fn axes(&self, c: &Camera, far: f32) -> [Vec3; 2] {
+        match self.stands {
+            Stands::Fixed { right, down } => [right, down],
+            Stands::Facing(step) => {
+                let ahead = (c.target - c.pos).normalize_or(Vec3::NEG_Z);
+                let right = ahead.cross(Vec3::Y).normalize_or(Vec3::X);
+                let step = step.unwrap_or_else(|| (self.pos - c.pos).dot(ahead).max(0.05) / far);
+                [right * step, right.cross(ahead) * -step]
+            }
+        }
+    }
 }
 /// Offener Rahmen
 #[derive(Clone, Copy)]
@@ -88,8 +113,8 @@ impl Ui {
         self.frames.open.len()
     }
     /// Rahmen für diese Kamera ausrechnen und mit den Bögen ins Bild geben
-    /// `pane`: Teil des Bildschirms, den diese Kamera füllt
-    pub fn hand_over(&self, v: &mut View, pane: [f32; 4]) {
+    /// `pane`: Teil des Bildschirms, den diese Kamera füllt, `nr`: die wievielte sie ist
+    pub fn hand_over(&self, v: &mut View, pane: [f32; 4], nr: usize) {
         let k = self.frames.scale;
         let half = Vec2::new(pane[2], pane[3]) * 0.5 * k;
         let mid = Vec2::new(pane[0], pane[1]) * k + half;
@@ -100,13 +125,14 @@ impl Ui {
             Mat3::from_cols(Vec3::new(far, 0.0, 0.0), Vec3::new(0.0, -far, 0.0), Vec3::new(-mid.x, -mid.y, -1.0));
         let place = |p: &Panel| {
             let to = Mat3::from_mat4(look);
-            lens * Mat3::from_cols(to * p.right, to * p.down, look.transform_point3(p.pos))
+            let [right, down] = p.axes(&v.cam, far / k);
+            lens * Mat3::from_cols(to * right, to * down, look.transform_point3(p.pos))
         };
         let panels: Vec<Mat3> = self.frames.panels.iter().map(place).collect();
-        v.frames = self.frames.done.iter().map(|f| self.placed(f, &panels, k)).collect();
+        v.frames = self.frames.done.iter().map(|f| self.placed(f, &panels, k, nr)).collect();
         v.sheets = self.sheets.clone();
     }
-    fn placed(&self, f: &Frame, panels: &[Mat3], k: f32) -> UiFrame {
+    fn placed(&self, f: &Frame, panels: &[Mat3], k: f32, nr: usize) -> UiFrame {
         // Die Zeichen sind schon in Bildpunkte umgerechnet
         let shrink = Mat3::from_scale(Vec2::splat(1.0 / k));
         let m = match f.panel {
@@ -114,10 +140,12 @@ impl Ui {
             None => Mat3::from_scale(Vec2::splat(k)) * f.m * shrink,
         };
         let row = |i: usize| m.row(i).to_array();
+        let panel = f.panel.map(|p| &self.frames.panels[p]);
+        let here = panel.and_then(|p| p.only).is_none_or(|v| v == nr);
         UiFrame {
             m: [row(0), row(1), row(2)],
-            alpha: f.alpha,
-            hide: f.panel.map_or(0.0, |p| self.frames.panels[p].hide),
+            alpha: if here { f.alpha } else { 0.0 },
+            hide: panel.map_or(0.0, |p| p.hide),
             pad: 0.0,
             clip: f.clip.map(|c| c * k),
         }
@@ -128,4 +156,21 @@ fn view_of(c: &Camera) -> Mat4 {
     let ahead = (c.target - c.pos).normalize_or(Vec3::NEG_Z);
     let up = Mat4::from_axis_angle(ahead, c.roll.to_radians()).transform_vector3(Vec3::Y);
     Mat4::look_at_rh(c.pos, c.target, up)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn a_panel_turns_to_every_camera() {
+        let panel = |step| Panel { pos: Vec3::Y, stands: Stands::Facing(step), hide: 0.0, only: None };
+        for at in [Vec3::new(0.0, 1.0, 4.0), Vec3::new(8.0, 1.0, 0.0)] {
+            let c = Camera { pos: at, target: Vec3::Y, ..Default::default() };
+            // Ein Meter in 1 m Abstand sind hier 500 Punkte: Immer gleich groß heißt, doppelt so weit doppelt so groß
+            let [right, down] = panel(None).axes(&c, 500.0);
+            assert!((right.length() * 500.0 / at.distance(Vec3::Y) - 1.0).abs() < 1e-4, "{right}");
+            assert!(right.dot(at - Vec3::Y).abs() < 1e-4 && down.y < 0.0);
+            assert!((panel(Some(0.01)).axes(&c, 500.0)[0].length() - 0.01).abs() < 1e-5);
+        }
+    }
 }

@@ -26,7 +26,7 @@ impl World {
         // Zerbrochenes zeigt statt seines Netzes viele Stücke
         let (broken, shown): (Vec<_>, Vec<_>) = shown.into_iter().partition(|s: &Shown| self.wrecks.of(s.e).is_some());
         // Die Liste von vorhin: Ihr Speicher ist schon da
-        let gaze = self.any_held().then(|| self.gaze());
+        let gaze = self.any_held().then(|| self.gaze(self.panes.now));
         let mut out = self.spare.take();
         out.resize_with(shown.len(), || Instance::new(0, Mat4::IDENTITY));
         each_with(&mut out, CHUNK / 4, |k, i| *i = self.placed(&shown[k], gaze.as_ref()));
@@ -114,8 +114,8 @@ impl World {
     fn hidden(&self, e: &Entity) -> bool {
         !e.visible
             || e.dissolve >= 1.0
-            // Was vor dem Auge ist, gehört auf einem geteilten Bildschirm der ersten Kamera
-            || e.held.as_ref().is_some_and(|h| self.panes.now != 0 || self.veiled(h))
+            // Was vor einem Auge ist, sieht nur dieses
+            || e.held.as_ref().is_some_and(|h| self.panes.now != h.view || self.veiled(h))
             || e.attach.as_ref().is_some_and(|a| self.get(a.parent).is_none_or(|p| !p.visible))
     }
     fn instance(&self, e: &Entity, mesh: u32, skinned: Option<u32>) -> Instance {

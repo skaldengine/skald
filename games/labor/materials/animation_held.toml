@@ -1,4 +1,4 @@
-# Aus games/klamm/materials.toml, geschrieben von art/labor/animation/figur.py
+# The hero and his sword. Models: art/labor/animation/figur.py
 [animation_blade]
 special = "runes"
 a = { set = "animation_steel", size = 0.25 }

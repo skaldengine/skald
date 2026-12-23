@@ -47,9 +47,18 @@ float2 parallax(Layer l, float2 uv, float2 dx, float2 dy, float3 v, float dist) 
 
 static const uint P_FREE = 1; // `hex` der Lage beachten: ohne sichtbare Wiederholung
 static const uint P_UPRIGHT = 2; // oben im Bild ist oben am Modell, auf jeder Wand
-/// Eine Seite der Projektion
-Surf side(Layer l, float2 uv, float2 dx, float2 dy, uint how) {
-    if ((how & P_FREE) != 0 && l.hex >= 0) return hex_one(l, uv, dx, dy);
+static const uint P_DEEP = 4; // `depth` der Lage beachten, dann gilt SIGHT. Nur im größeren Durchgang
+/// Blick zur Kamera im Raum der Projektion, und wie weit sie weg ist
+static float4 SIGHT = 0;
+/// Eine Seite der Projektion. eye: Blick in ihrer Ebene, für P_DEEP
+Surf side(Layer l, float2 uv, float2 dx, float2 dy, uint how, float3 eye) {
+    bool deep = RICH && (how & P_DEEP) != 0;
+    if ((how & P_FREE) != 0 && l.hex >= 0) {
+        Hex h = hex_pick(l, uv);
+        if (deep) uv = hex_deep(l, h, uv, dx, dy, eye, SIGHT.w);
+        return hex_fetch(l, h, uv, dx, dy);
+    }
+    if (deep) uv = parallax(l, uv, dx, dy, eye, SIGHT.w);
     return fetch(l, uv, dx, dy);
 }
 /// Projektion entlang der beiden stärksten Achsen: keine UV-Nähte, halb so teuer wie drei Achsen. `how`: siehe P_
@@ -68,9 +77,13 @@ Surf biplanar(Layer l, float3 p, float3 n, float3 dpx, float3 dpy, uint how = 0)
         ue = me.z == 1 ? -1 : 1;
     }
     Surf s = side(l, float2(p[ma.y], p[ma.z] * up) * l.tile, float2(dpx[ma.y], dpx[ma.z] * up) * l.tile,
-        float2(dpy[ma.y], dpy[ma.z] * up) * l.tile, how);
+        float2(dpy[ma.y], dpy[ma.z] * up) * l.tile, how,
+        float3(SIGHT[ma.y], SIGHT[ma.z] * up, n[ma.x] < 0 ? -SIGHT[ma.x] : SIGHT[ma.x]));
+    // Wo die zweite Achse nichts beiträgt, braucht sie auch keine Tiefe
+    if (a[me.x] <= .5773) how &= ~P_DEEP;
     Surf t = side(l, float2(p[me.y], p[me.z] * ue) * l.tile + .37, float2(dpx[me.y], dpx[me.z] * ue) * l.tile,
-        float2(dpy[me.y], dpy[me.z] * ue) * l.tile, how);
+        float2(dpy[me.y], dpy[me.z] * ue) * l.tile, how,
+        float3(SIGHT[me.y], SIGHT[me.z] * ue, n[me.x] < 0 ? -SIGHT[me.x] : SIGHT[me.x]));
     float2 w = saturate((float2(a[ma.x], a[me.x]) - .5773) / (1 - .5773));
     w = pow(w, 1.0 / 1.5) + 1e-4;
     // Höhe entscheidet mit, dadurch greifen die Flächen ineinander statt zu verschwimmen
@@ -111,7 +124,14 @@ Surf project(Layer l, uint flags, VOut v, Work w) {
         dy = mul(F, dy);
         r = mul(F, r);
     }
-    Surf s = biplanar(l, p, r, dx, dy, grain ? P_FREE : P_FREE | P_UPRIGHT);
+    uint deep = 0;
+    if (RICH && l.pom > 0 && w.dist < 14 && w.i->skinned == nullptr) {
+        float3 e = w.view.x * w.i->m0.xyz + w.view.y * w.i->m1.xyz + w.view.z * w.i->m2.xyz;
+        if (grain) e = mul(F, e);
+        SIGHT = float4(normalize(e), w.dist);
+        deep = P_DEEP;
+    }
+    Surf s = biplanar(l, p, r, dx, dy, (grain ? P_FREE : P_FREE | P_UPRIGHT) | deep);
     if (grain) s.base *= lerp(1, .62, smoothstep(.6, .9, abs(r.z)));
     float near = smoothstep(5, 1.4, w.dist * l.tile) * l.tint.a;
     if (near > .02) {

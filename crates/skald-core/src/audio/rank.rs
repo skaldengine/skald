@@ -103,8 +103,14 @@ impl Audio {
             && (new || nr < CLOSE || i.turn.is_multiple_of(ROUND))
         {
             let own = if let Place::On(id, _) = i.place { id } else { 0 };
-            i.heard = a.hear(w, s.near, own, i.size.unwrap_or(0.5), &mut i.route);
-            if nr < ECHOING && i.rule.space > 0.0 && (new || (i.turn + nr as u32).is_multiple_of(6)) {
+            i.heard = a.hear(w, s.other.map(|o| o.0), s.src, own, i.size.unwrap_or(0.5), &mut i.route);
+            if let (Some(o), Some(around)) = (s.other, &mut i.heard.around) {
+                around.2 = o.1 * around.2;
+            }
+            if s.other.is_some() {
+                // Die Wände sind nur rund um den ersten Spieler bekannt
+                i.taps = Default::default();
+            } else if nr < ECHOING && i.rule.space > 0.0 && (new || (i.turn + nr as u32).is_multiple_of(6)) {
                 let (size, range) = (i.size, i.range);
                 i.taps = a.echoes(w, s.near, &|d| hear::fall(d, size, range * 2.5));
                 // Hinter der Wand kommen auch die Echos nur so weit an wie der Klang selbst, und dumpf

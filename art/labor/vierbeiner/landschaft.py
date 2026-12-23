@@ -1,17 +1,18 @@
-"""Heidetal für die Tiere: Hügel, ein Rundweg, dazu geliehene Felsen und Gräser aus der Klamm (Poly Haven, CC0).
-LAUT=1 python art/labor/vierbeiner/landschaft.py
+"""Heidetal für die Tiere: Hügel, ein Rundweg, dazu Felsen und Gräser aus dem Lager (Poly Haven, CC0).
+LAUT=1 python art/labor/vierbeiner/landschaft.py      vorher: python art/labor/lager.py
 -> games/labor/{vierbeiner.hgt,models/vierbeiner_*.skraw,textures/vierbeiner_*}"""
 
-import json
 import os
-import shutil
 import struct
+import sys
 
 import grund as G
 import numpy as np
 from grund import F, Part, noise, write
 
-KLAMM = os.path.join(G.ROOT, "games", "klamm")
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from lager import leihen  # noqa: E402
+
 N, MIN, WEITE = 481, -120.0, 0.5
 # Rundweg des Pferds, dieselben Punkte stehen in scripts/vierbeiner.luau
 WEG = [
@@ -44,7 +45,8 @@ MODELLE = {
     "shrub_04_0": "busch",
     "dead_tree_trunk_02": "stamm",
 }
-STOFFE = ["forrest_ground_01", "brown_mud_leaves_01", "rock_pitted_mossy", "mossy_rock"]
+STOFFE = """forrest_ground_01 brown_mud_leaves_01 rock_pitted_mossy mossy_rock boulder_01 rock_moss_set_01
+rock_moss_set_02 grass_medium_01 grass_medium_02 fern_02 weed_plant_02 shrub_04 dead_tree_trunk_02""".split()
 
 
 def weg():
@@ -96,30 +98,6 @@ def tal():
     write(os.path.join(G.ZIEL, "models", "vierbeiner_tal.skraw"), [Part("vierbeiner_boden", p, n, t, None, c)])
 
 
-def leihen():
-    """Modelle mit neuem Namen, ihre Materialien und Texturen bekommen denselben Vorsatz"""
-    sets = set(STOFFE)
-    for alt, neu in MODELLE.items():
-        b = open(os.path.join(KLAMM, "models", alt + ".skraw"), "rb").read()
-        assert b[:4] == b"SKRW"
-        n = struct.unpack("<I", b[4:8])[0]
-        kopf = json.loads(b[8 : 8 + n])
-        sets |= set(kopf["materials"])
-        kopf["materials"] = ["vierbeiner_" + m for m in kopf["materials"]]
-        k = json.dumps(kopf).encode()
-        k += b" " * (-len(k) % 4)
-        open(os.path.join(G.ZIEL, "models", f"vierbeiner_{neu}.skraw"), "wb").write(
-            b[:4] + struct.pack("<I", len(k)) + k + b[8 + n :]
-        )
-        print(neu, kopf["tris"], kopf["materials"])
-    for s in sets:
-        for e in ("base", "norm", "orm", "height", "alpha", "mask"):
-            q = os.path.join(KLAMM, "textures", f"{s}_{e}.png")
-            z = os.path.join(G.ZIEL, "textures", f"vierbeiner_{s}_{e}.png")
-            if os.path.exists(q) and not os.path.exists(z):
-                shutil.copyfile(q, z)
-
-
 if __name__ == "__main__":
     tal()
-    leihen()
+    leihen(MODELLE, "vierbeiner_", STOFFE)

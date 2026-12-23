@@ -5,11 +5,13 @@ mod cells;
 mod clay;
 mod cut;
 mod desc;
+mod pattern;
+mod sheet;
 mod solid;
 #[cfg(test)]
 mod tests;
 
-pub use desc::{BreakDesc, Stuff};
+pub use desc::{BreakDesc, Pattern, Stuff};
 
 use crate::{RawMesh, Vertex, mesh::loose_parts};
 use anyhow::{Result, bail};
@@ -120,7 +122,12 @@ impl RawMesh {
         if self.indices.is_empty() || !self.bones.is_empty() {
             bail!("only a rigid model with triangles can break");
         }
-        let mut materials = self.materials.clone();
+        let (thick, sheet) = match d.sheet > 0.0 {
+            true => Some(sheet::thicken(self, d.sheet)).unzip(),
+            false => (None, None),
+        };
+        let from = thick.as_ref().unwrap_or(self);
+        let mut materials = from.materials.clone();
         let inside = match materials.iter().position(|m| d.inside.is_empty() || *m == d.inside) {
             Some(i) => i,
             None => {
@@ -128,7 +135,7 @@ impl RawMesh {
                 materials.len() - 1
             }
         } as u32;
-        let lumps = self.lumps(d);
+        let lumps = from.lumps(d);
         let share = cells::share(&lumps, d.pieces);
         let mut pieces: Vec<Piece> =
             lumps.into_par_iter().zip(share).enumerate().flat_map(|(k, (s, n))| cells::cells(s, n, k, d)).collect();
@@ -142,11 +149,14 @@ impl RawMesh {
         let done: Vec<(RawMesh, Shard)> = pieces
             .par_iter()
             .map(|p| {
-                let mut m = to_mesh(&p.s, &materials, inside);
+                let seen = sheet.map(|t| t.seen(&p.s, inside));
+                let mut m = to_mesh(seen.as_ref().unwrap_or(&p.s), &materials, inside);
                 let mid = p.mid.as_vec3();
                 m.vertices.iter_mut().for_each(|v| v.pos = (Vec3::from(v.pos) - mid).into());
                 let radius = m.vertices.iter().map(|v| Vec3::from(v.pos).length()).fold(0.0, f32::max);
-                let low = bounds(&p.s).0.y as f32;
+                let held = d.framed && sheet.is_some_and(|t| t.at_rim(&p.s));
+                // Tiefer geht es nicht: So hält das Stück, gleich wo es sitzt
+                let low = if held { f32::MIN } else { bounds(&p.s).0.y as f32 };
                 let s = Shard { mid, volume: p.volume as f32, hull: hull(&m.vertices), low, radius };
                 (m, s)
             })

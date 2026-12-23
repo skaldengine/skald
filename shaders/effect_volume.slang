@@ -7,6 +7,7 @@
 #include "mask.slang"
 #include "math.slang"
 #include "noise.slang"
+#include "pane_side.slang"
 #include "rays.slang"
 
 struct Vol {
@@ -33,6 +34,7 @@ struct VolPush {
     uint depth;
     uint cells_out;
     uint cells;
+    uint pane; // siehe pane_side.slang
 };
 [[vk::push_constant]] VolPush pc;
 static const uint3 CELLS = uint3(32, 40, 32);
@@ -149,6 +151,14 @@ Over vol_fs(Box b) {
     float z = T2[pc.depth].Load(int3(b.pos.xy, 0)).x;
     float along = abs(dot(d, float3(f->view[2].xyz)));
     t1 = min(t1, z <= 0 ? 1e5 : f->near / z / max(along, .05));
+    // Steht Glas im Rauch, zählt in jedem Durchgang nur seine Seite davon
+    if ((pc.pane & 3) != 0) {
+        float g = abs(T2[pc.pane >> 2].Load(int3(b.pos.xy, 0)).x) / max(along, .05);
+        if ((pc.pane & 3) == 2)
+            t1 = g > 0 ? min(t1, g) : t1;
+        else
+            t0 = g > 0 ? max(t0, g) : t1;
+    }
     if (t1 <= t0) discard;
     int n = int(lerp(40, 14, saturate((t0 / v.half.x - 4) / 40)));
     float st = min(v.half.x * 2.6, t1 - t0 + v.half.x * .4) / n, j = blue2(f, uint2(b.pos.xy), f->number & 7).x;

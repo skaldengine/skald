@@ -32,7 +32,7 @@ pub fn run(root: &Workspace, name: &str) -> Result<()> {
         std::fs::write(dir.join("materials.toml"), "")?;
     }
     let game = format!("../cache/package/{name}");
-    let bad = tools::check(root, &game)?;
+    let bad = tools::check(root, &game, true)?;
     bad.iter().for_each(|e| println!("{e}"));
     ensure!(bad.is_empty(), "{} mistakes in the package {name}", bad.len());
     println!("{name} {}: files and example scenes are fine", p.info.version);

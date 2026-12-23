@@ -1,5 +1,5 @@
 //! Die Rahmendaten: alles, was die Shader über dieses Bild wissen. Gegenstück: `Frame` in shaders/common.slang
-use super::{eye::Eye, tracks};
+use super::{T_WIND, eye::Eye, tracks};
 use crate::{Env, MistGpu, Quality, Renderer, Tread, View, gpu_types::FrameGpu};
 use bytemuck::Zeroable;
 use glam::Vec3;
@@ -17,7 +17,8 @@ impl Renderer {
         self.scene(&mut d, cmd, v);
         sky(&mut d, &v.env, self.skies.get(&v.env.sky_image).copied());
         look(&mut d, v);
-        let air = self.passes.weather.data(&v.air, (self.n & 1) as usize, eye.pos, d.sun_dir.into());
+        let at = [eye.pos, d.sun_dir.into(), self.origin];
+        let air = self.passes.weather.data(&v.air, (self.n & 1) as usize, at);
         d.air = cmd.data(&[air]);
         d.indirect = self.passes.indirect.data(cmd, v, eye.pos, self.n);
         d.contact = self.passes.contact.data(&v.env).map_or(0, |c| cmd.data(&[c]));
@@ -28,6 +29,10 @@ impl Renderer {
         d.reset = reset;
         d.origin = self.origin.into();
         d.reference = self.reference;
+        d.tests = self.tests;
+        if self.tests & T_WIND != 0 {
+            d.wind = 0.0;
+        }
         quality(&mut d, &self.quality);
         d
     }

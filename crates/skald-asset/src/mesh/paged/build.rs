@@ -35,7 +35,7 @@ pub fn whole(m: &Mesh) -> (Vec<Node>, u32, Vec<PageCluster>) {
         place.push((out.len() as u32, HERE));
         let one = |c: &u32| {
             let old = &m.clusters[*c as usize];
-            PageCluster { vert_off: old.vert_off, tri_off: old.tri_off, ..record(old, FINEST, [0.0; 4]) }
+            PageCluster { vert_off: old.vert_off, tri_off: old.tri_off, grow: 0, ..record(old, FINEST, [0.0; 4]) }
         };
         out.extend(x.members.iter().map(one));
     }
@@ -108,6 +108,7 @@ fn record(c: &Cluster, child: u32, uv: [f32; 4]) -> PageCluster {
         lod_error: c.lod_error,
         parent_error: c.parent_error,
         child,
+        grow: c.grow,
         ..Default::default()
     }
 }
@@ -121,7 +122,10 @@ fn blob(m: &Mesh, g: &Groups, some: &[Group], grid: &Grid, place: &[(u32, u32)],
             .iter()
             .flat_map(|t| [*t as u8, (t >> 8) as u8, (t >> 16) as u8])
             .collect();
-        meshopt::optimize_meshlet_level(&mut v, &mut t, 3);
+        // Was wächst, findet die Ecken seines Nachbarn an ihrer Nummer
+        if c.grow == 0 {
+            meshopt::optimize_meshlet_level(&mut v, &mut t, 3);
+        }
         let ids = v;
         let v: Vec<_> = ids.iter().map(|k| m.vertices[*k as usize]).collect();
         let uv = uv_range(v.iter().map(|v| v.uv));

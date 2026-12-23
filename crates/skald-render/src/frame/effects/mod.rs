@@ -221,9 +221,9 @@ impl Effects {
         cmd.barrier();
     }
     /// Läuft mitten im Zeichnen der übrigen Partikel
-    pub fn draw(&self, c: &Cmd, x: &Ctx, [near, side]: [u32; 2]) {
+    pub fn draw(&self, c: &Cmd, x: &Ctx, pane: u32) {
         if let Some(push) = self.look(c, x) {
-            let (push, args) = (Push { pane: near << 2 | side, ..push }, &self.pool().count);
+            let (push, args) = (Push { pane, ..push }, &self.pool().count);
             if x.v.effects.kinds.iter().any(|k| k.trail > 0.0) {
                 c.bind(x.pl.get(self.pipes.bands), &push);
                 c.draw_indirect(args, BANDS);

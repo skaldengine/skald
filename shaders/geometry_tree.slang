@@ -34,9 +34,9 @@ uint page_slot(Mesh* m, uint page, float need) {
 }
 
 /// `known`: Der Knoten war schon an der Reihe, nur die Verdeckung ist noch offen
-uint judge(Instance* i, Mesh* m, Node* n, bool known, out uint slot) {
+uint judge(Instance* i, Mesh* m, Node* n, bool known, out uint slot, out float need) {
     slot = HERE;
-    float need = 1e6;
+    need = 1e6;
     if (i->skinned != nullptr) {
         if (n->error <= i->lod_error) return GONE;
     } else if (n->error < 1e29) {
@@ -57,7 +57,8 @@ uint judge(Instance* i, Mesh* m, Node* n, bool known, out uint slot) {
 }
 
 /// Urteil ausführen. `level`: Schlange für Knoten, die weiter hinab führen
-void follow(uint what, uint thing, uint node, Node* n, uint slot, uint level) {
+/// `need`: Fehler der gröberen Stufe in Bildpunkten. Ihr Kehrwert fährt über dem Ding mit
+void follow(uint what, uint thing, uint node, Node* n, uint slot, float need, uint level) {
     if (what == DOWN) {
         uint at = append(Q_NODES + level, 1, 1);
         if (at < pc.w->max_nodes) pc.w->nodes[level & 1][at] = uint2(thing, node);
@@ -70,7 +71,7 @@ void follow(uint what, uint thing, uint node, Node* n, uint slot, uint level) {
         uint count = n->count & ~GROUP, at = append(Q_CLUSTERS + (second() ? 1 : 0), count, 64);
         uint first = (slot == HERE ? ROOT : slot << 8) + n->first;
         for (uint k = 0; k < count && at + k < pc.w->max_clusters; k++)
-            pc.w->clusters[at + k] = uint2(thing, first + k);
+            pc.w->clusters[at + k] = uint2(thing | uint(511 / max(need, 1)) << 23, first + k);
     }
 }
 
@@ -111,8 +112,9 @@ void cull_nodes(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     if (t >= n->count) return;
     uint kid = n->first + t, slot;
     Node* c = m->nodes + kid;
-    uint what = judge(i, m, c, false, slot);
-    follow(what, w.x, kid, c, slot, pc.level + 1);
+    float need;
+    uint what = judge(i, m, c, false, slot, need);
+    follow(what, w.x, kid, c, slot, need, pc.level + 1);
 }
 
 /// Im ersten Durchgang Verdecktes: gegen die neue Tiefe
@@ -124,8 +126,10 @@ void cull_late(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     Instance* i = pc.f->instances + w.x;
     Mesh* m = pc.f->meshes + i->mesh;
     Node* n = m->nodes + w.y;
-    uint slot, what = judge(i, m, n, true, slot);
-    follow(what, w.x, w.y, n, slot, 8);
+    uint slot;
+    float need;
+    uint what = judge(i, m, n, true, slot, need);
+    follow(what, w.x, w.y, n, slot, need, 8);
 }
 
 /// Benötigte Seiten für die CPU zusammentragen und den Merkzettel leeren

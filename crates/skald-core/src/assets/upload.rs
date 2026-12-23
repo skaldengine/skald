@@ -1,25 +1,13 @@
 //! Auf die Grafikkarte laden, was gebraucht wird, und wieder herunternehmen, was nicht.
 use super::{Assets, Load, Needs};
-use crate::effects::EffectDesc;
-use crate::{files, scene::SceneDesc};
-use anyhow::{Context, Result, ensure};
-use serde::Deserialize;
-use skald_asset::{Format, Texture, apart, volume};
-use skald_render::{LOAD, Renderer, VolumeTex};
+use crate::scene::SceneDesc;
+use anyhow::{Context, Result};
+use skald_asset::{Format, Texture, apart};
+use skald_render::{LOAD, Renderer};
 use std::{collections::BTreeSet, sync::Arc};
 
 /// Ausgepackte Himmel mit ihren Namen
 pub type Skies = Vec<(String, Texture)>;
-
-/// Kopf von `fire.vol` und `volumes/*.vol`
-#[derive(Deserialize)]
-struct VolHead {
-    size: [u32; 3],
-    frames: u32,
-    /// Kasten in Metern
-    min: [f32; 3],
-    max: [f32; 3],
-}
 
 impl Assets {
     /// Von der Grafikkarte nehmen, was nicht mehr gebraucht wird.
@@ -141,7 +129,7 @@ impl Assets {
         Ok(())
     }
 
-    /// Was jedes Spiel braucht: blaues Rauschen, Schrift und Feuer
+    /// Was jedes Spiel braucht: blaues Rauschen und Schrift, in 3D auch das Feuer
     pub fn upload_tables(&self, r: &mut Renderer) -> Result<()> {
         if r.blue_noise != 0 {
             return Ok(());
@@ -153,51 +141,4 @@ impl Assets {
     fn upload_table(&self, r: &mut Renderer, n: &str, f: Format) -> Result<u32> {
         r.res.texture(n, &self.cook.table(n, f)?)
     }
-    fn upload_fire(&self, r: &mut Renderer) -> Result<()> {
-        let p = [self.cook.source("fire.vol"), self.cook.cooked.join("fire.vol")];
-        let Some(b) = p.iter().find_map(|p| files::read(p).ok()) else { return Ok(()) };
-        r.fire_tex = frames(r, "fire", &b).map(|v| (v.first, v.frames))?;
-        Ok(())
-    }
-    /// Volumen, die ein Effekt des Spiels nennt. Einmal geladen bleiben sie
-    fn upload_volumes(&self, r: &mut Renderer) -> Result<()> {
-        for n in self.volumes()? {
-            if r.res.volumes.contains_key(&n) {
-                continue;
-            }
-            let file = format!("volumes/{n}.vol");
-            match files::read(&self.cook.source(&file)) {
-                Ok(b) => {
-                    let v = frames(r, &n, &b).with_context(|| file)?;
-                    r.res.volumes.insert(n, v);
-                }
-                Err(_) => log::warn!("{file} is missing, the effect that names it stays without its smoke"),
-            }
-        }
-        Ok(())
-    }
-    /// Namen aller Volumen aus `effects/`
-    pub fn volumes(&self) -> Result<BTreeSet<String>> {
-        Ok(self.effects()?.into_iter().flat_map(|d| d.volume).map(|v| v.file).collect())
-    }
-    /// Modelle, die Effekte des Spiels werfen
-    pub(super) fn thrown_models(&self) -> Result<BTreeSet<String>> {
-        let all = self.effects()?.into_iter().flat_map(|d| d.emitter).map(|e| e.model);
-        Ok(all.filter(|m| !m.is_empty()).collect())
-    }
-    fn effects(&self) -> Result<Vec<EffectDesc>> {
-        self.list("effects", "toml").iter().map(|n| self.toml(&format!("effects/{n}.toml"))).collect()
-    }
-}
-/// Eine Bilderfolge von Volumen auf die Karte: Kopf als JSON, dann je Punkt Hitze und Ruß
-fn frames(r: &mut Renderer, name: &str, b: &[u8]) -> Result<VolumeTex> {
-    let n = u32::from_le_bytes(b.get(4..8).context("the file is empty")?.try_into()?) as usize;
-    let h: VolHead = serde_json::from_slice(b.get(8..8 + n).context("the file is cut off")?)?;
-    let len = (h.size[0] * h.size[1] * h.size[2] * 2) as usize;
-    ensure!(b.len() >= 8 + n + len * h.frames as usize && h.frames > 0, "the file is cut off");
-    let all =
-        (0..h.frames as usize).map(|i| volume(h.size, Format::Rg8, b[8 + n + i * len..8 + n + (i + 1) * len].to_vec()));
-    let first = r.res.sequence(name, all)?;
-    let wide = (h.max[0] - h.min[0]) / (h.max[1] - h.min[1]);
-    Ok(VolumeTex { first, frames: h.frames, wide })
 }

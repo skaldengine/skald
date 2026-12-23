@@ -1,6 +1,6 @@
 # Sources of the recorded motion
 
-Everything here may be used and passed on in a free or commercial game. The packed libraries `held.skmo`, `gang.skmo` and `lauf.skmo` in `cache/art/motions` carry the origin of every single motion (`skald motions held/*` prints it). None of the original files are in the repository or in a finished game.
+Everything here may be used and passed on in a free or commercial game. The packed libraries `held.skmo`, `gang.skmo` and `lauf.skmo` in `games/labor/motions` carry the origin of every single motion (`skald motions held/*` prints it). None of the original files are in the repository or in a finished game.
 
 | Source | Used for | Licence | Where |
 |---|---|---|---|
