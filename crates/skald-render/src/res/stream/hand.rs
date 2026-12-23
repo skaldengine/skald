@@ -44,6 +44,8 @@ pub enum Done {
         mesh: u32,
         key: u64,
         part: u32,
+        /// Wie es bestellt war
+        once: bool,
         ray: Result<RayGpu>,
     },
     Chunk(Result<Buffer>),
@@ -212,7 +214,7 @@ fn parts(desk: Shared, tx: Sender<Done>, mut l: Loader) {
             Err(e) => jobs.iter().map(|_| Err(anyhow::anyhow!("{e:#}"))).collect(),
         };
         for (j, ray) in jobs.into_iter().zip(all) {
-            if tx.send(Done::Part { mesh: j.mesh, key: j.key, part: j.part, ray }).is_err() {
+            if tx.send(Done::Part { mesh: j.mesh, key: j.key, part: j.part, once: j.once, ray }).is_err() {
                 return;
             }
         }

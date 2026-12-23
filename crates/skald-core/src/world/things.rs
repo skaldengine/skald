@@ -31,6 +31,8 @@ pub const BOAT: What = 256;
 pub const PLANE: What = 512;
 /// Steht fest und fällt, sobald es nichts mehr trägt, siehe `stand.rs`
 pub const FALLS: What = 1024;
+/// Hat ein Bild aus `sprites/`
+pub const DRAWN: What = 2048;
 /// Angefasst seit Beginn dieses Bildes
 const NOW: What = 1 << 13;
 /// Angefasst im Bild davor
@@ -57,6 +59,7 @@ fn what(e: &Entity) -> What {
         | bit(e.boat.is_some(), BOAT)
         | bit(e.plane.is_some(), PLANE)
         | bit(e.falls > 0.0 && e.body.as_ref().is_some_and(|b| b.mass <= 0.0), FALLS)
+        | bit(e.sprite.is_some(), DRAWN)
 }
 
 /// Lesen geht wie bei einer Liste. Wer eines ändern will, nimmt `things[i]` oder `iter_mut`: Beides setzt die Marke.

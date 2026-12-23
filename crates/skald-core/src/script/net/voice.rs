@@ -18,6 +18,7 @@ pub(super) fn fields<F: UserDataFields<NetU>>(f: &mut F) {
         let some = net(lua, |n| Ok(n.rules.desc.voice.is_some()))?;
         with(lua, |w| some && w.others.calls.able)
     });
+    f.add_field_method_get("recording", |lua, _| with(lua, |w| w.others.calls.records));
 }
 pub(super) fn methods<M: UserDataMethods<NetU>>(m: &mut M) {
     m.add_method("talk", |lua, _, on: bool| {

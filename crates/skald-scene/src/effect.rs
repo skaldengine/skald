@@ -23,6 +23,8 @@ pub struct EffectAt {
     pub color: [f32; 4],
     /// Werte für die Shader des Spiels an seinen Teilchen
     pub values: skald_render::Shade,
+    /// Faktor für sein Licht
+    pub light: f32,
 }
 impl Default for EffectAt {
     fn default() -> Self {
@@ -34,6 +36,7 @@ impl Default for EffectAt {
             rate: 1.0,
             color: [1.0; 4],
             values: Default::default(),
+            light: 1.0,
         }
     }
 }

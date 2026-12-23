@@ -4,6 +4,7 @@
 -- with keys and mouse like a person. Fails if the car or the places do not do what they should, or if somebody falls
 -- through the ground or leaves the map. The bots have to use a car too: one drives at least 40 m, another rides along.
 local match = require("skald/match")
+local shooter = require("skald/shooter")
 local ride = require("skald/shooter/ride")
 local play = require("skald/shooter/play")
 local hands = require("pvp/hands")
@@ -82,6 +83,25 @@ local function out(s)
     return {}
 end
 
+-- What the bots at the wheel do: turning the car is counted, standing somewhere with the engine on for long is not
+-- allowed, because whoever is stuck has to get out
+local stands = {}
+local function wheels()
+    for _, s in shooter.list do
+        local c = s.course
+        if not c or not s.ride then
+            stands[s] = nil
+            continue
+        end
+        if c.turning then count("beats of turning") end
+        local slow = math.abs(s.ride.car.speed) < 0.3
+        stands[s] = if slow then (stands[s] or time.now) else nil
+        if slow and time.now - stands[s] > 25 then
+            fail(`{s.name} has been standing at the wheel for 25 s at {s.e.pos}: {s.bot and s.bot.why}`)
+        end
+    end
+end
+
 -- Nobody falls through the landscape, and bots stay on their map
 local function everybody(g)
     for _, p in g.players do
@@ -104,14 +124,18 @@ local function check(g)
     end
     if n < 3 then fail(`only {n} of 3 places were taken`) end
     pass(`{g.score.amber}:{g.score.teal}, places taken {all} times, {seen.kills} kills, {seen.wrecks or 0} wrecks, `
-        .. `bots drove {seen["bot drove"]} times, {seen["kills from a car"] or 0} kills from a car`)
+        .. `bots drove {seen["bot drove"]} times, {seen["kills from a car"] or 0} kills from a car, `
+        .. `{seen["beats of turning"] or 0} times seen turning`)
 end
 
 return function(dt)
     local g = match.now
     if not g or not g.me then return {} end
     beat += 1
-    if beat % 30 == 1 then everybody(g) end
+    if beat % 30 == 1 then
+        everybody(g)
+        wheels()
+    end
     if g.phase == "over" then
         check(g)
         return {}

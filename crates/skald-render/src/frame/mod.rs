@@ -1,5 +1,6 @@
 //! Ein Bild von Anfang bis Ende: welche Schritte in welcher Reihenfolge laufen. Jeder Schritt hat seine eigene Datei.
 mod bend;
+mod cards;
 mod composite;
 mod compute;
 mod contact;
@@ -20,6 +21,7 @@ mod geometry;
 mod glass;
 mod indirect;
 mod instances;
+mod kept;
 mod later;
 mod levels;
 mod lighting;
@@ -159,7 +161,7 @@ impl Renderer {
                 (fields, cmd.data(&inst), [inst.len() as u32, 0])
             } else {
                 self.passes.geometry.sieve.allow_fields(&self.gpu)?;
-                let (table, rows) = self.fields.lay(&self.gpu, cmd, &inst, &mut rays, self.stats.copies)?;
+                let (table, rows) = self.fields.lay(&self.gpu, cmd, &inst, &mut rays, self.stats.copies, now)?;
                 (fields, table, rows)
             }
         };
@@ -167,7 +169,7 @@ impl Renderer {
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
         let cached = self.quality.gi && self.quality.cache;
         self.passes.indirect.prepare(&self.gpu, cached, (v, eye.pos - self.origin), self.n)?;
-        self.passes.water.follow(cmd, v, cur);
+        self.passes.water.follow(cmd, v, cur)?;
         self.passes.plan.follow(&self.gpu, cmd, &self.res, v.plan.as_ref())?;
         let still = reset == 0 && eye.vp_clean == self.last.vp;
         self.passes.reference.prepare(&self.gpu, t.res, self.quality.reference, still)?;
@@ -246,6 +248,8 @@ impl Renderer {
         p.fog.record(cmd, &x, &p.sky);
         p.weather.view(cmd, &x);
         p.composite.record(cmd, &x, &p.fog, &p.sky);
+        // Vor Glas, Wasser und Teilchen: Sie alle fragen die Tiefe, was vor ihnen steht
+        p.cards.record(cmd, &x, &p.fog, now)?;
         p.glass.prepare(cmd, &x, &p.fog);
         fx.record(cmd, &x, &p.water, &self.res.meshes)?;
         p.volumes.record(cmd, &x, &self.res.volumes)?;

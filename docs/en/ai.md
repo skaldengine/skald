@@ -6,7 +6,7 @@ Characters find their way, notice things, and decide what to do. Three layers, e
 |---|---|---|
 | Ways | A navigation mesh from terrain and colliders, `e:go_to(goal)` | [`[nav]`](#nav-in-the-scene-file), [`nav`](#nav-in-scripts) |
 | Senses | Sight, hearing, memory: who knows what about whom | [`e:senses`](#senses) |
-| Behaviour | Guard, fighter, archer, beast, pack, [boss](bosses.md), civilian, trader, or your own, from a [text file](#behaviour-as-a-text-file) or a script | [`skald/ai`](#behaviour-skaldai) |
+| Behaviour | Guard, fighter, archer, beast, pack, [boss](bosses.md), [companion](companions.md), civilian, trader, or your own, from a [text file](#behaviour-as-a-text-file) or a script | [`skald/ai`](#behaviour-skaldai) |
 
 A scene without a `[nav]` table has none of this and pays nothing.
 
@@ -43,7 +43,7 @@ The guard walks the round, looks around, hears the hero, goes and looks, calls t
 ```sh
 skald ai                      # everybody: level, what they do, why
 skald ai who guard            # all options with score and reason, and the last decisions
-skald ai show paths,senses    # draw it into the picture. Also: mesh, places, all, off
+skald ai show paths,senses    # draw it into the picture. Also: mesh, places, cover, all, off
 skald ai mesh                 # size of the mesh, build time, tiles from the cache
 ```
 
@@ -59,6 +59,7 @@ skald ai mesh                 # size of the mesh, build time, tiles from the cac
 | lines to a person | What they know about it: red while they see it, orange afterwards |
 | purple posts | Noises |
 | posts from green to red | The last `nav:seek`, good to bad |
+| short posts and hooks towards a wall | [Cover](#cover): green to look over, yellow to look past, blue neither |
 
 ## `[nav]` in the scene file
 
@@ -187,8 +188,10 @@ Play the animation for jumps and ladders in `on("hop", …)`: `ev.name` is `"jum
 | `nav:clear(a, b)` | Can something fly straight from a to b? |
 | `nav:noise(p, radius, who, { kind })` | Make a noise that can be heard this far in the open |
 | `nav:light(p)` | How bright is it there? 0 to 1 |
+| `nav:cover({ … })` | Places behind something, see [Cover](#cover) |
 | `nav:sees(a, b)` | Nothing solid between two points. [Clear glass](#senses) does not count |
-| `nav:friends(a, b)` | These two teams do not mind each other |
+| `nav:friends(a, b)` | From now on these two teams do not mind each other |
+| `nav:foes(a, b)` | Do these two teams fight each other? |
 | `nav:show(what)` | As `skald ai show` |
 
 ### Finding a good place: `nav:seek`
@@ -218,6 +221,28 @@ Every test gives 0 to 1, times its weight. The answer is a list of `{ pos, score
 | `above = { goal, weight }`, `away = { goal, weight }` | higher, or further away, than here |
 
 Tests that need rays run last and only for candidates that can still win. `points = { … }` rates your own places instead.
+
+### Cover
+
+```lua
+nav:cover()                                -- once at the start, so that nobody waits for it later
+local c = nav:cover({ from = e.pos, against = foe, radius = 12, shoot = true })[1]
+if c then e:go_to(c.pos) end
+```
+
+Walls, crates, barrels, corners and door frames are found by themselves, no `[[nav.spot]]` is needed: along every edge of the mesh something solid has to stand at the height of the shoulders of somebody who crouches. That is measured once for the whole scene, and after that only for tiles that are built anew, one per frame, for example where a wall broke. A scene in which nobody asks measures nothing. Cars that stand still are looked at when somebody asks. Loose things do not count, because a kick moves them, and neither do things in `ignore`.
+
+| Option | Default | |
+|---|---|---|
+| `from` | | Who looks for it, a place |
+| `against` | | Whom it has to protect from: an entity, a place, or a list of them |
+| `radius` | 14 | m around `from`. A way of twice that length is the most |
+| `near` | 4 | Nothing closer to an enemy than this, m |
+| `shoot` | false | Only places from where one can look out: over it or past it |
+| `apart` | | A list of places that are taken |
+| `count` | 1 | How many answers at most |
+
+The answer is a list, best first: `{ pos, dir, low, left, right, score }`. `dir` points at the thing that protects. `low`: one can shoot over it standing and has to crouch behind it. `left`, `right`: one step to this side, facing the thing, and the view past it is free.
 
 ## Senses
 
@@ -307,8 +332,9 @@ These keys go with every archetype. Those of the [archetype](#archetypes) itself
 
 | Key | Default | Meaning |
 |---|---|---|
-| `like` | nothing but the blocks | An archetype or another file: `"guard"`, `"melee"`, `"archer"`, `"beast"`, `"pack"`, `"civilian"`, `"trader"`, `"boss"` |
+| `like` | nothing but the blocks | An archetype or another file: `"guard"`, `"melee"`, `"archer"`, `"beast"`, `"pack"`, `"civilian"`, `"trader"`, `"boss"`, `"companion"` |
 | `team` | nobody minds it | Everybody of another team is an enemy |
+| `friends` | none | Teams that it leaves alone, and they it (texts) |
 | `squad` | none | Those with the same word call and help each other |
 | `hp` | 60 | Health of whoever fights |
 | `poise`, `poise_regen` | 20, 8 | How much it takes before it stumbles, and how fast that comes back |
@@ -382,10 +408,11 @@ Every block also takes:
 | `ai.beast(e, o)` | `attacks`, `home`, `roam`, `brave` (share of health at which it runs) |
 | `ai.pack(e, o)` | As a beast, with a `squad` of its own. The first one leads, the others follow. They close a ring around the prey, and who stands behind it snaps first. The more are near, the braver each one is; when four of ten are left, they leave |
 | `ai.boss(e, o)` | Patterns of blows, phases, answers, see [Boss fights](bosses.md) |
+| `ai.companion(e, o)` | Follows a player, fights beside it, takes orders, see [Companions](companions.md) |
 | `ai.civilian(e, o)` | `plan = { { 6, "work" }, { 12, "talk" }, { 21, "sit" } }`, `safe` (kind of spot to hide at), `shy`, `call` (metres in which its own people hear it and come) |
 | `ai.trader(e, o)` | `stall` (kind or name of a spot, `"trade"`), `open = { 8, 19 }`, `greet` (metres), `lines = { greet = { … }, bye = { … } }`, after closing time `plan`; `safe`, `call` |
 
-All of them: `team`, `hp`, `poise`, `squad`, `tactics`, `senses`, `search` (seconds), `lose` (seconds until it searches for somebody out of sight, 3.5), `data`, `help = "alarm"` (alone it first runs to a spot of this kind and calls everybody within 70 m), `options`, a list of further options of your own, `fight`, the same inside the fight, and `drop`, names of options it does without.
+All of them: `team`, `friends`, `hp`, `poise`, `squad`, `tactics`, `senses`, `search` (seconds), `lose` (seconds until it searches for somebody out of sight, 3.5), `data`, `help = "alarm"` (alone it first runs to a spot of this kind and calls everybody within 70 m), `options`, a list of further options of your own, `fight`, the same inside the fight, and `drop`, names of options it does without.
 
 A trader does not open a shop by itself. While somebody stands in front of the stall, `me.guest` is that person, and `me.open` says whether it is open at all:
 
@@ -470,11 +497,13 @@ Your own options ask with `ai.ask(me, foe, "melee", priority)`, which is true wh
 
 ### Events
 
-`emit` from the module, received with `on`: `ai:level` (`me`, `level`, `was`, `foe`), `ai:hm` (noticed something), `ai:call` (calls the squad), `ai:fight`, `ai:loose` (arrow leaves the bow), `ai:shot` (arrow hits something fixed), `ai:scream`, `ai:say` (`what`: `"flank left"`, `"flank right"`, `"cover"`, `"spread out"`, `"fall back"`, `"alarm"`), `ai:alarm` (reached the bell, `heard`: how many know now), `ai:broken` (the squad falls back), `ai:greet` and `ai:bye` (a trader, `by`, `line`), `ai:fallen` (was dead in the save that is being loaded), and those of a [boss](bosses.md#events). All with `me` and `who`. Play voices and sounds there.
+`emit` from the module, received with `on`: `ai:level` (`me`, `level`, `was`, `foe`), `ai:hm` (noticed something), `ai:call` (calls the squad), `ai:fight`, `ai:loose` (arrow leaves the bow), `ai:shot` (arrow hits something fixed), `ai:scream`, `ai:say` (`what`: `"flank left"`, `"flank right"`, `"cover"`, `"spread out"`, `"fall back"`, `"alarm"`), `ai:alarm` (reached the bell, `heard`: how many know now), `ai:broken` (the squad falls back), `ai:greet` and `ai:bye` (a trader, `by`, `line`), `ai:fallen` (was dead in the save that is being loaded), and those of a [boss](bosses.md#events) and a [companion](companions.md#events). All with `me` and `who`. Play voices and sounds there.
 
 ### Saves
 
 Minds are part of a [save](saving.md): mood, what they know about whom and where, health, and the numbers, texts and booleans in `me.data`. The script or the scene makes them again as always, and each one goes on where it was. Whoever was dead gets `ai:fallen` instead of `death`, so that nothing is counted twice; with `clips.death` it lies down by itself. That holds for characters with a key, `e.key`.
+
+The same goes for a [zone](scene-format.md#zone-parts-of-a-large-world) that the camera leaves and comes back to: the dead stay dead and the hurt stay hurt, only the search for somebody is over. An enemy that a script removes in the middle of a fight, or that goes with its zone, is forgotten, and whatever was being done about it ends.
 
 ## Cost
 

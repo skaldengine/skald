@@ -4,8 +4,8 @@ local D = {}
 
 local HEAD = {
     title = "", mode = "deathmatch", size = 4, score = -1, time = 300, rounds = 1, swap = 0, warmup = 10, freeze = 3,
-    pause = 6, respawn = 4, shield = 2, overtime = true, attack = "", zone_mode = "all", turn = 60, take = 2.5,
-    recall = 18, ground = false, loadouts = {}, teams = {}, spawn = {}, zone = {}, flag = {}, site = {},
+    pause = 6, respawn = 4, shield = 2, overtime = true, death_cam = true, attack = "", zone_mode = "all", turn = 60,
+    take = 2.5, recall = 18, ground = false, loadouts = {}, teams = {}, spawn = {}, zone = {}, flag = {}, site = {},
 }
 local PARTS = {
     player = { character = "", stats = {} },

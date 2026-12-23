@@ -53,7 +53,9 @@ uint judge(Instance* i, Mesh* m, Node* n, bool known, out Found x) {
     }
     float3 c = obj_center(i, n->sphere);
     float r = n->sphere.w * i->scale + slack(i, m);
-    if (!known && !in_frustum(c, r)) return GONE;
+    // Eine Figur dreht und biegt sich, ihre Knoten liegen nicht dort, wo sie im Netz stehen: Der Kopf eines Wolfs, der
+    // aus dem Bild ins Bild läuft, fehlte sonst. Für sie gilt nur die Hülle des Ganzen, siehe cull_things
+    if (!known && i->skinned == nullptr && !in_frustum(c, r)) return GONE;
     if (!second()) {
         if (was_hidden(i, n->sphere, r)) return LATER;
     } else if (i->skinned == nullptr && occluded(c, r, false))

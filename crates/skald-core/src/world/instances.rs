@@ -115,7 +115,7 @@ impl World {
         let limit = *d.select_nth_unstable_by(most, f32::total_cmp).1;
         all.retain(|i| far(i) < limit);
     }
-    fn hidden(&self, e: &Entity) -> bool {
+    pub(crate) fn hidden(&self, e: &Entity) -> bool {
         !e.visible
             || e.dissolve >= 1.0
             // Was vor einem Auge ist, sieht nur dieses
@@ -128,7 +128,7 @@ impl World {
         i.snow = if e.snow < 0.0 { self.scene.env.snow_cover } else { e.snow };
         if self.scene.weather.is_some() {
             // Dann schneit es wirklich, statt nach [env] zu liegen
-            i.snow = e.snow.max(self.weather.cover());
+            i.snow = e.snow.max(self.weather_here().cover());
         }
         (i.glow, i.tint, i.variation, i.dissolve, i.rt) = (e.glow, e.tint, e.variation, e.dissolve, e.rt);
         i.id = e.id;

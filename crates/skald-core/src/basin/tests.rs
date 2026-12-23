@@ -206,3 +206,23 @@ fn swell_is_everywhere_from_the_first_moment() {
     let (low, high) = (-25..25).map(y).fold((9.0f32, 0.0f32), |a, y| (a.0.min(y), a.1.max(y)));
     assert!(high - low > 0.3 && high - low < 2.5, "{low} {high}");
 }
+#[test]
+fn calm_water_shows_the_same_cells_again() {
+    let mut phys = Phys::default();
+    let mut d = desc([10.0, 10.0], 0.25);
+    d.pos.y = 1.0;
+    let (mut p, set) = pools(d, &mut phys);
+    let mut step = |p: &mut Pools| p.step(&set, &mut phys, None, DT, 0.0, Vec3::ZERO);
+    let cells = |p: &Pools| p.tide(Vec2::ZERO).unwrap().list[0].cells.clone().unwrap().list;
+    let a = cells(&p);
+    assert!(Arc::ptr_eq(&a, &cells(&p)), "two cameras of one picture share them");
+    step(&mut p);
+    assert!(!Arc::ptr_eq(&a, &cells(&p)), "it was still awake");
+    (0..100).for_each(|_| step(&mut p));
+    let a = cells(&p);
+    step(&mut p);
+    assert!(Arc::ptr_eq(&a, &cells(&p)));
+    p.pushes.push(Push { pos: Vec3::Y, radius: 1.0, kick: Vec2::X * 500.0, volume: 0.0 });
+    step(&mut p);
+    assert!(!Arc::ptr_eq(&a, &cells(&p)));
+}

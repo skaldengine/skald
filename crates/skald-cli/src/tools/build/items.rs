@@ -25,10 +25,6 @@ impl Items {
         let need = a.needs(None)?;
         cook(a, &need)?;
         a.upload_tables(r)?;
-        // Der Boden einer Landschaft bekommt seine Shader sonst erst mit dem ersten Bild, und das zeichnet hier niemand
-        if a.list("scenes", "toml").iter().any(|s| SceneDesc::head(a, s).is_ok_and(|h| h.land.is_some())) {
-            r.ready_land(&a.materials()?)?;
-        }
         let mut i = Self::default();
         i.texts(game, a)?;
         i.shaders(root, r)?;

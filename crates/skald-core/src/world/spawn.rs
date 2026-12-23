@@ -234,6 +234,7 @@ impl Char {
         anim.dress(&desc.cloth);
         anim.hang(&desc.spring);
         anim.breath.deep = desc.breath;
+        anim.life.desc = desc.life;
         if let Some(m) = &moves {
             anim.set_source(Some(m.start()), 0.0);
             anim.motion().shape(m.body);

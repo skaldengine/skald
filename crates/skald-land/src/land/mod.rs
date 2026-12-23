@@ -9,6 +9,7 @@ mod height;
 mod make;
 mod maps;
 mod paint;
+mod scout;
 #[cfg(test)]
 pub(crate) mod tests;
 mod trail;
@@ -29,6 +30,7 @@ use crate::{
 };
 use anyhow::Result;
 use glam::Vec2;
+use std::collections::BTreeMap;
 
 /// Woher ein Land seine Dateien bekommt und wo es Zwischenstände ablegt
 pub struct Sources<'a> {
@@ -70,6 +72,9 @@ pub struct Land {
     pub volumes: Vec<Volume>,
     /// Dateien der Straßen, die sich ihren Weg gesucht haben
     kept: Vec<String>,
+    /// Was sie fanden, und die Datei mit denen, die vor dem Boden feststanden, siehe `scout.rs`
+    runs: BTreeMap<String, trail::Runs>,
+    ahead: String,
     /// Was beim Rechnen auffiel, für `skald land describe` und `skald inspect`
     pub notes: Vec<String>,
     /// Sekunden je Schicht, als es zuletzt ausgerechnet wurde

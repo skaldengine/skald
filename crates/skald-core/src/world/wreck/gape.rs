@@ -103,7 +103,8 @@ mod tests {
     #[test]
     fn a_damaged_bond_gapes_and_a_scratch_does_not() {
         let piece = |x: f32| Shard { mid: Vec3::X * x, radius: 0.3, ..Default::default() };
-        let bond = |a: u32| Bond { a, b: a + 1, area: 0.1, at: Vec3::X * (a as f32 + 0.5), dir: Vec3::X };
+        let bond =
+            |a: u32| Bond { a, b: a + 1, area: 0.1, at: Vec3::X * (a as f32 + 0.5), dir: Vec3::X, grain: Vec3::ZERO };
         let s = Shards {
             pieces: vec![piece(0.0), piece(1.0), piece(2.0)],
             bonds: vec![bond(0), bond(1)],

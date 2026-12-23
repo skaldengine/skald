@@ -34,6 +34,8 @@ pub struct Sort<'a> {
     /// Welche davon hier stehen
     kinds: &'a [u16],
     limit: f32,
+    /// Dieselbe Grenze für das, was die Kamera zeichnet: Danach richtet sich, wie breit etwas ist
+    seen: f32,
     /// Weiter weg steht nichts davon, 0 = überall. `all`: Kugel um das Ganze
     pub far: f32,
     pub all: Option<[f32; 4]>,
@@ -58,6 +60,7 @@ impl<'a> Sort<'a> {
             sorts: &[],
             kinds: &[],
             limit: 1.0,
+            seen: 1.0,
             far: field.looks.far,
             all: None,
             meshes,
@@ -85,6 +88,7 @@ impl<'a> Sort<'a> {
             sorts: &g.sorts,
             kinds: &b.kinds,
             limit,
+            seen: g.limit[1].max(1e-3),
             far: here.filter(|s| s.rt).map(|s| s.far * limit).fold(1e-3, f32::max),
             all: Some(b.mid.extend(b.radius).into()),
             meshes,
@@ -104,10 +108,11 @@ impl<'a> Sort<'a> {
     }
     fn style(&self, kind: u16) -> Style {
         match self.field {
-            Some(Field { looks: l, .. }) => Style { far: l.far, uneven: 0.6, wind: l.wind, rt: l.rt },
+            Some(Field { looks: l, .. }) => Style { far: l.far, uneven: 0.6, sight: 0.0, wind: l.wind, rt: l.rt },
             None => {
                 let s = &self.sorts[kind as usize];
-                Style { far: s.far * self.limit, uneven: meadow::uneven(s.far), wind: s.wind, rt: s.rt }
+                let sight = if s.grass { 0.0 } else { s.far };
+                Style { far: s.far * self.limit, uneven: meadow::uneven(s.far), sight, wind: s.wind, rt: s.rt }
             }
         }
     }
@@ -118,6 +123,8 @@ struct Style {
     far: f32,
     /// Um diesen Anteil früher verschwinden manche
     uneven: f32,
+    /// Sichtweite der Art. Gras und Felder: 0, sie werden in der Ferne nicht breiter
+    sight: f32,
     wind: bool,
     rt: bool,
 }
@@ -219,7 +226,10 @@ impl Patch {
             }
             // Pflanzen werden vor ihrer Grenze kleiner, im Bild auch: siehe `look` in shaders/fields.slang
             let grown = if s.field.is_none() { ((1.0 - d / far) * 7.0).clamp(0.02, 1.0) } else { 1.0 };
-            let (x, scale) = (c.xform() * Mat4::from_scale(Vec3::splat(grown)), c.stretch() * grown);
+            let girth = meadow::wider(style.sight, s.seen, d);
+            let x = c.xform() * Mat4::from_scale(Vec3::new(girth, 1.0, girth) * grown);
+            // Wie `stretch`: der größte Maßstab in einer Richtung
+            let (size, scale) = (size * girth, c.scale * (c.girth() * girth).max(1.0) * grown);
             if m.clear.kinds != 0 {
                 self.balls.push((x.transform_point3(Vec3::from_slice(&m.gpu.sphere[..3])), size * grown));
             }

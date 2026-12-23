@@ -21,7 +21,10 @@ struct StackLayer {
 };
 
 float term_value(uint b, float size, Work w, VOut v, float height) {
-    if (b == 4) return fbm3(v.local * size + w.i->variation * 37, 4) / .94;
+    if (b == 4) {
+        float foot = max(length(w.lx), length(w.ly)) * size;
+        return fbm_seen(v.local * size + w.i->variation * 37, 4, foot) / .94;
+    }
     float x = w.i->variation;
     if (b == 0) x = height;
     if (b == 1) x = lerp(w.n.y, w.s.n.y, .5);

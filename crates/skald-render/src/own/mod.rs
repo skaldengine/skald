@@ -26,7 +26,7 @@ pub(crate) use table::{Rows, Table, flags};
 
 use anyhow::{Context, Result, anyhow, ensure};
 use parse::{Head, read};
-use skald_gpu::{OWN, Own, ShaderPaths};
+use skald_gpu::{OWN, Own, ShaderPaths, vk};
 use std::{collections::BTreeMap, path::PathBuf};
 
 /// Eine Shader-Datei des Spiels oder eines seiner Pakete
@@ -59,6 +59,14 @@ pub struct Shelf {
 
 /// Diese Datei prüft alles, was ein Spiel mitbringt, mit einem einzigen kleinen Rechenschritt
 const CHECK: &str = "own_check.slang";
+
+/// Einstiege eines Shaders für ein Bild in 2D, sie stehen in shaders/flat_paint.slang
+pub(crate) const EFFECT: [(&str, vk::ShaderStageFlags); 2] =
+    [("vs", vk::ShaderStageFlags::VERTEX), ("fs", vk::ShaderStageFlags::FRAGMENT)];
+/// Zeichnet er ein Bild in 2D? Alle anderen Dateien werden eingebunden oder sind für 3D
+pub(crate) fn is_effect(text: &str) -> bool {
+    text.contains("void effect(")
+}
 
 impl Shelf {
     /// Dateien lesen und sortieren: Was keine der bekannten Funktionen hat, ist für 2D oder wird eingebunden
@@ -123,10 +131,17 @@ impl Shelf {
     }
     /// Alles übersetzen, ohne Grafikkarte: Fehler nennen Datei und Zeile des Spiels
     pub fn prove(&self, paths: &ShaderPaths) -> Result<()> {
-        if !self.is_solid() {
+        let flat = || self.sources.iter().filter(|(_, (text, _))| is_effect(text));
+        if !self.is_solid() && flat().next().is_none() {
             return Ok(());
         }
         let paths = ShaderPaths { own: std::sync::Arc::new(self.own()?), ..paths.clone() };
+        for (file, (_, label)) in flat() {
+            paths.prove_as(&format!("{OWN}{file}"), &EFFECT).with_context(|| label.clone())?;
+        }
+        if !self.is_solid() {
+            return Ok(());
+        }
         paths.prove(CHECK).map_err(|e| {
             let text = format!("{e:#}");
             // Gemeint ist die Datei des Spiels, nicht der Schritt, der sie prüft

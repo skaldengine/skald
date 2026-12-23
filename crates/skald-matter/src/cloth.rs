@@ -180,7 +180,7 @@ pub fn silk(l: &Look) -> Surface {
     Surface::new(l.px, 0.12, 0.0004, |p| {
         let w = weave(t, p, 160, 4, 5);
         let (sheer, thick) = (t.fbm(p, [150, 4], 4, 0.6, 1), t.fbm(p, [3, 40], 3, 0.6, 2));
-        let c = tone * (0.80 + 0.22 * w.h) * (1.0 + 0.12 * w.rnd + 0.16 * sheer + 0.10 * thick);
+        let c = tone * (0.80 + 0.22 * w.h) * (1.0 + 0.06 * w.rnd + 0.06 * sheer + 0.04 * thick);
         Texel::new(c, 0.6 * w.h + 0.3 * sheer + 0.3 * thick, 0.36 + 0.10 * l.wear + 0.06 * sheer)
     })
 }

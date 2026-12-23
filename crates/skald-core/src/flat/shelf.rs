@@ -4,7 +4,7 @@ use skald_render::Art;
 use skald_scene::flat2d::{Atlas, ENDINGS, Paper, Sheet, tiles::TileSet};
 use skald_ui::Folder;
 use std::{
-    collections::HashMap,
+    collections::{BTreeSet, HashMap},
     path::PathBuf,
     sync::{Arc, Mutex, OnceLock},
     time::SystemTime,
@@ -19,6 +19,15 @@ pub struct Drawn {
 impl Drawn {
     pub fn art(&self) -> &Arc<Art> {
         self.art.get_or_init(|| art(&self.sheet.name, &self.sheet.atlas))
+    }
+    /// Sind nur Knochen oder Bewegungen anders, bleiben die Bilder, die schon auf der Karte liegen
+    pub(super) fn keep_art(&self, old: &Self) {
+        let (a, b) = (&self.sheet.atlas, &old.sheet.atlas);
+        if let Some(art) = old.art.get()
+            && (&a.color, &a.normal, &a.glow) == (&b.color, &b.normal, &b.glow)
+        {
+            let _ = self.art.set(art.clone());
+        }
     }
 }
 /// Ein Satz Kacheln, sonst wie [`Drawn`]
@@ -97,6 +106,13 @@ impl Shelf {
     pub fn wrap(&self, set: Arc<TileSet>) -> Arc<Laid> {
         let files = self.aged(&set.files);
         Arc::new(Laid { set, art: OnceLock::new(), files })
+    }
+    /// Vergessen, was aus diesen Dateien kommt, auch wenn sich nur ihr Text im Editor geändert hat
+    pub fn forget(&self, files: &BTreeSet<String>) {
+        let other = |n: &String, d: &Arc<Drawn>| {
+            !files.contains(&format!("sprites/{n}.toml")) && !d.sheet.files.iter().any(|f| files.contains(f))
+        };
+        self.all.lock().unwrap().retain(|n, d| other(n, d));
     }
     /// Vergessen, was sich auf der Platte geändert hat. Zurück kommen die Namen
     pub fn refresh(&self) -> Vec<String> {

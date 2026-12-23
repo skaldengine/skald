@@ -92,6 +92,10 @@ impl Form {
         };
         Ok(Self { d: d.clone(), mask, seed, kind })
     }
+    /// Höhe, die sie vom Boden davor übernahm: Eine Ebene ohne eigene Höhe liegt so hoch wie das, worauf sie entstand
+    pub fn level(&self) -> f32 {
+        if let Kind::Plateau { level, .. } = &self.kind { *level } else { 0.0 }
+    }
     /// Verändert sie die Höhe? Pinsel für Boden und Pflanzen tun es nicht
     pub fn shapes(&self) -> bool {
         !matches!(&self.kind, Kind::Strokes(s) if !s.shapes())

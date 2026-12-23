@@ -17,6 +17,8 @@ pub struct Skill {
     pub down: f32,
     /// Zugkraft in N über m/s
     pub pull: Vec<[f32; 2]>,
+    /// Auf einer Spur: Wer bremst, macht das Hinterrad leicht, und das muss trotzdem seinen Teil der Kurve halten
+    pub single: bool,
 }
 impl Skill {
     pub fn of(d: &CarDesc, t: &[TyreDesc; 2], wet: f32) -> Self {
@@ -64,6 +66,7 @@ impl Skill {
             drag: 0.6 * d.aero.drag,
             down: 0.6 * (d.aero.front + d.aero.rear),
             pull,
+            single: one.is_some(),
         }
     }
     /// Querbeschleunigung in g, bis die erste Achse aufgibt: Wer außen mehr Last trägt, verliert Haftung
@@ -120,7 +123,9 @@ pub fn pace(l: &Line, c: &Skill, level: f32, grip: &dyn Fn(usize) -> f32) -> Pac
     let hold = |i: usize, v: f32, mu: f32| {
         let press = (G + v * v * (l.up[i] + c.down / c.mass)).max(0.5);
         let side = (v * v * l.k[i].abs() - G * l.bank[i] * l.k[i].signum()).max(0.0) / (c.side * part(i) * press);
-        mu * part(i) * press * (1.0 - side * side).max(0.0).sqrt()
+        let round = (1.0 - side * side).max(0.0).sqrt();
+        let left = if c.single { (round + (1.0 - side).max(0.0)) * 0.5 } else { round };
+        mu * part(i) * press * left
     };
     let turns = if l.closed { 2 } else { 1 };
     if !l.closed {

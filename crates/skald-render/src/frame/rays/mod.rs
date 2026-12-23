@@ -116,11 +116,18 @@ fn thing(l: &Look, i: &Instance, k: u32, own: &mut InstanceGpu, figures: (&Skins
     if !(casts || flags & I_GLASS != 0 && i.dissolve < 1.0) {
         return;
     }
+    // Auf nichts geschrumpft: Eine Matrix ohne Umkehrung darf nicht in die Welt, und jeder Abstand darin wäre NaN
+    if scale <= 1e-6 {
+        return;
+    }
     // Die Ecken einer Figur stehen schon in der Welt, ihre Matrix sagt nicht, wo sie ist
     let at = i.spot(l.eye).map_or(i.xform.w_axis.truncate(), |o| o.0);
     let see = See { flags, rt: i.rt, casts, far: l.is_far(i.mesh, at, scale) };
     if let Some(s) = i.skinned {
         let f = &figures.1[s as usize];
+        if figures.0[&s].count == 0 {
+            return;
+        }
         let blas = if figures.0[&s].near { f.near.as_ref() } else { f.far.as_ref() };
         if let Some(blas) = blas {
             if flags & I_MOVED != 0 {

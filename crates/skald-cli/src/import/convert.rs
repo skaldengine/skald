@@ -9,7 +9,7 @@ use super::{
     vrm,
 };
 use anyhow::{Context, Result, bail, ensure};
-use glam::{Mat4, Vec3};
+use glam::Mat4;
 use skald_asset::RawMesh;
 use skald_read::gltf::{Doc, Node, index};
 use std::collections::BTreeSet;
@@ -31,8 +31,6 @@ pub struct Import {
     pub glows: bool,
     /// Von den Längen der Datei zu Metern
     pub scale: f32,
-    /// Von der Datei zu Skald
-    pub base: Mat4,
     /// `[spring.…]` für lose Knochen eines Menschen
     pub springs: String,
     pub notes: BTreeSet<String>,
@@ -81,7 +79,6 @@ impl Source<'_> {
             sways: false,
             glows: false,
             scale: self.scale,
-            base: self.base,
             springs,
             notes,
         };

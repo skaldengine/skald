@@ -1,0 +1,187 @@
+//! Was als Nächstes an der Reihe ist: Nahes vor Fernem, und was vor den Augen liegt vor dem, was hinter ihnen ist.
+use super::{
+    super::{Birth, Shelf, Thing},
+    Op, Seen, View,
+};
+use glam::Vec3;
+
+/// So oft genügen die Neuigkeiten, bis wieder alles angesehen wird, und so weit darf er dabei gehen, Meter
+const OFTEN: u32 = 10;
+const WALK: f32 = 2.0;
+/// Näher zählt auch, was hinter ihm ist: Er dreht sich schneller um, als etwas ankommt
+const CLOSE: f32 = 10.0;
+
+/// Woher und wohin ein Mitspieler blickt
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Eye {
+    pub pos: Vec3,
+    /// `None`: unbekannt, dann zählt nur die Entfernung
+    pub look: Option<Vec3>,
+}
+impl From<Vec3> for Eye {
+    fn from(pos: Vec3) -> Self {
+        Self { pos, look: None }
+    }
+}
+impl Eye {
+    /// Wie sehr es auf etwas dort ankommt: 1 vor den Augen, ein Drittel im Rücken
+    fn care(&self, at: Vec3, away: f32) -> f32 {
+        let Some(look) = self.look.filter(|_| away > CLOSE) else { return 1.0 };
+        let front = (at - self.pos).dot(look) / away;
+        // Bis etwa 65 Grad zur Seite ist es im Bild
+        let k = ((front + 0.3) / 0.7).clamp(0.0, 1.0);
+        0.33 + 0.67 * k * k * (3.0 - 2.0 * k)
+    }
+}
+
+impl View {
+    /// Alles, was etwas Neues hat. Angesehen wird nur, was unterwegs ist und woran sich etwas tat, und ab und zu alles,
+    /// was der andere kennt oder was in seiner Nähe ist
+    pub(super) fn choose(&mut self, shelf: &Shelf, eye: &Eye) {
+        self.want.clear();
+        self.seen.resize(shelf.things.len().max(self.seen.len()), Seen::default());
+        self.round = self.round.wrapping_add(1).max(1);
+        let known = self.active.len() + self.calm.len();
+        let (news, end) = shelf.since(self.read);
+        self.read = end;
+        for id in std::mem::take(&mut self.active) {
+            self.look(shelf, eye, id);
+        }
+        // Bewegt sich in der ganzen Welt mehr, als er kennt, geht es über seine Nähe schneller
+        let few = news.filter(|n| self.rest > 0 && n.len() < known * 2 + 500 && eye.pos.distance(self.from) < WALK);
+        if let Some(ids) = few {
+            self.rest -= 1;
+            ids.for_each(|id| self.look(shelf, eye, id));
+            return;
+        }
+        // Nicht alle Mitspieler beim selben Mal
+        (self.rest, self.from) = (OFTEN + self.seat as u32 % 8, eye.pos);
+        for id in std::mem::take(&mut self.calm) {
+            self.look(shelf, eye, id);
+        }
+        if self.whole {
+            (0..shelf.things.len()).for_each(|id| self.look(shelf, eye, id as u16));
+        } else {
+            shelf.near(eye.pos, &mut |id| self.look(shelf, eye, id));
+        }
+    }
+    fn look(&mut self, shelf: &Shelf, eye: &Eye, id: u16) {
+        let Some(s) = self.seen.get_mut(id as usize).filter(|s| s.round != self.round) else { return };
+        s.round = self.round;
+        let t = shelf.things.get(id as usize).and_then(Option::as_ref);
+        // Dieselbe Nummer, aber ein anderes Ding: Das alte muss erst weg
+        let same = t.filter(|t| s.born == 0 || s.born == t.born);
+        let away = same.map_or(f32::MAX, |t| t.pos.distance(eye.pos));
+        let here = same.is_some_and(|t| {
+            let range = shelf.plans[t.plan].range * if s.known { 1.15 } else { 1.0 };
+            t.who >> self.seat & 1 == 1 && (self.whole || range <= 0.0 || away < range || t.owner == Some(self.seat))
+        });
+        let (op, weight) = match same.filter(|_| here) {
+            None if !s.known => {
+                *s = Seen { round: s.round, ..Default::default() };
+                return;
+            }
+            None if s.leaving && !s.lost => {
+                self.active.push(id);
+                return;
+            }
+            None => (Op::Gone, 2.0),
+            Some(t) => {
+                if s.leaving {
+                    // Kommt zurück, bevor sein Gehen bestätigt ist: ganz neu
+                    (s.base, s.sent, s.leaving) = (0, 0, false);
+                }
+                s.born = t.born;
+                if s.sent == 0 {
+                    s.since = shelf.now;
+                }
+                let news = t.changed() > s.sent || s.lost || s.sent == 0;
+                let has = s.base > 0 && t.changed() <= s.base;
+                if !news || has {
+                    let list = if has { &mut self.calm } else { &mut self.active };
+                    list.push(id);
+                    return;
+                }
+                (
+                    if s.base > 0 && t.at(s.base).is_some() { Op::Update } else { Op::Full },
+                    weight(shelf, t, away, eye, self.seat),
+                )
+            }
+        };
+        s.urge += weight;
+        self.active.push(id);
+        self.want.push((s.urge, id, op));
+    }
+}
+/// Nahes, Sichtbares und Eigenes zuerst
+fn weight(shelf: &Shelf, t: &Thing, away: f32, eye: &Eye, seat: usize) -> f32 {
+    let near =
+        if t.birth == Birth::State { 8.0 } else { (60.0 / (away + 4.0)).clamp(0.2, 8.0) * eye.care(t.pos, away) };
+    let own = if t.owner == Some(seat) { 10.0 } else { 1.0 };
+    shelf.plans[t.plan].priority * near * own
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::super::{Kind, Plan, Value};
+    use super::*;
+    /// 63 Figuren im Kreis, und der Platz reicht nur für wenige
+    #[test]
+    fn what_lies_ahead_comes_more_often() {
+        let mut p = Plan::new("body");
+        p.add("pos", Kind::Grid(0.01));
+        let f = p.fields[1].clone();
+        let mut s = Shelf::new(vec![p], 60.0);
+        let all: Vec<_> =
+            (0..63).map(|k| (s.add(0, Birth::Made(k)).unwrap(), k as f32 / 63.0 * std::f32::consts::TAU)).collect();
+        let mut v = View::new(0);
+        let mut got = [0u32; 63];
+        for step in 1..200 {
+            s.now = step * 2;
+            for (id, a) in &all {
+                let at = Vec3::new(a.sin(), step as f32 * 0.001, a.cos()) * 30.0;
+                let mut c = s.plans[0].blank();
+                f.kind.pack(&Value::Vector(at), &mut s.texts, &mut c[f.span()]).unwrap();
+                s.put(*id, &c);
+                s.place(*id, at, u64::MAX, None);
+            }
+            for (tag, _) in v.pack(&s, Eye { pos: Vec3::ZERO, look: Some(Vec3::Z) }, b"", 70) {
+                v.fate(tag, true);
+            }
+            for (k, (id, _)) in all.iter().enumerate() {
+                got[k] += (v.seen[*id as usize].sent == s.now) as u32;
+            }
+        }
+        // Hinten steht der 31., und auch er kommt noch dran
+        assert!(got[0] > got[31] * 2 && got[31] > 5, "{got:?}");
+    }
+    /// Was stillsteht, kostet nichts, und was sich dann doch rührt oder verschwindet, kommt gleich
+    #[test]
+    fn calm_things_wait_for_news() {
+        let mut p = Plan::new("lamp");
+        p.add("on", Kind::Bool);
+        p.range = 50.0;
+        let f = p.fields[1].clone();
+        let mut s = Shelf::new(vec![p], 60.0);
+        let ids: Vec<u16> = (0..40).map(|k| s.add(0, Birth::Scene(k)).unwrap()).collect();
+        let mut v = View::new(3);
+        let mut go = |s: &mut Shelf, x: f32| {
+            s.now += 2;
+            for (tag, _) in v.pack(s, Vec3::X * x, b"", 2000) {
+                v.fate(tag, true);
+            }
+            (v.active.len(), v.want.len())
+        };
+        assert_eq!(go(&mut s, 0.0), (40, 40));
+        assert_eq!((go(&mut s, 0.0), go(&mut s, 0.5)), ((0, 0), (0, 0)));
+        let mut c = s.plans[0].blank();
+        f.kind.pack(&Value::Bool(true), &mut s.texts, &mut c[f.span()]).unwrap();
+        s.now += 2;
+        s.put(ids[7], &c);
+        assert_eq!(go(&mut s, 0.5).1, 1);
+        s.remove(ids[9]);
+        assert_eq!(go(&mut s, 0.5).1, 1);
+        // Weit weg: Alle übrigen verschwinden für ihn
+        assert_eq!(go(&mut s, 200.0).1, 39);
+    }
+}
