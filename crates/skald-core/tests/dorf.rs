@@ -151,6 +151,25 @@ fn rain_drives_them_under_a_roof_and_night_to_their_bed() {
     assert_eq!(text(g, "of('ada').at_spot == nil"), "true");
 }
 
+/// Auch ohne eigenes Bett, und Mitternacht ist kein Grund aufzustehen
+#[test]
+fn whoever_sleeps_stays_in_bed_until_morning() {
+    let (a, mut g) = village("dorf_nacht");
+    let g = &mut g;
+    g.eval("ai.spots.hour = 23").unwrap();
+    g.eval("beds = 0 on('ai:spot', function(ev) if ev.on and ev.spot.kind == 'sleep' then beds += 1 end end)").unwrap();
+    g.eval("cy = world:spawn({ name = 'cy', character = 'mensch', pos = v3(0, 0, -8) })").unwrap();
+    g.eval("ai.make(cy, 'villager', { plan = { { 0, 'sleep' }, { 6, 'work' }, { 22, 'sleep' } } })").unwrap();
+    run(g, &a, 1800);
+    assert_eq!(text(g, "beds .. ' ' .. of('cy').at_spot.name"), "1 bed_1");
+    g.eval("ai.spots.hour = 1").unwrap();
+    run(g, &a, 1200);
+    assert_eq!(text(g, "beds .. ' ' .. of('cy').at_spot.name"), "1 bed_1");
+    g.eval("ai.spots.hour = 7").unwrap();
+    run(g, &a, 120);
+    assert_eq!(text(g, "of('cy').at_spot == nil"), "true");
+}
+
 #[test]
 fn a_thief_is_wanted_only_if_somebody_saw_it() {
     let (a, mut g) = village("dorf_dieb");
