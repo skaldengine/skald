@@ -6,6 +6,8 @@ static const float PI = 3.14159265;
 static const float F16_MOST = 6e4;
 
 float sq(float x) { return x * x; }
+/// Himmelsrichtung im Bogenmaß. Senkrecht nach oben gibt es keine, dort dürfte atan2 alles liefern, auch NaN
+float azimuth(float3 d) { return any(d.xz != 0) ? atan2(d.z, d.x) : 0; }
 /// Helligkeit
 float lum(float3 c) { return dot(c, float3(.2126, .7152, .0722)); }
 /// Richtung als zwei Zahlen (Oktaeder) und zurück

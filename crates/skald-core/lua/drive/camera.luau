@@ -99,7 +99,11 @@ local function tv(s, car, dt)
     local cam, now = s.cam, s.now
     local t = world:track()
     local p = car.pos
-    if not now.at or vector.magnitude(now.at - p) > 95 or (now.hold or 0) > 12 then
+    -- Zu weit weg ist sie erst, wenn das Auto vorbei ist: Bei hohem Tempo steht sie weiter als 95 m voraus
+    local far = now.at and vector.magnitude(now.at - p) or 0
+    local past = far > 95 and now.hold > 1 and vector.dot(car.vel, now.at - p) <= 0
+    local gone = past or far > (now.reach or 0) + 15
+    if not now.at or gone or (now.hold or 0) > 12 then
         local at
         if t and car.along then
             local ahead = car.along + 45 + clamp(car.speed, 0, 80) * 0.9
@@ -110,7 +114,7 @@ local function tv(s, car, dt)
             at = p + car.forward * (35 + math.max(car.speed, 0)) + car.right * 8
         end
         at = v3(at.x, math.max(world:ground(at.x, at.z), at.y - 1) + 1.7 + (math.floor(at.x) % 3) * 1.4, at.z)
-        now = { at = at, hold = 0, aim = p, fov = 30 }
+        now = { at = at, hold = 0, aim = p, fov = 30, reach = math.max(vector.magnitude(at - p), 95) }
         s.now = now
         cam:cut()
     end

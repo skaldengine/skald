@@ -107,7 +107,11 @@ fn brake(d: &Arc<CarDesc>, t: &[TyreDesc; 2], s: &mut Sheet) {
     }
     let mut f = Field::new(d, t, 0.5, 0.0);
     f.car.place(Vec3::ZERO, Quat::IDENTITY, from + 1.0);
-    while f.kmh() > 100.0 {
+    // Elektrisch und ohne Luftwiderstand rollte es sonst ewig
+    for _ in 0..600 {
+        if f.kmh() <= 100.0 {
+            break;
+        }
         f.go(Pedals::default());
     }
     let start = f.car.origin();

@@ -76,7 +76,8 @@ V flakes_vs(uint vi: SV_VertexID) {
     float near = n % 5 == 0 ? .30 : 1;
     float3 box = float3(22, 11, 22) * near;
     float t = f->time;
-    float3 p = r * box + float3(f->wind * .9 * t, -(.55 + .45 * sz) * t, f->wind * .4 * t);
+    float2 way = f->air->drift * float2(.5625, .6252);
+    float3 p = r * box + float3(way.x, -(.55 + .45 * sz) * t, way.y);
     p.xz += .16 * float2(sin(t * 1.1 + ph), cos(t * .9 + ph * 1.7));
     p = f->cam + (frac((p - f->cam) / box) - .5) * box;
     float d = length(p - f->cam);

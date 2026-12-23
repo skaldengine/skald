@@ -57,11 +57,26 @@ local function tell(e)
     print(`  throttle {n(c.throttle)}, brake {n(c.brake)}, steer {n(c.steer)}, held {c.held}, ghost {c.ghost}`)
     print(`  damage {n(c.damage)}, upright {n(c.up.y)}, above the ground {n(c.pos.y - floor)}, airborne {c.airborne}`)
     print(`  wheels {table.concat(w, ", ")}, at {c.pos}, forward {c.forward}`)
-    for name, dir in { front = c.forward, back = -c.forward, left = -c.right, right = c.right } do
-        local hit = world:ray(c.pos + v3(0, 0.5, 0), dir, 8, { ignore = e, soil = false })
+    local ways = { front = c.forward, back = -c.forward, left = -c.right, right = c.right, below = -c.up }
+    for name, dir in ways do
+        local far = if name == "below" then 1 else 8
+        local hit = world:ray(c.pos + v3(0, 0.5, 0), dir, far, { ignore = e, soil = false })
         if hit then
-            local what = if hit.entity then hit.entity.name else hit.plant and `plant {hit.plant}` or "something fixed"
+            -- What lies on the road has no name: a part of a car, a tree somebody knocked over
+            local x = hit.entity
+            local what = "something fixed"
+            if x then
+                what = `{x.name} ({x.model})`
+            elseif hit.plant then
+                what = `plant {hit.plant}`
+            end
             print(`  {name}: {what} in {n(hit.dist)} m`)
+        end
+    end
+    for _, p in world:plants(c.pos, 7) do
+        if p.scale > 0.6 and not string.find(p.name, "fern") then
+            local far = vector.magnitude((p.pos - c.pos) * v3(1, 0, 1))
+            print(`  {p.name} of scale {n(p.scale)}, {n(far)} m away`)
         end
     end
 end

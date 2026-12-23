@@ -124,7 +124,8 @@ fn sky(d: &mut FrameGpu, e: &Env, photo: Option<(u32, [f32; 3])>) {
     d.cloud = e.clouds;
     d.fog_color = e.horizon;
     d.fog_density = e.fog;
-    d.fog_height = e.fog_height;
+    // Bei 0 stünde im Nebel 0 durch 0
+    d.fog_height = e.fog_height.max(0.1);
     d.fog_far = e.fog_far.max(5.0);
     d.wind = e.wind;
     d.snowfall = e.snowfall;
