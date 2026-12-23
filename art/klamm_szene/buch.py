@@ -82,6 +82,10 @@ rt = false
 """
 
 
+# So viele Einträge der alten Grotte standen einmal davor. Ohne sie wüchse das ganze Tal anders
+SAAT = 40
+
+
 class Buch:
     """Sammelt die Einträge der Szene als TOML"""
 
@@ -140,6 +144,6 @@ class Buch:
         self.T.append(
             "[[scatter]]\nmodels = "
             + str(list(models)).replace("'", '"')
-            + f"\ncount = {count}\nseed = {len(self.T)}\n"
+            + f"\ncount = {count}\nseed = {len(self.T) + SAAT}\n"
             + "".join(f"{a} = {b}\n" for a, b in k.items())
         )
