@@ -3,10 +3,12 @@
 //! bewegt, trifft es danach im gemeinsamen Schritt.
 use super::{super::many, *};
 use crate::world::is_plant;
-use rapier3d::parry::bounding_volume::Aabb;
+use rapier3d::parry::{bounding_volume::Aabb, query::ShapeCastOptions, shape::Shape};
 
 /// So weit um das Auto zählt etwas, in Metern
 const ROOM: f32 = 0.3;
+/// Näher kommt nichts, ohne es zu berühren
+const NEAR: f32 = 0.03;
 
 /// Der Weg eines Autos in `dt` Sekunden und sein Tempo danach
 #[derive(Clone, Copy, Debug)]
@@ -51,7 +53,7 @@ impl Phys {
         let f = QueryFilter::only_fixed().groups(car_group()).exclude_sensors().predicate(&hard);
         let q = self.w.query_pipeline_with_filter(f);
         let mut near: Vec<(ColliderHandle, &Collider)> = q.intersect_aabb_conservative(room).collect();
-        if near.is_empty() {
+        if near.is_empty() || !touches(&q, &*shape, t) {
             return None;
         }
         // Beim Mitspieler haben sie andere Nummern und stehen in einer anderen Reihenfolge
@@ -92,6 +94,22 @@ impl Phys {
         let to = (p, Quat::from_xyzw(r.x, r.y, r.z, r.w).normalize());
         Some(Stopped { to, vel: t.vel + dv, spin: t.spin + dw, hits })
     }
+}
+/// Kommt es auf dem geraden Weg an etwas? Meistens nicht: In der Nähe ist fast immer nur die Straße unter ihm, und die
+/// ganze Rechnung kostet viel mehr als diese Frage
+fn touches(q: &QueryPipeline, shape: &dyn Shape, t: &Trip) -> bool {
+    let ball = shape.compute_local_bounding_sphere();
+    let turn = t.from.1.angle_between(t.to.1) * (g(ball.center).length() + ball.radius);
+    let way = t.to.0 - t.from.0;
+    // Ganz ohne Weg fände die Suche auch das nicht, worin es schon steckt
+    let way = if way.length_squared() < 1e-6 { Vec3::NEG_Y * 1e-3 } else { way };
+    let o = ShapeCastOptions {
+        max_time_of_impact: 1.0,
+        target_distance: NEAR + turn,
+        stop_at_penetration: true,
+        compute_impact_geometry_on_penetration: false,
+    };
+    q.cast_shape(&pose(t.from.0, t.from.1), v(way), shape, o).is_some()
 }
 fn place(c: &Collider) -> f32 {
     let p = c.translation();
