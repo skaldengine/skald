@@ -1,8 +1,10 @@
 //! Wie ein Schlüssel im Inspektor aussieht: Bereich, Einheit, Farbe, Auswahl. Was hier fehlt, richtet sich nach der Vorgabe.
 mod physics;
+mod race;
 
 use crate::asset::AssetKind;
 use physics::PHYSICS;
+use race::RACE;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Hint {
@@ -74,7 +76,6 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("entity", "collider.shape", "Collider", Choice(&["box", "sphere", "capsule", "cylinder", "mesh", "none"])),
     ("entity", "collider.size", "Collider", Step(0.01, " m")),
     ("entity", "collider.offset", "Collider", Step(0.01, " m")),
-    ("entity", "car", "Script", Auto),
     ("entity", "mass", "Collider", Step(0.5, " kg")),
     ("entity", "climb", "Collider", Auto),
     ("entity", "breaks", "Collider", Auto),
@@ -182,8 +183,6 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("scatter", "on", "Where", Words),
     ("scatter", "max_slope", "Where", Range(0.0, 90.0, "°")),
     ("scatter", "height", "Where", Step(0.1, " m")),
-    ("scatter", "road", "Where", Step(0.1, " m")),
-    ("scatter", "verge", "Where", Step(0.1, " m")),
     ("scatter", "along", "Where", Points(&["x", "z"])),
     ("scatter", "spacing", "Pattern", Range(0.0, 10.0, " m")),
     ("scatter", "clump", "Pattern", Range(0.0, 1.0, "")),
@@ -291,7 +290,7 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
 pub fn find(kind: &str, path: &str) -> Option<(usize, &'static str, Hint)> {
     // Ein `[[place]]` hat dieselben Schlüssel wie ein Ding, eine Lampe an einem Ding dieselben wie `[[light]]`
     let own = |k: &str, p: &str| {
-        let mut all = HINTS.iter().chain(PHYSICS).enumerate();
+        let mut all = HINTS.iter().chain(PHYSICS).chain(RACE).enumerate();
         all.find(|(_, h)| h.0 == k && h.1 == p).map(|(i, h)| (i, h.2, h.3))
     };
     let part = path.split_once('.').filter(|(t, _)| ["light", "fire"].contains(t));

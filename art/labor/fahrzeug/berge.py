@@ -1,4 +1,5 @@
-"""Berge um die Rennstrecke, siehe strecke.py. `python berge.py` zeigt sie von der Strecke aus: cache/fahrzeug/berge.png"""
+"""Berge um die Rennstrecke, siehe strecke.py. `python berge.py` zeigt sie von der Strecke aus:
+cache/fahrzeug/berge.png"""
 
 import importlib.util, os, sys
 
@@ -27,7 +28,7 @@ def form():
 
 def rills(x, z, gx, gz, first, steps, seed):
     """Rinnen, die dem Gefälle folgen: Wellen quer zum Hang um gewürfelte Punkte. Jede Stufe biegt sich nach dem Hang,
-    den die gröberen schon gegraben haben, dadurch verzweigen sie sich. Liefert Höhe je Meter Wellenlänge, etwa −1 bis 1"""
+    den die gröberen schon gegraben haben, dadurch verzweigen sie sich. Liefert etwa −1 bis 1"""
     out, size, k = np.zeros_like(x), first, 1.0
     for o in range(steps):
         u, v = x / size, z / size
@@ -118,8 +119,8 @@ def shade(X, Z, RR, Y, wide, steep, ledge, free):
 
 
 def berge(land, HALF, tiles):
-    """Ringe bis 9 km. Sie reichen unter die letzten Kacheln der Wiese: Ohne Überlappung sieht man flach darüber hinweg
-    durch eine Fuge"""
+    """Ringe bis 9 km. Sie reichen unter die letzten Kacheln der Wiese: Ohne Überlappung sieht man flach darüber
+    hinweg durch eine Fuge"""
     X, Z, RR, Y, *rest = relief(land, HALF, tiles - 36)
     nrm, col = shade(X, Z, RR, Y, *rest)
     Y = np.where(np.maximum(np.abs(X), np.abs(Z)) < tiles - 1, Y - 0.8, Y)
