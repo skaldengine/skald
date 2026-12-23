@@ -15,7 +15,7 @@ NAV = [
     ("Begin", ["getting-started", "kinds-of-games", "agents", "seeing", "cli", "from-unity", "from-unreal"]),
     ("Make a game", [
         "building-blocks", "editor", "scene-format", "lights", "picture", "scripting", "sound", "materials", "weather",
-        "cutscenes", "packages", "settings", "testing", "shipping",
+        "cutscenes", "packages", "settings", "testing", "playtest", "shipping",
     ]),
     ("Bring it to life", ["ai", "traversal", "animation", "motion", "beasts", "faces"]),
     ("Tell a story", ["dialogue", "quests", "texts", "ui", "saving"]),

@@ -1,6 +1,29 @@
 # Surfaces with history
 
-A stone that was put on the ground looks like a stone that was put on the ground. A stone that has been lying there for a hundred years has earth and leaves against its foot, a damp edge, moss on the side the sun does not reach, and dust or needles on top. This page describes the three means Skald has for that. The keys of a plain material are in the [scene format](scene-format.md#materials).
+A stone that was put on the ground looks like a stone that was put on the ground. A stone that has been lying there for a hundred years has earth and leaves against its foot, a damp edge, moss on the side the sun does not reach, and dust or needles on top. This page describes the means Skald has for that, and at the end the [paint of cars](#car-paint), which wants the opposite. The keys of a plain material are in the [scene format](scene-format.md#materials).
+
+## Surfaces in stock
+
+A new game rarely has the textures it needs. `skald material` makes them from rules: no downloads, no licences, the same picture on every computer.
+
+```sh
+skald material sheet                                  # all of them side by side: cache/materials.png
+skald material list metal                             # names and what they are
+skald --game mygame material new shed_wall --like corrugated --wear 0.7
+skald --game mygame material new shed_wall --like corrugated --wear 0.9 --seed 4   # try again
+```
+
+`new` writes `textures/shed_wall_*.png` and, the first time, the table `[shed_wall]` in `materials/shed_wall.toml`. Repeated, it only changes the pictures, and a running dev mode shows them at once.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--like` | required | One of the names from the list |
+| `--color r,g,b` | the usual one | Main colour, linear: the paint, the brick, the thread |
+| `--wear` | 0.4 | 0 = new, 1 = worn out. Depends on the material: rust, missing mortar, cracks, faded cloth, chipped paint |
+| `--seed` | 1 | Another number gives another piece of the same material |
+| `--px` | 1024 | Edge of the pictures in pixels, 256 to 4096 |
+
+There are bricks, stone, concrete, plaster, roofs, roads, floors, wood, metals, cloth, leather, ground, ice, lava, carbon fibre, rubber, machine panels and more. Boards, bark and ribbed sheets run up the wall, on floors along z, and along v where the material uses the UVs.
 
 ## Contact with the ground
 
@@ -44,13 +67,11 @@ A texture of two metres repeats fifty times on a hundred metres, and the eye fin
 |---|---|---|
 | `hex` | 1 on terrain, otherwise −1 | 1 = turned and shifted, 0 = only shifted, for patterns with a direction such as sand ripples, −1 = off. For masonry and tiles always −1: a hexagon would cut through the stones. |
 
-It works on the layers `a` and `b` of terrain. Elsewhere a layer is projected from two sides and broken up by `detail`.
+It works on terrain and on every layer without `uv`. Away from terrain it is off until you ask for it, because a layer there is projected from two sides and broken up by `detail` anyway. Long rock faces, plaster and concrete are worth it. It needs no further texture reads there.
 
 Things made from the same model differ through the material key `vary`, 0–1, default 0.2: some lighter, some darker, above 0.2 also warmer and cooler. The random number belongs to the entity and stays the same in every run.
 
 ## Layers
-
-> Layers are read and checked, but not drawn at the moment: the shader that draws them crashes the shader compiler of Intel cards.
 
 Up to eight further layers lie on top of `a` and `b`. Each is a full layer with textures, and conditions say where it lies.
 
@@ -87,7 +108,7 @@ A condition is `{ by, from, to, size }`. Where the value is `from` the layer is 
 | `ground` | Metres above the ground. Without `[env.contact]`, and for characters: above the origin of the model |
 | `slope` | Where the surface faces: 1 = up, 0 = wall, −1 = ceiling |
 | `cavity` | Corners and joints: 1 = deep inside |
-| `edge` | Blue of the vertex colours, which generators use for edges |
+| `edge` | Edges, wherever the model has rounded ones: 1 = the edge has a radius of 2 cm or less, 0 = flat or hollow. `size = 5` counts edges five times as round |
 | `noise` | Patches, `size` metres large. Values lie around 0.5, `from = 0.45, to = 0.55` gives clear patches on half of the surface |
 | `relief` | Height of the texture below: 0 = joint, 1 = top |
 | `picture` | The mask of the texture set of `a` (`<set>_mask.png`) |
@@ -96,3 +117,60 @@ A condition is `{ by, from, to, size }`. Where the value is `from` the layer is 
 | `seed` | Random number of the entity, 0–1: `from = 0.6, to = 0.7` gives the layer to every third thing |
 
 All materials run through the same shader. Changing, adding or removing a layer compiles nothing and shows at once in dev mode. A layer costs time only on the pixels it covers. Reflections and bounced light see `a` and `b` only.
+
+## Dirt
+
+Everything that moves collects dirt while the game runs, or none, if the game says so. `dirt` of an [entity](scene-format.md#entity-one-thing) says how much: a car after a rally stage, a wanderer up to the knees in mud, a horse.
+
+```lua
+car.dirt = math.min(car.dirt + slip * dt * 0.02, 0.8)
+car.dirt_color = v3(0.32, 0.24, 0.15)       -- the ground it drives on
+```
+
+| `dirt` | Looks like |
+|---|---|
+| 0.1 | A veil of dust on top, a grey edge at the bottom |
+| 0.4 | Splashes up to half a metre above the origin of the model |
+| 0.7 | Mud everywhere below one metre, streaks above, dull all over |
+| 1 | Caked |
+
+It covers every material including [paint](#car-paint), skin and cloth, takes away their shine and gets wet in the rain. Whatever is attached to a dirty entity is as dirty as its carrier, unless it has its own value. Rain does not wash it off by itself. Entities with `dirt = 0` cost nothing.
+
+## Car paint
+
+Paint is two surfaces on top of each other: a base coat with colour and metal flakes that shines softly, and above it a clear coat that mirrors sharply. An ordinary material has one roughness and cannot do both.
+
+```toml
+[car_red]
+paint = { color = [0.42, 0.012, 0.016] }
+
+[car_white]
+paint = { color = [0.80, 0.80, 0.78], metal = 0, flakes = 0 }
+
+[car_beetle]                        # green, violet at the edges
+paint = { color = [0.02, 0.22, 0.10], flip = [0.16, 0.03, 0.30], flakes = 0.8 }
+
+[car_wrap]                          # matte film
+paint = { color = [0.05, 0.05, 0.055], metal = 0.3, coat_rough = 0.38 }
+
+[race_car]                          # the livery is a picture on the UVs
+a = { set = "livery_07", uv = true }
+paint = { color = [1, 1, 1], metal = 0.2 }
+```
+
+| Key of `paint` | Default | Meaning |
+|---|---|---|
+| `color` | `[0.5, 0.5, 0.5]` | Colour of the base coat, linear. Multiplies the colour of `a`, if the material has one |
+| `metal` | 0.75 | Share of the base coat that shines like metal: 0 = solid colour, 1 = only metal |
+| `rough` | 0.42 | Roughness of the base coat, how wide its soft shine spreads |
+| `flakes` | 0.5 | 0–1: how clearly single flakes stand out. They glitter in the sun and brighten one by one in the shade |
+| `flake_size` | 0.0012 | Metres. Real flakes are smaller than a pixel, farther away they are gathered into larger ones |
+| `flip` | darker | Colour at grazing angles. Without it metallic paint gets darker there and solid paint stays the same |
+| `coat_rough` | 0.03 | Roughness of the clear coat: 0.03 = polished, 0.1 = tired, 0.4 = matte film |
+| `peel` | 0.3 | 0–1: orange peel, the fine waves of sprayed paint. Visible in the reflection of straight edges |
+
+`special = "paint"` is short for `paint = {}`. Without a layer `a` no texture is needed. With one, its colour multiplies `color` and its relief (`bump`) bends both coats; its roughness and metal are ignored.
+
+One material serves for cars of every colour: `tint = [r, g, b, 1]` of the [entity](scene-format.md#entity-one-thing) multiplies `color` and `flip`. `vary`, `wear` and the contact with the ground are off for paint, unless the material names `contact`. Snow settles on it and rain makes it wet like everything else.
+
+The clear coat takes the reflection ray every pixel has anyway, the base coat takes the one for bounced light. Paint therefore costs no additional rays. Other materials pay nothing.

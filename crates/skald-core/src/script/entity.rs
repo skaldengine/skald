@@ -108,6 +108,8 @@ impl UserData for Ent {
         value(f, "snow", |e| e.snow, |e, v| e.snow = v);
         value(f, "dissolve", |e| e.dissolve, |e, v| e.dissolve = v);
         value(f, "tint", |e| e.tint, |e, v| e.tint = v);
+        value(f, "dirt", |e| e.dirt, |e, v: f32| e.dirt = v.clamp(0.0, 1.0));
+        value(f, "dirt_color", |e| V3(e.dirt_color.into()), |e, v| e.dirt_color = v.0.into());
         value(
             f,
             "wet",

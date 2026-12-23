@@ -45,6 +45,14 @@ pub struct Pipelines {
     vk_cache: vk::PipelineCache,
 }
 
+impl Drop for Pipelines {
+    fn drop(&mut self) {
+        let all = self.raw.iter().map(|r| r.1).filter(|p| *p != vk::Pipeline::null());
+        all.for_each(|p| self.gpu.destroy_pipeline(p));
+        unsafe { self.gpu.dev.destroy_pipeline_cache(self.vk_cache, None) };
+    }
+}
+
 impl Pipelines {
     pub fn new(gpu: &Arc<Gpu>, paths: ShaderPaths) -> Result<Self> {
         let blob = std::fs::read(&paths.driver).unwrap_or_default();

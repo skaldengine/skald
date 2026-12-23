@@ -85,6 +85,7 @@ pub fn write(dir: &Path, names: &[&str]) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use skald_asset::Cluster;
 
     /// Alle Modelle lassen sich aufbereiten
     #[test]
@@ -95,5 +96,27 @@ mod tests {
             RawMesh::load(&f.path()).unwrap().cook(&[], &[]).unwrap();
         }
         std::fs::remove_dir_all(d).ok();
+    }
+    /// Auf jeder Stufe zeigt der Rasendeckel nach oben: Ein umgeklapptes Dreieck wäre ein Loch.
+    /// Striche ohne Fläche füllen Nähte und zählen nicht
+    #[test]
+    fn lawns_have_no_holes() {
+        for name in ["island_s", "island_m", "island_l"] {
+            let m = find(name).unwrap()().cook(&[], &[]).unwrap();
+            let corner = |c: &Cluster, w: u32| {
+                Vec3::from(m.vertices[m.cluster_verts[(c.vert_off + (w & 0xff)) as usize] as usize].pos)
+            };
+            let bad: Vec<_> = m
+                .clusters
+                .iter()
+                .flat_map(|c| (0..c.counts >> 8 & 0xff).map(move |t| (c, t)))
+                .map(|(c, t)| {
+                    let w = m.cluster_tris[(c.tri_off + t) as usize];
+                    (c.lod_error, [0, 8, 16].map(|k| corner(c, w >> k)))
+                })
+                .filter(|(_, p)| p.iter().all(|p| p.y > 0.0125) && (p[1] - p[0]).cross(p[2] - p[0]).y < -1e-5)
+                .collect();
+            assert!(bad.is_empty(), "{name}: {} triangles, first {:?}", bad.len(), &bad[..bad.len().min(4)]);
+        }
     }
 }

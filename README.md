@@ -122,6 +122,7 @@ Answers are JSON plus picture files. `skald mcp` offers the same commands as too
 | [Animation](docs/en/animation.md), [Recorded motion](docs/en/motion.md), [Cutscenes](docs/en/cutscenes.md) | Movement and camera work |
 | [Settings, menus and input](docs/en/settings.md) | Quality levels, ready-made menus, keys, accessibility |
 | [Testing](docs/en/testing.md) | Bots, replays, picture comparison |
+| [Playtest](docs/en/playtest.md) | Made-up players who find what goes wrong |
 | [Command line](docs/en/cli.md) | Every command |
 | [Shipping a game](docs/en/shipping.md) | Finished games, pack files, updates |
 | [Performance](docs/en/performance.md) | What the engine regulates and what you decide |

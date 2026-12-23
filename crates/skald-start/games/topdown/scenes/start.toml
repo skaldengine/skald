@@ -96,6 +96,24 @@ rows = """
  -6 0   8 100
   7 0  -8 75
 """
+# Nobody sees these four walls. They stand behind the gaps, so that the hero stays near the lamps
+[[entity]]
+name = "end_north"
+pos = [0, 0, -23]
+collider = { shape = "box", size = [28, 1, 0.5], offset = [0, 1, 0] }
+[[entity]]
+name = "end_south"
+pos = [0, 0, 23]
+collider = { shape = "box", size = [28, 1, 0.5], offset = [0, 1, 0] }
+[[entity]]
+name = "end_west"
+pos = [-27, 0, 0]
+collider = { shape = "box", size = [0.5, 1, 24], offset = [0, 1, 0] }
+[[entity]]
+name = "end_east"
+pos = [27, 0, 0]
+collider = { shape = "box", size = [0.5, 1, 24], offset = [0, 1, 0] }
+
 [[place]]
 model = "post"
 collider = { shape = "box", size = [0.36, 0.95, 0.36], offset = [0, 0.95, 0] }

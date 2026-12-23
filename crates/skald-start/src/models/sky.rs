@@ -26,7 +26,8 @@ pub fn island(seed: u32, wide: Vec2, deep: f32) -> RawMesh {
         let ledge = 1.0 + 0.10 * (down * 17.0 + 2.0 * fbm3(c * 2.0, 2, seed)).sin() * st(0.05, 0.3, down);
         let xz = e * r * wide * shrink * ledge;
         let hang = deep * (1.0 - r * r * 0.75) * st(0.55, 1.0, down) + down * (0.9 + 0.25 * deep);
-        let at = Vec3::new(xz.x, -hang, xz.y);
+        // Der Fels liegt eine Handbreit unter dem Rasen, sonst sticht er auf groben Stufen hindurch
+        let at = Vec3::new(xz.x, -0.07 - hang, xz.y);
         let (a, b) = (fbm3(at * 0.9 + seed as f32 * 3.1, 4, seed), fbm3(at * 3.3, 4, seed + 2));
         let k = st(0.0, 0.10, down);
         let p = at + Vec3::new(a * 0.42 + b * 0.12, (0.30 * a + 0.10 * b) * k, a * -0.38 + b * 0.12) * k;

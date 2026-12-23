@@ -181,6 +181,7 @@ Read and write:
 | `name`, `pos`, `yaw`, `visible` | |
 | `scale` | One number |
 | `glow`, `snow`, `tint` | As in the scene file. `tint` is a list of four numbers. |
+| `dirt`, `dirt_color` | How [dirty](materials.md#dirt) it is, 0–1, and with what. Belongs to the saved game. |
 | `dissolve` | 0 = solid, 1 = gone. The surface breaks up in patches. |
 | `power` | Power of the entity's light |
 | `channels` | [Light channels](lights.md#channels) it listens to, a list of numbers |

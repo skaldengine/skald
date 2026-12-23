@@ -2,6 +2,7 @@
 #pragma once
 #include "common.slang"
 #include "math.slang"
+#include "material_hex.slang"
 #include "material_pixel.slang"
 #include "noise.slang"
 
@@ -44,17 +45,32 @@ float2 parallax(Layer l, float2 uv, float2 dx, float2 dy, float3 v, float dist) 
     return p;
 }
 
-/// Projektion entlang der beiden stärksten Achsen: keine UV-Nähte, halb so teuer wie drei Achsen
-Surf biplanar(Layer l, float3 p, float3 n, float3 dpx, float3 dpy) {
+static const uint P_FREE = 1; // `hex` der Lage beachten: ohne sichtbare Wiederholung
+static const uint P_UPRIGHT = 2; // oben im Bild ist oben am Modell, auf jeder Wand
+/// Eine Seite der Projektion
+Surf side(Layer l, float2 uv, float2 dx, float2 dy, uint how) {
+    if ((how & P_FREE) != 0 && l.hex >= 0) return hex_one(l, uv, dx, dy);
+    return fetch(l, uv, dx, dy);
+}
+/// Projektion entlang der beiden stärksten Achsen: keine UV-Nähte, halb so teuer wie drei Achsen. `how`: siehe P_
+Surf biplanar(Layer l, float3 p, float3 n, float3 dpx, float3 dpy, uint how = 0) {
     float3 a = abs(n);
     int3 ma = a.x > a.y && a.x > a.z ? int3(0, 1, 2) : a.y > a.z ? int3(1, 0, 2) : int3(2, 0, 1);
     int e = (ma.x + 1) % 3, g = (ma.x + 2) % 3;
     if (a[g] > a[e]) e = g;
     int3 me = e == 0 ? int3(0, 1, 2) : e == 1 ? int3(1, 0, 2) : int3(2, 0, 1);
-    Surf s = fetch(l, float2(p[ma.y], p[ma.z]) * l.tile, float2(dpx[ma.y], dpx[ma.z]) * l.tile,
-        float2(dpy[ma.y], dpy[ma.z]) * l.tile);
-    Surf t = fetch(l, float2(p[me.y], p[me.z]) * l.tile + .37, float2(dpx[me.y], dpx[me.z]) * l.tile,
-        float2(dpy[me.y], dpy[me.z]) * l.tile);
+    float up = 1, ue = 1;
+    if ((how & P_UPRIGHT) != 0) {
+        // Ziegel liegen auch auf der Wand nach x waagerecht, und Rinnsale laufen hinab
+        if (ma.x == 0) ma = int3(0, 2, 1);
+        if (me.x == 0) me = int3(0, 2, 1);
+        up = ma.z == 1 ? -1 : 1;
+        ue = me.z == 1 ? -1 : 1;
+    }
+    Surf s = side(l, float2(p[ma.y], p[ma.z] * up) * l.tile, float2(dpx[ma.y], dpx[ma.z] * up) * l.tile,
+        float2(dpy[ma.y], dpy[ma.z] * up) * l.tile, how);
+    Surf t = side(l, float2(p[me.y], p[me.z] * ue) * l.tile + .37, float2(dpx[me.y], dpx[me.z] * ue) * l.tile,
+        float2(dpy[me.y], dpy[me.z] * ue) * l.tile, how);
     float2 w = saturate((float2(a[ma.x], a[me.x]) - .5773) / (1 - .5773));
     w = pow(w, 1.0 / 1.5) + 1e-4;
     // Höhe entscheidet mit, dadurch greifen die Flächen ineinander statt zu verschwimmen
@@ -64,9 +80,9 @@ Surf biplanar(Layer l, float3 p, float3 n, float3 dpx, float3 dpy) {
     // Tangenten-Normalen in die jeweilige Ebene drehen
     float3 ns = 0, nt = 0;
     ns[ma.y] = s.n.x;
-    ns[ma.z] = s.n.y;
+    ns[ma.z] = s.n.y * up;
     nt[me.y] = t.n.x;
-    nt[me.z] = t.n.y;
+    nt[me.z] = t.n.y * ue;
     Surf o;
     o.base = s.base * w.x + t.base * w.y;
     o.height = s.height * w.x + t.height * w.y;
@@ -95,7 +111,7 @@ Surf project(Layer l, uint flags, VOut v, Work w) {
         dy = mul(F, dy);
         r = mul(F, r);
     }
-    Surf s = biplanar(l, p, r, dx, dy);
+    Surf s = biplanar(l, p, r, dx, dy, grain ? P_FREE : P_FREE | P_UPRIGHT);
     if (grain) s.base *= lerp(1, .62, smoothstep(.6, .9, abs(r.z)));
     float near = smoothstep(5, 1.4, w.dist * l.tile) * l.tint.a;
     if (near > .02) {

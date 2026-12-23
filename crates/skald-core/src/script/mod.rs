@@ -22,6 +22,7 @@ mod motion;
 mod nav;
 mod parts;
 mod print;
+mod probe;
 mod rewind;
 mod save;
 mod seek;

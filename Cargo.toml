@@ -22,6 +22,7 @@ skald-nav = { path = "crates/skald-nav" }
 skald-editor = { path = "crates/skald-editor" }
 skald-sound = { path = "crates/skald-sound" }
 skald-edit = { path = "crates/skald-edit" }
+skald-matter = { path = "crates/skald-matter" }
 anyhow = "1"
 ash = "0.38"
 libloading = "0.8"
