@@ -4,18 +4,19 @@ use skald_asset::motion::{BonePose, Spot};
 
 pub struct Single {
     clip: BoneClip,
+    looped: bool,
     t: f32,
 }
 impl Single {
-    pub fn new(clip: BoneClip) -> Self {
-        Self { clip, t: 0.0 }
+    pub fn new(clip: BoneClip, looped: bool) -> Self {
+        Self { clip, looped, t: 0.0 }
     }
 }
 impl PoseSource for Single {
     fn step(&mut self, d: &Drive) -> Spot {
         let (a, c) = (self.t, &self.clip);
-        let b = if c.take.looped { a + d.dt } else { (a + d.dt).min(c.len()) };
-        self.t = if c.take.looped { b.rem_euclid(c.len()) } else { b };
+        let b = if self.looped { a + d.dt } else { (a + d.dt).min(c.len()) };
+        self.t = if self.looped { b.rem_euclid(c.len()) } else { b };
         c.travel(a, b)
     }
     fn pose(&self, out: &mut BonePose) {
@@ -25,7 +26,7 @@ impl PoseSource for Single {
         Some(self.clip.soles(self.t))
     }
     fn done(&self) -> bool {
-        !self.clip.take.looped && self.t >= self.clip.len()
+        !self.looped && self.t >= self.clip.len()
     }
     fn report(&self) -> Report {
         Report { take: self.clip.take.name.clone(), t: self.t, ..Default::default() }

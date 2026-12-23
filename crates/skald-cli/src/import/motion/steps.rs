@@ -1,24 +1,25 @@
-//! Wann steht welcher Fuß? Sein Ballen ist dann unten und bewegt sich kaum.
+//! Wann steht welcher Fuß? Sein Ballen oder seine Ferse ist dann unten und bewegt sich kaum.
 use glam::Vec3;
 
 /// Höhe des Ballens über dem Boden, solange er steht
-const REST: f32 = 0.03;
+pub const REST: f32 = 0.03;
 
-/// `ball`: Ort beider Ballen je Bild in der Welt, `speed`: Tempo der Figur
-pub fn steps(ball: &[[Vec3; 2]], rate: f32, speed: &[f32], round: bool) -> Vec<[bool; 2]> {
+/// `ball`: Ort beider Ballen je Bild in der Welt, `heel`: beider Fersen, `speed`: Tempo der Figur
+pub fn steps(ball: &[[Vec3; 2]], heel: &[[Vec3; 2]], rate: f32, speed: &[f32], round: bool) -> Vec<[bool; 2]> {
     let n = ball.len();
     let mut out = vec![[false; 2]; n];
     for k in 0..2 {
-        let v = |i: usize| {
+        let v = |p: &[[Vec3; 2]], i: usize| {
             let (a, b) = (i.saturating_sub(1), (i + 1).min(n - 1));
-            ball[b][k].distance(ball[a][k]) * rate / (b - a).max(1) as f32
+            p[b][k].distance(p[a][k]) * rate / (b - a).max(1) as f32
         };
         for i in 0..n {
             let slow = (0.2 * speed[i]).max(0.4);
             // Einmal unten darf er etwas schneller werden, bis er als abgehoben gilt
             let was = i > 0 && out[i - 1][k];
             let (slow, high) = if was { (slow * 1.5, REST + 0.05) } else { (slow, REST + 0.035) };
-            out[i][k] = v(i) < slow && ball[i][k].y < high;
+            let on = |p: &[[Vec3; 2]], slow: f32, high: f32| v(p, i) < slow && p[i][k].y < high;
+            out[i][k] = on(ball, slow, high) || on(heel, slow.min(0.6), REST + 0.03);
         }
         let short = |s: f32| (s * rate).round().max(1.0) as usize;
         clean(&mut out, k, true, short(0.05), round);
@@ -56,7 +57,7 @@ mod tests {
             Vec3::new(0.0, REST + 0.12 * (u * 3.14159).sin(), -lap - u)
         };
         let b: Vec<[Vec3; 2]> = (0..90).map(|i| [at(i), at(i + 15)]).collect();
-        let s = steps(&b, 30.0, &[1.0; 90], false);
+        let s = steps(&b, &b, 30.0, &[1.0; 90], false);
         for (i, s) in s.iter().enumerate().filter(|x| (3..12).contains(&(x.0 % 30))) {
             assert!(s[0] && !s[1], "{i} {s:?}");
         }

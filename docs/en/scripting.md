@@ -177,12 +177,17 @@ Further fields of entities with a `character`:
 | `root_scale` | Scales the distance clips travel |
 | `clip`, `clip_time` | Current clip and its time, read only |
 | `clip_speed` | Speed of the current clip, 1 if none is playing |
+| `face` | Direction in degrees that the character is turning to. `turn()` sets it. |
+| `state`, `motion` | Current state of its [`moves`](motion.md#moves) and the recording that plays. Read only |
 
 | Method | Effect |
 |---|---|
-| `e:play(clip, { fade, speed, start, hold })` | Play a clip, returns its duration. Defaults 0.14, 1, 0, false. `hold` keeps the last pose. |
+| `e:play(clip, { fade, speed, start, hold })` | Play a clip, returns its duration. Defaults 0.14, 1, 0, false. `hold` keeps the last pose. `to`, `yaw`, `from`, `until`, `most` and `within` make it [arrive exactly](motion.md#arriving-exactly) somewhere. |
 | `e:stop(fade)` | Back to the resting pose, default 0.2 s |
 | `e:base(clip)` | Change the resting pose |
+| `e:enter(state)`, `e:param(name, value)` | Control the [`moves`](motion.md#moves) of a character with recorded motion |
+| `e:overlay(slot, clip, { fade, speed, weight })` | Put a clip on top of everything else, one per slot. nil takes it away. |
+| `e:reach("hand_r", pos, { fade, weight, rot })` | Bring a hand to a place in the world and keep it there. nil lets go. |
 | `e:events(clip)` | Markers of a clip as `{ { t, name, value }, … }` |
 | `e:look(target)` | Head and eyes follow an entity or a point. nil ends it. |
 | `e:flinch(v)` | Send a jolt through the body, on top of any clip |

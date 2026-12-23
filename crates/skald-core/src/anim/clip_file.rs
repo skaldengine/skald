@@ -2,7 +2,7 @@
 use super::{
     clip::{Clip, ClipSet, Ease, EventDesc, Key},
     math::FWD,
-    motion::{Libs, Mask},
+    motion::{BoneClip, Libs, Mask, bake},
     pose::Pose,
 };
 use crate::scene::quat_deg;
@@ -148,6 +148,11 @@ impl ClipDesc {
     }
     /// Haltungen ausrechnen, jede baut auf der vorigen auf, die erste auf `base`.
     fn build(self, name: &str, base: Pose) -> Result<Clip> {
+        ensure!(
+            self.from.or(self.to).or(self.two).is_none() && !self.add && !self.mirror,
+            "from, to, two, add and mirror need a motion"
+        );
+        let mask = self.mask.as_deref().map(Mask::named).transpose()?;
         ensure!(!self.key.is_empty(), "needs at least one [[{name}.key]]");
         let mut pose = base;
         let mut mv = Vec3::ZERO;
@@ -162,16 +167,22 @@ impl ClipDesc {
         }
         let len = keys.last().unwrap().t.max(1e-3);
         let events = sorted(self.event, len)?;
-        Ok(Clip {
+        let mut c = Clip {
             name: name.into(),
             looped: self.r#loop,
-            upper: self.upper,
+            upper: mask.as_ref().map_or(self.upper, |m| !m.legs()),
             len,
             keys,
             events,
             bones: None,
             baked: Default::default(),
-        })
+        };
+        if let Some(mask) = mask {
+            // Einzelne Körperteile gibt es nur mit Knochen
+            let two = c.keys[0].pose.two;
+            c.bones = Some(BoneClip { mask, two, ..bake(&Arc::new(c.clone()))? });
+        }
+        Ok(c)
     }
 }
 
@@ -241,6 +252,7 @@ mod tests {
         assert!((s.0["a"].sample(0.5).0.hips.y + 0.1).abs() < 1e-5);
         let e = |t: &str| format!("{:#}", ClipSet::parse(t, "t.toml", &Libs::default()).err().unwrap());
         assert!(e("[a]\nkey=[{t=1.0},{t=0.5}]").contains("ascend"));
+        assert!(e("[a]\nkey=[{t=0.0}]\nmirror=true").contains("need a motion"));
         assert!(e("[a]\nbase=\"z\"\nkey=[{t=0.0}]").contains("a → z"));
         assert!(e("[a]\nkey=[{t=0.0, hnd_r=[0,0,0]}]").contains("hnd_r"));
     }

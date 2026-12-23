@@ -6,7 +6,7 @@ mod single;
 mod when;
 
 use super::{
-    BoneClip, PoseSource,
+    BoneClip, Mask, PoseSource,
     matching::{Follow, MatchDesc, Table},
 };
 use crate::{anim::ClipSet, assets::Assets};
@@ -14,7 +14,7 @@ use anyhow::{Context, Result, ensure};
 use blend::{Blend, BlendDesc, Space};
 use machine::Machine;
 use serde::Deserialize;
-use single::Single;
+pub use single::Single;
 use std::{collections::BTreeMap, sync::Arc};
 pub use when::Facts;
 use when::When;
@@ -76,7 +76,7 @@ impl State {
         match &self.body {
             Body::Match(t) => Box::new(Follow::new(t.clone())),
             Body::Blend(s) => Box::new(Blend::new(s.clone())),
-            Body::Single(c) => Box::new(Single::new(c.clone())),
+            Body::Single(c) => Box::new(Single::new(c.clone(), c.take.looped)),
         }
     }
 }
@@ -116,7 +116,9 @@ impl Moves {
             let upper = s.upper.as_ref().map(|u| {
                 let all = clips.0.keys();
                 let c = clips.0.get(u).with_context(|| format!("upper: there is no animation '{u}' in {all:?}"))?;
-                Ok::<_, anyhow::Error>((c.baked()?, s.upper_weight))
+                let b = c.baked()?;
+                let mask = if b.mask.is_full() { Mask::upper() } else { b.mask.clone() };
+                Ok::<_, anyhow::Error>((BoneClip { mask, ..b }, s.upper_weight))
             });
             let to = s.to.iter().map(|e| Ok((index(&e.state)?, When::parse(&e.when, &d.param)?, e.fade)));
             Ok(State { name: n.clone(), body, upper: upper.transpose()?, to: to.collect::<Result<_>>()? })

@@ -71,6 +71,9 @@ impl Clip {
     /// Haltung und zurückgelegter Weg zur Zeit `t`
     pub fn sample(&self, t: f32) -> (Pose, Vec3) {
         let k = &self.keys;
+        if k.is_empty() {
+            return Default::default(); // eine Aufnahme: Haltung und Weg stecken in `bones`
+        }
         let t = if self.looped { t.rem_euclid(self.len.max(1e-3)) } else { t.clamp(0.0, self.len) };
         let i = k.iter().rposition(|k| k.t <= t).unwrap_or(0);
         if i + 1 >= k.len() {

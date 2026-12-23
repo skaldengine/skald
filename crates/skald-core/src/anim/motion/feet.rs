@@ -4,6 +4,7 @@ use super::{
     super::{
         animator::{Animator, Footfall, Frame},
         legs::Foot,
+        math::smooth,
         tread::Sole,
     },
     inertia::Off,
@@ -121,7 +122,9 @@ impl Animator {
             let rest = (f.rig.ankle * f.i.scale + to_ball.y).max(0.0);
             let ball = ankle + r * to_ball;
             let s = &soles[k];
-            let high = if s.down { 0.0 } else { (ball.y - f.i.pos.y - rest).max(0.0) };
+            let high = (ball.y - f.i.pos.y - rest).max(0.0);
+            // Ein stehender Fuß liegt auf. Steht er nur auf der Ferse, rollt er noch ab
+            let high = if s.down { high * smooth((high / f.u - 0.03) / 0.04) } else { high };
             let p = &mut plants[k];
             if self.fresh {
                 p.note(ball.with_y(high), 0.0);

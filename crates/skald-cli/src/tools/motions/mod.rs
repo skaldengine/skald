@@ -56,7 +56,8 @@ pub fn run(root: &Path, game: &str, o: &Opts) -> Result<()> {
             if !o.names.is_empty() && !o.names.iter().any(fits) {
                 continue;
             }
-            let w = t.travel(0.0, t.len());
+            let [from, to] = o.range.map_or([0.0, t.len()], |r| r.map(|x| x.min(t.len())));
+            let w = t.travel(from, to);
             let two = |x: f32| (x * 100.0).round() / 100.0;
             list.push(json!({
                 "name": name, "seconds": two(t.len()), "loop": t.looped, "rate": two(t.rate),

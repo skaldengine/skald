@@ -25,7 +25,7 @@ pub use libs::Libs;
 pub use map::RigMap;
 pub use mask::Mask;
 pub use mixer::{Motion, Overlay, wrap_rad};
-pub use moves::{Facts, Moves};
+pub use moves::{Facts, Moves, Single};
 pub use show::Mark;
 pub use source::{Drive, Go, Limb, PoseSource, Report, SoleState};
 pub use warp::Warp;

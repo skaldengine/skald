@@ -68,6 +68,10 @@ impl Animator {
     /// Grundhaltung wechseln, weich überblendet.
     pub fn set_base(&mut self, c: Arc<Clip>) {
         if c.name != self.base.name {
+            if self.rest_on(&c, 0.3) {
+                self.base = c;
+                return;
+            }
             self.old_base = Some((std::mem::replace(&mut self.base, c), 1.0));
         }
     }

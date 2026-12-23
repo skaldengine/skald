@@ -145,6 +145,8 @@ impl Char {
             anim.set_source(Some(m.start()), 0.0);
         } else if clips.has_bones() {
             anim.motion();
+            let idle = anim.base.clone();
+            anim.rest_on(&idle, 0.0);
         }
         Ok(Self {
             name: n.into(),

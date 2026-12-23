@@ -2,12 +2,13 @@
 use super::{
     super::{
         animator::{Animator, Frame, Ground, Input},
+        clip::Clip,
         legs::Foot,
         math::damp,
         torso::reach,
         tread::Probe,
     },
-    PoseSource,
+    PoseSource, Single,
     mixer::Motion,
     source::{Drive, Limb, SoleState},
 };
@@ -226,5 +227,19 @@ impl Animator {
     }
     pub fn set_source(&mut self, s: Option<Box<dyn PoseSource>>, fade: f32) {
         self.motion().set_base(s, fade);
+    }
+    /// Aufnahme als Grundhaltung, `false`: mit Schlüsseln geht es wie immer. Einen Zustandsautomaten ersetzt sie nicht.
+    pub fn rest_on(&mut self, c: &Clip, fade: f32) -> bool {
+        let bones = c.bones.as_ref().filter(|_| c.keys.is_empty());
+        if self.motion.as_ref().is_some_and(|m| m.base.is_some() && !m.plain) {
+            return bones.is_some();
+        }
+        if let Some(b) = bones {
+            self.set_source(Some(Box::new(Single::new(b.clone(), c.looped))), fade);
+            self.motion().plain = true;
+        } else if let Some(m) = self.motion.as_mut().filter(|m| m.plain) {
+            m.set_base(None, fade);
+        }
+        bones.is_some()
     }
 }

@@ -16,6 +16,10 @@ pub enum Face {
     Line,
     /// Bleibt, wie sie am Anfang war
     First,
+    /// Ist von Anfang an, wie sie am Ende ist, zum Aufstehen
+    Last,
+    /// Immer +z der Datei, wie glTF es vorsieht, für Spielanimationen mit eigenem Ursprung
+    File,
 }
 pub fn wrap(a: f32) -> f32 {
     (a + PI).rem_euclid(TAU) - PI
@@ -67,10 +71,11 @@ pub fn way(p: &[Placed], rate: f32, face: Face, still: bool, soft: f32) -> Vec<S
             turn.fill(mid);
         }
         Face::Body => {}
-        Face::First => {
-            let a = turn[0];
+        Face::First | Face::Last => {
+            let a = turn[if face == Face::First { 0 } else { n - 1 }];
             turn.fill(a);
         }
+        Face::File => turn.fill(PI),
         Face::Line => {
             let (a, b) = (turn[0], turn[0] + wrap(turn[n - 1] - turn[0]));
             turn.iter_mut().enumerate().for_each(|(i, t)| *t = a + (b - a) * i as f32 / (n - 1) as f32);

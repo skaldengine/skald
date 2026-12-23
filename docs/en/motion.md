@@ -74,7 +74,7 @@ skald --game mygame import hero.toml
 | `mirror` | false | Swap left and right |
 | `speed` or `tempo` | – | Play faster or slower: until it covers this many m/s, or by this factor |
 | `heading` | – | Direction a loop moves in, seen from the character: 0 forward, 90 left, −90 right, 180 back |
-| `face` | `body` | Where forward is: `body` follows the body, `line` the direction from start to end, `first` stays as at the start |
+| `face` | `body` | Where forward is: `body` follows the body, `line` the direction from start to end, `first` stays as at the start, `last` is from the beginning as at the end, `file` is always +z of the file, right for most animations made for games |
 | `still` | false | The character stays on the spot |
 | `treadmill` | false | The file walks on the spot, as many asset packs do. The way comes from the feet. |
 | `soft` | 0.12 | Smoothing of the path in seconds. The rest of the hip movement stays in the pose. |
@@ -158,7 +158,7 @@ A state has exactly one of these:
 | `blend` | **Blend space.** Recordings stand at points along one or more axes. The nearest are mixed in step. `follow` (8) is how fast the point follows, per second. |
 | `motion` | One recording. When it is over, `done` is true. |
 
-`upper = "guard"` puts a clip of the character on the upper body in this state, `upper_weight` (1) how strongly. This is how a run without a weapon becomes a run with one.
+`upper = "guard"` puts a clip of the character on the upper body in this state, `upper_weight` (1) how strongly. If the clip has a `mask` of its own, only that part is covered. This is how a run that was recorded with empty hands becomes a run with a sword: a pose with `mask = "arm_r"` and `upper_weight = 0.75` holds the weapon and still lets the arm swing a little.
 
 | `[match.<name>]` | Default | |
 |---|---|---|

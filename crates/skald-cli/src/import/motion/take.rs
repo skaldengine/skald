@@ -3,7 +3,7 @@ use super::{
     fit::{Fit, Placed},
     round::{Moving, close},
     source::Source,
-    steps::steps,
+    steps::{REST, steps},
     way::{Face, way, wrap},
 };
 use anyhow::{Result, ensure};
@@ -137,18 +137,21 @@ pub fn build(s: &Source, fit: &Fit, d: &TakeDesc, credit: &str) -> Result<RawTak
 }
 /// Der tiefere Fuß steht auf einem Laufband. Sein mittleres Tempo, rückwärts genommen, ist das der Figur
 fn belt(p: &mut [Placed], rate: f32) {
-    let mut v: Vec<Vec3> = p
-        .windows(2)
-        .map(|w| {
-            let k = (w[0].ankle[1].y + w[1].ankle[1].y < w[0].ankle[0].y + w[1].ankle[0].y) as usize;
-            (w[0].ankle[k] - w[1].ankle[k]).with_y(0.0) * rate
-        })
-        .collect();
-    let mut mid = |k: usize| {
-        v.sort_by(|a, b| a[k].total_cmp(&b[k]));
-        v[v.len() / 2][k]
-    };
-    let go = Vec3::new(mid(0), 0.0, mid(2));
+    let mut v: Vec<(f32, Vec3)> = vec![];
+    for w in p.windows(2) {
+        v.extend((0..2).map(|k| {
+            let (a, b) = (w[0].ankle[k], w[1].ankle[k]);
+            (a.y + b.y, (a - b).with_y(0.0) * rate)
+        }));
+    }
+    // Unten geht es nach hinten, oben nach vorn. Beim Abrollen und Aufsetzen ist der Knöchel langsamer als das Band,
+    // also zählen die schnellsten Augenblicke der tieferen Hälfte
+    v.sort_by(|a, b| a.0.total_cmp(&b.0));
+    v.truncate((v.len() / 2).max(1));
+    let ahead = v.iter().map(|v| v.1).sum::<Vec3>().normalize_or_zero();
+    let mut fast: Vec<f32> = v.iter().map(|v| v.1.dot(ahead)).collect();
+    fast.sort_by(f32::total_cmp);
+    let go = ahead * fast[fast.len() * 7 / 8];
     for (i, p) in p.iter_mut().enumerate() {
         let by = go * (i as f32 / rate);
         p.root += by;
@@ -162,21 +165,22 @@ pub fn speed(t: &RawTake) -> f32 {
 }
 fn feet(fit: &Fit, poses: &[BonePose], way: &[Spot], rate: f32) -> Vec<[bool; 2]> {
     let mut g = vec![];
-    let ball: Vec<[Vec3; 2]> = poses
-        .iter()
-        .zip(way)
-        .map(|(p, w)| {
-            fit.skel.places(p, &mut g);
-            H::TOE.map(|k| w.pos + w.turn() * g[k].1)
-        })
-        .collect();
+    fit.skel.places(&BonePose::rest(&fit.skel), &mut g);
+    let low = Vec3::new(0.0, REST - g[H::FOOT[0]].1.y, 0.05);
+    let (mut ball, mut heel) = (vec![], vec![]);
+    for (p, w) in poses.iter().zip(way) {
+        fit.skel.places(p, &mut g);
+        let world = |v: Vec3| w.pos + w.turn() * v;
+        ball.push(H::TOE.map(|k| world(g[k].1)));
+        heel.push(H::FOOT.map(|k| world(g[k].1 + g[k].0 * low)));
+    }
     let n = way.len();
     let go = |i: usize| {
         let (a, b) = (i.saturating_sub(1), (i + 1).min(n - 1));
         way[a].pos.distance(way[b].pos) * rate / (b - a) as f32
     };
     let speed: Vec<f32> = (0..n).map(go).collect();
-    steps(&ball, rate, &speed, false)
+    steps(&ball, &heel, rate, &speed, false)
 }
 /// Auf eine Runde kürzen und die Naht schließen
 fn ring(t: &mut RawTake, fit: &Fit, d: &TakeDesc) -> Result<()> {

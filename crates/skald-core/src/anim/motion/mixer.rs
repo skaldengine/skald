@@ -38,6 +38,8 @@ pub(super) struct Hold {
 pub struct Motion {
     pub map: RigMap,
     pub base: Option<Box<dyn PoseSource>>,
+    /// Die Grundbewegung ist nur eine Aufnahme als Grundhaltung und weicht der nächsten
+    pub(super) plain: bool,
     pub overlays: Vec<Overlay>,
     pub(super) hold: [Option<Hold>; 2],
     pub(super) inertia: Inertia,
@@ -67,6 +69,7 @@ impl Motion {
         Self {
             map,
             base: None,
+            plain: false,
             overlays: vec![],
             hold: [None; 2],
             inertia: Inertia::default(),
@@ -90,7 +93,7 @@ impl Motion {
     }
     /// Grundbewegung ersetzen, `None`: der errechnete Gang
     pub fn set_base(&mut self, s: Option<Box<dyn PoseSource>>, fade: f32) {
-        self.base = s;
+        (self.base, self.plain) = (s, false);
         self.cut(fade);
     }
     pub fn overlay(&mut self, name: &str, clip: Arc<Clip>, fade: f32, speed: f32, w: f32) -> Result<()> {

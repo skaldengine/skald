@@ -1,6 +1,6 @@
 //! Einer Suchtabelle folgen: den Weg voraussagen, im Takt suchen, springen, wenn es woanders deutlich besser passt.
 use super::{
-    AHEAD, BODY, Table, WIDTH,
+    AHEAD, HIPS, Table, WIDTH,
     features::{Row, write_path},
 };
 use crate::anim::motion::{Drive, PoseSource, Report, SoleState};
@@ -70,9 +70,13 @@ impl Follow {
         let here = t.row(self.clip, self.t);
         let mut q: Row = [0.0; WIDTH];
         write_path(&mut q, self.path);
+        (q[HIPS], q[HIPS + 2]) = (d.vel.x, d.vel.z);
         let mut q = t.normal(&q);
-        // Die Haltung steht schon fertig in der Tabelle
-        q[..BODY].copy_from_slice(&t.rows[here][..BODY]);
+        // Die Füße stehen schon fertig in der Tabelle. Das Tempo ist das wirkliche: Ist die Figur längst schneller
+        // als ihre Aufnahme, soll sie nicht aus Trägheit dabei bleiben
+        let pose = &t.rows[here];
+        q[..HIPS].copy_from_slice(&pose[..HIPS]);
+        q[HIPS + 1] = pose[HIPS + 1];
         let own = super::search::distance(&q, &t.rows[here]);
         let limit = if ended { f32::MAX } else { own * STAY - LEAST };
         self.cost = own;

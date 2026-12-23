@@ -1,6 +1,6 @@
 //! Der Zustandsautomat einer Figur: Bedingungen prüfen, wechseln, den Oberkörper darüberlegen.
 use super::{Moves, when::Facts};
-use crate::anim::motion::{Drive, Mask, PoseSource, Report, SoleState};
+use crate::anim::motion::{Drive, PoseSource, Report, SoleState};
 use skald_asset::motion::{BonePose, Spot};
 use std::{collections::BTreeMap, sync::Arc};
 
@@ -52,7 +52,7 @@ impl PoseSource for Machine {
         if let Some((c, w)) = &self.moves.states[self.now].upper {
             let mut p = BonePose::default();
             c.sample(self.time.rem_euclid(c.len()), &mut p);
-            Mask::upper().lay(out, &p, *w, &self.parent);
+            c.mask.lay(out, &p, *w, &self.parent);
         }
     }
     fn cut(&self) -> Option<f32> {
