@@ -38,6 +38,10 @@ pub struct Scape {
     region_tick: u32,
 }
 impl Scape {
+    /// Gewässer des Landes, die gerade um die Kamera liegen
+    pub(crate) fn waters(&self) -> &[skald_render::WaterDesc] {
+        &self.scene.water
+    }
     pub fn new(h: Option<&Arc<Height>>) -> Option<Box<Self>> {
         let country = h?.soil::<Country>()?;
         Some(Box::new(Self {
@@ -115,6 +119,11 @@ impl World {
         for id in s.felled.clone() {
             if let Some(t) = s.trunks.values_mut().find_map(|c| c.take(id)) {
                 self.phys.remove(t);
+            }
+            if let Some(n) = &mut self.ai.nav
+                && let Some(p) = s.country.flora.plant(&s.country.land, id)
+            {
+                n.stain(p.pos - 2.0, p.pos + 2.0);
             }
         }
     }

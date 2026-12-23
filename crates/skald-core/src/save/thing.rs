@@ -35,6 +35,9 @@ fn floats<const N: usize>(v: &Value) -> Option<[f32; N]> {
     v.try_into().ok().filter(|v: &[f32; N]| v.iter().all(|v| v.is_finite()))
 }
 impl Thing {
+    pub fn stand(&self) -> (Vec3, Quat) {
+        (self.pos, self.rot)
+    }
     pub fn of(e: &Entity) -> Self {
         Self {
             pos: e.pos,
