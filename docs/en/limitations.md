@@ -65,7 +65,7 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 ## Assets
 
-- `skald import` reads models as glTF 2.0, VRM, FBX and OBJ, no `.blend`, `.usd` or other project files. Transparency that varies from place to place becomes even. Animations of objects without a skeleton are left out. [What becomes of a file](importing.md#what-becomes-of-it) has the full list.
+- `skald import` reads models as glTF 2.0, VRM, FBX and OBJ, and scenes of [Godot](importing.md#from-a-godot-project) and [Unity](importing.md#from-a-unity-project), no `.blend`, `.usd` or other project files. Transparency that varies from place to place becomes even. Animations of objects without a skeleton only arrive with a [whole scene](importing.md#things-that-move). [What becomes of a file](importing.md#what-becomes-of-it) has the full list.
 - Characters need a human skeleton, or legs that reach the ground for an [animal](beasts.md). Everything else is a rigid model or a bone chain.
 - [Animals](beasts.md) walk, but do not climb or swim. Flying creatures are bone chains [moved by a script](scripting.md#skaldcreature) or models that a script moves, there is no ready behaviour for birds that take off and land.
 - Rays do not see single hairs: fur casts the shadow of the skin below, and mirrors show the skin.

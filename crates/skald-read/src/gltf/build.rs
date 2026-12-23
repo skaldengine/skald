@@ -21,7 +21,7 @@ impl Doc {
     /// Ein Abschnitt für sich, zum Beispiel ein gepacktes Bild
     pub(crate) fn add_bytes(&mut self, data: Vec<u8>) -> usize {
         let n = data.len();
-        self.buffers.push(data);
+        self.buffers.push(data.into());
         self.add("bufferViews", json!({"buffer": self.buffers.len() - 1, "byteLength": n}))
     }
     fn add_field(&mut self, data: Vec<u8>, kind: u32, width: usize, count: usize) -> usize {

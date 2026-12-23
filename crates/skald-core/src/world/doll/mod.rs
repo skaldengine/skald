@@ -134,20 +134,23 @@ impl World {
         Ok(())
     }
     /// Treffer an einer Stelle: Nur dieses Glied gibt für `secs` Sekunden nach, die Figur bleibt auf den Beinen.
-    pub fn knock_limb(&mut self, id: u32, at: Vec3, impulse: Vec3, secs: f32) -> Result<()> {
+    pub fn knock_limb(&mut self, id: u32, mut at: Vec3, mut impulse: Vec3, secs: f32) -> Result<()> {
         if self.stagger(id, impulse, at) {
             return Ok(());
         }
         let Some((i, plan)) = self.figure(id)? else { return Ok(()) };
         let e = &self.entities[i];
         let (c, scale) = (e.char.as_ref().unwrap(), e.scale.x);
-        let k = plan.nearest(at, scale, &c.anim.global);
+        let mut k = plan.nearest(at, scale, &c.anim.global);
         match c.doll.as_ref().map(|d| d.fate) {
             Some(Fate::Down) => {}
             Some(Fate::Rising | Fate::Back) => return Ok(()),
-            // Die Hüfte hält alles andere, sie kann nicht für sich nachgeben
-            _ if k == 0 => return self.knock_limb(id, c.anim.global[plan.parts[1].bone].1, impulse * 0.5, secs),
             state => {
+                // Die Hüfte hält alles andere, sie kann nicht für sich nachgeben: Das nächste Teil spürt die Hälfte
+                if k == 0 {
+                    let Some(p) = plan.parts.get(1) else { return Ok(()) };
+                    (k, at, impulse) = (1, c.anim.global[p.bone].1, impulse * 0.5);
+                }
                 let soft = plan.limb(k);
                 if state.is_none() {
                     self.stand_limbs(i, plan.clone(), Fate::Struck, &soft);

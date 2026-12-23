@@ -46,13 +46,14 @@ impl Job<'_> {
     /// `new`: Name und TOML-Zeilen
     pub fn add_materials(&self, new: &[(String, String)], notes: &mut BTreeSet<String>) -> Result<()> {
         let mut all = record::load(&self.dir)?;
-        let own = all.entry(self.name.clone()).or_default();
-        let from = record::way(&self.dir, &self.o.file);
+        let whole = self.whole();
+        let own = all.entry(whole.name.clone()).or_default();
+        let from = record::way(&self.dir, &whole.o.file);
         if !own.file.is_empty() && own.file != from && self.dir.join(&own.file).exists() {
-            let (name, was) = (&self.name, &own.file);
+            let (name, was) = (&whole.name, &own.file);
             notes.insert(format!("'{name}' came from {was} until now and is replaced. A --name of its own keeps both"));
         }
-        (own.file, own.args) = (from, self.o.args(&self.dir));
+        (own.file, own.args) = (from, whole.o.args(&self.dir));
         let mut p = Project::new(&self.dir);
         let files = open(&mut p)?;
         let mut text = String::new();
