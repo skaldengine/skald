@@ -17,3 +17,21 @@ at = 1
 cam = [9.5, 2.4, 26.5]
 target = [12.6, 1.1, 17]
 fov = 52
+[[picture]]
+name = "licht_halle"
+scene = "licht"
+at = 2
+[[picture]]
+name = "licht_laterne"
+scene = "licht"
+at = 1
+cam = [-2.3, 1.5, -8.6]
+target = [0.5, 1.0, -5.4]
+fov = 44
+[[picture]]
+name = "licht_nische"
+scene = "licht"
+at = 1
+cam = [0.6, 1.8, -11.6]
+target = [5.2, 1.9, -16.6]
+fov = 52
