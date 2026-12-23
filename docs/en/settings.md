@@ -58,7 +58,7 @@ They show what the player really has to press: the key of their keyboard layout,
 |---|---|
 | Graphics | Quality, upscaling, render resolution, frame generation, shadows, indirect light, reflections, fog, water, weather, geometry, textures, texture memory, particles, vegetation, blur quality |
 | Picture | Brightness, gamma, field of view, motion blur, depth of field, bloom, film grain, colour fringes, vignette, sharpness, HDR with peak and paper white |
-| Display | Window, borderless or exclusive full screen, monitor, resolution, vertical sync, low latency, frame limit, limit and pause in the background |
+| Display | Window, borderless or exclusive full screen, monitor, resolution, vertical sync, low latency, frame limit, limit and pause in the background, replay after the own death |
 | Controls | Mouse and stick speed, inverted axes, stick curve, dead zones, swapped sticks, vibration, button symbols, hold or toggle for every action that is held |
 | Key bindings | Two keys and two buttons per action |
 | Sound | Overall, music, effects, ambience, voices, interface, output device, microphone, sound in the background |
@@ -68,7 +68,7 @@ A display setting that could leave the screen black has to be confirmed within 1
 
 ### What the game has to do itself
 
-- `access.flashes`, `access.aim_assist` and `sound.voice` appear only if the game lists them under `use` in its `settings.toml`, because only the game can make them work. `sound.voice` and `sound.microphone` also appear if `net.toml` has a [`[voice]`](networking.md#talking). `settings:get("access.aim_assist")` gives 0 to 100.
+- `access.flashes`, `access.aim_assist`, `sound.voice` and `display.death_cam` appear only if the game lists them under `use` in its `settings.toml`, because only the game can make them work. `sound.voice` and `sound.microphone` also appear if `net.toml` has a [`[voice]`](networking.md#talking). `settings:get("access.aim_assist")` gives 0 to 100. `display.death_cam` works by itself in games with [matches](matches.md#spectators) and only has to be listed.
 - Sounds sort themselves: loops with the key `music:…` are music, other loops ambience, names that begin with `ui_` interface, names that begin with `voice_` voices, everything else effects.
 - Text the game draws itself does not grow with `access.text_size`. Read the option and multiply.
 

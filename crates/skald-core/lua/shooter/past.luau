@@ -1,9 +1,10 @@
 -- Schüsse und Explosionen in der Aufzeichnung: merken, was man davon sah, und es beim Vorführen noch einmal zeigen
 local impact = require("skald/shooter/impact")
-local P = {}
+-- `P.hide`: von diesen Figuren zeigt es keine Schüsse, nach ihrer Nummer
+local P = { hide = {} }
 
 local function flat(p) return { p.x, p.y, p.z } end
-function P.shot(ev, at)
+function P.shot(ev, at, who)
     if not tape.on then return end
     local ends = {}
     for i, dir in ev.dirs do
@@ -12,7 +13,7 @@ function P.shot(ev, at)
         local p = if h then h.pos else ev.from + dir * 60
         ends[i] = { p.x, p.y, p.z, if h then h.surface else "" }
     end
-    tape:note("fire", { at = flat(at), to = ends, size = ev.weapon.flash.size })
+    tape:note("fire", { at = flat(at), to = ends, size = ev.weapon.flash.size, who = who.id })
 end
 function P.blast(pos, b)
     if tape.on then tape:note("blast", { at = flat(pos), radius = b.radius }) end
@@ -32,7 +33,7 @@ local function shot(d)
 end
 on("tape", function(n)
     if n.name == "fire" then
-        tape:into(function() shot(n.data) end)
+        if not P.hide[n.data.who] then tape:into(function() shot(n.data) end) end
     elseif n.name == "blast" then
         local d = n.data
         tape:into(function() impact.blast(v3(d.at[1], d.at[2], d.at[3]), { radius = d.radius, sound = "" }) end)

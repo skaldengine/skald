@@ -56,6 +56,7 @@ function draw() game:draw() end
 | `shield` | 2 | Seconds nobody can hurt someone who has just come |
 | `loadouts` | `{}` | Sets to choose from: `loadouts.scout = { weapons = ["smg", "knife"], abilities = ["dash"] }` |
 | `overtime` | true | A tie goes on until somebody is ahead |
+| `death_cam` | true | Who has fallen may see how it happened, see [Spectators](#spectators) |
 | `take`, `zone_mode`, `turn` | 2.5, `"all"`, 60 | Mode `zone`: seconds one alone needs to take a zone, which zones count, seconds until the next one with `"turn"` |
 | `recall` | 18 | Mode `flag`: seconds until a dropped flag is back home by itself |
 | `attack` | first team | Mode `bomb`: who plants |
@@ -220,7 +221,17 @@ Each picture has its own weapon in front of the eye, its own display, a little s
 require("skald/match/replay").start(game)
 ```
 
-Who has fallen sees how it happened once more from the other side, over the shoulder of whoever shot, slower at the end. `skip` or `jump` leaves it. If there is no way back into the round, the view then goes to the others: `attack` next, `heavy` previous, `use` changes between their eyes and behind them. `game:watch(p)` does the same from a script. `start(game, { film = false })` leaves out the replay.
+Who has fallen sees how it happened once more from the other side: the last seconds through the eyes of whoever shot, slower at the end. `use` changes to the view over their shoulder and back, `skip` or `jump` leaves it. It begins after a second and is only as long as the time until the return allows; with less than about 3 s until then there is none.
+
+It gives nothing away. Only the one who shot, the own team and the one who fell are to be seen, no other enemy with what they carry, and none of their shots. It ends half a second after the hit, so where the enemy went afterwards stays unknown. A vehicle somebody hidden drove is still there, without its driver.
+
+| To turn it off | |
+|---|---|
+| for a match | `death_cam = false` in the match file, for example where nobody comes back within a round |
+| for a game | `require("skald/match/replay").view = "off"`, or `"eyes"` or `"shoulder"` to decide for everybody |
+| for each player | The option `display.death_cam` with `"eyes"`, `"shoulder"` and `"off"`. It appears in the menu if the game lists it under `use` in its [`settings.toml`](settings.md#what-the-game-has-to-do-itself) |
+
+If there is no way back into the round, the view then goes to the others: `attack` next, `heavy` previous, `use` changes between their eyes and behind them. `game:watch(p)` does the same from a script. `start(game, { film = false })` leaves out the replay.
 
 When a match is over, everybody sees its last kill, as long as it happened within the last seconds and `pause` leaves time for it: 4 seconds or more. `require("skald/match/replay").final = false` turns that off. The recording shows the whole world of that moment in every picture, so on a split screen there is no replay of the own death.
 
@@ -265,7 +276,7 @@ tape:play({ ago = 4, secs = 3.4, speed = 0.5 })
 | | |
 |---|---|
 | `tape:keep(secs)` | 0 stops it and frees the memory. `tape.on` tells whether it runs, `tape.bytes` how much it holds |
-| `tape:play({ ago, secs, speed })` | Shows it, the script moves the camera. `speed` can be a list `{ { second, speed }, … }` |
+| `tape:play({ ago, secs, speed, hide })` | Shows it, the script moves the camera. `speed` can be a list `{ { second, speed }, … }`. `hide` is a list of figures that are left out with everything they carry |
 | `tape:stop()` | Back to the present |
 | `tape.time` | How many seconds ago the picture is, nil in the present |
 | `tape:pose(e, ago)` | `{ pos, yaw }` of a figure or thing at that time, nil if it was not there |

@@ -180,7 +180,7 @@ function V.fire(s, ev)
             if i <= 3 then impact.sound(x, ev.dirs[i], w) end
         end
     end
-    past.shot(ev, at)
+    past.shot(ev, at, s.e)
 end
 function V.event(s, ev)
     if shooter.quiet then return end
