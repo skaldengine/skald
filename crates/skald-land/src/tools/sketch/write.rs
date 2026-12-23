@@ -6,29 +6,9 @@ use super::{
 use glam::Vec2;
 use std::fmt::Write;
 
-fn grounds(g: &[String; 3]) -> String {
-    format!(
-        r#"
-# What the ground is made of. More of it: "Ground" in docs/en/land.md
-[[ground]]
-name = "meadow"
-material = {{ set = "{}", size = 2.5 }}
-[[ground]]
-name = "earth"
-material = {{ set = "{}", size = 2.0 }}
-where = {{ slope = [24, 40], noise = [30, 0.6] }}
-[[ground]]
-name = "rock"
-material = {{ set = "{}", size = 6 }}
-sides = true
-where = {{ slope = [36, 90] }}"#,
-        g[0], g[1], g[2]
-    )
-}
-
-struct Paper<'a> {
-    all: &'a [Thing],
-    half: f32,
+pub(super) struct Paper<'a> {
+    pub all: &'a [Thing],
+    pub half: f32,
     out: String,
 }
 const NORTH: Vec2 = Vec2::new(0.0, -1.0);
@@ -40,18 +20,18 @@ fn source(t: &Thing, or: Vec2) -> Vec2 {
 fn across(d: Vec2, or: Vec2) -> Vec2 {
     if d == Vec2::ZERO { or } else { -d }
 }
-fn list(p: Vec2) -> String {
+pub(super) fn list(p: Vec2) -> String {
     format!("[{:.0}, {:.0}]", p.x, p.y)
 }
 impl Paper<'_> {
-    fn has(&self, w: What) -> bool {
+    pub(super) fn has(&self, w: What) -> bool {
         self.all.iter().any(|t| t.what == w)
     }
     fn first(&self, w: What) -> Option<&Thing> {
         self.all.iter().find(|t| t.what == w)
     }
     /// Wo ein Ding liegt. Ohne Angabe je Art woanders, damit nicht alles in der Mitte steht
-    fn spot(&self, thing: &Thing) -> Vec2 {
+    pub(super) fn spot(&self, thing: &Thing) -> Vec2 {
         let mut t = thing;
         // Dorf am Hügel, Hügel am See, See am Dorf: Das dreht sich im Kreis, also höchstens so viele Schritte wie Dinge
         for _ in 0..self.all.len() {
@@ -64,7 +44,7 @@ impl Paper<'_> {
         let k = self.all.iter().position(|a| std::ptr::eq(a, t)).unwrap_or(0);
         (Vec2::from_angle(k as f32 * 2.4 + 0.7) * self.half * 0.3).round()
     }
-    fn say(&mut self, text: &str) {
+    pub(super) fn say(&mut self, text: &str) {
         let _ = writeln!(self.out, "{text}");
     }
     /// Nur in einer Himmelsrichtung, wenn der Satz eine nennt
@@ -142,6 +122,7 @@ impl Paper<'_> {
                     38.0 * k
                 )
             }
+            What::Rocks => format!("kind = \"crags\"\n{side}"),
             What::Terraces => format!("kind = \"terraces\"\nstep = {:.0}\n{side}", 11.0 * k),
             What::Island | What::Sea => {
                 format!("kind = \"sea_floor\"\nwidth = {:.0}\ndepth = 35\n{}", h * 0.35, self.sea_side(t))
@@ -229,7 +210,7 @@ pub(super) fn write(sentence: &str, all: &[Thing], size: f32, seed: u32, stock: 
     // Erst Berge, dann was in sie hineinschneidet, dann der Regen, dann das Wasser
     let first = |w: What| raised.contains(&w);
     all.iter().filter(|t| first(t.what)).for_each(|t| p.shape(t));
-    all.iter().filter(|t| !first(t.what)).for_each(|t| p.shape(t));
+    all.iter().filter(|t| !first(t.what) && t.what != What::Rocks).for_each(|t| p.shape(t));
     p.say("\n[[layer]]                      # rain, always a good idea\nkind = \"erosion\"");
     for (k, t) in all.iter().filter(|t| t.what == What::Lake).enumerate() {
         p.water(t, k);
@@ -237,42 +218,23 @@ pub(super) fn write(sentence: &str, all: &[Thing], size: f32, seed: u32, stock: 
     for (k, t) in all.iter().filter(|t| t.what == What::River).enumerate() {
         p.water(t, k);
     }
-    for (k, t) in all.iter().filter(|t| t.what == What::Village).enumerate() {
+    for t in all.iter().filter(|t| t.what == What::Village) {
         let r = 55.0 * t.size.sqrt() + 15.0;
         p.say(&format!("\n[[layer]]                      # even ground for \"{}\"\nkind = \"plateau\"\nat = {}\nradius = {r:.0}\nsoft = 45\nstrength = 0.85", t.word, list(p.spot(t))));
-        let _ = k;
     }
     p.say("\n[[layer]]                      # bumps under the feet\nkind = \"rough\"\nheight = 0.4\nsize = 7");
+    // Rippen im Fels sind feiner als das Raster, auf dem der Regen rechnet
+    all.iter().filter(|t| t.what == What::Rocks).for_each(|t| p.shape(t));
+    p.clearings(stock);
     let ways = |t: &&Thing| matches!(t.what, What::Road | What::Path);
     all.iter().filter(ways).enumerate().for_each(|(k, t)| p.way(t, k));
-    p.say(&grounds(&stock.ground));
-    for (k, t) in all.iter().filter(|t| matches!(t.what, What::Village | What::Swamp | What::Cave)).enumerate() {
-        let name = if all[..].iter().filter(|o| o.word == t.word).count() > 1 {
-            format!("{}{}", t.word, k + 1)
-        } else {
-            t.word.clone()
-        };
-        p.say(&format!(
-            "\n[[region]]                     # \"{}\"\nname = \"{name}\"\nwhere = {{ at = {}, radius = {:.0}, soft = 40 }}",
-            t.word,
-            list(p.spot(t)),
-            90.0 * t.size.sqrt()
-        ));
-    }
-    for t in all.iter().filter(|t| t.what == What::Forest) {
-        let at = t.at.map_or(String::new(), |d| {
-            format!("at = {}, radius = {:.0}, soft = {:.0}, ", list(d * p.half * 0.7), p.half * 0.6, p.half * 0.2)
-        });
-        let text = format!("[[biome]]\nfile = \"forest\"\nwhere = {{ {at}slope = [0, 36] }}");
-        if stock.forest {
-            p.say(&format!("\n# \"{}\": what grows there is in biomes/forest.toml\n{text}", t.word));
-        } else {
-            let text = text.replace('\n', "\n# ");
-            p.say(&format!(
-                "\n# \"{}\": write biomes/forest.toml, see \"Biomes\" in docs/en/land.md, then remove the # below\n# {text}",
-                t.word
-            ));
-        }
-    }
+    p.grounds(&stock.ground);
+    p.regions();
+    p.growth(stock);
     p.out
+}
+/// Wo das Dorf des Satzes steht
+pub(super) fn home(all: &[Thing], size: f32) -> Option<Vec2> {
+    let p = Paper { all, half: size * 0.5, out: String::new() };
+    p.first(What::Village).map(|v| p.spot(v))
 }

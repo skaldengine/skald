@@ -100,6 +100,10 @@ impl World {
     /// Alles, was ein Schuss der Reihe nach trifft
     pub fn shoot(&self, s: &Shot) -> Vec<Struck> {
         let mut out: Vec<Struck> = vec![];
+        // `range` kommt aus dem Skript: ohne Länge trifft er nichts
+        if s.range.is_nan() || s.range < 0.0 {
+            return out;
+        }
         let (mut force, mut at) = (s.pierce.max(0.0), 0.0);
         let mut left = 1.0;
         let ground = self.phys.ray(s.from, s.dir, s.range, self.height.as_deref()).filter(|h| h.entity == 0);

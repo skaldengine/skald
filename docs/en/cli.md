@@ -225,7 +225,8 @@ skald land map --at 200,-400 --size 500   # a part of it
 skald land at 120 -40                     # everything about one place, and why
 skald land section -400,0 600,120         # a cut through it
 skald land flat 60 40                     # where a place of this size fits
-skald land sketch "river from the north, village on the plateau"   # writes a land file
+skald land sketch "river from the north, village on the plateau"   # writes a land file, lands/sketch.toml
+skald land sketch "hills, a lake in the south" --land lakeside --scene   # and a scene to walk in
 ```
 ### `skald sim`
 

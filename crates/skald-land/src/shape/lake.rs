@@ -81,7 +81,7 @@ fn dig(f: &mut Field, at: Vec2, radius: f32, depth: f32, level: Option<f32>) {
             let s = 1.0 - t;
             let bowl = level + 0.6 - (depth + 0.6) * (s * s * (3.0 - 2.0 * s) * 1.1).min(1.0);
             // Auch bergab reicht das Ufer von innen bis an den Damm
-            return h.clamp(bowl - s * depth * 6.0, bowl);
+            return h.max(bowl - s * depth * 6.0).min(bowl);
         }
         // Damm, wo der Boden draußen tiefer wäre
         let dam = level + 0.7 - (out - radius * 0.12).max(0.0) * 0.45;

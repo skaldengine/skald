@@ -50,7 +50,7 @@ pub fn bounds(cx: &Cx, i: Item) -> Option<Bounds> {
         let x = f.matrix().inverse() * e.xform();
         match l.a.surface(&e.model).ok().filter(|t| !t.is_empty() && e.char.is_none()) {
             Some(t) => all.extend(Bounds::of(t.iter().flatten().map(|p| x.transform_point3(*p)))),
-            None => all.push(Bounds { lo: f.into(e.pos), hi: f.into(e.pos) }),
+            None => all.push(Bounds { lo: f.into_axes(e.pos), hi: f.into_axes(e.pos) }),
         }
     }
     drop(w);

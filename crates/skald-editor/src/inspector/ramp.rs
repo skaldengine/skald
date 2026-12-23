@@ -82,7 +82,7 @@ fn bar(ui: &mut Ui, p: &mut Vec<Stop>, k: &mut usize) -> bool {
         } else if resp.dragged_by(PointerButton::Primary) {
             let lo = k.checked_sub(1).map_or(0.0, |i| p[i][0]);
             let hi = p.get(*k + 1).map_or(1.0, |s| s[0]);
-            p[*k][0] = time(m.x).clamp(lo, hi);
+            p[*k][0] = time(m.x).max(lo).min(hi);
             changed = true;
         }
     }
@@ -149,7 +149,8 @@ fn chosen(ui: &mut Ui, p: &mut Vec<Stop>, k: usize) -> bool {
     });
     let lo = k.checked_sub(1).map_or(0.0, |i| p[i][0]);
     let hi = p.get(k + 1).map_or(1.0, |s| s[0]);
-    p[k][0] = p[k][0].clamp(lo, hi);
+    // Kein `clamp`: In einer Datei von Hand können Marken auch vor 0 liegen
+    p[k][0] = p[k][0].max(lo).min(hi);
     let changed = p[k] != old;
     if gone && p.len() > 1 {
         p.remove(k);

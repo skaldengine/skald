@@ -65,6 +65,9 @@ pub struct WaterDesc {
     /// Stück eines längeren Flusses: So weit ist das Muster an seinem Anfang schon gewandert
     #[serde(skip)]
     pub begin: f32,
+    /// Teil einer Landschaft: Es rückt mit der Kamera nach und bleibt dabei dasselbe Gewässer
+    #[serde(skip)]
+    pub land: bool,
 }
 impl Default for WaterDesc {
     fn default() -> Self {
@@ -90,6 +93,7 @@ impl Default for WaterDesc {
             bottom: None,
             shore: None,
             begin: 0.0,
+            land: false,
         }
     }
 }
