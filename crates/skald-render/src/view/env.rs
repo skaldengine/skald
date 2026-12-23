@@ -26,6 +26,8 @@ pub struct Env {
     pub fog_height: f32,
     /// So weit reicht der Volumennebel mit Lichtstrahlen, in Metern
     pub fog_far: f32,
+    /// Staub, der im Licht tanzt. 0 = saubere Luft, 1 = viel
+    pub dust: f32,
     pub snowfall: f32,
     pub wind: f32,
     pub exposure: f32,
@@ -56,6 +58,7 @@ impl Default for Env {
             fog: 0.010,
             fog_height: 5.0,
             fog_far: 70.0,
+            dust: 0.0,
             snowfall: 0.5,
             wind: 1.0,
             exposure: 1.6,

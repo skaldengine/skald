@@ -3,11 +3,13 @@
 //! ergeben einen Satz aus drei GPU-Texturen: Farbe+Höhe, Normale, ORM+Maske.
 mod compress;
 mod file;
+mod lamp;
 mod plane;
 mod set;
 mod sky;
 use anyhow::Result;
 use compress::pack;
+pub use lamp::{LAMP_VERSION, cook_lamp};
 pub use plane::Plane;
 use serde::{Deserialize, Serialize};
 pub use set::cook_set;

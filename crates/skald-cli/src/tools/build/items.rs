@@ -63,6 +63,9 @@ impl Items {
         for s in a.skies()? {
             self.add(ck.sky_files(&s).1, sky(&s));
         }
+        for s in a.lamp_pictures() {
+            self.add(ck.lamp_files(&s).1, format!("cache/cooked/{s}.lamp.skt"));
+        }
         for s in &need.sets {
             for (f, to) in ck.set_files(s).1.into_iter().zip(set(s)) {
                 self.add(f, to);
@@ -116,6 +119,7 @@ fn cook(a: &Assets, need: &Needs) -> Result<()> {
     for c in sets.chunks(4) {
         c.par_iter().try_for_each(|s| a.cook.set(s).map(drop))?;
     }
+    a.lamp_pictures().iter().try_for_each(|s| a.cook.lamp(s).map(drop))?;
     a.skies()?.iter().try_for_each(|s| a.cook.sky(s).map(drop))
 }
 /// Texte, die das fertige Spiel braucht, samt Unterordnern: alles außer Testspielern und Vergleichsbildern.

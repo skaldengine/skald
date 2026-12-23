@@ -101,6 +101,7 @@ Renders one picture, or a sheet of several, without a window and without a runni
 | `--debug N` | 0 | [Debug view](#views) |
 | `--scale` | 0.67 | Internal resolution |
 | `--memory` | off | List graphics memory |
+| `--reference` | 0 | Average the light of this many frames instead of denoising it, see [Lights](lights.md#cost) |
 | `-o`, `--out` | `cache/shot.png` | |
 
 ### `skald film --to SECS`

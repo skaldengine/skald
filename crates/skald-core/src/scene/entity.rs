@@ -62,6 +62,8 @@ pub struct EntityDesc {
     pub mass: f32,
     pub tags: Vec<String>,
     pub light: Option<LightDesc>,
+    /// Lichtkanäle 1 bis 8, auf die es hört
+    pub channels: Vec<u8>,
     /// Feuer, das am Ding hängt, pos relativ zu ihm
     pub fire: Option<FireDesc>,
 }
@@ -87,6 +89,7 @@ impl Default for EntityDesc {
             mass: 0.0,
             tags: vec![],
             light: None,
+            channels: vec![1],
             fire: None,
         }
     }

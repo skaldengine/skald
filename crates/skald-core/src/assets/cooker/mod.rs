@@ -1,4 +1,5 @@
 //! Quelldateien finden und aufbereiten. Merkt sich über Kennungen, was im Cache noch aktuell ist.
+mod lamp;
 mod mesh;
 mod texture;
 

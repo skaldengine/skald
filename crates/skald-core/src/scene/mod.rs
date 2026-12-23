@@ -1,18 +1,24 @@
 //! Szenen als Text. Alles, was in der Welt steht, lässt sich in einer `.toml` lesen und ändern.
 //! Jede Datei hier beschreibt die Schlüssel eines Themas, `[env]` und `[[water]]` stehen in `skald-render`.
 mod camera;
+mod curve;
 mod cutscene;
 mod entity;
+mod lamp;
 mod light;
+mod mist;
 mod random;
 mod scatter;
 mod surface;
 mod zone;
 
 pub use camera::CamDesc;
+pub use curve::{Curve, Named};
 pub use cutscene::{CutAnim, CutDesc, CutLine, CutSound, FlyKey, Point, ShotDesc};
 pub use entity::{ColliderDesc, EntityDesc, Scale, quat_deg};
-pub use light::{FireDesc, LightDesc, MistDesc};
+pub use lamp::{Kind, LightDesc, Unit, bits, channels};
+pub use light::FireDesc;
+pub use mist::{MistDesc, MistShape};
 pub use random::Rng;
 pub use scatter::{Placed, ScatterDesc};
 pub use surface::Surface;
@@ -56,6 +62,10 @@ impl SceneDesc {
                  two points [x, y, z, width] or a size",
                 i + 1
             );
+        }
+        let pics = if s.light.is_empty() { BTreeSet::new() } else { a.lamp_pictures() };
+        for (i, l) in s.light.iter().enumerate() {
+            l.check(&format!("scenes/{name}.toml: [[light]] no. {}", i + 1), false, &pics)?;
         }
         for (i, e) in s.entity.iter().enumerate() {
             ensure!(

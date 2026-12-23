@@ -23,8 +23,8 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 - At most 32,768 instances at once. The farthest ones are left out, `skald perf` warns about it.
 - No glass and no blending. Leaves can be cut out of a texture with [`cutout`](scene-format.md#materials), water is a thing of its own.
 - Water flows around obstacles, but its level is fixed: it does not fill or run off, and characters wade but do not swim. The camera can go under water, but the light there is simple. The current is computed for rivers within about 20 m of the view, further away it follows the path.
-- No spot lights.
-- In fog, only the sun casts visible shafts.
+- Lamps reach about 1 km from the camera. Beyond the distance `env.fog_far` they do not light the fog.
+- [Projector pictures and profiles](lights.md#pictures-and-profiles) are loaded once at the start.
 
 ## Game code
 

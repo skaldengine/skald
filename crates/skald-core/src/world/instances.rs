@@ -1,7 +1,8 @@
 //! Welche Netze ein Bild zeigt: Sichtbarkeit, Entfernung, Material und Detailgrad je Ding.
 use super::{Entity, World};
+use crate::scene::Kind;
 use glam::{Mat4, Vec3};
-use skald_render::{I_TERRAIN, I_WIND, Instance, MAX_INST};
+use skald_render::{I_LAMP, I_TERRAIN, I_WIND, Instance, MAX_INST};
 use std::collections::HashMap;
 
 impl World {
@@ -54,6 +55,10 @@ impl World {
         i.snow = if e.snow < 0.0 { self.scene.env.snow_cover } else { e.snow };
         (i.glow, i.tint, i.variation, i.dissolve, i.rt) = (e.glow, e.tint, e.variation, e.dissolve, e.rt);
         i.skinned = skinned;
+        i.channels = e.channels;
+        if e.light.as_ref().is_some_and(|l| l.kind == Kind::Mesh && l.strength() > 0.0) {
+            i.flags |= I_LAMP;
+        }
         i.paint = e.paint.clone();
         if skinned.is_none() {
             i.prev = e.prev;

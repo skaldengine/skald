@@ -1,52 +1,118 @@
 //! Alle Lichter eines Bildes: Feuer mit ihrem Flackern, Lampen der Szene, der Dinge und der Effekte.
 use super::World;
-use crate::scene::{FireDesc, LightDesc};
-use glam::Vec3;
-use skald_render::LightGpu;
+use crate::scene::{FireDesc, Kind, LightDesc};
+use glam::{Mat4, Quat, Vec3};
+use skald_render::Lamp;
+use std::collections::HashMap;
 
 /// Ort und Größe, dann Farbe und Hitze, wie `View::fires` es erwartet
 type FireGpu = [f32; 8];
 
+/// Woran der Renderer eine Lampe wiedererkennt: Art und eigene Zahl
+const SCENE: u64 = 1 << 60;
+const FIRE: u64 = 2 << 60;
+const THING: u64 = 3 << 60;
+const EFFECT: u64 = 4 << 60;
+
 impl World {
-    pub(super) fn lights(&self) -> (Vec<LightGpu>, Vec<FireGpu>) {
+    /// `mesh`: Nummern der Netze, für Lampen aus leuchtenden Modellen
+    pub(super) fn lights(&self, mesh: &HashMap<String, u32>) -> (Vec<Lamp>, Vec<FireGpu>) {
         let (mut lights, mut fires) = (vec![], vec![]);
-        for (f, k) in self.fires() {
-            lights.push(glow(&f, self.clock() + k * 1.7));
+        for (f, k, id) in self.fires() {
+            lights.push(glow(&f, self.clock() + k * 1.7, id));
             let heat = (f.power / 6.0).min(1.0);
             fires.push([f.pos.x, f.pos.y, f.pos.z, f.scale, f.tint[0], f.tint[1], f.tint[2], heat]);
         }
-        let lamp = |l: &LightDesc, pos: Vec3, k: f32| {
-            let t = self.clock();
-            let flicker = 1.0 + l.flicker * ((t * 11.0 + k).sin() * 0.6 + (t * 23.0 + k * 2.0).sin() * 0.4);
-            light(pos, l.color, l.power * flicker, l.radius, l.range)
-        };
-        lights.extend(self.places().flat_map(|s| &s.light).map(|l| lamp(l, l.pos, l.pos.x)));
-        lights.extend(self.fx.lights().into_iter().map(|(p, c, power, range)| light(p, c, power, 0.15, range)));
+        let t = self.clock();
+        for l in self.places().flat_map(|s| &s.light).filter(|l| l.strength() > 0.0) {
+            lights.push(lamp(l, l.pos, Quat::IDENTITY, t, l.pos.x, SCENE | place(l.pos)));
+        }
+        for (i, (pos, c, power, range)) in self.fx.lights().into_iter().enumerate() {
+            let (id, color) = (EFFECT | i as u64, Vec3::from(c) * power);
+            lights.push(Lamp { id, pos, color, range, ..Default::default() });
+        }
         for e in self.entities.iter().filter(|e| e.visible) {
-            if let Some(l) = e.light.as_ref().filter(|l| l.power > 0.0) {
-                lights.push(lamp(l, e.pos + e.rot * l.pos, e.id as f32));
+            let Some(l) = e.light.as_ref().filter(|l| l.strength() > 0.0) else { continue };
+            let mut a = lamp(l, e.pos + e.rot * l.pos, e.rot, t, e.id as f32, THING | e.id as u64);
+            if l.kind == Kind::Mesh {
+                let Some(m) = mesh.get(&e.model) else { continue };
+                a.mesh = Some((*m, e.xform()));
+                a.color *= e.glow;
             }
+            lights.push(a);
         }
         (lights, fires)
     }
     /// Brennende Feuer in der Welt, jedes mit einer Zahl, damit nicht alle im Takt flackern
-    fn fires(&self) -> impl Iterator<Item = (FireDesc, f32)> {
-        let carried = self
-            .entities
-            .iter()
-            .filter(|e| e.visible)
-            .filter_map(|e| e.fire.map(|f| (FireDesc { pos: e.pos + e.rot * f.pos, ..f }, e.id as f32)));
-        let all = self.places().filter_map(|s| s.fire).map(|f| (f, 0.0)).chain(carried);
-        all.filter(|(f, _)| f.power > 0.0 && f.scale > 0.0)
+    fn fires(&self) -> impl Iterator<Item = (FireDesc, f32, u64)> {
+        let carried = self.entities.iter().filter(|e| e.visible).filter_map(|e| {
+            let f = e.fire?;
+            Some((FireDesc { pos: e.pos + e.rot * f.pos, ..f }, e.id as f32, THING | 1 << 40 | e.id as u64))
+        });
+        let all = self.places().filter_map(|s| s.fire).map(|f| (f, 0.0, FIRE | place(f.pos))).chain(carried);
+        all.filter(|(f, ..)| f.power > 0.0 && f.scale > 0.0)
     }
 }
-fn light(pos: Vec3, color: [f32; 3], power: f32, radius: f32, range: f32) -> LightGpu {
-    LightGpu { pos: pos.into(), radius, color: color.map(|k| k * power), range, dir: [0.0; 3], cone: 0.0 }
+/// Zahl aus dem Ort: Was fest steht, erkennt man daran wieder, auch wenn Zonen kommen und gehen
+fn place(p: Vec3) -> u64 {
+    let h = |h: u64, x: f32| (h ^ x.to_bits() as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15).rotate_left(29);
+    [p.x, p.y, p.z].into_iter().fold(7, h) >> 4
 }
+
+/// `rot`: Lage des Dings, an dem sie hängt. `k`: eigene Zahl für ihr Flackern
+fn lamp(l: &LightDesc, pos: Vec3, rot: Quat, t: f32, k: f32, id: u64) -> Lamp {
+    let mut gain = 1.0 + l.flicker * ((t * 11.0 + k).sin() * 0.6 + (t * 23.0 + k * 2.0).sin() * 0.4);
+    let mut at = pos;
+    if let Some(c) = &l.curve {
+        gain *= c.at(t, k);
+        at += c.sway(t, k);
+    }
+    let dir = l.target.map_or(rot * l.dir, |p| p - pos).normalize_or(Vec3::NEG_Y);
+    Lamp {
+        id,
+        shape: l.shape(),
+        pos: at,
+        dir,
+        side: side(dir, rot, l.roll),
+        color: l.light() * gain.max(0.0),
+        radius: l.radius.max(0.0),
+        range: l.range,
+        cone: l.cone(),
+        size: l.size,
+        picture: l.texture.clone(),
+        channels: l.mask(),
+        both: l.two_sided,
+        shadow: l.shadow,
+        visible: l.seen(),
+        gap: l.gap,
+        fog: l.fog,
+        mesh: None,
+    }
+}
+/// Breite einer Fläche: waagerecht, solange sie nicht nach oben oder unten zeigt
+fn side(dir: Vec3, rot: Quat, roll: f32) -> Vec3 {
+    let up = rot * if (rot.inverse() * dir).y.abs() > 0.99 { Vec3::NEG_Z } else { Vec3::Y };
+    Quat::from_axis_angle(dir, roll.to_radians()) * dir.cross(up).normalize_or(Vec3::X)
+}
+
 /// Licht eines Feuers zur Zeit `t`
-fn glow(f: &FireDesc, t: f32) -> LightGpu {
+fn glow(f: &FireDesc, t: f32, id: u64) -> Lamp {
     let fl = 0.86 + 0.09 * (t * 11.3).sin() * (t * 7.1).cos() + 0.05 * (t * 23.7 + (t * 3.1).sin() * 2.0).sin();
     let w = Vec3::new((t * 5.3).sin() * 0.03, (t * 6.7).sin() * 0.04, (t * 4.9).cos() * 0.03);
     let color = if f.tint == [1.0; 3] { [1.0, 0.42, 0.12] } else { f.tint };
-    light(f.pos + Vec3::new(0.0, 0.42, 0.0) * f.scale + w, color, f.power * fl, 0.20 * f.scale, 24.0)
+    Lamp {
+        id,
+        pos: f.pos + Vec3::new(0.0, 0.42, 0.0) * f.scale + w,
+        color: Vec3::from(color) * f.power * fl,
+        radius: 0.20 * f.scale,
+        range: 24.0,
+        ..Default::default()
+    }
+}
+
+/// Ort und Lage einer Lampe an einem Ding, für `skald query` und den Editor
+pub(super) fn aim(l: &LightDesc, x: &Mat4) -> (Vec3, Vec3) {
+    let (_, rot, at) = x.to_scale_rotation_translation();
+    let pos = at + rot * l.pos;
+    (pos, l.target.map_or(rot * l.dir, |p| p - pos).normalize_or(Vec3::NEG_Y))
 }

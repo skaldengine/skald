@@ -16,7 +16,7 @@ gpu_budget_ms = 15   # optional, default 90 % of the frame time
 - **Streaming.** Textures are loaded only as fine as they appear on screen, and become finer as the camera approaches. Models and textures arrive on a background thread. When graphics memory gets tight, everything becomes a little coarser instead of failing.
 - **Assets.** Meshes, textures and shaders are converted once and stored in `cache/`. Only what changed is converted again.
 
-There are no quality levels, and a game cannot set one. The four values under `quality` exist for measuring and only through `skald set`:
+There are no quality levels, and a game cannot set one. The five values under `quality` exist for measuring and only through `skald set`:
 
 | Key | Default | |
 |---|---|---|
@@ -24,6 +24,7 @@ There are no quality levels, and a game cannot set one. The four values under `q
 | `quality.gi` | true | Indirect light |
 | `quality.lod` | 2.2 | Permitted geometry error in pixels |
 | `quality.sharpen` | 0.55 | |
+| `quality.reference` | false | Average the light of all frames since the camera stopped instead of denoising it, see [Lights](lights.md#cost) |
 
 ## Reading `skald perf`
 
@@ -44,6 +45,7 @@ skald perf --at gate --memory
   "clusters": 43587,
   "triangles": 1803454,
   "vram_mb": [5677, 7007],
+  "lights": { "on": 28, "visible": 3 },
   "warnings": []
 }
 ```
@@ -58,10 +60,12 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 | `geometry` | Drawing geometry | Leaves, needles or grass close to the camera, many layers behind each other | Coarser model, fewer thin parts |
 | `materials` | Evaluating materials, once per pixel | Depends mostly on resolution | Fewer layers per material |
 | `recheck` | Second visibility pass | Fast camera, many things becoming visible | |
+| `lamps` | Choosing a lamp for every pixel | Many lamps that reach the same place | Smaller `range` |
 | `light (rt)` | Tracing rays | Dense foliage | `rt = false` on small plants, in `[[scatter]]` and `[[entity]]` |
 | `denoise` | Denoising | Depends only on resolution | `quality.scale` to compare |
 | `characters+world` | Skinning, ray tracing structures | Many characters at once | Fewer characters near the camera |
-| `fog` | Volumetric fog | Constant | |
+| `fog` | Volumetric fog | Constant, less when walls are near | |
+| `dust` | Motes in the air | Only with `dust` | |
 | `waves`, `river`, `water` | Waves, current and spray, water surface | Water that fills the screen | |
 | `tracks+sky`, `particles`, `composite`, `upscale`, `post` | Snow tracks and sky, particles, composition, upscaling, post-processing | Small and mostly constant | |
 

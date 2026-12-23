@@ -85,6 +85,8 @@ pub struct World {
     pub log: Vec<String>,
     models: HashMap<String, Arc<skald_asset::MeshInfo>>,
     materials: BTreeSet<String>,
+    /// Bilder für Lampen, die es gibt
+    pub pictures: BTreeSet<String>,
     chars: HashMap<String, Kind>,
     next: u32,
 }

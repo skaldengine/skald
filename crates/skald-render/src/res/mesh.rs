@@ -1,6 +1,6 @@
 //! Netze: ein Buffer je Netz mit Ecken, Clustern, Raytracing-Daten und Materialtabelle.
 use super::{Reach, Resources, material::CUTOUT, pack::Packed};
-use crate::gpu_types::MeshGpu;
+use crate::{Glow, gpu_types::MeshGpu};
 use anyhow::{Context, Result};
 use bytemuck::Zeroable;
 use glam::Vec3;
@@ -27,6 +27,8 @@ pub struct GpuMesh {
     pub tris: usize,
     /// Hat ausgeschnittene Blätter
     pub cut: bool,
+    /// Was daran leuchtet, für Lampen aus Netzen
+    pub glow: Option<Glow>,
     /// Materialtabelle steht im Buffer. Sonst schreibt sie [`Resources::commit`]
     pub linked: bool,
     /// Stand der Materialnummern darin
@@ -41,6 +43,8 @@ pub struct Names {
     ids: HashMap<String, u32>,
     edition: u32,
     cut: Vec<bool>,
+    /// Leuchten und seine Maske
+    shine: Vec<([f32; 3], f32)>,
 }
 impl Names {
     fn id(&self, mesh: &str, n: &String) -> Result<u32> {
@@ -58,6 +62,7 @@ impl GpuMesh {
         let p = Packed::new(m, &ids);
         let buf = l.buffer(name, &p.data)?;
         let mut g = p.mesh(name, m, buf);
+        g.glow = Glow::new(m, |n| names.shine.get(*names.ids.get(n)? as usize).copied());
         g.cut = ids.iter().any(|i| names.cut[*i as usize]);
         if g.rt_tris > 0 && g.skin == 0 {
             g.blas = Some(l.blas(&g.geo(!g.cut))?);
@@ -84,7 +89,11 @@ impl Resources {
         let p = Packed::new(m, &vec![0; m.info.materials.len()]);
         let buf = self.gpu.buffer_with(name, &p.data)?;
         self.dirty = true;
-        Ok(self.put_mesh(name, p.mesh(name, m, buf)))
+        let mut new = p.mesh(name, m, buf);
+        let shine =
+            |n: &str| self.materials.get(*self.material_ids.get(n)? as usize).map(|m| (m.emissive, m.glow_mask));
+        new.glow = Glow::new(m, shine);
+        Ok(self.put_mesh(name, new))
     }
     /// Für [`GpuMesh::ready`]
     pub fn names(&self) -> Names {
@@ -92,6 +101,7 @@ impl Resources {
             ids: self.material_ids.clone(),
             edition: self.edition,
             cut: self.materials.iter().map(|m| m.flags & CUTOUT != 0).collect(),
+            shine: self.materials.iter().map(|m| (m.emissive, m.glow_mask)).collect(),
         }
     }
     /// Netz einsetzen, ein altes gleichen Namens geht. Rückgabe: seine Nummer

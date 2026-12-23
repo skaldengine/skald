@@ -11,6 +11,10 @@ pub struct Fog {
     /// Zwei abwechselnd für das Licht, dann die Summe
     img: [Image; 3],
 }
+/// Stufe der Tiefenpyramide, deren Punkte mindestens so groß sind wie eine Nebelzelle
+pub fn level(hzb: &Image) -> f32 {
+    (hzb.w() / SIZE[0]).max(1).ilog2() as f32 + 1.0
+}
 impl Fog {
     pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
         let mk = |n| gpu.image(&ImageDesc::d3(n, F16, SIZE[0], SIZE[1], SIZE[2]).storage());
@@ -23,10 +27,14 @@ impl Fog {
     pub fn sum(&self) -> &Image {
         &self.img[2]
     }
+    /// Licht je Zelle in diesem Bild
+    pub fn light(&self, cur: usize) -> &Image {
+        &self.img[cur]
+    }
     pub fn record(&self, cmd: &mut Cmd, x: &Ctx, sky: &Sky) {
         let (new, old, sum) = (&self.img[x.cur], &self.img[x.old], &self.img[2]);
         cmd.scope("fog", |cmd| {
-            cmd.sampled(&[old]).storage(&[new]);
+            cmd.sampled(&[old, &x.t.hzb]).storage(&[new]);
             let q = numbers(x, self, sky, 0, old.tex, new.rw[0]);
             cmd.dispatch(x.pl.get(self.light), &q, SIZE.map(|v| v.div_ceil(4)));
             cmd.sampled(&[new]).storage(&[sum]);

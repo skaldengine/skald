@@ -93,7 +93,7 @@ impl Assets {
                 r.skies.insert(s, (id, [t.mean[0], t.mean[1], t.mean[2]]));
             }
         }
-        Ok(())
+        self.upload_lamp_pictures(r)
     }
 
     /// Nur die Kopfdaten laden, für Läufe ohne Grafikkarte.

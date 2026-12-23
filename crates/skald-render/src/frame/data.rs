@@ -1,7 +1,7 @@
 //! Die Rahmendaten: alles, was die Shader über dieses Bild wissen. Gegenstück: `Frame` in shaders/common.slang
 use super::{eye::Eye, tracks};
 use crate::{
-    Env, LightGpu, MistGpu, Renderer, Tread, View,
+    Env, MistGpu, Renderer, Tread, View,
     gpu_types::{FrameGpu, InstanceGpu},
 };
 use bytemuck::Zeroable;
@@ -48,6 +48,8 @@ impl Renderer {
         d.blue_noise = self.blue_noise;
         (d.fire_first, d.fire_count) = self.fire_tex;
         let p = &self.passes;
+        let l = p.lighting.lamps.now;
+        (d.lights, d.lamps, d.light_count) = (l.lights, l.lamps, l.count);
         d.sky_tex = p.sky.img.tex;
         d.fog_tex = p.fog.sum().tex;
         d.trail_tex = p.tracks.now((self.n & 1) as usize).tex;
@@ -58,11 +60,8 @@ impl Renderer {
     }
 }
 
-/// Lichter, Feuer, Schwaden und Tritte. Leere Listen bekommen einen Platzhalter, damit ihre Adresse gilt.
+/// Feuer, Schwaden und Tritte. Leere Listen bekommen einen Platzhalter, damit ihre Adresse gilt.
 fn lists(d: &mut FrameGpu, cmd: &Cmd, v: &View, cam: Vec3) {
-    let lights: Vec<LightGpu> = if v.lights.is_empty() { vec![LightGpu::zeroed()] } else { v.lights.clone() };
-    d.lights = cmd.data(&lights);
-    d.light_count = v.lights.len() as u32;
     // Fernes zuerst, damit sich Flammen richtig überdecken
     let mut fires = v.fires.clone();
     fires.retain(|f| f[3] > 0.0 && f[7] > 0.0);

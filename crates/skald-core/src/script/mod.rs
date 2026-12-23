@@ -12,6 +12,7 @@ mod events;
 mod files;
 mod game;
 mod input;
+mod lamp;
 mod print;
 mod rewind;
 mod sound;

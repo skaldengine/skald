@@ -9,10 +9,12 @@ mod geometry;
 mod instances;
 mod lighting;
 mod mips;
+mod motes;
 mod particles;
 mod pipes;
 mod post;
 mod pyramid;
+mod reference;
 mod sky;
 mod targets;
 mod tracks;
@@ -36,12 +38,14 @@ use world::Scene;
 pub struct Passes {
     geometry: geometry::Geometry,
     figures: figures::Figures,
-    lighting: lighting::Lighting,
+    pub(crate) lighting: lighting::Lighting,
     denoise: denoise::Denoise,
+    reference: reference::Reference,
     sky: sky::Sky,
     fog: fog::Fog,
     composite: composite::Composite,
     particles: particles::Particles,
+    motes: motes::Motes,
     tracks: tracks::Tracks,
     upscale: upscale::Upscale,
     post: post::Post,
@@ -55,12 +59,14 @@ impl Passes {
         Ok(Self {
             geometry: geometry::Geometry::new(gpu, pl)?,
             figures: figures::Figures::new(pl),
-            lighting: lighting::Lighting::new(pl),
+            lighting: lighting::Lighting::new(gpu, pl)?,
             denoise: denoise::Denoise::new(pl),
+            reference: reference::Reference::new(pl),
             sky: sky::Sky::new(gpu, pl)?,
             fog: fog::Fog::new(gpu, pl)?,
             composite: composite::Composite::new(pl),
             particles: particles::Particles::new(pl),
+            motes: motes::Motes::new(pl),
             tracks: tracks::Tracks::new(gpu, pl)?,
             upscale: upscale::Upscale::new(pl),
             post: post::Post::new(gpu, pl)?,
@@ -105,6 +111,10 @@ impl Renderer {
         let skins = figures::place(&mut self.res, things, &eye, self.n)?;
         let inst = instances::table(cmd, &self.res, &v.cam, things, &skins);
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
+        let still = reset == 0 && eye.vp_clean == self.last.vp;
+        self.passes.reference.prepare(&self.gpu, t.res, self.quality.reference, still)?;
+        let lamps = &mut self.passes.lighting.lamps;
+        lamps.place(cmd, &v.lights, &self.res, &self.pictures, eye.pos, self.n);
         let data = self.data(cmd, v, &eye, &inst, reset);
 
         let x = Ctx { v, t: self.t.as_ref().unwrap(), pl: &self.pipelines, f: cmd.data(&[data]), cur, old };
@@ -124,12 +134,15 @@ impl Renderer {
 
         let work = work::list(&self.res, &scene);
         p.geometry.record(cmd, &x, &work, self.n);
-        p.lighting.record(cmd, &x, self.quality.gi);
-        p.denoise.record(cmd, &x);
+        p.lighting.record(cmd, &x, &self.quality, p.geometry.visible(), self.n);
+        if !p.reference.record(cmd, &x) {
+            p.denoise.record(cmd, &x);
+        }
         p.fog.record(cmd, &x, &p.sky);
         p.composite.record(cmd, &x, &p.fog, &p.sky);
         p.water.record(cmd, &x, &p.fog);
         p.particles.record(cmd, &x, &p.water);
+        p.motes.record(cmd, &x, &p.fog);
         p.upscale.record(cmd, &x);
         cmd.scope("post", |cmd| {
             p.post.record(cmd, &x, self.quality.sharpen);

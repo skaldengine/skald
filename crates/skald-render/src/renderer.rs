@@ -1,6 +1,6 @@
 //! Der Renderer von außen: anlegen, ein Bild rendern, es auslesen.
 use crate::{
-    View, WaterSet,
+    Pictures, View, WaterSet,
     frame::{Inner, Last, Passes, Targets, inner},
     res::Resources,
 };
@@ -20,10 +20,12 @@ pub struct Quality {
     /// Erlaubter Geometriefehler in Pixeln
     pub lod: f32,
     pub sharpen: f32,
+    /// Statt zu entrauschen alle Bilder mitteln, seit die Kamera steht: das Vorbild für Vergleiche
+    pub reference: bool,
 }
 impl Default for Quality {
     fn default() -> Self {
-        Self { scale: 0.67, gi: true, lod: 2.2, sharpen: 0.55 }
+        Self { scale: 0.67, gi: true, lod: 2.2, sharpen: 0.55, reference: false }
     }
 }
 
@@ -54,6 +56,8 @@ pub struct Renderer {
     pub(crate) reset_next: u32,
     /// Geladene Himmelsbilder: Name → Nummer, mittleres Licht
     pub skies: HashMap<String, (u32, [f32; 3])>,
+    /// Bilder und Profile für Lampen
+    pub pictures: Pictures,
 }
 
 impl Renderer {
@@ -79,6 +83,7 @@ impl Renderer {
             stats_clusters: 0,
             reset_next: 1,
             skies: HashMap::new(),
+            pictures: HashMap::new(),
             pipelines,
             gpu: gpu.clone(),
         })
@@ -185,6 +190,11 @@ impl Renderer {
         d.chunks_exact_mut(4).for_each(|p| p[3] = 255);
         self.gpu.destroy_buffer(b);
         Ok((t.out[0], t.out[1], d))
+    }
+    /// Brennende Lampen und davon die mit gezeichneter Fläche
+    pub fn lamp_counts(&self) -> [u32; 2] {
+        let l = &self.passes.lighting.lamps.now;
+        [l.count, l.shown]
     }
     pub fn render_size(&self) -> [u32; 2] {
         self.t.as_ref().map_or([0; 2], |t| t.res)
