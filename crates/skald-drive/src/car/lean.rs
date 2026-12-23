@@ -1,7 +1,7 @@
 //! Motorräder: Aus der Lenkung wird eine Schräglage, aus der Schräglage der Bogen. Der Fahrer hält das Gleichgewicht mit
 //! einem Moment um die Längsachse, das begrenzt ist. Reicht es nicht, weil ein Reifen rutscht, liegt er.
 use super::{Car, body::Push, wheel::Roll};
-use crate::{G, smooth};
+use crate::{G, smooth, surface::Surfaces};
 use glam::{Mat3, Vec3};
 
 impl Car {
@@ -32,8 +32,19 @@ impl Car {
         }
         (bend / self.tightest().max(1e-4)).clamp(-1.0, 1.0)
     }
+    /// So weit rutschen die Reifen quer über ihren besten Schräglauf hinaus, im Bogenmaß, nach außen in einer
+    /// Rechtskurve positiv
+    fn adrift(&self, all: &Surfaces) -> f32 {
+        let over = |a: usize| {
+            let (t, w) = (&self.tyres[a], &self.s.wheels);
+            let best = t.best(all.get(self.out.wheels[a * 2].surface)).y;
+            let slip = (w[a * 2].bend.y + w[a * 2 + 1].bend.y) * 0.5 / t.relax.y;
+            (slip.abs() - best * 0.9).max(0.0).atan() * slip.signum()
+        };
+        over(0) + over(1)
+    }
     /// Lenkung eines Motorrads: `s.lean` ist die Neigung, die der Fahrer will, der Lenker folgt der wirklichen
-    pub(super) fn lean_in(&mut self, h: f32) {
+    pub(super) fn lean_in(&mut self, all: &Surfaces, h: f32) {
         let Some(l) = self.desc.lean else { return };
         let v = self.speed().max(0.0);
         let bend = self.pedals.steer.clamp(-1.0, 1.0) * self.tightest();
@@ -47,7 +58,10 @@ impl Car {
         let turns = if v > 3.0 { -self.s.spin.y / v } else { k };
         let l = self.desc.wheelbase;
         let lock = self.desc.steering.lock.to_radians();
-        let want = (l * (k + (k - turns) * 0.5) * now.cos()).atan().clamp(-lock, lock);
+        let want = (l * (k + (k - turns) * 0.5) * now.cos()).atan();
+        // Rutscht ein Rad, dreht sich der Lenker dorthin, wohin es wirklich geht. Sonst stellt es sich quer und wirft ab
+        let sure = if self.pedals.pilot { 1.0 } else { self.help.steer };
+        let want = (want - self.adrift(all) * sure * smooth(5.0, 10.0, v)).clamp(-lock, lock);
         let most = 6.0 * h;
         self.s.steer += (want - self.s.steer).clamp(-most, most);
         for i in 0..4 {
@@ -80,17 +94,40 @@ impl Car {
             * share;
         let push = inertia * 10.0 * (rate - self.s.spin.dot(ahead));
         p.t += ahead * push.clamp(-most, most);
+        if !on {
+            self.level(p, b);
+        }
     }
-    /// Gas und Bremse so, dass kein Rad die Straße verlässt. Ohne Hilfen steigt es
+    /// Im Sprung: Das Hinterrad verlässt die Kante später und wirft die Nase nach unten. Gewicht, Gas und Bremse des
+    /// Fahrers fangen das ab, damit beide Räder fast zugleich landen
+    fn level(&self, p: &mut Push, b: &Mat3) {
+        let v = self.s.vel;
+        let nose = (-b.z_axis.y).clamp(-1.0, 1.0).asin();
+        let path = v.y.atan2(v.with_y(0.0).length().max(1.0));
+        let rate = ((path * 0.25 - nose) * 4.0).clamp(-1.5, 1.5);
+        let push = self.fixed.inertia.x * 10.0 * (rate - self.s.spin.dot(b.x_axis));
+        let most = self.desc.mass * G * 0.15;
+        p.t += b.x_axis * push.clamp(-most, most);
+    }
+    /// Gas und Bremse so, dass kein Rad die Straße verlässt, und in Schräglage so, dass auf jedem genug Last für seinen
+    /// Teil der Kurve bleibt. Ohne Hilfen steigt es
     pub(super) fn both_wheels(&self, gas: f32, brake: f32) -> (f32, f32) {
         let front = self.grip[0] + self.grip[1];
         let all = front + self.grip[2] + self.grip[3];
         if all <= 1.0 {
             return (gas, brake);
         }
-        let light = |share: f32| 1.0 - smooth(0.05, 0.16, share);
-        let abs = if self.desc.brakes.abs { 1.0 } else { self.help.abs };
-        let (up, over) = (light(front / all) * self.help.traction, light(1.0 - front / all) * abs);
+        let d = &self.desc;
+        let mu = (all / (d.mass * G)).max(0.2);
+        let bend = self.slant().tan().abs() / mu * 0.8;
+        // `part`: Anteil der Querkraft, der auf dieses Rad fällt, egal wie leicht es gerade ist
+        let light = |share: f32, part: f32| {
+            let need = (bend * part).min(0.32);
+            1.0 - smooth(0.05 + need, 0.16 + need * 0.9, share)
+        };
+        let abs = if d.brakes.abs { 1.0 } else { self.help.abs };
+        let (up, over) =
+            (light(front / all, d.balance) * self.help.traction, light(1.0 - front / all, 1.0 - d.balance) * abs);
         (gas * (1.0 - up), brake * (1.0 - over))
     }
 }

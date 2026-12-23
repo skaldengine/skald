@@ -147,7 +147,17 @@ impl Pilot {
         };
         let turn = c.t.perp_dot(course).atan2(c.t.dot(course)) - lean.atan();
         let w = if bike { 1.3f32 } else { 2.4 }.min(quick * 0.22);
-        let bend = l.read(&l.k, r.wrap(see)) - (w / quick).powi(2) * off.clamp(-6.0, 6.0) - 1.7 * w / quick * turn;
+        // Der Wechsel zur Gasse und zum Stand ist selbst eine Kurve
+        let swing = pit.map_or(0.0, |(p, stop)| {
+            let by = |s: f32| {
+                let s = r.wrap(s);
+                let line = l.read(&l.t, s) + self.mood.line + aside;
+                p.way(r, s, stop.stand, line) - line
+            };
+            (by(see + 3.0) + by(see - 3.0) - 2.0 * by(see)) / 9.0
+        });
+        let bend =
+            l.read(&l.k, r.wrap(see)) + swing - (w / quick).powi(2) * off.clamp(-6.0, 6.0) - 1.7 * w / quick * turn;
         let local = car.s.rot.inverse() * car.s.vel;
         let spin = (car.s.rot.inverse() * car.s.spin).y;
         let lock = car.desc.steering.lock.to_radians();
@@ -176,7 +186,8 @@ impl Pilot {
         let long = car.desc.size[0] * 0.5;
         let out = r.run_out(me.s, long);
         target = target.min(out.unwrap_or(f32::MAX));
-        let hopes = if pit.is_none() && out.is_none() && self.jammed(r, me.s, long, most, near) { target } else { 0.0 };
+        let free = pit.is_none_or(|(p, _)| !p.busy(p.along(r, me.s)));
+        let hopes = if free && out.is_none() && self.jammed(r, me.s, long, most, near) { target } else { 0.0 };
         target = target.min(most);
         let ahead = (next - near_v) / 4.0 * v;
         if let Some((p, stop)) = &pit {

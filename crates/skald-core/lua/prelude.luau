@@ -48,7 +48,14 @@ local frozen = false
 
 local function resume(t, ...)
     local ok, kind, arg, arg2 = coroutine.resume(t.co, ...)
-    if not ok then error(debug.traceback(t.co, tostring(kind)), 0) end
+    if not ok then
+        -- Wer einen Ablauf beginnt, darf sagen, dass sein Scheitern gerade nichts bedeutet: `t.excuse(t)`
+        if t.excuse and t.excuse(t) then
+            t.dead = true
+            return
+        end
+        error(debug.traceback(t.co, tostring(kind)), 0)
+    end
     if coroutine.status(t.co) == "dead" then
         t.dead = true
         return

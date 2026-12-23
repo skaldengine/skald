@@ -128,7 +128,7 @@ impl World {
         i.snow = if e.snow < 0.0 { self.scene.env.snow_cover } else { e.snow };
         if self.scene.weather.is_some() {
             // Dann schneit es wirklich, statt nach [env] zu liegen
-            i.snow = e.snow.max(self.weather.cover());
+            i.snow = e.snow.max(self.weather_here().cover());
         }
         (i.glow, i.tint, i.variation, i.dissolve, i.rt) = (e.glow, e.tint, e.variation, e.dissolve, e.rt);
         i.id = e.id;

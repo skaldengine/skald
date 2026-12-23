@@ -90,14 +90,14 @@ fn speeds(a: &Assets, t: &Track, car: &str) -> Result<Pace> {
     let m = Make::read(a, car)?;
     let all = a.surfaces_of_cars()?;
     let grip = all.get(all.need(&t.road.desc.surface)?).grip;
-    Ok(pace(&t.line(m.desc.size[1]), &Skill::of(&m.desc, &m.tyres, 0.0), 1.0, &|_| grip))
+    Ok(pace(&t.line(m.desc.lane()), &Skill::of(&m.desc, &m.tyres, 0.0), 1.0, &|_| grip))
 }
 fn show(root: &Workspace, a: &Assets, name: &str, car: &str, out: Option<&Path>) -> Result<Value> {
     let t = a.track(name)?;
     let p = speeds(a, &t, car)?;
     let r = &t.road;
     let top = |f: &dyn Fn(&skald_drive::track::Station) -> f32| r.list.iter().map(f).fold(0.0, f32::max);
-    let line = t.line(Make::read(a, car)?.desc.size[1]);
+    let line = t.line(Make::read(a, car)?.desc.lane());
     let corners: Vec<Value> = r
         .corners()
         .into_iter()
