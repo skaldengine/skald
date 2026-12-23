@@ -1,7 +1,7 @@
 //! Die zwei Seiten des Renderers: die Schritte für 3D und die für 2D. Jede entsteht erst, wenn eine Szene sie braucht.
 //! Ein reines 2D-Spiel übersetzt so keinen einzigen Shader für 3D und braucht auch keine Karte, die ihn ausführen kann.
 use crate::{
-    Overlay, Renderer, View,
+    Overlay, Part, Renderer, View,
     frame::{
         Passes,
         flat::{Flat, Set},
@@ -101,10 +101,11 @@ impl Renderer {
     pub fn is_3d(&self) -> bool {
         self.passes.0.is_some()
     }
-    /// Ein Bild einer 2D-Szene
+    /// Ein Bild einer 2D-Szene. Mehrere Ansichten: ein geteilter Bildschirm, `parts` sagt, wo sie liegen
     pub(crate) fn render_flat(
         &mut self,
-        v: &View,
+        views: &[View],
+        parts: &[Part],
         out: [u32; 2],
         swap: Option<&Swapchain>,
         mut top: Option<&mut dyn Overlay>,
@@ -116,10 +117,10 @@ impl Renderer {
             t.free(&self.gpu);
         }
         self.hdr = swap.and_then(|s| s.hdr);
-        let (Some(w), Some(f)) = (&v.flat, &mut self.flat) else { return Ok(false) };
+        let Some(f) = &mut self.flat else { return Ok(false) };
         let mut cmd = self.gpu.begin()?;
         let set = Set { font: self.font, n: self.n, look: &self.look, hdr: self.hdr };
-        f.record(&mut cmd, &mut self.pipelines, v, w, out, &set)?;
+        f.record(&mut cmd, &mut self.pipelines, (views, parts), out, &set)?;
         let ldr = f.picture().context("there are no render targets")?;
         if let Some(t) = &mut top {
             t.draw(&mut cmd, ldr)?;

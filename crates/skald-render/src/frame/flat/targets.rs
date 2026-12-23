@@ -6,6 +6,10 @@ use skald_gpu::{Gpu, Image, ImageDesc, vk};
 /// Halb so groß wie [`F16`]: Das fertige Bild braucht keine Deckkraft, und seine Stufen sind feiner als die von sRGB
 pub const SCENE: vk::Format = vk::Format::B10G11R11_UFLOAT_PACK32;
 
+/// Fertiges Bild, `wide`: für einen HDR-Bildschirm
+pub fn picture(wide: bool) -> vk::Format {
+    if wide { F16 } else { vk::Format::R8G8B8A8_UNORM }
+}
 /// Wovon die Größe der Bilder abhängt
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Want {
@@ -91,8 +95,7 @@ impl Targets {
             gpu.image(&ImageDesc::d2(n, F16, s[0], s[1]).storage())
         };
         let r8 = ImageDesc::d2("flat mask", vk::Format::R8_UNORM, small[0], small[1]).color();
-        let format = if want.wide { F16 } else { vk::Format::R8G8B8A8_UNORM };
-        let ldr = ImageDesc::d2("picture", format, want.out[0], want.out[1]);
+        let ldr = ImageDesc::d2("picture", picture(want.wide), want.out[0], want.out[1]);
         Ok(Self {
             want,
             size,

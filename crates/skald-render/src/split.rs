@@ -42,12 +42,17 @@ impl Renderer {
         mut top: Option<&mut dyn Overlay>,
     ) -> Result<bool> {
         ensure!(views.len() == rects.len() && views.len() > 1, "a split screen needs one rectangle for each view");
+        if views.iter().all(|v| v.flat.is_some()) {
+            self.whole_again();
+            let parts: Vec<Part> = rects.iter().map(|r| Part::new(*r, out, false)).collect();
+            return self.render_flat(views, &parts, out, swap, top);
+        }
         self.ready_3d()?;
         self.hdr = swap.and_then(|s| s.hdr);
         self.prepare_panes(views.len(), out)?;
         let (n, most) = (self.n, views.len() - 1);
         for (k, v) in views.iter_mut().enumerate() {
-            let p = part(rects[k], out, k < most);
+            let p = Part::new(rects[k], out, k < most);
             v.part = Some(p);
             self.exchange(k);
             let cmd = self.compose(v, p.size, swap.is_some(), false);
@@ -129,12 +134,14 @@ impl Renderer {
         }
     }
 }
-/// Rechteck in Bildpunkten. Nachbarn teilen sich eine Kante, auch wenn die Größe nicht aufgeht
-fn part(r: [f32; 4], out: [u32; 2], more: bool) -> Part {
-    let at = |v: f32, i: usize| (v * out[i] as f32).round() as u32;
-    let (x, y) = (at(r[0], 0), at(r[1], 1));
-    let size = [(at(r[0] + r[2], 0) - x).max(16), (at(r[1] + r[3], 1) - y).max(16)];
-    Part { at: [x, y], size, whole: out, more }
+impl Part {
+    /// Rechteck in Bildpunkten. Nachbarn teilen sich eine Kante, auch wenn die Größe nicht aufgeht
+    pub fn new(r: [f32; 4], out: [u32; 2], more: bool) -> Self {
+        let at = |v: f32, i: usize| (v * out[i] as f32).round() as u32;
+        let (x, y) = (at(r[0], 0), at(r[1], 1));
+        let size = [(at(r[0] + r[2], 0) - x).max(16), (at(r[1] + r[3], 1) - y).max(16)];
+        Self { at: [x, y], size, whole: out, more }
+    }
 }
 
 #[cfg(test)]
@@ -143,7 +150,7 @@ mod tests {
     #[test]
     fn neighbours_share_an_edge() {
         let out = [1367, 769];
-        let (a, b) = (part([0.0, 0.0, 0.5, 1.0], out, true), part([0.5, 0.0, 0.5, 1.0], out, false));
+        let (a, b) = (Part::new([0.0, 0.0, 0.5, 1.0], out, true), Part::new([0.5, 0.0, 0.5, 1.0], out, false));
         assert_eq!((a.at[0] + a.size[0], b.at[0] + b.size[0], a.size[1]), (b.at[0], 1367, 769));
     }
 }

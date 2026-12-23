@@ -51,6 +51,7 @@ impl World {
             (c.pos, c.target) = (c.pos + s.shift, c.target + s.shift);
         }
         self.panes.unseen.clear();
+        self.match_eyes();
         (self.shake, self.last_down, self.seat_last) = (old.shake, old.last_down, old.seat_last);
         self.input = std::mem::take(&mut old.input);
         self.lead = old.clock();

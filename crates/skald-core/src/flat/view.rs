@@ -5,7 +5,7 @@ use super::{
     paint::paint,
     tiles, water,
 };
-use crate::world::World;
+use crate::world::{Entity, World};
 use glam::Vec2;
 use skald_render::*;
 use skald_scene::flat2d::{CanvasDesc, LookDesc, Sort};
@@ -87,12 +87,12 @@ pub(super) const BLANK: SpriteGpu = SpriteGpu {
 };
 
 impl World {
-    /// Bild der Ebene. `cam`: eine andere Ansicht als die des Spiels, `out`: Größe des Bildschirms
+    /// Bild der Ebene. `cam`: eine andere Ansicht als die des Spiels, `out`: Größe des Bildes
     pub fn flat_view(&self, cam: Option<&Camera>, detail: f32, out: [u32; 2]) -> Option<Box<FlatView>> {
         let p = self.flat.as_ref()?;
         let c = &p.desc.canvas;
         let (at, zoom) = match cam {
-            None => (p.eye.at + self.shake_flat(c), p.eye.zoom),
+            None => (p.eye.at + self.shake_flat(c), p.eye.near()),
             Some(k) => {
                 let high = (k.fov.to_radians() * 0.5).tan() * k.pos.distance(k.target) * 2.0;
                 (k.target.truncate(), (c.height / high.max(0.01) * 1024.0).round().max(1.0) / 1024.0)
@@ -117,7 +117,7 @@ impl World {
             tiles::paint(&mut e, m, self.time);
         }
         chain::paint(&mut e);
-        for t in self.entities.iter().filter(|t| t.visible) {
+        for t in self.entities.iter().filter(|t| t.visible && !self.hidden_here(t)) {
             if let Some(s) = &t.sprite {
                 e.who = t.id;
                 paint(&mut e, t, s);
@@ -211,6 +211,12 @@ fn look(l: &LookDesc) -> FlatLook {
     }
 }
 
+impl World {
+    /// Zeigt das Bild, um das es gerade geht, dieses Ding nicht? Siehe `cam:hide`
+    fn hidden_here(&self, e: &Entity) -> bool {
+        self.panes.hides(e.id) || e.attach.as_ref().is_some_and(|a| self.panes.hides(a.parent))
+    }
+}
 impl Eye2 {
     /// Was die Kamera ohne Wackeln zeigt: links, unten, rechts, oben
     pub fn frame(&self, fit: Fit) -> [f32; 4] {
