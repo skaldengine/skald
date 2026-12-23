@@ -64,6 +64,10 @@ impl Geometry {
     pub fn clusters(&self) -> &Buffer {
         &self.visible
     }
+    /// Adresse dieser Liste
+    pub fn visible(&self) -> u64 {
+        self.visible.addr
+    }
 
     /// Gezeichnete Cluster und Dreiecke des letzten fertigen Bildes
     pub fn counts(&self, n: u64) -> (u32, u32) {
