@@ -1,6 +1,7 @@
 -- Belongs to scenes/start.toml. The engine calls start(), tick(dt) and draw(). All three are optional.
 -- Everything a script can do: skald docs scripting
 local camera = require("skald/camera")
+local menu = require("skald/menu") -- pause, settings, title: skald docs settings
 
 local hero, crystal = world:find("hero"), world:find("crystal")
 local home = crystal.pos
@@ -36,6 +37,7 @@ local function ride()
 end
 
 function tick(dt)
+    if input:pressed("pause") then menu.pause() end
     ride()
     walk(dt)
     camera.follow(hero, nil, dt)
