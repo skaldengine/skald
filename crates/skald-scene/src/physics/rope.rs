@@ -1,11 +1,16 @@
 //! `[[rope]]`: Seile, Ketten und Hängebrücken aus einzelnen Gliedern.
+use crate::Origin;
 use anyhow::{Result, ensure};
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
 
 #[derive(Clone, Deserialize, Serialize, Debug)]
 #[serde(default, deny_unknown_fields)]
 pub struct ChainDesc {
+    /// Woher es kommt, damit ein Klick ins Bild den Text findet
+    #[serde(skip)]
+    pub origin: Option<Arc<Origin>>,
     /// So heißen auch alle Glieder als Schlagwort
     pub name: String,
     /// Modell eines Gliedes, es liegt entlang x, die Mitte im Ursprung
@@ -43,6 +48,7 @@ pub struct ChainDesc {
 impl Default for ChainDesc {
     fn default() -> Self {
         Self {
+            origin: None,
             name: String::new(),
             model: String::new(),
             from: Vec3::ZERO,

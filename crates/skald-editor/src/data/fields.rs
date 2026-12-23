@@ -7,7 +7,7 @@ use super::{
 };
 use crate::{
     asset::AssetKind,
-    inspector::{hints::Hint, names, schema},
+    inspector::{hints::Hint, names, ramp, schema},
 };
 use skald_edit::{Info, Kind, Project, Value};
 use std::collections::HashMap;
@@ -141,6 +141,9 @@ fn hint(file: &str, key: &str, v: &Value, help: &str) -> Hint {
         Value::Array(a) if numbers(a) && a.len() == 3 && unit(help) == " m" => Hint::Step(0.01, " m"),
         Value::Array(a) if a.is_empty() => Hint::Free,
         Value::Array(a) if a.iter().all(|w| w.as_str().is_some_and(|w| !w.contains([' ', ',']))) => Hint::Words,
+        Value::Array(_) if ramp::fits(v) => Hint::Ramp,
+        // Kennlinie: Die ersten Zahlen steigen
+        Value::Array(a) if a.len() > 1 && pairs(a) => Hint::Curve(&["at", "value"], &[[0.0, 0.0], [1.0, 1.0]]),
         Value::Array(a) => match a.first().and_then(|p| p.as_array()).map(|p| p.len()) {
             // Zeilen gleich vieler Zahlen: `[[0, 1], [0.5, 2]]`
             Some(n @ 1..=6) if a.iter().all(|p| p.as_array().is_some_and(|p| p.len() == n && numbers(p))) => {
@@ -160,6 +163,10 @@ fn hint(file: &str, key: &str, v: &Value, help: &str) -> Hint {
             _ => Hint::Free,
         },
     }
+}
+fn pairs(a: &[Value]) -> bool {
+    let two = |p: &Value| p.as_array().is_some_and(|p| p.len() == 2 && p.iter().all(|x| x.is_number()));
+    a.iter().all(two) && a.windows(2).all(|w| w[0][0].as_f64() < w[1][0].as_f64())
 }
 /// Einheit aus der Erklärung
 fn unit(help: &str) -> &'static str {
@@ -245,7 +252,8 @@ mod tests {
     fn values_say_how_they_look() {
         assert_eq!(hint("a", "outline_color", &json!([0, 0, 0, 1]), ""), Hint::Tint);
         assert_eq!(hint("a", "enemies", &json!(["wolf", "boss"]), ""), Hint::Words);
-        assert_eq!(hint("a", "curve", &json!([[0, 1], [1, 2]]), ""), Hint::Points(&["1", "2"]));
+        assert_eq!(hint("a", "curve", &json!([[0, 1], [0, 2]]), ""), Hint::Points(&["1", "2"]));
+        assert!(matches!(hint("a", "torque", &json!([[0, 1], [900, 240]]), ""), Hint::Curve(..)));
         assert_eq!(hint("a", "turn", &json!(720), "Grad je Sekunde, frei"), Hint::Step(3.6, "°/s"));
         assert_eq!(hint("a", "x", &Value::Null, ""), Hint::Free);
     }

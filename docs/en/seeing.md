@@ -150,13 +150,13 @@ Proposals stand on real surfaces, not in anything else, and with all corners on 
 ## `skald recipe`
 
 ```sh
-skald recipe                # all examples with one sentence and their cost
-skald recipe water          # one of them: special keys, materials, calls, cost, picture
+skald recipe                # all examples with one sentence
+skald recipe water          # one of them: special keys, materials, calls
 skald recipe caustics       # the example that uses this key or function
 skald recipe --measure      # take the pictures and measure the cost on this computer
 ```
 
-The examples are the scenes of the game `labor`. Each shows one feature of the engine and has a bot that tests it. `recipe` reads the files themselves, leaves out what every scene has, and prints the rest. It needs no dev mode.
+Each example is a scene that shows one feature of the engine. The texts come with the engine, the models do not: they belong to the [laboratory](demos.md#the-laboratory). In the repository, where they exist, a recipe also names its cost and picture and how to run it. `recipe` reads the files themselves, leaves out what every scene has, and prints the rest. It needs no dev mode.
 
 ## Licence of FLIP
 

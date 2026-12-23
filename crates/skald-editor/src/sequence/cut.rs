@@ -120,7 +120,7 @@ impl Cut {
 pub mod tests {
     use super::*;
     pub fn project(text: &str) -> (tempdir::Dir, Project) {
-        let d = tempdir::Dir::new();
+        let d = tempdir::Dir::fresh();
         std::fs::create_dir_all(d.0.join("cutscenes")).unwrap();
         std::fs::write(d.0.join("cutscenes/a.toml"), text).unwrap();
         let mut p = Project::new(&d.0);
@@ -133,7 +133,7 @@ pub mod tests {
         static N: AtomicU32 = AtomicU32::new(0);
         pub struct Dir(pub std::path::PathBuf);
         impl Dir {
-            pub fn new() -> Self {
+            pub fn fresh() -> Self {
                 let n = N.fetch_add(1, Ordering::Relaxed);
                 Self(std::env::temp_dir().join(format!("skald_sequence_{}_{n}", std::process::id())))
             }

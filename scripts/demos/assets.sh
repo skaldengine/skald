@@ -2,9 +2,9 @@
 # Downloads the models, textures and sounds of the two demo games (about 3 GB) into cache/art.
 # Needed only for the demos. A game made with "skald new" brings its own files.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 case "$(uname -s)" in
-    MINGW*|MSYS*|CYGWIN*) exec powershell -NoProfile -ExecutionPolicy Bypass -File scripts/assets.ps1 ;;
+    MINGW*|MSYS*|CYGWIN*) exec powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demos/assets.ps1 ;;
 esac
 base=https://github.com/vibec-studios/skald/releases/download/v0.0.1
 command -v unzip >/dev/null || { echo "unzip is missing" >&2; exit 1; }

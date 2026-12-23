@@ -161,6 +161,8 @@ pub struct World {
     pub base: Option<Box<Base>>,
     /// Ein Server ohne Bild: Niemand sieht hier hin, alles genügt grob
     pub blind: bool,
+    /// Im Editor sieht doch jemand hin: Die Bühne wird fein gerechnet, die Oberfläche bleibt weg
+    pub seen: bool,
 }
 
 impl World {
