@@ -30,6 +30,14 @@ end
 
 function TUN.musik(o) play_music(o.name, o.vol, o.weich) end
 
+-- Wetterlagen nacheinander
+function TUN.wetter(o)
+    for _, w in o.folge do
+        world.weather:set(w[1], w[2])
+        wait(w[2] + w[3])
+    end
+end
+
 TUN.beben = require("gang/beben")
 
 -- Jeden Tick: was am Weg liegt, geschieht einmal
