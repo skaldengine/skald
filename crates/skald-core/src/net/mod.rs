@@ -1,0 +1,244 @@
+//! Zusammen spielen: verbindet `skald-net` mit der Welt. Ohne `net.toml` gibt es nichts davon.
+//!
+//! Ein Bild: Post lesen und Figuren bewegen (`before`), dann das Skript und der Schritt der Welt wie immer, danach der
+//! Stand für alle (`after`). Skripte ruft `script/net.rs` auf, hier entsteht nur die Liste, was zu melden ist.
+mod address;
+mod cells;
+mod follow;
+mod letters;
+mod open;
+mod own;
+mod party;
+mod past;
+mod players;
+mod roll;
+mod rules;
+mod serve;
+mod stage;
+mod stats;
+mod walk;
+
+pub use address::version;
+pub use open::{HostOpts, JoinOpts, Lobby};
+pub use party::{Member, Party, PartyOpts};
+pub use past::{Past, Shot, Stand, ray};
+pub use players::Player;
+pub use roll::{Coming, Kept, Round, between};
+pub use rules::{From, Message, Model, NetDesc, PORT, Rules};
+pub use stage::{FINE, Live, Stage, round};
+pub use walk::{Hush, Job};
+
+use crate::world::World;
+use follow::Follow;
+use serve::Serve;
+use skald_net::{line::Time, share::Value};
+use std::{
+    collections::VecDeque,
+    path::{Path, PathBuf},
+    sync::Arc,
+    time::Instant,
+};
+
+/// Was das Skript erfahren soll. Plätze zählen ab 0
+#[derive(Clone, Debug)]
+pub enum Deed {
+    Join(usize),
+    /// Platz, Grund, Nummer des Spielers
+    Leave(usize, String, u32),
+    Lost(usize),
+    Back(usize),
+    Player(usize, bool, u32),
+    State {
+        field: usize,
+        new: Value,
+        old: Value,
+    },
+    Field {
+        ent: u32,
+        field: usize,
+        new: Value,
+        old: Value,
+    },
+    /// `from`: Platz des Absenders, `None` = vom Server
+    Say {
+        message: usize,
+        from: Option<usize>,
+        args: Vec<Value>,
+    },
+    Closed(String),
+}
+pub enum Role {
+    Alone,
+    Serve(Box<Serve>),
+    Follow(Box<Follow>),
+    /// Alle rechnen alles, auch wer allein ist
+    Roll(Box<Round>),
+}
+impl Role {
+    pub fn serve(&mut self) -> Option<&mut Serve> {
+        if let Role::Serve(s) = self { Some(s) } else { None }
+    }
+    pub fn follow(&mut self) -> Option<&mut Follow> {
+        if let Role::Follow(f) = self { Some(f) } else { None }
+    }
+    pub fn roll(&mut self) -> Option<&mut Round> {
+        if let Role::Roll(r) = self { Some(r) } else { None }
+    }
+}
+/// Woher die Zeit der Leitung kommt
+enum Watch {
+    Real(Instant),
+    /// Eine gerechnete Leitung stellt sie selbst
+    Set,
+}
+pub struct Net {
+    pub rules: Arc<Rules>,
+    /// Ordner des Spiels. An seinem Namen erkennen sich gleiche Spiele
+    pub dir: PathBuf,
+    pub game: String,
+    pub version: u64,
+    pub scene: String,
+    pub stage: Stage,
+    pub players: Vec<Option<Player>>,
+    /// In diesem Bild gegangen, für die Skripte noch zu sehen
+    pub parted: Vec<(usize, Player)>,
+    /// Platz des Spielers an diesem Bildschirm
+    pub me: Option<usize>,
+    pub role: Role,
+    pub deeds: Vec<Deed>,
+    /// Mikrosekunden
+    pub now: Time,
+    watch: Watch,
+    todo: VecDeque<walk::Todo>,
+    hush: Option<walk::Hush>,
+    /// Dinge der Szene, die der Server entfernt hat
+    lost: Vec<u32>,
+    /// Der Server ging, seine Dinge brauchen einen neuen Herrn
+    orphan: bool,
+    /// Läuft gerade `net.move` für diese Figur?
+    pub moving: Option<u32>,
+    pub lobby: Lobby,
+    /// Das Skript will zusammen spielen, oder es gibt eine Verbindung. Sonst geschieht hier in keinem Bild etwas
+    pub awake: bool,
+    /// Ein Schritt, den es schon gab, wird noch einmal gerechnet
+    pub replaying: bool,
+}
+impl Net {
+    /// Für eine Welt, deren Skript noch nicht lief. Der Spieler hier ist allein auf seinem eigenen Server
+    pub fn new(rules: Arc<Rules>, dir: &Path, w: &mut World) -> Self {
+        let mut n = Self {
+            stage: Stage::new(&rules, w, true),
+            players: (0..rules.desc.players).map(|_| None).collect(),
+            parted: vec![],
+            game: dir.file_name().unwrap_or_default().to_string_lossy().into_owned(),
+            dir: dir.into(),
+            version: 0,
+            scene: w.scene_name.clone(),
+            me: Some(0),
+            role: Role::Alone,
+            deeds: vec![Deed::Join(0)],
+            now: 0,
+            watch: Watch::Real(Instant::now()),
+            todo: VecDeque::new(),
+            hush: None,
+            lost: vec![],
+            orphan: false,
+            moving: None,
+            lobby: Lobby::default(),
+            awake: false,
+            replaying: false,
+            rules,
+        };
+        if n.rules.roll() {
+            // Der Spieler hier kommt mit seiner ersten Eingabe, wie jeder andere auch
+            n.role = Role::Roll(Box::new(Round::new(n.players.len(), n.rules.desc.window)));
+            n.enter_round(w);
+        } else {
+            n.players[0] = Some(Player::new("Player 1"));
+        }
+        n
+    }
+    /// Entscheidet dieses Programm?
+    pub fn leads(&self) -> bool {
+        !matches!(&self.role, Role::Follow(f) if f.here.is_some())
+    }
+    pub fn online(&self) -> bool {
+        match &self.role {
+            Role::Alone => false,
+            Role::Serve(_) => true,
+            Role::Follow(f) => f.here.is_some(),
+            Role::Roll(r) => r.online(),
+        }
+    }
+    /// Zeit einer gerechneten Leitung
+    pub fn set_time(&mut self, now: Time) {
+        (self.watch, self.now) = (Watch::Set, now);
+    }
+    /// Die nächste Szene steht, ihr Skript beginnt gleich
+    pub fn enter(&mut self, w: &mut World) {
+        if self.rules.roll() {
+            return self.enter_round(w);
+        }
+        self.scene = w.scene_name.clone();
+        self.arrive();
+        let lead = self.leads();
+        self.stage = Stage::new(&self.rules, w, lead);
+        self.todo.clear();
+        self.deeds.clear();
+        self.lost.clear();
+        self.players.iter_mut().flatten().for_each(|p| p.figure = None);
+        if lead {
+            // Wer schon da war, braucht auch hier eine Figur
+            let here = self.seats().filter(|(k, p)| Some(*k) == self.me || p.bot).map(|p| Deed::Join(p.0));
+            self.deeds = here.collect();
+        }
+        match &mut self.role {
+            Role::Serve(s) => {
+                s.fresh();
+                // Bis ihre Szene steht, sind Gäste nicht da
+                let me = self.me;
+                let guests = self.players.iter_mut().enumerate().filter(|(k, _)| Some(*k) != me);
+                guests.filter_map(|p| p.1.as_mut()).filter(|p| !p.bot).for_each(|p| p.here = false);
+                self.begin_all();
+            }
+            Role::Follow(f) if f.here.is_some() => {
+                f.fresh();
+                self.tell_ready();
+                let here = self.players.iter().enumerate().filter(|p| p.1.is_some());
+                self.deeds.extend(here.map(|(k, p)| Deed::Player(k, true, p.as_ref().map_or(0, |p| p.serial))));
+            }
+            _ => {}
+        }
+    }
+    fn clock(&mut self) {
+        if let Watch::Real(t) = self.watch {
+            self.now = t.elapsed().as_micros() as u64 + 1_000_000;
+        }
+    }
+    /// Beginn eines Bildes, nach `World::begin`
+    pub fn before(&mut self, w: &mut World) {
+        self.clock();
+        w.blind = self.me.is_none() && matches!(self.role, Role::Serve(_));
+        self.bury(w);
+        self.parted.clear();
+        self.players.iter_mut().flatten().for_each(|p| (p.fresh, p.spent) = (0, 0));
+        self.look();
+        let dt = w.input.dt.clamp(0.0, 0.05);
+        self.stage.secs += dt as f64;
+        self.hear_guests(w.dt);
+        self.hear_host();
+        if !self.leads() {
+            self.mirror(w);
+        }
+        self.inherit(w);
+        self.plan(w);
+    }
+    /// Ende eines Bildes
+    pub fn after(&mut self, w: &mut World) {
+        if self.leads() {
+            self.stage.adopt(w);
+        }
+        self.serve(w);
+        self.send(w);
+    }
+}

@@ -1,0 +1,279 @@
+//! Ein Spiel öffnen, einem beitreten, Spiele in der Nähe finden.
+use super::{
+    Deed, Follow, Net, Player, Role, Serve, Watch,
+    address::{address, version},
+    roll::Way,
+    serve::grace,
+    stage::Stage,
+};
+use crate::world::World;
+use anyhow::{Context, Result, bail};
+use skald_net::{
+    directory::{self, Listing},
+    door::{Guest, Host, Info, Rules as House, Wish, number, password},
+    lan::Finder,
+    line::{Line, Udp},
+    secret::{Key, Pair, spell},
+};
+use std::net::{SocketAddr, ToSocketAddrs};
+
+pub struct HostOpts {
+    pub name: String,
+    pub password: String,
+    pub port: Option<u16>,
+    pub players: Option<usize>,
+    /// Nur, wer eine Karte mit diesem Stempel hat
+    pub tokens: Option<Key>,
+    /// Nur dieser Computer
+    pub local: bool,
+    /// Spielt hier auch jemand? Sein Name
+    pub player: Option<String>,
+    /// Statt eines echten Anschlusses
+    pub line: Option<Box<dyn Line>>,
+    /// Suchenden antworten
+    pub open: bool,
+    /// Ins Verzeichnis eintragen
+    pub public: bool,
+}
+impl Default for HostOpts {
+    fn default() -> Self {
+        Self {
+            name: String::new(),
+            password: String::new(),
+            port: None,
+            players: None,
+            tokens: None,
+            local: local_only(),
+            player: Some(String::new()),
+            line: None,
+            open: true,
+            public: false,
+        }
+    }
+}
+#[derive(Default)]
+pub struct JoinOpts {
+    pub name: String,
+    pub password: String,
+    pub token: String,
+    pub line: Option<Box<dyn Line>>,
+}
+/// Tests und Prüfungen sprechen nur mit diesem Computer
+fn local_only() -> bool {
+    std::env::var("SKALD_NET").is_ok_and(|v| v == "local")
+}
+/// Spiele, die gerade zu finden sind
+#[derive(Default)]
+pub struct Lobby {
+    pub finder: Option<Finder>,
+    /// Die Liste hat sich geändert
+    pub news: bool,
+}
+impl Net {
+    /// Aus dem laufenden Spiel wird ein Server
+    pub fn host(&mut self, o: HostOpts) -> Result<()> {
+        if self.is_busy() {
+            bail!("net.host: this game already has a connection, call net.leave() first");
+        }
+        if self.version == 0 {
+            self.version = version(&self.dir, &self.rules.desc.version);
+        }
+        let line: Box<dyn Line> = match o.line {
+            Some(l) => l,
+            None => {
+                let port = o.port.unwrap_or(self.rules.desc.port);
+                // Sieben Spiele an einem Computer finden Platz
+                let mut open = (port..port.saturating_add(8)).map(|p| Udp::open(p, o.local));
+                let first = open.next().context("no port")?;
+                let u = first.or_else(|e| if o.port.is_some() { Err(e) } else { open.find_map(Result::ok).ok_or(e) });
+                Box::new(u.with_context(|| format!("UDP port {port} cannot be opened, another program uses it"))?)
+            }
+        };
+        let pair = Pair::new();
+        let name = if o.name.is_empty() { self.game.clone() } else { o.name };
+        let players = o.players.unwrap_or(self.rules.desc.players).clamp(1, self.rules.desc.players);
+        let info = Info {
+            name,
+            scene: self.scene.clone(),
+            players: o.player.is_some() as u8,
+            most: players as u8,
+            locked: !o.password.is_empty(),
+            key: pair.public,
+            version: self.version,
+        };
+        let mut door = Host::new(House {
+            game: number(&self.game),
+            version: self.version,
+            players,
+            password: password(&o.password),
+            tokens: o.tokens,
+            rate: self.rules.desc.budget as f64 * 1200.0,
+            grace: grace(self.rules.desc.grace),
+            pair,
+        });
+        door.info = o.open.then_some(info);
+        door.listing = self.directory().filter(|_| o.public).map(Listing::new);
+        if self.rules.roll() {
+            self.host_round(door, line, o.player);
+            return Ok(());
+        }
+        match o.player {
+            Some(n) => {
+                let n = if n.is_empty() { self.name() } else { n };
+                self.me = door.sit(&n);
+                self.players.iter_mut().take(1).flatten().for_each(|p| p.name = n.clone());
+            }
+            None => {
+                // Hier spielt niemand
+                self.me = None;
+                self.parted.extend(self.players[0].take().map(|p| (0, p)));
+                self.deeds.retain(|d| !matches!(d, Deed::Join(0)));
+            }
+        }
+        // Wer vom Skript gelenkt wird, behält seinen Platz, wenn es ihn noch gibt
+        for (k, p) in self.players.iter_mut().enumerate() {
+            if let Some(p) = p.take_if(|p| p.bot && !door.sit_at(k, &p.name)) {
+                self.deeds.push(Deed::Leave(k, "made room".into(), p.serial));
+                self.parted.push((k, p));
+            }
+        }
+        self.role = Role::Serve(Box::new(Serve::new(door, line)));
+        self.awake = true;
+        Ok(())
+    }
+    /// Gibt es eine Verbindung, auch eine, die erst entsteht?
+    pub fn is_busy(&self) -> bool {
+        match &self.role {
+            Role::Alone => false,
+            Role::Roll(r) => !matches!(r.way, Way::Alone),
+            _ => true,
+        }
+    }
+    fn name(&self) -> String {
+        self.me.and_then(|k| self.players[k].as_ref()).map_or("Player".into(), |p| p.name.clone())
+    }
+    /// Einem Spiel beitreten. Bis der Server antwortet, geht es hier weiter wie bisher
+    pub fn join(&mut self, to: &str, o: JoinOpts) -> Result<()> {
+        if self.is_busy() {
+            bail!("net.join: this game already has a connection, call net.leave() first");
+        }
+        if self.version == 0 {
+            self.version = version(&self.dir, &self.rules.desc.version);
+        }
+        let (to, key) = address(to)?;
+        let line: Box<dyn Line> = match o.line {
+            Some(l) => l,
+            None => Box::new(Udp::open(0, to.ip().is_loopback()).context("no UDP port can be opened")?),
+        };
+        let name = if o.name.is_empty() { self.name() } else { o.name };
+        let wish = Wish {
+            to,
+            key,
+            password: password(&o.password),
+            game: number(&self.game),
+            version: self.version,
+            name,
+            token: o.token,
+            rate: 64_000.0,
+            grace: grace(self.rules.desc.grace),
+            meet: self.directory(),
+        };
+        let door = Guest::new(wish, self.now);
+        if let Role::Roll(r) = &mut self.role {
+            r.name = door.wish.name.clone();
+            r.open(Way::Guest(Box::new(door)), line);
+        } else {
+            self.role = Role::Follow(Box::new(Follow::new(door, line, &self.rules)));
+        }
+        self.awake = true;
+        Ok(())
+    }
+    /// Auflegen. Das Spiel geht hier allein weiter
+    pub fn leave(&mut self) {
+        let now = self.now;
+        match &mut self.role {
+            Role::Alone => return,
+            Role::Serve(_) => self.dismiss("host left"),
+            Role::Follow(f) => f.door.leave(&mut *f.line, now),
+            Role::Roll(r) => return r.close("host left", now),
+        }
+        self.alone();
+    }
+    pub(super) fn alone(&mut self) {
+        let led = matches!(&self.role, Role::Follow(f) if f.here.is_some());
+        self.role = Role::Alone;
+        let me = *self.me.get_or_insert(0);
+        for k in 0..self.players.len() {
+            if let Some(p) = self.players[k].take_if(|p| k != me && (led || !p.bot)) {
+                let (why, n) = ("the game was closed".into(), p.serial);
+                self.deeds.push(if led { Deed::Player(k, false, n) } else { Deed::Leave(k, why, n) });
+                self.parted.push((k, p));
+            }
+        }
+        self.players[me].get_or_insert_with(|| Player::new("Player 1"));
+        self.orphan = led;
+    }
+    /// Der Server ist weg: Was hier steht, gehört jetzt diesem Programm
+    pub(super) fn inherit(&mut self, w: &mut World) {
+        if !std::mem::take(&mut self.orphan) {
+            return;
+        }
+        let old = std::mem::replace(&mut self.stage, Stage::new(&self.rules, w, true));
+        self.stage.secs = old.secs;
+        self.stage.state = old.state;
+        for (ent, l) in old.live {
+            if let Some(n) = self.stage.live.get_mut(&ent).filter(|n| n.sort == l.sort) {
+                (n.own, n.owner, n.figure) = (l.own, l.owner, l.figure);
+            }
+        }
+    }
+    /// Text für einen Freund: Adresse und Schlüssel dieses Spiels
+    pub fn invite(&mut self) -> Option<String> {
+        let (port, key) = match &mut self.role {
+            Role::Serve(s) => (s.line.port(), s.door.rules.pair.public),
+            Role::Roll(r) => (r.port(), r.host()?.rules.pair.public),
+            _ => return None,
+        };
+        let at = Udp::own_ip().map_or("127.0.0.1".to_string(), |i| i.to_string());
+        Some(format!("{at}:{}#{}", port.unwrap_or(super::PORT), spell(&key)))
+    }
+    /// Nach Spielen im eigenen Netz suchen, `false` hört auf
+    pub fn find(&mut self, on: bool) -> Result<()> {
+        self.lobby.finder = match on {
+            true => Some(Finder::new(number(&self.game), local_only())?),
+            false => None,
+        };
+        let d = self.directory();
+        self.lobby.finder.iter_mut().for_each(|f| f.directory = d);
+        Ok(())
+    }
+    /// Dieses Spiel in einem anderen Verzeichnis eintragen als dem aus `net.toml`
+    pub fn list_at(&mut self, at: SocketAddr) {
+        let door = match &mut self.role {
+            Role::Serve(s) => Some(&mut s.door),
+            Role::Roll(r) => r.host(),
+            _ => None,
+        };
+        if let Some(d) = door {
+            d.listing = Some(Listing::new(at));
+        }
+    }
+    /// Adresse des Verzeichnisses aus `net.toml`
+    fn directory(&self) -> Option<SocketAddr> {
+        let d = self.rules.desc.directory.trim();
+        if d.is_empty() || local_only() {
+            return None;
+        }
+        let full = if d.contains(':') { d.to_string() } else { format!("{d}:{}", directory::PORT) };
+        full.to_socket_addrs().ok()?.find(SocketAddr::is_ipv4)
+    }
+    pub(super) fn look(&mut self) {
+        if let Some(f) = &mut self.lobby.finder {
+            self.lobby.news |= f.pump(self.now);
+        }
+    }
+    /// Ist die Leitung gerechnet, gibt es keine Uhr
+    pub fn is_simulated(&self) -> bool {
+        matches!(self.watch, Watch::Set)
+    }
+}

@@ -8,6 +8,7 @@ use crate::{
 use glam::{Mat4, Quat, Vec3};
 use std::{collections::BTreeMap, sync::Arc};
 
+#[derive(Clone)]
 pub struct Entity {
     pub id: u32,
     pub name: String,
@@ -54,6 +55,7 @@ pub struct Entity {
     pub saved: Option<Arc<(crate::scene::EntityDesc, crate::save::Thing)>>,
 }
 /// Festkörper eines Dings: zieht mit ihm um und lässt sich aus- und wieder einschalten
+#[derive(Clone)]
 pub struct Body {
     pub desc: Arc<ColliderDesc>,
     pub mass: f32,

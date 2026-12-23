@@ -1,7 +1,7 @@
 //! Wer ist in der Nähe? Alle nach Feldern sortiert, eine Suche schaut nur in die Felder ringsum.
 use glam::Vec2;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Grid {
     size: f32,
     /// Feld und Nummer, nach Feld sortiert
