@@ -4,6 +4,7 @@ use super::{
     legs::Foot,
     math::{FWD, turn_to},
     pose::Pose,
+    rock::Rock,
 };
 use crate::scene::quat_deg;
 use glam::{Quat, Vec3};
@@ -37,6 +38,10 @@ pub struct Hold {
     pub body: Quat,
     /// So weit sind freie Füße gestreckt, Grad
     pub point: f32,
+    /// Tiefer hängt kein freier Fuß
+    pub floor: f32,
+    /// Hier stecken Knie und Ellenbogen der linken und der rechten Seite nie drin
+    pub rock: [Option<Rock>; 2],
     /// Nur die Hände haben Halt, die Füße gehen wie immer
     pub walks: bool,
 }
@@ -55,6 +60,15 @@ impl Grip {
         let thumb = up.cross(out) * -s;
         (turn_to((thumb, up), (FWD, rest)), self.at - up * PALM * u + out * THICK * u)
     }
+    /// Hier sitzt das Hand- oder Fußgelenk, wenn sie genau so greift
+    pub fn joint(&self, hand: bool, high: f32, u: f32) -> Vec3 {
+        if hand {
+            let out = self.out.normalize_or(Vec3::Z);
+            let up = (self.up - out * self.up.dot(out)).normalize_or(Vec3::Y);
+            return self.at - up * PALM * u + out * THICK * u;
+        }
+        self.at - self.sole() * Vec3::new(0.0, -high, -BALL * u)
+    }
     /// Drehung des Fußes: Zehen zur Wand, Sohle auf der Trittfläche
     fn sole(&self) -> Quat {
         let up = self.up.normalize_or(Vec3::Y);
@@ -64,13 +78,26 @@ impl Grip {
 }
 
 impl Animator {
+    /// Schulter oder Hüfte eines Glieds im letzten Bild, wie weit es reicht, und die Höhe des Knöchels
+    pub fn span(&self, k: usize, scale: f32) -> (Vec3, f32, f32) {
+        let l = if k < 2 { &self.rig.arm[k] } else { &self.rig.leg[k - 2] };
+        let hip = self.rig.spine[0];
+        let root = if k < 2 {
+            self.global[l.a].1
+        } else {
+            let (q, p) = self.global[hip];
+            p + q * (self.rig.bind[l.a] - self.rig.bind[hip]) * scale
+        };
+        (root, (l.la + l.lb) * scale, self.rig.ankle * scale)
+    }
     /// Füße ohne Boden: aus der Haltung, in der Lage des Leibs, und so weit wie verlangt an ihrem Halt.
     pub(super) fn hold_feet(&mut self, f: &Frame, pose: &Pose, h: &Hold) -> [Foot; 2] {
         [0, 1].map(|k| {
             let s = if k == 0 { -1.0 } else { 1.0 };
             let high = f.rig.ankle * f.i.scale;
             let free = f.ry * quat_deg([pose.foot_yaw[k], -h.point, 0.0]);
-            let hung = f.root(pose.foot[k] * f.u + Vec3::Y * high);
+            let mut hung = f.root(pose.foot[k] * f.u + Vec3::Y * high);
+            hung.y = hung.y.max(h.floor.max(h.rock[k].map_or(f32::MIN, |r| r.over(hung))) + high);
             let g = &h.foot[k];
             let sole = g.sole();
             let stood = g.at - sole * Vec3::new(0.0, -high, -BALL * f.u);
@@ -78,8 +105,9 @@ impl Animator {
             // Knie nach außen und von der Wand weg, sonst steckt es im Fels
             let side = f.ry * Vec3::X * s;
             let bent = side * 0.75 + g.out * 0.55 + f.ry * Vec3::Y * 0.35;
-            let pole = (f.ry * Vec3::new(0.0, 0.1, -1.0)).lerp(bent, g.w);
-            self.land_later(k, ankle, f.i.yaw);
+            let splay = Quat::from_rotation_y((-pose.knee[k] * s).to_radians());
+            let pole = (f.ry * splay * Vec3::new(0.0, 0.1, -1.0)).lerp(bent, g.w);
+            self.land_later(k, ankle, high, f.i.yaw);
             Foot { ankle, level: f.i.pos.y, rot, flat: rot, heel: 0.0, pole: Some(pole) }
         })
     }

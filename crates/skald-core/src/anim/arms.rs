@@ -3,6 +3,7 @@ use super::{
     animator::{Animator, Frame},
     math::{FWD, OrElse, mix, slerp_dir, turn_to, two_bone},
     pose::Pose,
+    rock::follow,
     settle::{HAND, WRIST},
 };
 use glam::{Mat4, Quat, Vec3};
@@ -24,16 +25,23 @@ impl Animator {
         let d1 = f.rig.bind[l.c] - f.rig.bind[l.b];
         let grip = f.i.hold.map(|h| h.hand[k]).filter(|g| g.w > 0.0).map(|g| (g, g.wrist(d1, s, f.u)));
         let target = grip.map_or(target, |(g, (_, at))| target.lerp(at, g.w));
-        let target = self.settle.ease(HAND + k, (Quat::IDENTITY, target)).1;
+        let firm = grip.map_or(0.0, |(g, _)| g.w);
+        let target = self.settle.ease(HAND + k, (Quat::IDENTITY, target), firm).1;
         let sh = self.raise_shoulder(f, k, target);
         let e = (pose.elbow[k] * s).to_radians();
         let mut pole = f.ry * Quat::from_axis_angle(FWD, -e) * Vec3::new(s * 0.45, -0.75, 0.55);
         if let Some((g, _)) = grip {
             // Ellenbogen nach unten, außen und weg von der Wand
-            let bent = f.ry * Vec3::new(s * 0.55, -0.7, 0.0) + g.out * 0.5;
+            // In einer Spalte ist hinter ihr auch Fels
+            let off = if f.i.hold.is_some_and(|h| h.walks) { 0.0 } else { 0.5 };
+            let bent = f.ry * Vec3::new(s * 0.55, -0.7, 0.0) + g.out * off;
             pole = pole.lerp(bent, g.w);
         }
-        let (el, wr) = two_bone(sh, target, l.la * f.i.scale, l.lb * f.i.scale, pole);
+        let long = (l.la * f.i.scale, l.lb * f.i.scale);
+        let (el, wr) = two_bone(sh, target, long.0, long.1, pole);
+        let clear = f.i.hold.and_then(|h| h.rock[k]).and_then(|r| r.bend(sh, el, wr, f.ry * Vec3::X * s, 0.065 * f.u));
+        let pole = f.ry * follow(&mut self.bent[k], f.ry.inverse() * (wr - sh), f.ry.inverse() * clear.unwrap_or(pole), f.dt);
+        let el = if f.i.hold.is_some() || self.settle.busy() { two_bone(sh, target, long.0, long.1, pole).0 } else { el };
         let d0 = f.rig.bind[l.b] - f.rig.bind[l.a];
         // Gelenkachse in Ruhe: Unterarm klappt nach vorne
         let hinge0 = d0.cross(FWD).normalize();
@@ -47,7 +55,7 @@ impl Animator {
         if let Some((g, (q, _))) = grip {
             hand = hand.slerp(q, g.w);
         }
-        let hand = self.settle.turn(WRIST + k, hand);
+        let hand = self.settle.ease(WRIST + k, (hand, Vec3::ZERO), firm).0;
         self.global[l.a] = (upper, sh);
         self.global[l.b] = (twist(fore, hand, d1.normalize()), el);
         self.global[l.c] = (hand, wr);

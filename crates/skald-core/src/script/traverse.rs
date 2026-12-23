@@ -131,6 +131,7 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
         })?
         .unwrap_or_default();
         let o = lua.create_table()?;
+        o.set("limb", r.limb)?;
         (o.set("deep", r.deep)?, o.set("part", r.part)?, o.set("slip", r.slip)?, o.set("miss", r.miss)?);
         Ok(o)
     });

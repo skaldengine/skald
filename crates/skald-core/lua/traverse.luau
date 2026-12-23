@@ -125,16 +125,20 @@ function Body:pay(x)
     self.stamina = clamp(self.stamina - x * self.drain, 0, 1)
 end
 
--- Der beste Punkt zum Werfen: ein Ding mit der Marke "grapple", möglichst in der Mitte des Bildes
+-- Der beste Punkt zum Werfen: ein Ding mit der Marke "grapple", das im Bild ist, am besten in Richtung des Sticks
 function Body:target()
     if not self.rope then return nil end
     local from, look = self.e.pos + UP * 1.5, vector.normalize(cam.target - cam.pos)
-    local best, score = nil, 0.80
+    local ahead = vector.normalize(flat(look))
+    local way = ahead * input.y + vector.cross(ahead, UP) * input.x
+    local side = if vector.magnitude(way) > 0.3 then vector.normalize(way) else ahead
+    local best, score = nil, 0.9
     for _, g in world:all("grapple") do
         local d = g.pos - from
         local far = vector.magnitude(d)
         if far < self.hook and far > 2.5 and d.y > 1.2 then
             local s = vector.dot(vector.normalize(g.pos - cam.pos), look)
+            s = if s < 0.35 then 0 else s + vector.dot(vector.normalize(flat(d)), side)
             if s > score then
                 local hit = world:ray(from, d, far - 0.4)
                 if not hit or hit.entity == g then

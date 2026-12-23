@@ -30,7 +30,7 @@ impl Animator {
         let hips = f.root(Vec3::new(0.0, f.rig.bind[hi].y * f.i.scale, 0.0) + pose.hips * f.u);
         let low = if f.probe.is_some() { reach(f, rh, hips, feet) } else { sink(f, pose) };
         let hips = hips + Vec3::Y * self.ease_sink(f, low);
-        let (rh, hips) = self.settle.ease(HIPS, (rh, hips));
+        let (rh, hips) = self.settle.ease(HIPS, (rh, hips), 0.0);
         self.global[hi] = (rh, hips);
         let rs = self.settle.turn(SPINE, rh * pose.spine);
         self.global[si] = (rs, hips + rh * f.off(si, hi));

@@ -1,5 +1,5 @@
 //! Hände und Füße: Jeder Griff bleibt an seinem Ort, bis das Glied weitergreift. Dann bewegt es sich im Bogen.
-use super::ctx::{Ctx, smooth};
+use super::ctx::{Ctx, Me, smooth};
 use crate::anim::{Grip, Hold};
 use glam::{Quat, Vec3};
 use std::f32::consts::PI;
@@ -105,7 +105,31 @@ impl Limbs {
     }
     pub fn hold(&self, body: Quat, point: f32) -> Hold {
         let g = |k: usize| self.0[k].grip;
-        Hold { hand: [g(0), g(1)], foot: [g(2), g(3)], body, point, walks: false }
+        Hold { hand: [g(0), g(1)], foot: [g(2), g(3)], body, point, floor: f32::MIN, rock: [None; 2], walks: false }
+    }
+    /// Kommt dieses Glied von hier aus an den Griff? `slack`: so viel darf noch fehlen
+    pub fn can(k: usize, g: &Grip, me: &Me, slack: f32) -> bool {
+        let (root, long, high) = me.root[k];
+        g.joint(k < FOOT, high, me.s).distance(me.pos + root) < long * 0.94 + slack * me.s
+    }
+    /// So schnell darf der Leib in Richtung `way`, 0..1: Ein Glied, das noch hält, bremst ihn, ehe es zu kurz wird
+    pub fn brake(&self, way: Vec3, me: &Me) -> f32 {
+        let part = |(k, l): (usize, &Limb)| {
+            let (root, long, high) = me.root[k];
+            let d = l.grip.joint(k < FOOT, high, me.s) - me.pos - root;
+            if !l.holds() || d.dot(way) >= 0.0 { 1.0 } else { ((0.94 - d.length() / long) * 11.0).clamp(0.0, 1.0) }
+        };
+        self.0.iter().enumerate().map(part).fold(1.0, f32::min)
+    }
+    /// Loslassen, woran sie nicht mehr heranreicht, bevor der Arm länger würde als er ist
+    pub fn strain(&mut self, me: &Me) {
+        // Die Schultern sind vom letzten Bild, sie gehen schon weiter
+        let next = Me { pos: me.pos + me.vel / 60.0, ..me.clone() };
+        for (k, l) in self.0.iter_mut().enumerate() {
+            if l.holds() && !Self::can(k, &l.grip, &next, 0.0) {
+                l.free(0.2);
+            }
+        }
     }
     /// Wie viele Hände und Füße gerade unterwegs sind
     pub fn busy(&self) -> (usize, usize) {

@@ -4,6 +4,7 @@ use super::{
     gait::{Gait, Swing},
     math::{FWD, OrElse, mix, smooth, turn_to, two_bone, wrap},
     pose::Pose,
+    rock::follow,
     tread::Sole,
 };
 use glam::{Quat, Vec3};
@@ -92,8 +93,9 @@ impl Animator {
         })
     }
     /// Ohne Boden: Von hier aus tritt der Fuß wieder auf, sobald es welchen gibt.
-    pub(super) fn land_later(&mut self, k: usize, at: Vec3, yaw: f32) {
+    pub(super) fn land_later(&mut self, k: usize, at: Vec3, high: f32, yaw: f32) {
         self.feet[k] = Step::at(at, yaw);
+        self.treads.lift(k, at.y - high);
     }
     pub(super) fn solve_legs(&mut self, f: &Frame, pose: &Pose, feet: &[Foot; 2]) {
         for (k, s) in [(0, -1.0), (1, 1.0)] {
@@ -161,7 +163,12 @@ impl Animator {
         let hip = hips + rh * f.off(l.a, hi);
         let ahead = || (foot.flat * Quat::from_rotation_y(-out) * Vec3::new(0.0, 0.25, -1.0)).lerp(rh * FWD, 0.35);
         let pole = foot.pole.unwrap_or_else(ahead);
-        let (kn, an) = two_bone(hip, foot.ankle, l.la * f.i.scale, l.lb * f.i.scale, pole);
+        let long = (l.la * f.i.scale, l.lb * f.i.scale);
+        let (kn, an) = two_bone(hip, foot.ankle, long.0, long.1, pole);
+        let side = rh * Vec3::X * if k == 0 { -1.0 } else { 1.0 };
+        let clear = f.i.hold.and_then(|h| h.rock[k]).and_then(|r| r.bend(hip, kn, an, side, 0.085 * f.u));
+        let pole = f.ry * follow(&mut self.bent[2 + k], f.ry.inverse() * (an - hip), f.ry.inverse() * clear.unwrap_or(pole), f.dt);
+        let kn = if f.i.hold.is_some() || self.settle.busy() { two_bone(hip, foot.ankle, long.0, long.1, pole).0 } else { kn };
         let d0 = f.rig.bind[l.b] - f.rig.bind[l.a];
         let d1 = f.rig.bind[l.c] - f.rig.bind[l.b];
         let hinge0 = d0.cross(FWD).normalize();

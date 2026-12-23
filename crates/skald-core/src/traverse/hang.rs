@@ -26,6 +26,8 @@ pub struct Hang {
     /// Tempo zur Seite
     v: f32,
     face: Vec3,
+    /// Kante, an der jede Hand gerade ist
+    pub side: [Lip; 2],
     pub t: f32,
     /// So lange zeigt der Stick schon nach oben
     up: f32,
@@ -38,7 +40,7 @@ impl Ctx<'_> {
 }
 impl Hang {
     pub fn new(lip: Lip) -> Self {
-        Self { lip, braced: true, v: 0.0, face: -lip.n, t: 0.0, up: 0.0 }
+        Self { lip, braced: true, v: 0.0, face: -lip.n, side: [lip; 2], t: 0.0, up: 0.0 }
     }
     /// `steer`: x nach rechts entlang der Wand, y nach oben
     pub fn run(&mut self, me: &mut Me, limbs: &mut Limbs, ask: &Ask, cx: &Ctx) -> (Quat, Option<Go>) {
@@ -51,7 +53,7 @@ impl Hang {
         self.braced = cx.braced(&self.lip);
         self.t += dt;
         let x = ask.side(self.lip.right());
-        self.shift(x, limbs, cx);
+        self.shift(x, me, limbs, cx);
         // Der Körper folgt den Händen wie an einer Feder und pendelt dabei
         let goal = hang_spot(&self.lip, s, self.braced) + self.lip.right() * limbs_lag(limbs, &self.lip) * 0.35;
         let k = if self.braced { 15.0 } else { 9.0 };
@@ -62,6 +64,7 @@ impl Hang {
         me.yaw = super::ctx::yaw_of(self.face);
         self.hands(limbs, cx, x);
         self.feet(limbs, cx);
+        limbs.strain(me);
         // Freies Hängen: die Beine schwingen gegen die Bewegung
         let tilt = if self.braced { 0.05 } else { 0.11 };
         let lag = (me.vel / s).clamp_length_max(2.0) * tilt;
@@ -69,17 +72,17 @@ impl Hang {
         (body, self.leave(me, ask, cx))
     }
     /// Die Mitte an der Kante entlangschieben
-    fn shift(&mut self, x: f32, limbs: &Limbs, cx: &Ctx) {
+    fn shift(&mut self, x: f32, me: &Me, limbs: &Limbs, cx: &Ctx) {
         let s = cx.s;
         self.v += (x * PACE * s - self.v) * damp(8.0, cx.dt);
         if self.v.abs() < 0.02 {
             return;
         }
-        let d = self.v * cx.dt;
+        let d = self.v * cx.dt * limbs.brake(self.lip.right() * self.v, me);
         // Beide Hände brauchen auch am neuen Ort Halt, und zurückbleiben darf keine zu weit
-        let ahead = cx.follow(&self.lip, d + self.v.signum() * HANDS * s);
+        let ahead = cx.grope(&self.lip, d + self.v.signum() * HANDS * s);
         let behind = limbs.0[..2].iter().any(|l| l.goal().at.distance(self.lip.p) > 0.44 * s);
-        match cx.follow(&self.lip, d).filter(|_| ahead.is_some() && !behind) {
+        match cx.grope(&self.lip, d).filter(|_| ahead.is_some() && !behind) {
             Some(l) => self.lip = l,
             None => self.v = 0.0,
         }
@@ -88,7 +91,8 @@ impl Hang {
         let s = cx.s;
         for k in [0, 1] {
             let side = if k == 0 { -HANDS } else { HANDS };
-            let Some(want) = cx.follow(&self.lip, side * s) else { continue };
+            let Some(want) = cx.grope(&self.lip, side * s) else { continue };
+            self.side[k] = want;
             let l = &limbs.0[k];
             if l.goal().w < 0.5 {
                 limbs.0[k].reach(edge_grip(&want), want.id, 0.10, 0.0);
@@ -100,7 +104,7 @@ impl Hang {
             let lead = if x.abs() < 0.1 { 0.0 } else if first { 0.13 } else { 0.02 };
             if off > if x.abs() < 0.1 { 0.07 } else { 0.11 } * s
                 && limbs.may(k)
-                && let Some(to) = cx.follow(&self.lip, (side + lead * x.signum()) * s)
+                && let Some(to) = cx.grope(&self.lip, (side + lead * x.signum()) * s)
             {
                 limbs.0[k].reach(edge_grip(&to), to.id, 0.19, 0.045 * s);
             }

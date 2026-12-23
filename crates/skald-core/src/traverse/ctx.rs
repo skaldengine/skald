@@ -48,6 +48,8 @@ pub struct Me {
     /// Kleiner Schubs zu Fuß, etwa zur Mitte eines Balkens, und Höchsttempo
     pub nudge: Vec3,
     pub most: Option<f32>,
+    /// Schultern und Hüften gegen `pos`, ihre Reichweite und die Höhe des Knöchels
+    pub root: [(Vec3, f32, f32); 4],
 }
 impl Me {
     pub fn read(e: &Entity) -> Self {
@@ -64,6 +66,10 @@ impl Me {
             build: c.build(e.id, e.scale.x),
             nudge: Vec3::ZERO,
             most: None,
+            root: [0, 1, 2, 3].map(|k| {
+                let (p, long, high) = c.anim.span(k, e.scale.x);
+                (p - e.pos, long, high)
+            }),
         }
     }
 }

@@ -1,5 +1,6 @@
 //! Kanten aus der wirklichen Geometrie: finden, an ihnen entlanggreifen, um Ecken herum, und was dahinter liegt.
 use super::ctx::{Ctx, Me, level};
+use crate::anim::Rock;
 use glam::Vec3;
 
 /// So flach muss eine Fläche sein, damit Finger auf ihr halten: y der Normale
@@ -18,6 +19,10 @@ pub struct Lip {
     pub id: u32,
 }
 impl Lip {
+    /// Der Fels unter und hinter ihr
+    pub fn rock(&self, deep: f32) -> Rock {
+        Rock { p: self.p, n: self.n, top: self.p.y, deep }
+    }
     /// Rechts, wenn man die Wand ansieht
     pub fn right(&self) -> Vec3 {
         Vec3::Y.cross(self.n)
@@ -85,6 +90,18 @@ impl Ctx<'_> {
     pub fn follow(&self, l: &Lip, along: f32) -> Option<Lip> {
         let n = (along.abs() / (PACE * self.s)).ceil().max(1.0);
         (0..n as usize).try_fold(*l, |l, _| self.next(&l, along / n))
+    }
+    /// Wie `follow`, greift aber auch über Lücken und Absätze hinweg: Dann zählt, was dort vor der Wand zu tasten ist
+    pub fn grope(&self, l: &Lip, along: f32) -> Option<Lip> {
+        self.follow(l, along).or_else(|| {
+            let s = self.s;
+            [0.0, 0.06, -0.06, 0.12].into_iter().find_map(|x| {
+                let want = l.p + l.right() * (along + x * s * along.signum());
+                let base = want + l.n * 0.35 * s - Vec3::Y * 0.4 * s;
+                let near = |a: &Lip| (a.p.y - l.p.y).abs() < 0.22 * s && a.n.dot(l.n) > 0.5;
+                self.lips(base, -l.n, 0.0, 0.7 * s, 0.65 * s).into_iter().find(near)
+            })
+        })
     }
     fn next(&self, l: &Lip, d: f32) -> Option<Lip> {
         if d.abs() < 1e-6 {

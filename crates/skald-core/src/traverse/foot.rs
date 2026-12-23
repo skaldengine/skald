@@ -92,6 +92,12 @@ impl Travel {
                 return Some(Go::Rope(r));
             }
         }
+        // Am Rand über einer Leiter dreht sie sich von selbst um und steigt hinunter
+        if auto && speed < 3.0 * s && cx.floor(me.pos + dir * 0.45 * s + Vec3::Y * 0.3 * s, 1.2 * s).is_none() {
+            if let Some(w) = Rungs::from_top(me, dir, cx) {
+                return Some(Go::Way(Box::new(w)));
+            }
+        }
         let reach = (0.62 + if ask.jump { 0.45 } else { 0.0 } + speed / s * 0.10) * s;
         if ask.jump || (auto && speed > 1.2 * s) {
             let base = me.pos - dir * 0.05 * s;

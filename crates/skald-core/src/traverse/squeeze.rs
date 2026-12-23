@@ -51,6 +51,9 @@ impl Ctx<'_> {
 }
 
 impl Squeeze {
+    pub fn dir(&self) -> Vec3 {
+        self.dir
+    }
     pub fn find(me: &Me, dir: Vec3, cx: &Ctx) -> Option<Self> {
         let s = cx.s;
         // Nur wo der volle Leib anstößt und dahinter doch Platz ist
@@ -75,7 +78,9 @@ impl Squeeze {
     pub fn run(&mut self, me: &mut Me, limbs: &mut Limbs, ask: &Ask, cx: &Ctx) -> Option<Go> {
         let (s, dt) = (cx.s, cx.dt);
         self.t += dt;
-        let want = ask.way().dot(self.dir) * PACE * s;
+        // Erst seitwärts drehen, dann hinein
+        let turn = super::ctx::wrap(yaw_of(-self.n) - me.yaw);
+        let want = ask.way().dot(self.dir) * PACE * s * (1.3 - turn.abs() / 50.0).clamp(0.0, 1.0);
         self.v += (want - self.v) * damp(8.0, dt);
         let slim = Blob { half: Vec3::Y * 0.7 * s, radius: 0.12 * s };
         let up = Vec3::Y * 0.98 * s;
@@ -98,9 +103,9 @@ impl Squeeze {
             return Some(Go::Fall(self.dir * self.v));
         }
         me.vel = level(me.pos - old) / dt;
-        let turn = super::ctx::wrap(yaw_of(-self.n) - me.yaw);
-        me.yaw += turn * damp(11.0, dt);
+        me.yaw += turn * damp(12.0, dt);
         self.hands(me, limbs, cx);
+        limbs.strain(me);
         // Auch vor ihr muss es weit sein, sonst steht sie erst am Eingang
         let ahead = self.dir * if self.v < 0.0 { -0.5 } else { 0.5 } * s;
         let wide = |g: Option<Gap>| g.is_none_or(|g| g.width > WIDE * s);

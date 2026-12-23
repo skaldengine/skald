@@ -15,7 +15,7 @@ const OFF: f32 = 0.36;
 /// Höhe der Brust über dem Ort der Figur
 const CHEST: f32 = 1.12;
 /// Ruhelage von Händen und Füßen, von der Brust aus: rechts, hoch
-const REST: [[f32; 2]; 4] = [[-0.25, 0.68], [0.25, 0.60], [-0.19, -0.86], [0.19, -0.74]];
+const REST: [[f32; 2]; 4] = [[-0.25, 0.68], [0.25, 0.60], [-0.19, -0.80], [0.19, -0.68]];
 
 #[derive(Clone, Debug)]
 pub struct Wall {
@@ -24,6 +24,8 @@ pub struct Wall {
     /// Weg in der Wand, m/s
     v: Vec3,
     vel: Vec3,
+    /// Wohin es gehen soll, auch wenn gerade ein Glied bremst
+    go: Vec3,
     pub t: f32,
     /// Glied, das als Nächstes an der Reihe ist
     turn: usize,
@@ -44,7 +46,7 @@ impl Wall {
             return None;
         }
         let plane = cx.plane(h.pos, h.normal, soil)?;
-        Some(Self { plane, id: h.entity, v: Vec3::ZERO, vel: me.vel * 0.4, t: 0.0, turn: 0, soil })
+        Some(Self { plane, id: h.entity, v: Vec3::ZERO, go: Vec3::ZERO, vel: me.vel * 0.4, t: 0.0, turn: 0, soil })
     }
     pub fn run(&mut self, me: &mut Me, limbs: &mut Limbs, ask: &Ask, cx: &Ctx) -> (Quat, Option<Go>) {
         let (s, dt) = (cx.s, cx.dt);
@@ -59,7 +61,8 @@ impl Wall {
         // Ein Zug je Griff: Während eine Hand unterwegs ist, wird der Körper langsamer
         let pull = if limbs.busy().0 > 0 { 0.72 } else { 1.15 };
         let to = (r * want.x + u * want.y * if want.y < 0.0 { 1.0 } else { 0.92 }) * PACE * pull * s;
-        self.v += (to - self.v) * damp(7.0, dt);
+        self.go = to;
+        self.v += (to * limbs.brake(to, me) - self.v) * damp(9.0, dt);
         let mut next = self.advance(limbs, cx).map(|l| {
             let up = cx.shelf(me, &l).room.map(|room| cx.mantle(me, &l, room, "climb_up"));
             up.filter(|w| w.clear(cx, 0.3)).map_or(Go::Hang(l), |w| Go::Way(Box::new(w)))
@@ -74,7 +77,8 @@ impl Wall {
         me.vel = self.vel.clamp_length_max(4.0 * s);
         me.pos += me.vel * dt;
         me.yaw = super::ctx::yaw_of(level(-self.plane.n));
-        self.place(limbs, cx);
+        self.place(me, limbs, cx);
+        limbs.strain(me);
         if self.t > 0.2 {
             if ask.jump && (ask.y < -0.3 || ask.away(self.plane.n)) {
                 next = Some(Go::Jump(level(self.plane.n).normalize_or(Vec3::Z) * 4.2 * s + Vec3::Y * 4.2 * s));
@@ -143,22 +147,25 @@ impl Wall {
         }
         (sum - self.plane.n * sum.dot(self.plane.n)).clamp_length_max(0.13 * cx.s)
     }
-    fn place(&mut self, limbs: &mut Limbs, cx: &Ctx) {
+    fn place(&mut self, me: &Me, limbs: &mut Limbs, cx: &Ctx) {
         let s = cx.s;
-        let speed = self.v.length() / s;
-        let lead = self.v.normalize_or_zero() * (0.20 * s) * (speed / 0.4).min(1.0);
+        let speed = self.go.length() / s;
+        let lead = self.go.normalize_or_zero() * (0.20 * s) * (speed / 0.4).min(1.0);
         for n in 0..4 {
             let k = ORDER[(self.turn + n) % 4];
-            let want = self.rest(k, s) + lead;
             let l = &limbs.0[k];
             let off = (l.goal().at - self.rest(k, s)).length();
-            let back = (l.goal().at - self.rest(k, s)).dot(self.v) < 0.0;
+            let back = (l.goal().at - self.rest(k, s)).dot(self.go) < 0.0;
             let due = l.goal().w < 0.5 || off > 0.40 * s || (off > if speed > 0.1 { 0.15 } else { 0.27 } * s && back);
             if !due || !limbs.may(k) {
                 continue;
             }
             let time = (0.34 - 0.10 * speed).max(0.2);
-            if let Some((g, on)) = cx.hold(want, &self.plane, k < FOOT, self.soil) {
+            let hold = [1.0, 0.5, 0.0].into_iter().find_map(|x| {
+                let g = cx.hold(self.rest(k, s) + lead * x, &self.plane, k < FOOT, self.soil);
+                g.filter(|(g, _)| Limbs::can(k, g, me, 0.05))
+            });
+            if let Some((g, on)) = hold {
                 limbs.0[k].reach(g, on, if self.t < 0.3 { 0.14 } else { time }, 0.07 * s);
                 self.turn = (self.turn + n + 1) % 4;
             } else if off > 0.5 * s {

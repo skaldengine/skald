@@ -28,7 +28,7 @@ const PACE: f32 = 0.95;
 /// Abstand der Hüfte von den Sprossen
 const OFF: f32 = 0.40;
 /// Höhe von Händen und Füßen über den Sohlen
-const REST: [f32; 4] = [1.62, 1.62, 0.06, 0.06];
+const REST: [f32; 4] = [1.62, 1.62, 0.28, 0.28];
 
 #[derive(Clone, Debug)]
 pub struct Rungs {
@@ -101,7 +101,7 @@ impl Rungs {
             let d = me.pos - p.base;
             let h = d.dot(p.up);
             let off = (d - p.up * h).dot(p.n);
-            let edge = h > 1.4 * s && h < p.d.height + 0.3 * s && (-1.0 * s..0.1 * s).contains(&off);
+            let edge = h > 1.4 * s && h < p.d.height + 0.3 * s && (-1.25 * s..0.1 * s).contains(&off);
             edge && d.dot(p.right()).abs() < 0.5 * s && level(p.n).normalize_or_zero().dot(dir) > 0.4
         })?;
         let top = (me.pos - p.base).dot(p.up);
@@ -109,6 +109,7 @@ impl Rungs {
         let face = yaw_of(level(-p.n));
         let edge = p.base + p.up * top;
         let mut w = Way::new("climb_on", "tr_mantle", me, face, Then::Ladder(id, h));
+        w.floor = f32::MIN;
         w = w.to(0.34, edge - p.n * 0.06 * s - Vec3::Y * 0.30 * s, 26.0);
         w = w.to(0.36, p.feet(top - 0.75 * s, s), 14.0).to(0.24, p.feet(h, s), 0.0);
         let r = p.right();
@@ -126,7 +127,7 @@ impl Rungs {
         let want = if ask.y.abs() < 0.2 { 0.0 } else { ask.y * PACE * fast * s };
         self.v += (want - self.v) * damp(9.0, dt);
         let most = (p.d.height - 1.05 * s).max(0.0);
-        let to = self.h + self.v * dt;
+        let to = self.h + self.v * limbs.brake(p.up * self.v, me) * dt;
         self.h = to.clamp(0.0, most.max(self.h));
         // Von Sprosse zu Sprosse schwankt der Körper leicht über die Hand, die hält
         let sway = (self.h / p.d.step * std::f32::consts::PI).sin() * 0.025 * s;
@@ -139,6 +140,7 @@ impl Rungs {
         me.yaw = yaw_of(face);
         let body = stand(face, p.up.lerp(Vec3::Y, 0.4));
         self.place(&p, limbs, cx);
+        limbs.strain(me);
         (body, self.leave(me, &p, ask, cx))
     }
     fn place(&mut self, p: &Place, limbs: &mut Limbs, cx: &Ctx) {

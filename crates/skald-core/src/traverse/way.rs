@@ -8,7 +8,7 @@ use super::{
     rope::Swing,
     rungs::Rungs,
 };
-use crate::anim::Grip;
+use crate::anim::{Grip, Rock};
 use glam::{Quat, Vec3};
 
 #[derive(Clone, Copy, Debug)]
@@ -27,6 +27,8 @@ pub struct Reach {
     pub time: f32,
     /// So weit schwingt es dabei nach außen
     pub hop: f32,
+    /// Hat begonnen oder ist überholt
+    pub done: bool,
 }
 /// Womit es danach weitergeht
 #[derive(Clone, Debug)]
@@ -53,6 +55,10 @@ pub struct Way {
     pub start: Vec3,
     /// Bewegliches Ding, über das der Weg führt
     pub on: u32,
+    /// Fels, in dem unterwegs kein Knie steckt
+    pub rock: Option<Rock>,
+    /// Boden, unter den kein Fuß gerät
+    pub floor: f32,
 }
 impl Way {
     pub fn new(name: &'static str, clip: &'static str, me: &Me, face: f32, then: Then) -> Self {
@@ -67,6 +73,8 @@ impl Way {
             t: 0.0,
             start: me.vel,
             on: 0,
+            rock: None,
+            floor: if me.grounded { me.pos.y } else { f32::MIN },
         }
     }
     /// Nach `dt` weiteren Sekunden hier sein
@@ -75,16 +83,16 @@ impl Way {
         self
     }
     pub fn grab(mut self, t: f32, limb: usize, to: Grip, on: u32, time: f32) -> Self {
-        self.reaches.push(Reach { t, limb, to: Some((to, on)), time, hop: 0.03 });
+        self.reaches.push(Reach { t, limb, to: Some((to, on)), time, hop: 0.03, done: false });
         self
     }
     /// Ein Fuß tritt auf die Kante und schwingt um sie herum statt hindurch
     pub fn tread(mut self, t: f32, limb: usize, to: Grip, on: u32, time: f32) -> Self {
-        self.reaches.push(Reach { t, limb, to: Some((to, on)), time, hop: 0.26 });
+        self.reaches.push(Reach { t, limb, to: Some((to, on)), time, hop: 0.26, done: false });
         self
     }
     pub fn drop(mut self, t: f32, limb: usize, time: f32) -> Self {
-        self.reaches.push(Reach { t, limb, to: None, time, hop: 0.0 });
+        self.reaches.push(Reach { t, limb, to: None, time, hop: 0.0, done: false });
         self
     }
     pub fn len(&self) -> f32 {
@@ -128,14 +136,8 @@ impl Way {
                 r.to = r.to.map(|(g, id)| (Grip { at: m.carry(g.at), ..g }, id));
             }
         }
-        let old = self.t;
         self.t = (self.t + cx.dt).min(self.len());
-        for r in self.reaches.iter().filter(|r| r.t <= self.t && (r.t > old || old == 0.0)) {
-            match r.to {
-                Some((g, on)) => limbs.0[r.limb].reach(g, on, r.time, r.hop * cx.s),
-                None => limbs.0[r.limb].free(r.time),
-            }
-        }
+        self.grip(me, limbs, cx);
         let (pos, lean) = self.at(self.t);
         let done = self.t >= self.len();
         me.vel = match self.then {
@@ -144,10 +146,28 @@ impl Way {
             _ => (pos - me.pos) / cx.dt,
         };
         me.pos = pos;
+        limbs.strain(me);
         let k = super::ctx::smooth(self.t / (self.len() * 0.6));
         me.yaw = self.yaw[0] + wrap(self.yaw[1] - self.yaw[0]) * k;
         let body = stand(dir_of(me.yaw), Vec3::Y) * Quat::from_rotation_x(-lean.to_radians());
         (body, done.then(|| self.then.clone()))
+    }
+    /// Was an der Reihe ist, greift zu, sobald es heranreicht, und lässt los, bevor es zu weit wird
+    fn grip(&mut self, me: &Me, limbs: &mut Limbs, cx: &Ctx) {
+        for k in 0..self.reaches.len() {
+            let r = self.reaches[k];
+            if r.done || r.t > self.t {
+                continue;
+            }
+            let later = self.reaches.iter().any(|q| q.limb == r.limb && q.t > r.t && q.t <= self.t);
+            match r.to {
+                _ if later => {}
+                Some((g, _)) if !Limbs::can(r.limb, &g, me, 0.10) => continue,
+                Some((g, on)) => limbs.0[r.limb].reach(g, on, r.time, r.hop * cx.s),
+                None => limbs.0[r.limb].free(r.time),
+            }
+            self.reaches[k].done = true;
+        }
     }
     /// Kommt der Rumpf unterwegs durch? Geprüft mit einer schlanken Kugel in Hüfthöhe über dem Weg.
     pub fn clear(&self, cx: &Ctx, from: f32) -> bool {

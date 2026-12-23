@@ -69,6 +69,11 @@ pub struct Travel {
     clip: &'static str,
     /// Richtung zur Kamera hin frei von Fels, für die Prüfung
     out: Vec3,
+    /// Wo jedes Körperteil zuletzt frei war
+    seen: [Option<Vec3>; 9],
+    /// Körperteile, die seit dem Boden schon einmal frei waren, und Sekunden seitdem
+    free: [bool; 9],
+    held: f32,
 }
 /// Was `run` für dieses Bild will
 pub struct Frame {
@@ -104,6 +109,9 @@ impl Travel {
             clips,
             clip: "",
             out: Vec3::Z,
+            seen: [None; 9],
+            free: [false; 9],
+            held: 0.0,
         }
     }
     pub fn attached(&self) -> bool {
@@ -131,8 +139,12 @@ impl Travel {
     /// Ein Bild. `me` geht hinein und kommt am neuen Ort heraus
     fn run(&mut self, me: &mut Me, cx: &Ctx) -> Frame {
         self.cool -= cx.dt;
+        self.held += cx.dt;
         self.limbs.run(cx);
         let walked = !self.attached();
+        if walked {
+            self.held = 0.0;
+        }
         let f = self.step(me, cx);
         if walked && self.attached() {
             // Vom Boden weg: der neue Zustand bewegt sie schon in diesem Bild
@@ -158,6 +170,7 @@ impl Travel {
             Mode::Foot => (None, self.on_foot(me, cx, &mut f)),
             Mode::Way(w) => {
                 f.clip = w.clip;
+                f.pace = clips::find(&self.clips, w.clip).map_or(1.0, |c| c.len / w.len());
                 let (b, then) = w.run(me, &mut self.limbs, cx);
                 (Some((b, 25.0)), then.map(|t| t.go(me, cx)))
             }
@@ -192,11 +205,15 @@ impl Travel {
             }
             Mode::Squeeze(q) => {
                 (f.clip, f.placed) = ("tr_squeeze", true);
+                self.out = q.dir();
                 (None, q.run(me, &mut self.limbs, &ask, cx))
             }
         };
         f.hold = match body {
-            Some((b, point)) => Some(self.limbs.hold(b, point)),
+            Some((b, point)) => {
+                let (rock, floor) = (self.mode.rock(), self.mode.floor());
+                Some(Hold { rock, floor, ..self.limbs.hold(b, point) })
+            }
             None if self.attached() => Some(Hold { walks: true, ..self.limbs.hold(Quat::IDENTITY, 0.0) }),
             None => None,
         };
@@ -236,6 +253,7 @@ impl Travel {
             (self.flight, self.top) = (None, None);
         } else {
             self.limbs = Limbs::default();
+            (self.seen, self.free, self.held) = ([None; 9], [false; 9], 0.0);
         }
         out
     }

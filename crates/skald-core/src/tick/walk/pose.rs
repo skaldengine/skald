@@ -65,6 +65,7 @@ impl World {
             second: c.desc.weapon.as_ref().map_or(0.115, |w| w.second),
             on: st.on,
             narrow: c.travel.as_ref().map_or(0.0, |t| t.narrow),
+            hold: c.marks.hands,
             ..Default::default()
         };
         let probe: Option<Probe> = if fine { Some(&probe) } else { None };

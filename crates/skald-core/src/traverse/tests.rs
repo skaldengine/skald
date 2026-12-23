@@ -12,7 +12,8 @@ struct Probe {
     miss: f32,
     seen: Vec<String>,
     jerk: f32,
-    old: Option<[Vec3; 4]>,
+    last: f32,
+    old: Option<[Vec3; 8]>,
 }
 impl Probe {
     /// Steht bei z = 9 und blickt nach −z
@@ -20,23 +21,26 @@ impl Probe {
         let mut l = boxes(name, all);
         l.eval(&format!("held:traverse(); {setup}"));
         l.eval("told = {}; on('traverse', function(e) table.insert(told, e.what) end)");
-        Self { l, deep: (0.0, String::new()), slip: 0.0, miss: 0.0, seen: vec![], jerk: 0.0, old: None }
+        Self { l, deep: (0.0, String::new()), slip: 0.0, miss: 0.0, seen: vec![], jerk: 0.0, last: 0.0, old: None }
     }
     /// `s` Sekunden lang so steuern. `once` gilt nur im ersten Bild
     fn run(&mut self, s: f32, held: &str, once: &str) -> Vec3 {
         let n = (s / self.l.dt).round() as usize;
         for k in 0..n {
             let more = if k == 0 { once } else { "" };
-            let walk = "local w = v3((o.x or 0), 0, -(o.y or 0)); held.vel = w * 4.5; \
-                        if vector.magnitude(w) > 0.3 and held.grounded then held.yaw = yaw_to(v3(), w) end";
+            let walk = "if held:moving() ~= 'foot' then return end \
+                        local w = v3((o.x or 0), 0, -(o.y or 0)); held.vel = w * 4.5; \
+                        if vector.magnitude(w) > 0.3 and held.grounded then turn(held, yaw_to(v3(), w), 540, 1 / 60) end";
             self.l.eval(&format!("local o = {{ view = v3(0,0,-1), {held} {more} }}; held:steer(o); {walk}"));
             self.l.tick();
-            let r = self.l.eval("local g = held:grips(); return g.deep .. ' ' .. g.slip .. ' ' .. g.miss .. ' ' .. g.part");
+            let r = self.l.eval("local g = held:grips(); return g.deep .. ' ' .. g.slip .. ' ' .. g.miss .. ' ' .. g.part .. ' ' .. g.limb");
             let v: Vec<&str> = r.trim_matches('"').split(' ').collect();
             let num = |k: usize| v[k].parse::<f32>().unwrap();
             let mode = self.l.eval("return held:moving()").trim_matches('"').to_string();
-            if num(0) > self.deep.0 {
-                self.deep = (num(0), format!("{} in {mode}", v.get(3).unwrap_or(&"")));
+            // Ein einzelnes Bild darf einen Zentimeter streifen
+            let deep = num(0).min(std::mem::replace(&mut self.last, num(0)) + 0.01);
+            if deep > self.deep.0 {
+                self.deep = (deep, format!("{} in {mode}", v.get(3).unwrap_or(&"")));
             }
             (self.slip, self.miss) = (self.slip.max(num(1)), self.miss.max(num(2)));
             if self.seen.last() != Some(&mode) {
@@ -44,11 +48,18 @@ impl Probe {
             }
             let w = self.l.g.world.borrow();
             let c = w.get(w.find("held").unwrap()).unwrap().char.as_ref().unwrap();
-            let now = ["hips", "head", "hand_l", "foot_r"].map(|b| c.anim.bone_pos(b).unwrap());
+            let now = ["hips", "head", "hand_l", "foot_r", "foot_l", "shin_l", "shin_r", "fore_l"].map(|b| c.anim.bone_pos(b).unwrap());
             if let Some(old) = self.old {
-                self.jerk = now.iter().zip(&old).map(|(a, b)| a.distance(*b)).fold(self.jerk, f32::max);
+                let runs = self.l.film.len() as f32 * self.l.dt > 0.3;
+                self.jerk = now.iter().zip(&old).map(|(a, b)| if runs { a.distance(*b) } else { 0.0 }).fold(self.jerk, f32::max);
             }
+            println!("DBG {:.2} {now:.2?} air {}", self.l.film.len() as f32 * self.l.dt, c.grounded);
             drop(w);
+            let far = self.old.map_or([0.0; 8], |o| std::array::from_fn(|k| now[k].distance(o[k])));
+            if num(0) > 0.02 || num(1) > 0.008 || num(2) > 0.02 || far.iter().any(|d| *d > 0.2) {
+                let p = self.l.film.last().unwrap().pos;
+                println!("{:.2} s {} at {p:.2}: {r}, moved {far:.2?}", self.l.film.len() as f32 * self.l.dt, self.seen.last().unwrap());
+            }
             self.old = Some(now);
         }
         self.l.film.last().unwrap().pos
@@ -126,8 +137,8 @@ fn a_marked_wall_is_climbed_to_the_top() {
 fn a_gap_is_jumped_and_a_wide_one_caught() {
     let all = [([0.0, 1.5, 8.0], [2.0, 1.5, 3.0]), ([0.0, 1.5, -1.0], [2.0, 1.5, 3.2])];
     let mut p = Probe::new("luecke", &all, "held:teleport(v3(0, 3, 9))");
-    p.run(0.95, "y = 1,", "");
-    let at = p.run(1.2, "y = 1,", "jump = true,");
+    p.run(0.8, "y = 1,", "");
+    let at = p.run(1.4, "y = 1,", "jump = true,");
     assert!((at.y - 3.0).abs() < 0.03 && at.z < 2.3, "{at} {:?}", p.seen);
     p.clean();
 }

@@ -45,14 +45,15 @@ impl Settle {
         };
         self.drift = drift;
     }
-    pub fn ease(&mut self, part: usize, now: (Quat, Vec3)) -> (Quat, Vec3) {
+    /// `firm`: so fest hat der Körperteil schon neuen Halt, 0..1. Dort bleibt nichts vom Alten
+    pub fn ease(&mut self, part: usize, now: (Quat, Vec3), firm: f32) -> (Quat, Vec3) {
         if self.begins {
             let (q, p) = self.last[part];
             let turn = q * now.0.inverse();
             self.off[part] = (if turn.w < 0.0 { -turn } else { turn }, p + self.drift - now.1);
         }
         let x = RATE * self.t;
-        let k = (1.0 + x) * (-x).exp();
+        let k = (1.0 + x) * (-x).exp() * (1.0 - firm);
         let out = if k > 1e-3 {
             let (q, p) = self.off[part];
             (Quat::IDENTITY.slerp(q, k) * now.0, now.1 + p * k)
@@ -62,8 +63,12 @@ impl Settle {
         self.last[part] = out;
         out
     }
+    /// Läuft gerade ein Übergang?
+    pub fn busy(&self) -> bool {
+        RATE * self.t < 8.0
+    }
     pub fn turn(&mut self, part: usize, now: Quat) -> Quat {
-        self.ease(part, (now, Vec3::ZERO)).0
+        self.ease(part, (now, Vec3::ZERO), 0.0).0
     }
     pub fn shift(&mut self, by: Vec3) {
         self.last.iter_mut().for_each(|l| l.1 += by);
@@ -85,7 +90,7 @@ mod tests {
             s.begin(dt, Vec3::ZERO, k == 0);
             let to = if k < 30 { Vec3::ZERO } else { Vec3::X };
             let turn = Quat::from_rotation_y(to.x);
-            let (q, p) = s.ease(HAND, (turn, to));
+            let (q, p) = s.ease(HAND, (turn, to), 0.0);
             assert!(p.distance(old) < 0.09, "{k}: {p}");
             assert!((q.to_axis_angle().1 - p.x).abs() < 1e-3);
             old = p;

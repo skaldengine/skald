@@ -42,6 +42,12 @@ impl Animator {
         let lv = f.ry.inverse() * f.i.vel;
         let sp = Vec3::new(lv.x, 0.0, lv.z).length() / f.u;
         let goes = if sp > 0.25 && !f.i.airborne { 1.0 } else { 0.0 };
+        if self.air && !f.i.airborne {
+            // Aus dem Flug sofort in den Lauf, die Füße gleiten hinein
+            (self.walk, self.gait, self.lands) = (goes, lv / f.u, 0.3);
+        }
+        self.lands -= f.dt;
+        let full = if self.lands > 0.0 { 0.0 } else { full };
         self.walk += (goes * (1.0 - full) - self.walk).clamp(-f.dt * 6.0, f.dt * 6.0);
         self.gait = self.gait.lerp(lv / f.u, damp(12.0, f.dt));
         let speed = self.gait.length().max(0.01);

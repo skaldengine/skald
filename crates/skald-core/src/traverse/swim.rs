@@ -130,9 +130,9 @@ impl Swim {
         let s = cx.s;
         let way = ask.way();
         let dir = if way.length() > 0.2 { way.normalize() } else { dir_of(me.yaw) };
-        // Seicht: Füße auf den Grund
-        let at = me.pos.with_y(y + 0.3 * s);
-        if let Some((p, n)) = cx.floor(at, 0.3 * s + STAND * s)
+        // Seicht: Füße auf den Grund. Getaucht zählt nur, was unter ihr liegt, nicht das Dach über ihr
+        let top = if self.under { me.pos.y + 0.7 * s } else { y + 0.3 * s };
+        if let Some((p, n)) = cx.floor(me.pos.with_y(top), top - y + STAND * s)
             && n.y > 0.6
             && self.t > 0.3
             && (!self.under || self.v.y > -0.2)

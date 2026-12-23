@@ -10,7 +10,7 @@ use super::{
     jump::GRAVITY,
     limb::Limbs,
 };
-use crate::phys::Blob;
+use crate::{anim::Rock, phys::Blob};
 use glam::{Quat, Vec3};
 
 const UP: f32 = 0.85;
@@ -44,6 +44,8 @@ pub struct Swing {
     up: Vec3,
     /// Abstand der Hüfte von der Wand
     gap: f32,
+    /// Punkt auf dieser Wand
+    front: Vec3,
     size: f32,
 }
 fn cord<'a>(id: u32, cx: &Ctx<'a>) -> Option<&'a Cord> {
@@ -67,7 +69,7 @@ impl Swing {
         let face = dir_of(me.yaw);
         let v = if me.grounded { me.vel * 0.3 } else { me.vel };
         let (at, up) = ([s, s - APART * me.s], Vec3::Y);
-        Self { id, s, hand, v, face, swings, wall: None, at, t: 0.0, throw: None, reel: 0.0, up, gap: 9.0, size: me.s }
+        Self { id, s, hand, v, face, swings, wall: None, at, t: 0.0, throw: None, reel: 0.0, up, gap: 9.0, front: hand, size: me.s }
     }
     /// Haken an den Anfang dieses Seils werfen und sich daran wegschwingen
     pub fn grapple(me: &Me, id: u32, cx: &Ctx) -> Option<Self> {
@@ -85,6 +87,10 @@ impl Swing {
         r.throw = Some((0.0, 0.16 + far / (38.0 * s)));
         r.reel = -(far * 0.22).min(2.6 * s) - if grounded { 0.6 * s } else { 0.0 };
         Some(r)
+    }
+    pub fn rock(&self) -> Option<Rock> {
+        let n = level(self.wall?).try_normalize()?;
+        Some(Rock { p: self.front, n, top: 1e9, deep: 9.0 })
     }
     pub fn braced(&self) -> bool {
         self.wall.is_some()
@@ -198,6 +204,7 @@ impl Swing {
         let hit = cx.feel.ray(hips, dir, reach).filter(|h| h.normal.y.abs() < 0.55);
         let calm = self.v.length() < if self.wall.is_some() { 6.0 } else { 3.2 } * s;
         self.gap = hit.as_ref().map_or(9.0, |h| h.dist);
+        self.front = hit.as_ref().map_or(self.front, |h| h.pos);
         self.wall = hit.filter(|_| calm).map(|h| h.normal);
     }
     /// Pendel mit straffem Seil

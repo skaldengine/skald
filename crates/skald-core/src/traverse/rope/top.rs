@@ -33,6 +33,7 @@ impl Swing {
         let up = (Vec3::Y + l.n * 0.42).normalize();
         let feet = hand - up * 0.70 * s - end.face * 0.21 * s - Vec3::Y * 0.96 * s;
         let mut w = Way::new("rope_on", "tr_mantle", me, yaw_of(-l.n), Then::Rope(id, at));
+        w.floor = f32::MIN;
         w = w.to(0.36, l.p - l.n * 0.02 * s - Vec3::Y * 0.22 * s, 24.0);
         w = w.to(0.34, l.p.lerp(feet, 0.62).with_y(l.p.y - 0.72 * s) + l.n * 0.12 * s, 30.0).to(0.36, feet, 0.0);
         for k in [LEFT, RIGHT] {

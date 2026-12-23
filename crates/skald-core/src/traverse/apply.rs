@@ -6,7 +6,7 @@ use super::{
     ctx::{Ctx, Me, damp, level},
 };
 use crate::{
-    anim::Input,
+    anim::{Hold, Input},
     phys::Touch,
     world::{Char, Event, World},
 };
@@ -19,6 +19,8 @@ pub struct Marks {
     pub report: Report,
     /// Gemessen wird nur, wenn jemand fragt
     pub asked: bool,
+    /// Hände, die Halt haben, während die Füße gehen
+    pub(crate) hands: Option<Hold>,
 }
 
 impl World {
@@ -67,7 +69,9 @@ impl World {
         (c.stance.on, c.stance.sliding, c.stance.stood) = (0, false, false);
         if f.placed {
             (c.grounded, c.stance.stood, c.stance.normal) = (true, true, Vec3::Y);
+            c.marks.hands = f.hold;
             self.pose(i, true, me.vel, look, wind);
+            self.entities[i].char.as_mut().unwrap().marks.hands = None;
             return true;
         }
         c.grounded = false;
