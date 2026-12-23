@@ -90,6 +90,9 @@ impl Phys {
     }
     /// Drehmoment mal Zeit auf ein loses Ding, Nm·s
     pub fn twist(&mut self, id: u32, j: Vec3) {
+        if !super::sane::sound("a torque on", id, &[j]) {
+            return;
+        }
         let Some(h) = self.bodies.get(&id).copied() else { return };
         self.free_far(h);
         if let Some(b) = self.w.bodies.get_mut(h) {

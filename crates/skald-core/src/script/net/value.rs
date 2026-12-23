@@ -121,6 +121,9 @@ impl UserData for EntNet {
                     let k = n.stage.live.get(&e.0).and_then(|l| l.owner);
                     return someone(lua, k.and_then(|k| seat(n, k)));
                 }
+                if k == "hidden" {
+                    return Ok(Value::Boolean(n.stage.live.get(&e.0).is_some_and(|l| l.veiled)));
+                }
                 let k = e.find(lua, n, &k)?;
                 give(lua, n, &n.stage.live[&e.0].own[k])
             })

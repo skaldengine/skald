@@ -36,7 +36,7 @@ impl Net {
         for (k, seat) in s.seats.iter_mut().enumerate().filter(|(k, s)| s.met && far(k)) {
             let before = self.todo.len();
             while let Some(p) = seat.queue.pop() {
-                seat.seen = p.seen;
+                seat.saw(p.seen, self.stage.secs, p.secs());
                 match self.players[k].as_ref().and_then(|p| p.figure) {
                     Some(ent) => {
                         self.todo.push_back(Todo::Walk(Job { player: k, ent, dt: p.secs(), press: p, again: false }))

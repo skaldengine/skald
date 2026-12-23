@@ -114,3 +114,35 @@ fn cars_go_back_with_everything_they_were_doing() {
         assert!(cars(&y) == first.1, "the cars go on differently");
     }
 }
+#[test]
+fn fixed_things_ropes_and_what_stands_on_them_come_back() {
+    // Ein Pfeiler trägt einen Balken mit `falls`, daran hängt an einer Kette eine Lampe
+    let part = |name: &str, at: &str, size: &str, more: &str| {
+        format!("[[entity]]\nname = \"{name}\"\npos = {at}\n{more}collider = {{ shape = \"box\", size = {size} }}\n")
+    };
+    let scene = [
+        part("post", "[0, 1, 0]", "[0.3, 1, 0.3]", ""),
+        part("beam", "[0, 2.1, 0]", "[1, 0.1, 0.2]", "falls = 30\n"),
+        part("lamp", "[3, 1, 0]", "[0.1, 0.1, 0.1]", "mass = 3\n"),
+        "[[rope]]\nname = \"chain\"\na = \"\"\nb = \"lamp\"\nfrom = [3, 3, 0]\nto = [0, 0.1, 0]\n".into(),
+    ]
+    .concat();
+    let mut y = Yard::new("fixed", &scene);
+    y.run(0.5);
+    y.g.world.borrow_mut().begin_round();
+    y.run(0.1);
+    let (kept, before) = (y.g.world.borrow().keep(), all(&y));
+    let mut once = || {
+        y.eval("world:find('post'):remove(); world:slash(v3(2.5, 2, 0), v3(3.5, 2, 0), 0.1)");
+        y.run(0.8);
+        let after = all(&y);
+        y.g.world.borrow_mut().go_back(&kept);
+        same(&all(&y), &before, "are not back in their place");
+        // Der Pfeiler ist wieder fest
+        assert!(y.num("world:ray(v3(-3, 1, 0), v3(1, 0, 0), 9).dist") < 2.8, "the post is air");
+        after
+    };
+    let first = once();
+    assert!(first != before, "nothing happened");
+    same(&once(), &first, "go on differently");
+}

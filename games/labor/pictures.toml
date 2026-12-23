@@ -836,6 +836,10 @@ cam = [0.4, 2.3, 26.5]
 target = [0.3, 1.2, 19]
 fov = 55
 eval = "world:screen('ink', 1)"
+[[picture]]
+name = "shader_water"
+scene = "shader_wasser"
+at = 3
 
 # Painted figures in a 3D world
 [[picture]]

@@ -96,7 +96,9 @@ impl Press {
             (p.wheel, p.pad) = (r.get(8)? as i8, r.bit()?);
         }
         p.seen = old.seen.wrapping_add(r.signed()? as u32);
-        if p.dt == 0 || p.dt as f32 > 0.1 * UNIT + 1.0 || p.mv.contains(&i8::MIN) {
+        // Weiter als senkrecht blickt niemand
+        let far = p.pitch.unsigned_abs() > 9000;
+        if p.dt == 0 || p.dt as f32 > 0.1 * UNIT + 1.0 || p.mv.contains(&i8::MIN) || far {
             return Err(Bad("input"));
         }
         Ok(p)
@@ -196,5 +198,20 @@ impl Queue {
     }
     pub fn waiting(&self) -> usize {
         self.list.len()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn nobody_looks_further_than_straight_up() {
+        let one = |pitch: i16| {
+            let mut w = Writer::new();
+            write_presses(&mut w, &VecDeque::from([Press { n: 1, dt: 100, pitch, ..Default::default() }]));
+            let b = w.done();
+            read_presses(&mut Reader::new(&b)).is_ok()
+        };
+        assert!(one(9000) && one(-9000) && !one(9001) && !one(i16::MIN));
     }
 }

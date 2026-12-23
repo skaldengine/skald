@@ -61,6 +61,7 @@ end)
 | `door` | `who, name, pos` | The [door](ai.md#navdoor) `who` begins to open or has closed, `name` is `"open"` or `"closed"` |
 | `suspicious`, `spotted`, `lost`, `calm`, `heard` | `who, by, pos` | [Senses](ai.md#senses) |
 | `sim` | `name, id, kind, pos, count` | Something happened in the [simulation](simulation.md#scripts) |
+| `refused` | `what, why` | With [several players](simulation.md#several-players): the server did not do what this one wanted to change in the simulation |
 | `setting` | `key` | The player changed an [option](settings.md) |
 | `draw` | | After the game's own `draw()`, for modules that draw on top |
 
@@ -155,6 +156,7 @@ boat:sail(1, 0.3)                   -- ahead, slightly to starboard
 | `pool:tide(y, seconds)` | Raise or lower the level in so many seconds. With `sim` and `edge = "sea"` the tide comes in from outside |
 | `pool:swell(k, seconds)` | Make the swell stronger or calmer: 1 = as in the scene, 0 = flat |
 | `pool:spring(name, rate)` | Open or close a spring or drain, m³/s |
+| `pool:shade{ … }` | Values for its [shader](shaders.md#water). `pool:shade{}` returns to those of the scene |
 | `e:sail(power, rudder)` | Drive a boat: −1…1 astern and ahead, −1…1 port and starboard. Stays until the next call |
 | `e:fly{ throttle, pitch, roll, yaw, flaps }`, `e.flight` | Fly a [plane](planes.md#in-scripts) and read its instruments |
 | `e:moor(pos, slack)` | Tie a boat to a point with a rope of this slack in metres (0.5). `nil` casts off |
@@ -370,7 +372,7 @@ fx:stamp{ pos = p, dir = d, len = 0.5, width = 0.1, depth = 0.1, pack = 1 }
 | `fx:burst(desc)` | `count` particles at once |
 | `fx:emitter(desc, follow)` | A lasting source with `rate` particles per second, returns an id |
 | `fx:rate(id, n)`, `fx:color(id, c)`, `fx:shade(id, values)`, `fx:move(id, pos)`, `fx:stop(id)`, `fx:count()` | See [Effects](effects.md) |
-| `fx:tracer{ from, to }` | A shot that is seen as a streak on its way. `speed`, `width`, `color` and `len` (metres) can be set. |
+| `fx:tracer{ from, to }` | A shot that is seen as a streak on its way. `speed`, `width`, `color` and `len` (metres) can be set. Close to the camera it stays two pixels thin, its tail fades. |
 | `fx:trail{ who, color, life, from }` | A glowing trail behind the weapon of `who` until `fx:stop(id)`. `life` is how long it lingers, `from` how much of the blade near the hand stays dark, 0 to 1. |
 | `fx:bolt{ from, to, color, width, life, jag, light }` | A branching lightning bolt that lights its surroundings, `light = 0` turns that off |
 | `fx:ring{ pos, from, to, width, life, color }` | A shock wave that runs along the ground from radius `from` to `to`. If both are equal it is a warning circle that fills up during `life`. |

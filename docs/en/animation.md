@@ -2,9 +2,9 @@
 
 A clip does not store bone rotations. It says where the hands, the feet, the hips and the blade are at certain moments, and the engine works out the arms, the legs and everything in between. A clip is therefore short enough to write by hand and fits characters of any size.
 
-Walking, running, foot placement, breathing, leaning, looking and hit reactions are procedural and need no clips. A character needs a resting pose and the movements that are special to it.
+Walking, running, jumping, landing, falling over, foot placement, breathing, leaning, looking and hit reactions are procedural and need no clips. A character needs a resting pose and the movements that are special to it.
 
-Motion capture and animations from other programs are a second way, and both mix: [Recorded motion](motion.md).
+Motion capture and animations from other programs are a second way, and both mix: [Recorded motion](motion.md). For a figure and animations from Mixamo or an asset pack, begin with [five minutes](own-characters.md#five-minutes-a-figure-from-mixamo-walks-in-your-game).
 
 ## A clip file
 
@@ -88,10 +88,10 @@ A clip that does not loop returns to the resting pose by itself and then sends `
 
 ## Looking at a movement
 
-`skald strip` photographs a movement at several moments and rewinds afterwards:
+`skald strip` photographs a movement at several moments and rewinds afterwards. `hero` is the name of the entity, `slash` the clip:
 
 ```sh
-skald strip 0.1,0.2,0.3,0.4 --code "world:find('held'):play('hieb1')" --at held --side right
+skald strip 0.1,0.2,0.3,0.4 --code "world:find('hero'):play('slash')" --at hero --side right
 ```
 
 Clip files reload without restarting the scene. Change a number, save, and run the same command again.

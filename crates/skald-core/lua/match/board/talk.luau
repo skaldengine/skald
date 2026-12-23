@@ -65,9 +65,10 @@ return function(B, tools)
             local w = w1 + w2 + w3 + 48
             local x = B.w - L.edge - w
             local mine = f.p == p or f.from == p
-            plate(x, y, w, 30, with(if mine then { 0.25, 0.05, 0.03, 0.72 } else L.plate, a), 3)
+            plate(x, y, w, 30, with(if mine then { 0.25, 0.05, 0.03, 0.82 } else { 0.02, 0.025, 0.03, 0.72 }, a), 3)
             if f.by then text(x + 12, y + 7, f.by, 17, with(f.by_color, a)) end
-            text(x + w1 + 24, y + 7, f.what, 17, with(if f.head then { 1, 0.86, 0.45, 1 } else L.dim, a))
+            local what = if f.head then { 1, 0.86, 0.45, 1 } else with(L.ink, 0.8)
+            text(x + w1 + 24, y + 7, f.what, 17, with(what, a))
             text(x + w1 + w2 + 36, y + 7, f.who, 17, with(f.color, a))
             y += 35
         end
@@ -79,15 +80,22 @@ return function(B, tools)
         eliminated = "Nobody left standing",
         defused = "Charge defused", exploded = "Charge detonated",
     }
+    -- Eine Zeile auf dunklem Grund, damit sie auch vor hellem Himmel zu lesen ist. y ist die obere Kante der Schrift
+    function B.line(cx, y, t, size, color, a)
+        a = a or 1
+        local w = ui:size(t, { style = style(L.style), size = size })
+        plate(cx - w / 2 - 14, y - 7, w + 28, size + 14, { 0.02, 0.025, 0.03, 0.62 * a }, 3)
+        text(cx, y, t, size, with(color or L.ink, a), 0.5)
+    end
     function B.words(g, p)
         local s = g.s
         local cx, high = B.w / 2, B.h * 0.2
         local function big(a, b, col)
-            text(cx, high, a, 60, col or L.ink, 0.5, { shadow = 0.9 })
-            if b then text(cx, high + 70, b, 22, L.dim, 0.5) end
+            text(cx, high, a, 60, col or L.ink, 0.5, { shadow = 1 })
+            if b then B.line(cx, high + 76, b, 22) end
         end
         if s.phase == "warmup" then
-            text(cx, 96, `Warm-up. The match begins in {math.ceil(s.clock)}`, 20, L.dim, 0.5)
+            B.line(cx, 96, `Warm-up. The match begins in {math.ceil(s.clock)}`, 20)
         elseif s.phase == "freeze" then
             local how = if s.round > 1 or g.cfg.rounds > 1 then `Round {s.round}. {g.mode.hint}` else g.mode.hint
             big(`{math.max(1, math.ceil(s.clock))}`, how)
@@ -102,18 +110,18 @@ return function(B, tools)
             if s.phase == "after" then head = if not s.winner then "Round drawn" else `{who} takes the round` end
             big(head, WHY[s.why] or s.why, if s.winner then g:color(s.winner) else L.ink)
         elseif not p.alive and p.back < 60 and not (p.eyes and p.eyes.film) then
-            text(cx, B.h - 260, `Back in {math.max(1, math.ceil(p.back))}`, 24, L.ink, 0.5)
+            B.line(cx, B.h - 260, `Back in {math.max(1, math.ceil(p.back))}`, 24)
         end
-        if s.overtime and s.phase == "live" then text(cx, 86, "Overtime. The next point wins", 20, L.bad, 0.5) end
+        if s.overtime and s.phase == "live" then B.line(cx, 90, "Overtime. The next point wins", 20, L.bad) end
         local n = B.mind(p).note
         if n and time.now - n.t < 2.6 and s.phase == "live" then
             local a = clamp(2.6 - (time.now - n.t), 0, 1) * clamp((time.now - n.t) / 0.15, 0, 1)
-            text(cx, 150, n.text, 28, with(n.color or L.ink, a), 0.5)
+            B.line(cx, 150, n.text, 28, n.color, a)
         end
         local e = p.eyes
         if e and e.label then
-            text(cx, B.h - 180, e.label, 26, L.ink, 0.5)
-            if e.sub then text(cx, B.h - 146, e.sub, 17, L.dim, 0.5) end
+            B.line(cx, B.h - 186, e.label, 26)
+            if e.sub then B.line(cx, B.h - 142, e.sub, 17) end
         end
     end
 

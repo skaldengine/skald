@@ -43,7 +43,7 @@ struct Decal {
     float edge, ragged;
     float born, ends, fade_in, fade;
     float seed;
-    uint pad;
+    uint own; // ein Shader des Spiels zeichnet ihn: 1 = mit Textur, 2 = ohne
 };
 static const uint WIPER = 0xffffffff; // Decal.material: ein Scheibenwischer, siehe `wiped` in glass_rain.slang
 

@@ -51,9 +51,9 @@ pub(super) fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
         if radius > 100.0 {
             return bad("world:plants looks at most 100 m far");
         }
-        let (c, felled) = attempt(lua, |w| Ok((country(w)?, w.scape.as_ref().map(|s| s.felled.clone()))))?;
+        let (c, gone) = attempt(lua, |w| Ok((country(w)?, w.scape.as_ref().map(|s| s.gone.clone()))))?;
         let p = at.0.xz();
-        let mut all = c.flora.plants(&c.land, p - radius, p + radius, 0.0, &felled.unwrap_or_default());
+        let mut all = c.flora.plants(&c.land, p - radius, p + radius, 0.0, &gone.unwrap_or_default());
         all.retain(|q| q.pos.xz().distance(p) <= radius);
         all.sort_by(|a, b| a.pos.xz().distance(p).total_cmp(&b.pos.xz().distance(p)).then(a.id.cmp(&b.id)));
         let one = |q: skald_land::Plant| {

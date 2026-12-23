@@ -79,13 +79,14 @@ impl Weather {
             w.events.push(Event::Thunder { pos: t.pos, distance: t.dist, volume: vol });
         }
     }
-    /// Meist vor dieser Kamera, selten nah
+    /// Meist vor dieser Kamera, selten nah. In einer Runde schaut jeder woandershin, dann irgendwo um die erste Figur
     fn aim(&mut self, w: &World, cam: &Camera) -> Vec3 {
         let r = &mut self.rng;
-        let look = cam.target - cam.pos;
+        let common = w.base.is_some();
+        let (eye, look) = if common { (w.common_eye(), Vec3::X) } else { (cam.pos, cam.target - cam.pos) };
         let wide = if r.f() < 0.65 { 0.6 } else { std::f32::consts::PI };
         let a = look.z.atan2(look.x) + r.range(-wide, wide);
-        let p = cam.pos + Vec3::new(a.cos(), 0.0, a.sin()) * (700.0 + 5200.0 * r.f().powf(1.4));
+        let p = eye + Vec3::new(a.cos(), 0.0, a.sin()) * (700.0 + 5200.0 * r.f().powf(1.4));
         Vec3::new(p.x, w.ground(p.x, p.z), p.z)
     }
     /// Blitz über `at`. `ground`: schlägt dort ein, sonst leuchtet nur die Wolke
@@ -105,7 +106,10 @@ impl Weather {
                 s
             })
             .collect();
-        let near = |p: Vec3| (0..w.panes.count()).map(|k| p.distance(w.eye_of(k).pos)).fold(f32::MAX, f32::min);
+        let near = |p: Vec3| match w.base {
+            Some(_) => p.distance(w.common_eye()),
+            None => (0..w.panes.count()).map(|k| p.distance(w.eye_of(k).pos)).fold(f32::MAX, f32::min),
+        };
         let far = near(at);
         let cloud = Vec3::new(from.x, d.cloud_base + high * 0.3, from.z);
         let dist = far.min(near(cloud));

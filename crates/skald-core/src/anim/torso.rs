@@ -2,7 +2,7 @@
 use super::{
     animator::{Animator, Frame},
     legs::Foot,
-    math::damp,
+    math::{damp, swing_out},
     pose::Pose,
     settle::{CHEST, HIPS, SPINE},
 };
@@ -10,6 +10,11 @@ use crate::scene::quat_deg;
 use glam::{Quat, Vec3};
 
 impl Animator {
+    /// Ein Treffer federt aus. Wie weit er sie gerade biegt, in Figurachsen
+    pub(super) fn shake_off(&mut self, f: &Frame) -> Vec3 {
+        swing_out(&mut self.hurt, &mut self.hurt_v, 13.8, 0.62, f.dt);
+        f.ry.inverse() * self.hurt
+    }
     /// Beschleunigung neigt den Körper, Bremsen richtet ihn auf. Treffer federn aus.
     pub(super) fn spring(&mut self, f: &Frame, pose: &mut Pose) {
         let dt = f.dt;
@@ -17,9 +22,7 @@ impl Animator {
         self.last_vel = f.i.vel;
         self.lean = self.lean.lerp((f.ry.inverse() * acc / f.u).clamp_length_max(22.0), damp(7.0, dt));
         pose.hips_r = quat_deg([0.0, self.lean.z * 0.55, -self.lean.x * 0.55]) * pose.hips_r;
-        self.hurt_v += (-self.hurt * 190.0 - self.hurt_v * 17.0) * dt;
-        self.hurt += self.hurt_v * dt;
-        let h = f.ry.inverse() * self.hurt;
+        let h = self.shake_off(f);
         pose.spine = quat_deg([h.x * 40.0, h.z * 60.0, -h.x * 50.0]) * pose.spine;
         pose.head = quat_deg([0.0, h.z * -50.0, h.x * 30.0]) * pose.head;
     }

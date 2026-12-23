@@ -57,6 +57,6 @@ impl Animator {
             return;
         }
         now.root += by;
-        map.write(f, now, &mut self.global);
+        map.shift(f.ry * by * f.u, &mut self.global);
     }
 }

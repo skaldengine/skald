@@ -47,6 +47,8 @@ mod shoot;
 mod sim;
 mod sim_ask;
 mod sim_build;
+mod sim_bulk;
+mod sim_net;
 mod sound;
 mod stir;
 mod store;

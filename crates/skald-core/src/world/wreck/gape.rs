@@ -16,6 +16,9 @@ const SHARE: f32 = 0.06;
 /// Stein bekommt offene Fugen, Glas nur einen Haarriss. Reihenfolge wie `Stuff`
 const WIDE: [f32; 5] = [1.0, 0.8, 0.6, 0.12, 0.3];
 
+/// So fein wird festgehalten, wie weit eine Bindung klafft
+const STEPS: f32 = 15.0;
+
 /// Wie ein Stück zwischen seinen Rissen sitzt
 #[derive(Clone, Copy, Default)]
 pub(super) struct Gape {
@@ -29,6 +32,22 @@ impl Gape {
         let turn = Quat::from_scaled_axis(self.turn.clamp_length_max(0.03));
         Mat4::from_scale_rotation_translation(Vec3::splat(1.0 - self.shrink), turn, self.shift.clamp_length_max(GAP))
     }
+}
+/// Wie weit es bei diesem Schaden klafft: 0 = gar nicht, 15 = kurz vor dem Bruch. So kommt es auf die Leitung und ins Band
+fn level(hurt: f32) -> u8 {
+    if hurt > OPEN { ((hurt - OPEN) / (1.0 - OPEN) * STEPS).ceil().clamp(1.0, STEPS) as u8 } else { 0 }
+}
+/// Und zurück. Bleibt unter 1: Von allein bricht davon nichts
+pub fn hurt_of(level: u8) -> f32 {
+    if level == 0 { 0.0 } else { OPEN + (1.0 - OPEN) * ((level as f32).min(STEPS) - 0.5) / STEPS }
+}
+/// Was von diesen Bindungen klafft und wie weit
+pub fn levels(hurt: impl Iterator<Item = (u32, f32)> + Clone) -> impl Iterator<Item = (u32, u8)> + Clone {
+    hurt.map(|(of, h)| (of, level(h))).filter(|o| o.1 > 0)
+}
+/// Klafft es so viel weiter, dass es andere erfahren sollen? Das geschieht je Bindung höchstens zweimal
+pub(super) fn wider(was: f32, now: f32) -> bool {
+    level(was).div_ceil(8) < level(now).div_ceil(8)
 }
 /// Alle Stücke eines Dings mit seinen Schäden. Leer: Nichts klafft
 pub(super) fn gapes(s: &Shards, hurt: impl Iterator<Item = (u32, f32)>) -> Vec<Gape> {
@@ -70,6 +89,11 @@ impl Wrecks {
         }
         self.dents.get(&e.id).filter(|d| d.iter().any(|h| *h > OPEN)).map(|d| &d[..])
     }
+    /// Alles, was zerbrochen ist oder sichtbare Risse hat
+    pub fn marked(&self) -> impl Iterator<Item = u32> {
+        let seen = self.dents.iter().filter(|d| d.1.iter().any(|h| *h > OPEN));
+        self.list.keys().copied().chain(seen.map(|d| *d.0))
+    }
     /// Ein ganzes Ding mit Rissen fürs Bild. `like`: wie es heil gezeichnet würde
     pub fn show_cracked(
         &self,
@@ -100,6 +124,16 @@ impl Wrecks {
 mod tests {
     use super::*;
     use skald_asset::shatter::Bond;
+    #[test]
+    fn a_crack_survives_the_line() {
+        for k in 0..=15 {
+            assert_eq!(level(hurt_of(k)), k);
+        }
+        assert!(hurt_of(15) < 1.0 && hurt_of(1) > OPEN);
+        assert!([(0.1, 0.31), (0.31, 0.9)].iter().all(|x| wider(x.0, x.1)) && !wider(0.31, 0.35) && !wider(0.0, 0.3));
+        let all: Vec<_> = levels((0u32..).zip([0.0, 0.5, 0.2, f32::NAN, 2.0])).collect();
+        assert_eq!(all, [(1, 5), (4, 15)]);
+    }
     #[test]
     fn a_damaged_bond_gapes_and_a_scratch_does_not() {
         let piece = |x: f32| Shard { mid: Vec3::X * x, radius: 0.3, ..Default::default() };

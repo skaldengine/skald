@@ -86,6 +86,19 @@ mod tests {
     use glam::Quat;
 
     #[test]
+    fn who_waits_and_is_set_down_elsewhere_starts_at_rest() {
+        let mut p = Phys::default();
+        let d = ColliderDesc { shape: "sphere".into(), size: vec![0.2], ..Default::default() };
+        p.dynamic(3, &d, "", Vec3::Y * 50.0, Quat::IDENTITY, Vec3::ONE, 1.0).unwrap();
+        for k in 0..40 {
+            p.rest_far(30.0, |_| if k < 30 { 5.0 } else { 40.0 }, std::iter::empty());
+            p.step(1.0 / 60.0, |_, _, _| {});
+        }
+        assert!(p.waiting() == 1 && p.motion(3).unwrap().0.y < -3.0);
+        p.put(3, Vec3::Y * 20.0, Quat::IDENTITY, false);
+        assert!(p.waiting() == 0 && p.motion(3).unwrap().0 == Vec3::ZERO);
+    }
+    #[test]
     fn a_falling_thing_waits_until_someone_comes() {
         let mut p = Phys::default();
         let d = ColliderDesc { shape: "sphere".into(), size: vec![0.2], ..Default::default() };
