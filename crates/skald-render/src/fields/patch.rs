@@ -149,7 +149,7 @@ impl Patch {
                 ..bytemuck::Zeroable::zeroed()
             };
             // Schatten wirft nur, was dafür da ist. Das andere ist hier, weil es durchsichtig ist
-            let see = See { flags, rt: looks.rt, casts: looks.rt, far: l.is_far(mesh, &x, c.scale) };
+            let see = See { flags, rt: looks.rt, casts: looks.rt, far: l.is_far(mesh, x.w_axis.truncate(), c.scale) };
             found.parts(l, &One { mesh, x, scale: c.scale, row: self.rows.len() as u32, see }, &mut own);
             self.rows.push(own);
         }

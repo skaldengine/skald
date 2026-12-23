@@ -79,6 +79,7 @@ impl Loader {
     }
     /// Mehrere Stücke an ihre Plätze in einem Buffer, möglichst alle auf einmal. Keines darf größer als 8 MB sein
     pub fn fill(&mut self, parts: &[(vk::Buffer, u64, &[u8])]) -> Result<()> {
+        self.unpack()?;
         let mut rest = parts;
         while !rest.is_empty() {
             let (mut n, mut at) = (0, 0);
@@ -99,6 +100,7 @@ impl Loader {
     }
     /// Mehrere Buffer mit Startinhalt. Kleine reisen zusammen
     pub fn buffers(&mut self, name: &str, all: &[&[u8]]) -> Result<Vec<Buffer>> {
+        self.unpack()?;
         let mut out = Vec::with_capacity(all.len());
         let mut rest = all;
         while !rest.is_empty() {

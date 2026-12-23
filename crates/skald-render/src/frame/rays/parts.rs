@@ -31,8 +31,9 @@ impl<'a> Look<'a> {
     pub fn new(res: &'a Resources, eye: Vec3) -> Self {
         Self { meshes: &res.meshes, eye, rough: res.stream.rough() }
     }
-    pub fn is_far(&self, mesh: u32, x: &Mat4, scale: f32) -> bool {
-        x.w_axis.truncate().distance(self.eye) - self.meshes[mesh as usize].gpu.sphere[3] * scale > EXACT
+    /// `at`: wo das Ding steht
+    pub fn is_far(&self, mesh: u32, at: Vec3, scale: f32) -> bool {
+        at.distance(self.eye) - self.meshes[mesh as usize].gpu.sphere[3] * scale > EXACT
     }
 }
 /// Ein Ding mit seiner Zeile
