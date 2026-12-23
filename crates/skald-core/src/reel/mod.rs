@@ -129,6 +129,7 @@ impl Reel {
                 tint: e.tint,
                 born: born.then_some(now),
                 gone: None,
+                since: now,
                 keys,
             };
             self.things.insert(e.id, t);
