@@ -48,6 +48,8 @@ pub struct Reel {
     /// Ab dieser Nummer kam alles erst während der Aufnahme
     first: u32,
     last: f32,
+    /// Zeit der ersten Aufnahme
+    since: f32,
     show: Option<Play>,
 }
 impl Reel {
@@ -61,6 +63,7 @@ impl Reel {
             notes: VecDeque::new(),
             first,
             last: f32::MIN,
+            since: f32::MAX,
             show: None,
         }
     }
@@ -105,7 +108,7 @@ impl Reel {
         }
         self.ruins.record(now, self.last == f32::MIN, old, broken);
         self.sheets.record(now, old, cloths);
-        self.last = now;
+        (self.last, self.since) = (now, self.since.min(now));
     }
     /// Nur was sich bewegt, neu ist oder zerbrach, bekommt eine Spur, und nur bei Änderungen einen Eintrag
     fn thing(&mut self, now: f32, e: &Entity, broken: bool) {
@@ -199,7 +202,7 @@ impl World {
     pub fn play_tape(&mut self, ago: f32, secs: f32, speed: Speed) -> bool {
         let now = self.time;
         let Some(r) = &mut self.reel else { return false };
-        let first = r.figs.values().filter_map(|q| q.front()).map(|f| f.0).fold(now, f32::min);
+        let first = r.since.max(now - r.secs - 1.0).min(now);
         r.show = Some(Play::new((now - ago).max(first), secs, speed));
         self.cut = true;
         true
