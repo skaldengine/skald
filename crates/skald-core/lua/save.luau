@@ -65,14 +65,21 @@ S.slots, S.version = rules.slots, rules.version
 
 -- Neues Spiel: vergisst Fakten, Aufgaben, Tasche, Wissen und Gespräche, dazu, was das Spiel selbst nennt, und lädt die
 -- Szene. Spielstände bleiben. save.fresh("village", { "door", "met" })
+local wiped = nil
+local function wipe(names)
+    for _, n in names do
+        store[n] = nil
+    end
+end
 function S.fresh(scene, more)
-    for _, n in { "facts", "quests", "bag", "codex", "skills", "_follow", "_talks", "_talk", "_played", "_minds" } do
-        store[n] = nil
+    wiped = { "facts", "quests", "quest", "bag", "codex", "skills", "_follow", "_talks", "_talk", "_played" }
+    for _, list in { { "_minds", "_parts", "_wanted" }, more or {} } do
+        for _, n in list do
+            table.insert(wiped, n)
+        end
     end
-    for _, n in more or {} do
-        store[n] = nil
-    end
-    S.played = 0
+    wipe(wiped)
+    S.played, waiting = 0, {}
     world:load(scene or world.scene)
 end
 
@@ -90,6 +97,8 @@ local function next_auto()
     return best
 end
 on_tick(function(_, real)
+    -- Bis die neue Szene da ist, legen Aufgaben und Tasche der alten ihren Stand noch einmal ab
+    if wiped then return wipe(wiped) end
     if time.scale > 0 then S.played += real end
     S.notice = math.max(S.notice - real, 0)
     if S.every > 0 and S.played - S.last > S.every and not waiting.auto then S.auto() end
