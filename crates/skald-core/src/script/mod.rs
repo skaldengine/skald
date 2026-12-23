@@ -22,6 +22,7 @@ mod nav;
 mod net;
 mod next;
 mod print;
+mod probe;
 mod rewind;
 mod roll;
 mod save;

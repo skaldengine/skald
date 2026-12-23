@@ -38,6 +38,10 @@ impl Game {
     pub fn new(a: &Assets, scene: &str, store: Map<String, Value>) -> Result<Self> {
         Self::start(a, Replay { scene: scene.into(), store, ..fresh(a) })
     }
+    /// Wie [`Self::new`], aber mit anderem Zufall
+    pub fn seeded(a: &Assets, scene: &str, store: Map<String, Value>, seed: u64) -> Result<Self> {
+        Self::start(a, Replay { seed, scene: scene.into(), store, ..fresh(a) })
+    }
     /// Die Welt einer Szene, noch ohne Skript. Geht auf jedem Thread
     pub fn world(a: &Assets, scene: &str) -> Result<World> {
         build(a, scene, SEED)

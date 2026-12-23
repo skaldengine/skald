@@ -97,6 +97,8 @@ pub struct World {
     /// Störungen des Wassers: x, z, Radius, Stärke
     pub drops: Vec<[f32; 4]>,
     pub events: Vec<Event>,
+    /// Für Testspieler: alles, was geschah, auch nachdem die Skripte es abgeholt haben. `None` = niemand sieht zu
+    pub witness: Option<Vec<Event>>,
     pub input: Input,
     pub last_down: Bits,
     /// Einstellungen des Spielers und was Skripte vom Fenster wollen
