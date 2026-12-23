@@ -140,6 +140,8 @@ static const uint M_EMBER = 512;
 static const uint M_GRAIN = 1024;
 static const uint M_MOUNTAIN = 2048;
 static const uint M_CUT = 4096; // Blatt: Deckkraft statt Höhe im Alphakanal, Licht scheint durch
+static const uint M_FUR = 8192; // Haare: Emission trägt dann die Richtung der Strähne
+static const float HAIR = .0625; // Kennung im vierten Materialkanal
 static const float LEAF = .45; // Kennung im vierten Materialkanal
 
 struct Light {

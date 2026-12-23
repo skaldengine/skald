@@ -55,6 +55,8 @@ pub struct MaterialDesc {
     /// Blätter: `name_alpha.png` schneidet die Form aus, Licht scheint durch
     pub cutout: bool,
     pub cloth: bool,
+    /// Haare: Glanz und Durchlicht laufen quer zur Strähne, lose Haare wehen im Wind. Strahlen treffen die Haut darunter
+    pub fur: bool,
     /// Holz: Maserung läuft an jedem Balken entlang (Richtung trägt art/maserung.py ein)
     pub grain: bool,
     /// Schmutz, Wasserläufe und abgeriebene Kanten 0..1, ohne Angabe 0.6 auf allem, was nicht leuchtet
@@ -81,6 +83,7 @@ impl Default for MaterialDesc {
             two_sided: false,
             cutout: false,
             cloth: false,
+            fur: false,
             grain: false,
             wear: None,
             moss: 0.0,
