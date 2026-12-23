@@ -110,7 +110,8 @@ impl Follow {
         let own = c.travel(self.t, self.t + 0.25).pos.length() / 0.25;
         let go = d.vel.length();
         let [lo, hi] = self.table.desc.rate;
-        let want = if own > 0.6 && go > 0.6 { (go / own).clamp(lo, hi) } else { 1.0 };
+        // `rate` steht in einer Datei, `clamp` beendet das Spiel bei vertauschten Grenzen
+        let want = if own > 0.6 && go > 0.6 { (go / own).max(lo).min(hi) } else { 1.0 };
         let want = want * (1.0 + d.brisk);
         self.rate += (want - self.rate) * (1.0 - (-8.0 * d.dt).exp());
     }

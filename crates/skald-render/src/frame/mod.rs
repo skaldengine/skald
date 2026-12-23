@@ -149,6 +149,7 @@ impl Renderer {
             part!("rays");
             rays::things(&mut self.res, &eye, things, &skins, &mut inst, now)
         };
+        self.passes.world.make_room(&self.gpu, &self.res, &skins)?;
         self.passes.bend.choose(&self.gpu, &self.res, &eye, &mut rays, now)?;
         {
             part!("copies");
