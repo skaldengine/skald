@@ -105,6 +105,9 @@ enum Cmd {
         #[arg(long)]
         measure: bool,
     },
+    /// Surfaces in stock, made from rules: brick, asphalt, rust, leather, … Write one into the game as a material
+    #[command(subcommand)]
+    Material(tools::material::Cmd),
     /// Tools for agents over the Model Context Protocol
     Mcp,
     #[command(external_subcommand)]
@@ -177,6 +180,10 @@ pub fn run() -> Result<()> {
         Cmd::Doctor(o) => doctor::run(&root, game, validate, &o),
         Cmd::Scene(o) => {
             println!("{}", client::pretty(&tools::scene::run(&root, game, o)?));
+            Ok(())
+        }
+        Cmd::Material(o) => {
+            println!("{}", client::pretty(&tools::material::run(&root, game, &o)?));
             Ok(())
         }
         Cmd::Build(o) => tools::build(&root, game, o),

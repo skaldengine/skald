@@ -559,9 +559,9 @@ If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that g
 | `depth` | 0 | Real, visible depth in metres (parallax). Only with `uv = true` and on terrain. Fades out between 5 and 14 m. |
 | `uv` | false | Use the UVs of the mesh |
 | `detail` | 1 | Fine structure close up and large blotches from afar. Only without `uv`. |
-| `hex` | automatic | [Pattern without repetition](materials.md#patterns-that-do-not-repeat): 1 turned and shifted, 0 only shifted, −1 off. Automatic: 1 on terrain, otherwise −1 |
+| `hex` | automatic | [Pattern without repetition](materials.md#patterns-that-do-not-repeat): 1 turned and shifted, 0 only shifted, −1 off. Automatic: 1 on terrain, otherwise −1. Not with `uv` |
 
-Without `uv` a layer is projected from the two axes that face the surface best. Models then need no UVs and show no seams.
+Without `uv` a layer is projected from the two axes that face the surface best. Models then need no UVs and show no seams. On walls the top of the picture points up, so bricks lie level on every side; on floors it points along −z.
 
 Tone and contrast are not material properties. They belong to the scene: `env.contrast`, `env.saturation`, `env.lift`.
 

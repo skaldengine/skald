@@ -56,7 +56,7 @@ void paint_done(inout Work w, VOut v) {
     Paint p = w.m.paint;
     w.sparkle = 0;
     w.sss = p.rough;
-    // Flocken sind kleiner als ein Bildpunkt: Weiter weg steht eine größere für viele, zwischen zwei Größen wird gemischt
+    // Flocken sind kleiner als ein Bildpunkt: Weiter weg steht eine größere für viele, weich gemischt
     float foot = max(length(w.lx), length(w.ly)) * w.i->scale;
     float step = max(log2(foot * 1.5 / p.flake_size), 0), whole = floor(step);
     float3 q = v.local * w.i->scale / (p.flake_size * exp2(whole));

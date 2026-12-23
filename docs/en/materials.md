@@ -2,6 +2,29 @@
 
 A stone that was put on the ground looks like a stone that was put on the ground. A stone that has been lying there for a hundred years has earth and leaves against its foot, a damp edge, moss on the side the sun does not reach, and dust or needles on top. This page describes the means Skald has for that, and at the end the [paint of cars](#car-paint), which wants the opposite. The keys of a plain material are in the [scene format](scene-format.md#materials).
 
+## Surfaces in stock
+
+A new game rarely has the textures it needs. `skald material` makes them from rules: no downloads, no licences, the same picture on every computer.
+
+```sh
+skald material sheet                                  # all of them side by side: cache/materials.png
+skald material list metal                             # names and what they are
+skald --game mygame material new shed_wall --like corrugated --wear 0.7
+skald --game mygame material new shed_wall --like corrugated --wear 0.9 --seed 4   # try again
+```
+
+`new` writes `textures/shed_wall_*.png` and, the first time, the table `[shed_wall]` in `materials/shed_wall.toml`. Repeated, it only changes the pictures, and a running dev mode shows them at once.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--like` | required | One of the names from the list |
+| `--color r,g,b` | the usual one | Main colour, linear: the paint, the brick, the thread |
+| `--wear` | 0.4 | 0 = new, 1 = worn out. Depends on the material: rust, missing mortar, cracks, faded cloth, chipped paint |
+| `--seed` | 1 | Another number gives another piece of the same material |
+| `--px` | 1024 | Edge of the pictures in pixels, 256 to 4096 |
+
+There are bricks, stone, concrete, plaster, roofs, roads, floors, wood, metals, cloth, leather, ground, ice, lava, carbon fibre, rubber, machine panels and more. Boards, bark and ribbed sheets run up the wall, on floors along z, and along v where the material uses the UVs.
+
 ## Contact with the ground
 
 `[env.contact]` in the scene file joins everything solid to the terrain it stands on. No model and no material has to be prepared.
@@ -44,7 +67,7 @@ A texture of two metres repeats fifty times on a hundred metres, and the eye fin
 |---|---|---|
 | `hex` | 1 on terrain, otherwise −1 | 1 = turned and shifted, 0 = only shifted, for patterns with a direction such as sand ripples, −1 = off. For masonry and tiles always −1: a hexagon would cut through the stones. |
 
-It works on the layers `a` and `b` of terrain. Elsewhere a layer is projected from two sides and broken up by `detail`.
+It works on terrain and on every layer without `uv`. Away from terrain it is off until you ask for it, because a layer there is projected from two sides and broken up by `detail` anyway. Long rock faces, plaster and concrete are worth it. It needs no further texture reads there.
 
 Things made from the same model differ through the material key `vary`, 0–1, default 0.2: some lighter, some darker, above 0.2 also warmer and cooler. The random number belongs to the entity and stays the same in every run.
 

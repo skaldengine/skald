@@ -103,7 +103,7 @@ float3 glossy_dir(Lit s, float a, float2 u) {
     float3 dt = reflect(-vt, sample_vndf(vt, a, u));
     return normalize(t * dt.x + b * dt.y + s.n * dt.z);
 }
-/// Indirektes Licht. Beim Lack trifft es den Grundlack, dessen Metall es in eine Richtung bündelt. a: Weg bis zum Treffer
+/// Indirektes Licht. Beim Lack trifft es den Grundlack, dessen Metall es bündelt. a: Weg bis zum Treffer
 float4 indirect_ray(Frame* f, Lit s, float2 u, float reach, inout uint r) {
     float3 d = cosine_dir(s.nd, u);
     if (is_kind(s.mt.w, K_PAINT) && rnd(r) < s.mt.y) d = glossy_dir(s, max(s.mt.z * s.mt.z, .02), u);

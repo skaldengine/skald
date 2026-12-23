@@ -86,11 +86,11 @@ fn collect(g: &Ground, s: &Scan, mats: &[(String, MaterialDesc)], size: &mut imp
                 let q = e.rot.inverse() * (hit - e.pos);
                 let n = (e.rot.inverse() * n).abs();
                 let flat = if n.x > n.y && n.x > n.z {
-                    Vec2::new(q.y, q.z)
+                    Vec2::new(q.z, -q.y)
                 } else if n.y > n.z {
                     Vec2::new(q.x, q.z)
                 } else {
-                    Vec2::new(q.x, q.y)
+                    Vec2::new(q.x, -q.y)
                 };
                 (flat * tile, tile)
             };

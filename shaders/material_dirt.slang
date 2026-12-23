@@ -1,4 +1,4 @@
-// Dreck, den ein Ding im Lauf des Spiels abbekommt: `dirt` und `dirt_color` am Ding. Er spritzt von unten hoch, sitzt in
+// Dreck, den ein Ding im Spiel abbekommt: `dirt` und `dirt_color` am Ding. Er spritzt von unten hoch, sitzt in
 // den Winkeln und liegt als Staub auf allem, was nach oben zeigt.
 #pragma once
 #include "material_pixel.slang"

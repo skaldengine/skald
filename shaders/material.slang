@@ -87,6 +87,7 @@ GOut shade(VOut v) {
     // Haare leuchten wie die Haut, auf der sie liegen
     if (fur) ng = w.n;
     w.bias = exp2(f->mip_bias);
+    DITHER = blue2(f, uint2(v.pixel), 5).x;
     w.wx = v.dwx * w.bias;
     w.wy = v.dwy * w.bias;
     w.lx = v.dlx * w.bias;

@@ -42,6 +42,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | see and change the story | `skald story`, `skald eval "facts.gate.open = true"`, `skald save load slot1` |
 | translate | `skald text export`, `skald text check` |
 | find what costs time | `skald perf` |
+| get a surface without a download | `skald material list`, `skald --game mygame material new wall --like brick` |
 | bring in a model | `skald --game mygame import chair.glb` |
 | open the editor, or click through it without hands | `skald edit`, `skald edit --script steps.json --shot out.png` |
 | build the finished game | `skald build`, then `skald pack check dist/<title>` |

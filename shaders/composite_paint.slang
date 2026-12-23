@@ -1,5 +1,5 @@
 // Autolack beleuchten. Oben liegt der Klarlack: Er bekommt den Spiegelstrahl und spiegelt scharf. Was er durchlässt,
-// trifft den Grundlack: dessen weicher Schein kommt mit dem Streulicht (indirect_ray in rt_parts.slang), die Sonne rechnet
+// trifft den Grundlack: Dessen weicher Schein kommt mit dem Streulicht (rt_parts.slang), die Sonne rechnet
 // diese Datei. Flocken sind kleine Spiegel mit eigener Neigung.
 #pragma once
 #include "composite_surface.slang"
