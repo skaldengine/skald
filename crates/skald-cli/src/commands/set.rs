@@ -6,11 +6,13 @@ use super::{
 use crate::{dev::Dev, session::Session};
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
+use skald_gpu::{EXTRAS, extra};
 
 pub const SET: Command = Command::new(
     "set",
     "Change a value in the running game without a file. Without value: show it. Keys: env.*, sky.*, \
-     weather.state/wet/puddles/snow_depth, quality.*, material.<name>.*, <entity>.pos/yaw/scale/tint/glow/snow/visible/dissolve, time.scale",
+     weather.state/wet/puddles/snow_depth, quality.*, feature.<name> (see skald doctor), material.<name>.*, \
+     <entity>.pos/yaw/scale/tint/glow/snow/visible/dissolve, time.scale",
     &[must("key", Text, "Key"), may("value", Text, "New value: 0.5, true, 1;0.8;0.5")],
     show_or_set,
 );
@@ -34,6 +36,7 @@ pub fn set(d: &mut Dev, s: &mut Session, key: &str, new: Option<Value>) -> Resul
         "sky" if p.len() == 2 => sky(s, key, p[1], new),
         "weather" if p.len() == 2 => weather(s, p[1], new),
         "quality" if p.len() == 2 => quality(s, key, p[1], new),
+        "feature" if p.len() == 2 => feature(s, p[1], new),
         "material" if p.len() >= 3 => material(d, s, key, p[1], &p[2..], new),
         "time" if key == "time.scale" => time_scale(s, new),
         name if p.len() == 2 => entity(s, key, name, p[1], new),
@@ -77,6 +80,20 @@ fn quality(s: &mut Session, key: &str, field: &str, new: Option<Value>) -> Resul
         s.auto_scale &= field != "scale";
     }
     Ok(old)
+}
+/// Weg der Grafikkarte ein- oder ausschalten, siehe `EXTRAS`
+fn feature(s: &mut Session, name: &str, new: Option<Value>) -> Result<Value> {
+    let names = || EXTRAS.iter().map(|e| e.name).collect::<Vec<_>>().join(", ");
+    let x = extra(name).with_context(|| format!("'{name}' is not a feature. Available: {}", names()))?;
+    let (has, was) = (s.e.gpu.extras.has(x.id), s.e.gpu.extras.on(x.id));
+    if let Some(v) = new {
+        let on = v.as_bool().with_context(|| format!("feature.{name}: expected true or false"))?;
+        if on && !has {
+            bail!("feature.{name}: this graphics card lacks it, or it was not set up. It needs {}", x.needs);
+        }
+        s.e.gpu.extras.switch(x.id, on);
+    }
+    Ok(json!(was))
 }
 fn material(d: &mut Dev, s: &mut Session, key: &str, name: &str, path: &[&str], new: Option<Value>) -> Result<Value> {
     let mut mats = d.mats.clone();

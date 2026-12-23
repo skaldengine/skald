@@ -153,19 +153,31 @@ impl Renderer {
         });
         self.trail_fresh = false;
         let scene = Scene { eye: &eye, things, table: &inst, skins: &skins };
-        cmd.scope("characters+world", |cmd| {
-            p.figures.record(cmd, &x, &self.res, &skins);
-            p.world.record(cmd, &self.res, &scene, self.n);
-        });
+        cmd.scope("characters", |cmd| p.figures.record(cmd, &x, &self.res, &skins));
+        let world = |cmd: &mut Cmd| {
+            cmd.scope("world (rt)", |cmd| p.world.record(cmd, &self.res, &scene, self.n));
+        };
+        // Bei Regen und Schnee fragt der Boden, was über ihm liegt, und das messen Strahlen: Dann kommt die Welt zuerst
+        let first = v.air.shelter;
+        if first {
+            world(cmd);
+            p.weather.shelter(cmd, &x);
+        }
+        // Neben der Geometrie: Sie braucht sonst weder die Welt für die Strahlen noch den Nebel
+        cmd.aside(|cmd| {
+            if !first {
+                world(cmd);
+            }
+            p.fog.record(cmd, &x, &p.sky);
+        })?;
         figures::settle(&mut self.res, &skins);
-        p.weather.shelter(cmd, &x);
 
         let work = work::list(&self.res, &scene);
         p.geometry.record(cmd, &x, &work, self.n);
+        cmd.join()?;
         p.lighting.record(cmd, &x, self.quality.gi, self.quality.sparse());
         p.denoise.record(cmd, &x, self.quality.denoise);
         p.skin.record(cmd, &x);
-        p.fog.record(cmd, &x, &p.sky);
         p.weather.view(cmd, &x);
         p.composite.record(cmd, &x, &p.fog, &p.sky);
         p.weather.stars(cmd, &x);

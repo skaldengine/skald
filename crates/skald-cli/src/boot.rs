@@ -57,6 +57,11 @@ pub fn user_dir(game: &str) -> Option<PathBuf> {
     Some(PathBuf::from(d).join(game))
 }
 
+/// Ordner für Absturzberichte und Ruckler: im Projekt `cache/`, bei einem fertigen Spiel der des Benutzers
+pub fn notes_dir(root: &Path) -> PathBuf {
+    finished().and_then(|m| user_dir(&m.game)).unwrap_or_else(|| root.join("cache"))
+}
+
 pub fn gpu(display: Option<raw_window_handle::RawDisplayHandle>, validate: bool, root: &Path) -> Result<Arc<Gpu>> {
     if validate {
         let d = root.join("tools/vksdk/Bin");
@@ -64,7 +69,9 @@ pub fn gpu(display: Option<raw_window_handle::RawDisplayHandle>, validate: bool,
             unsafe { std::env::set_var("VK_ADD_LAYER_PATH", d) };
         }
     }
-    Gpu::new(display, validate)
+    let gpu = Gpu::new(display, validate)?;
+    crate::crash::card(format!("{} ({})", gpu.limits.name, gpu.limits.driver));
+    Ok(gpu)
 }
 
 pub fn renderer(gpu: &Arc<Gpu>, root: &Path) -> Result<Renderer> {
