@@ -1,32 +1,27 @@
-//! Steckplatz für Hochskalierer. Wer einen mitbringt (FSR, XeSS, DLSS), trägt ihn in `Renderer::upscalers` ein und
-//! liest in seinem Schritt, was in `Renderer::upscaling` gewählt ist.
+//! Was ein Menü über die Hochskalierer weiß und was der Spieler gewählt hat. Die Verfahren selbst stehen in
+//! `frame/upscale`, `Renderer::upscalers` hält die Liste.
 use serde::{Deserialize, Serialize};
 
+/// Stufen vom schärfsten zum schnellsten Bild: Name und Renderauflösung im Verhältnis zur Ausgabe. Alle Verfahren
+/// kennen dieselben, damit ein Wechsel des Verfahrens die Schärfe der Eingabe nicht ändert.
+pub const MODES: [(&str, f32); 5] =
+    [("native", 1.0), ("quality", 0.667), ("balanced", 0.588), ("performance", 0.5), ("ultra", 0.334)];
+
 /// Ein Verfahren, wie es im Menü steht
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Upscaler {
     /// Name in den Einstellungen und auf dem Bildschirm
     pub id: String,
     pub label: String,
-    /// Stufen vom schärfsten zum schnellsten Bild: Name und Renderauflösung im Verhältnis zur Ausgabe
     pub modes: Vec<(String, f32)>,
     /// Bilder, die es zu jedem gerechneten dazuerfindet, z. B. [1, 2, 3]. Leer = kann es nicht
     pub frames: Vec<u32>,
+    /// Woher es kommt oder welche Version es ist
+    pub note: String,
     /// Warum es auf dieser Karte nicht geht. `None` = benutzbar
     pub missing: Option<String>,
 }
 impl Upscaler {
-    /// Das eigene Verfahren. Es geht immer
-    pub fn own() -> Self {
-        let modes = [("native", 1.0), ("quality", 0.67), ("balanced", 0.59), ("performance", 0.5), ("ultra", 0.334)];
-        Self {
-            id: "skald".into(),
-            label: "Skald".into(),
-            modes: modes.map(|(n, s)| (n.into(), s)).into(),
-            frames: vec![],
-            missing: None,
-        }
-    }
     pub fn scale(&self, mode: &str) -> Option<f32> {
         self.modes.iter().find(|m| m.0 == mode).map(|m| m.1)
     }

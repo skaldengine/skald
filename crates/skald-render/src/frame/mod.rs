@@ -6,6 +6,7 @@ mod develop;
 mod eye;
 mod figures;
 mod fog;
+mod framegen;
 mod geometry;
 mod instances;
 mod later;
@@ -31,7 +32,8 @@ mod world;
 
 pub use eye::Last;
 pub use snap::SNAP;
-pub use targets::{Inner, Targets, inner};
+pub use targets::{Inner, Targets, Want};
+pub use upscale::{Libraries, Method};
 
 use crate::{Look, MAX_INST, Quality, Renderer, View};
 use anyhow::{Context, Result};
@@ -55,9 +57,10 @@ pub struct Passes {
     particles: particles::Particles,
     motes: motes::Motes,
     tracks: tracks::Tracks,
-    upscale: upscale::Upscale,
+    pub upscale: upscale::Upscale,
     post: post::Post,
     pub water: water::Water,
+    pub framegen: framegen::FrameGen,
     pub weather: weather::Weather,
     ui: ui::Ui,
     pub snap: snap::Snap,
@@ -70,7 +73,7 @@ impl Passes {
         self.post.fit(gpu, v, r, live)
     }
     /// Meldet alle Pipelines an. Übersetzt werden sie danach gemeinsam mit [`Pipelines::refresh`].
-    pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
+    pub fn new(gpu: &Arc<Gpu>, pl: &mut Pipelines) -> Result<Self> {
         Ok(Self {
             geometry: geometry::Geometry::new(gpu, pl)?,
             figures: figures::Figures::new(pl),
@@ -84,9 +87,10 @@ impl Passes {
             particles: particles::Particles::new(pl),
             motes: motes::Motes::new(pl),
             tracks: tracks::Tracks::new(gpu, pl)?,
-            upscale: upscale::Upscale::new(pl),
+            upscale: upscale::Upscale::new(pl, gpu),
             post: post::Post::new(gpu, pl)?,
             water: water::Water::new(pl),
+            framegen: framegen::FrameGen::new(pl),
             weather: weather::Weather::new(pl),
             ui: ui::Ui::new(pl),
             snap: Default::default(),
@@ -118,6 +122,12 @@ pub struct Ctx<'a> {
     /// Welche Hälfte der Bilderpaare zu diesem und welche zum letzten Bild gehört
     cur: usize,
     old: usize,
+    eye: &'a Eye,
+    last: &'a Last,
+    /// 1: Dieses Bild schließt an keines an, 2: nur die Verläufe in Renderauflösung beginnen neu
+    reset: u32,
+    /// Adresse der gemessenen Belichtung
+    expo: u64,
     /// Anteil von allem, was in Massen fliegt
     crowd: f32,
     /// Bild mit dem Licht in der Haut, siehe `skin.rs`
@@ -134,7 +144,7 @@ impl Renderer {
         // 1 = alles neu, 2 = nur die Verläufe in Renderauflösung (dynamische Auflösung)
         let reset = if v.cut { 1 } else { self.reset_next };
         self.reset_next = 0;
-        let eye = Eye::new(&v.cam, t, self.quality.lod, self.n);
+        let eye = Eye::new(&v.cam, t, self.quality.lod, self.n, if self.reference == 2 { 64 } else { 8 });
         if self.n == 0 || reset == 1 {
             (self.last.vp, self.last.cam) = (eye.vp_clean, eye.pos);
         }
@@ -151,7 +161,8 @@ impl Renderer {
 
         let (t, crowd) = (self.t.as_ref().unwrap(), self.quality.particles);
         let skin = self.passes.skin.tex(t, things.iter().any(|i| self.res.has_skin(i.mesh)));
-        let x = Ctx { v, t, pl: &self.pipelines, f: cmd.data(&[data]), cur, old, crowd, skin };
+        let (f, expo) = (cmd.data(&[data]), self.passes.post.develop.expo.addr);
+        let x = Ctx { v, t, pl: &self.pipelines, f, cur, old, eye: &eye, last: &self.last, reset, expo, crowd, skin };
         let p = &mut self.passes;
         p.weather.fine = self.quality.weather;
         cmd.scope("tracks+sky", |cmd| {
@@ -163,20 +174,31 @@ impl Renderer {
         });
         self.trail_fresh = false;
         let scene = Scene { eye: &eye, things, table: &inst, skins: &skins };
-        cmd.scope("characters+world", |cmd| {
-            p.figures.record(cmd, &x, &self.res, &skins);
-            p.world.record(cmd, &self.res, &scene, self.n);
-        });
+        cmd.scope("characters", |cmd| p.figures.record(cmd, &x, &self.res, &skins));
+        let world = |cmd: &mut Cmd| {
+            cmd.scope("world (rt)", |cmd| p.world.record(cmd, &self.res, &scene, self.n));
+        };
+        // Bei Regen und Schnee fragt der Boden, was über ihm liegt, und das messen Strahlen: Dann kommt die Welt zuerst
+        let first = v.air.shelter;
+        if first {
+            world(cmd);
+            p.weather.shelter(cmd, &x);
+        }
+        // Neben der Geometrie: Sie braucht sonst die Welt für die Strahlen nicht
+        if !first {
+            cmd.aside(world)?;
+        }
         figures::settle(&mut self.res, &skins);
-        p.weather.shelter(cmd, &x);
 
         let work = work::list(&self.res, &scene);
         p.geometry.record(cmd, &x, &work, self.n);
+        cmd.join()?;
         p.lighting.record(cmd, &x, &self.quality, p.geometry.visible(), self.n);
         if !p.reference.record(cmd, &x) {
             p.denoise.record(cmd, &x, self.quality.denoise);
         }
         p.skin.record(cmd, &x);
+        // Braucht das Lichtgitter und die Tiefe dieses Bildes
         p.fog.record(cmd, &x, &p.sky);
         p.weather.view(cmd, &x);
         p.composite.record(cmd, &x, &p.fog, &p.sky);
@@ -184,13 +206,20 @@ impl Renderer {
         p.water.record(cmd, &x, &p.fog);
         p.particles.record(cmd, &x, &p.water, &p.weather);
         p.motes.record(cmd, &x, &p.fog);
-        p.upscale.record(cmd, &x);
-        cmd.scope("post", |cmd| {
+        p.upscale.record(cmd, &x, Method::of(&self.upscaling.name));
+        let rest = cmd.scope("post", |cmd| {
             let taste = &post::Taste { q: &self.quality, l: &self.look, hdr: self.hdr, n: self.n };
             let rest = p.post.record(cmd, &x, taste, &self.luts);
             p.snap.record(cmd, &x.t.full.ldr, self.n)?;
-            p.ui.record(cmd, &x, self.font)?;
-            rest.into_iter().for_each(|look| p.post.display(cmd, &x, look));
+            anyhow::Ok(rest)
+        })?;
+        let mid = p.framegen.record(cmd, &x);
+        cmd.scope("ui", |cmd| {
+            p.ui.renew(cmd, &x)?;
+            for img in std::iter::once(&x.t.full.ldr).chain(mid) {
+                p.ui.record(cmd, &x, self.font, img);
+                rest.into_iter().for_each(|look| p.post.display(cmd, &x, look, img));
+            }
             anyhow::Ok(())
         })?;
         self.last = Last { vp: eye.vp_clean, inv: eye.vp.inverse(), cam: eye.pos };

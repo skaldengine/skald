@@ -56,7 +56,7 @@ They show what the player really has to press: the key of their keyboard layout,
 |---|---|
 | Graphics | Quality, upscaling, render resolution, frame generation, shadows, indirect light, reflections, fog, water, geometry, textures, texture memory, particles, vegetation, blur quality |
 | Picture | Brightness, gamma, field of view, motion blur, depth of field, bloom, film grain, colour fringes, vignette, sharpness, HDR with peak and paper white |
-| Display | Window, borderless or exclusive full screen, monitor, resolution, vertical sync, frame limit, limit and pause in the background |
+| Display | Window, borderless or exclusive full screen, monitor, resolution, vertical sync, low latency, frame limit, limit and pause in the background |
 | Controls | Mouse and stick speed, inverted axes, stick curve, dead zones, swapped sticks, vibration, button symbols, hold or toggle for every action that is held |
 | Key bindings | Two keys and two buttons per action |
 | Sound | Overall, music, effects, ambience, voices, interface, output device, sound in the background |
@@ -82,7 +82,7 @@ PRESETS_TABLE
 
 `graphics.indirect = "off"` is the last step. It replaces indirect light and reflections by the light of the sky. Outdoors that is acceptable. Caves and rooms lose their depth, because no light bounces in them any more.
 
-The internal resolution is the strongest lever: half the width and height is a quarter of the pixels. With `graphics.upscale_mode = "auto"` it follows the frame rate.
+The internal resolution is the strongest lever: half the width and height is a quarter of the pixels. With `graphics.upscale_mode = "auto"` it follows the frame rate. Which method enlarges the picture and what computed frames cost is under [Upscaling](upscaling.md).
 
 ### Everything changes while the game runs
 
@@ -203,10 +203,10 @@ A finished game stores `settings.toml` in the user folder of the game, next to t
 
 Only what differs from the default is stored. A better default in an update therefore reaches every player who never touched the option. If the file is damaged, the readable lines count. Unknown or impossible values are skipped with a warning. The game always starts.
 
-`skald shot` and `skald film` take `--quality low` and `--set picture.motion_blur=0`. In dev mode, `skald settings graphics.preset low` switches the running game.
+`skald shot` and `skald film` take `--quality low` and `--set picture.motion_blur=0`, `skald play` takes `--set`. In dev mode, `skald settings graphics.preset low` switches the running game.
 
 ## Limits
 
 - HDR output needs a display in HDR mode. The engine then writes scRGB or HDR10, whichever the driver offers. Screenshots are always SDR.
 - The rates of a gamepad's motors differ from model to model. Triggers with their own motors stay still.
-- Frame generation appears only when an upscaler brings it.
+- Frame generation needs a graphics card with a second queue that can show pictures. Without one, the menu offers only `Off`.

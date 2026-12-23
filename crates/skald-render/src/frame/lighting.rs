@@ -4,7 +4,7 @@ use super::Ctx;
 use crate::{Quality, lamps::Store};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
-use skald_gpu::{Cmd, Gpu, Pipe, Pipelines};
+use skald_gpu::{Cmd, Extra, Gpu, Kind, Pipe, PipeDesc, Pipelines, vk};
 
 pub struct Lighting {
     first: Pipe,
@@ -12,6 +12,8 @@ pub struct Lighting {
     pub(crate) lamps: Store,
     /// Weniger oder mehr als ein Strahl je Punkt
     sparse: Pipe,
+    /// Dasselbe Licht wie `pipe` mit einer Strahlen-Pipeline, wo sie eingeschaltet ist
+    rays: Pipe,
 }
 /// Adressen und Nummern, wie `Push` in lamp_first.slang und rt.slang sie erwartet
 #[repr(C)]
@@ -25,11 +27,20 @@ struct Push {
 
 impl Lighting {
     pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
+        use vk::ShaderStageFlags as S;
+        let entries = vec![
+            ("lighting_rays", S::RAYGEN_KHR),
+            ("sky_seen", S::MISS_KHR),
+            ("surface", S::CLOSEST_HIT_KHR),
+            ("leaf", S::ANY_HIT_KHR),
+        ];
+        let file = "rt_rays.slang";
         Ok(Self {
             first: pl.compute("lamp_first.slang", "lamp_first"),
             pipe: pl.compute("rt.slang", "lighting"),
             lamps: Store::new(gpu, pl)?,
             sparse: pl.compute("rt_sparse.slang", "lighting_sparse"),
+            rays: pl.add(PipeDesc { name: "lighting_rays", file, entries, kind: Kind::Rays { depth: 1 } }),
         })
     }
     /// `visible`: Liste der gezeichneten Cluster, `n`: Nummer des Bildes
@@ -88,7 +99,10 @@ impl Lighting {
             ];
             let p = Push { f: x.f, pools: [now, last], visible, v };
             let pipe = if q.sparse() { self.sparse } else { self.pipe };
-            cmd.dispatch_px(x.pl.get(pipe), &p, t.res[0], t.res[1]);
+            match x.pl.rays(self.rays).filter(|_| !q.sparse() && cmd.gpu.extras.on(Extra::RayPipeline)) {
+                Some(r) => cmd.trace(r, &p, t.res[0], t.res[1]),
+                None => cmd.dispatch_px(x.pl.get(pipe), &p, t.res[0], t.res[1]),
+            }
             cmd.barrier();
         });
     }

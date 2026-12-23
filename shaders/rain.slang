@@ -3,6 +3,7 @@
 #include "ground_maps.slang"
 #include "lamp_cell.slang"
 #include "lamp_shape.slang"
+#include "mask.slang"
 #include "math.slang"
 #include "noise.slang"
 #include "roof.slang"
@@ -183,7 +184,7 @@ V drip_vs(uint vi: SV_VertexID) {
 }
 
 [shader("fragment")]
-float4 fall_fs(V v): SV_Target {
+Over fall_fs(V v) {
     float z = T2[pc.depth].Load(int3(v.pos.xy, 0)).x;
     float sd = z <= 0 ? 1e4 : pc.f->near / z;
     if (sd < v.w) discard;
@@ -203,5 +204,5 @@ float4 fall_fs(V v): SV_Target {
     else
         a = smoothstep(1, .1, abs(v.uv.x)) * smoothstep(1, .3, abs(v.uv.y));
     a = saturate(a * v.color.a * saturate((sd - v.w) * 12 + .2));
-    return float4(v.color.rgb * a, a * .85);
+    return over(pc.f, float4(v.color.rgb * a, a * .85));
 }

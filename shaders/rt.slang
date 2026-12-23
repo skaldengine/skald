@@ -3,7 +3,9 @@
 #include "rt_parts.slang"
 
 [shader("compute")] [numthreads(8, 8, 1)]
-void lighting(uint3 id: SV_DispatchThreadID) {
+void lighting(uint3 id: SV_DispatchThreadID) { light_at(id); }
+/// Ein Bildpunkt. Mit eigener Strahlen-Pipeline ruft ihn rt_rays.slang
+void light_at(uint3 id) {
     Frame* f = pc.f;
     if (any(float2(id.xy) >= f->res)) return;
     PREV_HDR = pc.prev_hdr;

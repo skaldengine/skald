@@ -1,0 +1,1 @@
+-- Only here so that `skald dev --scene karte_hain` works. As a zone the grove needs no script.

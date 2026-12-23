@@ -1,5 +1,6 @@
 // Staub in der Luft: Körnchen, die nur aufleuchten, wo Licht hinfällt. Ihr Licht kommt aus dem Volumennebel und kennt
 // deshalb Schatten und Lichtkegel.
+#include "mask.slang"
 #include "math.slang"
 #include "mist_shape.slang"
 #include "noise.slang"
@@ -58,10 +59,10 @@ V motes_vs(uint vi: SV_VertexID) {
 }
 
 [shader("fragment")]
-float4 motes_fs(V v): SV_Target {
+Over motes_fs(V v) {
     float r = length(v.uv);
     if (r > 1) discard;
     float z = T2[pc.depth].Load(int3(v.pos.xy, 0)).x;
     if (z > v.pos.z) discard;
-    return float4(v.color.rgb * v.color.a * smoothstep(1, .2, r), 0);
+    return over(pc.f, float4(v.color.rgb * v.color.a * smoothstep(1, .2, r), 0));
 }

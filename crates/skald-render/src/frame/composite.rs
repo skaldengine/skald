@@ -17,7 +17,7 @@ impl Composite {
     pub fn record(&self, cmd: &mut Cmd, x: &Ctx, fog: &Fog, sky: &Sky) {
         let hdr = &x.t.hdr[x.cur];
         cmd.scope("composite", |cmd| {
-            cmd.sampled(&x.t.work[1].each_ref()).sampled(&[fog.sum()]).storage(&[hdr, &x.t.motion]);
+            cmd.sampled(&x.t.work[1].each_ref()).sampled(&[fog.sum()]).storage(&[hdr, &x.t.motion, &x.t.mask]);
             let q = numbers(x, fog, sky, hdr.rw[0], 0, 0);
             cmd.dispatch_px(x.pl.get(self.pipe), &q, x.t.res[0], x.t.res[1]);
         });
@@ -51,6 +51,7 @@ pub fn numbers(x: &Ctx, fog: &Fog, sky: &Sky, out_hdr: u32, hist: u32, out_fog: 
             t.hzb.tex,
             t.motion.rw[0],
             fog.level(&t.hzb).to_bits(),
+            t.mask.rw[0],
             x.skin,
         ],
     )

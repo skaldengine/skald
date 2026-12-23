@@ -2,24 +2,33 @@
 mod bindless;
 mod buffer;
 mod card;
+mod extras;
 mod features;
 mod frames;
 mod garbage;
+mod guest;
 mod image;
 mod instance;
 mod loader;
 mod memory;
+mod side;
+mod survey;
 mod upload;
 mod usage;
 
 pub use buffer::{Buffer, gpu_location_readback};
 pub use card::Limits;
+pub use extras::{EXTRAS, Extra, ExtraInfo, Extras, Usual, extra, survey_extras};
 pub use frames::{FRAMES, FrameData};
 pub(crate) use garbage::Garbage;
+pub use guest::{Guest, Guests};
 pub use image::{Image, ImageDesc};
-pub use instance::Messages;
+pub use instance::{Messages, has_validation};
 pub use loader::Loader;
+pub(crate) use side::Side;
+pub use survey::{CardInfo, cards};
 pub use usage::Use;
+pub(crate) use usage::shaders;
 
 use anyhow::Result;
 use ash::{ext, khr, vk};
@@ -43,9 +52,19 @@ pub struct Gpu {
     pub queue: vk::Queue,
     /// Beim Laden schickt ein zweiter Thread Befehle ab. Die Warteschlange verträgt nur einen gleichzeitig.
     pub(crate) queue_lock: Mutex<()>,
+    /// Dasselbe für die Warteschlange zum Anzeigen, falls sie eine eigene ist
+    pub(crate) side_lock: Mutex<()>,
     pub family: u32,
+    /// Zweite Warteschlange, die neben der ersten rechnet, siehe `cmd/aside.rs`
+    pub(crate) side: Option<Side>,
+    /// Mit den Fensterfunktionen eines Gastes, falls er sie sehen will
+    pub(crate) hooked: ash::Instance,
     pub mesh: ext::mesh_shader::Device,
     pub accel: khr::acceleration_structure::Device,
+    /// Nur mit [`Extra::RayPipeline`]
+    pub rays: Option<khr::ray_tracing_pipeline::Device>,
+    /// Was die Karte über die Pflicht hinaus kann
+    pub extras: Extras,
     pub limits: Limits,
     pub messages: Arc<Messages>,
     pub set_layout: vk::DescriptorSetLayout,
@@ -62,19 +81,33 @@ pub struct Gpu {
     pub(crate) ring_pos: AtomicU64,
     /// Zeiten des zuletzt fertigen Frames in Millisekunden.
     pub timings: Mutex<Vec<(String, f32)>>,
-    /// So lange hat das letzte Bild auf Karte und Bildschirm gewartet (µs)
+    /// Vom ersten bis zum letzten Abschnitt dieses Bildes in µs. Läuft etwas nebenher, ist es weniger als die Summe
+    pub(crate) span: AtomicU64,
+    /// So lange hat das letzte Bild auf Karte, Treiber und Bildschirm gewartet (µs)
     pub waited: AtomicU64,
+    /// So lange hat [`Self::rest`] vor diesem Bild gewartet (µs)
+    pub rested: AtomicU64,
     imm_pool: Mutex<vk::CommandPool>,
-    mem_budget: bool,
 }
 
 impl Gpu {
     /// `validation`: Vulkan-Prüfschicht einschalten (langsamer, findet Fehler).
-    pub fn new(display: Option<raw_window_handle::RawDisplayHandle>, validation: bool) -> Result<Arc<Self>> {
-        let (entry, instance, messages) = instance::open(display, validation)?;
+    pub fn new(
+        display: Option<raw_window_handle::RawDisplayHandle>,
+        validation: bool,
+        guests: &mut Guests,
+    ) -> Result<Arc<Self>> {
+        let more: Vec<_> = guests.iter_mut().flat_map(|g| g.instance()).collect();
+        let (entry, instance, messages) = instance::open(display, validation, &more)?;
         let card = Card::best(&instance)?;
-        let dev = features::device(&instance, &card, display.is_some())?;
+        let extras = Extras::find(&instance, &card);
+        let dev = features::device(&instance, &card, &extras, display.is_some(), guests)?;
+        let hooked = guest::hooked(&instance, guests.iter().find_map(|g| g.hook()));
         let queue = unsafe { dev.get_device_queue(card.family, 0) };
+        let side = match card.side.filter(|_| extras.side()) {
+            Some(s) => Some(Side::new(&dev, s.family, s.queues)?),
+            None => None,
+        };
         let limits = card.limits(&instance)?;
         let alloc = Allocator::new(&AllocatorCreateDesc {
             instance: instance.clone(),
@@ -92,12 +125,17 @@ impl Gpu {
             imm_pool: Mutex::new(immediate_pool(&dev, card.family)?),
             mesh: ext::mesh_shader::Device::new(&instance, &dev),
             accel: khr::acceleration_structure::Device::new(&instance, &dev),
+            rays: extras.has(Extra::RayPipeline).then(|| khr::ray_tracing_pipeline::Device::new(&instance, &dev)),
+            extras,
             entry,
             instance,
             phys: card.phys,
             queue,
+            hooked,
             queue_lock: Mutex::new(()),
+            side_lock: Mutex::new(()),
             family: card.family,
+            side,
             limits,
             messages,
             set_layout: all.set_layout,
@@ -113,8 +151,9 @@ impl Gpu {
             garbage: Mutex::new(vec![]),
             ring_pos: AtomicU64::new(0),
             timings: Mutex::new(vec![]),
+            span: AtomicU64::new(0),
             waited: AtomicU64::new(0),
-            mem_budget: card.mem_budget,
+            rested: AtomicU64::new(0),
             dev,
         };
         for _ in 0..FRAMES {
@@ -123,9 +162,17 @@ impl Gpu {
         }
         Ok(Arc::new(gpu))
     }
+    /// Alle Familien, deren Warteschlangen Skald benutzt
+    fn families(&self) -> Vec<u32> {
+        std::iter::once(self.family).chain(self.side.as_ref().map(|s| s.family)).collect()
+    }
+    /// Gibt es eine Warteschlange, die anzeigen kann, während die erste zeichnet? Ohne sie keine Zwischenbilder
+    pub fn shows_beside(&self) -> bool {
+        self.side.is_some()
+    }
     pub fn wait_idle(&self) {
         unsafe {
-            let _q = self.queue_lock.lock();
+            let (_q, _s) = (self.queue_lock.lock(), self.side_lock.lock());
             let _ = self.dev.device_wait_idle();
         }
     }

@@ -8,6 +8,7 @@
 #include "composite_types.slang"
 #include "lamp_seen.slang"
 #include "fog_beyond.slang"
+#include "mask.slang"
 #include "sky.slang"
 #include "view.slang"
 
@@ -60,8 +61,10 @@ void composite(uint3 id: SV_DispatchThreadID) {
     through_air(f, uv, d, t, c);
     fog_beyond(f, d, f->fog_far, z <= 0 ? 9000 : t, c);
     float2 j = blue2(f, id.xy, 6);
+    float3 plain = c;
     if (f->fire_count > 0)
         for (uint k = 0; k < f->fires_n; k++) fire(f, k, f->cam, d, t, j.x, c);
+    RW[pc.out_mask][px] = float4(changed(plain, c), 0, 0, 0);
     float4 fg = T3[pc.fog].SampleLevel(
         S_LINEAR, float3(uv + (j - .5) / float2(pc.fog_size.xy) * .8, z_slice(vz) - .5 / pc.fog_size.z), 0);
     c = c * fg.a + fg.rgb;
@@ -69,6 +72,6 @@ void composite(uint3 id: SV_DispatchThreadID) {
     float far = max(min(t, 900) - f->fog_far, 0);
     float k = z <= 0 && !lamp || (f->air->on & AIR_SKY) != 0 ? 0 : 1 - exp(-far * f->fog_density * .30);
     c = lerp(c, sky_base(f, normalize(float3(d.x, max(d.y, .02), d.z))) * .8, k);
-    if (f->debug > 0) c = inspect(f, px, z, d, t);
+    if (f->debug > 0 && f->debug < 8) c = inspect(f, px, z, d, t);
     RW[pc.out_hdr][px] = float4(select(isfinite(c), max(c, 0), float3(0)), lamp ? 0 : 1);
 }
