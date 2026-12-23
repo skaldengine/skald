@@ -8,7 +8,7 @@ use crate::{
     Camera, I_TERRAIN, Instance,
     gpu_types::{InstanceGpu, rows},
     own::{Rows, flags as own_flags},
-    res::{Clear, GpuMesh, Resources},
+    res::{Clear, GpuMesh, Once, Resources},
     view::{DECALS_AT, I_CLEAR, I_CUT, I_GLASS, I_HOLES, I_LAND, I_OWN, I_UNSEEN},
 };
 use bytemuck::Zeroable;
@@ -49,7 +49,7 @@ pub fn table(
     (land, own): (u64, &Rows),
 ) {
     let (meshes, skinned) = (&res.meshes, &res.skinned);
-    let mut paints = Paints { meshes, known: HashMap::new() };
+    let mut paints = Paints { meshes, asked: Once::default(), known: HashMap::new() };
     let mut stickers = HashMap::new();
     // Was auf die Karte schreibt, geht den Kernen voraus
     for i in things {
@@ -145,16 +145,18 @@ fn stretch(i: &Instance) -> f32 {
 /// Umgefärbte Dinge bekommen eine eigene Materialtabelle, gleiche teilen sie sich
 struct Paints<'a> {
     meshes: &'a [GpuMesh],
+    asked: Once,
     known: HashMap<(u32, usize), (u64, Clear)>,
 }
 impl Paints<'_> {
     fn add(&mut self, cmd: &Cmd, res: &Resources, i: &Instance) {
         let Some(p) = &i.paint else { return };
-        self.known.entry((i.mesh, Arc::as_ptr(p) as usize)).or_insert_with(|| {
+        if self.asked.is_new(i.mesh, p) {
             let names = &self.meshes[i.mesh as usize].material_names;
             let table = cmd.data(&res.painted(names, p));
-            (table, res.clear(names.iter().map(|n| p.get(n).unwrap_or(n))))
-        });
+            let clear = res.clear(names.iter().map(|n| p.get(n).unwrap_or(n)));
+            self.known.insert((i.mesh, Arc::as_ptr(p) as usize), (table, clear));
+        }
     }
     fn clear(&self, i: &Instance) -> Clear {
         match &i.paint {
