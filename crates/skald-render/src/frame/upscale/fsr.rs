@@ -57,10 +57,13 @@ impl Fsr {
         if let Some(from) = &old {
             from[x.old].all().iter().zip(s.past[x.old].all()).for_each(|(a, b)| cmd.blit(a, b));
         }
+        // Die dünnen Linien ziehen nicht mit um: In ihrem neuen Bild steht noch irgendetwas
+        if fresh || old.is_some() {
+            cmd.clear(&s.lines);
+        }
         old.into_iter().flatten().for_each(|p| p.free(&cmd.gpu));
         if fresh {
             s.past[x.old].all().iter().for_each(|i| cmd.clear(i));
-            cmd.clear(&s.lines);
         }
     }
 }
