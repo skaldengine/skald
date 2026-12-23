@@ -156,9 +156,16 @@ net.on("match_ready", from(L.ready))
 net.on("match_vote", from(L.vote))
 
 -- Tasten aller, die hier sitzen, auf jeder Maschine
+local opened
 function L.hands(g)
     local l = g.s.lobby
-    if g.s.phase ~= "lobby" or not l then return end
+    if g.s.phase ~= "lobby" or not l then
+        opened = nil
+        return
+    end
+    -- Die Taste, mit der jemand im Menü eine Partie eröffnet hat, sagt noch nicht, dass er bereit ist
+    opened = opened or time.now
+    if time.now - opened < 0.4 then return end
     for _, p in g.locals do
         local i = p.s.seat and p.s.seat.input or input
         if keys.pressed(i, "ready") then g:ready(not l.ready[p.key], p) end
