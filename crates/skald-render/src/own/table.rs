@@ -43,10 +43,7 @@ fn at<T>(p: &Option<Arc<T>>) -> usize {
 }
 /// Namen der Materialien, wie dieses Ding sie trägt
 fn worn<'a>(res: &'a Resources, i: &'a Instance) -> impl Iterator<Item = &'a String> {
-    res.meshes[i.mesh as usize].material_names.iter().map(move |n| match &i.paint {
-        Some(p) => p.get(n).filter(|n| res.material_ids.contains_key(*n)).unwrap_or(n),
-        None => n,
-    })
+    res.worn(&res.meshes[i.mesh as usize].material_names, i.paint.as_deref())
 }
 /// Schalter eines Dings mit solchen Materialien
 pub(crate) fn flags(o: Owned) -> u32 {
@@ -57,6 +54,17 @@ pub(crate) fn flags(o: Owned) -> u32 {
 }
 
 impl Resources {
+    /// Namen dieser Materialien, nachdem `paint` sie ersetzt hat
+    pub(crate) fn worn<'a>(
+        &'a self,
+        names: &'a [String],
+        paint: Option<&'a BTreeMap<String, String>>,
+    ) -> impl Iterator<Item = &'a String> {
+        names.iter().map(move |n| match paint {
+            Some(p) => p.get(n).filter(|n| self.material_ids.contains_key(*n)).unwrap_or(n),
+            None => n,
+        })
+    }
     /// Was an diesen Materialien eigen ist
     pub(crate) fn owned<'a>(&self, names: impl Iterator<Item = &'a String>) -> Owned {
         let mut o = Owned::default();
