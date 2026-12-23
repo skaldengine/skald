@@ -31,6 +31,8 @@ pub struct Wall {
     turn: usize,
     /// Gelände zählt als Fels
     pub soil: bool,
+    /// So lange ist vor ihr schon kein Fels mehr
+    lost: f32,
 }
 /// Kreuzgang
 const ORDER: [usize; 4] = [1, 2, 0, 3];
@@ -46,7 +48,8 @@ impl Wall {
             return None;
         }
         let plane = cx.plane(h.pos, h.normal, soil)?;
-        Some(Self { plane, id: h.entity, v: Vec3::ZERO, go: Vec3::ZERO, vel: me.vel * 0.4, t: 0.0, turn: 0, soil })
+        let (v, vel) = (Vec3::ZERO, me.vel * 0.4);
+        Some(Self { plane, id: h.entity, v, go: v, vel, t: 0.0, turn: 0, soil, lost: 0.0 })
     }
     pub fn run(&mut self, me: &mut Me, limbs: &mut Limbs, ask: &Ask, cx: &Ctx) -> (Quat, Option<Go>) {
         let (s, dt) = (cx.s, cx.dt);
@@ -79,6 +82,10 @@ impl Wall {
         me.yaw = super::ctx::yaw_of(level(-self.plane.n));
         self.place(me, limbs, cx);
         limbs.strain(me);
+        self.lost = if cx.rocky(&self.plane, self.soil) { 0.0 } else { self.lost + dt };
+        if self.lost > 0.25 {
+            return (body, Some(Go::Fall(Vec3::ZERO)));
+        }
         if self.t > 0.2 {
             if ask.jump && (ask.y < -0.3 || ask.away(self.plane.n)) {
                 next = Some(Go::Jump(level(self.plane.n).normalize_or(Vec3::Z) * 4.2 * s + Vec3::Y * 4.2 * s));

@@ -2,6 +2,7 @@
 mod bild;
 mod boese;
 mod erbe;
+mod flach;
 #[allow(dead_code)]
 #[path = "../hilfe/mod.rs"]
 mod hilfe;

@@ -17,6 +17,7 @@ pub mod schema;
 mod shade;
 pub mod slide;
 mod solid;
+mod strict;
 mod sum;
 pub mod text;
 mod thing;

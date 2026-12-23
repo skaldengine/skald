@@ -36,7 +36,10 @@ impl Cards {
         }
     }
     pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, fog: &Fog, now: u64) -> Result<()> {
-        let Some(w) = x.v.cards.as_ref().filter(|w| !w.list.is_empty()) else { return Ok(()) };
+        let Some(w) = x.v.cards.as_ref().filter(|w| !w.list.is_empty()) else {
+            self.art.sweep(now);
+            return Ok(());
+        };
         cmd.scope("sprites", |cmd| {
             let ids = self.art.fetch(cmd, &w.art, now)?;
             let link = |c: &CardGpu| {

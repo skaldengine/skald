@@ -52,6 +52,10 @@ pub enum Hint {
     Rare,
     /// Darf fehlen: das Aussehen, und womit es anfängt, wenn man es haben will
     Maybe(&'static Hint, &'static str),
+    /// Wie das andere, aber nur ganze Zahlen ab dieser: Punkte eines Bildes, Spalten und Reihen
+    Whole(&'static Hint, i32),
+    /// Auswahl zwischen Werten verschiedener Art: wie er heißt und wie er im Text steht. Eine Liste zeigt ihre Zahlen
+    Either(&'static [(&'static str, &'static str)]),
     /// Shader des Spiels, seine Werte am Material und am Ding
     Shader,
     Values,

@@ -43,6 +43,8 @@ pub struct Sync {
     fetch: Option<JoinHandle<Result<Infos>>>,
     /// Änderungen, die auf diese Köpfe warten
     late: Changes,
+    /// Sätze Kacheln, deren neuen Text die Karten noch nicht zeigen
+    tiles: BTreeSet<String>,
     hidden: HashSet<ThingId>,
     /// Etwas steht nur zum Ansehen anders da als eben noch
     pub posed: bool,
@@ -121,6 +123,7 @@ impl Editor {
         let burst =
             news.files.iter().any(|f| f.starts_with("effects/")) || self.editing.is_some() && self.effects.held();
         let burst = burst.then(|| live.game.world.borrow_mut().know_effects(live.a)).and_then(Result::err);
+        self.sync.tiles.extend(news.files.iter().filter(|f| f.starts_with("tiles/")).cloned());
         let done = if self.play.on() { self.change_play(live, &news) } else { self.follow_text(live) };
         match done {
             Ok(true) => (self.sync.seen, self.problem) = (r, None),
@@ -188,6 +191,12 @@ impl Editor {
         }
         let mut w = live.game.world.borrow_mut();
         let had = models(&w.scene);
+        let tiles = std::mem::take(&mut self.sync.tiles);
+        let laid = w.retile(f, &tiles);
+        if laid.is_err() {
+            // Die Meldung bleibt stehen, bis der Text wieder stimmt
+            self.sync.tiles = tiles;
+        }
         let r = w.adapt(live.a, f, s);
         self.remap(&w);
         self.sync.hidden.clear();
@@ -196,7 +205,7 @@ impl Editor {
         }
         drop(w);
         self.hide(live);
-        r.map(|_| true)
+        laid.and(r).map(|_| true)
     }
     /// Wird gerade an einer Tabelle des Landes oder der Strecke gezogen?
     fn holds_beside(&self) -> bool {

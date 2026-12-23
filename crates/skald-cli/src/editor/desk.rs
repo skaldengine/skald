@@ -169,12 +169,14 @@ impl Desk {
         {
             log::error!("{e:#}");
         }
-        let docs = &self.shell.ed.docs.p;
-        let sprite = |p: &PathBuf| {
+        let (docs, play) = (&self.shell.ed.docs.p, self.shell.ed.play.on());
+        let picture = |p: &PathBuf| {
             let rel = p.strip_prefix(docs.game()).ok().map(|r| r.to_string_lossy().replace('\\', "/"));
-            rel.is_some_and(|r| r.starts_with("sprites/") && docs.root(&r).is_some())
+            rel.is_some_and(|r| {
+                (r.starts_with("sprites/") || !play && r.starts_with("tiles/")) && docs.root(&r).is_some()
+            })
         };
-        if self.dev.still && !files.iter().all(|p| own(p) || sprite(p)) {
+        if self.dev.still && !files.iter().all(|p| own(p) || picture(p)) {
             self.rebuild();
         }
         self.busy = 60;

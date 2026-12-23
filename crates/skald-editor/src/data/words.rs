@@ -4,7 +4,7 @@ use super::cells;
 use crate::inspector::help::plain;
 use skald_edit::Value;
 use std::{
-    collections::{BTreeMap, HashSet},
+    collections::{BTreeMap, BTreeSet, HashSet},
     sync::{Mutex, OnceLock},
 };
 
@@ -71,6 +71,17 @@ pub fn keep(t: &str) -> &'static str {
             t
         }
     }
+}
+/// Eine Auswahl, die es nur einmal gibt und die bleibt
+pub fn keep_list(new: Vec<&'static str>) -> &'static [&'static str] {
+    static ALL: Mutex<BTreeSet<&'static [&'static str]>> = Mutex::new(BTreeSet::new());
+    let mut have = ALL.lock().unwrap();
+    if let Some(old) = have.get(&new[..]) {
+        return old;
+    }
+    let new: &'static [&'static str] = new.leak();
+    have.insert(new);
+    new
 }
 fn read(page: &str, text: &str, m: &mut BTreeMap<String, Vec<Word>>) {
     let mut at = String::new();

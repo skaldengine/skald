@@ -6,7 +6,7 @@ use super::{
     numbers::{grid, number, scale, vector},
     pick, points, ramp,
     schema::Field,
-    shade, text, thing,
+    shade, strict, text, thing,
 };
 use crate::{editor::Cx, theme};
 use egui::{Button, DragValue, RichText, Ui, vec2};
@@ -23,6 +23,10 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field, vals: &[Value]) -
         Hint::Maybe(h, _) => *h,
         h => h,
     };
+    if let Hint::Whole(h, least) = hint {
+        let f = Field { hint: *h, ..f.clone() };
+        return self::ui(ui, cx, items, &f, vals).map(|c| strict::whole(c, least));
+    }
     match (hint, kind) {
         (Hint::Color, Value::Array(_)) => color(ui, first, same, false),
         (Hint::Tint, Value::Array(_)) => color(ui, first, same, true),
@@ -36,6 +40,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field, vals: &[Value]) -
             let now = first.as_str().unwrap_or(if first.is_array() { "own points" } else { "none" });
             choice(ui, c, now, same)
         }
+        (Hint::Either(all), _) if !first.is_array() => strict::either(ui, all, first, same),
         _ if f.path == "paint" || f.path.ends_with(".paint") => pick::paint(ui, cx, items, first).map(Change::All),
         (Hint::Shader, _) => shade::name(ui, cx, items, first.as_str().unwrap_or_default(), same),
         (Hint::Values, _) => shade::of_material(ui, cx, items, first),
