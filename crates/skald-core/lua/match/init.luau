@@ -228,11 +228,12 @@ end
 
 -- Leben und Tod ------------------------------------------------------------
 function G:revive(p)
+    if not p.e.alive then return end
     if p.fresh then self:dress(p, p.loadout) end
     local at = spawns.pick(self, p)
     p.s:respawn(at.pos, at.yaw)
     p.s.s.shield = if self.s.phase == "freeze" then 0 else self.cfg.shield
-    p.alive, p.back = true, 0
+    p.alive, p.back, p.s.busy, p.s.held = true, 0, false, self.s.phase == "freeze"
     emit("match:spawn", { p = p })
 end
 local function counts(g) return g.s.phase == "live" end

@@ -201,13 +201,13 @@ function R.step(s, c, dt)
     -- Ein Testspieler hat einen Weg, den der Fahrer aus `car:course` fährt
     if s.course then s.course:drive(dt) else pedals(s.ride, c, dt) end
 end
--- Nach allen Schützen
 -- Fahrzeuge, die jemand entfernt hat. Vor allen Schützen, denn wer sitzt, sieht vom Sitz aus
 function R.sweep()
     for _, r in table.clone(R.list) do
         if not r.e.alive then R.remove(r) end
     end
 end
+-- Nach allen Schützen
 function R.update(dt)
     R.sweep()
     for _, r in table.clone(R.list) do

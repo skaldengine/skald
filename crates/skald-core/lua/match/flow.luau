@@ -28,6 +28,7 @@ return function(G, M)
     end
     -- Auch nach dem Ende einer Partie: fängt mit denselben Leuten von vorn an
     function G:begin()
+        self:prune()
         local s = self.s
         s.round, s.winner, s.why, s.swapped, s.pings = 0, nil, nil, false, {}
         for side in s.score do
