@@ -209,12 +209,12 @@ impl Acoustics {
             let b = if i < r.n { r.at[i] } else { src };
             way += a.distance(b);
             let doors = passes(&self.portals, a, b);
-            [0, 1, 2].map(|k| gain[k] *= doors[k]);
+            (0..3).for_each(|k| gain[k] *= doors[k]);
             if i < r.n {
                 let c = if i + 1 < r.n { r.at[i + 1] } else { src };
                 let more = a.distance(b) + b.distance(c) - a.distance(c);
                 // In Gängen füllen Wände den Schatten auf, deshalb weniger als an einer Mauer im Freien
-                [0, 1, 2].map(|k| loss[k] += (6.0 * (1.0 + 40.0 * more * HZ[k] / SPEED).log10()).min(18.0));
+                (0..3).for_each(|k| loss[k] += (6.0 * (1.0 + 40.0 * more * HZ[k] / SPEED).log10()).min(18.0));
             }
             a = b;
         }

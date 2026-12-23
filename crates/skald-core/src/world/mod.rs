@@ -29,7 +29,7 @@ pub use zone::Zone;
 
 use crate::{
     acoustics::Acoustics,
-    assets::Height,
+    assets::{Height, Speech},
     audio::{Tape, book::Book},
     fx::{Fx, FxDesc},
     input::{Bits, Input},

@@ -38,7 +38,7 @@ impl Walls {
             let k = 1.0 / (w.weight + 1.0);
             w.point += (b.pos - w.point) * k;
             w.normal = w.normal.lerp(b.normal, k).normalize_or(w.normal);
-            [0, 1].map(|i| w.back[i] += (back[i] - w.back[i]) * k);
+            (0..2).for_each(|i| w.back[i] += (back[i] - w.back[i]) * k);
             w.weight = (w.weight + 1.0).min(24.0);
             return;
         }

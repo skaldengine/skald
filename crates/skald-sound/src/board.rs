@@ -48,9 +48,7 @@ impl Board {
         let report = Arc::new(Mutex::new(Report { loudness: [-120.0; 3], ..Default::default() }));
         let (filler, device) = match t {
             Target::Tape(_) => (Filler::Here(Streams::default()), None),
-            Target::Device(s, n) => {
-                (Filler::Thread(fill()?), Some(Device::open(mixer.clone(), report.clone(), s, n)?))
-            }
+            Target::Device(s, n) => (Filler::Thread(fill()?), Some(Device::open(mixer.clone(), report.clone(), s, n)?)),
         };
         Ok(Self { tx, rx, rest: VecDeque::new(), mixer, report, filler, device })
     }

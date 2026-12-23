@@ -93,7 +93,13 @@ impl Item {
         // Wer in der Quelle steht, hört sie von überall
         let size = self.size.unwrap_or(0.4);
         let spread = 1.0 - l / (l * l + size * size * 0.5).sqrt().max(1e-3);
-        Some(Spot { dir: d.normalize_or(Vec3::NEG_Z), near: p, dist: l, spread, loud: fall(l, self.size, self.range).max(self.least) })
+        Some(Spot {
+            dir: d.normalize_or(Vec3::NEG_Z),
+            near: p,
+            dist: l,
+            spread,
+            loud: fall(l, self.size, self.range).max(self.least),
+        })
     }
     /// Tempo auf den Hörer zu verschiebt die Tonhöhe
     pub fn shift(&mut self, now: Vec3, ear: &Ear, dt: f32) {

@@ -88,9 +88,11 @@ impl Library {
     }
     /// Alles im Hintergrund laden
     pub fn order_all(&mut self) {
-        (0..self.files.len()).filter(|i| !is_speech(&self.files[*i].path)).collect::<Vec<_>>().into_iter().for_each(
-            |i| self.order(i),
-        );
+        (0..self.files.len())
+            .filter(|i| !is_speech(&self.files[*i].path))
+            .collect::<Vec<_>>()
+            .into_iter()
+            .for_each(|i| self.order(i));
     }
     fn order(&mut self, file: usize) {
         let f = &mut self.files[file];
@@ -187,7 +189,8 @@ mod tests {
     use super::*;
     #[test]
     fn versions_belong_together_and_formats_count_once() {
-        let f = ["a_1.wav", "a_2.wav", "a_2.opus", "a_10.ogg", "b.ogg", "c_d.wav", "x.txt", "speech/a_1.ogg"].map(PathBuf::from);
+        let f = ["a_1.wav", "a_2.wav", "a_2.opus", "a_10.ogg", "b.ogg", "c_d.wav", "x.txt", "speech/a_1.ogg"]
+            .map(PathBuf::from);
         let s = sort(&f);
         let names: Vec<_> = s.keys().map(|k| k.as_str()).collect();
         assert_eq!(names, ["a", "a_1", "b", "c_d"]);

@@ -28,7 +28,7 @@ fn pack(p: &Path, to: &Path, bits: u32) -> Result<(PathBuf, String)> {
     if !out.exists() {
         let s = Source::new(bytes).with_context(|| p.display().to_string())?;
         let c = s.channels();
-        let o = clip::encode(&s.samples()?, c, bits * c as u32).with_context(|| p.display().to_string())?;
+        let o = clip::encode(&s.samples()?, c, (bits * c as u32) as i32).with_context(|| p.display().to_string())?;
         let half = out.with_extension(format!("{}.part", std::process::id()));
         std::fs::write(&half, o)?;
         std::fs::rename(&half, &out)?;
