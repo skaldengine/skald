@@ -325,3 +325,74 @@ two_sided = true
 a = { set = "pvp_rack", uv = true }
 wear = 0
 two_sided = true
+
+# ---------------- Weapons. Steel, brass and walnut come from art/labor/pvp/stahl.py
+[pvp_waffe_stahl]
+a = { set = "pvp_brueniert", size = 0.22, bump = 0.8, detail = 0 }
+wear = 0.35
+contact = 0
+[pvp_waffe_blank]
+a = { set = "pvp_blank", size = 0.16, bump = 0.7, detail = 0 }
+wear = 0.25
+contact = 0
+[pvp_messing]
+a = { set = "pvp_blank", size = 0.09, tint = [1.12, 0.80, 0.36], bump = 0.5, detail = 0 }
+wear = 0.3
+contact = 0
+[pvp_waffe_schwarz]
+a = { set = "animation_leder", size = 0.10, tint = [0.16, 0.16, 0.17], rough = 0.95, metal = 0, detail = 0 }
+wear = 0.2
+contact = 0
+[pvp_waffe_holz]
+a = { set = "pvp_nuss", size = 0.30, bump = 0.8, detail = 0 }
+wear = 0.35
+contact = 0
+[pvp_waffe_leder]
+a = { set = "animation_leder", size = 0.16, tint = [0.62, 0.42, 0.28], bump = 1.2, detail = 0 }
+wear = 0.6
+contact = 0
+[pvp_waffe_rot]
+a = { set = "animation_leder", size = 0.12, tint = [2.0, 0.22, 0.16], rough = 0.7, bump = 0.2, detail = 0 }
+wear = 0.3
+contact = 0
+[pvp_waffe_glas]
+a = { set = "pvp_blank", size = 0.3, tint = [0.02, 0.03, 0.05], rough = 0.15, metal = 0, bump = 0, detail = 0 }
+wear = 0
+contact = 0
+[pvp_gewehr]
+a = { set = "pvp_gewehr", uv = true }
+wear = 0
+two_sided = true
+[pvp_gewehr_accesories]
+a = { set = "pvp_gewehr_accesories", uv = true }
+wear = 0
+two_sided = true
+[pvp_pistole]
+a = { set = "pvp_pistole", uv = true }
+wear = 0
+two_sided = true
+[pvp_machete]
+a = { set = "pvp_machete", uv = true }
+wear = 0
+two_sided = true
+[pvp_granate]
+a = { set = "pvp_granate", uv = true }
+wear = 0
+two_sided = true
+
+# Bullet holes: flat discs, the cut comes from the texture (art/labor/pvp/loecher.py)
+[pvp_loch_stein]
+a = { set = "pvp_loch_stein", uv = true }
+cutout = true
+wear = 0
+contact = 0
+[pvp_loch_metall]
+a = { set = "pvp_loch_metall", uv = true }
+cutout = true
+wear = 0
+contact = 0
+[pvp_loch_holz]
+a = { set = "pvp_loch_holz", uv = true }
+cutout = true
+wear = 0
+contact = 0

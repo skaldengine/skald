@@ -4,6 +4,7 @@ text = "A burst in the direction you walk."
 icon = "dash"
 cooldown = 6
 charges = 2
+sound = "pvp_satz"
 [[effect]]
 at = "start"
 kind = "dash"

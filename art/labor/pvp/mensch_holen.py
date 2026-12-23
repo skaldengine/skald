@@ -10,7 +10,8 @@ import zipfile
 
 ZIEL = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../cache/pvp_quellen/mh"))
 ROH = "https://raw.githubusercontent.com/makehumancommunity/makehuman/master/makehuman/data/"
-EINZELN = """3dobjs/base.obj rigs/default.mhskel rigs/default_weights.mhw targets/macrodetails/caucasian-male-young.target
+EINZELN = """3dobjs/base.obj rigs/default.mhskel rigs/default_weights.mhw
+targets/macrodetails/caucasian-male-young.target
 targets/macrodetails/universal-male-young-maxmuscle-averageweight.target
 targets/macrodetails/universal-male-young-averagemuscle-averageweight.target""".split()
 ARCHIV = "http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip"

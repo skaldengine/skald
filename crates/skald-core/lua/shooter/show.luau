@@ -59,6 +59,25 @@ function V.muzzle(s)
     return s:eye() + s:aim() * 0.5
 end
 
+-- Geräusche unterwegs: `cues` beim Nachladen nach Anteil, `after` nach dem Schuss in Sekunden
+local function cues(s, w, l)
+    local a = s.arms
+    local t = if a.reload > 0 and a.whole > 0 then 1 - a.reload / a.whole else -1
+    if t >= 0 then
+        local last = if (l.cue or -1) > t then -1 else l.cue or -1
+        for _, c in w.sound.cues do
+            if c[1] > last and c[1] <= t then sound(s, c[2], { vol = 0.8 }) end
+        end
+    end
+    l.cue = t
+    local since = a.since
+    local last = if (l.shot or 0) > since then -1 else l.shot or 0
+    for _, c in w.sound.after do
+        if since < 5 and c[1] > last and c[1] <= since then sound(s, c[2], { vol = 0.8 }) end
+    end
+    l.shot = since
+end
+
 -- Oberkörper: halten, zielen, neigen --------------------------------------
 local function lay(s, slot, clip, weight, o)
     local l = s.look.lay
@@ -75,6 +94,12 @@ local function lay(s, slot, clip, weight, o)
 end
 local function pose(s, dt)
     local a, w, l = s.arms, s.look.w, s.look
+    -- Geduckt: `low` in den Bewegungen der Figur, falls es dort steht
+    local low = if s.s.duck > 0.4 then 1 else 0
+    if l.low ~= low and not l.stiff then
+        l.low = low
+        l.stiff = not pcall(function() s.e:param("low", low) end)
+    end
     if not w then return end
     local p = w.hold.pose
     local up = a.aim > 0.05 or a.since < 1.1 or (s.command and s.alert)
@@ -83,11 +108,13 @@ local function pose(s, dt)
     if a.reload > 0 and has(s.e, `{p}_reload`) then
         if not l.loads then
             l.loads = true
+            s.e:grip(nil)
             s.e:overlay("act", `{p}_reload`, { fade = 0.15 })
         end
     elseif l.loads then
         l.loads = false
         s.e:overlay("act", nil, { fade = 0.15 })
+        if w.hold.left then s.e:grip(v3(table.unpack(w.hold.left))) end
     end
     lay(s, "gun", if l.up > 0.5 then `{p}_aim` else `{p}_hold`, 1)
     local tilt = s.s.pitch / 60
@@ -107,6 +134,7 @@ function V.tick(s, dt)
     if (w and w.name) ~= l.name then arm(s) end
     if s:dead() then return end
     pose(s, dt)
+    if l.w then cues(s, l.w, l) end
     if l.gun then
         -- Rückstoß schiebt die Waffe in der Hand
         l.back = l.back * math.exp(-16 * dt)

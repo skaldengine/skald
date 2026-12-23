@@ -28,7 +28,9 @@ local PARTS = {
         aim_rot = { 0, 0, 0 }, fov = 50, weight = 1, kick = { 0, 0.01, 0.05 }, parts = ANY, reload = {}, blow = {},
         muzzle = NONE, draw = NONE,
     },
-    sound = { fire = "", far = "", empty = "", reload = "", equip = "", hit = "", tail = "" },
+    sound = {
+        fire = "", far = "", empty = "", reload = "", equip = "", hit = "", impact = "bullet", cues = {}, after = {},
+    },
     flash = { size = 1, light = 1, smoke = 1, shells = 1, tracer = 1, model = "" },
 }
 local BLAST = { radius = 4, damage = 90, edge = 0.2, push = 6, own = 0.5 }

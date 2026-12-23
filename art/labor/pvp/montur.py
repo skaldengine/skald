@@ -171,7 +171,9 @@ def kopfzeug(k):
 
     def haube(p):
         q = p - k
-        fa = 0.0035 * noise(p * V(1, 0.45, 1), 24, 3, seed=2) + 0.003 * np.sin(q[:, 1] * 95 + 5 * noise(p, 7, 2, seed=4))
+        fa = 0.0035 * noise(p * V(1, 0.45, 1), 24, 3, seed=2) + 0.003 * np.sin(
+            q[:, 1] * 95 + 5 * noise(p, 7, 2, seed=4)
+        )
         # um den Hinterkopf, vorn offen
         a = ell(q, V(0, -0.005, 0.012), V(0.121, 0.142, 0.135))
         a = np.abs(a + fa * 0.6) - 0.0050

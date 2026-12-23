@@ -51,7 +51,14 @@ def flaechen():
         h = np.asarray(Image.open(p + "_height.png")).astype(float)
         h = h if h.ndim == 2 else h[..., 0]
         h = (h - h.min()) / max(h.max() - h.min(), 1) * 255
-        schreibe(z, lies(p + "_base.jpg"), lies(p + "_norm.jpg"), lies(p + "_orm.jpg"), Image.fromarray(h.astype(np.uint8)), k)
+        schreibe(
+            z,
+            lies(p + "_base.jpg"),
+            lies(p + "_norm.jpg"),
+            lies(p + "_orm.jpg"),
+            Image.fromarray(h.astype(np.uint8)),
+            k,
+        )
 
 
 def rauschbild(k, f, saat, st=4):
@@ -65,17 +72,20 @@ def kleider():
     d = os.path.join(Q, "mh", "clothes")
     b = lies(os.path.join(d, "male_worksuit01", "male_worksuit01_diffuse.png")).resize((1024, 1024), Image.LANCZOS)
     a = np.asarray(b).astype(float)
-    ao = np.asarray(lies(os.path.join(d, "male_worksuit01", "male_worksuit01_ao.png"), "L").resize((1024, 1024))).astype(float)
+    ao = np.asarray(
+        lies(os.path.join(d, "male_worksuit01", "male_worksuit01_ao.png"), "L").resize((1024, 1024))
+    ).astype(float)
     # Nur Webung und Nähte behalten, die Farbe kommt aus dem Material
     g = a.mean(-1)
     g = 120 + (g - 150) * 0.9
     r = rauschbild(1024, 1.6, 4)
     fleck = np.clip(r * 2.2 + 0.1, 0, 1)
-    farbe = np.stack([g * (1 - 0.25 * fleck) + 22 * fleck, g * (1 - 0.32 * fleck) + 14 * fleck, g * (1 - 0.45 * fleck)], -1)
+    farbe = np.stack(
+        [g * (1 - 0.25 * fleck) + 22 * fleck, g * (1 - 0.32 * fleck) + 14 * fleck, g * (1 - 0.45 * fleck)], -1
+    )
     orm = np.stack([ao, 205 + 25 * fleck, ao * 0], -1)
     n = lies(os.path.join(d, "male_worksuit01", "male_worksuit01_normal.png")).resize((2048, 2048), Image.LANCZOS)
-    schreibe("hose", farbe, gruen(n), orm, kante=2048)
-    p = os.path.join(d, "shoes03", "shoes03_diffuse")
+    schreibe("hose", farbe, gruen(n), orm)
     f = [os.path.join(d, "shoes03", x) for x in os.listdir(os.path.join(d, "shoes03")) if "diffuse" in x][0]
     b = lies(f).resize((1024, 1024), Image.LANCZOS)
     a = np.asarray(b).astype(float)
@@ -108,7 +118,7 @@ def modelle():
 # Kantenlänge für alles, was größer hereinkommt, als man sieht
 KLEIN = {
     1024: "barrier_ overhead_crane_ covered_car_ flood_lights_ gewehr_accesories_",
-    512: "vice drill_press hand_truck ladder welding_cart trash_can can_rusted extinguisher wall_lamp fluorescent_lights"
+    512: "drill_press hand_truck ladder welding_cart trash_can extinguisher wall_lamp fluorescent_lights"
     " hanging_lamp utility_box power_box old_tyre trashbag cardboard_box cement_bag jerrycan shelves rack propane_tank"
     " tool_chest barrel_03",
 }
@@ -124,8 +134,18 @@ def klein():
                     b.resize((k, k), Image.LANCZOS).save(os.path.join(OUT, f))
 
 
+def hoehen():
+    """Wer keine Höhe hat, ist eben"""
+    for f in os.listdir(OUT):
+        z = os.path.join(OUT, f.replace("_base.png", "_height.png"))
+        if f.startswith("pvp_") and f.endswith("_base.png") and not os.path.exists(z):
+            Image.new("L", Image.open(os.path.join(OUT, f)).size, 128).save(z, optimize=True)
+            print(os.path.basename(z))
+
+
 if __name__ == "__main__":
     flaechen()
     kleider()
     modelle()
     klein()
+    hoehen()

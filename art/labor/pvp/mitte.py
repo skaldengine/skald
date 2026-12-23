@@ -1,4 +1,4 @@
-"""Rückt geholte Modelle, deren Ursprung irgendwo liegt, auf die Mitte ihres Fußes. Mehrfach laufen lassen schadet nicht
+"""Rückt geholte Modelle, deren Ursprung irgendwo liegt, auf die Mitte ihres Fußes. Zweimal schadet nicht
 python art/labor/pvp/mitte.py"""
 
 import json

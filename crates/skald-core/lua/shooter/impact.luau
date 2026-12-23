@@ -89,9 +89,8 @@ function I.hit(h, dir, power)
 end
 -- Klang eines Einschlags in der Nähe und das Zischen daran vorbei
 function I.sound(h, dir, w)
-    if h.zone then return end
     if dist(cam.pos, h.pos) < 40 then
-        audio:hit(if w.sound.hit ~= "" then w.sound.hit else "bullet", h.surface, 0.6, { pos = h.pos })
+        audio:hit(w.sound.impact, if h.zone then "flesh" else h.surface, 0.6, { pos = h.pos })
     end
 end
 
@@ -162,7 +161,7 @@ function I.blast(pos, b)
     })
     local d = dist(cam.pos, pos)
     cam:shake(clamp(0.9 * (1 - d / (r * 6)), 0, 0.9))
-    audio:play("blast", { pos = pos, vol = 1 })
+    if b.sound ~= "" then audio:play(b.sound or "blast", { pos = pos, vol = 1 }) end
 end
 function I.step(dt)
     for _, l in lamps do

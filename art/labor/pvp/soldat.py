@@ -10,65 +10,15 @@ import sys
 import numpy as np
 
 import gltf
-import mensch
 import netz
 from mensch import ROOT, Mensch, liste, vier
 from montur import Leib, guertel, kopfzeug, lok, rahmen, starr, tasche, teil, weste
+from stoff import falten, haut
 import skraw
 from sdf import V, box, cyl, noise, poly, smax, smin
 
 OUT = os.path.join(ROOT, "games", "labor", "models")
 F = np.float32
-
-
-def falten(p, n, arm, taille):
-    """Falten der Jacke: quer zum Arm, um den Ellbogen dichter, an der Taille gestaucht"""
-    f = np.zeros(len(p))
-    for m in (-1, 1):
-        d = mensch.ARM * [m, 1, 1]
-        a = p - arm * [m, 1, 1]
-        l = a @ d
-        q = a - l[:, None] * d
-        w = np.arctan2(q[:, 2], q @ mensch.ein([-0.8 * m, -0.6, 0]))
-        k = np.clip((np.abs(p[:, 0]) - 0.17) / 0.05, 0, 1) * (p[:, 0] * m > 0)
-        z = np.stack([l * 26, np.sin(w) * 0.9, np.cos(w) * 0.9 + m * 3], 1).astype(F)
-        r = 1 - np.abs(noise(z, 1, 2, seed=11)) * 2.2
-        ell = np.exp(-(((l - 0.27) / 0.10) ** 2)) + 0.6 * np.exp(-(((l - 0.50) / 0.07) ** 2)) + 0.25
-        f += k * ell * r * 0.0055
-    z = np.stack([p[:, 0] * 7, p[:, 1] * 34 + p[:, 0] * 8, p[:, 2] * 7], 1).astype(F)
-    r = 1 - np.abs(noise(z, 1, 2, seed=12)) * 2.2
-    k = np.clip((0.19 - np.abs(p[:, 0])) / 0.05, 0, 1)
-    f += k * r * (0.0025 + 0.004 * np.exp(-(((p[:, 1] - taille) / 0.07) ** 2)))
-    return f
-
-
-def haut(stoff, p, q, w, mitte=None, uv=None, tq=None, runden=2, rauh=0.3, tun=None):
-    """Netz aus Vierecken verfeinern und zu einem fertigen Teil machen"""
-    for _ in range(runden):
-        p, q, (w,) = netz.fein(p, q, (w,))
-        if uv is not None:
-            uv, tq = netz.fein_uv(uv, tq)
-    n = netz.normalen(p, netz.drei(q))
-    if tun:
-        p = tun(p, n)
-        n = netz.normalen(p, netz.drei(q))
-    if uv is None:
-        P, N, T, UV, w2 = p, n, netz.drei(q), None, w
-    else:
-        P, N, UV, T, (w2,) = netz.ecken(p, n, q, uv, tq, (w,))
-        UV = UV * [1, -1] + [0, 1]
-    C = np.zeros((len(P), 4), F)
-    A = netz.nachbarn(q, len(p))
-    hohl = p
-    for _ in range(4):
-        hohl = A @ hohl
-    tief = ((hohl - p) * n).sum(1)
-    if uv is not None:
-        u = np.unique(np.stack([q.ravel(), tq.ravel()], 1), axis=0)
-        tief = tief[u[:, 0]]
-    C[:, 0] = np.clip(1 - tief * 160, 0.35, 1)
-    C[:, 2] = np.clip(0.42 + rauh * noise(P.astype(F), 9, 2, seed=3) - tief * 60, 0, 1)
-    return skraw.Part(stoff, P, N, T, UV, C, *vier(w2)), (p, n, w)
 
 
 def bau():
@@ -99,9 +49,11 @@ def bau():
     n = netz.normalen(B, netz.drei(q))
     hand = W[:, [idx["hand_l"], idx["hand_r"], idx["fingers_l"], idx["fingers_r"]]].sum(1)
     arm = lage("arm_r")
-    lang = lambda p: (p - arm * np.where(p[:, :1] > 0, [[1, 1, 1]], [[-1, 1, 1]])) * np.where(
-        p[:, :1] > 0, [[1, 1, 1]], [[-1, 1, 1]]
-    ) @ np.array([0.6, -0.8, 0])
+    lang = lambda p: (
+        (p - arm * np.where(p[:, :1] > 0, [[1, 1, 1]], [[-1, 1, 1]]))
+        * np.where(p[:, :1] > 0, [[1, 1, 1]], [[-1, 1, 1]])
+        @ np.array([0.6, -0.8, 0])
+    )
     kopf = W[:, idx["head"]] > 0.5
 
     # Hose: MakeHumans Latzhose bis zum Gürtel
@@ -199,14 +151,17 @@ def bau():
     c, n = L.stelle(-0.112, 1.335, -1)
     R = rahmen(n * [1, 0.3, 1], -6)
     c = c + R[:, 2] * 0.030
-    funk = lambda p, c=c, R=R: np.minimum(
-        smin(
-            box(lok(p, c, R), V(0, -0.005, 0.015), V(0.027, 0.055, 0.014), 0.005),
-            cyl(lok(p, c, R), V(0.013, 0.045, 0.014), V(0.013, 0.066, 0.014), 0.0065, 0.001),
-            0.002,
-        ),
-        poly(lok(p, c, R), [V(-0.013, 0.045, 0.014), V(-0.013, 0.12, 0.015), V(-0.017, 0.21, 0.024)], 0.0032),
-    ) - 0.0008 * (np.abs(((lok(p, c, R)[:, 1] * 160) % 1) - 0.5) < 0.25) * (lok(p, c, R)[:, 1] < 0.02)
+    funk = lambda p, c=c, R=R: (
+        np.minimum(
+            smin(
+                box(lok(p, c, R), V(0, -0.005, 0.015), V(0.027, 0.055, 0.014), 0.005),
+                cyl(lok(p, c, R), V(0.013, 0.045, 0.014), V(0.013, 0.066, 0.014), 0.0065, 0.001),
+                0.002,
+            ),
+            poly(lok(p, c, R), [V(-0.013, 0.045, 0.014), V(-0.013, 0.12, 0.015), V(-0.017, 0.21, 0.024)], 0.0032),
+        )
+        - 0.0008 * (np.abs(((lok(p, c, R)[:, 1] * 160) % 1) - 0.5) < 0.25) * (lok(p, c, R)[:, 1] < 0.02)
+    )
     teile.append(teil("pvp_blech", funk, c - 0.12, c + [0.12, 0.26, 0.12], 0.0025, starr(L.gewicht(np.array([c])))))
 
     # Rucksack mit Deckenrolle
@@ -280,7 +235,9 @@ def bau():
             return np.maximum(a, -p[:, 0] * x + 0.01)
 
         m = fu * [1, 0, 1] + [0, 0.185, 0]
-        teile.append(teil("pvp_leder", gamasche, m - [0.12, 0.13, 0.13], m + [0.12, 0.13, 0.13], 0.0040, HL.gewicht, HL.d))
+        teile.append(
+            teil("pvp_leder", gamasche, m - [0.12, 0.13, 0.13], m + [0.12, 0.13, 0.13], 0.0040, HL.gewicht, HL.d)
+        )
 
     # Kopf
     haube, helm, band, lampe = kopfzeug(KO.astype(F))

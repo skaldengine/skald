@@ -1,4 +1,4 @@
-"""Bausteine für Gebäude: Kästen mit gefasten Kanten, Wände mit Öffnungen, Wellblech, Rohre. Dazu die einfache Hülle,
+"""Bausteine für Gebäude: Kästen mit gefasten Kanten, Wände mit Öffnungen, Wellblech, Rohre. Dazu die Hülle,
 an der man sich stößt. Alles sammelt sich je Stoff in einem `Bau`."""
 
 import os
@@ -8,7 +8,6 @@ import numpy as np
 import mensch  # noqa: F401  (setzt den Pfad zu art/)
 import skraw
 from orte import ROOT
-from sdf import noise
 
 OUT = os.path.join(ROOT, "games", "labor", "models")
 F = np.float32
@@ -178,6 +177,8 @@ class Bau:
         w = np.sin(A / welle * 2 * np.pi)
         P = (o + A[..., None] * u / lu + B[..., None] * v + (w * tief / 2)[..., None] * n).reshape(-1, 3)
         if beule:
+            from sdf import noise  # zieht numba nach, das lädt lange
+
             P = P + n * (noise((P + saat).astype(F), 1.3, 2, seed=saat % 50) * beule)[:, None]
         st = np.cos(A / welle * 2 * np.pi) * tief * np.pi / welle
         N = (n - st[..., None] * u / lu).reshape(-1, 3)

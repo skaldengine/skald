@@ -7,7 +7,7 @@ Guns, throwing weapons and blades as text files, for games in first and third pe
 | Weapon | Magazine, spread, recoil, reloading, damage | [`skald/arms`](#skaldarms) |
 | Shot | A ray through walls and bodies, with zones and surfaces | [`world:shoot`](#worldshoot) |
 | Shooter | A character that runs, aims, shoots and uses [abilities](abilities.md) | [`skald/shooter`](#skaldshooter) |
-| View | Arms and weapon in first person, sway, recoil, aiming | [`skald/arms/view`](#first-person) |
+| View | Arms and weapon in first person, sway, recoil, aiming | [`skald/shooter/hands`](#first-person) |
 | Bot | Somebody to play against | [`skald/ai/gunner`](#bots) |
 
 Teams, rounds and objectives are on the page [Matches](matches.md). Each layer works without the next. A game that uses none of it pays nothing.
@@ -122,7 +122,8 @@ secs = 2.1
 | `[blade]`, for `kind = "blade"` | Default | |
 |---|---|---|
 | `clips` | `[]` | Clips of the character, one after the other |
-| `reach`, `arc` | 1.9, 70 | Metres and degrees, for characters whose clips have no markers |
+| `reach`, `arc` | 1.9, 70 | Metres and degrees |
+| `at` | 0.12 | Seconds from the button to the hit |
 | `back` | 1 | Factor for a stab in the back |
 
 `[hold]` says how a character holds it, `[view]` how it lies [in first person](#first-person), `[sound]` and `[flash]` how it sounds and what comes out of the muzzle:
@@ -130,11 +131,15 @@ secs = 2.1
 | | Default | |
 |---|---|---|
 | `[hold]` `model`, `pos`, `rot`, `scale` | | Model and how it lies in the right hand |
-| `[hold]` `left`, `muzzle` | | Where the left hand takes hold, and the muzzle, in the axes of the model |
+| `[hold]` `left` | – | Where the left hand takes hold, measured from the right hand in its axes: x runs along the stick in the fist, y out of the back of the hand. Without it the left arm follows the clip. |
+| `[hold]` `muzzle`, `eject` | `[0, 0, -0.5]`, – | Muzzle, and where empty cases leave, in the axes of the model |
 | `[hold]` `pose` | `"rifle"` | Names of the clips, see [clips](#clips-of-a-shooter) |
-| `[sound]` `fire`, `empty`, `reload`, `equip`, `hit` | | Sounds. `far` replaces `fire` beyond 45 m. |
+| `[sound]` `fire`, `empty`, `reload`, `equip`, `hit` | | Sounds. `far` replaces `fire` beyond 45 m, `hit` is a blade that hits somebody. |
+| `[sound]` `cues` | `[]` | Sounds on the way through a reload: `[[0.24, "clip_out"], [0.58, "clip_in"]]`, 0 = beginning, 1 = end. They fit however long it takes. |
+| `[sound]` `after` | `[]` | Sounds so many seconds after a shot: `[[0.32, "pump"]]` |
+| `[sound]` `impact` | `"bullet"` | First half of the [pair](sound.md#pairwhatsurface-footsteps-and-hits) that sounds where a shot arrives: `bullet/metal`, `bullet/flesh` |
 | `[flash]` `size`, `light`, `smoke`, `shells` | 1, 1, 1, 1 | Factors, 0 = none |
-| `[flash]` `tracer` | 1 | Every so-manieth shot leaves a visible line, 0 = none |
+| `[flash]` `tracer` | 1 | 1 = every shot leaves a visible line, 3 = every third, 0 = none |
 
 `skald check` reads all weapon files, names unknown keys, and models, sounds and clips that are missing.
 
@@ -169,9 +174,12 @@ A ray against everything solid, the terrain and the bodies of characters as they
 | `width` | 0 | Radius in metres, only against characters |
 | `pierce` | 0 | Metres of wood |
 | `bodies` | 1 | Characters it can go through |
-| `ago` | 0 | Characters stand where they stood so many seconds ago. Needs a [tape](matches.md#tape). |
 
 Each hit is `{ pos, normal, dist, entity, surface, zone, left, out, depth }` in the order of the way. `zone` is only there for characters. `left` is the share of the force that arrives there, 1 to 0. `out` is where it leaves the thing again, `depth` how much it went through.
+
+### Marks
+
+`require("skald/shooter/impact").holes` names the models that stay where a shot arrives, one per surface: `holes.metal = "hole_metal"`, `holes.any` for all others. A hole is a flat disc whose y points away from the wall. The newest 90 stay.
 
 ### Zones
 
@@ -226,7 +234,7 @@ A command is a small table, the same for keyboards, bots and network: `{ x, y, y
 
 ### Clips of a shooter
 
-In third person, the lower body moves by itself. The upper body takes clips of the character: `<pose>_hold`, `<pose>_aim`, `<pose>_up`, `<pose>_down`, `<pose>_reload`, `<pose>_fire`, `<pose>_equip`. `_up` and `_down` are the same as `_aim` with the view at +60 and −60 degrees, everything in between is mixed. Clips that do not exist are skipped. `pose` stands in `[hold]`.
+In third person, the lower body moves by itself. The upper body takes clips of the character: `<pose>_hold`, `<pose>_aim`, `<pose>_up`, `<pose>_down`, `<pose>_reload`. `_up` and `_down` are the same as `_aim` with the view at +60 and −60 degrees, everything in between is mixed. Clips that do not exist are skipped. `pose` stands in `[hold]`. If the [moves](motion.md#moves) of the character have a number `low` under `[param]`, it is 1 while crouching. Whoever falls plays `die`, `death` or `sterben`, whichever exists.
 
 ## First person
 
@@ -255,10 +263,45 @@ lamp:view(nil)     -- back into the world
 | `fov` | 50 | Field of view of the weapon |
 | `weight` | 1 | How far it lags behind and swings |
 | `kick` | `[0, 0.01, 0.05]` | How far a shot throws it back, metres |
-| `parts` | – | Moving parts: `parts.bolt = { model, pos, fire = [0, 0, 0.05], reload = […] }` |
-| `reload` | – | Movement during the reload: `[{ t, pos, rot, left, … }]` |
+| `parts.<name>` | – | Moving parts, see below |
+| `reload` | `[]` | Path of weapon and left hand during a reload, see below |
+| `blow` | `[]` | For blades: one path per cut, they take turns. `t` in seconds. |
+| `muzzle` | that of `[hold]` | |
 
-`shooter.view` can be changed at any time, for example with a key.
+```toml
+[view.parts.bolt]
+model = "smg_bolt"
+pos = [0, 0.062, -0.082]        # its place in the axes of the weapon
+fire = [0, 0, 0.055]            # how far a shot throws it back
+secs = 0.07
+[view.parts.clip]
+model = "smg_clip"
+pos = [0, 0.02, -0.1]
+
+[[view.reload]]
+t = 0
+[[view.reload]]
+t = 0.27
+pos = [-0.03, 0.03, 0.03]       # the weapon
+rot = [14, 10, -32]
+left = [0.03, -0.22, 0.13]      # the left hand
+clip = [0, -0.1, -0.01]         # the part named clip, clip_rot turns it
+[[view.reload]]
+t = 1
+```
+
+`t` runs from 0 to 1 over the reload, everything in between is smooth, what a key does not name is 0. With `each = true` the path belongs to one round.
+
+| `[view.parts.<name>]` | |
+|---|---|
+| `model`, `pos`, `rot` | |
+| `fire`, `secs` | Way of the part at each shot and how long it takes, there and back |
+| `lock` | true: stays back when the magazine is empty |
+| `spin` | Degrees per shot, for a drum: `[0, 0, 60]` |
+| `cycle` | Path after a shot in seconds, for a pump or a bolt: `[{ t = 0.3 }, { t = 0.42, pos = [0, 0, 0.1] }, { t = 0.63 }]` |
+| `hand` | true: takes the left hand along on this path |
+
+`require("skald/shooter/play").show("third")` changes the view at any time. The action `view` does the same, if `input.toml` has one.
 
 ## Bots
 

@@ -5,6 +5,10 @@ local match = require("skald/match")
 local replay = require("skald/match/replay")
 local play = require("skald/shooter/play")
 
+-- What is left of a bullet in a wall. Any other surface takes `any`
+local holes = require("skald/shooter/impact").holes
+holes.any, holes.metal, holes.wood = "pvp_loch_stein", "pvp_loch_metall", "pvp_loch_holz"
+
 local SETS = { "assault", "breacher", "marksman" }
 local game, me
 local chooser = 0 -- how visible the choice of equipment is
@@ -24,6 +28,18 @@ local function other_set()
     game:equip(me, SETS[i % #SETS + 1])
     chooser = 3
 end
+
+-- What only this player hears: the own hits, and how the middle changes hands
+on("struck", function(n)
+    local e = me and n.s == me.s and shooter.of(n.e)
+    if e and not e:dead() then audio:play("ui_pvp_treffer", { vol = 0.7 }) end
+end)
+on("match:kill", function(n)
+    if n.by == me and n.p ~= me then audio:play("ui_pvp_toter") end
+end)
+on("match:zone", function(n)
+    if n.what == "taken" then audio:play(if n.team == me.team then "ui_pvp_zone" else "ui_pvp_verloren") end
+end)
 
 function tick(dt)
     if input:pressed("loadout") then other_set() end

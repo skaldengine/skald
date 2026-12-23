@@ -7,9 +7,11 @@ cast = 0.35
 move = 0.8
 target = "ahead"
 clip = "throw"
+sound = "pvp_leder"
 [[effect]]
 kind = "shot"
 speed = 17
+model = "pvp_granate"
 gravity = 11
 radius = 0.06
 fuse = 2.6

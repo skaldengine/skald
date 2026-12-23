@@ -36,3 +36,42 @@ size = 1.7
 light = 1.6
 smoke = 2
 tracer = 0
+[hold]
+model = "pvp_flinte"
+left = [0.40, -0.01, 0]
+muzzle = [0, 0.058, -0.73]
+eject = [0.022, 0.062, -0.13]
+pose = "rifle"
+
+[view]
+model = "pvp_flinte_ich"
+hands = ["pvp_hand_flinte_rechts", "pvp_hand_flinte_links"]
+pos = [0.095, -0.145, -0.190]
+rot = [0.5, 1.5, 0]
+aim = [0, -0.0840, -0.170]
+kick = [0, 0.012, 0.042]
+weight = 1.15
+# One shell at a time: the whole path belongs to a single shell
+reload = [
+  { t = 0, pos = [-0.01, 0.03, 0.01], rot = [18, 6, -28], left = [0.0, -0.09, 0.20] },
+  { t = 0.35, pos = [-0.01, 0.03, 0.01], rot = [17, 6, -28], left = [0.0, -0.13, 0.25] },
+  { t = 0.75, pos = [-0.01, 0.042, 0.01], rot = [19, 6, -29], left = [0.0, -0.045, 0.225] },
+  { t = 1.0, pos = [-0.01, 0.03, 0.01], rot = [18, 6, -28], left = [0.0, -0.09, 0.20] },
+]
+[view.parts.pump]
+model = "pvp_flinte_schaft"
+pos = [0, 0.024, -0.400]
+hand = true
+cycle = [{ t = 0.30 }, { t = 0.42, pos = [0, 0, 0.105] }, { t = 0.50, pos = [0, 0, 0.105] }, { t = 0.63 }]
+[view.parts.bolt]
+model = "pvp_flinte_verschluss"
+pos = [0, 0.062, -0.132]
+cycle = [{ t = 0.30 }, { t = 0.42, pos = [0, 0, 0.075] }, { t = 0.50, pos = [0, 0, 0.075] }, { t = 0.63 }]
+
+[sound]
+fire = "pvp_flinte"
+far = "pvp_fern"
+empty = "pvp_leer"
+equip = "pvp_leder"
+cues = [[0.45, "pvp_patrone_rein"]]
+after = [[0.32, "pvp_pumpe"]]
