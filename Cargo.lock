@@ -3005,6 +3005,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "skald-land"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "bytemuck",
+ "glam 0.30.10",
+ "image",
+ "rayon",
+ "serde",
+ "toml",
+ "twox-hash",
+ "zstd",
+]
+
+[[package]]
 name = "skald-nav"
 version = "0.0.1"
 dependencies = [

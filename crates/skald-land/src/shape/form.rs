@@ -1,0 +1,187 @@
+//! Schichten, die an jeder Stelle für sich gelten. Sie werden für jeden Punkt des Bodens gerechnet, bis hinunter zu
+//! 25 cm, und auch außerhalb des Landes bis zum Horizont.
+use super::Strokes;
+use crate::{
+    desc::{Blend, Knot, LayerDesc, LayerKind, SplineDesc},
+    field::Field,
+    image::Heights,
+    mask::{Mask, Setting, inside},
+    noise::{fbm, ridges, smooth},
+    way::Way,
+};
+use anyhow::{Context, Result};
+use glam::Vec2;
+
+enum Kind {
+    Hills,
+    Mountains,
+    Rough,
+    Peak { at: Vec2, radius: f32 },
+    /// Zielhöhe und Lage
+    Plateau { level: f32, at: Vec2, radius: f32 },
+    Valley(Way),
+    Terraces,
+    Cliff(Way),
+    SeaFloor { half: f32, sea: f32 },
+    Image(Heights),
+    Strokes(Strokes),
+}
+pub(crate) struct Form {
+    pub d: LayerDesc,
+    pub mask: Mask,
+    seed: u32,
+    kind: Kind,
+}
+/// Was eine Schicht zum Entstehen braucht
+pub(crate) struct Ground<'a> {
+    pub size: f32,
+    pub sea: Option<f32>,
+    /// Höhe vor dieser Schicht
+    pub height: &'a dyn Fn(Vec2) -> f32,
+    pub image: &'a dyn Fn(&LayerDesc) -> Result<Heights>,
+}
+fn line(d: &LayerDesc) -> Result<Way> {
+    let k = |p: &[f32; 2]| format!("{} {}\n", p[0], p[1]);
+    let s = SplineDesc { name: d.name.clone(), rows: d.line()?.iter().map(k).collect(), ..Default::default() };
+    debug_assert!(s.knots().is_ok_and(|k: Vec<Knot>| k.len() > 1));
+    Way::new(&s, |_, _| 0.0)
+}
+
+impl Form {
+    pub fn new(d: &LayerDesc, mask: Mask, seed: u32, g: &Ground) -> Result<Self> {
+        use LayerKind::*;
+        let kind = match d.kind {
+            Hills => Kind::Hills,
+            Mountains => Kind::Mountains,
+            Rough => Kind::Rough,
+            Peak => Kind::Peak { at: d.at.context("at")?.into(), radius: d.radius.unwrap_or(600.0).max(1.0) },
+            Plateau => {
+                let at = d.at.map(Vec2::from).unwrap_or_else(|| {
+                    d.area.iter().map(|p| Vec2::from(*p)).sum::<Vec2>() / d.area.len().max(1) as f32
+                });
+                let level = d.height.map_or_else(|| (g.height)(at), |h| h.both()[1]);
+                Kind::Plateau { level, at, radius: d.radius.unwrap_or(120.0) }
+            }
+            Valley => Kind::Valley(line(d)?),
+            Terraces => Kind::Terraces,
+            Cliff => Kind::Cliff(line(d)?),
+            SeaFloor => Kind::SeaFloor { half: g.size * 0.5, sea: g.sea.unwrap_or(0.0) },
+            Image => Kind::Image((g.image)(d)?),
+            Strokes => Kind::Strokes(super::Strokes::new(d)?),
+            Erosion | Slump | Smooth | River | Lake => anyhow::bail!("{:?} needs the whole land", d.kind),
+        };
+        Ok(Self { d: d.clone(), mask, seed, kind })
+    }
+    /// Verändert sie die Höhe? Pinsel für Boden und Pflanzen tun es nicht
+    pub fn shapes(&self) -> bool {
+        !matches!(&self.kind, Kind::Strokes(s) if !s.shapes())
+    }
+    /// Höhe nach dieser Schicht. `least`: Kleiner als das (in Metern) bleibt weg, so grob ist das Gitter dort
+    pub fn apply(&self, p: Vec2, h: f32, least: f32, s: &Setting) -> f32 {
+        let k = if self.mask.everywhere() {
+            1.0
+        } else {
+            if self.mask.place(p) <= 0.0 {
+                return h;
+            }
+            self.mask.weight(p, &s.facts(p, h), s)
+        } * self.d.strength;
+        if k == 0.0 {
+            return h;
+        }
+        // Diese Arten wissen selbst, was aus der Höhe wird
+        let direct = |new: f32| h + (new - h) * k;
+        let d = &self.d;
+        let v = match &self.kind {
+            Kind::Hills => {
+                let size = d.size.unwrap_or(400.0);
+                let v = fbm(p / size, self.seed, d.octaves.unwrap_or(5), d.rough.unwrap_or(0.5), least / size);
+                d.tall(40.0) * (0.5 + v * 0.85)
+            }
+            Kind::Mountains => {
+                let size = d.size.unwrap_or(1800.0) * 0.72;
+                let bend = d.warp.unwrap_or(0.35) * size;
+                let q = p / (size * 1.4);
+                let off = Vec2::new(fbm(q, self.seed ^ 0xA1, 3, 0.5, 0.0), fbm(q + 31.7, self.seed ^ 0xB2, 3, 0.5, 0.0));
+                let q = (p + off * bend * 1.6) / size;
+                let r = ridges(q, self.seed, d.octaves.unwrap_or(7), d.sharp.unwrap_or(1.0), least / size);
+                // Unten weit und flach, oben steil
+                let t = ((r - 0.22) / 0.62).max(0.0);
+                d.tall(500.0) * t * t.min(1.0).sqrt()
+            }
+            Kind::Rough => {
+                let size = d.size.unwrap_or(6.0);
+                d.tall(0.35) * fbm(p / size, self.seed, d.octaves.unwrap_or(4), d.rough.unwrap_or(0.5), least / size)
+            }
+            Kind::Peak { at, radius } => {
+                let t = 1.0 - p.distance(*at) / radius;
+                if t <= 0.0 {
+                    return h;
+                }
+                let sharp = d.sharp.unwrap_or(1.0);
+                let r = ridges(p / (radius * 0.55), self.seed, 7, 1.0, least / (radius * 0.55));
+                let side = (1.0 - t) * t * 4.0;
+                let t = t.powf(1.0 + sharp * 0.7) * smooth(0.0, 0.25, t);
+                d.tall(400.0) * t * (1.0 + (r - 0.62) * 1.5 * side.min(1.0))
+            }
+            Kind::Plateau { level, at, radius } => {
+                let soft = d.soft.unwrap_or(40.0).max(0.1);
+                let e = if d.area.len() > 2 { inside(&d.area, p) } else { radius - p.distance(*at) };
+                return direct(h + (level - h) * smooth(-soft, 0.0, e));
+            }
+            Kind::Valley(way) => {
+                let half = d.wide(200.0) * 0.5;
+                let Some(n) = way.within(p, half) else { return h };
+                let edge = 1.0 - d.soft.unwrap_or(1.0).clamp(0.05, 1.0);
+                -d.depth.unwrap_or(60.0) * (1.0 - smooth(edge, 1.0, n.away / half))
+            }
+            Kind::Terraces => {
+                let step = d.step.unwrap_or(12.0).max(0.1);
+                let t = h / step + fbm(p / (step * 9.0), self.seed, 3, 0.5, 0.0) * 0.6;
+                let (n, f) = (t.floor(), t - t.floor());
+                let sharp = d.sharp.unwrap_or(0.7).clamp(0.0, 1.0);
+                let half = 0.5 - sharp * 0.44;
+                return direct(h + (n + smooth(0.5 - half, 0.5 + half, f) - t) * step * sharp.min(1.0));
+            }
+            Kind::Cliff(way) => {
+                let tall = d.tall(30.0);
+                let far = tall.abs() * 14.0 + 40.0;
+                let Some(n) = way.within(p, far) else { return h };
+                let bite = fbm(p / (tall.abs() * 0.9 + 2.0), self.seed, 5, 0.55, 0.0) * tall.abs() * 0.35;
+                let soft = d.soft.unwrap_or(4.0).max(0.2);
+                let end = 1.0 - smooth(0.0, tall.abs() * 3.0 + 1.0, (n.away - n.side.abs()).max(0.0));
+                -tall * smooth(-soft * 0.5, soft * 0.5, n.side + bite) * (1.0 - smooth(far * 0.3, far, n.away)) * end
+            }
+            Kind::SeaFloor { half, sea } => {
+                let q = p / half;
+                let r = (q.x.powi(4) + q.y.powi(4)).powf(0.25);
+                let wide = d.wide(500.0);
+                let bend = fbm(p / (wide * 1.3), self.seed, 5, 0.5, least / wide) * wide * 0.55;
+                let e = (1.0 - r) * half + bend - wide * 0.3;
+                let deep = sea - d.depth.unwrap_or(40.0);
+                return direct(h + (deep - h) * (1.0 - smooth(-wide * 0.25, wide * 0.7, e)));
+            }
+            Kind::Image(i) => i.at(p),
+            Kind::Strokes(all) => return direct(all.apply(p, h, || calm(s.field, p, h))),
+        };
+        match d.blend {
+            Blend::Add => h + v * k,
+            Blend::Set => direct(v),
+            Blend::Max => direct(h.max(v)),
+            Blend::Min => direct(h.min(v)),
+        }
+    }
+    pub fn strokes(&self) -> Option<&Strokes> {
+        match &self.kind {
+            Kind::Strokes(s) => Some(s),
+            _ => None,
+        }
+    }
+}
+/// Mittlere Höhe um eine Stelle, zu der ein glättender Pinsel zieht
+fn calm(f: Option<&Field>, p: Vec2, h: f32) -> f32 {
+    let Some(f) = f else { return h };
+    let r = f.step * 3.0;
+    let ring = [Vec2::X, Vec2::NEG_X, Vec2::Y, Vec2::NEG_Y].map(|d| f.linear(p + d * r));
+    (f.linear(p) + ring.iter().sum::<f32>()) / 5.0
+}

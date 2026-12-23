@@ -1,0 +1,107 @@
+use super::*;
+use crate::desc::LandDesc;
+use glam::Vec3Swizzles;
+
+pub(crate) const VALLEY: &str = r#"
+size = 1024
+seed = 7
+base = 40
+[[layer]]
+kind = "mountains"
+height = 260
+size = 700
+[[layer]]
+kind = "erosion"
+[[layer]]
+kind = "lake"
+name = "tarn"
+at = [150, 120]
+depth = 6
+radius = 60
+[[layer]]
+kind = "river"
+name = "brook"
+from = [-250, -380]
+width = [3, 9]
+[[layer]]
+kind = "rough"
+[[spline]]
+name = "road"
+kind = "road"
+rows = """
+-450 200
+-100 250
+ 420 180
+"""
+surface = "asphalt"
+paint = "gravel"
+[[ground]]
+name = "meadow"
+material = { set = "grass" }
+[[ground]]
+name = "rock"
+material = { set = "rock" }
+where = { slope = [36, 90] }
+[[ground]]
+name = "gravel"
+material = { set = "gravel" }
+"#;
+pub(crate) fn valley() -> Land {
+    make(VALLEY, None)
+}
+fn make(t: &str, cache: Option<PathBuf>) -> Land {
+    let d = LandDesc::parse(&[("valley.toml".into(), t.into())]).unwrap();
+    Land::new(d, &Sources { read: &|n| anyhow::bail!("no file {n}"), cache }).unwrap()
+}
+
+#[test]
+fn a_whole_valley() {
+    let l = valley();
+    let brook = &l.line("brook").unwrap().way;
+    // Wasser fließt nie bergauf, und sein Bett liegt darunter
+    let run: Vec<_> = brook.points().collect();
+    assert!(run.windows(2).all(|w| w[1].pos.y <= w[0].pos.y + 1e-3));
+    for s in run.iter().step_by(20) {
+        let bed = l.height(s.pos.xz(), 0.25, Use::Walk);
+        assert!(bed < s.pos.y - 0.2, "bed {bed} water {} at {}", s.pos.y, s.pos);
+    }
+    let lake = &l.lakes[0];
+    assert!(lake.deepest > 3.0 && lake.area > 2000.0, "{lake:?}");
+    let mid = (lake.lo + lake.hi) * 0.5;
+    assert_eq!(l.water(mid), Some(lake.level));
+    // Auf der Straße steht man auf der Straße, und sie ist nirgends zu steil
+    let road = l.line("road").unwrap();
+    for s in road.way.points().step_by(40) {
+        assert!(s.grade.abs() < 0.13, "{}", s.grade);
+        let bridge = road.bridges.iter().any(|b| s.pos.is_finite() && road.way.nearest(s.pos.xz()).s > b[0] - 3.0 && road.way.nearest(s.pos.xz()).s < b[1] + 3.0);
+        let h = l.height(s.pos.xz(), 0.25, Use::Walk);
+        assert!(bridge || (h - s.pos.y).abs() < 0.05, "{h} {}", s.pos);
+    }
+    let p = road.way.at(30.0).pos.xz();
+    assert_eq!(l.kind_at(p), "road");
+}
+#[test]
+fn the_edge_is_continuous_and_the_horizon_is_there() {
+    let l = valley();
+    for k in 0..40 {
+        let z = k as f32 * 20.0 - 400.0;
+        let h = |x: f32| l.height(Vec2::new(x, z), 1.0, Use::Walk);
+        assert!((h(511.9) - h(512.1)).abs() < 1.0, "{} {}", h(511.9), h(512.1));
+    }
+    let far: Vec<f32> = (0..50).map(|k| l.height(Vec2::new(5000.0, k as f32 * 150.0), 8.0, Use::Draw)).collect();
+    let (lo, hi) = (far.iter().copied().fold(f32::MAX, f32::min), far.iter().copied().fold(f32::MIN, f32::max));
+    assert!(hi - lo > 40.0, "{lo} {hi}");
+}
+#[test]
+fn a_stored_land_is_the_same() {
+    let dir = std::env::temp_dir().join(format!("skald-land-{}", std::process::id()));
+    let (a, b) = (make(VALLEY, Some(dir.clone())), make(VALLEY, Some(dir.clone())));
+    assert_eq!(a.field, b.field);
+    for k in 0..60 {
+        let p = Vec2::new(k as f32 * 19.0 - 600.0, k as f32 * 7.0 - 200.0);
+        assert!((a.height(p, 0.25, Use::Walk) - b.height(p, 0.25, Use::Walk)).abs() < 0.02, "{p}");
+    }
+    let other = make(&VALLEY.replace("height = 260", "height = 261"), Some(dir.clone()));
+    assert_ne!(other.hash, a.hash);
+    std::fs::remove_dir_all(dir).unwrap();
+}
