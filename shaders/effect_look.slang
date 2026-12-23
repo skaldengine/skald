@@ -53,11 +53,21 @@ float4 smoke(Look v) {
     // Die Deckkraft folgt der Dicke: Dünner Rauch läuft weich aus, nur dichter hat einen Umriss
     float deep = -log(1 - min(a.a, .985));
     deep = max(deep - fine * lerp(.35, .9, v.k.z), 0) * lerp(.75, 1.35, fine);
+    // Ein einzelner dünner Ballen hat gar keinen Rand, sonst schweben Scheiben in der Luft
+    float round = sq(saturate(1 - dot(v.uv, v.uv) * 1.15));
+    float thick = smoothstep(.12, .7, v.color.a);
+    deep = lerp(min(deep, 2.6) * round * 1.7, deep, thick);
     float o = 1 - exp(deep * log(1 - min(saturate(v.color.a), .985)) * .55);
     if (o < .002) discard;
     a.rgb /= max(a.a, .004);
     b.rgb /= max(a.a, .004);
+    // Durch dünnen Rauch geht das Licht hindurch, er hat kaum eine dunkle Seite
+    float even = dot(a.rgb + b.rgb, 1.0 / 6);
+    a.rgb = lerp(float3(even), a.rgb, lerp(.3, 1, thick));
+    b.rgb = lerp(float3(even), b.rgb, lerp(.3, 1, thick));
     o *= smoothstep(0, max(max(v.k.w, .01), front * 1.6), gap);
+    // Dicht vor dem Auge ist er kein Ballen mehr, sondern Luft
+    o *= smoothstep(.1, .9, v.w / max(v.size, .05));
     // Dünner Rauch vor der Sonne leuchtet auf
     float shine = 1 + 3.2 * pow(v.back, 7) * (1 - o);
     float3 c = v.sun * six(a.rgb, b.rgb, v.key_dir) * .24 * shine;
@@ -97,7 +107,7 @@ float4 leaf(Look v) {
     float3 n = normalize(v.key_dir);
     float s = dot(n, pc.f->sun_dir), l = dot(n, v.lamp_dir);
     // Beide Seiten leuchten, durchscheinend etwas wärmer
-    float3 c = v.sun * (abs(s) * .22 + .08) + v.lamp * (abs(l) * .22 + .08) + v.sky * .8;
+    float3 c = v.sun * (abs(s) * .17 + .06) + v.lamp * (abs(l) * .17 + .06) + v.sky * .8;
     float3 k = v.color.rgb * lerp(.75, 1.25, v.k.y) * (1 - vein * .25);
     a *= saturate(v.color.a);
     return float4(k * c * a, a);

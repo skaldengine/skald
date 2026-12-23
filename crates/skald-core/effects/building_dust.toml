@@ -2,15 +2,15 @@
 range = 300
 [[emitter]]
 name = "dust"
-color = [0.62, 0.58, 0.52, 0.32]
-size = [0.3, 0.55]
+color = [0.62, 0.58, 0.52, 0.20]
+size = [0.4, 0.95]
 life = [1.4, 3.6]
 grow = [[0, 0.7], [0.15, 1.8], [1, 4]]
-burst = 46
-area = [2, 0.1, 2]
+burst = 84
+area = [2, 0.35, 2]
 shape = "ring"
 vel = [0, 0.7, 0]
-spread = 0.6
+spread = 0.9
 outward = 1.7
 fade = [0.04, 1]
 drag = 2
