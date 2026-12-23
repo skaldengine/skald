@@ -41,7 +41,7 @@ go = "if exists(hunter) then away(hunter) else slope(grass) * 0.4 + wander() * 0
 name = "notice"
 for = "hare"
 every = 1
-set = { state = "if exists(hunter) then 1 else 0" }
+set = { state = "if exists(hunter) then afraid else calm" }
 [[rule]]
 name = "leverets"
 for = "hare"
