@@ -91,7 +91,8 @@ impl Way {
     ) -> Path {
         let left = |p: Vec3| toward.map_or(0.0, |t| Vec3::new(t.x - p.x, 0.0, t.z - p.z).length());
         let start = key(from);
-        self.nodes.remove(&start);
+        // Er steht selten genau in der Mitte. Entfernen darf man die Zelle nicht, andere zeigen auf sie
+        self.nodes.insert(start, Node { at: from, seen: who.t, next: vec![] });
         // Kosten bis hier, Vorgänger. Der Haufen ordnet nach Kosten und bei Gleichstand nach der Reihenfolge
         let mut best: HashMap<Key, (f32, Key)> = HashMap::from([(start, (0.0, start))]);
         let mut done: HashMap<Key, Vec3> = HashMap::new();
