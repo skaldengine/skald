@@ -47,15 +47,14 @@ impl Doc {
     /// Bytes eines Pufferabschnitts und sein Zeilenabstand
     pub(super) fn view(&self, i: usize) -> Result<(&[u8], Option<usize>)> {
         let v = self.at("bufferViews", i)?;
-        let b = self
-            .buffers
-            .get(index(&v["buffer"]).context("a bufferView has no buffer")?)
-            .context("a buffer is missing")?;
+        Ok((self.bytes(v).with_context(|| format!("bufferView {i}"))?, index(&v["byteStride"])))
+    }
+    /// Das Stück eines Puffers, das `buffer`, `byteOffset` und `byteLength` nennen
+    pub(super) fn bytes(&self, v: &Value) -> Result<&[u8]> {
+        let i = index(&v["buffer"]).context("it names no buffer")?;
+        let b = self.buffers.get(i).with_context(|| format!("buffer {i} is missing"))?;
         let (at, n) = (index(&v["byteOffset"]).unwrap_or(0), index(&v["byteLength"]).unwrap_or(0));
-        Ok((
-            b.get(at..at.saturating_add(n)).with_context(|| format!("bufferView {i} lies outside the data"))?,
-            index(&v["byteStride"]),
-        ))
+        b.get(at..at.saturating_add(n)).context("it lies outside the data")
     }
 
     /// Alle Zahlen eines Abschnitts. `source`: Objekt mit `bufferView` und `byteOffset`, `i`: für Meldungen
