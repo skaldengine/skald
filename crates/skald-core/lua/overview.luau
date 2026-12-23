@@ -65,6 +65,7 @@ function V.start(o)
     want = { pos = o.pos or cam.target, dist = o.dist or 120, yaw = o.yaw or 0 }
     now = table.clone(want)
     V.on, V.follow, travel = true, nil, nil
+    V.sent, box, last, press = nil, nil, nil, nil
     P.key, P.frame = V.keys.select, false
     P.show(true)
     place()
