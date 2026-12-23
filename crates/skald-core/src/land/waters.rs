@@ -27,16 +27,18 @@ fn read(t: Option<&toml::Table>, name: &str) -> Result<WaterDesc> {
     d.name = name.into();
     Ok(d)
 }
-/// Punkte des Laufs: weit auseinander, wo er ruhig fließt
+/// Punkte des Laufs: weit auseinander, wo er ruhig fließt. Dicht auch einen Meter vor und hinter jeder Stufe, sonst
+/// rundet die Kurve dazwischen ihre Kante ab
 fn course(l: &Line) -> Vec<[f32; 4]> {
     let mut out: Vec<[f32; 4]> = vec![];
     let mut last = f32::MIN;
     let end = l.way.length();
     let count = (end / l.way.step()).round() as usize;
+    let steep = |s: f32| l.way.at(s.clamp(0.0, end)).grade.abs() > RAPID;
     for i in 0..=count {
         let s = i as f32 * l.way.step();
         let p = l.way.at(s);
-        let gap = if p.grade.abs() > RAPID { 1.0 } else { CALM };
+        let gap = if [s - 1.0, s, s + 1.0].into_iter().any(steep) { 1.0 } else { CALM };
         if s - last >= gap - 0.01 || i == count {
             out.push([p.pos.x, p.pos.y, p.pos.z, p.width]);
             last = s;
