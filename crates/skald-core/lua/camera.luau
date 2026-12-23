@@ -181,7 +181,9 @@ local function track(keys, name, make)
     return if #t > 0 then spline(t, y) else nil
 end
 
+-- Nennt b etwas nicht, bleibt es wie in a
 local function mix(a, b, k)
+    if b == nil then return a end
     if type(a) == "number" then return a + (b - a) * k end
     if type(a) ~= "table" then return if k < 1 then a else b end
     local o = {}
@@ -228,7 +230,7 @@ function C.fly(keys, o)
         for n, v in k.env or {} do
             env[n] = env[n] or { { t = 0, v = world.env[n] } }
             if k.t <= 0 then
-                env[n][1].v = v
+                env[n][1].v = mix(env[n][1].v, v, 1)
             else
                 table.insert(env[n], { t = k.t, v = v })
             end
@@ -254,7 +256,10 @@ function C.fly(keys, o)
             world.env[n] = if b then mix(a.v, b.v, smooth((t - a.t) / (b.t - a.t))) else a.v
         end
         for _, k in keys do
-            if k.event and k.t > last and k.t <= t then emit(k.event, k) end
+            if k.t > last and k.t <= t then
+                if k.event then emit(k.event, k) end
+                if k.mood then world:mood(k.mood, k.mood_time) end
+            end
         end
         last = t
         t += wait_real(0)

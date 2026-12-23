@@ -9,6 +9,7 @@ pub const DOCS: &[(&str, &str)] = pages!(
     "agents",
     "cli",
     "scene-format",
+    "picture",
     "scripting",
     "weather",
     "traversal",
