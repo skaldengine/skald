@@ -86,6 +86,7 @@ where = [
     { by = "ground", from = 0.5, to = 1.0 },
 ]
 blend = 7
+lip = 0.8
 
 [[wall.layers]]                     # moss from the foot up, joints first
 a = { set = "moss", size = 0.7 }
@@ -99,6 +100,7 @@ where = [{ by = "ground", from = 0.9, to = 0.1 }, { by = "relief", from = 0.9, t
 | `amount` | 1 | 0–1: how much of what is below it hides |
 | `blend` | 4 | Sharpness of the edge. It follows the relief of both layers. |
 | `coat` | 0 | 0–1: clear film on top, smooth and shiny: ice, varnish, slime |
+| `lip` | 0 | 0–1: how thick the layer looks at its edge, by a shadow on what lies below: plaster 0.8, peeling paint 0.4. Reaches as far as the ramp of the conditions |
 | `cloth` | false | Soft sheen at grazing angles: felt, down, dry moss |
 
 A condition is `{ by, from, to, size }`. Where the value is `from` the layer is absent, where it is `to` it is complete, with a ramp in between. `from` may be the larger of the two.
@@ -116,7 +118,7 @@ A condition is `{ by, from, to, size }`. Where the value is `from` the layer is 
 | `wet`, `snow` | [Weather](weather.md): how wet the scene or the character is, how much snow lies |
 | `seed` | Random number of the entity, 0–1: `from = 0.6, to = 0.7` gives the layer to every third thing |
 
-All materials run through the same shader. Changing, adding or removing a layer compiles nothing and shows at once in dev mode. A layer costs time only on the pixels it covers. As long as something in the scene wears a material with paint, `fabric` or layers, a larger version of the shader runs, which took 0.2 ms longer in Klamm (1920×1080, Arc A750). Scenes without them keep the smaller one, whatever else the game contains. Reflections and bounced light see `a` and `b` only.
+All materials run through the same shader. Changing, adding or removing a layer compiles nothing and shows at once in dev mode. A layer costs time only on the pixels it covers. As long as something in the scene wears a material with paint, `fabric`, layers, or `depth` without `uv`, a larger version of the shader runs, which took 0.2 ms longer in Klamm (1920×1080, Arc A750). Scenes without them keep the smaller one, whatever else the game contains. Reflections and bounced light see `a` and `b` only.
 
 ### Worn paint
 
@@ -213,7 +215,7 @@ skald --game mygame material new field --like furrows
 skald --game mygame material new wheat --like grain --color 0.60,0.42,0.16
 ```
 
-- On a model `relief` lifts the clods and ears out of the surface near the camera, with real outlines. The model may be a flat plate, but its top needs smooth normals and an edge that stays down. `depth` has no effect there without `uv`.
+- On a model `relief` lifts the clods and ears out of the surface near the camera, with real outlines. The model may be a flat plate, but its top needs smooth normals and an edge that stays down. Where the relief ends `depth` takes over.
 - On terrain use the layer as ground. `depth` then shows within 14 m, `relief` farther.
 - Rows run along z. `hex = 0` shifts the pattern so that it does not repeat, but never turns the rows. For a field that runs the other way turn the model by 90°.
 - `size` is the real size: furrows are 37 cm apart, rows of ripe grain 12 cm. Doubling it makes a toy landscape.

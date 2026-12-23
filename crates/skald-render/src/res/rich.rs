@@ -2,7 +2,11 @@
 //! `shaders/geometry_resolve.slang`. Allein dass ihr Code dasteht, kostet Zeit. Deshalb läuft er nur, solange etwas in
 //! der Szene ihn braucht, nicht schon, weil es irgendwo im Spiel ein Auto gibt.
 use super::{Resources, flags};
-use crate::{Instance, fields::Field, gpu_types::MaterialGpu};
+use crate::{
+    Instance,
+    fields::Field,
+    gpu_types::{LayerGpu, MaterialGpu},
+};
 use std::{collections::HashSet, sync::Arc};
 
 /// Welche Netze solche Materialien tragen
@@ -14,7 +18,13 @@ pub(super) struct Rich {
 }
 /// Glas zeichnet ein eigener Durchgang
 pub(super) fn needs(m: &MaterialGpu) -> bool {
-    m.flags & flags::GLASS == 0 && (m.stack_n > 0 || m.flags & (flags::PAINT | flags::PLAIN | flags::FABRIC) != 0)
+    m.flags & flags::GLASS == 0
+        && (m.stack_n > 0 || m.flags & (flags::PAINT | flags::PLAIN | flags::FABRIC) != 0 || deep(m))
+}
+/// Tiefe in einer Textur, die ohne UV auf dem Modell liegt. Auf Gelände und mit UV kann sie auch der kleine Durchgang
+fn deep(m: &MaterialGpu) -> bool {
+    let on = |l: &LayerGpu, uv: u32| l.pom > 0.0 && m.flags & uv == 0;
+    m.flags & flags::TERRAIN == 0 && (on(&m.a, flags::UV_A) || m.flags & flags::SECOND != 0 && on(&m.b, flags::UV_B))
 }
 impl Resources {
     pub(crate) fn is_rich(&mut self, things: &[Instance], fields: &[Arc<Field>]) -> bool {
@@ -57,5 +67,13 @@ mod tests {
         let of = |flags, stack_n| needs(&MaterialGpu { flags, stack_n, ..MaterialGpu::zeroed() });
         assert!(!of(0, 0) && !of(flags::GLASS | flags::PLAIN, 0));
         assert!(of(flags::PAINT, 0) && of(flags::FABRIC, 0) && of(0, 1));
+    }
+    #[test]
+    fn depth_needs_it_only_without_uvs_and_off_the_terrain() {
+        let of = |flags| {
+            let a = LayerGpu { pom: 0.03, ..LayerGpu::zeroed() };
+            needs(&MaterialGpu { flags, a, ..MaterialGpu::zeroed() })
+        };
+        assert!(of(0) && !of(flags::UV_A) && !of(flags::TERRAIN));
     }
 }

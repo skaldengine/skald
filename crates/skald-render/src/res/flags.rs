@@ -9,6 +9,10 @@ pub(super) const GLASS: u32 = 1 << 14;
 /// Haare und kurzes Fell
 pub(super) const FUR: u32 = 1 << 19;
 pub(super) const SECOND: u32 = 4;
+/// Die Lagen `a` und `b` nehmen die UV des Modells
+pub(super) const UV_A: u32 = 1;
+pub(super) const UV_B: u32 = 2;
+pub(super) const TERRAIN: u32 = 16;
 
 /// Wehen Haare mit diesen Materialien im Wind? Der Alphawert der Ecken sagt, wie weit. Trägt er schon die Maske einer
 /// zweiten Lage, geht das nicht
@@ -49,8 +53,8 @@ pub(super) fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
     );
     let mut flags = 0;
     for (on, f) in [
-        (d.a.uv, 1),
-        (d.b.as_ref().is_some_and(|b| b.uv), 2),
+        (d.a.uv, UV_A),
+        (d.b.as_ref().is_some_and(|b| b.uv), UV_B),
         (d.b.is_some() && !["runes", "skin"].contains(&d.special.as_str()), SECOND),
         (d.two_sided || d.cutout || d.fur, 8),
         (d.cutout, CUTOUT),
@@ -68,7 +72,7 @@ pub(super) fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
     }
     flags |= match d.special.as_str() {
         "" | "paint" => 0,
-        "terrain" => 16,
+        "terrain" => TERRAIN,
         "runes" => 32,
         "gem" => 64,
         "ember" => 512,

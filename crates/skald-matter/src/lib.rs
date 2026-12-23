@@ -63,7 +63,7 @@ const fn with(p: Preset, extra: &'static str) -> Preset {
 const fn woven(name: &'static str, about: &'static str, make: fn(&Look) -> Surface, extra: &'static str) -> Preset {
     Preset { name, about, layer: ", detail = 0", extra, make }
 }
-/// Boden mit Tiefe: `depth` gilt auf Gelände, `relief` auf allem anderen
+/// Boden mit Tiefe: nah steht das `relief` wirklich heraus, dahinter und auf Gelände übernimmt `depth`
 const fn deep(name: &'static str, about: &'static str, make: fn(&Look) -> Surface, layer: &'static str) -> Preset {
     Preset { name, about, layer, extra: "wear = 0", make }
 }

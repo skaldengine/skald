@@ -71,6 +71,7 @@ const STACK: &[(&str, &str, Hint)] = &[
     ("amount", "Hides what is below", Range(0.0, 1.0, "")),
     ("blend", "Sharpness of the edge", Range(0.1, 20.0, "")),
     ("coat", "Shiny film on top", Range(0.0, 1.0, "")),
+    ("lip", "Looks thick at its edge", Range(0.0, 1.0, "")),
     ("cloth", "Soft sheen", Auto),
 ];
 /// Tabellen für die Lagen: Name, Abschnitt. Nur die erste muss es geben
