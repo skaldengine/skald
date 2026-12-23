@@ -180,6 +180,7 @@ impl Renderer {
         let x = Ctx { v, t, pl: &self.pipelines, f, cur, old, eye: &eye, last: &self.last, reset, expo, crowd, skin };
         let p = &mut self.passes;
         p.weather.fine = self.quality.weather;
+        p.geometry.rich = self.res.rich;
         cmd.scope("tracks+sky", |cmd| {
             p.tracks.record(cmd, &x, shift);
             p.weather.before(cmd, &x);
