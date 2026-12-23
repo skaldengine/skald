@@ -66,7 +66,7 @@ models = ["birke0", "birke1", "birke2"]
 by = "python art/wanderer.py"
 models = ["wanderer"]
 [[made]]
-by = "python art/held.py"
+by = "python art/held_tex.py, then art/held.py"
 models = ["held"]
 textures = [
   "h_borte", "h_brokat", "h_bronze", "h_eisen", "h_haar", "h_lamelle", "h_leder", "h_leinen", "h_patina", "h_schlamm",
@@ -77,7 +77,7 @@ by = "python art/terrain.py"
 models = ["mountains", "terrain"]
 files = ["terrain.hgt"]
 [[made]]
-by = "blender -b --python art/export.py -- logs|plants|rocks|sword"
+by = "blender -b --python: art/nature_assets.py and art/sword.py, then art/export.py -- logs|plants|rocks|sword"
 models = [
   "campfire", "fallen_log", "grass0", "kiefer0", "kiefer1", "kiefer2", "kiefer3", "rock0", "rock1", "rock2", "sword",
   "woodpile",

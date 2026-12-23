@@ -40,7 +40,8 @@ def rules(game):
         (r"scripts/demos/fetch_scans\.py", "art/scans_holen.py"),
         (r"scripts/demos/klamm\.py", "art/scans_einbauen.py"),
         (r"scripts/demos/arena_layout\.py", "art/arena_layout.py"),
-        (r"art/labor/animation/(?=(?:held|riese)\.toml|touche)", "art/aufnahmen/"),
+        (r"art/labor/animation/(?=(?:held|riese|gang)\.toml|touche)", "art/aufnahmen/"),
+        (r"games/labor/(?=motions)", ""),
         (r"LICENCES\.md", "lizenzen/Bewegung.md"),
         (r"parents\[2\]", "parents[1]"),
         # Was dabei an leeren Resten entsteht

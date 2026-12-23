@@ -2,6 +2,7 @@
 
 python scripts/next_release.py [LIST] --check   only see whether every text it would replace is still there
 python scripts/next_release.py [LIST]           replace them, and name lines that may be out of date now
+python scripts/next_release.py LIST NAME=value  fills in a word of [words]. A - means no address: links to it go
 
 LIST is next_release.toml for the next release, or demos/apart/list.toml for the day the demo games have repositories of
 their own. Afterwards the entries that were used are gone from the list. Nothing is committed."""
@@ -28,7 +29,10 @@ def main():
     raw, end = read(LIST)
     o = tomllib.loads(raw)
     # Platzhalter in den neuen Texten: VERSION und was unter [words] steht
-    words = {"VERSION": o.get("version", ""), **o.get("words", {})}
+    given = dict(a.split("=", 1) for a in sys.argv[1:] if "=" in a)
+    if unknown := given.keys() - o.get("words", {}).keys():
+        sys.exit(f"{LIST.name} has no such word under [words]: {', '.join(sorted(unknown))}")
+    words = {"VERSION": o.get("version", ""), **o.get("words", {}), **given}
     files, wrong = {}, []
     check = "--check" in sys.argv
     if not check and (empty := [w for w in o.get("words", {}) if not words[w]]):
@@ -36,6 +40,9 @@ def main():
 
     def fill(t):
         for w, by in words.items():
+            if by == "-":
+                t = re.sub(rf"\[([^\]]+)\]\({w}\)", r"\1", t)
+                by = "Its repository is not published yet."
             t = t.replace(w, by)
         return t
 

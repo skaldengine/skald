@@ -28,6 +28,7 @@ without = [
 "scripts/demos/klamm.py" = "art/scans_einbauen.py"
 "art/labor/animation/held.toml" = "art/aufnahmen/held.toml"
 "art/labor/animation/riese.toml" = "art/aufnahmen/riese.toml"
+"art/labor/animation/gang.toml" = "art/aufnahmen/gang.toml"
 "art/labor/animation/touche.py" = "art/aufnahmen/touche.py"
 
 [klamm.licences]

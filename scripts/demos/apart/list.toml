@@ -1,5 +1,5 @@
-# Texts that become true once the demo games have repositories of their own. Fill in the addresses, then run
-# `python scripts/next_release.py scripts/demos/apart/list.toml`. Every `now` has to stand in its file exactly once.
+# Texts that become true once the demo games have repositories of their own. scripts/demos/part.py
+# puts them in, with the addresses of the repositories or without any. Every `now` has to stand in its file exactly once.
 what = "the demo games in repositories of their own"
 # Zeilen, die danach noch jemand ansehen muss
 old = '--game (klamm|winterwacht|weltenflug)|games/(klamm|winterwacht|weltenflug)|scripts/demos|demos\.md#assets'
@@ -76,3 +76,51 @@ then = "skald upscale --bot weg --at 40 --crop 900,400,640,400     # a bot of yo
 file = "docs/en/getting-started.md"
 now = "| `held`, `boss` | entity names in the demo game Winterwacht | hero, boss |"
 then = "| `held`, `boss` | entity names in the demo games | hero, boss |"
+
+[[text]]
+file = "docs/en/beasts.md"
+now = "`games/klamm/scripts/klamm/wolf.luau` does this."
+then = "The wolves of [Klamm](KLAMM) do this."
+
+[[text]]
+file = "site/index.html"
+now = "# games/winterwacht/scenes/winterwacht.toml"
+then = "# scenes/winterwacht.toml"
+
+[[text]]
+file = "site/index.html"
+now = "$ skald --game weltenflug check"
+then = "$ skald check"
+
+[[text]]
+file = "site/llms.txt"
+now = "what they show, their files, how to run them"
+then = "what they show and where they are"
+
+[[text]]
+file = ".github/workflows/ci.yml"
+now = "          python scripts/next_release.py scripts/demos/apart/list.toml --check\n"
+then = ""
+
+[[text]]
+file = "art/dorf.py"
+now = "python art/dorf.py [Name …]   (Brücke, Turm, Burg:\nart/burg.py)"
+then = "python art/dorf.py [Name …]"
+
+[[text]]
+file = "scripts/next_release.py"
+now = """
+LIST is next_release.toml for the next release, or demos/apart/list.toml for the day the demo games have repositories of
+their own. Afterwards"""
+then = """
+LIST is next_release.toml if none is named. Afterwards"""
+
+[[text]]
+file = "art/labor/lager.py"
+now = "füllt das Lager aus cache/art und den Demos, solange sie da sind"
+then = "füllt das Lager aus cache/art, wohin die Programme in art/ schreiben"
+
+[[text]]
+file = "art/labor/lager.py"
+now = """VON = [Path(ROOT, *p) for p in (("games", "klamm"), ("examples", "klamm"), ("cache", "art"))]"""
+then = """VON = [Path(ROOT, "cache", "art")]"""

@@ -23,10 +23,16 @@ def stem(kind, path):
 
 
 def modules(lua, texts):
-    """Was die Module der Engine selbst abspielen, wenn das Spiel sie einbindet: skald/combat sucht einen Klang hieb"""
-    used = {m for t in texts.values() if isinstance(t, str) for m in re.findall(r'require\("skald/(\w+)"\)', t)}
-    text = " ".join(p.read_text("utf8") for m in used for p in lua.glob(f"{m}.luau"))
-    return set(re.findall(r':play\([^\n]*?"(\w+)"', text))
+    """Was die Module der Engine selbst abspielen, wenn das Spiel sie einbindet: skald/combat sucht einen Klang hieb.
+    Module binden auch einander ein"""
+    ask = lambda t: re.findall(r'require\("skald/([\w/]+)"\)', t)
+    seen, todo = {}, [m for t in texts.values() if isinstance(t, str) for m in ask(t)]
+    while todo:
+        m = todo.pop()
+        if m not in seen:
+            seen[m] = " ".join(p.read_text("utf8") for p in (lua / f"{m}.luau", lua / m / "init.luau") if p.is_file())
+            todo += ask(seen[m])
+    return set(re.findall(r':play\([^\n]*?"(\w+)"', " ".join(seen.values())))
 
 
 def shared(art, lua, game, texts, without):
