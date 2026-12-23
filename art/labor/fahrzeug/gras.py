@@ -10,6 +10,10 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path[:0] = [HERE, os.path.join(ROOT, "art")]
 from skraw import Part, write
 
+# So weit geht eine Spitze im Wind mit, gemessen an ihrer Höhe. Alpha 1 hieße einen Meter: Kurze Halme lägen dann flach
+# im Boden, und auf der Wiese stünde nichts
+SOFT = 0.28
+
 
 def roots(r, count, reach, per, spread):
     """Büschel: Halme sammeln sich um Mittelpunkte. Gleichmäßig in einem Kreis"""
@@ -35,7 +39,7 @@ def ribbons(mat, r, root, h, wide, lean, steps):
         mid[:, 1] += h * t * (1 - 0.3 * bend * t) - 0.015
         half = (w * (1 - 0.35 * t) * 0.5)[:, None]
         nrm = -out * 0.45 + np.array([0, 1.0, 0]) + r.normal(0, 0.10, (count, 3))
-        col = np.stack([np.full(count, 0.36 + 0.64 * t), 0 * h, vary, np.full(count, t * t)], -1)
+        col = np.stack([np.full(count, 0.36 + 0.64 * t), 0 * h, vary, SOFT * h * t * t], -1)
         for g in (-1, 1) if k < steps else (0,):
             p.append(mid + side * half * g), n.append(nrm + side * g * 0.35), c.append(col)
     i, tri = np.arange(count), []
@@ -58,7 +62,7 @@ def discs(mat, r, at, size, corners, tilt, cup=0.0):
     x = np.cross(up, [0.0, 0.0, 1.0])
     x /= np.linalg.norm(x, axis=1, keepdims=True)
     y = np.cross(up, x)
-    vary, sway = r.uniform(0, 1, n), np.clip(at[:, 1] / 0.4, 0, 1) ** 2
+    vary, sway = r.uniform(0, 1, n), SOFT * at[:, 1].clip(0)
     ring = [at - up * (size * cup)[:, None]]
     for k in range(corners):
         a = turn + 2 * np.pi * k / corners
