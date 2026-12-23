@@ -6,12 +6,14 @@ local M = {}
 -- Runde gehen: route = { v3, … }, an jedem Punkt kurz stehen
 function M.patrol(route, o)
     o = o or {}
+    if #route == 0 then error("a patrol needs a route with at least one place", 0) end
     return {
         name = "patrol",
         want = function(me) return 0.3, "on duty" end,
         run = function(me)
             local d = me.data
-            if not d.leg then
+            -- Aus einem Spielstand kann er auf einer längeren Runde kommen
+            if not d.leg or not route[d.leg] then
                 -- An der nächsten Stelle einsteigen, nicht am Anfang
                 local best = 1
                 for i, p in route do
