@@ -31,6 +31,7 @@ impl World {
         self.dt = dt;
         self.time += dt;
         self.cut = false;
+        self.waft(dt);
         self.hold_still();
         self.stamps.clear();
         self.drops.clear();

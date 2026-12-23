@@ -60,6 +60,8 @@ impl World {
         self.shades.all = old.shades.all.clone();
         if self.scene.weather.is_some() && old.scene.weather.is_some() {
             self.weather.take_over(&old.weather, s.shift);
+        } else {
+            self.weather.go_on(&old.weather);
         }
         if let (Some(a), Some(b)) = (&mut self.scene.sky, &old.scene.sky) {
             (a.time, a.day) = (b.time, b.day);
