@@ -180,6 +180,7 @@ An entity needs at least one of `model`, `character`, `car`, `collider`, `light`
 | `box` | Half extents `[x, y, z]` |
 | `sphere` | `[radius]` |
 | `capsule`, `cylinder` | `[radius, half height]` |
+| `hull` | – The convex hull of the model, for loose stones, barrels and fragments |
 | `mesh` | – The triangles of the model itself, for cliffs, caves and buildings. Only for fixed entities in the scene file. |
 | `none` | – |
 
@@ -196,7 +197,9 @@ Ground is the highest surface under the feet that a step can reach: the terrain 
 - Characters with `solid = false` ignore colliders and stay on the terrain.
 - Snow tracks and dust appear on the terrain only.
 
-`offset` moves the collider relative to the entity and defaults to `[0, 0, 0]`. Without an offset it is centred on the entity's origin.
+`offset` moves the collider relative to the entity and defaults to `[0, 0, 0]`. Without an offset it is centred on the entity's origin. `size` and `offset` grow with the `scale` of the entity.
+
+More keys of `collider`, such as `material`, `friction`, `bounce`, `gravity` and `lock`, are in [Physics](physics.md#loose-bodies).
 
 ### `[[place]]`: many things, one line each
 
