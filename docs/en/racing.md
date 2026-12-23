@@ -292,7 +292,9 @@ On a long straight it stays in the slipstream until it has to pull out. If someb
 | `pace` | – | m/s at most, for a formation lap or traffic |
 | `line` | 0 | m beside the fastest line |
 
-`car.driver = nil` gives the car back.
+`car.driver = nil` gives the car back. `car.wanted` is the speed in m/s the driver aims at right now, `nil` without one.
+
+A driver who is wedged backs off and tries again. After nine seconds without getting on it is put back on the road, and if that happens again at the same place a little further along it, so that something that lies across the road never stops a race.
 
 ### Without a track
 

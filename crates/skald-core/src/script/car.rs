@@ -154,6 +154,8 @@ impl UserData for CarRef {
             let m = see(lua, t, |v| v.driver.as_ref().map(|d| d.pilot.mood.clone()))?;
             m.map(|m| lua.to_value(&m)).transpose()
         });
+        // So schnell will der Fahrer hier sein
+        info(f, "wanted", |v| v.driver.as_ref().map(|d| d.pilot.want));
         f.add_field_method_set("driver", |lua, t, o: Option<Table>| {
             let mood = o.map(|o| lua.from_value::<Mood>(Value::Table(o))).transpose()?;
             attempt(lua, |w| {
