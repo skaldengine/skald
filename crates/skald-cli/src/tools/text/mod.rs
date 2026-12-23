@@ -3,6 +3,7 @@ mod check;
 mod csv;
 mod file;
 mod ids;
+mod scripts;
 
 pub use check::{Kind, issues};
 
@@ -89,6 +90,9 @@ pub fn sources(a: &Assets) -> Result<Vec<Source>> {
                 put(format!("cutscene.who.{}", line_key("", who)), "name".into(), who.into());
             }
         }
+    }
+    for (key, script, text) in scripts::texts(a) {
+        put(key, script, text);
     }
     Ok(out)
 }

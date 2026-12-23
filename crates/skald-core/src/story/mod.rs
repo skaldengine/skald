@@ -92,6 +92,9 @@ impl Story {
         for (n, i) in &self.items {
             put(format!("item.{n}.name"), "item", &i.name);
             put(format!("item.{n}.text"), "item", &i.text);
+            // Überschriften der Tasche. Doppelte wirft der Aufrufer weg
+            put(format!("ui.kind_{}", i.kind), "kind of item", &i.kind);
+            i.stats.keys().for_each(|s| put(format!("ui.stat_{s}"), "value of an item", s));
         }
         for (n, c) in &self.codex {
             put(format!("codex.{n}.title"), "codex", &c.title);
@@ -104,6 +107,9 @@ impl Story {
         }
         for t in self.talks.values() {
             out.extend(t.texts());
+            for n in t.notes() {
+                out.push((format!("choice.{n}"), "note beside an answer".into(), n.into()));
+            }
         }
         out
     }

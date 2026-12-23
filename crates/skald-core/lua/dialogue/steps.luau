@@ -19,14 +19,15 @@ function do_op.call(t, op)
     table.insert(t.stack, { file = t.file, pc = t.pc })
     if op.file then do_op.away(t, op) else t.pc = op.to end
 end
-function do_op.back(t)
+-- Kam niemand mit `-> knoten ->` hierher, geht es einfach weiter
+local function back(t)
     local s = table.remove(t.stack)
-    if not s then return false end
-    jump(t, s.file, s.pc)
-    return true
+    if s then jump(t, s.file, s.pc) end
+    return s ~= nil
 end
+function do_op.back(t) back(t) end
 -- Am Ende eines aufgerufenen Knotens geht es zurück, sonst ist Schluss
-function do_op.stop(t) return do_op.back(t) end
+do_op.stop = back
 function do_op.test(t, op)
     if not logic.check(op.code, `dialogue/{t.file}.talk, line {op.at}`) then t.pc = op.to end
 end

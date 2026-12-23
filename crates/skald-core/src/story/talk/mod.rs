@@ -129,6 +129,16 @@ impl Talk {
         }
         out
     }
+    /// Notizen neben Antworten
+    pub fn notes(&self) -> Vec<&str> {
+        let mut out = vec![];
+        for o in &self.ops {
+            if let Op::Choose { list, .. } = o {
+                out.extend(list.iter().filter_map(|c| c.tags.get("note").map(String::as_str)));
+            }
+        }
+        out
+    }
     /// Bedingungen (`true`) und Anweisungen (`false`) mit ihrer Zeile
     pub fn code(&self) -> Vec<(bool, &str, usize)> {
         let mut out = vec![];

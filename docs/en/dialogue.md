@@ -40,7 +40,7 @@ dialogue.play("camp/ask")     -- in go(): starts at a node and waits for the end
 | `+ text` | An answer that stays |
 | `* {condition} Short \| What is said -> node` | Only offered if the condition holds. The list shows `Short`, the hero says the rest. |
 | `-> node`, `-> file/node` | Go there. `-> end` ends the conversation. |
-| `-> node ->` | Go there and come back at its end or at `<-` |
+| `-> node ->` | Go there and come back at its end or at `<-`. If the node was reached with `-> node`, `<-` has no effect and the lines below it follow. |
 | `if x:`, `elif x:`, `else:` | The indented lines below, or one jump on the same line |
 | `~ statement` | Changes a fact or calls a function: `~ ketil.trust += 1`, `~ begin("beacon")` |
 | `random:`, `cycle:`, `sequence:` | One of the `- ` lines below: any but the last one, in turn, or one after the other until the last one stays |

@@ -147,7 +147,8 @@ end
 local UPHILL = { v3(-2.6, 0, 39.6), v3(-6.2, 0, 39.6), v3(-7.6, 0, 41.2) }
 function phases.light()
     if facts.beacon.lit then
-        need(quests.state("beacon", "back") == "active", "the quest does not send the hero back")
+        -- The quest looks at the facts in the next frame
+        if quests.state("beacon", "back") ~= "active" then return {} end
         need(bag.count("wood") == 0, "the wood is still in the bag")
         need(world:find("beacon").power > 50, "the beacon is dark")
         leg = 3

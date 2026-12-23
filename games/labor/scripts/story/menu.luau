@@ -3,6 +3,11 @@ local U = require("skald/ui")
 local save = require("skald/save")
 local Menu = { page = "main" }
 local NAMES = { en = "English", de = "Deutsch", ar = "العربية", zh = "中文", xx = "Ẋẋ", xr = "xr" }
+local TITLES = {
+    main = function() return tr("ui.title_pause", nil, "Pause") end,
+    save = function() return tr("ui.save", nil, "Save") end,
+    load = function() return tr("ui.load", nil, "Load") end,
+}
 local GOLD, DIM = { 0.95, 0.78, 0.46, 1 }, { 0.72, 0.71, 0.68, 0.85 }
 
 local function clock(s) return string.format("%d:%02d", s // 60, math.floor(s % 60)) end
@@ -75,12 +80,11 @@ pages.save, pages.load = slots, slots
 function Menu.open()
     Menu.page = "main"
     U.show("pause", function()
-        local title = { main = "Pause", save = "Save", load = "Load" }
         return U.panel({
             w = 620,
             pad = 38,
             gap = 14,
-            U.text(tr("ui.title_" .. Menu.page, nil, title[Menu.page]), "heading"),
+            U.text(TITLES[Menu.page](), "heading"),
             U.rule({ w = "grow", thick = 1, color = { 0.95, 0.78, 0.46, 0.5 } }),
             table.unpack(pages[Menu.page]()),
         })

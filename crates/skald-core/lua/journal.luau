@@ -5,8 +5,12 @@ local Q = require("skald/quests")
 local J = { page = "quests", maps = {}, pages = {} }
 local GOLD, DIM = { 0.95, 0.78, 0.46, 1 }, { 0.72, 0.71, 0.68, 0.85 }
 local chosen = {}
+local LOCKED = {
+    points = function() return tr("ui.locked_points", nil, "Not enough points") end,
+    needs = function() return tr("ui.locked_needs", nil, "Needs another skill first") end,
+    full = function() return tr("ui.locked_full", nil, "Mastered") end,
+}
 
-local function word(key, text) return tr("ui." .. key, nil, text) end
 local function line(text, style, more) return U.text(text, style, more) end
 -- Liste links, Einzelheiten rechts
 local function book(rows, detail)
@@ -47,7 +51,7 @@ end
 function J.pages.quests()
     local list = Q.journal()
     local now = pick("quests", list)
-    if not now then return nothing(word("no_quests", "No quests yet")) end
+    if not now then return nothing(tr("ui.no_quests", nil, "No quests yet")) end
     local rows = {}
     for _, q in list do
         local icon = if q.state == "done" then "check" elseif q.state == "failed" then "cross" else "quest"
@@ -75,23 +79,23 @@ function J.pages.bag()
     local B = require("skald/bag")
     local list = B.list()
     local now = pick("bag", list)
-    if not now then return nothing(word("empty_bag", "You carry nothing")) end
+    if not now then return nothing(tr("ui.empty_bag", nil, "You carry nothing")) end
     local rows, kind = {}, nil
     for _, e in list do
         if e.kind ~= kind then
             kind = e.kind
-            table.insert(rows, line(word("kind_" .. kind, kind), "caption", { pad = 6 }))
+            table.insert(rows, line(tr("ui.kind_" .. kind, nil, kind), "caption", { pad = 6 }))
         end
         table.insert(rows, entry("bag", e.id, e.name, {
             icon = e.icon,
-            note = if e.worn then word("worn", "worn") elseif e.count > 1 then "×" .. e.count else nil,
+            note = if e.worn then tr("ui.worn", nil, "worn") elseif e.count > 1 then "×" .. e.count else nil,
             on = function() B.use(e.id) end,
         }))
     end
     local d = { line(now.name, "heading"), line(B.text(now.id), "body", { size = 19, w = "grow" }) }
     if now.picture then table.insert(d, 1, U.image({ image = now.picture, h = 260 })) end
     for n, v in B.item(now.id).stats do
-        table.insert(d, line(word("stat_" .. n, n) .. `  <gold>{if v > 0 then "+" else ""}{v}</>`, "small"))
+        table.insert(d, line(tr("ui.stat_" .. n, nil, n) .. `  <gold>{if v > 0 then "+" else ""}{v}</>`, "small"))
     end
     return book(rows, d)
 end
@@ -99,7 +103,7 @@ function J.pages.codex()
     local X = require("skald/codex")
     local list = X.list()
     local now = pick("codex", list)
-    if not now then return nothing(word("no_codex", "Nothing discovered yet")) end
+    if not now then return nothing(tr("ui.no_codex", nil, "Nothing discovered yet")) end
     X.read(now.id)
     local rows, group = {}, nil
     for _, e in list do
@@ -128,7 +132,7 @@ function J.pages.skills()
                 line(s.name .. `  <gold>{s.level} / {s.levels}</>`, "small"),
                 line(s.text, "small", { size = 14, color = DIM, w = "grow" }),
                 line(
-                    if s.can then word("cost", "Cost") .. " " .. s.cost else word("locked_" .. s.why, s.why),
+                    if s.can then tr("ui.cost", nil, "Cost") .. " " .. s.cost else LOCKED[s.why](),
                     "caption"
                 ),
             }),
@@ -138,7 +142,7 @@ function J.pages.skills()
         w = "grow",
         h = 640,
         gap = 20,
-        line(word("points", "Points") .. `  <gold>{K.points()}</>`, "small"),
+        line(tr("ui.points", nil, "Points") .. `  <gold>{K.points()}</>`, "small"),
         U.scroll({ h = 590, w = "grow", U.grid(grid) }),
     })
 end
@@ -147,7 +151,7 @@ end
 function J.map(m) J.maps[world.scene] = m end
 function J.pages.map()
     local m = J.maps[world.scene]
-    if not m then return nothing(word("no_map", "There is no map of this place")) end
+    if not m then return nothing(tr("ui.no_map", nil, "There is no map of this place")) end
     local w, h = ui:picture(m.picture)
     local k = math.min(1040 / w, 640 / h)
     w, h = w * k, h * k
@@ -175,7 +179,7 @@ function J.pages.map()
 end
 function J.pages.history()
     local D = require("skald/dialogue")
-    if #D.history == 0 then return nothing(word("no_history", "Nothing has been said yet")) end
+    if #D.history == 0 then return nothing(tr("ui.no_history", nil, "Nothing has been said yet")) end
     local rows = { w = "grow", h = 640, gap = 10, follow = "end" }
     for i = math.max(#D.history - 60, 1), #D.history do
         local l = D.history[i]
@@ -188,12 +192,12 @@ function J.pages.history()
 end
 
 local ORDER = {
-    { "quests", "Quests" },
-    { "bag", "Belongings" },
-    { "skills", "Skills" },
-    { "codex", "Codex" },
-    { "map", "Map" },
-    { "history", "Conversations" },
+    { "quests", function() return tr("ui.page_quests", nil, "Quests") end },
+    { "bag", function() return tr("ui.page_bag", nil, "Belongings") end },
+    { "skills", function() return tr("ui.page_skills", nil, "Skills") end },
+    { "codex", function() return tr("ui.page_codex", nil, "Codex") end },
+    { "map", function() return tr("ui.page_map", nil, "Map") end },
+    { "history", function() return tr("ui.page_history", nil, "Conversations") end },
 }
 local function tabs()
     local out = {}
@@ -224,7 +228,7 @@ local function build()
             edge = 0,
             pad = { 8, 14 },
             turned = turn,
-            U.text(word("page_" .. t[1], t[2]), "button", { wrap = false, color = if on then GOLD else DIM }),
+            U.text(t[2](), "button", { wrap = false, color = if on then GOLD else DIM }),
         }))
     end
     return U.panel({
@@ -239,8 +243,8 @@ local function build()
             w = "grow",
             justify = "end",
             gap = 30,
-            U.hint("use", word("choose", "Choose")),
-            U.hint("dodge", word("back", "Back")),
+            U.hint("use", tr("ui.choose", nil, "Choose")),
+            U.hint("dodge", tr("ui.back", nil, "Back")),
         }),
     })
 end

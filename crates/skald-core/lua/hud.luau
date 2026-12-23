@@ -28,7 +28,12 @@ local function targets()
 end
 
 -- Kompass: Himmelsrichtungen und Ziele auf einem Streifen, zum Rand hin blasser
-local DIRS = { { 0, "N" }, { 90, "E" }, { 180, "S" }, { -90, "W" } }
+local DIRS = {
+    { 0, function() return tr("compass.N", nil, "N") end },
+    { 90, function() return tr("compass.E", nil, "E") end },
+    { 180, function() return tr("compass.S", nil, "S") end },
+    { -90, function() return tr("compass.W", nil, "W") end },
+}
 local function compass(list, a)
     local wide, span, y = 520, 150, 46
     local x = ui.width / 2
@@ -50,7 +55,7 @@ local function compass(list, a)
         local px, k = at(d[1])
         if k > 0 then
             local o = { style = "caption", size = 13, align = 0.5, spacing = 0, alpha = k * a }
-            ui:label(px, y - 4, tr("compass." .. d[2], nil, d[2]), o)
+            ui:label(px, y - 4, d[2](), o)
         end
     end
     for _, t in list do
@@ -124,11 +129,11 @@ local function objective(a)
 end
 -- Meldungen, eine nach der anderen
 local HEAD = {
-    new = { "ui.quest_new", "New quest" },
-    done = { "ui.quest_done", "Quest complete" },
-    failed = { "ui.quest_failed", "Quest failed" },
-    item = { "ui.item_new", "Received" },
-    codex = { "ui.codex_new", "Codex" },
+    new = function() return tr("ui.quest_new", nil, "New quest") end,
+    done = function() return tr("ui.quest_done", nil, "Quest complete") end,
+    failed = function() return tr("ui.quest_failed", nil, "Quest failed") end,
+    item = function() return tr("ui.item_new", nil, "Received") end,
+    codex = function() return tr("ui.codex_new", nil, "Codex") end,
 }
 function H.toast(kind, text) table.insert(Q.toasts, { kind = kind, text = text, t = 0 }) end
 local function toasts(a)
@@ -149,7 +154,7 @@ local function toasts(a)
     local y = if small then 200 else 214
     local color = if t.kind == "failed" then { 0.93, 0.45, 0.35, 1 } else GOLD
     local o = { style = "caption", align = 0.5, alpha = k, color = color }
-    ui:label(ui.width / 2, y, tr(head[1], nil, head[2]), o)
+    ui:label(ui.width / 2, y, head(), o)
     local size = if small then 22 else 34
     local big = { style = "heading", size = size, align = 0.5, alpha = k, shadow = 0.9 }
     local w = ui:label(ui.width / 2, y + 34, t.text, big)
