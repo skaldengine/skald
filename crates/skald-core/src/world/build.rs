@@ -53,6 +53,7 @@ impl World {
             part!("files");
             let mut w = Self::empty(a, name, scene, seed)?;
             w.story = Arc::new(Story::load(a)?);
+            w.check_effects()?;
             w
         };
         {
@@ -188,6 +189,8 @@ impl World {
             mire: Default::default(),
             decals: Default::default(),
             water: Arc::new(WaterSet::new(&scene.water)),
+            steps: super::Steps::new(&scene),
+            screens: super::Screens::new(&scene),
             pools: Default::default(),
             zones: vec![],
             scape,
@@ -223,8 +226,10 @@ impl World {
             witness: None,
             ai: Default::default(),
             figures: Default::default(),
+            crowd: Default::default(),
             sim: None,
             speech: a.speech()?,
+            grasps: a.grasps(),
             garage: None,
             models,
             decal_materials: mats.iter().filter(|m| m.1.decal.is_some()).map(|m| m.0.clone()).collect(),

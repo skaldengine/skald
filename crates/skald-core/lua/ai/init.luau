@@ -8,6 +8,7 @@ local parts = require("skald/ai/parts")
 local kinds = require("skald/ai/kinds")
 local minds = require("skald/ai/minds")
 local report = require("skald/ai/report")
+local react = require("skald/ai/boss/react")
 local combat = require("skald/combat")
 local health = require("skald/health")
 require("skald/ai/looks")
@@ -25,9 +26,13 @@ local M = {
     squad = squad.get,
     ask = squad.ask,
     free = squad.free,
+    hold = squad.hold,
+    space = squad.space,
     limit = squad.limit,
+    gap = squad.gap,
     alarm = tactics.alarm,
     say = tactics.say,
+    notice = react.notice,
     spots = spots,
     shot = shot,
     parts = parts,
@@ -82,7 +87,7 @@ on("hit", function(ev)
     if not me or not me.f or combat.of(ev.target) then return end
     local h, act = health.of(ev.target), me.f.hits[ev.key]
     if not h or not act or h.team ~= "" and h.team == me.team then return end
-    health.hurt(ev.target, act.damage, { by = ev.who, pos = ev.pos, dir = ev.dir, kind = "melee" })
+    health.hurt(ev.target, act.damage * (me.f.power or 1), { by = ev.who, pos = ev.pos, dir = ev.dir, kind = "melee" })
 end)
 
 return M

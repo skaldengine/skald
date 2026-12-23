@@ -27,8 +27,10 @@ pub const HELD: What = 64;
 pub const STUCK: What = 128;
 /// Boot
 pub const BOAT: What = 256;
+/// Flugzeug
+pub const PLANE: What = 512;
 /// Steht fest und fällt, sobald es nichts mehr trägt, siehe `stand.rs`
-pub const FALLS: What = 512;
+pub const FALLS: What = 1024;
 /// Angefasst seit Beginn dieses Bildes
 const NOW: What = 1 << 13;
 /// Angefasst im Bild davor
@@ -53,6 +55,7 @@ fn what(e: &Entity) -> What {
         | bit(e.held.is_some(), HELD)
         | bit(!e.decals.is_empty(), STUCK)
         | bit(e.boat.is_some(), BOAT)
+        | bit(e.plane.is_some(), PLANE)
         | bit(e.falls > 0.0 && e.body.as_ref().is_some_and(|b| b.mass <= 0.0), FALLS)
 }
 

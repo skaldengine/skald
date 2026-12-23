@@ -3,6 +3,7 @@
 //! nachgeladene Zonen und das Netz der Wege bleiben, wie sie sind.
 use super::{
     Entity, Sight, World, Yard,
+    decals::Thrown,
     pair::Pair,
     scape::Rooted,
     things::{Things, touched},
@@ -93,6 +94,7 @@ pub struct Kept {
     plain: Plain,
     phys: phys::Kept,
     sources: Vec<Source>,
+    decals: Thrown,
     walk: ai::Walk,
     senses: ai::Senses,
     frame: u32,
@@ -139,6 +141,7 @@ impl World {
             plain: Plain::of(self),
             phys,
             sources: self.fx.sources.clone(),
+            decals: self.decals.keep(),
             walk: self.ai.walk.clone(),
             senses: self.ai.senses.clone(),
             frame: self.ai.frame,
@@ -208,6 +211,7 @@ impl World {
         self.put_things(k, things, many);
         self.fx.go_back(k.sources.clone(), self.time - k.plain.time);
         k.plain.put(self);
+        self.decals.go_back(&k.decals);
         (self.ai.walk, self.ai.senses, self.ai.frame) = (k.walk.clone(), k.senses.clone(), k.frame);
         if let (Some(n), Some((doors, shut))) = (&mut self.ai.nav, &k.doors) {
             (n.doors, n.shut) = (doors.clone(), shut.clone());

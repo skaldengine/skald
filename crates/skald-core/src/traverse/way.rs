@@ -199,15 +199,15 @@ impl Way {
 }
 /// Hände auf einer Kante: Finger oben, Handfläche an der Wand
 pub fn edge_grip(l: &Lip) -> Grip {
-    Grip { at: l.p - Vec3::Y * 0.004, out: l.n, up: Vec3::Y, bend: 84.0, w: 1.0 }
+    Grip { at: l.p - Vec3::Y * 0.004, out: l.n, up: Vec3::Y, bend: 84.0, round: 0.0, w: 1.0 }
 }
 /// Hand flach auf einer Fläche, `ahead` = wohin die Finger zeigen
 pub fn flat_grip(p: Vec3, normal: Vec3, ahead: Vec3) -> Grip {
-    Grip { at: p, out: normal, up: ahead, bend: 6.0, w: 1.0 }
+    Grip { at: p, out: normal, up: ahead, bend: 6.0, round: 0.0, w: 1.0 }
 }
 /// Fuß auf einer Trittfläche, Zehen gegen `-out`
 pub fn sole_grip(p: Vec3, normal: Vec3, out: Vec3) -> Grip {
-    Grip { at: p, out, up: normal, bend: 0.0, w: 1.0 }
+    Grip { at: p, out, up: normal, bend: 0.0, round: 0.0, w: 1.0 }
 }
 impl Then {
     pub fn go(self, me: &Me, cx: &Ctx) -> Go {

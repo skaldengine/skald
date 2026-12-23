@@ -32,8 +32,8 @@ pub enum Cmd {
         /// Condition, for example "food < 0.2"
         when: Option<String>,
     },
-    /// Ask one thing in the running dev mode why it does what it does
-    Why { id: String },
+    /// Ask the running dev mode what is stuck and what would help, or one thing why it does what it does
+    Why { id: Option<String> },
     /// Write the streets, buildings and zones of the running town as [[start.…]] tables
     Plan { file: String },
     /// Turn a character into still poses that thousands of people can wear
@@ -115,7 +115,8 @@ pub fn run(root: &Workspace, game: &str, c: Cmd) -> Result<()> {
         Cmd::Rules(o) => bench::all_rules(root, game, &o).map(|t| print!("{t}")),
         Cmd::Ask { what, when: Some(w) } => live(&["ask", &what, &w]),
         Cmd::Ask { what, when: None } => live(&["ask", &what]),
-        Cmd::Why { id } => live(&["why", &id]),
+        Cmd::Why { id: Some(id) } => live(&["why", &id]),
+        Cmd::Why { id: None } => live(&["why"]),
         Cmd::Plan { file } => live(&["plan", &file]),
         Cmd::Bake(o) => bake::run(root, game, &o).map(|t| print!("{t}")),
     }

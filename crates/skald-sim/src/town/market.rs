@@ -1,10 +1,13 @@
 //! Preise, Löhne und Bücher. Geld und Waren entstehen und verschwinden nur dort, wo es hier aufgeschrieben wird.
 use super::*;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use skald_work::gather;
+use std::{collections::BTreeMap, ops::Range};
 
 /// Vorrat in Tagen, bei dem ein Preis stehen bleibt
 const COVER: f32 = 2.0;
+/// So viele Leute zählt ein Kern am Stück. Die Stücke liegen fest, damit überall dieselbe Summe herauskommt
+const PART: usize = 8192;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Books {
@@ -101,6 +104,12 @@ impl Books {
         note(&mut self.today, what, sum);
     }
 }
+/// Über alle Zeilen in festen Stücken, auf allen Kernen
+fn by_part<T: Send>(rows: usize, one: impl Fn(Range<usize>) -> T + Sync) -> Vec<T> {
+    gather(rows.div_ceil(PART), 1, |some, out| {
+        out.extend(some.map(|k| one(k * PART..((k + 1) * PART).min(rows))));
+    })
+}
 fn note(all: &mut BTreeMap<String, f64>, what: &str, sum: f64) {
     match all.get_mut(what) {
         Some(v) => *v += sum,
@@ -136,14 +145,18 @@ impl Town {
         }
         let posts: u32 = shop.iter().map(|h| &self.works(s, *h).desc).filter(|d| d.public).map(|d| d.workers).sum();
         let t = &s.tables[PEOPLE];
-        let (mut idle, mut all, mut mood) = (0, 0, 0.0f64);
-        for r in t.each() {
-            mood += t.f(MOOD)[r] as f64;
-            if self.can_work(s, r) {
-                all += 1;
-                idle += (t.u(JOB)[r] == 0) as u32;
+        let one = |rows: Range<usize>| {
+            let mut n = (0u32, 0u32, 0.0f64);
+            for r in rows.filter(|r| t.is_live(*r)) {
+                n.2 += t.f(MOOD)[r] as f64;
+                if self.can_work(s, r) {
+                    n = (n.0 + (t.u(JOB)[r] == 0) as u32, n.1 + 1, n.2);
+                }
             }
-        }
+            n
+        };
+        let (idle, all, mood) =
+            by_part(t.rows(), one).into_iter().fold((0, 0, 0.0), |a, b| (a.0 + b.0, a.1 + b.1, a.2 + b.2));
         let b = &mut self.books;
         b.reserve = posts as f32 * b.wage * 3.0;
         b.idle = idle;
@@ -185,7 +198,16 @@ impl Town {
     /// Zahlen dieser Stunde für die Zeitreihen
     pub fn numbers(&self, s: &Stage) -> Vec<(String, f32)> {
         let b = &self.books;
-        let n = s.tables[PEOPLE].count().max(1) as f32;
+        let (p, needs) = (&s.tables[PEOPLE], self.list.needs.len());
+        let n = p.count().max(1) as f32;
+        // Je Bedürfnis eine Summe, dahinter Kranke und Geld
+        let parts = by_part(p.rows(), |rows| {
+            let live = || rows.clone().filter(|r| p.is_live(*r));
+            let sum = |c: usize| live().map(|r| p.f(c)[r] as f64).sum::<f64>();
+            let sick = live().filter(|r| p.u(SICK)[*r] > 0).count() as f64;
+            (0..needs).map(|k| sum(NEEDS + k)).chain([sick, sum(MONEY)]).collect::<Vec<_>>()
+        });
+        let sum = |k: usize| parts.iter().map(|v| v[k]).sum::<f64>() as f32;
         let mut v: Vec<(String, f32)> = [
             ("money", b.money as f32),
             ("mood", b.mood),
@@ -198,15 +220,14 @@ impl Town {
             ("starved", b.starved as f32),
             ("arrived", b.came as f32),
             ("left", b.left as f32),
-            ("sick", s.tables[PEOPLE].each().filter(|r| s.tables[PEOPLE].u(SICK)[*r] > 0).count() as f32),
-            ("purse", s.tables[PEOPLE].each().map(|r| s.tables[PEOPLE].f(MONEY)[r]).sum::<f32>() / n),
+            ("sick", sum(needs)),
+            ("purse", sum(needs + 1) / n),
             ("jam", self.traffic.jam.iter().copied().fold(0.0, f32::max)),
         ]
         .map(|(n, v)| (n.to_string(), v))
         .into();
         for (k, need) in self.list.needs.iter().enumerate() {
-            let t = &s.tables[PEOPLE];
-            v.push((format!("need.{}", need.name), t.each().map(|r| t.f(NEEDS + k)[r]).sum::<f32>() / n));
+            v.push((format!("need.{}", need.name), sum(k) / n));
         }
         for (g, name) in self.list.goods.iter().enumerate() {
             v.push((format!("price.{name}"), b.prices[g]));

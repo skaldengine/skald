@@ -2,7 +2,7 @@
 use super::{Fx, ribbon::Glow};
 use crate::effects::{EffectDesc, EmitterDesc, Library, Shape};
 use glam::{Quat, Vec3};
-use skald_render::{EffectGust, VolumeView};
+use skald_render::{EffectGust, Shade, VolumeView};
 use std::sync::Arc;
 
 #[derive(Clone)]
@@ -25,6 +25,8 @@ pub struct Source {
     pub vel: Vec3,
     /// Sein Ding ist unsichtbar
     pub hidden: bool,
+    /// Werte für die Shader des Spiels an seinen Teilchen, sie gehen vor denen aus der Datei
+    pub values: Shade,
     /// Ort im letzten Schritt: Dazwischen verteilen sich die Teilchen, sonst entstünden Klumpen
     last: Vec3,
     age: f32,
@@ -47,6 +49,7 @@ impl Source {
             rate: 1.0,
             vel: Vec3::ZERO,
             hidden: false,
+            values: Shade::new(),
             last: Vec3::NAN,
             age: 0.0,
         }
@@ -159,9 +162,11 @@ impl Fx {
             }
             let late = if burst { self.begin(&s.name, k, s.pos) } else { Some(0.0) };
             let Some(late) = late else { continue };
+            let worn = (!s.values.is_empty() && !e.shader.is_empty()).then(|| e.shaded(&s.values));
+            let (e, who) = worn.as_ref().map_or((e, None), |o| (o, Some((s.id, k))));
             let (from, k) = (s.pos + s.rot * e.at * s.scale, s.scale);
             let home = if e.is_tied() { self.stock.home(s.id, (s.pos, s.rot, s.scale), e.life[1]) } else { 0 };
-            let r = self.release(l, e, effect.range, (n, late), |b| {
+            let r = self.release(l, e, effect.range, (n, late, who), |b| {
                 (b.home, b.thing) = (home, if e.shape == Shape::Surface { s.follow.unwrap_or(0) } else { 0 });
                 b.pos = from.into();
                 (b.step, b.span) = if e.rate > 0.0 || e.per_metre > 0.0 { (step.into(), dt) } else { ([0.0; 3], 0.0) };

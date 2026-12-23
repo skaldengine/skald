@@ -5,6 +5,7 @@ model = "fahrzeug_auto"
 mass = 1420
 size = [4.52, 1.92, 1.19]
 wheelbase = 2.60
+tank = 64
 eyes = [-0.37, 0.975, 0.17]
 
 [front]
@@ -27,11 +28,13 @@ tilt = 24
 driver = "fahrzeug_fahrer"
 glass = "fahrzeug_scheiben"
 clear = true
+glass_holds = 14
 [lamps]
 brake = "fahrzeug_rueck"
 front = "fahrzeug_licht"
 beam = 1500
 beam_at = [0, 0.52, -2.32]
+breaks = 9
 
 # One arm in the middle, as race cars have it
 [[wiper]]

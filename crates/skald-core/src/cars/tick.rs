@@ -29,6 +29,7 @@ impl World {
     pub(crate) fn drive_cars(&mut self) {
         let Some(mut g) = self.garage.take() else { return };
         if self.dt > 1e-5 && !g.cars.is_empty() {
+            g.playback();
             g.follow_things(self);
             g.drivers(self);
             g.slipstream();
@@ -45,6 +46,7 @@ impl World {
                 g.laps(self);
                 g.trace(self);
                 g.press(self);
+                g.write(self.time);
             }
             g.show(self);
             g.sing(self);
@@ -60,10 +62,13 @@ impl Garage {
     /// Skript oder Editor haben ein Auto woandershin gestellt
     fn follow_things(&mut self, w: &World) {
         self.cars.retain(|id, _| w.index(*id).is_some());
+        let film = self.plays();
         for (id, v) in &mut self.cars {
             let Some(e) = w.get(*id) else { continue };
             if v.led {
-                v.car.follow(e.pos, e.rot.normalize(), w.dt);
+                if !film {
+                    v.car.follow(e.pos, e.rot.normalize(), w.dt);
+                }
                 continue;
             }
             if e.pos.distance_squared(v.car.origin()) > 1e-4 || e.rot.dot(v.car.s.rot).abs() < 0.99999 {
@@ -87,27 +92,28 @@ impl Garage {
                 let p = v.place?;
                 let d = r.at(p.s).t;
                 let half = Vec2::new(v.make.desc.size[0], v.make.desc.size[1]) * 0.5;
-                Some((*id, Other { s: p.s, t: p.t, v: Vec2::new(v.car.s.vel.x, v.car.s.vel.z).dot(d), half }))
+                let along = Vec2::new(v.car.s.vel.x, v.car.s.vel.z).dot(d);
+                Some((*id, Other { s: p.s, t: p.t, v: along, half, lead: v.lap.total }))
             })
             .collect();
         for (id, v) in &mut self.cars {
             let Some(line) = &v.line else { continue };
             let Some(d) = v.driver.as_mut().filter(|_| !v.led) else { continue };
-            // Können, Nässe und Schnee entscheiden, wie schnell die Kurven gehen
-            let basis = [d.pilot.mood.use_of_grip(), w.weather.wet.min(1.0), white];
-            if basis.iter().zip(d.basis).zip([0.01, 0.04, 0.2]).any(|((a, b), much)| (a - b).abs() > much) {
+            // Können, Nässe, Schnee und Reifen entscheiden, wie schnell die Kurven gehen
+            let basis = [d.pilot.mood.use_of_grip(), w.weather.wet.min(1.0), white, v.car.condition()];
+            if basis.iter().zip(d.basis).zip([0.01, 0.04, 0.2, 0.03]).any(|((a, b), much)| (a - b).abs() > much) {
                 let name = if white >= 1.0 { "snow" } else { r.desc.surface.as_str() };
                 let s = self.surfaces.get(self.surfaces.find(name).unwrap_or(0));
                 let thin = if white < 1.0 { 1.0 - 0.5 * white } else { 1.0 };
-                let hold = s.grip * (1.0 + (v.make.tyres[0].loose - 1.0) * s.loose) * thin;
-                let skill = Skill::of(&v.make.desc, &v.make.tyres, basis[1]);
+                let hold = s.grip * (1.0 + (v.car.tyres[0].desc.loose - 1.0) * s.loose) * thin * basis[3];
+                let skill = Skill::of(&v.make.desc, &v.car.tyres.each_ref().map(|t| t.desc.clone()), basis[1]);
                 (d.pace, d.basis) = (Arc::new(pace(line, &skill, basis[0], &|_| hold)), basis);
             }
             let me = v.place.map_or(0.0, |p| p.s);
             let near: Vec<Other> = all
                 .iter()
-                .filter(|(o, p)| o != id && (-25.0..110.0).contains(&r.gap(me, p.s)))
-                .map(|(_, p)| *p)
+                .filter(|(o, p)| o != id && (-40.0..230.0).contains(&r.gap(me, p.s)))
+                .map(|(_, p)| Other { lead: p.lead - v.lap.total, ..*p })
                 .collect();
             v.car.pedals = d.pilot.drive(&v.car, r, line, &d.pace, &near, w.dt);
             // Aussichtslos: zurück auf die Straße
@@ -202,9 +208,14 @@ impl Garage {
         }
     }
     fn laps(&mut self, w: &mut World) {
+        let film = self.plays();
         let Some(t) = &self.track else { return };
         for (id, v) in &mut self.cars {
             v.place = t.road.place(v.car.origin());
+            // Diese Runden sind schon gezählt
+            if film {
+                continue;
+            }
             let along = v.place.map_or(0.0, |p| {
                 let d = t.road.at(p.s).t;
                 Vec2::new(v.car.s.vel.x, v.car.s.vel.z).dot(d)
@@ -264,7 +275,11 @@ pub fn put_back(v: &mut Vehicle, r: &skald_drive::track::Road) {
 }
 impl Driver {
     pub fn new(mood: skald_drive::pilot::Mood, seed: u64) -> Self {
-        Self { pilot: skald_drive::pilot::Pilot::new(mood, seed), pace: Default::default(), basis: [-1.0, 0.0, 0.0] }
+        Self {
+            pilot: skald_drive::pilot::Pilot::new(mood, seed),
+            pace: Default::default(),
+            basis: [-1.0, 0.0, 0.0, 0.0],
+        }
     }
 }
 /// Beschleunigung durch Stöße, die noch als Fahren gilt

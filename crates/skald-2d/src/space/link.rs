@@ -77,11 +77,21 @@ impl Space {
         let all = std::mem::take(&mut self.joints).into_iter();
         let (gone, rest): (Vec<_>, Vec<_>) = all.partition(|j| j.ids.contains(&id));
         self.joints = rest;
-        for j in gone {
-            self.w.remove_impulse_joint(j.joint);
-            if let Some(a) = j.anchor {
-                self.w.remove_body(a);
-            }
+        gone.into_iter().for_each(|j| self.loosen(j));
+    }
+    /// So viele Gelenke halten gerade
+    pub fn joined(&self) -> usize {
+        self.joints.len()
+    }
+    /// Alle Gelenke lösen
+    pub fn part(&mut self) {
+        let all = std::mem::take(&mut self.joints);
+        all.into_iter().for_each(|j| self.loosen(j));
+    }
+    fn loosen(&mut self, j: Link) {
+        self.w.remove_impulse_joint(j.joint);
+        if let Some(a) = j.anchor {
+            self.w.remove_body(a);
         }
     }
     /// Enden aller Gelenke mit einem Bild
@@ -112,5 +122,9 @@ mod tests {
         s.join(&d, [1, 0]).unwrap();
         s.remove(1);
         assert_eq!(s.w.bodies.len(), 0);
+        s.add(1, &BodyDesc::default(), Vec2::X, 0.0, Vec2::ONE, true);
+        s.join(&d, [1, 0]).unwrap();
+        s.part();
+        assert_eq!((s.joined(), s.w.bodies.len()), (0, 1));
     }
 }

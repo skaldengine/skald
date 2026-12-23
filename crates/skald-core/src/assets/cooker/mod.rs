@@ -18,6 +18,7 @@ use crate::files::Workspace;
 use anyhow::Result;
 use skald_asset::make;
 use skald_packages::Packages;
+use skald_ui::{Folder, Unsaved};
 use std::{
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
@@ -39,6 +40,8 @@ pub struct Cooker {
     own: PathBuf,
     marked: Arc<Mutex<mesh::Marked>>,
     packs: Packages,
+    /// Texte aus dem Editor, die noch nicht gespeichert sind
+    unsaved: Unsaved,
 }
 
 /// Kennung einer Quelldatei: ändert sich, sobald die Datei neu geschrieben wird.
@@ -48,11 +51,11 @@ pub(crate) fn stamp(p: &Path) -> Option<String> {
 }
 
 impl Cooker {
-    /// `dir` ist der Ordner des Spiels.
-    pub(super) fn new(root: &Workspace, game: &str, dir: &Path, packs: Packages) -> Self {
+    /// `folder` ist der Ordner des Spiels.
+    pub(super) fn new(root: &Workspace, game: &str, folder: &Folder) -> Self {
         let cooked = root.join("cache/cooked");
         Self {
-            game: dir.into(),
+            game: folder.game.clone(),
             art: root.join("cache/art"),
             basic: root.engine("assets"),
             made: root.join("cache/basis"),
@@ -60,7 +63,8 @@ impl Cooker {
             own: cooked.join(game.trim_start_matches("../")),
             cooked,
             marked: Default::default(),
-            packs,
+            packs: folder.packs.clone(),
+            unsaved: folder.unsaved.clone(),
         }
     }
     pub(super) fn repack(&mut self, packs: Packages) {

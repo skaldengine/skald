@@ -1,12 +1,12 @@
-//! `sim`: die Simulation der Szene fragen und steuern. Bauen steht in `sim_build`.
+//! `sim`: die Simulation der Szene fragen und steuern. Bauen steht in `sim_build`, Zahlen in `sim_ask`.
 use super::{
     R,
     access::{V3, attempt, with},
     error::{bad, err},
-    sim_build,
+    sim_ask, sim_build,
 };
 use crate::{
-    sim::{Living, code, decode, person},
+    sim::{Living, code, decode, field, person},
     world::World,
 };
 use glam::Vec2;
@@ -58,7 +58,7 @@ impl UserData for SimU {
         sim_build::fields(f);
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
-        questions(m);
+        sim_ask::questions(m);
         things(m);
         columns(m);
         ground(m);
@@ -86,47 +86,6 @@ impl UserData for ParamU {
         });
     }
 }
-fn questions<M: UserDataMethods<SimU>>(m: &mut M) {
-    m.add_method("count", |lua, _, (kind, when): (String, Option<String>)| {
-        living(lua, |l, _| ask(l, "count", &kind, None, when.as_deref()))
-    });
-    for how in ["sum", "mean", "most", "least"] {
-        m.add_method(how, move |lua, _, (kind, value, when): (String, String, Option<String>)| {
-            living(lua, |l, _| ask(l, how, &kind, Some(&value), when.as_deref()))
-        });
-    }
-    // Eine ganze Frage als Text, wie in [series]
-    m.add_method("ask", |lua, _, text: String| {
-        living(lua, |l, _| {
-            let a = Ask::read(&l.sim.stage, &text).map_err(err)?;
-            Ok(l.sim.stage.ask(&a))
-        })
-    });
-    m.add_method("find", |lua, _, (kind, when, n): (String, Option<String>, Option<usize>)| {
-        living(lua, |l, _| {
-            let a = Ask::new(&l.sim.stage, "count", &kind, None, when.as_deref()).map_err(err)?;
-            let s = &mut l.sim.stage;
-            let rows = s.find(&a, n.unwrap_or(100));
-            Ok(rows.into_iter().map(|r| code(a.table, s.tables[a.table].id(r))).collect::<Vec<_>>())
-        })
-    });
-    m.add_method("last", |lua, _, n: String| living(lua, |l, _| Ok(l.sim.series.last(&n))));
-    m.add_method("series", |lua, _, n: String| {
-        living(lua, |l, _| match l.sim.series.get(&n) {
-            Some(v) => Ok((v.to_vec(), l.sim.series.hours())),
-            // Vor der ersten vollen Stunde steht noch nichts da
-            None if l.sim.series.names().next().is_none() => Ok((vec![], 1)),
-            None => {
-                let all = l.sim.series.names().cloned().collect::<Vec<_>>().join(", ");
-                bad(format!("there is no series '{n}'. Known: {all}"))
-            }
-        })
-    });
-}
-fn ask(l: &mut Living, how: &str, kind: &str, value: Option<&str>, when: Option<&str>) -> R<f64> {
-    let a = Ask::new(&l.sim.stage, how, kind, value, when).map_err(err)?;
-    Ok(l.sim.stage.ask(&a))
-}
 fn things<M: UserDataMethods<SimU>>(m: &mut M) {
     m.add_method("kind", |lua, _, id: u64| {
         living(lua, |l, _| Ok(row(l, id).map(|(t, _)| l.sim.stage.tables[t].name.clone())))
@@ -135,6 +94,13 @@ fn things<M: UserDataMethods<SimU>>(m: &mut M) {
     m.add_method("get", |lua, _, (id, name): (u64, Option<String>)| {
         let v = living(lua, |l, _| {
             let Some((t, r)) = row(l, id) else { return Ok(None) };
+            // Nur das eine Feld: Für alle entstünden dreißig Namen und Werte
+            if let Some(n) = &name {
+                let table = &l.sim.stage.tables[t];
+                if let Some(c) = table.col(n) {
+                    return Ok(Some(field(&l.sim, table, c, r)));
+                }
+            }
             let all = person(&l.sim, t, r);
             match name {
                 None => Ok(Some(serde_json::Value::Object(all))),
@@ -193,14 +159,19 @@ fn things<M: UserDataMethods<SimU>>(m: &mut M) {
             Ok(true)
         })
     });
-    m.add_method("pick", |lua, _, (from, dir): (V3, V3)| living(lua, |l, w| Ok(l.pick(w, from.0, dir.0))));
+    m.add_method("pick", |lua, _, (from, dir, kind): (V3, V3, Option<String>)| {
+        living(lua, |l, w| {
+            let t = kind.map(|k| l.sim.table(&k)).transpose().map_err(err)?;
+            Ok(l.pick(w, from.0, dir.0, t))
+        })
+    });
     m.add_method("inside", |lua, _, (a, b, c, d, kind): (f32, f32, f32, f32, Option<String>)| {
         living(lua, |l, w| {
             let t = kind.map(|k| l.sim.table(&k)).transpose().map_err(err)?;
             Ok(l.inside(w, Vec2::new(a, b), Vec2::new(c, d), t))
         })
     });
-    m.add_method("mark", |lua, _, ids: Option<Vec<u64>>| living(lua, |l, _| Ok(l.marked = ids.unwrap_or_default())));
+    m.add_method("mark", |lua, _, ids: Option<Vec<u64>>| living(lua, |l, _| Ok(l.mark(ids.unwrap_or_default()))));
     m.add_method("send", |lua, _, (ids, to): (Vec<u64>, V3)| {
         living(lua, |l, _| {
             each_table(l, &ids, |l, t, rows| l.sim.send(t, rows, Vec2::new(to.0.x, to.0.z)).map_err(err))

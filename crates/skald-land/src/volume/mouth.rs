@@ -7,6 +7,8 @@ use rayon::prelude::*;
 pub(super) const INNER: f32 = 2.8;
 /// So weit reicht das Netz der Höhle auf dem Boden
 pub(super) const OUTER: f32 = 4.4;
+/// So weit weiß man, wie weit es bis zur Öffnung ist: Danach richten sich Geröll, Feuchte und Bewuchs
+const KNOWN: f32 = 24.0;
 
 #[derive(Clone, Debug, Default)]
 pub(super) struct Mouth {
@@ -19,8 +21,8 @@ pub(super) struct Mouth {
 impl Mouth {
     pub fn new(lo: Vec2, hi: Vec2, open: impl Fn(Vec2) -> bool + Sync) -> Self {
         let step = ((hi - lo).max_element() / 500.0).max(0.35);
-        let lo = lo - OUTER - step;
-        let n = ((hi + OUTER + step - lo) / step).ceil().max(Vec2::ONE).as_uvec2() + 1;
+        let lo = lo - KNOWN - step;
+        let n = ((hi + KNOWN + step - lo) / step).ceil().max(Vec2::ONE).as_uvec2() + 1;
         let (nx, nz) = (n.x as usize, n.y as usize);
         let at = |k: usize| lo + Vec2::new((k % nx) as f32, (k / nx) as f32) * step;
         let mut away: Vec<f32> =

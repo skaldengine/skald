@@ -160,23 +160,29 @@ impl Walk {
     fn dodge(&mut self, m: &mut Mover, me: (u32, Vec3, f32, f32), want: Vec2, net: &Mesh, dt: f32) -> Vec2 {
         let (id, p, radius, height) = me;
         let still = want.length() < 0.05 && m.vel.length() < 0.05;
+        if still && m.order.hold {
+            // Er rührt sich nicht, egal wer kommt
+            m.crowded = false;
+            return want;
+        }
         let ahead = if want.length() > 2.5 { 1.5 } else { 2.2 };
-        let mut mates = vec![];
+        self.close.clear();
+        let close = &mut self.close;
         let chased = if let Goal::Entity(t) = m.order.goal { t } else { 0 };
         self.grid.near(flat(p), (want.length().max(1.0) + 1.6) * ahead * 0.75 + radius, |i, d| {
             let f = &self.figs[i];
             let up = f.at.y - p.y;
             if f.id != id && up < height && -up < f.height && !(f.id == chased && d > m.order.near) {
-                mates.push((d, Mate { at: flat(f.at), vel: f.vel, radius: f.radius + 0.04, share: f.share }));
+                close.push((d, Mate { at: flat(f.at), vel: f.vel, radius: f.radius + 0.04, share: f.share }));
             }
         });
         m.crowded = false;
-        if still && !mates.iter().any(|n| n.0 < radius + n.1.radius + 0.9 && n.1.vel.length() > 0.2 && !m.order.hold) {
+        if still && !close.iter().any(|n| n.0 < radius + n.1.radius + 0.9 && n.1.vel.length() > 0.2) {
             return want;
         }
-        mates.sort_by(|a, b| a.0.total_cmp(&b.0));
-        mates.truncate(10);
-        let mates: Vec<Mate> = mates.into_iter().map(|m| m.1).collect();
+        close.sort_by(|a, b| a.0.total_cmp(&b.0));
+        self.mates.clear();
+        self.mates.extend(close.iter().take(10).map(|n| n.1));
         if m.walls.0.distance(p) > 0.35
             && let Some(s) = m.spot
         {
@@ -188,8 +194,8 @@ impl Walk {
         // Wer steht und nur Platz macht, tut es gemächlich
         let top = if still { 0.7 } else { top };
         let ways = Ways { at: flat(p), vel: m.vel, want, radius, top, ahead, wall: 0.25 };
-        m.crowded = Jam::crowded(&ways, &mates);
-        avoid(&ways, &mates, &m.walls.1, dt)
+        m.crowded = Jam::crowded(&ways, &self.mates);
+        avoid(&ways, &self.mates, &m.walls.1, dt)
     }
     /// Kommt er voran? Sonst anderen Weg suchen und irgendwann aufgeben.
     fn pace(&mut self, m: &mut Mover, p: Vec3, want: f32, dt: f32, frame: u32) {

@@ -9,7 +9,7 @@ use super::Nav;
 use crate::world::{CHAR, World};
 use glam::{Vec2, Vec3};
 use hop::Flight;
-use skald_nav::{Corner, Danger, Field, Grid, Path, Spot};
+use skald_nav::{Corner, Danger, Field, Grid, Mate, Path, Spot};
 use std::collections::BTreeMap;
 
 pub(super) fn flat(v: Vec3) -> Vec2 {
@@ -105,6 +105,9 @@ type Trail = Vec<Vec3>;
 pub struct Walk {
     pub list: BTreeMap<u32, Mover>,
     figs: Vec<Fig>,
+    /// Wer dem nahe ist, der gerade ausweicht, damit nicht jeder neuen Speicher holt
+    close: Vec<(f32, Mate)>,
+    mates: Vec<Mate>,
     grid: Grid,
     trails: BTreeMap<u32, Trail>,
     /// Alle Wege zu einem Ort, den viele zugleich suchen: Netz, Ziel, Bild

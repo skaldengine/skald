@@ -35,6 +35,21 @@ fn a_shooter_drives_away() {
     assert_eq!(y.eval("return s.ride == nil and held.mounted == nil and next(r.seats) == nil"), "true");
 }
 
+/// Ein Weg um eine Ecke, wie ihn ein Testspieler aus dem Netz bekommt
+#[test]
+fn a_course_leads_round_a_corner_and_ends_there() {
+    let mut y = seated("ride_course");
+    y.eval("s.command = { x = 0, y = 0 }\ns.course = r.car:course({ v3(0, 0, -6), v3(26, 0, -6) }, { pace = 12 })");
+    assert!((45.0..60.0).contains(&y.num("s.course.length")), "{} m", y.num("s.course.length"));
+    y.run(3.0);
+    assert!(y.num("r.car.speed") > 3.0, "{} m/s", y.num("r.car.speed"));
+    assert!(y.num("math.abs(s.course.off)") < 1.5, "{} m beside the way", y.num("s.course.off"));
+    y.run(15.0);
+    let end = y.num("dist(r.e.pos, v3(26, 0, -6))");
+    assert!(end < 4.0, "{end} m from the end, {}", y.eval("return tostring(r.e.pos)"));
+    assert!(y.num("math.abs(r.car.speed)") < 0.3 && y.num("s.course.left") < 4.0);
+}
+
 #[test]
 fn a_wreck_takes_everybody_with_it_and_comes_back() {
     let mut y = seated("ride_wreck");

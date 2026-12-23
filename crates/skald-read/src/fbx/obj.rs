@@ -7,7 +7,7 @@ use std::path::{Component, Path};
 use ufbx::{BlobOpt, FileFormat, LoadOpts};
 
 pub fn open(path: &Path) -> Result<Doc> {
-    let b = std::fs::read(path).with_context(|| format!("could not read {}", path.display()))?;
+    let b = crate::load(path)?;
     let dir = path.parent().unwrap_or(Path::new("."));
     let stem = path.file_stem().unwrap_or_default().to_string_lossy();
     let mut names = libraries(&b);
@@ -56,7 +56,7 @@ fn find(dir: &Path, name: &str) -> Option<Vec<u8>> {
     let whole = |c: Component| matches!(c, Component::Prefix(_) | Component::RootDir);
     let near = !Path::new(name).components().any(whole);
     let short = name.rsplit('/').next().unwrap_or(name);
-    let read = |n: &str| std::fs::read(dir.join(n)).ok();
+    let read = |n: &str| crate::load(&dir.join(n)).ok();
     near.then(|| read(name)).flatten().or_else(|| read(short))
 }
 

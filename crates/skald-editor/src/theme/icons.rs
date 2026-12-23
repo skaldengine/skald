@@ -9,6 +9,7 @@ pub fn of_kind(kind: &str) -> &'static str {
         "light" => LIGHTBULB,
         "fire" => FIRE,
         "mist" => CLOUD_FOG,
+        "decal" => STICKER,
         "indoor" => HOUSE,
         "joint" => LINK,
         "rope" => LINE_SEGMENTS,
@@ -24,6 +25,8 @@ pub fn of_kind(kind: &str) -> &'static str {
         "camera" => VIDEO_CAMERA,
         "env" => SUN_HORIZON,
         "group" => FOLDER,
+        "compute" => GRID_FOUR,
+        "screen" => FRAME_CORNERS,
         _ => CIRCLE_DASHED,
     }
 }

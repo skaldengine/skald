@@ -131,7 +131,7 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `world:load(scene, options)` | Change to another scene, see [below](#scene-changes) |
 | `world:prepare(scene)` | Build a scene in the background and fetch its models and textures |
 | `world.arrival` | After a seamless change what the last scene passed on, otherwise nil |
-| `world:track()` | The [race track](racing.md) of the scene or nil: `{ name, title, length, closed, sectors, slots, corners }` |
+| `world:track()` | The [race track](racing.md) of the scene or nil: `{ name, title, length, goal, closed, sectors, slots, corners }`. `goal` is the distance from start to finish, on a stage it is shorter than the road |
 | `world:track_at(s, across)` | A place on it, `s` metres from the start and `across` metres from the middle (right is positive): `pos, yaw, half`, where `half` is half the width of the road there |
 | `world:zone(name)` | Is this [zone](scene-format.md#zone-parts-of-a-large-world) complete? |
 | `world:quit()` | End the game |
@@ -156,6 +156,7 @@ boat:sail(1, 0.3)                   -- ahead, slightly to starboard
 | `pool:swell(k, seconds)` | Make the swell stronger or calmer: 1 = as in the scene, 0 = flat |
 | `pool:spring(name, rate)` | Open or close a spring or drain, m³/s |
 | `e:sail(power, rudder)` | Drive a boat: −1…1 astern and ahead, −1…1 port and starboard. Stays until the next call |
+| `e:fly{ throttle, pitch, roll, yaw, flaps }`, `e.flight` | Fly a [plane](planes.md#in-scripts) and read its instruments |
 | `e:moor(pos, slack)` | Tie a boat to a point with a rope of this slack in metres (0.5). `nil` casts off |
 
 A model that no scene mentions has to be listed under `preload` in `game.toml` before a script can spawn it. If the game loads per scene (`load = "scene"`), list it under `preload` in the scene file, characters and materials too.
@@ -217,6 +218,8 @@ Read only: `id`, `alive`, `tags`, `forward`, `right`, `up`, and `smooth_pos`: li
 | `e:collider(on)` | Switch the collider off or on again. It comes back where the entity is now. |
 | `e:paint{ material = "other", … }` | Exchange materials of this one entity, `e:paint{}` gives the old ones back |
 | `e:shade{ melt = 0.5 }`, `world:shade("ice", { melt = 0.5 })` | Values for a [shader of the game](shaders.md#from-a-script), for this thing or for a material everywhere. An empty table gives those of `materials.toml` back, without one it only returns what is set |
+| `world:compute("ripples", { hit = v3(0, 0, 1) })` | Values for a [`[[compute]]`](shaders.md#memory) of the scene. An empty table gives those of the scene back |
+| `world:screen("ink", 1, 2)` | Fade a [`[[screen]]`](shaders.md#the-whole-picture) of the scene to this strength in so many seconds. With a table instead of the number: its values. Returns the present strength |
 | `e:attach(other, where, offset, rot)` | Hang the entity on another one |
 | `e:attach_like(body, like, own)` | Hang it on `body` the way `like` hangs on `own`: for a copy of something made of parts, such as a ghost car |
 | `e:turn_to(x, y, z, w)` | Turn it, as a quaternion |
@@ -255,7 +258,7 @@ Further fields of entities with a `character`:
 | `e:base(clip)` | Change the resting pose |
 | `e:enter(state)`, `e:param(name, value)` | Control the [`moves`](moves.md) of a character with recorded motion |
 | `e:overlay(slot, clip, { fade, speed, weight })` | Put a clip on top of everything else, one per slot. nil takes it away. |
-| `e:reach("hand_r", pos, { fade, weight, rot })` | Bring a hand to a place in the world and keep it there. nil lets go. |
+| `e:reach("hand_r", pos, { fade, weight, rot, to, round })` | Bring a hand to a place in the world and keep it there, or let it hold a [rail](moves.md#hands-on-things). nil lets go. |
 | `e:fingers("hand_r", 1)` | Close a hand: 0 = stretched, 0.35 = loose, 1 = a fist. nil gives it back to the pose. A hand that holds an attached thing closes by itself. |
 | `e:grip(point, { aim, line, up })` | The left hand takes hold of the thing in the right one. `point` is measured in the right fist: x along its stick, z towards the knuckles, y to the right. Far from the fist the hand carries from below, close to it it wraps around. nil lets go. `aim` turns the right hand until what it holds points along this direction of the world. `line` and `up` say which way that thing points and where its top is, in the same axes, normally `v3(0, 0, 1)` and `v3(1, 0, 0)`. Call it again when the direction changes. [`skald/shooter`](weapons.md) does this for guns. |
 | `e:view{ pos, rot, fov, on }` | Hold a thing with a model in front of the eye, with its own field of view, for hands and weapons in first person. `rot` is `v3(pitch, yaw, roll)`. `on` is another thing in front of the eye that it sticks to, `view` the picture of a [split screen](building-blocks.md#skaldplayers) whose player holds it. It has to be named in every call. `e:view()` ends it. |
@@ -364,11 +367,12 @@ fx:stamp{ pos = p, dir = d, len = 0.5, width = 0.1, depth = 0.1, pack = 1 }
 | `fx:play(name, opts)` | Start an effect from `effects/` or from the library: [Effects](effects.md) |
 | `fx:burst(desc)` | `count` particles at once |
 | `fx:emitter(desc, follow)` | A lasting source with `rate` particles per second, returns an id |
-| `fx:rate(id, n)`, `fx:color(id, c)`, `fx:move(id, pos)`, `fx:stop(id)`, `fx:count()` | See [Effects](effects.md) |
+| `fx:rate(id, n)`, `fx:color(id, c)`, `fx:shade(id, values)`, `fx:move(id, pos)`, `fx:stop(id)`, `fx:count()` | See [Effects](effects.md) |
 | `fx:tracer{ from, to }` | A shot that is seen as a streak on its way. `speed`, `width`, `color` and `len` (metres) can be set. |
 | `fx:trail{ who, color, life, from }` | A glowing trail behind the weapon of `who` until `fx:stop(id)`. `life` is how long it lingers, `from` how much of the blade near the hand stays dark, 0 to 1. |
 | `fx:bolt{ from, to, color, width, life, jag, light }` | A branching lightning bolt that lights its surroundings, `light = 0` turns that off |
 | `fx:ring{ pos, from, to, width, life, color }` | A shock wave that runs along the ground from radius `from` to `to`. If both are equal it is a warning circle that fills up during `life`. |
+| … `shader`, `values` | On `fx:tracer`, `fx:trail`, `fx:bolt` and `fx:ring`: a [shader of the game](shaders.md#ribbons) draws it |
 | `fx:decal{ material, pos, dir, spin, size, cell, alpha, tint, glow, life, fade, fade_in, on }` | Lay blood, soot, cracks or runes onto what is there, or with `on` onto a thing or character. Returns a number. See [Decals](transparency.md#decal). |
 | `fx:fade_decal(id, seconds)`, `fx:clear_decals(seconds, on)` | Let one decal or all from scripts fade, with `on` all that stick to this thing |
 | `fx:decal_count()` | How many exist, with those of the scene |

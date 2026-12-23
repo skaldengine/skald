@@ -1,5 +1,8 @@
 //! Felder auf der Karte und was die Shader über sie wissen müssen.
-use super::{BLOCK, Field, crowd::Herd};
+use super::{
+    BLOCK, Field,
+    crowd::{self, Herd},
+};
 use crate::{I_WIND, View, frame::Rays, gpu_types::InstanceGpu, res::Resources};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
@@ -38,7 +41,8 @@ pub struct FieldGpu {
     pub least: f32,
     /// Dieser Anteil fehlt auf schwachen Karten, nah bleibt alles stehen
     pub fewer: f32,
-    pub pad: u32,
+    /// So weit verschiebt ein Shader des Spiels die Ecken höchstens, bei allen Modellen
+    pub reach: f32,
     /// Gehende statt fester Kopien, 0 = keine. Siehe `crowd.rs`
     pub walkers: u64,
     pub gaits: u64,
@@ -48,6 +52,10 @@ pub struct FieldGpu {
     pub pad_w: u32,
     /// Nummern von Materialien, siehe `KindGpu::paint`
     pub paints: u64,
+    /// Eigene Sichtweite jedes Blocks, 0 = es gilt nur `far`. Bei Gras negativ. Dazu die Grenze dieses Bildes: für Gras
+    /// und für alles andere
+    pub reaches: u64,
+    pub limit: [f32; 2],
 }
 /// Platz für sichtbare Kopien: am Anfang und höchstens
 const ROWS: u32 = 1 << 16;
@@ -186,6 +194,7 @@ impl Fields {
                 rt: f.looks.rt as u32,
                 least: v.snow_least,
                 fewer: if f.looks.rt || f.looks.far <= 0.0 { 0.0 } else { v.fewer },
+                reach: widest(&kinds),
                 ..Zeroable::zeroed()
             });
             blocks.push(f.blocks.len() as u32);
@@ -206,15 +215,19 @@ impl Fields {
 fn has_own(res: &Resources, v: &View) -> bool {
     let fields = v.fields.iter().flat_map(|f| &f.looks.models);
     let plants = v.growth.iter().flat_map(|g| g.sorts.iter().map(|s| &s.model));
-    let walkers = v.crowd.iter().flat_map(|c| c.dresses().iter().map(|d| &d.model));
-    let mut all = fields.chain(plants).chain(walkers);
-    all.any(|m| bare(res, m).flags & crate::view::I_OWN != 0)
+    let mut walkers = v.crowd.iter().flat_map(|c| c.dresses());
+    fields.chain(plants).any(|m| bare(res, m).flags & crate::view::I_OWN != 0)
+        || walkers.any(|d| crowd::owned(res, d).any)
 }
 fn kind(res: &Resources, model: &str, f: &Field) -> KindGpu {
     let mut k = bare(res, model);
     k.flags |= if f.looks.wind { I_WIND } else { 0 };
     k.lod_bias = lod_bias(res, Some(k.mesh).filter(|m| *m != u32::MAX), f);
     k
+}
+/// Blöcke am Rand des Bildes brauchen so viel Platz mehr
+pub(super) fn widest(kinds: &[KindGpu]) -> f32 {
+    kinds.iter().fold(0.0, |m, k| k.reach.max(m))
 }
 /// Fehlt das Netz noch, bleibt die Kopie unsichtbar
 pub(super) fn bare(res: &Resources, model: &str) -> KindGpu {

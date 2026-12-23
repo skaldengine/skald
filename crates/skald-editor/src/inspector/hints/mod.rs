@@ -5,9 +5,10 @@ mod env;
 mod flat;
 mod physics;
 mod race;
+mod steps;
 
 use crate::asset::AssetKind;
-use {decal::DECAL, effect::EFFECT, env::ENV, flat::FLAT, physics::PHYSICS, race::RACE};
+use {decal::DECAL, effect::EFFECT, env::ENV, flat::FLAT, physics::PHYSICS, race::RACE, steps::STEPS};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Hint {
@@ -51,6 +52,8 @@ pub enum Hint {
     Shader,
     Values,
     Shade,
+    /// Dasselbe für die Teilchen seines Effekts
+    Sparks,
     /// Liste von Tabellen dieser Art, siehe `list`
     Tables(&'static str),
     /// Niemand weiß, was hineingehört: Zahl, `true`, Liste, sonst ist es ein Text
@@ -101,13 +104,23 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("entity", "boat.mass", "Boat", Step(1.0, " kg")),
     ("entity", "boat.ballast", "Boat", Range(0.0, 2.0, " m")),
     ("entity", "boat.bow", "Boat", Range(1.0, 8.0, "")),
-    ("entity", "boat.speed", "Boat", Range(0.0, 20.0, " m/s")),
+    ("entity", "boat.speed", "Boat", Range(0.0, 40.0, " m/s")),
     ("entity", "boat.accel", "Boat", Range(0.0, 10.0, " m/s²")),
     ("entity", "boat.turn", "Boat", Range(0.0, 180.0, "°/s")),
+    ("entity", "boat.skim", "Boat", Range(0.0, 1.0, "")),
+    ("entity", "plane.speed", "Plane", Range(5.0, 300.0, " m/s")),
+    ("entity", "plane.stall", "Plane", Range(2.0, 100.0, " m/s")),
+    ("entity", "plane.accel", "Plane", Range(0.0, 20.0, " m/s²")),
+    ("entity", "plane.glide", "Plane", Range(1.0, 50.0, "")),
+    ("entity", "plane.load", "Plane", Range(1.0, 12.0, " g")),
+    ("entity", "plane.roll", "Plane", Range(5.0, 400.0, "°/s")),
+    ("entity", "plane.steady", "Plane", Range(0.0, 1.0, "")),
+    ("entity", "plane.spool", "Plane", Range(0.0, 8.0, " s")),
     ("entity", "ladder.height", "Ladder", Step(0.01, " m")),
     ("entity", "ladder.width", "Ladder", Step(0.01, " m")),
     ("entity", "ladder.step", "Ladder", Step(0.01, " m")),
     ("entity", "ladder.first", "Ladder", Step(0.01, " m")),
+    ("entity", "ladder.round", "Ladder", Step(0.001, " m")),
     ("entity", "rope.length", "Rope", Step(0.01, " m")),
     ("entity", "rope.end", "Rope", Step(0.01, " m")),
     ("entity", "rope.radius", "Rope", Step(0.001, " m")),
@@ -237,8 +250,16 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
 pub fn find(kind: &str, path: &str) -> Option<(usize, &'static str, Hint)> {
     // Ein `[[place]]` hat dieselben Schlüssel wie ein Ding, eine Lampe an einem Ding dieselben wie `[[light]]`
     let own = |k: &str, p: &str| {
-        let mut all =
-            HINTS.iter().chain(ENV).chain(PHYSICS).chain(EFFECT).chain(DECAL).chain(RACE).chain(FLAT).enumerate();
+        let mut all = HINTS
+            .iter()
+            .chain(ENV)
+            .chain(PHYSICS)
+            .chain(EFFECT)
+            .chain(DECAL)
+            .chain(RACE)
+            .chain(FLAT)
+            .chain(STEPS)
+            .enumerate();
         all.find(|(_, h)| h.0 == k && h.1 == p).map(|(i, h)| (i, h.2, h.3))
     };
     let part = path.split_once('.').filter(|(t, _)| ["light", "fire", "effect"].contains(t));

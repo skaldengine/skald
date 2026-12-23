@@ -1,7 +1,7 @@
 //! Ein Ding in der Welt: Lage, Aussehen, Licht, Festkörper und woran es hängt.
 use super::Char;
 use crate::{
-    phys::BoatDesc,
+    phys::{BoatDesc, Flight},
     scene::{ColliderDesc, EffectAt, FireDesc, LightDesc, Origin},
     traverse::{Cord, LadderDesc},
 };
@@ -62,6 +62,8 @@ pub struct Entity {
     /// Masse in kg, mit der es fällt, wenn es nichts mehr trägt, 0 = es bleibt stehen
     pub falls: f32,
     pub boat: Option<Arc<BoatDesc>>,
+    /// Flügel, Knüppel und Anzeigen eines Flugzeugs
+    pub plane: Option<Box<Flight>>,
     /// Woher es kommt: Datei und Zeile. `None` für Bewuchs und alles, was ein Skript hinstellt
     pub origin: Option<Arc<Origin>>,
     /// Die wievielte Zeile eines `[[place]]`, ab 0

@@ -94,7 +94,8 @@ impl Plant {
             (true, None) if !self.held => {
                 self.lock = if far(self.ball, want) < SLACK * u { self.ball } else { want };
                 self.held = true;
-                self.catch_up(self.lock.with_y(want.y), 0.05, false);
+                // Weit daneben tritt er dorthin, statt am Boden zu gleiten
+                self.catch_up(self.lock.with_y(want.y), 0.05, true);
             }
             (true, None) if far(self.lock, want) > SLACK * u => {
                 self.lock = want;
@@ -189,7 +190,10 @@ impl Animator {
             let (Some(a), Some(b), Some(c)) = (get(H::LEG[k]), get(H::SHIN[k]), get(H::FOOT[k])) else { continue };
             let toe = map.bone[H::TOE[k]].map(|t| (t, self.global[c].0.inverse() * self.global[t].0));
             let ahead = self.global[a].0 * Vec3::NEG_Z;
-            bend(&mut self.global, [a, b, c], foot.ankle, ahead, 0.985);
+            let full = f.off(b, a).length() + f.off(c, b).length();
+            // Gestaucht ist der Weg damit schon, `bend` richtet nur noch aus
+            let to = straight_up(self.global[a].1, foot.ankle, full, 0.985);
+            bend(&mut self.global, [a, b, c], to, ahead, 0.9999);
             self.global[c].0 = foot.rot;
             if let Some((t, q)) = toe {
                 self.global[t] = (roll.inverse() * foot.rot * q, self.global[c].1 + foot.rot * f.off(t, c));
@@ -197,15 +201,31 @@ impl Animator {
         }
     }
 }
+/// So lang wird ein Glied, das `raw` weit reichen soll: Ab `soft` seiner Länge `full` streckt es sich immer zäher
+fn stretched(raw: f32, full: f32, soft: f32) -> f32 {
+    let edge = full * soft;
+    if raw > edge { edge + (full - edge) * (1.0 - (-(raw - edge) / (full - edge)).exp()) } else { raw }
+}
+/// Reicht ein Bein nicht bis `to`, bleibt der Fuß über seiner Stelle und hängt ein wenig höher. Zöge ihn das Bein zur
+/// Hüfte, rutschte er über den Boden, solange die Hüfte noch nachsinkt
+fn straight_up(hip: Vec3, to: Vec3, full: f32, soft: f32) -> Vec3 {
+    let d = to - hip;
+    let (raw, flat) = (d.length(), d.with_y(0.0).length());
+    let l = stretched(raw, full, soft);
+    if raw - l < 1e-6 || d.y >= 0.0 {
+        return to;
+    }
+    let up = -d.y - (l * l - flat * flat).max(0.0).sqrt();
+    to + Vec3::Y * up.clamp(0.0, 0.12 * full)
+}
 /// Zwei Knochen samt Ende auf `to` richten. Der Knick bleibt in seiner Ebene, `side` hilft, wo keiner ist.
 pub(super) fn bend(g: &mut [(Quat, Vec3)], [a, b, c]: [usize; 3], to: Vec3, side: Vec3, soft: f32) {
     let (p, q, r) = (g[a].1, g[b].1, g[c].1);
     let (la, lb) = (p.distance(q), q.distance(r));
     let (full, d) = (la + lb, to - p);
     let raw = d.length().max(1e-4);
-    let (edge, dir) = (full * soft, d / raw);
-    let l = if raw > edge { edge + (full - edge) * (1.0 - (-(raw - edge) / (full - edge)).exp()) } else { raw };
-    let l = l.max((la - lb).abs() + 1e-3);
+    let dir = d / raw;
+    let l = stretched(raw, full, soft).max((la - lb).abs() + 1e-3);
     let old = (r - p).normalize_or(dir);
     let out = (q - p) - old * (q - p).dot(old);
     // Fast gestreckt sagt die Lage des Knies nichts mehr, dann zählt `side`
@@ -244,6 +264,19 @@ mod tests {
             last = at;
         }
         assert!((last.x - 0.12).abs() < 2e-3);
+    }
+    #[test]
+    fn a_leg_too_short_lifts_the_foot_but_does_not_pull_it() {
+        let (to, mut last) = (Vec3::new(0.0, -0.85, -0.3), None::<Vec3>);
+        // Die Hüfte sinkt nach, der Fuß bleibt über seiner Stelle
+        for k in 0..=20 {
+            let hip = Vec3::Y * (0.08 - 0.008 * k as f32);
+            let at = straight_up(hip, to, 0.9, 0.985);
+            assert!((at - to).with_y(0.0).length() < 1e-6 && at.y >= to.y && at.distance(hip) < 0.9, "{at}");
+            assert!(last.is_none_or(|l| l.y >= at.y - 1e-6 && l.distance(at) < 0.012), "{last:?} {at}");
+            last = Some(at);
+        }
+        assert!(last.unwrap().distance(to) < 1e-6);
     }
     #[test]
     fn a_standing_foot_rolls_from_the_heel() {

@@ -9,7 +9,7 @@ float3 fabric(Frame* f, Pixel s, float3 sheen) {
     float soft = saturate((s.special - K_FABRIC) / (K_FABRIC_SOFT - K_FABRIC));
     float nv = max(dot(s.n, s.v), .02), nl = dot(s.n, f->sun_dir);
     // Was der Flaum fängt, kommt unten nicht mehr an
-    float rim = pow(1 - nv, lerp(5, 3.5, soft));
+    float rim = pow(saturate(1 - nv), lerp(5, 3.5, soft)); // nv kann gerundet knapp über 1 liegen
     float3 below = 1 - sheen * rim * .6;
     float3 c = s.albedo * s.diff * lerp(float3(s.ao), float3(1), s.albedo * .45 * (1 - s.ao)) * below;
     c += sheen * s.diff * rim * lerp(s.ao, 1, .3);

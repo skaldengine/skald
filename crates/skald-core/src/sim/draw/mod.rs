@@ -1,5 +1,7 @@
 //! Alles, was handelt, ins Bild stellen: je Ding eine Kopie eines Modells, Gehende in der Pose, die zu ihrer Strecke
 //! passt. Orte werden hier aus dem Weg gerechnet, nicht in jedem Schritt der Simulation.
+mod folk;
+
 use super::{Living, look::Look};
 use crate::world::World;
 use glam::{EulerRot, Mat4, Quat, Vec2, Vec3};
@@ -99,7 +101,7 @@ impl Living {
             i.tint = [t[0], t[1], t[2], 1.0];
         }
         i.paint = look.dress(s.luck).map(|k| look.paints[k].clone());
-        if self.marked.contains(&s.id) {
+        if self.is_marked(s.id) {
             i.glow = 2.0;
         }
         // Schatten wirft, was nah genug ist, damit man ihn sieht. Weiter weg kostet es nur
@@ -167,7 +169,7 @@ impl Living {
             if t.list.works[h.u(KIND)[r] as usize].desc.lights {
                 i.glow = self.lit(t, r);
             }
-            if self.marked.contains(&super::code(HOUSES, h.id(r))) {
+            if self.is_marked(super::code(HOUSES, h.id(r))) {
                 (i.glow, i.tint) = (1.6, [1.0, 0.85, 0.5, 0.35]);
             }
             if let Some(c) = self.tone(r) {
@@ -199,65 +201,6 @@ impl Living {
         i.dissolve = 0.35;
         i.rt = false;
         out.push(i);
-    }
-    fn people(&self, w: &World, t: &Town, mesh: Mesh, part: f32, out: &mut Vec<Instance>) {
-        if self.looks.people.is_empty() {
-            return;
-        }
-        let poses: Vec<Pose> =
-            self.looks.people.iter().chain(&self.looks.children).map(|l| Pose::new(l, mesh)).collect();
-        let (stage, eye) = (&self.sim.stage, Vec2::new(w.cam.pos.x, w.cam.pos.z));
-        let p = &stage.tables[PEOPLE];
-        let far_off = self.far.holds(PEOPLE);
-        let far = |l: &Look| if l.desc.far > 0.0 { l.desc.far } else { 1e9 };
-        let walks = |r: usize| -> Option<Instance> {
-            let edge = p.u(EDGE)[r];
-            if !p.is_live(r) || edge == 0 || far_off.get(r) == Some(&true) {
-                return None;
-            }
-            let f = self.figure(p, r);
-            let pose = &poses[f.look];
-            let (a, d, way) = t.walker(stage, r, part)?;
-            if a.distance_squared(eye) > far(pose.look).powi(2) {
-                return None;
-            }
-            let (b, e, _) = t.walker(stage, r, part - self.moved)?;
-            let m = pose.at(Some(way + f.lag()), 0.0, p.u(DOING)[r] == SHOPS)?;
-            let high = |p: Vec2| {
-                let y = self.bridges.under(&self.sim, edge, p).unwrap_or_else(|| w.ground(p.x, p.y));
-                Vec3::new(p.x, y, p.y)
-            };
-            let (now, was) = ((high(a), turn(d)), (high(b), turn(e)));
-            let (id, near) = (super::code(PEOPLE, p.id(r)), now.0.distance_squared(w.cam.pos) < SHADE * SHADE);
-            Some(self.put(pose.look, Stand { mesh: m, id, now, was, size: f.size, luck: f.luck, near }))
-        };
-        out.append(&mut gather(p.rows(), GRAIN, |r, out| out.extend(r.filter_map(walks))));
-        // Wer irgendwo ist und draußen steht
-        let h = &stage.tables[HOUSES];
-        let outside = |k: usize| -> Vec<Instance> {
-            let mut v = vec![];
-            let desc = &t.works(stage, k).desc;
-            let mid = Vec2::new(h.f(X)[k], h.f(Z)[k]);
-            if desc.spots.is_empty() || mid.distance_squared(eye) > 300.0 * 300.0 {
-                return v;
-            }
-            let q = Mat4::from_rotation_y(h.f(HEADING)[k].to_radians());
-            let there = t.inside[k].iter().filter(|r| ![AT_HOME, SLEEPS, ILL].contains(&p.u(DOING)[**r as usize]));
-            for (s, r) in desc.spots.iter().zip(there) {
-                let Figure { look, luck, size } = self.figure(p, *r as usize);
-                let pose = &poses[look];
-                let o = q.transform_vector3(Vec3::new(s[0], 0.0, s[1]));
-                let at = Vec3::new(mid.x + o.x, w.ground(mid.x + o.x, mid.y + o.z), mid.y + o.z);
-                let yaw = h.f(HEADING)[k] + s[2] + ((luck >> 6 & 31) as f32 - 15.0);
-                let Some(m) = pose.at(None, w.time + (luck >> 10 & 255) as f32 * 0.1, false) else { continue };
-                let id = super::code(PEOPLE, p.id(*r as usize));
-                let near = at.distance_squared(w.cam.pos) < SHADE * SHADE;
-                v.push(self.put(pose.look, Stand { mesh: m, id, now: (at, yaw), was: (at, yaw), size, luck, near }));
-            }
-            v
-        };
-        let live = |k: &usize| h.is_live(*k);
-        out.append(&mut gather(h.rows(), GRAIN / 8, |r, out| out.extend(r.filter(live).flat_map(outside))));
     }
     fn wagons(&self, w: &World, t: &Town, mesh: Mesh, part: f32, out: &mut Vec<Instance>) {
         let Some(l) = &self.looks.cart else { return };

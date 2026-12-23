@@ -6,7 +6,7 @@ use super::{
     ui_kit,
 };
 use crate::ui::Text;
-use glam::{Mat4, Vec3};
+use glam::Vec3;
 use mlua::{Lua, Table, UserData, UserDataFields, UserDataMethods};
 use serde::Deserialize;
 
@@ -60,7 +60,7 @@ impl UserData for UiU {
                 }
                 let c = *w.cam_of(v).unwrap();
                 let [x, y, wide, high] = w.pane(v);
-                let q = Mat4::look_at_rh(c.pos, c.target, Vec3::Y).transform_point3(p.0);
+                let q = c.view().transform_point3(p.0);
                 let fov = w.pane_fov(v, w.desk.fov(c.fov));
                 let k = high * 0.5 / (fov.to_radians() * 0.5).tan() / (-q.z).max(0.01);
                 let (dx, dy) = (q.x * k, q.y * k);
@@ -85,7 +85,7 @@ impl UserData for UiU {
                 let [left, top, wide, high] = w.pane(v);
                 let k = high * 0.5 / (w.pane_fov(v, w.desk.fov(c.fov)).to_radians() * 0.5).tan();
                 let q = Vec3::new((x - left - wide * 0.5) / k, (top + high * 0.5 - y) / k, -1.0);
-                let dir = Mat4::look_at_rh(c.pos, c.target, Vec3::Y).inverse().transform_vector3(q);
+                let dir = c.view().inverse().transform_vector3(q);
                 Ok((V3(c.pos), V3(dir.normalize_or(-Vec3::Y))))
             })
         });

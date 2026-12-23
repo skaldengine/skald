@@ -3,7 +3,7 @@ use super::{
     R,
     access::{V3, attempt, with},
     entity::Ent,
-    error::err,
+    error::{bad, err},
 };
 use crate::{
     fx::{BoltDesc, FxDesc, RingDesc, TracerDesc, TrailDesc},
@@ -124,6 +124,14 @@ fn particles<M: UserDataMethods<FxU>>(m: &mut M) {
         let (id, c) = (number(&id, lua)?, lua.from_value(c)?);
         with(lua, |w| w.effect_color(id, c))
     });
+    // Werte für Shader des Spiels an seinen Teilchen oder an einer Spur
+    m.add_method("shade", |lua, _, (id, v): (Value, Value)| {
+        let id = number(&id, lua)?;
+        let Some(new) = super::shade::values(lua, "fx:shade", Some(v))? else {
+            return bad("fx:shade: expected a table of values, like { heat = 1 }");
+        };
+        attempt(lua, |w| w.effect_shade(id, &new).map_err(|e| err(e.context("fx:shade"))))
+    });
     m.add_method("move", |lua, _, (id, p): (u32, V3)| {
         with(lua, |w| w.fx.sources.iter_mut().filter(|s| s.id == id).for_each(|s| (s.pos, s.offset) = (p.0, p.0)))
     });
@@ -141,28 +149,39 @@ fn ribbons<M: UserDataMethods<FxU>>(m: &mut M) {
         t.set("who", Value::Nil)?;
         let d: TrailDesc = lua.from_value(Value::Table(t.clone()))?;
         t.set("who", who)?;
-        with(lua, |w| {
+        attempt(lua, |w| {
+            w.check_ribbon(&d.shader, &d.values).map_err(|e| err(e.context("fx:trail")))?;
             let id = w.new_id();
             w.fx.trail(id, who.0, d);
-            id
+            Ok(id)
         })
     });
     // Blitz zwischen zwei Punkten
     m.add_method("bolt", |lua, _, t: Table| {
         let d: BoltDesc = lua.from_value(Value::Table(t))?;
-        with(lua, |w| w.fx.bolt(d))
+        attempt(lua, |w| {
+            w.check_ribbon(&d.shader, &d.values).map_err(|e| err(e.context("fx:bolt")))?;
+            w.fx.bolt(d);
+            Ok(())
+        })
     });
     // Leuchtspur eines Geschosses
     m.add_method("tracer", |lua, _, t: Table| {
         let d: TracerDesc = lua.from_value(Value::Table(t))?;
-        with(lua, |w| w.fx.tracer(d))
+        attempt(lua, |w| {
+            w.check_ribbon(&d.shader, &d.values).map_err(|e| err(e.context("fx:tracer")))?;
+            w.fx.tracer(d);
+            Ok(())
+        })
     });
     // Leuchtender Ring am Boden, from == to: Warnkreis
     m.add_method("ring", |lua, _, t: Table| {
         let d: RingDesc = lua.from_value(Value::Table(t))?;
-        with(lua, |w| {
+        attempt(lua, |w| {
+            w.check_ribbon(&d.shader, &d.values).map_err(|e| err(e.context("fx:ring")))?;
             let deck = w.deck(d.pos);
-            w.fx.ring(d, deck)
+            w.fx.ring(d, deck);
+            Ok(())
         })
     });
 }

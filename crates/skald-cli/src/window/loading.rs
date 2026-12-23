@@ -117,6 +117,8 @@ pub fn begin(gpu: &Arc<Gpu>, l: Loaded, o: &Opts, size: [u32; 2]) -> Result<Sess
     if !o.mute {
         let device = e.a.desk.settings.get("sound.device");
         e.audio = Audio::open(&e.a.sounds(), device.text());
+        let mic = e.a.desk.settings.get("sound.microphone");
+        e.audio.iter_mut().for_each(|a| a.microphone(mic.text()));
         e.sounds_on(device.text());
     }
     e.play_for_someone();

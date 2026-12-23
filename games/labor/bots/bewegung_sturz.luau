@@ -6,6 +6,9 @@ local hero = world:find("hero")
 local said = {}
 local LEVEL = v3(0, 0.14, 4.5)
 
+local function cm(x) return math.round(x * 100) end
+local function tenth(x) return math.round(x * 10) / 10 end
+
 local function expect(ok, text)
     if not ok then fail(text) end
 end
@@ -17,18 +20,26 @@ local function during(seconds, check)
         if check then check(dt, t) end
     end
 end
--- Fall and lie still. Returns the hardest stop of the head in m/s, and how low it was before a hand was down
+-- Fall and lie still. Returns the hardest stop of the head in m/s, how low it was before a hand was down, and in words
+-- when the hardest stop came, how high head and chest were and which way the chest was moving
 local function fall(what, at, way, more)
     set_up(at)
     during(0.6)
     topple(way, more)
     local last, before, stop, low, hand = hero:bone("head"), v3(), 0, 9, nil
+    local trunk, when = hero:bone("chest"), ""
     during(2.6, function(dt, t)
         local p = hero:bone("head")
         local v = (p - last) / dt
         last = p
         local under = p.y - hero.pos.y
-        if t > 0.1 then stop = math.max(stop, v.y - before.y) end
+        local c = hero:bone("chest")
+        if t > 0.1 and v.y - before.y > stop then
+            stop = v.y - before.y
+            local high = `head {cm(under)} cm, chest {cm(c.y - hero.pos.y)} cm at {tenth((c.y - trunk.y) / dt)} m/s`
+            when = `{math.round(t * 100) / 100} s, {high}`
+        end
+        trunk = c
         before = v
         for _, h in { "hand_l", "hand_r" } do
             if not hand and hero:bone(h).y - hero.pos.y < 0.14 then hand = under end
@@ -37,7 +48,7 @@ local function fall(what, at, way, more)
         expect(p.y > -0.1 and p.y == p.y, `{what}: the head is under the ground at {p}`)
     end)
     expect(hero.down, `{what}: not down`)
-    return stop, hand or 0
+    return stop, hand or 0, when
 end
 local function get_up(what)
     local tries = 0
@@ -57,8 +68,6 @@ local function get_up(what)
     expect(tall > 1.35, `{what}: the head is at {tall} m after getting up`)
     return quick
 end
-local function cm(x) return math.round(x * 100) end
-local function tenth(x) return math.round(x * 10) / 10 end
 
 local function run()
     during(1)
@@ -77,12 +86,13 @@ local function run()
         if ns == 220 then expect(way > 0.4 and way < 2.5, `{ns} Ns moved him {way} m`) end
     end
     for _, c in { { "forward", v3(0, 0, -1) }, { "backward", v3(0, 0, 1) }, { "sideways", v3(1, 0, 0) } } do
-        local plain = fall(c[1], LEVEL, c[2], { catch = false })
-        local caught, hand = fall(c[1], LEVEL, c[2])
+        local plain, _, one = fall(c[1], LEVEL, c[2], { catch = false })
+        local caught, hand, two = fall(c[1], LEVEL, c[2])
         local quick = get_up(c[1])
         local head = `head stops {tenth(plain)} -> {tenth(caught)} m/s`
         table.insert(said, `{c[1]}: {head}, hand down at {cm(hand)} cm, up {tenth(quick)}`)
-        expect(caught < plain * 1.1, `{c[1]}: catching makes it worse, {plain} -> {caught} m/s`)
+        local worse = `{c[1]}: catching makes it worse, {plain} -> {caught} m/s`
+        expect(caught < plain * 1.1, `{worse}; without: {one}; with: {two}; hand down at {cm(hand)} cm`)
     end
     for _, c in {
         { "slope", v3(-10, 1.35, -15), v3(0, 0, 1) },

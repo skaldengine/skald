@@ -59,6 +59,9 @@ impl ShaderPaths {
     }
     /// Gehört zu Shadern, die das Spiel nicht mehr hat: Ihre Pipelines bleiben, wie sie sind
     pub(super) fn gone(&self, file: &str) -> bool {
+        if let Some(n) = file.strip_prefix(OWN) {
+            return !self.own.files.contains_key(n);
+        }
         file.starts_with("own_") && !self.own.made.contains_key(file) && !skald_files::exists(self.src.join(file))
     }
     /// Alles übersetzen, was in diesem erzeugten Quelltext beginnt. Ohne Grafikkarte, für `skald check` und bevor neue

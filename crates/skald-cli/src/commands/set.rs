@@ -159,7 +159,7 @@ fn effect(s: &mut Session, key: &str, name: &str, path: &[&str], new: Option<Val
         None => dig(&mut j, path, new, key).with_context(|| format!("the emitters are {}", names.join(", ")))?,
     };
     if set {
-        w.effects.put(name, serde_json::from_value(j).with_context(|| key.to_string())?)?;
+        w.put_effect(name, serde_json::from_value(j).with_context(|| key.to_string())?)?;
     }
     Ok(old)
 }

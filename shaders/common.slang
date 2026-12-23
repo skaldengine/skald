@@ -228,6 +228,7 @@ struct Frame {
     uint tests; // zum Messen einzeln abgeschaltet, siehe T_LEAVES
     float lod; // erlaubter Geometriefehler in Bildpunkten, steckt schon in lod_px
     float4* own; // Werte der Shader des Spiels, siehe own_of() in own_api.slang. 0 = keine
+    float4* grids; // Speicher ihrer Rechenschritte, siehe own::Grid. 0 = keiner
     // Wechsel der Detailstufen, siehe levels.slang
     float3 level_a; // Ort am Anfang des Übergangs
     float level_mix; // so viel davon ist um, 1 = nichts wechselt

@@ -39,6 +39,7 @@ struct Surface {
     float metal;
     float3 glow; // leuchtet selbst, in der Helligkeit von `emissive`
     float ao; // 0 bis 1, wie viel Licht aus der Umgebung ankommt
+    float opacity; // nur bei einem Schleier: wie viel er verdeckt und leuchtet
 };
 
 /// Anteile der drei Seiten, von denen aus ein Bild ohne uv aufgelegt wird
@@ -100,6 +101,33 @@ struct Image {
         }
         return normalize(mul(p.turn, n));
     }
+};
+
+/// Speicher eines `[[compute]]` der Szene. Gibt es ihn dort nicht, ist er überall 0
+struct Grid {
+    float4* data;
+    int3 size;
+    bool wrap;
+
+    float4 cell(int3 c) {
+        if (size.x <= 0) return 0;
+        c = wrap ? (c % size + size) % size : clamp(c, int3(0), size - 1);
+        return data[uint(c.x + size.x * (c.y + size.y * c.z))];
+    }
+    float4 cell(int2 c) { return cell(int3(c, 0)); }
+    float4 sheet(int3 c, float2 t) {
+        float4 a = lerp(cell(c), cell(c + int3(1, 0, 0)), t.x);
+        return lerp(a, lerp(cell(c + int3(0, 1, 0)), cell(c + int3(1, 1, 0)), t.x), t.y);
+    }
+    /// Weich zwischen den Zellen, von 0 bis 1 über den ganzen Speicher
+    float4 at(float3 uv) {
+        if (size.x <= 0) return 0;
+        float3 q = clamp(uv, -1e3, 1e3) * float3(size) - .5, b = floor(q);
+        int3 c = int3(b);
+        float4 r = sheet(c, q.xy - b.xy);
+        return size.z > 1 ? lerp(r, sheet(c + int3(0, 0, 1), q.xy - b.xy), q.z - b.z) : r;
+    }
+    float4 at(float2 uv) { return at(float3(uv, .5)); }
 };
 
 /// Weiches Rauschen von 0 bis 1, eine Welle je Einheit

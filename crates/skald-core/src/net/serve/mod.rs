@@ -5,11 +5,12 @@ mod tales;
 
 use super::{
     Deed, Net, Player,
-    letters::{Heir, Letter, Peer, SAY, roster},
+    letters::{Heir, Letter, Peer, SAY, SORT, STATE, VOICE, roster},
     moment::meant,
     past::Past,
     rules::From,
     stage::Name,
+    voice::Phone,
 };
 use glam::Vec3;
 use skald_net::{
@@ -42,6 +43,7 @@ pub struct Seat {
     pub heired: bool,
     /// Noch erlaubte Nachrichten je Sorte
     purse: Vec<f32>,
+    pub(super) phone: Phone,
     /// Augenblick der anderen, den er zuletzt sah
     pub seen: u32,
 }
@@ -245,15 +247,22 @@ impl Net {
     }
     fn card(&mut self, k: usize, data: &[u8]) -> Option<()> {
         let (kind, data) = data.split_last()?;
+        if kind & SORT == VOICE {
+            // Reden hängt an keiner Szene
+            return self.spoken(k, data);
+        }
         let Some(s) = self.role.serve() else { return Some(()) };
         if kind & 63 != s.epoch & 63 {
             // Noch aus der vorigen Szene
             return Some(());
         }
-        if kind & SAY != 0 {
+        if kind & SORT == SAY {
             let Ok(Letter::Say { message, at, args }) = Letter::read(data, &self.rules) else { return None };
             self.said(k, message, at, args);
             return Some(());
+        }
+        if kind & SORT != STATE {
+            return None;
         }
         let mut r = Reader::new(data);
         let mut eye = [0.0; 3];

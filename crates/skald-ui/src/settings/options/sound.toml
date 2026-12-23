@@ -46,7 +46,7 @@ default = 100
 key = "sound.voice"
 asked = true
 label = { en = "Voices", de = "Stimmen" }
-help = { en = "Spoken dialogue.", de = "Gesprochene Dialoge." }
+help = { en = "Spoken dialogue and other players.", de = "Gesprochene Dialoge und Mitspieler." }
 range = [0, 100]
 step = 5
 unit = "%"
@@ -69,6 +69,15 @@ label = { en = "Output", de = "Ausgabe" }
 help = { en = "Speakers or headphones the sound goes to.", de = "Lautsprecher oder Kopfhörer, aus denen der Ton kommt." }
 source = "audio"
 default = "auto"
+
+# Erscheint von selbst, wenn net.toml ein [voice] hat
+[[option]]
+key = "sound.microphone"
+asked = true
+label = { en = "Microphone", de = "Mikrofon" }
+help = { en = "What other players hear while you talk to them. Off: they hear nothing.", de = "Was andere hören, während du mit ihnen redest. Aus: Sie hören nichts." }
+source = "microphones"
+default = "off"
 
 [[option]]
 key = "sound.background"

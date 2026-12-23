@@ -6,6 +6,9 @@ mod container;
 mod draco;
 mod instances;
 mod lamps;
+#[cfg(test)]
+mod limit_tests;
+pub(crate) mod limits;
 mod nodes;
 #[cfg(test)]
 mod pack_tests;
@@ -57,17 +60,18 @@ pub fn index(v: &Value) -> Option<usize> {
 pub fn floats<const N: usize>(v: &Value, or: [f32; N]) -> [f32; N] {
     let mut o = or;
     if let Some(a) = v.as_array().filter(|a| a.len() >= N) {
-        o.iter_mut().zip(a).for_each(|(o, x)| *o = x.as_f64().unwrap_or(*o as f64) as f32);
+        o.iter_mut().zip(a).for_each(|(o, x)| *o = float(x, *o));
     }
     o
 }
 pub fn float(v: &Value, or: f32) -> f32 {
-    v.as_f64().map_or(or, |x| x as f32)
+    // 1e39 ist eine gültige Zahl in der Datei, aber keine für die Grafikkarte
+    v.as_f64().map(|x| x as f32).filter(|x| x.is_finite()).unwrap_or(or)
 }
 
 impl Doc {
     pub fn open(path: &Path) -> Result<Self> {
-        let b = std::fs::read(path).with_context(|| format!("could not read {}", path.display()))?;
+        let b = crate::load(path)?;
         Self::parse(&b, path.parent().unwrap_or(Path::new("."))).with_context(|| path.display().to_string())
     }
     pub fn parse(b: &[u8], dir: &Path) -> Result<Self> {
@@ -86,6 +90,7 @@ impl Doc {
             "the file requires {}, which the import does not support. Export it without",
             need.join(", ")
         );
+        let mut all = 0;
         for i in 0..d.list("buffers").len() {
             let x = &d.j["buffers"][i];
             let v = match x["uri"].as_str() {
@@ -99,8 +104,12 @@ impl Doc {
                 None => bail!("buffer {i} has no data"),
             };
             ensure!(v.len() >= index(&x["byteLength"]).unwrap_or(0), "buffer {i} is too short");
+            // Tausend Einträge dürfen dieselbe große Datei nennen
+            all += v.len();
+            ensure!(all <= crate::LARGEST as usize, "its data has more than 4 GB. Split the file");
             d.buffers.push(v);
         }
+        d.guard()?;
         d.unsqueeze()?;
         d.undraco()?;
         Ok(d)
@@ -141,7 +150,7 @@ impl Doc {
         let whole = |c: Component| matches!(c, Component::Prefix(_) | Component::RootDir);
         ensure!(!Path::new(&u).components().any(whole), "'{u}' is a full path. Export again with relative paths");
         let p = self.dir.join(u);
-        std::fs::read(&p).with_context(|| format!("{} is missing", p.display()))
+        crate::load(&p)
     }
     /// Bild hinter einer Textur
     pub fn image(&self, texture: usize) -> Result<RgbaImage> {

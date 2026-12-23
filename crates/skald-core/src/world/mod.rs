@@ -1,6 +1,7 @@
 //! Die Welt: alle Dinge, die gerade existieren, und alles, was zwischen zwei Bildern bestehen bleibt.
 mod body;
 mod build;
+mod calls;
 mod character;
 mod cost;
 mod decals;
@@ -28,6 +29,7 @@ mod plot;
 mod query;
 mod scape;
 mod scatter;
+mod screens;
 mod seam;
 mod shade;
 mod shoot;
@@ -37,6 +39,7 @@ mod spawn;
 mod speech;
 mod stance;
 mod stand;
+mod steps;
 mod things;
 mod tie;
 mod view;
@@ -46,8 +49,10 @@ mod wreck;
 mod yard;
 mod zone;
 
+pub use calls::{Call, Calls};
 pub use character::{Attack, Char, CharDesc, Look, WeaponDesc};
 pub use cost::FigureCost;
+pub use decals::Thrown;
 pub use doll::{Doll, FallDesc, Fate};
 pub use drape::Cloths;
 pub use edit::{Follow, Followed};
@@ -57,18 +62,20 @@ pub use glide::{Moment, Shown};
 pub use keep::{Base, Kept};
 pub use lens::Held;
 pub use mood::{Moods, merge};
-pub use mount::{Chair, Mount};
+pub use mount::{Chair, Mount, Wheel};
 pub use others::Others;
 pub use pair::{PairHow, Pairs};
 pub use panes::{Layout, MOST, Panes};
 pub(crate) use scape::{Grove, is_plant};
 pub use scape::{Scape, region};
+pub use screens::Screens;
 pub use seam::{Goto, Moved, Seam};
 pub use shade::Shades;
 pub use shoot::{Shot, Struck};
 pub use sight::Sight;
 pub use stance::Stance;
-pub use things::{BOAT, CHAR, CLIMB, HANGS, HELD, LOOSE, NAMED, SHINES, STUCK, Things};
+pub use steps::Steps;
+pub use things::{BOAT, CHAR, CLIMB, HANGS, HELD, LOOSE, NAMED, PLANE, SHINES, STUCK, Things};
 pub use tie::{Tie, Tied};
 pub use wreck::{Broken, Lie, Smash, Wreck, Wrecks};
 pub use yard::{Blast, Cart, Impacts, Stir, Yard, end_in};
@@ -76,15 +83,14 @@ pub use zone::Zone;
 
 use crate::{
     acoustics::Acoustics,
-    assets::{Height, Speech},
+    assets::{Grasps, Height, Speech},
     audio::{Tape, book::Book},
     basin::Pools,
     effects::Library,
     fx::Fx,
     input::{Bits, Input},
     phys::{Ground, Phys},
-    scene::Rng,
-    scene::SceneDesc,
+    scene::{Rng, SceneDesc},
     settings::Desk,
     ui::Ui,
     weather::Weather,
@@ -193,18 +199,24 @@ pub struct World {
     pub log: Vec<String>,
     /// Was Gehen und Haltungen der Figuren gekostet haben, nur zum Ansehen
     pub figures: FigureCost,
+    /// Haltungen, die sich ferne Figuren teilen
+    pub crowd: Arc<crate::anim::motion::Crowd>,
     /// Wege, Sinne und Pläne der Figuren
     pub ai: crate::ai::Ai,
     /// Städte, Herden, Fabriken: siehe `sim/mod.rs`
     pub sim: Option<Box<crate::sim::Living>>,
     /// Lippenbewegungen der Sprachaufnahmen
     pub speech: Speech,
+    /// Wie dick Dinge dort sind, wo eine Hand sie hält
+    pub grasps: Grasps,
     /// Autos und Rennstrecke, nur wenn die Szene welche hat
     pub garage: Option<Box<crate::cars::Garage>>,
     pub(crate) models: HashMap<String, Arc<skald_asset::MeshInfo>>,
     materials: BTreeSet<String>,
     /// Shader des Spiels an Materialien und ihre Werte aus Skripten
     pub shades: Shades,
+    pub steps: Steps,
+    pub screens: Screens,
     /// Die davon, die sich aufkleben lassen
     decal_materials: BTreeSet<String>,
     /// Klares Glas: Man sieht hindurch

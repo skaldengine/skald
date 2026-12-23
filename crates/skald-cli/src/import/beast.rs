@@ -82,7 +82,7 @@ impl Beast {
              model = \"{name}\"\nanims = \"{name}\"          # anims/{name}.toml\nidle = \"rest\"\n\
              radius = {:.2}\nheight = {:.2}\nweight = 60\nprint = [0, 0, 0]\n\n\
              [beast]\nkind = \"{}\"              # dog, horse, cat, insect or bird\n",
-            (size.x * 0.5).clamp(0.08, size.z * 0.3),
+            (size.x * 0.5).min(size.z * 0.3).max(0.08),
             size.y,
             self.kind
         );

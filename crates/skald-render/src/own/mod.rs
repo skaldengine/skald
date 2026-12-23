@@ -1,11 +1,13 @@
 //! Shader, die ein Spiel selbst mitbringt: lesen, prüfen und in die der Engine einsetzen.
 //!
-//! Das Spiel schreibt Funktionen (`surface`, `move`, `hole`) und nennt seine Werte in `struct Values`. Daraus entstehen
+//! Das Spiel schreibt Funktionen (`surface`, `move`, `particle` …) und nennt seine Werte in `struct Values`. Daraus entstehen
 //! hier Quelltexte, in denen ein `switch` über alle Shader des Spiels steht, und Zwillinge der Shader der Engine, die ihn
 //! benutzen. So läuft dieselbe Funktion im Bild, in Spiegelungen und im Licht der Umgebung. Spiele ohne eigene Shader
 //! bekommen keinen Zwilling und zahlen nichts. Die Begründung steht in docs/en/shaders.md.
 mod given;
+mod look;
 mod parse;
+mod step;
 mod stock;
 mod table;
 #[cfg(test)]
@@ -14,7 +16,10 @@ mod text;
 
 pub(crate) use given::names;
 pub use given::{Given, Shade};
-pub use parse::{Kind, OwnValue};
+pub use look::{Hook, OwnLook};
+pub use parse::{Does, Kind, OwnValue};
+pub(crate) use step::Grids;
+pub use step::{ComputeDesc, ScreenAt, ScreenDesc, ScreenView};
 pub use stock::Stock;
 pub(crate) use stock::{OwnMat, Owned};
 pub(crate) use table::{Rows, Table, flags};
@@ -33,15 +38,13 @@ pub struct ShaderFile {
     /// Wie Meldungen sie nennen, z. B. `shaders/frost.slang`
     pub label: String,
 }
-/// Ein Shader für Materialien
+/// Ein Shader für 3D
 #[derive(Clone, Debug, PartialEq)]
 pub struct OwnShader {
     pub name: String,
     pub label: String,
     pub values: Vec<OwnValue>,
-    pub surface: bool,
-    pub moves: bool,
-    pub holes: bool,
+    pub does: Does,
     text: String,
 }
 /// Alle Shader eines Spiels, nach Namen sortiert. Ihre Nummer auf der Karte ist ihr Platz plus eins
@@ -68,8 +71,8 @@ impl Shelf {
         for (f, t) in all {
             let t = t.trim_start_matches('\u{feff}').replace("\r\n", "\n");
             let file = format!("{}.slang", f.name);
-            let Head { surface, moves, holes, values } = read(&t).with_context(|| f.label.clone())?;
-            if surface || moves || holes {
+            let Head { does, values } = read(&t).with_context(|| f.label.clone())?;
+            if does.any() {
                 let plain = |c: char| c.is_ascii_alphanumeric() || c == '_';
                 ensure!(
                     f.name.chars().all(plain),
@@ -77,7 +80,7 @@ impl Shelf {
                     f.label
                 );
                 let (name, label) = (f.name.clone(), f.label.clone());
-                s.shaders.push(OwnShader { name, label, values, surface, moves, holes, text: t.clone() });
+                s.shaders.push(OwnShader { name, label, values, does, text: t.clone() });
             }
             s.files.insert(file.clone(), f.path);
             s.sources.insert(file, (t, f.label));
@@ -98,8 +101,8 @@ impl Shelf {
         self.find(name).ok_or_else(|| {
             let all: Vec<_> = self.shaders.iter().map(|s| s.name.as_str()).collect();
             anyhow!(
-                "there is no shader '{name}'. Write shaders/{name}.slang with a function `void surface(inout Surface \
-                 s, Point p, Values v)`. This game has: {}",
+                "there is no shader '{name}'. Write shaders/{name}.slang, `skald docs shaders` shows how. This game \
+                 has: {}",
                 if all.is_empty() { "none".into() } else { all.join(", ") }
             )
         })
@@ -120,7 +123,8 @@ impl Shelf {
         let paths = ShaderPaths { own: std::sync::Arc::new(self.own()?), ..paths.clone() };
         paths.prove(CHECK).map_err(|e| {
             let text = format!("{e:#}");
-            let bare = text.strip_prefix(&format!("{CHECK} [own_check]\n")).unwrap_or(&text);
+            // Gemeint ist die Datei des Spiels, nicht der Schritt, der sie prüft
+            let bare = text.strip_prefix(CHECK).and_then(|t| t.split_once("]\n")).map_or(&*text, |t| t.1);
             anyhow!("{}", bare.trim())
         })
     }

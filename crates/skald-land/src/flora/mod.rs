@@ -38,8 +38,8 @@ pub struct Kind {
     shy: Vec<(usize, f32)>,
     /// Bit je Boden, auf dem sie wächst
     grounds: u32,
-    /// Darf im flachen Wasser stehen
-    wet: bool,
+    /// So tief darf sie im Wasser stehen, 0 = gar nicht
+    wade: f32,
 }
 pub struct Grass {
     pub desc: GrassDesc,
@@ -60,7 +60,8 @@ impl Flora {
             let find = |n: &str| first + d.plant.iter().position(|p| p.name == n).unwrap_or(0);
             for (i, p) in d.plant.iter().enumerate() {
                 let seed = 2000 + b as u32 * 300 + i as u32;
-                let near = p.place.near.keys().any(|k| matches!(k.as_str(), "water" | "river" | "lake" | "sea"));
+                let wet = ["water", "river", "lake", "sea", "bar", "cut_bank", "rapid"];
+                let near = p.place.near.keys().any(|k| wet.contains(&k.as_str()));
                 f.kinds.push(Kind {
                     mask: land.mask(&p.place, seed).with_context(|| format!("{}: '{}'", what(), p.name))?,
                     biome: b,
@@ -70,7 +71,7 @@ impl Flora {
                     of: (!p.of.is_empty()).then(|| find(&p.of)),
                     shy: p.shy.iter().map(|(n, d)| (find(n), *d)).collect(),
                     grounds: bits(land, &p.ground).with_context(|| format!("{}: '{}'", what(), p.name))?,
-                    wet: near,
+                    wade: p.wade.unwrap_or(if near { 0.35 } else { 0.0 }).max(0.0),
                     desc: p.clone(),
                 });
             }
@@ -87,20 +88,21 @@ impl Flora {
         Ok(f)
     }
     /// Wie wahrscheinlich diese Art an dieser Stelle steht, bevor Nachbarn sich verdrängen
-    pub fn chance(&self, land: &Land, k: usize, p: Vec2, f: &Facts) -> f32 {
+    /// `least`: So weit liegen die Stellen auseinander, nach denen jemand fragt
+    pub fn chance(&self, land: &Land, k: usize, p: Vec2, f: &Facts, least: f32) -> f32 {
         let kind = &self.kinds[k];
         let set = land.setting();
-        let mut c = kind.share * kind.area.weight(p, f, &set);
+        let mut c = kind.share * kind.area.broken(p, f, &set, least);
         if c <= 0.0 {
             return 0.0;
         }
-        c *= kind.mask.weight(p, f, &set);
+        c *= kind.mask.broken(p, f, &set, least);
         if c > 0.0 && kind.desc.clump > 0.0 {
             let clump = kind.desc.clump.min(1.0);
             c *= 1.0 + (patch(p, kind.desc.spacing * 7.0, 0.42, kind.seed) * 1.6 - 1.0) * clump;
         }
         if c > 0.0 && kind.grounds != u32::MAX {
-            let w = land.paint(p, f, 1.0);
+            let w = land.paint(p, f, least);
             c *= (0..w.len()).filter(|i| kind.grounds >> i & 1 != 0).map(|i| w[i]).sum::<f32>();
         }
         if c > 0.0 {
@@ -119,13 +121,12 @@ impl Flora {
             } + kind.desc.collide;
             if let Some(n) = l.way.within(p, l.widest * 0.5 + gap)
                 && n.away < l.way.at(n.s).width * 0.5 + gap
-                && !(kind.wet && l.river.is_some())
+                && !(kind.wade > 0.0 && l.river.is_some())
             {
                 return false;
             }
         }
-        let deep = if kind.wet { 0.35 } else { 0.0 };
-        land.water(p).is_none_or(|w| height > w - deep) && !land.open(p)
+        land.water(p).is_none_or(|w| height > w - kind.wade) && !land.open(p)
     }
     /// Mittlere Färbung der Bäume, so häufig, wie sie stehen
     pub fn leaves(&self) -> Vec3 {
@@ -146,9 +147,10 @@ impl Flora {
         let mut f = Field::around(size, (size / 512.0).max(4.0));
         let tall: Vec<usize> = (0..self.kinds.len()).filter(|k| self.kinds[*k].desc.far >= TREE).collect();
         if !tall.is_empty() {
+            let step = f.step;
             f.fill(|p, _| {
                 let facts = land.quick(p);
-                1.0 - tall.iter().map(|k| 1.0 - self.chance(land, *k, p, &facts)).product::<f32>()
+                1.0 - tall.iter().map(|k| 1.0 - self.chance(land, *k, p, &facts, step)).product::<f32>()
             });
         }
         f

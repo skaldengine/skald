@@ -158,6 +158,10 @@ impl PoseSource for Machine {
     fn playing(&self) -> Option<Playing<'_>> {
         self.source.playing()
     }
+    fn alone(&self) -> bool {
+        let upper = self.moves.states[self.now].upper.is_some();
+        !upper && self.source.alone() && self.layers.iter().all(|l| l.w <= 0.02)
+    }
     fn phase(&self) -> Option<f32> {
         self.source.phase()
     }

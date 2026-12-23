@@ -1,11 +1,13 @@
 //! Alle Textdateien des Spiels, die keine Szenen sind: links die Dateien, in der Mitte ihre Tabellen, rechts Felder.
 //! Was ein Schlüssel bedeutet, kommt aus der Anleitung oder aus dem Kommentar daneben, siehe `words` und `fields`.
+mod cells;
 mod edit;
 mod fields;
 mod kinds;
 mod list;
 mod shelf;
 mod words;
+mod world;
 
 use crate::{
     action::Action,
@@ -78,6 +80,13 @@ impl crate::Editor {
         true
     }
 }
+
+/// Felder einer Tabelle, deren Typ der Inspektor nicht kennt, aus der Anleitung. Leer: Auch die kennt sie nicht
+pub fn manual(p: &skald_edit::Project, i: &Info) -> Vec<Field> {
+    let known = kinds::of(&i.file).part(&i.key).is_some_and(|p| !words::table(p.at).is_empty());
+    if known { fields::fields(p, i, "") } else { vec![] }
+}
+pub use fields::strip;
 
 struct Files;
 impl Panel for Files {

@@ -1,8 +1,8 @@
 //! Reiter und wer in einem Fahrzeug sitzt: Sie laufen nicht selbst, sondern folgen, wenn Tier oder Ding schon dort
 //! sind, wo das Bild sie zeigt.
 use crate::{
-    anim::{Input, Ride},
-    world::{Chair, Event, Mount, World},
+    anim::{Input, Ride, Rim},
+    world::{Chair, Event, Mount, Wheel, World},
 };
 use glam::{Quat, Vec3};
 
@@ -88,6 +88,28 @@ impl World {
             .find(|e| e.char.as_ref().is_some_and(|c| c.mount.is_some_and(|m| m.on == on)))
             .map(|e| e.id)
     }
+    /// Sitzt er, wo es nichts zu lenken gibt? Ohne eigenes Modell steckt das Lenkrad im Wagen, und niemand weiß, wo
+    fn idle(&self, on: u32, s: &Chair) -> bool {
+        match s.wheel {
+            Wheel::None => true,
+            Wheel::At { .. } => false,
+            Wheel::Own => self.car(on).is_some_and(|v| {
+                let c = &v.make.desc.cabin;
+                !c.wheel.is_empty() && (s.at.x - c.at.x).abs() >= 0.3
+            }),
+        }
+    }
+    fn rim(&self, on: u32, s: &Chair) -> Option<Rim> {
+        match s.wheel {
+            Wheel::None => None,
+            Wheel::Own => self.helm(on, s.at),
+            Wheel::At { at, tilt, radius, round } => {
+                let (h, turn) = (self.get(on)?, self.car(on).map_or(0.0, |v| v.wheel_turn()));
+                let (q, k) = (h.rot * Quat::from_rotation_x(-tilt.to_radians()), h.scale.x);
+                Some(Rim { at: h.pos + h.rot * at * k, q, radius: radius * k, round: round * k, turn })
+            }
+        }
+    }
     /// Alle Reiter an ihren Platz, oder mit `things` alle, die in etwas sitzen. `chars`: Stellen aller Figuren
     pub(in crate::tick) fn seat_riders(&mut self, chars: &[usize], wind: Vec3, things: bool) {
         for &i in chars {
@@ -109,6 +131,8 @@ impl World {
                 Some((q, p + q * (d.at * s), d.stirrup.map(|x| x * s), h.pos, c.yaw, c.vel, c.anim.beast.rhythm()))
             });
             self.clip_time(i, dt);
+            let wheel = m.chair.and_then(|s| self.rim(m.on, &s));
+            let lap = m.chair.is_some_and(|s| self.idle(m.on, &s));
             let e = &mut self.entities[i];
             let (id, scale) = (e.id, e.scale.x);
             let c = e.char.as_mut().unwrap();
@@ -137,7 +161,8 @@ impl World {
             c.mount = Some(Mount { k, ..m });
             let stand = (turned.inverse() * (ground - at), m.turn);
             let chair = m.chair.map(|s| (s.legs[0], s.aim));
-            c.anim.saddle = Some(Ride { q, at, stirrup, k, side: m.side, stand, trot, gallop, phase, chair });
+            c.anim.saddle =
+                Some(Ride { q, at, stirrup, k, side: m.side, stand, trot, gallop, phase, chair, wheel, lap });
             (c.yaw, c.vel, c.want, c.vy, c.grounded) = (yaw, vel, Vec3::ZERO, 0.0, true);
             (c.stance.on, c.stance.last, c.stance.ease, c.stance.sliding) = (0, root, 0.0, false);
             (e.pos, e.rot) = (root, Quat::from_rotation_y(yaw.to_radians()));

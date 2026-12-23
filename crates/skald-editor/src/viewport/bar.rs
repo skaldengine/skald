@@ -55,8 +55,16 @@ fn tools(ui: &mut Ui, cx: &mut Cx) {
     button(ui, cx, "tool.move", t == Tool::Move, icons::ARROWS_OUT_CARDINAL);
     button(ui, cx, "tool.rotate", t == Tool::Rotate, icons::ARROWS_CLOCKWISE);
     button(ui, cx, "tool.scale", t == Tool::Scale, icons::RESIZE);
-    button(ui, cx, "tool.brush", t == Tool::Brush, icons::PAINT_BRUSH_BROAD);
-    button(ui, cx, "tool.block", t == Tool::Block, icons::WALL);
+    // Kacheln gibt es nur in 2D, Modelle nur in 3D
+    if cx.ed.look.flat {
+        button(ui, cx, "tool.tiles", t == Tool::Tiles, icons::GRID_FOUR);
+    } else {
+        button(ui, cx, "tool.brush", t == Tool::Brush, icons::PAINT_BRUSH_BROAD);
+        button(ui, cx, "tool.block", t == Tool::Block, icons::WALL);
+    }
+    if cx.ed.docs.beside("land").is_some() {
+        button(ui, cx, "tool.land", t == Tool::Land, icons::MOUNTAINS);
+    }
     button(ui, cx, "tool.measure", t == Tool::Measure, icons::RULER);
     let local = cx.ed.look.space == Space::Local;
     button(ui, cx, "tool.space", false, if local { icons::CUBE } else { icons::GLOBE });

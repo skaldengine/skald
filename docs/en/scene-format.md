@@ -120,6 +120,14 @@ The view at the start. After that the camera belongs to the script.
 | `focus_on` | `""` | Keep this thing in focus: `"entity"` or `"entity:bone"` |
 | `lens` | | Shape of the blur, see [Exposure, colour, lens](picture.md#cameralens-blur) |
 
+### `[[compute]]`
+
+A shader of the game that computes a grid of cells again and again, for waves, heat, tracks or growth, see [Memory](shaders.md#memory).
+
+### `[[screen]]`
+
+A shader of the game over the whole picture, see [The whole picture](shaders.md#the-whole-picture).
+
 ### `[[mood]]`
 
 A box with values of its own for `[env]`, see [Moods](picture.md#moods).
@@ -154,13 +162,14 @@ An entity needs at least one of `model`, `character`, `car`, `collider`, `light`
 | `falls` | 0 | Above 0 the entity stands fixed until [nothing carries it any more](physics.md#what-loses-its-support), then it falls as a body of that many kilograms |
 | `breaks` | true | May break if its model is listed in [`breakables.toml`](physics.md#things-that-break) |
 | `boat` | – | Makes the entity a [boat](#boats-and-things-that-float) |
+| `plane` | – | Gives a loose entity or a boat wings and an engine, see [Planes](planes.md) |
 | `tags` | `[]` | Groups for `world:all(tag)` |
 | `light` | – | A [lamp](lights.md) attached to the entity, `pos` relative to it |
 | `channels` | `[1]` | [Light channels](lights.md#channels) it listens to |
 | `fire` | – | A fire attached to the entity, `pos` relative to it |
 | `effect` | – | Particles attached to the entity: `"torch"` or `{ name = "torch", pos = [0, 1.7, 0], scale = 1 }`, see [Effects](effects.md) |
 | `climb` | – | true: characters with [traversal](traversal.md) climb freely on it. false: they never hold on to it |
-| `ladder` | – | `{ height, width, step, first }`, see [ladders](traversal.md#ladders) |
+| `ladder` | – | `{ height, width, step, first, round }`, see [ladders](traversal.md#ladders) |
 | `rope` | – | `{ length, end, climb, radius }`, needs a `character` with `body`, see [ropes](traversal.md#ropes) |
 | `save` | false | For `world:spawn` in scripts: the thing belongs to a [saved game](saving.md). What stands in a scene file is remembered anyway. |
 
@@ -390,6 +399,7 @@ A loose body (`mass`) floats by the shape of its collider: a flat box lies flat,
 | `bow` | 2.2 | Shape of the ends: 1 = diamond, 2 = rowing boat, 6 = barge |
 | `speed`, `accel` | 3.5, 1.2 | Top speed in m/s and acceleration in m/s² |
 | `turn` | 40 | Degrees per second at full speed |
+| `skim` | 0 | 0 = pushes through the water, 1 = a speedboat: with speed it lifts itself out, meets less drag and leans into bends. Without it a fast boat never gets near its `speed` |
 
 The `collider` of a boat is its deck, not its hull: a flat box or a `mesh` where people stand.
 
@@ -674,7 +684,7 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `model` | `""` | Empty means the character starts unarmed and a script attaches a weapon later |
 | `offset`, `rot`, `scale` | 0, 0, 1 | Position in the hand |
 | `second` | 0.115 | Where the left hand grips when a pose sets `two = 1`: metres along the weapon behind the right hand |
-| `fist` | 0.85 | How far the fingers close around the grip: 0.35 = loose, 1 = a fist. Only for hands with single finger bones |
+| `fist` | measured | How far the fingers close around the grip: 0.35 = loose, 1 = a fist. Without it they lie around the grip of the model, however thick it is. Only for hands with single finger bones |
 | `blade` | required | `[from, to, radius]`: the part that hits, along the weapon, in metres |
 
 The weapon becomes its own entity called `<entity name>_waffe`.

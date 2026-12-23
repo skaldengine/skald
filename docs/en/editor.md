@@ -31,8 +31,9 @@ F1 explains whatever is selected, in the manual inside the editor. The question 
 | select | click, Ctrl + click adds, drag a frame for several |
 | select, move, rotate, scale | Q, W, E, R. X changes between world and local axes |
 | snap | G, or hold Ctrl for the opposite. Hold V while moving to snap corner to corner |
-| drag one point | things made of points show them as small squares: the ends of a rope, the pivot of a joint, wheels, fastenings of a cloth, the course of a river, the edges of a scatter, the target of a lamp or camera. Shift moves up and down, V jumps to a corner. On a course, Alt + drag adds a point and a double click removes one |
-| slide along surfaces | drag the dot in the middle of the arrows. With Shift, the thing leans with the slope |
+| drag one point | things made of points show them as small squares: the ends of a rope, the pivot of a joint, wheels, fastenings of a cloth, the course of a river, the edges of a scatter, the target of a lamp or camera, the direction of a lamp or a [decal](transparency.md#decal), the points of a road, a river or a [race track](#landscapes-and-tracks). Shift moves up and down, V jumps to a corner. On a course, Alt + drag adds a point and a double click removes one |
+| slide along surfaces | drag the dot in the middle of the arrows. With Shift, the thing leans with the slope. Decals always lie flat on the surface, with Shift they keep their direction. Snapping stays on the surface, on walls too |
+| stick on blood, moss, cracks, signs | drag a material with `decal` from the library onto any surface, or **Create** › **Decal on the surface ahead**. The box shows what receives it, the arrow where it is thrown, the green line where the top of the picture is |
 | copy | hold Alt when you grab a handle |
 | set down on the ground | End |
 | hide, lock, group | H, Ctrl+L, Ctrl+G |
@@ -43,7 +44,7 @@ Ctrl+P searches commands, things of the scene, models, materials, sounds, settin
 
 The menu above the picture switches between the finished picture, lighting only, base colour, normals, roughness, occlusion, distance and clusters.
 
-The menu *Create* makes what is no model: lights, fire, mist, wind, triggers, rooms, water, a scatter, joints, ropes, cloth and wheels. It appears where the camera looks. Joints and ropes connect the two things you selected (first what it hangs from, then what moves), wheels go under the selected thing, a scatter uses the selected models. Signs in the picture stand for what has no model, a click on one selects it.
+The menu *Create* makes what is no model: lights, fire, mist, wind, triggers, rooms, water, a scatter, joints, ropes, cloth and wheels. It appears where the camera looks. Joints and ropes connect the two things you selected (first what it hangs from, then what moves), wheels go under the selected thing, a scatter uses the selected models. *Shaders of the game* adds a [`[[screen]]` or `[[compute]]`](shaders.md#the-whole-picture) with a shader from `shaders/` that the scene does not use yet; it stands at the top of the outline, with a field for each of its values. Signs in the picture stand for what has no model, a click on one selects it.
 
 Ropes, cloth, wheels and volumes follow every change while you edit. During play, wind and other volumes and the values of vehicles can be changed too, the rest counts from the next start.
 
@@ -65,6 +66,8 @@ The tabs above the picture are the open scenes. The plus opens another one, Ctrl
 
 **Blocks** (N) are for the first rough version of a place: drag the floor plan, let go, move for the height, click. A line becomes a wall. Box, ramp, stairs, cylinder, cone, walls with a door or a window, arch. Ramps and stairs rise the way you drag. They are ordinary models, one metre large and sized with `scale`, with a grid of one metre as material `block`. The editor writes a form to `models/block_….skraw` when you first use it.
 
+**Landscape** (L) shapes the land of a scene: raise and dig, even out, smooth, paint one of its grounds, make plants thicker or thinner, all of them or one kind. Shift does the opposite, Ctrl + wheel changes the radius, holding still goes on raising. A net shows the new form while you drag. The land is computed again when you let go, and the stroke is one step for undo. It becomes lines `x z radius amount` in a layer `strokes` at the end of `lands/<name>.toml`, or in the last one if that does the same. See [Strokes](land.md#strokes).
+
 **Measure** (M): click points to see lengths, height differences and angles. Corners attract the mouse, Ctrl switches that off. With Shift the last line is also split into floor and height.
 
 **Prefabs** (menu *Edit → Make a prefab*) are groups that stand in several places. The inspector lists the parts of the selected copy. Click one, or click a second time in the picture. *Only this copy* writes the difference into this `[[prefab]]` as `set.<part>.<key>`, *All copies* changes the file of the prefab, and every copy in every scene follows. The arrow behind a changed value brings back what the prefab says. The eye leaves a part out of this copy. A part that is itself a prefab opens in the same way, as deep as they are nested.
@@ -76,13 +79,32 @@ The outline orders by group, by file or by kind. Things without a name show what
 | Type | To see |
 |---|---|
 | `lamp` | everything with this word in name, model, tag or group |
-| `kind:light` | one kind: `model`, `character`, `light`, `fire`, `wall` (only a collider), `place`, `prefab`, `scatter`, `water`, `mist`, `zone`, `volume`, `indoor`, `joint`, `rope`, `cloth`, `vehicle`. Two of them mean either |
+| `kind:light` | one kind: `model`, `character`, `light`, `fire`, `wall` (only a collider), `place`, `prefab`, `scatter`, `water`, `mist`, `zone`, `decal`, `volume`, `indoor`, `joint`, `rope`, `cloth`, `vehicle`, `land`, `track`, `layer`, `spline`, `region`, `map`. Two of them mean either |
 | `tag:rock`, `model:fir`, `group:hall`, `file:north`, `name:gate` | what it belongs to |
 | `has:sway`, `has:light.shadow` | things that have this key in their file |
 | `is:selected`, `is:hidden`, `is:locked`, `is:agent` | state in the editor. `agent` was changed from outside a moment ago |
 | `-tag:rock` | everything else |
 
 A click on a folder selects everything in it, also what the search found.
+
+## Landscapes and tracks
+
+A scene with a [`land`](land.md) or a [`track`](racing.md) brings their files along. The outline shows them in the folders *Land* and *Track*: layers, lines, caves, grounds, growth and regions, kerbs, barriers and run-offs. Select one to change it in the inspector. A layer shows only the keys its kind knows, and another kind drops those it does not know. *Where* adds the conditions under which something counts. Undo, saving and changes from outside work as for the scene itself.
+
+What is selected shows its outline and its points in the picture. Signs mark roads, rivers, lakes, caves and regions, a click on the asphalt of a race track selects the track.
+
+| Do | With |
+|---|---|
+| bend a road, path, valley, cliff or race track | drag its points. They stay on the ground until you lift one with Shift, then it has a height of its own. Only the numbers of that point change in the text |
+| make it longer | Alt + drag a point: a new one with the same width follows it. A double click removes one |
+| lead a river | drag its spring, its mouth and the places it passes (`via`). The blue line is the course it has found |
+| size a mountain, plateau, lake or region | drag *Radius*, or the corners of an `area` |
+| move start and finish | select the track, drag *Start line*. The boxes are the places of the `[grid]` |
+| lay a kerb, a wall or a run-off along a stretch | drag *Begins* and *Ends* along the road |
+| add a road, path, river, lake, mountain, valley, cliff, cave, region | **Create** › **Landscape**. It appears across the view, a road looks like the last one of its kind |
+| add a kerb, a wall, gravel | **Create** › **Race track**, while you look at the road |
+
+A landscape is computed as a whole. If that takes longer than a moment, the picture waits until you let go, and the outline shows until then what it will become. The asphalt of a track is laid anew a few seconds after a change, the cars drive on the new line at once.
 
 ## Cutscenes
 
@@ -181,7 +203,11 @@ The numbers come from the editor with its interface around the picture. The fini
 
 ### 2D scenes
 
-A [2D scene](2d.md) is shown straight from the front, with a grid of 1 m and 10 m over the picture. The right or middle mouse button moves the view, the wheel zooms. Click a picture to select it: a line shows its edge, a green one its body, a circle the reach of its lamp. Moving, rotating, scaling, snapping, copying and the inspector work as in 3D, and prefabs can be dragged in from the library. Tiles are edited as text, there is no brush for them yet.
+A [2D scene](2d.md) is shown straight from the front, with a grid of 1 m and 10 m over the picture. The right or middle mouse button moves the view, the wheel zooms. Click a picture to select it: a line shows its edge, a green one its body, a circle the reach of its lamp. Moving, rotating, scaling, snapping, copying and the inspector work as in 3D, and prefabs can be dragged in from the library. Pictures, bodies, layers, tiles, water and air follow every change at once.
+
+**Tiles** (T): choose a tile on the left of the picture and drag. Shift erases, Ctrl + click takes the tile below the mouse, Escape takes a stroke back. The three buttons paint tile by tile, a rectangle, or everything that is connected. Signs that stand for a [prefab](2d.md#tiles) are in the same list. Painting beyond the edge makes the map larger to every side. What is written are the `rows` of the `[[map]]`, the way you would type them. The plus makes a new map, on the layer of the present one. A map with a `file` is changed in that file.
+
+Below the tiles are the layers, the front one first: the eye sets `visible`, the arrows change the order, a click selects one and paints on its first map, the plus adds one in front, behind or beside the game.
 
 ## Play
 
@@ -319,7 +345,7 @@ You never have to move a change into the picture yourself. The editor compares t
 
 ### Another kind of file
 
-The panel *Files* needs no code for a new folder of a game. For good names and defaults add an entry to `KINDS` in `crates/skald-editor/src/data/kinds.rs`: the folder, a title, an icon, and for each table of the file the table of the manual that explains it, for example `part("[bus.*]", "sound#bus.<name>")`. `data/words.rs` explains how tables of the manual are found.
+The panel *Files* needs no code for a new folder of a game. For good names and defaults add an entry to `KINDS` in `crates/skald-editor/src/data/kinds.rs`: the folder, a title, an icon, and for each table of the file the table of the manual that explains it, for example `part("[bus.*]", "sound#bus.<name>")`. `data/words.rs` explains how tables of the manual are found. A table with the header `kind`, Makes, *Its keys* gives every kind keys of its own, as for the [layers of a land](land.md#layers).
 
 ### Building blocks
 

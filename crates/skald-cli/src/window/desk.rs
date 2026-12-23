@@ -5,7 +5,7 @@ use super::{
 };
 use crate::session::Session;
 use anyhow::Result;
-use skald_core::input::Input;
+use skald_core::{audio, input::Input};
 use std::sync::Arc;
 
 impl App {
@@ -81,15 +81,17 @@ impl App {
         let mut m = if all { display::survey(win, swap, &s.e.r, old) } else { (**old).clone() };
         m.playstation = pad;
         display::upscalers(&mut m, &s.e.r, &self.desk);
-        if !self.outputs.1.is_empty() {
-            m.lists.insert("audio".into(), self.outputs.1.clone());
+        for (name, list) in ["audio", "microphones"].into_iter().zip(&self.outputs.1) {
+            if !list.is_empty() {
+                m.lists.insert(name.into(), list.clone());
+            }
         }
         if m != *s.e.a.desk.machine {
             display::publish(m, &mut s.e.a.desk, &mut s.e.game.world.borrow_mut().desk);
         }
         Ok(())
     }
-    /// Tonausgänge nebenher auflisten, das Betriebssystem lässt sich damit Zeit
+    /// Tonausgänge und Mikrofone nebenher auflisten, das Betriebssystem lässt sich damit Zeit
     pub(super) fn ask_for_outputs(&mut self) {
         if self.o.mute {
             return;
@@ -97,7 +99,7 @@ impl App {
         let (tell, hear) = std::sync::mpsc::channel();
         self.outputs.0 = hear;
         let job = std::thread::Builder::new().name("sound outputs".into());
-        let _ = job.spawn(move || tell.send(skald_core::audio::devices()));
+        let _ = job.spawn(move || tell.send([audio::devices(), audio::microphones()]));
     }
     /// Kürzester Abstand zwischen zwei Bildern (s)
     pub(super) fn least(&self) -> f32 {
