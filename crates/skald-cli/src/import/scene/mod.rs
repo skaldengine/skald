@@ -193,8 +193,7 @@ fn script(dir: &Path, scene: &str, flights: &[String], notes: &mut BTreeSet<Stri
         s += &format!("go(function() story.play(\"{first}\") end)\n\n");
         s += "function tick(dt) story.update(time.real_dt) end\nfunction draw() story.draw() end\n";
     }
-    std::fs::create_dir_all(dir.join("scripts"))?;
-    std::fs::write(p, s)?;
+    skald_edit::write(&p, &s)?;
     println!("  Script     scripts/{scene}.luau");
     Ok(())
 }

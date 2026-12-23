@@ -20,8 +20,8 @@ impl Job<'_> {
     pub fn keep(&self, what: &str, dir: &str, name: &str, text: &str) -> Result<()> {
         let p = self.dir.join(dir).join(format!("{name}.toml"));
         if !p.exists() {
-            std::fs::create_dir_all(self.dir.join(dir))?;
-            std::fs::write(p, text.replace("\r\n", "\n"))?;
+            // Eine halbe Datei bliebe für immer, weil der nächste Import sie stehen lässt
+            skald_edit::write(&p, &text.replace("\r\n", "\n"))?;
             println!("  {what} {dir}/{name}.toml");
         }
         Ok(())
