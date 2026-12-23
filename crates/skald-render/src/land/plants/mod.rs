@@ -24,7 +24,12 @@ use std::{
 /// Kante eines Stücks und bis zu welcher Sichtweite seine Arten reichen. Das erste ist das Gras
 const RINGS: [(f32, f32); 5] = [(16.0, 0.0), (32.0, 100.0), (64.0, 320.0), (128.0, 1000.0), (256.0, f32::MAX)];
 /// Mehr davon stehen nicht zugleich um die Kamera, die fernsten bleiben weg: Gras, alles andere, davon für Strahlen
-const MOST: [f32; 3] = [20_000.0, 40_000.0, 14_000.0];
+const MOST: [f32; 3] = [20_000.0, 30_000.0, 14_000.0];
+/// Dieser Anteil des Wegs zur neuen Grenze je Bild. Springt die Kamera oder fehlt mehr als [`LEAP`], gilt sie sofort
+const EASE: f32 = 0.08;
+const LEAP: f32 = 0.3;
+/// So weit kommt keine Kamera zwischen zwei Blicken, ohne zu springen
+const JUMP: f32 = 40.0;
 /// Weiter als so wächst kein Gras: Jedes sichtbare Stück ist eine Zeile in der Tabelle der Dinge
 const GRASS: f32 = 75.0;
 
@@ -72,6 +77,8 @@ pub struct Plants {
     sorts: Arc<Vec<Sort>>,
     /// Bis zu welchem Teil ihrer Sichtweite sie stehen, je Kamera, siehe `cell::limit`
     limit: Vec<[f32; 3]>,
+    /// Wohin die Grenzen wandern, und wo jede Kamera stand, als das feststand
+    goal: Vec<([f32; 3], Vec3)>,
     /// Anteil des Grases beim letzten Bild
     amount: f32,
     /// Gefällte, und in welchem Stück sie wo standen
@@ -109,9 +116,10 @@ impl Plants {
             reach,
             crew,
             have: BTreeMap::new(),
-            soil: Default::default(),
+            soil: Arc::new(Mutex::new(Soil::new(&sorts))),
             sorts,
             limit: vec![],
+            goal: vec![],
             amount: 1.0,
             cut: HashSet::new(),
             gaps: HashMap::new(),
@@ -220,6 +228,7 @@ impl Plants {
             self.amount = s.amount;
             self.thin(eyes);
         }
+        self.ease();
     }
     /// Die Pflanzen, wie Kamera `nr` sie sieht
     pub fn show(&self, nr: usize, s: &Shown) -> Growth {
@@ -256,16 +265,31 @@ impl Plants {
         let trees = MOST[2] + (MOST[1] - MOST[2]) * self.amount;
         let amount = self.amount;
         let cells = |grass: bool| self.have.iter().filter(move |c| (c.0.ring == 0) == grass).map(|c| c.1);
-        self.limit.resize(eyes.len(), [1.0; 3]);
-        for (now, eye) in self.limit.iter_mut().zip(eyes) {
+        // Eine neue Kamera hat noch keine Grenze, die sich verschieben könnte
+        self.limit.resize(eyes.len(), [0.0; 3]);
+        self.goal.resize(eyes.len(), ([0.0; 3], Vec3::INFINITY));
+        for (((goal, stood), now), eye) in self.goal.iter_mut().zip(&mut self.limit).zip(eyes) {
             let want = [
                 limit(cells(true), *eye, MOST[0] * share, |d| thin(d) * amount),
                 limit(cells(false), *eye, trees * share, |_| 1.0),
                 limit(cells(false).filter(|c| c.rt), *eye, MOST[2] * share, |_| 1.0),
             ];
             // Kleine Schwankungen sähe man nur als Unruhe am Rand
-            if want.iter().zip(&*now).any(|(a, b)| (a - b).abs() > 0.02 * b) {
-                *now = want;
+            if want.iter().zip(&*goal).any(|(a, b)| (a - b).abs() > 0.02 * b) {
+                *goal = want;
+            }
+            let leap = want.iter().zip(&*now).any(|(a, b)| (a - b).abs() > LEAP * a);
+            if leap || stood.distance(*eye) >= JUMP {
+                *now = *goal;
+            }
+            *stood = *eye;
+        }
+    }
+    /// Die Grenzen wandern, sonst wüchse und schrumpfte alles an ihrem Rand auf einen Schlag
+    fn ease(&mut self) {
+        for (now, (goal, _)) in self.limit.iter_mut().zip(&self.goal) {
+            for (a, b) in now.iter_mut().zip(goal) {
+                *a = if (*a - b).abs() < 0.002 * b { *b } else { *a + (b - *a) * EASE };
             }
         }
     }

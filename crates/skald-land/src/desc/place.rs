@@ -29,6 +29,8 @@ pub struct Where {
     pub noise: Option<[f32; 2]>,
     /// Anteil der Spanne, in dem die Werte ausblenden
     pub fade: f32,
+    /// Wie ausgefranst der Rand von Böden und Pflanzen ist, 0 = glatt
+    pub ragged: f32,
 }
 impl Default for Where {
     fn default() -> Self {
@@ -48,12 +50,13 @@ impl Default for Where {
             away: BTreeMap::new(),
             noise: None,
             fade: 0.15,
+            ragged: 0.6,
         }
     }
 }
 impl Where {
     /// Gilt überall?
     pub fn everywhere(&self) -> bool {
-        *self == Self { soft: self.soft, fade: self.fade, radius: self.radius, ..Self::default() }
+        *self == Self { soft: self.soft, fade: self.fade, radius: self.radius, ragged: self.ragged, ..Self::default() }
     }
 }

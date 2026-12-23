@@ -12,7 +12,7 @@ use glam::Vec2;
 use twox_hash::XxHash3_64;
 
 /// Ändert sich, wenn sich die Rechnung ändert
-const VERSION: u32 = 5;
+const VERSION: u32 = 6;
 
 /// `early` Ebenen fragen das Raster oder rechnen darauf
 pub(super) fn hash(d: &LandDesc, early: usize, from: &Sources) -> Result<u64> {
@@ -167,9 +167,7 @@ pub(super) fn load(from: &dyn Keep, hash: u64) -> Option<Whole> {
         let [depth, valley] = i.floats()?[..].try_into().ok()?;
         let layer = i.num()?;
         let run: Vec<[f32; 4]> = i.floats()?.as_chunks().0.to_vec();
-        let mut l = Line::new(&name, SplineKind::River, Way::from_line(&run), SplineDesc::default());
-        l.river = Some(River { depth, valley, layer });
-        rivers.push(l);
+        rivers.push(Line::river(&name, Way::from_line(&run), River { depth, valley, layer }));
     }
     let notes = (0..i.num()?).map(|_| i.text()).collect::<Option<Vec<_>>>()?;
     let took = (0..i.num()?).map(|_| Some((i.text()?, *i.floats()?.first()?))).collect::<Option<_>>()?;

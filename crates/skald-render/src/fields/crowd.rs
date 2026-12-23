@@ -206,7 +206,7 @@ mod tests {
     use super::*;
     #[test]
     fn a_walker_fits_its_shader() {
-        assert_eq!((size_of::<Walker>(), size_of::<Gait>(), size_of::<FieldGpu>()), (48, 16, 96));
+        assert_eq!((size_of::<Walker>(), size_of::<Gait>(), size_of::<FieldGpu>()), (48, 16, 112));
         let w = Walker::new((Vec3::X, -90.0), (Vec3::Z, 450.0), 1.0, 3, (-0.25, 0.5));
         assert_eq!((w.yaw, w.phase), ([-16384, 16384], 0.75));
     }

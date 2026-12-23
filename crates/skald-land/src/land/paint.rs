@@ -25,7 +25,7 @@ impl Land {
         };
         // Ohne Bedingung liegt nur der erste überall. Die übrigen malen dann Straßen und Pinsel
         for (k, m) in self.grounds.iter().enumerate().skip(1).filter(|g| !g.1.everywhere()) {
-            over(k, m.weight(p, f, &s).clamp(0.0, 1.0));
+            over(k, m.broken(p, f, &s, least).clamp(0.0, 1.0));
         }
         for l in &self.lines {
             let Ok(Some(k)) = self.desc.ground_or_none(&l.desc.paint) else { continue };

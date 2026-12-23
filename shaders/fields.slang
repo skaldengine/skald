@@ -5,6 +5,8 @@
 
 /// Kleiner im Bild ist nichts mehr zu sehen
 static const float TINY = .35;
+/// Arten, die man so weit sieht, lichten sich nach hinten. Gegenstück: crates/skald-render/src/fields/meadow.rs
+static const float TALL = 1000;
 
 /// Im letzten Bild verdeckt, dort, wo es damals stand?
 bool hid(float3 c, float r) { return pc.f->reset == 0 && occluded(c, r, true); }
@@ -19,6 +21,11 @@ void cull_blocks(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     if (!in_frustum(b.xyz, b.w + .25)) return;
     float d = length(b.xyz - pc.f->cam) - b.w;
     if (f->far > 0 && d > f->far) return;
+    if (f->reaches != nullptr) {
+        // Pflanzen: Jeder Block weiß, wie weit man etwas daraus sieht
+        float far = f->reaches[k];
+        if (d > (far < 0 ? -far * f->limit.x : far * f->limit.y)) return;
+    }
     uint at = append(Q_BLOCKS, 1, 1);
     if (at < pc.w->max_nodes) pc.w->blocks[at] = uint2(pc.level, k);
 }
@@ -131,18 +138,27 @@ void look(uint2 id, bool late) {
         if (w.tint != 0) tint = unpack_u8(w.tint);
     }
     Kind kind = f->kinds[s.kind];
-    if (kind.mesh == NONE) return;
-    Mesh* m = pc.f->meshes + kind.mesh;
     // Verborgenes hat eine negative Größe
-    if (m->node_count == 0 || s.scale <= 0 || (kind.flags & I_CLEAR) != 0) return;
+    if (kind.mesh == NONE || s.scale <= 0 || (kind.flags & I_CLEAR) != 0) return;
     float d = length(s.pos - pc.f->cam), shrink = 1;
     float far = f->far * (.4 + .6 * s.v) * (1 - f->fewer * .45);
-    if (kind.far > 0) far = kind.far * (.7 + .3 * s.v) * kind.limit;
+    float uneven = kind.far >= TALL ? .6 : .3;
+    if (kind.far > 0) far = kind.far * (1 - uneven + uneven * s.v) * kind.limit;
     float gone = far > 0 ? d / far : 0;
     if (gone >= 1) return;
+    Mesh* m = pc.f->meshes + kind.mesh;
+    if (m->node_count == 0) return;
     if (kind.far > 0) {
         shrink = min((1 - gone) * 7, 1);
-        if (kind.amount >= 0 && s.v >= min(1.35 - gone * kind.limit * 1.2, 1) * kind.amount) return;
+        if (kind.amount >= 0) {
+            // Gras steht nach außen hin dünner. Wer geht, wird vorher klein
+            float rest = min(1.35 - gone * kind.limit * 1.2, 1.08) * kind.amount - s.v;
+            if (rest <= 0) return;
+            shrink *= min(rest * 12.5, 1);
+        } else if (kind.far >= TALL) {
+            // Die übrigen Bäume füllen einen Teil der Lücken
+            s.girth *= 1 + .25 * saturate((d / (kind.far * kind.limit) - .4) / .6);
+        }
     } else if (gone > .8 && f->rt == 0) shrink = (1 - gone) * 5;
     if (f->fewer > 0) {
         // Schwache Karten: Weiter weg schrumpfen erst die einen, dann die anderen

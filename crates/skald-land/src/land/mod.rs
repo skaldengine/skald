@@ -20,10 +20,10 @@ pub use height::Use;
 pub use paint::Paint;
 
 use crate::{
-    desc::LandDesc,
+    desc::{LandDesc, VolumeDesc, VolumeKind},
     field::Field,
     line::Line,
-    mask::{Facts, Maps, Mask, Setting},
+    mask::{Facts, Known, Maps, Mask, Setting},
     shape::{Form, Lake},
     volume::Volume,
 };
@@ -84,6 +84,7 @@ impl Land {
             field: Some(&self.field),
             far: self.far.as_ref(),
             maps: Some(&self.maps),
+            volumes: &self.volumes,
         }
     }
     pub fn lake_names(&self) -> Vec<String> {
@@ -91,7 +92,21 @@ impl Land {
     }
     /// Eine Bedingung, die sich auf dieses Land bezieht
     pub fn mask(&self, w: &crate::desc::Where, seed: u32) -> Result<Mask> {
-        Mask::new(w, &self.lines, &self.lake_names(), self.desc.seed.wrapping_add(seed))
+        if w.near.contains_key("cliff") || w.away.contains_key("cliff") {
+            self.find_feet();
+        }
+        let (lakes, volumes) = (self.lake_names(), self.caves());
+        let known = Known { lines: &self.lines, lakes: &lakes, volumes: Some(&volumes) };
+        Mask::new(w, &known, self.desc.seed.wrapping_add(seed))
+    }
+    /// Zu jedem Körper sein Name, wenn er eine Höhle ist, sonst nichts
+    fn caves(&self) -> Vec<String> {
+        let name = |v: &VolumeDesc| match (v.kind, v.name.as_str()) {
+            (VolumeKind::Cave, "") => "cave".into(),
+            (VolumeKind::Cave, n) => n.into(),
+            _ => String::new(),
+        };
+        self.desc.volume.iter().filter(|v| !v.off).map(name).collect()
     }
     pub fn covers(&self, p: Vec2) -> bool {
         p.abs().max_element() <= self.desc.size * 0.5

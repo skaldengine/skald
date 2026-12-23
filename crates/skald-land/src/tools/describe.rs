@@ -28,7 +28,7 @@ pub fn describe(l: &Land, flora: Option<&Flora>) -> Report {
             let p = at(k);
             let f = l.quick(p);
             let wet = l.water(p).is_some_and(|w| w > f.height);
-            let grow = |i: usize| flora.map_or(0.0, |v| if wet { 0.0 } else { v.chance(l, i, p, &f) });
+            let grow = |i: usize| flora.map_or(0.0, |v| if wet { 0.0 } else { v.chance(l, i, p, &f, step) });
             (f, wet, l.paint(p, &f, step), (0..flora.map_or(0, |f| f.kinds.len())).map(grow).collect::<Vec<f32>>())
         })
         .collect();
@@ -239,7 +239,11 @@ pub fn about(l: &Land, flora: Option<&Flora>, p: Vec2) -> About {
         ground: (0..l.desc.ground.len()).filter(|i| w[*i] > 0.005).map(|i| (name(i), hundredth(w[i]))).collect(),
         regions: l.regions(p).map(|(i, k)| (l.desc.region[i].name.clone(), hundredth(k))).collect(),
         plants: flora.map_or_else(BTreeMap::new, |v| {
-            v.kinds.iter().enumerate().map(|(i, k)| (k.desc.name.clone(), hundredth(v.chance(l, i, p, &f)))).collect()
+            v.kinds
+                .iter()
+                .enumerate()
+                .map(|(i, k)| (k.desc.name.clone(), hundredth(v.chance(l, i, p, &f, 1.0))))
+                .collect()
         }),
         near: l
             .lines
