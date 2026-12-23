@@ -39,11 +39,20 @@ function R.start(o)
     read(o)
     R.replay.stop()
     local track = assert(world:track(), "race.start needs a track: set track in the scene")
-    for _, e in extra do
-        if e.alive then e:remove() end
-    end
     for e in lent do
         if e.alive then e.car.driver = nil end
+    end
+    -- Das Auto von jemandem, der ging, bleibt, wenn dieses Rennen es wieder nennt
+    local named = {}
+    for _, list in { o.cars or {}, o.players or {}, { o.player or "player" } } do
+        for _, x in list do
+            local e = if type(x) == "string" then world:find(x) else x
+            if e then named[e] = true end
+        end
+    end
+    for _, e in extra do
+        if not e.alive then continue end
+        if named[e] then e.car.driver = nil else e:remove() end
     end
     cars, done, extra, lent = {}, {}, {}, {}
     R.laps, R.clock, R.lights, R.options = o.laps or 3, 0, 0, o
