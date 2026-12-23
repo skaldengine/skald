@@ -274,9 +274,9 @@ The engine spends time where it is seen. What counts is how large a character is
 
 | Beyond | |
 |---|---|
-| 12 m | Cloth is worked out in fewer steps, less and less up to 40 m |
+| 12 m | Cloth is worked out in fewer steps, less and less up to 40 m, also on whoever falls |
 | 20 m | A new pose 30 times per second, then 20 (32 m), 15 (44 m), 10 (64 m) and 7.5 (90 m). Every frame in between shows a mix of the last two, so nothing stutters |
-| 26 m | Hair and pouches swing less, from 36 m on they are rigid |
+| 26 m | Hair and pouches swing less, from 36 m on they are rigid. Weight, looking ahead and care on uneven ground from `[life]` fade, from 40 m on they are not worked out. Tiredness, load and wounds stay visible |
 | 40 m | Fingers and everything else that hangs on the body without moving by itself follow their bone |
 | 45 m | Feet use the plane the character stands on instead of feeling for steps and stones |
 | 60 m | Characters of one kind that are at the same place of the same recording share one pose. Each keeps its own state, time, path and footsteps |

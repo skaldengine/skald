@@ -88,7 +88,7 @@ impl Animator {
                 let up = self.on_toes(&f, &m.map, &m.plants, feet, false).map(|r| r.0);
                 let low = self.ease_sink(&f, reach(&f, hip.0, hip.1, &up));
                 now.root.y += low / u;
-                m.map.write(&f, &now, &mut self.global);
+                m.map.shift(Vec3::Y * low, &mut self.global);
                 let feet = self.on_toes(&f, &m.map, &m.plants, feet, true);
                 self.fit_legs(&f, &m.map, &feet);
             } else {
