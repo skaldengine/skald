@@ -2,23 +2,23 @@
 
 Everything a coding agent needs is in text files and in a program that answers with text and pictures. This page describes the loop: change a file, see what it did, decide.
 
-[`AGENTS.md`](../../AGENTS.md) in the repository is the short version for the agent itself.
+`skald new` writes the short version for the agent itself into every new game, as `AGENTS.md`. Whoever works on the engine finds [another one](../../AGENTS.md) in its repository.
 
 ## The loop
 
-A new project starts with `skald new mygame`. The examples below use the demo game `winterwacht`, in which `held` is the hero. For your own game, put `--game mygame` after `skald`.
+A new project starts with `skald new mygame`. All commands on this page are called in the folder of the game. The names in the examples come from a game with a hero called `hero` and an opponent called `boss`. Use the names from your scenes.
 
 1. Start the dev mode once and leave it running: `skald dev --headless`.
 2. Choose a view: `skald look --at boss --side front`.
-3. Change a file in `games/<name>/`.
+3. Change a file of the game.
 4. Run `skald change` and look at the comparison picture.
 5. Before finishing, run `skald check` and `skald test`.
 
 `change` waits until the file has loaded, so there is nothing to time. It answers with the difference, not only with the new state:
 
 ```console
-$ skald look --at held:head
-$ sed -i 's/^fog = .*/fog = 0.03/' games/winterwacht/scenes/winterwacht.toml
+$ skald look --at hero:head
+$ sed -i 's/^fog = .*/fog = 0.03/' scenes/start.toml
 $ skald change
 ```
 
@@ -50,7 +50,7 @@ Try several values at once instead of editing the file for each one:
 ```sh
 skald variants env.fog 0.004,0.01,0.02,0.04
 skald variants material.gold.a.rough 0.2,0.35,0.5 --at schwert
-skald variants held.tint "1;1;1;0,1;0.6;0.4;0.5" --at held
+skald variants hero.tint "1;1;1;0,1;0.6;0.4;0.5" --at hero
 ```
 
 The answer is one sheet with labelled pictures. The old value is restored afterwards. Write the chosen one into the file.
@@ -62,10 +62,10 @@ For a value that is hard to name, `skald set KEY` shows the current one, and a w
 A single picture does not show a movement. `strip` photographs several moments and rewinds:
 
 ```sh
-skald strip 0.1,0.2,0.3,0.4 --code "world:find('held'):play('hieb1')" --at held --side right
+skald strip 0.1,0.2,0.3,0.4 --code "world:find('hero'):play('hieb1')" --at hero --side right
 ```
 
-`skald strip --auto --at held --code "…"` picks the moments itself and draws a time line, and `--versus` puts a second movement below the first. See [Judging a movement](seeing.md#judging-a-movement).
+`skald strip --auto --at hero --code "…"` picks the moments itself and draws a time line, and `--versus` puts a second movement below the first. See [Judging a movement](seeing.md#judging-a-movement).
 
 `--at` follows neither the character nor the camera: the view is fixed at the start. Use `--dist 1.5` if something leaves the picture.
 
@@ -84,7 +84,7 @@ skald rewind 3                                 # and again
 Directions in `--move` are relative to the camera. To put a character in a certain place, move it directly:
 
 ```sh
-skald eval "world:find('held').pos = v3(2, 0, 5)"
+skald eval "world:find('hero').pos = v3(2, 0, 5)"
 ```
 
 For longer sequences, write a [bot](testing.md#bots). It can check the result and stays in the project as a test.
@@ -124,13 +124,13 @@ For longer sequences, write a [bot](testing.md#bots). It can check the result an
   "mcpServers": {
     "skald": {
       "command": "/path/to/skald",
-      "args": ["--game", "mygame", "mcp"]
+      "args": ["--game", "/path/to/mygame", "mcp"]
     }
   }
 }
 ```
 
-Start it inside the project, or use an executable that lies inside the project, such as the one in `target/release`.
+Without `--game` it takes the game in whose folder it is started.
 
 | Tool | |
 |---|---|
@@ -157,7 +157,7 @@ skald dev --headless &
 skald look --at boss --dist 2.5             # how does it look now?
 skald variants env.fog 0.002,0.004,0.006    # is it the fog?
 skald set env.fog                           # what is the value in use?
-# edit games/winterwacht/scenes/winterwacht.toml: fog = 0.004
+# edit scenes/start.toml: fog = 0.004
 skald change                                # compare, check errors and cost
 skald check
 skald test

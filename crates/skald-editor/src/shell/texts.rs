@@ -18,6 +18,10 @@ impl Texts {
         let hit = |f: &dyn Fn(&str) -> bool| self.0.iter().rev().find(|x| f(&x.0)).map(|x| x.1);
         hit(&|s| trim(s) == t).or_else(|| hit(&|s| s.contains(t)))
     }
+    /// Alle Stellen, an denen er steht
+    pub fn all(&self, t: &str) -> Vec<Rect> {
+        self.0.iter().filter(|x| x.0.contains(t)).map(|x| x.1).collect()
+    }
 }
 fn add(all: &mut Vec<(String, Rect)>, s: &Shape, clip: Rect) {
     match s {

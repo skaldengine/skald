@@ -30,7 +30,7 @@ pub(super) struct Far {
 impl Sight {
     /// In einer Runde, die zurückspulen kann, ist nichts fern, und wo niemand zusieht, alles
     pub fn of_world(w: &World) -> Self {
-        let same = if w.base.is_some() { Some(0.0) } else { w.blind.then_some(f32::MAX) };
+        let same = if w.base.is_some() { Some(0.0) } else { (w.blind && !w.seen).then_some(f32::MAX) };
         Self { same, ..Self::new(&w.cam) }
     }
     fn new(c: &Camera) -> Self {

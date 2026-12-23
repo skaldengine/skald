@@ -3,6 +3,7 @@
 use crate::engine::idle;
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
+use skald_core::files::Workspace;
 use skald_core::{
     assets::Assets,
     audio::{Audio, RATE, Speakers},
@@ -38,7 +39,7 @@ pub struct Listen {
     output: Speakers,
     /// WAV file. The picture gets the same name with .png
     #[arg(long, short, default_value = "cache/listen.wav")]
-    out: PathBuf,
+    pub out: PathBuf,
     /// Width of the picture in pixels
     #[arg(long, default_value_t = 1400)]
     width: u32,
@@ -46,7 +47,7 @@ pub struct Listen {
 pub fn speakers(s: &str) -> Result<Speakers, String> {
     serde_json::from_value(json!(s)).map_err(|_| "expected stereo, headphones, 5.1 or 7.1".into())
 }
-pub fn listen(root: &Path, game: &str, o: &Listen) -> Result<()> {
+pub fn listen(root: &Workspace, game: &str, o: &Listen) -> Result<()> {
     let v = match &o.file {
         Some(f) => file(root, game, o, f)?,
         None => scene(root, game, o)?,
@@ -70,8 +71,8 @@ pub fn show(x: &[f32], channels: usize, title: &str, png: &Path, width: u32) -> 
     v["picture"] = json!(png);
     Ok(v)
 }
-fn file(root: &Path, game: &str, o: &Listen, f: &str) -> Result<Value> {
-    let dirs = [root.join("games").join(game).join("sounds"), root.join("cache/art/sounds")];
+fn file(root: &Workspace, game: &str, o: &Listen, f: &str) -> Result<Value> {
+    let dirs = [root.game(game).join("sounds"), root.join("cache/art/sounds")];
     let named =
         || dirs.iter().flat_map(|d| clip::KINDS.iter().map(move |k| d.join(format!("{f}.{k}")))).find(|p| p.exists());
     let p = Some(PathBuf::from(f)).filter(|p| p.exists()).or_else(named);
@@ -86,7 +87,7 @@ fn file(root: &Path, game: &str, o: &Listen, f: &str) -> Result<Value> {
     (v["file"], v["kilobytes"]) = (json!(p), json!(size / 1024));
     Ok(v)
 }
-fn scene(root: &Path, game: &str, o: &Listen) -> Result<Value> {
+fn scene(root: &Workspace, game: &str, o: &Listen) -> Result<Value> {
     ensure!(o.seconds > 0.0 && o.seconds <= 3600.0, "--seconds must be between 0 and 3600");
     let mut a = Assets::open(root, game)?;
     let m = a.all_models()?;

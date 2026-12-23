@@ -96,6 +96,10 @@ impl World {
     /// Animationen und Figuren aus den Dateien neu lesen, ohne das Spiel anzuhalten.
     pub fn reload_anims(&mut self, a: &Assets) -> Result<()> {
         a.libs.forget();
+        self.renew_anims(a)
+    }
+    /// Dasselbe, wenn sich nur Texte geändert haben und keine Aufnahme
+    pub fn renew_anims(&mut self, a: &Assets) -> Result<()> {
         self.pairs.renew(super::Pairs::load(a)?);
         let old = std::mem::take(&mut self.chars);
         for n in old.keys() {

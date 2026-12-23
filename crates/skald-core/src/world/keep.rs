@@ -87,7 +87,7 @@ impl World {
     pub(crate) fn eye(&self, p: glam::Vec3) -> glam::Vec3 {
         match &self.base {
             Some(_) => p,
-            None if self.blind => p + glam::Vec3::Y * 1e5,
+            None if self.blind && !self.seen => p + glam::Vec3::Y * 1e5,
             None => self.cam.pos,
         }
     }

@@ -12,6 +12,7 @@ pub enum ThingKind {
     Water,
     Mist,
     Zone,
+    Indoor,
     Joint,
     Rope,
     Cloth,
@@ -19,7 +20,7 @@ pub enum ThingKind {
     Vehicle,
 }
 impl ThingKind {
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 14] = [
         Self::Entity,
         Self::Prefab,
         Self::Place,
@@ -28,6 +29,7 @@ impl ThingKind {
         Self::Water,
         Self::Mist,
         Self::Zone,
+        Self::Indoor,
         Self::Joint,
         Self::Rope,
         Self::Cloth,
@@ -45,6 +47,7 @@ impl ThingKind {
             Self::Water => "water",
             Self::Mist => "mist",
             Self::Zone => "zone",
+            Self::Indoor => "indoor",
             Self::Joint => "joint",
             Self::Rope => "rope",
             Self::Cloth => "cloth",
@@ -60,7 +63,7 @@ impl ThingKind {
 /// Woher ein Ding kommt
 #[derive(Clone, PartialEq, Debug)]
 pub struct Origin {
-    /// Datei im Ordner des Spiels, mit `/`: `scenes/klamm/rocks.toml`
+    /// Datei im Ordner des Spiels, mit `/`: `scenes/valley/rocks.toml`
     pub file: Arc<str>,
     pub kind: ThingKind,
     /// Das wievielte seiner Art in dieser Datei, ab 0

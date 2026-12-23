@@ -8,6 +8,7 @@ use std::{collections::BTreeMap, path::Path, time::Instant};
 fn the_world_is_the_same_as_before() {
     let old = std::env::var("SKALD_OLD").expect("SKALD_OLD names the folder with the old scene files");
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let root = skald_core::files::Workspace::shared(&root, &root);
     let (all, mut bad) = (scenes(Path::new(&old)), vec![]);
     for (game, scene) in &all {
         let mut a = Assets::open(&root, game).unwrap();

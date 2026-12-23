@@ -9,7 +9,8 @@ use crate::{
     scene::{SceneDesc, ZoneDesc},
 };
 use anyhow::Result;
-use skald_render::WaterSet;
+use glam::Vec3;
+use skald_render::{Room, WaterSet};
 use std::{
     sync::{Arc, OnceLock},
     thread::JoinHandle,
@@ -58,6 +59,12 @@ impl Zone {
     /// Steht schon in der Welt, wenn auch noch nicht mit allem
     pub fn in_world(&self) -> bool {
         matches!(self.state, State::Here(_) | State::Filling(_))
+    }
+    /// Liegt sie als Ganzes drinnen, weil es in ihrer Datei so steht?
+    pub fn indoor(&self) -> Option<Room> {
+        let (d, amount) = (&self.desc, self.scene.env.indoor);
+        let half = Vec3::new(d.size[0] * 0.5, 1e4, d.size[1] * 0.5);
+        (amount > 0.0).then_some(Room { pos: d.pos, half, turn: 0.0, amount, fade: 1.0 })
     }
 }
 impl World {

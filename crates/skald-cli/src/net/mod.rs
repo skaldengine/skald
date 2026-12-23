@@ -19,7 +19,7 @@ pub use line::Weather;
 
 use anyhow::{Result, ensure};
 use skald_core::assets::Assets;
-use std::path::Path;
+use skald_core::files::Workspace;
 
 #[cfg(feature = "dev")]
 #[derive(clap::Subcommand)]
@@ -38,7 +38,7 @@ pub enum Cmd {
     Token(token::Opts),
 }
 #[cfg(feature = "dev")]
-pub fn run(root: &Path, game: &str, c: Cmd) -> Result<()> {
+pub fn run(root: &Workspace, game: &str, c: Cmd) -> Result<()> {
     match c {
         Cmd::Sim(o) => sim::run(root, game, &o),
         Cmd::Stats => crate::client::call(root, &["net".into()]),
@@ -46,7 +46,7 @@ pub fn run(root: &Path, game: &str, c: Cmd) -> Result<()> {
         Cmd::Token(o) => token::run(&o),
     }
 }
-pub fn host(root: &Path, game: &str, o: &HostOpts) -> Result<()> {
+pub fn host(root: &Workspace, game: &str, o: &HostOpts) -> Result<()> {
     host::run(root, game, o)
 }
 #[cfg(feature = "dev")]
@@ -54,7 +54,7 @@ pub fn directory(o: &DirectoryOpts) -> Result<()> {
     directory::run(o)
 }
 /// Ein Spiel ohne Grafikkarte
-fn open(root: &Path, game: &str) -> Result<Assets> {
+fn open(root: &Workspace, game: &str) -> Result<Assets> {
     let mut a = Assets::open(root, game)?;
     ensure!(
         skald_core::files::exists(a.game.join("net.toml")),

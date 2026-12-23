@@ -38,7 +38,14 @@ impl World {
     /// Alle Haltungen. `jobs` aufsteigend nach ihrer Stelle. Gibt zurück, wie viele neu gerechnet wurden
     pub(super) fn pose_all(&mut self, jobs: &[Job], wind: Vec3) -> u32 {
         let sight = Sight::of_world(self);
-        let a = Around { dt: self.dt, bare: self.blind, wind, sight, phys: &self.phys, height: self.height.as_deref() };
+        let a = Around {
+            dt: self.dt,
+            bare: self.blind && !self.seen,
+            wind,
+            sight,
+            phys: &self.phys,
+            height: self.height.as_deref(),
+        };
         let (mut rest, mut from) = (&mut self.entities[..], 0);
         let mut all = Vec::with_capacity(jobs.len());
         for j in jobs {

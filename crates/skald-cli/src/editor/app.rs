@@ -3,11 +3,9 @@ use super::{Opts, desk::Desk, input::Pad, windows::Pane};
 use crate::boot;
 use anyhow::Result;
 use raw_window_handle::HasDisplayHandle;
+use skald_core::files::Workspace;
 use skald_core::input::Input;
-use std::{
-    path::{Path, PathBuf},
-    time::{Duration, Instant},
-};
+use std::time::{Duration, Instant};
 use winit::{
     application::ApplicationHandler,
     event::{DeviceEvent, DeviceId, WindowEvent},
@@ -16,7 +14,7 @@ use winit::{
 };
 
 pub struct App {
-    root: PathBuf,
+    root: Workspace,
     game: String,
     validate: bool,
     o: Opts,
@@ -27,8 +25,8 @@ pub struct App {
     pub result: Result<()>,
 }
 impl App {
-    pub fn new(root: &Path, game: &str, validate: bool, o: Opts) -> Result<Self> {
-        let (root, game) = (root.into(), game.into());
+    pub fn new(root: &Workspace, game: &str, validate: bool, o: Opts) -> Result<Self> {
+        let (root, game) = (root.clone(), game.into());
         let (pad, last) = (Pad::default(), Instant::now());
         Ok(Self { root, game, validate, o, panes: vec![], desk: None, pad, last, result: Ok(()) })
     }

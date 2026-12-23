@@ -39,6 +39,7 @@ pub const DOCS: &[(&str, &str)] = pages!(
     "performance",
     "upscaling",
     "graphics-cards",
+    "demos",
     "architecture",
     "limitations"
 );

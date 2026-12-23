@@ -221,7 +221,7 @@ impl World {
     /// Haltung anziehen, samt Umhang und Haut
     pub(super) fn wear(&mut self, i: usize, parts: &[(usize, Quat, Vec3)], base: &[(Quat, Vec3)]) {
         let wind = self.wind_at(self.entities[i].pos);
-        let (dt, bare) = (self.dt, self.blind);
+        let (dt, bare) = (self.dt, self.blind && !self.seen);
         let Self { entities, height, .. } = self;
         let Entity { pos, scale, char, .. } = &mut entities[i];
         let c = char.as_mut().unwrap();

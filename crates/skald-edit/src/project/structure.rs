@@ -5,7 +5,7 @@ use super::{
 };
 use crate::{
     Item, Kind, RowId, ThingId, ThingKind, Value, json, schema,
-    text::{Block, key, write_value},
+    text::{Block, Path, key, sections, write_value},
 };
 use anyhow::{Context, Result, bail, ensure};
 use skald_core::scene::Column;
@@ -34,7 +34,8 @@ impl Project {
     }
     /// Text mit genau einem Ding einsetzen, z. B. aus der Zwischenablage
     pub fn insert(&mut self, file: &str, after: Option<ThingId>, text: &str) -> Result<ThingId> {
-        let new = crate::text::pieces(text, || ThingId(1))?;
+        let toml = crate::text::is_toml(file);
+        let new = if toml { crate::text::pieces(text, || ThingId(1))? } else { sections(file, text, || ThingId(1)) };
         let mut own = new.iter().filter(|b| !b.key.is_empty());
         let (Some(b), None) = (own.next(), own.next()) else { bail!("the text has to contain exactly one table") };
         self.edit("Insert", |p| {
@@ -205,7 +206,10 @@ fn count(n: usize) -> String {
 pub(super) fn write_table(name: &str, list: bool, v: &Value) -> String {
     let mut keys: Vec<(&String, &Value)> = v.as_object().into_iter().flatten().filter(|v| !v.1.is_null()).collect();
     keys.sort_by_key(|k| schema::order(k.0));
-    let head = if list { format!("[[{}]]\n", key(name)) } else { format!("[{}]\n", key(name)) };
+    // `bus.music` ist `[bus.music]`, `pair."boot/stone"` behält seine Anführungszeichen
+    let path = Path::parse(name)
+        .map_or_else(|_| key(name), |p| p.parts().iter().map(|k| key(k)).collect::<Vec<_>>().join("."));
+    let head = if list { format!("[[{path}]]\n") } else { format!("[{path}]\n") };
     keys.into_iter().fold(head, |t, (k, v)| t + &format!("{} = {}\n", key(k), write_value(v)))
 }
 /// Werte einer Zeile in der Reihenfolge der Spalten, hinten so kurz wie möglich

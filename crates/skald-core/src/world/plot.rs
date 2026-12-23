@@ -126,6 +126,7 @@ impl Move for SceneDesc {
         }
         self.fire.iter_mut().for_each(|f| f.pos += by);
         self.mist.iter_mut().for_each(|m| m.pos += by);
+        self.indoor.iter_mut().for_each(|r| r.pos += by);
         self.shift_yard(by);
         self.sound.shift(by);
         self.mood.iter_mut().for_each(|m| m.pos += by);

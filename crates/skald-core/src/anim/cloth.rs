@@ -93,7 +93,12 @@ impl Animator {
         }
     }
     pub(super) fn cloth(&mut self, f: &Frame) {
-        if f.rig.sheets.is_empty() || f.i.bare {
+        if f.rig.sheets.is_empty() {
+            return;
+        }
+        if f.i.bare {
+            // Sieht später doch jemand hin, fängt der Stoff dort an, wo der Körper dann steht
+            self.drapes.iter_mut().for_each(|d| d.cloth.reset());
             return;
         }
         let parts = body(f.rig, |b| self.global[b], f.u);

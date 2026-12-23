@@ -13,6 +13,7 @@ pub(super) use weave::fabrics;
 pub use speech::{Take, voice_name};
 
 use crate::files;
+use crate::files::Workspace;
 use anyhow::Result;
 use skald_asset::make;
 use std::{
@@ -42,13 +43,13 @@ pub(super) fn stamp(p: &Path) -> Option<String> {
 }
 
 impl Cooker {
-    /// `root` enthält `games/`, `assets/` und `cache/`, `dir` ist der Ordner des Spiels.
-    pub(super) fn new(root: &Path, game: &str, dir: &Path) -> Self {
+    /// `dir` ist der Ordner des Spiels.
+    pub(super) fn new(root: &Workspace, game: &str, dir: &Path) -> Self {
         let cooked = root.join("cache/cooked");
         Self {
             game: dir.into(),
             art: root.join("cache/art"),
-            basic: root.join("assets"),
+            basic: root.engine("assets"),
             made: root.join("cache/basis"),
             own: cooked.join(game),
             cooked,

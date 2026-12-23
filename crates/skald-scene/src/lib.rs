@@ -10,6 +10,7 @@ mod cutscene;
 mod entity;
 mod file;
 mod height;
+mod indoor;
 mod lamp;
 mod light;
 mod load;
@@ -35,6 +36,7 @@ pub use curve::{Curve, Named};
 pub use cutscene::{CutAnim, CutDesc, CutFace, CutLine, CutSound, FlyKey, Point, ShotDesc, TrackDesc};
 pub use entity::{ColliderDesc, EntityDesc, MUD, Scale, quat_deg};
 pub use height::Height;
+pub use indoor::IndoorDesc;
 pub use lamp::{Kind, LightDesc, Unit, bits, channels};
 pub use light::FireDesc;
 pub use load::HEAD;
@@ -72,6 +74,8 @@ pub struct SceneDesc {
     pub fire: Option<FireDesc>,
     pub water: Vec<WaterDesc>,
     pub mist: Vec<MistDesc>,
+    /// Innenräume, in die kein Himmelslicht dringt
+    pub indoor: Vec<IndoorDesc>,
     /// Bereiche mit eigener Stimmung
     pub mood: Vec<MoodDesc>,
     /// Teile einer großen Welt, die mit der Kamera kommen und gehen
@@ -105,8 +109,8 @@ pub struct SceneDesc {
 #[derive(Clone, Debug)]
 struct Lift {
     at: Vec2,
-    /// Nummern in `entity`, `place`, `light`, `mist`, `water`
-    of: [Vec<usize>; 5],
+    /// Nummern in `entity`, `place`, `light`, `mist`, `water`, `indoor`
+    of: [Vec<usize>; 6],
 }
 
 impl SceneDesc {

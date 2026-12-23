@@ -51,6 +51,7 @@ impl Slide<'_> {
         }
         if resp.clicked() {
             ui.data_mut(|d| d.insert_temp(id, if self.mixed { String::new() } else { trim(v) }));
+            ui.data_mut(|d| d.insert_temp(id.with("new"), true));
             ui.memory_mut(|m| m.request_focus(id.with("text")));
         }
         self.paint(ui, r, out.unwrap_or(v), resp.hovered() || resp.dragged());
@@ -78,7 +79,8 @@ impl Slide<'_> {
         let edit = TextEdit::singleline(&mut t).id(id.with("text")).margin(vec2(6.0, 2.0));
         let r = ui.add_sized(vec2(ui.available_width(), ROW), edit.align(Align2::RIGHT_CENTER));
         if !r.lost_focus() {
-            if r.gained_focus() {
+            // Verlangt wurde der Fokus schon im Bild davor, `gained_focus` meldet ihn deshalb nicht mehr
+            if ui.data_mut(|d| d.remove_temp::<bool>(id.with("new"))).is_some() {
                 select_all(ui, r.id, t.chars().count());
             }
             ui.data_mut(|d| d.insert_temp(id, t));

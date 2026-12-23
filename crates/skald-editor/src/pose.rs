@@ -58,8 +58,11 @@ fn spot(p: &Project, i: Item) -> Option<(&'static str, Can)> {
     Some(match info.kind {
         Kind::Thing(ThingKind::Entity | ThingKind::Prefab) => ("pos", can(true, true)),
         Kind::Thing(ThingKind::Place) if i.row.is_some() => ("pos", can(true, true)),
+        Kind::Thing(ThingKind::Cloth | ThingKind::Volume) => ("pos", can(true, true)),
+        // Seine Enden bewegen sich gemeinsam. Wo es an einem Ding hängt, führt das Ding
+        Kind::Thing(ThingKind::Rope) if ["a", "b"].iter().all(|k| p.get(i, k).is_none()) => ("from", can(true, true)),
         Kind::Thing(ThingKind::Light | ThingKind::Zone) => ("pos", can(false, false)),
-        Kind::Thing(ThingKind::Mist) => ("pos", can(false, true)),
+        Kind::Thing(ThingKind::Mist | ThingKind::Indoor) => ("pos", can(false, true)),
         Kind::Thing(ThingKind::Water) if p.get(i, "path").is_none() => ("pos", can(false, true)),
         Kind::Thing(ThingKind::Scatter) => ("center", can(false, true)),
         Kind::Table if info.key == "fire" => ("pos", can(false, false)),
@@ -84,13 +87,20 @@ fn scale(p: &Project, i: Item) -> Vec3 {
 /// `None`, wenn es an keinem bestimmten Ort steht
 pub fn get(p: &Project, i: Item) -> Option<Pose> {
     let (at, can) = spot(p, i)?;
-    let pos = vec3(&p.value(i, at)?)?;
+    let mut pos = vec3(&p.value(i, at)?)?;
     let kind = p.info(i.thing)?.kind;
+    if at == "from" {
+        pos = pos.lerp(vec3(&p.value(i, "to")?)?, 0.5);
+    }
     let r = if can.turn { p.value(i, "rot").as_ref().and_then(vec3).unwrap_or_default() } else { Vec3::ZERO };
+    // Ein Innenraum dreht sich nur um die Hochachse
+    let turn = if kind == Kind::Thing(ThingKind::Indoor) { p.value(i, "turn") } else { None };
+    let r = turn.and_then(|t| t.as_f64()).map_or(r, |t| Vec3::X * t as f32);
     let rot = Quat::from_euler(EulerRot::YXZ, r.x.to_radians(), r.y.to_radians(), r.z.to_radians());
     let whole = matches!(kind, Kind::Thing(ThingKind::Entity | ThingKind::Prefab | ThingKind::Place));
+    let sized = whole || kind == Kind::Thing(ThingKind::Cloth);
     let ground = whole && p.value(i.thing, "ground").is_some_and(|v| v == true);
-    Some(Pose { pos, rot, scale: if whole { scale(p, i) } else { Vec3::ONE }, ground })
+    Some(Pose { pos, rot, scale: if sized { scale(p, i) } else { Vec3::ONE }, ground })
 }
 /// Winkel, wie sie im Text stehen: um y, x, z. Von mehreren gleichwertigen der, der `old` am nächsten liegt
 pub fn degrees(q: Quat, old: Vec3) -> Vec3 {
@@ -115,6 +125,10 @@ pub fn round(v: Vec3, n: f32) -> Value {
 pub fn apply(p: &mut Project, i: Item, from: &Pose, by: &Change, ground: &dyn Fn(f32, f32) -> f32) -> Result<()> {
     let Some((at, can)) = spot(p, i) else { return Ok(()) };
     let kind = p.info(i.thing).map(|x| x.kind);
+    if at == "from" {
+        let ends = ["from", "to"].map(|k| (k, p.value(i, k).as_ref().and_then(vec3).unwrap_or_default()));
+        return ends.into_iter().try_for_each(|(k, v)| p.set(i, k, round(by.point(v), 1000.0)));
+    }
     let lift = |v: Vec3| if from.ground { ground(v.x, v.z) } else { 0.0 };
     let world = from.pos + Vec3::Y * lift(from.pos);
     let mut pos = by.point(world);
@@ -135,9 +149,17 @@ pub fn apply(p: &mut Project, i: Item, from: &Pose, by: &Change, ground: &dyn Fn
 /// Vergrößern. `s` gilt in den Achsen des Dings, siehe Griffe
 fn grow(p: &mut Project, i: Item, kind: Option<Kind>, from: &Pose, s: Vec3) -> Result<()> {
     match kind {
-        Some(Kind::Thing(ThingKind::Mist)) => {
+        Some(Kind::Thing(ThingKind::Mist | ThingKind::Indoor)) => {
             let old = p.value(i, "size").as_ref().and_then(vec3).unwrap_or(Vec3::ONE);
             p.set(i, "size", round(old * s, 100.0))
+        }
+        Some(Kind::Thing(ThingKind::Volume)) => {
+            let old = p.value(i, "size").and_then(|v| v.as_array().cloned()).unwrap_or_default();
+            let ball = old.len() == 1;
+            let by = |k: usize| if ball { s.max_element() } else { s[k.min(2)] };
+            let n = |k: usize, v: &Value| (v.as_f64().unwrap_or(1.0) * by(k) as f64 * 100.0).round() / 100.0;
+            let new: Vec<f64> = old.iter().enumerate().map(|(k, v)| n(k, v)).collect();
+            p.set(i, "size", json!(new))
         }
         Some(Kind::Thing(ThingKind::Water)) => pair(p, i, "size", s.x, s.z),
         Some(Kind::Thing(ThingKind::Scatter)) => pair(p, i, "radius", s.x, s.x),
@@ -145,8 +167,8 @@ fn grow(p: &mut Project, i: Item, kind: Option<Kind>, from: &Pose, s: Vec3) -> R
             let n = from.scale * s;
             let even = (n.x - n.y).abs() < 1e-4 * n.x.abs() && (n.x - n.z).abs() < 1e-4 * n.x.abs();
             let one = (n.x as f64 * 1000.0).round() / 1000.0;
-            // Prefabs kennen nur eine Größe für alles
-            let single = even || kind == Some(Kind::Thing(ThingKind::Prefab));
+            // Prefabs und Tücher kennen nur eine Größe für alles
+            let single = even || matches!(kind, Some(Kind::Thing(ThingKind::Prefab | ThingKind::Cloth)));
             p.set(i, "scale", if single { json!(one) } else { round(n, 1000.0) })
         }
     }

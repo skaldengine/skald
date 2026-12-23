@@ -21,7 +21,7 @@ const fn edit(
     Action::new(id, title, keys, run).icon(icon).menu("Edit")
 }
 fn some(cx: &Cx) -> bool {
-    !cx.ed.select.is_empty() && !cx.ed.play.on()
+    !cx.ed.select.is_empty()
 }
 
 pub const FILE: &[Action] = &[
@@ -90,7 +90,9 @@ pub const EDIT: &[Action] = &[
         }
     })
     .when(|cx| cx.ed.select.things().iter().any(|t| is(&cx.ed.docs.p, *t, ThingKind::Prefab))),
-    edit("edit.ground", "Set down on the surface below", "End", icons::ARROW_LINE_DOWN, settle).when(some).gap(),
+    edit("edit.ground", "Set down on the surface below", "End", icons::ARROW_LINE_DOWN, settle)
+        .when(|cx| some(cx) && !cx.ed.play.on())
+        .gap(),
     edit("edit.all", "Select all", "Ctrl+A", icons::SELECTION_ALL, |cx| {
         let l = cx.ed.docs.list();
         let all = l.iter().filter(|i| matches!(i.kind, Kind::Thing(_)) && !cx.ed.select.locked.contains(&i.id));
@@ -103,6 +105,15 @@ pub const EDIT: &[Action] = &[
         let t = cx.ed.select.things();
         let all = t.iter().all(|t| cx.ed.select.hidden.contains(t));
         t.into_iter().for_each(|t| flip(&mut cx.ed.select.hidden, t, !all));
+    })
+    .when(some),
+    edit("edit.isolate", "Show only the selection", "Shift+H", icons::EYEGLASSES, |cx| {
+        let keep = cx.ed.select.things();
+        let all = cx.ed.docs.list();
+        let rest = all.iter().filter(|i| matches!(i.kind, Kind::Thing(_)) && !keep.contains(&i.id)).map(|i| i.id);
+        // Noch einmal gedrückt: alles wieder da
+        let rest: std::collections::HashSet<ThingId> = rest.collect();
+        cx.ed.select.hidden = if cx.ed.select.hidden == rest { Default::default() } else { rest };
     })
     .when(some),
     edit("edit.show", "Show everything again", "Ctrl+H", icons::EYE, |cx| cx.ed.select.hidden.clear()),

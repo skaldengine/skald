@@ -1,5 +1,5 @@
 # Was Zeit auf der Grafikkarte kostet. `presets` sind die Werte bei low, medium, high, ultra, cinematic. Was ein Wert
-# im Renderer bedeutet, steht in crates/skald-render/src/quality. `ms` ist in Klamm gemessen, siehe docs/en/settings.md.
+# im Renderer bedeutet, steht in crates/skald-render/src/quality. `ms` ist in einer großen Szene im Freien gemessen, siehe docs/en/settings.md.
 [[group]]
 name = "graphics"
 label = { en = "Graphics", de = "Grafik" }

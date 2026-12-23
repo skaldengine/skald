@@ -38,7 +38,12 @@ impl Signs {
         self.all.clear();
         for i in list.iter() {
             let Some((icon, color)) = look(p, i.id.into(), i.kind, &i.key) else { continue };
-            let Some(mut q) = pose::get(p, i.id.into()) else { continue };
+            let own = match i.kind {
+                Kind::Thing(k) => super::dots::middle(&w, p, i.id.into(), k),
+                _ => None,
+            };
+            let still = |pos: Vec3| pose::Pose { pos, rot: Default::default(), scale: Vec3::ONE, ground: false };
+            let Some(mut q) = own.map(still).or_else(|| pose::get(p, i.id.into())) else { continue };
             if q.ground || i.kind == Kind::Thing(ThingKind::Scatter) {
                 q.pos.y += w.ground(q.pos.x, q.pos.z);
             }
@@ -88,6 +93,12 @@ fn look(p: &Project, i: Item, k: Kind, key: &str) -> Option<(&'static str, Color
     Some(match k {
         Kind::Thing(ThingKind::Light) => (icons::LIGHTBULB, glow("color")),
         Kind::Thing(ThingKind::Mist) => (icons::CLOUD_FOG, Color32::from_rgb(170, 196, 222)),
+        Kind::Thing(ThingKind::Indoor) => (icons::HOUSE, Color32::from_rgb(205, 190, 160)),
+        Kind::Thing(ThingKind::Volume) => (icons::WIND, Color32::from_rgb(150, 215, 225)),
+        Kind::Thing(ThingKind::Joint) => (icons::LINK, Color32::from_rgb(215, 190, 130)),
+        Kind::Thing(ThingKind::Rope) => (icons::LINE_SEGMENTS, Color32::from_rgb(200, 175, 140)),
+        Kind::Thing(ThingKind::Vehicle) => (icons::CAR, Color32::from_rgb(170, 200, 160)),
+        Kind::Thing(ThingKind::Water) => (icons::WAVES, Color32::from_rgb(120, 185, 225)),
         Kind::Thing(ThingKind::Zone) => (icons::BOUNDING_BOX, Color32::from_rgb(140, 210, 190)),
         Kind::Thing(ThingKind::Scatter) if p.get(i, "on").is_none() && p.get(i, "along").is_none() => {
             (icons::PLANT, Color32::from_rgb(150, 205, 120))
@@ -107,7 +118,5 @@ fn look(p: &Project, i: Item, k: Kind, key: &str) -> Option<(&'static str, Color
 }
 /// Lichtfarbe, so hell wie möglich
 fn tint(v: Option<&Value>) -> Color32 {
-    let c = v.and_then(pose::vec3).unwrap_or(Vec3::ONE);
-    let c = (c / c.max_element().max(1e-3)).clamp(Vec3::ZERO, Vec3::ONE).powf(1.0 / 2.2) * 255.0;
-    Color32::from_rgb(c.x as u8, c.y as u8, c.z as u8)
+    crate::tree::bright(v.and_then(pose::vec3).unwrap_or(Vec3::ONE))
 }

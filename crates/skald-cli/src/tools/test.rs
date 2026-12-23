@@ -6,6 +6,7 @@ use super::side_by_side::each;
 use crate::{engine::idle, net::Weather};
 use anyhow::Result;
 use serde_json::json;
+use skald_core::files::Workspace;
 use skald_core::{
     assets::Assets,
     audio::Audio,
@@ -13,10 +14,7 @@ use skald_core::{
     script::Game,
     world::World,
 };
-use std::{
-    path::Path,
-    time::{Duration, Instant},
-};
+use std::time::{Duration, Instant};
 
 pub struct TestResult {
     pub bot: String,
@@ -37,7 +35,7 @@ impl TestResult {
         )
     }
 }
-pub fn test(root: &Path, game: &str, only: Option<&str>, jobs: usize) -> Result<Vec<TestResult>> {
+pub fn test(root: &Workspace, game: &str, only: Option<&str>, jobs: usize) -> Result<Vec<TestResult>> {
     let mut a = Assets::open(root, game)?;
     let m = a.all_models()?;
     a.ready(&m)?;
@@ -53,7 +51,7 @@ pub fn test(root: &Path, game: &str, only: Option<&str>, jobs: usize) -> Result<
     each(&bots, jobs, |b| play(root, a, b)).into_iter().collect()
 }
 /// Ein Testspieler bis zu seinem Urteil. Wer scheitert, hinterlässt eine Aufzeichnung.
-fn play(root: &Path, a: &Assets, bot: &str) -> Result<TestResult> {
+fn play(root: &Workspace, a: &Assets, bot: &str) -> Result<TestResult> {
     let t = Instant::now();
     let src = a.text(&format!("bots/{bot}.luau"))?;
     let scene = scene(&src).unwrap_or_else(|| a.info.start.clone());
@@ -149,8 +147,8 @@ pub fn scene(src: &str) -> Option<String> {
     head(src, "scene").or_else(|| head(src, "szene"))
 }
 /// Dasselbe für einen Testspieler des Spiels
-pub fn bot_scene(root: &Path, game: &str, bot: &str) -> Option<String> {
-    scene(&std::fs::read_to_string(root.join(format!("games/{game}/bots/{bot}.luau"))).ok()?)
+pub fn bot_scene(root: &Workspace, game: &str, bot: &str) -> Option<String> {
+    scene(&std::fs::read_to_string(root.game(game).join(format!("bots/{bot}.luau"))).ok()?)
 }
 /// Angabe aus den ersten Kommentarzeilen
 fn head(src: &str, key: &str) -> Option<String> {

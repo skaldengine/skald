@@ -116,7 +116,7 @@ impl Yard {
         if first {
             models(&root.join("games/t/models"));
         }
-        let mut a = Assets::open(&root, "t").unwrap();
+        let mut a = Assets::open(&skald_core::files::Workspace::flat(root.clone()), "t").unwrap();
         let all = a.all_models().unwrap();
         a.load_infos(&all).unwrap();
         let g = Game::new(&a, name, Default::default()).unwrap();
