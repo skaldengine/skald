@@ -1,7 +1,10 @@
 //! Ein Paket des Servers in den Spiegel übernehmen.
-use super::{Birth, Copy, Mirror};
+use super::{Birth, Copy, Mirror, shelf::texts_in};
 use crate::bits::{Bad, Got, Reader};
 use std::collections::VecDeque;
+
+/// Weiter zählt kein Server: Bei 240 Schritten je Sekunde sind das über 200 Tage in derselben Szene
+const LAST: u32 = u32::MAX - (1 << 20);
 
 impl Mirror {
     /// Gibt den Schritt des Pakets zurück und den Teil, der nur diesem Mitspieler gilt. Nach einem Fehler passt der
@@ -10,7 +13,7 @@ impl Mirror {
         let mut r = Reader::new(data);
         let tick = r.get(32)?;
         let mine = if r.bit()? { Some(r.blob(4096)?) } else { None };
-        if tick == 0 || tick > u32::MAX / 2 {
+        if tick == 0 || tick > LAST {
             return Err(Bad("time"));
         }
         while r.bit()? {
@@ -20,9 +23,16 @@ impl Mirror {
             self.newest = tick;
             // Grabsteine und Vergangenheit, die niemand mehr braucht
             self.things.retain(|_, c| c.gone.is_none_or(|g| g + 600 > tick));
-            while self.before.front().is_some_and(|b| b.0 + 600 < tick) || self.before.len() > 4096 {
+            while self.before.front().is_some_and(|b| b.0 + 600 < tick) {
                 self.before.pop_front();
             }
+        }
+        // Auch wenn die Zeit stehen bleibt, sammelt sich nichts an
+        self.before.drain(..self.before.len().saturating_sub(4096));
+        if self.texts.is_crowded() {
+            let old = self.before.iter().map(|b| (b.2.plan, &b.2.past));
+            let used = texts_in(&self.plans, self.things.values().map(|c| (c.plan, &c.past)).chain(old));
+            self.texts.retain(&used);
         }
         Ok((tick, mine))
     }
