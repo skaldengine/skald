@@ -1,4 +1,7 @@
-//! Mehrere Testspieler nebeneinander, aber nur so viele, wie der Speicher des Rechners verträgt.
+//! Mehrere Spiele nebeneinander, jedes auf einem eigenen Faden, und nur so viele, wie der Speicher des Rechners verträgt.
+//!
+//! Nicht mit rayon: Ein Spiel wartet beim Szenenwechsel auf seinen Lader, und der rechnet mit rayon. Belegen die Spiele
+//! alle Fäden von rayon, wartet jeder auf jeden, für immer.
 use std::{
     sync::{Condvar, Mutex, MutexGuard, PoisonError, atomic::AtomicUsize, atomic::Ordering::Relaxed},
     thread::{Builder, scope},
@@ -11,6 +14,11 @@ const REST: u64 = 2 << 30;
 const GUESS: u64 = 1200 << 20;
 /// Tiefe Skripte und große Szenen brauchen mehr als die üblichen 2 MB
 const STACK: usize = 8 << 20;
+
+/// So viele zugleich, wenn niemand etwas anderes sagt: für jeden Kern eins. Weniger werden es durch den Speicher
+pub fn usual() -> usize {
+    std::thread::available_parallelism().map_or(2, |n| n.get())
+}
 
 #[derive(Default)]
 struct State {
@@ -106,6 +114,17 @@ mod tests {
             x * 2
         });
         assert_eq!(r, v.iter().map(|x| x * 2).collect::<Vec<_>>());
+    }
+    /// Der Fall, der früher hängen blieb: alle warten auf Fäden, die selbst mit rayon rechnen
+    #[test]
+    fn games_may_wait_for_loaders_that_use_rayon() {
+        use rayon::prelude::*;
+        let load = |n: &u64, _: &mut Seat| {
+            let n = *n;
+            std::thread::spawn(move || (0..n).into_par_iter().sum::<u64>()).join().unwrap()
+        };
+        let v = vec![1000; 4 * rayon::current_num_threads()];
+        assert!(all(&v, v.len(), load).iter().all(|s| *s == 499_500));
     }
     #[test]
     fn a_full_computer_runs_one_after_the_other() {

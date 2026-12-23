@@ -1,8 +1,10 @@
 //! Modelle und Materialien prüfen und jede Szene kurz laufen lassen.
 use super::{Errors, sounds::Sounds};
-use crate::engine::idle;
+use crate::{
+    engine::idle,
+    tools::crew::{self, Seat, usual},
+};
 use anyhow::{Result, ensure};
-use rayon::prelude::*;
 use skald_core::{assets::Assets, script::Game, world::AudioCmd};
 
 /// Materialien und Modelle laden. Rückgabe: Szenen lassen sich starten.
@@ -37,14 +39,11 @@ pub fn scenes(a: &Assets, sounds: &Sounds, err: &mut Errors) {
             err.insert(format!("Scene '{s}': {e:#}"));
         }
     }
-    let runs: Vec<(Option<String>, Vec<String>)> = all
-        .par_iter()
-        .map(|s| {
-            let mut played = vec![];
-            let e = play(a, s, &mut played).err().map(|e| format!("Scene '{s}': {e:#}"));
-            (e, played)
-        })
-        .collect();
+    let runs: Vec<(Option<String>, Vec<String>)> = crew::all(&all, usual(), |s, seat| {
+        let mut played = vec![];
+        let e = play(a, s, seat, &mut played).err().map(|e| format!("Scene '{s}': {e:#}"));
+        (e, played)
+    });
     for (e, played) in runs {
         err.extend(e);
         played.iter().for_each(|n| sounds.check(n, "Script", err));
@@ -55,8 +54,9 @@ fn is_defined(g: &Game, name: &str) -> bool {
     g.world.borrow().book.sound.get(name).is_some_and(|r| !r.files.is_empty())
 }
 /// `played` sammelt die Namen der Klänge, auch wenn die Szene mit einem Fehler endet
-fn play(a: &Assets, scene: &str, played: &mut Vec<String>) -> Result<()> {
+fn play(a: &Assets, scene: &str, seat: &mut Seat, played: &mut Vec<String>) -> Result<()> {
     let mut g = Game::new(a, scene, Default::default())?;
+    seat.loaded();
     let flaws = g.world.borrow().ai.nav.as_ref().map(|n| n.flaws(&g.world.borrow())).unwrap_or_default();
     ensure!(flaws.is_empty(), "{}", flaws.join("; "));
     for _ in 0..180 {

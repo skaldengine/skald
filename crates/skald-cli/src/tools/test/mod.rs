@@ -3,12 +3,11 @@
 //! Ton mitgerechnet, und der Testspieler kann ihn ausmessen (`audio:measure`).
 //! Jeder Schritt wird gemessen und mit `budget.toml` verglichen.
 mod cost;
-mod crew;
 
+use super::crew::{self, Seat};
 use crate::{engine::idle, perf::limits};
 use anyhow::Result;
 use cost::{Cost, Spent, too_much};
-use crew::Seat;
 use serde_json::json;
 use skald_core::{assets::Assets, audio::Audio, script::Game, world::World};
 use std::{
@@ -62,7 +61,7 @@ pub fn test(root: &Path, game: &str, o: TestOpts, said: impl Fn(&TestResult) + S
         o.bot.map_or(String::new(), |o| format!(" with the name '{o}'"))
     );
     let a = &a;
-    let jobs = o.jobs.unwrap_or(rayon::current_num_threads());
+    let jobs = o.jobs.unwrap_or_else(crew::usual);
     // Wer über einer Grenze liegt, bekommt sein Urteil erst, wenn er allein gelaufen ist
     let slow = |r: &TestResult| r.ok && !too_much(&table, &r.spent).is_empty();
     let all = crew::all(&bots, jobs, |b, seat| {

@@ -2,6 +2,7 @@
 mod build;
 mod check;
 mod compare;
+mod crew;
 mod docs;
 pub mod listen;
 pub mod motions;
