@@ -276,7 +276,7 @@ rows = """
 """
 ```
 
-With `find = true` two points are enough. The road follows the slope where it can, climbs in hairpin bends where the slope is steeper than its `grade`, goes around lakes and crosses rivers where the bridge is short. Give it more points to lead it past something. It takes up to a second for each stretch, once: the way is kept in `cache/cooked` until a layer, an earlier spline or the road itself changes. Later splines see the earlier ones, so list the main road first. Layers that ask for the distance to such a road (`near`, `away`) still see the straight line between its points, because the road needs the finished ground; grounds, plants and regions see the real one.
+With `find = true` two points are enough. The road follows the slope where it can, climbs in hairpin bends where the slope is steeper than its `grade`, goes around lakes and crosses rivers where the bridge is short. Give it more points to lead it past something. It takes up to a second for each stretch, once: the way is kept in `cache/cooked` until a layer, an earlier spline or the road itself changes. Later splines see the earlier ones, so list the main road first. A layer may ask for the distance to such a road (`near`, `away`): the road is then found on the ground without that layer, and the layer follows it. This makes the land once more as long to compute, also only once.
 
 ### Splines in scripts
 

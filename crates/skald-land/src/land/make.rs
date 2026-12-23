@@ -3,6 +3,8 @@ use super::{
     Land, Sources, Use, cache,
     grid::{form, grid, split},
     maps,
+    scout::{Found, scout},
+    trail::join,
 };
 use crate::{
     desc::{LandDesc, LayerDesc},
@@ -17,15 +19,25 @@ use glam::Vec2;
 impl Land {
     pub fn new(desc: LandDesc, from: &Sources) -> Result<Self> {
         desc.check()?;
+        let found = scout(&desc, from)?;
+        Self::build(desc, from, found)
+    }
+    /// `found`: Straßen, deren Weg schon feststeht
+    pub(super) fn build(desc: LandDesc, from: &Sources, found: Found) -> Result<Self> {
         let on: Vec<(usize, &LayerDesc)> = desc.layer.iter().enumerate().filter(|l| !l.1.off).collect();
         let split = split(&on);
         // Linien liegen zuerst flach da: Für Abstände genügt das
         let mut lines = vec![];
         for s in desc.spline.iter().filter(|s| !s.off) {
-            lines.push(Line::new(&s.name, s.kind, Way::new(s, |_, _| 0.0)?, s.clone()));
+            let knots = s.knots()?;
+            let knots = match found.roads.get(&s.name) {
+                Some(runs) => join(s, &knots, runs),
+                None => knots,
+            };
+            lines.push(Line::new(&s.name, s.kind, Way::through(s, &knots, |_, _| 0.0)?, s.clone()));
         }
         let image = |d: &LayerDesc| Heights::new(d, desc.size, &(from.read)(&d.file)?);
-        let hash = cache::hash(&desc, on[..split].last().map_or(0, |l| l.0 + 1), from)?;
+        let hash = cache::hash(&desc, on[..split].last().map_or(0, |l| l.0 + 1), from, &found.file)?;
         let mut late = vec![];
         let mut early = vec![];
         let whole = match from.keep.and_then(|c| cache::load(c, hash)) {
@@ -67,7 +79,9 @@ impl Land {
             grounds: vec![],
             regions: vec![],
             volumes: vec![],
-            kept: vec![],
+            kept: Some(&found.file).filter(|f| !f.is_empty()).cloned().into_iter().collect(),
+            runs: found.roads,
+            ahead: found.file,
             notes: whole.notes,
             took: whole.took,
         };
@@ -90,12 +104,10 @@ impl Land {
     /// Jetzt steht der Boden: Straßen bekommen ihre Höhe, jede kennt die vor ihr
     fn lay_lines(&mut self, from: &Sources) -> Result<()> {
         let count = self.lines.iter().filter(|l| l.river.is_none()).count();
-        let ready: Vec<Line> = self.lines.drain(..count).collect();
-        // Während eine entsteht, liegen nur die fertigen da
-        let rivers = std::mem::take(&mut self.lines);
-        self.lines = rivers.clone();
-        let mut done: Vec<Line> = vec![];
-        for l in ready {
+        let ready: Vec<Line> = self.lines[..count].to_vec();
+        // Bis sie an der Reihe ist, formt eine den Boden nicht. Ihr Platz bleibt, denn Ebenen merken sich seine Nummer
+        self.lines[..count].iter_mut().for_each(|l| l.desc.shape = Some(0.0));
+        for (i, l) in ready.into_iter().enumerate() {
             let knots = self.trail(&l.desc, from)?;
             let over = |p: Vec2| self.water(p).or_else(|| self.water_beside(p));
             let ground = |x: f32, z: f32| {
@@ -113,8 +125,7 @@ impl Land {
                 l.folds = l.turns_back();
                 l.bridges = bridges(&l.way, |p| over(p).is_some_and(|w| self.height(p, 0.5, Use::Walk) < w + 0.1));
             }
-            done.push(l);
-            self.lines = done.iter().chain(&rivers).cloned().collect();
+            self.lines[i] = l;
         }
         Ok(())
     }
