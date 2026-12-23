@@ -70,7 +70,7 @@ impl Living {
     pub fn inside(&self, w: &World, a: Vec2, b: Vec2, only: Option<usize>) -> Vec<u64> {
         let (lo, hi) = (a.min(b), a.max(b));
         let c = w.cam;
-        let look = Mat4::look_at_rh(c.pos, c.target, Vec3::Y);
+        let look = c.view();
         let k = 540.0 / (w.desk.fov(c.fov).to_radians() * 0.5).tan();
         let hit = |p: Vec3| {
             let q = look.transform_point3(p);
