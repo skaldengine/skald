@@ -20,6 +20,7 @@ mod hold;
 mod keep;
 mod layers;
 mod legs;
+mod life;
 mod math;
 pub mod motion;
 mod pose;
@@ -42,6 +43,7 @@ pub use doll::{Brace, DollPlan, Form, Part, RagdollDesc, Socket, Tumble, get_up}
 pub use far::Stand;
 pub use hold::{Grip, Hold};
 pub use keep::Kept;
+pub use life::{Area, Life, LifeDesc, Strain, kneel};
 pub use math::{FWD, spring};
 pub use pose::Pose;
 pub use rig::{Free, Rig};

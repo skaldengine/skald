@@ -1,8 +1,11 @@
 //! Figuren, die fallen: Beginn, Treffer an einzelnen Gliedern, Ende. Was in jedem Bild geschieht, steht in `live`.
+mod hit;
 mod live;
 mod reel;
 mod rise;
 mod slack;
+
+pub use hit::{HitDesc, Reaction};
 
 use super::{Char, Entity, Event, Stir, World};
 use crate::{

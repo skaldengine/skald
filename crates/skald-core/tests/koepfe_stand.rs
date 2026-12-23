@@ -116,3 +116,48 @@ fn a_new_game_starts_without_memories() {
     run(&mut g, &a, 30);
     assert_eq!(text(&mut g, "of('guard').level == 'calm' and knows('guard') == nil"), "true");
 }
+
+/// Wer mit seiner Zone geht und wiederkommt, ist derselbe: verletzt, wenn er es war, und tot, wenn er tot war
+#[test]
+fn minds_come_back_with_their_zone() {
+    let world = r#"
+[camera]
+pos = [0, 2, 0]
+[[zone]]
+scene = "yard"
+pos = [0, 0, -40]
+size = [20, 20]
+near = 60
+[[entity]]
+name = "hero"
+"#;
+    // Alles außer dem Helden steht in der Zone
+    let yard = &SCENE[SCENE.rfind("[[entity]]\nname = \"guard\"").unwrap()..];
+    let files = [
+        ("scenes/s.toml", world),
+        ("scenes/yard.toml", yard),
+        ("scripts/s.luau", SCRIPT),
+        ("minds/watcher.toml", WATCHER),
+    ];
+    let a = game("koepfe_zone", &files);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    run(&mut g, &a, 5);
+    g.eval("of('guard').f.hp = 20 of('guard').data.coins = 3 of('fallen').f.hp = 0").unwrap();
+    run(&mut g, &a, 60);
+    // Ein Sprung der Kamera: Die Zone geht und kommt sofort
+    g.eval("cam.pos = v3(400, 2, 0)").unwrap();
+    run(&mut g, &a, 30);
+    assert_eq!(text(&mut g, "world:find('guard') == nil and #ai.list == 0"), "true");
+    // Auch ein Spielstand aus der Ferne vergisst sie nicht
+    let mut far = again(&mut g, &a);
+    for g in [&mut g, &mut far] {
+        g.eval("cam.pos = v3(0, 2, 0)").unwrap();
+        run(g, &a, 30);
+        assert_eq!(
+            text(g, "of('guard').f.hp .. ' ' .. of('guard').data.coins .. ' ' .. of('guard').level"),
+            "20 3 calm"
+        );
+        assert_eq!(text(g, "of('fallen').gone and of('fallen'):dead()"), "true");
+        assert_eq!(text(g, "of('idler').f.hp"), "50");
+    }
+}

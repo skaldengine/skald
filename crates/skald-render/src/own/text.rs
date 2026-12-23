@@ -19,8 +19,17 @@ const RAYS: [&str; 8] = [
     "volume_update.slang",
 ];
 /// Auswahl: braucht nur Platz für verschobene Ecken, nicht den Text des Spiels
-const CULL: [&str; 7] =
-    ["cull_things", "cull_nodes", "cull_late", "cull_clusters", "cull_again", "cull_seeds", "cull_seeds_late"];
+const CULL: [&str; 9] = [
+    "cull_things",
+    "cull_nodes",
+    "cull_late",
+    "cull_clusters",
+    "cull_again",
+    "cull_blocks",
+    "cull_seeds",
+    "cull_seeds_late",
+    "cull_seeds_again",
+];
 const DRAW: [&str; 3] = ["ms", "ms_cut", "fs_cut"];
 
 pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {

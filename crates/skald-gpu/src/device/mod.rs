@@ -33,7 +33,7 @@ pub(crate) use usage::{building, shaders};
 
 use anyhow::Result;
 use ash::{ext, khr, vk};
-use bindless::{Bindless, Slots};
+use bindless::{Bindless, MAX_SAMPLED, MAX_STORAGE, Slots};
 use card::Card;
 use gpu_allocator::{
     AllocationSizes,
@@ -150,8 +150,8 @@ impl Gpu {
             set: all.set,
             alloc: Mutex::new(alloc),
             // Platz 0 ist fest vergeben, siehe `fixed_image`
-            sampled: Mutex::new(Slots::from(1)),
-            storage: Mutex::new(Slots::from(0)),
+            sampled: Mutex::new(Slots::from(1, MAX_SAMPLED)),
+            storage: Mutex::new(Slots::from(0, MAX_STORAGE)),
             submitted: AtomicU64::new(0),
             frames: vec![],
             frame: AtomicU64::new(0),

@@ -101,8 +101,8 @@ impl Script {
                 (t.set("name", name)?, t.set("here", here)?);
                 "zone"
             }
-            Event::Region { name, here } => {
-                (t.set("name", name)?, t.set("here", here)?);
+            Event::Region { name, here, view } => {
+                (t.set("name", name)?, t.set("here", here)?, t.set("view", view + 1)?);
                 "region"
             }
             Event::Sim { kind, id, pos, name, count } => {

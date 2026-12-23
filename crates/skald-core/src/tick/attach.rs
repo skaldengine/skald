@@ -79,7 +79,7 @@ impl World {
                     new = Some((model.clone(), r));
                     r
                 };
-                round.map_or(Grasp::Fist(0.85), Grasp::Round)
+                round.filter(|r| *r > 0.0).map_or(Grasp::Fist(0.85), Grasp::Round)
             }
         };
         let Some(c) = self.get_mut(a.parent).and_then(|p| p.char.as_mut()) else { return };

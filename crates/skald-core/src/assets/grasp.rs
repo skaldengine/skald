@@ -1,4 +1,5 @@
-//! Wie dick ein Ding dort ist, wo es in der Faust liegt, und wie groß ein Lenkrad. Gemessen am Modell, nebenher und nur einmal je Modell.
+//! Wie dick ein Ding dort ist, wo es in der Faust liegt, und wie groß ein Lenkrad. Gemessen am Modell, nebenher und nur
+//! einmal je Modell.
 use super::{Assets, Cooker};
 use glam::{Mat4, Vec3};
 use std::{
@@ -26,11 +27,14 @@ impl Assets {
     }
 }
 impl Grasps {
-    /// Radius in Metern. Beim ersten Mal fehlt er noch: Das Modell zu lesen dauert länger als ein Bild
+    /// Radius in Metern, 0: Dort lässt sich nichts umfassen. Beim ersten Mal fehlt er noch: Das Modell zu lesen dauert
+    /// länger als ein Bild
     pub fn round(&self, model: &str, local: &Mat4) -> Option<f32> {
         let m = *local;
-        self.ask((model.into(), m.to_cols_array().map(f32::to_bits)), move |t| girth(t, &m).map(|r| [r, 0.0, 0.0]))
-            .map(|r| r[0])
+        self.ask((model.into(), m.to_cols_array().map(f32::to_bits)), move |t| {
+            Some([girth(t, &m).unwrap_or(0.0), 0.0, 0.0])
+        })
+        .map(|r| r[0])
     }
     /// Kranz eines Lenkrads, dessen Achse z ist: Radius bis zur Mitte des Kranzes, der des Kranzes, und wie weit er vor
     /// dem Ursprung liegt
@@ -110,7 +114,6 @@ mod tests {
         let mut t = rod(0.012, 0.1);
         t.extend(rod(0.04, 0.05).iter().map(|t| t.map(|p| p + Vec3::Y * 0.2)));
         assert!((girth(&t, &m).unwrap() - 0.012).abs() < 1e-4);
-        // Eine Kiste und nichts lassen sich nicht umfassen
         // Ein Lenkrad aus 24 Stücken Rohr
         let ring: Vec<[Vec3; 3]> = (0..24)
             .flat_map(|k| {
@@ -120,6 +123,7 @@ mod tests {
             .collect();
         let [r, round, deep] = rim(&ring).unwrap();
         assert!((r - 0.18).abs() < 0.004 && (round - 0.012).abs() < 1e-4 && (deep - 0.03).abs() < 1e-4, "{r}");
+        // Eine Kiste und nichts lassen sich nicht umfassen
         assert_eq!((girth(&rod(0.3, 0.3), &m), girth(&[], &m)), (None, None));
     }
 }

@@ -143,6 +143,19 @@ fn orders_bring_a_crowd_to_a_point() {
     let close = s.stage.ask(&close);
     assert!(close < 0.3, "they stand inside each other: {close}");
 }
+/// Wer auf dem Weg stirbt, hält den Platz seines Befehls nicht besetzt
+#[test]
+fn an_order_ends_with_those_who_follow_it() {
+    let mut s = sim("[kind.man]\nstart = 9\nspeed = 1\n[ground]\narea = [-60, -60, 60, 60]\ncell = 2", 1);
+    let man = s.table("man").unwrap();
+    let all: Vec<usize> = s.stage.tables[man].each().collect();
+    for (k, r) in all[..8].iter().enumerate() {
+        s.send(man, &[*r], glam::Vec2::new(50.0, k as f32)).unwrap();
+        s.stage.tables[man].remove(*r);
+    }
+    s.send(man, &all[8..], glam::Vec2::new(50.0, 50.0)).unwrap();
+    assert_eq!(s.orders.len(), 1);
+}
 #[test]
 fn cells_burn() {
     let t = r#"

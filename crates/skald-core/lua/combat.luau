@@ -125,7 +125,7 @@ function M.damage(f, by, act, pos, dir)
     f.poise -= act.poise or act.damage
     local push = flat(f.e.pos - (by and by.e.pos or pos))
     push = if vector.magnitude(push) > 0.01 then vector.normalize(push) else v3()
-    f.e:flinch((push * 2 + dir) * 1.6 * (act.knock or 1))
+    f.e:flinch((push * 2 + dir) * 1.6 * (act.knock or 1), pos)
     time:hitstop(act.stop or 0.06)
     cam:shake(act.shake or 0.3)
     if act.sound then audio:play(act.sound, { pos = pos }) end
