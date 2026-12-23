@@ -5,3 +5,4 @@
 #include "river_pressure.slang"
 #include "river_spray.slang"
 #include "river_spray_draw.slang"
+#include "river_surf.slang"
