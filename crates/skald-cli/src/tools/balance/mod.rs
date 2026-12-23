@@ -4,11 +4,11 @@ mod count;
 mod plan;
 mod print;
 
+use super::side_by_side;
 use crate::engine::idle;
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use count::Sum;
 use plan::{Change, Plan};
-use rayon::prelude::*;
 use serde_json::{Map, Value, json};
 use skald_core::{assets::Assets, script::Game};
 use std::{path::Path, time::Instant};
@@ -101,6 +101,8 @@ fn plans(a: &Assets, only: Option<&str>) -> Result<Vec<String>> {
     }
 }
 
+/// Auf so viele Welten verteilen sich die Runden
+const WORLDS: usize = 12;
 /// Eine Welt mit einem Auftrag, bis sie fertig ist
 fn world(a: &Assets, scene: &str, task: Value, seed: u64) -> Result<(Value, f32)> {
     let store = Map::from_iter([("trial".to_string(), task)]);
@@ -119,15 +121,14 @@ fn world(a: &Assets, scene: &str, task: Value, seed: u64) -> Result<(Value, f32)
 }
 fn play(a: &Assets, p: &Plan, c: Option<&Change>, seed: u64) -> Result<Report> {
     let t = Instant::now();
-    let cores = rayon::current_num_threads().max(1);
-    let worlds = cores.min(if p.duels() { p.rounds.div_ceil(2) } else { p.rounds }).max(1);
-    let parts: Vec<_> = (0..worlds)
-        .into_par_iter()
-        .map(|k| {
-            // Die Runden gerecht verteilt
-            let rounds = p.rounds / worlds + usize::from(k < p.rounds % worlds);
-            world(a, &p.scene, p.task(rounds, c), seed * 1000 + k as u64)
-        })
+    // Immer gleich viele Welten, sonst hinge das Ergebnis vom Rechner ab
+    let worlds = WORLDS.min(if p.duels() { p.rounds.div_ceil(2) } else { p.rounds }).max(1);
+    let jobs = std::thread::available_parallelism().map_or(4, |n| n.get());
+    // Die Runden gerecht verteilt
+    let shares: Vec<_> = (0..worlds).map(|k| (k, p.rounds / worlds + usize::from(k < p.rounds % worlds))).collect();
+    let parts: Vec<_> =
+        side_by_side::each(&shares, jobs, |(k, n)| world(a, &p.scene, p.task(*n, c), seed * 1000 + *k as u64))
+        .into_iter()
         .collect::<Result<_>>()
         .with_context(|| format!("balance/{}.toml", p.name))?;
     let mut sum = Sum::default();
