@@ -131,7 +131,10 @@ impl Player {
         }
         self.tap = s.t + self.rng.range(0.35, 1.1) + self.style.patient * self.rng.range(0.5, 3.0);
         let k = self.rng.f();
-        let what = if k < 0.62 {
+        // Reagiert lange nichts, hat er wohl aus Versehen ein Menü geöffnet und will wieder hinaus
+        let what = if self.numb > 4.0 && self.rng.f() < 0.35 {
+            "menu_back"
+        } else if k < 0.62 {
             "use"
         } else if k < 0.80 {
             "menu_down"
