@@ -31,6 +31,7 @@ eject = [0.024, 0.045, -0.060]
 hands = ["hand_right", "hand_left"]
 pos = [0.100, -0.150, -0.280]
 aim = [0, -0.0955, -0.230]
+rot = [0.5, 1.5, 0]         # degrees, from the hip: points at the middle
 kick = [0, 0.004, 0.018]
 [sound]
 fire = "repeater"
