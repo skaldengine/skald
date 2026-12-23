@@ -93,7 +93,7 @@ void lighting_sparse(uint3 id: SV_DispatchThreadID, uint3 group: SV_GroupID, uin
     lamp_ray(f, s, id.xy, r, diff, spec);
     float4 sun = G_SUN[k].a > 0 ? G_SUN[k] : borrow(G_SUN, id.xy - base);
     float4 ind = G_IND[k].a > 0 || every.y == 0 ? G_IND[k] : borrow(G_IND, id.xy - base);
-    diff += ind.a > 0 ? ind.rgb : plain_light(f, s.n);
+    diff += (ind.a > 0 ? ind.rgb : ambient_at(f, s.p, s.n)) + pane_ray(f, s);
     float4 mir = G_REF[k].a > 0 || every.z == 0 || !mirrors(f, s) ? G_REF[k] : borrow(G_REF, id.xy - base);
     spec += mir.a > 0 ? mir.rgb : plain_mirror(f, s, diff);
     write_light(id.xy, float4(diff, 0), spec, sun.x);

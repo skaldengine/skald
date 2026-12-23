@@ -2,6 +2,7 @@
 use super::{
     EntityDesc, Lift, Origin, Scale, SceneDesc,
     file::{Changes, File, things},
+    physics::Move,
     quat_deg,
 };
 use anyhow::{Context, Result, ensure};
@@ -114,9 +115,9 @@ impl Spot {
 }
 impl SceneDesc {
     /// In der Reihenfolge von `Lift::of`
-    fn counts(&self) -> [usize; 6] {
+    fn counts(&self) -> [usize; 7] {
         let [e, p, l] = [self.entity.len(), self.place.len(), self.light.len()];
-        [e, p, l, self.mist.len(), self.water.len(), self.decal.len()]
+        [e, p, l, self.mist.len(), self.water.len(), self.indoor.len(), self.decal.len()]
     }
     /// Alles aus `p` verschoben, gedreht und vergrößert anhängen. `by` hat es hingestellt.
     pub fn put(&mut self, p: &SceneDesc, d: &PrefabDesc, by: Option<&Arc<Origin>>) {
@@ -154,6 +155,12 @@ impl SceneDesc {
         }));
         self.mist.extend(p.mist.iter().map(|m| super::MistDesc { pos: s.point(m.pos), size: m.size * s.scale, ..*m }));
         self.decal.extend(p.decal.iter().map(|d| d.moved(s.point(d.pos), s.rot, s.scale)));
+        self.indoor.extend(p.indoor.iter().map(|r| super::IndoorDesc {
+            pos: s.point(r.pos),
+            size: r.size * s.scale,
+            turn: r.turn + d.rot[0],
+            ..*r
+        }));
         for w in &p.water {
             let mut w = w.clone();
             w.name = full(&w.name);
@@ -185,6 +192,8 @@ impl SceneDesc {
             c.path_width *= s.scale;
             self.scatter.push(c);
         }
+        let (point, turn) = (|p| s.point(p), |r| s.turn(r));
+        self.put_yard(p, &Move { point: &point, turn: &turn, name: &full, by, scale: s.scale });
         self.lift.extend(p.lift.iter().map(|l| Lift {
             at: s.flat(l.at),
             of: std::array::from_fn(|k| l.of[k].iter().map(|i| i + start[k]).collect()),
@@ -202,7 +211,7 @@ impl SceneDesc {
         let mut wet = false;
         for l in std::mem::take(&mut self.lift) {
             let y = ground(l.at.x, l.at.y);
-            let [entity, place, light, mist, water, decal] = &l.of;
+            let [entity, place, light, mist, water, indoor, decal] = &l.of;
             for i in entity {
                 let e = &mut self.entity[*i];
                 e.pos.y += if e.ground { 0.0 } else { y };
@@ -215,6 +224,7 @@ impl SceneDesc {
             light.iter().for_each(|i| self.light[*i].pos.y += y);
             mist.iter().for_each(|i| self.mist[*i].pos.y += y);
             decal.iter().for_each(|i| self.decal[*i].pos.y += y);
+            indoor.iter().for_each(|i| self.indoor[*i].pos.y += y);
             for i in water {
                 let w = &mut self.water[*i];
                 w.pos.y += y;

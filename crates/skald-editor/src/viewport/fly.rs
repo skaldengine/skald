@@ -16,6 +16,7 @@ pub fn ui(ui: &Ui, cx: &mut Cx, r: &Response) {
     let down = |b| r.is_pointer_button_down_on() && ctx.input(|i| i.pointer.button_down(b));
     let (left, right, mid) =
         (down(PointerButton::Primary), down(PointerButton::Secondary), down(PointerButton::Middle));
+    leave_film(cx, left && alt || right || mid || r.contains_pointer() && wheel != 0.0);
     let (l, p) = (&mut cx.ed.look, &mut cx.ed.prefs);
     let turn = vec2(-motion.x, if p.invert_y { motion.y } else { -motion.y }) * p.turn;
     let fly = right && !alt && l.side.is_none();
@@ -46,6 +47,17 @@ pub fn ui(ui: &Ui, cx: &mut Cx, r: &Response) {
     if r.contains_pointer() && wheel != 0.0 {
         let at = ctx.pointer_hover_pos().map(|p| l.proj().ray(p).1);
         zoom(l, wheel * 0.0035, at);
+    }
+}
+/// Wer sich bewegt, verlässt die Kamera der Zwischenszene und beginnt an ihrer Stelle
+fn leave_film(cx: &mut Cx, moves: bool) {
+    let l = &mut cx.ed.look;
+    if let Some(f) = l.film.take_if(|_| moves || l.goal.is_some()) {
+        if l.goal.is_none() {
+            l.cam = f.cam;
+        }
+        l.side = None;
+        (cx.ed.sequence.through, cx.ed.sequence.playing) = (false, false);
     }
 }
 /// Näher heran, `at`: Richtung zur Maus, auf die es zugeht

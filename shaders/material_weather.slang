@@ -127,7 +127,7 @@ void weathered(inout Work w, VOut v) {
     nass = saturate(nass * 1.55 - (1 - nass) * (fleck * .8 + (w.s.height - .5) * .5)) * (w.sss > .3 ? .35 : 1);
     if (nass > .01) {
         soak(w, nass);
-        if ((w.m.flags & M_PAINT) != 0)
+        if (RICH && (w.m.flags & M_PAINT) != 0)
             drops(w, v, nass);
         else if (w.dist < 22)
             trickles(w, v, nass);

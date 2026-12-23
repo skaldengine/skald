@@ -1,6 +1,7 @@
 // Bodennebel jenseits des Volumens: eine Rechnung je Blick, damit Schneetreiben, Sandsturm und Regen auch die Ferne
 // und den Himmel darüber einhüllen. Gilt für Szenen mit [sky] oder [weather].
 #pragma once
+#include "ambient.slang"
 #include "cloud_shade.slang"
 #include "math.slang"
 
@@ -16,8 +17,8 @@ void fog_beyond(Frame* f, float3 d, float t0, float t1, inout float3 c) {
     if (od < .002) return;
     float k = dot(d, f->sun_dir), g = .65, g2 = g * g;
     float keule = (1 - g2) / (4 * PI * pow(max(1 + g2 - 2 * g * k, 1e-3), 1.5));
-    float3 l = f->sun_color * cloud_shade(f, f->cam + d * min(t1, 400)) * (keule * .8 + .02) + f->ambient * .5 / PI
-        + f->sky_horizon * f->sky_intensity * .12;
+    float3 l = f->sun_color * cloud_shade(f, f->cam + d * min(t1, 400)) * (keule * .8 + .02)
+        + ambient_fog(f, f->cam + d * t0);
     l *= lerp(float3(1), f->air->sand_color, saturate(f->air->sand * 1.5));
     c = lerp(c, l, 1 - exp(-od));
 }

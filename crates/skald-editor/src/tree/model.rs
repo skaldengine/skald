@@ -1,7 +1,12 @@
 //! Aus der Liste der Dinge die Zeilen des Baums machen. Gerechnet wird nur, wenn sich etwas geändert hat.
-use crate::{editor::Cx, fuzzy, theme::icons};
+use super::{
+    filter::{Filter, Seen},
+    words::{Words, describe},
+};
+use crate::{editor::Cx, theme::icons};
+use egui::Color32;
 use serde::{Deserialize, Serialize};
-use skald_edit::{Info, Item, Kind, ThingKind, Value};
+use skald_edit::{Info, Item, Kind, ThingKind};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy, PartialEq, Eq, Default, Debug, Serialize, Deserialize)]
@@ -26,6 +31,8 @@ pub struct Node {
     /// Klein dahinter: Modell, Anzahl
     pub more: String,
     pub icon: &'static str,
+    /// Farbe des Zeichens, z. B. die eines Lichts
+    pub tint: Option<Color32>,
     /// Ordner: sein Weg. Sonst der Schlüssel, unter dem Zeilen aufklappen
     pub path: String,
     /// `None`: lässt sich nicht aufklappen
@@ -42,7 +49,7 @@ pub struct Model {
     /// Zugeklappte Ordner. Anders als Dinge mit Zeilen stehen Ordner anfangs offen
     pub shut: BTreeSet<String>,
     pub sort: Sort,
-    key: Option<(u64, String, Sort, usize, String)>,
+    key: Option<(u64, String, Sort, usize, String, u64)>,
     touched: usize,
     /// Alles, auch Zugeklapptes: Weg des Ordners und Ding
     all: Vec<(String, Item)>,
@@ -61,7 +68,15 @@ impl Folder {
 impl Model {
     pub fn refresh(&mut self, cx: &mut Cx) {
         let scene = cx.ed.docs.scene.clone();
-        let key = (cx.ed.docs.p.revision(), self.search.clone(), self.sort, self.touched, scene.clone());
+        let filter = Filter::read(&self.search);
+        let s = &cx.ed.select;
+        // Nur wer nach Auswahl oder Auge fragt, muss bei jedem Klick neu suchen
+        let state = if filter.of_state() {
+            s.revision() * 1_000_003 + (s.hidden.len() * 1009 + s.locked.len() * 31 + cx.ed.review.list.len()) as u64
+        } else {
+            0
+        };
+        let key = (cx.ed.docs.p.revision(), self.search.clone(), self.sort, self.touched, scene, state);
         if self.key.as_ref() == Some(&key) {
             return;
         }
@@ -70,7 +85,15 @@ impl Model {
         let mut root = Folder::default();
         self.all.clear();
         for (k, i) in list.iter().enumerate() {
-            if self.search.is_empty() || matches(&self.search, i, cx.ed.docs.p.values(i.id)) {
+            let seen = Seen {
+                info: i,
+                values: cx.ed.docs.p.values(i.id),
+                selected: cx.ed.select.items().iter().any(|x| x.thing == i.id),
+                hidden: cx.ed.select.hidden.contains(&i.id),
+                locked: cx.ed.select.locked.contains(&i.id),
+                agent: cx.ed.review.has(i.id),
+            };
+            if filter.fits(&seen) {
                 let path = self.folder(i);
                 let mut f = &mut root;
                 for p in split(&path, self.sort) {
@@ -107,6 +130,7 @@ impl Model {
                 title: n.rsplit('/').next().unwrap_or(n).into(),
                 more: sub.count().to_string(),
                 icon: if open { icons::FOLDER_OPEN } else { icons::FOLDER },
+                tint: None,
                 path: path.clone(),
                 open: Some(open),
             });
@@ -120,13 +144,8 @@ impl Model {
         let v = cx.ed.docs.p.values(i.id);
         let path = format!("#{}", i.id.0);
         let open = (i.rows > 0).then(|| self.open.contains(&path));
-        let (title, icon) = look(i, v);
-        let more = match i.kind {
-            Kind::Thing(ThingKind::Place) => format!("{} rows", i.rows),
-            Kind::Thing(_) if i.name.is_empty() => String::new(),
-            _ => text(v, "model").or(text(v, "prefab")).or(text(v, "character")).unwrap_or_default(),
-        };
-        self.nodes.push(Node { what: What::Thing(i.id.into(), false), depth, title, more, icon, path, open });
+        let Words { title, icon, more, tint } = describe(i, v);
+        self.nodes.push(Node { what: What::Thing(i.id.into(), false), depth, title, more, icon, tint, path, open });
         if open == Some(true) {
             for (n, r) in cx.ed.docs.p.rows(i.id).into_iter().enumerate() {
                 let item = Item::row(i.id, r);
@@ -137,6 +156,7 @@ impl Model {
                     title: format!("{} {}", model.unwrap_or_else(|| i.label.clone()), n + 1),
                     more: String::new(),
                     icon: icons::DOT_OUTLINE,
+                    tint: None,
                     path: String::new(),
                     open: None,
                 });
@@ -145,6 +165,32 @@ impl Model {
     }
     fn unfolded(&self, path: &str) -> bool {
         if path == FILES { self.open.contains(path) } else { !self.shut.contains(path) }
+    }
+    /// Alle Ordner der Szene, auch die in zugeklappten
+    fn folders(&self) -> BTreeSet<String> {
+        let mut all = BTreeSet::new();
+        for (path, _) in &self.all {
+            let mut at = String::new();
+            for p in split(path, self.sort) {
+                at = if at.is_empty() { p.into() } else { format!("{at}/{p}") };
+                all.insert(at.clone());
+            }
+        }
+        all
+    }
+    pub fn all_shut(&self) -> bool {
+        let all = self.folders();
+        !all.is_empty() && all.iter().all(|f| !self.unfolded(f))
+    }
+    /// Alle Ordner zu (und die Zeilen in ihnen), oder alle auf
+    pub fn fold_all(&mut self, shut: bool) {
+        self.open.clear();
+        self.shut = if shut { self.folders() } else { BTreeSet::new() };
+        self.shut.remove(FILES);
+        if !shut {
+            self.open.insert(FILES.into());
+        }
+        self.touched += 1;
     }
     pub fn fold(&mut self, path: &str) {
         let set = if path.starts_with('#') || path == FILES { &mut self.open } else { &mut self.shut };
@@ -207,31 +253,6 @@ fn split(path: &str, s: Sort) -> Vec<&str> {
         _ => path.split('/').filter(|p| !p.is_empty()).collect(),
     }
 }
-fn text(v: Option<&Value>, k: &str) -> Option<String> {
-    v?.get(k)?.as_str().filter(|t| !t.is_empty()).map(String::from)
-}
-fn look(i: &Info, v: Option<&Value>) -> (String, &'static str) {
-    let has = |k: &str| v.is_some_and(|v| v.get(k).is_some());
-    match i.kind {
-        Kind::Root => {
-            (if i.file.matches('/').count() > 1 { i.file.clone() } else { "Scene".into() }, icons::FILM_SLATE)
-        }
-        Kind::Table => match i.key.as_str() {
-            "env" => ("Environment".into(), icons::of_kind("env")),
-            "camera" => ("Start camera".into(), icons::of_kind("camera")),
-            "fire" => ("Fire".into(), icons::of_kind("fire")),
-            k => (k.into(), icons::of_kind(k)),
-        },
-        Kind::Thing(ThingKind::Entity) if has("character") => (i.label.clone(), icons::of_kind("character")),
-        Kind::Thing(ThingKind::Entity) if !has("model") && has("fire") => (label(i, "fire"), icons::of_kind("fire")),
-        Kind::Thing(ThingKind::Entity) if !has("model") && has("light") => (label(i, "light"), icons::of_kind("light")),
-        Kind::Thing(ThingKind::Entity) if !has("model") => (label(i, "wall"), icons::CUBE_TRANSPARENT),
-        Kind::Thing(k) => (i.label.clone(), icons::of_kind(k.key())),
-    }
-}
-fn label(i: &Info, else_: &str) -> String {
-    if i.name.is_empty() { else_.into() } else { i.name.clone() }
-}
 fn plural(k: ThingKind) -> &'static str {
     match k {
         ThingKind::Entity => "Things",
@@ -242,14 +263,12 @@ fn plural(k: ThingKind) -> &'static str {
         ThingKind::Water => "Water",
         ThingKind::Mist => "Mist",
         ThingKind::Decal => "Decals",
+        ThingKind::Indoor => "Rooms",
+        ThingKind::Joint => "Joints",
+        ThingKind::Rope => "Ropes",
+        ThingKind::Cloth => "Cloths",
+        ThingKind::Volume => "Volumes",
+        ThingKind::Vehicle => "Vehicles",
         ThingKind::Zone => "Zones",
     }
-}
-/// Jedes Wort muss vorkommen: im Namen, im Modell, in den Tags, in der Gruppe oder in der Art
-fn matches(q: &str, i: &Info, v: Option<&Value>) -> bool {
-    let tags = v.and_then(|v| v.get("tags")).and_then(|t| t.as_array());
-    let tags: String = tags.into_iter().flatten().filter_map(|t| t.as_str()).collect::<Vec<_>>().join(" ");
-    let model = text(v, "model").unwrap_or_default();
-    let hay = format!("{} {} {} {} {tags} {model}", i.name, i.label, i.key, i.group).to_lowercase();
-    q.to_lowercase().split_whitespace().all(|w| hay.contains(w)) || fuzzy::score(q, &i.label).is_some_and(|s| s > 40)
 }

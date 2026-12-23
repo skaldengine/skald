@@ -3,9 +3,12 @@ mod body;
 mod build;
 mod character;
 mod decals;
+mod doll;
+mod drape;
 mod edit;
 mod entity;
 mod event;
+mod flesh;
 mod glide;
 mod instances;
 mod keep;
@@ -17,15 +20,20 @@ mod plot;
 mod query;
 mod seam;
 mod sight;
+mod slide;
 mod spawn;
 mod speech;
 mod stance;
 mod view;
 mod wet;
 mod wiper;
+mod wreck;
+mod yard;
 mod zone;
 
 pub use character::{Attack, Char, CharDesc, Look, Mount, WeaponDesc};
+pub use doll::{Doll, FallDesc, Fate};
+pub use drape::Cloths;
 pub use edit::{Follow, Followed};
 pub use entity::{Attach, AttachTo, Body, Entity};
 pub use event::{AudioCmd, Event, Ring, Tune};
@@ -35,6 +43,8 @@ pub use mood::{Moods, merge};
 pub use seam::{Goto, Moved, Seam};
 pub use sight::Sight;
 pub use stance::Stance;
+pub use wreck::{Smash, Wrecks};
+pub use yard::{Blast, Impacts, Stir, Vehicle, Yard, end_in};
 pub use zone::Zone;
 
 use crate::{
@@ -76,6 +86,9 @@ pub struct World {
     pub rng: Rng,
     pub height: Option<Arc<Height>>,
     pub phys: Phys,
+    pub yard: Yard,
+    pub wrecks: Wrecks,
+    pub cloths: Cloths,
     pub fx: Fx,
     pub ui: Ui,
     pub audio: Vec<AudioCmd>,
@@ -151,6 +164,8 @@ pub struct World {
     pub base: Option<Box<Base>>,
     /// Ein Server ohne Bild: Niemand sieht hier hin, alles genügt grob
     pub blind: bool,
+    /// Im Editor sieht doch jemand hin: Die Bühne wird fein gerechnet, die Oberfläche bleibt weg
+    pub seen: bool,
 }
 
 impl World {

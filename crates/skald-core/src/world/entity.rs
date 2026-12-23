@@ -43,6 +43,8 @@ pub struct Entity {
     pub body: Option<Body>,
     /// Aufkleber, die an ihm haften, Orte im ruhenden Modell
     pub decals: Arc<Vec<Decal>>,
+    /// Darf zerbrechen, wenn sein Modell Bruchstücke hat
+    pub breaks: bool,
     pub boat: Option<Arc<BoatDesc>>,
     /// Woher es kommt: Datei und Zeile. `None` für Bewuchs und alles, was ein Skript hinstellt
     pub origin: Option<Arc<Origin>>,

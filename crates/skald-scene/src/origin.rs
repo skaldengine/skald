@@ -13,9 +13,15 @@ pub enum ThingKind {
     Water,
     Mist,
     Zone,
+    Indoor,
+    Joint,
+    Rope,
+    Cloth,
+    Volume,
+    Vehicle,
 }
 impl ThingKind {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 15] = [
         Self::Entity,
         Self::Prefab,
         Self::Place,
@@ -25,6 +31,12 @@ impl ThingKind {
         Self::Water,
         Self::Mist,
         Self::Zone,
+        Self::Indoor,
+        Self::Joint,
+        Self::Rope,
+        Self::Cloth,
+        Self::Volume,
+        Self::Vehicle,
     ];
     /// Name der Tabelle: `[[entity]]`
     pub const fn key(self) -> &'static str {
@@ -38,6 +50,12 @@ impl ThingKind {
             Self::Water => "water",
             Self::Mist => "mist",
             Self::Zone => "zone",
+            Self::Indoor => "indoor",
+            Self::Joint => "joint",
+            Self::Rope => "rope",
+            Self::Cloth => "cloth",
+            Self::Volume => "volume",
+            Self::Vehicle => "vehicle",
         }
     }
     pub fn from_key(k: &str) -> Option<Self> {
@@ -48,7 +66,7 @@ impl ThingKind {
 /// Woher ein Ding kommt
 #[derive(Clone, PartialEq, Debug)]
 pub struct Origin {
-    /// Datei im Ordner des Spiels, mit `/`: `scenes/klamm/rocks.toml`
+    /// Datei im Ordner des Spiels, mit `/`: `scenes/valley/rocks.toml`
     pub file: Arc<str>,
     pub kind: ThingKind,
     /// Das wievielte seiner Art in dieser Datei, ab 0

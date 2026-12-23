@@ -16,6 +16,7 @@
 #include "material_wear.slang"
 #include "material_weather.slang"
 #include "material_wet.slang"
+#include "pane_kind.slang"
 
 /// Kein Stein gleicht dem anderen: heller oder dunkler, wärmer oder kühler
 float3 varied(Work w) {
@@ -24,15 +25,15 @@ float3 varied(Work w) {
 }
 /// Gegenstände, Figuren und Berge: alle Schritte in ihrer Reihenfolge
 void object(inout Work w, VOut v) {
-    if ((w.m.flags & M_PLAIN) != 0)
+    if (RICH && (w.m.flags & M_PLAIN) != 0)
         plain_base(w);
     else
         object_base(w, v);
-    if ((w.m.flags & M_PAINT) != 0) paint(w, v);
+    if (RICH && (w.m.flags & M_PAINT) != 0) paint(w, v);
     float schroff = 0;
     if ((w.m.flags & M_MOUNTAIN) != 0 && w.dist < 900) schroff = mountain(w, v);
     if ((w.m.flags & M_LAYER_B) != 0 && v.color.a > .004) object_second(w, v);
-    if (w.m.stack_n > 0) stack(w, v);
+    if (RICH && w.m.stack_n > 0) stack(w, v);
     if (w.m.folds > 0 && w.dist < 26) folds(w, v);
     if (w.m.wear > 0) wear(w, v);
     if (w.m.moss > 0 && w.dist < 160)
@@ -118,17 +119,22 @@ GOut shade(VOut v) {
     if (f->water_map != NONE) wet_shore(w, v);
     wet_falls(w, v);
     weathered(w, v);
-    paint_done(w, v);
+    if (RICH) paint_done(w, v);
     // Normalen dürfen nicht hinter die Fläche zeigen
     float nv = dot(w.s.n, w.view);
     if (nv < .02) w.s.n = normalize(w.s.n + w.view * (.02 - nv));
     if (fur) w.special = K_FUR * 4;
+    if (w.m.pane > 0) {
+        w.special = K_PANE * 4;
+        w.sss = w.m.pane;
+        w.sparkle = 0;
+    }
     if (w.sparkle > 0) w.sparkle *= smoothstep(16, 2, w.dist);
 
     GOut o;
     o.albedo = float4(f->debug == 7 ? v.color.rgb : saturate(w.s.base), saturate(w.s.ao));
     o.normal = float4(oct_enc(w.s.n) * .5 + .5, oct_enc(w.geo) * .5 + .5);
-    // Sonderform: 0 normal, bis .1 siehe K_SKIN in face.slang, .25 Stoff, .5–1 Glitzern
+    // Sonderform: 0 normal, bis .1 siehe K_SKIN in face.slang, .25 Stoff, .36 Scheibe, .5–1 Glitzern
     o.material = float4(clamp(w.s.rough, .035, 1), saturate(w.s.metal), saturate(w.sss),
         w.sparkle > 0 ? .5 + .5 * saturate(w.sparkle) : w.special * .25);
     float2 ndc = v.pixel * f->res_inv * 2 - 1;

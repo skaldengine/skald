@@ -1,8 +1,7 @@
 //! Durch die Welt tasten: Sehstrahlen.
-use super::{Phys, g, group, v};
+use super::{Phys, Sight};
 use crate::assets::Height;
 use glam::Vec3;
-use rapier3d::{parry::query::Ray, prelude::*};
 
 pub struct Hit {
     pub entity: u32,
@@ -14,17 +13,12 @@ pub struct Hit {
 impl Phys {
     /// Erstes Hindernis in dieser Richtung, höchstens `max` Meter weit. Mit `h` zählt auch der Boden.
     pub fn ray(&self, from: Vec3, dir: Vec3, max: f32, h: Option<&Height>) -> Option<Hit> {
+        self.look(from, dir, max, h, &Sight::default())
+    }
+    /// Dasselbe, aber nur gegen das, was `s` nennt
+    pub fn look(&self, from: Vec3, dir: Vec3, max: f32, h: Option<&Height>, s: &Sight) -> Option<Hit> {
         let d = dir.normalize_or_zero();
-        let f = QueryFilter::default().groups(group(Group::GROUP_4, Group::GROUP_1 | Group::GROUP_3));
-        let solid =
-            self.w.query_pipeline_with_filter(f).cast_ray_and_get_normal(&Ray::new(v(from), v(d)), max, true).map(
-                |(c, i)| Hit {
-                    entity: self.w.colliders[c].user_data as u32,
-                    pos: from + d * i.time_of_impact,
-                    normal: g(i.normal),
-                    dist: i.time_of_impact,
-                },
-            );
+        let solid = self.see(from, d, max, s);
         let limit = solid.as_ref().map_or(max, |b| b.dist);
         h.and_then(|h| hit_ground(from, d, limit, h)).or(solid)
     }
@@ -61,7 +55,7 @@ mod tests {
     fn mesh_collider_stops_rays_from_both_sides() {
         let mut p = Phys::default();
         p.add_mesh("wand", &[[Vec3::new(0.0, 0.0, -1.0), Vec3::new(0.0, 0.0, 1.0), Vec3::new(0.0, 2.0, 0.0)]]).unwrap();
-        let d = ColliderDesc { shape: "mesh".into(), size: vec![], offset: Vec3::ZERO };
+        let d = ColliderDesc { shape: "mesh".into(), size: vec![], ..Default::default() };
         p.fixed(7, &d, "wand", Vec3::new(3.0, 0.0, 0.0), Quat::IDENTITY, Vec3::splat(2.0)).unwrap();
         p.step(0.016, |_, _, _| {});
         // Mit Größe 2 reicht die Wand bis 4 m Höhe

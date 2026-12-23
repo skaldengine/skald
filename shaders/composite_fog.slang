@@ -1,6 +1,7 @@
 // Volumennebel: Dichte und Licht je Zelle vor der Kamera, dann aufsummiert bis zu jeder Tiefe. Jede Lampe wirft
 // Lichtkegel mit Schatten: Je Zelle und Bild prüft ein Strahl eine Lampe, gewählt nach dem, was sie dort beiträgt.
 #pragma once
+#include "ambient.slang"
 #include "brdf.slang"
 #include "cloud_density.slang"
 #include "cloud_shade.slang"
@@ -106,7 +107,7 @@ void fog_light(uint3 id: SV_DispatchThreadID) {
     if (vis.x > 0) vis = cloud_shade(f, p);
     if (vis.x > 0 && f->glass_n > 0) vis *= way(f, p, f->sun_dir, 120, 64, 7).t;
     c += f->sun_color * vis * (hg(dot(d, f->sun_dir), .65) * .8 + .02);
-    c += f->ambient * .5 / PI + f->sky_horizon * f->sky_intensity * .12;
+    c += ambient_fog(f, p);
     float fresh = 0;
     float cell = max(slice_z(s + .5 / pc.fog_size.z) - dz, dz / pc.fog_size.x);
     if (f->lamps->count > 0) c += lamps_in(f, p, d, cell, j, seed, fresh);

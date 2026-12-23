@@ -1,5 +1,6 @@
 //! Geöffnete Dateien der Szene: Liste der Dinge, Speichern, Sicherung, und welches Ding der Welt zu welchem Text gehört.
 use anyhow::Result;
+use skald_core::files::Workspace;
 use skald_core::{scene::ThingKind, world::World};
 use skald_edit::{Info, Item, Kind, Project, RowId, ThingId};
 use std::{collections::HashMap, path::PathBuf, sync::Arc, time::Instant};
@@ -18,14 +19,14 @@ pub struct Docs {
 pub struct WorldMap {
     pub of: HashMap<Item, Vec<u32>>,
     pub item: HashMap<u32, Item>,
-    /// Bei Teilen eines Prefabs: das Teil in dessen Datei
-    pub part: HashMap<u32, Item>,
+    /// Bei Teilen eines Prefabs: der Weg vom Exemplar bis zum Teil, siehe [`Project::part_path`]
+    pub part: HashMap<u32, Vec<ThingId>>,
 }
 
 impl Docs {
-    pub fn new(root: &std::path::Path, game: &str) -> Self {
+    pub fn new(root: &Workspace, game: &str) -> Self {
         Self {
-            p: Project::new(root.join("games").join(game)),
+            p: Project::new(root.game(game)),
             scene: String::new(),
             list: (u64::MAX, Default::default()),
             side: root.join("cache/editor").join(game).join("unsaved.json"),
@@ -139,12 +140,14 @@ impl WorldMap {
         for e in &w.entities {
             let Some(o) = &e.origin else { continue };
             let root = o.root();
-            let part = o.within.as_ref().and_then(|_| find(o, e.row));
             let Some(i) = find(root, if o.within.is_some() { None } else { e.row }) else { continue };
             m.of.entry(i).or_default().push(e.id);
             m.item.insert(e.id, i);
-            if let Some(q) = part {
-                m.part.insert(e.id, q);
+            if o.within.is_some() {
+                let up = std::iter::successors(Some(&**o), |o| o.within.as_deref()).filter(|o| o.within.is_some());
+                let mut chain: Vec<ThingId> = up.filter_map(|o| Some(find(o, None)?.thing)).collect();
+                chain.reverse();
+                m.part.insert(e.id, chain);
             }
         }
         m

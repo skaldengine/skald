@@ -20,7 +20,7 @@ pub(super) struct Plot {
     born: Vec<(u32, String)>,
     /// Alte und neue Nummern
     ids: HashMap<u32, u32>,
-    meshes: HashMap<String, rapier3d::prelude::TriMesh>,
+    meshes: HashMap<String, crate::phys::Faces>,
     pub scene: SceneDesc,
     /// Eigene Höhenkarte, schon am richtigen Ort
     pub height: Option<Height>,
@@ -98,7 +98,7 @@ impl Plot {
             b.rode.0 += self.by;
             match solid {
                 Some(s) => w.phys.put_solid(id, s, self.by),
-                None if b.on && b.mass > 0.0 => w.phys.dynamic(id, &b.desc, e.pos, e.rot, e.scale, b.mass)?,
+                None if b.on && b.mass > 0.0 => w.phys.dynamic(id, &b.desc, &e.model, e.pos, e.rot, e.scale, b.mass)?,
                 None => {}
             }
         }
@@ -126,6 +126,8 @@ impl Move for SceneDesc {
         }
         self.fire.iter_mut().for_each(|f| f.pos += by);
         self.mist.iter_mut().for_each(|m| m.pos += by);
+        self.indoor.iter_mut().for_each(|r| r.pos += by);
+        self.shift_yard(by);
         self.sound.shift(by);
         self.mood.iter_mut().for_each(|m| m.pos += by);
         self.decal.iter_mut().for_each(|d| d.pos += by);
@@ -136,7 +138,11 @@ impl World {
     /// Viele Dinge auf einmal entfernen, samt dem, was an ihnen hängt
     pub(super) fn remove_all(&mut self, ids: &[u32]) {
         let gone: HashSet<u32> = ids.iter().copied().collect();
-        ids.iter().for_each(|id| self.phys.remove(*id));
+        for id in ids {
+            self.clear_wreck(*id);
+            self.phys.remove(*id);
+        }
+        self.yard.volumes.retain(|v| !gone.contains(&v.id));
         self.fx.emitters.retain(|e| e.follow.is_none_or(|f| !gone.contains(&f)) && !gone.contains(&e.id));
         self.entities.retain(|e| !gone.contains(&e.id) && e.attach.as_ref().is_none_or(|a| !gone.contains(&a.parent)));
     }

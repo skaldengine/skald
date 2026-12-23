@@ -9,6 +9,7 @@ mod develop;
 mod edit;
 mod env;
 mod instance;
+mod room;
 
 pub use air::*;
 pub use camera::Camera;
@@ -20,6 +21,7 @@ pub use develop::{Glare, Grade, Lens, Meter, Probe, Regions, Tone};
 pub use edit::*;
 pub use env::Env;
 pub use instance::*;
+pub use room::Room;
 
 use crate::{Lamp, MistGpu, Particle, RibbonVert, Sheet, Stamp, Tide, Tread, UiFrame, UiItem, WaterSet};
 use std::sync::Arc;
@@ -43,6 +45,8 @@ pub struct View {
     /// Ort und Größe, dann Farbe und Hitze
     pub fires: Vec<[f32; 8]>,
     pub mists: Vec<MistGpu>,
+    /// Innenräume, siehe [`Room`]
+    pub rooms: Vec<Room>,
     /// Füße und Flügel, denen Pflanzen nachgeben. Die acht nächsten zählen
     pub treads: Vec<Tread>,
     /// Fest in der Welt, spätere liegen über früheren. Dieselbe Liste noch einmal kostet nichts

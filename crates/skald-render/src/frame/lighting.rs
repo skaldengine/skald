@@ -49,8 +49,8 @@ impl Lighting {
             rays: pl.add(PipeDesc { name: "lighting_rays", file, entries, kind: Kind::Rays { depth: 1 } }),
         })
     }
-    /// `visible`: Liste der gezeichneten Cluster, `n`: Nummer des Bildes. `glass`: ob es Glas oder Aufkleber gibt
-    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, q: &Quality, visible: u64, n: u64, glass: &Glass) {
+    /// `visible`: Liste der gezeichneten Cluster. `glass`: ob es Glas oder Aufkleber gibt
+    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, q: &Quality, visible: u64, glass: &Glass) {
         let (t, cur, old) = (x.t, x.cur, x.old);
         let last_hdr = glass.clean(x).unwrap_or(&t.hdr[old]);
         let g = [
@@ -71,7 +71,6 @@ impl Lighting {
         cmd.sampled(&g).storage(&t.noisy.each_ref());
         if self.lamps.now.count > 0 {
             cmd.scope("lamps", |cmd| {
-                self.lamps.record(cmd, x.pl, n);
                 let mut v = [0; 12];
                 v[..9].copy_from_slice(&[
                     t.depth[cur].tex,

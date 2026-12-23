@@ -27,7 +27,8 @@ float3 mirrored(Frame* f, Later m, float2 u, inout uint s) {
         d = normalize(d + (t * cos(w) + b * sin(w)) * a);
     }
     Hit h = trace(f, m.o, d, 160, .003 + sq(m.rough) * .3);
-    float3 c = !h.sky ? limit(shade(f, h, d, s), f, m.dim ? 12 : 40) : m.dim ? sky_map(f, d, 4) : sky_full(f, d, false);
+    float3 c = m.dim ? sky_map(f, d, 4) : sky_full(f, d, false);
+    if (!h.sky) c = limit(shade(f, h, d, s, 1, !m.dim), f, m.dim ? 12 : 40);
     return m.w * behind_glass(f, m.o, d, h.sky ? 160 : h.t, 1, c);
 }
 /// Der zweite Strahl: noch ein Spiegelbild oder das Licht ringsum für Trübes und Staub, dem hier auch Sonne und

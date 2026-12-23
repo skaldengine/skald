@@ -167,6 +167,7 @@ impl Renderer {
     pub fn restart(&mut self) {
         self.origin = Vec3::ZERO;
         self.trail_fresh = true;
+        self.passes.indirect.forget();
     }
 
     /// Zwischenbilder an Ausgabe, Renderauflösung und Inhalt der Szene anpassen. `more`: Gibt es Wasser, gibt es Glas?

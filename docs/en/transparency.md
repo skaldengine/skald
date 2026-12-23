@@ -157,4 +157,22 @@ With `on` the decal sticks to a thing or a character and moves with it, on chara
 
 Particles, ribbons and snow behind glass or veils appear behind them, those in front in front. Smoke, dust and spray take their light from the fog, so a cloud is dark in the shade of a wall and coloured in the light of a church window.
 
-COST
+## Cost
+
+A picture without glass, veils or decals pays nothing: none of the passes run, and their images are not created. Only small tables are always there. Otherwise it depends on how much of the picture is glass, and on what the glass is.
+
+| View | Glass in ms |
+|---|---|
+| Table with bottles and liquids | 6.6 |
+| Cut stones, close | 6.6 |
+| Stained window filling the picture | 4.3 |
+| Greenhouse, seen from inside | 6.6 |
+| Windscreen in the rain, seen from the seat | 6.4 |
+| Wall of murky ice filling the picture | 15.7 |
+| Room with stained windows behind the camera, only their beams | 0.3 |
+
+Measured in the scenes `glas`, `glas_regen` and `glas_fahrt` of the lab on an Intel Arc A750 at 1600 × 900, upscaled from 1072 × 604. The three passes are called `glass find`, `glass` and `glass beams` in `skald perf`.
+
+- Thin windows, glass with `thin`, are the cheapest, they need no path through a body.
+- `haze` is the dearest key: light inside murky glass takes further rays. A large wall of ice should fill the picture only for a moment.
+- `dispersion` traces the path three times. Keep it for small things.

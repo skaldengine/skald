@@ -54,15 +54,32 @@ done = "beacon.lit"
 run = "take('wood', 3)"         # when the step is done
 ```
 
-| Key of a step | |
-|---|---|
-| `done` | Condition. Without `done` and `count` a script reports it: `quests.finish_step("beacon", "light")` |
-| `note` | Added to the journal once it is done |
-| `together` | Begins together with the step before. The next one begins when all of them are done. |
-| `optional` | |
-| `next` | Another next step: an id, `"end"`, or an expression that returns one |
+| Key of `quests/<id>.toml` | Default | Meaning |
+|---|---|---|
+| `title` | required | |
+| `text` | `""` | In the journal |
+| `after` | `""` | In the journal once it is done |
+| `main` | false | Belongs to the main story and stands on top |
+| `order` | 0 | Place in the list, small numbers first |
+| `start` | – | Condition: it begins by itself. Without it a script or a conversation calls `begin("beacon")` |
+| `fail` | – | Condition: it has failed |
+| `reward` | – | What runs once it is done |
 
-A quest can also have `fail` (condition) and `order`.
+| Key of `[[step]]` | Default | Meaning |
+|---|---|---|
+| `id` | required | Name of the step for scripts and conditions |
+| `text` | required | What there is to do |
+| `done` | – | Condition. Without `done` and `count` a script reports it: `quests.finish_step("beacon", "light")` |
+| `count` | – | Expression that counts. The step is done at `of`. |
+| `of` | – | How many it takes |
+| `mark` | – | An entity, `[x, y, z]` or a list of them, for compass and markers |
+| `note` | `""` | Added to the journal once it is done |
+| `hint` | `""` | Help for those who do not get on |
+| `hint_after` | – | Seconds until the hint appears |
+| `together` | false | Begins together with the step before. The next one begins when all of them are done. |
+| `optional` | false | The quest can end without it |
+| `run` | – | What runs when the step is done |
+| `next` | – | Another next step: an id, `"end"`, or an expression that returns one |
 
 `require("skald/quests")`: `begin`, `finish`, `fail`, `finish_step`, `state(id, step)` → `"none"`, `"active"`, `"done"`, `"failed"`, `follow(id)`, `followed`, `journal()`, `targets()`. Events: `quest` and `quest_step` with `id`, `step`, `text`, `state`.
 
@@ -90,13 +107,45 @@ used = true           # using it uses it up
 
 `require("skald/bag")`: `give(id, n)` returns how many fitted, `take(id, n)` all or nothing, `has`, `count`, `use`, `wear`, `worn(slot)`, `stat("warmth")` over everything worn, `list(kind)`. Events `item`, `item_used`, `worn`. In conditions: `has`, `count`, `give`, `take`, `worn`.
 
-`key = true` marks things that cannot be thrown away.
+| Key of `items.toml` | Default | Meaning |
+|---|---|---|
+| `name` | `""` | |
+| `text` | `""` | What it is |
+| `icon` | – | From `ui.toml` |
+| `picture` | – | From `ui/`, instead of an icon |
+| `kind` | `"things"` | Group in the bag |
+| `stack` | 99 | So many of them fit |
+| `slot` | – | Where it is worn. Without it, it is not worn. |
+| `stats` | `{}` | What changes while it is worn |
+| `use` | – | What runs when it is used |
+| `used` | false | Using it uses it up |
+| `key` | false | Cannot be thrown away |
 
 ## Codex and skills
 
-`codex/<id>.toml` has `title`, `text`, `group`, `picture`, `order` and `unlock`, a condition that discovers the entry. `learn("runa")` does it by hand, `knows("runa")` asks.
+| Key of `codex/<id>.toml` | Default | Meaning |
+|---|---|---|
+| `title` | `""` | |
+| `text` | `""` | |
+| `group` | `""` | Heading it stands under |
+| `picture` | – | From `ui/` |
+| `order` | 0 | Place in its group, small numbers first |
+| `unlock` | – | Condition that discovers the entry |
 
-`skills.toml` has `name`, `text`, `cost` (points per level), `levels`, `needs = ["other"]`, `stats`, `group`, `icon`. `require("skald/skills")`: `points(add)`, `can(id)`, `learn(id)`, `level(id)`, `stat(name)`, `list()`.
+`learn("runa")` discovers an entry by hand, `knows("runa")` asks.
+
+| Key of `skills.toml` | Default | Meaning |
+|---|---|---|
+| `name` | `""` | |
+| `text` | `""` | |
+| `icon` | – | From `ui.toml` |
+| `group` | `""` | |
+| `cost` | 0 | Points per level |
+| `levels` | – | So many levels it has |
+| `needs` | `[]` | Skills that have to be learned before (texts) |
+| `stats` | `{}` | What each level changes |
+
+`require("skald/skills")`: `points(add)`, `can(id)`, `learn(id)`, `level(id)`, `stat(name)`, `list()`.
 
 A game without these files does not pay for them, and the journal does not show their pages.
 
