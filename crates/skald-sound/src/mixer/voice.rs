@@ -52,6 +52,7 @@ pub struct Voice {
 impl Voice {
     /// `wait` und `fade` in Sekunden. `echo`: braucht einzelne Echos
     pub fn new(id: u32, bus: usize, feed: Feed, placed: bool, p: Params, wait: f32, fade: f32, echo: bool) -> Self {
+        let p = if p.whole() { p } else { Params { gain: 0.0, ..Default::default() } };
         Self {
             id,
             bus,
@@ -77,7 +78,9 @@ impl Voice {
         }
     }
     pub fn set(&mut self, p: Params) {
-        self.goal = p;
+        if p.whole() {
+            self.goal = p;
+        }
     }
     pub fn shape(&mut self, v: [f32; 4]) {
         if let Feed::Synth(s) = &mut self.feed {
@@ -116,9 +119,14 @@ impl Voice {
         self.now.approach(&self.goal, k);
         if self.tail.is_none() {
             let go = self.vary.pull(&mut self.feed, &mut x[from..n], old.pitch, self.now.pitch, &mut d.missed);
+            // Auch aus einer kaputten Datei oder einem Motor ohne Drehzahl darf nur Zahlen kommen
+            if !x[from..n].iter().map(|x| x[0] + x[1]).sum::<f32>().is_finite() {
+                x = [[0.0; 2]; BLOCK];
+            }
             self.swell(&mut x[from..n]);
             if !go || (self.leaving && self.env <= 0.0) {
-                self.tail = Some(self.longest() + 128);
+                // Zu Ende sein kann er erst am Ende dieses Blocks. Danach klingen noch die Filter der Ohren
+                self.tail = Some(n + self.longest() + 160);
             }
         }
         if self.placed {

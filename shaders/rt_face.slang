@@ -81,7 +81,8 @@ struct FaceRays {
 FaceRays face_rays(Frame* f, uint2 px, float3 p, float3 n, float4 mt, bool hair, float away, bool gi,
     inout uint s) {
     FaceRays o = {};
-    float dist = length(f->cam - p), lift = max(hair ? .004 : .0012 + dist * .0008, away);
+    float dist = length(f->cam - p);
+    float lift = max(hair ? .004 : .0012 + dist * max(.0008, 1 / f->lod_px), away);
     float3 at = p + n * lift, dir, e;
     float tmax;
     float2 u = blue2(f, px, 0);
