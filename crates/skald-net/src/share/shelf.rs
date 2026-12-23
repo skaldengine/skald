@@ -1,7 +1,7 @@
 //! Das Regal des Servers: der gerundete Stand aller geteilten Dinge und was sich zuletzt an ihnen geändert hat.
-use super::{Plan, Texts};
+use super::{Kind, Plan, Texts, grid::Grid};
 use glam::Vec3;
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 
 /// Woher ein Ding kommt
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -18,14 +18,17 @@ pub struct Thing {
     pub plan: usize,
     pub birth: Birth,
     pub born: u32,
+    /// Ändert sich mit [`Shelf::place`], ebenso die beiden danach
     pub pos: Vec3,
     /// Wer es sehen darf, ein Bit je Platz
     pub who: u64,
     /// Wem es gehört. Ihm eilt es damit am meisten
     pub owner: Option<usize>,
     /// Änderungen: ab welchem Schritt galt was. Die letzte ist der jetzige Stand
-    pub(super) past: VecDeque<(u32, Box<[i32]>)>,
+    pub(super) past: Past,
 }
+/// Stände mit dem Schritt, seit dem sie gelten
+pub(super) type Past = VecDeque<(u32, Box<[i32]>)>;
 impl Thing {
     pub fn now(&self) -> &[i32] {
         self.past.back().map_or(&[], |p| &p.1)
@@ -49,13 +52,19 @@ pub struct Shelf {
     pub things: Vec<Option<Thing>>,
     pub texts: Texts,
     free: VecDeque<(u16, u32)>,
+    /// Je Sorte
+    grids: Vec<Grid>,
+    /// Was jemandem gehört. Den kümmert es auch in der Ferne
+    owned: Vec<u16>,
     /// Schritte je Sekunde
     pub rate: f64,
     pub now: u32,
 }
 impl Shelf {
     pub fn new(plans: Vec<Plan>, rate: f64) -> Self {
-        Self { plans, things: vec![], texts: Texts::default(), free: VecDeque::new(), rate, now: 1 }
+        let grids = plans.iter().map(|p| Grid::new(p.range)).collect();
+        let (texts, free) = (Texts::default(), VecDeque::new());
+        Self { plans, things: vec![], texts, free, grids, owned: vec![], rate, now: 1 }
     }
     /// `None`: Es sind schon 65535
     pub fn add(&mut self, plan: usize, birth: Birth) -> Option<u16> {
@@ -73,18 +82,51 @@ impl Shelf {
         } else {
             self.things.push(Some(t))
         }
+        let g = &mut self.grids[plan];
+        g.add(id, g.cell(Vec3::ZERO));
         Some(id)
     }
     pub fn remove(&mut self, id: u16) {
-        if self.things.get_mut(id as usize).and_then(Option::take).is_some() {
+        if let Some(t) = self.things.get_mut(id as usize).and_then(Option::take) {
+            let g = &mut self.grids[t.plan];
+            g.remove(id, g.cell(t.pos));
+            self.owned.retain(|o| *o != id);
             self.free.push_back((id, self.now));
         }
     }
     pub fn get(&self, id: u16) -> Option<&Thing> {
         self.things.get(id as usize)?.as_ref()
     }
-    pub fn get_mut(&mut self, id: u16) -> Option<&mut Thing> {
+    fn get_mut(&mut self, id: u16) -> Option<&mut Thing> {
         self.things.get_mut(id as usize)?.as_mut()
+    }
+    /// Wo es ist, wer es sehen darf und wem es gehört
+    pub fn place(&mut self, id: u16, pos: Vec3, who: u64, owner: Option<usize>) {
+        let Some(t) = self.things.get_mut(id as usize).and_then(Option::as_mut) else { return };
+        let g = &mut self.grids[t.plan];
+        let (old, new) = (g.cell(t.pos), g.cell(pos));
+        if old != new {
+            g.remove(id, old);
+            g.add(id, new);
+        }
+        if t.owner.is_some() != owner.is_some() {
+            self.owned.retain(|o| *o != id);
+            self.owned.extend(owner.map(|_| id));
+        }
+        (t.pos, t.who, t.owner) = (pos, who, owner);
+    }
+    /// Alles, was jemand an der Stelle `eye` zu sehen bekommen könnte. Manches kommt zweimal
+    pub(super) fn near(&self, eye: Vec3, f: &mut dyn FnMut(u16)) {
+        self.owned.iter().for_each(|id| f(*id));
+        self.grids.iter().for_each(|g| g.near(eye, f));
+    }
+    /// Texte vergessen, die in keinem Stand mehr vorkommen. Kostet nur dann etwas, wenn es viele geworden sind
+    pub fn tidy(&mut self) {
+        if self.texts.is_crowded() {
+            let all = self.things.iter().flatten().map(|t| (t.plan, &t.past));
+            let used = texts_in(&self.plans, all);
+            self.texts.retain(&used);
+        }
     }
     /// Stand am jetzigen Schritt
     pub fn put(&mut self, id: u16, cells: &[i32]) {
@@ -101,4 +143,16 @@ impl Shelf {
             }
         }
     }
+}
+/// Nummern aller Texte in diesen Ständen
+pub(super) fn texts_in<'a>(plans: &[Plan], all: impl Iterator<Item = (usize, &'a Past)>) -> HashSet<i32> {
+    let text = |p: &Plan| p.fields.iter().filter(|f| matches!(f.kind, Kind::Text(_))).map(|f| f.at).collect();
+    let cells: Vec<Vec<usize>> = plans.iter().map(text).collect();
+    let mut used = HashSet::new();
+    for (plan, past) in all.filter(|a| !cells[a.0].is_empty()) {
+        for (_, c) in past {
+            used.extend(cells[plan].iter().map(|k| c[*k]));
+        }
+    }
+    used
 }

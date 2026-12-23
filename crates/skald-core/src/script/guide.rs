@@ -117,6 +117,14 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
             Ok(())
         })
     });
+    // Hand öffnen oder schließen, `nil`: wieder wie in der Haltung
+    m.add_method("fingers", |lua, t, (n, v): (String, Option<f32>)| {
+        let k = hand(&n, "e:fingers")?;
+        edit(lua, t, |c| {
+            c.anim.side.fists.own[k] = v.map(|v| v.clamp(0.0, 1.0));
+            Ok(())
+        })
+    });
     m.add_method("aim", |lua, t, (to, o): (Value, Option<Table>)| {
         let o: AimOpts = table_or(lua, o)?;
         let k = hand(o.with.as_deref().unwrap_or("hand_r"), "e:aim")?;

@@ -74,7 +74,8 @@ impl World {
         for id in ids {
             let w = self.wrecks.list.get_mut(&id).unwrap();
             w.busy -= 1;
-            if !w.clumps.first().is_some_and(|l| l.fixed && !l.dead) {
+            // Ob etwas nachgibt, sagt dort der Server
+            if self.others.follows() || !w.clumps.first().is_some_and(|l| l.fixed && !l.dead) {
                 w.busy = 0;
                 continue;
             }
@@ -100,6 +101,7 @@ impl World {
             }
             if !tears.is_empty() {
                 self.part(id);
+                self.others.broke(id, None);
                 self.tell_break(id, &tears);
             }
         }

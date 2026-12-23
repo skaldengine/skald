@@ -1,0 +1,79 @@
+//! Auf einmal zerstört: durch eine Druckwelle, oder weil ein Skript etwas zerfallen lässt.
+use super::{NONE, crack::Tear, grip};
+use crate::world::{Blast, World};
+use glam::Vec3;
+
+/// So lange gleiten Stücke, die auf einmal zerfallen
+const SLICK: f32 = 1.4;
+
+impl World {
+    /// Druckwelle: Jede Bindung spürt den Druck an ihrem Ort. Stoßen tut sie danach `Phys::blast`.
+    pub(in crate::world) fn blast_wrecks(&mut self, b: &Blast) {
+        let ids: Vec<u32> = self
+            .entities
+            .iter()
+            .filter(|e| {
+                let r = self.wrecks.kinds.get(&e.model).and_then(|_| self.models.get(&e.model));
+                r.is_some_and(|m| {
+                    let mid = e.xform().transform_point3(m.center);
+                    e.breaks && mid.distance(b.pos) < b.radius + m.radius * e.scale.max_element()
+                })
+            })
+            .map(|e| e.id)
+            .collect();
+        for id in ids {
+            if self.others.leads(self, id) {
+                continue;
+            }
+            let Some(shards) = self.breakable(id).cloned() else { continue };
+            let (g, e) = (grip(&shards), self.get(id).unwrap());
+            let at = e.xform();
+            let whole = !self.wrecks.list.contains_key(&id);
+            let over = |p: Vec3| b.at(p).0 / g.tough;
+            if whole && !shards.bonds.iter().any(|x| over(at.transform_point3(x.at)) >= 1.0) {
+                continue;
+            }
+            if !self.take_apart(id) {
+                continue;
+            }
+            let w = self.wrecks.list.get_mut(&id).unwrap();
+            let mut tears = vec![];
+            for mut x in std::mem::take(&mut w.bonds) {
+                let (p, area) = (w.bond_at(&x), w.area(x.of));
+                x.hurt += over(p);
+                if x.hurt >= 1.0 { tears.push(Tear { at: p, area }) } else { w.bonds.push(x) }
+            }
+            if !tears.is_empty() {
+                self.part(id);
+                self.others.broke(id, Some((b.pos, Vec3::ZERO)));
+                self.tell_break(id, &tears);
+            }
+        }
+    }
+    /// Alles auf einmal zerfallen lassen
+    pub fn crumble(&mut self, id: u32) -> bool {
+        if self.others.leads(self, id) || !self.take_apart(id) {
+            return false;
+        }
+        let w = self.wrecks.list.get_mut(&id).unwrap();
+        w.chips.iter_mut().for_each(|c| c.anchor = false);
+        let bonds = std::mem::take(&mut w.bonds);
+        let tears: Vec<Tear> = bonds.iter().map(|b| Tear { at: w.bond_at(b), area: w.area(b.of) }).collect();
+        self.part(id);
+        self.untie_wreck(id);
+        self.others.broke(id, None);
+        self.tell_break(id, &tears);
+        true
+    }
+    /// Nichts hält mehr aneinander
+    pub(super) fn untie_wreck(&mut self, id: u32) {
+        // Passgenaue Stücke blieben sonst aufeinander stehen wie eine Trockenmauer
+        let w = self.wrecks.list.get_mut(&id).unwrap();
+        w.slick = SLICK;
+        w.clumps.iter().filter(|l| !l.dead).for_each(|l| self.phys.slip(l.body, 0.04));
+        for (k, c) in w.chips.iter().enumerate().filter(|(_, c)| c.lump != NONE) {
+            let to = Vec3::new(self.rng.range(-1.0, 1.0), self.rng.range(-0.3, 0.2), self.rng.range(-1.0, 1.0));
+            self.phys.push_clump(w.clumps[c.lump as usize].body, to * c.mass * 1.4, w.spot(k), 1.5);
+        }
+    }
+}

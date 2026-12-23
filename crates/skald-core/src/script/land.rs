@@ -74,7 +74,7 @@ pub(super) fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
 pub(super) fn fell<M: UserDataMethods<WorldU>>(m: &mut M) {
     m.add_method("fell_plant", |lua, _, (id, push): (String, Option<V3>)| {
         let Ok(id) = id.parse() else { return bad("world:fell_plant wants the id from world:plants") };
-        with(lua, |w| w.fell(id, push.map_or(glam::Vec3::X, |p| p.0)))
+        with(lua, |w| w.topple(id, push.map_or(glam::Vec3::X, |p| p.0)))
     });
 }
 fn spot(lua: &Lua, p: skald_land::Spot) -> R<Table> {

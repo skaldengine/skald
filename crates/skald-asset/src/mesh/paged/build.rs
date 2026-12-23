@@ -1,6 +1,6 @@
 //! Aus dem fertigen Netz werden ein Block, der immer auf der Karte liegt, und Seiten, die nach Bedarf kommen.
 use super::{
-    Blob, Corner, FINEST, Grid, HERE, Node, PAGE, PageCluster, cluster_size,
+    Blob, Corner, FINEST, GROW_BLADES, GROW_CARDS, Grid, HERE, Node, PAGE, PageCluster, cluster_size,
     groups::{Group, Groups, groups},
     seams::seams,
     tree::{LEAF, ball, hull, tree},
@@ -123,7 +123,7 @@ fn blob(m: &Mesh, g: &Groups, some: &[Group], grid: &Grid, place: &[(u32, u32)],
             .flat_map(|t| [*t as u8, (t >> 8) as u8, (t >> 16) as u8])
             .collect();
         // Was wächst, findet die Ecken seines Nachbarn an ihrer Nummer
-        if c.grow == 0 {
+        if c.grow & (GROW_BLADES | GROW_CARDS) == 0 {
             meshopt::optimize_meshlet_level(&mut v, &mut t, 3);
         }
         let ids = v;

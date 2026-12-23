@@ -17,6 +17,14 @@ function L.halt(b)
     b.to, b.path, b.at = nil, {}, 1
 end
 function L.there(b) return b.to == nil or b.path[b.at] == nil end
+-- Rennt er nur noch? Rennen geht bloß nach vorn: Wer sich nach jedem Verfolger umdreht, kommt rückwärts nicht davon.
+-- Steht einer auf dem Weg, wehrt er sich
+function L.bolts(b)
+    if b.mode ~= "goal" or not b.goal or not b.goal.run or L.there(b) then return false end
+    if not b.sees or not b.way then return true end
+    local at = b.foe.e.pos
+    return dist(at, b.e.pos) > 16 or math.abs(wrap(yaw_to(b.e.pos, at) - b.way)) > 50
+end
 
 local function follow(b, dt)
     local e = b.e
@@ -101,7 +109,7 @@ function L.step(b, c, dt)
     end
     -- Wer etwas trägt, rennt damit auch unter Feuer, solange ihm keiner im Weg steht
     local loose = b.s.carries ~= nil and b.foe and dist(b.foe.e.pos, e.pos) > 9
-    c.run = b.run and b.mode ~= "fight" and (loose or not b.sees)
+    c.run = b.run and b.mode ~= "fight" and (b.bolts or loose or not b.sees)
     b.jump = math.max(0, b.jump - dt)
     c.jump = b.jump > 0
 end

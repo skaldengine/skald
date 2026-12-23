@@ -60,6 +60,7 @@ void grow(uint row, Field* f, Seed s, Kind kind, float v, float shrink) {
     i.channels = 1;
     i.dirt = 0;
     i.scars = 0;
+    i.lift = 0;
     pc.f->instances[row] = i;
 }
 

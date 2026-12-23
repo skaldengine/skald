@@ -138,6 +138,10 @@ impl Inlet {
         }
         Some(())
     }
+    /// Bytes, die der Reihe nach da sind, aber noch nicht gelesen
+    pub fn waiting(&self) -> usize {
+        self.ready.len()
+    }
     /// Nächste vollständige Nachricht. Länger als `most` darf sie nicht sein
     pub fn message(&mut self, most: usize) -> Result<Option<Vec<u8>>, ()> {
         if self.ready.len() < 4 {

@@ -25,6 +25,21 @@ fn a_cart_stands_on_its_springs_and_drives_forward() {
     assert!(y.num("vector.magnitude(world:find('cart').speed)") < 0.1, "it does not brake");
 }
 #[test]
+fn a_cut_rope_drops_its_load() {
+    let lamp = "[[entity]]\nname = \"lamp\"\npos = [0, 2, 0]\nmass = 4\ncollider = { shape = \"sphere\", \
+                size = [0.12] }\n[[rope]]\nname = \"line\"\na = \"lamp\"\nfrom = [0, 0.12, 0]\nto = [0, 4, 0]\n";
+    let mut y = Yard::new("cut", lamp);
+    y.run(1.5);
+    let h = y.num("world:find('lamp').pos.y");
+    assert!((1.7..2.2).contains(&h), "the lamp hangs at {h}");
+    let n = y.num("(world:slash(v3(-1, 3, 0), v3(1, 3, 0), 0.02))");
+    assert!((1.0..3.0).contains(&n), "{n} joints are cut");
+    y.run(2.0);
+    let h = y.num("world:find('lamp').pos.y");
+    assert!(h < 0.5, "the lamp is still at {h}");
+    assert_eq!(y.num("(world:slash(v3(-1, 9, 0), v3(1, 9, 0)))"), 0.0);
+}
+#[test]
 fn what_hangs_on_a_wall_falls_with_it() {
     let lamp = format!(
         "{WALL}[[entity]]\nname = \"lamp\"\npos = [0, 1.2, 0.6]\nmass = 4\ncollider = {{ shape = \"sphere\", \

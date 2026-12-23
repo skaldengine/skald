@@ -6,6 +6,7 @@ mod address;
 mod cells;
 mod follow;
 mod letters;
+mod moment;
 mod open;
 mod own;
 mod party;
@@ -28,12 +29,12 @@ pub use rules::{From, Message, Model, NetDesc, PORT, Rules};
 pub use stage::{FINE, Live, Stage, round};
 pub use walk::{Hush, Job};
 
-use crate::world::World;
+use crate::{scene::EntityDesc, world::World};
 use follow::Follow;
 use serve::Serve;
 use skald_net::{line::Time, share::Value};
 use std::{
-    collections::VecDeque,
+    collections::{HashSet, VecDeque},
     path::{Path, PathBuf},
     sync::Arc,
     time::Instant,
@@ -111,10 +112,11 @@ pub struct Net {
     watch: Watch,
     todo: VecDeque<walk::Todo>,
     hush: Option<walk::Hush>,
-    /// Dinge der Szene, die der Server entfernt hat
+    /// Dinge der Szene, die der Server entfernt hat, und die davon, deren Zone hier noch fehlt
     lost: Vec<u32>,
-    /// Der Server ging, seine Dinge brauchen einen neuen Herrn
-    orphan: bool,
+    dead: HashSet<u32>,
+    /// Der Server ging, seine Dinge brauchen einen neuen Herrn. Darin: seine Beschreibungen
+    orphan: Option<Vec<Option<EntityDesc>>>,
     /// Läuft gerade `net.move` für diese Figur?
     pub moving: Option<u32>,
     pub lobby: Lobby,
@@ -142,7 +144,8 @@ impl Net {
             todo: VecDeque::new(),
             hush: None,
             lost: vec![],
-            orphan: false,
+            dead: HashSet::new(),
+            orphan: None,
             moving: None,
             lobby: Lobby::default(),
             awake: false,
@@ -186,6 +189,7 @@ impl Net {
         self.todo.clear();
         self.deeds.clear();
         self.lost.clear();
+        self.dead.clear();
         self.players.iter_mut().flatten().for_each(|p| p.figure = None);
         if lead {
             // Wer schon da war, braucht auch hier eine Figur
@@ -215,10 +219,19 @@ impl Net {
             self.now = t.elapsed().as_micros() as u64 + 1_000_000;
         }
     }
+    /// Wo auf dem Server die Figuren der Spieler stehen
+    fn guests(&self, w: &World) -> Vec<glam::Vec3> {
+        if !matches!(self.role, Role::Serve(_)) {
+            return vec![];
+        }
+        self.players.iter().flatten().filter_map(|p| w.get(p.figure?)).map(|e| e.pos).collect()
+    }
     /// Beginn eines Bildes, nach `World::begin`
     pub fn before(&mut self, w: &mut World) {
         self.clock();
         w.blind = self.me.is_none() && matches!(self.role, Role::Serve(_));
+        w.panes.follows = !self.leads();
+        w.panes.guests = self.guests(w);
         self.bury(w);
         self.parted.clear();
         self.players.iter_mut().flatten().for_each(|p| (p.fresh, p.spent) = (0, 0));
@@ -238,6 +251,7 @@ impl Net {
         if self.leads() {
             self.stage.adopt(w);
         }
+        self.tell_changes(w);
         self.serve(w);
         self.send(w);
     }

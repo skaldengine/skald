@@ -1,10 +1,12 @@
 //! `skald import`: glTF-Dateien werden zu Modell, Textursätzen und Materialien im Ordner eines Spiels.
 //! glTF schaut nach +z und zählt grüne Normalen nach oben, Skald nach −z und nach unten. Beides dreht sich hier um.
 mod beast;
+mod clear;
 mod convert;
 mod corners;
 mod fields;
 mod human;
+mod lamps;
 mod limbs;
 mod material;
 mod morphs;
@@ -12,25 +14,29 @@ mod motion;
 mod naming;
 mod part;
 mod pose;
+mod refs;
 mod single;
 mod skeleton;
 mod split;
 mod store;
+mod swing;
 mod tangents;
 #[cfg(test)]
 mod tests;
 mod textures;
 mod tones;
+mod vrm;
 
 use crate::names::{name_ok, slug};
 use anyhow::{Context, Result, ensure};
-use skald_asset::gltf::Doc;
 use skald_core::files::Workspace;
-use std::path::PathBuf;
+use skald_read::gltf::Doc;
+use std::{collections::BTreeMap, path::PathBuf};
 
-#[derive(clap::Args)]
+#[derive(clap::Args, Clone)]
 pub struct Opts {
-    /// File: .glb or .gltf, a motion as .bvh, or a recipe for motions as .toml
+    /// File: .glb, .gltf or .vrm, a motion as .bvh or .vrma, a recipe for motions as .toml, or a
+    /// folder with motions
     file: PathBuf,
     /// Name in the game, default is the file name
     #[arg(long)]
@@ -41,6 +47,9 @@ pub struct Opts {
     /// Turn around the vertical axis, in degrees. Default 180: forward is +z in glTF and −z in Skald
     #[arg(long, allow_hyphen_values = true)]
     turn: Option<f32>,
+    /// Scene in the file, by name. Default is the one the file opens with
+    #[arg(long)]
+    scene: Option<String>,
     /// Leave out the skeleton, the model keeps the pose from the file
     #[arg(long = "static")]
     rigid: bool,
@@ -50,13 +59,19 @@ pub struct Opts {
     /// One model per object in the file, each standing at its own origin. For sets of rocks or plants
     #[arg(long)]
     split: bool,
-    /// Import the animations of a glTF file instead of its model. Always so for .bvh
+    /// Cut-out parts such as leaves do not sway in the wind
+    #[arg(long)]
+    calm: bool,
+    /// Import only the animations of the file, not its model. Always so for .bvh
     #[arg(long)]
     motions: bool,
+    /// Import only the model, not its animations
+    #[arg(long, conflicts_with = "motions")]
+    no_motions: bool,
     /// Motions: library to add to, `motions/<library>.skmo`. Default is the name
     #[arg(long)]
     library: Option<String>,
-    /// Motions: TOML file that assigns bones, for names that are not recognised: hips = "MyPelvis"
+    /// TOML file that assigns bones, for names that are not recognised: hips = "MyPelvis". For models and motions
     #[arg(long)]
     bones: Option<PathBuf>,
     /// Motions: only this part, in seconds: 1.5,4
@@ -69,9 +84,25 @@ pub struct Opts {
     #[arg(long)]
     credit: Option<String>,
 }
+impl Opts {
+    /// Knochen von Hand: Skald-Name → Name in der Datei
+    fn own_bones(&self) -> Result<BTreeMap<String, String>> {
+        let Some(f) = &self.bones else { return Ok(BTreeMap::new()) };
+        let what = || f.display().to_string();
+        toml::from_str(&std::fs::read_to_string(f).with_context(what)?).with_context(what)
+    }
+}
 pub fn range(s: &str) -> Result<[f32; 2], String> {
     let v: Vec<f32> = s.split([',', ';']).filter_map(|x| x.trim().parse().ok()).collect();
     <[f32; 2]>::try_from(v).map_err(|_| "two numbers expected, for example 1.5,4".into())
+}
+/// Die Datei mit der Szene, die gewünscht ist
+fn open(o: &Opts) -> Result<Doc> {
+    let mut doc = Doc::open(&o.file)?;
+    if let Some(s) = &o.scene {
+        doc.choose(s)?;
+    }
+    Ok(doc)
 }
 /// Ein Auftrag: welche Datei, unter welchem Namen, in welches Spiel
 struct Job<'a> {
@@ -91,8 +122,12 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
     if motion::is_motion(o) {
         return motion::run(root, &dir, &name, o);
     }
+    let doc = open(o)?;
+    if doc.nodes().iter().all(|n| n.mesh.is_none()) && !doc.list("animations").is_empty() {
+        return motion::bring(&dir, &name, o, Some(&doc));
+    }
     let list = dir.join("materials.toml");
     store::materials(&list).with_context(|| format!("{} has an error, fix that first", list.display()))?;
-    let j = Job { dir, name, doc: Doc::open(&o.file)?, o };
+    let j = Job { dir, name, doc, o };
     if o.split { split::run(&j) } else { single::run(&j) }
 }

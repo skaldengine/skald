@@ -47,23 +47,23 @@ impl Doc {
     /// Bytes eines Pufferabschnitts und sein Zeilenabstand
     pub(super) fn view(&self, i: usize) -> Result<(&[u8], Option<usize>)> {
         let v = self.at("bufferViews", i)?;
-        let b = self
-            .buffers
-            .get(index(&v["buffer"]).context("a bufferView has no buffer")?)
-            .context("a buffer is missing")?;
+        Ok((self.bytes(v).with_context(|| format!("bufferView {i}"))?, index(&v["byteStride"])))
+    }
+    /// Das Stück eines Puffers, das `buffer`, `byteOffset` und `byteLength` nennen
+    pub(super) fn bytes(&self, v: &Value) -> Result<&[u8]> {
+        let i = index(&v["buffer"]).context("it names no buffer")?;
+        let b = self.buffers.get(i).with_context(|| format!("buffer {i} is missing"))?;
         let (at, n) = (index(&v["byteOffset"]).unwrap_or(0), index(&v["byteLength"]).unwrap_or(0));
-        Ok((
-            b.get(at..at.saturating_add(n)).with_context(|| format!("bufferView {i} lies outside the data"))?,
-            index(&v["byteStride"]),
-        ))
+        b.get(at..at.saturating_add(n)).context("it lies outside the data")
     }
 
     /// Alle Zahlen eines Abschnitts. `source`: Objekt mit `bufferView` und `byteOffset`, `i`: für Meldungen
     fn numbers(&self, i: usize, source: &Value, l: Layout) -> Result<Vec<f64>> {
         let size = l.size(i)?;
         let (b, stride) = self.view(index(&source["bufferView"]).context("a bufferView is missing")?)?;
-        let (off, step) = (index(&source["byteOffset"]).unwrap_or(0), stride.unwrap_or(size * l.width));
         let row = size * l.width;
+        let (off, step) = (index(&source["byteOffset"]).unwrap_or(0), stride.filter(|s| *s > 0).unwrap_or(row));
+        ensure!(step >= row, "accessor {i}: its entries overlap");
         let end = l.count.saturating_sub(1).saturating_mul(step).saturating_add(off).saturating_add(row);
         ensure!(l.count == 0 || end <= b.len(), "accessor {i} lies outside the data");
         let at = |k: usize| off + k / l.width * step + k % l.width * size;
@@ -88,7 +88,7 @@ impl Doc {
             width,
         };
         let mut v = if a["bufferView"].is_null() {
-            ensure!(layout.count < 1 << 26, "accessor {i} is too large");
+            ensure!(layout.count < 1 << 24, "accessor {i} is too large");
             vec![0.0; layout.count * width]
         } else {
             self.numbers(i, a, layout)?
@@ -107,9 +107,9 @@ impl Doc {
         let new = self.numbers(i, &sparse["values"], values)?;
         let n = values.width;
         for (at, new) in at.iter().zip(new.chunks_exact(n)) {
-            v.get_mut(*at as usize * n..(*at as usize + 1) * n)
-                .with_context(|| format!("accessor {i}: a sparse value lies outside"))?
-                .copy_from_slice(new);
+            let at = *at as usize * n;
+            let to = v.get_mut(at..at + n).with_context(|| format!("accessor {i}: a sparse value lies outside"))?;
+            to.copy_from_slice(new);
         }
         Ok(())
     }

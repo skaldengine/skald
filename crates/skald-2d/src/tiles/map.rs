@@ -56,8 +56,8 @@ pub struct TileMap {
     /// Kantenlänge einer Kachel in Metern
     pub tile: f32,
     pub pos: Vec2,
-    /// Unterste Reihe zuerst
-    cells: Vec<Cell>,
+    /// Unterste Reihe zuerst. Wer die Karte kopiert, teilt sie sich, bis einer etwas ändert
+    cells: Arc<Vec<Cell>>,
     /// Zählt Änderungen
     pub version: u32,
 }
@@ -66,7 +66,8 @@ pub type Spot = (char, Vec2);
 
 impl TileMap {
     pub fn empty(name: &str, set: Arc<TileSet>, w: u32, h: u32, pos: Vec2, tile: f32) -> Self {
-        Self { name: name.into(), set, w, h, tile, pos, cells: vec![Cell::default(); (w * h) as usize], version: 0 }
+        let cells = Arc::new(vec![Cell::default(); (w * h) as usize]);
+        Self { name: name.into(), set, w, h, tile, pos, cells, version: 0 }
     }
     /// Aus Zeilen. `texels`: Punkte je Meter der Szene
     pub fn parse(d: &MapDesc, set: Arc<TileSet>, texels: f32) -> Result<(Self, Vec<Spot>)> {
@@ -95,7 +96,7 @@ impl TileMap {
                     let have: String = m.set.tiles.iter().filter_map(|t| t.key).collect();
                     bail!("row {}: '{c}' is neither a tile of '{}' ({have}) nor listed in things", i + 1, m.set.name)
                 };
-                m.cells[y * w + x] = Cell { tile: t + 1, turn: 0 };
+                Arc::make_mut(&mut m.cells)[y * w + x] = Cell { tile: t + 1, turn: 0 };
             }
         }
         Ok((m, spots))
@@ -111,7 +112,7 @@ impl TileMap {
         if let Some(i) = self.slot(x, y)
             && self.cells[i] != c
         {
-            self.cells[i] = c;
+            Arc::make_mut(&mut self.cells)[i] = c;
             self.version += 1;
         }
     }
@@ -125,6 +126,15 @@ impl TileMap {
         };
         self.put(x, y, Cell { tile, turn: 0 });
         Ok(())
+    }
+    /// Was seit `first` anders ist: Spalte, Reihe und Name der Kachel, die jetzt dort liegt
+    pub fn since(&self, first: &Self) -> Vec<(i32, i32, Option<&str>)> {
+        if Arc::ptr_eq(&self.cells, &first.cells) || (self.w, self.h) != (first.w, first.h) {
+            return vec![];
+        }
+        let new = self.cells.iter().zip(first.cells.iter()).enumerate().filter(|(_, (a, b))| a != b);
+        let at = |i: usize| (i as i32 % self.w as i32, i as i32 / self.w as i32);
+        new.map(|(i, _)| (at(i).0, at(i).1, self.name_at(at(i).0, at(i).1))).collect()
     }
     pub fn name_at(&self, x: i32, y: i32) -> Option<&str> {
         let t = self.at(x, y).tile;
@@ -183,9 +193,9 @@ impl TileMap {
             if slope || self.shade(a, b) == Shape::None { Cell::default() } else { self.at(a, b) }
         };
         let rows = (-more..h + more).flat_map(|y| (-more..w + more).map(move |x| (x, y)));
-        let cells = rows.map(|(x, y)| at(x, y)).collect();
+        let cells: Vec<Cell> = rows.map(|(x, y)| at(x, y)).collect();
         let pos = self.pos - Vec2::splat(more as f32 * self.tile);
-        Self { cells, w: (w + more * 2) as u32, h: (h + more * 2) as u32, pos, ..self.clone() }
+        Self { cells: Arc::new(cells), w: (w + more * 2) as u32, h: (h + more * 2) as u32, pos, ..self.clone() }
     }
     /// Kacheln in diesem Ausschnitt: von, bis, ohne das Ende
     pub fn range(&self, min: Vec2, max: Vec2) -> [i32; 4] {
@@ -229,6 +239,17 @@ mod tests {
         assert_eq!((m.w, m.h), (3, 2));
         assert_eq!([m.name_at(0, 1), m.name_at(1, 1), m.name_at(2, 0)], [Some("rock"), None, Some("rock")]);
         assert_eq!(m.find(Vec2::new(0.5, 1.5)), (0, 1));
+    }
+    #[test]
+    fn only_what_was_changed_differs() {
+        let first = map("#..\n###");
+        let mut m = first.clone();
+        assert!(m.since(&first).is_empty());
+        m.set(1, 1, Some("thin")).unwrap();
+        m.set(2, 0, None).unwrap();
+        m.set(0, 0, Some("rock")).unwrap();
+        assert_eq!(m.since(&first), [(2, 0, None), (1, 1, Some("thin"))]);
+        assert_eq!(first.name_at(2, 0), Some("rock"), "the copy changed with it");
     }
     #[test]
     fn neighbours_merge_into_large_boxes() {

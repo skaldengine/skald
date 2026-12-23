@@ -1,9 +1,9 @@
 //! Das Bild beschreiben: Kamera mit Wackeln, Dunst, Luftzug. Lichter und Netze kommen aus `lights` und `instances`.
 use super::things::CHAR;
 use super::{Char, Entity, World};
-use crate::scene::MistDesc;
+use crate::{fx::Scenery, scene::MistDesc};
 use glam::Vec3;
-use skald_render::{Camera, MistGpu, Room, Tread, View};
+use skald_render::{Camera, EffectGust, MistGpu, Room, Tread, View};
 use skald_work::part;
 use std::{collections::HashMap, iter::once};
 
@@ -18,6 +18,10 @@ impl World {
         let mut ribbons = self.fx.ribbons(cam.pos, &|x, z| self.surface(x, z));
         self.ai_lines(&mut ribbons);
         let (env, air) = self.air();
+        let instances = {
+            part!("things");
+            self.instances(mesh, slot)
+        };
         let mut v = View {
             cam,
             env,
@@ -26,10 +30,6 @@ impl World {
             dt: self.dt.max(1e-4),
             fade: self.fade,
             cut: self.cut,
-            instances: {
-                part!("things");
-                self.instances(mesh, slot)
-            },
             fields: self.fields.clone(),
             snow_cover: if self.scene.weather.is_some() { 0.0 } else { self.scene.env.snow_cover },
             snow_least: if self.scene.weather.is_some() { self.weather.cover() } else { 0.0 },
@@ -40,9 +40,11 @@ impl World {
                 part!("particles");
                 // Alle Kameras eines geteilten Bildschirms sehen dieselben Teilchen
                 let cams: Vec<Vec3> = once(cam.pos).chain(self.panes.more.iter().map(|m| m.0.pos)).collect();
-                self.fx.view(&cams, 1.0 - self.desk.fewer[1], self.wind())
+                let row = |id: u32| instances.iter().position(|i| i.id == id).map_or(0, |i| i as u32 + 1);
+                self.fx.view(&Scenery { cams: &cams, share: 1.0 - self.desk.fewer[1], wind: self.wind(), row: &row })
             },
-            volumes: self.fx.volumes(cam.pos),
+            instances,
+            volumes: self.fx.volumes(cam.pos, self.wind()),
             ribbons,
             stamps: self.stamps.clone(),
             decals: self.decals.all.clone(),
@@ -117,6 +119,9 @@ impl World {
         }
         self.tyres(&mut out);
         out.extend(self.fx.stirs().map(|(p, r, v)| Tread { pos: p.into(), radius: r, vel: v.into(), gust: 0.0 }));
+        // Druckwellen legen das Gras um
+        let flat = |g: EffectGust| Tread { pos: g.pos, radius: g.front, vel: [0.0; 3], gust: g.power / 8.0 };
+        out.extend(self.fx.gusts().filter(|g| g.front > 0.0).map(flat));
         out
     }
 }

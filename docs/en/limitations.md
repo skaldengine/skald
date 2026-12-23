@@ -45,8 +45,9 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 ## Game code
 
-- In a [split screen](building-blocks.md#skaldplayers) weather and mood follow the first picture, sounds are muffled by walls as the first player hears them, and there is no frame generation. Every picture costs about what a whole one of its size costs.
+- In a [split screen](building-blocks.md#skaldplayers) weather, mood and the echo of the room follow the first picture, and there is no frame generation. Every picture costs about what a whole one of its size costs.
 - [Playing together](networking.md) has only been tried on one computer, over simulated bad lines and between programs on it. Nobody has played it over the internet yet.
+- On a server, the water of the rivers of a [landscape](land.md) and [simulated water](scene-format.md#water-that-rises-and-runs) lie only around its own camera, not around players far away from it.
 - A game with a server computes only walking figures ahead. Vehicles, climbing and loose bodies answer after one round trip.
 - If the player who hosts leaves, the game ends for the others. Nobody takes over.
 - The settings menu speaks English and German. Other languages need [translated words](settings.md#skaldmenu).
@@ -60,7 +61,7 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 ## Assets
 
-- `skald import` reads models as glTF 2.0 only, no FBX. Animations come in [separately](motion.md#import), from glTF and BVH. It draws transparent materials opaque and refuses compressed meshes. The [full list](cli.md#skald-import-file) is on the command line page.
+- `skald import` reads models as glTF 2.0 only, no FBX. Transparency that varies from place to place becomes even. Animations of objects without a skeleton are left out. [What becomes of a file](importing.md#what-becomes-of-it) has the full list.
 - Characters need a human skeleton, or legs that reach the ground for an [animal](beasts.md). Everything else is a rigid model or a bone chain.
 - [Animals](beasts.md) walk, but do not climb or swim. Flying creatures are bone chains [moved by a script](scripting.md#skaldcreature) or models that a script moves, there is no ready behaviour for birds that take off and land.
 - Rays do not see single hairs: fur casts the shadow of the skin below, and mirrors show the skin.

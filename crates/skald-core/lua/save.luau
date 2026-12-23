@@ -65,7 +65,7 @@ S.slots, S.version = rules.slots, rules.version
 -- Neues Spiel: vergisst Fakten, Aufgaben, Tasche, Wissen und Gespräche, dazu, was das Spiel selbst nennt, und lädt die
 -- Szene. Spielstände bleiben. save.fresh("village", { "door", "met" })
 function S.fresh(scene, more)
-    for _, n in { "facts", "quests", "bag", "codex", "skills", "_follow", "_talks", "_talk", "_played" } do
+    for _, n in { "facts", "quests", "bag", "codex", "skills", "_follow", "_talks", "_talk", "_played", "_minds" } do
         store[n] = nil
     end
     for _, n in more or {} do

@@ -18,6 +18,8 @@ pub struct VolumeView {
     pub height: f32,
     /// Drehung um y, Bogenmaß
     pub yaw: f32,
+    /// So weit neigt es sich je Meter Höhe, in x und z
+    pub lean: [f32; 2],
     /// Stelle in der Folge, 0 bis 1
     pub part: f32,
     pub loops: bool,

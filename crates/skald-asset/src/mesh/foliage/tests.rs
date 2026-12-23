@@ -1,5 +1,5 @@
 //! Rechnet nach, was shaders/cluster_grow.slang am Ende des Wegs zeichnet: Es muss die gröbere Stufe sein.
-use super::super::{Cluster, GROW_CARDS, Mesh, RawMesh, Vertex, pack_normal, unpack_normal};
+use super::super::{Cluster, GROW_BLADES, GROW_CARDS, Mesh, RawMesh, Vertex, pack_normal, unpack_normal};
 use glam::Vec3;
 
 /// Viele kleine Rechtecke, durcheinander gedreht. `sides`: 4 = Blatt, 3 = Halm
@@ -74,7 +74,7 @@ fn growing_ends_at_the_next_level() {
     for sides in [3, 4] {
         let m = leaves(sides);
         assert!(m.vertices.iter().all(|v| unpack_normal(v.normal).is_finite()));
-        let growing: Vec<_> = m.clusters.iter().filter(|c| c.grow != 0).collect();
+        let growing: Vec<_> = m.clusters.iter().filter(|c| c.grow & (GROW_BLADES | GROW_CARDS) != 0).collect();
         assert!(growing.len() > 10, "{} of {} clusters grow", growing.len(), m.clusters.len());
         for c in growing {
             assert_eq!(c.grow & GROW_CARDS != 0, sides == 4);

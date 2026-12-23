@@ -101,6 +101,11 @@ label = { en = "Next match" }
 group = "arena"
 keys = ["KeyN"]
 [[action]]
+name = "join"
+label = { en = "Join or leave at the same screen" }
+group = "arena"
+pad = ["DPadRight"]
+[[action]]
 name = "loadout"
 label = { en = "Choose equipment" }
 group = "arena"

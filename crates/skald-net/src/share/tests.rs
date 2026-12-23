@@ -124,7 +124,7 @@ impl Show {
             f.kind.pack(v, &mut self.shelf.texts, &mut cells[f.span()]).unwrap();
         }
         self.shelf.put(id, &cells);
-        self.shelf.get_mut(id).unwrap().pos = c(t);
+        self.shelf.place(id, c(t), u64::MAX, None);
     }
 }
 /// Verlust, Vertauschung, Kommen und Gehen: Am Ende stimmt alles, und dazwischen gab es nie ein unlesbares Paket

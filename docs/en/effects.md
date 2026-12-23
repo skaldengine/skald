@@ -1,6 +1,6 @@
 # Effects
 
-Sparks, dust, smoke, spray, embers, leaves. An effect is a text file, the graphics card moves and lights every particle. A game starts with a library of 82 effects and can change each of them or add its own.
+Sparks, dust, smoke, spray, embers, leaves. An effect is a text file, the graphics card moves and lights every particle. A game starts with a library of 87 effects and can change each of them or add its own.
 
 ## Use one
 
@@ -68,7 +68,8 @@ In a game over the network with `model = "rollback"`, moments that are computed 
 | Blows | `stone_hit` `metal_hit` `wood_hit` `blood` `explosion` `collapse` `stone_dust` |
 | Steps | `dust_step` `snow_step` `water_step` `dust_puff` |
 | Water | `splash` `splash_drop` `drip` `waterfall_mist` `ground_mist` |
-| Air | `dust_motes` `pollen` `leaves` `flies` `fireflies` `magic` |
+| Air | `dust_motes` `pollen` `leaves` `whirl` `flies` `fireflies` `magic` `charge` |
+| On a thing | `burning` `dissolve` `crumble` come off the surface of the entity in `follow` |
 | For `fx:burst` | `staub` dust, `glut` embers, `brocken` chunks, `funke` sparks, `flamme` tongues of fire, `gischt` spray |
 
 Weapons, vehicles and games:
@@ -128,7 +129,8 @@ range = 6
 | `rate`, `burst` | 0 | Particles per second, particles at the start |
 | `per_metre` | 0 | Particles per metre that the source moves: a trail stays equally dense at any speed |
 | `delay`, `duration` | 0 | Seconds until it starts, seconds it runs, 0 = on and on |
-| `at`, `area`, `shape` | 0, 0, `"box"` | Center, half extents and form of the place where they start: `box`, `ball`, `ring` |
+| `model` | – | Throws this model instead of a drawn particle, see [below](#models-as-particles). `size` is then its scale |
+| `at`, `area`, `shape` | 0, 0, `"box"` | Center, half extents and form of the place where they start: `box`, `ball`, `ring`, or `surface`, see [below](#from-the-surface-of-a-thing) |
 | `vel`, `spread`, `outward` | 0 | Speed, random speed in all directions, speed away from the center, m/s |
 | `inherit` | 0 | Part of the speed of the source that particles take along |
 | `life`, `size` | `[1, 2]`, `[0.05, 0.1]` | Seconds, half width in metres, each from–to |
@@ -140,6 +142,12 @@ range = 6
 | `drag`, `wind` | 1, 0 | How fast a particle takes on the speed of the air, per second, and how much of the wind counts |
 | `swirl`, `swirl_size` | 0, 1 | Eddies: speed in m/s and size in metres |
 | `spin` | 0 | Degrees per second |
+| `follow` | 0 | Part of the movement of their source that particles take part in while they live, 0…1: 1 sticks to it, turns included |
+| `pull`, `orbit` | 0 | Acceleration towards a point of the source, m/s², negative pushes away, and around its y axis |
+| `pull_at`, `pull_range` | 0, 0 | That point, relative to the source, and how far both reach, 0 = everywhere |
+| `sink` | false | What arrives at that point is gone |
+| `trail`, `trail_width` | 0, 0.6 | A ribbon behind each particle: how many seconds it reaches back, and its width relative to the particle |
+| `light` | – | `{ count = 3, power = 20, range = 8, fog = 0.5 }`: so many of them are real lamps. They have the color of the particles, `power` is shared |
 | `hit` | `"none"` | On solid things: `slide`, `bounce`, `land` stays lying, `die`. `none` flies through. |
 | `bounce` | 0.3 | Part of the speed that is left |
 | `water` | `"ignore"` | On `[[water]]`: `die`, or `float` and drift with the current |
@@ -156,7 +164,13 @@ range = 6
 | `at`, `height` | 0, 3 | Center of its foot, height of its box in metres |
 | `seconds`, `loops`, `delay` | 2, false, 0 | Length of the sequence, or of one round when it loops |
 | `heat`, `density` | 1, 1 | Brightness of the fire, thickness of the smoke. 0 = none |
+| `wind` | 1 | How much the wind bends it. High columns rise faster and bend less |
 | `color`, `tint` | grey, white | Color of the smoke, color of the fire |
+
+| Key of `[push]` | Default | |
+|---|---|---|
+| `at` | 0 | Center of a shock wave: air that shoots away from there |
+| `radius`, `power`, `life` | 6, 12, 0.5 | How far it comes in metres, speed of the air at the start in m/s, seconds until it is calm |
 
 | Key of `[light]` | Default | |
 |---|---|---|
@@ -168,9 +182,63 @@ range = 6
 
 Rough numbers for good pictures: dust and smoke have an opacity of 0.05 to 0.3 and grow three to six times, embers are 2 to 8 millimetres in size and 5 to 15 bright, sparks live less than a second.
 
+## Forces, trails and what a shock wave does
+
+A source can hold on to its particles. With `pull` they fall towards it, with `orbit` they circle it, with `follow` they come along when it moves. The source stays in force until its last particle is gone, also after `fx:stop`. `charge` and `whirl` of the library are examples:
+
+```toml
+[[emitter]]
+look = "spark"
+shape = "ball"
+rate = 220
+area = [1.1, 1.1, 1.1]
+drag = 1                      # without it they swing back and forth for ever
+pull = 13
+orbit = 7
+sink = true
+trail = 0.14
+```
+
+`[push]` blows away everything light in its surroundings: smoke, dust, leaves on the ground, and it bends grass and the smoke of other volumes. How strongly a particle reacts follows from its `wind`. What starts together with the wave, the cloud of the same explosion, is left alone: its speed is part of its own emitter. A wave does not hurt or move anybody, that is up to the [weapon](weapons.md).
+
+### From the surface of a thing
+
+With `shape = "surface"` particles start all over the entity that the source follows, on a figure in its pose of this moment. `outward` then points away from the surface. If the source follows nothing, it is a ball.
+
+```lua
+fx:play("burning", { follow = guard })
+fx:play("crumble", { follow = statue })
+go(function()
+    wait(0)                   -- the picture has to see it once more
+    statue.visible = false
+end)
+```
+
+### Models as particles
+
+With `model = "brick"` an emitter throws models: shells, bricks, bottles. They are lit like any other thing, cast shadows, bounce off the ground and colliders, come to rest on their broad side and dissolve at the end of `life`. The model has to exist in the game. Those that a file in `effects/` names are loaded on their own.
+
+```toml
+[[emitter]]
+model = "brick"
+burst = 14
+size = [0.8, 1.1]             # scale of the model
+area = [0.5, 0.5, 0.2]
+vel = [0, 2, 0]
+spread = 2
+life = [8, 14]
+fade = [0, 0.1]               # the second number: part of the life in which it dissolves
+gravity = 9.8
+drag = 0.1
+spin = 400
+hit = "bounce"
+```
+
+They need more than drawn particles, so there are 256 at most, the oldest go first. `child`, `follow`, `pull`, `orbit`, `swirl`, `trail`, `light`, `grow`, `colors` and `water` do not work with them, `hit = "none"` falls through the floor. They push nothing and nobody trips over them: for that there are [bodies](physics.md).
+
 ## Smoke and fire with a volume
 
-Particles are cheap and go anywhere. A large fire, a column of smoke or an explosion near the camera looks better as a volume: a sequence of frames that a fluid simulation computed in advance. The smoke casts a shadow on itself, takes sun and sky, and its fire lights it from inside. Add the particles, which fly farther than the box, in the same effect. An example is `games/labor/effects/blast.toml`.
+Particles are cheap and go anywhere. A large fire, a column of smoke or an explosion near the camera looks better as a volume: a sequence of frames that a fluid simulation computed in advance. The smoke casts a shadow on itself, takes sun and sky, and its fire lights it from inside. It leans with the wind, flutters when it loops, and makes way for whoever walks through it. Add the particles, which fly farther than the box, in the same effect. An example is `games/labor/effects/blast.toml`.
 
 `art/labor/effekte/volumen.py` lets Blender compute such a sequence and writes the file: `blender -b --python art/labor/effekte/volumen.py -- blaze`. A `.vol` file starts with `SKVL`, the length of a JSON text as 32 bit number and that text with `size`, `frames`, `min` and `max`, followed by two bytes per point, heat and soot, x first, then y, then z. All volumes that the `effects/` of the game name are loaded with it: 48 frames of 56 × 96 × 56 points take 27 MB of graphics memory. Eight are drawn at once, the nearest ones.
 
@@ -191,6 +259,9 @@ Smoke has a form: each puff knows from which side the light comes, light from be
 ## Limits
 
 - 262,144 particles at once, all of them on the graphics card: about 25 MB. Further ones do not start.
+- 4,096 trails at once. The newest take the place of the oldest.
+- 1,024 sources at once with `follow`, `pull` or `orbit`, and 32 lamps from particles. Lamps fly the average way of their particles, not that of a certain one, and know the ground but no walls.
+- `fx:burst`, a `child` and 2D scenes know no source: `follow`, `pull` and `orbit` do nothing there. 2D has no trails, surfaces and models either.
 - The game cannot ask where a single particle is. What decides a fight does not hang on particles.
 - Particles hit solid things about every eighth frame anew. Very thin and very fast things can miss each other.
 - Leaves that a script or a wall moves away from under them stay in the air until the next measurement.

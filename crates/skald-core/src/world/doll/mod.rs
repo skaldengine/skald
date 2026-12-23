@@ -2,6 +2,7 @@
 mod live;
 mod reel;
 mod rise;
+mod slack;
 
 use super::{Char, Entity, Event, Stir, World};
 use crate::{
@@ -22,6 +23,8 @@ pub enum Fate {
     Struck,
     /// Steht auf
     Rising,
+    /// Geht ohne Aufstehen in die laufende Bewegung über
+    Back,
 }
 #[derive(Clone)]
 pub struct Doll {
@@ -42,6 +45,9 @@ pub struct Doll {
     tone: f32,
     limp: f32,
     rise: Option<f32>,
+    /// So lange dauert der Übergang in die Bewegung, und wo die Figur stand, als er begann
+    blend: f32,
+    from: Vec3,
     told: bool,
     /// Fängt sich mit den Händen ab
     catch: bool,
@@ -134,7 +140,7 @@ impl World {
         let k = plan.nearest(at, scale, &c.anim.global);
         match c.doll.as_ref().map(|d| d.fate) {
             Some(Fate::Down) => {}
-            Some(Fate::Rising) => return Ok(()),
+            Some(Fate::Rising | Fate::Back) => return Ok(()),
             // Die Hüfte hält alles andere, sie kann nicht für sich nachgeben
             _ if k == 0 => return self.knock_limb(id, c.anim.global[plan.parts[1].bone].1, impulse * 0.5, secs),
             state => {
@@ -208,6 +214,8 @@ impl World {
             tone: 1.0,
             limp: 0.05,
             rise: None,
+            blend: rise::BLEND,
+            from: e.pos,
             told: false,
             catch: false,
             floor: e.pos.y,

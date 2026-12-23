@@ -21,7 +21,7 @@ impl World {
     /// Etwas prallt mit `impulse` Ns gegen den Körper einer Pflanze. Bricht sie, kommt zurück, welchen Teil davon sie noch
     /// aufgehalten hat
     pub(crate) fn break_plant(&mut self, body: u32, vel: Vec3, impulse: f32) -> Option<f32> {
-        if !is_plant(body) {
+        if !is_plant(body) || self.others.follows() {
             return None;
         }
         let s = self.scape.as_ref()?;
@@ -29,19 +29,23 @@ impl World {
         let p = s.country.flora.plant(&s.country.land, id)?;
         let k = &s.country.flora.kinds[p.kind as usize].desc;
         let need = STRONG * (k.collide * p.size().x).powi(3);
-        if k.mesh || impulse < need || !self.fell(id, vel) {
+        if k.mesh || impulse < need || !self.topple(id, vel) {
             return None;
         }
         Some((need / impulse).min(1.0))
     }
     /// Einen Baum umwerfen, in die Richtung von `vel` und so schnell. `false`: Dort steht keiner mit dieser Nummer
-    pub fn fell(&mut self, id: u64, vel: Vec3) -> bool {
+    pub fn topple(&mut self, id: u64, vel: Vec3) -> bool {
         let Some(s) = &self.scape else { return false };
         let Some(p) = s.country.flora.plant(&s.country.land, id) else { return false };
         let k = &s.country.flora.kinds[p.kind as usize].desc;
         let (model, radius, mesh) = (k.models[p.model as usize].clone(), k.collide.max(0.03), k.mesh);
         if !self.cut_plant(id) {
             return false;
+        }
+        // Auf einem Gerät, das einem Server folgt, steht er noch, bis der es sagt
+        if self.others.follows() {
+            return true;
         }
         let Some(high) = self.models.get(&model).map(|m| m.max.y).filter(|h| *h > 0.3 && !mesh) else { return true };
         let size = vec![radius, (high * 0.4 - radius).max(0.1)];

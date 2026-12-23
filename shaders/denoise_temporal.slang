@@ -62,7 +62,8 @@ void temporal(uint3 id: SV_DispatchThreadID) {
     float hl = 0;
     float2 hm = 0;
     float ws = 0;
-    float dist = length(p - f->cam);
+    float dist = length(p - f->cam), mv = length((pu - uv) * f->res);
+    float3 was = was_at(f, p, pu);
     if (f->reset == 0)
         for (int k = 0; k < 4; k++) {
             int2 o = b0 + int2(k & 1, k >> 1);
@@ -72,7 +73,7 @@ void temporal(uint3 id: SV_DispatchThreadID) {
             float4 pw = mul(f->inv_vp_prev, float4((float2(o) + .5) * f->res_inv * 2 - 1, pz, 1));
             pw /= pw.w;
             float3 pn = oct_dec(tx(pc.prev_normal).Load(int3(o, 0)).zw * 2 - 1);
-            if (abs(dot(ng, pw.xyz - p)) > dist * .012 + mv * .004 + .006 || dot(pn, ng) < .6) continue;
+            if (abs(dot(ng, pw.xyz - was)) > dist * .012 + mv * .004 + .006 || dot(pn, ng) < .6) continue;
             float w = ((k & 1) != 0 ? fr.x : 1 - fr.x) * ((k >> 1) != 0 ? fr.y : 1 - fr.y);
             w = max(w, 1e-3);
             hd += tx(pc.hist_diff).Load(int3(o, 0)) * w;
@@ -113,8 +114,8 @@ void temporal(uint3 id: SV_DispatchThreadID) {
     }
     float vr = max(mo.y - sq(mo.x), 0);
     if (n < 5) vr = max(vr, dv) * (6 - n);
-    RW[pc.out_diff][px] = float4(d, vr);
-    RW[pc.out_spec][px] = float4(s, lum(ss) * lum(ss) / (n + 1));
+    RW[pc.out_diff][px] = float4(d, min(vr, F16_MOST));
+    RW[pc.out_spec][px] = float4(s, min(sq(lum(ss)) / (n + 1), F16_MOST));
     RW[pc.out_sun][px] = float4(su, us * us / (n * .3 + 1), 0, 0);
     uint r = seed_of(id.xy, f->number, 21);
     RW[pc.out_len][px] = pack_memory(n + 1, brief, spread, rnd(r));
