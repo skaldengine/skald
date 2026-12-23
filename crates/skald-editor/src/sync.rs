@@ -3,7 +3,6 @@ mod playing;
 
 use crate::{
     beside,
-    docs::WorldMap,
     editor::{Ask, Editor, Live},
     toast::Tone,
 };
@@ -59,19 +58,23 @@ impl Editor {
         self.sync.follow = Some(Follow::adopt(w));
         self.sync.seen = self.docs.p.revision();
         self.sync.hidden.clear();
-        self.docs.map = WorldMap::build(&self.docs.p, w);
+        self.remap(w);
         self.docs.p.take_changes();
         self.select.tidy(&self.docs.p);
     }
     /// Beim Spielen zeigen dieselben Nummern auf andere Dinge
     pub fn enter_play(&mut self, w: &World) {
-        self.docs.map = WorldMap::build(&self.docs.p, w);
+        if self.docs.inside.is_some() {
+            self.docs.set_inside(None);
+            self.select.clear();
+        }
+        self.remap(w);
         (self.sync.seen, self.sync.last) = (self.docs.p.revision(), None);
         self.docs.p.take_changes();
     }
     /// Nach dem Spielen steht wieder die alte Welt da. Sie holt nach, was sich im Text inzwischen getan hat
     pub fn back_to_edit(&mut self, w: &World) {
-        self.docs.map = WorldMap::build(&self.docs.p, w);
+        self.remap(w);
         (self.sync.seen, self.sync.last) = (u64::MAX, None);
         self.sync.hidden.clear();
     }
@@ -179,7 +182,7 @@ impl Editor {
         let mut w = live.game.world.borrow_mut();
         let had = models(&w.scene);
         let r = w.adapt(live.a, f, s);
-        self.docs.map = WorldMap::build(&self.docs.p, &w);
+        self.remap(&w);
         self.sync.hidden.clear();
         if models(&w.scene) != had {
             self.ask(Ask::Stock);

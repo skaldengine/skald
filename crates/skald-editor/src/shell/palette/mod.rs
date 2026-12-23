@@ -99,7 +99,7 @@ impl Palette {
     }
     /// Gesucht wird nur, wenn sich Frage oder Vorrat geändert haben
     fn refresh(&mut self, cx: &mut Cx) {
-        let stock = cx.ed.docs.p.revision() ^ cx.ed.library.round << 40;
+        let stock = cx.ed.docs.stamp() ^ cx.ed.library.round << 40;
         let now = Some((self.query.clone(), self.only, stock));
         if self.of == now {
             return;

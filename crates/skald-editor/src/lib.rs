@@ -20,6 +20,7 @@ pub mod fuzzy;
 pub mod graph;
 pub mod history;
 pub mod import;
+mod inside;
 pub mod inspector;
 mod job;
 pub mod keys;

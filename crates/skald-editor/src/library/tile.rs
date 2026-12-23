@@ -157,6 +157,9 @@ fn menu(ui: &mut Ui, cx: &mut Cx, e: &Entry) {
             cx.ed.open_effect(&e.asset.name);
         }
     }
+    if k == AssetKind::Prefab && row(ui, !cx.ed.play.on(), icons::SIGN_IN, "Open a copy in the scene") {
+        crate::inside::find(cx, &e.asset);
+    }
     if row(ui, true, icons::SELECTION_ALL, "Select everything that uses it") {
         let used = uses(cx, &e.asset);
         cx.ed.toasts.add(Tone::Info, format!("Used by {}", crate::edits::count(used.len())));

@@ -42,7 +42,8 @@ impl Tools {
         }
         if cx.ed.look.show.icons {
             self.signs.draw(&g, cx, &p);
-            crate::sequence::path::draw(&g, cx, &p);
+            let world = cx.ed.look.world();
+            crate::sequence::path::draw(&g, cx, &world);
         }
         if self.pull(ui, cx, &p, mouse) || dropping {
             if dropping {
@@ -79,6 +80,10 @@ impl Tools {
             return;
         }
         let more = mods.shift || mods.command;
+        let on = cx.ed.select.hover;
+        if free && !more && r.double_clicked() && crate::inside::twice(cx, on) {
+            return;
+        }
         if r.clicked()
             && !mods.alt
             && let Some(m) = r.interact_pointer_pos()

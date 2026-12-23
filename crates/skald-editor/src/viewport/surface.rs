@@ -34,12 +34,18 @@ fn near(cx: &Cx, o: Vec3, d: Vec3, extra: f32, want: impl Fn(u32) -> bool) -> Ve
     all.truncate(MOST);
     all.into_iter().filter_map(|(t, x, m)| Some((t, x, a.surface(m).ok()?))).collect()
 }
-/// Erste Fläche auf dem Strahl: Dinge, Gelände, sonst die Ebene y = 0. `skip`: gehört selbst zur Auswahl
+/// Erste Fläche auf dem Strahl: Dinge, Gelände, sonst die Ebene y = 0. `skip`: gehört selbst zur Auswahl. Wie überall
+/// zählt alles in den Achsen, in denen gearbeitet wird
 pub fn ray(cx: &Cx, o: Vec3, d: Vec3, skip: &HashSet<u32>) -> Option<Hit> {
     if cx.ed.look.flat {
         let k = -o.z / d.z;
         return (k > 0.0).then(|| Hit { pos: (o + d * k).with_z(0.0), normal: Vec3::Y, dist: k });
     }
+    let f = &cx.ed.look.frame;
+    let h = cast_world(cx, f.out(o), f.dir_out(d), skip)?;
+    Some(Hit { pos: f.into(h.pos), normal: f.dir_into(h.normal), dist: h.dist / f.scale })
+}
+fn cast_world(cx: &Cx, o: Vec3, d: Vec3, skip: &HashSet<u32>) -> Option<Hit> {
     let mut best: Option<Hit> = None;
     for (t, x, tris) in near(cx, o, d, 0.0, |id| !skip.contains(&id)) {
         if best.is_some_and(|b| b.dist < t) {
@@ -68,7 +74,12 @@ pub fn ray(cx: &Cx, o: Vec3, d: Vec3, skip: &HashSet<u32>) -> Option<Hit> {
     })
 }
 /// Nur der Boden, auch durch Bäume und Häuser hindurch
-pub fn soil(w: &World, o: Vec3, d: Vec3) -> Option<Vec3> {
+pub fn soil(cx: &Cx, o: Vec3, d: Vec3) -> Option<Vec3> {
+    let f = &cx.ed.look.frame;
+    let w = cx.live.as_ref()?.game.world.borrow();
+    Some(f.into(fall(&w, f.out(o), f.dir_out(d))?))
+}
+fn fall(w: &World, o: Vec3, d: Vec3) -> Option<Vec3> {
     let over = |t: f32| {
         let q = o + d * t;
         q.y - w.ground(q.x, q.z)
@@ -121,10 +132,11 @@ fn cast(tris: &[[Vec3; 3]], o: Vec3, d: Vec3) -> Option<(f32, Vec3)> {
 pub fn vertex(cx: &Cx, p: &Proj, m: Pos2, want: impl Fn(u32) -> bool, reach: f32) -> Option<Vec3> {
     let (o, d) = p.ray(m);
     let per_metre = p.metre(o + d) * reach;
+    let f = &cx.ed.look.frame;
     let mut best: Option<(f32, Vec3)> = None;
-    for (_, x, tris) in near(cx, o, d, per_metre, want) {
+    for (_, x, tris) in near(cx, f.out(o), f.dir_out(d), per_metre, want) {
         for v in tris.iter().flatten() {
-            let w = x.transform_point3(*v);
+            let w = f.into(x.transform_point3(*v));
             let Some(at) = p.at(w) else { continue };
             // Von zwei Ecken hintereinander die vordere
             let far = at.distance(m);

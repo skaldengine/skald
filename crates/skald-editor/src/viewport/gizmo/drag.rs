@@ -19,7 +19,7 @@ pub struct Drag {
     mouse: Pos2,
     /// Lage im Text vor dem Ziehen
     items: Vec<(Item, Pose)>,
-    /// Lage in der Welt vor dem Ziehen
+    /// Lage der Dinge in der Welt vor dem Ziehen, in den Achsen, in denen gearbeitet wird
     ents: Vec<(u32, Pose)>,
     own: HashSet<u32>,
     /// Manches steht nicht als Ding in der Welt: Lichter, Dunst. Dafür ändert sich der Text schon beim Ziehen
@@ -49,7 +49,8 @@ impl Drag {
                 ents.extend(
                     ids.iter()
                         .filter_map(|id| w.get(*id))
-                        .map(|e| (e.id, Pose { pos: e.pos, rot: e.rot, scale: e.scale, ground: false })),
+                        .map(|e| (e.id, Pose { pos: e.pos, rot: e.rot, scale: e.scale, ground: false }))
+                        .map(|(id, p)| (id, cx.ed.look.frame.pose_into(&p))),
                 );
             }
         }
@@ -185,7 +186,7 @@ impl Drag {
             let mut w = l.game.world.borrow_mut();
             for (id, from) in &self.ents {
                 if let Some(e) = w.get_mut(*id) {
-                    let n = self.change.pose(from);
+                    let n = cx.ed.look.frame.pose_out(&self.change.pose(from));
                     (e.pos, e.rot, e.scale) = (n.pos, n.rot, n.scale);
                     if let Some(c) = &mut e.char {
                         c.yaw = pose::degrees(n.rot, Vec3::ZERO).x;
@@ -203,9 +204,9 @@ impl Drag {
     }
     fn write(&self, cx: &mut Cx) {
         let Some(l) = &cx.live else { return };
-        let w = l.game.world.borrow();
+        let (w, f) = (l.game.world.borrow(), cx.ed.look.frame);
         for (i, from) in &self.items {
-            if let Err(e) = pose::apply(&mut cx.ed.docs.p, *i, from, &self.change, &|x, z| w.ground(x, z)) {
+            if let Err(e) = pose::apply(&mut cx.ed.docs.p, *i, from, &self.change, &|x, z| f.rise(&w, x, z)) {
                 log::error!("{e:#}");
             }
         }

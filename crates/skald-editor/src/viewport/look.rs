@@ -1,6 +1,6 @@
 //! Zustand des Bildbereichs: Kamera, Werkzeug, was angezeigt wird. Wird je Szene gemerkt.
 use super::{Cam, Proj, Side, flat};
-use crate::{files, theme::icons};
+use crate::{files, inside::Frame, theme::icons};
 use egui::Rect;
 use serde::{Deserialize, Serialize};
 use skald_core::world::World;
@@ -97,6 +97,8 @@ pub struct Look {
     pub size: [u32; 2],
     /// Fläche des Bildes im Fenster
     pub rect: Rect,
+    /// Achsen des offenen Prefabs, sonst die der Welt
+    pub frame: Frame,
     /// Werkzeuge über dem Bild, zuletzt gezeichnet: Was dahinter liegt, ist nicht unter der Maus
     pub over: Vec<Rect>,
     /// Frage an den Renderer für das nächste Bild
@@ -128,6 +130,7 @@ impl Default for Look {
             busy: Default::default(),
             size: Default::default(),
             rect: Rect::ZERO,
+            frame: Default::default(),
             over: vec![],
             pick: Default::default(),
             framed: Default::default(),
@@ -187,7 +190,12 @@ impl Look {
     pub fn framed(&self, p: egui::Pos2) -> bool {
         self.framed.is_none_or(|r| r.contains(p))
     }
+    /// Zwischen Bildschirm und den Achsen, in denen gearbeitet wird: denen der Zahlen im Text
     pub fn proj(&self) -> Proj {
+        Proj::within(&self.view(), self.rect, &self.frame)
+    }
+    /// Zwischen Bildschirm und Welt, für die Kamera und alles, was in der Welt steht
+    pub fn world(&self) -> Proj {
         Proj::new(&self.view(), self.rect)
     }
     /// Zeile unten im Fenster

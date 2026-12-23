@@ -96,7 +96,7 @@ impl Stage {
             Spot::At([x, y]) => pos2(*x, *y),
             Spot::View { view: [x, y] } => look.rect.lerp_inside(vec2(*x, *y)),
             Spot::World { world } => {
-                look.proj().at((*world).into()).with_context(|| format!("{world:?} is behind the camera"))?
+                look.world().at((*world).into()).with_context(|| format!("{world:?} is behind the camera"))?
             }
             Spot::Text(t) => {
                 self.desk.shell.find_text(t).with_context(|| format!("'{t}' is not visible in the editor"))?.center()

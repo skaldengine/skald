@@ -38,6 +38,7 @@ F1 explains whatever is selected, in the manual inside the editor. The question 
 | set down on the ground | End |
 | hide, lock, group | H, Ctrl+L, Ctrl+G |
 | show only the selection, show everything again | Shift+H, Ctrl+H |
+| open a prefab where it stands, leave it | P or a double click, Escape |
 | find anything | Ctrl+P |
 
 Ctrl+P searches commands, things of the scene, models, materials, sounds, settings, files and the manual at once. Tab stays with one of these. Escape closes it, as it closes every menu.
@@ -71,6 +72,8 @@ The tabs above the picture are the open scenes. The plus opens another one, Ctrl
 **Measure** (M): click points to see lengths, height differences and angles. Corners attract the mouse, Ctrl switches that off. With Shift the last line is also split into floor and height.
 
 **Prefabs** (menu *Edit → Make a prefab*) are groups that stand in several places. The inspector lists the parts of the selected copy. Click one, or click a second time in the picture. *Only this copy* writes the difference into this `[[prefab]]` as `set.<part>.<key>`, *All copies* changes the file of the prefab, and every copy in every scene follows. The arrow behind a changed value brings back what the prefab says. The eye leaves a part out of this copy. A part that is itself a prefab opens in the same way, as deep as they are nested.
+
+To build on the prefab itself, open it where it stands: P, a double click on a copy, or *Open a copy in the scene* in its menu in the library. The picture stays the whole scene, but the outline shows only the parts, and every tool works on them: move, copy, delete, drag in new ones, brush, blocks, lights, ropes. All of it goes into the file of the prefab, and every copy follows. Numbers and the grid count from the zero point of the prefab, along its axes. The line above the picture says how many copies change, and warns if this one says something else itself. Escape leads back out, one level at a time, as does a double click beside it. What you copy inside and paste outside, or the other way round, stays where it was in the world.
 
 ## Finding things in a long scene
 

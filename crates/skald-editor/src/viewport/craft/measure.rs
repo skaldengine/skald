@@ -58,7 +58,8 @@ impl Measure {
         }
         if self.pts.len() > 1 {
             let sum: f32 = self.pts.windows(2).map(|w| w[0].distance(w[1])).sum();
-            cx.ed.look.hint = Some(format!("{} points, {} in total   Escape clears", self.pts.len(), length(sum)));
+            cx.ed.look.hint =
+                Some(format!("{} points, {} in total   Escape clears", self.pts.len(), length(sum * p.unit)));
         }
         if !self.pts.is_empty() {
             ui.input_mut(|i| {
@@ -77,7 +78,8 @@ fn line(g: &Painter, p: &Proj, a: Vec3, b: Vec3) {
     Wire { g, p, stroke: Stroke::new(3.5, theme::shade(140)) }.line(a, b);
     Wire { g, p, stroke: Stroke::new(1.6, theme::ACCENT) }.line(a, b);
     let Some(s) = p.at((a + b) * 0.5) else { return };
-    let d = b - a;
+    // Auch in einem vergrößerten Prefab zählen Meter der Welt
+    let d = (b - a) * p.unit;
     let flat = d.x.hypot(d.z);
     let more = if d.y.abs() > 0.005 && flat > 0.005 {
         format!("   flat {}  up {}", length(flat), length(d.y))

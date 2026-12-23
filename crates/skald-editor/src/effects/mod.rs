@@ -3,14 +3,15 @@
 mod fields;
 mod parts;
 mod presets;
+mod used;
 
 use crate::{
     action::Action,
     asset::{Asset, AssetKind},
     editor::Cx,
     graph::sheet::file_name,
+    inside,
     inspector::{form, pick},
-    library::uses,
     panel::{Home, Panel, PanelInfo},
     preview::{self, Run},
     prompt::Prompt,
@@ -136,7 +137,11 @@ pub fn give(cx: &mut Cx, name: &str) {
 }
 /// Einmal in der Szene abspielen, ohne dass etwas im Text steht
 fn set_off(cx: &mut Cx) {
-    let d = EffectAt { name: cx.ed.effects.name.clone(), pos: viewport::ahead(cx), ..Default::default() };
+    let d = EffectAt {
+        name: cx.ed.effects.name.clone(),
+        pos: inside::in_world(cx, viewport::ahead(cx)),
+        ..Default::default()
+    };
     let r = cx.live.as_ref().map(|l| l.game.world.borrow_mut().play_effect(&d, None));
     match r {
         Some(Err(e)) => cx.ed.toasts.add(Tone::Bad, format!("{e:#}")),
@@ -247,7 +252,7 @@ impl Sheet {
         if !about.is_empty() {
             ui.label(RichText::new(about.join(" ")).size(11.5).color(theme::WEAK));
         }
-        used(ui, cx, asset);
+        used::ui(ui, cx, asset);
         let own = cx.ed.effects.own;
         if !own {
             let t = format!("{}  Change it for this game", icons::PENCIL_SIMPLE);
@@ -274,27 +279,4 @@ impl Sheet {
         form::show(ui, cx, &[id.into()], fields::of(&p.kind), "");
         ui.add_space(12.0);
     }
-}
-/// Eine Zeile: wie viele Dinge der Szene ihn haben
-fn used(ui: &mut Ui, cx: &mut Cx, a: &Asset) {
-    let n = cx.live.as_ref().map_or(0, |l| {
-        let w = l.game.world.borrow();
-        w.entities.iter().filter(|e| e.effect.as_ref().is_some_and(|d| d.name == a.name)).count()
-    });
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 3.0;
-        let t = match n {
-            0 => "No thing of this scene has it".to_string(),
-            n => format!("On {} in this scene", crate::edits::count(n)),
-        };
-        ui.label(RichText::new(t).size(11.5).color(theme::FAINT));
-        if n > 0 && widgets::mini(ui, icons::SELECTION_ALL, "Select them").clicked() {
-            let all = uses(cx, a);
-            cx.ed.select.set(all);
-        }
-        let some = !cx.ed.select.is_empty();
-        if some && widgets::mini(ui, icons::HAND_ARROW_DOWN, "Give it to the selection").clicked() {
-            give(cx, &a.name);
-        }
-    });
 }

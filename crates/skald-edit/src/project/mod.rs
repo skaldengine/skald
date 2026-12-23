@@ -1,5 +1,6 @@
 //! Geöffnete Dateien eines Spiels und alles, was man mit ihnen tun kann.
 mod address;
+mod carry;
 mod disk;
 mod divide;
 mod edit;
@@ -16,6 +17,7 @@ mod review;
 mod rows;
 mod structure;
 
+pub use carry::Spot;
 pub use disk::{Conflict, Refresh, Saved};
 pub use divide::{LONG, Split};
 pub use history::Changes;

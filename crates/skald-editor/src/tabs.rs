@@ -70,7 +70,10 @@ impl Editor {
         let now = self.docs.scene.clone();
         let old = std::mem::replace(&mut self.tabs.now, now.clone());
         if !old.is_empty() {
-            self.tabs.kept.insert(old.clone(), self.select.items().to_vec());
+            // Was in einem offenen Prefab gewählt war, gehört nicht zur Szene
+            let part = |i: &Item| self.docs.p.info(i.thing).is_some_and(|x| x.file.starts_with("prefabs/"));
+            let items = self.select.items().iter().copied().filter(|i| !part(i)).collect();
+            self.tabs.kept.insert(old.clone(), items);
         }
         let back = self.tabs.kept.remove(&now).unwrap_or_default();
         self.select.set(back.into_iter().filter(|i| self.docs.p.exists(*i)).collect::<Vec<_>>());

@@ -1,5 +1,6 @@
 //! Zwischen Welt und Bildschirm umrechnen, mit derselben Kamera wie der Renderer.
 use super::Cam;
+use crate::inside::Frame;
 use egui::{Pos2, Rect, pos2};
 use glam::{Mat4, Vec3};
 
@@ -9,13 +10,27 @@ pub struct Proj {
     inv: Mat4,
     pub cam: Cam,
     pub rect: Rect,
+    /// Meter der Welt je Einheit
+    pub unit: f32,
 }
 impl Proj {
     pub fn new(cam: &Cam, rect: Rect) -> Self {
         let view = Mat4::look_at_rh(cam.pos, cam.pos + cam.forward(), Vec3::Y);
         let sides = (rect.width() / rect.height().max(1.0)).max(0.01);
         let vp = Mat4::perspective_infinite_reverse_rh(cam.fov.to_radians(), sides, 0.05) * view;
-        Self { vp, inv: vp.inverse(), cam: *cam, rect }
+        Self { vp, inv: vp.inverse(), cam: *cam, rect, unit: 1.0 }
+    }
+    /// Dasselbe Bild, aber alle Orte zählen in den Achsen eines offenen Prefabs
+    pub fn within(cam: &Cam, rect: Rect, f: &Frame) -> Self {
+        let world = Self::new(cam, rect);
+        if *f == Frame::default() {
+            return world;
+        }
+        let vp = world.vp * Mat4::from(f.matrix());
+        let pos = f.into(cam.pos);
+        let own = Cam::looking(pos, pos + f.dir_into(cam.forward()), cam.fov);
+        let own = Cam { dist: cam.dist / f.scale, ..own };
+        Self { vp, inv: vp.inverse(), cam: own, rect, unit: f.scale }
     }
     /// `None` hinter der Kamera
     pub fn at(&self, p: Vec3) -> Option<Pos2> {
@@ -31,7 +46,7 @@ impl Proj {
     }
     /// Strecke, vor der Kamera abgeschnitten
     pub fn line(&self, a: Vec3, b: Vec3) -> Option<[Pos2; 2]> {
-        let depth = |p: Vec3| (p - self.cam.pos).dot(self.cam.forward()) - 0.06;
+        let depth = |p: Vec3| (p - self.cam.pos).dot(self.cam.forward()) - 0.06 / self.unit;
         let (da, db) = (depth(a), depth(b));
         if da < 0.0 && db < 0.0 {
             return None;
@@ -64,5 +79,18 @@ mod tests {
         let (o, d) = p.ray(s);
         let t = (w - o).dot(d);
         assert!((o + d * t).distance(w) < 1e-2, "{}", (o + d * t).distance(w));
+    }
+    #[test]
+    fn a_prefab_is_seen_where_it_stands() {
+        let rect = Rect::from_min_size(pos2(0.0, 0.0), egui::vec2(1600.0, 900.0));
+        let f = Frame::new(skald_edit::Spot::new(glam::DVec3::new(1.0, 0.0, -2.0), [35.0, 10.0, 0.0], 2.0), 0.0);
+        let (world, own) = (Proj::new(&Cam::default(), rect), Proj::within(&Cam::default(), rect, &f));
+        let p = Vec3::new(0.4, 0.5, 0.2);
+        let s = own.at(p).unwrap();
+        assert!(s.distance(world.at(f.out(p)).unwrap()) < 0.05);
+        let (o, d) = own.ray(s);
+        assert!((o + d * (p - o).dot(d)).distance(p) < 1e-2);
+        // Ein Punkt des Bildschirms ist gleich viele Meter der Welt
+        assert!((own.metre(p) * f.scale - world.metre(f.out(p))).abs() < 1e-4);
     }
 }

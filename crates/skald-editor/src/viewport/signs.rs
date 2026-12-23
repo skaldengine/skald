@@ -2,6 +2,7 @@
 use super::Proj;
 use crate::{
     editor::Cx,
+    inside::View,
     pose,
     theme::{self, icons},
 };
@@ -30,13 +31,14 @@ const SOIL: Color32 = Color32::from_rgb(196, 178, 132);
 impl Signs {
     /// Nach jeder Änderung am Text neu sammeln
     pub fn refresh(&mut self, cx: &mut Cx) {
-        let r = cx.ed.docs.p.revision();
+        let r = cx.ed.docs.stamp();
         if self.seen == Some(r) || cx.live.is_none() {
             return;
         }
         self.seen = Some(r);
         let (list, p) = (cx.ed.docs.list(), &cx.ed.docs.p);
-        let w = cx.live.as_ref().unwrap().game.world.borrow();
+        let world = cx.live.as_ref().unwrap().game.world.borrow();
+        let w = View::new(&world, cx.ed);
         self.all.clear();
         for i in list.iter() {
             if crate::beside::is(i) {
@@ -55,7 +57,9 @@ impl Signs {
             };
             let still = |pos: Vec3| pose::Pose { pos, rot: Default::default(), scale: Vec3::ONE, ground: false };
             let Some(mut q) = own.map(still).or_else(|| pose::get(p, i.id.into())) else { continue };
-            if q.ground || i.kind == Kind::Thing(ThingKind::Scatter) {
+            if q.ground {
+                q.pos.y += w.rise(q.pos.x, q.pos.z);
+            } else if i.kind == Kind::Thing(ThingKind::Scatter) {
                 q.pos.y += w.ground(q.pos.x, q.pos.z);
             }
             self.all.push(Sign { item: i.id.into(), at: q.pos, icon, color });

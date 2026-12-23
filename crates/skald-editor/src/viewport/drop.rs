@@ -21,6 +21,8 @@ use std::collections::HashSet;
 pub struct Drop {
     /// Steht zur Probe in der Welt, der Schritt ist noch offen
     ghost: Option<(Asset, ThingId)>,
+    /// Es ist schon in der Welt und steht bei `at`. Vorher steht es am Nullpunkt
+    shown: bool,
     at: Vec3,
     up: Vec3,
     stick: Stick,
@@ -90,21 +92,24 @@ impl Drop {
         let Some(l) = &cx.live else { return };
         let mut w = l.game.world.borrow_mut();
         // Teile eines Prefabs wandern gemeinsam
-        let base = if own.is_empty() { Vec3::ZERO } else { old };
+        let f = cx.ed.look.frame;
+        let by = f.out(self.at) - f.out(if self.shown { old } else { Vec3::ZERO });
+        self.shown = !own.is_empty();
         let turns = matches!(a.kind, AssetKind::Model | AssetKind::Effect);
         for id in own {
             if let Some(e) = w.get_mut(id) {
-                e.pos += self.at - base;
+                e.pos += by;
                 if mods.shift && turns {
-                    e.rot = Quat::from_rotation_arc(Vec3::Y, self.up);
+                    e.rot = f.turn_out(Quat::from_rotation_arc(Vec3::Y, self.up));
                 } else if turns {
-                    (e.rot, self.up) = (Quat::IDENTITY, Vec3::Y);
+                    (e.rot, self.up) = (f.turn_out(Quat::IDENTITY), Vec3::Y);
                 }
             }
         }
     }
     fn put(&mut self, cx: &mut Cx) {
         let Some((a, id)) = self.ghost.take() else { return };
+        self.shown = false;
         let turn = Quat::from_rotation_arc(Vec3::Y, self.up);
         let p = &mut cx.ed.docs.p;
         let mut set = || -> Result<()> {
@@ -129,6 +134,7 @@ impl Drop {
     fn leave(&mut self, cx: &mut Cx) {
         if self.ghost.take().is_some() {
             cx.ed.docs.p.cancel();
+            self.shown = false;
             self.at = Vec3::ZERO;
         }
     }
