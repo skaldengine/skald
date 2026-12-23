@@ -30,6 +30,11 @@ fn grid_finds_ways_and_undoes() {
         assert(g:way(a, { x = 2, z = 4 }) == nil)
         local ok, more = g:undo()
         assert(ok and more == "before" and g:get(4, 3) == nil and not g:undo())
+        local near = g:reach(a, 3)
+        assert(#near == 3 and near[1].x == 3 and near[1].steps == 1 and near[3].z == 3 and near[3].steps == 3)
+        assert(#g:reach(a, 0) == 0 and #g:reach(a, 99) == 6)
+        assert(g:sees(a, { x = 4, z = 2 }) and not g:sees(a, { x = 2, z = 4 }) and not g:sees({ x = 2, z = 4 }, a))
+        assert(g:sees({ x = 3, z = 2 }, { x = 4, z = 4 }) and g:sees({ x = 4, z = 4 }, { x = 3, z = 2 }))
     "#;
     play("grid", "", s, 1);
 }

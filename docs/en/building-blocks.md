@@ -453,6 +453,8 @@ hero.pos = g:pos(3, 2)
 | `g:get(x, z)`, `g:set(x, z, what)`, `g:inside(x, z)` | `what` is anything, nil = empty |
 | `g:find(what)` | List of `{ x, z, what }`, without argument every cell that is not empty |
 | `g:way(from, to, free)` | Shortest way as a list of `{ x, z }`, nil if there is none. `free(x, z, what)` says where one may walk |
+| `g:reach(from, steps, free)` | Every cell within so many steps as a list of `{ x, z, steps }`, the nearest first, without the start |
+| `g:sees(from, to, shut)` | Nothing in the way of a straight look from one cell to the other? `shut(x, z, what)` says what is, without it every cell that is not empty. Corners do not block, and it is always the same in both directions |
 | `g:mark(more)`, `g:undo()` | Remember the cells, and get them back. `undo` returns `true, more` or false |
 
 ## skald/board

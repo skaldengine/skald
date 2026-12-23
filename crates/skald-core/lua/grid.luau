@@ -84,6 +84,39 @@ function Grid:way(from, to, free)
     end
     return nil
 end
+-- Alles, was in höchstens `steps` Schritten zu erreichen ist, das Nächste zuerst: { x, z, steps }, ohne das Startfeld
+function Grid:reach(from, steps, free)
+    free = free or function(_, _, what) return what == nil end
+    local key = function(x, z) return z * 10000 + x end
+    local seen, open, i = { [key(from.x, from.z)] = true }, { { x = from.x, z = from.z, steps = 0 } }, 1
+    while open[i] and open[i].steps < steps do
+        local c = open[i]
+        i += 1
+        for _, d in STEPS do
+            local x, z = c.x + d[1], c.z + d[2]
+            if self:inside(x, z) and not seen[key(x, z)] and free(x, z, self:get(x, z)) then
+                seen[key(x, z)] = true
+                table.insert(open, { x = x, z = z, steps = c.steps + 1 })
+            end
+        end
+    end
+    table.remove(open, 1)
+    return open
+end
+-- Freie Sicht von Feld zu Feld? shut(x, z, was dort steht) sagt, was sie nimmt. Geht die Linie genau zwischen zwei
+-- Feldern durch, müssen beide zu sein. Hin und zurück gilt immer dasselbe
+function Grid:sees(from, to, shut)
+    shut = shut or function(_, _, what) return what ~= nil end
+    local dx, dz = to.x - from.x, to.z - from.z
+    local n = math.max(math.abs(dx), math.abs(dz))
+    for i = 1, n - 1 do
+        local x, z = from.x + dx * i / n, from.z + dz * i / n
+        local x1, z1 = math.floor(x + 0.499), math.floor(z + 0.499)
+        local x2, z2 = math.floor(x + 0.501), math.floor(z + 0.501)
+        if shut(x1, z1, self:get(x1, z1)) and shut(x2, z2, self:get(x2, z2)) then return false end
+    end
+    return true
+end
 -- Stand merken und zurückholen. `more`: was sich das Spiel dazu merken will
 function Grid:mark(more) table.insert(self.past, { cells = table.clone(self.cells), more = more }) end
 function Grid:undo()
