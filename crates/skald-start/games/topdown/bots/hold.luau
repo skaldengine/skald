@@ -1,6 +1,6 @@
 -- scene: start
 -- time: 240
--- Bot for `skald test`: shoots whatever is nearest, keeps away from it, and has to survive three waves.
+-- Bot for `skald test`: shoots the nearest it can see, keeps away from it, and has to survive three waves.
 local hero = world:find("hero")
 local health = require("skald/health")
 local score = require("skald/score")
@@ -39,13 +39,15 @@ return function(dt)
     if vector.magnitude(way) > 1 then way = vector.normalize(way) end
     -- From above the pointer aims
     local x, y = ui:project(best.pos + UP * 0.9)
+    -- It plays by the rules of a person: nobody shoots at what is not in the picture
+    local seen = x and x > 0 and x < ui.width and y > 0 and y < 1080
     return {
         x = way.x,
         y = -way.z,
         pad = false,
         pointer_x = x,
         pointer_y = y,
-        attack = far < 16,
+        attack = seen == true,
         dodge = far < 1.6,
     }
 end
