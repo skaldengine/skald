@@ -5,9 +5,12 @@ mod draw;
 mod headless;
 mod input;
 mod play;
+mod rewind;
 mod script;
+mod snap;
 mod sound;
 mod studio;
+mod together;
 mod windows;
 
 use anyhow::Result;

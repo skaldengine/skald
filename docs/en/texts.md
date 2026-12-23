@@ -75,6 +75,12 @@ language = { ja = ["EBGaramond.ttf", "NotoSerifJP.ttf"] }
 files = ["Cinzel.ttf"]
 ```
 
+| Key of `[font.<name>]` | Default | Meaning |
+|---|---|---|
+| `files` | required | In `fonts/`. Each letter comes from the first one that has it. |
+| `weight` | – | Of a variable font, 400 is normal |
+| `language` | `{}` | Other files for a language, they come first |
+
 Letters are shaped (Arabic, ligatures, accents), and text from right to left runs that way, with rows and lists mirrored. `skald build` packs the fonts that `ui.toml` names. A large font that only one language needs is loaded when that language is chosen, not at the start.
 
 Check the licence of a font before you give it away. The SIL Open Font License allows it.

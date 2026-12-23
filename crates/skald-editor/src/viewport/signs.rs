@@ -108,7 +108,5 @@ fn look(p: &Project, i: Item, k: Kind, key: &str) -> Option<(&'static str, Color
 }
 /// Lichtfarbe, so hell wie möglich
 fn tint(v: Option<&Value>) -> Color32 {
-    let c = v.and_then(pose::vec3).unwrap_or(Vec3::ONE);
-    let c = (c / c.max_element().max(1e-3)).clamp(Vec3::ZERO, Vec3::ONE).powf(1.0 / 2.2) * 255.0;
-    Color32::from_rgb(c.x as u8, c.y as u8, c.z as u8)
+    crate::tree::bright(v.and_then(pose::vec3).unwrap_or(Vec3::ONE))
 }

@@ -8,9 +8,11 @@ mod gather;
 mod history;
 mod link;
 mod merge;
+mod parts;
 mod prefab;
 mod query;
 mod recover;
+mod review;
 mod rows;
 mod structure;
 
@@ -18,6 +20,7 @@ pub use disk::{Conflict, Refresh, Saved};
 pub use divide::{LONG, Split};
 pub use history::Changes;
 pub use query::Info;
+pub use review::{Foreign, KeyChange};
 
 use crate::{ThingId, text::Block};
 use anyhow::{Context, Result, ensure};
@@ -80,7 +83,7 @@ impl Project {
         }
         let text = std::fs::read_to_string(self.game.join(file))
             .with_context(|| format!("{} is missing", self.game.join(file).display()))?;
-        let f = File::read(&text, || fresh(&mut self.next)).with_context(|| format!("error in {file}"))?;
+        let f = File::read(file, &text, || fresh(&mut self.next)).with_context(|| format!("error in {file}"))?;
         self.files.insert(file.into(), f);
         Ok(())
     }
@@ -92,7 +95,8 @@ impl Project {
     }
     /// Neue, leere Datei. Auf der Platte entsteht sie beim Speichern.
     pub fn create(&mut self, file: &str) -> Result<()> {
-        ensure!(file.ends_with(".toml") && !file.contains('\\'), "'{file}' has to be a path like scenes/x/rocks.toml");
+        let known = [".toml", ".talk", ".luau"].iter().any(|e| file.ends_with(e));
+        ensure!(known && !file.contains('\\'), "'{file}' has to be a path like scenes/x/rocks.toml");
         ensure!(!file.split('/').any(|p| p.is_empty() || p == ".."), "'{file}' has to stay inside the game folder");
         let old = self.files.get(file);
         let free = old.map_or_else(|| !self.game.join(file).exists(), |f| f.is_gone());
@@ -101,7 +105,7 @@ impl Project {
         self.edit(&format!("New file {file}"), |p| {
             p.touch(file);
             let id = fresh(&mut p.next);
-            p.files.insert(file.into(), File { disk, ..File::empty(id) });
+            p.files.insert(file.into(), File { disk, ..File::empty(file, id) });
             Ok(())
         })
     }
