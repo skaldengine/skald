@@ -57,7 +57,7 @@ impl Basin {
 }
 fn cell(g: &Grid, k: usize, quiet: bool) -> Cell {
     let h = g.h[k];
-    if h <= DRY || h < FILM && g.steep(k) {
+    if h <= DRY || g.steep(k) && (h < FILM || g.clings(k)) {
         // Wände liegen unendlich hoch, das Bild braucht eine Zahl
         let bed = if g.bed[k] >= WALL { -9999.0 } else { g.bed[k] };
         return Cell::new(bed, [0.0; 2], 0.0, 0.0);

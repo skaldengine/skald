@@ -358,7 +358,7 @@ The swell never repeats and moves boats exactly as it looks. Where `sim` covers 
 
 A loose body (`mass`) floats by the shape of its collider: a flat box lies flat, a heavy one lies deeper, and one with more mass than the water it pushes aside sinks. Current and waves take it along.
 
-`boat = { size = [5.2, 1.75, 0.8], mass = 380 }` turns an entity into a boat. It has a hull of its own, keeps water out, carries whoever stands on its `collider`, leaves a wake and is steered with [`e:steer`](scripting.md#water). The bow points to −z like everything else.
+`boat = { size = [5.2, 1.75, 0.8], mass = 380 }` turns an entity into a boat. It has a hull of its own, keeps water out, carries whoever stands on its `collider`, leaves a wake and is steered with [`e:sail`](scripting.md#water). The bow points to −z like everything else.
 
 | Key | Default | Meaning |
 |---|---|---|

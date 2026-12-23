@@ -140,6 +140,12 @@ impl Grid {
                 .iter()
                 .any(|n| self.bed[*n] < WALL && (self.bed[*n] - self.bed[k]).abs() > limit)
     }
+    /// Hängt das Wasser hier an der Wand, weit über dem Spiegel daneben? Es ist dort gerade hinaufgespritzt
+    pub fn clings(&self, k: usize) -> bool {
+        let near = [k - 1, k + 1, k - self.nx, k + self.nx];
+        let low = near.iter().filter(|n| self.h[**n] > DRY).map(|n| self.bed[*n] + self.h[*n]).fold(f32::MAX, f32::min);
+        self.bed[k] > low + 0.2
+    }
     /// Bis zum Spiegel `y` füllen, ausgehend von einer Zelle und nur so weit, wie es zusammenhängt
     pub fn fill_from(&mut self, from: (usize, usize), y: f32) {
         let mut seen = vec![false; self.h.len()];
