@@ -699,6 +699,7 @@ Scripts and the [builder](#camera-tools-and-charts) stay as they are. On a clien
 
 - `sim:build` gives neither an id nor a reason if the request is on its way, `sim:road` says `built = true`, `sim:undo` says `true`.
 - What the client itself can see is wrong, such as a place that is taken, is said at once. If the server says no, the client gets `on("refused", f)` with `what` (one of the words of `ask` below) and `why`.
+- What a script asks for before it has seen the simulation of the server is not sent. So a `start()` that builds a first street or sets the speed does this once, on the server.
 - `undo` takes back the last step of all, not that of the one who asks.
 
 Everything else that changes something, such as `sim:set`, `sim:spawn`, `sim:paint`, `sim.money` or `sim.param`, does nothing on a client: do it on the server, where [`net.server`](networking.md) is true, and let clients ask with a message. `on("sim", f)` is called everywhere.

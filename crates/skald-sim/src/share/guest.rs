@@ -27,7 +27,8 @@ pub enum Heard {
 #[derive(Default)]
 pub struct Guest {
     parts: Vec<Part>,
-    started: bool,
+    /// Er hat den Stand des Servers
+    pub started: bool,
     /// Schritt, bei dem der Server jetzt etwa ist, und wo diese Seite steht
     there: f64,
     here: f64,

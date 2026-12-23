@@ -7,6 +7,7 @@ use skald_sim::{
     Happening, Sim,
     share::{Guest, Heard, Host, Viewer, Wish},
 };
+use std::mem::discriminant;
 
 /// Sekunden, bis ein Gast noch einmal um alles bittet
 const AGAIN: f32 = 5.0;
@@ -18,7 +19,7 @@ pub(crate) struct Share {
     host: Option<Host>,
     guest: Option<Guest>,
     wait: f32,
-    /// Vor Kurzem verlangt
+    /// Vor Kurzem verlangt, von jeder Sorte das Letzte
     hushed: Vec<(Wish, f32)>,
 }
 impl Share {
@@ -94,18 +95,23 @@ impl Living {
             return false;
         }
         let (wish, c, s) = (wish(), &self.sim.clock, &mut self.share);
-        let known = match wish {
-            Wish::Speed(v) => v == c.speed,
-            Wish::Pause(v) => v == c.paused,
+        // Bevor der Stand des Servers da ist, richtet das Skript erst ein, was dort längst steht
+        let Some(g) = s.guest.as_mut().filter(|g| g.started) else { return true };
+        let same = |h: &(Wish, f32)| discriminant(&h.0) == discriminant(&wish);
+        let known = match (&wish, s.hushed.iter().find(|h| same(h))) {
+            (_, Some(h)) => h.0 == wish,
+            (Wish::Speed(v), _) => *v == c.speed,
+            (Wish::Pause(v), _) => *v == c.paused,
             _ => false,
         };
-        if known || s.hushed.iter().any(|h| h.0 == wish) {
+        if known {
             return true;
         }
         if matches!(wish, Wish::Speed(_) | Wish::Pause(_)) {
+            s.hushed.retain(|h| !same(h));
             s.hushed.push((wish.clone(), HUSH));
         }
-        s.guest.get_or_insert_with(Guest::default).asks.push(wish);
+        g.asks.push(wish);
         true
     }
     /// Beim Server: tun, worum der Gast auf Platz `seat` bat. `no`: Das Skript ist dagegen
@@ -123,7 +129,13 @@ impl World {
     /// Beim Gast: was der Server schickte, der Reihe nach
     pub(crate) fn hear_sim(&mut self, all: &[Vec<u8>]) {
         let Some(mut l) = self.sim.take() else { return };
-        if l.follows(self) && all.iter().fold(false, |anew, b| l.share.hear(&mut l.sim, b) || anew) {
+        let mut anew = false;
+        if l.follows(self) {
+            for b in all {
+                anew |= l.share.hear(&mut l.sim, b);
+            }
+        }
+        if anew {
             l.anew(self);
         }
         self.sim = Some(l);
