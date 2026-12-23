@@ -7,8 +7,11 @@ use skald_edit::{Info, Item, Kind, Project, Value};
 const KINDS: [(&str, &str); 2] = [("land", "lands"), ("track", "tracks")];
 
 impl Docs {
-    /// Hauptdatei der Landschaft oder der Strecke dieser Szene, `None`: Sie hat keine
+    /// Hauptdatei der Landschaft oder der Strecke dieser Szene, `None`: Sie hat keine, oder ein Prefab ist offen
     pub fn beside(&self, key: &str) -> Option<String> {
+        if self.inside.is_some() { None } else { self.near(key) }
+    }
+    fn near(&self, key: &str) -> Option<String> {
         let dir = KINDS.iter().find(|k| k.0 == key)?.1;
         let root = self.p.root(&self.main())?;
         let name = self.p.get(root, key)?.as_str().filter(|n| !n.is_empty())?.to_string();
@@ -24,7 +27,7 @@ impl Docs {
     }
     /// Neue Namen in der Szene: ihre Dateien öffnen. Fehlt eine, meldet das die Engine
     pub(crate) fn open_beside(&mut self) {
-        let now = KINDS.map(|k| self.beside(k.0).unwrap_or_default());
+        let now = KINDS.map(|k| self.near(k.0).unwrap_or_default());
         if now == self.near {
             return;
         }

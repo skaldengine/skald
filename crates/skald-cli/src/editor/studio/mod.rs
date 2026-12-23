@@ -1,9 +1,12 @@
 //! Das Studio: eine zweite, winzige Engine für Vorschaubilder. Sie zeichnet neben dem Editor, immer nur ein paar
 //! Bilder auf einmal, und entsteht erst, wenn jemand etwas sehen will.
+mod air;
+mod renew;
 mod stage;
 
 use crate::engine::{Engine, Eye};
 use anyhow::Result;
+use renew::{ball, dress, wish};
 use skald_core::files::Workspace;
 use skald_core::{assets::Assets, scene::SceneDesc, script::Game, world::World};
 use skald_editor::{
@@ -16,6 +19,7 @@ use skald_editor::{
 use skald_gpu::{Gpu, Image};
 use stage::{FOV, SCENE, Size};
 use std::{
+    collections::BTreeSet,
     sync::Arc,
     thread::JoinHandle,
     time::{Duration, Instant},
@@ -34,6 +38,8 @@ struct Now {
     entry: Option<Entry>,
     size: Size,
     left: u32,
+    /// Zeit eines Effekts
+    pace: air::Pace,
 }
 #[derive(Default)]
 enum Room {
@@ -54,6 +60,8 @@ pub struct Studio {
     seen: u64,
     /// Zuletzt gefragt: Dann bleibt das Studio noch eine Weile offen
     asked: Option<Instant>,
+    /// Das ließ sich bei diesem Stand des Textes nicht bauen
+    broken: Option<(Asset, u64)>,
     /// Geliehene Materialien. Ein Netz, das noch im Speicher liegt, braucht seine auch später
     lent: stage::Lent,
 }
@@ -75,7 +83,7 @@ impl Studio {
                 let (gpu, root, a) = (gpu.clone(), root.clone(), a.clone());
                 let work = move || {
                     stage::models(&a.cook.made)?;
-                    let want = Want { asset: ball(), pose: None, yaw: 0.0, pitch: 0.0, zoom: 1.0, size: SIZE * 2 };
+                    let want = wish(ball(), 0.0, 0.0);
                     Engine::studio(&gpu, &root, dress(&a, &want, &Size::default()), SCENE)
                 };
                 self.room = match std::thread::Builder::new().name("studio".into()).stack_size(8 << 20).spawn(work) {
@@ -116,35 +124,58 @@ impl Studio {
         }
         self.build.is_some() || self.now.as_ref().is_some_and(|n| n.left > 0) || ed.library.thumbs.waiting() > 0
     }
+    /// Zeigt die Bühne auch die neue Fassung dieses Effekts?
+    fn fits(&self, a: &Assets, w: &Want) -> bool {
+        let Room::Open(e) = &self.room else { return true };
+        air::wanted(a, w).is_none_or(|d| air::fits(&e.a, &e.game.world.borrow(), &d))
+    }
     fn fail(&mut self, ed: &mut Editor, e: &anyhow::Error) {
-        if let Some(n) = self.now.take().and_then(|n| n.entry) {
-            ed.library.thumbs.finish(n, Err(format!("{e:#}")));
+        match self.now.take() {
+            Some(Now { entry: Some(n), .. }) => ed.library.thumbs.finish(n, Err(format!("{e:#}"))),
+            Some(n) => self.broken = Some((n.want.asset, self.seen)),
+            None => {}
         }
     }
     fn work(&mut self, a: &Assets, ed: &mut Editor, live: Option<Want>, most: Duration) -> Result<()> {
         self.receive(ed)?;
         let revision = ed.docs.p.revision();
         // Steht das gewünschte Bild schon fertig da, ist das Studio frei
+        if live.is_none()
+            && let Some(n) = self.now.as_mut().filter(|n| n.entry.is_none() && n.want.runs())
+        {
+            n.left = 0;
+        }
         let have = |w: &Want| ed.preview.still.as_ref().is_some_and(|s| s.want == *w && s.revision == revision);
         let live = live.filter(|w| !have(w));
         // Wer live etwas sehen will, geht vor. Dasselbe Ding von der anderen Seite braucht keine neue Bühne
         if let Some(w) = &live {
             let same = self.now.as_ref().is_some_and(|n| n.entry.is_none() && n.want.asset == w.asset);
-            let paint = w.asset.kind == AssetKind::Material;
-            if same && (self.seen == revision || paint || w.pose.is_some()) {
+            let (paint, burst) = (w.asset.kind == AssetKind::Material, w.asset.kind == AssetKind::Effect);
+            let lives = self.seen == revision || paint || burst && self.fits(a, w) || w.pose.is_some();
+            if same && lives {
                 if self.seen != revision {
                     self.seen = revision;
-                    if paint { self.repaint(a)? } else { self.reanimate(a)? }
-                }
-                let n = self.now.as_mut().unwrap();
-                if n.want != *w {
-                    let moved = n.want.pose != w.pose;
-                    (n.want, n.left) = (w.clone(), SETTLE);
-                    if moved {
-                        self.strike();
+                    match () {
+                        _ if paint => self.repaint(a)?,
+                        _ if burst => self.relight(a)?,
+                        _ => self.reanimate(a)?,
                     }
                 }
-            } else if self.build.is_none() {
+                let n = self.now.as_mut().unwrap();
+                if n.want != *w || w.runs() && n.left == 0 {
+                    let old = std::mem::replace(&mut n.want, w.clone());
+                    n.left = SETTLE;
+                    if old.pose != w.pose {
+                        self.strike();
+                    }
+                    if old.run.only != w.run.only {
+                        self.relight(a)?;
+                    }
+                    if old.run.nr != w.run.nr {
+                        self.again();
+                    }
+                }
+            } else if self.build.is_none() && self.broken.as_ref().is_none_or(|b| *b != (w.asset.clone(), revision)) {
                 self.seen = revision;
                 self.begin(a, w.clone(), None);
             }
@@ -155,45 +186,10 @@ impl Studio {
             (self.now, ed.preview.shown) = (None, None);
             // Figuren blicken nach −z, man will ihr Gesicht sehen
             let yaw = if e.asset.kind == AssetKind::Character { 148.0 } else { -32.0 };
-            let want = Want { asset: e.asset.clone(), pose: None, yaw, pitch: 18.0, zoom: 1.0, size: SIZE * 2 };
-            self.begin(a, want, Some(e));
+            let pitch = if e.asset.kind == AssetKind::Effect { 10.0 } else { 18.0 };
+            self.begin(a, wish(e.asset.clone(), yaw, pitch), Some(e));
         }
         self.draw(ed, most)
-    }
-    /// Nur die Materialien sind andere
-    fn repaint(&mut self, a: &Assets) -> Result<()> {
-        let (Room::Open(e), Some(n)) = (&mut self.room, &mut self.now) else { return Ok(()) };
-        let models = std::mem::take(&mut e.a.models);
-        e.a = dress(a, &n.want, &n.size);
-        e.a.models = models;
-        stage::lend(&mut e.a, &self.lent)?;
-        n.left = SETTLE;
-        let m = e.a.materials()?;
-        e.use_materials(&m)
-    }
-    /// Nur die Animationen sind andere
-    fn reanimate(&mut self, a: &Assets) -> Result<()> {
-        let (Room::Open(e), Some(n)) = (&mut self.room, &mut self.now) else { return Ok(()) };
-        let models = std::mem::take(&mut e.a.models);
-        e.a = dress(a, &n.want, &n.size);
-        e.a.models = models;
-        stage::lend(&mut e.a, &self.lent)?;
-        n.left = SETTLE;
-        let r = e.game.world.borrow_mut().renew_anims(&e.a);
-        self.strike();
-        // Halb getippt ist kein Fehler, es gilt der letzte Stand
-        r.inspect_err(|e| log::debug!("{e:#}")).or(Ok(()))
-    }
-    /// Die Figur in die gewünschte Haltung stellen
-    fn strike(&mut self) {
-        let (Room::Open(e), Some(n)) = (&mut self.room, &self.now) else { return };
-        let mut w = e.game.world.borrow_mut();
-        let Some(id) = w.entities.iter().find(|e| e.char.is_some()).map(|e| e.id) else { return };
-        let pose = n.want.pose.as_ref().map(|p| (p.clip.as_str(), p.t));
-        if let Err(e) = w.mime(id, pose) {
-            log::debug!("{e:#}");
-        }
-        w.breathe(0.0);
     }
     /// Bühne bauen: erst messen, dann ausleuchten
     fn begin(&mut self, a: &Assets, want: Want, entry: Option<Entry>) {
@@ -201,12 +197,18 @@ impl Studio {
         let work = move || {
             let mut size = Size::default();
             let mut a = dress(&a, &w, &size);
-            let need = SceneDesc::load(&a, SCENE)?.models().cloned().collect();
+            let mut need: BTreeSet<String> = SceneDesc::load(&a, SCENE)?.models().cloned().collect();
+            let thrown = air::wanted(&a, &w).into_iter().flat_map(|d| d.emitter.clone()).map(|e| e.model);
+            need.extend(thrown.filter(|m| !m.is_empty()));
             a.ready(&need)?;
             a.load_infos(&need)?;
             stage::lend(&mut a, &lent)?;
             for _ in 0..2 {
-                let new = Size::of(&Game::world(&a, SCENE)?, &a.models);
+                let world = Game::world(&a, SCENE)?;
+                let new = match w.asset.kind {
+                    AssetKind::Effect => air::size(world.effects.get(&w.asset.name)?),
+                    _ => Size::of(&world, &a.models),
+                };
                 if new == size {
                     break;
                 }
@@ -216,7 +218,8 @@ impl Studio {
                 a.models = models;
                 stage::lend(&mut a, &lent)?;
             }
-            let world = Game::world(&a, SCENE)?;
+            let mut world = Game::world(&a, SCENE)?;
+            air::alone(&mut world, &w)?;
             Ok((a, world, size))
         };
         let job = std::thread::Builder::new().name("stage".into()).stack_size(8 << 20).spawn(work);
@@ -226,9 +229,10 @@ impl Studio {
         let Some((want, entry, j)) = self.build.take_if(|b| b.2.is_finished()) else { return Ok(()) };
         let Room::Open(e) = &mut self.room else { return Ok(()) };
         let name = want.asset.name.clone();
-        self.now = Some(Now { want, entry, size: Size::default(), left: SETTLE });
+        self.now = Some(Now { want, entry, size: Size::default(), left: SETTLE, pace: Default::default() });
         let (a, world, size) = j.join().unwrap_or_else(|_| anyhow::bail!("{name} crashed"))?;
-        self.now.as_mut().unwrap().size = size;
+        let n = self.now.as_mut().unwrap();
+        (n.size, n.pace) = (size, air::Pace::of(&world, &n.want));
         // Unterwegs kann ein Material dazugekommen sein
         e.a = a;
         let m = e.a.materials()?;
@@ -254,8 +258,10 @@ impl Studio {
             let (pos, target) = n.size.eye(&n.want);
             let eye = Eye { pos: Some(pos), target: Some(target), fov: Some(FOV), debug: 0 };
             e.draw(None, &eye)?;
-            e.game.world.borrow_mut().breathe(0.0);
-            n.left -= 1;
+            let fixed = n.entry.is_some().then_some(SETTLE);
+            n.pace.pass(&mut e.game.world.borrow_mut(), &n.want, fixed);
+            // Wo Zeit vergeht, ist kein Bild das letzte
+            n.left -= (fixed.is_some() || !n.want.runs()) as u32;
             if n.entry.is_none() {
                 ed.preview.shown = Some(n.want.asset.clone());
                 if n.left == 0 {
@@ -277,17 +283,4 @@ impl Studio {
         }
         Ok(())
     }
-}
-fn ball() -> Asset {
-    Asset { kind: AssetKind::Material, name: "editor_studio_ball".into() }
-}
-/// Eigene Dateien darüber legen, ohne die des Editors zu berühren
-fn dress(a: &Assets, w: &Want, s: &Size) -> Assets {
-    let mut own = a.clone();
-    let mut all = a.unsaved.all();
-    all.extend(stage::texts(w, s));
-    own.unsaved = Default::default();
-    own.unsaved.replace(all);
-    own.height = None;
-    own
 }

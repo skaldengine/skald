@@ -6,7 +6,7 @@ mod find;
 mod write;
 
 pub use beside::{flat, get, turned};
-pub use find::{across, axes, middle, of};
+pub use find::{across, middle, of};
 
 use super::{
     Proj,
@@ -14,7 +14,7 @@ use super::{
     surface,
     ways::{Rows, Ways},
 };
-use crate::{editor::Cx, theme};
+use crate::{editor::Cx, inside::View, theme};
 use egui::{Align2, FontId, Key, Painter, PointerButton, Pos2, Stroke, Ui};
 use glam::{Affine3A, Vec3};
 use skald_drive::track::Road;
@@ -79,7 +79,8 @@ impl Dots {
     pub fn ui(&mut self, ui: &Ui, g: &Painter, cx: &mut Cx, p: &Proj, mouse: Option<Pos2>, free: bool) -> bool {
         let all = {
             let Some(l) = &cx.live else { return false };
-            let (w, sel) = (l.game.world.borrow(), &cx.ed.select);
+            let (world, sel) = (l.game.world.borrow(), &cx.ed.select);
+            let w = View::new(&world, cx.ed);
             let mine = sel.items().iter().rev().take(6).filter(|i| !sel.locked.contains(&i.thing));
             mine.flat_map(|i| of(&w, &cx.ed.docs.p, *i, self.ways.road())).collect::<Vec<_>>()
         };
@@ -153,7 +154,8 @@ impl Dots {
         cx.ed.docs.p.begin(&label);
         let r = {
             let w = cx.live.as_ref().map(|l| l.game.world.borrow());
-            let ground = |x: f32, z: f32| w.as_ref().map_or(0.0, |w| w.ground(x, z));
+            let f = cx.ed.look.frame;
+            let ground = |x: f32, z: f32| w.as_ref().map_or(0.0, |w| f.floor(w, x, z));
             write::write(&mut cx.ed.docs.p, &d, to, how, &ground)
         };
         if let Err(e) = r {
@@ -177,7 +179,7 @@ impl Dot {
 fn under(cx: &Cx, p: &Proj, m: Pos2, at: Vec3, up: bool, low: bool) -> Option<Vec3> {
     let soil = || {
         let (o, d) = p.ray(m);
-        surface::soil(&cx.live.as_ref()?.game.world.borrow(), o, d)
+        surface::soil(cx, o, d)
     };
     (low && !up).then(soil).flatten().or_else(|| plane(p, m, at, up))
 }

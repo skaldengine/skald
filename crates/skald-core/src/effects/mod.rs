@@ -41,6 +41,10 @@ impl EffectDesc {
         })
     }
 }
+/// Name und Text aller Effekte, die die Engine mitbringt
+pub fn built_in_texts() -> &'static [(&'static str, &'static str)] {
+    LIBRARY
+}
 
 impl Library {
     /// Nur, was die Engine mitbringt
@@ -61,6 +65,10 @@ impl Library {
             let have: Vec<_> = self.0.keys().map(String::as_str).collect();
             format!("There is no effect '{n}'. Write effects/{n}.toml or use one of these: {}", have.join(", "))
         })
+    }
+    /// Modelle, die einer der Effekte wirft
+    pub fn models(&self) -> impl Iterator<Item = &String> {
+        self.0.values().flat_map(|d| &d.emitter).map(|e| &e.model).filter(|m| !m.is_empty())
     }
     /// Fassung eines Effekts für eine Oberfläche: `bullet` auf `wood` ist `bullet_wood`, sonst der einer verwandten
     /// Oberfläche, sonst `bullet` selbst
