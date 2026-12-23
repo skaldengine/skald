@@ -67,7 +67,7 @@ a = { set = "ice", size = 1, rough = 0.1, tint = [0.02, 0.04, 0.05], bump = 0.2 
 wear = 0
 # ---------------- Fields, goods
 [simulation_korn]
-a = { set = "drygrass", size = 0.9, tint = [1.5, 1.15, 0.5] }
+a = { set = "drygrass", size = 1.6, tint = [1.3, 1.02, 0.48] }
 sss = 0.3
 vary = 0.35
 wear = 0
@@ -198,5 +198,5 @@ cloth = true
 a = { set = "cloth", size = 0.4, tint = [0.20, 0.50, 0.26] }
 cloth = true
 [simulation_leinen]
-a = { set = "simulation_putz", size = 1.0, tint = [1.10, 1.06, 0.98], bump = 0.2 }
+a = { set = "cloth", size = 0.14, tint = [1.10, 1.06, 0.98], bump = 0.1 }
 cloth = true

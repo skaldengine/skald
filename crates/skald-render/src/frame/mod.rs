@@ -43,7 +43,7 @@ use crate::{Look, MAX_INST, Quality, Renderer, View};
 use anyhow::{Context, Result};
 use eye::Eye;
 use glam::{Vec2, Vec3};
-use skald_gpu::{Cmd, Gpu, Pipelines};
+use skald_gpu::{Cmd, Gpu, Pipelines, lap};
 use std::sync::Arc;
 use world::Scene;
 
@@ -168,7 +168,9 @@ impl Renderer {
         let things = &v.instances[..v.instances.len().min(MAX_INST as usize)];
         let skins = figures::place(&mut self.res, things, &eye, self.n)?;
         figures::faces(cmd, &mut self.res, &skins, self.n);
+        lap("bodies");
         let inst = instances::table(cmd, &self.res, &v.cam, things, &skins);
+        lap("table");
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
         self.passes.water.follow(cmd, v, cur);
         self.passes.plan.follow(&self.gpu, cmd, &self.res, v.plan.as_ref())?;
@@ -192,6 +194,7 @@ impl Renderer {
             p.weather.ambient(cmd, &x);
         });
         self.trail_fresh = false;
+        lap("lamps");
         let scene = Scene { eye: &eye, things, table: &inst, skins: &skins };
         cmd.scope("characters", |cmd| p.figures.record(cmd, &x, &self.res, &skins));
         p.water.tend(cmd, &x);
@@ -210,8 +213,9 @@ impl Renderer {
             cmd.aside(world)?;
         }
         figures::settle(&mut self.res, &skins);
-
+        lap("rays");
         let work = work::list(&self.res, &scene);
+        lap("sorting");
         p.geometry.record(cmd, &x, &work, self.n);
         cmd.join()?;
         p.lighting.record(cmd, &x, &self.quality, p.geometry.visible(), self.n);
@@ -246,6 +250,7 @@ impl Renderer {
         #[cfg(feature = "editor")]
         p.editor.record(cmd, &x, things, p.geometry.visible(), eye.vp_clean, self.n);
         self.last = Last { vp: eye.vp_clean, inv: eye.vp.inverse(), cam: eye.pos };
+        lap("passes");
         Ok(())
     }
 }

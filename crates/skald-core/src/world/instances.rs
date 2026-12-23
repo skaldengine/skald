@@ -3,7 +3,7 @@ use super::{Entity, World};
 use crate::scene::Kind;
 use glam::{Mat4, Vec3};
 use rayon::prelude::*;
-use skald_render::{I_LAMP, I_TERRAIN, I_WIND, Instance, MAX_INST};
+use skald_render::{I_LAMP, I_TERRAIN, I_WIND, Instance, MAX_INST, lap};
 use std::collections::HashMap;
 
 impl World {
@@ -11,8 +11,10 @@ impl World {
         let one = |e: &Entity| self.shown(e, mesh, slot);
         // Zehntausende Büsche und Steine gehen auf alle Kerne, ein Zimmer rechnet einer allein
         let mut out: Vec<Instance> = self.entities.par_iter().with_min_len(1024).filter_map(one).collect();
+        lap("things");
         if let Some(l) = &self.sim {
             l.instances(self, mesh, &mut out);
+            lap("simulation");
         }
         self.nearest(&mut out);
         out

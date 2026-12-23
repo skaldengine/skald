@@ -127,6 +127,7 @@ impl Living {
             70.0 * f,
             FxDesc {
                 kind: "flamme".into(),
+                color: [5.0, 1.5, 0.28, 0.9],
                 vel: Vec3::Y * 3.2,
                 spread: 0.7,
                 size: 1.1 + f * 1.3,

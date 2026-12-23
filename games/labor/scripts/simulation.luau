@@ -20,7 +20,10 @@ local after = nil -- und danach geschieht das. Gibt es Stunden zurück, laufen a
 local plain = false -- ohne Bedienung, für Bilder und Filme
 
 function start()
-    view.start({ pos = v3(0, 0, -20), dist = 190, yaw = 12, range = { 14, 900 }, pitch = { 22, 54 }, area = { -780, -780, 780, 780 } })
+    view.start({
+        pos = v3(0, 0, -20), dist = 190, yaw = 12, range = { 14, 900 }, pitch = { 22, 54 },
+        area = { -780, -780, 780, 780 },
+    })
     hour = sim.hour
     world.sky.time = hour
 end

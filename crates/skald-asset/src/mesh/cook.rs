@@ -138,7 +138,7 @@ impl RawMesh {
         Ok(loose)
     }
 
-    fn of_material(&self, m: u32) -> Vec<u32> {
+    pub(super) fn of_material(&self, m: u32) -> Vec<u32> {
         self.indices
             .chunks_exact(3)
             .zip(&self.tri_material)
@@ -148,7 +148,7 @@ impl RawMesh {
     }
 
     /// Ecken an Materialgrenzen bleiben auf allen Stufen fest, sonst entstehen Risse.
-    fn material_borders(&self, pos_id: &[u32]) -> Vec<bool> {
+    pub(super) fn material_borders(&self, pos_id: &[u32]) -> Vec<bool> {
         let mut owner = vec![u32::MAX; self.vertices.len()];
         let mut fixed = vec![false; self.vertices.len()];
         for (t, m) in self.indices.chunks_exact(3).zip(&self.tri_material) {
@@ -176,7 +176,7 @@ impl RawMesh {
     }
 
     /// Normale, Masken und Knochen beeinflussen den Fehler, damit Kanten und Übergänge erhalten bleiben.
-    fn attributes(&self) -> Vec<f32> {
+    pub(super) fn attributes(&self) -> Vec<f32> {
         // Jeder Knochen bekommt eine eigene Richtung. In Ruhe ist ein langer Körper gerade und ließe sich zu Dreiecken
         // über viele Wirbel vereinfachen, die in jeder Kurve herausstechen. So kostet das Überspringen von Knochen
         // Fehler.
@@ -198,7 +198,7 @@ impl RawMesh {
     }
 
     /// Gewicht jeder Eigenschaft als Fehler in Metern. Knochen zählen nach ihrer üblichen Länge.
-    fn weights(&self) -> [f32; ATTRS] {
+    pub(super) fn weights(&self) -> [f32; ATTRS] {
         let mut l: Vec<f32> =
             self.bones.iter().filter(|b| b.parent >= 0).map(|b| b.pos.length()).filter(|l| *l > 0.01).collect();
         l.sort_by(f32::total_cmp);

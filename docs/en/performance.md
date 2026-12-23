@@ -107,7 +107,7 @@ Commands, saved files, loading screens and resizing the window do not count. A f
 
 All pipelines are built before the first frame, with a progress bar, and the driver's result is stored on disk. So none can cause a hitch later, except in dev mode when a shader file changes.
 
-`skald play --bot NAME --bench 60 --no-vsync` lists the slowest frames. `step_ms` is the time in scripts and physics, `draw_ms` the time for preparing the picture, `wait_ms` the time spent waiting for the graphics card, its driver and the screen, `slower_passes` what took longer there than usual. A long `step_ms` at a scene change means that the scene was not [prepared](scripting.md#scene-changes).
+`skald play --bot NAME --bench 60 --no-vsync` lists the slowest frames. `step_ms` is the time in scripts and physics, `draw_ms` the time for preparing the picture, `wait_ms` the time spent waiting for the graphics card, its driver and the screen, `slower_passes` what took longer there than usual. `draw_parts_ms` splits an ordinary `draw_ms`: `things` are the entities, `simulation` what a [simulation](simulation.md) shows, `table` and `sorting` the lists for the graphics card, `rays` the figures and the world for ray tracing, `passes` the commands, `waiting` is not work. A long `step_ms` at a scene change means that the scene was not [prepared](scripting.md#scene-changes).
 
 ## Fixed limits
 

@@ -434,7 +434,7 @@ far = 400                  # not drawn beyond
 
 `model` is a single still model instead of poses, `height` lifts it above the ground (birds, fish), `turn` rotates it in degrees.
 
-`skald sim bake FIGURE --walk 1.5` writes such models from a [character](scene-format.md#character-files), one step cycle long, and prints the `[look]` for them. `--clip NAME` takes an animation of the figure instead, `--poses 8` their number.
+`skald sim bake FIGURE --walk 1.5` writes such models from a [character](scene-format.md#character-files), one step cycle long, and prints the `[look]` for them. `--clip NAME` takes an animation of the figure instead, `--poses 8` their number. A figure made for close views has far more triangles than a crowd needs, so each model gets `--triangles 6000`, or all of them with `0`.
 
 ## Scripts
 

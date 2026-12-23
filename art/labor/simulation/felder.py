@@ -3,16 +3,27 @@ python art/labor/simulation/felder.py  →  models/simulation_felder.skraw, scen
 
 import os
 import numpy as np
-from form import P, ZIEL
+from form import P, ZIEL, rausche
 from land import hoehe
 from skraw import Part, write
-from stadt import LAND, MAUER, MITTE, dist, neu, ort, plan, strassen
+from stadt import LAND, MAUER, MITTE, dist, neu, plan, strassen
 
 # Zwischen Mauer und Weg, zwischen den Wegen, dahinter. Am Weg bleibt Platz für Höfe
 RINGE = [(MAUER + 24, LAND[0] - 27), (LAND[0] + 27, LAND[1] - 27), (LAND[1] + 27, LAND[1] + 135)]
 # Material, Höhe der Pflanzen, wie oft
-ARTEN = [("korn", 0.85, 5), ("saat", 0.16, 4), ("acker", 0.16, 3), ("kohl", 0.30, 1), ("lavendel", 0.45, 1)]
-NETZ = 4.0
+ARTEN = [("korn", 0.7, 5), ("saat", 0.30, 4), ("acker", 0.28, 3), ("kohl", 0.30, 1), ("lavendel", 0.45, 1)]
+NETZ = 5.0
+# Wölbäcker: So breit ist ein Beet, dazwischen liegt eine Furche
+BEET, TIEF = 5.0, 0.16
+
+
+def orte(R, w):
+    """Wie `ort` in stadt.py, für viele Punkte"""
+    a = np.radians(w)
+    k = 1 + 0.055 * np.sin(2 * a + 0.6) + 0.03 * np.sin(3 * a + 2.1)
+    x, y = np.cos(a), np.sin(a)
+    r = R * k + 5.5 * rausche(x * 2.3 + R / 90, y * 2.3 - R / 70, 11)
+    return MITTE + np.stack([r * x, r * y], 1)
 
 
 def felder(rng):
@@ -27,7 +38,8 @@ def felder(rng):
                 breit = np.degrees(rng.uniform(11, 30) / ((a + b) / 2))
                 feld = (a + rng.uniform(0, 5), b - rng.uniform(0, 12), w, w + breit)
                 w += breit + np.degrees(1.6 / a)
-                probe = np.array([ort(r, q) for r in np.linspace(*feld[:2], 5) for q in np.linspace(*feld[2:], 4)])
+                r, q = np.meshgrid(np.linspace(*feld[:2], 5), np.linspace(*feld[2:], 4))
+                probe = orte(r.ravel(), q.ravel())
                 fern = np.abs(weg[None] - (probe[:, 0] + 1j * probe[:, 1])[:, None]).min()
                 if w < 358 and fern > 9 and min(abs(dist(p)) for p in probe) > 62:
                     alle.append((*feld, rng.choice(len(ARTEN), p=np.array([k[2] for k in ARTEN]) / 14)))
@@ -40,13 +52,16 @@ def netz(feld, rng):
     a, b, v, w, art = feld
     hoch = ARTEN[art][1]
     n = max(int((b - a) / NETZ), 2)
-    m = max(int(np.radians(w - v) * a / NETZ), 2)
+    breit = np.radians(w - v) * (a + b) / 2
+    beete = max(round(breit / BEET), 1)
+    m = beete * 4
     s, t = np.meshgrid(np.linspace(0, 1, n + 1), np.linspace(0, 1, m + 1), indexing="ij")
-    xz = np.array([ort(a + (b - a) * p, v + (w - v) * q) for p, q in zip(s.ravel(), t.ravel())])
+    xz = orte((a + (b - a) * s).ravel(), (v + (w - v) * t).ravel())
+    furche = 0.5 + 0.5 * np.cos(t.ravel() * beete * 2 * np.pi)
     # Kein Rand ist mit dem Lineal gezogen
     aussen = ((s == 0) | (s == 1) | (t == 0) | (t == 1)).ravel()
-    xz += rng.normal(0, 0.45, xz.shape) * aussen[:, None]
-    y = hoehe(xz[:, 0], xz[:, 1]) + hoch * (1 + 0.12 * rng.uniform(-1, 1, len(xz)))
+    xz += rng.normal(0, 0.2, xz.shape) * aussen[:, None]
+    y = hoehe(xz[:, 0], xz[:, 1]) + hoch * (1 + 0.08 * rng.uniform(-1, 1, len(xz))) - TIEF * furche
     pos = np.stack([xz[:, 0], y, xz[:, 1]], 1)
     e = 3.0
     dx = (hoehe(xz[:, 0] + e, xz[:, 1]) - hoehe(xz[:, 0] - e, xz[:, 1])) / (2 * e)
@@ -69,13 +84,15 @@ def netz(feld, rng):
     unten = pos[rand] - [0, hoch + 0.3, 0] + aus * (0.25 + hoch * 0.5)
     k, o = len(rand), len(pos)
     j = np.arange(k - 1)
-    seite = np.concatenate([np.stack([o + j, o + j + 1, o + k + j + 1], 1), np.stack([o + j, o + k + j + 1, o + k + j], 1)])
+    seite = [np.stack([o + j, o + j + 1, o + k + j + 1], 1), np.stack([o + j, o + k + j + 1, o + k + j], 1)]
+    seite = np.concatenate(seite)
     alles = np.concatenate([pos, pos[rand], unten])
     f = np.cross(alles[seite[0, 1]] - alles[seite[0, 0]], alles[seite[0, 2]] - alles[seite[0, 0]])
     if f @ aus[0] < 0:
         seite = seite[:, ::-1]
     c = np.zeros((len(alles), 4))
     c[:, 0], c[:, 2] = 1.0, rng.random()
+    c[:o, 0] = 1 - 0.4 * furche
     c[o + k :, 0] = 0.6
     schraeg = aus + [0, 0.8, 0]
     schraeg /= np.linalg.norm(schraeg, axis=1, keepdims=True)
@@ -104,13 +121,14 @@ def main():
     for a, b, v, w, _ in alle:
         r = np.radians(w - v) * (a + b) / 4 + 1.5
         for q in np.arange(a + r * 0.5, b, r * 1.1):
-            p = ort(q, (v + w) / 2)
+            p = orte(np.array([q]), np.array([(v + w) / 2]))[0]
             frei.append(f"[{p[0]:.0f}, {p[1]:.0f}, {r:.0f}]")
     zeilen = [
         "# Fields around the town and the trees between them. Written by art/labor/simulation/felder.py",
         "[[entity]]",
         'name = "fields"',
         f'model = "{P}felder"',
+        "rt = false",
         "[[scatter]]",
         f'models = ["{P}linde_0", "{P}linde_1", "{P}busch", "{P}obst_0", "{P}busch"]',
         "count = 2400",

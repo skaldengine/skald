@@ -3,17 +3,19 @@
 use super::watch::Watch;
 use crate::{
     engine::measure::r2,
-    hitch::log::{Frame, Log, slower, usual},
+    hitch::log::{Frame, Log, median, slower, usual},
     session::Session,
 };
 use serde_json::{Value, json};
-use skald_gpu::{FRAMES, Gpu};
+use skald_gpu::{FRAMES, Gpu, laps};
 use std::{collections::HashMap, sync::Arc, time::Instant};
 
 #[derive(Default)]
 pub struct Bench {
     log: Log,
     watch: Option<Watch>,
+    /// Woran der Prozessor bei jedem Bild saß
+    parts: HashMap<&'static str, Vec<f32>>,
     /// Abstände der gezeigten Bilder, wenn errechnete dabei sind
     pub gaps: Vec<f32>,
 }
@@ -22,6 +24,7 @@ impl Bench {
         // Die ersten Bilder nach dem Laden gehören nicht zum Spiel
         if s.meter.frames.len() > 30 || !self.log.frames.is_empty() {
             self.log.push(s, real);
+            laps().into_iter().for_each(|(n, t)| self.parts.entry(n).or_default().push(t));
         }
     }
     /// Ein Bild ist abgeschickt, dessen Eingabe zu `since` gelesen wurde
@@ -52,6 +55,8 @@ impl Bench {
         let low = t[..k].iter().map(|f| f.real).sum::<f32>() / k.max(1) as f32;
         let mid = t.get(t.len() / 2).map_or(0.0, |f| f.real);
         let usual = usual(all.iter().copied());
+        let mut parts: Vec<_> = self.parts.iter().map(|(n, v)| (*n, r2(median(v.iter().copied())))).collect();
+        parts.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(b.0)));
         let bad = t.iter().filter(|f| f.real > mid * 1.6).count();
         json!({
             "gpu": gpu, "output": size, "seconds": r2(avg(|f| f.real) * n / 1000.0), "frames": all.len(),
@@ -59,7 +64,7 @@ impl Bench {
             "median_ms": r2(mid), "slowest_frame_ms": r2(t.first().map_or(0.0, |f| f.real)),
             "cpu_ms": r2(avg(|f| f.step)), "draw_ms": r2(avg(|f| f.draw)), "gpu_ms": r2(avg(|f| f.gpu)),
             // Davon hat das Programm nur auf die Karte gewartet
-            "wait_ms": r2(avg(|f| f.wait)),
+            "wait_ms": r2(avg(|f| f.wait)), "draw_parts_ms": parts.iter().filter(|p| p.1 > 0.0).collect::<Vec<_>>(),
             "render_scale": r2(avg(|f| f.scale)),
             // Mit Zwischenbildern kommt das gezeichnete Bild einen halben Abstand später
             "input_to_picture_ms": self.watch.as_ref().map(|w| r2(w.mean() + self.pacing().map_or(0.0, |p| p.0))),

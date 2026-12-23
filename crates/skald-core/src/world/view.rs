@@ -13,6 +13,7 @@ impl World {
         let mut ribbons = self.fx.ribbons(cam.pos, &|x, z| self.surface(x, z));
         self.ai_lines(&mut ribbons);
         let (env, air) = self.air();
+        skald_render::lap("lights");
         let mut v = View {
             cam,
             env,

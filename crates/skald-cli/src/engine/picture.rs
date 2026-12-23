@@ -3,7 +3,7 @@ use super::{Engine, Img, detail::Gaze, marks};
 use anyhow::Result;
 use glam::Vec3;
 use skald_core::ui::Text;
-use skald_gpu::Swapchain;
+use skald_gpu::{Swapchain, lap, start_laps};
 use skald_render::{Camera, Overlay};
 use std::time::Duration;
 
@@ -55,6 +55,7 @@ impl Engine {
         if let Some(begin) = self.waiting {
             return self.draw_waiting(begin, swap, top);
         }
+        start_laps();
         self.visit(eye)?;
         let q = &self.r.quality;
         self.game.world.borrow_mut().desk.fewer = [1.0 - q.plants, 1.0 - q.particles];
@@ -68,7 +69,9 @@ impl Engine {
             // Einzelbilder warten auf jede Textur, damit sie immer gleich aussehen
             self.stock.fill(&mut self.r, &w, &g, Duration::MAX)?;
         }
+        lap("assets");
         self.slots.update(&w, &mut self.r)?;
+        lap("figures");
         let mut v = w.view(&self.r.res.mesh_ids, &self.slots.map);
         eye.turn(&mut v.cam);
         if eye.free() {
@@ -97,6 +100,7 @@ impl Engine {
             self.snapping = Some(slot);
             self.r.snap();
         }
+        lap("view");
         let r = self.r.render_with(&v, self.size, swap, top);
         if let Some(px) = self.r.snapped()
             && let Some(slot) = self.snapping.take()

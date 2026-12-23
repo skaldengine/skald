@@ -67,7 +67,7 @@ impl Sim {
         s.populate()?;
         if let Some(t) = &mut s.town {
             t.start(&mut s.stage)?;
-            t.places(&mut s.stage);
+            t.places(&mut s.stage, None);
         }
         s.note();
         Ok(s)
@@ -163,9 +163,8 @@ impl Sim {
         if let Some(town) = &mut self.town {
             town.wind = self.wind;
             town.step(&mut self.stage, &self.clock);
-            if self.follow || tick % 16 == 0 {
-                town.places(&mut self.stage);
-            }
+            let turn = tick as usize % crate::town::TURNS;
+            town.places(&mut self.stage, (!self.follow).then_some(turn));
             self.events.append(&mut town.events);
         }
         lap(&mut self.spent.town, t);

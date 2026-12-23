@@ -7,7 +7,7 @@ use crate::{
 use anyhow::{Context, Result};
 use glam::{Mat4, Vec3};
 use skald_gpu::{
-    Cmd, Gpu, HdrSpace, Image, ImageDesc, Pipelines, ShaderPaths, Swapchain, Use, gpu_location_readback, vk,
+    Cmd, Gpu, HdrSpace, Image, ImageDesc, Pipelines, ShaderPaths, Swapchain, Use, gpu_location_readback, lap, vk,
 };
 use std::{collections::HashMap, sync::Arc, thread::JoinHandle};
 
@@ -121,7 +121,9 @@ impl Renderer {
         if let Some(t) = &self.t {
             self.passes.skin.prepare(&self.gpu, t, self.res.any_skin(), swap.is_some())?;
         }
+        lap("targets");
         let mut cmd = self.gpu.begin()?;
+        lap("waiting");
         self.record(&mut cmd, v)?;
         if let Some(t) = &mut top {
             t.draw(&mut cmd, &self.t.as_ref().context("there are no render targets")?.full.ldr)?;

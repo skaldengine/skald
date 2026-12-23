@@ -249,11 +249,14 @@ impl Town {
         }
         out
     }
-    /// Orte in die Tabellen schreiben, für Regeln und Skripte
-    pub fn places(&self, s: &mut Stage) {
+    /// Orte in die Tabellen schreiben, für Regeln und Skripte. `turn`: nur, wer in dieser Runde von [`TURNS`] dran ist
+    pub fn places(&self, s: &mut Stage, turn: Option<usize>) {
         let n = s.tables[PEOPLE].rows();
-        let all: Vec<Option<(Vec2, Vec2)>> = (0..n)
+        let some = turn.map_or(0..n, |k| n * k / TURNS..n * (k + 1) / TURNS);
+        let first = some.start;
+        let all: Vec<Option<(Vec2, Vec2)>> = some
             .into_par_iter()
+            .with_min_len(1024)
             .map(|r| {
                 let t = &s.tables[PEOPLE];
                 if !t.is_live(r) {
@@ -263,15 +266,20 @@ impl Town {
                 self.walker(s, r, 0.0).map(|w| (w.0, w.1)).or_else(here)
             })
             .collect();
-        let wagons = self.wagons(s, 0.0);
+        let wagons = if turn.is_none_or(|k| k == 0) { self.wagons(s, 0.0) } else { vec![] };
         let mut put = |t: usize, r: usize, p: Vec2, d: Vec2| {
             let t = &mut s.tables[t];
             (t.f_mut(X)[r], t.f_mut(Z)[r], t.f_mut(HEADING)[r]) = (p.x, p.y, yaw(d));
         };
-        all.iter().enumerate().filter_map(|(r, p)| p.map(|p| (r, p))).for_each(|(r, (p, d))| put(PEOPLE, r, p, d));
+        all.iter()
+            .enumerate()
+            .filter_map(|(r, p)| p.map(|p| (first + r, p)))
+            .for_each(|(r, (p, d))| put(PEOPLE, r, p, d));
         wagons.into_iter().for_each(|(r, p, d, _)| put(CARTS, r as usize, p, d));
     }
 }
+/// In so vielen Schritten kommt jeder einmal dran, der nicht verfolgt wird
+pub const TURNS: usize = 16;
 fn leg_of(t: &Table, row: usize) -> Leg {
     Leg { edge: t.u(EDGE)[row] - 1, from: t.f(FROM)[row], to: t.f(TO)[row], prev: t.u(PREV)[row], next: t.u(NEXT)[row] }
 }

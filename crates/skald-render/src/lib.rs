@@ -20,7 +20,7 @@ pub use probe::{NOTHING, Seen};
 pub use quality::{Hdr, Level, Look, PRESETS, Quality, Rays, Upscaler, Upscaling, Vision};
 pub use renderer::{Renderer, show};
 pub use res::*;
-pub use skald_gpu::LOAD;
+pub use skald_gpu::{LOAD, lap};
 pub use snapshot::Snapshot;
 pub use view::*;
 pub use water::{

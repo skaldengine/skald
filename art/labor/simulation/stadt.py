@@ -105,7 +105,8 @@ def plan():
         for i, t in enumerate(speiche(w, RINGE[0], WEIT if w != 90 else 640, w == 90)):
             strasse("street", t)
     # Über den Platz, zwischen Kirche und Markt hindurch
-    strassen.append(("alley", np.array([ort(RINGE[0], 90), MITTE + [-1.8, 14], MITTE + [-1.8, -20], ort(RINGE[0], 270)])))
+    quer = [ort(RINGE[0], 90), MITTE + [-1.8, 14], MITTE + [-1.8, -20], ort(RINGE[0], 270)]
+    strassen.append(("alley", np.array(quer)))
     # Kai auf beiden Seiten, so weit die Mauer reicht
     for s in (-1, 1):
         x = np.arange(-352, 353, 4.0)
@@ -214,10 +215,12 @@ def bild(f):
     q = lambda p: tuple(np.asarray(p) * 0.75 + 650)
     x = np.arange(-870, 871, 10.0)
     d.line([q((a, fluss(a))) for a in x], fill=(70, 110, 140), width=int(BREIT * 1.5))
+    grau = (210, 210, 210)
+    farbe = dict(street=(230, 220, 190), lane=(200, 185, 160), quay=grau, alley=grau, track=(170, 140, 90))
     for art, p in strassen:
         d.line(
             [q(a) for a in p],
-            fill=dict(street=(230, 220, 190), lane=(200, 185, 160), quay=(210, 210, 210), alley=(210, 210, 210), track=(170, 140, 90))[art],
+            fill=farbe[art],
             width=5 if art == "street" else 3,
         )
     for a, p, _ in mauer:

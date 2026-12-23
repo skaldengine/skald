@@ -32,6 +32,9 @@ pub struct Opts {
     /// Number of poses
     #[arg(long, default_value_t = 8)]
     poses: usize,
+    /// Triangles of each model. 0 keeps all of the figure
+    #[arg(long, default_value_t = 6000)]
+    triangles: usize,
     /// Scene in which the figure can exist. Default: the first of the game
     #[arg(long)]
     scene: Option<String>,
@@ -66,8 +69,12 @@ pub fn run(root: &Path, game: &str, o: &Opts) -> Result<String> {
     let clip = clip.transpose()?;
     let speed = if clip.is_some() { 0.0 } else { o.walk };
     let (shots, frames) = film(&mut c.anim, clip, speed, scale)?;
-    let raw = RawMesh::load(&a.cook.source(&format!("models/{model}.skraw")))?;
+    let mut raw = RawMesh::load(&a.cook.source(&format!("models/{model}.skraw")))?;
     ensure!(!raw.skin.is_empty(), "the model {model} has no bones");
+    if o.triangles > 0 {
+        // Einmal für alle: So hat jede Haltung dieselben Dreiecke, und nichts zittert beim Gehen
+        raw.thin(o.triangles)?;
+    }
     let what = o.clip.as_deref().unwrap_or("walk");
     let name = o.name.clone().unwrap_or_else(|| format!("{}_{what}", o.figure));
     for k in 0..o.poses {

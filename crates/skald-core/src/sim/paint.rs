@@ -191,7 +191,7 @@ impl Canvas<'_> {
         let (a, b) = (((r.0 - self.from) * self.per_m).ceil(), ((r.1 - self.from) * self.per_m).floor());
         let last = Vec2::new(self.w as f32 - 1.0, self.h as f32 - 1.0);
         let (a, b) = (a.max(Vec2::ZERO), b.min(last));
-        a.cmple(b).all().then(|| ([a.x as u32, a.y as u32], [b.x as u32, b.y as u32]))
+        a.cmple(b).all().then_some(([a.x as u32, a.y as u32], [b.x as u32, b.y as u32]))
     }
     fn each(&mut self, r: Rect, mut f: impl FnMut(Vec2, &mut u32)) {
         let Some((a, b)) = self.points(r) else { return };

@@ -2,6 +2,7 @@
 [[entity]]
 name = "fields"
 model = "simulation_felder"
+rt = false
 [[scatter]]
 models = ["simulation_linde_0", "simulation_linde_1", "simulation_busch", "simulation_obst_0", "simulation_busch"]
 count = 2400
