@@ -114,6 +114,9 @@ impl World {
     pub(crate) fn settle_body(&mut self, i: usize) {
         let e = &self.entities[i];
         let at = (e.pos, e.rot, e.scale);
+        if e.boat.is_some() && at.0.is_finite() && at.1.is_finite() {
+            self.phys.berth(e.id, at.0, at.1);
+        }
         if e.body.as_ref().is_none_or(|b| !b.on || b.at == at) {
             return;
         }

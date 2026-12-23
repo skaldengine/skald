@@ -74,3 +74,26 @@ fn a_gate_that_swung_open_still_hangs_after_loading() {
         (y.num("vector.magnitude(world:find('gate').pos - v3(-0.5, 1, 0))"), y.num("world:find('gate').pos.y"));
     assert!((away - 0.5).abs() < 0.05 && (h - 1.0).abs() < 0.05, "the gate is {away} m from its hinge at {h}");
 }
+#[test]
+fn a_boat_takes_its_deck_and_its_passenger_along() {
+    let sea = "[[water]]\npos = [0, 1.5, 0]\nsize = [80, 80]\n[[entity]]\nname = \"held\"\ncharacter = \"mensch\"\n\
+               pos = [0, 1.7, 0]\n[[entity]]\nname = \"boat\"\npos = [0, 1.5, 0]\nboat = { size = [6, 3, 0.8], \
+               mass = 1200, bow = 6 }\ncollider = { shape = \"box\", size = [1.2, 0.03, 2.4], offset = [0, -0.2, 0] }\n";
+    let mut y = Yard::new("boat", sea);
+    y.run(1.0);
+    y.eval("world:find('boat'):sail(1, 0)");
+    y.run(4.0);
+    let far = "vector.magnitude((held.pos - world:find('boat').pos) * v3(1, 0, 1))";
+    let (z, away) = (y.num("world:find('boat').pos.z"), y.num(far));
+    assert!(z < -2.0, "the boat only gets to z = {z}");
+    assert!(away < 1.0, "the passenger is {away} m from the middle of the boat");
+    // Umgesetzt bleibt es dort, auch nach dem Laden
+    y.eval("world:find('boat'):sail(0, 0) world:find('boat').pos = v3(12, 1.5, 0)");
+    y.run(0.5);
+    let x = y.num("world:find('boat').pos.x");
+    assert!((x - 12.0).abs() < 1.0, "the boat went back to x = {x}");
+    y.reload();
+    y.run(0.5);
+    let x = y.num("world:find('boat').pos.x");
+    assert!((x - 12.0).abs() < 1.0, "after loading the boat is at x = {x}");
+}
