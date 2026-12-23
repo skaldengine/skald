@@ -3,6 +3,8 @@ mod air;
 mod camera;
 mod curve;
 mod develop;
+#[cfg(feature = "editor")]
+mod edit;
 mod env;
 mod instance;
 
@@ -10,6 +12,8 @@ pub use air::*;
 pub use camera::Camera;
 pub use curve::{CURVE, curve};
 pub use develop::{Glare, Grade, Lens, Meter, Probe, Regions, Tone};
+#[cfg(feature = "editor")]
+pub use edit::*;
 pub use env::Env;
 pub use instance::*;
 
@@ -47,6 +51,8 @@ pub struct View {
     /// Harter Schnitt: Zeitverlauf verwerfen
     pub cut: bool,
     pub debug: u32,
+    #[cfg(feature = "editor")]
+    pub edit: Option<EditView>,
     /// Diese Figur mit dem Hintergrund vergleichen. Das Ergebnis steht in `Renderer::contrast`
     pub probe: Option<Probe>,
     /// Hintergrund eines Menüs: 0 = scharf, 1 = Mattglas
