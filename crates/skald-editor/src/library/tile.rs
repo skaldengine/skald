@@ -89,10 +89,14 @@ fn facts(ui: &mut Ui, cx: &Cx, e: &Entry) {
             line(ui, format!("Materials: {}", m.materials.join(", ")));
         }
     }
-    let whose = if e.own { "in this game" } else { "shared by all games" };
-    line(ui, format!("{}, {whose}", size_text(e.bytes)));
-    let short = e.file.strip_prefix(&cx.ed.root).unwrap_or(&e.file).to_string_lossy().replace('\\', "/");
-    ui.label(RichText::new(short).monospace().size(10.5).color(theme::FAINT));
+    if e.asset.kind == AssetKind::Effect && !e.own {
+        line(ui, "Comes with the engine. Changing it makes a copy in this game".into());
+    } else {
+        let whose = if e.own { "in this game" } else { "shared by all games" };
+        line(ui, format!("{}, {whose}", size_text(e.bytes)));
+        let short = e.file.strip_prefix(&cx.ed.root).unwrap_or(&e.file).to_string_lossy().replace('\\', "/");
+        ui.label(RichText::new(short).monospace().size(10.5).color(theme::FAINT));
+    }
     let what = match e.asset.kind {
         AssetKind::Material if viewport::stick::sticks(cx, &e.asset.name) => {
             "Drag it onto any surface. Double click: stick it where the camera looks"
@@ -145,10 +149,24 @@ fn menu(ui: &mut Ui, cx: &mut Cx, e: &Entry) {
     if k == AssetKind::Material && row(ui, true, icons::PALETTE, "Change it") {
         cx.ed.open_material(&e.asset.name);
     }
+    if k == AssetKind::Effect {
+        if row(ui, !cx.ed.select.is_empty(), icons::HAND_ARROW_DOWN, "Give it to the selection") {
+            crate::effects::give(cx, &e.asset.name);
+        }
+        if row(ui, true, icons::SLIDERS_HORIZONTAL, "Change it") {
+            cx.ed.open_effect(&e.asset.name);
+        }
+    }
+    if k == AssetKind::Prefab && row(ui, !cx.ed.play.on(), icons::SIGN_IN, "Open a copy in the scene") {
+        crate::inside::find(cx, &e.asset);
+    }
     if row(ui, true, icons::SELECTION_ALL, "Select everything that uses it") {
         let used = uses(cx, &e.asset);
         cx.ed.toasts.add(Tone::Info, format!("Used by {}", crate::edits::count(used.len())));
         cx.ed.select.set(used);
+    }
+    if row(ui, true, icons::FILE_MAGNIFYING_GLASS, "Find it in all files") {
+        cx.ed.find_in("find", &format!("\"{}\"", e.asset.name));
     }
     if k != AssetKind::Sound && row(ui, true, icons::EYEDROPPER, "Show what looks like it") {
         cx.ed.find_in("library", &format!("{}{}", super::LIKE, e.asset.name));
@@ -156,7 +174,7 @@ fn menu(ui: &mut Ui, cx: &mut Cx, e: &Entry) {
     if row(ui, true, icons::COPY, "Copy the name") {
         ui.ctx().copy_text(e.asset.name.clone());
     }
-    let text = e.file.extension().is_some_and(|x| x == "toml");
+    let text = e.file.extension().is_some_and(|x| x == "toml") && (e.own || k != AssetKind::Effect);
     if text && row(ui, true, icons::FILE_TEXT, "Open the text") {
         let line = if k == AssetKind::Material { line_of(&e.file, &e.asset.name) } else { 1 };
         cx.ed.open_file(&format!("{}:{line}", e.file.display()));
@@ -182,6 +200,7 @@ pub fn uses(cx: &mut Cx, a: &Asset) -> Vec<Item> {
         AssetKind::Model => is(&v["model"]) || v["models"].as_array().is_some_and(|m| m.iter().any(is)),
         AssetKind::Prefab => is(&v["prefab"]),
         AssetKind::Character => is(&v["character"]),
+        AssetKind::Effect => is(&v["effect"]) || is(&v["effect"]["name"]),
         AssetKind::Material if is(&v["material"]) => true,
         AssetKind::Material => {
             let paint = v["paint"].as_object();

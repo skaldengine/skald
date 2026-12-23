@@ -81,6 +81,7 @@ impl Panel for Viewport {
             self.tools.ui(ui, cx, &r);
             bar::ui(ui, cx, rect);
             craft::options(ui, cx, rect);
+            crate::inside::banner(ui, cx, rect);
             problem(ui, cx, rect);
             played(ui, cx, rect);
         }

@@ -102,6 +102,10 @@ impl Stock {
         let on = self.due.iter().filter(|d| self.stays && d.until > self.now);
         on.map(|d| (&d.batch, &self.kinds[d.batch.kind as usize].0, (self.now - d.born) as f32))
     }
+    /// Fliegt womöglich noch etwas?
+    pub fn busy(&self) -> bool {
+        self.until > self.now
+    }
     pub fn count(&self) -> usize {
         self.alive.values().sum::<u64>() as usize
     }

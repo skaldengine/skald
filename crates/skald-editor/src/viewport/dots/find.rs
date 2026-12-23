@@ -1,26 +1,20 @@
 //! Welche Punkte die Dinge einer Szene haben.
 use super::{Dot, MOST, Means, beside};
-use crate::pose;
+use crate::{inside::View, pose};
 use glam::{Affine3A, Quat, Vec3};
-use skald_core::world::World;
 use skald_drive::track::Road;
 use skald_edit::{Item, Kind, Project, ThingKind, Value};
 use std::sync::Arc;
 
-/// Achsen eines Dings oder Knochens, `None`: gibt es nicht. Leer ist die Welt
-pub fn axes(w: &World, name: &str) -> Option<Affine3A> {
-    let (p, q) = w.end_at(w.end(name).ok()?)?;
-    Some(Affine3A::from_rotation_translation(q, p))
-}
 /// Wo etwas ohne eigenen Ort steht: ein Gelenk an seinem Drehpunkt, ein Wagen an seinem Kasten
-pub fn middle(w: &World, p: &Project, i: Item, kind: ThingKind) -> Option<Vec3> {
+pub fn middle(w: &View, p: &Project, i: Item, kind: ThingKind) -> Option<Vec3> {
     let word = |k: &str| p.get(i, k).and_then(|v| v.as_str().map(String::from)).unwrap_or_default();
     let point = |k: &str| p.value(i, k).as_ref().and_then(pose::vec3).unwrap_or_default();
     match kind {
-        ThingKind::Joint => Some(axes(w, &word("a"))?.transform_point3(point("at"))),
-        ThingKind::Vehicle => Some(axes(w, &word("body"))?.translation.into()),
+        ThingKind::Joint => Some(w.axes(&word("a"))?.transform_point3(point("at"))),
+        ThingKind::Vehicle => Some(w.axes(&word("body"))?.translation.into()),
         ThingKind::Rope => {
-            let end = |of: &str, at: &str| Some(axes(w, &word(of))?.transform_point3(point(at)));
+            let end = |of: &str, at: &str| Some(w.axes(&word(of))?.transform_point3(point(at)));
             Some(end("a", "from")?.lerp(end("b", "to")?, 0.5))
         }
         ThingKind::Water => {
@@ -38,7 +32,7 @@ fn read(v: &Value) -> Option<Vec3> {
 }
 
 /// Alle Punkte dieses Dings. `road`: die Strecke der Szene, wenn eine ihrer Tabellen gewählt ist
-pub fn of(w: &World, p: &Project, i: Item, road: Option<&Arc<Road>>) -> Vec<Dot> {
+pub fn of(w: &View, p: &Project, i: Item, road: Option<&Arc<Road>>) -> Vec<Dot> {
     let Some(info) = p.info(i.thing) else { return vec![] };
     if crate::beside::is(&info) {
         return beside::of(w, p, &info, road);
@@ -58,17 +52,17 @@ pub fn of(w: &World, p: &Project, i: Item, road: Option<&Arc<Road>>) -> Vec<Dot>
     let list = |k: &str| p.get(i, k).and_then(|v| v.as_array().cloned()).unwrap_or_default();
     match info.kind {
         Kind::Thing(ThingKind::Rope) => {
-            put("from".into(), "Start".into(), axes(w, &word("a")), get("from").or(Some(Vec3::ZERO)), false, false);
-            put("to".into(), "End".into(), axes(w, &word("b")), get("to").or(Some(Vec3::ZERO)), false, false);
+            put("from".into(), "Start".into(), w.axes(&word("a")), get("from").or(Some(Vec3::ZERO)), false, false);
+            put("to".into(), "End".into(), w.axes(&word("b")), get("to").or(Some(Vec3::ZERO)), false, false);
         }
         Kind::Thing(ThingKind::Joint) => {
-            put("at".into(), "Pivot".into(), axes(w, &word("a")), get("at").or(Some(Vec3::ZERO)), false, false);
-            put("to".into(), "Other end".into(), axes(w, &word("b")), get("to"), false, false);
+            put("at".into(), "Pivot".into(), w.axes(&word("a")), get("at").or(Some(Vec3::ZERO)), false, false);
+            put("to".into(), "Other end".into(), w.axes(&word("b")), get("to"), false, false);
         }
         Kind::Thing(ThingKind::Vehicle) => {
             for (k, v) in list("wheel").iter().enumerate() {
                 let at = pose::vec3(&v["at"]).or(Some(Vec3::ZERO));
-                put(format!("wheel.{k}.at"), format!("Wheel {}", k + 1), axes(w, &word("body")), at, false, false);
+                put(format!("wheel.{k}.at"), format!("Wheel {}", k + 1), w.axes(&word("body")), at, false, false);
             }
         }
         Kind::Thing(ThingKind::Cloth) => {

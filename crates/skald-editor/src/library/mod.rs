@@ -24,7 +24,7 @@ pub const PANEL: PanelInfo = PanelInfo {
     id: "library",
     title: "Library",
     icon: icons::SQUARES_FOUR,
-    help: "Models, materials, prefabs, characters, textures and sounds: drag them into the picture",
+    help: "Models, materials, prefabs, characters, effects, textures and sounds: drag them into the picture",
     home: Home::Bottom,
     actions: &[],
     make: || Box::new(Shelf { size: 104.0, ..Default::default() }),

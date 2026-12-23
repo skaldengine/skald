@@ -43,25 +43,33 @@ pub fn mini(ui: &mut Ui, i: &str, tip: &str) -> Response {
 /// Suchfeld mit Lupe und Kreuz zum Leeren. Rückgabe: Text geändert
 pub fn search(ui: &mut Ui, text: &mut String, hint: &str) -> bool {
     let before = text.clone();
-    let f = Frame::new().fill(WELL).stroke(Stroke::new(1.0, LINE)).corner_radius(5);
-    f.inner_margin(Margin { left: 7, right: 4, top: 1, bottom: 1 }).show(ui, |ui| {
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 4.0;
-            ui.label(RichText::new(icons::MAGNIFYING_GLASS).color(FAINT));
-            let w = ui.available_width() - if text.is_empty() { 0.0 } else { 20.0 };
-            ui.add(
-                TextEdit::singleline(text)
-                    .hint_text(hint)
-                    .frame(Frame::NONE)
-                    .align(egui::Align2::LEFT_CENTER)
-                    .desired_width(w),
-            );
-            if !text.is_empty() && ui.add(egui::Label::new(icons::X).sense(Sense::click())).clicked() {
-                text.clear();
-            }
-        });
-    });
+    field(ui, text, hint);
     *text != before
+}
+/// Dasselbe, für alle, die ihm den Fokus geben wollen
+pub fn field(ui: &mut Ui, text: &mut String, hint: &str) -> Response {
+    let f = Frame::new().fill(WELL).stroke(Stroke::new(1.0, LINE)).corner_radius(5);
+    f.inner_margin(Margin { left: 7, right: 4, top: 1, bottom: 1 })
+        .show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 4.0;
+                ui.label(RichText::new(icons::MAGNIFYING_GLASS).color(FAINT));
+                let w = ui.available_width() - if text.is_empty() { 0.0 } else { 20.0 };
+                let r = ui.add(
+                    TextEdit::singleline(text)
+                        .hint_text(hint)
+                        .frame(Frame::NONE)
+                        .align(egui::Align2::LEFT_CENTER)
+                        .desired_width(w),
+                );
+                if !text.is_empty() && ui.add(egui::Label::new(icons::X).sense(Sense::click())).clicked() {
+                    text.clear();
+                }
+                r
+            })
+            .inner
+        })
+        .inner
 }
 /// Pfeil rechts in Auswahlfeldern
 pub fn caret(ui: &Ui, r: egui::Rect, v: &egui::style::WidgetVisuals, _open: bool) {
