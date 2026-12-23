@@ -4,7 +4,7 @@ local B = data("balance").turret
 local M = {}
 local list = {} -- the foot of a tower → its head, and when it may shoot again
 local ghost, ghost_head = nil, nil
-local BLUE = { 0.4, 1.2, 1.6 }
+local BLUE = { 0.4, 1.2, 1.6, 1 }
 
 function M.fits(at)
     if not at or vector.magnitude(flat(at)) > 34 then return false end
@@ -45,8 +45,10 @@ function M.build(at)
     audio:play("build", { pos = at })
     local brown = { 0.5, 0.42, 0.3, 0.5 }
     fx:burst({ kind = "staub", pos = at, count = 26, spread = 2.4, size = 0.25, grow = 2, life = 0.9, color = brown })
-    tween(0.35, function(k)
-        if e.alive then e.scale, head.scale = 0.6 + 0.4 * k, 0.6 + 0.4 * k end
+    go(function()
+        tween(0.35, function(k)
+            if e.alive then e.scale, head.scale = 0.6 + 0.4 * k, 0.6 + 0.4 * k end
+        end)
     end)
 end
 -- Was that one of ours? Then it is gone now

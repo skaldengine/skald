@@ -112,21 +112,22 @@ impl Renderer {
         self.whole_again();
         self.hdr = swap.and_then(|s| s.hdr);
         // Im Fenster nur, wenn es zwei Bilder nacheinander zeigen kann
-        self.generate(self.upscaling.frames > 0 && top.is_none() && swap.is_none_or(|s| s.shows_twice()))?;
-        let mut cmd = self.compose(v, out, swap.is_some())?;
+        let twice = self.upscaling.frames > 0 && top.is_none() && swap.is_none_or(|s| s.shows_twice());
+        let mut cmd = self.compose(v, out, swap.is_some(), twice)?;
         if let Some(t) = &mut top {
             t.draw(&mut cmd, self.picture().context("there are no render targets")?)?;
         }
         self.n += 1;
         self.present(cmd, swap, top.as_deref())
     }
-    /// Alles für ein Bild vorbereiten und aufnehmen. `live`: Es geht in ein Fenster
-    pub(crate) fn compose(&mut self, v: &View, out: [u32; 2], live: bool) -> Result<Cmd> {
+    /// Alles für ein Bild vorbereiten und aufnehmen. `live`: Es geht in ein Fenster, `twice`: mit errechnetem Bild davor
+    pub(crate) fn compose(&mut self, v: &View, out: [u32; 2], live: bool, twice: bool) -> Result<Cmd> {
         self.res.commit()?;
         self.passes.water.prepare(&self.gpu, v)?;
         self.passes.weather.prepare(&self.gpu, &v.air, out)?;
         self.passes.contact.prepare(&self.gpu, &v.env)?;
         self.resize(out, self.passes.water.is_wet(), live)?;
+        self.generate(twice)?;
         let wish = Wish { quality: self.quality, look: self.look, out };
         self.passes.fit(&self.gpu, v, &wish, self.n, live)?;
         if let Some(t) = &self.t {

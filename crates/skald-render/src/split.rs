@@ -40,14 +40,13 @@ impl Renderer {
     ) -> Result<bool> {
         ensure!(views.len() == rects.len() && views.len() > 1, "a split screen needs one rectangle for each view");
         self.hdr = swap.and_then(|s| s.hdr);
-        self.generate(false)?;
         self.prepare_panes(views.len(), out)?;
         let (n, most) = (self.n, views.len() - 1);
         for (k, v) in views.iter_mut().enumerate() {
             let p = part(rects[k], out, k < most);
             v.part = Some(p);
             self.exchange(k);
-            let cmd = self.compose(v, p.size, swap.is_some());
+            let cmd = self.compose(v, p.size, swap.is_some(), false);
             let sent = cmd.and_then(|cmd| {
                 let ldr = &self.t.as_ref().context("there are no render targets")?.full.ldr;
                 let whole = self.split.whole.as_ref().context("there is no picture to join the views in")?;

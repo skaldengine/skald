@@ -140,14 +140,15 @@ impl Packages {
         self.dirs().map(|d| d.join(rel)).find(|p| files::exists(p))
     }
     /// Namen der Dateien mit dieser Endung direkt in `dir`, so wie man sie anspricht. Sortiert, jeder einmal.
-    /// Szenen eines Pakets sind Beispiele: Man lädt sie mit ihrem Namen, das Spiel zählt sie nicht zu seinen
+    /// Szenen und Testspieler eines Pakets sind Beispiele: Man lädt sie mit ihrem Namen, das Spiel zählt sie nicht
+    /// zu seinen
     pub fn list(&self, dir: &str, ext: &str) -> Vec<String> {
         let names = |d: &Path| {
             let all = files::list(d.join(dir)).into_iter().filter(|p| p.extension().is_some_and(|x| x == ext));
             all.filter_map(|p| Some(p.file_stem()?.to_str()?.to_string())).collect::<Vec<_>>()
         };
         let mut v = names(&self.game);
-        if self.is_empty() || dir == "scenes" {
+        if self.is_empty() || ["scenes", "bots"].contains(&dir) {
             return v;
         }
         let named = NAMED.contains(&dir);

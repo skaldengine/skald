@@ -184,9 +184,10 @@ end
 
 emit = _dispatch
 
--- Für Testspieler in bots/: Ergebnis melden, beendet `skald test`
-function pass(text) store._test = { ok = true, text = text or "" } end
-function fail(text) store._test = { ok = false, text = text or "" } end
+-- Für Testspieler in bots/: Ergebnis melden, beendet `skald test`. Das erste zählt
+local function verdict(ok, text) store._test = store._test or { ok = ok, text = text or "" } end
+function pass(text) verdict(true, text) end
+function fail(text) verdict(false, text) end
 
 -- Szene wechseln mit Blende
 function fade_to(v, s)

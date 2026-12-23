@@ -54,7 +54,7 @@ local function send()
         else
             -- In rings around the point, so that nobody pushes
             local a = n * 2.4
-            w.does = "walk"
+            w.does, e.solid = "walk", true
             crew.walk(e, at + v3(math.cos(a), 0, math.sin(a)) * 0.75 * math.sqrt(n))
         end
         n += 1
@@ -135,7 +135,7 @@ local function raid(e, r, dt)
         e:go_to(r.goal.pos * v3(1, 0, 1), { speed = B.raider.speed, near = near, accel = 8 })
         r.reach = near + 0.5
     end
-    if r.goal.alive and r.blow <= 0 and dist(e.pos, r.goal.pos) < r.reach then
+    if r.goal.alive and r.blow <= 0 and crew.away(e, r.goal) < r.reach then
         r.blow = B.raider.every
         e.yaw = yaw_to(e.pos, r.goal.pos)
         e:play("dig", { speed = 1.6 })

@@ -22,7 +22,7 @@ end
 parts.add(crystal, "use", {
     text = "Touch",
     reach = 2.4,
-    offset = UP * 0.55,
+    offset = UP * 0.1,
     run = function()
         store.touched = math.min((store.touched or 0) + 1, 5) -- stays saved
         cam:shake(0.15)

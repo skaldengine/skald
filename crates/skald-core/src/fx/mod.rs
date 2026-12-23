@@ -1,6 +1,7 @@
 //! Funken, Schneestaub, Atem, Splitter, Klingenspuren, Blitze, Ringe. Beschrieben als Tabelle, simuliert auf dem
 //! Prozessor. Jede Art hat ihre Datei, hier laufen sie zusammen.
 mod bolt;
+mod hue;
 mod particles;
 mod ribbon;
 mod ring;
