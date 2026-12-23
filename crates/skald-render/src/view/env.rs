@@ -1,5 +1,5 @@
 //! Licht, Wetter und Bildstimmung einer Szene.
-use super::{Glare, Grade, Regions, Meter};
+use super::{Glare, Grade, Meter, Regions};
 use serde::{Deserialize, Serialize};
 
 /// Stimmung einer Szene. Steht als Text in der Szenendatei und ist live änderbar.

@@ -2,6 +2,14 @@
 #pragma once
 #include "develop_data.slang"
 
+/// Figur, die sich vom Hintergrund abheben soll. Gegenstück: frame/develop/probe.rs
+struct Probe {
+    float3 foot;
+    float radius;
+    float3 head;
+    float id;
+    float4* res;
+};
 struct Push {
     Frame* f;
     Develop* d;
@@ -12,5 +20,6 @@ struct Push {
     float amount;
     uint mode;
     uint dst2, depth;
+    Probe* probe;
 };
 [[vk::push_constant]] Push pc;

@@ -104,7 +104,7 @@ mod tests {
     fn sees_brightness_and_colour() {
         let (grey, warm) = (Traits::of(&flat([119; 3])), Traits::of(&flat([150, 119, 80])));
         assert!((grey.light[2] - 0.5).abs() < 0.01 && grey.chroma < 0.005, "{grey:?}");
-        assert!(warm.cast[1][1] > 0.15 && warm.chroma > 0.15, "{warm:?}");
+        assert!(warm.cast[0][1] > 0.15 && warm.chroma > 0.15, "{warm:?}");
         assert!(grey.distance(&grey) == 0.0 && grey.distance(&warm) > 0.5);
     }
 }

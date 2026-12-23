@@ -1,5 +1,16 @@
 //! Wie ein Bild entwickelt wird: Belichtung, Farben, Streulicht des Objektivs. Teile von `[env]`.
+use glam::Vec3;
 use serde::{Deserialize, Serialize};
+
+/// Figur, deren Helligkeit mit der ihres Hintergrunds verglichen wird
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Probe {
+    pub id: u32,
+    pub foot: Vec3,
+    pub head: Vec3,
+    /// Halbe Breite des Leibs in Metern
+    pub radius: f32,
+}
 
 /// `[env.meter]`: Belichtungsautomatik. Sie stellt einen Faktor ein, der zu `exposure` dazukommt
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq)]

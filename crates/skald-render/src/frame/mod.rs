@@ -111,6 +111,7 @@ impl Renderer {
         let t = self.t.as_ref().context("there are no render targets")?;
         let (cur, old) = ((self.n & 1) as usize, 1 - (self.n & 1) as usize);
         (self.stats_clusters, self.stats_tris) = self.passes.geometry.counts(self.n);
+        self.contrast = self.passes.post.develop.contrast(self.n);
         // 1 = alles neu, 2 = nur die Verläufe in Renderauflösung (dynamische Auflösung)
         let reset = if v.cut { 1 } else { self.reset_next };
         self.reset_next = 0;
@@ -150,7 +151,8 @@ impl Renderer {
         p.particles.record(cmd, &x, &p.water);
         p.upscale.record(cmd, &x);
         cmd.scope("post", |cmd| {
-            let rest = p.post.record(cmd, &x, &post::Taste { q: &self.quality, l: &self.look, hdr: self.hdr }, &self.luts);
+            let taste = &post::Taste { q: &self.quality, l: &self.look, hdr: self.hdr, n: self.n };
+            let rest = p.post.record(cmd, &x, taste, &self.luts);
             p.ui.record(cmd, &x, self.font);
             rest.into_iter().for_each(|look| p.post.display(cmd, &x, look));
         });

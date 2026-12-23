@@ -43,6 +43,8 @@ pub struct Taste<'a> {
     pub q: &'a Quality,
     pub l: &'a Look,
     pub hdr: Option<HdrSpace>,
+    /// Nummer des Bildes
+    pub n: u64,
 }
 
 pub struct Post {
@@ -83,7 +85,7 @@ impl Post {
             let base = PostPush { amount: w.l.motion_blur.min(1.0), ..self.push(x, src, None) };
             src = self.motion.record(cmd, x, src, &base, w.q.effects);
         }
-        let glow = self.bloom(cmd, x, src, &mut plate);
+        let glow = self.bloom(cmd, x, src, &mut plate, w.n);
         let dev = self.develop.finish(cmd, &plate);
         cmd.sampled(&[glow, src]).storage(&[&t.ldr]);
         let size = [ow as f32, oh as f32];
@@ -101,7 +103,7 @@ impl Post {
     }
 
     /// Helles in sechs Stufen verkleinern, daran die Belichtung messen und weich wieder vergrößern
-    fn bloom<'a>(&self, cmd: &mut Cmd, x: &Ctx<'a>, src: &'a Image, plate: &mut Plate) -> &'a Image {
+    fn bloom<'a>(&self, cmd: &mut Cmd, x: &Ctx<'a>, src: &'a Image, plate: &mut Plate, n: u64) -> &'a Image {
         let t = &x.t.full;
         let mut from = src;
         for (i, b) in t.bloom.iter().enumerate() {
@@ -111,7 +113,7 @@ impl Post {
             from = b;
         }
         cmd.sampled(&[from]);
-        self.develop.expose(cmd, x, plate, t);
+        self.develop.expose(cmd, x, plate, t, n);
         self.develop.glare(cmd, x, plate, t);
         let spread = x.v.env.glare.spread.clamp(0.0, 0.95);
         for i in (0..t.bloom.len() - 1).rev() {

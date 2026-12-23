@@ -5,6 +5,7 @@ mod glare;
 mod grade;
 mod lens;
 mod local;
+mod probe;
 
 use super::{Ctx, targets::Full};
 use crate::View;
@@ -34,6 +35,7 @@ struct Push {
     mode: u32,
     dst2: u32,
     depth: u32,
+    probe: u64,
 }
 
 pub struct Develop {
@@ -44,6 +46,7 @@ pub struct Develop {
     glare: glare::Glare,
     local: local::Local,
     lens: lens::Lens,
+    probe: probe::Meter,
 }
 /// Was für dieses Bild feststeht
 pub struct Plate {
@@ -59,6 +62,7 @@ impl Develop {
             glare: glare::Glare::new(gpu, pl)?,
             local: local::Local::new(pl),
             lens: lens::Lens::new(pl),
+            probe: probe::Meter::new(gpu, pl)?,
         })
     }
     /// Platz schaffen, bevor das Bild beginnt. `blur`: Tiefenschärfe ist erlaubt. `live`: Ihr Platz darf ein paar Bilder
@@ -84,15 +88,20 @@ impl Develop {
         self.lens.record(cmd, x, &self.push(cmd, x, p), src, to)
     }
     /// Helligkeit messen, dann hell und dunkel gegeneinander ausgleichen
-    pub fn expose(&self, cmd: &mut Cmd, x: &Ctx, p: &mut Plate, t: &Full) {
+    pub fn expose(&self, cmd: &mut Cmd, x: &Ctx, p: &mut Plate, t: &Full, n: u64) {
         cmd.scope("exposure", |cmd| {
             let q = self.push(cmd, x, p);
             let src = &t.bloom[2];
             cmd.sampled(&[src]);
             cmd.dispatch(x.pl.get(self.meter), &Push { src: src.tex, ..q }, [1, 1, 1]);
+            self.probe.record(cmd, x, &q, &t.bloom[1], n);
             cmd.barrier();
             p.data.local_map = self.local.record(cmd, x, &q, &t.bloom[1]);
         });
+    }
+    /// Wie sich die Figur aus [`View::probe`] vom Hintergrund abhebt, siehe `probe.rs`
+    pub fn contrast(&self, n: u64) -> Option<(u32, f32)> {
+        self.probe.read(n)
     }
     pub fn glare(&self, cmd: &mut Cmd, x: &Ctx, p: &mut Plate, t: &Full) {
         let q = self.push(cmd, x, p);
