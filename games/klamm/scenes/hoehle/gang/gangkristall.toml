@@ -1,0 +1,26 @@
+[[entity]]
+model = "hoehle_kristall1"
+pos = [-11.971, 1.44, 93.111]
+rot = [268.813, 12.747, -5.789]
+scale = 0.45
+tags = ["gangkristall"]
+glow = 1
+light = { pos = [0, 0.8, 0], color = [0.25, 1, 0.62], power = 2.2, radius = 0.22, range = 9 }
+
+[[entity]]
+model = "hoehle_kristall2"
+pos = [-5.402, 0.964, 83.854]
+rot = [103.776, -2.514, -13.772]
+scale = 0.5
+tags = ["gangkristall"]
+glow = 1
+light = { pos = [0, 0.8, 0], color = [0.25, 1, 0.62], power = 2.6, radius = 0.22, range = 9 }
+
+[[entity]]
+model = "hoehle_kristall1"
+pos = [-17.846, 1.837, 106.766]
+rot = [257.553, 8.599, 11.048]
+scale = 0.42
+tags = ["gangkristall"]
+glow = 1
+light = { pos = [0, 0.8, 0], color = [0.25, 1, 0.62], power = 1.6, radius = 0.22, range = 9 }

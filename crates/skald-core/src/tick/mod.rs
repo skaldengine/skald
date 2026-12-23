@@ -15,6 +15,7 @@ impl World {
     pub fn begin(&mut self, i: Input) {
         self.last_down = self.input.down;
         self.input = i;
+        self.desk.seized = false;
         let real = i.dt.clamp(0.0, 0.05);
         let k = if self.hitstop > 0.0 {
             self.hitstop -= real;

@@ -272,5 +272,12 @@ struct Frame {
     uint pad_t;
     float3 origin; // Muster und Rauschen hängen an Ort - origin: So läuft nach einem Szenenwechsel alles weiter
     uint pad_o;
+    // Was der Spieler sich leistet, siehe crates/skald-render/src/quality
+    uint4 rays; // ein Strahl je so viele Punkte für Sonne, Indirektes, Spiegelungen (0 = keiner); Proben je Strahl
+    float4 reach; // wie weit Indirektes und Spiegelungen reichen (m), bis zu welcher Rauheit gespiegelt wird
+    uint hit_shadows; // Schatten der Lampen auch an Treffern
+    uint bounces;
+    uint water; // 1 niedrig … 4 sehr hoch
+    uint pad_q;
     Air* air; // Himmel, Wolken, Wetter
 };

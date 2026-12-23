@@ -28,10 +28,9 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 ## Game code
 
-- Sixteen fixed actions. Keys cannot be rebound.
 - One [font](scripting.md#ui) per game.
 - No networking.
-- No graphics settings for players, and none that a game could set. Only the resolution adapts by itself.
+- The settings menu speaks English and German. Other languages need [translated words](settings.md#skaldmenu).
 - Camera obstruction tests do not include characters.
 - Sounds must be `wav` or `ogg`.
 

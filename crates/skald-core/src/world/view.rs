@@ -21,7 +21,7 @@ impl World {
             instances: self.instances(mesh, slot),
             lights,
             fires,
-            particles: self.fx.view(),
+            particles: self.fx.view(1.0 - self.desk.fewer[1]),
             ribbons: self.fx.ribbons(cam.pos, &|x, z| self.surface(x, z)),
             stamps: self.stamps.clone(),
             ui: self.ui.items.clone(),
@@ -29,14 +29,17 @@ impl World {
             drops: self.drops.clone(),
             mists: self.mists(),
             treads: self.treads(),
+            backdrop: self.desk.backdrop,
             ..Default::default()
         }
     }
     /// Kamera mit dem Wackeln von `cam:shake`
     fn shaken(&self) -> Camera {
         let mut cam = self.cam;
-        if self.shake > 0.0 {
-            let (t, a) = (self.time * 31.0 + self.shake * 9.0, self.shake * self.shake);
+        cam.fov = self.desk.fov(cam.fov);
+        let shake = self.shake * self.desk.settings.shake().sqrt();
+        if shake > 0.0 {
+            let (t, a) = (self.time * 31.0 + self.shake * 9.0, shake * shake);
             let n = |k: f32| (t * k).sin() * 0.6 + (t * k * 1.73 + k).sin() * 0.4;
             cam.target += Vec3::new(n(1.0), n(1.31), n(0.83)) * a * 0.10;
             cam.pos += Vec3::new(n(0.7), n(1.17), n(1.05)) * a * 0.035;

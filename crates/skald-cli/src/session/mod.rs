@@ -1,6 +1,8 @@
 //! Spielablauf Bild für Bild: ticken, zeichnen, messen, Auflösung nachregeln, Spielstand sichern.
+mod detect;
 mod meter;
 mod overlay;
+mod regulate;
 #[cfg(feature = "dev")]
 mod warnings;
 
@@ -10,7 +12,7 @@ pub use warnings::warnings;
 use crate::engine::{Engine, Eye};
 use anyhow::Result;
 use meter::Meter;
-use skald_core::input::Input;
+use skald_core::{input::Input, settings::Saved};
 use skald_gpu::Swapchain;
 use std::{
     path::PathBuf,
@@ -35,16 +37,20 @@ pub struct Session {
     /// Fehler in einer Datei, während der letzte funktionierende Stand weiterläuft
     pub banner: Option<String>,
     pub save: Option<PathBuf>,
+    /// Datei der Einstellungen und was darin steht
+    pub prefs: Option<PathBuf>,
+    kept: Saved,
+    wrote: Instant,
     pub note: Option<(String, Instant)>,
     saved: Instant,
     last: Instant,
     calm: u32,
     ui_len: usize,
 }
-const STEPS: [f32; 8] = [0.45, 0.5, 0.56, 0.62, 0.67, 0.75, 0.85, 1.0];
 
 impl Session {
     pub fn new(e: Engine) -> Self {
+        let kept = e.a.desk.settings.saved.clone();
         Self {
             e,
             meter: Meter::default(),
@@ -55,16 +61,15 @@ impl Session {
             error: None,
             banner: None,
             save: None,
+            prefs: None,
+            kept,
+            wrote: Instant::now(),
             note: None,
             saved: Instant::now(),
             last: Instant::now(),
             calm: 0,
             ui_len: 0,
         }
-    }
-    pub fn budget(&self) -> f32 {
-        let i = &self.e.a.info;
-        if i.gpu_budget_ms > 0.0 { i.gpu_budget_ms } else { 1000.0 / i.fps.max(1) as f32 * 0.9 }
     }
     /// Ein Bild. Rückgabe: Fenster muss neu angelegt werden.
     pub fn frame(&mut self, input: Input, swap: Option<&Swapchain>) -> Result<bool> {
@@ -93,10 +98,12 @@ impl Session {
         if self.paused {
             // Im Hintergrund taktet die Karte herunter, diese Zeiten zählen nicht
             self.calm = 0;
-        } else if self.auto_scale {
+        } else if self.auto_scale && self.e.applied.auto {
             self.regulate();
         }
+        self.tell();
         self.store(false);
+        self.keep_prefs(false);
         Ok(stale)
     }
     /// Nur rechnen. Skriptfehler halten das Spiel an, statt es zu beenden.
@@ -127,37 +134,6 @@ impl Session {
     pub fn game_ui(&self, all: usize) -> usize {
         if self.meter.frames.is_empty() { all } else { self.ui_len.min(all) }
     }
-    fn regulate(&mut self) {
-        self.calm += 1;
-        if self.calm < 45 {
-            return;
-        }
-        let [real, _, g] = self.meter.avg(30);
-        // Eine wenig belastete Karte taktet herunter und braucht dann länger, ohne dass ein Bild ausfällt:
-        // erst weniger zeichnen, wenn die Bildrate wirklich leidet und die Karte der Grund dafür ist.
-        // Ein schlafender Bildschirm nimmt nur vier Bilder je Sekunde an, daran ändert die Auflösung nichts.
-        let late = real > 1000.0 / self.e.a.info.fps.max(1) as f32 * 1.03;
-        let (b, now) = (self.budget(), self.e.r.quality.scale);
-        let i = STEPS.iter().position(|s| *s >= now - 0.01).unwrap_or(STEPS.len() - 1);
-        let next = if late && g > b && g > real * 0.5 && i > 0 {
-            STEPS[i - 1]
-        } else if self.calm > 240
-            && i + 1 < STEPS.len()
-            && STEPS[i + 1] <= 0.76
-            && g * (STEPS[i + 1] / now).powi(2) < b * 0.86
-        {
-            STEPS[i + 1]
-        } else {
-            return;
-        };
-        log::info!(
-            "Resolution {:.0} % → {:.0} % (GPU {g:.1} ms, target {b:.1} ms, frame interval {real:.1} ms)",
-            now * 100.0,
-            next * 100.0
-        );
-        self.e.r.quality.scale = next;
-        self.calm = 0;
-    }
     /// Spielstand auf die Platte schreiben, höchstens einmal pro Sekunde.
     pub fn store(&mut self, now: bool) {
         let Some(p) = &self.save else { return };
@@ -174,6 +150,19 @@ impl Session {
         });
         if let Err(e) = r {
             log::warn!("The save file could not be written: {e}");
+        }
+    }
+    /// Geänderte Einstellungen sichern, höchstens einmal pro Sekunde: wer an einem Regler zieht, ändert sie dauernd
+    pub fn keep_prefs(&mut self, now: bool) {
+        let Some(p) = &self.prefs else { return };
+        let s = &self.e.a.desk.settings;
+        if s.saved == self.kept || (!now && self.wrote.elapsed() < Duration::from_secs(1)) {
+            return;
+        }
+        self.wrote = Instant::now();
+        self.kept = s.saved.clone();
+        if let Err(e) = s.write(p) {
+            log::warn!("The settings could not be saved: {e:#}");
         }
     }
     pub fn load_store(p: &std::path::Path) -> serde_json::Map<String, serde_json::Value> {

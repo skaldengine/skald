@@ -64,6 +64,8 @@ enum Cmd {
         #[arg(long)]
         accept: bool,
     },
+    /// Edit the text of a scene thing by thing: list, get, set, add, move, delete, split, … Answers with JSON
+    Scene(tools::scene::Opts),
     /// Build the finished game into dist/
     Build(tools::BuildOpts),
     /// Look into the pack files (.skp) of a finished game
@@ -87,8 +89,9 @@ struct Win {
     #[arg(long)]
     fullscreen: bool,
     /// Size of the picture in pixels
-    #[arg(long, default_value = "1920x1080", value_parser = values::size)]
-    size: [u32; 2],
+    /// [default: 1920x1080]
+    #[arg(long, value_parser = values::size)]
+    size: Option<[u32; 2]>,
     /// Do not bind the frame rate to the screen
     #[arg(long)]
     no_vsync: bool,
@@ -120,7 +123,9 @@ pub fn run() -> Result<()> {
         Cmd::Import(o) => import::run(&root, game, &o),
         Cmd::Play(w) => open(&root, game, validate, w, false),
         Cmd::Dev { win, headless: false } => open(&root, game, validate, win, true),
-        Cmd::Dev { win, .. } => dev::headless(&root, game, win.scene.as_deref(), win.size, validate),
+        Cmd::Dev { win, .. } => {
+            dev::headless(&root, game, win.scene.as_deref(), win.size.unwrap_or([1920, 1080]), validate)
+        }
         Cmd::Shot(s) => shot::run(&root, game, validate, &s),
         Cmd::Film(s) => film::run(&root, game, validate, &s),
         Cmd::Check => check(&root, game),
@@ -128,6 +133,10 @@ pub fn run() -> Result<()> {
         Cmd::Compare { name, accept } => {
             let good = tools::compare(&root, game, accept, name.as_deref(), validate)?;
             ensure!(good, "Pictures differ. If that is intended: skald compare --accept");
+            Ok(())
+        }
+        Cmd::Scene(o) => {
+            println!("{}", client::pretty(&tools::scene::run(&root, game, o)?));
             Ok(())
         }
         Cmd::Build(o) => tools::build(&root, game, o),
@@ -143,11 +152,12 @@ fn open(root: &Path, game: &str, validate: bool, w: Win, dev: bool) -> Result<()
         game: game.into(),
         scene: w.scene.or_else(|| tools::bot_scene(root, game, w.bot.as_deref()?)),
         validate,
-        fullscreen: w.fullscreen,
-        size: w.size,
+        mode: if w.fullscreen { Some("borderless") } else { w.size.map(|_| "window") },
+        size: w.size.unwrap_or([1920, 1080]),
         vsync: !w.no_vsync,
         // Ein Messlauf fasst den Spielstand nicht an
         save: Some(window::save_path(root, game, dev)).filter(|_| w.bench.is_none()),
+        prefs: Some(window::prefs_path(root, game, dev)).filter(|_| w.bench.is_none()),
         dev,
         mute: w.mute,
         bench: w.bench,
@@ -156,6 +166,7 @@ fn open(root: &Path, game: &str, validate: bool, w: Win, dev: bool) -> Result<()
 }
 fn check(root: &Path, game: &str) -> Result<()> {
     let e = tools::check(root, game)?;
+    tools::long_files(root, game)?.iter().for_each(|h| println!("{h}"));
     e.iter().for_each(|e| println!("{e}"));
     ensure!(e.is_empty(), "{} error{} found", e.len(), if e.len() == 1 { "" } else { "s" });
     println!("Everything is fine");

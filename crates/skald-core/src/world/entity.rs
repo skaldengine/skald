@@ -1,6 +1,6 @@
 //! Ein Ding in der Welt: Lage, Aussehen, Licht, Festkörper und woran es hängt.
 use super::Char;
-use crate::scene::{ColliderDesc, FireDesc, LightDesc};
+use crate::scene::{ColliderDesc, FireDesc, LightDesc, Origin};
 use glam::{Mat4, Quat, Vec3};
 use std::{collections::BTreeMap, sync::Arc};
 
@@ -31,6 +31,10 @@ pub struct Entity {
     pub char: Option<Box<Char>>,
     pub attach: Option<Attach>,
     pub body: Option<Body>,
+    /// Woher es kommt: Datei und Zeile. `None` für Bewuchs und alles, was ein Skript hinstellt
+    pub origin: Option<Arc<Origin>>,
+    /// Die wievielte Zeile eines `[[place]]`, ab 0
+    pub row: Option<u32>,
 }
 /// Festkörper eines Dings: zieht mit ihm um und lässt sich aus- und wieder einschalten
 pub struct Body {

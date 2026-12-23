@@ -3,8 +3,11 @@ mod app;
 mod backdrop;
 mod bench;
 mod canvas;
+mod desk;
+mod display;
 mod events;
 mod loading;
+mod pace;
 mod screen;
 
 use crate::boot;
@@ -18,10 +21,13 @@ pub struct Opts {
     pub game: String,
     pub scene: Option<String>,
     pub validate: bool,
-    pub fullscreen: bool,
+    /// Fenstermodus von der Kommandozeile, `None` = wie eingestellt
+    pub mode: Option<&'static str>,
     pub size: [u32; 2],
     pub vsync: bool,
     pub save: Option<PathBuf>,
+    /// Einstellungen des Spielers. `None`: weder lesen noch schreiben
+    pub prefs: Option<PathBuf>,
     pub dev: bool,
     pub mute: bool,
     /// So viele Sekunden messen, das Ergebnis ausgeben und beenden
@@ -37,6 +43,7 @@ pub fn run(o: Opts) -> Result<()> {
     ev.run_app(&mut app)?;
     if let Some(State::Running(s)) = &mut app.state {
         s.store(true);
+        s.keep_prefs(true);
     }
     app.result
 }
@@ -46,5 +53,12 @@ pub fn save_path(root: &Path, game: &str, dev: bool) -> PathBuf {
     match boot::user_dir(game).filter(|_| !dev) {
         Some(d) => d.join("spielstand.json"),
         None => root.join("cache").join(format!("save-{game}.json")),
+    }
+}
+/// Datei mit den Einstellungen, neben dem Spielstand
+pub fn prefs_path(root: &Path, game: &str, dev: bool) -> PathBuf {
+    match boot::user_dir(game).filter(|_| !dev) {
+        Some(d) => d.join("settings.toml"),
+        None => root.join("cache").join(format!("settings-{game}.toml")),
     }
 }

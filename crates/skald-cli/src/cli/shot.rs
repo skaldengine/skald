@@ -34,6 +34,12 @@ pub struct Shot {
     /// Internal resolution relative to the output
     #[arg(long)]
     scale: Option<f32>,
+    /// Quality level: low, medium, high, ultra, cinematic
+    #[arg(long, default_value = "high")]
+    quality: String,
+    /// Any option of the settings, for example picture.motion_blur=50
+    #[arg(long, value_name = "KEY=VALUE")]
+    set: Vec<String>,
     /// Luau to run before the first frame, for example 'world:find("held"):play("hieb1")'
     #[arg(long)]
     eval: Vec<String>,
@@ -56,6 +62,7 @@ pub struct Shot {
 
 pub fn run(root: &Path, game: &str, validate: bool, s: &Shot) -> Result<()> {
     let mut e = Engine::headless(root, game, s.scene.as_deref(), s.size, validate)?;
+    e.wear(&s.quality, &s.set)?;
     if let Some(k) = s.scale {
         e.r.quality.scale = k;
     }

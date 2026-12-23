@@ -39,4 +39,6 @@ pub struct View {
     /// Harter Schnitt: Zeitverlauf verwerfen
     pub cut: bool,
     pub debug: u32,
+    /// Hintergrund eines Menüs: 0 = scharf, 1 = Mattglas
+    pub backdrop: f32,
 }
