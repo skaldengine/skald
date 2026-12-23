@@ -20,16 +20,21 @@ pub fn run() -> Result<()> {
             print!("{}", launch::help(&name));
             return Ok(());
         }
-        // Wer Angaben macht, sitzt an einer Konsole oder ist ein Skript: kein Fenster, das jemand wegklicken müsste
+        // Wer Angaben macht, sitzt an einer Konsole oder ist ein Skript: kein Fenster, das jemand wegklicken müsste.
+        // Nur wer sie in eine Verknüpfung schrieb, sähe sonst nichts
         Err(e) => {
-            console();
+            let read = console();
             eprintln!("Error: {e}");
+            if !read {
+                show(&e);
+            }
             std::process::exit(1);
         }
     };
     if l.report {
         console();
-        return report(doctor::Opts { report: true, pictures: 10, ..Default::default() });
+        let pictures = l.pictures.unwrap_or(10);
+        return report(doctor::Opts { report: true, out: l.out, pictures, ..Default::default() });
     }
     let root = boot::open_finished()?;
     let game = boot::finished().map(|m| m.game.clone()).unwrap_or_default();
@@ -62,17 +67,22 @@ fn report(o: doctor::Opts) -> Result<()> {
     let game = boot::finished().map(|m| m.game.clone()).unwrap_or_default();
     doctor::run(&root, &game, false, &o)
 }
-/// Unter Windows gehört das Spiel zu keiner Konsole. Für Hilfe und Fehler leiht es sich die des Aufrufers.
-fn console() {
-    #[cfg(windows)]
-    {
-        const PARENT: u32 = u32::MAX;
-        #[link(name = "kernel32")]
-        unsafe extern "system" {
-            fn AttachConsole(process: u32) -> i32;
-        }
-        unsafe { AttachConsole(PARENT) };
+/// Unter Windows gehört das Spiel zu keiner Konsole. Für Hilfe und Fehler leiht es sich die des Aufrufers. Zurück
+/// kommt, ob dort oder in einer umgeleiteten Ausgabe ankommt, was es schreibt
+#[cfg(windows)]
+fn console() -> bool {
+    const PARENT: u32 = u32::MAX;
+    const ERRORS: u32 = -12i32 as u32;
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn AttachConsole(process: u32) -> i32;
+        fn GetStdHandle(which: u32) -> isize;
     }
+    unsafe { AttachConsole(PARENT) != 0 || !matches!(GetStdHandle(ERRORS), 0 | -1) }
+}
+#[cfg(not(windows))]
+fn console() -> bool {
+    true
 }
 /// Ohne Konsole braucht ein Fehler ein eigenes Fenster.
 #[cfg(windows)]
