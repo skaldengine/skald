@@ -61,16 +61,17 @@ impl Project {
     fn divide(&mut self, file: &str, dir: &str, main: bool, max: usize) -> Result<()> {
         let soil = self.soil(file);
         let blocks = self.files[file].blocks.clone();
-        let sections = blocks.iter().any(|b| !b.is_thing() && heading(b).is_some());
+        let sections = blocks.iter().any(|b| heading(b).is_some() && !head(b, main));
         let (mut stay, mut out): (Vec<Arc<Block>>, BTreeMap<String, Vec<Arc<Block>>>) = Default::default();
         let mut part: Target = None;
         for b in &blocks {
-            if let Some(h) = heading(b).filter(|_| !b.is_thing()) {
+            if let Some((short, full)) = heading(b).filter(|_| !head(b, main)) {
                 // „Arena“ und „Arena: Bewuchs“ sind zwei Abschnitte
-                let h = if out.contains_key(&h.0) { h.1 } else { h.0 };
-                out.entry(h.clone()).or_default().push(b.clone());
-                part = Some(h);
-                continue;
+                part = Some(if out.contains_key(&short) { full } else { short });
+                if !b.is_thing() {
+                    out.entry(part.clone().unwrap()).or_default().push(b.clone());
+                    continue;
+                }
             }
             let to = if head(b, main) { None } else { target(b, &soil, &part, sections) };
             match to {
@@ -180,11 +181,9 @@ fn small_ones(out: &mut BTreeMap<String, Vec<Arc<Block>>>, soil: &[BTreeSet<Stri
 /// `# ---------- Mühle, Tor und Steg` → `muehle`, und falls es das schon gibt `muehle_tor_und_steg`
 fn heading(b: &Block) -> Option<(String, String)> {
     let t = b.to_text();
-    let l = t.lines().find(|l| l.starts_with('#'))?.trim_start_matches('#').trim_start();
     let line = |c: char| c == '-' || c == '=';
-    if !l.starts_with(line) {
-        return None;
-    }
+    let above = t.lines().take_while(|l| l.is_empty() || l.starts_with('#'));
+    let l = above.map(|l| l.trim_start_matches(['#', ' '])).find(|l| l.starts_with(line))?;
     let l = l.trim_matches(|c: char| line(c) || c.is_whitespace());
     let name = slug(l.split([':', ',', '.', '(']).next()?);
     (!name.is_empty()).then(|| (name, slug(l)))

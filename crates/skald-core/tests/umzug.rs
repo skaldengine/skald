@@ -44,7 +44,8 @@ fn build(a: &Assets, scene: &str) -> Vec<String> {
         best = best.min(t.elapsed().as_secs_f32() * 1e3);
     }
     let s = SceneDesc::load(a, scene).unwrap();
-    let rest = format!("{:?} {:?} {:?} {:?} {:?} {:?}", s.env, s.camera, s.light, s.water, s.mist, s.zone.len());
+    let mut rest = vec![format!("{:?} {:?} {:?} {:?}", s.env, s.camera, s.water, s.zone.len())];
+    rest.extend(s.light.iter().map(|l| format!("{l:?}")).chain(s.mist.iter().map(|m| format!("{m:?}"))));
     let t = Instant::now();
     let w = World::new(a, scene, s, 7).unwrap();
     println!("  {scene}: read in {best:.2} ms, built in {:.0} ms", t.elapsed().as_secs_f32() * 1e3);
@@ -76,7 +77,9 @@ fn build(a: &Assets, scene: &str) -> Vec<String> {
             )
         })
         .collect();
-    v.push(rest);
+    v.extend(rest);
+    // −0 und 0 sind derselbe Ort
+    v.iter_mut().for_each(|l| *l = l.replace("-0.0,", "0.0,").replace("-0.0)", "0.0)"));
     v.sort();
     v
 }
