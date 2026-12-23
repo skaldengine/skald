@@ -32,6 +32,7 @@ impl Dev {
         // Skript stand mit Fehler: neue Animationen können ihn behoben haben
         o.world |= kinds.contains(&Kind::Anims) && s.error.is_some();
         if o.world {
+            s.e.a.shelf.refresh();
             let r = self.world(s);
             if r.is_ok() {
                 s.error = None;
@@ -42,7 +43,10 @@ impl Dev {
     }
     fn install_kind(&mut self, s: &mut Session, k: &Kind, o: &mut Outcome) {
         match k {
-            Kind::Shader => o.check(s.e.r.pipelines.refresh().map(drop)),
+            Kind::Shader => {
+                let flat = s.e.game.world.borrow().is_flat();
+                o.check(s.e.r.ready_for(s.e.a.shaders(), flat).and_then(|_| s.e.r.pipelines.refresh().map(drop)));
+            }
             Kind::Materials => o.check(self.materials(s)),
             Kind::Anims => o.check(s.e.game.world.borrow_mut().reload_anims(&s.e.a)),
             Kind::Sound => {

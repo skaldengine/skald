@@ -26,7 +26,7 @@ use bolt::Bolt;
 use glam::Vec3;
 use ribbon::{Glow, Ribbon};
 use ring::Ring;
-use skald_render::{EffectsView, RibbonVert};
+use skald_render::{EffectBatch, EffectKind, EffectsView, RibbonVert};
 use stock::Stock;
 use tracer::Tracer;
 use trail::Trail;
@@ -60,6 +60,12 @@ impl Default for Fx {
 }
 
 impl Fx {
+    /// `flat`: für eine 2D-Szene. Dort fliegen die Teilchen nicht auf der Karte, siehe [`Self::flying`]
+    pub fn new(flat: bool) -> Self {
+        let mut fx = Self::default();
+        fx.stock.stays = flat;
+        fx
+    }
     pub fn trail(&mut self, id: u32, who: u32, d: TrailDesc) {
         if !self.muted {
             self.trails.push(Trail::new(id, who, d));
@@ -119,6 +125,10 @@ impl Fx {
     /// Was die Karte über Teilchen wissen muss. `share`: so viel von dem, was in Massen fliegt
     pub fn view(&self, cam: Vec3, share: f32, wind: Vec3) -> EffectsView {
         self.stock.view(cam, share, wind)
+    }
+    /// Alles, was in einer 2D-Szene fliegt: Stoß, Art und Sekunden seit der Entstehung
+    pub fn flying(&self) -> impl Iterator<Item = (&EffectBatch, &EffectKind, f32)> {
+        self.stock.flying()
     }
     /// Was in der alten Szene noch flog, fliegt in der neuen um `by` verschoben weiter.
     pub fn inherit(&mut self, old: &mut Fx, by: Vec3) {

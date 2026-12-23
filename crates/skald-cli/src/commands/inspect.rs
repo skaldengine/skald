@@ -11,8 +11,9 @@ use crate::{
         clear::clear,
         find::{Finding, Ground, KINDS, accept, cross, feet::Feet, floor, light, noise, plane, reach, sheet, stand},
         find::{surface, void},
+        flat::{faults, tiles},
         hero::hero,
-        name::named,
+        name::{look, named},
         put::write::Lines,
         scan::Scan,
         space::Space,
@@ -60,9 +61,11 @@ fn inspect(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     let eye = view(&s.e, a)?.unwrap_or(d.eye);
     let feet = a.num("seconds").filter(|t| *t > 0.0).map(|t| watch(s, t, a.floats("move")?)).transpose()?;
     let scan = Scan::new(&mut s.e, &eye, 32)?;
-    let calm = noise::frames(&mut s.e, &eye)?;
-    let (mut all, checked) = search(d, &s.e, &scan, a)?;
-    {
+    let flat = s.e.game.world.borrow().is_flat();
+    // In 2D ist jedes Bild desselben Moments gleich, da rauscht nichts
+    let calm = if flat { None } else { Some(noise::frames(&mut s.e, &eye)?) };
+    let (mut all, checked) = if flat { plane2(&s.e, &scan, a)? } else { search(d, &s.e, &scan, a)? };
+    if let Some(calm) = calm {
         let w = s.e.game.world.borrow();
         let space = Space::new(&s.e.a, &w, &mut d.shelf, scan.seen.cam, 0.0)?;
         all.extend(noise::noise(&Ground { w: &w, space: &space, moving: &s.e.moving.1 }, &scan, &calm));
@@ -135,6 +138,23 @@ fn search(d: &mut Dev, e: &Engine, scan: &Scan, a: &Args) -> Result<(Vec<Finding
     let hero = hero.map(crate::see::name::label);
     Ok((all, json!({"things": space.bodies.len(), "visible": scan.things.len(), "hero": hero, "walkable_m2": area})))
 }
+/// Dasselbe für eine 2D-Szene
+fn plane2(e: &Engine, scan: &Scan, a: &Args) -> Result<(Vec<Finding>, Value)> {
+    let w = e.game.world.borrow();
+    let space = Space::empty();
+    let g = Ground { w: &w, space: &space, moving: &e.moving.1 };
+    let hero = hero(&w, a.text("hero"))?;
+    let mut all = faults::faults(&w, |id| !e.moving.1.contains(&id));
+    all.extend(tiles::tiles(&w));
+    all.extend(light::light(&g, scan, hero));
+    for f in &mut all {
+        f.fix = f.fix.replace("ambient light or exposure in [env]", "ambient in [canvas]");
+        f.fix = f.fix.replace("'sky' or exposure in [env]", "ambient or look.exposure in [canvas]");
+    }
+    let hero = hero.map(crate::see::name::label);
+    let maps = w.flat.as_ref().map_or(0, |f| f.stage.maps.len());
+    Ok((all, json!({"things": w.entities.len(), "maps": maps, "visible": scan.things.len(), "hero": hero})))
+}
 /// Das Spiel laufen lassen, die Füße beobachten, dann zurück
 fn watch(s: &mut Session, seconds: f32, stick: Option<[f32; 2]>) -> Result<Feet> {
     let start = s.e.game.replay.frames.len();
@@ -163,7 +183,7 @@ fn together(e: &Engine, all: Vec<Finding>) -> Vec<(Finding, usize)> {
     let mut out: Vec<(Finding, usize)> = vec![];
     let mut at = BTreeMap::new();
     for f in all {
-        let model = w.get(f.thing).filter(|e| !named(e)).map(|e| e.model.clone());
+        let model = w.get(f.thing).filter(|e| !named(e)).map(|e| look(e).to_string());
         let Some(m) = model else {
             out.push((f, 1));
             continue;
@@ -189,7 +209,7 @@ fn row(f: &Finding, n: usize, w: &World, lines: &Lines) -> Value {
         j["file"] = at.into();
     }
     if n > 1 {
-        let what = if f.kind == "buried" { "more things" } else { "more of this model" };
+        let what = if f.kind == "buried" { "more things" } else { "more like it" };
         j["also"] = format!("{} {what}", n - 1).into();
     }
     j

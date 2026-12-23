@@ -9,6 +9,7 @@ use crate::{
     dev::Dev,
     see::{
         around::{FAR, around, yaw_of},
+        flat,
         hero::hero,
         name::{find, label},
         scan::Scan,
@@ -18,7 +19,9 @@ use crate::{
     session::Session,
 };
 use anyhow::Result;
+use glam::Vec2;
 use serde_json::{Value, json};
+use skald_core::world::{Entity, World};
 
 pub const DESCRIBE: Command = Command::new(
     "describe",
@@ -47,6 +50,9 @@ fn describe(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
         Some(n) => find(&w, n),
         None => hero(&w, None)?.filter(|h| h.pos.distance(target) < FAR),
     };
+    if w.is_flat() {
+        return flat(d, a, &scan, &w, me, target.truncate());
+    }
     let far = scan.seen.depth.iter().filter(|d| d.is_finite()).fold(FAR, |a, b| a.max(*b)) + 5.0;
     let space = Space::new(&s.e.a, &w, &mut d.shelf, scan.seen.cam, far.min(400.0))?;
     let mut out = json!({
@@ -68,6 +74,33 @@ fn describe(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
         let hidden = tell::covered(&scan, &space, &w);
         out["visible"] = tell::visible(&scan, &space, &w).into();
         out["hidden"] = hidden.into();
+    }
+    tell::whole(&mut out);
+    if !a.yes("full")
+        && let Some(o) = out.as_object_mut()
+    {
+        tell::shorten(o);
+    }
+    if a.yes("picture") {
+        let p = d.dir.join("describe.png");
+        scan.img.save(&p)?;
+        out["images"] = json!([p]);
+    }
+    fit(&mut out, a.num("budget").unwrap_or(500.0) as usize);
+    Ok(out)
+}
+/// Eine 2D-Szene. Entfernungen zählen ab der Mitte des Bildes
+fn flat(d: &Dev, a: &Args, scan: &Scan, w: &World, me: Option<&Entity>, target: Vec2) -> Result<Value> {
+    let only = a.text("only");
+    let mut out = json!({
+        "scene": w.scene_name, "time": (w.time as f64 * 100.0).round() / 100.0, "background_percent": tell::percent(scan.sky()),
+        "picture": tell::tone(scan), "camera": {"at": target.to_array().map(tell::r1), "height": tell::r1(scan.high())},
+    });
+    if only != Some("visible") {
+        out["around"] = flat::around::around(w, me, me.map_or(target, |e| e.pos.truncate())).into();
+    }
+    if only != Some("around") {
+        out["visible"] = tell::visible(scan, &Space::empty(), w).into();
     }
     tell::whole(&mut out);
     if !a.yes("full")

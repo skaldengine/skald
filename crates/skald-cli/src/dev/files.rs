@@ -111,7 +111,10 @@ impl Files {
                 ("speech", "wav" | "ogg" | "txt") => Some(Kind::Sound),
                 ("tracks", "toml") => Some(Kind::Art(Art::Model(model_of(&stem)))),
                 ("pictures", _) => None,
-                (_, "toml" | "luau" | "talk" | "cube") | ("ui" | "fonts", _) => Some(Kind::World),
+                (_, "toml" | "luau" | "talk" | "cube") | ("ui" | "fonts" | "sprites" | "tiles" | "maps", _) => {
+                    Some(Kind::World)
+                }
+                ("shaders", "slang") => Some(Kind::Shader),
                 _ => self.raw(p, ext, stem),
             };
         }

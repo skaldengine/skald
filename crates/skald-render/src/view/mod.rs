@@ -8,6 +8,8 @@ mod develop;
 mod edit;
 mod effects;
 mod env;
+mod flat;
+mod flat_air;
 mod instance;
 mod room;
 mod volumes;
@@ -21,6 +23,8 @@ pub use develop::{Glare, Grade, Lens, Meter, Probe, Regions, Tone};
 pub use edit::*;
 pub use effects::*;
 pub use env::Env;
+pub use flat::*;
+pub use flat_air::*;
 pub use instance::*;
 pub use room::Room;
 pub use volumes::*;
@@ -77,4 +81,6 @@ pub struct View {
     pub backdrop: f32,
     /// Reifenspuren einer Rennstrecke
     pub rubber: Option<Arc<RwLock<Rubber>>>,
+    /// Eine 2D-Szene: Dann zählt nur das hier, dazu Zeit, Oberfläche und Blende. Von den Schritten für 3D läuft keiner
+    pub flat: Option<Box<FlatView>>,
 }

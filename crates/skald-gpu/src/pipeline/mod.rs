@@ -24,6 +24,8 @@ pub struct Pipe(usize);
 /// Woher die Shader kommen
 #[derive(Clone)]
 pub struct ShaderPaths {
+    /// Eigene Shader des Spiels
+    pub own: Option<PathBuf>,
     /// Ordner der Quelltexte
     pub src: PathBuf,
     /// Übersetzte Shader, die mit der Engine kommen. Wird nur gelesen

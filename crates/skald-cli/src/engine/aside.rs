@@ -4,7 +4,7 @@
 use super::Engine;
 use anyhow::Result;
 use skald_gpu::Swapchain;
-use skald_render::{Overlay, Renderer, View};
+use skald_render::{Camera, FlatView, Overlay, Renderer, View};
 use skald_work::{Clock, Part};
 use std::{
     sync::{Arc, Mutex, atomic::Ordering},
@@ -17,9 +17,12 @@ struct Drawn {
     parts: Vec<Part>,
     /// Warten auf Karte und Bildschirm (ms)
     waited: f32,
+    /// Ansicht und Bilder einer 2D-Szene
+    flat: Shown,
     /// Wann die Karte dieses Bild anfing, wenn es vor ihr Schlange stand
     turn: Option<Instant>,
 }
+pub type Shown = Option<(Camera, Box<FlatView>)>;
 #[derive(Default)]
 pub struct Aside {
     /// Dieses Bild nebenher zeichnen, in dieses Fenster. Gilt für ein Bild
@@ -103,6 +106,7 @@ impl Engine {
         self.aside.usual += (all - self.aside.usual) * k;
         self.aside.work = (all - d.waited).max(self.aside.work * 0.95);
         (self.aside.begun, self.aside.turn) = (None, d.turn);
+        self.flat = d.flat;
         self.snapped();
         self.aside.stale |= d.result?;
         Ok(())
@@ -136,6 +140,7 @@ impl Engine {
             self.aside.parts.clear();
             self.aside.spent = [0.0; 3];
             let r = drawn(&mut self.r, &mut v, size, swap, top);
+            self.flat = v.flat.take().map(|f| (v.cam, f));
             spare.give(v.instances);
             tell();
             self.snapped();
@@ -149,12 +154,13 @@ impl Engine {
             tell();
             // Auch das Aufräumen gehört hierher
             spare.give(std::mem::take(&mut v.instances));
+            let flat = v.flat.take().map(|f| (v.cam, f));
             drop((v, window));
             let waited = gpu.waited.load(Ordering::Relaxed) as f32 / 1000.0;
             let parts = skald_work::end();
             // Das nächste Bild müsste ohnehin so lange warten, hier erfährt man nebenbei, wann die Karte so weit ist
             let turn = gpu.turn().ok().flatten();
-            let d = Drawn { result, parts, waited, turn };
+            let d = Drawn { result, parts, waited, flat, turn };
             *out.lock().unwrap_or_else(|e| e.into_inner()) = Some(d);
         });
         Ok(false)

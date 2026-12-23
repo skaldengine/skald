@@ -111,6 +111,8 @@ pub struct World {
     pub fade: f32,
     pub rng: Rng,
     pub height: Option<Arc<Height>>,
+    /// Nur in 2D-Szenen: Leinwand, Ebenen und ihre Kamera
+    pub flat: Option<Box<crate::flat::Plane>>,
     pub phys: Phys,
     pub yard: Yard,
     pub wrecks: Wrecks,

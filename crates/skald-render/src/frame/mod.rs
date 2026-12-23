@@ -9,6 +9,7 @@ mod editor;
 mod effects;
 mod eye;
 mod figures;
+pub(crate) mod flat;
 mod fog;
 mod framegen;
 mod geometry;
@@ -225,7 +226,7 @@ impl Renderer {
         let skin = self.passes.skin.tex(t, things.iter().any(|i| self.res.has_skin(i.mesh)));
         let (f, expo) = (cmd.data(&[data]), self.passes.post.develop.expo.addr);
         let x = Ctx { v, t, pl: &self.pipelines, f, cur, old, eye: &eye, last: &self.last, reset, expo, crowd, skin };
-        let p = &mut self.passes;
+        let p = &mut *self.passes;
         p.weather.fine = self.quality.weather;
         p.geometry.rich = self.res.rich;
         cmd.scope("tracks+sky", |cmd| {
@@ -288,7 +289,7 @@ impl Renderer {
         })?;
         let mid = p.framegen.record(cmd, &x);
         cmd.scope("ui", |cmd| {
-            p.ui.renew(cmd, &x)?;
+            p.ui.renew(cmd, x.v)?;
             for img in std::iter::once(&x.t.full.ldr).chain(mid) {
                 p.ui.record(cmd, &x, self.font, img);
                 rest.into_iter().for_each(|look| p.post.display(cmd, &x, look, img));

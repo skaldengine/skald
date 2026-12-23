@@ -11,6 +11,7 @@ pub mod basin;
 pub mod cars;
 pub mod effects;
 pub mod face;
+pub mod flat;
 pub mod fx;
 pub mod net;
 pub mod phys;

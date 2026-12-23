@@ -6,10 +6,11 @@ use super::{
     stock::Stock,
 };
 use crate::boot;
-use anyhow::Result;
+use anyhow::{Result, bail};
 use skald_core::{
     assets::{Assets, Needs},
     files::Workspace,
+    scene::SceneDesc,
     script::Game,
     world::World,
 };
@@ -44,7 +45,12 @@ impl Engine {
         skald_work::begin(Clock::Wall);
         let (mut r, mut pipes) = {
             part!("renderer");
-            Renderer::bare(gpu, boot::shaders(root))?
+            let (mut r, mut pipes) = Renderer::bare(gpu, boot::shaders(root))?;
+            match ahead.side() {
+                Some((own, flat)) => r.begin(&mut pipes, own, flat)?,
+                None => return ahead.found().and_then(|_| bail!("the first scene could not be read")),
+            }
+            (r, pipes)
         };
         // Die Shader brauchen nichts vom Spiel und das Spiel nichts von ihnen, erst das erste Bild braucht beide
         let shaders = aside("shaders", move || {
@@ -116,6 +122,7 @@ impl Engine {
     #[cfg(feature = "dev")]
     pub fn studio(gpu: &Arc<Gpu>, root: &Workspace, mut a: Assets, scene: &str) -> Result<Loaded> {
         let mut r = boot::renderer(gpu, root)?;
+        r.ready_for(a.shaders(), SceneDesc::head(&a, scene)?.is_flat())?;
         let models = a.needs(Some(scene))?.models;
         a.load_infos(&models)?;
         a.upload_tables(&mut r)?;

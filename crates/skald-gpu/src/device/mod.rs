@@ -29,7 +29,7 @@ pub use loader::Loader;
 pub(crate) use side::Side;
 pub use survey::{CardInfo, cards};
 pub use usage::Use;
-pub(crate) use usage::shaders;
+pub(crate) use usage::{building, shaders};
 
 use anyhow::Result;
 use ash::{ext, khr, vk};
@@ -125,8 +125,8 @@ impl Gpu {
             // Kleinere Blöcke: Weniger liegt brach, und einer lässt sich ohne Ruck anlegen und freigeben
             allocation_sizes: AllocationSizes::new(64 << 20, 64 << 20),
         })?;
-        let all = Bindless::new(&dev)?;
-        all.samplers(&dev)?;
+        let all = Bindless::new(&dev, extras.has(Extra::World))?;
+        all.samplers(&dev, extras.has(Extra::World))?;
         let mut gpu = Self {
             timeline: timeline(&dev)?,
             world: Mutex::new(None),

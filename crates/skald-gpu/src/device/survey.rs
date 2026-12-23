@@ -1,6 +1,6 @@
 //! Alle Karten im Rechner mit ihren Eckdaten und dem, was ihnen fehlt, ohne eine davon einzurichten.
 use super::{
-    card::{NEED, vram},
+    card::{solid, vram},
     features, instance,
 };
 use anyhow::Result;
@@ -14,8 +14,10 @@ pub struct CardInfo {
     pub driver: String,
     pub vulkan: String,
     pub vram: u64,
-    /// Fehlende Pflicht: leer, wenn Skald darauf läuft
+    /// Was für 3D fehlt: leer, wenn jedes Spiel darauf läuft
     pub lacks: Vec<String>,
+    /// Was sogar für 2D-Spiele fehlt
+    pub lacks_2d: Vec<String>,
     pub extensions: Vec<String>,
     /// Name und Wert der Grenzen, die für Skald zählen
     pub limits: Vec<(&'static str, u64)>,
@@ -39,14 +41,12 @@ fn card(instance: &ash::Instance, phys: vk::PhysicalDevice) -> Result<CardInfo> 
     let have = unsafe { instance.enumerate_device_extension_properties(phys)? };
     let mut extensions: Vec<_> = have.iter().filter_map(|e| text(e.extension_name_as_c_str()).ok()).collect();
     extensions.sort();
-    let mut lacks: Vec<String> = NEED.iter().map(|n| n.to_string_lossy().to_string()).collect();
-    lacks.retain(|n| !extensions.contains(n));
-    if p.api_version < vk::API_VERSION_1_3 {
-        lacks.push("Vulkan 1.3".into());
-    }
-    if lacks.is_empty() {
-        lacks.extend(features::lacks(instance, phys).iter().map(|s| s.to_string()));
-    }
+    let new = p.api_version >= vk::API_VERSION_1_3;
+    let lacks_2d = match new {
+        true => features::lacks(instance, phys, false).iter().map(|s| s.to_string()).collect(),
+        false => vec!["Vulkan 1.3".to_string()],
+    };
+    let lacks = if new { solid(instance, phys, &have) } else { lacks_2d.clone() };
     let v = p.api_version;
     let (a, b, c) = (vk::api_version_major(v), vk::api_version_minor(v), vk::api_version_patch(v));
     let driver = [text(drv.driver_name_as_c_str()), text(drv.driver_info_as_c_str())];
@@ -64,6 +64,7 @@ fn card(instance: &ash::Instance, phys: vk::PhysicalDevice) -> Result<CardInfo> 
         vulkan: format!("{a}.{b}.{c}"),
         vram: vram(instance, phys),
         lacks,
+        lacks_2d,
         extensions,
         limits: limits(&p.limits),
         queues: queues(instance, phys),

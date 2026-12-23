@@ -5,6 +5,7 @@ mod commands;
 pub mod craft;
 mod dots;
 mod drop;
+pub mod flat;
 pub use drop::{ahead, label, place, put_on};
 mod fly;
 mod gizmo;

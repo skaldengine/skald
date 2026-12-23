@@ -1,6 +1,9 @@
 //! Reihenfolge auf der Karte: Bild-Übergänge und Barrieren.
 use super::Cmd;
-use crate::{Image, Use, device::shaders};
+use crate::{
+    Image, Use,
+    device::{building, shaders},
+};
 use ash::vk;
 use std::sync::atomic::Ordering;
 
@@ -106,7 +109,8 @@ impl Cmd {
     /// Buffer-Barriere: alles bisher Geschriebene wird für alle folgenden Schritte sichtbar.
     pub fn barrier(&self) -> &Self {
         use vk::{AccessFlags2 as A, PipelineStageFlags2 as S};
-        let st = shaders() | S::ALL_TRANSFER | S::ACCELERATION_STRUCTURE_BUILD_KHR;
+        let (build, reads, writes) = building();
+        let st = shaders() | S::ALL_TRANSFER | build;
         let b = vk::MemoryBarrier2::default()
             .src_stage_mask(st & self.can())
             // Nicht SHADER_STORAGE_WRITE: Damit räumt der Treiber von Intel nicht aus, was über Zeiger geschrieben wurde,
@@ -120,8 +124,8 @@ impl Cmd {
                     | A::TRANSFER_WRITE
                     | A::INDIRECT_COMMAND_READ
                     | if self.on_side { A::NONE } else { A::INDEX_READ }
-                    | A::ACCELERATION_STRUCTURE_READ_KHR
-                    | A::ACCELERATION_STRUCTURE_WRITE_KHR,
+                    | reads
+                    | writes,
             );
         self.due.borrow_mut().memory = Some(b);
         self

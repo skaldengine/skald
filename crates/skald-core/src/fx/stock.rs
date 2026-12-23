@@ -44,6 +44,8 @@ pub(super) struct Stock {
     shown: AtomicU64,
     /// Zahl der lebenden Teilchen, geschätzt: Ende und Anzahl
     alive: Vec<(f64, u32)>,
+    /// Stöße bleiben bis zu ihrem Ende, statt nur bis die Karte sie kennt
+    pub stays: bool,
 }
 impl Default for Stock {
     fn default() -> Self {
@@ -59,6 +61,7 @@ impl Default for Stock {
             nr: 0,
             shown: AtomicU64::new(0),
             alive: vec![],
+            stays: false,
         }
     }
 }
@@ -66,8 +69,12 @@ impl Stock {
     pub fn step(&mut self, dt: f32) {
         self.now += dt as f64;
         let (now, shown) = (self.now, self.shown.load(Ordering::Relaxed));
-        self.due.retain(|d| d.until > now && d.nr > shown);
+        self.due.retain(|d| d.until > now && (self.stays || d.nr > shown));
         self.alive.retain(|a| a.0 > now);
+    }
+    pub fn flying(&self) -> impl Iterator<Item = (&EffectBatch, &EffectKind, f32)> {
+        let on = self.due.iter().filter(|d| self.stays && d.until > self.now);
+        on.map(|d| (&d.batch, &self.kinds[d.batch.kind as usize].0, (self.now - d.born) as f32))
     }
     pub fn count(&self) -> usize {
         self.alive.iter().map(|a| a.1 as usize).sum()
@@ -116,7 +123,7 @@ impl Stock {
     }
     /// Die neue Welt übernimmt alles, was in der alten noch flog
     pub fn inherit(&mut self, old: &mut Stock, by: Vec3) {
-        *self = std::mem::take(old);
+        *self = Self { stays: self.stays, ..std::mem::take(old) };
         for d in &mut self.due {
             d.batch.pos = (Vec3::from(d.batch.pos) + by).into();
         }

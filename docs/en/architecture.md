@@ -23,12 +23,13 @@ Skald is written in Rust, Slang and Luau. It is made for games of every kind and
 | `skald-core` | The game: scenes, world, scripting, animation, physics, sound, particles, interface, input. Knows nothing about Vulkan. |
 | `skald-edit` | Edits the text files of a game without touching what nobody changed: things with stable numbers, undo, merging with changes from outside. Used by `skald scene`, not part of a finished game. |
 | `skald-ui` | Everything between the game and the person in front of it: fonts and signs, texts in all languages, dialogues, input, settings. Knows no world. |
+| `skald-2d` | [2D scenes](2d.md) as plain data and functions: canvas, sprites and their sheets, tiles with their rules and outlines, bodies in the plane, imports of Aseprite and Tiled |
 | `skald-scene` | The scene format with all keys and defaults, prefabs, zones, height maps |
 | `skald-cli` | The `skald` binary: window, dev mode, commands, tests, packaging, MCP server |
 
 Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `skald-scene` → `skald-ui` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-core` also uses `skald-sound` and `skald-net`, and everything may use `skald-work`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. `skald-core` passes `skald-scene` and `skald-ui` on under short names, `skald_core::scene`, `skald_core::text`, `skald_core::input` and so on. The shaders are in `shaders/`.
 
-Third-party libraries cover the parts that are not specific to this engine: `rapier3d` for physics, `cpal`, `symphonia` and `libopus` for reaching the sound device and unpacking sound files, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads.
+Third-party libraries cover the parts that are not specific to this engine: `rapier3d` and `rapier2d` for physics, `cpal`, `symphonia` and `libopus` for reaching the sound device and unpacking sound files, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads.
 
 ## The engine and the games
 
@@ -69,6 +70,10 @@ Some rules exist because drivers misread correct shaders. All three were found o
 Images know their current state. A pass declares which images it samples and which it writes, and the layer inserts the barriers. It collects them until the next dispatch, draw or copy and then records one command for all. Whoever records commands of their own takes the command buffer from `cmd.raw()`, which writes the waiting barriers first.
 
 Shaders are written in Slang and compiled to SPIR-V by `slangc`. Every pipeline is built before the first frame, so nothing compiles during play. In dev mode a changed shader is recompiled together with everything that includes it, and if it does not compile, the previous version stays active.
+
+## A frame in 2D
+
+A [2D scene](2d.md) has a frame of its own in `skald-render/src/frame/flat/` and runs none of the passes below: light of the lamps with shadows, glow, one draw call for all pictures, look. The targets of the 3D frame are not allocated.
 
 ## A frame
 

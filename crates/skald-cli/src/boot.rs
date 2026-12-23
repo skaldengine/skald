@@ -95,7 +95,8 @@ pub fn shaders(root: &Workspace) -> ShaderPaths {
     // Ein fertiges Spiel schreibt nichts in seinen Ordner
     let own = finished().and_then(|m| user_dir(&m.game));
     let driver = own.unwrap_or_else(|| spirv.clone()).join("pipelines.bin");
-    ShaderPaths { src: root.engine("shaders"), ready: root.engine("spirv"), spirv, driver, slangc: slangc(root) }
+    let (src, ready) = (root.engine("shaders"), root.engine("spirv"));
+    ShaderPaths { own: None, src, ready, spirv, driver, slangc: slangc(root) }
 }
 /// Shader-Übersetzer: SKALD_SLANGC, sonst der aus scripts/setup, sonst irgendeiner im Suchpfad.
 pub fn slangc(root: &Workspace) -> PathBuf {

@@ -3,19 +3,23 @@ use super::{EffectRef, FireDesc, LightDesc, Origin};
 use crate::{BoatDesc, LadderDesc, RopeDesc};
 use glam::{EulerRot, Quat, Vec3};
 use serde::{Deserialize, Serialize};
+use skald_2d::{BodyDesc, SpriteDesc};
 use std::{collections::BTreeMap, sync::Arc};
 
-/// Größe: eine Zahl oder drei.
+/// Größe: eine Zahl, zwei oder drei.
 #[derive(Clone, Copy, Deserialize, Serialize, Debug)]
 #[serde(untagged)]
 pub enum Scale {
     One(f32),
+    /// Breite und Höhe in 2D
+    Flat([f32; 2]),
     Each([f32; 3]),
 }
 impl Scale {
     pub fn vec(self) -> Vec3 {
         match self {
             Scale::One(s) => Vec3::splat(s),
+            Scale::Flat([x, y]) => Vec3::new(x, y, 1.0),
             Scale::Each(s) => s.into(),
         }
     }
@@ -62,8 +66,11 @@ pub struct EntityDesc {
     pub character: Option<String>,
     /// Auto aus `cars/<name>.toml`
     pub car: Option<String>,
+    /// In 2D genügen zwei Zahlen
+    #[serde(deserialize_with = "skald_2d::de::point")]
     pub pos: Vec3,
-    /// Drehung in Grad: um y (Blickrichtung), x (nicken), z (rollen)
+    /// Drehung in Grad: um y (Blickrichtung), x (nicken), z (rollen). Eine Zahl allein: gegen den Uhrzeiger, für 2D
+    #[serde(deserialize_with = "skald_2d::de::turn")]
     pub rot: [f32; 3],
     pub scale: Scale,
     /// true: pos.y zählt ab dem Boden
@@ -71,6 +78,7 @@ pub struct EntityDesc {
     /// Automatische Schneeauflage, -1 = Wert der Szene
     pub snow: f32,
     pub glow: f32,
+    #[serde(deserialize_with = "skald_2d::de::color")]
     pub tint: [f32; 4],
     /// Dreck, 0 = sauber, 1 = verkrustet, und seine Farbe
     pub dirt: f32,
@@ -105,6 +113,11 @@ pub struct EntityDesc {
     pub climb: Option<bool>,
     pub ladder: Option<LadderDesc>,
     pub rope: Option<RopeDesc>,
+    /// Bild in 2D: ein Name oder eine Tabelle
+    #[serde(deserialize_with = "skald_2d::named")]
+    pub sprite: Option<SpriteDesc>,
+    /// Körper in 2D
+    pub body: Option<BodyDesc>,
     /// Für `world:spawn`: gehört zum Spielstand. Was in der Szene steht, merkt sich die Engine ohnehin
     pub save: bool,
 }
@@ -142,6 +155,8 @@ impl Default for EntityDesc {
             climb: None,
             ladder: None,
             rope: None,
+            sprite: None,
+            body: None,
             save: false,
         }
     }

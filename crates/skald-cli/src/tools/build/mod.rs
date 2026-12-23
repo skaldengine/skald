@@ -19,6 +19,7 @@ use skald_core::files::Workspace;
 use skald_core::{
     assets::{Assets, MaxSize, Split},
     files::{Item, Manifest, Writer, seal},
+    scene::SceneDesc,
 };
 use std::{
     path::{Path, PathBuf},
@@ -56,6 +57,9 @@ pub fn build(root: &Workspace, game: &str, o: Opts) -> Result<()> {
     let exe = program::program(&root.home)?;
     let exe = brand::brand(&exe, &root.join("cache/player"), &a.info.title, icon.as_deref())?;
     let mut r = boot::renderer(&boot::gpu(None, false, root)?, root)?;
+    for s in a.list("scenes", "toml") {
+        r.ready_for(a.shaders(), SceneDesc::head(&a, &s)?.is_flat())?;
+    }
     let items = Items::collect(root, game, &a, &mut r)?;
     println!("{} files ready ({:.0} s). Writing …", items.len(), t.elapsed().as_secs_f32());
 

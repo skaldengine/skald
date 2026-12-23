@@ -1,0 +1,11 @@
+normal = "flowers_n"
+cell = [16, 16]
+foot = [8, 13]
+[clip.a]
+frames = "0"
+[clip.b]
+frames = "1"
+[clip.c]
+frames = "2"
+[clip.d]
+frames = "3"

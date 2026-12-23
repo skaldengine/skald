@@ -131,8 +131,18 @@ fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
     m.add_method("ripple", |lua, _, (at, size, power): (V3, Option<f32>, Option<f32>)| {
         with(lua, |w| w.drops.push([at.0.x, at.0.z, size.unwrap_or(0.3), -0.05 * power.unwrap_or(1.0)]))
     });
-    m.add_method("ray", |lua, _, (from, dir, max, o): (V3, V3, f32, Option<Table>)| {
-        let (sight, soil) = physics::sight(o)?;
+    m.add_method("ray", |lua, _, (from, dir, max, o): (V3, V3, f32, Option<Value>)| {
+        let table = match o {
+            // Kurz für { ignore = ding }
+            Some(Value::UserData(u)) => Some(lua.create_table_from([("ignore", u)])?),
+            Some(Value::Table(t)) => Some(t),
+            None | Some(Value::Nil) => None,
+            _ => return bad("world:ray: the fourth value is an entity to ignore or a table of options"),
+        };
+        let (sight, soil) = physics::sight(table)?;
+        if with(lua, |w| w.is_flat())? {
+            return super::flat_map::ray(lua, from, dir, max, sight.ignore);
+        }
         let h = with(lua, |w| w.phys.look(from.0, dir.0, max, w.height.as_deref().filter(|_| soil), &sight))?;
         h.map(|h| physics::hit_table(lua, h)).transpose()
     });

@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
+# Nur Spielordner, bis das Programm dazu aus henny/r3-modi kommt
+exclude = ["crates/skald-start"]
 
 [workspace.package]
 version = "0.0.1"
@@ -25,6 +27,7 @@ skald-editor = { path = "crates/skald-editor" }
 skald-sound = { path = "crates/skald-sound" }
 skald-edit = { path = "crates/skald-edit" }
 skald-matter = { path = "crates/skald-matter" }
+skald-2d = { path = "crates/skald-2d" }
 anyhow = "1"
 ash = "0.38"
 libloading = "0.8"
@@ -56,6 +59,7 @@ unicode-bidi = "0.3"
 unicode-linebreak = "0.1"
 unicode-script = "0.5"
 mlua = { version = "0.12", features = ["luau", "luau-jit", "vendored", "serde"] }
+rapier2d = "0.36"
 rapier3d = { version = "0.36", features = ["parallel", "debug-render"] }
 spade = "2.15"
 cpal = "0.18"

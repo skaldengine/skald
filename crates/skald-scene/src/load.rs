@@ -1,6 +1,6 @@
 //! Eine Szene aus ihren Dateien zusammensetzen: `scenes/<name>.toml`, dann alles in `scenes/<name>/` nach Namen sortiert.
 use super::{
-    AcceptDesc, CamDesc, FireDesc, MoodDesc, NavDesc, PhysicsDesc, SceneDesc, SceneSound, ThingKind,
+    AcceptDesc, CamDesc, FireDesc, FlatDesc, MoodDesc, NavDesc, PhysicsDesc, SceneDesc, SceneSound, ThingKind,
     file::{Changes, File, things},
     prefab::Prefabs,
 };
@@ -10,6 +10,10 @@ use crate::{
 };
 use anyhow::{Context, Result, bail, ensure};
 use serde::Deserialize;
+use skald_2d::{
+    AirDesc, CanvasDesc, JointDesc, LayerDesc, PoolDesc,
+    tiles::{MapDesc, Tiled},
+};
 use skald_render::Env;
 use skald_ui::Folder;
 use std::collections::BTreeMap;
@@ -35,10 +39,16 @@ struct Head {
     accept: Vec<AcceptDesc>,
     track: Option<String>,
     assist: Option<Assist>,
+    canvas: Option<CanvasDesc>,
+    layer: Vec<LayerDesc>,
+    map: Vec<MapDesc>,
+    link: Vec<JointDesc>,
+    pool: Vec<PoolDesc>,
+    air: Vec<AirDesc>,
 }
-pub const HEAD: [&str; 16] = [
+pub const HEAD: [&str; 22] = [
     "env", "sky", "weather", "camera", "fire", "physics", "mood", "script", "height", "preload", "remember", "nav",
-    "sound", "accept", "track", "assist",
+    "sound", "accept", "track", "assist", "canvas", "layer", "map", "link", "pool", "air",
 ];
 
 impl SceneDesc {
@@ -51,6 +61,7 @@ impl SceneDesc {
     pub fn load(a: &Folder, name: &str) -> Result<Self> {
         let s = Self::read(a, name)?;
         s.verify(a, name)?;
+        s.check_flat(name)?;
         s.check_accept(name)?;
         s.check_zones(a, name)?;
         Ok(s)
@@ -89,6 +100,14 @@ impl SceneDesc {
                 pre.plain(n)?;
             }
         }
+        for m in s.flat.iter().flat_map(|f| &f.maps) {
+            let at = || format!("scenes/{name}.toml, [[map]] '{}'", m.name);
+            let mut all: Vec<String> = m.things.values().cloned().collect();
+            if m.file.ends_with(".tmj") {
+                all.extend(Tiled::classes(&skald_files::read(a.game.join(&m.file)).with_context(at)?));
+            }
+            all.iter().try_for_each(|n| pre.plain(n).map(drop)).with_context(at)?;
+        }
         s.prefabs = pre.done;
         s.gather_cars(a)?;
         Ok(s)
@@ -105,6 +124,9 @@ impl SceneDesc {
         self.road = h.track.as_deref().map(model_of).unwrap_or_default();
         (self.track, self.assist) = (h.track, h.assist);
         (self.remember, self.nav, self.sound) = (h.remember, h.nav, h.sound);
+        let flat =
+            FlatDesc { layers: h.layer, maps: h.map, joints: h.link, pools: h.pool, airs: h.air, ..Default::default() };
+        self.flat = FlatDesc::new(h.canvas, flat).with_context(|| format!("error in {}", f.name))?;
         Ok(())
     }
     fn verify(&self, a: &Folder, name: &str) -> Result<()> {
@@ -134,8 +156,11 @@ impl SceneDesc {
                     || e.fire.is_some()
                     || e.effect.is_some()
                     || e.ladder.is_some()
-                    || e.car.is_some(),
-                "{at}: [[entity]] '{}' needs model, character, car, light, fire, effect, collider or ladder",
+                    || e.car.is_some()
+                    || e.sprite.is_some()
+                    || e.body.is_some(),
+                "{at}: [[entity]] '{}' needs model, character, car, sprite, body, light, fire, effect, collider or \
+                 ladder",
                 e.name
             );
             if !e.has_own_name() {
@@ -147,12 +172,12 @@ impl SceneDesc {
         }
         for p in &self.place {
             let b = &p.base;
-            let some =
-                b.car.is_some() || p.models.iter().any(|m| !m.is_empty()) || b.collider.is_some() || b.light.is_some();
+            let some = p.models.iter().any(|m| !m.is_empty()) || b.collider.is_some() || b.light.is_some();
+            let some = some || b.car.is_some() || b.sprite.is_some() || b.body.is_some() || b.effect.is_some();
             let at = p.origin().map(|o| o.to_string()).unwrap_or_default();
             ensure!(
-                some || b.fire.is_some() || b.effect.is_some() || p.rows.is_empty(),
-                "{at}: [[place]] needs model, light, fire, effect or collider"
+                some || b.fire.is_some() || p.rows.is_empty(),
+                "{at}: [[place]] needs model, sprite, body, light, fire, effect or collider"
             );
         }
         Ok(())

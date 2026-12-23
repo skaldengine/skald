@@ -42,6 +42,7 @@ impl World {
                     Some(Body { desc, mass: p.base.mass, on: false, at: Default::default(), rode: Default::default() });
                 self.collider(id, true).with_context(|| format!("line {}", r.line))?;
             }
+            self.dress2(id, &p.base).with_context(|| format!("line {}", r.line))?;
         }
         Ok(())
     }
@@ -73,7 +74,9 @@ impl World {
             self.remove_all(&made);
         })?;
         let to_root = self.get(root).unwrap().xform().inverse();
-        let free = |e: &Entity| e.attach.is_some() || e.char.is_some() || e.body.as_ref().is_some_and(|b| b.mass > 0.0);
+        let free = |e: &Entity| {
+            e.attach.is_some() || e.is_free2() || e.char.is_some() || e.body.as_ref().is_some_and(|b| b.mass > 0.0)
+        };
         for e in self.entities.iter_mut().filter(|e| e.id >= first && !free(e)) {
             e.attach = Some(Attach { parent: root, to: AttachTo::Root, local: to_root * e.xform() });
         }

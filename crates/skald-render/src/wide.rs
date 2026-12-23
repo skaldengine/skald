@@ -6,8 +6,9 @@ use skald_gpu::{HdrSpace, Image, gpu_location_readback};
 impl Renderer {
     /// Letztes Bild als RGBA8 lesen.
     pub fn capture(&self) -> Result<(u32, u32, Vec<u8>)> {
-        let t = self.t.as_ref().context("no frame has been rendered yet")?;
-        if t.full.wide { self.read_wide(&t.full.ldr) } else { self.read(&t.full.ldr) }
+        let picture = self.picture().context("no frame has been rendered yet")?;
+        let flat = || self.flat.as_ref().is_some_and(|f| f.wide());
+        if self.t.as_ref().map_or_else(flat, |t| t.full.wide) { self.read_wide(picture) } else { self.read(picture) }
     }
     pub(crate) fn read(&self, img: &Image) -> Result<(u32, u32, Vec<u8>)> {
         let size = img.w() as u64 * img.h() as u64 * 4;

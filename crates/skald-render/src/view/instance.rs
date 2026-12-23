@@ -13,7 +13,7 @@ pub const I_LAMP: u32 = 32;
 /// eines großen Netzes, eine Figur außerhalb des Bildes
 pub const I_UNSEEN: u32 = 1 << 25;
 /// Gehört zum Auge, siehe `e:view`. Aus freien Ansichten verschwindet es. Nur für den Prozessor
-pub const I_HELD: u32 = 128;
+pub const I_HELD: u32 = 1 << 26;
 /// Mehr Dinge auf einmal zeichnet der Renderer nicht
 pub const MAX_INST: u32 = 32768;
 

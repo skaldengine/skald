@@ -45,6 +45,10 @@ pub struct Entity {
     pub fire: Option<FireDesc>,
     /// Effekt, mit dem es entstanden ist
     pub effect: Option<EffectAt>,
+    /// Bild in einer 2D-Szene
+    pub sprite: Option<Box<crate::flat::Sprite>>,
+    /// Körper in einer 2D-Szene
+    pub body2: Option<Box<crate::flat::Body2>>,
     pub char: Option<Box<Char>>,
     pub attach: Option<Attach>,
     pub body: Option<Body>,

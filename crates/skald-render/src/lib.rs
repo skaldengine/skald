@@ -9,6 +9,7 @@ mod quality;
 mod renderer;
 mod res;
 mod rubber;
+mod sides;
 mod snapshot;
 mod view;
 mod water;

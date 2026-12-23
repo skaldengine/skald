@@ -11,6 +11,7 @@ mod cutscene;
 mod effect;
 mod entity;
 mod file;
+mod flat;
 mod height;
 mod indoor;
 mod lamp;
@@ -38,6 +39,7 @@ pub use curve::{Curve, Named};
 pub use cutscene::{CutAnim, CutDesc, CutFace, CutLine, CutSound, FlyKey, Point, ShotDesc, TrackDesc};
 pub use effect::{EffectAt, EffectRef};
 pub use entity::{ColliderDesc, EntityDesc, MUD, Scale, quat_deg};
+pub use flat::FlatDesc;
 pub use height::Height;
 pub use indoor::IndoorDesc;
 pub use lamp::{Kind, LightDesc, Unit, bits, channels};
@@ -48,10 +50,12 @@ pub use mood::MoodDesc;
 pub use nav::{AgentDesc, AirSpace, DoorDesc, HopDesc, NavDesc, PatchDesc, SpotDesc};
 pub use origin::{Origin, ThingKind};
 pub use physics::{ChainDesc, ClothDesc, JointDesc, PhysicsDesc, PinDesc, VehicleDesc, VolumeDesc};
-pub use place::{COLUMNS, Column, PlaceDesc, Row};
+pub use place::{COLUMNS, Column, FLAT as FLAT_COLUMNS, PlaceDesc, Row};
 pub use prefab::PrefabDesc;
 pub use random::Rng;
 pub use scatter::{Placed, ScatterDesc};
+/// Beschreibungen der 2D-Seite
+pub use skald_2d as flat2d;
 pub use sound::{AmbienceDesc, DetailDesc, EmitterDesc, PortalDesc, SceneSound, When};
 pub use surface::Surface;
 pub use zone::ZoneDesc;
@@ -94,6 +98,8 @@ pub struct SceneDesc {
     /// Netz für Wege von Figuren
     pub nav: Option<NavDesc>,
     pub sound: SceneSound,
+    /// Nur in 2D-Szenen: Leinwand und Ebenen
+    pub flat: Option<Box<FlatDesc>>,
     /// Luau-Datei, die diese Szene steuert
     pub script: Option<String>,
     /// Eigene Höhenkarte statt der aus game.toml

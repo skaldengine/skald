@@ -5,6 +5,7 @@ use crate::{
     assets::{Assets, Height},
     audio::book::Book,
     effects::Library,
+    flat::Plane,
     fx::Fx,
     input::Input,
     phys::{Phys, Rules},
@@ -101,6 +102,7 @@ impl World {
             w.load_walls(a)?;
         }
         w.open_garage(a)?;
+        w.fetch_sprites()?;
         let things = skald_work::enter("things");
         w.settle_scene();
         for d in w.scene.entity.clone() {
@@ -123,11 +125,15 @@ impl World {
             w.scatter(a, &s, &mut soil)?;
             w.grown.push((first, w.next));
         }
+        w.lay_maps(|id, d| born.push((id, key(d))))?;
         Ok(born)
     }
     /// Die Welt vor dem ersten Ding
     pub(super) fn empty(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Self> {
+        let flat = scene.flat.as_ref().map(|f| Box::new(Plane::new(a, f)));
         let height = match scene.height.as_deref() {
+            // Gelände gibt es nur in 3D
+            _ if flat.is_some() => None,
             Some("") => None,
             Some(n) => Some(a.height_map(n).with_context(|| format!("scenes/{name}.toml, height"))?),
             None => a.height.clone(),
@@ -141,7 +147,7 @@ impl World {
             scene_name: name.into(),
             time: 0.0,
             dt: 1.0 / 60.0,
-            cam: camera(&scene.camera),
+            cam: flat.as_ref().map_or_else(|| camera(&scene.camera), |f| f.eye.camera(&f.desc.canvas)),
             sight: None,
             moods: Moods::default(),
             pairs: super::Pairs::load(a)?,
@@ -151,11 +157,12 @@ impl World {
             fade: 1.0,
             rng: Rng(seed),
             height,
+            flat,
             phys: Phys::new(Rules::new(&scene.physics)?),
             yard: Yard { impacts: Arc::new(a.impacts()?), ..Default::default() },
             wrecks: Wrecks::new(a.shards()?),
             cloths: Cloths { kinds: a.fabrics_loaded()?, ..Default::default() },
-            fx: Fx::default(),
+            fx: Fx::new(scene.flat.is_some()),
             effects: Library::load(a)?,
             ui: Ui::new(a.kit.clone()),
             audio: vec![],

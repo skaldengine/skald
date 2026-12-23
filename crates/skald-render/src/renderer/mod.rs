@@ -1,9 +1,12 @@
 //! Der Renderer von außen: anlegen, ein Bild rendern, es auslesen.
+mod size;
+
 use crate::{
     Look, Overlay, Pictures, Quality, Upscaler, Upscaling, View, WaterSet,
     fields::Fields,
-    frame::{Counts, Inner, Last, Method, Passes, Targets, Want, Wish},
+    frame::{Counts, Inner, Last, Method, Targets, Wish, flat::Flat},
     res::Resources,
+    sides::Solid,
 };
 use anyhow::{Context, Result};
 use glam::{Mat4, Vec3};
@@ -26,7 +29,8 @@ pub struct Renderer {
     pub upscaling: Upscaling,
     /// Farbraum des Bildschirms, `None` = gewöhnlich
     pub(crate) hdr: Option<HdrSpace>,
-    pub(crate) passes: Passes,
+    pub(crate) passes: Solid,
+    pub(crate) flat: Option<Box<Flat>>,
     pub(crate) t: Option<Targets>,
     /// Bilder für eine andere Renderauflösung, die gerade entstehen
     coming: Option<JoinHandle<Result<Inner>>>,
@@ -62,26 +66,25 @@ pub struct Renderer {
 }
 
 impl Renderer {
+    /// Danach fehlt noch die Seite, die die Szene braucht: [`Self::ready_3d`] oder [`Self::ready_2d`]
     pub fn new(gpu: &Arc<Gpu>, shaders: ShaderPaths) -> Result<Self> {
-        let (mut r, mut pipelines) = Self::bare(gpu, shaders)?;
-        pipelines.refresh()?;
+        let (mut r, pipelines) = Self::bare(gpu, shaders)?;
         r.pipelines = pipelines;
         Ok(r)
     }
-    /// Noch ohne Shader: Er kann schon alles aufnehmen, aber nichts zeichnen. Der Aufrufer übersetzt inzwischen die
-    /// Pipelines und setzt sie dann ein.
+    /// Noch ohne Shader: Er kann schon alles aufnehmen, aber nichts zeichnen. Der Aufrufer legt in den Pipelines die
+    /// Seite an, die er braucht ([`Self::begin`]), übersetzt sie inzwischen und setzt sie dann ein.
     pub fn bare(gpu: &Arc<Gpu>, shaders: ShaderPaths) -> Result<(Self, Pipelines)> {
-        let mut pipelines = Pipelines::new(gpu, shaders.clone())?;
-        let passes = Passes::new(gpu, &mut pipelines)?;
-        let upscalers = passes.upscale.list(gpu);
+        let pipelines = Pipelines::new(gpu, shaders.clone())?;
         let r = Self {
-            passes,
+            passes: Solid::default(),
+            flat: None,
             res: Resources::new(gpu)?,
             quality: Default::default(),
             fields: Fields::default(),
             reference: 0,
             look: Default::default(),
-            upscalers,
+            upscalers: vec![],
             upscaling: Default::default(),
             hdr: None,
             t: None,
@@ -125,6 +128,13 @@ impl Renderer {
         swap: Option<&Swapchain>,
         mut top: Option<&mut dyn Overlay>,
     ) -> Result<bool> {
+        if v.flat.is_some() {
+            return self.render_flat(v, out, swap, top);
+        }
+        self.ready_3d()?;
+        if let Some(f) = &mut self.flat {
+            f.rest();
+        }
         let ready = skald_work::enter("prepare");
         self.res.commit()?;
         self.passes.water.prepare(&self.gpu, v)?;
@@ -202,85 +212,35 @@ impl Renderer {
         self.last.inv = Mat4::from_translation(by) * self.last.inv;
         self.last.cam += by;
         self.origin += by;
-        self.passes.shift(by);
+        if self.is_3d() {
+            self.passes.shift(by);
+        }
         self.res.shift_skinned(by);
     }
     /// Diese Gewässer gelten bald, siehe `View::water`
     pub fn expect_water(&mut self, set: &Arc<WaterSet>) {
-        self.passes.water.expect(&self.gpu, set);
+        if self.is_3d() {
+            self.passes.water.expect(&self.gpu, set);
+        }
     }
     /// Neue Szene mit einem Schnitt
     pub fn restart(&mut self) {
         self.origin = Vec3::ZERO;
         self.trail_fresh = true;
-        self.passes.indirect.forget();
+        if self.is_3d() {
+            self.passes.indirect.forget();
+        }
     }
 
-    /// Zwischenbilder an Ausgabe, Renderauflösung und Wasser anpassen.
-    /// `live`: Das Spiel läuft, eine neue Renderauflösung darf ein paar Bilder später kommen, statt dieses aufzuhalten.
-    fn resize(&mut self, out: [u32; 2], wet: bool, live: bool) -> Result<()> {
-        let (scale, method) = (self.quality.scale, Method::of(&self.upscaling.name));
-        let (want, wide) = (|wet| Want::new(out, wet, scale, method), self.hdr.is_some());
-        let Some(t) = self.t.as_mut().filter(|t| t.out == out && t.full.wide == wide) else {
-            self.gpu.wait_idle();
-            self.t.take().into_iter().for_each(|t| t.free(&self.gpu));
-            self.reset_next = 1;
-            self.t = Some(Targets::new(&self.gpu, want(wet), wide)?);
-            return Ok(());
-        };
-        if let Some(job) = self.coming.take_if(|j| !live || j.is_finished()) {
-            let new = job.join().map_err(|_| anyhow::anyhow!("changing the resolution crashed"))??;
-            if new.fits(want(wet)) {
-                t.swap(&self.gpu, new);
-                self.reset_next = if self.reset_next == 1 { 1 } else { 2 };
-            } else {
-                new.free(&self.gpu);
-            }
-        }
-        // Einmal nass, bleibt der Platz dafür: Die nächste Szene hat meist auch Wasser
-        let want = want(wet || t.water.is_some());
-        if t.fits(want) || self.coming.is_some() {
-            return Ok(());
-        }
-        if live {
-            let gpu = self.gpu.clone();
-            self.coming = Some(std::thread::spawn(move || Inner::new(&gpu, want)));
-        } else {
-            t.swap(&self.gpu, Inner::new(&self.gpu, want)?);
-            self.reset_next = if self.reset_next == 1 { 1 } else { 2 };
-        }
-        Ok(())
-    }
-
-    /// Das nächste Bild klein und ohne Anzeigen aufheben, [`Self::snapped`] gibt es ein paar Bilder später heraus
-    pub fn snap(&mut self) {
-        self.passes.snap.ask();
-    }
-    /// RGBA in der Größe [`crate::SNAP`]
-    pub fn snapped(&mut self) -> Option<Vec<u8>> {
-        self.passes.snap.take(self.n)
-    }
     /// Antwort auf `EditView::pick`, einmal abzuholen
     #[cfg(feature = "editor")]
     pub fn picked(&mut self) -> Option<crate::Picked> {
-        self.passes.editor.answer.take()
+        if self.is_3d() { self.passes.editor.answer.take() } else { None }
     }
     /// Steht noch eine Antwort aus? Sie kommt nur, wenn weitergezeichnet wird
     #[cfg(feature = "editor")]
     pub fn picking(&self) -> bool {
-        self.passes.editor.busy()
-    }
-    /// Das fertige Bild, bis zum nächsten Zeichnen
-    pub fn picture(&self) -> Option<&Image> {
-        self.t.as_ref().map(|t| &t.full.ldr)
-    }
-    /// Brennende Lampen und davon die mit gezeichneter Fläche
-    pub fn lamp_counts(&self) -> [u32; 2] {
-        let l = &self.passes.lighting.lamps.now;
-        [l.count, l.shown]
-    }
-    pub fn render_size(&self) -> [u32; 2] {
-        self.t.as_ref().map_or([0; 2], |t| t.res)
+        self.is_3d() && self.passes.editor.busy()
     }
 }
 

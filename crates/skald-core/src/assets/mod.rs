@@ -22,6 +22,7 @@ use crate::files::Workspace;
 use crate::{
     anim::motion::Libs,
     files,
+    flat::Shelf,
     save::Saves,
     settings::{Desk, Settings},
     text::Kit,
@@ -61,6 +62,8 @@ pub struct Assets {
     /// Bibliotheken aufgenommener Bewegungen
     pub libs: Libs,
     speech: speech::Cache,
+    /// Bilder für 2D-Szenen
+    pub shelf: Arc<Shelf>,
 }
 
 impl Deref for Assets {
@@ -86,6 +89,7 @@ impl Assets {
         let font = Font::parse(&files::read_to_string(&f)?)?;
         let libs = Libs::new(&cook, &folder.game);
         let mut a = Self {
+            shelf: Arc::new(Shelf::new(&folder)),
             folder,
             cook,
             models: HashMap::new(),
@@ -127,11 +131,13 @@ impl Assets {
         std::fs::create_dir_all(&game).unwrap();
         std::fs::write(game.join("materials.toml"), "").unwrap();
         let cook = Cooker::new(&root, "bare", &game);
+        let folder = Folder::with(&root, &game, toml::from_str("title = 'bare'\nstart = 'bare'").unwrap());
         let font = Font::parse(r#"{"x0":0,"y0":0,"h":1,"glyphs":{}}"#).unwrap();
         Self {
             libs: Libs::new(&cook, &game),
             cook,
-            folder: Folder::with(&root, &game, toml::from_str("title = 'bare'\nstart = 'bare'").unwrap()),
+            shelf: Arc::new(Shelf::new(&folder)),
+            folder,
             models: HashMap::new(),
             height: None,
             kit: Arc::new(Kit::bare(font.clone())),
@@ -178,7 +184,11 @@ impl Assets {
 
     /// Aus `materials.toml` und allen Dateien in `materials/`
     pub fn materials(&self) -> Result<Vec<(String, MaterialDesc)>> {
-        let mut all: BTreeMap<String, MaterialDesc> = self.toml("materials.toml")?;
+        let mut all: BTreeMap<String, MaterialDesc> = match self.has("materials.toml") || !self.is_flat_game() {
+            true => self.toml("materials.toml")?,
+            // Ein 2D-Spiel braucht keine
+            false => BTreeMap::new(),
+        };
         for f in self.list("materials", "toml") {
             let f = format!("materials/{f}.toml");
             for (n, m) in self.toml::<BTreeMap<String, MaterialDesc>>(&f)? {

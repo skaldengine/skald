@@ -39,6 +39,7 @@ impl World {
             l.check(&format!("light of '{at}'"), !d.model.is_empty() && d.character.is_none(), &self.pictures)?;
         }
         self.entities[i].describe(d);
+        self.dress2(id, d)?;
         if d.ground {
             self.entities[i].pos.y += self.ground(d.pos.x, d.pos.z);
         }
@@ -73,6 +74,9 @@ impl World {
         self.scrap(id);
         self.clear_wreck(id);
         self.phys.remove(id);
+        if let Some(p) = &mut self.flat {
+            p.space.remove(id);
+        }
         self.fx.sources.retain(|e| e.follow != Some(id) && e.id != id);
         if let Some(i) = self.index(id) {
             self.entities.remove(i);
@@ -114,6 +118,8 @@ impl World {
             scars: 0,
             fire: None,
             effect: None,
+            sprite: None,
+            body2: None,
             char: None,
             attach: None,
             body: None,

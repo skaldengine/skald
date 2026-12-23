@@ -1,4 +1,5 @@
 //! Alles, was auf der Grafikkarte liegt: Netze, Texturen, Materialien.
+mod art;
 mod commit;
 mod desc;
 mod face;
@@ -12,6 +13,7 @@ mod stack;
 mod stream;
 mod texture;
 
+pub use art::{Art, Levels};
 pub use desc::{LayerDesc, MaterialDesc};
 pub use face::{Face, FaceLook};
 pub use mesh::{GpuMesh, Names};

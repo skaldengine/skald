@@ -271,6 +271,10 @@ Between two frames the blade is tested as a swept area, so fast swings do not pa
 
 `e:body` needs a character with [`body`](scene-format.md#free-body-creatures) in its file.
 
+## `canvas`
+
+Exists in every script, does something in [2D scenes](2d.md): the view, layers, tiles, rays, water and ways over the tiles.
+
 ## `cam`, `input`, `time`
 
 | Member | Meaning |

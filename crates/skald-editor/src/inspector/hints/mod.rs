@@ -1,14 +1,12 @@
 //! Wie ein Schlüssel im Inspektor aussieht: Bereich, Einheit, Farbe, Auswahl. Was hier fehlt, richtet sich nach der Vorgabe.
 mod effect;
 mod env;
+mod flat;
 mod physics;
 mod race;
 
 use crate::asset::AssetKind;
-use effect::EFFECT;
-use env::ENV;
-use physics::PHYSICS;
-use race::RACE;
+use {effect::EFFECT, env::ENV, flat::FLAT, physics::PHYSICS, race::RACE};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Hint {
@@ -222,7 +220,7 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
 pub fn find(kind: &str, path: &str) -> Option<(usize, &'static str, Hint)> {
     // Ein `[[place]]` hat dieselben Schlüssel wie ein Ding, eine Lampe an einem Ding dieselben wie `[[light]]`
     let own = |k: &str, p: &str| {
-        let mut all = HINTS.iter().chain(ENV).chain(PHYSICS).chain(EFFECT).chain(RACE).enumerate();
+        let mut all = HINTS.iter().chain(ENV).chain(PHYSICS).chain(EFFECT).chain(RACE).chain(FLAT).enumerate();
         all.find(|(_, h)| h.0 == k && h.1 == p).map(|(i, h)| (i, h.2, h.3))
     };
     let part = path.split_once('.').filter(|(t, _)| ["light", "fire", "effect"].contains(t));

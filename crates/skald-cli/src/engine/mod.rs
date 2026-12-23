@@ -78,6 +78,8 @@ pub struct Engine {
     fresh: bool,
     /// Spielstand, dessen Bild gerade entsteht
     snapping: Option<String>,
+    /// Ansicht und Bilder der 2D-Szene, die zuletzt gezeichnet wurde
+    pub flat: aside::Shown,
 }
 impl Engine {
     pub fn new(
@@ -118,6 +120,7 @@ impl Engine {
             gentle: false,
             fresh: false,
             snapping: None,
+            flat: None,
             moving: Default::default(),
         }
     }

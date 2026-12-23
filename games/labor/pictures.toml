@@ -465,6 +465,21 @@ target = [-4, 7.5, -60]
 fov = 60
 limit = 6
 [[picture]]
+name = "flach_pixel"
+scene = "flach_pixel"
+at = 1
+[[picture]]
+name = "flach_wasser"
+scene = "flach_wasser"
+at = 4
+[[picture]]
+name = "flach_lava"
+scene = "flach_wasser"
+at = 4
+cam = [28, 6.4, 11.25]
+target = [28, 6.4, 0]
+fov = 53
+[[picture]]
 name = "fahrzeug_grid"
 scene = "fahrzeug"
 at = 2

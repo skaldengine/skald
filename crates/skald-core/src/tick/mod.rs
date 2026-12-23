@@ -46,6 +46,11 @@ impl World {
 
     /// Bewegung, Animation, Physik und Treffer für ein Bild.
     pub fn step(&mut self) {
+        if self.is_flat() {
+            self.named("2D", Self::step_flat);
+            self.named("particles", Self::move_fx);
+            return self.named("replay", Self::turn_reel);
+        }
         let wind = {
             part!("weather");
             self.weather_step();
