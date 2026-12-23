@@ -30,8 +30,109 @@ fn grid_finds_ways_and_undoes() {
         assert(g:way(a, { x = 2, z = 4 }) == nil)
         local ok, more = g:undo()
         assert(ok and more == "before" and g:get(4, 3) == nil and not g:undo())
+        local near = g:reach(a, 3)
+        assert(#near == 3 and near[1].x == 3 and near[1].steps == 1 and near[3].z == 3 and near[3].steps == 3)
+        assert(#g:reach(a, 0) == 0 and #g:reach(a, 99) == 6)
+        assert(g:sees(a, { x = 4, z = 2 }) and not g:sees(a, { x = 2, z = 4 }) and not g:sees({ x = 2, z = 4 }, a))
+        assert(g:sees({ x = 3, z = 2 }, { x = 4, z = 4 }) and g:sees({ x = 4, z = 4 }, { x = 3, z = 2 }))
     "#;
     play("grid", "", s, 1);
+}
+
+#[test]
+fn a_deck_loses_no_card() {
+    let s = r#"
+        local d = require("skald/deck").new({ "a", "a", "b", "c", "c" })
+        local got, mixed = d:draw(3)
+        assert(#got == 3 and #d.hand == 3 and #d.pile == 2 and not mixed)
+        local first = got[1]
+        d:away(first)
+        d:drop_all()
+        assert(#d.hand == 0 and #d.dropped == 2 and #d.out == 1)
+        got, mixed = d:draw(9)
+        assert(#got == 4 and mixed and #d.dropped == 0 and not table.find(got, first))
+        assert(#d:draw(1) == 0)
+        d:drop(d:take(d.hand[1]))
+        assert(#d:draw(5, 3) == 0 and #d:draw(5, 4) == 1)
+        d:add("new", "hand")
+        d:gather()
+        local seen = {}
+        for _, c in d.pile do
+            assert(not seen[c.n])
+            seen[c.n] = true
+        end
+        assert(#d.pile == 6 and #d.hand == 0 and not pcall(d.add, d, "x", "sleeve"))
+    "#;
+    play("deck", "", s, 1);
+}
+
+/// Auf jede Karte kann man zeigen, auch wenn viele übereinander liegen oder eine schon herausgehoben ist
+#[test]
+fn every_card_of_a_hand_can_be_pointed_at() {
+    let s = r#"
+        local pointer = require("skald/pointer")
+        local h = require("skald/hand").new({ x = 960, face = function() end })
+        done = 0
+        function tick(dt)
+            for _, n in { 1, 5, 10 } do
+                local list = {}
+                for i = 1, n do
+                    list[i] = { n = i }
+                end
+                for i, c in list do
+                    pointer.x, pointer.y = h:where(list, c)
+                    h:tick(list, dt)
+                    assert(h.aim == c, `{i} of {n}`)
+                end
+            end
+            pointer.y = 200
+            h:tick({ { n = 1 } }, dt)
+            assert(h.aim == nil)
+            done += 1
+        end
+    "#;
+    let mut g = play("hand", "", s, 3);
+    assert_ne!(g.eval("return done").unwrap(), "0");
+}
+
+/// Noten aus Text, Töne zur Zeit bestellt, Tasten beurteilt: früh, genau, auf der falschen Bahn, gar nicht
+#[test]
+fn a_song_keeps_time_and_judges() {
+    let s = r#"
+        local beat = require("skald/beat")
+        assert(beat.pitch("A4") == 1 and math.abs(beat.pitch("A5") - 2) < 1e-6 and beat.pitch("C3", "C4") == 0.5)
+        assert(not pcall(beat.pitch, "H4") and not pcall(beat.new, { bmp = 120 }))
+        local list, long = beat.read("1C5 . 24E5 | .
+ 3 .", 0.5)
+        assert(#list == 3 and long == 3 and list[2].at == 1 and #list[2].lanes == 2 and list[2].word == "E5")
+        assert(list[3].at == 2 and list[3].word == "" and #beat.read(". k")[1].lanes == 0)
+        song = beat.new({ bpm = 120, lead = 2, tail = 2, notes = list })
+        beats, missed, over, played, late = 0, 0, 0, 0, 0
+        on("beat", function() beats += 1 end)
+        on("missed", function() missed += 1 end)
+        on("song_over", function() over += 1 end)
+        song:add(beat.read("k s"), function(ev, delay)
+            played += 1
+            late = math.max(late, math.abs(song.beat + delay / song.spb - (played - 1)))
+        end, 2)
+        local early, exact
+        function tick()
+            if not early and song:secs(0) < 0.08 then
+                assert(song:hit(3) == nil)
+                local n, how, off = song:hit(1)
+                early = n.word == "C5" and how == 2 and off < 0
+                assert(early and song:hit(1) == nil)
+            elseif not exact and song:secs(1) < 0.01 then
+                local n, how = song:hit(4)
+                exact = n.lane == 4 and how == 1
+                assert(exact and #song:ahead(8) == 2)
+            end
+        end
+    "#;
+    // 2 Schläge Vorlauf, letzte Note bei 2, dann noch 2: 6 halbe Sekunden
+    let mut g = play("beat", "", s, 200);
+    assert_eq!(g.eval("return `{beats} {missed} {over} {played}`").unwrap(), "7 2 1 4");
+    assert_eq!(g.eval("return late < 0.001").unwrap(), "true");
 }
 
 #[test]
