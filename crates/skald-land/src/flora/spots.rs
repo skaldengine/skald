@@ -159,8 +159,9 @@ impl Flora {
                 if shy.iter().zip(&kind.shy).any(|(n, (_, far))| n.nearest(p) < *far) {
                     return None;
                 }
-                let den = kind.desc.inside.then(|| land.den(p)).flatten();
                 let mut facts = land.quick(p);
+                // Vor dem Eingang fällt der Hang ab: Dort hinge der Boden der Höhle in der Luft
+                let den = kind.desc.inside.then(|| land.den(p)).flatten().filter(|y| *y < facts.height + 0.3);
                 if let Some(floor) = den {
                     (facts.height, facts.slope, facts.light) = (floor, 0.0, facts.light * 0.3);
                 }

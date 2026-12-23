@@ -213,6 +213,22 @@ scale = [1.0, 2.2]
 detail = 2
 far = 100
 
+[[plant]]
+name = "rubble"                # what has come down inside, further in than the scree and everywhere, not in heaps
+models = ["geometrie_boulder_01", "geometrie_namaqualand_boulder_05"]
+spacing = 1.1
+share = 0.6
+clump = 0.3
+where = { near = { cave = 9 }, slope = [0, 40] }
+inside = true
+shy = { "fallen rock" = 0.6, scree = 0.5 }
+scale = [0.06, 0.34]
+sink = 0.2
+align = 0.8
+tilt = 40
+wind = false
+far = 90
+
 [[grass]]
 models = ["gelaende_grass_a", "gelaende_grass_b", "gelaende_grass_c"]
 per_m2 = 1.15
