@@ -18,7 +18,8 @@ impl Phys {
         let mut out = vec![];
         for (n, l) in &mut self.joints.list {
             let first = l.a.id == id && l.a.bone.is_none();
-            if !first && !(l.b.id == id && l.b.bone.is_none()) {
+            let last = l.b.id == id && l.b.bone.is_none();
+            if !first && !last {
                 continue;
             }
             if let Some(j) = self.w.impulse_joints.remove(l.joint, true) {

@@ -24,6 +24,7 @@ mod rock;
 mod saddle;
 mod settle;
 mod shift;
+mod skin;
 mod torso;
 mod tread;
 

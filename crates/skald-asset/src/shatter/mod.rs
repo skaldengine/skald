@@ -66,7 +66,7 @@ struct Piece {
 pub(crate) struct Dice(u64);
 impl Dice {
     pub fn new(seed: u32, k: usize) -> Self {
-        Self((seed as u64 + 1) * 0x9E37_79B9_7F4A_7C15 ^ (k as u64 + 7) * 0xD1B5_4A32_D192_ED03)
+        Self(((seed as u64 + 1) * 0x9E37_79B9_7F4A_7C15) ^ ((k as u64 + 7) * 0xD1B5_4A32_D192_ED03))
     }
     pub fn next(&mut self) -> f64 {
         self.0 ^= self.0 << 13;

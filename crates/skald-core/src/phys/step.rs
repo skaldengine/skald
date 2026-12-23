@@ -30,7 +30,7 @@ impl Phys {
             let firm = |c: &ColliderHandle| self.w.colliders[*c].collision_groups().memberships.contains(HEAVY);
             if !b.is_sleeping()
                 && b.colliders().first().is_some_and(firm)
-                && !self.hulls.get(id).is_some_and(|h| h.boat.is_some())
+                && self.hulls.get(id).is_none_or(|h| h.boat.is_none())
             {
                 let dt = self.w.integration_parameters.dt * n as f32;
                 let turn = Quat::from_scaled_axis(g(b.angvel()) * dt);
