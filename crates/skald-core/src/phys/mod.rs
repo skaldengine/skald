@@ -25,6 +25,7 @@ mod loose;
 mod many;
 mod men;
 mod mover;
+mod nature;
 mod pierce;
 mod rock;
 mod ruin;
@@ -181,6 +182,7 @@ impl Phys {
             let b = self.dress(b.position(pose(p + q * (d.offset * scale), q)), d, id, FIXED)?;
             let b = if self.is_deck(id) { b.collision_groups(DECK) } else { b };
             self.fixed.insert(id, self.w.insert_collider(b, None));
+            self.set_belt(id, d.belt);
             self.touch(id);
         }
         Ok(())
@@ -254,6 +256,7 @@ impl Phys {
         if let Some(h) = self.bodies.remove(&id) {
             self.w.remove_body(h);
         }
+        self.apart.belts.remove(&id);
         if let Some(h) = self.fixed.remove(&id) {
             self.w.remove_collider(h);
         }

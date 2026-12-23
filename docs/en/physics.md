@@ -15,6 +15,11 @@ An [entity](scene-format.md#entity-a-thing) with a `collider` and a `mass` above
 | `friction`, `bounce` | 0.8, 0.18 | `bounce` 1 jumps back to the same height. Fixed things have 0. |
 | `layer` | – | A layer from `[physics]` |
 | `fast` | false | For arrows and cannon balls: never passes through anything between two frames |
+| `gravity` | 1 | Share of the gravity: 0 floats, −0.1 rises like a balloon |
+| `drag`, `spin_drag` | 0.15, 0.4 | How strongly air slows the flight and the spin, per second |
+| `lock` | `[]` | Axes of the world along which a loose thing never moves: `x`, `y`, `z`, `turn`, `turn_x`, `turn_y`, `turn_z` |
+| `center` | middle of the shape | Centre of mass in the axes of the thing. Low down, a figure always rights itself. |
+| `belt` | – | Fixed things: the surface runs like a conveyor belt, m/s in the axes of the thing. It carries loose things and characters. |
 | `carries` | false | Characters stand on it although it weighs less than 25 kg. Planks of a `[[rope]]` with `box` always do. |
 
 Characters kick light things aside and push heavy ones. From 25 kg on, a loose thing stops them and carries whoever stands on it.
@@ -285,6 +290,8 @@ heavy = 0.2             # from this many m² of broken surface on
 | `e.mass`, `e.asleep` | |
 | `e:slide(way, { … })` | Moves a thing that has a collider but no mass and no skeleton as far as nothing is in the way. See [Moving things by hand](#moving-things-by-hand). |
 | `e:kick(impulse, at)` | Push in Ns |
+| `e:force(newtons, at)`, `e:torque(newton_metres)` | Pushes and turns as long as it is called every frame: a rocket, a magnet, a fan |
+| `e:nature{ gravity, drag, spin_drag, lock, center, belt }` | Changes these keys of the collider, what is missing stays: `belt:nature{ belt = v3(0, 0, 1.5) }` |
 | `e:grab(item, { bone, at, force })`, `e:throw(velocity)`, `e.holding` | Carry and throw, without a velocity it is let go. Too heavy a thing slips away (`drop`). |
 | `e:fall{ vel, impulse, at, tone, limp, catch, rise }`, `e:strike(at, impulse, s)`, `e:rise()`, `e:stand()`, `e.down` | Ragdoll. `stand` is up at once. |
 | `e:loosen(collider, mass)` | A thing in a hand becomes a loose body |

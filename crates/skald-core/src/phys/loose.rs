@@ -1,5 +1,5 @@
 //! Lose Körper: aufstellen, anstoßen, versetzen, ihre Bewegung lesen. Weiche zählen dazu.
-use super::{Phys, V, g, layer::*, pose, shape, v};
+use super::{Phys, V, g, layer::*, nature, pose, shape, v};
 use crate::scene::ColliderDesc;
 use anyhow::{Result, ensure};
 use glam::{Quat, Vec3};
@@ -22,14 +22,11 @@ impl Phys {
             "a loose body cannot use the collider shape 'mesh', give it a hull, box, sphere, capsule or cylinder"
         );
         if let Some(b) = shape::builder(d, scale, self.meshes.get(model))? {
-            let body = RigidBodyBuilder::dynamic()
-                .ccd_enabled(d.fast)
-                .pose(pose(p, q))
-                .linear_damping(0.15)
-                .angular_damping(0.4)
-                .user_data(id as u128);
+            let body = nature::body(RigidBodyBuilder::dynamic(), d)?;
+            let body = body.ccd_enabled(d.fast).pose(pose(p, q)).user_data(id as u128);
+            let heft = nature::weight(&b.shape, d, scale, mass);
             let base = if mass >= HEFT || d.carries { HEAVY } else { LIGHT };
-            let shape = self.dress(b.translation(v(d.offset * scale)).mass(mass), d, id, base)?;
+            let shape = self.dress(b.translation(v(d.offset * scale)).mass_properties(heft), d, id, base)?;
             let shape = shape.active_events(ActiveEvents::COLLISION_EVENTS);
             let (h, _) = self.w.insert(body, shape);
             self.bodies.insert(id, h);

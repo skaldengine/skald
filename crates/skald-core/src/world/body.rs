@@ -1,7 +1,7 @@
 //! Festkörper der Dinge: ein- und ausschalten, mit ihrem Ding umziehen.
 use super::{Body, World};
 use crate::{assets::Height, scene::ColliderDesc};
-use anyhow::{Result, ensure};
+use anyhow::{Result, bail, ensure};
 use glam::Vec3;
 use std::sync::Arc;
 
@@ -30,6 +30,21 @@ impl World {
             true => self.phys.fixed(id, &b.desc, &e.model, e.pos, e.rot, e.scale)?,
         }
         (b.on, b.at, b.rode) = (on, (e.pos, e.rot, e.scale), (e.pos, e.rot));
+        Ok(())
+    }
+    /// Eigenheiten eines Festkörpers ändern: Schwere, Bremsen, Sperren, Schwerpunkt, Förderband
+    pub fn change_nature(&mut self, id: u32, f: impl FnOnce(&mut ColliderDesc)) -> Result<()> {
+        let Some(i) = self.index(id) else { return Ok(()) };
+        let e = &mut self.entities[i];
+        let Some(b) = &mut e.body else {
+            bail!("'{}' has no collider", if e.name.is_empty() { &e.model } else { &e.name })
+        };
+        let mut d = (*b.desc).clone();
+        f(&mut d);
+        if b.on {
+            self.phys.change_nature(id, &d, e.scale, b.mass)?;
+        }
+        b.desc = Arc::new(d);
         Ok(())
     }
     /// Ein Ding, das irgendwo hing, wird ein loser Körper und behält seinen Schwung.

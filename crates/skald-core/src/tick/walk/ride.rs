@@ -26,7 +26,7 @@ impl World {
             if on == 0 || on == e_id {
                 continue;
             }
-            let Some(m) = moved.iter().find(|m| m.id == on) else { continue };
+            let Some(m) = moved.iter().find(|m| m.id == on).copied().or_else(|| self.phys.belt(on)) else { continue };
             let to = m.carry(e.pos);
             if to.distance(e.pos) > JUMP {
                 continue;
