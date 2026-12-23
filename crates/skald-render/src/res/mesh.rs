@@ -2,7 +2,7 @@
 use super::{
     Resources,
     clear::Clear,
-    material::{CUTOUT, FLESH, blows},
+    flags::{CUTOUT, FLESH, blows},
     pack::Packed,
     stream::{RayGpu, Slot, rays::fixed},
 };

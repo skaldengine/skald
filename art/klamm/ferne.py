@@ -1,10 +1,10 @@
 """Karstgipfel im Dunst"""
 
 import numpy as np
+from hoehen import fbm, ss
 from scipy.ndimage import gaussian_filter
-
 from skraw import Part, write
-from terrain import fbm, ss
+
 from .verlauf import SPIEL, TUERME
 
 

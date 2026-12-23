@@ -1,12 +1,11 @@
 """Geschnitzter Drachenkopf, dazu Mast und Dorftor, die ihn tragen"""
 
 import numpy as np
-
 import skraw
-from arena import hsh
 from dorf import N9, X, ab, fuge, glaslaterne, maser, tl, varia
 from figure import cloth
 from sdf import V, cone, ell, noise, poly, rot, seg, smax, smin, st
+from werkstoff import hsh
 
 
 def drachenkopf(p, s=1.0):

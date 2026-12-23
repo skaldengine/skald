@@ -1,5 +1,5 @@
 //! Durch die Welt tasten wie mit Händen: Strahlen, Kugeln und schräg liegende Körper gegen alles Feste und das Gelände.
-//! Lose Teile zählen nicht, an ihnen hält sich niemand fest.
+//! Leichte lose Teile zählen nicht, an ihnen hält sich niemand fest. Schwere und Autos schon.
 use super::{Hit, Phys, g, pose, v};
 use crate::assets::Height;
 use glam::{Quat, Vec3};

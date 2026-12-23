@@ -1,12 +1,12 @@
 //! Materialien, wie sie in `materials.toml` stehen.
-use super::{DecalDesc, GlassDesc, PaintDesc, StackDesc, VeilDesc};
+use super::{DecalDesc, FabricDesc, GlassDesc, PaintDesc, StackDesc, VeilDesc};
 use serde::{Deserialize, Serialize};
 
 /// Eine Materiallage, z. B. „gold“ aus `assets/materials.toml`.
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct LayerDesc {
-    /// Name des Textursatzes
+    /// Name des Textursatzes. Leer = keiner: eine glatte Fläche, nur aus `tint`, `rough` und `metal`
     pub set: String,
     /// Kantenlänge einer Kachel in Metern
     pub size: f32,
@@ -94,6 +94,8 @@ pub struct MaterialDesc {
     pub decal: Option<DecalDesc>,
     /// Autolack. `special = "paint"` ist dasselbe mit den Vorgaben
     pub paint: Option<PaintDesc>,
+    /// Woraus Stoff besteht, schließt `cloth` ein
+    pub fabric: Option<FabricDesc>,
 }
 impl Default for MaterialDesc {
     fn default() -> Self {
@@ -125,6 +127,7 @@ impl Default for MaterialDesc {
             veil: None,
             decal: None,
             paint: None,
+            fabric: None,
         }
     }
 }
@@ -133,13 +136,24 @@ impl MaterialDesc {
     pub fn painted(&self) -> Option<PaintDesc> {
         self.paint.clone().or_else(|| (self.special == "paint").then(Default::default))
     }
+    /// Schimmert wie Stoff
+    pub fn woven(&self) -> bool {
+        self.cloth || self.fabric.is_some()
+    }
     /// Braucht keine Texturen, weil keine genannt sind
     pub fn bare(&self) -> bool {
-        (self.glass.is_some() || self.veil.is_some() || self.painted().is_some()) && self.a == LayerDesc::default()
+        let own = self.glass.is_some() || self.veil.is_some() || self.fabric.is_some() || self.painted().is_some();
+        own && self.a == LayerDesc::default()
     }
-    /// Alle Lagen, gleich wo sie stehen. Glattes Glas und glatter Lack haben keine
+    /// Alle Lagen, gleich wo sie stehen. Glattes Glas, glatter Lack und Stoff aus bloßen Fäden haben keine
     pub fn every_layer(&self) -> impl Iterator<Item = &LayerDesc> {
         let a = Some(&self.a).filter(|_| !self.bare());
-        a.into_iter().chain(&self.b).chain(&self.c).chain(self.layers.iter().map(|l| &l.a))
+        let all = a.into_iter().chain(&self.b).chain(&self.c).chain(self.layers.iter().map(|l| &l.a));
+        all.filter(|l| !l.set.is_empty())
+    }
+    /// Will eine Lage ohne Texturen auskommen?
+    pub(super) fn any_smooth(&self) -> bool {
+        let more = self.b.iter().chain(&self.c).chain(self.layers.iter().map(|l| &l.a));
+        std::iter::once(&self.a).chain(more).any(|l| l.set.is_empty())
     }
 }

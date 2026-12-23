@@ -72,7 +72,7 @@ fn sound_comes_through_the_door() {
     let mut h = Heard::default();
     for _ in 0..120 {
         a.step(&w);
-        h = a.hear(&w, src, 0, 0.5, &mut r);
+        h = a.hear(&w, None, src, 0, 0.5, &mut r);
     }
     let (g, way, dir) = h.around.expect("no way around the corner");
     println!("{h:?}");
@@ -88,7 +88,7 @@ fn sound_comes_through_the_door() {
     let src = Vec3::new(0.0, 0.0, -2.0);
     let mut r = Route::default();
     a.step(&w);
-    let h = a.hear(&w, src, 0, 0.5, &mut r);
+    let h = a.hear(&w, None, src, 0, 0.5, &mut r);
     assert!(h.hidden < 0.5 && h.direct[1] > 0.9, "{h:?}");
 }
 #[test]

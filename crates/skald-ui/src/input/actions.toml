@@ -13,6 +13,7 @@ label = { en = "World", de = "Welt" }
 [[group]]
 name = "scene"
 label = { en = "Scenes", de = "Szenen" }
+alone = true
 [[group]]
 name = "menu"
 label = { en = "Menu", de = "Menü" }

@@ -9,31 +9,38 @@ use anyhow::Result;
 use skald_gpu::{Accel, Buffer, Cmd, Gpu, TlasInstance};
 use std::sync::Arc;
 
-pub struct Decals {
-    cube: Accel,
+/// Platz auf der Karte, sobald der erste Aufkleber klebt
+struct Room {
     tlas: Accel,
     scratch: Buffer,
     table: Buffer,
+}
+pub struct Decals {
+    /// Der Würfel dagegen entsteht beim Start: Ihn zu bauen, hält die Karte an
+    cube: Accel,
+    room: Option<Room>,
     /// Stand, der auf der Karte liegt
     held: Option<(Arc<Vec<Decal>>, u32)>,
     n: u32,
 }
-impl Decals {
-    pub fn new(gpu: &Gpu) -> Result<Self> {
+impl Room {
+    fn new(gpu: &Gpu) -> Result<Self> {
         let tlas = gpu.tlas(MAX_DECALS as u32)?;
         Ok(Self {
-            cube: gpu.box_blas()?,
             scratch: gpu.gpu_buffer("decal scratch", tlas.scratch + 256)?,
             table: gpu.gpu_buffer("decals", (MAX_DECALS * size_of::<DecalGpu>()) as u64)?,
             tlas,
-            held: None,
-            n: 0,
         })
     }
+}
+impl Decals {
+    pub fn new(gpu: &Gpu) -> Result<Self> {
+        Ok(Self { cube: gpu.box_blas()?, room: None, held: None, n: 0 })
+    }
     /// Vor allen Schritten des Bildes
-    pub fn record(&mut self, cmd: &Cmd, res: &Resources, all: &Arc<Vec<Decal>>) {
+    pub fn record(&mut self, cmd: &Cmd, res: &Resources, all: &Arc<Vec<Decal>>) -> Result<()> {
         if self.held.as_ref().is_some_and(|(h, e)| Arc::ptr_eq(h, all) && *e == res.looks()) {
-            return;
+            return Ok(());
         }
         // Zu viele: die ältesten weichen
         let list = &all[all.len().saturating_sub(MAX_DECALS)..];
@@ -41,19 +48,26 @@ impl Decals {
         self.n = known.len() as u32;
         self.held = Some((all.clone(), res.looks()));
         if known.is_empty() {
-            return;
+            return Ok(());
         }
+        if self.room.is_none() {
+            self.room = Some(Room::new(&cmd.gpu)?);
+        }
+        let Some(r) = &self.room else { return Ok(()) };
         let entry = |(k, (d, _)): (usize, &(&Decal, DecalGpu))| {
             TlasInstance::new(bytemuck::cast(rows(&d.at)), k as u32, 255, self.cube.addr, false)
         };
         let boxes: Vec<_> = known.iter().enumerate().map(entry).collect();
         cmd.barrier();
-        cmd.upload(&self.table, 0, &known.iter().map(|k| k.1).collect::<Vec<_>>());
-        cmd.build_tlas(&self.tlas, &self.scratch, &boxes);
+        cmd.upload(&r.table, 0, &known.iter().map(|k| k.1).collect::<Vec<_>>());
+        cmd.build_tlas(&r.tlas, &r.scratch, &boxes);
         cmd.barrier();
+        Ok(())
     }
     pub fn fill(&self, d: &mut FrameGpu) {
-        (d.decals_n, d.decals, d.decal_world) = (self.n, self.table.addr, self.tlas.addr);
+        if let Some(r) = self.room.as_ref().filter(|_| self.n > 0) {
+            (d.decals_n, d.decals, d.decal_world) = (self.n, r.table.addr, r.tlas.addr);
+        }
     }
 }
 

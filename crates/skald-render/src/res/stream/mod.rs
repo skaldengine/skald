@@ -63,8 +63,6 @@ pub struct Stream {
     ray_bytes: u64,
     ray_most: u64,
     open: usize,
-    /// Zählt, wie oft Strahlenteile kamen und gingen
-    pub parts: u64,
     /// Felder in Arbeit und fertige
     sown: Vec<u64>,
     grown: Vec<(u64, Buffer)>,
@@ -98,7 +96,6 @@ impl Stream {
             ray_bytes: 0,
             ray_most: vram / 9,
             open: 0,
-            parts: 0,
             sown: vec![],
             grown: vec![],
             stats: StreamStats { rough: 1.0, ..Default::default() },
@@ -197,7 +194,6 @@ impl Resources {
             self.stream.ray_bytes += r.bytes();
             m.rays[*k as usize].ray = Some(r);
         }
-        self.stream.parts += 1;
         Ok(())
     }
     /// Fertiges einbauen und Fehlendes bestellen. Einmal je Bild, bevor die Tabelle der Netze übertragen wird.

@@ -92,5 +92,6 @@ float3 sky_air(Frame* f, float3 d) { return T2[f->air->view].SampleLevel(S_REPEA
 float3 key_at(Frame* f, float y) {
     if ((f->air->on & AIR_SKY) == 0) return f->sun_color;
     float r = GROUND_R + max(f->air->altitude + y, 5) * 1e-3;
-    return f->air->key_light * light_through(f->air, r, f->sun_dir.y);
+    // Wolken und Gipfel glühen noch, wenn die Sonne unten schon fort ist
+    return f->air->key_light * light_through(f->air, r, f->air->key_y);
 }

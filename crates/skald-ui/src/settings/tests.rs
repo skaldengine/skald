@@ -91,6 +91,19 @@ fn rebinding() {
     assert!(s.bind("menu_ok", Keys, 0, "KeyF").is_err() && s.bind("dodge", Pad, 0, "KeyF").is_err());
 }
 #[test]
+fn groups_that_never_meet_share_keys() {
+    let game = |alone: &str| {
+        let mut s = Settings::builtin();
+        let text = format!(
+            "[[group]]\nname = 'car'\n{alone}\n[[action]]\nname = 'horn'\ngroup = 'car'\nkeys = ['KeyG']\n\
+             [[action]]\nname = 'gear'\ngroup = 'car'\nkeys = ['KeyP']"
+        );
+        s.actions = Actions::with(&text).unwrap().into();
+        s.clashes("dodge", Keys, "KeyG").len() + 10 * s.clashes("gear", Keys, "KeyG").len()
+    };
+    assert_eq!((game("alone = true"), game("")), (10, 11));
+}
+#[test]
 fn a_game_has_its_own_options() {
     let mut s = Settings::builtin();
     let mut c = Catalog::builtin();

@@ -60,7 +60,7 @@ pub use seam::{Goto, Moved, Seam};
 pub use shoot::{Shot, Struck};
 pub use sight::Sight;
 pub use stance::Stance;
-pub use things::{CHAR, CLIMB, HANGS, HELD, LOOSE, NAMED, SHINES, Things};
+pub use things::{BOAT, CHAR, CLIMB, HANGS, HELD, LOOSE, NAMED, SHINES, STUCK, Things};
 pub use tie::{Tie, Tied};
 pub use wreck::{Broken, Smash, Wrecks};
 pub use yard::{Blast, Cart, Impacts, Stir, Yard, end_in};
@@ -173,6 +173,8 @@ pub struct World {
     pub memory: crate::save::Memory,
     pub saves: Arc<crate::save::Saves>,
     pub save_info: crate::save::SaveInfo,
+    /// `version` aus `game.toml`
+    pub game_version: String,
     /// Dieser Spielstand möchte ein Bild vom nächsten Augenblick
     pub snap: Option<String>,
     /// Tasten, die `input:down` in diesem Bild verschweigt
@@ -266,7 +268,7 @@ impl World {
     }
     #[inline]
     pub fn index(&self, id: u32) -> Option<usize> {
-        self.entities.binary_search_by_key(&id, |e| e.id).ok()
+        self.entities.at(id)
     }
     #[inline]
     pub fn get(&self, id: u32) -> Option<&Entity> {

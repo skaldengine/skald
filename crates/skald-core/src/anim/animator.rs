@@ -107,8 +107,8 @@ pub struct Animator {
     pub(super) lands: f32,
     /// Wohin Ellenbogen und Knie zuletzt knickten, in Figurachsen
     pub(super) bent: [Option<Vec3>; 4],
-    /// So weit hält der Fels die Füße gerade ab
-    pub(super) push: [Vec3; 2],
+    /// So weit hält der Fels Hände und Füße gerade ab
+    pub(super) push: [Vec3; 4],
     pub(super) settle: Settle,
     /// Mitte der Figur im letzten Bild, um sie dreht sich der Leib, und seine Lage
     pub(super) last_pos: Vec3,
@@ -191,7 +191,7 @@ impl Animator {
             motion: None,
             lands: 0.0,
             bent: [None; 4],
-            push: [Vec3::ZERO; 2],
+            push: [Vec3::ZERO; 4],
             settle: Settle::default(),
             last_pos: Vec3::ZERO,
             last_turn: Quat::IDENTITY,
@@ -277,8 +277,9 @@ impl Animator {
             (foot.rot, foot.ankle) = self.settle.ease(FOOT + k, (foot.rot, foot.ankle), firm);
             let rock = leib.and_then(|h| h.rock[2 + k]);
             let out = rock.map_or(Vec3::ZERO, |r| r.before(foot.ankle, 0.06 * f.u) - foot.ankle);
-            self.push[k] = self.push[k].lerp(out, damp(28.0, dt));
-            foot.ankle += self.push[k] * (1.0 - firm);
+            let push = &mut self.push[2 + k];
+            *push = push.lerp(out, damp(28.0, dt));
+            foot.ankle += *push * (1.0 - firm);
         }
         self.solve_torso(&f, &mix.pose, &feet);
         self.solve_arms(&f, &mix.pose);

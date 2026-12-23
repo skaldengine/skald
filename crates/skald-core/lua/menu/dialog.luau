@@ -13,7 +13,7 @@ end
 -- Frage. o: { title, text = string | function, choices = { { label, f }, … }, back = f?, time = s?, glyph }
 -- Mit `time` gilt nach Ablauf die Antwort `back`
 function D.ask(o)
-    local p = { at = o.at or 1, t = 0 }
+    local p = { at = o.at or 1, t = 0, by = o.by }
     local function answer(f)
         B.pop(p)
         if f then f() end
@@ -143,7 +143,7 @@ end
 function D.foot(list, x, y, a)
     for i = #list, 1, -1 do
         local h = list[i]
-        local name = G.of(h[1])
+        local name = G.of(h[1], B.device())
         if name then
             local w = ui:measure(h[2], 15, 0.6)
             x -= w

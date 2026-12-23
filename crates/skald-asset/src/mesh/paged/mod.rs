@@ -9,7 +9,7 @@ mod surface;
 mod table;
 mod tree;
 
-pub use blob::{Blob, FINEST, HERE, PageCluster, cluster_size};
+pub use blob::{Blob, FINEST, GROW_BLADES, GROW_CARDS, HERE, PageCluster, cluster_size};
 pub use quant::{Corner, Grid, uv_range};
 pub use surface::Face;
 pub use table::{Block, PageInfo, PartInfo};

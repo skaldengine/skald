@@ -26,28 +26,39 @@ void atrous(uint3 id: SV_DispatchThreadID) {
     // Haut: Poren stehen nur in der feinen Normale, ihr Licht ist glatt. Haar: hinten steht die Richtung der Strähne
     bool haut = is_kind(mt.w, K_SKIN), haar = is_kind(mt.w, K_HAIR);
     if (haut) n = oct_dec(nn.zw * 2 - 1);
-    float len = tx(pc.hist_len).Load(int3(px, 0)).x * 255;
     float ld = f->near / z;
     float3 p = world_of(f, (float2(px) + .5) * f->res_inv, z);
     float3 ng = haar ? n : oct_dec(nn.zw * 2 - 1);
     // Streuung leicht vorglätten
-    float vd = 0, vu = 0;
-    {
+    float vu = 0;
+    if (pc.step <= 4) {
         float w = 0;
         for (int y = -1; y <= 1; y++)
             for (int x = -1; x <= 1; x++) {
                 int2 q = clamp(px + int2(x, y), int2(0), int2(f->res) - 1);
                 float k = (2 - abs(x)) * (2 - abs(y));
-                vd += tx(pc.in_diff).Load(int3(q, 0)).a * k;
                 vu += tx(pc.in_sun).Load(int3(q, 0)).y * k;
                 w += k;
             }
-        vd /= w;
         vu /= w;
     }
-    float sd = 3.2 * sqrt(vd) + 1e-4 + lum(d0.rgb) * .02;
+    // Ob ein Nachbar im selben Licht liegt, sagt das kurze Mittel, nicht der einzelne Strahl: Sonst wiesen die vielen
+    // dunklen Punkte die wenigen hellen ab, und ein Raum mit kleinem Fenster würde zu dunkel. Verglichen wird in
+    // Blendenstufen über dem, was das Mittel noch rauscht. Wie sehr, sagt auch die Umgebung: Nach einem Schnitt hat
+    // mancher Punkt noch keinen hellen Strahl gesehen und hielte sich für dunkel
+    float4 m0 = tx(pc.hist_len).Load(int3(px, 0));
+    float b0 = exp2(brief_stops(m0)), v0 = exp2(spread_stops(m0));
+    int far = 4 + 2 * int(pc.step);
+    for (int i = 0; i < 4; i++) {
+        int2 q = clamp(px + int2((i & 1) != 0 ? far : -far, i > 1 ? far : -far), int2(0), int2(f->res) - 1);
+        v0 += exp2(spread_stops(tx(pc.hist_len).Load(int3(q, 0))));
+    }
+    float grain = 1.2 * sqrt(v0 * .2 / clamp(m0.x * 255, 1, 12)) + 1e-5;
+    float l0 = log2(b0 + grain), sd = lerp(.12, .5, grain / (b0 + grain));
     float ss = 2.6 * sqrt(s0.a) + 1e-4 + lum(s0.rgb) * .04;
     float su = 2.2 * sqrt(vu) + .012;
+    // Ganz im Licht oder ganz im Schatten gibt es nichts zu glätten: nachts, drinnen und auf freier Fläche
+    bool edge = vu > 1e-6;
     float3 d = d0.rgb, s = s0.rgb;
     float u = u0.x, wd = 1, wsp = 1, wu = 1, ad = d0.a, as = s0.a, au = u0.y;
     // Glatte Flächen behalten scharfe Spiegelbilder
@@ -64,14 +75,14 @@ void atrous(uint3 id: SV_DispatchThreadID) {
             float3 qp = world_of(f, (float2(q) + .5) * f->res_inv, qz);
             float k = exp(-(x * x + y * y) * .28);
             float wz = exp(-abs(dot(ng, qp - p)) / (ld * .0035 + .0015));
+            float b = k * wz;
+            if (b < 1e-4) continue;
             float4 qq = tx(pc.normal).Load(int3(q, 0)) * 2 - 1;
             float3 qn = oct_dec(haut ? qq.zw : qq.xy);
             float c = saturate(dot(n, qn));
             float wn = pow(c, 28);
-            float b = k * wz;
-            if (b < 1e-4) continue;
             float4 qd = tx(pc.in_diff).Load(int3(q, 0));
-            float w = b * wn * exp(-abs(lum(qd.rgb) - lum(d0.rgb)) / sd);
+            float w = b * wn * exp(-abs(log2(exp2(brief_stops(tx(pc.hist_len).Load(int3(q, 0)))) + grain) - l0) / sd);
             d += qd.rgb * w;
             wd += w;
             ad += qd.a * w * w;
@@ -84,7 +95,7 @@ void atrous(uint3 id: SV_DispatchThreadID) {
                 wsp += w;
                 as += qs.a * w * w;
             }
-            if (pc.step <= 4) {
+            if (edge) {
                 float2 qu = tx(pc.in_sun).Load(int3(q, 0)).xy;
                 w = b * wn * exp(-abs(qu.x - u0.x) / su);
                 u += qu.x * w;
