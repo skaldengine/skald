@@ -177,7 +177,7 @@ fn no_layer() -> (LayerGpu, TexSet) {
     (a, TexSet { mean: [1.0; 3], mean_rough: 0.3, ..Default::default() })
 }
 
-/// Schalter für den Shader. Gegenstück: shaders/common.slang
+/// Schalter für den Shader. Gegenstück: shaders/material_types.slang
 fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
     ensure!(
         d.paint.is_none() || ["", "paint"].contains(&d.special.as_str()),
