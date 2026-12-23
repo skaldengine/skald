@@ -171,6 +171,8 @@ pub struct World {
     pub memory: crate::save::Memory,
     pub saves: Arc<crate::save::Saves>,
     pub save_info: crate::save::SaveInfo,
+    /// `version` aus `game.toml`
+    pub game_version: String,
     /// Dieser Spielstand möchte ein Bild vom nächsten Augenblick
     pub snap: Option<String>,
     /// Tasten, die `input:down` in diesem Bild verschweigt

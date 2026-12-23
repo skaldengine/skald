@@ -193,7 +193,7 @@ Computes the sound of a scene without loudspeakers and without a graphics card, 
 
 ### `skald check`
 
-Checks all files and starts every scene. No graphics card needed. Gives a hint about scene files that have grown too long. See [Testing](testing.md#skald-check).
+Checks all files and starts every scene. No graphics card needed. Gives hints about what is no error but often becomes one. `--all` names every missing model and texture set, not only the first five. See [Testing](testing.md#skald-check).
 
 ### `skald test [bot] [--jobs N]`
 
@@ -442,5 +442,5 @@ The answer is `{"ok": …}` or `{"error": "…"}`.
 | `cache/recipes/` | Pictures and cost of the examples |
 | `cache/cooked/`, `cache/shaders/` | Converted assets and shaders. Rebuilt when needed. |
 | `cache/save-<game>.json` | Save file in dev mode |
-| `%APPDATA%/<game>/spielstand.json` | Save file in `play` and in finished games. On Linux `~/.local/share/<game>/`. |
+| `%APPDATA%/<game>/spielstand.json` | Save file in `play` and in finished games. On Linux `$XDG_DATA_HOME/<game>/`, usually `~/.local/share/<game>/`. |
 | `%APPDATA%/<game>/pipelines.bin` | The driver's compiled pipelines in finished games |

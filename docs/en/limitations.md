@@ -6,7 +6,8 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 - Tested on one machine: Intel Arc A750, Windows 11. NVIDIA and AMD cards are untested. If you have one, a [report](graphics-cards.md#a-report-from-somebody-elses-computer) helps.
 - Required for 3D: Vulkan 1.3 with mesh shaders, ray queries and acceleration structures. There is no fallback for older cards. [2D games](2d.md) need only Vulkan 1.3. That they start on such a card was only tried on a new one with these features switched off.
-- Linux compiles in the automatic build, but nobody has run it there with a graphics card.
+- Linux compiles in the automatic build, but nobody has run it there with a graphics card. A finished game has no icon there and leaves no [crash report](graphics-cards.md#after-a-crash) when it dies inside the driver, and `skald build` makes a game only for the system it runs on, see [Linux](shipping.md#linux).
+- macOS is not supported: the engine does not come for it and nobody has tried to build it. 3D cannot work there, because Vulkan on a Mac is MoltenVK, which has neither mesh shaders nor ray queries. For 2D there would have to be a shader compiler in `scripts/setup.sh`, a bundle with a signature, and somebody with a Mac.
 - The engine's own [upscaler](upscaling.md), FSR 3.1 and frame generation work. DLSS and XeSS are connected, but have never run with the real libraries.
 
 ## Language
@@ -20,8 +21,8 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 - Worlds reach about 4 km from the origin, [landscapes](land.md) 8 km.
 - In a landscape, real water lies within 500 m of the camera. Further away the ground is painted like water.
 - Characters that find their way by themselves do not enter the caves of a landscape, and walk around the trunks of its trees only when they bump into them.
-- A zone forgets what happened in it when it leaves, unless the script writes it into `store`.
-- Characters [walk on fixed colliders](scene-format.md#what-characters-walk-on), but not on loose bodies or on each other. There are no ladders, ledges to grab or ropes.
+- A zone that leaves forgets what happened in it, unless the game asks for more with [`remember`](saving.md) or the script writes it into `store`.
+- Characters [walk on fixed colliders](scene-format.md#what-characters-walk-on) and on loose bodies [from 25 kg on](physics.md), but not on each other. Ladders, ledges, ropes and water need the module [`skald/traverse`](traversal.md).
 - A [simulation](simulation.md) draws what is in view up to the limit above. People in it walk on streets and in straight lines beside them, they do not use the navigation mesh, and entities do not collide with them.
 - At most 32,768 entities with a model at once. The farthest ones are left out, `skald perf` warns about it. Copies from [`[[scatter]]`](scene-format.md#scatter-many-copies) without `collide` do not count.
 - [`relief`](scene-format.md#materials) is not visible to rays: it casts no shadow of its own and does not appear in reflections. Characters stand on the mesh below it.
@@ -44,7 +45,6 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 ## Game code
 
-- One [font](scripting.md#ui) per game.
 - In a [split screen](building-blocks.md#skaldplayers) weather and mood follow the first picture, sounds are muffled by walls as the first player hears them, and there is no frame generation. Every picture costs about what a whole one of its size costs.
 - [Playing together](networking.md) has only been tried on one computer, over simulated bad lines and between programs on it. Nobody has played it over the internet yet.
 - A game with a server computes only walking figures ahead. Vehicles, climbing and loose bodies answer after one round trip.
@@ -60,8 +60,7 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 ## Assets
 
-- `skald import` reads models as glTF 2.0 only. Animations come in [separately](motion.md#import), from glTF and BVH. It does not convert blended transparency or compressed meshes. The [full list](cli.md#skald-import-file) is on the command line page.
+- `skald import` reads models as glTF 2.0 only, no FBX. Animations come in [separately](motion.md#import), from glTF and BVH. It draws transparent materials opaque and refuses compressed meshes. The [full list](cli.md#skald-import-file) is on the command line page.
 - Characters need a human skeleton, or legs that reach the ground for an [animal](beasts.md). Everything else is a rigid model or a bone chain.
-- Animals walk, but do not climb or swim, and birds do not fly.
+- [Animals](beasts.md) walk, but do not climb or swim. Flying creatures are bone chains [moved by a script](scripting.md#skaldcreature) or models that a script moves, there is no ready behaviour for birds that take off and land.
 - Rays do not see single hairs: fur casts the shadow of the skin below, and mirrors show the skin.
-- The generator scripts of the demos are part of the repository. Their results and some source files are too large for it. See [The demo games](demos.md#assets).

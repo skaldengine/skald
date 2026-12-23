@@ -30,6 +30,8 @@ pub struct Head {
     /// Der wievielte Spielstand dieses Spiels. Entscheidet bei gleicher Zeit, welcher neuer ist
     pub count: u64,
     pub version: u32,
+    /// Fassung des Spiels, die ihn geschrieben hat. Nur eine Auskunft, geprüft wird `version`
+    pub game_version: String,
     /// Von selbst entstanden
     pub auto: bool,
     /// Freie Angaben des Skripts

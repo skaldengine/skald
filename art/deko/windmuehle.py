@@ -1,12 +1,11 @@
 """Bockmühle und ihre Flügel"""
 
 import numpy as np
-
 import skraw
-from arena import hsh, quader, rau, schnee
 from dorf import X, ab, fuge, maser, tl, varia
 from figure import cloth
 from sdf import V, box, noise, rot, smax
+from werkstoff import hsh, quader, rau, schnee
 
 
 def muehle():

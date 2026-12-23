@@ -36,7 +36,7 @@ end
 
 | | |
 |---|---|
-| `save.list()` | Newest first: `slot`, `name`, `scene`, `played` (seconds), `when` (seconds since 1970), `count`, `auto`, `version`, `info` |
+| `save.list()` | Newest first: `slot`, `name`, `scene`, `played` (seconds), `when` (seconds since 1970), `count`, `auto`, `version`, `game_version`, `info`. `game_version` is the `version` of `game.toml` that wrote it, empty if there is none. It is only information; what decides whether a save has to be lifted is `version` |
 | `save.latest()` | For "Continue" |
 | `save.fresh(scene, { "door" })` | For "New game": forgets facts, quests, belongings, codex and conversations, and what else the game names in `store`, then loads the scene. Saves stay. |
 | `save.picture(slot)` | Name for `ui:image`, nil if there is none |

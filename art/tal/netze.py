@@ -3,12 +3,12 @@
 import struct
 
 import numpy as np
-from scipy.ndimage import gaussian_filter, map_coordinates
-
+from hoehen import fbm, ss
 from orte import ROOT
 from plan import BRUECKE, BURG, EIS_Y, FLUSS_B, HAEUSER, TEMPEL, bruecke_y, fluss_x
+from scipy.ndimage import gaussian_filter, map_coordinates
 from skraw import Part, write
-from terrain import fbm, ss
+
 from .form import TREE, fields, grob
 
 OUT = ROOT + "/cache/art/"

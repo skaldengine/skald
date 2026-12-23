@@ -71,7 +71,11 @@ enum Cmd {
     /// Measure how calm the picture is while the camera moves along the paths of calm.toml, and what disturbs it
     Calm(calm::Opts),
     /// Check all files, no graphics card needed
-    Check,
+    Check {
+        /// Name every missing model and texture set, not only the first five
+        #[arg(long)]
+        all: bool,
+    },
     /// Let the bots in bots/ play the game, no graphics card needed
     Test {
         /// Only this bot
@@ -240,7 +244,7 @@ pub fn run() -> Result<()> {
             o.out = place::output(&root, o.out);
             calm::run(&root, game, validate, &o)
         }
-        Cmd::Check => trial::check(&root, game),
+        Cmd::Check { all } => trial::check(&root, game, all),
         Cmd::Test { bot, jobs } => trial::test(&root, game, tools::TestOpts { bot: bot.as_deref(), jobs }),
         Cmd::Balance(o) => tools::balance::run(&root, game, &o),
         Cmd::Playtest(o) => {

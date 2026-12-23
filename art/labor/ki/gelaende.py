@@ -10,8 +10,8 @@ import numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HIER)))
 sys.path.insert(0, ROOT + "/art")
+from hoehen import fbm, ss
 from skraw import Part, write
-from terrain import fbm, ss
 
 SPIEL = ROOT + "/games/labor/"
 # Mauerring: Mittellinien der vier Mauern

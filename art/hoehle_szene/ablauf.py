@@ -33,5 +33,5 @@ def szene():
     ampeln(r, ding, licht)
     rand_oeffnung(r, ding)
     dunst(tab)
-    szenen.schreibe(ROOT + "/games/klamm", "hoehle", KOPF + "\n".join(buch.T), andere=("gang",))
+    szenen.schreibe(ROOT + "/games/klamm", "hoehle", KOPF + "\n".join(buch.T), andere=("gang", "geschichte"))
     print("Szene:", len(buch.T), "Einträge,", buch.lichter, "Lichter")

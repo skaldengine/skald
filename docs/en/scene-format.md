@@ -11,6 +11,7 @@ Animation clips, recorded motion and cutscenes have their own pages: [Animation]
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `title` | string | required | Window title and name of the shipped executable |
+| `version` | string | `""` | Version of the game as the player sees it, any text: `"1.4.2"`. It stands in the [properties of the program](shipping.md#name-version-and-icon), in [every save](saving.md#slots) and, if the game wants it, [below the settings](settings.md#skaldmenu). Nothing depends on it. |
 | `start` | string | required | First scene |
 | `fps` | integer | 60 | Frame rate the engine aims for |
 | `gpu_budget_ms` | number | 0 | GPU time per frame that the automatic resolution aims for. 0 means 90 % of a frame at `fps`. |
@@ -525,7 +526,7 @@ stand_in = "village_far"        # coarse model for the distance
 
 A zone brings its entities, scatter, lights, fire, water, mist and height map. Of its `env` only `indoor` applies. The rest of it, `camera` and `script` count only when it is started as a scene of its own, for example with `skald dev --headless --scene village` while you build it. It does not need a script. A zone without `height` stands on the ground of the main scene. Where height maps overlap, the one of the later zone counts. Names have to be unique in the whole world, and a zone cannot contain zones.
 
-A zone always comes back as its file describes it. What the player changed there belongs in [`store`](scripting.md#store): react to the event [`zone`](scripting.md#events) and put it in order.
+A zone comes back as its file describes it. With [`remember = "zones"`](saving.md) it comes back the way it was left. Without it, what the player changed there belongs in [`store`](scripting.md#store): react to the event [`zone`](scripting.md#events) and put it in order.
 
 - A zone needs two and a half seconds to appear. Choose `near` larger than the way a character can run in that time.
 - After a cut, or when the camera jumps more than 25 m, everything near is there at once. The picture waits if it has to.
@@ -662,14 +663,14 @@ Cloth is a grid of bones called `<sheet>_<column>_<row>`, starting at `_0_0`. Th
 Dragons, snakes and fish set `body` to the name of their spine chain, from neck to tail. Chains are numbered `spine_0, spine_1, …` or `spine_00, spine_01, …`. The creature has no walking, no arms and no legs in the engine's sense. A script gives it a line to follow, and all bones of the chain are placed along it:
 
 ```toml
-model = "drache"
+model = "serpent"
 body = "spine"
-hair = ["whisker_l", "whisker_r", "mane", "plume"]
-radius = 1.4
-height = 2.6
+hair = ["whisker_l", "whisker_r", "plume"]
+radius = 1.5
+height = 2.8
 ```
 
-`e:body(points)` sets the line and `e:turn(bone, …)` moves single bones such as the jaw. The module [`skald/creature`](scripting.md#skaldcreature) does both for you along a flight path.
+`e:body(points)` sets the line and `e:turn(bone, …)` moves single bones such as the jaw. The module [`skald/creature`](scripting.md#skaldcreature) does both for you along a flight path. An example with fins is `himmel_flug` in the game `labor`, `skald recipe creature.fly` finds it.
 
 ## `pictures.toml`
 

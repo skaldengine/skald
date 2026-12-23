@@ -56,6 +56,7 @@ fn write(lua: &Lua, (slot, o): (String, Option<Table>)) -> R<()> {
             played: o.played,
             scene: w.scene_name.clone(),
             version: w.save_info.version,
+            game_version: w.game_version.clone(),
             picture,
             ..Default::default()
         };

@@ -1,9 +1,8 @@
 # Motions for a human hero: walking, running, sprinting, sideways, turns, stops, standing, sword, hits, getting up.
-# Build: skald --game labor import art/labor/animation/held.toml   -> cache/art/motions/held.skmo
+# Build: skald --game labor import art/labor/animation/held.toml   -> motions/held.skmo of the game
 # Origin and licences of the sources: LICENCES.md. Look at the result: skald motions held/walk* -o sheet.png
 library = "held"
 folder = "cache/art/mocap"
-shared = true
 
 [source.walk_start]
 file = "accad/files/Male2_B1_StandToWalk.bvh"

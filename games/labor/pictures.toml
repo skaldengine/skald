@@ -653,7 +653,7 @@ cam = [-13.5, 8.2, 15.5]
 target = [0, 0.6, 0]
 fov = 48
 
-# Through the clouds: above them, inside, sunset. The camera follows the dragon
+# Through the clouds: above them, inside, sunset. The camera follows the serpent
 [[picture]]
 name = "himmel_above"
 scene = "himmel_flug"
@@ -671,6 +671,73 @@ name = "himmel_sunset"
 scene = "himmel_flug"
 at = 3
 eval = "world.sky.time=19.3 store.second=105"
+limit = 6
+
+# The duel: the sword in the stone, then the moment the storm answers. Warning circles, bolt, second blade in the air
+[[picture]]
+name = "kampf_stone"
+scene = "kampf"
+at = 3
+cam = [3.0, 1.7, 8.6]
+target = [-0.4, 1.0, -1.5]
+fov = 48
+limit = 6
+[[picture]]
+name = "kampf_storm"
+scene = "kampf"
+at = 4
+eval = """require("kampf/held").bewaffnet = true
+require("kampf/stand").ort = "kampf"
+go(function() wait(1.2) emit("phase", { n = 2 }) end)"""
+cam = [4.6, 2.2, 6.2]
+target = [-0.8, 1.2, -3.4]
+fov = 52
+limit = 12
+
+# The two sides of a change without a cut: the tunnel seen from both scenes has to look the same
+[[picture]]
+name = "uebergang_seam"
+scene = "uebergang"
+at = 3
+eval = "require('uebergang/gang').NAHT = -99 world:find('hero'):teleport(v3(4.0, 0, -16.9), 0)"
+cam = [3.6, 1.8, -13.6]
+target = [3.4, 1.2, -20]
+fov = 52
+limit = 4
+[[picture]]
+name = "uebergang_seam_cave"
+scene = "uebergang_hoehle"
+at = 3
+eval = "world:find('hero'):teleport(v3(34.0, 4, -6.9), 0)"
+cam = [33.6, 5.8, -3.6]
+target = [33.4, 5.2, -10]
+fov = 52
+limit = 4
+[[picture]]
+name = "uebergang_pool"
+scene = "uebergang_hoehle"
+at = 3
+eval = "world:find('hero'):teleport(v3(29, 4, -28.5), 30)"
+cam = [31.4, 5.9, -24.6]
+target = [27.6, 4.6, -35]
+fov = 56
+limit = 6
+
+# The market with people of every size, and the road with its three lamps and the band of the task
+[[picture]]
+name = "menge_market"
+scene = "menge"
+at = 6
+eval = "markt.still = true"
+limit = 10
+[[picture]]
+name = "erzaehlung_road"
+scene = "erzaehlung"
+at = 2
+eval = "require('skald/story').quest('lamp1', 'Light the lamp at the bend')"
+cam = [-1.6, 1.9, 15.4]
+target = [0.8, 1.4, 0]
+fov = 50
 limit = 6
 
 # Under a roof that moves at 6 m/s in the rain: dry below it, rain beyond its edge

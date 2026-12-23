@@ -1,33 +1,10 @@
 """Kiefern: Stamm und Äste als Schläuche, Nadeln als Büschel"""
 
 import numpy as np
-
 import skraw
 from figure import fur
 from sdf import F, V, ln, noise, st
-
-
-def tube(P, R_, n, u0=0.0):
-    """Schlauch entlang von Punkten P (M,3) mit Radien"""
-    d = np.gradient(P, axis=0)
-    d /= ln(d)[:, None]
-    s = np.cross(d, V(0.3, 0.1, 1.0))
-    s /= ln(s)[:, None]
-    b = np.cross(d, s)
-    a = np.linspace(0, 2 * np.pi, n + 1)
-    c = np.cos(a), np.sin(a)
-    N = s[:, None] * c[0][None, :, None] + b[:, None] * c[1][None, :, None]
-    pos = P[:, None] + N * R_[:, None, None]
-    L = np.concatenate([[0], np.cumsum(ln(np.diff(P, axis=0)))])
-    uv = np.stack(np.broadcast_arrays((a / (2 * np.pi) * max(0.35, 2 * np.pi * R_.max()))[None], L[:, None] + u0), -1)
-    i = np.arange((len(P) - 1) * (n + 1)).reshape(-1, n + 1)[:, :-1].ravel()
-    w = n + 1
-    T = np.concatenate([np.stack([i, i + w, i + w + 1], 1), np.stack([i, i + w + 1, i + 1], 1)])
-    q = pos.reshape(-1, 3)
-    m = N.reshape(-1, 3)
-    k = np.cross(q[T[:, 1]] - q[T[:, 0]], q[T[:, 2]] - q[T[:, 0]])
-    T = T if (k * m[T[:, 0]]).sum() > 0 else T[:, ::-1]
-    return q.astype(F), m.astype(F), T, uv.reshape(-1, 2).astype(F)
+from werkstoff import tube
 
 
 def kiefer(seed, H, lush):

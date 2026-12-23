@@ -1,11 +1,14 @@
-"""Texturen und Pflanzen der Klangszene: aus den CC0-Scans der Klamm (Poly Haven), verkleinert und umbenannt.
-python art/labor/klang/quelle.py   Quellen in LICENCES.md"""
+"""Texturen und Pflanzen der Klangszene: CC0-Scans aus dem Lager (Poly Haven), verkleinert und umbenannt.
+python art/labor/klang/quelle.py      vorher: python art/labor/lager.py      Quellen in LICENCES.md"""
 
-import json, os, struct
+import os
+import sys
+
 from PIL import Image
 
-WURZEL = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-VON, NACH = os.path.join(WURZEL, "games/klamm"), os.path.join(WURZEL, "games/labor")
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from lager import LABOR, LAGER, umbenannt  # noqa: E402
+
 BILDER = dict(
     hoehle_rock_2=("rock", 2048),
     hoehle_rock_boulder_dry=("cave", 2048),
@@ -28,26 +31,20 @@ MODELLE = {
 
 
 def bilder():
+    (LABOR / "textures").mkdir(parents=True, exist_ok=True)
     for alt, (neu, n) in BILDER.items():
         for k in ("base", "height", "norm", "orm", "alpha"):
-            p = os.path.join(VON, "textures", f"{alt}_{k}.png")
-            if os.path.exists(p):
+            p, z = LAGER / f"textures/{alt}_{k}.png", LABOR / f"textures/klang_{neu}_{k}.png"
+            if p.exists() and not z.exists():
                 b = Image.open(p)
                 b = b.resize((n, n), Image.LANCZOS) if b.size[0] > n else b
-                b.save(os.path.join(NACH, "textures", f"klang_{neu}_{k}.png"), compress_level=5)
+                b.save(z, compress_level=5)
 
 
 def modelle():
-    """Nur der Materialname im Kopf ändert sich"""
     for alt, neu in MODELLE.items():
-        b = open(os.path.join(VON, "models", alt + ".skraw"), "rb").read()
-        n = struct.unpack("<I", b[4:8])[0]
-        h = json.loads(b[8 : 8 + n])
-        h["materials"] = [m.replace("grass_medium_01", "klang_grass") for m in h["materials"]]
-        k = json.dumps(h).encode()
-        k += b" " * (-len(k) % 4)
-        with open(os.path.join(NACH, "models", f"klang_{neu}.skraw"), "wb") as f:
-            f.write(b[:4] + struct.pack("<I", len(k)) + k + b[8 + n :])
+        stoff = lambda m: m.replace("grass_medium_01", "klang_grass")
+        umbenannt(LAGER / f"models/{alt}.skraw", LABOR / f"models/klang_{neu}.skraw", stoff)
 
 
 if __name__ == "__main__":
