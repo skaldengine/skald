@@ -1,16 +1,18 @@
 //! Das Eingabefeld für einen Wert, passend zu seiner Art. Haben mehrere Dinge verschiedene Werte, steht dort ein Strich.
 use super::{
+    curve,
     form::Change,
     hints::Hint,
-    pick,
+    pick, points, ramp,
     schema::Field,
     slide::{Slide, trim},
+    text, thing,
 };
 use crate::{
     editor::Cx,
     theme::{self, icons},
 };
-use egui::{Button, DragValue, RichText, TextEdit, Ui, vec2};
+use egui::{Button, DragValue, RichText, Ui, vec2};
 use skald_edit::{Item, Value, json, schema::equal};
 
 /// `vals`: der geltende Wert je Ding. Rückgabe: was sich ändern soll
@@ -19,16 +21,31 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field, vals: &[Value]) -
     let first = &vals[0];
     // Der Typ kommt vom Wert im Text, sonst von der Vorgabe
     let kind = if first.is_null() { &f.default } else { first };
-    match (f.hint, kind) {
+    let hint = match f.hint {
+        Hint::Maybe(_, start) if first.is_null() => return missing(ui, start),
+        Hint::Maybe(h, _) => *h,
+        h => h,
+    };
+    match (hint, kind) {
         (Hint::Color, Value::Array(_)) => color(ui, first, same, false),
         (Hint::Tint, Value::Array(_)) => color(ui, first, same, true),
         (Hint::Asset(k), _) => {
             pick::one(ui, cx, k, first.as_str().unwrap_or_default(), same).map(|n| Change::All(json!(n)))
         }
         (Hint::Assets(k), _) => pick::many(ui, cx, k, first).map(Change::All),
-        (Hint::Choice(c), _) => choice(ui, c, first.as_str().unwrap_or("none"), same),
-        _ if f.path == "paint" => pick::paint(ui, cx, items, first).map(Change::All),
-        _ if f.path == "tags" || f.path == "on" => words(ui, first, same),
+        (Hint::Choice(c), _) => {
+            let now = first.as_str().unwrap_or(if first.is_array() { "own points" } else { "none" });
+            choice(ui, c, now, same)
+        }
+        _ if f.path == "paint" || f.path.ends_with(".paint") => pick::paint(ui, cx, items, first).map(Change::All),
+        (Hint::Words, _) => words(ui, first, same),
+        (Hint::Points(names), _) => points::ui(ui, first, names, same),
+        (Hint::Curve(names, start), _) => curve::ui(ui, first, names, start, same),
+        (Hint::Ramp, _) => ramp::ui(ui, first, same),
+        (Hint::Thing, _) => thing::name(ui, cx, first.as_str().unwrap_or_default(), same),
+        (Hint::Point, _) => thing::point(ui, cx, f, vals, same),
+        (Hint::Channels, _) => channels(ui, first, same),
+        (Hint::Grid(k), Value::Array(a)) if a.len() % k == 0 => grid(ui, vals, k),
         (_, Value::Bool(b)) => toggle(ui, *b, same),
         (_, Value::Number(_)) if f.path == "scale" => scale(ui, f, vals),
         (h, Value::Number(_)) => number(ui, h, vals),
@@ -39,9 +56,17 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field, vals: &[Value]) -
                 vector(ui, h, vals)
             }
         }
-        (_, Value::String(t)) => text(ui, t, same).map(|t| Change::All(json!(t))),
-        _ => raw(ui, first, same),
+        (Hint::Text, Value::String(t)) => text::long(ui, t, same).map(|t| Change::All(json!(t))),
+        (_, Value::String(t)) => text::line(ui, t, same).map(|t| Change::All(json!(t))),
+        (Hint::Free, _) => raw(ui, first, same, true),
+        _ => raw(ui, first, same, false),
     }
+}
+/// Gibt es nicht. Ein Klick legt es an, der Pfeil daneben nimmt es wieder weg
+fn missing(ui: &mut Ui, start: &str) -> Option<Change> {
+    let b = Button::new(RichText::new("not set").size(12.0).color(theme::FAINT)).fill(theme::WELL);
+    let r = ui.add_sized(vec2(ui.available_width(), theme::ROW - 2.0), b).on_hover_text("Click to give a value");
+    r.clicked().then(|| Change::All(typed(start)))
 }
 fn toggle(ui: &mut Ui, on: bool, same: bool) -> Option<Change> {
     let (r, resp) = ui.allocate_exact_size(vec2(30.0, theme::ROW), egui::Sense::click());
@@ -59,7 +84,7 @@ fn n(v: &Value) -> f64 {
     v.as_f64().unwrap_or(0.0)
 }
 /// Vier Stellen hinter dem Komma sind genug, mehr macht den Text nur unleserlich
-fn tidy(v: f64) -> Value {
+pub fn tidy(v: f64) -> Value {
     let v = (v * 1e4).round() / 1e4;
     if v == v.trunc() && v.abs() < 1e9 { json!(v as i64) } else { json!(v) }
 }
@@ -77,12 +102,22 @@ fn number(ui: &mut Ui, h: Hint, vals: &[Value]) -> Option<Change> {
 fn mixed(d: DragValue, same: bool) -> DragValue {
     if same { d } else { d.custom_formatter(|_, _| "—".into()) }
 }
-fn vector(ui: &mut Ui, h: Hint, vals: &[Value]) -> Option<Change> {
+pub fn vector(ui: &mut Ui, h: Hint, vals: &[Value]) -> Option<Change> {
     let k = vals.iter().map(|v| v.as_array().map_or(0, |a| a.len())).min().unwrap_or(0);
     parts(ui, h, vals, k.max(1))
 }
 /// Zahlen nebeneinander. Gezogen wird bei verschiedenen Werten für alle um dasselbe
 fn parts(ui: &mut Ui, h: Hint, vals: &[Value], k: usize) -> Option<Change> {
+    some(ui, h, vals, 0..k)
+}
+/// Neun Felder des Bildes und Ähnliches
+fn grid(ui: &mut Ui, vals: &[Value], k: usize) -> Option<Change> {
+    let n = vals[0].as_array().map_or(0, |a| a.len());
+    ui.vertical(|ui| (0..n / k).filter_map(|i| some(ui, Hint::Auto, vals, i * k..(i + 1) * k)).last()).inner
+}
+/// Nur die Zahlen aus `which`
+fn some(ui: &mut Ui, h: Hint, vals: &[Value], which: std::ops::Range<usize>) -> Option<Change> {
+    let (first, k) = (which.start, which.len());
     let (step, unit) = match h {
         Hint::Step(s, u) => (s as f64, u),
         Hint::Range(a, b, u) | Hint::Log(a, b, u) => ((b - a) as f64 * 0.002, u),
@@ -93,15 +128,16 @@ fn parts(ui: &mut Ui, h: Hint, vals: &[Value], k: usize) -> Option<Change> {
     let row = ui.allocate_space(vec2(ui.available_width(), theme::ROW)).1;
     let w = (row.width() - 3.0 * (k - 1) as f32) / k as f32;
     ui.scope(|ui| {
-        for i in 0..k {
+        for c in 0..k {
+            let i = first + c;
             let one = get(&vals[0], i);
             let same = vals.iter().all(|v| get(v, i) as f32 == one as f32);
             let mut x = one;
-            let r = egui::Rect::from_min_size(row.min + vec2((w + 3.0) * i as f32, 0.0), vec2(w, theme::ROW));
+            let r = egui::Rect::from_min_size(row.min + vec2((w + 3.0) * c as f32, 0.0), vec2(w, theme::ROW));
             let d = DragValue::new(&mut x).speed(step).suffix(unit).max_decimals(3);
             let d = d.custom_formatter(|v, _| trim((v * 1e3).round() / 1e3));
             let resp = ui.put(r.shrink2(vec2(0.0, 1.0)), mixed(d, same));
-            if (2..=3).contains(&k) {
+            if (2..=3).contains(&k) && h != Hint::Auto {
                 let c = if k == 3 { theme::AXES[i] } else { theme::AXES[i * 2] };
                 let bar = egui::Rect::from_min_size(r.min + vec2(1.0, 4.0), vec2(2.0, r.height() - 8.0));
                 ui.painter().rect_filled(bar, 1.0, c.gamma_multiply(0.85));
@@ -186,43 +222,62 @@ fn color(ui: &mut Ui, v: &Value, same: bool, strength: bool) -> Option<Change> {
 }
 fn choice(ui: &mut Ui, all: &[&str], now: &str, same: bool) -> Option<Change> {
     let mut out = None;
+    let word = |c: &str| if c.is_empty() { "none".to_string() } else { c.to_string() };
     let w = ui.available_width();
     egui::ComboBox::from_id_salt("choice")
         .width(w - 8.0)
-        .selected_text(if same { now } else { "—" })
+        .selected_text(if same { word(now) } else { "—".into() })
         .icon(theme::widgets::caret)
         .show_ui(ui, |ui| {
             for c in all {
-                if ui.selectable_label(*c == now, *c).clicked() {
+                if ui.selectable_label(*c == now, word(c)).clicked() {
                     out = Some(Change::All(json!(c)));
                 }
             }
         });
     out
 }
-/// Text, der erst gilt, wenn man fertig ist
-pub fn text(ui: &mut Ui, now: &str, same: bool) -> Option<String> {
-    let id = ui.scope_id().with("text");
-    let mut t: String = ui.data(|d| d.get_temp(id)).unwrap_or_else(|| if same { now.into() } else { String::new() });
-    let hint = if same { "" } else { "—" };
-    let r = ui.add(TextEdit::singleline(&mut t).hint_text(hint).desired_width(f32::INFINITY).margin(vec2(6.0, 3.0)));
-    if r.has_focus() {
-        ui.data_mut(|d| d.insert_temp(id, t));
-        return None;
-    }
-    ui.data_mut(|d| d.remove::<String>(id));
-    let esc = ui.input(|i| i.key_pressed(egui::Key::Escape));
-    (r.lost_focus() && !esc && (t != now || !same)).then_some(t)
-}
 /// Worte mit Leerzeichen dazwischen, z. B. Tags
 fn words(ui: &mut Ui, v: &Value, same: bool) -> Option<Change> {
     let now: Vec<&str> = v.as_array().into_iter().flatten().filter_map(|t| t.as_str()).collect();
-    let t = text(ui, &now.join(" "), same)?;
+    let t = text::line(ui, &now.join(" "), same)?;
     Some(Change::All(t.split([' ', ',']).filter(|w| !w.is_empty()).collect::<Vec<_>>().into()))
 }
-/// Alles andere so, wie es im Text steht
-fn raw(ui: &mut Ui, v: &Value, same: bool) -> Option<Change> {
+/// Acht Knöpfe mit den Nummern 1 bis 8. Keiner gedrückt: alle
+fn channels(ui: &mut Ui, v: &Value, same: bool) -> Option<Change> {
+    let mut on: Vec<u64> = v.as_array().into_iter().flatten().filter_map(|n| n.as_u64()).collect();
+    let mut out = None;
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 2.0;
+        let w = (ui.available_width() / 8.0 - 2.0).max(12.0);
+        for n in 1..=8 {
+            let is = on.contains(&n) && same;
+            let t = RichText::new(n.to_string()).size(11.0).color(if is { theme::BRIGHT } else { theme::WEAK });
+            let b = Button::new(t).fill(if is { theme::ACCENT_DIM } else { theme::WELL }).min_size(vec2(w, 18.0));
+            if ui.add(b).clicked() {
+                if is {
+                    on.retain(|k| *k != n)
+                } else {
+                    on.push(n)
+                }
+                on.sort();
+                out = Some(Change::All(json!(on)));
+            }
+        }
+    });
+    out
+}
+/// Was jemand tippt, als Wert: `4`, `true`, `[1, 2]`, alles andere ist ein Text
+pub fn typed(t: &str) -> Value {
+    serde_json::from_str(t.trim()).unwrap_or_else(|_| json!(t))
+}
+/// Alles andere so, wie es im Text steht. `free`: Was sich nicht lesen lässt, ist ein Text
+fn raw(ui: &mut Ui, v: &Value, same: bool, free: bool) -> Option<Change> {
     let now = if v.is_null() { String::new() } else { v.to_string() };
-    let t = text(ui, &now, same)?;
-    serde_json::from_str(&t).ok().map(Change::All)
+    let t = text::line(ui, &now, same)?;
+    // Eine Liste darf man ohne Klammern schreiben: `wolf boss`
+    if let (true, Value::Array(_), Value::String(t)) = (free, v, typed(&t)) {
+        return Some(Change::All(t.split([' ', ',']).filter(|w| !w.is_empty()).collect::<Vec<_>>().into()));
+    }
+    if free { Some(Change::All(typed(&t))) } else { serde_json::from_str(&t).ok().map(Change::All) }
 }

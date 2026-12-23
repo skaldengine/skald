@@ -55,6 +55,13 @@ autos = 3            # automatic saves that take turns
 remember = "none"    # "zones": zones keep what happened in them. "all": scenes too
 ```
 
+| Key of `[save]` | Default | Meaning |
+|---|---|---|
+| `version` | 1 | Raise it when old saves have to be lifted, see [below](#a-new-version-of-the-game) |
+| `slots` | 10 | Saves the player can make |
+| `autos` | 3 | Automatic saves that take turns |
+| `remember` | `"none"` | `"none"`, `"zones"`: zones keep what happened in them, `"all"`: scenes too |
+
 With `remember`, a zone that is unloaded and comes back looks the way it was left. `"all"` does the same for a scene the game returns to.
 
 ## Files

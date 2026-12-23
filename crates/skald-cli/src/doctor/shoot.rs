@@ -8,6 +8,7 @@ use crate::{
 };
 use anyhow::Result;
 use serde_json::{Value, json};
+use skald_core::files::Workspace;
 use std::{
     io::Write,
     path::{Path, PathBuf},
@@ -33,7 +34,7 @@ fn picture(dir: &Path, i: usize) -> PathBuf {
     dir.join(format!("{i:02}.jpg"))
 }
 
-pub fn run(root: &Path, game: &str, validate: bool, dir: &Path, n: usize) -> Result<()> {
+pub fn run(root: &Workspace, game: &str, validate: bool, dir: &Path, n: usize) -> Result<()> {
     let mut e = Engine::headless(root, game, None, SIZE, validate)?;
     let views = views::load(&e.a)?;
     let mut log = std::fs::File::create(dir.join(LOG))?;

@@ -6,10 +6,11 @@ use skald_asset::{RawMesh, RawMorphs, pack_normal, unpack_normal};
 use skald_core::{
     anim::{Animator, Clip, Input},
     assets::Assets,
+    files::Workspace,
     scene::EntityDesc,
     script::Game,
 };
-use std::{collections::BTreeSet, path::Path, sync::Arc};
+use std::{collections::BTreeSet, sync::Arc};
 
 /// Bilder je Sekunde, in denen die Bewegung gerechnet wird
 const RATE: f32 = 120.0;
@@ -47,7 +48,7 @@ struct Shot {
     skin: Skin,
 }
 
-pub fn run(root: &Path, game: &str, o: &Opts) -> Result<String> {
+pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<String> {
     ensure!((1..=64).contains(&o.poses), "--poses: between 1 and 64");
     ensure!(o.walk > 0.1 || o.clip.is_some(), "--walk: at least 0.1 metres per second");
     let mut a = Assets::open(root, game)?;

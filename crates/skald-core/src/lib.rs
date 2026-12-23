@@ -15,6 +15,7 @@ pub mod phys;
 pub mod save;
 pub mod script;
 pub mod sim;
+pub mod soft;
 pub mod tick;
 pub mod traverse;
 pub mod weather;

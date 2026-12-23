@@ -1,0 +1,67 @@
+//! Lose Körper: aufstellen, anstoßen, versetzen, ihre Bewegung lesen. Weiche zählen dazu.
+use super::{Phys, V, g, layer::*, pose, shape, v};
+use crate::scene::ColliderDesc;
+use anyhow::{Result, ensure};
+use glam::{Quat, Vec3};
+use rapier3d::prelude::*;
+
+impl Phys {
+    #[allow(clippy::too_many_arguments)]
+    pub fn dynamic(
+        &mut self,
+        id: u32,
+        d: &ColliderDesc,
+        model: &str,
+        p: Vec3,
+        q: Quat,
+        scale: Vec3,
+        mass: f32,
+    ) -> Result<()> {
+        ensure!(
+            d.shape != "mesh",
+            "a loose body cannot use the collider shape 'mesh', give it a hull, box, sphere, capsule or cylinder"
+        );
+        if let Some(b) = shape::builder(d, scale, self.meshes.get(model))? {
+            let body = RigidBodyBuilder::dynamic()
+                .ccd_enabled(d.fast)
+                .pose(pose(p, q))
+                .linear_damping(0.15)
+                .angular_damping(0.4)
+                .user_data(id as u128);
+            let base = if mass >= HEFT || d.carries { HEAVY } else { LIGHT };
+            let shape = self.dress(b.translation(v(d.offset * scale)).mass(mass), d, id, base)?;
+            let shape = shape.active_events(ActiveEvents::COLLISION_EVENTS);
+            let (h, _) = self.w.insert(body, shape);
+            self.bodies.insert(id, h);
+        }
+        Ok(())
+    }
+    pub fn impulse(&mut self, id: u32, dv: Vec3, spin: Vec3) {
+        if let Some(mid) = self.flesh_mid(id) {
+            return self.shove_flesh(id, |p| dv + spin.cross(p - mid));
+        }
+        if let Some(b) = self.bodies.get(&id).and_then(|h| self.w.bodies.get_mut(*h)) {
+            let (l, a) = (g(b.linvel()) + dv, g(b.angvel()) + spin);
+            b.set_linvel(v(l), true);
+            b.set_angvel(v(a), true);
+        }
+    }
+    /// Losen Körper versetzen. Seine Geschwindigkeit behält er nur mit `keep`.
+    pub fn put(&mut self, id: u32, p: Vec3, q: Quat, keep: bool) {
+        if let Some(b) = self.bodies.get(&id).and_then(|h| self.w.bodies.get_mut(*h)) {
+            b.set_position(pose(p, q), true);
+            if !keep {
+                b.set_linvel(V::ZERO, true);
+                b.set_angvel(V::ZERO, true);
+            }
+        }
+    }
+    /// Geschwindigkeit und Drehung eines losen Körpers, dazu seine Masse und ob er ruht
+    pub fn motion(&self, id: u32) -> Option<(Vec3, Vec3, f32, bool)> {
+        if self.flesh.contains_key(&id) {
+            return self.flesh_motion(id);
+        }
+        let b = self.w.bodies.get(*self.bodies.get(&id)?)?;
+        Some((g(b.linvel()), g(b.angvel()), b.mass(), b.is_sleeping()))
+    }
+}

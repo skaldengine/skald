@@ -4,11 +4,11 @@ use anyhow::{Context, Result, ensure};
 use clap::Args;
 use serde::Deserialize;
 use serde_json::json;
+use skald_core::files::Workspace;
 use skald_sim::{
     SimDesc,
     trial::{Outcome, Try, balance, combine},
 };
-use std::path::Path;
 
 /// Mehr Läufe auf einmal will niemand lesen
 const MOST: usize = 2000;
@@ -38,7 +38,7 @@ pub struct Opts {
     #[arg(long)]
     json: bool,
 }
-pub fn run(root: &Path, game: &str, o: &Opts) -> Result<String> {
+pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<String> {
     let r = o.world.open(root, game)?;
     let tries = o.r#try.iter().map(|t| tried(t)).collect::<Result<Vec<_>>>()?;
     ensure!(!tries.is_empty(), "say what to try: --try param.rain=0.1,0.2,0.4");

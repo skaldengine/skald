@@ -1,12 +1,23 @@
 //! Allgemeine Befehle, die zu keinem Bereich gehören.
-use crate::{action::Action, edits, play, theme::icons};
+use crate::{action::Action, edits, play, theme::icons, tour};
 
 /// Reihenfolge wie im Menü
-pub const LISTS: &[&[Action]] = &[edits::FILE, FILE, edits::EDIT, play::ACTIONS, WINDOW];
+pub const LISTS: &[&[Action]] = &[
+    edits::FILE,
+    crate::tabs::ACTIONS,
+    FILE,
+    edits::EDIT,
+    crate::make::ACTIONS,
+    crate::arrange::ACTIONS,
+    play::ACTIONS,
+    crate::together::ACTIONS,
+    WINDOW,
+    tour::ACTIONS,
+];
 
 const FILE: &[Action] = &[
     Action::new("file.quit", "Quit", "Ctrl+Q", |cx| cx.ed.leave()).icon(icons::SIGN_OUT).menu("File").gap(),
-    Action::new("palette", "Search everything", "Ctrl+P", |cx| cx.ed.palette = Some(String::new()))
+    Action::new("palette", "Search everything", "Ctrl+P", |cx| cx.ed.palette = Some(Default::default()))
         .icon(icons::MAGNIFYING_GLASS)
         .menu("Edit")
         .gap(),

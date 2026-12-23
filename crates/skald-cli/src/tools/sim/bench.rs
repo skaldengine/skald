@@ -3,8 +3,9 @@ use super::{Time, World, table};
 use anyhow::Result;
 use clap::Args;
 use serde::Deserialize;
+use skald_core::files::Workspace;
 use skald_sim::Sim;
-use std::{fmt::Write, path::Path, time::Instant};
+use std::{fmt::Write, time::Instant};
 
 #[derive(Args, Deserialize, Default)]
 #[serde(default, deny_unknown_fields)]
@@ -20,14 +21,14 @@ pub struct Opts {
     people: Option<u32>,
 }
 impl Opts {
-    fn sim(&self, root: &Path, game: &str) -> Result<Sim> {
+    fn sim(&self, root: &Workspace, game: &str) -> Result<Sim> {
         let mut r = self.world.open(root, game)?;
         r.sets.extend(self.people.map(|n| ("people.start".into(), n.to_string())));
         r.sim()
     }
 }
 /// Ein Tag, damit jede Stunde einmal vorkommt
-pub fn bench(root: &Path, game: &str, o: &Opts) -> Result<String> {
+pub fn bench(root: &Workspace, game: &str, o: &Opts) -> Result<String> {
     let t = Instant::now();
     let mut s = o.sim(root, game)?;
     let start = t.elapsed().as_secs_f32();
@@ -65,7 +66,7 @@ pub fn bench(root: &Path, game: &str, o: &Opts) -> Result<String> {
     );
     Ok(out)
 }
-pub fn all_rules(root: &Path, game: &str, o: &Opts) -> Result<String> {
+pub fn all_rules(root: &Workspace, game: &str, o: &Opts) -> Result<String> {
     let mut s = o.sim(root, game)?;
     let n = o.time.steps(&s.desc, 0.25);
     let mut sums = vec![(0, 0); s.rules.len()];

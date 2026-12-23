@@ -1,0 +1,16 @@
+[
+  { "click": "pedestal" },
+  { "run": "edit.prefab" },
+  { "wait": 5 },
+  { "type": "editor_test_stand" },
+  { "key": "Enter" },
+  { "wait": 20 },
+  { "see": "Parts (1)" },
+  { "shot": "cache/editor/test/prefab.png" },
+  { "click": "Parts (1)" },
+  { "wait": 5 },
+  { "miss": "Only this copy" },
+  { "key": "Ctrl+Z" },
+  { "wait": 20 },
+  { "eval": { "code": "return world:find('pedestal') ~= nil", "is": true } }
+]

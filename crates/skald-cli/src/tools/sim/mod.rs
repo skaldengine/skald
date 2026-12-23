@@ -12,9 +12,9 @@ use anyhow::{Context, Result};
 use clap::{Args, Subcommand};
 use serde::Deserialize;
 use serde_json::{Map, Value};
-use skald_core::{assets::Assets, sim};
+use skald_core::{assets::Assets, files::Workspace, sim};
 use skald_sim::{Land, Sim, SimDesc};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 #[derive(Subcommand)]
 pub enum Cmd {
@@ -61,7 +61,7 @@ struct Ready {
     seed: u64,
 }
 impl World {
-    fn open(&self, root: &Path, game: &str) -> Result<Ready> {
+    fn open(&self, root: &Workspace, game: &str) -> Result<Ready> {
         let a = Assets::open(root, game)?;
         let name = self.name.clone().map_or_else(|| sim::usual(&a), Ok)?;
         let sets = self.set.iter().map(|s| pair(s)).collect::<Result<_>>()?;
@@ -103,7 +103,7 @@ impl Time {
         self.ticks.unwrap_or((days * day).round() as u32).max(1)
     }
 }
-pub fn run(root: &Path, game: &str, c: Cmd) -> Result<()> {
+pub fn run(root: &Workspace, game: &str, c: Cmd) -> Result<()> {
     let live = |w: &[&str]| {
         let w: Vec<String> = std::iter::once("sim").chain(w.iter().copied()).map(String::from).collect();
         client::call(root, &w)
@@ -121,7 +121,7 @@ pub fn run(root: &Path, game: &str, c: Cmd) -> Result<()> {
     }
 }
 /// Dasselbe für MCP: `do` ist run oder balance
-pub fn call(root: &Path, game: &str, mut a: Map<String, Value>) -> Result<Value> {
+pub fn call(root: &Workspace, game: &str, mut a: Map<String, Value>) -> Result<Value> {
     let what = a.remove("do");
     let v = Value::Object(a);
     let t = match what.as_ref().and_then(Value::as_str) {

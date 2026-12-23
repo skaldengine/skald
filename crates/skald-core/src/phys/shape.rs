@@ -1,11 +1,11 @@
 //! Formen der Festkörper: aus dem Schlüssel `collider` einer Szene oder aus den Dreiecken eines Modells.
-use super::{Phys, v};
+use super::{Phys, V, v};
 use crate::scene::ColliderDesc;
 use anyhow::{Context, Result, bail, ensure};
 use glam::Vec3;
 use rapier3d::prelude::*;
 
-pub(super) fn builder(d: &ColliderDesc, scale: Vec3, mesh: Option<&TriMesh>) -> Result<Option<ColliderBuilder>> {
+pub(super) fn builder(d: &ColliderDesc, scale: Vec3, mesh: Option<&Faces>) -> Result<Option<ColliderBuilder>> {
     let s = &d.size;
     let n = |k: usize| -> Result<()> {
         ensure!(s.len() == k, "collider '{}' needs {k} values in size, it has {}", d.shape, s.len());
@@ -32,27 +32,69 @@ pub(super) fn builder(d: &ColliderDesc, scale: Vec3, mesh: Option<&TriMesh>) -> 
         }
         "mesh" => {
             n(0)?;
-            let m = mesh.context(
+            let m = mesh.and_then(|m| m.tri.as_ref()).context(
                 "collider shape 'mesh' only works for entities with a model that are listed in the scene file",
             )?;
             ColliderBuilder::new(SharedShape::new(m.clone().scaled(v(scale))))
         }
-        x => bail!("unknown collider shape '{x}'. Allowed: box, sphere, capsule, cylinder, mesh, none"),
+        "hull" => {
+            n(0)?;
+            let m = mesh.filter(|m| !m.hull.is_empty()).context(
+                "collider shape 'hull' needs a model that is listed in the scene file with this shape or in \
+                 [physics] hulls",
+            )?;
+            let points: Vec<_> = m.hull.iter().map(|p| *p * v(scale)).collect();
+            ColliderBuilder::convex_hull(&points).context("this model is too flat for the collider shape 'hull'")?
+        }
+        x => bail!("unknown collider shape '{x}'. Allowed: box, sphere, capsule, cylinder, hull, mesh, none"),
     };
     Ok(Some(b.friction(0.8)))
 }
 
+/// Was ein Modell an Kollisionsflächen hergibt
+#[derive(Clone, Default)]
+pub struct Faces {
+    tri: Option<TriMesh>,
+    /// Ecken der konvexen Hülle
+    hull: Vec<V>,
+}
+
 impl Phys {
     pub fn has_mesh(&self, name: &str) -> bool {
-        self.meshes.contains_key(name)
+        self.meshes.get(name).is_some_and(|m| m.tri.is_some())
     }
     pub fn add_mesh(&mut self, name: &str, t: &[[Vec3; 3]]) -> Result<()> {
         let i = (0..t.len() as u32).map(|k| [3 * k, 3 * k + 1, 3 * k + 2]).collect();
-        self.meshes.insert(
-            name.into(),
-            TriMesh::new(t.iter().flatten().map(|p| v(*p)).collect(), i)
-                .map_err(|e| anyhow::anyhow!("model '{name}' cannot be a collider: {e}"))?,
-        );
+        let tri = TriMesh::new(t.iter().flatten().map(|p| v(*p)).collect(), i)
+            .map_err(|e| anyhow::anyhow!("model '{name}' cannot be a collider: {e}"))?;
+        self.meshes.entry(name.into()).or_default().tri = Some(tri);
         Ok(())
     }
+    /// Konvexe Hülle eines Modells berechnen, höchstens etwa 60 Ecken
+    pub fn add_hull(&mut self, name: &str, t: &[[Vec3; 3]]) -> Result<()> {
+        let hull = hull_of(t.iter().flatten().copied());
+        ensure!(hull.len() > 3, "model '{name}' is too flat for the collider shape 'hull'");
+        self.meshes.entry(name.into()).or_default().hull = hull.into_iter().map(v).collect();
+        Ok(())
+    }
+}
+/// Äußerste Punkte in gleichmäßig verteilten Richtungen: eine Hülle, die einfach genug zum Rechnen ist
+pub fn hull_of(points: impl Iterator<Item = Vec3>) -> Vec<Vec3> {
+    let points: Vec<Vec3> = points.collect();
+    let dirs = (0..90).map(|k| {
+        // Goldener Schnitt auf der Kugel
+        let y = 1.0 - (k as f32 + 0.5) / 45.0;
+        let (s, c) = (k as f32 * 2.399_963).sin_cos();
+        Vec3::new(c, 0.0, s) * (1.0 - y * y).max(0.0).sqrt() + Vec3::Y * y
+    });
+    let axes = [Vec3::X, Vec3::Y, Vec3::Z].into_iter().flat_map(|a| [a, -a]);
+    let mut out: Vec<Vec3> = vec![];
+    for d in axes.chain(dirs) {
+        if let Some(p) = points.iter().copied().reduce(|a, b| if b.dot(d) > a.dot(d) { b } else { a })
+            && !out.iter().any(|q| q.distance_squared(p) < 1e-8)
+        {
+            out.push(p);
+        }
+    }
+    out
 }

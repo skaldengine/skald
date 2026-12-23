@@ -542,7 +542,7 @@ smoke = "mean(cells, smoke)"
 
 ## Saving
 
-A [save](saving.md) contains the whole simulation. Columns are stored one after the other and compressed: 20,000 people with a town around them take less than a megabyte and a few milliseconds. New fields in a newer version of the game start with their first value, and fields that no longer exist are forgotten.
+A [save](saving.md) contains the whole simulation. Columns are stored one after the other and compressed: 20,000 people with a town around them take two megabytes and about 16 milliseconds. New fields in a newer version of the game start with their first value, and fields that no longer exist are forgotten.
 
 ## Commands
 

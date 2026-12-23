@@ -11,6 +11,16 @@ impl World {
         let one = |e: &Entity| self.shown(e, mesh, slot);
         // Zehntausende Büsche und Steine gehen auf alle Kerne, ein Zimmer rechnet einer allein
         let mut out: Vec<Instance> = self.entities.par_iter().with_min_len(1024).filter_map(one).collect();
+        if !self.wrecks.list.is_empty() {
+            // Zerbrochenes zeigt statt seiner selbst seine Stücke, an derselben Stelle der Reihe
+            let whole = std::mem::take(&mut out);
+            for i in whole {
+                match self.wrecks.list.get(&i.id) {
+                    Some(w) => w.show(mesh, &i, &mut out),
+                    None => out.push(i),
+                }
+            }
+        }
         lap("things");
         if let Some(l) = &self.sim {
             l.instances(self, mesh, &mut out);
@@ -28,7 +38,7 @@ impl World {
             return None;
         }
         let m = *mesh.get(&e.model)?;
-        let skinned = slot.get(&e.id).copied().filter(|_| e.char.is_some());
+        let skinned = slot.get(&e.id).copied().filter(|_| e.char.is_some() || self.cloths.list.contains_key(&e.id));
         if e.char.is_some() && skinned.is_none() {
             return None;
         }
@@ -98,9 +108,21 @@ impl World {
         if skinned.is_none() {
             i.prev = e.prev;
         } else {
-            i.origin = Some((e.pos, e.scale.x));
+            i.origin = Some((self.middle(e), e.scale.x));
         }
         i
+    }
+    /// Wo eine Figur oder ein Tuch wirklich ist: Gefallene und Gewehtes sind nicht mehr dort, wo ihr Ding steht
+    fn middle(&self, e: &Entity) -> Vec3 {
+        let model = || self.models.get(&e.model).map_or(Vec3::ZERO, |m| m.center * e.scale.x);
+        if let Some(c) = &e.char {
+            let down = c.anim.worn.then(|| c.anim.global.first()).flatten();
+            return down.map_or(e.pos, |g| g.1 - Vec3::Y * model().y);
+        }
+        self.cloths.list.get(&e.id).map_or(e.pos, |c| {
+            let (lo, hi) = c.bounds();
+            (lo + hi) * 0.5 - model()
+        })
     }
     /// Sonderfälle: lange Leiber, Laub, Gelände
     fn tune(&self, e: &Entity, i: &mut Instance) {

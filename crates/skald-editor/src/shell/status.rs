@@ -12,6 +12,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
         ui.horizontal_centered(|ui| {
             ui.spacing_mut().item_spacing.x = 14.0;
             problems(ui, cx);
+            waiting(ui, cx);
             let (t, c) = state(cx);
             ui.label(text(t, c));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| numbers(ui, cx));
@@ -30,6 +31,16 @@ fn problems(ui: &mut Ui, cx: &mut Cx) {
         ui.add(egui::Label::new(text(format!("{} {w}", icons::WARNING), color(w, theme::WARN))).sense(Sense::click()));
     if (a | b).on_hover_text("Open the console").clicked() {
         cx.ed.show.push("console".into());
+    }
+}
+/// Änderungen eines Agenten, die noch niemand angesehen hat
+fn waiting(ui: &mut Ui, cx: &mut Cx) {
+    let n = cx.ed.review.list.len();
+    if n > 0 {
+        let l = egui::Label::new(text(format!("{} {n} to look at", icons::ROBOT), theme::AGENT));
+        if ui.add(l.sense(Sense::click())).on_hover_text("See what others changed").clicked() {
+            cx.ed.show.push("review".into());
+        }
     }
 }
 fn state(cx: &Cx) -> (String, Color32) {

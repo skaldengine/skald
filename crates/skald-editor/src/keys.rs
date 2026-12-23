@@ -35,6 +35,12 @@ impl Chord {
     fn plain(&self) -> bool {
         !self.mods.command && !self.mods.ctrl && !self.mods.alt
     }
+    /// Gehört dem, der gerade schreibt: Buchstaben, dazu alles auswählen, kopieren, zurück und wortweise gehen
+    fn text(&self) -> bool {
+        use Key::*;
+        let own = [A, C, X, V, Z, Y, Backspace, Delete, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Home, End];
+        self.plain() || !self.mods.alt && own.contains(&self.key)
+    }
     fn hit(&self, ctx: &Context) -> bool {
         ctx.input_mut(|i| {
             let m = i.modifiers;
@@ -51,11 +57,13 @@ pub struct Keys {
     pub own: BTreeMap<String, String>,
     /// Dieser Befehl wartet auf seine neue Taste
     pub waiting: Option<&'static str>,
+    /// Ein Bereich wartet selbst auf eine Taste, Befehle ruhen
+    pub quiet: bool,
 }
 impl Keys {
     pub fn load(file: PathBuf) -> Self {
         let own = std::fs::read_to_string(&file).ok().and_then(|t| toml::from_str(&t).ok()).unwrap_or_default();
-        Self { file, own, waiting: None }
+        Self { file, own, waiting: None, quiet: false }
     }
     pub fn of(&self, a: &Action) -> Option<Chord> {
         Chord::parse(self.own.get(a.id).map_or(a.keys, String::as_str))
@@ -88,8 +96,13 @@ impl Keys {
             log::warn!("The shortcuts could not be saved: {e:#}");
         }
     }
-    /// Welche Befehle gerade gedrückt wurden. `typing`: Jemand schreibt, einzelne Buchstaben gehören ihm
-    pub fn pressed(&mut self, ctx: &Context, typing: bool) -> Vec<&'static Action> {
+    /// Welche Befehle gerade gedrückt wurden. `typing`: Jemand schreibt, seine Tasten (`Chord::text`) gehören ihm.
+    /// `inside`: Etwas liegt darüber und will Escape selbst
+    pub fn pressed(&mut self, ctx: &Context, typing: bool, inside: bool) -> Vec<&'static Action> {
+        // Gilt nur, solange der Bereich zu sehen ist und jedes Bild darum bittet
+        if std::mem::take(&mut self.quiet) {
+            return vec![];
+        }
         if let Some(id) = self.waiting {
             if let Some(c) = caught(ctx) {
                 self.waiting = None;
@@ -99,7 +112,8 @@ impl Keys {
             }
             return vec![];
         }
-        let hit = |a: &&'static Action| self.of(a).is_some_and(|c| !(typing && c.plain()) && c.hit(ctx));
+        let free = |c: &Chord| !(typing && c.text() || inside && c.key == Key::Escape);
+        let hit = |a: &&'static Action| self.of(a).is_some_and(|c| free(&c) && c.hit(ctx));
         action::all().iter().copied().filter(hit).collect()
     }
 }

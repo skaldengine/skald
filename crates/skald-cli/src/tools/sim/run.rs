@@ -4,12 +4,9 @@ use anyhow::{Context, Result};
 use clap::Args;
 use serde::Deserialize;
 use serde_json::{Map, json};
+use skald_core::files::Workspace;
 use skald_sim::trial::tip;
-use std::{
-    fmt::Write,
-    path::{Path, PathBuf},
-    time::Instant,
-};
+use std::{fmt::Write, path::PathBuf, time::Instant};
 
 #[derive(Args, Deserialize, Default)]
 #[serde(default, deny_unknown_fields)]
@@ -42,7 +39,7 @@ pub struct Opts {
     #[arg(long)]
     plan: Option<PathBuf>,
 }
-pub fn run(root: &Path, game: &str, o: &Opts) -> Result<String> {
+pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<String> {
     let r = o.world.open(root, game)?;
     let mut s = r.sim()?;
     let n = o.time.steps(&s.desc, 5.0);
