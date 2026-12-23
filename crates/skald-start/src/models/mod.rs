@@ -2,6 +2,7 @@
 mod arms;
 mod board;
 mod bridge;
+mod camp;
 mod crystal;
 mod folk;
 mod ground;
@@ -75,6 +76,9 @@ const ALL: &[(&str, Make)] = &[
     ("mirror", board::mirror), ("source", board::source), ("altar", board::altar), ("beam", board::beam),
     // Waffen
     ("sword", arms::sword), ("staff", arms::staff), ("club", arms::club),
+    // Lager
+    ("hearth", camp::hearth), ("palisade", camp::palisade), ("wicket", camp::wicket), ("stakes", camp::stakes),
+    ("bulwark", camp::bulwark), ("stump", camp::stump), ("axe", camp::axe),
     // Bühne
     ("track", stage::track), ("puck", stage::puck),
     // Kleine Stadt

@@ -30,7 +30,10 @@ pub struct AxleDesc {
 }
 impl AxleDesc {
     pub(super) fn check(&self, n: &str) -> Result<()> {
-        ensure!(self.radius > 0.05 && self.track > 0.2 && self.width > 0.02, "{n}: radius, width and track are metres");
+        ensure!(
+            self.radius > 0.05 && self.track > 0.01 && self.width > 0.02,
+            "{n}: radius, width and track are metres"
+        );
         ensure!(self.wheel_mass > 0.5, "{n}.wheel_mass is in kg and has to be above 0.5");
         ensure!(self.spring > 0.5, "{n}.spring is in N/mm and has to be above 0.5");
         ensure!(self.travel.iter().all(|t| *t > 0.003), "{n}.travel is [in, out] in metres, both above 0.003");

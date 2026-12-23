@@ -1,5 +1,6 @@
 //! Schlüssel einer Tabelle, wie sie in der Anleitung stehen: Name, Vorgabe, Bedeutung. Daraus werden Felder, ohne dass
 //! jemand sie für den Editor noch einmal aufschreibt. Wer in der Anleitung eine Tabelle ergänzt, ergänzt auch hier.
+use super::cells;
 use crate::inspector::help::plain;
 use skald_edit::Value;
 use std::{
@@ -26,6 +27,9 @@ const PAGES: &[(&str, &str)] = &[
     ("dialogue", include_str!("../../../../docs/en/dialogue.md")),
     ("networking", include_str!("../../../../docs/en/networking.md")),
     ("ui", include_str!("../../../../docs/en/ui.md")),
+    ("land", include_str!("../../../../docs/en/land.md")),
+    ("racing", include_str!("../../../../docs/en/racing.md")),
+    ("2d", include_str!("../../../../docs/en/2d.md")),
 ];
 
 #[derive(Clone, Debug, PartialEq)]
@@ -69,7 +73,16 @@ fn read(page: &str, text: &str, m: &mut BTreeMap<String, Vec<Word>>) {
     let mut at = String::new();
     let trim = |t: &str| t.trim_start_matches('[').trim_end_matches(']').to_lowercase();
     let mut code = false;
+    // Eine Tabelle, die Arten aufzählt: `| `kind` | Makes | Its keys |`. Jede Art hat eigene Schlüssel
+    let mut sorts: Vec<&'static str> = vec![];
     for l in text.lines() {
+        if !l.starts_with('|') && !sorts.is_empty() {
+            let all: &'static [&'static str] = std::mem::take(&mut sorts).leak();
+            let kind = m.get_mut(&format!("{page}#{at}")).and_then(|t| t.iter_mut().find(|w| w.key == "kind"));
+            if let Some(w) = kind {
+                w.choice = all;
+            }
+        }
         if l.starts_with("```") {
             code = !code;
         }
@@ -81,6 +94,10 @@ fn read(page: &str, text: &str, m: &mut BTreeMap<String, Vec<Word>>) {
             at = if first.is_empty() { l.trim_matches(['#', ' ']).to_lowercase() } else { trim(first) };
         } else if l.starts_with("| Key of `") || l.starts_with("`[") {
             at = trim(first);
+            // `[canvas.look]`: `exposure` 1, `contrast` 1
+            if let Some((_, all)) = l.split_once("]`: `") {
+                add(m, format!("{page}#{at}"), cells::keys(&format!("`{all}")));
+            }
         }
         if !l.starts_with("| `") {
             continue;
@@ -90,9 +107,22 @@ fn read(page: &str, text: &str, m: &mut BTreeMap<String, Vec<Word>>) {
         let cells: Vec<&str> = cells.iter().map(|c| c.trim()).collect();
         // Kopf einer Tabelle, die ihren Namen selbst nennt: | `[limits]` | Default | |
         if first.starts_with('[') {
+            let last = cells[cells.len() - 1];
             if cells.get(1) == Some(&"Default") {
                 at = trim(first);
+            } else if last.starts_with('`') {
+                add(m, format!("{page}#{}", trim(first)), cells::keys(last));
             }
+            continue;
+        }
+        if first == "kind" && cells.last() == Some(&"Its keys") {
+            sorts.push("");
+            continue;
+        }
+        if !sorts.is_empty() {
+            sorts.retain(|s| !s.is_empty());
+            sorts.push(keep(first));
+            add(m, format!("{page}#{at}:{first}"), cells::keys(cells[cells.len() - 1]));
             continue;
         }
         let keys: Vec<&str> = cells[0].split('`').skip(1).step_by(2).collect();
@@ -113,6 +143,15 @@ fn read(page: &str, text: &str, m: &mut BTreeMap<String, Vec<Word>>) {
             of.push(Word { key: k.to_string(), default, need: cell.starts_with("required"), help, choice, texts });
         }
     }
+}
+/// Was schon ausführlicher dasteht, bleibt
+fn add(m: &mut BTreeMap<String, Vec<Word>>, at: String, all: Vec<Word>) {
+    let of = m.entry(at).or_default();
+    all.into_iter().for_each(|w| {
+        if !of.iter().any(|o| o.key == w.key) {
+            of.push(w)
+        }
+    });
 }
 /// Vorgabe je Schlüssel: `0.35, 1.85` für zwei, sonst dieselbe für alle. Dahinter, was sich nicht als Wert lesen lässt
 fn defaults(cell: &str, n: usize) -> Vec<(Value, String)> {
@@ -167,5 +206,17 @@ mod tests {
         assert!(word("bosses#pattern", "moves").need && word("bosses#phase", "patterns").texts);
         assert_eq!(word("bosses#react", "to").choice.len(), 4);
         assert_eq!(word("faces#life", "blink").default, json!(4.2));
+    }
+    #[test]
+    fn a_kind_has_keys_of_its_own() {
+        assert_eq!(word("land#layers", "kind").choice.len(), 18);
+        assert_eq!(word("land#layers:peak", "radius").default, json!(600));
+        assert!(word("land#layers:peak", "at").need && word("land#layers:river", "from").need);
+        assert!(!table("land#layers").iter().any(|w| w.key == "peak"));
+        assert_eq!(word("land#splines", "kind").choice.len(), 6);
+        assert_eq!(word("racing#wall", "kind").choice, ["rail", "concrete", "tyres", "fence"]);
+        assert_eq!(word("racing#kerb", "step").default, json!(1.5));
+        assert_eq!(word("2d#canvas.look", "bloom_from").default, json!(0.8));
+        assert_eq!(word("2d#canvas.sun", "front").default, json!(0.7));
     }
 }

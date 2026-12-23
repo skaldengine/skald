@@ -30,6 +30,7 @@ impl World {
             marks: Default::default(),
             known: Default::default(),
             beds: Default::default(),
+            tape: None,
             seed: self.rng.0,
         };
         // Eine Straße des Landes steht schon da
@@ -101,7 +102,8 @@ impl World {
         let ends = [&make.desc.front, &make.desc.rear];
         let mut wheels = [0; 4];
         let mut calipers = [0; 4];
-        for i in 0..4 {
+        // Ein Motorrad rechnet je Achse mit zwei Hälften, zu sehen ist ein Rad
+        for i in (0..4).filter(|i| make.desc.lean.is_none() || i % 2 == 0) {
             wheels[i] = extra(&ends[i / 2].wheel)?;
             calipers[i] = extra(&ends[i / 2].caliper)?;
         }
@@ -110,6 +112,7 @@ impl World {
         for p in &make.desc.part {
             parts.push(Part::new(p, extra(&p.model)?));
         }
+        let tyres = [&make.desc.front, &make.desc.rear].map(|a| a.tyre.clone());
         let mut car = Car::new(make.desc.clone(), &make.tyres, pos, rot);
         cabin.guard(self);
         let Some(g) = &mut self.garage else { return Ok(()) };
@@ -126,6 +129,7 @@ impl World {
             calipers,
             parts,
             cabin,
+            tyres,
             damage: 0.0,
             scars: Default::default(),
             held: false,

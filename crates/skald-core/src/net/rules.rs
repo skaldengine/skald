@@ -1,6 +1,7 @@
 //! `net.toml`: was geteilt wird. Hier wird daraus, welche Felder welche Sorte Ding auf der Leitung hat.
 mod things;
 
+use super::voice::VoiceDesc;
 use crate::{assets::Assets, files, world::Entity};
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use serde::Deserialize;
@@ -8,7 +9,7 @@ use skald_net::share::{Kind, Plan};
 use std::collections::BTreeMap;
 use things::{Fit, Sort, ThingDesc};
 
-pub use things::Whom;
+pub use things::{Make, Whom};
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
@@ -43,6 +44,8 @@ pub struct NetDesc {
     pub version: String,
     pub port: u16,
     pub directory: String,
+    /// Miteinander reden
+    pub voice: Option<VoiceDesc>,
     /// Fertige Teile, die ein Baustein der Engine braucht
     with: Vec<String>,
     thing: BTreeMap<String, ThingDesc>,
@@ -68,6 +71,7 @@ impl Default for NetDesc {
             version: String::new(),
             port: PORT,
             directory: String::new(),
+            voice: None,
             with: vec![],
             thing: BTreeMap::new(),
             state: BTreeMap::new(),
@@ -112,7 +116,7 @@ pub struct Message {
 }
 pub struct Rules {
     pub desc: NetDesc,
-    /// Je Regel zwei: für Figuren und für alles andere. Am Ende die gemeinsamen Werte
+    /// Je Regel einer für jede Art von Ding, siehe [`Make`]. Am Ende die gemeinsamen Werte
     pub plans: Vec<Plan>,
     pub sorts: Vec<Sort>,
     pub messages: Vec<Message>,
@@ -159,7 +163,12 @@ impl Rules {
         ensure!(desc.delay <= 10, "delay = {}: possible are 0 to 10", desc.delay);
         ensure!(desc.thing.len() <= 100, "more than 100 [thing.…] entries");
         ensure!((0.0..=1000.0).contains(&desc.rewind), "rewind = {}: possible are 0 to 1000 ms", desc.rewind);
+        if let Some(v) = &desc.voice {
+            ensure!((1.0..=1000.0).contains(&v.range), "[voice] range = {}: possible are 1 to 1000 m", v.range);
+            ensure!((8.0..=64.0).contains(&v.rate), "[voice] rate = {}: possible are 8 to 64 kbit/s", v.rate);
+        }
         if desc.model == Model::Rollback {
+            ensure!(desc.voice.is_none(), "[voice] does not exist with model = \"rollback\"");
             ensure!(!desc.hand_over, "hand_over does not exist with model = \"rollback\"");
             ensure!(desc.watchers == 0, "watchers do not exist with model = \"rollback\"");
             ensure!(desc.tick >= 20, "tick = {}: model = \"rollback\" needs at least 20", desc.tick);
@@ -170,8 +179,8 @@ impl Rules {
         let (mut plans, mut sorts) = (vec![], vec![]);
         for (name, d) in &desc.thing {
             let fit = Fit::parse(&d.fit).with_context(|| format!("[thing.{name}]"))?;
-            for char in [true, false] {
-                let (p, s) = d.layout(name, fit.clone(), char)?;
+            for make in Make::ALL {
+                let (p, s) = d.layout(name, fit.clone(), make)?;
                 plans.push(p);
                 sorts.push(s);
             }

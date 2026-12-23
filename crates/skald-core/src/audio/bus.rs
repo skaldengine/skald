@@ -45,6 +45,11 @@ pub fn devices() -> Vec<Pick> {
     let all = skald_sound::devices().into_iter().map(|n| Pick::new(&n[..], &n[..]));
     std::iter::once(Pick::auto()).chain(all).collect()
 }
+/// Alle Mikrofone. Ohne eine Wahl des Spielers bleibt es aus
+pub fn microphones() -> Vec<Pick> {
+    let all = skald_sound::talk::names().into_iter().map(|n| Pick::new(&n[..], &n[..]));
+    [Pick::off(), Pick::auto()].into_iter().chain(all).collect()
+}
 impl Audio {
     /// Lautstärken des Spielers. `quiet`: das Fenster ist im Hintergrund
     pub fn volumes(&mut self, v: &Volumes, quiet: bool) {

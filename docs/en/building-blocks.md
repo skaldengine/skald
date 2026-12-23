@@ -545,7 +545,7 @@ end
 
 | | |
 |---|---|
-| `beat.read(text, step)` | List of `{ at, word, lanes }` and the length in beats. Every word lasts `step` beats, `.` is a rest, `|` and line breaks only help the eye. Digits in front are lanes: `14C5` lies on 1 and 4 |
+| `beat.read(text, step)` | List of `{ at, word, lanes }` and the length in beats. Every word lasts `step` beats, `.` is a rest, bars and line breaks only help the eye. Digits in front are lanes: `14C5` lies on 1 and 4 |
 | `beat.pitch(note, base)` | For `audio:play`, if the recording has the tone `base` (`"A4"`). Notes are `C4`, `F#4`, `Bb3` |
 | `beat.new{ bpm, notes, … }` | Starts at once. More keys below |
 | `song.beat` | Where it is, negative while it counts in. `song:secs(at)` = seconds until that beat |

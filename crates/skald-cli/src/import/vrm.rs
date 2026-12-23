@@ -2,6 +2,9 @@
 use super::limbs::slots;
 use skald_read::gltf::{Doc, index};
 
+/// So viele Knochen nennt keine echte Datei
+const MOST: usize = 4096;
+
 /// Gelenk des gemeinsamen Skeletts, Nummer des Knotens in der Datei und Name bei VRM. Leer, wenn es kein VRM ist
 pub fn bones(d: &Doc) -> Vec<(usize, usize, String)> {
     let x = &d.j["extensions"];
@@ -11,10 +14,10 @@ pub fn bones(d: &Doc) -> Vec<(usize, usize, String)> {
     };
     // Fassung 0: eine Liste aus Name und Knoten
     if let Some(list) = x["VRM"]["humanoid"]["humanBones"].as_array() {
-        return list.iter().filter_map(|b| pair(b["bone"].as_str()?, &b["node"])).collect();
+        return list.iter().take(MOST).filter_map(|b| pair(b["bone"].as_str()?, &b["node"])).collect();
     }
     let v1 = ["VRMC_vrm", "VRMC_vrm_animation"].iter().find_map(|e| x[*e]["humanoid"]["humanBones"].as_object());
-    v1.map_or(vec![], |m| m.iter().filter_map(|(n, b)| pair(n, &b["node"])).collect())
+    v1.map_or(vec![], |m| m.iter().take(MOST).filter_map(|(n, b)| pair(n, &b["node"])).collect())
 }
 
 /// Was in der Datei als Federknochen steht: Nummer des Knotens, Härte und Bremsung wie in `[spring]`
@@ -38,6 +41,7 @@ pub fn soft(d: &Doc) -> Vec<(usize, [f32; 2])> {
         };
         out.extend(joints.iter().filter_map(bone));
     }
+    out.truncate(MOST);
     out
 }
 

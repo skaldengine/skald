@@ -1,5 +1,6 @@
 //! Welche Textdateien es gibt: Ordner, Zeichen, und wo die Anleitung ihre Tabellen erklärt.
 //! Ein neuer Ordner braucht hier eine Zeile. Fehlt sie, zeigt der Bereich trotzdem jeden Schlüssel, der dasteht.
+use super::world;
 use crate::theme::icons;
 
 /// Eine Tabelle, die in der Datei stehen darf
@@ -9,7 +10,7 @@ pub struct Part {
     /// Seite und Tabelle der Anleitung: `sound#bus.<name>`. `env`: dieselben Felder wie die Umgebung
     pub at: &'static str,
 }
-const fn part(shape: &'static str, at: &'static str) -> Part {
+pub(super) const fn part(shape: &'static str, at: &'static str) -> Part {
     Part { shape, at }
 }
 pub struct Kind {
@@ -190,6 +191,10 @@ pub const KINDS: &[Kind] = &[
     Kind { at: "moves/", title: "Moves", icon: icons::GRAPH, page: "motion", own: Some("moves"), ..GAME },
     MATERIAL,
     Kind { at: "materials/", ..MATERIAL },
+    world::LAND,
+    world::BIOME,
+    world::TRACK,
+    world::FLAT,
     Kind { at: "texts/", title: "Translations", icon: icons::TRANSLATE, page: "texts", ..GAME },
 ];
 const MATERIAL: Kind = Kind {
@@ -264,6 +269,7 @@ mod tests {
         assert_eq!(at("items.toml", ""), "none");
         assert_eq!(at("characters/a.toml", ""), "scene-format#characters");
         assert_eq!(at("numbers/a.toml", "x"), "none");
+        assert_eq!((at("lands/a/b.toml", "volume"), at("scenes/a.toml", "")), ("land#volumes", "none"));
         assert_eq!((title("werte/a.toml"), title("game.toml")), ("Werte".into(), "Game".into()));
     }
 }

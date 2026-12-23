@@ -94,6 +94,9 @@ fn facts(ui: &mut Ui, cx: &Cx, e: &Entry) {
     let short = e.file.strip_prefix(&cx.ed.root).unwrap_or(&e.file).to_string_lossy().replace('\\', "/");
     ui.label(RichText::new(short).monospace().size(10.5).color(theme::FAINT));
     let what = match e.asset.kind {
+        AssetKind::Material if viewport::stick::sticks(cx, &e.asset.name) => {
+            "Drag it onto any surface. Double click: stick it where the camera looks"
+        }
         AssetKind::Material => "Drag it onto a thing. Double click: put it on the selection",
         AssetKind::Sound => "Double click: listen",
         k if k.stands() => "Drag it into the picture. Double click: place it where the camera looks",
@@ -104,6 +107,7 @@ fn facts(ui: &mut Ui, cx: &Cx, e: &Entry) {
 /// Das Naheliegende: hinstellen, anstreichen, anhören
 fn run(cx: &mut Cx, a: &Asset) {
     match a.kind {
+        AssetKind::Material if viewport::stick::sticks(cx, &a.name) => viewport::stick::stick(cx, &a.name),
         AssetKind::Material => {
             for i in cx.ed.select.items().to_vec() {
                 if let Err(e) = viewport::put_on(cx, i, &a.name) {
@@ -126,13 +130,15 @@ fn menu(ui: &mut Ui, cx: &mut Cx, e: &Entry) {
         hit
     };
     let k = e.asset.kind;
+    let sticks = k == AssetKind::Material && viewport::stick::sticks(cx, &e.asset.name);
     let main = match k {
+        AssetKind::Material if sticks => Some((icons::STICKER, "Stick it where the camera looks")),
         AssetKind::Material => Some((icons::PAINT_BUCKET, "Put on the selection")),
         AssetKind::Sound => Some((icons::PLAY, "Listen")),
         k if k.stands() => Some((icons::PLUS_CIRCLE, "Place where the camera looks")),
         _ => None,
     };
-    let on = k != AssetKind::Material || !cx.ed.select.is_empty();
+    let on = k != AssetKind::Material || sticks || !cx.ed.select.is_empty();
     if main.is_some_and(|(i, t)| row(ui, on, i, t)) {
         run(cx, &e.asset);
     }
@@ -176,6 +182,7 @@ pub fn uses(cx: &mut Cx, a: &Asset) -> Vec<Item> {
         AssetKind::Model => is(&v["model"]) || v["models"].as_array().is_some_and(|m| m.iter().any(is)),
         AssetKind::Prefab => is(&v["prefab"]),
         AssetKind::Character => is(&v["character"]),
+        AssetKind::Material if is(&v["material"]) => true,
         AssetKind::Material => {
             let paint = v["paint"].as_object();
             paint.is_some_and(|p| p.values().any(is))

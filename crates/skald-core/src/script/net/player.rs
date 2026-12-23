@@ -97,6 +97,15 @@ impl UserData for PlayerU {
                 false => bad("p.watching: only the server decides whom somebody watches"),
             })
         });
+        f.add_field_method_get("voice", |lua, p| super::voice::level(lua, p));
+        f.add_field_method_get("muted", |lua, p| p.read(lua, |p| p.muted));
+        f.add_field_method_set("muted", |lua, p, on: bool| {
+            net(lua, |n| {
+                let stays = p.stays(n);
+                n.players[p.seat].iter_mut().filter(|_| stays).for_each(|q| q.muted = on);
+                Ok(())
+            })
+        });
         f.add_field_method_get("input", |_, p| Ok(InputOf(*p)));
         f.add_field_method_get("figure", |lua, p| {
             let Some(e) = p.read(lua, |p| p.figure)? else { return Ok(Value::Nil) };

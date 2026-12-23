@@ -55,7 +55,7 @@ impl Faces {
 }
 impl Assets {
     fn face_key(&self, name: &str) -> String {
-        stamp(&self.cook.mesh_files(name).0).unwrap_or_default()
+        stamp(&self.cook.mesh_files(name).0).unwrap_or_default() + &self.cook.open_model(name)
     }
     /// Oberfläche eines Modells als Dreiecke, für Bewuchs
     pub fn surface(&self, name: &str) -> Result<Surface> {

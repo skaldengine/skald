@@ -1,4 +1,9 @@
 //! Was die Engine von einem Ding teilt: Ort, Drehung, Animation, Aussehen. Hinein in Zellen und wieder heraus.
+mod drawn;
+
+pub use drawn::Art;
+
+use super::rules::Make;
 use crate::world::{Attach, AttachTo, Entity, Look};
 use glam::{EulerRot, Mat4, Quat, Vec3};
 use skald_net::share::{Copy, Kind, Mirror, Span, Value};
@@ -16,13 +21,18 @@ macro_rules! parts {
         }
     };
 }
-pub const PARTS: usize = 23;
+pub const PARTS: usize = 40;
 parts! {
     Pos "pos" "pos", Vel "vel" "pos", Leap "leap" "pos", On "on" "pos", Spot "spot" "pos", Off "off" "pos",
     Twist "twist" "pos", Turn "turn" "turn", Air "air" "clip", Clip "clip" "clip", Since "since" "clip",
     Rate "rate" "clip", Hold "hold" "clip", Base "base" "clip", LookOn "look_on" "look", LookAt "look_at" "look",
     Shown "shown" "visible", Fade "dissolve" "visible", Scale "scale" "scale", Glow "glow" "glow", Tint "tint" "tint",
     Light "light" "light", Solid "solid" "solid",
+    Image "image" "clip", Flip "flip" "turn", Alpha "alpha" "visible",
+    Over "over" "clip", OverSince "over_since" "clip", OverRate "over_rate" "clip", Worn "parts" "bones",
+    Bone1 "bone_1" "bones", Bone2 "bone_2" "bones", Bone3 "bone_3" "bones", Bone4 "bone_4" "bones",
+    Bone5 "bone_5" "bones", Bone6 "bone_6" "bones", Reach1 "reach_1" "bones", Reach2 "reach_2" "bones",
+    Reach3 "reach_3" "bones", Reach4 "reach_4" "bones",
 }
 /// Zeiten von Animationen: Schritte je Sekunde
 const FINE: f64 = 128.0;
@@ -32,16 +42,22 @@ const TURN: i64 = 1 << 24;
 const NOWHERE: Vec3 = Vec3::new(0.0, -5000.0, 0.0);
 
 impl F {
-    pub const WORDS: [&str; 10] = ["pos", "turn", "scale", "clip", "look", "visible", "glow", "tint", "light", "solid"];
-    /// Hat eine Figur so etwas, oder ein anderes Ding?
-    pub fn suits(self, char: bool) -> bool {
+    pub const WORDS: [&str; 11] =
+        ["pos", "turn", "scale", "clip", "look", "visible", "glow", "tint", "light", "solid", "bones"];
+    /// Hat ein Ding dieser Art so etwas?
+    pub fn suits(self, m: Make) -> bool {
         match self {
-            F::Air | F::Clip | F::Since | F::Rate | F::Hold | F::Base | F::LookOn | F::LookAt => char,
-            F::Light => !char,
+            F::Air | F::Base | F::LookOn | F::LookAt => m == Make::Figure,
+            F::Clip | F::Since | F::Rate | F::Hold => m != Make::Thing,
+            F::Image | F::Flip | F::Alpha => matches!(m, Make::Picture | Make::Puppet),
+            F::Over | F::OverSince | F::OverRate | F::Worn => m == Make::Puppet,
+            F::Bone1 | F::Bone2 | F::Bone3 | F::Bone4 | F::Bone5 | F::Bone6 => m == Make::Puppet,
+            F::Reach1 | F::Reach2 | F::Reach3 | F::Reach4 => m == Make::Puppet,
+            F::Light => m != Make::Figure,
             _ => true,
         }
     }
-    pub fn kind(self, step: f32, char: bool) -> Kind {
+    pub fn kind(self, step: f32, m: Make) -> Kind {
         match self {
             F::Pos => Kind::Grid(step),
             F::Off => Kind::Grid(0.004),
@@ -53,18 +69,23 @@ impl F {
             F::Spot => Kind::Whole(0, 1023),
             F::Twist => Kind::Turn,
             F::Turn => {
-                if char {
+                if m == Make::Figure {
                     Kind::Angle
                 } else {
                     Kind::Turn
                 }
             }
             F::Air | F::Hold | F::Shown | F::Solid => Kind::Bool,
-            F::Clip | F::Base => Kind::Text(64),
-            F::Since => Kind::Whole(0, TURN as i32 - 1),
-            F::Rate => Kind::Step(0.0, 0.05, 200),
-            F::Fade => Kind::Step(0.0, 0.01, 100),
-            F::Glow | F::Light => Kind::Number,
+            F::Clip | F::Base | F::Over => Kind::Text(64),
+            F::Image => Kind::Text(200),
+            F::Worn => Kind::Text(400),
+            F::Since | F::OverSince => Kind::Whole(0, TURN as i32 - 1),
+            F::Rate if m == Make::Figure => Kind::Step(0.0, 0.05, 200),
+            F::Fade | F::Alpha => Kind::Step(0.0, 0.01, 100),
+            F::Glow | F::Light | F::Rate | F::OverRate => Kind::Number,
+            F::Flip => Kind::Whole(0, 3),
+            F::Bone1 | F::Bone2 | F::Bone3 | F::Bone4 | F::Bone5 | F::Bone6 => Kind::Grid(0.1),
+            F::Reach1 | F::Reach2 | F::Reach3 | F::Reach4 => Kind::Grid(0.01),
         }
     }
 }
@@ -82,6 +103,12 @@ pub fn value(f: F, e: &Entity, vel: Vec3, leap: u8, now: f64, net: &dyn Fn(u32) 
     let on = e.attach.as_ref().filter(|_| net(e.attach.as_ref().map_or(0, |a| a.parent)).is_some());
     let thing = |id: Option<u32>| id.and_then(net).map_or(Value::None, Value::Thing);
     let clip = || c.and_then(|c| c.anim.running());
+    if c.is_none()
+        && let Some(s) = &e.sprite
+        && !f.suits(Make::Thing)
+    {
+        return drawn::value(f, s, now);
+    }
     Some(match f {
         // Was an etwas hängt, folgt ihm von selbst
         F::Pos | F::Vel if on.is_some() => return None,
@@ -131,8 +158,14 @@ pub fn value(f: F, e: &Entity, vel: Vec3, leap: u8, now: f64, net: &dyn Fn(u32) 
             )
         }
         F::Light => Value::Number(e.light.as_ref()?.strength() as f64),
-        F::Solid => Value::Bool(c.map_or(e.body.as_ref().is_some_and(|b| b.on), |c| c.solid)),
+        F::Solid => Value::Bool(c.map_or(is_solid(e).unwrap_or(false), |c| c.solid)),
+        // Nur an Bildern in 2D
+        _ => return None,
     })
+}
+/// Ist sein Körper an? In 2D liegt er woanders
+pub fn is_solid(e: &Entity) -> Option<bool> {
+    e.body.as_ref().map(|b| b.on).or(e.body2.as_ref().map(|b| b.on))
 }
 /// Beginn einer Animation: Kleine Unterschiede sind nur Rundung und keine Nachricht wert
 pub fn same_since(old: i32, new: i32) -> bool {

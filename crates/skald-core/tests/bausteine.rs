@@ -102,8 +102,7 @@ fn a_song_keeps_time_and_judges() {
         local beat = require("skald/beat")
         assert(beat.pitch("A4") == 1 and math.abs(beat.pitch("A5") - 2) < 1e-6 and beat.pitch("C3", "C4") == 0.5)
         assert(not pcall(beat.pitch, "H4") and not pcall(beat.new, { bmp = 120 }))
-        local list, long = beat.read("1C5 . 24E5 | .
- 3 .", 0.5)
+        local list, long = beat.read("1C5 . 24E5 | .\n 3 .", 0.5)
         assert(#list == 3 and long == 3 and list[2].at == 1 and #list[2].lanes == 2 and list[2].word == "E5")
         assert(list[3].at == 2 and list[3].word == "" and #beat.read(". k")[1].lanes == 0)
         song = beat.new({ bpm = 120, lead = 2, tail = 2, notes = list })
