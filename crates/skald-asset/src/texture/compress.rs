@@ -72,8 +72,9 @@ fn compress_hdr(p: &Plane) -> Vec<u8> {
         .collect()
 }
 
-/// `mips`: das Bild und seine kleineren Stufen
-pub(super) fn pack(mips: &[Plane], f: Format, mean: [f32; 4]) -> Texture {
+/// `mips`: das Bild und seine kleineren Stufen. Jede geht, sobald sie gepackt ist
+pub(super) fn pack(mips: Vec<Plane>, f: Format, mean: [f32; 4]) -> Texture {
+    let size = [mips[0].w as u32, mips[0].h as u32, 1];
     let mut data = vec![];
     let mut offsets = vec![];
     for m in mips {
@@ -85,13 +86,13 @@ pub(super) fn pack(mips: &[Plane], f: Format, mean: [f32; 4]) -> Texture {
                 }
             }
         } else if f == Format::Bc6h {
-            data.extend(compress_hdr(m));
+            data.extend(compress_hdr(&m));
         } else {
-            data.extend(compress(m, f));
+            data.extend(compress(&m, f));
         }
         while data.len() % 16 != 0 {
             data.push(0);
         }
     }
-    Texture { version: TEX_VERSION, format: f, size: [mips[0].w as u32, mips[0].h as u32, 1], offsets, mean, data }
+    Texture { version: TEX_VERSION, format: f, size, offsets, mean, data }
 }

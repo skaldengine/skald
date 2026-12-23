@@ -58,6 +58,8 @@ pub struct Opts {
     pub bot: Option<String>,
     /// Gewünschte Qualität, je `schlüssel=wert`
     pub set: Vec<String>,
+    /// Mit anderen zusammen
+    pub link: crate::link::Link,
 }
 
 pub fn run(o: Opts) -> Result<()> {

@@ -245,7 +245,7 @@ impl App {
                 self.bench.sent(gpu, t);
                 self.bench.gaps.extend(self.swap.iter().flat_map(|s| s.gaps()));
             }
-        } else if !s.paused {
+        } else if !s.halts() {
             s.step(i);
         }
         if let Some(t) = &mut self.trail {

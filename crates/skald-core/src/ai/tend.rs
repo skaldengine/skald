@@ -58,7 +58,7 @@ impl Nav {
         let size = self.nets[0].mesh.raster.size();
         let far = |t: &(i32, i32)| {
             let c = Vec3::new(t.0 as f32 + 0.5, 0.0, t.1 as f32 + 0.5) * size;
-            (c - w.cam.pos).with_y(0.0).length()
+            (c - w.eye(Vec3::ZERO)).with_y(0.0).length()
         };
         let mut list: Vec<_> = self.dirty.iter().filter(|d| ready(*d.1)).map(|d| *d.0).collect();
         list.sort_by(|a, b| far(a).total_cmp(&far(b)).then(a.cmp(b)));

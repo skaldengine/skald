@@ -16,6 +16,13 @@ pub(super) struct Playing {
     /// Bis zu dieser Zeit gilt ein eigenes Tempo, danach dieses
     pub rush: Option<(f32, f32)>,
 }
+/// Die laufende Animation, wie ein Mitspieler sie kennen muss
+pub struct Running<'a> {
+    pub name: &'a str,
+    pub t: f32,
+    pub speed: f32,
+    pub hold: bool,
+}
 /// Überblendete Haltung und wie viel davon Animationen bestimmen
 pub(super) struct Blend {
     pub pose: Pose,
@@ -64,6 +71,17 @@ impl Animator {
     }
     pub fn current(&self) -> Option<(&str, f32, f32)> {
         self.layers.last().filter(|l| !l.out).map(|l| (l.clip.name.as_str(), l.t, l.clip.len))
+    }
+    pub fn running(&self) -> Option<Running<'_>> {
+        let l = self.layers.last().filter(|l| !l.out)?;
+        Some(Running { name: &l.clip.name, t: l.t, speed: l.speed, hold: l.hold })
+    }
+    /// Die laufende Animation an eine andere Stelle rücken, ohne dass Ereignisse dazwischen zählen
+    pub fn seek(&mut self, t: f32) {
+        if let Some(l) = self.layers.last_mut().filter(|l| !l.out) {
+            l.t = t;
+            self.moved = l.clip.sample(t).1;
+        }
     }
     /// Tempo der aktuellen Animation, ohne eine 1
     pub fn speed(&self) -> f32 {

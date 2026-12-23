@@ -2,6 +2,7 @@
 use super::{Sum, desc::LifeDesc, gaze};
 use crate::scene::Rng;
 
+#[derive(Clone)]
 pub(super) struct Life {
     t: f32,
     /// Bis zum nächsten Lidschlag

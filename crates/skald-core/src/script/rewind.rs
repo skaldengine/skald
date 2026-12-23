@@ -1,7 +1,8 @@
 //! Nachspielen: Aufzeichnungen laufen lassen, zurückspulen und nach Änderungen denselben Stand neu ausrechnen.
 use super::Game;
-use crate::{assets::Assets, input::Replay};
+use crate::{assets::Assets, input::Replay, world::Goto};
 use anyhow::{Context, Result, ensure};
+use serde_json::{Map, Value};
 use std::time::{Duration, Instant};
 
 impl Game {
@@ -40,6 +41,9 @@ impl Game {
     /// Neu aufgebaut am letzten Anfang vor dem Bild `frames`: beim letzten Szenenwechsel, wenn das Ziel dahinter liegt,
     /// sonst ganz vorn. [`Self::follow`] spielt von dort weiter.
     pub fn again(&self, a: &Assets, frames: usize) -> Result<Game> {
+        if self.is_online() {
+            anyhow::bail!("Others play along, so this game cannot go back in time. Call net.leave() first.");
+        }
         let (from, scene, store, settings) = if frames >= self.mark.frame {
             (self.mark.frame, &self.mark.scene, &self.mark.store, &self.mark.settings)
         } else {
@@ -76,6 +80,21 @@ impl Game {
         // Bots sind Eingaben und stecken schon in der Aufzeichnung, danach spielen sie weiter
         g.set_bot(a, self.bot.as_deref())?;
         g.world.borrow_mut().cut = true;
+        Ok(g)
+    }
+    pub fn is_online(&self) -> bool {
+        self.net.as_ref().is_some_and(|n| n.borrow().is_busy())
+    }
+    /// Die Szene von vorn, aber mit derselben Verbindung. Wer mitspielt, bekommt sie auch von vorn
+    pub fn again(&self, a: &Assets, scene: &str, store: Map<String, Value>) -> Result<Game> {
+        // Erst allein: Ein Fehler im Skript soll die laufende Runde nicht stören
+        let mut g = Self::new(a, scene, store.clone())?;
+        if self.is_online() {
+            g.net = self.net.clone();
+            g.net.iter().for_each(|n| n.borrow_mut().round_again());
+            g.enter(a, Goto { scene: scene.into(), seam: None, store: Some(store) })?;
+            g.set_bot(a, self.bot.as_deref())?;
+        }
         Ok(g)
     }
 }

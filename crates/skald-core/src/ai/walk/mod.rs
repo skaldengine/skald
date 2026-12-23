@@ -60,6 +60,7 @@ impl Phase {
         ["waiting", "going", "hopping", "there", "blocked", "stuck"][self as usize]
     }
 }
+#[derive(Clone)]
 pub struct Mover {
     pub order: Order,
     pub net: usize,
@@ -88,6 +89,7 @@ pub struct Mover {
     told: Option<Phase>,
 }
 /// Jemand, dem man ausweicht
+#[derive(Clone)]
 struct Fig {
     id: u32,
     at: Vec3,
@@ -99,7 +101,7 @@ struct Fig {
 /// Weg des Anführers in kleinen Schritten, neuester zuletzt
 type Trail = Vec<Vec3>;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Walk {
     pub list: BTreeMap<u32, Mover>,
     figs: Vec<Fig>,
