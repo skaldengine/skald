@@ -10,12 +10,12 @@ fn file(name: &str, text: &str) -> (ShaderFile, String) {
     (ShaderFile { name: name.into(), path: name.into(), label: format!("shaders/{name}.slang") }, text.into())
 }
 fn own(all: Vec<(ShaderFile, String)>) -> Own {
-    Shelf::read(all).unwrap().own().unwrap()
+    Shelf::read(all).own().unwrap()
 }
 
 #[test]
 fn values_and_functions_are_found() {
-    let s = Shelf::read(vec![file("frost", FROST)]).unwrap();
+    let s = Shelf::read(vec![file("frost", FROST)]);
     let (nr, f) = s.get("frost").unwrap();
     assert_eq!((nr, f.does.surface, f.does.moves, f.does.holes), (1, true, true, false));
     let names: Vec<_> = f.values.iter().map(|v| (v.name.as_str(), v.kind, v.default[0])).collect();
@@ -33,13 +33,13 @@ fn a_game_without_3d_shaders_changes_nothing() {
 }
 #[test]
 fn a_wrong_function_or_value_is_named_with_its_line() {
-    let bad = |t: &str| format!("{:#}", Shelf::read(vec![file("x", t)]).unwrap_err());
+    let bad = |t: &str| format!("{:#}", Shelf::read(vec![file("x", t)]).sound().unwrap_err());
     assert!(bad("\nvoid surface(inout Surface s) {}").contains("line 2"));
     assert!(bad("struct Values {\n double a;\n};").contains("line 2"));
     assert!(bad("struct Values {\n float a = b;\n};").contains("plain numbers"));
     assert!(bad("void surface(Surface s, Point p, Values v) {}").contains("inout"));
     assert!(bad("struct Values {}\nbool hole(Point p, Values v) { return true; }").contains("empty"));
-    let s = Shelf::read(vec![file("puls", "void surfaces(inout Surface s, Point p, Values v) {}")]).unwrap();
+    let s = Shelf::read(vec![file("puls", "void surfaces(inout Surface s, Point p, Values v) {}")]);
     assert!(s.get("puls").unwrap_err().to_string().contains("spelling"));
 }
 #[test]
@@ -56,7 +56,7 @@ fn includes_keep_the_lines_of_their_files() {
 }
 #[test]
 fn values_from_a_file_have_to_fit() {
-    let s = Shelf::read(vec![file("frost", FROST)]).unwrap();
+    let s = Shelf::read(vec![file("frost", FROST)]);
     let f = &s.shaders[0];
     let shade = |t: &str| -> Shade { serde_json::from_str(t).unwrap() };
     f.check(&shade(r#"{"rim": [1, 0, 0], "melt": 2, "wet": false, "cracks": "ice"}"#)).unwrap();
@@ -67,7 +67,7 @@ fn values_from_a_file_have_to_fit() {
 #[test]
 fn particles_and_ribbons_need_no_step_for_materials() {
     let user = "float4 particle(Particle p, Values v) { return p.color; }\nfloat4 ribbon(int a) { return a; }\n";
-    let s = Shelf::read(vec![file("ember", user)]).unwrap();
+    let s = Shelf::read(vec![file("ember", user)]);
     let o = s.own().unwrap();
     assert_eq!(o.twins.keys().collect::<Vec<_>>(), ["effects.slang:fx_fs", "effects.slang:fx_vs"]);
     assert!(o.made["own_game.slang"].contains("case 1: return own::s_ember::particle"));
@@ -82,7 +82,6 @@ fn a_veil_takes_a_surface_but_no_hole() {
         file("shield", "void surface(inout Surface s, Point p, Values v) { s.opacity = 1; }\n"),
         file("net", "bool hole(Point p, Values v) { return true; }\n"),
     ]);
-    let s = s.unwrap();
     let mat = |t: &str| vec![("m".to_string(), serde_json::from_str::<crate::res::MaterialDesc>(t).unwrap())];
     s.check(&mat(r#"{"veil": {}, "shader": "shield"}"#)).unwrap();
     assert!(s.check(&mat(r#"{"veil": {}, "shader": "net"}"#)).unwrap_err().to_string().contains("s.opacity"));
@@ -94,7 +93,6 @@ fn the_ground_takes_a_surface_and_says_why_nothing_else() {
         file("moss", "void surface(inout Surface s, Point p, Values v) { s.color.g = 1; }\n"),
         file("wave", "float3 move(Point p, Values v) { return 0; }\n"),
     ]);
-    let s = s.unwrap();
     let mat = |t: &str, ground: bool| {
         let d = serde_json::from_str::<crate::res::MaterialDesc>(t).unwrap();
         vec![("m".to_string(), crate::res::MaterialDesc { ground, ..d })]
@@ -114,7 +112,6 @@ fn a_decal_has_a_function_of_its_own() {
         file("moss", "void surface(inout Surface s, Point p, Values v) { s.color.g = 1; }\n"),
         file("flat", "void decal(float2 at) {}\n"),
     ]);
-    let s = s.unwrap();
     assert_eq!(s.shaders.len(), 2);
     let mat = |t: &str| vec![("m".to_string(), serde_json::from_str::<crate::res::MaterialDesc>(t).unwrap())];
     s.check(&mat(r#"{"decal": {}, "shader": "rune"}"#)).unwrap();
@@ -135,7 +132,6 @@ fn water_costs_the_rest_of_the_picture_nothing() {
         file("lava", "void water(inout Water w, Point p, Values v) { w.glow = 1; }\n"),
         file("flat", "void water(inout float4 c, float2 at) {}\n"),
     ]);
-    let s = s.unwrap();
     assert_eq!(s.shaders.len(), 1);
     let o = s.own().unwrap();
     assert_eq!(o.twins.keys().collect::<Vec<_>>(), ["water.slang:shade_water"]);
@@ -147,7 +143,7 @@ fn water_costs_the_rest_of_the_picture_nothing() {
     // Wer nur Materialien hat, sieht sie im Spiegel des Wassers, mehr nicht
     let o = own(vec![file("moss", "void surface(inout Surface s, Point p, Values v) {}\n")]);
     assert!(o.made["own_water.slang"].starts_with("#define OWN\n") && !o.made["own_game.slang"].contains("own_pool"));
-    let e = Shelf::read(vec![file("sea", "void water(Water w, Point p, Values v) {}\n")]).unwrap_err();
+    let e = Shelf::read(vec![file("sea", "void water(Water w, Point p, Values v) {}\n")]).sound().unwrap_err();
     assert!(format!("{e:#}").contains("the water stays as it was"));
 }
 #[test]
@@ -156,7 +152,6 @@ fn a_step_with_memory_finds_its_grid_by_name() {
         file("ripple", "float4 cell(Cell c, Values v) { return c.old; }\n"),
         file("pond", "struct Values {\n    Grid ripples;\n};\nvoid surface(inout Surface s, Point p, Values v) {}\n"),
     ]);
-    let s = s.unwrap();
     let o = s.own().unwrap();
     assert!(o.made["own_cells.slang"].contains("cell_step(id.x)"));
     let game = &o.made["own_game.slang"];
@@ -172,7 +167,7 @@ fn a_step_with_memory_finds_its_grid_by_name() {
 }
 #[test]
 fn a_shader_over_the_picture_is_compiled_on_its_own() {
-    let s = Shelf::read(vec![file("ink", "float3 screen(Pixel p, Values v) { return p.at(p.uv); }\n")]).unwrap();
+    let s = Shelf::read(vec![file("ink", "float3 screen(Pixel p, Values v) { return p.at(p.uv); }\n")]);
     let o = s.own().unwrap();
     assert!(o.twins.is_empty() && o.made.contains_key("own_screens.slang"));
     assert!(o.made["own_check.slang"].contains("own_screen_of") && !o.made["own_check.slang"].contains("own_cell_of"));
@@ -180,4 +175,23 @@ fn a_shader_over_the_picture_is_compiled_on_its_own() {
     let all = |t: &str| ScreenDesc::check_all(&serde_json::from_str::<Vec<ScreenDesc>>(t).unwrap());
     all(r#"[{"shader": "ink"}, {"shader": "ink", "name": "wound", "at": "before"}]"#).unwrap();
     assert!(all(r#"[{"shader": "ink"}, {"shader": "ink"}]"#).is_err());
+}
+#[test]
+fn a_broken_shader_steps_aside_until_it_is_right() {
+    let broken = "struct Values {\n double a;\n};\nvoid surface(inout Surface s, Point p, Values v) {}\n";
+    let all = |pulse: &str| Shelf::read(vec![file("frost", FROST), file("pulse", pulse)]);
+    let bad = all(broken);
+    assert!(bad.find("frost").is_some() && bad.find("pulse").is_none() && bad.is_broken("pulse"));
+    let why = bad.sound().unwrap_err().to_string();
+    assert!(why.starts_with("shaders/pulse.slang: line 2"), "{why}");
+    // Wer ihn nennt, hat nichts falsch gemacht und bekommt das Aussehen der Engine
+    let mat = |t: &str| vec![("m".to_string(), serde_json::from_str::<crate::res::MaterialDesc>(t).unwrap())];
+    let stock = bad.fit_all(&mat(r#"{"shader": "pulse", "values": {"a": 1}}"#)).unwrap();
+    assert!(stock[0].is_none());
+    bad.fits(Hook::Water, "pulse", &Shade::new()).unwrap();
+    assert!(bad.own().unwrap().made["own_game.slang"].contains("s_frost"));
+    // Was nie lief, hält andere nicht auf. Was lief, bleibt, bis es wieder stimmt
+    let good = all("void surface(inout Surface s, Point p, Values v) {}\n");
+    assert!(bad.newly(&bad).is_ok() && good.newly(&bad).is_ok() && bad.newly(&good).is_err());
+    assert!(good != bad && good.sound().is_ok() && good.find("pulse").is_some());
 }

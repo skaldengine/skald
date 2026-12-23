@@ -51,6 +51,9 @@ impl Shelf {
             ensure!(values.is_empty(), "`values` belong to a shader of the game, add `shader = \"name\"`");
             return Ok(());
         }
+        if self.is_broken(shader) {
+            return Ok(());
+        }
         let s = self.get(shader)?.1;
         ensure!(hook.has(s.does), "{} needs a function `{}` to be used here", s.label, hook.wants());
         s.check(values)

@@ -71,7 +71,7 @@ pub fn check(root: &Workspace, game: &str, all: bool) -> Result<Vec<String>> {
 /// Shader des Spiels für 3D: übersetzen und gegen die Materialien halten, die sie benutzen. Alles, was nicht stimmt, auf
 /// einmal
 fn shaders(root: &Workspace, a: &Assets, err: &mut Errors) -> Result<()> {
-    let shelf = Shelf::load(&a.shaders())?;
+    let shelf = Shelf::load(&a.shaders());
     let mut all = vec![shelf.prove(&crate::boot::shaders(root))];
     all.extend(a.materials()?.iter().map(|m| shelf.check(std::slice::from_ref(m))));
     all.push(skald_core::effects::Library::load(a)?.fit(&shelf));

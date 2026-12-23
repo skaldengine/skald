@@ -97,12 +97,12 @@ fn start(
     o: &Opts,
     ahead: impl FnOnce() -> Result<Ahead> + Send + 'static,
 ) -> JoinHandle<Result<Loaded>> {
-    let (gpu, root) = (gpu.clone(), o.root.clone());
+    let (gpu, root, dev) = (gpu.clone(), o.root.clone(), o.dev);
     LOAD.begin(0, 1);
     std::thread::Builder::new()
         .name("laden".into())
         .stack_size(8 << 20)
-        .spawn(move || Engine::load(&gpu, &root, ahead()?, SIZE, SHARPEN))
+        .spawn(move || Engine::load(&gpu, &root, ahead()?.lenient(dev), SIZE, SHARPEN))
         .expect("Thread")
 }
 /// Aus dem Geladenen wird das laufende Spiel mit Spielstand und Ton.
