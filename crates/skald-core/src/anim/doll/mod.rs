@@ -1,8 +1,10 @@
 //! Schlaffe Figuren: aus dem Skelett werden Körper mit Gelenken, und ihre Lage wird wieder zur Haltung.
+mod catch;
 mod desc;
 mod find;
 mod plan;
 
+pub use catch::Tumble;
 pub use desc::RagdollDesc;
 pub use plan::{DollPlan, Form, Part, Socket};
 

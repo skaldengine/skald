@@ -1,0 +1,65 @@
+# Surfaces. `skald dev` shows every change at once. All keys: skald docs scene-format
+[turf]
+a = { set = "grass", size = 1.6, tint = [1.15, 1.2, 0.8] }
+b = { set = "earth", size = 1.2 }
+[cliff]
+a = { set = "rock", size = 2.6, bump = 1.2, tint = [1.1, 0.96, 0.84] }
+b = { set = "moss", size = 0.6 }
+[rock]
+a = { set = "rock", size = 1.6, bump = 1.2, tint = [1.1, 0.98, 0.88] }
+b = { set = "moss", size = 0.6 }
+[stone]
+a = { set = "stone", size = 1.1, bump = 1.2 }
+b = { set = "moss", size = 0.5 }
+[steel]
+a = { set = "steel", size = 0.7, tint = [0.8, 0.8, 0.85] }
+[seam]
+a = { set = "steel", size = 0.7, tint = [0.25, 0.25, 0.27], rough = 1.4 }
+[yellow]
+a = { set = "paint", size = 0.8, tint = [1.5, 0.95, 0.12] }
+[gold]
+a = { set = "metal", size = 0.3, tint = [1.1, 0.72, 0.24] }
+emissive = [0.9, 0.5, 0.1]                # times the `glow` of the entity
+[spike]
+a = { set = "steel", size = 0.4, tint = [0.95, 0.95, 1.0], rough = 0.7 }
+[burr]
+a = { set = "paint", size = 0.5, tint = [0.50, 0.07, 0.10] }
+
+[stem]
+a = { set = "cloth", size = 0.3, tint = [1.7, 1.5, 1.25] }
+sss = 0.4
+[cap]
+a = { set = "paint", size = 0.9, tint = [1.35, 0.13, 0.09], rough = 0.8 }
+sss = 0.2
+[dots]
+a = { set = "cloth", size = 0.3, tint = [2.0, 1.85, 1.6] }
+[pole]
+a = { set = "wood", size = 0.35 }
+[flag]
+a = { set = "cloth", size = 0.2, tint = [1.6, 0.28, 0.10] }
+cloth = true
+two_sided = true
+emissive = [1.2, 0.25, 0.05]
+
+[grass_blade]
+a = { set = "moss", size = 0.5, tint = [1.6, 1.5, 1.1], rough = 0.75 }
+sss = 0.35
+[blossom]
+a = { set = "cloth", size = 0.2, tint = [1.9, 1.1, 1.5] }
+[needles]
+a = { set = "moss", size = 0.6, tint = [0.75, 1.0, 0.75], rough = 0.8 }
+sss = 0.25
+[bark]
+a = { set = "rock", size = 0.8, tint = [0.62, 0.46, 0.34], bump = 1.4 }
+
+[wood]
+grain = true
+a = { set = "wood", size = 0.35, tint = [1.25, 1.15, 1.0] }
+[joint]
+grain = true
+a = { set = "wood", size = 0.25, tint = [0.32, 0.26, 0.22], rough = 0.8 }
+[cloak]
+a = { set = "cloth", size = 0.16, tint = [0.10, 0.42, 0.75] }
+cloth = true
+two_sided = true
+folds = 0.3

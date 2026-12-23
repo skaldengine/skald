@@ -1,0 +1,5 @@
+# Hops after the hero: scripts/slimes.luau
+[[entity]]
+tags = ["slime"]
+sprite = { image = "slime", glow = 1.2 }
+body = { kind = "mover", size = [0.8, 0.5], apart = 0.9 }

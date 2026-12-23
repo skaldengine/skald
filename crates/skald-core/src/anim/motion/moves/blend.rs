@@ -1,12 +1,15 @@
 //! Mischräume: Aufnahmen stehen an Punkten eines Raums aus Zahlen (Tempo, Richtung, Drehung, eigene). Gemischt werden
 //! die nächsten, im Gleichschritt: Bei allen setzt der linke Fuß im selben Augenblick auf.
-use super::when::{Facts, KNOWN};
-use crate::anim::motion::{BoneClip, Drive, Libs, PoseSource, Report, SoleState};
-use anyhow::{Result, ensure};
+use super::{
+    round::Round,
+    when::{Facts, Names, Slot},
+};
+use crate::anim::motion::{BoneClip, Drive, Libs, Playing, PoseSource, Report, SoleState};
+use anyhow::{Context, Result, ensure};
 use glam::Vec3;
 use serde::Deserialize;
 use skald_asset::motion::{BonePose, Spot};
-use std::{collections::BTreeMap, sync::Arc};
+use std::sync::Arc;
 
 #[derive(Clone, Deserialize, Debug)]
 #[serde(deny_unknown_fields)]
@@ -32,36 +35,43 @@ fn eight() -> f32 {
 struct Point {
     clip: BoneClip,
     at: Vec<f32>,
-    /// Wann der linke und der rechte Fuß aufsetzt, Anteil der Runde
-    steps: [f32; 2],
+    steps: Round,
+}
+impl Point {
+    fn time(&self, phase: f32) -> f32 {
+        self.steps.time(phase)
+    }
 }
 pub struct Space {
-    pub axes: Vec<String>,
+    axes: Vec<Slot>,
     points: Vec<Point>,
     /// Bereich jeder Achse, damit Grad und Meter gleich viel zählen
     size: Vec<f32>,
     follow: f32,
 }
 impl Space {
-    pub fn load(libs: &Libs, d: &BlendDesc, own: &BTreeMap<String, f32>) -> Result<Self> {
-        for a in &d.axes {
-            ensure!(
-                KNOWN.contains(&a.as_str()) || own.contains_key(a),
-                "blend: the axis '{a}' is unknown. Allowed: {}, and the names under [param]",
-                KNOWN.join(", ")
-            );
-        }
+    /// `add`: Alle Aufnahmen als Unterschied zu der, die dem Ursprung am nächsten steht
+    pub fn load(libs: &Libs, d: &BlendDesc, own: &Names, add: bool) -> Result<Self> {
+        let axes = d.axes.iter().map(|a| Slot::parse(a, own).context("blend: axes")).collect::<Result<Vec<_>>>()?;
         ensure!(!d.axes.is_empty() && !d.motions.is_empty(), "blend needs axes and motions");
         let mut points = vec![];
         for p in &d.motions {
             ensure!(p.at.len() == d.axes.len(), "'{}': at needs {} numbers, one per axis", p.motion, d.axes.len());
             let mut clip = libs.clip(&p.motion)?;
             clip.mirror = p.mirror.then(|| Arc::new(clip.skel.mirror()));
-            points.push(Point { steps: steps(&clip), clip, at: p.at.clone() });
+            points.push(Point { steps: Round::of(&clip), clip, at: p.at.clone() });
         }
-        Ok(Self::new(d.axes.clone(), points, d.follow))
+        if add {
+            let far = |p: &Point| p.at.iter().map(|x| x * x).sum::<f32>();
+            let mid = points.iter().min_by(|a, b| far(a).total_cmp(&far(b)));
+            let mut base = BonePose::default();
+            mid.iter().for_each(|p| p.clip.sample(0.0, &mut base));
+            let base = Arc::new(base);
+            points.iter_mut().for_each(|p| p.clip.base = Some(base.clone()));
+        }
+        Ok(Self::new(axes, points, d.follow))
     }
-    fn new(axes: Vec<String>, points: Vec<Point>, follow: f32) -> Self {
+    fn new(axes: Vec<Slot>, points: Vec<Point>, follow: f32) -> Self {
         let size = (0..axes.len())
             .map(|k| {
                 let v = || points.iter().map(|p| p.at[k]);
@@ -69,6 +79,14 @@ impl Space {
             })
             .collect();
         Self { axes, points, size, follow }
+    }
+    /// Achsen und Punkte, für den Editor
+    pub fn describe(&self, own: &Names) -> serde_json::Value {
+        let points = self.points.iter().map(|p| serde_json::json!({ "motion": p.clip.take.name, "at": p.at }));
+        serde_json::json!({
+            "axes": self.axes.iter().map(|a| a.name(own)).collect::<Vec<_>>(),
+            "motions": points.collect::<Vec<_>>(),
+        })
     }
     /// Anteile aller Punkte an der Stelle `x`, Summe 1 (Gradientenband nach Johansen)
     fn weights(&self, x: &[f32], out: &mut Vec<f32>) {
@@ -85,26 +103,6 @@ impl Space {
         out.iter_mut().for_each(|w| *w /= sum.max(1e-6));
     }
 }
-/// Aufsetzen beider Füße als Anteil der Runde. Ohne Schritte einfach Anfang und Mitte
-fn steps(c: &BoneClip) -> [f32; 2] {
-    let n = c.take.frames - 1;
-    let k = |k: usize| if c.mirror.is_some() { 1 - k } else { k };
-    let hit = |f: usize| (0..n).find(|i| c.take.down(*i, f) && !c.take.down((i + n - 1) % n, f));
-    match (hit(k(0)), hit(k(1))) {
-        (Some(a), Some(b)) if a != b => [a as f32 / n as f32, b as f32 / n as f32],
-        _ => [0.0, 0.5],
-    }
-}
-impl Point {
-    /// Zeit in der Aufnahme zur gemeinsamen Phase: 0 = links setzt auf, ½ = rechts
-    fn time(&self, phase: f32) -> f32 {
-        let [l, r] = self.steps;
-        let half = (r - l).rem_euclid(1.0);
-        let p = phase.rem_euclid(1.0);
-        let x = if p < 0.5 { l + p * 2.0 * half } else { l + half + (p - 0.5) * 2.0 * (1.0 - half) };
-        x * self.clip.len()
-    }
-}
 
 #[derive(Clone)]
 pub struct Blend {
@@ -113,11 +111,12 @@ pub struct Blend {
     x: Vec<f32>,
     w: Vec<f32>,
     phase: f32,
+    was: f32,
 }
 impl Blend {
     pub fn new(space: Arc<Space>) -> Self {
         let w = vec![0.0; space.points.len()];
-        Self { space, x: vec![], w, phase: 0.0 }
+        Self { space, x: vec![], w, phase: 0.0, was: 0.0 }
     }
     /// Der Punkt, der am meisten zählt
     fn lead(&self) -> usize {
@@ -125,7 +124,7 @@ impl Blend {
     }
     pub fn aim(&mut self, f: &Facts) {
         let k = 1.0 - (-self.space.follow * f.drive.dt).exp();
-        let want = self.space.axes.iter().map(|a| f.get(a));
+        let want = self.space.axes.iter().map(|a| f.get(*a));
         if self.x.is_empty() {
             self.x = want.collect();
         } else {
@@ -136,7 +135,7 @@ impl Blend {
 impl PoseSource for Blend {
     fn step(&mut self, d: &Drive) -> Spot {
         if self.x.is_empty() {
-            self.aim(&Facts { drive: d, time: 0.0, done: false, own: &BTreeMap::new() });
+            self.aim(&Facts { drive: d, time: 0.0, done: false, own: &[] });
         }
         let mut w = std::mem::take(&mut self.w);
         self.space.weights(&self.x, &mut w);
@@ -146,7 +145,7 @@ impl PoseSource for Blend {
         // Tempo der Schritte an das der Figur angleichen
         let own: f32 = all().map(|(p, w)| p.clip.travel(0.0, p.clip.len()).pos.length() / p.clip.len() * w).sum();
         let go = d.vel.length();
-        let rate = if own > 0.4 && go > 0.2 { (go / own).clamp(0.6, 1.5) } else { 1.0 };
+        let rate = if own > 0.4 && go > 0.2 { (go / own).clamp(0.6, 1.5) } else { 1.0 } * (1.0 + d.brisk);
         let next = self.phase + d.dt * rate / len.max(1e-3);
         let (mut pos, mut yaw) = (Vec3::ZERO, 0.0);
         for (p, w) in all() {
@@ -155,7 +154,7 @@ impl PoseSource for Blend {
             let s = p.clip.travel(a, b);
             (pos, yaw) = (pos + s.pos * *w, yaw + s.yaw * w);
         }
-        self.phase = next.fract();
+        (self.was, self.phase) = (self.phase, next.fract());
         Spot { pos, yaw }
     }
     fn pose(&self, out: &mut BonePose) {
@@ -179,6 +178,24 @@ impl PoseSource for Blend {
     }
     fn aim_at(&mut self, f: &Facts) {
         self.aim(f);
+    }
+    fn phase(&self) -> Option<f32> {
+        Some(self.phase)
+    }
+    fn set_phase(&mut self, p: f32) {
+        self.phase = p.rem_euclid(1.0);
+    }
+    fn playing(&self) -> Option<Playing<'_>> {
+        let p = &self.space.points[self.lead()];
+        let at = |phase: f32| p.time(phase).rem_euclid(p.clip.len().max(1e-3));
+        Some(Playing { clip: &p.clip, from: at(self.was), to: at(self.phase) })
+    }
+    fn explain(&self) -> serde_json::Value {
+        let round = |x: f32| (f64::from(x) * 100.0).round() / 100.0;
+        let used = self.space.points.iter().zip(&self.w).filter(|p| *p.1 > 1e-3);
+        let mix: Vec<_> = used.map(|(p, w)| serde_json::json!([p.clip.take.name, round(*w)])).collect();
+        let at: Vec<f64> = self.x.iter().map(|x| round(*x)).collect();
+        serde_json::json!({ "blend": mix, "at": at, "step": round(self.phase) })
     }
     fn report(&self) -> Report {
         let p = &self.space.points[self.lead()];
@@ -208,8 +225,8 @@ mod tests {
         };
         let c = BoneClip::new(Arc::new(Take::pack(&r, &s, 0.001).unwrap()), Arc::new(s));
         let at = [[0.0, 0.0], [2.0, 0.0], [5.0, 0.0], [0.0, 1.0]];
-        let points = at.map(|a| Point { clip: c.clone(), at: a.into(), steps: [0.0, 0.5] });
-        let s = Space::new(vec!["ahead".into(), "side".into()], points.into(), 8.0);
+        let points = at.map(|a| Point { steps: Round::of(&c), clip: c.clone(), at: a.into() });
+        let s = Space::new(vec![Slot::Ahead, Slot::Side], points.into(), 8.0);
         let mut w = vec![];
         for (i, a) in at.iter().enumerate() {
             s.weights(a, &mut w);

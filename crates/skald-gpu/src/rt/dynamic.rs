@@ -71,6 +71,6 @@ impl Cmd {
             })
             .collect();
         let r: Vec<&[_]> = ranges.iter().map(|r| &r[..]).collect();
-        unsafe { self.gpu.accel.cmd_build_acceleration_structures(self.raw, &infos, &r) };
+        unsafe { self.gpu.accel.cmd_build_acceleration_structures(self.raw(), &infos, &r) };
     }
 }

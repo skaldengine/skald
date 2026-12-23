@@ -7,6 +7,7 @@ use super::{
         math::smooth,
         tread::Sole,
     },
+    body::Body,
     inertia::Off,
     map::RigMap,
     source::SoleState,
@@ -30,6 +31,21 @@ pub(super) struct Plant {
     step: f32,
     pub yaw: f32,
 }
+impl super::Motion {
+    /// Nachmessen, wie weit stehende Füße rutschen, an den fertigen Knochen
+    pub(super) fn measure(&mut self, global: &[(Quat, Vec3)], planted: bool, dt: f32) {
+        self.slide = 0.0;
+        for k in 0..2 {
+            let toe = self.map.bone[H::TOE[k]].filter(|_| planted && self.plants[k].rests());
+            let now = toe.map(|b| global[b].1);
+            if let (Some(a), Some(b)) = (std::mem::replace(&mut self.stood[k], now), now)
+                && dt > 1e-5
+            {
+                self.slide = self.slide.max((b - a).with_y(0.0).length() / dt);
+            }
+        }
+    }
+}
 impl Plant {
     pub fn shift(&mut self, by: Vec3) {
         self.lock += by;
@@ -41,6 +57,10 @@ impl Plant {
     /// Ort, an dem der Ballen festgehalten wird
     pub fn standing(&self) -> Option<Vec3> {
         self.held.then_some(self.lock)
+    }
+    /// Liegt auf: rollt nicht gerade über die Zehen ab und ist nicht in einem Ausgleichsschritt in der Luft
+    fn rests(&self) -> bool {
+        self.held && self.ball.y < 0.015 && !(self.step > 0.0 && self.off.x.with_y(0.0).length() > 0.02 * self.step)
     }
     /// Wo er gerade steht, für Bewegungen, die ihre Füße selbst setzen
     pub fn ground(&self) -> Vec3 {
@@ -105,7 +125,7 @@ fn roll_off(high: f32) -> f32 {
     high * smooth(((high - 0.03) / 0.04).clamp(0.0, 1.0))
 }
 /// Lage des Ballens zum Fußgelenk
-fn ball_of(f: &Frame, map: &RigMap, k: usize) -> Vec3 {
+pub(super) fn ball_of(f: &Frame, map: &RigMap, k: usize) -> Vec3 {
     let (foot, toe) = (map.bone[H::FOOT[k]].unwrap_or(0), map.bone[H::TOE[k]]);
     toe.map_or(Vec3::new(0.0, -0.055, -0.14) * f.u, |t| f.off(t, foot))
 }
@@ -119,16 +139,22 @@ impl Animator {
         plants: &mut [Plant; 2],
         soles: &[SoleState; 2],
         cut: Option<f32>,
+        body: &Body,
     ) -> [Foot; 2] {
+        // Längere Schritte: Füße in Laufrichtung weiter vom Körper weg, stehend wie schwingend
+        let along = f.i.vel.with_y(0.0).normalize_or_zero();
+        let wide = |p: Vec3| p + along * (p - f.i.pos).dot(along) * (body.stride - 1.0);
+        let low = body.low();
         [0, 1].map(|k| {
             let (r, ankle) = self.global[map.bone[H::FOOT[k]].unwrap_or(0)];
             let to_ball = ball_of(f, map, k);
             let rest = (f.rig.ankle * f.i.scale + to_ball.y).max(0.0);
-            let ball = ankle + r * to_ball;
+            let ball = wide(ankle + r * to_ball);
             let s = &soles[k];
             let high = (ball.y - f.i.pos.y - rest).max(0.0);
             // Ein stehender Fuß liegt auf. Steht er nur auf der Ferse, rollt er noch ab
-            let high = if s.down { roll_off(high / f.u) * f.u } else { high };
+            let high =
+                if s.down { roll_off(high / f.u) * f.u } else { high * (1.0 + (low - 1.0) * (s.air * 5.0).min(1.0)) };
             let p = &mut plants[k];
             if self.fresh {
                 p.note(ball.with_y(high), 0.0);
@@ -143,7 +169,7 @@ impl Animator {
                 let force = 0.55 + 0.1 * (f.i.vel.length() / f.u).min(7.0);
                 self.falls.push(Footfall { pos: at, yaw, right: k == 1, force, on: 0 });
             }
-            let land = f.root(s.land * f.u);
+            let land = wide(f.root(s.land * f.u));
             let move_ = (!s.down).then_some(s.air.clamp(0.0, 1.0));
             let g = self.tread(f, k, &Sole { at, yaw, move_, to: if s.down { at } else { land } });
             for s in self.falls.iter_mut().filter(|s| s.right == (k == 1)) {
@@ -155,9 +181,10 @@ impl Animator {
             Foot::placed(ball - rot * to_ball, g.y, rot)
         })
     }
-    /// Beine an die Füße anpassen, Knie und Drehung um die Längsachse bleiben, wie die Aufnahme sie hat
-    pub(super) fn fit_legs(&mut self, f: &Frame, map: &RigMap, feet: &[Foot; 2]) {
-        for (k, foot) in feet.iter().enumerate() {
+    /// Beine an die Füße anpassen, Knie und Drehung um die Längsachse bleiben, wie die Aufnahme sie hat. Dazu, wie
+    /// weit jeder Fuß auf den Ballen gerollt ist: Die Zehen bleiben liegen
+    pub(super) fn fit_legs(&mut self, f: &Frame, map: &RigMap, feet: &[(Foot, Quat); 2]) {
+        for (k, (foot, roll)) in feet.iter().enumerate() {
             let get = |i: usize| map.bone[i];
             let (Some(a), Some(b), Some(c)) = (get(H::LEG[k]), get(H::SHIN[k]), get(H::FOOT[k])) else { continue };
             let toe = map.bone[H::TOE[k]].map(|t| (t, self.global[c].0.inverse() * self.global[t].0));
@@ -165,7 +192,7 @@ impl Animator {
             bend(&mut self.global, [a, b, c], foot.ankle, ahead, 0.985);
             self.global[c].0 = foot.rot;
             if let Some((t, q)) = toe {
-                self.global[t] = (foot.rot * q, self.global[c].1 + foot.rot * f.off(t, c));
+                self.global[t] = (roll.inverse() * foot.rot * q, self.global[c].1 + foot.rot * f.off(t, c));
             }
         }
     }

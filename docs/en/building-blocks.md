@@ -1,0 +1,477 @@
+# Building blocks
+
+Most games need the same twenty things: a figure that moves, a camera, doors, coins, checkpoints, a countdown, a score. They are part of the engine, small, and independent of each other. Take one, take ten, or write your own beside them.
+
+There are two sorts:
+
+- **Parts** hang on a thing in the scene and are written in TOML: `parts.door = { move = [0, 3, 0] }`. No script is needed.
+- **Modules** are called from a script: `local view = require("skald/view")`.
+
+Nothing here costs anything in a scene that does not use it. Which blocks a kind of game wants is on the page [Which kind of game](kinds-of-games.md).
+
+## Parts
+
+```toml
+[[entity]]
+name = "plate"
+model = "plate"
+pos = [0, 0, 4]
+parts.switch = { by = "weight" }
+
+[[entity]]
+name = "gate"
+model = "gate"
+collider = { shape = "mesh" }
+parts.door = { move = [0, 3, 0], secs = 1.2, needs = ["plate"] }
+```
+
+Whoever stands on the plate opens the gate. A thing can have several parts, one of each kind. An unknown part or key is an error with the name of the thing.
+
+| Part | A thing with it |
+|---|---|
+| [`door`](#door) | moves or turns between closed and open |
+| [`switch`](#switch) | is on or off: button, lever, pressure plate |
+| [`use`](#use) | can be used by a player who stands before it |
+| [`trigger`](#trigger) | notices who enters and leaves a space |
+| [`pickup`](#pickup) | is collected by touching it |
+| [`health`](#health) | can be hurt and can die |
+| [`hurt`](#hurt) | hurts whoever touches it |
+| [`checkpoint`](#checkpoint-and-spawn) | is where a player continues after dying |
+| [`spawn`](#checkpoint-and-spawn) | is a place to begin |
+| [`mover`](#mover) | travels along a path: lifts, platforms, patrols |
+| [`spin`](#spin-and-bounce) | turns and floats |
+| [`bounce`](#spin-and-bounce) | throws up whoever steps on it |
+
+### In scripts
+
+```lua
+local parts = require("skald/parts")
+local door = parts.of(world:find("gate"), "door")
+door:open()
+parts.add(world:spawn{ model = "coin", pos = p }, "pickup", { score = "coins" })
+```
+
+| | |
+|---|---|
+| `parts.of(e, name)` | The part, or nil. `e` may also be a name |
+| `parts.add(e, name, options)` | Give a thing a part. Returns it |
+| `parts.remove(e, name)` | |
+| `parts.all(name)` | Every part of this kind in the scene |
+| `parts.kinds()` | Names of all kinds there are |
+
+`e.parts` is what the scene file says, as a table. With `world:spawn{ parts = { … } }` a new thing has its parts at once.
+
+### A part of your own
+
+`scripts/parts/<name>.luau` makes `parts.<name>` work in every scene:
+
+```lua
+-- scripts/parts/lamp.luau: a lamp that lights up when somebody comes near
+local Lamp = { keys = { reach = 4, power = 12 } }     -- every key and its default
+
+function Lamp.new(e, o) return { near = 0 } end       -- may fill in what it wants to remember
+function Lamp:tick(dt)                                -- self.e = the thing, self.o = its options
+    local hero = world:find("hero")
+    local want = if dist(hero.pos, self.e.pos) < self.o.reach then 1 else 0
+    self.near = damp(self.near, want, 6, dt)
+    self.e.power = self.o.power * self.near
+end
+return Lamp
+```
+
+| Member | |
+|---|---|
+| `keys` | Options with their defaults. Their type is the type that is allowed. `parts.need("vector")` in place of a default makes a key required: `"number"`, `"string"`, `"boolean"`, `"vector"`, `"list"`, `"table"`, `"any"` |
+| `new(e, o)` | Called once, returns a table or nil |
+| `tick(self, dt)`, `draw(self)` | Optional, every frame |
+| `removed(self)` | The thing or the part is gone |
+| `state(self)`, `restore(self, v)` | Optional: what a [saved game](saving.md) should remember, anything JSON can express |
+
+Packages bring parts in the same way, see [Packages](packages.md).
+
+### door
+
+| Key | Default | |
+|---|---|---|
+| `move` | `[0, 0, 0]` | Open = moved by this much, in the axes of the thing |
+| `turn` | 0 | Open = turned by so many degrees around its origin |
+| `secs` | 0.8 | Time from closed to open |
+| `open` | false | Open at the start |
+| `needs` | `[]` | Names of switches or triggers. The door is open while all of them are on. `any = true`: one is enough |
+| `stay` | false | With `needs`: once open it stays open |
+| `use` | `""` | A text such as `"Open"`: the player opens and closes it by hand |
+| `key` | `""` | Item from [`skald/bag`](quests.md) that `use` asks for. `locked` = text shown without it |
+| `near` | 0 | Opens by itself when a player is this close |
+| `auto` | 0 | Closes after so many seconds |
+| `sound` | `""` | Played when it starts to move |
+
+`door:open()`, `door:close()`, `door:toggle()`, `door.on` (wants to be open), `door.k` (0 closed, 1 open), `door.locked`. Event `door_moved`: `who, on`.
+
+### switch
+
+| Key | Default | |
+|---|---|---|
+| `by` | `"use"` | `"use"`: the player presses it. `"weight"`: on while somebody or something heavy stands on it. `"shot"`: turned by a hit |
+| `on` | false | |
+| `text` | `"Use"` | For `use` |
+| `hold` | 0 | Turns off after so many seconds. 0 = stays, a second press turns it off. `once = true`: only on, never off |
+| `reach` | 0.7 | With `weight`: radius |
+| `press` | `[0, -0.05, 0]` | How far it moves when it is on. `tilt` = degrees, for a lever |
+| `glow` | – | `[off, on]`: glow of the thing |
+| `sends` | `""` | Name of an event for the script |
+
+`switch.on`, `switch:set(on)`. Event `switched`: `who, on, by`. `parts.on("plate")` asks by name.
+
+### use
+
+| Key | Default | |
+|---|---|---|
+| `text` | `"Use"` | Beside the key symbol |
+| `reach` | 1.9 | Distance in metres |
+| `hold` | 0 | The key has to be held for so many seconds |
+| `offset` | `[0, 0, 0]` | Where the symbol stands |
+| `sends` | `""` | Name of an event for the script |
+| `once` | false | |
+
+One thing at a time offers itself: the nearest one the player looks at. Scripts add a function: `parts.add(e, "use", { text = "Talk", run = function(who) … end })`. Event `used`: `who, by`.
+
+### trigger
+
+| Key | Default | |
+|---|---|---|
+| `size` | `[1, 1, 1]` | Half extents of the box, turned with the thing |
+| `radius` | 0 | A ball in place of the box |
+| `who` | `"player"` | `"player"`, a tag, a name, or `"any"` |
+| `once` | false | |
+| `sends` | `""` | Name of an event: `on("boss_wakes", function(ev) … end)` |
+
+`trigger.on`, `trigger.inside` (list). Events `entered`, `left`: `who, by`.
+
+A trigger needs no model: an entity with `parts` alone is fine.
+
+### pickup
+
+| Key | Default | |
+|---|---|---|
+| `score` | `""` | Counter in [`skald/score`](#skaldscore) that goes up. `worth` = by how much, 1 |
+| `item` | `""` | Item for [`skald/bag`](quests.md). `count` = 1 |
+| `heal` | 0 | Health it gives back. It stays where it is while nobody needs it |
+| `reach` | 0.9 | |
+| `pull` | 0 | Flies to a player who is this close |
+| `back` | 0 | Comes back after so many seconds, 0 = never |
+| `spin`, `float` | 90, 0.08 | Degrees per second, metres up and down |
+| `sound`, `color` | `""`, gold | Sound, and colour of the sparks |
+
+Event `picked`: `who, by`.
+
+### health
+
+| Key | Default | |
+|---|---|---|
+| `hp` | 100 | |
+| `shield` | 0 | Taken first. `regen`: per second, `after`: seconds without a hit until it begins. Regenerates the shield, without one the health |
+| `team` | `""` | Members of a team do not hurt each other |
+| `safe` | 0 | Seconds nothing can hurt it after a hit |
+| `gone` | −1 | Seconds after death until the thing disappears, −1 = never |
+
+```lua
+local health = require("skald/health")
+health.hurt(e, 25, { by = me, pos = hit.pos, dir = dir, kind = "bullet" })
+on("died", function(ev) print(ev.who.name, "was beaten by", ev.by) end)
+```
+
+| | |
+|---|---|
+| `health.of(e)` | `hp, max, shield, team, dead, k` (0 to 1), nil without health |
+| `health.hurt(e, amount, { by, pos, dir, kind, push })` | Returns what got through. Fighters of [`skald/combat`](scripting.md#skaldcombat) are hurt through their own rules |
+| `health.heal(e, amount)`, `health.kill(e, by)`, `health.reset(e)` | |
+| `health.near(pos, radius, amount, { by, kind, push })` | Explosion: full in the middle, nothing at the edge, walls protect |
+| `health.before(f)` | `f(hit)` may change `hit.amount` before it counts, or set it to 0: armour, zones, difficulty |
+
+Events `hurt` (`who, by, amount, pos, dir, kind`), `healed` (`who, amount`), `died` (`who, by, kind`).
+
+### hurt
+
+| Key | Default | |
+|---|---|---|
+| `amount` | 10 | Per touch, or per second with `steady = true` |
+| `size`, `radius` | as `trigger` | |
+| `who` | `"any"` | |
+| `push` | 0 | Throws back, m/s |
+| `needs` | `[]` | Only while these switches are on |
+| `kind`, `sound`, `offset` | `"trap"`, `""`, `[0, 0, 0]` | What events call it, its sound, where the space is relative to the thing |
+| `beat` | – | `[on, off, start]` in seconds: spikes that come and go. `move` = where the thing is while it is off |
+
+### checkpoint and spawn
+
+`parts.checkpoint = { radius = 2 }` remembers the place for the player who touches it. `glow = [0, 3]` shows it, `sound` is played, `offset` says where one comes back relative to it. `order = 3`: whoever has touched a higher one keeps that. `save = true` also [saves](saving.md).
+ `parts.spawn = { team = "red" }` is a place to begin, looking where the thing looks.
+
+```lua
+local spawn = require("skald/spawn")
+spawn.floor = -20                              -- who falls below this is dead
+on("died", function(ev) spawn.back(ev.who, 1.5) end)
+```
+
+| | |
+|---|---|
+| `spawn.at(e, where, yaw)` | Put somebody at a point, a thing, or the name of a thing |
+| `spawn.home(e, pos, yaw)`, `spawn.home(e)` | Set or ask where `e` comes back to |
+| `spawn.back(e, secs)` | Bring `e` back there after `secs`, with full health |
+| `spawn.best(team, { away = list })` | Place to begin that is farthest from these |
+| `spawn.wave{ what, count, every, at, radius, together, ground }` | Bring in many. `what` = keys for `world:spawn` or a function `f(pos, n)` that returns an entity. `at` = tag of the places or a point, `radius` around it. `together` = at most so many at once. `ground = false`: not down to the ground. Returns a wave: `alive`, `left`, `done`, `list`, `wave:stop()` |
+
+Events `checkpoint`: `who, by, name`, `back`: `who`.
+
+### mover
+
+| Key | Default | |
+|---|---|---|
+| `path` | required | Points relative to where the thing stands: `[[0, 0, 0], [4, 0, 0], [4, 3, 0]]` |
+| `speed` | 2 | m/s. Or `secs` for the whole way |
+| `wait` | 1 | Seconds at each point |
+| `loop` | false | From the last point straight to the first. Otherwise there and back |
+| `soft` | true | Starts and stops gently |
+| `needs` | `[]` | Only runs while these switches are on |
+| `start` | 0 | Head start in seconds |
+| `face` | false | Looks where it goes |
+
+Characters on it ride along.
+
+### spin and bounce
+
+`parts.spin = { speed = 90, float = 0.1, every = 3 }`: degrees per second, height of the floating in metres, seconds for one up and down. `parts.bounce = { up = 11, push = [0, 0, 0], reach = 0.8 }`: upward speed in m/s.
+
+## skald/player
+
+A player is a figure, a way to move, a view, and the devices that control it.
+
+```lua
+local player = require("skald/player")
+local me = player.new(world:find("hero"), { kind = "first" })
+```
+
+| `kind` | View | Moves |
+|---|---|---|
+| `"first"` | Through the eyes | Strafes |
+| `"third"` | Behind the figure | Turns where it goes |
+| `"shoulder"` | Close behind the shoulder | Strafes, looks where the camera looks |
+| `"top"` | From above | Looks at the pointer or where the right stick points |
+| `"side"` | From the side | Along one line, x by default |
+| `"fixed"` | You move the camera | Relative to it |
+
+| Option | |
+|---|---|
+| `move`, `view` | Options of [`skald/move`](#skaldmove) and [`skald/view`](#skaldview) |
+| `input`, `cam` | Devices and camera of this player, see [Several players](#skaldplayers) |
+| `tick` | false: you call `me:tick(dt)` yourself. Otherwise it runs before the `tick` of the scene |
+| `keys` | Other actions of [`input.toml`](settings.md#keys-inputtoml) for `jump`, `sprint`, `crouch`, `dash`, `aim`, `lean_left`, `lean_right`. An action the game does not have is left out |
+
+Fields `me.e`, `me.move`, `me.view`, `me.input`, `me.active` (false = stands still, for menus and scenes), `me.held` (true = somebody else moves the figure, the view goes on), `me.aim` (from above: the point it looks at).
+
+| Member | |
+|---|---|
+| `me:change(kind, view)` | Another view and the way of moving that belongs to it, in the middle of the game |
+| `me:share(other)` | Both in one picture |
+| `me:remove()` | The figure stays, but is no longer a player |
+
+`player.list` holds all of them, `player.of(e)` finds one, `player.near(pos)` the nearest. Parts that say "player" mean these.
+
+## skald/move
+
+How a figure moves. Every number has a default that feels right for a person of 1.8 m.
+
+```lua
+local move = require("skald/move")
+local m = move.new(hero, { speed = 5, jumps = 2, slide = true, wall = true })
+function tick(dt) m:go(way, dt, { jump = input:pressed("jump"), crouch = input:down("crouch") }) end
+```
+
+| Option | Default | |
+|---|---|---|
+| `speed`, `sprint`, `slow` | 4.4, 1.55, 0.45 | m/s, and factors for sprinting and crouching |
+| `accel`, `stop` | 45, 40 | m/s² to start and to stop on the ground |
+| `air` | 0.35 | Share of `accel` that is left in the air |
+| `turn` | 720 | Degrees per second towards the way. `strafe = true`: looks where it is told instead |
+| `gravity`, `fall` | 19, 1.35 | m/s², and how much stronger it is on the way down |
+| `jump` | 6.4 | Upward speed. Letting go of the key early makes a lower jump |
+| `jumps` | 1 | 2 = one more in the air |
+| `late`, `early` | 0.1, 0.13 | Seconds in which a jump still counts after an edge, and already counts before landing |
+| `crouch` | 0.6 | Height while crouching, as a share. It stays down where there is no room |
+| `slide` | false | Crouch while sprinting. Or `{ speed = 1.35, secs = 0.9 }` |
+| `wall` | false | Run along walls: jump at one while moving. Or `{ secs = 1.3, speed = 1.1, up = 2.4 }`. Jump again to push off |
+| `dash` | false | Or `{ speed = 16, secs = 0.16, wait = 0.8, air = 1 }` |
+
+| Member | |
+|---|---|
+| `m:go(way, dt, { jump, held, sprint, crouch, dash, look })` | `way` = direction in the world, length 0 to 1. `held` = the jump key is down. `look` = yaw for `strafe` |
+| `m:push(v, up)` | Throw the figure: explosions, springs, blows. With `up` this upward speed replaces the present one |
+| `m:reset()` | Stand still, forget jumps and slides |
+| `m.state` | `"ground"`, `"air"`, `"crouch"`, `"slide"`, `"wall"`, `"dash"` |
+| `m.side` | At a wall: −1 = left, 1 = right |
+
+Event `moved`: `who, what, speed`, with `what` one of `jump`, `land`, `slide`, `wall`, `dash`, `crouch`, `stand`.
+
+For climbing, ropes and swimming put [`skald/traverse`](traversal.md) in its place.
+
+## skald/view
+
+Cameras. Each is an object that belongs to one figure and one part of the screen.
+
+```lua
+local view = require("skald/view")
+local v = view.new("top", hero, { dist = 16, pitch = 58 })
+function tick(dt) v:tick(dt, input) end
+```
+
+| Kind | Options and defaults |
+|---|---|
+| `first` | `height` 0.93 (eyes, share of the height), `fov` 74, `bob` 1, `lean` 0.35 m to the side, `low` −85, `high` 85 |
+| `third` | `dist` 4.2, `height` 1.45, `side` 0.35, `fov` 52, `pitch` 12, `low` −25, `high` 62, `zoom` `[2, 7]` with the wheel |
+| `shoulder` | As `third` with `dist` 2.4, `side` 0.6. `aim = { dist = 1.3, fov = 38 }` while `v.aiming` |
+| `top` | `dist` 17, `pitch` 60, `yaw` 0, `fov` 40, `ahead` 0.18 (how far it leans to the pointer), `turn` false (true: the player may turn it), `zoom` `[10, 26]` |
+| `side` | `dist` 14, `height` 1.6, `fov` 40, `axis` `"x"`, `ahead` 2.2 m, `calm` 1.2 m that a jump may rise before the view follows |
+| `over` | For games without a figure: `at`, `dist` 40, `pitch` 55, `zoom` `[8, 90]`, `speed`, `edge` 14 (points from the border where it begins to move, 0 = off), `area` `[x, z, x2, z2]` |
+| `orbit` | Around `at`: `dist` 6, `zoom`, `low`, `high`, `idle` = degrees per second when nobody touches it |
+
+| Member | |
+|---|---|
+| `v:tick(dt, input)` | |
+| `v:way(x, y)` | Stick to a direction in the world, as this view sees it |
+| `v.yaw`, `v.pitch`, `v.dist`, `v.fov` | |
+| `v:kick(up, side)` | Recoil in degrees, which recovers |
+| `v:cut()` | Jump to the new place instead of gliding there |
+| `v:blend(secs)` | Glide from the present picture |
+| `v:go(to, now)` | Only `over`: look at this point |
+| `v.target` | A figure, or a list: the view then keeps all of them in the picture |
+| `v.cam` | The camera it moves |
+
+Walls between figure and camera bring the camera closer. In `first` the player does not see the own body, but its shadow and mirror image remain.
+
+## skald/players
+
+Two to four people at one screen, each with an own device.
+
+```lua
+local players = require("skald/players")
+players.start({
+    most = 4,
+    split = true,
+    make = function(p)          -- somebody pressed a button: give them a figure
+        local e = world:spawn{ name = "hero" .. p.n, character = "runner", pos = spawn.best("").pos }
+        return player.new(e, { kind = "third", input = p.input, cam = p.cam })
+    end,
+})
+```
+
+| | |
+|---|---|
+| `players.start{ most, least, split, join, make, gone }` | `join` = action that lets somebody in (`"use"`). `split = true` divides the screen, `"rows"` or `"columns"` says how. Without it all share one view |
+| `players.list` | `{ n, input, cam, device, color, player }` |
+| `players.join(device)`, `players.leave(p)` | Without a key press, for tests and menus of your own. `most` counts here too |
+| `players.ready` | At least `least` people are there |
+| `players.colors` | Four colours, `p.color` is one of them |
+| `p.x, p.y, p.w, p.h` | The part of the screen, in the units of `ui` |
+
+The engine underneath:
+
+| | |
+|---|---|
+| `input:apart(true)` | From now on every device can be asked for itself. `input` stays all of them together |
+| `input:device("pad1")` | Everything `input` can do, for one device: `"keys"`, `"keys2"`, `"pad1"` to `"pad4"`. `connected` and `name` say what is there, `id` is what it was asked for with |
+| `keys2 = ["ArrowUp"]` in [`input.toml`](settings.md#keys-inputtoml) | Keys of a second person at the same keyboard |
+| `cam:split(n, { layout, gap })` | 1 to 4 pictures. `cam:split(1)` ends it |
+| `cam:view(n)` | Camera of picture `n`, with the fields of `cam`. `cam` itself is the first |
+| `ui:view(n)` | Its `x, y, w, h` |
+| `ui:project(pos, n)` | |
+
+Events `joined`, `gone`: the entry of the list. A bot plays several people with `return { x = 1, pad2 = { y = 1, jump = true } }`.
+
+## skald/phase
+
+What the game is doing just now: waiting, playing, over.
+
+```lua
+local phase = require("skald/phase")
+local game = phase.new({
+    ready = { secs = 3, next = "play" },
+    play = { tick = function(g, dt) if done() then g:go("over", "won") end end },
+    over = { start = function(g, how) … end, draw = function(g) … end },
+}, "ready")
+```
+
+Each phase may have `start(g, …)`, `tick(g, dt)`, `draw(g)`, `stop(g)`, `secs` with `next`, and `still = true` (figures of players do not move). `g.name`, `g.t` (seconds in it), `g.left`, `g:go(name, …)`. Event `phase`: `name, before`.
+
+From outside, for example in `skald eval` or in [`playtest.toml`](playtest.md#playtesttoml): `require('skald/phase').is("over")`.
+
+## skald/score
+
+```lua
+local score = require("skald/score")
+score.add("coins", 1)
+score.best("lap", 61.4, "low")     -- true if that is a record. It stays stored
+```
+
+`score.get(key, who)`, `score.set(key, n, who)`, `score.add(key, n, who)`: `who` is a player or a team, without it the number belongs to all. `score.table(key)` is sorted. `score.record(key)`, `score.time(secs, digits)` writes `1:01.40`. `score.clock(name)` is a stopwatch: `start()`, `stop()`, `reset()`, `lap()`, `secs`, `text` (`1:01.40`). Event `score`: `key, value, change, who`.
+
+## skald/pointer
+
+What the mouse points at. With a gamepad the right stick moves a pointer of its own.
+
+| | |
+|---|---|
+| `pointer.show(on)` | Show it. From then on the rest works |
+| `pointer.x`, `pointer.y` | In the units of `ui` |
+| `pointer.click` | True in the frame in which `pointer.key` (`"attack"`) was let go without drawing a frame |
+| `pointer.ground(y)` | Point on a level plane at height `y`, nil above the horizon |
+| `pointer.hit(max)` | What it points at, like `world:ray`. `pointer.ray()` returns start and direction |
+| `pointer.over(tag, reach)` | The thing with this tag that is nearest to it on the screen, at most `reach` (60) away |
+| `pointer.drag` | `x, y, x2, y2` while the player draws a frame. `pointer.frame = false` hides it |
+| `pointer.box(tag)` | The things in the frame, in the moment it is let go. Otherwise nil |
+| `pointer.pad` | A gamepad moves it |
+
+## skald/grid
+
+Games on squares: puzzles, tactics, building. Cells count from 1, x to the right, z towards the viewer.
+
+```lua
+local grid = require("skald/grid")
+local g = grid.read({ "#####", "#.@.#", "#####" }, { ["#"] = "wall", ["@"] = "hero" }, { size = 1.5 })
+hero.pos = g:pos(3, 2)
+```
+
+| | |
+|---|---|
+| `grid.new{ size, at, wide, deep }` | Empty. `size` 1 m, `at` = middle of the board, 10 by 10 |
+| `grid.read(rows, key, options)` | From text, for example from a TOML file with levels |
+| `g:pos(x, z)`, `g:cell(pos)` | Cell to place and back. `cell` returns `x, z` |
+| `g:get(x, z)`, `g:set(x, z, what)`, `g:inside(x, z)` | `what` is anything, nil = empty |
+| `g:find(what)` | List of `{ x, z, what }`, without argument every cell that is not empty |
+| `g:way(from, to, free)` | Shortest way as a list of `{ x, z }`, nil if there is none. `free(x, z, what)` says where one may walk |
+| `g:mark(more)`, `g:undo()` | Remember the cells, and get them back. `undo` returns `true, more` or false |
+
+## skald/board
+
+Displays that fit any game. Call them in `draw()`.
+
+```lua
+function draw()
+    board.bar(me.hp / 100, { at = "bottom left", text = "Health", low = 0.3 })
+    board.count(score.get("coins"), { at = "top right", icon = "star" })
+end
+```
+
+| | |
+|---|---|
+| `board.bar(k, { text, value, color, low, w, h })` | Below `low` it turns red. What was lost stays bright for a moment |
+| `board.count(n, { icon, text, size, color })` | Hops when the number changes |
+| `board.hearts(n, most, { size, color })` | Halves too |
+| `board.clock(secs, { low, digits, size, bare })` | Red and beating in the last `low` (10) seconds, `low = false`: never. `bare = true` shows only whole seconds: 3, 2, 1 |
+| `board.cross{ spread, size, color, dot, hit }` | Crosshair. `hit = true` marks a hit |
+| `board.list(rows, { title, w })` | Rows `{ name, value, mark =, color = }` |
+| `board.banner(text, secs, { small, color, view })` | Large, for 2 seconds. Call it once, not in `draw` |
+| `board.note(text, secs)` | Short message at the bottom, also once |
+
+All in `draw()` take `at`: `"top left"`, `"top"`, `"top right"`, `"center"`, `"bottom left"`, `"bottom"`, `"bottom right"`. Several in one corner stand below each other. `x`, `y` say the place exactly, `view = 2` puts it into the second picture of a split screen (without `view` it belongs to the whole screen), and `key` keeps two of the same kind apart. The font follows [`ui.toml`](texts.md#fonts), colours are in `board.style`: `color, dim, accent, bad, back`.
+
+A story has its own display with quests and compass, [`skald/hud`](ui.md).

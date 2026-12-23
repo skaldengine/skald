@@ -1,5 +1,6 @@
 //! `skald build`: fertiges Spiel zusammenstellen, Programm ohne Dev-Teile, dazu nur benutzte Dateien,
 //! verpackt in eine oder mehrere Paketdateien.
+mod brand;
 mod dist;
 mod icon;
 mod items;
@@ -18,6 +19,7 @@ use skald_core::files::Workspace;
 use skald_core::{
     assets::{Assets, MaxSize, Split},
     files::{Item, Manifest, Writer, seal},
+    scene::SceneDesc,
 };
 use std::{
     path::{Path, PathBuf},
@@ -51,9 +53,13 @@ pub fn build(root: &Workspace, game: &str, o: Opts) -> Result<()> {
     println!("Checked ({:.0} s).", t.elapsed().as_secs_f32());
     let a = Assets::open(root, game)?;
     let own = &a.info.build.icon;
-    let icon = if own.is_empty() { None } else { Some(icon::make(root, &a.game, own)?) };
-    let exe = program::program(&root.home, icon)?;
+    let icon = if own.is_empty() { None } else { Some(icon::make(&a.game, own)?) };
+    let exe = program::program(&root.home)?;
+    let exe = brand::brand(&exe, &root.join("cache/player"), &a.info.title, icon.as_deref())?;
     let mut r = boot::renderer(&boot::gpu(None, false, root)?, root)?;
+    for s in a.list("scenes", "toml") {
+        r.ready_for(a.shaders(), SceneDesc::head(&a, &s)?.is_flat())?;
+    }
     let items = Items::collect(root, game, &a, &mut r)?;
     println!("{} files ready ({:.0} s). Writing …", items.len(), t.elapsed().as_secs_f32());
 

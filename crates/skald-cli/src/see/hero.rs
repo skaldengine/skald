@@ -8,6 +8,11 @@ pub fn hero<'a>(w: &'a World, named: Option<&str>) -> Result<Option<&'a Entity>>
     if let Some(n) = named {
         return find(w, n).map(Some).with_context(|| format!("hero: '{n}' does not exist"));
     }
+    if let Some(f) = &w.flat {
+        let follow = f.desc.canvas.follow.as_ref().map(|f| f.who.as_str());
+        let some = follow.into_iter().chain(["held", "hero", "player"]);
+        return Ok(f.eye.who.and_then(|i| w.get(i)).or_else(|| some.filter_map(|n| w.find(n)).find_map(|i| w.get(i))));
+    }
     let people = || w.entities.iter().filter(|e| e.char.is_some() && e.visible);
     let known = ["held", "hero", "player"].iter().find_map(|n| people().find(|e| e.name == *n));
     let near = || {

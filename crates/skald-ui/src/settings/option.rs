@@ -205,7 +205,7 @@ impl Catalog {
     /// Zu jeder Handlung, die gehalten wird, die Wahl zwischen Halten und Umschalten
     pub(super) fn add_holds(&mut self, acts: &Actions) {
         let two = |en: &str, de: &str| Pick::both("", en, de).label;
-        for a in acts.list.iter().filter(|a| a.hold && !a.fixed) {
+        for a in acts.list.iter().filter(|a| a.hold && !a.fixed && !a.off) {
             let names = [("hold", two("Hold", "Halten")), ("toggle", two("Toggle", "Umschalten"))];
             self.list.push(Opt {
                 key: format!("controls.hold_{}", a.name),

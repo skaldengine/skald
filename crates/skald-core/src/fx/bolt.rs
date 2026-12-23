@@ -10,6 +10,7 @@ use serde::Deserialize;
 pub struct BoltDesc {
     pub from: Vec3,
     pub to: Vec3,
+    #[serde(deserialize_with = "super::hue::rgba")]
     pub color: [f32; 4],
     pub width: f32,
     pub life: f32,

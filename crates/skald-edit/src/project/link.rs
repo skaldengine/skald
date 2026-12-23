@@ -26,9 +26,14 @@ impl Project {
     /// Das Ding im Text zu einer Herkunft aus der Welt, auch wenn es seither bewegt wurde. `row` ist `Entity::row`.
     pub fn resolve(&self, o: &Origin, row: Option<u32>) -> Option<Item> {
         let now = self.shown.get(&*o.file).or_else(|| self.files.get(&*o.file).map(|f| &f.blocks))?;
-        let b = now.iter().filter(|b| b.list && b.key == o.kind.key()).nth(o.nr as usize)?;
+        let (at, b) = now.iter().enumerate().filter(|(_, b)| b.list && b.key == o.kind.key()).nth(o.nr as usize)?;
         let row = match row {
             Some(r) => Some(b.rows()?.rows().nth(r as usize)?.id),
+            // Ein Prefab je Zeile: Welche es war, sagt die Zeile in der Datei
+            None if o.kind == ThingKind::Prefab => b.rows().and_then(|r| {
+                let first = now[..at].iter().map(|b| b.lines()).sum::<usize>() + b.above_rows() + 1;
+                r.rows().find(|l| r.index(l.id).is_some_and(|i| first + i == o.line as usize)).map(|l| l.id)
+            }),
             None => None,
         };
         let i = Item { thing: b.id, row };

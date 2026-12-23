@@ -6,6 +6,7 @@ use super::{
     way::{Then, Way, flat_grip, sole_grip},
 };
 use crate::anim::Grip;
+use crate::world::CLIMB;
 use glam::{Quat, Vec3};
 use skald_scene::LadderDesc;
 
@@ -58,7 +59,7 @@ impl Place {
 }
 /// Alle Leitern der Szene
 fn all<'a>(cx: &'a Ctx) -> impl Iterator<Item = (u32, Place)> + 'a {
-    cx.w.entities.iter().filter(|e| e.ladder.is_some()).filter_map(|e| Some((e.id, Place::of(e.id, cx)?)))
+    cx.w.entities.of(CLIMB).filter(|e| e.ladder.is_some()).filter_map(|e| Some((e.id, Place::of(e.id, cx)?)))
 }
 
 impl Rungs {

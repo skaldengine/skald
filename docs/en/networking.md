@@ -14,7 +14,7 @@ There are two models. Scripts look the same in both.
 ## Quick start
 
 ```toml
-# games/mygame/net.toml
+# net.toml in the folder of the game
 players = 8
 
 [thing.hero]
@@ -88,6 +88,7 @@ Without a connection the same script runs as if you were alone on your own serve
 | `grace` | 60 | Seconds in which somebody who was cut off finds their place again |
 | `version` | `""` | Your own version. The engine also compares the text files of the game |
 | `port` | 7461 | UDP |
+| `with` | none | Ready-made parts for modules of the engine: `["match"]` adds what [`skald/match/online`](matches.md#online) shares. An entry of the same name in your file replaces theirs |
 
 ### `[thing.<name>]`: shared entities
 
@@ -153,7 +154,7 @@ A value outside its range is clamped, a value of a wrong type is an error that n
 | `net.on(name, f)` | Messages: `f(player, …)`, where `player` is `nil` if it came from the server. And the events below |
 | `net.rewind(p, f)` | Server: call `f` with all shared figures standing where player `p` saw them. Elsewhere it just calls `f` |
 | `net.after(seconds, f)` | Call `f` later, in game time. Returns a function that cancels it. Also works with `rollback` |
-| `net.add_bot(name)` | Server: a player without a person, moved by your script. Returns the player, or `nil` if the game is full. Their `bot` is true, and `join` comes as for everybody. Bots take the last places, people the first |
+| `net.add_bot(name)` | Server: a player without a person, moved by your script. Returns the player, or `nil` if the game is full. Their `bot` is true, and `join` comes as for everybody. Bots take the last places, people the first. If the game is full, the last bot leaves for a person |
 | `net.kick(p, text)` | Server: remove a player, also a bot |
 | `net.stats()` | Ping, loss, kB per second, corrections, delay |
 
@@ -177,6 +178,7 @@ A player has `id` (1 to `players`), `name`, `figure`, `input`, `ping` in ms, `ag
 
 - Keep what the function needs to remember in `e.net` fields, for example `cooldown = "0..3 step 0.01"`. A local variable is not corrected.
 - Sounds, particles and shaking in it are only carried out the first time.
+- `net.again` is true while old input is walked again, and `input.n` is the number of an input, the same both times. With them a script can note what it worked out the first time and take that instead of computing it again.
 - `input` is the same as the [global one](scripting.md#cam-input-time), but belongs to that player.
 - Climbing, riding, vehicles and loose bodies are not computed ahead. The client shows them as the server sends them.
 - A client that claims more time than has passed is held back by the server.

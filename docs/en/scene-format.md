@@ -14,9 +14,10 @@ Animation clips, recorded motion and cutscenes have their own pages: [Animation]
 | `start` | string | required | First scene |
 | `fps` | integer | 60 | Frame rate the engine aims for |
 | `gpu_budget_ms` | number | 0 | GPU time per frame that the automatic resolution aims for. 0 means 90 % of a frame at `fps`. |
-| `preload` | list of strings | `[]` | Models that only scripts spawn. Models named in scenes and characters load by themselves. |
+| `preload` | list of strings | `[]` | Models that only scripts spawn. Models named in scenes and characters load by themselves. `"weapons/*"` stands for all models and characters that the files of this folder name. |
+| `sim` | string | – | [Simulation](simulation.md) that runs in this scene: a town, a swarm, an ecosystem from `sims/<name>.toml` |
 | `load` | string | `"all"` | `"all"` keeps the models and textures of every scene in graphics memory, scene changes are immediate. `"scene"` keeps only what the current scene needs, for games whose scenes do not fit together. A scene change then loads what is missing while the picture is black, usually one or two seconds, or without any break if the script [prepared it](scripting.md#scene-changes). |
-| `height` | string | `"terrain.hgt"` | [Height map](architecture.md#height-map), used by every scene that does not name its own. `""` means none: flat ground at height 0. |
+| `height` | string | `"terrain.hgt"` | [Height map](architecture.md#height-map), used by every scene that does not name its own. `""` means flat ground at height 0, `"none"` no ground at all: only colliders carry, everything else falls. |
 | `languages` | list of strings | `["en"]` | Languages of the game, the one it is written in first. See [Texts](texts.md). |
 | `[save]` | table | | `version`, `slots`, `autos` and `remember`, see [Saving](saving.md#slots) |
 | `[build]` | table | | `split` and `max_size`: how `skald build` spreads the finished game over files, see [Shipping a game](shipping.md#ways-to-split) |
@@ -37,9 +38,13 @@ Files that are missing in both places are named by `skald check`.
 
 ## Scenes
 
-`scenes/<name>.toml` describes one place. Every scene needs a script, even if the file is empty. It is `scripts/<name>.luau` unless `script = "scripts/other.luau"` says otherwise. That key has to stand above the first `[table]`.
+`scenes/<name>.toml` describes one place. With a table `[canvas]` it is a [2D scene](2d.md). Every scene needs a script, even if the file is empty. It is `scripts/<name>.luau` unless `script = "scripts/other.luau"` says otherwise. That key has to stand above the first `[table]`.
 
-A scene with ground of its own, a cave for instance, names it the same way: `height = "cave.hgt"`. `""` means flat ground at height 0.
+A scene with ground of its own, a cave for instance, names it the same way: `height = "cave.hgt"`. `""` means flat ground at height 0, `"none"` no ground at all.
+
+A race track is named the same way: `track = "ring"` lays `tracks/ring.toml` into the scene, and `assist = "simulation"`, `"sport"` or `"arcade"` says how much the [cars](cars.md#help-for-the-driver) help their driver. See [Racing](racing.md).
+
+Instead of a height map a scene can stand on a whole landscape from `lands/`: `land = "valley"`, above the first table. It brings its ground, roads, rivers, lakes and plants, see [Landscapes](land.md). A scene has either `land` or `height`. Everything with `ground = true` stands on it. A scene that is used as a [zone](#zone-parts-of-a-large-world) cannot have a land.
 
 With [`load = "scene"`](#gametoml) a scene also names what only its script uses, above the first table: `preload = ["hero", "lantern", "cloth_red"]`. Each entry is a model, a character, a [prefab](#prefab-a-group-of-things-as-one) or a material. Without it, `world:spawn` reports what is missing, and `skald check` finds it before you do.
 
@@ -54,7 +59,7 @@ scenes/gorge/camp/tents.toml   things
 ```
 
 - The main file comes first, then the folder in the order of the paths. A file in a folder is part of the scene, it needs no entry anywhere.
-- Things may stand in any of the files: `[[entity]]`, `[[place]]`, `[[prefab]]`, `[[scatter]]`, `[[light]]`, `[[water]]`, `[[mist]]`, `[[indoor]]`, `[[zone]]`. Everything else belongs into the main file.
+- Things may stand in any of the files: `[[entity]]`, `[[place]]`, `[[prefab]]`, `[[scatter]]`, `[[light]]`, `[[decal]]`, `[[water]]`, `[[mist]]`, `[[indoor]]`, `[[zone]]`. Everything else belongs into the main file.
 - Names are unique in the whole scene. An error names the file and the line.
 - [`skald scene split`](cli.md#skald-scene) divides a long file for you. `skald check` gives a hint above 500 lines. The rows of a `[[place]]` do not count.
 
@@ -120,20 +125,21 @@ A box with values of its own for `[env]`, see [Moods](picture.md#moods).
 
 ### `[[entity]]`: a thing
 
-An entity needs at least one of `model`, `character`, `collider`, `light`, `fire` or `ladder`.
+An entity needs at least one of `model`, `character`, `car`, `collider`, `light`, `fire`, `effect`, `ladder` or `parts`, in 2D also `sprite` or `body`. With only a `name` or `tags` it marks a place that scripts ask for.
 
 | Key | Default | Meaning |
 |---|---|---|
 | `name` | `""` | Name for scripts and commands, unique in the scene |
 | `model` | `""` | `models/<model>.skraw` |
 | `character` | – | `characters/<name>.toml` instead of a model |
+| `car` | – | `cars/<name>.toml` or a [preset](cars.md): a car that can be driven. Its models come from that file |
 | `pos` | `[0, 0, 0]` | |
 | `rot` | `[0, 0, 0]` | Yaw, pitch, roll |
 | `scale` | 1.0 | One number or `[x, y, z]` |
 | `ground` | false | Count `pos.y` from the terrain |
 | `snow` | −1 | Snow cover, −1 = `env.snow_cover` |
 | `glow` | 0 | Multiplies all emissive parts of the material |
-| `tint` | `[1, 1, 1, 0]` | Colour, and how strongly it applies |
+| `tint` | `[1, 1, 1, 0]` | Colour, and how strongly it applies. Three numbers apply fully |
 | `dirt` | 0 | 0–1: [mud and dust](materials.md#dirt), 1 = caked |
 | `dirt_color` | `[0.20, 0.135, 0.08]` | |
 | `paint` | `{}` | Swap materials for this entity only: `{ w_cloak = "cloak_red" }` |
@@ -149,6 +155,7 @@ An entity needs at least one of `model`, `character`, `collider`, `light`, `fire
 | `light` | – | A [lamp](lights.md) attached to the entity, `pos` relative to it |
 | `channels` | `[1]` | [Light channels](lights.md#channels) it listens to |
 | `fire` | – | A fire attached to the entity, `pos` relative to it |
+| `effect` | – | Particles attached to the entity: `"torch"` or `{ name = "torch", pos = [0, 1.7, 0], scale = 1 }`, see [Effects](effects.md) |
 | `climb` | – | true: characters with [traversal](traversal.md) climb freely on it. false: they never hold on to it |
 | `ladder` | – | `{ height, width, step, first }`, see [ladders](traversal.md#ladders) |
 | `rope` | – | `{ length, end, climb, radius }`, needs a `character` with `body`, see [ropes](traversal.md#ropes) |
@@ -206,7 +213,7 @@ A row has no name and no character, use `[[entity]]` for those. Rows read more t
 
 ### `[[prefab]]`: a group of things as one
 
-`prefabs/<name>.toml` holds things around its own origin, written exactly as in a scene: entities with lights, fires and colliders, `[[place]]`, `[[light]]`, `[[scatter]]`, `[[water]]`, `[[mist]]` and other prefabs.
+`prefabs/<name>.toml` holds things around its own origin, written exactly as in a scene: entities with lights, fires and colliders, `[[place]]`, `[[light]]`, `[[decal]]`, `[[scatter]]`, `[[water]]`, `[[mist]]` and other prefabs.
 
 ```toml
 # prefabs/camp.toml
@@ -241,6 +248,7 @@ without = ["tent"]
 | `ground` | false | Count `pos.y` from the terrain below the origin, for everything in it together |
 | `set.<thing>.<key>` | | Change a value of one thing in this instance only. Everything else follows the prefab. |
 | `without` | `[]` | Leave out these things |
+| `rows`, `columns` | | Instead of `pos`: one instance per line, as in [`[[place]]`](#place-many-things-one-line-each). With a `name` they are called `east1`, `east2`, … |
 
 Things in nested prefabs are reached the same way: `set.house.set.oven.glow = 2`. Scripts place prefabs with [`world:spawn`](scripting.md#world). A prefab that only a script uses has to be listed under `preload`.
 
@@ -399,6 +407,10 @@ A body of fog, lit by the sun and every lamp, with shadows. Up to 32 at once.
 | `color` | `[1, 1, 1]` | |
 | `dust` | 0 | Motes that light up in beams, 1 = many |
 
+### `[[decal]]`: blood, moss, cracks, runes
+
+Lays a material onto whatever is at a place. All keys are on the page [Glass, veils and decals](transparency.md#decal).
+
 ### `[[indoor]]`: houses and caves
 
 A box the light of the sky does not enter by itself. Inside it only counts what rays find through doors, windows and holes, for surfaces, fog, water and particles. Put one around every house you can enter and around every cave, so that its walls lie inside the box.
@@ -426,6 +438,8 @@ Reverberation from the geometry, sources, ambience and doors: see [Sound](sound.
 
 Places models at random on the terrain or on other things. The same seed always gives the same result.
 
+Without `collide` the copies are not entities: they cost no time on the processor, a scene can have a million of them, and `world:all` does not find them (`world:copies` counts them). With `collide` every copy is an entity with a body.
+
 | Key | Default | Meaning |
 |---|---|---|
 | `models` | `[]` | One is picked per copy |
@@ -434,6 +448,8 @@ Places models at random on the terrain or on other things. The same seed always 
 | `center` | `[0, 0]` | x, z |
 | `radius` | `[0, 10]` | Inner and outer radius of the ring that is filled. With `along`: smallest and largest distance from the line. |
 | `along` | `[]` | Spread along a line instead of around `center`: `[[x, z], …]`, such as the course of a river |
+| `road` | `[0, 0]` | Spread beside the [track](racing.md) of the scene: smallest and largest distance in metres from the edge of its verge and run-off. Nothing that is scattered ever stands on a track, with or without this key. |
+| `verge` | `[0, 0]` | Spread on the verge of the track: smallest and largest distance in metres from the asphalt, for grass that grows up to the road. Kerbs and run-off stay free. |
 | `on` | `[]` | Grow on the surface of these entities instead of the terrain: names, tags or models. `radius` then only counts if `center` is set. `max_slope` and `align` refer to that surface. |
 | `scale` | `[0.8, 1.2]` | Range. Small copies are more frequent than large ones. |
 | `sink` | 0 | How far copies sink into the ground, in metres at scale 1 |
@@ -553,8 +569,9 @@ snow = 0.0
 | `layers` | – | Up to eight further layers with conditions, see [Surfaces with history](materials.md#layers) |
 | `vary` | 0.2 | 0–1: how much things made of this material differ in brightness, above 0.2 also in warmth |
 | `contact` | automatic | 0–1: how much ground, dirt and damp climb up on it with [`[env.contact]`](materials.md#contact-with-the-ground) |
+| `glass`, `veil`, `decal` | – | Glass and liquids, ghosts and smoke, blood and moss: [Glass, veils and decals](transparency.md) |
 | `paint` | – | Values of [car paint](materials.md#car-paint), switches it on |
-| `special` | `""` | `terrain`, `mountain`, `runes`, `gem`, `ember`, `skin`, `eye`, `hair`, `teeth` or `paint` |
+| `special` | `""` | `terrain`, `mountain`, `road`, `runes`, `gem`, `ember`, `skin`, `eye`, `hair`, `teeth` or `paint` |
 
 If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs, have `sss`, are cloth or have a `special`. If `folds` is not set, it is 1 for cloth and 0 otherwise.
 
@@ -565,6 +582,7 @@ If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that g
 | `runes` | Engraved blade. Layer `b` holds the engraving mask, `glow` lets light run along it. |
 | `gem` | Refracting stone with inner light |
 | `ember` | Glowing cracks that move slowly |
+| `road` | A race track: layer `b` is the rubber that tyres leave on it while the game runs. See [Racing](racing.md) |
 | `skin`, `eye`, `hair`, `teeth` | See [Faces](faces.md#materials) |
 | `paint` | Lacquered metal: soft base coat with flakes below a mirroring clear coat, see [Car paint](materials.md#car-paint) |
 
@@ -579,9 +597,10 @@ If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that g
 | `metal` | 1 | Multiplies the metalness |
 | `bump` | 1 | Strength of the normal map |
 | `depth` | 0 | Real, visible depth in metres (parallax). Only with `uv = true` and on terrain. Fades out between 5 and 14 m. |
+| `relief` | 0 | Height in metres by which the surface stands out of the mesh, taken from `<set>_height.png`: real geometry near the camera, with real outlines. At most 0.5. Not for figures, for `cutout` or together with `grain`. Needs smooth normals: at hard edges and texture seams the surface stays where it is. Replaces `depth` where it is visible. |
 | `uv` | false | Use the UVs of the mesh |
 | `detail` | 1 | Fine structure close up and large blotches from afar. Only without `uv`. |
-| `hex` | automatic | [Pattern without repetition](materials.md#patterns-that-do-not-repeat): 1 turned and shifted, 0 only shifted, −1 off. Automatic: 1 on terrain, otherwise −1. Not with `uv` |
+| `hex` | automatic | [Pattern without repetition](materials.md#patterns-that-do-not-repeat): 1 turned and shifted, 0 only shifted, −1 off. Automatic: 1 on terrain and the grounds of a land, otherwise −1. Not with `uv` |
 
 Without `uv` a layer is projected from the two axes that face the surface best. Models then need no UVs and show no seams. On walls the top of the picture points up, so bricks lie level on every side; on floors it points along −z.
 
@@ -598,7 +617,7 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `model` | required | |
 | `anims` | `""` | `anims/<name>.toml` |
 | `idle` | `""` | Clip for the resting pose |
-| `moves` | – | `moves/<name>.toml`: walk and run with [recorded motion](motion.md#moves) instead of the built-in gait |
+| `moves` | – | `moves/<name>.toml`: walk and run with [recorded motion](moves.md) instead of the built-in gait |
 | `face` | – | `faces/<name>.toml`, see [Faces](faces.md#a-face-of-its-own). A model with morph targets has a face without it. |
 | `scale` | 1 | |
 | `radius` | required | Radius of the collision capsule |
@@ -612,6 +631,9 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `hurt` | `[]` | Hittable capsules: `[["hips", "chest", 0.20], …]`, two bones and a radius |
 | `body` | – | Name of a bone chain. Makes the character a free-body creature, see below. |
 | `hair` | `[]` | Bone chains that trail behind a creature or an animal by themselves |
+| `detail` | 1 | 2 = keeps its [full pose](moves.md#many-characters) twice as far from the camera |
+
+`[cloth.<name>]` says how a cape, a skirt or hair made of bones falls: [Capes, coats and hair](moves.md#capes-coats-and-hair).
 
 `[beast]` makes it an animal that walks on two, four or more legs, `[beast.seat]` lets somebody ride it. All keys: [Animals](beasts.md).
 

@@ -7,8 +7,8 @@ use serde_json::{Value, json};
 use skald_core::files::Workspace;
 use std::io::{BufRead, Write};
 
-const INSTRUCTIONS: &str = "Skald is a game engine without an editor: a game is a folder of text files in \
-    games/<name>. Change a file, then call 'change': it returns a comparison picture, errors and GPU cost. \
+const INSTRUCTIONS: &str = "Skald is a game engine whose games are folders of text files. \
+    Change a file of the game, then call 'change': it returns a comparison picture, errors and GPU cost. \
     'look' shows the picture, 'docs' explains scripts and file formats.";
 
 pub fn serve(root: &Workspace, game: &str) -> Result<()> {

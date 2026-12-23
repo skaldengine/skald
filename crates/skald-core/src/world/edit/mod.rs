@@ -1,6 +1,8 @@
 //! Eine Welt, die bearbeitet wird: Es vergeht Zeit, aber nichts bewegt sich von selbst.
 mod follow;
 mod plan;
+mod soil;
+mod yard;
 
 pub use follow::{Follow, Followed};
 
@@ -31,8 +33,6 @@ impl World {
         self.events.clear();
         self.audio.clear();
         self.ui.items.clear();
-        for e in &mut self.entities {
-            e.prev = e.xform();
-        }
+        self.entities.rest();
     }
 }

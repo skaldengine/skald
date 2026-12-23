@@ -1,0 +1,68 @@
+# Islands in the air, for scenes/modi.toml. Made by: art/labor/modi/README.md
+[modi_turf]
+a = { set = "modi_grass", size = 1.6, tint = [1.15, 1.2, 0.8] }
+b = { set = "modi_earth", size = 1.2 }
+[modi_cliff]
+a = { set = "modi_rock", size = 2.6, bump = 1.2, tint = [1.1, 0.96, 0.84] }
+b = { set = "modi_moss", size = 0.6 }
+[modi_stone]
+a = { set = "modi_stone", size = 1.1, bump = 1.2 }
+b = { set = "modi_moss", size = 0.5 }
+[modi_steel]
+a = { set = "modi_steel", size = 0.7, tint = [0.8, 0.8, 0.85] }
+[modi_seam]
+a = { set = "modi_steel", size = 0.7, tint = [0.25, 0.25, 0.27], rough = 1.4 }
+[modi_gold]
+a = { set = "modi_metal", size = 0.3, tint = [1.1, 0.72, 0.24] }
+emissive = [0.9, 0.5, 0.1]                # times the `glow` of the entity
+[modi_spike]
+a = { set = "modi_steel", size = 0.4, tint = [0.95, 0.95, 1.0], rough = 0.7 }
+[modi_stem]
+a = { set = "modi_cloth", size = 0.3, tint = [1.7, 1.5, 1.25] }
+sss = 0.4
+[modi_cap]
+a = { set = "modi_paint", size = 0.9, tint = [1.35, 0.13, 0.09], rough = 0.8 }
+sss = 0.2
+[modi_dots]
+a = { set = "modi_cloth", size = 0.3, tint = [2.0, 1.85, 1.6] }
+[modi_pole]
+a = { set = "modi_wood", size = 0.35 }
+[modi_flag]
+a = { set = "modi_cloth", size = 0.2, tint = [1.6, 0.28, 0.10] }
+cloth = true
+two_sided = true
+emissive = [1.2, 0.25, 0.05]
+[modi_grass_blade]
+a = { set = "modi_moss", size = 0.5, tint = [1.6, 1.5, 1.1], rough = 0.75 }
+sss = 0.35
+[modi_blossom]
+a = { set = "modi_cloth", size = 0.2, tint = [1.9, 1.1, 1.5] }
+[modi_needles]
+a = { set = "modi_moss", size = 0.6, tint = [0.75, 1.0, 0.75], rough = 0.8 }
+sss = 0.25
+[modi_bark]
+a = { set = "modi_rock", size = 0.8, tint = [0.62, 0.46, 0.34], bump = 1.4 }
+[modi_wood]
+grain = true
+a = { set = "modi_wood", size = 0.35, tint = [1.25, 1.15, 1.0] }
+[modi_joint]
+grain = true
+a = { set = "modi_wood", size = 0.25, tint = [0.32, 0.26, 0.22], rough = 0.8 }
+[modi_cloak]
+a = { set = "modi_cloth", size = 0.16, tint = [0.10, 0.42, 0.75] }
+cloth = true
+two_sided = true
+folds = 0.3
+[modi_concrete]
+a = { set = "modi_concrete", size = 2.4, tint = [1.08, 1.05, 1.0] }
+wear = 0.5
+[modi_lit]                                     # emissive, times the `glow` of the entity
+a = { set = "modi_paint", size = 0.8, tint = [1.4, 1.3, 1.1] }
+emissive = [4.2, 3.4, 2.4]
+[modi_yellow]
+a = { set = "modi_paint", size = 0.8, tint = [1.5, 0.95, 0.12] }
+[modi_paint]
+a = { set = "modi_paint", size = 0.9, tint = [0.35, 0.40, 0.46] }
+[modi_rock]
+a = { set = "modi_rock", size = 1.6, bump = 1.2, tint = [1.1, 0.98, 0.88] }
+b = { set = "modi_moss", size = 0.6 }

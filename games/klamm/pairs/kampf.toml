@@ -1,0 +1,10 @@
+# Was zwei Figuren zusammen tun, siehe skald docs moves
+# Der Stich in die Brust des knienden Riesen: Der Held kommt beim Stich genau davor an, der Riese bleibt, wo er kniet
+[vollstreckung]
+a = "vollstreckung"
+b = "opfer"
+at = [0, 0, -1.68]
+yaw = 180
+meet = "stich"
+lead = "b"
+most = 4.5

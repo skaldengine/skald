@@ -118,11 +118,16 @@ end
 -- Vor einem knienden Riesen: Vollstreckung
 function H:vollstrecken(ziel)
     self.gesperrt_bis = time.now + 3.0
-    self.e:teleport(ziel.e.pos + dir_of(ziel.e.yaw) * 2.45, wrap(ziel.e.yaw + 180))
     self:setze("vollstrecken", "vollstreckung", { fade = 0.12 })
     self.f.unverwundbar = 4
     self.kette = 0
     emit("vollstreckung", { h = self, ziel = ziel })
+    -- Von dort, wo er steht, in den Stich. Reicht das nicht, steht er gleich davor
+    local paar = { fade = 0.12, hold = "b" }
+    if not world:pair("vollstreckung", self.e, ziel.e, paar) then
+        self.e:teleport(ziel.e.pos + dir_of(ziel.e.yaw) * 2.45, wrap(ziel.e.yaw + 180))
+        world:pair("vollstreckung", self.e, ziel.e, paar)
+    end
 end
 
 return H

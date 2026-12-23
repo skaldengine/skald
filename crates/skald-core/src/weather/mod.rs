@@ -10,7 +10,7 @@ mod storm;
 mod view;
 mod wind;
 
-pub use skald_scene::weather::{Lage, PRESETS, SkyDesc, SoundsDesc, WeatherDesc};
+pub use skald_scene::weather::{Lage, OwnDesc, PRESETS, SkyDesc, SoundsDesc, WeatherDesc};
 
 use crate::{
     assets::Height,

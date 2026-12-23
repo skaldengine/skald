@@ -7,6 +7,20 @@ static RAYS: AtomicBool = AtomicBool::new(false);
 pub(super) fn with_rays() {
     RAYS.store(true, Relaxed);
 }
+/// Dasselbe für alles, was mit der Raytracing-Welt zu tun hat
+static WORLD: AtomicBool = AtomicBool::new(false);
+pub(super) fn with_world() {
+    WORLD.store(true, Relaxed);
+}
+/// Stufe und Zugriffe beim Bauen der Raytracing-Welt: gar keine, wenn die Karte keine Strahlen kennt
+pub(crate) fn building() -> (vk::PipelineStageFlags2, vk::AccessFlags2, vk::AccessFlags2) {
+    use vk::{AccessFlags2 as A, PipelineStageFlags2 as S};
+    if !WORLD.load(Relaxed) {
+        return Default::default();
+    }
+    let (read, write) = (A::ACCELERATION_STRUCTURE_READ_KHR, A::ACCELERATION_STRUCTURE_WRITE_KHR);
+    (S::ACCELERATION_STRUCTURE_BUILD_KHR, read, write)
+}
 /// Stufen, in denen Shader Daten lesen und schreiben
 pub(crate) fn shaders() -> vk::PipelineStageFlags2 {
     use vk::PipelineStageFlags2 as S;

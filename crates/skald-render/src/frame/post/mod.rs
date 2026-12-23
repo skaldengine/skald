@@ -1,7 +1,7 @@
 //! Nachbearbeitung in voller Auflösung: Bewegungsunschärfe, Überstrahlen, Schärfe und das fertige Bild. Belichtung,
 //! Farben und Tiefenschärfe stehen in `develop`. Nach der Oberfläche folgt auf Wunsch noch die Anpassung an Augen und
 //! Bildschirm.
-mod look;
+pub mod look;
 mod motion;
 
 use super::{
@@ -18,7 +18,7 @@ use std::{collections::HashMap, sync::Arc};
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
-struct PostPush {
+pub struct PostPush {
     f: u64,
     src: u32,
     dst: u32,
@@ -38,6 +38,13 @@ struct PostPush {
     tile: f32,
 }
 
+impl PostPush {
+    /// Nur für `display`: das fertige Bild und die Adresse von [`LookGpu`]
+    pub fn display(ldr: &Image, look: u64) -> Self {
+        let size = [ldr.w() as f32, ldr.h() as f32];
+        Self { look, dst: ldr.rw[0], size, ..Zeroable::zeroed() }
+    }
+}
 /// Was Rechner und Spieler verlangen
 pub struct Taste<'a> {
     pub q: &'a Quality,

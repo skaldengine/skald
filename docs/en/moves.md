@@ -1,0 +1,284 @@
+# Movement graphs
+
+`moves/<name>.toml` says how a character gets around: which recordings it uses for walking, stopping, turning and standing, when it changes from one to the next, and what lies on top. `moves = "<name>"` in `characters/<name>.toml` switches it on. Scripts still only set `e.vel` and call `turn`. Without `moves`, the engine works out walking and running by itself.
+
+The recordings come from [motion libraries](motion.md#import).
+
+```toml
+start = "free"
+
+[match.free]
+motions = ["hero/walk*", "hero/run*", "hero/turn*", "hero/stop*", "hero/idle*"]
+mirror = true
+
+[state.free]
+match = "free"
+to = [{ state = "guard", when = "armed", fade = 0.25 }]
+
+[state.guard]
+blend = { axes = ["side", "ahead"], motions = [
+  { motion = "hero/guard_idle", at = [0, 0] },
+  { motion = "hero/guard_f", at = [0, 1.8] },
+  { motion = "hero/guard_b", at = [0, -1.5] },
+  { motion = "hero/guard_l", at = [-1.6, 0] },
+  { motion = "hero/guard_l", at = [1.6, 0], mirror = true },
+] }
+to = [{ state = "free", when = "not armed" }]
+
+[layer.wounded]
+motion = "hero/limp"
+mask = "upper"
+weight = "pain"
+
+[param]
+armed = 0
+pain = 0
+```
+
+## States
+
+A state has exactly one of these:
+
+| | |
+|---|---|
+| `match` | **Motion matching.** Ten times a second the engine looks for the moment in all given recordings that fits best to the current pose and to where the character wants to be in one third, two thirds and one second. Starts, stops and turns come out by themselves if they were recorded. |
+| `blend` | **Blend space.** Recordings stand at points along one or more axes. The nearest are mixed in step. `follow` (8) is how fast the point follows, per second. |
+| `motion` | One recording. When it is over, `done` is true. |
+| `rest = true` | No recording: the resting pose set with `e:base` and the built-in gait, as for a character without `moves`. Good for a stance that was written as a pose. |
+
+More keys of a state:
+
+| Key | Default | |
+|---|---|---|
+| `to` | `[]` | Ways out: `state`, `when`, `fade` (0.3 seconds). The first that holds is taken. |
+| `sync` | – | Name of a group. When one state of the group follows another, the new recording starts at the same point of the step, left foot on left foot. |
+| `upper`, `upper_weight` | –, 1 | Puts a clip of the character on the upper body in this state. If the clip has a `mask` of its own, only that part is covered. This is how a run that was recorded with empty hands becomes a run with a sword: a pose with `mask = "arm_r"` and `upper_weight = 0.75` holds the weapon and still lets the arm swing a little. |
+| `hips` | 0 | Turns hips and legs towards the way, by at most this many degrees, while the upper body keeps looking ahead. With `upper` this lets a character run around an opponent although only running straight ahead was recorded. Walking backwards does not turn the hips. |
+
+`to` at the top of the file, before the first table, holds ways out of every state. They are looked at first.
+
+When a script changes the resting pose with `e:base("guard")` and a state has the same name, the character also enters this state. Conditions can lead on from there.
+
+## Motion matching
+
+| `[match.<name>]` | Default | |
+|---|---|---|
+| `motions` | required | `hero/run*` takes all that begin like this |
+| `mirror` | false | Use everything a second time with left and right swapped |
+| `body`, `path` | 1 | How much the pose and how much the path count |
+| `every` | 0.1 | Seconds between two searches. A new direction does not wait for it. |
+| `fade` | 0.3 | How long the difference after a change takes to fade |
+| `rate` | `[0.85, 1.2]` | How much a recording may be slowed down or sped up to match the speed of the character |
+| `only` | `[]` | Recordings for special moments, see below |
+
+```toml
+only = [
+  { motions = ["hero/tired*"], when = "stamina < 0.2" },
+  { motions = ["hero/armed*"], when = "armed" },
+]
+```
+
+While `when` holds, the search looks only at these recordings. Otherwise it leaves them out.
+
+The table for motion matching is built on the first start and kept in `cache/cooked`. `skald build` packs it with the libraries that the game uses.
+
+While feet stand, the figure can be up to 25 cm away from the place where the game keeps it (`e.pos`). This is what lets a heavy start look heavy while the control stays exact. Collision, hits and the camera use `e.pos`.
+
+## Conditions
+
+`when` compares numbers, joined with `and` and `or`: `speed > 0.3 and grounded`, `not armed`, `done or want > 1`. `and` binds more tightly.
+
+| | |
+|---|---|
+| `speed`, `want` | Actual and wanted speed in m/s, for a character 1.80 m tall |
+| `ahead`, `side` | Speed forward and to the right |
+| `up` | Speed upwards, negative while falling |
+| `slope` | How steep it goes up in the direction of the way, in degrees, negative downhill |
+| `face`, `turn` | Degrees still to turn, and degrees per second |
+| `aim_side`, `aim_up` | Where [`e:aim`](#aiming) points, in degrees from straight ahead, right and up |
+| `grounded`, `time`, `done` | Standing on something, seconds in this state, recording over |
+| names under `[param]` | Your own numbers, set with `e:param(name, value)` |
+
+## Layers
+
+A `[layer.<name>]` lies on top of every state, in the order of their names. It belongs to the character and costs nothing while its weight is 0.
+
+| Key | Default | |
+|---|---|---|
+| `motion`, `clip` or `blend` | one of them | A recording, a clip of the character, or a blend space as in a state |
+| `mask` | `full` | `upper`, `lower`, `arms`, `arm_l`, `arm_r`, `head`, or one from `[mask]` |
+| `add` | false | Put only the difference to the first frame on top |
+| `weight` | 1 | A number, or the name of a number: `weight = "pain"` |
+| `when` | – | Only while this holds |
+| `fade` | 0.2 | Seconds to come and go |
+| `step` | false | Runs in step with the legs instead of by the clock |
+
+Own masks say how much of each bone belongs to them. What is not listed is 0.
+
+```toml
+[mask]
+spear = { chest = 0.5, arm_r = 1, fore_r = 1, hand_r = 1, fingers_r = 1 }
+```
+
+Bones: `hips`, `spine`, `chest`, `neck`, `head`, and with `_l` or `_r`: `leg`, `shin`, `foot`, `toe`, `clav`, `arm`, `fore`, `hand`, `fingers`.
+
+`e:overlay` puts a layer on from a script, without a line in this file.
+
+## Events
+
+Recordings can carry markers from their [recipe](motion.md#recipes). More can be added here. They arrive in scripts as `anim` events, like those of clips.
+
+```toml
+[[event]]
+motion = "hero/run*"
+name = "jingle"
+foot = "l"          # whenever this foot lands, or t = 0.4 for a moment in seconds
+```
+
+## The body
+
+What the engine does to every pose, whatever it came from:
+
+```toml
+[body]
+lean = 1
+slope = 1
+```
+
+| Key | Default | |
+|---|---|---|
+| `lean` | 1 | Into curves, into a start, against a stop. 0 = only what was recorded |
+| `slope` | 1 | Uphill the body leans forward, downhill it sits back. From about 6 degrees the steps become shorter and quicker, by a quarter at 24 degrees and more |
+| `stride` | 1 | Longer or shorter steps when the character is faster or slower than `rate` allows, instead of sliding feet |
+
+### Aiming
+
+```lua
+hero:aim(boss)                              -- turns back, shoulder and arm so that the weapon points at the head
+hero:aim(v3(3, 1, -8), { with = "hand_r", weight = 1, fade = 0.15 })
+hero:aim(nil)
+```
+
+The target is a place or an entity, which is then followed. `at` moves the point, in the axes of the entity. The engine turns the back bone by bone, at most 70° to the side and 50° up or down. A layer with `blend = { axes = ["aim_side", "aim_up"], … }` uses recorded aiming poses instead.
+
+### Hands on things
+
+`e:reach` also takes an entity. The hand then follows it, wherever it goes:
+
+```lua
+hero:reach("hand_l", crate, { at = v3(-0.4, 0, 0), rot = { 90, 0, 0 } })
+hero:reach("hand_r", crate, { at = v3(0.4, 0, 0), rot = { -90, 0, 0 } })
+```
+
+`bone = "hand_r"` holds on to a bone of another character, `at` and `rot` then count from there.
+
+If a hand cannot get there, the back bends and turns towards it before the arm is stretched.
+
+## Two characters
+
+`pairs/<name>.toml` describes movements that two characters do together: grabs, finishing moves, handshakes, getting onto a horse.
+
+```toml
+[finish]
+a = "execute"             # clip of the first character
+b = "executed"            # clip of the second
+at = [0, 0, -1.3]         # where b stands, seen from a
+yaw = 180                 # and how it is turned
+meet = "stab"             # by this event of a, or this second, both are in place
+hold = [{ who = "b", hand = "hand_l", on = "hand_r", from = "stab", to = "out" }]
+```
+
+```lua
+world:pair("finish", hero, boss)
+```
+
+| Key | Default | |
+|---|---|---|
+| `a`, `b` | required | Clips. `b` may be missing if the second only has to be in the right place. |
+| `at`, `yaw` | `[0, 0, -1]`, 180 | Place of b in the axes of a at the moment of `meet`, in metres if a is 1.80 m tall |
+| `meet` | 0.25 | Second or event of a at which the places are exact |
+| `after` | 0 | Second or event of a at which b begins. Until then b goes on standing. |
+| `lead` | `"b"` | Who stays where it is: `a`, `b`, or `both` for half the way each |
+| `stay` | true | Until the end, the other follows the one who leads, on slopes and moving ground as well |
+| `most` | 1.5 | How many metres may be bridged. If more is missing, `world:pair` returns `nil` and nothing happens. |
+| `hold` | `[]` | A hand of `who` stays on a bone (`on`) of the other, `from` (default: `meet`) and `to` (default: the end) as in `meet`, `at` in the axes of this bone |
+
+`world:pair(name, a, b, { speed, fade, hold })` returns the seconds it takes. With `hold = true` both keep their last pose at the end, with `"a"` or `"b"` only this one. The event `pair` has `name`, `a`, `b` and `what`: `meet`, `done`, or `apart` when one of the two was interrupted.
+
+## Capes, coats and hair
+
+Chains of bones called `cape_<column>_<row>`, `skirt_…` (closed around the body) and others hang from the body as cloth. `[cloth.<name>]` in `characters/<name>.toml` changes how:
+
+```toml
+[cloth.cape]
+weight = 0.8
+stiff = 0.2
+[cloth.skirt]      # scales on leather
+weight = 3
+stiff = 0.6
+air = 0.4
+room = 0.5
+```
+
+When a raised knee throws a skirt up to the hip, lower `room`: weight and stiffness change little about it.
+
+| Key | Default | |
+|---|---|---|
+| `weight` | 0.5 | kg per m². Light cloth flies in the wind and brakes in the air, heavy cloth swings. |
+| `stiff` | 0.1 | Against folding: 0 = silk, 1 = leather |
+| `stretch` | 0 | How much it gives, 0.1 = 10 % at its own weight |
+| `air` | 1 | How much wind and headwind it catches |
+| `follow` | 0.3 | Share of the movement of the body that takes the cloth with it at once. 1 = no swing at all |
+| `thick` | 0.015 | Distance to body and ground in metres |
+| `rub` | 0.3 | Friction on body and ground |
+| `room` | 0.9 | How far a point may get away from its resting place, as a share of the length above it |
+
+The body shelters its cloth: a third of its own movement goes with the air around it, so a cape flies in a sprint without lying flat in the headwind.
+
+Cloth made of triangles instead of bones, which tears and hangs on walls, is described under [Physics](physics.md#cloth).
+
+## Many characters
+
+The engine spends time where it is seen. Close to the camera every character is worked out in every frame. Further away, hands, cloth and feet become simpler and the pose is worked out less often and filled in between. Characters out of view and more than 8 m away get a new pose in every fourth frame, for their shadows. An attack, a pair, climbing, `e:aim` or `e:reach` always gets the full pose, so that hits do not depend on the camera.
+
+`detail = 2` in `characters/<name>.toml` keeps the full pose twice as far away.
+
+## Why does it do that?
+
+```sh
+skald anim                          # every character: state, recording, clip, and the time all of them take
+skald anim explain hero             # why the pose is as it is
+skald anim graph hero               # states, ways out and layers, with the current values
+skald anim slide hero --seconds 5   # how far standing feet slide
+skald look --at hero --debug 8      # skeleton, feet and paths as a picture
+```
+
+`explain` answers in the order in which the pose came about:
+
+```json
+{
+  "state": "free", "since": 1.4, "because": "want > 0.1",
+  "from": { "match": "free", "motion": "hero/run_stop_2", "at": 0.63, "rate": 1.04,
+    "cost": { "total": 3.1, "feet": 0.8, "speed": 0.4, "path": 1.9 },
+    "instead": [{ "motion": "hero/run", "at": 0.2, "total": 5.7 }] },
+  "layers": [{ "name": "wounded", "weight": 0.4, "because": "pain = 0.4" }],
+  "body": { "drift_cm": 6.2, "lean": 3.5, "fade_left": 0.12, "feet": ["stands", "swings"] },
+  "waiting": [{ "state": "guard", "when": "armed", "now": { "armed": 0 } }]
+}
+```
+
+`cost` is what motion matching compares: smaller fits better. `instead` lists the best recordings that were not taken. `waiting` lists every way out and the numbers it looks at.
+
+In the running game, [debug view 8](motion.md#looking-at-motions) draws the skeleton, a green ring under every standing foot, the path the character wants in yellow and the path of the recording in magenta.
+
+## In scripts
+
+| | |
+|---|---|
+| `e:enter(state)` | Change the state now |
+| `e:param(name, value)` | Set a number from `[param]` |
+| `e.state`, `e.motion` | Current state, and recording that plays. Read only. |
+| `e.slide` | How fast the standing feet slide right now, m/s. Read only, for bots |
+| `e:aim(target, { with, at, weight, fade })` | See [Aiming](#aiming) |
+| `e:reach(hand, target, { at, rot, bone, fade, weight })` | See [Hands on things](#hands-on-things) |
+| `world:pair(name, a, b, { speed, fade, hold })` | See [Two characters](#two-characters) |

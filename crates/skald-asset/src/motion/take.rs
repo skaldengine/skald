@@ -11,17 +11,21 @@ pub struct Spot {
     pub yaw: f32,
 }
 impl Spot {
+    #[inline]
     pub fn turn(&self) -> Quat {
         Quat::from_rotation_y(self.yaw)
     }
     /// `o`, von hier aus gesehen, in der Welt
+    #[inline]
     pub fn then(&self, o: Spot) -> Spot {
         Spot { pos: self.pos + self.turn() * o.pos, yaw: self.yaw + o.yaw }
     }
     /// Wo `o` liegt, von hier aus gesehen
+    #[inline]
     pub fn to(&self, o: Spot) -> Spot {
         Spot { pos: self.turn().inverse() * (o.pos - self.pos), yaw: o.yaw - self.yaw }
     }
+    #[inline]
     pub fn lerp(&self, o: Spot, t: f32) -> Spot {
         Spot { pos: self.pos.lerp(o.pos, t), yaw: self.yaw + (o.yaw - self.yaw) * t }
     }
@@ -143,6 +147,7 @@ impl Take {
         all.fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3))
     }
     /// Zeitpunkt und Anteil zum nächsten. Im Kreis geht es von vorne weiter.
+    #[inline]
     fn at(&self, t: f32) -> (usize, f32) {
         let len = self.len();
         let t = if self.looped { t.rem_euclid(len) } else { t.clamp(0.0, len) };
@@ -155,6 +160,7 @@ impl Take {
         self.frame(i, u, out);
     }
     /// Zeitpunkt `i`, um den Anteil `u` zum nächsten hin
+    #[inline]
     pub fn frame(&self, i: usize, u: f32, out: &mut BonePose) {
         let i = i.min(self.frames - 1);
         let k = (i / bits::BLOCK).min(self.blocks.len() - 1);
@@ -163,6 +169,7 @@ impl Take {
         bits::unpack(&self.data[self.blocks[k] as usize..], i - k * bits::BLOCK, n, u, &mut out.root, &mut out.rot);
     }
     /// Stelle am Boden im Zeitpunkt `i`
+    #[inline]
     pub fn spot(&self, i: usize) -> Spot {
         let [x, z, yaw] = self.way[i.min(self.frames - 1)];
         Spot { pos: Vec3::new(x, 0.0, z), yaw }
@@ -190,10 +197,12 @@ impl Take {
         self.spot_at(a - base).to(self.spot_at(b - base))
     }
     /// Steht Fuß `k` im Zeitpunkt `i`?
+    #[inline]
     pub fn down(&self, i: usize, k: usize) -> bool {
         self.down[i.min(self.frames - 1)] >> k & 1 == 1
     }
     /// Zeitpunkt `i + by`, im Kreis von vorne weiter. `None` hinter dem Ende
+    #[inline]
     fn ahead(&self, i: usize, by: isize) -> Option<usize> {
         let n = i as isize + by;
         let last = self.frames as isize - 1;

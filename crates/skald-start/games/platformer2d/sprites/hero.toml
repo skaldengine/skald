@@ -1,0 +1,31 @@
+normal = "hero_n"
+glow = "hero_g"
+cell = [176, 176]
+foot = [88, 168]
+[clip.idle]
+frames = "0-7"
+speed = 7
+[clip.run]
+frames = "8-17"
+speed = 17
+events = { 3 = "step", 8 = "step" }
+[clip.jump]
+frames = "18-19"
+speed = 8
+[clip.fall]
+frames = "20-21"
+speed = 8
+[clip.land]
+frames = "22-24"
+speed = 18
+once = true
+next = "idle"
+[clip.wall]
+frames = "25-26"
+speed = 5
+[clip.dash]
+frames = "27-28"
+speed = 12
+[clip.swim]
+frames = "29-34"
+speed = 8

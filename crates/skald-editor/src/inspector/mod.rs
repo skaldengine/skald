@@ -1,12 +1,15 @@
 //! Eigenschaften der Auswahl. Die Felder kommen aus den Typen der Engine, neue Schlüssel erscheinen von selbst.
+mod curve;
 mod fits;
 pub mod form;
 pub mod help;
 pub mod hints;
+mod list;
 pub mod names;
 pub mod parts;
 pub mod pick;
 mod points;
+pub mod ramp;
 pub mod schema;
 pub mod slide;
 pub mod text;
@@ -110,6 +113,7 @@ fn kind_name(i: &Info) -> &'static str {
             ThingKind::Light => "Light",
             ThingKind::Water => "Water",
             ThingKind::Mist => "Mist",
+            ThingKind::Decal => "Decal",
             ThingKind::Indoor => "Room without light of the sky",
             ThingKind::Joint => "Joint between two things",
             ThingKind::Rope => "Rope or chain",

@@ -26,6 +26,7 @@ const OWN: &[Line] = &[
     ("emissive", "Glows in", "Light", Color),
     ("glow_mask", "Where it glows", "Light", Range(-1.0, 1.0, "")),
     ("sss", "Light enters the surface", "Light", Range(0.0, 1.0, "")),
+    ("pane", "Cloudy pane, light comes through", "Light", Range(0.0, 1.0, "")),
     ("sparkle", "Sparkling crystals", "Light", Range(0.0, 1.0, "")),
     ("wear", "Dirt and rubbed edges", "Age and weather", Range(0.0, 1.0, "")),
     ("moss", "Moss and lichen", "Age and weather", Range(0.0, 1.0, "")),
@@ -52,6 +53,7 @@ const LAYER: &[(&str, &str, Hint)] = &[
     ("metal", "Metal", Range(0.0, 1.0, "×")),
     ("bump", "Relief", Range(0.0, 3.0, "×")),
     ("depth", "Visible depth", Range(0.0, 0.2, " m")),
+    ("relief", "Stands out as real geometry", Range(0.0, 0.5, " m")),
     ("detail", "Fine structure and blotches", Range(0.0, 2.0, "")),
     ("uv", "Uses the UVs of the model", Auto),
     ("hex", "Pattern without repetition", Range(-1.0, 1.0, "")),
@@ -65,7 +67,7 @@ const STACK: &[(&str, &str, Hint)] = &[
 /// Tabellen für die Lagen: Name, Abschnitt. Nur die erste muss es geben
 const TABLES: [(&str, &str); 3] = [("a", "Base layer"), ("b", "Second layer"), ("c", "Rock on slopes, fine structure")];
 
-fn plain<T: serde::Serialize>(v: T) -> Value {
+pub(super) fn plain<T: serde::Serialize>(v: T) -> Value {
     serde_json::to_value(v).unwrap_or_default()
 }
 fn field(kind: &str, at: &str, (key, title, section, hint): Line, all: &Value) -> Field {
@@ -110,6 +112,12 @@ pub fn own() -> &'static [Field] {
             let f = field("paint", "paint.", (key, title, "Car paint", *hint), &paint);
             Field { part: Some("paint".into()), ..f }
         }));
+        for (table, section, rows, all) in super::clear::tables() {
+            v.extend(rows.iter().map(|(key, title, hint)| {
+                let f = field(table, &format!("{table}."), (key, title, section, *hint), &all);
+                Field { part: Some(table.into()), ..f }
+            }));
+        }
         v
     })
 }
@@ -129,7 +137,12 @@ mod tests {
     fn every_key_of_the_engine_has_a_field() {
         let keys = |v: Value| v.as_object().unwrap().keys().cloned().collect::<Vec<_>>();
         let have = |p: String| own().iter().any(|f| f.path == p);
-        let elsewhere = ["a", "b", "c", "layers", "paint"];
+        let elsewhere = ["a", "b", "c", "layers", "paint", "glass", "veil", "decal"];
+        for (table, _, _, all) in super::super::clear::tables() {
+            for k in keys(all) {
+                assert!(have(format!("{table}.{k}")), "{table}.{k} needs a line in material/clear.rs");
+            }
+        }
         for k in keys(plain(PaintDesc::default())) {
             assert!(have(format!("paint.{k}")), "{k} needs a line in PAINT");
         }

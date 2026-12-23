@@ -1,0 +1,23 @@
+# The numbers of the game. scripts/start.luau reads them with data("balance").
+[gun]
+damage = 26
+every = 0.13                # seconds between two shots
+spread = 2.2                # degrees
+range = 26
+push = 3.0
+
+[enemy]
+hp = 60
+speed = [3.2, 4.8]          # slowest and fastest, m/s
+damage = 14
+every = 1.0                 # seconds between two blows
+reach = 1.25
+
+[waves]
+count = [6, 9, 13, 18, 24]  # enemies per wave
+together = [6, 9, 12, 16, 20] # how many at once
+pause = 4.0                 # seconds before the next wave
+
+[barrel]
+damage = 140
+radius = 4.2

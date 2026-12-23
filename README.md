@@ -1,8 +1,8 @@
 # Skald
 
-Skald is an all-in-one 3D game engine. It started with story-driven action games and is growing into racing, PvP and simulations. Everything, from the scene to the camera work to the test run, is a text file and a command.
+Skald is an all-in-one game engine for 3D and 2D. It started with story-driven action games and is growing into racing, PvP and simulations. Everything, from the scene to the camera work to the test run, is a text file and a command.
 
-> This repository holds version 0.0.1, made for story games. The editor, weather, water and more are finished and come with the next version. Racing, networking, PvP and simulation are being built. [What works today](https://vibec-studios.github.io/skald/#t-state)
+> This repository holds version 0.0.1, made for story games. The editor, weather, water and more are finished and come with the next version. Racing, networking, PvP, simulation and 2D are being built. [What works today](https://vibec-studios.github.io/skald/#t-state)
 
 [![Winter landscape from the demo game Weltenflug, rendered by Skald](docs/media/hero.jpg)](https://vibec-studios.github.io/skald/#trailer)
 
@@ -29,6 +29,8 @@ Skald is written from scratch in Rust on top of Vulkan, with shaders in Slang an
 ![A wanderer in the gorge of Klamm](docs/media/gorge.jpg)
 
 **Characters.** An animation says where hands, feet and blade are at a few moments. The engine solves the limbs and adds walking, foot placement, breathing, balance, cloth and hit reactions. Motion capture and animations from other programs can be imported, fitted to any body and mixed in; starts, turns and stops are then found in the recordings while playing.
+
+**Any kind of game.** `skald new mygame --kind platformer` makes a small game that is playable at once: first person, from behind, from above, from the side, a strategy map, a puzzle, a story. Their parts are [building blocks](docs/en/building-blocks.md) that work in every game: ways to move, cameras, split screen for up to four, doors, switches, checkpoints, health, waves, score.
 
 **Stories.** Cutscenes, dialogue, quests, a follow camera, sword combat, crowds and flying creatures come as modules for scripts. Three demos show how they are used: *Winterwacht*, a short story with a boss fight, *Weltenflug*, a camera flight through a valley, a village and a castle, and *Klamm*, a complete small game: a walk through a gorge, a passage behind a waterfall and a temple in the mountain, where a boss with two forms and a dragon waits.
 
@@ -63,40 +65,37 @@ Measured on an Intel Arc A750 (8 GB) with an i5-12600K under Windows 11, in a wi
 
 ## Quick start
 
-You need Windows, Rust 1.88 or newer, the C++ build tools of Visual Studio and a graphics card with Vulkan mesh shaders and ray queries.
+You need Windows and a graphics card with Vulkan mesh shaders and ray queries. A game lives in a folder of its own, anywhere:
+
+```powershell
+skald new mygame        # a small playable game: models and textures are generated, nothing is downloaded
+cd mygame
+skald play
+```
+
+`skald import model.glb` brings in your own glTF models, `skald edit` opens the editor, `skald build` makes the finished game. [Getting started](docs/en/getting-started.md) goes on from here.
+
+**Where `skald` comes from.** From the next version on it is a folder to download and unpack, with everything in it. Until then build it from its sources, with Rust 1.88 or newer and the C++ build tools of Visual Studio:
 
 ```powershell
 git clone https://github.com/vibec-studios/skald
 cd skald
 powershell -ExecutionPolicy Bypass -File scripts/setup.ps1     # downloads the shader compiler
-cargo build --release
-target/release/skald new mygame                                # a small playable game
-target/release/skald --game mygame play
+cargo build --release                                          # target/release/skald.exe, works from every folder
+python scripts/pack_engine.py                                  # optional: the folder to unpack elsewhere
 ```
 
-`skald new` generates its models and textures, so nothing else has to be downloaded. `skald --game mygame import model.glb` brings in your own glTF models.
-
-The demos Winterwacht and Weltenflug need 3.2 GB of models, textures and sounds that are too large for Git. One script fetches them:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/assets.ps1
-target/release/skald play                       # Winterwacht
-target/release/skald --game weltenflug play     # Weltenflug
-```
-
-The third demo, Klamm, is newer than the release. Its files are [described here](docs/en/getting-started.md#assets-of-the-demo-games).
-
-To see the demos without building anything, download them ready to run from the [release](https://github.com/vibec-studios/skald/releases/tag/v0.0.1). Weltenflug comes in two parts, unpack both into the same folder.
+**The demo games** are examples, no game needs them. Winterwacht and Weltenflug are ready to run in the [release](https://github.com/vibec-studios/skald/releases/tag/v0.0.1). Weltenflug comes in two parts, unpack both into the same folder. [How to change them, and where Klamm is](docs/en/demos.md).
 
 ## Working with an agent
 
-Start the engine without a window and leave it running. Every other command talks to it.
+In the folder of the game, start the engine without a window and leave it running. Every other command talks to it.
 
 ```console
 $ skald dev --headless &
 $ skald look --at boss --side front          # photograph the boss
 $ skald variants env.fog 0.004,0.01,0.02     # three values on one sheet
-$ sed -i 's/^fog = .*/fog = 0.01/' games/winterwacht/scenes/winterwacht.toml
+$ sed -i 's/^fog = .*/fog = 0.01/' scenes/start.toml
 $ skald change                               # before, after, difference, errors, GPU cost
 $ skald press --move "0;1" --frames 60       # walk for one second
 $ skald rewind 3                             # and go back
@@ -105,7 +104,7 @@ $ skald check && skald test                  # validate all files, let bots play
 
 Answers are JSON plus picture files. `skald mcp` offers the same commands as tools over the Model Context Protocol and returns the pictures directly.
 
-[`AGENTS.md`](AGENTS.md) is written for the agent. [Working with an agent](docs/en/agents.md) explains the loop for the person beside it.
+`skald new` writes an `AGENTS.md` for the agent into every new game. [Working with an agent](docs/en/agents.md) explains the loop for the person beside it.
 
 ![The village of Weltenflug in its snowy valley](docs/media/village.jpg)
 
@@ -113,7 +112,7 @@ Answers are JSON plus picture files. `skald mcp` offers the same commands as too
 
 | | |
 |---|---|
-| [Getting started](docs/en/getting-started.md) | Build, create a game, import a model, change something |
+| [Getting started](docs/en/getting-started.md) | Create a game, change something, import a model |
 | [Architecture](docs/en/architecture.md) | How a frame and the simulation work |
 | [Scene and data formats](docs/en/scene-format.md) | Every key with type and default |
 | [Scripting](docs/en/scripting.md) | Every function and module |
@@ -128,6 +127,7 @@ Answers are JSON plus picture files. `skald mcp` offers the same commands as too
 | [Shipping a game](docs/en/shipping.md) | Finished games, pack files, updates |
 | [Performance](docs/en/performance.md) | What the engine regulates and what you decide |
 | [Graphics cards and reports](docs/en/graphics-cards.md) | What a computer can do, and a report when something is wrong on it |
+| [The demo games](docs/en/demos.md) | Play them, get their files, build them again |
 | [Known limitations](docs/en/limitations.md) | Read before planning a game |
 
 ## Repository
@@ -136,7 +136,7 @@ Answers are JSON plus picture files. `skald mcp` offers the same commands as too
 |---|---|
 | `crates/` | The engine: `skald-files`, `skald-gpu`, `skald-asset`, `skald-render`, `skald-core`, `skald-cli` |
 | `shaders/` | Slang shaders |
-| `games/` | The three demos as text files |
+| `games/`, `examples/` | The three demos and the laboratory as text files. The engine does not need them. |
 | `art/` | Python scripts that generate the models, textures and sounds of the demos |
 | `docs/en/` | Documentation. `skald docs` prints and searches it. |
 | `site/`, `scripts/` | Website, setup and small tools |
@@ -145,7 +145,7 @@ Answers are JSON plus picture files. `skald mcp` offers the same commands as too
 
 Version 0.0.1 is the first public version. It has been tested on one computer, with an Intel Arc A750 under Windows 11. NVIDIA and AMD cards may work, because the engine uses no vendor-specific extensions, but nobody has tried. On Linux Skald builds and passes its automatic tests, but nobody has run it there with a graphics card. There is no fallback for cards without mesh shaders or ray tracing.
 
-Source comments and a few names in the file formats are German. File formats and script functions can change in any version. There is no streaming while a scene runs, no glass and no key rebinding. The full list is under [Known limitations](docs/en/limitations.md).
+Source comments and a few names in the file formats are German. File formats and script functions can change in any version. There is no streaming while a scene runs and no key rebinding. The full list is under [Known limitations](docs/en/limitations.md).
 
 ## License
 

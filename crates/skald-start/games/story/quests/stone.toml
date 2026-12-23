@@ -1,0 +1,22 @@
+title = "The stone that called"
+text = "The crystal in the circle has gone dark. Nobody in the hills will find the way down tonight."
+after = "It shines again. Somewhere above the trees, somebody has turned around and is walking towards it."
+main = true
+[[step]]
+id = "splinters"
+text = "Find the splinters of the crystal"
+count = "count('splinter')"
+of = 3
+mark = ["splinter1", "splinter2", "splinter3"]
+note = "They fly when it breaks. Wren heard them come down: one at the gate, one by the water stones, one in the trees."
+[[step]]
+id = "kindle"
+text = "Put them back into the circle"
+done = "stone.lit"
+run = "take('splinter', 3)"
+mark = "crystal"
+[[step]]
+id = "back"
+text = "Talk to Wren"
+done = "wren.thanked"
+mark = "wren"

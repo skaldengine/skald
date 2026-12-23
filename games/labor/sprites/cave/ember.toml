@@ -1,0 +1,6 @@
+glow = "ember_g"
+cell = [12, 12]
+foot = [6, 6]
+[clip.idle]
+frames = "0-7"
+speed = 10

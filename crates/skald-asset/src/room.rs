@@ -1,6 +1,18 @@
 //! Platz im Arbeitsspeicher für das Aufbereiten. Ein großes Bild braucht dabei zehnmal so viel wie fertig, und auf acht
 //! Threads zugleich waren das 10 GB. Wer viel braucht, wartet hier, bis andere fertig sind.
-use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
+//!
+//! Gerechnet wird auf eigenen Threads. Auf denen des Aufrufers ginge es nicht: Wer dort auf Teile seiner Arbeit wartet,
+//! nimmt sich so lange die nächste vor, und die wartet dann auf den Platz, den er selbst belegt.
+use anyhow::Result;
+use rayon::{ThreadPool, ThreadPoolBuilder};
+use std::{
+    panic::resume_unwind,
+    sync::{
+        Condvar, Mutex, MutexGuard, OnceLock, PoisonError,
+        atomic::{AtomicUsize, Ordering::Relaxed},
+    },
+    thread::{available_parallelism, scope},
+};
 
 /// So viel belegt das Aufbereiten zusammen. Was allein schon mehr braucht, läuft allein
 const LIMIT: u64 = 2500 << 20;
@@ -12,7 +24,7 @@ fn used() -> MutexGuard<'static, u64> {
     USED.lock().unwrap_or_else(PoisonError::into_inner)
 }
 /// Gibt den Platz am Ende zurück, auch nach einem Fehler
-pub struct Room(u64);
+struct Room(u64);
 impl Drop for Room {
     fn drop(&mut self) {
         *used() -= self.0;
@@ -20,17 +32,65 @@ impl Drop for Room {
     }
 }
 /// Warten, bis so viele Bytes frei sind
-pub fn room(bytes: u64) -> Room {
+fn room(bytes: u64) -> Room {
     let full = |u: &mut u64| *u > 0 && *u + bytes > LIMIT;
     let mut u = LESS.wait_while(used(), full).unwrap_or_else(PoisonError::into_inner);
     *u += bytes;
     Room(bytes)
 }
+/// Rechnen, sobald so viele Bytes frei sind. `f` darf rayon benutzen, aber nicht selbst wieder um Platz bitten
+pub fn with_room<T: Send>(bytes: u64, f: impl FnOnce() -> T + Send) -> T {
+    static HANDS: OnceLock<Option<ThreadPool>> = OnceLock::new();
+    let n = rayon::current_num_threads();
+    let build = || ThreadPoolBuilder::new().num_threads(n).thread_name(|i| format!("cook {i}")).build().ok();
+    let _room = room(bytes);
+    let Some(hands) = HANDS.get_or_init(build) else { return f() };
+    // Der Umweg über einen Thread, der nicht zu rayon gehört: Der Aufrufer schläft dann, statt sich Arbeit zu suchen
+    scope(|s| s.spawn(|| hands.install(f)).join()).unwrap_or_else(|p| resume_unwind(p))
+}
+/// Mehrere große Dinge zugleich aufbereiten, jedes auf einem eigenen Thread, damit keiner von rayon darauf wartet
+pub fn apart<T: Sync, R: Send>(all: &[T], f: impl Fn(&T) -> Result<R> + Sync) -> Result<Vec<R>> {
+    let n = available_parallelism().map_or(1, |n| n.get()).min(all.len());
+    if n <= 1 {
+        return all.iter().map(f).collect();
+    }
+    let next = AtomicUsize::new(0);
+    let work = || {
+        let mut out = vec![];
+        while let Some((k, x)) = Some(next.fetch_add(1, Relaxed)).and_then(|k| Some((k, all.get(k)?))) {
+            let r = f(x);
+            if r.is_err() {
+                next.store(all.len(), Relaxed);
+            }
+            out.push((k, r));
+        }
+        out
+    };
+    let mut done: Vec<_> = scope(|s| {
+        let hands: Vec<_> = (0..n).map(|_| s.spawn(work)).collect();
+        hands.into_iter().flat_map(|h| h.join().unwrap_or_else(|p| resume_unwind(p))).collect()
+    });
+    done.sort_unstable_by_key(|d| d.0);
+    done.into_iter().map(|d| d.1).collect()
+}
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rayon::prelude::*;
     use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
+    #[test]
+    fn many_large_things_with_inner_work_finish_in_order() {
+        let all: Vec<u64> = (0..200).collect();
+        let one = |k: &u64| {
+            let most = with_room(LIMIT / 2, || (0..20_000u64).into_par_iter().map(|x| x ^ k).max());
+            assert!(most > Some(0));
+            Ok(*k)
+        };
+        assert_eq!(apart(&all, one).unwrap(), all);
+        let bad = |k: &u64| if *k == 7 { anyhow::bail!("seven") } else { Ok(*k) };
+        assert_eq!(apart(&all, bad).unwrap_err().to_string(), "seven");
+    }
     #[test]
     fn never_more_than_allowed_and_never_stuck() {
         let (now, most) = (AtomicU64::new(0), AtomicU64::new(0));
@@ -50,5 +110,15 @@ mod tests {
             }
         });
         assert_eq!((now.load(SeqCst), most.load(SeqCst)), (0, LIMIT * 2));
+    }
+    /// So bereitet das Spiel seine Modelle auf: viele zugleich, und jedes rechnet selbst wieder auf allen Kernen
+    #[test]
+    fn work_inside_of_work_does_not_wait_for_itself() {
+        let (send, done) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let one = |k: u64| with_room(LIMIT / 2, || (0..4000u64).into_par_iter().map(|i| (i * k) % 7).sum::<u64>());
+            send.send((0..200u64).into_par_iter().map(one).sum::<u64>()).ok();
+        });
+        assert!(done.recv_timeout(std::time::Duration::from_secs(60)).is_ok(), "stuck");
     }
 }

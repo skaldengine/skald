@@ -3,7 +3,6 @@ use super::{R, Script, error::clean};
 use anyhow::Result;
 use mlua::{LuaSerdeExt, ObjectLike, Value};
 use serde_json::json;
-use std::time::Instant;
 
 impl Script {
     /// Ein Luau-Ausdruck als JSON. Vektoren werden zu drei Zahlen, Dinge zu ihrem Ort.
@@ -11,7 +10,7 @@ impl Script {
         self.read(code).map_err(clean)
     }
     fn read(&self, code: &str) -> R<serde_json::Value> {
-        self.clock.set(Instant::now());
+        let _call = self.watch.call();
         Ok(match self.lua.load(code).set_name("=probe").eval::<Value>()? {
             Value::Vector(v) => json!([v.x(), v.y(), v.z()]),
             Value::UserData(u) => match u.get::<Value>("pos")? {

@@ -1,0 +1,5 @@
+# Whoever touches them goes back to where they last stood safely
+[[entity]]
+tags = ["thorns"]
+sprite = { image = "thorns", order = 4 }
+body = { kind = "trigger", size = [1.9, 0.45] }

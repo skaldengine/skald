@@ -1,0 +1,11 @@
+normal = "slime_n"
+glow = "slime_g"
+cell = [24, 24]
+foot = [12, 21]
+[clip.idle]
+frames = "0-3"
+speed = 6
+[clip.hop]
+frames = "4-7"
+speed = 9
+once = true

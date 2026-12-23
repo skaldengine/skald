@@ -5,7 +5,10 @@
 #include "cache_cell.slang"
 #include "cloud_shade.slang"
 #include "common.slang"
+#include "decals.slang"
+#include "glass_light.slang"
 #include "lamp_seen.slang"
+#include "land_types.slang"
 #include "lights.slang"
 #include "math.slang"
 #include "noise.slang"
@@ -59,21 +62,23 @@ Hit hit_at(Frame* f, uint inst, uint prim, float2 bc, float3 o, float3 d, float 
     h.pos = o + d * h.t;
     Instance* i = f->instances + inst;
     Mesh* m = f->meshes + i->mesh;
-    uint pr = prim + i->rt_first;
     float3 w = float3(1 - bc.x - bc.y, bc);
-    uint3 ix = uint3(m->rt_idx[pr * 3], m->rt_idx[pr * 3 + 1], m->rt_idx[pr * 3 + 2]);
-    Vertex a = m->verts[ix.x], b = m->verts[ix.y], c = m->verts[ix.z];
+    uint4 ix = ray_tri(i, m, prim);
+    Point a = ray_point(i, m, ix.x), b = ray_point(i, m, ix.y), c = ray_point(i, m, ix.z);
     float3 n = i->skinned != nullptr ? unpack_n(i->skinned[ix.x].normal) * w.x + unpack_n(i->skinned[ix.y].normal) * w.y
             + unpack_n(i->skinned[ix.z].normal) * w.z
-                                     : unpack_n(a.normal) * w.x + unpack_n(b.normal) * w.y + unpack_n(c.normal) * w.z;
+                                     : a.normal * w.x + b.normal * w.y + c.normal * w.z;
     h.n = xform_n(i->m0, i->m1, i->m2, n);
     h.back = dot(h.n, d) > 0;
     if (h.back) h.n = -h.n;
-    Material mt = f->materials[i->materials[m->rt_mat[pr]]];
+    bool land = (i->flags & I_LAND) != 0;
+    Material mt = f->materials[i->materials[land ? land_first(a.color) : ix.w]];
     float4 vc = unpack_u8(a.color) * w.x + unpack_u8(b.color) * w.y + unpack_u8(c.color) * w.z;
+    // Bei einer Landschaft stehen dort die Anteile der Böden
+    if (land) vc = float4(float(m->verts[ix.x].tangent & 255) / 255, 0, 0, 0);
     float3 lp = a.pos * w.x + b.pos * w.y + c.pos * w.z;
     // Eine Texturprobe in grober Stufe genügt für Spiegelbild und Farbabgabe
-    float3 an = abs(unpack_n(a.normal));
+    float3 an = abs(a.normal);
     float2 uv = (mt.flags & M_UV_A) != 0 ? a.uv * w.x + b.uv * w.y + c.uv * w.z
         : (mt.flags & M_TERRAIN) != 0    ? h.pos.xz - f->origin.xz
         : an.x > an.y && an.x > an.z     ? float2(lp.z, -lp.y)
@@ -99,6 +104,15 @@ Hit hit_at(Frame* f, uint inst, uint prim, float2 bc, float3 o, float3 d, float 
         h.albedo = lerp(h.albedo, float3(.85, .90, .95), smoothstep(1.02 - i->snow * .85, 1.22 - i->snow * .85, h.n.y));
     h.emissive = mt.emissive * i->glow * (mt.glow_mask < 0 ? sq(vc.b) : 1);
     if ((mt.flags & M_EMBER) != 0) h.emissive += float3(5, .9, .07) * vc.b * i->glow * .5;
+    if (CLEAR && (f->decals_n != 0 || (i->flags >> 16 & 31) != 0)) {
+        Flat s = { h.albedo, h.emissive, h.rough, h.metal, 0 };
+        float3 ln = normalize(a.normal * w.x + b.normal * w.y + c.normal * w.z);
+        decals_flat(f, i, h.pos, h.n, lp, ln, max(t * cone, .002), s);
+        h.albedo = s.base;
+        h.emissive = s.glow;
+        h.rough = s.rough;
+        h.metal = s.metal;
+    }
     return h;
 }
 
@@ -142,9 +156,27 @@ float3 shade(Frame* f, Hit h, float3 d, inout uint s, float own = 1, bool sharp 
     FRESH = true;
     c = 0;
     float nl = dot(h.n, f->sun_dir);
-    if (nl > 0 && !shadowed(f, o, f->sun_dir, .0005, 200, 1)) c += f->sun_color * cloud_shade(f, h.pos) * nl / PI;
+#ifdef ONE_LIGHT
+    // Sonne oder Lampe, nach Stärke gewürfelt: ein Schattenstrahl statt zweier
+    Light l;
+    float3 ld, e, sun = nl > 0 ? f->sun_color * cloud_shade(f, h.pos) * nl : float3(0);
+    float di;
+    if (!pick_light(f, h.pos, h.n, s, l, ld, di, e, float2(rnd(s), rnd(s)), h.channels)) e = 0;
+    float a = lum(sun), b = lum(e), far = 200;
+    if (rnd(s) * (a + b) < a) {
+        e = sun * (a + b) / a;
+        ld = f->sun_dir;
+    } else {
+        e *= (a + b) / max(b, 1e-9);
+        far = free_way(l, di);
+    }
+    if (a + b > 0 && !shadowed(f, o, ld, .0005, far, 1)) c = e / PI * through(f, o, ld, far);
+#else
+    if (nl > 0 && !shadowed(f, o, f->sun_dir, .0005, 200, 1))
+        c += f->sun_color * cloud_shade(f, h.pos) * nl / PI * through(f, o, f->sun_dir, 200);
     float fresh;
     c += lamp_at(f, h.pos, h.n, o, h.channels, f->hit_shadows, s, fresh);
+#endif
     // Rest: das Licht der Umgebung
     c += guess(f, h);
     return c * body + glow;

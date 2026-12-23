@@ -1,37 +1,115 @@
-// Was alle Schritte der Geometrie teilen: Befehls- und Clusterlisten, ihre Grenzen, der Mittelpunkt einer Hülle.
+// Was alle Schritte der Geometrie teilen: Warteschlangen mit ihren indirekten Befehlen und ihre Grenzen.
 #pragma once
+#include "cluster.slang"
 #include "common.slang"
 #include "math.slang"
 
-struct Lists {
-    // Indirekte Befehle: [0] Cluster-Prüfung, [3] zweite Prüfung, [6] Zeichnen 1, [9] Zeichnen 2,
-    // Zähler: [12] Chunks, [13] sichtbar 1, [14] zurückgestellt, [15] sichtbar 2, [16] Dreiecke
-    // Blätter und Aufgelöstes brauchen einen Fragment-Shader, der Pixel verwirft: [20] sichtbar 1, [21] sichtbar 2,
-    // [22] Zeichnen 1, [25] Zeichnen 2
-    uint args[32];
+/// Warteschlange: x, y, z sind zugleich der indirekte Befehl für den Schritt, der sie abarbeitet
+struct Queue {
+    uint x, y, z;
+    uint n;
 };
-struct Push {
-    Frame* f;
+struct Lists {
+    Queue q[40];
+};
+static const uint Q_NODES = 0; // je Stufe des Baums eine, ab 8 für den zweiten Durchgang
+static const uint Q_CLUSTERS = 16; // zu prüfende Cluster, 17 im zweiten Durchgang
+static const uint Q_SOLID = 18; // zu zeichnen, 19 im zweiten Durchgang
+static const uint Q_CUT = 20; // ebenso mit Löchern: Blätter und Aufgelöstes verwerfen Pixel
+static const uint Q_RETRY = 22; // Cluster, die im letzten Bild verdeckt waren
+static const uint Q_LATE_NODES = 23; // ebenso Knoten
+static const uint Q_LATE_THINGS = 24; // ebenso ganze Dinge
+static const uint Q_PAGES = 25; // Seiten, die dieses Bild braucht
+static const uint Q_BLOCKS = 26; // sichtbare Blöcke von Feldern
+static const uint Q_LATE_SEEDS = 27; // im letzten Bild verdeckte Kopien
+static const uint Q_ROWS = 28; // vergebene Zeilen
+static const uint Q_TRIS = 31;
+static const uint Q_DICE = 32; // Cluster mit Relief, die feiner zerlegt werden, 33 im zweiten Durchgang
+static const uint Q_PATCH = 34; // Teile ihrer Dreiecke zum Zeichnen, 35 im zweiten Durchgang
+/// Gruppen nebeneinander, danach beginnt die nächste Zeile
+static const uint WIDE = 256;
+
+/// Felder unbewegter Kopien, siehe fields.slang. Gegenstück: crates/skald-render/src/fields
+struct Seed {
+    float3 pos;
+    float scale;
+    int16_t rot[4];
+    uint16_t kind;
+    uint16_t variation;
+    uint pad;
+};
+struct Kind {
+    uint mesh;
+    uint flags;
+    float lod_bias;
+    uint pad;
+};
+struct Field {
+    Seed* seeds;
+    float4* blocks;
+    Kind* kinds;
+    uint count;
+    uint block_count;
+    float snow;
+    float far;
+    uint rt;
+    float least; // so hoch liegt echter Schnee mindestens
+    float fewer; // Anteil, der auf schwachen Karten fehlt
+    uint pad;
+};
+
+struct Sieve {
     Lists* l;
-    uint2* chunks;
+    uint2* nodes[2];
+    uint2* clusters;
     uint2* visible;
     uint2* retry;
-    uint2* work;
+    uint2* late_nodes;
+    uint* late_things;
+    uint2* answer; // Seite und Dringlichkeit, liest die CPU
+    uint max_nodes;
+    uint max_clusters;
+    uint max_solid; // dahinter stehen in derselben Liste die mit Löchern, von hinten
+    uint max_answer;
     uint hzb;
     uint hzb_mips;
     uint2 hzb_size;
+    Field* fields;
+    uint2* blocks; // Feld und Block darin
+    uint2* late_seeds; // Feld und Kopie
+    uint first_row; // ab hier gehören die Zeilen der Instanztabelle den Kopien
+    uint max_rows;
+    uint max_late;
+    uint max_dice;
+    uint2* dice;
+    uint max_patches; // stehen in `visible` hinter den Clustern
+    uint pad;
+};
+struct Push {
+    Frame* f;
+    Sieve* w;
     uint phase; // 1 = zweiter Durchgang, 2 = ausgeschnittene Cluster
-    uint work_count;
+    uint level;
     uint vis;
     uint2 size;
     uint dst[5];
 };
 [[vk::push_constant]] Push pc;
 
-static const uint MAX_CHUNKS = 65535;
-static const uint MAX_CLUSTERS = 524288;
-static const uint MAX_CUT = 196608; // stehen in derselben Liste von hinten
-static const uint MAX_SOLID = MAX_CLUSTERS - MAX_CUT;
+/// Plätze am Ende einer Schlange belegen. Zähler über die ganze Welle zusammenfassen: feste Adressen, ein Zugriff statt
+/// vieler. `per`: Einträge je Rechengruppe
+uint append(uint q, uint n, uint per) {
+    uint all = WaveActiveSum(n), at = 0;
+    Queue* k = &pc.w->l->q[q];
+    if (WaveIsFirstLane()) InterlockedAdd(k->n, all, at);
+    at = WaveReadLaneFirst(at);
+    if (WaveIsFirstLane() && all > 0) {
+        uint g = (at + all + per - 1) / per;
+        InterlockedMax(k->x, min(g, WIDE));
+        InterlockedMax(k->y, (g - 1) / WIDE + 1);
+    }
+    return at + WavePrefixSum(n);
+}
 
 /// Mittelpunkt einer Hüllkugel in der Welt. Figuren sind schon verformt, dort zählt ihr Standort
 float3 obj_center(Instance* i, float4 s) {

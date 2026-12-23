@@ -1,6 +1,8 @@
 # The same horse without tack
 model = "vierbeiner_pferd"
 anims = "vierbeiner_pferd"
+# The bot measures feet to the millimetre, wherever the camera looks
+detail = 10
 idle = "rest"
 radius = 0.36
 height = 1.65

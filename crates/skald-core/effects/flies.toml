@@ -1,0 +1,17 @@
+# A swarm of flies
+range = 18
+[[emitter]]
+name = "flies"
+look = "chunk"
+rate = 7
+area = [0.3, 0.25, 0.3]
+at = [0, 0.4, 0]
+spread = 0.5
+life = [2, 5]
+size = [0.0022, 0.0034]
+color = [0.02, 0.02, 0.022, 1]
+fade = [0.05, 0.05]
+drag = 5
+swirl = 3.2
+swirl_size = 0.16
+spin = 300

@@ -2,7 +2,7 @@
 //! als Ebene auf einem Arm.
 use super::{
     super::{Animator, Clip, Input, Rig},
-    BoneClip, Go, RigMap,
+    BoneClip, RigMap,
 };
 use crate::anim::{animator::Frame, motion::Mask};
 use anyhow::Result;
@@ -26,22 +26,7 @@ pub fn bake(c: &Arc<Clip>) -> Result<BoneClip> {
         .collect();
     let rig = Arc::new(Rig::new(&bones)?);
     let map = RigMap::human(&rig);
-    let i = Input {
-        pos: Vec3::ZERO,
-        yaw: 0.0,
-        scale: 1.0,
-        vel: Vec3::ZERO,
-        look: None,
-        wind: Vec3::ZERO,
-        airborne: false,
-        second: 0.115,
-        on: 0,
-        go: Go::default(),
-        hold: None,
-        afloat: 0.0,
-        narrow: 0.0,
-        bare: false,
-    };
+    let i = Input { scale: 1.0, second: 0.115, ..Input::default() };
     let flat = |_: f32, _: f32| (0.0, Vec3::Y);
     let n = ((c.len * RATE).ceil() as usize).max(1) + 1;
     let mut poses = vec![];

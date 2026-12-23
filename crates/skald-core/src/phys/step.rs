@@ -1,5 +1,5 @@
 //! Der Rechenschritt eines Bildes.
-use super::{Moved, Phys, g, layer::HEAVY, v};
+use super::{Moved, Phys, g, layer::FIRM, v};
 use glam::{Quat, Vec3};
 use rapier3d::prelude::*;
 use std::time::Instant;
@@ -30,7 +30,7 @@ impl Phys {
             let (p, r) = (g(b.translation()), b.rotation());
             let q = Quat::from_xyzw(r.x, r.y, r.z, r.w);
             // Worauf Figuren stehen können, trägt sie im nächsten Bild mit
-            let firm = |c: &ColliderHandle| self.w.colliders[*c].collision_groups().memberships.contains(HEAVY);
+            let firm = |c: &ColliderHandle| self.w.colliders[*c].collision_groups().memberships.intersects(FIRM);
             if !b.is_sleeping()
                 && b.colliders().first().is_some_and(firm)
                 && self.hulls.get(id).is_none_or(|h| h.boat.is_none())

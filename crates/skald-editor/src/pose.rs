@@ -58,6 +58,9 @@ fn spot(p: &Project, i: Item) -> Option<(&'static str, Can)> {
     Some(match info.kind {
         Kind::Thing(ThingKind::Entity | ThingKind::Prefab) => ("pos", can(true, true)),
         Kind::Thing(ThingKind::Place) if i.row.is_some() => ("pos", can(true, true)),
+        Kind::Thing(ThingKind::Cloth | ThingKind::Volume) => ("pos", can(true, true)),
+        // Seine Enden bewegen sich gemeinsam. Wo es an einem Ding hängt, führt das Ding
+        Kind::Thing(ThingKind::Rope) if ["a", "b"].iter().all(|k| p.get(i, k).is_none()) => ("from", can(true, true)),
         Kind::Thing(ThingKind::Light | ThingKind::Zone) => ("pos", can(false, false)),
         Kind::Thing(ThingKind::Mist | ThingKind::Indoor) => ("pos", can(false, true)),
         Kind::Thing(ThingKind::Water) if p.get(i, "path").is_none() => ("pos", can(false, true)),
@@ -77,23 +80,40 @@ pub fn vec3(v: &Value) -> Option<Vec3> {
         _ => None,
     }
 }
+/// Steht es in einer 2D-Szene? Dort hat sein Ort zwei Zahlen
+fn is_flat(p: &Project, i: Item) -> bool {
+    p.value(i, "pos").is_some_and(|v| v.as_array().is_some_and(|v| v.len() == 2))
+}
 fn scale(p: &Project, i: Item) -> Vec3 {
     let v = p.value(i, "scale").unwrap_or_default();
+    if let (Some([x, y]), true) = (v.as_array().map(|v| &v[..]), is_flat(p, i)) {
+        return Vec3::new(x.as_f64().unwrap_or(1.0) as f32, y.as_f64().unwrap_or(1.0) as f32, 1.0);
+    }
     v.as_f64().map_or_else(|| vec3(&v).unwrap_or(Vec3::ONE), |s| Vec3::splat(s as f32))
+}
+/// Winkel um y, x und z. In 2D steht nur der letzte da
+fn angles(p: &Project, i: Item) -> Vec3 {
+    let v = p.value(i, "rot").unwrap_or_default();
+    v.as_f64().map_or_else(|| vec3(&v).unwrap_or_default(), |z| Vec3::new(0.0, 0.0, z as f32))
 }
 /// `None`, wenn es an keinem bestimmten Ort steht
 pub fn get(p: &Project, i: Item) -> Option<Pose> {
     let (at, can) = spot(p, i)?;
-    let pos = vec3(&p.value(i, at)?)?;
+    let flat = at == "pos" && is_flat(p, i);
+    let mut pos = vec3(&p.value(i, at)?).map(|v| if flat { Vec3::new(v.x, v.z, 0.0) } else { v })?;
     let kind = p.info(i.thing)?.kind;
-    let r = if can.turn { p.value(i, "rot").as_ref().and_then(vec3).unwrap_or_default() } else { Vec3::ZERO };
+    if at == "from" {
+        pos = pos.lerp(vec3(&p.value(i, "to")?)?, 0.5);
+    }
+    let r = if can.turn { angles(p, i) } else { Vec3::ZERO };
     // Ein Innenraum dreht sich nur um die Hochachse
     let turn = if kind == Kind::Thing(ThingKind::Indoor) { p.value(i, "turn") } else { None };
     let r = turn.and_then(|t| t.as_f64()).map_or(r, |t| Vec3::X * t as f32);
     let rot = Quat::from_euler(EulerRot::YXZ, r.x.to_radians(), r.y.to_radians(), r.z.to_radians());
     let whole = matches!(kind, Kind::Thing(ThingKind::Entity | ThingKind::Prefab | ThingKind::Place));
+    let sized = whole || kind == Kind::Thing(ThingKind::Cloth);
     let ground = whole && p.value(i.thing, "ground").is_some_and(|v| v == true);
-    Some(Pose { pos, rot, scale: if whole { scale(p, i) } else { Vec3::ONE }, ground })
+    Some(Pose { pos, rot, scale: if sized { scale(p, i) } else { Vec3::ONE }, ground })
 }
 /// Winkel, wie sie im Text stehen: um y, x, z. Von mehreren gleichwertigen der, der `old` am nächsten liegt
 pub fn degrees(q: Quat, old: Vec3) -> Vec3 {
@@ -118,17 +138,32 @@ pub fn round(v: Vec3, n: f32) -> Value {
 pub fn apply(p: &mut Project, i: Item, from: &Pose, by: &Change, ground: &dyn Fn(f32, f32) -> f32) -> Result<()> {
     let Some((at, can)) = spot(p, i) else { return Ok(()) };
     let kind = p.info(i.thing).map(|x| x.kind);
+    if at == "from" {
+        let ends = ["from", "to"].map(|k| (k, p.value(i, k).as_ref().and_then(vec3).unwrap_or_default()));
+        return ends.into_iter().try_for_each(|(k, v)| p.set(i, k, round(by.point(v), 1000.0)));
+    }
     let lift = |v: Vec3| if from.ground { ground(v.x, v.z) } else { 0.0 };
     let world = from.pos + Vec3::Y * lift(from.pos);
     let mut pos = by.point(world);
     if from.ground {
         pos.y -= ground(pos.x, pos.z);
     }
-    let v = round(pos, 1000.0);
-    p.set(i, at, if at == "center" { json!([v[0], v[2]]) } else { v })?;
+    let (v, flat) = (round(pos, 1000.0), at == "pos" && is_flat(p, i));
+    p.set(
+        i,
+        at,
+        if at == "center" {
+            json!([v[0], v[2]])
+        } else if flat {
+            json!([v[0], v[1]])
+        } else {
+            v
+        },
+    )?;
     if can.turn && !by.turn.abs_diff_eq(Quat::IDENTITY, 1e-6) {
-        let old = p.value(i, "rot").as_ref().and_then(vec3).unwrap_or_default();
-        p.set(i, "rot", round(degrees((by.turn * from.rot).normalize(), old), 100.0))?;
+        let old = angles(p, i);
+        let mut r = round(degrees((by.turn * from.rot).normalize(), old), 100.0);
+        p.set(i, "rot", if flat && i.row.is_none() { r[2].take() } else { r })?;
     }
     if can.scale && !by.scale.abs_diff_eq(Vec3::ONE, 1e-5) {
         grow(p, i, kind, from, by.scale)?;
@@ -142,14 +177,26 @@ fn grow(p: &mut Project, i: Item, kind: Option<Kind>, from: &Pose, s: Vec3) -> R
             let old = p.value(i, "size").as_ref().and_then(vec3).unwrap_or(Vec3::ONE);
             p.set(i, "size", round(old * s, 100.0))
         }
+        Some(Kind::Thing(ThingKind::Volume)) => {
+            let old = p.value(i, "size").and_then(|v| v.as_array().cloned()).unwrap_or_default();
+            let ball = old.len() == 1;
+            let by = |k: usize| if ball { s.max_element() } else { s[k.min(2)] };
+            let n = |k: usize, v: &Value| (v.as_f64().unwrap_or(1.0) * by(k) as f64 * 100.0).round() / 100.0;
+            let new: Vec<f64> = old.iter().enumerate().map(|(k, v)| n(k, v)).collect();
+            p.set(i, "size", json!(new))
+        }
         Some(Kind::Thing(ThingKind::Water)) => pair(p, i, "size", s.x, s.z),
         Some(Kind::Thing(ThingKind::Scatter)) => pair(p, i, "radius", s.x, s.x),
         _ => {
             let n = from.scale * s;
+            if is_flat(p, i) && i.row.is_none() && (n.x - n.y).abs() > 1e-4 * n.x.abs() {
+                let v = round(n, 1000.0);
+                return p.set(i, "scale", json!([v[0], v[1]]));
+            }
             let even = (n.x - n.y).abs() < 1e-4 * n.x.abs() && (n.x - n.z).abs() < 1e-4 * n.x.abs();
             let one = (n.x as f64 * 1000.0).round() / 1000.0;
-            // Prefabs kennen nur eine Größe für alles
-            let single = even || kind == Some(Kind::Thing(ThingKind::Prefab));
+            // Prefabs und Tücher kennen nur eine Größe für alles
+            let single = even || matches!(kind, Some(Kind::Thing(ThingKind::Prefab | ThingKind::Cloth)));
             p.set(i, "scale", if single { json!(one) } else { round(n, 1000.0) })
         }
     }

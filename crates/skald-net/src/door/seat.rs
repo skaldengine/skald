@@ -11,6 +11,8 @@ pub(super) struct Seat {
     /// `None`: hier am Rechner, oder die Leitung ist gerade weg
     pub line: Option<(SocketAddr, Conn)>,
     pub local: bool,
+    /// Lenkt ein Skript. Er macht Platz, wenn sonst keiner mehr frei ist
+    pub bot: bool,
     pub gone: Time,
     /// Verstöße, klingen mit der Zeit ab
     pub strikes: f32,

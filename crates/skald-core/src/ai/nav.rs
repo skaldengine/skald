@@ -8,7 +8,7 @@ use super::{
 use crate::{
     assets::{Assets, Height},
     scene::{AgentDesc, NavDesc, ZoneDesc},
-    world::World,
+    world::{CHAR, CLIMB, Grove, World, is_plant},
 };
 use anyhow::{Context, Result};
 use glam::Vec3;
@@ -41,6 +41,7 @@ pub struct Nav {
     pub(super) job: Option<Job>,
     pub(super) land: Option<Arc<Height>>,
     pub(super) wet: Arc<skald_render::WaterSet>,
+    pub(super) grove: Option<Grove>,
     pub scratch: Scratch,
     pub sky: Option<Sky>,
     /// Zeit des ersten Baus in Millisekunden und wie viele Kacheln aus dem Speicher kamen
@@ -98,6 +99,7 @@ impl Nav {
             job: None,
             land: w.height.clone(),
             wet: w.water.clone(),
+            grove: Grove::new(w),
             scratch: Scratch::default(),
             sky: None,
             built: (0.0, 0),
@@ -114,7 +116,7 @@ impl Nav {
             let j = Jump { kind, from: h.from, to: h.to, poly: 0 };
             std::iter::once(j).chain(h.both.then_some(Jump { from: h.to, to: h.from, ..j }))
         };
-        let rungs = w.entities.iter().filter_map(|e| Some((e, e.ladder.as_ref()?))).flat_map(|(e, l)| {
+        let rungs = w.entities.of(CLIMB).filter_map(|e| Some((e, e.ladder.as_ref()?))).flat_map(|(e, l)| {
             let (up, front) = (e.rot * Vec3::Y * l.height * e.scale.y, e.rot * Vec3::NEG_Z);
             let (from, to) = (e.pos + front * 0.5, e.pos + up - front * 0.6);
             [(from, to), (to, from)].map(|(from, to)| Jump { kind: JumpKind::Ladder, from, to, poly: 0 })
@@ -129,11 +131,12 @@ impl Nav {
     }
     pub(super) fn quarry(&self, w: &World) -> Quarry {
         let mut rocks = w.phys.rocks();
-        rocks.retain(|r| self.counts(w, r.id));
+        rocks.retain(|r| !is_plant(r.id) && self.counts(w, r.id));
         Quarry {
             rocks,
             height: w.height.clone(),
             water: w.water.clone(),
+            grove: self.grove.as_ref().map(|g| g.now(w)),
             marks: self.marks.clone(),
             bodies: Arc::new(self.nets.iter().map(|n| n.desc.body()).collect()),
             raster: self.nets[0].mesh.raster,
@@ -219,13 +222,19 @@ fn extent(d: &NavDesc, w: &World, r: &Raster) -> ((i32, i32), (i32, i32)) {
         (lo, hi) = (Vec3::new(a.min(c), 0.0, b.min(e)), Vec3::new(a.max(c), 0.0, b.max(e)));
     } else {
         let mut take = |a: Vec3, b: Vec3| (lo, hi) = (lo.min(a), hi.max(b));
-        w.phys.rocks().iter().for_each(|k| take(k.low - d.margin, k.high + d.margin));
+        // Straßen eines Landes führen bis an seinen Rand, dorthin soll das Netz nicht von selbst reichen
+        let road = |id: u32| w.scene.land.is_some() && w.get(id).is_some_and(|e| e.tags.iter().any(|t| t == "land"));
+        w.phys
+            .rocks()
+            .iter()
+            .filter(|k| !is_plant(k.id) && !road(k.id))
+            .for_each(|k| take(k.low - d.margin, k.high + d.margin));
         for z in &w.scene.zone {
             let ZoneDesc { pos, size, .. } = z;
             let h = Vec3::new(size[0], 0.0, size[1]) * 0.5;
             take(*pos - h, *pos + h);
         }
-        w.entities.iter().filter(|e| e.char.is_some()).for_each(|e| take(e.pos - d.margin, e.pos + d.margin));
+        w.entities.of(CHAR).for_each(|e| take(e.pos - d.margin, e.pos + d.margin));
     }
     if lo.x > hi.x {
         (lo, hi) = (Vec3::ZERO, Vec3::ONE);

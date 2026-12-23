@@ -1,0 +1,9 @@
+# The player character of the landscape: the model of wanderer, and boots that leave prints in snow and mud
+model = "wanderer"
+anims = "wanderer"
+idle = "stand"
+radius = 0.30
+height = 1.8
+weight = 80
+accel = 18
+print = [0.29, 0.11, 0.07]

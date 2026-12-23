@@ -19,6 +19,7 @@ impl Gpu {
         Ok(Cmd {
             gpu: self.clone(),
             raw,
+            due: Default::default(),
             idx,
             queries,
             next_query: 0,
@@ -73,7 +74,7 @@ impl Gpu {
                 .wait_semaphore_infos(&waits)
                 .signal_semaphore_infos(&signals);
             let queue = self.side.as_ref().filter(|_| s.side).map_or(self.queue, |o| o.queue);
-            unsafe { self.dev.queue_submit2(queue, &[info], vk::Fence::null())? };
+            self.told(unsafe { self.dev.queue_submit2(queue, &[info], vk::Fence::null()) })?;
         }
         self.frame.fetch_add(1, Ordering::Relaxed);
         let stale = match present {
@@ -112,7 +113,7 @@ impl Gpu {
     pub fn wait_for(&self, value: u64) -> Result<()> {
         let (sems, values) = ([self.timeline], [value]);
         let info = vk::SemaphoreWaitInfo::default().semaphores(&sems).values(&values);
-        unsafe { self.dev.wait_semaphores(&info, u64::MAX) }.map_err(Into::into)
+        self.told(unsafe { self.dev.wait_semaphores(&info, u64::MAX) })
     }
     pub fn frame_index(&self) -> u64 {
         self.frame.load(Ordering::Relaxed)

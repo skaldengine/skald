@@ -3,26 +3,38 @@ mod air;
 mod camera;
 mod contact;
 mod curve;
+mod decal;
 mod develop;
 #[cfg(feature = "editor")]
 mod edit;
+mod effects;
 mod env;
+mod flat;
+mod flat_air;
 mod instance;
+mod plan;
 mod room;
+mod volumes;
 
 pub use air::*;
 pub use camera::Camera;
 pub use contact::{ContactDesc, ContactGpu};
 pub use curve::{CURVE, curve};
+pub use decal::{Decal, FOREVER, MAX_DECALS, MAX_ON_THING, Wipe};
 pub use develop::{Glare, Grade, Lens, Meter, Probe, Regions, Tone};
 #[cfg(feature = "editor")]
 pub use edit::*;
+pub use effects::*;
 pub use env::Env;
+pub use flat::*;
+pub use flat_air::*;
 pub use instance::*;
+pub use plan::*;
 pub use room::Room;
+pub use volumes::*;
 
-use crate::{Lamp, MistGpu, Particle, RibbonVert, Sheet, Stamp, Tide, Tread, UiFrame, UiItem, WaterSet};
-use std::sync::Arc;
+use crate::{Field, Lamp, MistGpu, RibbonVert, Rubber, Sheet, Stamp, Tide, Tread, UiFrame, UiItem, WaterSet};
+use std::sync::{Arc, RwLock};
 
 /// Alles, was ein Bild braucht. Das Spiel füllt es jeden Frame neu.
 #[derive(Default)]
@@ -33,8 +45,16 @@ pub struct View {
     pub time: f32,
     pub dt: f32,
     pub instances: Vec<Instance>,
+    pub fields: Vec<Arc<Field>>,
+    /// Schneeauflage für Felder ohne eigene
+    pub snow_cover: f32,
+    /// So viel echter Schnee liegt auf allen Feldern
+    pub snow_least: f32,
+    /// Anteil der Kopien, der auf schwachen Karten fehlt
+    pub fewer: f32,
     pub lights: Vec<Lamp>,
-    pub particles: Vec<Particle>,
+    pub effects: EffectsView,
+    pub volumes: Vec<VolumeView>,
     pub ribbons: Vec<RibbonVert>,
     pub stamps: Vec<Stamp>,
     pub ui: Vec<UiItem>,
@@ -47,11 +67,15 @@ pub struct View {
     pub rooms: Vec<Room>,
     /// Füße und Flügel, denen Pflanzen nachgeben. Die acht nächsten zählen
     pub treads: Vec<Tread>,
+    /// Fest in der Welt, spätere liegen über früheren. Dieselbe Liste noch einmal kostet nichts
+    pub decals: Arc<Vec<Decal>>,
     pub water: Arc<WaterSet>,
     /// Wasser, das steigt, fließt oder wogt. `None`, wenn alles stillsteht
     pub tide: Option<Tide>,
     /// Störungen der Wasseroberfläche in diesem Bild: x, z, Radius, Stärke
     pub drops: Vec<[f32; 4]>,
+    /// Straßen und Farbkarten auf dem Boden
+    pub plan: Option<Plan>,
     /// 0 = schwarz, 1 = normal
     pub fade: f32,
     /// Harter Schnitt: Zeitverlauf verwerfen
@@ -63,4 +87,24 @@ pub struct View {
     pub probe: Option<Probe>,
     /// Hintergrund eines Menüs: 0 = scharf, 1 = Mattglas
     pub backdrop: f32,
+    /// Reifenspuren einer Rennstrecke
+    pub rubber: Option<Arc<RwLock<Rubber>>>,
+    /// Wie der Boden der Landschaft aussieht, deren Kacheln in `instances` stehen
+    pub land: Option<Arc<crate::LandLook>>,
+    /// So schnell füllen sich Spuren im Boden wieder, in Metern je Sekunde
+    pub trail_heal: f32,
+    /// Eine 2D-Szene: Dann zählt nur das hier, dazu Zeit, Oberfläche und Blende. Von den Schritten für 3D läuft keiner
+    pub flat: Option<Box<FlatView>>,
+    /// Dieses Bild ist ein Teil des Bildschirms
+    pub part: Option<Part>,
+}
+/// Ein Bild auf einem geteilten Bildschirm
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Part {
+    pub at: [u32; 2],
+    pub size: [u32; 2],
+    /// Größe des ganzen Bildschirms
+    pub whole: [u32; 2],
+    /// Es folgen noch andere Bilder desselben Augenblicks
+    pub more: bool,
 }

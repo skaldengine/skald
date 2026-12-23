@@ -3,8 +3,10 @@ mod bar;
 pub mod cam;
 mod commands;
 pub mod craft;
+mod dots;
 mod drop;
-pub use drop::{label, place, put_on};
+pub mod flat;
+pub use drop::{ahead, label, place, put_on};
 mod fly;
 mod gizmo;
 mod look;
@@ -156,6 +158,6 @@ pub fn below(cx: &Cx, p: glam::Vec3, own: &std::collections::HashSet<u32>) -> Op
 fn progress() -> String {
     const STAGES: [&str; 5] =
         ["Graphics card", "Preparing shaders", "Loading models", "Loading textures", "Building the world"];
-    let (s, done, all) = skald_render::LOAD.get();
-    format!("{}  {} of {}", STAGES[(s as usize).min(4)], done, all.max(1))
+    let (s, share) = skald_render::LOAD.get();
+    format!("{}  {:.0} %", STAGES[(s as usize).min(4)], share * 100.0)
 }

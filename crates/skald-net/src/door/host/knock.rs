@@ -85,7 +85,7 @@ impl Host {
                 return Ok((k, true));
             }
             let pass = self.check_pass(&token)?;
-            let k = self.seats.iter().position(Option::is_none).ok_or(No::text(No::Full as u32))?;
+            let k = self.room().ok_or(No::text(No::Full as u32))?;
             let (name, note) = pass.map_or((name, String::new()), |p| (tidy(&p.name), p.note));
             self.seats[k] = Some(seat(name, note, None, false));
             Ok((k, false))
