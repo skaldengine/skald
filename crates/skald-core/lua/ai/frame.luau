@@ -24,7 +24,8 @@ function M.change(options, more, drop)
     end
 end
 
--- o: { team, squad, tactics, hp, poise, senses, search, lose, every, data, home, options, fight, drop, help, clips }
+-- o: { team, friends = {…}, squad, tactics, hp, poise, senses, search, lose, every, data, home, options, fight, drop,
+-- help, clips }
 function M.base(e, o, kind, senses, options)
     if o.help then table.insert(options, parts.fetch_help({ at = o.help })) end
     M.change(options, o.options, o.drop)
@@ -48,6 +49,9 @@ function M.base(e, o, kind, senses, options)
         lose = o.lose,
         every = o.every,
     })
+    for _, t in o.friends or {} do
+        nav:friends(me.team, t)
+    end
     me.kind, me.route, me.clips = kind, o.route, o.clips
     if o.hp then
         -- Wer schon einer war, fängt neu an
@@ -63,6 +67,44 @@ end
 function M.duty(o)
     if o.route then return parts.patrol(o.route, { speed = o.walk, wait = o.wait }) end
     return parts.post(o.post or o.home, o.yaw)
+end
+
+function M.longest(attacks)
+    local far = 0
+    for _, a in attacks do
+        far = math.max(far, a.reach[2])
+    end
+    return far
+end
+-- Kampf mit der Klinge: zuschlagen, wer dran ist, die anderen warten im Kreis
+function M.blades(o)
+    local far = M.longest(o.attacks)
+    local speed = o.speed or 4.4
+    local ring = o.ring or { far + 0.6, far + 2.6 }
+    local press = parts.close_in({ reach = far * 0.95, speed = speed, walk = o.stalk })
+    -- Wer keine Marke hat, bleibt draußen im Kreis statt sich vorzudrängen
+    local want = press.want
+    press.want = function(me)
+        local d = parts.foe_dist(me)
+        local s, why = want(me)
+        if d < ring[2] and not squad.ask(me, me.foe.who, "melee", 3 - d) then return 0, "waits for a turn" end
+        if d < ring[2] and s > 0 then return 0.8, "has the turn" end
+        return s, why
+    end
+    return {
+        parts.strike(o.attacks, { combo = o.combo, rest = o.rest }),
+        press,
+        parts.circle({ range = ring, flank = o.flank }),
+        parts.retreat({ below = o.retreat or 0.25 }),
+        parts.flank({ range = { ring[1], ring[2] + 2 }, reach = far, speed = speed }),
+    }
+end
+-- Kampf aus der Entfernung, mit `o.cover` aus der Deckung
+function M.bows(o)
+    local b = o.bow or {}
+    local list = { parts.shoot(b, o), parts.take_position(b, o), parts.keep_watch() }
+    if o.cover then table.insert(list, parts.use_cover(b, o)) end
+    return list
 end
 
 -- o.fight: weitere Möglichkeiten im Kampf

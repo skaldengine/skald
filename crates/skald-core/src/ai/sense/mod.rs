@@ -119,7 +119,14 @@ impl Senses {
     pub fn hostile(&self, a: u32, b: u32) -> bool {
         self.foes(self.team(a), self.team(b))
     }
-    fn foes(&self, x: &str, y: &str) -> bool {
+    /// Diese beiden Mannschaften tun einander nichts. Zweimal gesagt gilt es einmal
+    pub fn befriend(&mut self, a: String, b: String) {
+        if a != b && self.foes(&a, &b) {
+            self.friends.push((a, b));
+        }
+    }
+    /// Sind diese beiden Mannschaften verfeindet?
+    pub fn foes(&self, x: &str, y: &str) -> bool {
         let friends = |f: &(String, String)| (f.0 == x && f.1 == y) || (f.0 == y && f.1 == x);
         x != y && !x.is_empty() && !y.is_empty() && !self.friends.iter().any(friends)
     }

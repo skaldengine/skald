@@ -170,6 +170,19 @@ fn it_answers_a_player_who_heals() {
     assert_eq!(text(g, "n.big"), "1");
 }
 
+/// Auch in einer schnellen Phase und wenn langsamer Ausholen allein nicht genügt
+#[test]
+fn a_fast_boss_can_still_be_read() {
+    let quick = BOSS.replace("least = 0.4", "least = 0.8").replace("name = \"calm\"", "name = \"calm\"\nspeed = 1.5");
+    let a = temple("boss_flink");
+    std::fs::write(a.game.join("minds/boss.toml"), quick).unwrap();
+    let g = &mut fight(&a);
+    run(g, &a, 120);
+    assert!(number(g, "n.hit") >= 2.0);
+    let (least, most) = (number(g, "least"), number(g, "most"));
+    assert!(least > 0.76 && most < 0.92, "{least} {most}");
+}
+
 #[test]
 fn mistakes_name_the_line() {
     let bad = |text: &str| {

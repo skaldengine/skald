@@ -130,6 +130,8 @@ function M.damage(f, by, act, pos, dir)
     cam:shake(act.shake or 0.3)
     if act.sound then audio:play(act.sound, { pos = pos }) end
     emit("damage", { f = f, by = by, amount = amount, pos = pos, dir = dir, act = act })
+    -- `f.dying(f, by)` gibt true zurück, wenn er davon nicht stirbt
+    if f.hp <= 0 and f.dying and f.dying(f, by) then return end
     if f.hp <= 0 then
         f.e:attack_end()
         f.state, f.free = "tot", false

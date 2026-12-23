@@ -842,3 +842,7 @@ eval = "world:screen('ink', 1)"
 name = "flach_welt"
 scene = "flach_welt"
 at = 2
+[[picture]]
+name = "koepfe_begleiter"
+scene = "koepfe_begleiter"
+at = 9
