@@ -8,6 +8,7 @@ mod gather;
 mod history;
 mod link;
 mod merge;
+mod parts;
 mod prefab;
 mod query;
 mod recover;

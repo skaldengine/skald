@@ -44,6 +44,8 @@ The menu above the picture switches between the finished picture, lighting only,
 
 Drag a model, prefab or character from the library into the picture: it already stands there while you drag, on the surface under the mouse. Hold Shift to align it with the slope. A material goes onto the thing under the mouse.
 
+*Show what looks like it* in the menu of a picture, or `like:pine` in the search field, orders the library by appearance: colour, brightness and outline of the pictures. What has no picture yet stands at the end.
+
 ## Several scenes
 
 The tabs above the picture are the open scenes. The plus opens another one, Ctrl+Tab switches, Ctrl+W or the middle mouse button closes. Every scene keeps its camera, its selection and what is not saved yet. An orange dot marks unsaved ones, Ctrl+S saves them all. Undo is one history for all of them, because scenes share prefabs and materials.
@@ -57,6 +59,8 @@ The tabs above the picture are the open scenes. The plus opens another one, Ctrl
 **Blocks** (N) are for the first rough version of a place: drag the floor plan, let go, move for the height, click. A line becomes a wall. Box, ramp, stairs, cylinder, cone, walls with a door or a window, arch. Ramps and stairs rise the way you drag. They are ordinary models, one metre large and sized with `scale`, with a grid of one metre as material `block`. The editor writes a form to `models/block_….skraw` when you first use it.
 
 **Measure** (M): click points to see lengths, height differences and angles. Corners attract the mouse, Ctrl switches that off. With Shift the last line is also split into floor and height.
+
+**Prefabs** (menu *Edit → Make a prefab*) are groups that stand in several places. The inspector lists the parts of the selected copy. Click one, or click a second time in the picture. *Only this copy* writes the difference into this `[[prefab]]` as `set.<part>.<key>`, *All copies* changes the file of the prefab, and every copy in every scene follows. The arrow behind a changed value brings back what the prefab says. The eye leaves a part out of this copy. A part that is itself a prefab opens in the same way, as deep as they are nested.
 
 ## Finding things in a long scene
 
@@ -87,6 +91,8 @@ The panel *Sequence* shows a file of `cutscenes/` as a timeline: the camera with
 | add a shot, a flight, a dolly, orbit, crane, … | the plus, or the right mouse button in the row |
 
 The preview shows the camera, fades, lens and environment. Actors, moods, spoken lines and the shaking of a hand-held camera belong to the running game: the button with the game controller plays the cutscene there.
+
+The film reel renders the cutscene as `cache/film/<name>.mp4`, picture by picture, with characters, moods and sound, while you go on working. It is the same as [`skald film`](cli.md#skald-film---to-secs) and needs ffmpeg.
 
 ## The story
 
@@ -160,6 +166,8 @@ The numbers come from the editor with its interface around the picture. The fini
 
 F5 plays the scene inside the picture, Alt+F5 starts at the camera. F6 pauses, F7 goes one frame ahead, Shift+F5 stops and brings back exactly the state from before. A click into the picture gives mouse and keyboard to the game, Shift+F1 takes them back.
 
+Everything you play is recorded. While the game is paused or the mouse is free, a timeline lies below the picture: drag the handle to any moment, F8 goes back three seconds, Shift+F7 one frame. The world is calculated again from the same inputs, so everything stands exactly where it stood then. If you changed a value or a script in between, you see the same seconds with the new value. Shift+F8 shows the recording from this moment on, F5 plays on yourself: what came after is forgotten. Going back takes as long as calculating the time up to that moment since the last change of scene.
+
 The panels work while playing. What you change is in the running game at once. After stopping, a bar below asks whether to keep these changes.
 
 Scripts, shaders and textures reload as in `skald dev`.
@@ -196,6 +204,7 @@ Drag a tab to dock its panel somewhere else. Right click a tab to open it in a w
 | `scroll` | `at`, `by` |
 | `key`, `type` | `Ctrl+P`, text into the focused field |
 | `run` | id of a command, for example `edit.undo` |
+| `panel` | id of a panel to bring to the front, for example `sound` |
 | `camera` | `pos`, `target` |
 | `wait` | frames, 60 per second |
 | `settle` | wait until everything is loaded and every preview is drawn, at most this many seconds |

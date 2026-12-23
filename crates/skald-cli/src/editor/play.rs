@@ -1,5 +1,5 @@
 //! Szene wechseln, neu aufbauen, spielen und danach genau zum Stand davor zurück.
-use super::{desk::Desk, sound};
+use super::{desk::Desk, rewind::Rewind, sound};
 use crate::{engine::Engine, session::Session};
 use anyhow::Result;
 use skald_core::{input::Input, script::Game};
@@ -14,7 +14,7 @@ use skald_render::Overlay;
 
 impl Desk {
     /// Fehler gehören in die Konsole und als Hinweis ins Bild, der alte Stand bleibt
-    fn tell(&mut self, r: Result<()>) -> bool {
+    pub(super) fn tell(&mut self, r: Result<()>) -> bool {
         if let Err(e) = &r {
             log::error!("{e:#}");
             self.shell.ed.toasts.add(Tone::Bad, format!("{e:#}"));
@@ -65,7 +65,7 @@ impl Desk {
         let own = s.e.a.desk.settings.again(&s.e.a).map(|n| s.e.a.desk.settings = n);
         let r = own.and_then(|_| Game::new(&s.e.a, &scene, Default::default())).and_then(|mut g| {
             if from == Start::Camera {
-                hero_to(&g, &cam);
+                hero_to(&mut g, &cam)?;
             }
             if let Some(b) = &bot {
                 g.set_bot(&s.e.a, Some(b))?;
@@ -86,6 +86,7 @@ impl Desk {
         self.shell.ed.play.steps = self.shell.ed.docs.p.steps().1;
         let p = &mut self.shell.ed.play;
         (p.mode, p.start, p.captured, p.error) = (Mode::Running, from, bot.is_none(), None);
+        self.rewind = Rewind::default();
     }
     /// Nur im laufenden Spiel, nie in der stillen Szene
     pub(super) fn code(&mut self, code: &str) {
@@ -98,7 +99,7 @@ impl Desk {
         let p = &mut self.shell.ed.play;
         if p.on() {
             p.mode = if on { Mode::Paused } else { Mode::Running };
-            p.captured &= !on;
+            (p.again, p.captured) = (false, p.captured && !on);
         }
     }
     pub(super) fn stop(&mut self) {
@@ -110,9 +111,9 @@ impl Desk {
         self.after_play();
         self.shell.ed.bots.watch = None;
         self.dev.still = true;
-        self.steps = 0;
+        (self.steps, self.rewind) = (0, Rewind::default());
         let p = &mut self.shell.ed.play;
-        (p.mode, p.captured, p.error, p.time) = (Mode::Edit, false, None, 0.0);
+        (p.mode, p.captured, p.again, p.error, p.time) = (Mode::Edit, false, false, None, 0.0);
     }
 }
 impl Desk {
@@ -128,17 +129,17 @@ fn still(s: &mut Session, scene: &str) -> Result<()> {
     let w = Game::world(&s.e.a, scene)?;
     s.e.replace(Game::still(&s.e.a, w)?)
 }
-/// Die Spielfigur dorthin, wo die Kamera steht: auf den Boden darunter
-fn hero_to(g: &Game, c: &Cam) {
-    let mut w = g.world.borrow_mut();
-    let any = || w.entities.iter().find(|e| e.char.is_some()).map(|e| e.id);
-    let Some(id) = w.find("held").or_else(any) else { return };
-    let y = w.below(c.pos.x, c.pos.z, c.pos.y).y;
-    let e = w.get_mut(id).unwrap();
-    e.pos = glam::Vec3::new(c.pos.x, y, c.pos.z);
-    if let Some(ch) = &mut e.char {
-        ch.yaw = c.yaw;
-    }
+/// Die Spielfigur dorthin, wo die Kamera steht: auf den Boden darunter. Als Luau, damit die Aufzeichnung davon weiß
+fn hero_to(g: &mut Game, c: &Cam) -> Result<()> {
+    let code = {
+        let w = g.world.borrow();
+        let hero = |e: &&skald_core::world::Entity| e.char.is_some() && !e.name.is_empty();
+        let named = |n: &str| w.entities.iter().filter(hero).find(|e| e.name == n);
+        let Some(e) = named("held").or_else(|| w.entities.iter().find(hero)) else { return Ok(()) };
+        let y = w.below(c.pos.x, c.pos.z, c.pos.y).y;
+        format!("world:find({:?}):teleport(v3({}, {y}, {}), {})", e.name, c.pos.x, c.pos.z, c.yaw)
+    };
+    g.eval(&code).map(drop)
 }
 
 /// Ein Bild des laufenden Spiels
@@ -146,14 +147,15 @@ pub(super) fn frame(
     s: &mut Session,
     ed: &mut Editor,
     keys: Input,
-    steps: &mut u32,
+    (steps, rewind): (&mut u32, &mut Rewind),
     swap: Option<&Swapchain>,
     top: &mut dyn Overlay,
 ) -> Result<bool> {
     let step = *steps > 0;
     *steps = steps.saturating_sub(1);
-    s.paused = ed.play.mode == Mode::Paused && !step;
     let input = if step { Input { dt: 1.0 / 60.0, ..Default::default() } } else { keys };
+    let input = rewind.step(s, ed, input, step)?;
+    s.paused = ed.play.winding.is_some() || (ed.play.mode == Mode::Paused && !step);
     // Was der Dev-Modus sonst ins Bild schreibt, zeigt hier der Editor
     if let Some((n, _)) = s.note.take() {
         ed.toasts.add(Tone::Agent, n);

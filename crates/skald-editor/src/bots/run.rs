@@ -1,14 +1,9 @@
 //! Einen Testspieler in einem eigenen Prozess spielen lassen: `skald test <name>`. Einer nach dem anderen, denn jeder
 //! hält seine Szene im Speicher.
+use crate::job::Job;
 use egui::Context;
 use serde::{Deserialize, Serialize};
-use std::{
-    io::Read,
-    path::{Path, PathBuf},
-    process::{Child, Command, Stdio},
-    thread::JoinHandle,
-    time::Instant,
-};
+use std::path::Path;
 
 /// Alle Dateien und Szenen prüfen statt eines Testspielers
 pub const CHECK: &str = "";
@@ -26,65 +21,22 @@ pub struct Verdict {
 }
 pub struct Running {
     pub name: String,
-    pub since: Instant,
-    child: Child,
-    out: Option<JoinHandle<String>>,
+    job: Job,
 }
 impl Running {
-    /// `ctx` wird geweckt, sobald der Prozess fertig ist
     pub fn start(root: &Path, game: &str, name: &str, ctx: &Context) -> anyhow::Result<Self> {
-        let mut c = Command::new(program()?);
-        c.current_dir(root).args(["--game", game]);
-        if name == CHECK {
-            c.arg("check")
-        } else {
-            c.args(["test", name, "--jobs", "1"])
-        };
-        c.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
-        quiet(&mut c);
-        let mut child = c.spawn()?;
-        let (mut o, mut e) = (child.stdout.take().unwrap(), child.stderr.take().unwrap());
-        let ctx = ctx.clone();
-        // Beide Ausgaben zugleich lesen, sonst bleibt der Prozess an der vollen stehen
-        let err = std::thread::spawn(move || text(&mut e));
-        let out = std::thread::spawn(move || {
-            let t = text(&mut o);
-            let e = err.join().unwrap_or_default();
-            ctx.request_repaint();
-            if t.trim().is_empty() { e } else { t }
-        });
-        Ok(Self { name: name.into(), since: Instant::now(), child, out: Some(out) })
+        let args: &[&str] = if name == CHECK { &["check"] } else { &["test", name, "--jobs", "1"] };
+        Ok(Self { name: name.into(), job: Job::start(root, game, args, ctx)? })
+    }
+    pub fn secs(&self) -> f32 {
+        self.job.since.elapsed().as_secs_f32()
     }
     /// Urteil, sobald es eines gibt
     pub fn done(&mut self) -> Option<Verdict> {
-        let out = self.out.take_if(|o| o.is_finished())?.join().unwrap_or_default();
-        let good = self.child.wait().is_ok_and(|s| s.success());
-        let took = self.since.elapsed().as_secs_f32();
-        Some(if self.name == CHECK { checked(&out, good, took) } else { judged(&out, good, took) })
+        let (good, out) = self.job.done()?;
+        Some(if self.name == CHECK { checked(&out, good, self.secs()) } else { judged(&out, good, self.secs()) })
     }
 }
-impl Drop for Running {
-    fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
-    }
-}
-fn text(r: &mut impl Read) -> String {
-    let mut b = vec![];
-    let _ = r.read_to_end(&mut b);
-    String::from_utf8_lossy(&b).into_owned()
-}
-fn program() -> std::io::Result<PathBuf> {
-    std::env::current_exe()
-}
-#[cfg(windows)]
-fn quiet(c: &mut Command) {
-    use std::os::windows::process::CommandExt;
-    // Kein eigenes Fenster, und der Editor geht vor
-    c.creation_flags(0x0800_0000 | 0x0000_4000);
-}
-#[cfg(not(windows))]
-fn quiet(_: &mut Command) {}
 fn now() -> u64 {
     let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
     t.map_or(0, |t| t.as_secs())

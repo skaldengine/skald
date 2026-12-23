@@ -12,6 +12,7 @@ pub mod proj;
 mod shapes;
 mod signs;
 mod surface;
+mod timeline;
 pub mod tools;
 
 pub use cam::{Cam, Side};
@@ -67,6 +68,7 @@ impl Panel for Viewport {
         crate::sequence::look_through(cx);
         if cx.ed.play.on() {
             self.playing(ui, cx, &r);
+            timeline::ui(ui, cx, rect);
         } else {
             fly::ui(ui, cx, &r);
             self.tools.ui(ui, cx, &r);

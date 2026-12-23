@@ -1,5 +1,5 @@
 //! Das Herz von `skald edit`: Oberfläche, Spiel und Dev-Modus in einem Bild. Weiß nichts von Fenstern.
-use super::{Opts, snap::Snap, sound::Sound, studio::Studio};
+use super::{Opts, rewind::Rewind, snap::Snap, sound::Sound, studio::Studio};
 use crate::{
     boot,
     dev::Dev,
@@ -35,6 +35,7 @@ pub struct Desk {
     /// Die bearbeitete Welt, solange gespielt wird
     pub(super) parked: Option<Game>,
     pub(super) steps: u32,
+    pub(super) rewind: Rewind,
     pub(super) studio: Studio,
     pub(super) snap: Snap,
     pub(super) sound: Sound,
@@ -83,6 +84,7 @@ impl Desk {
             dev,
             parked: None,
             steps: 0,
+            rewind: Rewind::default(),
             studio: Studio::default(),
             snap: Snap::new(&gpu, !fixed),
             sound: Sound::default(),
@@ -217,6 +219,11 @@ impl Desk {
             Ask::Play(s) => self.play(s),
             Ask::Pause(p) => self.pause(p),
             Ask::Step(n) => self.steps += n,
+            Ask::Rewind(t) => self.rewind(t),
+            Ask::Again => {
+                self.pause(false);
+                self.shell.ed.play.again = self.shell.ed.play.on();
+            }
             Ask::Stop => self.stop(),
             Ask::Code(c) => self.code(&c),
             Ask::Listen(n) => {

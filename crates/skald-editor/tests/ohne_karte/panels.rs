@@ -1,6 +1,10 @@
 //! Material und Zeiten, bedient wie von Hand.
 use super::Hand;
-use skald_editor::{egui::PointerButton, profile::Frame, skald_edit::json};
+use skald_editor::{
+    egui::PointerButton,
+    profile::Frame,
+    skald_edit::{ThingKind, json},
+};
 
 #[test]
 fn a_material_gets_layers_and_conditions() {
@@ -175,4 +179,37 @@ fn a_scene_gets_a_source_of_sound() {
     h.frames(4);
     h.picture("klang_szene");
     assert!(h.sees("synth:brook"));
+}
+#[test]
+fn a_part_of_a_prefab_changes_in_one_copy_only() {
+    let mut h = Hand::new();
+    let file = "prefabs/editor_test_group.toml";
+    let made = h.shell.ed.edit("Build", |p| {
+        p.create(file)?;
+        let lamp = json!({ "name": "lamp", "model": "pedestal", "light": { "power": 3 } });
+        p.add(file, ThingKind::Entity, lamp, None)?;
+        let scene = "scenes/editor.toml";
+        let two = |x: f32| json!({ "prefab": "editor_test_group", "pos": [x, 0, 0] });
+        Ok([p.add(scene, ThingKind::Prefab, two(0.0), None)?, p.add(scene, ThingKind::Prefab, two(3.0), None)?])
+    });
+    let [a, b] = made.unwrap();
+    h.shell.ed.select.only(b);
+    h.frames(4);
+    h.picture("prefab");
+    h.click("lamp");
+    h.frames(4);
+    h.picture("prefab_teil");
+    assert!(h.sees("Only this copy") && h.sees("All 2 copies"));
+    let p = &mut h.shell.ed.docs.p;
+    let lamp = p.parts(b)[0];
+    let path = p.part_path(&[lamp], "light.power").unwrap();
+    p.set(b, &path, json!(9)).unwrap();
+    assert_eq!((p.get(lamp, "light.power"), p.get(a, "set")), (Some(json!(3)), None));
+    h.frames(3);
+    // Zurück zum Ganzen: Die Liste sagt, was hier anders ist
+    h.click("editor_test_group");
+    h.frames(3);
+    h.shell.ed.parts.open(b, vec![]);
+    h.frames(3);
+    assert!(h.sees("changed here"));
 }

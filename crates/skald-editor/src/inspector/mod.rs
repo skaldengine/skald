@@ -3,6 +3,7 @@ pub mod form;
 pub mod help;
 pub mod hints;
 mod names;
+pub mod parts;
 pub mod pick;
 mod points;
 pub mod schema;
@@ -56,6 +57,10 @@ impl Panel for Inspector {
         widgets::search(ui, &mut self.filter, "Filter the fields");
         ui.add_space(4.0);
         ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+            let one = group.len() == 1 && info.kind == Kind::Thing(ThingKind::Prefab);
+            if one && parts::ui(ui, cx, last.thing, &self.filter) {
+                return;
+            }
             let fields = schema::fields(info.kind, &info.key);
             if fields.is_empty() {
                 source(ui, cx, last);

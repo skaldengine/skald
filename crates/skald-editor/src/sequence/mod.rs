@@ -8,6 +8,7 @@ pub mod eval;
 mod fields;
 mod line;
 pub mod path;
+pub mod render;
 mod rigs;
 mod rows;
 mod shots;
@@ -49,6 +50,7 @@ pub struct Sequence {
     pub zoom: f32,
     /// Sekunde am linken Rand
     pub left: f32,
+    pub render: render::Render,
     cut: Option<(u64, String, Arc<Cut>)>,
     /// So viele Bilder gilt der Bereich noch als sichtbar
     awake: u8,
@@ -76,8 +78,8 @@ impl Editor {
             self.toasts.add(crate::toast::Tone::Bad, format!("{e:#}"));
             return;
         }
-        let through = self.sequence.through;
-        self.sequence = Sequence { file: file.into(), through, awake: 2, ..Default::default() };
+        let (through, render) = (self.sequence.through, std::mem::take(&mut self.sequence.render));
+        self.sequence = Sequence { file: file.into(), through, render, awake: 2, ..Default::default() };
         self.show.push("sequence".into());
     }
 }
@@ -229,6 +231,7 @@ fn head(ui: &mut Ui, cx: &mut Cx) {
         if widgets::mini(ui, icons::GAME_CONTROLLER, "Play it in the game, with characters and sound").clicked() {
             cx.ed.run("sequence.game");
         }
+        render::button(ui, cx, c.secs);
         let bad = c.shots.iter().enumerate().find_map(|(i, s)| Some((i, s.desc.as_ref().err()?)));
         if let Some((i, e)) = bad {
             let t = format!("{}  Shot {}: {e}", icons::WARNING, i + 1);

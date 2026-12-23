@@ -48,7 +48,7 @@ impl Desk {
         let mut top = Top { painter: &self.painter, canvas, drawing: d, preview, edit, film, clear_air };
         let t = Instant::now();
         let stale = if playing {
-            super::play::frame(s, ed, keys, &mut self.steps, swap, &mut top)?
+            super::play::frame(s, ed, keys, (&mut self.steps, &mut self.rewind), swap, &mut top)?
         } else {
             if !s.e.arrive(Duration::from_millis(8))? {
                 self.busy = self.busy.max(40);

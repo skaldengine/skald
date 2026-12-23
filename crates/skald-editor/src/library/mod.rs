@@ -1,5 +1,6 @@
 //! Die Bibliothek: alles, was es im Spiel gibt, als Bilder. Von hier zieht man es in Bild und Felder.
 mod flat;
+mod looks;
 mod scan;
 mod thumbs;
 mod tile;
@@ -28,6 +29,9 @@ pub const PANEL: PanelInfo = PanelInfo {
     actions: &[],
     make: || Box::new(Shelf { size: 104.0, ..Default::default() }),
 };
+/// Davor im Suchfeld: nach Aussehen statt nach Namen
+pub const LIKE: &str = "like:";
+
 #[derive(Default)]
 struct Shelf {
     search: String,
@@ -38,7 +42,7 @@ struct Shelf {
     picked: Option<Asset>,
     /// Treffer und wofür sie gelten
     hits: Vec<Entry>,
-    of: Option<(u64, String, Option<AssetKind>)>,
+    of: Option<(u64, u64, String, Option<AssetKind>)>,
 }
 impl Panel for Shelf {
     fn margin(&self) -> i8 {
@@ -123,10 +127,17 @@ impl Shelf {
             });
         });
     }
-    fn find(&mut self, cx: &Cx) {
-        let l = &cx.ed.library;
-        let now = Some((l.round, self.search.clone(), self.kind));
+    fn find(&mut self, cx: &mut Cx) {
+        let l = &mut cx.ed.library;
+        let like = self.search.strip_prefix(LIKE).map(str::trim);
+        let known = if like.is_some() { l.thumbs.known } else { 0 };
+        let now = Some((l.round, known, self.search.clone(), self.kind));
         if self.of == now {
+            return;
+        }
+        if let Some(name) = like {
+            self.hits = similar(l, name, self.kind);
+            self.of = now;
             return;
         }
         let kinds = l.all.iter().filter(|(k, _)| self.kind.is_none_or(|o| o == **k));
@@ -170,6 +181,15 @@ impl Shelf {
         });
         tile::ghost(ui, cx);
     }
+}
+/// Alles derselben Art, das Ähnlichste zuerst. Ohne Bild steht es am Ende
+fn similar(l: &mut Library, name: &str, kind: Option<AssetKind>) -> Vec<Entry> {
+    let known = |k: &AssetKind| l.all.get(k).and_then(|m| m.get(name));
+    let Some(to) = kind.iter().chain(&AssetKind::ALL).find_map(known).cloned() else { return vec![] };
+    let all = l.all.get(&to.asset.kind).into_iter().flat_map(|m| m.values());
+    let mut v: Vec<(f32, Entry)> = all.map(|e| (l.thumbs.distance(&to, e).unwrap_or(f32::MAX), e.clone())).collect();
+    v.sort_by(|a, b| a.0.total_cmp(&b.0));
+    v.into_iter().map(|e| e.1).collect()
 }
 fn kind_row(ui: &mut Ui, on: bool, icon: &str, title: &str, n: usize) -> bool {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 23.0), Sense::click());

@@ -17,6 +17,7 @@ pub mod fuzzy;
 pub mod graph;
 pub mod history;
 pub mod inspector;
+mod job;
 pub mod keys;
 pub mod library;
 pub mod log;

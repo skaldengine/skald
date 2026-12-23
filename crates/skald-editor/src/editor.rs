@@ -51,6 +51,10 @@ pub enum Ask {
     Pause(bool),
     /// So viele Bilder weiter, während angehalten ist
     Step(u32),
+    /// Das laufende Spiel an diese Stelle seiner Aufzeichnung, Sekunden seit dem Start
+    Rewind(f32),
+    /// Die Aufzeichnung ab hier ansehen
+    Again,
     Stop,
     /// Luau im laufenden Spiel ausführen
     Code(String),
@@ -66,6 +70,8 @@ pub struct Editor {
     pub game: String,
     pub docs: Docs,
     pub select: Selection,
+    /// Offenes Teil des ausgewählten Prefabs
+    pub parts: crate::inspector::parts::Parts,
     pub sync: Sync,
     /// Offene Szenen
     pub tabs: crate::tabs::Tabs,
@@ -160,6 +166,7 @@ impl Editor {
             game: game.into(),
             docs: Docs::new(&root, game),
             select: Selection::default(),
+            parts: Default::default(),
             sync: Sync::default(),
             tabs: Default::default(),
             album: Default::default(),
@@ -218,10 +225,13 @@ impl Editor {
         let mut add = |i: Item, k: u32| self.docs.map.ids(i).into_iter().for_each(|id| *m.entry(id).or_default() |= k);
         self.sync.foreign.keys().for_each(|t| add((*t).into(), MARK_AGENT));
         let first = self.select.primary();
+        let part = self.part_ids();
         for i in self.select.items() {
-            add(*i, if Some(*i) == first { MARK_SELECTED | MARK_PRIMARY } else { MARK_SELECTED });
+            let lead = Some(*i) == first && part.is_empty();
+            add(*i, if lead { MARK_SELECTED | MARK_PRIMARY } else { MARK_SELECTED });
         }
         self.select.hover.into_iter().for_each(|i| add(i, MARK_HOVER));
+        part.into_iter().for_each(|id| *m.entry(id).or_default() |= MARK_PRIMARY);
         m
     }
     /// Antwort des Renderers auf [`Look::pick`]
@@ -230,7 +240,11 @@ impl Editor {
         let one = p.id.and_then(|id| self.docs.item_of(id, w)).filter(free);
         match p.tag {
             tools::HOVER => self.select.hover = one,
-            tools::CLICK | tools::MORE => self.select.click(one, p.tag == tools::MORE),
+            tools::CLICK => {
+                self.part_clicked(one, p.id);
+                self.select.click(one, false);
+            }
+            tools::MORE => self.select.click(one, true),
             tools::BOX | tools::BOX_MORE => {
                 let proj = self.look.proj();
                 // Gelände und Wände gehen durch jeden Rahmen: Es zählt, wessen Mitte darin liegt

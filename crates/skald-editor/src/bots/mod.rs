@@ -187,7 +187,7 @@ fn row(ui: &mut Ui, cx: &mut Cx, id: &str, title: &str, about: &str) {
         ui.painter().rect_filled(r, 0.0, theme::HOVER);
     }
     let v = cx.ed.bots.done.as_ref().and_then(|d| d.get(id)).cloned();
-    let runs = cx.ed.bots.now.as_ref().filter(|n| n.name == id).map(|n| n.since.elapsed().as_secs());
+    let runs = cx.ed.bots.now.as_ref().filter(|n| n.name == id).map(|n| n.secs() as u64);
     let waits = cx.ed.bots.queue.iter().any(|n| n == id);
     let (icon, ink) = match (&v, runs, waits) {
         (_, Some(_), _) => (icons::CIRCLE_NOTCH, theme::ACCENT),
