@@ -71,11 +71,11 @@ impl Animator {
         if let Some(feet) = &feet {
             if !m.keyed {
                 let hip = self.global[rig.spine[0]];
-                let up = self.on_toes(&f, &m.map, &m.plants, feet).map(|r| r.0);
+                let up = self.on_toes(&f, &m.map, &m.plants, feet, false).map(|r| r.0);
                 let low = self.ease_sink(&f, reach(&f, hip.0, hip.1, &up));
                 now.root.y += low / u;
                 m.map.write(&f, &now, &mut self.global);
-                let feet = self.on_toes(&f, &m.map, &m.plants, feet);
+                let feet = self.on_toes(&f, &m.map, &m.plants, feet, true);
                 self.fit_legs(&f, &m.map, &feet);
             } else {
                 self.fit_legs(&f, &m.map, &feet.map(|f| (f, Quat::IDENTITY)));
