@@ -21,7 +21,8 @@ float cache_size(uint level) { return .25 * float(1u << level); }
 uint cache_level(Frame* f, float3 p, float j) {
     return uint(clamp(log2(max(length(p - f->cam) / 9, 1)) + j, 0, 7));
 }
-CacheKey cache_key(Frame* f, float3 p, float3 n, uint level) {
+/// inside: 1 = drinnen. Wer an einer dünnen Wand fragt, bekommt so nie das Licht von der anderen Seite
+CacheKey cache_key(Frame* f, float3 p, float3 n, uint level, uint inside) {
     CacheKey k;
     k.size = cache_size(level);
     // Ein wenig vor die Fläche: Wände auf der Grenze zweier Zellen gehören dann nur zu einer
@@ -31,7 +32,7 @@ CacheKey cache_key(Frame* f, float3 p, float3 n, uint level) {
     k.at = uint2(i.x | i.y << 20, i.y >> 12 | i.z << 8 | level << 28);
     float3 a = abs(n);
     uint side = a.y >= a.x && a.y >= a.z ? (n.y > 0 ? 0 : 1) : a.x > a.z ? (n.x > 0 ? 2 : 3) : (n.z > 0 ? 4 : 5);
-    side = side * 2 + (indoor_at(f, p) > .5 ? 1 : 0);
+    side = side * 2 + inside;
     uint h = pcg(k.at.x + pcg(k.at.y + pcg(side)));
     k.slot = h & (CACHE_N - 1);
     k.key = max(pcg(k.at.y ^ pcg(k.at.x * 31 + side * 977)), 1);
@@ -85,8 +86,9 @@ void cache_touch(Frame* f, uint s, CacheKey k, float3 n, float r) {
     g->cells[s].in_ = cache_spot(k.in_);
     g->cells[s].normal = pack_n(n);
 }
-/// Beleuchtung / PI an einer Stelle der Welt. false: Der Speicher weiß es noch nicht
-bool cache_read(Frame* f, float3 p, float3 n, inout uint s, out float3 e) {
+/// Beleuchtung / PI an einer Stelle der Welt. false: Der Speicher weiß es noch nicht. keep: Die Zelle anlegen und am
+/// Leben halten. Das tun nur Strahlen für das Bild, sonst hielte der Speicher sich selbst wach und liefe voll
+bool cache_read(Frame* f, float3 p, float3 n, inout uint s, out float3 e, bool keep = true) {
     e = 0;
     Indirect* g = f->indirect;
     if (g->on == 0) return false;
@@ -95,10 +97,11 @@ bool cache_read(Frame* f, float3 p, float3 n, inout uint s, out float3 e) {
     float3 t, b;
     basis(n, t, b);
     float2 j = (float2(rnd(s), rnd(s)) - .5) * cache_size(level);
-    CacheKey k = cache_key(f, p, n, level);
-    uint own = cache_claim(f, k, n);
-    if (own != CACHE_NONE) cache_touch(f, own, k, n, rnd(s));
-    uint next = cache_find(g, cache_key(f, p + t * j.x + b * j.y, n, level));
+    uint inside = indoor_at(f, p) > .5 ? 1 : 0;
+    CacheKey k = cache_key(f, p, n, level, inside);
+    uint own = keep ? cache_claim(f, k, n) : cache_find(g, k);
+    if (keep && own != CACHE_NONE) cache_touch(f, own, k, n, rnd(s));
+    uint next = cache_find(g, cache_key(f, p + t * j.x + b * j.y, n, level, inside));
     float4 c = next != CACHE_NONE ? cache_light(g, next) : float4(0);
     if (c.a < 2 && own != CACHE_NONE) c = cache_light(g, own);
     e = c.rgb;

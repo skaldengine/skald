@@ -18,12 +18,13 @@ gpu_budget_ms = 15   # optional, default 90 % of the frame time
 
 The player chooses a [quality](settings.md#quality), and the first start chooses it for them. Build and measure at `high`, which is what the dev mode shows, then look at `low` once: `skald settings graphics.preset low`.
 
-Six more values exist only for trying things out, through `skald set`. They last until the next change of the settings:
+Seven more values exist only for trying things out, through `skald set`. They last until the next change of the settings:
 
 | Key | Default | |
 |---|---|---|
 | `quality.scale` | 0.67 | Internal resolution, 0.33 to 1. Setting it turns the automatic resolution off. |
 | `quality.gi` | true | Indirect light |
+| `quality.cache` | true | Indirect light is remembered in the world, see [Architecture](architecture.md#remembered-light). Off: every ray estimates it |
 | `quality.lod` | 2.2 | Permitted geometry error in pixels |
 | `quality.sharpen` | 0.55 | |
 | `quality.reference` | false | Average the light of all frames since the camera stopped instead of denoising it, see [Lights](lights.md#cost) |
@@ -64,6 +65,7 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 | `materials` | Evaluating materials, once per pixel | Depends mostly on resolution | Fewer layers per material |
 | `recheck` | Second visibility pass | Fast camera, many things becoming visible | |
 | `lamps` | Choosing a lamp for every pixel | Many lamps that reach the same place | Smaller `range` |
+| `light cache`, `light field` | Remembered indirect light | Nearly constant | `quality.cache` to compare |
 | `light (rt)` | Tracing rays | Dense foliage | `rt = false` on small plants, in `[[scatter]]` and `[[entity]]` |
 | `denoise` | Denoising | Depends only on resolution | `quality.scale` to compare |
 | `characters`, `world (rt)` | Skinning, ray tracing structures | Many characters at once | Fewer characters near the camera |

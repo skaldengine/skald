@@ -3,6 +3,7 @@
 #pragma once
 #include "common.slang"
 #include "math.slang"
+#include "rooms.slang"
 
 /// Mittlere Leuchtdichte aus allen Richtungen und wohin sie zeigt
 struct Glow {
@@ -24,10 +25,13 @@ bool glow_at(Frame* f, float3 p, float3 n, out Glow w) {
     Indirect* g = f->indirect;
     w = {};
     float3 o = p - f->origin;
-    float left = 1;
+    float left = 1, inside;
+    int room = room_at(f, p, inside);
     for (uint k = 0; k < VOL_LEVELS && left > .01; k++) {
         float size = g->vol[k].w;
-        float3 q = o + n * size * .45, e = VOL_SIZE * .5 - .6 - abs(q / size - g->vol[k].xyz);
+        float3 q = o + n * size * .45;
+        if (room >= 0) q = off_walls(g->rooms[room], q + f->origin, size) - f->origin;
+        float3 e = VOL_SIZE * .5 - .6 - abs(q / size - g->vol[k].xyz);
         float in_ = saturate(min(e.x, min(e.y, e.z)) * .5);
         if (in_ <= 0) continue;
         Glow v = glow_in(g, k, q);

@@ -6,7 +6,7 @@
 
 /// Der Lichtspeicher an einer Stelle. 9: Zellen mit ihrem Licht, rot = fehlt. 10: Zahl der Messungen, blau = jung
 float3 inspect_cache(Frame* f, float3 p, float3 n) {
-    CacheKey k = cache_key(f, p, n, cache_level(f, p, 0));
+    CacheKey k = cache_key(f, p, n, cache_level(f, p, 0), indoor_at(f, p) > .5 ? 1 : 0);
     uint s = f->indirect->on != 0 ? cache_find(f->indirect, k) : CACHE_NONE;
     if (s == CACHE_NONE) return float3(.2, 0, 0);
     float4 c = cache_light(f->indirect, s);

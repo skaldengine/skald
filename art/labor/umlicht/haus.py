@@ -76,7 +76,8 @@ def haus():
             a = -x - 0.4
             while a < x + 0.4:
                 w = min(rng.uniform(0.3, 0.55), x + 0.4 - a)
-                p, n, t = quader([a + w / 2, 0, 0], [w / 2 + 0.012, 0.022, laenge / reihen / 2 + 0.06], 0.005, rng, 0.006)
+                halb = [w / 2 + 0.012, 0.022, laenge / reihen / 2 + 0.06]
+                p, n, t = quader([a + w / 2, 0, 0], halb, 0.005, rng, 0.006)
                 c, q = np.cos(nick + 0.06), np.sin(nick + 0.06)
                 dreh = np.array([[1, 0, 0], [0, c, -s * q], [0, s * q, c]])
                 u = (r + 0.5) / reihen
@@ -84,9 +85,8 @@ def haus():
                 dach.append((p @ dreh.T + ort, n @ dreh.T, t))
                 a += w
     dach.append(quader([0, HOCH + hoch + 0.13, 0], [x + 0.45, 0.06, 0.14], 0.02, rng, 0.01))
-    diele = [
-        quader([0, -0.03, -z + (k + 0.5) * TIEF / 20], [x, 0.035, TIEF / 40 - 0.003], 0.004, rng, 0.002) for k in range(20)
-    ]
+    brett = [x, 0.035, TIEF / 40 - 0.003]
+    diele = [quader([0, -0.03, -z + (k + 0.5) * TIEF / 20], brett, 0.004, rng, 0.002) for k in range(20)]
     sockel = [quader([0, -0.45, 0], [x + 0.14, 0.4, z + 0.14], 0.05)]
     sockel += [quader([-x - 0.45, -0.18 - 0.2, 0], [0.4, 0.22, 0.95], 0.03, rng, 0.01)]
     sockel += [quader([-x - 1.0, -0.36 - 0.2, 0], [0.4, 0.22, 1.1], 0.03, rng, 0.012)]
@@ -106,8 +106,9 @@ def tuer():
     """Hängt am Nullpunkt, reicht nach +z"""
     rng = np.random.default_rng(8)
     b = (TUER - 0.02) / 4
-    blatt = [quader([0, TUER_H / 2, (k + 0.5) * b], [0.028, TUER_H / 2 - 0.01, b / 2 + 0.004], 0.006, rng, 0.002) for k in range(4)]
-    leiste = [quader([-0.045, y, TUER / 2], [0.022, 0.07, TUER / 2 - 0.06], 0.008, rng, 0.002) for y in (0.35, 1.05, 1.75)]
+    brett, quer = [0.028, TUER_H / 2 - 0.01, b / 2 + 0.004], [0.022, 0.07, TUER / 2 - 0.06]
+    blatt = [quader([0, TUER_H / 2, (k + 0.5) * b], brett, 0.006, rng, 0.002) for k in range(4)]
+    leiste = [quader([-0.045, y, TUER / 2], quer, 0.008, rng, 0.002) for y in (0.35, 1.05, 1.75)]
     ring = [quader([-0.075, 1.02, TUER - 0.12], [0.02, 0.06, 0.018], 0.008)]
     skraw.write(
         os.path.join(ZIEL, "umlicht_tuer.skraw"),
@@ -119,7 +120,8 @@ def fackel():
     """Stab mit Pechkopf, der Griff liegt am Nullpunkt"""
     rng = np.random.default_rng(3)
     stab = [quader([0, 0.16, 0], [0.018, 0.30, 0.018], 0.008, rng, 0.004)]
-    kopf = [quader([0, 0.44 + 0.05 * k, 0], [0.036 - 0.006 * k, 0.035, 0.036 - 0.006 * k], 0.01, rng, 0.006) for k in range(3)]
+    dick = [0.036, 0.030, 0.024]
+    kopf = [quader([0, 0.44 + 0.05 * k, 0], [d, 0.035, d], 0.01, rng, 0.006) for k, d in enumerate(dick)]
     skraw.write(
         os.path.join(ZIEL, "umlicht_fackel.skraw"),
         [teil("umlicht_balken", stab, rng), teil("umlicht_eisen", kopf, rng)],

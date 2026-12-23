@@ -25,7 +25,7 @@ float3 bounce_from(Frame* f, float3 o, float3 d, inout uint s, out Hit h) {
     h = trace(f, o, d, 250, .3);
     if (h.sky) return sky_map(f, d, 3);
     float3 e;
-    if (!cache_read(f, h.pos, h.n, s, e)) {
+    if (!cache_read(f, h.pos, h.n, s, e, false)) {
         float fresh;
         e = direct_at(f, h.pos, h.n, .004 + h.t * .001, h.channels, s, fresh) + ambient_at(f, h.pos, h.n);
     }
