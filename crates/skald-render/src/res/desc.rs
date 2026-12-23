@@ -78,7 +78,7 @@ pub struct MaterialDesc {
     pub contact: Option<f32>,
     /// Knitterfalten, ohne Angabe 1 auf Stoff
     pub folds: Option<f32>,
-    /// Sonderform: "terrain", "runes", "gem", "ember", "mountain", "skin", "teeth", "eye", "hair" oder leer
+    /// Sonderform: "terrain", "runes", "gem", "ember", "mountain", "skin", "teeth", "eye", "hair", "road" oder leer
     pub special: String,
 }
 impl Default for MaterialDesc {

@@ -15,7 +15,7 @@ impl Phys {
     /// Erstes Hindernis in dieser Richtung, höchstens `max` Meter weit. Mit `h` zählt auch der Boden.
     pub fn ray(&self, from: Vec3, dir: Vec3, max: f32, h: Option<&Height>) -> Option<Hit> {
         let d = dir.normalize_or_zero();
-        let f = QueryFilter::default().groups(group(Group::GROUP_4, Group::GROUP_1 | Group::GROUP_3));
+        let f = QueryFilter::default().groups(group(Group::GROUP_4, Group::GROUP_1 | Group::GROUP_3 | Group::GROUP_5));
         let solid =
             self.w.query_pipeline_with_filter(f).cast_ray_and_get_normal(&Ray::new(v(from), v(d)), max, true).map(
                 |(c, i)| Hit {

@@ -37,6 +37,12 @@ enum Cmd {
     Import(import::Opts),
     /// List recorded motions, or draw them as a sheet
     Motions(tools::motions::Opts),
+    /// List cars, measure them on a test field, compare them. No graphics card needed
+    #[command(subcommand)]
+    Car(tools::car::Cmd),
+    /// Show a race track as a map, check it, lay the terrain against it
+    #[command(subcommand)]
+    Track(tools::track::Cmd),
     /// Play the game as players see it
     Play(Win),
     /// Develop: every saved file appears in the running game at once
@@ -154,6 +160,14 @@ pub fn run() -> Result<()> {
         Cmd::New { name } => new::create(&root, &name),
         Cmd::Import(o) => import::run(&root, game, &o),
         Cmd::Motions(o) => tools::motions::run(&root, game, &o),
+        Cmd::Car(o) => {
+            println!("{}", client::pretty(&tools::car::run(&root, game, &o)?));
+            Ok(())
+        }
+        Cmd::Track(o) => {
+            println!("{}", client::pretty(&tools::track::run(&root, game, &o)?));
+            Ok(())
+        }
         Cmd::Play(w) => open(&root, game, validate, w, false),
         Cmd::Dev { win, headless: false } => open(&root, game, validate, win, true),
         Cmd::Dev { win, .. } => {

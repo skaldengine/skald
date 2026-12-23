@@ -3,8 +3,10 @@ mod lamp;
 mod mesh;
 mod speech;
 mod texture;
+mod track;
 
 pub use speech::{Take, voice_name};
+pub(crate) use track::PREFIX;
 
 use crate::files;
 use anyhow::Result;
@@ -77,6 +79,7 @@ impl Cooker {
     }
     pub fn mesh_files(&self, name: &str) -> (PathBuf, PathBuf) {
         let raw = self.source(&format!("models/{name}.skraw"));
+        let raw = if raw.is_file() { raw } else { self.track_file(name).unwrap_or(raw) };
         let out = self.target(&raw).join(format!("{name}.skm"));
         (raw, out)
     }

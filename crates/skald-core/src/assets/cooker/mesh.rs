@@ -33,12 +33,17 @@ impl Cooker {
         if !fur.is_empty() {
             key += &format!("-fur3-{}", fur.join(","));
         }
+        let track = self.track_file(name).filter(|f| *f == raw);
+        if let Some(f) = &track {
+            key += &self.track_key(f);
+        }
         if self.fresh(&out, &key) {
             return Mesh::load(&out);
         }
         let t = Instant::now();
         std::fs::create_dir_all(out.parent().unwrap())?;
-        let m = RawMesh::load(&raw)?.cook(&cut, &fur).with_context(|| format!("model '{name}'"))?;
+        let made = track.map_or_else(|| RawMesh::load(&raw), |f| self.raw_track(&f))?;
+        let m = made.cook(&cut, &fur).with_context(|| format!("model '{name}'"))?;
         m.save(&out)?;
         self.done(&out, &key)?;
         log::info!(

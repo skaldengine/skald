@@ -74,7 +74,7 @@ The origin of a car is on the ground, in the middle between the axles. Forward i
 
 ### `[steering]`
 
-`lock` (degrees at the wheel), `ackermann` (0–1), `caster` (degrees), `turns` (of the steering wheel, for the model of the cockpit).
+`lock` (degrees at the wheel), `ackermann` (0–1), `caster` (degrees), `scrub` (m between the steering axis and the middle of the tyre: with much caster it lifts the inner rear wheel, which is how a kart turns), `turns` (of the steering wheel, for the model of the cockpit).
 
 ### `[engine]`
 

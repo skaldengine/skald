@@ -1,6 +1,7 @@
 //! Dateien beobachten und entscheiden, was eine geänderte Datei auslöst.
 use anyhow::{Context, Result};
 use notify::{RecursiveMode, Watcher};
+use skald_core::cars::model_of;
 use std::{
     collections::BTreeMap,
     fmt,
@@ -103,6 +104,7 @@ impl Files {
                 ("materials.toml", _) | ("materials", "toml") => Some(Kind::Materials),
                 ("anims" | "moves" | "faces", "toml") => Some(Kind::Anims),
                 ("speech", "wav" | "ogg" | "txt") => Some(Kind::Sound),
+                ("tracks", "toml") => Some(Kind::Art(Art::Model(model_of(&stem)))),
                 ("pictures", _) => None,
                 (_, "toml" | "luau" | "talk" | "cube") | ("ui" | "fonts", _) => Some(Kind::World),
                 _ => self.raw(p, ext, stem),

@@ -1,0 +1,56 @@
+-- Tacho, Drehzahl, Gang, Reifen. Alles in einer Ecke, ohne Bilder und ohne eigene Schrift.
+local H = {}
+local WHITE, DIM, RED = { 1, 1, 1, 0.95 }, { 1, 1, 1, 0.42 }, { 1, 0.24, 0.16, 1 }
+local BACK = { 0.02, 0.025, 0.03, 0.5 }
+
+local function gear(n)
+    return if n < 0 then "R" elseif n == 0 then "N" else tostring(n)
+end
+-- Kalt blau, gut weiß, heiß rot
+local function heat(h)
+    local cold, hot = clamp((62 - h) / 35, 0, 1), clamp((h - 105) / 40, 0, 1)
+    return { 1 - cold * 0.65, 1 - cold * 0.3 - hot * 0.75, 1 - hot * 0.85, 0.9 }
+end
+function H.draw(car, o)
+    o = o or {}
+    local x, y = o.x or ui.width - 250, o.y or 900
+    local r = 118
+    local rev = clamp(car.rpm / car.limit, 0, 1)
+    -- Drehzahl als Bogen aus Strichen, die letzten rot
+    ui:ring(x, y, r + 16, r + 16, 1, { 0.02, 0.025, 0.03, 0.38 })
+    local n = 44
+    for i = 0, n do
+        local k = i / n
+        local a = math.rad(222 - 264 * k)
+        local on, late = k <= rev, k > 0.88
+        local c = if late then { 1, 0.24, 0.16, if on then 1 else 0.35 } else { 1, 1, 1, if on then 0.95 else 0.2 }
+        local inner = r - (if i % 11 == 0 then 18 else 11)
+        local dx, dy = math.cos(a), -math.sin(a)
+        ui:line(x + dx * inner, y + dy * inner, x + dx * r, y + dy * r, if on then 4 else 2.5, c)
+    end
+    ui:text(x, y + 22, string.format("%d", math.abs(car.kmh) + 0.5), { size = 74, align = 0.5, color = WHITE, weight = 0.06 })
+    ui:text(x, y + 50, "km/h", { size = 17, align = 0.5, color = DIM })
+    local shift = rev > 0.93 and time.now % 0.12 < 0.07
+    ui:text(x, y - 42, gear(car.gear), { size = 34, align = 0.5, color = if shift then RED else WHITE, weight = 0.08 })
+    -- Lampen: ABS und Schlupf
+    for i, l in { { "ABS", car.abs_works }, { "TC", car.traction_works } } do
+        local k = clamp(l[2] * 3, 0, 1)
+        ui:text(x - 34 + (i - 1) * 68, y + 82, l[1], { size = 16, align = 0.5, color = { 1, 0.72, 0.2, 0.18 + 0.82 * k } })
+    end
+    -- Vier Reifen: Farbe = Wärme, Rand = rutscht
+    local tx, ty = x - 205, y + 8
+    for i, w in car.wheels do
+        local px, py = tx + ((i - 1) % 2) * 34, ty + math.floor((i - 1) / 2) * 52
+        ui:rect(px, py, 20, 40, BACK, 5)
+        local full = 36 * (1 - clamp(w.wear, 0, 1))
+        ui:rect(px + 2, py + 38 - full, 16, full, heat(w.heat), 4)
+        if w.slip > 1.05 and w.touching then ui:frame(px - 2, py - 2, 24, 44, 2, RED, 6) end
+    end
+    -- Gas und Bremse
+    local bx = tx + 84
+    for i, p in { { car.brake, { 1, 0.3, 0.22, 0.95 } }, { car.throttle, { 0.45, 0.95, 0.5, 0.95 } } } do
+        ui:rect(bx + (i - 1) * 14, ty, 8, 92, BACK, 3)
+        ui:rect(bx + (i - 1) * 14, ty + 92 * (1 - p[1]), 8, 92 * p[1], p[2], 3)
+    end
+end
+return H

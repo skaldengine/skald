@@ -4,6 +4,7 @@ mod access;
 mod beast;
 mod bot;
 mod camera;
+mod car;
 mod character;
 mod code;
 mod effects;

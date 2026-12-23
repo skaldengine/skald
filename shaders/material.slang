@@ -24,6 +24,8 @@ void object(inout Work w, VOut v) {
     object_base(w, v);
     float schroff = 0;
     if ((w.m.flags & M_MOUNTAIN) != 0 && w.dist < 900) schroff = mountain(w, v);
+    if ((w.m.flags & M_ROAD) != 0)
+        v.color.a = max(v.color.a, rubber(w.f, v.uv, abs(w.ux.y) + abs(w.uy.y)));
     if ((w.m.flags & M_LAYER_B) != 0 && v.color.a > .004) object_second(w, v);
     // Weitere Lagen (material_stack.slang) sind aus: Mit ihnen stürzt der Übersetzer von Intel ab (igc 32.0.101.9150)
     if (w.m.folds > 0 && w.dist < 26) folds(w, v);

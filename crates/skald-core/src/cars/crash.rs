@@ -1,0 +1,83 @@
+//! Stöße: Was die Physik der Engine am Tempo geändert hat, geht zurück ins Auto. Harte Stöße hinterlassen Schäden.
+use super::{Garage, tick::SOFT};
+use crate::{
+    fx::FxDesc,
+    world::{Event, World},
+};
+use glam::Vec3;
+use skald_drive::desc::Side;
+
+impl Garage {
+    pub(super) fn crashes(&mut self, w: &mut World) {
+        let ids: Vec<u32> = self.cars.keys().copied().collect();
+        for id in ids {
+            let dice = (self.dice() % 1000) as f32 / 1000.0;
+            let Some(v) = self.cars.get_mut(&id) else { continue };
+            v.since_crash += w.dt;
+            v.bang = (v.bang - w.dt * 3.0).max(0.0);
+            let Some((vel, spin)) = w.phys.velocity(id) else { continue };
+            let (_, _, was, turned) = v.sent;
+            let (dv, dw) = (vel - was, spin - turned);
+            let all = w.phys.crashes(id);
+            if all.is_empty() && dv.length_squared() < 1e-6 {
+                continue;
+            }
+            v.car.bump(dv, dw);
+            let Some(e) = w.get(id) else { continue };
+            // Ort nach dem Stoß, wie ihn die Engine sieht
+            let (pos, rot) = (e.pos, e.rot);
+            v.car.shift_to(pos, rot);
+            let Some(c) = all.first().copied() else { continue };
+            let hard = c.impulse / v.make.desc.mass;
+            let flat = was - c.normal * was.dot(c.normal);
+            // Schleifen an einer Wand sprüht Funken
+            let rub = flat.length();
+            if rub > 6.0 && hard > SOFT * w.dt {
+                sparks(w, c.pos, c.normal, flat, (rub / 30.0).min(1.0));
+            }
+            if hard < 0.7 || v.since_crash < 0.12 {
+                continue;
+            }
+            v.since_crash = 0.0;
+            v.bang = (hard / 6.0).min(1.0).max(v.bang);
+            v.damage = (v.damage + ((hard - 1.5).max(0.0) / 22.0).powf(1.3)).min(1.0);
+            let local = rot.inverse() * (c.pos - v.car.s.pos.as_vec3());
+            let side = Side::of(local, v.make.desc.half());
+            let out = -(c.normal - Vec3::Y * c.normal.y).normalize_or(Vec3::X);
+            let mut gone = vec![];
+            for (k, p) in v.parts.iter_mut().enumerate() {
+                if p.desc.side == side && p.strike(w, hard, -out, v.car.s.vel, v.car.s.spin, (dice + k as f32 * 0.37).fract()) {
+                    gone.push((p.desc.name.clone(), p.thing));
+                }
+            }
+            for (name, thing) in gone {
+                w.events.push(Event::Note { kind: "part", who: id, by: thing, pos: c.pos, name, value: hard });
+            }
+            let name = [c.normal.x, c.normal.y, c.normal.z].map(|x| format!("{x:.3}")).join(" ");
+            w.events.push(Event::Note { kind: "crash", who: id, by: c.with, pos: c.pos, name, value: hard });
+            sparks(w, c.pos, c.normal, was * 0.5, (hard / 8.0).min(1.0));
+        }
+    }
+    pub fn repair(&mut self, id: u32, w: &mut World) {
+        let Some(v) = self.cars.get_mut(&id) else { return };
+        v.damage = 0.0;
+        v.car.renew();
+        v.parts.iter_mut().for_each(|p| p.mend(w));
+    }
+}
+pub(super) fn sparks(w: &mut World, at: Vec3, n: Vec3, flow: Vec3, much: f32) {
+    let d = FxDesc {
+        kind: "funke".into(),
+        pos: at,
+        area: Vec3::splat(0.05),
+        vel: flow * 0.55 + n * 1.5 + Vec3::Y * 1.2,
+        spread: 1.6 + 2.0 * much,
+        size: 0.012,
+        life: 0.45 + 0.3 * much,
+        gravity: 9.8,
+        drag: 0.4,
+        color: [1.0, 0.72, 0.38, 1.0],
+        ..Default::default()
+    };
+    w.burst(&d, (3.0 + much * 14.0) as u32);
+}

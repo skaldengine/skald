@@ -21,6 +21,7 @@ mod pipes;
 mod post;
 mod pyramid;
 mod reference;
+mod rubber;
 mod skin;
 mod sky;
 mod snap;
@@ -66,6 +67,7 @@ pub struct Passes {
     pub water: water::Water,
     pub framegen: framegen::FrameGen,
     pub weather: weather::Weather,
+    rubber: rubber::RubberMap,
     ui: ui::Ui,
     #[cfg(feature = "editor")]
     pub editor: editor::Editor,
@@ -99,6 +101,7 @@ impl Passes {
             water: water::Water::new(pl),
             framegen: framegen::FrameGen::new(pl),
             weather: weather::Weather::new(pl),
+            rubber: Default::default(),
             ui: ui::Ui::new(pl),
             #[cfg(feature = "editor")]
             editor: editor::Editor::new(gpu, pl)?,
@@ -172,6 +175,7 @@ impl Renderer {
         self.passes.reference.prepare(&self.gpu, t.res, self.quality.reference, still)?;
         let lamps = &mut self.passes.lighting.lamps;
         lamps.place(cmd, &v.lights, &self.res, &self.pictures, eye.pos, self.n);
+        self.passes.rubber.tend(&self.gpu, cmd, v)?;
         let data = self.data(cmd, v, &eye, &inst, reset);
 
         let (t, crowd) = (self.t.as_ref().unwrap(), self.quality.particles);

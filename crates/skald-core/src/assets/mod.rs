@@ -12,6 +12,7 @@ mod upload;
 
 pub use build_info::{BuildInfo, MaxSize, Split};
 pub use cooker::{Cooker, Take, voice_name};
+pub(crate) use cooker::PREFIX as TRACK;
 pub use game_info::{GameInfo, Load};
 pub use height::Height;
 pub use needs::Needs;

@@ -115,16 +115,17 @@ impl Assets {
         let d = SceneDesc::load(self, scene)?;
         let mut models: BTreeSet<String> = d.models().cloned().collect();
         let mut used: BTreeSet<String> = d.descs().flat_map(|e| e.paint.values().cloned()).collect();
+        used.extend(d.fleet.values().flat_map(|c| c.desc.paint.values().cloned()));
         let chars = self.characters()?;
         for n in d.descs().filter_map(|e| e.character.as_ref()).chain(&d.preload).chain(&self.info.preload) {
             if chars.contains(n) {
                 models.extend(self.character(n)?.models());
             } else if self.cook.has_mesh(n) {
                 models.insert(n.clone());
-            } else if !d.prefabs.contains_key(n) {
+            } else if !d.prefabs.contains_key(n) && !d.fleet.contains_key(n) {
                 ensure!(
                     mats.iter().any(|m| m.0 == *n),
-                    "preload: '{n}' is neither a character nor a model nor a prefab nor a material"
+                    "preload: '{n}' is neither a character nor a model nor a car nor a prefab nor a material"
                 );
                 used.insert(n.clone());
             }

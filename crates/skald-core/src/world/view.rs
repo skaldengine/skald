@@ -33,6 +33,7 @@ impl World {
             drops: self.drops.clone(),
             mists: self.mists(),
             treads: self.treads(),
+            rubber: self.garage.as_ref().and_then(|g| g.marks.rubber.clone()),
             backdrop: self.desk.backdrop,
             ..Default::default()
         };

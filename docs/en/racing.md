@@ -39,15 +39,16 @@ kind = "rail"
 | `surface` | `"asphalt"` | [Surface](#surfaces) of the road |
 | `verge` | `"grass"` | Surface beside it |
 | `shoulder`, `blend` | 2.5, 20 | |
+| `height` | that of the game | Height map the road lies on, the same as in the scene |
 | `start` | 0 | Start and finish |
 | `reverse` | false | Drive it the other way round |
 | `sectors` | 3 | Number, or a list of metres |
 | `[grid]` | | `slots` (12), `gap` (8 m between rows), `lanes` (2) |
 | `[lines]` | | `edge` (width of the white line, 0.12), `middle` (`none`, `dashed`, `solid`), `rubber` (0.7, dark line of tyres) |
-| `[[kerb]]` | | `from`, `to`, `side` (`left`, `right`, `both`), `width` (1.0), `height` (0.04), `kind` (`flat`, `ridges`, `sausage`), `colors` |
+| `[[kerb]]` | | `from`, `to`, `side` (`left`, `right`, `both`), `width` (1.0), `height` (0.04), `kind` (`flat`, `ridges`, `sausage`), `step` (1.5 m, length of one colour) |
 | `[[wall]]` | | `from`, `to`, `side`, `gap`, `kind` (`rail`, `concrete`, `tyres`, `fence`), `height` |
 | `[[patch]]` | | `from`, `to`, `side`, `width`, `gap`, `surface`: gravel traps, tarmac run-off |
-| `[materials]` | | Materials for `road`, `rubber`, `line`, `kerb_a`, `kerb_b`, `verge`, `rail`, `concrete`, `tyres`, `fence` |
+| `[materials]` | | Materials for `road`, `line`, `kerb_a`, `kerb_b`, `verge`, `rail`, `concrete`, `tyres`, `fence` and the surface of a `[[patch]]`. Without an entry the material is called `track_road`, `track_line` and so on. The one of the road has `special = "road"` and the rubber of the tyres as its second layer [`b`](materials.md). |
 
 Metres run along the middle of the road from the first point. `skald track show ring` draws the map with metres, corners and the speed on it. `skald track check ring` finds kinks, corners tighter than the road is wide, and places where the ground looks through.
 

@@ -6,6 +6,7 @@ use super::{
 };
 use crate::{
     assets::Assets,
+    cars::{Assist, model_of},
     weather::{SkyDesc, WeatherDesc},
 };
 use anyhow::{Context, Result, bail, ensure};
@@ -31,10 +32,12 @@ struct Head {
     nav: Option<NavDesc>,
     sound: SceneSound,
     accept: Vec<AcceptDesc>,
+    track: Option<String>,
+    assist: Option<Assist>,
 }
-pub const HEAD: [&str; 13] = [
+pub const HEAD: [&str; 15] = [
     "env", "sky", "weather", "camera", "fire", "mood", "script", "height", "preload", "remember", "nav", "sound",
-    "accept",
+    "accept", "track", "assist",
 ];
 
 impl SceneDesc {
@@ -86,6 +89,7 @@ impl SceneDesc {
             }
         }
         s.prefabs = pre.done;
+        s.gather_cars(a)?;
         Ok(s)
     }
     fn set_head<'t>(&mut self, f: &File<'t>, t: DeTable<'t>) -> Result<()> {
@@ -96,6 +100,8 @@ impl SceneDesc {
         (self.env, self.camera, self.fire) = (h.env, h.camera, h.fire);
         (self.sky, self.weather, self.mood, self.accept) = (h.sky, h.weather, h.mood, h.accept);
         (self.script, self.height, self.preload) = (h.script, h.height, h.preload);
+        self.road = h.track.as_deref().map(model_of).unwrap_or_default();
+        (self.track, self.assist) = (h.track, h.assist);
         (self.remember, self.nav, self.sound) = (h.remember, h.nav, h.sound);
         Ok(())
     }
@@ -126,8 +132,9 @@ impl SceneDesc {
                     || e.collider.is_some()
                     || e.light.is_some()
                     || e.fire.is_some()
-                    || e.ladder.is_some(),
-                "{at}: [[entity]] '{}' needs model, character, light, fire, collider or ladder",
+                    || e.ladder.is_some()
+                    || e.car.is_some(),
+                "{at}: [[entity]] '{}' needs model, character, car, light, fire, collider or ladder",
                 e.name
             );
             if !e.has_own_name() {
@@ -139,7 +146,7 @@ impl SceneDesc {
         }
         for p in &self.place {
             let b = &p.base;
-            let some = p.models.iter().any(|m| !m.is_empty()) || b.collider.is_some() || b.light.is_some();
+            let some = b.car.is_some() || p.models.iter().any(|m| !m.is_empty()) || b.collider.is_some() || b.light.is_some();
             let at = p.origin().map(|o| o.to_string()).unwrap_or_default();
             ensure!(
                 some || b.fire.is_some() || p.rows.is_empty(),

@@ -72,6 +72,7 @@ impl World {
         let mut born = vec![];
         let w = self;
         w.load_walls(a)?;
+        w.open_garage(a)?;
         w.settle_scene();
         for d in w.scene.entity.clone() {
             let at = || d.origin.as_ref().map(|o| o.to_string()).unwrap_or_default();
@@ -156,6 +157,7 @@ impl World {
             log: vec![],
             ai: Default::default(),
             speech: a.speech()?,
+            garage: None,
             models: grounds(a, &mats),
             materials: mats.into_iter().map(|m| m.0).collect(),
             pictures: a.lamp_pictures(),

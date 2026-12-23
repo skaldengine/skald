@@ -2,6 +2,7 @@
 #[cfg(test)]
 mod afloat;
 mod capsule;
+mod car;
 mod cast;
 mod column;
 mod float;
@@ -15,6 +16,7 @@ mod tiles;
 mod touch;
 
 pub use capsule::Build;
+pub use car::{Crash, spin_between};
 pub use cast::Hit;
 pub use float::{Wake, Water};
 pub use ground::{Footing, Ground};
@@ -72,7 +74,8 @@ pub struct Moved {
 }
 
 /// Gruppe eines Körpers und die Gruppen, mit denen er zusammenstößt:
-/// 1 = feste Dinge, 2 = Boden, 3 = lose Teile, 4 = Figuren und Sehstrahlen
+/// 1 = feste Dinge, 2 = Boden, 3 = lose Teile, 4 = Figuren und Sehstrahlen,
+/// 5 = Autos, 6 = Wände einer Straße, die nur Autos spüren
 fn group(own: Group, with: Group) -> InteractionGroups {
     InteractionGroups::new(own, with, InteractionTestMode::And)
 }

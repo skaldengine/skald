@@ -44,6 +44,9 @@ impl World {
         if let Some(r) = &d.rope {
             self.entities[i].hang_rope(r)?;
         }
+        if d.car.is_some() {
+            return self.motorize(id, d);
+        }
         let e = &mut self.entities[i];
         e.prev = e.xform();
         if let Some(b) = &d.boat {
@@ -63,12 +66,13 @@ impl World {
         Ok(())
     }
     pub fn remove(&mut self, id: u32) {
+        self.scrap(id);
         self.phys.remove(id);
         self.fx.emitters.retain(|e| e.follow != Some(id) && e.id != id);
         self.entities.retain(|e| e.id != id && e.attach.as_ref().is_none_or(|a| a.parent != id));
     }
     /// Leeres Ding anhängen
-    pub(super) fn add(&mut self, name: &str, model: &str) -> u32 {
+    pub(crate) fn add(&mut self, name: &str, model: &str) -> u32 {
         let id = self.new_id();
         self.entities.push(Entity {
             id,
