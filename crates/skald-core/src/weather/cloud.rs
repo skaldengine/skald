@@ -84,7 +84,7 @@ fn density(a: &AirGpu, p: Vec3) -> f32 {
     let (q, front) = (p.xz(), Vec3::from(a.front));
     let k = ((front.z - q.dot(front.xy())) / a.front_width * 0.5 + 0.5).clamp(0.0, 1.0);
     let w = Vec4::from(a.cloud_a).lerp(a.cloud_b.into(), k * k * (3.0 - 2.0 * k));
-    let way = q - Vec2::from(a.cloud_drift) + Vec2::from(a.wind) * h * 45.0;
+    let way = q - Vec2::from(a.cloud_drift) - Vec2::from(a.cloud_lean) * h;
     let u = way / PLAN;
     let place = slopes_sum(u.extend(0.37), 6, 5, 11) * 0.75 + 0.5;
     let place = place.clamp(0.0, 1.0) * 0.62 + knots_sum(u.extend(0.61), 9, 21) * 0.5;
