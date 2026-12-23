@@ -41,7 +41,8 @@ impl Manifest {
             .map_err(|e| anyhow!("{MANIFEST} is damaged ({e}). Copy all files of the game again."))
     }
     pub fn write(&self, root: &Path) -> Result<()> {
-        Ok(std::fs::write(root.join(MANIFEST), serde_json::to_vec(self)?)?)
+        let p = root.join(MANIFEST);
+        std::fs::write(&p, serde_json::to_vec(self)?).with_context(|| format!("could not write {}", p.display()))
     }
 }
 

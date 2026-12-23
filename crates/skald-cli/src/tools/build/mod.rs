@@ -18,7 +18,7 @@ use patch::Old;
 use skald_core::files::Workspace;
 use skald_core::{
     assets::{Assets, MaxSize, Split},
-    files::{Item, Manifest, Writer, seal},
+    files::{Item, MANIFEST, Manifest, Writer, seal},
     scene::SceneDesc,
 };
 use std::{
@@ -75,7 +75,7 @@ pub fn build(root: &Workspace, game: &str, o: Opts) -> Result<()> {
     if let (Some(old), Some(dir)) = (old, &o.patch) {
         ensure!(!same(dir, &dist), "The patch needs a folder of its own, choose another one with --out");
         clear(&dist, &program)?;
-        std::fs::create_dir_all(&dist)?;
+        folder(&dist)?;
         let [new, gone] = old.write(&dist, limit, &items)?;
         // Mit gleichem Inhalt braucht es das Programm nicht noch einmal
         let prog = std::fs::read(&exe)? != std::fs::read(dir.join(&program)).unwrap_or_default();
@@ -102,8 +102,10 @@ fn write(
     limit: Option<u64>,
     groups: Vec<(String, Vec<Item>)>,
 ) -> Result<()> {
-    std::fs::create_dir_all(dist)?;
+    folder(dist)?;
     let to = dist.join(program);
+    // Erst am Ende gilt der Ordner als fertig
+    Manifest { building: true, ..m.clone() }.write(dist)?;
     if way == Split::Single {
         copy(exe, &to)?;
         let base = std::fs::metadata(&to)?.len();
@@ -113,14 +115,14 @@ fn write(
         seal(&to, base, &m)?;
         let size = std::fs::metadata(&to)?.len();
         let most = limit.unwrap_or(EXE_LIMIT).min(EXE_LIMIT);
+        // Was daneben lag, war nur die Notiz, dass noch gebaut wird: Alles steckt im Programm
+        std::fs::remove_file(dist.join(MANIFEST))?;
         if size > most {
             std::fs::remove_file(&to)?;
             anyhow::bail!("The game has {size} bytes, one program file may have {most}. Use --split scenes instead.");
         }
         return Ok(());
     }
-    // Erst am Ende gilt der Ordner als fertig
-    Manifest { building: true, ..m.clone() }.write(dist)?;
     copy(exe, &to)?;
     for (name, items) in &groups {
         if way == Split::Loose {
@@ -139,6 +141,12 @@ fn fill(w: &mut Writer, items: &[Item]) -> Result<()> {
         w.add(&i.path, &std::fs::read(&i.from).with_context(|| format!("could not read {}", i.from.display()))?)?;
     }
     Ok(())
+}
+/// Der Ordner, in den das fertige Spiel kommt
+fn folder(dist: &Path) -> Result<()> {
+    std::fs::create_dir_all(dist).with_context(|| {
+        format!("The folder {} cannot be created. Choose one you may write into with --out", dist.display())
+    })
 }
 fn copy(from: &Path, to: &Path) -> Result<()> {
     std::fs::create_dir_all(to.parent().unwrap())?;
