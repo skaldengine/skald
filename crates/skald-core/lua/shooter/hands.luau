@@ -104,7 +104,7 @@ function H:reload(secs) self.blow = nil end
 function H:struck(hit)
     if hit and self.blow then
         self.stick = 0.05
-        cam:shake(0.1)
+        cam:view(self.s.seat.pane):shake(0.1)
     end
 end
 

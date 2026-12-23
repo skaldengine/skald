@@ -4,15 +4,15 @@ return function(B, tools)
     -- Ziele in der Welt: Buchstabe, Ring für die Eroberung, Entfernung. Außerhalb des Bilds am Rand
     local function edge(pos)
         local cam, w = B.cam, B.w
-        local x, y, seen = B.project(pos)
-        if seen and x > 60 and x < w - 60 and y > 110 and y < B.h - 120 then return x, y, true end
+        local x, y, _, ahead = B.project(pos)
+        if ahead and x > 60 and x < w - 60 and y > 110 and y < B.h - 120 then return x, y, true end
         local d = pos - cam.pos
         local f = vector.normalize(cam.target - cam.pos)
         local r = vector.normalize(vector.cross(f, UP))
         local a, b = vector.dot(d, r), vector.dot(d, f)
         local k = clamp(a / math.max(math.abs(b), 1), -1, 1)
         if b < 0 then k = if a < 0 then -1 else 1 end
-        return w / 2 + k * (w / 2 - 80), clamp(if seen then y else B.h * 0.39, 130, B.h - 180), false
+        return w / 2 + k * (w / 2 - 80), clamp(if ahead then y else B.h * 0.39, 130, B.h - 180), false
     end
     function B.marks(g, p)
         if not g.mode.marks or g.s.phase == "warmup" then return end

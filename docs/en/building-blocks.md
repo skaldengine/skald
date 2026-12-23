@@ -369,6 +369,7 @@ players.start({
 | `players.start{ most, least, split, join, make, gone }` | `join` = action that lets somebody in (`"use"`). `split = true` divides the screen, `"rows"` or `"columns"` says how. Without it all share one view |
 | `players.list` | `{ n, input, cam, device, color, player }` |
 | `players.join(device)`, `players.leave(p)` | Without a key press, for tests and menus of your own. `most` counts here too |
+| `players.pressed("pause")` | Who has just pressed this. `menu.pause({ by = p })` then belongs to that player |
 | `players.ready` | At least `least` people are there |
 | `players.colors` | Four colours, `p.color` is one of them |
 | `p.x, p.y, p.w, p.h` | The part of the screen, in the units of `ui` |
@@ -384,7 +385,11 @@ The engine underneath:
 | `cam:view(n)` | Camera of picture `n`, with the fields of `cam`. `cam` itself is the first |
 | `cam:view(n):hide(e, on)` | This picture does not show the thing, only its shadow and reflection. What is attached to it goes too |
 | `ui:view(n)` | Its `x, y, w, h` |
-| `ui:project(pos, n)` | |
+| `ui:project(pos, n)`, `ui:ray(x, y, n)` | A place in the world in this picture, and back |
+| `ui:panel(pos, { view = n })` | A panel in the world for one player. Without `view` all see it, and it turns to each of them |
+| `require("skald/panes").each(f)` | Calls `f{ n, cam, x, y, w, h }` for every picture, and what it draws stays inside. Without a split there is one, so a display written this way works in both cases |
+
+All hear the same speakers. A sound arrives the way the player closest to it hears it, through walls and around corners. The echo of the room is that of the first player.
 
 Events `joined`, `gone`: the entry of the list. A bot plays several people with `return { x = 1, pad2 = { y = 1, jump = true } }`.
 
@@ -471,7 +476,7 @@ end
 | `board.cross{ spread, size, color, dot, hit }` | Crosshair. `hit = true` marks a hit |
 | `board.list(rows, { title, w })` | Rows `{ name, value, mark =, color = }` |
 | `board.banner(text, secs, { small, color, view })` | Large, for 2 seconds. Call it once, not in `draw` |
-| `board.note(text, secs)` | Short message at the bottom, also once |
+| `board.note(text, secs, view)` | Short message at the bottom, also once. On a split screen in every picture, or only in `view` |
 
 All in `draw()` take `at`: `"top left"`, `"top"`, `"top right"`, `"center"`, `"bottom left"`, `"bottom"`, `"bottom right"`. Several in one corner stand below each other. `x`, `y` say the place exactly, `view = 2` puts it into the second picture of a split screen (without `view` it belongs to the whole screen), and `key` keeps two of the same kind apart. The font follows [`ui.toml`](texts.md#fonts), colours are in `board.style`: `color, dim, accent, bad, back`.
 

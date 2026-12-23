@@ -43,6 +43,8 @@ pub struct Panes {
     pub unseen: Vec<(u32, u8)>,
     /// Durch welche gerade gesehen wird
     pub now: usize,
+    /// Wackeln einzelner Bilder, zusätzlich zu dem, das alle trifft
+    pub shake: [f32; MOST],
 }
 impl Panes {
     pub fn count(&self) -> usize {
@@ -58,16 +60,6 @@ impl Panes {
         *u = if on { *u | bit } else { *u & !bit };
         self.unseen.retain(|u| u.1 != 0);
     }
-    /// Kamera eines Bildes, auch während durch ein anderes gesehen wird. `first` ist `World::cam`
-    pub(super) fn eye<'a>(&'a self, first: &'a Camera, pane: usize) -> &'a Camera {
-        // `look_through` hat die gerade benutzte mit der ersten vertauscht
-        let at = match pane {
-            k if k == self.now => 0,
-            0 => self.now,
-            k => k,
-        };
-        at.checked_sub(1).and_then(|k| self.more.get(k)).map_or(first, |m| &m.0)
-    }
     pub(super) fn hides(&self, id: u32) -> bool {
         !self.unseen.is_empty() && self.unseen.iter().any(|u| u.0 == id && u.1 >> self.now & 1 == 1)
     }
@@ -82,6 +74,28 @@ impl World {
     /// Kamera eines Bildes, ab 0
     pub fn cam_of(&mut self, k: usize) -> Option<&mut Camera> {
         if k == 0 { Some(&mut self.cam) } else { self.panes.more.get_mut(k - 1).map(|m| &mut m.0) }
+    }
+    /// Dasselbe zum Lesen, auch während durch eine andere gesehen wird. Ein Bild, das es nicht gibt, ist das erste
+    pub(crate) fn eye_of(&self, k: usize) -> &Camera {
+        let first = || self.panes.now.checked_sub(1).map_or(&self.cam, |n| &self.panes.more[n].0);
+        if k == self.panes.now {
+            return &self.cam;
+        }
+        k.checked_sub(1).and_then(|k| self.panes.more.get(k)).map_or_else(first, |m| &m.0)
+    }
+    /// Nur eines der Bilder wackeln lassen
+    pub fn shake_view(&mut self, k: usize, a: f32) {
+        if self.panes.more.is_empty() {
+            return self.shake(a);
+        }
+        if let Some(s) = self.panes.shake.get_mut(k) {
+            *s = (*s + a).min(1.4);
+        }
+    }
+    pub(crate) fn calm(&mut self, secs: f32) {
+        for s in self.panes.shake.iter_mut().chain([&mut self.shake]) {
+            *s = (*s - secs * 1.9).max(0.0);
+        }
     }
     pub fn cut_view(&mut self, k: usize) {
         match k {
@@ -106,6 +120,14 @@ impl World {
     pub fn pane(&self, k: usize) -> [f32; 4] {
         let r = self.panes.layout.rects(self.panes.count()).get(k).copied().unwrap_or([0.0, 0.0, 1.0, 1.0]);
         [r[0] * self.ui.width, r[1] * 1080.0, r[2] * self.ui.width, r[3] * 1080.0]
+    }
+    /// Welches Bild an dieser Stelle des Bildschirms liegt
+    pub fn pane_at(&self, x: f32, y: f32) -> usize {
+        let on = |k: &usize| {
+            let [l, t, w, h] = self.pane(*k);
+            x >= l && y >= t && x <= l + w && y <= t + h
+        };
+        (0..self.panes.count()).find(on).unwrap_or(0)
     }
     /// Striche zwischen den Bildern, unter allem, was das Spiel danach zeichnet
     pub(crate) fn pane_lines(&mut self) {
@@ -138,28 +160,21 @@ impl World {
         let more = self.panes.more.iter().map(|m| m.0.pos);
         more.fold(self.cam.pos, |a, b| if b.distance_squared(p) < a.distance_squared(p) { b } else { a })
     }
-    /// Alle hören dieselben Lautsprecher. Ein Klang kommt deshalb so an, wie ihn der nächste Spieler hört: Er rückt
-    /// neben den ersten.
-    pub(crate) fn heard_at(&self, p: Vec3) -> Vec3 {
-        let near = |c: &Camera| c.pos.distance_squared(p);
-        let Some(o) = self.panes.more.iter().map(|m| &m.0).min_by(|a, b| near(a).total_cmp(&near(b))) else {
-            return p;
-        };
-        if near(o) >= near(&self.cam) {
-            return p;
-        }
+    /// Die Ohren der anderen Spieler: Ort und Drehung aus ihrer Sicht in die des ersten
+    pub(crate) fn other_ears(&self) -> impl Iterator<Item = (Vec3, Mat3)> + '_ {
         let head = |c: &Camera| {
             let back = (c.pos - c.target).normalize_or(Vec3::Z);
             let right = Vec3::Y.cross(back).normalize_or(Vec3::X);
             Mat3::from_cols(right, back.cross(right), back)
         };
-        self.cam.pos + head(&self.cam) * (head(o).transpose() * (p - o.pos))
+        self.panes.more.iter().map(move |m| (m.0.pos, head(&self.cam) * head(&m.0).transpose()))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{assets::Assets, scene::SceneDesc};
     #[test]
     fn pictures_fill_the_screen() {
         for l in [Layout::Auto, Layout::Columns, Layout::Rows] {
@@ -173,13 +188,16 @@ mod tests {
     }
     #[test]
     fn every_eye_is_found_while_another_one_looks() {
-        let cam = |x: f32| Camera { pos: Vec3::X * x, ..Default::default() };
-        let mut p = Panes { more: vec![(cam(1.0), false), (cam(2.0), false)], ..Default::default() };
-        let mut first = cam(0.0);
-        let all = |p: &Panes, first: &Camera| [0, 1, 2].map(|k| p.eye(first, k).pos.x);
-        assert_eq!(all(&p, &first), [0.0, 1.0, 2.0]);
-        std::mem::swap(&mut first, &mut p.more[1].0);
-        p.now = 2;
-        assert_eq!(all(&p, &first), [0.0, 1.0, 2.0]);
+        let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 1).unwrap();
+        w.split(3, Layout::Auto, 0.0);
+        for k in 0..3 {
+            w.cam_of(k).unwrap().pos = Vec3::X * k as f32;
+        }
+        let all = |w: &World| [0, 1, 2].map(|k| w.eye_of(k).pos.x);
+        assert_eq!(all(&w), [0.0, 1.0, 2.0]);
+        w.look_through(2);
+        assert_eq!(all(&w), [0.0, 1.0, 2.0]);
+        w.look_through(2);
+        assert_eq!(all(&w), [0.0, 1.0, 2.0]);
     }
 }

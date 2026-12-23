@@ -118,7 +118,11 @@ end
 function I.blast(pos, b)
     local r = b.radius
     fx:play(b.effect or (if r < 8 then "grenade" else "explosion"), { pos = pos, scale = r / 5 })
-    cam:shake(clamp(0.9 * (1 - dist(cam.pos, pos) / (r * 6)), 0, 0.9))
+    -- Jedes Bild eines geteilten Bildschirms wackelt so, wie nah es daran ist
+    for n = 1, cam.views do
+        local c = cam:view(n)
+        c:shake(clamp(0.9 * (1 - dist(c.pos, pos) / (r * 6)), 0, 0.9))
+    end
     if b.sound ~= "" then audio:play(b.sound or "blast", { pos = pos, vol = 1 }) end
 end
 function I.clear()

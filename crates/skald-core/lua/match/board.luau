@@ -25,10 +25,10 @@ function B.say(g, t, color, p)
         B.mind(q).note = { t = time.now, text = t, color = color }
     end
 end
--- Ort in der Welt → Stelle in diesem Bild
+-- Ort in der Welt → Stelle in diesem Bild, darin zu sehen, vor der Kamera
 function B.project(pos)
-    local x, y, seen = ui:project(pos, B.pane)
-    return (x - B.x) / B.k, (y - B.y) / B.k, seen
+    local x, y, seen, ahead = ui:project(pos, B.pane)
+    return (x - B.x) / B.k, (y - B.y) / B.k, seen, ahead
 end
 
 local function with(c, a) return { c[1], c[2], c[3], (c[4] or 1) * a } end

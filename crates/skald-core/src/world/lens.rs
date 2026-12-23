@@ -14,8 +14,8 @@ pub struct Held {
     pub fov: f32,
     /// Liegt auf einem anderen Ding vor dem Auge
     pub on: Option<u32>,
-    /// Vor dem Auge welches Bildes, ab 0. Die anderen zeigen es nicht
-    pub pane: usize,
+    /// Vor welcher Kamera eines geteilten Bildschirms, ab 0
+    pub view: usize,
 }
 /// So klein steht es in der Welt. Näher als 12 cm schneidet das Bild damit nichts ab, und 80 cm lange Waffen
 /// bleiben im Körper der Figur
@@ -46,16 +46,8 @@ impl Held {
 }
 
 impl World {
-    /// Blick durch das Bild, das gerade gezeichnet wird
-    pub(crate) fn gaze(&self) -> Gaze {
-        self.gaze_in(self.panes.now)
-    }
-    fn gaze_in(&self, pane: usize) -> Gaze {
-        Gaze::new(&self.shaken(pane))
-    }
-    /// Der Blick jedes Bildes
-    fn gazes(&self) -> Vec<Gaze> {
-        (0..self.panes.count()).map(|k| self.gaze_in(k)).collect()
+    pub(crate) fn gaze(&self, view: usize) -> Gaze {
+        Gaze::new(&self.shaken(view))
     }
     pub(crate) fn any_held(&self) -> bool {
         self.entities.next(0, HELD).is_some()
@@ -85,13 +77,8 @@ impl World {
         self.remember_held();
     }
     pub(crate) fn remember_held(&mut self) {
-        let mut held = self.held().peekable();
-        if held.peek().is_none() {
-            return;
-        }
-        let all = self.gazes();
-        for (i, h) in held {
-            self.entities[i].prev = self.drawn(&h, all.get(h.pane).unwrap_or(&all[0]));
+        for (i, h) in self.held() {
+            self.entities[i].prev = self.drawn(&h, &self.gaze(h.view));
         }
     }
     /// Was vor dem Auge ist, mit seinem Platz in der Liste
@@ -102,7 +89,7 @@ impl World {
     /// Gerade erst vor das Auge genommen: Es kommt von nirgendwo her
     pub(crate) fn fresh_held(&mut self, id: u32) {
         if let Some((i, h)) = self.index(id).and_then(|i| Some((i, self.entities[i].held?))) {
-            self.entities[i].prev = self.drawn(&h, &self.gaze_in(h.pane));
+            self.entities[i].prev = self.drawn(&h, &self.gaze(h.view));
         }
     }
     /// Ort und Drehung in der Welt nachführen, für Lichter, Teilchen und Angehängtes
@@ -110,9 +97,8 @@ impl World {
         if !self.any_held() {
             return;
         }
-        let all = self.gazes();
         for (i, h) in self.held() {
-            let ((fov, m), g) = (self.stack(&h), all.get(h.pane).unwrap_or(&all[0]));
+            let (g, (fov, m)) = (self.gaze(h.view), self.stack(&h));
             let e = &mut self.entities[i];
             e.pos = g.space(fov, false).transform_point3(m.w_axis.truncate());
             e.rot = (Quat::from_mat4(&g.world) * Quat::from_mat4(&m)).normalize();
@@ -123,7 +109,7 @@ impl World {
         match &e.held {
             Some(h) => {
                 let (fov, m) = self.stack(h);
-                self.gaze_in(h.pane).space(fov, false).transform_point3(m.transform_point3(p))
+                self.gaze(h.view).space(fov, false).transform_point3(m.transform_point3(p))
             }
             None => e.xform().transform_point3(p),
         }

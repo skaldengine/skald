@@ -43,7 +43,7 @@ impl World {
         self.stamps.clear();
         self.drops.clear();
         self.cut_all(false);
-        self.shake = (self.shake - real * 1.9).max(0.0);
+        self.calm(real);
         self.moods.step(real);
         self.step_sight(real);
     }

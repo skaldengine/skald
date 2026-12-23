@@ -7,7 +7,7 @@ use super::{
     error::bad,
 };
 use crate::{scene::quat_deg, world::Held};
-use glam::Vec3;
+use glam::{Quat, Vec3};
 use mlua::{Table, UserDataFields, UserDataMethods, Value};
 
 pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
@@ -36,21 +36,17 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
             if on.is_some_and(|i| i == id || w.get(i).is_none_or(|p| p.held.is_none())) {
                 return bad("e:view: `on` has to be another entity that is in front of the eye itself");
             }
-            // Was auf etwas liegt, gehört vor dasselbe Auge
-            let under = on.and_then(|i| w.get(i)).and_then(|p| p.held.as_ref()).map(|h| h.pane);
-            let pane = match (under, view) {
-                (None, Some(_)) => Some(view_number(w, view)?),
-                _ => under,
-            };
+            // Was auf etwas anderem liegt, ist vor demselben Auge
+            let base = on.and_then(|i| w.get(i)).and_then(|p| p.held).map(|h| h.view);
+            let view = base.map_or_else(|| view.map(|n| view_number(w, Some(n))).transpose(), |v| Ok(Some(v)))?;
             let Some(e) = w.get_mut(id) else { return Ok(()) };
             if e.char.is_some() {
                 return bad("e:view: characters cannot be held in front of the eye, only things with a model");
             }
             let new = e.held.is_none();
-            let was =
-                e.held.get_or_insert(Held { pos, rot: glam::Quat::IDENTITY, scale: e.scale, fov: 50.0, on, pane: 0 });
-            let (fov, pane) = (fov.unwrap_or(was.fov), pane.unwrap_or(was.pane));
-            *was = Held { pos, rot: quat_deg([rot.y, rot.x, rot.z]), scale: was.scale, fov, on, pane };
+            let was = e.held.unwrap_or(Held { pos, rot: Quat::IDENTITY, scale: e.scale, fov: 50.0, on, view: 0 });
+            let (fov, view) = (fov.unwrap_or(was.fov), view.unwrap_or(was.view));
+            e.held = Some(Held { rot: quat_deg([rot.y, rot.x, rot.z]), pos, fov, on, view, ..was });
             (e.attach, e.rt) = (None, false);
             if new {
                 w.fresh_held(id);

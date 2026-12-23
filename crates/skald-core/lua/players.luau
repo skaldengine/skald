@@ -71,6 +71,13 @@ function M.join(device)
     emit("joined", p)
     return p
 end
+-- Wer diese Taste gerade gedrückt hat: `local p = players.pressed("pause")`, dann `menu.pause({ by = p })`
+function M.pressed(action)
+    for _, p in M.list do
+        if p.input:pressed(action) then return p end
+    end
+    return nil
+end
 function M.leave(p)
     local i = table.find(M.list, p)
     if not i then return end
