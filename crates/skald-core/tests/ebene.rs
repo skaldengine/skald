@@ -2,7 +2,7 @@
 mod hilfe;
 
 use hilfe::{game, puppe, run};
-use skald_core::script::Game;
+use skald_core::{script::Game, world::World};
 
 const SCENE: &str = r#"
 [canvas]
@@ -137,4 +137,30 @@ fn a_figure_of_parts_goes_back_with_its_bones() {
     g.world.borrow_mut().go_back(&kept);
     assert_eq!(whole(&g), before);
     assert_eq!(once(&mut g), first, "it goes on differently");
+}
+#[test]
+fn a_figure_shows_the_text_of_the_editor_where_it_is() {
+    const FILE: &str = "sprites/doll.toml";
+    let scene = "[canvas]\n[[entity]]\nname = \"doll\"\nsprite = { image = \"doll\" }\n";
+    let a = game("ebene_text", &[("scenes/s.toml", scene), ("scripts/s.luau", "")]);
+    puppe::doll(&a);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    g.eval("world:find('doll'):turn('arm', 25)").unwrap();
+    let mut w = g.world.borrow_mut();
+    let id = w.find("doll").unwrap();
+    assert!(w.wears2(FILE) && !w.wears2("sprites/dolly.toml"));
+    w.pose2(FILE, "walk", 0.4);
+    let turned = |w: &World| ["leg", "arm"].map(|b| w.bone2(id, b).unwrap().1.round());
+    assert_eq!(turned(&w), [20.0, 25.0]);
+    // Der Text ist anders, auf der Platte steht noch der alte
+    let text = std::fs::read_to_string(a.game.join(FILE)).unwrap();
+    let mut change = |new: &str| {
+        a.unsaved.replace([(FILE.to_string(), new.into())].into());
+        w.redraw2(&[FILE.to_string()].into()).map(|_| turned(&w)).map_err(|_| turned(&w))
+    };
+    assert_eq!(change(&text.replace("[0.4, 20]", "[0.4, 35]")), Ok([35.0, 25.0]));
+    assert_eq!(change("[bone.body]\nat = 3"), Err([35.0, 25.0]));
+    assert_eq!(change(&text), Ok([20.0, 25.0]));
+    w.pose2(FILE, "", 0.0);
+    assert_eq!(turned(&w), [0.0, 25.0]);
 }
