@@ -139,6 +139,17 @@ fn a_granary_lasts_through_a_bad_week() {
     assert!(most > 15.0 && gave, "{most}");
     books(&s);
 }
+/// Ohne Mühlen kein Brot: Der Satz geht der Kette nach bis zu dem, was fehlt
+#[test]
+fn a_town_says_what_it_lacks() {
+    let t = text().replace("\"mill\", ", "");
+    let mut s = Sim::new(SimDesc::read(&[("hamlet.toml".into(), t)], &[]).unwrap(), &Flat, 9).unwrap();
+    days(&mut s, 5.0);
+    show(&s);
+    let said = skald_sim::trial::stuck(&s).expect("nothing is stuck without mills");
+    println!("{said}");
+    assert!(said.contains("food") && said.contains("flour") && said.contains("mill"), "{said}");
+}
 #[test]
 fn a_fire_and_a_fever() {
     let mut s = hamlet(5, &[]);

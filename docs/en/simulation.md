@@ -492,6 +492,7 @@ paints = [                 # clothes: swaps materials of the model, everybody we
 | `sim:shortage(people)` | How many more buildings of each kind would be useful, by name: `sim:shortage(500).bakery`. Fractions are meant: 0.35 of a bakery |
 | `sim:series(name)` | [Time series](#numbers-over-time) as a list |
 | `sim:last(name)` | Its newest number, `nil` during the first hour. Costs nothing, good for every frame |
+| `sim:stuck()` | What holds the simulation up most, why and what would help, in one sentence, `nil` if nothing does. Looks at everything, so ask once a second at most |
 | `sim:explain(id)` | Why somebody does what they do, or why a building does not work, as text |
 | `on("sim", f)` | `name` = `born, died, arrived, left, built, fire, saved, burnt, broke, sick, starved` or an event of a rule, and `id`, `kind`, `pos`, `count`. `starved` comes just before the `died` of the same person. Whoever died is gone by then: `sim:name(id)` is `nil` |
 
@@ -583,11 +584,22 @@ Without a name they take the simulation of the start scene, or the only one. `--
 | `skald sim bench [NAME] --people 100000` | Time per step and system |
 | `skald sim rules [NAME]` | Every rule with what it costs and how many rows it touched |
 | `skald sim ask "mean(people, mood)"` | In the running dev mode. `skald sim ask people "food < 0.2"` lists some |
+| `skald sim why` | What holds the running simulation up most, see [below](#what-is-stuck) |
 | `skald sim why ID` | Why somebody does what they do |
 | `skald sim bake FIGURE` | Turn a character into [still poses](#looks) |
 | `skald sim plan FILE` | Write the streets, buildings and zones of the running town as `[[start.…]]` tables |
 
 Over MCP, `sim` also takes `do = "state"` (time, counts, last numbers) and `do = "speed"`. `simulate` runs `run`, `balance` and `bench`. A file in `sims/` that changes while the dev mode runs starts the simulation again with the new rules.
+
+### What is stuck
+
+`skald sim run` ends with one sentence, `skald sim why` says it about the running dev mode, `sim:stuck()` to a script: the worst bottleneck, its cause, what would help.
+
+```
+People lack food (12 % on average) because the bakeries wait for flour, the mills wait for grain and all 3 farms work as much as they can: build 2 more farms
+```
+
+In a town it compares unmet needs, workshops that wait, beds, empty places of work, people without work, the money of the town and traffic, and follows a missing good back to the building where it really hangs. Without a town it names the kind that dies out, the rule that took most of them, and a `skald sim balance` to try.
 
 ## Speed
 
