@@ -1,11 +1,11 @@
 """Lädt CC0-Scans von Poly Haven (https://polyhaven.com, Lizenz CC0) nach cache/scans.
-Aufruf: python scripts/fetch_scans.py            Vorhandenes wird übersprungen."""
+Aufruf: python scripts/demos/fetch_scans.py            Vorhandenes wird übersprungen."""
 
 import json, hashlib, sys, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-ZIEL = Path(__file__).resolve().parent.parent / "cache" / "scans"
+ZIEL = Path(__file__).resolve().parents[2] / "cache" / "scans"
 MODELLE = {
     "island_tree_01": "2k",
     "island_tree_02": "2k",
