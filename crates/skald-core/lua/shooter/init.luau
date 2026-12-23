@@ -166,11 +166,13 @@ function S:hurt(amount, o)
         weapon = o.weapon,
     })
     if self:dead() then
-        local d = o.dist or (by and by.e.alive and dist(by.e.pos, self.e.pos)) or 0
+        local d = o.dist or (by and by.e.alive and self.e.alive and dist(by.e.pos, self.e.pos)) or 0
         emit("down", {
             s = self, by = by, weapon = o.weapon, zone = o.zone, dist = d, assists = helpers(self, by), dir = dir,
             pos = pos,
         })
+        -- Wer darauf hört, darf die Figur wegräumen
+        if self.gone or not self.e.alive then return through + plate end
         self.u:reset()
         ride.leave(self, 0)
         show.fallen(self, dir, o)
@@ -212,6 +214,8 @@ function S:step(c, dt)
         use(self, c)
         walk.step(self, c, dt)
     end
+    -- Fähigkeit oder Zustand kann ihn entfernt haben
+    if self.gone or not self.e.alive then return end
     if self.take_slot then
         c = table.clone(c)
         c.slot, self.take_slot = self.take_slot, nil
