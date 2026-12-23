@@ -4,10 +4,10 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 ## Hardware
 
-- Tested on one machine: Intel Arc A750, Windows 11. NVIDIA and AMD cards are untested.
+- Tested on one machine: Intel Arc A750, Windows 11. NVIDIA and AMD cards are untested. If you have one, a [report](graphics-cards.md#a-report-from-somebody-elses-computer) helps.
 - Required: Vulkan 1.3 with mesh shaders, ray queries and acceleration structures. There is no fallback for older cards.
 - Linux compiles in the automatic build, but nobody has run it there with a graphics card.
-- Upscaling is the engine's own. DLSS, FSR, XeSS and frame generation are not supported.
+- The engine's own [upscaler](upscaling.md), FSR 3.1 and frame generation work. DLSS and XeSS are connected, but have never run with the real libraries.
 
 ## Language
 
@@ -23,7 +23,9 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 - At most 32,768 instances at once. The farthest ones are left out, `skald perf` warns about it.
 - [Glass and veils](transparency.md) are traced by rays: no more than 4,096 things with them at once, and only 16 surfaces along one look. Glass in reflections of rough surfaces only colours what is behind it, without bending it. Ghosts and glass do not throw patterns of light from more than 16 bodies near the camera.
 - [Decals](transparency.md#decal) do not lie on water, plants of `[[scatter]]` keep theirs only as long as they do not sway.
-- Water flows around obstacles, but its level is fixed: it does not fill or run off, and characters wade but do not swim. The camera can go under water, but the light there is simple. The current is computed for rivers within about 20 m of the view, further away it follows the path.
+- Water with [`sim`](scene-format.md#water-that-rises-and-runs) is one surface per place: a breaking wave gets steep and foams, but does not roll over and enclose air. Loose bodies are carried by it but do not dam it up, fixed colliders do. At most 1024 cells per edge.
+- Only the computed water next to the camera gets foam that stays, wet shores and spray, within 48 m.
+- The current of rivers with a `path` is computed for rivers within about 20 m of the view, further away it follows the path.
 - No spot lights.
 - In fog, only the sun casts visible shafts.
 
@@ -33,11 +35,11 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 - No networking.
 - The settings menu speaks English and German. Other languages need [translated words](settings.md#skaldmenu).
 - Camera obstruction tests do not include characters.
-- Sounds must be `wav` or `ogg`.
+- The sound engine knows colliders, not models: what has no collider neither reflects nor muffles. Sound goes round one or two corners, not through a whole maze.
+- 5.1 and 7.1 mix all sounds in the plane of the loudspeakers. Height is only audible with headphones.
 
 ## Tools
 
-- No graphical editor. That is intentional.
 - Only one dev mode per project at a time.
 
 ## Assets

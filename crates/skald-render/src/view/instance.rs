@@ -18,6 +18,8 @@ pub const MAX_INST: u32 = 32768;
 
 #[derive(Clone, Debug)]
 pub struct Instance {
+    /// Kennung des Dings in der Welt, 0 = keines
+    pub id: u32,
     pub mesh: u32,
     pub xform: Mat4,
     pub prev: Mat4,
@@ -46,6 +48,7 @@ pub struct Instance {
 impl Instance {
     pub fn new(mesh: u32, xform: Mat4) -> Self {
         Self {
+            id: 0,
             mesh,
             xform,
             prev: xform,

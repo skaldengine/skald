@@ -1,7 +1,9 @@
 //! Die Zwischenbilder eines Rahmens. Sie wechseln mit der Größe von Fenster und Renderauflösung.
 use super::{
+    framegen::Between,
     glass,
-    pipes::{D32, F16},
+    pipes::{D32, F16, MASK},
+    upscale::{FsrSet, Method},
 };
 use anyhow::Result;
 use skald_gpu::{Gpu, Image, ImageDesc, vk};
@@ -38,6 +40,9 @@ pub struct Inner {
     pub hist: [[Image; 3]; 2],
     pub len: [Image; 2],
     pub hdr: [Image; 2],
+    /// Wo dem alten Bild wenig zu glauben ist, siehe shaders/mask.slang
+    pub mask: Image,
+    pub fsr: Option<FsrSet>,
     /// Nur in Szenen mit Wasser: Tiefe, Strömung, Normale, Lage im Band, Bild ohne Wasser
     pub water: Option<[Image; 5]>,
     /// Nur in Szenen mit Durchsichtigem
@@ -54,12 +59,31 @@ impl std::ops::Deref for Targets {
 /// Bilder in Ausgabegröße. Sie überleben eine neue Renderauflösung.
 pub struct Full {
     pub taa: [Image; 2],
+    /// Eigenes Hochskalieren: wie lange Dünnes noch stehen bleibt, und wie hell es war
+    pub lock: [Image; 2],
     pub dof: Image,
     pub bloom: Vec<Image>,
     pub bloom_up: Vec<Image>,
     pub ldr: Image,
     /// `ldr` fasst mehr als 0 bis 1, für HDR
     pub wide: bool,
+    /// Nur wenn Zwischenbilder entstehen
+    pub between: Option<Between>,
+}
+
+/// Was `Inner` können soll
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Want {
+    pub res: [u32; 2],
+    pub out: [u32; 2],
+    pub wet: bool,
+    pub glass: bool,
+    pub fsr: bool,
+}
+impl Want {
+    pub fn new(out: [u32; 2], [wet, glass]: [bool; 2], scale: f32, method: Method) -> Self {
+        Self { res: inner(out, scale), out, wet, glass, fsr: method == Method::Fsr }
+    }
 }
 
 /// Renderauflösung zu einer Ausgabegröße
@@ -69,37 +93,29 @@ pub fn inner(out: [u32; 2], scale: f32) -> [u32; 2] {
 }
 
 impl Targets {
-    pub fn new(g: &Gpu, res: [u32; 2], out: [u32; 2], more: More, wide: bool) -> Result<Self> {
-        Ok(Self { inner: Inner::new(g, res, more)?, out, full: Full::new(g, out, wide)? })
+    pub fn new(g: &Gpu, w: Want, wide: bool) -> Result<Self> {
+        Ok(Self { inner: Inner::new(g, w)?, out: w.out, full: Full::new(g, w.out, wide)? })
     }
     /// Andere Renderauflösung, oder jetzt mit Wasser
     pub fn swap(&mut self, g: &Gpu, new: Inner) {
-        std::mem::replace(&mut self.inner, new).free(g);
+        let mut old = std::mem::replace(&mut self.inner, new);
+        if let (Some(a), Some(b)) = (&self.inner.fsr, old.fsr.take()) {
+            a.inherit(g, b);
+        }
+        old.free(g);
     }
     pub fn free(self, g: &Gpu) {
         self.inner.free(g);
         let f = self.full;
-        let all = [f.dof, f.ldr].into_iter().chain(f.taa).chain(f.bloom).chain(f.bloom_up);
+        f.between.into_iter().for_each(|b| b.free(g));
+        let all = [f.dof, f.ldr].into_iter().chain(f.taa).chain(f.lock).chain(f.bloom).chain(f.bloom_up);
         all.for_each(|i| g.destroy_image(i));
     }
 }
 
-/// Was nur manche Szenen brauchen
-#[derive(Clone, Copy, PartialEq)]
-pub struct More {
-    pub wet: bool,
-    pub glass: bool,
-}
-impl More {
-    /// Reicht dafür, was da ist?
-    pub fn fits(self, i: &Inner) -> bool {
-        (i.water.is_some() || !self.wet) && (i.glass.is_some() || !self.glass)
-    }
-}
-
 impl Inner {
-    pub fn new(g: &Gpu, res: [u32; 2], more: More) -> Result<Self> {
-        let [w, h] = res;
+    pub fn new(g: &Gpu, want: Want) -> Result<Self> {
+        let (res, [w, h]) = (want.res, want.res);
         let col = |n: &str, i: usize| {
             let d = ImageDesc::d2(n, GFMT[i], w, h);
             g.image(&if i == 3 { d.color().storage() } else { d.storage() })
@@ -131,15 +147,25 @@ impl Inner {
                 g.image(&ImageDesc::d2("hdr", F16, w, h).storage().color())?,
                 g.image(&ImageDesc::d2("hdr", F16, w, h).storage().color())?,
             ],
-            water: if more.wet { Some(water(g, w, h)?) } else { None },
-            glass: if more.glass { Some(glass::Images::new(g, w, h)?) } else { None },
+            mask: g.image(&ImageDesc::d2("mask", MASK, w, h).storage().color())?,
+            fsr: if want.fsr { Some(FsrSet::new(g, res, want.out)?) } else { None },
+            water: if want.wet { Some(water(g, w, h)?) } else { None },
+            glass: if want.glass { Some(glass::Images::new(g, w, h)?) } else { None },
         })
     }
 
+    /// Passt es zu dem, was gebraucht wird? Mehr schadet nicht
+    pub fn fits(&self, w: Want) -> bool {
+        let some = (self.water.is_some() || !w.wet) && (self.glass.is_some() || !w.glass);
+        self.res == w.res && some && self.fsr.is_some() == w.fsr
+    }
+
     pub fn free(self, g: &Gpu) {
+        self.fsr.into_iter().for_each(|f| f.free(g));
         let [d0, d1] = self.depth;
         let [n0, n1] = self.normal;
         let mut all = vec![d0, d1, n0, n1, self.vis, self.albedo, self.material, self.motion, self.emissive, self.hzb];
+        all.push(self.mask);
         all.extend(self.noisy);
         all.extend(self.work.into_iter().flatten());
         all.extend(self.hist.into_iter().flatten());
@@ -163,8 +189,10 @@ impl Full {
             bh /= 2;
         }
         let full = |n: &str| g.image(&ImageDesc::d2(n, F16, out[0], out[1]).storage());
+        let lock = || g.image(&ImageDesc::d2("taa lock", MASK, out[0], out[1]).storage());
         Ok(Self {
             taa: [full("taa")?, full("taa")?],
+            lock: [lock()?, lock()?],
             dof: full("dof")?,
             bloom,
             bloom_up,
@@ -173,6 +201,7 @@ impl Full {
                 g.image(&ImageDesc::d2("ldr", f, out[0], out[1]).storage().color())?
             },
             wide,
+            between: None,
         })
     }
 }

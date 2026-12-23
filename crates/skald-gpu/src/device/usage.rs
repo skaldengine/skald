@@ -1,5 +1,18 @@
 //! Wofür ein Bild gerade gebraucht wird und welche Vulkan-Zustände dazu gehören.
 use ash::vk;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+
+/// Strahlen-Shader dürfen in Barrieren nur vorkommen, wenn das Gerät sie eingerichtet hat
+static RAYS: AtomicBool = AtomicBool::new(false);
+pub(super) fn with_rays() {
+    RAYS.store(true, Relaxed);
+}
+/// Stufen, in denen Shader Daten lesen und schreiben
+pub(crate) fn shaders() -> vk::PipelineStageFlags2 {
+    use vk::PipelineStageFlags2 as S;
+    let all = S::COMPUTE_SHADER | S::FRAGMENT_SHADER | S::PRE_RASTERIZATION_SHADERS;
+    if RAYS.load(Relaxed) { all | S::RAY_TRACING_SHADER_KHR } else { all }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u32)]
@@ -21,7 +34,7 @@ impl Use {
     }
     pub(crate) fn info(self) -> (vk::ImageLayout, vk::PipelineStageFlags2, vk::AccessFlags2) {
         use vk::{AccessFlags2 as A, ImageLayout as L, PipelineStageFlags2 as S};
-        let shaders = S::COMPUTE_SHADER | S::FRAGMENT_SHADER | S::PRE_RASTERIZATION_SHADERS;
+        let shaders = shaders();
         let ds = S::EARLY_FRAGMENT_TESTS | S::LATE_FRAGMENT_TESTS;
         match self {
             Use::Undefined => (L::UNDEFINED, S::ALL_COMMANDS, A::MEMORY_WRITE),

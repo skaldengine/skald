@@ -174,6 +174,8 @@ fn info(file: &str, b: &Block, first: usize) -> Info {
     let label = match (kind, kinds.or(one)) {
         (Kind::Thing(_), Some(t)) => t.into(),
         (Kind::Root, _) => file.rsplit('/').next().unwrap_or(file).into(),
+        // Jede Zeile mit eigenem Modell: Das erste steht für alle
+        (Kind::Thing(_), None) => first_model(b).map_or_else(|| b.key.clone(), |m| format!("{m} …")),
         _ => b.key.clone(),
     };
     Info {
@@ -187,6 +189,10 @@ fn info(file: &str, b: &Block, first: usize) -> Info {
         label,
         rows: b.rows().map_or(0, |r| r.rows().count()),
     }
+}
+fn first_model(b: &Block) -> Option<String> {
+    let at = text(b, "columns").split_whitespace().position(|c| c == "model")?;
+    b.rows()?.rows().find_map(|l| l.words().nth(at)).map(String::from)
 }
 pub(super) fn default_columns() -> &'static str {
     COLUMNS

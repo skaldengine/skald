@@ -1,12 +1,12 @@
-//! Sprachaufnahmen aufbereiten: aus `speech/<name>.wav` und wahlweise `speech/<name>.txt` werden Lippenbewegungen.
+//! Sprachaufnahmen aufbereiten: aus dem Klang und wahlweise dem, was darin gesagt wird, werden Lippenbewegungen.
+//! `speech/<name>.wav` hat seinen Text in `speech/<name>.txt`, `voice/<sprache>/<gespräch>/<schlüssel>.ogg` im Gespräch.
 use super::{Cooker, stamp};
 use crate::files;
 use anyhow::{Context, Result, anyhow, ensure};
-use kira::sound::static_sound::StaticSoundData;
 use skald_asset::speech::{LIPS_VERSION, Lang, Lips, lips};
+use skald_sound::{RATE, Source, clip};
 use std::{
     collections::BTreeMap,
-    io::Cursor,
     path::{Path, PathBuf},
     time::Instant,
 };
@@ -26,48 +26,71 @@ fn script(p: &Path) -> Result<Option<(String, Option<Lang>)>> {
     Ok(Some((rest.trim().into(), Some(l))))
 }
 
+/// Eine Aufnahme
+#[derive(Clone)]
+pub struct Take {
+    /// `<name>` für `speech/`, sonst `voice/<sprache>/<gespräch>/<schlüssel>`
+    pub name: String,
+    pub sound: PathBuf,
+    /// Aus einem Gespräch: sein Text mit Sprache, falls beides bekannt ist. `None` = der Text liegt neben dem Klang
+    pub line: Option<Option<(String, Lang)>>,
+}
+/// Name einer Aufnahme unter `voice/` aus ihrem Pfad
+pub fn voice_name(p: &Path) -> Option<String> {
+    let mut up = p.parent()?.iter().rev().filter_map(|n| n.to_str());
+    let (talk, lang) = (up.next()?, up.next()?);
+    Some(format!("voice/{lang}/{talk}/{}", p.file_stem()?.to_str()?))
+}
+
 impl Cooker {
-    /// Alle Aufnahmen des Spiels: Name → Klangdatei. Im fertigen Spiel liegen sie beim Aufbereiteten.
+    /// Alle Aufnahmen aus `speech/`: Name → Klangdatei. Im fertigen Spiel liegen sie beim Aufbereiteten.
     pub fn speeches(&self) -> BTreeMap<String, PathBuf> {
         let dirs = [self.cooked.join("speech"), self.game.join("speech")];
-        let sound = |p: &PathBuf| p.extension().is_some_and(|x| x == "wav" || x == "ogg");
-        let all = dirs.into_iter().flat_map(files::list).filter(sound);
+        let all = dirs.into_iter().flat_map(files::list).filter(|p| is_sound(p));
         all.filter_map(|p| Some((p.file_stem()?.to_str()?.to_string(), p))).collect()
     }
+    /// Aufnahmen der Gespräche
+    pub(in crate::assets) fn voices(&self) -> Vec<PathBuf> {
+        files::walk(self.game.join("voice")).into_iter().filter(|p| is_sound(p)).collect()
+    }
     /// Wo die Lippen zu dieser Aufnahme liegen
-    pub fn lips_file(&self, sound: &Path) -> PathBuf {
-        let n = sound.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-        self.target(sound).join("speech").join(format!("{n}.lips"))
+    pub fn lips_file(&self, t: &Take) -> PathBuf {
+        self.target(&t.sound).join("speech").join(format!("{}.lips", t.name))
     }
     /// Kennung des Stands, `None` im fertigen Spiel
-    pub fn lips_key(&self, sound: &Path) -> Option<String> {
+    pub fn lips_key(&self, t: &Take) -> Option<String> {
         // Im Cache liegt nur Fertiges
-        if sound.starts_with(&self.cooked) {
+        if t.sound.starts_with(&self.cooked) {
             return None;
         }
-        let text = stamp(&sound.with_extension("txt")).unwrap_or_default();
-        Some(format!("{LIPS_VERSION}-{}-{text}", stamp(sound)?))
+        let text = match &t.line {
+            None => stamp(&t.sound.with_extension("txt")).unwrap_or_default(),
+            Some(l) => l.as_ref().map_or(String::new(), |(t, l)| format!("{l:?} {t}")),
+        };
+        Some(format!("{LIPS_VERSION}-{}-{text}", stamp(&t.sound)?))
     }
-    pub fn lips(&self, sound: &Path) -> Result<Lips> {
-        let out = self.lips_file(sound);
-        let Some(key) = self.lips_key(sound) else { return Lips::load(&out) };
+    pub fn lips(&self, take: &Take) -> Result<Lips> {
+        let (out, sound) = (self.lips_file(take), &take.sound);
+        let Some(key) = self.lips_key(take) else { return Lips::load(&out) };
         if self.fresh(&out, &key) {
             return Lips::load(&out);
         }
         let t = Instant::now();
         let at = || sound.display().to_string();
-        let data =
-            StaticSoundData::from_cursor(Cursor::new(files::read(sound)?)).map_err(|e| anyhow!("{}: {e}", at()))?;
-        let mono: Vec<f32> = data.frames.iter().map(|f| (f.left + f.right) * 0.5).collect();
+        let all = Source::new(files::read(sound)?).and_then(|s| s.samples()).with_context(at)?;
+        let mono: Vec<f32> = all.iter().map(|f| (f[0] + f[1]) * 0.5).collect();
         ensure!(!mono.is_empty(), "{}: the sound is empty", at());
-        let text = script(&sound.with_extension("txt")).with_context(at)?;
-        let l = lips(&mono, data.sample_rate as f32, text.as_ref().map(|(t, l)| (t.as_str(), *l)));
+        let text = match &take.line {
+            None => script(&sound.with_extension("txt")).with_context(at)?,
+            Some(l) => l.clone().map(|(t, l)| (t, Some(l))),
+        };
+        let l = lips(&mono, RATE as f32, text.as_ref().map(|(t, l)| (t.as_str(), *l)));
         std::fs::create_dir_all(out.parent().unwrap())?;
         l.save(&out)?;
         self.done(&out, &key)?;
         log::info!(
             "Speech {}: {:.1} s, {} sounds{}, {:.1} s",
-            out.file_stem().unwrap_or_default().display(),
+            take.name,
             l.len(),
             l.phones().len(),
             if text.is_some() { " aligned with the text" } else { "" },
@@ -75,4 +98,7 @@ impl Cooker {
         );
         Ok(l)
     }
+}
+fn is_sound(p: &Path) -> bool {
+    p.extension().is_some_and(|x| clip::KINDS.iter().any(|k| x == *k))
 }

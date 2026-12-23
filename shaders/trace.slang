@@ -21,17 +21,37 @@ struct Hit {
     float rough, metal, t;
     bool sky;
 };
+/// Der Strahl hat nichts getroffen
+Hit nothing(float tmax) {
+    Hit h = {};
+    h.sky = true;
+    h.t = tmax;
+    return h;
+}
 /// Zweite und dritte Lage: ihre Farbe in 16 × 16 Punkten
 float3 blurred(Layer l, float2 uv) {
     let level = tex_level(l.base, 16);
     return T2[NonUniformResourceIndex(l.base)].SampleLevel(S_REPEAT, uv * l.tile, level).rgb * l.tint.rgb;
 }
-/// Oberfläche an einem Treffer. cone: Öffnung des Strahls, wählt die Stufe der Textur
-Hit hit_at(Frame* f, uint id, uint prim, float2 bc, float3 o, float3 d, float t, float cone) {
+Hit trace(Frame* f, float3 o, float3 d, float tmax, float cone) {
+    RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
+    RayDesc r;
+    r.Origin = o;
+    r.Direction = d;
+    r.TMin = .0005;
+    r.TMax = tmax;
+    q.TraceRayInline(TLAS[0], RAY_FLAG_NONE, 0x3, r);
+    WALK(q, f)
+    if (q.CommittedStatus() == COMMITTED_NOTHING) return nothing(tmax);
+    return hit_at(f, q.CommittedInstanceID(), q.CommittedPrimitiveIndex(), q.CommittedTriangleBarycentrics(), o, d,
+        q.CommittedRayT(), cone);
+}
+/// Was an einem getroffenen Dreieck ist
+Hit hit_at(Frame* f, uint inst, uint prim, float2 bc, float3 o, float3 d, float t, float cone) {
     Hit h = {};
     h.t = t;
-    h.pos = o + d * t;
-    Instance* i = f->instances + id;
+    h.pos = o + d * h.t;
+    Instance* i = f->instances + inst;
     Mesh* m = f->meshes + i->mesh;
     uint pr = prim + i->rt_first;
     float3 w = float3(1 - bc.x - bc.y, bc);
@@ -78,23 +98,6 @@ Hit hit_at(Frame* f, uint id, uint prim, float2 bc, float3 o, float3 d, float t,
     }
     return h;
 }
-Hit trace(Frame* f, float3 o, float3 d, float tmax, float cone) {
-    Hit h = {};
-    h.sky = true;
-    h.t = tmax;
-    RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
-    RayDesc r;
-    r.Origin = o;
-    r.Direction = d;
-    r.TMin = .0005;
-    r.TMax = tmax;
-    q.TraceRayInline(TLAS[0], RAY_FLAG_NONE, 0x3, r);
-    WALK(q, f)
-    if (q.CommittedStatus() == COMMITTED_NOTHING) return h;
-    return hit_at(f, q.CommittedInstanceID(), q.CommittedPrimitiveIndex(), q.CommittedTriangleBarycentrics(), o, d,
-        q.CommittedRayT(), cone);
-}
-
 /// Farbe eines getroffenen Punkts. Nutzt wenn möglich das letzte Bild, das enthält bereits alle weiteren Abpraller.
 float3 shade(Frame* f, Hit h, float3 d, inout uint s) {
     FRESH = false;
@@ -126,6 +129,17 @@ float3 shade(Frame* f, Hit h, float3 d, inout uint s) {
     c += lerp(f->ambient * .30, f->ambient, h.n.y * .5 + .5) * .6;
     return c * lerp(h.albedo, h.albedo * .6, h.metal) + h.emissive;
 }
+
+#ifdef RAYS_PIPELINE
+#include "rays_pipe.slang"
+#else
+/// Ein Strahl und das Licht, das er zurückbringt. t: wie weit er kam. Mit eigener Strahlen-Pipeline: rays_pipe.slang
+float3 bounce(Frame* f, float3 o, float3 d, float tmax, float cone, inout uint s, out float t) {
+    Hit h = trace(f, o, d, tmax, cone);
+    t = h.t;
+    return shade(f, h, d, s);
+}
+#endif
 
 float3 limit(float3 c, Frame* f, float k) {
     float m = k / f->exposure, l = lum(c);

@@ -60,7 +60,7 @@ struct Set {
     tint_old: u32,
     motion: u32,
     sun: u32,
-    pad: u32,
+    react_out: u32,
     tiles: u64,
 }
 #[repr(C)]
@@ -166,12 +166,12 @@ impl Glass {
         }
     }
     /// Alles vor dem Wasser und allem anderen
-    pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, fog: &Fog) {
+    pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, fog: &Fog, wet: bool) {
         self.lasting = false;
         if self.seen(x).is_none() {
             return;
         }
-        let water = x.t.water.as_ref().filter(|_| x.wet).map(|w| &w[0]);
+        let water = x.t.water.as_ref().filter(|_| wet).map(|w| &w[0]);
         cmd.scope("glass", |cmd| self.draw(cmd, x, fog, water, 0));
         // Partikel, Hochskalieren und Tiefenschärfe lesen beides
         cmd.sampled(&x.t.glass.iter().flat_map(|i| [&i.near, &i.mask]).collect::<Vec<_>>());
@@ -186,7 +186,7 @@ impl Glass {
         self.find(cmd, x, im, p);
         cmd.blit(hdr, &im.back);
         mips(cmd, &im.back);
-        cmd.sampled(&[&im.back, &im.near, &t.depth[x.cur]]).storage(&[hdr, &t.motion, &im.mask]);
+        cmd.sampled(&[&im.back, &im.near, &t.depth[x.cur]]).storage(&[hdr, &t.motion, &im.mask, &t.mask]);
         cmd.dispatch_indirect(x.pl.get(self.shade), &p, &self.tiles, 0);
     }
     fn find(&self, cmd: &Cmd, x: &Ctx, im: &Images, p: Push) {
@@ -221,7 +221,7 @@ impl Glass {
             tint_old: im.tint[old].tex,
             motion: t.motion.tex,
             sun: t.work[1][2].tex,
-            pad: 0,
+            react_out: t.mask.rw[0],
             tiles: self.tiles.addr,
         }
     }

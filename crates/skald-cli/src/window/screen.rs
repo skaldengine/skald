@@ -90,14 +90,14 @@ impl Screen {
         let cmd = gpu.begin()?;
         let img = self.img.as_ref().unwrap();
         cmd.fill_image(img, &self.canvas.px);
-        let Some(i) = swap.acquire(&cmd)? else {
+        let Some(shot) = swap.acquire()? else {
             gpu.submit(cmd, None)?;
             return Ok(true);
         };
-        let dst = &swap.images[i as usize];
+        let dst = &swap.images[shot.image as usize];
         cmd.discard(dst);
         cmd.blit(img, dst);
         cmd.using(dst, Use::Present);
-        gpu.submit(cmd, Some((swap, i)))
+        gpu.submit(cmd, Some((swap, &[shot])))
     }
 }

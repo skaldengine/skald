@@ -67,5 +67,8 @@ void shade_glass(uint3 g: SV_GroupID, uint3 l: SV_GroupThreadID) {
     // Wer mehr vom Glas sieht als vom Dahinter, folgt dem Glas
     float own = r.bent ? 1 : 1 - lum(r.keep);
     if (own > .5) RW[pc.s->motion_out][px] = float4(motion_of(f, uv, r.first.prev), 0, 0);
-    RW[pc.s->mask_out][px] = saturate(own * (r.first.g.kind == G_VEIL ? .8 : .5));
+    float m = saturate(own * (r.first.g.kind == G_VEIL ? .8 : .5));
+    RW[pc.s->mask_out][px] = m;
+    float4 k = RW[pc.s->react_out][px];
+    RW[pc.s->react_out][px] = float4(max(k.x, m), k.yzw);
 }

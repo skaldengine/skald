@@ -281,7 +281,8 @@ struct Frame {
     uint treads_n;
     float squeeze; // Stauchung der Linse, 1 = keine
     float3 origin; // Muster und Rauschen hängen an Ort - origin: So läuft nach einem Szenenwechsel alles weiter
-    uint pad_o;
+    uint damp_map; // Nässe, die bewegtes Wasser zurücklässt, siehe water_live.slang
+    float4 damp_area; // Ecke x, z, 1/Kante, Nullpunkt der Höhen
     uint glass_n; // durchsichtige Dinge in TLAS[1], 0 = keine
     uint glass_tint; // Farbe der Sonne hinter Glas, oder NONE
     uint glass_depth; // Abstand der vordersten Glasfläche, oder NONE
@@ -295,6 +296,6 @@ struct Frame {
     uint hit_shadows; // Schatten der Lampen auch an Treffern
     uint bounces;
     uint water; // 1 niedrig … 4 sehr hoch
-    uint pad_q;
+    uint reference; // 1 = messen: kein Korn, feste Belichtung. 2 = Vergleichsbild ansammeln
     Air* air; // Himmel, Wolken, Wetter
 };

@@ -3,7 +3,7 @@ use super::{Dev, cook::Cooked, files::Kind};
 use crate::{
     engine::{
         Img,
-        measure::{measure, r2, total},
+        measure::{measure, r2},
     },
     session::{Session, warnings},
 };
@@ -28,7 +28,7 @@ impl Dev {
     ) -> Result<()> {
         let t = Instant::now();
         let ms = || t.elapsed().as_secs_f32() * 1000.0;
-        let visual = !cooked.is_empty() || kinds.iter().any(|k| *k != Kind::Sound);
+        let visual = !self.light && (!cooked.is_empty() || kinds.iter().any(|k| *k != Kind::Sound));
         let before = if visual { Some(self.snapshot(s)?) } else { None };
         let errors = self.install(s, &kinds, cooked);
         s.banner = (!errors.is_empty()).then(|| errors.join("\n"));
@@ -51,7 +51,7 @@ impl Dev {
     }
     fn snapshot(&mut self, s: &mut Session) -> Result<Snapshot> {
         let img = self.picture(s, 24, !self.eye.free())?;
-        let gpu = total(&measure(&mut s.e, &self.eye, 6)?);
+        let gpu = measure(&mut s.e, &self.eye, 6)?.total;
         Ok(Snapshot { img, gpu, memory: s.e.gpu.memory().0 })
     }
     /// Bilder speichern und den Bericht ergänzen. Rückgabe: kurze Zusammenfassung.

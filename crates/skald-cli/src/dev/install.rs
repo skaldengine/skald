@@ -50,7 +50,7 @@ impl Dev {
                 if let Some(x) = &mut s.e.audio {
                     x.load(&d);
                 }
-                o.check(s.e.a.speech().map(|l| s.e.game.world.borrow_mut().speech = l));
+                o.check(s.e.a.speech().and_then(|l| s.e.game.world.borrow_mut().revoice(l)));
             }
             Kind::World | Kind::Art(_) => o.world = true,
         }

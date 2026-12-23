@@ -6,6 +6,7 @@ mod change;
 mod eval;
 mod help;
 mod look;
+mod matching;
 mod pause;
 mod perf;
 mod press;
@@ -17,6 +18,7 @@ mod rewind;
 mod save;
 mod set;
 mod settings;
+mod sound;
 mod state;
 mod step;
 mod story;
@@ -38,6 +40,7 @@ pub const COMMANDS: &[Command] = &[
     look::LOOK,
     change::CHANGE,
     variants::VARIANTS,
+    matching::MATCH,
     set::SET,
     settings::SETTINGS,
     query::QUERY,
@@ -46,6 +49,7 @@ pub const COMMANDS: &[Command] = &[
     story::STORY,
     save::SAVE,
     perf::PERF,
+    sound::SOUND,
     press::PRESS,
     step::STEP,
     strip::STRIP,

@@ -104,7 +104,7 @@ impl Files {
                 ("anims" | "moves" | "faces", "toml") => Some(Kind::Anims),
                 ("speech", "wav" | "ogg" | "txt") => Some(Kind::Sound),
                 ("pictures", _) => None,
-                (_, "toml" | "luau" | "talk") | ("ui" | "fonts", _) => Some(Kind::World),
+                (_, "toml" | "luau" | "talk" | "cube") | ("ui" | "fonts", _) => Some(Kind::World),
                 _ => self.raw(p, ext, stem),
             };
         }
@@ -115,7 +115,7 @@ impl Files {
         match ext {
             "skraw" => Some(Kind::Art(Art::Model(stem))),
             "png" if p.parent()?.ends_with("textures") => Some(Kind::Art(Art::Set(stem.rsplit_once('_')?.0.into()))),
-            "wav" | "ogg" => Some(Kind::Sound),
+            "wav" | "ogg" | "opus" | "flac" | "mp3" => Some(Kind::Sound),
             "skmo" => Some(Kind::Anims),
             _ => None,
         }

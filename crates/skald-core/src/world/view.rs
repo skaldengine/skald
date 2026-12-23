@@ -27,6 +27,7 @@ impl World {
             decals: self.decals.all.clone(),
             ui: self.ui.items.clone(),
             water: self.water.clone(),
+            tide: self.tide(self.seen_from.unwrap_or(cam.pos)),
             drops: self.drops.clone(),
             mists: self.mists(),
             treads: self.treads(),
@@ -39,6 +40,7 @@ impl World {
     /// Kamera mit dem Wackeln von `cam:shake`
     fn shaken(&self) -> Camera {
         let mut cam = self.cam;
+        cam.focus = self.focus();
         cam.fov = self.desk.fov(cam.fov);
         let shake = self.shake * self.desk.settings.shake().sqrt();
         if shake > 0.0 {

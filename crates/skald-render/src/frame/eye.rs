@@ -3,7 +3,7 @@ use super::Targets;
 use crate::{Camera, gpu_types::FrameGpu};
 use glam::{Mat4, Vec2, Vec3, Vec4};
 
-const NEAR: f32 = 0.05;
+pub const NEAR: f32 = 0.05;
 
 pub struct Eye {
     pub pos: Vec3,
@@ -14,7 +14,7 @@ pub struct Eye {
     pub jitter: Vec2,
     /// Links, rechts, unten, oben, vorn
     pub frustum: [[f32; 4]; 5],
-    /// Pixel je Meter in einem Meter Abstand, geteilt durch den erlaubten Geometriefehler
+    /// Pixel je Meter in einem Meter Abstand (zwischen Render- und Ausgabeauflösung), geteilt durch den erlaubten Geometriefehler
     pub lod_px: f32,
     /// Bildgröße und Brennweite in Pixeln
     pub res: Vec2,
@@ -34,16 +34,18 @@ impl Default for Last {
 }
 
 impl Eye {
-    /// `lod`: erlaubter Geometriefehler in Pixeln, `n`: Nummer des Bildes
-    pub fn new(c: &Camera, t: &Targets, lod: f32, n: u64) -> Self {
+    /// `lod`: erlaubter Geometriefehler in Pixeln, `n`: Nummer des Bildes, `steps`: Mindestlänge der Versatzfolge
+    pub fn new(c: &Camera, t: &Targets, lod: f32, n: u64, steps: u32) -> Self {
         let (rw, rh) = (t.res[0] as f32, t.res[1] as f32);
         let phases = ((t.out[0] as f32 / rw).powi(2) * 8.0).ceil() as u32;
-        let ji = (n as u32 % phases.max(8)) + 1;
+        let ji = (n as u32 % phases.max(steps)) + 1;
         let jitter = Vec2::new(halton(ji, 2) - 0.5, halton(ji, 3) - 0.5);
         let up = Mat4::from_axis_angle((c.target - c.pos).normalize_or(Vec3::NEG_Z), c.roll.to_radians())
             .transform_vector3(Vec3::Y);
         let view = Mat4::look_at_rh(c.pos, c.target, up);
-        let mut proj = Mat4::perspective_infinite_reverse_rh(c.fov.to_radians(), rw / rh, NEAR);
+        // Seitenverhältnis der Ausgabe: Die Renderauflösung ist gerundet, das Bild darf davon nicht breiter werden
+        let aspect = t.out[0] as f32 / t.out[1] as f32;
+        let mut proj = Mat4::perspective_infinite_reverse_rh(c.fov.to_radians(), aspect, NEAR);
         proj.y_axis.y *= -1.0;
         let vp_clean = proj * view;
         // Versatz in Pixeln: Bildinhalt wandert um +jitter
@@ -57,8 +59,10 @@ impl Eye {
             plane(m.w_axis - m.y_axis),
             plane(m.w_axis - Vec4::W * NEAR),
         ];
-        let focal = rh / (2.0 * (c.fov.to_radians() * 0.5).tan());
-        let lod_px = focal / lod.max(0.1);
+        let half = (c.fov.to_radians() * 0.5).tan();
+        // Hochskaliert zeigt das Bild mehr, als die Renderauflösung hergibt: die Mitte zwischen beiden
+        let lod_px = (rh * t.out[1] as f32).sqrt() / (2.0 * half) / lod.max(0.1);
+        let focal = rh / (2.0 * half);
         Self { pos: c.pos, view, vp, vp_clean, jitter, frustum, lod_px, res: Vec2::new(rw, rh), focal }
     }
 

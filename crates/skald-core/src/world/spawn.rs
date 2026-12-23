@@ -41,6 +41,10 @@ impl World {
         }
         let e = &mut self.entities[i];
         e.prev = e.xform();
+        if let Some(b) = &d.boat {
+            e.boat = Some(Arc::new(b.clone()));
+            self.phys.launch(id, b, e.pos, e.rot, e.scale.x)?;
+        }
         if let Some(c) = &d.collider {
             e.body = Some(Body {
                 desc: Arc::new(c.clone()),
@@ -87,6 +91,7 @@ impl World {
             attach: None,
             body: None,
             decals: Default::default(),
+            boat: None,
             origin: None,
             row: None,
             climb: None,

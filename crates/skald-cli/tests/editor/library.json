@@ -1,0 +1,7 @@
+[
+  { "click": "Search the library" },
+  { "type": "pedestal" },
+  { "wait": 30 },
+  { "eval": { "code": "local n = 0 for _, e in world:all() do if e.model == 'pedestal' then n += 1 end end return n", "is": 1 } },
+  { "shot": "cache/editor/test/library.png" }
+]

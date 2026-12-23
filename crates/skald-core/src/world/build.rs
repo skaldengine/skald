@@ -1,7 +1,9 @@
 //! Eine Welt aus ihrer Szene aufbauen: Figuren laden, Boden und Wände anlegen, Dinge hinstellen, Bewuchs verteilen.
-use super::{Body, World};
+use super::{Body, Moods, World};
 use crate::{
+    acoustics::Acoustics,
     assets::{Assets, Height},
+    audio::book::Book,
     fx::Fx,
     input::Input,
     phys::Phys,
@@ -22,7 +24,7 @@ use std::{
 };
 
 /// Alle Modelle. Wer nur aus einem Material mit special = "terrain" besteht, ist Gelände
-fn grounds(a: &Assets, mats: &[(String, MaterialDesc)]) -> HashMap<String, Arc<MeshInfo>> {
+pub(super) fn grounds(a: &Assets, mats: &[(String, MaterialDesc)]) -> HashMap<String, Arc<MeshInfo>> {
     let mut all = a.models.clone();
     for m in all.values_mut() {
         let [only] = &m.materials[..] else { continue };
@@ -41,13 +43,29 @@ impl World {
             w.load_char(a, &n)?;
         }
         let born = w.furnish_scene(a)?;
+        w.set_the_mood(a)?;
         w.watch(name, born);
         w.plan_zones();
         w.tend_zones(a, true)?;
         w.tend_decals();
         w.tiles();
         w.phys.step(1.0 / 60.0, |_, _, _| {});
+        w.begin_water();
         Ok(w)
+    }
+    /// Stimmungen laden, Namen prüfen und die Schärfe auf ihr Ding stellen
+    pub(super) fn set_the_mood(&mut self, a: &Assets) -> Result<()> {
+        let file = format!("scenes/{}.toml", self.scene_name);
+        self.moods = Moods::load(a)?;
+        self.moods.check_env(&self.scene.env).with_context(|| file.clone())?;
+        for m in &self.scene.mood {
+            self.moods.check(&m.mood).with_context(|| format!("{file}, [[mood]]"))?;
+        }
+        let on = self.scene.camera.focus_on.clone();
+        if !on.is_empty() {
+            self.focus_on_name(&on, 0.0).with_context(|| format!("{file}, camera.focus_on"))?;
+        }
+        Ok(())
     }
     /// Alles aufstellen, was in der Szene steht. Nummern und Schlüssel der einzelnen Dinge, ohne den Bewuchs
     pub(super) fn furnish_scene(&mut self, a: &Assets) -> Result<Vec<(u32, String)>> {
@@ -70,7 +88,9 @@ impl World {
         }
         w.collect_decals();
         for s in w.scene.scatter.clone() {
+            let first = w.next;
             w.scatter(a, &s)?;
+            w.grown.push((first, w.next));
         }
         Ok(born)
     }
@@ -81,6 +101,7 @@ impl World {
             Some(n) => Some(a.height_map(n).with_context(|| format!("scenes/{name}.toml, height"))?),
             None => a.height.clone(),
         };
+        let book = Arc::new(Book::load(a)?);
         let mats = a.materials()?;
         Ok(Self {
             weather: Weather::new(&scene, height.as_deref(), seed).with_context(|| format!("scenes/{name}.toml"))?,
@@ -89,6 +110,8 @@ impl World {
             time: 0.0,
             dt: 1.0 / 60.0,
             cam: camera(&scene.camera),
+            sight: None,
+            moods: Moods::default(),
             cut: true,
             shake: 0.0,
             fade: 1.0,
@@ -98,10 +121,15 @@ impl World {
             fx: Fx::default(),
             ui: Ui::new(a.kit.clone()),
             audio: vec![],
+            acoustics: scene.sound.space.then(|| Box::new(Acoustics::new(&scene.sound, book.surfaces.clone()))),
+            book,
+            tape: None,
             stamps: vec![],
             decals: Default::default(),
             water: Arc::new(WaterSet::new(&scene.water)),
+            pools: Default::default(),
             zones: vec![],
+            grown: vec![],
             flood: None,
             eye: scene.camera.pos,
             seen_from: None,
@@ -138,15 +166,15 @@ impl World {
         })
     }
     /// Dreiecke für Wände, an denen Sehstrahlen und Figuren hängen bleiben, gleichzeitig laden
-    fn load_walls(&mut self, a: &Assets) -> Result<()> {
-        let solid: BTreeSet<String> = self.scene.walls().cloned().collect();
+    pub(super) fn load_walls(&mut self, a: &Assets) -> Result<()> {
+        let solid: BTreeSet<String> = self.scene.walls().filter(|m| !self.phys.has_mesh(m)).cloned().collect();
         solid.par_iter().try_for_each(|m| a.surface(m).map(|_| ()))?;
         for m in &solid {
             self.phys.add_mesh(m, &a.surface(m)?)?;
         }
         Ok(())
     }
-    fn scatter(&mut self, a: &Assets, s: &ScatterDesc) -> Result<()> {
+    pub(super) fn scatter(&mut self, a: &Assets, s: &ScatterDesc) -> Result<()> {
         let body = (s.collide > 0.0).then(|| {
             Arc::new(ColliderDesc { shape: "capsule".into(), size: vec![s.collide, 1.2], offset: Vec3::ZERO })
         });
@@ -197,7 +225,7 @@ fn camera(c: &CamDesc) -> Camera {
         focus: if c.focus > 0.0 { c.focus } else { c.pos.distance(c.target) },
         aperture: c.aperture,
         see_through: 0.0,
+        lens: c.lens,
         sway: 0.0,
-        squeeze: 1.0,
     }
 }

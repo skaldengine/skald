@@ -150,6 +150,7 @@ impl UserData for Ent {
             attempt(lua, |w| w.repaint(t.0, p).map_err(err))
         });
         m.add_method("detach", |lua, t, ()| edit(lua, t, |e| e.attach = None));
+        super::water::boat(m);
         character::methods(m);
         super::motion::methods(m);
         traverse::methods(m);

@@ -1,12 +1,5 @@
 //! Schneeflocken, Gischt, leuchtende Bänder und Partikel über dem fertigen Bild.
-use super::{
-    Ctx,
-    fog::Fog,
-    glass::Glass,
-    pipes::{F16, overlay},
-    water::Water,
-    weather::Weather,
-};
+use super::{Ctx, fog::Fog, glass::Glass, pipes::veil, water::Water, weather::Weather};
 use crate::{AIR_WEATHER, Particle, RibbonVert};
 use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
@@ -36,9 +29,9 @@ impl Particles {
     pub fn new(pl: &mut Pipelines) -> Self {
         let file = "particles.slang";
         Self {
-            flakes: pl.add(overlay("flakes", file, ["flakes_vs", "fs"], F16)),
-            parts: pl.add(overlay("particles", file, ["particles_vs", "fs"], F16)),
-            ribbons: pl.add(overlay("ribbons", file, ["ribbons_vs", "ribbons_fs"], F16)),
+            flakes: pl.add(veil("flakes", file, ["flakes_vs", "fs"])),
+            parts: pl.add(veil("particles", file, ["particles_vs", "fs"])),
+            ribbons: pl.add(veil("ribbons", file, ["ribbons_vs", "ribbons_fs"])),
         }
     }
     /// Was hinter Glas fliegt, bevor das Glas sein Bild dahinter nimmt. Ohne Glas im Bild geschieht nichts
@@ -69,7 +62,8 @@ impl Particles {
             let bp = PartPush { f: x.f, p: cmd.data(&bands), depth, near, side, fog: fog.light(x).tex };
             let pp = PartPush { p: cmd.data(&parts), ..bp };
             cmd.sampled(&[fog.light(x)]);
-            cmd.render(&[Attach { img: &x.t.hdr[x.cur], clear: None }], None, |c| {
+            let onto = [&x.t.hdr[x.cur], &x.t.mask].map(|img| Attach { img, clear: None });
+            cmd.render(&onto, None, |c| {
                 if v.env.snowfall > 0.0 && v.air.gpu.on & AIR_WEATHER == 0 {
                     c.bind(pl.get(self.flakes), &pp);
                     c.draw((FLAKES as f32 * x.crowd) as u32 * 6, 1);

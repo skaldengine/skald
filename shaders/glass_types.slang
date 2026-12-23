@@ -21,7 +21,7 @@ struct Set {
     uint water, fog, prev_hdr, prev_depth;
     uint mask_out; // wie wenig dem alten Bild zu trauen ist
     uint tint_out, tint_old, motion, sun;
-    uint pad;
+    uint react_out; // dasselbe für das Hochskalieren, siehe mask.slang
     Tiles* tiles;
 };
 struct Push {

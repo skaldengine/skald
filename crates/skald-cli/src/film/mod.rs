@@ -3,7 +3,7 @@ mod video;
 
 use crate::engine::{Engine, Eye, Img, idle};
 use anyhow::{Result, ensure};
-use skald_core::audio::Audio;
+use skald_core::audio::{Audio, Speakers};
 use std::{
     path::{Path, PathBuf},
     time::Instant,
@@ -36,7 +36,7 @@ pub struct Film {
     /// Permitted geometry error in pixels
     #[arg(long, default_value_t = 1.4)]
     lod: f32,
-    /// Debug view 1 to 8, as in look
+    /// Debug view 1 to 10, as in look
     #[arg(long, default_value_t = 0)]
     debug: u32,
     /// Quality for x264: smaller is better
@@ -54,6 +54,9 @@ pub struct Film {
     /// Let a bot from bots/ play while the film is rendered
     #[arg(long)]
     bot: Option<String>,
+    /// Sound for stereo, headphones, 5.1 or 7.1
+    #[arg(long, default_value = "stereo", value_parser = crate::tools::listen::speakers)]
+    output: Speakers,
     /// No sound track
     #[arg(long)]
     mute: bool,
@@ -109,7 +112,7 @@ fn open(e: &mut Engine, s: &Film) -> Result<Target> {
         return Ok(Target::Folder(s.out.clone()));
     }
     if !s.mute {
-        e.audio = Some(Audio::tape(&e.a.sounds())?);
+        e.audio = Some(Audio::tape_for(&e.a.sounds(), s.output)?);
     }
     Ok(Target::Video(Video::start(s)?))
 }

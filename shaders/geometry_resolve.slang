@@ -2,6 +2,7 @@
 #pragma once
 #include "geometry_corner.slang"
 #include "material.slang"
+#include "view.slang"
 
 /// Material einmal je Pixel: Das Dreieck steht im Bild, seine Ecken werden hier noch einmal ausgerechnet
 [shader("compute")] [numthreads(8, 8, 1)]
@@ -14,7 +15,11 @@ void resolve(uint3 id: SV_DispatchThreadID) {
         RW[pc.dst[0]][id.xy] = 0;
         RW[pc.dst[1]][id.xy] = 0;
         RW[pc.dst[2]][id.xy] = 0;
-        RW[pc.dst[3]][id.xy] = 0;
+        // Der Himmel liegt unendlich weit: Nur die Drehung der Kamera bewegt ihn
+        float2 uv = (float2(id.xy) + .5) * pc.f->res_inv;
+        float4 h = mul(pc.f->vp_prev, float4(ray_dir(pc.f, uv), 0));
+        float2 mv = h.w > 1e-6 ? h.xy / h.w * .5 + .5 - (uv - pc.f->jitter * pc.f->res_inv) : 0;
+        RW[pc.dst[3]][id.xy] = float4(mv, 0, 0);
         RW[pc.dst[4]][id.xy] = 0;
         return;
     }

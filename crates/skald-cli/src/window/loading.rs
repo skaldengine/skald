@@ -112,6 +112,7 @@ pub fn begin(gpu: &Arc<Gpu>, l: Loaded, o: &Opts, size: [u32; 2]) -> Result<Sess
     e.game.set_bot(&e.a, o.bot.as_deref())?;
     let mut s = Session::new(e);
     s.save = o.save.clone();
+    s.e.choose(&o.set)?;
     s.prefs = o.prefs.clone();
     Ok(s)
 }

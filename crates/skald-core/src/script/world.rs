@@ -19,7 +19,7 @@ use serde::Deserialize;
 pub(super) fn register(lua: &Lua) -> R<()> {
     lua.globals().set("world", WorldU)
 }
-struct WorldU;
+pub(super) struct WorldU;
 /// Zweite Angabe von `world:load`
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -44,6 +44,7 @@ impl UserData for WorldU {
         // Aus einem Spielstand geladen: start() soll nicht von vorn erzählen
         f.add_field_method_get("restored", |lua, _| with(lua, |w| w.memory.restored.is_some()));
         f.add_field_method_get("scene", |lua, _| with(lua, |w| w.scene_name.clone()));
+        f.add_field_method_get("mood_name", |lua, _| with(lua, |w| w.mood().to_string()));
         f.add_field_method_get("fire_power", |lua, _| with(lua, |w| w.scene.fire.map_or(0.0, |f| f.power)));
         f.add_field_method_set("fire_power", |lua, _, v: f32| {
             with(lua, |w| {
@@ -59,6 +60,16 @@ impl UserData for WorldU {
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         things(m);
         places(m);
+        // Stimmung aus moods/, überblenden in Sekunden. Ohne Namen zurück zu der der Szene
+        m.add_method("mood", |lua, _, (n, secs): (Option<String>, Option<f32>)| {
+            attempt(lua, |w| w.set_mood(n.as_deref().unwrap_or(""), secs.unwrap_or(0.0)).map_err(err))
+        });
+        m.add_method("env_here", |lua, _, k: String| super::env::here(lua, &k));
+        // Für `skald set`: gilt auch dort, wo eine Stimmung denselben Wert nennt
+        m.add_method("env_pin", |lua, _, (path, v): (String, Value)| {
+            let v = lua.from_value(v)?;
+            attempt(lua, |w| w.pin_env(&path, v).map_err(err))
+        });
         m.add_method("prepare", |lua, _, s: String| with(lua, |w| w.prepare = Some(s)));
         m.add_method("load", |lua, _, (scene, o): (String, Option<Table>)| {
             let seam = o.map(|t| lua.from_value::<LoadOpts>(Value::Table(t))).transpose()?;
@@ -104,16 +115,7 @@ fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
     m.add_method("ground", |lua, _, (x, z, y): (f32, f32, Option<f32>)| {
         with(lua, |w| y.map_or_else(|| w.ground(x, z), |y| w.below(x, z, y).y))
     });
-    m.add_method("water", |lua, _, (x, z): (f32, f32)| {
-        let Some((p, ground)) = with(lua, |w| w.water.at(x, z).map(|p| (p, w.ground(x, z))))? else {
-            return Ok(None);
-        };
-        let t = lua.create_table()?;
-        t.set("y", p.y)?;
-        t.set("depth", (p.y - ground).max(0.0))?;
-        t.set("flow", V3(Vec3::new(p.x, 0.0, p.z)))?;
-        Ok(Some(t))
-    });
+    super::water::places(m);
     m.add_method("ledge", |lua, _, a: (V3, V3, Option<Table>)| traverse::ledge(lua, a));
     m.add_method("ripple", |lua, _, (at, size, power): (V3, Option<f32>, Option<f32>)| {
         with(lua, |w| w.drops.push([at.0.x, at.0.z, size.unwrap_or(0.3), -0.05 * power.unwrap_or(1.0)]))

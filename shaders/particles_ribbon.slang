@@ -1,5 +1,6 @@
 // Leuchtende Bänder: Klingenspur, Blitz, Druckring, Warnkreis und die stehende Kante des Rings.
 #pragma once
+#include "mask.slang"
 #include "math.slang"
 #include "noise.slang"
 #include "particles_types.slang"
@@ -33,7 +34,7 @@ B ribbons_vs(uint vi: SV_VertexID) {
     return o;
 }
 [shader("fragment")]
-float4 ribbons_fs(B v): SV_Target {
+Over ribbons_fs(B v) {
     Frame* f = pc.f;
     if (other_side(v.pos.xy, v.w)) discard;
     float z = T2[pc.depth].Load(int3(v.pos.xy, 0)).x;
@@ -74,5 +75,5 @@ float4 ribbons_fs(B v): SV_Target {
     // Bodenringe blenden dicht vor der Kamera aus, sonst schneidet die nahe Ebene eine gerade Kante hinein
     if (v.kind > 1.5) a *= smoothstep(.6, 3.2, v.w);
     a = saturate(a) * v.color.a;
-    return float4(c * a, 0);
+    return over(f, float4(c * a, 0));
 }

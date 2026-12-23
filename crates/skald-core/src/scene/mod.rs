@@ -7,11 +7,13 @@ mod entity;
 mod file;
 mod light;
 mod load;
+mod mood;
 mod origin;
 mod place;
 mod prefab;
 mod random;
 mod scatter;
+mod sound;
 mod surface;
 mod zone;
 
@@ -21,11 +23,13 @@ pub use decal::DecalDesc;
 pub use entity::{ColliderDesc, EntityDesc, Scale, quat_deg};
 pub use light::{FireDesc, LightDesc, MistDesc};
 pub use load::HEAD;
+pub use mood::MoodDesc;
 pub use origin::{Origin, ThingKind};
 pub use place::{COLUMNS, Column, PlaceDesc, Row};
 pub use prefab::PrefabDesc;
 pub use random::Rng;
 pub use scatter::{Placed, ScatterDesc};
+pub use sound::{AmbienceDesc, DetailDesc, EmitterDesc, PortalDesc, SceneSound, When};
 pub use surface::Surface;
 pub use zone::ZoneDesc;
 
@@ -52,8 +56,11 @@ pub struct SceneDesc {
     pub mist: Vec<MistDesc>,
     /// Blut, Moos, Risse, Runen: aufgeklebt auf das, was da ist
     pub decal: Vec<DecalDesc>,
+    /// Bereiche mit eigener Stimmung
+    pub mood: Vec<MoodDesc>,
     /// Teile einer großen Welt, die mit der Kamera kommen und gehen
     pub zone: Vec<ZoneDesc>,
+    pub sound: SceneSound,
     /// Luau-Datei, die diese Szene steuert
     pub script: Option<String>,
     /// Eigene Höhenkarte statt der aus game.toml
