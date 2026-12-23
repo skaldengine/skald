@@ -7,9 +7,7 @@ use crate::{
 };
 use anyhow::{Context, Result};
 use glam::{Mat4, Vec3};
-use skald_gpu::{
-    Cmd, Gpu, HdrSpace, Image, ImageDesc, Pipelines, ShaderPaths, Swapchain, Use, gpu_location_readback, vk,
-};
+use skald_gpu::{Cmd, Gpu, HdrSpace, Image, ImageDesc, Pipelines, ShaderPaths, Swapchain, Use, vk};
 use std::{collections::HashMap, sync::Arc, thread::JoinHandle};
 
 pub struct Renderer {
@@ -239,23 +237,6 @@ impl Renderer {
     /// RGBA in der Größe [`crate::SNAP`]
     pub fn snapped(&mut self) -> Option<Vec<u8>> {
         self.passes.snap.take(self.n)
-    }
-    /// Letztes Bild als RGBA8 lesen.
-    pub fn capture(&self) -> Result<(u32, u32, Vec<u8>)> {
-        let t = self.t.as_ref().context("no frame has been rendered yet")?;
-        if t.full.wide { self.read_wide(&t.full.ldr) } else { self.read(&t.full.ldr) }
-    }
-    pub(crate) fn read(&self, img: &Image) -> Result<(u32, u32, Vec<u8>)> {
-        let size = img.w() as u64 * img.h() as u64 * 4;
-        let b = self.gpu.buffer("capture", size, gpu_location_readback())?;
-        let cmd = self.gpu.begin()?;
-        cmd.copy_to_buffer(img, &b);
-        self.gpu.submit(cmd, None)?;
-        self.gpu.wait_submitted()?;
-        let mut d = b.read()[..size as usize].to_vec();
-        d.chunks_exact_mut(4).for_each(|p| p[3] = 255);
-        self.gpu.destroy_buffer(b);
-        Ok((img.w(), img.h(), d))
     }
     /// Antwort auf `EditView::pick`, einmal abzuholen
     #[cfg(feature = "editor")]
