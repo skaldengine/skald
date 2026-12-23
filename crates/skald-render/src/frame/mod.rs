@@ -156,7 +156,7 @@ impl Renderer {
                 (fields, cmd.data(&inst), [inst.len() as u32, 0])
             } else {
                 self.passes.geometry.sieve.allow_fields(&self.gpu)?;
-                let (table, rows) = self.fields.lay(&self.gpu, cmd, &inst, &mut rays, self.stats.copies)?;
+                let (table, rows) = self.fields.lay(&self.gpu, cmd, &inst, &mut rays, self.stats.copies, now)?;
                 (fields, table, rows)
             }
         };
