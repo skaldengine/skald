@@ -43,6 +43,7 @@ impl Engine {
         self.stock.share = q.memory;
         if let Some(a) = &mut self.audio {
             a.volumes(&s.volumes(), self.applied.quiet);
+            a.microphone(s.get("sound.microphone").text());
             let d = s.get("sound.device");
             if d.text() != self.applied.device {
                 self.applied.device = d.text().into();

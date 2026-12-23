@@ -9,6 +9,7 @@ mod immer;
 #[path = "../laufen/hilfe.rs"]
 mod mensch;
 mod rennen;
+mod stimme;
 mod zurueck;
 
 use skald_asset::MeshInfo;

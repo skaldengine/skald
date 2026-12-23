@@ -11,7 +11,7 @@ pub use stand::weigh;
 
 use super::{
     Deed, FINE, Net, Player, Role,
-    letters::{Hurt, Letter, Peer, SAY, STATE, mark},
+    letters::{Hurt, Letter, Peer, SAY, SORT, STATE, VOICE, mark},
     moment::moment,
     own::{Own, Pin},
     stage::Name,
@@ -175,12 +175,15 @@ impl Net {
     }
     fn state_card(&mut self, data: &[u8]) -> Option<()> {
         let now = self.now;
-        let f = self.role.follow()?;
         let (kind, data) = data.split_last()?;
+        if kind & SORT == VOICE {
+            return self.overheard(data);
+        }
+        let f = self.role.follow()?;
         if f.here.is_none_or(|h| h.1 & 63 != kind & 63) {
             return None;
         }
-        if kind & SAY != 0 {
+        if kind & SORT == SAY {
             if let Ok(Letter::Say { message, at, args }) = Letter::read(data, &self.rules) {
                 f.held.push_back((at, now, message, args));
             }

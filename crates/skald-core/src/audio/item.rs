@@ -23,13 +23,23 @@ pub(super) enum Owner {
     Air(String, bool),
     /// Die eine Sprachaufnahme
     Voice,
+    /// Mitspieler auf diesem Platz
+    Caller(usize),
     /// Bewegtes Ding
     Body(u32),
 }
 #[derive(Clone, Debug)]
 pub(super) enum Clip {
-    File { name: String, version: usize },
-    Synth { kind: String, seed: u32 },
+    File {
+        name: String,
+        version: usize,
+    },
+    Synth {
+        kind: String,
+        seed: u32,
+    },
+    /// Was der Mitspieler auf diesem Platz gerade sagt
+    Live(usize),
 }
 #[derive(Clone, Debug)]
 pub(super) enum Place {
