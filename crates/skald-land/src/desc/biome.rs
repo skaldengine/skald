@@ -150,6 +150,8 @@ impl BiomeDesc {
             ensure!(p.spacing >= 0.15, "[[plant]] '{}': spacing below 0.15 m, use [[grass]] for that", p.name);
             ensure!(!known(&p.name), "[[plant]] '{}' exists twice", p.name);
             ensure!(p.girth[0] > 0.0 && p.girth[1] > 0.0, "[[plant]] '{}': girth has to be above 0", p.name);
+            // Eine einzige Art ohne Sichtweite brächte die Schätzung durcheinander, wie viele überhaupt stehen
+            ensure!(p.far > 0.0, "[[plant]] '{}': far has to be above 0, in metres", p.name);
             ensure!(
                 p.place.cover.is_none() || p.far < crate::flora::TREE,
                 "[[plant]] '{}' is itself what 'cover' measures (far >= 600). Use 'near' or 'noise'",
@@ -161,6 +163,7 @@ impl BiomeDesc {
         }
         for g in &b.grass {
             ensure!(!g.models.is_empty(), "[[grass]] needs models");
+            ensure!(g.far > 0.0, "[[grass]]: far has to be above 0, in metres");
         }
         Ok(b)
     }
