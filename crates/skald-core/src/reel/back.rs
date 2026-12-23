@@ -46,5 +46,7 @@ impl Reel {
         };
         let p = self.show.get_or_insert_with(|| Play::new(m.at, 0.0, m.speed.clone(), m.hide.clone()));
         (p.at, p.end, p.run) = (m.at, m.end, m.run);
+        // Seitdem kann eine andere Vorführung begonnen haben
+        (p.speed, p.hide) = (m.speed.clone(), m.hide.clone());
     }
 }
