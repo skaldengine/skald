@@ -90,7 +90,7 @@ OBJ knows no unit and no axes. The import assumes metres and y up. For a file in
 
 ## Importing again
 
-Changed the model? Import it again, with the same command or just by its name: `skald import chair` repeats the import from the same file with the same options.
+Changed the model? Import it again, with the same command or just by its name: `skald import chair` repeats the import from the same file with the same options. Options you add count too: `skald import chair --scale 2` changes the size and keeps the rest.
 
 | | |
 |---|---|
