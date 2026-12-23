@@ -9,8 +9,20 @@ pub fn write(p: &Path, b: &[u8]) -> Result<()> {
         std::fs::create_dir_all(d)?;
     }
     let tmp = p.with_extension("tmp");
-    std::fs::write(&tmp, b).with_context(|| format!("{} cannot be written", tmp.display()))?;
-    std::fs::rename(&tmp, p).with_context(|| format!("{} cannot be written", p.display()))
+    let done = std::fs::write(&tmp, b).and_then(|_| std::fs::rename(&tmp, p));
+    done.inspect_err(|_| drop(std::fs::remove_file(&tmp))).with_context(|| format!("{} cannot be written", p.display()))
+}
+/// Einstellungen lesen, die auch von Hand geschrieben sein können. Ein Tippfehler darin darf sie nicht kosten: Gleich
+/// schreibt der Editor seinen Stand darüber, deshalb bleibt eine Kopie
+pub fn read_toml<T: DeserializeOwned + Default>(p: &Path) -> (T, String) {
+    let text = std::fs::read_to_string(p).unwrap_or_default();
+    let own = toml::from_str(&text).unwrap_or_else(|e| {
+        let kept = p.with_extension("broken.toml");
+        log::warn!("{} has an error and does not count, a copy is in {}: {e}", p.display(), kept.display());
+        let _ = std::fs::copy(p, kept);
+        T::default()
+    });
+    (own, text)
 }
 pub fn write_json(p: &Path, v: &impl Serialize) -> Result<()> {
     write(p, &serde_json::to_vec_pretty(v)?)
