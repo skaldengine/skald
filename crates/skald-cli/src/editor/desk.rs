@@ -222,6 +222,7 @@ impl Desk {
         {
             self.busy = self.busy.max(40);
         }
+        self.shell.ed.back_up();
         self.shell.ed.stats.ui_ms = t.elapsed().as_secs_f32() * 1000.0;
         for a in self.shell.ed.asked() {
             self.answer(a);

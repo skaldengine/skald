@@ -91,7 +91,11 @@ impl Editor {
     }
     /// Beim Start: Der Editor ist beim letzten Mal mit Ungespeichertem abgestürzt
     pub fn offer_lost(&mut self) {
-        if !self.docs.lost() {
+        self.docs.set_aside();
+        self.ask_lost();
+    }
+    fn ask_lost(&mut self) {
+        if self.docs.rescued().is_none() {
             return;
         }
         self.question = Some(Question {
@@ -101,10 +105,21 @@ impl Editor {
                     .into(),
             answers: vec![
                 ("Bring back", |cx| match cx.ed.docs.recover() {
-                    Ok(f) => cx.ed.toasts.add(Tone::Good, format!("Brought back {}", f.join(", "))),
-                    Err(e) => cx.ed.toasts.add(Tone::Bad, format!("{e:#}")),
+                    Ok(f) => {
+                        cx.ed.toasts.add(Tone::Good, format!("Brought back {}", f.join(", ")));
+                        cx.ed.ask_lost();
+                    }
+                    Err(e) => {
+                        log::error!("{e:#}");
+                        cx.ed.toasts.add(Tone::Bad, format!("{e:#}. The backup stays for the next start"));
+                    }
                 }),
-                ("Forget it", |cx| cx.ed.docs.forget_lost()),
+                ("Forget it", |cx| {
+                    cx.ed.docs.forget_lost();
+                    cx.ed.ask_lost();
+                }),
+                // Auch für Escape: Wer nur wegdrückt, verliert nichts
+                ("Ask next time", |_| {}),
             ],
         });
     }

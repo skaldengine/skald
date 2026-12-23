@@ -167,12 +167,24 @@ impl Editor {
                     self.toasts.add(Tone::Good, format!("Saved {}", s.files.join(", ")));
                     log::info!("Saved {}", s.files.join(", "));
                 }
-                self.docs.keep_now();
             }
             Err(e) => {
                 log::error!("{e:#}");
-                self.toasts.add(Tone::Bad, format!("{e:#}"));
+                self.toasts.add(Tone::Bad, format!("{e:#}. What is not saved is still open here"));
             }
+        }
+        let r = self.docs.keep_now();
+        self.kept(r);
+    }
+    /// Einmal je Bild: das Ungespeicherte neben die Dateien sichern, wenn es Zeit ist
+    pub fn back_up(&mut self) {
+        let r = self.docs.keep(self.prefs.autosave);
+        self.kept(r);
+    }
+    fn kept(&mut self, r: Result<()>) {
+        if let Err(e) = r {
+            log::warn!("{e:#}");
+            self.toasts.add(Tone::Bad, format!("{e:#}"));
         }
     }
 }

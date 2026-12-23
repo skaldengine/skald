@@ -88,7 +88,6 @@ impl Editor {
         if self.sync.outside && !self.docs.p.is_open() {
             self.disk_changed();
         }
-        self.docs.keep(self.prefs.autosave);
         self.library.pump(Some(live.a));
         let mut changed = self.hide(live) | std::mem::take(&mut self.sync.posed);
         if let Some(j) = self.sync.fetch.take_if(|j| j.is_finished()) {
