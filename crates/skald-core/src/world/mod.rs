@@ -40,7 +40,7 @@ mod wreck;
 mod yard;
 mod zone;
 
-pub use character::{Attack, Char, CharDesc, Look, Mount, WeaponDesc};
+pub use character::{Attack, Chair, Char, CharDesc, Look, Mount, WeaponDesc};
 pub use doll::{Doll, FallDesc, Fate};
 pub use drape::Cloths;
 pub use edit::{Follow, Followed};

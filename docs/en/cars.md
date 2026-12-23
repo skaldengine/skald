@@ -200,6 +200,27 @@ nil if the thing is not a car. Inputs stay until they are changed.
 
 `on("crash", function(e) … end)` reports collisions: `e.who`, `e.with`, `e.speed`, `e.pos`, `e.normal`. `on("part", …)` reports a part that came off: `e.who`, `e.name`, `e.thing`.
 
+## Getting in
+
+A character can sit in anything that moves: a car, a boat, a cart, a lift. It climbs in from where it stands, sits down and goes along with every movement of the thing.
+
+```lua
+local buggy = world:find("buggy")
+guard:sit(buggy, { at = v3(-0.4, 0.5, 0.1), legs = { 0.6, 0.3 }, out = v3(-1.6, 0, 0.1) })
+on("done", function(e)
+    if e.who == guard and e.clip == "mount" then buggy.car.held = false end
+end)
+```
+
+| | |
+|---|---|
+| `e:sit(thing, o)` | `at`: middle of the seat, in metres from the origin of the thing. `yaw`: where the seat faces, 0 = ahead. `legs`: the feet are this far in front of it and below it. `out`: where the character stands after getting out. `seconds`: how long it takes, 0.9, 0 = at once. Ends with the event `done` and `clip = "mount"`. From one seat to another of the same thing takes no time. |
+| `e:sit_aim(dir)` | The hands hold the weapon in this direction instead of the steering wheel. nil = back to the wheel. |
+| `e:dismount(seconds, side)` | Gets out, `"left"` or `"right"`. Ends with `clip = "dismount"`. |
+| `e.mounted`, `e.seated` | The thing, and 0 = beside it to 1 = sits. As with [animals](beasts.md#riding). |
+
+One seat holds one character; `e:sit` reports an error if somebody is there. Whoever sits does not collide and is not pushed. The [senses](ai.md#senses) of others see them as if the thing around them were open, and they see out of it. The car itself does not know who drives it: a script sets the pedals.
+
 ## `skald/drive`
 
 | Function | |
