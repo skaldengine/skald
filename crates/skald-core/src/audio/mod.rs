@@ -64,6 +64,8 @@ pub struct Audio {
     blend: blend::Blend,
     music: music::Player,
     talk: talk::Talk,
+    /// Datei der letzten Sprachaufnahme
+    spoken: Option<String>,
     values: BTreeMap<String, f32>,
     scene: String,
     missing: Vec<String>,
@@ -108,6 +110,7 @@ impl Audio {
             blend: Default::default(),
             music: Default::default(),
             talk: Default::default(),
+            spoken: None,
             values: BTreeMap::new(),
             scene: String::new(),
             missing: vec![],

@@ -1,9 +1,5 @@
 //! Sprachaufnahmen der Geschichte: immer nur eine, im Raum und mit seinem Hall. Gelesen wird im Hintergrund.
-use super::{
-    Audio,
-    item::{Clip, Owner},
-    play::senseless,
-};
+use super::{Audio, item::Owner, play::senseless};
 use crate::world::{Ring, World};
 use glam::Vec3;
 use std::path::Path;
@@ -15,12 +11,9 @@ impl Audio {
     pub(super) fn speak(&mut self, file: &Path, pos: Option<Vec3>, vol: f32, w: &World) {
         self.stop(&Owner::Voice, CUT);
         let name = file.to_string_lossy().into_owned();
-        for i in self.items.iter().filter(|i| i.owner == Owner::Voice) {
-            if let Clip::File { name: old, .. } = &i.clip
-                && *old != name
-            {
-                self.lib.forget(old);
-            }
+        // Auch eine Zeile, die längst zu Ende ist, liegt noch im Speicher
+        if let Some(old) = self.spoken.replace(name.clone()).filter(|n| *n != name) {
+            self.lib.forget(&old);
         }
         self.lib.add(&name, file);
         // Auch aus der Ferne zu verstehen
@@ -64,6 +57,7 @@ mod tests {
             }
         }
         assert_eq!(a.items.len(), 1);
+        assert_eq!(a.lib.stock().1, 1, "the line before is still in memory");
         assert!(a.record(0.1).iter().any(|x| x.abs() > 0.05));
         w.audio.push(AudioCmd::VoiceStop);
         for _ in 0..20 {

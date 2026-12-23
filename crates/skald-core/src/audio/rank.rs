@@ -145,6 +145,10 @@ impl Audio {
     }
     fn start(&mut self, k: usize, p: Params, echo: bool) {
         let i = &mut self.items[k];
+        if i.leaving {
+            // Wer geht, fängt nicht mehr an
+            return;
+        }
         let feed = match &i.clip {
             Clip::Synth { kind, seed } => synth::make(kind, *seed, i.values).map(Feed::Synth),
             Clip::Live(seat) => self.talk.line(*seat).map(Feed::Live),

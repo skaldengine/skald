@@ -111,7 +111,7 @@ impl Library {
     /// Der Speicher wird frei, sobald ihn niemand mehr spielt
     pub fn forget(&mut self, name: &str) {
         for i in self.names.get(name).into_iter().flatten() {
-            if matches!(self.files[*i].slot, Slot::Ready(_)) {
+            if matches!(self.files[*i].slot, Slot::Ready(_) | Slot::Waiting) {
                 self.files[*i].slot = Slot::Idle;
             }
         }
