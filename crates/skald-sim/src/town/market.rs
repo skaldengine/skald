@@ -141,7 +141,8 @@ impl Town {
             let short = ((usual + kept[g] - b.stock[g]) / usual).clamp(-1.0, 1.0);
             let base = self.list.base[g];
             let back = (base / b.prices[g]).ln() * 0.012;
-            b.prices[g] = (b.prices[g] * (short * 0.012 + back).exp()).clamp(base * 0.2, base * 5.0);
+            // Kein `clamp`: Eine geschenkte Ware (Preis 0) ergibt hier 0/0, und das bliebe für immer keine Zahl
+            b.prices[g] = (b.prices[g] * (short * 0.012 + back).exp()).max(base * 0.2).min(base * 5.0);
         }
         let posts: u32 = shop.iter().map(|h| &self.works(s, *h).desc).filter(|d| d.public).map(|d| d.workers).sum();
         let t = &s.tables[PEOPLE];
@@ -166,8 +167,8 @@ impl Town {
         let short = ((b.open as f32 - idle as f32 + all * 0.05) / (all * 0.1).max(3.0)).clamp(-1.0, 1.0);
         let base = self.people.wage;
         let back = (base / b.wage.max(0.01)).ln() * 0.005;
-        b.wage =
-            if b.wage == 0.0 { base } else { (b.wage * (short * 0.003 + back).exp()).clamp(base * 0.4, base * 2.5) };
+        let next = b.wage * (short * 0.003 + back).exp();
+        b.wage = if b.wage == 0.0 { base } else { next.max(base * 0.4).min(base * 2.5) };
         if self.now.tick / self.now.per_hour % 24 == 0 {
             b.traded.iter_mut().for_each(|v| *v = 0.0);
             b.brought.iter_mut().for_each(|v| *v = 0.0);

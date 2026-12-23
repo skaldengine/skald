@@ -114,6 +114,9 @@ impl Opt {
         let k = &self.key;
         let shape = k.split_once('.').is_some_and(|(a, b)| !a.is_empty() && !b.is_empty());
         ensure!(shape, "Option '{k}': the key has the form group.name");
+        if let Some([a, b]) = self.range {
+            ensure!(a <= b, "Option '{k}': range = [{a}, {b}] starts with the smaller number");
+        }
         for v in self.presets.iter().chain([&self.default]).chain(&self.plain) {
             let f = self.fit(v.clone()).map_err(anyhow::Error::msg)?;
             ensure!(f == *v, "Option '{k}': {v} is not on the scale");
