@@ -72,6 +72,8 @@ struct Change {
 pub struct Group {
     pub name: String,
     pub label: Words,
+    /// Gilt nie zugleich mit anderen, etwa Fahren und Gehen: dieselbe Taste in beiden stört nicht
+    pub alone: bool,
 }
 /// Wie stark Maus und Stick den Blick drehen
 #[derive(Clone, Copy, Debug, Deserialize)]
@@ -129,7 +131,7 @@ impl Actions {
         self.look = f.look;
         for g in f.group {
             match self.groups.iter_mut().find(|h| h.name == g.name) {
-                Some(h) => *h = g,
+                Some(h) => *h = Group { alone: g.alone || h.alone, ..g },
                 None => self.groups.push(g),
             }
         }

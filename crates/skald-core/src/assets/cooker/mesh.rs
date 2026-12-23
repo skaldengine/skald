@@ -50,7 +50,8 @@ impl Cooker {
         let [cut, fur] =
             marked(dirs, &self.marked).map(|all| mats.iter().filter(|m| all.contains(m)).cloned().collect::<Vec<_>>());
         if !cut.is_empty() {
-            key += &format!("-{}", cut.join(","));
+            // grow: Blätter wachsen stufenlos. Ältere Dateien bleiben lesbar, nur Pflanzen lohnen das neue Aufbereiten
+            key += &format!("-{}-grow", cut.join(","));
         }
         // Stoff, der bisher starr war, bekommt einen Knochen
         let soft = self.cloth(name);

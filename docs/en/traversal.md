@@ -68,10 +68,11 @@ While hanging, the stick shimmies along the ledge and around inner and outer cor
 | `rope` | – | Character file of the rope that the hook pulls along. Without it there is no grappling hook. |
 | `hook` | 14 | Reach of the hook in metres |
 | `effects` | true | Spray, dripping, dust |
+| `input`, `cam`, `pane` | `input`, `cam`, 1 | Whose keys, camera and picture these are, see [several players](#several-players) |
 
 | Member | |
 |---|---|
-| `body:control(dt, held)` | Read the input and move. Returns true while the body is busy and the game must not move it. `held` replaces single inputs, for bots and staged moments: `{ y = 1, jump = true }`. |
+| `body:control(dt, held)` | Read the input and move. Returns true while the body is busy and the game must not move it. `held` replaces single inputs, for bots and staged moments: `{ y = 1, jump = true }`. `rope = true` is the rope key. |
 | `body:camera(lock, dt)` | `camera.follow` with distance, height and limits for each state. Set them in `traverse.view`. |
 | `body:draw()` | Rings for stamina and breath, a circle on the point the hook would hit |
 | `body:target()`, `body:throw(point)`, `body:let_go()` | The grappling hook |
@@ -90,6 +91,40 @@ While hanging, the stick shimmies along the ledge and around inner and outer cor
 ```lua
 on("fall", function(ev) hero:damage(ev.damage) end)
 ```
+
+### Several players
+
+Each player has a body of their own. In a [split screen](building-blocks.md#skaldplayers) it gets the device, the camera and the number of the picture:
+
+```lua
+players.start({
+    most = 2,
+    split = true,
+    make = function(p)
+        local e = world:spawn({ character = "runner", pos = v3(p.n * 2, 0, 0) })
+        p.body = traverse.new(e, { input = p.input, cam = p.cam, pane = p.n })
+    end,
+    gone = function(p) p.body.e:remove() end,
+})
+
+function tick(dt)
+    for _, p in players.list do
+        local body = p.body
+        body.cam, body.pane = p.cam, p.n                    -- the pictures move when somebody joins or leaves
+        if not body:control(dt) then walk(body.e, p.input, dt) end
+        body:camera(nil, dt)
+    end
+end
+function draw()
+    for _, p in players.list do p.body:draw() end
+end
+```
+
+In a [network game](networking.md) give the body the input of its player, `traverse.new(e, { input = p.input })`, and call `body:control(dt)` in `tick`: on the server, or everywhere with `model = "rollback"`. The view direction then comes from `p.input.dir`. With `model = "server"` a client does not compute climbing ahead: switch traversal on only on the server, share `body.free` in an `e.net` field, and leave the figure alone in `net.move` while it is false. Other players see the poses, but not every hand on its hold.
+
+## On things that move
+
+Lifts, cars, crates above 25 kg and ladders fixed to any of them carry those who hang on or climb them. Whoever lets go or jumps off keeps the speed of the thing, up to 15 m/s.
 
 ## Ledges and rock
 
@@ -142,7 +177,7 @@ rope = {}
 | `climb` | true | |
 | `radius` | 0.018 | For lying on rock |
 
-The rope hangs, swings in the wind, lies on edges and carries whoever holds on to it. With `fast` held, the stick swings in its direction. Jump leaves the rope with the speed it has. A character next to a wall puts its feet against it and walks down. Ropes are calculated within 80 m of the camera and rest when nothing touches them.
+The rope hangs, swings in the wind, lies on edges and carries whoever holds on to it. With `fast` held, the stick swings in its direction. Jump leaves the rope with the speed it has. A character next to a wall puts its feet against it and walks down. Ropes are calculated within 80 m of the camera and rest when nothing touches them. Further away, and on a server without graphics, a rope that somebody let go of still swings out.
 
 **Grappling hook:** give entities the tag `grapple` and the module a rope: `traverse.new(hero, { rope = "line" })`. The model has to be at least as long as the reach of the hook. List it under `preload`. From your own code, `e:grapple(rope)` does the same with any rope whose start is within its length.
 

@@ -109,6 +109,7 @@ fn emit(
                 parent_sphere: sphere,
                 lod_error: err,
                 parent_error: f32::MAX,
+                grow: 0,
             });
             out.cluster_verts.extend_from_slice(&verts);
             out.cluster_tris

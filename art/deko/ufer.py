@@ -1,10 +1,9 @@
 """Boot, Schlitten und Fischgestell"""
 
 import numpy as np
-
-from arena import schnee
 from dorf import N9, X, ab, fuge, maser, tl, varia
 from sdf import V, box, cone, noise, poly, rot, seg, smax, smin, st
+from werkstoff import schnee
 
 
 def boot():

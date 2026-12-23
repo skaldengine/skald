@@ -1,5 +1,5 @@
 """Rechnet Rauch, Brand und Explosion mit Mantaflow und schreibt sie als Bilderfolge von Volumen.
--> cache/effekte_sim/<name>.vol, dieselbe Form wie cache/art/fire.vol: je Punkt Hitze und Ruß, je 1 Byte
+-> cache/effekte_sim/<name>.vol, dieselbe Form wie assets/fire.vol: je Punkt Hitze und Ruß, je 1 Byte
 blender -b --python art/labor/effekte/volumen.py -- <explosion|smoke|blaze> [Auflösung]"""
 
 import json, os, struct, sys

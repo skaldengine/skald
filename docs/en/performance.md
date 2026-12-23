@@ -26,7 +26,7 @@ Seven more values exist only for trying things out, through `skald set`. They la
 |---|---|---|
 | `quality.scale` | 0.67 | Internal resolution, 0.33 to 1. Setting it turns the automatic resolution off. |
 | `quality.gi` | true | Indirect light |
-| `quality.cache` | false | Indirect light is remembered in the world, see [Architecture](architecture.md#remembered-light). Off: every ray estimates it. New and not yet measured, therefore off |
+| `quality.cache` | false | Indirect light is remembered in the world, see [Architecture](architecture.md#remembered-light). Off: every ray estimates it. Costs 0.5 to 0.8 ms and 20 MB. New and not yet better than off everywhere, therefore off |
 | `quality.lod` | 2.2 | Permitted geometry error in pixels |
 | `quality.sharpen` | 0.55 | |
 | `quality.reference` | false | Average the light of all frames since the camera stopped instead of denoising it, see [Lights](lights.md#cost) |
@@ -228,7 +228,7 @@ All pipelines are built before the first frame, with a progress bar, and the dri
 - The first start computes the whole landscape once and keeps it in `cache/cooked`. Later starts read it. Roads, grounds, plants, regions and every layer after the last river or erosion can be changed without computing it again.
 - `grid` decides how long that takes, `cell` how many tiles there are close to the camera.
 - Plants cost by `far` and `per_m2`: twice as far is four times as many. Small things need no more than 60 to 100 m.
-- Only plants in the view, and those close enough to throw a shadow into it, are handed to the graphics card. At most 14,000 pieces of grass and 14,000 other plants stand around the camera; with more, all of them end a little closer.
+- Only plants in the view, and those close enough to throw a shadow into it, are handed to the graphics card. At most 14,000 pieces of grass and 14,000 other plants stand around the camera; with more, all of them end a little closer. In a split screen every picture has its own, a little fewer each. Tiles that two cameras need exist only once.
 - `detail` of a grass decides how far it keeps single blades. Together with `far` it is the largest cost of a meadow: compare values with `skald variants`.
 
 ## Fixed limits

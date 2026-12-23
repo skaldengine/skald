@@ -101,6 +101,7 @@ impl World {
             parts.push(Part::new(p, extra(&p.model)?));
         }
         let mut car = Car::new(make.desc.clone(), &make.tyres, pos, rot);
+        cabin.guard(self);
         let Some(g) = &mut self.garage else { return Ok(()) };
         car.help = Help::level(g.help);
         let line = g.track.as_ref().map(|t| t.line(make.desc.size[1]));

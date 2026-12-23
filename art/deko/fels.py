@@ -1,11 +1,10 @@
 """Felswand und gefrorener Wasserfall"""
 
 import numpy as np
-
-from arena import hsh
 from dorf import N9, X, ab, tl
 from figure import ganz
 from sdf import V, ell, noise, smax, smin, st
+from werkstoff import hsh
 
 
 def klippe(s, L, H, T_):

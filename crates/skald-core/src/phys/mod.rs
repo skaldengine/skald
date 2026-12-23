@@ -133,6 +133,12 @@ pub struct Moved {
     pub from: (Vec3, Quat),
     pub to: (Vec3, Quat),
 }
+impl Moved {
+    /// Umzug eines Dings, das keinen eigenen Körper haben muss
+    pub fn of(id: u32, from: (Vec3, Quat), to: (Vec3, Quat)) -> Self {
+        Self { handle: ColliderHandle::invalid(), id, from, to }
+    }
+}
 
 impl Default for Phys {
     /// Eine leere Welt, die mit geteilten Steinen umgehen kann
@@ -226,11 +232,12 @@ impl Phys {
         self.moved.clone()
     }
     /// Schwere lose Körper, die sich im letzten Bild bewegt haben
-    pub fn rolled(&mut self) -> Vec<Moved> {
-        std::mem::take(&mut self.rolled)
+    pub fn rolled(&self) -> &[Moved] {
+        &self.rolled
     }
+    /// Umzug eines festen oder schweren losen Dings seit dem letzten Bild
     pub fn moved_of(&self, id: u32) -> Option<Moved> {
-        self.moved.iter().find(|m| m.id == id).copied()
+        self.moved.iter().chain(&self.rolled).find(|m| m.id == id).copied()
     }
     /// Wie schnell sich die Stelle `p` eines Dings gerade bewegt
     pub fn speed_of(&self, id: u32, p: Vec3) -> Vec3 {

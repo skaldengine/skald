@@ -1,11 +1,8 @@
 //! Hinweis auf Szenen, die niemand mehr gern öffnet. Kein Fehler.
-use anyhow::Result;
 use skald_core::assets::Assets;
-use skald_core::files::Workspace;
 use skald_edit::{LONG, Project};
 
-pub fn long_files(root: &Workspace, game: &str) -> Result<Vec<String>> {
-    let a = Assets::open(root, game)?;
+pub fn long_files(a: &Assets, game: &str) -> Vec<String> {
     let mut p = Project::new(&a.game);
     let mut v = vec![];
     for s in a.list("scenes", "toml") {
@@ -22,5 +19,5 @@ pub fn long_files(root: &Workspace, game: &str) -> Result<Vec<String>> {
             }
         }
     }
-    Ok(v)
+    v
 }

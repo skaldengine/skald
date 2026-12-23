@@ -1,0 +1,17 @@
+# Camera paths on which `skald --game weltenflug calm` measures how calm the picture is. The camera is the one of the
+# flight. See: skald docs calm
+
+[[path]]
+name = "tal"
+scene = "weltenflug"
+at = 4
+
+[[path]]
+name = "dorf"
+scene = "weltenflug"
+at = 27
+
+[[path]]
+name = "burg"
+scene = "weltenflug"
+at = 75

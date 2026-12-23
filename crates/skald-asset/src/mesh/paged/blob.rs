@@ -23,8 +23,14 @@ pub struct PageCluster {
     pub parent_error: f32,
     /// Seite mit der feineren Fassung, [`FINEST`] oder [`HERE`]
     pub child: u32,
-    pub pad: u32,
+    /// Halme und Blätter wachsen stufenlos auf die gröbere Stufe zu: ein Bit je Halm, der dabei verschwindet, dazu
+    /// [`GROW_BLADES`] oder [`GROW_CARDS`]. Der Nachbar eines Halms (Nummer ^ 1) ist der andere des Paars. 0 = nichts
+    pub grow: u32,
 }
+/// Jeder Halm ist ein Dreieck, seine drei Ecken stehen hintereinander: zwei an der Wurzel, die Spitze
+pub const GROW_BLADES: u32 = 1 << 30;
+/// Jedes Blatt ist ein Viereck, seine vier Ecken stehen hintereinander
+pub const GROW_CARDS: u32 = 1 << 31;
 /// Es gibt nichts Feineres
 pub const FINEST: u32 = u32::MAX;
 /// Die feinere Fassung liegt immer auf der Karte

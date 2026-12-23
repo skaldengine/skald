@@ -47,6 +47,17 @@ impl Img {
         }
         Self { w, h, px }
     }
+    /// Ausschnitt: links, oben, Breite, Höhe. Fehlt etwas, 640 × 400 aus der Mitte
+    pub fn cut(&self, c: &[u32]) -> Self {
+        let (w, h) = (c.get(2).map_or(640, |v| *v).min(self.w), c.get(3).map_or(400, |v| *v).min(self.h));
+        let x = c.first().map_or((self.w - w) / 2, |v| *v).min(self.w - w);
+        let y = c.get(1).map_or((self.h - h) / 2, |v| *v).min(self.h - h);
+        let row = |r: u32| {
+            let s = (((y + r) * self.w + x) * 4) as usize;
+            self.px[s..s + w as usize * 4].iter().copied()
+        };
+        Self { w, h, px: (0..h).flat_map(row).collect() }
+    }
     /// Mehrere Bilder als Raster mit `cols` Spalten.
     pub fn sheet(v: &[Img], cols: u32) -> Self {
         let (w, h, g) = (v[0].w, v[0].h, 6);

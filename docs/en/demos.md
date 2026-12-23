@@ -82,7 +82,7 @@ You do not have to run any of these. They need Python 3 with `numpy`, `scipy` an
 | `art/dorf.py`, `art/markt.py`, `art/deko.py`, `art/burg.py` | Weltenflug village, market, props, castle |
 | `art/wanderer.py`, `art/waechter.py` | The two humanoid characters |
 
-Four sources need more than Python. The sword, logs, rocks and plants are Blender scenes exported with `art/export.py`. The blade engraving starts from an EXR mask. The campfire volume comes from a Blender fluid simulation. The dragon is modelled in a separate project and only imported by `art/drache.py`.
+Four sources need more than Python. The sword, logs, rocks and plants are Blender scenes exported with `art/export.py`. The blade engraving starts from an EXR mask. The campfire comes from a Blender fluid simulation and is part of the engine, `assets/fire.vol`. The dragon is modelled in a separate project and only imported by `art/drache.py`.
 
 ### The laboratory
 

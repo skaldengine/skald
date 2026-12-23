@@ -119,7 +119,7 @@ local rough = world.weather:cloud(plane.pos)   -- 0 to 1
 cam:shake(rough * 0.05)
 ```
 
-`:cloud` calculates the same clouds as the picture, without the finest shreds, so it gives the same answer in a recording and without a graphics card. One call costs some microseconds: ask for a few places per frame, not for hundreds. The scene `himmel_flug` of the game `labor` follows a dragon from above the clouds down to the valley and back.
+`:cloud` calculates the same clouds as the picture, without the finest shreds, so it gives the same answer in a recording and without a graphics card. One call costs some microseconds: ask for a few places per frame, not for hundreds. The scene `himmel_flug` of the game `labor` follows a flying serpent from above the clouds down to the valley and back.
 
 ## In scripts
 

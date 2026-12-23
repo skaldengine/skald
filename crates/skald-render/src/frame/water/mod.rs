@@ -172,9 +172,9 @@ impl Water {
     }
 
     /// Tropfen und Schwaden, wo Wasser aufschlägt. Läuft mitten im Zeichnen der Partikel.
-    pub fn draw_spray(&self, cmd: &Cmd, x: &Ctx) {
+    pub fn draw_spray(&self, cmd: &Cmd, x: &Ctx, pane: u32) {
         if let Some(l) = self.wet() {
-            self.river.draw_spray(cmd, x, l);
+            self.river.draw_spray(cmd, x, l, pane);
         }
     }
 }

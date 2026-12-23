@@ -37,6 +37,7 @@ mod sky;
 mod snap;
 mod targets;
 mod tracks;
+mod trial;
 mod ui;
 mod upscale;
 mod volumes;
@@ -54,6 +55,7 @@ pub(crate) use rays::{Found, Look, One, Rays, See, mark};
 pub use sieve::{CLUSTERS, Counts};
 pub use snap::SNAP;
 pub use targets::{Inner, Targets, Want};
+pub use trial::*;
 pub use upscale::{Libraries, Method};
 
 use crate::{MAX_INST, Renderer, View, land::LandGpu, view::DECALS_AT};
@@ -119,6 +121,7 @@ impl Renderer {
             figures::faces(cmd, &mut self.res, &skins, self.n);
             skins
         };
+        let rich = self.res.is_rich(things, &v.fields);
         let mut inst = {
             part!("rows");
             let land = v.land.as_ref().map_or(0, |l| cmd.data(&[LandGpu::new(l, &self.res)]));
@@ -132,7 +135,7 @@ impl Renderer {
             part!("copies");
             self.fields.near.refresh(&mut self.res, v, now, !self.live);
         }
-        self.passes.decals.record(cmd, &self.res, &v.decals);
+        self.passes.decals.record(cmd, &self.res, &v.decals)?;
         let (fields, table, rows) = {
             part!("fields");
             let fields = self.fields.list(cmd, &self.res, v);
@@ -147,7 +150,7 @@ impl Renderer {
         drop(timing);
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
         let cached = self.quality.gi && self.quality.cache;
-        self.passes.indirect.prepare(&self.gpu, cached, eye.pos - self.origin, self.n)?;
+        self.passes.indirect.prepare(&self.gpu, cached, (v, eye.pos - self.origin), self.n)?;
         self.passes.water.follow(cmd, v, cur);
         self.passes.plan.follow(&self.gpu, cmd, &self.res, v.plan.as_ref())?;
         let still = reset == 0 && eye.vp_clean == self.last.vp;
@@ -171,7 +174,7 @@ impl Renderer {
         let p = &mut *self.passes;
         let fx = self.effects.as_mut().context("there are no particles without the 3D side")?;
         p.weather.fine = self.quality.weather;
-        p.geometry.rich = self.res.rich;
+        p.geometry.rich = rich;
         cmd.scope("tracks+sky", |cmd| {
             p.tracks.record(cmd, &x, shift);
             p.weather.before(cmd, &x);
@@ -220,13 +223,15 @@ impl Renderer {
         p.glass.prepare(cmd, &x, &p.fog);
         fx.record(cmd, &x, &p.water)?;
         p.volumes.record(cmd, &x, &self.res.volumes)?;
-        p.particles.behind(cmd, &x, &p.fog, &p.glass, &*fx);
         p.weather.stars(cmd, &x);
         p.water.record(cmd, &x, &p.fog, &p.glass);
+        // Vor dem Glas, was dahinter fliegt und flimmert: Dann liegt es auch im Bild, durch das man sieht
+        p.particles.behind(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), (&p.volumes, &*fx));
+        p.haze.record(cmd, &x, &*fx, &p.glass, true)?;
         p.glass.record(cmd, &x, &p.fog, p.water.is_wet());
         p.particles.record(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), (&p.volumes, &*fx));
         p.motes.record(cmd, &x, &p.fog);
-        p.haze.record(cmd, &x, &*fx)?;
+        p.haze.record(cmd, &x, &*fx, &p.glass, false)?;
         p.upscale.record(cmd, &x, Method::of(&self.upscaling.name));
         let rest = cmd.scope("post", |cmd| {
             let taste = &post::Taste { q: &self.quality, l: &self.look, hdr: self.hdr, n: self.n };

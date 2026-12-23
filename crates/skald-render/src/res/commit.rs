@@ -1,6 +1,6 @@
 //! Tabellen der Netze und Materialien auf der Karte. Beim Laden baut `commit` alles auf einmal, im laufenden Spiel
 //! ändert `sync` nur die Zeilen, die ein Hintergrund-Thread erneuert hat, und wartet dabei auf nichts.
-use super::{GpuMesh, Resources, material::blows};
+use super::{GpuMesh, Resources, flags::blows};
 use crate::gpu_types::{MaterialGpu, MeshGpu};
 use anyhow::{Context, Result};
 use skald_gpu::{Buffer, Cmd, vk};

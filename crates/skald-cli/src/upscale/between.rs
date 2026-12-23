@@ -1,6 +1,6 @@
 //! Zwischenbilder prüfen: Jeder Schritt wird einmal wirklich gezeichnet. Danach wird nur jeder zweite gezeichnet und
 //! der dazwischen errechnet. Verglichen wird das errechnete Bild mit dem gezeichneten desselben Augenblicks.
-use super::{Opts, record, replay, runs, score::Score, sheet, wait};
+use super::{Opts, record, runs, score::Score, sheet, tape::replay, wait};
 use crate::engine::{Engine, Eye, Img, measure};
 use anyhow::{Context, Result};
 use glam::Mat4;

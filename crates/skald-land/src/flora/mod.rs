@@ -14,10 +14,12 @@ use crate::{
     mask::{Facts, Mask, patch},
 };
 use anyhow::{Context, Result, ensure};
-use glam::Vec2;
+use glam::{Vec2, Vec3};
 
 /// Mehr Arten passen nicht in die Nummer einer Pflanze
 pub const MOST_KINDS: usize = 250;
+/// Ab dieser Sichtweite gilt eine Art als Baum: Sie zählt zum Wald
+pub(crate) const TREE: f32 = 600.0;
 
 pub struct Flora {
     pub kinds: Vec<Kind>,
@@ -125,11 +127,24 @@ impl Flora {
         let deep = if kind.wet { 0.35 } else { 0.0 };
         land.water(p).is_none_or(|w| height > w - deep) && !land.open(p)
     }
+    /// Mittlere Färbung der Bäume, so häufig, wie sie stehen
+    pub fn leaves(&self) -> Vec3 {
+        let trees = self.kinds.iter().filter(|k| k.desc.far >= TREE && k.desc.wind);
+        let (mut sum, mut all) = (Vec3::ZERO, 0.0);
+        for k in trees {
+            // Wie viele auf dieselbe Fläche passen
+            let many = k.share / (k.desc.spacing * k.desc.spacing);
+            let own = Vec3::from(k.desc.tint);
+            sum += own.lerp(k.desc.tint_to.map_or(own, Vec3::from), 0.5) * many;
+            all += many;
+        }
+        if all > 0.0 { sum / all } else { Vec3::ONE }
+    }
     /// Wie dicht hohe Pflanzen stehen, für die Farbe ferner Hänge
     /// `size`: Kante des Gebiets
     pub fn canopy(&self, land: &Land, size: f32) -> Field {
         let mut f = Field::around(size, (size / 512.0).max(4.0));
-        let tall: Vec<usize> = (0..self.kinds.len()).filter(|k| self.kinds[*k].desc.far >= 600.0).collect();
+        let tall: Vec<usize> = (0..self.kinds.len()).filter(|k| self.kinds[*k].desc.far >= TREE).collect();
         if !tall.is_empty() {
             f.fill(|p, _| {
                 let facts = land.quick(p);
