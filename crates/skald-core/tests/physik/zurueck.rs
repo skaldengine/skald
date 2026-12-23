@@ -77,3 +77,40 @@ fn everything_loose_can_go_back_in_the_middle_of_a_fall() {
         same(&all(&y), &first, "go on differently");
     }
 }
+#[test]
+fn cars_go_back_with_everything_they_were_doing() {
+    // Einer fährt in eine Mauer aus losen Kisten, einer schleudert hinter ihm her
+    let scene = "[[entity]]\nname = \"one\"\ncar = \"gt\"\npos = [0, 0.05, 20]\n\
+                 [[entity]]\nname = \"two\"\ncar = \"rally\"\npos = [2.4, 0.05, 24]\n\
+                 [[entity]]\nname = \"box\"\npos = [0.3, 0.6, -2]\nmass = 80\n\
+                 collider = { shape = \"box\", size = [0.6, 0.6, 0.6] }\n\
+                 [[entity]]\nname = \"rock\"\npos = [-0.4, 0.5, -6]\n\
+                 collider = { shape = \"box\", size = [1.5, 0.5, 0.5] }\n";
+    let mut y = Yard::new("cars", scene);
+    y.g.world.borrow_mut().begin_round();
+    y.eval(
+        "local a, b = world:find('one').car, world:find('two').car\n\
+         a:place(v3(0, 0.05, 20), 0, 25); b:place(v3(2.4, 0.05, 24), 0, 22)\n\
+         a.throttle = 1; b.steer = -1; b.handbrake = 1",
+    );
+    y.run(0.4);
+    // Reifen, Motor, Gang, Schrammen, Schäden: alles, was ein Auto über sich weiß
+    let cars = |y: &Yard| {
+        let w = y.g.world.borrow();
+        let g = w.garage.as_ref().unwrap();
+        let of = |v: &skald_core::cars::Vehicle| format!("{:?} {:?} {:?} {}", v.car.s, v.scars, v.parts, v.damage);
+        g.cars.values().map(of).collect::<Vec<_>>()
+    };
+    let (kept, before) = (y.g.world.borrow().keep(), (all(&y), cars(&y)));
+    y.run(1.5);
+    let first = (all(&y), cars(&y));
+    assert!(y.g.world.borrow().garage.as_ref().unwrap().cars.values().any(|v| v.damage > 0.0), "nothing was hit");
+    for _ in 0..2 {
+        y.g.world.borrow_mut().go_back(&kept);
+        same(&all(&y), &before.0, "are not back in their place");
+        assert!(cars(&y) == before.1, "the cars do not remember what they were doing");
+        y.run(1.5);
+        same(&all(&y), &first.0, "go on differently");
+        assert!(cars(&y) == first.1, "the cars go on differently");
+    }
+}

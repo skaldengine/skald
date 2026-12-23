@@ -1,9 +1,10 @@
 //! Fallende Figuren Bild für Bild: Muskeln anspannen, nach dem Rechenschritt die Haltung ablesen.
 use super::{Doll, Fate};
 use crate::{
-    anim::{DollPlan, Input},
+    anim::{DollPlan, Input, Tumble},
+    assets::Height,
     phys::Phys,
-    world::{Char, Entity, Event, Stir, World},
+    world::{CHAR, Char, Entity, Event, Stir, World},
 };
 use glam::{Quat, Vec3};
 
@@ -20,10 +21,11 @@ fn way(a: Quat, b: Quat) -> Vec3 {
 
 impl Doll {
     /// Vor dem Rechenschritt: Gelenke zur Animation oder zur Schutzhaltung ziehen
-    fn pull(&mut self, c: &Char, scale: f32, phys: &mut Phys, dt: f32) {
+    fn pull(&mut self, c: &Char, scale: f32, phys: &mut Phys, soil: Option<&Height>, dt: f32) {
         self.time += dt;
-        // Zuerst fängt sie sich ab, dann lassen die Muskeln nach
-        let calm = (-(self.time - 0.35).max(0.0) * 1.7).exp();
+        let catch = if self.fate == Fate::Down { self.brace(phys, scale, soil, dt) } else { vec![] };
+        // Zuerst fängt sie sich ab, am Boden lassen die Muskeln nach
+        let calm = (-(self.low - 0.25).max(0.0) * 1.9).exp();
         let tone = if self.fate == Fate::Down { self.limp + (self.tone - self.limp) * calm } else { 1.0 };
         let strong = c.desc.weight / 80.0 * scale.powi(4);
         let global = &c.anim.global;
@@ -36,7 +38,10 @@ impl Doll {
             };
             let now = a.at.1.inverse() * b.at.1;
             let want = match self.fate {
-                Fate::Down => p.socket.brace,
+                Fate::Down => match catch.iter().find(|c| c.0 == k) {
+                    Some((_, q, share)) => p.socket.brace.slerp(*q, share * calm),
+                    None => p.socket.brace,
+                },
                 _ => global[bone].0.inverse() * global[p.bone].0,
             };
             // Nach einem Treffer kommt die Kraft erst mit der Zeit zurück
@@ -45,7 +50,12 @@ impl Doll {
             } else {
                 tone
             };
-            phys.flex(tie, &p.socket, way(now, want) * HASTE, p.power * strong * hurt);
+            phys.flex(
+                tie,
+                &p.socket,
+                way(now, want) * HASTE,
+                p.power * strong * hurt * if catch.is_empty() { 1.0 } else { 1.0 + 0.7 * calm },
+            );
         }
         if self.fate == Fate::Struck {
             for (k, p) in
@@ -55,6 +65,26 @@ impl Doll {
                 phys.lead(self.limbs[k], (at, q));
             }
         }
+    }
+    /// Wohin Arme und Kopf sollen, solange sie fällt
+    fn brace(&mut self, phys: &Phys, scale: f32, soil: Option<&Height>, dt: f32) -> Vec<(usize, Quat, f32)> {
+        let limbs: Vec<_> = self.limbs.iter().filter_map(|h| phys.limb(*h)).collect();
+        let Some(arms) = self.plan.arms.filter(|_| limbs.len() == self.plan.parts.len()) else {
+            self.low = (self.time - 0.1).max(0.0);
+            return vec![];
+        };
+        let (hips, chest) = (&limbs[0], &limbs[self.plan.parts[arms[0][0]].parent.unwrap_or(0)]);
+        // Unten ist, wer liegt oder irgendwo hängen geblieben ist
+        let down = chest.at.0.y - self.floor < 0.5 * scale || chest.vel.length() < 0.5 && self.time > 0.6;
+        self.low += if down { dt } else { 0.0 };
+        if !self.catch || self.low > 1.2 {
+            return vec![];
+        }
+        let at: Vec<_> = limbs.iter().map(|m| (m.at.1, m.at.0)).collect();
+        let (floor, x, z) = (self.floor, hips.at.0.x, hips.at.0.z);
+        let ground = |a: f32, b: f32| floor + soil.map_or(0.0, |h| (h.at(a, b) - h.at(x, z)).clamp(-0.6, 0.6));
+        let gravity = phys.rules.gravity.length();
+        self.plan.catch(&Tumble { at: &at, vel: chest.vel, ground: &ground, gravity, scale, time: self.time })
     }
     /// Haltung aller Teile, Physik und Animation gemischt
     fn read(&self, plan: &DollPlan, anim: &[(Quat, Vec3)], phys: &Phys, scale: f32) -> Vec<(usize, Quat, Vec3)> {
@@ -83,20 +113,28 @@ impl Doll {
 impl World {
     /// Vor dem Rechenschritt
     pub fn pull_dolls(&mut self) {
-        let Self { entities, phys, dt, .. } = self;
-        for e in entities.iter_mut() {
+        let Self { entities, phys, height, dt, .. } = self;
+        let mut k = 0;
+        while let Some(i) = entities.next(k, CHAR) {
+            k = i + 1;
+            if entities[i].char.as_ref().is_none_or(|c| c.doll.is_none()) {
+                continue;
+            }
+            let e = &mut entities[i];
             let scale = e.scale.x;
             let Some(c) = &mut e.char else { continue };
             let Some(mut d) = c.doll.take() else { continue };
             if d.fate != Fate::Rising && !d.asleep {
-                d.pull(c, scale, phys, *dt);
+                d.pull(c, scale, phys, height.as_deref(), *dt);
             }
             c.doll = Some(d);
         }
     }
     /// Nach dem Rechenschritt
     pub fn read_dolls(&mut self) {
-        for i in 0..self.entities.len() {
+        let mut k = 0;
+        while let Some(i) = self.entities.next(k, CHAR) {
+            k = i + 1;
             let fate = self.entities[i].char.as_ref().and_then(|c| c.doll.as_ref()).map(|d| d.fate);
             match fate {
                 Some(Fate::Down) => self.lie(i),
@@ -154,6 +192,9 @@ impl World {
         let c = e.char.as_mut().unwrap();
         c.stance.last = e.pos;
         c.stance.rope = e.pos;
+        if let Some(d) = &mut c.doll {
+            d.floor = g.y;
+        }
         c.vy = 0.0;
         c.grounded = hips.y - g.y < 0.6 * e.scale.y;
         e.rot = Quat::from_rotation_y(c.yaw.to_radians());
@@ -188,7 +229,7 @@ impl World {
     /// Haltung anziehen, samt Umhang und Haut
     pub(super) fn wear(&mut self, i: usize, parts: &[(usize, Quat, Vec3)], base: &[(Quat, Vec3)]) {
         let wind = self.wind_at(self.entities[i].pos);
-        let (dt, bare) = (self.dt, self.blind);
+        let (dt, bare) = (self.dt, self.blind && !self.seen);
         let Self { entities, height, .. } = self;
         let Entity { pos, scale, char, .. } = &mut entities[i];
         let c = char.as_mut().unwrap();
@@ -207,6 +248,7 @@ impl World {
             afloat: 0.0,
             narrow: 0.0,
             bare,
+            coarse: 0.0,
         };
         let h = height.as_deref();
         // Unter dem Umhang zählt die Ebene, auf der sie liegt

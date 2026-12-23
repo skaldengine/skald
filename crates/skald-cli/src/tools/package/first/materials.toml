@@ -1,0 +1,11 @@
+# Materials of the package. A game replaces one by an entry of the same name in its own materials.toml.
+[ground]
+a = { set = "cobble", size = 2.0, bump = 1.2 }
+b = { set = "cobble", size = 2.0, tint = [0.7, 0.7, 0.75] }
+[stone]
+a = { set = "stone", size = 1.2, bump = 1.2 }
+[iron]
+a = { set = "steel", size = 0.5, tint = [0.22, 0.23, 0.25], rough = 1.2 }
+[lit]
+a = { set = "paint", size = 0.8, tint = [1.2, 0.9, 0.6] }
+emissive = [9.0, 5.2, 2.2]                # times the `glow` of the entity

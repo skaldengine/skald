@@ -106,10 +106,20 @@ impl Host {
         Some(k)
     }
     /// Genau diesen Platz belegen
-    pub fn sit_at(&mut self, k: usize, name: &str) -> bool {
+    pub fn sit_at(&mut self, k: usize, name: &str, bot: bool) -> bool {
         let Some(s) = self.seats.get_mut(k).filter(|s| s.is_none()) else { return false };
-        *s = Some(seat(tidy(name), String::new(), None, true));
+        *s = Some(Seat { bot, ..seat(tidy(name), String::new(), None, true) });
         true
+    }
+    /// Ein freier Platz für einen Menschen, notfalls der letzte eines Testspielers
+    fn room(&mut self) -> Option<usize> {
+        if let Some(k) = self.seats.iter().position(Option::is_none) {
+            return Some(k);
+        }
+        let k = self.seats.iter().rposition(|s| s.as_ref().is_some_and(|s| s.bot))?;
+        self.seats[k] = None;
+        self.news.push(News::Left { seat: k, why: "made room".into() });
+        Some(k)
     }
     /// Alles lesen, was da ist
     pub fn pump(&mut self, line: &mut dyn Line, now: Time) {
@@ -245,5 +255,5 @@ impl Host {
     }
 }
 fn seat(name: String, note: String, line: Option<(SocketAddr, Conn)>, local: bool) -> Seat {
-    Seat { name, note, secret: random(), line, local, gone: 0, strikes: 0.0, flood: (0, 0) }
+    Seat { name, note, secret: random(), line, local, bot: false, gone: 0, strikes: 0.0, flood: (0, 0) }
 }

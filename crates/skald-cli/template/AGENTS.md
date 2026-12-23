@@ -28,6 +28,7 @@ Every command answers with JSON and exits with 1 on errors. `skald <command> --h
 | see a movement | `skald strip 0.1,0.2,0.3 --code "…"` |
 | go back | `skald rewind 3`, `skald restart` |
 | read state | `skald state`, `skald query NAME`, `skald eval "return store"` |
+| find what goes wrong when people play | `skald playtest --runs 10` |
 | find what costs time | `skald perf` |
 | get a surface or a model | `skald material list`, `skald material new wall --like brick`, `skald import chair.glb` |
 | take a picture without dev mode | `skald shot --cam 0,2,6 --target 0,1,0 -o out.png` |
@@ -50,10 +51,11 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 | `game.toml` | Title, start scene, what to load |
 | `materials.toml` | Surfaces |
 | `scenes/*.toml` | What stands where, light, weather, camera. A long scene is spread over `scenes/<name>/*.toml` |
-| `scripts/*.luau` | Rules. `scripts/<scene>.luau` belongs to the scene of the same name and has to exist |
+| `scripts/*.luau` | Rules. `scripts/<scene>.luau` belongs to the scene of the same name and has to exist. Building blocks: `skald docs building-blocks` |
 | `characters/`, `anims/` | Figures and their movements |
 | `bots/`, `pictures.toml` | Test players, fixed views |
 | `models/`, `textures/`, `sounds/` | Assets |
+| `packages/` | Folders from others, named under `[packages]` in `game.toml` |
 | `cache/`, `dist/` | Made by Skald, not in version control |
 
 ## Conventions and pitfalls

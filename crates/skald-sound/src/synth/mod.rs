@@ -1,8 +1,10 @@
 //! Gerechnete Klänge: Wind, Feuer, Wasser, Rollen, Gleiten, Stoff, Rüstung, Schläge. Sie wiederholen sich nie und
 //! folgen dem Spiel stufenlos. Namen im Spiel: `synth:wind` usw.
 mod air;
+mod engine;
 mod fire;
 mod solid;
+mod tyre;
 mod water;
 
 use crate::dsp::{Biquad, Coef, Shape};
@@ -17,7 +19,7 @@ pub trait Synth: Send {
     fn fill(&mut self, out: &mut [[f32; 2]]) -> bool;
 }
 type Make = fn(u32, Values) -> Box<dyn Synth>;
-const KINDS: [(&str, Make); 14] = [
+const KINDS: [(&str, Make); 29] = [
     ("wind", |s, v| Box::new(air::Wind::new(s, v))),
     ("cloth", |s, v| Box::new(air::Cloth::new(s, v))),
     ("slide", |s, v| Box::new(air::Slide::new(s, v))),
@@ -32,6 +34,21 @@ const KINDS: [(&str, Make); 14] = [
     ("metal", |s, v| Box::new(solid::Strike::new(s, v, &solid::METAL))),
     ("glass", |s, v| Box::new(solid::Strike::new(s, v, &solid::GLASS))),
     ("clap", |s, _| Box::new(solid::Clap::new(s))),
+    ("engine_i3", |s, v| Box::new(engine::Engine::new(s, v, &engine::I3))),
+    ("engine_i4", |s, v| Box::new(engine::Engine::new(s, v, &engine::I4))),
+    ("engine_i5", |s, v| Box::new(engine::Engine::new(s, v, &engine::I5))),
+    ("engine_i6", |s, v| Box::new(engine::Engine::new(s, v, &engine::I6))),
+    ("engine_f4", |s, v| Box::new(engine::Engine::new(s, v, &engine::F4))),
+    ("engine_f6", |s, v| Box::new(engine::Engine::new(s, v, &engine::F6))),
+    ("engine_v6", |s, v| Box::new(engine::Engine::new(s, v, &engine::V6))),
+    ("engine_v8", |s, v| Box::new(engine::Engine::new(s, v, &engine::V8))),
+    ("engine_v8flat", |s, v| Box::new(engine::Engine::new(s, v, &engine::V8FLAT))),
+    ("engine_v10", |s, v| Box::new(engine::Engine::new(s, v, &engine::V10))),
+    ("engine_v12", |s, v| Box::new(engine::Engine::new(s, v, &engine::V12))),
+    ("engine_diesel", |s, v| Box::new(engine::Engine::new(s, v, &engine::DIESEL))),
+    ("engine_kart", |s, v| Box::new(engine::Engine::new(s, v, &engine::KART))),
+    ("engine_electric", |s, v| Box::new(engine::Electric::new(s, v))),
+    ("tyre", |s, v| Box::new(tyre::Tyre::new(s, v))),
 ];
 /// Vorsilbe im Namen
 pub const PREFIX: &str = "synth:";
@@ -76,7 +93,9 @@ mod tests {
     fn every_sound_is_audible_and_in_bounds() {
         let mut bad = vec![];
         for n in names() {
-            let mut s = make(n, 5, [0.8, 1.0, 0.6, 0.5]).unwrap();
+            // Bei Motoren ist der zweite Wert die Drehzahl in Tausend
+            let turn = if n.starts_with("engine") { 5.0 } else { 1.0 };
+            let mut s = make(n, 5, [0.8, turn, 0.6, 0.5]).unwrap();
             let (mut e, mut most, mut count, mut over) = (0.0, 0.0f32, 0, false);
             // Metall klingt sechs Sekunden
             for _ in 0..if ends(n) { 1400 } else { 400 } {

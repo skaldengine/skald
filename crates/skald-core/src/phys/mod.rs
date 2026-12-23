@@ -1,8 +1,10 @@
 //! Körper und Kollisionen. Boden kommt aus der Höhenkarte, alles andere aus einfachen Formen.
 #[cfg(test)]
 mod afloat;
+mod ask;
 mod capsule;
 mod car;
+mod cart;
 mod cast;
 mod chips;
 mod column;
@@ -22,6 +24,7 @@ mod loose;
 mod many;
 mod men;
 mod mover;
+mod pierce;
 mod rock;
 mod ruin;
 mod segment;
@@ -29,12 +32,14 @@ mod shape;
 mod sketch;
 mod solid;
 mod step;
+mod stone;
 mod tiles;
 mod touch;
 mod wall;
 
 pub use capsule::Build;
-pub use car::Pedals;
+pub use car::{Crash, spin_between};
+pub use cart::Pedals;
 pub use cast::Hit;
 pub use chips::{Clump, NewClump, RUB, Shells};
 pub use flesh::FleshDesc;
@@ -49,10 +54,12 @@ pub use limb::{LimbDesc, LimbId, Motion, TieId};
 pub use look::Sight;
 pub use men::Bump;
 pub use mover::{Met, Slid, SlideDesc};
-pub use rock::{Moving, Rock};
+pub use pierce::{Bore, ray_capsule};
+pub use rock::{Moving, Rock, mold};
 pub use segment::seg_seg;
-pub use shape::Faces;
+pub use shape::{Faces, solid_mesh};
 pub use solid::Solid;
+pub use stone::Stone;
 pub use touch::{Blob, Touch};
 
 use crate::scene::ColliderDesc;
@@ -76,7 +83,6 @@ fn pose(p: Vec3, q: Quat) -> Pose {
     Pose::from_parts(v(p), rapier3d::math::Rotation::from_xyzw(q.x, q.y, q.z, q.w))
 }
 
-#[derive(Default)]
 pub struct Phys {
     pub w: PhysicsWorld,
     /// Geordnet, damit jeder Lauf gleich rechnet
@@ -93,7 +99,7 @@ pub struct Phys {
     limbs: BTreeMap<(u32, usize), RigidBodyHandle>,
     /// Bewegliche Körper, die zu keinem Ding gehören: Glieder und Bruchstücke
     others: usize,
-    cars: Vec<car::Car>,
+    carts: Vec<cart::Cart>,
     ear: hits::Ear,
     heard: Vec<Contact>,
     /// Kacheln des Geländes unter den losen Teilen
@@ -128,6 +134,39 @@ pub struct Moved {
     pub to: (Vec3, Quat),
 }
 
+impl Default for Phys {
+    /// Eine leere Welt, die mit geteilten Steinen umgehen kann
+    fn default() -> Self {
+        let mut w = PhysicsWorld::default();
+        w.narrow_phase = NarrowPhase::with_query_dispatcher(ask::Ask);
+        Self {
+            w,
+            bodies: Default::default(),
+            fixed: Default::default(),
+            meshes: Default::default(),
+            rules: Default::default(),
+            joints: Default::default(),
+            apart: Default::default(),
+            men: Default::default(),
+            limbs: Default::default(),
+            others: 0,
+            carts: vec![],
+            ear: Default::default(),
+            heard: vec![],
+            soil: Default::default(),
+            moved: vec![],
+            rolled: vec![],
+            span: 0.0,
+            threads: 0,
+            stirred: None,
+            touched: vec![],
+            hulls: Default::default(),
+            adrift: Default::default(),
+            ruins: Default::default(),
+            flesh: Default::default(),
+        }
+    }
+}
 impl Phys {
     pub fn new(rules: Rules) -> Self {
         Self { rules, ..Default::default() }
@@ -177,7 +216,7 @@ impl Phys {
         self.moved.clear();
         self.sweep_joints();
         self.age_pierce(dt);
-        self.sweep_cars();
+        self.sweep_carts();
         self.span = dt.max(1e-3);
     }
     pub fn note(&mut self, id: u32, from: (Vec3, Quat), to: (Vec3, Quat)) {

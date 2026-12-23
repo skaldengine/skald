@@ -50,7 +50,7 @@ impl WaterDesc {
     /// Punkte alle zwanzig Zentimeter, mit Richtung, Gefälle und Tempo. Leer bei einem See
     pub(super) fn run(&self) -> Vec<Run> {
         let line = smooth(&self.path);
-        let (mut along, mut drop, mut turb) = (0.0, 0.0f32, 0.0f32);
+        let (mut along, mut drop, mut turb) = (self.begin, 0.0f32, 0.0f32);
         let mut dir = Vec2::X;
         let flow = self.flow.max(0.05);
         (0..line.len())
@@ -78,6 +78,18 @@ impl WaterDesc {
                 Run { p: line[i].truncate(), w: line[i].w, dir, steep, along, drop, turb, speed }
             })
             .collect()
+    }
+    /// Wie weit das Muster an jedem Punkt von `path` gewandert ist, für `begin` eines Stücks davon
+    pub fn clock(&self) -> Vec<f32> {
+        let run = self.run();
+        let mut at = 0;
+        let mut out: Vec<f32> = vec![];
+        for p in self.path.windows(2) {
+            out.extend(run.get(at).map(|r| r.along));
+            at += steps(Vec4::from(p[0]), Vec4::from(p[1]));
+        }
+        out.extend(run.last().map(|r| r.along));
+        out
     }
     /// Band des Flusses, zeilenweise `COLS` Ecken
     pub fn band(&self) -> Vec<WVert> {
@@ -119,6 +131,10 @@ impl WaterDesc {
     }
 }
 
+/// Punkte des Laufs zwischen zwei Punkten der Szene
+fn steps(a: Vec4, b: Vec4) -> usize {
+    (a.truncate().distance(b.truncate()) / 0.2).ceil().max(1.0) as usize
+}
 /// Weiche Linie durch die Punkte [x, y, z, breite]
 fn smooth(path: &[[f32; 4]]) -> Vec<Vec4> {
     let p: Vec<Vec4> = path.iter().map(|p| Vec4::from(*p)).collect();
@@ -129,7 +145,7 @@ fn smooth(path: &[[f32; 4]]) -> Vec<Vec4> {
     let mut line: Vec<Vec4> = vec![];
     for i in 0..p.len() as isize - 1 {
         let (a, b, c, d) = (at(i - 1), at(i), at(i + 1), at(i + 2));
-        let n = (b.truncate().distance(c.truncate()) / 0.2).ceil().max(1.0) as usize;
+        let n = steps(b, c);
         for k in 0..n {
             let t = k as f32 / n as f32;
             let q = 0.5

@@ -9,6 +9,7 @@ pub enum ThingKind {
     Prefab,
     Scatter,
     Light,
+    Decal,
     Water,
     Mist,
     Zone,
@@ -20,12 +21,13 @@ pub enum ThingKind {
     Vehicle,
 }
 impl ThingKind {
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 15] = [
         Self::Entity,
         Self::Prefab,
         Self::Place,
         Self::Scatter,
         Self::Light,
+        Self::Decal,
         Self::Water,
         Self::Mist,
         Self::Zone,
@@ -44,6 +46,7 @@ impl ThingKind {
             Self::Prefab => "prefab",
             Self::Scatter => "scatter",
             Self::Light => "light",
+            Self::Decal => "decal",
             Self::Water => "water",
             Self::Mist => "mist",
             Self::Zone => "zone",

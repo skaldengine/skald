@@ -58,9 +58,12 @@ pub(super) fn columns(site: &Site, f: &Frame) -> Columns {
         mine.chunk_by(|a, b| a.shape == b.shape).for_each(|c| fill(c, &mut list));
         let p = f.center(k % f.w, k / f.w);
         if let Some((y, ny)) = (site.land)(p.x, p.z) {
-            list.push(Span { lo: y - 1.0, hi: y, flat: ny });
-            // Unter dem Gelände ist nichts
-            list.retain(|s: &Span| s.hi >= y - 0.02);
+            // Unter dem Gelände ist nichts, außer dem Boden einer Höhle
+            let air = |h: f32| (site.hollow)(p.with_y(h + 0.3));
+            list.retain(|s: &Span| s.hi >= y - 0.02 || air(s.hi));
+            if !(site.hollow)(p.with_y(y)) {
+                list.push(Span { lo: y - 1.0, hi: y, flat: ny });
+            }
         }
         join(&mut list, &mut out.spans);
         out.start.push(out.spans.len() as u32);

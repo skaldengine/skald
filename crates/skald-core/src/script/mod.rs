@@ -4,8 +4,10 @@ mod access;
 mod beast;
 mod bot;
 mod camera;
+mod car;
 mod character;
 mod code;
+mod decals;
 mod effects;
 mod entity;
 mod env;
@@ -13,14 +15,21 @@ mod error;
 mod events;
 mod face;
 mod files;
+mod flat;
+mod flat_map;
 mod game;
+mod guide;
+mod held;
 mod input;
+mod kit;
 mod lamp;
+mod land;
 mod mind;
 mod motion;
 mod nav;
 mod net;
 mod next;
+mod parts;
 mod physics;
 mod print;
 mod probe;
@@ -29,25 +38,32 @@ mod roll;
 mod save;
 mod seek;
 mod settings;
+mod shoot;
+mod sim;
+mod sim_build;
 mod sound;
 mod stir;
 mod store;
 mod story;
+mod tape;
 mod time;
 mod traverse;
 mod ui;
 mod ui_kit;
+mod ui_lines;
 mod vm;
+mod watch;
 mod water;
 mod weather;
 mod world;
 
 pub use access::V3;
 pub use entity::Ent;
-pub use files::STD;
+pub use files::all_std;
 pub use game::Game;
 pub use net::SharedNet;
 pub use vm::{Script, compile};
+pub use watch::Hot;
 pub use weather::readings;
 
 use mlua::Lua;
@@ -55,10 +71,11 @@ use mlua::Lua;
 type R<T> = mlua::Result<T>;
 
 /// Was ein Skript an Namen vorfindet. `require` und `data` kommen mit dem Spielordner aus `files` dazu.
-const TOPICS: [fn(&Lua) -> R<()>; 15] = [
+const TOPICS: [fn(&Lua) -> R<()>; 18] = [
     entity::register,
     world::register,
     camera::register,
+    flat::register,
     input::register,
     time::register,
     sound::register,
@@ -70,5 +87,7 @@ const TOPICS: [fn(&Lua) -> R<()>; 15] = [
     save::register,
     print::register,
     nav::register,
+    tape::register,
+    sim::register,
     net::register,
 ];

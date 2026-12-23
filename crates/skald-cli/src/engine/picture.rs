@@ -1,10 +1,11 @@
 //! Den jetzigen Moment zeichnen und aufnehmen, auf Wunsch mit einer anderen Kamera.
-use super::{Engine, Img, detail::Gaze, marks};
+use super::{Engine, Img, detail::Gaze, land, marks};
 use anyhow::Result;
 use glam::Vec3;
 use skald_core::ui::Text;
 use skald_gpu::Swapchain;
-use skald_render::{Camera, Overlay};
+use skald_render::{Camera, I_HELD, I_UNSEEN, Overlay, View};
+use skald_work::part;
 use std::time::Duration;
 
 /// Andere Ansicht für eine Aufnahme, ohne die Kamera des Spiels anzufassen.
@@ -26,6 +27,7 @@ impl Eye {
     }
 }
 
+/// Für ein weiteres Bild noch einmal ausleihen
 impl Engine {
     /// Zonen dorthin holen, wohin eine freie Ansicht blickt, auch wenn das Spiel gerade woanders spielt.
     fn visit(&mut self, eye: &Eye) -> Result<()> {
@@ -52,24 +54,35 @@ impl Engine {
         eye: &Eye,
         mut top: Option<&mut dyn Overlay>,
     ) -> Result<bool> {
+        self.collect()?;
+        let old = self.stale();
         if let Some(begin) = self.waiting {
-            return self.draw_waiting(begin, swap, top);
+            return Ok(self.draw_waiting(begin, swap, top)? || old);
         }
         self.visit(eye)?;
         let q = &self.r.quality;
         self.game.world.borrow_mut().desk.fewer = [1.0 - q.plants, 1.0 - q.particles];
+        self.game.world.borrow_mut().reel_in();
         let w = self.game.world.borrow();
         let mut cam = w.cam;
         eye.turn(&mut cam);
-        let g = Gaze::new(&cam, self.size[1], self.r.quality.textures);
-        if self.gentle {
-            self.stock.frame(&mut self.r, &w, &g)?;
-        } else {
-            // Einzelbilder warten auf jede Textur, damit sie immer gleich aussehen
-            self.stock.fill(&mut self.r, &w, &g, Duration::MAX)?;
+        let g = Gaze::new(&cam, self.size[1], self.r.quality.textures).all(&w);
+        self.r.live = self.gentle && !std::mem::take(&mut self.fresh);
+        {
+            part!("streaming");
+            if self.gentle {
+                self.stock.frame(&mut self.r, &w, &g)?;
+            } else {
+                // Einzelbilder warten auf jede Textur, damit sie immer gleich aussehen
+                self.stock.fill(&mut self.r, &w, &g, Duration::MAX)?;
+            }
         }
-        self.slots.update(&w, &mut self.r)?;
-        let mut v = w.view(&self.r.res.mesh_ids, &self.slots.map);
+        let mut v = {
+            part!("view");
+            self.slots.update(&w, &mut self.r)?;
+            land::follow(&mut self.land, &self.gpu, &mut self.r, &w, self.gentle)?;
+            w.view(&self.r.res.mesh_ids, &self.slots.map)
+        };
         eye.turn(&mut v.cam);
         if eye.free() {
             v.cam.aperture = 0.0;
@@ -77,18 +90,37 @@ impl Engine {
             // Freie Ansichten zeigen die Szene auch, wenn das Spiel gerade abgeblendet hat
             v.fade = 1.0;
             v.cam.roll = 0.0;
-            w.ui.hand_over(&mut v);
+            // Von außen gesehen hat die Figur einen Körper und nichts vor dem Auge
+            v.instances.retain(|i| i.flags & I_HELD == 0);
+            v.instances.iter_mut().for_each(|i| i.flags &= !I_UNSEEN);
+            w.ui.hand_over(&mut v, [0.0, 0.0, w.ui.width, 1080.0]);
         }
+        v.flat = w.flat_view(eye.free().then_some(&v.cam), 1.0, self.size);
         v.debug = eye.debug;
         if eye.debug == marks::VIEW {
             v.debug = 0;
             marks::draw(&w, &mut v, self.size);
         }
+        if let Some(l) = &mut self.land {
+            l.show(&mut self.r, &w, &mut v, self.gentle)?;
+        }
         drop(w);
+        let more = if eye.free() || v.flat.is_some() { vec![] } else { self.other_views(&v) };
+        self.game.world.borrow_mut().reel_out();
         let n = self.backlog.len().min(64);
         v.stamps.extend(self.backlog.drain(..n));
+        let mut views = vec![v];
+        views.extend(more);
+        for k in 1..views.len() {
+            views[k].stamps = views[0].stamps.clone();
+        }
         if let Some(t) = &mut top {
-            t.view(&mut v);
+            let own = (views[0].cam.pos, views[0].cam.target);
+            t.view(&mut views[0]);
+            if (views[0].cam.pos, views[0].cam.target) != own {
+                // Der Editor sieht sich selbst um
+                views.truncate(1);
+            }
         }
         // Bild für einen Spielstand: entsteht nebenher, sobald wieder die Ansicht des Spiels zu sehen ist
         if !eye.free()
@@ -97,13 +129,30 @@ impl Engine {
             self.snapping = Some(slot);
             self.r.snap();
         }
-        let r = self.r.render_with(&v, self.size, swap, top);
-        if let Some(px) = self.r.snapped()
+        part!("render");
+        Ok(self.render(views, swap, top)? || old)
+    }
+    /// Das fertige Bild für einen Spielstand abholen
+    pub(super) fn snapped(&mut self) {
+        if self.snapping.is_some()
+            && let Some(px) = self.r.snapped()
             && let Some(slot) = self.snapping.take()
         {
             self.a.saves.set_picture(&slot, skald_render::SNAP, px);
         }
-        r
+    }
+    /// Geteilter Bildschirm: was die anderen Kameras sehen. `first` ist die Ansicht der ersten
+    fn other_views(&self, first: &View) -> Vec<View> {
+        let mut w = self.game.world.borrow_mut();
+        let count = w.panes.count();
+        let one = |k| {
+            w.look_through(k);
+            let mut v = w.view(&self.r.res.mesh_ids, &self.slots.map);
+            w.look_through(k);
+            (v.debug, v.cut) = (first.debug, v.cut || first.cut);
+            v
+        };
+        (1..count).map(one).collect()
     }
     /// Denselben Moment mehrfach zeichnen, bis Licht und Kanten ruhig sind.
     pub fn settle(&mut self, eye: &Eye, frames: u32, cut: bool) -> Result<Img> {
@@ -114,7 +163,7 @@ impl Engine {
             self.r.steady();
         }
         for i in 0..frames.max(1) {
-            self.game.world.borrow_mut().cut = cut && i == 0;
+            self.game.world.borrow_mut().cut_all(cut && i == 0);
             self.draw(None, eye)?;
             // Nur beim ersten Mal bewegt: danach steht die Szene
             for s in &mut self.r.res.skinned {
@@ -122,9 +171,7 @@ impl Engine {
             }
             let mut w = self.game.world.borrow_mut();
             w.stamps.clear();
-            for e in &mut w.entities {
-                e.prev = e.xform();
-            }
+            w.remember();
         }
         self.game.world.borrow_mut().cut = old;
         self.capture()
@@ -141,7 +188,8 @@ impl Engine {
     /// Dinge, die im letzten Schritt des Spiels nicht stillstanden
     pub fn in_motion(&self) -> impl Iterator<Item = u32> + use<> {
         let w = self.game.world.borrow();
-        let on = w.entities.iter().filter(|e| e.char.is_none() && !e.prev.abs_diff_eq(e.xform(), 1e-6));
+        let on =
+            w.entities.iter().filter(|e| e.char.is_none() && e.held.is_none() && !e.prev.abs_diff_eq(e.xform(), 1e-6));
         on.map(|e| e.id).collect::<Vec<_>>().into_iter()
     }
     pub fn capture(&self) -> Result<Img> {

@@ -15,7 +15,9 @@ use std::{
 };
 
 /// So viele Threads arbeiten, während das Spiel wartet. Läuft es, ist es einer
-const HANDS: usize = 4;
+fn hands() -> usize {
+    std::thread::available_parallelism().map_or(4, |n| n.get() / 2).clamp(3, 8)
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Job {
@@ -55,7 +57,7 @@ impl Supply {
     pub fn new(gpu: &Arc<Gpu>, cook: &Cooker) -> Result<Self> {
         let desk = Shared::default();
         let (tx, rx) = channel();
-        let hands = (0..HANDS)
+        let hands = (0..hands())
             .map(|k| {
                 let hand = Hand { nr: k, desk: desk.clone(), cook: cook.clone(), l: Loader::new(gpu)?, tx: tx.clone() };
                 Ok(std::thread::Builder::new().name(format!("supply {k}")).spawn(move || hand.work())?)
@@ -132,6 +134,9 @@ impl Hand {
                 self.l.calm = d.calm;
                 return Some((j, d.names.clone()));
             }
+            if self.nr > 0 && d.calm {
+                self.l.rest();
+            }
             d = self.desk.1.wait(d).unwrap();
         }
     }
@@ -142,7 +147,7 @@ impl Hand {
                 Piece::Set(n.clone(), SetImages::ready(&mut self.l, n, &t, full)?)
             }
             Job::Mesh(n) => {
-                Piece::Mesh(n.clone(), Box::new(GpuMesh::ready(&mut self.l, n, &self.cook.mesh(n)?, names)?))
+                Piece::Mesh(n.clone(), Box::new(GpuMesh::ready(&mut self.l, n, self.cook.mesh(n)?, names)?))
             }
         })
     }

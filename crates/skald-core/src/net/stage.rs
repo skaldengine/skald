@@ -263,6 +263,7 @@ pub fn led(t: &str) -> Option<EntityDesc> {
     d.scale = match d.scale {
         Scale::One(s) if s.is_finite() => Scale::One(s),
         Scale::Each(s) => Scale::Each(s),
+        Scale::Flat(s) => Scale::Flat(s),
         Scale::One(_) => Scale::One(1.0),
     };
     Some(d)

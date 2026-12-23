@@ -1,0 +1,153 @@
+//! Autos und Straße hinstellen.
+use super::{Garage, Vehicle, cabin::Cabin, model_of, noise::Noise, parts::Part};
+use crate::{assets::Assets, scene::EntityDesc, world::World};
+use anyhow::{Context, Result};
+use glam::{Quat, Vec3};
+use skald_drive::{
+    Car,
+    car::Help,
+    track::{Lap, walls::walls},
+};
+use std::sync::Arc;
+
+impl World {
+    /// Vor dem ersten Ding: Beläge und Straße
+    pub(crate) fn open_garage(&mut self, a: &Assets) -> Result<()> {
+        if self.scene.track.is_none() && self.scene.fleet.is_empty() {
+            return Ok(());
+        }
+        let surfaces = Arc::new(a.surfaces_of_cars()?);
+        let track = match &self.scene.track {
+            Some(n) => Some(Arc::new(a.track(n)?)),
+            None => None,
+        };
+        let mut g = Garage {
+            surfaces,
+            track: track.clone(),
+            road: 0,
+            cars: Default::default(),
+            help: self.scene.assist.unwrap_or_default().help(),
+            marks: Default::default(),
+            known: Default::default(),
+            seed: self.rng.0,
+        };
+        if let Some(t) = track {
+            let model = model_of(&t.name);
+            let id = self.add("track", &model);
+            g.road = id;
+            let e = self.get_mut(id).context("the road")?;
+            (e.pos, e.rot) = (Vec3::ZERO, Quat::IDENTITY);
+            e.prev = e.xform();
+            if !self.phys.has_mesh(&model) {
+                self.phys.add_mesh(&model, &a.surface(&model)?)?;
+            }
+            self.phys.road(id, &model)?;
+            let h = self.height.clone();
+            for w in walls(&t.road, &|x, z| h.as_ref().map_or(0.0, |h| h.at(x, z))) {
+                self.phys.road_walls(id, &w.blocks());
+            }
+        }
+        self.garage = Some(Box::new(g));
+        Ok(())
+    }
+    /// Aus einem Ding ein Auto machen
+    pub(crate) fn motorize(&mut self, id: u32, d: &EntityDesc) -> Result<()> {
+        let name = d.car.as_deref().unwrap_or_default();
+        let make = self
+            .scene
+            .fleet
+            .get(name)
+            .with_context(|| format!("car '{name}' is not loaded. Add it to preload of the scene or of game.toml"))?
+            .clone();
+        let i = self.index(id).context("the entity is gone")?;
+        let ground = d.ground.then(|| self.on_road(d.pos.x, d.pos.z, 1e4)).flatten();
+        let e = &mut self.entities[i];
+        if let Some(y) = ground {
+            e.pos.y = d.pos.y + y;
+        }
+        if e.model.is_empty() {
+            e.model = make.desc.model.clone();
+        }
+        // Leuchtendes am Auto selbst sind Anzeigen, die immer an sind
+        if e.glow == 0.0 {
+            e.glow = 1.0;
+        }
+        let mut paint = make.desc.paint.clone();
+        paint.extend(d.paint.clone());
+        if !paint.is_empty() {
+            e.paint = Some(Arc::new(paint.clone()));
+        }
+        e.prev = e.xform();
+        let (pos, rot) = (e.pos, e.rot);
+        self.phys.car(id, &make.desc, pos, rot)?;
+        let mut extra = |model: &str| -> Result<u32> {
+            if model.is_empty() {
+                return Ok(0);
+            }
+            let known = self.materials_of(model).to_vec();
+            let paint = paint.iter().filter(|p| known.contains(p.0)).map(|p| (p.0.clone(), p.1.clone())).collect();
+            self.spawn(&EntityDesc { model: model.into(), pos, paint, snow: d.snow, rt: d.rt, ..Default::default() })
+        };
+        let ends = [&make.desc.front, &make.desc.rear];
+        let mut wheels = [0; 4];
+        let mut calipers = [0; 4];
+        for i in 0..4 {
+            wheels[i] = extra(&ends[i / 2].wheel)?;
+            calipers[i] = extra(&ends[i / 2].caliper)?;
+        }
+        let cabin = Cabin::new(&make.desc, &mut extra)?;
+        let mut parts = vec![];
+        for p in &make.desc.part {
+            parts.push(Part::new(p, extra(&p.model)?));
+        }
+        let mut car = Car::new(make.desc.clone(), &make.tyres, pos, rot);
+        let Some(g) = &mut self.garage else { return Ok(()) };
+        car.help = Help::level(g.help);
+        let line = g.track.as_ref().map(|t| t.line(make.desc.size[1]));
+        let v = Vehicle {
+            make,
+            car,
+            lap: Lap::default(),
+            place: g.track.as_ref().and_then(|t| t.road.place(pos)),
+            line,
+            driver: None,
+            wheels,
+            calipers,
+            parts,
+            cabin,
+            damage: 0.0,
+            scars: Default::default(),
+            held: false,
+            draft: 0.0,
+            ghost: 0.0,
+            sent: (pos, rot, Vec3::ZERO, Vec3::ZERO),
+            since_crash: 1.0,
+            bang: 0.0,
+            noise: Noise::default(),
+        };
+        g.cars.insert(id, v);
+        // Räder stehen vom ersten Bild an richtig
+        if let Some(mut g) = self.garage.take() {
+            g.show(self);
+            self.garage = Some(g);
+        }
+        for t in self.car(id).map_or_else(Vec::new, |v| v.things().collect()) {
+            self.get_mut(t).into_iter().for_each(|e| e.prev = e.xform());
+        }
+        Ok(())
+    }
+    /// Ein Auto verschwindet mit allem, was dazugehört
+    pub(crate) fn scrap(&mut self, id: u32) {
+        let Some(v) = self.garage.as_mut().and_then(|g| g.cars.remove(&id)) else { return };
+        for t in v.things() {
+            self.remove(t);
+        }
+        v.noise.silence(id, &mut self.audio);
+    }
+}
+impl Garage {
+    pub fn dice(&mut self) -> u64 {
+        self.seed = self.seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        self.seed >> 16
+    }
+}

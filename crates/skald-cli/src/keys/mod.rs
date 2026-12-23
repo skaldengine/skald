@@ -1,6 +1,7 @@
 //! Tastatur, Maus und Controller zu Spieleingaben machen. Welche Taste was tut, sagen die Einstellungen.
 mod names;
 mod pads;
+mod seats;
 
 pub use names::keyboard_names;
 
@@ -51,6 +52,8 @@ pub struct Keys {
     before: Bits,
     /// Auf die nächste Taste dieses Geräts wird gewartet
     listen: Option<Device>,
+    /// Das Spiel will jedes Gerät einzeln
+    apart: bool,
     pub heard: Option<String>,
 }
 fn mouse_name(b: MouseButton) -> Option<String> {
@@ -105,7 +108,11 @@ impl Keys {
     /// Vibration und das Warten auf eine Taste, wie das Skript es will
     pub fn serve(&mut self, d: &mut Desk) {
         let k = d.settings.get("controls.vibration").num() / 100.0;
-        d.rumble.drain(..).filter(|_| self.pad).for_each(|r| self.pads.rumble(&r, k));
+        self.apart = d.apart;
+        if self.apart {
+            d.pads = self.pads.names();
+        }
+        d.rumble.drain(..).filter(|r| self.pad || r.pad.is_some()).for_each(|r| self.pads.rumble(&r, k));
         if self.listen != d.listen {
             self.listen = d.listen;
             self.pads.seen.clear();
@@ -127,6 +134,7 @@ impl Keys {
         let mut i = Input { dt, wheel: std::mem::take(&mut self.wheel), ..Default::default() };
         let taps = std::mem::take(&mut self.taps);
         let [left, right] = s.sticks();
+        i.seats = self.apart.then(|| self.seats(&taps, s, dt));
         for b in &self.map.binds {
             let on = match b.device {
                 Device::Keys => (self.held.contains(&b.key) || taps.contains(&b.key)) as u32 as f32,
@@ -159,6 +167,9 @@ impl Keys {
         i.look += right.curve(look) * s.look_speed().1 * Vec2::new(1.0, -1.0) * dt;
         i.at = (cursor && !self.pad).then_some(self.at);
         i.pad = self.pad;
+        if i.seats.is_some() {
+            self.second(&taps, s, &mut i);
+        }
         self.latch(&mut i);
         i
     }

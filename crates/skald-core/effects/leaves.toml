@@ -1,0 +1,21 @@
+# Falling leaves that land, lie, drift on water and fly up when somebody runs through them. 16 m at scale 1
+range = 70
+[[emitter]]
+name = "leaves"
+look = "leaf"
+rate = 6
+area = [8, 1.5, 8]
+at = [0, 7, 0]
+spread = 0.3
+life = [14, 26]
+size = [0.022, 0.042]
+color = [0.55, 0.22, 0.045, 1]
+fade = [0.03, 0.06]
+gravity = 1.1
+drag = 1.3
+wind = 0.75
+swirl = 1.2
+swirl_size = 1.5
+spin = 190
+hit = "land"
+water = "float"

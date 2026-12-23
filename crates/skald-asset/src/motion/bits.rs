@@ -32,6 +32,7 @@ impl Writer {
     }
 }
 /// `bits` ab Bit `at`. Hinter den Daten jedes Blocks liegen genug Bytes, siehe `Take`
+#[inline]
 fn get(b: &[u8], at: usize, bits: u32) -> u32 {
     let k = at / 8;
     let w = u32::from_le_bytes([b[k], b[k + 1], b[k + 2], b[k + 3]]);
@@ -53,6 +54,7 @@ fn drop_axis(q: Quat, lost: usize) -> Vec3 {
     (0..4).filter(|i| *i != lost).zip(&mut v).for_each(|(i, v)| *v = a[i]);
     v.into()
 }
+#[inline]
 fn with_axis(v: Vec3, lost: usize) -> Quat {
     let w = (1.0 - v.length_squared()).max(0.0).sqrt();
     let [a, b, c] = v.to_array();
@@ -106,29 +108,56 @@ impl Track {
         let fits = |b: &Vec<u8>| {
             let mut b = b.clone();
             b.extend([0; 4]);
-            (0..self.v.len()).all(|i| far(i, read(&b, i, self.v.len(), self.span).0) <= most)
+            let lane = Lane::new(&b, self.span);
+            (0..self.v.len()).all(|i| far(i, lane.at(i)) <= most)
         };
         [0].into_iter().chain(3..=16).map(|n| self.write(n)).find(fits).unwrap_or_else(|| self.write(16))
     }
 }
+#[inline]
 fn decode(v: [u16; 3], span: f32) -> Vec3 {
-    Vec3::from(v.map(|x| (x as f32 / TOP - 0.5) * 2.0 * span))
+    (Vec3::new(v[0] as f32, v[1] as f32, v[2] as f32) / TOP - 0.5) * 2.0 * span
 }
+#[inline]
 fn short(b: &[u8], at: usize) -> [u16; 3] {
-    [0, 2, 4].map(|k| u16::from_le_bytes([b[at + k], b[at + k + 1]]))
+    let b: &[u8; 6] = b[at..at + 6].try_into().unwrap();
+    [u16::from_le_bytes([b[0], b[1]]), u16::from_le_bytes([b[2], b[3]]), u16::from_le_bytes([b[4], b[5]])]
 }
-/// Wert Nummer `i` von `n` einer Spur, ihre fehlende Achse und ihre Länge in Bytes
-fn read(b: &[u8], i: usize, n: usize, span: f32) -> (Vec3, usize, usize) {
-    let (bits, lost) = ((b[0] >> 2) as u32, (b[0] & 3) as usize);
-    let from = decode(short(b, HEAD), span);
-    if bits == 0 {
-        return (from, lost, HEAD + 6);
+/// Kopf einer Spur: was für alle Zeitpunkte gleich ist
+struct Lane<'a> {
+    bits: u32,
+    lost: usize,
+    from: Vec3,
+    /// Weite je Schritt
+    wide: Vec3,
+    data: &'a [u8],
+}
+impl<'a> Lane<'a> {
+    #[inline]
+    fn new(b: &'a [u8], span: f32) -> Self {
+        let (bits, lost, from) = ((b[0] >> 2) as u32, (b[0] & 3) as usize, decode(short(b, HEAD), span));
+        if bits == 0 {
+            return Self { bits, lost, from, wide: Vec3::ZERO, data: &[] };
+        }
+        let w = short(b, HEAD + 6);
+        let wide = Vec3::new(w[0] as f32, w[1] as f32, w[2] as f32) / TOP * 2.0 * span;
+        Self { bits, lost, from, wide: wide / ((1u32 << bits) - 1) as f32, data: &b[HEAD + 12..] }
     }
-    let wide = short(b, HEAD + 6).map(|x| x as f32 / TOP * 2.0 * span);
-    let (d, w) = (&b[HEAD + 12..], bits as usize);
-    let top = ((1u32 << bits) - 1) as f32;
-    let v = Vec3::from([0, 1, 2].map(|k| get(d, (i * 3 + k) * w, bits) as f32 / top * wide[k]));
-    (from + v, lost, HEAD + 12 + (n * 3 * w).div_ceil(8))
+    /// Wert zum Zeitpunkt `i`
+    #[inline]
+    fn at(&self, i: usize) -> Vec3 {
+        if self.bits == 0 {
+            return self.from;
+        }
+        let (d, w, k) = (self.data, self.bits as usize, i * 3);
+        let v = [get(d, k * w, self.bits), get(d, (k + 1) * w, self.bits), get(d, (k + 2) * w, self.bits)];
+        self.from + Vec3::new(v[0] as f32, v[1] as f32, v[2] as f32) * self.wide
+    }
+    /// Länge der ganzen Spur mit `n` Zeitpunkten in Bytes
+    #[inline]
+    fn len(&self, n: usize) -> usize {
+        if self.bits == 0 { HEAD + 6 } else { HEAD + 12 + (n * 3 * self.bits as usize).div_ceil(8) }
+    }
 }
 
 /// Weiter weg vom Ursprung kommt keine Hüfte, Meter
@@ -153,17 +182,17 @@ pub(super) fn pack(root: &[Vec3], rot: &[Vec<Quat>], lever: &[f32], most: f32) -
 pub(super) fn unpack(b: &[u8], i: usize, n: usize, u: f32, root: &mut Vec3, rot: &mut [Quat]) {
     let j = (i + 1).min(n - 1);
     let mut at = 0;
-    let ((a, _, len), (c, ..)) = (read(b, i, n, REACH), read(b, j, n, REACH));
-    *root = a.lerp(c, u);
-    at += len;
+    let lane = Lane::new(b, REACH);
+    *root = lane.at(i).lerp(lane.at(j), u);
+    at += lane.len(n);
     for q in rot {
-        let (a, lost, len) = read(&b[at..], i, n, 1.0);
-        *q = if u > 0.0 && j != i {
-            let c = read(&b[at..], j, n, 1.0).0;
-            super::pose::nlerp(with_axis(a, lost), with_axis(c, lost), u)
+        let lane = Lane::new(&b[at..], 1.0);
+        let a = with_axis(lane.at(i), lane.lost);
+        *q = if lane.bits > 0 && u > 0.0 && j != i {
+            super::pose::nlerp(a, with_axis(lane.at(j), lane.lost), u)
         } else {
-            with_axis(a, lost).normalize()
+            a.normalize()
         };
-        at += len;
+        at += lane.len(n);
     }
 }

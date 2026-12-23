@@ -257,6 +257,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fd307490d624467aa6f74b0eabb77633d1f758a7b25f12bceb0b22e08d9726f6"
 
 [[package]]
+name = "base64"
+version = "0.22.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
+
+[[package]]
 name = "base64ct"
 version = "1.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2647,6 +2653,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "parry2d"
+version = "0.31.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fe1ba500175e957aaa27ddc92290ec8ff503d73331365443660816d6302e2a31"
+dependencies = [
+ "approx",
+ "arrayvec",
+ "bitflags 2.13.2",
+ "downcast-rs 2.0.2",
+ "either",
+ "ena",
+ "foldhash",
+ "glamx",
+ "hashbrown 0.17.2",
+ "log",
+ "num-derive 0.5.1",
+ "num-traits",
+ "ordered-float 5.5.1",
+ "simba",
+ "slab",
+ "smallvec",
+ "spade",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "parry3d"
 version = "0.31.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2899,6 +2931,28 @@ name = "rand_core"
 version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
+
+[[package]]
+name = "rapier2d"
+version = "0.36.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b73d84c8e78f4fbd46fb5c800bbdb15cad6ef2bd517de6a4d31fe60edd838f8d"
+dependencies = [
+ "approx",
+ "arrayvec",
+ "bitflags 2.13.2",
+ "glamx",
+ "log",
+ "nalgebra",
+ "num-traits",
+ "parry2d",
+ "profiling",
+ "serde",
+ "simba",
+ "static_assertions",
+ "thiserror 2.0.21",
+ "wide",
+]
 
 [[package]]
 name = "rapier3d"
@@ -3304,6 +3358,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
 
 [[package]]
+name = "skald-2d"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "base64",
+ "flate2",
+ "glam 0.30.10",
+ "image",
+ "rapier2d",
+ "serde",
+ "serde_json",
+ "toml",
+]
+
+[[package]]
 name = "skald-asset"
 version = "0.0.1"
 dependencies = [
@@ -3324,6 +3393,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "skald-body"
+version = "0.0.1"
+dependencies = [
+ "glam 0.30.10",
+ "serde",
+]
+
+[[package]]
 name = "skald-cli"
 version = "0.0.1"
 dependencies = [
@@ -3341,14 +3418,20 @@ dependencies = [
  "serde_json",
  "skald-asset",
  "skald-core",
+ "skald-drive",
  "skald-edit",
  "skald-editor",
  "skald-files",
  "skald-gpu",
+ "skald-land",
  "skald-matter",
  "skald-net",
+ "skald-packages",
  "skald-render",
+ "skald-sim",
  "skald-sound",
+ "skald-start",
+ "skald-work",
  "toml",
  "winit",
  "zstd",
@@ -3369,19 +3452,35 @@ dependencies = [
  "serde",
  "serde_json",
  "skald-asset",
+ "skald-body",
+ "skald-drive",
  "skald-files",
+ "skald-land",
  "skald-nav",
  "skald-net",
+ "skald-packages",
  "skald-render",
  "skald-scene",
+ "skald-sim",
  "skald-sound",
  "skald-ui",
+ "skald-work",
  "skrifa 0.50.0",
  "toml",
  "unicode-bidi",
  "unicode-linebreak",
  "unicode-script",
  "zstd",
+]
+
+[[package]]
+name = "skald-drive"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "glam 0.30.10",
+ "serde",
+ "toml",
 ]
 
 [[package]]
@@ -3450,6 +3549,22 @@ dependencies = [
  "raw-window-handle",
  "rayon",
  "skald-files",
+ "skald-work",
+]
+
+[[package]]
+name = "skald-land"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "bytemuck",
+ "glam 0.30.10",
+ "image",
+ "rayon",
+ "serde",
+ "toml",
+ "twox-hash",
+ "zstd",
 ]
 
 [[package]]
@@ -3484,6 +3599,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "skald-packages"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "serde",
+ "skald-files",
+ "toml",
+]
+
+[[package]]
 name = "skald-render"
 version = "0.0.1"
 dependencies = [
@@ -3499,6 +3624,8 @@ dependencies = [
  "serde_json",
  "skald-asset",
  "skald-gpu",
+ "skald-land",
+ "skald-work",
 ]
 
 [[package]]
@@ -3508,13 +3635,30 @@ dependencies = [
  "anyhow",
  "glam 0.30.10",
  "log",
+ "rayon",
  "serde",
  "serde_json",
+ "skald-2d",
+ "skald-drive",
  "skald-files",
  "skald-nav",
  "skald-render",
  "skald-ui",
  "toml",
+]
+
+[[package]]
+name = "skald-sim"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "bytemuck",
+ "glam 0.30.10",
+ "rayon",
+ "serde",
+ "serde_json",
+ "toml",
+ "zstd",
 ]
 
 [[package]]
@@ -3535,6 +3679,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "skald-start"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "glam 0.30.10",
+ "rayon",
+ "serde",
+ "skald-asset",
+ "toml",
+]
+
+[[package]]
 name = "skald-ui"
 version = "0.0.1"
 dependencies = [
@@ -3548,12 +3704,23 @@ dependencies = [
  "serde_json",
  "skald-asset",
  "skald-files",
+ "skald-packages",
  "skald-render",
  "skrifa 0.50.0",
  "toml",
  "unicode-bidi",
  "unicode-linebreak",
  "unicode-script",
+]
+
+[[package]]
+name = "skald-work"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "serde",
+ "serde_json",
+ "toml",
 ]
 
 [[package]]

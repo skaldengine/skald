@@ -20,12 +20,14 @@ use std::{
 /// Welche Dinge der Welt aus welcher Beschreibung entstanden sind
 #[derive(Default)]
 pub struct Follow {
-    entity: Vec<Own>,
+    pub(super) entity: Vec<Own>,
     place: Vec<Own>,
-    scatter: Vec<Own>,
+    pub(super) scatter: Vec<Own>,
+    /// Felder aus Bewuchs, mit dem Inhalt der Beschreibung
+    fields: Vec<(u64, u64)>,
     water: u64,
     zone: u64,
-    weather: u64,
+    pub(super) weather: u64,
     yard: super::yard::Yarn,
 }
 impl Follow {
@@ -47,9 +49,10 @@ impl Follow {
         };
         let place = w.scene.place.iter().map(rows).collect();
         let grown = w.scene.scatter.iter().zip(&w.grown);
-        let scatter = grown.map(|(s, (a, b))| Own { key: hash(s), ids: (*a..*b).collect() }).collect();
+        let scatter = grown.map(|(s, (a, b, _))| Own { key: hash(s), ids: (*a..*b).collect() }).collect();
+        let fields = w.scene.scatter.iter().zip(&w.grown).filter_map(|(s, g)| Some((hash(s), g.2?))).collect();
         let [water, zone, weather] = [hash(&w.scene.water), hash(&w.scene.zone), hash(&w.scene.weather)];
-        Self { entity, place, scatter, water, zone, weather, yard: super::yard::Yarn::adopt(w) }
+        Self { entity, place, scatter, fields, water, zone, weather, yard: super::yard::Yarn::adopt(w) }
     }
 }
 /// Was zu tun war
@@ -67,6 +70,7 @@ impl World {
         let mut done = Followed::default();
         self.know_models(a)?;
         self.scene = s;
+        self.follow_land(a, f)?;
         let sky = hash(&self.scene.weather);
         if sky != f.weather {
             self.weather = Weather::new(&self.scene, self.height.as_deref(), 0)?;
@@ -92,7 +96,7 @@ impl World {
         done.made += self.follow_yard(&mut f.yard, &s, &mut bad);
         self.scene = s;
         let moved = done.made + done.gone + done.kept > 0;
-        self.follow_scatter(a, &mut f.scatter, moved, &mut done, &mut bad);
+        self.follow_scatter(a, f, moved, &mut done, &mut bad);
         if let Err(e) = self.set_the_mood(a) {
             bad.get_or_insert(e);
         }
@@ -233,33 +237,47 @@ impl World {
     fn follow_scatter(
         &mut self,
         a: &Assets,
-        old: &mut Vec<Own>,
-        moved: bool,
+        f: &mut Follow,
+        mut moved: bool,
         done: &mut Followed,
         bad: &mut Option<anyhow::Error>,
     ) {
         let new: Vec<ScatterDesc> = self.scene.scatter.clone();
         let keys: Vec<u64> = new.iter().map(hash).collect();
-        let mut plan = pair(std::mem::take(old), &keys);
+        let mut plan = pair(std::mem::take(&mut f.scatter), &keys);
         self.remove_all(&plan.gone());
         self.grown.clear();
+        // Erst weg mit den alten Feldern: Auf ihnen soll nichts Neues wachsen
+        let mut left = keys.clone();
+        let (mut had, stale): (Vec<_>, Vec<_>) = std::mem::take(&mut f.fields)
+            .into_iter()
+            .partition(|(k, _)| left.iter().position(|l| l == k).map(|i| left.swap_remove(i)).is_some());
+        self.uproot(&stale.iter().map(|s| s.1).collect::<Vec<_>>());
+        moved |= !stale.is_empty();
         for (i, s) in new.iter().enumerate() {
-            let ids = match plan.take(i) {
-                Was::Same(o) if s.on.is_empty() || !moved => o.ids,
+            let old = had.iter().position(|h| h.0 == keys[i]).map(|k| had.swap_remove(k).1);
+            let (ids, field) = match plan.take(i) {
+                Was::Same(o) if s.on.is_empty() || !moved => (o.ids, old),
                 other => {
                     self.remove_all(&other.ids());
-                    done.made += 1;
+                    self.uproot(old.as_slice());
+                    (done.made, moved) = (done.made + 1, true);
                     let first = self.next;
-                    if let Err(e) = self.scatter(a, s) {
+                    let field = self.scatter(a, s, &mut None).unwrap_or_else(|e| {
                         bad.get_or_insert(e.context(format!("[[scatter]] no. {}", i + 1)));
-                    }
-                    (first..self.next).collect()
+                        None
+                    });
+                    ((first..self.next).collect(), field)
                 }
             };
-            self.grown.push((ids.first().copied().unwrap_or(0), ids.last().map_or(0, |i| i + 1)));
-            old.push(Own { key: keys[i], ids });
+            self.grown.push((ids.first().copied().unwrap_or(0), ids.last().map_or(0, |i| i + 1), field));
+            f.fields.extend(field.map(|k| (keys[i], k)));
+            f.scatter.push(Own { key: keys[i], ids });
         }
         self.remove_all(&plan.gone());
+    }
+    fn uproot(&mut self, fields: &[u64]) {
+        self.fields.retain(|f| !fields.contains(&f.key));
     }
 }
 fn bare(d: &EntityDesc) -> EntityDesc {

@@ -4,7 +4,9 @@ use super::{
     cover::Cover,
     fight::Fight,
     hands::Hands,
-    plan::Plan,
+    leap::Leap,
+    plan::{Aiming, Plan},
+    pointer::Pointer,
     sight::Sight,
     style::Style,
     way::{End, Walker, Way},
@@ -27,6 +29,8 @@ pub struct Player {
     pub aims: Aims,
     way: Way,
     hands: Hands,
+    pointer: Pointer,
+    leap: Leap,
     path: Vec<Vec3>,
     leg: usize,
     think: f32,
@@ -55,6 +59,8 @@ impl Player {
             aims: Aims::default(),
             way: Way::default(),
             hands: Hands::new(acts, keys),
+            pointer: Pointer::default(),
+            leap: Leap::default(),
             path: vec![],
             leg: 0,
             think: 0.0,
@@ -100,21 +106,35 @@ impl Player {
             self.hands.tap(wrong[k], s.t, &mut self.rng);
         }
         self.off += (-self.off * 1.6 * dt) + self.rng.range(-1.0, 1.0) * self.style.aim * (dt * 9.0).sqrt();
+        let mut foe = None;
+        self.leap.straight = false;
         let (dir, look) = match self.fight.foe(w, s, plan) {
             Some(f) if self.numb < 0.8 => {
-                let a = self.fight.play(w, s, f, plan, &self.style, &mut self.rng);
+                let home = self.began.map_or(s.pos, |b| b.1);
+                let a = match plan.aim {
+                    Aiming::Pointer => self.pointer.fight(s, f, home, plan, &self.style, &mut self.rng),
+                    Aiming::Camera => self.fight.play(w, s, f, plan, &self.style, &mut self.rng),
+                };
                 if a.sprint {
                     self.hands.hold("sprint", s.t);
                 }
                 a.press.into_iter().for_each(|p| self.hands.tap(p, s.t, &mut self.rng));
                 a.hold.into_iter().for_each(|p| self.hands.hold(p, s.t));
+                foe = Some(f.pos + Vec3::Y * 0.9);
                 (a.way, Some(f.pos + Vec3::Y * 1.2 - s.chest()))
             }
             _ => self.walk(w, s, plan, cover, hero, dt),
         };
+        self.leap.go(w, s, dir, &mut self.hands);
         let look = self.turn(s, look, dt);
         self.hands.steer(self.stick(s, dir), s.t);
-        self.hands.input(dt, look, s.t)
+        let mut i = self.hands.input(dt, look, s.t);
+        if plan.aim == Aiming::Pointer {
+            let mut p = std::mem::take(&mut self.pointer);
+            p.point(&mut i, s, foe, self.off, |d| self.stick(s, d));
+            self.pointer = p;
+        }
+        i
     }
     /// Merkt, ob die Figur auf ihn hört und ob sie vorankommt
     fn feel(&mut self, s: &Sight, dt: f32) {
@@ -132,7 +152,9 @@ impl Player {
         self.tap = s.t + self.rng.range(0.35, 1.1) + self.style.patient * self.rng.range(0.5, 3.0);
         let k = self.rng.f();
         // Reagiert lange nichts, hat er wohl aus Versehen ein Menü geöffnet und will wieder hinaus
-        let what = if self.numb > 4.0 && self.rng.f() < 0.35 {
+        // Steht dabei die Zeit, ist es sicher eines
+        let out = if s.halted { 0.8 } else { 0.35 };
+        let what = if self.numb > 4.0 && self.rng.f() < out {
             "menu_back"
         } else if k < 0.62 {
             "use"
@@ -217,8 +239,11 @@ impl Player {
         while self.leg + 1 < self.path.len() && flat(self.path[self.leg]).length() < 0.55 {
             self.leg += 1;
         }
-        let Some(p) = self.path.get(self.leg).copied() else {
+        // Am Ende eines Wegs, der nicht bis zum Ziel reicht, geht es weiter wie ohne Weg
+        let more = |p: &Vec3| self.leg + 1 < self.path.len() || flat(*p).length() > 0.3;
+        let Some(p) = self.path.get(self.leg).copied().filter(more) else {
             // Kein Weg: geradeaus auf das Ziel zu, vielleicht hilft ein Sprung
+            self.leap.straight = true;
             let to = self.aims.now.as_ref().map_or(Vec3::ZERO, |a: &Aim| flat(a.at));
             return (to.normalize_or_zero(), Some(to));
         };
@@ -240,6 +265,11 @@ impl Player {
             self.hands.tap("jump", s.t, &mut self.rng);
         } else if k < 0.7 {
             self.hands.tap("use", s.t, &mut self.rng);
+        } else if k < 0.88 {
+            // Geduckt weiter in dieselbe Richtung
+            self.since.0 = s.t + 1.0;
+            self.leap.duck(s.t);
+            return;
         }
         let a = self.rng.range(0.0, TAU);
         self.aside = Some((Vec3::new(a.sin(), 0.0, a.cos()), s.t + self.rng.range(0.4, 0.9)));

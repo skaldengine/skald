@@ -2,9 +2,12 @@
 //! [`Motion`] legt sie übereinander, gleicht Wechsel mit Trägheit aus, stellt die Füße fest und führt die Hände.
 //! Text-Animationen (`Pose`) laufen daneben und mischen sich beliebig darunter und darüber.
 mod bake;
+mod body;
 mod clip;
+mod explain;
 mod feet;
 mod hands;
+mod heel;
 mod inertia;
 mod keys;
 mod libs;
@@ -19,13 +22,14 @@ mod source;
 mod warp;
 
 pub use bake::bake;
+pub use body::Aim;
 pub use clip::{BoneClip, ball, flip, soles};
-pub use hands::Reach;
+pub use hands::{Muzzle, Reach};
 pub use libs::Libs;
 pub use map::RigMap;
 pub use mask::Mask;
 pub use mixer::{Motion, Overlay, wrap_rad};
-pub use moves::{Facts, Moves, Single};
+pub use moves::{BodyDesc, Facts, Moves, Round, Single};
 pub use show::Mark;
-pub use source::{Drive, Go, Limb, PoseSource, Report, SoleState};
+pub use source::{Drive, Go, Limb, Playing, PoseSource, Report, SoleState};
 pub use warp::Warp;

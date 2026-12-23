@@ -1,4 +1,5 @@
 //! Dinge entstehen und vergehen: aus einer Beschreibung in der Szene oder im Skript.
+use super::things::HANGS;
 use super::{Body, Char, Entity, Look, Stance, World, kind::Kind};
 use crate::{
     anim::Animator,
@@ -7,7 +8,7 @@ use crate::{
 };
 use anyhow::{Context, Result, ensure};
 use glam::{Mat4, Quat, Vec3};
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 impl World {
     pub fn spawn(&mut self, d: &EntityDesc) -> Result<u32> {
@@ -38,6 +39,11 @@ impl World {
             l.check(&format!("light of '{at}'"), !d.model.is_empty() && d.character.is_none(), &self.pictures)?;
         }
         self.entities[i].describe(d);
+        self.dress2(id, d)?;
+        if !d.parts.is_empty() {
+            self.entities[i].parts = Some(Arc::new(d.parts.clone()));
+            self.unwired.push(id);
+        }
         if d.ground {
             self.entities[i].pos.y += self.ground(d.pos.x, d.pos.z);
         }
@@ -46,6 +52,9 @@ impl World {
         }
         if let Some(r) = &d.rope {
             self.entities[i].hang_rope(r)?;
+        }
+        if d.car.is_some() {
+            return self.motorize(id, d);
         }
         let e = &mut self.entities[i];
         e.prev = e.xform();
@@ -63,16 +72,26 @@ impl World {
             });
             self.collider(id, true)?;
         }
-        Ok(())
+        self.start_effect(id)
     }
     pub fn remove(&mut self, id: u32) {
+        self.scrap(id);
         self.clear_wreck(id);
         self.phys.remove(id);
-        self.fx.emitters.retain(|e| e.follow != Some(id) && e.id != id);
-        self.entities.retain(|e| e.id != id && e.attach.as_ref().is_none_or(|a| a.parent != id));
+        if let Some(p) = &mut self.flat {
+            p.space.remove(id);
+        }
+        self.fx.sources.retain(|e| e.follow != Some(id) && e.id != id);
+        if let Some(i) = self.index(id) {
+            self.entities.remove(i);
+        }
+        let hangs = |e: &Entity| e.attach.as_ref().is_some_and(|a| a.parent == id);
+        if self.entities.of(HANGS).any(hangs) {
+            self.entities.retain(|e| !hangs(e));
+        }
     }
     /// Leeres Ding anhängen
-    pub(super) fn add(&mut self, name: &str, model: &str) -> u32 {
+    pub(crate) fn add(&mut self, name: &str, model: &str) -> u32 {
         let id = self.new_id();
         self.entities.push(Entity {
             id,
@@ -94,14 +113,21 @@ impl World {
             visible: true,
             wind: false,
             rt: true,
+            unseen: false,
+            held: None,
             far: 0.0,
             tags: vec![],
             light: None,
             channels: 1,
+            scars: 0,
             fire: None,
+            effect: None,
+            sprite: None,
+            body2: None,
             char: None,
             attach: None,
             body: None,
+            decals: Default::default(),
             breaks: true,
             boat: None,
             origin: None,
@@ -110,9 +136,17 @@ impl World {
             ladder: None,
             rope: None,
             soak: [0.0; 2],
+            parts: None,
             saved: None,
         });
         id
+    }
+    /// Andere Materialien für ein Ding, das schon steht
+    pub fn repaint(&mut self, id: u32, paint: BTreeMap<String, String>) -> Result<()> {
+        let Some(e) = self.get(id) else { return Ok(()) };
+        self.check_paint(&EntityDesc { model: e.model.clone(), paint: paint.clone(), ..Default::default() })?;
+        self.get_mut(id).unwrap().paint = (!paint.is_empty()).then(|| Arc::new(paint));
+        Ok(())
     }
     /// Gibt es die Materialien, die `paint` tauscht?
     pub(super) fn check_paint(&self, d: &EntityDesc) -> Result<()> {
@@ -183,6 +217,7 @@ impl Entity {
         self.tags = d.tags.clone();
         self.breaks = d.breaks;
         (self.light, self.fire) = (d.light.clone(), d.fire);
+        self.effect = d.effect.as_ref().map(|e| e.at());
         self.channels = bits(&d.channels);
         self.origin = d.origin.clone();
         (self.climb, self.ladder) = (d.climb, d.ladder.clone());
@@ -192,10 +227,12 @@ impl Char {
     /// Figur in Grundhaltung. `n` ist der Name ihrer Datei.
     fn new(n: &str, Kind { desc, clips, rig, moves, face, .. }: Kind, yaw: f32) -> Result<Self> {
         let bone = |b: &str| rig.bone(b).with_context(|| format!("characters/{n}.toml: there is no bone '{b}'"));
-        let hurt = desc.hurt.iter().map(|(a, b, r)| Ok((bone(a)?, bone(b)?, *r))).collect::<Result<_>>()?;
+        let hurt = desc.hurt.iter().map(|s| Ok((bone(&s.0)?, bone(&s.1)?, s.2))).collect::<Result<_>>()?;
         let mut anim = Animator::new(rig.clone(), clips.0[&desc.idle].clone());
+        anim.dress(&desc.cloth);
         if let Some(m) = &moves {
             anim.set_source(Some(m.start()), 0.0);
+            anim.motion().shape(m.body);
         } else if clips.has_bones() {
             anim.motion();
             let idle = anim.base.clone();
@@ -208,6 +245,9 @@ impl Char {
             want: Vec3::ZERO,
             vel: Vec3::ZERO,
             vy: 0.0,
+            gravity: Char::GRAVITY,
+            low: 1.0,
+            accel: desc.accel,
             yaw,
             heading: None,
             grounded: true,
@@ -221,6 +261,9 @@ impl Char {
             frozen: false,
             travel: None,
             marks: Default::default(),
+            ties: vec![],
+            reel: 0.0,
+            pair: 0,
             stow: 0.0,
             led: None,
             slip: Vec3::ZERO,

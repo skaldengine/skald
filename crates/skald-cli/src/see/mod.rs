@@ -4,6 +4,7 @@ pub mod around;
 pub mod clear;
 pub mod draw;
 pub mod find;
+pub mod flat;
 pub mod flip;
 pub mod hero;
 pub mod hidden;

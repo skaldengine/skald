@@ -10,6 +10,7 @@ const PAGES: &[(&str, &str)] = &[
     (include_str!("../../../../docs/en/scene-format.md"), ""),
     (include_str!("../../../../docs/en/picture.md"), ""),
     (include_str!("../../../../docs/en/materials.md"), ""),
+    (include_str!("../../../../docs/en/transparency.md"), ""),
     (include_str!("../../../../docs/en/weather.md"), ""),
     (include_str!("../../../../docs/en/physics.md"), "physics"),
 ];

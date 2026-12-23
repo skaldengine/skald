@@ -1,0 +1,139 @@
+//! Ein Land ausrechnen.
+use super::{
+    Land, Sources, Use, cache,
+    grid::{form, grid, split},
+    maps,
+};
+use crate::{
+    desc::{LandDesc, LayerDesc},
+    image::Heights,
+    line::Line,
+    volume::Volume,
+    way::Way,
+};
+use anyhow::{Context, Result};
+use glam::Vec2;
+
+impl Land {
+    pub fn new(desc: LandDesc, from: &Sources) -> Result<Self> {
+        desc.check()?;
+        let on: Vec<(usize, &LayerDesc)> = desc.layer.iter().enumerate().filter(|l| !l.1.off).collect();
+        let split = split(&on);
+        // Linien liegen zuerst flach da: Für Abstände genügt das
+        let mut lines = vec![];
+        for s in desc.spline.iter().filter(|s| !s.off) {
+            lines.push(Line::new(&s.name, s.kind, Way::new(s, |_, _| 0.0)?, s.clone()));
+        }
+        let image = |d: &LayerDesc| Heights::new(d, desc.size, &(from.read)(&d.file)?);
+        let hash = cache::hash(&desc, on[..split].last().map_or(0, |l| l.0 + 1), from)?;
+        let mut late = vec![];
+        let mut early = vec![];
+        let whole = match from.keep.and_then(|c| cache::load(c, hash)) {
+            Some(w) => {
+                // Die Formen vor dem Raster braucht noch, was außerhalb liegt
+                let all: Vec<Line> = lines.iter().chain(&w.rivers).cloned().collect();
+                let names: Vec<String> = w.lakes.iter().map(|l| l.name.clone()).collect();
+                for (i, d) in on[..split].iter().filter(|l| !l.1.kind.whole()) {
+                    let h = |p: Vec2| w.field.linear(p);
+                    early.push(form(&desc, *i, d, &all, &names, &h, &image)?);
+                }
+                w
+            }
+            None => {
+                let w = grid(&desc, &on[..split], &lines, &image, &mut early)?;
+                if let Some(c) = from.keep {
+                    cache::save(c, hash, &w);
+                }
+                w
+            }
+        };
+        lines.extend(whole.rivers);
+        let names: Vec<String> = whole.lakes.iter().map(|l| l.name.clone()).collect();
+        for (i, d) in &on[split..] {
+            let h = |p: Vec2| whole.field.linear(p);
+            late.push(form(&desc, *i, d, &lines, &names, &h, &image)?);
+        }
+        let mut land = Self {
+            maps: maps::none(),
+            desc,
+            hash,
+            field: whole.field,
+            shore: whole.shore,
+            far: whole.far,
+            lakes: whole.lakes,
+            lines,
+            early,
+            late,
+            grounds: vec![],
+            regions: vec![],
+            volumes: vec![],
+            notes: whole.notes,
+            took: whole.took,
+        };
+        land.maps = maps::make(&land);
+        land.lay_lines()?;
+        for (i, g) in land.desc.ground.iter().enumerate() {
+            let m = land.mask(&g.place, 700 + i as u32).with_context(|| format!("[[ground]] '{}'", g.name))?;
+            land.grounds.push(m);
+        }
+        for (i, r) in land.desc.region.iter().enumerate() {
+            let m = land.mask(&r.place, 800 + i as u32).with_context(|| format!("[[region]] '{}'", r.name))?;
+            land.regions.push(m);
+        }
+        for (i, v) in land.desc.volume.iter().enumerate().filter(|v| !v.1.off) {
+            let one = Volume::new(v, land.desc.seed.wrapping_add(900 + i as u32), |p| land.height(p, 0.5, Use::Walk))?;
+            land.volumes.push(one);
+        }
+        Ok(land)
+    }
+    /// Jetzt steht der Boden: Straßen bekommen ihre Höhe, jede kennt die vor ihr
+    fn lay_lines(&mut self) -> Result<()> {
+        let count = self.lines.iter().filter(|l| l.river.is_none()).count();
+        let ready: Vec<Line> = self.lines.drain(..count).collect();
+        // Während eine entsteht, liegen nur die fertigen da
+        let rivers = std::mem::take(&mut self.lines);
+        self.lines = rivers.clone();
+        let mut done: Vec<Line> = vec![];
+        for l in ready {
+            let over = |p: Vec2| self.water(p).or_else(|| self.water_beside(p));
+            let ground = |x: f32, z: f32| {
+                let p = Vec2::new(x, z);
+                let h = self.height(p, 0.5, Use::Walk);
+                match over(p) {
+                    // Brücken bleiben über dem Wasser
+                    Some(w) if l.desc.shape() > 0.0 => h.max(w + 1.4),
+                    _ => h,
+                }
+            };
+            let way = Way::new(&l.desc, ground)?;
+            let mut l = Line::new(&l.name, l.kind, way, l.desc);
+            if l.desc.shape() > 0.0 {
+                l.bridges = bridges(&l.way, |p| over(p).is_some_and(|w| self.height(p, 0.5, Use::Walk) < w + 0.1));
+            }
+            done.push(l);
+            self.lines = done.iter().chain(&rivers).cloned().collect();
+        }
+        Ok(())
+    }
+    /// Wasser knapp neben einer Stelle: Brücken reichen etwas weiter als der Fluss
+    fn water_beside(&self, p: Vec2) -> Option<f32> {
+        [Vec2::X, Vec2::NEG_X, Vec2::Y, Vec2::NEG_Y].iter().find_map(|d| self.water(p + *d * 1.5))
+    }
+}
+/// Strecken über Wasser, an beiden Enden etwas länger
+fn bridges(way: &Way, wet: impl Fn(Vec2) -> bool) -> Vec<[f32; 2]> {
+    let mut out: Vec<[f32; 2]> = vec![];
+    let count = (way.length() / 1.0) as usize;
+    for s in (0..=count).map(|k| k as f32) {
+        let p = way.at(s);
+        let side = Vec2::new(p.right.x, p.right.z) * p.width * 0.5;
+        let at = Vec2::new(p.pos.x, p.pos.z);
+        if [at, at + side, at - side].into_iter().any(&wet) {
+            match out.last_mut() {
+                Some(b) if s - b[1] < 8.0 => b[1] = s + 1.5,
+                _ => out.push([(s - 1.5).max(0.0), s + 1.5]),
+            }
+        }
+    }
+    out
+}

@@ -4,6 +4,7 @@
 local M = { list = {} }
 local F = {}
 F.__index = F
+require("skald/who").combat = M -- skald/health verletzt Kämpfer nach ihren eigenen Regeln
 
 -- o: { hp, poise (Standfestigkeit), poise_regen, team }
 function M.fighter(e, o)

@@ -1,6 +1,6 @@
 //! Eine Datei mit Dingen lesen: die Szene selbst, einen Teil aus ihrem Ordner oder ein Prefab. Jedes Ding merkt sich,
 //! aus welcher Zeile es stammt, und Fehler nennen Datei und Zeile.
-use super::{EntityDesc, Origin, PlaceDesc, SceneDesc, ThingKind, place::COLUMNS, prefab::Prefabs};
+use super::{EntityDesc, Origin, PlaceDesc, SceneDesc, ThingKind, prefab::Prefabs};
 use anyhow::{Result, anyhow, bail, ensure};
 use serde::de::DeserializeOwned;
 use std::{collections::BTreeMap, sync::Arc};
@@ -70,6 +70,14 @@ impl<'t> Item<'t> {
         let Some(v) = self.table.remove(key) else { return Ok(None) };
         let s = v.get_ref().as_str().map(String::from);
         s.map(Some).ok_or_else(|| anyhow!("{}: {key} has to be a text", self.origin))
+    }
+    /// Der Text von `rows` und die Zeile der Datei, in der er beginnt
+    fn rows(&mut self, f: &File) -> Result<Option<(String, u32)>> {
+        let start = self.table.get("rows").map_or(0, |r| r.span().start);
+        // Der Umbruch gleich hinter `"""` zählt nicht zum Text
+        let raw = f.text.get(start..).unwrap_or_default();
+        let skip = ["\"\"\"\n", "\"\"\"\r\n", "'''\n", "'''\r\n"].iter().any(|q| raw.starts_with(q));
+        Ok(self.text("rows")?.map(|t| (t, f.line(start) + skip as u32)))
     }
     fn typed<T: DeserializeOwned>(self, f: &File) -> Result<T> {
         let v = Spanned::new(self.at, DeValue::Table(self.table));
@@ -146,24 +154,30 @@ fn take(f: &File, mut i: Item, out: &mut SceneDesc, pre: &mut Prefabs) -> Result
             out.entity.push(EntityDesc { origin: Some(Arc::new(origin)), ..i.typed(f)? });
         }
         ThingKind::Place => {
-            let columns = i.text("columns")?.unwrap_or_else(|| COLUMNS.into());
-            let start = i.table.get("rows").map_or(0, |r| r.span().start);
-            let rows = i.text("rows")?.unwrap_or_default();
+            let columns = i.text("columns")?;
+            let (rows, first) = i.rows(f)?.unwrap_or_default();
             i.table.remove("name");
-            // Der Umbruch gleich hinter `"""` zählt nicht zum Text
-            let raw = f.text.get(start..).unwrap_or_default();
-            let skip = ["\"\"\"\n", "\"\"\"\r\n", "'''\n", "'''\r\n"].iter().any(|q| raw.starts_with(q));
-            let (origin, first) = (i.origin.clone(), f.line(start) + skip as u32);
+            let origin = i.origin.clone();
             let (name, at) = (f.name.clone(), i.origin.line);
             let base = EntityDesc { origin: Some(Arc::new(origin)), ..i.typed(f)? };
-            out.place
-                .push(PlaceDesc::new(base, &columns, &rows, first).map_err(|e| anyhow!("{name}:{at}: [[place]] {e}"))?);
+            out.place.push(
+                PlaceDesc::new(base, columns.as_deref(), &rows, first)
+                    .map_err(|e| anyhow!("{name}:{at}: [[place]] {e}"))?,
+            );
         }
         ThingKind::Prefab => {
             let (at, set) = (i.origin.clone(), i.table.remove("set"));
             let without = i.table.remove("without");
             let c = changes(&at, set, without)?;
-            pre.put(i.typed(f)?, at, c, out)?;
+            let (columns, rows) = (i.text("columns")?, i.rows(f)?);
+            match rows {
+                None => ensure!(columns.is_none(), "{at}: columns only make sense together with rows"),
+                Some(_) => ensure!(!i.table.contains_key("pos"), "{at}: either pos or rows, not both"),
+            }
+            match rows {
+                None => pre.put(i.typed(f)?, at, c, out)?,
+                Some((rows, first)) => pre.put_rows(i.typed(f)?, at, c, (columns.as_deref(), &rows, first), out)?,
+            }
         }
         ThingKind::Water => out.water.push(i.typed(f)?),
         ThingKind::Joint => out.joint.push(i.typed(f)?),
@@ -189,6 +203,7 @@ fn take(f: &File, mut i: Item, out: &mut SceneDesc, pre: &mut Prefabs) -> Result
             match kind {
                 ThingKind::Scatter => out.scatter.push(i.typed(f)?),
                 ThingKind::Light => out.light.push(i.typed(f)?),
+                ThingKind::Decal => out.decal.push(i.typed(f)?),
                 ThingKind::Indoor => out.indoor.push(i.typed(f)?),
                 _ => out.mist.push(i.typed(f)?),
             }

@@ -1,6 +1,8 @@
 # Horse with saddle and bridle. e:mount(horse) puts a human on it
 model = "vierbeiner_pferd_sattel"
 anims = "vierbeiner_pferd"
+# The bot measures feet to the millimetre, wherever the camera looks
+detail = 10
 idle = "rest"
 radius = 0.36
 height = 1.65

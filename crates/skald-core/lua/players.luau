@@ -1,0 +1,106 @@
+-- Zwei bis vier Leute an einem Bildschirm, jeder mit einem eigenen Gerät.
+--   local players = require("skald/players")
+--   players.start({ most = 4, split = true, make = function(p)
+--       return player.new(world:spawn({ … }), { input = p.input, cam = p.cam })
+--   end })
+local M = { list = {}, ready = false }
+local SEATS = { "keys", "pad1", "pad2", "pad3", "pad4", "keys2" }
+M.colors = { { 0.35, 0.72, 1, 1 }, { 1, 0.52, 0.36, 1 }, { 0.55, 0.9, 0.42, 1 }, { 0.98, 0.82, 0.32, 1 } }
+local o = nil
+local OPTIONS = { most = 4, least = 1, split = false, join = "use", make = false, gone = false, gap = 4 }
+
+-- Bilder verteilen, nachdem jemand kam oder ging
+local function share()
+    local n = #M.list
+    local layout = if o.split == true then "auto" else o.split
+    if layout then cam:split(math.max(n, 1), { layout = layout, gap = o.gap }) end
+    local all = {}
+    for i, p in M.list do
+        p.n = i
+        if o.split then
+            p.cam = cam:view(i)
+            p.x, p.y, p.w, p.h = ui:view(i)
+            if p.player then
+                p.player.pane, p.player.cam = i, p.cam
+                p.player.view:stop()
+                p.player.view.cam = p.cam
+                p.player.view:cut()
+            end
+        else
+            p.cam = cam
+            p.x, p.y, p.w, p.h = 0, 0, ui.width, 1080
+        end
+        if p.player then table.insert(all, p.player.e) end
+    end
+    M.ready = n >= o.least
+    -- Ein gemeinsames Bild zeigt alle
+    if o.split or n == 0 or not M.list[1].player then return end
+    local first = M.list[1].player
+    if first.view.owner ~= first then first.view.owner = first end
+    first.view.target = if #all > 1 then all else all[1]
+    for i = 2, n do
+        local p = M.list[i].player
+        if p and p.view ~= first.view then p:share(first) end
+    end
+end
+local function taken(device)
+    for _, p in M.list do
+        if p.device == device then return true end
+    end
+    return false
+end
+-- Jemanden aufnehmen, zum Beispiel für einen Test oder ein eigenes Menü
+function M.join(device)
+    if #M.list >= o.most or taken(device) then return nil end
+    local p = { device = device, input = input:device(device), n = #M.list + 1 }
+    for _, c in M.colors do
+        local free = true
+        for _, q in M.list do
+            if q.color == c then free = false end
+        end
+        if free then
+            p.color = c
+            break
+        end
+    end
+    p.color = p.color or M.colors[1]
+    table.insert(M.list, p)
+    share()
+    p.player = o.make(p)
+    share()
+    emit("joined", p)
+    return p
+end
+function M.leave(p)
+    local i = table.find(M.list, p)
+    if not i then return end
+    table.remove(M.list, i)
+    if p.player then p.player:remove() end
+    if o.gone then o.gone(p) elseif p.player then p.player.e:remove() end
+    share()
+    emit("gone", p)
+end
+function M.start(opts)
+    if o then error("players.start was already called in this scene", 2) end
+    o = table.clone(OPTIONS)
+    for k, v in opts do
+        if OPTIONS[k] == nil then error(`players.start has no option '{k}', see building-blocks.md`, 2) end
+        o[k] = v
+    end
+    if not o.make then error("players.start needs make = function(p) … end, which returns a player", 2) end
+    if o.most < 1 or o.most > 4 then error("players.start: most is 1 to 4", 2) end
+    input:apart(true)
+    on_tick(function()
+        for _, d in SEATS do
+            if #M.list >= o.most then return end
+            if taken(d) then continue end
+            local i = input:device(d)
+            if i.connected and i:pressed(o.join) then
+                M.join(d)
+                i:consume(o.join)
+            end
+        end
+    end, -70)
+end
+
+return M

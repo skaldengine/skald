@@ -1,0 +1,8 @@
+# What `skald new --kind racing` makes besides the files in this folder. It is not copied into the game.
+about = "karts on a small course: three laps against four drivers, best times, the camera of a race"
+models = [
+    "plain", "kart", "kart_front", "kart_rear", "gantry", "cone", "flag", "rock0", "tree0", "tree1", "meadow0",
+    "meadow1",
+]
+textures = ["grass", "earth", "rock", "moss", "wood", "cloth", "concrete", "steel", "paint"]
+sounds = ["win", "lose", "wind"]

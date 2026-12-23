@@ -34,6 +34,8 @@ pub struct Action {
     /// Abschnitt im Menü
     pub group: String,
     pub keys: Vec<String>,
+    /// Tasten eines Zweiten an derselben Tastatur
+    pub keys2: Vec<String>,
     pub pad: Vec<String>,
     /// Wird gehalten: der Spieler darf stattdessen Umschalten wählen
     pub hold: bool,
@@ -41,7 +43,11 @@ pub struct Action {
     pub analog: bool,
     /// Lässt sich nicht umbelegen und steht nicht im Menü
     pub fixed: bool,
+    /// Gibt es in diesem Spiel nicht, siehe `only`: ohne Tasten und nicht im Menü
+    pub off: bool,
 }
+/// Bleiben auch mit `only`: gehen und anhalten kann man überall
+const ALWAYS: [&str; 5] = ["left", "right", "up", "down", "pause"];
 impl Action {
     pub fn on(&self, d: Device) -> &[String] {
         if d == Device::Keys { &self.keys } else { &self.pad }
@@ -55,6 +61,7 @@ struct Change {
     label: Option<Words>,
     group: Option<String>,
     keys: Option<Vec<String>>,
+    keys2: Option<Vec<String>>,
     pad: Option<Vec<String>>,
     hold: Option<bool>,
     analog: Option<bool>,
@@ -83,6 +90,8 @@ impl Default for LookSpeed {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct File {
+    /// Welche eingebauten Handlungen das Spiel hat. Ohne Angabe alle
+    only: Option<Vec<String>>,
     #[serde(default)]
     look: LookSpeed,
     #[serde(default)]
@@ -124,6 +133,13 @@ impl Actions {
                 None => self.groups.push(g),
             }
         }
+        if let Some(only) = f.only {
+            only.iter().try_for_each(|n| self.bit(n).map(|_| ()))?;
+            let named = |n: &String| only.contains(n) || f.action.iter().any(|c| c.name == *n);
+            for a in self.list.iter_mut().filter(|a| !a.fixed && !ALWAYS.contains(&&a.name[..]) && !named(&a.name)) {
+                (a.keys, a.pad, a.off) = (vec![], vec![], true);
+            }
+        }
         for c in f.action {
             let k = self.index(&c.name).unwrap_or_else(|| {
                 let label = Words::One(c.name.clone());
@@ -154,9 +170,11 @@ impl Actions {
         ensure!(own || c.keys.is_none() && c.pad.is_none(), "The keys of '{}' cannot be changed", c.name);
         (a.label, a.group) = (c.label.unwrap_or(a.label.clone()), c.group.unwrap_or(a.group.clone()));
         (a.keys, a.pad) = (c.keys.unwrap_or(a.keys.clone()), c.pad.unwrap_or(a.pad.clone()));
+        a.keys2 = c.keys2.unwrap_or(a.keys2.clone());
         (a.hold, a.analog) = (c.hold.unwrap_or(a.hold), c.analog.unwrap_or(a.analog));
         a.fixed = c.fixed.unwrap_or(a.fixed);
-        for (d, n) in a.keys.iter().map(|n| (Device::Keys, n)).chain(a.pad.iter().map(|n| (Device::Pad, n))) {
+        let keys = a.keys.iter().chain(&a.keys2);
+        for (d, n) in keys.map(|n| (Device::Keys, n)).chain(a.pad.iter().map(|n| (Device::Pad, n))) {
             super::button::check(d, n).with_context(|| format!("Action '{}'", a.name))?;
         }
         Ok(())
@@ -203,6 +221,17 @@ mod tests {
         .unwrap();
         assert_eq!((a.list.len(), a.index("throttle"), a.pull("throttle")), (n + 1, Some(n), Some(0)));
         assert_eq!((&a.get("jump").unwrap().keys[0][..], &a.get("jump").unwrap().pad[0][..]), ("KeyC", "South"));
+    }
+    #[test]
+    fn a_game_keeps_only_what_it_has() {
+        let mut a = Actions::builtin();
+        a.add("only = ['use']\n[[action]]\nname = 'jump'\nkeys = ['Space']").unwrap();
+        let off = |n: &str| a.get(n).unwrap().off;
+        assert!(off("attack") && off("dodge") && a.get("dodge").unwrap().keys.is_empty());
+        assert!(!off("use") && !off("jump") && !off("left") && !off("pause") && !off("menu_ok"));
+        // Skripte dürfen danach fragen, der Platz bleibt
+        assert_eq!(a.index("attack"), Some(0));
+        assert!(Actions::builtin().add("only = ['fly']").is_err());
     }
     #[test]
     fn mistakes_are_named() {

@@ -24,6 +24,7 @@ impl Animator {
             s.at.1 += by;
             s.p.iter_mut().chain(&mut s.old).for_each(|p| *p += by);
         }
+        self.drapes.iter_mut().for_each(|d| d.cloth.shift(by));
         self.global.iter_mut().for_each(|g| g.1 += by);
         self.skin.iter_mut().for_each(|b| shift_bone(b, by));
         self.weapon.iter_mut().for_each(|w| *w = Mat4::from_translation(by) * *w);

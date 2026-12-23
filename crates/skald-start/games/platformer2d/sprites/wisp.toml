@@ -1,0 +1,7 @@
+normal = "wisp_n"
+glow = "wisp_g"
+cell = [96, 96]
+foot = [48, 48]
+[clip.idle]
+frames = "0-7"
+speed = 9

@@ -1,6 +1,6 @@
 //! Festkörper der Dinge: ein- und ausschalten, mit ihrem Ding umziehen.
 use super::{Body, World};
-use crate::scene::ColliderDesc;
+use crate::{assets::Height, scene::ColliderDesc};
 use anyhow::{Result, ensure};
 use glam::Vec3;
 use std::sync::Arc;
@@ -8,7 +8,8 @@ use std::sync::Arc;
 impl World {
     /// Gelände unter lose Teile legen
     pub fn tiles(&mut self) {
-        if let Some(h) = &self.height {
+        let h = self.height.as_deref().unwrap_or(Height::flat());
+        if !h.is_none() {
             self.phys.tiles(h, self.dt);
         }
     }
@@ -49,12 +50,18 @@ impl World {
     pub fn track_colliders(&mut self) {
         self.phys.begin(self.dt);
         self.place_colliders();
-        for e in &mut self.entities {
+        let mut from = 0;
+        while let Some(i) = self.entities.next_touched(from) {
+            from = i + 1;
+            let e = &self.entities[i];
             let at = (e.pos, e.rot);
+            if e.body.as_ref().is_none_or(|b| b.rode == at) {
+                continue;
+            }
+            let e = &mut self.entities[i];
             if let Some(b) = &mut e.body
                 && b.on
                 && b.mass <= 0.0
-                && b.rode != at
             {
                 self.phys.note(e.id, b.rode, at);
                 b.rode = at;
@@ -63,15 +70,20 @@ impl World {
     }
     /// Feste Körper dorthin setzen, wo ihr Ding jetzt steht.
     pub fn place_colliders(&mut self) {
-        (0..self.entities.len()).for_each(|i| self.settle_body(i));
+        let mut from = 0;
+        while let Some(i) = self.entities.next_touched(from) {
+            from = i + 1;
+            self.settle_body(i);
+        }
     }
     pub(super) fn settle_body(&mut self, i: usize) {
-        let e = &mut self.entities[i];
+        let e = &self.entities[i];
         let at = (e.pos, e.rot, e.scale);
-        if let Some(b) = &mut e.body
-            && b.on
-            && b.at != at
-        {
+        if e.body.as_ref().is_none_or(|b| !b.on || b.at == at) {
+            return;
+        }
+        let e = &mut self.entities[i];
+        if let Some(b) = &mut e.body {
             b.at = at;
             match b.mass > 0.0 {
                 // Nur ein Skript bewegt lose Körper von außen

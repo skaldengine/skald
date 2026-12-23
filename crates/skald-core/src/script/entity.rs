@@ -4,14 +4,15 @@ use super::{
     access::{V3, attempt, with},
     beast, character,
     error::{bad, err},
-    lamp, mind, physics, traverse,
+    flat, lamp, mind, physics, traverse,
 };
 use crate::{
     scene::{LightDesc, bits, quat_deg},
     world::{Attach, AttachTo, Entity, Stance, World},
 };
 use glam::{EulerRot, Mat4, Quat, Vec3};
-use mlua::{FromLua, IntoLua, Lua, Table, UserData, UserDataFields, UserDataMethods, Value};
+use mlua::{FromLua, IntoLua, Lua, LuaSerdeExt, Table, UserData, UserDataFields, UserDataMethods, Value};
+use std::collections::BTreeMap;
 
 /// Baut die Handles, damit dasselbe Ding in Luau immer derselbe Wert ist.
 struct Handles(Table);
@@ -92,6 +93,10 @@ impl UserData for Ent {
             attempt(lua, |w| w.set_model(t.0, &v).map_err(mlua::Error::external))
         });
         info(f, "tags", |e| e.map(|e| e.tags.clone()).unwrap_or_default());
+        f.add_field_method_get("parts", |lua, t| match with(lua, |w| w.get(t.0).and_then(|e| e.parts.clone()))? {
+            Some(p) => lua.to_value(&*p),
+            None => Ok(Value::Nil),
+        });
         info(f, "forward", |e| V3(e.map_or(Vec3::NEG_Z, |e| e.rot * Vec3::NEG_Z)));
         info(f, "right", |e| V3(e.map_or(Vec3::X, |e| e.rot * Vec3::X)));
         info(f, "up", |e| V3(e.map_or(Vec3::Y, |e| e.rot * Vec3::Y)));
@@ -120,11 +125,14 @@ impl UserData for Ent {
         value(f, "channels", channels, |e, v| e.channels = bits(&v));
         value(f, "fire", fire, |e, v| e.fire.get_or_insert_with(Default::default).power = v);
         value(f, "fire_tint", tint, |e, v| e.fire.get_or_insert_with(Default::default).tint = v.0.into());
+        flat::fields(f);
         character::fields(f);
         physics::fields(f);
         mind::fields(f);
         super::motion::fields(f);
         beast::fields(f);
+        super::car::fields(f);
+        super::held::fields(f);
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_meta_method("__tostring", |lua, t, ()| {
@@ -143,23 +151,38 @@ impl UserData for Ent {
         m.add_method("teleport", |lua, t, (p, yaw): (V3, Option<f32>)| edit(lua, t, |e| teleport(e, p.0, yaw)));
         // Losen Körper anstoßen: Geschwindigkeit, Drehung
         m.add_method("push", |lua, t, (v, s): (V3, Option<V3>)| {
-            with(lua, |w| w.phys.impulse(t.0, v.0, s.map_or(Vec3::ZERO, |s| s.0)))
+            let s = s.map_or(Vec3::ZERO, |s| s.0);
+            with(lua, |w| match w.is_flat() {
+                true => w.push2(t.0, v.0.truncate(), s.z),
+                false => w.phys.impulse(t.0, v.0, s),
+            })
         });
-        m.add_method("collider", |lua, t, on: bool| attempt(lua, |w| w.collider(t.0, on).map_err(err)));
+        m.add_method("collider", |lua, t, on: bool| {
+            attempt(lua, |w| match w.is_flat() {
+                true => Ok(w.body_on(t.0, on)),
+                false => w.collider(t.0, on).map_err(err),
+            })
+        });
         // An ein anderes Ding hängen: Knochen oder "hand"
         m.add_method("attach", |lua, t, (p, bone, off, rot): (Ent, Option<String>, Option<V3>, Option<V3>)| {
             let (off, rot) = (off.map_or(Vec3::ZERO, |o| o.0), rot.map_or(Vec3::ZERO, |r| r.0));
             attempt(lua, |w| attach(w, t.0, p.0, bone.as_deref(), off, rot))
         });
+        // Materialien tauschen, eine leere Tabelle gibt die alten zurück
+        m.add_method("paint", |lua, t, p: BTreeMap<String, String>| attempt(lua, |w| w.repaint(t.0, p).map_err(err)));
         lamp::methods(m);
+        super::decals::wiper(m);
         m.add_method("detach", |lua, t, ()| edit(lua, t, |e| e.attach = None));
         super::water::boat(m);
+        flat::methods(m);
         character::methods(m);
         physics::methods(m);
         mind::methods(m);
         super::motion::methods(m);
         traverse::methods(m);
         beast::methods(m);
+        super::car::methods(m);
+        super::held::methods(m);
     }
 }
 /// Etwas am Ding ändern. Gibt es das Ding nicht mehr, passiert nichts.
@@ -196,6 +219,9 @@ fn set_yaw(e: &mut Entity, v: f32) {
 fn teleport(e: &mut Entity, to: Vec3, yaw: Option<f32>) {
     e.pos = to;
     e.prev = e.xform();
+    if let Some(m) = e.body2.as_mut().and_then(|b| b.mover.as_mut()) {
+        (m.vel, m.ground) = (Default::default(), false);
+    }
     if let Some(c) = &mut e.char {
         (c.vel, c.want, c.vy, c.grounded) = (Vec3::ZERO, Vec3::ZERO, 0.0, true);
         c.yaw = yaw.unwrap_or(c.yaw);

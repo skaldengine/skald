@@ -1,0 +1,8 @@
+# One of the people in scenes/modi.toml
+model = "modi_wanderer"
+anims = "wanderer"
+idle = "stand"
+radius = 0.30
+height = 1.8
+weight = 80
+print = [0, 0, 0]

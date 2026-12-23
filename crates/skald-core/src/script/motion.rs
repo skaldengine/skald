@@ -9,9 +9,8 @@ use super::{
 use crate::{
     anim::{
         Clip,
-        motion::{PoseSource, Reach, Report, Warp},
+        motion::{Muzzle, PoseSource, Report, Warp},
     },
-    scene::quat_deg,
     world::{Char, Entity},
 };
 use glam::Vec3;
@@ -24,6 +23,14 @@ struct OverlayOpts {
     fade: Option<f32>,
     speed: Option<f32>,
     weight: Option<f32>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, deny_unknown_fields)]
+struct GripOpts {
+    aim: Option<Vec3>,
+    line: Option<Vec3>,
+    up: Option<Vec3>,
 }
 
 const OWN: [&str; 6] = ["to", "yaw", "from", "until", "most", "within"];
@@ -108,6 +115,8 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     );
     // Zustand aus moves/ und die Aufnahme, die gerade läuft
     info(f, "state", |e| report(e).map(|r| r.state));
+    // Wie schnell stehende Füße gerade rutschen, m/s
+    info(f, "slide", |e| e.and_then(|e| e.char.as_ref()?.anim.motion.as_ref()).map_or(0.0, |m| m.slide));
     info(f, "motion", |e| report(e).map(|r| r.take).filter(|t| !t.is_empty()));
 }
 pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
@@ -131,26 +140,15 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
             Ok(())
         })
     });
-    m.add_method("reach", |lua, t, (hand, to, o): (String, Option<V3>, Option<Table>)| {
-        let k = match hand.as_str() {
-            "hand_l" => 0,
-            "hand_r" => 1,
-            _ => return bad("e:reach needs \"hand_l\" or \"hand_r\""),
-        };
-        let o: ReachOpts = table_or(lua, o)?;
-        let rot = o.rot.map(quat_deg);
-        let to = to.map(|p| Reach { pos: p.0, rot, w: o.weight.unwrap_or(1.0).clamp(0.0, 1.0) });
+    super::guide::methods(m);
+    // Linke Hand an den Vorderschaft der Waffe in der rechten, Ort in deren Achsen, und wohin die Waffe zeigt
+    m.add_method("grip", |lua, t, (at, o): (Option<V3>, Option<Table>)| {
+        let o: GripOpts = table_or(lua, o)?;
+        let aim = o.aim.and_then(Vec3::try_normalize);
+        let aim = aim.map(|dir| Muzzle { dir, line: o.line.unwrap_or(Vec3::Z), up: o.up.unwrap_or(Vec3::X) });
         edit(lua, t, |c| {
-            c.anim.motion().reach(k, to, o.fade.unwrap_or(0.2));
+            c.anim.motion().grip(at.map(|v| v.0), aim);
             Ok(())
         })
     });
-}
-#[derive(Deserialize, Default)]
-#[serde(default, deny_unknown_fields)]
-struct ReachOpts {
-    fade: Option<f32>,
-    weight: Option<f32>,
-    /// Drehung der Hand in der Welt, Grad
-    rot: Option<[f32; 3]>,
 }

@@ -9,15 +9,18 @@ pub fn warnings(all: &[CardInfo], best: Option<&CardInfo>) -> Vec<String> {
     let Some(best) = best else {
         w.push(
             "No graphics card in this computer can run Skald. It needs Vulkan 1.3 with mesh shaders and ray queries: \
-             RTX 20, RX 6000, Arc A or newer, with a current driver"
+             RTX 20, RX 6000, Arc A or newer, with a current driver. 2D games also run on GTX 900 and RX 400"
                 .into(),
         );
         for c in all {
-            w.push(format!("{} lacks: {}", c.name, c.lacks.join(", ")));
+            w.push(format!("{} lacks: {}", c.name, c.lacks_2d.join(", ")));
         }
         return w;
     };
-    if best.vram < MEMORY {
+    if !best.lacks.is_empty() {
+        w.push(format!("{} runs 2D games only. For 3D it lacks: {}", best.name, best.lacks.join(", ")));
+    }
+    if best.vram < MEMORY && best.lacks.is_empty() {
         w.push(format!(
             "{} has {} MB of graphics memory, large scenes want 6 GB or more. Textures will be coarser",
             best.name,
@@ -47,6 +50,7 @@ mod tests {
             vulkan: "1.3.0".into(),
             vram,
             lacks: lacks.iter().map(|s| s.to_string()).collect(),
+            lacks_2d: lacks.iter().map(|s| s.to_string()).collect(),
             extensions: vec![],
             limits: vec![("max_push_constants_size", 256)],
             queues: vec![],

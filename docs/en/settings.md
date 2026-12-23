@@ -141,6 +141,7 @@ A script reads its option with `settings:get("game.difficulty")` and hears about
 The [built-in actions](scripting.md#cam-input-time) work without this file. It changes them and adds new ones:
 
 ```toml
+only = ["jump", "use"]                   # built-in actions this game has. Without the line it has all of them
 [look]
 mouse = 0.075                            # degrees per mouse step at 100 %
 pad = [190, 133]                         # degrees per second with the stick fully tilted
@@ -172,6 +173,8 @@ keys = ["KeyC"]
 | `hold` | The action is held. The player may choose a toggle instead, and the script notices nothing of it. |
 | `analog` | Also has a strength. Up to four actions. |
 | `fixed` | Cannot be changed and does not appear in the menu |
+
+`only` keeps a puzzle from offering keys for sword and shield: the other built-in actions lose their keys and do not appear in the menu. Walking, `pause`, the menus and everything that has its own `[[action]]` in the file stay. A script that asks for one of the others always gets `false`.
 
 There can be 128 actions in total. Keys are named after their place on a US keyboard: `KeyA`…`KeyZ`, `Digit0`…, `F1`…, `Space`, `Enter`, `Escape`, `Tab`, `ShiftLeft`, `ControlLeft`, `AltLeft`, `ArrowUp`…, `Numpad0`…, `MouseLeft`, `MouseRight`, `MouseMiddle`, `MouseBack`, `MouseForward`, `WheelUp`, `WheelDown`. Buttons are named after their direction: `South`, `East`, `West`, `North`, `DPadUp`…, `LeftTrigger` (the upper one), `LeftTrigger2` (the lower one), `LeftThumb`, `LeftStickUp`…, `Start`, `Select`. A name that does not exist is an error that lists the possible ones.
 

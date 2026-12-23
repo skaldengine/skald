@@ -19,12 +19,15 @@ use skald_core::world::{Entity, World};
 use std::collections::BTreeSet;
 
 /// Alle Arten mit einem Satz dazu, in der Reihenfolge ihrer Schwere
-pub const KINDS: [(&str, &str); 20] = [
+pub const KINDS: [(&str, &str); 24] = [
     ("stuck", "a character stands inside something solid, or the camera is inside a thing"),
     ("unreachable", "no way on foot leads there from the hero"),
     ("no_floor", "visible ground that carries nobody"),
     ("no_collider", "characters walk through this thing"),
     ("hole", "the picture shows nothing where something should be, or the inside of a model"),
+    ("gap", "2D: one tile is missing in the ground"),
+    ("seam", "2D: tiles have holes where they meet"),
+    ("off_grid", "2D: a picture whose points do not fit the pixels of the rest"),
     ("floats", "touches nothing that stands on the ground"),
     ("sunk", "is below the ground"),
     ("doubled", "the same model stands twice in the same place"),
@@ -39,6 +42,7 @@ pub const KINDS: [(&str, &str); 20] = [
     ("repeats", "the same texture tile shows again and again"),
     ("blurry", "the texture is too coarse for this distance"),
     ("density", "the texture is much coarser or finer than on the things around it"),
+    ("outside", "2D: beyond the bounds of the camera"),
     ("buried", "completely inside something else, nobody ever sees it and it only costs memory"),
 ];
 

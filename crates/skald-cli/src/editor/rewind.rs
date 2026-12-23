@@ -76,7 +76,7 @@ impl Rewind {
         let k = s.e.game.replay.frames.len();
         let waiting = self.to.is_some();
         let runs = !waiting && (single || ed.play.mode == Mode::Running);
-        let old = self.tape.as_ref().and_then(|t| t.frames.get(k).copied());
+        let old = self.tape.as_ref().and_then(|t| t.frames.get(k).cloned());
         let mut input = keys;
         match old {
             Some(i) if runs && (single || ed.play.again) => {

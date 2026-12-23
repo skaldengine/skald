@@ -1,7 +1,8 @@
 //! `ui`: Texte, Flächen und Ringe auf dem Bildschirm. Einheiten sind Pixel bei 1080 Zeilen.
 use super::{
     R,
-    access::{V3, table_or, with},
+    access::{V3, attempt, table_or, with},
+    camera::view_number,
     ui_kit,
 };
 use crate::ui::Text;
@@ -49,13 +50,37 @@ impl UserData for UiU {
         texts(m);
         shapes(m);
         ui_kit::methods(m);
+        super::ui_lines::methods(m);
         // Weltpunkt auf den Bildschirm: x, y, sichtbar
-        m.add_method("project", |lua, _, p: V3| {
+        m.add_method("project", |lua, _, (p, n): (V3, Option<usize>)| {
+            attempt(lua, |w| {
+                let v = view_number(w, n)?;
+                let c = *w.cam_of(v).unwrap();
+                let [x, y, wide, high] = w.pane(v);
+                let q = Mat4::look_at_rh(c.pos, c.target, Vec3::Y).transform_point3(p.0);
+                let fov = w.pane_fov(v, w.desk.fov(c.fov));
+                let k = high * 0.5 / (fov.to_radians() * 0.5).tan() / (-q.z).max(0.01);
+                let (dx, dy) = (q.x * k, q.y * k);
+                let seen = q.z < -0.1 && (w.panes.more.is_empty() || dx.abs() < wide * 0.5 && dy.abs() < high * 0.5);
+                Ok((x + wide * 0.5 + dx, y + high * 0.5 - dy, seen))
+            })
+        });
+        // Wo auf dem Bildschirm das Bild einer Kamera liegt: x, y, Breite, Höhe
+        m.add_method("view", |lua, _, n: Option<usize>| {
+            attempt(lua, |w| {
+                let v = view_number(w, n)?;
+                let [x, y, wide, high] = w.pane(v);
+                Ok((x, y, wide, high))
+            })
+        });
+        // Umgekehrt: der Strahl, der durch diese Stelle des Bildes geht
+        m.add_method("ray", |lua, _, (x, y): (f32, f32)| {
             with(lua, |w| {
                 let c = w.cam;
-                let q = Mat4::look_at_rh(c.pos, c.target, Vec3::Y).transform_point3(p.0);
-                let k = 540.0 / (w.desk.fov(c.fov).to_radians() * 0.5).tan() / (-q.z).max(0.01);
-                (w.ui.width * 0.5 + q.x * k, 540.0 - q.y * k, q.z < -0.1)
+                let k = 540.0 / (w.desk.fov(c.fov).to_radians() * 0.5).tan();
+                let q = Vec3::new((x - w.ui.width * 0.5) / k, (540.0 - y) / k, -1.0);
+                let dir = Mat4::look_at_rh(c.pos, c.target, Vec3::Y).inverse().transform_vector3(q);
+                (V3(c.pos), V3(dir.normalize_or(-Vec3::Y)))
             })
         });
     }

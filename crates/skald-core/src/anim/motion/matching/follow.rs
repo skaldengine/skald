@@ -1,9 +1,9 @@
 //! Einer Suchtabelle folgen: den Weg voraussagen, im Takt suchen, springen, wenn es woanders deutlich besser passt.
 use super::{
     AHEAD, HIPS, Table, WIDTH,
-    features::{Row, write_path},
+    features::{Row, body, write_path},
 };
-use crate::anim::motion::{Drive, PoseSource, Report, SoleState};
+use crate::anim::motion::{Drive, Facts, Playing, PoseSource, Report, Round, SoleState};
 use glam::Vec3;
 use skald_asset::motion::{BonePose, Spot};
 use std::sync::Arc;
@@ -26,6 +26,14 @@ pub struct Follow {
     cost: f32,
     /// Vorausgesagter Weg der letzten Suche
     path: [Spot; 3],
+    /// Zeit in der Aufnahme im letzten Bild
+    was: f32,
+    /// Erlaubte Gruppen von Aufnahmen
+    groups: u32,
+    /// Haltung, aus der sie kommt, bis zur ersten Suche
+    from: Option<Row>,
+    /// Letzte Anfrage, zum Erklären
+    asked: Row,
 }
 impl Follow {
     pub fn new(table: Arc<Table>) -> Self {
@@ -37,7 +45,8 @@ impl Follow {
             let q = table.normal(&q);
             (6..super::USED).map(|k| (r[k] - q[k]).powi(2)).sum::<f32>()
         };
-        let i = (0..table.rows.len()).min_by(|a, b| still(a).total_cmp(&still(b))).unwrap_or(0);
+        let first = (0..table.rows.len()).filter(|i| table.group[table.at[*i].clip as usize] == 0);
+        let i = first.min_by(|a, b| still(a).total_cmp(&still(b))).unwrap_or(0);
         let m = table.at[i];
         let (clip, t) = (m.clip as usize, m.frame as f32 / table.clips[m.clip as usize].take.rate);
         Self {
@@ -51,6 +60,10 @@ impl Follow {
             cut: None,
             cost: 0.0,
             path: Default::default(),
+            was: t,
+            groups: 1,
+            from: None,
+            asked: [0.0; WIDTH],
         }
     }
     /// Wo die Figur in einer Drittelsekunde, in zwei Dritteln, in einer Sekunde sein wird, von ihr aus gesehen
@@ -73,15 +86,18 @@ impl Follow {
         write_path(&mut q, self.path);
         (q[HIPS], q[HIPS + 2]) = (d.vel.x, d.vel.z);
         let mut q = t.normal(&q);
+        let from = self.from.take();
         // Die Füße stehen schon fertig in der Tabelle. Das Tempo ist das wirkliche: Ist die Figur längst schneller
         // als ihre Aufnahme, soll sie nicht aus Trägheit dabei bleiben
-        let pose = &t.rows[here];
+        let pose = from.as_ref().unwrap_or(&t.rows[here]);
         q[..HIPS].copy_from_slice(&pose[..HIPS]);
         q[HIPS + 1] = pose[HIPS + 1];
+        self.asked = q;
+        let ended = ended || from.is_some() || self.groups >> t.group[self.clip] & 1 == 0;
         let own = super::search::distance(&q, &t.rows[here]);
         let limit = if ended { f32::MAX } else { own * STAY - LEAST };
         self.cost = own;
-        if let Some((i, cost)) = t.search(&q, limit, (!ended).then_some(here)) {
+        if let Some((i, cost)) = t.search(&q, limit, (!ended).then_some(here), self.groups) {
             let m = t.at[i];
             (self.clip, self.cost) = (m.clip as usize, cost);
             self.t = m.frame as f32 / t.clips[self.clip].take.rate;
@@ -95,6 +111,7 @@ impl Follow {
         let go = d.vel.length();
         let [lo, hi] = self.table.desc.rate;
         let want = if own > 0.6 && go > 0.6 { (go / own).clamp(lo, hi) } else { 1.0 };
+        let want = want * (1.0 + d.brisk);
         self.rate += (want - self.rate) * (1.0 - (-8.0 * d.dt).exp());
     }
 }
@@ -106,12 +123,13 @@ impl PoseSource for Follow {
         let ended = !c.looped && self.t + d.dt * 2.0 >= c.len();
         // Neue Befehle warten nicht auf den Takt
         let new = (d.want - self.want).length() > 1.0 || (d.face - self.face).abs() > 0.7;
-        if self.timer <= 0.0 || ended || new {
+        if self.timer <= 0.0 || ended || new || self.from.is_some() {
             (self.timer, self.want, self.face) = (self.table.desc.every, d.want, d.face);
             self.search(d, ended);
         }
         self.pace(d);
         let (a, b) = (self.t, self.t + d.dt * self.rate);
+        self.was = a;
         let c = &self.table.clips[self.clip];
         self.t = if c.take.looped { b.rem_euclid(c.len()) } else { b.min(c.len()) };
         c.travel(a, b)
@@ -128,11 +146,54 @@ impl PoseSource for Follow {
     fn may_drift(&self) -> bool {
         true
     }
+    fn aim_at(&mut self, f: &Facts) {
+        if self.table.only.is_empty() {
+            return;
+        }
+        let now = self.table.groups(f);
+        if now != self.groups {
+            (self.groups, self.timer) = (now, 0.0);
+        }
+    }
+    fn phase(&self) -> Option<f32> {
+        Some(Round::of(&self.table.clips[self.clip]).phase(self.t))
+    }
+    fn pick_up(&mut self, a: &BonePose, b: &BonePose, way: Spot, dt: f32) {
+        let s = &self.table.clips[0].skel;
+        self.from = (a.rot.len() == s.len() && dt > 1e-5).then(|| self.table.normal(&body(s, a, b, way, dt)));
+    }
+    fn playing(&self) -> Option<Playing<'_>> {
+        Some(Playing { clip: &self.table.clips[self.clip], from: self.was, to: self.t })
+    }
+    fn explain(&self) -> serde_json::Value {
+        let two = |x: f32| (f64::from(x) * 100.0).round() / 100.0;
+        let t = &self.table;
+        let row = &t.rows[t.row(self.clip, self.t)];
+        let part = |a: usize, b: usize| two((a..b).map(|k| (self.asked[k] - row[k]).powi(2)).sum());
+        let other = t.ranking(&self.asked, self.groups).into_iter().filter(|r| t.at[r.0].clip as usize != self.clip);
+        let place = |i: usize| (t.at[i].clip as usize, t.at[i].frame as f32 / t.clips[t.at[i].clip as usize].take.rate);
+        let instead: Vec<_> = other
+            .take(3)
+            .map(|(i, c)| serde_json::json!({ "motion": t.title(place(i).0), "at": two(place(i).1), "total": two(c) }))
+            .collect();
+        serde_json::json!({
+            "motion": t.title(self.clip),
+            "at": two(self.t),
+            "rate": two(self.rate),
+            "cost": {
+                "total": part(0, WIDTH),
+                "feet": part(0, 6),
+                "speed": part(6, super::BODY),
+                "path": part(super::BODY, WIDTH),
+            },
+            "instead": instead,
+        })
+    }
     fn report(&self) -> Report {
         let c = &self.table.clips[self.clip];
         Report {
             state: String::new(),
-            take: format!("{}{}", c.take.name, if c.mirror.is_some() { " (mirrored)" } else { "" }),
+            take: self.table.title(self.clip),
             t: self.t,
             cost: self.cost,
             want: self.path.to_vec(),

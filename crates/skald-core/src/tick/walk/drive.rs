@@ -1,7 +1,7 @@
 //! Figuren, deren Weg das Netz bestimmt: die eigene, die für jede Eingabe einzeln ein Stück geht, und fremde, die dorthin
 //! gestellt werden, wo sie beim Server waren. Beide nehmen danach im gewöhnlichen Schritt nur noch ihre Haltung ein.
-use super::{Other, way};
-use crate::world::World;
+use super::{crowd::Others, pose::Job};
+use crate::world::{Entity, World};
 use glam::{Quat, Vec3};
 
 /// Weg, den das Netz in diesem Bild schon festgelegt hat
@@ -25,18 +25,16 @@ impl World {
             return false;
         }
         let (from, frozen) = (e.pos, c.frozen);
-        let others: Vec<Other> = self
-            .entities
-            .iter()
-            .filter(|o| o.char.is_some() && o.pos.distance_squared(from) < 144.0)
-            .map(|e| Other::of(e, e.char.as_ref().unwrap()))
-            .collect();
+        let near = |o: &Entity| o.char.is_some() && o.pos.distance_squared(from) < 144.0;
+        let near: Vec<usize> = (0..self.entities.len()).filter(|k| near(&self.entities[*k])).collect();
+        let others = Others::new(&self.entities, &near);
         let was = std::mem::replace(&mut self.dt, dt);
         let root = self.clip_time(i, if frozen { 0.0 } else { dt });
         let e = &mut self.entities[i];
         let c = e.char.as_mut().unwrap();
-        c.vel = if frozen { Vec3::ZERO } else { c.vel + (c.want - c.vel).clamp_length_max(c.desc.accel * dt) };
-        let mv = way(e, &others, root, dt);
+        c.reel = (c.reel - dt).max(0.0);
+        c.vel = if frozen { Vec3::ZERO } else { c.vel + (c.want - c.vel).clamp_length_max(c.grip() * dt) };
+        let mv = others.way(e, root, dt);
         let (near, _) = self.walk(i, mv);
         self.dt = was;
         let e = &mut self.entities[i];
@@ -80,8 +78,8 @@ impl World {
         c.led = Some(Led { real, clips: true, near: foot.near });
         (e.pos, e.rot) = (to, Quat::from_rotation_y(yaw.to_radians()));
     }
-    /// Der Rest des Schritts für eine geführte Figur
-    pub(super) fn follow_lead(&mut self, i: usize, l: Led, look: Option<Vec3>, wind: Vec3) {
+    /// Der Rest des Schritts für eine geführte Figur. Zurück kommt, was ihre Haltung danach wissen muss
+    pub(super) fn follow_lead(&mut self, i: usize, l: Led, look: Option<Vec3>) -> Job {
         let dt = self.dt;
         if l.clips {
             let e = &self.entities[i];
@@ -90,9 +88,7 @@ impl World {
             let e = &mut self.entities[i];
             (e.pos, e.char.as_mut().unwrap().yaw) = (pos, yaw);
         }
-        self.pose(i, l.near, l.real, look, wind);
-        self.animate_face(i, look);
         self.wade(i, l.real);
-        self.footfalls(i, l.real);
+        Job { i, near: l.near, real: l.real, look }
     }
 }
