@@ -34,24 +34,56 @@ struct Vertex {
     float2 uv;
     uint color;
 };
+/// Cluster in einem Block, siehe cluster.slang
 struct Cluster {
     float4 sphere;
+    float4 lod_sphere;
+    float4 uv; // Anfang und Schrittweite
     uint cone;
     uint vert_off;
     uint tri_off;
-    uint counts;
-    float4 lod_sphere;
-    float4 parent_sphere;
+    uint counts; // Bits 0–7 Ecken, 8–15 Dreiecke, 16–31 Material
     float lod_error;
     float parent_error;
+    uint child; // Seite mit der feineren Fassung, FINEST oder HERE
+    uint pad;
 };
-/// Zusammenfassung von 64 Clustern, damit weit entfernte Objekte fast nichts kosten.
-struct Chunk {
+static const uint FINEST = 0xffffffff;
+static const uint HERE = 0xfffffffe;
+/// Knoten im Baum eines Netzes. Mit GROUP in `count` eine Gruppe, ihre Kinder sind dann Cluster
+struct Node {
     float4 sphere;
-    float min_error;
-    float max_parent;
+    float4 lod_sphere;
+    float error;
     uint first;
     uint count;
+    uint page; // HERE = liegt immer auf der Karte
+};
+static const uint GROUP = 0x80000000;
+/// Ecke eines Clusters: Ort auf dem Raster des Netzes, Normale und Tangente zusammen in 32 Bit
+struct Corner {
+    uint2 pos;
+    uint frame;
+    uint uv;
+    uint color;
+};
+/// Speicher der Seiten. `table` nennt zu jeder Seite ihren Platz, NONE = nicht da
+struct Pages {
+    uint* table;
+    uint* feed; // wie dringend jede Seite in diesem Bild gebraucht wird, 0 = nicht
+    uint* asked; // welche das sind
+    uint* chunks[64];
+};
+/// Teil eines Strahlennetzes. Dahinter stehen seine Ecken, dann seine Dreiecke
+struct RayPart {
+    float4 uv;
+    uint verts;
+    uint tris;
+    uint2 pad;
+};
+struct RayTri {
+    uint16_t v[3];
+    uint16_t material;
 };
 struct SkinnedVertex {
     float3 pos;
@@ -61,19 +93,22 @@ struct SkinnedVertex {
 };
 
 struct Mesh {
-    Vertex* verts;
-    Cluster* clusters;
+    Cluster* clusters; // Block, der immer da ist. Seine Verweise zählen ab `data`
+    uint* data;
+    Node* nodes;
+    uint* materials;
+    Vertex* verts; // ab hier nur Figuren: gemeinsame Ecken und Listen darüber
     uint* cverts;
     uint* ctris;
     uint* rt_idx;
     uint* rt_mat;
-    uint* materials;
-    Chunk* chunks;
     float4 sphere;
-    uint cluster_count;
-    uint chunk_count;
+    int3 grid_min;
+    float grid;
+    uint page_first; // erste Seite in `Pages::table`
+    uint page_count;
+    uint node_count;
     float rt_error;
-    uint pad;
 };
 
 struct Instance {
@@ -91,15 +126,16 @@ struct Instance {
     float dissolve;
     uint* materials; // eigene Farben statt der Tabelle des Netzes, meist die des Netzes
     float4 origin; // Figuren: Standort und Größe
-    uint rt_first; // erstes Dreieck des benutzten Raytracing-Netzes
+    uint rt_first; // Figuren: erstes Dreieck des benutzten Raytracing-Netzes
     float lod_error; // Figuren: erlaubter Fehler für alle Cluster gemeinsam, passend zu den verformten Ecken
-    uint2 pad;
+    RayPart* rays; // alles andere: Teil des Strahlennetzes, zu dem dieser Eintrag gehört
 };
 static const uint I_TERRAIN = 1;
 static const uint I_NO_SHADOW = 2;
 static const uint I_WIND = 4;
 static const uint I_CUT = 8; // hat ausgeschnittenes Material
 static const uint I_HOLES = 16; // alles daran kann Löcher bekommen
+static const uint I_UNSEEN = 32; // nur für Strahlen da
 
 struct Layer {
     uint base, norm, orm;
@@ -109,6 +145,7 @@ struct Layer {
     float metal;
     float bump;
     float pom;
+    float relief; // so weit steht die Fläche heraus, in Metern
 };
 struct Material {
     Layer a, b;
@@ -126,6 +163,7 @@ struct Material {
     float glow_mask;
     float wear; // Schmutz, Wasserläufe, abgeriebene Kanten
     float moss; // Moos und Flechten
+    float relief; // höchste Stelle aller Lagen
 };
 static const uint M_UV_A = 1;
 static const uint M_UV_B = 2;
@@ -269,4 +307,5 @@ struct Frame {
     uint pad_t;
     float3 origin; // Muster und Rauschen hängen an Ort - origin: So läuft nach einem Szenenwechsel alles weiter
     uint pad_o;
+    Pages* pages;
 };

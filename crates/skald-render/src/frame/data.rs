@@ -2,17 +2,18 @@
 use super::{eye::Eye, tracks};
 use crate::{
     Env, LightGpu, MistGpu, Renderer, Tread, View,
-    gpu_types::{FrameGpu, InstanceGpu},
+    gpu_types::FrameGpu,
 };
 use bytemuck::Zeroable;
 use glam::Vec3;
 use skald_gpu::Cmd;
 
 impl Renderer {
-    pub(super) fn data(&self, cmd: &Cmd, v: &View, eye: &Eye, inst: &[InstanceGpu], reset: u32) -> FrameGpu {
+    pub(super) fn data(&self, cmd: &Cmd, v: &View, eye: &Eye, instances: u64, reset: u32) -> FrameGpu {
         let mut d = FrameGpu::zeroed();
-        d.instances = cmd.data(inst);
-        d.instance_count = inst.len() as u32;
+        d.instances = instances;
+        d.instance_count = v.instances.len().min(crate::MAX_INST as usize) as u32;
+        d.pages = cmd.data(&[self.res.stream.gpu()]);
         lists(&mut d, cmd, v, eye.pos);
         eye.fill(&mut d, &self.last);
         self.sizes(&mut d);

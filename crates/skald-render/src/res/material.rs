@@ -68,6 +68,7 @@ impl Resources {
             glow_mask: d.glow_mask,
             wear: wear(d),
             moss: d.moss,
+            relief: relief(d),
         })
     }
 
@@ -93,6 +94,7 @@ impl Resources {
                 metal: l.metal,
                 bump: l.bump,
                 pom: l.depth,
+                relief: l.relief.clamp(0.0, 0.5),
             },
             s,
         ))
@@ -104,8 +106,18 @@ impl Resources {
     }
 }
 
+/// Höchste Stelle aller Lagen. Blätter bleiben flach
+fn relief(d: &MaterialDesc) -> f32 {
+    let all = [Some(&d.a), d.b.as_ref(), d.c.as_ref().filter(|_| d.special == "terrain")];
+    let top = all.into_iter().flatten().map(|l| l.relief).fold(0.0, f32::max);
+    if d.cutout { 0.0 } else { top.min(0.5) }
+}
+
 /// Schalter für den Shader. Gegenstück: shaders/common.slang
 fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
+    if d.grain && relief(d) > 0.0 {
+        bail!("Material '{name}': relief does not work together with grain. Remove one of the two");
+    }
     let mut flags = 0;
     for (on, f) in [
         (d.a.uv, 1),

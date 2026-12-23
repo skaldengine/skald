@@ -12,23 +12,29 @@ macro_rules! gpu {
 }
 
 gpu! { pub struct MeshGpu {
-    verts: u64, clusters: u64, cverts: u64, ctris: u64, rt_idx: u64, rt_mat: u64, materials: u64, chunks: u64,
-    sphere: [f32; 4], cluster_count: u32, chunk_count: u32, rt_error: f32, pad: u32,
+    clusters: u64, data: u64, nodes: u64, materials: u64, verts: u64, cverts: u64, ctris: u64, rt_idx: u64, rt_mat: u64,
+    sphere: [f32; 4], grid_min: [i32; 3], grid: f32,
+    page_first: u32, page_count: u32, node_count: u32, rt_error: f32,
 } }
-gpu! { pub struct ChunkGpu { sphere: [f32; 4], min_error: f32, max_parent: f32, first: u32, count: u32 } }
+gpu! {
+/// Speicher der Seiten, siehe `res/stream`
+pub struct PagesGpu { table: u64, feed: u64, asked: u64, chunks: [u64; 64] } }
+gpu! {
+/// Kopf eines Strahlenteils auf der Karte
+pub struct RayPartGpu { uv: [f32; 4], verts: u32, tris: u32, pad: [u32; 2] } }
 gpu! { pub struct InstanceGpu {
     m: [[f32; 4]; 3], p: [[f32; 4]; 3], skinned: u64, mesh: u32, flags: u32,
     scale: f32, snow: f32, glow: f32, variation: f32, tint: [f32; 4],
-    lod_bias: f32, dissolve: f32, materials: u64, origin: [f32; 4], rt_first: u32, lod_error: f32, pad: [u32; 2],
+    lod_bias: f32, dissolve: f32, materials: u64, origin: [f32; 4], rt_first: u32, lod_error: f32, rays: u64,
 } }
 gpu! { pub struct LayerGpu {
     base: u32, norm: u32, orm: u32, tile: f32, tint: [f32; 4],
-    rough: f32, metal: f32, bump: f32, pom: f32,
+    rough: f32, metal: f32, bump: f32, pom: f32, relief: f32,
 } }
 gpu! { pub struct MaterialGpu {
     a: LayerGpu, b: LayerGpu, c: LayerGpu, emissive: [f32; 3], flags: u32, mean: [f32; 3], mean_rough: f32,
     mean_metal: f32, sss: f32, folds: f32, sparkle: f32, blend_sharp: f32,
-    snow_scale: f32, glow_mask: f32, wear: f32, moss: f32,
+    snow_scale: f32, glow_mask: f32, wear: f32, moss: f32, relief: f32,
 } }
 gpu! { pub struct LightGpu { pos: [f32; 3], radius: f32, color: [f32; 3], range: f32, dir: [f32; 3], cone: f32 } }
 gpu! {
@@ -76,6 +82,7 @@ gpu! { pub struct FrameGpu {
     falls: u64,
     treads: u64, treads_n: u32, pad_t: u32,
     origin: [f32; 3], pad_o: u32,
+    pages: u64,
 } }
 gpu! {
 /// Drückt Pflanzen beiseite oder zaust sie, `vel` in m/s

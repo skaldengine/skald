@@ -13,28 +13,31 @@ mod particles;
 mod pipes;
 mod post;
 mod pyramid;
+mod rays;
+mod sieve;
 mod sky;
 mod targets;
 mod tracks;
 mod ui;
 mod upscale;
 mod water;
-mod work;
 mod world;
 
 pub use eye::Last;
+pub use rays::Finder;
+pub use sieve::Counts;
 pub use targets::{Inner, Targets, inner};
 
 use crate::{MAX_INST, Renderer, View};
 use anyhow::{Context, Result};
 use eye::Eye;
+use geometry::Task;
 use glam::{Vec2, Vec3};
 use skald_gpu::{Cmd, Gpu, Pipelines};
-use world::Scene;
 
 /// Alle Schritte mit dem, was sie von Bild zu Bild behalten. Die Reihenfolge hier ist die der Pipelines.
 pub struct Passes {
-    geometry: geometry::Geometry,
+    pub(crate) geometry: geometry::Geometry,
     figures: figures::Figures,
     lighting: lighting::Lighting,
     denoise: denoise::Denoise,
@@ -90,22 +93,43 @@ pub struct Ctx<'a> {
 
 impl Renderer {
     pub(crate) fn record(&mut self, cmd: &mut Cmd, v: &View) -> Result<()> {
+        if self.live {
+            self.res.stream.answers(self.passes.geometry.sieve.answers(self.n), self.n);
+        }
+        self.res.stream(cmd, self.n)?;
+        self.fields.prepare(&mut self.res, v, self.n, !self.live)?;
         self.res.sync(cmd);
         let t = self.t.as_ref().context("there are no render targets")?;
         let (cur, old) = ((self.n & 1) as usize, 1 - (self.n & 1) as usize);
-        (self.stats_clusters, self.stats_tris) = self.passes.geometry.counts(self.n);
+        self.stats = self.passes.geometry.sieve.counts(self.n);
         // 1 = alles neu, 2 = nur die Verläufe in Renderauflösung (dynamische Auflösung)
         let reset = if v.cut { 1 } else { self.reset_next };
         self.reset_next = 0;
-        let eye = Eye::new(&v.cam, t, self.quality.lod, self.n);
+        let eye = Eye::new(&v.cam, t, self.quality.lod * self.res.stream.rough(), self.n);
         if self.n == 0 || reset == 1 {
             (self.last.vp, self.last.cam) = (eye.vp_clean, eye.pos);
         }
         let things = &v.instances[..v.instances.len().min(MAX_INST as usize)];
         let skins = figures::place(&mut self.res, things, &eye, self.n)?;
-        let inst = instances::table(cmd, &self.res, &v.cam, things, &skins);
+        let mut inst = instances::table(cmd, &self.res, &v.cam, things, &skins);
+        let mut rays = rays::things(&mut self.res, &eye, things, &skins, &mut inst, self.n);
+        self.fields.near.refresh(&self.res, v);
+        rays::copies(&mut self.res, &eye, &mut self.fields.near, &mut inst, &mut rays, self.n);
+        let fields = self.fields.list(cmd, &self.res, v);
+        let mut rows = [inst.len() as u32, 0];
+        let table = if fields.at == 0 {
+            cmd.data(&inst)
+        } else {
+            self.passes.geometry.sieve.allow_fields(&self.gpu)?;
+            let (t, room) = self.fields.table(&self.gpu, inst.len(), self.stats.copies)?;
+            rows[1] = room;
+            cmd.barrier();
+            cmd.upload(t, 0, &inst);
+            cmd.barrier();
+            t.addr
+        };
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
-        let data = self.data(cmd, v, &eye, &inst, reset);
+        let data = self.data(cmd, v, &eye, table, reset);
 
         let x = Ctx { v, t: self.t.as_ref().unwrap(), pl: &self.pipelines, f: cmd.data(&[data]), cur, old };
         let p = &mut self.passes;
@@ -115,15 +139,15 @@ impl Renderer {
             cmd.sampled(&[&p.sky.img, p.tracks.now(cur)]);
         });
         self.trail_fresh = false;
-        let scene = Scene { eye: &eye, things, table: &inst, skins: &skins };
         cmd.scope("characters+world", |cmd| {
             p.figures.record(cmd, &x, &self.res, &skins);
-            p.world.record(cmd, &self.res, &scene, self.n);
+            p.world.record(cmd, &self.res, &skins, &rays, self.n);
         });
         figures::settle(&mut self.res, &skins);
 
-        let work = work::list(&self.res, &scene);
-        p.geometry.record(cmd, &x, &work, self.n);
+        let depth = self.res.meshes.iter().map(|m| m.depth).max().unwrap_or(1);
+        let task = Task { things: things.len() as u32, rows, depth, fields };
+        p.geometry.record(cmd, &x, &task, self.n);
         p.lighting.record(cmd, &x, self.quality.gi);
         p.denoise.record(cmd, &x);
         p.fog.record(cmd, &x, &p.sky);

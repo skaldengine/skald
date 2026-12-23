@@ -4,18 +4,21 @@ mod desc;
 mod material;
 mod mesh;
 mod pack;
-mod reach;
 mod skinned;
+mod stream;
 mod texture;
 
 pub use desc::{LayerDesc, MaterialDesc};
 pub use mesh::{GpuMesh, Names};
-pub use reach::{Reach, Spot};
+pub use skald_asset::{Reach, Spot};
 pub use skinned::{POOL, Skinned};
+pub use stream::StreamStats;
+pub(crate) use stream::rays;
 pub use texture::{SetImages, TexSet};
 
 use crate::gpu_types::MaterialGpu;
-use skald_gpu::{Buffer, Gpu, Image};
+use anyhow::Result;
+use skald_gpu::{Buffer, Gpu, Image, Loader};
 use std::{collections::HashMap, sync::Arc};
 
 pub struct Resources {
@@ -42,11 +45,17 @@ pub struct Resources {
     pub partial: bool,
     /// Plätze entladener Netze, die das nächste bekommt
     holes: Vec<u32>,
+    /// Zählt, wie oft Netze kamen und gingen
+    moves: u64,
+    /// Für Netze ohne Hintergrund-Thread
+    loader: Option<Loader>,
+    /// Seiten und Strahlenteile, die kommen und gehen
+    pub(crate) stream: stream::Stream,
 }
 
 impl Resources {
-    pub fn new(gpu: &Arc<Gpu>) -> Self {
-        Self {
+    pub fn new(gpu: &Arc<Gpu>) -> Result<Self> {
+        Ok(Self {
             gpu: gpu.clone(),
             meshes: vec![],
             mesh_ids: HashMap::new(),
@@ -65,6 +74,17 @@ impl Resources {
             descs: vec![],
             partial: false,
             holes: vec![],
-        }
+            moves: 0,
+            loader: None,
+            stream: stream::Stream::new(gpu)?,
+        })
+    }
+    /// Ändert sich, sobald ein Netz kommt oder geht
+    pub fn moves(&self) -> u64 {
+        self.moves
+    }
+    /// Ändert sich, sobald ein Strahlenteil kommt oder geht
+    pub fn parts(&self) -> u64 {
+        self.stream.parts
     }
 }

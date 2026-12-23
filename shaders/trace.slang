@@ -39,21 +39,20 @@ Hit trace(Frame* f, float3 o, float3 d, float tmax, float cone) {
     h.pos = o + d * h.t;
     Instance* i = f->instances + q.CommittedInstanceID();
     Mesh* m = f->meshes + i->mesh;
-    uint pr = q.CommittedPrimitiveIndex() + i->rt_first;
     float2 bc = q.CommittedTriangleBarycentrics();
     float3 w = float3(1 - bc.x - bc.y, bc);
-    uint3 ix = uint3(m->rt_idx[pr * 3], m->rt_idx[pr * 3 + 1], m->rt_idx[pr * 3 + 2]);
-    Vertex a = m->verts[ix.x], b = m->verts[ix.y], c = m->verts[ix.z];
+    uint4 ix = ray_tri(i, m, q.CommittedPrimitiveIndex());
+    Point a = ray_point(i, m, ix.x), b = ray_point(i, m, ix.y), c = ray_point(i, m, ix.z);
     float3 n = i->skinned != nullptr ? unpack_n(i->skinned[ix.x].normal) * w.x + unpack_n(i->skinned[ix.y].normal) * w.y
             + unpack_n(i->skinned[ix.z].normal) * w.z
-                                     : unpack_n(a.normal) * w.x + unpack_n(b.normal) * w.y + unpack_n(c.normal) * w.z;
+                                     : a.normal * w.x + b.normal * w.y + c.normal * w.z;
     h.n = xform_n(i->m0, i->m1, i->m2, n);
     if (dot(h.n, d) > 0) h.n = -h.n;
-    Material mt = f->materials[i->materials[m->rt_mat[pr]]];
+    Material mt = f->materials[i->materials[ix.w]];
     float4 vc = unpack_u8(a.color) * w.x + unpack_u8(b.color) * w.y + unpack_u8(c.color) * w.z;
     float3 lp = a.pos * w.x + b.pos * w.y + c.pos * w.z;
     // Eine Texturprobe in grober Stufe genügt für Spiegelbild und Farbabgabe
-    float3 an = abs(unpack_n(a.normal));
+    float3 an = abs(a.normal);
     float2 uv = (mt.flags & M_UV_A) != 0 ? a.uv * w.x + b.uv * w.y + c.uv * w.z
         : (mt.flags & M_TERRAIN) != 0    ? h.pos.xz - f->origin.xz
         : an.x > an.y && an.x > an.z     ? lp.yz

@@ -64,6 +64,10 @@ impl Gpu {
     }
 }
 
+/// Speicherort für Daten, die die CPU laufend schreibt.
+pub fn gpu_location_upload() -> MemoryLocation {
+    MemoryLocation::CpuToGpu
+}
 /// Speicherort für Daten, die die CPU zurückliest.
 pub fn gpu_location_readback() -> MemoryLocation {
     MemoryLocation::GpuToCpu

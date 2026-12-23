@@ -16,8 +16,7 @@ pub struct Vertex {
     pub color: [u8; 4],
 }
 
-#[repr(C)]
-#[derive(Clone, Copy, Pod, Zeroable, Default, Debug)]
+#[derive(Clone, Copy, Default, Debug)]
 pub struct Cluster {
     pub sphere: [f32; 4],
     /// Kegel zum Aussortieren abgewandter Cluster (Achse, Grenzwert).
@@ -66,11 +65,9 @@ pub struct MeshInfo {
     pub rt_far: u32,
     /// Figuren: (Fehler, Eckenzahl). Wer höchstens so genau gezeichnet wird, braucht nur die ersten Ecken.
     pub need: Vec<(f32, u32)>,
-    /// Bytes je Datenfeld in der Datei
-    pub(super) lens: [usize; 7],
 }
 
-/// Fertig verarbeitetes Netz, bereit für die GPU.
+/// Fertig verarbeitetes Netz, noch am Stück. [`Mesh::save`] teilt es für die Karte auf.
 #[derive(Default, Clone)]
 pub struct Mesh {
     pub info: MeshInfo,
@@ -79,10 +76,16 @@ pub struct Mesh {
     pub clusters: Vec<Cluster>,
     pub cluster_verts: Vec<u32>,
     pub cluster_tris: Vec<u32>,
-    /// Vereinfachtes Netz für Raytracing.
+    /// Nur Figuren: vereinfachtes Netz für Raytracing. Unbewegtes bekommt beim Schreiben Stufen, siehe `rays`
     pub rt_indices: Vec<u32>,
     /// Material je Raytracing-Dreieck.
     pub rt_materials: Vec<u32>,
+    /// Je Material: Seine Textur schneidet Löcher
+    pub cut: Vec<bool>,
+    /// Pflanze mit ausgeschnittenen Blättern
+    pub leafy: bool,
+    /// Weitere Blöcke für die Datei, siehe [`super::Model::extra`]
+    pub extra: std::collections::BTreeMap<String, Vec<u8>>,
 }
 
 impl Cluster {

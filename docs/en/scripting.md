@@ -90,6 +90,7 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `world.scene` | Name of the scene, read only |
 | `world:find(name)` | Entity or nil |
 | `world:all(what)` | List of entities with this tag or this model. Without argument: all of them |
+| `world:copies(model, pos, radius)` | How many scattered copies of a model there are, optionally only around a place. Counts `[[scatter]]` without `collide`, whose copies are not entities |
 | `world:spawn{ … }` | Create an entity. Takes the same keys as [`[[entity]]`](scene-format.md#entity-a-thing). |
 | `world:ground(x, z, y)` | Terrain height. With `y`, the height of whatever carries at `y` or below: a bridge if the point is above it, the terrain under the bridge otherwise. |
 | `world:water(x, z)` | `{ y, depth, flow }`: water level, depth in metres and current as a vector. nil where there is no water |

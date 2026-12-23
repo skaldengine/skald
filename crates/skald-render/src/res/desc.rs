@@ -15,6 +15,8 @@ pub struct LayerDesc {
     pub bump: f32,
     /// Sichtbare Tiefe in Metern (nur bei UV und Boden)
     pub depth: f32,
+    /// So weit steht die Fläche heraus, in Metern: echte Geometrie nahe der Kamera
+    pub relief: f32,
     pub uv: bool,
     /// Feine Struktur aus der Nähe und Flecken aus der Ferne (nur ohne UV), 0 = aus
     pub detail: f32,
@@ -29,6 +31,7 @@ impl Default for LayerDesc {
             metal: 1.0,
             bump: 1.0,
             depth: 0.0,
+            relief: 0.0,
             uv: false,
             detail: 1.0,
         }

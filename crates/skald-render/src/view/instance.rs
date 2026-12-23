@@ -7,6 +7,8 @@ pub const I_WIND: u32 = 4;
 /// Hat Material, das der Fragment-Shader ausschneidet / alles daran kann Löcher bekommen. Setzt der Renderer selbst
 pub(crate) const I_CUT: u32 = 8;
 pub(crate) const I_HOLES: u32 = 16;
+/// Zeile nur für Strahlen: ein weiterer Teil eines großen Netzes, oder eine Figur außerhalb des Bildes
+pub(crate) const I_UNSEEN: u32 = 32;
 /// Mehr Dinge auf einmal zeichnet der Renderer nicht
 pub const MAX_INST: u32 = 32768;
 

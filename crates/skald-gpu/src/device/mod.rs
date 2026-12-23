@@ -12,7 +12,7 @@ mod memory;
 mod upload;
 mod usage;
 
-pub use buffer::{Buffer, gpu_location_readback};
+pub use buffer::{Buffer, gpu_location_readback, gpu_location_upload};
 pub use card::Limits;
 pub use frames::{FRAMES, FrameData};
 pub(crate) use garbage::Garbage;

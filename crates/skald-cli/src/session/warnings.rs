@@ -11,7 +11,13 @@ pub fn warnings(s: &Session, gpu: f32) -> Vec<String> {
     }
     let n = s.e.game.world.borrow().entities.iter().filter(|e| !e.model.is_empty() && e.visible).count();
     if n > MAX_INST as usize {
-        w.push(format!("The scene has {n} visible entities, only the nearest {MAX_INST} are drawn. Lower 'count' or set 'far' in [[scatter]]"));
+        w.push(format!("The scene has {n} visible entities, only the nearest {MAX_INST} are drawn. Lower 'count' in [[scatter]] or remove its 'collide'"));
+    }
+    if s.e.r.stats.load > 1.0 {
+        w.push("Too much geometry is visible at once, some of it is missing in the picture. Set 'far' in [[scatter]] or look at fewer things".into());
+    }
+    if s.e.r.res.streaming().rough > 1.3 {
+        w.push("Graphics memory does not hold the geometry in view, detail was reduced. Fewer different models help".into());
     }
     let (u, t) = s.e.gpu.memory();
     if u as f64 > t as f64 * 0.85 {

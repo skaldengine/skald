@@ -18,7 +18,7 @@ use crate::{files, ui::Font};
 use anyhow::{Context, Result, anyhow, ensure};
 use cooker::stamp;
 use glam::Vec3;
-use skald_asset::{Mesh, MeshInfo, Texture};
+use skald_asset::{MeshInfo, Model, Texture};
 use skald_render::MaterialDesc;
 use std::{
     collections::{BTreeMap, HashMap},
@@ -107,7 +107,7 @@ impl Assets {
         Ok(self.list("characters", "toml"))
     }
 
-    pub fn mesh(&self, name: &str) -> Result<Mesh> {
+    pub fn mesh(&self, name: &str) -> Result<Model> {
         self.cook.mesh(name)
     }
     /// Oberfläche eines Modells als Dreiecke, für Bewuchs
@@ -118,13 +118,7 @@ impl Assets {
         {
             return Ok(t.clone());
         }
-        let m = self.mesh(name)?;
-        let t: Surface = Arc::new(
-            m.rt_indices
-                .chunks_exact(3)
-                .map(|t| [0, 1, 2].map(|i| Vec3::from(m.vertices[t[i] as usize].pos)))
-                .collect(),
-        );
+        let t: Surface = Arc::new(self.mesh(name)?.surface()?);
         self.surfaces.lock().unwrap().insert(name.into(), (key, t.clone()));
         Ok(t)
     }

@@ -10,6 +10,8 @@ gpu_budget_ms = 15   # optional, default 90 % of the frame time
 ## What the engine does by itself
 
 - **Detail.** Models are split into clusters with several levels of detail. The graphics card picks the level for each cluster so that the error stays below about 1.6 pixels. No hand-made LODs.
+- **Pages.** Fine detail is loaded in small pages when it can be seen. The size of the source model costs disk space, not graphics memory.
+- **Copies.** `[[scatter]]` without `collide` never touches the CPU. Hundreds of thousands of plants are fine.
 - **Hiding.** Clusters outside the view or behind something else are not drawn.
 - **Resolution.** In a window, the internal resolution moves between 45 and 75 percent of the output. It drops when frames arrive late and the card is over budget, and rises when there is room. The result is reconstructed to full size over several frames.
 - **Light.** Rays are traced at the internal resolution and denoised. Instances that would be smaller than about three pixels are left out of ray tracing.
@@ -44,18 +46,21 @@ skald perf --at gate --memory
   "clusters": 43587,
   "triangles": 1803454,
   "vram_mb": [5677, 7007],
+  "geometry": { "pages": [2210, 3584, 8192], "missing": 0, "coarser": 1.0, "ray_parts": 412, "ray_mb": 310, "lists_full": 0.21 },
   "warnings": []
 }
 ```
 
 This example shows the format and is shortened. It is not a benchmark.
 
+`geometry` shows the state of streaming: pages in use, pages there is memory for now, and at most; `missing` pages on their way; `coarser` above 1 means that memory is short and detail was reduced; `lists_full` above 1 means that something is missing in the picture.
+
 Look at `budget_ms` first, then at the pass at the top of the list. `fps_possible` counts GPU time only.
 
 | Pass | Work | Usual cause | What helps |
 |---|---|---|---|
 | `select` | Choosing clusters | Very many instances or clusters | Fewer, larger models. Lower `count` in `[[scatter]]`. |
-| `geometry` | Drawing geometry | Leaves, needles or grass close to the camera, many layers behind each other | Coarser model, fewer thin parts |
+| `geometry` | Drawing geometry | Leaves, needles or grass close to the camera, many layers behind each other, `relief` that fills the screen | Coarser model, fewer thin parts, `relief` only where it can be seen from the side |
 | `materials` | Evaluating materials, once per pixel | Depends mostly on resolution | Fewer layers per material |
 | `recheck` | Second visibility pass | Fast camera, many things becoming visible | |
 | `light (rt)` | Tracing rays | Dense foliage | `rt = false` on small plants, in `[[scatter]]` and `[[entity]]` |
@@ -83,8 +88,10 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 
 | | |
 |---|---|
-| Instances | 32,768, the nearest ones |
-| Clusters drawn per pass | 524,288 |
+| Entities with a model | 32,768, the nearest ones |
+| Copies from `[[scatter]]` without `collide` | No limit in the scene, about 1 million visible at once |
+| Clusters drawn | 1,048,576 |
+| Pages of all loaded models together | 262,144, that is 32 GB |
 | Vertices of all visible animated characters together | 5 million |
 | Characters with their full mesh in ray tracing | 6, within 11 m. The others use a simplified one. |
 | Particles from scripts | 6,000 |

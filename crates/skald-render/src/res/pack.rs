@@ -1,109 +1,96 @@
-//! Ein Netz für die Karte zusammenlegen: alle Teile hintereinander in einen Buffer, dazu die Adressen darin.
-use super::{GpuMesh, Reach};
-use crate::gpu_types::{ChunkGpu, MeshGpu};
-use glam::Vec3;
-use skald_asset::{Cluster, Mesh};
+//! Was von einem Netz immer auf der Karte liegt, in einem Buffer: Grobes, der Baum darüber, die Materialtabelle. Bei
+//! Figuren alles.
+use super::GpuMesh;
+use crate::gpu_types::MeshGpu;
+use skald_asset::Model;
 use skald_gpu::Buffer;
+use std::sync::{
+    Arc,
+    atomic::{AtomicU64, Ordering},
+};
 
 pub(super) struct Packed {
     pub data: Vec<u8>,
-    /// Beginn der acht Teile und der Materialtabelle
-    off: [u64; 8],
-    materials: u64,
-    chunks: u32,
+    /// Beginn jedes Teils
+    off: [u64; PARTS],
 }
+const PARTS: usize = 9;
+
 impl Packed {
     /// `ids`: Nummern der Materialien, sie stehen am Ende
-    pub fn new(m: &Mesh, ids: &[u32]) -> Self {
-        let chunks = chunks(&m.clusters);
-        let parts: [&[u8]; 8] = [
-            bytemuck::cast_slice(&m.vertices),
-            bytemuck::cast_slice(&m.clusters),
-            bytemuck::cast_slice(&m.cluster_verts),
-            bytemuck::cast_slice(&m.cluster_tris),
-            bytemuck::cast_slice(&m.rt_indices),
-            bytemuck::cast_slice(&m.rt_materials),
-            bytemuck::cast_slice(&chunks),
-            bytemuck::cast_slice(&m.skin),
+    pub fn new(m: &Model, ids: &[u32]) -> Self {
+        let f = &m.figure;
+        let root = if f.vertices.is_empty() { m.root.bytes() } else { bytemuck::cast_slice(&f.clusters).to_vec() };
+        let parts: [&[u8]; PARTS] = [
+            &root,
+            bytemuck::cast_slice(&m.nodes),
+            bytemuck::cast_slice(&f.vertices),
+            bytemuck::cast_slice(&f.cluster_verts),
+            bytemuck::cast_slice(&f.cluster_tris),
+            bytemuck::cast_slice(&f.rt_indices),
+            bytemuck::cast_slice(&f.rt_materials),
+            bytemuck::cast_slice(&f.skin),
+            bytemuck::cast_slice(ids),
         ];
-        let mut data = Vec::with_capacity(parts.iter().map(|p| p.len() + 64).sum::<usize>() + ids.len() * 4 + 4);
-        let mut off = [0u64; 8];
+        let mut data = Vec::with_capacity(parts.iter().map(|p| p.len() + 64).sum::<usize>());
+        let mut off = [0u64; PARTS];
         for (i, p) in parts.iter().enumerate() {
             data.resize(data.len().next_multiple_of(64), 0);
             off[i] = data.len() as u64;
             data.extend_from_slice(p);
         }
-        data.resize(data.len().next_multiple_of(64), 0);
-        let materials = data.len() as u64;
-        data.extend_from_slice(bytemuck::cast_slice(ids));
-        if ids.is_empty() {
-            data.extend([0; 4]);
-        }
-        Self { data, off, materials, chunks: chunks.len() as u32 }
+        // Dreiecke werden über das Wortende hinaus gelesen
+        data.resize(data.len().next_multiple_of(16) + 16, 0);
+        Self { data, off }
     }
     /// Das Netz, dessen Daten in `buf` liegen
-    pub fn mesh(&self, name: &str, m: &Mesh, buf: Buffer) -> GpuMesh {
+    pub fn mesh(&self, name: &str, m: Model, buf: Buffer) -> GpuMesh {
+        static KEYS: AtomicU64 = AtomicU64::new(1);
         let at = |i: usize| buf.addr + self.off[i];
+        let (i, f) = (&m.info, &m.figure);
+        let figure = !f.vertices.is_empty();
+        let own = |k: usize| if figure { at(k) } else { 0 };
         let gpu = MeshGpu {
-            verts: at(0),
-            clusters: at(1),
-            cverts: at(2),
-            ctris: at(3),
-            rt_idx: at(4),
-            rt_mat: at(5),
-            chunks: at(6),
-            materials: buf.addr + self.materials,
-            sphere: [m.info.center.x, m.info.center.y, m.info.center.z, m.info.radius],
-            cluster_count: m.clusters.len() as u32,
-            chunk_count: self.chunks,
-            rt_error: m.info.rt_error,
-            pad: 0,
+            clusters: at(0),
+            data: at(0),
+            nodes: at(1),
+            verts: own(2),
+            cverts: own(3),
+            ctris: own(4),
+            rt_idx: own(5),
+            rt_mat: own(6),
+            materials: at(8),
+            sphere: [i.center.x, i.center.y, i.center.z, i.radius],
+            grid_min: m.grid.min.into(),
+            grid: m.grid.step,
+            page_first: 0,
+            page_count: m.pages.len() as u32,
+            node_count: m.nodes.len() as u32,
+            rt_error: i.rt_error,
         };
         GpuMesh {
             name: name.into(),
+            key: KEYS.fetch_add(1, Ordering::Relaxed),
             gpu,
-            skin: if m.skin.is_empty() { 0 } else { at(7) },
+            skin: own(7),
             buf: Some(buf),
-            vertex_count: m.vertices.len() as u32,
-            rt_tris: if m.info.rt_far > 0 { m.info.rt_far } else { (m.rt_indices.len() / 3) as u32 },
-            rt_all: (m.rt_indices.len() / 3) as u32,
-            info: m.info.clone(),
-            blas: None,
-            center: m.info.center,
-            radius: m.info.radius,
-            min: m.info.min,
-            max: m.info.max,
-            material_names: m.info.materials.clone(),
-            tris: m.info.source_tris,
+            vertex_count: f.vertices.len() as u32,
+            rt_all: (f.rt_indices.len() / 3) as u32,
+            depth: m.depth,
+            info: i.clone(),
+            center: i.center,
+            radius: i.radius,
+            min: i.min,
+            max: i.max,
+            material_names: i.materials.clone(),
+            tris: i.source_tris,
             cut: false,
             linked: false,
             edition: 0,
-            reach: Reach::new(m).into(),
+            reach: Arc::new(m.reach.clone()),
+            rays: (0..m.parts.len()).map(|_| Default::default()).collect(),
+            fixed: vec![],
+            model: (!figure).then(|| Arc::new(m.slim())),
         }
     }
-}
-
-/// Je 64 Cluster zu einem Brocken zusammenfassen, der sich als Ganzes prüfen lässt.
-fn chunks(clusters: &[Cluster]) -> Vec<ChunkGpu> {
-    let mut chunks = vec![];
-    for (k, c) in clusters.chunks(64).enumerate() {
-        let mut center = Vec3::ZERO;
-        for x in c {
-            center += Vec3::from_slice(&x.sphere[..3]) / c.len() as f32;
-        }
-        // Fehlerkugeln gehören dazu, sonst wäre die Vorauswahl nicht sicher
-        let r = c
-            .iter()
-            .flat_map(|x| [x.sphere, x.lod_sphere, x.parent_sphere])
-            .map(|s| center.distance(Vec3::from_slice(&s[..3])) + s[3])
-            .fold(0.0, f32::max);
-        chunks.push(ChunkGpu {
-            sphere: [center.x, center.y, center.z, r],
-            min_error: c.iter().map(|x| x.lod_error).fold(f32::MAX, f32::min),
-            max_parent: c.iter().map(|x| x.parent_error).fold(0.0, f32::max),
-            first: k as u32 * 64,
-            count: c.len() as u32,
-        });
-    }
-    chunks
 }

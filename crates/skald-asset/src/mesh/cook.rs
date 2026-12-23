@@ -47,9 +47,9 @@ impl RawMesh {
             Mesh { vertices: self.vertices.clone(), skin: std::mem::take(&mut self.skin), ..Default::default() };
 
         let loose = self.solids(cut, &attrs, weight, &mut out)?;
-        // Kleine Felsen und Dinge behalten im Strahlennetz ihre Form, sonst liegt der Schatten auf der eigenen
-        // Oberfläche
         let floor = if loose.is_empty() { 14_000 } else { 2_000 };
+        out.cut = self.materials.iter().map(|m| cut.contains(m)).collect();
+        out.leafy = !loose.is_empty() || out.cut.contains(&true);
         for (parts, m) in loose {
             let cards = cut.contains(&self.materials[m as usize]);
             out.info.cards |= cards;
@@ -58,8 +58,11 @@ impl RawMesh {
         prune(&mut out, 1.5e-4);
 
         let total = self.indices.len() / 3;
-        let (rt_error, rt_far) = add_ray_meshes(&mut out, bounds.radius, total, floor);
-        let need = if out.skin.is_empty() { vec![] } else { sort_by_need(&mut out, rt_far as usize) };
+        let (mut rt_error, mut rt_far, mut need) = (0.0, 0, vec![]);
+        if !out.skin.is_empty() {
+            (rt_error, rt_far) = add_ray_meshes(&mut out, bounds.radius, total, floor);
+            need = sort_by_need(&mut out, rt_far as usize);
+        }
         out.info = MeshInfo {
             version: MESH_VERSION,
             materials: self.materials,
@@ -72,7 +75,6 @@ impl RawMesh {
             rt_error,
             rt_far,
             need,
-            lens: [0; 7],
             cards: out.info.cards,
         };
         Ok(out)

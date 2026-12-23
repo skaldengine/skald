@@ -1,4 +1,5 @@
 //! Skald-Renderer: GPU-gesteuerte Cluster-Geometrie, Raytracing-Licht, Entrauschen, Hochskalieren.
+mod fields;
 mod frame;
 mod gpu_types;
 mod renderer;
@@ -7,6 +8,8 @@ mod view;
 mod water;
 
 pub use gpu_types::{LightGpu, MistGpu, Particle, RibbonVert, Stamp, Tread, UiItem, rows};
+pub use fields::{Field, Looks, Seed};
+pub use frame::Counts;
 pub use renderer::{Quality, Renderer};
 pub use res::*;
 pub use skald_gpu::LOAD;

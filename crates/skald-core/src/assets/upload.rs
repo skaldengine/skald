@@ -66,9 +66,9 @@ impl Assets {
         LOAD.begin(3, new.len());
         for c in new.chunks(6) {
             let t: Vec<_> = c.par_iter().map(|n| self.mesh(n).inspect(|_| LOAD.step())).collect::<Result<_>>()?;
-            for (n, m) in c.iter().zip(&t) {
-                r.res.mesh(n, m)?;
+            for (n, m) in c.iter().zip(t) {
                 self.models.insert((*n).clone(), Arc::new(m.info.clone()));
+                r.res.mesh(n, m)?;
             }
         }
         Ok(())

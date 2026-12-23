@@ -103,8 +103,8 @@ fn report(e: &Engine, s: &Shot) {
         "{} | {} entities, {} clusters, {} triangles",
         s.out.display(),
         e.game.world.borrow().entities.len(),
-        e.r.stats_clusters,
-        e.r.stats_tris
+        e.r.stats.clusters,
+        e.r.stats.tris
     );
     println!("{}", e.timings().iter().map(|(n, v)| format!("{n} {v:.2}")).collect::<Vec<_>>().join(" | "));
     if s.memory {

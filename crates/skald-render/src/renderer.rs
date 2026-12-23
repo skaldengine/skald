@@ -1,7 +1,8 @@
 //! Der Renderer von außen: anlegen, ein Bild rendern, es auslesen.
 use crate::{
     View, WaterSet,
-    frame::{Inner, Last, Passes, Targets, inner},
+    fields::Fields,
+    frame::{Counts, Inner, Last, Passes, Targets, inner},
     res::Resources,
 };
 use anyhow::{Context, Result};
@@ -32,6 +33,7 @@ pub struct Renderer {
     pub pipelines: Pipelines,
     pub res: Resources,
     pub quality: Quality,
+    pub(crate) fields: Fields,
     pub(crate) passes: Passes,
     pub(crate) t: Option<Targets>,
     /// Bilder für eine andere Renderauflösung, die gerade entstehen
@@ -48,8 +50,11 @@ pub struct Renderer {
     pub(crate) origin: Vec3,
     /// Nummer des Bildes
     pub(crate) n: u64,
-    pub stats_tris: u32,
-    pub stats_clusters: u32,
+    pub stats: Counts,
+    /// Das Spiel läuft: Fehlende Geometrie kommt ein paar Bilder später. Sonst wartet das nächste Bild auf sie
+    pub live: bool,
+    /// Ohne `live`: Nach dem letzten Bild kam Geometrie dazu, das nächste sieht also anders aus
+    pub filled: bool,
     /// Was das nächste Bild vergisst, siehe [`Self::record`]
     pub(crate) reset_next: u32,
     /// Geladene Himmelsbilder: Name → Nummer, mittleres Licht
@@ -63,8 +68,9 @@ impl Renderer {
         pipelines.refresh()?;
         Ok(Self {
             passes,
-            res: Resources::new(gpu),
+            res: Resources::new(gpu)?,
             quality: Default::default(),
+            fields: Fields::default(),
             t: None,
             coming: None,
             trail_fresh: true,
@@ -75,8 +81,9 @@ impl Renderer {
             last: Last::default(),
             origin: Vec3::ZERO,
             n: 0,
-            stats_tris: 0,
-            stats_clusters: 0,
+            stats: Counts::default(),
+            live: false,
+            filled: false,
             reset_next: 1,
             skies: HashMap::new(),
             pipelines,
@@ -106,7 +113,18 @@ impl Renderer {
         }
         let r = self.gpu.submit(cmd, image)?;
         self.n += 1;
+        if !self.live {
+            self.complete()?;
+        }
         Ok(r)
+    }
+
+    /// Alles holen, was das letzte Bild vermisst hat
+    fn complete(&mut self) -> Result<()> {
+        self.gpu.wait_submitted()?;
+        self.res.stream.answers(self.passes.geometry.sieve.answers(self.n - 1), self.n);
+        self.filled = self.res.stream_all(self.n)?;
+        Ok(())
     }
 
     /// Die Welt liegt ab jetzt um `by` verschoben. Alles, was sich der Renderer über Orte gemerkt hat, zieht mit um:
@@ -206,4 +224,10 @@ fn noise(gpu: &Gpu) -> Result<Image> {
     gpu.fill_image(&noise, &cells, &[0])?;
     gpu.fixed_image(&noise, 0);
     Ok(noise)
+}
+
+impl Drop for Renderer {
+    fn drop(&mut self) {
+        self.res.stream.finish();
+    }
 }

@@ -1,7 +1,7 @@
 //! Welche Texturstufen gerade zu sehen sind. Aus der Entfernung reichen grobe, die feinen bleiben auf der Platte.
 use glam::Vec3;
 use skald_core::world::{Entity, World};
-use skald_render::{Camera, LayerDesc, MaterialDesc, Reach, Resources};
+use skald_render::{Camera, Field, LayerDesc, MaterialDesc, Reach, Resources};
 use std::{collections::HashMap, sync::Arc};
 
 /// Kleiner wird kein Satz geladen, das kostet fast nichts und reicht für die Ferne
@@ -85,6 +85,9 @@ impl Detail {
             return None;
         }
         self.at = 0;
+        for f in &w.fields {
+            self.field(f, w, r, g);
+        }
         let seen = std::mem::replace(&mut self.seen, vec![0.0; self.sets.len()]);
         Some(self.sets.iter().cloned().zip(seen).collect())
     }
@@ -112,6 +115,19 @@ impl Detail {
             let name = &m.material_names[k];
             let name = e.paint.as_ref().and_then(|p| p.get(name)).unwrap_or(name);
             self.surface(name, reach.uv[k] * UV_SPREAD * s, s, near, g, snow);
+        }
+    }
+    /// Kopien in einem Feld: Der nächste Block zählt für alle
+    fn field(&mut self, f: &Field, w: &World, r: &Resources, g: &Gaze) {
+        let d = f.distance(g.pos).max(NEAR);
+        if f.looks.far > 0.0 && d > f.looks.far * 1.2 {
+            return;
+        }
+        let snow = f.looks.snow > 0.0 || f.looks.snow < 0.0 && w.scene.env.snow_cover > 0.0;
+        for m in f.looks.models.iter().filter_map(|m| r.mesh_ids.get(m)).map(|i| &r.meshes[*i as usize]) {
+            for (n, uv) in m.material_names.iter().zip(&m.reach.uv) {
+                self.surface(n, uv * UV_SPREAD, 1.0, d, g, snow);
+            }
         }
     }
     /// Fläche mit diesem Material in der Entfernung `near`. `uv`: Meter je Einheit UV, `s`: Größe des Dings

@@ -38,7 +38,7 @@ These are the passes in order. The names in the first column are the ones `skald
 |---|---|
 | `tracks+sky` | Updates the snow trail map (2048² texels over 48 m around the camera) and draws the sky into a 512 × 256 map with mips, used for ambient light and misses |
 | `characters+world` | Skins characters in a compute shader, refits or rebuilds their acceleration structures, rebuilds the top-level structure |
-| `select` | Culls instances, then blocks of 64 clusters, then clusters |
+| `select` | Culls scattered copies and instances, then walks down the cluster trees, then culls clusters. Splits near triangles that have [relief](#relief) |
 | `geometry` | Draws the surviving clusters with mesh shaders into a visibility buffer: one number per pixel that names cluster and triangle |
 | `recheck` | Rebuilds the depth pyramid, tests again what was hidden last frame, draws what became visible |
 | `materials` | Looks up the triangle of every pixel, evaluates its material and writes the G-buffer |
@@ -65,11 +65,23 @@ Leaves whose shape a texture cuts out stay rectangles at every level: two become
 
 ### Selection on the GPU
 
-The CPU submits a list of instances. A compute shader tests each against the view frustum, its projected size and last frame's depth pyramid, then does the same for blocks of 64 clusters and finally for single clusters, where it also applies the error test and drops clusters that face away. The result is one indirect mesh shader draw.
+The CPU submits a list of instances: characters and everything a script can move. A compute shader tests each against the view frustum, its projected size and last frame's depth pyramid. Every mesh has a tree over its cluster groups, whose nodes know the largest error below them. The shader walks down these trees level by level and skips whole branches that are outside the view, hidden or finer than needed. What remains are single clusters, where it applies the error test and drops those that face away. The result is one indirect mesh shader draw.
+
+`[[scatter]]` without `collide` becomes a field: the copies lie on the graphics card once, in blocks of 64 neighbours, and are never touched by the CPU again. The shader tests the blocks, then the copies of the visible ones, and only what passes gets a row in the instance table. A million copies therefore cost memory (32 bytes each) and a fraction of a millisecond, no matter how many the CPU could handle.
 
 Clusters that were hidden according to last frame's depth go on a second list. After the first pass the depth pyramid is rebuilt from the current frame and that list is tested again, so a surface that has just come into view appears in the same frame.
 
-The frame's limits are 32,768 instances, 65,535 cluster blocks and 524,288 clusters.
+A frame has room for 32,768 instances from the CPU, a million visible copies from fields, and a million clusters. `skald perf` shows under `lists_full` how close the fullest list is to its limit.
+
+### Pages
+
+Only the coarsest levels of a mesh stay in graphics memory, at most 128 KB. Everything finer lies in pages of up to 128 KB, packed so that a corner takes 20 bytes instead of 36 and a triangle 3. While the shader walks the trees it notes which pages it would have needed and how much their absence can be seen. Two frames later the CPU reads the list, three threads fetch the pages from the file or the pack, the most visible first, and a few megabytes per frame go to the card. A cluster is drawn as long as the finer page that replaces it is missing, so the surface stays closed with any set of pages.
+
+The pool grows up to a seventh of the graphics memory. When it is full, the page that was not needed for the longest time makes room, and if everything in it is needed, the allowed error rises a little until it fits. Moving on through a landscape therefore changes which pages are loaded, not how much memory is used.
+
+### Relief
+
+A material layer with `relief` stands out of its mesh by the height in its texture. For clusters near the camera, a compute shader splits every triangle until its parts are about seven pixels long, and the mesh shader lifts their corners. How often an edge is split depends only on its own two ends, so neighbours always agree and no cracks appear. Corners where textures or materials meet stay on the mesh for the same reason. The lift fades out where it would be less than two pixels high.
 
 ### Visibility buffer
 
@@ -106,11 +118,11 @@ Footsteps, falls and blade tips press stamps into the trail map. The terrain sha
 
 ## Terrain
 
-Terrain is an ordinary mesh that goes through the same cluster pipeline, drawn with a material whose `special` is `terrain`. It mixes fresh snow, packed snow, one ground layer and rock on steep slopes, controlled by vertex colours, and can show real depth through parallax mapping. Tracks press the mesh down only if its first material is called `terrain`. Beside the mesh there is a height map. Characters walk on it and on fixed colliders. A game without one has flat ground at height 0.
+Terrain is an ordinary mesh that goes through the same cluster pipeline, drawn with a material whose `special` is `terrain`. It mixes fresh snow, packed snow, one ground layer and rock on steep slopes, controlled by vertex colours, and can stand out as real geometry through [`relief`](scene-format.md#materials) or seem to through parallax mapping. Tracks press the mesh down only if its first material is called `terrain`. Beside the mesh there is a height map. Characters walk on it and on fixed colliders. A game without one has flat ground at height 0.
 
 ## Streaming
 
-While the game runs, one thread fetches models and textures, one at a time and in pieces of at most 8 MB per frame. The game only hooks in what is complete. Texture files store each mip separately, so a coarse version costs only its own bytes. Every twelve frames the engine has looked at all things once and knows for each texture set how many texels can be seen. Sets that are too coarse are fetched again, the worst first, sets that have been finer than necessary for six seconds are replaced by smaller ones.
+Meshes are streamed in [pages](#pages). While the game runs, one more thread fetches new models and textures, one at a time and in pieces of at most 8 MB per frame. The game only hooks in what is complete. Texture files store each mip separately, so a coarse version costs only its own bytes. Every twelve frames the engine has looked at all things once and knows for each texture set how many texels can be seen. Sets that are too coarse are fetched again, the worst first, sets that have been finer than necessary for six seconds are replaced by smaller ones.
 
 [Zones](scene-format.md#zone-parts-of-a-large-world) and prepared scenes are built on threads of their own. A zone enters the world a fixed number of frames after it was called, 200 things per frame, so that a recording plays the same way every time.
 
@@ -177,7 +189,7 @@ The colour channels have fixed meanings:
 
 ### `.skm`: cooked mesh
 
-A zstd-compressed file with a JSON description and the arrays for vertices, clusters, cluster groups, indices, skin weights and the simplified ray tracing mesh.
+A head that is read at once: description, the tree over the cluster groups, the coarse clusters that always stay in memory, and a table. Behind it lie the pages and the parts of the ray tracing mesh, each compressed with zstd on its own and read when it is needed. Characters keep their shared vertices and are loaded whole. Optional blocks with a name can follow, a reader ignores those it does not know.
 
 ### Textures: PNG to `.skt`
 

@@ -17,6 +17,8 @@ impl World {
             fade: self.fade,
             cut: self.cut,
             instances: self.instances(mesh, slot),
+            fields: self.fields.clone(),
+            snow_cover: self.scene.env.snow_cover,
             lights,
             fires,
             particles: self.fx.view(),

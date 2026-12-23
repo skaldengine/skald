@@ -11,7 +11,7 @@ use crate::{
 use anyhow::{Context, Result};
 use glam::{Quat, Vec3};
 use rayon::prelude::*;
-use skald_render::{Camera, WaterSet};
+use skald_render::{Camera, Field, Looks, Seed, WaterSet};
 use std::{
     collections::{BTreeSet, HashMap},
     sync::Arc,
@@ -52,6 +52,7 @@ impl World {
         };
         Ok(Self {
             entities: vec![],
+            fields: vec![],
             scene_name: name.into(),
             time: 0.0,
             dt: 1.0 / 60.0,
@@ -114,10 +115,26 @@ impl World {
         });
         let soil = if s.on.is_empty() { None } else { Some(self.soil(a, s)?) };
         let height: Option<Arc<Height>> = self.height.clone();
-        for p in s.place(height.as_deref(), soil.as_ref()) {
-            self.plant(s, &p, body.as_ref())?;
+        let all = s.place(height.as_deref(), soil.as_ref());
+        // Was nichts aufhält, muss kein Ding sein: Als Feld kostet es das Spiel nichts
+        let Some(body) = body else {
+            self.sow(s, &all);
+            return Ok(());
+        };
+        for p in all {
+            self.plant(s, &p, &body)?;
         }
         Ok(())
+    }
+    fn sow(&mut self, s: &ScatterDesc, all: &[Placed]) {
+        if all.is_empty() {
+            return;
+        }
+        let looks = Looks { models: s.models.clone(), snow: s.snow, far: s.far, wind: s.wind, rt: s.rt };
+        let size = |m: &String| self.models.get(m).map_or(1.0, |i| i.radius + i.center.length());
+        let sizes: Vec<f32> = s.models.iter().map(size).collect();
+        let seeds = all.par_iter().map(|p| Seed::new(p.pos, p.rot, p.scale, p.model, p.variation)).collect();
+        self.fields.push(Arc::new(Field::new(looks, seeds, &sizes)));
     }
     /// Oberfläche der Dinge, auf denen dieser Bewuchs steht
     fn soil(&self, a: &Assets, s: &ScatterDesc) -> Result<Surface> {
@@ -130,9 +147,14 @@ impl World {
                 f.add(&a.surface(&e.model)?, e.xform(), s.max_slope);
             }
         }
+        for x in &self.fields {
+            for s2 in x.seeds.iter().filter(|q| s.on.contains(&x.looks.models[q.kind as usize])) {
+                f.add(&a.surface(&x.looks.models[s2.kind as usize])?, s2.xform(), s.max_slope);
+            }
+        }
         Ok(f)
     }
-    fn plant(&mut self, s: &ScatterDesc, p: &Placed, body: Option<&Arc<ColliderDesc>>) -> Result<()> {
+    fn plant(&mut self, s: &ScatterDesc, p: &Placed, d: &Arc<ColliderDesc>) -> Result<()> {
         let id = self.add("", &s.models[p.model]);
         let e = self.entities.last_mut().unwrap();
         (e.pos, e.rot, e.scale) = (p.pos, p.rot, Vec3::splat(p.scale));
@@ -140,13 +162,10 @@ impl World {
         e.far = s.far * (0.4 + 0.6 * p.variation);
         (e.wind, e.variation, e.rt) = (s.wind, p.variation, s.rt);
         e.prev = e.xform();
-        if let Some(d) = body {
-            // Steht senkrecht, auch wenn das Ding geneigt ist
-            e.body =
-                Some(Body { desc: d.clone(), mass: 0.0, on: true, at: (e.pos, e.rot, e.scale), rode: (e.pos, e.rot) });
-            self.phys.fixed(id, d, "", p.pos, Quat::IDENTITY, Vec3::splat(p.scale))?;
-        }
-        Ok(())
+        // Steht senkrecht, auch wenn das Ding geneigt ist
+        e.body =
+            Some(Body { desc: d.clone(), mass: 0.0, on: true, at: (e.pos, e.rot, e.scale), rode: (e.pos, e.rot) });
+        self.phys.fixed(id, d, "", p.pos, Quat::IDENTITY, Vec3::splat(p.scale))
     }
 }
 /// Kamera beim Start der Szene

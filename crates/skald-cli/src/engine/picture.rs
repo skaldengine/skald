@@ -51,6 +51,7 @@ impl Engine {
         let mut cam = w.cam;
         eye.turn(&mut cam);
         let g = Gaze::new(&cam, self.size[1]);
+        self.r.live = self.gentle && !std::mem::take(&mut self.fresh);
         if self.gentle {
             self.stock.frame(&mut self.r, &w, &g)?;
         } else {
@@ -71,7 +72,16 @@ impl Engine {
         drop(w);
         let n = self.backlog.len().min(64);
         v.stamps.extend(self.backlog.drain(..n));
-        self.r.render(&v, self.size, swap)
+        let mut again = self.r.render(&v, self.size, swap)?;
+        // Nach einem Schnitt fehlt Geometrie. Einzelbilder fangen noch einmal an, sobald sie da ist
+        for _ in 0..4 {
+            if !v.cut || !self.r.filled {
+                break;
+            }
+            v.stamps.clear();
+            again = self.r.render(&v, self.size, swap)?;
+        }
+        Ok(again)
     }
     /// Denselben Moment mehrfach zeichnen, bis Licht und Kanten ruhig sind.
     pub fn settle(&mut self, eye: &Eye, frames: u32, cut: bool) -> Result<Img> {

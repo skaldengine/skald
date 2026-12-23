@@ -83,6 +83,10 @@ fn things<M: UserDataMethods<WorldU>>(m: &mut M) {
         })?;
         ids.into_iter().map(|i| handle(lua, i)).collect::<R<Vec<_>>>()
     });
+    // Streugut ohne Kollision ist kein Ding, zählen lässt es sich trotzdem
+    m.add_method("copies", |lua, _, (model, at, radius): (Option<String>, Option<V3>, Option<f32>)| {
+        with(lua, |w| w.copies(model.as_deref(), at.map(|v| v.0), radius.unwrap_or(f32::MAX)))
+    });
     m.add_method("spawn", |lua, _, t: Table| {
         let d: EntityDesc = lua.from_value(Value::Table(t))?;
         handle(lua, attempt(lua, |w| w.spawn(&d).map_err(err))?)

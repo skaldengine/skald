@@ -14,6 +14,8 @@ const PER: usize = MAX_V / 3;
 const PER_CARDS: usize = MAX_V / 4;
 /// So viele Cluster gehen gemeinsam in die nächste Stufe
 const GROUP: usize = 4;
+/// So wenige bleiben in der Ferne übrig
+const FEW: usize = 3;
 
 /// Ein geschriebener Cluster und die Halme darin
 struct Pack {
@@ -27,7 +29,9 @@ pub(super) fn foliage(parts: Vec<Vec<u32>>, mat: u32, cards: bool, out: &mut Mes
     let mut level = finest(&parts, mat, cards, out);
     let mut merger = Merger { seed: 0x9e37_79b9, skinned: !out.skin.is_empty() };
     let mut first = true;
-    while level.len() > 1 {
+    let figure = !out.skin.is_empty();
+    let count = |l: &[Pack]| l.iter().map(|p| p.blades.len()).sum::<usize>();
+    while level.len() > 1 || !figure && count(&level) > FEW {
         let mut next = vec![];
         // Große Blätter füllen allein einen Cluster. Als Karten passen viele zusammen
         let per = level.iter().map(|p| p.blades.len()).sum::<usize>().div_ceil(level.len());
@@ -37,7 +41,7 @@ pub(super) fn foliage(parts: Vec<Vec<u32>>, mat: u32, cards: bool, out: &mut Mes
             let made = if first { all } else { merger.halve(&all) };
             coarser(g, &made, mat, out, &mut next);
         }
-        let stuck = !first && next.len() >= level.len();
+        let stuck = !first && next.len() >= level.len() && (level.len() > 1 || count(&next) >= count(&level));
         first = false;
         level = next;
         if stuck {
@@ -80,7 +84,7 @@ fn finest(parts: &[Vec<u32>], mat: u32, cards: bool, out: &mut Mesh) -> Vec<Pack
 }
 
 /// Reihenfolge, in der benachbarte Halme beieinander liegen (rekursive Halbierung).
-fn by_place(ids: &mut [u32], at: &[Vec3]) {
+pub(super) fn by_place(ids: &mut [u32], at: &[Vec3]) {
     if ids.len() <= 8 {
         return;
     }

@@ -7,7 +7,7 @@ pub use camera::Camera;
 pub use env::Env;
 pub use instance::*;
 
-use crate::{LightGpu, MistGpu, Particle, RibbonVert, Stamp, Tread, UiItem, WaterSet};
+use crate::{Field, LightGpu, MistGpu, Particle, RibbonVert, Stamp, Tread, UiItem, WaterSet};
 use std::sync::Arc;
 
 /// Alles, was ein Bild braucht. Das Spiel füllt es jeden Frame neu.
@@ -18,6 +18,9 @@ pub struct View {
     pub time: f32,
     pub dt: f32,
     pub instances: Vec<Instance>,
+    pub fields: Vec<Arc<Field>>,
+    /// Schneeauflage für Felder ohne eigene
+    pub snow_cover: f32,
     pub lights: Vec<LightGpu>,
     pub particles: Vec<Particle>,
     pub ribbons: Vec<RibbonVert>,

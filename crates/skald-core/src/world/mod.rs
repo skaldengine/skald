@@ -32,7 +32,7 @@ use crate::{
 };
 use character::Kind;
 use glam::Vec3;
-use skald_render::{Camera, Stamp, WaterSet};
+use skald_render::{Camera, Field, Stamp, WaterSet};
 use std::{
     collections::{BTreeSet, HashMap},
     sync::Arc,
@@ -40,6 +40,8 @@ use std::{
 
 pub struct World {
     pub entities: Vec<Entity>,
+    /// Kopien ohne Festkörper aus `[[scatter]]`, auch die der Zonen
+    pub fields: Vec<Arc<Field>>,
     pub scene: SceneDesc,
     pub scene_name: String,
     pub time: f32,

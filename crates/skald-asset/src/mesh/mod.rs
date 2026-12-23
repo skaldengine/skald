@@ -3,23 +3,28 @@
 //! pro Cluster entscheiden, welche Stufe sie zeichnet, ohne Risse und ohne Umschalt-Ruckler.
 mod clean;
 mod cook;
-mod file;
 mod foliage;
 mod hierarchy;
 mod pack;
+mod paged;
 mod parts;
 mod raw;
 mod ray;
+mod rays;
+mod reach;
 mod shrink;
 #[cfg(test)]
 mod tests;
 mod types;
 pub use pack::*;
+pub use paged::*;
 pub use raw::RawMesh;
+pub use rays::{RayLevel, RayPart, RayTri};
+pub use reach::{Reach, Spot};
 pub use types::*;
 
 /// Ecken und Dreiecke je Cluster
 const MAX_V: usize = 64;
 const MAX_T: usize = 124;
 /// Bei Formatänderung erhöhen, dann wird alles neu verarbeitet.
-pub const MESH_VERSION: u32 = 31;
+pub const MESH_VERSION: u32 = 32;

@@ -1,6 +1,6 @@
 //! Wie groß ein Netz seine Texturen zeigt: je Material die Fläche, die es in der Welt und in UV einnimmt, und wo.
 use glam::{Vec2, Vec3};
-use skald_asset::Mesh;
+use super::Mesh;
 
 /// Eine Stelle des Netzes: Quader und welche Materialien darin vorkommen
 #[derive(Clone, Debug)]
@@ -29,13 +29,13 @@ impl Reach {
         let size = m.info.max - m.info.min;
         let cell = (size.max_element() / CELLS).max(CELL);
         let mut spots = std::collections::BTreeMap::<([i32; 3], u16), Spot>::new();
-        let many = if m.info.rt_far > 0 { m.info.rt_far as usize } else { m.rt_materials.len() };
-        for (t, &k) in m.rt_indices.chunks_exact(3).zip(&m.rt_materials).take(many) {
-            let v = [0, 1, 2].map(|i| &m.vertices[t[i] as usize]);
+        for (c, t) in m.clusters.iter().filter(|c| c.in_cut(0.0)).flat_map(|c| (0..c.tris()).map(move |t| (c, t))) {
+            let k = c.material() as usize;
+            let v = m.corners(c, t).map(|i| &m.vertices[i as usize]);
             let p = v.map(|v| Vec3::from(v.pos));
             let u = v.map(|v| Vec2::from(v.uv));
-            area[k as usize] += (p[1] - p[0]).cross(p[2] - p[0]).length();
-            flat[k as usize] += (u[1] - u[0]).perp_dot(u[2] - u[0]).abs();
+            area[k] += (p[1] - p[0]).cross(p[2] - p[0]).length();
+            flat[k] += (u[1] - u[0]).perp_dot(u[2] - u[0]).abs();
             let (min, max) = (p[0].min(p[1]).min(p[2]), p[0].max(p[1]).max(p[2]));
             let at = (((min + max) * 0.5 - m.info.min) / cell).floor().as_ivec3().to_array();
             let s = spots.entry((at, k as u16)).or_insert(Spot { min, max, material: k as u16 });
@@ -43,5 +43,21 @@ impl Reach {
         }
         let uv = area.iter().zip(&flat).map(|(a, f)| if *f > 1e-9 { (a / f).sqrt() } else { 0.0 }).collect();
         Self { uv, spots: spots.into_values().collect() }
+    }
+    /// Für die Datei: je Material eine Zahl, dann die Stellen
+    pub(super) fn bytes(&self) -> Vec<u8> {
+        let mut b = bytemuck::cast_slice(&self.uv).to_vec();
+        for s in &self.spots {
+            b.extend_from_slice(bytemuck::cast_slice(&[s.min, s.max]));
+            b.extend_from_slice(&(s.material as u32).to_le_bytes());
+        }
+        b
+    }
+    pub(super) fn read(b: &[u8], materials: usize) -> Self {
+        let b: Vec<u32> = bytemuck::pod_collect_to_vec(b);
+        let (uv, rest) = b.split_at(materials.min(b.len()));
+        let at = |c: &[u32]| Vec3::from_array([0, 1, 2].map(|k| f32::from_bits(c[k])));
+        let spot = |c: &[u32]| Spot { min: at(c), max: at(&c[3..]), material: c[6] as u16 };
+        Self { uv: uv.iter().map(|x| f32::from_bits(*x)).collect(), spots: rest.chunks_exact(7).map(spot).collect() }
     }
 }

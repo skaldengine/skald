@@ -69,6 +69,8 @@ pub struct Engine {
     waiting: Option<Instant>,
     /// Im Fenster läuft das Laden nebenher weiter, sonst wartet der Schritt darauf
     pub gentle: bool,
+    /// Die Szene hat gerade begonnen: Das erste Bild wartet auf seine Geometrie
+    fresh: bool,
 }
 impl Engine {
     /// Shader, Texturen und Modelle laden. Läuft auf einem eigenen Thread, während das Fenster den Ladebalken zeigt.
@@ -129,6 +131,7 @@ impl Engine {
             key: Default::default(),
             waiting: None,
             gentle: false,
+            fresh: false,
         })
     }
     pub fn headless(root: &Path, game: &str, scene: Option<&str>, size: [u32; 2], validate: bool) -> Result<Self> {

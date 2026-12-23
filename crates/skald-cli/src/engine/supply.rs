@@ -140,7 +140,7 @@ impl Hand {
                 Piece::Set(n.clone(), SetImages::ready(&mut self.l, n, &t, full)?)
             }
             Job::Mesh(n) => {
-                Piece::Mesh(n.clone(), Box::new(GpuMesh::ready(&mut self.l, n, &self.cook.mesh(n)?, names)?))
+                Piece::Mesh(n.clone(), Box::new(GpuMesh::ready(&mut self.l, n, self.cook.mesh(n)?, names)?))
             }
         })
     }

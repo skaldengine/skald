@@ -1,9 +1,9 @@
-//! Prüft, ob gröbere Detailstufen irgendwo Fläche verlieren: `cargo run --release --example lod -- datei.skm [achse]`
+//! Prüft, ob gröbere Detailstufen irgendwo Fläche verlieren: `cargo run --release --example lod -- modell.skraw [achse]`
 use glam::Vec3;
 use std::collections::BTreeMap;
 fn main() -> anyhow::Result<()> {
     let a: Vec<String> = std::env::args().collect();
-    let m = skald_asset::mesh::Mesh::load(std::path::Path::new(&a[1]))?;
+    let m = skald_asset::RawMesh::load(std::path::Path::new(&a[1]))?.cook(&[])?;
     let ax: usize = a.get(2).map_or(2, |s| s.parse().unwrap());
     let area = |e: f32| {
         let mut r: BTreeMap<(u32, i32), f32> = BTreeMap::new();

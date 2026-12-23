@@ -4,7 +4,7 @@ use crate::{
     Camera, I_TERRAIN, Instance,
     gpu_types::{InstanceGpu, rows},
     res::{GpuMesh, Resources},
-    view::{I_CUT, I_HOLES},
+    view::{I_CUT, I_HOLES, I_UNSEEN},
 };
 use glam::Vec3;
 use skald_gpu::Cmd;
@@ -21,7 +21,7 @@ pub fn table(cmd: &Cmd, res: &Resources, c: &Camera, things: &[Instance], skins:
             p: rows(&i.prev),
             skinned: skin.map_or(0, |s| pool + s.at),
             mesh: i.mesh,
-            flags: flags(i, m, c),
+            flags: flags(i, m, c) | if skin.is_some_and(|s| !s.seen) { I_UNSEEN } else { 0 },
             scale: i.origin.map_or_else(|| stretch(i), |o| o.1),
             snow: i.snow,
             glow: i.glow,
@@ -32,7 +32,7 @@ pub fn table(cmd: &Cmd, res: &Resources, c: &Camera, things: &[Instance], skins:
             materials: paints.table(i),
             rt_first: skin.map_or(0, |s| if s.near { 0 } else { m.info.rt_far }),
             lod_error: skin.map_or(0.0, |s| s.error),
-            pad: [0; 2],
+            rays: 0,
             origin: i.spot(c.pos).map_or([0.0; 4], |o| {
                 let p = if !i.body.is_empty() { o.0 - m.center * o.1 } else { o.0 };
                 [p.x, p.y, p.z, o.1]
