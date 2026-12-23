@@ -73,6 +73,11 @@ impl Sprite {
             (self.play, self.rig) = (old.play, old.rig);
         }
     }
+    /// Ändert sich an ihm von selbst gerade nichts?
+    fn is_still(&self) -> bool {
+        let calm = self.rig.is_none() && self.flash[3] <= 0.0 && self.squash == [1.0; 2];
+        calm && self.play.is_still(&self.drawn.sheet.clips)
+    }
     /// Was ein Skript an den Knochen geändert hat
     pub fn bones(&self) -> Marks {
         let of = self.rig.as_deref().zip(self.drawn.sheet.puppet.as_ref());
@@ -98,6 +103,10 @@ impl World {
         let mut k = 0;
         while let Some(i) = self.entities.next(k, DRAWN) {
             k = i + 1;
+            // Ein Baum mit einem einzigen Bild steht nur da. Wer angefasst wird, gilt als bewegt
+            if self.entities[i].sprite.as_ref().is_none_or(|s| s.is_still()) {
+                continue;
+            }
             let e = &mut self.entities[i];
             let at = e.sprite.as_ref().filter(|s| s.rig.is_some()).map(|s| match flat {
                 true => place(e, s, texels, Vec2::ZERO),
@@ -123,7 +132,8 @@ impl World {
             }
             s.flash[3] = (s.flash[3] - dt / s.fade.max(0.01)).max(0.0);
             let back = 1.0 - (-dt * 14.0f32).exp();
-            s.squash = s.squash.map(|q| q + (1.0 - q) * back);
+            // Zuletzt genau 1: Nur dann liegt ein Bild wieder auf dem Punktraster
+            s.squash = s.squash.map(|q| if (1.0 - q).abs() < 1e-3 { 1.0 } else { q + (1.0 - q) * back });
         }
     }
 }
