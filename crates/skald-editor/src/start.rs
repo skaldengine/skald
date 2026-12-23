@@ -10,7 +10,7 @@ use egui::{Align2, Color32, CornerRadius, FontId, Rect, RichText, ScrollArea, Se
 use skald_core::files::Workspace;
 use std::{
     collections::HashMap,
-    path::{Path, PathBuf},
+    path::PathBuf,
     time::{Duration, Instant, SystemTime},
 };
 
@@ -119,7 +119,7 @@ impl Start {
             ui.vertical(|ui| {
                 ui.add_space(8.0);
                 ui.label(theme::strong(&self.title).size(28.0).color(theme::BRIGHT));
-                ui.label(RichText::new(format!("games/{}", self.game)).size(12.0).color(theme::WEAK));
+                ui.label(RichText::new(&self.game).size(12.0).color(theme::WEAK));
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
                     if main_button(ui, icons::FOOTPRINTS, "First steps", true).clicked() {

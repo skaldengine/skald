@@ -62,6 +62,7 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("entity", "collider.offset", "Collider", Step(0.01, " m")),
     ("entity", "mass", "Collider", Step(0.5, " kg")),
     ("entity", "climb", "Collider", Auto),
+    ("entity", "breaks", "Collider", Auto),
     ("entity", "name", "Script", Auto),
     ("entity", "group", "Script", Auto),
     ("entity", "tags", "Script", Words),
