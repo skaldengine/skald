@@ -85,6 +85,15 @@ def gang(g):
     fein = noise(q, 3.1, 4, 0.55, seed=4)
     weg = 0.62 * grob + 0.24 * block + 0.16 * (st(0.0, 0.55, kante) - 0.6) + 0.085 * fein
     q = q + n * weg[:, None] * (1 + 1.6 * vorn.ravel()[:, None])
+    # Der Weg bleibt frei: keine Nase ragt in den Raum, in dem jemand geht
+    mm = m.reshape(-1, 3)
+    unten = g(q[:, 0], q[:, 2])
+    quer, ueber = q[:, 0] - mm[:, 0], q[:, 1] - unten
+    drin = (np.abs(quer) < 1.45) & (ueber < 2.6) & (ueber > 0.35) & (S.ravel() > -0.3)
+    decke = drin & (hoch.ravel() > 0.75)
+    q[decke, 1] = unten[decke] + 2.6 + 0.25 * (ueber[decke] - 2.6)
+    wand = drin & ~decke
+    q[wand, 0] = mm[wand, 0] + np.sign(seite.ravel()[wand]) * (1.45 + 0.2 * (np.abs(quer[wand]) - 1.45))
     n = normalen(q, tris)
     moos = st(0.25, 0.8, n[:, 1] + 0.5 * noise(q, 1.3, 3, seed=5)) * st(9, -1, S.ravel())
     ritze = np.clip(0.75 + 0.5 * block - 0.35 * (1 - st(0, 0.3, kante)), 0.35, 1)
