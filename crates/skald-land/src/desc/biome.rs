@@ -50,6 +50,9 @@ pub struct PlantDesc {
     pub rt: bool,
     #[serde(default = "far")]
     pub far: f32,
+    /// Wie genau sie aus der Ferne gezeichnet wird
+    #[serde(default = "one")]
+    pub detail: f32,
     #[serde(default = "white")]
     pub tint: [f32; 3],
 }
@@ -70,6 +73,8 @@ pub struct GrassDesc {
     pub ground: Vec<String>,
     #[serde(default = "grass_far")]
     pub far: f32,
+    #[serde(default = "one")]
+    pub detail: f32,
     #[serde(default = "scale")]
     pub scale: [f32; 2],
     /// Größe der Flecken und ihr Anteil
@@ -124,6 +129,11 @@ impl BiomeDesc {
             ensure!(!p.models.is_empty(), "[[plant]] '{}' needs models", p.name);
             ensure!(p.spacing >= 0.15, "[[plant]] '{}': spacing below 0.15 m, use [[grass]] for that", p.name);
             ensure!(!known(&p.name), "[[plant]] '{}' exists twice", p.name);
+            ensure!(
+                p.place.cover.is_none() || p.far < 600.0,
+                "[[plant]] '{}' is itself what 'cover' measures (far >= 600). Use 'near' or 'noise'",
+                p.name
+            );
             for n in p.shy.keys().chain((!p.of.is_empty()).then_some(&p.of)) {
                 ensure!(known(n), "[[plant]] '{}' refers to '{n}', which has to stand above it", p.name);
             }

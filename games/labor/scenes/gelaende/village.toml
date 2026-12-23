@@ -69,6 +69,6 @@ rows = """
 model = "gelaende_signpost"
 ground = true
 rows = """
--281.2 0 258.6 24
+-286.5 0 257.5 24
 """
 

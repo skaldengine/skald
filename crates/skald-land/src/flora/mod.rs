@@ -142,6 +142,8 @@ fn bits(land: &Land, names: &[String]) -> Result<u32> {
 impl Land {
     /// Dem Land sagen, wo Wald steht
     pub fn plant(&mut self, f: &Flora) {
-        self.canopy = (!f.kinds.is_empty()).then(|| f.canopy(self));
+        if !f.kinds.is_empty() {
+            self.maps.cover = f.canopy(self);
+        }
     }
 }

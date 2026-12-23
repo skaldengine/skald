@@ -13,9 +13,9 @@ use std::{
 /// Kante eines Stücks und bis zu welcher Sichtweite seine Arten reichen. Das erste ist das Gras
 const RINGS: [(f32, f32); 5] = [(16.0, 0.0), (32.0, 100.0), (64.0, 320.0), (128.0, 1000.0), (256.0, f32::MAX)];
 /// Mehr davon stehen nicht zugleich im Bild, die fernsten bleiben weg
-const MOST: [usize; 2] = [9000, 13000];
+const MOST: [usize; 2] = [14000, 14000];
 /// Weiter als so wächst kein Gras, solange jeder Halm ein eigenes Ding ist
-const GRASS: f32 = 34.0;
+const GRASS: f32 = 40.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Debug)]
 struct Key {
@@ -182,18 +182,19 @@ impl Plants {
             let size = ((1.0 - d / limit) * 7.0).min(1.0);
             let mut i = Instance::new(mesh, p.xform * Mat4::from_scale(Vec3::splat(size.max(0.02))));
             (i.variation, i.snow) = (p.variation, s.snow);
-            let wind;
-            (wind, i.rt, i.tint) = if grass {
-                let t = self.flora.grasses[p.kind as usize].desc.tint;
-                (true, false, dyed(t))
+            let (wind, detail);
+            (wind, i.rt, i.tint, detail) = if grass {
+                let g = &self.flora.grasses[p.kind as usize].desc;
+                (true, false, dyed(g.tint), g.detail)
             } else {
                 let k = &self.flora.kinds[p.kind as usize].desc;
-                (k.wind, k.rt, dyed(k.tint))
+                (k.wind, k.rt, dyed(k.tint), k.detail)
             };
             if wind {
                 i.flags |= I_WIND;
-                i.lod_bias = if cards { 0.45 } else { 1.0 };
             }
+            // Dünne Blätter verschwinden in groben Stufen, und große Lappen statt Laub sieht man weit
+            i.lod_bias = detail * if cards { 1.5 } else { 1.0 };
             out.push(i);
         }
     }

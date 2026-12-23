@@ -16,6 +16,8 @@ enum Kind {
     Hills,
     Mountains,
     Rough,
+    /// Richtung des Gefälles durch die Größe des Landes
+    Tilt { along: Vec2 },
     Peak { at: Vec2, radius: f32 },
     /// Zielhöhe und Lage
     Plateau { level: f32, at: Vec2, radius: f32 },
@@ -51,6 +53,10 @@ impl Form {
     pub fn new(d: &LayerDesc, mask: Mask, seed: u32, g: &Ground) -> Result<Self> {
         use LayerKind::*;
         let kind = match d.kind {
+            Tilt => {
+                let to = d.angle.unwrap_or(180.0).to_radians();
+                Kind::Tilt { along: Vec2::new(to.sin(), -to.cos()) / g.size.max(1.0) }
+            }
             Hills => Kind::Hills,
             Mountains => Kind::Mountains,
             Rough => Kind::Rough,
@@ -124,6 +130,11 @@ impl Form {
                 let side = (1.0 - t) * t * 4.0;
                 let t = t.powf(1.0 + sharp * 0.7) * smooth(0.0, 0.25, t);
                 d.tall(400.0) * t * (1.0 + (r - 0.62) * 1.5 * side.min(1.0))
+            }
+            // Weit draußen hört das Gefälle auf, sonst läge der Horizont im Boden oder in den Wolken
+            Kind::Tilt { along } => {
+                let t = p.dot(*along);
+                -d.tall(50.0) * t / (1.0 + (t * 0.9).powi(4)).powf(0.25)
             }
             Kind::Plateau { level, at, radius } => {
                 let soft = d.soft.unwrap_or(40.0).max(0.1);

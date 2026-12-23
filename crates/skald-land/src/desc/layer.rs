@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Deserialize, Serialize, Debug, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum LayerKind {
+    Tilt,
     Hills,
     Mountains,
     Rough,
@@ -209,6 +210,7 @@ impl LayerDesc {
     pub fn check(&self) -> Result<()> {
         use LayerKind::*;
         let (uses, needs): (&[&str], &[&str]) = match self.kind {
+            Tilt => (&["height", "angle"], &[]),
             Hills => (&["height", "size", "octaves", "rough"], &[]),
             Mountains => (&["height", "size", "octaves", "sharp", "warp"], &[]),
             Rough => (&["height", "size", "octaves", "rough"], &[]),
@@ -222,7 +224,7 @@ impl LayerDesc {
             Erosion => (&["amount", "rock", "fine"], &[]),
             Slump => (&["angle", "amount"], &[]),
             Smooth => (&["radius"], &[]),
-            River => (&["from", "to", "via", "width", "depth", "valley", "wind", "water"], &["from", "name"]),
+            River => (&["from", "to", "via", "width", "depth", "valley", "wind", "water", "sound"], &["from", "name"]),
             Lake => (&["at", "level", "depth", "radius", "water"], &["at", "name"]),
             Strokes => (&["mode", "rows", "ground", "kinds"], &["rows"]),
         };
@@ -230,6 +232,7 @@ impl LayerDesc {
         for k in &set {
             ensure!(uses.contains(k) || *k == "name", "{:?} does not use '{k}'. It knows: {}", self.kind, uses.join(", "));
         }
+        ensure!(self.place.cover.is_none(), "'cover' asks for plants, and they come after the shape of the land");
         for k in needs {
             ensure!(set.contains(k), "{:?} needs '{k}'", self.kind);
         }
@@ -275,6 +278,7 @@ impl LayerDesc {
             ("wind", self.wind.is_some()),
             ("level", self.level.is_some()),
             ("water", self.water.is_some()),
+            ("sound", !self.sound.is_empty()),
             ("mode", self.mode != StrokeMode::Raise),
             ("ground", !self.ground.is_empty()),
             ("kinds", !self.kinds.is_empty()),

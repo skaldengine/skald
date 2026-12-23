@@ -70,6 +70,9 @@ fn dig(f: &mut Field, at: Vec2, radius: f32, depth: f32, level: Option<f32>) {
         let bend = 1.0 + crate::noise::fbm(p / (radius * 0.9), seed, 3, 0.5, 0.0) * 0.45;
         let out = p.distance(at) - radius * bend;
         let t = 1.0 + out / (radius * bend);
+        // Am Hang steigt das Ufer erst flach an und wird nach oben steiler, bis es ihn trifft
+        let far = out.max(0.0);
+        let bank = level + 0.7 + far * 0.16 + far * far * 0.4 / radius;
         if t < 1.0 {
             // Flaches Ufer, dann tiefer
             let s = 1.0 - t;
@@ -77,6 +80,6 @@ fn dig(f: &mut Field, at: Vec2, radius: f32, depth: f32, level: Option<f32>) {
         }
         // Damm, wo der Boden draußen tiefer wäre
         let dam = level + 0.7 - (out - radius * 0.12).max(0.0) * 0.45;
-        h.max(dam)
+        h.max(dam).min(bank.max(dam))
     });
 }

@@ -12,7 +12,7 @@ use glam::Vec2;
 use twox_hash::XxHash3_64;
 
 /// Ändert sich, wenn sich die Rechnung ändert
-const VERSION: u32 = 2;
+const VERSION: u32 = 3;
 
 /// `early` Ebenen fragen das Raster oder rechnen darauf
 pub(super) fn hash(d: &LandDesc, early: usize, from: &Sources) -> Result<u64> {
@@ -28,6 +28,7 @@ pub(super) fn hash(d: &LandDesc, early: usize, from: &Sources) -> Result<u64> {
         seed: d.seed,
         base: d.base,
         grid: d.grid,
+        horizon: d.horizon,
         sea: d.sea,
         spline: if asks { d.spline.clone() } else { vec![] },
         layer,
@@ -100,6 +101,7 @@ pub(super) fn save(to: &dyn Keep, hash: u64, w: &Whole) {
     let mut o = Out(vec![]);
     o.field(Some(&w.field));
     o.field(w.shore.as_ref());
+    o.field(w.far.as_ref());
     o.num(w.lakes.len());
     for l in &w.lakes {
         o.text(&l.name);
@@ -124,7 +126,7 @@ pub(super) fn save(to: &dyn Keep, hash: u64, w: &Whole) {
 pub(super) fn load(from: &dyn Keep, hash: u64) -> Option<Whole> {
     let raw = zstd::stream::decode_all(&from.get(&file(hash))?[..]).ok()?;
     let mut i = In(&raw);
-    let (field, shore) = (i.field()??, i.field()?);
+    let (field, shore, far) = (i.field()??, i.field()?, i.field()?);
     let mut lakes = vec![];
     for _ in 0..i.num()? {
         let name = i.text()?;
@@ -144,5 +146,5 @@ pub(super) fn load(from: &dyn Keep, hash: u64) -> Option<Whole> {
         rivers.push(l);
     }
     let notes = (0..i.num()?).map(|_| i.text()).collect::<Option<Vec<_>>>()?;
-    Some(Whole { field, shore, lakes, rivers, notes })
+    Some(Whole { field, shore, far, lakes, rivers, notes })
 }

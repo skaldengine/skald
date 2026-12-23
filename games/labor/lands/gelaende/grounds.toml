@@ -1,31 +1,37 @@
 [[ground]]
 name = "meadow"
-material = { set = "himmel_wiese", size = 3 }
+material = { set = "himmel_wiese", size = 3, tint = [0.42, 0.62, 0.42] }
 
 [[ground]]
-name = "wood"                  # leaves and needles, wherever trees like it
-material = { set = "geometrie_forest_leaves_02", size = 2.5 }
-where = { moist = [0.22, 0.95], height = [-50, 430], slope = [0, 38], noise = [90, 0.62] }
+name = "wood"                  # leaves and needles under the trees
+material = { set = "geometrie_forest_leaves_02", size = 2.5, tint = [0.34, 0.46, 0.62] }
+where = { cover = [0.3, 1], slope = [0, 42], fade = 0.4 }
 
 [[ground]]
 name = "earth"
-material = { set = "earth", size = 2 }
-where = { slope = [27, 40], noise = [24, 0.55] }
+material = { set = "earth", size = 2, tint = [0.95, 0.88, 0.75] }
+where = { slope = [30, 42], noise = [24, 0.45], fade = 0.5 }
 
 [[ground]]
 name = "pebbles"
-material = { set = "geometrie_ganges_river_pebbles", size = 2.5 }
-where = { near = { river = 7, lake = 6 } }
+material = { set = "geometrie_ganges_river_pebbles", size = 2.5, tint = [0.72, 0.74, 0.76] }
+where = { near = { river = 5, lake = 4 } }
 
 [[ground]]
 name = "gravel"
-material = { set = "himmel_kies", size = 2.2 }
+material = { set = "himmel_kies", size = 2.2, tint = [0.8, 0.78, 0.74] }
+
+[[ground]]
+name = "slab"                  # rock that lies flat enough for moss and lichen
+material = { set = "himmel_fels", size = 4.5 }
+sides = true
+where = { slope = [37, 90], fade = 0.12 }
 
 [[ground]]
 name = "rock"
-material = { set = "geometrie_rock_pitted_mossy", size = 5 }
+material = { set = "klettern_hoehle_marble_cliff_05", size = 6, tint = [0.5, 0.53, 0.57] }
 sides = true
-where = { slope = [38, 90] }
+where = { slope = [43, 90], noise = [70, 0.72], fade = 0.12 }
 
 [[ground]]
 name = "snow"

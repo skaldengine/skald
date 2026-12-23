@@ -88,6 +88,7 @@ Layers are like those of a picture: each changes what the ones before it made, n
 
 | `kind` | Makes | Its keys |
 |---|---|---|
+| `tilt` | The whole land falls to one side, so that rivers flow | `height` 50 (from one edge to the other), `angle` 180 (compass direction it falls to, 0 = north) |
 | `hills` | Soft rolling ground | `height` 40, `size` 400, `octaves` 5, `rough` 0.5 |
 | `mountains` | Ridges and valleys | `height` 500, `size` 1800, `octaves` 7, `sharp` 1.0, `warp` 0.35 (how far ridges bend) |
 | `rough` | Bumps and stones, the detail for near | `height` 0.35, `size` 6, `octaves` 4 |
@@ -122,6 +123,7 @@ Layers are like those of a picture: each changes what the ones before it made, n
 | `moist` | `[from, to]`, 0 = dry ridge, 1 = wet hollow, next to water 1 |
 | `light` | `[from, to]`, 0 = in the shade of the mountains all day, 1 = open sky |
 | `curve` | `[from, to]`, −1 = hollow, 1 = edge or ridge |
+| `cover` | `[from, to]`, 0 to 1, how closely tall plants stand (`far` of at least 600). For grounds, regions, grass and small plants: leaves under trees, sound of a wood |
 | `near`, `away` | `{ river = 12, road = 4 }`: closer to, or further away than this many metres from a [spline](#splines), a river, a lake (all of a kind, or one by name) or `"water"`. With several, `near` wants one of them close, `away` all of them far |
 | `noise` | `[size, share]`: patches of this size, covering this share of the area |
 | `fade` | How soft `height`, `slope` and the others are, as a share of their range, 0.15 |
@@ -333,6 +335,7 @@ far = 90
 | `mesh` | false | Collides with its triangles, for rocks |
 | `wind`, `rt` | true | |
 | `far` | 200 | Not drawn beyond |
+| `detail` | 1 | 2 = twice as fine from afar, 0.5 = coarser and cheaper. `[[grass]]` has it too |
 | `tint` | `[1, 1, 1]` | |
 
 Plants are not entities. Nobody finds them with `world:find`, and a million of them cost a few megabytes. Scripts ask with `world:plants(pos, radius)` and take one away with `world:cut_plant(id)`. A [saved game](saving.md) remembers it.

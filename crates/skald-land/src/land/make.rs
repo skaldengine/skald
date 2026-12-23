@@ -1,5 +1,5 @@
 //! Ein Land ausrechnen.
-use super::{Land, Sources, Use, cache, lake_near, maps};
+use super::{Land, Sources, Use, beyond::beyond, cache, lake_near, maps};
 use crate::{
     desc::{LandDesc, LayerDesc, LayerKind, SplineDesc, SplineKind},
     field::{Field, distance},
@@ -17,6 +17,8 @@ use glam::Vec2;
 pub(super) struct Whole {
     pub field: Field,
     pub shore: Option<Field>,
+    /// Bis zum Horizont, grob
+    pub far: Option<Field>,
     pub lakes: Vec<Lake>,
     pub rivers: Vec<Line>,
     pub notes: Vec<String>,
@@ -73,6 +75,7 @@ impl Land {
             hash,
             field: whole.field,
             shore: whole.shore,
+            far: whole.far,
             lakes: whole.lakes,
             lines,
             early,
@@ -80,7 +83,6 @@ impl Land {
             grounds: vec![],
             regions: vec![],
             volumes: vec![],
-            canopy: None,
             notes: whole.notes,
         };
         land.maps = maps::make(&land);
@@ -223,8 +225,10 @@ fn grid(
             }
         }
     }
+    let set = Setting { lines: &lines, lakes: m.shore.as_ref(), sea: d.sea, field: None, maps: None };
+    let far = beyond(d, on, early, &set);
     let rivers = lines.split_off(flat.len());
-    Ok(Whole { field: f, shore: m.shore, lakes: m.lakes, rivers, notes })
+    Ok(Whole { field: f, shore: m.shore, far, lakes: m.lakes, rivers, notes })
 }
 /// Schichten, die das ganze Raster auf einmal ändern
 fn rain(f: &mut Field, l: &LayerDesc, d: &LandDesc, seed: u32, mask: Option<&Field>) {

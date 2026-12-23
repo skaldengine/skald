@@ -137,3 +137,31 @@ fn a_brook_ends_in_the_river_it_meets() {
     assert!((there.y - end.y).abs() < 0.4, "{} {}", there.y, end.y);
     assert!(land.height(there.xz(), 0.25, Use::Walk) < there.y - 0.3, "the bed is filled up");
 }
+#[test]
+fn a_lake_on_a_slope_has_banks() {
+    let lake = "[[layer]]\nkind = \"lake\"\nname = \"tarn\"\nat = [0, 0]\nradius = 70\ndepth = 8\n";
+    let stones = "[[layer]]\nkind = \"rough\"\nheight = 3\nsize = 30\n";
+    // Ein Hang mit einem halben Meter auf den Meter
+    let slope = "[[layer]]\nkind = \"tilt\"\nangle = 180\nheight = 500\n";
+    let l = make(&format!("size = 1024\nbase = 40\n{slope}{lake}{stones}"), None);
+    let level = l.lakes[0].level;
+    assert!(l.height(Vec2::new(0.0, -200.0), 1.0, Use::Walk) > level + 60.0, "no slope");
+    for k in 0..36 {
+        let dir = Vec2::from_angle(k as f32 * 0.1745);
+        for m in 0..130 {
+            let (a, b) = (dir * m as f32, dir * (m + 1) as f32);
+            let (y, up) = (l.height(a, 1.0, Use::Walk), l.height(b, 1.0, Use::Walk));
+            assert!((up - y).abs() < 1.9, "a wall at {a}: {y} {up}");
+            assert!(l.water(a).is_some() || y > level - 0.35, "dry ground below the water at {a}: {y} {level}");
+        }
+    }
+}
+#[test]
+fn rain_falls_beyond_the_edge_too() {
+    let l = valley();
+    let f = l.far.as_ref().expect("the valley has erosion");
+    assert!(f.covers(Vec2::splat(l.desc.size * 0.5 + l.desc.horizon)));
+    // Ohne Regen ist die Spitze eines Bergs so steil wie nirgends sonst
+    let steep = (0..f.v.len()).map(|i| f.slope(f.place(i % f.n, i / f.n)).length()).fold(0.0, f32::max);
+    assert!(steep < 2.5, "{steep}");
+}

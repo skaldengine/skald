@@ -20,6 +20,8 @@ pub struct Where {
     pub moist: Option<[f32; 2]>,
     pub light: Option<[f32; 2]>,
     pub curve: Option<[f32; 2]>,
+    /// Wie dicht hohe Pflanzen stehen
+    pub cover: Option<[f32; 2]>,
     /// Art oder Name einer Linie, eines Sees oder "water" → Meter
     pub near: BTreeMap<String, f32>,
     pub away: BTreeMap<String, f32>,
@@ -41,6 +43,7 @@ impl Default for Where {
             moist: None,
             light: None,
             curve: None,
+            cover: None,
             near: BTreeMap::new(),
             away: BTreeMap::new(),
             noise: None,

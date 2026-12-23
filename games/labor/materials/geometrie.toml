@@ -1,0 +1,81 @@
+# Materials of the scanned plants and rocks. The full file comes with the topic geometrie
+[geometrie_namaqualand_boulder_02]
+a = { set = "geometrie_namaqualand_boulder_02", uv = true, tint = [0.78, 0.82, 0.78], metal = 0 }
+c = { set = "geometrie_rock_pitted_mossy", size = 0.9 }
+wear = 0
+moss = 0.3
+[geometrie_namaqualand_boulder_05]
+a = { set = "geometrie_namaqualand_boulder_05", uv = true, tint = [0.9, 0.9, 0.88], metal = 0 }
+c = { set = "geometrie_rock_pitted_mossy", size = 0.9 }
+wear = 0
+moss = 0.3
+[geometrie_boulder_01]
+a = { set = "geometrie_boulder_01", uv = true, tint = [0.62, 0.74, 0.86], metal = 0 }
+c = { set = "geometrie_rock_pitted_mossy", size = 1.1 }
+wear = 0
+moss = 0.3
+[geometrie_dead_tree_trunk]
+a = { set = "geometrie_dead_tree_trunk", uv = true, metal = 0 }
+wear = 0
+moss = 0.3
+[geometrie_island_tree_01]
+a = { set = "geometrie_island_tree_01", uv = true, metal = 0 }
+wear = 0
+two_sided = true
+[geometrie_island_tree_01_branches]
+a = { set = "geometrie_island_tree_01_branches", uv = true, metal = 0, bump = 0.5 }
+wear = 0
+two_sided = true
+[geometrie_island_tree_01_leaves]
+a = { set = "geometrie_island_tree_01_leaves", uv = true, tint = [0.72, 0.92, 0.60], metal = 0 }
+wear = 0
+cutout = true
+sss = 0.6
+[geometrie_island_tree_02]
+a = { set = "geometrie_island_tree_02", uv = true, metal = 0 }
+wear = 0
+two_sided = true
+[geometrie_island_tree_02_branches]
+a = { set = "geometrie_island_tree_02_branches", uv = true, metal = 0, bump = 0.5 }
+wear = 0
+two_sided = true
+[geometrie_island_tree_02_leaves]
+a = { set = "geometrie_island_tree_02_leaves", uv = true, tint = [0.72, 0.92, 0.60], metal = 0 }
+wear = 0
+cutout = true
+sss = 0.6
+[geometrie_shrub_01]
+a = { set = "geometrie_shrub_01", uv = true, metal = 0 }
+wear = 0
+cutout = true
+sss = 0.6
+[geometrie_shrub_04]
+a = { set = "geometrie_shrub_04", uv = true, metal = 0 }
+wear = 0
+cutout = true
+sss = 0.6
+[geometrie_fern_02]
+a = { set = "geometrie_fern_02", uv = true, tint = [0.80, 0.92, 0.75], metal = 0 }
+wear = 0
+cutout = true
+sss = 0.6
+[geometrie_grass_medium_01]
+a = { set = "geometrie_grass_medium_01", uv = true, metal = 0 }
+wear = 0
+cutout = true
+sss = 0.6
+[geometrie_grass_medium_02]
+a = { set = "geometrie_grass_medium_02", uv = true, metal = 0 }
+wear = 0
+cutout = true
+sss = 0.6
+[geometrie_celandine_01]
+a = { set = "geometrie_celandine_01", uv = true, metal = 0 }
+wear = 0
+cutout = true
+sss = 0.6
+[geometrie_dandelion_01]
+a = { set = "geometrie_dandelion_01", uv = true, metal = 0 }
+wear = 0
+cutout = true
+sss = 0.6

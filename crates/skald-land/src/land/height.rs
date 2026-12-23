@@ -1,6 +1,6 @@
 //! Die Höhe an einer Stelle: Raster, feine Schichten, Flussbetten, Straßen.
-use super::Land;
-use crate::{line::Line, noise::smooth, shape::carve};
+use super::{Land, beyond::banks};
+use crate::{desc::LayerKind, line::Line, noise::smooth, shape::carve};
 use glam::Vec2;
 
 /// Wofür die Höhe gebraucht wird
@@ -25,7 +25,9 @@ impl Land {
         let mut h = self.rough(p, least);
         let s = self.setting();
         for l in &self.late {
-            h = l.apply(p, h, least, &s);
+            let new = l.apply(p, h, least, &s);
+            let k = if l.d.kind == LayerKind::Rough { banks(self.shore.as_ref(), p) } else { 1.0 };
+            h += (new - h) * k;
         }
         self.beds(p, h, false)
     }
@@ -54,8 +56,13 @@ impl Land {
         own + (self.field.cubic(q) - self.outside(q, least)) * (1.0 - smooth(0.0, RETURN, far))
     }
     fn outside(&self, p: Vec2, least: f32) -> f32 {
-        let s = crate::mask::Setting { field: None, maps: None, ..self.setting() };
-        let h = self.early.iter().fold(self.desc.base, |h, l| l.apply(p, h, least, &s));
+        let h = match self.far.as_ref().filter(|f| f.covers(p)) {
+            Some(f) => f.cubic(p),
+            None => {
+                let s = crate::mask::Setting { field: None, maps: None, ..self.setting() };
+                self.early.iter().fold(self.desc.base, |h, l| l.apply(p, h, least, &s))
+            }
+        };
         // Draußen hat noch niemand Täler gegraben
         self.beds(p, h, true)
     }

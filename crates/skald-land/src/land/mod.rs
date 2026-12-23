@@ -1,5 +1,6 @@
 //! Ein Land aus seiner Beschreibung: erst alles, was das ganze Gebiet auf einmal braucht (auf einem Raster, wird
 //! aufgehoben), dann ist jede Stelle für sich berechenbar, so fein man will.
+mod beyond;
 mod cache;
 mod carpet;
 mod height;
@@ -52,6 +53,8 @@ pub struct Land {
     pub maps: Maps,
     /// Abstand zum Ufer des nächsten Sees, innen negativ
     pub shore: Option<Field>,
+    /// Fortsetzung bis zum Horizont, wenn der Regen dort auch fallen muss
+    far: Option<Field>,
     pub lakes: Vec<Lake>,
     /// Erst die der Datei in ihrer Reihenfolge, dann die Flüsse
     pub lines: Vec<Line>,
@@ -61,8 +64,6 @@ pub struct Land {
     grounds: Vec<Mask>,
     regions: Vec<Mask>,
     pub volumes: Vec<Volume>,
-    /// Wie dicht der Wald steht, für den Blick in die Ferne
-    pub(crate) canopy: Option<Field>,
     /// Was beim Rechnen auffiel, für `skald land describe` und `skald inspect`
     pub notes: Vec<String>,
 }
@@ -86,8 +87,10 @@ impl Land {
     pub fn covers(&self, p: Vec2) -> bool {
         p.abs().max_element() <= self.desc.size * 0.5
     }
+    /// Wie dicht der Wald steht, auch für den Blick in die Ferne
     pub fn canopy(&self, p: Vec2) -> f32 {
-        self.canopy.as_ref().map_or(0.0, |c| if c.covers(p) { c.linear(p) } else { 0.0 })
+        let c = &self.maps.cover;
+        if c.covers(p) { c.linear(p) } else { 0.0 }
     }
     /// Linie nach Namen
     pub fn line(&self, name: &str) -> Option<&Line> {

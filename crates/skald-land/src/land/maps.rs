@@ -14,7 +14,11 @@ const MOST: usize = 1025;
 
 pub(super) fn none() -> Maps {
     let f = |v: f32| Field { n: 2, lo: -1.0, step: 2.0, v: vec![v; 4] };
-    Maps { moist: f(0.4), light: f(1.0), curve: f(0.0) }
+    Maps { moist: f(0.4), light: f(1.0), curve: f(0.0), cover: bare() }
+}
+/// Noch steht kein Wald
+fn bare() -> Field {
+    Field { n: 2, lo: -1.0, step: 2.0, v: vec![0.0; 4] }
 }
 pub(super) fn make(l: &Land) -> Maps {
     let mut f = Field::around(l.desc.size, (l.desc.size / (MOST - 1) as f32).max(l.field.step));
@@ -26,7 +30,7 @@ pub(super) fn of(f: &Field, lines: &[Line], shore: Option<&Field>) -> Maps {
     let small = if f.n > MOST { Some(f.resized(MOST)) } else { None };
     let f = small.as_ref().unwrap_or(f);
     let ((moist, light), curve) = rayon::join(|| rayon::join(|| moist(f, lines, shore), || open_sky(f)), || curve(f));
-    Maps { moist, light, curve }
+    Maps { moist, light, curve, cover: bare() }
 }
 /// Wie viel Wasser sich sammelt (Topographic Wetness Index), und nahe am Wasser ist es nass
 fn moist(f: &Field, lines: &[Line], shore: Option<&Field>) -> Field {

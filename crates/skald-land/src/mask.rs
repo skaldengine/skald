@@ -14,6 +14,7 @@ pub struct Facts {
     pub moist: f32,
     pub light: f32,
     pub curve: f32,
+    pub cover: f32,
 }
 /// Karten des ganzen Landes, aus denen die Facts kommen
 #[derive(Clone, Debug)]
@@ -21,6 +22,8 @@ pub struct Maps {
     pub moist: Field,
     pub light: Field,
     pub curve: Field,
+    /// Anteil des Bodens unter hohen Pflanzen. Null, bis der Wald steht
+    pub cover: Field,
 }
 /// Alles, worauf sich eine Bedingung beziehen kann, so weit es schon da ist
 #[derive(Clone, Copy)]
@@ -39,11 +42,13 @@ impl Setting<'_> {
     }
     /// Mit bekanntem Gefälle
     pub fn facts_on(&self, p: Vec2, height: f32, g: Vec2) -> Facts {
-        let (moist, light, curve) = match self.maps {
-            Some(m) => (m.moist.linear(p), m.light.linear(p), m.curve.linear(p)),
-            None => (0.4, 1.0, 0.0),
-        };
-        Facts { height, slope: g.length().atan().to_degrees(), down: -g.normalize_or_zero(), moist, light, curve }
+        let mut f = Facts { height, moist: 0.4, light: 1.0, down: -g.normalize_or_zero(), ..Default::default() };
+        f.slope = g.length().atan().to_degrees();
+        if let Some(m) = self.maps {
+            (f.moist, f.light) = (m.moist.linear(p), m.light.linear(p));
+            (f.curve, f.cover) = (m.curve.linear(p), m.cover.linear(p));
+        }
+        f
     }
 }
 
@@ -152,6 +157,7 @@ impl Mask {
         k *= span(w.moist, f.moist, w.fade, 0.0, 1.0);
         k *= span(w.light, f.light, w.fade, 0.0, 1.0);
         k *= span(w.curve, f.curve, w.fade, -1.0, 1.0);
+        k *= span(w.cover, f.cover, w.fade, 0.0, 1.0);
         if let Some([dir, wide]) = w.faces {
             let d = Vec2::new(dir.to_radians().sin(), -dir.to_radians().cos());
             let off = f.down.dot(d).clamp(-1.0, 1.0).acos().to_degrees();
