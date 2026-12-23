@@ -74,7 +74,7 @@ where = { height = [30, 420], slope = [0, 34] }
 
 ### Layers
 
-Layers are like those of a picture: each changes what the ones before it made, none is ever destroyed, and `off = true` takes one out. The land is computed again from the text whenever it changes.
+Layers are like those of a picture: each changes what the ones before it made, none is ever destroyed, and `off = true` takes one out. The land is computed again from the text whenever it changes. That happens when a scene that names it is loaded, never for the other scenes of the game, and the result is kept in `cache/cooked`.
 
 | Key | Default | Meaning |
 |---|---|---|

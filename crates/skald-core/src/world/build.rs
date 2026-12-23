@@ -1,5 +1,5 @@
 //! Eine Welt aus ihrer Szene aufbauen: Figuren laden, Boden und Wände anlegen, Dinge hinstellen, Bewuchs verteilen (`scatter.rs`).
-use super::{Cloths, Moods, World, Wrecks, Yard};
+use super::{Cloths, Moods, Scape, World, Wrecks, Yard};
 use crate::{
     acoustics::Acoustics,
     assets::{Assets, Height},
@@ -24,16 +24,26 @@ use std::{
     sync::Arc,
 };
 
-/// Alle Modelle. Wer nur aus einem Material mit special = "terrain" besteht, ist Gelände
-pub(super) fn grounds(a: &Assets, mats: &[(String, MaterialDesc)]) -> HashMap<String, Arc<MeshInfo>> {
+/// Alle Modelle, auch die Straßen und Höhlen des Landes, die erst mit ihm entstanden. Wer nur aus einem Material mit
+/// special = "terrain" besteht, ist Gelände
+pub(super) fn grounds(
+    a: &Assets,
+    mats: &[(String, MaterialDesc)],
+    scape: Option<&Scape>,
+) -> Result<HashMap<String, Arc<MeshInfo>>> {
     let mut all = a.models.clone();
+    for p in scape.iter().flat_map(|s| &s.country.parts) {
+        if !all.contains_key(&p.model) {
+            all.insert(p.model.clone(), Arc::new(a.cook.mesh_info(&p.model)?));
+        }
+    }
     for m in all.values_mut() {
         let [only] = &m.materials[..] else { continue };
         if mats.iter().any(|(n, d)| n == only && d.special == "terrain") {
             Arc::make_mut(m).ground = true;
         }
     }
-    all
+    Ok(all)
 }
 
 impl World {
@@ -138,7 +148,8 @@ impl World {
         };
         let book = Arc::new(Book::load(a)?);
         let mats = a.materials()?;
-        let scape = super::Scape::new(height.as_ref());
+        let scape = Scape::new(height.as_ref());
+        let models = grounds(a, &mats, scape.as_deref())?;
         Ok(Self {
             weather: Weather::new(&scene, height.as_deref(), seed).with_context(|| format!("scenes/{name}.toml"))?,
             entities: Default::default(),
@@ -210,7 +221,7 @@ impl World {
             sim: None,
             speech: a.speech()?,
             garage: None,
-            models: grounds(a, &mats),
+            models,
             decal_materials: mats.iter().filter(|m| m.1.decal.is_some()).map(|m| m.0.clone()).collect(),
             materials: mats.into_iter().map(|m| m.0).collect(),
             pictures: a.lamp_pictures(),
