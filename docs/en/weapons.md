@@ -399,6 +399,9 @@ A bot sees with [senses](ai.md#senses), moves on the [navigation mesh](ai.md) an
 | Masters recoil | 20 % | 50 % | 80 % | 95 % |
 | Aims at the head | never | seldom | often | mostly |
 | Uses cover, changes place, throws | seldom | sometimes | yes | yes |
+| Fights from cover | 10 % | 35 % | 60 % | 75 % |
+
+Hurt or with an empty magazine a bot hides behind whatever stands around, see [Cover](ai.md#cover). With a gun that suits the distance it also fights from there: it crouches behind a crate or stands beside a door frame, comes out for a second or two, and goes back in when it is hit or has to reload. It gives the place up when the enemy comes round or after about 9 s. `cover` in the level says how often it does that, 0 is never.
 
 A level can be a table instead: `{ react = 0.3, error = 2, … }`. All values are in `gunner.levels`. `gunner.goal = function(bot) … end` tells bots where to go. Matches do that for their objectives. It returns `{ pos, radius, why }` and, if wanted: `hold` (stays there), `use` (holds the key there), `urgent` (goes on when it sees somebody and shoots on the way), `run` (runs with its back to those who follow and fights only who stands in the way).
 
