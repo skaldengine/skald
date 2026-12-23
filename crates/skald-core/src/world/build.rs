@@ -183,6 +183,7 @@ impl World {
             store: Default::default(),
             store_dirty: false,
             log: vec![],
+            witness: None,
             ai: Default::default(),
             speech: a.speech()?,
             models: grounds(a, &mats),

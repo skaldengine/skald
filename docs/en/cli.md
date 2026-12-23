@@ -178,6 +178,10 @@ Checks all files and starts every scene. No graphics card needed. Gives a hint a
 
 Runs the bots in `bots/`, `--jobs` limits how many at the same time. Compares what a step costs with [`budget.toml`](performance.md#limits-for-a-scene). No graphics card needed. See [Bots](testing.md#bots).
 
+### `skald playtest [--runs N]`
+
+Players of five styles play the game. Reports crashes, holes, dead ends, unreachable goals, hits from outside the picture and more, each with a replay and a picture. Fails if one of them is serious. See [Playtest](playtest.md).
+
 ### `skald doctor [--report]`
 
 Says what this computer can do and what it lacks. With `--report` it renders the fixed views of the game and writes everything into one HTML file for somebody who looks for a mistake on a card they do not own. Nothing is sent. See [Graphics cards and reports](graphics-cards.md).
@@ -376,6 +380,7 @@ The answer is `{"ok": …}` or `{"error": "…"}`.
 |---|---|
 | `cache/dev/` | Pictures and reports of the dev mode |
 | `cache/tests/`, `cache/compare/` | Failed bots and pictures |
+| `cache/playtest/<game>/` | Report, recordings and pictures of the last `skald playtest` |
 | `cache/hitches/`, `cache/crash/` | Frames that took [too long](performance.md#stutters), and [crashes](graphics-cards.md#after-a-crash) |
 | `cache/saves/<game>/` | Saved games of the dev mode |
 | `cache/texts/` | Tables from `skald text export --csv` |

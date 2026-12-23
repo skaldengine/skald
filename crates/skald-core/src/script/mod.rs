@@ -20,6 +20,7 @@ mod mind;
 mod motion;
 mod nav;
 mod print;
+mod probe;
 mod rewind;
 mod save;
 mod seek;

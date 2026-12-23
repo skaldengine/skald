@@ -258,6 +258,51 @@ scene = "wasser"
 at = 2
 cam = [6, -1.1, 8]
 target = [0, -0.9, -5]
+[[picture]]
+name = "spieltest_bridge"
+scene = "spieltest"
+at = 2
+cam = [13, 12.5, 26]
+target = [-1.5, 7.5, 3]
+fov = 54
+
+# Sky and weather: fair morning, storm, dusk after rain, snow
+[[picture]]
+name = "himmel_fair"
+scene = "himmel"
+at = 4
+eval = "world.sky.speed=0 world.sky.time=9.5 world.weather:set('fair',0)"
+cam = [7, 7.2, 31]
+target = [-4, 7.5, -60]
+fov = 60
+limit = 6
+[[picture]]
+name = "himmel_storm"
+scene = "himmel"
+at = 4
+eval = "world.sky.speed=0 world.sky.time=14 world.weather:set('storm',0) world.weather.wet=1 world.weather.puddles=1"
+cam = [7, 7.2, 31]
+target = [-4, 7.5, -60]
+fov = 60
+limit = 6
+[[picture]]
+name = "himmel_dusk"
+scene = "himmel"
+at = 4
+eval = "world.sky.speed=0 world.sky.time=19.3 world.weather:set('cloudy',0) world.weather.wet=1"
+cam = [7, 7.2, 31]
+target = [-4, 7.5, -60]
+fov = 60
+limit = 6
+[[picture]]
+name = "himmel_snow"
+scene = "himmel"
+at = 4
+eval = "world.sky.speed=0 world.sky.time=11 world.weather:set('snow',0) world.weather.snow_depth=0.2"
+cam = [7, 7.2, 31]
+target = [-4, 7.5, -60]
+fov = 60
+limit = 6
 
 # Processor: the clock of stones
 [[picture]]

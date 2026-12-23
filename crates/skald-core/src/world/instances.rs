@@ -31,7 +31,7 @@ impl World {
         // Die Liste von vorhin: Ihr Speicher ist schon da
         let mut out = self.spare.take();
         out.resize_with(shown.len(), || Instance::new(0, Mat4::IDENTITY));
-        each_with(&mut out, CHUNK / 4, |k, i| *i = self.describe(&shown[k]));
+        each_with(&mut out, CHUNK / 4, |k, i| *i = self.drawn(&shown[k]));
         self.nearest(&mut out);
         out
     }
@@ -65,7 +65,7 @@ impl World {
             out.push(Shown { e, mesh: m, skinned, size: size * thin.0, model });
         }
     }
-    fn describe(&self, s: &Shown) -> Instance {
+    fn drawn(&self, s: &Shown) -> Instance {
         let mut i = self.instance(s.e, s.mesh, s.skinned);
         if s.size != 1.0 {
             i.xform *= Mat4::from_scale(Vec3::splat(s.size));

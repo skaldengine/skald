@@ -7,6 +7,7 @@ mod docs;
 pub mod listen;
 pub mod motions;
 pub mod pack;
+pub mod playtest;
 pub mod recipe;
 pub mod scene;
 mod speech;
