@@ -83,6 +83,7 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `tr(key, values, text)` | Text in the present language, see [Texts](texts.md) |
 | `facts.name` | What is [true in the story](quests.md#facts) |
 | `on_tick(f, order)`, `on_draw(f, order)` | For modules: run `f` before the `tick` or with the `draw` of the scene script. Smaller `order` comes first. |
+| `folder(name)` | Names of all TOML files in a folder of the game, sorted: `folder("weapons")` |
 | `data(path)` | Read `<path>.toml` from the game folder as a table |
 
 `rand`, `math.random` and `os.clock` use the world's own generator and clock, so recordings stay valid. `math.randomseed` does nothing.
@@ -235,6 +236,10 @@ Further fields of entities with a `character`:
 | `e:enter(state)`, `e:param(name, value)` | Control the [`moves`](motion.md#moves) of a character with recorded motion |
 | `e:overlay(slot, clip, { fade, speed, weight })` | Put a clip on top of everything else, one per slot. nil takes it away. |
 | `e:reach("hand_r", pos, { fade, weight, rot })` | Bring a hand to a place in the world and keep it there. nil lets go. |
+| `e:grip(point)` | The left hand takes hold of the thing in the right one. `point` is measured in the right fist: x along its stick, z towards the knuckles, y to the right. Far from the fist the hand carries from below, close to it it wraps around. nil lets go. [`skald/shooter`](weapons.md) does this for guns. |
+| `e:view{ pos, rot, fov, on }` | Hold a thing with a model in front of the eye, with its own field of view, for hands and weapons in first person. `rot` is `v3(pitch, yaw, roll)`. `on` is another thing in front of the eye that it sticks to. It has to be named in every call. `e:view()` ends it. |
+| `e.unseen` | Only shadow and reflection are left, for the own body in first person |
+| `e:spot(point)` | Where a point of the model is in the world, also when it is held in front of the eye |
 | `e:events(clip)` | Markers of a clip as `{ { t, name, value }, … }` |
 | `e:look(target)` | Head and eyes follow an entity or a point. nil ends it. |
 | `e:express(…)`, `e:say(…)`, `e:face{…}`, `e:shape(name)`, `e:hush()`, `e.speaking` | Expressions and speech, see [Faces](faces.md) |
@@ -331,6 +336,7 @@ fx:stamp{ pos = p, dir = d, len = 0.5, width = 0.1, depth = 0.1, pack = 1 }
 | `fx:burst(desc)` | `count` particles at once |
 | `fx:emitter(desc, follow)` | A lasting source with `rate` particles per second, returns an id |
 | `fx:rate(id, n)`, `fx:stop(id)` | |
+| `fx:tracer{ from, to }` | A shot that is seen as a streak on its way. `speed`, `width`, `color` and `len` (metres) can be set. |
 | `fx:trail{ who, color, life, from }` | A glowing trail behind the weapon of `who` until `fx:stop(id)`. `life` is how long it lingers, `from` how much of the blade near the hand stays dark, 0 to 1. |
 | `fx:bolt{ from, to, color, width, life, jag, light }` | A branching lightning bolt that lights its surroundings, `light = 0` turns that off |
 | `fx:ring{ pos, from, to, width, life, color }` | A shock wave that runs along the ground from radius `from` to `to`. If both are equal it is a warning circle that fills up during `life`. |

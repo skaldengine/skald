@@ -14,7 +14,7 @@ Animation clips, recorded motion and cutscenes have their own pages: [Animation]
 | `start` | string | required | First scene |
 | `fps` | integer | 60 | Frame rate the engine aims for |
 | `gpu_budget_ms` | number | 0 | GPU time per frame that the automatic resolution aims for. 0 means 90 % of a frame at `fps`. |
-| `preload` | list of strings | `[]` | Models that only scripts spawn. Models named in scenes and characters load by themselves. |
+| `preload` | list of strings | `[]` | Models that only scripts spawn. Models named in scenes and characters load by themselves. `"weapons/*"` stands for all models and characters that the files of this folder name. |
 | `load` | string | `"all"` | `"all"` keeps the models and textures of every scene in graphics memory, scene changes are immediate. `"scene"` keeps only what the current scene needs, for games whose scenes do not fit together. A scene change then loads what is missing while the picture is black, usually one or two seconds, or without any break if the script [prepared it](scripting.md#scene-changes). |
 | `height` | string | `"terrain.hgt"` | [Height map](architecture.md#height-map), used by every scene that does not name its own. `""` means none: flat ground at height 0. |
 | `languages` | list of strings | `["en"]` | Languages of the game, the one it is written in first. See [Texts](texts.md). |
