@@ -32,7 +32,7 @@ impl Doc {
             if let Some(s) = stride {
                 v["byteStride"] = s.into();
             }
-            self.buffers.push(data);
+            self.buffers.push(data.into());
         }
         Ok(())
     }
