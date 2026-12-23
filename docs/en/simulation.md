@@ -436,7 +436,13 @@ load = "sim_man_carry_#"   # while carrying goods
 tints = [[0.7, 0.3, 0.2], [0.3, 0.4, 0.5]]
 size = [0.92, 1.08]
 far = 400                  # not drawn beyond
+paints = [                 # clothes: swaps materials of the model, everybody wears one of these and keeps it
+    { wool_red = "wool_blue", linen = "linen_grey" },
+    { wool_red = "wool_green" },
+]
 ```
+
+`tints` multiply the colour of the whole figure, skin included. `paints` change single materials, so ten of them make ten differently dressed people out of one model, without another file. They cost next to nothing: one small table for each model and entry.
 
 `model` is a single still model instead of poses, `height` lifts it above the ground (birds, fish), `turn` rotates it in degrees.
 

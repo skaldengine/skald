@@ -154,6 +154,7 @@ impl Detail {
         for t in &all.things {
             let at = Stand { pos: t.pos, rot: t.rot, scale: Vec3::ONE, whole: false, snow };
             self.mesh(t.model, &at, None, r, g);
+            t.paints.iter().for_each(|p| self.mesh(t.model, &at, Some(p), r, g));
         }
         for (name, d) in &all.ground {
             let look = self.looks.get(*name).copied().unwrap_or(NONE);

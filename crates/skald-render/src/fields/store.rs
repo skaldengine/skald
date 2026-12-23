@@ -10,10 +10,11 @@ use std::collections::HashMap;
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 pub struct KindGpu {
-    mesh: u32,
-    flags: u32,
+    pub mesh: u32,
+    pub flags: u32,
     lod_bias: f32,
-    pad: u32,
+    /// Eigene Materialien: Stelle in `FieldGpu::paints`, um 1 höher. 0 = die des Netzes
+    pub paint: u32,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -38,6 +39,7 @@ pub struct FieldGpu {
     pub was: f32,
     pub time: f32,
     pub pad_w: u32,
+    pub paints: u64,
 }
 /// Platz für sichtbare Kopien: am Anfang und höchstens
 const ROWS: u32 = 1 << 16;
@@ -170,7 +172,7 @@ pub(super) fn bare(res: &Resources, model: &str) -> KindGpu {
         mesh: id.unwrap_or(u32::MAX),
         flags: if m.is_some_and(|m| m.cut) { crate::view::I_CUT } else { 0 } | clear,
         lod_bias: 1.0,
-        pad: 0,
+        paint: 0,
     }
 }
 /// Laub verzeiht grobe Stufen, und es ist überall

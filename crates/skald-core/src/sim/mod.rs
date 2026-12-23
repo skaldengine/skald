@@ -89,13 +89,19 @@ pub fn files(a: &Assets, name: &str) -> Result<Vec<(String, String)>> {
     let all = std::iter::once(main).chain(a.below(&format!("sims/{name}"), "toml"));
     all.map(|f| Ok((f.clone(), a.text(&f)?))).collect()
 }
-/// Materialien, die sie auf den Boden malt
+/// Materialien, die sie auf den Boden malt und mit denen sie ihre Leute einkleidet
 pub(crate) fn sim_materials(d: &SceneDesc, a: &Assets, mats: &[(String, MaterialDesc)]) -> Result<Vec<String>> {
     let Some(n) = &d.sim else { return Ok(vec![]) };
-    let all = SimDesc::read(&files(a, n)?, &[])?.materials();
-    if let Some(m) = all.iter().find(|m| !mats.iter().any(|x| x.0 == **m)) {
+    let d = SimDesc::read(&files(a, n)?, &[])?;
+    let mut all = d.materials();
+    let lacks = |m: &&String| !mats.iter().any(|x| x.0 == **m);
+    if let Some(m) = all.iter().find(lacks) {
         anyhow::bail!("sims/{n}.toml: there is no material '{m}' for the ground");
     }
+    if let Some(m) = d.paints().find(lacks) {
+        anyhow::bail!("sims/{n}.toml: paints of a [look] names the material '{m}', which does not exist");
+    }
+    all.extend(d.paints().cloned());
     Ok(all)
 }
 pub(crate) fn sim_models(d: &SceneDesc, a: &Assets) -> Result<Vec<String>> {
@@ -138,7 +144,8 @@ impl Living {
         Self::with(a, w, name, Sim::new(desc, &soil(w), w.rng.0)?)
     }
     fn with(a: &Assets, w: &World, name: &str, sim: Sim) -> Result<Self> {
-        let looks = Looks::new(&sim, &|n| a.models.contains_key(n)).with_context(|| format!("sims/{name}.toml"))?;
+        let parts = |n: &str| a.models.get(n).map(|m| &m.materials[..]);
+        let looks = Looks::new(&sim, &parts).with_context(|| format!("sims/{name}.toml"))?;
         let mut l = Self {
             name: name.into(),
             paint: paint::Paint::new(&sim),

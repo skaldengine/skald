@@ -30,7 +30,7 @@ pub fn table(
     land: u64,
 ) -> Vec<InstanceGpu> {
     let (meshes, skinned) = (&res.meshes, &res.skinned);
-    let mut paints = Paints { meshes, ids: &res.material_ids, known: HashMap::new() };
+    let mut paints = Paints { meshes, known: HashMap::new() };
     let mut stickers = HashMap::new();
     // Was auf die Karte schreibt, geht den Kernen voraus
     for i in things {
@@ -118,17 +118,14 @@ fn stretch(i: &Instance) -> f32 {
 /// Umgefärbte Dinge bekommen eine eigene Materialtabelle, gleiche teilen sie sich
 struct Paints<'a> {
     meshes: &'a [GpuMesh],
-    ids: &'a HashMap<String, u32>,
     known: HashMap<(u32, usize), (u64, Clear)>,
 }
 impl Paints<'_> {
     fn add(&mut self, cmd: &Cmd, res: &Resources, i: &Instance) {
         let Some(p) = &i.paint else { return };
-        let ids = self.ids;
         self.known.entry((i.mesh, Arc::as_ptr(p) as usize)).or_insert_with(|| {
-            let id = |n: &String| ids.get(p.get(n).unwrap_or(n)).or(ids.get(n)).copied().unwrap_or(0);
             let names = &self.meshes[i.mesh as usize].material_names;
-            let table = cmd.data(&names.iter().map(id).collect::<Vec<u32>>());
+            let table = cmd.data(&res.painted(names, p));
             (table, res.clear(names.iter().map(|n| p.get(n).unwrap_or(n))))
         });
     }

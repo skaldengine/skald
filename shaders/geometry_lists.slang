@@ -42,7 +42,7 @@ struct Kind {
     uint mesh;
     uint flags;
     float lod_bias;
-    uint pad;
+    uint paint; // Stelle in Field::paints, um 1 höher. 0 = Materialien des Netzes
 };
 /// Eine Kopie auf dem Weg von a nach b und die Posen, die sie dabei zeigt. Gegenstück: fields/crowd.rs
 struct Walker {
@@ -80,6 +80,7 @@ struct Field {
     float was; // und im vorigen
     float time;
     uint pad_w;
+    uint* paints;
 };
 
 struct Sieve {

@@ -224,6 +224,10 @@ impl SimDesc {
         v.dedup();
         v
     }
+    /// Alle Materialien, die ein Aussehen statt der eigenen tragen kann
+    pub fn paints(&self) -> impl Iterator<Item = &String> {
+        self.look.values().flat_map(|l| &l.paints).flat_map(|p| p.values())
+    }
     /// Alle Modelle, die gebraucht werden. `#` steht für die Nummern gebackener Posen
     pub fn models(&self) -> Vec<String> {
         let looks = self.look.values().flat_map(|l| [&l.model, &l.walk, &l.idle, &l.load]).cloned();

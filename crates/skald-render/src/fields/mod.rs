@@ -4,7 +4,7 @@ mod crowd;
 mod near;
 mod store;
 
-pub use crowd::{Crowd, Gait, MOST_WALKERS, Walker};
+pub use crowd::{Crowd, Dress, Gait, MOST_WALKERS, Walker};
 pub use near::Near;
 pub(crate) use store::FieldSet;
 pub use store::Fields;

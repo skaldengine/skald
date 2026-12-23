@@ -1,6 +1,9 @@
 //! Was von der Simulation nah ist. Danach richtet sich, wie fein ihre Texturen geladen werden: Häuser und Leute sind
 //! keine Dinge der Welt, sonst sähe niemand nach ihnen.
-use super::{Living, look::Look};
+use super::{
+    Living,
+    look::{Look, Paint},
+};
 use crate::world::World;
 use glam::{Quat, Vec3};
 use skald_sim::{
@@ -13,6 +16,8 @@ pub struct Sight<'a> {
     pub model: &'a str,
     pub pos: Vec3,
     pub rot: Quat,
+    /// Was es statt seiner eigenen Materialien tragen kann
+    pub paints: &'a [Paint],
 }
 #[derive(Default)]
 pub struct Sights<'a> {
@@ -63,7 +68,7 @@ impl Living {
             for (model, (d, r)) in k.desc.looks.iter().zip(all).filter(|m| m.1.0 < f32::MAX) {
                 town = town.min(*d);
                 let rot = Quat::from_rotation_y(h.f(HEADING)[*r].to_radians());
-                out.things.push(Sight { model, pos: high(x[*r], z[*r]), rot });
+                out.things.push(Sight { model, pos: high(x[*r], z[*r]), rot, paints: &[] });
             }
         }
         if town == f32::MAX {
@@ -85,5 +90,5 @@ impl Living {
 /// Alle Posen tragen dasselbe, eine von jeder Art genügt
 fn poses<'a>(l: &'a Look, pos: Vec3, out: &mut Sights<'a>) {
     let first = [&l.model, &l.walk, &l.idle, &l.load].into_iter().filter_map(|v| v.first());
-    out.things.extend(first.map(|m| Sight { model: m, pos, rot: Quat::IDENTITY }));
+    out.things.extend(first.map(|m| Sight { model: m, pos, rot: Quat::IDENTITY, paints: &l.paints }));
 }
