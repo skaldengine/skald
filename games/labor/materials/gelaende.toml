@@ -18,3 +18,11 @@ moss = 0.08
 a = { set = "rost", size = 0.3, tint = [0.6, 0.56, 0.54] }
 [gelaende_glaze]
 a = { set = "granit", size = 0.6, tint = [0.9, 0.92, 0.9], rough = 0.3, bump = 0.2 }
+[gelaende_split]
+grain = true
+a = { set = "wood", size = 0.4, tint = [1.25, 1.05, 0.78] }
+moss = 0
+[gelaende_hay]
+a = { set = "wood", size = 0.35, tint = [1.15, 1.32, 1.05], rough = 1.2 }
+moss = 0
+two_sided = true

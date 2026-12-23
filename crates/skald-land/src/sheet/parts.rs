@@ -190,7 +190,7 @@ impl Land {
         for k in 1..arches as usize {
             self.pillar(l, a + (b - a) * k as f32 / arches, deep(a), &mut o);
         }
-        debug_assert!(PIECE > SPAN);
+        const { assert!(PIECE > SPAN) };
         o
     }
     fn pillar(&self, l: &Line, s: f32, deep: f32, o: &mut Sheet) {

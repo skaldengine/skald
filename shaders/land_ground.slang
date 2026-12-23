@@ -19,7 +19,7 @@ Surf land_layer(Layer l, Work w, float3 p, bool sides) {
     float far = smoothstep(45, 130, w.dist * l.tile * 2);
     Surf s = {};
     if (far < .99) {
-        s = sides ? biplanar(l, p, w.n, w.wx, w.wy) : land_flat(l, w, p, l.tile);
+        s = sides ? biplanar(l, p, w.n, w.wx, w.wy, P_FREE) : land_flat(l, w, p, l.tile);
         // Körner und Risse, wo man davorsteht
         if (w.dist < 24) detail(s, l, p + 5, w.n, w.wx, w.wy, w.dist + 6, sides ? 1 : .5);
     }
@@ -27,7 +27,7 @@ Surf land_layer(Layer l, Work w, float3 p, bool sides) {
         Layer q = l;
         q.tile *= .17;
         q.pom = 0;
-        Surf t = sides ? biplanar(q, p, w.n, w.wx, w.wy) : land_flat(q, w, p, q.tile);
+        Surf t = sides ? biplanar(q, p, w.n, w.wx, w.wy, P_FREE) : land_flat(q, w, p, q.tile);
         if (far < .99)
             s = mix_surf(s, t, far);
         else

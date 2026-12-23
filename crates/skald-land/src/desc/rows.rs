@@ -36,8 +36,8 @@ pub fn parse(rows: &str, columns: &str, c: &Columns) -> Result<Vec<Vec<Option<f3
             ensure!(v.is_finite(), "row {}: '{word}' is not a number", nr + 1);
             row[*at] = Some(v);
         }
-        for k in 0..c.least {
-            ensure!(row[k].is_some(), "row {}: '{}' is missing", nr + 1, c.known[k]);
+        for (k, v) in row.iter().enumerate().take(c.least) {
+            ensure!(v.is_some(), "row {}: '{}' is missing", nr + 1, c.known[k]);
         }
         out.push(row);
     }

@@ -41,14 +41,14 @@ pub fn section(l: &Land, a: Vec2, b: Vec2, pixels: u32) -> (RgbImage, Vec<(f32, 
         y += lines;
     }
     for line in &l.lines {
-        for k in 1..run.len() {
+        for (k, here) in run.iter().enumerate().skip(1) {
             let at = |k: usize| a.lerp(b, k as f32 / (w - 1) as f32);
             let side = |k: usize| line.way.within(at(k), 30.0 + step).map(|n| (n.side, n.away));
             if let (Some(p), Some(q)) = (side(k - 1), side(k))
                 && p.0 * q.0 <= 0.0
                 && p.1.max(q.1) < step * 2.0 + 1.0
             {
-                let j = put(run[k].1);
+                let j = put(here.1);
                 stroke(&mut out, Vec2::new(k as f32, j - 2.0), Vec2::new(k as f32, j - 16.0), 1.0, [30, 30, 30]);
                 write(&mut out, k as i32 + 3, j as i32 - 24, &line.name, [255, 250, 220], 1);
                 break;

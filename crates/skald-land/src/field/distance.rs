@@ -11,9 +11,9 @@ pub fn distance(like: &Field, mark: impl Fn(usize) -> bool + Sync) -> Field {
     let mut col: Vec<f32> = vec![0.0; n * n];
     col.par_chunks_mut(n).enumerate().for_each(|(i, c)| {
         let mut d = FAR.sqrt();
-        for j in 0..n {
+        for (j, c) in c.iter_mut().enumerate() {
             d = if mark(j * n + i) { 0.0 } else { d + 1.0 };
-            c[j] = d;
+            *c = d;
         }
         d = FAR.sqrt();
         for j in (0..n).rev() {

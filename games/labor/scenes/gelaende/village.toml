@@ -72,3 +72,37 @@ rows = """
 -286.5 0 257.5 24
 """
 
+# Wood for the winter against the walls, hay in the pasture
+[[place]]
+model = "gelaende_woodpile"
+ground = true
+collider = { shape = "box", size = [1.45, 0.9, 0.3], offset = [0, 0.9, 0] }
+rows = """
+-286.6 0 246.6 82
+-326.0 0 259.5 155
+-354.6 0 231.6 -27
+-363.9 0 230.6 107
+-399.6 0 238.4 106
+"""
+[[place]]
+model = "gelaende_block"
+ground = true
+collider = { shape = "cylinder", size = [0.26, 0.22], offset = [0, 0.22, 0] }
+rows = """
+-288.8 0 254.6 20
+-355.0 0 234.6 200
+"""
+[[place]]
+model = "gelaende_haystack"
+ground = true
+collider = { shape = "cylinder", size = [0.85, 1.1], offset = [0, 1.1, 0] }
+rows = """
+-309 0 196
+-317 0 189 70
+-306 0 183 140
+-324 0 200 210
+-314 0 176 280
+-366 0 284 30
+-374 0 291 110
+-361 0 294 190
+"""

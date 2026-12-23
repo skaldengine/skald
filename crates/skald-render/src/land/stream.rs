@@ -121,7 +121,7 @@ impl LandStream {
         }
         let eye = v.cam.pos;
         self.select(eye);
-        if self.n % LOOK == 0 {
+        if self.n.is_multiple_of(LOOK) {
             self.hands.wish(&self.want);
         }
         let n = self.n;
@@ -155,7 +155,7 @@ impl LandStream {
             p.frame(eye, s, &res.mesh_ids, &mut v.instances);
         }
         v.land = Some(self.look.clone());
-        if self.n % 16 == 0 {
+        if self.n.is_multiple_of(16) {
             self.tidy(res, eye);
         }
         Ok(())

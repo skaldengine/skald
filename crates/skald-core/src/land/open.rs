@@ -87,8 +87,8 @@ impl Assets {
                 let mut a: LayerDesc = toml::Value::Table(g.material)
                     .try_into()
                     .with_context(|| format!("lands/{n}.toml, [[ground]] '{}', material", g.name))?;
-                // Ohne sichtbare Wiederholung, so wie es bei Gelände üblich ist
-                a.hex = a.hex.or(Some(1.0));
+                // Ohne sichtbare Wiederholung. Fels wird kaum gedreht, seine Schichten liegen
+                a.hex.get_or_insert(if g.sides { 0.12 } else { 1.0 });
                 out.push((material(&n, &g.name), MaterialDesc { a, ..Default::default() }));
             }
         }

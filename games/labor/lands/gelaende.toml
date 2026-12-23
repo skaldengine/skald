@@ -125,7 +125,8 @@ rows = """
 -190 420
 """
 height = -24                   # the village side rises
-soft = 5
+soft = 8
+broken = 0.85
 
 [[layer]]
 name = "bumps"

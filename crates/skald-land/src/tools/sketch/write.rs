@@ -128,7 +128,7 @@ impl Paper<'_> {
             }
             _ => return,
         };
-        self.say(&format!("\n[[layer]]                      # \"{}\"\n{text}", t.word).trim_end().to_string());
+        self.say(&format!("\n[[layer]]                      # \"{}\"\n{text}", t.word).trim_end());
     }
     fn sea_side(&self, t: &Thing) -> String {
         if t.what == What::Island { String::new() } else { self.side(t) }
@@ -169,7 +169,7 @@ impl Paper<'_> {
             (None, Some(d)) => self.edge(d),
             _ => village.unwrap_or(self.edge(-d)),
         };
-        let bend = (b - a).perp() * if k % 2 == 0 { 0.1 } else { -0.12 };
+        let bend = (b - a).perp() * if k.is_multiple_of(2) { 0.1 } else { -0.12 };
         let (p, q) = ((a.lerp(b, 0.35) + bend).round(), (a.lerp(b, 0.7) - bend * 0.6).round());
         let (kind, name) = (if t.what == What::Path { "path" } else { "road" }, &t.word);
         let name = if k == 0 { name.clone() } else { format!("{name}{}", k + 1) };
