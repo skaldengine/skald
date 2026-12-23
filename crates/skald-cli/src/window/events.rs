@@ -107,7 +107,7 @@ impl ApplicationHandler for App {
         }
     }
     fn about_to_wait(&mut self, el: &ActiveEventLoop) {
-        if let Err(e) = self.frame(el) {
+        if let Err(e) = self.frame(el).and_then(|_| self.rest()) {
             self.result = Err(e);
             el.exit();
         }

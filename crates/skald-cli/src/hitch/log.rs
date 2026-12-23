@@ -45,13 +45,13 @@ impl Log {
             f.real = real;
         }
         let w = s.e.game.world.borrow();
-        let wait = s.e.gpu.waited.load(Ordering::Relaxed) as f32 / 1000.0;
+        let [wait, rest] = [&s.e.gpu.waited, &s.e.gpu.rested].map(|t| t.load(Ordering::Relaxed) as f32 / 1000.0);
         self.frames.push_back(Frame {
             at: Instant::now(),
             real: 0.0,
             step: s.spent[0],
             draw: (s.spent[1] - wait).max(0.0),
-            wait,
+            wait: wait + rest,
             gpu: 0.0,
             scale: s.e.r.quality.scale,
             time: w.time,

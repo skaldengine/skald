@@ -1,6 +1,6 @@
 //! Ein Bild beginnen, abschicken, anzeigen und auf seine Fertigstellung warten.
 use super::{Cmd, aside::plan};
-use crate::{Gpu, Swapchain};
+use crate::{Gpu, Shot, Swapchain};
 use anyhow::Result;
 use ash::vk;
 use std::{
@@ -32,18 +32,18 @@ impl Gpu {
         })
     }
 
-    /// Schickt den Frame ab. Mit Swapchain wird danach angezeigt. Rückgabe: Fenster muss neu angelegt werden.
-    pub fn submit(&self, mut cmd: Cmd, present: Option<(&Swapchain, u32)>) -> Result<bool> {
+    /// Schickt den Frame ab. Mit Swapchain wird danach angezeigt, bei zweien nacheinander im gleichen Abstand.
+    /// Rückgabe: Fenster muss neu angelegt werden.
+    pub fn submit(&self, mut cmd: Cmd, present: Option<(&Swapchain, &[Shot])>) -> Result<bool> {
         // Das Bild ist erst fertig, wenn auch alles nebenher fertig ist
         cmd.join()?;
         cmd.cut(false)?;
         let value = self.submitted.fetch_add(1, Ordering::Relaxed) + 1;
-        let acquire = {
+        {
             let mut f = self.frames[cmd.idx].lock();
             f.value = value;
             f.scopes = std::mem::take(&mut cmd.scopes);
-            f.acquire
-        };
+        }
         let all = vk::PipelineStageFlags2::ALL_COMMANDS;
         let to = |s, v, stage| vk::SemaphoreSubmitInfo::default().semaphore(s).value(v).stage_mask(stage);
         let base = self.side.as_ref().map_or(0, |s| s.count.fetch_add(cmd.sides as u64, Ordering::Relaxed));
@@ -61,10 +61,10 @@ impl Gpu {
             }
             if k + 1 == sends.len() {
                 signals.push(to(self.timeline, value, all));
-                if let Some((sc, i)) = present {
+                for (sc, x) in present.iter().flat_map(|(sc, shots)| shots.iter().map(move |x| (sc, x))) {
                     use vk::PipelineStageFlags2 as S;
-                    waits.push(to(acquire, 0, S::ALL_TRANSFER | S::COLOR_ATTACHMENT_OUTPUT));
-                    signals.push(to(sc.done[i as usize], 0, all));
+                    waits.push(to(x.sem, 0, S::ALL_TRANSFER | S::COLOR_ATTACHMENT_OUTPUT));
+                    signals.push(to(sc.done[x.image as usize], 0, all));
                 }
             }
             let ci = [vk::CommandBufferSubmitInfo::default().command_buffer(cmd.parts[s.part].raw)];
@@ -77,7 +77,10 @@ impl Gpu {
         }
         self.frame.fetch_add(1, Ordering::Relaxed);
         let stale = match present {
-            Some((sc, i)) => self.present(sc, i),
+            Some((sc, shots)) => match &sc.pacer {
+                Some(p) => Ok(p.send(shots.iter().map(|s| (s.image, sc.done[s.image as usize])).collect(), value)),
+                None => shots.iter().try_fold(false, |stale, s| Ok(self.present(sc, s.image)? | stale)),
+            },
             None => Ok(false),
         };
         self.waited.fetch_add(t.elapsed().as_micros() as u64, Ordering::Relaxed);
@@ -94,6 +97,7 @@ impl Gpu {
     fn present(&self, sc: &Swapchain, i: u32) -> Result<bool> {
         let (wait, chain, index) = ([sc.done[i as usize]], [sc.raw], [i]);
         let info = vk::PresentInfoKHR::default().wait_semaphores(&wait).swapchains(&chain).image_indices(&index);
+        let _s = sc.lock.lock();
         match unsafe { sc.loader.queue_present(self.queue, &info) } {
             Ok(stale) => Ok(stale),
             Err(vk::Result::ERROR_OUT_OF_DATE_KHR | vk::Result::SUBOPTIMAL_KHR) => Ok(true),
@@ -102,13 +106,13 @@ impl Gpu {
     }
     /// Blockiert, bis alles bisher Abgeschickte fertig ist.
     pub fn wait_submitted(&self) -> Result<()> {
-        let v = self.submitted.load(Ordering::Relaxed);
-        unsafe {
-            Ok(self.dev.wait_semaphores(
-                &vk::SemaphoreWaitInfo::default().semaphores(&[self.timeline]).values(&[v]),
-                u64::MAX,
-            )?)
-        }
+        self.wait_for(self.newest())
+    }
+    /// Wartet auf eine Sendung, siehe [`Self::newest`]
+    pub fn wait_for(&self, value: u64) -> Result<()> {
+        let (sems, values) = ([self.timeline], [value]);
+        let info = vk::SemaphoreWaitInfo::default().semaphores(&sems).values(&values);
+        unsafe { self.dev.wait_semaphores(&info, u64::MAX) }.map_err(Into::into)
     }
     pub fn frame_index(&self) -> u64 {
         self.frame.load(Ordering::Relaxed)

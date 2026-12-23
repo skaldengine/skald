@@ -279,14 +279,15 @@ struct Frame {
     uint treads_n;
     float squeeze; // Stauchung der Linse, 1 = keine
     float3 origin; // Muster und Rauschen hängen an Ort - origin: So läuft nach einem Szenenwechsel alles weiter
-    uint pad_o;
+    uint damp_map; // Nässe, die bewegtes Wasser zurücklässt, siehe water_live.slang
+    float4 damp_area; // Ecke x, z, 1/Kante, Nullpunkt der Höhen
     // Was der Spieler sich leistet, siehe crates/skald-render/src/quality
     uint4 rays; // ein Strahl je so viele Punkte für Sonne, Indirektes, Spiegelungen (0 = keiner); Proben je Strahl
     float4 reach; // wie weit Indirektes und Spiegelungen reichen (m), bis zu welcher Rauheit gespiegelt wird
     uint hit_shadows; // Schatten der Lampen auch an Treffern
     uint bounces;
     uint water; // 1 niedrig … 4 sehr hoch
-    uint pad_q;
+    uint reference; // 1 = messen: kein Korn, feste Belichtung. 2 = Vergleichsbild ansammeln
     Air* air; // Himmel, Wolken, Wetter
     Contact* contact; // Boden an Dingen, 0 = aus
 };

@@ -23,6 +23,10 @@ impl Cmd {
     }
     /// Unkomprimiertes Bild aus dem Frame-Speicher füllen.
     pub fn fill_image(&self, dst: &Image, d: &[u8]) {
+        self.fill_part(dst, d, [0; 2], [dst.w(), dst.h()]);
+    }
+    /// Ein Rechteck darin füllen
+    pub fn fill_part(&self, dst: &Image, d: &[u8], at: [u32; 2], size: [u32; 2]) {
         let addr = self.data(d);
         let src = self.gpu.frames[self.idx].lock().ring.raw;
         self.using(dst, Use::CopyDst);
@@ -34,13 +38,25 @@ impl Cmd {
                 base_array_layer: 0,
                 layer_count: 1,
             })
-            .image_extent(vk::Extent3D { width: dst.w(), height: dst.h(), depth: 1 });
+            .image_offset(vk::Offset3D { x: at[0] as i32, y: at[1] as i32, z: 0 })
+            .image_extent(vk::Extent3D { width: size[0], height: size[1], depth: 1 });
         unsafe {
             self.gpu.dev.cmd_copy_buffer_to_image(self.raw, src, dst.raw, vk::ImageLayout::TRANSFER_DST_OPTIMAL, &[r])
         }
     }
     pub fn fill(&self, b: &Buffer, offset: u64, size: u64, v: u32) {
         unsafe { self.gpu.dev.cmd_fill_buffer(self.raw, b.raw, offset, size, v) }
+    }
+    /// Alles auf null, in allen Stufen
+    pub fn clear(&self, img: &Image) {
+        self.discard(img);
+        self.using(img, Use::CopyDst);
+        let all = vk::ImageSubresourceRange::default()
+            .aspect_mask(img.aspect)
+            .level_count(vk::REMAINING_MIP_LEVELS)
+            .layer_count(vk::REMAINING_ARRAY_LAYERS);
+        let (to, zero) = (vk::ImageLayout::TRANSFER_DST_OPTIMAL, vk::ClearColorValue::default());
+        unsafe { self.gpu.dev.cmd_clear_color_image(self.raw, img.raw, to, &zero, &[all]) }
     }
     pub fn blit(&self, src: &Image, dst: &Image) {
         self.using(src, Use::CopySrc);

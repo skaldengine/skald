@@ -73,7 +73,7 @@ void final(uint3 id: SV_DispatchThreadID) {
     c = graded(d->table, c, TABLE);
     float l = lum(c);
     float g = (blue2(f, id.xy, 8).x - .5);
-    c += g * lerp(.022, .006, saturate(l)) * look->grain;
+    if (f->reference == 0) c += g * lerp(.022, .006, saturate(l)) * look->grain;
     c = saturate(c);
     // HDR: Was die Tonkurve an die Decke drückt, darf heller werden als Papier
     float top = headroom(look);

@@ -24,7 +24,7 @@ pub struct CardInfo {
 }
 
 pub fn cards() -> Result<Vec<CardInfo>> {
-    let (_entry, instance, _) = instance::open(None, false)?;
+    let (_entry, instance, _) = instance::open(None, false, &[])?;
     let all = unsafe { instance.enumerate_physical_devices()? };
     let out = all.into_iter().map(|p| card(&instance, p)).collect();
     unsafe { instance.destroy_instance(None) };

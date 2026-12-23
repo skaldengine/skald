@@ -7,6 +7,7 @@ macro_rules! pages { ($($n:literal),*) => { &[$(($n, include_str!(concat!("../..
 pub const DOCS: &[(&str, &str)] = pages!(
     "getting-started",
     "agents",
+    "editor",
     "cli",
     "scene-format",
     "picture",
@@ -28,12 +29,13 @@ pub const DOCS: &[(&str, &str)] = pages!(
     "testing",
     "shipping",
     "performance",
+    "upscaling",
     "graphics-cards",
     "architecture",
     "limitations"
 );
 /// Kurze und frühere Namen
-const ALIAS: [(&str, &str); 14] = [
+const ALIAS: [(&str, &str); 18] = [
     ("start", "getting-started"),
     ("scripts", "scripting"),
     ("formats", "scene-format"),
@@ -48,6 +50,10 @@ const ALIAS: [(&str, &str); 14] = [
     ("mocap", "motion"),
     ("moves", "motion"),
     ("help", "topics"),
+    ("fsr", "upscaling"),
+    ("dlss", "upscaling"),
+    ("xess", "upscaling"),
+    ("hochrechnen", "upscaling"),
 ];
 fn topics() -> String {
     let list: String = DOCS

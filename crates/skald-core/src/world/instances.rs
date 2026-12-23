@@ -73,6 +73,7 @@ impl World {
             i.snow = e.snow.max(self.weather.cover());
         }
         (i.glow, i.tint, i.variation, i.dissolve, i.rt) = (e.glow, e.tint, e.variation, e.dissolve, e.rt);
+        i.id = e.id;
         i.skinned = skinned;
         let who = e.attach.as_ref().and_then(|a| self.get(a.parent)).unwrap_or(e);
         i.wet = [(who.soak[0] * 255.0).floor() + who.wet.min(0.999), who.pos.y + who.soak[1]];

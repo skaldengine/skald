@@ -122,10 +122,11 @@ fn family(instance: &ash::Instance, phys: vk::PhysicalDevice) -> Result<u32> {
     Ok(all.iter().position(|q| q.queue_flags.contains(want)).context("no graphics queue")? as u32)
 }
 
-/// Warteschlangen, die neben der ersten herlaufen: eine zum Rechnen und, wenn möglich, eine zum Laden
+/// Warteschlangen, die neben der ersten herlaufen: eine zum Rechnen und, wenn möglich, je
+/// eine zum Laden und zum Anzeigen
 fn side(instance: &ash::Instance, phys: vk::PhysicalDevice) -> Option<SideFamily> {
     let all = unsafe { instance.get_physical_device_queue_family_properties(phys) };
     let fits = |f: vk::QueueFlags| f.contains(vk::QueueFlags::COMPUTE) && !f.contains(vk::QueueFlags::GRAPHICS);
     let i = all.iter().position(|q| fits(q.queue_flags) && q.timestamp_valid_bits > 0)?;
-    Some(SideFamily { family: i as u32, queues: all[i].queue_count.min(2) })
+    Some(SideFamily { family: i as u32, queues: all[i].queue_count.min(3) })
 }

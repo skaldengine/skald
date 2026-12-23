@@ -14,11 +14,12 @@ URL = "https://vibec-studios.github.io/skald/"
 NAV = [
     ("Begin", ["getting-started", "agents", "cli"]),
     ("Make a game", [
-        "scene-format", "picture", "scripting", "materials", "weather", "traversal", "animation", "motion", "beasts",
+        "editor", "scene-format", "picture", "scripting", "materials", "weather", "traversal", "animation", "motion",
+        "beasts",
         "faces", "cutscenes", "settings", "testing", "shipping",
     ]),
     ("Tell a story", ["dialogue", "quests", "texts", "ui", "saving"]),
-    ("Understand", ["architecture", "performance", "graphics-cards", "limitations"]),
+    ("Understand", ["architecture", "performance", "upscaling", "graphics-cards", "limitations"]),
 ]
 
 

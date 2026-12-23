@@ -39,6 +39,12 @@ names = { off = { en = "Off", de = "Aus" }, on = { en = "On", de = "An" }, adapt
 default = "on"
 
 [[option]]
+key = "display.low_latency"
+label = { en = "Low latency", de = "Geringe Verzögerung" }
+help = { en = "Begins every picture as late as possible, so that inputs show sooner. Turn it off if the frame rate becomes uneven.", de = "Beginnt jedes Bild so spät wie möglich, damit Eingaben früher zu sehen sind. Ausschalten, falls die Bildrate ungleichmäßig wird." }
+default = true
+
+[[option]]
 key = "display.fps_limit"
 label = { en = "Frame rate limit", de = "Bildrate begrenzen" }
 help = { en = "Keeps the computer cool and quiet. 0 = no limit.", de = "Hält den Rechner kühl und leise. 0 = keine Grenze." }

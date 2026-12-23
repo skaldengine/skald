@@ -49,13 +49,16 @@ These are the passes in order. The names in the first column are the ones `skald
 | `denoise` | Denoises the lighting over time and space |
 | `composite` | Combines surfaces, light, fog, fire, stars and aurora |
 | `waves`, `river`, `water` | Only in scenes with water. Three wave fields by Fourier transform. The current of rivers on a 512 × 512 grid that moves with the camera: rays find obstacles, a pressure solve lets the water flow around them. 14,000 drops and wisps of spray that collide with rocks, and the rings around whatever moves in the water. Then the surface with traced reflections, refraction, foam and light on the bed, and waterfalls as a volume with 14 steps per ray |
+| `moving water` | Only in scenes with water that [rises and runs](scene-format.md#water-that-rises-and-runs) or has a swell. The processor computes the shallow water equations, conserving momentum and mass, on the grid of `sim`. The card takes over the cells around the camera and keeps a window of 96 × 96 m in cells of 12.5 cm with the surface, the foam that drifts on it and the height up to which the ground is wet |
 | `particles` | Snowflakes, spray and script-driven particles |
-| `upscale` | Temporal anti-aliasing and upscaling to the output resolution |
+| `upscale` | Temporal anti-aliasing and upscaling to the output resolution, by one of [several methods](upscaling.md) |
 | `lens` | Depth of field, only with an open aperture |
 | `exposure` | Metering, local exposure (exposure fusion), colour table when a value changed |
-| `post` | Motion blur, glare, sharpening, colour table, interface |
+| `post` | Motion blur, glare, sharpening, colour table |
+| `frame generation` | Only when it is on: scatters the movement of every pixel to the middle between two frames, fills the gaps from the background and mixes both frames where they can see the spot |
+| `ui` | Interface, on the drawn and on the computed picture. Then colours for HDR, gamma and colour blindness, only when one of them is set |
 
-Everything up to `particles` runs at the internal resolution, by default 67 % of the output per axis. The last two passes run at full resolution.
+Everything up to `particles` runs at the internal resolution, by default 67 % of the output per axis. The last passes run at full resolution.
 
 `world (rt)` and `fog` need nothing that `select` to `materials` draw, so they run at the same time on a second queue that can only compute, if the card has one. `light (rt)` waits for both. Models and textures are uploaded on another queue of that kind. For this a frame is recorded into several command buffers, and timeline semaphores say who waits for whom. With a single queue the same commands run one after the other. See [Work beside drawing](graphics-cards.md#work-beside-drawing).
 
@@ -104,7 +107,7 @@ The result is noisy. The denoiser keeps diffuse, specular and sun light apart, r
 
 Fog is traced as well: every cell of the fog volume casts a shadow ray towards the sun, which gives visible shafts behind trees and walls. Fire is a looped volume that is marched in the composite pass and emits a real light.
 
-The image is rendered with a jittered camera, and the upscaler collects these samples over time into the output resolution. It clips history against the current neighbourhood to prevent ghosting. Bloom, exposure and colour follow.
+The image is rendered with a jittered camera, and the upscaler collects these samples over time into the output resolution. It clips history against the current neighbourhood to prevent ghosting, compares with the old depth to notice what has just come into view, and remembers lines thinner than a pixel so that wires and grass do not blink. Particles, water and reflections mark where the past cannot be trusted. Bloom, exposure and colour follow.
 
 Local exposure works like a photographer who merges three shots of one scene. In quarter resolution the picture is developed three times, normally, darker and brighter. For each place a weight says which of the three is exposed best. Laplacian pyramids join them without seams. What reaches the full picture is not the small result but a straight line per place that maps brightness to brightness (guided filter), so edges against the sky stay free of halos. White balance, tone ranges, the AgX tone curve, curves and `.cube` table are baked into one table of 48³ colours, only when a value has changed.
 
