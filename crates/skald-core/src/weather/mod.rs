@@ -4,6 +4,7 @@ mod astro;
 mod cloud;
 mod dawn;
 mod day;
+mod front;
 mod ground;
 mod light;
 mod soil;
@@ -22,6 +23,7 @@ use crate::{
     world::{MOST, World},
 };
 use anyhow::{Context, Result};
+use front::Clouds;
 use glam::{Vec2, Vec3};
 use skald_render::Soil;
 use std::sync::Arc;
@@ -33,6 +35,8 @@ pub struct Weather {
     /// Wetter vor und hinter der Front
     from: Lage,
     to: Lage,
+    /// Dasselbe für die Wolken am ganzen Himmel
+    clouds: Clouds,
     pub name: String,
     /// Übergang: Fortschritt 0 bis 1 und seine Dauer in Sekunden
     pub mix: f32,
@@ -80,6 +84,7 @@ impl Weather {
         let mut w = Self {
             from: first,
             to: first,
+            clouds: Clouds::new(&first),
             now: first,
             name: d.state.clone(),
             mix: 1.0,
@@ -99,12 +104,14 @@ impl Weather {
     }
     /// Neues Wetter zieht in `seconds` herauf
     pub fn change(&mut self, name: &str, to: Lage, seconds: f32) {
+        self.clouds.turn(&self.to, &to, self.mix);
         (self.from, self.to) = (self.now, to);
         self.name = name.into();
         self.seconds = seconds;
         self.mix = 0.0;
         if seconds <= 0.0 {
             (self.from, self.now, self.mix) = (to, to, 1.0);
+            self.clouds = Clouds::new(&to);
         }
     }
     /// Nach einem nahtlosen Wechsel geht das Wetter weiter, wo es war. Gelände und Lage der neuen Szene bleiben.
@@ -133,6 +140,7 @@ impl Weather {
         }
         if self.mix >= 1.0 {
             self.from = self.to;
+            self.clouds = Clouds::new(&self.to);
         }
         self.now = self.from.toward(&self.to, self.mix);
     }

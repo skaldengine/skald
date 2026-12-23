@@ -1,12 +1,10 @@
 //! Was der Renderer von Himmel und Wetter erfährt, und wie sich `[env]` dadurch ändert.
-use super::{SkyDesc, Weather, WeatherDesc, astro, dawn, light, wind};
+use super::{SkyDesc, Weather, WeatherDesc, astro, dawn, front, light, wind};
 use crate::world::{MOST, World};
 use glam::Vec2;
 use skald_render::{AIR_CLOUDS, AIR_SKY, AIR_WEATHER, AirGpu, AirView, Env};
 use skald_scene::weather::smooth;
 
-/// Halbe Breite der Front in Metern
-const FRONT: f32 = 2600.0;
 /// So viele Meter eilt die Spitze einer Wolke je m/s Wind voraus
 const LEAN: f32 = 45.0;
 
@@ -54,11 +52,11 @@ impl Weather {
     fn fill(&self, d: &WeatherDesc, w: &World, env: &mut Env, a: &mut AirGpu) {
         let n = &self.now;
         a.on |= AIR_WEATHER | AIR_CLOUDS;
-        (a.cloud_a, a.cloud_b) = (self.from.clouds_gpu(), self.to.clouds_gpu());
+        let (before, behind, way) = self.clouds.at(&self.to, self.mix);
+        (a.cloud_a, a.cloud_b) = (before.into(), behind.into());
         // Die Front zieht mit dem Wind über die Kamera, zur Halbzeit steht sie genau hier
         let cam = Vec2::new(w.cam.pos.x, w.cam.pos.z) - self.origin;
-        let way = (self.mix * 2.0 - 1.0) * if self.mix < 0.5 { 15_000.0 } else { 26_000.0 };
-        (a.front, a.front_width) = ([self.dir.x, self.dir.y, cam.dot(self.dir) + way], FRONT);
+        (a.front, a.front_width) = ([self.dir.x, self.dir.y, cam.dot(self.dir) + way], front::WIDTH);
         (a.cloud_low, a.cloud_high) = (d.cloud_base, d.top());
         (a.cloud_drift, a.cloud_move) = (self.cloud_drift.into(), self.cloud_move.into());
         a.cloud_lean = (self.dir * n.wind * LEAN).into();
