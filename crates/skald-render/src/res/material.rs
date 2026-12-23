@@ -177,7 +177,6 @@ impl Resources {
         names.iter().map(|n| self.material_ids.get(n).map_or(0, |i| self.materials[*i as usize].flags)).collect()
     }
 
-    /// Gehört Haut zu diesem Netz?
     pub fn any_skin(&self) -> bool {
         self.meshes.iter().any(|m| m.flesh && m.buf.is_some())
     }
