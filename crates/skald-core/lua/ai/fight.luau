@@ -96,7 +96,7 @@ function M.circle(o)
         end,
         run = function(me)
             local e = me.e
-            while me.foe do
+            while me.foe and me.foe.who.alive do
                 local foe = me.foe.who
                 e:look(foe)
                 local list = nav:seek({
@@ -147,7 +147,7 @@ function M.retreat(o)
                 count = 2,
             })
             if list[1] then me:reach(list[1].pos, { speed = o.speed or 4, near = 0.5 }, 4) end
-            me:turn_to(foe.pos, 300)
+            if foe.alive then me:turn_to(foe.pos, 300) end
             wait(rand(1, 2))
         end,
     }
