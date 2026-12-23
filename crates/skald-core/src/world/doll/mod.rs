@@ -99,6 +99,7 @@ impl World {
         let c = entities[i].char.as_mut().unwrap();
         c.attack = None;
         c.let_go();
+        c.unhand(false);
         let r = &c.desc.ragdoll;
         let x = c.doll.as_mut().unwrap();
         x.tone = d.tone.unwrap_or(0.55).clamp(0.0, 2.0) * r.power;

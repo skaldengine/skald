@@ -180,9 +180,9 @@ impl Own {
             l.own.clone_from(&p.own);
         }
         if self.hangs >= HANGS
-            && let Some(t) = w.get_mut(ent).and_then(|e| e.char.as_mut()).and_then(|c| c.travel.as_mut())
+            && let Some(c) = w.get_mut(ent).and_then(|e| e.char.as_mut())
         {
-            t.release();
+            c.unhand(true);
         }
         self.steps.clear();
         let from = self.open.len().saturating_sub(MOST);

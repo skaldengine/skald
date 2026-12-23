@@ -128,12 +128,24 @@ impl Travel {
     pub fn afloat(&self) -> bool {
         matches!(self.mode, Mode::Swim(_))
     }
-    /// Loslassen, aus welcher Lage auch immer
-    pub fn release(&mut self) {
-        if self.attached() {
-            self.mode = Mode::Foot;
-            self.cool = 0.4;
+    /// Loslassen, aus welcher Lage auch immer. `false`: Sie ging schon auf eigenen Füßen
+    pub fn release(&mut self) -> bool {
+        let on = self.attached();
+        if on {
+            (self.mode, self.cool, self.push) = (Mode::Foot, 0.4, 0.0);
+            self.bare();
+            self.tell("foot", 0.0, 0.0);
         }
+        on
+    }
+    /// An einen anderen Ort versetzt: Weder ihr Schwung noch ihr Sturz kommen mit
+    pub fn moved_away(&mut self) {
+        (self.flight, self.top, self.speed_down) = (None, None, 0.0);
+    }
+    /// Kein Glied hält mehr etwas
+    fn bare(&mut self) {
+        self.limbs = Limbs::default();
+        (self.seen, self.free, self.held) = ([None; 9], [false; 9], 0.0);
     }
     /// Von außen gesetzt, etwa vom Wurf eines Hakens
     pub fn take(&mut self, go: Go) {
@@ -266,8 +278,7 @@ impl Travel {
         if self.attached() {
             (self.flight, self.top) = (None, None);
         } else {
-            self.limbs = Limbs::default();
-            (self.seen, self.free, self.held) = ([None; 9], [false; 9], 0.0);
+            self.bare();
         }
         out
     }
