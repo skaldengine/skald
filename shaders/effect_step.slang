@@ -100,8 +100,6 @@ float3 ground_color(float3 p) {
 }
 /// Aus einem Stoß wird Teilchen Nummer j. at: Ort, rot: Drehung des Stoßes
 void born(FxBatch* b, float3 at, float4 rot, uint j, uint seed) {
-    uint i;
-    if (!take(i)) return;
     uint s = pcg(seed + pcg(j * 7919 + 13));
     FxKind* k = pc.kinds + b->kind;
     Part p = {};
@@ -118,12 +116,12 @@ void born(FxBatch* b, float3 at, float4 rot, uint j, uint seed) {
     p.vel = turned(rot, v);
     if (b->shape == 3 && b->thing > 0) {
         float3 n;
-        if (!on_surface(b, s, p.pos, n)) {
-            give(i);
-            return;
-        }
+        if (!on_surface(b, s, p.pos, n)) return;
         p.vel += n * b->outward * lerp(.5, 1.2, rnd(s));
     }
+    // Erst jetzt: Gäbe es den Platz zurück, während andere einen nehmen, bekämen zwei denselben
+    uint i;
+    if (!take(i)) return;
     p.life = lerp(b->life.x, b->life.y, rnd(s));
     float z = rnd(s);
     p.size = lerp(b->size.x, b->size.y, z * z);
