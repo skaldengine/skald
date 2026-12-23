@@ -13,6 +13,7 @@ skald-files = { path = "crates/skald-files" }
 skald-gpu = { path = "crates/skald-gpu" }
 skald-asset = { path = "crates/skald-asset" }
 skald-render = { path = "crates/skald-render" }
+skald-ui = { path = "crates/skald-ui" }
 skald-core = { path = "crates/skald-core" }
 skald-nav = { path = "crates/skald-nav" }
 skald-editor = { path = "crates/skald-editor" }

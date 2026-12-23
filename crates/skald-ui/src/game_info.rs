@@ -1,6 +1,5 @@
 //! `game.toml`: Titel, erste Szene, Bildrate und was wann geladen wird.
-use super::BuildInfo;
-use crate::save::SaveInfo;
+use crate::{BuildInfo, SaveInfo};
 use serde::Deserialize;
 
 /// `game.toml`

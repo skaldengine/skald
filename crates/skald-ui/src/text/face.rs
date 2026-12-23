@@ -3,7 +3,7 @@ use super::{
     desc::FontDesc,
     outline::{Field, Outline},
 };
-use crate::{assets::Assets, files};
+use crate::{Folder, files};
 use anyhow::{Context, Result};
 use glam::Vec2;
 use skrifa::{DrawMemory, Font, GlyphId, ScalerFont};
@@ -59,7 +59,7 @@ pub struct Slots {
 }
 impl Slots {
     /// `spare`: jetzt nur nachsehen, ob es die Dateien gibt
-    pub fn add(&mut self, a: &Assets, d: &FontDesc, l: &[String], spare: Option<&Arc<Slot>>) -> Result<Vec<u16>> {
+    pub fn add(&mut self, a: &Folder, d: &FontDesc, l: &[String], spare: Option<&Arc<Slot>>) -> Result<Vec<u16>> {
         let mut out = vec![];
         for f in l {
             let key = (f.clone(), d.weight.map(f32::to_bits));
@@ -67,7 +67,7 @@ impl Slots {
                 out.push(*i);
                 continue;
             }
-            let p = a.cook.raw_or_cooked(&format!("fonts/{f}"));
+            let p = a.raw_or_cooked(&format!("fonts/{f}"));
             // Schriften sind nicht Teil der Versionsverwaltung. Ohne sie läuft das Spiel mit der eingebauten
             if !files::exists(&p) {
                 log::warn!("ui.toml: the font fonts/{f} is missing");

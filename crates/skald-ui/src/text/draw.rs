@@ -146,7 +146,7 @@ impl Ui {
 }
 impl Kit {
     /// Einzeiliger Text ohne Auszeichnungen
-    pub(crate) fn simple(&self, t: &str, s: Text) -> Arc<Layout> {
+    pub fn simple(&self, t: &str, s: Text) -> Arc<Layout> {
         let style = Style { size: s.size, color: s.color, spacing: s.spacing, shadow: s.shadow, ..Style::default() };
         let flow = Flow { align: s.align, ..Flow::default() };
         if t.contains('<') { self.layout(&t.replace('<', "<<"), &style, flow) } else { self.layout(t, &style, flow) }
@@ -154,7 +154,7 @@ impl Kit {
 }
 impl Kit {
     /// Text ohne Auszeichnungen in Zeilen teilen
-    pub(crate) fn wrap(&self, t: &str, size: f32, max: f32) -> Vec<String> {
+    pub fn wrap(&self, t: &str, size: f32, max: f32) -> Vec<String> {
         let l = self.simple(t, Text { size, ..Default::default() });
         // Ein Buchstabe kann für mehrere Zeichen stehen, Breiten gehören deshalb zum ersten davon
         let chars: Vec<char> = t.chars().collect();
