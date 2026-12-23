@@ -16,7 +16,7 @@ use egui::{
 };
 use skald_core::scene::flat2d::tiles::TileSet;
 use skald_edit::{Info, json};
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 
 const MODES: [(Mode, &str, &str); 3] = [
     (Mode::Pen, icons::PENCIL_LINE, "Tile by tile"),
@@ -170,9 +170,10 @@ fn palette(ui: &mut Ui, cx: &mut Cx, b: &Board) {
 }
 /// Von jeder Kachel ein Bild, alle in einem
 fn sheet(ui: &Ui, set: &Arc<TileSet>) -> TextureHandle {
-    let (id, key) = (Id::unique("tile_sheet"), Arc::as_ptr(set) as usize);
-    if let Some((k, t)) = ui.data(|d| d.get_temp::<(usize, TextureHandle)>(id))
-        && k == key
+    // Die schwache Zeigerhälfte hält den Platz frei: Kein neuer Satz liegt dort, wo dieser lag
+    let (id, key) = (Id::unique("tile_sheet"), Arc::downgrade(set));
+    if let Some((k, t)) = ui.data(|d| d.get_temp::<(Weak<TileSet>, TextureHandle)>(id))
+        && k.ptr_eq(&key)
     {
         return t;
     }
