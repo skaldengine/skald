@@ -5,6 +5,8 @@ use glam::Vec3;
 
 /// Alle so vielen Bilder ist einer an der Reihe
 const TURNS: u32 = 6;
+/// So weit kann ein Kopf von dem Ort weg sein, an dem jemand steht, auch bei einem Drachen
+const ROOM: f32 = 12.0;
 /// Kopf, Brust, Hüfte, Füße: Höhe am Körper und wie sehr es auffällt
 const PARTS: [(f32, f32); 4] = [(1.0, 0.3), (0.76, 0.35), (0.5, 0.2), (0.1, 0.15)];
 
@@ -29,14 +31,40 @@ fn gaze(w: &World, e: &Entity, c: &Char) -> Vec3 {
     if to.dot(ahead) > 0.34 { to } else { (to + ahead * 1.5).normalize_or(ahead) }
 }
 impl Senses {
+    /// Wer an der Reihe ist, sieht sich alle an, die er nicht mag und die nah genug sind
     pub(super) fn watch(&mut self, w: &World, frame: u32) {
         let dt = w.dt * TURNS as f32;
         let seers: Vec<u32> = self.list.keys().copied().filter(|id| (frame + id).is_multiple_of(TURNS)).collect();
-        let marks: Vec<u32> = w.entities.of(CHAR).filter(|e| e.visible).map(|e| e.id).collect();
+        if seers.is_empty() {
+            return;
+        }
+        // Mannschaften als Nummern, sonst vergliche jeder mit jedem Namen
+        let mut teams: Vec<String> = vec![];
+        let mut marks: Vec<(u32, usize, Vec3)> = vec![];
+        for e in w.entities.of(CHAR).filter(|e| e.visible) {
+            let t = self.team(e.id);
+            if t.is_empty() {
+                continue;
+            }
+            let n = teams.iter().position(|x| x == t).unwrap_or_else(|| {
+                teams.push(t.into());
+                teams.len() - 1
+            });
+            marks.push((e.id, n, e.pos));
+        }
         for id in seers {
+            let Some(at) = w.get(id).filter(|e| e.char.is_some()).map(|e| e.pos) else { continue };
             let d = self.list[&id].clone();
-            for of in marks.iter().filter(|m| **m != id) {
-                if self.hostile(id, *of) {
+            let foes: Vec<bool> = teams.iter().map(|t| self.at_odds(self.team(id), t)).collect();
+            let wide = d.range * 1.4 + ROOM;
+            // Wer verschwand oder weit weg ist, den sieht niemand mehr
+            for (k, t) in self.tracks.range_mut((id, 0)..=(id, u32::MAX)).filter(|t| t.1.seen) {
+                if w.get(k.1).is_none_or(|e| !e.visible || e.pos.distance(at) > wide) {
+                    (t.seen, t.part) = (false, 0.0);
+                }
+            }
+            for (of, team, p) in &marks {
+                if foes[*team] && *of != id && p.distance_squared(at) <= wide * wide {
                     self.see(w, &d, id, *of, dt);
                 }
             }

@@ -43,6 +43,10 @@ pub struct Panes {
     pub unseen: Vec<(u32, u8)>,
     /// Durch welche gerade gesehen wird
     pub now: usize,
+    /// Server: Hier stehen die Figuren der Spieler, die woanders zusehen
+    pub guests: Vec<Vec3>,
+    /// Dieses Programm schaut nur zu, was in der Welt geschieht, entscheidet ein Server
+    pub follows: bool,
 }
 impl Panes {
     pub fn count(&self) -> usize {
@@ -127,6 +131,12 @@ impl World {
     pub fn eye_near(&self, p: Vec3) -> Vec3 {
         let more = self.panes.more.iter().map(|m| m.0.pos);
         more.fold(self.cam.pos, |a, b| if b.distance_squared(p) < a.distance_squared(p) { b } else { a })
+    }
+    /// Der nächste Zuschauer: eine Kamera oder die Figur von jemandem, der über das Netz mitspielt. Danach richtet sich,
+    /// wer genau überlegen und gehen muss
+    pub(crate) fn onlooker(&self, p: Vec3) -> Vec3 {
+        let near = |a: Vec3, b: &Vec3| if b.distance_squared(p) < a.distance_squared(p) { *b } else { a };
+        self.panes.guests.iter().fold(self.eye(p), near)
     }
     /// Alle hören dieselben Lautsprecher. Ein Klang kommt deshalb so an, wie ihn der nächste Spieler hört: Er rückt
     /// neben den ersten.

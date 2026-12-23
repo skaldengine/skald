@@ -215,10 +215,19 @@ impl Net {
             self.now = t.elapsed().as_micros() as u64 + 1_000_000;
         }
     }
+    /// Wo auf dem Server die Figuren der Spieler stehen
+    fn guests(&self, w: &World) -> Vec<glam::Vec3> {
+        if !matches!(self.role, Role::Serve(_)) {
+            return vec![];
+        }
+        self.players.iter().flatten().filter_map(|p| w.get(p.figure?)).map(|e| e.pos).collect()
+    }
     /// Beginn eines Bildes, nach `World::begin`
     pub fn before(&mut self, w: &mut World) {
         self.clock();
         w.blind = self.me.is_none() && matches!(self.role, Role::Serve(_));
+        w.panes.follows = !self.leads();
+        w.panes.guests = self.guests(w);
         self.bury(w);
         self.parted.clear();
         self.players.iter_mut().flatten().for_each(|p| (p.fresh, p.spent) = (0, 0));

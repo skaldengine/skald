@@ -8,6 +8,8 @@ use crate::{
 use glam::Vec3;
 use skald_nav::{Field, Filter};
 
+/// So weit kann ein Ohr von dem Ort weg sein, an dem jemand steht
+const ROOM: f32 = 12.0;
 /// So viele Meter zusätzlich kostet eine Wand
 const WALL: f32 = 9.0;
 
@@ -31,12 +33,20 @@ impl Senses {
         }
     }
     pub(super) fn listen(&mut self, mut nav: Option<&mut Nav>, w: &mut World) {
+        if self.noises.is_empty() {
+            return;
+        }
+        let ear = |(id, d): (&u32, &super::SenseDesc)| Some((*id, d.hear, w.get(*id)?.pos));
+        let ears: Vec<(u32, f32, Vec3)> = self.list.iter().filter(|l| l.1.hear > 0.0).filter_map(ear).collect();
         for n in std::mem::take(&mut self.noises) {
             let mut way: Option<Option<Field>> = None;
-            let ears: Vec<(u32, f32)> = self.list.iter().map(|(id, d)| (*id, d.hear)).collect();
-            for (id, hear) in ears {
-                let far = n.radius * hear;
-                if id == n.who || hear <= 0.0 || (n.who != 0 && !self.hostile(id, n.who)) {
+            for (id, hear, stands) in &ears {
+                let (id, far) = (*id, n.radius * hear);
+                // Die meisten sind viel zu weit weg. Das zu wissen, kostet am wenigsten
+                if id == n.who || stands.distance_squared(n.at) > (far + ROOM).powi(2) {
+                    continue;
+                }
+                if n.who != 0 && !self.hostile(id, n.who) {
                     continue;
                 }
                 let Some(ear) = w.get(id).map(sight::head) else { continue };
