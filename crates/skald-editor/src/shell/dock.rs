@@ -15,12 +15,15 @@ pub struct Pane {
     pub id: String,
     #[serde(default, skip_serializing_if = "Value::is_null")]
     state: Value,
+    /// Gerade nach vorn geholt: Sein Reiter muss zu sehen sein
+    #[serde(skip)]
+    fresh: bool,
     #[serde(skip)]
     panel: Option<Box<dyn Panel>>,
 }
 impl Pane {
     pub fn new(id: &str) -> Self {
-        Self { id: id.into(), state: Value::Null, panel: None }
+        Self { id: id.into(), state: Value::Null, fresh: false, panel: None }
     }
     fn panel(&mut self) -> Option<&mut Box<dyn Panel>> {
         if self.panel.is_none() {
@@ -69,11 +72,19 @@ impl Behavior<Pane> for Dock<'_, '_> {
     fn tab_title_for_pane(&mut self, pane: &Pane) -> WidgetText {
         panel::find(&pane.id).map_or_else(|| pane.id.clone().into(), |p| format!("{}  {}", p.icon, p.title).into())
     }
-    fn is_tab_closable(&self, tiles: &Tiles<Pane>, _: TileId) -> bool {
-        !self.main || tiles.tiles().filter(|t| matches!(t, Tile::Pane(_))).count() > 1
+    /// Nur der vordere Reiter hat ein Kreuz: So passen mehr nebeneinander, und keiner geht aus Versehen zu
+    fn is_tab_closable(&self, tiles: &Tiles<Pane>, tile: TileId) -> bool {
+        let up = tiles.parent_of(tile).and_then(|p| tiles.get(p));
+        let front = !matches!(up, Some(Tile::Container(Container::Tabs(t))) if t.active != Some(tile));
+        front && (!self.main || tiles.tiles().filter(|t| matches!(t, Tile::Pane(_))).count() > 1)
     }
     fn on_tab_button(&mut self, tiles: &mut Tiles<Pane>, tile: TileId, r: Response) -> Response {
         let Some(id) = tiles.get_pane(&tile).map(|p| p.id.clone()) else { return r };
+        if let Some(Tile::Pane(p)) = tiles.get_mut(tile)
+            && std::mem::take(&mut p.fresh)
+        {
+            r.scroll_to_me_animation(None, egui::style::ScrollAnimation::none());
+        }
         r.context_menu(|ui| {
             if ui.button(format!("{}  Open in its own window", theme::icons::ARROW_SQUARE_OUT)).clicked() {
                 self.cx.ed.ask(Ask::NewWindow(id.clone()));
@@ -101,7 +112,7 @@ impl Behavior<Pane> for Dock<'_, '_> {
         90.0
     }
     fn tab_title_spacing(&self, _: &egui::Visuals) -> f32 {
-        11.0
+        10.0
     }
     fn close_button_outer_size(&self) -> f32 {
         15.0
@@ -160,6 +171,11 @@ pub fn standard(id: &str) -> Tree<Pane> {
 }
 /// Bereich nach vorn holen. Rückgabe: Er ist in diesem Fenster offen
 pub fn focus(t: &mut Tree<Pane>, id: &str) -> bool {
+    for x in t.tiles.tiles_mut() {
+        if let Tile::Pane(p) = x {
+            p.fresh |= p.id == id;
+        }
+    }
     t.make_active(|_, x| matches!(x, Tile::Pane(p) if p.id == id))
 }
 /// Bereich neu öffnen, neben anderen mit demselben Zuhause

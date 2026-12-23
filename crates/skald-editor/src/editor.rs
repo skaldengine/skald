@@ -52,7 +52,13 @@ pub enum Ask {
     Pause(bool),
     /// So viele Bilder weiter, während angehalten ist
     Step(u32),
+    /// Das laufende Spiel an diese Stelle seiner Aufzeichnung, Sekunden seit dem Start
+    Rewind(f32),
+    /// Die Aufzeichnung ab hier ansehen
+    Again,
     Stop,
+    /// Luau im laufenden Spiel ausführen
+    Code(String),
     /// Klang abspielen
     Listen(String),
     /// Bereich in ein eigenes Fenster
@@ -65,7 +71,15 @@ pub struct Editor {
     pub game: String,
     pub docs: Docs,
     pub select: Selection,
+    /// Offenes Teil des ausgewählten Prefabs
+    pub parts: crate::inspector::parts::Parts,
     pub sync: Sync,
+    /// Offene Szenen
+    pub tabs: crate::tabs::Tabs,
+    /// Bilder zu den Schritten im Verlauf
+    pub album: crate::history::Album,
+    /// Fremde Änderungen, die noch niemand durchgesehen hat
+    pub review: crate::review::Pending,
     pub library: Library,
     pub preview: Preview,
     /// Warum die Szene gerade nicht zu dem passt, was im Text steht
@@ -84,11 +98,30 @@ pub struct Editor {
     /// Kamera und Anzeige des Bildbereichs
     pub look: Look,
     pub play: crate::play::Play,
+    pub together: crate::together::Together,
     pub stats: Stats,
     /// Befehlssuche offen
-    pub palette: Option<String>,
+    pub palette: Option<crate::shell::Palette>,
+    /// Danach soll dieser Bereich suchen, siehe [`Self::find_in`]
+    pub seek: Option<(&'static str, String)>,
     /// Bereich öffnen oder nach vorn holen
     pub show: Vec<String>,
+    pub pictures: crate::pictures::Pictures,
+    pub sequence: crate::sequence::Sequence,
+    pub story: crate::story::Story,
+    /// Offene Textdatei im Bereich „Files“
+    pub data: crate::data::Data,
+    pub material: crate::material::Open,
+    pub clips: crate::clips::Clips,
+    pub bots: crate::bots::Bots,
+    pub sound: crate::sound::Sound,
+    pub player: crate::player::Player,
+    /// Offener Bewegungsgraph
+    pub moves: crate::graph::sheet::Sheet,
+    pub profile: crate::profile::Profile,
+    /// Seite der Anleitung, die sich öffnen soll, siehe [`Self::explain`]
+    pub manual: Option<String>,
+    pub tour: Option<crate::tour::Tour>,
     asks: Vec<Ask>,
     /// Befehle, die nach der Oberfläche laufen, siehe [`Self::run`]
     queue: Vec<&'static action::Action>,
@@ -101,6 +134,8 @@ pub struct Stats {
     pub gpu_ms: f32,
     pub cpu_ms: f32,
     pub ui_ms: f32,
+    /// So lange wartet der Prozessor auf Karte und Bildschirm
+    pub wait_ms: f32,
     /// Grafikspeicher in MB: benutzt, vorhanden
     pub memory: [u64; 2],
     pub scopes: Vec<(String, f32)>,
@@ -116,15 +151,34 @@ impl Editor {
             log: Log::default(),
             toasts: Toasts::default(),
             play: Default::default(),
+            together: Default::default(),
             stats: Stats::default(),
             palette: None,
+            seek: None,
             show: vec![],
+            pictures: Default::default(),
+            sequence: Default::default(),
+            story: Default::default(),
+            data: Default::default(),
+            material: Default::default(),
+            clips: Default::default(),
+            bots: Default::default(),
+            sound: Default::default(),
+            player: Default::default(),
+            moves: Default::default(),
+            profile: Default::default(),
+            manual: None,
+            tour: None,
             asks: vec![],
             queue: vec![],
             game: game.into(),
             docs: Docs::new(&root, game),
             select: Selection::default(),
+            parts: Default::default(),
             sync: Sync::default(),
+            tabs: Default::default(),
+            album: Default::default(),
+            review: Default::default(),
             preview: Preview::default(),
             library: Library::new(dir.join(game).join("thumbs")),
             problem: None,
@@ -144,6 +198,15 @@ impl Editor {
         if !self.asks.contains(&a) {
             self.asks.push(a);
         }
+    }
+    /// Bereich öffnen und sein Suchfeld füllen
+    pub fn find_in(&mut self, panel: &'static str, text: &str) {
+        self.seek = Some((panel, text.into()));
+        self.show.push(panel.into());
+    }
+    /// Für den Bereich selbst: Soll er nach etwas suchen?
+    pub fn sought(&mut self, panel: &str) -> Option<String> {
+        self.seek.take_if(|s| s.0 == panel).map(|s| s.1)
     }
     pub fn asked(&mut self) -> Vec<Ask> {
         std::mem::take(&mut self.asks)
@@ -170,10 +233,13 @@ impl Editor {
         let mut add = |i: Item, k: u32| self.docs.map.ids(i).into_iter().for_each(|id| *m.entry(id).or_default() |= k);
         self.sync.foreign.keys().for_each(|t| add((*t).into(), MARK_AGENT));
         let first = self.select.primary();
+        let part = self.part_ids();
         for i in self.select.items() {
-            add(*i, if Some(*i) == first { MARK_SELECTED | MARK_PRIMARY } else { MARK_SELECTED });
+            let lead = Some(*i) == first && part.is_empty();
+            add(*i, if lead { MARK_SELECTED | MARK_PRIMARY } else { MARK_SELECTED });
         }
         self.select.hover.into_iter().for_each(|i| add(i, MARK_HOVER));
+        part.into_iter().for_each(|id| *m.entry(id).or_default() |= MARK_PRIMARY);
         m
     }
     /// Antwort des Renderers auf [`Look::pick`]
@@ -182,7 +248,11 @@ impl Editor {
         let one = p.id.and_then(|id| self.docs.item_of(id, w)).filter(free);
         match p.tag {
             tools::HOVER => self.select.hover = one,
-            tools::CLICK | tools::MORE => self.select.click(one, p.tag == tools::MORE),
+            tools::CLICK => {
+                self.part_clicked(one, p.id);
+                self.select.click(one, false);
+            }
+            tools::MORE => self.select.click(one, true),
             tools::BOX | tools::BOX_MORE => {
                 let proj = self.look.proj();
                 // Gelände und Wände gehen durch jeden Rahmen: Es zählt, wessen Mitte darin liegt

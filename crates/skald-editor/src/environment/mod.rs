@@ -33,6 +33,9 @@ impl Panel for Environment {
             }
             return;
         };
+        if let Some(t) = cx.ed.sought("environment") {
+            self.filter = t;
+        }
         ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             sun::ui(ui, cx, env);
             ui.add_space(6.0);
