@@ -38,10 +38,10 @@ game = phase.new({
         draw = function() board.note("Press use to join", 0.3) end,
     },
     ready = {
-        secs = 1.5,
+        secs = 3,
         next = "race",
         still = true,
-        draw = function(g) board.clock(math.ceil(g.left), { at = "center", low = false, digits = 0, size = 90 }) end,
+        draw = function(g) board.clock(g.left, { at = "center", low = false, bare = true, size = 150 }) end,
     },
     race = {
         start = function()

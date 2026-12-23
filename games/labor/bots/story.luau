@@ -167,7 +167,8 @@ function phases.light()
 end
 function phases.back()
     if facts.beacon.answered and not dialogue.active then
-        need(quests.state("beacon") == "done", "the quest is not done")
+        -- Quests look at the facts several times a second, not every frame
+        if quests.state("beacon") ~= "done" then return {} end
         need(require("skald/codex").knows("runa"), "the codex does not know Runa")
         save.delete("bot")
         pass(`told the truth, lit the beacon and came back in {math.floor(save.played)} s`)

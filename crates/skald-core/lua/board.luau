@@ -28,8 +28,12 @@ local function place(o, w, h, at)
     end
     if o.x then return o.x, o.y end
     at = o.at or at
-    local pane = o.view or 1
-    local x, y, wide, high = ui:view(pane)
+    -- Ohne `view` gilt das ganze Bild, auch wenn es geteilt ist
+    local pane = o.view or 0
+    local x, y, wide, high = 0, 0, ui.width, 1080
+    if pane > 0 then
+        x, y, wide, high = ui:view(pane)
+    end
     local m = B.style.margin * (if high < 700 then 0.55 else 1)
     local key = at .. pane
     local down = used[key] or 0
@@ -104,12 +108,14 @@ function B.hearts(n, most, o)
         ui:icon("heart", px + (size - s) / 2, y + (size - s) / 2, s, fade(o.color or B.style.bad, full))
     end
 end
--- Große Uhr. Unter `low` Sekunden wird sie rot und klopft
+-- Große Uhr. Unter `low` Sekunden wird sie rot und klopft. bare: nur volle Sekunden, zum Herunterzählen
 function B.clock(secs, o)
     o = o or {}
     local low = secs < (o.low or 10) and o.low ~= false
     local size = o.size or 44
-    local t = require("skald/score").time(secs, o.digits or (if low then 1 else 0))
+    local t = if o.bare
+        then tostring(math.ceil(secs))
+        else require("skald/score").time(secs, o.digits or (if low then 1 else 0))
     -- Feste Breite, sonst wackelt die Zeit
     local w = ui:measure(t:gsub("%d", "0"), size)
     local x, y = place(o, w, size, "top")

@@ -464,12 +464,12 @@ end
 | `board.bar(k, { text, value, color, low, w, h })` | Below `low` it turns red. What was lost stays bright for a moment |
 | `board.count(n, { icon, text, size, color })` | Hops when the number changes |
 | `board.hearts(n, most, { size, color })` | Halves too |
-| `board.clock(secs, { low, digits, size })` | Red and beating in the last `low` (10) seconds, `low = false`: never |
+| `board.clock(secs, { low, digits, size, bare })` | Red and beating in the last `low` (10) seconds, `low = false`: never. `bare = true` shows only whole seconds: 3, 2, 1 |
 | `board.cross{ spread, size, color, dot, hit }` | Crosshair. `hit = true` marks a hit |
 | `board.list(rows, { title, w })` | Rows `{ name, value, mark =, color = }` |
 | `board.banner(text, secs, { small, color, view })` | Large, for 2 seconds. Call it once, not in `draw` |
 | `board.note(text, secs)` | Short message at the bottom, also once |
 
-All in `draw()` take `at`: `"top left"`, `"top"`, `"top right"`, `"center"`, `"bottom left"`, `"bottom"`, `"bottom right"`. Several in one corner stand below each other. `x`, `y` say the place exactly, `view = 2` puts it into the second picture of a split screen, and `key` keeps two of the same kind apart. The font follows [`ui.toml`](texts.md#fonts), colours are in `board.style`: `color, dim, accent, bad, back`.
+All in `draw()` take `at`: `"top left"`, `"top"`, `"top right"`, `"center"`, `"bottom left"`, `"bottom"`, `"bottom right"`. Several in one corner stand below each other. `x`, `y` say the place exactly, `view = 2` puts it into the second picture of a split screen (without `view` it belongs to the whole screen), and `key` keeps two of the same kind apart. The font follows [`ui.toml`](texts.md#fonts), colours are in `board.style`: `color, dim, accent, bad, back`.
 
 A story has its own display with quests and compass, [`skald/hud`](ui.md).
