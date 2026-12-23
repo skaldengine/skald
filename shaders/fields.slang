@@ -11,7 +11,8 @@ static const float TALL = 1000;
 /// Im letzten Bild verdeckt, dort, wo es damals stand?
 bool hid(float3 c, float r) { return pc.f->reset == 0 && occluded(c, r, true); }
 
-/// Halbmesser eines Blocks mit allem, was darin schwankt oder ein Shader des Spiels hinausschiebt. Ferne Kronen sind breiter, siehe `look`
+/// Halbmesser eines Blocks mit allem, was darin schwankt oder ein Shader des Spiels hinausschiebt.
+/// Ferne Kronen sind breiter, siehe `look`
 float room(Field* f, uint k) {
     float r = f->blocks[k].w;
     return (f->reaches != nullptr && f->reaches[k] >= TALL ? r * 1.25 : r) + .25 + f->reach;
