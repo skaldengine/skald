@@ -17,3 +17,12 @@ at = 1
 cam = [9.5, 2.4, 26.5]
 target = [12.6, 1.1, 17]
 fov = 52
+# Quadrupeds
+[[picture]]
+name = "vierbeiner_ritt"
+scene = "vierbeiner"
+at = 14
+[[picture]]
+name = "vierbeiner_rudel"
+scene = "vierbeiner"
+at = 47
