@@ -26,6 +26,7 @@ void resolve(uint3 id: SV_DispatchThreadID) {
     Frame* f = pc.f;
     uint2 c = pc.visible[(n - 1) >> 7];
     Instance* i = f->instances + c.x;
+    if ((i->flags & I_LAND) != 0) return; // macht resolve_land
     Mesh* m = f->meshes + i->mesh;
     Cluster* cl = m->clusters + c.y;
     uint w = m->ctris[cl->tri_off + (n - 1 & 127)];

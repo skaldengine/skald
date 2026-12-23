@@ -69,6 +69,7 @@ void contact_trace(uint3 id: SV_DispatchThreadID) {
         Instance* i = f->instances + q.CandidateInstanceID();
         Mesh* m = f->meshes + i->mesh;
         uint pr = q.CandidatePrimitiveIndex() + i->rt_first;
+        if ((i->flags & I_LAND) != 0) continue; // seine Ecken tragen keine Farbe
         uint id_m = i->materials[m->rt_mat[pr]];
         if ((f->materials[id_m].flags & M_TERRAIN) == 0) continue;
         float2 bc = q.CandidateTriangleBarycentrics();

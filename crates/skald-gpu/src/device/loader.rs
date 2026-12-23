@@ -65,6 +65,26 @@ impl Loader {
         }
         Ok(b)
     }
+    /// Mehrere Stücke an ihre Plätze in einem Buffer, möglichst alle auf einmal. Keines darf größer als 8 MB sein
+    pub fn fill(&mut self, parts: &[(vk::Buffer, u64, &[u8])]) -> Result<()> {
+        let mut rest = parts;
+        while !rest.is_empty() {
+            let (mut n, mut at) = (0, 0);
+            let mut all = vec![];
+            while n < rest.len() && at + rest[n].2.len() <= PIECE {
+                let (b, to, d) = rest[n];
+                self.put(at, d);
+                all.push((b, vk::BufferCopy { src_offset: at as u64, dst_offset: to, size: d.len() as u64 }));
+                at += d.len().next_multiple_of(16);
+                n += 1;
+            }
+            anyhow::ensure!(n > 0, "a piece of {} bytes is too large", rest[0].2.len());
+            let src = self.staging.as_ref().unwrap().raw;
+            self.run(|d, c| all.iter().for_each(|(b, r)| unsafe { d.cmd_copy_buffer(c, src, *b, &[*r]) }))?;
+            rest = &rest[n..];
+        }
+        Ok(())
+    }
     /// Fertiges Bild. `offsets`: Beginn jeder Mip-Stufe in den Daten
     pub fn image(&mut self, d: &ImageDesc, data: &[u8], offsets: &[u64]) -> Result<Image> {
         let img = self.gpu.image(d)?;

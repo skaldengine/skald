@@ -19,6 +19,10 @@ impl Loader {
         let mut v = self.gpu.build_batch(&[*g], &|f| self.run(f))?;
         Ok(v.remove(0))
     }
+    /// Mehrere kleine auf einmal
+    pub fn blas_all(&self, g: &[BlasGeo]) -> Result<Vec<Accel>> {
+        if g.is_empty() { Ok(vec![]) } else { self.gpu.build_batch(g, &|f| self.run(f)) }
+    }
 }
 
 impl Gpu {

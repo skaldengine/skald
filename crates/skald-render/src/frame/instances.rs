@@ -4,13 +4,13 @@ use crate::{
     Camera, I_TERRAIN, Instance,
     gpu_types::{InstanceGpu, rows},
     res::{GpuMesh, Resources},
-    view::{I_CUT, I_HOLES},
+    view::{I_CUT, I_HOLES, I_LAND},
 };
 use glam::Vec3;
 use skald_gpu::Cmd;
 use std::{collections::HashMap, sync::Arc};
 
-pub fn table(cmd: &Cmd, res: &Resources, c: &Camera, things: &[Instance], skins: &Skins) -> Vec<InstanceGpu> {
+pub fn table(cmd: &Cmd, res: &Resources, c: &Camera, things: &[Instance], skins: &Skins, land: u64) -> Vec<InstanceGpu> {
     let mut paints = Paints { cmd, res, known: HashMap::new() };
     let pool = res.pool.as_ref().map_or(0, |b| b.addr);
     let entry = |i: &Instance| {
@@ -29,7 +29,7 @@ pub fn table(cmd: &Cmd, res: &Resources, c: &Camera, things: &[Instance], skins:
             tint: i.tint,
             lod_bias: i.lod_bias,
             dissolve: i.dissolve,
-            materials: paints.table(i),
+            materials: if i.flags & I_LAND != 0 { land } else { paints.table(i) },
             rt_first: skin.map_or(0, |s| if s.near { 0 } else { m.info.rt_far }),
             lod_error: skin.map_or(0.0, |s| s.error),
             channels: i.channels as u32,

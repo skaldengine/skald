@@ -70,6 +70,36 @@ impl Names {
 }
 
 impl GpuMesh {
+    /// Aus Daten, die schon auf der Karte liegen. Seine Materialien bringt jedes Ding selbst mit
+    pub(crate) fn bare(info: skald_asset::MeshInfo, gpu: MeshGpu) -> Self {
+        Self {
+            name: String::new(),
+            gpu,
+            buf: None,
+            skin: 0,
+            morph_of: 0,
+            morphs: 0,
+            vertex_count: 0,
+            rt_tris: 0,
+            rt_all: 0,
+            rt_need: [0; 2],
+            blas: None,
+            center: info.center,
+            radius: info.radius,
+            min: info.min,
+            max: info.max,
+            material_names: vec![],
+            tris: 0,
+            cut: false,
+            glow: None,
+            blows: false,
+            flesh: false,
+            linked: true,
+            edition: 0,
+            reach: Default::default(),
+            info,
+        }
+    }
     /// Fertig für die Karte, samt Materialtabelle und Raytracing-Netz. Läuft neben dem Spiel.
     pub fn ready(l: &mut Loader, name: &str, m: &Mesh, names: &Names) -> Result<Self> {
         let ids: Vec<u32> = m.info.materials.iter().map(|n| names.id(name, n)).collect::<Result<_>>()?;
@@ -86,6 +116,11 @@ impl GpuMesh {
         (g.linked, g.edition) = (true, names.edition);
         Ok(g)
     }
+    /// Wegwerfen, sobald kein Bild es mehr braucht
+    pub(crate) fn scrap(self, gpu: &skald_gpu::Gpu) {
+        self.buf.into_iter().for_each(|b| gpu.destroy_buffer(b));
+        self.blas.into_iter().for_each(|b| gpu.destroy_accel(b));
+    }
     /// Raytracing-Geometrie des unbewegten Netzes
     pub(super) fn geo(&self, opaque: bool) -> BlasGeo {
         BlasGeo {
@@ -100,6 +135,27 @@ impl GpuMesh {
 }
 
 impl Resources {
+    /// Netz ohne Namen und ohne eigene Materialien, siehe [`GpuMesh::bare`]
+    pub(crate) fn put_bare(&mut self, new: GpuMesh) -> u32 {
+        let id = match self.holes.pop() {
+            Some(i) => {
+                self.meshes[i as usize] = new;
+                i
+            }
+            None => {
+                self.meshes.push(new);
+                self.meshes.len() as u32 - 1
+            }
+        };
+        self.rows.push(id);
+        id
+    }
+    pub(crate) fn drop_bare(&mut self, id: u32) {
+        let empty = GpuMesh::bare(Default::default(), MeshGpu::zeroed());
+        std::mem::replace(&mut self.meshes[id as usize], empty).scrap(&self.gpu);
+        self.holes.push(id);
+        self.rows.push(id);
+    }
     /// Netz laden oder ersetzen. Raytracing-Daten entstehen gesammelt in [`Self::commit`].
     pub fn mesh(&mut self, name: &str, m: &Mesh) -> Result<u32> {
         let p = Packed::new(m, &vec![0; m.info.materials.len()]);

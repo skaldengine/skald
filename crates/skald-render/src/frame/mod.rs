@@ -38,7 +38,7 @@ pub use snap::SNAP;
 pub use targets::{Inner, Targets, Want};
 pub use upscale::{Libraries, Method};
 
-use crate::{Look, MAX_INST, Quality, Renderer, View};
+use crate::{land::LandGpu, Look, MAX_INST, Quality, Renderer, View};
 use anyhow::{Context, Result};
 use eye::Eye;
 use glam::{Vec2, Vec3};
@@ -151,6 +151,9 @@ pub struct Ctx<'a> {
 impl Renderer {
     pub(crate) fn record(&mut self, cmd: &mut Cmd, v: &View) -> Result<()> {
         self.res.sync(cmd);
+        if v.land.is_some() {
+            self.passes.geometry.want_land(&mut self.pipelines)?;
+        }
         let t = self.t.as_ref().context("there are no render targets")?;
         let (cur, old) = ((self.n & 1) as usize, 1 - (self.n & 1) as usize);
         (self.stats_clusters, self.stats_tris) = self.passes.geometry.counts(self.n);
@@ -165,7 +168,8 @@ impl Renderer {
         let things = &v.instances[..v.instances.len().min(MAX_INST as usize)];
         let skins = figures::place(&mut self.res, things, &eye, self.n)?;
         figures::faces(cmd, &mut self.res, &skins, self.n);
-        let inst = instances::table(cmd, &self.res, &v.cam, things, &skins);
+        let land = v.land.as_ref().map_or(0, |l| cmd.data(&[LandGpu::new(l, &self.res)]));
+        let inst = instances::table(cmd, &self.res, &v.cam, things, &skins, land);
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
         self.passes.water.follow(cmd, v, cur);
         let still = reset == 0 && eye.vp_clean == self.last.vp;

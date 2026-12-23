@@ -1,6 +1,7 @@
 // Bewegte Ecken: Skelett, Wind, niedergetretene Halme und Spuren im Schnee, für dieses und das letzte Bild.
 #pragma once
 #include "ground_maps.slang"
+#include "land_types.slang"
 #include "math.slang"
 #include "noise.slang"
 
@@ -53,6 +54,7 @@ void corner(Frame* f, Instance* i, Vertex* a, uint vi, float time, out float3 w,
         p = i->skinned[vi].pos;
         pp = i->skinned[vi].prev;
     }
+    if ((i->flags & I_LAND) != 0) land_corner(f, i, a, p, pp);
     w = xform(i->m0, i->m1, i->m2, p);
     wp = xform(i->p0, i->p1, i->p2, pp);
     if ((i->flags & I_WIND) != 0) {

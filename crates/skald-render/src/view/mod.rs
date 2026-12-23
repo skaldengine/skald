@@ -59,4 +59,8 @@ pub struct View {
     pub probe: Option<Probe>,
     /// Hintergrund eines Menüs: 0 = scharf, 1 = Mattglas
     pub backdrop: f32,
+    /// Wie der Boden der Landschaft aussieht, deren Kacheln in `instances` stehen
+    pub land: Option<Arc<crate::LandLook>>,
+    /// So schnell füllen sich Spuren im Boden wieder, in Metern je Sekunde
+    pub trail_heal: f32,
 }

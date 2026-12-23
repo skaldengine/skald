@@ -31,6 +31,8 @@ pub struct Geometry {
     geo: Pipe,
     geo_cut: Pipe,
     resolve: Pipe,
+    /// Boden einer Landschaft. Entsteht erst mit der ersten
+    land: Option<Pipe>,
     pyramid: Pyramid,
     lists: Buffer,
     chunks: Buffer,
@@ -51,6 +53,7 @@ impl Geometry {
             geo: pl.add(solid("geometry", file, vec![("ms", S::MESH_EXT), ("fs", S::FRAGMENT)], vis.clone())),
             geo_cut: pl.add(solid("geometry cut", file, vec![("ms_cut", S::MESH_EXT), ("fs_cut", S::FRAGMENT)], vis)),
             resolve: pl.compute(file, "resolve"),
+            land: None,
             pyramid: Pyramid::new(pl),
             lists: gpu.gpu_buffer("lists", 128)?,
             chunks: gpu.gpu_buffer("chunks", 65536 * 8)?,
@@ -58,6 +61,15 @@ impl Geometry {
             retry: gpu.gpu_buffer("retry", 524288 * 8)?,
             stats: [(); FRAMES].map(|_| gpu.buffer("stats", 128, gpu_location_readback()).unwrap()),
         })
+    }
+
+    /// Gleich kommt eine Landschaft ins Bild
+    pub fn want_land(&mut self, pl: &mut Pipelines) -> Result<()> {
+        if self.land.is_none() {
+            self.land = Some(pl.compute("land.slang", "resolve_land"));
+            pl.refresh()?;
+        }
+        Ok(())
     }
 
     /// Liste der Cluster, auf die das Bild der Dreiecke zeigt: Ding und Cluster
@@ -99,6 +111,9 @@ impl Geometry {
         cmd.scope("materials", |cmd| {
             cmd.sampled(&[&t.vis]).storage(&[&t.albedo, &t.normal[x.cur], &t.material, &t.motion, &t.emissive]);
             cmd.dispatch_px(pl.get(self.resolve), &push(0), t.res[0], t.res[1]);
+            if let (Some(p), Some(_)) = (self.land, &x.v.land) {
+                cmd.dispatch_px(pl.get(p), &push(0), t.res[0], t.res[1]);
+            }
         });
     }
 

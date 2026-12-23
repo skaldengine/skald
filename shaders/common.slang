@@ -107,6 +107,7 @@ static const uint I_NO_SHADOW = 2;
 static const uint I_WIND = 4;
 static const uint I_CUT = 8; // hat ausgeschnittenes Material
 static const uint I_HOLES = 16; // alles daran kann Löcher bekommen
+static const uint I_LAND = 1u << 24; // Kachel einer Landschaft, siehe land_types.slang
 static const uint I_LAMP = 32; // ist selbst eine Lampe: Sein Leuchten zählt schon als direktes Licht
 
 struct Layer {

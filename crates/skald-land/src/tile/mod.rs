@@ -3,8 +3,8 @@
 mod topology;
 mod tree;
 
-pub use topology::{SKIRT, Topology, topology};
-pub use tree::{Pick, Tree};
+pub use topology::{SKIRT, Topology, rim, topology};
+pub use tree::{Known, Pick, Tree};
 
 use crate::{
     land::{Land, Use},
