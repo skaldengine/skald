@@ -1,7 +1,7 @@
 # Who fights the boss of the scene koepfe_boss. Drinks and runs away, so that one can see how the boss answers
 like = "melee"
 team = "strangers"
-hp = 700
+hp = 1400                   # lasts longer than the boss
 poise = 60
 speed = 4.6
 combo = 3
@@ -28,12 +28,15 @@ reach = [0.8, 1.9]
 turn = 300
 stop = 0.0
 shake = 0.0
-# Out of reach first, then a drink
+# Out of a scuffle first, faster than the boss, and then a drink as soon as there is room for it
 [[do]]
 what = "retreat"
 below = 1
-speed = 4.4
-cooldown = 13
+near = 4
+speed = 5.6
+want = 0.86                 # with the bonus for what is going on still less than the drink
+lock = 2
+cooldown = 8
 [[do]]
 what = "play"
 name = "drink"
@@ -42,5 +45,5 @@ sends = "drink"
 fight = true
 beyond = 4
 want = 0.97
-hurt = 0.98
-cooldown = 11
+hurt = 0.995
+cooldown = 8
