@@ -68,3 +68,46 @@ fn some_guard_and_the_others_move_on() {
         "#,
     );
 }
+
+#[test]
+fn who_leaves_the_map_has_some_seconds_and_then_gets_hurt() {
+    runs(
+        "karte_rand",
+        r#"
+        local bounds = require("skald/match/bounds")
+        raw.bounds = { area = { -20, -20, 20, 220 }, seconds = 2, damage = 10 }
+        g.cfg = desc.make("big", raw, text)
+        local lost, told = 0, {}
+        local s = { hurt = function(_, n) lost += n end, eye = function() return v3() end }
+        local p = { alive = true, team = "red", rank = 1, e = { pos = v3(0, 0, 0) }, s = s }
+        g.players, g.locals = { p }, { p }
+        on("match:bounds", function(ev) table.insert(told, ev.out) end)
+        local function go(secs, x)
+            p.e.pos = v3(x, 0, 0)
+            for _ = 1, secs * 10 do bounds.step(g, 0.1) end
+        end
+        go(1, 0)
+        assert(p.out == nil and lost == 0)
+        go(1.5, 30)
+        assert(math.abs(p.out - 0.5) < 0.01 and lost == 0, p.out)
+        -- Kurz hinein gibt nur einen Teil der Zeit zurück
+        go(0.2, 0)
+        assert(p.out < 1)
+        go(1.5, 30)
+        assert(p.out == 0 and lost > 0)
+        lost = 0
+        go(4, 30)
+        assert(math.abs(lost - 40) <= 5, lost)
+        go(2, 0)
+        assert(p.out == nil and #told == 2 and told[1] and not told[2])
+        -- Ein Testspieler dreht um und sucht sich nichts da draußen
+        p.e.pos = v3(30, 0, 0)
+        assert(bounds.keep(g, p, nil).pos.x == 17)
+        p.e.pos = v3(0, 0, 0)
+        assert(bounds.keep(g, p, { pos = v3(0, 0, 400) }).pos.z == 218)
+        raw.bounds.area[4] = 150
+        local ok, why = pcall(desc.make, "big", raw, text)
+        assert(not ok and string.find(why, "[[spawn]] 2 lies 50.0 m outside", 1, true), why)
+        "#,
+    );
+}

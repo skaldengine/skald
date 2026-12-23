@@ -6,6 +6,7 @@ local drive = require("skald/match/drive")
 local far = require("skald/shooter/far")
 local ride = require("skald/shooter/ride")
 local wire = require("skald/match/wire")
+local bounds = require("skald/match/bounds")
 local C = {}
 local game, opts
 local who = {}
@@ -99,6 +100,7 @@ function C.after(dt)
         end
     end
     if table_in <= 0 then table_in = 0.2 end
+    bounds.step(game, dt)
     if game.mode.show then game.mode.show(game) end
     if game.eyes then game.eyes.update(game, dt) end
 end
