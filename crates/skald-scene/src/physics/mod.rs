@@ -37,6 +37,8 @@ pub struct PhysicsDesc {
     pub debris: usize,
     /// So viele Sekunden nach dem Stillstand verschwindet ein kleines Bruchstück, 0 = nie
     pub debris_time: f32,
+    /// Weiter weg von jeder Kamera wartet Loses, bis jemand kommt, m. 0 = nie
+    pub far: f32,
     /// Modelle, die ein Skript mit `shape = "hull"` aufstellt
     pub hulls: Vec<String>,
 }
@@ -49,6 +51,7 @@ impl Default for PhysicsDesc {
             layers: BTreeMap::new(),
             debris: 600,
             debris_time: 25.0,
+            far: 0.0,
             hulls: vec![],
         }
     }
@@ -57,6 +60,7 @@ impl Default for PhysicsDesc {
 impl super::SceneDesc {
     pub(super) fn check_physics(&self) -> Result<()> {
         ensure!(self.physics.steps >= 1, "physics: steps is at least 1");
+        ensure!(self.physics.far >= 0.0, "physics: far is a distance in metres, 0 turns it off");
         self.joint.iter().try_for_each(JointDesc::check)?;
         self.rope.iter().try_for_each(ChainDesc::check)?;
         self.cloth.iter().try_for_each(ClothDesc::check)?;

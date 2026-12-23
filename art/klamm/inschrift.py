@@ -1,10 +1,10 @@
 """Verwitterte Steine mit eingehauener Schrift"""
 
 import numpy as np
+from hoehen import fbm, ss
 from scipy.ndimage import gaussian_filter, map_coordinates
-
 from skraw import Part, write
-from terrain import fbm, ss
+
 from .verlauf import SPIEL
 
 

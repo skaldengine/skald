@@ -104,6 +104,7 @@ void grow(uint row, Field* f, Copy s, Copy old, Kind kind, float shrink, float4 
     i.channels = 1;
     i.dirt = 0;
     i.scars = 0;
+    i.lift = 0;
     pc.f->instances[row] = i;
 }
 

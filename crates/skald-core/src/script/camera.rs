@@ -11,10 +11,11 @@ use serde::Deserialize;
 use skald_render::Camera;
 
 pub(super) fn register(lua: &Lua) -> R<()> {
-    lua.globals().set("cam", CamU(0))
+    lua.globals().set("cam", CamU(0, true))
 }
-/// Kamera eines Bildes, ab 0. Endet die Teilung, meldet sie das, statt still die erste zu bewegen
-struct CamU(usize);
+/// Kamera eines Bildes, ab 0. Endet die Teilung, meldet sie das, statt still die erste zu bewegen.
+/// Das zweite: `cam` selbst steht auch für alle zusammen, `cam:view(1)` nur für das erste Bild
+struct CamU(usize, bool);
 
 #[derive(Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -75,7 +76,7 @@ impl UserData for CamU {
             }
             with(lua, |w| w.split(n, l, o.gap.max(0.0)))
         });
-        m.add_method("view", |lua, _, n: usize| attempt(lua, |w| view_number(w, Some(n)).map(CamU)));
+        m.add_method("view", |lua, _, n: usize| attempt(lua, |w| view_number(w, Some(n)).map(|k| CamU(k, false))));
         // Diese Kamera zeigt das Ding nicht. Schatten und Spiegelbild bleiben
         m.add_method("hide", |lua, c, (e, on): (AnyUserData, Option<bool>)| {
             let id = e.borrow::<Ent>()?.0;
@@ -98,7 +99,7 @@ impl UserData for CamU {
                 v => bad(format!("cam:focus_on: expected a name or an entity, got {}", v.type_name())),
             })
         });
-        m.add_method("shake", |lua, _, a: f32| with(lua, |w| w.shake(a)));
+        m.add_method("shake", |lua, c, a: f32| with(lua, |w| if c.1 { w.shake(a) } else { w.shake_view(c.0, a) }));
     }
 }
 fn value<F: UserDataFields<CamU>, T: FromLua + IntoLua + 'static>(

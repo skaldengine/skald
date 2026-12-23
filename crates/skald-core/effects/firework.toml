@@ -26,6 +26,9 @@ fade = [0, 0.35]
 gravity = 2.6
 drag = 1.35
 stretch = 0.05
+trail = 0.45
+trail_width = 0.7
+light = { count = 4, power = 1800, range = 70, fog = 1 }
 always = true
 [[emitter]]
 name = "crackle"

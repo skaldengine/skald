@@ -1,7 +1,7 @@
 //! Teilchen in 2D. Dieselben Effekte wie in 3D, aber ohne die Karte: Wo ein Teilchen gerade ist, folgt aus seinem Stoß,
 //! seiner Nummer und der Zeit. Festes und Wasser kennen sie hier nicht, und aus ihnen entstehen keine weiteren.
 use super::view::{BLANK, Easel};
-use crate::world::World;
+use crate::{fx::flown, world::World};
 use glam::{Quat, Vec2, Vec3};
 use skald_render::{Brush, EffectBatch, EffectKind, LOOK_HAZE, LOOK_SMOKE, S_ADD, S_DOT, SpriteGpu};
 use std::f32::consts::TAU;
@@ -44,11 +44,12 @@ fn spark(b: &EffectBatch, k: &EffectKind, nr: u32, age: f32) -> Option<Spark> {
     let back = d.roll();
     let place = match b.shape {
         0 => d.cube(),
-        1 => d.ball(),
-        _ => {
+        2 => {
             let a = d.roll() * TAU;
             Vec3::new(a.cos(), a.sin(), 0.0)
         }
+        // Auf Dingen entsteht in 2D nichts
+        _ => d.ball(),
     } * Vec3::from(b.area);
     let mut vel = Vec3::from(b.vel) * d.between(0.72, 1.22) + d.ball() * b.spread;
     vel += place.normalize_or_zero() * b.outward * d.between(0.5, 1.2);
@@ -70,21 +71,14 @@ fn spark(b: &EffectBatch, k: &EffectKind, nr: u32, age: f32) -> Option<Spark> {
         color: [0, 1, 2, 3].map(|i| c[i] * b.tint[i] * p.get(i).copied().unwrap_or(1.0)),
     })
 }
-/// Weg nach `t` Sekunden mit Schwere und Luftwiderstand
-fn flown(vel: Vec3, gravity: f32, drag: f32, t: f32) -> Vec3 {
-    let g = Vec3::Y * -gravity;
-    if drag < 1e-3 {
-        return vel * t + g * t * t * 0.5;
-    }
-    let end = g / drag;
-    end * t + (vel - end) * (1.0 - (-drag * t).exp()) / drag
-}
 
 impl World {
     /// Weiche Scheiben, im Pixelstil Punkte
     pub(super) fn sparks(&self, e: &mut Easel) {
         let layer = e.plane.desc.layer("").unwrap_or(0);
         let share = 1.0 - self.desk.fewer[1];
+        // Kleiner als ein Punkt fiele eine Scheibe im Pixelstil meist zwischen die Mitten der Punkte
+        let least = if e.fit.pixel { 0.75 } else { 0.5 } / e.fit.texels;
         let mut left = MOST;
         for (b, k, age) in self.fx.flying().filter(|f| f.1.look < LOOK_HAZE) {
             // Was selbst leuchtet, liegt nicht im Licht der Szene
@@ -92,7 +86,7 @@ impl World {
             let n = ((b.count as f32 * share).ceil() as usize).min(left);
             left -= n;
             for s in (0..n as u32).filter_map(|i| spark(b, k, i, age)) {
-                let (r, at) = (s.size.max(0.5 / e.fit.texels), s.pos.truncate());
+                let (r, at) = (s.size.max(least), s.pos.truncate());
                 let g = SpriteGpu {
                     pos: (at - e.at[layer]).into(),
                     ax: [r, 0.0],
@@ -111,16 +105,21 @@ impl World {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{
+        effects::Library,
+        fx::{Fx, FxDesc},
+    };
     #[test]
-    fn falls_like_the_steps_of_the_card() {
-        let (v, g, k) = (Vec3::new(3.0, 5.0, 0.0), 9.8, 1.4);
-        let (mut p, mut s, dt) = (Vec3::ZERO, v, 1.0 / 2000.0);
-        for _ in 0..2000 {
-            s.y -= g * dt;
-            s *= (-k * dt).exp();
-            p += s * dt;
-        }
-        assert!(p.distance(flown(v, g, k, 1.0)) < 0.02, "{p} {}", flown(v, g, k, 1.0));
-        assert!(flown(v, g, 0.0, 1.0).distance(Vec3::new(3.0, 0.1, 0.0)) < 1e-4);
+    fn a_burst_of_a_script_flies_apart_and_glows() {
+        let (mut fx, l) = (Fx::new(true), Library::plain());
+        let d =
+            FxDesc { kind: "funke".into(), spread: 4.0, life: 0.5, color: [4.0, 2.0, 0.6, 1.0], ..Default::default() };
+        fx.burst(&l, &d, 26).unwrap();
+        fx.step(&l, 0.1);
+        let (b, k, age) = fx.flying().next().unwrap();
+        let all: Vec<_> = (0..b.count).filter_map(|i| spark(b, k, i, age)).collect();
+        assert_eq!(all.len(), 26);
+        assert!(all.iter().all(|s| s.color[0] * s.color[3] > 1.0), "{:?}", all[0].color);
+        assert!(all.iter().any(|s| s.pos.truncate().length() > 0.2));
     }
 }

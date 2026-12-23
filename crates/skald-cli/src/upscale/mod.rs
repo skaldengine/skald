@@ -3,18 +3,16 @@
 mod between;
 mod score;
 mod sheet;
+pub mod tape;
 
 use crate::engine::{Engine, Eye, Img, measure};
 use anyhow::{Context, Result, ensure};
 use score::Score;
 use serde_json::{Value, json};
-use skald_core::files::Workspace;
-use skald_core::{
-    input::{Input, Replay},
-    script::Game,
-};
+use skald_core::{files::Workspace, input::Replay};
 use skald_render::Method;
 use std::path::PathBuf;
+use tape::replay;
 
 #[derive(clap::Args)]
 pub struct Opts {
@@ -64,9 +62,6 @@ pub struct Opts {
     #[arg(short, long, default_value = "cache/upscale")]
     pub out: PathBuf,
 }
-
-/// Bilder, die ungemessen vorweglaufen, damit jeder Verlauf voll ist
-const LEAD: usize = 30;
 
 pub fn run(root: &Workspace, game: &str, validate: bool, o: &Opts) -> Result<()> {
     let start = o.bot.as_ref().and_then(|b| crate::tools::bot_scene(root, game, b));
@@ -132,36 +127,10 @@ fn runs(e: &Engine, o: &Opts) -> Result<Vec<(Method, Mode)>> {
 }
 /// Einmal durchspielen und die Eingaben festhalten. Rückgabe: Aufzeichnung und Bild, bei dem es losgeht
 fn record(e: &mut Engine, o: &Opts) -> Result<(Replay, usize)> {
-    if let Some(b) = &o.bot {
-        e.game.set_bot(&e.a, Some(b))?;
-    }
-    for l in &o.eval {
-        e.game.eval(l)?;
-    }
     let fps = o.fps.unwrap_or(if o.between { 120.0 } else { 60.0 }).clamp(20.0, 480.0);
     let from = (o.at * fps).round().max(1.0) as usize;
-    for _ in 0..from + LEAD + o.frames {
-        e.game.tick(&e.a, Input { dt: 1.0 / fps, ..Default::default() }, o.size)?;
-        e.game.world.borrow_mut().audio.clear();
-    }
-    Ok((e.game.replay.clone(), from))
-}
-/// Zurück an den Anfang, dann jedes Bild weiterrechnen und `f` überlassen. Bildnummern unter 0 sind Vorlauf
-fn replay(
-    e: &mut Engine,
-    tape: &Replay,
-    from: usize,
-    mut f: impl FnMut(&mut Engine, isize) -> Result<()>,
-) -> Result<()> {
-    let g = Game::play(&e.a, tape, from)?;
-    e.replace(g)?;
-    e.r.restart();
-    for (k, i) in tape.frames[from..].iter().enumerate() {
-        e.tick(i.clone())?;
-        e.game.world.borrow_mut().cut |= k == 0;
-        f(e, k as isize - LEAD as isize)?;
-    }
-    Ok(())
+    let act = tape::Act { bot: o.bot.as_deref(), eval: &o.eval, fps };
+    Ok((tape::record(e, &act, from, o.frames)?, from))
 }
 /// Das Bild, wie es sein sollte: volle Auflösung, viele Durchgänge
 fn truth(e: &mut Engine, o: &Opts, tape: &Replay, from: usize) -> Result<Vec<Img>> {

@@ -1,7 +1,7 @@
 //! Bauplan einer schlaffen Figur: welche Knochen einen Körper bekommen, wie dick und schwer er ist und wie weit sich
 //! seine Gelenke biegen. Kommt von selbst aus dem Skelett, `[ragdoll]` in der Figurendatei ändert Einzelnes.
 use super::super::{math::FWD, rig::Rig};
-use super::desc::RagdollDesc;
+use super::{catch::NOD, desc::RagdollDesc};
 use anyhow::{Context, Result};
 use glam::{Mat3, Quat, Vec3};
 use std::collections::BTreeMap;
@@ -142,7 +142,7 @@ impl Builder<'_> {
         let half = Vec3::new(0.135 * u, (up.y * 1.05).max(0.08 * u), deep * 0.92);
         let chest = self.add(ci, Some(belly), Form::Box { mid: up, half }, 0.205, 260.0, j);
         let neck = self.off(he, ni);
-        let j = bend(self, chest, he, neck, [[-60.0, 60.0], [-32.0, 32.0], [-48.0, 38.0]], 22.0);
+        let j = bend(self, chest, he, neck, [[-60.0, 60.0], [-32.0, 32.0], [-48.0, 38.0]], NOD);
         let r = self.thick(he, 0.1);
         let (a, b) = (Vec3::Y * 0.045 * u, Vec3::new(0.0, 0.1, -0.02) * u);
         let head = self.add(he, Some(chest), Form::Capsule { a, b, r }, 0.08, 45.0, j);

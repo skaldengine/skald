@@ -1,6 +1,5 @@
-//! Viele Körper: gleiches Ergebnis auf jeder Zahl von Kernen, Schlaf, Zeit je Bild
+//! Viele Körper: gleiches Ergebnis auf jeder Zahl von Kernen, Schlaf
 use super::hilfe::Yard;
-use std::time::Instant;
 
 /// Ein Berg aus `n` Kisten fällt auf einen Haufen
 fn heap(n: usize, threads: usize) -> Yard {
@@ -29,6 +28,13 @@ fn threads_do_not_change_the_result() {
     let one = of(1);
     assert_eq!(one, of(2));
     assert_eq!(one, of(4));
+    // Auch nicht, wenn sie mittendrin wechselt, wie es die Physik auf einem beschäftigten Rechner tut
+    let mut y = heap(300, 9);
+    for k in 0..12 {
+        y.g.world.borrow_mut().phys.threads = [3, 1, 2][k % 3];
+        y.run(1.0 / 6.0);
+    }
+    assert_eq!(one, y.eval(SUM));
 }
 #[test]
 fn a_heap_falls_asleep() {
@@ -36,25 +42,4 @@ fn a_heap_falls_asleep() {
     y.run(9.0);
     let awake = y.num(AWAKE);
     assert!(awake < 6.0, "{awake} boxes are still awake");
-}
-/// `cargo test --release -p skald-core --test physik -- --ignored --nocapture time_of`
-#[test]
-#[ignore]
-fn time_of_a_thousand_bodies() {
-    for (n, t) in [(1000, 1), (1000, 2), (1000, 4), (1000, 8), (2000, 4), (2000, 8), (100, 1), (100, 4)] {
-        let mut y = heap(n, t);
-        let mut all = vec![];
-        for _ in 0..90 {
-            let t0 = Instant::now();
-            y.run(1.0 / 60.0);
-            all.push(t0.elapsed().as_secs_f32() * 1e3);
-        }
-        let awake = y.num(AWAKE);
-        let mean = all[10..].iter().sum::<f32>() / 80.0;
-        all.sort_by(f32::total_cmp);
-        eprintln!(
-            "{n} bodies, {t} threads: mean {mean:.2} ms, median {:.2} ms, worst {:.2} ms, {awake} awake",
-            all[45], all[89]
-        );
-    }
 }

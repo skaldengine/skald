@@ -1,0 +1,20 @@
+[package]
+name = "skald-read"
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+edition.workspace = true
+[dependencies]
+anyhow.workspace = true
+glam.workspace = true
+serde_json.workspace = true
+image = { workspace = true, features = ["webp", "tga", "bmp"] }
+bcdec_rs.workspace = true
+basisu.workspace = true
+zstd.workspace = true
+meshopt.workspace = true
+bytemuck.workspace = true
+draco-core.workspace = true
+[dev-dependencies]
+# Der Packer, nur um im Test etwas zum Auspacken zu haben
+draco-core = { workspace = true, features = ["encoder"] }

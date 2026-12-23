@@ -1,6 +1,6 @@
 //! Felder auf der Karte und was die Shader über sie wissen müssen.
 use super::{BLOCK, Field, crowd::Herd};
-use crate::{I_WIND, View, gpu_types::InstanceGpu, res::Resources};
+use crate::{I_WIND, View, frame::Rays, gpu_types::InstanceGpu, res::Resources};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Buffer, Cmd, Gpu};
@@ -44,6 +44,10 @@ pub struct FieldGpu {
 /// Platz für sichtbare Kopien: am Anfang und höchstens
 const ROWS: u32 = 1 << 16;
 const MOST_ROWS: u32 = 1 << 20;
+/// Der Platz für die Dinge wächst in solchen Schritten, damit die nahen Kopien dahinter liegen bleiben können
+const THINGS: u32 = 2048;
+/// Der ganze Platz vor den sichtbaren Kopien wächst in solchen
+const FRONT: u32 = 1 << 15;
 
 struct Bed {
     buf: Buffer,
@@ -58,10 +62,14 @@ pub struct Fields {
     beds: HashMap<u64, Bed>,
     /// Bestellte Felder mit der Fassung, die unterwegs ist
     sown: HashMap<u64, u64>,
-    /// Zeilen der Instanztabelle, wenn es Felder gibt: vorn die Dinge, dahinter schreibt die Karte
+    /// Zeilen der Instanztabelle, wenn es Felder gibt: vorn die Dinge, dann die nahen Kopien, dahinter schreibt die Karte
     table: Option<Buffer>,
     rows: u32,
     herd: Option<Herd>,
+    /// Hier beginnen die nahen Kopien
+    first: u32,
+    /// Welche Kamera ihre dort liegen hat und ab wo
+    laid: (u64, u32),
     pub near: super::near::Near,
 }
 /// Die Felder eines Bildes
@@ -96,19 +104,41 @@ impl Fields {
         }
         Ok(())
     }
-    /// Tabelle, in die Dinge und Kopien gemeinsam passen
-    /// `used`: so viele Kopien waren zuletzt im Bild
-    pub fn table(&mut self, gpu: &Gpu, things: usize, used: u32) -> Result<(&Buffer, u32)> {
+    /// Alles in eine Tabelle: die Dinge, die nahen Kopien samt ihren Einträgen für die Strahlen und Platz für die sichtbaren,
+    /// von denen zuletzt `seen` im Bild waren. Von den nahen reist nur, was sich geändert hat. Rückgabe: Adresse, erste
+    /// freie Zeile und wie viele
+    pub fn lay(
+        &mut self,
+        gpu: &Gpu,
+        cmd: &Cmd,
+        things: &[InstanceGpu],
+        rays: &mut Rays,
+        seen: u32,
+    ) -> Result<(u64, [u32; 2])> {
         self.rows = self.rows.max(ROWS);
-        while used > self.rows / 4 * 3 && self.rows < MOST_ROWS {
+        while seen > self.rows / 4 * 3 && self.rows < MOST_ROWS {
             self.rows *= 2;
         }
-        let need = ((things as u64).next_multiple_of(4096) + self.rows as u64) * size_of::<InstanceGpu>() as u64;
+        let n = things.len() as u32;
+        if n > self.first || n + 2 * THINGS < self.first {
+            self.first = (n + THINGS / 2).next_multiple_of(THINGS);
+        }
+        let free = self.first + self.near.end();
+        let need = (free.next_multiple_of(FRONT) + self.rows) as u64 * size_of::<InstanceGpu>() as u64;
         if self.table.as_ref().is_none_or(|b| b.size < need) {
             let new = gpu.gpu_buffer("instances", need)?;
             self.table.replace(new).into_iter().for_each(|b| gpu.destroy_buffer(b));
+            self.laid = (0, 0);
         }
-        Ok((self.table.as_ref().unwrap(), self.rows))
+        let table = self.table.as_ref().unwrap();
+        let place = (self.near.id(), self.first);
+        cmd.barrier();
+        cmd.upload(table, 0, things);
+        self.near.upload(cmd, table, self.first, self.laid != place);
+        cmd.barrier();
+        self.laid = place;
+        self.near.rays(self.first, rays);
+        Ok((table.addr, [free, self.rows]))
     }
     /// Verborgene und wiedergekehrte Kopien nachtragen, blockweise
     fn update(&mut self, cmd: &Cmd, v: &View) {

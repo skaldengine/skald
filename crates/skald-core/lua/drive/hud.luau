@@ -33,9 +33,18 @@ local function heat(h)
     local cold, hot = clamp((62 - h) / 35, 0, 1), clamp((h - 105) / 40, 0, 1)
     return { 1 - cold * 0.65, 1 - cold * 0.3 - hot * 0.75, 1 - hot * 0.85, 0.9 }
 end
-function H.draw(car, o)
+-- Im Teil eines geteilten Bildschirms zeichnen: `draw(wide, high)` misst wie auf einem ganzen, nur kleiner
+function H.pane(n, draw)
+    local x, y, w, h = ui:view(n)
+    if w >= ui.width - 1 and h >= 1079 then return draw(ui.width, 1080) end
+    local k = clamp(math.min(w / 1400, h / 1080), 0.62, 1)
+    ui:push({ x = x, y = y, scale = k })
+    draw(w / k, h / k)
+    ui:pop()
+end
+function H.draw(car, o, wide, high)
     o = o or {}
-    local x, y = o.x or ui.width - 250, o.y or 900
+    local x, y = o.x or (wide or ui.width) - 250, o.y or (high or 1080) - 180
     local rev = clamp(car.rpm / car.limit, 0, 1)
     -- Drehzahl als Bogen aus Strichen, die letzten rot
     ui:ring(x, y, R + 16, R + 16, 1, { 0.02, 0.025, 0.03, 0.38 })

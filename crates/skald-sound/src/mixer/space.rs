@@ -44,6 +44,8 @@ impl Space {
             (self.begun, self.active) = (true, 0);
             self.feed = [1.0, 0.0, 0.0];
             self.halls[0].begin(s.hall);
+            // Auch was in den anderen noch nachklingt, gehört zu dem Ort davor
+            self.halls[1..].iter_mut().filter(|h| h.rings()).for_each(|h| h.begin(h.hall()));
             return;
         }
         let k = s.hall.path / self.halls[self.active].hall().path;

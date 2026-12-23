@@ -1,0 +1,61 @@
+# Lab scene "stoffe_abrieb": paint worn off at the edges. Every picture comes from `skald material`, the commands stand in
+# art/labor/stoffe/abrieb.py. Keys: skald docs layers
+[stoffe_blech]
+a = { set = "stoffe_anstrich", size = 1.5, tint = [1.15, 0.62, 0.07], rough = 0.62, bump = 0.4 }
+wear = 0.35
+[[stoffe_blech.layers]]                 # primer and rust, a little wider than the bare steel
+a = { set = "stoffe_rost", size = 0.9, tint = [0.75, 0.62, 0.55] }
+where = [{ by = "edge", from = 0.05, to = 0.9 }, { by = "noise", from = 0.34, to = 0.66, size = 0.13 }]
+blend = 6
+[[stoffe_blech.layers]]                 # edges rubbed down to the steel
+a = { set = "stoffe_stahl", size = 0.5, tint = [0.62, 0.62, 0.64] }
+where = [{ by = "edge", from = 0.2, to = 1.0 }, { by = "noise", from = 0.42, to = 0.72, size = 0.09 }]
+blend = 6
+[[stoffe_blech.layers]]                 # rust grows where water stays
+a = { set = "stoffe_rost", size = 1.1 }
+where = [{ by = "cavity", from = 0.25, to = 0.75 }, { by = "noise", from = 0.42, to = 0.58, size = 0.35 }]
+blend = 5
+[[stoffe_blech.layers]]                 # splashed mud
+a = { set = "himmel_kies", size = 0.8, tint = [0.30, 0.24, 0.18] }
+where = [{ by = "ground", from = 0.32, to = 0.04 }, { by = "noise", from = 0.36, to = 0.60, size = 0.3 }]
+amount = 0.85
+[stoffe_blech_blau]
+a = { set = "stoffe_anstrich", size = 1.5, tint = [0.10, 0.26, 0.52], rough = 0.62, bump = 0.4 }
+wear = 0.35
+[[stoffe_blech_blau.layers]]                 # primer and rust, a little wider than the bare steel
+a = { set = "stoffe_rost", size = 0.9, tint = [0.75, 0.62, 0.55] }
+where = [{ by = "edge", from = 0.05, to = 0.9 }, { by = "noise", from = 0.34, to = 0.66, size = 0.13 }]
+blend = 6
+[[stoffe_blech_blau.layers]]                 # edges rubbed down to the steel
+a = { set = "stoffe_stahl", size = 0.5, tint = [0.62, 0.62, 0.64] }
+where = [{ by = "edge", from = 0.2, to = 1.0 }, { by = "noise", from = 0.42, to = 0.72, size = 0.09 }]
+blend = 6
+[[stoffe_blech_blau.layers]]                 # rust grows where water stays
+a = { set = "stoffe_rost", size = 1.1 }
+where = [{ by = "cavity", from = 0.25, to = 0.75 }, { by = "noise", from = 0.42, to = 0.58, size = 0.35 }]
+blend = 5
+[[stoffe_blech_blau.layers]]                 # splashed mud
+a = { set = "himmel_kies", size = 0.8, tint = [0.30, 0.24, 0.18] }
+where = [{ by = "ground", from = 0.32, to = 0.04 }, { by = "noise", from = 0.36, to = 0.60, size = 0.3 }]
+amount = 0.85
+[stoffe_blech_rot]
+a = { set = "stoffe_anstrich", size = 1.5, tint = [0.80, 0.11, 0.07], rough = 0.62, bump = 0.4 }
+wear = 0.35
+[[stoffe_blech_rot.layers]]                 # primer and rust, a little wider than the bare steel
+a = { set = "stoffe_rost", size = 0.9, tint = [0.75, 0.62, 0.55] }
+where = [{ by = "edge", from = 0.05, to = 0.9 }, { by = "noise", from = 0.34, to = 0.66, size = 0.13 }]
+blend = 6
+[[stoffe_blech_rot.layers]]                 # edges rubbed down to the steel
+a = { set = "stoffe_stahl", size = 0.5, tint = [0.62, 0.62, 0.64] }
+where = [{ by = "edge", from = 0.2, to = 1.0 }, { by = "noise", from = 0.42, to = 0.72, size = 0.09 }]
+blend = 6
+[[stoffe_blech_rot.layers]]                 # rust grows where water stays
+a = { set = "stoffe_rost", size = 1.1 }
+where = [{ by = "cavity", from = 0.25, to = 0.75 }, { by = "noise", from = 0.42, to = 0.58, size = 0.35 }]
+blend = 5
+[[stoffe_blech_rot.layers]]                 # splashed mud
+a = { set = "himmel_kies", size = 0.8, tint = [0.30, 0.24, 0.18] }
+where = [{ by = "ground", from = 0.32, to = 0.04 }, { by = "noise", from = 0.36, to = 0.60, size = 0.3 }]
+amount = 0.85
+[stoffe_estrich]
+a = { set = "stoffe_estrich", size = 2.5, tint = [0.62, 0.61, 0.60] }

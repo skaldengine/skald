@@ -26,6 +26,7 @@ static const uint Q_ROWS = 28; // vergebene Zeilen
 static const uint Q_TRIS = 31;
 static const uint Q_DICE = 32; // Cluster mit Relief, die feiner zerlegt werden, 33 im zweiten Durchgang
 static const uint Q_PATCH = 34; // Teile ihrer Dreiecke zum Zeichnen, 35 im zweiten Durchgang
+static const uint Q_LEAVING = 36; // Cluster, die sich gerade auflösen, nur gezählt
 /// Gruppen nebeneinander, danach beginnt die nächste Zeile
 static const uint WIDE = 256;
 

@@ -93,6 +93,7 @@ impl Animator {
         }
         self.fresh = false;
         self.air = f.i.airborne;
+        self.read_fists(&m);
         self.hang_rest(&f);
         if !self.worn {
             self.write_skin(f.i.scale);
@@ -121,6 +122,7 @@ impl Animator {
         if keys {
             let kept = (!lead).then(|| (self.treads.clone(), self.feet, self.falls.len()));
             let feet = self.solve_keys(f, m);
+            self.write_fists(m);
             if let Some((t, s, n)) = kept {
                 (self.treads, self.feet) = (t, s);
                 self.falls.truncate(n);
@@ -183,6 +185,11 @@ impl Animator {
         if h.length_squared() > 1e-8 {
             p.rot[H::SPINE] = quat_deg([h.x * 40.0, h.z * 60.0, -h.x * 50.0]) * p.rot[H::SPINE];
             p.rot[H::HEAD] = quat_deg([0.0, h.z * -50.0, h.x * 30.0]) * p.rot[H::HEAD];
+        }
+        if let Some(b) = self.breathe(f) {
+            let all = [(H::SPINE, b.spine), (H::CHEST, b.chest), (H::HEAD, b.head)];
+            let clav = [(H::CLAV[0], b.clav[0]), (H::CLAV[1], b.clav[1])];
+            all.into_iter().chain(clav).for_each(|(k, q)| p.rot[k] = (q * p.rot[k]).normalize());
         }
         // Brust in der Welt: von ihr aus wird geblickt
         let chest = f.ry * p.rot[H::HIPS] * p.rot[H::SPINE] * p.rot[H::CHEST];

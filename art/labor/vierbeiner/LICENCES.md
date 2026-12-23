@@ -4,8 +4,8 @@ Made by the scripts in this folder, part of Skald and under its licence: `vierbe
 `vierbeiner_pferd_sattel`, `vierbeiner_tal`, `vierbeiner.hgt`, the textures `vierbeiner_{wolf,pferd,auge_wolf,auge_pferd,
 leder,decke,sattel}` and all sounds `vierbeiner_*.wav`. Nothing in them comes from other sources.
 
-From Poly Haven, CC0 (https://polyhaven.com/license). The files are the ones the game `klamm` already uses, copied under
-new names by `landschaft.py` and combined into patches of meadow by `wiese.py`:
+From Poly Haven, CC0 (https://polyhaven.com/license). They are in the store, see `art/labor/lager.py`, and
+get new names by `landschaft.py` and combined into patches of meadow by `wiese.py`:
 
 | Files | Source |
 |---|---|

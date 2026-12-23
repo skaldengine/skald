@@ -2,6 +2,8 @@
 //! Karte, und nur sie sieht nach, welche im Bild sind. Der CPU sind sie bis auf die nahen egal.
 mod crowd;
 mod near;
+mod patch;
+mod shelf;
 mod store;
 
 pub use crowd::{Crowd, Dress, Gait, MOST_WALKERS, Walker};
@@ -69,6 +71,8 @@ pub struct Field {
     pub seeds: Vec<Seed>,
     /// Kugel um je [`BLOCK`] Kopien
     pub blocks: Vec<[f32; 4]>,
+    /// Größte Kopie darin, auch verborgene
+    most: Vec<f32>,
     /// Zählt mit, wenn Kopien verschwinden oder wiederkommen, und merkt sich deren Blöcke
     pub version: u64,
     changes: Vec<(u64, Vec<u32>)>,
@@ -86,7 +90,8 @@ impl Field {
             [c.x, c.y, c.z, r * 1.0001]
         };
         let blocks = seeds.chunks(BLOCK).map(ball).collect();
-        Self { key: next(), looks, seeds, blocks, version: 0, changes: vec![] }
+        let most = seeds.chunks(BLOCK).map(|s| s.iter().map(|s| s.scale.abs()).fold(0.0, f32::max)).collect();
+        Self { key: next(), looks, seeds, blocks, most, version: 0, changes: vec![] }
     }
     /// Dasselbe Feld an einem anderen Ort
     pub fn moved(&self, by: Vec3) -> Self {
@@ -116,8 +121,11 @@ impl Field {
     }
     /// Blöcke, die seit dieser Fassung anders sind. `None`: So weit reicht das Gedächtnis nicht
     pub(crate) fn since(&self, version: u64) -> Option<Vec<u32>> {
+        if version > self.version {
+            return None;
+        }
         let new = self.changes.iter().filter(|c| c.0 > version);
-        if (new.clone().count() as u64) < self.version - version.min(self.version) {
+        if (new.clone().count() as u64) < self.version - version {
             return None;
         }
         let mut all: Vec<u32> = new.flat_map(|c| c.1.iter().copied()).collect();
@@ -184,6 +192,8 @@ mod tests {
         f.show(&[(3, true)]);
         assert_eq!((f.seeds[3].scale, f.seeds[5].scale), (2.0, -2.0));
         assert_eq!((f.since(0), f.since(1), f.since(2)), (Some(vec![0, 3]), Some(vec![0]), Some(vec![])));
+        // Ein jüngerer Stand als dieser: Was sich dazwischen tat, weiß dieses Feld nicht
+        assert_eq!((f.since(3), f.most.clone()), (None, vec![2.0; 5]));
         (0..40).for_each(|_| f.show(&[(1, true)]));
         assert_eq!(f.since(2), None);
     }

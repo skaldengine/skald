@@ -1,0 +1,56 @@
+# A thing or a figure is on fire: flames all over its surface that move with it. Needs `follow`, runs until it is stopped
+range = 120
+[[emitter]]
+name = "flames"
+look = "flame"
+shape = "surface"
+rate = 90
+vel = [0, 0.5, 0]
+spread = 0.1
+outward = 0.15
+life = [0.3, 0.7]
+size = [0.07, 0.16]
+grow = [[0, 0.4], [0.3, 1], [1, 0.6]]
+color = [9, 3.4, 0.7, 1]
+fade = [0.2, 0.5]
+gravity = -1.5
+wind = 0.4
+follow = 0.8
+[[emitter]]
+name = "embers"
+look = "glow"
+shape = "surface"
+rate = 40
+vel = [0, 1.2, 0]
+spread = 0.4
+life = [0.6, 1.8]
+size = [0.002, 0.005]
+color = [10, 3.2, 0.6, 1]
+gravity = -0.8
+drag = 0.8
+wind = 0.8
+swirl = 1.4
+swirl_size = 0.6
+[[emitter]]
+name = "smoke"
+shape = "surface"
+rate = 12
+vel = [0, 1.0, 0]
+spread = 0.2
+life = [1.4, 2.8]
+size = [0.10, 0.20]
+grow = [[0, 1], [0.2, 2.2], [1, 5]]
+color = [0.07, 0.065, 0.06, 0.26]
+fade = [0.2, 0.95]
+gravity = -0.5
+drag = 0.8
+wind = 0.9
+swirl = 0.7
+swirl_size = 1.2
+spin = 30
+[light]
+at = [0, 0.6, 0]
+color = [1, 0.5, 0.16]
+power = 14
+range = 10
+flicker = 0.3

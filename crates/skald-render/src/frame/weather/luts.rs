@@ -1,5 +1,6 @@
 //! Tabellen der Atmosphäre: Durchlässigkeit, Mehrfachstreuung, Himmel ringsum, Luft in der Ferne.
 use super::super::{Ctx, pipes::F16};
+use crate::AirGpu;
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Cmd, Gpu, Image, ImageDesc, Pipe, Pipelines, vk};
@@ -16,6 +17,8 @@ pub struct Luts {
     ambient: Pipe,
     /// Dunst und Ozon, für die die ersten beiden Tabellen gelten
     made: Option<[f32; 2]>,
+    /// Wofür der Himmel ringsum gilt, siehe [`cause`]
+    seen: Option<[f32; 19]>,
     pub img: Option<Tables>,
 }
 pub struct Tables {
@@ -33,6 +36,22 @@ struct Push {
     reach: f32,
     pad: u32,
 }
+/// Alles, wovon der wolkenlose Himmel abhängt. Die Höhe zählt in 40 km: So viel wie ein Hundertstel Grad beim Licht sind
+/// bei ihr vier Meter
+fn cause(a: &AirGpu, y: f32) -> [f32; 19] {
+    let mut all = [0.0; 19];
+    let lights = [a.sun_dir, a.sun_light, a.moon_dir, a.moon_light, a.key_light];
+    for (to, v) in
+        all.iter_mut().zip(lights.into_iter().flatten().chain([a.haze, a.ozone, (a.altitude + y) / 40_000.0, a.glow]))
+    {
+        *to = v;
+    }
+    all
+}
+fn moved(old: &[f32; 19], now: &[f32; 19]) -> bool {
+    old.iter().zip(now).any(|(a, b)| (a - b).abs() > 1e-4)
+}
+
 impl Luts {
     pub fn new(pl: &mut Pipelines) -> Self {
         let mut pipe = |e| pl.compute("air_tables.slang", e);
@@ -43,6 +62,7 @@ impl Luts {
             far: pipe("air_far"),
             ambient: pl.compute("air_ambient.slang", "air_ambient"),
             made: None,
+            seen: None,
             img: None,
         }
     }
@@ -72,7 +92,12 @@ impl Luts {
             Self::run(cmd, x, self.multi, &t.multi, [32, 32, 1]);
             self.made = Some(now);
         }
-        Self::run(cmd, x, self.view, &t.view, [256, 128, 1]);
+        // Steht die Zeit, bleibt auch der Himmel, wie er ist
+        let now = cause(&x.v.air.gpu, x.v.cam.pos.y);
+        if self.seen.is_none_or(|old| moved(&old, &now)) {
+            Self::run(cmd, x, self.view, &t.view, [256, 128, 1]);
+            self.seen = Some(now);
+        }
     }
     pub fn far(&self, cmd: &Cmd, x: &Ctx) {
         if let Some(t) = &self.img {

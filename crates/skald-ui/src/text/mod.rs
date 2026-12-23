@@ -14,7 +14,7 @@ mod shape;
 mod svg;
 
 pub use desc::{Color, KitDesc, Style, StyleDesc};
-pub use frame::{Frames, Panel};
+pub use frame::{Frames, Panel, Stands};
 pub use layout::{Flow, Layout};
 pub use markup::plain as without_markup;
 

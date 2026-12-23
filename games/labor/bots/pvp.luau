@@ -20,6 +20,13 @@ on("match:kill", function(ev) count(if ev.by and ev.by ~= ev.p then "kills" else
 on("match:zone", function(ev) count(ev.what) end)
 on("match:ping", function() count("pings") end)
 on("match:win", function() count("wins") end)
+on("match:ranked", function(ev)
+    count("ranked")
+    local x = require("skald/match/ranks").of(match.now.me.name)
+    if #ev.changes ~= 1 or not x or x.games ~= 1 or x.rating == 1000 then
+        fail("the match did not count for the ranking")
+    end
+end)
 on("match:phase", function(ev) count(ev.phase) end)
 
 local hands = require("pvp/hands")
@@ -51,7 +58,10 @@ return function(dt)
             .. `{seen["my shots"]} of {seen.shots} shots by the player, weapons: {table.concat(all, ", ")}`
     end
     -- The match begins again by itself
-    if seen.done and g.phase == "warmup" then pass(seen.told) end
+    if seen.done and g.phase == "warmup" then
+        if seen.ranked ~= 1 then fail("the end of a match did not reach the ranking") end
+        pass(seen.told)
+    end
     if not g.me.alive or play.held then return {} end
 
     return hands(g, beat, dt)

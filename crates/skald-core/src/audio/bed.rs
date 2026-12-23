@@ -42,7 +42,8 @@ impl Audio {
         }
         let mut beds = std::mem::take(&mut self.beds);
         for (k, d) in beds.all.iter().enumerate() {
-            let here = share(d, self.ear.pos);
+            // Auf einem geteilten Bildschirm zählt, wer am weitesten drinnen ist
+            let here = w.other_ears().fold(share(d, self.ear.pos), |a, o| a.max(share(d, o.0)));
             let on = here > 0.0 && holds(&d.when, &self.values);
             if !d.sound.is_empty() {
                 let vol = if on { d.vol * here } else { 0.0 };

@@ -91,6 +91,7 @@ function C.after(dt)
         if table_in <= 0 then
             local f = q.e.net
             q.kills, q.deaths, q.assists, q.points, q.damage = f.kills, f.deaths, f.assists, f.points, f.damage
+            q.rating, q.gain = if f.rating > 0 then f.rating else nil, f.gain
         end
     end
     if table_in <= 0 then table_in = 0.2 end

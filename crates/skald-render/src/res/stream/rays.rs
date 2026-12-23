@@ -70,9 +70,10 @@ pub struct Slot {
     pub used: u64,
 }
 
-/// Erlaubter Fehler in Metern: So weit hebt rt.slang seine Strahlen in dieser Entfernung an
+/// Erlaubter Fehler in Metern. rays.slang hebt seine Strahlen etwas mehr an (`lift_at`), denn auch die gezeichnete
+/// Fläche weicht vom Modell ab: Beides zusammen soll keinen Schatten auf sich selbst werfen
 fn allowed(d: f32) -> f32 {
-    0.0025 + 0.0012 * d.max(0.0)
+    0.0025 + 0.0007 * d.max(0.0)
 }
 
 /// Welche Teile eines Dings in diesem Bild gelten: `use_` für vorhandene, `want` für bessere mit ihrer Dringlichkeit.

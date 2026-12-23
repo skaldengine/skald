@@ -2,6 +2,7 @@
 [[group]]
 name = "arena"
 label = { en = "Arena" }
+alone = true
 [[action]]
 name = "fire"
 label = { en = "Fire" }
@@ -100,6 +101,11 @@ label = { en = "Next match" }
 group = "arena"
 keys = ["KeyN"]
 [[action]]
+name = "join"
+label = { en = "Join or leave at the same screen" }
+group = "arena"
+pad = ["DPadRight"]
+[[action]]
 name = "loadout"
 label = { en = "Choose equipment" }
 group = "arena"
@@ -109,6 +115,7 @@ pad = ["DPadDown"]
 [[group]]
 name = "driving"
 label = { en = "Driving", de = "Fahren" }
+alone = true
 [[action]]
 name = "throttle"
 label = { en = "Throttle", de = "Gas" }

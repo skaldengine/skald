@@ -112,6 +112,10 @@ impl Crowd {
     pub fn at(&self, part: f32, was: f32, time: f32) -> Self {
         Self { part, was, time, ..self.clone() }
     }
+    /// Was darin vorkommen kann
+    pub(crate) fn dresses(&self) -> &[Dress] {
+        &self.models
+    }
     pub fn len(&self) -> usize {
         self.walkers.len()
     }

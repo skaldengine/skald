@@ -1,0 +1,36 @@
+# A thing goes to pieces: crumbs and dust leave its whole surface at once. Needs `follow`. Hide the thing one frame later
+range = 120
+[[emitter]]
+name = "crumbs"
+look = "chunk"
+shape = "surface"
+burst = 90
+vel = [0, 0.6, 0]
+spread = 0.7
+outward = 1.0
+life = [1.0, 2.6]
+size = [0.006, 0.030]
+color = [0.42, 0.39, 0.35, 1]
+fade = [0, 0.15]
+gravity = 9.8
+drag = 0.15
+hit = "bounce"
+bounce = 0.25
+spin = 500
+[[emitter]]
+name = "dust"
+shape = "surface"
+burst = 40
+spread = 0.3
+outward = 0.8
+life = [1.2, 3.2]
+size = [0.10, 0.22]
+grow = [[0, 0.7], [0.15, 2.2], [1, 5]]
+color = [0.46, 0.43, 0.39, 0.26]
+fade = [0.04, 0.95]
+drag = 2.6
+gravity = 0.15
+wind = 0.7
+swirl = 0.4
+hit = "slide"
+spin = 30

@@ -16,6 +16,8 @@ pub struct Eye {
     pub frustum: [[f32; 4]; 5],
     /// Pixel je Meter in einem Meter Abstand (zwischen Render- und Ausgabeauflösung), geteilt durch den erlaubten Geometriefehler
     pub lod_px: f32,
+    /// Dieser Fehler in Pixeln
+    pub lod: f32,
     /// Bildgröße und Brennweite in Pixeln
     pub res: Vec2,
     pub focal: f32,
@@ -59,9 +61,10 @@ impl Eye {
         ];
         let half = (c.fov.to_radians() * 0.5).tan();
         // Hochskaliert zeigt das Bild mehr, als die Renderauflösung hergibt: die Mitte zwischen beiden
-        let lod_px = (rh * t.out[1] as f32).sqrt() / (2.0 * half) / lod.max(0.1);
+        let lod = lod.max(0.1);
+        let lod_px = (rh * t.out[1] as f32).sqrt() / (2.0 * half) / lod;
         let focal = rh / (2.0 * half);
-        Self { pos: c.pos, view, vp, vp_clean, jitter, frustum, lod_px, res: Vec2::new(rw, rh), focal }
+        Self { pos: c.pos, view, vp, vp_clean, jitter, frustum, lod_px, lod, res: Vec2::new(rw, rh), focal }
     }
 
     /// Kugel mindestens teilweise im Bild?
@@ -82,6 +85,7 @@ impl Eye {
         d.jitter = self.jitter.into();
         d.near = NEAR;
         d.lod_px = self.lod_px;
+        d.lod = self.lod;
     }
 }
 

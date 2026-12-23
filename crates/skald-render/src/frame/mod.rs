@@ -19,6 +19,7 @@ mod glass;
 mod indirect;
 mod instances;
 mod later;
+mod levels;
 mod lighting;
 mod mips;
 mod motes;
@@ -37,6 +38,7 @@ mod sky;
 mod snap;
 mod targets;
 mod tracks;
+mod trial;
 mod ui;
 mod upscale;
 mod volumes;
@@ -44,15 +46,18 @@ mod water;
 mod weather;
 mod world;
 
+pub(crate) use effects::Effects;
 pub use eye::Last;
 pub use fit::Wish;
 pub use indirect::RoomGpu;
 pub(crate) use instances::see;
+pub(crate) use levels::{Levels, Turn};
 pub use passes::Passes;
-pub use rays::{Finder, Rays};
-pub use sieve::{CLUSTERS, Counts};
+pub(crate) use rays::{Found, Look, One, Rays, See, mark};
+pub use sieve::Counts;
 pub use snap::SNAP;
 pub use targets::{Inner, Targets, Want};
+pub use trial::*;
 pub use upscale::{Libraries, Method};
 
 use crate::{MAX_INST, Renderer, View, land::LandGpu, view::DECALS_AT};
@@ -61,6 +66,7 @@ use eye::Eye;
 use geometry::Task;
 use instances::Scene;
 use skald_gpu::{Cmd, Pipelines};
+use skald_work::part;
 
 /// Was jeder Schritt sehen darf
 pub struct Ctx<'a> {
@@ -91,7 +97,16 @@ impl Renderer {
         if self.live {
             self.res.stream.answers(self.passes.geometry.sieve.answers(now), now);
         }
-        self.res.stream(cmd, now)?;
+        let t = self.t.as_ref().context("there are no render targets")?;
+        // 1 = alles neu, 2 = nur die Verläufe in Renderauflösung (dynamische Auflösung)
+        let reset = if v.cut { 1 } else { self.reset_next };
+        self.reset_next = 0;
+        let lod = self.quality.lod * self.res.stream.rough();
+        let eye = Eye::new(&v.cam, t, lod, self.n, if self.reference == 2 { 64 } else { 8 });
+        // Mehrere Kameras teilen sich die Seiten: Dort wechseln Stufen auf einmal
+        let fade = if self.is_split() { 0.0 } else { self.quality.fade };
+        self.levels.step(&eye, v.dt, fade, reset == 1, &self.stats);
+        self.res.stream(cmd, now, self.levels.turn)?;
         self.fields.prepare(&mut self.res, v, now, !self.live)?;
         self.res.sync(cmd);
         if v.land.is_some() {
@@ -101,41 +116,47 @@ impl Renderer {
         let (cur, old) = ((self.n & 1) as usize, 1 - (self.n & 1) as usize);
         self.stats = self.passes.geometry.sieve.counts(now);
         self.contrast = self.passes.post.develop.contrast(self.n);
-        // 1 = alles neu, 2 = nur die Verläufe in Renderauflösung (dynamische Auflösung)
-        let reset = if v.cut { 1 } else { self.reset_next };
-        self.reset_next = 0;
-        let lod = self.quality.lod * self.res.stream.rough();
-        let eye = Eye::new(&v.cam, t, lod, self.n, if self.reference == 2 { 64 } else { 8 });
         if self.n == 0 || reset == 1 {
             (self.last.vp, self.last.cam) = (eye.vp_clean, eye.pos);
         }
         let timing = skald_work::enter("table");
         let things = &v.instances[..v.instances.len().min(MAX_INST as usize)];
-        let skins = figures::place(&mut self.res, things, &eye, self.n)?;
-        figures::faces(cmd, &mut self.res, &skins, self.n);
-        let land = v.land.as_ref().map_or(0, |l| cmd.data(&[LandGpu::new(l, &self.res)]));
-        let mut inst = instances::table(cmd, &self.res, &v.cam, things, &skins, land);
-        let mut rays = rays::things(&mut self.res, &eye, things, &skins, &mut inst, now);
-        self.fields.near.refresh(&self.res, v);
-        rays::copies(&mut self.res, &eye, &mut self.fields.near, &mut inst, &mut rays, now);
-        self.passes.decals.record(cmd, &self.res, &v.decals);
-        let fields = self.fields.list(cmd, &self.res, v)?;
-        let mut rows = [inst.len() as u32, 0];
-        let table = if fields.at == 0 {
-            cmd.data(&inst)
-        } else {
-            self.passes.geometry.sieve.allow_fields(&self.gpu)?;
-            let (t, room) = self.fields.table(&self.gpu, inst.len(), self.stats.copies)?;
-            rows[1] = room;
-            cmd.barrier();
-            cmd.upload(t, 0, &inst);
-            cmd.barrier();
-            t.addr
+        let skins = {
+            part!("figures");
+            let skins = figures::place(&mut self.res, things, &eye, self.levels.turn, self.n)?;
+            figures::faces(cmd, &mut self.res, &skins, self.n);
+            skins
+        };
+        let rich = self.res.is_rich(things, &v.fields, v.crowd.as_ref());
+        let mut inst = {
+            part!("rows");
+            let land = v.land.as_ref().map_or(0, |l| cmd.data(&[LandGpu::new(l, &self.res)]));
+            instances::table(cmd, &self.res, &v.cam, things, &skins, land)
+        };
+        let mut rays = {
+            part!("rays");
+            rays::things(&mut self.res, &eye, things, &skins, &mut inst, now)
+        };
+        {
+            part!("copies");
+            self.fields.near.refresh(&mut self.res, v, now, !self.live);
+        }
+        self.passes.decals.record(cmd, &self.res, &v.decals)?;
+        let (fields, table, rows) = {
+            part!("fields");
+            let fields = self.fields.list(cmd, &self.res, v)?;
+            if fields.at == 0 {
+                (fields, cmd.data(&inst), [inst.len() as u32, 0])
+            } else {
+                self.passes.geometry.sieve.allow_fields(&self.gpu)?;
+                let (table, rows) = self.fields.lay(&self.gpu, cmd, &inst, &mut rays, self.stats.copies)?;
+                (fields, table, rows)
+            }
         };
         drop(timing);
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
         let cached = self.quality.gi && self.quality.cache;
-        self.passes.indirect.prepare(&self.gpu, cached, eye.pos - self.origin, self.n)?;
+        self.passes.indirect.prepare(&self.gpu, cached, (v, eye.pos - self.origin), self.n)?;
         self.passes.water.follow(cmd, v, cur);
         self.passes.plan.follow(&self.gpu, cmd, &self.res, v.plan.as_ref())?;
         let still = reset == 0 && eye.vp_clean == self.last.vp;
@@ -150,6 +171,7 @@ impl Renderer {
         };
         let stuck = !v.decals.is_empty() || inst.iter().any(|i| i.flags >> DECALS_AT & 31 != 0);
         data.clear_world = self.passes.world.clear();
+        data.lifts = (self.tests & T_LIFT == 0 && skins.values().any(|s| s.seen && s.lift > 0.0)) as u32;
         self.passes.glass.begin(&mut data, self.t.as_ref().and_then(|t| t.glass.as_ref()), seen, cur, stuck);
 
         let (t, crowd) = (self.t.as_ref().unwrap(), self.quality.particles);
@@ -157,8 +179,9 @@ impl Renderer {
         let (f, expo) = (cmd.data(&[data]), self.passes.post.develop.expo.addr);
         let x = Ctx { v, t, pl: &self.pipelines, f, cur, old, eye: &eye, last: &self.last, reset, expo, crowd, skin };
         let p = &mut *self.passes;
+        let fx = self.effects.as_mut().context("there are no particles without the 3D side")?;
         p.weather.fine = self.quality.weather;
-        p.geometry.rich = self.res.rich;
+        p.geometry.rich = rich;
         cmd.scope("tracks+sky", |cmd| {
             p.tracks.record(cmd, &x, shift);
             p.weather.before(cmd, &x);
@@ -205,15 +228,17 @@ impl Renderer {
         p.weather.view(cmd, &x);
         p.composite.record(cmd, &x, &p.fog, &p.sky);
         p.glass.prepare(cmd, &x, &p.fog);
-        p.effects.record(cmd, &x, &p.water);
+        fx.record(cmd, &x, &p.water, &self.res.meshes)?;
         p.volumes.record(cmd, &x, &self.res.volumes)?;
-        p.particles.behind(cmd, &x, &p.fog, &p.glass, &p.effects);
         p.weather.stars(cmd, &x);
         p.water.record(cmd, &x, &p.fog, &p.glass);
+        // Vor dem Glas, was dahinter fliegt und flimmert: Dann liegt es auch im Bild, durch das man sieht
+        p.particles.behind(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), (&p.volumes, &*fx));
+        p.haze.record(cmd, &x, &*fx, &p.glass, true)?;
         p.glass.record(cmd, &x, &p.fog, p.water.is_wet());
-        p.particles.record(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), (&p.volumes, &p.effects));
+        p.particles.record(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), (&p.volumes, &*fx));
         p.motes.record(cmd, &x, &p.fog);
-        p.effects.haze(cmd, &x)?;
+        p.haze.record(cmd, &x, &*fx, &p.glass, false)?;
         p.upscale.record(cmd, &x, Method::of(&self.upscaling.name));
         let rest = cmd.scope("post", |cmd| {
             let taste = &post::Taste { q: &self.quality, l: &self.look, hdr: self.hdr, n: self.n };

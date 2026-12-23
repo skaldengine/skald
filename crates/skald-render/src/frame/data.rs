@@ -1,5 +1,5 @@
 //! Die Rahmendaten: alles, was die Shader über dieses Bild wissen. Gegenstück: `Frame` in shaders/common.slang
-use super::{eye::Eye, tracks};
+use super::{T_WIND, eye::Eye, tracks};
 use crate::{Env, MistGpu, Quality, Renderer, Tread, View, gpu_types::FrameGpu};
 use bytemuck::Zeroable;
 use glam::Vec3;
@@ -13,11 +13,13 @@ impl Renderer {
         d.pages = cmd.data(&[self.res.stream.gpu()]);
         lists(&mut d, cmd, v, eye.pos);
         eye.fill(&mut d, &self.last);
+        self.levels.fill(&mut d);
         self.sizes(&mut d);
         self.scene(&mut d, cmd, v);
         sky(&mut d, &v.env, self.skies.get(&v.env.sky_image).copied());
         look(&mut d, v);
-        let air = self.passes.weather.data(&v.air, (self.n & 1) as usize, eye.pos, d.sun_dir.into());
+        let at = [eye.pos, d.sun_dir.into(), self.origin];
+        let air = self.passes.weather.data(&v.air, (self.n & 1) as usize, at);
         d.air = cmd.data(&[air]);
         d.indirect = self.passes.indirect.data(cmd, v, eye.pos, self.n);
         d.contact = self.passes.contact.data(&v.env).map_or(0, |c| cmd.data(&[c]));
@@ -28,6 +30,10 @@ impl Renderer {
         d.reset = reset;
         d.origin = self.origin.into();
         d.reference = self.reference;
+        d.tests = self.tests;
+        if self.tests & T_WIND != 0 {
+            d.wind = 0.0;
+        }
         quality(&mut d, &self.quality);
         d
     }
@@ -104,15 +110,17 @@ fn sky(d: &mut FrameGpu, e: &Env, photo: Option<(u32, [f32; 3])>) {
     d.sun_radius = (e.sun_size * 0.5).to_radians().tan();
     d.sun_color = (Vec3::from(e.sun_color) * e.sun_strength).into();
     d.moon = e.moon as u32;
+    // Nordlicht gibt es nur vor dunklem Himmel, am Tag stünde es als türkiser Fleck zwischen den Wolken
+    let bright = Vec3::from(e.zenith).dot(Vec3::new(0.2126, 0.7152, 0.0722));
+    d.aurora = e.aurora * ((0.10 - bright) / 0.035).clamp(0.0, 1.0);
     // Umgebungslicht: Mittel des Himmels, für Partikel, Nebel und letzte Abpraller
     let ambient = (Vec3::from(e.zenith) * 0.55 + Vec3::from(e.horizon) * 0.45) * e.sky
-        + Vec3::new(0.02, 0.10, 0.06) * e.aurora * 0.12;
+        + Vec3::new(0.02, 0.10, 0.06) * d.aurora * 0.12;
     d.ambient = photo.map_or(ambient, |p| Vec3::from(p.1) * e.sky).into();
     (d.sky_zenith, d.sky_horizon) = photo.map_or((e.zenith, e.horizon), |p| (p.1, p.1));
     d.sky_intensity = e.sky;
     d.sky_img = photo.map_or(u32::MAX, |p| p.0);
     d.sky_turn = e.sky_turn / 360.0;
-    d.aurora = e.aurora;
     d.cloud = e.clouds;
     d.fog_color = e.horizon;
     d.fog_density = e.fog;

@@ -1,19 +1,27 @@
 //! Den Stand der Welt festhalten und zurückholen: Rechnen alle Mitspieler dasselbe Spiel, muss es ein paar Schritte
 //! zurückkönnen. Teilchen, Klang und Oberfläche gehören nicht dazu, sie ändern nichts am Spiel. Gerechnetes Wasser,
 //! nachgeladene Zonen und das Netz der Wege bleiben, wie sie sind.
-use super::{Entity, Sight, World, Yard, things::touched, wreck::Wreck};
+use super::{
+    Entity, Sight, World, Yard,
+    scape::Rooted,
+    things::{Things, touched},
+    wreck::Wreck,
+};
 use crate::{
-    ai, cars,
+    ai,
+    apace::{CROWD, Later, both},
+    cars, flat,
     fx::Source,
     input::{Bits, Input},
     phys,
-    scene::Rng,
+    scene::{FireDesc, Rng, weather::SkyDesc},
     soft::Cloth,
     weather::Weather,
     world::Moods,
 };
+use rayon::prelude::*;
 use serde_json::{Map, Value};
-use skald_render::Camera;
+use skald_render::{Camera, Env};
 use std::collections::BTreeMap;
 
 /// Womit die Runde begann. Was seitdem niemand anfasste, steht noch genauso da und wird nicht jedes Mal kopiert
@@ -29,6 +37,33 @@ impl Base {
     }
     fn find(&self, id: u32) -> Option<&Entity> {
         self.all.binary_search_by_key(&id, |e| e.id).ok().map(|k| &self.all[k])
+    }
+}
+/// Dinge, die heute anders dastehen können als zu Beginn der Runde. Ohne Runde: alle
+fn moving<'a>(all: &'a Things, base: Option<&'a Base>) -> impl Iterator<Item = &'a Entity> {
+    let mut k = 0;
+    std::iter::from_fn(move || {
+        let i = next_moving(all, base, k)?;
+        k = i + 1;
+        Some(&all[i])
+    })
+}
+/// Das erste davon ab dieser Stelle
+fn next_moving(all: &Things, base: Option<&Base>, mut from: usize) -> Option<usize> {
+    let Some(b) = base else { return (from < all.len()).then_some(from) };
+    loop {
+        let i = all.next_in_round(from)?;
+        if b.moves(&all[i], all.touched_in_round(i)) {
+            return Some(i);
+        }
+        from = i + 1;
+    }
+}
+/// Dinge kopieren, viele auf mehreren Kernen. Die Reihenfolge bleibt
+fn copy(many: bool, all: &[&Entity]) -> Vec<Entity> {
+    match many {
+        true => all.par_iter().map(|e| (*e).clone()).collect(),
+        false => all.iter().map(|e| (*e).clone()).collect(),
     }
 }
 /// Felder, die einfach kopiert werden
@@ -53,7 +88,7 @@ plain! {
 pub struct Kept {
     /// Nummern von … bis …, die es gab
     runs: Vec<(u32, u32)>,
-    things: Vec<Entity>,
+    things: Later<Vec<Entity>>,
     plain: Plain,
     phys: phys::Kept,
     sources: Vec<Source>,
@@ -66,6 +101,11 @@ pub struct Kept {
     dents: BTreeMap<u32, Vec<f32>>,
     cloths: BTreeMap<u32, Cloth>,
     garage: Option<cars::Kept>,
+    reel: Option<crate::reel::Mark>,
+    rooted: Option<Rooted>,
+    /// Was Skripte und die Uhr an der Szene ändern
+    scene: (Env, Option<SkyDesc>, Option<FireDesc>),
+    flat: Option<flat::Kept>,
 }
 impl World {
     /// Ab hier wird festgehalten, wer sich ändert, und nichts hängt mehr davon ab, wohin die Kamera dieses Spielers sieht
@@ -75,9 +115,7 @@ impl World {
     }
     /// Dinge, die heute anders dastehen können als zu Beginn der Runde. Ohne Runde: alle
     pub(super) fn moving(&self) -> impl Iterator<Item = &Entity> {
-        let moves =
-            |i: usize, e: &Entity| self.base.as_ref().is_none_or(|b| b.moves(e, self.entities.touched_in_round(i)));
-        self.entities.iter().enumerate().filter(move |(i, e)| moves(*i, e)).map(|x| x.1)
+        moving(&self.entities, self.base.as_deref())
     }
     /// Von hier wird gemessen, was fern genug ist, um es grob zu rechnen. In einer Runde ist nichts fern
     pub(crate) fn eye(&self, p: glam::Vec3) -> glam::Vec3 {
@@ -88,18 +126,15 @@ impl World {
         }
     }
     pub fn keep(&self) -> Kept {
-        let mut runs: Vec<(u32, u32)> = vec![];
-        for e in &self.entities {
-            match runs.last_mut() {
-                Some(r) if r.1 == e.id => r.1 += 1,
-                _ => runs.push((e.id, e.id + 1)),
-            }
-        }
+        let (all, base, p) = (&self.entities, self.base.as_deref(), &self.phys);
+        let many = all.len() > CROWD;
+        let things = || copy(many, &moving(all, base).collect::<Vec<_>>());
+        let (things, phys) = both(many, things, || p.keep());
         Kept {
-            runs,
-            things: self.moving().cloned().collect(),
+            runs: all.runs(),
+            things: Later::new(many, things),
             plain: Plain::of(self),
-            phys: self.phys.keep(),
+            phys,
             sources: self.fx.sources.clone(),
             walk: self.ai.walk.clone(),
             senses: self.ai.senses.clone(),
@@ -110,17 +145,48 @@ impl World {
             dents: self.wrecks.dents.clone(),
             cloths: self.cloths.list.clone(),
             garage: self.garage.as_ref().map(|g| g.keep()),
+            reel: self.reel.as_ref().and_then(|r| r.mark()),
+            rooted: self.scape.as_ref().map(|s| s.keep()),
+            scene: (self.scene.env.clone(), self.scene.sky.clone(), self.scene.fire),
+            flat: self.flat.as_ref().map(|p| p.keep()),
         }
     }
-    pub fn go_back(&mut self, k: &Kept) {
+    /// Alle Dinge wie damals. `things` sind Abbilder derer, die sich bewegten
+    fn put_things(&mut self, k: &Kept, things: Vec<Entity>, many: bool) {
+        let mut gone = Later::new(many, vec![]);
+        if self.entities.runs() == k.runs {
+            // Keines kam dazu, keines ging: nur zurückstellen, was sich bewegt
+            let (mut lost, mut from) = (vec![], 0);
+            while let Some(i) = next_moving(&self.entities, self.base.as_deref(), from) {
+                from = i + 1;
+                let id = self.entities[i].id;
+                if things.binary_search_by_key(&id, |e| e.id).is_err() {
+                    lost.push((i, id));
+                }
+            }
+            for (i, id) in lost {
+                if let Some(e) = self.base.as_ref().and_then(|b| b.find(id)) {
+                    self.entities[i] = e.clone();
+                }
+            }
+            for e in things {
+                if let Some(i) = self.entities.at(e.id) {
+                    gone.push(std::mem::replace(&mut self.entities[i], e));
+                }
+            }
+            return;
+        }
+        let mut kept = things.into_iter().peekable();
         let mut now = self.entities.take().peekable();
-        let mut kept = k.things.iter().peekable();
         let base = self.base.as_deref();
         for id in k.runs.iter().flat_map(|r| r.0..r.1) {
-            while now.next_if(|x| x.0.id < id).is_some() {}
+            while let Some(x) = now.next_if(|x| x.0.id < id) {
+                gone.push(x.0);
+            }
             let old = now.next_if(|x| x.0.id == id);
             if let Some(e) = kept.next_if(|e| e.id == id) {
-                self.entities.push(e.clone());
+                self.entities.push(e);
+                gone.extend(old.map(|x| x.0));
             } else if let Some((e, m)) = old.filter(|(e, m)| base.is_none_or(|b| !b.moves(e, touched(*m)))) {
                 self.entities.push_as(e, m);
             } else if let Some(e) = base.and_then(|b| b.find(id)) {
@@ -128,9 +194,16 @@ impl World {
                 self.entities.push(e.clone());
             }
         }
+        gone.extend(now.map(|x| x.0));
+    }
+    pub fn go_back(&mut self, k: &Kept) {
+        let many = self.entities.len().max(k.things.len()) > CROWD;
+        let p = &mut self.phys;
+        let things = || copy(many, &k.things.iter().collect::<Vec<_>>());
+        let (things, ()) = both(many, things, || p.go_back(&k.phys));
+        self.put_things(k, things, many);
         self.fx.go_back(k.sources.clone(), self.time - k.plain.time);
         k.plain.put(self);
-        self.phys.go_back(&k.phys);
         (self.ai.walk, self.ai.senses, self.ai.frame) = (k.walk.clone(), k.senses.clone(), k.frame);
         if let (Some(n), Some((doors, shut))) = (&mut self.ai.nav, &k.doors) {
             (n.doors, n.shut) = (doors.clone(), shut.clone());
@@ -141,8 +214,18 @@ impl World {
         if let (Some(g), Some(k)) = (&mut self.garage, &k.garage) {
             g.go_back(k, &mut self.audio);
         }
+        if let (Some(s), Some(k)) = (&mut self.scape, &k.rooted) {
+            s.go_back(k);
+        }
+        (self.scene.env, self.scene.sky, self.scene.fire) = k.scene.clone();
+        if let (Some(p), Some(k)) = (&mut self.flat, &k.flat) {
+            p.go_back(k);
+        }
+        if let Some(r) = &mut self.reel {
+            r.go_back(k.plain.time, k.reel.as_ref());
+        }
         self.events.clear();
-        self.births.iter_mut().for_each(Vec::clear);
+        self.others.births.iter_mut().for_each(Vec::clear);
         (self.goto, self.prepare) = (None, None);
     }
 }

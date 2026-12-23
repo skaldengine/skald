@@ -8,9 +8,28 @@ local B = {
         style = "hud", number = "hud_number",
     },
     parts = { "marks", "pings", "sight", "life", "weapon", "tricks", "score", "kills", "wounds", "words", "table" },
-    feed = {}, hits = {}, from = {}, note = nil,
+    feed = {},
+    -- Das Bild, in das gerade gezeichnet wird: Breite und Höhe in Punkten, Kamera, Nummer, Lage und Maßstab
+    w = 1920, h = 1080, cam = cam, pane = 1, x = 0, y = 0, k = 1,
 }
 local L = B.look
+
+-- Was die Anzeige über einen der Spieler hier weiß: Treffer, Richtung von Schaden, Meldung, weiche Werte
+function B.mind(p)
+    p.hud = p.hud or { hits = {}, from = {} }
+    return p.hud
+end
+-- Kurze Meldung in der Mitte, für einen oder ohne `p` für alle hier
+function B.say(g, t, color, p)
+    for _, q in if p then { p } else g.locals do
+        B.mind(q).note = { t = time.now, text = t, color = color }
+    end
+end
+-- Ort in der Welt → Stelle in diesem Bild, darin zu sehen, vor der Kamera
+function B.project(pos)
+    local x, y, seen, ahead = ui:project(pos, B.pane)
+    return (x - B.x) / B.k, (y - B.y) / B.k, seen, ahead
+end
 
 local function with(c, a) return { c[1], c[2], c[3], (c[4] or 1) * a } end
 B.with = with
@@ -44,19 +63,22 @@ end
 -- Fadenkreuz: vier Striche, so weit auseinander wie die Streuung
 function B.sight(g, p)
     local s = p.s
-    if not p.alive or g.eyes and g.eyes.busy then return end
+    local m = B.mind(p)
+    if not p.alive or p.eyes and p.eyes.busy then return end
     local w = arms.now(s.arms)
     if not w then return end
-    local cx, cy = ui.width / 2, 540
+    local cx, cy = B.w / 2, B.h / 2
     local a = s.arms
     local hide = if s.first and w.kind == "ray" then smooth(clamp(a.aim * 1.6, 0, 1)) else 0
     if s.s.runs then hide = math.max(hide, 0.7) end
     local k = 1 - hide
     if k > 0.02 and a.reload <= 0 then
-        local r = math.tan(math.rad(s:spread())) / math.tan(math.rad(cam.fov / 2)) * 540
-        r = clamp(r, 5, 200)
-        B.gap = damp(B.gap or r, r, 22, time.real_dt)
-        r = B.gap
+        -- Wie weit der Rand der Streuung auf diesem Bild von der Mitte weg ist
+        local ahead = vector.normalize(B.cam.target - B.cam.pos)
+        local aside = vector.normalize(vector.cross(ahead, UP)) * math.tan(math.rad(s:spread()))
+        local r = clamp(math.abs(B.project(B.cam.pos + (ahead + aside) * 10) - cx), 5, 200)
+        m.gap = damp(m.gap or r, r, 22, time.real_dt)
+        r = m.gap
         local c, back = with(L.ink, 0.92 * k), { 0, 0, 0, 0.5 * k }
         local len = if w.kind == "blade" then 0 else 9
         if len > 0 then
@@ -74,11 +96,11 @@ function B.sight(g, p)
         ui:ring(cx, cy, 20, 3, 1 - a.reload / a.whole, L.ink)
     end
     -- Treffer: ein kurzes Kreuz, rot beim letzten
-    for i = #B.hits, 1, -1 do
-        local h = B.hits[i]
+    for i = #m.hits, 1, -1 do
+        local h = m.hits[i]
         local t = (time.now - h.t) / (if h.down then 0.45 else 0.22)
         if t >= 1 or t < 0 then
-            table.remove(B.hits, i)
+            table.remove(m.hits, i)
         else
             local c = with(if h.down then L.bad else if h.head then { 1, 0.86, 0.45, 1 } else L.ink, 1 - t * t)
             local r0, r1 = 8 + t * 6, 17 + t * 9
@@ -92,7 +114,8 @@ end
 -- Leben und Rüstung unten links
 function B.life(g, p)
     local s = p.s
-    local x, y = L.edge, 1080 - L.edge
+    local m = B.mind(p)
+    local x, y = L.edge, B.h - L.edge
     local hp = math.max(0, math.ceil(s.f.hp))
     local low = s.f.hp / s.f.max_hp
     local c = if low < 0.3 then L.bad else L.ink
@@ -100,9 +123,9 @@ function B.life(g, p)
     text(x, y - 46, `{hp}`, 46, c, 0, { number = true })
     local bx, bw = x + 112, 214
     plate(bx, y - 17, bw, 9, { 0, 0, 0, 0.5 }, 2)
-    B.slow = damp(B.slow or s.f.hp, s.f.hp, 5, time.real_dt)
-    if B.slow < s.f.hp then B.slow = s.f.hp end
-    ui:box(bx, y - 17, bw * clamp(B.slow / s.f.max_hp, 0, 1), 9, { fill = { 1, 0.75, 0.5, 0.75 }, radius = 2 })
+    m.slow = damp(m.slow or s.f.hp, s.f.hp, 5, time.real_dt)
+    if m.slow < s.f.hp then m.slow = s.f.hp end
+    ui:box(bx, y - 17, bw * clamp(m.slow / s.f.max_hp, 0, 1), 9, { fill = { 1, 0.75, 0.5, 0.75 }, radius = 2 })
     ui:box(bx, y - 17, bw * clamp(low, 0, 1), 9, { fill = c, radius = 2 })
     if s.armour > 0 then
         plate(bx, y - 30, bw, 6, { 0, 0, 0, 0.5 }, 2)
@@ -121,8 +144,8 @@ function B.weapon(g, p)
     local a = p.s.arms
     local w = arms.now(a)
     if not w then return end
-    local x, y = ui.width - L.edge, 1080 - L.edge
-    ui:gradient(ui.width - 460, y - 90, 460, 144, { 0, 0, 0, 0 }, { 0, 0, 0, 0.42 }, false)
+    local x, y = B.w - L.edge, B.h - L.edge
+    ui:gradient(B.w - 460, y - 90, 460, 144, { 0, 0, 0, 0 }, { 0, 0, 0, 0.42 }, false)
     if w.magazine > 0 then
         local n, all = a.mags[a.at], a.stock[a.at]
         local rest = if all < 0 then "∞" else `{all}`
@@ -145,8 +168,8 @@ function B.tricks(g, p)
     local list = p.s.kit.abilities or {}
     if #list == 0 then return end
     local size, gap = 52, 14
-    local x = ui.width / 2 - (#list * (size + gap) - gap) / 2
-    local y = 1080 - L.edge - size
+    local x = B.w / 2 - (#list * (size + gap) - gap) / 2
+    local y = B.h - L.edge - size
     for i, n in list do
         local k = shooter.ability.load(n)
         local left = p.s.u:left(n)
@@ -169,13 +192,14 @@ end
 
 -- Woher Schaden kam: Bögen um die Mitte. Wenig Leben: roter Rand
 function B.wounds(g, p)
-    local cx, cy = ui.width / 2, 540
-    local see = yaw_to(cam.pos, cam.target)
-    for i = #B.from, 1, -1 do
-        local h = B.from[i]
+    local m = B.mind(p)
+    local cx, cy = B.w / 2, B.h / 2
+    local see = yaw_to(B.cam.pos, B.cam.target)
+    for i = #m.from, 1, -1 do
+        local h = m.from[i]
         local t = (time.now - h.t) / 1.1
         if t >= 1 or t < 0 then
-            table.remove(B.from, i)
+            table.remove(m.from, i)
             continue
         end
         local a = math.rad(wrap(yaw_to(p.e.pos, h.pos) - see))
@@ -189,13 +213,13 @@ function B.wounds(g, p)
         end
     end
     local low = if p.alive then clamp(1 - p.s.f.hp / p.s.f.max_hp / 0.35, 0, 1) else 0
-    B.red = damp(B.red or 0, low * (0.8 + 0.2 * math.sin(time.now * 5)), 6, time.real_dt)
-    if B.red > 0.01 then
-        local c, none = { 0.45, 0.01, 0.0, 0.55 * B.red }, { 0.45, 0.01, 0, 0 }
-        ui:gradient(0, 0, ui.width, 200, c, none, true)
-        ui:gradient(0, 880, ui.width, 200, none, c, true)
-        ui:gradient(0, 0, 240, 1080, c, none, false)
-        ui:gradient(ui.width - 240, 0, 240, 1080, none, c, false)
+    m.red = damp(m.red or 0, low * (0.8 + 0.2 * math.sin(time.now * 5)), 6, time.real_dt)
+    if m.red > 0.01 then
+        local c, none = { 0.45, 0.01, 0.0, 0.55 * m.red }, { 0.45, 0.01, 0, 0 }
+        ui:gradient(0, 0, B.w, 200, c, none, true)
+        ui:gradient(0, B.h - 200, B.w, 200, none, c, true)
+        ui:gradient(0, 0, 240, B.h, c, none, false)
+        ui:gradient(B.w - 240, 0, 240, B.h, none, c, false)
     end
 end
 
@@ -203,15 +227,33 @@ local tools = { plate = plate, style = style, diamond = diamond, clock = clock }
 require("skald/match/board/places")(B, tools)
 require("skald/match/board/talk")(B, tools)
 
-function B.draw(g)
-    local p = g.me
-    if not p then return end
-    if shooter.player == p.s then require("skald/shooter/play").draw() end
-    local away = g.eyes and g.eyes.busy
+local function one(g, p)
+    if p.s.seat then p.s.seat.draw(B.w, B.h) end
+    local away = p.eyes and p.eyes.busy
     for _, n in B.parts do
         if away and (n == "life" or n == "weapon" or n == "tricks" or n == "sight" or n == "wounds") then continue end
         if not p.alive and (n == "life" or n == "weapon" or n == "tricks") then continue end
         B[n](g, p)
+    end
+end
+-- Jedem, der hier sitzt, seine Anzeige. Auf einem geteilten Bildschirm kleiner, damit in jedes Bild alles passt
+function B.draw(g)
+    for _, p in g.locals do
+        local seat = p.s.seat
+        B.cam, B.pane = if seat then seat.cam else cam, if seat then seat.pane else 1
+        if cam.views < 2 then
+            B.x, B.y, B.k, B.w, B.h = 0, 0, 1, ui.width, 1080
+            one(g, p)
+            continue
+        end
+        local x, y, w, h = ui:view(B.pane)
+        local k = clamp(math.sqrt(w * h / (ui.width * 1080)) * 1.25, 0.5, 1)
+        B.x, B.y, B.k, B.w, B.h = x, y, k, w / k, h / k
+        ui:clip(x, y, w, h)
+        ui:push({ x = x, y = y, scale = k, pivot = { 0, 0 } })
+        one(g, p)
+        ui:pop()
+        ui:pop()
     end
 end
 require("skald/match/news")(B)

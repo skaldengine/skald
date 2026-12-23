@@ -56,6 +56,8 @@ pub struct Quality {
     pub gi: bool,
     /// Erlaubter Geometriefehler in Pixeln
     pub lod: f32,
+    /// So lange dauert der Wechsel von einer Detailstufe zur nächsten (s), 0 = auf einmal
+    pub fade: f32,
     pub sharpen: f32,
     /// Strahlen zu Sonne und Lampen
     pub shadows: Rays,
@@ -101,6 +103,7 @@ impl Default for Quality {
             scale: 0.67,
             gi: true,
             lod: 2.2,
+            fade: 0.15,
             sharpen: 0.55,
             shadows: Rays::Full,
             indirect: Rays::Full,

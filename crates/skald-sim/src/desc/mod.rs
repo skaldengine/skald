@@ -6,7 +6,7 @@ mod start;
 mod street;
 mod trade;
 
-pub use house::{BuildingDesc, Cost, Emit};
+pub use house::{BuildingDesc, Cost, Emit, Solid};
 pub use kind::{FieldDesc, KindDesc, LookDesc};
 pub use people::{NeedDesc, PeopleDesc, PlanDesc, SicknessDesc};
 pub use start::{StartBuilding, StartDesc, StartRoad, StartTown, StartZone};

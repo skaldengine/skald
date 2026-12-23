@@ -2,6 +2,7 @@
 #pragma once
 #include "geometry_corner.slang"
 #include "geometry_lists.slang"
+#include "levels.slang"
 
 struct Solid {
     float4 pos: SV_Position;
@@ -38,7 +39,7 @@ uint slot(uint3 g, uint q) {
     Frame* f = pc.f; \
     Instance* i = f->instances + thing_of(v); \
     Mesh* m = f->meshes + i->mesh; \
-    Slab s = slab(f, m, v.y); \
+    Slab s = slab_drawn(f, m, v); \
     uint nv = s.c.counts & 0xff, nt = s.c.counts >> 8 & 0xff; \
     SetMeshOutputCounts(nv, nt);
 /// Ende beider Mesh-Shader: 124 Dreiecke auf 64 Aufrufe verteilt
@@ -54,7 +55,7 @@ void ms(uint3 g: SV_GroupID, uint t: SV_GroupIndex, out OutputVertices<Solid, 64
     HEAD(Q_SOLID)
     if (t < nv) {
         uint color;
-        float3 p = slab_pos(m, s, t, color), w, wp;
+        float3 p = drawn_pos(m, s, t, color), w, wp;
         corner(f, i, m, s, t, p, color, w, wp);
         verts[t].pos = mul(f->vp, float4(w, 1));
         verts[t].id = k;
@@ -69,7 +70,7 @@ void ms_cut(uint3 g: SV_GroupID, uint t: SV_GroupIndex, out OutputVertices<Cut, 
     HEAD(Q_CUT)
     if (t < nv) {
         uint color;
-        float3 p = slab_pos(m, s, t, color), w, wp;
+        float3 p = drawn_pos(m, s, t, color), w, wp;
         corner(f, i, m, s, t, p, color, w, wp);
         verts[t].pos = mul(f->vp, float4(w, 1));
         verts[t].id = k;
@@ -103,10 +104,11 @@ uint fs_cut(Cut v, uint tri: SV_PrimitiveID, bool front: SV_IsFrontFace): SV_Tar
     Frame* f = pc.f;
     uint2 c = pc.w->visible[v.id];
     Instance* i = f->instances + thing_of(c);
-    Material* m = f->materials + i->materials[slab(f, f->meshes + i->mesh, c.y).c.counts >> 16];
+    Cluster cl = slab(f, f->meshes + i->mesh, c.y).c;
+    Material* m = f->materials + i->materials[cl.counts >> 16];
     // Verworfen wird erst ganz am Ende: Der Intel-Compiler verschiebt sonst das Auslesen von Eckwerten hinter
     // das discard, wo sie auf schmalen Dreiecken Müll sind
-    bool weg = false;
+    bool weg = cl.grow == 0 && level_hides(level_of(c), dither(f, v.pos.xy));
     if (i->dissolve > 0 && fbm3(v.local * 26, 4) * 1.15 < i->dissolve) weg = true;
     // Unter null: gleichmäßig durchscheinend, für Geister. Die Kantenglättung mittelt das Muster weg
     if (i->dissolve < 0 && dither(f, v.pos.xy) < -i->dissolve) weg = true;
@@ -116,7 +118,8 @@ uint fs_cut(Cut v, uint tri: SV_PrimitiveID, bool front: SV_IsFrontFace): SV_Tar
         // In der Ferne franst der Rand zufällig aus, die Kantenglättung macht daraus weiche Kronen
         float fern = saturate(dist / 30);
         float a = T2[NonUniformResourceIndex(m->a.base)].SampleBias(S_REPEAT, v.uv * m->a.tile, f->mip_bias).a;
-        if (a < lerp(.5, lerp(.12, .42, dither(f, v.pos.xy)), fern)) weg = true;
+        float n = (f->tests & T_LEAVES) != 0 ? .5 : dither(f, v.pos.xy);
+        if (a < lerp(.5, lerp(.12, .42, n), fern)) weg = true;
     }
     if (weg) discard;
     return (v.id << 7 | tri) + 1;

@@ -18,7 +18,9 @@ mod water;
 mod wide;
 
 pub use fields::{BLOCK as FIELD_BLOCK, Crowd, Dress, Field, Gait, Looks, MOST_WALKERS, Seed, Walker};
-pub use frame::{Counts, Libraries, Method, RoomGpu, SNAP};
+pub use frame::{
+    Counts, Libraries, Method, RoomGpu, SNAP, T_FOAM, T_JUMP, T_LEAVES, T_LIFT, T_SHINE, T_SPREAD, T_WIND,
+};
 pub use gpu_types::{MistGpu, RibbonVert, Stamp, Tread, UiFrame, UiItem, rows};
 pub use lamps::{Glow, Lamp, MAX_LAMPS, Pictures, Shape};
 pub use land::{GroundLook, LandLook, LandStream, Shown as LandShown};

@@ -46,7 +46,6 @@ function C.take(s)
     if not w or w.hold.model == "" then return end
     l.gun = world:spawn({ model = w.hold.model, scale = w.hold.scale, pos = s.e.pos })
     l.gun:attach(s.e, "hand", at(w, v3(0, 0, 0)), turned(w))
-    l.gun.unseen = s.e.unseen
     local r = turned(w)
     l.left = w.hold.left and at(w, vec(w.hold.left)) or nil
     l.aim = { line = turn(r, v3(0, 0, -1)), up = turn(r, v3(0, 1, 0)) }

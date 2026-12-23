@@ -70,7 +70,7 @@ fn collect(g: &Ground, s: &Scan, mats: &[(String, MaterialDesc)], size: &mut imp
             let part = e.paint.as_ref().and_then(|p| p.get(part)).unwrap_or(part);
             let Some(k) = mats.iter().position(|m| m.0 == *part) else { continue };
             let m = &mats[k].1;
-            if !m.special.is_empty() || m.bare() || m.cutout || m.emissive != [0.0; 3] {
+            if !m.special.is_empty() || m.bare() || m.a.set.is_empty() || m.cutout || m.emissive != [0.0; 3] {
                 continue;
             }
             let ([p0, p1, p2], [u0, u1, u2]) = (b.tri(tri), b.shape.uv[tri as usize]);

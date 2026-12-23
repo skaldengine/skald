@@ -1,13 +1,25 @@
 // Durchsichtiges ins Bild setzen: Weg, Spiegelbilder und Nebel für jeden Bildpunkt der gefundenen Kacheln.
 #pragma once
+#include "air_compose.slang"
+#include "fog_beyond.slang"
 #include "glass_find.slang"
 #include "glass_path.slang"
 
-/// Nebel bis zur Tiefe z
-float4 fog_to(Frame* f, float2 uv, uint2 px, float z) {
+/// Nebel bis zum Glas, wie in composite.slang, sonst stünde Glas in der Ferne vor dem Dunst. t: Entfernung, z: Tiefe
+float4 fog_to(Frame* f, float2 uv, uint2 px, float3 d, float z, float t) {
     float2 j = blue2(f, px, 6) - .5;
     float4 c = T3[pc.s->fog].SampleLevel(
         S_LINEAR, float3(uv + j / float2(160, 90) * .8, pow(saturate(z / f->fog_far), 1 / 2.2) - .5 / 72), 0);
+    if (t > f->fog_far) {
+        float4 a = (f->air->on & AIR_SKY) != 0 ? far_air(f, uv, t) : float4(0, 0, 0, 1);
+        float4 b = fog_between(f, d, f->fog_far, t);
+        c = float4((a.rgb * b.a + b.rgb) * c.a + c.rgb, a.a * b.a * c.a);
+        if ((f->air->on & AIR_SKY) == 0) {
+            float k = exp(-max(min(t, 900) - f->fog_far, 0) * f->fog_density * .30);
+            c.rgb = lerp(sky_base(f, normalize(float3(d.x, max(d.y, .02), d.z))) * .8, c.rgb, k);
+            c.a *= k;
+        }
+    }
     return float4(c.rgb, max(c.a, .03));
 }
 /// Eine zufällige Richtung: ringsum in der Schwebe (n = 0), sonst über einer matten Fläche. Dorthin geht ein Strahl
@@ -26,9 +38,11 @@ float3 mirrored(Frame* f, Later m, float2 u, inout uint s) {
         float a = sq(m.rough) * sqrt(u.x), w = 6.2832 * u.y;
         d = normalize(d + (t * cos(w) + b * sin(w)) * a);
     }
-    Hit h = trace(f, m.o, d, 160, .003 + sq(m.rough) * .3);
-    float3 c = m.dim ? sky_map(f, d, 4) : sky_full(f, d, false);
-    if (!h.sky) c = limit(shade(f, h, d, s, 1, !m.dim), f, m.dim ? 12 : 40);
+    Hit h;
+    // Ein schwaches Spiegelbild braucht keine scharfen Schatten: Dort genügt der Lichtspeicher
+    bool sharp = !m.dim && lum(m.w) > .15;
+    float3 c = limit(trace_lit(f, m.o, d, 160, .003 + sq(m.rough) * .3, 1, sharp, s, h), f, m.dim ? 12 : 40);
+    if (h.sky) c = m.dim ? sky_map(f, d, 4) : sky_full(f, d, false);
     return m.w * behind_glass(f, m.o, d, h.sky ? 160 : h.t, 1, c);
 }
 /// Der zweite Strahl: noch ein Spiegelbild oder das Licht ringsum für Trübes und Staub, dem hier auch Sonne und
@@ -60,7 +74,7 @@ struct Old {
 Old recall(Frame* f, int2 px, float2 uv, float2 motion, float most) {
     Old o = {};
     float2 at = uv + motion, j = blue2(f, px, 17);
-    if (f->reset == 1 || any(at <= 0) || any(at >= 1)) return o;
+    if (f->reset != 0 || any(at <= 0) || any(at >= 1)) return o;
     float n = T2[pc.s->glow_old].SampleLevel(S_POINT, at, 0).a, w = 0;
     float r = lerp(7, 1.2, saturate(n / 12)), a0 = 6.2832 * j.x;
     [unroll] for (int k = 0; k < 5; k++) {
@@ -93,7 +107,9 @@ void shade_glass(uint3 g: SV_GroupID, uint3 l: SV_GroupThreadID) {
     float3 d = ray_dir(f, uv);
     float lo, hi;
     if (!span(f, px, uv, d, lo, hi)) return;
-    HAZE = fog_to(f, uv, px, z);
+    // Wo die erste Fläche steht, hat find schon gemessen
+    lo = max(lo, z / dot(d, ahead(f)) * .9999 - .0001);
+    HAZE = fog_to(f, uv, px, d, z, z / dot(d, ahead(f)));
     uint s = seed_of(px, f->number, 11);
     float zap = blue2(f, px, 13).x;
     // Was Farben trennt, wird für Rot und Blau noch einmal verfolgt
@@ -126,8 +142,6 @@ void shade_glass(uint3 g: SV_GroupID, uint3 l: SV_GroupThreadID) {
         r.c += c * share;
     }
     float3 c = r.c * HAZE.a + HAZE.rgb;
-    float far = max(min(z, 900) - f->fog_far, 0);
-    c = lerp(c, sky_base(f, normalize(float3(d.x, max(d.y, .02), d.z))) * .8, 1 - exp(-far * f->fog_density * .30));
     RW[pc.s->hdr_out][px] = float4(select(isfinite(c), max(c, 0), float3(0)), 1);
     // Wer mehr vom Glas sieht als vom Dahinter, folgt dem Glas
     if (own > .5) RW[pc.s->motion_out][px] = float4(way, 0, 0);

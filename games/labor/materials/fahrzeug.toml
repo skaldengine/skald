@@ -17,15 +17,10 @@ paint = { color = [0.011, 0.012, 0.015], metal = 0.6, flakes = 0.8 }
 paint = { color = [0.80, 0.80, 0.76], metal = 0, flakes = 0 }
 [fahrzeug_second_black]
 paint = { color = [0.012, 0.012, 0.014], metal = 0, flakes = 0 }
-[fahrzeug_glass]
-a = { set = "fahrzeug_glatt", size = 0.5, tint = [0.010, 0.013, 0.014], rough = 0.04, metal = 0 }
-wear = 0
-vary = 0
-snow = 0.3
-[fahrzeug_clear]
-a = { set = "fahrzeug_glatt", size = 0.5, tint = [0.05, 0.055, 0.06], rough = 0.05, metal = 0 }
-wear = 0
-vary = 0
+[fahrzeug_glass]                          # windows, lightly tinted
+glass = { color = [0.66, 0.74, 0.72], thin = 0.004, dirt = 0.05 }
+[fahrzeug_clear]                          # cover of the headlamps
+glass = { color = [0.93, 0.96, 0.95], thin = 0.003, dirt = 0.05 }
 [fahrzeug_seal]
 a = { set = "fahrzeug_gummi", size = 0.3, tint = [0.022, 0.022, 0.023], rough = 0.9, metal = 0 }
 wear = 0
@@ -219,6 +214,24 @@ a = { set = "himmel_fels", size = 110.0, bump = 1.5, tint = [0.74, 0.73, 0.72], 
 b = { set = "himmel_wiese", size = 13.0, tint = [0.44, 0.60, 0.31] }
 wear = 0
 [fahrzeug_halm]
-a = { set = "fahrzeug_glatt", size = 0.5, tint = [0.105, 0.150, 0.028], rough = 0.8, metal = 0 }
+a = { set = "fahrzeug_glatt", size = 0.5, tint = [0.098, 0.150, 0.026], rough = 0.8, metal = 0 }
 sss = 0.45
+wear = 0
+vary = 0.7
+[fahrzeug_halm_trocken]
+a = { set = "fahrzeug_glatt", size = 0.5, tint = [0.36, 0.30, 0.125], rough = 0.85, metal = 0 }
+sss = 0.35
+wear = 0
+vary = 0.7
+[fahrzeug_klee]
+a = { set = "fahrzeug_glatt", size = 0.5, tint = [0.050, 0.118, 0.026], rough = 0.75, metal = 0 }
+sss = 0.4
+wear = 0
+[fahrzeug_bluete_weiss]
+a = { set = "fahrzeug_glatt", size = 0.5, tint = [0.78, 0.78, 0.74], rough = 0.8, metal = 0 }
+sss = 0.3
+wear = 0
+[fahrzeug_bluete_gelb]
+a = { set = "fahrzeug_glatt", size = 0.5, tint = [0.80, 0.56, 0.02], rough = 0.6, metal = 0 }
+sss = 0.3
 wear = 0

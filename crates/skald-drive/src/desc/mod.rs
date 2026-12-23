@@ -7,7 +7,7 @@ mod preset;
 mod tyre;
 
 pub use axle::{AxleDesc, SteerDesc};
-pub use cabin::{CabinDesc, LampDesc};
+pub use cabin::{CabinDesc, LampDesc, WiperDesc};
 pub use drive::{AeroDesc, BrakeDesc, DriveDesc, Layout, LockDesc};
 pub use engine::{EngineDesc, GearDesc, SOUNDS, Shift, TurboDesc};
 pub use preset::{PRESETS, merge, table};
@@ -110,6 +110,8 @@ pub struct CarDesc {
     #[serde(default)]
     pub part: Vec<PartDesc>,
     #[serde(default)]
+    pub wiper: Vec<WiperDesc>,
+    #[serde(default)]
     pub tyre: BTreeMap<String, toml::Table>,
 }
 
@@ -151,6 +153,7 @@ impl CarDesc {
             self.part.iter().all(|p| !p.model.is_empty() && !p.name.is_empty()),
             "every [[part]] needs name and model"
         );
+        self.wiper.iter().try_for_each(|w| w.check(&self.cabin.glass))?;
         Ok(())
     }
     pub fn axle(&self, wheel: usize) -> &AxleDesc {

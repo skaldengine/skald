@@ -1,0 +1,6 @@
+# A finned serpent 43 metres long that swims through the clouds. Model and skin: art/labor/himmel/schlange*.py
+model = "himmel_schlange"
+body = "spine"
+hair = ["whisker_l", "whisker_r", "plume"]
+radius = 1.5
+height = 2.8

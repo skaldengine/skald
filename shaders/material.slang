@@ -3,7 +3,9 @@
 #include "decals.slang"
 #include "geometry_lists.slang"
 #include "material_contact.slang"
+#include "material_crown.slang"
 #include "material_dirt.slang"
+#include "material_fabric.slang"
 #include "material_face.slang"
 #include "material_foliage.slang"
 #include "material_glow.slang"
@@ -31,7 +33,10 @@ void object(inout Work w, VOut v) {
         plain_base(w);
     else
         object_base(w, v);
+    // Vor allem, was darauf liegt: Eine Lage oder eine Schramme darf den Schimmer wieder nehmen
+    if ((w.m.flags & M_CLOTH) != 0) w.special = 1;
     if (RICH && (w.m.flags & M_PAINT) != 0) paint(w, v);
+    if (RICH && (w.m.flags & M_FABRIC) != 0) fabric_base(w, v);
     float schroff = 0;
     if ((w.m.flags & M_MOUNTAIN) != 0 && w.dist < 900) schroff = mountain(w, v);
     if ((w.m.flags & M_ROAD) != 0) road(w, v);
@@ -49,7 +54,6 @@ void object(inout Work w, VOut v) {
     if ((w.m.flags & M_EMBER) != 0) ember(w, v);
     w.emissive += w.m.emissive * w.i->glow * (w.m.glow_mask < 0 ? sq(v.color.b) : lerp(1, w.s.mask, w.m.glow_mask));
     snow_cover(w, v, schroff);
-    if ((w.m.flags & M_CLOTH) != 0) w.special = 1;
     if ((w.m.flags & M_GEM) != 0) gem(w, v);
 }
 
@@ -122,6 +126,7 @@ GOut shade(VOut v) {
         body(w, v);
     else
         object(w, v);
+    if ((w.i->flags & I_WIND) != 0 && w.m.sss > 0 && w.dist > 35) crown(w, v);
     if (w.i->dirt != 0) dirty(w, v);
     stand(w, v, soil);
     if (f->decals_n != 0 || (w.i->flags >> 16 & 31) != 0) decals(w, v);
@@ -129,7 +134,10 @@ GOut shade(VOut v) {
     if (f->water_map != NONE) wet_shore(w, v);
     wet_falls(w, v);
     weathered(w, v);
-    if (RICH) paint_done(w, v);
+    if (RICH) {
+        paint_done(w, v);
+        fabric_done(w);
+    }
     // Normalen dürfen nicht hinter die Fläche zeigen
     float nv = dot(w.s.n, w.view);
     if (nv < .02) w.s.n = normalize(w.s.n + w.view * (.02 - nv));

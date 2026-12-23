@@ -49,15 +49,27 @@ impl World {
     }
 
     pub(super) fn attacks(&mut self, chars: &[usize]) {
-        for &i in chars {
+        let strikes = |i: &usize| self.entities[*i].char.as_ref().is_some_and(|c| c.attack.is_some());
+        let armed: Vec<usize> = chars.iter().copied().filter(strikes).collect();
+        if armed.is_empty() {
+            return;
+        }
+        // In einer Schlacht stehen die meisten weit weg. Ein Kasten um jeden sagt das schneller als alle seine Glieder
+        let boxed = |i: &usize| bounds(&self.entities[*i]).map(|(lo, hi)| (lo, hi, *i));
+        let targets: Vec<(Vec3, Vec3, usize)> = chars.iter().filter_map(boxed).collect();
+        for i in armed {
             let e = &self.entities[i];
             let c = e.char.as_ref().unwrap();
             let Some(a) = &c.attack else { continue };
             let seg = a.edge(e, c);
             let last = a.last.unwrap_or(seg);
-            let targets = chars.iter().map(|j| &self.entities[*j]).filter(|t| !a.done.contains(&t.id));
+            let far = Vec3::splat(a.radius.abs() + 1e-3);
+            let lo = last.0.min(last.1).min(seg.0).min(seg.1) - far;
+            let hi = last.0.max(last.1).max(seg.0).max(seg.1) + far;
+            let near = targets.iter().filter(|t| t.0.cmple(hi).all() && t.1.cmpge(lo).all());
+            let near = near.map(|t| &self.entities[t.2]).filter(|t| !a.done.contains(&t.id));
             let hits: Vec<_> =
-                targets.filter_map(|t| a.sweep(last, seg, e.pos, t).map(|(pos, dir)| (t.id, pos, dir))).collect();
+                near.filter_map(|t| a.sweep(last, seg, e.pos, t).map(|(pos, dir)| (t.id, pos, dir))).collect();
             let (id, key) = (e.id, a.key);
             let a = self.entities[i].char.as_mut().unwrap().attack.as_mut().unwrap();
             a.last = Some(seg);
@@ -67,6 +79,18 @@ impl World {
             }
         }
     }
+}
+/// Kasten um alles, woran man eine Figur treffen kann. `None`: Sie ist gerade nicht zu treffen
+fn bounds(e: &Entity) -> Option<Seg> {
+    let c = e.char.as_ref().filter(|c| c.hurtable && e.visible && !c.hurt.is_empty())?;
+    let mut all = (Vec3::MAX, Vec3::MIN);
+    for (x, y, r) in &c.hurt {
+        let r = Vec3::splat((r * e.scale.x).abs());
+        for p in [c.anim.global[*x].1, c.anim.global[*y].1] {
+            all = (all.0.min(p - r), all.1.max(p + r));
+        }
+    }
+    Some(all)
 }
 impl Attack {
     /// Lage der Schneide oder des Glieds in der Welt

@@ -76,9 +76,9 @@ fn print(d: &impl Debug) -> u64 {
 }
 
 impl World {
-    /// Inhalt einer Beschreibung und die Lage der Dinge, an denen sie hängt
+    /// Inhalt einer Beschreibung und die Dinge, an denen sie hängt, mit ihrer Lage: Entsteht eins neu, reißt alles ab
     fn tied(&self, d: &impl Debug, ends: &[&String]) -> u64 {
-        let at: Vec<_> = ends.iter().map(|n| self.end(n).ok().and_then(|e| self.end_at(e))).collect();
+        let at: Vec<_> = ends.iter().map(|n| self.end(n).ok().map(|e| (e.id, self.end_at(e)))).collect();
         print(&(d, at))
     }
     /// Rückgabe: So viele Dinge sind neu
