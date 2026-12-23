@@ -111,6 +111,31 @@ fn the_faster_one_overtakes() {
     println!("{:?} {:?}", c.each_ref().map(|c| c.lap.total), c.each_ref().map(|c| c.off));
     assert!(c[1].lap.total > c[0].lap.total + 50.0);
 }
+/// Einer steht dicht vor ihm im Weg und fährt nie wieder: Er wartet nicht, sondern kommt daran vorbei
+#[test]
+fn a_standing_car_is_driven_round() {
+    let all = Surfaces::default();
+    let r = Road::new(&TrackDesc::parse(RING).unwrap(), &all, &|_, _| 0.0).unwrap();
+    let l = line::best(&r, 1.25);
+    let mut c = racer("gt", Mood { mistakes: 0.0, ..Default::default() }, 0, &r, &l);
+    let from = r.place(c.car.origin()).unwrap();
+    let half = Vec2::new(c.car.desc.size[0], c.car.desc.size[1]) * 0.5;
+    let o = Other { s: r.wrap(from.s + half.x * 2.0 + 1.5), t: from.t, v: 0.0, half, lead: 0.0 };
+    let (mut past, mut hit) = (None, false);
+    for i in 0..(30.0 / DT) as usize {
+        c.car.pedals = c.pilot.drive(&c.car, &r, &l, &c.pace, &[o], DT);
+        c.car.step(DT, &r, &all, &Air::default());
+        let p = r.place(c.car.origin()).unwrap();
+        let (d, side) = (r.gap(p.s, o.s), (p.t - o.t).abs());
+        hit |= d.abs() < half.x * 1.8 && side < half.y * 1.5;
+        if d < -20.0 {
+            past = Some(i as f32 * DT);
+            break;
+        }
+    }
+    println!("past after {past:?} s, touched: {hit}");
+    assert!(past.is_some() && !hit, "{past:?} {hit}");
+}
 /// Zwei Runden auf zwei Rädern, ohne zu fallen und fast nur auf der Straße
 #[test]
 fn a_motorcycle_gets_round() {

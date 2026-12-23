@@ -165,7 +165,11 @@ impl Pilot {
         // Weiter außen als die Linie, oder bald: Nur langsamer kommt er wieder nach innen
         let out = ((off + turn * v * 0.7) * -k.signum()).max(0.0) * crate::smooth(0.002, 0.008, k.abs());
         target *= 1.0 - (out * 0.045).min(0.25);
-        target = target.min(most).min(self.mood.pace.unwrap_or(f32::MAX));
+        target = target.min(self.mood.pace.unwrap_or(f32::MAX));
+        // Hinter einem, der steht, wartet er nicht ewig: Dann zählt es als festgefahren
+        let long = car.desc.size[0] * 0.5;
+        let hopes = if pit.is_none() && self.jammed(r, me.s, long, most, near) { target } else { 0.0 };
+        target = target.min(most);
         let ahead = (next - near_v) / 4.0 * v;
         if let Some((p, stop)) = &pit {
             target = target.min(p.most(p.along(r, me.s), stop.stand, !stop.go, 6.5));
@@ -188,9 +192,8 @@ impl Pilot {
             p.throttle *= (1.0 - (push - 1.02) * 1.6).clamp(0.15, 1.0);
         }
         self.blunder(&mut p, v, k);
-        let long = car.desc.size[0] * 0.5;
         let behind = near.iter().any(|o| (-2.0 * long - 2.5..0.0).contains(&r.gap(me.s, o.s)));
-        self.free(&mut p, car, target, behind, dt);
+        self.free(&mut p, car, target.max(hopes), behind, dt);
         p
     }
 }

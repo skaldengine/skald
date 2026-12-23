@@ -2,6 +2,11 @@
 use super::{Other, Pilot};
 use crate::track::{Line, Pace, Road};
 
+/// Langsamer gilt ein anderes Auto als abgestellt, m/s
+const STILL: f32 = 0.5;
+/// So schnell geht es an einem vorbei, das im Weg steht
+const CREEP: f32 = 3.0;
+
 impl Pilot {
     /// Querlage und Höchsttempo wegen anderer Autos
     #[allow(clippy::too_many_arguments)]
@@ -65,7 +70,9 @@ impl Pilot {
                 let left = gap - safe;
                 // Von weit her so, dass die Bremse reicht
                 let ends = o.v + if left < 0.0 { left * 1.6 } else { (left * 0.9).min((left * 14.0).sqrt()) };
-                most = most.min(ends);
+                // An einem, der steht, tastet er sich langsam vorbei, solange noch Platz zum Lenken ist
+                let creep = if o.v.abs() < STILL && best.is_some() && gap > 1.0 { CREEP } else { 0.0 };
+                most = most.min(ends.max(creep));
             }
         }
         // Neben uns: Platz lassen
@@ -77,6 +84,11 @@ impl Pilot {
             }
         }
         (want.clamp(-room - 0.3, room + 0.3), most.max(0.0))
+    }
+    /// Bremst ihn einer, der selbst nicht mehr weiterfährt? Darauf zu warten hilft nicht
+    pub(super) fn jammed(&self, r: &Road, s: f32, long: f32, most: f32, near: &[Other]) -> bool {
+        let close = |o: &Other| (0.0..long + o.half.x + 5.0).contains(&r.gap(s, o.s));
+        most < CREEP + 0.1 && near.iter().any(|o| o.v.abs() < STILL && close(o))
     }
     /// Wer von hinten kommt: Dem Überrunder macht er Platz, gegen jeden anderen macht er vor der Kurve innen zu.
     /// Einmal, dann bleibt er dort, bis die Kurve da ist
