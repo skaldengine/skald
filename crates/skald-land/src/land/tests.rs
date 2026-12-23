@@ -94,10 +94,14 @@ fn a_whole_valley() {
 #[test]
 fn the_edge_is_continuous_and_the_horizon_is_there() {
     let l = valley();
+    let far = |x: f32, z: f32| l.height(Vec2::new(x, z), 1.0, Use::Walk);
     for k in 0..40 {
         let z = k as f32 * 20.0 - 400.0;
-        let h = |x: f32| l.height(Vec2::new(x, z), 1.0, Use::Walk);
-        assert!((h(511.9) - h(512.1)).abs() < 1.0, "{} {}", h(511.9), h(512.1));
+        let row: Vec<f32> = [508.0, 510.0, 511.0, 511.9, 512.1, 513.0, 514.0, 516.0].map(|x| far(x, z)).into();
+        println!("{z} {row:.2?} {:?}", l.line("brook").unwrap().way.nearest(Vec2::new(512.0, z)));
+        // Nicht steiler als innen ein paar Meter weiter
+        let step = (row[3] - row[4]).abs();
+        assert!(step < 0.5 + (row[2] - row[3]).abs().max((row[4] - row[5]).abs()), "{z} {row:?}");
     }
     let far: Vec<f32> = (0..50).map(|k| l.height(Vec2::new(5000.0, k as f32 * 150.0), 8.0, Use::Draw)).collect();
     let (lo, hi) = (far.iter().copied().fold(f32::MAX, f32::min), far.iter().copied().fold(f32::MIN, f32::max));

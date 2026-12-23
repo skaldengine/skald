@@ -59,7 +59,9 @@ pub fn sweep(
 }
 /// Offenes Ende verschließen: ein Fächer über alle Punkte des Querschnitts
 pub fn cap(out: &mut Sheet, s: f32, section: &[Vec<Cut>], end: bool, place: impl Fn(f32, Cut) -> Vec3) {
-    let p: Vec<(Vec3, Cut)> = section.iter().flatten().map(|c| (place(s, *c), *c)).collect();
+    let mut p: Vec<(Vec3, Cut)> = section.iter().flatten().map(|c| (place(s, *c), *c)).collect();
+    // An jeder Kante des Querschnitts steht derselbe Punkt zweimal
+    p.dedup_by(|a, b| a.0.distance_squared(b.0) < 1e-8);
     if p.len() < 3 {
         return;
     }

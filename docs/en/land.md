@@ -236,7 +236,7 @@ In Rust the same is `skald_land::Way`: `at(s) -> Spot`, `nearest(p) -> Near`, `p
 
 ## Ground
 
-Up to eight kinds. The first lies everywhere, each later one covers those before it where its `where` holds.
+Up to eight kinds. The first lies everywhere, each later one covers those before it where its `where` holds. One without `where` lies only where a spline or a stroke paints it.
 
 | Key | Default | Meaning |
 |---|---|---|

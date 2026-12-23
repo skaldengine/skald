@@ -14,6 +14,16 @@ const PORTION: usize = 2;
 /// Nummern der Stämme beginnen hinter denen aller Dinge
 const FIRST: u32 = 0xC000_0000;
 
+/// Gehört dieser Körper zu einer Pflanze?
+pub(crate) fn is_plant(body: u32) -> bool {
+    body >= FIRST
+}
+/// Ein Stamm ist eine Kapsel, ein Fels besteht aus seinen Dreiecken
+pub(super) fn shape_of(k: &skald_land::desc::PlantDesc, mesh: bool, yaw: f32) -> (ColliderDesc, Quat) {
+    let (shape, size) = if mesh { ("mesh", vec![]) } else { ("capsule", vec![k.collide, 1.2]) };
+    let turn = if mesh { Quat::from_rotation_y(yaw.to_radians()) } else { Quat::IDENTITY };
+    (ColliderDesc { shape: shape.into(), size, offset: Vec3::ZERO }, turn)
+}
 /// Stämme eines Felds: Pflanze und Körper
 #[derive(Default)]
 pub struct Cell {
@@ -33,7 +43,7 @@ impl Cell {
 impl Scape {
     /// Pflanze, zu der dieser Körper gehört
     pub fn plant_of(&self, body: u32) -> Option<u64> {
-        if body < FIRST {
+        if !is_plant(body) {
             return None;
         }
         self.trunks.values().flat_map(|c| &c.list).find(|t| t.1 == body).map(|t| t.0)
@@ -91,9 +101,7 @@ impl World {
             let k = &country.flora.kinds[p.kind as usize].desc;
             let model = &k.models[p.model as usize];
             let mesh = k.mesh && self.phys.has_mesh(model);
-            let (shape, size) = if mesh { ("mesh", vec![]) } else { ("capsule", vec![k.collide, 1.2]) };
-            let d = ColliderDesc { shape: shape.into(), size, offset: Vec3::ZERO };
-            let turn = if mesh { Quat::from_rotation_y(p.yaw.to_radians()) } else { Quat::IDENTITY };
+            let (d, turn) = shape_of(k, mesh, p.yaw);
             let id = FIRST + s.next;
             s.next = (s.next + 1) % 0x3FFF_FFFF;
             if self.phys.fixed(id, &d, model, p.pos, turn, Vec3::splat(p.scale)).is_ok() {

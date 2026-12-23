@@ -1,6 +1,7 @@
 //! Alles Feste als Dreiecke, für das Netz der Wege. Wer zuhört, erfährt auch, wo sich etwas geändert hat.
 use super::Phys;
-use glam::Vec3;
+use crate::scene::ColliderDesc;
+use glam::{Quat, Vec3};
 use rapier3d::{
     parry::{
         bounding_volume::Aabb,
@@ -66,6 +67,14 @@ impl Rock {
     }
 }
 type V = rapier3d::math::Vector;
+
+/// Ein Körper, den es in der Welt gerade nicht gibt
+pub fn mold(d: &ColliderDesc, mesh: Option<&TriMesh>, p: Vec3, q: Quat, scale: Vec3) -> Option<Rock> {
+    let shape = super::shape::builder(d, scale, mesh).ok()??.shape;
+    let at = super::pose(p + q * (d.offset * scale), q);
+    let (low, high) = bounds(&shape.compute_aabb(&at));
+    Some(Rock { id: u32::MAX, low, high, shape, at })
+}
 
 impl Phys {
     /// Alle festen Körper, nach Nummer geordnet

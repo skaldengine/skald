@@ -23,7 +23,8 @@ impl Land {
                 w[k] += a;
             }
         };
-        for (k, m) in self.grounds.iter().enumerate().skip(1) {
+        // Ohne Bedingung liegt nur der erste überall. Die übrigen malen dann Straßen und Pinsel
+        for (k, m) in self.grounds.iter().enumerate().skip(1).filter(|g| !g.1.everywhere()) {
             over(k, m.weight(p, f, &s).clamp(0.0, 1.0));
         }
         for l in &self.lines {

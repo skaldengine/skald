@@ -37,6 +37,12 @@ pub trait Keep: Sync {
     fn get(&self, name: &str) -> Option<Vec<u8>>;
     fn put(&self, name: &str, data: &[u8]);
 }
+impl Land {
+    /// Name, unter dem das fertig gerechnete Raster liegt
+    pub fn file(&self) -> String {
+        cache::file(self.hash)
+    }
+}
 pub struct Land {
     pub desc: LandDesc,
     /// Ändert sich, sobald sich die Form ändert

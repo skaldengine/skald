@@ -30,6 +30,10 @@ static PACKS: OnceLock<Packs> = OnceLock::new();
 pub fn mount(p: Packs) -> anyhow::Result<()> {
     PACKS.set(p).map_err(|_| anyhow::anyhow!("The game's pack files are already open"))
 }
+/// Läuft ein fertiges Spiel aus seinen Paketen?
+pub fn packed() -> bool {
+    PACKS.get().is_some()
+}
 /// Zuständige Pakete und der Name darin, `None` für lose Dateien
 fn inside(p: &Path) -> Option<(&'static Packs, String)> {
     let k = PACKS.get()?;

@@ -70,6 +70,10 @@ impl Nav {
     /// Was hat sich seit dem letzten Bild geändert?
     fn notice(&mut self, w: &mut World) {
         for (id, low, high) in w.phys.take_touched() {
+            // Die Stämme einer Landschaft kennt das Netz alle, auch bevor sie fest werden
+            if crate::world::is_plant(id) {
+                continue;
+            }
             if let Some(sky) = &mut self.sky {
                 sky.touch(low, high);
             }
@@ -87,7 +91,12 @@ impl Nav {
             (Some(a), Some(b)) => Arc::ptr_eq(a, b),
             (a, b) => a.is_none() && b.is_none(),
         };
-        if !same(&self.land, &w.height) || !Arc::ptr_eq(&self.wet, &w.water) {
+        // Das Wasser einer Landschaft zieht mit der Kamera um und ändert für das Netz nichts
+        let wet = Arc::ptr_eq(&self.wet, &w.water) || self.grove.as_ref().is_some_and(|g| g.country.waters.any());
+        if !same(&self.land, &w.height) || !wet {
+            if !same(&self.land, &w.height) {
+                self.grove = Grove::new(w);
+            }
             (self.land, self.wet) = (w.height.clone(), w.water.clone());
             self.stain(Vec3::splat(-1e6), Vec3::splat(1e6));
         }

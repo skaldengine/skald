@@ -19,7 +19,7 @@ pub use cast::Hit;
 pub use float::{Wake, Water};
 pub use ground::{Footing, Ground};
 pub use hull::{BoatDesc, Helm};
-pub use rock::{Moving, Rock};
+pub use rock::{Moving, Rock, mold};
 pub use segment::seg_seg;
 pub use solid::Solid;
 pub use touch::{Blob, Touch};

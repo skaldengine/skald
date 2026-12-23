@@ -13,7 +13,8 @@ fn cube(low: [f32; 3], high: [f32; 3]) -> Shape {
 }
 fn world(shapes: &[Shape], b: &Body) -> Mesh {
     let r = Raster::default();
-    let site = Site { shapes, land: &|_, _| Some((0.0, 1.0)), water: &|_, _| None, marks: &[] };
+    let land = |_, _| Some((0.0, 1.0));
+    let site = Site { shapes, land: &land, hollow: &|_| false, water: &|_, _| None, marks: &[] };
     let mut m = Mesh::new(r, (-2, -2), (4, 4));
     let all = (-2..2).flat_map(|x| (-2..2).map(move |z| (x, z)));
     m.set(all.map(|t| Arc::new(build(&site, b, &r, t))).collect());

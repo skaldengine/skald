@@ -27,6 +27,7 @@ pub use edit::{Follow, Followed};
 pub use entity::{Attach, AttachTo, Body, Entity};
 pub use event::{AudioCmd, Event, Ring, Tune};
 pub use mood::{Moods, merge};
+pub(crate) use scape::{Grove, is_plant};
 pub use scape::{Scape, region};
 pub use seam::{Goto, Moved, Seam};
 pub use sight::Sight;

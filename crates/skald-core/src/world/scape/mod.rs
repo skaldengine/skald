@@ -1,6 +1,10 @@
 //! Eine Landschaft im Spiel: Wasser um die Kamera, Gegenden mit ihrem Wetter, Stämme um die Figuren, was gefällt ist.
+mod grove;
 pub mod region;
 mod trunks;
+
+pub(crate) use grove::Grove;
+pub(crate) use trunks::is_plant;
 
 use super::World;
 use crate::{assets::Height, land::Country, scene::SceneDesc};
@@ -77,13 +81,15 @@ impl World {
     /// Eine Pflanze fällen oder pflücken. `false`: Dort steht keine mit dieser Nummer
     pub fn cut_plant(&mut self, id: u64) -> bool {
         let Some(s) = &mut self.scape else { return false };
-        if s.felled.contains(&id) || s.country.flora.plant(&s.country.land, id).is_none() {
-            return false;
-        }
+        let Some(p) = s.country.flora.plant(&s.country.land, id).filter(|_| !s.felled.contains(&id)) else { return false };
         s.felled.insert(id);
         let trunk = s.trunks.values_mut().find_map(|c| c.take(id));
         if let Some(t) = trunk {
             self.phys.remove(t);
+        }
+        // Wo sie stand, führt jetzt ein Weg
+        if let Some(n) = &mut self.ai.nav {
+            n.stain(p.pos - 2.0, p.pos + 2.0);
         }
         self.note_plants();
         true

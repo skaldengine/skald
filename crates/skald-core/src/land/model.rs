@@ -1,7 +1,7 @@
 //! Körper eines Landes als fertige Modelle in `cache/cooked`. Ihr Name enthält die Prüfsumme des Inhalts: Gibt es die
 //! Datei, stimmt sie.
 use super::material;
-use crate::assets::Cooker;
+use crate::{assets::Cooker, files};
 use anyhow::{Context, Result};
 use glam::Vec3;
 use rayon::prelude::*;
@@ -56,7 +56,8 @@ pub(super) fn write(c: &Cooker, name: &str, land: &Land, shells: &[Shell]) -> Re
             material: rock.clone(),
         });
     }
-    let made: Vec<Result<bool>> = all.par_iter_mut().map(|b| b.save(c, name)).collect();
+    let packed = packed(c, name);
+    let made: Vec<Result<bool>> = all.par_iter_mut().map(|b| b.save(c, name, &packed)).collect();
     let mut fresh = false;
     for m in made {
         fresh |= m?;
@@ -69,14 +70,20 @@ pub(super) fn write(c: &Cooker, name: &str, land: &Land, shells: &[Shell]) -> Re
 }
 impl Body<'_> {
     /// Rückgabe: Die Datei gab es noch nicht
-    fn save(&mut self, c: &Cooker, land: &str) -> Result<bool> {
+    fn save(&mut self, c: &Cooker, land: &str, packed: &[String]) -> Result<bool> {
         let mut h = DefaultHasher::new();
         (MESH_VERSION, &self.material, self.tris).hash(&mut h);
         for p in &self.points {
             let v = [p.pos.to_array(), p.normal.to_array(), [p.uv.x, p.uv.y, 0.0]];
             bytemuck::bytes_of(&v).hash(&mut h);
         }
-        self.part.model = format!("land_{land}_{}_{:08x}", self.part.model, h.finish() as u32);
+        let first = format!("land_{land}_{}_", self.part.model);
+        // Ein anderer Prozessor rundet Winkel anders, die Prüfsumme passt dann nicht. Im Paket liegt nur ein Stand
+        if let Some(m) = packed.iter().find(|m| m.strip_prefix(&first).is_some_and(|r| r.len() == 8)) {
+            self.part.model = m.clone();
+            return Ok(false);
+        }
+        self.part.model = format!("{first}{:08x}", h.finish() as u32);
         let model = &self.part.model;
         if c.has_mesh(model) {
             return Ok(false);
@@ -103,6 +110,14 @@ impl Body<'_> {
         fs::rename(&part, &out)?;
         Ok(true)
     }
+}
+/// Modelle dieses Landes, die ein fertiges Spiel mitbringt
+fn packed(c: &Cooker, land: &str) -> Vec<String> {
+    let dir = c.mesh_files(&format!("land_{land}")).1;
+    let (Some(dir), true) = (dir.parent(), files::packed()) else { return vec![] };
+    let all = files::list(dir).into_iter().filter(|p| p.extension().is_some_and(|x| x == "skm"));
+    let names = all.filter_map(|p| Some(p.file_stem()?.to_str()?.to_string()));
+    names.filter(|n| n.starts_with(&format!("land_{land}_"))).collect()
 }
 fn tidy(c: &Cooker, land: &str, now: &[Part]) {
     let dir = c.mesh_files(&format!("land_{land}")).1;

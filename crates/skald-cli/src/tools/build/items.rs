@@ -30,6 +30,7 @@ impl Items {
         i.art(a, &need)?;
         i.sources(a)?;
         i.nets(a)?;
+        i.lands(a)?;
         i.sounds(a)?;
         CharDesc::cook_moves(a)?;
         i.motions(game, a);
@@ -105,6 +106,16 @@ impl Items {
             drop(Game::world(a, &s)?);
             let [f, _] = a.cook.nav_files(&s);
             self.add(f, format!("cache/cooked/nav_{s}.nav"));
+        }
+        Ok(())
+    }
+    /// Gerechnete Raster der Landschaften und Bilder echter Höhen
+    fn lands(&mut self, a: &Assets) -> Result<()> {
+        let used = a.list("scenes", "toml").into_iter().filter_map(|s| SceneDesc::head(a, &s).ok()?.land);
+        for n in used {
+            let c = a.land(&n)?;
+            let [own, cooked] = a.cook.land_dirs().map(|d| d.join(c.land.file()));
+            self.add(if own.is_file() { own } else { cooked }, format!("cache/cooked/{}", c.land.file()));
         }
         Ok(())
     }
@@ -189,10 +200,13 @@ fn shipped(game: &Path) -> Vec<PathBuf> {
     let mut v = walk(game);
     let pictures = game.join("ui");
     let voice = game.join("voice");
+    let lands = game.join("lands");
     v.retain(|p| match p.extension().and_then(|x| x.to_str()).unwrap_or("") {
         "toml" | "luau" | "talk" | "cube" => true,
-        "png" | "jpg" => p.starts_with(&pictures),
+        "png" | "jpg" => p.starts_with(&pictures) || p.starts_with(&lands),
         "ogg" | "wav" => p.starts_with(&voice),
+        // Echte Höhen. Ihre Prüfsumme gehört zum Namen des Rasters
+        "r16" | "r32" | "hgt" | "asc" => p.starts_with(&lands),
         _ => false,
     });
     v.retain(|p| !["bots", "pictures"].iter().any(|n| p.starts_with(game.join(n))));
@@ -216,6 +230,7 @@ mod tests {
             "dialogue/camp.talk",
             "ui/map.png",
             "ui/map.psd",
+            "lands/alps.hgt",
             "voice/en/camp/a.ogg",
             "bots/b.luau",
             "pictures/p.png",
@@ -227,6 +242,7 @@ mod tests {
         let have: BTreeSet<_> =
             shipped(&g).iter().map(|p| p.strip_prefix(&g).unwrap().to_string_lossy().replace('\\', "/")).collect();
         let want = "game.toml pictures.toml scripts/a.luau scripts/ui/hud.luau dialoge/dorf/x.toml dialogue/camp.talk \
+                    lands/alps.hgt \
                     ui/map.png voice/en/camp/a.ogg";
         assert_eq!(have, want.split_whitespace().map(String::from).collect());
     }
