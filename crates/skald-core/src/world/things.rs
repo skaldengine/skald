@@ -153,6 +153,21 @@ impl Things {
         *self.mark.last_mut()? |= NOW | ROUND;
         self.all.last_mut()
     }
+    /// Diese zugleich, zum Ändern auf mehreren Kernen. `places` steigt auf
+    pub(crate) fn pick(&mut self, places: impl Iterator<Item = usize>) -> Vec<&mut Entity> {
+        let (mut rest, mut from) = (&mut self.all[..], 0);
+        let mut out = vec![];
+        for i in places {
+            self.mark[i] |= NOW | ROUND;
+            let Some((e, after)) = std::mem::take(&mut rest).get_mut(i - from..).and_then(|r| r.split_first_mut())
+            else {
+                break;
+            };
+            (rest, from) = (after, i + 1);
+            out.push(e);
+        }
+        out
+    }
     /// Alle, zum Ändern. Danach gelten alle als angefasst: in jedem Bild also besser `next`
     pub fn iter_mut(&mut self) -> std::slice::IterMut<'_, Entity> {
         self.mark.iter_mut().for_each(|m| *m |= NOW | ROUND);

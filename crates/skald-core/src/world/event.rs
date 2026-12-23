@@ -60,6 +60,13 @@ pub enum Event {
         value: f32,
         speed: f32,
     },
+    /// Zwei Figuren tun etwas zusammen: getroffen, fertig oder auseinander
+    Pair {
+        name: String,
+        a: u32,
+        b: u32,
+        what: &'static str,
+    },
     /// Eine Figur beginnt zu sprechen. `text` für Untertitel, leer = keiner
     Say {
         entity: u32,

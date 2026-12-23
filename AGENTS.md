@@ -41,6 +41,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | change what the player can set | `skald settings graphics.preset low`, `skald settings picture` |
 | read state | `skald state`, `skald query boss`, `skald eval "return store"` |
 | ask a character why | `skald ai who guard`, `skald ai show paths,senses` |
+| ask why it moves like that | `skald anim explain hero`, `skald anim slide hero` |
 | see and change the story | `skald story`, `skald eval "facts.gate.open = true"`, `skald save load slot1` |
 | try the game with several players | `skald net sim --players 4 --loss 5 --delay 80`, `skald net stats`, `skald docs networking` |
 | translate | `skald text export`, `skald text check` |

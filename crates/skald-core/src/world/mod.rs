@@ -14,6 +14,7 @@ mod keep;
 mod kind;
 mod lights;
 mod mood;
+mod pair;
 mod place;
 mod plot;
 mod query;
@@ -24,6 +25,7 @@ mod spawn;
 mod speech;
 mod stance;
 mod things;
+mod tie;
 mod view;
 mod wet;
 mod wreck;
@@ -39,10 +41,12 @@ pub use event::{AudioCmd, Event, Ring, Tune};
 pub use glide::{Moment, Shown};
 pub use keep::{Base, Kept};
 pub use mood::{Moods, merge};
+pub use pair::{PairHow, Pairs};
 pub use seam::{Goto, Moved, Seam};
 pub use sight::Sight;
 pub use stance::Stance;
 pub use things::{CHAR, CLIMB, HANGS, LOOSE, NAMED, SHINES, Things};
+pub use tie::{Tie, Tied};
 pub use wreck::{Smash, Wrecks};
 pub use yard::{Blast, Impacts, Stir, Vehicle, Yard, end_in};
 pub use zone::Zone;
@@ -69,6 +73,19 @@ use std::{
     sync::Arc,
 };
 
+/// Zeit für alle Figuren, seit Beginn der Szene
+#[derive(Clone, Copy, Debug, Default)]
+pub struct FigureCost {
+    /// Was dabei gemessen wird: wirkliche Zeit oder Rechenzeit
+    pub clock: skald_work::Clock,
+    pub frames: u32,
+    /// Sekunden für Wege und Stöße, und für Haltungen samt Stoff
+    pub walk: f64,
+    pub pose: f64,
+    /// Neue Haltungen, und wie viele es ohne Entfernung gewesen wären
+    pub posed: u32,
+    pub all: u32,
+}
 pub struct World {
     pub entities: Things,
     /// Kopien ohne Festkörper aus `[[scatter]]`, auch die der Zonen
@@ -82,6 +99,7 @@ pub struct World {
     /// Schärfe auf einem Ding, geht vor `cam.focus`
     pub sight: Option<Sight>,
     pub moods: Moods,
+    pub pairs: Pairs,
     pub cut: bool,
     pub shake: f32,
     pub fade: f32,
@@ -147,6 +165,8 @@ pub struct World {
     pub store: serde_json::Map<String, serde_json::Value>,
     pub store_dirty: bool,
     pub log: Vec<String>,
+    /// Was Gehen und Haltungen der Figuren gekostet haben, nur zum Ansehen
+    pub figures: FigureCost,
     /// Wege, Sinne und Pläne der Figuren
     pub ai: crate::ai::Ai,
     /// Lippenbewegungen der Sprachaufnahmen

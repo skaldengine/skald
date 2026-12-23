@@ -2,7 +2,7 @@
 use super::{
     super::{
         animator::{Animator, Frame, Ground, Input},
-        clip::Clip,
+        clip::{Clip, EventDesc},
         legs::Foot,
         math::damp,
         torso::reach,
@@ -41,38 +41,51 @@ impl Animator {
             accel: i.go.accel / u,
             face,
             grounded: !i.airborne,
+            up: i.go.up / u,
+            aim: self.aims,
             ..Drive::default()
         };
         m.drive(place, d, u, busy, self.fresh);
+        self.tell(&mut m);
         // Ab hier steht die Figur, wo man sie sieht
         let mut i = Input { pos: i.pos + m.drift.pos, yaw: i.yaw + m.drift.yaw.to_degrees(), ..i.clone() };
         let ry = Quat::from_rotation_y(i.yaw.to_radians());
         let look = i.look.take();
         let f = Frame { rig: &rig, i: &i, dt, ground, probe, u, ry };
         self.notice(&f);
+        self.sight(&f);
         let legs = self.compose(&f, &mut m, dt);
         let cut = m.take_cut();
         let mut now = std::mem::take(&mut m.now);
         m.inertia.smooth(&mut now, if self.fresh { None } else { cut }, dt);
         self.add_life(&f, &mut now, look);
+        if m.led() {
+            m.body.tilt(&mut now, dt, !f.i.airborne);
+        }
         m.map.write(&f, &now, &mut self.global);
         let feet = match legs {
             Legs::Keys(f) => Some(f),
-            Legs::Soles(s) if !f.i.airborne => Some(self.plant(&f, &m.map, &mut m.plants, &s, cut)),
+            Legs::Soles(s) if !f.i.airborne => Some(self.plant(&f, &m.map, &mut m.plants, &s, cut, &m.body)),
             _ => None,
         };
         if let Some(feet) = &feet {
             if !m.keyed {
                 let hip = self.global[rig.spine[0]];
-                let low = self.ease_sink(&f, reach(&f, hip.0, hip.1, feet));
+                let up = self.on_toes(&f, &m.map, &m.plants, feet).map(|r| r.0);
+                let low = self.ease_sink(&f, reach(&f, hip.0, hip.1, &up));
                 now.root.y += low / u;
                 m.map.write(&f, &now, &mut self.global);
+                let feet = self.on_toes(&f, &m.map, &m.plants, feet);
+                self.fit_legs(&f, &m.map, &feet);
+            } else {
+                self.fit_legs(&f, &m.map, &feet.map(|f| (f, Quat::IDENTITY)));
             }
-            self.fit_legs(&f, &m.map, feet);
         }
         let planted = feet.is_some() && !m.keyed;
         self.note_feet(&f, &mut m, planted);
+        m.measure(&self.global, planted, dt);
         m.now = now;
+        self.take_aim(&f, &m.map);
         self.guide_hands(&f, &mut m, dt);
         self.hold_weapons(&f);
         if !self.worn {
@@ -85,6 +98,13 @@ impl Animator {
             self.write_skin(f.i.scale);
         }
         self.motion = Some(m);
+    }
+    /// Marken der Grundbewegung melden, wie die der Animationen
+    fn tell(&mut self, m: &mut Motion) {
+        let Some(b) = &mut m.base else { return };
+        let mut names = vec![];
+        b.fired(&mut names);
+        self.fired.extend(names.into_iter().map(|name| EventDesc { t: 0.0, name, value: 0.0 }));
     }
     /// Alle Ebenen übereinander. Ergebnis in `m.now`
     fn compose(&mut self, f: &Frame, m: &mut Motion, dt: f32) -> Legs {
@@ -111,6 +131,9 @@ impl Animator {
             if lead {
                 legs = Legs::Keys(feet);
             }
+        }
+        if let Some(b) = &m.base {
+            b.over(&mut now, &mut m.spare);
         }
         let parent = m.map.skel.parent.clone();
         let mut two = m.base.as_ref().filter(|_| led).map_or(0.0, |b| b.grip());
@@ -207,6 +230,7 @@ impl Animator {
         }
         for k in 0..2 {
             if let Some(r) = m.holding(k, dt) {
+                self.stretch_to(f, &m.map, k, r.pos, r.w);
                 self.reach_hand(f, &m.map, k, &r);
             }
         }

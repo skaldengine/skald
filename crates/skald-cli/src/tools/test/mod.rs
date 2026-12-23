@@ -112,6 +112,9 @@ fn play(root: &Workspace, a: &Assets, bot: &str, seat: &mut Seat) -> Result<Test
     let mut g = Game::new(a, &scene, Default::default())?;
     g.set_bot(a, Some(bot))?;
     seat.loaded();
+    // Auf einem Kern und in Rechenzeit: So sagt die Zahl auch auf einem vollen Rechner etwas aus
+    skald_work::serial(true);
+    g.world.borrow_mut().figures.clock = skald_work::Clock::Cpu;
     let sound = head(&src, "sound").is_some_and(|s| s == "true");
     let mut audio = if sound { Some(Audio::tape(&a.sounds())?) } else { None };
     let (mut secs, mut cost) = (0.0, Cost::default());
@@ -138,6 +141,17 @@ fn play(root: &Workspace, a: &Assets, bot: &str, seat: &mut Seat) -> Result<Test
         let p = root.join(format!("cache/tests/{bot}.replay"));
         g.replay.save(&p)?;
         text += &format!("\n        Recording: skald replay load {}", p.display());
+    }
+    let f = g.world.borrow().figures;
+    let per = |s: f64| s * 1000.0 / f64::from(f.frames.max(1));
+    if per(f.pose) > 0.2 {
+        text += &format!(
+            "\n        Characters per frame on one core: {:.2} ms walking, {:.2} ms posing, {:.0} of {:.0} new poses",
+            per(f.walk),
+            per(f.pose),
+            per(f64::from(f.posed)) / 1000.0,
+            per(f64::from(f.all)) / 1000.0
+        );
     }
     Ok(TestResult { bot: bot.into(), ok, text, game_secs: secs, secs: t.elapsed().as_secs_f32(), spent: cost.spent() })
 }

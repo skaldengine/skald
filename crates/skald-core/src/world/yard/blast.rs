@@ -2,7 +2,7 @@
 use super::Stir;
 use crate::{
     phys::Sight,
-    world::{CHAR, Event, FallDesc, World},
+    world::{CHAR, Event, World},
 };
 use glam::Vec3;
 use serde::Deserialize;
@@ -58,14 +58,8 @@ impl World {
             }
         }
         for h in &hit {
-            if let Stir::Bump { who, pos, dir, speed, impulse, .. } = *h
-                && self.get(who).and_then(|e| e.char.as_ref()).is_some_and(|c| {
-                    let k = c.desc.ragdoll.knock;
-                    k > 0.0 && speed > k && !c.is_down()
-                })
-            {
-                let d = FallDesc { impulse: Some(dir * impulse), at: Some(pos), ..Default::default() };
-                let _ = self.fall(who, &d);
+            if let Stir::Bump { who, pos, dir, impulse, .. } = *h {
+                self.stagger(who, dir * impulse, pos);
             }
         }
         self.events.extend(hit.into_iter().map(Event::Stir));

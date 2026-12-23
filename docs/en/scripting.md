@@ -46,6 +46,7 @@ end)
 |---|---|---|
 | `anim` | `who, name, value` | A marker in an animation clip is reached |
 | `done` | `who, clip` | A clip has ended |
+| `pair` | `name, a, b, what` | [Two characters](moves.md#two-characters) met (`meet`), are through (`done`) or were interrupted (`apart`) |
 | `say` | `who, sound, text, secs` | A character begins to speak, see [Faces](faces.md#speech) |
 | `hit` | `who, target, key, pos, dir` | A blade touches a character. `key` is what `attack` returned. |
 | `step` | `who, pos, force, on` | A foot touches the ground. `on` is the entity under it, nil for terrain: wood sounds different from snow. |
@@ -231,14 +232,14 @@ Further fields of entities with a `character`:
 | `clip`, `clip_time` | Current clip and its time, read only |
 | `clip_speed` | Speed of the current clip, 1 if none is playing |
 | `heading` | Direction in degrees that the character is turning to. `turn()` sets it. |
-| `state`, `motion` | Current state of its [`moves`](motion.md#moves) and the recording that plays, nil in a resting state. Read only |
+| `state`, `motion` | Current state of its [`moves`](moves.md) and the recording that plays, nil in a resting state. Read only |
 
 | Method | Effect |
 |---|---|
 | `e:play(clip, { fade, speed, start, hold })` | Play a clip, returns its duration. Defaults 0.14, 1, 0, false. `hold` keeps the last pose. `to`, `yaw`, `from`, `until`, `most` and `within` make it [arrive exactly](motion.md#arriving-exactly) somewhere. |
 | `e:stop(fade)` | Back to the resting pose, default 0.2 s |
 | `e:base(clip)` | Change the resting pose |
-| `e:enter(state)`, `e:param(name, value)` | Control the [`moves`](motion.md#moves) of a character with recorded motion |
+| `e:enter(state)`, `e:param(name, value)` | Control the [`moves`](moves.md) of a character with recorded motion |
 | `e:overlay(slot, clip, { fade, speed, weight })` | Put a clip on top of everything else, one per slot. nil takes it away. |
 | `e:reach("hand_r", pos, { fade, weight, rot })` | Bring a hand to a place in the world and keep it there. nil lets go. |
 | `e:events(clip)` | Markers of a clip as `{ { t, name, value }, … }` |

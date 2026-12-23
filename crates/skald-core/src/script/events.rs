@@ -83,6 +83,11 @@ impl Script {
                 (t.set("value", value)?, t.set("speed", speed)?);
                 "traverse"
             }
+            Event::Pair { name, a, b, what } => {
+                (t.set("a", h(a)?)?, t.set("b", h(b)?)?);
+                (t.set("name", name)?, t.set("what", what)?);
+                "pair"
+            }
             Event::Say { entity, sound, text, secs } => {
                 (t.set("who", h(entity)?)?, t.set("sound", sound)?, t.set("text", text)?, t.set("secs", secs)?);
                 "say"

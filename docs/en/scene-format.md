@@ -601,7 +601,7 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `model` | required | |
 | `anims` | `""` | `anims/<name>.toml` |
 | `idle` | `""` | Clip for the resting pose |
-| `moves` | – | `moves/<name>.toml`: walk and run with [recorded motion](motion.md#moves) instead of the built-in gait |
+| `moves` | – | `moves/<name>.toml`: walk and run with [recorded motion](moves.md) instead of the built-in gait |
 | `face` | – | `faces/<name>.toml`, see [Faces](faces.md#a-face-of-its-own). A model with morph targets has a face without it. |
 | `scale` | 1 | |
 | `radius` | required | Radius of the collision capsule |
@@ -615,6 +615,9 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `hurt` | `[]` | Hittable capsules: `[["hips", "chest", 0.20], …]`, two bones and a radius |
 | `body` | – | Name of a bone chain. Makes the character a free-body creature, see below. |
 | `hair` | `[]` | Bone chains that trail behind a creature or an animal by themselves |
+| `detail` | 1 | 2 = keeps its [full pose](moves.md#many-characters) twice as far from the camera |
+
+`[cloth.<name>]` says how a cape, a skirt or hair made of bones falls: [Capes, coats and hair](moves.md#capes-coats-and-hair).
 
 `[beast]` makes it an animal that walks on two, four or more legs, `[beast.seat]` lets somebody ride it. All keys: [Animals](beasts.md).
 

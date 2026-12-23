@@ -39,3 +39,10 @@ motion = "held/rise"
 [torch]
 motion = "held/torch"
 mask = "arm_l"
+
+# Holding the left side, for the layer in moves/bewegung_held.toml
+[wounded]
+loop = true
+key = [
+  { t = 0, hips = [0, -0.04, 0], spine = [-4, -16, 6], chest = [-6, -14, 5], head = [4, 10, 0], hand_l = [0.06, -0.42, -0.2], hand_r = [0.29, -0.499, -0.06], elbow_l = 20, grip = [0.6, 1], foot_l = [-0.13, 0, -0.06, 14], foot_r = [0.13, 0, 0.07, -18] },
+]

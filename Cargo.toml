@@ -17,8 +17,9 @@ skald-ui = { path = "crates/skald-ui" }
 skald-scene = { path = "crates/skald-scene" }
 skald-core = { path = "crates/skald-core" }
 skald-nav = { path = "crates/skald-nav" }
-skald-work = { path = "crates/skald-work" }
+skald-body = { path = "crates/skald-body" }
 skald-net = { path = "crates/skald-net" }
+skald-work = { path = "crates/skald-work" }
 skald-editor = { path = "crates/skald-editor" }
 skald-sound = { path = "crates/skald-sound" }
 skald-edit = { path = "crates/skald-edit" }
@@ -91,6 +92,9 @@ codegen-units = 1
 incremental = false
 codegen-units = 1
 [profile.release.package.skald-nav]
+incremental = false
+codegen-units = 1
+[profile.release.package.skald-body]
 incremental = false
 codegen-units = 1
 [profile.release.package.skald-net]

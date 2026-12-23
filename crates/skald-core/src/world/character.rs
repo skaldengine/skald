@@ -1,5 +1,5 @@
 //! Figuren: ihre Datei in `characters/`, ihr Zustand in der Welt. Geladen werden sie in `kind.rs`.
-use super::{Stance, World};
+use super::{Stance, Tie, Tied, World};
 use crate::{
     anim::{Animator, BeastDesc, Clip, ClipSet, RagdollDesc},
     face::Face,
@@ -8,7 +8,8 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
 use serde::Deserialize;
-use std::sync::Arc;
+use skald_body::cloth::ClothDesc;
+use std::{collections::BTreeMap, sync::Arc};
 
 /// Figur aus `characters/<name>.toml`
 #[derive(Clone, Deserialize, Debug)]
@@ -58,6 +59,12 @@ pub struct CharDesc {
     /// Treffbare Stellen: von Knochen, bis Knochen, Radius
     #[serde(default)]
     pub hurt: Vec<(String, String, f32)>,
+    /// So viel weiter weg als andere wird sie noch genau gerechnet
+    #[serde(default = "one")]
+    pub detail: f32,
+    /// Wie Umhang, Rock und Haare fallen: `[cloth.cape]` für die Knochen `cape_…`
+    #[serde(default)]
+    pub cloth: BTreeMap<String, ClothDesc>,
     /// Wie sie fällt und wieder aufsteht
     #[serde(default)]
     pub ragdoll: RagdollDesc,
@@ -146,6 +153,12 @@ pub struct Char {
     pub grounded: bool,
     pub stance: Stance,
     pub look: Look,
+    /// Hände und Waffe, die einem Ding folgen
+    pub ties: Vec<Tie>,
+    /// So lange taumelt sie noch, Sekunden
+    pub reel: f32,
+    /// Mit dieser Figur tut sie gerade etwas zusammen, 0 = mit keiner
+    pub pair: u32,
     pub root_scale: f32,
     pub attack: Option<Attack>,
     pub solid: bool,
@@ -185,12 +198,23 @@ pub struct Mount {
 }
 
 impl Char {
+    /// Nichts mehr halten und auf nichts mehr zielen, was sich bewegt
+    pub(super) fn let_go(&mut self) {
+        self.pair = 0;
+        for t in std::mem::take(&mut self.ties) {
+            match t.what {
+                Tied::Hand(k) => self.anim.motion().reach(k, None, 0.2),
+                Tied::Aim => self.anim.drop_aim(0.2),
+            }
+        }
+    }
     /// Nach einem nahtlosen Szenenwechsel: alles Gemerkte an den neuen Ort. Nummern anderer Dinge gelten dort nicht mehr.
     pub(super) fn shift(&mut self, by: Vec3) {
         self.anim.shift(by);
         self.stance.shift(by);
         self.stance.on = 0;
         self.attack = None;
+        self.let_go();
         // Die Körper ihrer Glieder bleiben in der alten Welt
         self.doll = None;
         self.anim.worn = false;
