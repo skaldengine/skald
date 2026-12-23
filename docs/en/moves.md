@@ -153,7 +153,7 @@ slope = 1
 
 ### Weight, gaze and wounds
 
-What follows from the way itself needs no script and no recording. Whoever brakes sinks into the knees while the trunk wants to go on, then swings back. Whoever is about to turn looks there first, then the chest follows, then the feet. On stones and steps the feet go higher and the eyes look for the next foothold. Every bit of it can be weakened or switched off with [`[life]`](scene-format.md#characters) in the character's file, and it also works without a moves file.
+What follows from the way itself needs no script and no recording. Whoever brakes sinks into the knees while the trunk wants to go on, then swings back. Whoever is about to turn looks there first, then the chest follows, then the feet. On stones and steps the feet go higher and the eyes look for the next foothold. Every bit of it can be weakened or switched off with [`[life]`](scene-format.md#characters) in the character's file, and it also works without a moves file. There a jump needs no clip either: the legs fold at the top and reach for the ground, and the landing goes into the knees, the deeper the higher the fall was. A clip that also leads the legs takes precedence.
 
 The rest is told by a script:
 

@@ -1,5 +1,5 @@
 # Movements are poses with a time. Axes: x right, y up, forward is negative z. More: skald docs animation
-# `skald/move` plays "air", "land" and others by itself when they are here.
+# Jumping and landing need no clip. `skald/move` plays "air", "land" and others when they are here.
 [stand]
 loop = true
 key = [

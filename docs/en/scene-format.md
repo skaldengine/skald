@@ -679,7 +679,7 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 
 | Key | Default | Meaning |
 |---|---|---|
-| `weight` | 1 | Starting, braking and turning go into the knees and swing out in the trunk |
+| `weight` | 1 | Starting, braking and turning go into the knees and swing out in the trunk. Without `moves` also the legs and arms of a jump or a fall, and the landing |
 | `lead` | 1 | Head and chest turn before the legs do |
 | `worn` | 1 | How much of [`e:strain`](scripting.md#characters) and of being out of breath one sees |
 | `uneven` | 1 | On rough ground: feet higher, eyes down, arms out, shorter steps |

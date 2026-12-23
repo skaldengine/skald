@@ -14,7 +14,12 @@ require("skald/hud") -- quest, messages and compass
 
 local hero, wren, crystal = world:find("hero"), world:find("wren"), world:find("crystal")
 local home = crystal.pos
-local me = player.new(hero, { kind = "third", view = { dist = 3.6, pitch = 8 } })
+local me = player.new(hero, {
+    kind = "third",
+    -- A walk, and a run with the sprint key. Low values of accel and stop show the weight of the body
+    move = { speed = 2.2, sprint = 2.4, jump = 5.4, accel = 16, stop = 20 },
+    view = { dist = 3.6, pitch = 8 },
+})
 
 function save.place() return "The stone circle" end
 
