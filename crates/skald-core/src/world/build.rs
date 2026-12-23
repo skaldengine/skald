@@ -49,6 +49,7 @@ impl World {
         w.tend_zones(a, true)?;
         w.tiles();
         w.phys.step(1.0 / 60.0, |_, _, _| {});
+        w.begin_water();
         Ok(w)
     }
     /// Stimmungen laden, Namen prüfen und die Schärfe auf ihr Ding stellen
@@ -118,6 +119,7 @@ impl World {
             tape: None,
             stamps: vec![],
             water: Arc::new(WaterSet::new(&scene.water)),
+            pools: Default::default(),
             zones: vec![],
             flood: None,
             eye: scene.camera.pos,

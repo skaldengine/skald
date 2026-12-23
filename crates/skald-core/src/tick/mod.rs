@@ -56,10 +56,7 @@ impl World {
     /// Feste Körper ziehen mit ihrem Ding um, lose Teile bewegen sich.
     fn move_bodies(&mut self) {
         self.place_colliders();
-        let water = self.water.clone();
-        if !water.list.is_empty() {
-            self.phys.float(self.dt, &|x, z| water.at(x, z), self.lead + self.time, &mut self.drops);
-        }
+        self.tend_water_level();
         self.tiles();
         let ents = &mut self.entities;
         self.phys.step(self.dt.max(1e-4), |id, p, q| {
@@ -84,9 +81,14 @@ impl World {
             let b = self.blade(who);
             self.fx.sweep(id, b);
         }
-        let (h, water) = (self.height.as_deref(), &self.water);
+        let (h, water, pools) = (self.height.as_deref(), &self.water, &self.pools);
         self.fx.step(self.dt, wind, &|x, z| h.map_or(0.0, |h| h.at(x, z)), &|x, z| {
-            water.at(x, z).map_or(f32::MIN, |w| w.y)
+            // Ohne bewegtes Wasser genügt die Karte
+            if pools.any() {
+                pools.at(water, Vec3::new(x, 0.0, z)).map_or(f32::MIN, |w| w.1.y)
+            } else {
+                water.at(x, z).map_or(f32::MIN, |w| w.y)
+            }
         });
     }
 }

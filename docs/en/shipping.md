@@ -19,6 +19,8 @@ All `.toml` and `.luau` files of the game folder come along, subfolders included
 
 The folder can be copied anywhere. The program reads only its own folder and writes nothing into it, except a report that somebody asks for. The saved games (`saves/`), the driver's pipeline cache and notes about [crashes](graphics-cards.md#after-a-crash) are in `%APPDATA%/<game>/`, on Linux in `~/.local/share/<game>/`.
 
+The shaders of FSR 3.1 are under the MIT licence of AMD. Add the text of `docs/licences/fidelityfx.txt` to your credits or as a file. [XeSS and DLSS](upscaling.md#xess-and-dlss) do not come along by themselves.
+
 If a pack file is missing, damaged or comes from another build, the game says so and names the file.
 
 ## Ways to split

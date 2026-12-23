@@ -2,7 +2,7 @@
 mod shot;
 pub mod values;
 
-use crate::{boot, client, dev, doctor, film, import, mcp, new, tools, window};
+use crate::{boot, client, dev, doctor, film, import, mcp, new, tools, upscale, window};
 use anyhow::{Result, ensure};
 use clap::{Parser, Subcommand};
 use std::path::Path;
@@ -51,6 +51,8 @@ enum Cmd {
     Shot(shot::Shot),
     /// Render a film without a window: every frame in full quality, evenly spaced in time
     Film(film::Film),
+    /// Compare the upscalers on a moving scene: sharpness, flicker and time per mode, with pictures
+    Upscale(upscale::Opts),
     /// Check all files, no graphics card needed
     Check,
     /// Let the bots in bots/ play the game, no graphics card needed
@@ -120,6 +122,10 @@ struct Win {
     /// Let a bot from bots/ play
     #[arg(long)]
     bot: Option<String>,
+    /// One setting of the player, for example graphics.upscaler=fsr. May be repeated. The saved settings are then
+    /// neither read nor written
+    #[arg(long, value_name = "KEY=VALUE")]
+    set: Vec<String>,
 }
 
 pub fn run() -> Result<()> {
@@ -145,6 +151,7 @@ pub fn run() -> Result<()> {
         }
         Cmd::Shot(s) => shot::run(&root, game, validate, &s),
         Cmd::Film(s) => film::run(&root, game, validate, &s),
+        Cmd::Upscale(o) => upscale::run(&root, game, validate, &o),
         Cmd::Check => check(&root, game),
         Cmd::Test { bot } => test(&root, game, bot.as_deref()),
         Cmd::Compare { name, accept } => {
@@ -179,12 +186,13 @@ fn open(root: &Path, game: &str, validate: bool, w: Win, dev: bool) -> Result<()
         vsync: !w.no_vsync,
         // Ein Messlauf fasst den Spielstand nicht an
         save: Some(window::save_path(root, game, dev)).filter(|_| w.bench.is_none()),
-        prefs: Some(window::prefs_path(root, game, dev)).filter(|_| w.bench.is_none()),
+        prefs: Some(window::prefs_path(root, game, dev)).filter(|_| w.bench.is_none() && w.set.is_empty()),
         dev,
         mute: w.mute,
         bench: w.bench,
         hitches: true,
         bot: w.bot,
+        set: w.set,
     })
 }
 fn check(root: &Path, game: &str) -> Result<()> {

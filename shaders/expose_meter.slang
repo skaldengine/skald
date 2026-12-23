@@ -43,7 +43,7 @@ void meter(uint3 id: SV_DispatchThreadID) {
     }
     float t = clamp(pow(.16 / exp2(s / max(w, 1e-3)), d->meter_strength), d->meter_min, d->meter_max);
     float o = pc.expo[0];
-    bool fresh = o <= 0 || pc.f->reset == 1;
+    bool fresh = o <= 0 || pc.f->reset == 1 || pc.f->reference != 0;
     // In Blendenstufen annähern: So wirkt der Weg ins Helle und ins Dunkle gleichmäßig
     float speed = t < o ? d->to_light : d->to_dark;
     pc.expo[0] = fresh ? t : exp2(lerp(log2(o), log2(t), 1 - exp(-pc.f->dt * speed)));

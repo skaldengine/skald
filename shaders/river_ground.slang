@@ -48,7 +48,7 @@ void ground(uint3 id: SV_DispatchThreadID) {
     int2 o = p + int2(round(pc.shift));
     bool neu = pc.fresh != 0 || any(o < 0) || any(o >= R);
     // Je Bild ein Viertel der Zellen, der Rest wandert mit
-    if (!neu && (((p.x & 1) + (p.y & 1) * 2) != int(pc.f->number & 3))) {
+    if (!neu && (((p.x & 1) + (p.y & 1) * 2) != int(pc.turn & 3))) {
         RW[pc.b][p] = LOADT(pc.a, o);
         return;
     }

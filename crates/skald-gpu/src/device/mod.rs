@@ -6,6 +6,7 @@ mod extras;
 mod features;
 mod frames;
 mod garbage;
+mod guest;
 mod image;
 mod instance;
 mod loader;
@@ -20,6 +21,7 @@ pub use card::Limits;
 pub use extras::{EXTRAS, Extra, ExtraInfo, Extras, Usual, extra, survey_extras};
 pub use frames::{FRAMES, FrameData};
 pub(crate) use garbage::Garbage;
+pub use guest::{Guest, Guests};
 pub use image::{Image, ImageDesc};
 pub use instance::{Messages, has_validation};
 pub use loader::Loader;
@@ -50,9 +52,13 @@ pub struct Gpu {
     pub queue: vk::Queue,
     /// Beim Laden schickt ein zweiter Thread Befehle ab. Die Warteschlange verträgt nur einen gleichzeitig.
     pub(crate) queue_lock: Mutex<()>,
+    /// Dasselbe für die Warteschlange zum Anzeigen, falls sie eine eigene ist
+    pub(crate) side_lock: Mutex<()>,
     pub family: u32,
     /// Zweite Warteschlange, die neben der ersten rechnet, siehe `cmd/aside.rs`
     pub(crate) side: Option<Side>,
+    /// Mit den Fensterfunktionen eines Gastes, falls er sie sehen will
+    pub(crate) hooked: ash::Instance,
     pub mesh: ext::mesh_shader::Device,
     pub accel: khr::acceleration_structure::Device,
     /// Nur mit [`Extra::RayPipeline`]
@@ -79,16 +85,24 @@ pub struct Gpu {
     pub(crate) span: AtomicU64,
     /// So lange hat das letzte Bild auf Karte, Treiber und Bildschirm gewartet (µs)
     pub waited: AtomicU64,
+    /// So lange hat [`Self::rest`] vor diesem Bild gewartet (µs)
+    pub rested: AtomicU64,
     imm_pool: Mutex<vk::CommandPool>,
 }
 
 impl Gpu {
     /// `validation`: Vulkan-Prüfschicht einschalten (langsamer, findet Fehler).
-    pub fn new(display: Option<raw_window_handle::RawDisplayHandle>, validation: bool) -> Result<Arc<Self>> {
-        let (entry, instance, messages) = instance::open(display, validation)?;
+    pub fn new(
+        display: Option<raw_window_handle::RawDisplayHandle>,
+        validation: bool,
+        guests: &mut Guests,
+    ) -> Result<Arc<Self>> {
+        let more: Vec<_> = guests.iter_mut().flat_map(|g| g.instance()).collect();
+        let (entry, instance, messages) = instance::open(display, validation, &more)?;
         let card = Card::best(&instance)?;
         let extras = Extras::find(&instance, &card);
-        let dev = features::device(&instance, &card, &extras, display.is_some())?;
+        let dev = features::device(&instance, &card, &extras, display.is_some(), guests)?;
+        let hooked = guest::hooked(&instance, guests.iter().find_map(|g| g.hook()));
         let queue = unsafe { dev.get_device_queue(card.family, 0) };
         let side = match card.side.filter(|_| extras.side()) {
             Some(s) => Some(Side::new(&dev, s.family, s.queues)?),
@@ -117,7 +131,9 @@ impl Gpu {
             instance,
             phys: card.phys,
             queue,
+            hooked,
             queue_lock: Mutex::new(()),
+            side_lock: Mutex::new(()),
             family: card.family,
             side,
             limits,
@@ -137,6 +153,7 @@ impl Gpu {
             timings: Mutex::new(vec![]),
             span: AtomicU64::new(0),
             waited: AtomicU64::new(0),
+            rested: AtomicU64::new(0),
             dev,
         };
         for _ in 0..FRAMES {
@@ -149,9 +166,13 @@ impl Gpu {
     fn families(&self) -> Vec<u32> {
         std::iter::once(self.family).chain(self.side.as_ref().map(|s| s.family)).collect()
     }
+    /// Gibt es eine Warteschlange, die anzeigen kann, während die erste zeichnet? Ohne sie keine Zwischenbilder
+    pub fn shows_beside(&self) -> bool {
+        self.side.is_some()
+    }
     pub fn wait_idle(&self) {
         unsafe {
-            let _q = self.queue_lock.lock();
+            let (_q, _s) = (self.queue_lock.lock(), self.side_lock.lock());
             let _ = self.dev.device_wait_idle();
         }
     }

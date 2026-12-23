@@ -4,16 +4,20 @@ use crate::cmd::Lanes;
 use anyhow::Result;
 use ash::vk;
 use gpu_allocator::MemoryLocation;
-use std::{sync::atomic::Ordering, time::Instant};
+use std::{
+    sync::atomic::Ordering,
+    time::{Duration, Instant},
+};
 
 pub const FRAMES: usize = 2;
 const RING: u64 = 32 << 20;
 const MAX_QUERIES: u32 = 256;
+/// So viel früher als nötig ist ein Bild abgeschickt, damit der Karte nie die Arbeit ausgeht
+const SPARE: Duration = Duration::from_micros(1500);
 
 pub struct FrameData {
     pub(crate) pool: vk::CommandPool,
     pub(crate) lanes: Lanes,
-    pub(crate) acquire: vk::Semaphore,
     pub(crate) queries: vk::QueryPool,
     pub(crate) ring: Buffer,
     pub(crate) value: u64,
@@ -36,8 +40,7 @@ impl FrameData {
             )?;
             gpu.dev.reset_query_pool(queries, 0, MAX_QUERIES);
             let ring = gpu.buffer("frame ring", RING, MemoryLocation::CpuToGpu)?;
-            let acquire = gpu.dev.create_semaphore(&Default::default(), None)?;
-            Ok(Self { pool, lanes, acquire, queries, ring, value: 0, scopes: vec![], garbage: vec![] })
+            Ok(Self { pool, lanes, queries, ring, value: 0, scopes: vec![], garbage: vec![] })
         }
     }
     /// Zeiten des fertigen Bildes und seine ganze Dauer in Millisekunden. `None`: Die Karte hat keine geliefert.
@@ -55,6 +58,22 @@ impl FrameData {
 }
 
 impl Gpu {
+    /// Nach dem Abschicken und vor der nächsten Eingabe: warten, bis das nächste Bild anfangen darf. Hängt das Spiel
+    /// an der Karte, dann so lange, dass es genau rechtzeitig fertig wird, statt vor der Karte Schlange zu stehen.
+    /// `work`: So lange braucht der Prozessor von der Eingabe bis zum Abschicken.
+    pub fn rest(&self, work: Duration) -> Result<()> {
+        let t = Instant::now();
+        let v = self.frames[(self.frame.load(Ordering::Relaxed) % FRAMES as u64) as usize].lock().value;
+        let info = vk::SemaphoreWaitInfo::default();
+        unsafe { self.dev.wait_semaphores(&info.semaphores(&[self.timeline]).values(&[v]), u64::MAX)? };
+        // Nur wer hier warten musste, war schneller als die Karte. Sie fängt gerade jetzt das letzte Bild an
+        if t.elapsed() > SPARE / 8 {
+            let gpu = Duration::from_secs_f32(self.busy_ms() / 1000.0);
+            std::thread::sleep(gpu.saturating_sub(work + SPARE).min(Duration::from_millis(50)));
+        }
+        self.rested.store(t.elapsed().as_micros() as u64, Ordering::Relaxed);
+        Ok(())
+    }
     /// Wartet auf den ältesten Frame, räumt auf und liest dessen Zeitmessung.
     pub(crate) fn begin_frame_data(&self) -> Result<usize> {
         let idx = (self.frame.load(Ordering::Relaxed) % FRAMES as u64) as usize;
