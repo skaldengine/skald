@@ -135,6 +135,17 @@ Names and types of `net.state`. Only the program that decides may write them, on
 
 A value outside its range is clamped, a value of a wrong type is an error that names the field.
 
+### `[voice]`: talking
+
+| Key | Default | |
+|---|---|---|
+| `to` | `"all"` | Who hears somebody who talks: `"all"`, `"team"` (whose figure has the same field `team`), `"near"` or `"nobody"` |
+| `range` | 25 | `"near"`: how far a voice carries, in metres |
+| `rate` | 24 | kbit per second and speaker, 8 to 64 |
+| `watchers` | false | `true`: people who only watch may talk too |
+
+An empty `[voice]` is enough. See [Talking](#talking). Not with `rollback`.
+
 ### `[message.<name>]`: remote calls
 
 | Key | Default | |
@@ -166,6 +177,9 @@ A value outside its range is clamped, a value of a wrong type is an error that n
 | `net.add_bot(name)` | Server: a player without a person, moved by your script. Returns the player, or `nil` if the game is full. Their `bot` is true, and `join` comes as for everybody. Bots take the last places, people the first. If the game is full, the last bot leaves for a person |
 | `net.kick(p, text, { ban = 600 })` | Server: remove a player, also a bot. With `ban` nobody comes in from the address of this player for so many seconds. The server forgets it when it ends |
 | `net.pardon()` | Server: let everybody in again who was banned |
+| `net.talk(on)` | While on, the others hear this player, see [Talking](#talking) |
+| `net.can_talk` | This player has allowed a microphone |
+| `net.voice_to(who)` | Server: changes `to` of `[voice]`, for example everybody in the lobby and only the team in the match |
 | `net.stats()` | Ping, loss, kB per second, corrections, delay |
 
 | Event | Where | |
@@ -180,7 +194,7 @@ A value outside its range is clamped, a value of a wrong type is an error that n
 | `takeover` `()` | client | The host left and this program decides from now on, see [When the host leaves](#when-the-host-leaves) |
 | `closed` `(why)` | client | The connection ended: `"host left"`, `"kicked: …"`, `"timeout"`, … The game goes on alone |
 
-A player has `id` (1 to `players`), `name`, `figure`, `input`, `ping` in ms, `ago` (server: how many seconds in the past this player sees the others, at most `rewind`), `here` (false while the line is lost or the scene is loading), `bot`, `watcher`, `watching`, and `data`, a table for your own values that is not sent. `e.net.owner` is the player who owns an entity, `nil` for most.
+A player has `id` (1 to `players`), `name`, `figure`, `input`, `ping` in ms, `ago` (server: how many seconds in the past this player sees the others, at most `rewind`), `here` (false while the line is lost or the scene is loading), `bot`, `watcher`, `watching`, `voice` (how loud this player talks right now, 0 to 1), `muted`, and `data`, a table for your own values that is not sent. `e.net.owner` is the player who owns an entity, `nil` for most.
 
 `p.input` has `x`, `y`, `look_x`, `look_y`, `wheel`, `pad`, `pressed(name)`, `down(name)`, `value(name)` and `consume(name)` like the global `input`, and `yaw` (degrees) and `dir`, where the camera of that player looks. The server has it for everybody, a client only for itself.
 
@@ -196,6 +210,25 @@ net.on("died", function(p) p.watching = mate_of(p).figure end)
 ```
 
 A free camera sees everything that is not hidden by `for`. For a serious match let watchers in only where that does not matter, or set `watching` for everybody.
+
+### Talking
+
+With `[voice]` in `net.toml` players talk to each other. No service in between is needed: the server passes the sound on and decides who hears whom.
+
+```lua
+on_tick(function()
+    net.talk(input:down("talk"))              -- "talk" is an action of your input.toml
+    for _, p in net.players do show_lamp(p, p.voice > 0) end
+end)
+```
+
+- The microphone is off until the player chooses one in the settings (`sound.microphone`). The option appears by itself when the game has a `[voice]`. The device is opened when the player talks for the first time and closed 20 seconds after the last word. While `net.talk` is off, everything from it is thrown away and nothing leaves the computer.
+- For an open microphone call `net.talk(true)` once. Silence is not sent.
+- With `"near"` a voice comes from the figure and passes through walls and rooms like every other sound. Otherwise it sounds the same everywhere, like a radio. Somebody without a figure and without `watching` is neither heard nor hears anything with `"near"`.
+- `p.muted = true` silences a player on this computer. On the server nobody hears them any more.
+- `[sound.players]` in `sound.toml` sets how all of them sound: `volume`, `bus`, `space`. Without it they are on the bus `voice`, so the volume for voices belongs to them.
+- A speaker costs about 4 kB per second for each listener. A listener hears at most eight people at once, and what they say comes out of the `budget`, so figures get a little less of it. Somebody who sends more than one person can say is cut short.
+- The server passes the packets on without looking inside. What is said is not stored anywhere by the engine.
 
 ### Moving the own figure
 

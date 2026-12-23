@@ -1,9 +1,10 @@
-//! Woher ein Klang seine Töne hat: Speicher, gepackte Datei oder gerechnet.
+//! Woher ein Klang seine Töne hat: Speicher, gepackte Datei, gerechnet oder von einem Menschen am anderen Ende.
 use crate::{
     BLOCK,
     clip::{Pcm, Stream},
     dsp::hermite,
     synth::Synth,
+    talk::Live,
 };
 use std::sync::Arc;
 
@@ -11,6 +12,7 @@ pub enum Feed {
     Pcm { clip: Arc<Pcm>, at: usize, looped: bool },
     Stream(Stream),
     Synth(Box<dyn Synth>),
+    Live(Live),
 }
 impl Feed {
     pub fn ready(&mut self) -> bool {
@@ -24,7 +26,7 @@ impl Feed {
         match self {
             Self::Pcm { clip, .. } => clip.channels == 2,
             Self::Stream(_) => true,
-            Self::Synth(_) => false,
+            Self::Synth(_) | Self::Live(_) => false,
         }
     }
     /// Füllt `out` ganz, notfalls mit Stille. `false`: Der Klang ist zu Ende
@@ -53,6 +55,7 @@ impl Feed {
                 more
             }
             Self::Synth(s) => s.fill(out),
+            Self::Live(l) => l.pull(out),
         }
     }
 }
