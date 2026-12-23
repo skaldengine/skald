@@ -10,6 +10,7 @@ pub mod gltf;
 mod godot;
 pub mod picture;
 mod project;
+mod unity;
 
 use anyhow::{Context, Result, bail, ensure};
 use std::path::Path;
@@ -20,12 +21,13 @@ pub const MODELS: [&str; 5] = ["glb", "gltf", "vrm", "fbx", "obj"];
 pub const MOTIONS: [&str; 2] = ["bvh", "vrma"];
 
 /// Endungen der Szenen anderer Engines, die [`open`] liest
-pub const SCENES: [&str; 1] = ["tscn"];
+pub const SCENES: [&str; 3] = ["tscn", "unity", "prefab"];
 
 /// Ein Modell oder eine Szene öffnen, gleich in welchem Format
 pub fn open(path: &Path) -> Result<gltf::Doc> {
     match ending(path).as_str() {
         "tscn" => godot::open(path),
+        "unity" | "prefab" => unity::open(path),
         _ => open_model(path),
     }
 }

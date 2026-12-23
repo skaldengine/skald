@@ -12,6 +12,15 @@ pub(crate) struct Taken {
     cameras: usize,
     lamps: usize,
 }
+impl Taken {
+    /// Nummer hier zu einem Netz der aufgenommenen Datei
+    pub fn mesh(&self, i: usize) -> usize {
+        self.meshes + i
+    }
+    pub fn material(&self, i: usize) -> usize {
+        self.materials + i
+    }
+}
 /// Bilder, die es statt des gewöhnlichen gibt
 const OTHER: [&str; 3] = ["EXT_texture_webp", "MSFT_texture_dds", "KHR_texture_basisu"];
 const LIGHTS: &str = "/extensions/KHR_lights_punctual/lights";

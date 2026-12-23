@@ -19,6 +19,7 @@ skald import chair
 | `.obj` | Meshes and materials (`.mtl`), nothing that moves, see [OBJ](#obj) |
 | `.vrm`, `.vrma` | Figures and motions as VRM, which say themselves which bone is which |
 | `.tscn` | A scene of [Godot](#from-a-godot-project) with everything it points to |
+| `.unity`, `.prefab` | A scene or prefab of [Unity](#from-a-unity-project), the same way |
 | `.bvh` | [Recorded motion](motion.md#import) |
 | A folder | [Everything in it](#a-whole-folder) at once |
 
@@ -113,6 +114,30 @@ skald import ~/godot/mygame/levels/town.tscn --scene town --turn 0
 
 Scripts, shaders, sounds, particles, `AnimationPlayer`, `GridMap`, user interface and `WorldEnvironment` do not come along, nor do meshes that Godot has saved in its own files (`.res`, `.mesh`). The import lists what it left out and says what to use instead.
 
+### From a Unity project
+
+`.unity`, `.prefab` and `.mat` files are text if the project says so: *Edit > Project Settings > Editor > Asset Serialization: Force Text*, which is what new projects have. The import then reads them without Unity. Leave the file in its project, with the `.meta` files, since Unity writes down only a number for each thing and the `.meta` files say which file that is:
+
+```sh
+skald import ~/unity/mygame/Assets/Levels/Town.unity --scene town
+```
+
+A prefab without `--scene` becomes one model.
+
+| In Unity | In the game |
+|---|---|
+| Prefabs, prefabs inside prefabs, variants, everything a scene changes in them | Put together as Unity does it. What is switched off stays invisible |
+| Models (`.fbx`, `.obj`, `.glb`, `.gltf`) | Read from the project, with their animations |
+| Cube, sphere, capsule, cylinder, plane, quad | Models of the same size |
+| Materials with the shaders Standard, URP Lit, HDRP Lit | [Materials](#materials): colour, smoothness as roughness, metal, occlusion, normal, emission, transparency, tiling. Those of other shaders may arrive wrong, the import names them |
+| Lamps, sun, cameras | As in any [scene](#a-whole-scene). An intensity of 1 becomes 80 candela, HDRP says it in candela itself |
+| Box, sphere and capsule colliders | The thing collides with this shape. Triggers and the capsule of a `CharacterController` are left out. What has another collider or none gets one of its own |
+| LOD groups | The finest version, Skald makes the others |
+
+Unity counts x the other way round: a place `(3, 0, 5)` there is `[3, 0, -5]` here.
+
+Scripts, Animator Controllers, animations made in Unity, particles, terrains, sounds, user interface and lamps with an area do not come along, nor do meshes that Unity has saved itself (`.asset`, ProBuilder) and figures that were unpacked. The import lists what it left out and says what to use instead.
+
 ## What becomes of it
 
 | In the file | In the game |
@@ -171,6 +196,7 @@ OBJ knows no unit and no axes. The import assumes metres, or centimetres if the 
 - If the same thing lies there in several formats, the best one is taken: `.glb`, `.gltf`, `.vrm`, `.fbx`, `.obj`, in this order.
 - Files that only contain animations go into one library, named after the folder or with `--library`. A library belongs to one skeleton, so the motions of another animal get one of their own, such as `pack_wolf`, and the import says so. With `--motions` no file brings its model, only its motions, and files without any are skipped.
 - All other options apply to every file. With `--split` each object of each file is a model.
+- Scenes of Godot and Unity in the folder are only mentioned. Import each [by itself](#from-a-godot-project), it brings its models along.
 - A damaged file does not stop the others. At the end the import says how many arrived, which failed and why, and which files only their own program can read (`.blend`, `.max`, `.usd` and others). If any failed, it exits with 1.
 
 ## Importing again

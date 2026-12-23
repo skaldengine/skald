@@ -1,5 +1,6 @@
 //! Was Projekte anderer Engines gemeinsam haben: viele Dateien, die aufeinander zeigen. Alles kommt in ein einziges
 //! [`Doc`]. Was fehlt oder nicht mitkommt, wird gesammelt und am Ende in wenigen Sätzen gesagt.
+mod body;
 pub mod shapes;
 
 use crate::gltf::{Doc, Taken, index};
@@ -22,7 +23,7 @@ const SHOWN: usize = 6;
 /// Ein Modell aus dem Projekt
 pub struct Model {
     pub doc: Doc,
-    taken: Taken,
+    pub taken: Taken,
 }
 /// Alles, was schon da ist
 pub struct Stage {
@@ -192,9 +193,7 @@ impl Stage {
     }
     /// Nummern der Kinder eines Knotens
     pub fn below(&self, node: usize) -> Vec<usize> {
-        let all = self.doc.list("nodes");
-        let c = all.get(node).and_then(|n| n["children"].as_array()).map_or(&[][..], |a| a);
-        c.iter().filter_map(index).filter(|c| *c < all.len()).collect()
+        self.doc.children(node)
     }
     /// Alles, was wegblieb, in ganzen Sätzen
     pub fn missing(&self) -> Vec<String> {
@@ -223,6 +222,9 @@ fn seen(p: &Path, end: &str) -> anyhow::Result<()> {
     let (w, h) = image::ImageReader::open(p)?.with_guessed_format()?.into_dimensions()?;
     anyhow::ensure!((1..=16384).contains(&w) && (1..=16384).contains(&h), "it has {w} x {h} pixels");
     Ok(())
+}
+pub fn stem(p: &Path) -> String {
+    p.file_stem().unwrap_or_default().to_string_lossy().into_owned()
 }
 pub fn short(p: &Path) -> String {
     p.file_name().unwrap_or_default().to_string_lossy().into_owned()

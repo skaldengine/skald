@@ -52,7 +52,7 @@ pub fn open(path: &Path) -> Result<Doc> {
         bodies: vec![],
     };
     let top = p.scene(&path, 0)?.with_context(|| format!("{} has no nodes", path.display()))?;
-    p.cover();
+    p.stage.cover(&p.bodies);
     let (d, name) = (&p.stage.doc, path.file_stem().unwrap_or_default().to_string_lossy());
     if d.list("nodes").iter().all(|n| n["mesh"].is_null()) && d.j["extensions"].is_null() {
         bail!("nothing in {} can be taken along. {}", path.display(), p.stage.missing().join(". "));

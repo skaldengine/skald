@@ -41,7 +41,7 @@ pub fn local(n: &Value) -> Mat4 {
 
 impl Doc {
     /// Wurzeln der Startszene. Ohne Szene alle Knoten, die niemandes Kind sind.
-    pub(super) fn roots(&self) -> Vec<usize> {
+    pub(crate) fn roots(&self) -> Vec<usize> {
         let all = self.list("nodes");
         let scene = &self.j["scenes"][self.scene()];
         if scene.is_null() {
@@ -50,6 +50,13 @@ impl Doc {
         } else {
             list(&scene["nodes"])
         }
+    }
+    /// Kinder eines Knotens, die es gibt
+    pub(crate) fn children(&self, node: usize) -> Vec<usize> {
+        let all = self.list("nodes");
+        let mut c = all.get(node).map_or(vec![], |n| list(&n["children"]));
+        c.retain(|c| *c < all.len());
+        c
     }
     /// Alle Knoten der Szene mit ihrer Lage in der Welt
     pub fn nodes(&self) -> Vec<Node> {

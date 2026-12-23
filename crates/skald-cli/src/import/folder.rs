@@ -13,7 +13,7 @@ use std::{
 /// Tiefer sucht niemand seine Modelle
 const DEEP: usize = 16;
 /// Dateien mit Modellen darin, die nur ihr eigenes Programm lesen kann. Nur sie werden als ausgelassen genannt
-const FOREIGN: [&str; 20] = [
+const FOREIGN: [&str; 19] = [
     "blend",
     "max",
     "ma",
@@ -30,7 +30,6 @@ const FOREIGN: [&str; 20] = [
     "abc",
     "uasset",
     "umap",
-    "prefab",
     "unitypackage",
     "ztl",
     "x3d",

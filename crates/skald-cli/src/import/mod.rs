@@ -49,7 +49,7 @@ use std::{
 
 #[derive(clap::Args, Clone)]
 pub struct Opts {
-    /// File: .glb, .gltf, .vrm, .fbx or .obj, a scene of Godot as .tscn, a motion as .bvh or .vrma, a recipe for
+    /// File: .glb, .gltf, .vrm, .fbx or .obj, a scene of Godot or Unity as .tscn, .unity or .prefab, a motion as .bvh or .vrma, a recipe for
     /// motions as .toml, a folder with any models or motions, or the name of an earlier import to repeat it
     file: PathBuf,
     /// Name in the game, default is the file name. For a folder it goes in front of the name of each file

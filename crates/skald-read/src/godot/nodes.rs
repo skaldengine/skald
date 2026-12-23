@@ -8,7 +8,6 @@ use super::{
 use crate::project::{MOST, short};
 use anyhow::{Context, Result, ensure};
 use glam::Mat4;
-use serde_json::json;
 use std::{
     collections::{HashMap, HashSet},
     path::Path,
@@ -155,32 +154,5 @@ impl Project {
             }
         }
         Ok(Some(t))
-    }
-    /// Körper gelten für das Netz, unter dem sie hängen, sonst für alles, was mit ihnen am selben Knoten hängt. Das
-    /// braucht dann keinen eigenen mehr
-    pub fn cover(&mut self) {
-        let n = self.stage.doc.list("nodes").len();
-        let mut above = vec![None; n];
-        for i in 0..n {
-            self.stage.below(i).into_iter().for_each(|c| above[c] = Some(i));
-        }
-        let mut seen = vec![false; n];
-        for body in std::mem::take(&mut self.bodies) {
-            let meshed = |s: &Self, i: usize| !s.stage.doc.list("nodes")[i]["mesh"].is_null();
-            if let Some(up) = above[body].filter(|u| meshed(self, *u)) {
-                *self.stage.at(up, "extras") = json!({"skald_body": true});
-                continue;
-            }
-            let mut todo = vec![body];
-            while let Some(i) = todo.pop() {
-                if std::mem::replace(&mut seen[i], true) {
-                    continue;
-                }
-                if meshed(self, i) {
-                    *self.stage.at(i, "extras") = json!({"skald_body": true});
-                }
-                todo.extend(self.stage.below(i));
-            }
-        }
     }
 }
