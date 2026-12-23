@@ -787,3 +787,27 @@ at = 16
 cam = [-9, 5.5, 13]
 target = [-1, 1, 0]
 fov = 52
+
+# Shaders of the game: surfaces, a hole, a veil, embers, a grid with memory, and the whole picture as ink
+[[picture]]
+name = "shader_row"
+scene = "shader"
+at = 5.5
+cam = [0.4, 2.3, 26.5]
+target = [0.3, 1.2, 19]
+fov = 55
+[[picture]]
+name = "shader_pool"
+scene = "shader"
+at = 4.6
+cam = [1.9, 1.9, 22.4]
+target = [0.2, 0.4, 19]
+fov = 48
+[[picture]]
+name = "shader_ink"
+scene = "shader"
+at = 5.5
+cam = [0.4, 2.3, 26.5]
+target = [0.3, 1.2, 19]
+fov = 55
+eval = "world:screen('ink', 1)"

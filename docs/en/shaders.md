@@ -11,7 +11,7 @@ A game can bring its own shaders. They are small text files in [Slang](https://s
 | [Something that remembers](#memory): waves, heat, tracks, growth | `cell` | `[[compute]]` of a scene |
 | [The whole picture](#the-whole-picture): ink lines, night vision, a wound | `screen` | `[[screen]]` of a scene |
 
-One file may hold several of them. [Values](#values), `Image` and the helpers are the same everywhere.
+One file may hold several of them. [Values](#values), `Image` and the helpers are the same everywhere. `skald recipe shader` prints a scene with all of them: ice that melts, a rock that breathes, a pool with waves, a column of light, a stone that burns away, and the picture as ink.
 
 This page is about 3D. For sprites see [2D effects](2d.md#effects).
 
