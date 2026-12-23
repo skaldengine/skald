@@ -7,6 +7,7 @@ use skald_asset::RawMesh;
 impl Job<'_> {
     /// Textursätze schreiben, außer denen, die `skip` schon kennt
     pub fn write_sets(&self, i: &Import, skip: impl Fn(&str) -> bool) -> Result<()> {
+        self.claim(i.sets.iter().map(|s| s.name.as_str()).filter(|n| !skip(n)))?;
         for s in i.sets.iter().filter(|s| !skip(&s.name)) {
             println!(
                 "  Textures   textures/{}_*.png  {}",

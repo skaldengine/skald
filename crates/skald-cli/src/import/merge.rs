@@ -43,6 +43,25 @@ pub fn foreign(dir: &Path, name: &str) -> Result<impl Fn(&str) -> bool + use<>> 
     })
 }
 impl Job<'_> {
+    /// Neue Bilder vormerken, bevor sie auf der Platte liegen. Bricht der Import danach ab, gehörten sie sonst
+    /// niemandem, und der nächste gäbe jedem Material eine Nummer
+    pub fn claim<'n>(&self, sets: impl Iterator<Item = &'n str>) -> Result<()> {
+        let there = |n: &str| self.dir.join("textures").join(format!("{n}_base.png")).exists();
+        let new: Vec<&str> = sets.filter(|n| *n != "plain_white" && !there(n)).collect();
+        if new.is_empty() {
+            return Ok(());
+        }
+        let mut all = record::load(&self.dir)?;
+        let whole = self.whole();
+        let own = all.entry(whole.name.clone()).or_default();
+        if own.file.is_empty() {
+            (own.file, own.args) = (record::way(&self.dir, &whole.o.file), whole.o.args(&self.dir));
+        }
+        for n in new {
+            own.materials.entry(n.into()).or_default();
+        }
+        record::save(&self.dir, &all)
+    }
     /// `new`: Name und TOML-Zeilen
     pub fn add_materials(&self, new: &[(String, String)], notes: &mut BTreeSet<String>) -> Result<()> {
         let mut all = record::load(&self.dir)?;
@@ -59,7 +78,9 @@ impl Job<'_> {
         let mut text = String::new();
         for (n, t) in new {
             let now: toml::Table = toml::from_str(t).with_context(|| format!("material '{n}'"))?;
-            match (files.iter().find_map(|f| p.table(f, n)), own.materials.get(n)) {
+            // Nur vorgemerkt ist noch nicht geschrieben
+            let was = own.materials.get(n).filter(|t| !t.is_empty());
+            match (files.iter().find_map(|f| p.table(f, n)), was) {
                 (None, _) => write!(text, "[{n}]\n{t}")?,
                 (Some(_), None) => {
                     notes.insert(format!(
