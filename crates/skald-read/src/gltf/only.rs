@@ -42,6 +42,7 @@ impl Doc {
             dir: self.dir.clone(),
             scene: None,
             made: self.made.clone(),
+            folders: self.folders.clone(),
             notes: Default::default(),
         };
         let root = d.add("nodes", json!({"matrix": top.to_cols_array(), "children": self.roots()}));

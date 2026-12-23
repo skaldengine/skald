@@ -6,10 +6,12 @@ mod cameras;
 mod container;
 mod draco;
 mod instances;
+mod join;
 mod lamps;
 #[cfg(test)]
 mod limit_tests;
 pub(crate) mod limits;
+mod mix;
 mod nodes;
 mod only;
 #[cfg(test)]
@@ -23,7 +25,9 @@ use anyhow::{Context, Result, bail, ensure};
 pub use cameras::Camera;
 use container::{base64, chunks, unescape};
 use image::RgbaImage;
+pub(crate) use join::Taken;
 pub use lamps::{Lamp, Shape};
+pub(crate) use mix::Channel;
 pub use nodes::{Node, local, place};
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -38,6 +42,8 @@ pub struct Doc {
     scene: Option<usize>,
     /// Bilder, die beim Übersetzen aus einem anderen Format entstanden: `{"made": 0}` in `images`
     pub(crate) made: Vec<Arc<RgbaImage>>,
+    /// Ordner anderer Dateien, die hier aufgenommen sind: `{"folder": 0}` in `images`
+    folders: Vec<PathBuf>,
     /// Was dabei verloren ging, ein Satz je Sache
     pub notes: BTreeSet<String>,
 }
@@ -98,7 +104,7 @@ impl Doc {
         for i in 0..d.list("buffers").len() {
             let x = &d.j["buffers"][i];
             let v = match x["uri"].as_str() {
-                Some(u) => d.uri(u)?,
+                Some(u) => d.uri(dir, u)?,
                 None if i == 0 && bin.is_some() => bin.take().unwrap_or_default().to_vec(),
                 // Ein leerer Puffer steht für das, was es nur gepackt gibt
                 None if squeeze::hollow(x) => {
@@ -119,7 +125,7 @@ impl Doc {
         Ok(d)
     }
     fn new(j: Value, dir: &Path) -> Self {
-        Self { j, buffers: vec![], dir: dir.into(), scene: None, made: vec![], notes: BTreeSet::new() }
+        Self { j, buffers: vec![], dir: dir.into(), scene: None, made: vec![], folders: vec![], notes: BTreeSet::new() }
     }
     /// Namen aller Szenen. Namenlose heißen nach ihrer Nummer
     pub fn scenes(&self) -> Vec<String> {
@@ -144,7 +150,7 @@ impl Doc {
         self.list(k).get(i).with_context(|| format!("{k}[{i}] does not exist"))
     }
     /// Eingebettete Daten oder eine Datei neben dem Modell
-    fn uri(&self, u: &str) -> Result<Vec<u8>> {
+    fn uri(&self, dir: &Path, u: &str) -> Result<Vec<u8>> {
         if let Some(d) = u.strip_prefix("data:") {
             return base64(d.split_once(";base64,").context("embedded data is not base64")?.1);
         }
@@ -153,29 +159,7 @@ impl Doc {
         // Ein ganzer Pfad zeigt auf den Rechner, auf dem die Datei entstand, oder gar ins Netz
         let whole = |c: Component| matches!(c, Component::Prefix(_) | Component::RootDir);
         ensure!(!Path::new(&u).components().any(whole), "'{u}' is a full path. Export again with relative paths");
-        let p = self.dir.join(u);
+        let p = dir.join(u);
         crate::load(&p)
-    }
-    /// Bild hinter einer Textur
-    pub fn image(&self, texture: usize) -> Result<RgbaImage> {
-        let t = self.at("textures", texture)?;
-        // Das gewöhnliche Bild zuerst: Es hat am wenigsten verloren
-        let other = |k: &str| index(&t["extensions"][k]["source"]);
-        let i = index(&t["source"])
-            .or_else(|| ["EXT_texture_webp", "MSFT_texture_dds", "KHR_texture_basisu"].into_iter().find_map(other))
-            .with_context(|| format!("texture {texture} names no picture"))?;
-        let x = self.at("images", i)?;
-        if let Some(k) = index(&x["made"]) {
-            return self.made.get(k).map(|m| RgbaImage::clone(m)).with_context(|| format!("picture {i} has no data"));
-        }
-        let b = match x["uri"].as_str() {
-            Some(u) => self.uri(u)?,
-            None => self.view(index(&x["bufferView"]).with_context(|| format!("image {i} has no data"))?)?.0.to_vec(),
-        };
-        let name = x["uri"].as_str().filter(|u| !u.starts_with("data:")).or(x["name"].as_str()).unwrap_or_default();
-        crate::picture::read(&b, name).with_context(|| match name {
-            "" => format!("picture {i} cannot be read"),
-            n => format!("the picture '{n}' cannot be read"),
-        })
     }
 }

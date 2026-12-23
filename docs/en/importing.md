@@ -18,6 +18,7 @@ skald import chair
 | `.fbx` | The same from Mixamo, Maya, 3ds Max, Blender and shops, any version since FBX 6, see [FBX](#fbx) |
 | `.obj` | Meshes and materials (`.mtl`), nothing that moves, see [OBJ](#obj) |
 | `.vrm`, `.vrma` | Figures and motions as VRM, which say themselves which bone is which |
+| `.tscn` | A scene of [Godot](#from-a-godot-project) with everything it points to |
 | `.bvh` | [Recorded motion](motion.md#import) |
 | A folder | [Everything in it](#a-whole-folder) at once |
 
@@ -89,6 +90,28 @@ What an animation of the file moves without a skeleton moves in the game too: wh
 - A camera that moves becomes a flight in [`cutscenes/`](cutscenes.md#flights-through-many-points). If the import writes the script of the scene, the flight plays when the scene begins. Otherwise the import says how to play it.
 
 Things can change their size only evenly while they move. Shapes, colours and the strength of lamps do not change along. The sun stands still.
+
+### From a Godot project
+
+A `.tscn` file is text, so the import reads it without Godot. Leave it where it is, in its project, since the models, pictures and other scenes it names are looked up there:
+
+```sh
+skald import ~/godot/mygame/levels/town.tscn --scene town --turn 0
+```
+
+`--turn 0` keeps the coordinates of Godot, where forward is −z as well. Without `--scene` the file becomes one model, which is right for a small scene such as a crate or a lamp post. Godot 3 and 4 both work.
+
+| In Godot | In the game |
+|---|---|
+| Scenes inside scenes, inherited scenes, changed values inside them | Put together as Godot does it |
+| `.glb`, `.gltf`, `.fbx`, `.obj` | Read from the project, with their animations |
+| Box, sphere, cylinder, capsule, plane, quad, prism, torus, also as CSG | Models of the same size. CSG shapes that cut something out are left out |
+| MultiMesh | One model in many places |
+| `StandardMaterial3D`, `ORMMaterial3D` | [Materials](#materials): colour, roughness, metal, occlusion, normal, emission, transparency, how often the pictures repeat |
+| Lamps, sun, cameras | As in any [scene](#a-whole-scene). A `light_energy` of 1 becomes 80 candela |
+| `CollisionShape3D` under a body | What belongs to the body collides with this shape. Shapes of areas and of characters are left out, so are convex ones: there the thing gets a collider of its own |
+
+Scripts, shaders, sounds, particles, `AnimationPlayer`, `GridMap`, user interface and `WorldEnvironment` do not come along, nor do meshes that Godot has saved in its own files (`.res`, `.mesh`). The import lists what it left out and says what to use instead.
 
 ## What becomes of it
 

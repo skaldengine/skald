@@ -42,6 +42,8 @@ struct Found {
     files: Vec<(PathBuf, String)>,
     /// Dasselbe noch einmal in einem anderen Format
     twins: Vec<PathBuf>,
+    /// Szenen anderer Engines. Sie enthalten die Modelle neben ihnen, und jede will ihren eigenen Namen
+    scenes: Vec<PathBuf>,
     /// Endung → Anzahl
     foreign: BTreeMap<String, usize>,
 }
@@ -94,7 +96,9 @@ fn sort(mut all: Vec<PathBuf>, front: Option<&str>, old: &HashMap<PathBuf, Strin
         let e = end(&p);
         let motion = skald_read::MOTIONS.contains(&e.as_str());
         if rank(&p).is_none() && !motion {
-            if FOREIGN.contains(&e.as_str()) {
+            if skald_read::SCENES.contains(&e.as_str()) {
+                f.scenes.push(p);
+            } else if FOREIGN.contains(&e.as_str()) {
                 *f.foreign.entry(e).or_default() += 1;
             }
             continue;
@@ -158,6 +162,13 @@ pub fn run(root: &Workspace, dir: &Path, o: &Opts) -> Result<()> {
     for t in &f.twins {
         println!("  Skipped {}: the same thing is there in a better format", t.display());
     }
+    if let [first, rest @ ..] = &f.scenes[..] {
+        let more = if rest.is_empty() { String::new() } else { format!(" and {} more scenes", rest.len()) };
+        println!(
+            "  Not taken: {}{more}. A scene comes by itself, with all its models: skald import FILE --scene NAME",
+            first.display()
+        );
+    }
     if !foreign.is_empty() {
         println!("  Not read: {foreign}. Only their own programs can open them, export .glb there");
     }
@@ -216,7 +227,8 @@ mod tests {
     }
     #[test]
     fn the_best_format_wins() {
-        let f = named(&["x.obj", "x.FBX", "x.glb", "y.obj", "x.blend", "z.blend"], None);
+        let f = named(&["x.obj", "x.FBX", "x.glb", "y.obj", "x.blend", "z.blend", "level.tscn"], None);
+        assert_eq!(f.scenes, [PathBuf::from("level.tscn")]);
         let files: Vec<_> = f.files.iter().map(|f| f.0.to_string_lossy().into_owned()).collect();
         assert_eq!((files, f.twins.len()), (vec!["x.glb".to_string(), "y.obj".into()], 2));
         assert_eq!(f.foreign, BTreeMap::from([("blend".to_string(), 2)]));

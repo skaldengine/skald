@@ -50,6 +50,12 @@ impl Doc {
                 range: Some(float(&l["range"], 0.0)).filter(|r| *r > 0.0),
             })
         };
-        nodes.iter().enumerate().filter_map(lamp).filter(|l| l.pos.is_finite() && l.power.is_finite()).collect()
+        nodes
+            .iter()
+            .enumerate()
+            .filter(|(_, n)| !n.hidden)
+            .filter_map(lamp)
+            .filter(|l| l.pos.is_finite() && l.power.is_finite())
+            .collect()
     }
 }

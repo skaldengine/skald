@@ -13,6 +13,8 @@ pub struct Node {
     pub global: Mat4,
     pub mesh: Option<usize>,
     pub skin: Option<usize>,
+    /// Er oder etwas über ihm ist ausgeblendet
+    pub hidden: bool,
 }
 
 /// Punkt oder Richtung einer Knotenlage
@@ -75,6 +77,7 @@ impl Doc {
                 global,
                 mesh: index(&n["mesh"]).filter(|_| !hidden[i]),
                 skin: index(&n["skin"]),
+                hidden: hidden[i],
             });
         }
         out
