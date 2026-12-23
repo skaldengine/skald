@@ -25,14 +25,18 @@ impl World {
         let shown = gather(all.len(), CHUNK, |r, out| self.shown(&all[r], mesh, slot, out));
         // Zerbrochenes zeigt statt seines Netzes viele Stücke
         let split = |s: &Shown| self.wrecks.of(s.e).is_some() || self.wrecks.cracked(s.e).is_some();
-        let (broken, shown): (Vec<_>, Vec<_>) = shown.into_iter().partition(split);
-        // Die Liste von vorhin: Ihr Speicher ist schon da
+        let whole = self.wrecks.list.is_empty() && self.wrecks.dents.is_empty();
+        let (broken, shown): (Vec<_>, Vec<_>) =
+            if whole { (vec![], shown) } else { shown.into_iter().partition(split) };
         let gaze = self.any_held().then(|| self.gaze(self.panes.now));
+        // Dann schneit es wirklich, statt nach [env] zu liegen. Für alle Dinge gleich hoch, also einmal gerechnet
+        let white = self.scene.weather.is_some().then(|| self.weather_here().cover());
+        // Die Liste von vorhin: Ihr Speicher ist schon da
         let mut out = self.spare.take();
         out.resize_with(shown.len(), || Instance::new(0, Mat4::IDENTITY));
-        each_with(&mut out, CHUNK / 4, |k, i| *i = self.placed(&shown[k], gaze.as_ref()));
+        each_with(&mut out, CHUNK / 4, |k, i| *i = self.placed(&shown[k], gaze.as_ref(), white));
         for s in &broken {
-            let like = self.placed(s, gaze.as_ref());
+            let like = self.placed(s, gaze.as_ref(), white);
             if let Some(w) = self.wrecks.of(s.e) {
                 w.show(mesh, &like, &mut out);
             } else if let Some(hurt) = self.wrecks.cracked(s.e) {
@@ -68,7 +72,9 @@ impl World {
             if gone >= 1.0 || thin.0 <= 0.0 || self.hidden(e) {
                 continue;
             }
-            let skinned = slot.get(&e.id).copied().filter(|_| e.char.is_some() || self.cloths.list.contains_key(&e.id));
+            // Erst fragen, ob es sich verformt: Das tun die wenigsten, und Nachschlagen kostet bei allen
+            let bends = e.char.is_some() || self.cloths.list.contains_key(&e.id);
+            let skinned = if bends { slot.get(&e.id).copied() } else { None };
             if e.char.is_some() && skinned.is_none() {
                 continue;
             }
@@ -78,8 +84,9 @@ impl World {
             out.push(Shown { e, mesh: m, skinned, size: size * thin.0, model });
         }
     }
-    fn placed(&self, s: &Shown, gaze: Option<&Gaze>) -> Instance {
-        let mut i = self.instance(s.e, s.mesh, s.skinned);
+    /// `white`: Schnee, den das Wetter auf alles legt
+    fn placed(&self, s: &Shown, gaze: Option<&Gaze>, white: Option<f32>) -> Instance {
+        let mut i = self.instance(s.e, s.mesh, s.skinned, white);
         // Die Ecken von Figuren liegen schon in der Welt, dort schrumpfte alles auf ihren Nullpunkt zu
         if s.size != 1.0 && s.skinned.is_none() {
             let k = Mat4::from_scale(Vec3::splat(s.size));
@@ -125,14 +132,14 @@ impl World {
             || e.held.as_ref().is_some_and(|h| self.panes.now != h.view || self.veiled(h))
             || e.attach.as_ref().is_some_and(|a| self.get(a.parent).is_none_or(|p| !p.visible))
     }
-    fn instance(&self, e: &Entity, mesh: u32, skinned: Option<u32>) -> Instance {
+    fn instance(&self, e: &Entity, mesh: u32, skinned: Option<u32>, white: Option<f32>) -> Instance {
         // Die Ecken von Figuren liegen schon in Weltkoordinaten
         let mut i = Instance::new(mesh, if skinned.is_some() { Mat4::IDENTITY } else { e.xform() });
-        i.snow = if e.snow < 0.0 { self.scene.env.snow_cover } else { e.snow };
-        if self.scene.weather.is_some() {
-            // Dann schneit es wirklich, statt nach [env] zu liegen
-            i.snow = e.snow.max(self.weather_here().cover());
-        }
+        i.snow = match white {
+            Some(w) => e.snow.max(w),
+            None if e.snow < 0.0 => self.scene.env.snow_cover,
+            None => e.snow,
+        };
         (i.glow, i.tint, i.variation, i.dissolve, i.rt) = (e.glow, e.tint, e.variation, e.dissolve, e.rt);
         i.id = e.id;
         if e.unseen {
