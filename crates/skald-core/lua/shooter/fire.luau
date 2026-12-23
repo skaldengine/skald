@@ -39,6 +39,19 @@ local function settle(s, w, sum)
         })
     end
 end
+-- Was ein Treffer an Dingen tut: Zerbrechliches bricht, Loses fliegt. `n`: Stoß in Ns. Über eine Leitung rechnet das
+-- jeder selbst, denn überall fliegen dieselben Kugeln
+local function knock(h, dir, n)
+    local e = h.entity
+    if not e or h.zone or n <= 0 then return end
+    if shooter.later then
+        table.insert(shooter.later, function() knock(h, dir, n) end)
+        return
+    end
+    if not e.alive then return end
+    local used = e:smash(h.pos, dir * n, nil, 400)
+    if used < 1 and e.alive and e.mass > 0 then e:kick(dir * (n * (1 - used)), h.pos) end
+end
 local function ray(s, w, ev, from)
     local all, sum = {}, {}
     for i, dir in ev.dirs do
@@ -47,7 +60,7 @@ local function ray(s, w, ev, from)
         })
         all[i] = hits
         for _, h in hits do
-            if h.zone then wound(s, w, h, dir, sum) end
+            if h.zone then wound(s, w, h, dir, sum) else knock(h, dir, w.force * h.left) end
         end
     end
     settle(s, w, sum)
@@ -70,6 +83,8 @@ function F.blast(pos, b, by, weapon)
             require("skald/shooter/walk").push(t, (dir + v3(0, 0.35, 0)) * ((b.push or 6) * k))
         end
     end)
+    local power = if (b.power or -1) < 0 then b.damage * 6 else b.power
+    if power > 0 then world:blast({ pos = pos, radius = b.radius, power = power, figures = false }) end
     emit("blast", { pos = pos, by = by, weapon = weapon, radius = b.radius })
 end
 local function throw(s, w, ev, from)
@@ -94,7 +109,10 @@ local function throw(s, w, ev, from)
                     local ability = shooter.ability
                     ability.run({ w.shot.effect }, s.u, { pos = x.pos, dir = dir, name = w.name })
                 end
-                if h and not w.shot.blast then show.land(s, w, dir, h) end
+                if h and not w.shot.blast then
+                    knock(h, dir, w.force)
+                    show.land(s, w, dir, h)
+                end
             end,
         })
     end
@@ -120,6 +138,7 @@ local function slash(s, w)
             end
         end
     end
+    if wall then knock(wall, wall.dir, w.force * 4) end
     settle(s, w, sum)
     show.slash(s, w, #sum > 0, wall)
 end

@@ -248,6 +248,7 @@ function V.fallen(s, dir, o)
 end
 function V.risen(s)
     if not s.look then return end
+    fx:clear_decals(0, s.e)
     s.look.up, s.look.back = 0, 0
     carry.take(s)
     if s.hands then s.hands:draw() end

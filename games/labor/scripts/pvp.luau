@@ -6,8 +6,14 @@ local online = require("skald/match/online")
 local charge = require("pvp/charge")
 
 -- What is left of a bullet in a wall. Any other surface takes `any`
-local holes = require("skald/shooter/impact").holes
-holes.any, holes.metal, holes.wood = "pvp_loch_stein", "pvp_loch_metall", "pvp_loch_holz"
+local impact = require("skald/shooter/impact")
+impact.holes.any = { decal = "pvp_loch_stein", size = 0.070 }
+impact.holes.metal = { decal = "pvp_loch_metall", size = 0.034 }
+impact.holes.wood = { decal = "pvp_loch_holz", size = 0.055 }
+impact.holes.glass = { decal = "pvp_loch_glas", size = 0.22, cells = 4 }
+-- And of a hit: on the clothes, and on what is behind
+impact.wound = { decal = "pvp_blut", size = 0.13, cells = 4, depth = 0.3, life = 14 }
+impact.splash = { decal = "pvp_blut", size = 0.55, cells = 4, depth = 0.5, life = 60 }
 
 local SETS = { "assault", "breacher", "marksman" }
 local game
