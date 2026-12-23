@@ -92,8 +92,7 @@ end
 local function demolish(at, click)
     local d, dir = nil, nil
     if input.pointer_x then d, dir = ui:ray(input.pointer_x, input.pointer_y) end
-    local id = d and sim:pick(d, dir)
-    if id and sim:kind(id) ~= "buildings" then id = nil end
+    local id = d and sim:pick(d, dir, "buildings")
     victim = id
     local r = if id then nil else sim:nearest_road(at, 4)
     V.pick(if id then { id } else {})

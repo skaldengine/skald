@@ -5,6 +5,7 @@ mod bake;
 mod door;
 mod flaws;
 mod nav;
+mod places;
 mod seek;
 mod sense;
 mod show;
@@ -13,6 +14,7 @@ mod walk;
 
 pub use door::Door;
 pub use nav::{Nav, Net};
+pub use places::{Doubt, Place};
 pub use seek::{Found, Seek, Test};
 pub use sense::{Heard, Noise, Profile, SenseDesc, Senses, Track, sight_clear};
 pub use show::Show;

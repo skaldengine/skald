@@ -1,5 +1,8 @@
 //! Felder auf der Karte und was die Shader über sie wissen müssen.
-use super::{BLOCK, Field, crowd::Herd};
+use super::{
+    BLOCK, Field,
+    crowd::{self, Herd},
+};
 use crate::{I_WIND, View, frame::Rays, gpu_types::InstanceGpu, res::Resources};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
@@ -48,6 +51,10 @@ pub struct FieldGpu {
     pub pad_w: u32,
     /// Nummern von Materialien, siehe `KindGpu::paint`
     pub paints: u64,
+    /// Eigene Sichtweite jedes Blocks, 0 = es gilt nur `far`. Bei Gras negativ. Dazu die Grenze dieses Bildes: für Gras
+    /// und für alles andere
+    pub reaches: u64,
+    pub limit: [f32; 2],
 }
 /// Platz für sichtbare Kopien: am Anfang und höchstens
 const ROWS: u32 = 1 << 16;
@@ -206,9 +213,9 @@ impl Fields {
 fn has_own(res: &Resources, v: &View) -> bool {
     let fields = v.fields.iter().flat_map(|f| &f.looks.models);
     let plants = v.growth.iter().flat_map(|g| g.sorts.iter().map(|s| &s.model));
-    let walkers = v.crowd.iter().flat_map(|c| c.dresses().iter().map(|d| &d.model));
-    let mut all = fields.chain(plants).chain(walkers);
-    all.any(|m| bare(res, m).flags & crate::view::I_OWN != 0)
+    let mut walkers = v.crowd.iter().flat_map(|c| c.dresses());
+    fields.chain(plants).any(|m| bare(res, m).flags & crate::view::I_OWN != 0)
+        || walkers.any(|d| crowd::owned(res, d).any)
 }
 fn kind(res: &Resources, model: &str, f: &Field) -> KindGpu {
     let mut k = bare(res, model);

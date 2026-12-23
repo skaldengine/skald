@@ -21,7 +21,9 @@ pub struct Happening {
 }
 
 impl Rule {
-    pub(super) fn act(&self, s: &mut Stage, parts: Vec<Part>, out: &mut Vec<Happening>) {
+    /// Gibt zurück, wie viele dabei verschwanden und wie viele dazukamen
+    pub(super) fn act(&self, s: &mut Stage, parts: Vec<Part>, out: &mut Vec<Happening>) -> (usize, usize) {
+        let mut born = 0;
         self.tell(s, &parts, out);
         for (k, (c, _)) in self.set.iter().enumerate() {
             match &mut s.tables[self.table].cols[*c].data {
@@ -45,15 +47,22 @@ impl Rule {
             parts.iter().for_each(|p| self.bear(s, b, p, dice, &mut new));
             let given: Vec<usize> = b.set.iter().map(|c| c.0).collect();
             s.first_values(b.table, &new, &given);
+            born = new.len();
         }
+        let gone: usize = match self.remove {
+            Remove::No => 0,
+            Remove::Me => parts.iter().map(|p| p.rows.len()).sum(),
+            Remove::Claimed => parts.iter().map(|p| p.claims.len()).sum(),
+        };
         match self.remove {
             Remove::No => {}
             Remove::Me => parts.iter().flat_map(|p| &p.rows).for_each(|r| s.tables[self.table].remove(*r as usize)),
             Remove::Claimed => {
-                let Some((_, t)) = self.claim else { return };
+                let Some((_, t)) = self.claim else { return (0, born) };
                 parts.iter().flat_map(|p| &p.claims).for_each(|c| s.tables[t].remove(Id(*c).row()));
             }
         }
+        (gone, born)
     }
     fn bear(&self, s: &mut Stage, b: &Birth, p: &Part, dice: Dice, new: &mut Vec<u32>) {
         for k in 0..p.rows.len() {

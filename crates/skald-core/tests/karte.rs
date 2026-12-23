@@ -68,3 +68,109 @@ fn some_guard_and_the_others_move_on() {
         "#,
     );
 }
+
+#[test]
+fn who_leaves_the_map_has_some_seconds_and_then_gets_hurt() {
+    runs(
+        "karte_rand",
+        r#"
+        local bounds = require("skald/match/bounds")
+        raw.bounds = { area = { -20, -20, 20, 220 }, seconds = 2, damage = 10 }
+        g.cfg = desc.make("big", raw, text)
+        local lost, told = 0, {}
+        local s = { hurt = function(_, n) lost += n end, eye = function() return v3() end }
+        local p = { alive = true, team = "red", rank = 1, e = { pos = v3(0, 0, 0) }, s = s }
+        g.players, g.locals = { p }, { p }
+        on("match:bounds", function(ev) table.insert(told, ev.out) end)
+        local function go(secs, x)
+            p.e.pos = v3(x, 0, 0)
+            for _ = 1, secs * 10 do bounds.step(g, 0.1) end
+        end
+        go(1, 0)
+        assert(p.out == nil and lost == 0)
+        go(1.5, 30)
+        assert(math.abs(p.out - 0.5) < 0.01 and lost == 0, p.out)
+        -- Kurz hinein gibt nur einen Teil der Zeit zurück
+        go(0.2, 0)
+        assert(p.out < 1)
+        go(1.5, 30)
+        assert(p.out == 0 and lost > 0)
+        lost = 0
+        go(4, 30)
+        assert(math.abs(lost - 40) <= 5, lost)
+        go(2, 0)
+        assert(p.out == nil and #told == 2 and told[1] and not told[2])
+        -- Ein Testspieler dreht um und sucht sich nichts da draußen
+        p.e.pos = v3(30, 0, 0)
+        assert(bounds.keep(g, p, nil).pos.x == 17)
+        p.e.pos = v3(0, 0, 0)
+        assert(bounds.keep(g, p, { pos = v3(0, 0, 400) }).pos.z == 218)
+        raw.bounds.area[4] = 150
+        local ok, why = pcall(desc.make, "big", raw, text)
+        assert(not ok and string.find(why, "[[spawn]] 2 lies 50.0 m outside", 1, true), why)
+        "#,
+    );
+}
+
+/// Ein Boden mit einem Klotz und einer Kammer ohne Tür
+const ROOM: &str = r#"
+[nav]
+area = [-12, -12, 12, 12]
+[[entity]]
+name = "floor"
+pos = [0, -1, 0]
+collider = { shape = "box", size = [12, 1, 12] }
+[[entity]]
+name = "block"
+pos = [5, 1.5, 0]
+collider = { shape = "box", size = [1, 1.5, 1] }
+[[entity]]
+name = "north"
+pos = [-6, 1.5, -7.7]
+collider = { shape = "box", size = [1.9, 1.5, 0.2] }
+[[entity]]
+name = "south"
+pos = [-6, 1.5, -4.3]
+collider = { shape = "box", size = [1.9, 1.5, 0.2] }
+[[entity]]
+name = "west"
+pos = [-7.7, 1.5, -6]
+collider = { shape = "box", size = [0.2, 1.5, 1.9] }
+[[entity]]
+name = "east"
+pos = [-4.3, 1.5, -6]
+collider = { shape = "box", size = [0.2, 1.5, 1.9] }
+"#;
+
+#[test]
+fn places_nobody_can_use_are_found_with_a_better_one_nearby() {
+    use glam::Vec3;
+    use skald_core::ai::Place;
+    let a = game("karte_platz", &[("scenes/s.toml", ROOM), ("scripts/s.luau", "")]);
+    let g = Game::new(&a, "s", Default::default()).unwrap();
+    let at = |x: f32, y: f32, z: f32| Place { pos: Vec3::new(x, y, z), ..Default::default() };
+    let all = [
+        at(0.0, 0.0, 0.0),
+        at(0.0, 0.0, 4.0),
+        Place { size: Vec3::new(6.0, 3.0, 6.0), ..at(5.0, 0.0, 0.0) },
+        at(5.0, 0.0, 0.0),
+        at(-6.0, 0.0, -6.0),
+        at(0.0, 2.5, 0.0),
+        Place { radius: 1.6, ..at(-3.6, 0.0, -6.0) },
+        Place { radius: 1.6, ..at(0.0, 0.0, 6.0) },
+    ];
+    let w = g.world.borrow();
+    let d = w.ai.nav.as_ref().unwrap().doubt(&all, true);
+    let what: Vec<&str> = d.iter().map(|d| d.as_ref().map_or("", |d| &d.what[..])).collect();
+    for k in [0, 1, 2, 7] {
+        assert_eq!(what[k], "", "place {k}");
+    }
+    assert!(what[3].contains("solid") && what[4].contains("nobody gets from there"), "{what:?}");
+    assert!(what[5].contains("hangs 2.") && what[6].contains("radius = 0.4 fits"), "{what:?}");
+    // Der freie Ort liegt neben dem Klotz und nicht auf ihm, und vor der Kammer statt in ihr
+    let free = |k: usize| d[k].as_ref().and_then(|d| d.free).unwrap();
+    let beside = free(3) - Vec3::new(5.0, 0.0, 0.0);
+    assert!(beside.y.abs() < 0.2 && (1.2..2.0).contains(&beside.length()), "{beside}");
+    let out = free(4) - Vec3::new(-6.0, 0.0, -6.0);
+    assert!(out.x.abs().max(out.z.abs()) > 1.9 && out.length() < 4.0, "{out}");
+}

@@ -31,6 +31,15 @@ struct Paper<'a> {
     half: f32,
     out: String,
 }
+const NORTH: Vec2 = Vec2::new(0.0, -1.0);
+/// Woher eine Linie kommt. "through the middle" sagt nur, wo sie vorbeikommt, aber keine Seite
+fn source(t: &Thing, or: Vec2) -> Vec2 {
+    t.from.or(t.at.filter(|d| *d != Vec2::ZERO)).unwrap_or(or)
+}
+/// Die Seite gegenüber. Die Mitte hat keine, von dort geht es nach `or`
+fn across(d: Vec2, or: Vec2) -> Vec2 {
+    if d == Vec2::ZERO { or } else { -d }
+}
 fn list(p: Vec2) -> String {
     format!("[{:.0}, {:.0}]", p.x, p.y)
 }
@@ -42,12 +51,15 @@ impl Paper<'_> {
         self.all.iter().find(|t| t.what == w)
     }
     /// Wo ein Ding liegt. Ohne Angabe je Art woanders, damit nicht alles in der Mitte steht
-    fn spot(&self, t: &Thing) -> Vec2 {
-        if let Some(d) = t.at {
-            return (d * self.half * 0.55).round();
-        }
-        if let Some(on) = t.on.and_then(|w| self.first(w)).filter(|o| o.on != Some(t.what)) {
-            return self.spot(on);
+    fn spot(&self, thing: &Thing) -> Vec2 {
+        let mut t = thing;
+        // Dorf am Hügel, Hügel am See, See am Dorf: Das dreht sich im Kreis, also höchstens so viele Schritte wie Dinge
+        for _ in 0..self.all.len() {
+            if let Some(d) = t.at {
+                return (d * self.half * 0.55).round();
+            }
+            let Some(on) = t.on.and_then(|w| self.first(w)).filter(|o| o.on != Some(t.what)) else { break };
+            t = on;
         }
         let k = self.all.iter().position(|a| std::ptr::eq(a, t)).unwrap_or(0);
         (Vec2::from_angle(k as f32 * 2.4 + 0.7) * self.half * 0.3).round()
@@ -106,8 +118,8 @@ impl Paper<'_> {
                 h * 0.06 + 18.0
             ),
             What::Valley | What::Canyon => {
-                let d = t.from.unwrap_or(Vec2::new(0.0, -1.0));
-                let (a, b) = (self.edge(d), self.edge(t.to.unwrap_or(-d)));
+                let d = t.from.unwrap_or(NORTH);
+                let (a, b) = (self.edge(d), self.edge(t.to.unwrap_or(across(d, -NORTH))));
                 let (wide, deep, soft) =
                     if t.what == What::Canyon { (70.0 * k, 70.0 * k, 0.15) } else { (h * 0.35 * k, 55.0 * k, 0.9) };
                 let mid = (a + b) * 0.5 + (b - a).perp() * 0.09;
@@ -154,14 +166,14 @@ impl Paper<'_> {
                 5.0 + 4.0 * t.size
             )
         } else {
-            let d = t.from.or(t.at).unwrap_or(Vec2::new(0.0, -1.0));
+            let d = source(t, NORTH);
             let from = t.from_thing.and_then(|w| self.first(w)).map(|o| self.spot(o)).unwrap_or(self.edge(d) * 0.94);
             let to = match (t.to_thing.and_then(|w| self.first(w)), t.to) {
                 (Some(o), _) => format!("to = {}\n", list(self.spot(o))),
                 (None, Some(d)) => format!("to = {}\n", list(self.edge(d))),
                 // Ein Meer nimmt ihn auf, wo er es findet. Sonst quer durchs Land, der nächste Rand wäre keine Reise
                 _ if self.has(What::Sea) || self.has(What::Island) => String::new(),
-                _ => format!("to = {}\n", list(self.edge(-d))),
+                _ => format!("to = {}\n", list(self.edge(across(d, -NORTH)))),
             };
             format!(
                 "kind = \"river\"\nname = \"{name}\"\nfrom = {}\n{to}width = [{:.0}, {:.0}]\ndepth = {:.1}\n",
@@ -175,12 +187,14 @@ impl Paper<'_> {
     }
     fn way(&mut self, t: &Thing, k: usize) {
         let village = self.first(What::Village).map(|v| self.spot(v));
-        let d = t.from.or(t.at).unwrap_or(Vec2::new(1.0, 0.0));
+        let d = source(t, Vec2::X);
+        let away = self.border(across(d, -Vec2::X), -0.18);
         let a = t.from_thing.and_then(|w| self.first(w)).map(|o| self.spot(o)).unwrap_or(self.border(d, -0.18));
         let b = match (t.to_thing.and_then(|w| self.first(w)), t.to) {
             (Some(o), _) => self.spot(o),
             (None, Some(d)) => self.border(d, -0.18),
-            _ => village.unwrap_or(self.border(-d, -0.18)),
+            // "road from the village": Dort fängt sie schon an, also führt sie hinaus
+            _ => village.filter(|v| *v != a).unwrap_or(away),
         };
         let (kind, name) = (if t.what == What::Path { "path" } else { "road" }, &t.word);
         let name = if k == 0 { name.clone() } else { format!("{name}{}", k + 1) };
@@ -204,7 +218,7 @@ pub(super) fn write(sentence: &str, all: &[Thing], size: f32, seed: u32, stock: 
         p.say("\n[[layer]]                      # some ground to stand on\nkind = \"hills\"\nheight = 45\nsize = 480");
     }
     if let Some(t) = all.iter().find(|t| t.what == What::River) {
-        let d = -t.from.or(t.at).unwrap_or(Vec2::new(0.0, -1.0));
+        let d = across(source(t, NORTH), -NORTH);
         let to = t.to.or(t.to_thing.and_then(|w| p.first(w)).and_then(|o| o.at)).unwrap_or(d);
         p.say(&format!(
             "\n[[layer]]                      # the way the water runs\nkind = \"tilt\"\nheight = {:.0}\nangle = {:.0}",

@@ -1,11 +1,11 @@
 //! Die Schichten, die das ganze Land auf einmal brauchen, auf seinem Raster ausrechnen.
 use super::{beyond::beyond, lake_near, maps};
 use crate::{
-    desc::{LandDesc, LayerDesc, LayerKind, SplineDesc, SplineKind},
+    desc::{LandDesc, LayerDesc, LayerKind},
     field::{Field, distance},
     image::Heights,
     line::{Line, River},
-    mask::{Mask, Setting},
+    mask::{Known, Mask, Setting},
     shape::{self, Form, Lake},
     way::Way,
 };
@@ -57,7 +57,7 @@ pub(super) fn form(
 ) -> Result<Form> {
     let seed = l.seed.unwrap_or(d.seed.wrapping_mul(1_000_003).wrapping_add(i as u32 * 7919));
     let what = || format!("[[layer]] no. {} '{}' ({:?})", i + 1, l.name, l.kind);
-    let mask = Mask::new(&l.place, lines, lakes, seed).with_context(what)?;
+    let mask = Mask::new(&l.place, &Known { lines, lakes, volumes: None }, seed).with_context(what)?;
     Form::new(l, mask, seed, &shape::Ground { size: d.size, sea: d.sea, height, image }).with_context(what)
 }
 /// Alles, was das ganze Land braucht
@@ -86,7 +86,7 @@ pub(super) fn grid(
         let calm = (l.place.slope.is_some() || l.place.faces.is_some()).then(|| old.blurred(2, 2));
         let field = Some(calm.as_ref().unwrap_or(&old));
         let lakes = m.shore.as_ref();
-        let set = Setting { lines: &lines, lakes, sea: d.sea, field, far: None, maps: maps.as_ref() };
+        let set = Setting { lines: &lines, lakes, sea: d.sea, field, far: None, maps: maps.as_ref(), volumes: &[] };
         if !l.kind.whole() {
             let form = form(d, *i, l, &lines, &names, &|p| old.linear(p), image)?;
             if form.shapes() {
@@ -97,7 +97,8 @@ pub(super) fn grid(
             continue;
         }
         let seed = l.seed.unwrap_or(d.seed.wrapping_add(*i as u32 * 7919));
-        let mask = Mask::new(&l.place, &lines, &names, seed).with_context(what)?;
+        let known = Known { lines: &lines, lakes: &names, volumes: None };
+        let mask = Mask::new(&l.place, &known, seed).with_context(what)?;
         let weights = (!mask.everywhere() || l.strength != 1.0).then(|| {
             let mut w = old.like(old.v.clone());
             w.fill(|p, h| mask.weight(p, &set.facts(p, h), &set) * l.strength);
@@ -113,14 +114,13 @@ pub(super) fn grid(
                 let way = shape::route(&f, l, &ends, seed).with_context(what)?;
                 let r = River { depth: l.depth.unwrap_or(1.2), valley: l.valley.unwrap_or(20.0), layer: *i };
                 let shore = m.shore.as_ref();
-                f.fill(|p, h| shape::carve(p, h, &way, &r, true, shore.map_or(f32::MAX, |s| s.linear(p))));
+                note_cut(&way, &old, &l.name, &mut notes);
+                let line = Line::river(&l.name, way, r);
+                f.fill(|p, h| shape::carve(p, h, &line, &r, true, shore.map_or(f32::MAX, |s| s.linear(p))));
                 // Sein Ufer darf das Bett dessen nicht verschütten, in den er mündet
                 for (o, r) in lines[flat.len()..].iter().filter_map(|o| Some((o, o.river.as_ref()?))) {
-                    f.fill(|p, h| shape::carve(p, h, &o.way, r, false, f32::MAX));
+                    f.fill(|p, h| shape::carve(p, h, o, r, false, f32::MAX));
                 }
-                note_cut(&way, &old, &l.name, &mut notes);
-                let mut line = Line::new(&l.name, SplineKind::River, way, SplineDesc::default());
-                line.river = Some(r);
                 lines.push(line);
             }
             LayerKind::Lake => {
@@ -139,7 +139,7 @@ pub(super) fn grid(
     }
     let began = Instant::now();
     let lakes = m.shore.as_ref();
-    let set = Setting { lines: &lines, lakes, sea: d.sea, field: None, far: None, maps: None };
+    let set = Setting { lines: &lines, lakes, sea: d.sea, field: None, far: None, maps: None, volumes: &[] };
     let far = beyond(d, on, early, &set);
     took.push(("horizon".into(), began.elapsed().as_secs_f32()));
     let rivers = lines.split_off(flat.len());

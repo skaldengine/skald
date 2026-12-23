@@ -7,6 +7,31 @@ pub(super) const SPARE: f32 = 0.35;
 /// Teurer als das Übliche mal so viel: Dann ist es knapp, und niemand legt es weg
 const DEAR: f32 = 1.1;
 
+/// Warum eine bestellte Ware noch nicht da ist
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum Short {
+    /// So viel ist unterwegs
+    Coming(f32),
+    /// Kein anderes Haus hat sie je
+    Alone,
+    Money,
+    /// Alle anderen brauchen selbst, was sie haben
+    Spare,
+    Carts,
+    Soon,
+}
+impl std::fmt::Display for Short {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Coming(n) => return write!(f, "{n:.0} are on the way"),
+            Self::Alone => "no other building makes, keeps or imports it",
+            Self::Money => "there is no money to buy it",
+            Self::Spare => "nobody has any to spare",
+            Self::Carts => "every cart is busy",
+            Self::Soon => "it is ordered within the hour",
+        })
+    }
+}
 impl Town {
     /// Hält dieses Haus die Ware nur bereit?
     pub(super) fn keeps(&self, s: &Stage, h: usize, g: usize) -> bool {
@@ -67,7 +92,7 @@ impl Town {
         self.books.town("storehouses", spare as f64);
     }
     /// Warum kommt eine Ware nicht an?
-    pub(super) fn short_of(&self, s: &Stage, h: usize, g: usize) -> String {
+    pub(super) fn short_of(&self, s: &Stage, h: usize, g: usize) -> Short {
         let t = &s.tables[HOUSES];
         let coming = t.f(self.list.coming(g))[h];
         let left = |o: &u32| {
@@ -77,17 +102,17 @@ impl Town {
         let idle = |o: usize| self.carts[o].iter().any(|c| s.tables[CARTS].u(TASK)[*c as usize] == IDLE);
         let all = &self.makers[g].rows;
         if coming > 0.5 {
-            format!("{coming:.0} are on the way")
+            Short::Coming(coming)
         } else if all.iter().all(|o| *o as usize == h) {
-            "no other building makes, keeps or imports it".into()
+            Short::Alone
         } else if t.f(CASH)[h] < self.books.prices[g] {
-            "there is no money to buy it".into()
+            Short::Money
         } else if !all.iter().any(left) {
-            "nobody has any to spare".into()
+            Short::Spare
         } else if !idle(h) && !all.iter().filter(|o| left(o)).any(|o| idle(*o as usize)) {
-            "every cart is busy".into()
+            Short::Carts
         } else {
-            "it is ordered within the hour".into()
+            Short::Soon
         }
     }
 }

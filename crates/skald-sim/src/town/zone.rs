@@ -112,15 +112,18 @@ impl Town {
         if spare <= 0.0 {
             return;
         }
+        if let Some((_, k)) = self.best_business().filter(|b| b.0 > self.books.wage * 1.3) {
+            miss[k] = miss[k].max(spare / self.list.works[k].desc.workers as f32);
+        }
+    }
+    /// Welche Hausart am Tag das meiste je Arbeitendem einbringt, und wie viel
+    pub(super) fn best_business(&self) -> Option<(f32, usize)> {
         let gain = |w: &Works| {
             let best = w.recipes.iter().map(|r| self.margin(*r) / self.list.recipes[*r].hours).fold(0.0, f32::max);
             best * HOURS / w.desc.workers.max(1) as f32
         };
         let all = self.list.works.iter().enumerate().filter(|w| w.1.desc.workers > 0 && !w.1.desc.public);
-        let best = all.map(|(k, w)| (gain(w), k)).max_by(|a, b| a.0.total_cmp(&b.0));
-        if let Some((_, k)) = best.filter(|b| b.0 > self.books.wage * 1.3) {
-            miss[k] = miss[k].max(spare / self.list.works[k].desc.workers as f32);
-        }
+        all.map(|(k, w)| (gain(w), k)).max_by(|a, b| a.0.total_cmp(&b.0))
     }
     fn sprout(&mut self, s: &mut Stage, miss: &[f32]) {
         let dice = self.dice(s, 0x6A0 + self.fresh_built.len() as u32);

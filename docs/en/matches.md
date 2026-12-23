@@ -65,11 +65,34 @@ function draw() game:draw() end
 
 `[[spawn]]`: `team` (empty = everybody), `pos`, `yaw`, `radius`, `zone`. A place with the name of a zone belongs to whoever holds that zone, as long as nobody contests it: on a large map people return near the front instead of walking all the way again. Each team needs places without `zone` too. Nobody arrives where an enemy looks: each place is rated by the distance to enemies, whether they see it, where somebody has just died, and how far the own team is away. `match.explain()` shows the last ratings.
 
+### Places check themselves
+
+In a scene with [`[nav]`](ai.md#nav-in-the-scene-file) `skald check` tries every `[[spawn]]`, `[[zone]]`, `[[flag]]` and `[[site]]` of the matches its script plays, the ones that follow each other, those with `like` on one of them, and the `[[nav.spot]]` of the scene:
+
+```
+matches/depot.toml:41: [[spawn]] 3: nobody can stand there: it lies in something solid, under the ground or where there is no ground. The nearest free place is pos = [6.35, 0, -2.1]
+```
+
+It also reports places that hang in the air, a zone with no room in it, places from where nobody gets to the others, and a `radius` that reaches into a closed room. What it suggests can be written into the file as it is, with `ground = true` too.
+
+### The edge of the map
+
+```toml
+[bounds]
+area = [-424, 124, -232, 366]     # [x, z, x, z] in metres, the smaller corner first
+seconds = 8
+damage = 30
+```
+
+Walls are not needed where a map ends. Whoever leaves `area`, on foot or in a vehicle, sees how many `seconds` are left and an arrow that leads back; near the edge a line on the ground shows where it runs. After that everybody outside takes `damage` per second, past armour. Time comes back twice as fast as it went, so a short step inside does not start it anew. Bots choose nothing outside and come back if something pushed them out. Without `area` there is no edge.
+
+`game.cfg.bounds` holds the values, `player.out` the seconds somebody has left, nil inside. The part of the [screen](#on-the-screen) is `board.bounds`. All places in the file have to be inside, `skald check` says which are not.
+
 ### Large maps
 
-A match on a [landscape](land.md) is a match file with `ground = true` and a scene with `land` and [`[nav]`](ai.md#nav-in-the-scene-file). Give `area` there: bots stay inside it, and only this part gets a mesh. `cell = 0.2` is enough outdoors. On slopes a zone needs height, 6 m instead of 3; its floor is the ground in its middle.
+A match on a [landscape](land.md) is a match file with `ground = true` and a scene with `land` and [`[nav]`](ai.md#nav-in-the-scene-file). Give `area` there: bots stay inside it, and only this part gets a mesh. People are held by [`[bounds]`](#the-edge-of-the-map). `cell = 0.2` is enough outdoors. On slopes a zone needs height, 6 m instead of 3; its floor is the ground in its middle.
 
-Several zones, `[[spawn]]` with `zone` near each of them and a [vehicle](weapons.md#vehicles) per team keep the walks short. Bots go on foot. `games/labor/scenes/pvp_dorf.toml` in the repository of the engine is an example with sixteen players, three zones and two cars.
+Several zones, `[[spawn]]` with `zone` near each of them and a [vehicle](weapons.md#vehicles) per team keep the walks short. Bots drive them where the scene has a [mesh for cars](weapons.md#vehicles). `games/labor/scenes/pvp_dorf.toml` in the repository of the engine is an example with sixteen players, three zones and two cars.
 
 ## Modes
 
@@ -119,6 +142,7 @@ Everything about the state of a match is plain values in `game.s`, for the netwo
 |---|---|
 | `match:phase` | `phase, was, round` |
 | `match:kill` | `p, by, assists, weapon, zone, dist` |
+| `match:bounds` | `p, out`: somebody has left the area, or is back and has all the time again |
 | `match:score` | `team, p, points, why` |
 | `match:win` | `team, why, over` |
 | `match:ping` | `p, pos, kind` |
