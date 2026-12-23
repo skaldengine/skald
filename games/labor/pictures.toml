@@ -218,6 +218,27 @@ name = "stoffe_plain"
 scene = "stoffe"
 at = 2
 eval = "plainly(true)"
+[[picture]]
+name = "stoffe_paint"
+scene = "stoffe_lack"
+at = 2
+cam = [-9.2, 1.7, 7.6]
+target = [-2.6, 0.55, 0.4]
+fov = 46
+[[picture]]
+name = "stoffe_paint_close"
+scene = "stoffe_lack"
+at = 2
+cam = [-1.2, 1.35, 3.6]
+target = [-2.1, 0.75, 1.2]
+fov = 34
+[[picture]]
+name = "stoffe_dirt"
+scene = "stoffe_lack"
+at = 2
+cam = [7.6, 1.5, 6.4]
+target = [9.2, 0.55, 0.6]
+fov = 50
 
 # Graphics card
 [[picture]]

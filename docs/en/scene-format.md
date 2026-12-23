@@ -133,6 +133,8 @@ An entity needs at least one of `model`, `character`, `collider`, `light`, `fire
 | `snow` | −1 | Snow cover, −1 = `env.snow_cover` |
 | `glow` | 0 | Multiplies all emissive parts of the material |
 | `tint` | `[1, 1, 1, 0]` | Colour, and how strongly it applies |
+| `dirt` | 0 | 0–1: [mud and dust](materials.md#dirt), 1 = caked |
+| `dirt_color` | `[0.20, 0.135, 0.08]` | |
 | `paint` | `{}` | Swap materials for this entity only: `{ w_cloak = "cloak_red" }` |
 | `visible` | true | |
 | `wind` | false | Bend with the wind, for plants. They also give way to the feet of characters and to the downwash of flying creatures. The alpha of the vertex colours says how far a point moves: 1 = about a metre, a blade of grass wants 0.1 at the tip and 0 at the root. |

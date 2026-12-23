@@ -1,0 +1,96 @@
+# Car paint: speed shapes, as car makers use them to judge a colour, in front of a hall with straight edges.
+# scripts/stoffe_lack.luau: the camera walks along, E lets it rain, F turns day into night.
+# Keys: skald docs car-paint
+[env]
+fog = 0.0008
+fog_far = 80
+exposure = 1.0
+contrast = 1.10
+vignette = 0.2
+snow_cover = 0
+snowfall = 0
+
+[sky]
+time = 9.6
+day = 172
+latitude = 48
+north = 200
+
+[weather]
+state = "fair"
+pace = 6
+
+[camera]
+pos = [-5.2, 1.6, 7.4]
+target = [-1.2, 0.5, 0]
+fov = 40
+
+[[entity]]
+name = "ground"
+model = "stoffe_platz"
+[[entity]]
+name = "hall"
+model = "stoffe_halle"
+collider = { shape = "mesh" }
+[[entity]]
+name = "tubes"
+model = "stoffe_licht"
+
+[[entity]]
+name = "red"
+model = "stoffe_form"
+pos = [-5.0, 0, 0.6]
+rot = [34, 0, 0]
+tags = ["form"]
+[[entity]]
+name = "beetle"
+model = "stoffe_form"
+paint = { stoffe_lack_rot = "stoffe_lack_kaefer" }
+pos = [-2.2, 0, 0.6]
+rot = [34, 0, 0]
+tags = ["form"]
+[[entity]]
+name = "black"
+model = "stoffe_form"
+paint = { stoffe_lack_rot = "stoffe_lack_schwarz" }
+pos = [0.6, 0, 0.6]
+rot = [34, 0, 0]
+tags = ["form"]
+[[entity]]
+name = "silver"
+model = "stoffe_form"
+paint = { stoffe_lack_rot = "stoffe_lack_silber" }
+pos = [3.4, 0, 0.6]
+rot = [34, 0, 0]
+tags = ["form"]
+[[entity]]
+name = "white"
+model = "stoffe_form"
+paint = { stoffe_lack_rot = "stoffe_lack_weiss" }
+dirt = 0.3
+pos = [6.2, 0, 0.6]
+rot = [34, 0, 0]
+tags = ["form"]
+[[entity]]
+name = "wrap"
+model = "stoffe_form"
+paint = { stoffe_lack_rot = "stoffe_lack_folie" }
+pos = [9.0, 0, 0.6]
+rot = [34, 0, 0]
+tags = ["form"]
+[[entity]]
+name = "old"
+model = "stoffe_form"
+paint = { stoffe_lack_rot = "stoffe_lack_alt" }
+pos = [-7.8, 0, 0.6]
+rot = [34, 0, 0]
+tags = ["form"]
+[[entity]]
+name = "tinted"
+model = "stoffe_form"
+paint = { stoffe_lack_rot = "stoffe_lack_silber" }
+tint = [0.10, 0.28, 0.90, 1]
+dirt = 0.65
+pos = [11.8, 0, 0.6]
+rot = [34, 0, 0]
+tags = ["form"]

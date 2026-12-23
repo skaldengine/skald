@@ -74,7 +74,9 @@ Hit hit_at(Frame* f, uint inst, uint prim, float2 bc, float3 o, float3 d, float 
         : an.y > an.z                    ? lp.zx
                                          : lp.xy;
     float lod = clamp(log2(max(h.t * cone * mt.a.tile * tex_size(mt.a.base), 1)), 0, 9);
-    h.albedo = T2[NonUniformResourceIndex(mt.a.base)].SampleLevel(S_REPEAT, uv * mt.a.tile, lod).rgb * mt.a.tint.rgb;
+    h.albedo = mt.a.tint.rgb;
+    if ((mt.flags & M_PLAIN) == 0)
+        h.albedo *= T2[NonUniformResourceIndex(mt.a.base)].SampleLevel(S_REPEAT, uv * mt.a.tile, lod).rgb;
     h.lamp = (i->flags & I_LAMP) != 0;
     h.channels = i->channels;
     h.rough = mt.mean_rough;

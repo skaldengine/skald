@@ -87,7 +87,7 @@ A condition is `{ by, from, to, size }`. Where the value is `from` the layer is 
 | `ground` | Metres above the ground. Without `[env.contact]`, and for characters: above the origin of the model |
 | `slope` | Where the surface faces: 1 = up, 0 = wall, −1 = ceiling |
 | `cavity` | Corners and joints: 1 = deep inside |
-| `edge` | Blue of the vertex colours, which generators use for edges |
+| `edge` | Edges, wherever the model has rounded ones: 1 = the edge has a radius of 2 cm or less, 0 = flat or hollow. `size = 5` counts edges five times as round |
 | `noise` | Patches, `size` metres large. Values lie around 0.5, `from = 0.45, to = 0.55` gives clear patches on half of the surface |
 | `relief` | Height of the texture below: 0 = joint, 1 = top |
 | `picture` | The mask of the texture set of `a` (`<set>_mask.png`) |
@@ -96,6 +96,24 @@ A condition is `{ by, from, to, size }`. Where the value is `from` the layer is 
 | `seed` | Random number of the entity, 0–1: `from = 0.6, to = 0.7` gives the layer to every third thing |
 
 All materials run through the same shader. Changing, adding or removing a layer compiles nothing and shows at once in dev mode. A layer costs time only on the pixels it covers. Reflections and bounced light see `a` and `b` only.
+
+## Dirt
+
+Everything that moves collects dirt while the game runs, or none, if the game says so. `dirt` of an [entity](scene-format.md#entity-one-thing) says how much: a car after a rally stage, a wanderer up to the knees in mud, a horse.
+
+```lua
+car.dirt = math.min(car.dirt + slip * dt * 0.02, 0.8)
+car.dirt_color = v3(0.32, 0.24, 0.15)       -- the ground it drives on
+```
+
+| `dirt` | Looks like |
+|---|---|
+| 0.1 | A veil of dust on top, a grey edge at the bottom |
+| 0.4 | Splashes up to half a metre above the origin of the model |
+| 0.7 | Mud everywhere below one metre, streaks above, dull all over |
+| 1 | Caked |
+
+It covers every material including [paint](#car-paint), skin and cloth, takes away their shine and gets wet in the rain. Whatever is attached to a dirty entity is as dirty as its carrier, unless it has its own value. Rain does not wash it off by itself. Entities with `dirt = 0` cost nothing.
 
 ## Car paint
 

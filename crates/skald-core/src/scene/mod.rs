@@ -25,7 +25,7 @@ pub use accept::AcceptDesc;
 pub use camera::CamDesc;
 pub use curve::{Curve, Named};
 pub use cutscene::{CutAnim, CutDesc, CutFace, CutLine, CutSound, FlyKey, Point, ShotDesc, TrackDesc};
-pub use entity::{ColliderDesc, EntityDesc, Scale, quat_deg};
+pub use entity::{ColliderDesc, EntityDesc, MUD, Scale, quat_deg};
 pub use lamp::{Kind, LightDesc, Unit, bits, channels};
 pub use light::FireDesc;
 pub use load::HEAD;

@@ -22,6 +22,9 @@ impl Scale {
     }
 }
 
+/// Trockener Schlamm
+pub const MUD: [f32; 3] = [0.20, 0.135, 0.08];
+
 /// Festkörper: "box" (halbe Kanten), "capsule"/"cylinder" (Radius, halbe Höhe), "sphere" (Radius),
 /// "mesh" (die Dreiecke des Modells), "none"
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
@@ -51,6 +54,9 @@ pub struct EntityDesc {
     pub snow: f32,
     pub glow: f32,
     pub tint: [f32; 4],
+    /// Dreck, 0 = sauber, 1 = verkrustet, und seine Farbe
+    pub dirt: f32,
+    pub dirt_color: [f32; 3],
     /// Andere Materialien nur für dieses Ding: `{ w_tunic = "tuch_rot" }`
     pub paint: BTreeMap<String, String>,
     pub visible: bool,
@@ -93,6 +99,8 @@ impl Default for EntityDesc {
             snow: -1.0,
             glow: 0.0,
             tint: [1.0, 1.0, 1.0, 0.0],
+            dirt: 0.0,
+            dirt_color: MUD,
             paint: BTreeMap::new(),
             visible: true,
             wind: false,

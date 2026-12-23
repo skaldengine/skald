@@ -2,12 +2,14 @@
 #pragma once
 #include "geometry_lists.slang"
 #include "material_contact.slang"
+#include "material_dirt.slang"
 #include "material_face.slang"
 #include "material_foliage.slang"
 #include "material_glow.slang"
 #include "material_ground.slang"
 #include "material_moss.slang"
 #include "material_object.slang"
+#include "material_paint.slang"
 #include "material_snow.slang"
 #include "material_stack.slang"
 #include "material_wear.slang"
@@ -21,7 +23,11 @@ float3 varied(Work w) {
 }
 /// Gegenstände, Figuren und Berge: alle Schritte in ihrer Reihenfolge
 void object(inout Work w, VOut v) {
-    object_base(w, v);
+    if ((w.m.flags & M_PLAIN) != 0)
+        plain_base(w);
+    else
+        object_base(w, v);
+    if ((w.m.flags & M_PAINT) != 0) paint(w, v);
     float schroff = 0;
     if ((w.m.flags & M_MOUNTAIN) != 0 && w.dist < 900) schroff = mountain(w, v);
     if ((w.m.flags & M_LAYER_B) != 0 && v.color.a > .004) object_second(w, v);
@@ -103,11 +109,13 @@ GOut shade(VOut v) {
         body(w, v);
     else
         object(w, v);
+    if (w.i->dirt != 0) dirty(w, v);
     stand(w, v, soil);
     if (w.i->wet.x >= 1) wet_body(w, v);
     if (f->water_map != NONE) wet_shore(w, v);
     wet_falls(w, v);
     weathered(w, v);
+    paint_done(w, v);
     // Normalen dürfen nicht hinter die Fläche zeigen
     float nv = dot(w.s.n, w.view);
     if (nv < .02) w.s.n = normalize(w.s.n + w.view * (.02 - nv));
