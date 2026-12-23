@@ -144,6 +144,8 @@ subtitles.show({ who = "Ketil", text = "Mind the wall.", secs = 3 })
 
 ## Voices
 
-A recording has the key of its line as its name: `voice/<language>/<conversation>/<key>.ogg` (or `.wav`), for cutscenes `voice/<language>/cutscene/<key>.ogg`. Then the line lasts as long as the recording. A language without its own recordings uses those of the first one. If the character has a face, the mouth moves with it.
+A recording has the key of its line as its name: `voice/<language>/<conversation>/<key>.ogg` (or `.wav`), for cutscenes `voice/<language>/cutscene/<key>.ogg`. Then the line lasts as long as the recording. A language without its own recordings uses those of the first one. 
+
+A character with a [face](faces.md) moves the lips to the recording. The text of the line helps to find the sounds, in German and English. Without a recording the lips follow the text alone, in any language. Expressions from the brackets, `Ketil (sad): …`, last until the next line of the same character. Characters without a face just do not move the mouth.
 
 `skald text export` lists the keys.
