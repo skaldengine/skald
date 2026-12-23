@@ -61,7 +61,7 @@ local function paint()
         local text = tr("use." .. u.o.text, nil, u.o.text)
         local wide = 34 + 12 + ui:measure(text, 20)
         ui:rect(x - wide / 2 - 14, y - 24, wide + 28, 48, { 0.02, 0.025, 0.03, 0.5 * c.k }, 24, 6)
-        glyphs.hint("use", text, x - wide / 2, y, 34, c.k)
+        glyphs.hint("use", text, x - wide / 2, y, 34, c.k, nil, p.input)
         if c.held > 0 then ui:ring(x - wide / 2 + 17, y, 24, 3, c.held / u.o.hold, { 1, 0.86, 0.5, c.k }) end
     end
 end

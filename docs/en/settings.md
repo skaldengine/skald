@@ -44,9 +44,10 @@ The menus come in English and German. Add a language with `menu.words.fr = { set
 local glyphs = require("skald/glyphs")
 glyphs.hint("use", "Open", x, y)     -- the key for `use` and a text, returns the width
 glyphs.action("dodge", x, y, 34)     -- only the key, 34 high
+glyphs.hint("use", "Open", x, y, 34, 1, nil, p.input)  -- for one of several players: the button of their device
 ```
 
-They show what the player really has to press: the key of their keyboard layout, or the button of an Xbox or PlayStation gamepad. All symbols are drawn by the engine. `glyphs.draw(name, x, y, height)` draws any key from the list in [`input.toml`](#keys-inputtoml).
+They show what the player really has to press: the key of their keyboard layout, or the button of an Xbox or PlayStation gamepad. All symbols are drawn by the engine. `glyphs.draw(name, x, y, height)` draws any key from the list in [`input.toml`](#keys-inputtoml). `glyphs.of("use", p.input)` returns its name. When several play at one computer, pass the device of the player as the last argument, otherwise the symbol follows whoever pressed something last.
 
 ## Options a game gets for free
 

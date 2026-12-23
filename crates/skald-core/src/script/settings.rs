@@ -178,6 +178,8 @@ fn keys<M: UserDataMethods<SettingsU>>(m: &mut M) {
                 set!(t, "name" => &a.name[..], "label" => a.label.get(l), "fixed" => a.fixed);
                 set!(t, "group" => &a.group[..], "group_label" => group(&a.group), "hold" => a.hold);
                 Device::ALL.iter().try_for_each(|v| t.set(v.name(), s.bound(a, *v).to_vec()))?;
+                // Die zweite Hälfte der Tastatur, wenn zwei an ihr sitzen
+                t.set("keys2", a.keys2.clone())?;
                 Ok(t)
             })
             .collect::<R<Vec<_>>>()
