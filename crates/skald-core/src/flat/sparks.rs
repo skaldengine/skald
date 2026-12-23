@@ -120,7 +120,8 @@ mod tests {
     #[test]
     fn a_burst_of_a_script_flies_apart_and_glows() {
         let (mut fx, l) = (Fx::new(true), Library::plain());
-        let d = FxDesc { kind: "funke".into(), spread: 4.0, life: 0.5, color: [4.0, 2.0, 0.6, 1.0], ..Default::default() };
+        let d =
+            FxDesc { kind: "funke".into(), spread: 4.0, life: 0.5, color: [4.0, 2.0, 0.6, 1.0], ..Default::default() };
         fx.burst(&l, &d, 26).unwrap();
         fx.step(&l, 0.1);
         let (b, k, age) = fx.flying().next().unwrap();
