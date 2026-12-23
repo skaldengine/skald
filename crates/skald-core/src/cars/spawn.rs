@@ -124,6 +124,7 @@ impl World {
             since_crash: 1.0,
             bang: 0.0,
             noise: Noise::default(),
+            turf: Default::default(),
         };
         g.cars.insert(id, v);
         // Räder stehen vom ersten Bild an richtig

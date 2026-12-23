@@ -11,6 +11,7 @@ mod parts;
 mod scars;
 mod spawn;
 mod tick;
+mod turf;
 
 pub use keep::Kept;
 pub use load::Track;
@@ -69,6 +70,7 @@ pub struct Vehicle {
     /// Letzter Aufprall, für Rütteln und Klang
     pub bang: f32,
     noise: noise::Noise,
+    turf: turf::Turf,
 }
 #[derive(Clone)]
 pub struct Driver {

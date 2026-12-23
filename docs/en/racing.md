@@ -56,7 +56,7 @@ The ground under the wheels is computed from the line itself, not from triangles
 
 ### Surfaces
 
-`asphalt`, `concrete`, `kerb`, `paint`, `gravel`, `dirt`, `grass`, `sand`, `snow`, `ice`, `cobbles`, `metal`, `wood`. Each has grip, softness, roughness, dust and sound. Away from a track the surface comes from the [names of materials](sound.md#surfaces). Change or add some in `surfaces.toml`:
+`asphalt`, `concrete`, `kerb`, `paint`, `gravel`, `dirt`, `grass`, `sand`, `snow`, `ice`, `cobbles`, `metal`, `wood`. Each has grip, softness, roughness, dust and sound. Away from a track the surface comes from the [names of materials](sound.md#surfaces). On a [landscape](land.md) every wheel asks for the name of the ground below it: `gravel` is gravel, `meadow` grass, `rock` concrete, `road` asphalt and `path` dirt, and a surface of your own with the name of the ground goes before all of them. The `grip` of the ground is multiplied on top. Trees and rocks of a landscape stop cars like any wall. Change or add some in `surfaces.toml`:
 
 ```toml
 [gravel]

@@ -1,4 +1,5 @@
 //! Boden unter den Rädern: die gerechnete Straße, feste Dinge oder das Gelände, je nachdem, was oben liegt.
+use super::turf::Turf;
 use crate::{assets::Height, phys::Phys};
 use glam::Vec3;
 use skald_drive::{Ground, Spot, surface::bumps, track::Road};
@@ -15,7 +16,7 @@ pub struct Floor<'a> {
     pub height: Option<&'a Height>,
     /// Nummern der Beläge fester Dinge und des Geländes
     pub known: &'a std::collections::BTreeMap<u32, u8>,
-    pub soil: u8,
+    pub turf: &'a Turf,
     /// Dinge, deren Belag noch niemand nachgesehen hat
     pub asked: &'a RefCell<BTreeSet<u32>>,
     /// Liegt überhaupt etwas Festes in der Nähe?
@@ -52,15 +53,13 @@ impl Floor<'_> {
                 break;
             }
         }
-        (0.0..=max).contains(&dist).then_some(Spot {
-            dist,
-            normal,
-            surface: self.soil,
-            wet: 0.0,
-            even: false,
-            who: 0,
-            vel: Vec3::ZERO,
-        })
+        let p = from + dir * dist;
+        // Über dem Eingang einer Höhle trägt nichts
+        if !(0.0..=max).contains(&dist) || h.is_land() && h.open(p.x, p.z) {
+            return None;
+        }
+        let (surface, grip) = self.turf.near(p);
+        Some(Spot { dist, normal, surface, grip, wet: 0.0, even: false, who: 0, vel: Vec3::ZERO })
     }
 }
 impl Ground for Floor<'_> {
@@ -75,7 +74,7 @@ impl Ground for Floor<'_> {
                 0
             });
             let vel = self.phys.speed_of(who, from + dir * dist);
-            best = Some(Spot { dist, normal, surface, wet: 0.0, even: false, who, vel });
+            best = Some(Spot { dist, normal, surface, grip: 1.0, wet: 0.0, even: false, who, vel });
         }
         let mut b = best?;
         b.wet = self.wetness(from + dir * b.dist);

@@ -1,11 +1,12 @@
 //! Ein Bild für alle Autos: Fahrer denken, jedes Auto rechnet seine kleinen Schritte, dann stößt die Engine sie an
 //! Wände und aneinander.
-use super::{Assist, Driver, Garage, Vehicle, floor::Floor};
+use super::{Assist, Driver, Garage, Vehicle, floor::Floor, turf};
 use crate::{
+    land::Country,
     phys::spin_between,
     world::{Event, World},
 };
-use glam::{Vec2, Vec3};
+use glam::{Vec2, Vec3, Vec3Swizzles};
 use skald_drive::{
     Air, G, Pedals,
     pilot::Other,
@@ -132,9 +133,17 @@ impl Garage {
         let dt = w.dt;
         let wind = w.wind();
         let soil = self.surfaces.find(ground_name(&w.scene.sound.ground)).unwrap_or(0);
+        let land = w.height.as_ref().and_then(|h| h.soil::<Country>());
         let asked = RefCell::new(BTreeSet::new());
         for (id, v) in &mut self.cars {
             v.ghost = (v.ghost - dt).max(0.0);
+            match &land {
+                None => v.turf.all(soil),
+                Some(l) => {
+                    let wheels = std::array::from_fn(|i| v.car.wheel_pose(i, false).0.xz());
+                    v.turf.feel(wheels, |p| turf::of_land(l, &self.surfaces, &w.book.surfaces, p, soil));
+                }
+            }
             let c = &mut v.car;
             let wanted = c.pedals;
             if v.held {
@@ -148,7 +157,7 @@ impl Garage {
                 phys: &w.phys,
                 height: w.height.as_deref(),
                 known: &self.known,
-                soil,
+                turf: &v.turf,
                 asked: &asked,
                 solid: w.phys.solid_in(mid - reach, mid + reach),
                 wet: w.weather.wet.clamp(0.0, 1.0),
@@ -230,7 +239,7 @@ impl Garage {
     }
 }
 /// Name eines Belags für Autos zu einem Belag des Klangs
-fn ground_name(n: &str) -> &str {
+pub(super) fn ground_name(n: &str) -> &str {
     match n {
         "stone" | "tile" | "brick" => "concrete",
         "mud" | "earth" => "dirt",

@@ -1,7 +1,10 @@
 //! Stämme, gegen die man läuft: Körper gibt es nur um Figuren und lose Teile. Alles hängt allein davon ab, wo die
 //! sind, nie von der Uhr, damit jeder Lauf gleich verläuft.
 use super::Scape;
-use crate::{scene::ColliderDesc, world::World};
+use crate::{
+    scene::ColliderDesc,
+    world::{CHAR, LOOSE, World},
+};
 use glam::{IVec2, Quat, Vec2, Vec3, Vec3Swizzles};
 use std::collections::HashSet;
 
@@ -9,7 +12,9 @@ use std::collections::HashSet;
 const EDGE: f32 = 16.0;
 /// So nah an einem Feld muss etwas sein, damit seine Stämme fest werden
 const NEAR: f32 = 10.0;
-/// So viele Felder kommen in einem Bild dazu
+/// So viele Sekunden sieht ein Auto voraus
+const AHEAD: f32 = 0.4;
+/// So viele Felder kommen in einem Bild dazu, und noch einmal so viele für jedes Auto
 const PORTION: usize = 2;
 /// Nummern der Stämme beginnen hinter denen aller Dinge
 const FIRST: u32 = 0xC000_0000;
@@ -69,16 +74,25 @@ impl World {
         let loose =
             |e: &&crate::world::Entity| e.char.is_some() || e.body.as_ref().is_some_and(|b| b.on && b.mass > 0.0);
         let mut new: Vec<(i32, i32)> = vec![];
-        for e in self.entities.iter().filter(loose) {
-            for c in cells(e.pos.xz()) {
+        let mut near = |p: Vec2| {
+            for c in cells(p) {
                 match s.trunks.get_mut(&c) {
                     Some(t) => t.seen = s.tick,
                     None if !new.contains(&c) => new.push(c),
                     None => {}
                 }
             }
+        };
+        // Autos zuerst, sie sind schnell da
+        let mut most = PORTION;
+        for v in self.garage.iter().flat_map(|g| g.cars.values()) {
+            let (at, way) = (v.car.s.pos.as_vec3().xz(), v.car.s.vel.xz() * AHEAD);
+            let n = (way.length() / EDGE).ceil();
+            (0..=n as u32).for_each(|k| near(at + way * (k as f32 / n.max(1.0))));
+            most += PORTION;
         }
-        for c in new.into_iter().take(if all { usize::MAX } else { PORTION }) {
+        self.entities.of(CHAR | LOOSE).filter(loose).for_each(|e| near(e.pos.xz()));
+        for c in new.into_iter().take(if all { usize::MAX } else { most }) {
             let cell = self.sprout(s, c);
             s.trunks.insert(c, cell);
         }
