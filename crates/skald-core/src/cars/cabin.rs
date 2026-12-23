@@ -1,4 +1,5 @@
-//! Lenkrad, Mensch am Steuer und Leuchten: eigene Dinge, die am Auto hängen.
+//! Lenkrad, Mensch am Steuer, Wischer und Leuchten: eigene Dinge, die am Auto hängen.
+use super::wipers::Wipers;
 use crate::{
     scene::{Kind, LightDesc},
     world::World,
@@ -22,6 +23,7 @@ pub struct Cabin {
     pub lights: f32,
     /// Glühfäden sind träge
     warm: f32,
+    pub wipers: Wipers,
 }
 /// Ein Kegel für beide Scheinwerfer: Aus der Ferne sind es ohnehin nicht zwei
 fn beam(d: &CarDesc, share: f32) -> LightDesc {
@@ -55,11 +57,20 @@ impl Cabin {
             brake: spawn(brake)?,
             front: spawn(front)?,
             reverse: spawn(reverse)?,
+            wipers: Wipers {
+                blades: d.wiper.iter().map(|w| spawn(&w.model)).collect::<Result<_>>()?,
+                ..Default::default()
+            },
             ..Default::default()
         })
     }
-    pub fn things(&self) -> [u32; 6] {
-        [self.wheel, self.driver, self.glass, self.brake, self.front, self.reverse]
+    pub fn things(&self) -> impl Iterator<Item = u32> {
+        let fixed = [self.wheel, self.driver, self.glass, self.brake, self.front, self.reverse];
+        fixed.into_iter().chain(self.wipers.blades.iter().copied())
+    }
+    /// Wischer an die Scheibe setzen, einmal, wenn beide am Auto sind
+    pub(super) fn fit(&self, w: &mut World, d: &CarDesc, car: &Car) -> Result<()> {
+        self.wipers.fit(w, &d.wiper, self.glass, (car.origin(), car.s.rot))
     }
     pub(super) fn show(&mut self, w: &mut World, d: &CarDesc, car: &Car, seen: bool, jumped: bool) {
         let (pos, rot) = (car.origin(), car.s.rot);
@@ -71,7 +82,7 @@ impl Cabin {
         let all = [
             (self.wheel, d.cabin.at, ring, seen, None),
             (self.driver, Vec3::ZERO, rot, seen && !self.inside, None),
-            (self.glass, Vec3::ZERO, rot, seen && !self.inside, None),
+            (self.glass, Vec3::ZERO, rot, seen && (d.cabin.clear || !self.inside), None),
             (self.brake, Vec3::ZERO, rot, seen, Some(self.warm * full + (1.0 - self.warm) * calm * self.lights)),
             (self.front, Vec3::ZERO, rot, seen, Some(self.lights)),
             (self.reverse, Vec3::ZERO, rot, seen, Some(if car.s.gear < 0 { 1.0 } else { 0.0 })),
@@ -87,5 +98,6 @@ impl Cabin {
                 e.light = (self.lights > 0.0).then(|| beam(d, self.lights));
             }
         }
+        self.wipers.show(w, &d.wiper, (pos, rot), seen, jumped);
     }
 }

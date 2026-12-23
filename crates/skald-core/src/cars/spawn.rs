@@ -140,7 +140,9 @@ impl World {
         // Räder stehen vom ersten Bild an richtig
         if let Some(mut g) = self.garage.take() {
             g.show(self);
+            let fitted = g.cars.get(&id).map_or(Ok(()), |v| v.cabin.fit(self, &v.make.desc, &v.car));
             self.garage = Some(g);
+            fitted.with_context(|| format!("cars/{name}.toml, [[wiper]]"))?;
         }
         for t in self.car(id).map_or_else(Vec::new, |v| v.things().collect()) {
             self.get_mut(t).into_iter().for_each(|e| e.prev = e.xform());

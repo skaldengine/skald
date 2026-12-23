@@ -613,3 +613,10 @@ scene = "fahrzeug_pass"
 at = 26
 ui = true
 limit = 6
+[[picture]]
+name = "fahrzeug_rain"
+scene = "fahrzeug"
+at = 9
+eval = "world.weather:set('rain', 0); world.weather.wet = 1; require('skald/drive').view = 'cockpit'"
+ui = true
+limit = 6

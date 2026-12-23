@@ -13,6 +13,7 @@ mod scars;
 mod soil;
 mod spawn;
 mod tick;
+mod wipers;
 
 pub use keep::Kept;
 pub use load::Track;

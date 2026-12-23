@@ -44,7 +44,8 @@ impl Make {
     pub fn models(&self) -> impl Iterator<Item = &String> {
         let d = &self.desc;
         let own = [&d.model, &d.front.wheel, &d.front.caliper, &d.rear.wheel, &d.rear.caliper];
-        let all = own.into_iter().chain(Self::cabin(d)).chain(d.part.iter().map(|p| &p.model));
+        let more = d.part.iter().map(|p| &p.model).chain(d.wiper.iter().map(|w| &w.model));
+        let all = own.into_iter().chain(Self::cabin(d)).chain(more);
         all.filter(|m| !m.is_empty())
     }
 }

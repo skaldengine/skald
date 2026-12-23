@@ -116,9 +116,23 @@ Models that belong to the car but are not part of its body. All are optional and
 | `cabin.wheel`, `cabin.at`, `cabin.tilt` | Steering wheel, which turns: its middle is the origin of the model and the side towards the driver faces +z. Place in the car and degrees it leans forward |
 | `cabin.driver` | Who sits in it. Not drawn from the cockpit camera |
 | `cabin.glass` | The windows. Not drawn from the cockpit camera, so that it looks out and light falls in |
+| `cabin.clear` | true = the windows have a [`glass`](transparency.md#glass) material. Then the cockpit camera looks through them, with drops, dirt and reflections |
 | `lamps.brake`, `lamps.front`, `lamps.reverse` | Models with an `emissive` material. In the body of the car such a material always glows: instruments. Their [`glow`](scene-format.md#entity-one-thing) follows the pedal, `car.lights` and the reverse gear |
 | `lamps.beam`, `lamps.beam_at` | 0, `[0, 0.65, -2.1]`: power of the light both headlamps throw together, 1 = 10 candela, and where it starts. 1500 is a good low beam |
 | `lamps.glow` | `[0.12, 1.0]`: of the brake lamps with the lights on, and when braking |
+
+### `[[wiper]]`
+
+```toml
+[[wiper]]
+model = "kestrel_wiper"     # lies along +x, pivot in its origin, the glass on its −z side
+at = [0, 0.82, -0.87]       # pivot, in the axes of the car
+rot = [180, -63, 0]         # at angle 0
+reach = [0.1, 0.56]         # m from the pivot: this part of the blade touches the glass
+swing = [22, 158]           # degrees: at rest and at the other end
+```
+
+Wipers clear the drops from `cabin.glass`. They start by themselves when it rains, slowly with pauses in a drizzle, without a pause in a downpour. `car.wipers = 0.5` sets them by hand, 0 = off, 1 = fastest, `nil` = by the rain again.
 
 ### `[[part]]`: what can come off
 
@@ -192,6 +206,7 @@ nil if the thing is not a car. Inputs stay until they are changed.
 | `dirt` | 0–1, comes from loose ground and wet roads. Can be set, `car.dirt = 0` washes it |
 | `things` | Everything that belongs to it: wheels, calipers, parts, lamps |
 | `lights` | 0–1, headlamps and tail lamps |
+| `wipers` | 0–1, or nil = as the rain needs it, see [`[[wiper]]`](#wiper) |
 | `inside` | true = the camera sits in the car, so the driver is not drawn. `drive.camera` sets it |
 | `track`, `lap`, … | See [Racing](racing.md) |
 | `car:place(pos, yaw, speed)` | Put it somewhere, standing or rolling |
