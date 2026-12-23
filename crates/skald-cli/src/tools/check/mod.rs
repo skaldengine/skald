@@ -36,7 +36,7 @@ pub fn check(root: &Workspace, game: &str, all: bool) -> Result<Vec<String>> {
     if let Err(e) = crate::perf::limits(&a) {
         err.insert(format!("{e:#}"));
     }
-    if let Err(e) = shaders(root, &a) {
+    if let Err(e) = shaders(root, &a, &mut err) {
         err.insert(format!("{e:#}"));
     }
     // Pakete: ihre Skripte, und was zwei von ihnen zugleich mitbringen
@@ -68,12 +68,15 @@ pub fn check(root: &Workspace, game: &str, all: bool) -> Result<Vec<String>> {
     }
     Ok(err.into_iter().collect())
 }
-/// Shader des Spiels für 3D: übersetzen und gegen die Materialien halten, die sie benutzen
-fn shaders(root: &Workspace, a: &Assets) -> Result<()> {
+/// Shader des Spiels für 3D: übersetzen und gegen die Materialien halten, die sie benutzen. Alles, was nicht stimmt, auf
+/// einmal
+fn shaders(root: &Workspace, a: &Assets, err: &mut Errors) -> Result<()> {
     let shelf = Shelf::load(&a.shaders())?;
-    shelf.prove(&crate::boot::shaders(root))?;
-    shelf.check(&a.materials()?)?;
-    skald_core::effects::Library::load(a)?.fit(&shelf)
+    let mut all = vec![shelf.prove(&crate::boot::shaders(root))];
+    all.extend(a.materials()?.iter().map(|m| shelf.check(std::slice::from_ref(m))));
+    all.push(skald_core::effects::Library::load(a)?.fit(&shelf));
+    err.extend(all.into_iter().filter_map(Result::err).map(|e| format!("{e:#}")));
+    Ok(())
 }
 /// Was kein Fehler ist, aber oft einer wird
 pub fn hints(root: &Workspace, game: &str) -> Result<Vec<String>> {
