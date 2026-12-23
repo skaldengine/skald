@@ -18,6 +18,7 @@ mod rewind;
 mod save;
 mod set;
 mod settings;
+mod sound;
 mod state;
 mod step;
 mod story;
@@ -48,6 +49,7 @@ pub const COMMANDS: &[Command] = &[
     story::STORY,
     save::SAVE,
     perf::PERF,
+    sound::SOUND,
     press::PRESS,
     step::STEP,
     strip::STRIP,

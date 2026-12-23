@@ -2,9 +2,12 @@
 use crate::{Kind, ThingKind};
 use serde::Serialize;
 use serde_json::{Value, json};
-use skald_core::scene::{
+use skald_core::{
+    scene::{
     COLUMNS, CamDesc, ClothDesc, EntityDesc, FireDesc, JointDesc, LightDesc, MistDesc, PhysicsDesc, RopeDesc,
     ScatterDesc, VehicleDesc, VolumeDesc,
+},
+    weather::{SkyDesc, WeatherDesc},
 };
 use std::sync::OnceLock;
 
@@ -56,6 +59,8 @@ pub fn defaults(kind: Kind, key: &str) -> &'static Value {
         v.push(("camera".into(), plain(&CamDesc::default())));
         v.push(("fire".into(), plain(&FireDesc::default())));
         v.push(("physics".into(), plain(&PhysicsDesc::default())));
+        v.push(("sky".into(), plain(&SkyDesc::default())));
+        v.push(("weather".into(), plain(&WeatherDesc::default())));
         v
     });
     let name = match kind {
@@ -132,12 +137,15 @@ mod tests {
     fn defaults_reach_into_optional_tables() {
         let e = Kind::Thing(ThingKind::Entity);
         let is = |p: &str, v: Value| assert!(equal(&default(e, "entity", p).unwrap(), &v), "{p}");
-        is("light.color", json!([1, 0.45, 0.14]));
-        is("light.color.1", json!(0.45));
+        is("light.dir", json!([0, -1, 0]));
+        is("light.dir.1", json!(-1));
         is("scale", json!(1));
         is("group", json!(""));
         assert!(default(e, "entity", "nosuch").is_none());
         assert_eq!(default(Kind::Table, "gold", "blend"), None);
         assert!(equal(&default(Kind::Table, "env", "wind").unwrap(), &json!(1)));
+        assert!(equal(&default(Kind::Table, "sky", "latitude").unwrap(), &json!(47)));
+        assert!(equal(&default(Kind::Table, "weather", "sounds.rain").unwrap(), &json!("")));
+        assert_eq!(default(Kind::Root, "", "remember"), None);
     }
 }

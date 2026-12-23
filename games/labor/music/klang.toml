@@ -1,0 +1,36 @@
+# Adaptive music of the sound lab. Tracks of a part run in step and follow `music:intensity`, parts change on the bar.
+bpm = 72
+beats = 4
+volume = -7
+start = "open"
+
+[part.open]
+bars = 8
+[[part.open.track]]
+sound = "klang_music_strings"
+[[part.open.track]]
+sound = "klang_music_harp"
+rise = [0.10, 0.30]
+[[part.open.track]]
+sound = "klang_music_flute"
+rise = [0.40, 0.60]
+[[part.open.track]]
+sound = "klang_music_drums"
+rise = [0.70, 0.90]
+
+[part.deep]
+bars = 8
+[[part.deep.track]]
+sound = "klang_music_deep"
+[[part.deep.track]]
+sound = "klang_music_harp"
+volume = -5
+rise = [0.45, 0.65]
+[[part.deep.track]]
+sound = "klang_music_strings"
+volume = -3
+rise = [0.55, 0.80]
+
+[sting.vista]
+sound = "klang_music_vista"
+at = "beat"

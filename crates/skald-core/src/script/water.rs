@@ -78,7 +78,7 @@ impl UserData for PoolU {
 /// Boote: `e:steer(1, 0.3)`, `e:moor(v3(…), 1.5)`
 pub(super) fn boat<M: UserDataMethods<Ent>>(m: &mut M) {
     const NONE: &str = "this entity has no boat = { … } in the scene";
-    m.add_method("steer", |lua, t, (power, rudder): (f32, Option<f32>)| {
+    m.add_method("drive", |lua, t, (power, rudder): (f32, Option<f32>)| {
         attempt(lua, |w| {
             let Some(h) = w.phys.helm(t.0) else { return bad(NONE) };
             (h.power, h.rudder) = (power, rudder.unwrap_or(0.0));

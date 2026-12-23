@@ -1,5 +1,6 @@
 //! Quelldateien finden und aufbereiten. Merkt sich über Kennungen, was im Cache noch aktuell ist.
 mod girth;
+mod lamp;
 mod mesh;
 mod shards;
 mod speech;
@@ -8,6 +9,8 @@ mod weave;
 
 pub use shards::shard_name;
 pub(super) use weave::fabrics;
+
+pub use speech::{Take, voice_name};
 
 use crate::files;
 use anyhow::Result;

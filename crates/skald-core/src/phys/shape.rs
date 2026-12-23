@@ -60,6 +60,9 @@ pub struct Faces {
 }
 
 impl Phys {
+    pub fn has_mesh(&self, name: &str) -> bool {
+        self.meshes.get(name).is_some_and(|m| m.tri.is_some())
+    }
     pub fn add_mesh(&mut self, name: &str, t: &[[Vec3; 3]]) -> Result<()> {
         let i = (0..t.len() as u32).map(|k| [3 * k, 3 * k + 1, 3 * k + 2]).collect();
         let tri = TriMesh::new(t.iter().flatten().map(|p| v(*p)).collect(), i)

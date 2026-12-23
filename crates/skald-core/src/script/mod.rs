@@ -15,6 +15,7 @@ mod face;
 mod files;
 mod game;
 mod input;
+mod lamp;
 mod motion;
 mod physics;
 mod print;

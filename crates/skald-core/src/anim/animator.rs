@@ -214,7 +214,8 @@ impl Animator {
     pub fn solve(&mut self, i: &Input, dt: f32, ground: &dyn Fn(f32, f32) -> (f32, Vec3), probe: Option<Probe>) {
         self.falls.clear();
         self.past.clone_from(&self.global);
-        if self.motion.is_some() {
+        // Im Sattel führt das Tier den Leib, nicht die Aufnahme
+        if self.motion.is_some() && self.saddle.is_none() {
             return self.solve_bones(i, dt, ground, probe);
         }
         let rig = self.rig.clone();
