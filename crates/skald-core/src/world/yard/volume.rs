@@ -48,7 +48,7 @@ impl World {
                 if air != Vec3::ZERO {
                     // Staudruck: halbe Luftdichte mal Fläche mal Quadrat der Geschwindigkeit
                     let rel = air - vel;
-                    dv += rel * (0.6 * area_per_kg * rel.length() * dt).min(0.5);
+                    dv += rel * (0.6 * area_per_kg() * rel.length() * dt).min(0.5);
                 }
             }
             dv

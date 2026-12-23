@@ -93,6 +93,7 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("entity", "collider.belt", "Collider", Maybe(&Step(0.05, " m/s"), "[0, 0, 1]")),
     ("entity", "climb", "Collider", Auto),
     ("entity", "breaks", "Collider", Auto),
+    ("entity", "falls", "Collider", Step(5.0, " kg")),
     ("entity", "name", "Script", Auto),
     ("entity", "group", "Script", Auto),
     ("entity", "tags", "Script", Words),

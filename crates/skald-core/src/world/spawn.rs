@@ -120,6 +120,7 @@ impl World {
             body: None,
             decals: Default::default(),
             breaks: true,
+            falls: 0.0,
             boat: None,
             plane: None,
             origin: None,
@@ -215,7 +216,7 @@ impl Entity {
         (self.visible, self.wind, self.rt, self.far) = (d.visible, d.wind, d.rt, d.far);
         self.shade = (!d.shade.is_empty()).then(|| Arc::new(d.shade.clone()));
         self.tags = d.tags.clone();
-        self.breaks = d.breaks;
+        (self.breaks, self.falls) = (d.breaks, d.falls);
         (self.light, self.fire) = (d.light.clone(), d.fire);
         self.effect = d.effect.as_ref().map(|e| e.at());
         self.plane = d.plane.as_ref().map(|p| Box::new(Flight::new(Arc::new(p.clone()))));

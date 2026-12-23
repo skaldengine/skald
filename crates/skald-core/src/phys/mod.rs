@@ -25,6 +25,8 @@ mod look;
 mod loose;
 mod many;
 mod men;
+mod mire;
+mod moved;
 mod mover;
 mod nature;
 mod pierce;
@@ -34,6 +36,7 @@ mod segment;
 mod shape;
 mod sketch;
 mod solid;
+mod stand;
 mod step;
 mod stone;
 mod tiles;
@@ -58,6 +61,8 @@ pub use layer::{HEFT, Rules, Tag};
 pub use limb::{LimbDesc, LimbId, Motion, TieId};
 pub use look::Sight;
 pub use men::Bump;
+pub use mire::{Give, Press};
+pub use moved::Moved;
 pub use mover::{Met, Slid, SlideDesc};
 pub use pierce::{Bore, ray_capsule};
 pub use rock::{Moving, Rock, mold};
@@ -122,6 +127,8 @@ pub struct Phys {
     /// Schwere lose Körper, die sich im letzten Bild bewegt haben
     rolled: Vec<Moved>,
     span: f32,
+    /// Wer am Ende des letzten Bildes schlief, nach Nummern geordnet
+    dozing: Vec<u32>,
     /// Feste Zahl von Kernen, 0 = so viele, wie sich lohnen
     pub threads: usize,
     pace: many::Pace,
@@ -129,6 +136,8 @@ pub struct Phys {
     stirred: Option<Vec<Moving>>,
     /// Quader, in denen feste Körper dazukamen, gingen oder umzogen. Gerechnetes Wasser tastet dort neu ab
     pub touched: Vec<(Vec3, Vec3)>,
+    /// Dieselben für alles, was darauf stand, siehe `stand.rs`
+    pub(crate) shaken: Vec<(Vec3, Vec3)>,
     /// Auftrieb der losen Teile, siehe `hull.rs`
     hulls: BTreeMap<u32, hull::Hull>,
     /// Dasselbe für Glieder und Bruchstücke
@@ -139,23 +148,9 @@ pub struct Phys {
     flesh: BTreeMap<u32, flesh::Flesh>,
     /// Was fern von jeder Kamera wartet, siehe `far.rs`
     still: BTreeMap<(u32, u32), far::Still>,
+    /// Kann noch einmal rechnen, was schon war, siehe `keep.rs`
+    again: bool,
 }
-/// Umzug eines festen Körpers in einem Bild
-#[derive(Clone, Copy, Debug)]
-pub struct Moved {
-    handle: ColliderHandle,
-    pub id: u32,
-    /// Lage seines Dings vorher und nachher
-    pub from: (Vec3, Quat),
-    pub to: (Vec3, Quat),
-}
-impl Moved {
-    /// Umzug eines Dings, das keinen eigenen Körper haben muss
-    pub fn of(id: u32, from: (Vec3, Quat), to: (Vec3, Quat)) -> Self {
-        Self { handle: ColliderHandle::invalid(), id, from, to }
-    }
-}
-
 impl Default for Phys {
     /// Eine leere Welt, die mit geteilten Steinen umgehen kann
     fn default() -> Self {
@@ -180,14 +175,17 @@ impl Default for Phys {
             rolled: vec![],
             span: 0.0,
             pace: Default::default(),
+            dozing: vec![],
             threads: 0,
             stirred: None,
             touched: vec![],
+            shaken: vec![],
             hulls: Default::default(),
             adrift: Default::default(),
             ruins: Default::default(),
             flesh: Default::default(),
             still: Default::default(),
+            again: false,
         }
     }
 }
@@ -231,6 +229,7 @@ impl Phys {
             let b = c.compute_aabb();
             let (low, high) = (g(b.mins), g(b.maxs));
             self.touched.push((low, high));
+            self.shaken.push((low, high));
             if let Some(s) = &mut self.stirred {
                 s.push((id, low, high));
             }
@@ -243,26 +242,6 @@ impl Phys {
         self.age_pierce(dt);
         self.sweep_carts();
         self.span = dt.max(1e-3);
-    }
-    pub fn note(&mut self, id: u32, from: (Vec3, Quat), to: (Vec3, Quat)) {
-        self.moved.extend(self.fixed.get(&id).map(|h| Moved { handle: *h, id, from, to }));
-    }
-    pub fn moved(&self) -> Vec<Moved> {
-        self.moved.clone()
-    }
-    /// Schwere lose Körper, die sich im letzten Bild bewegt haben
-    pub fn rolled(&self) -> &[Moved] {
-        &self.rolled
-    }
-    /// Umzug eines festen oder schweren losen Dings seit dem letzten Bild
-    pub fn moved_of(&self, id: u32) -> Option<Moved> {
-        self.moved.iter().chain(&self.rolled).find(|m| m.id == id).copied()
-    }
-    /// Wie schnell sich die Stelle `p` eines Dings gerade bewegt
-    pub fn speed_of(&self, id: u32, p: Vec3) -> Vec3 {
-        let fixed = self.moved.iter().find(|m| m.id == id).map(|m| (m.carry(p) - p) / self.span);
-        let loose = || Some(g(self.w.bodies.get(*self.bodies.get(&id)?)?.velocity_at_point(v(p))));
-        fixed.or_else(loose).unwrap_or(Vec3::ZERO)
     }
     pub fn remove(&mut self, id: u32) {
         self.drop_limbs(id);

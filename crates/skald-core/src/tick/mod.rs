@@ -123,6 +123,7 @@ impl World {
         self.tend_trunks(false);
         self.tiles();
         self.push_matter();
+        self.sink_in();
         let ents = &mut self.entities;
         self.phys.step(self.dt.max(1e-4), |id, p, q| {
             let Some(i) = ents.at(id) else { return };

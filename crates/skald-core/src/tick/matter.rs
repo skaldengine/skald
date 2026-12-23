@@ -89,6 +89,7 @@ impl World {
         self.feel_wrecks(&touches);
         self.read_wrecks();
         self.bear_wrecks();
+        self.tend_stand();
         for t in touches.iter().take(TOLD) {
             let kinds = [t.a.kind, t.b.kind].map(|k| self.phys.rules.kind_name(k).to_string());
             let (a, b, pos, normal, speed, impulse) = (t.a.id, t.b.id, t.pos, t.normal, t.speed, t.impulse);

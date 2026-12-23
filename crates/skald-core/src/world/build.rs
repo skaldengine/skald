@@ -186,6 +186,7 @@ impl World {
             tape: None,
             reel: None,
             stamps: vec![],
+            mire: Default::default(),
             decals: Default::default(),
             water: Arc::new(WaterSet::new(&scene.water)),
             steps: super::Steps::new(&scene),
