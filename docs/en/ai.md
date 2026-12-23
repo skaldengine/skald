@@ -500,6 +500,8 @@ Your own options ask with `ai.ask(me, foe, "melee", priority)`, which is true wh
 
 Minds are part of a [save](saving.md): mood, what they know about whom and where, health, and the numbers, texts and booleans in `me.data`. The script or the scene makes them again as always, and each one goes on where it was. Whoever was dead gets `ai:fallen` instead of `death`, so that nothing is counted twice; with `clips.death` it lies down by itself. That holds for characters with a key, `e.key`.
 
+The same goes for a [zone](scene-format.md#zone-parts-of-a-large-world) that the camera leaves and comes back to: the dead stay dead and the hurt stay hurt, only the search for somebody is over. An enemy that a script removes in the middle of a fight, or that goes with its zone, is forgotten, and whatever was being done about it ends.
+
 ## Cost
 
 Measured on the fort of the lab, 13 characters: 0.10 ms per tick for walking and 0.30 ms for posing. 200 walking characters take 0.52 ms.
