@@ -1,0 +1,44 @@
+# Abseits des Wegs: wo der Held klettern und schwimmen darf. Überall sonst hält ihn der Streifen aus weg.toml.
+# feld = x von, x bis, z von, z bis. Darin sind Wände, Leitern, Seile und Wasser offen.
+
+[[ort]]                     # die Wand links vom Weg: Leiter, Hochfläche mit Blick auf den Fluss, Seil hinab
+name = "wand"
+feld = [-13.6, -1.0, 1.9, 12.3]
+offen = "links"             # diese Seite des Wegs ist frei
+greift = -7.3               # x: ab hier greift er von selbst nach Leiter und Fels
+[[ort.hinweis]]
+ort = [-7.6, 0.7, 9.0]
+nah = 2.4
+taste = "jump"
+text = "Klettern"
+[[ort.hinweis]]
+ort = [-9.6, 6.7, 3.0]
+nah = 1.8
+taste = "use"
+text = "Am Seil hinab"
+
+[[ort]]                     # der Kessel: vom Ufer hinein, schwimmend am Standbild vorbei, vor dem Fall wieder heraus
+name = "kessel"
+feld = [-13.6, 5.0, -43.3, -23.5]
+offen = "rechts"
+sprung = true               # erst wer hineinspringt, verlässt den Weg
+[[ort.hinweis]]
+ort = [-10.4, 0.8, -27.5]
+nah = 2.6
+taste = "jump"
+text = "Ins Wasser"
+
+[[fels]]                    # was dieser Strahl trifft, lässt sich frei erklettern
+von = [-5.0, 3.6, 5.0]
+nach = [-12.0, 3.6, 5.0]
+
+# Kamera: Abstand und Blickhöhe je Zustand
+[kamera]
+foot = [4.7, 1.5]
+hang = [4.7, 1.35]
+climb = [4.9, 1.30]
+ladder = [4.6, 1.35]
+rope = [5.6, 1.10]
+rappel = [5.2, 1.20]
+swim = [4.7, 1.30]
+dive = [4.3, 1.05]

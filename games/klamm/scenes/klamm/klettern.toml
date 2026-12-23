@@ -1,0 +1,18 @@
+# Die Wand über dem Fluss: Leiter hinauf, oben eine Hochfläche, am anderen Ende ein Seil hinab. Der Fels dazwischen
+# lässt sich frei erklettern, siehe werte/klettern.toml und scripts/klamm/klettern.luau
+[[entity]]
+name = "klettern_leiter"
+model = "klettern_leiter"
+pos = [-8.78, 0.58, 8.7]
+rot = [-90, 4, 0]
+ladder = { height = 6.1, width = 0.46, step = 0.28, first = 0.30 }
+[[entity]]
+name = "klettern_seil"
+character = "klettern_seil"
+pos = [-8.62, 6.62, 2.6]
+rope = { length = 5.5 }
+[[entity]]
+name = "klettern_haken"
+model = "klettern_haken"
+pos = [-8.60, 6.64, 2.6]
+rot = [-90, 115, 0]           # der Bolzen steckt schräg im Fels

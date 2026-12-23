@@ -62,7 +62,7 @@ def seil(name, lang, r, glied, dreh):
     write(M + name + ".skraw", [Part("klettern_seil", p, q, T, uv, C, J, W)], bones)
 
 
-def leiter(hoch=4.6, breit=0.46, schritt=0.28, erste=0.30):
+def leiter(hoch=4.6, breit=0.46, schritt=0.28, erste=0.30, ziel=M + "klettern_leiter"):
     """Zwei gewachsene Stangen, Sprossen darin verkeilt und mit Schnur umwickelt. Rücken an der Wand (z +)"""
     n = int((hoch - 0.25 - erste) / schritt) + 1
     ys = [erste + schritt * i for i in range(n)]
@@ -97,7 +97,7 @@ def leiter(hoch=4.6, breit=0.46, schritt=0.28, erste=0.30):
         P, N, T = mesh(f, (-b - 0.12, -0.3, -0.09), (b + 0.12, hoch + 0.08, 0.09), h, B=8, grow=2.4)
         g = lambda p: np.minimum(holz(p), schnur(p))
         teile.append(Part(mat, P, N, T, None, farbe(P, N, g, 3.0)))
-    write(M + "klettern_leiter.skraw", teile)
+    write(ziel + ".skraw", teile)
 
 
 def balken(lang=8.4, r=0.17):
@@ -186,3 +186,5 @@ if __name__ == "__main__":
     balken()
     mauer()
     leiter()
+    # Für den Aufstieg in der Klamm
+    leiter(hoch=6.5, ziel=ROOT + "/games/klamm/models/klettern_leiter")

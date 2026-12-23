@@ -9,6 +9,7 @@ local O, vek = P.O, P.vek
 local klaenge, ereignisse = require("klamm/klang"), require("klamm/ereignisse")
 local inschriften, vorhang = require("klamm/inschriften"), require("klamm/vorhang")
 local fuehren, menue = require("klamm/blick"), require("klamm/menue")
+local klettern = require("klamm/klettern")
 local gang = require("gang")
 local h, s, film
 A.TASTE.gehen = { "W A S D", "Stick links" }
@@ -18,6 +19,7 @@ local function anfang()
     s = strecke.neu("werte/weg", h.e, { von = O.von, rand = 0.3 })
     P.h, P.s = h, s
     gang.start(s, "klamm")
+    klettern.start()
     held.WERTE.tempo.laufen = O.tempo -- hier drängt nichts
     flug.wirkung = 1 -- in der Höhle ist sie aus
     K.grenze, K.abstand = 1e6, 4.7
@@ -36,6 +38,7 @@ function hin(m, still)
         P.getan[i] = e.bei <= m
     end
     A.sperre = nil
+    klettern.weg()
     if not still then h:neu(s:ort(m), 0) end
     h.e:teleport(s:ort(m), yaw_to(s:ort(m), s:ort(m + 2)))
     s:suche(true)
@@ -101,22 +104,23 @@ function tick(dt)
         return
     end
     h.gesperrt = P.phase ~= "spiel" or inschriften.offen()
-    h:lenken(dt, nil)
+    if not klettern.lenken(dt) then h:lenken(dt, nil) end
     kern.update(dt)
-    s:halte()
+    if not klettern.halte() then s:halte() end
     vorhang(dt)
     gang.update(dt)
     if P.phase == "spiel" then
         if gang.hinueber(h) then P.setze("schluss") end
         ereignisse.tick()
         inschriften.tick()
+        klettern.hinweise()
     end
     -- Wer steht, sieht sich nach dem Drachen um
     if not K.gelenkt() then
         fuehren(r)
+        klettern.kamera(dt)
         K.folge(h, nil, dt)
-        local v = world:water(cam.pos.x, cam.pos.z)
-        if v and cam.pos.y < v.y + 0.3 then cam.pos = v3(cam.pos.x, v.y + 0.3, cam.pos.z) end
+        klettern.ueber_wasser()
     end
 end
 
@@ -133,5 +137,6 @@ function draw()
     A.draw(h, nil, false)
     A.draw_name()
     inschriften.draw()
+    klettern.draw()
     if P.pause then menue.pause() end
 end
