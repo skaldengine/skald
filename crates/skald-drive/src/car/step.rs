@@ -38,7 +38,11 @@ impl Car {
         let b = self.basis();
         let extra = self.steady();
         self.gearbox(h);
-        self.steering(all.get(self.out.wheels[0].surface), h);
+        if self.desc.lean.is_some() {
+            self.lean_in(h);
+        } else {
+            self.steering(all.get(self.out.wheels[0].surface), h);
+        }
         let mut rolls = [0, 1, 2, 3].map(|i| self.touch(i, &b, ground, all, h));
         let old = self.s.wheels.map(|w| w.spin);
         self.driveline(&mut rolls, extra, h);
@@ -61,6 +65,7 @@ impl Car {
             p.t += r.axis * (self.fixed.wheel_inertia[i / 2] * (self.s.wheels[i].spin - old[i]) / h);
             self.report(i, r, push, h);
         }
+        self.balance(&mut p, &b, &rolls);
         self.wind(&mut p, &b, air);
         self.ground(&mut p, &b, &rolls, ground, all, h);
         self.integrate(&p, &b, h);

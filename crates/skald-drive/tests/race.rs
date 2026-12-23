@@ -111,3 +111,18 @@ fn the_faster_one_overtakes() {
     println!("{:?} {:?}", c.each_ref().map(|c| c.lap.total), c.each_ref().map(|c| c.off));
     assert!(c[1].lap.total > c[0].lap.total + 50.0);
 }
+/// Zwei Runden auf zwei Rädern, ohne zu fallen und fast nur auf der Straße
+#[test]
+fn a_motorcycle_gets_round() {
+    let all = Surfaces::default();
+    let r = Road::new(&TrackDesc::parse(RING).unwrap(), &all, &|_, _| 0.0).unwrap();
+    let l = line::best(&r, 0.75);
+    let mut c = [racer("bike", Mood { level: 0.7, mistakes: 0.0, ..Default::default() }, 0, &r, &l)];
+    let (mut deep, mut fell) = (0.0f32, false);
+    for _ in 0..(c[0].pace.lap * 2.8) as usize {
+        run(&mut c, &r, &l, 1.0);
+        (deep, fell) = (deep.max(c[0].car.slant().abs()), fell || c[0].car.s.down);
+    }
+    println!("planned {:.1}, driven {:?}, {:.0} degrees", c[0].pace.lap, c[0].laps, deep.to_degrees());
+    assert!(!fell && c[0].laps.len() >= 2 && c[0].off < 2.0 && deep > 0.4, "{fell} {:?} {}", c[0].laps, c[0].off);
+}

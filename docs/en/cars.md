@@ -4,7 +4,7 @@ A car is a text file. `cars/gt.toml` holds masses, springs, tyres, engine, gearb
 
 ```toml
 # cars/kestrel.toml
-preset = "gt"                # start from hatchback, muscle, gt, rally, kart or truck
+preset = "gt"                # start from hatchback, muscle, gt, rally, kart, truck or bike
 title = "Kestrel R"
 model = "kestrel"            # the body, wheels are models of their own
 mass = 1435
@@ -65,7 +65,7 @@ The origin of a car is on the ground, in the middle between the axles. Forward i
 | `radius`, `width`, `wheel_mass` | Of one wheel: m, m, kg |
 | `wheel` | Model, its axle lies along x and its outside faces +x. It is turned for the other side |
 | `caliper` | Model that steers and springs but does not turn |
-| `tyre` | `road`, `sport`, `semi`, `slick`, `rain`, `gravel`, `offroad`, `kart`, `truck`, or one of the game's [own](#tyres) |
+| `tyre` | `road`, `sport`, `semi`, `slick`, `rain`, `gravel`, `offroad`, `kart`, `truck`, `bike`, or one of the game's [own](#tyres) |
 | `spring` | N/mm at the wheel |
 | `damping` | `[pressing in, letting out]`, 1 = critical. Fast bumps are damped less, as in a real damper |
 | `bar` | Anti-roll bar, N/mm at the wheel. More at the front makes the car push, more at the rear makes it turn |
@@ -74,6 +74,22 @@ The origin of a car is on the ground, in the middle between the axles. Forward i
 | `gain` | How much of the roll of the body the suspension takes out of the camber, 0–1 |
 | `roll_centre` | Height in m |
 | `anti` | How much of the diving and squatting the links take up, 0–1 |
+
+### `[lean]`
+
+A motorcycle: `most` (48) degrees it leans at most, a little later the pegs touch down, and `quick` (150), how many degrees per second the rider throws it over. Start from `preset = "bike"`.
+
+```toml
+# cars/hornet.toml
+preset = "bike"
+model = "hornet"              # with the rider on it, or the rider as cabin.driver
+[front]
+wheel = "hornet_front"        # one wheel per axle, in the middle
+[rear]
+wheel = "hornet_rear"
+```
+
+It is computed with two half wheels per axle, close together, so `spring`, `wheel_mass` and the `spring` of the tyre are those of one half. `steer` is the lean the rider wants, the handlebar follows the lean the machine really has. The rider keeps the balance with a limited force: who leans farther than the tyres hold, or gets hit, falls and slides on. `car.fallen` tells it, `car:reset()` on a track or `car:place` picks it up; drivers do so by themselves. With `help` from 0.5 it leans only as far as the tyres hold, and the wheels stay on the ground when you brake or accelerate; with 1 it does not fall. No model comes with the engine, and the rider does not come off.
 
 ### `[steering]`
 
@@ -175,6 +191,7 @@ grip = 1.02
 | `wear` | 1 = a road tyre |
 | `wet`, `loose` | Grip on wet asphalt and on gravel, grass, sand, relative to `grip` |
 | `spring` | N/mm of the tyre itself |
+| `round` | 0 = flat like on a car, 1 = round like on a motorcycle: leaning costs no grip |
 
 Tyres get warm where they slide and roll, wear down, and hold less when they are cold, too hot or worn. A road tyre lasts for an evening; `car.thirst` or `wear` of [`race.start`](racing.md#race) makes it matter in a short race. One that is worn through goes flat, and so does one that `car:puncture(wheel)` or, in a race with [pit stops](racing.md#pit-stops), a hard crash next to it slits open.
 
@@ -217,6 +234,7 @@ nil if the thing is not a car. Inputs stay until they are changed.
 | `limiter` | m/s the engine does not go beyond, for pit lanes. nil = off |
 | `car:mend(share)` | Takes away this share of the damage (1) |
 | `airborne` | Seconds since the last wheel left the ground |
+| `lean`, `fallen` | Degrees it leans to the right; does a [motorcycle](#lean) lie on its side? |
 | `damage` | 0–1 |
 | `scratches` | Front, rear, left, right, each 0–1: paint that crashes and walls have scraped off. Can be set |
 | `dirt` | 0–1, comes from loose ground and wet roads. Can be set, `car.dirt = 0` washes it |

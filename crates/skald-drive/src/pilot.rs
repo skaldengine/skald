@@ -126,7 +126,9 @@ impl Pilot {
 
         // Lenken: Krümmung der Linie voraus und zurück zur Linie
         let quick = v.max(5.0);
-        let see = me.s + quick * 0.10 + 1.0;
+        // Ein Motorrad muss sich erst hineinlegen: Es braucht mehr Voraussicht und eine ruhigere Hand
+        let bike = car.desc.lean.is_some();
+        let see = me.s + quick * if bike { 0.42 } else { 0.10 } + 1.0;
         let here = way(me.s);
         let off = me.t - here;
         let ds = 3.0 + v * 0.08;
@@ -138,7 +140,7 @@ impl Pilot {
             Vec2::new(f.x, f.z)
         };
         let turn = c.t.perp_dot(course).atan2(c.t.dot(course)) - lean.atan();
-        let w = 2.4f32.min(quick * 0.22);
+        let w = if bike { 1.3f32 } else { 2.4 }.min(quick * 0.22);
         let bend = l.read(&l.k, r.wrap(see)) - (w / quick).powi(2) * off.clamp(-6.0, 6.0) - 1.7 * w / quick * turn;
         let local = car.s.rot.inverse() * car.s.vel;
         let spin = (car.s.rot.inverse() * car.s.spin).y;
@@ -151,7 +153,7 @@ impl Pilot {
         let fast = ((local.x - spin * front) / quick).atan() + best * 0.5 * part / (1.0 - 0.5 * part.abs());
         let mix = crate::smooth(4.0, 12.0, v);
         let angle = slow + (fast - slow) * mix;
-        let steer = (angle / lock).clamp(-1.0, 1.0);
+        let steer = if bike { car.ask(bend) } else { (angle / lock).clamp(-1.0, 1.0) };
 
         // Tempo
         let near_v = l.read(&pace.v, r.wrap(me.s + v * 0.06));

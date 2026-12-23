@@ -111,7 +111,7 @@ impl Tyre {
         }
         let best = self.best(p.surface);
         // Sturz schiebt den Reifen zur Seite, in die er sich neigt; zu viel davon kostet Aufstandsfläche
-        let lean = p.camber.clamp(-0.35, 0.35);
+        let lean = p.camber.clamp(-0.35, 0.35) * (1.0 - self.desc.round);
         let q = Vec2::new(slip.x, slip.y + lean * 0.16) / best;
         let rho = q.length();
         let mu = self.grip(p);
@@ -124,7 +124,7 @@ impl Tyre {
         let k = if rho > 1e-3 { share(rho) / rho } else { self.hard.b * self.hard.c };
         // Der Rand auf der falschen Seite trägt zu viel: dieser Sturz kostet
         let wrong = lean + q.y.clamp(-1.0, 1.0) * -0.045;
-        let flat = 1.0 - (wrong * wrong * 9.0).min(0.25);
+        let flat = 1.0 - (wrong * wrong * 9.0).min(0.25) * (1.0 - self.desc.round);
         let f = Vec2::new(q.x, q.y * 0.98 * flat) * (k * most);
         let trail = self.relax.y * 0.11 * (p.load / self.load).sqrt() * (1.0 - rho * 0.9).clamp(-0.06, 1.0);
         Force { f, rho, most, align: -f.y * trail, stiff: k * most / best.x }

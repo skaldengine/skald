@@ -102,7 +102,8 @@ impl World {
         let ends = [&make.desc.front, &make.desc.rear];
         let mut wheels = [0; 4];
         let mut calipers = [0; 4];
-        for i in 0..4 {
+        // Ein Motorrad rechnet je Achse mit zwei Hälften, zu sehen ist ein Rad
+        for i in (0..4).filter(|i| make.desc.lean.is_none() || i % 2 == 0) {
             wheels[i] = extra(&ends[i / 2].wheel)?;
             calipers[i] = extra(&ends[i / 2].caliper)?;
         }

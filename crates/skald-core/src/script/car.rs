@@ -121,6 +121,8 @@ impl UserData for CarRef {
         info(f, "abs_works", |v| v.car.out.abs);
         info(f, "traction_works", |v| v.car.out.traction);
         info(f, "airborne", |v| v.car.s.air);
+        info(f, "lean", |v| v.car.slant().to_degrees());
+        info(f, "fallen", |v| v.car.s.down);
         info(f, "damage", |v| v.damage);
         value(f, "dirt", |v| v.scars.dirt, |v, x| v.scars.dirt = unit(x));
         value(f, "scratches", |v| v.scars.sides, |v, x: [f32; 4]| v.scars.sides = x.map(unit));

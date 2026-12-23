@@ -3,6 +3,7 @@ mod axle;
 mod cabin;
 mod drive;
 mod engine;
+mod lean;
 mod preset;
 mod tyre;
 
@@ -10,6 +11,7 @@ pub use axle::{AxleDesc, SteerDesc};
 pub use cabin::{CabinDesc, LampDesc, WiperDesc};
 pub use drive::{AeroDesc, BrakeDesc, DriveDesc, Layout, LockDesc};
 pub use engine::{EngineDesc, GearDesc, SOUNDS, Shift, TurboDesc};
+pub use lean::LeanDesc;
 pub use preset::{PRESETS, merge, table};
 pub use tyre::{TYRES, TyreDesc};
 
@@ -98,6 +100,9 @@ pub struct CarDesc {
     pub paint: BTreeMap<String, String>,
     #[serde(default)]
     pub eyes: Option<Vec3>,
+    /// Nur für Motorräder und Roller
+    #[serde(default)]
+    pub lean: Option<LeanDesc>,
     pub front: AxleDesc,
     pub rear: AxleDesc,
     pub steering: SteerDesc,
@@ -149,6 +154,7 @@ impl CarDesc {
         ensure!(self.wheelbase > 0.4, "wheelbase is in metres and has to be above 0.4");
         ensure!(self.size.iter().all(|s| *s > 0.2), "size has to be length, width and height in metres");
         ensure!(self.centre > 0.0 && self.centre < self.size[2], "centre has to be between the ground and the roof");
+        self.lean.map_or(Ok(()), |l| l.check())?;
         self.front.check("front")?;
         self.rear.check("rear")?;
         self.engine.check()?;

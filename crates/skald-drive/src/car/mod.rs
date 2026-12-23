@@ -4,8 +4,10 @@ mod body;
 mod drive;
 mod gears;
 mod help;
+mod lean;
 mod led;
 mod out;
+mod pose;
 mod shot;
 mod step;
 mod stock;
@@ -100,6 +102,11 @@ pub struct State {
     /// Liter im Tank. Zählt nur, wenn das Auto einen hat
     #[serde(default)]
     pub fuel: f32,
+    /// Motorrad: Schräglage, die der Fahrer will, im Bogenmaß, und ob es liegt
+    #[serde(default)]
+    pub lean: f32,
+    #[serde(default)]
+    pub down: bool,
 }
 
 /// Feste Werte, aus der Beschreibung gerechnet
@@ -203,6 +210,8 @@ impl Car {
             air: 0.0,
             push: 0.0,
             fuel: desc.tank,
+            lean: 0.0,
+            down: false,
         };
         let help = Help::level(0.5);
         Self {
@@ -232,21 +241,6 @@ impl Car {
     pub fn rpm(&self) -> f32 {
         self.s.engine / RPM
     }
-    /// Woandershin stellen, mit diesem Tempo nach vorn. Reifen und Schäden bleiben, wie sie sind
-    pub fn place(&mut self, pos: Vec3, rot: Quat, speed: f32) {
-        let mid = self.desc.middle();
-        let s = &mut self.s;
-        (s.pos, s.rot) = ((pos + rot * mid).as_dvec3(), rot);
-        (s.vel, s.spin) = (rot * Vec3::NEG_Z * speed, Vec3::ZERO);
-        for (i, w) in s.wheels.iter_mut().enumerate() {
-            let r = self.desc.axle(i).radius;
-            (w.travel, w.rate, w.bend, w.spin, w.steer) = (0.0, 0.0, Vec2::ZERO, speed / r, 0.0);
-        }
-        (s.steer, s.air, s.hold, s.shift) = (0.0, 0.0, 0.0, 0.0);
-        self.s.gear = self.gear_for(speed);
-        self.s.next = self.s.gear;
-        self.s.engine = (self.gearbox_speed().abs()).max(self.desc.engine.idle * RPM);
-    }
     /// Ein Stoß von außen hat Tempo und Drehung um so viel geändert
     pub fn bump(&mut self, vel: Vec3, spin: Vec3) {
         self.s.vel += vel;
@@ -263,29 +257,6 @@ impl Car {
             self.fresh(i);
         }
         self.s.fuel = self.desc.tank;
-    }
-    /// Lage eines Rads: Nabe und Drehung. Die Achse des Modells liegt entlang x, außen ist +x
-    pub fn wheel_pose(&self, i: usize, turning: bool) -> (Vec3, Quat) {
-        let w = &self.s.wheels[i];
-        let at = self.s.pos.as_vec3() + self.s.rot * (self.fixed.hub[i] + Vec3::Y * w.travel);
-        let mut q = self.s.rot * self.aim(i);
-        if turning {
-            q *= Quat::from_rotation_x(-w.turn);
-        }
-        if i.is_multiple_of(2) {
-            q *= Quat::from_rotation_y(std::f32::consts::PI);
-        }
-        (at, q)
-    }
-    /// Drehung der Radachse gegen das Auto: Lenkung um die geneigte Lenkachse, Sturz
-    fn aim(&self, i: usize) -> Quat {
-        let (a, w) = (self.desc.axle(i), &self.s.wheels[i]);
-        let side = if i.is_multiple_of(2) { -1.0 } else { 1.0 };
-        // Beim Eintauchen kippt das Rad nach innen
-        let lean = (a.camber.to_radians() - a.gain * w.travel / (a.track * 0.5)) * side;
-        let king = if i < 2 { self.desc.steering.caster.to_radians() } else { 0.0 };
-        let axis = Vec3::new(0.0, king.cos(), king.sin());
-        Quat::from_axis_angle(axis, -w.steer) * Quat::from_rotation_z(-lean)
     }
     /// Rechts, oben, hinten in der Welt
     fn basis(&self) -> Mat3 {

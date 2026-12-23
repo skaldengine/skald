@@ -60,7 +60,7 @@ impl Pilot {
             return;
         }
         let stands = v.abs() < 1.2 && target > 3.0;
-        let over = car.s.rot.mul_vec3(Vec3::Y).y < 0.3;
+        let over = car.s.down || car.s.rot.mul_vec3(Vec3::Y).y < 0.3;
         self.stuck = if stands { self.stuck + dt } else { (self.stuck - dt * 2.0).max(0.0) };
         // Auf dem Dach geht gar nichts mehr
         self.lost = if over {
