@@ -159,8 +159,15 @@ impl Table {
             };
             out.data[id as usize] = [m.nr as f32, first as f32, old as f32, m.reach];
         }
+        // Gleiche Dinge stehen meist hintereinander, das spart das Nachschlagen
+        let mut last: Option<((u32, usize), Owned)> = None;
         for i in things.iter().filter(|_| any) {
-            let owned = *out.owned.entry((i.mesh, at(&i.paint))).or_insert_with(|| res.owned(worn(res, i)));
+            let who = (i.mesh, at(&i.paint));
+            let owned = match last {
+                Some((w, o)) if w == who => o,
+                _ => *out.owned.entry(who).or_insert_with(|| res.owned(worn(res, i))),
+            };
+            last = Some((who, owned));
             let Some(s) = i.shade.as_ref().filter(|_| owned.any || owned.veil) else { continue };
             self.now.things.insert(i.id, s.clone());
             let past = self.before.things.get(&i.id).unwrap_or(s);

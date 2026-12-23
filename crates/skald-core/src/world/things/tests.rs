@@ -1,6 +1,10 @@
 use super::*;
-use crate::{assets::Assets, scene::SceneDesc, world::World};
-use glam::Vec3;
+use crate::{
+    assets::Assets,
+    scene::SceneDesc,
+    world::{Attach, AttachTo, World},
+};
+use glam::{Mat4, Vec3};
 /// Welt mit `n` leeren Dingen, jedes zehnte heißt wie seine Stelle
 fn world(n: usize) -> World {
     let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 7).unwrap();
@@ -34,6 +38,25 @@ fn only_what_was_touched_is_looked_at() {
     assert_eq!(moving(&w), [0usize; 0]);
 }
 #[test]
+fn what_hangs_on_something_still_is_left_alone() {
+    let mut w = world(10);
+    let parent = w.entities[2].id;
+    w.entities[5].attach = Some(Attach { parent, to: AttachTo::Root, local: Mat4::from_translation(Vec3::Y) });
+    for _ in 0..4 {
+        w.entities.begin();
+        w.follow();
+    }
+    assert_eq!((w.entities[5].pos, w.entities.next_touched(0)), (Vec3::Y, None));
+    w.entities[2].pos = Vec3::X;
+    w.follow();
+    assert_eq!(w.entities[5].pos, Vec3::X + Vec3::Y);
+    // Nach dem Schritt versetzt, und dann vergehen Bilder ohne einen
+    w.entities[2].pos = Vec3::Z;
+    (0..3).for_each(|_| w.entities.begin());
+    w.follow();
+    assert_eq!(w.entities[5].pos, Vec3::Z + Vec3::Y);
+}
+#[test]
 fn kinds_follow_every_change() {
     let mut w = world(50);
     let named = |w: &World| w.entities.places(NAMED).collect::<Vec<_>>();
@@ -48,6 +71,34 @@ fn kinds_follow_every_change() {
     w.entities.remove(0);
     assert_eq!(named(&w), [2, 6, 31, 41]);
     assert_eq!(w.find("n33"), Some(w.entities[31].id));
+}
+#[test]
+fn a_word_finds_the_same_things_once_it_is_asked_for_often() {
+    let mut w = world(80);
+    for i in (0..80).step_by(7) {
+        w.entities[i].tags = vec!["lamp".into(), format!("t{i}")];
+    }
+    let check = |w: &World| {
+        for t in ["lamp", "t14", "n13", "none", ""] {
+            let on = |e: &&Entity| e.name == t || e.model == t || e.tags.iter().any(|x| x == t);
+            let slow: Vec<u32> = w.entities.iter().filter(on).map(|e| e.id).collect();
+            assert_eq!(w.near(Vec3::ZERO, 1.0, Some(t)), slow, "{t}");
+        }
+    };
+    check(&w);
+    (0..99).for_each(|_| w.entities.asked());
+    check(&w);
+    (0..2).for_each(|_| w.entities.begin());
+    assert!(w.entities.called("none").count() < 10, "most things do not have to be looked at");
+    w.entities[8].tags.push("lamp".into());
+    w.entities[14].tags.clear();
+    check(&w);
+    (0..2).for_each(|_| w.entities.begin());
+    check(&w);
+    w.entities.retain(|e| e.id % 5 != 1);
+    w.entities.remove(3);
+    w.add("n13", "");
+    check(&w);
 }
 #[test]
 fn numbers_lead_to_places() {
