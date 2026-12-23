@@ -121,7 +121,7 @@ fn cook(a: &Assets, need: &Needs) -> Result<()> {
 /// Texte, die das fertige Spiel braucht, samt Unterordnern: alles außer Testspielern und Vergleichsbildern.
 fn shipped(game: &Path) -> Vec<PathBuf> {
     let mut v = walk(game);
-    v.retain(|p| p.extension().is_some_and(|x| x == "toml" || x == "luau"));
+    v.retain(|p| p.extension().is_some_and(|x| x == "toml" || x == "luau" || x == "cube"));
     v.retain(|p| !["bots", "pictures", "pictures.toml"].iter().any(|n| p.starts_with(game.join(n))));
     v
 }

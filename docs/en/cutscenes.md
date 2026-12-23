@@ -38,6 +38,8 @@ line = [{ who = "Wanderer", text = "Three nights. And the wood is running out.",
 | `fov`, `fov_to` | current | |
 | `roll` | 0 | |
 | `aperture` | 0 | Depth of field |
+| `lens` | – | Shape of the blur, keys as in [`[camera.lens]`](picture.md#cameralens-blur) |
+| `mood`, `mood_time` | –, 0 | Blend to a [mood](picture.md#moods) in so many seconds |
 | `focus` | = `look` | Target in focus, written like `look` |
 | `cut` | true | false = no hard cut before this shot |
 | `linear` | false | Constant speed instead of a smooth start and end |
@@ -70,6 +72,7 @@ Only `t` is required, and at least two keys need a `pos`. Each value runs on its
 | `fov`, `roll`, `aperture` | |
 | `focus` | Distance in metres. Without it the look target is in focus. |
 | `env` | Any [environment value](scene-format.md#env-light-weather-look). Blends to the next key that sets it. |
+| `mood`, `mood_time` | Blend to a [mood](picture.md#moods) |
 | `event` | Sends an event for `on(name, f)` |
 
 ### One take, from the game and back

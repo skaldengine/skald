@@ -1,0 +1,35 @@
+# Dialogue at night. The first shot brings the mood with it, the last one gives the day back.
+[[shot]]
+time = 4.0
+mood = "bild_nacht"
+fade_in = 0.8
+from = [-3.6, 1.35, 23.6]
+to = [-3.2, 1.35, 23.9]
+look = "hero:head"
+look_to = "bote:head"
+fov = 34
+aperture = 0.7
+focus = "bote:head"
+line = [{ who = "Guard", text = "You came out of the mountain. Nobody does.", t = 1.2 }]
+
+[[shot]]
+time = 5.0
+from = [-1.25, 1.72, 22.05]
+to = [-1.30, 1.70, 22.10]
+look = "hero:head"
+look_off = [0.05, -0.04, 0]
+fov = 24
+aperture = 1.0
+lens = { blades = 7, cats_eye = 0.6 }
+line = [{ who = "Wanderer", text = "It was dark. Then it was very bright.", t = 0.8 }]
+
+[[shot]]
+time = 5.0
+from = [-2.05, 1.74, 23.55]
+to = [-2.0, 1.73, 23.5]
+look = "bote:head"
+fov = 24
+aperture = 1.0
+lens = { squeeze = 1.8, cats_eye = 0.5 }
+fade_out = 0.8
+line = [{ who = "Guard", text = "Sit down. Your eyes will need a while.", t = 0.6 }]

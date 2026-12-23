@@ -4,6 +4,7 @@ mod camera;
 mod cutscene;
 mod entity;
 mod light;
+mod mood;
 mod random;
 mod scatter;
 mod surface;
@@ -13,6 +14,7 @@ pub use camera::CamDesc;
 pub use cutscene::{CutAnim, CutDesc, CutLine, CutSound, FlyKey, Point, ShotDesc};
 pub use entity::{ColliderDesc, EntityDesc, Scale, quat_deg};
 pub use light::{FireDesc, LightDesc, MistDesc};
+pub use mood::MoodDesc;
 pub use random::Rng;
 pub use scatter::{Placed, ScatterDesc};
 pub use surface::Surface;
@@ -35,6 +37,8 @@ pub struct SceneDesc {
     pub fire: Option<FireDesc>,
     pub water: Vec<WaterDesc>,
     pub mist: Vec<MistDesc>,
+    /// Bereiche mit eigener Stimmung
+    pub mood: Vec<MoodDesc>,
     /// Teile einer großen Welt, die mit der Kamera kommen und gehen
     pub zone: Vec<ZoneDesc>,
     /// Luau-Datei, die diese Szene steuert

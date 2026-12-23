@@ -156,6 +156,7 @@ impl Engine {
     }
     /// Spiel austauschen, z. B. nach dem Neuladen eines Skripts.
     pub fn replace(&mut self, g: Game) -> Result<()> {
+        self.a.upload_luts(&mut self.r)?;
         self.game = g;
         self.waiting = None;
         self.slots.clear(&self.r);

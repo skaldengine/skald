@@ -45,6 +45,7 @@ impl World {
         self.cam.target += s.shift;
         (self.shake, self.input, self.last_down) = (old.shake, old.input, old.last_down);
         self.lead = old.clock();
+        self.moods.inherit(&old.moods);
         self.fx.inherit(&mut old.fx, s.shift);
         self.audio.append(&mut old.audio);
         self.audio.push(AudioCmd::Pass);

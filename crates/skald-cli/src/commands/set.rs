@@ -30,7 +30,7 @@ fn show_or_set(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
 pub fn set(d: &mut Dev, s: &mut Session, key: &str, new: Option<Value>) -> Result<Value> {
     let p: Vec<&str> = key.split('.').collect();
     match p[0] {
-        "env" if p.len() == 2 => env(s, key, p[1], new),
+        "env" if p.len() >= 2 => env(s, key, &p[1..], new),
         "quality" if p.len() == 2 => quality(s, key, p[1], new),
         "material" if p.len() >= 3 => material(d, s, key, p[1], &p[2..], new),
         "time" if key == "time.scale" => time_scale(s, new),
@@ -40,11 +40,13 @@ pub fn set(d: &mut Dev, s: &mut Session, key: &str, new: Option<Value>) -> Resul
         ),
     }
 }
-fn env(s: &mut Session, key: &str, field: &str, new: Option<Value>) -> Result<Value> {
+/// `path`: `fog` oder tiefer, `grade.temperature`
+fn env(s: &mut Session, key: &str, path: &[&str], new: Option<Value>) -> Result<Value> {
     let mut j = serde_json::to_value(&s.e.game.world.borrow().scene.env)?;
-    let old = dig(&mut j, &[field], None, key)?;
+    let old = dig(&mut j, path, None, key)?;
     if let Some(v) = new {
-        s.e.game.eval(&format!("world.env.{field} = {}", lua(&v, false)))?;
+        let inner = path[1..].iter().rev().fold(lua(&v, false), |v, k| format!("{{ {k} = {v} }}"));
+        s.e.game.eval(&format!("world.env.{} = {inner}", path[0]))?;
     }
     Ok(old)
 }
@@ -122,6 +124,10 @@ fn lua(v: &Value, vectors: bool) -> String {
     match v {
         Value::Array(a) if vectors && a.len() == 3 => format!("v3({}, {}, {})", a[0], a[1], a[2]),
         Value::Array(a) => format!("{{ {} }}", a.iter().map(|x| lua(x, false)).collect::<Vec<_>>().join(", ")),
+        Value::Object(o) => {
+            let all = o.iter().map(|(k, v)| format!("{k} = {}", lua(v, false)));
+            format!("{{ {} }}", all.collect::<Vec<_>>().join(", "))
+        }
         v => v.to_string(),
     }
 }

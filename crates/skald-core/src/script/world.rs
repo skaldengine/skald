@@ -38,6 +38,7 @@ impl UserData for WorldU {
             with(lua, |w| w.arrival.as_ref().map_or(Ok(Value::Nil), |v| lua.to_value(v)))?
         });
         f.add_field_method_get("scene", |lua, _| with(lua, |w| w.scene_name.clone()));
+        f.add_field_method_get("mood_name", |lua, _| with(lua, |w| w.mood().to_string()));
         f.add_field_method_get("fire_power", |lua, _| with(lua, |w| w.scene.fire.map_or(0.0, |f| f.power)));
         f.add_field_method_set("fire_power", |lua, _, v: f32| {
             with(lua, |w| {
@@ -53,6 +54,10 @@ impl UserData for WorldU {
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         things(m);
         places(m);
+        // Stimmung aus moods/, überblenden in Sekunden. Ohne Namen zurück zu der der Szene
+        m.add_method("mood", |lua, _, (n, secs): (Option<String>, Option<f32>)| {
+            attempt(lua, |w| w.set_mood(n.as_deref().unwrap_or(""), secs.unwrap_or(0.0)).map_err(err))
+        });
         m.add_method("prepare", |lua, _, s: String| with(lua, |w| w.prepare = Some(s)));
         m.add_method("load", |lua, _, (scene, o): (String, Option<Table>)| {
             let seam = o.map(|t| lua.from_value::<LoadOpts>(Value::Table(t))).transpose()?;

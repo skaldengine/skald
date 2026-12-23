@@ -1,6 +1,6 @@
 // Was alle Schritte der Nachbearbeitung teilen: Daten vom Programm.
 #pragma once
-#include "common.slang"
+#include "develop_data.slang"
 
 struct Push {
     Frame* f;
@@ -10,5 +10,6 @@ struct Push {
     float amount;
     uint mode;
     float* expo;
+    Develop* dev;
 };
 [[vk::push_constant]] Push pc;

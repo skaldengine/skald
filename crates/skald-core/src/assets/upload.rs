@@ -1,7 +1,7 @@
 //! Auf die Grafikkarte laden, was gebraucht wird, und wieder herunternehmen, was nicht.
 use super::{Assets, Load, Needs};
 use crate::{files, scene::SceneDesc};
-use anyhow::Result;
+use anyhow::{Context, Result};
 use rayon::prelude::*;
 use serde::Deserialize;
 use skald_asset::{Format, Texture, cook_single, volume};
@@ -30,6 +30,7 @@ impl Assets {
         self.load_infos(models)?;
         self.upload_tables(r)?;
         self.upload_skies(r)?;
+        self.upload_luts(r)?;
         r.res.partial = true;
         r.res.set_materials(&self.materials()?)
     }
@@ -41,6 +42,7 @@ impl Assets {
         r.res.partial = self.info.load == Load::Scene;
         r.res.set_materials(&mats)?;
         self.upload_skies(r)?;
+        self.upload_luts(r)?;
         self.upload_models(r, &need.models)?;
         if self.info.load == Load::Scene {
             // Der Rest wird erst später gezeichnet, aber Skripte und Figuren brauchen die Maße
@@ -91,6 +93,24 @@ impl Assets {
                 let t = self.cook.sky(&s)?;
                 let id = r.res.texture(&format!("sky {s}"), &t)?;
                 r.skies.insert(s, (id, [t.mean[0], t.mean[1], t.mean[2]]));
+            }
+        }
+        Ok(())
+    }
+
+    /// Farbtabellen aus `luts/`. Geänderte und neue kommen auf die Karte, der Rest bleibt
+    pub fn upload_luts(&self, r: &mut Renderer) -> Result<()> {
+        for n in self.list("luts", "cube") {
+            let file = format!("luts/{n}.cube");
+            let text = self.text(&file)?;
+            let key = text.bytes().fold(7u64, |h, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3));
+            if r.luts.get(&n).is_some_and(|l| l.1 == key) {
+                continue;
+            }
+            let t = skald_asset::parse_cube(&text).with_context(|| file)?;
+            let id = r.res.texture(&format!("lut {n}"), &t)?;
+            if let Some(old) = r.luts.insert(n, (id, key)) {
+                r.res.drop_texture(old.0);
             }
         }
         Ok(())

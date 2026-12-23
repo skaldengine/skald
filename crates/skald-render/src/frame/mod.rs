@@ -2,6 +2,7 @@
 mod composite;
 mod data;
 mod denoise;
+mod develop;
 mod eye;
 mod figures;
 mod fog;
@@ -69,6 +70,10 @@ impl Passes {
             world: world::World::new(gpu)?,
         })
     }
+    /// Platz für Belichtung und Unschärfe dieses Bildes
+    pub fn develop(&mut self, gpu: &Gpu, v: &View, out: [u32; 2]) -> Result<()> {
+        self.post.develop.prepare(gpu, v, out)
+    }
     /// Spuren im Schnee ziehen mit um, siehe [`Renderer::shift`]
     pub fn shift(&mut self, by: Vec3) {
         self.tracks.center += Vec2::new(by.x, by.z);
@@ -132,7 +137,7 @@ impl Renderer {
         p.particles.record(cmd, &x, &p.water);
         p.upscale.record(cmd, &x);
         cmd.scope("post", |cmd| {
-            p.post.record(cmd, &x, self.quality.sharpen);
+            p.post.record(cmd, &x, self.quality.sharpen, &self.luts);
             p.ui.record(cmd, &x, self.font);
         });
         self.last = Last { vp: eye.vp_clean, inv: eye.vp.inverse(), cam: eye.pos };

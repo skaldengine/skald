@@ -85,6 +85,8 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | Member | Meaning |
 |---|---|
 | `world.env.<key>` | Read and write [environment values](scene-format.md#env-light-weather-look) |
+| `world:mood(name, secs)` | Blend to a [mood](picture.md#moods), `nil` = back to that of the scene |
+| `world.mood_name` | The mood a script or cutscene has set, `""` = none |
 | `world.fade` | Brightness of the image, 0 = black |
 | `world.fire_power` | Power of the scene's `[fire]` |
 | `world.scene` | Name of the scene, read only |
@@ -203,6 +205,8 @@ Between two frames the blade is tested as a swept area, so fast swings do not pa
 |---|---|
 | `cam.pos`, `cam.target`, `cam.fov`, `cam.roll` | |
 | `cam.focus`, `cam.aperture` | Distance in focus, depth of field |
+| `cam.lens` | Shape of the blur, a table with any of the keys of [`[camera.lens]`](picture.md#cameralens-blur) |
+| `cam:focus_on(who, secs)` | Keep an entity, `"entity"` or `"entity:bone"` in focus, `nil` = no longer |
 | `cam.see_through` | Fixed things closer than this distance dissolve in the middle of the image. 0 = off. |
 | `cam:cut()` | A hard cut. Clears the image history. Call it after every jump. |
 | `cam:shake(strength)` | |

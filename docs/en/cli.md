@@ -202,6 +202,7 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 | `look` | view, `--out`, `--ui`, `--reset`, `--frames` (32) | Picture of this moment, in `cache/dev/look.png`. The view stays active for `change`. `--reset` returns to the game camera. |
 | `change` | | Waits until saved files have loaded and reports the last change: before and after side by side, changed area in percent, errors with line numbers, GPU time and memory before and after |
 | `variants KEY VALUES` | view, `--cols`, `--out` | Tries several values for one key and shows them on one labelled sheet, then restores the old value |
+| `match PICTURE` | view, `--rounds` (3), `--fog` (true), `--keep`, `--out` | Proposes `[env]` values that give this view the mood of a reference picture, see [Exposure, colour, lens](picture.md#skald-match-like-this-picture) |
 | `strip TIMES` | view, `--code`, `--cols` (4), `--keep`, `--out` | Photographs the next moments, such as `0.1,0.2,0.3`, on one sheet, then rewinds. `--code` runs first. `--keep` does not rewind. |
 
 ### Reading and changing
@@ -218,7 +219,7 @@ Keys for `set` and `variants`:
 
 | Key | |
 |---|---|
-| `env.<value>` | [Environment](scene-format.md#env-light-weather-look) |
+| `env.<value>` | [Environment](scene-format.md#env-light-weather-look), also deeper: `env.grade.temperature` |
 | `material.<name>.<path>` | For example `material.gold.a.rough` |
 | `<entity>.<value>` | `pos`, `yaw`, `scale`, `tint`, `glow`, `snow`, `visible`, `dissolve` |
 | `quality.<value>` | `scale`, `gi`, `lod`, `sharpen` |

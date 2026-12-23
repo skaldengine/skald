@@ -1,9 +1,13 @@
 //! Was das Spiel dem Renderer für ein Bild übergibt.
 mod camera;
+mod curve;
+mod develop;
 mod env;
 mod instance;
 
 pub use camera::Camera;
+pub use curve::{CURVE, curve};
+pub use develop::{Glare, Grade, Lens, Local, Meter, Tone};
 pub use env::Env;
 pub use instance::*;
 

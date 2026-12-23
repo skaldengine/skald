@@ -38,6 +38,7 @@ function S.play(name)
     S.active, S.name = true, name
     camera.skip = false
     S.letterbox(d.bars ~= false)
+    local mood, lens = world.mood_name, cam.lens
     for i, s in d.shot do
         if s.fade_in then
             world.fade = 0
@@ -48,6 +49,8 @@ function S.play(name)
             if a.look then e:look(world:find(a.look)) end
             if a.clip then e:play(a.clip, { fade = a.fade or 0.3, hold = a.hold, speed = a.speed }) end
         end
+        if s.mood then world:mood(s.mood, s.mood_time) end
+        if s.lens then cam.lens = s.lens end
         if s.event then
             if not hooks[s.event] then
                 error(
@@ -100,6 +103,9 @@ function S.play(name)
         if s.fade_out then fade_to(0, s.fade_out) end
         if camera.skip then break end
     end
+    -- Was die Szene an Stimmung und Objektiv geändert hat, gilt nur in ihr
+    if world.mood_name ~= mood then world:mood(mood, 1) end
+    cam.lens = lens
     if camera.skip then emit("skipped", { name = name }) end
     camera.skip, S.active, S.line = false, false, nil
     S.letterbox(false)

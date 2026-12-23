@@ -103,7 +103,7 @@ impl Files {
                 ("materials.toml", _) | ("materials", "toml") => Some(Kind::Materials),
                 ("anims", "toml") => Some(Kind::Anims),
                 ("pictures", _) => None,
-                (_, "toml" | "luau") => Some(Kind::World),
+                (_, "toml" | "luau" | "cube") => Some(Kind::World),
                 _ => self.raw(p, ext, stem),
             };
         }

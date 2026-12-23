@@ -1,0 +1,79 @@
+-- Belongs to scenes/bild.toml: walk out of the cave, then talk to the guard. T starts the dialogue at once.
+local camera = require("skald/camera")
+local story = require("skald/story")
+
+local hero, bote = world:find("hero"), world:find("bote")
+
+-- Small lights far behind the figures: at night they turn into discs of light
+local lamps = {}
+local function lanterns()
+    for i = 0, 15 do
+        local a, r = i * 2.4, 9 + (i * 5.3) % 14
+        local x, z = -1 + math.sin(a) * r, 14 + math.cos(a) * r
+        local cold = i % 4 == 0
+        lamps[i + 1] = world:spawn{
+            model = if cold then "bild_lampe_kalt" else "bild_lampe",
+            pos = v3(x, world:ground(x, z) + 1.0 + (i % 4) * 0.45, z),
+            glow = 0,
+            light = { color = if cold then { 0.35, 0.8, 1.0 } else { 1.0, 0.5, 0.18 }, power = 0, radius = 0.06, range = 9 },
+        }
+    end
+end
+-- They come on with the night
+local function glimmer()
+    local k = smooth((5900 + 60 - world.env.grade.temperature) / 60)
+    if world.mood_name ~= "bild_nacht" then k = 0 end
+    for i, l in lamps do
+        l.glow = k * (1 + 0.12 * math.sin(time.now * (5 + i % 5) + i * 2))
+        l.power = 2.2 * l.glow
+    end
+end
+
+function start()
+    lanterns()
+    camera.yaw, camera.pitch, camera.dist = 24, 4, 3.2
+    hero.yaw = 24
+    world.fade = 0
+    tween(1.2, function(k) world.fade = k end)
+end
+
+local function talk()
+    store.talk = 1
+    go(function()
+        hero.frozen, hero.vel = true, v3()
+        hero.pos = v3(-1.9, 0, 23.0)
+        hero.yaw = yaw_to(hero.pos, bote.pos)
+        bote.yaw = yaw_to(bote.pos, hero.pos)
+        hero:look(bote)
+        bote:look(hero)
+        story.play("bild_nacht")
+        world:mood(nil, 1.5)
+        hero.frozen = false
+        hero:look(nil)
+        store.talk = 2
+        world.fade = 1
+    end)
+end
+
+local function walk(dt)
+    local ahead = vector.normalize(flat(cam.target - cam.pos))
+    local way = ahead * input.y + vector.cross(ahead, UP) * input.x
+    local amount = math.min(vector.magnitude(way), 1)
+    if amount < 0.1 then
+        hero.vel = v3()
+        return
+    end
+    hero.vel = vector.normalize(way) * amount * (if input:down("sprint") then 4.6 else 1.7)
+    turn(hero, yaw_to(v3(), way), 480, dt)
+end
+
+function tick(dt)
+    story.update(time.real_dt)
+    glimmer()
+    if story.active then return end
+    walk(dt)
+    camera.follow(hero, nil, dt)
+    if not store.talk and dist(hero.pos, bote.pos) < 2.6 then talk() end
+end
+
+function draw() story.draw() end

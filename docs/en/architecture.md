@@ -49,7 +49,9 @@ These are the passes in order. The names in the first column are the ones `skald
 | `waves`, `river`, `water` | Only in scenes with water. Three wave fields by Fourier transform. The current of rivers on a 512 × 512 grid that moves with the camera: rays find obstacles, a pressure solve lets the water flow around them. 14,000 drops and wisps of spray that collide with rocks, and the rings around whatever moves in the water. Then the surface with traced reflections, refraction, foam and light on the bed, and waterfalls as a volume with 14 steps per ray |
 | `particles` | Snowflakes, spray and script-driven particles |
 | `upscale` | Temporal anti-aliasing and upscaling to the output resolution |
-| `post` | Depth of field, bloom, exposure, sharpening, tone curve, interface |
+| `exposure` | Metering, local exposure (exposure fusion), colour table when a value changed |
+| `lens` | Depth of field, only with an open aperture |
+| `post` | Glare, sharpening, colour table, interface |
 
 Everything up to `particles` runs at the internal resolution, by default 67 % of the output per axis. The last two passes run at full resolution.
 
@@ -96,7 +98,11 @@ The result is noisy. The denoiser keeps diffuse, specular and sun light apart, r
 
 Fog is traced as well: every cell of the fog volume casts a shadow ray towards the sun, which gives visible shafts behind trees and walls. Fire is a looped volume that is marched in the composite pass and emits a real light.
 
-The image is rendered with a jittered camera, and the upscaler collects these samples over time into the output resolution. It clips history against the current neighbourhood to prevent ghosting. Bloom, automatic exposure and an AgX tone curve follow.
+The image is rendered with a jittered camera, and the upscaler collects these samples over time into the output resolution. It clips history against the current neighbourhood to prevent ghosting. Bloom, exposure and colour follow.
+
+Local exposure works like a photographer who merges three shots of one scene. In quarter resolution the picture is developed three times, normally, darker and brighter. For each place a weight says which of the three is exposed best. Laplacian pyramids join them without seams. What reaches the full picture is not the small result but a straight line per place that maps brightness to brightness (guided filter), so edges against the sky stay free of halos. White balance, tone ranges, the AgX tone curve, curves and `.cube` table are baked into one table of 48³ colours, only when a value has changed.
+
+Depth of field gathers in half resolution, separately for what lies in front of the focus and behind it. A sample contributes where its own disc reaches, with its real brightness, so a small light becomes a clear disc. What is in front covers by area and lets a sharp background through at its rim.
 
 ## Snow
 

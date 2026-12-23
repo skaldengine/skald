@@ -1,0 +1,13 @@
+# Inside the cave: a little cooler, shadows with colour instead of black, dust in the lens against the light
+[meter]
+max = 3.4                   # the eye opens further than outside
+to_light = 1.6              # and is dazzled for a moment at the exit
+[local]
+highlights = 2.2            # keeps the landscape in the opening
+shadows = 1.4
+[grade]
+temperature = 6100
+shadows = { color = [0.90, 1.0, 1.14], stops = 0.15 }
+[glare]
+bloom = 0.11
+dirt = 0.5

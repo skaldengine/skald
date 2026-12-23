@@ -54,6 +54,8 @@ pub struct Renderer {
     pub(crate) reset_next: u32,
     /// Geladene Himmelsbilder: Name → Nummer, mittleres Licht
     pub skies: HashMap<String, (u32, [f32; 3])>,
+    /// Geladene Farbtabellen: Name → Nummer, Kennung des Inhalts
+    pub luts: HashMap<String, (u32, u64)>,
 }
 
 impl Renderer {
@@ -79,6 +81,7 @@ impl Renderer {
             stats_clusters: 0,
             reset_next: 1,
             skies: HashMap::new(),
+            luts: HashMap::new(),
             pipelines,
             gpu: gpu.clone(),
         })
@@ -89,6 +92,7 @@ impl Renderer {
         self.res.commit()?;
         self.passes.water.prepare(&self.gpu, &v.water)?;
         self.resize(out, self.passes.water.is_wet(), swap.is_some())?;
+        self.passes.develop(&self.gpu, v, out)?;
         let mut cmd = self.gpu.begin()?;
         let image = match swap {
             Some(s) => match s.acquire(&cmd)? {

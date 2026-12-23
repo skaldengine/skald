@@ -11,7 +11,7 @@ impl World {
         let (lights, fires) = self.lights();
         View {
             cam,
-            env: self.scene.env.clone(),
+            env: self.env(),
             time: self.clock(),
             dt: self.dt.max(1e-4),
             fade: self.fade,
@@ -33,6 +33,7 @@ impl World {
     /// Kamera mit dem Wackeln von `cam:shake`
     fn shaken(&self) -> Camera {
         let mut cam = self.cam;
+        cam.focus = self.focus();
         if self.shake > 0.0 {
             let (t, a) = (self.time * 31.0 + self.shake * 9.0, self.shake * self.shake);
             let n = |k: f32| (t * k).sin() * 0.6 + (t * k * 1.73 + k).sin() * 0.4;
