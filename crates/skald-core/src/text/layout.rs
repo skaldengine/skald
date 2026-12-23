@@ -117,7 +117,8 @@ impl Kit {
     /// Auszeichnungen auflösen: der reine Text, ab welchem Byte welcher Stil gilt, Breiten der eingesetzten Zeichen
     fn collect(&self, rich: &str, l: &mut Layout) -> (String, Vec<(usize, u16)>, Vec<f32>) {
         let (mut text, mut spans, mut wide) = (String::new(), vec![(0, 0)], vec![]);
-        for p in parse(rich) {
+        let rich = if self.has_fonts() { apostrophes(rich) } else { rich.into() };
+        for p in parse(&rich) {
             let (Piece::Text { styles, .. } | Piece::Icon { styles, .. } | Piece::Key { styles, .. }) = &p;
             let style = self.nested(&l.styles[0].clone(), styles);
             let k = l.styles.iter().position(|s| *s == style).unwrap_or_else(|| {
@@ -144,6 +145,19 @@ impl Kit {
         }
         (text, spans, wide)
     }
+}
+/// „don't“ bekommt das Zeichen, das Setzer nehmen
+fn apostrophes(t: &str) -> std::borrow::Cow<'_, str> {
+    if !t.contains('\'') {
+        return t.into();
+    }
+    let mut last = ' ';
+    let one = |c: char| {
+        let c = if c == '\'' && last.is_alphabetic() { '\u{2019}' } else { c };
+        last = c;
+        c
+    };
+    t.chars().map(one).collect::<String>().into()
 }
 impl Glyph {
     pub fn is_object(&self) -> bool {

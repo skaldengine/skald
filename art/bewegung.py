@@ -13,8 +13,8 @@ Posen-Schlüssel wie in docs/en/animation.md, dazu:
   zwei = 0..1  linke Hand am Schaft, Abstand `griff`
   v = Tempo    durch den Schlüssel (1 = glatt, 0 = Halt)
   stoss = Kraft Nachfedern nach einem Einschlag
-Clip-Schlüssel: base (Pose), loop, upper, event, lag (Nachlauf), leben (Zittern), frei = true (Füße nicht verankern),
-griff"""
+Clip-Schlüssel: base (Pose), loop, upper, mask (wie in der Engine), event, lag (Nachlauf), leben (Zittern),
+frei = true (Füße nicht verankern), griff"""
 
 import sys
 

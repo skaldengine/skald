@@ -7,8 +7,8 @@ local kern, K, held, story = require("kern"), require("kamera"), require("held")
 local O = P.O
 local klaenge, ereignisse = require("hoehle/klang"), require("hoehle/ereignisse")
 local am_kampf, schluss = require("hoehle/kampf"), require("hoehle/schluss")
-local fuehren = require("hoehle/blick")
-local gang = require("gang")
+local fuehren, save = require("hoehle/blick"), require("skald/save")
+local gang, geschichte = require("gang"), require("geschichte")
 local h, s
 
 function start()
@@ -35,6 +35,8 @@ function start()
     P.h = h
     if herueber then gang.ankommen(h) end
     s:suche(true)
+    geschichte.start("hoehle", h)
+    save.auto()
     gang.start(s, "hoehle")
     gang.frei.exposure = O.hell
     -- Wo der Held gehen darf
@@ -86,7 +88,9 @@ function tick(dt)
         K.abstand = lerp(4.9, 2.9, clamp((h.e.pos.z - 27) / 8, 0, 1))
         K.seite = lerp(0.42, 0.26, clamp((h.e.pos.z - 27) / 8, 0, 1))
     end
+    h.gesperrt = geschichte.ruht()
     ablauf.tick(dt)
+    if ablauf.pause then geschichte.still() else geschichte.tick(time.real_dt) end
     ort.update(dt)
     klaenge()
     local dunst = if ablauf.phase == "eingang" then O.dunst[1] else O.dunst[2]
@@ -102,5 +106,6 @@ end
 function draw()
     if not h then return end
     ablauf.draw()
+    geschichte.draw()
     if P.ort == "ende" then schluss.draw() end
 end

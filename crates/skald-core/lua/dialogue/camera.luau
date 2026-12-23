@@ -72,11 +72,11 @@ end
 
 -- Einstellungen: a spricht oder ist wichtig, b hört zu. Ergebnis: Ort, Blickziel, Bildwinkel, Schärfe, Blende
 local KINDS = {
-    over = { fov = 34, near = 0.78, spread = 0.62, x = 0.30, up = 0.10, aperture = 0.035 },
-    medium = { fov = 32, back = 1.75, turn = 24, x = 0.16, up = 0.02, aperture = 0.045 },
-    close = { fov = 26, back = 1.25, turn = 17, x = 0.12, up = 0.0, aperture = 0.06 },
-    two = { fov = 36, spread = 0.72, x = nil, up = -0.05, aperture = 0.02 },
-    wide = { fov = 46, spread = 0.30, x = nil, up = 0.75, aperture = 0.0 },
+    over = { fov = 34, near = 1.12, spread = 0.96, x = 0.30, up = 0.08, aperture = 0.45, push = 0.03 },
+    medium = { fov = 32, back = 1.75, turn = 24, x = 0.16, up = 0.02, aperture = 0.55 },
+    close = { fov = 26, back = 1.25, turn = 17, x = 0.12, up = 0.0, aperture = 0.75 },
+    two = { fov = 36, spread = 0.72, x = nil, up = -0.05, aperture = 0.3, push = 0.05 },
+    wide = { fov = 46, spread = 0.30, x = nil, up = 0.75, aperture = 0.0, push = 0.05 },
 }
 C.kinds = KINDS
 local function place(kind, a, b, k, s, more)
@@ -109,7 +109,7 @@ local function choose(kind, a, b)
         local see = if kind == "two" or kind == "wide" then { a, b } else { a }
         local bad = blocked(p, see) + more * 0.4
         if not low or bad < low then
-            best, low = { pos = p, target = t, fov = fov, aperture = k.aperture }, bad
+            best, low = { pos = p, target = t, fov = fov, aperture = k.aperture, push = k.push or 0.07 }, bad
         end
         if bad < 0.5 then break end
     end
@@ -163,7 +163,7 @@ on_tick(function(_, real)
     clock += real
     s.t += real
     -- Langsam näher heran, solange die Einstellung steht
-    local k = smooth(s.t / (s.secs * 1.6)) * (if s.kind == "wide" or s.kind == "two" then 0.05 else 0.07)
+    local k = smooth(s.t / (s.secs * 1.6)) * s.push
     local a = C.head(s.a)
     -- Kopfbewegungen folgt sie träge
     s.drift = (s.drift or v3()) + ((a - s.ha) - (s.drift or v3())) * (1 - math.exp(-2.5 * real))

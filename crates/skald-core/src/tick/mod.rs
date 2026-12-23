@@ -26,8 +26,9 @@ impl World {
         };
         self.dt = real * self.time_scale * k;
         self.time += self.dt;
-        // Zonen, die mit der Szene kamen, hat das Skript noch nicht gemeldet bekommen
-        self.events.retain(|e| matches!(e, Event::Zone { .. }));
+        // Was zwischen zwei Bildern geschah, hat das Skript noch nicht gemeldet bekommen
+        self.events.retain(|e| matches!(e, Event::Zone { .. } | Event::Setting { .. } | Event::Language { .. }));
+        self.listen();
         self.stamps.clear();
         self.drops.clear();
         self.cut = false;

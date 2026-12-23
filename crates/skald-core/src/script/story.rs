@@ -4,7 +4,7 @@ use super::{
     access::{attempt, with},
     error::{bad, err},
 };
-use crate::texts::Arg;
+use crate::{texts::Arg, world::Event};
 use mlua::{Function, Lua, LuaSerdeExt, MultiValue, Table, UserData, UserDataFields, UserDataMethods, Value};
 use serde::Serialize;
 
@@ -81,13 +81,16 @@ impl UserData for LanguageU {
         m.add_method("set", |lua, _, code: String| {
             attempt(lua, |w| {
                 w.speak(Some(&code)).map_err(err)?;
-                w.store.insert("_lang".into(), code.clone().into());
+                // Eine Sprache des Spiels gehört zu den Einstellungen, eine zum Testen nur zu diesem Spielstand
+                if w.desk.settings.set("game.language", code[..].into()).is_ok() {
+                    w.store.remove("_lang");
+                } else {
+                    w.store.insert("_lang".into(), code.clone().into());
+                }
                 w.store_dirty = true;
+                w.events.push(Event::Language { now: code });
                 Ok(())
-            })?;
-            let e = lua.create_table()?;
-            e.set("now", code)?;
-            lua.globals().get::<Function>("emit")?.call::<()>(("language", e))
+            })
         });
     }
 }

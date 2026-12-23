@@ -59,5 +59,6 @@ end
 on("fact", look)
 on("item", look)
 on("quest", look)
+on("talk_end", look)
 
 return X

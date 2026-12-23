@@ -48,9 +48,9 @@ impl Mask {
         self.0[H::FOOT[0]] > 0.5
     }
     /// Mischen nach Richtung im Raum statt zum Elternknochen: Ein Oberkörper, der zielt oder zuschlägt, behält seine
-    /// Richtung, auch wenn die Hüfte darunter schwingt.
+    /// Richtung, auch wenn die Hüfte darunter schwingt. Einzelne Arme und der Kopf hängen dagegen am Körper darunter.
     pub fn lay(&self, a: &mut BonePose, b: &BonePose, w: f32, parent: &[i32]) {
-        if self.is_full() || self.legs() || parent.len() != H::COUNT {
+        if self.is_full() || self.legs() || self.0[H::CHEST] == 0.0 || parent.len() != H::COUNT {
             let m = if parent.len() == H::COUNT { Some(&self.0[..]) } else { None };
             a.blend(b, w, m);
             return;
