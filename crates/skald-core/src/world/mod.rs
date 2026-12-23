@@ -58,7 +58,7 @@ pub use seam::{Goto, Moved, Seam};
 pub use shoot::{Shot, Struck};
 pub use sight::Sight;
 pub use stance::Stance;
-pub use things::{CHAR, CLIMB, HANGS, HELD, LOOSE, NAMED, SHINES, Things};
+pub use things::{BOAT, CHAR, CLIMB, HANGS, HELD, LOOSE, NAMED, SHINES, STUCK, Things};
 pub use tie::{Tie, Tied};
 pub use wreck::{Smash, Wrecks};
 pub use yard::{Blast, Cart, Impacts, Stir, Yard, end_in};
@@ -264,7 +264,7 @@ impl World {
     }
     #[inline]
     pub fn index(&self, id: u32) -> Option<usize> {
-        self.entities.binary_search_by_key(&id, |e| e.id).ok()
+        self.entities.at(id)
     }
     #[inline]
     pub fn get(&self, id: u32) -> Option<&Entity> {

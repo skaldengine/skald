@@ -76,6 +76,19 @@ impl World {
             self.settle_body(i);
         }
     }
+    /// In einer Welt, die bearbeitet wird: Körper stehen, wo ihr Ding steht, und niemand fährt auf ihnen mit
+    pub(super) fn rest_colliders(&mut self) {
+        self.place_colliders();
+        let mut from = 0;
+        while let Some(i) = self.entities.next_touched(from) {
+            from = i + 1;
+            let e = &self.entities[i];
+            let at = (e.pos, e.rot);
+            if e.body.as_ref().is_some_and(|b| b.rode != at) {
+                self.entities[i].body.iter_mut().for_each(|b| b.rode = at);
+            }
+        }
+    }
     pub(super) fn settle_body(&mut self, i: usize) {
         let e = &self.entities[i];
         let at = (e.pos, e.rot, e.scale);
