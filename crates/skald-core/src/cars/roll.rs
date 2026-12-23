@@ -86,9 +86,9 @@ impl Way {
 impl Garage {
     pub(super) fn roll(&mut self, w: &mut World) {
         let dt = w.dt;
+        self.ghosts(w);
         let way = Way::new(self, w);
         for (id, v) in &mut self.cars {
-            v.ghost = (v.ghost - dt).max(0.0);
             if v.led {
                 let (pos, rot) = (v.car.origin(), v.car.s.rot);
                 w.phys.car_send(*id, pos, rot, Vec3::ZERO, Vec3::ZERO);

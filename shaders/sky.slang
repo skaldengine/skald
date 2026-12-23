@@ -5,13 +5,13 @@
 
 /// Himmel aus der Karte (Zylinderprojektion), mip = Unschärfe
 float3 sky_map(Frame* f, float3 d, float mip) {
-    float2 uv = float2(atan2(d.z, d.x) / (2 * PI) + .5, saturate(acos(clamp(d.y, -1, 1)) / PI));
+    float2 uv = float2(azimuth(d) / (2 * PI) + .5, saturate(acos(clamp(d.y, -1, 1)) / PI));
     return T2[f->sky_tex].SampleLevel(S_REPEAT, uv, mip).rgb;
 }
 /// Fotografierter Himmel
 float3 sky_photo(Frame* f, float3 d, float mip) {
     float2 uv =
-        float2(atan2(d.z, d.x) / (2 * PI) + .5 + f->sky_turn, clamp(acos(clamp(d.y, -1, 1)) / PI, .0005, .9995));
+        float2(azimuth(d) / (2 * PI) + .5 + f->sky_turn, clamp(acos(clamp(d.y, -1, 1)) / PI, .0005, .9995));
     return T2[f->sky_img].SampleLevel(S_REPEAT, uv, mip).rgb * f->sky_intensity;
 }
 /// Dämmerung und Hof um die Sonne, aus den Farben in [env]

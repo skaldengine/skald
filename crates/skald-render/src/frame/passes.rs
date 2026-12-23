@@ -80,11 +80,15 @@ impl Passes {
             world: world::World::new(gpu)?,
         })
     }
-    /// Was nur Shader des Spiels brauchen, sobald eine Szene sie zum ersten Mal zeigt. `solid`: an Materialien
-    pub(super) fn want_own(&mut self, pl: &mut Pipelines, v: &View, solid: bool) -> Result<()> {
+    /// Was nur Shader des Spiels brauchen, sobald eine Szene sie zum ersten Mal zeigt. `solid`: an Materialien,
+    /// `sticky`: an Aufklebern
+    pub(super) fn want_own(&mut self, pl: &mut Pipelines, v: &View, solid: bool, sticky: bool) -> Result<()> {
         if solid {
             self.geometry.want_own(pl)?;
             self.bend.want(pl)?;
+        }
+        if sticky {
+            self.geometry.want_stuck(pl)?;
         }
         if !v.compute.is_empty() {
             self.compute.want(pl)?;

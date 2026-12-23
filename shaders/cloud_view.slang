@@ -22,6 +22,11 @@ float limit_at(Frame* f, float2 uv, float3 d) {
     float z = T2[pc.depth].Load(int3(uv * f->res, 0)).x;
     return z <= 0 ? OPEN : f->near / z / max(dot(d, -f->view[2].xyz), .05) * 1e-3;
 }
+/// Licht und Durchlass. Ein Strahl ohne Ergebnis ist klare Luft, sonst bliebe er im Verlauf stehen
+float4 sound(Seen s) {
+    float4 v = float4(s.l, s.t);
+    return all(isfinite(v)) ? v : float4(0, 0, 0, 1);
+}
 /// Ein Strahl je vier mal vier Bildpunkte des halben Bildes
 [shader("compute")] [numthreads(8, 8, 1)]
 void cloud_trace(uint3 id: SV_DispatchThreadID) {
@@ -31,8 +36,8 @@ void cloud_trace(uint3 id: SV_DispatchThreadID) {
     float3 d = ray_dir(f, uv);
     float lim = limit_at(f, uv, d);
     Seen s = look_up(f, d, lim * 1000, blue2(f, id.xy, 21).x, int(pc.steps));
-    RW[pc.dst][id.xy] = float4(select(isfinite(s.l), s.l, float3(0)), s.t);
-    RW[pc.dst_info][id.xy] = float4(min(s.far * 1e-3, OPEN), lim, 0, 0);
+    RW[pc.dst][id.xy] = sound(s);
+    RW[pc.dst_info][id.xy] = float4(isfinite(s.far) ? min(s.far * 1e-3, OPEN) : OPEN, lim, 0, 0);
 }
 
 /// Gleiche Grenze der Sicht? Sonst gehört die Probe zum Berg nebenan
@@ -102,7 +107,7 @@ void cloud_pano(uint3 id: SV_DispatchThreadID) {
     // Ferne Wolken versinken im Dunst
     float k = 1 - exp(-s.far / 38000);
     if ((f->air->on & AIR_SKY) != 0) s.l = lerp(s.l, sky_air(f, d) * (1 - s.t), k);
-    RW[pc.dst][id.xy] = float4(select(isfinite(s.l), s.l, float3(0)), s.t);
+    RW[pc.dst][id.xy] = sound(s);
 }
 
 /// Schatten: durch die ganze Schicht in Richtung der Sonne

@@ -42,15 +42,18 @@ impl Tracks {
         &self.img[cur]
     }
 
-    /// Karte der Kamera nachführen. `fresh`: alte Spuren vergessen. Rückgabe: Verschiebung als Anteil der Karte
+    /// Karte der Kamera nachführen, immer um ganze Zellen und sofort: Käme sie in großen Schritten nach, erschienen und
+    /// verschwänden ferne Spuren auf einmal. `fresh`: alte Spuren vergessen. Rückgabe: Verschiebung als Anteil der Karte
     pub fn follow(&mut self, cam: Vec3, fresh: bool) -> [f32; 2] {
         let step = SIZE / N as f32;
         let want = Vec2::new(cam.x, cam.z);
-        let old = self.center;
-        if fresh || want.distance(old) > SIZE * 0.22 {
+        if fresh {
             self.center = (want / step).round() * step;
+            return [9.0, 9.0];
         }
-        if fresh { [9.0, 9.0] } else { ((self.center - old) / SIZE).to_array() }
+        let way = ((want - self.center) / step).round();
+        self.center += way * step;
+        (way / N as f32).to_array()
     }
 
     pub fn record(&self, cmd: &Cmd, x: &Ctx, shift: [f32; 2]) {

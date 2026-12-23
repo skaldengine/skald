@@ -44,10 +44,6 @@ impl Ribbon {
         });
         self.own = k as u32 + 1;
     }
-    /// Ecken ab dieser Nummer gehören auch dazu
-    pub fn dress(&mut self, from: usize) {
-        self.verts[from..].iter_mut().for_each(|v| v.own = self.own);
-    }
     pub fn quad(&mut self, kind: Kind, q: Quad) {
         for k in [0, 1, 2, 0, 2, 3] {
             let end = usize::from(k == 1 || k == 2);
@@ -66,6 +62,21 @@ impl Ribbon {
 pub(super) fn hue(c: [f32; 4]) -> ([f32; 3], f32) {
     let m = c[0].max(c[1]).max(c[2]).max(1e-4);
     ([c[0] / m, c[1] / m, c[2] / m], m.min(12.0) * c[3])
+}
+/// Stück einer Leuchtspur, das der Kamera seine Breite zeigt. Breite, Stelle in der ganzen Spur und Farbe gelten für
+/// Anfang und Ende
+pub(super) fn streak(
+    out: &mut Ribbon,
+    eye: Vec3,
+    (a, b): (Vec3, Vec3),
+    wide: [f32; 2],
+    part: [f32; 2],
+    color: [[f32; 4]; 2],
+) {
+    let side = (b - a).cross(eye - a).normalize_or(Vec3::X) * 2.5;
+    let (s, t) = (side * wide[0], side * wide[1]);
+    let uv = [[part[0], -1.0], [part[1], -1.0], [part[1], 1.0], [part[0], 1.0]];
+    out.quad(Kind::Bolt, Quad { at: [a - s, b - t, b + t, a + s], uv, seed: [0.0; 2], color });
 }
 /// Leuchtende Linie, die der Kamera immer ihre Breite zeigt. Für Anzeigen, nicht fürs Spiel.
 pub fn beam(out: &mut Vec<RibbonVert>, eye: Vec3, (a, b): (Vec3, Vec3), wide: f32, color: [f32; 4]) {

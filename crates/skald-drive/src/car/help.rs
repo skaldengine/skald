@@ -18,6 +18,10 @@ impl Help {
         let (low, high) = ((h * 2.0).clamp(0.0, 1.0), (h * 2.0 - 1.0).clamp(0.0, 1.0));
         Self { abs: low, traction: low, stability: high, steer: low }
     }
+    /// Die Zahl, aus der [`Help::level`] das machte
+    pub fn overall(&self) -> f32 {
+        if self.stability > 0.0 { 0.5 + self.stability * 0.5 } else { self.abs * 0.5 }
+    }
 }
 
 impl Car {

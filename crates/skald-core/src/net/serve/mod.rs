@@ -4,6 +4,7 @@ mod out;
 mod post;
 mod sim;
 mod tales;
+mod veil;
 
 use super::{
     Net,
@@ -48,6 +49,18 @@ pub struct Seat {
     pub(super) phone: Phone,
     /// Augenblick der anderen, den er zuletzt sah
     pub seen: u32,
+    /// Wie weit er gewöhnlich zurück ist, Sekunden
+    lag: Option<f64>,
+}
+impl Seat {
+    /// Bei dieser Eingabe, `dt` Sekunden lang, sah er diesen Augenblick. `now`: Sekunden der Stage
+    pub fn saw(&mut self, at: u32, now: f64, dt: f32) {
+        self.seen = at;
+        let Some(t) = meant(at, now * super::FINE) else { return };
+        let ago = (now - t / super::FINE).clamp(0.0, 2.0);
+        let lag = self.lag.get_or_insert(ago);
+        *lag += (ago - *lag) * (dt as f64 / 1.5).min(1.0);
+    }
 }
 impl Seat {
     /// Bekommt er über seine Leitung, was in der Welt geschieht?
@@ -64,6 +77,7 @@ pub struct Serve {
     /// Wann der nächste Stand fällig ist, Sekunden der Stage
     due: f64,
     pub past: Past,
+    pub veil: veil::Veil,
     pinged: f64,
     /// Zerbrochenes, das erst im Spiel entstand
     wounds: BTreeMap<u32, Name>,
@@ -88,6 +102,7 @@ impl Serve {
             epoch: 0,
             due: 0.0,
             past: Past::default(),
+            veil: Default::default(),
             pinged: 0.0,
             wounds: BTreeMap::new(),
             heir: None,
@@ -102,11 +117,12 @@ impl Serve {
         self.epoch = self.epoch.wrapping_add(1);
         (self.due, self.pinged) = (0.0, 0.0);
         self.past.clear();
+        self.veil = Default::default();
         self.wounds.clear();
         self.sim = sim::Asked::default();
         for s in &mut self.seats {
             // Auch das Skript der neuen Szene hat noch niemanden begrüßt
-            (s.ready, s.met) = (false, false);
+            (s.ready, s.met, s.lag) = (false, false, None);
         }
     }
     pub fn write(&mut self, k: usize, b: &[u8]) {
@@ -168,11 +184,16 @@ impl Net {
         let (secs, here) = (self.stage.secs, self.is_local(k));
         let most = self.rules.desc.rewind as f64 / 1000.0;
         let s = self.role.serve()?;
-        let at = meant(s.seats.get(k)?.seen, secs * super::FINE)? / super::FINE;
+        let seat = s.seats.get(k)?;
+        let at = meant(seat.seen, secs * super::FINE)? / super::FINE;
+        // Eine Leitung schwankt etwas. Wer sich für jeden Schuss einen Augenblick aussucht, trifft daneben
+        let at = seat.lag.map_or(at, |l| at.clamp(secs - l - SWAY, secs - l + SWAY));
         // Älter als erlaubt gilt nicht, und niemand sieht die Zukunft
         (!here).then_some(at.clamp(secs - most, secs))
     }
 }
+/// So weit darf der Augenblick, den jemand gesehen haben will, vom gewohnten abweichen, Sekunden
+const SWAY: f64 = 0.1;
 /// Geduld, bis ein Platz verfällt
 pub fn grace(secs: f32) -> u64 {
     (secs.max(0.0) as f64 * SEC as f64) as u64

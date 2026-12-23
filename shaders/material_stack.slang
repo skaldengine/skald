@@ -48,7 +48,8 @@ void stack(inout Work w, VOut v) {
     float height = v.local.y * length(float3(w.i->m0.y, w.i->m1.y, w.i->m2.y));
     if (w.f->contact != nullptr && w.i->skinned == nullptr) {
         float2 h = contact_height(w.f, v.world.xz);
-        if (h.x > NO_GROUND) height = v.world.y - h.x;
+        float k = contact_share(w.f, v.world.xz, w.f->contact->size.y);
+        if (h.x > NO_GROUND) height = lerp(height, v.world.y - h.x, k);
     }
     for (uint i = 0; i < w.m.stack_n; i++) {
         StackLayer o = *(StackLayer*)(uint64_t(w.f->materials) + (w.m.stack + i) * sizeof(Material));

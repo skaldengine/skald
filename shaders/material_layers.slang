@@ -155,7 +155,7 @@ Surf project(Layer l, uint flags, VOut v, Work w) {
         s.rough = saturate(s.rough + (d.rough - s.rough) * near * .3);
     }
     if (l.tint.a > 0) {
-        float big = fbm3(p * l.tile * .31 + 5, 3);
+        float big = fbm_seen(p * l.tile * .31 + 5, 3, foot_of(dx, dy) * l.tile * .31);
         s.base *= 1 + (big - .5) * .55 * l.tint.a;
         s.rough = saturate(s.rough + (big - .5) * .16 * l.tint.a);
     }
