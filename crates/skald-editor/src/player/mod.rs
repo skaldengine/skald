@@ -12,6 +12,7 @@ use crate::{
 };
 use egui::{RichText, Ui};
 pub use listen::Listen;
+pub use options::{FILE as OPTIONS, choose, chosen};
 use serde_json::{Value, json};
 use skald_core::{settings::Settings, words::Words};
 
