@@ -10,6 +10,7 @@ const STILL: f32 = 0.35;
 /// Sekunden, bis die halbe Drehung geschafft ist
 const HALF: f32 = 0.07;
 
+#[derive(Clone)]
 pub struct Hips {
     inner: Box<dyn PoseSource>,
     /// Größte Drehung, Bogenmaß
@@ -103,6 +104,7 @@ impl PoseSource for Hips {
 mod tests {
     use super::*;
     /// Läuft, wie man es ihm sagt
+    #[derive(Clone)]
     struct Echo(Vec3);
     impl PoseSource for Echo {
         fn step(&mut self, d: &Drive) -> Spot {

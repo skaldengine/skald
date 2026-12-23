@@ -8,6 +8,7 @@ local home = crystal.pos
 local lift = world:find("lift")
 local low = lift.pos
 local WALK, RUN = 1.9, 5.2
+local CREDIT = "Made with Skald" -- shown in the pause menu. We are glad if you keep it, but you may delete it
 local hint = 0 -- how visible the hint is, 0 to 1
 
 function start()
@@ -37,7 +38,7 @@ local function ride()
 end
 
 function tick(dt)
-    if input:pressed("pause") then menu.pause() end
+    if input:pressed("pause") then menu.pause({ note = CREDIT }) end
     ride()
     walk(dt)
     camera.follow(hero, nil, dt)

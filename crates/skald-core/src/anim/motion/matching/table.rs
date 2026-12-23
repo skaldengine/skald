@@ -231,7 +231,7 @@ impl Table {
         b.extend(bytemuck::bytes_of(&self.mean));
         b.extend(bytemuck::bytes_of(&self.scale));
         b.extend(bytemuck::cast_slice(&self.rows));
-        let tmp = f.with_extension("tmp");
+        let tmp = files::beside(f);
         std::fs::write(&tmp, b)?;
         Ok(std::fs::rename(tmp, f)?)
     }

@@ -18,9 +18,11 @@ skald-scene = { path = "crates/skald-scene" }
 skald-core = { path = "crates/skald-core" }
 skald-nav = { path = "crates/skald-nav" }
 skald-body = { path = "crates/skald-body" }
+skald-net = { path = "crates/skald-net" }
 skald-editor = { path = "crates/skald-editor" }
 skald-sound = { path = "crates/skald-sound" }
 skald-edit = { path = "crates/skald-edit" }
+skald-matter = { path = "crates/skald-matter" }
 anyhow = "1"
 ash = "0.38"
 libloading = "0.8"
@@ -91,6 +93,9 @@ codegen-units = 1
 incremental = false
 codegen-units = 1
 [profile.release.package.skald-body]
+incremental = false
+codegen-units = 1
+[profile.release.package.skald-net]
 incremental = false
 codegen-units = 1
 [profile.release.package.skald-files]

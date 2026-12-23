@@ -15,8 +15,15 @@ impl Script {
     }
     fn react(&self, w: &Shared) -> R<()> {
         let events = std::mem::take(&mut w.borrow_mut().events);
+        if let Some(seen) = &mut w.borrow_mut().witness {
+            seen.extend_from_slice(&events);
+        }
         for e in events {
             self.dispatch.call::<()>(self.describe(e)?)?;
+        }
+        if w.borrow().blind {
+            // Ein Server ohne Bild zeichnet nichts
+            return Ok(());
         }
         if let Some(d) = &self.draw {
             d.call::<()>(())?;

@@ -10,6 +10,7 @@ use skald_nav::{Jump, JumpKind};
 
 const GRAVITY: f32 = 19.0;
 
+#[derive(Clone)]
 pub struct Flight {
     jump: Jump,
     /// Stück des Wegs, das dahinter weitergeht

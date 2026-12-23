@@ -26,6 +26,8 @@ pub(super) struct Job {
 /// Was alle gemeinsam ansehen
 struct Around<'a> {
     dt: f32,
+    /// Niemand sieht hin: ohne Stoff
+    bare: bool,
     wind: Vec3,
     sight: Sight,
     phys: &'a Phys,
@@ -35,8 +37,8 @@ struct Around<'a> {
 impl World {
     /// Alle Haltungen. `jobs` aufsteigend nach ihrer Stelle. Gibt zurück, wie viele neu gerechnet wurden
     pub(super) fn pose_all(&mut self, jobs: &[Job], wind: Vec3) -> u32 {
-        let sight = Sight::new(&self.cam);
-        let a = Around { dt: self.dt, wind, sight, phys: &self.phys, height: self.height.as_deref() };
+        let sight = Sight::of_world(self);
+        let a = Around { dt: self.dt, bare: self.blind, wind, sight, phys: &self.phys, height: self.height.as_deref() };
         let (mut rest, mut from) = (&mut self.entities[..], 0);
         let mut all = Vec::with_capacity(jobs.len());
         for j in jobs {
@@ -115,7 +117,7 @@ impl Around<'_> {
         };
         let fine = near && visible && c.solid && far.away < FINE;
         let input = Input {
-            pos: pos + Vec3::Y * st.ease,
+            pos: pos + Vec3::Y * st.ease + c.slip,
             yaw: c.yaw,
             scale: s,
             vel: Vec3::new(real.x, 0.0, real.z),
@@ -128,6 +130,7 @@ impl Around<'_> {
             narrow: c.travel.as_ref().map_or(0.0, |t| t.narrow),
             hold: c.marks.hands,
             coarse: far.coarse,
+            bare: self.bare,
             ..Default::default()
         };
         let probe: Option<Probe> = if fine { Some(&probe) } else { None };

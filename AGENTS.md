@@ -41,8 +41,11 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | ask a character why | `skald ai who guard`, `skald ai show paths,senses` |
 | ask why it moves like that | `skald anim explain hero`, `skald anim slide hero` |
 | see and change the story | `skald story`, `skald eval "facts.gate.open = true"`, `skald save load slot1` |
+| try the game with several players | `skald net sim --players 4 --loss 5 --delay 80`, `skald net stats`, `skald docs networking` |
 | translate | `skald text export`, `skald text check` |
+| find what goes wrong when people play | `skald playtest --runs 10`, then open `cache/playtest/<game>/report.html` |
 | find what costs time | `skald perf` |
+| get a surface without a download | `skald material list`, `skald --game mygame material new wall --like brick` |
 | bring in a model | `skald --game mygame import chair.glb` |
 | open the editor, or click through it without hands | `skald edit`, `skald edit --script steps.json --shot out.png` |
 | build the finished game | `skald build`, then `skald pack check dist/<title>` |
@@ -69,7 +72,7 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 
 | Path | |
 |---|---|
-| `games/<name>/` | `game.toml`, `materials.toml`, `scenes/`, `scripts/`, `characters/`, `anims/`, `cutscenes/`, `bots/`, `pictures.toml`, optional `dialogue/`, `quests/`, `texts/`, `facts.toml`, `ui.toml`, `settings.toml`, `input.toml` |
+| `games/<name>/` | `game.toml`, `materials.toml`, `scenes/`, `scripts/`, `characters/`, `anims/`, `cutscenes/`, `bots/`, `pictures.toml`, optional `dialogue/`, `quests/`, `texts/`, `facts.toml`, `ui.toml`, `settings.toml`, `input.toml`, `playtest.toml` |
 | `shaders/` | Slang shaders, reloaded while running |
 | `crates/skald-core/lua/` | Luau modules `skald/combat`, `camera`, `story`, `crowd`, `creature`, `beast`, `pack`, `menu`, `glyphs`, `traverse`, `ai` |
 | `crates/skald-nav/`, `crates/skald-core/src/ai/` | Navigation mesh and avoidance; walking, senses, doors |
@@ -79,6 +82,7 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 | `crates/skald-scene/src/` | All scene keys and their defaults, one file per topic. `[env]` and `[[water]]` are in `skald-render` |
 | `crates/skald-edit/` | Editing scene and other TOML files without losing comments. `src/lib.rs` explains it |
 | `crates/skald-editor/` | The editor: panels, viewport, inspector. `docs/en/editor.md` explains how to add a panel |
+| `crates/skald-net/`, `crates/skald-core/src/net/` | Connections, snapshots, rollback; what is shared, prediction. `net.toml` of a game, module `skald/net` |
 | `crates/skald-files/` | Reading files, loose or from the packs of a finished game. Never use `std::fs` for something a game reads. |
 | `crates/skald-cli/src/commands/` | All live commands, one file each, listed in `mod.rs` |
 | `crates/skald-cli/template/`, `src/new/`, `src/import/` | `skald new` and `skald import` |

@@ -1,5 +1,5 @@
 //! Wie genau eine Figur gerechnet wird: nah an der Kamera alles, weiter weg seltener und gröber.
-use crate::world::Entity;
+use crate::world::{Entity, World};
 use glam::Vec3;
 use skald_render::Camera;
 
@@ -16,6 +16,8 @@ pub(super) struct Sight {
     /// Sinus und Kosinus vom halben Öffnungswinkel bis in die Ecke des Bildes
     edge: (f32, f32),
     zoom: f32,
+    /// Diese Entfernung gilt für alle, statt zu messen
+    same: Option<f32>,
 }
 pub(super) struct Far {
     /// Neue Haltung in jedem wievielten Bild
@@ -26,22 +28,27 @@ pub(super) struct Far {
     pub away: f32,
 }
 impl Sight {
-    pub fn new(c: &Camera) -> Self {
+    /// In einer Runde, die zurückspulen kann, ist nichts fern, und wo niemand zusieht, alles
+    pub fn of_world(w: &World) -> Self {
+        let same = if w.base.is_some() { Some(0.0) } else { w.blind.then_some(f32::MAX) };
+        Self { same, ..Self::new(&w.cam) }
+    }
+    fn new(c: &Camera) -> Self {
         let half = (c.fov * 0.5).to_radians().tan();
         // Breitbild 21:9 und die Ecke dazu
         let edge = (half * 2.6).atan();
         let zoom = half / 25f32.to_radians().tan();
-        Self { eye: c.pos, dir: (c.target - c.pos).normalize_or(Vec3::NEG_Z), edge: edge.sin_cos(), zoom }
+        Self { eye: c.pos, dir: (c.target - c.pos).normalize_or(Vec3::NEG_Z), edge: edge.sin_cos(), zoom, same: None }
     }
     pub fn of(&self, e: &Entity) -> Far {
         let Some(c) = &e.char else { return Far { every: 1, coarse: 0.0, away: 0.0 } };
         let size = e.scale.x * c.anim.rig.unit().max(0.2) * c.desc.detail;
         let mid = e.pos + Vec3::Y * 0.5 * c.desc.height * e.scale.y - self.eye;
-        let away = mid.length() * self.zoom / size.max(1e-3);
+        let away = self.same.unwrap_or(mid.length() * self.zoom / size.max(1e-3));
         // Kugel um die Figur gegen den Kegel des Blicks
         let (along, r) = (mid.dot(self.dir), c.desc.height * e.scale.y);
         let across = (mid.length_squared() - along * along).max(0.0).sqrt();
-        let seen = e.visible && across * self.edge.1 - along * self.edge.0 < r;
+        let seen = self.same.is_some() || e.visible && across * self.edge.1 - along * self.edge.0 < r;
         // Was eine Klinge trifft, darf nicht von der Kamera abhängen
         let busy = c.attack.is_some()
             || c.marks.hands.is_some()

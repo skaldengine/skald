@@ -1,9 +1,11 @@
 //! Figuren bewegen: Animation weiterdrehen, laufen, ausweichen, fallen, danach die Haltung berechnen.
 mod crowd;
+mod drive;
 mod face;
 mod far;
 mod long;
 mod pose;
+mod reach;
 mod ride;
 mod saddle;
 mod step;
@@ -13,6 +15,7 @@ use crate::{
     world::{Entity, Event, Look, World},
 };
 use crowd::Others;
+pub use drive::Led;
 use glam::{Quat, Vec3};
 use pose::Job;
 use step::Mover;
@@ -86,6 +89,9 @@ impl World {
         let dt = self.dt;
         let e = &mut self.entities[i];
         let c = e.char.as_mut().unwrap();
+        if let Some(l) = c.led.take() {
+            return Some(self.follow_lead(i, l, look));
+        }
         // Eingefrorene Figuren brauchen trotzdem eine erste Haltung
         let adt = if c.frozen && !c.anim.is_fresh() { 0.0 } else { dt };
         let root = self.clip_time(i, adt);
@@ -126,7 +132,7 @@ impl World {
     /// Um `mv` bewegen, an Wänden entlang und auf dem Boden. Gibt zurück, ob feste Körper in der Nähe sind, und die
     /// wirkliche Geschwindigkeit.
     fn walk(&mut self, i: usize, mv: Vec3) -> (bool, Vec3) {
-        let (dt, eye) = (self.dt, self.cam.pos);
+        let (dt, eye) = (self.dt, self.eye(self.entities[i].pos));
         let Self { entities, phys, height, .. } = self;
         let e = &mut entities[i];
         let (id, s, old) = (e.id, e.scale.x, e.pos);

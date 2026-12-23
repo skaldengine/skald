@@ -15,7 +15,13 @@ impl Img {
             std::fs::create_dir_all(d)?;
         }
         let rgb: Vec<u8> = self.px.chunks_exact(4).flat_map(|c| [c[0], c[1], c[2]]).collect();
-        image::save_buffer(p, &rgb, self.w, self.h, image::ExtendedColorType::Rgb8)
+        // Daneben schreiben und umbenennen: nie ein halbes Bild, und Hardlinks auf das alte bleiben unberührt
+        let tmp = p.with_extension(format!("{}.tmp", std::process::id()));
+        let kind = image::ImageFormat::from_path(p).unwrap_or(image::ImageFormat::Png);
+        image::save_buffer_with_format(&tmp, &rgb, self.w, self.h, image::ExtendedColorType::Rgb8, kind)
+            .map_err(anyhow::Error::from)
+            .and_then(|()| Ok(std::fs::rename(&tmp, p)?))
+            .inspect_err(|_| drop(std::fs::remove_file(&tmp)))
             .with_context(|| format!("could not write {}", p.display()))
     }
     pub fn load(p: &Path) -> Result<Self> {

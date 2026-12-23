@@ -169,3 +169,25 @@ fn pack_inside_the_program() {
     assert!(std::fs::read(&exe).unwrap()[..12345] == noise(12345, 8));
     std::fs::remove_dir_all(d).unwrap();
 }
+#[test]
+fn many_write_the_same_file_at_once() {
+    let f = folder("beside").join("a.nav");
+    let one = |k: u8, f: &Path| {
+        for _ in 0..50 {
+            let tmp = beside(f);
+            std::fs::write(&tmp, vec![k; 5000]).unwrap();
+            std::fs::rename(tmp, f).unwrap();
+        }
+    };
+    std::thread::scope(|s| {
+        (0..6).for_each(|k| {
+            drop(s.spawn({
+                let f = &f;
+                move || one(k, f)
+            }))
+        })
+    });
+    let b = std::fs::read(&f).unwrap();
+    assert!(b.len() == 5000 && b.iter().all(|x| *x == b[0]));
+    assert_eq!(std::fs::read_dir(f.parent().unwrap()).unwrap().count(), 1);
+}

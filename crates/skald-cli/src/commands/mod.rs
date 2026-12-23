@@ -12,6 +12,7 @@ mod help;
 mod inspect;
 mod look;
 mod matching;
+mod net;
 mod pause;
 mod perf;
 mod place;
@@ -55,6 +56,7 @@ pub const COMMANDS: &[Command] = &[
     eval::EVAL,
     ai::AI,
     anim::ANIM,
+    net::NET,
     state::STATE,
     story::STORY,
     save::SAVE,

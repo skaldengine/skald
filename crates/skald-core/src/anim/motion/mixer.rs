@@ -17,6 +17,7 @@ use std::{
 };
 
 /// Eine Ebene neben den Aktionen, etwa Winken im Gehen oder ein zitternder Arm. Je Name eine.
+#[derive(Clone)]
 pub struct Overlay {
     pub name: String,
     pub clip: BoneClip,
@@ -36,6 +37,7 @@ pub(super) struct Hold {
     pub goal: f32,
     pub fade: f32,
 }
+#[derive(Clone)]
 pub struct Motion {
     pub map: RigMap,
     pub base: Option<Box<dyn PoseSource>>,

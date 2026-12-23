@@ -52,14 +52,17 @@ pub struct Input {
     pub narrow: f32,
     /// Wie viel Genauigkeit fern der Kamera wegfallen darf, 0 = keine, bis 1
     pub coarse: f32,
+    /// Niemand sieht hin: ohne Stoff
+    pub bare: bool,
 }
 /// Linie, der ein freier Körper folgt, und was Skripte dazu drehen
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Line {
     pub at: Vec<Vec3>,
     pub up: Vec<Vec3>,
     pub turn: BTreeMap<usize, Quat>,
 }
+#[derive(Clone)]
 pub struct Animator {
     pub line: Line,
     pub rig: Arc<Rig>,

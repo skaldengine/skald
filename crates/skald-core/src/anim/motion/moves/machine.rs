@@ -15,6 +15,7 @@ pub(super) enum Came {
         edge: usize,
     },
 }
+#[derive(Clone)]
 pub struct Machine {
     pub(super) moves: Arc<Moves>,
     pub(super) now: usize,

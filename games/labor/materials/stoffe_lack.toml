@@ -1,0 +1,30 @@
+# Lab scene "stoffe_lack": car paint. Keys: skald docs materials
+[stoffe_lack_rot]
+paint = { color = [0.40, 0.010, 0.014] }
+[stoffe_lack_weiss]
+paint = { color = [0.78, 0.77, 0.74], metal = 0, flakes = 0 }
+[stoffe_lack_schwarz]
+paint = { color = [0.012, 0.013, 0.016], metal = 0.5, flakes = 0.7 }
+[stoffe_lack_kaefer]
+paint = { color = [0.020, 0.200, 0.085], flip = [0.150, 0.025, 0.300], flakes = 0.8, flake_size = 0.0018 }
+[stoffe_lack_folie]
+paint = { color = [0.060, 0.085, 0.120], metal = 0.3, coat_rough = 0.40, flakes = 0.1 }
+[stoffe_lack_silber]
+paint = { color = [0.52, 0.53, 0.55], metal = 1.0, flakes = 0.35 }
+# The same red as an ordinary material, to compare with
+[stoffe_lack_alt]
+a = { set = "einstellungen_metall", size = 2, tint = [0.62, 0.016, 0.022], rough = 0.6, bump = 0, detail = 0 }
+wear = 0
+contact = 0
+
+[stoffe_sockel]
+a = { set = "einstellungen_metall", size = 1, tint = [0.05, 0.05, 0.05], metal = 0 }
+wear = 0
+[stoffe_beton]
+a = { set = "einstellungen_kalk", size = 3, tint = [0.62, 0.62, 0.60] }
+[stoffe_platz]
+a = { set = "himmel_kies", size = 1.4, tint = [0.20, 0.20, 0.21], bump = 0.6 }
+[stoffe_licht]
+a = { set = "einstellungen_kalk", size = 3 }
+emissive = [9, 8.6, 7.8]
+wear = 0

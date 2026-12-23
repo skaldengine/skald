@@ -93,7 +93,7 @@ impl Animator {
         }
     }
     pub(super) fn cloth(&mut self, f: &Frame) {
-        if f.rig.sheets.is_empty() {
+        if f.rig.sheets.is_empty() || f.i.bare {
             return;
         }
         let parts = body(f.rig, |b| self.global[b], f.u);

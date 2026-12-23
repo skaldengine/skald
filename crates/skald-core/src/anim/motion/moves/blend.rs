@@ -103,6 +103,8 @@ impl Space {
         out.iter_mut().for_each(|w| *w /= sum.max(1e-6));
     }
 }
+
+#[derive(Clone)]
 pub struct Blend {
     space: Arc<Space>,
     /// Punkt im Raum, beim ersten Bild unbekannt
