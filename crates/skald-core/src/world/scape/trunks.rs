@@ -6,7 +6,6 @@ use crate::{
     world::{CHAR, LOOSE, World},
 };
 use glam::{IVec2, Quat, Vec2, Vec3, Vec3Swizzles};
-use std::collections::HashSet;
 
 /// Kante eines Felds
 const EDGE: f32 = 16.0;
@@ -31,7 +30,7 @@ pub(super) fn shape_of(k: &skald_land::desc::PlantDesc, mesh: bool, yaw: f32) ->
     (ColliderDesc { shape: shape.into(), size, material, ..Default::default() }, turn)
 }
 /// Stämme eines Felds: Pflanze und Körper
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Cell {
     list: Vec<(u64, u32)>,
     /// Bild, in dem zuletzt jemand in der Nähe war
@@ -108,10 +107,9 @@ impl World {
         let lo = Vec2::new(c.0 as f32, c.1 as f32) * EDGE;
         let country = s.country.clone();
         let hard = |k: &skald_land::flora::Kind| k.desc.hard();
-        let none = HashSet::new();
-        let felled = if s.felled.is_empty() { &none } else { &s.felled };
+        let felled = s.felled.clone();
         let mut cell = Cell { list: vec![], seen: s.tick };
-        for p in country.flora.some(&country.land, lo, lo + EDGE, &hard, felled) {
+        for p in country.flora.some(&country.land, lo, lo + EDGE, &hard, &felled) {
             let k = &country.flora.kinds[p.kind as usize].desc;
             let model = &k.models[p.model as usize];
             let mesh = k.mesh && self.phys.has_mesh(model);

@@ -26,7 +26,7 @@ pub struct Scape {
     /// Um diese Stelle liegt es
     center: Option<Vec2>,
     /// Gefällte und gepflückte Pflanzen
-    pub felled: HashSet<u64>,
+    pub felled: Arc<HashSet<u64>>,
     /// Feste Stämme um die Figuren
     trunks: BTreeMap<(i32, i32), Cell>,
     next: u32,
@@ -37,14 +37,29 @@ pub struct Scape {
     tick: u32,
     region_tick: u32,
 }
+/// Was ein Spiel, das zurückspringt, von einer Landschaft festhält. Die Körper der Stämme hält die Physik
+#[derive(Clone)]
+pub struct Kept {
+    felled: Arc<HashSet<u64>>,
+    trunks: BTreeMap<(i32, i32), Cell>,
+    next: u32,
+    tick: u32,
+}
 impl Scape {
+    pub fn keep(&self) -> Kept {
+        Kept { felled: self.felled.clone(), trunks: self.trunks.clone(), next: self.next, tick: self.tick }
+    }
+    pub fn go_back(&mut self, k: &Kept) {
+        let k = k.clone();
+        (self.felled, self.trunks, self.next, self.tick) = (k.felled, k.trunks, k.next, k.tick);
+    }
     pub fn new(h: Option<&Arc<Height>>) -> Option<Box<Self>> {
         let country = h?.soil::<Country>()?;
         Some(Box::new(Self {
             country,
             scene: SceneDesc::default(),
             center: None,
-            felled: HashSet::new(),
+            felled: Arc::default(),
             trunks: BTreeMap::new(),
             next: 0,
             inside: HashSet::new(),
@@ -84,7 +99,7 @@ impl World {
         let Some(p) = s.country.flora.plant(&s.country.land, id).filter(|_| !s.felled.contains(&id)) else {
             return false;
         };
-        s.felled.insert(id);
+        Arc::make_mut(&mut s.felled).insert(id);
         let trunk = s.trunks.values_mut().find_map(|c| c.take(id));
         if let Some(t) = trunk {
             self.phys.remove(t);
@@ -111,8 +126,8 @@ impl World {
     pub(crate) fn recall_plants(&mut self) {
         let Some(s) = &mut self.scape else { return };
         let list = self.store.get("_felled").and_then(|f| f.get(&s.country.name)).and_then(Value::as_array);
-        s.felled = list.into_iter().flatten().filter_map(Value::as_u64).collect();
-        for id in s.felled.clone() {
+        s.felled = Arc::new(list.into_iter().flatten().filter_map(Value::as_u64).collect());
+        for id in s.felled.iter().copied() {
             if let Some(t) = s.trunks.values_mut().find_map(|c| c.take(id)) {
                 self.phys.remove(t);
             }

@@ -82,7 +82,7 @@ impl Ground {
             cards: &cards,
             snow,
             amount: r.quality.plants,
-            cut: w.scape.as_ref().map_or(&none, |s| &s.felled),
+            cut: w.scape.as_ref().map_or(&none, |s| &*s.felled),
         };
         self.stream.frame(&mut r.res, v, &shown)?;
         v.trail_heal += self.country.heal(v.cam.target);

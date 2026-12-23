@@ -2,7 +2,7 @@
 //! zurückkönnen. Teilchen, Klang und Oberfläche gehören nicht dazu, sie ändern nichts am Spiel. Gerechnetes Wasser,
 //! nachgeladene Zonen und das Netz der Wege bleiben, wie sie sind.
 use super::{
-    Entity, Sight, World, Yard,
+    Entity, Sight, World, Yard, scape,
     things::{Things, touched},
     wreck::Wreck,
 };
@@ -85,6 +85,7 @@ pub struct Kept {
     dents: BTreeMap<u32, Vec<f32>>,
     cloths: BTreeMap<u32, Cloth>,
     garage: Option<cars::Kept>,
+    scape: Option<scape::Kept>,
 }
 impl World {
     /// Ab hier wird festgehalten, wer sich ändert, und nichts hängt mehr davon ab, wohin die Kamera dieses Spielers sieht
@@ -131,6 +132,7 @@ impl World {
             dents: self.wrecks.dents.clone(),
             cloths: self.cloths.list.clone(),
             garage: self.garage.as_ref().map(|g| g.keep()),
+            scape: self.scape.as_ref().map(|s| s.keep()),
         }
     }
     pub fn go_back(&mut self, k: &Kept) {
@@ -169,6 +171,9 @@ impl World {
         self.cloths.list = k.cloths.clone();
         if let (Some(g), Some(k)) = (&mut self.garage, &k.garage) {
             g.go_back(k, &mut self.audio);
+        }
+        if let (Some(s), Some(k)) = (&mut self.scape, &k.scape) {
+            s.go_back(k);
         }
         self.events.clear();
         self.births.iter_mut().for_each(Vec::clear);
