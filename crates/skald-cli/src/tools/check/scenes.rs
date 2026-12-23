@@ -61,7 +61,8 @@ fn play(a: &Assets, scene: &str, played: &mut Vec<String>) -> Result<()> {
     ensure!(flaws.is_empty(), "{}", flaws.join("; "));
     for _ in 0..180 {
         g.tick(a, idle(), [1920, 1080])?;
-        played.extend(g.world.borrow_mut().audio.drain(..).filter_map(|c| match c {
+        let told = std::mem::take(&mut g.world.borrow_mut().audio);
+        played.extend(told.into_iter().filter_map(|c| match c {
             AudioCmd::Play { name, .. } | AudioCmd::Loop { name, .. } if !is_defined(&g, &name) => Some(name),
             _ => None,
         }));
