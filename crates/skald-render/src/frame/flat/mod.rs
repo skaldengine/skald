@@ -98,9 +98,10 @@ impl Flat {
     pub fn size(&self) -> [u32; 2] {
         self.t.first().map_or([0; 2], |t| t.size)
     }
-    /// Zwischenbilder freigeben, wenn das Spiel wieder in 3D weitergeht
+    /// Zwischenbilder und alle Bilder der Szene freigeben, wenn das Spiel wieder in 3D weitergeht
     pub fn rest(&mut self) {
         self.t.clear();
+        self.art = Default::default();
         self.whole = None;
     }
     /// Alle Ansichten desselben Augenblicks, danach einmal die Anzeigen darüber
