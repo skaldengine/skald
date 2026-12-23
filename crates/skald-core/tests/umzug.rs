@@ -8,15 +8,8 @@ use std::{collections::BTreeMap, path::Path, time::Instant};
 fn the_world_is_the_same_as_before() {
     let old = std::env::var("SKALD_OLD").expect("SKALD_OLD names the folder with the old scene files");
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let mut bad = vec![];
-    for (game, scene) in [
-        ("klamm", "klamm"),
-        ("klamm", "hoehle"),
-        ("weltenflug", "weltenflug"),
-        ("weltenflug", "schau"),
-        ("winterwacht", "winterwacht"),
-        ("winterwacht", "figur"),
-    ] {
+    let (all, mut bad) = (scenes(Path::new(&old)), vec![]);
+    for (game, scene) in &all {
         let mut a = Assets::open(&root, game).unwrap();
         a.load_infos(&a.all_models().unwrap()).unwrap();
         let new = build(&a, scene);
@@ -35,6 +28,19 @@ fn the_world_is_the_same_as_before() {
     }
     assert!(bad.is_empty(), "different: {bad:?}");
 }
+/// Spiel und Name aller Szenen im Ordner mit den früheren Dateien
+fn scenes(old: &Path) -> Vec<(String, String)> {
+    let mut all = vec![];
+    for g in std::fs::read_dir(old.join("games")).unwrap().flatten() {
+        for f in std::fs::read_dir(g.path().join("scenes")).unwrap().flatten().map(|f| f.path()) {
+            if f.extension().is_some_and(|e| e == "toml") {
+                all.push((g.file_name().into_string().unwrap(), f.file_stem().unwrap().to_string_lossy().into()));
+            }
+        }
+    }
+    all.sort();
+    all
+}
 /// Alles, was in der Welt steht, als sortierte Zeilen. Bewuchs ist dabei, sein Ort hängt an der Reihenfolge des Bodens.
 fn build(a: &Assets, scene: &str) -> Vec<String> {
     let mut best = f32::MAX;
@@ -44,7 +50,10 @@ fn build(a: &Assets, scene: &str) -> Vec<String> {
         best = best.min(t.elapsed().as_secs_f32() * 1e3);
     }
     let s = SceneDesc::load(a, scene).unwrap();
-    let mut rest = vec![format!("{:?} {:?} {:?}", s.env, s.camera, s.zone.len())];
+    let mut rest = vec![
+        format!("{:?} {:?} {:?} {:?} {:?}", s.env, s.camera, s.zone.len(), s.sky, s.weather),
+        format!("{:?} {:?} {:?} {:?} {:?}", s.fire, s.script, s.height, s.preload, s.remember),
+    ];
     // Gewässer überlappen sich hier nirgends, dann ist auch ihre Reihenfolge gleich
     rest.extend(s.water.iter().map(|w| format!("{w:?}")));
     rest.extend(s.light.iter().map(|l| format!("{l:?}")).chain(s.mist.iter().map(|m| format!("{m:?}"))));
@@ -57,7 +66,7 @@ fn build(a: &Assets, scene: &str) -> Vec<String> {
         .map(|e| {
             let body = e.body.as_ref().map(|b| (&b.desc, b.mass, b.on));
             format!(
-                "{} {} {:?} {:?} {:?} {} {} {:?} {:?} {} {} {} {} {} {:?} {:?} {:?} {body:?} {}",
+                "{} {} {:?} {:?} {:?} {} {} {:?} {:?} {} {} {} {} {} {:?} {:?} {:?} {body:?} {} {:?} {:?} {}",
                 e.model,
                 e.name,
                 e.pos,
@@ -75,7 +84,10 @@ fn build(a: &Assets, scene: &str) -> Vec<String> {
                 e.tags,
                 e.light,
                 e.fire,
-                e.char.is_some()
+                e.char.is_some(),
+                e.climb,
+                e.ladder,
+                e.rope.is_some()
             )
         })
         .collect();
