@@ -20,7 +20,7 @@ end
 
 local function take()
     if store.taken then return end
-    local near = dist(held.pos, heim) < 1.7
+    local near = dist(flat(held.pos), flat(heim)) < 2.2
     anzeige.hint = if near then "E  Take the seal" else ""
     if near and input:pressed("use") then
         store.taken = true

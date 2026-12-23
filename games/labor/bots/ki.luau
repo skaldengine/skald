@@ -12,7 +12,7 @@ local HIN = {
     v3(22.6, 0, -3.4),
     v3(17.5, 0, -4.1),
     v3(15.2, 0, -4.4),
-    v3(12.3, 0, -8.7),
+    v3(12.3, 0, -10.2),
 }
 local BRESCHE = 6
 local k, way, i, last, waiting = 1, nil, 1, 0, true
@@ -36,10 +36,10 @@ end
 -- Vor der Bresche warten, bis alle in der Nähe weggehen
 local function clear(hero)
     for _, me in ai.list do
-        for _, p in { hero.pos, HIN[#HIN] } do
-            local to = flat(p - me.e.pos)
-            local d, far = vector.magnitude(to), if me.e.pos.y < 2 then 20 else 17
-            if me.kind == "guard" and d < far and vector.dot(to / d, me.e.vel) > -0.6 then return false end
+        for _, q in { { hero.pos, if me.e.pos.y < 2 then 19 else 5 }, { HIN[#HIN], 13 } } do
+            local to = flat(q[1] - me.e.pos)
+            local d = vector.magnitude(to)
+            if me.kind == "guard" and d < q[2] and vector.dot(to / d, me.e.vel) > -0.6 then return false end
         end
     end
     return true
@@ -59,9 +59,11 @@ return function()
             phase, since = "leave", time.now
             return {}
         end
+        if dist(flat(hero.pos), flat(world:find("siegel").pos)) < 2.1 then
+            return { use = math.floor(time.now * 4) % 2 == 0 }
+        end
         if dist(hero.pos, HIN[k]) < 0.8 then
-            if k == #HIN then return { use = math.floor(time.now * 4) % 2 == 0 } end
-            k, way = k + 1, nil
+            k, way = math.min(k + 1, #HIN), nil
         end
         waiting = k == BRESCHE and (waiting or dist(hero.pos, HIN[k - 1]) < 0.9) and not clear(hero)
         return if waiting then {} else steer(hero, HIN[k])
