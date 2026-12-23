@@ -14,7 +14,7 @@
 
 /// Himmel hinter allem, mit Sonnen- oder Mondscheibe
 float3 backdrop(Frame* f, float3 d) {
-    if ((f->air->on & AIR_SKY) != 0) return sky_air(f, d) + sky_behind(f, d);
+    if ((f->air->on & AIR_SKY) != 0) return (sky_air(f, d) + sky_behind(f, d)) * f->sky_intensity;
     float3 c = sky_full(f, d, true);
     float s = dot(d, f->sun_dir);
     if (s > .9994) {

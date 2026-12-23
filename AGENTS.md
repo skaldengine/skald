@@ -73,8 +73,9 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 | `crates/skald-core/lua/` | Luau modules `skald/combat`, `camera`, `story`, `crowd`, `creature`, `beast`, `pack`, `menu`, `glyphs`, `traverse`, `ai` |
 | `crates/skald-nav/`, `crates/skald-core/src/ai/` | Navigation mesh and avoidance; walking, senses, doors |
 | `crates/skald-core/src/script/` | Everything a script can call, one file per topic (`camera.rs`, `sound.rs`, …) |
-| `crates/skald-core/src/settings/` | Options of the player (`options/*.toml`), key bindings, `settings.toml`. What a quality means is in `skald-render/src/quality/` |
-| `crates/skald-core/src/scene/` | All scene keys and their defaults, one file per topic. `[env]` and `[[water]]` are in `skald-render` |
+| `crates/skald-ui/src/` | Fonts, texts, dialogues, input, settings, and `Folder`: `game.toml` with the texts of a game. From outside `skald_core::text`, `skald_core::input`, … |
+| `crates/skald-ui/src/settings/` | Options of the player (`options/*.toml`), key bindings, `settings.toml`. What a quality means is in `skald-render/src/quality/` |
+| `crates/skald-scene/src/` | All scene keys and their defaults, one file per topic. `[env]` and `[[water]]` are in `skald-render` |
 | `crates/skald-edit/` | Editing scene and other TOML files without losing comments. `src/lib.rs` explains it |
 | `crates/skald-editor/` | The editor: panels, viewport, inspector. `docs/en/editor.md` explains how to add a panel |
 | `crates/skald-files/` | Reading files, loose or from the packs of a finished game. Never use `std::fs` for something a game reads. |

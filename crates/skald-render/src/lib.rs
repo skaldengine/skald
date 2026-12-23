@@ -11,6 +11,7 @@ mod res;
 mod snapshot;
 mod view;
 mod water;
+mod wide;
 
 pub use fields::{Field, Looks, Seed};
 pub use frame::{Counts, Libraries, Method, SNAP};
