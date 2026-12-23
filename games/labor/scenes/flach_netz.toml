@@ -40,6 +40,7 @@ rows = "10 -1.2"
 
 [[place]]
 sprite = { image = "knochen/slab", order = -5 }
+columns = "x y"
 rows = '''
 1   0
 3   0
@@ -58,6 +59,7 @@ pos = [10, 0]
 body = { size = [22, 0.78] }
 [[place]]
 body = { size = [1, 12] }
+columns = "x y"
 rows = '''
 -0.5 0
 20.5 0
@@ -70,6 +72,7 @@ pos = [16.9, 2.7]
 body = { size = [6.2, 0.2] }
 [[place]]
 sprite = { image = "knochen/slab", size = [2.07, 0.2], order = -4 }
+columns = "x y"
 rows = '''
 14.83 2.7
 16.9  2.7

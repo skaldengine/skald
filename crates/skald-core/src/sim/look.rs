@@ -37,6 +37,10 @@ pub(super) fn poses(name: &str, has: &dyn Fn(&str) -> bool) -> Vec<String> {
     (0..n).map(one).collect()
 }
 impl Look {
+    /// So groß ist in dieser Entfernung noch, wer sonst ganz groß wäre: Vor der Grenze `far` wird er kleiner
+    pub fn left(&self, d: f32) -> f32 {
+        if self.desc.far > 0.0 { ((1.0 - d / self.desc.far) * 8.0).clamp(0.0, 1.0) } else { 1.0 }
+    }
     /// Farbe für jemanden mit diesem Zufall
     pub fn tint(&self, luck: u32) -> Option<[f32; 3]> {
         let t = &self.desc.tints;

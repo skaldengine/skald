@@ -192,6 +192,7 @@ impl Desk {
         let ed = &mut self.shell.ed;
         ed.docs.p.publish(&e.a);
         ed.enter_world(&e.game.world.borrow());
+        ed.catch_up();
         ed.look.enter(&ed.docs.scene, &e.game.world.borrow());
         let mut s = Session::new(e);
         (s.auto_scale, s.paused) = (false, true);

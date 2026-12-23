@@ -65,7 +65,8 @@ local function clock(people)
     item("Day", tostring(math.floor(sim.day) + 1))
     item("", string.format("%02d:%02d", sim.hour // 1, (sim.hour % 1) * 60))
     item("People", `{people} of {T.goal}`, GOLD)
-    item("Treasury", string.format("%.0f", sim.money), if sim.money < 100 then { 1, 0.5, 0.4, 1 } else GOLD)
+    local money = math.round(sim.money) + 0 -- never "-0"
+    item("Treasury", string.format("%.0f", money), if sim.money < 100 then { 1, 0.5, 0.4, 1 } else GOLD)
     item("Mood", string.format("%.0f %%", sim:mean("people", "mood") * 100))
     local right = ui.width - 24 - 5 * 56
     for i, s in { 0, 1, 3, 10, 30 } do
@@ -77,29 +78,36 @@ local function clock(people)
     end
 end
 local function tools()
-    local w, h, gap = 118, 54, 8
-    local all = #T.tool
-    local x = (ui.width - all * (w + gap) - 2 * (90 + gap)) / 2
-    local y = 1080 - h - 22
+    local h, gap = 54, 8
+    local undo, more = view.wide("Undo", { size = 18 }), view.wide("Figures", { size = 18 })
+    local long = undo + gap + more
     for _, t in T.tool do
         if not known[t.what] then
             local said, cost = tip(t.what, t.name)
-            known[t.what] = { tip = said, cost = cost }
+            known[t.what] = { tip = said, cost = cost, price = cost and tostring(cost) }
         end
+        long += view.wide(t.name, { size = 18, sub = known[t.what].price }) + gap
+    end
+    -- Every button is as wide as its text, and all of them together stand in the middle
+    local x, y = (ui.width - long) / 2, 1080 - h - 22
+    for _, t in T.tool do
         local cost = known[t.what].cost
         -- What is in the hand: "house" and "farm", "road" and "lane", or "demolish"
         local mine = build.tool ~= nil
             and (build.tool == t.what or build.what == t.what or `{build.tool}:{build.what}` == t.what)
-        local o = { size = 18, on = mine, off = cost and cost > sim.money, tip = known[t.what].tip }
-        if view.button(x, y, w, h, if cost then `{t.name}  {cost}` else t.name, o) then
+        local o = { size = 18, sub = known[t.what].price, on = mine, off = cost and cost > sim.money }
+        o.tip = known[t.what].tip
+        local w = view.wide(t.name, o)
+        if view.button(x, y, w, h, t.name, o) then
             build.use(if mine then nil else t.what)
             audio:play("click", { vol = 0.4 })
         end
         D.places[t.what] = { x = x + w / 2, y = y + h / 2 }
         x += w + gap
     end
-    if view.button(x, y, 90, h, "Undo", { size = 18 }) then build.undo() end
-    if view.button(x + 98, y, 90, h, "Figures", { size = 18, on = D.panel }) then D.panel = not D.panel end
+    if view.button(x, y, undo, h, "Undo", { size = 18 }) then build.undo() end
+    x += undo + gap
+    if view.button(x, y, more, h, "Figures", { size = 18, on = D.panel }) then D.panel = not D.panel end
 end
 local function advice()
     for i, t in lacks do

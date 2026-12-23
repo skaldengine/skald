@@ -25,7 +25,7 @@ static const float BASE = 1.5;
 void pack(uint3 id: SV_DispatchThreadID) {
     if (any(float2(id.xy) >= pc.size)) return;
     float2 uv = (id.xy + .5) / pc.size;
-    float hard = T2[pc.f->mask].SampleLevel(S_LINEAR, uv, 0).x;
+    float hard = T2[pc.f->mask].SampleLevel(S_LINEAR, uv + pc.f->slide, 0).x;
     float3 c = T2[pc.far].SampleLevel(S_LINEAR, uv, 0).rgb;
     RW[pc.dst_rw][id.xy] = float4(min(c, 30), hard > .5 ? 1 : 0);
 }
@@ -104,7 +104,7 @@ Sum gather(float2 p) {
     }
     return s;
 }
-bool is_hard(float2 p) { return T2[pc.f->mask].SampleLevel(S_LINEAR, p / pc.size, 0).x > .5; }
+bool is_hard(float2 p) { return T2[pc.f->mask].SampleLevel(S_LINEAR, p / pc.size + pc.f->slide, 0).x > .5; }
 
 /// Licht je Stelle. In Festem gilt, was von draußen ein Stück weit hineinreicht
 [shader("compute")] [numthreads(8, 8, 1)]
@@ -156,10 +156,11 @@ struct L {
 [shader("fragment")]
 L add_fs(V v) {
     L o;
-    float4 c = T2[pc.out_rw.x].SampleLevel(S_LINEAR, v.uv, 0);
+    float2 uv = v.uv - pc.f->slide;
+    float4 c = T2[pc.out_rw.x].SampleLevel(S_LINEAR, uv, 0);
     o.l0 = float4(c.rgb * PI, 0);
     // Wie offen es hier ist, steht im vierten Wert
-    o.lx = float4(T2[pc.out_rw.y].SampleLevel(S_LINEAR, v.uv, 0).rgb * PI, c.a);
-    o.ly = float4(T2[pc.out_rw.z].SampleLevel(S_LINEAR, v.uv, 0).rgb * PI, 0);
+    o.lx = float4(T2[pc.out_rw.y].SampleLevel(S_LINEAR, uv, 0).rgb * PI, c.a);
+    o.ly = float4(T2[pc.out_rw.z].SampleLevel(S_LINEAR, uv, 0).rgb * PI, 0);
     return o;
 }

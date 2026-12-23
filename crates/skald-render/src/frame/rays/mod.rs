@@ -39,6 +39,8 @@ pub struct See {
     pub rt: bool,
     pub casts: bool,
     pub far: bool,
+    /// Scheint gleichmäßig durch: Jeder Strahl fragt, ob er vorbeikommt, siehe `slips` in shaders/rays.slang
+    pub thin: bool,
 }
 impl Rays {
     /// 1: alles Undurchsichtige, 8: steht dem Wasser im Weg, 16: Figuren, 32: hält Regen ab, 64: Gelände, 128: etwas
@@ -48,8 +50,8 @@ impl Rays {
         let new = |mask, far| TlasInstance::new(x, row, mask, blas, far);
         if s.flags & I_GLASS == 0 {
             // Nach Löchern, die ein Shader des Spiels macht, sieht der Strahl auch in der Ferne
-            let pierced = s.flags & I_PIERCED != 0;
-            self.all.push(if pierced { new(mask, false).open() } else { new(mask, s.far) });
+            let open = s.thin || s.flags & I_PIERCED != 0;
+            self.all.push(if open { new(mask, false).open() } else { new(mask, s.far) });
             return;
         }
         let (pure, kinds) = (s.flags & I_CLEAR != 0, (s.flags >> 8 & 7) as u8);
@@ -122,7 +124,7 @@ fn thing(l: &Look, i: &Instance, k: u32, own: &mut InstanceGpu, figures: (&Skins
     }
     // Die Ecken einer Figur stehen schon in der Welt, ihre Matrix sagt nicht, wo sie ist
     let at = i.spot(l.eye).map_or(i.xform.w_axis.truncate(), |o| o.0);
-    let see = See { flags, rt: i.rt, casts, far: l.is_far(i.mesh, at, scale) };
+    let see = See { flags, rt: i.rt, casts, far: l.is_far(i.mesh, at, scale), thin: i.dissolve < 0.0 };
     if let Some(s) = i.skinned {
         let f = &figures.1[s as usize];
         if figures.0[&s].count == 0 {

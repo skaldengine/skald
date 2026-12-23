@@ -193,7 +193,7 @@ impl Town {
     }
     /// Wie [`Town::fits`], aber Geld spielt keine Rolle: Es kommt von denen, die hier bauen wollen
     fn fits_free(&self, s: &Stage, kind: usize, at: Vec2) -> Fit {
-        let mut f = self.fits(s, kind, at, 0.0);
+        let mut f = self.moved(s, kind, at, 0.0);
         if f.why.starts_with("costs") || f.why.starts_with("needs ") && self.list.works[kind].on.is_none() {
             f.why.clear();
         }

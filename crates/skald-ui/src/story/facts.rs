@@ -38,6 +38,9 @@ impl Facts {
                     if let Some(k) = t.keys().next() {
                         bail!("fact '{key}': unknown key '{k}'. Available: value, min, max, note");
                     }
+                    if let (Some(a), Some(b)) = (min, max) {
+                        ensure!(a <= b, "fact '{key}': min = {a} is larger than max = {b}, swap them");
+                    }
                     self.0.insert(key, Fact { value, min, max, note });
                 }
                 v => {
@@ -132,6 +135,12 @@ pub fn near<'a>(want: &str, have: impl Iterator<Item = &'a String>) -> Option<&'
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_range_the_wrong_way_round_is_refused() {
+        let t = "trust = { value = 0, min = 3, max = -3 }";
+        let e = Facts::new(toml::from_str(t).unwrap()).unwrap_err().to_string();
+        assert!(e.contains("min = 3 is larger than max = -3"), "{e}");
+    }
     #[test]
     fn only_changes_are_kept_and_checked() {
         let t = "gate = false\n[mara]\ntrust = { value = 0, min = -3, max = 3 }\nname = 'old'";

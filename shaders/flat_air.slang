@@ -75,8 +75,9 @@ float dots(float2 p, float t, float cell, float r, float fall, float swing, floa
         at = (floor(at * pc.f->texels) + .5) / pc.f->texels;
         return length(p - at) < max(s, .6 / pc.f->texels) ? 1 : 0;
     }
-    float dist = length(p - at);
-    return smoothstep(s * 1.6, s * .4, dist);
+    // Kleiner als ein Bildpunkt flackerte es beim Ziehen: Dann bleibt es so groß und wird dafür schwächer
+    float dist = length(p - at), w = max(s, .7 / pc.f->texels);
+    return smoothstep(w * 1.6, w * .4, dist) * sq(s / w);
 }
 float leaf(float2 p, float t, float k) {
     float cell = 1.9 * pc.air->size;
@@ -87,8 +88,10 @@ float leaf(float2 p, float t, float k) {
     float2 r = (f - .5 - float2(sin(ph) * .22, cos(ph * 2) * .05) - (d.yz - .5) * .3) * cell;
     float a = sin(ph) * 1.1 + d.y * 6;
     r = float2(r.x * cos(a) - r.y * sin(a), r.x * sin(a) + r.y * cos(a));
-    r /= float2(.13, .035 + .05 * abs(cos(ph * 1.3))) * pc.air->size;
-    return dot(r, r) < 1 ? .65 + .35 * d.z : 0;
+    float2 axes = float2(.13, .035 + .05 * abs(cos(ph * 1.3))) * pc.air->size;
+    float e = 1 - length(r / axes);
+    float cover = pc.f->pixel ? (e > 0 ? 1 : 0) : saturate(e * min(axes.x, axes.y) * pc.f->texels + .5);
+    return cover * (.65 + .35 * d.z);
 }
 
 [shader("fragment")]
@@ -107,7 +110,7 @@ float4 fs(V v): SV_Target {
     else if (a->kind == 3) o = max(dots(p, t, .9 * s, .022 * s, .02, .2, 0),
                                  dots(p, t, .6 * s, .015 * s, -.03, .2, 1) * .7);
     else if (a->kind == 4) o = dots(p, t, 2.1 * s, .05 * s, -.12, .22, 0)
-                               * (.5 + .5 * sin(t * 1.7 + floor(p.x / 2) * 2))
+                               * (.5 + .5 * sin(t * 1.7 + p.x))
         + dots(p, t, 1.5 * s, .03 * s, -.08, .22, 1) * .6;
     else o = max(leaf(p, t, 0), leaf(p, t, 1));
     if (a->high > a->low) {
@@ -124,7 +127,7 @@ float4 fs(V v): SV_Target {
     }
     // Nebel im Pixelstil in wenigen Stufen, gegeneinander versetzt
     if (pc.f->pixel && a->kind == 0) {
-        float d = (int(v.pos.x) + int(v.pos.y) & 1) ? .25 : -.25;
+        float d = odd_at(pc.f, v.pos.xy) ? .25 : -.25;
         o = max(floor(o * 9 + .5 + d), 0) / 9;
     }
     return float4(a->color * l * o, a->kind == 3 ? 0 : o);

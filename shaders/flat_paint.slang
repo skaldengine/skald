@@ -61,7 +61,7 @@ V vs(uint vi: SV_VertexID) {
         p.x += s.sway * w * saturate(1 - q.y);
     }
     V o;
-    o.pos = float4(p / pc.f->half_size * float2(1, -1), 0, 1);
+    o.pos = float4((p + pc.f->nudge) / pc.f->half_size * float2(1, -1), 0, 1);
     o.uv = uv;
     o.id = id;
     return o;
@@ -219,7 +219,7 @@ float4 emit_fs(V v): SV_Target {
     if (s.flags & S_ADD) return float4(c.rgb * l.ground, 0);
     float3 e = 0;
     if (s.glow != NONE) e = read(s.glow, s, v.uv, lod).rgb * s.glow_power * s.tint.a;
-    float2 uv = v.pos.xy / pc.f->halo;
+    float2 uv = v.pos.xy / pc.f->halo + pc.f->slide;
     if (T2[pc.f->mask].SampleLevel(S_LINEAR, uv, 0).x > .5 && s.lit > 0)
         e += c.rgb * received(pc.f, uv * pc.f->size, facing(s, v.uv, lod)) * pc.f->bounce * s.lit;
     return float4(e, c.a) * l.ground;

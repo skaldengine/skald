@@ -9,7 +9,7 @@ use crate::{
     Model, RawMesh,
     packed::{open, save},
 };
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
@@ -131,7 +131,11 @@ impl Weave {
             ensure!(raw.materials.contains(n), "there is no material '{n}'. Available: {:?}", raw.materials);
         }
         let of = |list: &[String], k: u32| d.materials.is_empty() || d.materials.contains(&list[k as usize]);
-        let (knots, tris) = knots::knots(raw, |k| of(&raw.materials, k), d.spacing);
+        let found = knots::knots(raw, |k| of(&raw.materials, k), d.spacing);
+        let (knots, tris) = found.with_context(|| {
+            let s = d.spacing;
+            format!("the cloth is far too large for a spacing of {s} m, raise 'spacing' or check the size of the model")
+        })?;
         ensure!(tris.len() > 1, "the cloth is smaller than its spacing of {} m", d.spacing);
         ensure!(knots.len() < 12_000, "the cloth would have {} points, raise 'spacing'", knots.len());
         let threads = bind::threads(&m.figure, |k| of(&m.info.materials, k), &knots, &tris);
