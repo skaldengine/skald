@@ -29,6 +29,7 @@ float3 bounce_from(Frame* f, float3 o, float3 d, inout uint s, out Hit h) {
         float fresh;
         e = direct_at(f, h.pos, h.n, .004 + h.t * .001, h.channels, s, fresh) + ambient_at(f, h.pos, h.n);
     }
+    if (h.pane > 0) e += h.pane * pane_light(f, h.pos, h.n);
     // Das Leuchten von Lampen ist ihr direktes Licht, und das rechnet jeder selbst
     return e * lerp(h.albedo, h.albedo * .6, h.metal) + (h.lamp ? float3(0) : h.emissive);
 }

@@ -9,6 +9,7 @@
 #include "lights.slang"
 #include "math.slang"
 #include "noise.slang"
+#include "pane.slang"
 #include "rays.slang"
 #include "sky.slang"
 
@@ -20,6 +21,7 @@ static bool FRESH;
 struct Hit {
     float3 pos, n, albedo, emissive;
     float rough, metal, t;
+    float pane; // trübe Scheibe: Anteil des Lichts von hinten
     bool sky;
     bool back; // Rückseite: Der Strahl kommt aus dem Inneren
     bool lamp; // gehört zu einer Lampe, siehe I_LAMP
@@ -83,6 +85,7 @@ Hit hit_at(Frame* f, uint inst, uint prim, float2 bc, float3 o, float3 d, float 
     h.channels = i->channels;
     h.rough = mt.mean_rough;
     h.metal = mt.mean_metal;
+    h.pane = mt.pane;
     if ((mt.flags & M_LAYER_B) != 0)
         h.albedo = lerp(h.albedo, blurred(mt.b, uv),
             (mt.flags & M_TERRAIN) != 0 ? vc.g : vc.a);
@@ -132,6 +135,7 @@ float3 shade(Frame* f, Hit h, float3 d, inout uint s, float own = 1, bool sharp 
         }
     }
     float3 body = lerp(h.albedo, h.albedo * .6, h.metal), glow = h.emissive * (h.lamp ? own : 1), c = 0;
+    if (h.pane > 0) glow += body * h.pane * pane_light(f, h.pos, h.n);
     if (!sharp && h.t > .25 && cache_read(f, h.pos, h.n, s, c)) return c * body + glow;
     FRESH = true;
     c = 0;

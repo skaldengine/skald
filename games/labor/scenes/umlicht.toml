@@ -70,6 +70,21 @@ name = "cloth"
 model = "umlicht_tuch"
 pos = [10.4, 0.5, 24.5]
 
+# A limewashed room with two windows of frosted glass and one that is open: what daylight does indoors
+[[entity]]
+name = "parlour"
+model = "umlicht_stube"
+pos = [9.2, 0.42, 11]
+collider = { shape = "mesh" }
+[[entity]]
+name = "parlour_door"
+model = "umlicht_tuer"
+pos = [5.98, 0.42, 10.44]
+[[indoor]]
+pos = [9.2, 2.1, 11]
+size = [6.6, 4.8, 5.4]
+fade = 0.1
+
 [[entity]]
 name = "hero"
 character = "wanderer"

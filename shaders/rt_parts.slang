@@ -73,6 +73,10 @@ float sun_ray(Frame* f, Lit s, uint2 px) {
     if (!is_kind(s.mt.w, K_FUR) && touched(f, pc.depth, s.p, s.ng, d, far, u.x)) return 0;
     return cloud_shade(f, s.p);
 }
+/// Tageslicht durch eine trübe Scheibe
+float3 pane_ray(Frame* f, Lit s) {
+    return is_kind(s.mt.w, K_PANE) ? s.mt.z * pane_light(f, s.p, s.ng) : float3(0);
+}
 /// Lagerfeuer, Laternen, Fenster, Funkenschlag
 void lamp_ray(Frame* f, Lit s, uint2 px, inout uint r, inout float3 diff, inout float3 spec) {
     if (f->lamps->count == 0) return;

@@ -1,4 +1,5 @@
-"""Haus der Laborszene `umlicht`: ein Raum hinter 10 cm dicken Bohlen, ohne Fenster, und seine Tür.
+"""Häuser der Laborszene `umlicht`: ein Raum hinter 10 cm dicken Bohlen, ohne Fenster, daneben eine gekalkte Stube mit
+drei Fenstern (Mitte der Wand, eines ohne Scheibe), und ihre Tür.
 Prüfstein für Licht, das durch dünne Wände dringt. Aufruf im Projektordner: python art/labor/umlicht/haus.py"""
 
 import os, sys
@@ -13,6 +14,7 @@ from formen import quader, zusammen
 ZIEL = os.path.join(HIER, "..", "..", "..", "games", "labor", "models")
 LANG, TIEF, HOCH, DICK = 6.4, 5.2, 2.7, 0.1  # innen x, z, Höhe der Wand; Dicke
 TUER, TUER_H = 1.15, 2.1  # Öffnung in der Wand bei −x
+FENSTER = [1.3, 0.95, 2.05]  # Breite, Unterkante, Oberkante
 
 
 def teil(stoff, koerper, rng, moos=0.0):
@@ -42,11 +44,34 @@ def bohlen(rng, a, b, fest, achse, unten, oben):
     return out
 
 
-def haus():
+def mit_fenster(rng, halb, fest, achse):
+    """Wand von −halb bis halb mit einem Fenster in der Mitte"""
+    b, unten, oben = FENSTER
+    out = bohlen(rng, -halb, -b / 2, fest, achse, 0, HOCH) + bohlen(rng, b / 2, halb, fest, achse, 0, HOCH)
+    return out + bohlen(rng, -b / 2, b / 2, fest, achse, 0, unten) + bohlen(rng, -b / 2, b / 2, fest, achse, oben, HOCH)
+
+
+def rahmen(rng, fest, achse, kreuz):
+    b, unten, oben = FENSTER
+    m, h = (unten + oben) / 2, (oben - unten) / 2
+
+    def holz(a, y, ha, hy, d):
+        p, q = [0, y, 0], [0, hy, 0]
+        p[achse], p[2 - achse], q[achse], q[2 - achse] = a, fest, ha, d
+        return quader(p, q, 0.008, rng, 0.003)
+
+    out = [holz(s * b / 2, m, 0.05, h + 0.05, 0.08) for s in (-1, 1)]
+    out += [holz(0, unten, b / 2 + 0.12, 0.05, 0.11), holz(0, oben, b / 2 + 0.05, 0.05, 0.08)]
+    if kreuz:
+        out += [holz(0, m, 0.02, h, 0.03), holz(0, m, b / 2, 0.02, 0.03)]
+    return out
+
+
+def haus(name="umlicht_haus", holz="umlicht_bohle", stube=False):
     rng = np.random.default_rng(5)
     x, z = LANG / 2, TIEF / 2
-    wand = bohlen(rng, -x, x, -z, 0, 0, HOCH) + bohlen(rng, -x, x, z, 0, 0, HOCH)
-    wand += bohlen(rng, -z, z, x, 2, 0, HOCH)
+    seite = (lambda h, f, a: mit_fenster(rng, h, f, a)) if stube else (lambda h, f, a: bohlen(rng, -h, h, f, a, 0, HOCH))
+    wand = seite(x, -z, 0) + seite(x, z, 0) + seite(z, x, 2)
     wand += bohlen(rng, -z, -TUER / 2, -x, 2, 0, HOCH) + bohlen(rng, TUER / 2, z, -x, 2, 0, HOCH)
     wand += bohlen(rng, -TUER / 2, TUER / 2, -x, 2, TUER_H, HOCH)
     # Giebel bis unters Dach
@@ -66,6 +91,8 @@ def haus():
     for sz in (-1, 1):
         balken.append(quader([-x, TUER_H / 2, sz * (TUER / 2 + 0.07)], [0.1, TUER_H / 2, 0.08], 0.015, rng, 0.006))
     balken.append(quader([-x, TUER_H + 0.07, 0], [0.11, 0.08, TUER / 2 + 0.22], 0.015, rng, 0.008))
+    if stube:
+        balken += rahmen(rng, -z, 0, True) + rahmen(rng, z, 0, True) + rahmen(rng, x, 2, False)
     # Dach: Bretterlagen von der Traufe zum First, jede deckt die untere
     dach, reihen = [], 11
     hoch = 12 * 0.17 + 0.12
@@ -90,15 +117,18 @@ def haus():
     sockel = [quader([0, -0.45, 0], [x + 0.14, 0.4, z + 0.14], 0.05)]
     sockel += [quader([-x - 0.45, -0.18 - 0.2, 0], [0.4, 0.22, 0.95], 0.03, rng, 0.01)]
     sockel += [quader([-x - 1.0, -0.36 - 0.2, 0], [0.4, 0.22, 1.1], 0.03, rng, 0.012)]
+    b, unten, oben = FENSTER
+    glas = [quader([0, (unten + oben) / 2, s * z], [b / 2, (oben - unten) / 2, 0.004], 0.001) for s in (-1, 1)]
     skraw.write(
-        os.path.join(ZIEL, "umlicht_haus.skraw"),
+        os.path.join(ZIEL, name + ".skraw"),
         [
-            teil("umlicht_bohle", wand, rng),
+            teil(holz, wand, rng),
             teil("umlicht_balken", balken, rng),
             teil("umlicht_dach", dach, rng),
             teil("umlicht_diele", diele, rng),
             teil("stone", sockel, rng, 0.8),
-        ],
+        ]
+        + ([teil("umlicht_scheibe", glas, rng)] if stube else []),
     )
 
 
@@ -140,6 +170,7 @@ def tuch():
 
 if __name__ == "__main__":
     haus()
+    haus("umlicht_stube", "umlicht_kalk", True)
     tuer()
     fackel()
     tuch()

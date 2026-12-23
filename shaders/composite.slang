@@ -72,6 +72,6 @@ void composite(uint3 id: SV_DispatchThreadID) {
     float far = max(min(t, 900) - f->fog_far, 0);
     float k = z <= 0 && !lamp || (f->air->on & AIR_SKY) != 0 ? 0 : 1 - exp(-far * f->fog_density * .30);
     c = lerp(c, sky_base(f, normalize(float3(d.x, max(d.y, .02), d.z))) * .8, k);
-    if (f->debug > 0 && f->debug < 8) c = inspect(f, px, z, d, t);
+    if (f->debug > 0 && (f->debug < 8 || f->debug > 10)) c = inspect(f, px, z, d, t);
     RW[pc.out_hdr][px] = float4(select(isfinite(c), max(c, 0), float3(0)), lamp ? 0 : 1);
 }

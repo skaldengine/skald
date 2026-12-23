@@ -536,6 +536,7 @@ snow = 0.0
 | `glow_mask` | 0 | 1 = glow only where the texture mask allows it, −1 = by the random value in the vertex colours |
 | `sss` | 0 | How far light enters the surface: snow, ice, skin, wax |
 | `sparkle` | 0 | Ice crystals that flash from single angles |
+| `pane` | 0 | 0–1: a cloudy pane, for example frosted glass, oiled paper or thin cloth. You cannot see through it, but this share of the light on the other side arrives scattered. Such a window lights the room behind it like a large lamp. The pane may be up to 40 cm thick. |
 | `snow` | 1 | How readily snow stays, 0 or less = never |
 | `evergreen` | false | Leaves that keep their colour in [autumn](weather.md#weather) |
 | `two_sided` | false | For thin sheets such as leaves and flags |

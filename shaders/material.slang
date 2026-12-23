@@ -13,6 +13,7 @@
 #include "material_wear.slang"
 #include "material_weather.slang"
 #include "material_wet.slang"
+#include "pane_kind.slang"
 
 /// Kein Stein gleicht dem anderen: heller oder dunkler, wärmer oder kühler
 float3 varied(Work w) {
@@ -112,12 +113,17 @@ GOut shade(VOut v) {
     float nv = dot(w.s.n, w.view);
     if (nv < .02) w.s.n = normalize(w.s.n + w.view * (.02 - nv));
     if (fur) w.special = K_FUR * 4;
+    if (w.m.pane > 0) {
+        w.special = K_PANE * 4;
+        w.sss = w.m.pane;
+        w.sparkle = 0;
+    }
     if (w.sparkle > 0) w.sparkle *= smoothstep(16, 2, w.dist);
 
     GOut o;
     o.albedo = float4(f->debug == 7 ? v.color.rgb : saturate(w.s.base), saturate(w.s.ao));
     o.normal = float4(oct_enc(w.s.n) * .5 + .5, oct_enc(w.geo) * .5 + .5);
-    // Sonderform: 0 normal, bis .1 siehe K_SKIN in face.slang, .25 Stoff, .5–1 Glitzern
+    // Sonderform: 0 normal, bis .1 siehe K_SKIN in face.slang, .25 Stoff, .36 Scheibe, .5–1 Glitzern
     o.material = float4(clamp(w.s.rough, .035, 1), saturate(w.s.metal), saturate(w.sss),
         w.sparkle > 0 ? .5 + .5 * saturate(w.sparkle) : w.special * .25);
     float2 ndc = v.pixel * f->res_inv * 2 - 1;

@@ -106,6 +106,7 @@ impl Resources {
             vary: d.vary.clamp(0.0, 1.0),
             stack: 0,
             stack_n: 0,
+            pane: d.pane.clamp(0.0, 1.0),
         })
     }
 
@@ -210,7 +211,7 @@ fn contact(d: &MaterialDesc) -> f32 {
 
 fn wear(d: &MaterialDesc) -> f32 {
     if d.special.is_empty() && !d.cloth && !d.cutout && !d.fur {
-        d.wear.unwrap_or(if d.emissive == [0.0; 3] && !d.a.uv && d.sss == 0.0 { 0.6 } else { 0.0 })
+        d.wear.unwrap_or(if d.emissive == [0.0; 3] && !d.a.uv && d.sss == 0.0 && d.pane == 0.0 { 0.6 } else { 0.0 })
     } else {
         0.0
     }

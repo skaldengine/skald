@@ -54,6 +54,8 @@ pub struct MaterialDesc {
     pub glow_mask: f32,
     pub sss: f32,
     pub sparkle: f32,
+    /// Trübe Scheibe: Anteil des Lichts, der von der anderen Seite zerstreut durchkommt, 0..1
+    pub pane: f32,
     /// Wie gern Schnee liegen bleibt
     pub snow: f32,
     pub two_sided: bool,
@@ -92,6 +94,7 @@ impl Default for MaterialDesc {
             glow_mask: 0.0,
             sss: 0.0,
             sparkle: 0.0,
+            pane: 0.0,
             snow: 1.0,
             two_sided: false,
             cutout: false,
