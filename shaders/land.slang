@@ -133,6 +133,7 @@ void land_pixel(uint3 id) {
     w.view /= w.dist;
     w.geo = dot(v.geo, w.view) < 0 ? -v.geo : v.geo;
     w.bias = exp2(f->mip_bias);
+    DITHER = blue2(f, id.xy, 5).x;
     w.wx = v.dwx * w.bias;
     w.wy = v.dwy * w.bias;
     float wet = land_ground(w, v, l, s.w, s.moist);

@@ -14,7 +14,8 @@ void dirty(inout Work w, VOut v) {
     float3 q = v.local * s;
     float high = v.world.y - (w.i->skinned != nullptr ? w.i->origin.y : w.i->m1.w);
     // Große Wolken, darin Spritzer, darin Krümel
-    float cloud = vnoise(q * float3(1.9, 1.4, 1.9) + 5), blob = vnoise(q * 14 + 3), grit = vnoise(q * 95);
+    float cloud = vnoise(q * float3(1.9, 1.4, 1.9) + 5), grit = vnoise(q * 95);
+    float blob = vnoise_seen(q * 14 + 3, foot_of(w.lx, w.ly) * s * 14);
     grit = lerp(.5, grit, smoothstep(12, 4, w.dist));
     float splash = saturate(1.2 - high / (.25 + 1.1 * a)) * (.6 + .4 * smoothstep(.35, -.35, w.n.y));
     float dust = smoothstep(.35, .95, w.n.y) * .40 + .12;

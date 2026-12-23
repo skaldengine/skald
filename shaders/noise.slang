@@ -42,13 +42,23 @@ float fbm3(float3 p, int o) {
     }
     return s;
 }
-/// Wie fbm3(), nur ohne die Größen unter einem Bildpunkt: An ihre Stelle tritt ihr Mittel. Sonst flimmern sie von
-/// weitem und kosten dort so viel wie nah. foot: Breite eines Bildpunkts, gemessen wie p
+/// Breite eines Bildpunkts auf der Fläche. x, y: Zuwachs je Bildpunkt. Flach gesehen ist er lang und schmal: Dann zählt
+/// vor allem, wie schmal, sonst wäre der Boden schon wenige Schritte weiter glatt
+float foot_of(float3 x, float3 y) {
+    float a = length(x), b = length(y);
+    return min(a, b) * .8 + max(a, b) * .2;
+}
+/// Wie vnoise(), nur geht es in sein Mittel über, wo es feiner wird als ein Bildpunkt. Sonst flimmert es von weitem und
+/// kostet dort so viel wie nah. foot: Breite eines Bildpunkts, gemessen wie p
+float vnoise_seen(float3 p, float foot) {
+    float k = smoothstep(1.1, .45, foot);
+    return k > 0 ? lerp(.5, vnoise(p), k) : .5;
+}
+/// Dasselbe für fbm3(), jede Größe für sich
 float fbm_seen(float3 p, int o, float foot) {
     float s = 0, a = .5;
     for (int i = 0; i < o; i++) {
-        float k = smoothstep(1.1, .45, foot);
-        s += a * (k > 0 ? lerp(.5, vnoise(p), k) : .5);
+        s += a * vnoise_seen(p, foot);
         p = p * 2.03 + 17.1;
         foot *= 2.03;
         a *= .5;
