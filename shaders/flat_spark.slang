@@ -188,7 +188,7 @@ V vs(uint vi: SV_VertexID) {
     }
     float2 ay = float2(-ax.y, ax.x) / max(length(ax), 1e-6) * tall;
     p.xy += ax * o.q.x + ay * o.q.y;
-    o.pos = float4(p.xy / pc.f->half_size * float2(1, -1), 0, 1);
+    o.pos = float4((p.xy + pc.f->nudge) / pc.f->half_size * float2(1, -1), 0, 1);
     o.color = c;
     o.look = k->look;
     o.hot = k->hot;

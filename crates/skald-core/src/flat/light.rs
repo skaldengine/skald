@@ -19,7 +19,7 @@ pub(super) fn glims(w: &World, p: &Plane, at: Vec2, half: Vec2) -> Vec<GlimGpu> 
     if let Some(s) = &p.desc.canvas.sun {
         let c = Vec3::from(s.color) * s.power;
         out.push(GlimGpu {
-            pos: [0.0, 0.0, s.front],
+            pos: [at.x, at.y, s.front],
             range: 1e6,
             color: c.into(),
             radius: s.radius,
@@ -74,7 +74,7 @@ fn glim(l: &LightDesc, pos: Vec3, rot: Quat, t: f32, k: f32, at: Vec2) -> GlimGp
     }
 }
 
-/// So weit außerhalb des Bildes wirft noch etwas seinen Schatten hinein
+/// So weit außerhalb des Bildes wirft noch etwas seinen Schatten hinein, wie in shaders/flat_light.slang
 const REACH: f32 = 14.0;
 
 /// Kanten für die Schatten: Umrisse der Karten und Körper mit `shadow`
