@@ -71,12 +71,41 @@ impl Town {
         };
         let much = |k: usize, n: &works::Need| {
             let weight = if n.desc.deadly > 0.0 { 1.0 } else { 0.6 * n.desc.weight.clamp(0.3, 1.0) };
-            (ENOUGH - mean(k, n)) / ENOUGH * weight
+            ((ENOUGH - mean(k, n)) / ENOUGH * weight).max(self.running_out(s, n))
         };
         let all = self.list.needs.iter().enumerate().map(|(k, n)| (much(k, n), k, n));
         let (much, k, n) = all.max_by(|a, b| a.0.total_cmp(&b.0)).filter(|w| w.0 > 0.0)?;
         let cause = if n.goods.is_empty() { self.no_seat(s, n) } else { self.not_sold(s, n) };
-        stuck(much, format!("People lack {} ({:.0} % on average)", n.name, mean(k, n) * 100.0), cause)
+        let mean = mean(k, n);
+        let what = if mean < ENOUGH { "People lack" } else { "People will soon lack" };
+        stuck(much, format!("{what} {} ({:.0} % on average)", n.name, mean * 100.0), cause)
+    }
+    /// Lebenswichtiges geht aus: Nichts liegt mehr da, und was entsteht, reicht nicht. Wer das erst am Hunger merkt,
+    /// merkt es zu spät, denn eine Mühle steht nicht an einem Tag
+    fn running_out(&self, s: &Stage, n: &works::Need) -> f32 {
+        let l = &self.list;
+        // Was von draußen kommt, liegt oft nicht lange
+        if n.goods.is_empty() || n.desc.deadly <= 0.0 || n.goods.iter().any(|g| l.sells_out[*g] > 0.0) {
+            return 0.0;
+        }
+        let (t, p) = (&s.tables[HOUSES], &s.tables[PEOPLE]);
+        let who = p.each().filter(|r| (n.desc.from..n.desc.until).contains(&p.f(AGE)[*r])).count();
+        let day = who as f32 * n.desc.amount;
+        let left: f32 = n.goods.iter().map(|g| t.each().map(|h| t.f(l.stock(*g))[h]).sum::<f32>()).sum();
+        let pace: f32 = n.goods.iter().map(|g| self.pace(s, *g)).sum();
+        if day <= 0.0 || left > day * 0.25 || pace > day * 0.6 { 0.0 } else { 0.9 * (1.0 - pace / day) }
+    }
+    /// Was davon gerade an einem Tag entsteht
+    fn pace(&self, s: &Stage, g: usize) -> f32 {
+        let t = &s.tables[HOUSES];
+        let one = |h: usize| {
+            let r = &self.list.recipes[(t.u(RECIPE)[h] as usize).checked_sub(1)?];
+            let n = r.makes.iter().find(|m| m.0 == g)?.1 / r.hours;
+            let posts = self.works(s, h).desc.workers;
+            let hands = if posts == 0 { 1.0 } else { t.u(STAFF)[h] as f32 / posts as f32 };
+            Some(n * zone::HOURS * t.f(BUSY)[h] * hands.min(1.0))
+        };
+        t.each().filter_map(one).sum()
     }
     /// Betriebe, die auf eine Zutat warten
     fn standing_still(&self, s: &Stage) -> Option<Stuck> {
@@ -143,8 +172,11 @@ impl Town {
         let help = match self.best_business() {
             Some((gain, k)) if gain > self.books.wage => {
                 let w = &self.list.works[k];
-                let n = (idle - open).div_ceil(w.desc.workers.max(1)) as usize;
-                format!("{} would hire them and earn their wages", more(n, &w.name))
+                let all = (idle - open).div_ceil(w.desc.workers.max(1));
+                // Mehr, als die Stadt davon braucht, nähmen einander die Arbeit weg
+                let need = self.shortage(s, s.tables[PEOPLE].count() as f32)[k].ceil().max(1.0) as u32;
+                let whom = if need < all { "some of them" } else { "them" };
+                format!("{} would hire {whom} and earn their wages", more(need.min(all) as usize, &w.name))
             }
             _ => "no workshop earns its wages now, so sell goods outside with [trade] buys or let fewer people come"
                 .into(),
