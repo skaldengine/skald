@@ -58,7 +58,11 @@ pub fn build(root: &Workspace, game: &str, o: Opts) -> Result<()> {
     let exe = brand::brand(&exe, &root.join("cache/player"), &a.info, icon.as_deref())?;
     let mut r = boot::renderer(&boot::gpu(None, false, root)?, root)?;
     for s in a.list("scenes", "toml") {
-        r.ready_for(a.shaders(), SceneDesc::head(&a, &s)?.is_flat())?;
+        let head = SceneDesc::head(&a, &s)?;
+        r.ready_for(a.shaders(), head.is_flat())?;
+        if head.land.is_some() {
+            r.ready_land()?;
+        }
     }
     let items = Items::collect(root, game, &a, &mut r)?;
     println!("{} files ready ({:.0} s). Writing …", items.len(), t.elapsed().as_secs_f32());

@@ -121,6 +121,12 @@ impl Renderer {
         self.ready_2d()?;
         self.flat.as_mut().map_or(Ok(()), |f| f.paint.effects(&mut self.pipelines, &own))
     }
+    /// Auch den Boden einer Landschaft bereit machen. Sonst entsteht sein Schritt erst mit dem ersten Bild davon, und ein
+    /// fertiges Spiel hätte seinen Shader nicht dabei
+    pub fn ready_land(&mut self) -> Result<()> {
+        self.ready_3d()?;
+        self.passes.geometry.want_land(&mut self.pipelines)
+    }
     /// Gibt es die Schritte für 3D schon?
     pub fn is_3d(&self) -> bool {
         self.passes.0.is_some()
