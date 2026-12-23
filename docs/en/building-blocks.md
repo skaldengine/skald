@@ -518,6 +518,46 @@ function draw() mine:draw(d.hand) end
 | `use` | `"use"` | Action that chooses besides the mouse |
 | `from`, `to` | lower corners | `{ x, y }` where cards come from and go to |
 
+## skald/beat
+
+Anything in time with music: a clock that counts in beats, notes from text, sounds that start to the millisecond, and a judge for keys. Also good for lamps, machines and enemies that move to a beat.
+
+```lua
+local beat = require("skald/beat")
+local song = beat.new({ bpm = 108, notes = beat.read("1E5 . 2E5 . | 3F5 . 4G5 .", 0.5) })
+song:add(beat.read("C3 G2", 2), function(ev, delay)
+    audio:play("bass", { pitch = beat.pitch(ev.word, "A2"), delay = delay })
+end, 4)                                                       -- again every 4 beats
+function tick()
+    if input:pressed("lane2") then
+        local note, how = song:hit(2)
+        if note then audio:play("chime", { pitch = beat.pitch(note.word) }) end
+    end
+end
+```
+
+| | |
+|---|---|
+| `beat.read(text, step)` | List of `{ at, word, lanes }` and the length in beats. Every word lasts `step` beats, `.` is a rest, `|` and line breaks only help the eye. Digits in front are lanes: `14C5` lies on 1 and 4 |
+| `beat.pitch(note, base)` | For `audio:play`, if the recording has the tone `base` (`"A4"`). Notes are `C4`, `F#4`, `Bb3` |
+| `beat.new{ bpm, notes, … }` | Starts at once. More keys below |
+| `song.beat` | Where it is, negative while it counts in. `song:secs(at)` = seconds until that beat |
+| `song:add(events, f, every)` | `f(ev, delay)` a moment before each of them. Give `delay` to `audio:play`, then it is exact at any frame rate |
+| `song:hit(lane)` | The first open note on this lane, if it is near enough: `note, how, off`. `how` is 1, 2 or 3, see `windows`, `off` seconds beside it, negative = early. Otherwise nil |
+| `song:ahead(beats)` | Open notes of the next beats, to draw them |
+| `song:start()`, `song:stop()`, `song:close()` | From the beginning, hold, end for good |
+
+| Key of `beat.new` | Default | Meaning |
+|---|---|---|
+| `bpm`, `beats` | 120, 4 | Tempo, beats per bar |
+| `notes` | – | What the player has to hit |
+| `lead`, `tail` | 4, 4 | Beats before the first and after the last note |
+| `length` | from the notes | Beats until the end. Without notes it goes on until it is stopped |
+| `windows` | `{ 0.05, 0.1, 0.15 }` | Seconds a key may be beside the note, for `how` 1, 2, 3 |
+| `late` | 0 | Seconds the sound needs to the ear, for example 0.15 with wireless headphones |
+
+Events: `"beat"` `{ n, bar }` on every beat, `"missed"` `{ note }`, `"song_over"`. All of them carry `song`. It runs in game time, so it stands still in a pause and is the same in every recording.
+
 ## skald/board
 
 Displays that fit any game. Call them in `draw()`.

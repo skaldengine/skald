@@ -95,6 +95,46 @@ fn every_card_of_a_hand_can_be_pointed_at() {
     assert_ne!(g.eval("return done").unwrap(), "0");
 }
 
+/// Noten aus Text, Töne zur Zeit bestellt, Tasten beurteilt: früh, genau, auf der falschen Bahn, gar nicht
+#[test]
+fn a_song_keeps_time_and_judges() {
+    let s = r#"
+        local beat = require("skald/beat")
+        assert(beat.pitch("A4") == 1 and math.abs(beat.pitch("A5") - 2) < 1e-6 and beat.pitch("C3", "C4") == 0.5)
+        assert(not pcall(beat.pitch, "H4") and not pcall(beat.new, { bmp = 120 }))
+        local list, long = beat.read("1C5 . 24E5 | .
+ 3 .", 0.5)
+        assert(#list == 3 and long == 3 and list[2].at == 1 and #list[2].lanes == 2 and list[2].word == "E5")
+        assert(list[3].at == 2 and list[3].word == "" and #beat.read(". k")[1].lanes == 0)
+        song = beat.new({ bpm = 120, lead = 2, tail = 2, notes = list })
+        beats, missed, over, played, late = 0, 0, 0, 0, 0
+        on("beat", function() beats += 1 end)
+        on("missed", function() missed += 1 end)
+        on("song_over", function() over += 1 end)
+        song:add(beat.read("k s"), function(ev, delay)
+            played += 1
+            late = math.max(late, math.abs(song.beat + delay / song.spb - (played - 1)))
+        end, 2)
+        local early, exact
+        function tick()
+            if not early and song:secs(0) < 0.08 then
+                assert(song:hit(3) == nil)
+                local n, how, off = song:hit(1)
+                early = n.word == "C5" and how == 2 and off < 0
+                assert(early and song:hit(1) == nil)
+            elseif not exact and song:secs(1) < 0.01 then
+                local n, how = song:hit(4)
+                exact = n.lane == 4 and how == 1
+                assert(exact and #song:ahead(8) == 2)
+            end
+        end
+    "#;
+    // 2 Schläge Vorlauf, letzte Note bei 2, dann noch 2: 6 halbe Sekunden
+    let mut g = play("beat", "", s, 200);
+    assert_eq!(g.eval("return `{beats} {missed} {over} {played}`").unwrap(), "7 2 1 4");
+    assert_eq!(g.eval("return late < 0.001").unwrap(), "true");
+}
+
 #[test]
 fn score_counts_and_remembers() {
     let s = r#"

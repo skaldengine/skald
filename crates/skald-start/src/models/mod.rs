@@ -12,6 +12,7 @@ mod parts;
 mod puppet;
 mod sky;
 mod solid;
+mod stage;
 mod stones;
 mod tree;
 mod yard;
@@ -71,6 +72,8 @@ const ALL: &[(&str, Make)] = &[
     ("mirror", board::mirror), ("source", board::source), ("altar", board::altar), ("beam", board::beam),
     // Waffen
     ("sword", arms::sword), ("staff", arms::staff), ("club", arms::club),
+    // Bühne
+    ("track", stage::track), ("puck", stage::puck),
     // Strecke
     ("kart", kart::kart), ("kart_front", kart::kart_front), ("kart_rear", kart::kart_rear), ("gantry", kart::gantry),
     ("cone", kart::cone),
