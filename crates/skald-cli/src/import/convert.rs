@@ -1,11 +1,9 @@
 //! Eine Datei, die als glTF im Speicher liegt, in Skald-Form bringen: Haut, Skelett, Netz, Materialien.
 use super::{
-    Opts,
     beast::Beast,
-    naming::name_materials,
     part::{Scene, Shape},
-    pose::Skins,
-    skeleton::{Skeleton, known},
+    skeleton::Skeleton,
+    source::Source,
     swing::{self, Soft},
     textures::Set,
     vrm,
@@ -36,87 +34,93 @@ pub struct Import {
     pub notes: BTreeSet<String>,
 }
 
-/// `only`: nur dieser Knoten, sonst die ganze Szene
-pub fn convert(doc: &Doc, name: &str, o: &Opts, only: Option<usize>) -> Result<Import> {
-    let nodes = doc.nodes();
-    ensure!(nodes.iter().all(|n| n.global.is_finite()), "an object has an impossible position or size");
-    let mut notes = doc.notes.clone();
-    note_scenes(doc, &mut notes);
-    let skins = Skins::read(doc, &nodes)?;
-    let mut rig = if o.rigid {
-        Skeleton::default()
-    } else {
-        let own = known(doc, &nodes, &skins.used, &o.own_bones()?)?;
-        Skeleton::collect(&nodes, &skins.used, o.turn, &own, &mut notes)?
-    };
-    let puppet = !o.rigid && only.is_none() && rig.joints.is_empty() && has_morphs(doc, &nodes);
-    if puppet {
-        rig = Skeleton::puppet();
+/// Was von der Datei in das Modell kommt
+#[derive(Clone, Copy)]
+pub enum Cut {
+    /// Alles, jedes an seinem Platz
+    All,
+    /// Dieser Knoten, an seinem Platz
+    One(usize),
+}
+
+impl Source<'_> {
+    pub fn convert(&mut self, cut: Cut) -> Result<Import> {
+        let (doc, o) = (self.doc, self.o);
+        let mut rig = self.rig.clone();
+        let puppet = matches!(cut, Cut::All) && !o.rigid && rig.joints.is_empty() && has_morphs(doc, &self.nodes);
+        if puppet {
+            rig = Skeleton::puppet();
+        }
+        let Shape { mut mesh, tint, mut notes } = self.gather(cut, &rig)?;
+        notes.extend(self.notes.iter().cloned());
+        let lift = if rig.human || rig.beast.is_some() { stand(&mut mesh, &mut notes) } else { 0.0 };
+        rig.settle(self.base, lift);
+        mesh.bones = rig.bones();
+        let by_bone = |(index, s): (usize, [f32; 2])| {
+            let node = self.nodes.iter().position(|n| n.index == index)?;
+            Some((*rig.bone.get(&node)?, s))
+        };
+        let soft: Soft = vrm::soft(doc).into_iter().filter_map(by_bone).collect();
+        let springs = if rig.human { swing::text(&mesh.bones, &soft) } else { String::new() };
+        let mut i = Import {
+            mesh,
+            materials: vec![],
+            sets: vec![],
+            human: rig.human,
+            beast: rig.beast,
+            puppet,
+            plants: false,
+            scale: self.scale,
+            base: self.base,
+            springs,
+            notes,
+        };
+        self.looks.apply(doc, &tint, &mut i)?;
+        if i.mesh.bones.is_empty() && i.plants && !o.calm && !o.masks {
+            sway(&mut i.mesh);
+            i.notes.insert("The leaves sway in the wind. If these are none, import again with --calm".into());
+        }
+        Ok(i)
     }
-    let mut turn = o.turn.unwrap_or(180.0);
-    if o.turn.is_none() && rig.backwards(turn) {
-        turn = 0.0;
-    }
-    turn = rig.beast.as_ref().map_or(turn, |b| b.turn);
-    let base = Mat4::from_scale(Vec3::splat(o.scale)) * Mat4::from_rotation_y(turn.to_radians());
-    let scene = Scene {
-        doc,
-        nodes: &nodes,
-        skins: &skins,
-        bone: &rig.bone,
-        rigged: !rig.joints.is_empty(),
-        base,
-        masks: o.masks,
-    };
-    let mut shape = Shape { mesh: RawMesh { tangents: true, ..Default::default() }, tint: vec![], notes };
-    for (at, n) in nodes.iter().enumerate() {
-        let Some(mesh) = n.mesh.filter(|_| only.is_none_or(|k| k == at)) else { continue };
-        let mesh = doc.list("meshes").get(mesh).context("a mesh is missing in the file")?;
-        for by in copies(doc, n, only.is_some(), &mut shape.notes)? {
-            for p in mesh["primitives"].as_array().map_or(&[][..], |a| a) {
-                scene.add(at, &by, mesh, p, &mut shape)?;
-                ensure!(
-                    shape.mesh.indices.len() < 3 * MOST && shape.mesh.vertices.len() < 3 * MOST,
-                    "'{}' brings the model above {MOST} triangles. Import with --split and place the copies with \
-                     [[place]]",
-                    n.name
-                );
+    /// Alle Netzteile, die dazugehören, in Skald-Lage
+    fn gather(&mut self, cut: Cut, rig: &Skeleton) -> Result<Shape> {
+        let scene = Scene {
+            doc: self.doc,
+            nodes: &self.nodes,
+            skins: &self.skins,
+            bone: &rig.bone,
+            rigged: !rig.joints.is_empty(),
+            base: self.base,
+            masks: self.o.masks,
+        };
+        let mesh = RawMesh { tangents: true, ..Default::default() };
+        let mut shape = Shape { mesh, tint: vec![], notes: BTreeSet::new() };
+        let (range, alone) = match cut {
+            Cut::All => (0..self.nodes.len(), false),
+            Cut::One(k) => (k..k + 1, true),
+        };
+        for at in range {
+            let n = &self.nodes[at];
+            let Some(mesh) = n.mesh else { continue };
+            let mesh = self.doc.list("meshes").get(mesh).context("a mesh is missing in the file")?;
+            for by in copies(self.doc, n, alone, &mut shape.notes)? {
+                for p in mesh["primitives"].as_array().map_or(&[][..], |a| a) {
+                    scene.add(at, &by, mesh, p, &mut shape)?;
+                    ensure!(
+                        shape.mesh.indices.len() < 3 * MOST && shape.mesh.vertices.len() < 3 * MOST,
+                        "'{}' brings the model above {MOST} triangles. Import with --split and place the copies with \
+                         [[place]]",
+                        n.name
+                    );
+                }
             }
         }
+        ensure!(!shape.mesh.indices.is_empty(), "The file contains no triangles");
+        if let Some(v) = shape.mesh.vertices.iter().find(|v| v.pos.iter().any(|x| x.abs() > FAR)) {
+            bail!("a point lies at {:?}, more than 1000 km away. If the unit is wrong, import with --scale", v.pos);
+        }
+        Ok(shape)
     }
-    let Shape { mut mesh, tint, mut notes } = shape;
-    ensure!(!mesh.indices.is_empty(), "The file contains no triangles");
-    if let Some(v) = mesh.vertices.iter().find(|v| v.pos.iter().any(|x| x.abs() > FAR)) {
-        bail!("a point lies at {:?}, more than 1000 km away. If the unit is wrong, import with --scale", v.pos);
-    }
-    let lift = if rig.human || rig.beast.is_some() { stand(&mut mesh, &mut notes) } else { 0.0 };
-    rig.settle(base, lift);
-    mesh.bones = rig.bones();
-    let by_bone = |(index, s): (usize, [f32; 2])| {
-        let node = nodes.iter().position(|n| n.index == index)?;
-        Some((*rig.bone.get(&node)?, s))
-    };
-    let soft: Soft = vrm::soft(doc).into_iter().filter_map(by_bone).collect();
-    let springs = if rig.human { swing::text(&mesh.bones, &soft) } else { String::new() };
-    let mut i = Import {
-        mesh,
-        materials: vec![],
-        sets: vec![],
-        human: rig.human,
-        beast: rig.beast,
-        puppet,
-        plants: false,
-        scale: o.scale,
-        base,
-        springs,
-        notes,
-    };
-    name_materials(doc, name, &tint, &mut i)?;
-    if i.mesh.bones.is_empty() && i.plants && !o.calm && !o.masks {
-        sway(&mut i.mesh);
-        i.notes.insert("The leaves sway in the wind. If these are none, import again with --calm".into());
-    }
-    Ok(i)
 }
 /// So viele Dreiecke darf ein Modell haben. Mehr entstehen nur aus Abzügen oder aus einer kaputten Datei
 const MOST: usize = 20_000_000;
@@ -134,14 +138,6 @@ fn copies(doc: &Doc, n: &Node, alone: bool, notes: &mut BTreeSet<String>) -> Res
     }
     notes.insert(format!("{} copies of '{}' became part of the model", all.len(), n.name));
     Ok(all)
-}
-fn note_scenes(doc: &Doc, notes: &mut BTreeSet<String>) {
-    let (all, own) = (doc.scenes(), doc.scene());
-    if all.len() > 1 {
-        let rest: Vec<&str> = all.iter().enumerate().filter(|s| s.0 != own).map(|s| s.1.as_str()).collect();
-        let own = all.get(own).map_or("none", String::as_str);
-        notes.insert(format!("Scene '{own}' was taken. Choose another one with --scene: {}", rest.join(", ")));
-    }
 }
 fn has_morphs(doc: &Doc, nodes: &[Node]) -> bool {
     let parts = nodes.iter().filter_map(|n| doc.list("meshes").get(n.mesh?)).filter_map(|m| m["primitives"].as_array());

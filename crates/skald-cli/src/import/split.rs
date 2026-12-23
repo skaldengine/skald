@@ -1,26 +1,28 @@
 //! `--split`: jeder Gegenstand der Datei wird ein eigenes Modell auf seinem eigenen Ursprung.
-use super::{Job, convert::convert, slug, store::bounds};
+use super::{Job, convert::Cut, looks::free, slug, source::Source, store::bounds};
 use anyhow::{Result, ensure};
 use glam::Vec3;
 use skald_asset::RawMesh;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// So viele Modelle aus einer Datei will niemand mehr einzeln haben
 const MOST: usize = 5000;
 
 pub fn run(j: &Job) -> Result<()> {
-    let nodes = j.doc.nodes();
-    let count = nodes.iter().filter(|n| n.mesh.is_some()).count();
+    let mut file = Source::new(&j.doc, &j.name, j.o)?;
+    let things: Vec<usize> = (0..file.nodes.len()).filter(|k| file.nodes[*k].mesh.is_some()).collect();
+    let count = things.len();
     ensure!(count <= MOST, "{count} objects are too many for --split, the limit is {MOST}");
-    let mut done = BTreeSet::new();
+    let (mut done, mut taken) = (BTreeSet::new(), BTreeSet::new());
     let (mut names, mut notes) = (vec![], BTreeSet::new());
-    for (k, n) in nodes.iter().enumerate().filter(|n| n.1.mesh.is_some()) {
-        let own = own_name(&j.name, &n.name, names.len());
-        let mut i = convert(&j.doc, &j.name, j.o, Some(k))?;
+    let mut materials: BTreeMap<String, String> = BTreeMap::new();
+    for k in things {
+        let own = free(own_name(&j.name, &file.nodes[k].name, names.len()), &mut taken);
+        let mut i = file.convert(Cut::One(k))?;
         let s = center(&mut i.mesh);
         j.write_sets(&i, |s| done.contains(s))?;
         done.extend(i.sets.iter().map(|s| s.name.clone()));
-        j.add_materials(&i.materials, &mut i.notes)?;
+        materials.extend(i.materials);
         j.save_model(&i.mesh, &own)?;
         println!(
             "  Model      models/{own}.skraw  {} triangles, {:.2} × {:.2} × {:.2} m",
@@ -33,7 +35,8 @@ pub fn run(j: &Job) -> Result<()> {
         notes.append(&mut i.notes);
     }
     ensure!(!names.is_empty(), "The file contains no objects");
-    if !j.doc.lamps(&nodes).is_empty() {
+    j.add_materials(&Vec::from_iter(materials), &mut notes)?;
+    if !j.doc.lamps(&file.nodes).is_empty() {
         notes.insert("The lamps of the file are left out with --split".into());
     }
     notes.iter().for_each(|n| println!("  Note: {n}"));

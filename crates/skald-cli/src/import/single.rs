@@ -1,8 +1,9 @@
 //! Die ganze Datei als ein Modell, mit Hinweisen und bei Menschen und Tieren mit einer spielbaren Figur.
 use super::{
     Job,
-    convert::{Import, convert},
+    convert::{Cut, Import},
     lamps, motion,
+    source::Source,
     store::bounds,
 };
 use anyhow::Result;
@@ -10,7 +11,7 @@ use glam::Vec3;
 
 pub fn run(j: &Job) -> Result<()> {
     let name = &j.name;
-    let mut i = convert(&j.doc, name, j.o, None)?;
+    let mut i = Source::new(&j.doc, name, j.o)?.convert(Cut::All)?;
     j.write_sets(&i, |_| false)?;
     j.add_materials(&i.materials, &mut i.notes)?;
     println!("  Materials  {}", i.mesh.materials.join(", "));

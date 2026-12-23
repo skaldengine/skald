@@ -8,6 +8,7 @@ use skald_read::gltf::Doc;
 use std::path::Path;
 
 /// Ein Textursatz, aus dem mehrere Materialien schöpfen dürfen
+#[derive(Clone)]
 pub struct Set {
     pub name: String,
     /// Texturen in der Datei: Farbe, Normale, Rauheit und Metall, Verdeckung, Leuchten
