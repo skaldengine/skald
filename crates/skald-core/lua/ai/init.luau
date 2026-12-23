@@ -8,6 +8,8 @@ local parts = require("skald/ai/parts")
 local kinds = require("skald/ai/kinds")
 local minds = require("skald/ai/minds")
 local report = require("skald/ai/report")
+local village = require("skald/ai/village")
+local law = require("skald/ai/law")
 local react = require("skald/ai/boss/react")
 local orders = require("skald/ai/companion/orders")
 local down = require("skald/ai/companion/down")
@@ -38,6 +40,8 @@ local M = {
     order = orders.order,
     company = orders.company,
     heal = down.heal,
+    crime = law.crime,
+    pardon = law.pardon,
     spots = spots,
     shot = shot,
     parts = parts,
@@ -73,6 +77,8 @@ function M.update(dt)
     minds.update()
     squad.update()
     tactics.update()
+    village.update()
+    law.update()
     mind.update(dt)
     shot.update(dt)
 end

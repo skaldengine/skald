@@ -1,0 +1,89 @@
+//! Befehle, die ein bestimmtes Spiel brauchen
+use super::{Cmd, shot, trial, win::open};
+use crate::{calm, client, dev, doctor, film, import, mcp, net, place, tools, upscale};
+use anyhow::{Result, ensure};
+use std::path::Path;
+
+pub(super) fn run(cmd: Cmd, root: &Path, game: &str, validate: bool) -> Result<()> {
+    match cmd {
+        Cmd::Import(o) => import::run(root, game, &o),
+        Cmd::Motions(o) => tools::motions::run(root, game, &o),
+        Cmd::Car(o) => {
+            println!("{}", client::pretty(&tools::car::run(root, game, &o)?));
+            Ok(())
+        }
+        Cmd::Track(o) => {
+            println!("{}", client::pretty(&tools::track::run(root, game, &o)?));
+            Ok(())
+        }
+        Cmd::Play(w) => open(root, game, validate, w, false),
+        Cmd::Dev { win, headless: false } => open(root, game, validate, win, true),
+        Cmd::Dev { win, .. } => {
+            let size = win.size.unwrap_or([1920, 1080]);
+            dev::headless(root, game, win.scene.as_deref(), size, validate, &win.link)
+        }
+        Cmd::Shot(mut s) => {
+            s.out = place::output(root, s.out);
+            shot::run(root, game, validate, &s)
+        }
+        Cmd::Film(mut s) => {
+            s.out = place::output(root, s.out);
+            film::run(root, game, validate, &s)
+        }
+        Cmd::Upscale(mut o) => {
+            o.out = place::output(root, o.out);
+            upscale::run(root, game, validate, &o)
+        }
+        Cmd::Calm(mut o) => {
+            o.out = place::output(root, o.out);
+            calm::run(root, game, validate, &o)
+        }
+        Cmd::Check { all } => trial::check(root, game, all),
+        Cmd::Test { bot, jobs } => trial::test(root, game, tools::TestOpts { bot: bot.as_deref(), jobs }),
+        Cmd::Balance(o) => tools::balance::run(root, game, &o),
+        Cmd::Playtest(o) => {
+            let r = tools::playtest::playtest(root, game, &o)?;
+            println!("{}", client::pretty(&r));
+            let n = tools::playtest::bad(&r);
+            ensure!(n == 0, "{n} finding{} must be fixed", if n == 1 { "" } else { "s" });
+            Ok(())
+        }
+        Cmd::Compare { name, accept } => {
+            let good = tools::compare(root, game, accept, name.as_deref(), validate)?;
+            ensure!(good, "Pictures differ. If that is intended: skald compare --accept");
+            Ok(())
+        }
+        Cmd::Listen(mut o) => {
+            o.out = place::output(root, o.out);
+            tools::listen(root, game, &o)
+        }
+        Cmd::Doctor(o) => doctor::run(root, game, validate, &o),
+        Cmd::Scene(o) => {
+            println!("{}", client::pretty(&tools::scene::run(root, game, o)?));
+            Ok(())
+        }
+        Cmd::Land(o) => {
+            println!("{}", client::pretty(&tools::land::run(root, game, o)?));
+            Ok(())
+        }
+        Cmd::Sim(c) => tools::sim::run(root, game, c),
+        Cmd::Material(o) => {
+            println!("{}", client::pretty(&tools::material::run(root, game, &o)?));
+            Ok(())
+        }
+        Cmd::Build(o) => tools::build(root, game, o),
+        Cmd::Text(t) => tools::text::run(root, game, &t),
+        Cmd::Host(o) => net::host(root, game, &o),
+        Cmd::Net(c) => net::run(root, game, c),
+        // Kamen oben schon dran
+        Cmd::New { .. } | Cmd::Edit(_) | Cmd::Live(_) | Cmd::Docs { .. } | Cmd::Pack(_) | Cmd::Directory(_) => Ok(()),
+        Cmd::Recipe { topic, .. } => {
+            print!("{}", tools::recipe::save(root, game, &topic.unwrap_or_default())?);
+            Ok(())
+        }
+        Cmd::Example | Cmd::Shaders { .. } | Cmd::Package(_) => Ok(()),
+        Cmd::Voice(o) => tools::voice(root, game, &o),
+        Cmd::Lips { name } => tools::lips(root, game, &name),
+        Cmd::Mcp => mcp::serve(root, game),
+    }
+}
