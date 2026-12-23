@@ -89,7 +89,8 @@ impl Hang<'_> {
                     * (0.55 + 0.45 * (time * 2.3 + c as f32 * 0.7 + r as f32 * 0.5).sin())
                     * (r as f32 / self.rows as f32);
                 // Luftwiderstand: Stoff bleibt hinter der Bewegung zurück
-                let a = Vec3::new(0.0, -9.8, 0.0) + (gust - v / h.max(1e-4)) * 1.35;
+                let a =
+                    Vec3::new(0.0, -9.8 + 9.3 * f.i.afloat, 0.0) + (gust - v / h.max(1e-4)) * (1.35 + 3.0 * f.i.afloat);
                 let n = sim.p[id] + v + a * h * h;
                 sim.old[id] = sim.p[id];
                 sim.p[id] = n;

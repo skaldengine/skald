@@ -3,6 +3,7 @@ use super::{
     corners::{corners, flatten},
     fields::Fields,
     material::uv_set,
+    morphs::{self, Part},
     pose::{Pose, Skins},
     tangents::tangents,
     tones::paint,
@@ -38,10 +39,7 @@ pub struct Shape {
 
 impl Scene<'_> {
     /// `at`: Knoten, `p`: ein Eintrag aus `primitives`
-    pub fn add(&self, at: usize, p: &Value, out: &mut Shape) -> Result<()> {
-        if !p["targets"].is_null() {
-            out.notes.insert("Morph targets are not supported, the base shape is used".into());
-        }
+    pub fn add(&self, at: usize, mesh: &Value, p: &Value, out: &mut Shape) -> Result<()> {
         let f = Fields::open(self.doc, p)?;
         let Some(mut idx) = f.triangles(&mut out.notes)? else { return Ok(()) };
         let Pose { place, mut skin } = self.pose(at, &f)?;
@@ -57,11 +55,12 @@ impl Scene<'_> {
             c.v.iter().all(|v| v.pos.iter().chain(&v.uv).all(|x| x.is_finite())),
             "the mesh contains invalid numbers (NaN)"
         );
+        let (faces, mut source) = (idx.clone(), (0..f.n as u32).collect());
         if !c.normals {
-            flatten(&mut c.v, &mut skin, &mut idx);
+            flatten(&mut c.v, &mut skin, &mut source, &mut idx);
         }
         if !c.tangents || !c.normals {
-            tangents(&mut c.v, &mut skin, &mut idx);
+            tangents(&mut c.v, &mut skin, &mut source, &mut idx);
         }
         let m = &mut out.mesh;
         let from = m.vertices.len() as u32;
@@ -69,6 +68,6 @@ impl Scene<'_> {
         m.skin.append(&mut skin);
         m.indices.extend(idx.iter().map(|i| i + from));
         out.tint.extend(paint.tones.into_iter().map(|t| (mat, t)));
-        Ok(())
+        morphs::add(&Part { doc: self.doc, mesh, part: p, place: &place, source: &source, idx: &faces }, &f, out)
     }
 }

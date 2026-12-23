@@ -1,17 +1,17 @@
 //! Haltung nach dem Weg: Der Körper federt Stufen ab, die Füße ertasten, worauf sie stehen.
 use crate::{
-    anim::{Input, Probe},
+    anim::{Input, Probe, motion::Go},
     phys::Ground,
     world::World,
 };
-use glam::Vec3;
+use glam::{Quat, Vec3};
 
 /// Weiter weg von der Kamera genügt den Füßen die Ebene, auf der die Figur steht. Meter bei Größe 1
 pub(super) const FINE: f32 = 45.0;
 
 impl World {
     /// `near`: es liegen feste Körper in Reichweite. `real`: wirkliche Geschwindigkeit
-    pub(super) fn pose(&mut self, i: usize, near: bool, real: Vec3, look: Option<Vec3>, wind: Vec3) {
+    pub(crate) fn pose(&mut self, i: usize, near: bool, real: Vec3, look: Option<Vec3>, wind: Vec3) {
         let (dt, eye) = (self.dt, self.cam.pos);
         let Self { entities, phys, height, .. } = self;
         let e = &mut entities[i];
@@ -34,6 +34,17 @@ impl World {
             let g = soil(x, z);
             if g.0 > y { g } else { (y, n) }
         };
+        // Tiere setzen keinen Fuß durch eine Wand: vom Bauch über ihm schräg hinab bis kurz über den Boden
+        let (ahead, hip) = (Quat::from_rotation_y(c.yaw.to_radians()) * Vec3::NEG_Z, c.anim.rig.unit() * s);
+        let beast = c.anim.rig.beast.is_some();
+        let wall = |x: f32, z: f32, g: Ground| {
+            if !beast {
+                return g;
+            }
+            let along = (Vec3::new(x, pos.y, z) - pos).dot(ahead);
+            let belly = pos.lerp(Vec3::new(x, g.y, z), 0.5).y + hip * 0.55;
+            Ground { free: foot.clear((pos + ahead * along).with_y(belly), Vec3::new(x, g.y + 0.1 * hip, z)), ..g }
+        };
         let probe = |x: f32, z: f32, away: f32| {
             // In kurzen Stücken dorthin, so findet er die Stufe weiter oben, aber nie die Brücke über ihm
             let (up, far) = (step * 1.25 + 0.02, (away * 0.8).min(1.2 * s));
@@ -45,9 +56,10 @@ impl World {
                 y = if (g.y - y).abs() <= up { g.y } else { y };
             }
             let g = foot.top(x, z, y + up, step * 2.4 + 2.0 * far);
+            let g = wall(x, z, g);
             match g.entity {
                 0 if st.on != 0 && g.y < pos.y - step * 1.4 - far => {
-                    Ground { y: pos.y, normal: Vec3::Y, entity: st.on }
+                    Ground { y: pos.y, normal: Vec3::Y, entity: st.on, free: 1.0 }
                 }
                 0 => Ground { y: g.y - sink, ..g },
                 _ => g,
@@ -64,6 +76,10 @@ impl World {
             airborne: !c.grounded && !st.sliding,
             second: c.desc.weapon.as_ref().map_or(0.115, |w| w.second),
             on: st.on,
+            go: Go { want: c.want, accel: c.desc.accel, face: c.heading.take() },
+            narrow: c.travel.as_ref().map_or(0.0, |t| t.narrow),
+            hold: c.marks.hands,
+            ..Default::default()
         };
         let probe: Option<Probe> = if fine { Some(&probe) } else { None };
         if st.on != 0 { c.anim.solve(&input, dt, &plane, probe) } else { c.anim.solve(&input, dt, &soil, probe) }

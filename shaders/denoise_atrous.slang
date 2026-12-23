@@ -21,11 +21,15 @@ void atrous(uint3 id: SV_DispatchThreadID) {
     }
     float4 nn = tx(pc.normal).Load(int3(px, 0));
     float3 n = oct_dec(nn.xy * 2 - 1);
-    float r = tx(pc.material).Load(int3(px, 0)).x;
+    float4 mt = tx(pc.material).Load(int3(px, 0));
+    float r = mt.x;
+    // Haut: Poren stehen nur in der feinen Normale, ihr Licht ist glatt. Haar: hinten steht die Richtung der Strähne
+    bool haut = is_kind(mt.w, K_SKIN), haar = is_kind(mt.w, K_HAIR);
+    if (haut) n = oct_dec(nn.zw * 2 - 1);
     float len = tx(pc.hist_len).Load(int3(px, 0)).x * 255;
     float ld = f->near / z;
     float3 p = world_of(f, (float2(px) + .5) * f->res_inv, z);
-    float3 ng = oct_dec(nn.zw * 2 - 1);
+    float3 ng = haar ? n : oct_dec(nn.zw * 2 - 1);
     // Streuung leicht vorglätten
     float vd = 0, vu = 0;
     {
@@ -60,7 +64,8 @@ void atrous(uint3 id: SV_DispatchThreadID) {
             float3 qp = world_of(f, (float2(q) + .5) * f->res_inv, qz);
             float k = exp(-(x * x + y * y) * .28);
             float wz = exp(-abs(dot(ng, qp - p)) / (ld * .0035 + .0015));
-            float3 qn = oct_dec(tx(pc.normal).Load(int3(q, 0)).xy * 2 - 1);
+            float4 qq = tx(pc.normal).Load(int3(q, 0)) * 2 - 1;
+            float3 qn = oct_dec(haut ? qq.zw : qq.xy);
             float c = saturate(dot(n, qn));
             float wn = pow(c, 28);
             float b = k * wz;

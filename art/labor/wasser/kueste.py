@@ -49,7 +49,13 @@ def kueste(X, Z):
     d = np.abs(X) - kante(X, Z)
     wand = 17 + 5 * r + np.clip(d, 0, 60) * 0.12
     kl = wand * s(-1.5, 7.5, d + grat * 3.4) + grat * 2.2 * s(-2, 3, d) * s(16, 5, d)
-    h = h + (kl - h * s(0, 8, d)) * s(-3, 1, d + grat * 2)
+    # Bänke und Klüfte: Das Gestein bricht in Stufen, dazwischen stehen Rippen
+    fels = s(-3, 2, d + grat * 2)
+    stufe = kl / 2.3 + 0.7 * r + 0.35 * f
+    bank = (np.floor(stufe) + s(0.25, 0.85, stufe - np.floor(stufe)) - stufe) * 2.3
+    kluft = 1 - np.abs(fbm(P * np.array([0.42, 1, 0.30]), 5, 13)).reshape(X.shape) * 2.2
+    kl = kl + (bank * 0.62 + (kluft - 0.4) * 1.1) * s(0, 3, kl)
+    h = h + (kl - h * s(0, 8, d)) * fels
     # Hang hinter dem Strand
     hang = s(20, 42, Z + 6 * r) * (15 + 5 * r) + f * 0.8 * s(20, 30, Z)
     h = np.maximum(h, np.where(Z > 14, hang + boden_ * 0.3, -99))
@@ -57,7 +63,7 @@ def kueste(X, Z):
         a = np.hypot(X - x, (Z - z) * 1.15) / rad
         k = np.clip(1.25 - a - 0.32 * grat * 0.9 + 0.12 * f, 0, 1)
         sohle = np.interp(z, [-160, -95, -50, -22, -4, 6], [-19, -12, -7.2, -3.4, -1.25, -0.15])
-        h = np.maximum(h, sohle - 0.5 + hoch * np.clip(k * 1.7, 0, 1) ** 0.62 + 0.5 * f * k)
+        h = np.maximum(h, sohle - 0.5 + hoch * np.clip(k * 1.7, 0, 1) ** 0.62 + 0.5 * f * k + (kluft - 0.5) * 0.9 * k)
     return h
 
 

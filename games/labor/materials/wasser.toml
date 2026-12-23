@@ -2,12 +2,12 @@
 [wasser_boden]
 special = "terrain"
 a = { set = "grass", size = 2.0, depth = 0.02, tint = [0.80, 0.82, 0.72] }
-b = { set = "wasser_kies", size = 2.4, depth = 0.05, tint = [0.62, 0.64, 0.62] }
+b = { set = "wasser_kies", size = 2.4, depth = 0.03, tint = [0.62, 0.64, 0.62] }
 c = { set = "wasser_fels", size = 4.0, tint = [0.62, 0.64, 0.62] }
 moss = 0.4
 [wasser_quader]
-a = { set = "wasser_granit", size = 1.9, bump = 1.0, tint = [0.42, 0.50, 0.60] }
-c = { set = "wasser_fels", size = 0.9 }
+a = { set = "wasser_fels", size = 1.5, bump = 1.1, tint = [0.62, 0.62, 0.60] }
+c = { set = "wasser_fels", size = 0.7 }
 wear = 0.7
 moss = 0.45
 [wasser_moertel]
@@ -59,7 +59,7 @@ wear = 0
 [wasser_strand]
 special = "terrain"
 a = { set = "grass", size = 2.0, depth = 0.02, tint = [0.72, 0.74, 0.62] }
-b = { set = "wasser_kies", size = 2.6, depth = 0.06, tint = [0.50, 0.51, 0.50] }
+b = { set = "wasser_kies", size = 2.6, depth = 0.03, tint = [0.50, 0.51, 0.50] }
 c = { set = "wasser_fels", size = 5.0, bump = 1.3, tint = [0.46, 0.47, 0.47] }
 moss = 0.3
 [wasser_putz]

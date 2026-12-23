@@ -69,6 +69,8 @@ struct Push {
     corner: [f32; 2],
     step: f32,
     n: u32,
+    dt: f32,
+    pad: u32,
 }
 
 /// Bilder des Fensters. Eines für alle Szenen
@@ -85,6 +87,9 @@ pub struct Swash {
     main: usize,
     base: f32,
     fresh: bool,
+    /// Uhr beim letzten Bild und wie weit sie seither lief. In einem angehaltenen Spiel wächst kein Schaum
+    time: f32,
+    dt: f32,
     /// Zellen seit dem letzten Bild
     way: Vec2,
     /// Adresse der Beschreibung in diesem Bild, 0 = nichts bewegt sich
@@ -105,6 +110,8 @@ impl Swash {
             main: 0,
             base: 0.0,
             fresh: true,
+            time: 0.0,
+            dt: 0.0,
             way: Vec2::ZERO,
             tide: 0,
         })
@@ -134,7 +141,10 @@ impl Swash {
         let corner = (to / STEP / 8.0).round() * 8.0 * STEP + self.slip;
         let list: Vec<_> = bed.set.list.iter().zip(&t.list).map(|(d, l)| (d, l)).collect();
         let main = main(&list, v.cam.pos).unwrap_or(0);
-        self.fresh |= v.cut || main != self.main;
+        // Ein Schnitt an derselben Stelle behält den Schaum, ein Neuanfang nicht
+        self.fresh |= v.time < self.time || main != self.main;
+        self.dt = (v.time - self.time).clamp(0.0, 0.1);
+        self.time = v.time;
         self.way = ((corner - self.corner) / STEP).round();
         self.fresh |= self.way.abs().max_element() > N as f32 * 0.9;
         if self.fresh {
@@ -226,6 +236,7 @@ impl Pipes {
             corner: bed.set.corner.into(),
             step: bed.set.step,
             n: bed.set.list.len() as u32,
+            dt: s.dt,
             ..Zeroable::zeroed()
         };
         s.fresh = false;

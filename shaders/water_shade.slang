@@ -1,5 +1,8 @@
 // Aussehen des Wassers: setzt Relief, Schaum, Licht, Fall und Dunst für jeden Bildpunkt zusammen.
 #pragma once
+#include "air_compose.slang"
+#include "fog_beyond.slang"
+#include "roof.slang"
 #include "water_fall.slang"
 #include "water_foam.slang"
 #include "water_lace.slang"
@@ -9,11 +12,14 @@
 
 /// Nebel zwischen Kamera und Oberfläche, in der Ferne die Farbe des Himmels
 float3 haze(Frame* f, Spot s, float3 c) {
+    through_air(f, s.uv, s.d, s.dist, c);
+    fog_beyond(f, s.d, f->fog_far, s.dist, c);
     float2 j = blue2(f, uint2(s.px), 6) - .5;
     float vz = f->near / s.z;
     float4 fg = T3[pc.s->fog].SampleLevel(
         S_LINEAR, float3(s.uv + j / float2(160, 90) * .8, pow(saturate(vz / f->fog_far), 1 / 2.2) - .5 / 72), 0);
     c = c * fg.a + fg.rgb;
+    if ((f->air->on & AIR_SKY) != 0) return c;
     float fern = max(min(s.dist, 900) - f->fog_far, 0);
     float3 himmel = sky_base(f, normalize(float3(s.d.x, max(s.d.y, .02), s.d.z))) * .8;
     return lerp(c, himmel, 1 - exp(-fern * f->fog_density * .30));
@@ -66,7 +72,10 @@ void shade_water(uint3 id: SV_DispatchThreadID) {
     float3 v = -d;
     float fall = smoothstep(.42, .75, s.steep);
 
-    Relief re = relief_at(s, w->waves, w->rain);
+    // Dauerregen aus der Szene oder was das Wetter bis hierher fallen lässt
+    float rain = w->rain, falls = saturate(f->air->rain * 1.2);
+    if (falls > rain && s.dist < 60) rain = max(rain, falls * open_sky(f, s.p));
+    Relief re = relief_at(s, w->waves, rain);
     float3 n = normalize(s.n + float3(-re.slope.x, 0, -re.slope.y) * (1 - s.steep * .7));
     bool back = dot(s.n, v) < 0 && s.steep < .5; // Blick von unten gegen die Oberfläche
     if (back) n = -n;

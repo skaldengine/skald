@@ -1,6 +1,7 @@
 -- Belongs to scenes/wasser.toml. Pull the lever (E): the chamber fills, the boat rises, the gate opens and the surge
 -- runs into the harbour. Step into the boat and steer it with the same keys that walk.
 local camera = require("skald/camera")
+local traverse = require("skald/traverse")
 
 local hero, boat = world:find("hero"), world:find("boat")
 local gate, sluice, handle = world:find("gate"), world:find("sluice"), world:find("handle")
@@ -9,6 +10,7 @@ for k = 1, 4 do
     chains[k] = world:find(`chain_{k}`)
 end
 local harbour = world:pool("harbour")
+local body = traverse.new(hero)
 local shut, dry = gate.pos, sluice.pos
 local LEVER = v3(5.0, 3.3, -11.0)
 local TOP = 2.35 -- water in the chamber when the gate may open
@@ -77,18 +79,20 @@ function tick(dt)
     if aboard and store.lock == 2 then
         sail(dt)
         camera.dist = damp(camera.dist, 8, 1.5, dt)
+        camera.follow(hero, nil, dt)
     else
         boat:steer(0, 0)
-        walk(dt)
+        if not body:control(dt) then walk(dt) end
         camera.dist = damp(camera.dist, 4.6, 1.5, dt)
+        body:camera(nil, dt)
     end
-    camera.follow(hero, nil, dt)
     local near = dist(hero.pos, LEVER) < 1.6 and not store.lock
     hint = damp(hint, if near then 1 else 0, 8, dt)
     if near and input:pressed("use") then pull() end
 end
 
 function draw()
+    body:draw()
     if hint > 0.02 then
         local x, y, visible = ui:project(LEVER + UP * 1.6)
         if visible then

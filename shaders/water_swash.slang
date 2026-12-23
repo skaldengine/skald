@@ -16,6 +16,7 @@ struct Swash {
     float2 corner; // Karte aller Wasserstände
     float step;
     uint n;
+    float dt; // 0, solange das Spiel steht
 };
 [[vk::push_constant]] Swash pc;
 
@@ -90,7 +91,7 @@ void swash_level(uint3 id: SV_DispatchThreadID) {
 void swash_foam(uint3 id: SV_DispatchThreadID) {
     Tide* t = pc.t;
     int2 p = int2(id.xy);
-    float n = float(t->n), m = t->size / n, dt = pc.f->dt;
+    float n = float(t->n), m = t->size / n, dt = pc.dt;
     float2 at = t->corner + (float2(p) + .5) * m;
     float2 lv = T2[pc.a].Load(int3(p, 0)).xy;
     float4 st = T2[pc.b].Load(int3(p, 0));
@@ -104,7 +105,7 @@ void swash_foam(uint3 id: SV_DispatchThreadID) {
         * saturate(length(st.xy) * 1.5) * float(wet);
     float2 foam = known ? T2[pc.c].SampleLevel(S_LINEAR, (q + .5) / n, 0).xy : guess;
 
-    float src = st.z * 5;
+    float src = st.z * 9;
     if (wet) {
         // Wasser, das gegen Stein prallt
         for (int k = 0; k < 4; k++) {

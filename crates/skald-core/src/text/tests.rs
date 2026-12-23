@@ -1,0 +1,38 @@
+use super::*;
+
+/// Ausstattung ohne eigene Schriften
+fn bare() -> Kit {
+    let old = Font::parse(include_str!("../../../../assets/font.json")).unwrap();
+    let desc = toml::from_str("[style.gold]\ncolor = [1, 0.8, 0.2, 1]\n[style.klein]\nsize = 11").unwrap();
+    Kit { desc: KitDesc::on_standard(desc), ..Kit::bare(old) }
+}
+#[test]
+fn wraps_and_balances() {
+    let k = bare();
+    let s = k.style("").unwrap();
+    let t = "Three nights I have walked, and the wood is running out again.";
+    let one = k.layout(t, &s, Flow::default());
+    assert_eq!(one.lines.len(), 1);
+    let max = one.w * 0.7;
+    let full = k.layout(t, &s, Flow { max, ..Default::default() });
+    let even = k.layout(t, &s, Flow { max, even: true, ..Default::default() });
+    assert_eq!((full.lines.len(), even.lines.len()), (2, 2));
+    assert!(full.lines.iter().all(|w| *w <= max));
+    assert!((even.lines[0] - even.lines[1]).abs() < (full.lines[0] - full.lines[1]).abs());
+    assert_eq!(one.count, t.len() as u32);
+}
+#[test]
+fn styles_change_inside_the_text() {
+    let k = bare();
+    let l = k.layout("a <gold>b</gold> <klein>c</>", &k.style("").unwrap(), Flow::default());
+    let of = |n: u32| &l.styles[l.glyphs.iter().find(|g| g.nth == n).unwrap().style as usize];
+    assert_eq!((of(0).color[2], of(2).color[2]), (1.0, 0.2));
+    assert_eq!(of(4).size, 11.0);
+    assert!(k.style("silber").unwrap_err().to_string().contains(", klein"));
+}
+#[test]
+fn words_too_long_break_in_the_middle() {
+    let k = bare();
+    let l = k.layout("AAAAAAAAAAAAAAAAAAAA", &k.style("").unwrap(), Flow { max: 100.0, ..Default::default() });
+    assert!(l.lines.len() > 1 && l.lines.iter().all(|w| *w <= 100.01), "{:?}", l.lines);
+}

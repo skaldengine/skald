@@ -9,8 +9,8 @@ use serde_json::{Value, json};
 
 pub const SET: Command = Command::new(
     "set",
-    "Change a value in the running game without a file. Without value: show it. Keys: env.*, quality.*, \
-     material.<name>.*, <entity>.pos/yaw/scale/tint/glow/snow/visible/dissolve, time.scale",
+    "Change a value in the running game without a file. Without value: show it. Keys: env.*, sky.*, \
+     weather.state/wet/puddles/snow_depth, quality.*, material.<name>.*, <entity>.pos/yaw/scale/tint/glow/snow/visible/dissolve, time.scale",
     &[must("key", Text, "Key"), may("value", Text, "New value: 0.5, true, 1;0.8;0.5")],
     show_or_set,
 );
@@ -31,12 +31,14 @@ pub fn set(d: &mut Dev, s: &mut Session, key: &str, new: Option<Value>) -> Resul
     let p: Vec<&str> = key.split('.').collect();
     match p[0] {
         "env" if p.len() == 2 => env(s, key, p[1], new),
+        "sky" if p.len() == 2 => sky(s, key, p[1], new),
+        "weather" if p.len() == 2 => weather(s, p[1], new),
         "quality" if p.len() == 2 => quality(s, key, p[1], new),
         "material" if p.len() >= 3 => material(d, s, key, p[1], &p[2..], new),
         "time" if key == "time.scale" => time_scale(s, new),
         name if p.len() == 2 => entity(s, key, name, p[1], new),
         _ => bail!(
-            "'{key}': expected env.<value>, quality.<value>, material.<name>.<value>, <entity>.<value> or time.scale"
+            "'{key}': expected env.<value>, sky.<value>, weather.<value>, quality.<value>, material.<name>.<value>, <entity>.<value> or time.scale"
         ),
     }
 }
@@ -47,6 +49,23 @@ fn env(s: &mut Session, key: &str, field: &str, new: Option<Value>) -> Result<Va
         s.e.game.eval(&format!("world.env.{field} = {}", lua(&v, false)))?;
     }
     Ok(old)
+}
+fn sky(s: &mut Session, key: &str, field: &str, new: Option<Value>) -> Result<Value> {
+    let old = dig(&mut s.e.game.world.borrow().sky_json()?, &[field], None, key)?;
+    if let Some(v) = new {
+        s.e.game.eval(&format!("world.sky.{field} = {}", lua(&v, false)))?;
+    }
+    Ok(old)
+}
+/// Eine neue Lage gilt sofort, ohne Übergang
+fn weather(s: &mut Session, field: &str, new: Option<Value>) -> Result<Value> {
+    let old = s.e.game.eval(&format!("return world.weather.{field}"))?;
+    if let Some(v) = new {
+        let state = field == "state";
+        let code = if state { format!("world.weather:set({v}, 0)") } else { format!("world.weather.{field} = {v}") };
+        s.e.game.eval(&code)?;
+    }
+    Ok(parse(&old))
 }
 fn quality(s: &mut Session, key: &str, field: &str, new: Option<Value>) -> Result<Value> {
     let mut j = serde_json::to_value(s.e.r.quality)?;

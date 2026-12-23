@@ -158,6 +158,6 @@ impl River {
     pub fn draw_spray(&self, cmd: &Cmd, x: &Ctx, lake: &Lake) {
         let (spray, a) = (lake.river.spray.addr, x.t.depth[x.cur].tex);
         cmd.bind(x.pl.get(self.spray), &RiverPush { f: x.f, spray, a, ..Zeroable::zeroed() });
-        cmd.draw(SPRAY * 6, 1);
+        cmd.draw((SPRAY as f32 * x.crowd.min(1.0)) as u32 * 6, 1);
     }
 }

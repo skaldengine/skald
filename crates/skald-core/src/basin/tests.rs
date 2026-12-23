@@ -183,3 +183,16 @@ fn floating_things_come_to_rest_and_lose_no_water() {
     let (rough, more) = harbour(40);
     assert!(rough < 0.035 && more > 0.8 && more < 1.4, "{rough} {more}");
 }
+#[test]
+fn swell_is_everywhere_from_the_first_moment() {
+    let mut phys = Phys::default();
+    let mut d = desc([200.0, 200.0], 0.5);
+    d.pos.y = 5.0;
+    d.sim.as_mut().unwrap().size = Some([100.0, 100.0]);
+    d.swell = Some(skald_render::SwellDesc { height: 1.0, ..Default::default() });
+    let (mut p, set) = pools(d, &mut phys);
+    p.step(&set, &mut phys, None, DT, 0.0, Vec3::ZERO);
+    let y = |k: i32| p.at(&set, Vec3::new(k as f32, 5.0, 0.0)).unwrap().1.y;
+    let (low, high) = (-25..25).map(y).fold((9.0f32, 0.0f32), |a, y| (a.0.min(y), a.1.max(y)));
+    assert!(high - low > 0.3 && high - low < 2.5, "{low} {high}");
+}
