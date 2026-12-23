@@ -6,7 +6,7 @@ Characters find their way, notice things, and decide what to do. Three layers, e
 |---|---|---|
 | Ways | A navigation mesh from terrain and colliders, `e:go_to(goal)` | [`[nav]`](#nav-in-the-scene-file), [`nav`](#nav-in-scripts) |
 | Senses | Sight, hearing, memory: who knows what about whom | [`e:senses`](#senses) |
-| Behaviour | Guard, fighter, archer, beast, pack, [boss](bosses.md), civilian, trader, or your own, from a [text file](#behaviour-as-a-text-file) or a script | [`skald/ai`](#behaviour-skaldai) |
+| Behaviour | Guard, fighter, archer, beast, pack, [boss](bosses.md), [companion](companions.md), civilian, trader, or your own, from a [text file](#behaviour-as-a-text-file) or a script | [`skald/ai`](#behaviour-skaldai) |
 
 A scene without a `[nav]` table has none of this and pays nothing.
 
@@ -188,7 +188,8 @@ Play the animation for jumps and ladders in `on("hop", …)`: `ev.name` is `"jum
 | `nav:noise(p, radius, who, { kind })` | Make a noise that can be heard this far in the open |
 | `nav:light(p)` | How bright is it there? 0 to 1 |
 | `nav:sees(a, b)` | Nothing solid between two points. [Clear glass](#senses) does not count |
-| `nav:friends(a, b)` | These two teams do not mind each other |
+| `nav:friends(a, b)` | From now on these two teams do not mind each other |
+| `nav:foes(a, b)` | Do these two teams fight each other? |
 | `nav:show(what)` | As `skald ai show` |
 
 ### Finding a good place: `nav:seek`
@@ -307,8 +308,9 @@ These keys go with every archetype. Those of the [archetype](#archetypes) itself
 
 | Key | Default | Meaning |
 |---|---|---|
-| `like` | nothing but the blocks | An archetype or another file: `"guard"`, `"melee"`, `"archer"`, `"beast"`, `"pack"`, `"civilian"`, `"trader"`, `"boss"` |
+| `like` | nothing but the blocks | An archetype or another file: `"guard"`, `"melee"`, `"archer"`, `"beast"`, `"pack"`, `"civilian"`, `"trader"`, `"boss"`, `"companion"` |
 | `team` | nobody minds it | Everybody of another team is an enemy |
+| `friends` | none | Teams that it leaves alone, and they it (texts) |
 | `squad` | none | Those with the same word call and help each other |
 | `hp` | 60 | Health of whoever fights |
 | `poise`, `poise_regen` | 20, 8 | How much it takes before it stumbles, and how fast that comes back |
@@ -382,10 +384,11 @@ Every block also takes:
 | `ai.beast(e, o)` | `attacks`, `home`, `roam`, `brave` (share of health at which it runs) |
 | `ai.pack(e, o)` | As a beast, with a `squad` of its own. The first one leads, the others follow. They close a ring around the prey, and who stands behind it snaps first. The more are near, the braver each one is; when four of ten are left, they leave |
 | `ai.boss(e, o)` | Patterns of blows, phases, answers, see [Boss fights](bosses.md) |
+| `ai.companion(e, o)` | Follows a player, fights beside it, takes orders, see [Companions](companions.md) |
 | `ai.civilian(e, o)` | `plan = { { 6, "work" }, { 12, "talk" }, { 21, "sit" } }`, `safe` (kind of spot to hide at), `shy`, `call` (metres in which its own people hear it and come) |
 | `ai.trader(e, o)` | `stall` (kind or name of a spot, `"trade"`), `open = { 8, 19 }`, `greet` (metres), `lines = { greet = { … }, bye = { … } }`, after closing time `plan`; `safe`, `call` |
 
-All of them: `team`, `hp`, `poise`, `squad`, `tactics`, `senses`, `search` (seconds), `lose` (seconds until it searches for somebody out of sight, 3.5), `data`, `help = "alarm"` (alone it first runs to a spot of this kind and calls everybody within 70 m), `options`, a list of further options of your own, `fight`, the same inside the fight, and `drop`, names of options it does without.
+All of them: `team`, `friends`, `hp`, `poise`, `squad`, `tactics`, `senses`, `search` (seconds), `lose` (seconds until it searches for somebody out of sight, 3.5), `data`, `help = "alarm"` (alone it first runs to a spot of this kind and calls everybody within 70 m), `options`, a list of further options of your own, `fight`, the same inside the fight, and `drop`, names of options it does without.
 
 A trader does not open a shop by itself. While somebody stands in front of the stall, `me.guest` is that person, and `me.open` says whether it is open at all:
 
@@ -470,7 +473,7 @@ Your own options ask with `ai.ask(me, foe, "melee", priority)`, which is true wh
 
 ### Events
 
-`emit` from the module, received with `on`: `ai:level` (`me`, `level`, `was`, `foe`), `ai:hm` (noticed something), `ai:call` (calls the squad), `ai:fight`, `ai:loose` (arrow leaves the bow), `ai:shot` (arrow hits something fixed), `ai:scream`, `ai:say` (`what`: `"flank left"`, `"flank right"`, `"cover"`, `"spread out"`, `"fall back"`, `"alarm"`), `ai:alarm` (reached the bell, `heard`: how many know now), `ai:broken` (the squad falls back), `ai:greet` and `ai:bye` (a trader, `by`, `line`), `ai:fallen` (was dead in the save that is being loaded), and those of a [boss](bosses.md#events). All with `me` and `who`. Play voices and sounds there.
+`emit` from the module, received with `on`: `ai:level` (`me`, `level`, `was`, `foe`), `ai:hm` (noticed something), `ai:call` (calls the squad), `ai:fight`, `ai:loose` (arrow leaves the bow), `ai:shot` (arrow hits something fixed), `ai:scream`, `ai:say` (`what`: `"flank left"`, `"flank right"`, `"cover"`, `"spread out"`, `"fall back"`, `"alarm"`), `ai:alarm` (reached the bell, `heard`: how many know now), `ai:broken` (the squad falls back), `ai:greet` and `ai:bye` (a trader, `by`, `line`), `ai:fallen` (was dead in the save that is being loaded), and those of a [boss](bosses.md#events) and a [companion](companions.md#events). All with `me` and `who`. Play voices and sounds there.
 
 ### Saves
 

@@ -107,6 +107,7 @@ pub const KINDS: &[Kind] = &[
             part("[tactics]", "ai#tactics"),
             part("[clips]", "ai#clips"),
             part("[tell]", "bosses#tell"),
+            part("[down]", "companions#down"),
             part("[data]", ""),
             part("[bow]", ""),
             part("[lines]", ""),

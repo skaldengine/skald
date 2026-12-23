@@ -9,6 +9,8 @@ local kinds = require("skald/ai/kinds")
 local minds = require("skald/ai/minds")
 local report = require("skald/ai/report")
 local react = require("skald/ai/boss/react")
+local orders = require("skald/ai/companion/orders")
+local down = require("skald/ai/companion/down")
 local combat = require("skald/combat")
 local health = require("skald/health")
 require("skald/ai/looks")
@@ -33,6 +35,9 @@ local M = {
     alarm = tactics.alarm,
     say = tactics.say,
     notice = react.notice,
+    order = orders.order,
+    company = orders.company,
+    heal = down.heal,
     spots = spots,
     shot = shot,
     parts = parts,
@@ -41,10 +46,10 @@ for _, name in minds.kinds() do
     if name ~= "mind" then M[name] = kinds[name] end
 end
 
--- Tote sieht niemand mehr als Gegner
+-- Tote und wer am Boden liegt, sieht niemand mehr als Gegner
 mind.dead = function(e)
     local me = mind.of(e)
-    if me and me.f then return me.f:dead() end
+    if me and me.f then return me.down ~= nil or me.f:dead() end
     local f = combat.of(e)
     if f then return f:dead() end
     local h = health.of(e)
@@ -73,14 +78,14 @@ function M.update(dt)
 end
 
 -- Wer getroffen wird, weiß, von wem, und seine Leute auch
-on("damage", function(ev)
-    local me = mind.of(ev.f.e)
-    if me and ev.by and ev.by.e.alive then me.e:tell(ev.by.e, ev.by.e.pos, 1) end
-end)
-on("hurt", function(ev)
-    local me = mind.of(ev.who)
-    if me and ev.by and ev.by.alive then me.e:tell(ev.by, ev.by.pos, 1) end
-end)
+local function blame(e, by)
+    local me = mind.of(e)
+    -- Die eigenen Leute und der, dem er folgt, meinten es nicht so
+    if not me or not by or not by.alive or by == me.lead or by.team ~= "" and by.team == me.team then return end
+    e:tell(by, by.pos, 1)
+end
+on("damage", function(ev) blame(ev.f.e, ev.by and ev.by.e) end)
+on("hurt", function(ev) blame(ev.who, ev.by) end)
 -- skald/combat kennt nur Kämpfer. Wer sein Leben im Bauteil `health` hat, wird hier getroffen
 on("hit", function(ev)
     local me = mind.of(ev.who)
