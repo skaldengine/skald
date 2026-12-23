@@ -122,7 +122,8 @@ impl Glass {
     /// Vor allem anderen: Was steht wo?
     pub fn begin(&mut self, d: &mut FrameGpu, im: Option<&Images>, seen: Seen, cur: usize, stuck: bool) {
         self.stuck = stuck;
-        self.lasting &= d.reset != 1;
+        // Auch nach einer neuen Renderauflösung steht in den Bildern noch nichts
+        self.lasting &= d.reset == 0;
         self.seen = seen;
         (d.glass_tint, d.glass_depth, d.glass_mask) = (u32::MAX, u32::MAX, u32::MAX);
         let Some(im) = im.filter(|_| self.seen.n > 0) else {
