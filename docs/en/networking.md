@@ -100,7 +100,7 @@ Without a connection the same script runs as if you were alone on your own serve
 | `match` | required | `"tag:x"`, `"name:x"`, `"model:x"` or `"character:x"` |
 | `fields` | none | Own values, read and written as `e.net.<name>`. Types below |
 | `send` | everything it has | What of the engine's own state is shared: any of `"pos"`, `"turn"`, `"scale"`, `"clip"`, `"look"`, `"visible"`, `"glow"`, `"tint"`, `"light"`, `"solid"`, `"bones"` |
-| `priority` | 1 | Who goes first when the budget is short. Near and fast things go first anyway |
+| `priority` | 1 | Who goes first when the budget is short. Near things and those in front of the player go first anyway |
 | `range` | 150 | Metres. Further away a client does not know the entity. 0: always |
 | `for` | `"all"` | `"all"`, `"owner"` or `"team"` (entities whose field `team` equals that of the player's figure) |
 | `step` | 0.004 | Precision of positions in metres |
@@ -352,6 +352,15 @@ end)
 - Behind routers that give every connection a new port the others do not find the successor.
 
 `skald net sim --players 4 --host-leaves 10` shows whether your game survives it.
+
+## Many players
+
+A server sends each player only what changed, and at most `budget` kB per second. If that is not enough for everything, nobody waits for ever: what is close, in front of the player or belongs to the player comes with every state, a figure 50 m behind the player's back perhaps every fourth time. The others see it move just as smoothly, only a little later corrected.
+
+- The upload of the server is `players` × `budget`: 64 players with 64 kB/s need up to 4 MB per second, that is 33 Mbit/s. A home connection rarely has that. `budget = 32` and `send = 20` halve it and are enough for most games.
+- Give things a `range`. What is out of range costs neither bytes nor time.
+- Things that stand still cost almost nothing, however many there are. A door that changes twice a minute may be shared without a second thought, a leaf that moves with every step should not be.
+- `skald net sim --players 64 --seconds 20` prints bytes per second and kind and the slowest step of the server.
 
 ## Commands
 

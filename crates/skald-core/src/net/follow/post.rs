@@ -59,6 +59,11 @@ impl Net {
                     }
                 }
             }
+            Letter::Pings(all) => {
+                for (k, ping) in all {
+                    self.players.get_mut(k).into_iter().flatten().for_each(|p| p.ping = ping as f32);
+                }
+            }
             // Wer neu anfing, bekommt manche noch einmal
             Letter::Kind(n, t) if n as usize == f.kinds.len() && f.kinds.len() < MOST => f.kinds.push(led(&t)),
             Letter::Gone(ids) => self.lost.extend(ids),
