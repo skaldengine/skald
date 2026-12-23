@@ -1,6 +1,8 @@
 //! Skald-Renderer: GPU-gesteuerte Cluster-Geometrie, Raytracing-Licht, Entrauschen, Hochskalieren.
 mod fields;
 mod frame;
+#[cfg(test)]
+mod gpu_layout;
 mod gpu_types;
 mod lamps;
 mod land;
