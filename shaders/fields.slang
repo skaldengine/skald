@@ -16,7 +16,7 @@ void cull_blocks(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     uint k = (g.y * WIDE + g.x) * 64 + t;
     if (k >= f->block_count) return;
     float4 b = f->blocks[k];
-    if (!in_frustum(b.xyz, b.w + .25)) return;
+    if (!in_frustum(b.xyz, b.w + .25 + f->reach)) return;
     float d = length(b.xyz - pc.f->cam) - b.w;
     if (f->far > 0 && d > f->far) return;
     uint at = append(Q_BLOCKS, 1, 1);

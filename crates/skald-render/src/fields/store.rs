@@ -41,7 +41,8 @@ pub struct FieldGpu {
     pub least: f32,
     /// Dieser Anteil fehlt auf schwachen Karten, nah bleibt alles stehen
     pub fewer: f32,
-    pub pad: u32,
+    /// So weit verschiebt ein Shader des Spiels die Ecken höchstens, bei allen Modellen
+    pub reach: f32,
     /// Gehende statt fester Kopien, 0 = keine. Siehe `crowd.rs`
     pub walkers: u64,
     pub gaits: u64,
@@ -189,6 +190,7 @@ impl Fields {
                 rt: f.looks.rt as u32,
                 least: v.snow_least,
                 fewer: if f.looks.rt || f.looks.far <= 0.0 { 0.0 } else { v.fewer },
+                reach: widest(&kinds),
                 ..Zeroable::zeroed()
             });
             blocks.push(f.blocks.len() as u32);
@@ -218,6 +220,10 @@ fn kind(res: &Resources, model: &str, f: &Field) -> KindGpu {
     k.flags |= if f.looks.wind { I_WIND } else { 0 };
     k.lod_bias = lod_bias(res, Some(k.mesh).filter(|m| *m != u32::MAX), f);
     k
+}
+/// Blöcke am Rand des Bildes brauchen so viel Platz mehr
+pub(super) fn widest(kinds: &[KindGpu]) -> f32 {
+    kinds.iter().fold(0.0, |m, k| k.reach.max(m))
 }
 /// Fehlt das Netz noch, bleibt die Kopie unsichtbar
 pub(super) fn bare(res: &Resources, model: &str) -> KindGpu {

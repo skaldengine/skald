@@ -3,7 +3,7 @@
 use super::{
     BLOCK, Seed, ball, largest, next,
     run::Run,
-    store::{FieldGpu, KindGpu, bare},
+    store::{FieldGpu, KindGpu, bare, widest},
 };
 use crate::{I_WIND, View, res::Resources};
 use anyhow::Result;
@@ -237,6 +237,7 @@ impl Growth {
             block_count: soil.top,
             snow: self.snow,
             least: v.snow_least,
+            reach: widest(&kinds),
             ..Zeroable::zeroed()
         }))
     }
