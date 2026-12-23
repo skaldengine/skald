@@ -172,8 +172,11 @@ fn a_thief_is_wanted_only_if_somebody_saw_it() {
     let store = g.world.borrow_mut().kept(true);
     g.eval("emit('saved', {})").unwrap();
     let mut new = Game::new(&a, "s", store).unwrap();
+    // Auch nicht, wenn sofort wieder gespeichert wird
+    new.eval("emit('saving', {}) emit('saved', {})").unwrap();
     run(&mut new, &a, 10);
     assert_eq!(text(&mut new, "hero.team"), "outlaw");
+    assert_eq!(text(&mut new, "nav:foes('outlaw', 'player')"), "false");
 
     // Solange ihn jemand sieht, verjährt es nicht. Weit weg schon
     run(g, &a, 400);
@@ -181,4 +184,24 @@ fn a_thief_is_wanted_only_if_somebody_saw_it() {
     g.eval("ai.drop(world:find('guard'))").unwrap();
     run(g, &a, 400);
     assert_eq!(text(g, "hero.team .. pardons"), "player1");
+}
+
+#[test]
+fn a_companion_acts_for_whom_it_follows_and_a_pardon_ends_the_fight() {
+    let (a, mut g) = village("dorf_begleiter");
+    let g = &mut g;
+    g.eval("put('guard', 'guard', v3(0, 0, 4), 0)").unwrap();
+    g.eval("mate = world:spawn({ name = 'mate', character = 'mensch', pos = v3(1, 0, -3) })").unwrap();
+    g.eval("ai.companion(mate, { of = 'hero' })").unwrap();
+    run(g, &a, 60);
+    g.eval(
+        "require('skald/combat').damage(of('guard').f, of('mate').f, { damage = 1, stop = 0 }, v3(0, 1, 4), v3(0, 0, 1))",
+    )
+    .unwrap();
+    run(g, &a, 90);
+    assert_eq!(text(g, "hero.team .. ' ' .. mate.team"), "outlaw player");
+    assert_eq!(text(g, "of('guard').level"), "combat");
+    assert_eq!(text(g, "tostring(ai.pardon(hero)) .. hero.team"), "trueplayer");
+    run(g, &a, 120);
+    assert_eq!(text(g, "of('guard').foe == nil and of('mate').foe == nil and hero.team == 'player'"), "true");
 }
