@@ -43,6 +43,11 @@ fn inner(p: &Path) -> &Path {
     c.next();
     c.as_path()
 }
+/// Weg im Spiel. Was in einem Paket liegt, wirkt wie dieselbe Datei im Spiel. `None`: Es ist aus keinem von beiden
+fn within<'a>(game: &Path, packages: &Path, p: &'a Path) -> Option<&'a Path> {
+    let own = p.strip_prefix(game).ok().map(|r| r.strip_prefix("packages").map_or(r, inner));
+    own.or_else(|| p.strip_prefix(packages).ok().map(inner))
+}
 
 pub struct Files {
     /// Ordner des Spiels, und der mit den Paketen aller Spiele
@@ -112,15 +117,16 @@ impl Files {
         }
         Some(std::mem::take(&mut self.open).into_keys().collect())
     }
+    pub fn within<'a>(&self, p: &'a Path) -> Option<&'a Path> {
+        within(&self.game, &self.packages, p)
+    }
     pub fn kind(&self, p: &Path) -> Option<Kind> {
         let ext = p.extension()?.to_str()?;
         let stem = p.file_stem()?.to_str()?.to_string();
         if p.starts_with(&self.game) && !Workspace::is_source(&self.game, p) {
             return None;
         }
-        // Was in einem Paket liegt, wirkt wie dieselbe Datei im Spiel
-        let own = p.strip_prefix(&self.game).ok().map(|r| r.strip_prefix("packages").map_or(r, inner));
-        if let Some(r) = own.or_else(|| p.strip_prefix(&self.packages).ok().map(inner)) {
+        if let Some(r) = self.within(p) {
             let top = r.components().next()?.as_os_str().to_str()?;
             return match (top, ext) {
                 ("materials.toml", _) | ("materials", "toml") => Some(Kind::Materials),
@@ -147,5 +153,20 @@ impl Files {
             "skmo" => Some(Kind::Anims),
             _ => None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    /// Ordner über dem Spiel dürfen heißen wie einer im Spiel
+    #[test]
+    fn only_the_way_inside_the_game_counts() {
+        let (game, packages) = (Path::new("effects/my game"), Path::new("scenes/packages"));
+        let at = |p: &str| within(game, packages, Path::new(p)).map(Path::to_path_buf);
+        assert_eq!(at("effects/my game/scripts/start.luau"), Some("scripts/start.luau".into()));
+        assert_eq!(at("effects/my game/packages/rain/effects/drip.toml"), Some("effects/drip.toml".into()));
+        assert_eq!(at("scenes/packages/rain/scripts/rain.luau"), Some("scripts/rain.luau".into()));
+        assert_eq!(at("shaders/water.slang"), None);
     }
 }
