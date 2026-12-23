@@ -137,6 +137,7 @@ An entity needs at least one of `model`, `character`, `collider`, `light`, `fire
 | `far` | 0 | Not drawn beyond this distance in metres, 0 = always drawn. With `rt = false` it shrinks before it disappears. |
 | `collider` | – | See below |
 | `mass` | 0 | Above 0 the entity becomes a loose body of that many kilograms |
+| `boat` | – | Makes the entity a [boat](#boats-and-things-that-float) |
 | `tags` | `[]` | Groups for `world:all(tag)` |
 | `light` | – | A light attached to the entity, `pos` relative to it |
 | `fire` | – | A fire attached to the entity, `pos` relative to it |
@@ -282,7 +283,13 @@ size = [46, 37]
 | `waves` | 0.4 | 0 = mirror, 0.4 = pond, 1 = wind on a lake, 2 = storm |
 | `clear` | 4.0 | How far one can see into the water, in metres |
 | `color` | `[0.035, 0.12, 0.10]` | Colour of deep water |
-| `foam` | 1.0 | Foam at shores, in rapids and falls |
+| `foam` | 1.0 | Foam at shores, in rapids, in falls and on breaking waves |
+| `rain` | 0 | Rings of raindrops, 1 = cloudburst. Rain from the [weather](weather.md) makes rings by itself wherever no roof is above. |
+| `sim` | – | The water level is computed, see [below](#water-that-rises-and-runs) |
+| `swell` | – | Long waves, see [below](#swell-and-the-open-sea) |
+| `fill`, `springs` | `[]` | Only with `sim`, see below |
+| `volume` | 0 | For a river: m³/s it takes from computed water at its first point and pours into computed water at its last |
+| `top`, `bottom` | – | The water only exists between these heights. For waters above each other and under roofs. Things above `top` or below `bottom` are not in it. |
 
 Water reflects and refracts with traced rays, throws moving light on its bed, and wets the ground at its edge. A river finds its own way around whatever stands in it. Within about 20 m of the view the engine computes the current on a grid of 8 cm cells: rays find stones, logs, statues and wading characters, water dams up in front of them, speeds up in the gaps, swirls behind them, and foam and droplets appear where it hits. Moving an entity is enough, there is nothing to bake.
 
@@ -291,6 +298,80 @@ Where a `path` drops by more than 1.5 m, the water becomes a waterfall. It is dr
 Characters who wade, footsteps and loose bodies make waves, and loose bodies float and drift with the current. Scripts use [`world:water` and `world:ripple`](scripting.md).
 
 The waves of a river that ends in a lake look calmest if both have the same height where they meet. A row of stones on each step of a river hides the straight edge.
+
+#### Water that rises and runs
+
+```toml
+[[water]]
+name = "harbour"
+pos = [0, 0, -3]               # y is the level the water starts at
+size = [38, 90]
+sim = { cell = 0.25 }
+fill = [[0, 2.6, -30]]         # the canal behind the gate starts at 2.6
+springs = [{ name = "canal", pos = [0, 1.6, -44], radius = 2.5, rate = 0 }]
+```
+
+With `sim`, the level is no longer a fixed height. The water runs over the terrain and around colliders, fills rooms through their openings, runs off and leaves the ground wet, and piles up into a wave when a gate opens. Nothing has to be marked: every fixed `collider` is a wall, a floor or a roof for it. Lift the collider of a gate from a script and water shoots out below it.
+
+| Key of `sim` | Default | Meaning |
+|---|---|---|
+| `cell` | 0.25 | Edge of a cell in metres. Walls thinner than a cell still hold, openings should be three cells wide. |
+| `size`, `center` | all of it | Compute only this part of the water. The rest is a calm level with its swell. |
+| `edge` | `"wall"`, with `size` `"sea"` | `"wall"`: nothing leaves. `"open"`: water runs off over the edge. `"sea"`: the water outside continues, its level and swell come in and waves go out. |
+| `rough` | 1.0 | Friction of the ground: 0 = glass, 1 = gravel, 3 = undergrowth |
+| `reach` | 160 | Further away from the camera the water stands still |
+
+`fill` lists points on the surface of rooms that start at another level than `pos`. Water spreads from each point as far as walls let it.
+
+| Key of `springs` | Default | Meaning |
+|---|---|---|
+| `name` | `""` | For [`pool:spring`](scripting.md#water) |
+| `pos`, `radius` | `[0, 0, 0]`, 0.5 | |
+| `rate` | 0 | m³/s, negative = drain |
+| `vel` | `[0, 0, 0]` | Velocity it comes in with |
+
+The amount of water is exact: what is not poured in or drained stays. The result only depends on the scene and its scripts, so recordings and bots see the same water every time. A basin in which nothing moves costs no computing time. The time grows with the number of wet cells and with depth: 40 × 90 m at 0.25 m are 58,000 cells. Take 0.5 m for a coast.
+
+Several waters can lie above each other. Give each a `top` or `bottom`, for example a flooded cellar with `top = -0.5` below a pond. Put `bottom` inside the floor that carries the water, not into the room below it. A cave under a lake needs its own `[[water]]`.
+
+#### Swell and the open sea
+
+```toml
+[[water]]
+name = "sea"
+pos = [0, 0, 0]
+size = [8000, 8000]
+waves = 1.6
+swell = { height = 1.8, length = 42, dir = 90, spread = 0.3 }
+sim = { cell = 0.5, size = [140, 130], center = [0, 10] }
+```
+
+| Key of `swell` | Default | Meaning |
+|---|---|---|
+| `height` | 0 | From trough to crest in metres, mean of the higher waves. 0 = no swell |
+| `length` | 40 | Length of the strongest waves in metres |
+| `dir` | 0 | Where they run to, in degrees like `sun_angle`: 0 = +x, 90 = +z |
+| `spread` | 0.35 | 0 = all in the same direction, 1 = criss-cross |
+
+The swell never repeats and moves boats exactly as it looks. Where `sim` covers the shore, the waves become steeper in shallow water, break, run up the beach and flow back, and throw spray where they hit a rock. `waves` stays responsible for the small waves on top. A storm needs both: `waves = 2` and a swell of 3 m or more.
+
+#### Boats and things that float
+
+A loose body (`mass`) floats by the shape of its collider: a flat box lies flat, a heavy one lies deeper, and one with more mass than the water it pushes aside sinks. Current and waves take it along.
+
+`boat = { size = [5.2, 1.75, 0.8], mass = 380 }` turns an entity into a boat. It has a hull of its own, keeps water out, carries whoever stands on its `collider`, leaves a wake and is steered with [`e:steer`](scripting.md#water). The bow points to −z like everything else.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `size` | `[4, 1.4, 0.7]` | Length, width and height of the hull |
+| `offset` | `[0, 0, 0]` | Middle of the hull from the origin of the model |
+| `mass` | 250 | |
+| `ballast` | 0.25 | How far the centre of mass is below the middle of the hull. Deeper lies calmer |
+| `bow` | 2.2 | Shape of the ends: 1 = diamond, 2 = rowing boat, 6 = barge |
+| `speed`, `accel` | 3.5, 1.2 | Top speed in m/s and acceleration in m/s² |
+| `turn` | 40 | Degrees per second at full speed |
+
+The `collider` of a boat is its deck, not its hull: a flat box or a `mesh` where people stand.
 
 ### `[[mist]]`: spray and haze
 

@@ -49,6 +49,7 @@ These are the passes in order. The names in the first column are the ones `skald
 | `denoise` | Denoises the lighting over time and space |
 | `composite` | Combines surfaces, light, fog, fire, stars and aurora |
 | `waves`, `river`, `water` | Only in scenes with water. Three wave fields by Fourier transform. The current of rivers on a 512 × 512 grid that moves with the camera: rays find obstacles, a pressure solve lets the water flow around them. 14,000 drops and wisps of spray that collide with rocks, and the rings around whatever moves in the water. Then the surface with traced reflections, refraction, foam and light on the bed, and waterfalls as a volume with 14 steps per ray |
+| `moving water` | Only in scenes with water that [rises and runs](scene-format.md#water-that-rises-and-runs) or has a swell. The processor computes the shallow water equations, conserving momentum and mass, on the grid of `sim`. The card takes over the cells around the camera and keeps a window of 96 × 96 m in cells of 12.5 cm with the surface, the foam that drifts on it and the height up to which the ground is wet |
 | `effects` | Particles: birth, movement, collision, light and order, all on the graphics card |
 | `particles` | Draws snowflakes, trails and particles |
 | `upscale` | Temporal anti-aliasing and upscaling to the output resolution, by one of [several methods](upscaling.md) |

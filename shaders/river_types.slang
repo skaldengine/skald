@@ -27,7 +27,9 @@ struct Push {
     uint a, b, c, d;
     uint flow_map;
     uint n;
-    float2 pad;
+    float pad;
+    /// Zähler, aus dem gewürfelt wird
+    uint turn;
 };
 [[vk::push_constant]] Push pc;
 

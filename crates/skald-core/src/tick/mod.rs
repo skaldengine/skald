@@ -54,10 +54,7 @@ impl World {
     /// Feste Körper ziehen mit ihrem Ding um, lose Teile bewegen sich.
     fn move_bodies(&mut self) {
         self.place_colliders();
-        let water = self.water.clone();
-        if !water.list.is_empty() {
-            self.phys.float(self.dt, &|x, z| water.at(x, z), self.lead + self.time, &mut self.drops);
-        }
+        self.tend_water_level();
         self.tiles();
         let ents = &mut self.entities;
         self.phys.step(self.dt.max(1e-4), |id, p, q| {

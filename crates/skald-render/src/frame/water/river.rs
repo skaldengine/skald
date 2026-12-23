@@ -2,6 +2,7 @@
 use super::{
     super::{Ctx, mips::mips, pipes::veil},
     lake::{CELL, Lake, RINGS, SPRAY, Window},
+    swash::Swash,
 };
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Cmd, Pipe, Pipelines};
@@ -24,7 +25,9 @@ struct RiverPush {
     d: u32,
     flow_map: u32,
     n: u32,
-    pad: [f32; 2],
+    pad: f32,
+    /// Zähler, aus dem gewürfelt wird
+    turn: u32,
 }
 
 pub struct River {
@@ -33,6 +36,7 @@ pub struct River {
     divergence: Pipe,
     relax: Pipe,
     project: Pipe,
+    surf: Pipe,
     spray_step: Pipe,
     spray: Pipe,
 }
@@ -45,12 +49,13 @@ impl River {
             divergence: pl.compute(file, "divergence"),
             relax: pl.compute(file, "relax"),
             project: pl.compute(file, "project_flow"),
+            surf: pl.compute(file, "surf"),
             spray_step: pl.compute(file, "spray_step"),
             spray: pl.add(veil("spray", file, ["spray_vs", "spray_fs"])),
         }
     }
 
-    pub fn record(&self, cmd: &Cmd, x: &Ctx, lake: &mut Lake, win: &Window) {
+    pub fn record(&self, cmd: &Cmd, x: &Ctx, lake: &mut Lake, win: &Window, moving: Option<&Swash>) {
         let base = RiverPush {
             f: x.f,
             falls: lake.falls.addr,
@@ -63,27 +68,55 @@ impl River {
             fresh: win.fresh as u32,
             flow_map: lake.flow.tex,
             n: SPRAY,
+            turn: win.age,
             ..Zeroable::zeroed()
         };
         self.ground(cmd, x, lake, &base);
         // Nach einem Schnitt laufen zwei Sekunden vorweg, damit die Wirbel schon da sind
-        let warm = if win.fresh { 36 } else { 1 };
+        // Ohne Flüsse kommt alles aus dem Fenster für bewegtes Wasser
+        let alone = moving.is_some() && lake.set.list.iter().all(|w| w.path.is_empty());
+        let warm = if win.fresh && !alone { 36 } else { 1 };
         for k in 0..warm {
             let base = if k == 0 { base } else { RiverPush { shift: [0.0; 2], fresh: 0, ..base } };
-            self.flow(cmd, x, lake, &base, if win.fresh { 25 } else { 17 });
+            if !alone {
+                self.flow(cmd, x, lake, &base, if win.fresh { 25 } else { 17 });
+            }
             let hit = &lake.river.hit;
             if k == 0 || k + 1 == warm || k % 8 == 0 {
+                if let Some(s) = moving {
+                    self.surf(cmd, x, lake, s, &base, alone);
+                }
                 cmd.blit(&hit[0], &hit[1]);
                 mips(cmd, &hit[1]);
                 cmd.sampled(&[&hit[1]]);
             }
             cmd.barrier();
             let ground = lake.river.ground[lake.river.at].tex;
-            let push = RiverPush { a: hit[1].tex, c: ground, pad: [0.0, k as f32], ..base };
+            let push = RiverPush {
+                a: hit[1].tex,
+                c: ground,
+                pad: moving.is_some() as u32 as f32,
+                turn: win.age.wrapping_mul(36) + k,
+                ..base
+            };
             cmd.dispatch(x.pl.get(self.spray_step), &push, [SPRAY.div_ceil(64), 1, 1]);
             cmd.barrier();
         }
         cmd.sampled(&[&lake.river.flow[0]]);
+    }
+
+    /// Brandung und Aufprall aus dem Fenster für bewegtes Wasser dazu
+    fn surf(&self, cmd: &Cmd, x: &Ctx, lake: &Lake, s: &Swash, base: &RiverPush, alone: bool) {
+        let rv = &lake.river;
+        cmd.storage(&[&rv.hit[0], &rv.flow[0]]);
+        let c = if alone { rv.flow[0].rw[0] } else { u32::MAX };
+        cmd.dispatch_px(
+            x.pl.get(self.surf),
+            &RiverPush { spray: s.tide, c, d: rv.hit[0].rw[0], ..*base },
+            RINGS,
+            RINGS,
+        );
+        cmd.sampled(&[&rv.flow[0]]);
     }
 
     /// Grund und Hindernisse abtasten
@@ -114,7 +147,7 @@ impl River {
             run(self.relax, RiverPush { c: from.tex, d: to.rw[0], ..*base });
         }
         cmd.sampled(&[&press[0]]).storage(&[&flow[0], hit]);
-        let pad = [hit.rw[0] as f32, 0.0];
+        let pad = hit.rw[0] as f32;
         run(self.project, RiverPush { b: flow[1].tex, c: press[0].tex, d: flow[0].rw[0], pad, ..*base });
     }
 

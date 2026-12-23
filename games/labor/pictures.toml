@@ -157,3 +157,23 @@ at = 5
 cam = [22, 19.0, 58]
 target = [27, 19.5, 73]
 fov = 52
+
+# Water: a sluice that is about to open, and a stormy coast
+[[picture]]
+name = "wasser_sluice"
+scene = "wasser"
+at = 2
+cam = [9.5, 6.6, 6.5]
+target = [0, 1.2, -9]
+[[picture]]
+name = "wasser_coast"
+scene = "wasser_kueste"
+at = 12
+cam = [13, 2.4, 9]
+target = [-6, 0.6, -20]
+[[picture]]
+name = "wasser_below"
+scene = "wasser"
+at = 2
+cam = [6, -1.1, 8]
+target = [0, -0.9, -5]

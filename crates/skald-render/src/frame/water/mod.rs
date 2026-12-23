@@ -4,10 +4,12 @@ mod lake;
 mod rings;
 mod river;
 mod surface;
+mod swash;
+mod tiles;
 mod waves;
 
 use super::{Ctx, fog::Fog};
-use crate::{WaterSet, gpu_types::FrameGpu};
+use crate::{View, WaterSet, gpu_types::FrameGpu};
 use anyhow::Result;
 use bed::Bed;
 use bytemuck::{Pod, Zeroable};
@@ -15,6 +17,7 @@ use glam::Vec2;
 use lake::{Fields, Lake};
 use skald_gpu::{Cmd, Gpu, Loader, Pipelines};
 use std::{sync::Arc, thread::JoinHandle};
+use swash::Swash;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -39,6 +42,9 @@ pub struct Water {
     river: river::River,
     surface: surface::Surface,
     lake: Option<Lake>,
+    swash: swash::Pipes,
+    /// Fenster für bewegtes Wasser, sobald eine Szene welches hat
+    moving: Option<Swash>,
     /// Das Wasser der nächsten Szene, schon unterwegs
     coming: Option<(Arc<WaterSet>, JoinHandle<Result<Bed>>)>,
     /// Überholtes: Was diese noch anlegen, geht gleich wieder
@@ -52,13 +58,19 @@ impl Water {
             river: river::River::new(pl),
             surface: surface::Surface::new(pl),
             lake: None,
+            swash: swash::Pipes::new(pl),
+            moving: None,
             coming: None,
             stale: vec![],
         }
     }
 
     /// Netze, Wellenfelder und Karte für die Gewässer der Szene. Nur bei Änderungen gibt es etwas zu tun.
-    pub fn prepare(&mut self, gpu: &Arc<Gpu>, set: &Arc<WaterSet>) -> Result<()> {
+    pub fn prepare(&mut self, gpu: &Arc<Gpu>, v: &View) -> Result<()> {
+        let set = &v.water;
+        if v.tide.is_some() && self.moving.is_none() {
+            self.moving = Some(Swash::new(gpu)?);
+        }
         for job in self.stale.extract_if(.., |j| j.is_finished()) {
             if let Ok(Ok(bed)) = job.join() {
                 bed.free(gpu);
@@ -94,6 +106,7 @@ impl Water {
     }
     pub fn shift(&mut self, by: Vec2) {
         self.lake.iter_mut().for_each(|l| l.shift(by));
+        self.moving.iter_mut().for_each(|s| s.shift(by));
     }
     /// Die Gewässer der Szene, falls sie welche hat
     fn wet(&self) -> Option<&Lake> {
@@ -108,27 +121,54 @@ impl Water {
         self.wet().map_or(u32::MAX, |w| w.flow.tex)
     }
 
-    pub fn fill(&self, d: &mut FrameGpu) {
-        d.water_map = u32::MAX;
+    /// Das Fenster für bewegtes Wasser vor die Kamera schieben. Vor den Rahmendaten, die schon davon wissen
+    pub fn follow(&mut self, cmd: &Cmd, v: &View, cur: usize) {
+        let Some(s) = &mut self.moving else { return };
+        s.tide = 0;
+        if let (Some(t), Some(l)) = (&v.tide, self.lake.as_ref().filter(|l| !l.counts.is_empty())) {
+            s.follow(cmd, v, &l.bed, t, cur);
+        }
+    }
+    /// Das Fenster, falls sich in diesem Bild Wasser bewegt
+    fn swash(&self) -> Option<&Swash> {
+        self.moving.as_ref().filter(|s| s.tide != 0)
+    }
+    /// Spiegel, Schaum und Nässe rechnen. Läuft vor der Geometrie, ihre Materialien fragen danach
+    pub fn tend(&mut self, cmd: &mut Cmd, x: &Ctx) {
+        if let (Some(s), Some(l)) = (self.moving.as_mut().filter(|s| s.tide != 0), &self.lake) {
+            cmd.scope("moving water", |cmd| self.swash.record(cmd, x, s, &l.bed));
+        }
+    }
+
+    pub fn fill(&self, d: &mut FrameGpu, cmd: &Cmd, v: &View, cur: usize) {
+        (d.water_map, d.damp_map) = (u32::MAX, u32::MAX);
         if let Some(w) = self.wet() {
             d.water_map = w.map.tex;
             d.water_area = [w.set.corner.x, w.set.corner.y, 1.0 / (w.set.step * w.set.n as f32), 0.45];
         }
         if let Some(w) = &self.lake {
             (d.falls, d.falls_n) = (w.falls.addr, w.falls_n);
+            if let (Some(s), Some(t)) = (self.swash(), &v.tide) {
+                d.water_map = s.map.tex;
+                (d.damp_map, d.damp_area) = s.damp(cur);
+                if w.falls_n > 0 {
+                    d.falls = cmd.data(&s.falls(&w.bed, t));
+                }
+            }
         }
     }
 
     pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, fog: &Fog) {
         let (Some(lake), Some(wt)) = (&mut self.lake, &x.t.water) else { return };
+        let moving = self.moving.as_ref().filter(|s| s.tide != 0);
         let base = WaterPush { f: x.f, w: lake.list.addr, h0: lake.h0.addr, ..Zeroable::zeroed() };
         cmd.scope("waves", |cmd| self.waves.record(cmd, x, lake, &base));
         cmd.scope("river", |cmd| {
             let win = lake.follow(x.v);
-            self.river.record(cmd, x, lake, &win);
+            self.river.record(cmd, x, lake, &win, moving);
             self.rings.record(cmd, x, lake, &win, &base);
         });
-        cmd.scope("water", |cmd| self.surface.record(cmd, x, lake, wt, fog, &base));
+        cmd.scope("water", |cmd| self.surface.record(cmd, x, lake, wt, fog, moving, &base));
     }
 
     /// Tropfen und Schwaden, wo Wasser aufschlägt. Läuft mitten im Zeichnen der Partikel.
