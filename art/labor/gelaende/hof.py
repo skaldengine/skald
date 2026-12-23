@@ -27,7 +27,8 @@ def scheit(z, x, y, r, tief):
     a, b = -tief / 2 + z.normal(0, 0.018), tief / 2 + z.normal(0, 0.018)
     m = ring.mean(0)
     lage = lambda f, t: np.concatenate([m + (ring - m) * f, np.full((len(ring), 1), t)], 1)
-    mantel = gitter(HOLZ, np.array([lage(0.96, a), lage(1, a + 0.012), lage(1, b - 0.012), lage(0.96, b)]), zu=(False, True))
+    rohr = np.array([lage(0.96, a), lage(1, a + 0.012), lage(1, b - 0.012), lage(0.96, b)])
+    mantel = gitter(HOLZ, rohr, zu=(False, True))
     enden = [gitter(SCHEIT, np.array([lage(0.96, t), lage(0.02, t)]), zu=(False, True), dreh=t < 0) for t in (a, b)]
     return [mantel, *enden]
 
@@ -50,8 +51,8 @@ def holzstoss():
     for i in range(5):  # Bretter übereinander wie Schindeln
         t = -0.42 + i * 0.2
         h = 1.665 + (t + 0.2) * 0.575 + 0.028
-        teile.append(balken(HOLZ, (-breit / 2 - 0.24 + z.normal(0, 0.02), h, t), (breit / 2 + 0.24 + z.normal(0, 0.02), h + 0.01, t),
-                            0.235, 0.026))
+        a, b = -breit / 2 - 0.24 + z.normal(0, 0.02), breit / 2 + 0.24 + z.normal(0, 0.02)
+        teile.append(balken(HOLZ, (a, h, t), (b, h + 0.01, t), 0.235, 0.026))
     schreibe("gelaende_woodpile", teile)
 
 
@@ -74,7 +75,8 @@ def hackklotz():
 def heu():
     """Heu um eine Stange. Der Kern ist ein Körper, außen liegen lose Halme wie Dachstroh"""
     z = np.random.default_rng(12)
-    umriss = np.array([(0.9, -0.05), (1.0, 0.15), (0.94, 0.5), (0.76, 1.0), (0.5, 1.5), (0.27, 1.9), (0.1, 2.12), (0.02, 2.18)])
+    umriss = np.array([(0.9, -0.05), (1.0, 0.15), (0.94, 0.5), (0.76, 1.0), (0.5, 1.5),
+                       (0.27, 1.9), (0.1, 2.12), (0.02, 2.18)])
     lappen = lambda w: 1 + 0.05 * np.sin(3 * w + 1) + 0.035 * np.sin(5 * w) + 0.02 * np.sin(11 * w)
     teile = [dreh(HEU, umriss * [0.94, 1], 36, lappen), balken(HOLZ, (0, 0, 0), (0.05, 2.65, 0.03), 0.07, 0.07)]
     zahl, je = 5200, 6

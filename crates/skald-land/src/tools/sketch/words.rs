@@ -152,6 +152,26 @@ pub fn read(sentence: &str) -> (Vec<Thing>, Vec<String>) {
             }
         }
     }
+    // "village on the plateau": Vom Plateau war sonst nie die Rede, also gibt es eines
+    for t in all.clone() {
+        for what in [t.on, t.to_thing, t.from_thing].into_iter().flatten() {
+            if !all.iter().any(|o| o.what == what) {
+                let word = KNOWN.iter().find(|k| k.1 == what).map_or("", |k| k.0[0]).into();
+                let at = if t.on == Some(what) { t.at } else { None };
+                all.push(Thing {
+                    what,
+                    word,
+                    at,
+                    from: None,
+                    to: None,
+                    on: None,
+                    to_thing: None,
+                    from_thing: None,
+                    size: 1.0,
+                });
+            }
+        }
+    }
     (all, notes)
 }
 fn w_static(w: &str) -> &'static str {

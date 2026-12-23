@@ -102,6 +102,9 @@ impl Engine {
             self.r.snap();
         }
         let r = self.r.render_with(&v, self.size, swap, top);
+        if let Some(l) = &mut self.land {
+            l.keep(std::mem::take(&mut v.instances));
+        }
         if let Some(px) = self.r.snapped()
             && let Some(slot) = self.snapping.take()
         {

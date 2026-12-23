@@ -13,19 +13,33 @@ use glam::Vec2;
 pub struct Sketch {
     pub text: String,
     pub notes: Vec<String>,
+    /// Der Satz will einen Wald
+    pub forest: bool,
 }
-/// `size`: Kante in Metern. `grounds`: die Böden, die es im Spiel schon gibt, als fertiger Text, sonst Vorgaben
-pub fn sketch(sentence: &str, size: f32, seed: u32, grounds: Option<&str>) -> Result<Sketch> {
+/// Was das Spiel schon hat
+pub struct Stock {
+    /// Texturen für Wiese, Erde, Fels
+    pub ground: [String; 3],
+    /// Es gibt biomes/forest.toml
+    pub forest: bool,
+}
+impl Default for Stock {
+    fn default() -> Self {
+        Self { ground: ["grass", "earth", "rock"].map(Into::into), forest: false }
+    }
+}
+/// `size`: Kante in Metern
+pub fn sketch(sentence: &str, size: f32, seed: u32, stock: &Stock) -> Result<Sketch> {
     let (things, notes) = read(sentence);
     ensure!(
         !things.is_empty(),
         "no known word in this sentence. Known are: {}",
         words::KNOWN.iter().map(|k| k.0[0]).collect::<Vec<_>>().join(", ")
     );
-    let text = write::write(sentence, &things, size, seed, grounds);
+    let text = write::write(sentence, &things, size, seed, stock);
     let d = LandDesc::parse(&[("sketch".into(), text.clone())])?;
     debug_assert!(d.layer.iter().any(|l| l.kind != LayerKind::Rough));
-    Ok(Sketch { text, notes })
+    Ok(Sketch { text, notes, forest: things.iter().any(|t| t.what == What::Forest) })
 }
 /// Himmelsrichtung als Stelle im Einheitsquadrat, z nach Süden
 fn compass(word: &str) -> Option<Vec2> {
@@ -51,7 +65,7 @@ mod tests {
     fn sentences_become_lands() {
         let s = "high mountains in the north, river from the north to the south, village on the plateau, a small lake in the \
                  west, road from the east to the village, dense forest, cliff in the southeast";
-        let k = sketch(s, 1024.0, 3, None).unwrap();
+        let k = sketch(s, 1024.0, 3, &Stock::default()).unwrap();
         assert!(k.notes.is_empty(), "{:?}", k.notes);
         let d = LandDesc::parse(&[("a".into(), k.text.clone())]).unwrap();
         for kind in [LayerKind::Mountains, LayerKind::River, LayerKind::Lake, LayerKind::Plateau, LayerKind::Cliff] {
@@ -65,15 +79,34 @@ mod tests {
         assert!(road.way.nearest(village).away < 40.0);
     }
     #[test]
+    fn the_river_crosses_and_the_plateau_is_there() {
+        let s = "river from the north, village on the plateau, mountains in the east, forest in the west";
+        let stock = Stock { forest: true, ..Default::default() };
+        let k = sketch(s, 2048.0, 1, &stock).unwrap();
+        let d = LandDesc::parse(&[("a".into(), k.text.clone())]).unwrap();
+        // Der Wald braucht die Datei, die hier niemand hat
+        let d = LandDesc { biome: vec![], ..d };
+        let l = Land::new(d, &Sources { read: &|_| anyhow::bail!("none"), keep: None }).unwrap();
+        let river = l.lines.iter().find(|l| l.is("river")).unwrap();
+        assert!(river.way.length() > 1700.0, "{}", river.way.length());
+        let v = Vec2::from(l.desc.region[0].place.at.unwrap());
+        let high = |p| l.height(p, 1.0, crate::Use::Walk);
+        assert!(high(v) > high(v + Vec2::new(-420.0, 0.0)) + 25.0, "no plateau\n{}", k.text);
+        assert!(k.forest && k.text.contains("\n[[biome]]"));
+    }
+    #[test]
     fn unknown_words_are_said() {
-        let k = sketch("hills with a spaceship", 1024.0, 3, None).unwrap();
+        let k = sketch("hills with a spaceship", 1024.0, 3, &Stock::default()).unwrap();
         assert!(k.notes[0].contains("spaceship"));
-        assert!(sketch("nothing at all", 1024.0, 3, None).is_err());
+        assert!(sketch("nothing at all", 1024.0, 3, &Stock::default()).is_err());
     }
     #[test]
     fn islands_have_a_sea() {
-        let d =
-            LandDesc::parse(&[("a".into(), sketch("an island with hills", 2048.0, 3, None).unwrap().text)]).unwrap();
+        let d = LandDesc::parse(&[(
+            "a".into(),
+            sketch("an island with hills", 2048.0, 3, &Stock::default()).unwrap().text,
+        )])
+        .unwrap();
         assert!(d.sea.is_some() && d.layer.iter().any(|l| l.kind == LayerKind::SeaFloor));
     }
 }

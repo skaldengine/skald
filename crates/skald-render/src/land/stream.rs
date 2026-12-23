@@ -52,6 +52,8 @@ pub struct LandStream {
     known: Known,
     draw: Vec<Pick>,
     want: Vec<Key>,
+    /// Leere Liste vom letzten Bild. Einige Megabyte jedes Mal neu zu holen, kostet mehr, als sie zu füllen
+    spare: Vec<Instance>,
     n: u64,
 }
 impl LandStream {
@@ -79,6 +81,7 @@ impl LandStream {
             known: Known::new(),
             draw: vec![],
             want: vec![],
+            spare: vec![],
             n: 0,
         })
     }
@@ -150,15 +153,21 @@ impl LandStream {
             out.push(i);
         }
         self.rocks.show(eye, &mut out);
-        v.instances.splice(0..0, out);
+        let own = std::mem::replace(&mut v.instances, std::mem::take(&mut self.spare));
+        v.instances.extend(out.into_iter().chain(own));
         if let Some(p) = &mut self.plants {
-            p.frame(eye, s, &res.mesh_ids, &mut v.instances);
+            p.frame(&v.cam, s, &res.mesh_ids, &mut v.instances);
         }
         v.land = Some(self.look.clone());
         if self.n.is_multiple_of(16) {
             self.tidy(res, eye);
         }
         Ok(())
+    }
+    /// Die Liste eines fertigen Bildes für das nächste aufheben
+    pub fn keep(&mut self, mut list: Vec<Instance>) {
+        list.clear();
+        self.spare = list;
     }
     fn select(&mut self, eye: Vec3) {
         self.tree.select(eye, &self.known, &mut self.draw, &mut self.want);

@@ -169,7 +169,8 @@ impl Renderer {
         let skins = figures::place(&mut self.res, things, &eye, self.n)?;
         figures::faces(cmd, &mut self.res, &skins, self.n);
         let land = v.land.as_ref().map_or(0, |l| cmd.data(&[LandGpu::new(l, &self.res)]));
-        let inst = instances::table(cmd, &self.res, &v.cam, things, &skins, land);
+        let mut inst = std::mem::take(&mut self.table);
+        instances::table(cmd, &self.res, &v.cam, things, &skins, land, &mut inst);
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
         self.passes.water.follow(cmd, v, cur);
         let still = reset == 0 && eye.vp_clean == self.last.vp;
@@ -246,6 +247,7 @@ impl Renderer {
         #[cfg(feature = "editor")]
         p.editor.record(cmd, &x, things, p.geometry.visible(), eye.vp_clean, self.n);
         self.last = Last { vp: eye.vp_clean, inv: eye.vp.inverse(), cam: eye.pos };
+        self.table = inst;
         Ok(())
     }
 }

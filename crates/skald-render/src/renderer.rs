@@ -2,6 +2,7 @@
 use crate::{
     Look, Overlay, Pictures, Quality, Upscaler, Upscaling, View, WaterSet,
     frame::{Inner, Last, Method, Passes, Targets, Want, Wish},
+    gpu_types::InstanceGpu,
     res::Resources,
 };
 use anyhow::{Context, Result};
@@ -47,6 +48,8 @@ pub struct Renderer {
     pub stats_clusters: u32,
     /// Was das nächste Bild vergisst, siehe [`Self::record`]
     pub(crate) reset_next: u32,
+    /// Speicher für die Tabelle aller Dinge, bleibt von Bild zu Bild
+    pub(crate) table: Vec<InstanceGpu>,
     /// Geladene Himmelsbilder: Name → Nummer, mittleres Licht
     pub skies: HashMap<String, (u32, [f32; 3])>,
     /// Bilder und Profile für Lampen
@@ -84,6 +87,7 @@ impl Renderer {
             contrast: None,
             stats_clusters: 0,
             reset_next: 1,
+            table: vec![],
             skies: HashMap::new(),
             pictures: HashMap::new(),
             luts: HashMap::new(),

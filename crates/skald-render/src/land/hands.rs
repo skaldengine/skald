@@ -1,5 +1,6 @@
 //! Kacheln neben dem Spiel: Einige Threads rechnen sie aus, einer bringt sie in Bündeln auf die Karte.
 use super::{
+    crew::{fetch, humble},
     pack::{self, Shape, Tris},
     slots::{Slot, Slots},
 };
@@ -80,7 +81,7 @@ impl Hands {
         self.desk.0.lock().unwrap().calm = on;
     }
     pub fn take(&self, wait: Duration) -> Option<Result<Vec<Done>>> {
-        let r = self.rx.recv_timeout(wait).ok()?;
+        let r = fetch(&self.rx, wait)?;
         if let Ok(v) = &r {
             let mut d = self.desk.0.lock().unwrap();
             for t in v {
@@ -107,6 +108,7 @@ impl Drop for Hands {
 }
 
 fn compute(desk: &Shared, land: &Land, slots: &Slots, give: &SyncSender<Made>, top: u8) {
+    humble();
     loop {
         let key = {
             let mut d = desk.0.lock().unwrap();
@@ -140,6 +142,7 @@ fn upload(
     tx: &Sender<Result<Vec<Done>>>,
     cell: f32,
 ) {
+    humble();
     l.what = "land".into();
     while let Ok(first) = take.recv() {
         let mut all = vec![first];

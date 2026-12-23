@@ -376,7 +376,7 @@ sound = "moor_wind"
 | `skald land map [name]` | Picture with contour lines, water, roads, woods, names and scale: `cache/land/<name>.png`. `--at 200,-400 --size 500` a part of it, `--show slope`, `moist`, `light`, `ground`, `plants` |
 | `skald land at 120 -40` | Everything the engine knows about one place, and why the ground and the plants there are what they are |
 | `skald land section -400,0 600,120` | A cut through the land as a picture and as numbers |
-| `skald land sketch "river from the north, village on the plateau"` | Writes a land file. Every part of the sentence becomes a layer, a spline or a region with a comment, ready to be changed. |
+| `skald land sketch "river from the north, village on the plateau"` | Writes a land file. Every part of the sentence becomes a layer, a spline or a region with a comment, ready to be changed. Grounds use the texture sets of the game, and a forest its trees and rocks: that goes into `biomes/forest.toml`. |
 | `skald land flat 60 40` | Where a place of this size fits, best first |
 
 ## What it costs

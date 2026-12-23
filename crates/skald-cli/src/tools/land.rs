@@ -8,6 +8,8 @@ use skald_core::{assets::Assets, land::Country};
 use skald_land::tools::{self, MapDesc, Show};
 use std::{path::Path, sync::Arc};
 
+mod sketch;
+
 /// Kommandozeile und MCP lesen dieselbe Beschreibung.
 #[derive(Subcommand, Deserialize, Debug)]
 #[serde(tag = "do", rename_all = "lowercase", deny_unknown_fields)]
@@ -141,7 +143,7 @@ fn which(a: &Assets, name: Option<String>) -> Result<String> {
 fn act(root: &Path, game: &str, name: Option<String>, c: Cmd) -> Result<Value> {
     let a = Assets::open(root, game)?;
     if let Cmd::Sketch { sentence, size, seed, replace } = &c {
-        return sketch(&a, &name.unwrap_or_else(|| "sketch".into()), sentence, *size, *seed, *replace);
+        return sketch::sketch(&a, &name.unwrap_or_else(|| "sketch".into()), sentence, *size, *seed, *replace);
     }
     let own = match &c {
         Cmd::Describe { name } | Cmd::Map { name, .. } => name.clone(),
@@ -197,20 +199,4 @@ fn describe(name: &str, c: &Arc<Country>) -> Result<Value> {
     m.insert("land".into(), json!(name));
     m.insert("parts".into(), parts);
     Ok(v)
-}
-fn sketch(a: &Assets, name: &str, sentence: &str, size: f32, seed: u32, replace: bool) -> Result<Value> {
-    ensure!(
-        name.chars().all(|c| c.is_ascii_alphanumeric() || "_-".contains(c)),
-        "'{name}': only letters, digits, _ and - in the name of a land"
-    );
-    let f = a.game.join("lands").join(format!("{name}.toml"));
-    ensure!(replace || !f.exists(), "lands/{name}.toml exists already. Take another --land, or --replace it");
-    let s = tools::sketch::sketch(sentence, size, seed, None)?;
-    std::fs::create_dir_all(f.parent().context("lands")?)?;
-    std::fs::write(&f, &s.text)?;
-    Ok(json!({
-        "saved": f.to_string_lossy().replace('\\', "/"),
-        "notes": s.notes,
-        "next": format!("skald land map --land {name}, then land = \"{name}\" in a scene"),
-    }))
 }

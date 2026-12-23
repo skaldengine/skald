@@ -10,6 +10,7 @@ use glam::Vec3;
 use skald_gpu::Cmd;
 use std::{collections::HashMap, sync::Arc};
 
+/// `out` wird überschrieben und behält seinen Platz
 pub fn table(
     cmd: &Cmd,
     res: &Resources,
@@ -17,7 +18,8 @@ pub fn table(
     things: &[Instance],
     skins: &Skins,
     land: u64,
-) -> Vec<InstanceGpu> {
+    out: &mut Vec<InstanceGpu>,
+) {
     let mut paints = Paints { cmd, res, known: HashMap::new() };
     let pool = res.pool.as_ref().map_or(0, |b| b.addr);
     let entry = |i: &Instance| {
@@ -49,7 +51,8 @@ pub fn table(
             }),
         }
     };
-    things.iter().map(entry).collect()
+    out.clear();
+    out.extend(things.iter().map(entry));
 }
 
 fn flags(i: &Instance, m: &GpuMesh, c: &Camera) -> u32 {

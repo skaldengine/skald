@@ -11,6 +11,24 @@ use std::{
     time::Duration,
 };
 
+/// Dieser Thread lässt anderen den Vortritt: Rechnen alle Kerne an Kacheln, wartet sonst das Bild auf einen davon
+pub(super) fn humble() {
+    #[cfg(windows)]
+    {
+        #[link(name = "kernel32")]
+        unsafe extern "system" {
+            fn GetCurrentThread() -> *mut std::ffi::c_void;
+            fn SetThreadPriority(thread: *mut std::ffi::c_void, priority: i32) -> i32;
+        }
+        // Eine Stufe unter normal
+        unsafe { SetThreadPriority(GetCurrentThread(), -1) };
+    }
+}
+/// Ohne Wartezeit nur nachsehen: `recv_timeout` gäbe auch dann den Kern ab
+pub(super) fn fetch<T>(rx: &Receiver<T>, wait: Duration) -> Option<T> {
+    if wait.is_zero() { rx.try_recv().ok() } else { rx.recv_timeout(wait).ok() }
+}
+
 struct Desk<K> {
     open: VecDeque<K>,
     busy: HashSet<K>,
@@ -31,6 +49,7 @@ impl<K: Copy + Eq + Hash + Send + 'static, V: Send + 'static> Crew<K, V> {
         for k in 0..n {
             let (desk, tx, work) = (desk.clone(), tx.clone(), work.clone());
             let run = move || {
+                humble();
                 while let Some(k) = next(&desk) {
                     if tx.send((k, work(k))).is_err() {
                         return;
@@ -48,7 +67,7 @@ impl<K: Copy + Eq + Hash + Send + 'static, V: Send + 'static> Crew<K, V> {
         self.desk.1.notify_all();
     }
     pub fn take(&self, wait: Duration) -> Option<(K, V)> {
-        let r = self.rx.recv_timeout(wait).ok()?;
+        let r = fetch(&self.rx, wait)?;
         self.desk.0.lock().unwrap().busy.remove(&r.0);
         Some(r)
     }
