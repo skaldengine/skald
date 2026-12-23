@@ -60,9 +60,11 @@ float3 rainbow(Frame* f, float3 d, float t) {
 }
 
 /// Ersetzt die Luftperspektive aus [env], sobald es eine Atmosphäre oder Wolken gibt. t ab 10 km: Himmel
-void through_air(Frame* f, float2 uv, float3 d, float t, inout float3 c) {
+/// Ergebnis: Entfernung der Wolken und wie viel vom Bild sie verdecken
+float2 through_air(Frame* f, float2 uv, float3 d, float t, inout float3 c) {
     Air* a = f->air;
-    if (a->on == 0) return;
+    float2 cloud = 0;
+    if (a->on == 0) return 0;
     bool sky = t >= 1e4;
     if ((a->on & AIR_SKY) != 0 && !sky) {
         float4 l = far_air(f, uv, t);
@@ -72,6 +74,7 @@ void through_air(Frame* f, float2 uv, float3 d, float t, inout float3 c) {
         float far;
         float4 s = clouds_here(f, uv, t, far);
         if (s.a < .999) {
+            cloud = float2(far, 1 - s.a);
             if ((a->on & AIR_SKY) != 0) {
                 float4 l = far_air(f, uv, far);
                 s.rgb = s.rgb * l.a + l.rgb * (1 - s.a);
@@ -81,4 +84,5 @@ void through_air(Frame* f, float2 uv, float3 d, float t, inout float3 c) {
         }
     }
     c = max(c + rainbow(f, d, sky ? 6000 : t), 0);
+    return cloud;
 }

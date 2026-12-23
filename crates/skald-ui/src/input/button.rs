@@ -130,6 +130,10 @@ pub fn check(d: Device, n: &str) -> Result<()> {
         ),
     }
 }
+/// Alle Knöpfe und Richtungen eines Controllers
+pub fn pad() -> Vec<String> {
+    PAD.iter().map(|p| p.0.into()).collect()
+}
 /// Alle Tasten der Tastatur, ohne Maus
 pub fn keyboard() -> Vec<String> {
     let mut v: Vec<String> = ('A'..='Z').map(|c| format!("Key{c}")).collect();

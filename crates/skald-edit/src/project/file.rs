@@ -1,7 +1,7 @@
 //! Eine geöffnete Datei: ihre Stücke und der Stand, den sie zuletzt auf der Platte hatte.
 use crate::{
     ThingId,
-    text::{Block, pieces},
+    text::{Block, is_toml, pieces, sections},
 };
 use anyhow::Result;
 use std::sync::Arc;
@@ -22,12 +22,13 @@ pub struct Disk {
     pub crlf: bool,
 }
 impl File {
-    pub fn read(raw: &str, next: impl FnMut() -> ThingId) -> Result<Self> {
-        let d = Disk::read(raw, next)?;
+    pub fn read(file: &str, raw: &str, next: impl FnMut() -> ThingId) -> Result<Self> {
+        let d = Disk::read(file, raw, next)?;
         Ok(Self { blocks: d.blocks.clone(), disk: Some(d) })
     }
-    pub fn empty(root: ThingId) -> Self {
-        Self { blocks: vec![Arc::new(Block::new(root, "", false, ""))], disk: None }
+    pub fn empty(file: &str, root: ThingId) -> Self {
+        let b = if is_toml(file) { Block::new(root, "", false, "") } else { Block::plain(root, "", "") };
+        Self { blocks: vec![Arc::new(b)], disk: None }
     }
     pub fn position(&self, id: ThingId) -> Option<usize> {
         self.blocks.iter().position(|b| b.id == id && b.is_thing())
@@ -55,10 +56,11 @@ impl File {
     }
 }
 impl Disk {
-    pub fn read(raw: &str, next: impl FnMut() -> ThingId) -> Result<Self> {
+    pub fn read(file: &str, raw: &str, next: impl FnMut() -> ThingId) -> Result<Self> {
         let crlf = raw.contains("\r\n");
         let text: Arc<str> = if crlf { raw.replace("\r\n", "\n").into() } else { raw.into() };
-        let blocks = pieces(&text, next)?.into_iter().map(Arc::new).collect();
+        let blocks = if is_toml(file) { pieces(&text, next)? } else { sections(file, &text, next) };
+        let blocks = blocks.into_iter().map(Arc::new).collect();
         Ok(Self { blocks, text, crlf })
     }
 }

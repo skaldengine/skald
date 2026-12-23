@@ -21,7 +21,7 @@ It compiles every script, reads all scenes, materials, characters, clips and cut
 A bot is a script in `bots/` that returns a function. The engine calls it every frame and uses the result as input. It sees the same world as the game's own scripts.
 
 ```lua
--- scene: winterwacht
+-- scene: arena
 -- time: 180
 -- Walks to the altar and fights.
 return function(dt)
@@ -39,7 +39,7 @@ end
 | `-- net: players=4 loss=5 delay=80` | Run the bot once per client, all connected to a server over a simulated line, see [Playing together](networking.md#commands) |
 | `-- sound: true` | Compute the sound too, so that the bot can [measure it](sound.md#tests) |
 | Result | `x`, `y`, `look_x`, `look_y` and every action as `true` |
-| `pass(text)`, `fail(text)` | End the test |
+| `pass(text)`, `fail(text)` | End the test. The first verdict counts: a `pass` after a `fail` in the same frame changes nothing. |
 
 `skald test` runs several bots side by side, as fast as the processor allows and without drawing. `--jobs 2` limits how many: each one holds its scene in memory, 2 to 3 GB for a large one. `skald test <bot>` runs one. A bot also fails if a script reports an error, if the time runs out, or after ten minutes of real time.
 
@@ -80,7 +80,7 @@ A recording is only valid for the version of the game it was made with.
 ```toml
 [[picture]]
 name = "altar"
-scene = "winterwacht"
+scene = "arena"
 at = 3
 cam = [1.7, 1.6, 2.3]
 target = [0, 0.8, 0]

@@ -88,7 +88,7 @@ void air_view(uint3 id: SV_DispatchThreadID) {
         l += tr * a->key_light * light_through(a, GROUND_R + .001, h) * saturate(h) * .12 / PI;
     } else
         // Eigenlicht der Nacht, am Horizont stärker, weil der Weg durch die Schicht länger ist
-        l += tr * a->glow * float3(.55, .85, 1) * lerp(1, 2.4, pow(1 - saturate(d.y), 5));
+        l += lerp(lum(tr), tr, .15) * a->glow * float3(.42, .66, 1) * lerp(1, 2.4, pow(1 - saturate(d.y), 5));
     RW[pc.dst][id.xy] = float4(l, 1);
 }
 

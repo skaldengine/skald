@@ -197,6 +197,8 @@ fn push_out(p: &mut Vec3, (a, b, rad): &Capsule) {
 impl Animator {
     pub(super) fn cloth(&mut self, f: &Frame) {
         if f.i.bare {
+            // Sieht später doch jemand hin, fängt der Stoff dort an, wo der Körper dann steht
+            self.sheets.iter_mut().for_each(|s| s.p.clear());
             return;
         }
         let body = self.capsules(f);

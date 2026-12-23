@@ -1,6 +1,6 @@
 # Architecture
 
-Skald is about 17,000 lines of Rust, Slang and Luau. It targets one kind of game, story-driven third-person action, and one kind of author, someone who works through text files and commands. Most design decisions follow from those two constraints.
+Skald is written in Rust, Slang and Luau. It is made for games of every kind and for authors who work through text files and commands, people as well as coding agents. It began with story-driven third-person action, which is why that part is the most complete. Most design decisions follow from this.
 
 - **One path per problem.** One renderer, one lighting method, one level-of-detail system. There is no fallback for older hardware.
 - **Nothing is baked.** No lightmaps, probes or navigation meshes. A saved file is visible as soon as it is loaded.
@@ -27,6 +27,19 @@ Skald is about 17,000 lines of Rust, Slang and Luau. It targets one kind of game
 Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `skald-scene` → `skald-ui` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-core` also uses `skald-sound` and `skald-net`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. `skald-core` passes `skald-scene` and `skald-ui` on under short names, `skald_core::scene`, `skald_core::text`, `skald_core::input` and so on. The shaders are in `shaders/`.
 
 Third-party libraries cover the parts that are not specific to this engine: `rapier3d` for physics, `cpal`, `symphonia` and `libopus` for reaching the sound device and unpacking sound files, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads.
+
+## The engine and the games
+
+The engine knows two places and keeps them apart. `skald_files::Workspace` holds both:
+
+| | In code | What is there |
+|---|---|---|
+| Home | `root.engine("shaders")` | The files of the engine: shaders and their compiled form (`spirv/`), font, shader compiler, player, recipes. Only read. Beside the program or in a folder above it, in the repository its root, or the folder in `SKALD_HOME`. |
+| Workspace | `root.join("cache/…")`, `root.game(name)` | The folder of the user: games, `cache/`, `dist/`. For a game on its own this is the folder of the game. With a `skald.toml` several games share it, which is how the repository works. |
+
+No code builds such a path itself, and none names a demo game. `crates/skald-cli/tests/independence.rs` fails if it happens. The [demo games](demos.md) are read like any other game.
+
+`python scripts/pack_engine.py` puts the home into one folder that needs neither the repository nor Rust, and checks that no file names a folder of the computer it was made on. It needs no graphics card: `skald shaders FOLDER`, a command only for this script, compiles all shaders without one. `slangc` is part of the folder. It is under the Apache License 2.0 with the LLVM exception, which allows that together with its notices.
 
 ## Compile time
 
@@ -192,11 +205,11 @@ One simulation step runs in this order: waiting script coroutines, the script's 
 
 In a window a step is as long as a frame, averaged over the last four and limited to 1/20 s. Without a window, and in tests, bots and pictures, it is exactly 1/60 s.
 
-Characters are not physics bodies. They are capsules that slide along colliders and push each other apart. A ray under the feet finds the ground, terrain or collider, and the capsule begins above the height of a step. Without a collider nearby all of this costs one lookup in the height map. Feet are placed on colliders only within 45 m of the camera, further away they follow the plane the character stands on. Physics handles loose bodies, rays and static colliders. The terrain becomes a collider in tiles of 30 m, wherever a loose body is.
+Walking characters are not physics bodies. They are capsules that slide along colliders and push each other apart. A ray under the feet finds the ground, terrain or collider, and the capsule begins above the height of a step. Without a collider nearby all of this costs one lookup in the height map. Feet are placed on colliders only within 45 m of the camera, further away they follow the plane the character stands on. Physics handles loose bodies, rays and static colliders. The terrain becomes a collider in tiles of 30 m, wherever a loose body is.
 
 The navigation mesh is built from the same colliders and height maps, in tiles of 16 m: solid things become columns of cells, cells a body fits on become areas, areas become polygons. Tiles are stored under a hash of everything they were made of. While the game runs, changed tiles are rebuilt on other threads and put in a fixed number of frames later, so that a recording gives the same result on every machine. For the same reason all budgets count work, not time: at most 3,000 polygons are searched per frame, the rest of the requests wait. See [Characters that think](ai.md).
 
-Animation clips describe where hands, feet, hips and blade are. The engine solves arms and legs with inverse kinematics, puts feet on the ground, and adds walking, breathing, leaning, looking and hit reactions procedurally. Cloaks and skirts are cloth simulations on bone chains. See [Animation](animation.md).
+Animation clips describe where hands, feet, hips and blade are. The engine solves arms and legs with inverse kinematics, puts feet on the ground, and adds walking, breathing, leaning, looking and hit reactions procedurally. Cloaks and skirts are cloth simulations on bone chains, or on the triangles of the model if it is listed in `fabrics.toml`. When a character falls, a body per limb takes over, and motors in the joints pull towards the animation. See [Physics](physics.md) and [Animation](animation.md).
 
 ## Playing together
 

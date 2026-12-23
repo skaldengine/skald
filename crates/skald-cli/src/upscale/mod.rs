@@ -8,12 +8,13 @@ use crate::engine::{Engine, Eye, Img, measure};
 use anyhow::{Context, Result, ensure};
 use score::Score;
 use serde_json::{Value, json};
+use skald_core::files::Workspace;
 use skald_core::{
     input::{Input, Replay},
     script::Game,
 };
 use skald_render::Method;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 #[derive(clap::Args)]
 pub struct Opts {
@@ -61,13 +62,13 @@ pub struct Opts {
     passes: u32,
     /// Folder for the pictures
     #[arg(short, long, default_value = "cache/upscale")]
-    out: PathBuf,
+    pub out: PathBuf,
 }
 
 /// Bilder, die ungemessen vorweglaufen, damit jeder Verlauf voll ist
 const LEAD: usize = 30;
 
-pub fn run(root: &Path, game: &str, validate: bool, o: &Opts) -> Result<()> {
+pub fn run(root: &Workspace, game: &str, validate: bool, o: &Opts) -> Result<()> {
     let start = o.bot.as_ref().and_then(|b| crate::tools::bot_scene(root, game, b));
     let mut e = Engine::headless(root, game, o.scene.as_deref().or(start.as_deref()), o.size, validate)?;
     if o.list {

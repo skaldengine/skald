@@ -156,6 +156,10 @@ impl Rig {
             beast: None,
         })
     }
+    /// Zwei Beine, zwei Arme, Namen wie bei einem Menschen
+    pub fn human(&self) -> bool {
+        self.free.is_none() && self.beast.is_none()
+    }
     pub fn bone(&self, n: &str) -> Option<usize> {
         self.names.iter().position(|x| x == n)
     }

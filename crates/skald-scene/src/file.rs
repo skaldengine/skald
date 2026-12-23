@@ -166,6 +166,20 @@ fn take(f: &File, mut i: Item, out: &mut SceneDesc, pre: &mut Prefabs) -> Result
             pre.put(i.typed(f)?, at, c, out)?;
         }
         ThingKind::Water => out.water.push(i.typed(f)?),
+        ThingKind::Joint => out.joint.push(i.typed(f)?),
+        ThingKind::Rope => {
+            let origin = Some(Arc::new(i.origin.clone()));
+            out.rope.push(crate::ChainDesc { origin, ..i.typed(f)? });
+        }
+        ThingKind::Cloth => {
+            let origin = Some(Arc::new(i.origin.clone()));
+            out.cloth.push(crate::ClothDesc { origin, ..i.typed(f)? });
+        }
+        ThingKind::Volume => out.volume.push(i.typed(f)?),
+        ThingKind::Vehicle => {
+            let origin = Some(Arc::new(i.origin.clone()));
+            out.vehicle.push(crate::VehicleDesc { origin, ..i.typed(f)? });
+        }
         ThingKind::Zone => {
             i.table.remove("name");
             out.zone.push(i.typed(f)?);

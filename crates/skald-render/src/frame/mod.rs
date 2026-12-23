@@ -186,6 +186,7 @@ impl Renderer {
         let x = Ctx { v, t, pl: &self.pipelines, f, cur, old, eye: &eye, last: &self.last, reset, expo, crowd, skin };
         let p = &mut self.passes;
         p.weather.fine = self.quality.weather;
+        p.geometry.rich = self.res.rich;
         cmd.scope("tracks+sky", |cmd| {
             p.tracks.record(cmd, &x, shift);
             p.weather.before(cmd, &x);
@@ -204,7 +205,7 @@ impl Renderer {
         let first = v.air.shelter || v.env.contact.is_some();
         if first {
             world(cmd);
-            p.weather.shelter(cmd, &x);
+            p.weather.shelter(cmd, &x, &self.res, &scene);
             cmd.scope("contact", |cmd| p.contact.record(cmd, &x));
         }
         // Neben der Geometrie: Sie braucht sonst weder die Welt für die Strahlen noch das gemerkte Licht
