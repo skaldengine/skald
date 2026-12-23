@@ -46,7 +46,7 @@ A bot proves that one way through the game works. [`skald playtest`](playtest.md
 
 ## Adding a kind to Skald
 
-A kind is a folder in `crates/skald-start/games/`. Every folder there with a `kind.toml` is found when the program is built, there is no list to extend. The other files are copied into the new game, with `TITLE` and `NAME` replaced by its name. They have to be text. A picture `kind.jpg` of 480 × 270 pixels appears in the editor under *New project*: `python scripts/kind_pictures.py mykind` takes it.
+A kind is a folder in `crates/skald-start/games/`. Every folder there with a `kind.toml` is found when the program is built, there is no list to extend. The other files are copied into the new game, with `TITLE` and `NAME` replaced by its name where they stand alone as a word. They have to be text. A picture `kind.jpg` of 480 × 270 pixels appears in the editor under *New project*: `python scripts/kind_pictures.py mykind` takes it.
 
 ```toml
 # crates/skald-start/games/mykind/kind.toml
