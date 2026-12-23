@@ -6,6 +6,8 @@
 skald import chair.glb
 skald import hero.fbx --name knight
 skald import village.glb --scene winter
+skald import downloads/furniture
+skald import chair
 ```
 
 ## What it can read
@@ -73,6 +75,30 @@ For **Mixamo**, download the figure once with skin and the other animations with
 The materials come from the `.mtl` file the model names, or from one with the same name as the model. If it is missing, everything arrives in grey and the import says so. Roughness, metalness, clear coat, sheen, opacity, emission and bump pictures of newer files (`Pr`, `Pm`, `Pc`, `Ps`, `d`, `Ke`, `map_Bump`, `norm`) are taken. Colours behind the vertices (`v x y z r g b`) are vertex colours.
 
 OBJ knows no unit and no axes. The import assumes metres and y up. For a file in centimetres use `--scale 0.01`, for one that looks the wrong way `--turn`. Every `o` and `g` is an object of its own, so `--split` works.
+
+## A whole folder
+
+`skald import FOLDER` takes every model and every `.bvh` in the folder and the folders below it.
+
+- Each file becomes a model with the name of the file. If two are called the same, the folder goes in front: `b_chair`. `--name pack` puts `pack_` in front of all.
+- If the same thing lies there in several formats, the best one is taken: `.glb`, `.gltf`, `.fbx`, `.obj`, in this order.
+- Files that only contain animations go into one library, named after the folder or with `--library`.
+- All other options apply to every file. With `--split` each object of each file is a model.
+- A damaged file does not stop the others. At the end the import says how many arrived, which failed and why, and which files only their own program can read (`.blend`, `.max`, `.usd` and others). If any failed, it exits with 1.
+
+## Importing again
+
+Changed the model? Import it again, with the same command or just by its name: `skald import chair` repeats the import from the same file with the same options.
+
+| | |
+|---|---|
+| Models, motions, pictures in `textures/` | Replaced by what the file has now |
+| Materials | Only what changed in the file changes in `materials.toml`. A value you have set yourself stays, together with your comments and the keys you added. The import names what it kept |
+| `characters/`, `anims/`, `prefabs/` | Stay as they are. Delete a file to get a new one |
+
+To forget your changes to a material, delete its section and import again. Sections the import did not write stay untouched, so do materials from games made before Skald remembered its imports.
+
+Where everything came from is written in `imports.toml` in the folder of the game. Keep it in your version control, it is not part of the finished game. Do not edit pictures in `textures/` that come from a model. Give your own version another name and put that into the material.
 
 ## Materials
 

@@ -210,7 +210,7 @@ fn cook(a: &Assets, need: &Needs) -> Result<()> {
     a.skies()?.iter().try_for_each(|s| a.cook.sky(s).map(drop))
 }
 /// Texte, die das fertige Spiel braucht, dazu Bilder der Anzeige und Sprachaufnahmen, samt Unterordnern: alles außer
-/// Testspielern und Vergleichsbildern. `pictures.toml` geht mit, daraus macht `--report` seine Bilder.
+/// Testspielern, Vergleichsbildern und dem Zettel von `skald import`. `pictures.toml` geht mit, daraus macht `--report` seine Bilder.
 fn shipped(game: &Path) -> Vec<PathBuf> {
     let mut v = walk(game);
     v.retain(|p| Workspace::is_source(game, p));
@@ -225,7 +225,7 @@ fn shipped(game: &Path) -> Vec<PathBuf> {
         "r16" | "r32" | "hgt" | "asc" => p.starts_with(&lands),
         _ => false,
     });
-    v.retain(|p| !["bots", "pictures", "packages"].iter().any(|n| p.starts_with(game.join(n))));
+    v.retain(|p| !["bots", "pictures", "packages", "imports.toml"].iter().any(|n| p.starts_with(game.join(n))));
     v
 }
 
@@ -240,6 +240,7 @@ mod tests {
         for f in [
             "game.toml",
             "pictures.toml",
+            "imports.toml",
             "scripts/a.luau",
             "scripts/ui/hud.luau",
             "dialoge/dorf/x.toml",

@@ -126,6 +126,7 @@ mygame/
   settings.toml        optional: options of the game, languages, other defaults
   input.toml           optional: own actions and other keys
   pictures.toml        fixed views for image comparison
+  imports.toml         optional: what `skald import` took from where
   sound.toml, music/*.toml    mixer and rules for sounds, music
   models/, textures/, sounds/, terrain.hgt    the game's own assets
   cache/, dist/        made by Skald: prepared assets, pictures, the finished game
