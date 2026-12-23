@@ -15,4 +15,3 @@ M2 = [f"rock_moss_set_02_rock{i:02}" for i in range(7, 14)]
 GR = [f"grass_medium_01_{a}" for a in ("large_a", "large_b", "large_c", "mid_a", "mid_b", "tall_a", "tall_b")]
 GH = [f"grass_medium_02_{a}" for a in "bcde"]
 FERN = ["fern_02_b", "fern_02_c", "fern_02_b", "fern_02_a"]
-
