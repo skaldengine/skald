@@ -15,10 +15,11 @@ NAV = [
     ("Begin", ["getting-started", "agents", "cli"]),
     ("Make a game", [
         "scene-format", "picture", "scripting", "physics", "weather", "traversal", "animation", "motion", "beasts", "faces",
-        "cutscenes", "settings", "testing", "shipping",
+        
+                     "cutscenes", "settings", "testing", "shipping",
     ]),
     ("Tell a story", ["dialogue", "quests", "texts", "ui", "saving"]),
-    ("Understand", ["architecture", "performance", "limitations"]),
+    ("Understand", ["architecture", "performance", "upscaling", "graphics-cards", "limitations"]),
 ]
 
 

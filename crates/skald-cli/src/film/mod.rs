@@ -36,7 +36,7 @@ pub struct Film {
     /// Permitted geometry error in pixels
     #[arg(long, default_value_t = 1.4)]
     lod: f32,
-    /// Debug view 1 to 8, as in look
+    /// Debug view 1 to 10, as in look
     #[arg(long, default_value_t = 0)]
     debug: u32,
     /// Quality for x264: smaller is better

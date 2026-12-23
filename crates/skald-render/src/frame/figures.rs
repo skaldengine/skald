@@ -80,7 +80,11 @@ struct MorphPush {
 }
 impl Figures {
     pub fn new(pl: &mut Pipelines) -> Self {
-        Self { pipe: pl.compute("skin.slang", "skin"), cloth: pl.compute("cloth.slang", "drape"), morph: pl.compute("morph.slang", "morph") }
+        Self {
+            pipe: pl.compute("skin.slang", "skin"),
+            cloth: pl.compute("cloth.slang", "drape"),
+            morph: pl.compute("morph.slang", "morph"),
+        }
     }
     pub fn record(&self, cmd: &Cmd, x: &Ctx, res: &Resources, skins: &Skins) {
         self.faces(cmd, x, res, skins);

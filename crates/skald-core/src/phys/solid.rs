@@ -1,5 +1,5 @@
 //! Feste Körper von einer Welt in eine andere tragen, ohne ihre Form neu zu rechnen.
-use super::{Phys, Tag, pose};
+use super::{Phys, Tag, layer::DECK, pose};
 use glam::{Quat, Vec3};
 use rapier3d::prelude::*;
 
@@ -22,8 +22,9 @@ impl Phys {
             .position(at)
             .user_data(Tag::new(id, 0, s.kind).pack())
             .friction(0.8)
-            .collision_groups(s.groups);
+            .collision_groups(if self.is_deck(id) { DECK } else { s.groups });
         self.fixed.insert(id, self.w.insert_collider(c, None));
+        self.touch(id);
     }
 }
 

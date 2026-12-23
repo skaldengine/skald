@@ -4,7 +4,7 @@ mod find;
 mod plan;
 
 pub use desc::RagdollDesc;
-pub use plan::{Form, Part, DollPlan, Socket};
+pub use plan::{DollPlan, Form, Part, Socket};
 
 use super::{
     animator::{Animator, Frame, Input},

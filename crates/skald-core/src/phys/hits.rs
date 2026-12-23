@@ -57,7 +57,8 @@ impl EventHandler for Ear {
         if speed < SLOW || inv <= 0.0 {
             return;
         }
-        let t = Contact { a: Tag::of(ca.user_data), b: Tag::of(cb.user_data), pos, normal, speed, impulse: speed / inv };
+        let t =
+            Contact { a: Tag::of(ca.user_data), b: Tag::of(cb.user_data), pos, normal, speed, impulse: speed / inv };
         self.0.lock().unwrap().push(t);
     }
     fn handle_contact_force_event(&self, _: Real, _: &RigidBodySet, _: &ColliderSet, _: &ContactPair, _: Real) {}
@@ -71,13 +72,13 @@ impl Ear {
 impl Phys {
     /// Aufpralle des letzten Bildes, die heftigsten zuerst
     pub fn touches(&self) -> &[Contact] {
-        &self.touched
+        &self.heard
     }
     pub(super) fn hear(&mut self) {
-        self.touched = self.ear.take();
-        self.touched.retain(|t| t.a.id != t.b.id || t.a.id == 0 || t.a.kind != layer::FLESH);
+        self.heard = self.ear.take();
+        self.heard.retain(|t| t.a.id != t.b.id || t.a.id == 0 || t.a.kind != layer::FLESH);
         // Wer zuerst meldet, hängt von den Threads ab, die Reihenfolge danach nicht mehr
         let key = |t: &Contact| (t.a.id, t.a.part, t.b.id, t.b.part);
-        self.touched.sort_by(|x, y| y.impulse.total_cmp(&x.impulse).then_with(|| key(x).cmp(&key(y))));
+        self.heard.sort_by(|x, y| y.impulse.total_cmp(&x.impulse).then_with(|| key(x).cmp(&key(y))));
     }
 }

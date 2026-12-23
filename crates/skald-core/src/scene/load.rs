@@ -1,6 +1,6 @@
 //! Eine Szene aus ihren Dateien zusammensetzen: `scenes/<name>.toml`, dann alles in `scenes/<name>/` nach Namen sortiert.
 use super::{
-    CamDesc, FireDesc, PhysicsDesc, MoodDesc, SceneDesc, ThingKind,
+    CamDesc, FireDesc, MoodDesc, PhysicsDesc, SceneDesc, ThingKind,
     file::{Changes, File, things},
     prefab::Prefabs,
 };
@@ -100,12 +100,9 @@ impl SceneDesc {
         }
         self.check_physics().with_context(|| format!("scenes/{name}.toml"))?;
         for (i, w) in self.water.iter().enumerate() {
-            ensure!(
-                w.path.len() >= 2 || (w.path.is_empty() && w.size[0] > 0.0 && w.size[1] > 0.0),
-                "scenes/{name}.toml: [[water]] no. {} needs either a path with at least \
-                 two points [x, y, z, width] or a size",
-                i + 1
-            );
+            if let Some(c) = w.complaint() {
+                bail!("scenes/{name}.toml: [[water]] no. {} {c}", i + 1);
+            }
         }
         let mut seen: BTreeMap<&str, String> = BTreeMap::new();
         for e in &self.entity {

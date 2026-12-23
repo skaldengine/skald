@@ -1,5 +1,6 @@
 //! `[[entity]]`: ein Ding in der Szene, seine Größe und sein Festkörper.
 use super::{FireDesc, LightDesc, Origin};
+use crate::phys::BoatDesc;
 use crate::traverse::{LadderDesc, RopeDesc};
 use glam::{EulerRot, Quat, Vec3};
 use serde::{Deserialize, Serialize};
@@ -77,6 +78,8 @@ pub struct EntityDesc {
     pub mass: f32,
     /// Darf zerbrechen, wenn sein Modell in `breakables.toml` steht
     pub breaks: bool,
+    /// Schwimmt und lässt sich steuern, `collider` ist dann das Deck
+    pub boat: Option<BoatDesc>,
     pub tags: Vec<String>,
     pub light: Option<LightDesc>,
     /// Feuer, das am Ding hängt, pos relativ zu ihm
@@ -112,6 +115,7 @@ impl Default for EntityDesc {
             far: 0.0,
             collider: None,
             mass: 0.0,
+            boat: None,
             tags: vec![],
             light: None,
             fire: None,

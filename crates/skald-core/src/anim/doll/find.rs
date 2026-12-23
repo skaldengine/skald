@@ -1,5 +1,5 @@
 //! Welches Teil des Körpers getroffen wurde und was mit ihm nachgibt.
-use super::{Form, Part, DollPlan};
+use super::{DollPlan, Form, Part};
 use glam::{Quat, Vec3};
 
 impl DollPlan {

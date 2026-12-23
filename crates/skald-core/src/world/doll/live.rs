@@ -1,7 +1,7 @@
 //! Fallende Figuren Bild für Bild: Muskeln anspannen, nach dem Rechenschritt die Haltung ablesen.
 use super::{Doll, Fate};
 use crate::{
-    anim::{Input, DollPlan},
+    anim::{DollPlan, Input},
     phys::Phys,
     world::{Char, Entity, Event, Stir, World},
 };

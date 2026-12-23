@@ -116,17 +116,7 @@ impl Yard {
     }
     pub fn run(&mut self, secs: f32) {
         for _ in 0..(secs * 60.0).round() as usize {
-            let t0 = std::time::Instant::now();
             self.g.tick(&self.a, Input { dt: 1.0 / 60.0, ..Default::default() }, [1920, 1080]).unwrap();
-            if self.g.world.borrow().time < 0.7 {
-                if let Some(b) = self.g.world.borrow().find("ball") {
-                    eprintln!(
-                        "BALL {:?} {}",
-                        self.g.world.borrow().phys.motion(b).map(|m| m.0),
-                        self.g.world.borrow().wrecks.loose()
-                    );
-                }
-            }
         }
     }
 }

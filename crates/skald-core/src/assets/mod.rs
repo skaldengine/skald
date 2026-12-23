@@ -26,7 +26,8 @@ use crate::{
     settings::{Desk, Settings},
     text::Kit,
     texts::Texts,
-    ui::Font, world::Impacts,
+    ui::Font,
+    world::Impacts,
 };
 use anyhow::{Context, Result, anyhow, ensure};
 use cooker::stamp;

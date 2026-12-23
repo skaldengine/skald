@@ -23,6 +23,9 @@ pub(super) const SCRAP: Group = Group::GROUP_8;
 /// Sehstrahlen
 pub(super) const RAY: Group = Group::GROUP_9;
 pub(super) const LOOSE: Group = LIGHT.union(HEAVY);
+/// Deck eines Boots: Nur Fühler und Sehstrahlen treffen es
+pub(super) const DECK: InteractionGroups =
+    InteractionGroups { memberships: FIXED, filter: FEEL.union(RAY), test_mode: InteractionTestMode::And };
 /// Ab dieser Masse hält ein loses Teil Figuren auf
 pub const HEFT: f32 = 25.0;
 /// So viele eigene Schichten sind möglich

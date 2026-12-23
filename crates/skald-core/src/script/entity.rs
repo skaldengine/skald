@@ -4,8 +4,7 @@ use super::{
     access::{V3, attempt, with},
     beast, character,
     error::{bad, err},
-    physics,
-    traverse,
+    physics, traverse,
 };
 use crate::{
     scene::{LightDesc, quat_deg},
@@ -148,6 +147,7 @@ impl UserData for Ent {
             attempt(lua, |w| attach(w, t.0, p.0, bone.as_deref(), off, rot))
         });
         m.add_method("detach", |lua, t, ()| edit(lua, t, |e| e.attach = None));
+        super::water::boat(m);
         character::methods(m);
         physics::methods(m);
         super::motion::methods(m);

@@ -1,6 +1,7 @@
 //! Ein Ding in der Welt: Lage, Aussehen, Licht, Festkörper und woran es hängt.
 use super::Char;
 use crate::{
+    phys::BoatDesc,
     scene::{ColliderDesc, FireDesc, LightDesc, Origin},
     traverse::{Cord, LadderDesc},
 };
@@ -36,6 +37,7 @@ pub struct Entity {
     pub body: Option<Body>,
     /// Darf zerbrechen, wenn sein Modell Bruchstücke hat
     pub breaks: bool,
+    pub boat: Option<Arc<BoatDesc>>,
     /// Woher es kommt: Datei und Zeile. `None` für Bewuchs und alles, was ein Skript hinstellt
     pub origin: Option<Arc<Origin>>,
     /// Die wievielte Zeile eines `[[place]]`, ab 0

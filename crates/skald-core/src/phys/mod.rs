@@ -1,13 +1,17 @@
 //! Körper und Kollisionen. Boden kommt aus der Höhenkarte, alles andere aus einfachen Formen.
+#[cfg(test)]
+mod afloat;
 mod capsule;
 mod car;
 mod cast;
 mod chips;
+mod column;
 mod field;
 mod float;
 mod ground;
 mod hang;
 mod hits;
+mod hull;
 mod joint;
 mod layer;
 mod limb;
@@ -26,8 +30,10 @@ pub use capsule::Build;
 pub use car::Pedals;
 pub use cast::Hit;
 pub use chips::{Clump, NewClump, RUB, Shells};
+pub use float::{Wake, Water};
 pub use ground::{Footing, Ground};
 pub use hits::Contact;
+pub use hull::{BoatDesc, Helm};
 pub use joint::{Drive, End};
 pub use layer::{HEFT, Rules, Tag};
 pub use limb::{LimbDesc, LimbId, Motion, TieId};
@@ -41,7 +47,7 @@ pub use touch::{Blob, Touch};
 use crate::scene::ColliderDesc;
 use anyhow::{Result, ensure};
 use glam::{Quat, Vec3};
-use layer::{FIXED, HEAVY, LIGHT};
+use layer::{DECK, FIXED, HEAVY, LIGHT};
 use rapier3d::prelude::*;
 use std::collections::{BTreeMap, HashMap};
 
@@ -75,7 +81,7 @@ pub struct Phys {
     others: usize,
     cars: Vec<car::Car>,
     ear: hits::Ear,
-    touched: Vec<Contact>,
+    heard: Vec<Contact>,
     /// Kacheln des Geländes unter den losen Teilen
     soil: BTreeMap<(i32, i32), ColliderHandle>,
     /// Feste Körper, die in diesem Bild umgezogen sind, und seine Dauer
@@ -85,6 +91,12 @@ pub struct Phys {
     span: f32,
     /// Feste Zahl von Kernen, 0 = so viele, wie sich lohnen
     pub threads: usize,
+    /// Quader, in denen feste Körper dazukamen, gingen oder umzogen. Gerechnetes Wasser tastet dort neu ab
+    pub touched: Vec<(Vec3, Vec3)>,
+    /// Auftrieb der losen Teile, siehe `hull.rs`
+    hulls: BTreeMap<u32, hull::Hull>,
+    /// Dasselbe für Glieder und Bruchstücke
+    adrift: BTreeMap<(u32, u32), hull::Hull>,
 }
 /// Umzug eines festen Körpers in einem Bild
 #[derive(Clone, Copy, Debug)]
@@ -103,12 +115,19 @@ impl Phys {
     pub fn fixed(&mut self, id: u32, d: &ColliderDesc, model: &str, p: Vec3, q: Quat, scale: Vec3) -> Result<()> {
         if let Some(b) = shape::builder(d, scale, self.meshes.get(model))? {
             let b = self.dress(b.position(pose(p + q * (d.offset * scale), q)), d, id, FIXED)?;
+            let b = if self.is_deck(id) { b.collision_groups(DECK) } else { b };
             self.fixed.insert(id, self.w.insert_collider(b, None));
+            self.touch(id);
         }
         Ok(())
     }
+    /// Das Deck eines Boots trägt nur Figuren. Gegen alles andere stößt sein Rumpf, siehe `hull.rs`
+    fn is_deck(&self, id: u32) -> bool {
+        self.hulls.get(&id).is_some_and(|h| h.boat.is_some())
+    }
     /// Festen Körper an die neue Lage und Größe seines Dings setzen.
     pub fn place(&mut self, id: u32, d: &ColliderDesc, model: &str, p: Vec3, q: Quat, scale: Vec3) {
+        self.touch(id);
         if let Some(c) = self.fixed.get(&id).and_then(|h| self.w.colliders.get_mut(*h))
             && let Ok(Some(b)) = shape::builder(d, scale, self.meshes.get(model))
         {
@@ -117,6 +136,16 @@ impl Phys {
             // Figuren tasten noch in diesem Bild danach
             let bounds = c.compute_aabb();
             self.w.broad_phase.set_aabb(&self.w.integration_parameters, self.fixed[&id], bounds);
+        }
+        self.touch(id);
+    }
+    /// Merken, wo ein fester Körper liegt. Das Deck eines Boots zählt nicht, um das Boot kümmert sich `float`.
+    fn touch(&mut self, id: u32) {
+        if let Some(c) = self.fixed.get(&id).and_then(|h| self.w.colliders.get(*h))
+            && !self.is_deck(id)
+        {
+            let b = c.compute_aabb();
+            self.touched.push((g(b.mins), g(b.maxs)));
         }
     }
     /// Beginn eines Bildes: noch nichts ist umgezogen
@@ -180,6 +209,8 @@ impl Phys {
         if let Some(h) = self.men.remove(&id) {
             self.w.remove_body(h);
         }
+        self.touch(id);
+        self.hulls.remove(&id);
         if let Some(h) = self.bodies.remove(&id) {
             self.w.remove_body(h);
         }
@@ -211,7 +242,7 @@ impl Phys {
     }
     /// Lose Teile bewegen. Meldet neue Lagen.
     pub fn step(&mut self, dt: f32, mut f: impl FnMut(u32, Vec3, Quat)) {
-        self.touched.clear();
+        self.heard.clear();
         if self.bodies.is_empty() && self.others == 0 {
             // Suchbaum für Sehstrahlen und Figuren trotzdem aktuell halten
             self.w.detect_collisions(&(), &());
@@ -232,7 +263,7 @@ impl Phys {
             let (p, r) = (g(b.translation()), b.rotation());
             let q = Quat::from_xyzw(r.x, r.y, r.z, r.w);
             // Worauf Figuren stehen können, trägt sie im nächsten Bild mit
-            if !b.is_sleeping() && b.mass() >= HEFT {
+            if !b.is_sleeping() && b.mass() >= HEFT && !self.hulls.get(id).is_some_and(|h| h.boat.is_some()) {
                 let dt = self.w.integration_parameters.dt * n as f32;
                 let turn = Quat::from_scaled_axis(g(b.angvel()) * dt);
                 let from = (p - g(b.velocity_at_point(v(p))) * dt, turn.inverse() * q);
