@@ -57,6 +57,10 @@ impl Basin {
 }
 fn cell(g: &Grid, k: usize, quiet: bool) -> Cell {
     let h = g.h[k];
+    if (g.lid[k] < g.level(k) || h <= DRY) && g.bars(k) {
+        // Tiefe 0 mit Brodeln -1: Hier endet die Fläche beider Seiten, siehe `barred` in water_live.slang
+        return Cell::new(-9999.0, [0.0; 2], 0.0, -1.0);
+    }
     if h <= DRY || g.steep(k) && (h < FILM || g.clings(k)) {
         // Wände liegen unendlich hoch, das Bild braucht eine Zahl
         let bed = if g.bed[k] >= WALL { -9999.0 } else { g.bed[k] };

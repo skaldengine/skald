@@ -32,6 +32,7 @@ Cell cell_at(Live* l, int2 c) {
 /// Spiegel aus 16 Zellen. Hinter einer Wand liegt anderes Wasser: Es zählt nur, was über nasse Zellen zu erreichen ist
 Pond smooth_pond(Live* l, float2 p) {
     Pond o = {};
+    p = side_of(l, p);
     float2 u = (p - l->corner) / l->cell - .5;
     int2 c = int2(floor(u));
     float2 f = u - float2(c);
