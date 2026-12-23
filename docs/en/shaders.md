@@ -381,6 +381,8 @@ if world:screen("ink") > 0 then … end            -- how strong it is right now
 
 Glass, water and particles are in the picture, but not in `distance`, `world` and `normal_at`: these belong to what is solid behind them. Menus and texts are drawn later. `world.fade` was applied before. With `"before"` the picture is smaller and moves by parts of a pixel from frame to frame, upscaling smooths that: patterns finer than a pixel do not belong there. `[[screen]]` and `[[compute]]` are for 3D scenes.
 
+In the [editor](editor.md), **Create** › **Shaders of the game** adds either of them to the scene. The inspector shows the shaders that fit and a field for each value, there as well as for materials.
+
 ## Mistakes
 
 `skald dev` compiles a changed shader within seconds and puts it into the running game. A mistake is reported with file and line of your shader, and the last working one keeps running. `skald check` compiles all of them and compares every material, every effect, `[[compute]]` and `[[screen]]` with its shader. It needs no graphics card. `skald build` packs them compiled, a finished game contains no compiler.

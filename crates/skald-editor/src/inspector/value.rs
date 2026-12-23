@@ -39,7 +39,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field, vals: &[Value]) -
             choice(ui, c, now, same)
         }
         _ if f.path == "paint" || f.path.ends_with(".paint") => pick::paint(ui, cx, items, first).map(Change::All),
-        (Hint::Shader, _) => shade::name(ui, cx, first.as_str().unwrap_or_default(), same),
+        (Hint::Shader, _) => shade::name(ui, cx, items, first.as_str().unwrap_or_default(), same),
         (Hint::Values, _) => shade::of_material(ui, cx, items, first),
         (Hint::Shade, _) => shade::of_thing(ui, cx, items, first, false),
         (Hint::Sparks, _) => shade::of_thing(ui, cx, items, first, true),

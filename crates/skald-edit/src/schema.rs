@@ -60,6 +60,8 @@ pub fn defaults(kind: Kind, key: &str) -> &'static Value {
         v.push(("env".into(), plain(&skald_render::Env::default())));
         v.push(("camera".into(), plain(&CamDesc::default())));
         v.push(("fire".into(), plain(&FireDesc::default())));
+        v.push(("compute".into(), plain(&skald_render::ComputeDesc::default())));
+        v.push(("screen".into(), plain(&skald_render::ScreenDesc::default())));
         v.push(("physics".into(), plain(&PhysicsDesc::default())));
         v.push(("sky".into(), plain(&SkyDesc::default())));
         v.push(("weather".into(), plain(&WeatherDesc::default())));
@@ -160,6 +162,8 @@ mod tests {
         assert!(equal(&default(Kind::Table, "env", "wind").unwrap(), &json!(1)));
         assert!(equal(&default(Kind::Table, "sky", "latitude").unwrap(), &json!(47)));
         assert!(equal(&default(Kind::Table, "weather", "sounds.rain").unwrap(), &json!("")));
+        assert!(equal(&default(Kind::Table, "compute", "size.1").unwrap(), &json!(256)));
+        assert!(equal(&default(Kind::Table, "screen", "at").unwrap(), &json!("after")));
         assert_eq!(default(Kind::Root, "", "remember"), None);
     }
 }

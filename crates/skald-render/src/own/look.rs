@@ -31,7 +31,7 @@ impl Hook {
             Self::Screen => SCREEN,
         }
     }
-    fn has(self, d: Does) -> bool {
+    pub fn has(self, d: Does) -> bool {
         match self {
             Self::Particle => d.particle,
             Self::Ribbon => d.ribbon,

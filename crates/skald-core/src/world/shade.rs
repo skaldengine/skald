@@ -3,7 +3,7 @@
 use super::World;
 use crate::{assets::Assets, effects::EffectDesc};
 use anyhow::{Context, Result, ensure};
-use skald_render::{Hook, MaterialDesc, OwnShader, Shade, Shelf};
+use skald_render::{Does, Hook, MaterialDesc, OwnShader, Shade, Shelf};
 use std::{collections::BTreeMap, sync::Arc};
 
 /// Material des Modells → anderes Material
@@ -96,9 +96,12 @@ impl World {
     pub fn shader_of(&self, material: &str) -> Option<(&OwnShader, &Shade)> {
         self.shades.shader(material)
     }
-    /// Namen aller Shader des Spiels für Materialien
-    pub fn shaders(&self) -> impl Iterator<Item = &String> {
-        self.shades.shelf.shaders.iter().filter(|s| s.does.things()).map(|s| &s.name)
+    /// Namen aller Shader des Spiels, die dafür taugen
+    pub fn shaders(&self, fits: impl Fn(Does) -> bool) -> impl Iterator<Item = &String> {
+        self.shades.shelf.shaders.iter().filter(move |s| fits(s.does)).map(|s| &s.name)
+    }
+    pub fn shader(&self, name: &str) -> Option<&OwnShader> {
+        Some(self.shades.shelf.find(name)?.1)
     }
     /// Kennt ein Shader an diesem Modell diese Werte?
     pub(super) fn check_shade(&self, model: &str, paint: Option<&Paint>, new: &Shade) -> Result<()> {

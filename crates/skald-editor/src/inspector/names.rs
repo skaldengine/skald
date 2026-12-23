@@ -116,6 +116,10 @@ const NAMES: &[(&str, &str)] = &[
 const OWN: &[(&str, &str, &str)] = &[
     ("env", "indoor", "The whole scene lies inside"),
     ("joint", "kind", "Kind"),
+    ("compute", "size", "Cells"),
+    ("compute", "rate", "Steps per second"),
+    ("compute", "wrap", "Goes on at the other side"),
+    ("screen", "at", "Before or after upscaling"),
     ("joint", "a", "What moves"),
     ("joint", "b", "Hangs from"),
     ("joint", "at", "Pivot on what moves"),
