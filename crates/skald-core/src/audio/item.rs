@@ -5,7 +5,10 @@ use super::{
 };
 use crate::acoustics::{Heard, Route};
 use glam::Vec3;
-use skald_sound::mixer::{ECHOES, Params, Tap};
+use skald_sound::{
+    mixer::{ECHOES, Params, Tap},
+    synth,
+};
 use std::sync::Arc;
 
 /// Wem ein Dauerklang gehört. Daran wird er wiedererkannt
@@ -108,9 +111,15 @@ impl Item {
     pub fn is_key(&self, key: &str) -> bool {
         matches!(&self.owner, Owner::Key(k) | Owner::Air(k, _) if k == key)
     }
+    /// Ein gerechneter Schlag: Hört ihn niemand, wenn er fällt, ist er vorbei
+    pub fn is_struck(&self) -> bool {
+        !self.looped && matches!(&self.clip, Clip::Synth { kind, .. } if synth::ends(kind))
+    }
     pub fn leave(&mut self, fade: f32) {
         self.leaving = true;
         self.fade_to(0.0, fade);
+        // Auch wer schon fast still war, muss ganz unten ankommen
+        self.goal = 0.0;
     }
     pub fn fade_to(&mut self, goal: f32, secs: f32) {
         if (goal - self.goal).abs() > 1e-4 || self.rate == 0.0 {

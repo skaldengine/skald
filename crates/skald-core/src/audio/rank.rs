@@ -45,7 +45,7 @@ impl Audio {
                 }
             }
         }
-        let over = |i: &Item| (i.leaving && i.level <= 0.0) || (!i.looped && i.voice.is_none() && i.clock > i.length);
+        let over = |i: &Item| (i.leaving && i.level <= 0.0) || (!i.looped && i.voice.is_none() && i.clock > i.last());
         for i in self.items.iter().filter(|i| over(i)) {
             if let Some(v) = i.voice {
                 self.board.send(Msg::Stop(v, 0.02));
@@ -90,6 +90,10 @@ impl Audio {
         for (i, r) in self.items.iter_mut().zip(real) {
             if !r && let Some(v) = i.voice.take() {
                 self.board.send(Msg::Stop(v, 0.15));
+                // Sonst schlüge es ein zweites Mal, sobald er wieder an der Reihe ist
+                if i.is_struck() {
+                    i.length = 0.0;
+                }
             }
         }
     }
