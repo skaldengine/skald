@@ -213,20 +213,6 @@ impl World {
         self.sim = Some(Box::new(l));
         Ok(())
     }
-    /// Dateien neu lesen und mit dem weiterlaufen, was gerade ist
-    pub fn reload_sim(&mut self, a: &Assets) -> Result<()> {
-        let (Some(n), Some(l)) = (self.scene.sim.clone(), &self.sim) else { return self.plan_sim(a) };
-        if n != l.name {
-            return self.plan_sim(a);
-        }
-        let desc = SimDesc::read(&files(a, &n)?, &[])?;
-        let sim = Sim::load(desc, &soil(self), &l.sim.save()?)?;
-        let new = Living::with(a, self, &n, sim)?;
-        if let Some(mut old) = self.sim.take() {
-            old.solid.clear(self);
-        }
-        self.enter_sim(a, new)
-    }
 }
 impl Living {
     /// Diese hervorheben, sonst niemanden

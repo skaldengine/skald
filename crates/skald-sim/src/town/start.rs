@@ -22,7 +22,7 @@ impl Town {
             let kind = self.list.works.iter().position(|w| w.name == b.kind).unwrap_or(0);
             let mut f = match b.yaw {
                 Some(yaw) => self.placed(s, kind, b.pos.into(), yaw),
-                None => self.fits(s, kind, b.pos.into(), 0.0),
+                None => self.moved(s, kind, b.pos.into(), 0.0),
             };
             if f.why.starts_with("costs") || f.why.starts_with("needs ") && self.list.works[kind].on.is_none() {
                 f.why.clear();

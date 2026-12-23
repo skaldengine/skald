@@ -20,6 +20,7 @@ struct Head {
     tick: u32,
     clock: [f32; 3],
     seed: u64,
+    /// Nur was ein Skript geändert hat: Für alles andere gilt, was heute in der Datei steht
     params: BTreeMap<String, f32>,
     tables: Vec<Sheet>,
     /// Ziel und Zahl je Befehl
@@ -86,7 +87,7 @@ impl Sim {
             tick: self.clock.tick,
             clock: self.clock.state(),
             seed: self.stage.seed,
-            params: self.stage.params.iter().cloned().collect(),
+            params: self.stage.params.iter().filter(|p| self.desc.param.get(&p.0) != Some(&p.1)).cloned().collect(),
             orders: self.orders.iter().map(|o| o.as_ref().map(|o| (o.to.into(), o.many))).collect(),
             series: (every, since, len, all.clone()),
             tables,

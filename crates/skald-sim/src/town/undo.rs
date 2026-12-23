@@ -37,6 +37,16 @@ impl Log {
             self.done.pop_front();
         }
     }
+    /// Dasselbe Haus steht wieder, nur unter einer anderen Kennung: Auch die Schritte davor meinen jetzt dieses
+    fn rename(&mut self, old: Id, new: Id) {
+        for st in self.done.iter_mut().chain(&mut self.undone) {
+            if let Step::House { id, .. } = st
+                && *id == old
+            {
+                *id = new;
+            }
+        }
+    }
     pub fn len(&self) -> (usize, usize) {
         (self.done.len(), self.undone.len())
     }
@@ -121,7 +131,9 @@ impl Town {
                     if built {
                         self.bill(s, kind, 1.0);
                     }
-                    self.put_up(s, &f).map(|h| s.tables[HOUSES].id(h)).unwrap_or_default()
+                    let new = self.put_up(s, &f).map(|h| s.tables[HOUSES].id(h)).unwrap_or_default();
+                    self.undo.rename(id, new);
+                    new
                 } else {
                     if let Some(h) = s.tables[HOUSES].at(id) {
                         // Das Geld zum Anfangen geht dorthin zurück, woher es kam
