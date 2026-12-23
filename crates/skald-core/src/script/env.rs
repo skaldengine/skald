@@ -3,7 +3,7 @@ use super::{
     access::{attempt, with},
     error::{bad, err},
 };
-use crate::world::World;
+use crate::world::{World, merge};
 use anyhow::{Context, Result, ensure};
 use mlua::{LuaSerdeExt, UserData, UserDataMethods, Value};
 use serde_json::{Map, Value as Json};
@@ -27,13 +27,22 @@ impl UserData for EnvU {
 pub(super) fn names(o: &Map<String, Json>) -> String {
     o.keys().cloned().collect::<Vec<_>>().join(", ")
 }
+/// Ein Wert, wie ihn die Kamera sieht, mit allen Stimmungen
+pub(super) fn here(lua: &mlua::Lua, k: &str) -> mlua::Result<Value> {
+    let j = with(lua, |w| serde_json::to_value(w.env()))?.map_err(mlua::Error::external)?;
+    j.get(k).map_or_else(|| bad(format!("env.{k} does not exist")), |v| lua.to_value(v))
+}
 impl World {
     pub fn set_env(&mut self, k: &str, v: Json) -> Result<()> {
         let mut j = serde_json::to_value(&self.scene.env)?;
         let o = j.as_object_mut().unwrap();
         ensure!(o.contains_key(k), "env.{k} does not exist. Available: {}", names(o));
-        o.insert(k.into(), v);
-        self.scene.env = serde_json::from_value(j).with_context(|| format!("env.{k}"))?;
+        // Tabellen wie `grade` ändern nur, was darin genannt ist. Leeres aus Luau kommt als leere Tabelle an
+        let list = o[k].is_array() && v.as_object().is_some_and(Map::is_empty);
+        merge(&mut o[k], if list { Json::Array(vec![]) } else { v });
+        let env = serde_json::from_value(j).with_context(|| format!("env.{k}"))?;
+        self.moods.check_env(&env)?;
+        self.scene.env = env;
         Ok(())
     }
 }

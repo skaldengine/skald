@@ -66,9 +66,9 @@ impl Toast {
         let s = &ui.visuals().popup_shadow;
         let f = Frame::new().fill(theme::POPUP).corner_radius(7).inner_margin(Margin::symmetric(12, 8)).shadow(*s);
         f.stroke(Stroke::new(1.0, color.gamma_multiply(0.45))).show(ui, |ui| {
+            ui.set_max_width(440.0);
             ui.horizontal(|ui| {
                 ui.label(theme::solid(icon).color(color));
-                ui.set_max_width(420.0);
                 ui.label(&self.text);
             });
         });

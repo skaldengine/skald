@@ -49,7 +49,8 @@ fn numbers(ui: &mut Ui, cx: &Cx) {
     }
     let [used, all] = s.memory;
     ui.label(text(format!("{used} of {all} MB"), theme::FAINT)).on_hover_text("Graphics memory");
-    ui.label(text(format!("GPU {:.1} ms", s.gpu_ms), theme::WEAK)).on_hover_ui(|ui| {
+    let gpu = if s.gpu_ms > 0.0 { format!("GPU {:.1} ms", s.gpu_ms) } else { "GPU –".into() };
+    ui.label(text(gpu, theme::WEAK)).on_hover_ui(|ui| {
         for (n, t) in &s.scopes {
             ui.label(text(format!("{t:>6.2} ms   {n}"), theme::TEXT));
         }

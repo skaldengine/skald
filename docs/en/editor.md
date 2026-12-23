@@ -75,6 +75,7 @@ Drag a tab to dock its panel somewhere else. Right click a tab to open it in a w
 | `run` | id of a command, for example `edit.undo` |
 | `camera` | `pos`, `target` |
 | `wait` | frames, 60 per second |
+| `settle` | wait until everything is loaded and every preview is drawn, at most this many seconds |
 | `see`, `miss` | this text must be visible, must not be visible |
 | `eval` | Luau in the world that is visible, `is` is the expected result |
 | `shot` | picture of the whole editor |

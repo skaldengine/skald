@@ -29,7 +29,7 @@ pub struct App {
 impl App {
     pub fn new(root: &Path, game: &str, validate: bool, o: Opts) -> Result<Self> {
         let (root, game) = (root.into(), game.into());
-        let (pad, last) = (Pad::new(), Instant::now());
+        let (pad, last) = (Pad::default(), Instant::now());
         Ok(Self { root, game, validate, o, panes: vec![], desk: None, pad, last, result: Ok(()) })
     }
     fn open(&mut self, el: &ActiveEventLoop) -> Result<()> {
@@ -81,7 +81,8 @@ impl App {
             };
             let mut keys = Input::default();
             if i == 0 {
-                keys = self.pad.take((now - self.last).as_secs_f32(), d.shell.ed.play.captured);
+                let scale = d.shell.wins[0].ctx.pixels_per_point();
+                keys = self.pad.take((now - self.last).as_secs_f32(), d, scale)?;
                 self.last = now;
             }
             let raw = p.input();
@@ -89,7 +90,7 @@ impl App {
             p.stale |= r.stale;
             p.due = Instant::now() + r.again.min(Duration::from_secs(3600));
             p.state.handle_platform_output(&p.win, r.platform);
-            p.grab(i == 0 && (d.shell.ed.look.flying || d.shell.ed.play.captured));
+            p.grab(i == 0 && (d.shell.ed.look.flying || d.shell.ed.play.captured && !self.pad.cursor));
             if let Some(w) = d.shell.wins.get_mut(i) {
                 p.place(&mut w.place);
             }

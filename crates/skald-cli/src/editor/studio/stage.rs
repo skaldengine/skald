@@ -2,10 +2,10 @@
 use anyhow::Result;
 use glam::Vec3;
 use skald_asset::{RawMesh, Vertex, pack_normal};
-use skald_core::world::World;
+use skald_core::{assets::Assets, world::World};
 use skald_editor::{asset::AssetKind, preview::Want};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     f32::consts::{PI, TAU},
     path::Path,
     sync::Arc,
@@ -55,6 +55,7 @@ impl Size {
     }
 }
 pub const FOV: f32 = 28.0;
+const GREY: &str = "a = { set = \"snow_packed\", size = 1.0, tint = [0.4, 0.4, 0.4] }\nsnow = 0\nwear = 0\n";
 
 /// Texte der Bühne, sie liegen nur im Speicher
 pub fn texts(w: &Want, s: &Size) -> BTreeMap<String, Arc<str>> {
@@ -93,14 +94,28 @@ pub fn texts(w: &Want, s: &Size) -> BTreeMap<String, Arc<str>> {
     );
     let dark = "a = { set = \"snow_packed\", size = 0.7, tint = [0.045, 0.05, 0.058], rough = 1.1, bump = 0.12 }\n\
                 snow = 0\nwear = 0\n";
-    let ball = "a = { set = \"snow_packed\", size = 1.0, tint = [0.4, 0.4, 0.4] }\nsnow = 0\nwear = 0\n";
-    let own = format!("[{FLOOR}]\n{dark}\n[{BALL}]\n{ball}");
+    let own = format!("[{FLOOR}]\n{dark}\n[{BALL}]\n{GREY}");
     [
         (format!("scenes/{SCENE}.toml"), scene.into()),
         (format!("scripts/{SCENE}.luau"), "".into()),
         (format!("materials/{SCENE}.toml"), own.into()),
     ]
     .into()
+}
+/// Modelle anderer Spiele bringen Materialien mit, die es hier nicht gibt: Grau statt gar nichts
+pub fn lend(a: &mut Assets) -> Result<()> {
+    let have: BTreeSet<String> = a.materials()?.into_iter().map(|m| m.0).collect();
+    let all: BTreeSet<&String> = a.models.values().flat_map(|m| &m.materials).filter(|m| !have.contains(*m)).collect();
+    if all.is_empty() {
+        return Ok(());
+    }
+    let file = format!("materials/{SCENE}.toml");
+    let mut texts = a.unsaved.all();
+    let mut t = texts.get(&file).map_or_else(String::new, |t| t.to_string());
+    all.iter().for_each(|n| t += &format!("\n[{}]\n{GREY}", serde_json::Value::from(n.as_str())));
+    texts.insert(file, t.into());
+    a.unsaved.replace(texts);
+    Ok(())
 }
 
 /// Kugel und Boden, einmal geschrieben. Sie liegen bei den Grundtexturen, wo jedes Spiel sie findet

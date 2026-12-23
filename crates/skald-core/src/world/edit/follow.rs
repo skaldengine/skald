@@ -93,6 +93,9 @@ impl World {
         self.scene = s;
         let moved = done.made + done.gone + done.kept > 0;
         self.follow_scatter(a, &mut f.scatter, moved, &mut done, &mut bad);
+        if let Err(e) = self.set_the_mood(a) {
+            bad.get_or_insert(e);
+        }
         bad.map_or(Ok(done), Err)
     }
     fn follow_entities(

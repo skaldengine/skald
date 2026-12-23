@@ -8,7 +8,10 @@ use skald_editor::{
     egui::{self, RawInput, ViewportId, pos2, vec2},
     paint::Canvas,
 };
-use std::path::{Path, PathBuf};
+use std::{
+    path::{Path, PathBuf},
+    time::{Duration, Instant},
+};
 
 pub struct Stage {
     pub desk: Desk,
@@ -86,6 +89,15 @@ impl Stage {
             self.desk.frame(0, raw, self.size, &mut self.canvas, None, keys)?;
         }
         Ok(())
+    }
+    pub fn settle(&mut self, most: f32) -> Result<()> {
+        let end = Instant::now() + Duration::from_secs_f32(most);
+        self.frames(10)?;
+        while self.desk.drawing || self.desk.busy > 1 {
+            ensure!(Instant::now() < end, "after {most} seconds the editor still has something to load");
+            self.frames(1)?;
+        }
+        self.frames(5)
     }
     pub fn shot(&mut self, p: &Path) -> Result<()> {
         let (w, h, px) = self.canvas.capture()?;

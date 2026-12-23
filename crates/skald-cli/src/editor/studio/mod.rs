@@ -158,6 +158,7 @@ impl Studio {
         let models = std::mem::take(&mut e.a.models);
         e.a = dress(a, &n.want, &n.size);
         e.a.models = models;
+        stage::lend(&mut e.a)?;
         n.left = SETTLE;
         let m = e.a.materials()?;
         e.use_materials(&m)
@@ -171,6 +172,7 @@ impl Studio {
             let need = SceneDesc::load(&a, SCENE)?.models().cloned().collect();
             a.ready(&need)?;
             a.load_infos(&need)?;
+            stage::lend(&mut a)?;
             for _ in 0..2 {
                 let new = Size::of(&Game::world(&a, SCENE)?, &a.models);
                 if new == size {
@@ -180,6 +182,7 @@ impl Studio {
                 let models = std::mem::take(&mut a.models);
                 a = dress(&a, &w, &size);
                 a.models = models;
+                stage::lend(&mut a)?;
             }
             let world = Game::world(&a, SCENE)?;
             Ok((a, world, size))

@@ -160,7 +160,7 @@ fn shipped(game: &Path) -> Vec<PathBuf> {
     let pictures = game.join("ui");
     let voice = game.join("voice");
     v.retain(|p| match p.extension().and_then(|x| x.to_str()).unwrap_or("") {
-        "toml" | "luau" | "talk" => true,
+        "toml" | "luau" | "talk" | "cube" => true,
         "png" | "jpg" => p.starts_with(&pictures),
         "ogg" | "wav" => p.starts_with(&voice),
         _ => false,

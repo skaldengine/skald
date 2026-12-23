@@ -37,6 +37,8 @@ pub enum Button {
 pub enum Step {
     /// Bilder warten
     Wait(u32),
+    /// Warten, bis alles geladen und jedes Vorschaubild gezeichnet ist, höchstens so viele Sekunden
+    Settle(f32),
     Click(Spot),
     Double(Spot),
     Menu(Spot),
@@ -133,6 +135,7 @@ impl Stage {
     pub fn act(&mut self, s: Step) -> Result<()> {
         match s {
             Step::Wait(n) => self.frames(n),
+            Step::Settle(most) => self.settle(most),
             Step::Click(s) => self.click(&s, PointerButton::Primary),
             Step::Menu(s) => self.click(&s, PointerButton::Secondary),
             Step::Double(s) => {

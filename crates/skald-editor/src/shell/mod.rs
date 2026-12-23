@@ -162,8 +162,12 @@ impl Cx<'_> {
         }
     }
     fn shortcuts(&mut self, ctx: &Context) {
-        // Beim Spielen gehören alle Tasten dem Spiel, beim Fliegen die Buchstaben der Kamera
-        if self.ed.play.captured || self.ed.look.busy || self.ed.question.is_some() {
+        // Beim Spielen gehören alle Tasten dem Spiel, bis auf die zum Anhalten. Beim Fliegen die Buchstaben der Kamera
+        if self.ed.play.captured {
+            let all = self.ed.keys.pressed(ctx, false);
+            return all.into_iter().filter(|a| a.id.starts_with("play.")).for_each(|a| self.act(a));
+        }
+        if self.ed.look.busy || self.ed.question.is_some() {
             return;
         }
         let typing = ctx.egui_wants_keyboard_input() || self.ed.look.flying;

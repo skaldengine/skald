@@ -7,6 +7,11 @@ use std::time::{Duration, Instant};
 /// So lange bleibt die Tonausgabe nach dem letzten Klang offen
 const OPEN: Duration = Duration::from_secs(30);
 
+/// Tonausgabe auf dem Gerät aus den Einstellungen
+pub fn open(s: &Session) -> Option<Audio> {
+    Audio::open(&s.e.a.sounds(), s.e.a.desk.settings.get("sound.device").text())
+}
+
 #[derive(Default)]
 pub struct Sound(Option<Instant>);
 
@@ -19,7 +24,7 @@ impl Sound {
             return;
         }
         if s.e.audio.is_none() {
-            s.e.audio = Audio::open(&s.e.a.sounds());
+            s.e.audio = open(s);
         }
         let Some(a) = &mut s.e.audio else { return };
         a.silence(0.05);

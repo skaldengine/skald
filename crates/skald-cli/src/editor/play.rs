@@ -1,8 +1,8 @@
 //! Szene wechseln, neu aufbauen, spielen und danach genau zum Stand davor zurück.
-use super::desk::Desk;
+use super::{desk::Desk, sound};
 use crate::{engine::Engine, session::Session};
 use anyhow::Result;
-use skald_core::{audio::Audio, input::Input, script::Game};
+use skald_core::{input::Input, script::Game};
 use skald_editor::{
     Editor,
     play::{Mode, Start},
@@ -72,7 +72,7 @@ impl Desk {
         }
         let s = self.game.as_mut().unwrap();
         if !self.mute && s.e.audio.is_none() {
-            s.e.audio = Audio::open(&s.e.a.sounds());
+            s.e.audio = sound::open(s);
         }
         (s.paused, s.error) = (false, None);
         self.dev.still = false;

@@ -53,7 +53,7 @@ impl Panel for Shelf {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
         let mut area = ui.available_rect_before_wrap();
         self.preview(ui, cx, &mut area);
-        let side = area.with_max_x(area.left() + 132.0);
+        let side = area.with_max_x(area.left() + 146.0);
         ui.scope_builder(egui::UiBuilder::new().max_rect(side), |ui| self.kinds(ui, cx));
         ui.painter().vline(side.right(), side.y_range(), egui::Stroke::new(1.0, theme::LINE));
         ui.scope_builder(egui::UiBuilder::new().max_rect(area.with_min_x(side.right() + 1.0)), |ui| {

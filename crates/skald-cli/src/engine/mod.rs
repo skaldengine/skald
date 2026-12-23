@@ -212,6 +212,7 @@ impl Engine {
     }
     /// Dasselbe, aber das bisherige Spiel bleibt am Leben
     pub fn exchange(&mut self, g: Game) -> Result<Game> {
+        self.a.upload_luts(&mut self.r)?;
         // Zurückspulen und Neuladen ändert nicht, was dieser Rechner kann
         g.world.borrow_mut().desk.machine = self.a.desk.machine.clone();
         let old = std::mem::replace(&mut self.game, g);
