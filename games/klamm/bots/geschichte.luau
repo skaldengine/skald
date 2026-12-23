@@ -8,6 +8,7 @@ local save, codex, bag = require("skald/save"), require("skald/codex"), require(
 local merk = store._geschichte or { teil = "titel" }
 store._geschichte = merk
 local seit, tick, wer = 0, 0, spiel or hoehle
+local fertig = nil -- seit wann die Laibe gefunden sind
 
 local function weiter(teil)
     merk.teil = teil
@@ -41,7 +42,7 @@ end
 local T = {}
 function T.titel(P)
     if P.phase == "titel" then return if P.t > 3 then tippe("use") else {} end
-    if P.phase ~= "spiel" then return {} end
+    if P.phase ~= "spiel" or P.t < 0.5 then return {} end
     muss(quests.state("quelle") == "active", "der Weg zur Quelle ist kein Auftrag")
     weiter("halm")
     return {}
@@ -56,7 +57,7 @@ function T.halm(P)
         weiter("tragen")
         return {}
     end
-    if not dialogue.active then return weg(P, 45) or hin_zu(P.h, halm.pos, 1.9) or tippe("use") end
+    if not dialogue.active then return weg(P, 36.5) or hin_zu(P.h, halm.pos, 1.9) or tippe("use") end
     if #dialogue.choices() == 0 then
         dialogue.next()
         return {}
@@ -89,7 +90,8 @@ end
 function T.berg(P)
     if spiel then return if P.phase == "spiel" then weg(P, 1e3) else {} end
     if facts.brot.reihe then
-        if seit < 0.4 then return {} end
+        fertig = fertig or time.now
+        if time.now - fertig < 0.4 then return {} end
         muss(quests.state("brot") == "done", "das zwölfte Brot ist nicht erledigt")
         muss(quests.state("quelle", "berg") == "active", "der Wasserfall zählt nicht")
         return hin_und_her("ende")

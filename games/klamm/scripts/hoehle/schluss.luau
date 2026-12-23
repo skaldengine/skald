@@ -32,8 +32,10 @@ end
 local function zeichne_ende()
     local a = O.ende
     -- Kam das Brot an, steht das vor allem anderen
-    local texte = table.clone(a.text)
-    if facts.brot.gelegt then table.insert(texte, 1, "ende.brot") end
+    local texte = if facts.brot.gelegt then { "ende.brot" } else {}
+    for _, z in a.text do
+        table.insert(texte, z)
+    end
     local d = a.dauer / (#texte + 0.4)
     for i, z in texte do
         local t = P.te - (i - 1) * d - 4

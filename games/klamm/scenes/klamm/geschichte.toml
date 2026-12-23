@@ -2,19 +2,19 @@
 [[entity]]
 name = "halm"
 character = "halm"
-pos = [-5.35, 0, 29.7]
+pos = [-5.55, 0, 40.7]
 ground = true
-rot = [-112, 0, 0]
+rot = [-118, 0, 0]
 [[entity]]                      # seine Laterne auf einem Stein, Licht von schräg unten
 model = "rock_07"
-pos = [-6.05, -0.12, 30.35]
+pos = [-6.35, -0.1, 41.55]
 ground = true
 rot = [70, 0, 0]
 scale = 0.55
 [[entity]]
 name = "halm_laterne"
 model = "wooden_lantern_01"
-pos = [-5.7, 0.0, 30.75]
+pos = [-5.25, 0.0, 41.75]
 ground = true
 rot = [20, 0, 0]
 scale = 1.1

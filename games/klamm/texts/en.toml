@@ -253,12 +253,28 @@
 "ui.codex_new" = "In the journal"
 
 #: text
+#= "Kosten"
+"ui.cost" = "Cost"
+
+#: text
 #= "Du trägst nichts bei dir"
 "ui.empty_bag" = "You carry nothing"
 
 #: text
 #= "Erhalten"
 "ui.item_new" = "Received"
+
+#: text
+#= "Gemeistert"
+"ui.locked_full" = "Mastered"
+
+#: text
+#= "Braucht erst eine andere Fähigkeit"
+"ui.locked_needs" = "Needs another skill first"
+
+#: text
+#= "Nicht genug Punkte"
+"ui.locked_points" = "Not enough points"
 
 #: text
 #= "Noch nichts entdeckt"
@@ -299,6 +315,14 @@
 #: text
 #= "Aufträge"
 "ui.page_quests" = "Quests"
+
+#: text
+#= "Fähigkeiten"
+"ui.page_skills" = "Skills"
+
+#: text
+#= "Punkte"
+"ui.points" = "Points"
 
 #: text
 #= "Auftrag erfüllt"
@@ -689,29 +713,3 @@
 #: Wanderer
 #= "Die Kleine vom Müller hat eine Tochter."
 "talk.halm.wanderer_00842e0" = "The miller's little girl has a daughter."
-
-## ---- ui ----
-
-#: skald/journal
-#= "Not enough points"
-"ui.locked_points" = ""
-
-#: skald/journal
-#= "Needs another skill first"
-"ui.locked_needs" = ""
-
-#: skald/journal
-#= "Mastered"
-"ui.locked_full" = ""
-
-#: skald/journal
-#= "Cost"
-"ui.cost" = ""
-
-#: skald/journal
-#= "Points"
-"ui.points" = ""
-
-#: skald/journal
-#= "Skills"
-"ui.page_skills" = ""
