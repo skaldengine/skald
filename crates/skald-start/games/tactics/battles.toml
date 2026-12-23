@@ -1,0 +1,37 @@
+# The battles, one character per square. scripts/field.luau reads them with data("battles").
+#   #  pillar: nobody gets through, nobody sees past    o  rock: in the way, but one sees over it
+#   .  floor                                            (a space is a hole)
+#   B S M  our three    r s b  the others, see units.toml
+[[battle]]
+name = "The gate"
+map = '''
+#..r.r..#
+....o....
+..#...#..
+.........
+..#...#..
+....o....
+#..BSM..#
+'''
+[[battle]]
+name = "The ford"
+map = '''
+.r..s..r.
+...  ...o
+.#.  .#..
+.........
+o..  ..#.
+.#.  ....
+..BSM..o.
+'''
+[[battle]]
+name = "The hill"
+map = '''
+#.s.b.s.#
+..#...#..
+.r..o..r.
+.........
+.o.#.#.o.
+.........
+#..BSM..#
+'''

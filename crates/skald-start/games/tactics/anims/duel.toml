@@ -1,0 +1,49 @@
+# Movements are poses with a time. Axes: x right, y up, forward is negative z. More: skald docs animation
+[guard]                     # sword in front of the body
+loop = true
+key = [
+  { t = 0.0, hips = [0, -0.05, 0], hips_rot = [-14, 0, 0], spine = [4, 2, 0], chest = [6, 2, 0], head = [6, 0, 0], hand_l = [-0.26, -0.42, -0.14], hand_r = [0.22, -0.40, -0.26], blade = [-0.22, 0.62, -0.75], elbow_l = 16, elbow_r = 14, foot_l = [-0.14, 0, -0.14, 6], foot_r = [0.15, 0, 0.14, -26], knees = [6, 10], grip = [0.5, 0.95] },
+  { t = 1.7, hips = [0, -0.06, 0], chest = [6, 3.5, 0], hand_r = [0.22, -0.39, -0.26] },
+  { t = 3.4, hips = [0, -0.05, 0], chest = [6, 2, 0], hand_r = [0.22, -0.40, -0.26] },
+]
+[lean]                      # beside an upright staff
+loop = true
+key = [
+  { t = 0.0, hips = [0, -0.03, 0], hips_rot = [-6, 0, 0], spine = [2, 0, 0], chest = [2, 2, 0], hand_l = [-0.27, -0.50, -0.06], hand_r = [0.33, -0.36, -0.20], blade = [0.04, 1.0, -0.06], elbow_l = 12, elbow_r = 10, foot_l = [-0.13, 0, -0.08, 12], foot_r = [0.13, 0, 0.06, -16], knees = [5, 7], grip = [0.3, 0.95] },
+  { t = 2.1, hips = [0, -0.04, 0], chest = [3, 3.5, 0], blade = [0.05, 1.0, -0.04] },
+  { t = 4.2, hips = [0, -0.03, 0], chest = [2, 2, 0], blade = [0.04, 1.0, -0.06] },
+]
+[lurk]                      # bent forward, club low
+loop = true
+key = [
+  { t = 0.0, hips = [0, -0.10, 0], spine = [0, 14, 0], chest = [0, 12, 0], head = [0, -18, 0], hand_l = [-0.26, -0.38, -0.24], hand_r = [0.30, -0.46, -0.14], blade = [0.24, -0.35, -0.90], elbow_l = 26, elbow_r = 22, foot_l = [-0.15, 0, -0.10, 12], foot_r = [0.15, 0, 0.12, -14], knees = [10, 10], grip = [0.2, 0.95] },
+  { t = 1.1, hips = [0, -0.12, 0], chest = [4, 14, 0], hand_l = [-0.28, -0.34, -0.26] },
+  { t = 2.2, hips = [0, -0.10, 0], chest = [0, 12, 0], hand_l = [-0.26, -0.38, -0.24] },
+]
+[strike]                    # from above to the other side. It hits after 0.34 s
+base = "guard"
+upper = true
+key = [
+  { t = 0.0 },
+  { t = 0.22, ease = "raus", spine = [-16, -4, 0], chest = [-24, -6, 0], hand_r = [0.34, 0.14, 0.02], blade = [0.35, 0.80, 0.45], elbow_r = 42 },
+  { t = 0.36, ease = "rein", spine = [14, 14, 0], chest = [24, 18, 0], hand_r = [-0.08, -0.26, -0.56], blade = [-0.62, -0.30, -0.72], elbow_r = 14 },
+  { t = 0.55, spine = [14, 12, 0], chest = [24, 15, 0], hand_r = [-0.12, -0.32, -0.50] },
+  { t = 0.95, spine = [4, 2, 0], chest = [6, 2, 0], hand_r = [0.22, -0.40, -0.26], blade = [-0.22, 0.62, -0.75] },
+]
+[cast]                      # the staff goes up and forward. It leaves after 0.34 s
+base = "lean"
+upper = true
+key = [
+  { t = 0.0 },
+  { t = 0.20, ease = "raus", chest = [-8, -8, 0], hand_r = [0.34, -0.12, -0.08], blade = [0.05, 0.95, 0.30], hand_l = [-0.30, -0.24, -0.24] },
+  { t = 0.36, ease = "rein", chest = [10, 8, 0], hand_r = [0.22, -0.10, -0.50], blade = [0.0, 0.72, -0.70], hand_l = [-0.30, -0.14, -0.40], grip = [0.05, 0.95] },
+  { t = 0.62, hand_r = [0.22, -0.12, -0.48] },
+  { t = 1.05, chest = [2, 2, 0], hand_r = [0.33, -0.36, -0.20], blade = [0.04, 1.0, -0.06], hand_l = [-0.27, -0.50, -0.06], grip = [0.3, 0.95] },
+]
+[fall]
+key = [
+  { t = 0.0 },
+  { t = 0.22, ease = "raus", hips = [0, -0.10, 0.12], spine = [0, -16, 0], chest = [6, -20, 0], head = [0, -20, 0], hand_l = [-0.42, -0.10, -0.16], hand_r = [0.44, -0.06, -0.12] },
+  { t = 0.62, ease = "rein", hips = [0, -0.76, 0.30], hips_rot = [8, -78, 0], spine = [0, -4, 0], chest = [4, -4, 0], head = [14, -4, 0], hand_l = [-0.52, -0.10, 0.06], hand_r = [0.56, 0.02, 0.04], exact = 1, foot_l = [-0.16, 0.05, -0.52, 14], foot_r = [0.20, 0.03, -0.46, -20] },
+  { t = 0.74, hips = [0, -0.79, 0.32] },
+]

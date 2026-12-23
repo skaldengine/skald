@@ -1,4 +1,5 @@
 //! Modelle der Startspiele: hier steht die Liste, gebaut wird in den Dateien daneben.
+mod arms;
 mod board;
 mod bridge;
 mod crystal;
@@ -68,6 +69,8 @@ const ALL: &[(&str, Make)] = &[
     // Rätsel
     ("tile", board::tile), ("bollard", board::bollard), ("stone", board::stone), ("socket", board::socket),
     ("mirror", board::mirror), ("source", board::source), ("altar", board::altar), ("beam", board::beam),
+    // Waffen
+    ("sword", arms::sword), ("staff", arms::staff), ("club", arms::club),
     // Strecke
     ("kart", kart::kart), ("kart_front", kart::kart_front), ("kart_rear", kart::kart_rear), ("gantry", kart::gantry),
     ("cone", kart::cone),
