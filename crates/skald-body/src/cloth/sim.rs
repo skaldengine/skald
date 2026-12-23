@@ -15,6 +15,8 @@ const NEAR: f32 = 0.22;
 /// So viel Luft bleibt dabei auch, wenn sich nichts bewegt
 const SPARE: f32 = 0.04;
 
+/// Windschatten: So viel der Luft hinter und neben einem Körper läuft mit ihm mit
+const WAKE: f32 = 0.32;
 /// Bis zu dieser Genauigkeit spüren nur die Punkte selbst den Körper, nicht auch die Fäden und Flächen dazwischen
 const PLAIN: f32 = 0.45;
 
@@ -45,6 +47,8 @@ pub struct Env<'a> {
 pub struct Cloth {
     pub p: Vec<Vec3A>,
     v: Vec<Vec3A>,
+    /// Wie sich die Luft um den Stoff bewegt: Wind und was der Körper mitreißt
+    air: Vec3A,
     /// Wie weit die Wirbel an ihm hinabgelaufen sind
     flap: f32,
     was: Vec<Vec3A>,
@@ -86,7 +90,9 @@ impl Cloth {
         if e.dt > 1e-5 {
             self.follow(e, d.follow);
             self.look_around(net, e, d.thick * e.unit);
-            let flow = (e.wind - (e.at.1 - self.at.1) / e.dt).length().min(15.0);
+            let own = (e.at.1 - self.at.1) / e.dt;
+            self.air = (e.wind + own.clamp_length_max(20.0) * WAKE).into();
+            let flow = (Vec3::from(self.air) - own).length().min(15.0);
             self.flap = (self.flap + e.dt * (1.5 + 1.6 * flow)) % std::f32::consts::TAU;
             let want = (e.dt / STEP * e.detail.clamp(0.04, 1.0)).ceil().clamp(1.0, 16.0) as u32;
             let h = e.dt / want as f32;
@@ -129,7 +135,7 @@ impl Cloth {
     }
     /// `from`, `to`: Anteil des Bildes am Anfang und Ende dieses Schritts
     fn small_step(&mut self, net: &Net, d: &ClothDesc, e: &Env, h: f32, from: f32, to: f32) {
-        air::blow(net, &self.p, &mut self.v, e, self.flap, (d.weight, d.air), h);
+        air::blow(net, &self.p, &mut self.v, (self.air, self.flap), (d.weight, d.air), h);
         let slow = (-(0.25 + e.drag) * h).exp();
         let bone = (self.at.0.slerp(e.at.0, to), self.at.1.lerp(e.at.1, to));
         let fall = Vec3A::from(e.gravity) * h;

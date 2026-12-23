@@ -228,6 +228,8 @@ stiff = 0.2
 | `rub` | 0.3 | Friction on body and ground |
 | `room` | 0.9 | How far a point may get away from its resting place, as a share of the length above it |
 
+The body shelters its cloth: a third of its own movement goes with the air around it, so a cape flies in a sprint without lying flat in the headwind.
+
 Cloth made of triangles instead of bones, which tears and hangs on walls, is described under [Physics](physics.md#cloth).
 
 ## Many characters
