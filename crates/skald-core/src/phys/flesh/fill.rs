@@ -80,7 +80,7 @@ pub(super) fn fill(points: &[Vec3], tris: &[[u32; 3]], cell: f32) -> Option<Fill
         cubes.insert(c);
     }
     let mut number: BTreeMap<[i32; 3], u32> = BTreeMap::new();
-    let (mut dots, mut cells) = (vec![], vec![]);
+    let (mut dots, mut cells) = (Vec::<Vec3>::new(), vec![]);
     for c in &largest(&cubes) {
         let v: [u32; 8] = std::array::from_fn(|k| {
             let at = std::array::from_fn(|b| c[b] + (k >> b & 1) as i32);
@@ -95,7 +95,12 @@ pub(super) fn fill(points: &[Vec3], tris: &[[u32; 3]], cell: f32) -> Option<Fill
         } else {
             [[1, 2, 4, 7], [0, 1, 2, 4], [3, 1, 2, 7], [5, 1, 4, 7], [6, 2, 4, 7]]
         };
-        cells.extend(split.map(|t| t.map(|k| v[k])));
+        cells.extend(split.map(|t| {
+            let [a, b, c, d] = t.map(|k| v[k]);
+            let at = |k: u32| dots[k as usize];
+            let six = (at(b) - at(a)).dot((at(c) - at(a)).cross(at(d) - at(a)));
+            if six > 0.0 { [a, b, c, d] } else { [a, c, b, d] }
+        }));
     }
     let turned = share.iter().map(|s| s.1).sum::<f32>() < 0.0;
     Some(Filled { points: dots, cells, volume: inner * step.x * step.y * step.z, turned })
