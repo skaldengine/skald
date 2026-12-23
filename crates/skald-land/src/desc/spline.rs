@@ -67,12 +67,19 @@ pub struct SplineDesc {
     /// Querschnitt, der die Linie entlang gezogen wird
     pub profile: Vec<[f32; 2]>,
     pub material: String,
+    /// Eine Mauer aus einzelnen Steinen, so lang etwa in Metern. 0 = ein glatter Körper
+    #[serde(skip_serializing_if = "smooth")]
+    pub stones: f32,
     /// Material der Brücken, leer = wie die Fläche
     pub bridge: String,
     pub sag: f32,
     /// Pflanzen bleiben so weit weg
     pub clear: f32,
     pub place: Vec<AlongDesc>,
+}
+/// Wer keine Steine will, dessen Prüfsumme bleibt, wie sie war
+fn smooth(stones: &f32) -> bool {
+    *stones <= 0.0
 }
 impl Default for SplineDesc {
     fn default() -> Self {
@@ -99,6 +106,7 @@ impl Default for SplineDesc {
             kerb: None,
             profile: vec![],
             material: String::new(),
+            stones: 0.0,
             bridge: String::new(),
             sag: 0.0,
             clear: 1.0,

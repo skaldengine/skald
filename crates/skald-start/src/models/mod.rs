@@ -112,7 +112,9 @@ pub fn find(name: &str) -> Option<Make> {
 }
 pub fn write(dir: &Path, names: &[impl AsRef<str> + Sync]) -> Result<()> {
     names.par_iter().map(AsRef::as_ref).try_for_each(|n| {
-        find(n).with_context(|| format!("there is no model '{n}'"))?().save(&dir.join(format!("{n}.skraw")))
+        find(n).with_context(|| format!("there is no model '{n}'"))?().save(&dir.join(format!("{n}.skraw")))?;
+        crate::progress::step();
+        Ok(())
     })
 }
 

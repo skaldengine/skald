@@ -3,6 +3,7 @@ use super::{
     Job,
     convert::{Cut, has_faces},
     looks::free,
+    merge::foreign,
     prefab::{body, text},
     slug,
     source::{Source, sentence},
@@ -18,6 +19,7 @@ const MOST: usize = 5000;
 
 pub fn run(j: &Job) -> Result<()> {
     let mut file = Source::new(&j.doc, &j.name, j.o)?;
+    file.looks.avoid(foreign(&j.dir, &j.name)?, &mut file.notes);
     let things: Vec<usize> =
         (0..file.nodes.len()).filter(|k| has_faces(&j.doc, &file.nodes[*k]) && file.roles[*k].seen()).collect();
     let count = things.len();

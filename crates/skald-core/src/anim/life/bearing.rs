@@ -27,6 +27,8 @@ pub(super) struct Bearing {
     pub rough: f32,
     grade: f32,
     was: [bool; 2],
+    /// So schnell fiel sie im letzten Bild, m/s bei 1,80 m
+    fall: f32,
 }
 /// Feder zu einem Ziel, das sich bewegt
 fn follow(s: &mut [Vec3; 3], goal: Vec3, rate: f32, soft: f32, dt: f32) -> Vec3 {
@@ -96,6 +98,20 @@ impl Bearing {
         out.turn[CHEST] += t * 0.5;
         out.turn[NECK] -= t * 0.3;
         out.turn[HEAD] -= t * 0.3;
+    }
+    /// Eine Landung geht in die Knie und in den Rücken, je tiefer der Fall, desto weiter. Nur für Figuren ohne Aufnahmen,
+    /// die anderen bringen ihre Landung mit
+    pub fn land(&mut self, w: f32, free: bool, f: &Frame) {
+        if f.i.airborne && free {
+            self.fall = -f.i.go.up / f.u.max(1e-3);
+            return;
+        }
+        let hard = (std::mem::take(&mut self.fall) - 1.5).clamp(0.0, 8.0) * w;
+        if free && hard > 0.0 {
+            // Die Federn kommen damit gut zwei Zentimeter und zwei Grad je m/s weit
+            self.sink[1].y -= 0.55 * hard;
+            self.trunk[1].x -= 0.50 * hard;
+        }
     }
     /// `face`: Drehung, die noch fehlt, `turn`: wie schnell sie sich dreht, `own`: was die Haltung davon schon zeigt
     fn lead(&mut self, (face, turn, own): (f32, f32, f32), w: f32, dt: f32, out: &mut Posture) {

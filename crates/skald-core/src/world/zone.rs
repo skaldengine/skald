@@ -114,10 +114,11 @@ impl World {
         let eye = self.seen_from.unwrap_or(self.cam.pos);
         let now = now || eye.distance(self.eye) > JUMP;
         self.eye = eye;
-        let mut wet = false;
+        let (mut wet, mut moved) = (false, false);
         for k in 0..self.zones.len() {
             let mut s = std::mem::take(&mut self.zones[k].state);
             let now = now || self.others.hurry(&self.zones[k].desc);
+            let first = std::mem::discriminant(&s);
             loop {
                 let before = std::mem::discriminant(&s);
                 s = self.tend(a, k, s, now, &mut wet)?;
@@ -125,7 +126,12 @@ impl World {
                     break;
                 }
             }
+            moved |= std::mem::discriminant(&s) != first && matches!(s, State::Here(_) | State::Away);
             self.zones[k].state = s;
+        }
+        if moved {
+            // Ihre Häuser verdrängen, was die Landschaft dort wachsen ließ
+            self.make_room(now);
         }
         let (more, first) = self.tend_scape();
         self.tend_water(wet || more, now || first)?;

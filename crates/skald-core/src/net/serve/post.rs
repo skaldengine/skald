@@ -75,6 +75,10 @@ impl Net {
                     s.seats[k].able = Some(key);
                     self.strike(k, 1.0);
                 }
+                Ok(Letter::Sim(b)) => {
+                    let weight = self.wished(k, &b);
+                    self.strike(k, weight);
+                }
                 Ok(Letter::With(secret)) => {
                     if !self.sit_beside(k, &secret) {
                         self.strike(k, 5.0);
@@ -122,6 +126,7 @@ impl Net {
         if let Some(p) = &mut self.players[k] {
             p.here = true;
         }
+        s.sim.anew(k);
         s.changed = true;
         if first || !again {
             self.deeds.push(if first { Deed::Join(k) } else { Deed::Back(k) });

@@ -37,6 +37,7 @@ pub mod pose;
 pub mod prefs;
 pub mod preview;
 pub mod profile;
+pub mod projects;
 pub mod prompt;
 pub mod question;
 pub mod review;

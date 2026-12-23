@@ -15,13 +15,17 @@ local N, S, L, T, Y, A = may("number"), may("string"), may("list"), may("table")
 -- Für jede Art
 local EVERY = {
     like = S, team = S, friends = L, squad = S, hp = N, poise = N, poise_regen = N, senses = T, search = N,
-    lose = N, every = N, data = T, home = A, tactics = T, drop = L, help = S, clips = T, ["do"] = L,
+    lose = N, every = N, data = T, home = A, tactics = T, drop = L, help = S, clips = T,
+    law = N, ["do"] = L,
 }
 local MELEE = {
     route = L, post = A, yaw = N, walk = N, wait = N, attacks = L, speed = N, stalk = N, combo = N, rest = L, ring = L,
     retreat = N, flank = N,
 }
 local WILD = { attacks = L, roam = N, walk = N, stalk = N, brave = N, speed = N, rest = L, ring = L }
+local PEOPLE = {
+    plan = L, safe = S, shy = Y, speed = N, call = N, social = N, shelter = S, wary = N, spread = N, lines = T,
+}
 local KEYS = {
     guard = MELEE,
     melee = MELEE,
@@ -30,7 +34,8 @@ local KEYS = {
     },
     beast = WILD,
     pack = WILD,
-    civilian = { plan = L, safe = S, shy = Y, speed = N, call = N },
+    civilian = PEOPLE,
+    villager = PEOPLE,
     trader = {
         plan = L, safe = S, shy = Y, speed = N, call = N, stall = S, open = L, greet = N, lines = T, yaw = N,
     },
@@ -44,7 +49,7 @@ local KEYS = {
     },
     mind = {},
 }
-local CLIPS = { calm = S, combat = S, hurt = S, death = S }
+local CLIPS = { calm = S, combat = S, hurt = S, death = S, talk = S }
 local TACTICS = { flankers = N, morale = N, regroup = N, rally = A }
 
 function M.kinds()

@@ -35,7 +35,7 @@ pub fn load(dir: &Path) -> Result<All> {
         .with_context(|| format!("{} has an error, fix that first", p.display()))
 }
 pub fn save(dir: &Path, all: &All) -> Result<()> {
-    Ok(std::fs::write(dir.join(FILE), format!("{HEAD}{}", toml::to_string(all)?))?)
+    skald_edit::write(&dir.join(FILE), &format!("{HEAD}{}", toml::to_string(all)?))
 }
 /// Von `dir` nach `file`, mit `/`
 pub fn way(dir: &Path, file: &Path) -> String {

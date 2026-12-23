@@ -12,6 +12,7 @@ pub mod roads;
 pub mod rule;
 mod save;
 mod series;
+pub mod share;
 mod sim;
 mod spots;
 pub mod table;

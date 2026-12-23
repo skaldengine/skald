@@ -1,4 +1,5 @@
 # What `skald new --kind survival` makes besides the files in this folder. It is not copied into the game.
+title = "Survival"
 about = "wood, stone and mushrooms by day, walls around a fire, and three nights in which somebody comes for it"
 models = [
     "plain", "hearth", "palisade", "wicket", "stakes", "bulwark", "stump", "axe", "club", "mushroom", "rock0", "rock1",

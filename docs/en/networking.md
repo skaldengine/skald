@@ -109,7 +109,7 @@ An entity that is in the scene file exists on both sides, and only what changes 
 
 [Zones](scene-format.md#zone-parts-of-a-large-world) come and go on the server around the figure of every player, on a client around its own camera. An entity from the file of a zone can be shared like one from the scene. With `rollback` all zones are there from the start, because everybody has to compute the same.
 
-What [breaks](physics.md#things-that-break) and which plants of a [landscape](land.md) are felled is decided by the server, for everything that every program has: the scene, its zones and shared entities. A client that calls `smash`, `crumble` or `mend` only pushes pieces that already lie loose. Who joins later sees the same holes and gaps. How single pieces fly is computed on each client, so loose debris lies a little differently everywhere: do not let a game depend on it. Things that a script spawned and that are not shared break on each client by themselves. Marks on walls (decals), particles and sounds are local: a script that makes them for everybody sends a message.
+What [breaks](physics.md#things-that-break) and which plants of a [landscape](land.md) are felled is decided by the server, for everything that every program has: the scene, its zones and shared entities. A client that calls `smash`, `crumble` or `mend` only pushes pieces that already lie loose. Cracks open for everybody and close when something is mended. Who joins later sees the same holes, cracks and gaps. How single pieces fly is computed on each client, so loose debris lies a little differently everywhere: do not let a game depend on it. Things that a script spawned and that are not shared break on each client by themselves. Marks on walls (decals), particles and sounds are local: a script that makes them for everybody sends a message.
 
 Characters bring their animation along. Velocity, walking, jumping, the clip that `e:play` started and its time, the base pose and the look target are shared, and hands and feet are computed on each client. So is the lean of a body that swims, dives or climbs. Where exactly its hands hold on is not sent, they follow the animation.
 
@@ -126,7 +126,7 @@ net.on("field", function(e, name, new)
 end)
 ```
 
-A [simulation](simulation.md) is not shared: with `sim` in the scene every program runs its own, and they drift apart. Leave decisions to the one of the server and share their results as entities or `[state]`.
+A [simulation](simulation.md) is computed by the server. Everybody else sees the same town or herd, a third of a second later, and what they build or order is a request to the server. Nothing has to be written for it, and `[share]` in the file of the simulation says how much may be sent and what they may ask for: [Several players](simulation.md#several-players). With `model = "rollback"` every program runs its own.
 
 In a [2D scene](2d.md) a sprite brings along its picture, the clip and its time, where it faces and how opaque it is, and a [figure of parts](2d.md#figures-of-parts-and-bones) also the motion on top and what a script did with `e:turn`, `e:reach` and `e:part`: up to six turned bones, four goals and any number of parts. `order`, `outline`, `values`, `flash` and `squash` are local. Bodies stand where the server has them. The own figure of a player in 2D is not ahead of the server, it answers after one ping: only characters are computed in advance. For a fast 2D game use `model = "rollback"`.
 
@@ -319,7 +319,8 @@ With `model = "rollback"` all programs start from the same state and exchange on
 - Make figures in `join`, not in `start()`. Even a player who is alone joins with the first step.
 - `net.send` with `from = "client"` reaches everybody in the same step, with at most 240 bytes. `from = "server"` is not sent at all, every program calls its own function. `lost` and `back` do not come: whoever is cut off stands still.
 - The order of `pairs` over a table with names as keys can differ between computers. Go through lists when the order matters.
-- Water that is computed (`sim` in `[[water]]`), the mesh of paths and a [simulation](simulation.md) are not taken back. Nothing that has to be equal may depend on them.
+- Water that is computed (`sim` in `[[water]]`), the mesh of paths and a [simulation](simulation.md) are not taken back. Nothing that has to be equal may depend on them. Water and paths look again where a wall, a rock or a tree came back.
+- The camera is somewhere else on every computer. The weather of a [region](land.md#regions), the event `region` and lightning therefore follow the oldest character of the scene. The sound of a region follows the camera of each player.
 - Put what has to be equal on all computers into `net.state` or on entities. Every second all programs compare a checksum of it. If they differ, the log names the first value that does, on which step, and what each side had. The one that differs computes the round again, and after the third time it is disconnected.
 
 A picture and a step are not the same thing here. Steps come at the fixed rate `tick`, and pictures between two steps are blended.

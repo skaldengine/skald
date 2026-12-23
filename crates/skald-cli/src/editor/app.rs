@@ -1,11 +1,21 @@
 //! `skald edit` im Fenster: Ereignisse verteilen, Takt halten.
-use super::{Opts, desk::Desk, input::Pad, windows::Pane};
+use super::{
+    Opts, Project, again,
+    desk::Desk,
+    front::{Front, nowhere},
+    input::Pad,
+    windows::Pane,
+};
 use crate::boot;
 use anyhow::Result;
 use raw_window_handle::HasDisplayHandle;
 use skald_core::files::Workspace;
 use skald_core::input::Input;
-use std::time::{Duration, Instant};
+use skald_editor::projects::Shelf;
+use std::{
+    path::{Path, PathBuf},
+    time::{Duration, Instant},
+};
 use winit::{
     application::ApplicationHandler,
     event::{DeviceEvent, DeviceId, WindowEvent},
@@ -14,26 +24,74 @@ use winit::{
 };
 
 pub struct App {
-    root: Workspace,
-    game: String,
+    /// Dateien der Engine
+    home: PathBuf,
+    project: Option<Project>,
     validate: bool,
     o: Opts,
     panes: Vec<Pane>,
+    /// Solange kein Projekt offen ist
+    front: Option<Front>,
     desk: Option<Desk>,
     pad: Pad,
     last: Instant,
     pub result: Result<()>,
 }
 impl App {
-    pub fn new(root: &Workspace, game: &str, validate: bool, o: Opts) -> Result<Self> {
-        let (root, game) = (root.clone(), game.into());
-        let (pad, last) = (Pad::default(), Instant::now());
-        Ok(Self { root, game, validate, o, panes: vec![], desk: None, pad, last, result: Ok(()) })
+    pub fn new(home: &Path, project: Option<Project>, validate: bool, o: Opts) -> Self {
+        let (home, pad, last) = (home.into(), Pad::default(), Instant::now());
+        Self { home, project, validate, o, panes: vec![], front: None, desk: None, pad, last, result: Ok(()) }
     }
     fn open(&mut self, el: &ActiveEventLoop) -> Result<()> {
-        let gpu = boot::gpu(Some(el.display_handle()?.as_raw()), self.validate, &self.root)?;
+        let root = self.project.as_ref().map_or_else(|| nowhere(&self.home), |p| p.0.clone());
+        let gpu = boot::gpu(Some(el.display_handle()?.as_raw()), self.validate, &root)?;
         log::info!("{} ({})", gpu.limits.name, gpu.limits.driver);
-        self.desk = Some(Desk::new(gpu, &self.root, &self.game, &self.o, false)?);
+        match &self.project {
+            Some((root, game)) => {
+                self.desk = Some(Desk::new(gpu, root, game, &self.o, false)?);
+                Shelf::default().remember(&root.game(game));
+            }
+            None => self.front = Some(Front::new(gpu, &self.home, Shelf::default())?),
+        }
+        Ok(())
+    }
+    /// Das Startfenster, bis ein Projekt ausgesucht ist
+    fn begin(&mut self, el: &ActiveEventLoop) -> Result<()> {
+        let Some(f) = &mut self.front else { return Ok(()) };
+        if self.panes.is_empty() {
+            self.panes.push(Pane::open(el, &f.gpu, &f.page.ctx, &f.page.place, "Skald")?);
+        }
+        let (p, now) = (&mut self.panes[0], Instant::now());
+        if p.due <= now {
+            match p.fit()? {
+                None => p.due = now + Duration::from_millis(100),
+                Some(size) => {
+                    let raw = p.input();
+                    let r = f.frame(raw, size, &mut p.canvas, Some(&p.swap))?;
+                    p.stale |= r.stale;
+                    p.due = Instant::now() + r.again.min(Duration::from_secs(3600));
+                    p.state.handle_platform_output(&p.win, r.platform);
+                }
+            }
+        }
+        el.set_control_flow(ControlFlow::WaitUntil(p.due));
+        let Some(dir) = f.page.chosen() else { return Ok(()) };
+        let (root, game) = Workspace::of(&self.home, &dir);
+        match Desk::new(f.gpu.clone(), &root, &game, &self.o, false) {
+            Ok(d) => {
+                Shelf::default().remember(&dir);
+                f.gpu.wait_idle();
+                self.panes.clear();
+                (self.front, self.desk, self.project) = (None, Some(d), Some((root, game)));
+                el.set_control_flow(ControlFlow::Poll);
+            }
+            // Mit einem kaputten Projekt endet nicht der Editor
+            Err(e) => {
+                log::error!("{e:#}");
+                f.page.problem = Some(format!("{game} could not be opened: {e:#}"));
+                p.due = Instant::now();
+            }
+        }
         Ok(())
     }
     /// Zu jedem Fenster des Editors eines des Betriebssystems
@@ -51,6 +109,9 @@ impl App {
         Ok(())
     }
     fn round(&mut self, el: &ActiveEventLoop) -> Result<()> {
+        if self.front.is_some() {
+            return self.begin(el);
+        }
         self.windows(el)?;
         let Some(d) = &mut self.desk else { return Ok(()) };
         d.pump(false)?;
@@ -98,6 +159,10 @@ impl App {
         }
         if d.quit {
             d.shell.store(true);
+            if let Some(p) = d.next.take() {
+                let words = [("--mute", self.o.mute), ("--validate", self.validate)];
+                again::start(p, &words.iter().filter(|w| w.1).map(|w| w.0).collect::<Vec<_>>())?;
+            }
             el.exit();
         }
         // Befehle von außen kommen ohne Ereignis: oft genug nachsehen
@@ -114,15 +179,25 @@ fn title(d: &Desk) -> String {
 impl ApplicationHandler for App {
     fn resumed(&mut self, el: &ActiveEventLoop) {
         if self.desk.is_none()
+            && self.front.is_none()
             && let Err(e) = self.open(el)
         {
             self.result = Err(e);
             el.exit();
         }
     }
-    fn window_event(&mut self, _: &ActiveEventLoop, id: WindowId, e: WindowEvent) {
+    fn window_event(&mut self, el: &ActiveEventLoop, id: WindowId, e: WindowEvent) {
         let Some(i) = self.panes.iter().position(|p| p.win.id() == id) else { return };
-        let Some(d) = &mut self.desk else { return };
+        let Some(d) = &mut self.desk else {
+            if matches!(e, WindowEvent::CloseRequested) {
+                return el.exit();
+            }
+            let p = &mut self.panes[i];
+            if p.state.on_window_event(&p.win, &e).repaint {
+                p.due = Instant::now();
+            }
+            return;
+        };
         match &e {
             WindowEvent::CloseRequested if i == 0 => skald_editor::shell::quit(&mut d.shell.ed),
             WindowEvent::CloseRequested => {

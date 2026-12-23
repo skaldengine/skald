@@ -42,7 +42,9 @@ pub fn write(dir: &Path, names: &[impl AsRef<str> + Sync]) -> Result<()> {
     std::fs::create_dir_all(dir)?;
     names.par_iter().map(AsRef::as_ref).try_for_each(|n| {
         let f = find(n).with_context(|| format!("there is no sound '{n}'"))?;
-        Ok(std::fs::write(dir.join(format!("{n}.wav")), wav(&f()))?)
+        std::fs::write(dir.join(format!("{n}.wav")), wav(&f()))?;
+        crate::progress::step();
+        Ok(())
     })
 }
 fn wav(a: &[f32]) -> Vec<u8> {

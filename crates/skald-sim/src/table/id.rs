@@ -1,5 +1,6 @@
 //! Kennungen: Zeile und wievielte Belegung der Zeile. Wer auf etwas zeigt, das es nicht mehr gibt, merkt es.
 use bytemuck::{Pod, Zeroable};
+use serde::{Deserialize, Serialize};
 
 const ROW: u32 = 22;
 /// So viele Zeilen hat eine Tabelle höchstens
@@ -7,7 +8,7 @@ pub const MOST: usize = 1 << ROW;
 
 /// 0 = niemand
 #[repr(transparent)]
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Pod, Zeroable)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Pod, Zeroable, Serialize, Deserialize)]
 pub struct Id(pub u32);
 impl Id {
     pub const NONE: Self = Self(0);

@@ -2,6 +2,7 @@
 use super::{
     RATE,
     keys::{Keys, Lay},
+    slit::Slits,
 };
 use crate::world::{Lie, Wreck};
 use glam::Vec3;
@@ -21,6 +22,7 @@ pub(super) struct Ruin {
     gone: Option<f32>,
     /// Klumpen jedes Stücks, ein Eintrag je Riss
     parts: VecDeque<(f32, Box<[u32]>)>,
+    open: Slits,
     lumps: Vec<Clod>,
 }
 #[derive(Default)]
@@ -31,13 +33,22 @@ struct Clod {
 }
 impl Ruin {
     fn new(w: &Wreck, born: Option<f32>) -> Self {
-        let (parts, lumps) = (VecDeque::new(), vec![]);
-        Self { shards: w.shards.clone(), model: w.model.clone(), scale: w.scale, born, gone: None, parts, lumps }
+        Self {
+            shards: w.shards.clone(),
+            model: w.model.clone(),
+            scale: w.scale,
+            born,
+            gone: None,
+            parts: VecDeque::new(),
+            open: Slits::default(),
+            lumps: vec![],
+        }
     }
     fn record(&mut self, now: f32, w: &Wreck) {
         if self.parts.back().is_none_or(|p| !p.1.iter().copied().eq(w.parts())) {
             self.parts.push_back((now, w.parts().collect()));
         }
+        self.open.add(now, w.open());
         self.lumps.resize_with(w.lumps(), Clod::default);
         for (c, l) in self.lumps.iter_mut().zip(w.lies()) {
             let Some(((pos, rot), fading)) = l else { continue };
@@ -56,7 +67,8 @@ impl Ruin {
             let at: Lie = (l.pos, l.rot);
             Some((at, c.fades.map(|f| t - f).filter(|f| *f > 0.0)))
         };
-        Some(Wreck::once(&self.shards, &self.model, self.scale, parts, self.lumps.iter().map(lie), was))
+        let (open, lies) = (self.open.at(t), self.lumps.iter().map(lie));
+        Some(Wreck::once(&self.shards, &self.model, self.scale, parts, open, lies, was))
     }
 }
 /// Alles Zerbrochene, nach Nummer des Dings. Geflicktes kann ein zweites Mal brechen
@@ -87,6 +99,7 @@ impl Ruins {
                 while r.parts.get(1).is_some_and(|p| p.0 < old) {
                     r.parts.pop_front();
                 }
+                r.open.forget(old);
                 r.lumps.iter_mut().for_each(|c| c.keys.forget(old));
                 r.gone.is_none_or(|g| g > old)
             });
@@ -108,6 +121,7 @@ impl Ruins {
                 while r.parts.back().is_some_and(|p| p.0 > t) {
                     r.parts.pop_back();
                 }
+                r.open.undo(t);
                 for c in &mut r.lumps {
                     c.keys.undo(t);
                     c.fades = c.fades.filter(|f| *f <= t);
@@ -124,7 +138,10 @@ impl Ruins {
     pub fn bytes(&self) -> usize {
         let one = |r: &Ruin| {
             let parts: usize = r.parts.iter().map(|p| size_of_val(&*p.1)).sum();
-            size_of::<Ruin>() + parts + r.lumps.iter().map(|c| size_of::<Clod>() + c.keys.bytes()).sum::<usize>()
+            size_of::<Ruin>()
+                + parts
+                + r.open.bytes()
+                + r.lumps.iter().map(|c| size_of::<Clod>() + c.keys.bytes()).sum::<usize>()
         };
         self.0.values().flatten().map(one).sum()
     }
