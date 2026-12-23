@@ -4,7 +4,7 @@ use super::{
     material::{CUTOUT, FLESH, blows},
     pack::Packed,
 };
-use crate::gpu_types::MeshGpu;
+use crate::{Glow, gpu_types::MeshGpu};
 use anyhow::{Context, Result};
 use bytemuck::Zeroable;
 use glam::Vec3;
@@ -36,6 +36,8 @@ pub struct GpuMesh {
     pub tris: usize,
     /// Hat ausgeschnittene Blätter
     pub cut: bool,
+    /// Was daran leuchtet, für Lampen aus Netzen
+    pub glow: Option<Glow>,
     /// Hat Haare, die im Wind wehen
     pub blows: bool,
     /// Hat Haut, in der Licht wandert
@@ -55,6 +57,8 @@ pub struct Names {
     edition: u32,
     flags: Vec<u32>,
     flesh: Vec<bool>,
+    /// Leuchten und seine Maske
+    shine: Vec<([f32; 3], f32)>,
 }
 impl Names {
     fn id(&self, mesh: &str, n: &String) -> Result<u32> {
@@ -73,6 +77,7 @@ impl GpuMesh {
         let buf = l.buffer(name, &p.data)?;
         let mut g = p.mesh(name, m, buf);
         let flags: Vec<u32> = ids.iter().map(|i| names.flags[*i as usize]).collect();
+        g.glow = Glow::new(m, |n| names.shine.get(*names.ids.get(n)? as usize).copied());
         (g.cut, g.blows) = (flags.iter().any(|f| f & CUTOUT != 0), blows(&flags));
         g.flesh = ids.iter().any(|i| names.flesh[*i as usize]);
         if g.rt_tris > 0 && g.skin == 0 {
@@ -100,7 +105,11 @@ impl Resources {
         let p = Packed::new(m, &vec![0; m.info.materials.len()]);
         let buf = self.gpu.buffer_with(name, &p.data)?;
         self.dirty = true;
-        Ok(self.put_mesh(name, p.mesh(name, m, buf)))
+        let mut new = p.mesh(name, m, buf);
+        let shine =
+            |n: &str| self.materials.get(*self.material_ids.get(n)? as usize).map(|m| (m.emissive, m.glow_mask));
+        new.glow = Glow::new(m, shine);
+        Ok(self.put_mesh(name, new))
     }
     /// Für [`GpuMesh::ready`]
     pub fn names(&self) -> Names {
@@ -109,6 +118,7 @@ impl Resources {
             edition: self.edition,
             flags: self.materials.iter().map(|m| m.flags).collect(),
             flesh: self.materials.iter().map(|m| m.flags & FLESH != 0).collect(),
+            shine: self.materials.iter().map(|m| (m.emissive, m.glow_mask)).collect(),
         }
     }
     /// Netz einsetzen, ein altes gleichen Namens geht. Rückgabe: seine Nummer

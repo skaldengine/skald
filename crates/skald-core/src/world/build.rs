@@ -1,7 +1,9 @@
 //! Eine Welt aus ihrer Szene aufbauen: Figuren laden, Boden und Wände anlegen, Dinge hinstellen, Bewuchs verteilen.
 use super::{Body, Moods, World};
 use crate::{
+    acoustics::Acoustics,
     assets::{Assets, Height},
+    audio::book::Book,
     fx::Fx,
     input::Input,
     phys::Phys,
@@ -78,7 +80,9 @@ impl World {
         for p in w.scene.place.clone() {
             let first = w.entities.len();
             w.place(&p).with_context(|| format!("{}, [[place]]", p.origin().map_or("".into(), |o| o.to_string())))?;
-            born.extend(w.entities[first..].iter().map(|e| (e.id, key_at(&e.model, e.pos))));
+            // Der Ort aus der Datei, wie bei `[[entity]]`: Ein Spielstand passt auch noch, wenn der Boden sich hebt
+            let rows = w.entities[first..].iter().zip(&p.rows);
+            born.extend(rows.map(|(e, r)| (e.id, key_at(&e.model, r.pos))));
         }
         for s in w.scene.scatter.clone() {
             let first = w.next;
@@ -94,6 +98,7 @@ impl World {
             Some(n) => Some(a.height_map(n).with_context(|| format!("scenes/{name}.toml, height"))?),
             None => a.height.clone(),
         };
+        let book = Arc::new(Book::load(a)?);
         let mats = a.materials()?;
         Ok(Self {
             weather: Weather::new(&scene, height.as_deref(), seed).with_context(|| format!("scenes/{name}.toml"))?,
@@ -114,6 +119,9 @@ impl World {
             fx: Fx::default(),
             ui: Ui::new(a.kit.clone()),
             audio: vec![],
+            acoustics: scene.sound.space.then(|| Box::new(Acoustics::new(&scene.sound, book.surfaces.clone()))),
+            book,
+            tape: None,
             stamps: vec![],
             water: Arc::new(WaterSet::new(&scene.water)),
             pools: Default::default(),
@@ -148,6 +156,7 @@ impl World {
             speech: a.speech()?,
             models: grounds(a, &mats),
             materials: mats.into_iter().map(|m| m.0).collect(),
+            pictures: a.lamp_pictures(),
             chars: HashMap::new(),
             next: 1,
             scene,

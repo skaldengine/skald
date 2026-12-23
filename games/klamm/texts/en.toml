@@ -91,6 +91,10 @@
 "meldung.quelle" = "The spring breathes"
 
 #: text
+#= "Das Rudel weicht"
+"meldung.rudel" = "The pack gives way"
+
+#: text
 #= "Orun ruht"
 "meldung.ruht" = "Orun is at rest"
 

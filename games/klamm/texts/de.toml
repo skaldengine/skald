@@ -49,6 +49,7 @@ hinlegen = "Brot hinlegen"
 quelle = "Die Quelle atmet"
 ruht = "Orun ruht"
 gefallen = "Gefallen"
+rudel = "Das Rudel weicht"
 [ende]
 brot_oben = "Im nächsten Herbst"
 brot_unten = "lag das Brot am Morgen noch da. Halm nahm es wieder mit."

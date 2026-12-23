@@ -52,6 +52,7 @@ impl World {
         self.follow();
         self.attacks(&chars);
         self.move_fx(wind);
+        self.step_acoustics();
     }
     /// Figuren einer stehenden Welt: Wer neu ist oder versetzt wurde, nimmt seine Haltung ein. Dabei rührt sich niemand
     pub(crate) fn hold_still(&mut self) {

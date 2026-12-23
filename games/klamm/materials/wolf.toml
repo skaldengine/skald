@@ -1,0 +1,27 @@
+# Das Wolfsrudel. Modell und Texturen erzeugt art/labor/vierbeiner/
+[vierbeiner_wolf_haut]
+fur = true
+a = { set = "vierbeiner_wolf", size = 1, uv = true, tint = [0.32, 0.305, 0.29], rough = 1.0 }
+wear = 0
+[vierbeiner_wolf_fell]
+fur = true
+a = { set = "vierbeiner_wolf", size = 1, uv = true, tint = [0.52, 0.50, 0.48], rough = 1.0, bump = 0 }
+two_sided = true
+wear = 0
+sss = 0.35
+[vierbeiner_nase]
+a = { set = "vierbeiner_leder", size = 0.02, tint = [0.05, 0.045, 0.045], rough = 0.42, bump = 1.2 }
+wear = 0
+[vierbeiner_maul]
+a = { set = "vierbeiner_leder", size = 0.03, tint = [0.42, 0.13, 0.12], rough = 0.35, bump = 0.8 }
+wear = 0
+sss = 0.4
+[vierbeiner_auge_wolf]
+a = { set = "vierbeiner_auge_wolf", size = 1, uv = true, rough = 0.12, bump = 0.4 }
+wear = 0
+[vierbeiner_zahn]
+a = { set = "vierbeiner_leder", size = 0.03, tint = [0.95, 0.86, 0.68], rough = 0.3, bump = 0.1 }
+wear = 0
+[vierbeiner_kralle]
+a = { set = "vierbeiner_leder", size = 0.03, tint = [0.09, 0.075, 0.06], rough = 0.5, bump = 0.6 }
+wear = 0

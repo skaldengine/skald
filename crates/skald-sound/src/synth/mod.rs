@@ -1,0 +1,105 @@
+//! Gerechnete Klänge: Wind, Feuer, Wasser, Rollen, Gleiten, Stoff, Rüstung, Schläge. Sie wiederholen sich nie und
+//! folgen dem Spiel stufenlos. Namen im Spiel: `synth:wind` usw.
+mod air;
+mod fire;
+mod solid;
+mod water;
+
+use crate::dsp::{Biquad, Coef, Shape};
+
+/// Werte: [Kraft oder Tempo 0..1, Tonhöhe (1 = normal), Körnung 0..1, Eigenes]
+pub type Values = [f32; 4];
+pub const START: Values = [0.5, 1.0, 0.5, 0.5];
+
+pub trait Synth: Send {
+    fn set(&mut self, v: Values);
+    /// Beide Kanäle gleich. `false`: Der Klang ist zu Ende
+    fn fill(&mut self, out: &mut [[f32; 2]]) -> bool;
+}
+type Make = fn(u32, Values) -> Box<dyn Synth>;
+const KINDS: [(&str, Make); 14] = [
+    ("wind", |s, v| Box::new(air::Wind::new(s, v))),
+    ("cloth", |s, v| Box::new(air::Cloth::new(s, v))),
+    ("slide", |s, v| Box::new(air::Slide::new(s, v))),
+    ("fire", |s, v| Box::new(fire::Fire::new(s, v))),
+    ("brook", |s, v| Box::new(water::Brook::new(s, v))),
+    ("waterfall", |s, v| Box::new(water::Fall::new(s, v))),
+    ("rain", |s, v| Box::new(water::Rain::new(s, v))),
+    ("roll", |s, v| Box::new(solid::Roll::new(s, v))),
+    ("armour", |s, v| Box::new(solid::Armour::new(s, v))),
+    ("wood", |s, v| Box::new(solid::Strike::new(s, v, &solid::WOOD))),
+    ("stone", |s, v| Box::new(solid::Strike::new(s, v, &solid::STONE))),
+    ("metal", |s, v| Box::new(solid::Strike::new(s, v, &solid::METAL))),
+    ("glass", |s, v| Box::new(solid::Strike::new(s, v, &solid::GLASS))),
+    ("clap", |s, _| Box::new(solid::Clap::new(s))),
+];
+/// Vorsilbe im Namen
+pub const PREFIX: &str = "synth:";
+
+pub fn names() -> impl Iterator<Item = &'static str> {
+    KINDS.iter().map(|k| k.0)
+}
+/// Endet von selbst, gehört also nicht in eine Schleife
+pub fn ends(name: &str) -> bool {
+    ["wood", "stone", "metal", "glass", "clap"].contains(&name)
+}
+/// `name` ohne Vorsilbe
+pub fn make(name: &str, seed: u32, v: Values) -> Option<Box<dyn Synth>> {
+    KINDS.iter().find(|k| k.0 == name).map(|k| k.1(seed, v))
+}
+
+/// Filter, dessen Frequenz wandert
+struct Moving {
+    s: Shape,
+    q: f32,
+    c: Coef,
+    z: Biquad,
+}
+impl Moving {
+    fn new(s: Shape, q: f32) -> Self {
+        Self { s, q, c: Coef::OPEN, z: Biquad::default() }
+    }
+    fn tune(&mut self, hz: f32) {
+        self.c = Coef::new(self.s, hz, self.q, 0.0);
+    }
+    fn tick(&mut self, x: f32) -> f32 {
+        self.z.tick(&self.c, x)
+    }
+}
+/// So oft wandern die Filter (Abtastungen)
+const PART: usize = 32;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn every_sound_is_audible_and_in_bounds() {
+        for n in names() {
+            let mut s = make(n, 5, [0.8, 1.0, 0.6, 0.5]).unwrap();
+            let (mut e, mut most, mut count) = (0.0, 0.0f32, 0);
+            for _ in 0..400 {
+                let mut x = [[0.0; 2]; 240];
+                let go = s.fill(&mut x);
+                e += x.iter().map(|x| x[0] * x[0]).sum::<f32>();
+                most = x.iter().fold(most, |m, x| m.max(x[0].abs()));
+                count += 240;
+                if !go {
+                    break;
+                }
+            }
+            assert_eq!(ends(n), count < 400 * 240, "{n}");
+            let rms = crate::db((e / count as f32).sqrt());
+            println!("{n:10} {rms:6.1} dB, peak {:5.1} dB, {:.2} s", crate::db(most), count as f32 / 48000.0);
+            assert!((-46.0..-10.0).contains(&rms) && most < 1.5, "{n}: {rms} dB, peak {most}");
+        }
+    }
+    #[test]
+    fn same_seed_same_sound() {
+        let run = |seed| {
+            let mut x = [[0.0; 2]; 2000];
+            make("fire", seed, START).unwrap().fill(&mut x);
+            x
+        };
+        assert!(run(3) == run(3) && run(3) != run(4));
+    }
+}
