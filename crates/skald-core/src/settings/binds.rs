@@ -15,7 +15,7 @@ fn key(d: Device, action: &str) -> String {
 impl Settings {
     /// Tasten einer Handlung auf diesem Gerät
     pub fn bound<'a>(&'a self, a: &'a Action, d: Device) -> &'a [String] {
-        self.saved.binds.get(&key(d, &a.name)).map_or_else(|| a.on(d), |v| v)
+        self.saved.binds.get(&key(d, &a.name)).map(Vec::as_slice).unwrap_or_else(|| a.on(d))
     }
     fn action(&self, name: &str) -> Result<Action, String> {
         let a = self.actions.get(name).ok_or_else(|| format!("Unknown action '{name}'"))?;

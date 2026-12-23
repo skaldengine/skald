@@ -49,7 +49,7 @@ These are the passes in order. The names in the first column are the ones `skald
 | `waves`, `river`, `water` | Only in scenes with water. Three wave fields by Fourier transform. The current of rivers on a 512 × 512 grid that moves with the camera: rays find obstacles, a pressure solve lets the water flow around them. 14,000 drops and wisps of spray that collide with rocks, and the rings around whatever moves in the water. Then the surface with traced reflections, refraction, foam and light on the bed, and waterfalls as a volume with 14 steps per ray |
 | `particles` | Snowflakes, spray and script-driven particles |
 | `upscale` | Temporal anti-aliasing and upscaling to the output resolution |
-| `post` | Depth of field, bloom, exposure, sharpening, tone curve, interface |
+| `post` | Depth of field, motion blur, bloom, exposure, sharpening, tone curve, interface |
 
 Everything up to `particles` runs at the internal resolution, by default 67 % of the output per axis. The last two passes run at full resolution.
 
@@ -125,6 +125,14 @@ In a window a step is as long as a frame, averaged over the last four and limite
 Characters are not physics bodies. They are capsules that slide along colliders and push each other apart. A ray under the feet finds the ground, terrain or collider, and the capsule begins above the height of a step. Without a collider nearby all of this costs one lookup in the height map. Feet are placed on colliders only within 45 m of the camera, further away they follow the plane the character stands on. Physics handles loose bodies, rays and static colliders. The terrain becomes a collider in tiles of 30 m, wherever a loose body is.
 
 Animation clips describe where hands, feet, hips and blade are. The engine solves arms and legs with inverse kinematics, puts feet on the ground, and adds walking, breathing, leaning, looking and hit reactions procedurally. Cloaks and skirts are cloth simulations on bone chains. See [Animation](animation.md).
+
+## Settings of the player
+
+Options are data. `crates/skald-core/src/settings/options/*.toml` describes every option with its label, range, cost and its value in each of the five presets, and a game adds its own in the same form. The menu, `skald settings`, the script API and the file on disk all read this one list. An option without a line there does not exist.
+
+`skald-core` stores values and knows nothing about what they do. Once per frame the engine compares a counter, and only if something changed it translates the values: `skald-render/src/quality` turns them into one `Quality` structure with ray patterns, volume sizes and factors, the sound layer into bus volumes, the window into its mode and size. The shaders for sparse ray patterns are compiled while loading like all others, everything else is a number in the frame's constants. Large images that change their size are created on another thread, and the old ones are destroyed as soon as the card no longer uses them.
+
+Input goes through named actions. Keys and buttons press actions, recordings contain only the actions, so a replay does not depend on how the player arranged the keys. The settings that change the course of a game are stored in the recording as well, and a change during the game is an event in it.
 
 ## Hot reload
 

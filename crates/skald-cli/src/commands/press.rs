@@ -35,7 +35,7 @@ fn press(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
         mv: a.floats("move")?.unwrap_or_default().into(),
         look: a.floats("turn")?.unwrap_or_default().into(),
         at: a.floats("pointer")?.map(|p: [f32; 2]| p.into()),
-        wheel: a.num("wheel").unwrap_or(0.0) as f32,
+        wheel: a.num("wheel").unwrap_or(0.0),
         ..idle()
     };
     for k in a.list("keys").iter().filter(|k| !k.is_empty()) {

@@ -129,9 +129,9 @@ impl Ui {
         (i.radius, i.uv) = (r * k, [a[0] - x, a[1] - y, b[0] - x, b[1] - y].map(|v| v * k));
     }
     /// Rahmen, `thick` nach innen
-    pub fn frame(&mut self, x: f32, y: f32, w: f32, h: f32, thick: f32, color: [f32; 4], radius: f32) {
+    pub fn frame(&mut self, rect: [f32; 4], thick: f32, color: [f32; 4], radius: f32) {
         let k = self.k;
-        let i = self.item([x, y, w, h], color, 5);
+        let i = self.item(rect, color, 5);
         (i.radius, i.param) = (radius * k, thick * k);
     }
     /// `y` ist die Grundlinie. Gibt die Breite zurück.

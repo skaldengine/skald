@@ -52,7 +52,9 @@ mod tests {
         let mut p = Pace::default();
         p.wait(0.005);
         let t = Instant::now();
-        (0..40).for_each(|_| drop(p.wait(0.005)));
+        for _ in 0..40 {
+            p.wait(0.005);
+        }
         let s = t.elapsed().as_secs_f32();
         // Nach oben großzügig: auf einem vollen Rechner darf es länger dauern
         assert!((0.18..2.0).contains(&s), "{s}");
