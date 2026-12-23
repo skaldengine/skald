@@ -49,6 +49,8 @@ pub struct About {
     pub stuck: bool,
     /// Haut, durch die Licht dringt
     pub flesh: bool,
+    /// Etwas ist ein Geist oder verblasst
+    pub thin: bool,
 }
 
 /// Die Zeilen aller Dinge nach `into`. `land`: Aussehen der Landschaft auf der Karte, 0 = keine. `own`: Werte für Shader
@@ -118,13 +120,14 @@ pub fn table(
     };
     // Was noch darin steht, wird gleich überschrieben
     into.resize(things.len(), InstanceGpu::zeroed());
-    let (stuck, flesh) = (AtomicBool::new(false), AtomicBool::new(false));
+    let [stuck, flesh, thin] = [false; 3].map(AtomicBool::new);
     each_with(into, GRAIN, |k, row| {
         *row = entry(&things[k]);
         note(&stuck, row.flags >> DECALS_AT & 31 != 0);
         note(&flesh, meshes[row.mesh as usize].flesh);
+        note(&thin, row.dissolve < 0.0);
     });
-    About { stuck: stuck.into_inner(), flesh: flesh.into_inner() }
+    About { stuck: stuck.into_inner(), flesh: flesh.into_inner(), thin: thin.into_inner() }
 }
 
 /// Geschrieben wird nur einmal: Jedes Mal nähme es den anderen Kernen ihre Kopie davon weg
