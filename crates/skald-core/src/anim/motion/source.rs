@@ -30,6 +30,8 @@ pub struct Drive {
     /// Fallen und steigen, und wie steil es in ihrer Richtung hinaufgeht, Grad
     pub up: f32,
     pub slope: f32,
+    /// So viel schneller folgen die Schritte aufeinander: 0.3 = um drei Zehntel, und um so viel kürzer sind sie
+    pub brisk: f32,
     /// Wohin gezielt wird, Grad nach rechts und oben
     pub aim: Vec2,
     /// So weit ist die gezeigte Figur gerade von ihrem Platz entfernt

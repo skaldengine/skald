@@ -202,7 +202,7 @@ impl Motion {
         (d.vel, d.want) = (see * d.vel / u, see * d.want / u);
         d.face = wrap_rad(d.face - self.drift.yaw);
         d.drift = Spot { pos: see * self.drift.pos / u, yaw: self.drift.yaw };
-        d.slope = self.body.slope;
+        (d.slope, d.brisk) = (self.body.slope, self.body.brisk());
         let mut way = base.step(&d);
         self.body.step(&d, way, jump);
         way.pos *= self.body.stride;

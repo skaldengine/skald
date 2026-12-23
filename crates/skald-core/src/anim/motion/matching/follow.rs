@@ -110,6 +110,7 @@ impl Follow {
         let go = d.vel.length();
         let [lo, hi] = self.table.desc.rate;
         let want = if own > 0.6 && go > 0.6 { (go / own).clamp(lo, hi) } else { 1.0 };
+        let want = want * (1.0 + d.brisk);
         self.rate += (want - self.rate) * (1.0 - (-8.0 * d.dt).exp());
     }
 }

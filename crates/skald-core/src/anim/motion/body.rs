@@ -2,7 +2,7 @@
 use super::{
     super::{
         animator::{Animator, Frame},
-        math::damp,
+        math::{damp, smooth},
     },
     BodyDesc,
     inertia::Off,
@@ -17,6 +17,9 @@ const LEAN: f32 = 0.24;
 /// So weit dreht sich ein Rumpf zum Ziel, Grad zur Seite und nach oben oder unten
 const SIDE: f32 = 70.0;
 const HIGH: f32 = 50.0;
+
+/// So viel mehr Schritte in derselben Zeit auf dem steilsten Weg
+const BRISK: f32 = 0.35;
 
 #[derive(Default)]
 pub(super) struct Body {
@@ -50,8 +53,13 @@ impl Body {
         let steep = if speed > 0.4 { d.up.atan2(speed).to_degrees().clamp(-40.0, 40.0) } else { 0.0 };
         self.slope += (steep - self.slope) * damp(5.0, d.dt);
         let own = way.pos.length() / d.dt;
-        let ratio = if own > 0.5 && speed > 0.5 { (speed / own).clamp(0.72, 1.4) } else { 1.0 };
+        let ratio = if own > 0.5 && speed > 0.5 { (speed / own).clamp(0.6, 1.4) } else { 1.0 };
         self.stride += (1.0 + (ratio - 1.0) * self.desc.stride - self.stride) * damp(8.0, d.dt);
+    }
+    /// Auf steilem Weg macht man kürzere Schritte, dafür mehr davon. Auf Treppen träte man sonst über Stufen hinweg
+    pub fn brisk(&self) -> f32 {
+        let steep = ((self.slope.abs() - 6.0) / 18.0).clamp(0.0, 1.0);
+        BRISK * smooth(steep) * self.desc.slope.clamp(0.0, 1.0) * self.desc.stride.clamp(0.0, 1.0)
     }
     /// Den Körper neigen: um den Boden unter ihm, der Kopf bleibt aufrechter
     pub fn tilt(&mut self, p: &mut BonePose, dt: f32, grounded: bool) {

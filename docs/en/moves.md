@@ -150,7 +150,7 @@ slope = 1
 | Key | Default | |
 |---|---|---|
 | `lean` | 1 | Into curves, into a start, against a stop. 0 = only what was recorded |
-| `slope` | 1 | Uphill the body leans forward and takes shorter steps, downhill it sits back |
+| `slope` | 1 | Uphill the body leans forward, downhill it sits back. From about 6 degrees the steps become shorter and quicker, by a quarter at 24 degrees and more |
 | `stride` | 1 | Longer or shorter steps when the character is faster or slower than `rate` allows, instead of sliding feet |
 
 ### Aiming

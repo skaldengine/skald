@@ -143,7 +143,7 @@ impl PoseSource for Blend {
         // Tempo der Schritte an das der Figur angleichen
         let own: f32 = all().map(|(p, w)| p.clip.travel(0.0, p.clip.len()).pos.length() / p.clip.len() * w).sum();
         let go = d.vel.length();
-        let rate = if own > 0.4 && go > 0.2 { (go / own).clamp(0.6, 1.5) } else { 1.0 };
+        let rate = if own > 0.4 && go > 0.2 { (go / own).clamp(0.6, 1.5) } else { 1.0 } * (1.0 + d.brisk);
         let next = self.phase + d.dt * rate / len.max(1e-3);
         let (mut pos, mut yaw) = (Vec3::ZERO, 0.0);
         for (p, w) in all() {
