@@ -245,6 +245,8 @@ function Mind:update(dt)
     self.next = time.now + (self.o.every or 0.25) * (if self.e.watched > FAR then 3 else 1)
     self:look_around()
     if self.each then self.each() end
+    -- Wer die Stimmung hört, darf ihn entlassen oder entfernen
+    if M.by[self.e.id] ~= self or not self.e.alive then return end
     self.scores = {}
     self:choose(self.options, 1)
 end
@@ -254,6 +256,8 @@ function M.update(dt)
     if not world.decides then return end
     for k = #M.list, 1, -1 do
         local me = M.list[k]
+        -- Einer davor kann mehrere entlassen haben
+        if not me then continue end
         if me.e.alive then
             me:update(dt)
         else
