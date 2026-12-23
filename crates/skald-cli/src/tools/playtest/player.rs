@@ -13,7 +13,6 @@ use glam::{Vec2, Vec3};
 use skald_core::{
     input::{Actions, Input},
     scene::Rng,
-    script::Script,
     world::World,
 };
 use std::{f32::consts::TAU, sync::Arc};
@@ -78,7 +77,7 @@ impl Player {
     fn chance(&mut self, per_minute: f32, dt: f32) -> bool {
         self.rng.f() < per_minute * dt / 60.0
     }
-    pub fn play(&mut self, w: &World, sc: &Script, s: &Sight, plan: &Plan, cover: &Cover, dt: f32) -> Input {
+    pub fn play(&mut self, w: &World, s: &Sight, plan: &Plan, cover: &Cover, dt: f32) -> Input {
         if self.scene != s.scene {
             self.scene = s.scene.clone();
             self.aims.left(s.t, self.since.1);
@@ -111,7 +110,7 @@ impl Player {
                 a.hold.into_iter().for_each(|p| self.hands.hold(p, s.t));
                 (a.way, Some(f.pos + Vec3::Y * 1.2 - s.chest()))
             }
-            _ => self.walk(w, sc, s, plan, cover, hero, dt),
+            _ => self.walk(w, s, plan, cover, hero, dt),
         };
         let look = self.turn(s, look, dt);
         self.hands.steer(self.stick(s, dir), s.t);
@@ -145,16 +144,7 @@ impl Player {
     }
     /// Richtung in der Welt und wohin er dabei sieht
     #[allow(clippy::too_many_arguments)]
-    fn walk(
-        &mut self,
-        w: &World,
-        sc: &Script,
-        s: &Sight,
-        plan: &Plan,
-        cover: &Cover,
-        hero: u32,
-        dt: f32,
-    ) -> (Vec3, Option<Vec3>) {
+    fn walk(&mut self, w: &World, s: &Sight, plan: &Plan, cover: &Cover, hero: u32, dt: f32) -> (Vec3, Option<Vec3>) {
         let who = Walker { id: hero, t: s.t, drop: DROP };
         if let Some((yaw, pitch, until)) = self.gaze {
             if s.t < until {
@@ -174,7 +164,7 @@ impl Player {
         }
         if s.t >= self.think || self.aims.stale(s) {
             self.think = s.t + self.rng.range(0.7, 1.3);
-            self.aims.choose(w, sc, s, plan, cover, &self.style, &mut self.rng, (&mut self.way, who));
+            self.aims.choose(w, s, plan, cover, &self.style, &mut self.rng, (&mut self.way, who));
             self.plot(w, s, who);
         }
         let Some(a) = self.aims.now.clone() else { return (Vec3::ZERO, None) };

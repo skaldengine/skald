@@ -56,6 +56,8 @@ pub struct Known {
 pub struct Aims {
     pub now: Option<Aim>,
     pub known: BTreeMap<String, Known>,
+    /// Das nächste Ziel aus `playtest.toml`, so wie es zuletzt aussah
+    goal: Option<Aim>,
     met: BTreeSet<String>,
     /// Bis dahin läuft er absichtslos herum
     lost: f32,
@@ -70,11 +72,14 @@ impl Aims {
     pub fn stale(&self, s: &Sight) -> bool {
         self.now.as_ref().is_none_or(|a| a.kind == Kind::Place && a.near(s.pos))
     }
+    /// Die Ausdrücke der Ziele auswerten. Eigener Schritt, weil dabei niemand sonst die Welt halten darf
+    pub fn ask(&mut self, sc: &Script, s: &Sight, plan: &Plan, st: &Style) {
+        self.goal = self.goal(sc, s, plan, st);
+    }
     #[allow(clippy::too_many_arguments)]
     pub fn choose(
         &mut self,
         w: &World,
-        sc: &Script,
         s: &Sight,
         plan: &Plan,
         cover: &Cover,
@@ -93,7 +98,7 @@ impl Aims {
             return;
         }
         let stray = s.t < self.lost;
-        let next = if stray { None } else { self.goal(sc, s, plan, st).or_else(|| self.quest(w, s)) };
+        let next = if stray { None } else { self.goal.clone().or_else(|| self.quest(w, s)) };
         // Neugierige gehen auf dem Weg zum Ziel auch zur Seite
         let detour = next.is_none() || r.f() < st.curious * 0.10;
         let extra = if detour { self.person(w, s, plan).or_else(|| self.place(w, s, cover, r, way)) } else { None };
@@ -206,11 +211,16 @@ impl Aims {
     }
     /// Eine neue Szene. Stand er gerade am Ziel, war das der Durchgang dorthin
     pub fn left(&mut self, t: f32, at: Vec3) {
+        self.goal = None;
         if let Some(a) = self.now.take().filter(|a| matches!(a.kind, Kind::Goal(_)) && a.at.distance(at) < 10.0)
             && let Some(k) = self.known.get_mut(&a.name)
         {
             k.done = k.done.or(Some(t));
         }
+    }
+    /// Zum jetzigen Ziel führt von hier kein Weg
+    pub fn blocked(&self) -> bool {
+        self.now.as_ref().and_then(|a| self.known.get(&a.name)).is_some_and(|k| k.closed.is_some())
     }
     /// Ergebnis der Wegsuche
     pub fn told(&mut self, s: &Sight, a: &Aim, end: End) {

@@ -75,7 +75,16 @@ impl Watch {
         }
         self.life(s, l);
         self.fall(s, l);
-        self.stuck(s, i, l);
+        // Wer herausgefallen ist, steht dort, wo niemand stehen soll: was er da erlebt, ist kein eigener Fehler
+        if self.fell.is_some() {
+            return;
+        }
+        // Ohne Weg läuft er gegen die nächste Wand. Das meldet schon `ways`
+        if p.aims.blocked() {
+            self.stuck = (s.t, s.pos);
+        } else {
+            self.stuck(s, i, l);
+        }
         self.camera(w, s, p, l);
         self.hits(w, s, l);
     }

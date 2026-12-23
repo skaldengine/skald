@@ -146,7 +146,10 @@ fn play(
         }
         s.look(&g.world.borrow(), plan, dt);
         s.read(&g.script, plan);
-        let input = p.play(&g.world.borrow(), &g.script, s, plan, cover, dt);
+        if s.frame % 15 == 1 {
+            p.aims.ask(&g.script, s, plan, &p.style);
+        }
+        let input = p.play(&g.world.borrow(), s, plan, cover, dt);
         cover.press(input.down, &g.replay.actions);
         g.world.borrow_mut().witness = Some(vec![]);
         let t = Instant::now();

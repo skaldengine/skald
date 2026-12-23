@@ -98,6 +98,32 @@ name = "ledge"
 model = "spieltest_sims"
 collider = { shape = "mesh" }
 
+# Where the parapets of bridge and squares meet, a gap was left. `skald playtest` found it, it was not planned
+[[entity]]
+name = "corner0"
+pos = [-2.95, 9.6, 15.1]
+collider = { shape = "box", size = [0.45, 0.6, 0.35] }
+[[entity]]
+name = "corner1"
+pos = [2.95, 9.6, 15.1]
+collider = { shape = "box", size = [0.45, 0.6, 0.35] }
+[[entity]]
+name = "corner2"
+pos = [-2.95, 9.6, 1.9]
+collider = { shape = "box", size = [0.45, 0.6, 0.35] }
+[[entity]]
+name = "corner3"
+pos = [2.95, 9.6, 1.9]
+collider = { shape = "box", size = [0.45, 0.6, 0.35] }
+[[entity]]
+name = "corner4"
+pos = [-2.95, 9.6, -8.1]
+collider = { shape = "box", size = [0.45, 0.6, 0.35] }
+[[entity]]
+name = "corner5"
+pos = [2.95, 9.6, -8.1]
+collider = { shape = "box", size = [0.45, 0.6, 0.35] }
+
 # ---------------- Three fires to light, in this order. scripts/spieltest.luau
 [[entity]]
 name = "shrine"
