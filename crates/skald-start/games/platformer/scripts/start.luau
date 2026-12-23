@@ -20,6 +20,7 @@ local me = player.new(hero, {
     view = { dist = 12, height = 1.3, pitch = 5, ahead = 2.6 },
 })
 spawn.floor = 33 -- below the islands
+local function again() world:load("start") end
 
 local game
 game = phase.new({
@@ -27,7 +28,7 @@ game = phase.new({
         start = function()
             clock:reset()
             clock:start()
-            board.banner("TITLE", 1.6, { small = "Reach the flag" })
+            board.banner("TITLE", 1.6, { small = "Reach the flag. Coins are extra" })
         end,
     },
     over = {
@@ -51,7 +52,7 @@ game = phase.new({
             end
         end,
         tick = function(g)
-            if g.t > 1 and input:pressed("use") then world:load("start") end
+            if g.t > 1 and input:pressed("use") then again() end
         end,
         draw = function()
             local rows = {
@@ -61,7 +62,7 @@ game = phase.new({
                 { "Falls", score.get("falls") },
             }
             board.list(rows, { title = if record then "New record" else "Done" })
-            board.note("Press use to play again", 0.3)
+            board.press("use", "Play again")
         end,
     },
 }, "play")
@@ -89,7 +90,7 @@ end)
 function start() audio:loop("wind", "wind", 0.25, 2) end
 
 function tick(dt)
-    if input:pressed("pause") then menu.pause({ note = CREDIT }) end
+    if input:pressed("pause") then menu.pause({ restart = again, note = CREDIT }) end
     -- Burrs roll as far as they travel
     for _, b in world:all("burr") do
         b:rotate(0, 0, -math.deg((b.pos.x) / 0.42))
@@ -102,5 +103,7 @@ end
 function draw()
     board.hearts(health.of(hero).hp, 3, { at = "top left" })
     board.count(`{score.get("coins")} / {all}`, { at = "top right", icon = "star", key = "coins" })
-    if game.name == "play" then board.clock(clock.secs, { at = "top", low = false, size = 32 }) end
+    if game.name ~= "play" then return end
+    board.clock(clock.secs, { at = "top", low = false, size = 32 })
+    board.keys({ { "sides", "Walk" }, { "sprint", "Run" }, { "jump", "Jump, in the air once more" } }, { secs = 12 })
 end
