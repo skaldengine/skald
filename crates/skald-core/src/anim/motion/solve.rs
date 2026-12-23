@@ -75,11 +75,15 @@ impl Animator {
         m.now = now;
         self.guide_hands(&f, &mut m, dt);
         self.hold_weapons(&f);
-        self.cloth(&f);
+        if !self.worn {
+            self.cloth(&f);
+        }
         self.fresh = false;
         self.air = f.i.airborne;
         self.hang_rest(&f);
-        self.write_skin(f.i.scale);
+        if !self.worn {
+            self.write_skin(f.i.scale);
+        }
         self.motion = Some(m);
     }
     /// Alle Ebenen übereinander. Ergebnis in `m.now`

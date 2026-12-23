@@ -44,7 +44,9 @@ fn a_message_cannot_end_the_page() {
 #[test]
 fn nobody_walks_without_a_figure() {
     // Ohne Figur gibt es keinen Schritt: das Raster bleibt bei der Startzelle und sagt das auch
-    let Ok(a) = skald_core::assets::Assets::open(&crate::boot::root().unwrap(), "labor") else { return };
+    let home = crate::boot::home().unwrap();
+    let root = skald_core::files::Workspace::shared(&home, &home);
+    let Ok(a) = skald_core::assets::Assets::open(&root, "labor") else { return };
     let Ok(w) = skald_core::script::Game::world(&a, "start") else { return };
     let who = Walker { id: u32::MAX, t: 0.0, drop: 1.0 };
     let p = Way::default().to(&w, who, Vec3::ZERO, Vec3::X * 5.0, 1.0);

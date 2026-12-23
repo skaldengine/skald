@@ -40,7 +40,7 @@ pub fn create(cx: &mut Cx, name: &str) {
 fn write(cx: &Cx, name: &str) -> Result<()> {
     let fits = !name.is_empty() && name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_');
     ensure!(fits, "A scene name has only small letters, digits and _, it is also its file name");
-    let dir = cx.ed.root.join("games").join(&cx.ed.game);
+    let dir = cx.ed.root.game(&cx.ed.game);
     let (scene, script) = (dir.join(format!("scenes/{name}.toml")), dir.join(format!("scripts/{name}.luau")));
     ensure!(!scene.exists(), "There is already a scene '{name}'");
     if !script.exists() {

@@ -2,10 +2,13 @@
 mod body;
 mod build;
 mod character;
+mod doll;
+mod drape;
 mod edit;
 mod effects;
 mod entity;
 mod event;
+mod flesh;
 mod glide;
 mod instances;
 mod keep;
@@ -19,14 +22,19 @@ mod query;
 mod seam;
 mod shoot;
 mod sight;
+mod slide;
 mod spawn;
 mod speech;
 mod stance;
 mod view;
 mod wet;
+mod wreck;
+mod yard;
 mod zone;
 
 pub use character::{Attack, Char, CharDesc, Look, Mount, WeaponDesc};
+pub use doll::{Doll, FallDesc, Fate};
+pub use drape::Cloths;
 pub use edit::{Follow, Followed};
 pub use entity::{Attach, AttachTo, Body, Entity};
 pub use event::{AudioCmd, Event, Ring, Tune};
@@ -38,6 +46,8 @@ pub use seam::{Goto, Moved, Seam};
 pub use shoot::{Shot, Struck};
 pub use sight::Sight;
 pub use stance::Stance;
+pub use wreck::{Smash, Wrecks};
+pub use yard::{Blast, Impacts, Stir, Vehicle, Yard, end_in};
 pub use zone::Zone;
 
 use crate::{
@@ -80,6 +90,9 @@ pub struct World {
     pub rng: Rng,
     pub height: Option<Arc<Height>>,
     pub phys: Phys,
+    pub yard: Yard,
+    pub wrecks: Wrecks,
+    pub cloths: Cloths,
     pub fx: Fx,
     pub effects: Library,
     pub ui: Ui,

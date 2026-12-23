@@ -16,7 +16,7 @@ struct Kept {
     disk: Option<String>,
 }
 impl Project {
-    /// Alles Ungespeicherte in eine Datei schreiben, z. B. `cache/edit/klamm.json`. Gibt es nichts, wird sie gelöscht.
+    /// Alles Ungespeicherte in eine Datei schreiben, z. B. `cache/edit/valley.json`. Gibt es nichts, wird sie gelöscht.
     pub fn autosave(&self, to: &Path) -> Result<()> {
         let one = |n: &String| {
             let f = &self.files[n];

@@ -1,15 +1,21 @@
 //! Alle Beispiele einmal aufnehmen und messen. Braucht die Grafikkarte für sich allein.
-use super::{BASE, Cost, GAME, names};
+use super::{BASE, Cost, Kitchen, names};
 use crate::{
     engine::{Engine, measure as timing},
     views::{self, Picture},
 };
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use std::path::Path;
 
 /// `only`: nur dieses Beispiel
-pub fn measure(root: &Path, only: Option<&str>) -> Result<()> {
-    let mut e = Engine::headless(root, GAME, Some(BASE), [1280, 720], false)?;
+pub fn measure(home: &Path, only: Option<&str>) -> Result<()> {
+    let k = Kitchen::find(home)?;
+    ensure!(
+        k.runs(),
+        "The recipes here are only for reading, their models are missing. Measuring needs the repository of Skald."
+    );
+    let (root, game) = k.game(home);
+    let mut e = Engine::headless(&root, &game, Some(BASE), [1280, 720], false)?;
     let views = views::load(&e.a)?;
     let dir = root.join("cache/recipes");
     for n in names(&e.a.game.clone())?.iter().filter(|n| only.is_none_or(|o| o == *n)) {

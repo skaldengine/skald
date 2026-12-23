@@ -58,6 +58,8 @@ local hit = world:ray(from, dir, 200)
 if hit then fx:play("bullet", { pos = hit.pos, normal = hit.normal, on = hit.entity or true }) end
 ```
 
+In a game over the network with `model = "rollback"`, moments that are computed again do not show their effects twice. An effect that turns out to be missing, such as the shot of a player whose button arrived late, is added and starts at the age it should have by now.
+
 ## The library
 
 | | |
@@ -122,7 +124,7 @@ range = 6
 | Key of `[[emitter]]` | Default | |
 |---|---|---|
 | `name` | – | For `skald set` and messages |
-| `look` | `"smoke"` | `smoke` soft puffs, `glow` round and bright, `spark` streaks, `chunk` solid pieces, `flame` tongues, `drop` water, `leaf` leaves that turn over, `mote` fine dust, `flash` a jagged flash, `star` a glint with four points, `shard` glass, `paper` scraps, `bubble` air under water. `haze` and `shock` draw nothing, they bend the picture behind them: hot air, the front of an explosion. The opacity is their strength |
+| `look` | `"smoke"` | `smoke` soft puffs, `glow` round and bright, `spark` streaks, `chunk` solid pieces, `flame` tongues of fire from the recorded flow that `fire` uses, `drop` water, `leaf` leaves that turn over, `mote` fine dust, `flash` a jagged flash, `star` a glint with four points, `shard` glass, `paper` scraps, `bubble` air under water. `haze` and `shock` draw nothing, they bend the picture behind them: hot air, the front of an explosion. The opacity is their strength |
 | `rate`, `burst` | 0 | Particles per second, particles at the start |
 | `per_metre` | 0 | Particles per metre that the source moves: a trail stays equally dense at any speed |
 | `delay`, `duration` | 0 | Seconds until it starts, seconds it runs, 0 = on and on |
@@ -184,7 +186,7 @@ skald strip 0.05,0.15,0.4,1,2 --code "fx:play('explosion', { pos = v3(0, 1, 0) }
 
 ## What the light does
 
-Smoke has a form: each puff knows from which side the light comes, light from behind shines through its edges. Particles take light from the sun with its shadow, from the sky, and from the lamps and fires around them, the strongest one with its shadow. They are measured every fourth frame and hidden smoothly by fog. Feet, large flying creatures and swung blades stir up what floats and what lies on the ground.
+Smoke has a form: each puff knows from which side the light comes, light from behind shines through its edges. Particles take light from the sun with its shadow, from the sky, and from the lamps and fires around them, the strongest one with its shadow. Smoke shades smoke: a cloud of many puffs is dark on the side away from the light and in its depth, and fire inside it lights only what is near. Light is measured every fourth frame and hidden smoothly by fog. Feet, large flying creatures and swung blades stir up what floats and what lies on the ground.
 
 ## Limits
 

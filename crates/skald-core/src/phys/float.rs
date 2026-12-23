@@ -7,7 +7,7 @@ use super::{
 };
 use crate::basin::{Push, Surface};
 use glam::{Quat, Vec2, Vec3};
-use rapier3d::prelude::RigidBody;
+use rapier3d::prelude::{RigidBody, RigidBodyHandle};
 
 const G: f32 = 9.81;
 const RHO: f32 = 1000.0;
@@ -43,36 +43,57 @@ struct Sum {
 
 impl Phys {
     pub fn float(&mut self, dt: f32, water: &Water, out: &mut Wake) {
-        for (id, h) in &self.bodies {
-            let Some(b) = self.w.bodies.get_mut(*h) else { continue };
-            let Some(c) = b.colliders().first().and_then(|c| self.w.colliders.get(*c)) else { continue };
-            let p = g(b.translation());
-            // Weit über jedem Wasser: nichts zu tun
-            if !self.hulls.contains_key(id) && water(p).is_none_or(|w| w.y < p.y - 4.0) {
+        let Self { w, bodies, hulls, adrift, .. } = self;
+        for (id, h) in &*bodies {
+            let Some(b) = w.bodies.get_mut(*h) else { continue };
+            let Some(c) = b.colliders().first().and_then(|c| w.colliders.get(*c)) else { continue };
+            if hulls.contains_key(id) || near(b, water) {
+                bob(*id, b, hulls.entry(*id).or_insert_with(|| Hull::new(c)), dt, water, out);
+            }
+        }
+        // Bruchstücke und Glieder gehören keinem Ding, schwimmen aber genauso
+        adrift.retain(|h, _| w.bodies.contains(RigidBodyHandle::from_raw_parts(h.0, h.1)));
+        if self.others == 0 {
+            return;
+        }
+        for (h, b) in w.bodies.iter_mut().filter(|(_, b)| b.is_dynamic()) {
+            let id = b.user_data as u32;
+            if bodies.get(&id) == Some(&h) || !(adrift.contains_key(&h.into_raw_parts()) || near(b, water)) {
                 continue;
             }
-            let hull = self.hulls.entry(*id).or_insert_with(|| Hull::new(c));
-            let r = b.rotation();
-            let q = Quat::from_xyzw(r.x, r.y, r.z, r.w);
-            let s = hull.sink(p, q, g(b.center_of_mass()), water);
-            if s.wet <= 0.0 && s.was <= 0.0 {
-                hull.lift = 0.0;
-                continue;
-            }
-            let quiet = (s.lift - hull.lift).abs() < 0.002 * b.mass() * G && s.flow.length() < 0.02 * s.wet;
-            if b.is_sleeping() && quiet {
-                continue;
-            }
-            hull.lift = s.lift;
-            let v0 = g(b.linvel());
-            let slide = swim(b, hull, &s, dt, !quiet);
-            if let Some((d, helm)) = &hull.boat {
-                steer(b, d, *helm, q, &s, hull.volume * hull.cells.len() as f32, dt);
-            }
-            // Was die schräge Oberfläche schiebt, zahlt das Wasser schon mit seiner eigenen Bewegung
-            stir(*id, hull, &s, v0, g(b.linvel()) - slide, b.mass(), dt, out);
+            let hull = adrift
+                .entry(h.into_raw_parts())
+                .or_insert_with(|| Hull::of_parts(b.colliders().iter().filter_map(|c| w.colliders.get(*c))));
+            bob(id, b, hull, dt, water, out);
         }
     }
+}
+/// Weit über jedem Wasser gibt es nichts zu tun
+fn near(b: &RigidBody, water: &Water) -> bool {
+    let p = g(b.translation());
+    water(p).is_some_and(|w| w.y >= p.y - 4.0)
+}
+/// Ein Teil einen Schritt lang schwimmen lassen
+fn bob(id: u32, b: &mut RigidBody, hull: &mut Hull, dt: f32, water: &Water, out: &mut Wake) {
+    let (p, r) = (g(b.translation()), b.rotation());
+    let q = Quat::from_xyzw(r.x, r.y, r.z, r.w);
+    let s = hull.sink(p, q, g(b.center_of_mass()), water);
+    if s.wet <= 0.0 && s.was <= 0.0 {
+        hull.lift = 0.0;
+        return;
+    }
+    let quiet = (s.lift - hull.lift).abs() < 0.002 * b.mass() * G && s.flow.length() < 0.02 * s.wet;
+    if b.is_sleeping() && quiet {
+        return;
+    }
+    hull.lift = s.lift;
+    let v0 = g(b.linvel());
+    let slide = swim(b, hull, &s, dt, !quiet);
+    if let Some((d, helm)) = &hull.boat {
+        steer(b, d, *helm, q, &s, hull.volume * hull.cells.len() as f32, dt);
+    }
+    // Was die schräge Oberfläche schiebt, zahlt das Wasser schon mit seiner eigenen Bewegung
+    stir(id, hull, &s, v0, g(b.linvel()) - slide, b.mass(), dt, out);
 }
 
 impl Hull {

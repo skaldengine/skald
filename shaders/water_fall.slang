@@ -97,7 +97,7 @@ float3 march_fall(Frame* f, Spot s, Curtain c, float2 stones, float3 sun, float3
     int M = int4(8, 10, 14, 20)[f->water - 1];
     float ds = len / M;
     tr = 1;
-    float3 ls = 0;
+    float3 ls = 0, env = ambient_foam(f, s.p, -s.d);
     float ph = .55 + 1.5 * pow(saturate(dot(s.d, f->sun_dir)), 5);
     for (int k = 0; k < M && tr > .02; k++) {
         float a = vor + (k + blue2(f, uint2(s.px), 5).x) * ds;
@@ -108,7 +108,7 @@ float3 march_fall(Frame* f, Spot s, Curtain c, float2 stones, float3 sun, float3
         if (rho < .01) continue;
         float davor = fall_rho(q + ld, e, hh, c.shift, c.seed, max(fern, .1));
         float sh = lerp(.10, 1, exp(-davor * .62)), aus = 1 - exp(-rho * ds * 1.7);
-        ls += tr * aus * (sun * sh * ph * .25 + (f->ambient + lamps) * lerp(.26, .92, exp(-davor * .5)));
+        ls += tr * aus * (sun * sh * ph * .25 + (env + lamps) * lerp(.26, .92, exp(-davor * .5)));
         tr *= 1 - aus;
     }
     return ls;

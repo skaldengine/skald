@@ -23,7 +23,7 @@ fn a_trail_is_as_dense_at_any_speed() {
     let l = Library::plain();
     let run = |speed: f32| {
         let mut fx = Fx::default();
-        let e = EmitterDesc { per_metre: 5.0, inherit: 0.5, life: [9.0, 9.0], ..Default::default() };
+        let e = EmitterDesc { per_metre: 5.0, inherit: 0.5, life: [20.0, 20.0], ..Default::default() };
         fx.sources.push(Source::new(1, Arc::new(EffectDesc { emitter: vec![e], ..Default::default() }), Vec3::ZERO));
         fx.sources[0].vel = Vec3::X * speed;
         while fx.sources[0].pos.x < 20.0 {
@@ -69,4 +69,34 @@ fn colors_do_not_make_new_kinds() {
         fx.burst(&l, &d, 1).unwrap();
     }
     assert_eq!(fx.view(Vec3::ZERO, 1.0, Vec3::ZERO).kinds.len(), 1);
+}
+#[test]
+fn a_corrected_step_shows_only_what_was_missing() {
+    let (mut fx, l) = (Fx::default(), Library::plain());
+    let shot =
+        |fx: &mut Fx, x: f32| fx.burst(&l, &FxDesc { pos: Vec3::X * x, life: 2.0, ..Default::default() }, 4).unwrap();
+    fx.sources.push(torch(60.0));
+    let kept = fx.sources.clone();
+    let count = |fx: &Fx| fx.view(Vec3::ZERO, 1.0, Vec3::ZERO).batches.iter().filter(|b| b.span == 0.0).count();
+    shot(&mut fx, 0.0);
+    (0..6).for_each(|_| fx.step(&l, DT));
+    assert_eq!(count(&fx), 1);
+    // Zurück: Der alte Schuss fällt etwas daneben, ein zweiter kam zu spät an
+    fx.go_back(kept, 6.0 * DT);
+    fx.muted = true;
+    shot(&mut fx, 0.1);
+    fx.step(&l, DT);
+    shot(&mut fx, 9.0);
+    (0..5).for_each(|_| fx.step(&l, DT));
+    fx.muted = false;
+    assert_eq!(fx.sources.len(), 1);
+    let v = fx.view(Vec3::ZERO, 1.0, Vec3::ZERO);
+    assert_eq!((v.batches.len(), v.batches[0].pos[0]), (1, 9.0));
+    assert!((v.batches[0].age - 5.0 * DT).abs() < 1e-3, "{}", v.batches[0].age);
+    // Ohne Weg zurück bleibt alles Wiederholte still
+    fx.step(&l, DT);
+    count(&fx);
+    fx.muted = true;
+    shot(&mut fx, 20.0);
+    assert_eq!(count(&fx), 0);
 }

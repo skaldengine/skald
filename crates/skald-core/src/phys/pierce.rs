@@ -1,5 +1,5 @@
 //! Schüsse: durch feste Dinge hindurch, mit Ein- und Austritt.
-use super::{Phys, g, group, v};
+use super::{Phys, g, layer::*, v};
 use glam::Vec3;
 use rapier3d::{parry::query::Ray, prelude::*};
 
@@ -19,7 +19,7 @@ impl Phys {
     /// Nächstes festes Ding ab `start` Metern. `dir` hat die Länge 1. Dinge in `skip` lässt er aus.
     pub fn bore(&self, from: Vec3, dir: Vec3, start: f32, max: f32, skip: &[u32]) -> Option<Bore> {
         let free = |_: ColliderHandle, c: &Collider| !skip.contains(&(c.user_data as u32));
-        let f = QueryFilter::default().groups(group(Group::GROUP_4, Group::GROUP_1 | Group::GROUP_3)).predicate(&free);
+        let f = QueryFilter::default().groups(group(RAY, FIXED | LOOSE)).predicate(&free);
         let ray = Ray::new(v(from + dir * start), v(dir));
         let (h, i) = self.w.query_pipeline_with_filter(f).cast_ray_and_get_normal(&ray, max - start, true)?;
         let c = &self.w.colliders[h];
@@ -80,7 +80,7 @@ mod tests {
     #[test]
     fn goes_through_walls() {
         let mut p = Phys::default();
-        let d = ColliderDesc { shape: "box".into(), size: vec![0.1, 1.0, 1.0], offset: Vec3::ZERO };
+        let d = ColliderDesc { shape: "box".into(), size: vec![0.1, 1.0, 1.0], ..Default::default() };
         for (id, x) in [(5, 2.0), (6, 4.0)] {
             p.fixed(id, &d, "", Vec3::new(x, 0.0, 0.0), Quat::IDENTITY, Vec3::ONE).unwrap();
         }

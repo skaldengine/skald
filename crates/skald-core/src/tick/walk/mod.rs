@@ -10,7 +10,7 @@ mod step;
 
 use crate::{
     anim::Input as AnimInput,
-    world::{Char, Entity, Event, Look, World},
+    world::{Char, Entity, Event, Fate, Look, World},
 };
 pub use drive::Led;
 use glam::{Quat, Vec3};
@@ -35,7 +35,7 @@ impl Other {
             radius: c.desc.radius * e.scale.x,
             height: c.desc.height * e.scale.y,
             weight: c.desc.weight,
-            solid: c.solid && e.visible && c.mount.is_none(),
+            solid: e.stands() && c.mount.is_none(),
             half: long::reach(e, c),
         }
     }
@@ -60,6 +60,12 @@ impl World {
             }
             if c.frozen {
                 c.vel = Vec3::ZERO;
+            }
+            if c.is_down() {
+                continue;
+            }
+            if c.doll.as_ref().is_some_and(|d| d.fate == Fate::Rising) {
+                c.want = Vec3::ZERO;
             }
             if e.rope.is_some() {
                 continue;

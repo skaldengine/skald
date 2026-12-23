@@ -9,6 +9,7 @@ pub fn of_kind(kind: &str) -> &'static str {
         "light" => LIGHTBULB,
         "fire" => FIRE,
         "mist" => CLOUD_FOG,
+        "indoor" => HOUSE,
         "scatter" => TREE,
         "place" => STACK,
         "prefab" => PACKAGE,

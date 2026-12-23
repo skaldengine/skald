@@ -70,6 +70,8 @@ pub struct Quality {
     pub samples: u32,
     /// Abpraller, die außerhalb des Bildes weiterverfolgt werden. Im Bild wandert Licht ohnehin weiter
     pub bounces: u32,
+    /// Licht außerhalb des Bildes merken statt raten: Höhlen bleiben dunkel, und nichts ändert sich beim Umsehen
+    pub cache: bool,
     /// Schatten an den Treffern von Indirektem und Spiegelungen
     pub hit_shadows: bool,
     /// Runden beim Glätten, 2 bis 4
@@ -106,6 +108,7 @@ impl Default for Quality {
             reflection_rough: 0.62,
             samples: 1,
             bounces: 1,
+            cache: false,
             hit_shadows: true,
             denoise: 4,
             fog: Level::High,

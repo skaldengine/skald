@@ -1,8 +1,10 @@
 //! Den Stand aller Körper festhalten und zurückholen, damit ein Spiel ein paar Schritte zurückspulen kann.
-use super::{Phys, hull::Hull};
+use super::{Contact, Moved, Phys, car::Car, flesh::Flesh, hull::Hull, joint};
 use rapier3d::prelude::*;
 use std::collections::{BTreeMap, HashMap};
 
+/// Stand in einem Augenblick. Rechnet man von hier aus weiter, kommt immer dasselbe heraus. Nicht dabei sind die Formen
+/// der Modelle, die sich nie ändern, und was Wasser und Wege noch neu abtasten müssen: Beide spulen nicht mit zurück.
 #[derive(Clone)]
 pub struct Kept {
     islands: IslandManager,
@@ -12,10 +14,24 @@ pub struct Kept {
     shapes: ColliderSet,
     joints: ImpulseJointSet,
     chains: MultibodyJointSet,
+    soft: SoftBodySet,
     bodies: BTreeMap<u32, RigidBodyHandle>,
     fixed: HashMap<u32, ColliderHandle>,
     soil: BTreeMap<(i32, i32), ColliderHandle>,
     hulls: BTreeMap<u32, Hull>,
+    adrift: BTreeMap<(u32, u32), Hull>,
+    ties: joint::Joints,
+    apart: joint::Apart,
+    men: BTreeMap<u32, RigidBodyHandle>,
+    limbs: BTreeMap<(u32, usize), RigidBodyHandle>,
+    others: usize,
+    cars: Vec<Car>,
+    ruins: BTreeMap<u32, RigidBodyHandle>,
+    flesh: BTreeMap<u32, Flesh>,
+    heard: Vec<Contact>,
+    moved: Vec<Moved>,
+    rolled: Vec<Moved>,
+    span: f32,
 }
 impl Phys {
     pub fn keep(&self) -> Kept {
@@ -28,18 +44,72 @@ impl Phys {
             shapes: w.colliders.clone(),
             joints: w.impulse_joints.clone(),
             chains: w.multibody_joints.clone(),
+            soft: w.soft_bodies.clone(),
             bodies: self.bodies.clone(),
             fixed: self.fixed.clone(),
             soil: self.soil.clone(),
             hulls: self.hulls.clone(),
+            adrift: self.adrift.clone(),
+            ties: self.joints.clone(),
+            apart: self.apart.clone(),
+            men: self.men.clone(),
+            limbs: self.limbs.clone(),
+            others: self.others,
+            cars: self.cars.clone(),
+            ruins: self.ruins.clone(),
+            flesh: self.flesh.clone(),
+            heard: self.heard.clone(),
+            moved: self.moved.clone(),
+            rolled: self.rolled.clone(),
+            span: self.span,
         }
     }
+    /// Zurück zu einem gemerkten Stand. Er bleibt erhalten und lässt sich mehrmals holen
     pub fn go_back(&mut self, k: &Kept) {
         let (k, w) = (k.clone(), &mut self.w);
         (w.islands, w.broad_phase, w.narrow_phase) = (k.islands, k.broad, k.narrow);
-        (w.bodies, w.colliders) = (k.all, k.shapes);
+        (w.bodies, w.colliders, w.soft_bodies) = (k.all, k.shapes, k.soft);
         (w.impulse_joints, w.multibody_joints) = (k.joints, k.chains);
         (self.bodies, self.fixed, self.soil, self.hulls) = (k.bodies, k.fixed, k.soil, k.hulls);
-        self.moved.clear();
+        (self.adrift, self.joints, self.apart, self.cars) = (k.adrift, k.ties, k.apart, k.cars);
+        (self.men, self.limbs, self.others) = (k.men, k.limbs, k.others);
+        (self.ruins, self.flesh, self.heard) = (k.ruins, k.flesh, k.heard);
+        (self.moved, self.rolled, self.span) = (k.moved, k.rolled, k.span);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{phys::tests::boxed, scene::ColliderDesc};
+    use glam::{Quat, Vec3};
+    fn places(p: &Phys) -> Vec<[u32; 7]> {
+        let all = p.bodies.values().map(|h| {
+            let b = &p.w.bodies[*h];
+            let (t, r) = (b.translation(), b.rotation());
+            [t.x, t.y, t.z, r.x, r.y, r.z, r.w].map(f32::to_bits)
+        });
+        all.collect()
+    }
+    #[test]
+    fn the_same_steps_from_a_kept_state_give_the_same_bits() {
+        let mut p = Phys::default();
+        boxed(&mut p, 1, Vec3::NEG_Y, Vec3::new(20.0, 1.0, 20.0));
+        let d = ColliderDesc { shape: "box".into(), size: vec![0.2, 0.25, 0.3], ..Default::default() };
+        for i in 0..60u32 {
+            let at = Vec3::new((i % 4) as f32 * 0.5, 0.4 + (i / 4) as f32 * 0.6, (i % 3) as f32 * 0.35);
+            p.dynamic(10 + i, &d, "", at, Quat::from_rotation_y(i as f32), Vec3::ONE, 12.0).unwrap();
+        }
+        let run = |p: &mut Phys, n: usize| (0..n).for_each(|_| p.step(1.0 / 60.0, |_, _, _| {}));
+        run(&mut p, 40);
+        let kept = p.keep();
+        run(&mut p, 90);
+        let first = places(&p);
+        for _ in 0..2 {
+            p.go_back(&kept);
+            assert!(places(&p) != first);
+            run(&mut p, 90);
+            assert!(places(&p) == first, "going back changes what happens next");
+        }
     }
 }

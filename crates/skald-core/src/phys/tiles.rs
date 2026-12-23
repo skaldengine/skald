@@ -1,5 +1,5 @@
 //! Das Gelände als Kollisionsfläche für lose Teile: Kacheln, die unter ihnen entstehen, egal wie groß die Welt ist.
-use super::{Phys, V, g, group};
+use super::{Phys, Tag, V, g, layer::*};
 use crate::assets::Height;
 use glam::Vec3;
 use rapier3d::{parry::utils::Array2, prelude::*};
@@ -25,11 +25,14 @@ impl Phys {
     /// Kacheln unter allen losen Teilen und dort, wo sie in den nächsten Bildern sein werden.
     pub fn tiles(&mut self, h: &Height, dt: f32) {
         let mut want = BTreeSet::new();
-        for b in self.bodies.values().filter_map(|b| self.w.bodies.get(*b)) {
+        let mut last = None;
+        for (_, b) in self.w.bodies.iter().filter(|b| b.1.is_dynamic()) {
             let (p, v) = (g(b.translation()), g(b.linvel()) * dt * 4.0);
             let r = 3.0 + v.length();
-            for x in tile(p.x - r)..=tile(p.x + r) {
-                want.extend((tile(p.z - r)..=tile(p.z + r)).map(|z| (x, z)));
+            let area = [tile(p.x - r), tile(p.x + r), tile(p.z - r), tile(p.z + r)];
+            // Tausend Kisten eines Haufens brauchen dieselben Kacheln
+            if last.replace(area) != Some(area) {
+                (area[0]..=area[1]).for_each(|x| want.extend((area[2]..=area[3]).map(|z| (x, z))));
             }
         }
         for k in want.iter().filter(|k| !self.soil.contains_key(k)).copied().collect::<Vec<_>>() {
@@ -39,6 +42,22 @@ impl Phys {
         if self.soil.len() > KEEP.max(want.len()) {
             for k in self.soil.keys().filter(|k| !want.contains(k)).copied().collect::<Vec<_>>() {
                 self.w.remove_collider(self.soil.remove(&k).unwrap());
+            }
+        }
+    }
+}
+impl Phys {
+    /// Kacheln sofort anlegen, für jemanden, der dort gleich danach tastet
+    pub(super) fn lay(&mut self, h: &Height, lo: Vec3, hi: Vec3) {
+        for x in tile(lo.x)..=tile(hi.x) {
+            for k in (tile(lo.z)..=tile(hi.z)).map(|z| (x, z)) {
+                if self.soil.contains_key(&k) {
+                    continue;
+                }
+                let c = self.w.insert_collider(build(h, k), None);
+                let bounds = self.w.colliders[c].compute_aabb();
+                self.w.broad_phase.set_aabb(&self.w.integration_parameters, c, bounds);
+                self.soil.insert(k, c);
             }
         }
     }
@@ -57,7 +76,8 @@ fn build(h: &Height, (kx, kz): (i32, i32)) -> ColliderBuilder {
     ColliderBuilder::heightfield(a, V::new(SIZE, 1.0, SIZE))
         .translation(super::v(mid))
         .friction(0.9)
-        .collision_groups(group(Group::GROUP_2, Group::GROUP_3))
+        .user_data(Tag::new(0, 0, EARTH).pack())
+        .collision_groups(group(SOIL, Group::ALL ^ FIXED))
 }
 
 #[cfg(test)]
@@ -71,8 +91,8 @@ mod tests {
     }
     /// Kugel fallen lassen, gibt ihren Ort nach `n` Bildern zurück
     fn drop(p: &mut Phys, h: &Height, at: Vec3, n: usize) -> Vec3 {
-        let d = ColliderDesc { shape: "sphere".into(), size: vec![0.2], offset: Vec3::ZERO };
-        p.dynamic(5, &d, at + Vec3::Y * (h.at(at.x, at.z) + 1.0), Quat::IDENTITY, Vec3::ONE, 1.0).unwrap();
+        let d = ColliderDesc { shape: "sphere".into(), size: vec![0.2], ..Default::default() };
+        p.dynamic(5, &d, "", at + Vec3::Y * (h.at(at.x, at.z) + 1.0), Quat::IDENTITY, Vec3::ONE, 1.0).unwrap();
         let mut y = Vec3::ZERO;
         for _ in 0..n {
             p.tiles(h, 1.0 / 60.0);

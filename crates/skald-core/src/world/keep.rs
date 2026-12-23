@@ -1,19 +1,20 @@
 //! Den Stand der Welt festhalten und zurückholen: Rechnen alle Mitspieler dasselbe Spiel, muss es ein paar Schritte
 //! zurückkönnen. Teilchen, Klang und Oberfläche gehören nicht dazu, sie ändern nichts am Spiel. Gerechnetes Wasser,
 //! nachgeladene Zonen und das Netz der Wege bleiben, wie sie sind.
-use super::{Entity, Sight, World};
+use super::{Entity, Sight, World, Yard, wreck::Wreck};
 use crate::{
     ai,
     fx::Source,
     input::{Bits, Input},
     phys,
     scene::Rng,
+    soft::Cloth,
     weather::Weather,
     world::Moods,
 };
 use serde_json::{Map, Value};
 use skald_render::Camera;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Womit die Runde begann. Was seitdem niemand anfasste, steht noch genauso da und wird nicht jedes Mal kopiert
 pub struct Base {
@@ -63,11 +64,24 @@ pub struct Kept {
     senses: ai::Senses,
     frame: u32,
     doors: Option<(Vec<ai::Door>, Vec<bool>)>,
+    yard: Yard,
+    wrecks: BTreeMap<u32, Wreck>,
+    dents: BTreeMap<u32, Vec<f32>>,
+    cloths: BTreeMap<u32, Cloth>,
 }
 impl World {
     /// Ab hier wird festgehalten, wer sich ändert, und nichts hängt mehr davon ab, wohin die Kamera dieses Spielers sieht
     pub fn begin_round(&mut self) {
-        self.base = Some(Box::new(Base { all: self.entities.clone(), touched: BTreeSet::new(), next: self.next }));
+        // Tuch, Trümmer und Wagen bewegen ihre Dinge selbst
+        let wheels = self.yard.vehicles.iter().flat_map(|c| &c.wheels);
+        let touched = self.cloths.list.keys().chain(self.wrecks.list.keys()).chain(wheels).copied().collect();
+        self.base = Some(Box::new(Base { all: self.entities.clone(), touched, next: self.next }));
+    }
+    /// Dieses Ding ändert sich gleich, ohne dass `get_mut` davon weiß
+    pub(super) fn touch(&mut self, id: u32) {
+        if let Some(b) = &mut self.base {
+            b.touch(id);
+        }
     }
     /// Von hier wird gemessen, was fern genug ist, um es grob zu rechnen. In einer Runde ist nichts fern
     pub(crate) fn eye(&self, p: glam::Vec3) -> glam::Vec3 {
@@ -96,6 +110,10 @@ impl World {
             senses: self.ai.senses.clone(),
             frame: self.ai.frame,
             doors: self.ai.nav.as_ref().map(|n| (n.doors.clone(), n.shut.clone())),
+            yard: self.yard.clone(),
+            wrecks: self.wrecks.list.clone(),
+            dents: self.wrecks.dents.clone(),
+            cloths: self.cloths.list.clone(),
         }
     }
     pub fn go_back(&mut self, k: &Kept) {
@@ -114,13 +132,16 @@ impl World {
                 self.entities.push(e.clone());
             }
         }
+        self.fx.go_back(k.sources.clone(), self.time - k.plain.time);
         k.plain.put(self);
         self.phys.go_back(&k.phys);
-        self.fx.sources = k.sources.clone();
         (self.ai.walk, self.ai.senses, self.ai.frame) = (k.walk.clone(), k.senses.clone(), k.frame);
         if let (Some(n), Some((doors, shut))) = (&mut self.ai.nav, &k.doors) {
             (n.doors, n.shut) = (doors.clone(), shut.clone());
         }
+        self.yard = Yard { sketch: self.yard.sketch, ..k.yard.clone() };
+        (self.wrecks.list, self.wrecks.dents) = (k.wrecks.clone(), k.dents.clone());
+        self.cloths.list = k.cloths.clone();
         self.events.clear();
         self.births.iter_mut().for_each(Vec::clear);
         (self.goto, self.prepare) = (None, None);

@@ -83,6 +83,19 @@ flame = "M12 2 C15 8 …"     # SVG path in a square of 24 × 24. Or { d = "…"
 throw = "T"          # what <key:throw> shows if no key is bound to it
 ```
 
+| Key of `[style.<name>]` | Default | Meaning |
+|---|---|---|
+| `font` | `"text"` | One of the [fonts](texts.md#fonts) |
+| `size` | 22 | Height of the capitals in a picture of 1080 lines |
+| `color` | `[1, 1, 1, 1]` | Red, green, blue and opacity |
+| `spacing` | 0 | Extra distance of the letters |
+| `line` | 1.85 | Distance of lines as a multiple of the size |
+| `shadow` | 0.6 | |
+| `outline` | 0 | Share of the size, at most 0.12 |
+| `outline_color` | `[0, 0, 0, 1]` | |
+| `upper` | false | Everything in capitals |
+| `bold` | 0 | −0.05 to 0.05, for fonts without a weight |
+
 A style only names what differs from `body`. Every game already has `title`, `heading`, `body`, `small`, `caption`, `button`, `speaker`, `subtitle`, `choice` and the words for markup `dim`, `gold`, `red`, `b`, and the icons `quest`, `mark`, `dot`, `circle`, `check`, `cross`, `left`, `right`, `up`, `down`, `arrow`, `star`, `save`, `book`, `skip`, `lock`, `flag`, `bomb`. An entry with the same name replaces single values.
 
 In a text, `<gold>word</gold>` or `<gold>word</>` changes the style, `<icon:star>` and `<key:use>` insert signs. `<key:use>` shows the key or button the player has for that action on the device in use. `<<` is a bracket.

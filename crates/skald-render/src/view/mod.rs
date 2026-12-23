@@ -9,6 +9,7 @@ mod edit;
 mod effects;
 mod env;
 mod instance;
+mod room;
 mod volumes;
 
 pub use air::*;
@@ -21,6 +22,7 @@ pub use edit::*;
 pub use effects::*;
 pub use env::Env;
 pub use instance::*;
+pub use room::Room;
 pub use volumes::*;
 
 use crate::{Lamp, MistGpu, RibbonVert, Sheet, Stamp, Tide, Tread, UiFrame, UiItem, WaterSet};
@@ -46,6 +48,8 @@ pub struct View {
     /// Ort und Größe, dann Farbe und Hitze
     pub fires: Vec<[f32; 8]>,
     pub mists: Vec<MistGpu>,
+    /// Innenräume, siehe [`Room`]
+    pub rooms: Vec<Room>,
     /// Füße und Flügel, denen Pflanzen nachgeben. Die acht nächsten zählen
     pub treads: Vec<Tread>,
     pub water: Arc<WaterSet>,

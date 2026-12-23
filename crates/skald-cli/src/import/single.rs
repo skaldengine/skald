@@ -33,9 +33,9 @@ pub fn run(j: &Job) -> Result<()> {
     i.notes.iter().for_each(|n| println!("  Note: {n}"));
     let kind = if i.human || i.beast.is_some() { "character" } else { "model" };
     println!(
-        "Done, the files are in games/{}/. Add this to a scene:\n\
+        "Done, the files are in {}. Add this to a scene:\n\
          [[entity]]\nname = \"{name}\"\n{kind} = \"{name}\"\npos = [0, 0, 0]",
-        j.game
+        j.dir.display()
     );
     Ok(())
 }

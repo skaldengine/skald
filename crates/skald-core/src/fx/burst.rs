@@ -80,7 +80,8 @@ impl FxDesc {
 impl Fx {
     pub fn burst(&mut self, l: &Library, d: &FxDesc, n: u32) -> Result<()> {
         let (e, range) = d.emitter(l)?;
-        self.release(l, &e, range.max(400.0), n, |b| {
+        let Some(late) = self.begin(&d.kind, 0, d.pos) else { return Ok(()) };
+        self.release(l, &e, range.max(400.0), (n, late), |b| {
             b.pos = d.pos.into();
             b.tint = d.color;
         })

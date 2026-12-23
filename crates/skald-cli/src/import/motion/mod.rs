@@ -21,6 +21,7 @@ use skald_asset::{
     gltf::Doc,
     motion::{Library, Skeleton, Take},
 };
+use skald_core::files::Workspace;
 use source::Source;
 use std::path::Path;
 use take::{TakeDesc, build, speed};
@@ -79,7 +80,7 @@ fn read(p: &Path, clip: Option<&str>) -> Result<Source> {
 pub fn is_motion(o: &Opts) -> bool {
     o.motions || is(&o.file, "bvh") || is(&o.file, "toml")
 }
-pub fn run(root: &Path, dir: &Path, name: &str, o: &Opts) -> Result<()> {
+pub fn run(root: &Workspace, dir: &Path, name: &str, o: &Opts) -> Result<()> {
     if is(&o.file, "toml") {
         return recipe::run(root, dir, &o.file);
     }

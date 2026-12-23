@@ -3,6 +3,7 @@ use super::{Opts, desk::Desk, script::Step, windows::TEXTURE};
 use crate::{boot, engine::Img};
 use anyhow::{Context, Result, ensure};
 use serde_json::json;
+use skald_core::files::Workspace;
 use skald_core::input::Input;
 use skald_editor::{
     egui::{self, RawInput, ViewportId, pos2, vec2},
@@ -26,7 +27,7 @@ pub struct Stage {
     pub pictures: Vec<PathBuf>,
 }
 
-pub fn run(root: &Path, game: &str, validate: bool, o: &Opts) -> Result<()> {
+pub fn run(root: &Workspace, game: &str, validate: bool, o: &Opts) -> Result<()> {
     let steps: Vec<Step> = match &o.script {
         Some(p) => {
             let t = std::fs::read_to_string(p).with_context(|| format!("{} cannot be read", p.display()))?;
