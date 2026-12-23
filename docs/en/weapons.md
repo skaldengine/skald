@@ -323,7 +323,7 @@ A bot sees with [senses](ai.md#senses), moves on the [navigation mesh](ai.md) an
 | Aims at the head | never | seldom | often | mostly |
 | Uses cover, changes place, throws | seldom | sometimes | yes | yes |
 
-A level can be a table instead: `{ react = 0.3, error = 2, … }`. All values are in `gunner.levels`. `gunner.goal = function(bot) … end` tells bots where to go. Matches do that for their objectives.
+A level can be a table instead: `{ react = 0.3, error = 2, … }`. All values are in `gunner.levels`. `gunner.goal = function(bot) … end` tells bots where to go. Matches do that for their objectives. It returns `{ pos, radius, why }` and, if wanted: `hold` (stays there), `use` (holds the key there), `urgent` (goes on when it sees somebody and shoots on the way), `run` (runs with its back to those who follow and fights only who stands in the way).
 
 ## Balance
 
