@@ -29,6 +29,13 @@ pub struct LampDesc {
 impl Default for LampDesc {
     fn default() -> Self {
         let beam_at = Vec3::new(0.0, 0.65, -2.1);
-        Self { brake: String::new(), front: String::new(), reverse: String::new(), glow: [0.12, 1.0], beam: 0.0, beam_at }
+        Self {
+            brake: String::new(),
+            front: String::new(),
+            reverse: String::new(),
+            glow: [0.12, 1.0],
+            beam: 0.0,
+            beam_at,
+        }
     }
 }

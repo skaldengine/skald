@@ -7,6 +7,10 @@ language = { ja = ["story_garamond.ttf", "story_serif_jp.ttf"] }
 files = ["story_garamond_italic.ttf", "story_amiri.ttf", "story_serif_sc.ttf"]
 weight = 450
 
+# Displays of the race, see scenes/fahrzeug.toml
+[font.race]
+files = ["fahrzeug_barlow.ttf"]
+
 [style.subtitle]
 size = 24
 [style.aside]

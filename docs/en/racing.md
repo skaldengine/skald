@@ -80,7 +80,7 @@ race.start{ laps = 5, cars = { "player", "rival_1", "rival_2" } }
 | `race.state` | `"grid"`, `"countdown"`, `"racing"`, `"finished"` |
 | `race.order()` | List of `{ car, place, lap, gap, best, last, done }` |
 | `race.results()` | The same after the finish |
-| `race.hud()` | Position, laps, times, map |
+| `race.hud()` | Position, laps, times, map. Written in the font `race` of [`ui.toml`](texts.md#fonts) if there is one |
 | `race.cup{ rounds, points }` | A championship over several races, kept in `store` |
 
 Keys of `race.start`:

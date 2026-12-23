@@ -23,7 +23,7 @@ fn racer(name: &str, mood: Mood, seed: u64, r: &Road, l: &Line) -> Racer {
     let skill = Skill::of(&d, &t, 0.0);
     let pace = pace(l, &skill, mood.use_of_grip(), &|_| 1.0);
     let mut car = Car::new(Arc::new(d), &t, Vec3::ZERO, Quat::IDENTITY);
-    car.help = Help { abs: 1.0, traction: 1.0, stability: 0.4, steer: 0.0 };
+    car.help = Help::level(0.5);
     let (s, x) = r.slot(seed as u32);
     let (pos, rot) = r.pose(s - 3.0, x);
     car.place(pos, rot, 0.0);

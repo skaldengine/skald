@@ -29,6 +29,10 @@ pub struct Pedals {
     pub hand: f32,
     /// 1 = getreten
     pub clutch: f32,
+    /// Ein Fahrer des Rechners: `steer` ist genau der Anteil des Einschlags, die Lenkhilfe lässt ihn in Ruhe, und das
+    /// Auto bremst ein Schleudern immer etwas ab
+    #[serde(default)]
+    pub pilot: bool,
 }
 /// Luft um das Auto
 #[derive(Clone, Copy, Debug, Default)]

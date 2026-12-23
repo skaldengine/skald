@@ -55,18 +55,31 @@ impl Grid {
     }
 }
 impl Road {
-    /// Lot auf die Mittellinie, von einer Stelle in der Nähe aus
+    /// Lot auf die Mittellinie, von der nächsten Station aus. Innen in engen Kurven springt das Newton-Verfahren hin und
+    /// her, deshalb bleibt es zwischen den Nachbarn
     fn drop(&self, p: Vec2, mut s: f32) -> Place {
-        for _ in 0..4 {
-            let c = self.at(s);
+        let near = EACH as f32 * self.step;
+        let (mut low, mut high) = (s - near * 1.5, s + near * 1.5);
+        for _ in 0..12 {
+            let c = self.at(self.wrap(s));
             let d = p - Vec2::new(c.p.x, c.p.z);
-            let bend = (1.0 - c.k * d.dot(c.right())).max(0.25);
-            let go = (d.dot(c.t) / bend).clamp(-6.0, 6.0);
-            s = self.wrap(s + go);
+            let ahead = d.dot(c.t);
+            if ahead > 0.0 {
+                low = s
+            } else {
+                high = s
+            }
+            let mut next = s + ahead / (1.0 - c.k * d.dot(c.right())).max(0.25);
+            if !(low..=high).contains(&next) {
+                next = (low + high) * 0.5;
+            }
+            let go = next - s;
+            s = next;
             if go.abs() < 1e-4 {
                 break;
             }
         }
+        let s = self.wrap(s);
         let c = self.at(s);
         Place { s, t: (p - Vec2::new(c.p.x, c.p.z)).dot(c.right()) }
     }

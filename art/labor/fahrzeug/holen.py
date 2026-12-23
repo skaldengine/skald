@@ -6,7 +6,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TO = os.path.join(HERE, "..", "..", "..", "games", "labor", "textures")
-SETS = {"asphalt": ("asphalt_track", "2k"), "beton": ("preconcrete_wall_001", "2k")}
+SETS = {"asphalt": ("asphalt_track", "2k")}
 MAPS = {"base": "Diffuse", "norm": "nor_dx", "orm": "arm", "height": "Displacement"}
 
 

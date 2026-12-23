@@ -143,6 +143,14 @@ to = 540
 side = "right"
 gap = 9
 kind = "rail"
+# Pit lane behind the wall
+[[patch]]
+from = 120
+to = 480
+side = "left"
+gap = 5.8
+width = 15
+surface = "asphalt"
 # Outside of the first corner: gravel, then tyres
 [[patch]]
 from = 590

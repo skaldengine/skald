@@ -1,4 +1,5 @@
 //! Rennstrecken: aus einer Textdatei wird eine Straße mit Höhe, Belag, Netz, Ideallinie und Runden.
+mod beside;
 pub mod desc;
 mod grid;
 pub mod lap;
@@ -95,6 +96,12 @@ gap = 6
             let p = r.point(s, t);
             let q = r.place(p).unwrap();
             assert!(r.gap(q.s, s).abs() < 0.02 && (q.t - t).abs() < 0.02, "{s} {t} -> {q:?}");
+            // Weiter draußen, auch innen in engen Kurven: Das Lot steht senkrecht und ist nie länger als nötig
+            let p = r.point(s, t * 3.6);
+            let q = r.place(p).unwrap();
+            let c = r.at(q.s);
+            let skew = Vec2::new(p.x - c.p.x, p.z - c.p.z).dot(c.t);
+            assert!(skew.abs() < 0.02 && q.t.abs() < t.abs() * 3.6 + 0.02, "{s} {} -> {q:?}, {skew}", t * 3.6);
         }
     }
     #[test]

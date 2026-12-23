@@ -218,7 +218,8 @@ impl UserData for CarRef {
             })
         });
         m.add_method("state", |lua, t, ()| {
-            let s = see(lua, t, |v| Moving { car: v.car.s.clone(), lap: v.lap.clone(), damage: v.damage, scars: v.scars })?;
+            let s =
+                see(lua, t, |v| Moving { car: v.car.s.clone(), lap: v.lap.clone(), damage: v.damage, scars: v.scars })?;
             lua.to_value(&s)
         });
         m.add_method("restore", |lua, t, s: Table| {

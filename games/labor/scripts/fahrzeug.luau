@@ -35,10 +35,10 @@ function tick(dt)
     else
         shown += dt
     end
-    if not freeze then drive.camera(car, dt) end
+    if not store.lab.still then drive.camera(car, dt) end
 end
 on_draw(function()
-    if freeze then return end
+    if store.lab.still then return end
     race.hud()
     drive.hud(car)
 end)

@@ -77,7 +77,7 @@ impl Pilot {
         let at = car.origin();
         let Some(me) = r.place(at) else {
             self.lost += dt;
-            return Pedals { brake: 1.0, ..Default::default() };
+            return Pedals { brake: 1.0, pilot: true, ..Default::default() };
         };
         let v = car.speed();
         let c = r.at(me.s);
@@ -92,7 +92,7 @@ impl Pilot {
         let (want, most) = self.traffic(r, me.s, me.t, along, line, room, half, car.desc.size[0] * 0.5, near, pace, l);
         let wide = if self.slip == Slip::Wide { -1.4 * l.read(&l.k, me.s + v).signum() } else { 0.0 };
         let goal = (want + wide).clamp(-room - 0.5, room + 0.5) - line;
-        let rate = (0.6 + v * 0.055).min(3.2) * (0.8 + 0.5 * self.mood.brave) * dt;
+        let rate = (0.6 + v.max(0.0) * 0.055).min(3.2) * (0.8 + 0.5 * self.mood.brave) * dt;
         self.aside += (goal - self.aside).clamp(-rate, rate);
 
         // Lenken: Krümmung der Linie voraus und zurück zur Linie
@@ -129,9 +129,6 @@ impl Pilot {
         let k = l.read(&l.k, me.s);
         let inside = (1.0 - k * (me.t - line)).clamp(0.5, 1.3).sqrt();
         let mut target = near_v * inside.min(1.0) * if self.slip == Slip::Late { 1.07 } else { 1.0 };
-        if self.slip == Slip::Lift {
-            target = target.min(v - 1.0);
-        }
         // Weiter außen als die Linie, oder bald: Nur langsamer kommt er wieder nach innen
         let out = ((off + turn * v * 0.7) * -k.signum()).max(0.0) * crate::smooth(0.002, 0.008, k.abs());
         target *= 1.0 - (out * 0.045).min(0.25);
@@ -139,7 +136,7 @@ impl Pilot {
         let ahead = (next - near_v) / 4.0 * v;
         let lost = target - v;
         let hold = car.tyres[0].desc.grip * G * 0.9;
-        let mut p = Pedals { steer, ..Default::default() };
+        let mut p = Pedals { steer, pilot: true, ..Default::default() };
         if lost > -0.25 && ahead > -1.5 {
             p.throttle = (lost * 0.7 + 0.35).clamp(0.0, 1.0);
         } else {
@@ -150,15 +147,23 @@ impl Pilot {
         if push > 1.02 {
             p.throttle *= (1.0 - (push - 1.02) * 1.6).clamp(0.15, 1.0);
         }
-        self.free(&mut p, car, target, dt);
+        if self.slip == Slip::Lift && v > 12.0 {
+            p.throttle = 0.0;
+        }
+        let long = car.desc.size[0] * 0.5;
+        let behind = near.iter().any(|o| (-2.0 * long - 2.5..0.0).contains(&r.gap(me.s, o.s)));
+        self.free(&mut p, car, target, behind, dt);
         p
     }
     fn err(&mut self, dt: f32, v: f32, pressed: bool) {
         self.left -= dt;
-        if self.left > 0.0 || v < 12.0 {
+        if self.left > 0.0 {
             return;
         }
         self.slip = Slip::None;
+        if v < 12.0 {
+            return;
+        }
         let often = self.mood.mistakes * if pressed { 0.12 } else { 0.05 };
         if self.roll() < often * dt {
             let kind = self.roll();
@@ -240,11 +245,11 @@ impl Pilot {
         (want.clamp(-room - 0.3, room + 0.3), most.max(0.0))
     }
     /// Festgefahren: ein Stück zurück und noch einmal
-    fn free(&mut self, p: &mut Pedals, car: &Car, target: f32, dt: f32) {
+    fn free(&mut self, p: &mut Pedals, car: &Car, target: f32, behind: bool, dt: f32) {
         let v = car.speed();
         if self.back > 0.0 {
             self.back -= dt;
-            *p = Pedals { brake: 0.8, steer: -p.steer, ..Default::default() };
+            *p = Pedals { brake: 0.8, steer: -p.steer, pilot: true, ..Default::default() };
             return;
         }
         let stands = v.abs() < 1.2 && target > 3.0;
@@ -260,7 +265,7 @@ impl Pilot {
         } else {
             self.lost
         };
-        if self.stuck > 2.2 {
+        if self.stuck > 2.2 && (!behind || self.stuck > 6.0) {
             (self.stuck, self.back) = (0.0, 1.8);
         }
     }

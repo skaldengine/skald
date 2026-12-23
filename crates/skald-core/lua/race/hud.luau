@@ -1,5 +1,6 @@
 -- Anzeigen eines Rennens: Platz, Runde, Zeiten, Ampel, Karte, falsche Richtung.
 local H = {}
+local say = require("skald/drive/hud").say
 local WHITE, DIM = { 1, 1, 1, 0.95 }, { 1, 1, 1, 0.55 }
 local GREEN, RED, GOLD = { 0.4, 0.95, 0.5, 1 }, { 1, 0.26, 0.18, 1 }, { 1, 0.78, 0.25, 1 }
 local map, split = nil, nil
@@ -49,15 +50,15 @@ function H.draw(race, o)
     if not (e and e.alive) then return end
     local c, list = e.car, race.order()
     local place = race.place(e)
-    ui:text(64, 128, tostring(place), { size = 96, color = WHITE, weight = 0.08 })
-    ui:text(64 + ui:measure(tostring(place), 96) + 12, 128, "/ " .. #list, { size = 34, color = DIM })
-    ui:text(64, 172, string.format("Lap %d / %d", clamp(c.lap, 1, race.laps), race.laps), { size = 26, color = WHITE })
-    ui:text(64, 206, H.time(if c.lap > 0 then c.lap_time else 0), { size = 26, color = WHITE })
-    ui:text(64, 236, "Best " .. H.time(c.best), { size = 19, color = DIM })
+    say(64, 128, tostring(place), { size = 96, color = WHITE, weight = 0.08 })
+    say(64 + (ui:size(tostring(place), { font = "race", size = 96 })) + 12, 128, "/ " .. #list, { size = 34, color = DIM })
+    say(64, 172, string.format("Lap %d / %d", clamp(c.lap, 1, race.laps), race.laps), { size = 26, color = WHITE })
+    say(64, 206, H.time(if c.lap > 0 then c.lap_time else 0), { size = 26, color = WHITE })
+    say(64, 236, "Best " .. H.time(c.best), { size = 19, color = DIM })
     -- Abstand am letzten Sektor
     if split and split.who == e and split.gap and time.now - split.at < 3 then
         local good = split.gap < 0
-        ui:text(ui.width / 2, 170, string.format("%+.3f", split.gap), { size = 40, align = 0.5, color = if good then GREEN else RED, weight = 0.06 })
+        say(ui.width / 2, 170, string.format("%+.3f", split.gap), { size = 40, align = 0.5, color = if good then GREEN else RED, weight = 0.06 })
     end
     if o.list ~= false then
         for i, p in list do
@@ -65,14 +66,14 @@ function H.draw(race, o)
             local y = 280 + i * 30
             local own = p.car == e
             if own then ui:rect(56, y - 22, 262, 29, { 1, 1, 1, 0.14 }, 5) end
-            ui:text(66, y, tostring(i), { size = 19, color = if own then GOLD else DIM })
-            ui:text(98, y, p.car.name, { size = 19, color = WHITE })
+            say(66, y, tostring(i), { size = 19, color = if own then GOLD else DIM })
+            say(98, y, (p.car.name:gsub("<", "<<")), { size = 19, color = WHITE })
             local gap = if i == 1 then "" elseif p.behind > world:track().length then string.format("+%d L", p.behind // world:track().length) else string.format("+%.1f", p.gap)
-            ui:text(308, y, gap, { size = 19, align = 1, color = DIM })
+            say(308, y, gap, { size = 19, align = 1, color = DIM })
         end
     end
     if o.map ~= false then draw_map(race, ui.width - 190, 190, 250) end
-    if c.wrong_way then ui:text(ui.width / 2, 330, "WRONG WAY", { size = 58, align = 0.5, color = RED, weight = 0.1 }) end
+    if c.wrong_way then say(ui.width / 2, 330, "WRONG WAY", { size = 58, align = 0.5, color = RED, weight = 0.1 }) end
     if race.state == "countdown" or race.state == "grid" then
         for i = 1, 5 do
             local x = ui.width / 2 + (i - 3) * 78
@@ -80,7 +81,7 @@ function H.draw(race, o)
             ui:ring(x, 250, 26, 26, 1, if i <= race.lights then RED else { 0.25, 0.05, 0.04, 0.9 })
         end
     elseif race.state == "racing" and race.clock < 1.2 then
-        ui:text(ui.width / 2, 268, "GO", { size = 84, align = 0.5, color = { 0.45, 1, 0.55, 1 - race.clock / 1.2 }, weight = 0.1 })
+        say(ui.width / 2, 268, "GO", { size = 84, align = 0.5, color = { 0.45, 1, 0.55, 1 - race.clock / 1.2 }, weight = 0.1 })
     end
 end
 return H

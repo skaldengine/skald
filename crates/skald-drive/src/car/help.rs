@@ -37,7 +37,7 @@ impl Car {
         let (ahead, arm) = (-local.z, -self.fixed.hub[0].z);
         let mut want = input * lock;
         let fast = smooth(4.0, 11.0, ahead);
-        if fast > 0.0 && self.help.steer > 0.0 {
+        if fast > 0.0 && self.help.steer > 0.0 && !self.pedals.pilot {
             // Dorthin bewegt sich die Vorderachse. Darüber hinaus nur so weit, wie der Reifen gut hält
             let course = ((local.x - spin.y * arm) / ahead).atan().clamp(-lock, lock);
             let best = self.tyres[0].best(ground).y.atan();
@@ -69,7 +69,7 @@ impl Car {
     }
     /// Zusätzliches Bremsmoment je Rad, das den Wagen in die Richtung dreht, in die gelenkt wird
     pub(super) fn steady(&self) -> [f32; 4] {
-        let k = self.help.stability;
+        let k = self.help.stability.max(if self.pedals.pilot { 0.4 } else { 0.0 });
         let local = self.s.rot.inverse() * self.s.vel;
         let v = -local.z;
         if k <= 0.0 || v < 6.0 || self.s.air > 0.0 {

@@ -21,6 +21,8 @@ pub struct ScatterDesc {
     pub along: Vec<Vec2>,
     /// Neben der Rennstrecke der Szene verteilen: kleinster und größter Abstand vom Rand ihres Banketts
     pub road: [f32; 2],
+    /// Auf ihrem Bankett verteilen: kleinster und größter Abstand vom Asphalt
+    pub verge: [f32; 2],
     /// Ring: innerer und äußerer Radius
     pub radius: [f32; 2],
     pub scale: [f32; 2],
@@ -63,6 +65,7 @@ impl Default for ScatterDesc {
             on: vec![],
             along: vec![],
             road: [0.0; 2],
+            verge: [0.0; 2],
             radius: [0.0, 10.0],
             scale: [0.8, 1.2],
             sink: 0.0,
@@ -138,7 +141,8 @@ impl ScatterDesc {
             // Immer gleich viele Zahlen ziehen, damit ein verworfener Platz die folgenden nicht verschiebt
             let dice: [f32; 6] = std::array::from_fn(|_| r.f());
             let scale = self.scale[0] + (self.scale[1] - self.scale[0]) * dice[1] * dice[1];
-            if road.is_some_and(|r| r.outside(spot.p.x, spot.p.y) < self.road[0].max(0.2)) {
+            let verge = self.verge[1] > 0.0;
+            if !verge && road.is_some_and(|r| r.outside(spot.p.x, spot.p.y) < self.road[0].max(0.2)) {
                 continue;
             }
             if self.kept_free(spot.p) || (self.spacing > 0.0 && grid.crowded(&out, spot.p, scale, self.spacing)) {
@@ -162,6 +166,11 @@ impl ScatterDesc {
                 return Draw::Miss;
             }
             return Draw::Spot(Spot { p: q.xz(), on: Some((q.y, n)) });
+        }
+        if self.verge[1] > 0.0 {
+            let Some(road) = road else { return Draw::Never };
+            let at = road.bank(a / TAU, u * 2.0 - 1.0, self.verge);
+            return at.map_or(Draw::Miss, |(p, on)| Draw::Spot(Spot { p, on }));
         }
         if self.road[1] > 0.0 {
             let Some(road) = road else { return Draw::Never };
