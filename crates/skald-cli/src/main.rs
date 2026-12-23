@@ -2,6 +2,7 @@
 //! Ohne das Merkmal `dev` entsteht das reine Spielprogramm für `skald build`.
 #![cfg_attr(not(feature = "dev"), allow(dead_code))]
 #![cfg_attr(not(feature = "dev"), windows_subsystem = "windows")]
+mod alert;
 mod boot;
 mod crash;
 mod doctor;
@@ -70,7 +71,11 @@ fn main() {
         eprintln!("Error: {e:#}");
         crash::failed(&e);
         #[cfg(not(feature = "dev"))]
-        packaged::show(&format!("{e:#}"));
+        alert::show("The game could not start", &format!("{e:#}"));
+        #[cfg(feature = "dev")]
+        if std::env::args().any(|a| a == editor::ALONE) {
+            alert::show("Skald could not start", &format!("{e:#}"));
+        }
         std::process::exit(1);
     }
 }

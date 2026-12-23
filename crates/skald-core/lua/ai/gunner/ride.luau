@@ -52,6 +52,15 @@ end
 local function sound(r)
     return r.e.alive and r.wreck <= 0 and r.hp > r.d.hp * 0.4 and r.car.up.y > 0.7 and math.abs(r.car.speed) < 2
 end
+-- Ein Mensch der eigenen Mannschaft geht gerade darauf zu: Der darf ans Steuer
+local function wanted(b, r)
+    for _, s in shooter.list do
+        if s == b.s or not s.p or s.p.bot or s.ride or s:dead() or s.team ~= b.s.team or s.team == "" then continue end
+        if dist(s.e.pos, r.e.pos) > 16 or vector.magnitude(flat(s.e.vel)) < 0.8 then continue end
+        if math.abs(wrap(yaw_to(s.e.pos, r.e.pos) - s.s.yaw)) < 30 then return true end
+    end
+    return false
+end
 -- Welcher Platz in diesem Auto für ihn taugt
 local function seat(b, r)
     local s = b.s
@@ -64,7 +73,7 @@ local function seat(b, r)
             if claimed(r, i, b) then driver = r.claims[i].b.s end
         end
     end
-    if not driver then return if wheel and plan(r, b.goal.pos) then wheel else nil end
+    if not driver then return if wheel and not wanted(b, r) and plan(r, b.goal.pos) then wheel else nil end
     if s.team == "" or driver.team ~= s.team then return nil end
     -- Bei einem Menschen steigt er gern ein, bei einem Testspieler nur, wenn beide dasselbe vorhaben
     local other = driver.bot
@@ -103,6 +112,11 @@ function R.board(b)
     if not l then return false end
     if l.till < time.now or l.r.seats[l.i] or not sound(l.r) then
         b.lift, b.no_lift = nil, time.now + 8
+        return false
+    end
+    if l.r.d.seat[l.i].drives and wanted(b, l.r) then
+        -- Gleich noch einmal nachsehen, dann vielleicht als Beifahrer
+        b.lift, b.no_lift = nil, time.now + 1.5
         return false
     end
     if dist(ride.door(l.r, l.i), b.e.pos) < 2.2 or ride.near(s) == l.r then

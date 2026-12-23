@@ -846,3 +846,11 @@ at = 2
 name = "koepfe_begleiter"
 scene = "koepfe_begleiter"
 at = 9
+[[picture]]
+name = "koepfe_dorf"
+scene = "koepfe_dorf"
+at = 20
+[[picture]]
+name = "koepfe_dorf_rain"
+scene = "koepfe_dorf"
+at = 85

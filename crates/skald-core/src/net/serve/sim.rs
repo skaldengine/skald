@@ -60,8 +60,8 @@ impl Net {
         let secs = self.stage.secs;
         let Some(s) = self.role.serve() else { return };
         let Some(d) = w.sim.as_ref().map(|l| &l.sim.desc).filter(|d| d.is_shared()) else { return };
-        let ready = |on: bool| s.seats.iter().enumerate().filter(move |p| p.1.ready == on).map(|p| p.0);
-        let all: Vec<usize> = ready(true).collect();
+        let reads = |on: bool| s.seats.iter().enumerate().filter(move |p| p.1.reads() == on).map(|p| p.0);
+        let all: Vec<usize> = reads(true).collect();
         if all.is_empty() {
             w.sim.iter_mut().for_each(|l| l.share.end());
             return;
@@ -70,7 +70,7 @@ impl Net {
             return;
         }
         let d = d.share();
-        let gone: Vec<usize> = ready(false).chain(s.sim.anew.iter().copied()).collect();
+        let gone: Vec<usize> = reads(false).chain(s.sim.anew.iter().copied()).collect();
         (s.sim.due, s.sim.anew) = (secs + EVERY as f64, vec![]);
         let eyes: Vec<Option<Vec2>> = all.iter().map(|k| self.eye_of(w, *k).map(|e| Vec2::new(e.0.x, e.0.z))).collect();
         let (Some(l), Some(s)) = (&mut w.sim, self.role.serve()) else { return };

@@ -11,7 +11,7 @@ use skald_net::{
 };
 
 /// Mehr Beschreibungen, Wunden und wartende Nachrichten nimmt hier niemand von einem Server an
-const MOST: usize = 1 << 16;
+pub(super) const MOST: usize = 1 << 16;
 /// Pakete über die Simulation zwischen zwei Bildern
 const SIMS: usize = 4096;
 /// So lange bleibt nach einer Unterbrechung stehen, was der Server noch nicht wieder genannt hat
@@ -72,13 +72,13 @@ impl Net {
             Letter::Hurt(h) if f.hurts.len() + f.scars.len() < MOST => f.hurts.push(h),
             Letter::Felled(ids) => f.felled.extend(ids),
             Letter::Sim(b) if f.sims.len() < SIMS => f.sims.push(b),
-            Letter::Say { message, at, args } if f.held.len() < MOST => f.held.push_back((at, now, message, args)),
+            Letter::Say { message, at, args } => f.hold(at, now, Some(f.seat), message, args),
             Letter::Heir(h) => f.name_heir(h),
             Letter::Will(all) if f.succeeds => {
                 f.door.peers = all.iter().map(|p| p.at).collect();
                 f.peers = all;
             }
-            Letter::Will(_) | Letter::Able(_) | Letter::Hurt(_) | Letter::Say { .. } | Letter::Sim(_) => {}
+            Letter::Will(_) | Letter::Able(_) | Letter::Hurt(_) | Letter::With(_) | Letter::Sim(_) => {}
             Letter::Kind(..) | Letter::Ready { .. } | Letter::Round { .. } | Letter::Facts { .. } => {}
         }
     }

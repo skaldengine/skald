@@ -180,13 +180,17 @@ An empty `[voice]` is enough. See [Talking](#talking). Not with `rollback`.
 | `net.server` | This program decides: the server, a player who hosts, or a game without a connection. With `rollback` true everywhere |
 | `net.online` | Connected or hosting |
 | `net.me` | The player at this screen, `nil` on a server without graphics |
+| `net.persons` | The players at this computer, `net.me` first, see [Two people at one computer](#two-people-at-one-computer) |
+| `net.person(n, o)` | The `n`th person at this computer, 1 to 4. With `o` they sit down |
 | `net.players` | List of all players, sorted by number |
 | `net.watchers` | List of all who only watch |
 | `net.player(e)` | Whose figure is this? |
 | `net.state` | Shared values from `[state]` |
 | `net.move(f)` | `f(figure, input, dt, player)` moves a player's figure, see below |
 | `net.send(name, …)` | A client sends to the server, the server to everybody |
+| `net.send_as(p, name, …)` | The same from another player at this computer. Inside `net.move` a message always comes from the player whose figure moves |
 | `net.send_to(p, name, …)` | Server: only to this player |
+| `net.hearer` | While a message is handled: which player at this computer it was for. For messages to several it is the first |
 | `net.send_near(pos, metres, name, …)` | Server: to players whose figure is near, and to watchers who look at something near |
 | `net.on(name, f)` | Messages: `f(player, …)`, where `player` is `nil` if it came from the server. And the events below |
 | `net.rewind(p, f)` | Server: call `f` with all shared figures standing where player `p` saw them. Elsewhere it just calls `f` |
@@ -210,11 +214,39 @@ An empty `[voice]` is enough. See [Talking](#talking). Not with `rollback`.
 | `state` `(name, new, old)` | everywhere | A shared value changed |
 | `field` `(e, name, new, old)` | everywhere | A field of an entity changed. On a client also when an entity appears whose fields are not at their first value |
 | `takeover` `()` | client | The host left and this program decides from now on, see [When the host leaves](#when-the-host-leaves) |
+| `denied` `(n, why)` | client | The `n`th person at this computer got no place in the game or lost it. The others play on |
 | `closed` `(why)` | client | The connection ended: `"host left"`, `"kicked: …"`, `"timeout"`, … The game goes on alone |
 
 A player has `id` (1 to `players`), `name`, `figure`, `input`, `ping` in ms, `ago` (server: how many seconds in the past this player sees the others, at most `rewind`), `here` (false while the line is lost or the scene is loading), `bot`, `watcher`, `watching`, `voice` (how loud this player talks right now, 0 to 1), `muted`, and `data`, a table for your own values that is not sent. `e.net.owner` is the player who owns an entity, `nil` for most.
 
 `p.input` has `x`, `y`, `look_x`, `look_y`, `wheel`, `pad`, `pressed(name)`, `down(name)`, `value(name)` and `consume(name)` like the global `input`, and `yaw` (degrees) and `dir`, where the camera of that player looks. The server has it for everybody, a client only for itself.
+
+### Two people at one computer
+
+Up to four people in front of one screen can play in the same game over the network, on a server of somebody else as well as on their own.
+
+```lua
+net.person(1, { device = "keys" })                          -- who is there already, now with the keyboard alone
+net.person(2, { device = "pad1", view = 2, name = "Anna" }) -- one more
+cam:split(2)
+function tick()
+    for n, p in net.persons do
+        if p.figure then look_after(cam:view(n), p.figure) end
+    end
+end
+```
+
+| `net.person(n, o)` | |
+|---|---|
+| `device` | A name from [`input:device`](building-blocks.md#skaldplayers). Without it all devices count together |
+| `view` | The picture this person looks at, `n` if left out. `p.input.yaw` and `p.input.dir` come from its camera |
+| `name`, `token` | For the list of players, and for servers that want a token. The password is that of the first |
+
+Everybody is a player of their own for the server: `join` comes for each, each gets a figure, `net.move` moves each at once, and nobody else sees a difference. The answer is the player, or `nil` as long as the server has not given them a place. Called again it only changes device and picture. `net.person_leaves(n)` ends it for that person. The first one leaves with `net.leave()`, and then the game goes on here with all of them.
+
+People can sit down before or after `net.join` and keep their places when the scene changes. The world comes over the line once, however many look at it, so a second person costs a few hundred bytes per second and what is near them. A message to several players arrives once per computer. There is one microphone, and its voice is that of the first player.
+
+[`skald/players`](building-blocks.md#skaldplayers) does all this with `net = true`: whoever presses a button gets a place, a part of the screen and a camera. It is not possible with `rollback`, where every program is one player. Each person counts for `per_address`.
 
 ### Watching
 
@@ -355,7 +387,7 @@ end)
 
 ## Many players
 
-A server sends each player only what changed, and at most `budget` kB per second. If that is not enough for everything, nobody waits for ever: what is close, in front of the player or belongs to the player comes with every state, a figure 50 m behind the player's back perhaps every fourth time. The others see it move just as smoothly, only a little later corrected.
+A server sends each player only what changed, and at most `budget` kB per second. If that is not enough for everything, nobody waits for ever: what is close, in front of the player or belongs to the player comes with every state, a figure 50 m behind the player's back less often. The others see it move just as smoothly, only a little later corrected.
 
 - The upload of the server is `players` × `budget`: 64 players with 64 kB/s need up to 4 MB per second, that is 33 Mbit/s. A home connection rarely has that. `budget = 32` and `send = 20` halve it and are enough for most games.
 - Give things a `range`. What is out of range costs neither bytes nor time.

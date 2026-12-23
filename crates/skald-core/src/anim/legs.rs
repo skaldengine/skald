@@ -163,11 +163,13 @@ impl Animator {
         let up = if f.i.airborne || lift * w > 0.02 { 0.35 } else { 1.0 };
         let gn = Vec3::Y.lerp(g.normal, up).normalize();
         let heel = mix(-st.lift * 160.0, pitch, w);
+        // In der Luft hängt die Spitze, je höher das Bein angezogen ist
+        let hang = if f.i.airborne { -36.0 * (above / 0.2).clamp(0.0, 1.0) } else { 0.0 };
         // Um den Ballen kippen: beim Abrollen hebt sich die Ferse
         let flat = Quat::from_rotation_arc(Vec3::Y, gn) * Quat::from_rotation_y(yaw.to_radians());
-        let roll = Quat::from_rotation_x(heel.to_radians());
+        let roll = Quat::from_rotation_x((heel + hang).to_radians());
         let ankle = Vec3::new(0.0, f.rig.ankle * f.i.scale, 0.0);
-        let pivot = Vec3::new(0.0, 0.0, if heel < 0.0 { -0.13 } else { 0.05 } * f.u);
+        let pivot = Vec3::new(0.0, 0.0, if heel + hang < 0.0 { -0.13 } else { 0.05 } * f.u);
         Foot {
             ankle: pos + flat * (pivot + roll * (ankle - pivot)),
             level: g.y,

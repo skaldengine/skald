@@ -37,6 +37,10 @@ fn a_wrong_function_or_value_is_named_with_its_line() {
     assert!(bad("\nvoid surface(inout Surface s) {}").contains("line 2"));
     assert!(bad("struct Values {\n double a;\n};").contains("line 2"));
     assert!(bad("struct Values {\n float a = b;\n};").contains("plain numbers"));
+    assert!(bad("void surface(Surface s, Point p, Values v) {}").contains("inout"));
+    assert!(bad("struct Values {}\nbool hole(Point p, Values v) { return true; }").contains("empty"));
+    let s = Shelf::read(vec![file("puls", "void surfaces(inout Surface s, Point p, Values v) {}")]).unwrap();
+    assert!(s.get("puls").unwrap_err().to_string().contains("spelling"));
 }
 #[test]
 fn includes_keep_the_lines_of_their_files() {
@@ -83,6 +87,25 @@ fn a_veil_takes_a_surface_but_no_hole() {
     s.check(&mat(r#"{"veil": {}, "shader": "shield"}"#)).unwrap();
     assert!(s.check(&mat(r#"{"veil": {}, "shader": "net"}"#)).unwrap_err().to_string().contains("s.opacity"));
     assert!(s.check(&mat(r#"{"glass": {}, "shader": "shield"}"#)).unwrap_err().to_string().contains("glass"));
+}
+#[test]
+fn the_ground_takes_a_surface_and_says_why_nothing_else() {
+    let s = Shelf::read(vec![
+        file("moss", "void surface(inout Surface s, Point p, Values v) { s.color.g = 1; }\n"),
+        file("wave", "float3 move(Point p, Values v) { return 0; }\n"),
+    ]);
+    let s = s.unwrap();
+    let mat = |t: &str, ground: bool| {
+        let d = serde_json::from_str::<crate::res::MaterialDesc>(t).unwrap();
+        vec![("m".to_string(), crate::res::MaterialDesc { ground, ..d })]
+    };
+    s.check(&mat(r#"{"shader": "moss"}"#, true)).unwrap();
+    s.check(&mat(r#"{"special": "terrain", "shader": "moss"}"#, false)).unwrap();
+    let why = |t: &str, ground: bool| s.check(&mat(t, ground)).unwrap_err().to_string();
+    assert!(why(r#"{"shader": "wave", "reach": 0.1}"#, true).contains("feet and wheels"));
+    assert!(why(r#"{"special": "skin", "shader": "moss"}"#, false).contains("skin"));
+    assert!(why(r#"{"special": "paint", "shader": "moss"}"#, false).contains("clear coat"));
+    assert!(s.own().unwrap().made["own_land.slang"].contains("resolve_land_own"));
 }
 #[test]
 fn a_step_with_memory_finds_its_grid_by_name() {

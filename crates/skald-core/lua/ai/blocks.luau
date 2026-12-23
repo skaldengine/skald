@@ -110,6 +110,9 @@ B.all = {
         keys = { brave = may("number"), together = may("boolean"), speed = may("number") },
         make = parts.run_away,
     },
+    chat = { keys = { chance = may("number") }, make = parts.chat },
+    take_shelter = { keys = { shelter = may("string"), speed = may("number") }, make = parts.take_shelter },
+    keep_away = { keys = { far = may("number"), speed = may("number") }, make = parts.keep_away },
     play = {
         keys = { clip = may("string"), sends = may("string"), secs = may("number"), speed = may("number") },
         make = play,
@@ -188,11 +191,13 @@ function B.bow(b, where)
         if b[k] then pair(b[k], `{where}.{k}`) end
     end
 end
--- Tageslauf: [[6, "work"], [19, "sit"]]
+-- Tageslauf: [[6, "work"], [19, "sit"], [22, "sleep", "bed_3"]]
 function B.plan(list, where)
     for _, p in list do
-        if type(p) ~= "table" or type(p[1]) ~= "number" or type(p[2]) ~= "string" then
-            error(`{where} has to be a list of hours and kinds of spots: [[6, "work"], [19, "sit"]]`, 0)
+        local fits = type(p) == "table" and type(p[1]) == "number" and type(p[2]) == "string"
+        if not fits or p[3] ~= nil and type(p[3]) ~= "string" then
+            local how = '[[6, "work"], [19, "sit"]], with a name for a place of its own: [22, "sleep", "bed_3"]'
+            error(`{where} has to be a list of hours and kinds of spots: {how}`, 0)
         end
     end
     if #list == 0 then error(`{where} is empty`, 0) end

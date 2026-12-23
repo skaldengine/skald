@@ -147,6 +147,7 @@ impl Net {
                 if let Some(p) = self.players.get_mut(k).and_then(Option::take) {
                     self.deeds.push(Deed::Leave(k, format!("kicked: {why}"), p.serial));
                     self.parted.push((k, p));
+                    self.mates.list.retain(|_, m| m.seat != Some(k));
                 }
             }
         }

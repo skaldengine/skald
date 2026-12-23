@@ -3,8 +3,10 @@
 //! Engine hat nur ihre Texte.
 mod excerpt;
 mod measure;
+mod ready;
 
 pub use measure::measure;
+pub use ready::save;
 
 use anyhow::{Context, Result, bail, ensure};
 use excerpt::Excerpt;
@@ -57,6 +59,9 @@ impl Kitchen {
 
 /// `home`: Ordner der Engine. Ohne `topic`: alle Beispiele mit einem Satz dazu
 pub fn recipe(home: &Path, topic: Option<&str>) -> Result<String> {
+    if let Some(t) = topic.and_then(ready::text) {
+        return Ok(t);
+    }
     let k = Kitchen::find(home)?;
     let ((root, game), from) = (k.game(home), k.dir.strip_prefix(home).unwrap_or(&k.dir).to_string_lossy());
     let (root, home) = (&*root, k.dir.clone());
@@ -67,12 +72,18 @@ pub fn recipe(home: &Path, topic: Option<&str>) -> Result<String> {
             Ok(format!("{n:<14}{ms}{}\n", first(&Excerpt::read(&home, n, BASE)?.about)))
         };
         let all: String = names.iter().map(row).collect::<Result<_>>()?;
-        return Ok(format!("{all}\nskald recipe <name> shows one of them with its files, keys, picture and cost\n"));
+        return Ok(format!(
+            "{all}\n{}\nskald recipe <name> shows one of them with its files, keys, picture and cost\n",
+            ready::list()
+        ));
     };
     let hits = |n: &&String| *n == t || Excerpt::read(&home, n, BASE).is_ok_and(|e| e.mentions(t));
     let found: Vec<_> = names.iter().filter(hits).collect();
     let name = match found[..] {
-        [] => bail!("No recipe for '{t}'. Available: {}", names.join(", ")),
+        [] => {
+            let none = || format!("No recipe for '{t}'. Available: {}, {}", names.join(", "), ready::names());
+            return ready::mentions(t).with_context(none);
+        }
         _ if names.iter().any(|n| n == t) => t,
         [n] => n,
         _ => bail!("Several recipes use '{t}': {}", found.into_iter().cloned().collect::<Vec<_>>().join(", ")),

@@ -173,6 +173,12 @@ A fight is fair when every blow can be seen coming. If the clip of a blow is fas
 | `ai:phase` | `me, who, foe, phase, number, was` |
 | `ai:reset` | `me, who`: it went home and is whole again |
 
+In a network game bosses think on the server, and `sound`, `effect` and the circle of `warn` play only there. Pass them on so that every player gets the warning, here with a [message](networking.md#messagename-remote-calls) `warning` that takes `args = ["position"]`:
+
+```lua
+on("ai:tell", function(ev) net.send_near(ev.who.pos, 60, "warning", ev.who.pos) end)
+```
+
 ## From a script
 
 `ai.boss(e, o)` takes the same as a table: `ai.boss(e, { team = "temple", hp = 900, attacks = { … }, pattern = { … }, phase = { … } })`. `me.boss.at` is the number of the phase.

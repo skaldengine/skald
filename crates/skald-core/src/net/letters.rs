@@ -71,6 +71,8 @@ pub enum Letter {
     Will(Vec<Peer>),
     /// Nur Platz und Ping, jede Sekunde
     Pings(Vec<(usize, u16)>),
+    /// Vom Gast: Er sitzt neben dem, der dieses Geheimnis hat, und braucht die Welt nicht selbst
+    With([u8; 16]),
     /// Nachricht eines Skripts. `at`: Augenblick, den der Absender sah, oder Schritt des Servers
     Say {
         message: usize,
@@ -177,6 +179,10 @@ impl Letter {
                     w.small(*ping as u32);
                 }
             }
+            Letter::With(secret) => {
+                w.put(15, 4);
+                w.bytes(secret);
+            }
         }
         w.done()
     }
@@ -231,6 +237,7 @@ impl Letter {
                 let one = |_| Ok((r.get(6)? as usize, r.small()?.min(9999) as u16));
                 Letter::Pings((0..n).map(one).collect::<Got<_>>()?)
             }
+            15 => Letter::With(r.bytes(16)?.try_into().map_err(|_| Bad("secret"))?),
             _ => return Err(Bad("letter")),
         })
     }

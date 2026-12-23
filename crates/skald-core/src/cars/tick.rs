@@ -51,6 +51,10 @@ impl Garage {
         let film = self.plays();
         for (id, v) in &mut self.cars {
             let Some(e) = w.get(*id) else { continue };
+            // Aus einem Skript kann auch kommen, was kein Ort ist
+            if !e.pos.is_finite() || !e.rot.is_finite() || e.rot.length_squared() < 1e-6 {
+                continue;
+            }
             if v.led {
                 if !film {
                     v.car.follow(e.pos, e.rot.normalize(), w.dt);

@@ -7,10 +7,14 @@ use crate::world::World;
 use mlua::{Lua, Table, UserDataFields, UserDataMethods, Value};
 use skald_drive::pilot::Stop;
 
+/// 0 bis `most`, auch wenn aus dem Skript keine Zahl kommt
+fn amount(x: f32, most: f32) -> f32 {
+    if x.is_nan() { 0.0 } else { x.clamp(0.0, most) }
+}
 pub(super) fn fields<F: UserDataFields<CarRef>>(f: &mut F) {
     info(f, "tank", |v| v.make.desc.tank);
-    value(f, "fuel", |v| v.car.s.fuel, |v, x: f32| v.car.s.fuel = x.clamp(0.0, v.make.desc.tank));
-    value(f, "thirst", |v| v.car.thirst, |v, x: f32| v.car.thirst = x.clamp(0.0, 1000.0));
+    value(f, "fuel", |v| v.car.s.fuel, |v, x: f32| v.car.s.fuel = amount(x, v.make.desc.tank));
+    value(f, "thirst", |v| v.car.thirst, |v, x: f32| v.car.thirst = amount(x, 1000.0));
     value(
         f,
         "limiter",

@@ -2,6 +2,7 @@
 //! Mit SKALD_BILDER=<Ordner> entsteht nach jedem Test ein Bild.
 mod files;
 mod panels;
+mod projects;
 mod raster;
 mod search;
 mod story;

@@ -52,6 +52,20 @@ impl Looks {
         }
         l
     }
+    /// Gehört ein Name im Spiel schon zu etwas anderem, bekommt das Material eine Nummer. Sonst lägen seine Bilder auf
+    /// fremden
+    pub fn avoid(&mut self, foreign: impl Fn(&str) -> bool, notes: &mut BTreeSet<String>) {
+        let mut all: Vec<Option<usize>> = self.names.keys().copied().collect();
+        all.sort_unstable();
+        for k in all.into_iter().filter(|k| foreign(&self.names[k])).collect::<Vec<_>>() {
+            let was = self.names[&k].clone();
+            let mut numbered = (2..).map(|i: usize| format!("{was}_{i}"));
+            let Some(n) = numbered.find(|n| !self.taken.contains(n) && !foreign(n)) else { continue };
+            notes.insert(format!("The game has another material or other textures called '{was}', this one is '{n}'"));
+            self.taken.insert(n.clone());
+            self.names.insert(k, n);
+        }
+    }
     /// Materialien für ein Modell. `tint`: je Dreieck Material der Datei und Farbton
     pub fn apply(&mut self, doc: &Doc, tint: &[(Option<usize>, Vec3)], i: &mut Import) -> Result<()> {
         let order: BTreeSet<Option<usize>> = tint.iter().map(|t| t.0).collect();

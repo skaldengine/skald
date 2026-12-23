@@ -4,6 +4,7 @@
 mod area;
 mod bearing;
 mod jolt;
+mod leap;
 mod strain;
 
 pub use area::Area;
@@ -19,6 +20,7 @@ use super::{
 use bearing::Bearing;
 use glam::{Quat, Vec3};
 use jolt::Jolt;
+use leap::Leap;
 use serde::Deserialize;
 use skald_asset::motion::{BonePose, Human as H};
 use std::sync::{Arc, OnceLock};
@@ -28,7 +30,7 @@ use strain::Walk;
 #[derive(Clone, Copy, Deserialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct LifeDesc {
-    /// Der Körper sinkt und federt beim Anlaufen, Bremsen und Wenden
+    /// Der Körper sinkt und federt beim Anlaufen, Bremsen und Wenden, ohne Aufnahmen auch bei Sprung und Landung
     pub weight: f32,
     /// Kopf und Brust drehen sich vor den Beinen dorthin, wohin es geht
     pub lead: f32,
@@ -109,6 +111,7 @@ pub struct Life {
     pub strain: Strain,
     bearing: Bearing,
     jolt: Jolt,
+    leap: Leap,
     /// So viel Raum lässt eine Handlung der eigenen Haltung
     room: f32,
     /// Was in diesem Bild dazukam
@@ -175,6 +178,10 @@ impl Animator {
     /// Für Figuren, deren Haltung allein aus Text kommt
     pub(super) fn live_keys(&mut self, f: &Frame, pose: &mut Pose, stands: [bool; 2]) {
         self.live(f, &Beat { stands, own: 0.0, looks: f.i.look.is_some() }).lay_keys(pose);
+        // Eine Animation, die auch die Beine führt, landet auf ihre Art. Wer liegt, geht nicht in die Knie
+        let led = self.playing().any(|(c, _, w)| !c.upper && w > 0.1);
+        let free = f.i.hold.is_none() && self.saddle.is_none() && !led;
+        self.life.bearing.land(self.life.desc.weight, free, f);
     }
     /// Worauf die Füße in diesem Bild stehen: Daran merkt sie, wie uneben es ist
     pub(super) fn feel_ground(&mut self, f: &Frame, feet: &[Foot; 2], stands: [bool; 2]) {
