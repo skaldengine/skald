@@ -99,15 +99,16 @@ impl Form {
                 d.tall(40.0) * (0.5 + v * 0.85)
             }
             Kind::Mountains => {
-                let size = d.size.unwrap_or(1800.0) * 0.72;
+                let size = d.size.unwrap_or(1800.0) * 1.4;
                 let bend = d.warp.unwrap_or(0.35) * size;
                 let q = p / (size * 1.4);
                 let off = Vec2::new(fbm(q, self.seed ^ 0xA1, 3, 0.5, 0.0), fbm(q + 31.7, self.seed ^ 0xB2, 3, 0.5, 0.0));
-                let q = (p + off * bend * 1.6) / size;
+                let q = (p + off * bend * 0.7) / size;
                 let r = ridges(q, self.seed, d.octaves.unwrap_or(7), d.sharp.unwrap_or(1.0), least / size);
-                // Unten weit und flach, oben steil
-                let t = ((r - 0.22) / 0.62).max(0.0);
-                d.tall(500.0) * t * t.min(1.0).sqrt()
+                // Unten weit und sanft gewellt, oben steil
+                let t = ((r - 0.16) / 0.68).max(0.0);
+                let floor = fbm(p / (size * 0.16), self.seed ^ 0xC3, 4, 0.5, least / (size * 0.16)) * 0.035;
+                d.tall(500.0) * (t * t.min(1.0).sqrt() + floor)
             }
             Kind::Rough => {
                 let size = d.size.unwrap_or(6.0);

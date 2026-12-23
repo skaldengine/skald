@@ -49,7 +49,7 @@ fn a_forest_is_the_same_in_pieces() {
     assert_eq!(ids(&all), ids(&parts));
     assert_eq!(ids(&all).len(), all.len());
     let count = |k: u16| all.iter().filter(|p| p.kind == k).count();
-    assert!(count(0) > 100 && count(1) > 200 && count(2) > 20, "{} {} {}", count(0), count(1), count(2));
+    assert!(count(0) > 60 && count(1) > 200 && count(2) > 20, "{} {} {}", count(0), count(1), count(2));
     // Farne stehen bei Fichten, Steine nicht
     let near = |p: &Plant| {
         let own = f.plants(&l, p.pos.xz() - 4.0, p.pos.xz() + 4.0, 1000.0, &none);

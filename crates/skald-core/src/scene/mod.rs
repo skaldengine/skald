@@ -79,7 +79,6 @@ pub struct SceneDesc {
     /// Modelle, die auf ihr wachsen
     pub grown: Vec<String>,
     /// Die darunter, deren Dreiecke fest sind
-    #[serde(skip)]
     pub firm: Vec<String>,
     /// Modelle, Figuren, Prefabs und Materialien, die nur das Skript dieser Szene benutzt. Zählt bei `load = "scene"`
     pub preload: Vec<String>,

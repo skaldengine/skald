@@ -83,7 +83,9 @@ impl Hands {
         let r = self.rx.recv_timeout(wait).ok()?;
         if let Ok(v) = &r {
             let mut d = self.desk.0.lock().unwrap();
-            v.iter().for_each(|t| drop(d.busy.remove(&t.key)));
+            for t in v {
+                d.busy.remove(&t.key);
+            }
         }
         Some(r)
     }
@@ -206,7 +208,7 @@ fn mesh(t: &Tile, s: &Slot, own: Option<Buffer>, topo: &Topology, tris: &Tris, s
         rt_error: t.error,
         ..MeshGpu::zeroed()
     };
-    let info = MeshInfo { center, radius, min, max, rt_error: t.error, ground: true, ..Default::default() };
+    let info = MeshInfo::ground(center, radius, [min, max], t.error);
     let mut m = GpuMesh::bare(info, gpu);
     m.buf = own;
     (m.vertex_count, m.rt_tris, m.rt_all) = (pack::VERTS as u32, tris.rt, tris.rt);

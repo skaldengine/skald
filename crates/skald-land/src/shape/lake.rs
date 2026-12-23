@@ -68,14 +68,15 @@ fn dig(f: &mut Field, at: Vec2, radius: f32, depth: f32, level: Option<f32>) {
     let seed = (at.x * 7.0 + at.y * 13.0) as i32 as u32;
     f.fill(|p, h| {
         let bend = 1.0 + crate::noise::fbm(p / (radius * 0.9), seed, 3, 0.5, 0.0) * 0.45;
-        let t = p.distance(at) / (radius * bend);
+        let out = p.distance(at) - radius * bend;
+        let t = 1.0 + out / (radius * bend);
         if t < 1.0 {
             // Flaches Ufer, dann tiefer
             let s = 1.0 - t;
             return h.min(level + 0.6 - (depth + 0.6) * (s * s * (3.0 - 2.0 * s) * 1.1).min(1.0));
         }
         // Damm, wo der Boden draußen tiefer wäre
-        let dam = level + 0.7 - ((t - 1.0) * radius - radius * 0.12).max(0.0) * 0.3;
+        let dam = level + 0.7 - (out - radius * 0.12).max(0.0) * 0.45;
         h.max(dam)
     });
 }

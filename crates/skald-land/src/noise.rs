@@ -71,7 +71,8 @@ pub fn ridges(p: Vec2, seed: u32, octaves: u32, sharp: f32, least: f32) -> f32 {
             let r = 1.0 - v.abs().min(1.0);
             let r = r + (r * r - r) * sharp.clamp(0.0, 1.5);
             // Wo es schon steil ist, zählen feine Lagen weniger: Hänge bleiben Hänge, statt zu zerkrümeln
-            slope += d * -v.signum() * 0.55;
+            // Auf einem Grat kehrt sich das Gefälle um. Schlagartig gäbe es dort eine Stufe
+            slope += d * -v / (v * v + 0.02).sqrt() * 0.55;
             sum += r * a * weight * fade / (1.0 + slope.length_squared() * 0.35);
             weight = (r * 1.6).clamp(0.0, 1.0);
         }
@@ -107,6 +108,12 @@ mod tests {
             let m = Vec2::new(n(e, 0.0) - n(-e, 0.0), n(0.0, e) - n(0.0, -e)) / (2.0 * e);
             assert!((d - m).length() < 0.02, "{p} {d} {m}");
         }
+    }
+    #[test]
+    fn mountains_have_no_steps() {
+        let at = |k: i32| ridges(Vec2::new(k as f32 * 1e-3, 0.37), 11, 7, 1.0, 0.0);
+        let most = (0..40_000).map(|k| (at(k) - at(k + 1)).abs()).fold(0.0, f32::max);
+        assert!(most < 0.02, "{most}");
     }
     #[test]
     fn values_fill_their_range() {

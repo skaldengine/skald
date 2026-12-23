@@ -103,6 +103,7 @@ impl World {
         };
         let book = Arc::new(Book::load(a)?);
         let mats = a.materials()?;
+        let scape = super::Scape::new(height.as_ref());
         Ok(Self {
             weather: Weather::new(&scene, height.as_deref(), seed).with_context(|| format!("scenes/{name}.toml"))?,
             entities: vec![],
@@ -129,7 +130,7 @@ impl World {
             water: Arc::new(WaterSet::new(&scene.water)),
             pools: Default::default(),
             zones: vec![],
-            scape: super::Scape::new(height.as_ref()),
+            scape,
             grown: vec![],
             flood: None,
             eye: scene.camera.pos,

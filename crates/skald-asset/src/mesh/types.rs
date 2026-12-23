@@ -76,6 +76,12 @@ pub struct MeshInfo {
     /// Bytes je Datenfeld in der Datei
     pub(super) lens: [usize; 7],
 }
+impl MeshInfo {
+    /// Boden, der erst im laufenden Spiel entsteht
+    pub fn ground(center: Vec3, radius: f32, [min, max]: [Vec3; 2], rt_error: f32) -> Self {
+        Self { center, radius, min, max, rt_error, ground: true, ..Self::default() }
+    }
+}
 
 /// Fertig verarbeitetes Netz, bereit für die GPU.
 #[derive(Default, Clone)]

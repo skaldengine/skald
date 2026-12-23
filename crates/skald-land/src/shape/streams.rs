@@ -1,7 +1,10 @@
 //! Regen über lange Zeit: Bäche graben sich ein, umso tiefer, je mehr Land über ihnen liegt (Stream Power Law, implizit
 //! gelöst nach Braun und Willett 2013). Erst grob, dann immer feiner: So reichen Täler über das ganze Land, und es
 //! dauert trotzdem nur Sekunden.
-use crate::field::{Field, NOWHERE, flood};
+use crate::{
+    field::{Field, NOWHERE, flood},
+    noise::fbm,
+};
 use rayon::prelude::*;
 
 pub struct Streams<'a> {
@@ -56,6 +59,17 @@ impl Streams<'_> {
         // Was in Senken liegen bleibt, füllt sie auf: flache Talböden
         f.v.iter_mut().zip(&w.full).for_each(|(v, full)| *v += (full - *v) * 0.7);
         let k = 0.09 * self.amount * time * (1.6 - 1.3 * self.rock.clamp(0.0, 1.0));
+        // Fels ist nicht überall gleich fest: hier ein sanfter Hang, dort eine Wand
+        let wide = f.n / 4 + 1;
+        let hold = 0.52 + 0.75 * self.rock.clamp(0.0, 1.0);
+        let steep: Vec<f32> = (0..wide * wide)
+            .into_par_iter()
+            .map(|k| {
+                let p = f.place(k % wide * 4, k / wide * 4);
+                let v = fbm(p / 620.0, 5150, 3, 0.55, 0.0);
+                hold * (1.0 + 0.5 * v + 1.3 * (v - 0.32).max(0.0) * 4.0 * self.rock.clamp(0.0, 1.0))
+            })
+            .collect();
         for &i in &w.order {
             let i = i as usize;
             let to = w.to[i];
@@ -75,6 +89,9 @@ impl Streams<'_> {
             let below = f.v[to as usize];
             if f.v[i] > below {
                 f.v[i] = (f.v[i] + dig * below) / (1.0 + dig);
+                // Steiler hält kein Hang, unter dem ein Bach gräbt. Von unten nach oben gerechnet reicht ein Durchgang
+                let most = below + run * steep[i / f.n / 4 * wide + i % f.n / 4];
+                f.v[i] = f.v[i].min(most + (f.v[i] - most).max(0.0) * (1.0 - time).max(0.0) * 0.5);
             }
         }
     }

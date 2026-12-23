@@ -157,7 +157,7 @@ fn level(f: &Field, plan: &[Vec2], [w0, w1]: [f32; 2], e: &Ends) -> Way {
 pub(crate) fn carve(p: Vec2, h: f32, way: &Way, r: &crate::line::River, valley: bool, shore: f32) -> f32 {
     let widest = way.widest() * 0.5;
     let flat = if valley { r.valley } else { 0.0 };
-    let Some(n) = way.within(p, widest + if valley { flat * 1.4 + 60.0 } else { 6.0 }) else { return h };
+    let Some(n) = way.within(p, widest + if valley { flat * 1.6 + 170.0 } else { 6.0 }) else { return h };
     let s = way.at(n.s);
     let (half, y) = (s.width * 0.5, s.pos.y);
     let over = n.away - half;
@@ -169,7 +169,7 @@ pub(crate) fn carve(p: Vec2, h: f32, way: &Way, r: &crate::line::River, valley: 
     let bank = y + 0.4 * smooth(0.0, 1.4, over) - 0.05;
     let flat = flat * (0.7 + 0.9 * fbm(p / (r.valley * 2.5 + 30.0), 78, 3, 0.5, 0.0)).max(0.05);
     let t = (over - flat).max(0.0);
-    let rise = if valley { over.min(flat) * 0.025 + t * 0.6 + t * t * 0.03 } else { over * 1.2 };
+    let rise = if valley { over.min(flat) * 0.025 + t * 0.55 + t * t * 0.006 } else { over * 1.2 };
     let h = h.min(bank + rise);
     if shore < 3.0 {
         return h;

@@ -51,7 +51,7 @@ impl Rocks {
                 chunk_count: n.div_ceil(64) as u32,
                 ..MeshGpu::zeroed()
             };
-            let info = MeshInfo { center, radius, min: lo, max: hi, ground: true, ..Default::default() };
+            let info = MeshInfo::ground(center, radius, [lo, hi], 0.0);
             let mut m = GpuMesh::bare(info, g);
             m.buf = Some(buf);
             (m.vertex_count, m.rt_tris, m.rt_all, m.tris) = (s.points.len() as u32, tris.rt, tris.rt, topo.tris.len());

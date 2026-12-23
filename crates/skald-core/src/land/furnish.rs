@@ -56,7 +56,8 @@ impl Country {
             for d in l.desc.place.iter().filter(|d| !d.model.is_empty()) {
                 let body = solid(a, &d.collider, &d.model)
                     .with_context(|| format!("[[spline]] '{}', place '{}'", l.name, d.model))?;
-                let rows = self.land.along(l, d).iter().enumerate().map(|(k, t)| Row {
+                let along = self.land.along(l, d);
+                let rows = along.iter().enumerate().map(|(k, t)| Row {
                     pos: t.pos,
                     rot: [t.yaw, t.pitch, 0.0],
                     scale: Vec3::splat(t.scale),

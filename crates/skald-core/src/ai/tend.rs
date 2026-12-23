@@ -4,7 +4,7 @@ use super::{
     Nav,
     bake::{Made, Want},
 };
-use crate::world::World;
+use crate::world::{Grove, World, is_plant};
 use glam::Vec3;
 use rayon::prelude::*;
 use std::{sync::Arc, thread::JoinHandle};
@@ -71,7 +71,7 @@ impl Nav {
     fn notice(&mut self, w: &mut World) {
         for (id, low, high) in w.phys.take_touched() {
             // Die Stämme einer Landschaft kennt das Netz alle, auch bevor sie fest werden
-            if crate::world::is_plant(id) {
+            if is_plant(id) {
                 continue;
             }
             if let Some(sky) = &mut self.sky {
@@ -105,7 +105,7 @@ impl Nav {
         }
     }
     /// Alle Kacheln, in die dieser Quader reicht, müssen neu
-    pub(super) fn stain(&mut self, low: Vec3, high: Vec3) {
+    pub(crate) fn stain(&mut self, low: Vec3, high: Vec3) {
         let m = &self.nets[0].mesh;
         let rim = self.nets.iter().map(|n| skald_nav::rim(&n.desc.body(), &m.raster)).fold(0.0, f32::max);
         let clip = |v: i32, from: i32, n: i32| v.clamp(from, from + n - 1);
