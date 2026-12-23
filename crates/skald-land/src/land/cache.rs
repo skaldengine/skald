@@ -1,7 +1,7 @@
 //! Fertig gerechnete Raster aufheben. Der Name ist die Prüfsumme all dessen, wovon sie abhängen.
 use super::{Keep, Sources, grid::Whole};
 use crate::{
-    desc::{LandDesc, LayerDesc, LayerKind, SplineDesc, SplineKind},
+    desc::{LandDesc, LayerDesc, LayerKind},
     field::Field,
     line::{Line, River},
     shape::Lake,
