@@ -8,7 +8,9 @@ mod load;
 mod marks;
 mod noise;
 mod parts;
+mod ruts;
 mod scars;
+mod soil;
 mod spawn;
 mod tick;
 
@@ -40,6 +42,8 @@ pub struct Garage {
     pub marks: marks::Marks,
     /// Beläge fester Dinge, sobald ein Rad sie berührt hat
     known: BTreeMap<u32, u8>,
+    /// Böden eines Landes, über die schon ein Rad gerollt ist
+    beds: soil::Beds,
     seed: u64,
 }
 #[derive(Clone)]
@@ -69,13 +73,15 @@ pub struct Vehicle {
     /// Letzter Aufprall, für Rütteln und Klang
     pub bang: f32,
     noise: noise::Noise,
+    /// Wo jedes Rad zuletzt eine Spur in weichen Boden gedrückt hat
+    ruts: [glam::Vec2; 4],
 }
 #[derive(Clone)]
 pub struct Driver {
     pub pilot: Pilot,
     pub pace: Arc<Pace>,
-    /// Womit `pace` gerechnet ist: Können und Nässe
-    basis: (f32, f32),
+    /// Womit `pace` gerechnet ist: Können, Nässe und Schnee
+    basis: [f32; 3],
 }
 
 impl Vehicle {
@@ -89,6 +95,10 @@ impl Garage {
     pub fn road(&self) -> Option<&Road> {
         self.track.as_ref().map(|t| &t.road)
     }
+    /// Die Straße, wenn sie sich selbst trägt und malt. Auf einem Land tut das der Boden
+    pub fn own_road(&self) -> Option<&Road> {
+        self.road().filter(|r| !r.desc.on_land())
+    }
 }
 impl World {
     pub fn car(&self, id: u32) -> Option<&Vehicle> {
@@ -99,7 +109,7 @@ impl World {
     }
     /// Oberfläche der Straße, wo es eine gibt
     pub fn on_road(&self, x: f32, z: f32, from: f32) -> Option<f32> {
-        let r = self.garage.as_ref()?.road()?;
+        let r = self.garage.as_ref()?.own_road()?;
         r.surface(Vec3::new(x, from, z)).map(|s| s.0)
     }
     /// Auto oder Ding, das zu einem gehört

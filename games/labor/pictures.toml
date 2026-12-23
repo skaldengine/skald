@@ -607,3 +607,9 @@ scene = "himmel_flug"
 at = 3
 eval = "world.sky.time=19.3 store.second=105"
 limit = 6
+[[picture]]
+name = "fahrzeug_pass"
+scene = "fahrzeug_pass"
+at = 26
+ui = true
+limit = 6

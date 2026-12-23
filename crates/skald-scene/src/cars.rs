@@ -82,6 +82,12 @@ impl SceneDesc {
         for n in names {
             self.fleet.insert(n.clone(), Arc::new(Make::read(a, &n)?));
         }
+        // Eine Strecke auf der Straße eines Landes hat kein eigenes Modell
+        let file =
+            self.track.as_ref().and_then(|t| a.text(&format!("tracks/{t}.toml")).ok()?.parse::<toml::Table>().ok());
+        if file.is_some_and(|t| t.contains_key("land")) {
+            self.road.clear();
+        }
         Ok(())
     }
 }

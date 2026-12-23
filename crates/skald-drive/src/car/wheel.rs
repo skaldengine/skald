@@ -106,7 +106,7 @@ impl Car {
             *u = (*u * keep + s * h * (1.0 - keep) / e).clamp(-l, l);
         }
         let surface = all.get(c.spot.surface);
-        let heat = w.heat.grip(&tyre.desc) * (1.0 + 0.08 * self.help.stability);
+        let heat = w.heat.grip(&tyre.desc) * (1.0 + 0.08 * self.help.stability) * c.spot.grip;
         let camber = -(axis.dot(n)).clamp(-1.0, 1.0).asin();
         let patch = Patch { load: r.load, surface, wet: c.spot.wet, camber, speed: v, extra: heat };
         r.slip = bend / tyre.relax;

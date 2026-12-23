@@ -52,11 +52,25 @@ kind = "rail"
 
 Metres run along the middle of the road from the first point. `skald track show ring` draws the map with metres, corners and the speed on it. `skald track check ring` finds kinks, corners tighter than the road is wide, and places where the ground looks through.
 
+### On the road of a landscape
+
+A [landscape](land.md) builds roads of its own. A track can follow one instead of laying another:
+
+```toml
+# tracks/pass.toml, for a scene with land = "valley" and track = "pass"
+title = "Pass"
+land = "valley"
+spline = "main road"         # name of a [[spline]] in it that has a width
+start = 60
+```
+
+Points, width, banking and whether it is closed come from the spline, `width`, `points`, `[[kerb]]`, `[[wall]]` and `[[patch]]` are not allowed. The land carries and shows the road, so nothing is drawn twice. Laps, sectors, the grid, opponents and the map work as on any other track.
+
 The ground under the wheels is computed from the line itself, not from triangles, so it is smooth at any speed. Loose things and characters stand on the triangles.
 
 ### Surfaces
 
-`asphalt`, `concrete`, `kerb`, `paint`, `gravel`, `dirt`, `grass`, `sand`, `snow`, `ice`, `cobbles`, `metal`, `wood`. Each has grip, softness, roughness, dust and sound. Away from a track the surface comes from the [names of materials](sound.md#surfaces). Change or add some in `surfaces.toml`:
+`asphalt`, `concrete`, `kerb`, `paint`, `gravel`, `dirt`, `grass`, `sand`, `snow`, `ice`, `cobbles`, `metal`, `wood`. Each has grip, softness, roughness, dust and sound. Away from a track the surface comes from the names of materials: one that contains the name of a surface (`old_gravel`) is that surface, otherwise what [sound](sound.md#surfaces) knows about it counts. On a [landscape](land.md#ground) it is the ground that lies at each place, by its `name` and then by its texture. Snow that [weather](weather.md) lets fall covers all of them from 2 cm on, and opponents slow down for it. Change or add some in `surfaces.toml`:
 
 ```toml
 [gravel]

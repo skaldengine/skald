@@ -1,7 +1,7 @@
 //! Autos und Straße hinstellen.
 use super::{Garage, Vehicle, cabin::Cabin, model_of, noise::Noise, parts::Part};
 use crate::{assets::Assets, scene::EntityDesc, world::World};
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use glam::{Quat, Vec3};
 use skald_drive::{
     Car,
@@ -29,9 +29,19 @@ impl World {
             help: self.scene.assist.unwrap_or_default().help(),
             marks: Default::default(),
             known: Default::default(),
+            beds: Default::default(),
             seed: self.rng.0,
         };
-        if let Some(t) = track {
+        // Eine Straße des Landes steht schon da
+        if let Some(d) = track.as_ref().map(|t| &t.road.desc).filter(|d| d.on_land()) {
+            let here = self.scene.land.as_deref();
+            ensure!(
+                here == Some(d.land.as_str()),
+                "the track follows a road in the land '{}', but the scene says land = {here:?}",
+                d.land
+            );
+        }
+        if let Some(t) = track.filter(|t| !t.road.desc.on_land()) {
             let model = model_of(&t.name);
             let id = self.add("track", &model);
             g.road = id;
@@ -124,6 +134,7 @@ impl World {
             since_crash: 1.0,
             bang: 0.0,
             noise: Noise::default(),
+            ruts: [glam::Vec2::NAN; 4],
         };
         g.cars.insert(id, v);
         // Räder stehen vom ersten Bild an richtig

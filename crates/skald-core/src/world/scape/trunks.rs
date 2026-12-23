@@ -1,4 +1,4 @@
-//! Stämme, gegen die man läuft: Körper gibt es nur um Figuren und lose Teile. Alles hängt allein davon ab, wo die
+//! Stämme, gegen die man läuft und fährt: Körper gibt es nur um Figuren, Autos und lose Teile. Alles hängt allein davon ab, wo die
 //! sind, nie von der Uhr, damit jeder Lauf gleich verläuft.
 use super::Scape;
 use crate::{scene::ColliderDesc, world::World};
@@ -9,6 +9,8 @@ use std::collections::HashSet;
 const EDGE: f32 = 16.0;
 /// So nah an einem Feld muss etwas sein, damit seine Stämme fest werden
 const NEAR: f32 = 10.0;
+/// So viele Sekunden voraus stehen Stämme für Autos bereit
+const AHEAD: f32 = 0.4;
 /// So viele Felder kommen in einem Bild dazu
 const PORTION: usize = 2;
 /// Nummern der Stämme beginnen hinter denen aller Dinge
@@ -69,8 +71,10 @@ impl World {
         let loose =
             |e: &&crate::world::Entity| e.char.is_some() || e.body.as_ref().is_some_and(|b| b.on && b.mass > 0.0);
         let mut new: Vec<(i32, i32)> = vec![];
-        for e in self.entities.iter().filter(loose) {
-            for c in cells(e.pos.xz()) {
+        let cars = self.garage.iter().flat_map(|g| g.cars.values());
+        let cars = cars.flat_map(|v| [0.0, AHEAD].map(|t| (v.car.origin() + v.car.s.vel * t).xz()));
+        for p in self.entities.iter().filter(loose).map(|e| e.pos.xz()).chain(cars) {
+            for c in cells(p) {
                 match s.trunks.get_mut(&c) {
                     Some(t) => t.seen = s.tick,
                     None if !new.contains(&c) => new.push(c),

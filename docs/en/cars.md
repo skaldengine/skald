@@ -30,7 +30,7 @@ function tick(dt)
 end
 ```
 
-Sound, tyre marks, dust, spray and sparks come with the car, no script is needed for them.
+Sound, tyre marks, dust, spray and sparks come with the car, no script is needed for them. In snow and other soft ground the wheels press ruts next to the camera, and grass bends under a car and in its wind.
 
 For carts, wagons and trolleys that only have to roll there is the simpler [`[[vehicle]]`](physics.md#vehicles).
 

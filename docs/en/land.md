@@ -259,9 +259,9 @@ Up to eight kinds. The first lies everywhere, each later one covers those before
 | `soft` | 0 | How deep tracks go, in metres: snow 0.25, mud 0.08, sand 0.05 |
 | `heal` | 0 | How fast they close again, in metres per minute. Falling snow does it as well. |
 | `wet` | 0 | Shine of standing water in hollows |
-| `grip` | 1 | For vehicles |
+| `grip` | 1 | For [cars](cars.md): factor on the grip of the surface that belongs to the `name` |
 
-Feet, bodies and wheels press tracks into everything that is `soft`.
+Feet, bodies and wheels press tracks into everything that is `soft`. Cars roll on the ground, the roads and the bridges as they are, and trees and rocks with `collide` stop them. For races on a road of the land see [Racing](racing.md#on-the-road-of-a-landscape).
 
 ## Volumes
 
