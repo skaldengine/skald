@@ -52,7 +52,7 @@ V motes_vs(uint vi: SV_VertexID) {
     // Körner drehen sich: Mal blitzt eine Fläche, mal nur die Kante
     float turn = .35 + .65 * sq(.5 + .5 * sin(t * (1 + 3 * grain) + ph * 5));
     float edge = smoothstep(box * .5, box * .34, length(p - f->cam)) * smoothstep(.2, .7, q.w);
-    o.color = float4(light.rgb / max(light.a, 1e-5) * 7 * turn, seen * edge);
+    o.color = float4(light.rgb / max(light.a, 1e-5) * 4 * turn, seen * edge);
     float3 rt = float3(f->view[0].xyz), up = float3(f->view[1].xyz);
     o.pos = mul(f->vp, float4(p + (rt * o.uv.x + up * o.uv.y) * size, 1));
     return o;

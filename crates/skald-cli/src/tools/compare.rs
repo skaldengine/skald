@@ -1,6 +1,7 @@
 //! `skald compare`: feste Ansichten aus `pictures.toml` mit den gespeicherten Bildern vergleichen.
 use crate::{
     engine::{Engine, Img, measure::measure},
+    see::judge::judge,
     views,
 };
 use anyhow::{Result, ensure};
@@ -30,14 +31,26 @@ pub fn compare(root: &Path, game: &str, accept: bool, only: Option<&str>, valida
             continue;
         }
         let old = Img::load(&f)?;
-        let (d, _, map) = old.diff(&img);
-        let bad = d * 100.0 > p.limit;
+        if [old.w, old.h] != [img.w, img.h] {
+            println!("FAILED  {:<16} the stored picture has another size. Replace it with --accept", p.name);
+            good = false;
+            continue;
+        }
+        let v = judge(&old, &img);
+        let bad = v.seen * 100.0 > p.limit || v.flip > p.flip;
         good &= !bad;
-        let verdict = if bad || slow { "FAILED" } else { "OK    " };
-        println!("{verdict}  {:<16} {:5.2} % different, {ms:5.1} ms{note}", p.name, d * 100.0);
+        let word = if bad || slow { "FAILED" } else { "OK    " };
+        let (flip, seen) = (v.flip, v.seen * 100.0);
+        println!("{word}  {:<16} FLIP {flip:.3}, visible on {seen:.2} % of the picture, {ms:5.1} ms{note}", p.name);
         if bad {
+            if let Some(c) = &v.cause {
+                println!("        {c}");
+            }
+            for s in &v.spots {
+                println!("        {} {:?}, FLIP {:.2}: {}", s.at, s.rect, s.flip, s.cause);
+            }
             let o = root.join(format!("cache/compare/{}.png", p.name));
-            Img::sheet(&[old, img, map], 2).save(&o)?;
+            Img::sheet(&[old, img, v.map], 2).save(&o)?;
             println!("        old, new, difference: {}", o.display());
         }
     }

@@ -1,5 +1,6 @@
 //! Szenen als Text. Alles, was in der Welt steht, lässt sich in einer `.toml` lesen und ändern.
 //! Jede Datei hier beschreibt die Schlüssel eines Themas, `[env]` und `[[water]]` stehen in `skald-render`.
+mod accept;
 mod camera;
 mod curve;
 mod cutscene;
@@ -19,6 +20,7 @@ mod sound;
 mod surface;
 mod zone;
 
+pub use accept::AcceptDesc;
 pub use camera::CamDesc;
 pub use curve::{Curve, Named};
 pub use cutscene::{CutAnim, CutDesc, CutFace, CutLine, CutSound, FlyKey, Point, ShotDesc, TrackDesc};
@@ -71,6 +73,8 @@ pub struct SceneDesc {
     pub preload: Vec<String>,
     /// Beim Verlassen behalten, was hier geschah. Vorgabe aus `[save]` in game.toml
     pub remember: Option<bool>,
+    /// Befunde von `skald inspect`, die so gewollt sind
+    pub accept: Vec<AcceptDesc>,
     /// Alle benutzten und vorgemerkten Prefabs, in ihren eigenen Koordinaten
     pub prefabs: BTreeMap<String, Arc<SceneDesc>>,
     /// Was noch auf den Boden gehoben werden muss

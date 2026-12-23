@@ -140,6 +140,39 @@ impl Grid {
                 .iter()
                 .any(|n| self.bed[*n] < WALL && (self.bed[*n] - self.bed[k]).abs() > limit)
     }
+    /// Hängt das Wasser hier an der Wand, weit über dem Spiegel daneben? Es ist dort gerade hinaufgespritzt
+    pub fn clings(&self, k: usize) -> bool {
+        let near = [k - 1, k + 1, k - self.nx, k + self.nx];
+        let low = near.iter().filter(|n| self.h[**n] > DRY).map(|n| self.bed[*n] + self.h[*n]).fold(f32::MAX, f32::min);
+        self.bed[k] > low + 0.2
+    }
+    /// Spiegel des Wassers, das an diese trockene Zelle stößt, falls sie wie eine Wand daraus aufragt
+    pub fn beside(&self, k: usize) -> Option<f32> {
+        let (i, j) = (k % self.nx, k / self.nx);
+        if i == 0 || j == 0 || i + 1 >= self.nx || j + 1 >= self.nz {
+            return None;
+        }
+        let row = |k: usize| [k - 1, k, k + 1];
+        let near = [row(k - self.nx), row(k), row(k + self.nx)].into_iter().flatten();
+        let y = near.filter(|n| self.h[*n] > DRY).map(|n| self.level(n)).fold(f32::MIN, f32::max);
+        (y > f32::MIN && self.bed[k] > y + self.cell.max(0.3)).then_some(y)
+    }
+    /// Steht hier ein Tor oder eine dünne Wand zwischen zwei verschieden hohen Spiegeln?
+    pub fn bars(&self, k: usize) -> bool {
+        let (i, j) = (k % self.nx, k / self.nx);
+        if i < 2 || j < 2 || i + 2 >= self.nx || j + 2 >= self.nz {
+            return false;
+        }
+        let shut = |k: usize, y: f32| self.lid[k] < y || self.bed[k] > y;
+        [1, self.nx].iter().any(|step| {
+            let side = |n: [usize; 2]| n.into_iter().find(|n| self.h[*n] > DRY && self.lid[*n] > self.level(*n));
+            let (a, b) = (side([k - step, k - 2 * step]), side([k + step, k + 2 * step]));
+            a.zip(b).is_some_and(|(a, b)| {
+                let (a, b) = (self.level(a), self.level(b));
+                (a - b).abs() > 0.1 && shut(k, a.max(b))
+            })
+        })
+    }
     /// Bis zum Spiegel `y` füllen, ausgehend von einer Zelle und nur so weit, wie es zusammenhängt
     pub fn fill_from(&mut self, from: (usize, usize), y: f32) {
         let mut seen = vec![false; self.h.len()];

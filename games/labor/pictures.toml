@@ -57,6 +57,7 @@ at = 1
 cam = [0.6, 1.8, -11.6]
 target = [5.2, 1.9, -16.6]
 fov = 52
+
 [[picture]]
 name = "hochrechnen_fence"
 scene = "hochrechnen"
@@ -92,6 +93,17 @@ name = "animation_run"
 scene = "animation"
 at = 1.6
 eval = "run_to(v3(1, 0, -0.6))"
+[[picture]]
+name = "gallery"
+scene = "augen"
+at = 1
+[[picture]]
+name = "gallery_wall"
+scene = "augen"
+at = 1
+cam = [-6.0, 1.9, -3.0]
+target = [-9, 1.4, -8]
+fov = 55
 [[picture]]
 name = "szenen_village"
 scene = "szenen"
