@@ -7,7 +7,8 @@ local function target(g, p)
     local best, near = nil, 60
     local eye = p.s:eye()
     for _, q in g.players do
-        if not q.alive or q.team == p.team then continue end
+        -- `hidden`: the server does not say where they are, because nobody of this team sees or hears them
+        if not q.alive or q.team == p.team or q.e.net.hidden then continue end
         local at = q.e.pos + v3(0, 1.2, 0)
         local way = at - eye
         local d = vector.magnitude(way)
