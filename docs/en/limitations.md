@@ -27,7 +27,7 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 - Water with [`sim`](scene-format.md#water-that-rises-and-runs) is one surface per place: a breaking wave gets steep and foams, but does not roll over and enclose air. Loose bodies are carried by it but do not dam it up, fixed colliders do. At most 1024 cells per edge.
 - Only the computed water next to the camera gets foam that stays, wet shores and spray, within 48 m.
 - The current of rivers with a `path` is computed for rivers within about 20 m of the view, further away it follows the path.
-- [Clouds](weather.md) are made for looking up at them and flying above them. They do not show up in ray traced reflections one by one: mirrors see them as part of the sky.
+- [Clouds](weather.md) can be flown through, but nothing stirs them: a plane leaves no hole and no trail in them. They do not show up in ray traced reflections one by one: mirrors see them as part of the sky.
 - One weather for the whole scene. There is no rain in one valley and sun in the next, apart from the front that passes when the weather changes.
 - Lamps reach about 1 km from the camera. Beyond the distance `env.fog_far` they do not light the fog.
 - [Projector pictures and profiles](lights.md#pictures-and-profiles) are loaded once at the start.

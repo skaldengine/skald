@@ -1,6 +1,7 @@
 //! Himmel und Wetter: Tageszeit, Lagen mit weichen Übergängen, Gewitter, Nässe und Schnee. Eine Szene schaltet mit
 //! `[sky]` die berechnete Atmosphäre ein und mit `[weather]` Wolken und Wetter. Ohne beides passiert hier nichts.
 mod astro;
+mod cloud;
 mod ground;
 mod light;
 mod soil;
