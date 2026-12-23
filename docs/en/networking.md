@@ -194,6 +194,7 @@ An empty `[voice]` is enough. See [Talking](#talking). Not with `rollback`.
 | `net.pardon()` | Server: let everybody in again who was banned |
 | `net.talk(on)` | While on, the others hear this player, see [Talking](#talking) |
 | `net.can_talk` | This player has allowed a microphone |
+| `net.recording` | The microphone of this player records right now |
 | `net.voice_to(who)` | Server: changes `to` of `[voice]`, for example everybody in the lobby and only the team in the match |
 | `net.stats()` | Ping, loss, kB per second, corrections, delay |
 
@@ -237,8 +238,10 @@ on_tick(function()
 end)
 ```
 
-- The microphone is off until the player chooses one in the settings (`sound.microphone`). The option appears by itself when the game has a `[voice]`. The device is opened when the player talks for the first time and closed 20 seconds after the last word. While `net.talk` is off, everything from it is thrown away and nothing leaves the computer.
-- For an open microphone call `net.talk(true)` once. Silence is not sent.
+- The microphone records only while all of this is true: the game has a `[voice]`, the player has chosen a microphone in the settings (`sound.microphone`, off at first), the game is connected and running, and `net.talk` is on. As soon as one of them ends, for example when the key is let go, the game pauses or another scene begins, the engine stops the device. Without `[voice]` the option is not even shown and no microphone is ever opened.
+- 20 seconds after the last word the engine lets go of the device altogether. Until then it is stopped, not recording, so that the first word of the next sentence is not lost.
+- `net.recording` tells whether it records. Show it: people want to know.
+- For an open microphone call `net.talk(true)` once per scene, and only for a player who asked for it. Silence is not sent.
 - With `"near"` a voice comes from the figure and passes through walls and rooms like every other sound. Otherwise it sounds the same everywhere, like a radio. Somebody without a figure and without `watching` is neither heard nor hears anything with `"near"`.
 - `p.muted = true` silences a player on this computer. On the server nobody hears them any more.
 - `[sound.players]` in `sound.toml` sets how all of them sound: `volume`, `bus`, `space`. Without it they are on the bus `voice`, so the volume for voices belongs to them.

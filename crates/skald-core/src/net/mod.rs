@@ -207,6 +207,8 @@ impl Net {
             return self.enter_round(w);
         }
         self.scene = w.scene_name.clone();
+        // Reden zu wollen gilt für das Skript, das es sagte
+        self.talks = false;
         self.arrive();
         let lead = self.leads();
         self.stage = Stage::new(&self.rules, w, lead);
