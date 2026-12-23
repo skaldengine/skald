@@ -149,6 +149,7 @@ pad = [190, 133]                         # degrees per second with the stick ful
 [[group]]                                # a heading on the page "Key bindings"
 name = "glider"
 label = { en = "Glider", de = "Gleiter" }
+alone = true                             # never active together with other groups, so they may share its keys
 [[action]]
 name = "deploy"
 label = { en = "Open the glider", de = "Gleiter öffnen" }
@@ -192,7 +193,7 @@ When a player gives an action a key that another one uses, the menu asks: swap, 
 | `settings:save_point()`, `settings:restore(point)` | Remember all settings and bring them back |
 | `settings:actions()` | Actions with their labels and keys |
 | `settings:bind(action, device, slot, key)`, `unbind`, `reset_keys` | `device` is `"keys"` or `"pad"`, `slot` counts from 1 |
-| `settings:clashes(action, device, key)` | Who uses this key already |
+| `settings:clashes(action, device, key)` | Who uses this key already. Actions that share a key by default, or whose group is `alone`, do not count |
 | `settings:key_name(key, device)` | What is printed on the key |
 | `settings:listen(device)`, `settings:heard()` | Wait for the next key and fetch its name. `listen(nil)` stops waiting. |
 | `settings:stats()` | `gpu_ms`, `fps`, `memory`, `memory_total` (MB), `render`, `output`, `card`, `measuring` |
