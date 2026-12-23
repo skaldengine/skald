@@ -249,7 +249,7 @@ function G:kill(p, by, ev)
     p.alive, p.back = false, self.cfg.respawn
     if self.cfg.respawn < 0 and self.s.phase ~= "warmup" then p.back = math.huge end
     if self.s.phase == "warmup" then p.back = 2 end
-    table.insert(self.deaths, { pos = p.e.pos, t = time.now, team = p.team })
+    if p.e.alive then table.insert(self.deaths, { pos = p.e.pos, t = time.now, team = p.team }) end
     if #self.deaths > 12 then table.remove(self.deaths, 1) end
     local helped = {}
     for _, a in ev.assists or {} do

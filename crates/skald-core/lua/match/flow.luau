@@ -241,7 +241,7 @@ return function(G, M)
                 for _, q in g.players do
                     if ev.by and q.e == ev.by.e then by = q end
                 end
-                g:kill(p, by, { weapon = "", dist = by and dist(by.e.pos, p.e.pos) or 0 })
+                g:kill(p, by, { weapon = "", dist = by and by.e.alive and p.e.alive and dist(by.e.pos, p.e.pos) or 0 })
             end
         end
     end)
