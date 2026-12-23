@@ -87,7 +87,8 @@ impl Garage {
                 let p = v.place?;
                 let d = r.at(p.s).t;
                 let half = Vec2::new(v.make.desc.size[0], v.make.desc.size[1]) * 0.5;
-                Some((*id, Other { s: p.s, t: p.t, v: Vec2::new(v.car.s.vel.x, v.car.s.vel.z).dot(d), half }))
+                let along = Vec2::new(v.car.s.vel.x, v.car.s.vel.z).dot(d);
+                Some((*id, Other { s: p.s, t: p.t, v: along, half, lead: v.lap.total }))
             })
             .collect();
         for (id, v) in &mut self.cars {
@@ -106,8 +107,8 @@ impl Garage {
             let me = v.place.map_or(0.0, |p| p.s);
             let near: Vec<Other> = all
                 .iter()
-                .filter(|(o, p)| o != id && (-25.0..110.0).contains(&r.gap(me, p.s)))
-                .map(|(_, p)| *p)
+                .filter(|(o, p)| o != id && (-40.0..230.0).contains(&r.gap(me, p.s)))
+                .map(|(_, p)| Other { lead: p.lead - v.lap.total, ..*p })
                 .collect();
             v.car.pedals = d.pilot.drive(&v.car, r, line, &d.pace, &near, w.dt);
             // Aussichtslos: zurück auf die Straße

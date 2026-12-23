@@ -32,16 +32,19 @@ fn racer(name: &str, mood: Mood, seed: u64, r: &Road, l: &Line) -> Racer {
 fn run(all: &mut [Racer], r: &Road, l: &Line, seconds: f32) {
     let s = Surfaces::default();
     for _ in 0..(seconds / DT) as usize {
+        let total: Vec<f32> = all.iter().map(|c| c.lap.total).collect();
         let at: Vec<_> = all
             .iter()
             .map(|c| {
                 let p = r.place(c.car.origin()).unwrap_or_default();
                 let v = Vec2::new(c.car.s.vel.x, c.car.s.vel.z).dot(r.at(p.s).t);
-                Other { s: p.s, t: p.t, v, half: Vec2::new(c.car.desc.size[0], c.car.desc.size[1]) * 0.5 }
+                let half = Vec2::new(c.car.desc.size[0], c.car.desc.size[1]) * 0.5;
+                Other { s: p.s, t: p.t, v, half, lead: c.lap.total }
             })
             .collect();
         for (i, c) in all.iter_mut().enumerate() {
-            let near: Vec<Other> = at.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, o)| *o).collect();
+            let near = at.iter().enumerate().filter(|(j, _)| *j != i);
+            let near: Vec<Other> = near.map(|(_, o)| Other { lead: o.lead - total[i], ..*o }).collect();
             c.car.pedals = c.pilot.drive(&c.car, r, l, &c.pace, &near, DT);
             c.car.step(DT, r, &s, &Air::default());
             let p = r.place(c.car.origin());

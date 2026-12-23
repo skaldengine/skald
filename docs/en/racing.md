@@ -245,13 +245,15 @@ With `model = "server"` cars drive on the server, and the pedals of your own car
 rival.car.driver = { level = 0.8, brave = 0.6, mistakes = 0.2 }
 ```
 
-A driver steers a real car with the same physics as the player. It follows the fastest line, brakes where the speed for the corner demands it, looks for a gap to overtake, defends, and leaves room.
+A driver steers a real car with the same physics as the player. It follows the fastest line, brakes where the speed for the corner demands it, looks for a gap to overtake, and leaves room for whoever is beside it.
+
+On a long straight it stays in the slipstream until it has to pull out. If somebody catches up before a corner it closes the inside, once, unless it is timid (`brave` below 0.35). Cars that lap it get the road on the next straight. Every driver has small habits of its own on the line and in the pace, the same in every lap, and more of them the lower the `level`. All of that comes from what a person on the track could see too, and from the seed of the game, so recordings and networks stay the same.
 
 | Key | Default | |
 |---|---|---|
 | `level` | 0.8 | 1 = uses all the grip there is |
 | `brave` | 0.5 | How close it goes and how late it brakes to overtake |
-| `mistakes` | 0.1 | Brakes too late, misses the line, more often under pressure |
+| `mistakes` | 0.1 | Brakes too late or stamps on the pedal, misses the line, lifts, takes too much throttle in a corner; more often with somebody behind |
 | `pace` | – | m/s at most, for a formation lap or traffic |
 | `line` | 0 | m beside the fastest line |
 
