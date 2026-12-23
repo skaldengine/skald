@@ -7,6 +7,7 @@ mod camp;
 mod crystal;
 mod folk;
 mod ground;
+mod guns;
 mod hall;
 mod kart;
 mod meadow;
@@ -77,6 +78,8 @@ const ALL: &[(&str, Make)] = &[
     ("mirror", board::mirror), ("source", board::source), ("altar", board::altar), ("beam", board::beam),
     // Waffen
     ("sword", arms::sword), ("staff", arms::staff), ("club", arms::club),
+    ("repeater", guns::repeater), ("scatter", guns::scatter), ("longshot", guns::longshot),
+    ("hand_right", guns::hand_right), ("hand_left", guns::hand_left),
     // Lager
     ("hearth", camp::hearth), ("palisade", camp::palisade), ("wicket", camp::wicket), ("stakes", camp::stakes),
     ("bulwark", camp::bulwark), ("stump", camp::stump), ("axe", camp::axe),
