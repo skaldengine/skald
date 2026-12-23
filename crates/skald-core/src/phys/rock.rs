@@ -26,6 +26,10 @@ fn bounds(b: &Aabb) -> (Vec3, Vec3) {
     (super::g(b.mins), super::g(b.maxs))
 }
 impl Rock {
+    pub(super) fn of(id: u32, c: &Collider) -> Self {
+        let (low, high) = bounds(&c.compute_aabb());
+        Self { id, low, high, shape: c.shared_shape().clone(), at: *c.position() }
+    }
     /// Dreiecke, die in diesen Quader reichen
     pub fn tris(&self, low: Vec3, high: Vec3, out: &mut Vec<[Vec3; 3]>) {
         let put = |t: [V; 3], out: &mut Vec<[Vec3; 3]>| {
@@ -73,12 +77,11 @@ impl Phys {
     pub fn rocks(&self) -> Vec<Rock> {
         let mut all: Vec<Rock> = self.fixed.keys().filter_map(|id| self.rock(*id)).collect();
         all.sort_unstable_by_key(|r| r.id);
+        all.extend(self.ruin_rocks());
         all
     }
     pub fn rock(&self, id: u32) -> Option<Rock> {
-        let c = self.w.colliders.get(*self.fixed.get(&id)?)?;
-        let (low, high) = bounds(&c.compute_aabb());
-        Some(Rock { id, low, high, shape: c.shared_shape().clone(), at: *c.position() })
+        Some(Rock::of(id, self.w.colliders.get(*self.fixed.get(&id)?)?))
     }
     /// Ab jetzt merken, wo sich Festes ändert
     pub fn listen(&mut self) {

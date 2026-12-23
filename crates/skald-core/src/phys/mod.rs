@@ -23,6 +23,7 @@ mod many;
 mod men;
 mod mover;
 mod rock;
+mod ruin;
 mod segment;
 mod shape;
 mod sketch;
@@ -109,6 +110,8 @@ pub struct Phys {
     hulls: BTreeMap<u32, hull::Hull>,
     /// Dasselbe für Glieder und Bruchstücke
     adrift: BTreeMap<(u32, u32), hull::Hull>,
+    /// Fester Rest von Zerbrochenem, siehe `ruin.rs`
+    ruins: BTreeMap<u32, RigidBodyHandle>,
     /// Weiche Körper
     flesh: BTreeMap<u32, flesh::Flesh>,
 }

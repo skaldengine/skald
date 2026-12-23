@@ -47,6 +47,7 @@ impl Phys {
             touched: self.touched.clone(),
             hulls: self.hulls.clone(),
             adrift: self.adrift.clone(),
+            ruins: self.ruins.clone(),
             flesh: self.flesh.clone(),
         }
     }

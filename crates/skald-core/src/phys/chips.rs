@@ -95,10 +95,16 @@ impl Phys {
         let own: Vec<_> = own.collect();
         let c = own.into_iter().map(|c| self.w.colliders.insert_with_parent(c, h, &mut self.w.bodies)).collect();
         self.others += !n.fixed as usize;
+        if n.fixed {
+            self.stands(n.id, h);
+        }
         (h, c)
     }
     /// Einige Hüllen eines Klumpens werden ein eigener loser Klumpen, der sich genauso weiterbewegt.
     pub fn split_clump(&mut self, from: RigidBodyHandle, chips: &[ColliderHandle], id: u32) -> RigidBodyHandle {
+        if self.w.bodies[from].is_fixed() {
+            self.tell_ruin(id, from, Some(chips));
+        }
         let old = &self.w.bodies[from];
         let (r, p) = (old.rotation(), g(old.translation()));
         let at = (p, Quat::from_xyzw(r.x, r.y, r.z, r.w));
@@ -171,6 +177,7 @@ impl Phys {
         self.w.remove_collider(c);
     }
     pub fn drop_clump(&mut self, h: RigidBodyHandle) {
+        self.gone(h);
         if let Some(b) = self.w.bodies.get(h) {
             self.others -= !b.is_fixed() as usize;
             self.w.remove_body(h);

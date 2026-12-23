@@ -163,6 +163,8 @@ inside = "rubble"       # material of the broken faces
 
 The mesh should be closed. Texture coordinates of inner faces are in metres. `breaks = false` on an entity protects it.
 
+What still stands stays solid for characters, rays and the [navigation mesh](ai.md): a hole in a wall becomes a way through it.
+
 ## Cloth
 
 `fabrics.toml` and all files in `fabrics/` list models that are cloth. The simulation runs on the triangles of the model, collides with characters, the ground and things, and follows the wind.
