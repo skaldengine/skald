@@ -4,15 +4,30 @@ use anyhow::{Context, Result};
 use rayon::prelude::*;
 use skald_core::{assets::Assets, audio::book::Book, files::list};
 use skald_sound::{Source, clip};
-use std::path::{Path, PathBuf};
+use std::{
+    collections::BTreeSet,
+    path::{Path, PathBuf},
+    slice::from_ref,
+};
 
-/// Datei und ihr Name im Paket. Klänge des Spiels stehen hinten, sie gehen vor
+/// Datei und ihr Name im Paket
 pub fn cook(a: &Assets) -> Result<Vec<(PathBuf, String)>> {
     let to = a.cook.cooked.join("opus");
-    std::fs::create_dir_all(&to)?;
+    std::fs::create_dir_all(&to).with_context(|| format!("The folder {} cannot be created", to.display()))?;
     let bits = Book::load(a)?.master.quality.clamp(16, 256) * 1000;
-    let dirs = [&a.cook.art, &a.cook.game].map(|d| list(d.join("sounds")));
-    dirs.concat().par_iter().filter(|p| known(p)).map(|p| pack(p, &to, bits)).collect()
+    // In derselben Reihenfolge wie beim Entwickeln, siehe `Assets::sounds`
+    let dirs = [a.cook.game.as_path()].into_iter().chain(a.packs.dirs()).chain([a.cook.art.as_path()]);
+    first(dirs.map(|d| list(d.join("sounds")))).par_iter().filter(|p| known(p)).map(|p| pack(p, &to, bits)).collect()
+}
+/// Gibt es einen Klang in mehreren Ordnern, zählt der erste mit allen seinen Fassungen
+fn first(dirs: impl Iterator<Item = Vec<PathBuf>>) -> Vec<PathBuf> {
+    let (mut seen, mut all) = (BTreeSet::new(), vec![]);
+    for mut files in dirs {
+        files.retain(|p| clip::names_in(from_ref(p)).iter().all(|n| !seen.contains(n)));
+        seen.extend(clip::names_in(&files));
+        all.extend(files);
+    }
+    all
 }
 fn known(p: &Path) -> bool {
     p.extension().is_some_and(|x| clip::KINDS.iter().any(|k| x.eq_ignore_ascii_case(k)))
@@ -39,4 +54,12 @@ fn pack(p: &Path, to: &Path, bits: u32) -> Result<(PathBuf, String)> {
 fn print(b: &[u8], bits: u32) -> u64 {
     let mix = |h: u64, x: &u8| (h ^ *x as u64).wrapping_mul(0x100_0000_01b3);
     bits.to_le_bytes().iter().chain(b).fold(0xcbf2_9ce4_8422_2325, mix)
+}
+
+#[test]
+fn the_first_folder_with_a_sound_wins_with_all_its_versions() {
+    let own = |v: &[&str]| v.iter().map(PathBuf::from).collect::<Vec<_>>();
+    let dirs =
+        [own(&["g/step_1.wav"]), own(&["p/bell.ogg"]), own(&["a/bell.wav", "a/step_1.wav", "a/step_2.wav", "a/x.wav"])];
+    assert_eq!(first(dirs.into_iter()), own(&["g/step_1.wav", "p/bell.ogg", "a/x.wav"]));
 }
