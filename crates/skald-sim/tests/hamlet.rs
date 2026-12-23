@@ -143,15 +143,13 @@ fn a_fire_and_a_fever() {
 }
 #[test]
 fn the_town_does_not_care_about_cores() {
-    let run = |n| {
-        let p = rayon::ThreadPoolBuilder::new().num_threads(n).build().unwrap();
-        p.install(|| {
-            let mut s = hamlet(2, &[]);
-            days(&mut s, 0.6);
-            s.checksum()
-        })
+    let run = |alone| {
+        skald_work::serial(alone);
+        let mut s = hamlet(2, &[]);
+        days(&mut s, 0.6);
+        s.checksum()
     };
-    assert_eq!(run(1), run(6));
+    assert_eq!(run(true), run(false));
 }
 /// Aufgeschrieben und wieder gelesen steht dieselbe Stadt da
 #[test]

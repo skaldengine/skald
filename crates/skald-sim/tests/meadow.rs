@@ -96,16 +96,14 @@ fn a_world_that_lives() {
 }
 #[test]
 fn the_same_on_every_number_of_cores() {
-    let run = |threads| {
-        let p = rayon::ThreadPoolBuilder::new().num_threads(threads).build().unwrap();
-        p.install(|| {
-            let mut s = sim(MEADOW, 5);
-            (0..400).for_each(|_| s.step());
-            s.checksum()
-        })
+    let run = |alone| {
+        skald_work::serial(alone);
+        let mut s = sim(MEADOW, 5);
+        (0..400).for_each(|_| s.step());
+        s.checksum()
     };
-    let one = run(1);
-    assert_eq!((one, one), (run(3), run(8)));
+    let one = run(true);
+    assert_eq!(one, run(false));
     let mut other = sim(MEADOW, 6);
     (0..400).for_each(|_| other.step());
     assert_ne!(one, other.checksum());

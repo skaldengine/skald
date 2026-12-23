@@ -2,7 +2,7 @@
 //! die Suche liest am Stück.
 use crate::table::{Table, X, Z};
 use glam::Vec2;
-use rayon::prelude::*;
+use skald_work::gather;
 
 #[derive(Clone, Debug, Default)]
 pub struct Spots {
@@ -47,11 +47,9 @@ impl Spots {
             let p = (Vec2::new(x[r], z[r]) - self.from) / self.cell;
             (p.y as i32 * self.w + p.x as i32) as u32
         };
-        let own: Vec<u32> = (0..live.len())
-            .into_par_iter()
-            .with_min_len(8192)
-            .map(|r| if live[r] != 0 { cell_of(r) } else { u32::MAX })
-            .collect();
+        let own: Vec<u32> = gather(live.len(), 8192, |some, out| {
+            out.extend(some.map(|r| if live[r] != 0 { cell_of(r) } else { u32::MAX }));
+        });
         own.iter().filter(|c| **c != u32::MAX).for_each(|c| self.start[*c as usize + 1] += 1);
         for i in 0..n {
             self.start[i + 1] += self.start[i];

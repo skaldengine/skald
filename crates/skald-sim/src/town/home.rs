@@ -1,7 +1,7 @@
 //! Haushalt: Bedürfnisse werden leer, zu Hause wird gegessen, was da ist, und eingekauft, was fehlt. Lohn gibt es
 //! nach der Arbeit.
 use super::*;
-use rayon::prelude::*;
+use skald_work::chunks;
 
 /// Alle so viele Schritte werden Bedürfnisse leerer
 const PAUSE: u32 = 16;
@@ -18,7 +18,7 @@ impl Town {
         let per = PAUSE as f32 / self.now.per_day as f32;
         for (k, n) in self.list.needs.iter().enumerate() {
             let less = per / n.desc.lasts.max(0.01);
-            s.tables[PEOPLE].f_mut(NEEDS + k).par_chunks_mut(8192).with_min_len(4).for_each(|v| {
+            chunks(s.tables[PEOPLE].f_mut(NEEDS + k), 8192, 4, |_, v| {
                 v.iter_mut().for_each(|x| *x = (*x - less).max(0.0));
             });
         }
