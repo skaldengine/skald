@@ -44,7 +44,7 @@ It writes `models/<name>.skraw`, the texture sets, and sections in `materials.to
 
 | Not supported | What happens |
 |---|---|
-| Animation clips | Not converted. Write [clips](animation.md) as poses. |
+| Animation clips | Left out. Import them with `--motions` or write [clips](animation.md) as poses. |
 | Morph targets | The base shape is used |
 | Transparency: `BLEND` and `MASK` | Drawn opaque |
 | Draco, meshopt and other required extensions | Error |
@@ -55,6 +55,12 @@ It writes `models/<name>.skraw`, the texture sets, and sections in `materials.to
 | Clearcoat, sheen, transmission and similar material extensions | Ignored |
 
 The import names what it left out.
+
+**Motions.** `--motions`, a `.bvh` file or a `.toml` recipe brings in recorded animation instead of a model. The options `--library`, `--range`, `--loop`, `--bones` and `--credit` and the recipes are described under [Recorded motion](motion.md#import).
+
+### `skald motions [NAME…]`
+
+Lists the recorded motions that the game can use, with length, speed, foot contacts, size and origin. `run*` takes all that begin like this. `-o sheet.png` draws them as a sheet without a graphics card, `--range A,B` only a part. See [Recorded motion](motion.md#looking-at-motions).
 
 ### `skald play`
 
@@ -231,7 +237,7 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 | `--dist` | Distance as a multiple of the size, default 1 |
 | `--cam x,y,z`, `--target x,y,z` | A free camera |
 | `--fov` | Field of view, 32 with `--at` |
-| `--debug` | 1 colour, 2 normals, 3 roughness/metal/snow as red/green/blue, 4 light that arrives, without the colour of the surface, 5 occlusion, 6 distance, 7 clusters |
+| `--debug` | 1 colour, 2 normals, 3 roughness/metal/snow as red/green/blue, 4 light that arrives, without the colour of the surface, 5 occlusion, 6 distance, 7 clusters, 8 skeletons with standing feet (green rings) and, for characters with [moves](motion.md#moves), the wanted path (yellow) and the path of the recording (magenta) |
 
 ### Seeing
 

@@ -6,6 +6,7 @@ mod fields;
 mod human;
 mod limbs;
 mod material;
+mod motion;
 mod naming;
 mod part;
 mod pose;
@@ -26,7 +27,7 @@ use std::path::{Path, PathBuf};
 
 #[derive(clap::Args)]
 pub struct Opts {
-    /// File, .glb or .gltf
+    /// File: .glb or .gltf, a motion as .bvh, or a recipe for motions as .toml
     file: PathBuf,
     /// Name in the game, default is the file name
     #[arg(long)]
@@ -46,6 +47,28 @@ pub struct Opts {
     /// One model per object in the file, each standing at its own origin. For sets of rocks or plants
     #[arg(long)]
     split: bool,
+    /// Import the animations of a glTF file instead of its model. Always so for .bvh
+    #[arg(long)]
+    motions: bool,
+    /// Motions: library to add to, `motions/<library>.skmo`. Default is the name
+    #[arg(long)]
+    library: Option<String>,
+    /// Motions: TOML file that assigns bones, for names that are not recognised: hips = "MyPelvis"
+    #[arg(long)]
+    bones: Option<PathBuf>,
+    /// Motions: only this part, in seconds: 1.5,4
+    #[arg(long, value_parser = range)]
+    range: Option<[f32; 2]>,
+    /// Motions: find a part that repeats without a seam
+    #[arg(long = "loop")]
+    round: bool,
+    /// Motions: origin and licence, is written into the library
+    #[arg(long)]
+    credit: Option<String>,
+}
+pub fn range(s: &str) -> Result<[f32; 2], String> {
+    let v: Vec<f32> = s.split([',', ';']).filter_map(|x| x.trim().parse().ok()).collect();
+    <[f32; 2]>::try_from(v).map_err(|_| "two numbers expected, for example 1.5,4".into())
 }
 /// Ein Auftrag: welche Datei, unter welchem Namen, in welches Spiel
 struct Job<'a> {
@@ -63,6 +86,9 @@ pub fn run(root: &Path, game: &str, o: &Opts) -> Result<()> {
     ensure!(o.scale > 0.0 && o.scale.is_finite(), "--scale must be greater than 0");
     let name = o.name.clone().unwrap_or_else(|| slug(&o.file.file_stem().unwrap_or_default().to_string_lossy()));
     ensure!(name_ok(&name), "'{name}' cannot be used as a name. Choose one with --name (a–z, digits, _ and -)");
+    if motion::is_motion(o) {
+        return motion::run(root, &dir, &name, o);
+    }
     let list = dir.join("materials.toml");
     store::materials(&list).with_context(|| format!("{} has an error, fix that first", list.display()))?;
     let j = Job { game, dir, name, doc: Doc::open(&o.file)?, o };

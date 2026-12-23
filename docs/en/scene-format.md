@@ -4,7 +4,7 @@ Everything in a game folder is TOML, except scripts. Every key has a default, so
 
 Units are metres, seconds and degrees. y points up, forward is −z, right is +x. Colours are linear RGB and may exceed 1.
 
-Animation clips and cutscenes have their own pages: [Animation](animation.md), [Cutscenes](cutscenes.md).
+Animation clips, recorded motion and cutscenes have their own pages: [Animation](animation.md), [Recorded motion](motion.md), [Cutscenes](cutscenes.md).
 
 ## `game.toml`
 
@@ -436,6 +436,7 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `model` | required | |
 | `anims` | `""` | `anims/<name>.toml` |
 | `idle` | `""` | Clip for the resting pose |
+| `moves` | – | `moves/<name>.toml`: walk and run with [recorded motion](motion.md#moves) instead of the built-in gait |
 | `scale` | 1 | |
 | `radius` | required | Radius of the collision capsule |
 | `height` | required | Height of the collision capsule |

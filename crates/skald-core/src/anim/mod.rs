@@ -13,6 +13,7 @@ mod gait;
 mod layers;
 mod legs;
 mod math;
+pub mod motion;
 mod pose;
 mod rig;
 mod shift;

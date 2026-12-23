@@ -41,6 +41,6 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 ## Assets
 
-- `skald import` reads glTF 2.0 only. It does not convert animation clips, morph targets, blended transparency or compressed meshes. The [full list](cli.md#skald-import-file) is on the command line page.
+- `skald import` reads models as glTF 2.0 only. Animations come in [separately](motion.md#import), from glTF and BVH. It does not convert morph targets, blended transparency or compressed meshes. The [full list](cli.md#skald-import-file) is on the command line page.
 - Characters need a human skeleton. Everything else is a rigid model or a bone chain. There is no four-legged walk.
 - The generator scripts of the demos are part of the repository. Their results and some source files are too large for it. See [Getting started](getting-started.md#assets-of-the-demo-games).

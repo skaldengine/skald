@@ -6,13 +6,15 @@ use std::sync::Arc;
 
 #[derive(Clone, Debug)]
 pub(super) struct Playing {
-    clip: Arc<Clip>,
-    t: f32,
-    speed: f32,
+    pub clip: Arc<Clip>,
+    pub t: f32,
+    pub speed: f32,
     w: f32,
     fade: f32,
-    out: bool,
+    pub out: bool,
     hold: bool,
+    /// Bis zu dieser Zeit gilt ein eigenes Tempo, danach dieses
+    pub rush: Option<(f32, f32)>,
 }
 /// Überblendete Haltung und wie viel davon Animationen bestimmen
 pub(super) struct Blend {
@@ -26,19 +28,26 @@ pub(super) struct Blend {
 impl Animator {
     pub fn play(&mut self, clip: Arc<Clip>, fade: f32, speed: f32, start: f32, hold: bool) {
         self.stop(fade);
+        self.warp = None;
         self.moved = clip.sample(start).1;
         self.layers.push(Playing {
             clip,
             t: start,
             speed,
-            w: if fade <= 0.0 { 1.0 } else { 0.0 },
+            w: if fade <= 0.0 || self.motion.is_some() { 1.0 } else { 0.0 },
             fade: fade.max(0.01),
             out: false,
             hold,
+            rush: None,
         });
         self.finished = None;
     }
     pub fn stop(&mut self, fade: f32) {
+        if let Some(m) = &mut self.motion {
+            // Mit Knochen wird nicht überblendet: Die neue Bewegung gilt sofort, der Unterschied klingt aus
+            m.cut(fade);
+            self.layers.clear();
+        }
         for l in &mut self.layers {
             l.out = true;
             l.fade = fade.max(0.01);
@@ -59,6 +68,10 @@ impl Animator {
     /// Grundhaltung wechseln, weich überblendet.
     pub fn set_base(&mut self, c: Arc<Clip>) {
         if c.name != self.base.name {
+            if self.rest_on(&c, 0.3) {
+                self.base = c;
+                return;
+            }
             self.old_base = Some((std::mem::replace(&mut self.base, c), 1.0));
         }
     }
@@ -71,6 +84,9 @@ impl Animator {
         for (i, l) in self.layers.iter_mut().enumerate() {
             let old = l.t;
             l.t += dt * l.speed;
+            if let Some((_, s)) = l.rush.filter(|r| l.t >= r.0) {
+                (l.speed, l.rush) = (s, None);
+            }
             l.w = (l.w + if l.out { -dt } else { dt } / l.fade).clamp(0.0, 1.0);
             if i + 1 != n || l.out {
                 continue;
@@ -85,13 +101,23 @@ impl Animator {
             if l.clip.looped {
                 continue;
             }
-            let m = l.clip.sample(l.t).1;
-            root = m - self.moved;
-            self.moved = m;
+            if let Some(b) = &l.clip.bones {
+                let s = l.clip.travel(old, l.t);
+                root = s.pos;
+                self.turned += if b.turn { s.yaw } else { 0.0 };
+            } else {
+                let m = l.clip.sample(l.t).1;
+                root = m - self.moved;
+                self.moved = m;
+            }
             if l.t >= l.clip.len && !l.hold {
                 self.finished = Some(l.clip.name.clone());
                 l.out = true;
                 l.fade = 0.22;
+                if let Some(m) = &mut self.motion {
+                    m.cut(l.fade);
+                    l.w = 0.0;
+                }
             }
         }
         self.layers.retain(|l| l.w > 0.0 || !l.out);
@@ -109,7 +135,7 @@ impl Animator {
             }
         }
         let (mut act, mut full) = (0.0f32, 0.0f32);
-        for l in &self.layers {
+        for l in self.layers.iter().filter(|l| l.clip.bones.is_none()) {
             let w = smooth(l.w);
             let p = l.clip.sample(l.t).0;
             pose = pose.lerp2(&p, if l.clip.upper { 0.0 } else { w }, w);

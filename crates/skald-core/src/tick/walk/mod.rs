@@ -77,6 +77,7 @@ impl World {
         // Eingefrorene Figuren brauchen trotzdem eine erste Haltung
         let adt = if c.frozen && !c.anim.is_fresh() { 0.0 } else { dt };
         let root = c.anim.advance(adt) * c.anim.rig.unit() * s * c.root_scale;
+        let root = c.anim.guide(root, e.pos, &mut c.yaw, c.anim.rig.unit() * s * c.root_scale, adt);
         for ev in c.anim.fired.drain(..) {
             self.events.push(Event::Anim { entity: id, name: ev.name, value: ev.value });
         }
@@ -200,6 +201,7 @@ fn glide(e: &mut Entity, dt: f32, wind: Vec3) {
             airborne: true,
             second: 0.0,
             on: 0,
+            go: Default::default(),
         };
         c.anim.solve_free(&input, dt);
     }

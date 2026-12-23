@@ -161,6 +161,9 @@ impl Animator {
         for s in &mut self.feet {
             s.ride(carry, turn);
         }
+        if let Some(m) = &mut self.motion {
+            m.ride(carry, turn);
+        }
         let t = &mut self.treads;
         for k in 0..2 {
             t.level[k] += carry(t.now[k].at).y - t.now[k].at.y;

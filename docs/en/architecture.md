@@ -135,6 +135,8 @@ Options are data. `crates/skald-core/src/settings/options/*.toml` describes ever
 
 Input goes through named actions. Keys and buttons press actions, recordings contain only the actions, so a replay does not depend on how the player arranged the keys. The settings that change the course of a game are stored in the recording as well, and a change during the game is an event in it.
 
+[Recorded motion](motion.md) runs next to it on one common human skeleton of 23 bones. A character that uses it has a base (`PoseSource` in `anim/motion/source.rs`: motion matching, a blend space, one recording, or something written in Rust), on top of it the clip that a script plays, then overlays for parts of the body. Clips of poses are solved as always and read back as bones, so both can lie above or below each other. A change is a cut, and the difference fades out in a critically damped curve. Then feet are locked to the ground and hands to their targets. The result only depends on the inputs and the step, so recordings stay valid. A character without recorded motion takes the old path and pays nothing.
+
 ## Hot reload
 
 Dev mode records all input since the game started. What happens on a save depends on the file:

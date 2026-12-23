@@ -4,6 +4,7 @@ use super::{
     cloth::SheetSim,
     layers::Playing,
     legs::Step,
+    motion::{Go, Motion, Warp},
     rig::Rig,
     tread::{Probe, Treads},
 };
@@ -35,6 +36,8 @@ pub struct Input {
     pub second: f32,
     /// Ding, auf dem die Figur steht, 0 = Gelände
     pub on: u32,
+    /// Was sie will, für Knochenbewegungen
+    pub go: Go,
 }
 /// Linie, der ein freier Körper folgt, und was Skripte dazu drehen
 #[derive(Default)]
@@ -65,6 +68,11 @@ pub struct Animator {
     /// War im letzten Bild in der Luft
     pub(super) air: bool,
     pub(super) moved: Vec3,
+    /// Drehung aus dem Weg einer Aufnahme seit dem letzten Abholen, Bogenmaß
+    pub turned: f32,
+    pub warp: Option<Warp>,
+    /// Nur für Figuren mit Knochenbewegungen
+    pub motion: Option<Box<Motion>>,
     /// Ergebnis: Knochen in der Welt
     pub global: Vec<(Quat, Vec3)>,
     pub skin: Vec<[[f32; 4]; 3]>,
@@ -124,6 +132,9 @@ impl Animator {
             fresh: true,
             air: false,
             moved: Vec3::ZERO,
+            turned: 0.0,
+            warp: None,
+            motion: None,
             global: vec![(Quat::IDENTITY, Vec3::ZERO); n],
             skin: vec![[[0.0; 4]; 3]; n],
             weapon: [Mat4::IDENTITY; 2],
@@ -150,6 +161,9 @@ impl Animator {
     /// Pose berechnen. `ground(x, z)` liefert Höhe und Normale des Bodens, `probe` auch feste Körper darauf.
     pub fn solve(&mut self, i: &Input, dt: f32, ground: &dyn Fn(f32, f32) -> (f32, Vec3), probe: Option<Probe>) {
         self.falls.clear();
+        if self.motion.is_some() {
+            return self.solve_bones(i, dt, ground, probe);
+        }
         let rig = self.rig.clone();
         let ry = Quat::from_rotation_y(i.yaw.to_radians());
         let f = Frame { rig: &rig, i, dt, ground, probe, u: rig.unit() * i.scale, ry };
@@ -169,7 +183,7 @@ impl Animator {
         self.write_skin(i.scale);
     }
     /// Übrige Knochen hängen an ihren Eltern
-    fn hang_rest(&mut self, f: &Frame) {
+    pub(super) fn hang_rest(&mut self, f: &Frame) {
         let rig = f.rig;
         for b in (0..rig.bind.len()).filter(|b| !rig.posed(*b)) {
             self.global[b] = if rig.parent[b] < 0 {
