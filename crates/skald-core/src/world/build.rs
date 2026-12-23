@@ -108,6 +108,7 @@ impl World {
             time: 0.0,
             dt: 1.0 / 60.0,
             cam: camera(&scene.camera),
+            panes: Default::default(),
             sight: None,
             moods: Moods::default(),
             cut: true,
@@ -135,6 +136,7 @@ impl World {
             events: vec![],
             input: Input::default(),
             last_down: 0,
+            seat_last: [0; crate::input::SEATS.len()],
             desk: a.desk.clone(),
             heard: None,
             story: Default::default(),
@@ -161,6 +163,7 @@ impl World {
             pictures: a.lamp_pictures(),
             chars: HashMap::new(),
             next: 1,
+            unwired: vec![],
             scene,
         })
     }

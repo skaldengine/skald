@@ -5,6 +5,7 @@ use super::{
     code,
     error::{clean, err},
     files::{self, Read},
+    parts,
 };
 use crate::{assets::Assets, scene::SceneDesc};
 use anyhow::Result;
@@ -53,10 +54,13 @@ impl Script {
         lua.set_app_data(w.clone());
         TOPICS.iter().try_for_each(|register| register(&lua))?;
         let files = Read::default();
-        files::register(&lua, &a.game, &files)?;
+        files::register(&lua, &a.packs, &files)?;
+        parts::register(&lua, &a.packs)?;
         let clock = watch(&lua);
         code::chunk(&lua, "skald/prelude.luau", PRELUDE).exec()?;
-        files.borrow_mut().push(a.game.join(file));
+        files.borrow_mut().push(a.packs.path(file));
+        // Schon beim Lesen des Skripts soll parts.of(…) etwas finden
+        parts::wire(&lua, None)?;
         code::chunk(&lua, file, &src).exec()?;
         let g = lua.globals();
         let f = |n: &str| g.get::<Option<Function>>(n);
@@ -71,6 +75,7 @@ impl Script {
             files,
             lua: lua.clone(),
         };
+        parts::wire(&lua, None)?;
         if let Some(st) = f("start")? {
             s.clock.set(Instant::now());
             // start() darf wait() benutzen
@@ -84,6 +89,7 @@ impl Script {
             let w = w.borrow();
             (w.dt, w.input.dt.min(0.05))
         };
+        parts::wire(&self.lua, None).map_err(clean)?;
         self.advance.call::<()>((dt, real)).map_err(clean)?;
         if let Some(t) = &self.tick {
             t.call::<()>(dt).map_err(clean)?;

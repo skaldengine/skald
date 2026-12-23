@@ -1,4 +1,4 @@
-//! Der Renderer von außen: anlegen, ein Bild rendern, es auslesen.
+//! Der Renderer von außen: anlegen und ein Bild rendern. Ausgelesen wird es in `capture.rs`.
 use crate::{
     Look, Overlay, Pictures, Quality, Upscaler, Upscaling, View, WaterSet,
     frame::{Inner, Last, Method, Passes, Targets, Want, Wish},
@@ -6,9 +6,7 @@ use crate::{
 };
 use anyhow::{Context, Result};
 use glam::{Mat4, Vec3};
-use skald_gpu::{
-    Cmd, Gpu, HdrSpace, Image, ImageDesc, Pipelines, ShaderPaths, Swapchain, Use, gpu_location_readback, vk,
-};
+use skald_gpu::{Cmd, Gpu, HdrSpace, Image, ImageDesc, Pipelines, ShaderPaths, Swapchain, Use, vk};
 use std::{collections::HashMap, sync::Arc, thread::JoinHandle};
 
 pub struct Renderer {
@@ -28,7 +26,9 @@ pub struct Renderer {
     pub(crate) passes: Passes,
     pub(crate) t: Option<Targets>,
     /// Bilder für eine andere Renderauflösung, die gerade entstehen
-    coming: Option<JoinHandle<Result<Inner>>>,
+    pub(crate) coming: Option<JoinHandle<Result<Inner>>>,
+    /// Geteilter Bildschirm, siehe `split.rs`
+    pub(crate) split: crate::split::Split,
     /// Spuren im Schnee beim nächsten Bild vergessen
     pub trail_fresh: bool,
     pub blue_noise: u32,
@@ -72,6 +72,7 @@ impl Renderer {
             hdr: None,
             t: None,
             coming: None,
+            split: Default::default(),
             trail_fresh: true,
             _noise: noise(gpu)?,
             blue_noise: 0,
@@ -108,34 +109,45 @@ impl Renderer {
         swap: Option<&Swapchain>,
         mut top: Option<&mut dyn Overlay>,
     ) -> Result<bool> {
-        self.res.commit()?;
-        self.passes.water.prepare(&self.gpu, v)?;
+        self.whole_again();
         self.hdr = swap.and_then(|s| s.hdr);
-        self.passes.weather.prepare(&self.gpu, &v.air, out)?;
-        self.passes.contact.prepare(&self.gpu, &v.env)?;
-        self.resize(out, self.passes.water.is_wet(), swap.is_some())?;
         // Im Fenster nur, wenn es zwei Bilder nacheinander zeigen kann
         self.generate(self.upscaling.frames > 0 && top.is_none() && swap.is_none_or(|s| s.shows_twice()))?;
+        let mut cmd = self.compose(v, out, swap.is_some())?;
+        if let Some(t) = &mut top {
+            t.draw(&mut cmd, self.picture().context("there are no render targets")?)?;
+        }
+        self.n += 1;
+        self.present(cmd, swap, top.as_deref())
+    }
+    /// Alles für ein Bild vorbereiten und aufnehmen. `live`: Es geht in ein Fenster
+    pub(crate) fn compose(&mut self, v: &View, out: [u32; 2], live: bool) -> Result<Cmd> {
+        self.res.commit()?;
+        self.passes.water.prepare(&self.gpu, v)?;
+        self.passes.weather.prepare(&self.gpu, &v.air, out)?;
+        self.passes.contact.prepare(&self.gpu, &v.env)?;
+        self.resize(out, self.passes.water.is_wet(), live)?;
         let wish = Wish { quality: self.quality, look: self.look, out };
-        self.passes.fit(&self.gpu, v, &wish, self.n, swap.is_some())?;
+        self.passes.fit(&self.gpu, v, &wish, self.n, live)?;
         if let Some(t) = &self.t {
-            self.passes.skin.prepare(&self.gpu, t, self.res.any_skin(), swap.is_some())?;
+            self.passes.skin.prepare(&self.gpu, t, self.res.any_skin(), live)?;
         }
         let mut cmd = self.gpu.begin()?;
         self.record(&mut cmd, v)?;
-        if let Some(t) = &mut top {
-            t.draw(&mut cmd, &self.t.as_ref().context("there are no render targets")?.full.ldr)?;
-        }
-        self.n += 1;
         if std::mem::take(&mut self.passes.upscale.news) {
             self.upscalers = self.passes.upscale.list(&self.gpu);
         }
+        Ok(cmd)
+    }
+    /// Abschicken und zeigen
+    pub(crate) fn present(&self, cmd: Cmd, swap: Option<&Swapchain>, top: Option<&dyn Overlay>) -> Result<bool> {
         let Some(s) = swap else { return self.gpu.submit(cmd, None) };
         // Erst das errechnete Bild von davor, dann das gezeichnete
         let full = &self.t.as_ref().context("there are no render targets")?.full;
-        let mid = full.between.as_ref().filter(|_| self.passes.framegen.made).map(|b| &b.mid);
+        let made = self.passes.framegen.made && !self.is_split();
+        let mid = full.between.as_ref().filter(|_| made).map(|b| &b.mid);
         let mut shots = vec![];
-        let last = top.as_ref().and_then(|t| t.shown()).unwrap_or(&full.ldr);
+        let last = top.and_then(|t| t.shown()).or(self.picture()).unwrap_or(&full.ldr);
         for img in mid.into_iter().chain([last]) {
             let Some(shot) = s.acquire()? else {
                 // Was schon geholt ist, gibt das neue Fenster zurück
@@ -151,11 +163,13 @@ impl Renderer {
     /// Die Welt liegt ab jetzt um `by` verschoben. Alles, was sich der Renderer über Orte gemerkt hat, zieht mit um:
     /// Das nächste Bild schließt ohne Schnitt an.
     pub fn shift(&mut self, by: Vec3) {
-        self.last.vp *= Mat4::from_translation(-by);
-        self.last.inv = Mat4::from_translation(by) * self.last.inv;
-        self.last.cam += by;
+        self.each_pane(|r| {
+            r.last.vp *= Mat4::from_translation(-by);
+            r.last.inv = Mat4::from_translation(by) * r.last.inv;
+            r.last.cam += by;
+            r.passes.shift(by);
+        });
         self.origin += by;
-        self.passes.shift(by);
         self.res.shift_skinned(by);
     }
     /// Diese Gewässer gelten bald, siehe `View::water`
@@ -165,7 +179,7 @@ impl Renderer {
     /// Neue Szene mit einem Schnitt
     pub fn restart(&mut self) {
         self.origin = Vec3::ZERO;
-        self.trail_fresh = true;
+        self.each_pane(|r| r.trail_fresh = true);
     }
 
     /// Zwischenbilder an Ausgabe, Renderauflösung und Wasser anpassen.
@@ -212,23 +226,6 @@ impl Renderer {
     pub fn snapped(&mut self) -> Option<Vec<u8>> {
         self.passes.snap.take(self.n)
     }
-    /// Letztes Bild als RGBA8 lesen.
-    pub fn capture(&self) -> Result<(u32, u32, Vec<u8>)> {
-        let t = self.t.as_ref().context("no frame has been rendered yet")?;
-        if t.full.wide { self.read_wide(&t.full.ldr) } else { self.read(&t.full.ldr) }
-    }
-    pub(crate) fn read(&self, img: &Image) -> Result<(u32, u32, Vec<u8>)> {
-        let size = img.w() as u64 * img.h() as u64 * 4;
-        let b = self.gpu.buffer("capture", size, gpu_location_readback())?;
-        let cmd = self.gpu.begin()?;
-        cmd.copy_to_buffer(img, &b);
-        self.gpu.submit(cmd, None)?;
-        self.gpu.wait_submitted()?;
-        let mut d = b.read()[..size as usize].to_vec();
-        d.chunks_exact_mut(4).for_each(|p| p[3] = 255);
-        self.gpu.destroy_buffer(b);
-        Ok((img.w(), img.h(), d))
-    }
     /// Antwort auf `EditView::pick`, einmal abzuholen
     #[cfg(feature = "editor")]
     pub fn picked(&mut self) -> Option<crate::Picked> {
@@ -241,30 +238,12 @@ impl Renderer {
     }
     /// Das fertige Bild, bis zum nächsten Zeichnen
     pub fn picture(&self) -> Option<&Image> {
-        self.t.as_ref().map(|t| &t.full.ldr)
+        self.split.whole.as_ref().or(self.t.as_ref().map(|t| &t.full.ldr))
     }
     /// Brennende Lampen und davon die mit gezeichneter Fläche
     pub fn lamp_counts(&self) -> [u32; 2] {
         let l = &self.passes.lighting.lamps.now;
         [l.count, l.shown]
-    }
-    /// Ein HDR-Bild steht in anderer Kurve da. Die Aufnahme zeigt nur ungefähr, was zu sehen war
-    pub(crate) fn read_wide(&self, img: &Image) -> Result<(u32, u32, Vec<u8>)> {
-        let size = img.w() as u64 * img.h() as u64 * 8;
-        let b = self.gpu.buffer("capture", size, gpu_location_readback())?;
-        let cmd = self.gpu.begin()?;
-        cmd.copy_to_buffer(img, &b);
-        self.gpu.submit(cmd, None)?;
-        self.gpu.wait_submitted()?;
-        let half: Vec<half::f16> = bytemuck::pod_collect_to_vec(&b.read()[..size as usize]);
-        self.gpu.destroy_buffer(b);
-        let (pq, paper) = (self.hdr == Some(HdrSpace::Pq), self.look.hdr.paper);
-        let one = |(i, v): (usize, &half::f16)| match i % 4 {
-            3 => 255,
-            _ if pq => (from_pq(v.to_f32()) / paper).powf(1.0 / 2.2).mul_add(255.0, 0.5) as u8,
-            _ => (v.to_f32().max(0.0) * 80.0 / paper).powf(1.0 / 2.2).mul_add(255.0, 0.5) as u8,
-        };
-        Ok((img.w(), img.h(), half.iter().enumerate().map(one).collect()))
     }
     pub fn render_size(&self) -> [u32; 2] {
         self.t.as_ref().map_or([0; 2], |t| t.res)
@@ -277,12 +256,6 @@ pub fn show(cmd: &Cmd, picture: &Image, window: &Image) {
     cmd.blit(picture, window);
     cmd.using(window, Use::Present);
 }
-/// Candela je Quadratmeter zu einem Wert der Kurve PQ
-fn from_pq(v: f32) -> f32 {
-    let p = v.clamp(0.0, 1.0).powf(1.0 / 78.84375);
-    10000.0 * ((p - 0.835_937_5).max(0.0) / (18.851_563 - 18.6875 * p)).powf(1.0 / 0.159_301_76)
-}
-
 /// Zufallswürfel für `vnoise` in noise.slang, das ihn als Bild 0 erwartet
 fn noise(gpu: &Gpu) -> Result<Image> {
     let noise = gpu.image(&ImageDesc::d3("noise", vk::Format::R16_UNORM, 64, 64, 64))?;

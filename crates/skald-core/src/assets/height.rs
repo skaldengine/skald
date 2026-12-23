@@ -5,6 +5,9 @@ use anyhow::{Result, ensure};
 use glam::{Vec2, Vec3};
 use std::{path::Path, sync::Arc};
 
+/// So weit unten liegt der Boden, den es nicht gibt
+const VOID: f32 = 1e5;
+
 /// Boden für Physik und Platzierung. Wo sich Kacheln überdecken, gilt die spätere.
 #[derive(Clone, Default)]
 pub struct Height {
@@ -23,6 +26,14 @@ impl Height {
     /// Quadrat ab der Ecke (`min`, `min`), zeilenweise entlang z
     pub fn new(n: usize, min: f32, step: f32, y: Vec<f32>) -> Self {
         Self { tiles: vec![Arc::new(Tile { n, x: min, z: min, step, lift: 0.0, y: Arc::new(y) })] }
+    }
+    /// Gar kein Boden: `height = "none"`. Was fällt, fällt.
+    pub fn none() -> Self {
+        Self::new(2, -1.0, 2.0, vec![-VOID; 4])
+    }
+    /// Trägt an keiner Stelle
+    pub fn is_none(&self) -> bool {
+        self.tiles.iter().all(|t| t.n == 2 && t.y[0] == -VOID)
     }
     pub(super) fn load(p: &Path) -> Result<Self> {
         let b = files::read(p)?;

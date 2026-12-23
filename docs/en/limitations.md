@@ -31,6 +31,7 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 ## Game code
 
 - One [font](scripting.md#ui) per game.
+- In a [split screen](building-blocks.md#skaldplayers) weather and mood follow the first picture, sounds are muffled by walls as the first player hears them, and there is no frame generation. Every picture costs about what a whole one of its size costs.
 - No networking.
 - The settings menu speaks English and German. Other languages need [translated words](settings.md#skaldmenu).
 - Camera obstruction tests do not include characters.

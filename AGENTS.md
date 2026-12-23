@@ -10,7 +10,7 @@ cargo build --release            # target/release/skald
 cargo test --release --workspace # unit tests, no GPU needed
 ```
 
-`skald new mygame` creates a playable game that needs nothing else. The demo games `winterwacht` (default), `weltenflug` and `klamm` need their models, textures and sounds, see `docs/en/getting-started.md`. If those are missing, work with a game from `skald new` and pass `--game`.
+`skald new mygame --kind <kind>` creates a playable game that needs nothing else, see `docs/en/kinds-of-games.md`. The demo games `winterwacht` (default), `weltenflug` and `klamm` need their models, textures and sounds, see `docs/en/getting-started.md`. If those are missing, work with a game from `skald new` and pass `--game`.
 
 ## The loop
 
@@ -49,7 +49,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | render a film | `skald film --to 10 -o cache/film.mp4` |
 | take a picture without dev mode | `skald shot --scene winterwacht --cam 0,2,6 --target 0,1,0 -o out.png` |
 
-Every command answers with JSON and exits with 1 on errors. `skald <command> --help` lists arguments. `skald --game <name> …` selects the game, default `winterwacht`. The same commands are available as MCP tools through `skald mcp`.
+Every command answers with JSON and exits with 1 on errors. `skald <command> --help` lists arguments. `skald --game <name> …` selects the game. Without it, it is the one in whose folder you are, else the only one there is, else `winterwacht`. The same commands are available as MCP tools through `skald mcp`.
 
 ## Before you finish
 
@@ -70,7 +70,7 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 |---|---|
 | `games/<name>/` | `game.toml`, `materials.toml`, `scenes/`, `scripts/`, `characters/`, `anims/`, `cutscenes/`, `bots/`, `pictures.toml`, optional `dialogue/`, `quests/`, `texts/`, `facts.toml`, `ui.toml`, `settings.toml`, `input.toml` |
 | `shaders/` | Slang shaders, reloaded while running |
-| `crates/skald-core/lua/` | Luau modules `skald/combat`, `camera`, `story`, `crowd`, `creature`, `beast`, `pack`, `menu`, `glyphs`, `traverse`, `ai` |
+| `crates/skald-core/lua/` | Luau modules: building blocks for any game (`skald/player`, `move`, `view`, `parts`, `health`, `spawn`, `phase`, `score`, `grid`, `players`, … see `docs/en/building-blocks.md`), then `skald/combat`, `camera`, `story`, `crowd`, `creature`, `beast`, `pack`, `menu`, `glyphs`, `traverse`, `ai` |
 | `crates/skald-nav/`, `crates/skald-core/src/ai/` | Navigation mesh and avoidance; walking, senses, doors |
 | `crates/skald-core/src/script/` | Everything a script can call, one file per topic (`camera.rs`, `sound.rs`, …) |
 | `crates/skald-core/src/settings/` | Options of the player (`options/*.toml`), key bindings, `settings.toml`. What a quality means is in `skald-render/src/quality/` |
@@ -79,7 +79,8 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 | `crates/skald-editor/` | The editor: panels, viewport, inspector. `docs/en/editor.md` explains how to add a panel |
 | `crates/skald-files/` | Reading files, loose or from the packs of a finished game. Never use `std::fs` for something a game reads. |
 | `crates/skald-cli/src/commands/` | All live commands, one file each, listed in `mod.rs` |
-| `crates/skald-cli/template/`, `src/new/`, `src/import/` | `skald new` and `skald import` |
+| `crates/skald-start/`, `crates/skald-cli/src/import/` | `skald new` (`games/<kind>/` are the text files, `src/models`, `src/textures` the generators) and `skald import` |
+| `crates/skald-packages/`, `crates/skald-cli/src/tools/package/` | Packages: `packages/<name>/`, versions, `skald package` |
 | `crates/skald-render/src/frame/mod.rs` | The frame, pass by pass |
 | `docs/en/` | Reference, embedded in `skald docs`, source of the website (`python scripts/site.py`) |
 | `cache/` | Generated, not in the repository |

@@ -68,6 +68,12 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     info(f, "clip_time", |e| char(e).and_then(|c| c.anim.current()).map_or(0.0, |x| x.1));
     value(f, "vel", |c| V3(c.vel), |c, v| c.want = v.0);
     value(f, "jump", |c| c.vy, |c, v| (c.vy, c.grounded) = (v, false));
+    value(f, "gravity", |c| c.gravity, |c, v| c.gravity = v);
+    value(f, "accel", |c| c.accel, |c, v| c.accel = v.max(0.0));
+    // Umriss beim Ducken: Anteil der Höhe
+    value(f, "low", |c| c.low, |c, v| c.low = v.clamp(0.2, 1.0));
+    info(f, "height", |e| char(e).map_or(0.0, |c| c.desc.height * e.map_or(1.0, |e| e.scale.y)));
+    info(f, "radius", |e| char(e).map_or(0.0, |c| c.desc.radius * e.map_or(1.0, |e| e.scale.x)));
     value(f, "solid", |c| c.solid, |c, v| c.solid = v);
     value(f, "hurtable", |c| c.hurtable, |c, v| c.hurtable = v);
     value(f, "frozen", |c| c.frozen, |c, v| c.frozen = v);
@@ -158,6 +164,16 @@ fn body<M: UserDataMethods<Ent>>(m: &mut M) {
             let Some(k) = c.anim.rig.bone(&n) else { return bad(format!("there is no bone '{n}'")) };
             c.anim.line.turn.insert(k, quat_deg([a, b.unwrap_or(0.0), r.unwrap_or(0.0)]));
             Ok(())
+        })
+    });
+    // Passt sie mit dieser Höhe (Anteil) dorthin, wo sie steht?
+    m.add_method("fits", |lua, t, (low, at): (Option<f32>, Option<V3>)| {
+        attempt(lua, |w| {
+            let Some(e) = w.get(t.0) else { return Ok(false) };
+            let Some(c) = &e.char else { return bad(format!("'{}' is not a character", e.name)) };
+            let mut b = c.build(t.0, e.scale.x);
+            b.height = c.desc.height * e.scale.x * low.unwrap_or(1.0);
+            Ok(w.phys.fits(&b, at.map_or(e.pos, |p| p.0)))
         })
     });
     m.add_method("bone", |lua, t, n: String| {

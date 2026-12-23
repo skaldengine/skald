@@ -1,6 +1,8 @@
 //! Dateien für Skripte: `require` für andere Skripte und die mitgelieferten Bausteine, `data` für Tabellen aus TOML.
 use super::{R, code, error::bad};
+use crate::files;
 use mlua::{Lua, LuaSerdeExt, Table, Value};
+use skald_packages::Packages;
 use std::{
     cell::RefCell,
     path::{Path, PathBuf},
@@ -65,30 +67,35 @@ pub const STD: [(&str, &str); 51] = [
     ("skald/ui/focus", include_str!("../../lua/ui/focus.luau")),
 ];
 
-/// `game` ist der Ordner des Spiels.
-pub(super) fn register(lua: &Lua, game: &Path, seen: &Read) -> R<()> {
+/// Alle mitgelieferten Bausteine
+pub fn all_std() -> impl Iterator<Item = &'static (&'static str, &'static str)> {
+    STD.iter().chain(super::kit::KIT)
+}
+
+/// `packs` ist das Spiel mit seinen Paketen.
+pub(super) fn register(lua: &Lua, packs: &Packages, seen: &Read) -> R<()> {
     let (g, loaded) = (lua.globals(), lua.create_table()?);
-    let (dir, read) = (game.to_path_buf(), seen.clone());
+    let (dir, read) = (packs.clone(), seen.clone());
     g.set("require", lua.create_function(move |lua, n: String| require(lua, n, &loaded, &dir, &read))?)?;
-    let (dir, read) = (game.to_path_buf(), seen.clone());
+    let (dir, read) = (packs.clone(), seen.clone());
     g.set("data", lua.create_function(move |lua, n: String| data(lua, &n, &dir, &read))?)
 }
 /// Dateien aus scripts/ und mitgelieferte Bausteine, jede nur einmal
-fn require(lua: &Lua, n: String, loaded: &Table, game: &Path, seen: &Read) -> R<Value> {
+fn require(lua: &Lua, n: String, loaded: &Table, packs: &Packages, seen: &Read) -> R<Value> {
     let have: Value = loaded.get(n.as_str())?;
     if !have.is_nil() {
         return Ok(have);
     }
-    let v: Value = if let Some((_, s)) = STD.iter().find(|(k, _)| *k == n) {
+    let v: Value = if let Some((_, s)) = all_std().find(|(k, _)| *k == n) {
         let own = fresh(&n, seen);
         code::chunk(lua, &format!("{n}.luau"), own.as_deref().unwrap_or(s)).eval()?
     } else {
-        let p = game.join(code::module(&n));
+        let p = found(packs, &n);
         let Ok(s) = code::read(&p) else {
             return bad(format!(
                 "require(\"{n}\"): {} is missing. Included modules: {}",
                 p.display(),
-                STD.map(|s| s.0).iter().filter(|n| !n.contains("menu/")).copied().collect::<Vec<_>>().join(", ")
+                all_std().map(|s| s.0).filter(|n| n.matches('/').count() == 1).collect::<Vec<_>>().join(", ")
             ));
         };
         seen.borrow_mut().push(p);
@@ -98,6 +105,18 @@ fn require(lua: &Lua, n: String, loaded: &Table, game: &Path, seen: &Read) -> R<
     loaded.set(n, &v)?;
     Ok(v)
 }
+/// Ein Skript des Spiels, eines Pakets (`lanterns/night`) oder ein Bauteil aus dessen Ordner `parts`
+fn found(packs: &Packages, n: &str) -> PathBuf {
+    let p = packs.path(&code::module(n));
+    if files::exists(&p) {
+        return p;
+    }
+    let part = n.split_once("/parts/").and_then(|(name, part)| {
+        let dir = &packs.list.iter().find(|p| p.info.name == name)?.dir;
+        Some(dir.join(format!("parts/{part}.luau"))).filter(|p| files::exists(p))
+    });
+    part.unwrap_or(p)
+}
 /// Für die Arbeit an den Bausteinen selbst: SKALD_LUA nennt den Ordner, aus dem sie statt aus dem Programm kommen
 fn fresh(n: &str, seen: &Read) -> Option<String> {
     let p = Path::new(&std::env::var_os("SKALD_LUA")?).join(format!("{}.luau", n.strip_prefix("skald/")?));
@@ -106,8 +125,8 @@ fn fresh(n: &str, seen: &Read) -> Option<String> {
     Some(s)
 }
 /// Tabellen aus toml-Dateien des Spiels, z. B. Dialoge
-fn data(lua: &Lua, n: &str, game: &Path, seen: &Read) -> R<Value> {
-    let p = game.join(format!("{n}.toml"));
+fn data(lua: &Lua, n: &str, packs: &Packages, seen: &Read) -> R<Value> {
+    let p = packs.path(&format!("{n}.toml"));
     let Ok(s) = code::read(&p) else {
         return bad(format!("data(\"{n}\"): {} is missing", p.display()));
     };

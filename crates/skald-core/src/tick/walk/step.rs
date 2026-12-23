@@ -5,7 +5,6 @@ use crate::{
 };
 use glam::Vec3;
 
-const GRAVITY: f32 = 19.0;
 /// Schneller rutscht niemand, m/s
 const SLIP: f32 = 9.0;
 /// Über so viele Meter zurück wird gemessen, wie steil ein Aufstieg war
@@ -159,7 +158,7 @@ impl<'a> Mover<'a> {
     /// Senkrecht: springen, fallen, landen, auf Steilem rutschen
     pub fn fall(&self, c: &mut Char, mut p: Vec3, dt: f32) -> Vec3 {
         let st = &mut c.stance;
-        c.vy -= GRAVITY * dt;
+        c.vy -= c.gravity * dt;
         let mut up = c.vy * dt;
         if c.vy > 0.0 && self.foot.near {
             let room = self.phys.headroom(&self.build, p, up);
@@ -209,7 +208,7 @@ impl<'a> Mover<'a> {
         let ahead = p + down * self.ring();
         if steep && self.below(ahead, self.snap).y < p.y - 0.03 {
             let side = level(n).length();
-            st.push = (st.push + down * GRAVITY * 0.8 * side * n.y * dt).clamp_length_max(SLIP);
+            st.push = (st.push + down * c.gravity * 0.8 * side * n.y * dt).clamp_length_max(SLIP);
             c.vy = -st.push.length() * side / n.y.max(0.2);
             (c.grounded, st.stood, st.sliding, st.on) = (false, false, true, g.entity);
             return p;

@@ -11,14 +11,14 @@ use std::path::Path;
 #[command(
     name = "skald",
     version,
-    about = "Skald: a game engine for story games, controlled entirely through text",
+    about = "Skald: a game engine for every kind of game, controlled entirely through text",
     after_help = "Commands for the running dev mode (look, change, variants, set, query, eval, state, perf, press, \
                   step, strip, rewind, …): skald docs commands"
 )]
 struct Cli {
-    /// Game in games/<name>
-    #[arg(long, global = true, default_value = "winterwacht")]
-    game: String,
+    /// Game in games/<name>. Default: the one whose folder you are in, else the only one there is, else winterwacht
+    #[arg(long, global = true)]
+    game: Option<String>,
     /// Turn on the Vulkan validation layer (slow, finds mistakes in the renderer)
     #[arg(long)]
     validate: bool,
@@ -28,10 +28,14 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Cmd {
-    /// Create a new game in games/<name>: playable, with terrain, a character, light and a script
+    /// Create a new game in games/<name>: small, playable, with a bot that plays it. See skald docs kinds-of-games
+    #[command(after_help = format!("Kinds of games:\n{}", new::list()))]
     New {
         /// Name of the new game and its folder: a–z, digits, _ and -
         name: String,
+        /// Which kind of game, see the list below
+        #[arg(long, default_value = skald_start::DEFAULT)]
+        kind: String,
     },
     /// Bring a glTF model (.glb, .gltf) with materials, textures and skeleton into a game, or motions (.bvh, .glb)
     Import(import::Opts),
@@ -81,6 +85,9 @@ enum Cmd {
     /// Translate the game: export, import and check the texts of all languages
     #[command(subcommand)]
     Text(tools::text::Cmd),
+    /// Packages: folders with parts, scripts and models that several games use
+    #[command(subcommand)]
+    Package(tools::package::Cmd),
     /// Look into the pack files (.skp) of a finished game
     #[command(subcommand)]
     Pack(tools::pack::Cmd),
@@ -149,9 +156,10 @@ pub fn run() -> Result<()> {
         return tools::pack::run(p);
     }
     let root = boot::root()?;
-    let (game, validate) = (c.game.as_str(), c.validate);
+    let game = c.game.unwrap_or_else(|| boot::game(&root));
+    let (game, validate) = (game.as_str(), c.validate);
     match c.cmd {
-        Cmd::New { name } => new::create(&root, &name),
+        Cmd::New { name, kind } => new::create(&root, &name, &kind),
         Cmd::Import(o) => import::run(&root, game, &o),
         Cmd::Motions(o) => tools::motions::run(&root, game, &o),
         Cmd::Play(w) => open(&root, game, validate, w, false),
@@ -179,6 +187,7 @@ pub fn run() -> Result<()> {
         Cmd::Build(o) => tools::build(&root, game, o),
         Cmd::Text(t) => tools::text::run(&root, game, &t),
         Cmd::Docs { .. } | Cmd::Pack(_) => Ok(()),
+        Cmd::Package(p) => tools::package::run(&root, game, &p),
         Cmd::Voice(o) => tools::voice(&root, game, &o),
         Cmd::Lips { name } => tools::lips(&root, game, &name),
         Cmd::Recipe { topic, measure: true } => tools::recipe::measure(&root, topic.as_deref()),

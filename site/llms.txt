@@ -1,6 +1,6 @@
 # Skald
 
-> Skald is a from-scratch game engine (Rust, Vulkan, Slang, Luau) for story-driven action games. It has no graphical editor. A game is a folder of text files, and one program, `skald`, runs, photographs, tests and packages it. A coding agent can work on a game entirely through files and commands.
+> Skald is a from-scratch game engine (Rust, Vulkan, Slang, Luau). `skald new mygame --kind platformer` (or firstperson, topdown, strategy, puzzle, story, …) begins a game of that kind. It has no graphical editor. A game is a folder of text files, and one program, `skald`, runs, photographs, tests and packages it. A coding agent can work on a game entirely through files and commands.
 
 Tested only on an Intel Arc A750 under Windows 11. Requires Vulkan 1.3 with mesh shaders and ray queries. Program output and documentation are English.
 

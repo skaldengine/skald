@@ -13,11 +13,15 @@ use glam::Vec3;
 impl World {
     /// Anfang eines Bildes: Zeit und Eingabe festlegen.
     pub fn begin(&mut self, i: Input) {
+        let dt = i.dt;
         self.last_down = self.input.down;
+        if let Some(s) = &self.input.seats {
+            self.seat_last = std::array::from_fn(|k| s[k].down);
+        }
         self.input = i;
         self.desk.seized = false;
         self.muted = 0;
-        let real = i.dt.clamp(0.0, 0.05);
+        let real = dt.clamp(0.0, 0.05);
         let k = if self.hitstop > 0.0 {
             self.hitstop -= real;
             0.04
@@ -31,7 +35,7 @@ impl World {
         self.listen();
         self.stamps.clear();
         self.drops.clear();
-        self.cut = false;
+        self.cut_all(false);
         self.shake = (self.shake - real * 1.9).max(0.0);
         self.moods.step(real);
         self.step_sight(real);

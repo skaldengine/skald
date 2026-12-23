@@ -9,7 +9,7 @@ pub enum Blend {
     Add,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, PartialEq, Debug)]
 pub enum Kind {
     Compute,
     /// Strahlen mit eigenen Shadern für Treffer und Fehlschuss. `depth`: Strahlen aus Treffern heraus
@@ -26,7 +26,7 @@ pub enum Kind {
     },
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, PartialEq, Debug)]
 pub struct PipeDesc {
     pub name: &'static str,
     pub file: &'static str,

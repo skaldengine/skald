@@ -1,0 +1,126 @@
+# Two people, one screen: a race over islands. Everything on the way is made of building blocks, docs/en/building-blocks.md
+# The course runs north (−z). What grows on the islands and stands around them is in scenes/modi/.
+height = "none"
+preload = ["modi_runner"]
+[env]
+sun_angle = 62
+sun_height = 27
+sun_color = [1.0, 0.80, 0.58]
+sun_strength = 8.0
+sun_size = 1.2
+moon = false
+sky = 1.0
+clouds = 0.55
+aurora = 0.0
+zenith = [0.075, 0.205, 0.52]
+horizon = [0.52, 0.60, 0.70]
+fog = 0.006
+fog_height = 26
+exposure = 1.0
+contrast = 1.1
+saturation = 1.12
+vignette = 0.2
+wind = 1.0
+snowfall = 0.0
+snow_cover = 0.0
+[camera]
+pos = [3.4, 43.2, 10.5]
+target = [0, 41.0, 0]
+fov = 52
+
+# ---------------- Where they begin
+[[entity]]
+name = "start1"
+pos = [-1.1, 40.05, 3.6]
+parts.spawn = {}
+[[entity]]
+name = "start2"
+pos = [1.1, 40.05, 3.6]
+parts.spawn = {}
+
+# ---------------- Two mushrooms throw them up to the second island
+[[entity]]
+name = "shroom1"
+model = "modi_mushroom"
+pos = [-1.1, 40.0, -4.4]
+parts.bounce = { up = 12.5, push = [0, 0, -3.0], reach = 0.75, sound = "modi_spring" }
+[[entity]]
+name = "shroom2"
+model = "modi_mushroom"
+pos = [1.1, 40.0, -4.4]
+parts.bounce = { up = 12.5, push = [0, 0, -3.0], reach = 0.75, sound = "modi_spring" }
+
+# ---------------- Two plates, one for each: only together they lift the stones of the bridge
+[[entity]]
+model = "modi_plate_rim"
+pos = [-1.8, 42.42, -12.2]
+[[entity]]
+name = "plate1"
+model = "modi_plate"
+pos = [-1.8, 42.42, -12.2]
+glow = 0.5
+parts.switch = { by = "weight", reach = 0.62, glow = [0.4, 2.2], sound = "modi_click" }
+[[entity]]
+model = "modi_plate_rim"
+pos = [1.8, 42.42, -12.2]
+[[entity]]
+name = "plate2"
+model = "modi_plate"
+pos = [1.8, 42.42, -12.2]
+glow = 0.5
+parts.switch = { by = "weight", reach = 0.62, glow = [0.4, 2.2], sound = "modi_click" }
+[[place]]
+model = "modi_slab"
+tags = ["modi_stone"]
+collider = { shape = "box", size = [0.95, 0.13, 0.95], offset = [0, -0.13, 0] }
+parts.door = { move = [0, 4.4, 0], secs = 1.6, needs = ["plate1", "plate2"], stay = true, sound = "modi_door" }
+rows = """
+0 38.0 -15.3
+0 38.0 -17.5 90
+0 38.0 -19.7
+"""
+
+# ---------------- The long island: a checkpoint, spikes that come and go
+[[entity]]
+name = "point"
+model = "modi_flag"
+pos = [-1.7, 42.4, -22.4]
+wind = true
+scale = 0.7
+parts.checkpoint = { radius = 2.6, glow = [0, 0.8], offset = [1.7, 0.05, 0], sound = "modi_point" }
+[[place]]
+model = "modi_spike_base"
+rows = """
+-1.0 42.42 -26.6
+ 1.0 42.42 -26.6
+"""
+[[place]]
+model = "modi_spikes"
+tags = ["modi_spikes"]
+parts.hurt = { amount = 1, size = [0.9, 0.3, 0.45], offset = [0, 0.2, 0], beat = [1.0, 1.9], move = [0, -0.46, 0], push = 4 }
+rows = """
+-1.0 42.42 -26.6
+ 1.0 42.42 -26.6
+"""
+
+# ---------------- Two stones that travel to the last island
+[[entity]]
+name = "ferry1"
+model = "modi_slab"
+pos = [-1.1, 42.4, -33.9]
+collider = { shape = "box", size = [0.95, 0.13, 0.95], offset = [0, -0.13, 0] }
+parts.mover = { path = [[0, 0, 0], [0, 0.8, -6.6]], speed = 2.6, wait = 1.0 }
+[[entity]]
+name = "ferry2"
+model = "modi_slab"
+pos = [1.1, 42.4, -33.9]
+collider = { shape = "box", size = [0.95, 0.13, 0.95], offset = [0, -0.13, 0] }
+parts.mover = { path = [[0, 0, 0], [0, 0.8, -6.6]], speed = 2.6, wait = 1.0 }
+[[entity]]
+name = "goal"
+model = "modi_flag"
+pos = [0, 43.2, -49.5]
+wind = true
+scale = 1.5
+glow = 0.6
+parts.trigger = { radius = 2.2, sends = "modi_goal" }

@@ -31,6 +31,7 @@ use anyhow::{Context, Result, anyhow, ensure};
 use cooker::stamp;
 use glam::Vec3;
 use skald_asset::{Mesh, MeshInfo, Texture};
+use skald_packages::Packages;
 use skald_render::MaterialDesc;
 use std::{
     collections::{BTreeMap, HashMap},
@@ -45,6 +46,8 @@ type Surface = Arc<Vec<[Vec3; 3]>>;
 pub struct Assets {
     pub root: PathBuf,
     pub game: PathBuf,
+    /// Pakete, die `game.toml` nennt
+    pub packs: Packages,
     /// Aufbereiter für Modelle und Texturen, auch auf anderen Threads benutzbar
     pub cook: Cooker,
     pub info: GameInfo,
@@ -88,16 +91,24 @@ impl Assets {
     pub fn open(root: &Path, game: &str) -> Result<Self> {
         let dir = root.join("games").join(game);
         let info = game_info(root, &dir)?;
-        let cook = Cooker::new(root, game, &dir);
+        let packs = Packages::load(root, &dir, &info.packages)?;
+        let cook = Cooker::new(root, game, &dir, packs.clone());
         // Im fertigen Spiel gibt es keine Rohdateien, dort liegt alles aufbereitet
         let h = cook.raw_or_cooked(&info.height);
-        let height = if files::exists(&h) { Some(Arc::new(Height::load(&h)?)) } else { None };
+        let height = if info.height == "none" {
+            Some(Arc::new(Height::none()))
+        } else if files::exists(&h) {
+            Some(Arc::new(Height::load(&h)?))
+        } else {
+            None
+        };
         let f = cook.raw_or_cooked("font.json");
         let font = Font::parse(&files::read_to_string(&f)?)?;
         let libs = Libs::new(&cook, &dir);
         let mut a = Self {
             root: root.into(),
             game: dir,
+            packs,
             cook,
             info,
             models: HashMap::new(),
@@ -135,7 +146,8 @@ impl Assets {
         let game = root.join("games/bare");
         std::fs::create_dir_all(&game).unwrap();
         std::fs::write(game.join("materials.toml"), "").unwrap();
-        let cook = Cooker::new(&root, "bare", &game);
+        let packs = Packages { game: game.clone(), ..Default::default() };
+        let cook = Cooker::new(&root, "bare", &game, packs.clone());
         let font = Font::parse(r#"{"x0":0,"y0":0,"h":1,"glyphs":{}}"#).unwrap();
         Self {
             libs: Libs::new(&cook, &game),
@@ -153,46 +165,54 @@ impl Assets {
             surfaces: Default::default(),
             root,
             game,
+            packs,
         }
     }
     /// Eigene Höhenkarte einer Szene
     pub fn height_map(&self, n: &str) -> Result<Arc<Height>> {
+        if n == "none" {
+            return Ok(Arc::new(Height::none()));
+        }
         let p = self.cook.raw_or_cooked(n);
         ensure!(files::exists(&p), "the height map {n} is missing in {}", self.game.display());
         Ok(Arc::new(Height::load(&p)?))
     }
 
+    /// `game.toml` neu lesen, samt den Paketen, die sie nennt
+    pub fn reread(&mut self) -> Result<()> {
+        self.info = self.toml("game.toml")?;
+        self.packs = Packages::load(&self.root, &self.game, &self.info.packages)?;
+        self.cook.repack(self.packs.clone());
+        Ok(())
+    }
     /// Text aus dem Spielordner, Fehler nennen die Datei.
     pub fn text(&self, rel: &str) -> Result<String> {
         match self.unsaved.text(rel) {
             Some(t) => Ok(t.to_string()),
-            None => Ok(files::read_to_string(self.game.join(rel))?),
+            None => Ok(files::read_to_string(self.packs.path(rel))?),
         }
     }
     /// Gibt es diese Datei im Spielordner?
     pub fn has(&self, rel: &str) -> bool {
-        self.unsaved.text(rel).is_some() || files::exists(self.game.join(rel))
+        self.unsaved.text(rel).is_some() || files::exists(self.packs.path(rel))
     }
     pub fn toml<T: serde::de::DeserializeOwned>(&self, rel: &str) -> Result<T> {
-        toml::from_str(&self.text(rel)?).with_context(|| format!("error in {}", self.game.join(rel).display()))
+        toml::from_str(&self.text(rel)?).with_context(|| format!("error in {}", self.packs.path(rel).display()))
     }
 
     /// Namen aller Dateien mit dieser Endung in einem Ordner des Spiels.
     pub fn list(&self, dir: &str, ext: &str) -> Vec<String> {
-        let v = files::list(self.game.join(dir)).into_iter();
-        let v = v
-            .filter(|p| p.extension().is_some_and(|x| x == ext))
-            .filter_map(|p| Some(p.file_stem()?.to_str()?.to_string()))
-            .collect();
-        self.unsaved.list(dir, ext, v)
+        self.unsaved.list(dir, ext, self.packs.list(dir, ext))
     }
     /// Dateien mit dieser Endung in einem Ordner des Spiels und allen darunter, mit ganzem Pfad ab dem Spielordner.
     /// Nach diesem Pfad sortiert, auf jedem System gleich, lose und aus Paketen.
     pub fn below(&self, dir: &str, ext: &str) -> Vec<String> {
-        let v = files::walk(self.game.join(dir)).into_iter();
+        // Teile einer Szene aus einem Paket liegen neben ihr
+        let at = self.packs.path(dir);
+        let v = files::walk(&at).into_iter();
         let v = v
             .filter(|p| p.extension().is_some_and(|x| x == ext))
-            .filter_map(|p| Some(p.strip_prefix(&self.game).ok()?.to_str()?.replace('\\', "/")))
+            .filter_map(|p| Some(format!("{dir}/{}", p.strip_prefix(&at).ok()?.to_str()?.replace('\\', "/"))))
             .collect();
         self.unsaved.below(dir, ext, v)
     }
@@ -225,14 +245,30 @@ impl Assets {
         self.cook.set(name)
     }
     /// Klänge: roh oder aus dem fertigen Spiel
-    pub fn sounds(&self) -> [PathBuf; 5] {
+    pub fn sounds(&self) -> Vec<PathBuf> {
         let [game, art, cooked] = [&self.game, &self.cook.art, &self.cook.cooked].map(|d| d.join("sounds"));
-        [game, art, cooked, self.game.join("speech"), self.cook.cooked.join("speech")]
+        let packs = self.packs.dirs().map(|d| d.join("sounds"));
+        let speech = [self.game.join("speech"), self.cook.cooked.join("speech")];
+        std::iter::once(game).chain(packs).chain([art, cooked]).chain(speech).collect()
     }
 
     /// Aus `materials.toml` und allen Dateien in `materials/`
     pub fn materials(&self) -> Result<Vec<(String, MaterialDesc)>> {
-        let mut all: BTreeMap<String, MaterialDesc> = self.toml("materials.toml")?;
+        let mut all: BTreeMap<String, MaterialDesc> = Default::default();
+        // Zuerst die Pakete, dann überschreibt das Spiel, was es selbst haben will
+        for p in self.packs.list.iter() {
+            let f = p.dir.join("materials.toml");
+            if !files::exists(&f) {
+                continue;
+            }
+            let own: BTreeMap<String, MaterialDesc> =
+                toml::from_str(&files::read_to_string(&f)?).with_context(|| format!("error in {}", f.display()))?;
+            for (n, m) in own {
+                let twice = all.insert(n.clone(), m).is_some();
+                ensure!(!twice, "{}: the material '{n}' already exists in another package", f.display());
+            }
+        }
+        all.extend(self.toml::<BTreeMap<String, MaterialDesc>>("materials.toml")?);
         for f in self.list("materials", "toml") {
             let f = format!("materials/{f}.toml");
             for (n, m) in self.toml::<BTreeMap<String, MaterialDesc>>(&f)? {

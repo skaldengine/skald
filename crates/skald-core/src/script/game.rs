@@ -59,7 +59,7 @@ impl Next {
             let _ = told.need.set(a.needs(Some(&s))?);
             let w = build(&a, &s, seed)?;
             let _ = told.water.set(w.water.clone());
-            code::warm(&a.game);
+            code::warm(&a.packs);
             Ok(w)
         };
         Ok(Self { scene, ahead, job: job.spawn(work)? })
@@ -127,11 +127,12 @@ impl Game {
     /// Ein Bild weiter. `out` ist die Bildgröße für die Oberfläche.
     pub fn tick(&mut self, a: &Assets, input: Input, out: [u32; 2]) -> Result<()> {
         let input = self.script.bot_input(input.dt, &self.replay.actions)?.unwrap_or(input);
-        self.replay.frames.push(input);
+        self.replay.frames.push(input.clone());
         {
             let mut w = self.world.borrow_mut();
             w.begin(input);
             w.ui.begin(out);
+            w.pane_lines();
         }
         self.script.tick(&self.world)?;
         self.world.borrow_mut().step();

@@ -26,7 +26,7 @@ impl Game {
             if k == to {
                 break;
             }
-            self.tick(a, r.frames[k], [1920, 1080]).with_context(|| format!("during replay, frame {k}"))?;
+            self.tick(a, r.frames[k].clone(), [1920, 1080]).with_context(|| format!("during replay, frame {k}"))?;
             self.world.borrow_mut().audio.clear();
             ensure!(t.elapsed() < limit, "the replay takes longer than {:.0} s", limit.as_secs_f32());
         }

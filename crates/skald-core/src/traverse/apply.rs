@@ -147,7 +147,7 @@ impl World {
             let Some(mut c) = self.entities[k].rope.take() else { continue };
             let e = &self.entities[k];
             let (at, id) = (e.pos, e.id);
-            if !std::mem::take(&mut c.fresh) && at.distance(self.cam.pos) < 80.0 {
+            if !std::mem::take(&mut c.fresh) && at.distance(self.eye_near(at)) < 80.0 {
                 let feel = Touch { phys: &self.phys, height: self.height.as_deref(), own: id };
                 c.step(at, None, wind, self.dt, &feel);
             }

@@ -41,6 +41,22 @@ pub fn root() -> Result<PathBuf> {
         "No Skald project found. Run this command inside the project folder, the one that contains games/ and shaders/."
     )
 }
+/// Um welches Spiel es geht, wenn es niemand sagt: das, in dessen Ordner man steht, sonst das einzige, das es gibt
+pub fn game(root: &Path) -> String {
+    let games = root.join("games");
+    let is = |n: &str| games.join(n).join("game.toml").exists();
+    let at = std::env::current_dir().ok();
+    let here = at.as_ref().and_then(|d| d.strip_prefix(&games).ok()?.iter().next()?.to_str());
+    if let Some(n) = here.filter(|n| is(n)) {
+        return n.into();
+    }
+    let all = std::fs::read_dir(&games).into_iter().flatten().flatten();
+    let mut all = all.filter_map(|d| d.file_name().into_string().ok()).filter(|n| is(n));
+    match (all.next(), all.next()) {
+        (Some(n), None) => n,
+        _ => "winterwacht".into(),
+    }
+}
 /// Ein fertiges Spiel öffnet hier seine Pakete
 fn start(root: &Path) -> Result<PathBuf> {
     if let Some(m) = Manifest::read(root)? {

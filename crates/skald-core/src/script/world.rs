@@ -5,7 +5,7 @@ use super::{
     entity::handle,
     env::EnvU,
     error::{bad, err},
-    traverse,
+    parts, traverse,
     weather::{SkyU, WeatherU},
 };
 use crate::{
@@ -100,13 +100,24 @@ fn things<M: UserDataMethods<WorldU>>(m: &mut M) {
         })?;
         ids.into_iter().map(|i| handle(lua, i)).collect::<R<Vec<_>>>()
     });
+    // Alles in der Nähe, das Nächste zuerst: mit diesem Tag, Modell oder Namen, ohne Angabe was sich bewegen kann
+    m.add_method("near", |lua, _, (at, far, what): (V3, f32, Option<String>)| {
+        let ids = with(lua, |w| w.near(at.0, far, what.as_deref()))?;
+        ids.into_iter().map(|i| handle(lua, i)).collect::<R<Vec<_>>>()
+    });
     m.add_method("spawn", |lua, _, t: Table| {
         if t.contains_key("prefab")? {
             let d: PrefabDesc = lua.from_value(Value::Table(t))?;
-            return handle(lua, attempt(lua, |w| w.spawn_prefab(&d).map_err(err))?);
+            let id = attempt(lua, |w| w.spawn_prefab(&d).map_err(err))?;
+            parts::wire(lua, None)?;
+            return handle(lua, id);
         }
-        let d: EntityDesc = lua.from_value(Value::Table(t))?;
-        handle(lua, attempt(lua, |w| w.spawn(&d).map_err(err))?)
+        let (t, own) = parts::split(lua, t)?;
+        let mut d: EntityDesc = lua.from_value(Value::Table(t))?;
+        d.parts = parts::plain(lua, own.as_ref())?;
+        let id = attempt(lua, |w| w.spawn(&d).map_err(err))?;
+        parts::wire(lua, own.map(|p| (id, p)))?;
+        handle(lua, id)
     });
 }
 /// Boden, Wasser, Sehstrahlen

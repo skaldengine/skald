@@ -9,6 +9,7 @@ mod instances;
 mod kind;
 mod lights;
 mod mood;
+mod panes;
 mod place;
 mod plot;
 mod query;
@@ -26,6 +27,7 @@ pub use edit::{Follow, Followed};
 pub use entity::{Attach, AttachTo, Body, Entity};
 pub use event::{AudioCmd, Event, Ring, Tune};
 pub use mood::{Moods, merge};
+pub use panes::{Layout, MOST, Panes};
 pub use seam::{Goto, Moved, Seam};
 pub use sight::Sight;
 pub use stance::Stance;
@@ -61,6 +63,8 @@ pub struct World {
     pub time: f32,
     pub dt: f32,
     pub cam: Camera,
+    /// Geteilter Bildschirm: weitere Kameras neben `cam`
+    pub panes: Panes,
     /// Schärfe auf einem Ding, geht vor `cam.focus`
     pub sight: Option<Sight>,
     pub moods: Moods,
@@ -95,6 +99,8 @@ pub struct World {
     pub events: Vec<Event>,
     pub input: Input,
     pub last_down: Bits,
+    /// Dasselbe je Gerät, siehe `Input::seats`. `Bits::MAX`: verbraucht
+    pub seat_last: [Bits; crate::input::SEATS.len()],
     /// Einstellungen des Spielers und was Skripte vom Fenster wollen
     pub desk: Desk,
     heard: Option<speech::Heard>,
@@ -134,6 +140,8 @@ pub struct World {
     pub pictures: BTreeSet<String>,
     chars: HashMap<String, Kind>,
     next: u32,
+    /// Dinge mit Bauteilen, von denen das Skript noch nichts weiß
+    pub unwired: Vec<u32>,
 }
 
 impl World {
@@ -176,6 +184,18 @@ impl World {
     }
     pub fn find(&self, name: &str) -> Option<u32> {
         self.entities.iter().find(|e| e.name == name).map(|e| e.id)
+    }
+    /// Nummern der Dinge in dieser Entfernung, das nächste zuerst. Ohne `what` Figuren und lose Körper
+    pub fn near(&self, p: Vec3, far: f32, what: Option<&str>) -> Vec<u32> {
+        let moves = |e: &Entity| e.char.is_some() || e.body.as_ref().is_some_and(|b| b.mass > 0.0);
+        let meant = |e: &Entity| match what {
+            None => moves(e),
+            Some(t) => e.name == t || e.model == t || e.tags.iter().any(|x| x == t),
+        };
+        let close = self.entities.iter().map(|e| (e.pos.distance_squared(p), e)).filter(|d| d.0 <= far * far);
+        let mut all: Vec<(f32, u32)> = close.filter(|d| meant(d.1)).map(|d| (d.0, d.1.id)).collect();
+        all.sort_by(|a, b| a.0.total_cmp(&b.0));
+        all.into_iter().map(|d| d.1).collect()
     }
     pub fn shake(&mut self, a: f32) {
         self.shake = (self.shake + a).min(1.4);

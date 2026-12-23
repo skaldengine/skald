@@ -4,7 +4,7 @@ use anyhow::Result;
 use glam::Vec3;
 use skald_core::ui::Text;
 use skald_gpu::Swapchain;
-use skald_render::{Camera, Overlay};
+use skald_render::{Camera, Overlay, View};
 use std::time::Duration;
 
 /// Andere Ansicht für eine Aufnahme, ohne die Kamera des Spiels anzufassen.
@@ -61,7 +61,7 @@ impl Engine {
         let w = self.game.world.borrow();
         let mut cam = w.cam;
         eye.turn(&mut cam);
-        let g = Gaze::new(&cam, self.size[1], self.r.quality.textures);
+        let g = Gaze::new(&cam, self.size[1], self.r.quality.textures).all(&w);
         if self.gentle {
             self.stock.frame(&mut self.r, &w, &g)?;
         } else {
@@ -77,7 +77,7 @@ impl Engine {
             // Freie Ansichten zeigen die Szene auch, wenn das Spiel gerade abgeblendet hat
             v.fade = 1.0;
             v.cam.roll = 0.0;
-            w.ui.hand_over(&mut v);
+            w.ui.hand_over(&mut v, [0.0, 0.0, w.ui.width, 1080.0]);
         }
         v.debug = eye.debug;
         if eye.debug == marks::VIEW {
@@ -87,9 +87,11 @@ impl Engine {
         drop(w);
         let n = self.backlog.len().min(64);
         v.stamps.extend(self.backlog.drain(..n));
+        let own = (v.cam.pos, v.cam.target);
         if let Some(t) = &mut top {
             t.view(&mut v);
         }
+        let split = !eye.free() && (v.cam.pos, v.cam.target) == own && self.game.world.borrow().panes.count() > 1;
         // Bild für einen Spielstand: entsteht nebenher, sobald wieder die Ansicht des Spiels zu sehen ist
         if !eye.free()
             && let Some(slot) = self.game.world.borrow_mut().snap.take()
@@ -97,13 +99,29 @@ impl Engine {
             self.snapping = Some(slot);
             self.r.snap();
         }
-        let r = self.r.render_with(&v, self.size, swap, top);
+        let r = if split { self.draw_split(v, swap, top) } else { self.r.render_with(&v, self.size, swap, top) };
         if let Some(px) = self.r.snapped()
             && let Some(slot) = self.snapping.take()
         {
             self.a.saves.set_picture(&slot, skald_render::SNAP, px);
         }
         r
+    }
+    /// Den geteilten Bildschirm: `first` ist die Ansicht der ersten Kamera
+    fn draw_split(&mut self, first: View, swap: Option<&Swapchain>, top: Option<&mut dyn Overlay>) -> Result<bool> {
+        let (debug, cut, stamps) = (first.debug, first.cut, first.stamps.clone());
+        let mut views = vec![first];
+        let mut w = self.game.world.borrow_mut();
+        for k in 1..w.panes.count() {
+            w.look_through(k);
+            let mut v = w.view(&self.r.res.mesh_ids, &self.slots.map);
+            w.look_through(k);
+            (v.debug, v.cut, v.stamps) = (debug, v.cut || cut, stamps.clone());
+            views.push(v);
+        }
+        let rects = w.panes.layout.rects(views.len());
+        drop(w);
+        self.r.render_split(&mut views, &rects, self.size, swap, top)
     }
     /// Denselben Moment mehrfach zeichnen, bis Licht und Kanten ruhig sind.
     pub fn settle(&mut self, eye: &Eye, frames: u32, cut: bool) -> Result<Img> {
@@ -114,7 +132,7 @@ impl Engine {
             self.r.steady();
         }
         for i in 0..frames.max(1) {
-            self.game.world.borrow_mut().cut = cut && i == 0;
+            self.game.world.borrow_mut().cut_all(cut && i == 0);
             self.draw(None, eye)?;
             // Nur beim ersten Mal bewegt: danach steht die Szene
             for s in &mut self.r.res.skinned {

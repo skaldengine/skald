@@ -145,7 +145,7 @@ fn watch(s: &mut Session, seconds: f32, stick: Option<[f32; 2]>) -> Result<Feet>
         input.mv = [x, y].into();
     }
     for _ in 0..(seconds * 60.0) as u32 {
-        s.e.tick(input)?;
+        s.e.tick(input.clone())?;
         feet.watch(&s.e.game.world.borrow());
         moving.extend(s.e.in_motion());
     }

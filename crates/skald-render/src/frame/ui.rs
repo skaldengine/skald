@@ -59,12 +59,15 @@ impl Ui {
             items: cmd.data(items.as_deref().unwrap_or(&x.v.ui)),
             frames: if x.v.frames.is_empty() { 0 } else { cmd.data(&x.v.frames) },
             f: x.f,
-            size: x.t.out.map(|v| v as f32),
+            size: x.v.part.map_or(x.t.out, |p| p.whole).map(|v| v as f32),
             font,
             depth: depth.tex,
         };
         cmd.render(&[Attach { img: on, clear: None }], None, |c| {
             c.bind(x.pl.get(if x.t.full.wide { self.wide } else { self.pipe }), &up);
+            if let Some(p) = x.v.part {
+                c.part_of(p.at, p.whole);
+            }
             c.draw(x.v.ui.len() as u32 * 6, 1);
         });
     }

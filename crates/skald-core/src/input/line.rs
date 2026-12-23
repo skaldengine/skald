@@ -19,15 +19,17 @@ pub(super) fn write(f: &Input, acts: &Actions) -> String {
     for (_, a) in acts.list.iter().enumerate().filter(|(k, _)| f.down >> k & 1 != 0) {
         s += &format!(" {}", a.name);
     }
-    s
+    s + &super::seat::write(&f.seats, acts)
 }
 /// Anzahl der Bilder und ihre Eingabe. `at` nennt Datei und Zeile für Meldungen.
 pub(super) fn read(line: &str, acts: &Actions, at: &str) -> Result<(usize, Input)> {
+    let (line, seats) = line.split_once(super::seat::MARK).unwrap_or((line, ""));
     let w: Vec<_> = line.split_whitespace().collect();
     let num =
         |t: Option<&str>| t.and_then(|x| x.parse::<f32>().ok()).with_context(|| format!("{at}: expected a number"));
     let f = |i: usize| num(w.get(i).copied());
     let mut a = Input { dt: f(1)?, mv: Vec2::new(f(2)?, f(3)?), look: Vec2::new(f(4)?, f(5)?), ..Default::default() };
+    a.seats = super::seat::read(seats, acts, at)?;
     for x in &w[6..] {
         match x.split_once('=') {
             None if *x == "pad" => a.pad = true,

@@ -6,6 +6,7 @@ repository.workspace = true
 edition.workspace = true
 [dependencies]
 skald-files.workspace = true
+skald-packages.workspace = true
 skald-asset.workspace = true
 skald-render.workspace = true
 skald-nav.workspace = true

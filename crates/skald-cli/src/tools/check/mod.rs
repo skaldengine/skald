@@ -26,6 +26,15 @@ pub fn check(root: &Path, game: &str) -> Result<Vec<String>> {
             err.insert(format!("{e:#}"));
         }
     }
+    // Pakete: ihre Skripte, und was zwei von ihnen zugleich mitbringen
+    err.extend(a.packs.clashes());
+    for f in a.packs.dirs().filter(|d| !d.starts_with(&a.game)).flat_map(files::walk) {
+        if f.extension().is_some_and(|x| x == "luau")
+            && let Err(e) = compile(&f)
+        {
+            err.insert(format!("{e:#}"));
+        }
+    }
     let hooks: Option<Vec<Vec<String>>> =
         lua.iter().map(|f| hooks::hooks(&files::read_to_string(f).unwrap_or_default())).collect();
     let sounds = Sounds::find(&a);

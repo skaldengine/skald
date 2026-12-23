@@ -1,6 +1,6 @@
 # Getting started
 
-Skald is a game engine for story-driven action games. A game is a folder of text files, written by hand, by a coding agent or in the [editor](editor.md), and one program, `skald`, runs it, checks it, photographs it and packages it.
+Skald is a game engine. A game, from a race to a long story, is a folder of text files, written by hand, by a coding agent or in the [editor](editor.md), and one program, `skald`, runs it, checks it, photographs it and packages it.
 
 This page takes you from a fresh clone to a changed game.
 
@@ -54,7 +54,7 @@ skald new mygame
 skald --game mygame play
 ```
 
-`skald new` creates `games/mygame`: a meadow between mountains with trees, a gate and a stone circle, a character that walks and runs, a crystal that reacts when touched, and a place to climb: stairs, a bridge, rocks and a slab that floats up and down. The models, textures and the height map are generated into the game folder as ordinary files, about 30 MB. Replace them one by one. The name may contain the letters a–z, digits, `_` and `-`. An existing folder is never overwritten.
+`skald new` creates `games/mygame`. [Which kind of game](kinds-of-games.md) shows the kinds to choose from: `--kind platformer`, `firstperson`, `topdown`, `strategy`, `puzzle`, `story` and others. Without `--kind` it is `thirdperson`: a meadow between mountains with trees, a gate and a stone circle, a character that walks and runs, a crystal that reacts when touched, and a place to climb: stairs, a bridge, rocks and a slab that floats up and down. The models, textures and the height map are generated into the game folder as ordinary files, about 30 MB. Replace them one by one. The name may contain the letters a–z, digits, `_` and `-`. An existing folder is never overwritten.
 
 The new game passes `skald --game mygame check` and `skald --game mygame test`. Good places to start are `scenes/start.toml` (what stands where, light, weather) and `scripts/start.luau` (what happens).
 

@@ -56,6 +56,18 @@ impl Cmd {
             d.cmd_end_rendering(self.raw);
         }
     }
+    /// Ab hier auf ein größeres Bild zeichnen, von dem dieses der Teil ab `at` ist
+    pub fn part_of(&self, at: [u32; 2], whole: [u32; 2]) {
+        let v = vk::Viewport {
+            x: -(at[0] as f32),
+            y: -(at[1] as f32),
+            width: whole[0] as f32,
+            height: whole[1] as f32,
+            min_depth: 0.0,
+            max_depth: 1.0,
+        };
+        unsafe { self.gpu.dev.cmd_set_viewport(self.raw, 0, &[v]) }
+    }
     pub fn bind<P: bytemuck::NoUninit>(&self, pipe: vk::Pipeline, p: &P) {
         self.push(p);
         unsafe { self.gpu.dev.cmd_bind_pipeline(self.raw, vk::PipelineBindPoint::GRAPHICS, pipe) }

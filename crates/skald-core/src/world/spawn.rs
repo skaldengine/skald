@@ -35,6 +35,10 @@ impl World {
             l.check(&format!("light of '{at}'"), !d.model.is_empty() && d.character.is_none(), &self.pictures)?;
         }
         self.entities[i].describe(d);
+        if !d.parts.is_empty() {
+            self.entities[i].parts = Some(Arc::new(d.parts.clone()));
+            self.unwired.push(id);
+        }
         if d.ground {
             self.entities[i].pos.y += self.ground(d.pos.x, d.pos.z);
         }
@@ -103,6 +107,7 @@ impl World {
             ladder: None,
             rope: None,
             soak: [0.0; 2],
+            parts: None,
             saved: None,
         });
         id
@@ -199,6 +204,9 @@ impl Char {
             want: Vec3::ZERO,
             vel: Vec3::ZERO,
             vy: 0.0,
+            gravity: Char::GRAVITY,
+            low: 1.0,
+            accel: desc.accel,
             yaw,
             heading: None,
             grounded: true,

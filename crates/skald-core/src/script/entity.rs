@@ -11,7 +11,7 @@ use crate::{
     world::{Attach, AttachTo, Entity, Stance, World},
 };
 use glam::{EulerRot, Mat4, Quat, Vec3};
-use mlua::{FromLua, IntoLua, Lua, Table, UserData, UserDataFields, UserDataMethods, Value};
+use mlua::{FromLua, IntoLua, Lua, LuaSerdeExt, Table, UserData, UserDataFields, UserDataMethods, Value};
 
 /// Baut die Handles, damit dasselbe Ding in Luau immer derselbe Wert ist.
 struct Handles(Table);
@@ -92,6 +92,10 @@ impl UserData for Ent {
             attempt(lua, |w| w.set_model(t.0, &v).map_err(mlua::Error::external))
         });
         info(f, "tags", |e| e.map(|e| e.tags.clone()).unwrap_or_default());
+        f.add_field_method_get("parts", |lua, t| match with(lua, |w| w.get(t.0).and_then(|e| e.parts.clone()))? {
+            Some(p) => lua.to_value(&*p),
+            None => Ok(Value::Nil),
+        });
         info(f, "forward", |e| V3(e.map_or(Vec3::NEG_Z, |e| e.rot * Vec3::NEG_Z)));
         info(f, "right", |e| V3(e.map_or(Vec3::X, |e| e.rot * Vec3::X)));
         value(f, "name", |e| e.name.clone(), |e, v| e.name = v);

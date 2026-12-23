@@ -10,18 +10,15 @@ skald --game mygame play
 | `--kind` | What you get | Built from |
 |---|---|---|
 | `story` | A valley, somebody who asks for help, a conversation with choices, a quest, a cutscene, saving | [dialogue](dialogue.md), [quests](quests.md), [cutscenes](cutscenes.md), [saving](saving.md) |
-| `thirdperson` | A figure in a landscape that runs, jumps and climbs | `skald/player` third, `skald/traverse` |
+| `thirdperson` | A meadow between mountains, a figure seen from behind, stairs, a bridge, a floating stone | `skald/player` third, parts |
 | `firstperson` | Halls with switches, doors, walls to run along, a clock | `skald/player` first, parts |
 | `platformer` | Islands in the air, coins, springs, moving platforms, checkpoints | `skald/player` side, parts |
 | `topdown` | A night with one lamp, enemies in waves, a gun | `skald/player` top, `skald/health`, `spawn.wave` |
-| `racing` | A track, a car, opponents, lap times | |
-| `arena` | Rounds between two teams with bots | |
 | `strategy` | Units to select and send, a base to build and to defend | `skald/view` over, `skald/pointer` |
-| `simulation` | A town that lives | |
 | `puzzle` | Stones, plates and beams of light on squares, with undo and several levels | `skald/grid` |
 | `empty` | Ground, sky, one cube | |
 
-Without `--kind` it is `thirdperson`.
+Without `--kind` it is `thirdperson`. Kinds for races, for rounds between teams and for a town that lives are planned and not there yet.
 
 All of them run at once, without downloads: models, textures and sounds are generated into the game folder as ordinary files. All of them pass `skald check`, and a bot plays each of them to its end in `skald test`.
 

@@ -1,6 +1,6 @@
 //! Die Arbeitsliste der Geometrie: welche Dinge die Karte überhaupt prüfen soll, von nah nach fern.
 use super::world::Scene;
-use crate::res::Resources;
+use crate::{I_RAYS, res::Resources};
 use glam::Vec3;
 
 /// Je Eintrag Nummer des Dings und erster von bis zu 32 Brocken seines Netzes
@@ -20,6 +20,9 @@ pub fn list(res: &Resources, s: &Scene) -> Vec<[u32; 2]> {
     order.sort_by(|a, b| a.0.total_cmp(&b.0));
     for (_, k) in order {
         let (i, thing) = (&s.table[k as usize], &s.things[k as usize]);
+        if thing.flags & I_RAYS != 0 {
+            continue;
+        }
         if thing.skinned.is_some_and(|n| !s.skins.get(&n).is_some_and(|p| p.seen)) {
             continue;
         }

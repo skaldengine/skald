@@ -127,7 +127,7 @@ impl Session {
     /// Viele Schritte auf einmal rechnen. Nur die letzten 30 werden gezeichnet, damit Verlauf und Spuren stimmen.
     pub fn advance(&mut self, i: Input, frames: u32, eye: &Eye) -> Result<()> {
         for k in 0..frames {
-            self.step(i);
+            self.step(i.clone());
             if let Some(e) = &self.error {
                 anyhow::bail!("{e}");
             }

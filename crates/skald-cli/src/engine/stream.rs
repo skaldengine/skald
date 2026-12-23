@@ -85,7 +85,7 @@ impl Engine {
         let Some(begin) = self.waiting else { return Ok(()) };
         let done = {
             let w = self.game.world.borrow();
-            let g = Gaze::new(&w.cam, self.size[1], self.r.quality.textures);
+            let g = Gaze::new(&w.cam, self.size[1], self.r.quality.textures).all(&w);
             self.stock.fill(&mut self.r, &w, &g, limit)?
         };
         if !done {

@@ -48,6 +48,8 @@ pub struct Entity {
     pub rope: Option<Box<Cord>>,
     /// Nass aus dem Wasser: 0..1 und bis zu welcher Höhe über den Füßen, Meter
     pub soak: [f32; 2],
+    /// Bauteile aus der Szene, `None` ohne welche
+    pub parts: Option<Arc<serde_json::Map<String, serde_json::Value>>>,
     /// Vom Skript erzeugt und trotzdem im Spielstand: Beschreibung und Anfang
     pub saved: Option<Arc<(crate::scene::EntityDesc, crate::save::Thing)>>,
 }

@@ -100,7 +100,8 @@ impl World {
     }
     fn tend(&mut self, a: &Assets, k: usize, s: State, now: bool, wet: &mut bool) -> Result<State> {
         let z = &self.zones[k];
-        let d = z.desc.distance(self.eye);
+        let more = self.panes.more.iter().map(|m| z.desc.distance(m.0.pos));
+        let d = more.fold(z.desc.distance(self.eye), f32::min);
         let part = if now { usize::MAX } else { PORTION };
         Ok(match s {
             State::Away if d <= z.desc.near => {

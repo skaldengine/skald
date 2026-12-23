@@ -130,6 +130,12 @@ pub struct Char {
     pub want: Vec3,
     pub vel: Vec3,
     pub vy: f32,
+    /// Fallbeschleunigung, m/s²
+    pub gravity: f32,
+    /// Höhe des Umrisses als Anteil: Wer sich duckt, passt unter mehr hindurch
+    pub low: f32,
+    /// Wie schnell sie zu `want` kommt, m/s². Zuerst der Wert aus der Datei
+    pub accel: f32,
     pub yaw: f32,
     /// Blickrichtung, zu der ein Skript sie in diesem Bild dreht
     pub heading: Option<f32>,
@@ -169,6 +175,7 @@ pub struct Mount {
 }
 
 impl Char {
+    pub const GRAVITY: f32 = 19.0;
     /// Nach einem nahtlosen Szenenwechsel: alles Gemerkte an den neuen Ort. Nummern anderer Dinge gelten dort nicht mehr.
     pub(super) fn shift(&mut self, by: Vec3) {
         self.anim.shift(by);

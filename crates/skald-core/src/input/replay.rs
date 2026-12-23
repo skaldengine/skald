@@ -41,10 +41,10 @@ impl Replay {
         while i < to {
             self.evals.iter().filter(|e| e.0 == i).for_each(|e| s += &format!("eval {}\n", json(&e.1)));
             // Gleiche Bilder bis zum nächsten eval in einer Zeile
-            let f = self.frames[i];
+            let f = &self.frames[i];
             let end = self.evals.iter().map(|e| e.0).filter(|k| *k > i).min().unwrap_or(usize::MAX).min(to);
-            let n = self.frames[i..end].iter().take_while(|g| **g == f).count();
-            s += &format!("{n} {}\n", line::write(&f, &self.actions));
+            let n = self.frames[i..end].iter().take_while(|g| *g == f).count();
+            s += &format!("{n} {}\n", line::write(f, &self.actions));
             i += n;
         }
         s

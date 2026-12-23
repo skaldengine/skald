@@ -63,12 +63,12 @@ fn remarks(j: &Job, i: &mut Import, s: Vec3) {
 /// Gehen und Stehen rechnet die Engine, dafür genügt eine Grundhaltung. Vorhandene Dateien bleiben.
 fn write_character(j: &Job, tall: f32) -> Result<()> {
     let name = &j.name;
-    let character = include_str!("../../template/character.toml")
+    let character = skald_start::FIGURE[0]
         .replace("\"wanderer\"", &format!("\"{name}\""))
         .replace("anims/wanderer", &format!("anims/{name}"))
         .replace("radius = 0.30", &format!("radius = {:.2}", 0.3 * (tall / 1.8)))
         .replace("height = 1.8", &format!("height = {tall:.2}"));
-    for (d, t) in [("characters", character), ("anims", include_str!("../../template/anims.toml").into())] {
+    for (d, t) in [("characters", character), ("anims", skald_start::FIGURE[1].into())] {
         let p = j.dir.join(d).join(format!("{name}.toml"));
         if !p.exists() {
             std::fs::create_dir_all(j.dir.join(d))?;

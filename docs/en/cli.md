@@ -8,7 +8,7 @@ skald [--game NAME] [--validate] COMMAND
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--game NAME` | `winterwacht` | Folder under `games/`. May stand before or after the command. |
+| `--game NAME` | see right | Folder under `games/`. May stand before or after the command. Without it: the game in whose folder you are, else the only one there is, else `winterwacht` |
 | `--validate` | off | Vulkan validation layer. Slow, finds mistakes in the renderer. Must stand before the command. |
 
 
@@ -19,7 +19,7 @@ From source, replace `skald` with `cargo run --release -p skald-cli --`, or call
 
 ### `skald new NAME`
 
-Creates `games/NAME`: a small, playable game with terrain, a character, trees, a script, a bot and two reference views. All models and textures are generated into the folder, so nothing has to be downloaded. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched.
+Creates `games/NAME`: a small game that can be played at once, with scenes, scripts, a bot and reference views. `--kind` says which one: `story`, `thirdperson` (default), `firstperson`, `platformer`, `topdown`, `strategy`, `puzzle` or `empty`, see [Which kind of game](kinds-of-games.md). All models, textures and sounds are generated into the folder, so nothing has to be downloaded. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched.
 
 ### `skald import FILE`
 
@@ -242,6 +242,10 @@ The finished executable starts in full screen. It knows only these arguments and
 ### `skald pack`
 
 `skald pack list FILE` shows what a pack file holds. `skald pack check DIR` reads a finished game completely and reports everything damaged or missing. See [Pack files](shipping.md#pack-files).
+
+### `skald package list|new|add|check`
+
+[Packages](packages.md): folders that several games use. `skald package new NAME` creates `packages/NAME` with a part, a prefab, an example scene and a bot. `skald --game mygame package add NAME` writes the present version into `game.toml`. `skald package check NAME` puts the package into a game of its own under `cache/package/`, checks its example scenes and lets its bots play them.
 
 ### `skald text export|import|check|ids`
 

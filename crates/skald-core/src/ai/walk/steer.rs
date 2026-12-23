@@ -27,10 +27,11 @@ impl Walk {
         if m.hop.is_some() {
             return self.fly(m, id, nav, w);
         }
-        if c.frozen || dt <= 0.0 || (w.cam.pos.distance(p) > FAR && !(frame + id).is_multiple_of(3)) {
+        let far = w.eye_near(p).distance(p) > FAR;
+        if c.frozen || dt <= 0.0 || (far && !(frame + id).is_multiple_of(3)) {
             return;
         }
-        let dt = if w.cam.pos.distance(p) > FAR { dt * 3.0 } else { dt };
+        let dt = if far { dt * 3.0 } else { dt };
         let net = &nav.nets[m.net].mesh;
         let was = m.spot.filter(|s| net.valid(*s)).map(|s| net.slide(s, p));
         let near = |s: &Spot| flat(s.at - p).length() < 0.3 && (s.at.y - p.y).abs() < 1.3;

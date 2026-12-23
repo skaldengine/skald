@@ -1,0 +1,79 @@
+# The levels, one character per square. scripts/start.luau reads them with data("levels").
+#   #  wall        .  floor       @  you            (a space is a hole: nothing is there)
+#   $  stone       _  socket for a stone
+#   > < ^ v  a lamp that shines that way            o  crystal that wants light
+#   / \  a mirror that can be pushed like a stone
+# A level is done when every socket has a stone and every crystal has light. Stones, walls and you yourself stop light.
+# `way` is one solution, for the bot in bots/solve.luau: R L U D = right, left, up, down.
+[[level]]
+name = "First stone"
+map = '''
+#######
+#@....#
+#..$..#
+#.....#
+#..._.#
+#######
+'''
+way = "RRDDLDR"
+[[level]]
+name = "One after the other"
+map = '''
+########
+#...#..#
+#.$....#
+#.#$#..#
+#.@.__.#
+########
+'''
+way = "LUURRRLLLDDRRRRRUUULDDULLDULLDDRR"
+[[level]]
+name = "Light"
+map = '''
+########
+#..@...#
+#...\..#
+>......#
+#......#
+#....o.#
+########
+'''
+way = "DRURD"
+[[level]]
+name = "In the way"
+map = '''
+########
+#..@...#
+>.$....#
+#...\..#
+#._..o.#
+########
+'''
+way = "LDDRDRULURU"
+[[level]]
+name = "Two mirrors"
+map = '''
+#########
+#...o...#
+#.....@.#
+#../....#
+#.......#
+>.......#
+#...\...#
+#...../.#
+#########
+'''
+way = "LLLDDLDRU"
+[[level]]
+name = "Everything at once"
+map = '''
+##########
+#...#..o.#
+#.@.$....#
+#...#....#
+>...$....#
+#.._.../.#
+#..._....#
+##########
+'''
+way = "RRRURDDDRRDDLULLULDLLUURDU"

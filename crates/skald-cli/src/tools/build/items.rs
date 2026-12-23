@@ -53,6 +53,13 @@ impl Items {
             let to = format!("games/{game}/{}", f.strip_prefix(&a.game)?.to_string_lossy().replace('\\', "/"));
             self.add(f, to);
         }
+        // Benutzte Pakete liegen im fertigen Spiel immer beim Spiel. Ihre Beispiele bleiben draußen
+        for p in a.packs.list.iter() {
+            for f in shipped(&p.dir).into_iter().filter(|f| !f.starts_with(p.dir.join("scenes"))) {
+                let rel = f.strip_prefix(&p.dir)?.to_string_lossy().replace('\\', "/");
+                self.add(f, format!("games/{game}/packages/{}/{rel}", p.info.name));
+            }
+        }
         Ok(())
     }
     /// Quelltexte und fertig übersetzte Shader
@@ -195,7 +202,7 @@ fn shipped(game: &Path) -> Vec<PathBuf> {
         "ogg" | "wav" => p.starts_with(&voice),
         _ => false,
     });
-    v.retain(|p| !["bots", "pictures"].iter().any(|n| p.starts_with(game.join(n))));
+    v.retain(|p| !["bots", "pictures", "packages"].iter().any(|n| p.starts_with(game.join(n))));
     v
 }
 
@@ -220,6 +227,7 @@ mod tests {
             "bots/b.luau",
             "pictures/p.png",
             "models/m.skraw",
+            "packages/lamps/scripts/x.luau",
         ] {
             std::fs::create_dir_all(g.join(f).parent().unwrap()).unwrap();
             std::fs::write(g.join(f), "").unwrap();

@@ -2904,6 +2904,7 @@ dependencies = [
  "skald-gpu",
  "skald-render",
  "skald-sound",
+ "skald-start",
  "toml",
  "winit",
  "zstd",
@@ -2926,6 +2927,7 @@ dependencies = [
  "skald-asset",
  "skald-files",
  "skald-nav",
+ "skald-packages",
  "skald-render",
  "skald-sound",
  "skrifa 0.50.0",
@@ -3015,6 +3017,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "skald-packages"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "serde",
+ "skald-files",
+ "toml",
+]
+
+[[package]]
 name = "skald-render"
 version = "0.0.1"
 dependencies = [
@@ -3047,6 +3059,16 @@ dependencies = [
  "serde_json",
  "symphonia",
  "unsafe-libopus",
+]
+
+[[package]]
+name = "skald-start"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "glam 0.30.10",
+ "rayon",
+ "skald-asset",
 ]
 
 [[package]]

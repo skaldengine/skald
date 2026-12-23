@@ -205,7 +205,7 @@ impl Renderer {
         if !first {
             cmd.aside(world)?;
         }
-        figures::settle(&mut self.res, &skins);
+        figures::settle(&mut self.res, &skins, v.part.is_some_and(|p| p.more));
 
         let work = work::list(&self.res, &scene);
         p.geometry.record(cmd, &x, &work, self.n);

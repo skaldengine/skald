@@ -59,4 +59,16 @@ pub struct View {
     pub probe: Option<Probe>,
     /// Hintergrund eines Menüs: 0 = scharf, 1 = Mattglas
     pub backdrop: f32,
+    /// Dieses Bild ist ein Teil des Bildschirms
+    pub part: Option<Part>,
+}
+/// Ein Bild auf einem geteilten Bildschirm
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Part {
+    pub at: [u32; 2],
+    pub size: [u32; 2],
+    /// Größe des ganzen Bildschirms
+    pub whole: [u32; 2],
+    /// Es folgen noch andere Bilder desselben Augenblicks
+    pub more: bool,
 }

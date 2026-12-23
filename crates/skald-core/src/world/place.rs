@@ -22,6 +22,7 @@ impl World {
             self.check_paint(&EntityDesc { model: m.clone(), paint: p.base.paint.clone(), ..Default::default() })?;
         }
         let paint = (!p.base.paint.is_empty()).then(|| Arc::new(p.base.paint.clone()));
+        let parts = (!p.base.parts.is_empty()).then(|| Arc::new(p.base.parts.clone()));
         let solid = p.base.collider.as_ref().map(|c| Arc::new(c.clone()));
         self.entities.reserve(p.rows.len());
         for (nr, r) in p.rows.iter().enumerate() {
@@ -34,8 +35,12 @@ impl World {
             e.describe(&p.base);
             (e.pos, e.rot, e.scale) = (Vec3::new(r.pos.x, y, r.pos.z), quat_deg(r.rot), r.scale);
             (e.variation, e.snow, e.glow) = (r.variation, r.snow, r.glow);
-            (e.paint, e.row) = (paint.clone(), Some(nr as u32));
+            (e.paint, e.row, e.parts) = (paint.clone(), Some(nr as u32), parts.clone());
             e.prev = e.xform();
+            if parts.is_some() {
+                self.unwired.push(id);
+            }
+            let e = self.entities.last_mut().unwrap();
             if let Some(desc) = &solid {
                 let desc = desc.clone();
                 e.body =
@@ -73,7 +78,9 @@ impl World {
             self.remove_all(&made);
         })?;
         let to_root = self.get(root).unwrap().xform().inverse();
-        let free = |e: &Entity| e.attach.is_some() || e.char.is_some() || e.body.as_ref().is_some_and(|b| b.mass > 0.0);
+        let free = |e: &Entity| {
+            e.attach.is_some() || e.char.is_some() || e.parts.is_some() || e.body.as_ref().is_some_and(|b| b.mass > 0.0)
+        };
         for e in self.entities.iter_mut().filter(|e| e.id >= first && !free(e)) {
             e.attach = Some(Attach { parent: root, to: AttachTo::Root, local: to_root * e.xform() });
         }

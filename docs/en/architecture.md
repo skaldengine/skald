@@ -1,6 +1,6 @@
 # Architecture
 
-Skald is about 17,000 lines of Rust, Slang and Luau. It targets one kind of game, story-driven third-person action, and one kind of author, someone who works through text files and commands. Most design decisions follow from those two constraints.
+Skald is about 17,000 lines of Rust, Slang and Luau. It is made for one kind of author, someone who works through text files and commands, and for no particular kind of game. The Rust part knows things, characters, light, sound and input. What a race, a round or a quest is stands in [building blocks](building-blocks.md) written in Luau, and a scene that does not ask for one never loads it.
 
 - **One path per problem.** One renderer, one lighting method, one level-of-detail system. There is no fallback for older hardware.
 - **Nothing is baked.** No lightmaps, probes or navigation meshes. A saved file is visible as soon as it is loaded.
@@ -18,6 +18,8 @@ Skald is about 17,000 lines of Rust, Slang and Luau. It targets one kind of game
 | `skald-nav` | Navigation mesh, path search, avoidance and air space as plain functions, without knowing the engine |
 | `skald-sound` | The mixer: voices, buses, reverberation, head filters, computed sounds, music, reading and writing sound files. Knows nothing about games. |
 | `skald-core` | The game: scenes, world, scripting, animation, physics, sound, particles, interface, input. Knows nothing about Vulkan. |
+| `skald-packages` | Reads [packages](packages.md) and says which file counts |
+| `skald-start` | The games of [`skald new`](kinds-of-games.md): their text files, and the generators for their models and textures |
 | `skald-edit` | Edits the text files of a game without touching what nobody changed: things with stable numbers, undo, merging with changes from outside. Used by `skald scene`, not part of a finished game. |
 | `skald-cli` | The `skald` binary: window, dev mode, commands, tests, packaging, MCP server |
 

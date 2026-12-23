@@ -1,11 +1,12 @@
 //! Übersetzte Skripte und gelesene Tabellen, für alle Szenen gemeinsam. Der Thread der nächsten Szene füllt den Vorrat,
 //! damit der Szenenwechsel selbst nichts mehr zu übersetzen hat.
-use super::{R, files::STD};
+use super::{R, files::all_std};
 use crate::files;
 use mlua::{
     Lua,
     chunk::{Chunk, ChunkMode, Compiler},
 };
+use skald_packages::Packages;
 use std::{
     collections::{BTreeSet, HashMap},
     path::{Path, PathBuf},
@@ -65,9 +66,10 @@ pub(super) fn forget() {
 }
 /// Alle Skripte eines Spiels lesen und übersetzen, dazu die Ordner mit Tabellen, die es schon benutzt hat.
 /// Fehler zeigen sich erst beim Benutzen
-pub(super) fn warm(game: &Path) {
+pub(super) fn warm(packs: &Packages) {
+    let game = packs.game.as_path();
     let make = |name: &str, text: &str| drop(keep(&CODE, name, text, || Compiler::new().compile(text)));
-    STD.iter().for_each(|(n, text)| make(&format!("{n}.luau"), text));
+    all_std().for_each(|(n, text)| make(&format!("{n}.luau"), text));
     let known: Vec<String> = DATA.lock().unwrap_or_else(PoisonError::into_inner).keys().cloned().collect();
     let dirs: BTreeSet<PathBuf> = known.iter().filter_map(|n| game.join(n).parent().map(Path::to_path_buf)).collect();
     let tables = dirs.iter().filter(|d| *d != game).flat_map(files::list);
@@ -84,5 +86,11 @@ pub(super) fn warm(game: &Path) {
             None => make(&name, &text),
         }
         ahead().insert(game.join(name), text);
+    }
+    for p in packs.list.iter() {
+        for f in files::walk(p.dir.join("scripts")).into_iter().chain(files::list(p.dir.join("parts"))) {
+            let Ok(text) = files::read_to_string(&f) else { continue };
+            ahead().insert(f, text);
+        }
     }
 }

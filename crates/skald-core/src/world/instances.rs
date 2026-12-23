@@ -2,7 +2,7 @@
 use super::{Entity, World};
 use crate::scene::Kind;
 use glam::{Mat4, Vec3};
-use skald_render::{I_LAMP, I_TERRAIN, I_WIND, Instance, MAX_INST};
+use skald_render::{I_LAMP, I_RAYS, I_TERRAIN, I_WIND, Instance, MAX_INST};
 use std::collections::HashMap;
 
 impl World {
@@ -79,6 +79,9 @@ impl World {
         i.channels = e.channels;
         if e.light.as_ref().is_some_and(|l| l.kind == Kind::Mesh && l.strength() > 0.0) {
             i.flags |= I_LAMP;
+        }
+        if self.panes.hides(e.id) || e.attach.as_ref().is_some_and(|a| self.panes.hides(a.parent)) {
+            i.flags |= I_RAYS;
         }
         let who = e.attach.as_ref().and_then(|a| self.get(a.parent)).unwrap_or(e);
         i.wet = [(who.soak[0] * 255.0).floor() + who.wet.min(0.999), who.pos.y + who.soak[1]];

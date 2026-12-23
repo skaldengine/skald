@@ -1,0 +1,6 @@
+[splinter]
+name = "Splinter"
+text = "Cold, and heavier than it looks. Hold two of them close and they hum, a little out of tune."
+icon = "mark"
+kind = "finds"
+stack = 3

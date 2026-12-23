@@ -111,7 +111,7 @@ impl World {
         let e = &mut self.entities[i];
         let c = e.char.as_mut().unwrap();
         let d = c.want - c.vel;
-        c.vel += d.clamp_length_max(c.desc.accel * dt);
+        c.vel += d.clamp_length_max(c.accel * dt);
         let mv = way(e, others, root, dt);
         let (near, real) = self.walk(i, mv);
         if adt > 0.0 {
@@ -138,7 +138,7 @@ impl World {
     /// Um `mv` bewegen, an Wänden entlang und auf dem Boden. Gibt zurück, ob feste Körper in der Nähe sind, und die
     /// wirkliche Geschwindigkeit.
     fn walk(&mut self, i: usize, mv: Vec3) -> (bool, Vec3) {
-        let (dt, eye) = (self.dt, self.cam.pos);
+        let (dt, eye) = (self.dt, self.eye_near(self.entities[i].pos));
         let Self { entities, phys, height, .. } = self;
         let e = &mut entities[i];
         let (id, s, old) = (e.id, e.scale.x, e.pos);

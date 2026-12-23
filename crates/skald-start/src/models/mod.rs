@@ -1,0 +1,95 @@
+//! Modelle der Startspiele: hier steht die Liste, gebaut wird in den Dateien daneben.
+mod board;
+mod bridge;
+mod crystal;
+mod ground;
+mod hall;
+mod meadow;
+mod mesh;
+mod parts;
+mod puppet;
+mod sky;
+mod solid;
+mod stones;
+mod tree;
+mod yard;
+
+use anyhow::{Context, Result};
+use glam::{Vec2, Vec3};
+use meadow::meadow;
+use rayon::prelude::*;
+use skald_asset::RawMesh;
+use sky::island;
+use std::path::Path;
+use stones::{column, menhir, rock};
+use tree::tree;
+
+type Make = fn() -> RawMesh;
+#[rustfmt::skip]
+const ALL: &[(&str, Make)] = &[
+    ("terrain", ground::terrain),
+    ("mountains", ground::mountains),
+    ("rock0", || rock(3, Vec3::new(0.95, 0.70, 0.80), 44)),
+    ("rock1", || rock(8, Vec3::new(0.70, 0.62, 0.95), 44)),
+    ("rock2", || rock(14, Vec3::new(1.10, 0.52, 0.85), 44)),
+    ("menhir0", || menhir(1, Vec3::new(0.56, 1.45, 0.32))),
+    ("menhir1", || menhir(5, Vec3::new(0.46, 1.62, 0.36))),
+    ("menhir2", || menhir(9, Vec3::new(0.68, 1.22, 0.30))),
+    ("column", || column(2, None)),
+    ("column_broken", || column(6, Some(1.7))),
+    ("lintel", stones::lintel),
+    ("pedestal", stones::pedestal),
+    ("stairs", bridge::stairs),
+    ("bridge", bridge::bridge),
+    ("slab", bridge::slab),
+    ("crystal", crystal::crystal),
+    ("meadow0", || meadow(2, 0)),
+    ("meadow1", || meadow(5, 9)),
+    ("tree0", || tree(1, 9.5)),
+    ("tree1", || tree(4, 7.0)),
+    ("wanderer", puppet::puppet),
+    // Halle
+    ("floor", hall::floor), ("wall", hall::wall), ("gate", hall::gate), ("door", hall::door),
+    ("pillar", hall::pillar), ("strip", hall::strip), ("steps", hall::steps), ("grate", hall::grate),
+    ("rail", hall::rail), ("runwall", hall::runwall), ("crate", hall::crate_), ("button", hall::button),
+    ("knob", hall::knob), ("plate", hall::plate), ("plate_rim", hall::plate_rim), ("spring", hall::spring),
+    ("lift", hall::lift), ("girder", hall::girder), ("pipes", hall::pipes), ("spikes", hall::spikes),
+    ("spike_base", hall::spike_base), ("coin", hall::coin), ("goal", hall::goal), ("beacon", hall::beacon),
+    ("ray", hall::ray),
+    // Inseln
+    ("island_s", || island(3, Vec2::new(1.6, 1.5), 2.2)), ("island_m", || island(7, Vec2::new(3.2, 1.9), 3.6)),
+    ("island_l", || island(12, Vec2::new(6.0, 2.4), 5.5)), ("mushroom", sky::mushroom), ("flag", sky::flag),
+    ("burr", sky::burr),
+    // Ebene und Hof
+    ("plain", yard::plain), ("cube", yard::cube), ("lantern", yard::lantern), ("barrel", yard::barrel),
+    ("parapet", yard::parapet), ("post", yard::post), ("gun", yard::gun), ("turret", yard::turret),
+    ("turret_head", yard::turret_head), ("mark", yard::mark),
+    // Rätsel
+    ("tile", board::tile), ("bollard", board::bollard), ("stone", board::stone), ("socket", board::socket),
+    ("mirror", board::mirror), ("source", board::source), ("altar", board::altar), ("beam", board::beam),
+];
+
+pub fn find(name: &str) -> Option<Make> {
+    ALL.iter().find(|a| a.0 == name).map(|a| a.1)
+}
+pub fn write(dir: &Path, names: &[&str]) -> Result<()> {
+    names.par_iter().try_for_each(|n| {
+        find(n).with_context(|| format!("there is no model '{n}'"))?().save(&dir.join(format!("{n}.skraw")))
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Alle Modelle lassen sich aufbereiten
+    #[test]
+    fn models_cook() {
+        let d = std::env::temp_dir().join(format!("skald_start_{}", std::process::id()));
+        write(&d, &ALL.iter().map(|a| a.0).collect::<Vec<_>>()).unwrap();
+        for f in std::fs::read_dir(&d).unwrap().flatten() {
+            RawMesh::load(&f.path()).unwrap().cook(&[], &[]).unwrap();
+        }
+        std::fs::remove_dir_all(d).ok();
+    }
+}
