@@ -1,6 +1,10 @@
 //! Auskunft über den Grafikspeicher.
 use super::{Extra, Gpu};
 use ash::vk;
+use std::time::{Duration, Instant};
+
+/// So lange gilt eine Antwort des Betriebssystems
+const STALE: Duration = Duration::from_millis(100);
 
 impl Gpu {
     /// Speicher nach Namen: (Name, Anzahl, Bytes), größter zuerst.
@@ -17,8 +21,20 @@ impl Gpu {
         v
     }
 
-    /// Belegter und erlaubter Grafikspeicher in Bytes.
+    /// Belegter und erlaubter Grafikspeicher in Bytes. Windows danach zu fragen dauert, deshalb gilt eine Antwort eine
+    /// Weile
     pub fn memory(&self) -> (u64, u64) {
+        let mut last = self.asked.lock();
+        match *last {
+            Some((t, m)) if t.elapsed() < STALE => m,
+            _ => {
+                let m = self.ask_memory();
+                *last = Some((Instant::now(), m));
+                m
+            }
+        }
+    }
+    fn ask_memory(&self) -> (u64, u64) {
         if !self.extras.has(Extra::MemoryBudget) {
             return (0, self.limits.vram);
         }

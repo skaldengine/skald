@@ -6,7 +6,7 @@ use super::{
     loading::{Loading, begin},
     pace::Pace,
 };
-use crate::{boot, crash::Trail, hitch::Recorder, keys::Keys, session::Session};
+use crate::{boot, crash::Trail, engine::Ahead, hitch::Recorder, keys::Keys, session::Session};
 use anyhow::Result;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use skald_core::{
@@ -29,7 +29,8 @@ pub struct App {
     pub keys: Keys,
     // Reihenfolge = Abbaureihenfolge
     pub state: Option<State>,
-    pub(super) swap: Option<Swapchain>,
+    /// Geteilt, solange nebenher gezeichnet wird
+    pub(super) swap: Option<Arc<Swapchain>>,
     gpu: Option<Arc<Gpu>>,
     pub window: Option<Window>,
     pace: Pace,
@@ -95,6 +96,8 @@ impl App {
         // Beim Entwickeln ein Fenster, es sei denn, jemand hat etwas anderes gewählt
         let quiet = crate::boot::finished().is_none() && !s.chosen("display.mode");
         self.o.mode = self.o.mode.or(quiet.then_some("window"));
+        // Fenster und Karte brauchen ihre Zeit, die Dateien und die Welt warten nicht darauf
+        let ahead = Ahead::new(&self.o.root, &self.o.game, self.o.scene.as_deref(), Some(a.clone()))?;
         let w = Window::default_attributes()
             .with_title(&a.info.title)
             .with_inner_size(PhysicalSize::new(self.o.size[0], self.o.size[1]))
@@ -112,8 +115,8 @@ impl App {
             if self.o.vsync { Sync::On } else { Sync::Fast },
             false,
         )?;
-        self.state = Some(State::Loading(Box::new(Loading::new(&gpu, &a, &self.o)?)));
-        (self.window, self.gpu, self.swap) = (Some(win), Some(gpu), Some(swap));
+        self.state = Some(State::Loading(Box::new(Loading::new(&gpu, &a, ahead, &self.o)?)));
+        (self.window, self.gpu, self.swap) = (Some(win), Some(gpu), Some(Arc::new(swap)));
         self.desk = a.desk;
         self.ask_for_outputs();
         self.pace.reset();
@@ -129,15 +132,18 @@ impl App {
     }
 
     pub fn frame(&mut self, el: &ActiveEventLoop) -> Result<()> {
-        let Some([w, h]) = self.fit()? else { return Ok(()) };
-        let hidden = w == 0 || h == 0;
+        let Some(z) = self.window.as_ref().map(|w| w.inner_size()) else { return Ok(()) };
+        let ([w, h], hidden) = ([z.width, z.height], z.width == 0 || z.height == 0);
         let least = self.least();
         let (real, dt) = self.pace.wait(least);
         if hidden {
             std::thread::sleep(Duration::from_millis(30));
         }
         match self.state {
-            Some(State::Loading(_)) => self.load([w, h], hidden, dt),
+            Some(State::Loading(_)) => {
+                self.fit()?;
+                self.load([w, h], hidden, dt)
+            }
             Some(State::Running(_)) => self.play(el, [w, h], hidden, real, dt),
             None => Ok(()),
         }
@@ -148,6 +154,14 @@ impl App {
         let (Some(gpu), Some(swap), Some(State::Running(_))) = (&self.gpu, &self.swap, &self.state) else {
             return Ok(());
         };
+        if self.apart() {
+            // Bis kurz vor das Ende des Bildes, das gerade entsteht, oder bis die Karte bald frei ist
+            let late = self.desk.settings.get("display.low_latency").on();
+            let wait = self.slack().filter(|_| late).unwrap_or_default();
+            std::thread::sleep(wait);
+            gpu.rested.store(wait.as_micros() as u64, Ordering::Relaxed);
+            return Ok(());
+        }
         swap.catch_up();
         if !self.desk.settings.get("display.low_latency").on() {
             return Ok(());
@@ -155,9 +169,24 @@ impl App {
         gpu.rest(Duration::from_secs_f32(self.work.min(0.1)))?;
         if self.stale { Ok(()) } else { swap.early() }
     }
-    /// Bilder an die Größe des Fensters anpassen. Rückgabe: seine Größe, `None` ohne Fenster.
-    fn fit(&mut self) -> Result<Option<[u32; 2]>> {
-        let (Some(win), Some(swap)) = (&self.window, &mut self.swap) else { return Ok(None) };
+    fn slack(&self) -> Option<Duration> {
+        match &self.state {
+            Some(State::Running(s)) => Some(s.slack()),
+            _ => None,
+        }
+    }
+    /// Zeichnet das Spiel gerade nebenher?
+    fn apart(&self) -> bool {
+        matches!(&self.state, Some(State::Running(s)) if s.apart && !self.o.dev)
+    }
+    /// Bilder an die Größe des Fensters anpassen. Erst, wenn nichts mehr hineinzeichnet
+    fn fit(&mut self) -> Result<()> {
+        if let Some(State::Running(s)) = &mut self.state {
+            s.e.let_go()?;
+        }
+        let (Some(win), Some(swap)) = (&self.window, self.swap.as_mut().and_then(Arc::get_mut)) else {
+            return Ok(());
+        };
         let z = win.inner_size();
         let hidden = z.width == 0 || z.height == 0;
         if !hidden && (self.stale || swap.images.first().is_some_and(|i| i.w() != z.width || i.h() != z.height)) {
@@ -172,28 +201,11 @@ impl App {
                 log::warn!("No frame generation: this graphics card has no second queue that can show pictures");
             }
         }
-        Ok(Some([z.width, z.height]))
-    }
-    /// Kürzester Abstand zwischen zwei Bildern (s)
-    fn least(&self) -> f32 {
-        match &self.state {
-            // Ohne sichtbares Fenster bremst kein Bildschirm: der Ladebildschirm darf dem Laden nicht die
-            // Grafikkarte wegnehmen. Ein schlafender oder ferner Bildschirm hält jede Ausgabe lange auf, und
-            // solange wartet auch das Laden
-            Some(State::Loading(l)) => (1.0 / 30.0f32).max(l.wait * 8.0),
-            Some(State::Running(s)) if self.o.bench.is_none() => {
-                let get = |k: &str| s.e.a.desk.settings.get(k).num();
-                let limit = get("display.fps_limit");
-                // Im Hintergrund soll das Spiel nicht heizen
-                let back = if self.focused || self.o.dev { 0.0 } else { get("display.background_fps").max(1.0) };
-                [limit, back].iter().filter(|f| **f > 0.0).map(|f| 1.0 / f).fold(0.0, f32::max)
-            }
-            _ => 0.0,
-        }
+        Ok(())
     }
     fn load(&mut self, [w, h]: [u32; 2], hidden: bool, dt: f32) -> Result<()> {
         let (Some(State::Loading(l)), Some(gpu)) = (&mut self.state, &self.gpu) else { return Ok(()) };
-        self.stale |= l.frame(gpu, self.swap.as_ref().filter(|_| !hidden), dt, self.o.dev)?;
+        self.stale |= l.frame(gpu, self.swap.as_deref().filter(|_| !hidden), dt, self.o.dev)?;
         let next = match l.done().map(|x| begin(gpu, x, &self.o, [w.max(1), h.max(1)])).transpose() {
             Err(e) if self.o.dev => {
                 l.error = Some(format!("{e:#}"));
@@ -209,6 +221,7 @@ impl App {
             self.state = Some(State::Running(Box::new(s)));
             self.pace.reset();
             self.keys.clear();
+            log::info!("The game begins");
             self.first_start()?;
         }
         Ok(())
@@ -235,14 +248,26 @@ impl App {
         }
         let i = self.input(dt)?;
         let t = Instant::now();
+        if !hidden {
+            if let Some(State::Running(s)) = &mut self.state {
+                s.play(i.clone());
+            }
+            self.fit()?;
+        }
+        let apart = self.apart();
         let (Some(State::Running(s)), Some(gpu)) = (&mut self.state, &self.gpu) else { return Ok(()) };
         if !hidden {
-            self.stale |= s.frame(i, self.swap.as_ref())?;
+            let Some(swap) = &self.swap else { return Ok(()) };
+            s.e.aside.window = apart.then(|| swap.clone());
+            if self.o.bench.is_some() && s.e.aside.sent.is_none() {
+                s.e.aside.sent = Some(self.bench.sent(gpu));
+            }
+            s.e.aside.since = Some(t);
+            self.stale |= s.show(Some(swap), None)?;
             // Ein Ausreißer nach oben zählt sofort, kürzer wird es nur langsam
             let work = t.elapsed().as_secs_f32() - gpu.waited.load(Ordering::Relaxed) as f32 * 1e-6;
             self.work = work.max(self.work * 0.95);
             if self.o.bench.is_some() {
-                self.bench.sent(gpu, t);
                 self.bench.gaps.extend(self.swap.iter().flat_map(|s| s.gaps()));
             }
         } else if !s.halts() {
@@ -259,7 +284,7 @@ impl App {
         if let Some(t) = self.o.bench {
             self.bench.push(s, real);
             if self.bench.seconds() >= t && !el.exiting() {
-                println!("{:#}", self.bench.report(&gpu.limits.name, [w, h]));
+                println!("{:#}", self.bench.finish(s, &self.o.root, [w, h]));
                 gpu.messages.0.lock().iter().take(12).for_each(|m| println!("VULKAN: {m}"));
                 el.exit();
             }

@@ -21,7 +21,7 @@ impl Default for Sight {
 impl Sight {
     fn groups(&self) -> InteractionGroups {
         let mut with = Group::empty();
-        for (on, g) in [(self.fixed, FIXED), (self.loose, LOOSE), (self.limbs, LIMB | SCRAP)] {
+        for (on, g) in [(self.fixed, FIXED), (self.loose, LOOSE | CAR), (self.limbs, LIMB | SCRAP)] {
             with |= if on { g } else { Group::empty() };
         }
         group(RAY, with)

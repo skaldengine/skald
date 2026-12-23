@@ -1,6 +1,6 @@
 //! Alle Dateien, die ein fertiges Spiel braucht: woher sie kommen und wie sie dort heißen.
 use anyhow::Result;
-use rayon::prelude::*;
+use skald_asset::apart;
 use skald_core::files::Workspace;
 use skald_core::{
     assets::{Assets, Needs},
@@ -31,6 +31,7 @@ impl Items {
         i.art(a, &need)?;
         i.sources(a)?;
         i.nets(a)?;
+        i.lands(a)?;
         i.sounds(a)?;
         CharDesc::cook_moves(a)?;
         i.motions(game, a);
@@ -53,6 +54,13 @@ impl Items {
         for f in shipped(&a.game) {
             let to = format!("games/{game}/{}", f.strip_prefix(&a.game)?.to_string_lossy().replace('\\', "/"));
             self.add(f, to);
+        }
+        // Benutzte Pakete liegen im fertigen Spiel immer beim Spiel. Ihre Beispiele bleiben draußen
+        for p in a.packs.list.iter() {
+            for f in shipped(&p.dir).into_iter().filter(|f| !f.starts_with(p.dir.join("scenes"))) {
+                let rel = f.strip_prefix(&p.dir)?.to_string_lossy().replace('\\', "/");
+                self.add(f, format!("games/{game}/packages/{}/{rel}", p.info.name));
+            }
         }
         Ok(())
     }
@@ -91,7 +99,9 @@ impl Items {
     fn sources(&mut self, a: &Assets) -> Result<()> {
         let own = a.list("scenes", "toml").into_iter().filter_map(|s| SceneDesc::head(a, &s).ok()?.height);
         let all = ["font.json", a.info.height.as_str()].map(String::from);
-        for f in all.into_iter().chain(a.burns().then(|| "fire.vol".into())).chain(own) {
+        let fire = a.burns().then(|| "fire.vol".to_string());
+        let smoke = a.volumes()?.into_iter().map(|v| format!("volumes/{v}.vol"));
+        for f in all.into_iter().chain(fire).chain(own).chain(smoke) {
             let p = a.cook.source(&f);
             // Ohne Höhenkarte ist der Name leer und zeigt auf den Ordner
             if p.is_file() {
@@ -109,6 +119,16 @@ impl Items {
             drop(Game::world(a, &s)?);
             let [f, _] = a.cook.nav_files(&s);
             self.add(f, format!("cache/cooked/nav_{s}.nav"));
+        }
+        Ok(())
+    }
+    /// Gerechnete Raster der Landschaften und Bilder echter Höhen
+    fn lands(&mut self, a: &Assets) -> Result<()> {
+        let used = a.list("scenes", "toml").into_iter().filter_map(|s| SceneDesc::head(a, &s).ok()?.land);
+        for n in used {
+            let c = a.land(&n)?;
+            let [own, cooked] = a.cook.land_dirs().map(|d| d.join(c.land.file()));
+            self.add(if own.is_file() { own } else { cooked }, format!("cache/cooked/{}", c.land.file()));
         }
         Ok(())
     }
@@ -179,13 +199,13 @@ fn cook(a: &Assets, need: &Needs) -> Result<()> {
     let (models, sets): (Vec<_>, Vec<_>) = (need.models.iter().collect(), need.sets.iter().collect());
     // Immer nur wenige zugleich im Speicher
     for c in models.chunks(6) {
-        c.par_iter().try_for_each(|m| match a.cook.mesh_info(m)?.bones.is_empty() {
+        apart(c, |m| match a.cook.mesh_info(m)?.bones.is_empty() {
             true => Ok(()),
             false => a.cook.girth(m).map(drop),
         })?;
     }
     for c in sets.chunks(4) {
-        c.par_iter().try_for_each(|s| a.cook.set(s).map(drop))?;
+        apart(c, |s| a.cook.set(s).map(drop))?;
     }
     a.lamp_pictures().iter().try_for_each(|s| a.cook.lamp(s).map(drop))?;
     a.skies()?.iter().try_for_each(|s| a.cook.sky(s).map(drop))
@@ -195,15 +215,18 @@ fn cook(a: &Assets, need: &Needs) -> Result<()> {
 fn shipped(game: &Path) -> Vec<PathBuf> {
     let mut v = walk(game);
     v.retain(|p| Workspace::is_source(game, p));
-    let pictures = game.join("ui");
+    let pictures = ["ui", "sprites", "tiles", "maps"].map(|d| game.join(d));
     let voice = game.join("voice");
+    let lands = game.join("lands");
     v.retain(|p| match p.extension().and_then(|x| x.to_str()).unwrap_or("") {
-        "toml" | "luau" | "talk" | "cube" => true,
-        "png" | "jpg" => p.starts_with(&pictures),
+        "toml" | "luau" | "talk" | "cube" | "slang" | "tmj" | "tsj" => true,
+        "png" | "jpg" | "json" | "txt" => pictures.iter().chain([&lands]).any(|d| p.starts_with(d)),
         "ogg" | "wav" => p.starts_with(&voice),
+        // Echte Höhen. Ihre Prüfsumme gehört zum Namen des Rasters
+        "r16" | "r32" | "hgt" | "asc" => p.starts_with(&lands),
         _ => false,
     });
-    v.retain(|p| !["bots", "pictures"].iter().any(|n| p.starts_with(game.join(n))));
+    v.retain(|p| !["bots", "pictures", "packages"].iter().any(|n| p.starts_with(game.join(n))));
     v
 }
 
@@ -224,10 +247,12 @@ mod tests {
             "dialogue/camp.talk",
             "ui/map.png",
             "ui/map.psd",
+            "lands/alps.hgt",
             "voice/en/camp/a.ogg",
             "bots/b.luau",
             "pictures/p.png",
             "models/m.skraw",
+            "packages/lamps/scripts/x.luau",
             "cache/settings-g.toml",
             "dist/G/games/g/game.toml",
         ] {
@@ -237,6 +262,7 @@ mod tests {
         let have: BTreeSet<_> =
             shipped(&g).iter().map(|p| p.strip_prefix(&g).unwrap().to_string_lossy().replace('\\', "/")).collect();
         let want = "game.toml pictures.toml scripts/a.luau scripts/ui/hud.luau dialoge/dorf/x.toml dialogue/camp.talk \
+                    lands/alps.hgt \
                     ui/map.png voice/en/camp/a.ogg";
         assert_eq!(have, want.split_whitespace().map(String::from).collect());
     }

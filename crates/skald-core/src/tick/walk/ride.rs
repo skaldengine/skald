@@ -1,5 +1,8 @@
 //! Bewegliche Plattformen: Feste Körper ziehen mit ihrem Ding um, und wer darauf steht, fährt und dreht mit.
-use crate::{phys::Moved, world::World};
+use crate::{
+    phys::Moved,
+    world::{CHAR, World},
+};
 use glam::{Quat, Vec3};
 
 /// Weiter als so viele Meter in einem Bild ist ein Ortswechsel, da fährt niemand mit
@@ -12,7 +15,10 @@ impl World {
         let mut moved = self.phys.moved();
         moved.extend(self.phys.rolled());
         let dt = self.dt.max(1e-3);
-        for e in &mut self.entities {
+        let mut k = 0;
+        while let Some(i) = self.entities.next(k, CHAR) {
+            k = i + 1;
+            let e = &mut self.entities[i];
             let (e_id, scale) = (e.id, e.scale.x);
             let Some(c) = e.char.as_mut().filter(|c| c.anim.rig.free.is_none()) else { continue };
             c.stance.ride = Vec3::ZERO;
@@ -42,7 +48,10 @@ impl World {
         }
     }
     fn shove(&mut self) {
-        for e in &mut self.entities {
+        let mut k = 0;
+        while let Some(i) = self.entities.next(k, CHAR) {
+            k = i + 1;
+            let e = &mut self.entities[i];
             let (id, scale) = (e.id, e.scale.x);
             let Some(c) = e.char.as_ref().filter(|c| c.solid && c.anim.rig.free.is_none()) else { continue };
             let b = c.build(id, scale);

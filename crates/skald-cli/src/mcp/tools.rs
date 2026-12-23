@@ -35,6 +35,8 @@ pub fn list() -> Vec<Value> {
         }),
     ));
     v.push(scene());
+    v.push(land());
+    v.push(simulate());
     let pages = tools::DOCS.iter().map(|d| d.0).collect::<Vec<_>>().join(", ");
     let topic = format!("{pages}, commands. Any other text is searched for");
     v.push(tool(
@@ -82,6 +84,63 @@ fn scene() -> Value {
     t["inputSchema"]["required"] = json!(["do"]);
     t
 }
+/// `skald land`, ebenso
+fn land() -> Value {
+    let text = |t: &str| json!({"type": "string", "description": t});
+    let number = |t: &str| json!({"type": "number", "description": t});
+    let mut t = tool(
+        "land",
+        "Landscapes in lands/. describe: heights, rivers, roads and what looks wrong. map: picture with contour lines. \
+         at: everything about one place. section: a cut. flat: where a village fits. sketch: a new land file from a \
+         sentence such as 'river from the north, village on the plateau'.",
+        json!({
+            "do": {"type": "string", "enum": ["describe", "map", "at", "section", "flat", "sketch"]},
+            "land": text("Name of the file in lands/, default is that of the start scene"),
+            "at": text("For map: middle as x,z"),
+            "size": number("For map and sketch: edge in metres"),
+            "show": {"type": "string", "enum": ["map", "slope", "moist", "light", "ground", "plants"]},
+            "pixels": {"type": "integer", "description": "For map"},
+            "x": number("For at"),
+            "z": number("For at"),
+            "from": text("For section: x,z"),
+            "to": text("For section: x,z"),
+            "width": number("For flat, in metres"),
+            "depth": number("For flat, in metres"),
+            "limit": {"type": "integer", "description": "For flat"},
+            "sentence": text("For sketch"),
+            "seed": {"type": "integer", "description": "For sketch"},
+            "replace": {"type": "boolean", "description": "For sketch: replace a land of this name"},
+        }),
+    );
+    t["inputSchema"]["required"] = json!(["do"]);
+    t
+}
+/// `skald sim run`, `balance` und `bench`, ohne laufendes Spiel
+fn simulate() -> Value {
+    let text = |t: &str| json!({"type": "string", "description": t});
+    let texts = |t: &str| json!({"type": "array", "items": {"type": "string"}, "description": t});
+    let number = |t: &str| json!({"type": "number", "description": t});
+    tool(
+        "simulate",
+        "Let a simulation from sims/ run without graphics. run: its numbers over time. balance: every combination of \
+         values, when each tips over and what went first. bench: time per step.",
+        json!({
+            "do": {"type": "string", "enum": ["run", "balance", "bench"]},
+            "name": text("File in sims/. Default: the one of the start scene"),
+            "years": number("How long"),
+            "days": number("How long"),
+            "set": texts("Values for this run: param.rain=0.2"),
+            "seed": {"type": "integer"},
+            "show": texts("Numbers to print: people, price.*"),
+            "rows": {"type": "integer", "description": "For run: rows of the table"},
+            "books": {"type": "boolean", "description": "For run: check that money and goods balance"},
+            "try": texts("For balance: param.rain=0.1,0.2,0.4"),
+            "seeds": {"type": "integer", "description": "For balance: runs per combination"},
+            "goal": text("For balance: people > 500"),
+            "people": {"type": "integer", "description": "For bench: people at the start"},
+        }),
+    )
+}
 /// Ein Live-Befehl. Anders als bei den übrigen Werkzeugen stehen Pflichtangaben und das Verbot unbekannter dabei.
 fn live(c: &Command) -> Value {
     let args: Map<String, Value> = c.args().map(|a| (a.name.to_string(), schema(a))).collect();
@@ -115,10 +174,12 @@ pub fn call(root: &Workspace, game: &str, name: &str, args: Map<String, Value>) 
             e.extend(tools::hints(root, game)?);
             Ok(json!(e.join("\n")))
         }),
-        "test" => tools::test(root, game, text("bot"), tools::side_by_side::usual())
+        "test" => tools::test(root, game, tools::TestOpts { bot: text("bot"), jobs: None }, |_| ())
             .map(|r| json!(r.iter().map(|x| x.line()).collect::<Vec<_>>().join("\n"))),
         "playtest" => tools::playtest::Opts::from_json(&args).and_then(|o| tools::playtest::playtest(root, game, &o)),
         "scene" => tools::scene::call(root, game, args),
+        "land" => tools::land::call(root, game, args),
+        "simulate" => tools::sim::call(root, game, args),
         _ => dev::ensure(root, game).and_then(|_| dev::ask(root, name, args)),
     };
     match r {

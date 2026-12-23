@@ -132,7 +132,7 @@ impl Net {
         }
         // Wer vom Skript gelenkt wird, behält seinen Platz, wenn es ihn noch gibt
         for (k, p) in self.players.iter_mut().enumerate() {
-            if let Some(p) = p.take_if(|p| p.bot && !door.sit_at(k, &p.name)) {
+            if let Some(p) = p.take_if(|p| p.bot && !door.sit_at(k, &p.name, true)) {
                 self.deeds.push(Deed::Leave(k, "made room".into(), p.serial));
                 self.parted.push((k, p));
             }

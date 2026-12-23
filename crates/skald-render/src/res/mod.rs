@@ -1,29 +1,41 @@
 //! Alles, was auf der Grafikkarte liegt: Netze, Texturen, Materialien.
+mod art;
+mod clear;
 mod commit;
+mod decal;
 mod desc;
 mod face;
+mod glass;
 mod material;
 mod mesh;
 mod pack;
 mod paint;
-mod reach;
 mod sheet;
 mod skinned;
 mod stack;
+mod stream;
 mod texture;
 
+pub use art::{Art, Levels};
+pub(crate) use clear::Clear;
+pub use decal::DecalDesc;
 pub use desc::{LayerDesc, MaterialDesc};
 pub use face::{Face, FaceLook};
+pub(crate) use glass::SOLID;
+pub use glass::{GlassDesc, VeilDesc};
 pub use mesh::{GpuMesh, Names};
 pub use paint::PaintDesc;
-pub use reach::{Reach, Spot};
 pub use sheet::Sheet;
+pub use skald_asset::{Reach, Spot};
 pub use skinned::{POOL, Skinned};
 pub use stack::{By, MOST_LAYERS, StackDesc, TermDesc};
+pub use stream::StreamStats;
+pub(crate) use stream::rays;
 pub use texture::{SetImages, TexSet};
 
-use crate::gpu_types::MaterialGpu;
-use skald_gpu::{Buffer, Gpu, Image};
+use crate::{VolumeTex, gpu_types::MaterialGpu};
+use anyhow::Result;
+use skald_gpu::{Buffer, Gpu, Image, Loader};
 use std::{collections::HashMap, sync::Arc};
 
 pub struct Resources {
@@ -47,16 +59,26 @@ pub struct Resources {
     /// Geänderte Zeilen der Netztabelle
     rows: Vec<u32>,
     new_materials: bool,
+    /// Zählt jede Änderung an den Werten der Materialien
+    looks: u32,
     descs: Vec<(String, MaterialDesc)>,
     /// Nicht alle Textursätze sind da, weil das Spiel szenenweise lädt
     pub partial: bool,
+    /// Bilderfolgen von Rauch und Brand aus `volumes/`
+    pub volumes: HashMap<String, VolumeTex>,
     /// Plätze entladener Netze, die das nächste bekommt
     holes: Vec<u32>,
+    /// Zählt, wie oft Netze kamen und gingen
+    moves: u64,
+    /// Für Netze ohne Hintergrund-Thread
+    loader: Option<Loader>,
+    /// Seiten und Strahlenteile, die kommen und gehen
+    pub(crate) stream: stream::Stream,
 }
 
 impl Resources {
-    pub fn new(gpu: &Arc<Gpu>) -> Self {
-        Self {
+    pub fn new(gpu: &Arc<Gpu>) -> Result<Self> {
+        Ok(Self {
             gpu: gpu.clone(),
             meshes: vec![],
             mesh_ids: HashMap::new(),
@@ -73,9 +95,22 @@ impl Resources {
             edition: 0,
             rows: vec![],
             new_materials: true,
+            looks: 0,
             descs: vec![],
             partial: false,
+            volumes: HashMap::new(),
             holes: vec![],
-        }
+            moves: 0,
+            loader: None,
+            stream: stream::Stream::new(gpu)?,
+        })
+    }
+    /// Ändert sich, sobald ein Netz kommt oder geht
+    pub fn moves(&self) -> u64 {
+        self.moves
+    }
+    /// Ändert sich, sobald ein Strahlenteil kommt oder geht
+    pub fn parts(&self) -> u64 {
+        self.stream.parts
     }
 }

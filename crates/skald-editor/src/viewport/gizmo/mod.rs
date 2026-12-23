@@ -43,6 +43,8 @@ pub struct Frame {
     pub can: Can,
     /// Meter je Griff
     pub size: f32,
+    /// In 2D: nur in der Bildebene
+    pub flat: bool,
 }
 impl Frame {
     pub fn axis(&self, i: usize) -> Vec3 {
@@ -55,6 +57,10 @@ impl Frame {
     /// Zeigt die Achse fast genau auf das Auge? Dann lässt sich an ihr nicht ziehen
     pub fn faces(&self, p: &Proj, i: usize) -> bool {
         (self.at - p.cam.pos).normalize_or_zero().dot(self.axis(i)).abs() > 0.985
+    }
+    /// Achsen, um die sich drehen lässt
+    pub fn turns(&self) -> std::ops::Range<usize> {
+        if self.flat { 2..3 } else { 0..3 }
     }
     /// Winkel eines Kreises, der dem Auge zugewandt ist
     pub fn arc(&self, p: &Proj, i: usize) -> (Vec3, Vec3) {
@@ -91,7 +97,7 @@ pub fn frame(cx: &Cx, p: &Proj) -> Option<Frame> {
     // Mehrere drehen sich um das zuletzt gewählte. Größe gilt immer in den eigenen Achsen
     let own = l.space == Space::Local || l.tool == Tool::Scale;
     let axes = if own { last.0.rot } else { Quat::IDENTITY };
-    Some(Frame { tool: l.tool, at: last.0.pos, axes, can, size: p.metre(last.0.pos) * SIZE })
+    Some(Frame { tool: l.tool, at: last.0.pos, axes, can, size: p.metre(last.0.pos) * SIZE, flat: l.flat })
 }
 
 /// Zeichnen und nachsehen, welcher Griff unter der Maus liegt

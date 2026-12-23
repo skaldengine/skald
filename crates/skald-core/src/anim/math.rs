@@ -3,43 +3,52 @@ use glam::{Mat3, Quat, Vec3};
 
 pub const FWD: Vec3 = Vec3::NEG_Z;
 
+#[inline]
 pub(super) fn mix(a: f32, b: f32, t: f32) -> f32 {
     a + (b - a) * t
 }
 /// Weicher Anfang und weiches Ende, 0..1
+#[inline]
 pub(super) fn smooth(t: f32) -> f32 {
     t * t * (3.0 - 2.0 * t)
 }
 /// Anteil, um den man sich in `dt` seinem Ziel nähert
+#[inline]
 pub(super) fn damp(rate: f32, dt: f32) -> f32 {
     1.0 - (-rate * dt).exp()
 }
 /// Kritisch gedämpfte Feder: `x` geht ohne Ruck und ohne Überschwingen auf 0. `v` ist sein Tempo
+#[inline]
 pub fn spring(x: &mut f32, v: &mut f32, rate: f32, dt: f32) {
     let (k, e) = ((*v + rate * *x) * dt, (-rate * dt).exp());
     (*x, *v) = ((*x + k) * e, (*v - rate * k) * e);
 }
 /// Winkel in Grad auf -180..180
+#[inline]
 pub(super) fn wrap(a: f32) -> f32 {
     (a + 180.0).rem_euclid(360.0) - 180.0
 }
+#[inline]
 pub(super) fn slerp_dir(a: Vec3, b: Vec3, t: f32) -> Vec3 {
     let (a, b) = (a.normalize_or(FWD), b.normalize_or(FWD));
     let q = Quat::from_rotation_arc(a, b);
     Quat::IDENTITY.slerp(q, t) * a
 }
 /// Hände laufen auf Bögen um die Schultern statt auf geraden Linien.
+#[inline]
 pub(super) fn arc(a: Vec3, b: Vec3, t: f32) -> Vec3 {
     let (la, lb) = (a.length(), b.length());
     if la < 0.05 || lb < 0.05 { a.lerp(b, t) } else { slerp_dir(a, b, t) * (la + (lb - la) * t) }
 }
 
+#[inline]
 pub(super) fn basis(d: Vec3, side: Vec3) -> Mat3 {
     let d = d.normalize_or(Vec3::Y);
     let s = (side - d * side.dot(d)).normalize_or_else(|| d.any_orthonormal_vector());
     Mat3::from_cols(d, s, d.cross(s))
 }
 /// Drehung, die Richtung und Seite der Ruhelage auf die neuen legt. Beide als (Richtung, Seite)
+#[inline]
 pub(super) fn turn_to(now: (Vec3, Vec3), rest: (Vec3, Vec3)) -> Quat {
     Quat::from_mat3(&(basis(now.0, now.1) * basis(rest.0, rest.1).transpose()))
 }
@@ -47,11 +56,13 @@ pub(super) trait OrElse {
     fn normalize_or_else(self, f: impl FnOnce() -> Vec3) -> Vec3;
 }
 impl OrElse for Vec3 {
+    #[inline]
     fn normalize_or_else(self, f: impl FnOnce() -> Vec3) -> Vec3 {
         self.try_normalize().unwrap_or_else(f)
     }
 }
 /// Zwei Knochen auf ein Ziel ausrichten. `pole` zeigt, wohin das Gelenk knickt.
+#[inline]
 pub(super) fn two_bone(a: Vec3, target: Vec3, la: f32, lb: f32, pole: Vec3) -> (Vec3, Vec3) {
     let d = target - a;
     let full = la + lb;

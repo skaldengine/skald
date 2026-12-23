@@ -1,10 +1,13 @@
 //! `skald check`: alles prüfen, was ohne Grafikkarte geht.
+mod arms;
 mod cutscenes;
 mod ground;
 mod hooks;
+mod lands;
 mod length;
 mod modules;
 mod scenes;
+mod sims;
 mod sounds;
 mod story;
 
@@ -21,9 +24,22 @@ type Errors = BTreeSet<String>;
 pub fn check(root: &Workspace, game: &str, all: bool) -> Result<Vec<String>> {
     let mut a = Assets::open(root, game)?;
     let mut err = Errors::new();
-    let lua: Vec<_> = files::walk(&a.game).into_iter().filter(|p| p.extension().is_some_and(|x| x == "luau")).collect();
+    let own = files::walk(&a.game).into_iter().filter(|p| Workspace::is_source(&a.game, p));
+    let lua: Vec<_> = own.filter(|p| p.extension().is_some_and(|x| x == "luau")).collect();
     for f in &lua {
         if let Err(e) = compile(f) {
+            err.insert(format!("{e:#}"));
+        }
+    }
+    if let Err(e) = crate::perf::limits(&a) {
+        err.insert(format!("{e:#}"));
+    }
+    // Pakete: ihre Skripte, und was zwei von ihnen zugleich mitbringen
+    err.extend(a.packs.clashes());
+    for f in a.packs.dirs().filter(|d| !d.starts_with(&a.game)).flat_map(files::walk) {
+        if f.extension().is_some_and(|x| x == "luau")
+            && let Err(e) = compile(&f)
+        {
             err.insert(format!("{e:#}"));
         }
     }
@@ -33,9 +49,14 @@ pub fn check(root: &Workspace, game: &str, all: bool) -> Result<Vec<String>> {
     sounds.named(&a, &mut err);
     err.extend(ground::missing(&a));
     cutscenes::cutscenes(&a, &sounds, hooks.map(|h| h.concat()).as_deref(), &mut err);
+    lands::lands(&a, &mut err);
+    sims::sims(&a, &mut err);
     // Ohne vollständige Modelle lässt sich keine Szene starten
     if scenes::models(&mut a, all, &mut err) {
         scenes::scenes(&a, &sounds, &mut err);
+        if let Err(e) = arms::arms(&a, &sounds, &mut err) {
+            err.insert(format!("{e:#}"));
+        }
         if let Err(e) = story::story(&a, &lua, &sounds, &mut err) {
             err.insert(format!("{e:#}"));
         }
@@ -48,5 +69,12 @@ pub fn hints(root: &Workspace, game: &str) -> Result<Vec<String>> {
     let mut v = length::long_files(&a, game);
     v.extend(ground::hints(&a));
     v.extend(modules::hints(&a, &Sounds::find(&a)));
+    // Ein Effekt läuft auch ohne sein Volumen, nur fehlt ihm der Rauch
+    let smoke = a.volumes()?.into_iter().map(|n| format!("volumes/{n}.vol"));
+    v.extend(
+        smoke
+            .filter(|f| !files::exists(a.cook.source(f)))
+            .map(|f| format!("Hint: {f} is missing. The effect that names it runs, but without its smoke and fire")),
+    );
     Ok(v)
 }

@@ -7,6 +7,7 @@ use crate::{
 };
 use anyhow::{Context, Result};
 use glam::Vec3;
+use skald_render::Field;
 use std::{
     collections::{HashMap, HashSet, VecDeque},
     sync::{Arc, OnceLock},
@@ -25,6 +26,8 @@ pub(super) struct Plot {
     /// Eigene Höhenkarte, schon am richtigen Ort
     pub height: Option<Height>,
     by: Vec3,
+    /// Schon am richtigen Ort
+    pub fields: Vec<Arc<Field>>,
 }
 /// Eine Zone im Bau
 pub(super) struct Job {
@@ -51,7 +54,7 @@ impl Job {
 }
 impl Plot {
     fn new(a: &Assets, z: &ZoneDesc, chars: HashMap<String, Kind>, land: Option<&Height>) -> Result<Self> {
-        let desc = SceneDesc::load(a, &z.scene)?;
+        let desc = a.scene(&z.scene)?;
         let own = desc.height.is_some();
         let mut w = World::empty(a, &z.scene, desc, 7)?;
         if !own {
@@ -60,12 +63,13 @@ impl Plot {
         w.chars = chars;
         let born = w.furnish_scene(a)?;
         let height = w.height.take().filter(|_| own).map(|h| h.moved(z.pos));
-        let all = std::mem::take(&mut w.entities);
-        let things = all.into_iter().map(|e| (w.phys.solid_of(e.id), e)).map(|(s, e)| (e, s)).collect();
+        let all = w.entities.take().map(|x| x.0);
+        let things = all.map(|e| (w.phys.solid_of(e.id), e)).map(|(s, e)| (e, s)).collect();
         let mut scene = std::mem::take(&mut w.scene);
         scene.moved(z.pos);
+        let fields = w.fields.iter().map(|f| Arc::new(f.moved(z.pos))).collect();
         let meshes = std::mem::take(&mut w.phys.meshes);
-        Ok(Self { things, born, ids: HashMap::new(), meshes, scene, height, by: z.pos })
+        Ok(Self { fields, things, born, ids: HashMap::new(), meshes, scene, height, by: z.pos })
     }
     /// Die nächsten `n` Dinge hinstellen. `true`, wenn alle stehen.
     pub fn settle(&mut self, w: &mut World, n: usize) -> Result<bool> {
@@ -103,7 +107,7 @@ impl Plot {
             }
         }
         w.entities.push(e);
-        Ok(())
+        w.start_effect(id)
     }
     /// Dinge aus der Szenendatei mit ihrer neuen Nummer
     pub fn born(&mut self) -> Vec<(u32, String)> {
@@ -130,6 +134,7 @@ impl Move for SceneDesc {
         self.shift_yard(by);
         self.sound.shift(by);
         self.mood.iter_mut().for_each(|m| m.pos += by);
+        self.decal.iter_mut().for_each(|d| d.pos += by);
         self.water.iter_mut().for_each(|w| w.shift(by));
     }
 }
@@ -142,7 +147,7 @@ impl World {
             self.phys.remove(*id);
         }
         self.yard.volumes.retain(|v| !gone.contains(&v.id));
-        self.fx.emitters.retain(|e| e.follow.is_none_or(|f| !gone.contains(&f)) && !gone.contains(&e.id));
+        self.fx.sources.retain(|e| e.follow.is_none_or(|f| !gone.contains(&f)) && !gone.contains(&e.id));
         self.entities.retain(|e| !gone.contains(&e.id) && e.attach.as_ref().is_none_or(|a| !gone.contains(&a.parent)));
     }
 }

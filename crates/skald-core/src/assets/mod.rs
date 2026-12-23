@@ -3,20 +3,28 @@
 //! Schrift und Rauschen in `assets` der Engine. Aufbereitetes landet in `cache/cooked`.
 mod breakables;
 mod cooker;
+mod faces;
+mod held;
 mod needs;
 mod speech;
+mod tables;
 mod upload;
+mod volumes;
 
 pub use cooker::{Cooker, Take, shard_name, voice_name};
+pub use faces::Surface;
 pub use needs::Needs;
 pub use skald_scene::Height;
 pub use skald_ui::{BuildInfo, Folder, GameInfo, Load, MaxSize, Split, Unsaved};
 pub use speech::Speech;
+pub use upload::Skies;
 
 use crate::files::Workspace;
 use crate::{
     anim::motion::Libs,
     files,
+    flat::Shelf,
+    land::Lands,
     save::Saves,
     settings::{Desk, Settings},
     text::Kit,
@@ -25,19 +33,15 @@ use crate::{
     world::Impacts,
 };
 use anyhow::{Context, Result, ensure};
-use cooker::stamp;
-use glam::Vec3;
-use skald_asset::{Mesh, MeshInfo, Texture};
+pub(crate) use cooker::stamp;
+use skald_asset::{MeshInfo, Model, Texture};
 use skald_render::MaterialDesc;
 use std::{
     collections::{BTreeMap, HashMap},
     ops::{Deref, DerefMut},
     path::PathBuf,
-    sync::{Arc, Mutex},
+    sync::Arc,
 };
-
-/// Dreiecke der Oberfläche eines Modells
-type Surface = Arc<Vec<[Vec3; 3]>>;
 
 #[derive(Clone)]
 pub struct Assets {
@@ -56,11 +60,15 @@ pub struct Assets {
     pub texts: Arc<Texts>,
     /// Spielstände, ohne Ordner nur im Speicher
     pub saves: Arc<Saves>,
-    /// Grobe Dreiecke von Modellen, auf denen etwas wächst
-    surfaces: Arc<Mutex<HashMap<String, (String, Surface)>>>,
+    /// Grobe Dreiecke der Modelle, auf denen etwas wächst oder an denen man anstößt
+    faces: faces::Faces,
     /// Bibliotheken aufgenommener Bewegungen
     pub libs: Libs,
     speech: speech::Cache,
+    /// Bilder für 2D-Szenen
+    pub shelf: Arc<Shelf>,
+    /// Länder, die schon gerechnet sind
+    pub(crate) lands: Lands,
 }
 
 impl Deref for Assets {
@@ -78,14 +86,21 @@ impl DerefMut for Assets {
 impl Assets {
     pub fn open(root: &Workspace, game: &str) -> Result<Self> {
         let folder = Folder::open(root, game)?;
-        let cook = Cooker::new(root, game, &folder.game);
+        let cook = Cooker::new(root, game, &folder.game, folder.packs.clone());
         // Im fertigen Spiel gibt es keine Rohdateien, dort liegt alles aufbereitet
         let h = cook.raw_or_cooked(&folder.info.height);
-        let height = if files::exists(&h) { Some(Arc::new(Height::load(&h)?)) } else { None };
+        let height = if folder.info.height == "none" {
+            Some(Arc::new(Height::none()))
+        } else if files::exists(&h) {
+            Some(Arc::new(Height::load(&h)?))
+        } else {
+            None
+        };
         let f = cook.raw_or_cooked("font.json");
         let font = Font::parse(&files::read_to_string(&f)?)?;
         let libs = Libs::new(&cook, &folder.game);
         let mut a = Self {
+            shelf: Arc::new(Shelf::new(&folder)),
             folder,
             cook,
             models: HashMap::new(),
@@ -95,13 +110,18 @@ impl Assets {
             texts: Default::default(),
             saves: Default::default(),
             desk: Desk::default(),
-            surfaces: Default::default(),
+            faces: Default::default(),
             libs,
             speech: Default::default(),
+            lands: Default::default(),
         };
         a.desk.settings = Settings::new(&a)?;
         a.refresh_words()?;
         Ok(a)
+    }
+    /// Name des Spiels, zugleich der seines Ordners
+    pub fn name(&self) -> &str {
+        self.game.file_name().and_then(|n| n.to_str()).unwrap_or("game")
     }
     /// Texte neu lesen, Schriften und Bilder der Oberfläche nur, wenn sich daran etwas geändert hat
     pub fn refresh_words(&mut self) -> Result<()> {
@@ -122,12 +142,14 @@ impl Assets {
         let game = root.game("bare");
         std::fs::create_dir_all(&game).unwrap();
         std::fs::write(game.join("materials.toml"), "").unwrap();
-        let cook = Cooker::new(&root, "bare", &game);
+        let folder = Folder::with(&root, &game, toml::from_str("title = 'bare'\nstart = 'bare'").unwrap());
+        let cook = Cooker::new(&root, "bare", &game, folder.packs.clone());
         let font = Font::parse(r#"{"x0":0,"y0":0,"h":1,"glyphs":{}}"#).unwrap();
         Self {
             libs: Libs::new(&cook, &game),
             cook,
-            folder: Folder::with(&root, &game, toml::from_str("title = 'bare'\nstart = 'bare'").unwrap()),
+            shelf: Arc::new(Shelf::new(&folder)),
+            folder,
             models: HashMap::new(),
             height: None,
             kit: Arc::new(Kit::bare(font.clone())),
@@ -136,48 +158,42 @@ impl Assets {
             saves: Default::default(),
             desk: Desk::default(),
             speech: Default::default(),
-            surfaces: Default::default(),
+            faces: Default::default(),
+            lands: Default::default(),
         }
     }
     /// Eigene Höhenkarte einer Szene
     pub fn height_map(&self, n: &str) -> Result<Arc<Height>> {
+        if n == "none" {
+            return Ok(Arc::new(Height::none()));
+        }
         let p = self.cook.raw_or_cooked(n);
         ensure!(files::exists(&p), "the height map {n} is missing in {}", self.game.display());
         Ok(Arc::new(Height::load(&p)?))
     }
 
+    /// `game.toml` neu lesen, samt den Paketen, die sie nennt
+    pub fn reread(&mut self) -> Result<()> {
+        self.folder.reread()?;
+        self.cook.repack(self.folder.packs.clone());
+        Ok(())
+    }
     pub fn characters(&self) -> Result<Vec<String>> {
         Ok(self.list("characters", "toml"))
     }
 
-    pub fn mesh(&self, name: &str) -> Result<Mesh> {
+    pub fn mesh(&self, name: &str) -> Result<Model> {
         self.cook.mesh(name)
-    }
-    /// Oberfläche eines Modells als Dreiecke, für Bewuchs
-    pub fn surface(&self, name: &str) -> Result<Surface> {
-        let key = stamp(&self.cook.mesh_files(name).0).unwrap_or_default();
-        if let Some((k, t)) = self.surfaces.lock().unwrap().get(name)
-            && *k == key
-        {
-            return Ok(t.clone());
-        }
-        let m = self.mesh(name)?;
-        let t: Surface = Arc::new(
-            m.rt_indices
-                .chunks_exact(3)
-                .map(|t| [0, 1, 2].map(|i| Vec3::from(m.vertices[t[i] as usize].pos)))
-                .collect(),
-        );
-        self.surfaces.lock().unwrap().insert(name.into(), (key, t.clone()));
-        Ok(t)
     }
     pub fn set(&self, name: &str) -> Result<[Texture; 3]> {
         self.cook.set(name)
     }
     /// Klänge: roh oder aus dem fertigen Spiel
-    pub fn sounds(&self) -> [PathBuf; 5] {
+    pub fn sounds(&self) -> Vec<PathBuf> {
         let [game, art, cooked] = [&self.game, &self.cook.art, &self.cook.cooked].map(|d| d.join("sounds"));
-        [game, art, cooked, self.game.join("speech"), self.cook.cooked.join("speech")]
+        let packs = self.packs.dirs().map(|d| d.join("sounds"));
+        let speech = [self.game.join("speech"), self.cook.cooked.join("speech")];
+        std::iter::once(game).chain(packs).chain([art, cooked]).chain(speech).collect()
     }
 
     /// Klang und Staub beim Aufprall, `impacts.toml` ist freiwillig
@@ -186,19 +202,37 @@ impl Assets {
             return Ok(Impacts::default());
         }
         let i: Impacts = self.toml("impacts.toml")?;
-        i.check().context("impacts.toml")?;
+        i.check(&crate::effects::Library::load(self)?).context("impacts.toml")?;
         Ok(i)
     }
 
     /// Aus `materials.toml` und allen Dateien in `materials/`
     pub fn materials(&self) -> Result<Vec<(String, MaterialDesc)>> {
-        let mut all: BTreeMap<String, MaterialDesc> = self.toml("materials.toml")?;
+        let mut all: BTreeMap<String, MaterialDesc> = Default::default();
+        // Zuerst die Pakete, dann überschreibt das Spiel, was es selbst haben will
+        for p in self.packs.list.iter() {
+            let f = p.dir.join("materials.toml");
+            if !files::exists(&f) {
+                continue;
+            }
+            let own: BTreeMap<String, MaterialDesc> =
+                toml::from_str(&files::read_to_string(&f)?).with_context(|| format!("error in {}", f.display()))?;
+            for (n, m) in own {
+                let twice = all.insert(n.clone(), m).is_some();
+                ensure!(!twice, "{}: the material '{n}' already exists in another package", f.display());
+            }
+        }
+        // Ein 2D-Spiel braucht keine
+        if self.has("materials.toml") || !self.is_flat_game() {
+            all.extend(self.toml::<BTreeMap<String, MaterialDesc>>("materials.toml")?);
+        }
         for f in self.list("materials", "toml") {
             let f = format!("materials/{f}.toml");
             for (n, m) in self.toml::<BTreeMap<String, MaterialDesc>>(&f)? {
                 ensure!(all.insert(n.clone(), m).is_none(), "{f}: the material '{n}' already exists in another file");
             }
         }
+        all.extend(self.land_materials()?);
         Ok(all.into_iter().collect())
     }
 }

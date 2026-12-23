@@ -1,4 +1,4 @@
-# Wie Orun schreitet, siehe skald docs motion#moves. Bibliothek: art/labor/animation/riese.toml
+# Wie Orun schreitet, siehe skald docs moves. Bibliothek: art/labor/animation/riese.toml
 # Tempo gilt für einen Menschen von 1,80 m: Orun ist 2,45-mal so groß, 1,7 m/s sind für ihn 0,7
 start = "wacht"
 

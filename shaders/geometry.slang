@@ -3,6 +3,8 @@
 // nur Tiefe und die Nummer des Dreiecks. 4. Je Pixel genau einmal das Material ausrechnen (resolve).
 // Dreiecke sind oft kleiner als ein Pixel; im Fragment-Shader würde jedes davon vier Pixel voll bezahlen.
 // Was im letzten Frame verdeckt war, wird nach dem ersten Zeichnen noch einmal gegen die neue Tiefe geprüft.
+#include "fields.slang"
 #include "geometry_cull.slang"
+#include "geometry_dice.slang"
 #include "geometry_draw.slang"
 #include "geometry_resolve.slang"

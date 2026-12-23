@@ -69,6 +69,10 @@ impl Workspace {
         if self.own.as_deref() == Some(name) {
             return self.dir.clone();
         }
+        // Ein Spiel neben `games/`, etwa das zum Prüfen eines Pakets
+        if let Some(rel) = name.strip_prefix("../") {
+            return self.dir.join(rel);
+        }
         let all = SHELVES.map(|s| self.dir.join(s).join(name));
         let [first, _] = &all;
         all.iter().find(|d| is_game(d)).unwrap_or(first).clone()

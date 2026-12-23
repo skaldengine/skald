@@ -32,7 +32,7 @@ cd mygame
 skald play
 ```
 
-`skald new` creates the folder `mygame`: a meadow between mountains with trees, a gate and a stone circle, a character that walks and runs, a crystal that reacts when touched, and a place to climb: stairs, a bridge, rocks and a slab that floats up and down. The models, textures and the height map are generated into the folder as ordinary files, about 30 MB. Replace them one by one. The name may contain the letters a–z, digits, `_` and `-`. An existing folder is never overwritten.
+`skald new` creates the folder `mygame`. [Which kind of game](kinds-of-games.md) shows the kinds to choose from: `--kind platformer`, `firstperson`, `topdown`, `strategy`, `puzzle`, `story` and others. Without `--kind` it is `thirdperson`: a meadow between mountains with trees, a gate and a stone circle, a character that walks and runs, a crystal that reacts when touched, and a place to climb: stairs, a bridge, rocks and a slab that floats up and down. The models, textures and the height map are generated into the folder as ordinary files, about 30 MB. Replace them one by one. The name may contain the letters a–z, digits, `_` and `-`. An existing folder is never overwritten.
 
 Every command works on the game you are in. From outside, name its folder: `skald --game path/to/mygame play`. [Which game](cli.md#which-game) explains this, and how several games share a folder.
 

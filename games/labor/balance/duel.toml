@@ -1,0 +1,11 @@
+# Every weapon against every other, one against one: skald balance duel
+scene = "pvp"
+each = "weapon"
+character = "pvp_soldat"
+rounds = 100
+level = "hard"
+distance = [6, 14, 26]
+weapons = ["smg", "shotgun", "rifle", "pistol"]
+[wish]
+win = [0.30, 0.70]
+kill_time = [0.0, 3.0]

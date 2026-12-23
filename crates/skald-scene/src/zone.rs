@@ -58,6 +58,7 @@ impl SceneDesc {
             );
             let d = Self::read(a, &z.scene).with_context(here)?;
             ensure!(d.zone.is_empty(), "{}: a zone cannot contain zones of its own", here());
+            ensure!(d.land.is_none(), "{}: a zone cannot bring a land, that belongs into scenes/{name}.toml", here());
             for n in named(&d) {
                 if let Some(o) = owner.insert(n.clone(), z.scene.clone()) {
                     anyhow::bail!("{}: the name '{n}' is already used in scenes/{o}.toml", here());

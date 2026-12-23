@@ -107,7 +107,7 @@ impl Net {
         // Von hinten, Menschen kommen von vorn
         let mut free = (0..self.players.len()).rev().filter(|k| self.players[*k].is_none());
         let k = match &mut self.role {
-            Role::Serve(s) => free.find(|k| s.door.sit_at(*k, name))?,
+            Role::Serve(s) => free.find(|k| s.door.sit_at(*k, name, true))?,
             Role::Follow(_) => return None,
             _ => free.next()?,
         };

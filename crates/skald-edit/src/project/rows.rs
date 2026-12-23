@@ -1,19 +1,20 @@
 //! Einzelne Zeilen eines `[[place]]`: Werte lesen und schreiben, Zeilen anfügen und entfernen.
-use super::{
-    Project,
-    query::{default_columns, text},
-};
+use super::{Project, query::text};
 use crate::{
     Item, RowId, ThingId, Value, json,
     text::{Block, Rows, write_value},
 };
 use anyhow::{Context, Result, bail, ensure};
-use skald_core::scene::Column;
+use skald_core::scene::{COLUMNS, Column, FLAT_COLUMNS};
 use std::collections::BTreeSet;
 
 pub fn columns(b: &Block) -> Vec<Column> {
     let t = text(b, "columns");
-    Column::list(if t.is_empty() { default_columns() } else { t }).unwrap_or_default()
+    // Zwei Werte in einer Zeile gibt es nur in der Ebene
+    let two = || b.rows().is_some_and(|r| r.rows().any(|l| l.words().count() == 2));
+    let flat = b.values().get("sprite").is_some() || t.is_empty() && b.key == "prefab" && two();
+    let own = if flat { FLAT_COLUMNS } else { COLUMNS };
+    Column::list(if t.is_empty() { own } else { t }, flat).unwrap_or_default()
 }
 /// Spalten, die zusammen einen Wert ergeben
 fn parts(path: &str) -> Option<&'static [Column]> {
@@ -59,8 +60,12 @@ impl Project {
             return self.set_row(id, r, p, &whole);
         }
         if let Some(p) = parts(path) {
-            let v = v.as_array().filter(|v| v.len() == 3).with_context(|| format!("{path} needs three numbers"))?;
-            set.extend(p.iter().zip(v).map(|(c, v)| (*c, write_value(v))));
+            // In der Ebene gibt es keine Spalte für z, und eine 0 braucht dort auch keine
+            let flat = !all.contains(&Column::Z);
+            let v = v.as_array().filter(|v| v.len() == 3 || flat && v.len() == 2);
+            let v = v.with_context(|| format!("{path} needs three numbers"))?;
+            let kept = p.iter().zip(v).filter(|(c, v)| !flat || all.contains(c) || v.as_f64() != Some(0.0));
+            set.extend(kept.map(|(c, v)| (*c, write_value(v))));
         } else if let (true, Some(v)) = (path == "scale", v.as_array()) {
             ensure!(v.len() == 3, "scale needs one or three numbers");
             let each = [Column::ScaleX, Column::ScaleY, Column::ScaleZ];

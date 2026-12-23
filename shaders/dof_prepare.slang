@@ -11,7 +11,7 @@ void dof_half(uint3 id: SV_DispatchThreadID) {
     for (int i = 0; i < 4; i++) {
         float2 uv = (float2(id.xy) * 2 + float2(i & 1, i >> 1) + .5) / pc.src_size;
         s[i].rgb = T2[pc.src].SampleLevel(S_POINT, uv, 0).rgb;
-        s[i].a = circle(T2[pc.depth].SampleLevel(S_POINT, uv, 0).x, pc.size.y);
+        s[i].a = circle(sharp_at(uv), pc.size.y);
         if (abs(s[i].a) < abs(c)) c = s[i].a;
     }
     float3 r = 0;

@@ -1,0 +1,8 @@
+# What `skald new --kind puzzle` makes besides the files in this folder. It is not copied into the game.
+about = "stones, mirrors and light on squares, levels as text, undo"
+models = [
+    "plain", "tile", "bollard", "stone", "socket", "mirror", "source", "altar", "beam", "crystal", "column",
+    "column_broken", "lintel", "tree0", "tree1", "meadow0", "meadow1", "rock0", "rock1", "wanderer",
+]
+textures = ["earth", "moss", "stone", "metal", "paint", "rock", "cloth", "wood"]
+sounds = ["slide", "click", "point", "win", "wind"]

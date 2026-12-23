@@ -1,0 +1,61 @@
+# A figure appears or vanishes: a column of light, sparks that rush together
+range = 150
+[[emitter]]
+name = "in"
+look = "spark"
+burst = 110
+shape = "ball"
+area = [1.3, 1.3, 1.3]
+at = [0, 0.9, 0]
+outward = -3.4
+life = [0.25, 0.45]
+size = [0.002, 0.005]
+color = [5, 9, 24, 1]
+fade = [0.3, 0.2]
+drag = 0
+[[emitter]]
+name = "flash"
+look = "flash"
+delay = 0.32
+burst = 2
+at = [0, 0.9, 0]
+life = [0.08, 0.14]
+size = [0.8, 1.2]
+color = [8, 13, 30, 1]
+stretch = 0
+fade = [0, 0.9]
+always = true
+[[emitter]]
+name = "rest"
+look = "glow"
+delay = 0.34
+burst = 80
+area = [0.3, 0.9, 0.3]
+at = [0, 0.9, 0]
+vel = [0, 0.9, 0]
+spread = 0.7
+life = [0.6, 1.7]
+size = [0.003, 0.008]
+color = [3, 6, 18, 1]
+drag = 1.4
+swirl = 1.4
+swirl_size = 0.5
+[[emitter]]
+name = "shock"
+look = "shock"
+delay = 0.32
+burst = 1
+at = [0, 0.9, 0]
+life = [0.35, 0.35]
+size = [3, 3]
+grow = [[0, 0.1], [0.3, 0.55], [1, 1]]
+color = [1, 1, 1, 0.9]
+fade = [0, 1]
+always = true
+[light]
+at = [0, 1, 0]
+color = [0.4, 0.55, 1]
+power = 60
+range = 12
+flicker = 0
+life = 0.7

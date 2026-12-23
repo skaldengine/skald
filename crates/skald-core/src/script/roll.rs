@@ -55,9 +55,9 @@ impl Rolled {
     }
     /// Eingabe für den nächsten Schritt. Gedreht wird nur einmal
     fn take(&mut self, now: &Input, t: u32) -> Input {
-        let i = self.open;
-        self.open = Input { look: Default::default(), wheel: 0.0, ..*now };
-        self.inputs.push_back((t, i));
+        let next = Input { look: Default::default(), wheel: 0.0, ..now.clone() };
+        let i = std::mem::replace(&mut self.open, next);
+        self.inputs.push_back((t, i.clone()));
         while self.inputs.len() > 128 {
             self.inputs.pop_front();
         }
@@ -74,7 +74,8 @@ impl Game {
         if self.world.borrow().base.is_none() {
             self.world.borrow_mut().begin_round();
         }
-        self.rolled.add(input);
+        let dt = input.dt.clamp(0.0, 0.25);
+        self.rolled.add(input.clone());
         n.borrow_mut().hear_round(&self.world.borrow());
         // Was von außen kommt, gilt erst, wenn die Vergangenheit stimmt
         let told = std::mem::take(&mut n.borrow_mut().deeds);
@@ -92,7 +93,7 @@ impl Game {
         let (count, hurry) = {
             let mut n = n.borrow_mut();
             let (now, rate) = (n.now, n.rules.desc.tick as f64);
-            n.round().map_or((0, false), |r| r.due(input.dt.clamp(0.0, 0.25), now, rate))
+            n.round().map_or((0, false), |r| r.due(dt, now, rate))
         };
         let (start, calm) = (Instant::now(), n.borrow().is_simulated());
         let mut marks = (vec![], vec![], false);
@@ -142,6 +143,7 @@ impl Game {
             n.borrow_mut().check(&w, t);
             w.begin(Input { dt, ..input });
             w.ui.begin(out);
+            w.pane_lines();
         }
         self.script.net_turn(n, &self.world, t)?;
         self.script.tick(&self.world)?;
@@ -219,7 +221,7 @@ impl Game {
             if t > from {
                 self.keep(n, t)?;
             }
-            let i = self.rolled.inputs.iter().find(|i| i.0 == t).map_or(Input::default(), |i| i.1);
+            let i = self.rolled.inputs.iter().find(|i| i.0 == t).map_or(Input::default(), |i| i.1.clone());
             if t + 1 == tick {
                 self.rolled.before = Some(self.world.borrow().moment());
             }

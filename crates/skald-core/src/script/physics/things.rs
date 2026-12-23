@@ -8,7 +8,7 @@ use super::super::{
 use crate::{
     phys::Drive,
     scene::VolumeDesc,
-    world::{Vehicle, World},
+    world::{Cart, World},
 };
 use mlua::{Lua, Table, UserData, UserDataFields, UserDataMethods};
 use serde::Deserialize;
@@ -87,15 +87,15 @@ impl UserData for VolumeU {
 
 #[derive(Clone, Copy)]
 pub(super) struct VehicleU(pub u32);
-fn vehicle<T>(lua: &Lua, id: u32, f: impl FnOnce(&mut Vehicle) -> T) -> R<T> {
-    attempt(lua, |w| match w.yard.vehicles.iter_mut().find(|v| v.id == id) {
+fn vehicle<T>(lua: &Lua, id: u32, f: impl FnOnce(&mut Cart) -> T) -> R<T> {
+    attempt(lua, |w| match w.yard.carts.iter_mut().find(|v| v.id == id) {
         Some(v) => Ok(f(v)),
         None => bad("this vehicle no longer exists"),
     })
 }
 impl UserData for VehicleU {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
-        f.add_field_method_get("alive", |lua, t| with(lua, |w| w.yard.vehicles.iter().any(|v| v.id == t.0)));
+        f.add_field_method_get("alive", |lua, t| with(lua, |w| w.yard.carts.iter().any(|v| v.id == t.0)));
         f.add_field_method_get("body", |lua, t| handle(lua, t.0));
         f.add_field_method_get("speed", |lua, t| vehicle(lua, t.0, |v| v.speed));
         f.add_field_method_get("drive", |lua, t| vehicle(lua, t.0, |v| v.pedals.drive));

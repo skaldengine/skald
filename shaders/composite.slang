@@ -81,7 +81,9 @@ void composite(uint3 id: SV_DispatchThreadID) {
     float3 plain = c;
     if (f->fire_count > 0)
         for (uint k = 0; k < f->fires_n; k++) fire(f, k, f->cam, d, t, j.x, c);
-    RW[pc.out_mask][px] = float4(changed(plain, c), 0, 0, 0);
+    // Die Strahlen durch das Feuer beginnen in jedem Bild anderswo. Zählte hier fast nur das neue Bild, bliebe das als
+    // Körnung stehen
+    RW[pc.out_mask][px] = float4(min(changed(plain, c), .35), 0, 0, 0);
     float4 fg = T3[pc.fog].SampleLevel(
         S_LINEAR, float3(uv + (j - .5) / float2(pc.fog_size.xy) * .8, z_slice(vz) - .5 / pc.fog_size.z), 0);
     c = c * fg.a + fg.rgb;

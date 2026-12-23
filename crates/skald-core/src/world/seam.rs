@@ -2,6 +2,7 @@
 use super::{AudioCmd, Entity, World};
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
+use std::sync::Arc;
 
 /// Szenenwechsel, den ein Skript angefordert hat
 #[derive(Clone, Debug)]
@@ -45,7 +46,13 @@ impl World {
         (self.cam, self.cut, self.fade) = (old.cam, false, old.fade);
         self.cam.pos += s.shift;
         self.cam.target += s.shift;
-        (self.shake, self.input, self.last_down) = (old.shake, old.input, old.last_down);
+        self.panes = std::mem::take(&mut old.panes);
+        for (c, _) in &mut self.panes.more {
+            (c.pos, c.target) = (c.pos + s.shift, c.target + s.shift);
+        }
+        self.panes.unseen.clear();
+        (self.shake, self.last_down, self.seat_last) = (old.shake, old.last_down, old.seat_last);
+        self.input = std::mem::take(&mut old.input);
         self.lead = old.clock();
         self.moods.inherit(&old.moods);
         if self.scene.weather.is_some() && old.scene.weather.is_some() {
@@ -112,6 +119,8 @@ impl Entity {
         (self.snow, self.glow, self.tint, self.variation) = (a.snow, a.glow, a.tint, a.variation);
         (self.dissolve, self.visible, self.wind, self.rt, self.far) = (a.dissolve, a.visible, a.wind, a.rt, a.far);
         (self.light, self.fire, self.paint) = (a.light.clone(), a.fire, a.paint.clone());
+        // Wischer meldet das neue Skript selbst wieder an
+        self.decals = Arc::new(a.decals.iter().filter(|d| d.wipe.is_none()).cloned().collect());
         self.channels = a.channels;
     }
     fn place(&mut self, a: &Entity, shift: Vec3) {

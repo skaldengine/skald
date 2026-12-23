@@ -1,6 +1,6 @@
 //! Die Kamera, wie das Spiel sie stellt.
 use super::Lens;
-use glam::Vec3;
+use glam::{Mat4, Vec3};
 
 #[derive(Clone, Copy, Debug)]
 pub struct Camera {
@@ -17,6 +17,14 @@ pub struct Camera {
     pub lens: Lens,
     /// Wackeln einer Handkamera, 0 = Stativ
     pub sway: f32,
+}
+impl Camera {
+    /// Aus der Welt vor das Auge: x rechts, y oben, −z vorn
+    pub fn view(&self) -> Mat4 {
+        let d = (self.target - self.pos).normalize_or(Vec3::NEG_Z);
+        let up = Mat4::from_axis_angle(d, self.roll.to_radians()).transform_vector3(Vec3::Y);
+        Mat4::look_at_rh(self.pos, self.target, up)
+    }
 }
 impl Default for Camera {
     fn default() -> Self {

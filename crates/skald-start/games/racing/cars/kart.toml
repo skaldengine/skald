@@ -1,0 +1,8 @@
+# The kart. What does not stand here comes from the preset: skald docs cars
+preset = "kart"             # also: hatchback, muscle, gt, rally, truck
+title = "Kart"
+model = "kart"
+[front]
+wheel = "kart_front"
+[rear]
+wheel = "kart_rear"

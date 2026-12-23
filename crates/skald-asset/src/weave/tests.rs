@@ -26,19 +26,19 @@ fn sheet(n: u32, size: f32) -> RawMesh {
 fn a_double_sheet_becomes_one_even_layer() {
     let mut raw = sheet(8, 1.0);
     raw.soften(&FabricDesc::default());
-    let m = raw.clone().cook(&[], &[]).unwrap();
+    let f = std::env::temp_dir().join(format!("skald-weave-{}.weave", std::process::id()));
+    let m = raw.clone().cook(&[], &[]).unwrap().save(&f).unwrap();
     let w = Weave::new(&raw, &m, &FabricDesc { spacing: 0.1, ..Default::default() }).unwrap();
     assert!((90..260).contains(&w.knots.len()), "{} points", w.knots.len());
     let area: f32 =
         w.tris.iter().map(|t| t.map(|k| w.at(k as usize))).map(|[a, b, c]| (b - a).cross(c - a).length() * 0.5).sum();
     assert!((area - 1.0).abs() < 0.2, "area {area}");
-    assert_eq!(w.threads.len(), m.vertices.len());
+    assert_eq!(w.threads.len(), m.figure.vertices.len());
     assert!(w.threads.windows(2).all(|t| t[0].vertex < t[1].vertex));
     for t in &w.threads {
         let p: Vec3 = (0..3).map(|k| w.at(t.knots[k] as usize) * t.weights[k] as f32 / 255.0).sum();
-        assert!(p.distance(m.vertices[t.vertex as usize].pos.into()) < 0.09);
+        assert!(p.distance(m.figure.vertices[t.vertex as usize].pos.into()) < 0.09);
     }
-    let f = std::env::temp_dir().join(format!("skald-weave-{}.weave", std::process::id()));
     w.save(&f).unwrap();
     let b = Weave::load(&f).unwrap();
     std::fs::remove_file(f).unwrap();

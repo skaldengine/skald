@@ -1,5 +1,6 @@
 //! Die Kommandozeile von `skald`: welche Unterbefehle es gibt und wer sie ausführt.
 mod shot;
+mod trial;
 pub mod values;
 mod win;
 
@@ -30,15 +31,25 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Cmd {
-    /// Create a new game in the folder <name>: playable, with terrain, a character, light and a script
+    /// Create a new game in the folder <name>: small, playable, with a bot that plays it. See skald docs kinds-of-games
+    #[command(after_help = format!("Kinds of games:\n{}", new::list()))]
     New {
         /// Name of the new game and its folder: a–z, digits, _ and -
         name: String,
+        /// Which kind of game, see the list below
+        #[arg(long, default_value = skald_start::DEFAULT)]
+        kind: String,
     },
     /// Bring a glTF model (.glb, .gltf) with materials, textures and skeleton into a game, or motions (.bvh, .glb)
     Import(import::Opts),
     /// List recorded motions, or draw them as a sheet
     Motions(tools::motions::Opts),
+    /// List cars, measure them on a test field, compare them. No graphics card needed
+    #[command(subcommand)]
+    Car(tools::car::Cmd),
+    /// Show a race track as a map, check it, lay the terrain against it
+    #[command(subcommand)]
+    Track(tools::track::Cmd),
     /// Play the game as players see it
     Play(Win),
     /// Develop: every saved file appears in the running game at once
@@ -67,10 +78,12 @@ enum Cmd {
     Test {
         /// Only this bot
         bot: Option<String>,
-        /// How many bots play at the same time. A large scene needs 2 to 3 GB for each
-        #[arg(long, default_value_t = tools::side_by_side::usual())]
-        jobs: usize,
+        /// At most this many at the same time. Without it as many as there are cores and free memory for
+        #[arg(long)]
+        jobs: Option<usize>,
     },
+    /// Let bots fight each other and count who wins with what, no graphics card needed
+    Balance(tools::balance::Opts),
     /// Let players of different styles wander through the game and report what goes wrong, with recordings and maps
     Playtest(tools::playtest::Opts),
     /// Compare the fixed views in pictures.toml with the stored pictures
@@ -85,6 +98,11 @@ enum Cmd {
     Doctor(doctor::Opts),
     /// Edit the text of a scene thing by thing: list, get, set, add, move, delete, split, … Answers with JSON
     Scene(tools::scene::Opts),
+    /// Look at the landscapes in lands/, or start one from a sentence: describe, map, at, section, flat, sketch
+    Land(tools::land::Opts),
+    /// Simulations without graphics: run years, try values, measure. Also asks the running dev mode
+    #[command(subcommand)]
+    Sim(tools::sim::Cmd),
     /// Build the finished game into dist/
     Build(tools::BuildOpts),
     /// Render the sound of a scene to a WAV file and a picture, or look at a sound file. No graphics card needed
@@ -92,6 +110,9 @@ enum Cmd {
     /// Translate the game: export, import and check the texts of all languages
     #[command(subcommand)]
     Text(tools::text::Cmd),
+    /// Packages: folders with parts, scripts and models that several games use
+    #[command(subcommand)]
+    Package(tools::package::Cmd),
     /// Look into the pack files (.skp) of a finished game
     #[command(subcommand)]
     Pack(tools::pack::Cmd),
@@ -151,8 +172,8 @@ pub fn run() -> Result<()> {
         return net::directory(o);
     }
     let (home, at) = (boot::home()?, std::env::current_dir()?);
-    if let Cmd::New { name } = &c.cmd {
-        return new::create(&at, name);
+    if let Cmd::New { name, kind } = &c.cmd {
+        return new::create(&at, name, kind);
     }
     let named = c.game.as_deref();
     match &c.cmd {
@@ -180,12 +201,24 @@ pub fn run() -> Result<()> {
     let root = here.root.clone();
     // Der laufende Dev-Modus weiß selbst, welches Spiel er zeigt
     if let Cmd::Live(w) = &c.cmd {
-        return client::call(&root, w);
+        return client::call(&root, here.game().ok(), w);
+    }
+    // Nur `add` braucht ein bestimmtes Spiel
+    if let Cmd::Package(p) = &c.cmd {
+        return tools::package::run(&here, p);
     }
     let (game, validate) = (here.game()?, c.validate);
     match c.cmd {
         Cmd::Import(o) => import::run(&root, game, &o),
         Cmd::Motions(o) => tools::motions::run(&root, game, &o),
+        Cmd::Car(o) => {
+            println!("{}", client::pretty(&tools::car::run(&root, game, &o)?));
+            Ok(())
+        }
+        Cmd::Track(o) => {
+            println!("{}", client::pretty(&tools::track::run(&root, game, &o)?));
+            Ok(())
+        }
         Cmd::Play(w) => open(&root, game, validate, w, false),
         Cmd::Dev { win, headless: false } => open(&root, game, validate, win, true),
         Cmd::Dev { win, .. } => {
@@ -205,8 +238,9 @@ pub fn run() -> Result<()> {
             o.out = place::output(&root, o.out);
             upscale::run(&root, game, validate, &o)
         }
-        Cmd::Check { all } => check(&root, game, all),
-        Cmd::Test { bot, jobs } => test(&root, game, bot.as_deref(), jobs),
+        Cmd::Check { all } => trial::check(&root, game, all),
+        Cmd::Test { bot, jobs } => trial::test(&root, game, tools::TestOpts { bot: bot.as_deref(), jobs }),
+        Cmd::Balance(o) => tools::balance::run(&root, game, &o),
         Cmd::Playtest(o) => {
             let r = tools::playtest::playtest(&root, game, &o)?;
             println!("{}", client::pretty(&r));
@@ -228,6 +262,11 @@ pub fn run() -> Result<()> {
             println!("{}", client::pretty(&tools::scene::run(&root, game, o)?));
             Ok(())
         }
+        Cmd::Land(o) => {
+            println!("{}", client::pretty(&tools::land::run(&root, game, o)?));
+            Ok(())
+        }
+        Cmd::Sim(c) => tools::sim::run(&root, game, c),
         Cmd::Material(o) => {
             println!("{}", client::pretty(&tools::material::run(&root, game, &o)?));
             Ok(())
@@ -238,24 +277,9 @@ pub fn run() -> Result<()> {
         Cmd::Net(c) => net::run(&root, game, c),
         // Kamen oben schon dran
         Cmd::New { .. } | Cmd::Live(_) | Cmd::Docs { .. } | Cmd::Pack(_) | Cmd::Directory(_) => Ok(()),
-        Cmd::Recipe { .. } | Cmd::Example | Cmd::Shaders { .. } => Ok(()),
+        Cmd::Recipe { .. } | Cmd::Example | Cmd::Shaders { .. } | Cmd::Package(_) => Ok(()),
         Cmd::Voice(o) => tools::voice(&root, game, &o),
         Cmd::Lips { name } => tools::lips(&root, game, &name),
         Cmd::Mcp => mcp::serve(&root, game),
     }
-}
-fn check(root: &Workspace, game: &str, all: bool) -> Result<()> {
-    let e = tools::check(root, game, all)?;
-    tools::hints(root, game)?.iter().for_each(|h| println!("{h}"));
-    e.iter().for_each(|e| println!("{e}"));
-    ensure!(e.is_empty(), "{} error{} found", e.len(), if e.len() == 1 { "" } else { "s" });
-    println!("Everything is fine");
-    Ok(())
-}
-fn test(root: &Workspace, game: &str, bot: Option<&str>, jobs: usize) -> Result<()> {
-    let r = tools::test(root, game, bot, jobs)?;
-    r.iter().for_each(|r| println!("{}", r.line()));
-    let bad = r.iter().filter(|r| !r.ok).count();
-    ensure!(bad == 0, "{bad} of {} bots failed", r.len());
-    Ok(())
 }

@@ -1,0 +1,15 @@
+# Fixed views for `skald compare`: it reports a picture that differs from the one stored in pictures/.
+[[picture]]
+name = "grid"
+scene = "start"
+at = 1
+cam = [-4.6, 1.1, 14]
+target = [0.4, 0.8, 26]
+fov = 48
+[[picture]]
+name = "course"
+scene = "start"
+at = 1
+cam = [-34, 34, 74]
+target = [30, 0, 4]
+fov = 50

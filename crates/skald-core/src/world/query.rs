@@ -24,13 +24,26 @@ impl World {
             "camera": { "pos": round(self.cam.pos), "target": round(self.cam.target), "fov": self.cam.fov },
             "fade": self.fade,
             "entities": e,
-            "counts": { "entities": self.entities.len(), "particles": self.fx.count(), "bodies": b, "colliders": c, "lights": lamps.len() },
+            "counts": {
+                "entities": self.entities.len(), "copies": self.copies(None, None, 0.0),
+                "particles": self.fx.count(), "decals": self.decal_count(),
+                "bodies": b, "colliders": c, "lights": lamps.len(),
+            },
             "store": self.store,
         });
         if filter == "lights" {
             j["lights"] = lamps.iter().map(|l| shape(l, &Mat4::IDENTITY)).collect();
         }
         j
+    }
+    /// Wie viele gestreute Kopien es gibt, auf Wunsch nur von einem Modell und um einen Ort
+    pub fn copies(&self, model: Option<&str>, at: Option<Vec3>, radius: f32) -> usize {
+        let near = |p: [f32; 3]| at.is_none_or(|a| a.distance(p.into()) <= radius);
+        let one = |f: &skald_render::Field| {
+            let kind = |k: u16| model.is_none_or(|m| f.looks.models[k as usize] == m);
+            f.seeds.iter().filter(|s| s.scale > 0.0 && kind(s.kind) && near(s.pos)).count()
+        };
+        self.fields.iter().map(|f| one(f)).sum()
     }
     /// Ein Ding mit allem, was man beim Prüfen wissen will
     fn describe(&self, e: &Entity) -> Value {

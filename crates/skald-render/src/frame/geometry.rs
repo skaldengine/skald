@@ -1,45 +1,58 @@
 //! Sichtbare Dreiecke finden und zeichnen, in zwei Durchgängen mit Verdeckungsprüfung. Danach je Pixel sein Material.
-use super::{Ctx, pipes::solid, pyramid::Pyramid};
+use super::{Ctx, pipes::solid, pyramid::Pyramid, sieve::*};
+use crate::fields::FieldSet;
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
-use skald_gpu::{Attach, Buffer, Cmd, FRAMES, Gpu, Pipe, Pipelines, gpu_location_readback, vk};
+use skald_gpu::{Attach, Buffer, Cmd, Gpu, Pipe, Pipelines, vk};
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct GeoPush {
     f: u64,
-    l: u64,
-    chunks: u64,
-    visible: u64,
-    retry: u64,
-    work: u64,
-    hzb: u32,
-    hzb_mips: u32,
-    hzb_size: [u32; 2],
+    w: u64,
     phase: u32,
-    work_count: u32,
+    level: u32,
     vis: u32,
     size: [u32; 2],
     dst: [u32; 5],
 }
+/// Gruppen nebeneinander, danach beginnt die nächste Zeile
+const WIDE: u32 = 256;
+
+/// Was es in diesem Bild zu prüfen gibt
+pub struct Task {
+    /// Dinge vorn in der Instanztabelle
+    pub things: u32,
+    /// Erste freie Zeile dahinter und wie viele es sind
+    pub rows: [u32; 2],
+    /// Tiefster Baum aller Netze
+    pub depth: u32,
+    pub fields: FieldSet,
+}
 
 pub struct Geometry {
     reset: Pipe,
-    cull_inst: Pipe,
-    cull_clust: Pipe,
-    cull_again: Pipe,
+    things: Pipe,
+    blocks: Pipe,
+    seeds: Pipe,
+    seeds_late: Pipe,
+    nodes: Pipe,
+    late: Pipe,
+    clusters: Pipe,
+    again: Pipe,
+    gather: Pipe,
     geo: Pipe,
     geo_cut: Pipe,
+    dice: Pipe,
+    geo_patch: Pipe,
     resolve: Pipe,
+    /// Boden einer Landschaft. Entsteht erst mit der ersten
+    land: Option<Pipe>,
     resolve_rich: Pipe,
     /// Ein Material hat Lack oder weitere Lagen
     pub rich: bool,
     pyramid: Pyramid,
-    lists: Buffer,
-    chunks: Buffer,
-    visible: Buffer,
-    retry: Buffer,
-    stats: [Buffer; FRAMES],
+    pub sieve: Sieve,
 }
 impl Geometry {
     pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
@@ -48,89 +61,128 @@ impl Geometry {
         let vis = vec![vk::Format::R32_UINT];
         Ok(Self {
             reset: pl.compute(file, "reset"),
-            cull_inst: pl.compute(file, "cull_instances"),
-            cull_clust: pl.compute(file, "cull_clusters"),
-            cull_again: pl.compute(file, "cull_again"),
+            things: pl.compute(file, "cull_things"),
+            blocks: pl.compute(file, "cull_blocks"),
+            seeds: pl.compute(file, "cull_seeds"),
+            seeds_late: pl.compute(file, "cull_seeds_late"),
+            nodes: pl.compute(file, "cull_nodes"),
+            late: pl.compute(file, "cull_late"),
+            clusters: pl.compute(file, "cull_clusters"),
+            again: pl.compute(file, "cull_again"),
+            gather: pl.compute(file, "gather"),
             geo: pl.add(solid("geometry", file, vec![("ms", S::MESH_EXT), ("fs", S::FRAGMENT)], vis.clone())),
-            geo_cut: pl.add(solid("geometry cut", file, vec![("ms_cut", S::MESH_EXT), ("fs_cut", S::FRAGMENT)], vis)),
+            geo_cut: pl.add(solid(
+                "geometry cut",
+                file,
+                vec![("ms_cut", S::MESH_EXT), ("fs_cut", S::FRAGMENT)],
+                vis.clone(),
+            )),
+            dice: pl.compute(file, "dice"),
+            geo_patch: pl.add(solid(
+                "geometry relief",
+                file,
+                vec![("ms_patch", S::MESH_EXT), ("fs_patch", S::FRAGMENT)],
+                vis,
+            )),
             resolve: pl.compute(file, "resolve"),
+            land: None,
             resolve_rich: pl.compute(file, "resolve_rich"),
             rich: false,
             pyramid: Pyramid::new(pl),
-            lists: gpu.gpu_buffer("lists", 128)?,
-            chunks: gpu.gpu_buffer("chunks", 65536 * 8)?,
-            visible: gpu.gpu_buffer("visible", 524288 * 8)?,
-            retry: gpu.gpu_buffer("retry", 524288 * 8)?,
-            stats: [(); FRAMES].map(|_| gpu.buffer("stats", 128, gpu_location_readback()).unwrap()),
+            sieve: Sieve::new(gpu)?,
         })
     }
 
-    /// Liste der Cluster, auf die das Bild der Dreiecke zeigt: Ding und Cluster
+    /// Gleich kommt eine Landschaft ins Bild
+    pub fn want_land(&mut self, pl: &mut Pipelines) -> Result<()> {
+        if self.land.is_none() {
+            self.land = Some(pl.compute("land.slang", "resolve_land"));
+            pl.refresh()?;
+        }
+        Ok(())
+    }
+
+    /// Liste der Cluster, auf die das Bild der Dreiecke zeigt: Ding und Cluster, dahinter die Teile von Reliefs
     pub fn clusters(&self) -> &Buffer {
-        &self.visible
+        &self.sieve.visible
+    }
+    /// Ihre Adresse
+    pub fn visible(&self) -> u64 {
+        self.sieve.visible.addr
     }
 
-    /// Gezeichnete Cluster und Dreiecke des letzten fertigen Bildes
-    pub fn counts(&self, n: u64) -> (u32, u32) {
-        let s: &[u32] = bytemuck::cast_slice(&self.stats[(n % FRAMES as u64) as usize].read()[..128]);
-        (s[13] + s[15], s[16])
-    }
-
-    /// `work`: siehe `work.rs`, `n`: Nummer des Bildes
-    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, work: &[[u32; 2]], n: u64) {
-        let (pl, t, hz) = (x.pl, x.t, &x.t.hzb);
-        let works = work.len() as u32;
-        let base = self.push(x, if work.is_empty() { 0 } else { cmd.data(work) }, works);
-        let push = |phase| GeoPush { phase, ..base };
+    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, j: &Task, n: u64) {
+        let (pl, t, hz, s) = (x.pl, x.t, &x.t.hzb, &self.sieve);
+        let base = GeoPush {
+            f: x.f,
+            w: cmd.data(&[s.gpu(x, n, j.fields.at, j.rows)]),
+            phase: 0,
+            level: 0,
+            vis: t.vis.tex,
+            size: t.res,
+            dst: [t.albedo.rw[0], t.normal[x.cur].rw[0], t.material.rw[0], t.motion.rw[0], t.emissive.rw[0]],
+        };
+        let indirect =
+            |cmd: &Cmd, p: Pipe, push: &GeoPush, q: u64| cmd.dispatch_indirect(pl.get(p), push, &s.lists, q * QUEUE);
+        let descend = |cmd: &Cmd, phase: u32| {
+            for d in 0..j.depth.min(7) {
+                let level = d + phase * 8;
+                indirect(cmd, self.nodes, &GeoPush { phase, level, ..base }, Q_NODES + level as u64);
+                cmd.barrier();
+            }
+        };
         cmd.scope("select", |cmd| {
             cmd.sampled(&[hz]);
-            cmd.dispatch(pl.get(self.reset), &push(0), [1, 1, 1]);
+            cmd.dispatch(pl.get(self.reset), &base, [1, 1, 1]);
             cmd.barrier();
-            cmd.dispatch(pl.get(self.cull_inst), &push(0), [works.min(4096), works.div_ceil(4096).max(1), 1]);
+            for (k, blocks) in j.fields.blocks.iter().enumerate() {
+                let g = blocks.div_ceil(64);
+                let push = GeoPush { level: k as u32, ..base };
+                cmd.dispatch(pl.get(self.blocks), &push, [g.min(WIDE), g.div_ceil(WIDE).max(1), 1]);
+            }
+            if j.fields.at != 0 {
+                cmd.barrier();
+                indirect(cmd, self.seeds, &base, Q_BLOCKS);
+            }
+            let g = j.things.div_ceil(64);
+            cmd.dispatch(pl.get(self.things), &base, [g.min(WIDE), g.div_ceil(WIDE).max(1), 1]);
             cmd.barrier();
-            cmd.dispatch_indirect(pl.get(self.cull_clust), &push(0), &self.lists, 0);
+            descend(cmd, 0);
+            indirect(cmd, self.clusters, &base, Q_CLUSTERS);
+            cmd.barrier();
+            indirect(cmd, self.dice, &base, Q_DICE);
             cmd.barrier();
         });
         cmd.scope("geometry", |cmd| self.draw(cmd, x, &base, false));
         cmd.scope("recheck", |cmd| {
+            let second = GeoPush { phase: 1, ..base };
             self.pyramid.record(cmd, x);
             cmd.sampled(&[hz]);
-            cmd.dispatch_indirect(pl.get(self.cull_again), &push(1), &self.lists, 12);
+            indirect(cmd, self.things, &second, Q_LATE_THINGS);
+            indirect(cmd, self.late, &second, Q_LATE_NODES);
+            if j.fields.at != 0 {
+                indirect(cmd, self.seeds_late, &second, Q_LATE_SEEDS);
+            }
+            cmd.barrier();
+            descend(cmd, 1);
+            indirect(cmd, self.clusters, &second, Q_CLUSTERS + 1);
+            indirect(cmd, self.again, &second, Q_RETRY);
+            cmd.barrier();
+            indirect(cmd, self.dice, &second, Q_DICE + 1);
             cmd.barrier();
             self.draw(cmd, x, &base, true);
             self.pyramid.record(cmd, x);
-            cmd.copy_buffer(&self.lists, 0, &self.stats[(n % FRAMES as u64) as usize], 0, 128);
+            indirect(cmd, self.gather, &base, Q_PAGES);
+            cmd.copy_buffer(&s.lists, 0, s.stats(n), 0, s.lists.size);
         });
         cmd.scope("materials", |cmd| {
             cmd.sampled(&[&t.vis]).storage(&[&t.albedo, &t.normal[x.cur], &t.material, &t.motion, &t.emissive]);
             let pipe = if self.rich { self.resolve_rich } else { self.resolve };
-            cmd.dispatch_px(pl.get(pipe), &push(0), t.res[0], t.res[1]);
+            cmd.dispatch_px(pl.get(pipe), &base, t.res[0], t.res[1]);
+            if let (Some(p), Some(_)) = (self.land, &x.v.land) {
+                cmd.dispatch_px(pl.get(p), &base, t.res[0], t.res[1]);
+            }
         });
-    }
-
-    /// Adresse der Liste gezeichneter Cluster
-    pub fn visible(&self) -> u64 {
-        self.visible.addr
-    }
-
-    fn push(&self, x: &Ctx, work: u64, work_count: u32) -> GeoPush {
-        let (t, hz) = (x.t, &x.t.hzb);
-        GeoPush {
-            work,
-            work_count,
-            f: x.f,
-            l: self.lists.addr,
-            chunks: self.chunks.addr,
-            visible: self.visible.addr,
-            retry: self.retry.addr,
-            hzb: hz.tex,
-            hzb_mips: hz.mips,
-            hzb_size: [hz.w(), hz.h()],
-            phase: 0,
-            vis: t.vis.tex,
-            size: t.res,
-            dst: [t.albedo.rw[0], t.normal[x.cur].rw[0], t.material.rw[0], t.motion.rw[0], t.emissive.rw[0]],
-        }
     }
 
     /// Erst Dichtes, dann Ausgeschnittenes. `again`: zweiter Durchgang mit dem, was die Prüfung nachreicht
@@ -138,11 +190,14 @@ impl Geometry {
         let clear = (!again).then_some([0.0; 4]);
         let push = |phase| GeoPush { phase, ..*base };
         let depth = Attach { img: &x.t.depth[x.cur], clear };
+        let l = &self.sieve.lists;
         cmd.render(&[Attach { img: &x.t.vis, clear }], Some(depth), |c| {
             c.bind(x.pl.get(self.geo), &push(again as u32));
-            c.mesh_tasks_indirect(&self.lists, if again { 36 } else { 24 });
+            c.mesh_tasks_indirect(l, (Q_SOLID + again as u64) * QUEUE);
             c.bind(x.pl.get(self.geo_cut), &push(2 | again as u32));
-            c.mesh_tasks_indirect(&self.lists, if again { 100 } else { 88 });
+            c.mesh_tasks_indirect(l, (Q_CUT + again as u64) * QUEUE);
+            c.bind(x.pl.get(self.geo_patch), &push(again as u32));
+            c.mesh_tasks_indirect(l, (Q_PATCH + again as u64) * QUEUE);
         });
     }
 }

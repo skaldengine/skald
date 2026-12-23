@@ -16,3 +16,15 @@ model = "glefe"
 offset = [0, 0, 0]
 second = 0.45
 blade = [0.56, 1.24, 0.12]
+# Schwere, nasse Tücher an einem Riesen: Sie folgen ihm, statt um ihn zu flattern
+[cloth.cape]
+weight = 2.5
+stiff = 0.3
+[cloth.skirt]
+weight = 3
+stiff = 0.4
+air = 0.6
+room = 0.6
+[cloth.kette]
+weight = 12
+air = 0.2

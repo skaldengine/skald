@@ -74,7 +74,12 @@ impl Char {
         (self.desc.step.min(self.desc.height * 0.4) * scale).max(0.0)
     }
     pub fn build(&self, id: u32, scale: f32) -> Build {
-        Build { id, radius: self.desc.radius * scale, height: self.desc.height * scale, foot: self.step(scale) + 0.02 }
+        Build {
+            id,
+            radius: self.desc.radius * scale,
+            height: self.desc.height * self.low * scale,
+            foot: self.step(scale) + 0.02,
+        }
     }
 }
 

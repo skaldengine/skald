@@ -18,6 +18,7 @@ pub enum Extra {
     PositionFetch,
     AsyncCompute,
     AsyncLoading,
+    World,
 }
 use Extra::*;
 use Usual::*;
@@ -56,7 +57,7 @@ const fn row(
     ExtraInfo { id, name, needs, used, otherwise, state }
 }
 /// Reihenfolge wie in [`Extra`]
-pub const EXTRAS: [ExtraInfo; 7] = [
+pub const EXTRAS: [ExtraInfo; 8] = [
     row(
         MemoryBudget,
         "memory_budget",
@@ -113,6 +114,14 @@ pub const EXTRAS: [ExtraInfo; 7] = [
         "copying between the frames, on the same queue",
         On,
     ),
+    row(
+        World,
+        "world",
+        "VK_EXT_mesh_shader, VK_KHR_ray_query and VK_KHR_acceleration_structure",
+        "every 3D scene",
+        "only 2D scenes run",
+        On,
+    ),
 ];
 
 /// Was die gewählte Karte davon hat und was gerade benutzt wird
@@ -143,7 +152,7 @@ impl Extras {
             f = f.push_next(&mut om);
         }
         unsafe { instance.get_physical_device_features2(card.phys, &mut f) };
-        let rays = rp.ray_tracing_pipeline != 0;
+        let rays = rp.ray_tracing_pipeline != 0 && card.lacks.is_empty();
         let (with, without) = (listed("SKALD_WITH"), listed("SKALD_WITHOUT"));
         let mut e = Self::default();
         for (id, yes) in [
@@ -154,6 +163,7 @@ impl Extras {
             (PositionFetch, pf.ray_tracing_position_fetch != 0),
             (AsyncCompute, card.side.is_some()),
             (AsyncLoading, card.side.is_some()),
+            (World, card.lacks.is_empty()),
         ] {
             let x = &EXTRAS[id as usize];
             let named = |l: &[String]| l.iter().any(|n| n == x.name);

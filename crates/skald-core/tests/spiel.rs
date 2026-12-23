@@ -77,7 +77,7 @@ fn fire_alone_is_an_entity() {
         "feuer",
         &[
             ("scenes/s.toml", "[[entity]]\nname = \"f\"\nfire = { power = 5 }"),
-            ("scenes/leer.toml", "[[entity]]\nname = \"f\""),
+            ("scenes/leer.toml", "[[entity]]\npos = [1, 0, 0]"),
             ("scripts/s.luau", ""),
         ],
     );

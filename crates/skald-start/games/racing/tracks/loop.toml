@@ -1,0 +1,43 @@
+# The course: a line of points in metres, the engine builds the road along it. skald docs racing
+# See it from above: skald track show loop
+title = "Loop"
+width = 8.5
+surface = "asphalt"
+verge = "grass"
+shoulder = 2.0
+start = 22
+columns = "x z y"
+points = """
+  0   48 0.03
+  0    8 0.03
+  0  -34 0.03
+  9  -56 0.03
+ 30  -61 0.03
+ 45  -45 0.03
+ 40  -22 0.03
+ 50   -4 0.03
+ 70    5 0.03
+ 76   25 0.03
+ 60   39 0.03
+ 40   32 0.03
+ 26   42 0.03
+ 27   62 0.03
+ 14   74 0.03
+  2   66 0.03
+"""
+[grid]
+slots = 8
+gap = 4
+[lines]
+rubber = 0.8
+[[kerb]]
+from = "auto"               # at every corner
+side = "both"
+width = 0.8
+height = 0.025
+[[wall]]                    # stacks of tyres where one would fly off
+from = 82
+to = 128
+side = "left"
+gap = 5
+kind = "tyres"

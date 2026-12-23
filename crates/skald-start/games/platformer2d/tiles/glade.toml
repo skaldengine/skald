@@ -1,0 +1,41 @@
+# Forest floor. The picture was made with code, see scripts/flat_art in the repository of Skald.
+normal = "glade_n"
+size = 96
+
+[tile.earth]
+key = "#"
+at = [0, 0]
+auto = "blob" # corners and edges from 2 x 3 tiles
+fill = { at = [2, 0], size = [4, 4] }
+joins = ["up", "down"]
+solid = true
+[[tile.earth.deco]]
+near = "?.?/?#?/???"
+at = [[0, 5], [1, 5], [2, 5], [3, 5], [4, 5], [5, 5]]
+offset = [0, 1]
+chance = 0.85
+sway = 0.07
+
+[tile.up]
+key = "/"
+at = [0, 3]
+joins = ["earth"]
+solid = "/"
+
+[tile.down]
+key = "\\"
+at = [1, 3]
+joins = ["earth"]
+solid = "\\"
+
+[tile.branch]
+key = "="
+at = [1, 4]
+solid = true
+one_way = true
+[[tile.branch.rule]]
+near = "???/.##/???"
+at = [[0, 4]]
+[[tile.branch.rule]]
+near = "???/##./???"
+at = [[2, 4]]

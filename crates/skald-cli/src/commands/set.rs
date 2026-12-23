@@ -10,8 +10,9 @@ use skald_gpu::{EXTRAS, extra};
 
 pub const SET: Command = Command::new(
     "set",
-    "Change a value in the running game without a file. Without value: show it. Keys: env.*, sky.*, \
+    "Change a value in the running game without a file. Without value: show it. Keys: env.*, sky.*, effect.<name>.*, effect.<name>.<emitter>.*, \
      weather.state/wet/puddles/snow_depth, quality.*, feature.<name> (see skald doctor), material.<name>.*, \
+     canvas.*, layer.<name>.*, \
      <entity>.pos/yaw/scale/tint/glow/snow/visible/dissolve, time.scale",
     &[must("key", Text, "Key"), may("value", Text, "New value: 0.5, true, 1;0.8;0.5")],
     show_or_set,
@@ -28,6 +29,8 @@ fn show_or_set(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     })
 }
 
+const FLAT: &str = "this scene is not 2D, it has no [canvas]";
+
 /// Wert lesen und wahlweise setzen. Rückgabe: alter Wert.
 pub fn set(d: &mut Dev, s: &mut Session, key: &str, new: Option<Value>) -> Result<Value> {
     let p: Vec<&str> = key.split('.').collect();
@@ -36,12 +39,16 @@ pub fn set(d: &mut Dev, s: &mut Session, key: &str, new: Option<Value>) -> Resul
         "sky" if p.len() == 2 => sky(s, key, p[1], new),
         "weather" if p.len() == 2 => weather(s, p[1], new),
         "quality" if p.len() == 2 => quality(s, key, p[1], new),
+        "canvas" if p.len() >= 2 => canvas(s, key, &p[1..], new),
+        "layer" if p.len() == 3 => layer(s, key, p[1], p[2], new),
         "feature" if p.len() == 2 => feature(s, p[1], new),
         "material" if p.len() >= 3 => material(d, s, key, p[1], &p[2..], new),
+        "effect" if p.len() >= 3 => effect(s, key, p[1], &p[2..], new),
         "time" if key == "time.scale" => time_scale(s, new),
         name if p.len() == 2 => entity(s, key, name, p[1], new),
         _ => bail!(
-            "'{key}': expected env.<value>, sky.<value>, weather.<value>, quality.<value>, material.<name>.<value>, <entity>.<value> or time.scale"
+            "'{key}': expected env.<value>, sky.<value>, weather.<value>, quality.<value>, material.<name>.<value>, \
+             effect.<name>.<emitter>.<value>, canvas.<value>, layer.<name>.<value>, <entity>.<value> or time.scale"
         ),
     }
 }
@@ -81,6 +88,30 @@ fn quality(s: &mut Session, key: &str, field: &str, new: Option<Value>) -> Resul
     }
     Ok(old)
 }
+/// Aus `[canvas]` einer 2D-Szene, auch tiefer: `look.bloom`
+fn canvas(s: &mut Session, key: &str, path: &[&str], new: Option<Value>) -> Result<Value> {
+    let mut j = serde_json::to_value(&s.e.game.world.borrow().flat.as_ref().context(FLAT)?.desc.canvas)?;
+    let set = new.is_some();
+    let old = dig(&mut j, path, new, key)?;
+    if set {
+        s.e.game.eval(&format!("canvas:set{{ {} = {} }}", path[0], lua(&j[path[0]], false)))?;
+    }
+    Ok(old)
+}
+fn layer(s: &mut Session, key: &str, name: &str, field: &str, new: Option<Value>) -> Result<Value> {
+    let old = {
+        let w = s.e.game.world.borrow();
+        let all = &w.flat.as_ref().context(FLAT)?.desc.layers;
+        let have = || all.iter().map(|l| &l.name[..]).collect::<Vec<_>>().join(", ");
+        let l = all.iter().find(|l| l.name == name);
+        let l = l.with_context(|| format!("{key}: there is no layer '{name}'. Available: {}", have()))?;
+        dig(&mut serde_json::to_value(l)?, &[field], None, key)?
+    };
+    if let Some(v) = new {
+        s.e.game.eval(&format!("canvas:layer({name:?}, {{ {field} = {} }})", lua(&v, false)))?;
+    }
+    Ok(old)
+}
 /// Weg der Grafikkarte ein- oder ausschalten, siehe `EXTRAS`
 fn feature(s: &mut Session, name: &str, new: Option<Value>) -> Result<Value> {
     let names = || EXTRAS.iter().map(|e| e.name).collect::<Vec<_>>().join(", ");
@@ -109,6 +140,22 @@ fn material(d: &mut Dev, s: &mut Session, key: &str, name: &str, path: &[&str], 
         m.1 = serde_json::from_value(j).with_context(|| key.to_string())?;
         s.e.use_materials(&mats)?;
         d.mats = mats;
+    }
+    Ok(old)
+}
+/// `effect.torch.embers.rate`: Die Quelle wird mit ihrem Namen genannt, `effect.torch.light.power` geht auch
+fn effect(s: &mut Session, key: &str, name: &str, path: &[&str], new: Option<Value>) -> Result<Value> {
+    let mut w = s.e.game.world.borrow_mut();
+    let mut j = serde_json::to_value(&**w.effects.get(name)?)?;
+    let set = new.is_some();
+    let names: Vec<String> =
+        j["emitter"].as_array().into_iter().flatten().filter_map(|e| e["name"].as_str().map(String::from)).collect();
+    let old = match names.iter().position(|n| n == path[0]) {
+        Some(i) => dig(&mut j["emitter"][i], &path[1..], new, key)?,
+        None => dig(&mut j, path, new, key).with_context(|| format!("the emitters are {}", names.join(", ")))?,
+    };
+    if set {
+        w.effects.put(name, serde_json::from_value(j).with_context(|| key.to_string())?)?;
     }
     Ok(old)
 }
@@ -164,6 +211,7 @@ fn lua(v: &Value, vectors: bool) -> String {
             let all = o.iter().map(|(k, v)| format!("{k} = {}", lua(v, false)));
             format!("{{ {} }}", all.collect::<Vec<_>>().join(", "))
         }
+        Value::Null => "nil".into(),
         v => v.to_string(),
     }
 }

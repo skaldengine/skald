@@ -5,7 +5,7 @@ use crate::{
     text::{Block, Path},
 };
 use serde::Serialize;
-use skald_core::scene::{COLUMNS, Column};
+use skald_core::scene::Column;
 
 /// Was man in einer Liste über ein Ding zeigt
 #[derive(Clone, Debug, PartialEq)]
@@ -193,7 +193,4 @@ fn info(file: &str, b: &Block, first: usize) -> Info {
 fn first_model(b: &Block) -> Option<String> {
     let at = text(b, "columns").split_whitespace().position(|c| c == "model")?;
     b.rows()?.rows().find_map(|l| l.words().nth(at)).map(String::from)
-}
-pub(super) fn default_columns() -> &'static str {
-    COLUMNS
 }

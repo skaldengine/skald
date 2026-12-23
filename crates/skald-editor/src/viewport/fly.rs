@@ -100,6 +100,11 @@ pub fn focus(cx: &mut Cx) {
     let w = l.game.world.borrow();
     for i in cx.ed.select.items() {
         for e in cx.ed.docs.map.ids(*i).iter().filter_map(|id| w.get(*id)) {
+            if let Some(c) = super::flat::corners(&w, e).filter(|_| w.is_flat()) {
+                let c = c.map(|c| c.extend(0.0));
+                (lo, hi) = c.iter().fold((lo, hi), |(lo, hi), p| (lo.min(*p), hi.max(*p)));
+                continue;
+            }
             let (mid, r) = l.a.models.get(&e.model).map_or((e.pos, 0.5), |m| {
                 (e.xform().transform_point3(m.center), m.radius * e.scale.abs().max_element())
             });
@@ -120,5 +125,8 @@ pub fn focus(cx: &mut Cx) {
 }
 /// Zur Ansicht von einer Seite wechseln oder zurück
 pub fn side(l: &mut super::Look, s: Option<Side>) {
-    l.side = if l.side == s { None } else { s };
+    // 2D hat nur eine Seite
+    if !l.flat {
+        l.side = if l.side == s { None } else { s };
+    }
 }

@@ -16,8 +16,9 @@ pub fn hints(a: &Assets) -> Vec<String> {
         return vec![];
     }
     let stands = |s: &String| {
-        SceneDesc::load(a, s)
-            .is_ok_and(|d| d.height.is_none() && (!d.scatter.is_empty() || d.descs().any(|e| e.ground)))
+        SceneDesc::load(a, s).is_ok_and(|d| {
+            d.height.is_none() && d.land.is_none() && (!d.scatter.is_empty() || d.descs().any(|e| e.ground))
+        })
     };
     let all: Vec<_> = a.list("scenes", "toml").into_iter().filter(stands).collect();
     if all.is_empty() {

@@ -1,11 +1,14 @@
 //! Klänge, die ein Baustein der Engine von sich aus spielt, etwa `hieb` in `skald/combat`.
 use super::sounds::Sounds;
-use skald_core::{assets::Assets, audio::book::Book, files, script::STD};
+use skald_core::{assets::Assets, audio::book::Book, files, files::Workspace, script::STD};
 
 /// Ein Hinweis je Klang, den ein eingebundener Baustein sucht und den das Spiel nicht hat
 pub fn hints(a: &Assets, sounds: &Sounds) -> Vec<String> {
-    let lua = files::walk(&a.game).into_iter().filter(|p| p.extension().is_some_and(|x| x == "luau"));
-    let own: String = lua.filter_map(|p| files::read_to_string(p).ok()).collect();
+    let lua = files::walk(&a.game).into_iter().filter(|p| Workspace::is_source(&a.game, p));
+    let own: String = lua
+        .filter(|p| p.extension().is_some_and(|x| x == "luau"))
+        .filter_map(|p| files::read_to_string(p).ok())
+        .collect();
     let book = Book::load(a).ok();
     let known = |n: &str| book.as_ref().is_some_and(|b| b.sound.get(n).is_some());
     let std = STD;

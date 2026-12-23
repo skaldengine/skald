@@ -102,6 +102,10 @@ impl Ui {
         let (sheets, frames) = Default::default();
         Self { font, items: vec![], width: 1920.0, k: 1.0, kit, sheets, frames }
     }
+    /// Größe des Bildschirms in Punkten
+    pub fn size(&self) -> [u32; 2] {
+        [self.width * self.k, 1080.0 * self.k].map(|v| v.round() as u32)
+    }
     pub fn begin(&mut self, out: [u32; 2]) {
         self.items.clear();
         self.k = out[1] as f32 / 1080.0;

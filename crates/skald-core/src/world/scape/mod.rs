@@ -1,0 +1,127 @@
+//! Eine Landschaft im Spiel: Wasser um die Kamera, Gegenden mit ihrem Wetter, Stämme um die Figuren, was gefällt ist.
+mod grove;
+pub mod region;
+mod trunks;
+
+pub(crate) use grove::Grove;
+pub(crate) use trunks::is_plant;
+
+use super::World;
+use crate::{assets::Height, land::Country, scene::SceneDesc};
+use glam::{Vec2, Vec3Swizzles};
+use serde_json::{Value, json};
+use std::{
+    collections::{BTreeMap, HashSet},
+    sync::Arc,
+};
+use trunks::Cell;
+
+/// So weit darf die Kamera wandern, bevor das Wasser nachrückt
+const DRIFT: f32 = 90.0;
+
+pub struct Scape {
+    pub country: Arc<Country>,
+    /// Trägt das Wasser, das gerade gilt, wie die Szene einer Zone
+    pub(super) scene: SceneDesc,
+    /// Um diese Stelle liegt es
+    center: Option<Vec2>,
+    /// Gefällte und gepflückte Pflanzen
+    pub felled: HashSet<u64>,
+    /// Feste Stämme um die Figuren
+    trunks: BTreeMap<(i32, i32), Cell>,
+    next: u32,
+    /// In diesen Gegenden ist die Kamera
+    inside: HashSet<usize>,
+    /// Diese bestimmt das Wetter
+    ruler: Option<usize>,
+    tick: u32,
+    region_tick: u32,
+}
+impl Scape {
+    pub fn new(h: Option<&Arc<Height>>) -> Option<Box<Self>> {
+        let country = h?.soil::<Country>()?;
+        Some(Box::new(Self {
+            country,
+            scene: SceneDesc::default(),
+            center: None,
+            felled: HashSet::new(),
+            trunks: BTreeMap::new(),
+            next: 0,
+            inside: HashSet::new(),
+            ruler: None,
+            tick: 0,
+            region_tick: 0,
+        }))
+    }
+}
+impl World {
+    /// Ein anderes Land unter derselben Szene. Gefälltes bleibt gefällt
+    pub(super) fn renew_scape(&mut self) {
+        let old = std::mem::replace(&mut self.scape, Scape::new(self.height.as_ref()));
+        for t in old.iter().flat_map(|s| s.trunks.values()).flat_map(|c| c.bodies()) {
+            self.phys.remove(t);
+        }
+        self.recall_plants();
+        self.tend_trunks(true);
+    }
+    /// Wasser um die Kamera nachziehen. Rückgabe: Es ist neues da, und es hat Eile
+    pub(super) fn tend_scape(&mut self) -> (bool, bool) {
+        let eye = self.eye.xz();
+        let Some(s) = self.scape.as_mut().filter(|s| s.country.waters.any()) else { return (false, false) };
+        if s.center.is_some_and(|c| c.distance(eye) < DRIFT) {
+            return (false, false);
+        }
+        let first = s.center.is_none();
+        s.center = Some(eye);
+        let new = s.country.waters.near(eye);
+        let change = new != s.scene.water;
+        s.scene.water = new;
+        (change, first)
+    }
+    /// Eine Pflanze fällen oder pflücken. `false`: Dort steht keine mit dieser Nummer
+    pub fn cut_plant(&mut self, id: u64) -> bool {
+        let Some(s) = &mut self.scape else { return false };
+        let Some(p) = s.country.flora.plant(&s.country.land, id).filter(|_| !s.felled.contains(&id)) else {
+            return false;
+        };
+        s.felled.insert(id);
+        let trunk = s.trunks.values_mut().find_map(|c| c.take(id));
+        if let Some(t) = trunk {
+            self.phys.remove(t);
+        }
+        // Wo sie stand, führt jetzt ein Weg
+        if let Some(n) = &mut self.ai.nav {
+            n.stain(p.pos - 2.0, p.pos + 2.0);
+        }
+        self.note_plants();
+        true
+    }
+    /// Gefälltes gehört in den Spielstand
+    fn note_plants(&mut self) {
+        let Some(s) = &self.scape else { return };
+        let mut ids: Vec<u64> = s.felled.iter().copied().collect();
+        ids.sort_unstable();
+        let all = self.store.entry("_felled").or_insert_with(|| json!({}));
+        if let Some(all) = all.as_object_mut() {
+            all.insert(s.country.name.clone(), json!(ids));
+        }
+        self.store_dirty = true;
+    }
+    /// Nach dem Laden eines Spielstands
+    pub(crate) fn recall_plants(&mut self) {
+        let Some(s) = &mut self.scape else { return };
+        let list = self.store.get("_felled").and_then(|f| f.get(&s.country.name)).and_then(Value::as_array);
+        s.felled = list.into_iter().flatten().filter_map(Value::as_u64).collect();
+        for id in s.felled.clone() {
+            if let Some(t) = s.trunks.values_mut().find_map(|c| c.take(id)) {
+                self.phys.remove(t);
+            }
+        }
+    }
+    /// Die Szene wird verlassen und nichts aus ihr behalten
+    pub(crate) fn forget_plants(&mut self) {
+        if let (Some(s), Some(all)) = (&self.scape, self.store.get_mut("_felled").and_then(Value::as_object_mut)) {
+            all.remove(&s.country.name);
+        }
+    }
+}

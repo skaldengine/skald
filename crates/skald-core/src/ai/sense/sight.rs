@@ -1,6 +1,6 @@
 //! Sehen: Sichtfeld, Entfernung, Licht, Deckung nach Körperteilen. Jeder schaut zehnmal in der Sekunde, reihum.
 use super::{SenseDesc, Senses, Track};
-use crate::world::{Char, Entity, Look, World};
+use crate::world::{CHAR, Char, Entity, Look, World};
 use glam::Vec3;
 
 /// Alle so vielen Bilder ist einer an der Reihe
@@ -32,7 +32,7 @@ impl Senses {
     pub(super) fn watch(&mut self, w: &World, frame: u32) {
         let dt = w.dt * TURNS as f32;
         let seers: Vec<u32> = self.list.keys().copied().filter(|id| (frame + id).is_multiple_of(TURNS)).collect();
-        let marks: Vec<u32> = w.entities.iter().filter(|e| e.char.is_some() && e.visible).map(|e| e.id).collect();
+        let marks: Vec<u32> = w.entities.of(CHAR).filter(|e| e.visible).map(|e| e.id).collect();
         for id in seers {
             let d = self.list[&id].clone();
             for of in marks.iter().filter(|m| **m != id) {

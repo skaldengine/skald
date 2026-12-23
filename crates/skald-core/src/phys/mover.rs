@@ -71,7 +71,7 @@ impl Phys {
             snap_to_ground: (d.snap > 0.0).then_some(abs(d.snap)),
             ..Default::default()
         };
-        let mut f = QueryFilter::default().groups(group(FEEL, FIXED | HEAVY | SOIL)).exclude_sensors();
+        let mut f = QueryFilter::default().groups(group(FEEL, FIXED | FIRM | SOIL)).exclude_sensors();
         f.exclude_collider = Some(own);
         let mut met: Vec<CharacterCollision> = vec![];
         let q = self.w.query_pipeline_with_filter(f);

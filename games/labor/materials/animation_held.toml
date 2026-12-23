@@ -70,6 +70,7 @@ a = { set = "animation_haar", size = 1.0, uv = true, tint = [0.4, 0.24, 0.1] }
 two_sided = true
 snow = 0.0
 [animation_holz]
+contact = 0.3
 a = { set = "animation_leder", size = 0.1, tint = [1.05, 0.8, 0.58], bump = 0.4 }
 wear = 0.5
 snow = 0.0

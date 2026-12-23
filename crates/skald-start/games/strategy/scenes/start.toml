@@ -1,0 +1,131 @@
+# A clearing with a core in the middle, ore around it, and woods from which the raiders come.
+# All keys: skald docs scene-format
+[env]
+sun_angle = 128             # compass direction in degrees
+sun_height = 30
+sun_color = [1.0, 0.80, 0.58]
+sun_strength = 9.0
+sun_size = 1.2
+moon = false
+sky = 0.8
+clouds = 0.4
+aurora = 0.0
+zenith = [0.080, 0.190, 0.430]
+horizon = [0.52, 0.56, 0.60]
+fog = 0.006
+fog_height = 16
+exposure = 0.95
+contrast = 1.12
+saturation = 1.1
+vignette = 0.25
+wind = 0.8
+snowfall = 0.0
+snow_cover = 0.0
+
+[camera]
+pos = [0, 24, 17]
+target = [0, 0, 1]
+fov = 36
+
+[nav]                       # ways for everybody: skald docs ai
+area = [-46, -46, 46, 46]
+
+[[entity]]
+name = "clearing"
+model = "clearing"
+
+# ---------------- The core
+[[entity]]
+name = "base"
+model = "pedestal"
+scale = 1.9
+collider = { shape = "box", size = [0.45, 0.5, 0.45], offset = [0, 0.5, 0] }
+[[entity]]
+name = "core"
+model = "crystal"
+pos = [0, 3.1, 0]
+scale = 1.5
+glow = 1.6
+paint = { crystal = "core" }
+light = { color = [1.0, 0.62, 0.22], power = 30, radius = 0.4, range = 14 }
+
+# ---------------- Ore: it does not run out
+[[place]]
+model = "crystal"
+tags = ["ore"]
+glow = 0.7
+collider = { shape = "cylinder", size = [0.35, 0.6], offset = [0, 0.2, 0] }
+rows = """
+ 9.5 0.35 -5.5   10  8 0 1.5
+10.8 0.30 -4.2   80 -9 0 1.2
+11.2 0.40 -6.4  140  5 7 1.8
+-10  0.35 -7.0   30 -7 0 1.5
+-11.4 0.3 -5.8  200  9 0 1.2
+-12  0.40 -7.8   90  4 8 1.8
+ 3.0 0.35 13.0   60  6 0 1.5
+ 4.6 0.30 14.0  170 -8 0 1.2
+ 1.4 0.40 14.4  250  5 5 1.8
+"""
+[[place]]                   # the rock it grows from, on the far side
+model = "rock1"
+collider = { shape = "cylinder", size = [0.7, 0.5], offset = [0, 0.3, 0] }
+rows = """
+12.3 -0.1 -5.4   40  0 0 1.2
+12.6 -0.2 -7.4  190  0 9 0.8
+10.4 -0.2 -7.9  300  0 0 0.7
+-13.0 -0.1 -6.4  80  0 0 1.2
+-11.6 -0.2 -9.2 210  8 0 0.9
+-13.6 -0.2 -8.4 330  0 0 0.6
+ 3.0 -0.1 15.6  130  0 0 1.2
+ 5.6 -0.2 15.4  260  0 7 0.8
+ 0.2 -0.2 15.7   20  0 0 0.7
+"""
+
+# ---------------- Where raiders come from
+[[entity]]
+name = "west"
+pos = [-38, 0, 10]
+tags = ["edge"]
+[[entity]]
+name = "north"
+pos = [6, 0, -38]
+tags = ["edge"]
+[[entity]]
+name = "east"
+pos = [38, 0, 14]
+tags = ["edge"]
+
+[[scatter]]
+models = ["rock0", "rock1", "rock2"]
+count = 90
+seed = 5
+radius = [15, 70]
+scale = [0.5, 2.2]
+sink = 0.2
+tilt = 14
+spacing = 3.0
+clump = 0.5
+collide = 0.75
+[[scatter]]
+models = ["tree0", "tree1", "tree0"]
+count = 520
+seed = 9
+radius = [19, 105]
+scale = [0.75, 1.45]
+sink = 0.1
+align = 0
+tilt = 3
+spacing = 3.2
+clump = 0.65
+wind = true
+collide = 0.3
+[[scatter]]
+models = ["meadow0", "meadow1"]
+count = 2600
+seed = 3
+radius = [5.5, 44]
+scale = [0.9, 1.9]
+spacing = 0.9
+clump = 0.5
+wind = true
+rt = false

@@ -47,7 +47,7 @@ fn boxes_find_what_a_full_search_finds() {
             .map(|i| (i, search::distance(&q, &t.rows[i])))
             .min_by(|a, b| a.1.total_cmp(&b.1))
             .unwrap();
-        assert_eq!(t.search(&q, f32::MAX, None).unwrap().1, all.1);
+        assert_eq!(t.search(&q, f32::MAX, None, 1).unwrap().1, all.1);
     }
 }
 #[test]

@@ -1,0 +1,12 @@
+//! Bausteine für alle Arten von Spielen: Bauteile an Dingen, Steuerungen, Ansichten, Phasen, Punkte.
+//! Beschrieben in docs/en/building-blocks.md.
+macro_rules! kit {
+    ($($name:literal)*) => { &[$((concat!("skald/", $name), include_str!(concat!("../../lua/", $name, ".luau")))),*] };
+}
+#[rustfmt::skip]
+pub(super) const KIT: &[(&str, &str)] = kit![
+    "who" "parts" "parts/door" "parts/switch" "parts/use" "parts/trigger" "parts/pickup" "parts/health" "parts/hurt"
+    "parts/checkpoint" "parts/spawn" "parts/mover" "parts/spin" "parts/bounce"
+    "health" "spawn" "move" "move/feel" "view" "view/base" "view/first" "view/third" "view/top" "view/side"
+    "view/over" "view/orbit" "player" "players" "phase" "score" "pointer" "grid" "board"
+];

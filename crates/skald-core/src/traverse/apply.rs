@@ -8,7 +8,7 @@ use super::{
 use crate::{
     anim::{Hold, Input},
     phys::Touch,
-    world::{Char, Event, World},
+    world::{CLIMB, Char, Event, World},
 };
 use glam::{Quat, Vec3};
 
@@ -143,7 +143,9 @@ impl World {
     }
     /// Freie Seile schwingen aus, danach folgen die Modelle ihren Punkten
     pub(crate) fn move_ropes(&mut self, wind: Vec3) {
-        for k in 0..self.entities.len() {
+        let mut from = 0;
+        while let Some(k) = self.entities.next(from, CLIMB) {
+            from = k + 1;
             let Some(mut c) = self.entities[k].rope.take() else { continue };
             let e = &self.entities[k];
             let (at, id) = (e.pos, e.id);

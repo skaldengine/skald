@@ -1,0 +1,115 @@
+//! Flüsse, Seen und Meer eines Landes als `[[water]]`. Das ganze Land voll Wasser fasst keine Karte: In der Welt steht
+//! immer nur, was um die Kamera liegt, weiter weg malt der Boden es auf.
+use anyhow::{Context, Result};
+use glam::{Vec2, Vec3};
+use skald_land::{Land, Line};
+use skald_render::{Shore, WaterDesc};
+use std::sync::Arc;
+
+/// So weit ab der Mitte reicht echtes Wasser
+pub const REACH: f32 = 500.0;
+/// Ein Punkt des Laufs je so vielen Metern, in Stromschnellen mehr
+const CALM: f32 = 6.0;
+/// Ab diesem Gefälle zählt jeder Meter
+const RAPID: f32 = 0.2;
+
+pub struct Waters {
+    lakes: Vec<WaterDesc>,
+    /// Jeder mit dem Fortschritt seines Musters je Punkt
+    rivers: Vec<(WaterDesc, Vec<f32>)>,
+    sea: Option<WaterDesc>,
+}
+fn read(t: Option<&toml::Table>, name: &str) -> Result<WaterDesc> {
+    let mut d: WaterDesc = match t {
+        Some(t) => toml::Value::Table(t.clone()).try_into().with_context(|| format!("'{name}', water"))?,
+        None => WaterDesc::default(),
+    };
+    d.name = name.into();
+    Ok(d)
+}
+/// Punkte des Laufs: weit auseinander, wo er ruhig fließt
+fn course(l: &Line) -> Vec<[f32; 4]> {
+    let mut out: Vec<[f32; 4]> = vec![];
+    let mut last = f32::MIN;
+    let end = l.way.length();
+    let count = (end / l.way.step()).round() as usize;
+    for i in 0..=count {
+        let s = i as f32 * l.way.step();
+        let p = l.way.at(s);
+        let gap = if p.grade.abs() > RAPID { 1.0 } else { CALM };
+        if s - last >= gap - 0.01 || i == count {
+            out.push([p.pos.x, p.pos.y, p.pos.z, p.width]);
+            last = s;
+        }
+    }
+    out
+}
+impl Waters {
+    pub fn new(land: &Land) -> Result<Self> {
+        let keys = |layer: usize| land.desc.layer.get(layer).and_then(|l| l.water.as_ref());
+        let mut lakes = vec![];
+        for l in &land.lakes {
+            let mut d = read(keys(l.layer), &l.name)?;
+            let (lo, hi) = (l.lo - 12.0, l.hi + 12.0);
+            let (mid, size) = ((lo + hi) * 0.5, hi - lo);
+            (d.pos, d.size) = (Vec3::new(mid.x, l.level, mid.y), size.into());
+            d.shore = land.shore.as_ref().map(|f| {
+                let step = f.step;
+                let (cols, rows) = ((size.x / step) as usize + 2, (size.y / step) as usize + 2);
+                let at = |k: usize| f.linear(lo + Vec2::new((k % cols) as f32, (k / cols) as f32) * step);
+                Arc::new(Shore { lo, step, cols, v: (0..cols * rows).map(at).collect() })
+            });
+            lakes.push(d);
+        }
+        let mut rivers = vec![];
+        for l in &land.lines {
+            let Some(r) = l.river else { continue };
+            let mut d = read(keys(r.layer), &l.name)?;
+            d.path = course(l);
+            let clock = d.clock();
+            rivers.push((d, clock));
+        }
+        let sea = land.desc.sea.map(|y| -> Result<_> {
+            let mut d = read(land.desc.sea_water.as_ref(), "sea")?;
+            (d.pos, d.size) = (Vec3::Y * y, [land.desc.horizon * 2.0; 2]);
+            Ok(d)
+        });
+        Ok(Self { lakes, rivers, sea: sea.transpose()? })
+    }
+    pub fn any(&self) -> bool {
+        !self.lakes.is_empty() || !self.rivers.is_empty() || self.sea.is_some()
+    }
+    /// Alles Wasser um diese Stelle
+    pub fn near(&self, c: Vec2) -> Vec<WaterDesc> {
+        let (lo, hi) = (c - REACH, c + REACH);
+        let mut out = vec![];
+        for d in &self.lakes {
+            let (mid, half) = (Vec2::new(d.pos.x, d.pos.z), Vec2::from(d.size) * 0.5);
+            let (a, b) = ((mid - half).max(lo), (mid + half).min(hi));
+            if a.cmplt(b).all() {
+                let mid = (a + b) * 0.5;
+                out.push(WaterDesc { pos: Vec3::new(mid.x, d.pos.y, mid.y), size: (b - a).into(), ..d.clone() });
+            }
+        }
+        for (d, clock) in &self.rivers {
+            let inside = |p: &[f32; 4]| p[0] > lo.x && p[0] < hi.x && p[2] > lo.y && p[2] < hi.y;
+            let mut at = 0;
+            for part in d.path.chunk_by(|a, b| inside(a) == inside(b)) {
+                let (from, to) = (at, at + part.len());
+                at = to;
+                if !inside(&part[0]) {
+                    continue;
+                }
+                let (from, to) = (from.saturating_sub(1), (to + 1).min(d.path.len()));
+                if to - from >= 2 {
+                    let path = d.path[from..to].to_vec();
+                    out.push(WaterDesc { path, begin: clock.get(from).copied().unwrap_or(0.0), ..d.clone() });
+                }
+            }
+        }
+        if let Some(d) = &self.sea {
+            out.push(WaterDesc { pos: Vec3::new(c.x, d.pos.y, c.y), ..d.clone() });
+        }
+        out
+    }
+}

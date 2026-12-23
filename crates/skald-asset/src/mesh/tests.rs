@@ -143,15 +143,82 @@ fn loose_blocks_fit_into_clusters() {
     assert!(m.clusters.iter().all(|c| c.verts() <= MAX_V && c.tris() <= MAX_T));
 }
 
-#[test]
-fn roundtrip() {
-    let m = bumpy(40).cook(&[], &[]).unwrap();
-    let p = std::env::temp_dir().join("skald_mesh_test.skm");
+fn saved(m: &Mesh, name: &str) -> Model {
+    let dir = std::env::temp_dir().join(format!("skald_{name}_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let p = dir.join("mesh.skm");
     m.save(&p).unwrap();
-    let k = Mesh::load(&p).unwrap();
-    assert_eq!(k.vertices, m.vertices);
-    assert_eq!(k.rt_indices, m.rt_indices);
-    let _ = std::fs::remove_file(p);
+    Model::open(&p).unwrap()
+}
+
+/// Mit jeder erlaubten Auswahl geladener Seiten bedeckt die Auswahl der Karte die Fläche genau einmal.
+#[test]
+fn any_set_of_pages_gives_a_whole_surface() {
+    let m = saved(&bumpy(420).cook(&[], &[]).unwrap(), "pages");
+    assert!(m.pages.len() > 8, "{} pages", m.pages.len());
+    let pages: Vec<Blob> = (0..m.pages.len()).map(|p| m.page(p).unwrap()).collect();
+    for (p, b) in m.pages.iter().zip(&pages) {
+        assert!(b.size() == p.size as usize && b.size() <= PAGE);
+    }
+    let need = |p: usize| &m.needs[m.pages[p].need as usize..][..m.pages[p].needs as usize];
+    let mut seed = 7u32;
+    for round in 0..12 {
+        let mut here = vec![false; pages.len()];
+        for p in 0..pages.len() {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            here[p] = need(p).iter().all(|n| here[*n as usize]) && (seed >> 16) % 12 >= round;
+        }
+        let error = [0.0, 0.002, 0.02][round as usize % 3];
+        let mut area = 0.0f64;
+        for n in m.nodes.iter().filter(|n| n.count & LEAF != 0 && n.error > error) {
+            let b = if n.page == HERE { &m.root } else { &pages[n.page as usize] };
+            if n.page != HERE && !here[n.page as usize] {
+                continue;
+            }
+            let all: Vec<u8> = b.bytes();
+            let words: &[u32] = bytemuck::cast_slice(&all);
+            for c in &b.clusters[n.first as usize..][..(n.count & !LEAF) as usize] {
+                let finer = c.child == HERE || c.child != FINEST && here[c.child as usize];
+                if c.lod_error > error && finer {
+                    continue;
+                }
+                let corner = |k: u8| -> Vec3 {
+                    let at = c.vert_off as usize + k as usize * 5;
+                    m.grid.place(bytemuck::cast::<[u32; 5], Corner>(words[at..at + 5].try_into().unwrap()).cell())
+                };
+                for t in 0..c.tris() {
+                    let at = c.tri_off as usize * 4 + t * 3;
+                    let v = [0, 1, 2].map(|k| corner(all[at + k]));
+                    // Von oben gesehen, damit Höhen nicht zählen
+                    let (a, b) = (v[1] - v[0], v[2] - v[0]);
+                    area += (a.z * b.x - a.x * b.z) as f64 * 0.5;
+                }
+            }
+        }
+        assert!((area - 100.0).abs() < 0.2, "round {round}: area {area}");
+    }
+}
+
+/// Jede Stufe des Strahlennetzes bedeckt das Ganze, und die Teile überlappen nicht.
+#[test]
+fn ray_levels_cover_everything() {
+    let m = saved(&bumpy(300).cook(&[], &[]).unwrap(), "rays");
+    assert!(m.levels.len() > 2 && m.levels[0].count >= 4, "{:?}", m.levels);
+    for l in &m.levels {
+        let mut area = 0.0f64;
+        for p in l.first..l.first + l.count {
+            let p = m.part(p as usize).unwrap();
+            let at = p.places(&m.grid);
+            assert!(p.tris.len() < 65536 && at.len() < 65536);
+            for t in &p.tris {
+                let v = t.v.map(|i| at[i as usize]);
+                let (a, b) = (v[1] - v[0], v[2] - v[0]);
+                area += (a.z * b.x - a.x * b.z) as f64 * 0.5;
+            }
+        }
+        assert!((area - 100.0).abs() < 0.2, "error {}: area {area}", l.error);
+    }
+    assert!(!m.surface().unwrap().is_empty());
 }
 
 /// Formziele folgen ihren Ecken durch alle Schritte und überstehen das Speichern
@@ -167,11 +234,9 @@ fn morph_targets_follow_their_vertices() {
     let up = RawMorph { name: "up".into(), slots: slots.clone(), normal: vec![[0.0; 3]; pos.len()], pos };
     m.morphs = RawMorphs { of: slots, targets: vec![up] };
     let m = m.cook(&[], &[]).unwrap();
-    let p = std::env::temp_dir().join(format!("skald_morph_{}.skm", std::process::id()));
-    m.save(&p).unwrap();
-    let k = Mesh::load(&p).unwrap();
-    let _ = std::fs::remove_file(p);
-    let info = k.info.morph.as_ref().unwrap();
+    let model = saved(&m, "morph");
+    let k = &model.figure;
+    let info = model.info.morph.as_ref().unwrap();
     assert_eq!((info.targets[0].name.as_str(), k.morph_of.len()), ("up", k.vertices.len()));
     let mut lift = vec![0.0; info.slots as usize];
     k.morphs.iter().for_each(|e| lift[e.slot() as usize] = e.pos(info.targets[0].reach)[1]);
@@ -187,18 +252,11 @@ fn morph_targets_follow_their_vertices() {
 #[test]
 #[ignore]
 fn stufen() {
-    for n in [
-        "wand00",
-        "wand01",
-        "fels05",
-        "island_tree_02",
-        "tree_stump_01",
-        "shrub_01_a",
-        "fern_02_a",
-        "wiese0",
-        "hoch0",
-    ] {
-        let Ok(m) = Mesh::load(std::path::Path::new(&format!("../../cache/cooked/labor/klettern_{n}.skm"))) else {
+    for n in
+        ["wand00", "wand01", "fels05", "island_tree_02", "tree_stump_01", "shrub_01_a", "fern_02_a", "wiese0", "hoch0"]
+    {
+        let raw = format!("../../games/labor/models/klettern_{n}.skraw");
+        let Ok(m) = RawMesh::load(std::path::Path::new(&raw)).and_then(|r| r.cook(&[], &[])) else {
             println!("{n} is missing");
             continue;
         };

@@ -1,6 +1,6 @@
 # Architecture
 
-Skald is written in Rust, Slang and Luau. It is made for games of every kind and for authors who work through text files and commands, people as well as coding agents. It began with story-driven third-person action, which is why that part is the most complete. Most design decisions follow from this.
+Skald is written in Rust, Slang and Luau. It is made for games of every kind and for authors who work through text files and commands, people as well as coding agents. It began with story-driven third-person action, which is why that part is the most complete. The Rust part knows things, characters, light, sound and input. What a race, a round or a quest is stands in [building blocks](building-blocks.md) written in Luau, and a scene that does not ask for one never loads it. Most design decisions follow from this.
 
 - **One path per problem.** One renderer, one lighting method, one level-of-detail system. There is no fallback for older hardware.
 - **Nothing is baked.** No lightmaps, probes or navigation meshes. A saved file is visible as soon as it is loaded.
@@ -12,21 +12,28 @@ Skald is written in Rust, Slang and Luau. It is made for games of every kind and
 | Crate | Responsibility |
 |---|---|
 | `skald-files` | The one way to read files: loose in the project, from pack files in a finished game. Also writes the packs. |
+| `skald-work` | The processor: measures parts of a frame, spreads work over the cores, holds limits and the history of measurements. Knows nothing about games. |
 | `skald-gpu` | A thin Vulkan 1.3 layer over `ash`: memory, bindless resources, automatic image transitions, acceleration structures, pipelines with hot reload, GPU timing |
 | `skald-asset` | Cooks source meshes and PNG textures into GPU-ready files |
+| `skald-sim` | [Simulations](simulation.md): tables, formulas, layers, flow fields, streets and the town. Knows nothing about graphics |
 | `skald-render` | The frame: resources, passes, limits, quality settings |
+| `skald-land` | [Landscapes](land.md) from text: height, ground, rivers, roads, plants, maps. Plain functions without the engine. |
 | `skald-nav` | Navigation mesh, path search, avoidance and air space as plain functions, without knowing the engine |
+| `skald-drive` | The physics of cars and tracks as plain mathematics: tyres, suspension, engine, helpers, road, fastest line, drivers, laps. Tested against numbers of real cars without the engine |
 | `skald-sound` | The mixer: voices, buses, reverberation, head filters, computed sounds, music, reading and writing sound files. Knows nothing about games. |
 | `skald-net` | Playing together: connections over UDP, encryption, channels, compressed snapshots, rollback, a simulated bad line. Knows nothing about games and reads no clock, time comes from outside. |
 | `skald-core` | The game: scenes, world, scripting, animation, physics, sound, particles, interface, input. Knows nothing about Vulkan. |
+| `skald-packages` | Reads [packages](packages.md) and says which file counts |
+| `skald-start` | The games of [`skald new`](kinds-of-games.md): their text files, and the generators for their models and textures |
 | `skald-edit` | Edits the text files of a game without touching what nobody changed: things with stable numbers, undo, merging with changes from outside. Used by `skald scene`, not part of a finished game. |
 | `skald-ui` | Everything between the game and the person in front of it: fonts and signs, texts in all languages, dialogues, input, settings. Knows no world. |
+| `skald-2d` | [2D scenes](2d.md) as plain data and functions: canvas, sprites and their sheets, tiles with their rules and outlines, bodies in the plane, imports of Aseprite and Tiled |
 | `skald-scene` | The scene format with all keys and defaults, prefabs, zones, height maps |
 | `skald-cli` | The `skald` binary: window, dev mode, commands, tests, packaging, MCP server |
 
-Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `skald-scene` → `skald-ui` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-core` also uses `skald-sound` and `skald-net`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. `skald-core` passes `skald-scene` and `skald-ui` on under short names, `skald_core::scene`, `skald_core::text`, `skald_core::input` and so on. The shaders are in `shaders/`.
+Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `skald-scene` → `skald-ui` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-core` also uses `skald-sound`, `skald-net` and `skald-sim`, both it and `skald-render` use `skald-land`, and everything may use `skald-work`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. `skald-core` passes `skald-scene` and `skald-ui` on under short names, `skald_core::scene`, `skald_core::text`, `skald_core::input` and so on. The shaders are in `shaders/`.
 
-Third-party libraries cover the parts that are not specific to this engine: `rapier3d` for physics, `cpal`, `symphonia` and `libopus` for reaching the sound device and unpacking sound files, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads.
+Third-party libraries cover the parts that are not specific to this engine: `rapier3d` and `rapier2d` for physics, `cpal`, `symphonia` and `libopus` for reaching the sound device and unpacking sound files, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads.
 
 ## The engine and the games
 
@@ -58,9 +65,19 @@ The price: a small function is not inlined into another module on its own. Write
 
 There is exactly one descriptor set, holding up to 16,384 sampled images, 4,096 storage images, the samplers and the acceleration structures. Shaders index into it. Buffers are not bound at all, they are passed as 64-bit addresses. All pipelines share one layout with 128 bytes of push constants.
 
-Images know their current state. A pass declares which images it samples and which it writes, and the layer inserts the barriers.
+Some rules exist because drivers misread correct shaders. All three were found on Intel Arc, driver 101.9150, and cost nothing on other cards:
+
+- Never cast a pointer to another type and then move it, as in `(Cluster*)(data + a) + b`. Values read through it are wrong, and wrong counts in a mesh shader stop the card. Leave the pointer at the start of its memory, move only the number, and return the structure as a value, as `cluster_at` in `shaders/cluster.slang` does.
+- Never index an array in the push constants with a loop variable. Give every entry its own name.
+- Barriers between steps name `MEMORY_WRITE` as source. With `SHADER_STORAGE_WRITE` alone the next step sometimes reads old data, different in every run. `--validate` reports a missing barrier. `SKALD_STEPS=1` hides it, because it puts a full barrier before every step: if a picture is right with it and wrong without, look for a missing barrier.
+
+Images know their current state. A pass declares which images it samples and which it writes, and the layer inserts the barriers. It collects them until the next dispatch, draw or copy and then records one command for all. Whoever records commands of their own takes the command buffer from `cmd.raw()`, which writes the waiting barriers first.
 
 Shaders are written in Slang and compiled to SPIR-V by `slangc`. Every pipeline is built before the first frame, so nothing compiles during play. In dev mode a changed shader is recompiled together with everything that includes it, and if it does not compile, the previous version stays active.
+
+## A frame in 2D
+
+A [2D scene](2d.md) has a frame of its own in `skald-render/src/frame/flat/` and runs none of the passes below: light of the lamps with shadows, glow, one draw call for all pictures, look. The targets of the 3D frame are not allocated.
 
 ## A frame
 
@@ -71,7 +88,7 @@ These are the passes in order. The names in the first column are the ones `skald
 | `tracks+sky` | Updates the snow trail map (2048² texels over 48 m around the camera) and draws the sky into a 512 × 256 map with mips, used for ambient light and misses |
 | `characters` | Skins characters in a compute shader |
 | `world (rt)` | Refits or rebuilds the acceleration structures of the characters, rebuilds the top-level structure. Runs beside the geometry, see below |
-| `select` | Culls instances, then blocks of 64 clusters, then clusters |
+| `select` | Culls scattered copies and instances, then walks down the cluster trees, then culls clusters. Splits near triangles that have [relief](#relief) |
 | `geometry` | Draws the surviving clusters with mesh shaders into a visibility buffer: one number per pixel that names cluster and triangle |
 | `recheck` | Rebuilds the depth pyramid, tests again what was hidden last frame, draws what became visible |
 | `materials` | Looks up the triangle of every pixel, evaluates its material and writes the G-buffer |
@@ -83,7 +100,9 @@ These are the passes in order. The names in the first column are the ones `skald
 | `composite` | Combines surfaces, light, fog, fire, stars and aurora |
 | `waves`, `river`, `water` | Only in scenes with water. Three wave fields by Fourier transform. The current of rivers on a 512 × 512 grid that moves with the camera: rays find obstacles, a pressure solve lets the water flow around them. 14,000 drops and wisps of spray that collide with rocks, and the rings around whatever moves in the water. Then the surface with traced reflections, refraction, foam and light on the bed, and waterfalls as a volume with 14 steps per ray |
 | `moving water` | Only in scenes with water that [rises and runs](scene-format.md#water-that-rises-and-runs) or has a swell. The processor computes the shallow water equations, conserving momentum and mass, on the grid of `sim`. The card takes over the cells around the camera and keeps a window of 96 × 96 m in cells of 12.5 cm with the surface, the foam that drifts on it and the height up to which the ground is wet |
-| `particles` | Snowflakes, spray and script-driven particles |
+| `effects` | Particles: birth, movement, collision, light and order, all on the graphics card |
+| `glass light`, `glass beams`, `glass find`, `glass` | Only with [glass and veils](transparency.md). `glass light` colours the sun behind them. `glass beams` sends a grid of 97 × 97 rays through up to 16 bodies and draws where the light lands. `glass find` marks the tiles of 8 × 8 pixels that show something transparent, `glass` follows the view through all layers there |
+| `particles` | Draws snowflakes, spray, trails and particles. What is behind glass comes before `glass` |
 | `upscale` | Temporal anti-aliasing and upscaling to the output resolution, by one of [several methods](upscaling.md) |
 | `lens` | Depth of field, only with an open aperture |
 | `exposure` | Metering, local exposure (exposure fusion), colour table when a value changed |
@@ -109,11 +128,29 @@ Leaves whose shape a texture cuts out stay rectangles at every level: two become
 
 ### Selection on the GPU
 
-The CPU submits a list of instances. A compute shader tests each against the view frustum, its projected size and last frame's depth pyramid, then does the same for blocks of 64 clusters and finally for single clusters, where it also applies the error test and drops clusters that face away. The result is one indirect mesh shader draw.
+The CPU submits a list of instances: characters and everything a script can move. A compute shader tests each against the view frustum, its projected size and last frame's depth pyramid. Every mesh has a tree over its cluster groups, whose nodes know the largest error below them. The shader walks down these trees level by level and skips whole branches that are outside the view, hidden or finer than needed. What remains are single clusters, where it applies the error test and drops those that face away. The result is one indirect mesh shader draw.
+
+`[[scatter]]` without `collide` becomes a field: the copies lie on the graphics card once, in blocks of 64 neighbours, and are never touched by the CPU again. The shader tests the blocks, then the copies of the visible ones, and only what passes gets a row in the instance table. A million copies therefore cost memory (32 bytes each) and a fraction of a millisecond, no matter how many the CPU could handle.
 
 Clusters that were hidden according to last frame's depth go on a second list. After the first pass the depth pyramid is rebuilt from the current frame and that list is tested again, so a surface that has just come into view appears in the same frame.
 
-The frame's limits are 32,768 instances, 65,535 cluster blocks and 524,288 clusters.
+A frame has room for 32,768 instances from the CPU, a million visible copies from fields, and a million clusters. `skald perf` shows under `lists_full` how close the fullest list is to its limit.
+
+### Pages
+
+Only the coarsest levels of a mesh stay in graphics memory, at most 128 KB. Everything finer lies in pages of up to 128 KB, packed so that a corner takes 20 bytes instead of 36 and a triangle 3. While the shader walks the trees it notes which pages it would have needed and how much their absence can be seen. Two frames later the CPU reads the list, three threads fetch the pages from the file or the pack, the most visible first, and a few megabytes per frame go to the card. A cluster is drawn as long as the finer page that replaces it is missing, so the surface stays closed with any set of pages.
+
+The pool grows up to a seventh of the graphics memory. When it is full, the page that was not needed for the longest time makes room, and if everything in it is needed, the allowed error rises a little until it fits. Moving on through a landscape therefore changes which pages are loaded, not how much memory is used.
+
+### Relief
+
+A material layer with `relief` stands out of its mesh by the height in its texture. For clusters near the camera, a compute shader splits every triangle until its parts are about seven pixels long, and the mesh shader lifts their corners. How often an edge is split depends only on its own two ends, so neighbours always agree and no cracks appear. Corners where textures or materials meet stay on the mesh for the same reason. The lift fades out where it would be less than two pixels high.
+
+### Glass is not drawn
+
+Transparent things never enter the visibility buffer. They are in a ray tracing structure of their own, so the ray of a pixel finds all layers in the right order, bends at each one and ends on the solid world, where the finished picture is reused if it shows that place. A list of the bodies the ray is in decides what it enters and leaves when liquids and vessels overlap.
+
+[Decals](transparency.md#decal) are boxes in a third structure. A point asks with a very short ray which boxes it lies in. That works the same for pixels and for whatever a ray hits, so decals are in reflections and in indirect light.
 
 ### Visibility buffer
 
@@ -187,11 +224,21 @@ Footsteps, falls and blade tips press stamps into the trail map. The terrain sha
 
 ## Terrain
 
-Terrain is an ordinary mesh that goes through the same cluster pipeline, drawn with a material whose `special` is `terrain`. It mixes fresh snow, packed snow, one ground layer and rock on steep slopes, controlled by vertex colours, and can show real depth through parallax mapping. Tracks press the mesh down only if its first material is called `terrain`. Beside the mesh there is a height map. Characters walk on it and on fixed colliders. A game without one has flat ground at height 0.
+Terrain is an ordinary mesh that goes through the same cluster pipeline, drawn with a material whose `special` is `terrain`. It mixes fresh snow, packed snow, one ground layer and rock on steep slopes, controlled by vertex colours, and can stand out as real geometry through [`relief`](scene-format.md#materials) or seem to through parallax mapping. Tracks press the mesh down only if its first material is called `terrain`. Beside the mesh there is a height map. Characters walk on it and on fixed colliders. A game without one has flat ground at height 0.
+
+## Landscapes
+
+A [landscape](land.md) has no mesh and no height map in a file. `skald-land` computes the height of any place from the text: first everything that needs the whole land at once (rain, rivers, lakes, moisture, light) on a grid of up to 4096 × 4096 points, which is kept in `cache/cooked`, then roads, cliffs and roughness for each place on its own. Characters, plants and pictures ask the same function and therefore agree.
+
+For the picture, a tree of square tiles covers the land out to the horizon. Each has 57 × 57 vertices and a skirt, all share one set of clusters and indices, so a tile is only 100 KB of vertices in a slot of a large buffer. Threads of their own compute the tiles, and ray tracing gets a structure per tile. A vertex carries both its own place and the one it would have in the next coarser tile. The vertex shader moves between the two with the distance, so when four tiles become one nothing moves at all. What the ground is made of is decided per pixel in `land.slang`: up to eight materials by weights in the vertices, blended by their relief.
+
+Plants are sown in cells by the same rules on every computer. The rings of cells around the camera hold small plants close by and trees far away. Nothing of it is stored; a plant is known by its kind and its place in the grid, which is all a saved game has to remember.
 
 ## Streaming
 
-While the game runs, one thread fetches models and textures, one at a time and in pieces of at most 8 MB per frame. The game only hooks in what is complete. Texture files store each mip separately, so a coarse version costs only its own bytes. Every twelve frames the engine has looked at all things once and knows for each texture set how many texels can be seen. Sets that are too coarse are fetched again, the worst first, sets that have been finer than necessary for six seconds are replaced by smaller ones.
+At the start everything that can go side by side does: files, skies and the world are read and built while the window and the graphics card are still opening, shaders while models and textures arrive. Textures come at 512 × 512 first and become finer as long as something else is not ready. The log says how long each part was waited for (`Loaded after …`) and when the game begins.
+
+Meshes are streamed in [pages](#pages). While the game runs, one more thread fetches new models and textures, one at a time and in pieces of at most 8 MB per frame. The game only hooks in what is complete. Texture files store each mip separately, so a coarse version costs only its own bytes. Every twelve frames the engine has looked at all things once and knows for each texture set how many texels can be seen. Sets that are too coarse are fetched again, the worst first, sets that have been finer than necessary for six seconds are replaced by smaller ones.
 
 [Zones](scene-format.md#zone-parts-of-a-large-world) and prepared scenes are built on threads of their own. A zone enters the world a fixed number of frames after it was called, 200 things per frame, so that a recording plays the same way every time.
 
@@ -205,9 +252,24 @@ In a window a step is as long as a frame, averaged over the last four and limite
 
 Walking characters are not physics bodies. They are capsules that slide along colliders and push each other apart. A ray under the feet finds the ground, terrain or collider, and the capsule begins above the height of a step. Without a collider nearby all of this costs one lookup in the height map. Feet are placed on colliders only within 45 m of the camera, further away they follow the plane the character stands on. Physics handles loose bodies, rays and static colliders. The terrain becomes a collider in tiles of 30 m, wherever a loose body is.
 
+A scene with [`sim`](simulation.md) runs a second world beside the entities, in the crate `skald-sim`: tables with one array per field. Rules are translated into small programs that work on blocks of 256 rows on all cores. What they add, spawn and give is collected per block and applied in the order of the rows, and random numbers are a function of seed, step, rule and row. So the result does not depend on the number of cores. People and carts of a town do nothing between two events: a timer wheel wakes them, and their place on the street is computed from the time of departure when somebody asks for it, for the picture for example. Streets, yards and overlays are painted onto the terrain by its shader, from a grid that stores for each point the nearest street and the distance to its edge.
+
 The navigation mesh is built from the same colliders and height maps, in tiles of 16 m: solid things become columns of cells, cells a body fits on become areas, areas become polygons. Tiles are stored under a hash of everything they were made of. While the game runs, changed tiles are rebuilt on other threads and put in a fixed number of frames later, so that a recording gives the same result on every machine. For the same reason all budgets count work, not time: at most 3,000 polygons are searched per frame, the rest of the requests wait. See [Characters that think](ai.md).
 
 Animation clips describe where hands, feet, hips and blade are. The engine solves arms and legs with inverse kinematics, puts feet on the ground, and adds walking, breathing, leaning, looking and hit reactions procedurally. Cloaks and skirts are cloth simulations on bone chains, or on the triangles of the model if it is listed in `fabrics.toml`. When a character falls, a body per limb takes over, and motors in the joints pull towards the animation. See [Physics](physics.md) and [Animation](animation.md).
+
+Most of the tens of thousands of entities of a scene are plants and stones that never change. So `world.entities` keeps two bytes beside each of them: what it is (a character, attached, a loose body, a light, named, something to climb), and whether it was touched in this frame or the last. A loop asks for what it needs and only visits that, everything else costs a glance at two bytes:
+
+```rust
+for e in w.entities.of(CHAR) { … }                 // or LOOSE | HANGS, several at once
+let mut k = 0;
+while let Some(i) = w.entities.next(k, CHAR) {     // when the loop changes the world meanwhile
+    k = i + 1;
+    w.entities[i].pos.y += 1.0;                    // changing one marks it
+}
+```
+
+`entities[i]` for writing and `iter_mut()` set the mark, so `iter_mut()` over all makes everything count as moved: it belongs into rare events, not into a frame. Previous positions for motion blur, ground effects and the snapshots of [rollback](#playing-together) all read these marks.
 
 ## Playing together
 
@@ -218,6 +280,32 @@ Animation clips describe where hands, feet, hips and blade are. The engine solve
 **Rollback.** Everybody computes everything from the same input. While input of others is guessed, a snapshot is kept every three steps: of the scene only what differs from its beginning, of the scripts all tables and captured variables that can be reached. When a guess was wrong, the nearest snapshot before it comes back and the steps are computed again without sound and particles.
 
 Below both, `skald-net` turns messages into packets. It has no threads and no clock: it is given packets and the time, and says what to send. That is why the tests can put it behind a simulated line with loss, delay and changed order, and get the same result every time.
+
+## Work on the processor
+
+Three things in `skald-work` are meant for every part of the engine.
+
+**Measuring.** `part!("physics")` measures the rest of the block it stands in. Parts nest, the same name twice in one parent adds up, and `skald perf cpu`, `skald test`, `--bench` and the search for hitches all read them. On a thread that nobody watches it is one comparison.
+
+```rust
+use skald_work::part;
+
+part!("poses");              // until the end of this block
+let _other = skald_work::enter("faces");   // the same with a value, ends with drop
+```
+
+**Spreading.** `rayon` is right for loading, where a job takes milliseconds. Within a frame a job takes microseconds, and a thread that waits for others must not pick up a piece of loading meanwhile. For that there is a small pool of its own, at most seven helpers that stay awake for a moment after each job:
+
+```rust
+skald_work::each(len, grain, |k| …);                   // f(k) for all k, `grain` at a time
+skald_work::each_with(&mut characters, 1, |k, c| …);   // each gets its own thing, mutably
+let (a, b) = skald_work::join(|| …, || …);             // both at the same time
+let list = skald_work::gather(len, grain, |range, out| …); // each piece appends to its own list, joined in order
+```
+
+All of them return when everything is done, may borrow from the caller, and compute on the calling thread too. Rules that keep the same recording giving the same result: what happens to one thing depends only on that thing and on what nobody changes meanwhile. No random numbers, no sums over all in the order of arrival. Collect results by number and add them up afterwards. Never hold a lock while calling one of them. `skald test` plays each bot on one core, there they run one after the other: a bot and a window must agree anyway.
+
+**Lending.** `Lent<T>` holds something that another thread may work with for a while. The renderer sits in one: `lend(f)` starts `f` with it on a thread of its own, and whoever touches it before `f` is done waits, without any further code. So every command and every change to the renderer stays correct, and only the usual path, where nobody needs it during the step, gains time. That is how [drawing beside the game](performance.md#drawing-beside-the-game) works: the view of the world is collected first, it owns everything it shows, then the game goes on.
 
 ## Settings of the player
 
@@ -292,7 +380,7 @@ The colour channels have fixed meanings:
 
 ### `.skm`: cooked mesh
 
-A zstd-compressed file with a JSON description and the arrays for vertices, clusters, cluster groups, indices, skin weights and the simplified ray tracing mesh.
+A head that is read at once: description, the tree over the cluster groups, the coarse clusters that always stay in memory, and a table. Behind it lie the pages and the parts of the ray tracing mesh, each compressed with zstd on its own and read when it is needed. Characters keep their shared vertices and are loaded whole. Optional blocks with a name can follow, a reader ignores those it does not know.
 
 ### Textures: PNG to `.skt`
 

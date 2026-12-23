@@ -182,10 +182,14 @@ impl Drag {
         let Some(hit) = surface::ray(cx, o, d, &self.own) else { return };
         c.shift = hit.pos - self.frame.at;
         if let Some(s) = grid {
+            if self.frame.flat {
+                c.shift = snap::grid(self.frame.at, c.shift, [true, true, false], s);
+                return;
+            }
             // Nur in der Ebene rasten, die Höhe gibt die Fläche vor
             c.shift = snap::grid(self.frame.at, c.shift, [true, false, true], s).with_y(c.shift.y);
         }
-        if mods.shift {
+        if mods.shift && !self.frame.flat {
             let up = self.items.last().map_or(Vec3::Y, |i| i.1.rot * Vec3::Y);
             c.turn = Quat::from_rotation_arc(up.normalize(), hit.normal);
         }

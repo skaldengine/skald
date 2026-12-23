@@ -4,13 +4,20 @@ use anyhow::Result;
 use skald_core::assets::Needs;
 use skald_gpu::Swapchain;
 use skald_render::{Overlay, View};
-use std::time::{Duration, Instant};
+use std::{
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 impl Engine {
     /// Was die Szene, ihre Zonen und die nächste Szene brauchen, neu zusammenstellen, wenn sich daran etwas ändert.
     pub(super) fn follow_needs(&mut self) {
-        if let Some(w) = self.game.water_ahead() {
+        // Nur Neues melden: Wer den Renderer anfasst, wartet auf das Bild, das vielleicht nebenher entsteht
+        if let Some(w) = self.game.water_ahead()
+            && !self.flood.as_ref().is_some_and(|f| Arc::ptr_eq(f, &w))
+        {
             self.r.expect_water(&w);
+            self.flood = Some(w);
         }
         let w = self.game.world.borrow();
         let key = (w.zone_key(), self.game.upcoming().is_some());
@@ -85,13 +92,14 @@ impl Engine {
         let Some(begin) = self.waiting else { return Ok(()) };
         let done = {
             let w = self.game.world.borrow();
-            let g = Gaze::new(&w.cam, self.size[1], self.r.quality.textures);
+            let g = Gaze::new(&w.cam, self.size[1], self.r.quality.textures).all(&w);
             self.stock.fill(&mut self.r, &w, &g, limit)?
         };
         if !done {
             return Ok(());
         }
         self.waiting = None;
+        self.fresh = true;
         self.stock.calm(self.gentle);
         self.game.world.borrow_mut().cut = true;
         self.r.trail_fresh = true;

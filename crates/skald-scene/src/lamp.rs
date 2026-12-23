@@ -38,6 +38,8 @@ pub enum Unit {
 #[serde(default, deny_unknown_fields)]
 pub struct LightDesc {
     pub kind: Kind,
+    /// In 2D zwei Zahlen, die dritte ist dort die Höhe vor der Ebene
+    #[serde(deserialize_with = "skald_2d::de::point")]
     pub pos: Vec3,
     /// Wohin sie leuchtet. An einem Ding dreht sich die Richtung mit ihm
     pub dir: Vec3,

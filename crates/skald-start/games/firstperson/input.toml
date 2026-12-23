@@ -1,0 +1,18 @@
+# Keys. Built-in actions change here, new ones are added: skald docs settings
+# Built-in actions this game has. Those below, walking, pause and the menus come in addition
+only = ["sprint"]
+[[action]]
+name = "jump"
+keys = ["Space"]
+pad = ["South"]
+[[action]]
+name = "crouch"
+label = { en = "Crouch, slide", de = "Ducken, rutschen" }
+group = "move"
+keys = ["ControlLeft", "KeyC"]
+pad = ["East"]
+hold = true
+[[action]]
+name = "use"
+keys = ["KeyE", "Enter"]
+pad = ["West"]

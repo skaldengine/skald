@@ -1,0 +1,25 @@
+# Movements are poses with a time. Axes: x right, y up, forward is negative z. More: skald docs animation
+[stand]
+loop = true
+key = [
+  { t = 0.0, hips = [0, -0.02, 0], hips_rot = [-4, 0, 0], spine = [2, -1, 0], chest = [2, 0, 0], hand_l = [-0.27, -0.50, -0.08], hand_r = [0.27, -0.50, -0.06], elbow_l = 12, elbow_r = 12, foot_l = [-0.12, 0, -0.05, 12], foot_r = [0.12, 0, 0.06, -16], knees = [5, 7], grip = [0.3, 0.3] },
+  { t = 2.0, hips = [0, -0.03, 0], chest = [3, 1.5, 0] },
+  { t = 4.0, hips = [0, -0.02, 0], chest = [2, 0, 0] },
+]
+[dig]                       # both arms up and down: breaking ore, or hitting somebody
+key = [
+  { t = 0.0 },
+  { t = 0.28, ease = "raus", hips = [0, 0, 0.04], spine = [0, -10, 0], chest = [0, -12, 0], hand_l = [-0.12, 0.22, -0.16], hand_r = [0.12, 0.24, -0.12], elbow_l = 34, elbow_r = 34, grip = [0.9, 0.9] },
+  { t = 0.44, ease = "rein", hips = [0, -0.12, -0.05], spine = [0, 22, 0], chest = [0, 20, 0], hand_l = [-0.10, -0.40, -0.52], hand_r = [0.10, -0.40, -0.50] },
+  { t = 0.75, hips = [0, -0.10, -0.03] },
+  { t = 1.05, ease = "raus", hips = [0, 0, 0.04], spine = [0, -10, 0], chest = [0, -12, 0], hand_l = [-0.12, 0.22, -0.16], hand_r = [0.12, 0.24, -0.12] },
+  { t = 1.21, ease = "rein", hips = [0, -0.12, -0.05], spine = [0, 22, 0], chest = [0, 20, 0], hand_l = [-0.10, -0.40, -0.52], hand_r = [0.10, -0.40, -0.50] },
+  { t = 1.55, hips = [0, -0.02, 0], spine = [2, -1, 0], chest = [2, 0, 0], hand_l = [-0.27, -0.50, -0.08], hand_r = [0.27, -0.50, -0.06] },
+]
+[fall]
+key = [
+  { t = 0.0 },
+  { t = 0.22, ease = "raus", hips = [0, -0.10, 0.12], spine = [0, -16, 0], chest = [6, -20, 0], head = [0, -20, 0], hand_l = [-0.42, -0.10, -0.16], hand_r = [0.44, -0.06, -0.12] },
+  { t = 0.62, ease = "rein", hips = [0, -0.76, 0.30], hips_rot = [8, -78, 0], spine = [0, -4, 0], chest = [4, -4, 0], head = [14, -4, 0], hand_l = [-0.52, -0.10, 0.06], hand_r = [0.56, 0.02, 0.04], exact = 1, foot_l = [-0.16, 0.05, -0.52, 14], foot_r = [0.20, 0.03, -0.46, -20] },
+  { t = 0.74, hips = [0, -0.79, 0.32] },
+]

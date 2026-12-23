@@ -15,6 +15,7 @@ pub struct Plan {
     pub enemies: Vec<String>,
     /// So nah muss er für einen Hieb heran, Meter
     pub reach: Option<f32>,
+    pub aim: Aiming,
     pub probe: Probe,
     pub limits: Limits,
     pub goal: Vec<Goal>,
@@ -23,6 +24,14 @@ pub struct Plan {
     pub won: Option<String>,
     /// Name → Luau mit `x`, für `--vary`. Gibt es `true` zurück, hat es gewirkt, sonst kommt es später noch einmal dran
     pub vary: BTreeMap<String, String>,
+}
+/// Womit gezielt wird: mit der Kamera, oder mit Zeiger und rechtem Stick auf dem Bild
+#[derive(Deserialize, Clone, Copy, Debug, Default, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum Aiming {
+    #[default]
+    Camera,
+    Pointer,
 }
 /// Luau-Ausdrücke, die der Testspieler abliest wie ein Mensch die Anzeige
 #[derive(Deserialize, Clone, Debug, Default)]

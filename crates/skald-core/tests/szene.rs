@@ -19,6 +19,16 @@ pos = [0, 2, 0]
 ";
 
 #[test]
+fn one_prefab_per_line() {
+    let rows = "[[prefab]]\nprefab = \"lager\"\nname = \"l\"\nrows = \"\"\"\n10 0 0\n20 0 0 90 0 0 2\n\"\"\"\n";
+    let a = game("zeilen", &[("scenes/s.toml", rows), ("prefabs/lager.toml", CAMP), ("scripts/s.luau", "")]);
+    let g = Game::new(&a, "s", Default::default()).unwrap();
+    let w = g.world.borrow();
+    let ball = w.entities.iter().find(|e| e.name == "l2/ball").expect("the second one");
+    assert!((ball.pos - glam::Vec3::new(20.0, 6.0, -4.0)).length() < 1e-3, "{}", ball.pos);
+    assert_eq!(w.entities.iter().filter(|e| e.name == "l1/zelt").count(), 1);
+}
+#[test]
 fn a_scene_of_many_files() {
     let a = game(
         "teile",

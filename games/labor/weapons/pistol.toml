@@ -1,0 +1,78 @@
+# Sidearm: precise, quick to draw, and good enough to finish somebody
+title = "Warden"
+note = "Pistol"
+slot = 2
+mode = "single"
+rate = 290
+damage = 27
+range = 70
+falloff = [[14, 1.0], [32, 0.6]]
+zones = { head = 1.9, arm = 0.85, leg = 0.8 }
+pierce = 0.06
+magazine = 9
+reserve = 45
+equip = 0.28
+[spread]
+hip = 1.5
+aim = 0.25
+move = 0.9
+shot = 0.7
+most = 3
+settle = 6
+[recoil]
+pattern = [[0.05, 1.1], [-0.08, 1.2], [0.1, 1.2]]
+random = 0.2
+back = 11
+[reload]
+secs = 1.45
+empty = 1.8
+[aim]
+secs = 0.13
+zoom = 1.15
+speed = 0.85
+[flash]
+size = 0.8
+[hold]
+model = "pvp_pistole"
+grip = [0, -0.006, 0.02]
+tilt = 14
+left = [-0.028, -0.016, 0.004]
+muzzle = [0, 0.066, -0.195]
+eject = [0.012, 0.07, -0.03]
+pose = "pistol"
+
+[view]
+model = "pvp_pistole_ich"
+hands = ["pvp_hand_pistole_rechts", "pvp_hand_pistole_links"]
+pos = [0.075, -0.150, -0.330]
+rot = [0.5, 2, 0]
+aim = [0, -0.0905, -0.340]
+kick = [0, 0.012, 0.022]
+weight = 0.7
+reload = [
+  { t = 0 },
+  { t = 0.12, pos = [-0.02, 0.03, 0.03], rot = [22, 6, -16], left = [-0.02, -0.03, 0.03] },
+  { t = 0.20, pos = [-0.02, 0.04, 0.04], rot = [26, 8, -20], left = [-0.05, -0.12, 0.06], clip = [0, 0, 0] },
+  { t = 0.32, pos = [-0.02, 0.03, 0.04], rot = [22, 8, -20], left = [-0.06, -0.32, 0.12], clip = [0, -0.34, 0.12] },
+  { t = 0.34, pos = [-0.02, 0.03, 0.04], rot = [22, 8, -20], left = [-0.06, -0.32, 0.12], clip = [-0.02, -0.26, 0.09] },
+  { t = 0.52, pos = [-0.02, 0.03, 0.04], rot = [26, 8, -20], left = [-0.02, -0.13, 0.05], clip = [0, -0.055, 0.02] },
+  { t = 0.58, pos = [-0.02, 0.05, 0.04], rot = [20, 8, -21], left = [-0.02, -0.07, 0.03], clip = [0, 0, 0] },
+  { t = 0.70, pos = [-0.01, 0.02, 0.03], rot = [12, 4, 4], left = [-0.02, 0.05, 0.05] },
+  { t = 0.76, pos = [-0.01, 0.02, 0.05], rot = [16, 4, 6], left = [-0.02, 0.05, 0.085], slide = [0, 0, 0.034] },
+  { t = 0.79, pos = [-0.01, 0.02, 0.02], rot = [8, 4, 4], left = [-0.03, 0.04, 0.07] },
+  { t = 1.0 },
+]
+[view.parts.slide]
+model = "pvp_pistole_schlitten"
+fire = [0, 0, 0.034]
+secs = 0.09
+lock = true
+[view.parts.clip]
+model = "pvp_pistole_magazin"
+
+[sound]
+fire = "pvp_pistole"
+far = "pvp_fern"
+empty = "pvp_leer"
+equip = "pvp_leder"
+cues = [[0.18, "pvp_magazin_raus"], [0.55, "pvp_magazin_rein"], [0.74, "pvp_schlitten"]]

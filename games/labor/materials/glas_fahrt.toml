@@ -1,0 +1,88 @@
+# Materials of scenes/glas_fahrt.toml: a drive through a town in the rain. Glass of cars, lamps and windows.
+
+# ---------------- Glass
+[glas_stadt]                              # windows of old houses, every pane a little askew
+glass = { color = [0.90, 0.95, 0.92], thin = 0.004, wavy = 0.012, wave_size = 0.35, dirt = 0.15 }
+[glas_uhrglas]                            # over the dials
+glass = { color = [0.98, 0.98, 0.98], thin = 0.002, dirt = 0.05, scratches = 0.3 }
+[glas_rueck]                              # tail light: red all the way through
+glass = { color = [0.78, 0.015, 0.012], depth = 0.012, ior = 1.5, wavy = 0.10, wave_size = 0.012 }
+[glas_lampenglas]                         # bowl under a street lamp, etched
+glass = { color = [0.95, 0.95, 0.93], depth = 0.02, ior = 1.5, rough = 0.25, dirt = 0.3 }
+
+# ---------------- What glows
+[glas_bremslicht]
+a = { set = "cloth", size = 0.05, tint = [1.0, 0.8, 0.6] }
+emissive = [150.0, 78.0, 40.0]
+[glas_natrium]
+a = { set = "cloth", size = 0.05, tint = [1.0, 0.7, 0.3] }
+emissive = [260.0, 118.0, 24.0]
+[glas_birnlicht]
+a = { set = "cloth", size = 0.05, tint = [1.0, 0.8, 0.5] }
+emissive = [60.0, 36.0, 15.0]
+[glas_schirm0]                            # lampshade of paper
+a = { set = "cloth", size = 0.30, tint = [1.8, 1.5, 1.1] }
+emissive = [7.0, 3.9, 1.5]
+sss = 0.6
+[glas_schirm1]
+a = { set = "cloth", size = 0.30, tint = [0.7, 1.4, 1.1] }
+emissive = [2.2, 5.2, 3.6]
+sss = 0.6
+[glas_leucht]
+a = { set = "cloth", size = 0.05, tint = [0.9, 0.9, 0.8] }
+emissive = [2.0, 2.3, 1.6]
+[glas_zeiger]
+a = { set = "cloth", size = 0.05, tint = [1.0, 0.4, 0.2] }
+emissive = [7.0, 1.3, 0.2]
+
+# ---------------- Car
+[glas_blech]                              # dark green paint under clear varnish
+a = { set = "augen_stone", size = 1.2, tint = [0.045, 0.10, 0.075], rough = 0.22, bump = 0.03 }
+wear = 0.1
+[glas_gummi]
+a = { set = "augen_stone", size = 0.3, tint = [0.14, 0.14, 0.14], rough = 0.85, bump = 0.2 }
+[glas_polster]                            # dashboard and doors
+a = { set = "animation_leder", size = 0.35, tint = [0.30, 0.17, 0.12], rough = 0.8, bump = 0.8 }
+wear = 0.2
+[glas_griff]
+a = { set = "animation_leder", size = 0.10, tint = [0.22, 0.16, 0.13], rough = 0.6, bump = 0.9 }
+wear = 0.3
+[glas_himmel]                             # head lining
+a = { set = "animation_leinen", size = 0.25, tint = [0.75, 0.68, 0.55], bump = 0.5 }
+[glas_spiegel]
+a = { set = "augen_stone", size = 4.0, tint = [3.6, 3.6, 3.6], rough = 0.03, metal = 1.0, bump = 0.0 }
+[glas_nummer]                             # number plate
+a = { set = "augen_stone", size = 0.4, tint = [3.0, 2.6, 1.6], rough = 0.5, bump = 0.2 }
+
+# ---------------- Street
+[glas_asphalt]
+a = { set = "augen_stone", size = 0.9, tint = [0.42, 0.43, 0.46], rough = 1.1, bump = 0.9 }
+wear = 0.3
+[glas_strich]
+a = { set = "augen_stone", size = 0.8, tint = [2.9, 2.6, 2.0], bump = 0.5 }
+[glas_pflaster]
+a = { set = "animation_mauer", size = 0.6, tint = [0.7, 0.7, 0.72], bump = 1.0 }
+[glas_gehweg]
+a = { set = "wasser_platten", size = 2.0, tint = [0.95, 0.95, 0.95], bump = 0.9 }
+wear = 0.3
+[glas_putz]
+a = { set = "augen_stone", size = 2.4, tint = [2.02, 1.58, 1.03], bump = 0.8 }
+wear = 0.6
+[glas_putz2]
+a = { set = "augen_stone", size = 2.4, tint = [1.19, 1.20, 1.06], bump = 0.8 }
+wear = 0.6
+[glas_dach]
+a = { set = "augen_stone", size = 0.9, tint = [0.45, 0.42, 0.42], bump = 1.0 }
+[glas_mast]
+a = { set = "einstellungen_metall", size = 0.6, tint = [0.35, 0.42, 0.38], rough = 0.8, bump = 0.5 }
+wear = 0.5
+[glas_zimmer]
+a = { set = "augen_stone", size = 1.6, tint = [2.5, 1.98, 1.28], bump = 0.3 }
+emissive = [0.50, 0.29, 0.12]             # lit by its lamp
+[glas_dunkel]
+a = { set = "augen_stone", size = 1.6, tint = [0.19, 0.17, 0.16], bump = 0.3 }
+[glas_vorhang]
+a = { set = "animation_leinen", size = 0.3, tint = [1.7, 1.6, 1.4], bump = 0.5 }
+sss = 0.7
+[glas_einband0]                           # picture on the wall of a room
+a = { set = "animation_leinen", size = 0.5, tint = [0.55, 0.42, 0.30], bump = 0.4 }

@@ -1,0 +1,6 @@
+name = "NAME"
+version = "1.0.0"
+about = "Lanterns that light up when somebody comes near"
+licence = "MIT"
+[needs]
+skald = "0.1"

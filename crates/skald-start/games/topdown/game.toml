@@ -1,0 +1,4 @@
+title = "TITLE"
+start = "start"             # scenes/start.toml
+height = ""                 # flat ground at height 0
+preload = ["crystal"]       # only the script brings these in
