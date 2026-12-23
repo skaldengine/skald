@@ -213,6 +213,7 @@ function Mind:update(dt)
     if self.asleep or time.now < self.next then return end
     self.next = time.now + (self.o.every or 0.25) * (if self.e.watched > FAR then 3 else 1)
     self:look_around()
+    if self.each then self.each() end
     self.scores = {}
     self:choose(self.options, 1)
 end

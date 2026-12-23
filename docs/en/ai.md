@@ -6,7 +6,7 @@ Characters find their way, notice things, and decide what to do. Three layers, e
 |---|---|---|
 | Ways | A navigation mesh from terrain and colliders, `e:go_to(goal)` | [`[nav]`](#nav-in-the-scene-file), [`nav`](#nav-in-scripts) |
 | Senses | Sight, hearing, memory: who knows what about whom | [`e:senses`](#senses) |
-| Behaviour | Guard, fighter, archer, beast, pack, civilian, trader, or your own, from a [text file](#behaviour-as-a-text-file) or a script | [`skald/ai`](#behaviour-skaldai) |
+| Behaviour | Guard, fighter, archer, beast, pack, [boss](bosses.md), civilian, trader, or your own, from a [text file](#behaviour-as-a-text-file) or a script | [`skald/ai`](#behaviour-skaldai) |
 
 A scene without a `[nav]` table has none of this and pays nothing.
 
@@ -306,7 +306,7 @@ These keys go with every archetype. Those of the [archetype](#archetypes) itself
 
 | Key | Default | Meaning |
 |---|---|---|
-| `like` | nothing but the blocks | An archetype or another file: `"guard"`, `"melee"`, `"archer"`, `"beast"`, `"pack"`, `"civilian"`, `"trader"` |
+| `like` | nothing but the blocks | An archetype or another file: `"guard"`, `"melee"`, `"archer"`, `"beast"`, `"pack"`, `"civilian"`, `"trader"`, `"boss"` |
 | `team` | nobody minds it | Everybody of another team is an enemy |
 | `squad` | none | Those with the same word call and help each other |
 | `hp` | 60 | Health of whoever fights |
@@ -380,6 +380,7 @@ Every block also takes:
 | `ai.archer(e, o)` | `arrow` (model), `bow = { clip, at, damage, speed, range, every, spread }`, `post` or `route`, `stay = true` keeps the post, `cover = true` shoots from behind things: it waits where the enemy cannot see it, steps out, looses one arrow and goes back. `duck`: clip behind low things, without it only high ones count |
 | `ai.beast(e, o)` | `attacks`, `home`, `roam`, `brave` (share of health at which it runs) |
 | `ai.pack(e, o)` | As a beast, with a `squad` of its own. The first one leads, the others follow. They close a ring around the prey, and who stands behind it snaps first. The more are near, the braver each one is; when four of ten are left, they leave |
+| `ai.boss(e, o)` | Patterns of blows, phases, answers, see [Boss fights](bosses.md) |
 | `ai.civilian(e, o)` | `plan = { { 6, "work" }, { 12, "talk" }, { 21, "sit" } }`, `safe` (kind of spot to hide at), `shy`, `call` (metres in which its own people hear it and come) |
 | `ai.trader(e, o)` | `stall` (kind or name of a spot, `"trade"`), `open = { 8, 19 }`, `greet` (metres), `lines = { greet = { … }, bye = { … } }`, after closing time `plan`; `safe`, `call` |
 
@@ -466,7 +467,7 @@ Not everybody attacks at once. `ai.limit` says how many may, per enemy: `{ melee
 
 ### Events
 
-`emit` from the module, received with `on`: `ai:level` (`me`, `level`, `was`, `foe`), `ai:hm` (noticed something), `ai:call` (calls the squad), `ai:fight`, `ai:loose` (arrow leaves the bow), `ai:shot` (arrow hits something fixed), `ai:scream`, `ai:say` (`what`: `"flank left"`, `"flank right"`, `"cover"`, `"spread out"`, `"fall back"`, `"alarm"`), `ai:alarm` (reached the bell, `heard`: how many know now), `ai:broken` (the squad falls back), `ai:greet` and `ai:bye` (a trader, `by`, `line`), `ai:fallen` (was dead in the save that is being loaded). All with `me` and `who`. Play voices and sounds there.
+`emit` from the module, received with `on`: `ai:level` (`me`, `level`, `was`, `foe`), `ai:hm` (noticed something), `ai:call` (calls the squad), `ai:fight`, `ai:loose` (arrow leaves the bow), `ai:shot` (arrow hits something fixed), `ai:scream`, `ai:say` (`what`: `"flank left"`, `"flank right"`, `"cover"`, `"spread out"`, `"fall back"`, `"alarm"`), `ai:alarm` (reached the bell, `heard`: how many know now), `ai:broken` (the squad falls back), `ai:greet` and `ai:bye` (a trader, `by`, `line`), `ai:fallen` (was dead in the save that is being loaded), and those of a [boss](bosses.md#events). All with `me` and `who`. Play voices and sounds there.
 
 ### Saves
 

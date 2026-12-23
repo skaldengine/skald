@@ -3,7 +3,7 @@
 local squad = require("skald/ai/squad")
 local parts = require("skald/ai/parts")
 local frame = require("skald/ai/frame")
-local M = {}
+local M = { boss = require("skald/ai/boss") }
 
 local function longest(attacks)
     local far = 0

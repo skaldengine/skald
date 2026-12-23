@@ -14,6 +14,7 @@ const PAGES: &[(&str, &str)] = &[
     ("faces", include_str!("../../../../docs/en/faces.md")),
     ("motion", include_str!("../../../../docs/en/motion.md")),
     ("ai", include_str!("../../../../docs/en/ai.md")),
+    ("bosses", include_str!("../../../../docs/en/bosses.md")),
     ("cutscenes", include_str!("../../../../docs/en/cutscenes.md")),
     ("playtest", include_str!("../../../../docs/en/playtest.md")),
     ("quests", include_str!("../../../../docs/en/quests.md")),
@@ -161,7 +162,10 @@ mod tests {
         assert_eq!(word("sound#master", "output").choice.len(), 4);
         assert!(word("sound#sound.<name>", "files").help.contains("Without it: the file of the same name."));
         assert_eq!(word("ai#tactics", "flankers").default, json!(1));
-        assert_eq!(word("ai#minds/<name>.toml", "like").choice.len(), 7);
+        assert_eq!(word("ai#minds/<name>.toml", "like").choice.len(), 8);
+        assert_eq!(word("bosses#tell", "least").default, json!(0.45));
+        assert!(word("bosses#pattern", "moves").need && word("bosses#phase", "patterns").texts);
+        assert_eq!(word("bosses#react", "to").choice.len(), 4);
         assert_eq!(word("faces#life", "blink").default, json!(4.2));
     }
 }

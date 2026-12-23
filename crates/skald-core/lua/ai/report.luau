@@ -39,6 +39,7 @@ function R.who(name)
         squad = me.squad and me.squad.name,
         token = me.token,
         role = me.role,
+        boss = me.boss and me.boss.report(me),
         foe = f and { name = f.who.name, aware = f.aware, seen = f.seen, since = f.since, how = f.how },
         options = options,
         history = history,
