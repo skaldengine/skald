@@ -10,7 +10,7 @@ use glam::Vec2;
 use twox_hash::XxHash3_64;
 
 /// Ändert sich, wenn sich die Suche ändert
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 
 impl Land {
     /// Alle Punkte, durch die sie führt. Die Straßen vor ihr liegen schon da
