@@ -17,11 +17,8 @@ skald-ui = { path = "crates/skald-ui" }
 skald-scene = { path = "crates/skald-scene" }
 skald-core = { path = "crates/skald-core" }
 skald-nav = { path = "crates/skald-nav" }
-<<<<<<< HEAD
 skald-drive = { path = "crates/skald-drive" }
-=======
 skald-net = { path = "crates/skald-net" }
->>>>>>> wasser
 skald-editor = { path = "crates/skald-editor" }
 skald-sound = { path = "crates/skald-sound" }
 skald-edit = { path = "crates/skald-edit" }

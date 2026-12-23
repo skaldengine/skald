@@ -11,11 +11,7 @@ use std::{
 pub(super) type Read = Rc<RefCell<Vec<PathBuf>>>;
 
 /// Mitgelieferte Bausteine, erreichbar mit `require("skald/…")`
-<<<<<<< HEAD
-pub const STD: [(&str, &str); 57] = [
-=======
-pub const STD: [(&str, &str); 52] = [
->>>>>>> wasser
+pub const STD: [(&str, &str); 58] = [
     ("skald/creature", include_str!("../../lua/creature.luau")),
     ("skald/crowd", include_str!("../../lua/crowd.luau")),
     ("skald/combat", include_str!("../../lua/combat.luau")),
