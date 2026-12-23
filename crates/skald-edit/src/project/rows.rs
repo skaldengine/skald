@@ -12,7 +12,8 @@ pub fn columns(b: &Block) -> Vec<Column> {
     let t = text(b, "columns");
     // Zwei Werte in einer Zeile gibt es nur in der Ebene
     let two = || b.rows().is_some_and(|r| r.rows().any(|l| l.words().count() == 2));
-    let flat = b.values().get("sprite").is_some() || t.is_empty() && b.key == "prefab" && two();
+    let has = |k: &str| b.values().get(k).is_some();
+    let flat = has("sprite") || has("body") || t.is_empty() && b.key == "prefab" && two();
     let own = if flat { FLAT_COLUMNS } else { COLUMNS };
     let ground = b.values().get("ground").and_then(|v| v.as_bool()).unwrap_or_default();
     Column::list(if t.is_empty() { own } else { t }, flat, ground).unwrap_or_default()

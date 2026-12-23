@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 /// Spalten, wenn `columns` fehlt. Kürzere Zeilen lassen sie von hinten weg.
 pub const COLUMNS: &str = "x y z yaw pitch roll scale variation";
-/// Dasselbe, wenn die Dinge ein Bild haben statt eines Modells
+/// Dasselbe in 2D: wenn die Dinge ein Bild haben oder einen Körper der Ebene
 pub const FLAT: &str = "x y roll scale";
 
 /// Eine Spalte der Zeilen
@@ -195,6 +195,9 @@ mod tests {
         let sprite = Some(skald_2d::SpriteDesc { image: "tuft".into(), ..Default::default() });
         let p = PlaceDesc::new(EntityDesc { sprite, ..Default::default() }, None, "1 2\n3 4 90 2", 1).unwrap();
         assert_eq!((p.rows[0].pos, p.rows[1].rot[2]), (Vec3::new(1.0, 2.0, 0.0), 90.0));
+        let body = Some(skald_2d::BodyDesc::default());
+        let p = PlaceDesc::new(EntityDesc { body, ..Default::default() }, Some("x y"), "-0.5 0", 1).unwrap();
+        assert_eq!(p.rows[0].pos.x, -0.5);
     }
     #[test]
     fn a_column_can_name_the_model() {
