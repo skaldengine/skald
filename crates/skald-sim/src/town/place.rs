@@ -71,8 +71,28 @@ impl Town {
     pub fn plan_of(&self, s: &Stage, h: usize) -> Plan {
         Plan::new(self.at(s, HOUSES, h), self.works(s, h).size(), s.tables[HOUSES].f(HEADING)[h])
     }
-    /// Passt dieses Haus hierher? Liegt eine Straße in der Nähe, rückt es an ihren Rand
+    /// Passt dieses Haus hierher? Liegt eine Straße in der Nähe, rückt es an ihren Rand. Steht es dort schon, bleibt
+    /// es: An einer Kreuzung rückte es sonst beim zweiten Fragen zur anderen hinüber, und was eben noch passte, passte
+    /// nicht mehr
     pub fn fits(&self, s: &Stage, kind: usize, at: Vec2, turn: f32) -> Fit {
+        let front = FRONT + self.list.works[kind].size().y * 0.5;
+        let stands = |seg: u32| {
+            let c = &self.roads.segs[seg as usize].curve;
+            let s = c.nearest(at).0;
+            let to = c.at(s) - at;
+            let off = to.length() - self.roads.desc(seg).width * 0.5 - front;
+            let turned = (yaw(to) - turn + 180.0).rem_euclid(360.0) - 180.0;
+            (off.abs() < 0.1).then_some((turned.abs(), Spot { seg, s }, yaw(to)))
+        };
+        let all = self.roads.about(at, front + 14.0).into_iter().filter_map(stands);
+        let Some((_, spot, yaw)) = all.min_by(|a, b| a.0.total_cmp(&b.0)) else { return self.moved(s, kind, at, turn) };
+        let w = &self.list.works[kind];
+        let mut f = Fit { kind, at, yaw, money: w.desc.cost.money(), spot: Some(spot), ..Fit::default() };
+        f.why = self.blocked(s, kind, &f).or_else(|| self.too_dear(s, w, f.money)).unwrap_or_default();
+        f
+    }
+    /// Wie [`Town::fits`], immer an den Rand der nächsten Straße
+    pub(crate) fn moved(&self, s: &Stage, kind: usize, at: Vec2, turn: f32) -> Fit {
         let w = &self.list.works[kind];
         let size = w.size();
         let mut f = Fit { kind, at, yaw: turn, money: w.desc.cost.money(), ..Fit::default() };

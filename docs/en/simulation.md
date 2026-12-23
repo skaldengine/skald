@@ -723,7 +723,7 @@ paints = [                 # clothes: swaps materials of the model, everybody we
 
 | | |
 |---|---|
-| `sim:fits(kind, pos, yaw)` | `{ ok, why, pos, yaw, cost }`. With a street nearby, the place moves to its edge and turns to it |
+| `sim:fits(kind, pos, yaw)` | `{ ok, why, pos, yaw, cost }`. With a street nearby, the place moves to its edge and turns to it. Give `pos` to `sim:build`, there it stays |
 | `sim:build(kind, pos, yaw)` | Id, or nil and the reason |
 | `sim:road(kind, points, { try })` | `{ ok, why, cost, line, width, built }`. `line` is where the street runs. `try = true` only asks |
 | `sim:zone(kind, points)`, `sim:zone(nil, points)` | Mark or clear an area |
