@@ -2,6 +2,7 @@
 use crate::{
     desc::LayerDesc,
     field::{AROUND, Field, flood},
+    line::Line,
     noise::{fbm, smooth},
     way::Way,
 };
@@ -16,6 +17,8 @@ pub(crate) struct Ends<'a> {
     pub shore: Option<&'a Field>,
     /// Höhe des Sees an einer Stelle
     pub level: &'a dyn Fn(Vec2) -> Option<f32>,
+    /// Flüsse, die es schon gibt: In den ersten, den er trifft, mündet er
+    pub rivers: &'a [Line],
 }
 
 /// Der fertige Lauf auf Höhe der Wasserfläche
@@ -55,8 +58,20 @@ pub(crate) fn route(f: &Field, d: &LayerDesc, e: &Ends, seed: u32) -> Result<Way
         cells.extend(leg.iter().skip(usize::from(!cells.is_empty())));
     }
     ensure!(cells.len() > 3, "the river is shorter than 3 points of the grid. Move 'from'");
-    let plan = bend(&g, &cells, (w0 + w1) * 0.5, wind, seed);
-    Ok(level(f, &plan, [w0, w1], e))
+    let mut plan = bend(&g, &cells, (w0 + w1) * 0.5, wind, seed);
+    let mouth = plan.iter().enumerate().skip(8).find_map(|(i, p)| Some((i, joins(e.rivers, *p)?)));
+    if let Some((i, _)) = mouth {
+        plan.truncate(i + 1);
+    }
+    Ok(level(f, &plan, [w0, w1], e, mouth.map(|m| m.1)))
+}
+/// Wasserhöhe des Flusses, in dessen innerer Hälfte die Stelle liegt
+fn joins(rivers: &[Line], p: Vec2) -> Option<f32> {
+    rivers.iter().find_map(|l| {
+        let n = l.way.within(p, l.widest * 0.3)?;
+        let s = l.way.at(n.s);
+        (n.away < s.width * 0.3).then_some(s.pos.y)
+    })
 }
 /// Dijkstra: Bergauf ist teuer, denn dort muss er sich eingraben
 fn search(g: &Field, full: &[f32], cost: &[f32], from: usize, end: impl Fn(usize) -> bool) -> Option<Vec<usize>> {
@@ -120,7 +135,7 @@ fn bend(g: &Field, cells: &[usize], width: f32, wind: f32, seed: u32) -> Vec<Vec
     crate::way::curve(&knots)
 }
 /// Die Wasserfläche: nie bergauf, knapp unter dem Boden daneben
-fn level(f: &Field, plan: &[Vec2], [w0, w1]: [f32; 2], e: &Ends) -> Way {
+fn level(f: &Field, plan: &[Vec2], [w0, w1]: [f32; 2], e: &Ends, mouth: Option<f32>) -> Way {
     let line: Vec<Vec2> = plan.iter().step_by(4).copied().chain(plan.last().copied()).collect();
     let last = line.len() - 1;
     let wide = |i: usize| w0 + (w1 - w0) * (i as f32 / last as f32).powf(0.6);
@@ -135,7 +150,7 @@ fn level(f: &Field, plan: &[Vec2], [w0, w1]: [f32; 2], e: &Ends) -> Way {
     }
     crate::way::blur(&mut y, 5, false);
     let first = (e.level)(line[0]);
-    let sink = e.sea.filter(|s| f.linear(line[last]) < s + 0.5).or_else(|| (e.level)(line[last]));
+    let sink = mouth.or(e.sea.filter(|s| f.linear(line[last]) < s + 0.5)).or_else(|| (e.level)(line[last]));
     y.iter_mut().for_each(|y| {
         *y = y.max(sink.unwrap_or(f32::MIN)).min(first.unwrap_or(f32::MAX));
     });

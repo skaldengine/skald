@@ -1,4 +1,25 @@
-[[spline]]                     # comes down from the pass, crosses the river and leaves to the south
+[[spline]]                     # the line of the main valley, see the layers in lands/gelaende.toml
+name = "course"
+kind = "line"
+rows = """
+-1750 -2300 300
+-1500 -2048 260            # x z width: the floor of the valley is wide in the bends and narrow at the bluff
+-1290 -1500 420
+ -960 -1130 160
+ -520  -880  90
+ -230  -520 330
+   20  -190 260
+   40   140 120
+  180   420 340
+  520   640 520
+  760  1040 200
+ 1010  1330 150
+ 1160  1700 420
+ 1330  2048 380
+ 1450  2300 300
+"""
+
+[[spline]]                     # down the valley, past the village, over the river
 name = "pass"
 kind = "road"
 width = 6.5
@@ -9,17 +30,21 @@ surface = "gelaende_road"
 tile = 12
 bridge = "gelaende_stone"
 rows = """
--1500  -40
--1050  190
- -760  120
- -520  330
- -300  400
-  -60  520
-  180  420
-  420  430
-  700  760
-  960 1200
- 1010 2030
+-1480 -2030
+-1150 -1500
+ -900 -1010
+ -545  -650
+ -400  -260
+ -245   -40
+ -262   130
+ -286   290
+ -190   440
+  100   455
+  330   540
+  520   820
+  700  1150
+  900  1500
+ 1060  2030
 """
 
 [[spline]]
@@ -28,8 +53,8 @@ kind = "path"
 width = 2.6
 paint = "earth"
 rows = """
--430 372
--372 300
--330 250
--268 215
+-284 262
+-318 252
+-362 236
+-405 246
 """

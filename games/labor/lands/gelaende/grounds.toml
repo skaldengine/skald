@@ -15,7 +15,7 @@ where = { slope = [27, 40], noise = [24, 0.55] }
 [[ground]]
 name = "pebbles"
 material = { set = "geometrie_ganges_river_pebbles", size = 2.5 }
-where = { near = { river = 3.5, lake = 5 } }
+where = { near = { river = 7, lake = 6 } }
 
 [[ground]]
 name = "gravel"

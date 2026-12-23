@@ -120,7 +120,7 @@ fn color(l: &Land, flora: Option<&Flora>, show: Show, p: Vec2, f: &Facts, t: f32
     }
 }
 fn lines(l: &Land, out: &mut RgbImage, d: &MapDesc, step: f32, put: &dyn Fn(Vec2) -> Vec2) {
-    for line in &l.lines {
+    for line in l.lines.iter().filter(|l| !l.bare()) {
         let (c, edge) = match line.kind {
             SplineKind::River => ([84, 150, 184], false),
             SplineKind::Road => ([250, 226, 150], true),
@@ -160,7 +160,7 @@ fn dots(l: &Land, f: &Flora, out: &mut RgbImage, d: &MapDesc, put: &dyn Fn(Vec2)
 }
 fn names(l: &Land, out: &mut RgbImage, d: &MapDesc, put: &dyn Fn(Vec2) -> Vec2) {
     let mut all: Vec<(Vec2, &str, [u8; 3])> = vec![];
-    for line in l.lines.iter().filter(|l| l.way.length() * d.pixels as f32 / d.size > 60.0) {
+    for line in l.lines.iter().filter(|l| !l.bare() && l.way.length() * d.pixels as f32 / d.size > 60.0) {
         let c = if line.river.is_some() { [170, 220, 250] } else { [255, 244, 214] };
         // In der Mitte dessen, was zu sehen ist
         let seen: Vec<Vec2> = line

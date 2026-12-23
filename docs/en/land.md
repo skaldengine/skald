@@ -141,7 +141,7 @@ valley = 40                    # width of the flat ground beside it
 wind = 0.6                     # 0 = straight, 1 = many bends
 ```
 
-A river finds its way by itself: downhill where it can, and where a ridge is in its way it cuts through at the cheapest place. Its bed never climbs. A [`[[water]]`](scene-format.md#water-rivers-lakes-waterfalls) of the same name is put into it, steps in the bed become rapids and waterfalls. Water keys go into the table `water = { clear = 3, waves = 0.5 }`.
+A river finds its way by itself: downhill where it can, and where a ridge is in its way it cuts through at the cheapest place. Its bed never climbs. A [`[[water]]`](scene-format.md#water-rivers-lakes-waterfalls) of the same name is put into it, steps in the bed become rapids and waterfalls. It ends in the first river it meets, so list the main river first and its tributaries after it. Water keys go into the table `water = { clear = 3, waves = 0.5 }`.
 
 `kind = "lake"` with `at = [x, z]` fills the hollow at this place up to its lowest edge. `level` sets the height of the surface, or `depth` digs one where there is none, with `radius`. Rivers end in lakes and leave them again.
 
@@ -218,7 +218,7 @@ side = 4.2                     # to the right of the middle, negative = left
 | `bridge` | like `surface` | Material of its bridges. Wherever a road or path crosses a river or a lake it gets one by itself. |
 | `profile` | – | Cross section pulled along the line: `[[x, y], …]` with `material`. Walls, rails, ditches, ropes. Walls and cables have one of their own if nothing is given. |
 | `sag` | 0 | A cable hangs through between two points, in metres |
-| `clear` | 1 | Plants keep this distance from its edge |
+| `clear` | 1 | Plants keep this distance from its edge. A `line` with no surface, paint, shape, profile or things along it is only a guide for layers and rules: nothing keeps away from it |
 | `place` | – | Things along it: `model`, `every`, `side`, `turn`, `pitch` (follow the slope, true), `from`, `to`, `scale`, `collider`, `jitter` |
 
 ### Splines in scripts

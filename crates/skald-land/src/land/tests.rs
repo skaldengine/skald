@@ -120,3 +120,20 @@ fn a_stored_land_is_the_same() {
     let other = make(&VALLEY.replace("height = 260", "height = 261"), Some(&s));
     assert_ne!(other.hash, a.hash);
 }
+#[test]
+fn a_brook_ends_in_the_river_it_meets() {
+    // Quer über den Bach hinweg, falls ihn niemand aufhält
+    let brook = valley().line("brook").unwrap().way.clone();
+    let s = brook.at(brook.length().min(400.0) * 0.5);
+    let (a, b) = (s.pos.xz() + s.right.xz() * 150.0, s.pos.xz() - s.right.xz() * 100.0);
+    let more = format!("[[layer]]\nkind = \"river\"\nname = \"rill\"\nfrom = {:?}\nto = {:?}\nwidth = [2, 3]\n",
+        a.to_array(), b.to_array());
+    let land = make(&VALLEY.replacen("[[layer]]\nkind = \"rough\"", &format!("{more}[[layer]]\nkind = \"rough\""), 1), None);
+    let (brook, rill) = (land.line("brook").unwrap(), land.line("rill").unwrap());
+    let end = rill.way.points().last().unwrap().pos;
+    let n = brook.way.nearest(end.xz());
+    assert!(n.away < 6.0, "{n:?}");
+    let there = brook.way.at(n.s).pos;
+    assert!((there.y - end.y).abs() < 0.4, "{} {}", there.y, end.y);
+    assert!(land.height(there.xz(), 0.25, Use::Walk) < there.y - 0.3, "the bed is filled up");
+}

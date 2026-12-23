@@ -89,7 +89,7 @@ impl Flora {
         out
     }
     fn blade(&self, land: &Land, p: Vec2, height: f32) -> bool {
-        for l in &land.lines {
+        for l in land.lines.iter().filter(|l| !l.bare()) {
             let gap = if l.river.is_some() || l.widest <= 0.0 { 0.0 } else { l.desc.shoulder() * 0.4 };
             if l.widest > 0.0
                 && let Some(n) = l.way.within(p, l.widest * 0.5 + gap)

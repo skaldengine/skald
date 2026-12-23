@@ -195,11 +195,15 @@ fn grid(
                 let level = |p: Vec2| {
                     m.shore.as_ref().filter(|s| s.linear(p) < 1.0).and_then(|_| lake_near(&m.lakes, p)).map(|l| l.level)
                 };
-                let ends = shape::Ends { sea: d.sea, shore: m.shore.as_ref(), level: &level };
+                let ends = shape::Ends { sea: d.sea, shore: m.shore.as_ref(), level: &level, rivers: &lines[flat.len()..] };
                 let way = shape::route(&f, l, &ends, seed).with_context(what)?;
                 let r = River { depth: l.depth.unwrap_or(1.2), valley: l.valley.unwrap_or(20.0), layer: *i };
                 let shore = m.shore.as_ref();
                 f.fill(|p, h| shape::carve(p, h, &way, &r, true, shore.map_or(f32::MAX, |s| s.linear(p))));
+                // Sein Ufer darf das Bett dessen nicht verschütten, in den er mündet
+                for (o, r) in lines[flat.len()..].iter().filter_map(|o| Some((o, o.river.as_ref()?))) {
+                    f.fill(|p, h| shape::carve(p, h, &o.way, r, false, f32::MAX));
+                }
                 note_cut(&way, &old, &l.name, &mut notes);
                 let mut line = Line::new(&l.name, SplineKind::River, way, SplineDesc::default());
                 line.river = Some(r);

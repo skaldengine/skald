@@ -12,7 +12,7 @@ use glam::Vec2;
 use twox_hash::XxHash3_64;
 
 /// Ändert sich, wenn sich die Rechnung ändert
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 
 /// `early` Ebenen fragen das Raster oder rechnen darauf
 pub(super) fn hash(d: &LandDesc, early: usize, from: &Sources) -> Result<u64> {

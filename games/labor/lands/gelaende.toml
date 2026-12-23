@@ -4,24 +4,43 @@ size = 4096
 seed = 11
 base = 60
 
+# The mountains keep away from the line of the valley (ways.toml): the foothills start near it, the peaks far from it
+[[layer]]
+name = "foothills"
+kind = "mountains"
+seed = 8
+height = 330
+size = 2100
+where = { away = { course = 260 }, fade = 1 }
+
 [[layer]]
 name = "range"
 kind = "mountains"
-height = 760
-size = 2300
+seed = 8
+height = 560
+size = 2100
+where = { away = { course = 800 } }
 
 [[layer]]                      # the main valley, from the north-west to the south-east
 name = "valley"
 kind = "valley"
 rows = """
 -1500 -2048
- -700  -900
-  100  -150
-  500   700
- 1300  2048
+-1290 -1500
+ -960 -1130
+ -520  -880
+ -230  -520
+   40  -190
+   40   140
+  180   420
+  520   640
+  760  1040
+ 1010  1330
+ 1160  1700
+ 1330  2048
 """
-width = 1500
-depth = 210
+width = 1300
+depth = 60
 soft = 0.9
 
 [[layer]]
@@ -29,7 +48,7 @@ name = "shoulder"              # the high ground above the river, where the vill
 kind = "plateau"
 at = [-330, 260]
 radius = 190
-height = 118
+height = 36
 soft = 150
 
 [[layer]]
@@ -53,9 +72,9 @@ depth = 14
 [[layer]]
 name = "aare"
 kind = "river"
-from = [-1380, -1950]
-via = [[-650, -880], [120, 40], [520, 720]]
-to = [1290, 2040]
+from = [-1460, -1960]
+via = [[-960, -1130], [-300, -600], [-30, 150], [540, 680], [1000, 1320]]
+to = [1330, 2040]
 width = [9, 26]
 depth = 1.9
 valley = 46
@@ -65,7 +84,7 @@ wind = 0.75
 name = "beck"                  # leaves the tarn and joins the river
 kind = "river"
 from = [480, -560]
-to = [150, 60]
+to = [60, -160]
 width = [3, 6]
 depth = 0.8
 valley = 9

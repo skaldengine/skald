@@ -205,7 +205,7 @@ fn sketch(a: &Assets, name: &str, sentence: &str, size: f32, seed: u32, replace:
     );
     let f = a.game.join("lands").join(format!("{name}.toml"));
     ensure!(replace || !f.exists(), "lands/{name}.toml exists already. Take another --land, or --replace it");
-    let s = tools::sketch(sentence, size, seed, None)?;
+    let s = tools::sketch::sketch(sentence, size, seed, None)?;
     std::fs::create_dir_all(f.parent().context("lands")?)?;
     std::fs::write(&f, &s.text)?;
     Ok(json!({

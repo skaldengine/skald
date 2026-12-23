@@ -31,7 +31,8 @@ impl Land {
     }
     /// Flussbetten, auf Wunsch mit ihrem Tal
     fn beds(&self, p: Vec2, mut h: f32, valley: bool) -> f32 {
-        for l in &self.lines {
+        // Der spätere mündet in den früheren, dessen Bett gilt deshalb zuletzt
+        for l in self.lines.iter().rev() {
             if let Some(r) = &l.river {
                 h = carve(p, h, &l.way, r, valley, self.shore.as_ref().map_or(f32::MAX, |s| s.linear(p)));
             }

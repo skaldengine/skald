@@ -104,7 +104,7 @@ impl Flora {
     /// Freier Platz: nicht auf Straßen, nicht im Wasser
     fn free(&self, land: &Land, k: usize, p: Vec2, height: f32) -> bool {
         let kind = &self.kinds[k];
-        for l in &land.lines {
+        for l in land.lines.iter().filter(|l| !l.bare()) {
             let gap = match l.kind {
                 SplineKind::River => 0.0,
                 _ if l.widest > 0.0 => l.desc.shoulder() * 0.5 + l.desc.clear,

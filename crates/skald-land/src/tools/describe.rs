@@ -96,7 +96,7 @@ pub fn describe(l: &Land, flora: Option<&Flora>) -> Report {
     let mut ground = BTreeMap::new();
     for (i, g) in l.desc.ground.iter().enumerate() {
         let sum: f32 = all.iter().map(|a| a.2[i]).sum();
-        ground.insert(g.name.clone(), tidy(sum / all.len() as f32 * 100.0) / 100.0);
+        ground.insert(g.name.clone(), tidy(sum / all.len() as f32 * 1000.0) / 1000.0);
     }
     let mut plants = BTreeMap::new();
     if let Some(f) = flora {

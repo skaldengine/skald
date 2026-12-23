@@ -30,6 +30,17 @@ impl Line {
     pub fn is(&self, name: &str) -> bool {
         self.name == name || self.kind.word() == name
     }
+    /// Nur ein Lauf, nach dem sich Ebenen und Regeln richten: am Ort selbst ist nichts zu sehen
+    pub fn bare(&self) -> bool {
+        let d = &self.desc;
+        self.river.is_none()
+            && self.kind == SplineKind::Line
+            && d.shape() <= 0.0
+            && d.paint.is_empty()
+            && d.surface.is_empty()
+            && d.profile.is_empty()
+            && d.place.is_empty()
+    }
     /// Bis hierher ab der Mitte verändert sie den Boden
     pub fn reach(&self) -> f32 {
         match self.river {
