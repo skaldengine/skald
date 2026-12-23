@@ -52,6 +52,8 @@ pub struct Pit {
 }
 /// So weit vor und nach dem Stand biegt man ein und aus
 const TURN: f32 = 16.0;
+/// So weit daneben zählt noch als „vor dem Stand“
+const NEAR: f32 = 3.2;
 
 impl Road {
     pub fn pit(&self) -> Option<Pit> {
@@ -83,6 +85,10 @@ impl Pit {
     /// Meter hinter dem Anfang, an denen Stand `k` liegt
     pub fn stand(&self, k: u32) -> f32 {
         self.len * (0.5 + (k % self.stands) as f32) / self.stands as f32
+    }
+    /// Steht, wer hier ist, vor dem Stand `k`?
+    pub fn before(&self, x: f32, k: u32) -> bool {
+        (self.stand(k) - x).abs() < NEAR
     }
     /// Meter vom Anfang der Gasse bis `s`. Davor und dahinter teilt sich in der Mitte der übrigen Runde, sonst käme auf
     /// einem kurzen Kurs niemand je an ihrem Ende an
@@ -116,8 +122,9 @@ impl Pit {
         } else {
             f32::MAX
         };
+        // Liegt der Stand schon hinter ihm, kommt er erst nach einer Runde wieder: Bis dahin hält er nirgends
         let left = self.stand(k) - x;
-        if stop && left < 400.0 {
+        if stop && left < 400.0 && left > -NEAR {
             v = v.min((2.0 * 3.2 * left.max(0.0)).sqrt());
         }
         v
@@ -145,6 +152,7 @@ mod tests {
             assert!((t(p.stand(2)) * sign - 14.0).abs() < 0.1, "{}", t(p.stand(2)));
             assert!((t(p.stand(4)) * sign - 10.0).abs() < 0.1, "{}", t(p.stand(4)));
             assert!(p.most(p.stand(2), 2, true, 8.0) < 0.1 && p.most(p.stand(2), 2, false, 8.0) > 20.0);
+            assert!(p.most(p.stand(2) + 9.0, 2, true, 8.0) > 20.0 && p.most(p.len + 200.0, 2, true, 8.0) > 99.0);
             assert!(r.in_pit(Place { s: r.wrap(p.from + 50.0), t: sign * 11.0 }));
             assert!(!r.in_pit(Place { s: r.wrap(p.from + 50.0), t: sign * 3.0 }));
         }

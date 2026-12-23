@@ -27,7 +27,7 @@ impl Pilot {
             self.stop = None;
             return None;
         }
-        stop.there = !stop.go && (p.stand(stop.stand) - x).abs() < 3.2 && v.abs() < 0.5;
+        stop.there = !stop.go && p.before(x, stop.stand) && v.abs() < 0.5;
         self.stop = Some(stop);
         Some((p, stop))
     }
