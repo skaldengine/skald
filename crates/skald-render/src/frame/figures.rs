@@ -1,5 +1,5 @@
 //! Figuren verformen: für jede entscheiden, wie genau sie sein muss, und ihre Ecken berechnen.
-use super::{Ctx, eye::Eye};
+use super::{Ctx, Turn, eye::Eye};
 use crate::{
     Instance,
     res::{POOL, Resources},
@@ -15,7 +15,8 @@ use std::collections::BTreeMap;
 pub struct Skin {
     pub at: u64,
     pub count: u32,
-    pub error: f32,
+    /// Erlaubter Fehler am Anfang und am Ende des Übergangs, siehe `levels.rs`
+    pub error: [f32; 2],
     pub near: bool,
     pub build: bool,
     /// Kann im Bild sein. Sonst sind nur die Ecken für das Raytracing berechnet, zeichnen darf man sie nicht.
@@ -171,7 +172,7 @@ pub fn faces(cmd: &Cmd, res: &mut Resources, skins: &Skins, n: u64) {
     for (s, p) in skins {
         let k = &mut res.skinned[*s as usize];
         if let Some(f) = &mut k.face {
-            f.prepare(cmd, &res.meshes[k.mesh as usize], n, k.fresh, p.near || p.seen && p.error < 0.004);
+            f.prepare(cmd, &res.meshes[k.mesh as usize], n, k.fresh, p.near || p.seen && p.error[1] < 0.004);
         }
     }
 }
@@ -197,7 +198,7 @@ pub fn settle(res: &mut Resources, skins: &Skins, more: bool) {
 /// Was eine Figur braucht, bevor der gemeinsame Speicher verteilt ist
 struct Want {
     s: u32,
-    error: f32,
+    error: [f32; 2],
     seen: bool,
     near: bool,
     build: bool,
@@ -205,8 +206,17 @@ struct Want {
 
 /// Für jede Figur entscheiden, wie viele Ecken und welches Raytracing-Netz dieses Bild braucht.
 /// Figuren in der Ferne kosten dadurch fast nichts, außerhalb des Bildes bewegt sich nur ihr Schatten.
-pub fn place(res: &mut Resources, things: &[Instance], eye: &Eye, n: u64) -> Result<Skins> {
-    let all = wants(res, things, eye, n);
+pub fn place(res: &mut Resources, things: &[Instance], eye: &Eye, turn: Turn, n: u64) -> Result<Skins> {
+    let mut all = wants(res, things, eye, n);
+    for w in &mut all {
+        let k = &mut res.skinned[w.s as usize];
+        k.level = match turn {
+            Turn::On if !k.fresh => k.level,
+            Turn::Start if !k.fresh => [k.level[1], w.error[1]],
+            _ => w.error,
+        };
+        w.error = k.level;
+    }
     let out = share(res, &all);
     for (s, p) in &out {
         if p.near && res.skinned[*s as usize].near.is_none() {
@@ -246,7 +256,7 @@ fn wants(res: &Resources, things: &[Instance], eye: &Eye, n: u64) -> Vec<Want> {
         }
         .min(12);
         let build = k.fresh || !k.built[near as usize] || (n + s as u64) % every == 0;
-        all.push(Want { s, error, seen, near, build });
+        all.push(Want { s, error: [error; 2], seen, near, build });
     }
     all
 }
@@ -257,7 +267,7 @@ fn share(res: &Resources, all: &[Want]) -> Skins {
     let verts = |w: &Want, more: f32| {
         let m = &res.meshes[res.skinned[w.s as usize].mesh as usize];
         let rt = m.rt_need[!w.near as usize];
-        (if w.seen { Mesh::need(&m.info, w.error * more).max(rt) } else { rt }).min(m.vertex_count)
+        (if w.seen { Mesh::need(&m.info, w.error[0].min(w.error[1]) * more).max(rt) } else { rt }).min(m.vertex_count)
     };
     // Stehen zu viele Figuren direkt vor der Kamera, werden alle gemeinsam etwas gröber
     let total = |more: f32| all.iter().map(|w| (verts(w, more) as u64 * 32).next_multiple_of(256)).sum::<u64>();
@@ -276,7 +286,7 @@ fn share(res: &Resources, all: &[Want]) -> Skins {
         let skin = Skin {
             at: if full { 0 } else { at },
             count: n,
-            error: w.error * more,
+            error: w.error.map(|e| e * more),
             near: w.near,
             build: w.build,
             seen: w.seen,

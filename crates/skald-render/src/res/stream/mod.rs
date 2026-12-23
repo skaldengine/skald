@@ -5,17 +5,19 @@ mod flow;
 mod hand;
 mod pages;
 pub mod rays;
+mod soft;
 
 pub use pages::PAGES;
 use pages::{Book, CHUNK, NONE};
 pub use rays::{RayGpu, Slot};
 
 use super::{GpuMesh, Resources};
-use crate::gpu_types::PagesGpu;
+use crate::{frame::Turn, gpu_types::PagesGpu};
 use anyhow::Result;
 use hand::{Done, Hands, PageJob, PartJob, TRAYS};
 use skald_asset::PAGE;
 use skald_gpu::{Buffer, Cmd, FRAMES, Gpu, Loader, vk};
+use soft::Soft;
 use std::{
     collections::{BTreeMap, HashMap, VecDeque},
     sync::Arc,
@@ -43,6 +45,7 @@ pub struct StreamStats {
 
 pub struct Stream {
     book: Book,
+    soft: Soft,
     table: Buffer,
     feed: Buffer,
     asked: Buffer,
@@ -83,6 +86,7 @@ impl Stream {
         let vram = gpu.limits.vram;
         Ok(Self {
             book: Book::new(),
+            soft: Soft::default(),
             table,
             feed,
             asked: gpu.gpu_buffer("page requests", size)?,
@@ -200,12 +204,13 @@ impl Resources {
         self.stream.parts += 1;
         Ok(())
     }
-    /// Fertiges einbauen und Fehlendes bestellen. Einmal je Bild, bevor die Tabelle der Netze übertragen wird.
-    pub fn stream(&mut self, cmd: &Cmd, n: u64) -> Result<()> {
+    /// Fertiges einbauen und Fehlendes bestellen. Einmal je Bild, bevor die Tabelle der Netze übertragen wird. `turn`:
+    /// ob in diesem Bild ein Übergang der Detailstufen beginnt
+    pub fn stream(&mut self, cmd: &Cmd, n: u64, turn: Turn) -> Result<()> {
         self.order(n, true)?;
         let copies = self.take(n, PER_FRAME, Duration::ZERO)?;
         let s = &mut self.stream;
-        let news = std::mem::take(&mut s.book.news);
+        let news = s.soft.rows(last(std::mem::take(&mut s.book.news)), turn);
         if copies.is_empty() && news.is_empty() {
             return Ok(());
         }
@@ -218,7 +223,7 @@ impl Resources {
             s.used.push_back((n + FRAMES as u64, copies.iter().map(|c| c[0]).collect()));
         }
         // Zusammenhängende Zeilen in einem Stück
-        let news: Vec<_> = last(news).into_iter().collect();
+        let news: Vec<_> = news.into_iter().collect();
         for run in news.chunk_by(|a, b| a.0 + 1 == b.0) {
             cmd.upload(&s.table, run[0].0 as u64 * 4, &run.iter().map(|r| r.1).collect::<Vec<_>>());
         }
@@ -237,7 +242,7 @@ impl Resources {
             any = true;
             let s = &mut self.stream;
             let Some(h) = &s.hands else { continue };
-            let news = std::mem::take(&mut s.book.news);
+            let news = s.soft.rows(last(std::mem::take(&mut s.book.news)), Turn::Now);
             let (src, table) = (h.staging.raw, s.table.raw);
             self.gpu.immediate(|d, c| unsafe {
                 for [tray, slot] in &copies {
@@ -248,7 +253,7 @@ impl Resources {
                     };
                     d.cmd_copy_buffer(c, src, s.chunks[slot / CHUNK].raw, &[r]);
                 }
-                for (p, s) in last(news) {
+                for (p, s) in news {
                     d.cmd_update_buffer(c, table, p as u64 * 4, &s.to_le_bytes());
                 }
             })?;

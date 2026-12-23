@@ -1,16 +1,17 @@
 //! Der Renderer von außen: anlegen und ein Bild rendern. Ausgelesen wird es in `wide.rs`.
+mod noise;
 mod size;
 
 use crate::{
     Look, Overlay, Pictures, Quality, Upscaler, Upscaling, View, WaterSet,
     fields::Fields,
-    frame::{Counts, Inner, Last, Method, Targets, Wish, flat::Flat},
+    frame::{Counts, Inner, Last, Levels, Method, Targets, Wish, flat::Flat},
     res::Resources,
     sides::Solid,
 };
 use anyhow::{Context, Result};
 use glam::{Mat4, Vec3};
-use skald_gpu::{Cmd, Gpu, HdrSpace, Image, ImageDesc, Pipelines, ShaderPaths, Swapchain, Use, vk};
+use skald_gpu::{Cmd, Gpu, HdrSpace, Image, Pipelines, ShaderPaths, Swapchain, Use};
 use skald_work::part;
 use std::{collections::HashMap, sync::Arc, thread::JoinHandle};
 
@@ -24,6 +25,7 @@ pub struct Renderer {
     pub reference: u32,
     /// Zum Messen einzeln abgeschaltet, siehe `frame/trial.rs`
     pub tests: u32,
+    pub(crate) levels: Levels,
     /// Geschmack des Spielers
     pub look: Look,
     /// Alle Hochskalierer, auch die, die hier nicht gehen, und der gewählte
@@ -88,6 +90,7 @@ impl Renderer {
             fields: Fields::default(),
             reference: 0,
             tests: 0,
+            levels: Levels::default(),
             look: Default::default(),
             upscalers: vec![],
             upscaling: Default::default(),
@@ -96,7 +99,7 @@ impl Renderer {
             coming: None,
             split: Default::default(),
             trail_fresh: true,
-            _noise: noise(gpu)?,
+            _noise: noise::cube(gpu)?,
             blue_noise: 0,
             font: 0,
             fire_tex: (0, 0),
@@ -237,6 +240,7 @@ impl Renderer {
                 r.passes.shift(by);
             }
         });
+        self.levels.shift(by);
         self.origin += by;
         self.res.shift_skinned(by);
     }
@@ -275,23 +279,6 @@ pub fn show(cmd: &Cmd, picture: &Image, window: &Image) {
     cmd.blit(picture, window);
     cmd.using(window, Use::Present);
 }
-/// Zufallswürfel für `vnoise` in noise.slang, das ihn als Bild 0 erwartet
-fn noise(gpu: &Gpu) -> Result<Image> {
-    let noise = gpu.image(&ImageDesc::d3("noise", vk::Format::R16_UNORM, 64, 64, 64))?;
-    let mut x = 0x2545_f491u32;
-    let cells: Vec<u8> = (0..64 * 64 * 64)
-        .flat_map(|_| {
-            x ^= x << 13;
-            x ^= x >> 17;
-            x ^= x << 5;
-            ((x >> 8) as u16).to_le_bytes()
-        })
-        .collect();
-    gpu.fill_image(&noise, &cells, &[0])?;
-    gpu.fixed_image(&noise, 0);
-    Ok(noise)
-}
-
 impl Drop for Renderer {
     fn drop(&mut self) {
         self.res.stream.finish();

@@ -13,6 +13,7 @@ impl Renderer {
         d.pages = cmd.data(&[self.res.stream.gpu()]);
         lists(&mut d, cmd, v, eye.pos);
         eye.fill(&mut d, &self.last);
+        self.levels.fill(&mut d);
         self.sizes(&mut d);
         self.scene(&mut d, cmd, v);
         sky(&mut d, &v.env, self.skies.get(&v.env.sky_image).copied());

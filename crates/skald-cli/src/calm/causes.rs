@@ -17,9 +17,10 @@ const fn only(name: &'static str, text: &'static str, off: fn(&mut Engine, f32))
 const fn both(name: &'static str, text: &'static str, off: fn(&mut Engine, f32)) -> Cause {
     Cause { name, text, both: true, off }
 }
-pub const CAUSES: [Cause; 14] = [
+pub const CAUSES: [Cause; 15] = [
     only("shapes", "models as fine as in the reference", |e, lod| e.r.quality.lod = lod),
     only("leaves", "the edge of leaves stands still", |e, _| e.r.tests |= T_LEAVES),
+    only("fade", "levels of detail change at once instead of fading", |e, _| e.r.quality.fade = 0.0),
     only("growth", "leaves double at once instead of growing", |e, _| e.r.tests |= T_JUMP),
     only("noise", "four rays per pixel instead of one", |e, _| e.r.quality.samples = 4),
     only("resolution", "drawn at full resolution", |e, _| e.r.quality.scale = 1.0),
