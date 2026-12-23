@@ -35,6 +35,8 @@ The name `synth:<kind>` plays a sound that is computed instead of recorded. It n
 | `roll` | Speed | Unevenness | Hardness |
 | `armour` | Movement | Number of parts | Weight |
 | `wood`, `stone`, `metal`, `glass` | Force of the blow | How long it rings | Hardness |
+| `engine_<kind>` | Load | Roughness | Open exhaust. `tone` is the speed in thousand revolutions per minute. Kinds are those of [`engine.sound`](cars.md#engine) |
+| `tyre` | Sliding | Loose ground: 0 = asphalt, 1 = gravel | Wet ground. `tone` is the speed, 1 = 100 km/h |
 | `clap` | – | – | A short full bang to measure rooms with |
 
 ## `[sound]` in a scene

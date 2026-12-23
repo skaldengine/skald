@@ -100,7 +100,7 @@ struct Instance {
     float2 wet; // siehe material_wet.slang: ganzer Teil Wasser * 255, Bruchteil Regen; Höhe in der Welt
     Face* face; // Figuren mit Gesicht
     uint channels; // welche Lichtkanäle es beleuchten
-    uint pad;
+    uint scars; // Schrammen je Seite und Dreck, siehe material_scars.slang
 };
 static const uint I_TERRAIN = 1;
 static const uint I_NO_SHADOW = 2;

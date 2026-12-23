@@ -7,12 +7,11 @@ use skald_drive::{
     Surfaces,
     track::{Road, TrackDesc, line, mesh},
 };
+use skald_scene::cars::TRACK as PREFIX;
 use std::path::PathBuf;
 
 /// Erhöhen, wenn dasselbe `.toml` ein anderes Netz ergibt
 const MAKER: u32 = 1;
-/// So heißen die Modelle von Strecken
-pub(crate) const PREFIX: &str = "track_";
 
 impl Cooker {
     /// Datei der Strecke, wenn `model` das Modell einer ist und sie lose vorliegt

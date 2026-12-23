@@ -20,7 +20,8 @@ tail = through([1.45, 1.95, 2.15], [0.0, 0.17, 0.20])
 def section(z, mid=None, flat=1.0, slim=1.0):
     """Umriss bei z von der Mitte unten über die Seite zur Mitte oben. `flat` drückt ihn zur Höhe `mid` zusammen"""
     w, l, c, h = float(wide(z)) * slim, float(low(z)), float(crest(z)), float(hood(z))
-    m = 0.545
+    # Die breiteste Stelle bleibt unter der Schulter, auch wo die Haube tief liegt: sonst faltet sich die Fläche
+    m = min(0.545, c - 0.165)
     p = [
         (0.0, l),
         (0.45 * w, l),
@@ -50,10 +51,11 @@ def section(z, mid=None, flat=1.0, slim=1.0):
 def body_net():
     rows = []
     for z, f, s in [(-2.165, 0.0, 0.95), (-2.165, 0.45, 0.95), (-2.155, 0.80, 0.96), (-2.115, 0.965, 0.985)]:
-        rows.append(section(z, 0.36, f, s))
+        # Die Kappe schließt sich in der Höhe der breitesten Stelle, sonst läuft ihr Rand zurück
+        rows.append(section(z, float(crest(z)) - 0.165, f, s))
     rows += [section(z) for z in np.r_[-2.02, -1.92, np.linspace(-1.80, 1.80, 19), 1.92, 2.02]]
     for z, f, s in [(2.105, 0.97, 0.99), (2.150, 0.86, 0.98), (2.150, 0.50, 0.97), (2.140, 0.0, 0.97)]:
-        rows.append(section(z, 0.58, f, s))
+        rows.append(section(z, 0.545, f, s))
     return A(rows)
 
 
@@ -74,7 +76,9 @@ def dents(p):
     for at, (r, arch) in WHEEL.items():
         q = np.hypot(z - at, y - r) - arch
         # Lippe um das Rad, darüber eine weiche Kehle
-        d[:, 0] += side * (0.020 * bell(q - 0.004, 0.030) - 0.010 * bell(q - 0.085, 0.045)) * soft(q, -0.12, 0.0)
+        # An der Ecke vor dem Vorderrad läuft die Fläche schon quer: Eine volle Lippe stülpt sie dort um
+        lip = 0.020 * (1 - 0.8 * soft(z, at - 0.20, at - 0.36)) if at < 0 else 0.020
+        d[:, 0] += side * (lip * bell(q - 0.004, 0.030) - 0.010 * bell(q - 0.085, 0.045)) * soft(q, -0.12, 0.0)
     # Mulde der Tür: beginnt schmal hinter dem Vorderrad und öffnet sich zum Lufteinlass
     along = soft(z, -0.86, -0.35) * soft(z, 1.02, 0.78)
     mid = 0.455 + 0.085 * soft(z, -0.6, 0.8)

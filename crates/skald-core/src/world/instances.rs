@@ -76,7 +76,7 @@ impl World {
         (i.glow, i.tint, i.variation, i.dissolve, i.rt) = (e.glow, e.tint, e.variation, e.dissolve, e.rt);
         i.id = e.id;
         i.skinned = skinned;
-        i.channels = e.channels;
+        (i.channels, i.scars) = (e.channels, e.scars);
         if e.light.as_ref().is_some_and(|l| l.kind == Kind::Mesh && l.strength() > 0.0) {
             i.flags |= I_LAMP;
         }

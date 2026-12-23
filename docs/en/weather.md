@@ -45,7 +45,7 @@ The game `labor` shows everything in one scene, a day in a minute: `skald --game
 | `altitude` | 600 | Metres above the sea at y = 0. Higher places have a darker sky. |
 | `adapt` | 1 | How much the eye gets used to dusk and night. 0 leaves the night really dark. |
 
-`[sky]` replaces these keys of `[env]`: `sun_angle`, `sun_height`, `sun_color`, `sun_strength`, `sun_size`, `moon`, `zenith`, `horizon`, `sky`, `sky_image`, `clouds`, `aurora`. The others still apply, `exposure` is multiplied by the adaptation of the eye.
+`[sky]` replaces these keys of `[env]`: `sun_angle`, `sun_height`, `sun_color`, `sun_strength`, `sun_size`, `moon`, `zenith`, `horizon`, `sky_image`, `clouds`, `aurora`. The others still apply: `exposure` is multiplied by the adaptation of the eye, and `sky` is the brightness of the sky and its light: more than 1 brightens the shade, less than 1 also dims sun and moon. Lower `sky` to 0 where a tunnel leaves the daylight behind: the sun, the haze of the weather and the adaptation of the eye fade with it, so nothing jumps when the next scene has no sky at all.
 
 Distant things fade into the colour of the air in front of them. That needs no key and no fog.
 
@@ -134,3 +134,15 @@ On the command line: `skald set sky.time 19.5`, `skald set weather.state storm`,
 
 ## Cost
 
+Measured on an Intel Arc A750 in the game `klamm` with an output of 2560×1440, rendered at 1720×964:
+
+| | ms |
+|---|---|
+| Atmosphere: sky map, air in front of distant things | 0.4 |
+| Clouds, their maps and their shadows | 0.35 to 0.55 |
+| Map of what lies under a roof | 0.1 |
+| Laying air and clouds over the picture | 0.15 |
+| Falling rain and splashes | 0.05 |
+| Everything together, against the same scene with a photographed sky | about 1 in the sun, 0.9 to 1.7 in the rain |
+
+The rain costs more than its drops because wet things shine: puddles and smooth films get a reflection ray each. Rough wet rock under the open sky does without one. `graphics.weather` lowers the quality of clouds and the number of drops, see [Settings](settings.md). `skald perf` lists the passes `air`, `far air`, `clouds`, `cloud maps`, `shelter`, `tracks+sky` and `particles`.

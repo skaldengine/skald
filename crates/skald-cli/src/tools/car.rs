@@ -2,7 +2,7 @@
 use super::motions::Canvas;
 use anyhow::{Result, ensure};
 use serde_json::{Value, json};
-use skald_core::assets::Assets;
+use skald_core::{assets::Assets, cars::Make};
 use skald_drive::{desc::PRESETS, measure};
 use std::path::{Path, PathBuf};
 
@@ -26,7 +26,7 @@ pub enum Cmd {
 }
 
 fn numbers(a: &Assets, name: &str) -> Result<(Value, measure::Trace)> {
-    let m = a.car(name)?;
+    let m = Make::read(&a, name)?;
     let (sheet, trace) = measure::sheet((*m.desc).clone(), &m.tyres);
     Ok((rounded(serde_json::to_value(sheet)?), trace))
 }
@@ -45,7 +45,7 @@ pub fn run(root: &Path, game: &str, c: &Cmd) -> Result<Value> {
             let own = a.list("cars", "toml");
             let all = own.iter().map(String::as_str).chain(PRESETS.iter().map(|p| p.0));
             let row = |n: &str| -> Result<Value> {
-                let d = a.car(n)?.desc;
+                let d = Make::read(&a, n)?.desc;
                 let (watt, rpm) = d.engine.power();
                 Ok(json!({
                     "name": n, "title": d.title, "preset": !own.iter().any(|o| o == n), "kw": (watt / 1000.0).round(),

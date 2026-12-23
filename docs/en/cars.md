@@ -114,6 +114,7 @@ Models that belong to the car but are not part of its body. All are optional and
 | `cabin.wheel`, `cabin.at`, `cabin.tilt` | Steering wheel, which turns: its middle is the origin of the model and the side towards the driver faces +z. Place in the car and degrees it leans forward |
 | `cabin.driver` | Who sits in it. Not drawn from the cockpit camera |
 | `lamps.brake`, `lamps.front`, `lamps.reverse` | Models with an `emissive` material. Their [`glow`](scene-format.md#entity-one-thing) follows the pedal, `car.lights` and the reverse gear |
+| `lamps.beam`, `lamps.beam_at` | 0, `[0, 0.65, -2.1]`: power of the light both headlamps throw together, 1 = 10 candela, and where it starts. 1500 is a good low beam |
 | `lamps.glow` | `[0.12, 1.0]`: of the brake lamps with the lights on, and when braking |
 
 ### `[[part]]`: what can come off
@@ -184,6 +185,9 @@ nil if the thing is not a car. Inputs stay until they are changed.
 | `wheels` | Four tables, front left, front right, rear left, rear right: `load` (N), `slip`, `angle`, `heat`, `wear`, `surface`, `wet`, `touching`, `travel` (0–1), `spin` (rad/s), `pos` |
 | `airborne` | Seconds since the last wheel left the ground |
 | `damage` | 0–1 |
+| `scratches` | Front, rear, left, right, each 0–1: paint that crashes and walls have scraped off. Can be set |
+| `dirt` | 0–1, comes from loose ground and wet roads. Can be set, `car.dirt = 0` washes it |
+| `things` | Everything that belongs to it: wheels, calipers, parts, lamps |
 | `lights` | 0–1, headlamps and tail lamps |
 | `inside` | true = the camera sits in the car, so the driver is not drawn. `drive.camera` sets it |
 | `track`, `lap`, … | See [Racing](racing.md) |

@@ -22,9 +22,13 @@ pub struct LampDesc {
     pub reverse: String,
     /// Leuchten der Bremse: `[mit Licht, beim Bremsen]`
     pub glow: [f32; 2],
+    /// Stärke beider Scheinwerfer zusammen, 1 = 10 Candela. 0 = sie leuchten nur selbst
+    pub beam: f32,
+    pub beam_at: Vec3,
 }
 impl Default for LampDesc {
     fn default() -> Self {
-        Self { brake: String::new(), front: String::new(), reverse: String::new(), glow: [0.12, 1.0] }
+        let beam_at = Vec3::new(0.0, 0.65, -2.1);
+        Self { brake: String::new(), front: String::new(), reverse: String::new(), glow: [0.12, 1.0], beam: 0.0, beam_at }
     }
 }

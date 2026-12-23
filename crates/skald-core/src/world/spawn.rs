@@ -96,6 +96,7 @@ impl World {
             tags: vec![],
             light: None,
             channels: 1,
+            scars: 0,
             fire: None,
             char: None,
             attach: None,

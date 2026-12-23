@@ -74,6 +74,8 @@ pub struct State {
     /// Sekunden seit dem letzten Gangwechsel und wie lange die Bremse im Stand schon gehalten wird
     pub since: f32,
     pub hold: f32,
+    /// Wie eilig es zuletzt war: steigt sofort, sinkt langsam. Kurz vom Gas heißt noch nicht hochschalten
+    pub push: f32,
     /// Lenkung am Rad, Bogenmaß, rechts positiv
     pub steer: f32,
     /// Begrenzer hat abgeschaltet
@@ -177,6 +179,7 @@ impl Car {
             cut: false,
             traction: 1.0,
             air: 0.0,
+            push: 0.0,
         };
         let help = Help::level(0.5);
         Self {

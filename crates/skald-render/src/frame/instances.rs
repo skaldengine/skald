@@ -35,7 +35,7 @@ pub fn table(cmd: &Cmd, res: &Resources, c: &Camera, things: &[Instance], skins:
             channels: i.channels as u32,
             wet: i.wet,
             face: i.skinned.and_then(|s| res.skinned[s as usize].face.as_ref()).map_or(0, |f| f.at),
-            pad: 0,
+            scars: i.scars,
             origin: i.spot(c.pos).map_or([0.0; 4], |o| {
                 let p = if !i.body.is_empty() { o.0 - m.center * o.1 } else { o.0 };
                 [p.x, p.y, p.z, o.1]

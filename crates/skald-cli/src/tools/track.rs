@@ -5,7 +5,7 @@ use glam::Vec3;
 use serde_json::{Value, json};
 use skald_core::{
     assets::{Assets, Height},
-    cars::Track,
+    cars::{Make, Track},
 };
 use skald_drive::track::{Pace, Skill, pace};
 use std::path::{Path, PathBuf};
@@ -81,7 +81,7 @@ fn bounds(t: &Track) -> (Vec3, Vec3) {
     all.fold((Vec3::MAX, Vec3::MIN), |m, p| (m.0.min(p), m.1.max(p)))
 }
 fn speeds(a: &Assets, t: &Track, car: &str) -> Result<Pace> {
-    let m = a.car(car)?;
+    let m = Make::read(a, car)?;
     let all = a.surfaces_of_cars()?;
     let grip = all.get(all.need(&t.road.desc.surface)?).grip;
     Ok(pace(&t.line(m.desc.size[1]), &Skill::of(&m.desc, &m.tyres, 0.0), 1.0, &|_| grip))
@@ -91,7 +91,7 @@ fn show(root: &Path, a: &Assets, name: &str, car: &str, out: Option<&Path>) -> R
     let p = speeds(a, &t, car)?;
     let r = &t.road;
     let top = |f: &dyn Fn(&skald_drive::track::Station) -> f32| r.list.iter().map(f).fold(0.0, f32::max);
-    let line = t.line(a.car(car)?.desc.size[1]);
+    let line = t.line(Make::read(a, car)?.desc.size[1]);
     let corners: Vec<Value> = r
         .corners()
         .into_iter()
@@ -123,9 +123,10 @@ fn check(a: &Assets, name: &str) -> Result<Value> {
     let mut out: Vec<Value> = vec![];
     // Benachbarte Befunde derselben Art zählen als einer
     let mut say = |what: &str, s: f32, fix: String| {
-        let near = |v: &Value| v["what"] == what && (v["at"].as_f64().unwrap_or(-1e9) as f32 - s).abs() < 25.0;
-        if !out.iter().rev().take(3).any(near) {
-            out.push(json!({"what": what, "at": s.round(), "fix": fix}));
+        let near = |v: &&mut Value| v["what"] == what && s - (v["to"].as_f64().unwrap_or(-1e9) as f32) < 25.0;
+        match out.iter_mut().find(near) {
+            Some(v) => v["to"] = s.round().into(),
+            None => out.push(json!({"what": what, "from": s.round(), "to": s.round(), "fix": fix})),
         }
     };
     let n = r.list.len();

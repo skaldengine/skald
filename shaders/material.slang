@@ -8,6 +8,7 @@
 #include "material_ground.slang"
 #include "material_moss.slang"
 #include "material_object.slang"
+#include "material_scars.slang"
 #include "material_snow.slang"
 #include "material_stack.slang"
 #include "material_wear.slang"
@@ -30,6 +31,7 @@ void object(inout Work w, VOut v) {
     // Weitere Lagen (material_stack.slang) sind aus: Mit ihnen stürzt der Übersetzer von Intel ab (igc 32.0.101.9150)
     if (w.m.folds > 0 && w.dist < 26) folds(w, v);
     if (w.m.wear > 0) wear(w, v);
+    if (w.i->scars != 0) scars(w, v);
     if (w.m.moss > 0 && w.dist < 160)
         grow(w.f, w.s, v.place, w.n, w.wx, w.wy, v.color.r, w.m.moss, w.dist, w.i->snow > .05 ? .75 : .12);
     w.s.ao *= v.color.r;

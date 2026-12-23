@@ -22,18 +22,24 @@ impl Garage {
             if all.is_empty() && dv.length_squared() < 1e-6 {
                 continue;
             }
-            v.car.bump(dv, dw);
+            // Mit Hilfen kippt ein Stoß den Wagen weniger: Rennen enden selten auf dem Dach
+            let up = v.car.s.rot * Vec3::Y;
+            let yaw = up * dw.dot(up);
+            let lift = up * dv.dot(up).max(0.0);
+            v.car.bump(dv - lift * self.help * 0.6, yaw + (dw - yaw) * (1.0 - self.help * 0.7));
             let Some(e) = w.get(id) else { continue };
             // Ort nach dem Stoß, wie ihn die Engine sieht
             let (pos, rot) = (e.pos, e.rot);
             v.car.shift_to(pos, rot);
             let Some(c) = all.first().copied() else { continue };
             let hard = c.impulse / v.make.desc.mass;
+            let side = Side::of(rot.inverse() * (c.pos - v.car.s.pos.as_vec3()), v.make.desc.half());
             let flat = was - c.normal * was.dot(c.normal);
             // Schleifen an einer Wand sprüht Funken
             let rub = flat.length();
             if rub > 6.0 && hard > SOFT * w.dt {
                 sparks(w, c.pos, c.normal, flat, (rub / 30.0).min(1.0));
+                v.scars.hit(side, (rub / 30.0).min(1.5) * w.dt * 0.35);
             }
             if hard < 0.7 || v.since_crash < 0.12 {
                 continue;
@@ -41,8 +47,7 @@ impl Garage {
             v.since_crash = 0.0;
             v.bang = (hard / 6.0).min(1.0).max(v.bang);
             v.damage = (v.damage + ((hard - 1.5).max(0.0) / 22.0).powf(1.3)).min(1.0);
-            let local = rot.inverse() * (c.pos - v.car.s.pos.as_vec3());
-            let side = Side::of(local, v.make.desc.half());
+            v.scars.hit(side, ((hard - 0.4) * 0.09).clamp(0.02, 0.8));
             let out = -(c.normal - Vec3::Y * c.normal.y).normalize_or(Vec3::X);
             let mut gone = vec![];
             for (k, p) in v.parts.iter_mut().enumerate() {
@@ -62,7 +67,7 @@ impl Garage {
     }
     pub fn repair(&mut self, id: u32, w: &mut World) {
         let Some(v) = self.cars.get_mut(&id) else { return };
-        v.damage = 0.0;
+        (v.damage, v.scars) = (0.0, Default::default());
         v.car.renew();
         v.parts.iter_mut().for_each(|p| p.mend(w));
     }

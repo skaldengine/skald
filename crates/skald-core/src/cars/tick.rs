@@ -1,6 +1,6 @@
 //! Ein Bild für alle Autos: Fahrer denken, jedes Auto rechnet seine kleinen Schritte, dann stößt die Engine sie an
 //! Wände und aneinander.
-use super::{Driver, Garage, Vehicle, floor::Floor, load::Assist};
+use super::{Assist, Driver, Garage, Vehicle, floor::Floor};
 use crate::{
     phys::spin_between,
     world::{Event, World},
@@ -158,6 +158,7 @@ impl Garage {
             let origin = (from - (turned * v.make.desc.middle()).as_dvec3()).as_vec3();
             w.phys.car_send(*id, origin, turned, vel, spin);
             v.sent = (c.origin(), c.s.rot, vel, spin);
+            v.soil(&self.surfaces, dt);
         }
         // Gewicht auf losen Teilen und Belag neuer Dinge
         for (_, v) in self.cars.iter().filter(|(_, v)| v.car.out.wheels.iter().any(|o| o.who > 0)) {
@@ -219,6 +220,7 @@ impl Garage {
             }
             v.parts.iter().for_each(|p| p.show(w, pos, rot, seen));
             v.cabin.show(w, &v.make.desc, &v.car, seen, jumped);
+            v.show_scars(w, *id);
         }
     }
 }

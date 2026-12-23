@@ -1,8 +1,12 @@
 //! Lenkrad, Mensch am Steuer und Leuchten: eigene Dinge, die am Auto hängen.
-use crate::world::World;
+use crate::{
+    scene::{Kind, LightDesc},
+    world::World,
+};
 use anyhow::Result;
 use glam::{Quat, Vec3};
 use skald_drive::{Car, CarDesc};
+use skald_scene::cars::Make;
 
 #[derive(Default, Clone, Debug)]
 pub struct Cabin {
@@ -18,12 +22,31 @@ pub struct Cabin {
     /// Glühfäden sind träge
     warm: f32,
 }
+/// Ein Kegel für beide Scheinwerfer: Aus der Ferne sind es ohnehin nicht zwei
+fn beam(d: &CarDesc, share: f32) -> LightDesc {
+    LightDesc {
+        kind: Kind::Spot,
+        pos: d.lamps.beam_at,
+        dir: Vec3::new(0.0, -0.05, -1.0),
+        kelvin: 5200.0,
+        color: Some([1.0; 3]),
+        power: Some(d.lamps.beam * share),
+        radius: 0.08,
+        range: 160.0,
+        inner: Some(4.0),
+        outer: 36.0,
+        gap: 0.6,
+        fog: 0.6,
+        ..Default::default()
+    }
+}
 impl Cabin {
-    pub(super) fn models(d: &CarDesc) -> [&String; 5] {
-        [&d.cabin.wheel, &d.cabin.driver, &d.lamps.brake, &d.lamps.front, &d.lamps.reverse]
+    /// Leuchten: Sie sitzen außen und werden schmutzig
+    pub(super) fn lamps(&self) -> [u32; 3] {
+        [self.brake, self.front, self.reverse]
     }
     pub(super) fn new(d: &CarDesc, mut spawn: impl FnMut(&str) -> Result<u32>) -> Result<Self> {
-        let [wheel, driver, brake, front, reverse] = Self::models(d);
+        let [wheel, driver, brake, front, reverse] = Make::cabin(d);
         Ok(Self {
             wheel: spawn(wheel)?,
             driver: spawn(driver)?,
@@ -56,6 +79,9 @@ impl Cabin {
             glow.into_iter().for_each(|g| e.glow = g);
             if jumped {
                 e.prev = e.xform();
+            }
+            if thing == self.front && d.lamps.beam > 0.0 {
+                e.light = (self.lights > 0.0).then(|| beam(d, self.lights));
             }
         }
     }

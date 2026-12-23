@@ -4,7 +4,7 @@ use crate::{
     Car, G, Pedals,
     track::{Line, Pace, Road},
 };
-use glam::Vec2;
+use glam::{Vec2, Vec3};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -150,7 +150,7 @@ impl Pilot {
         if push > 1.02 {
             p.throttle *= (1.0 - (push - 1.02) * 1.6).clamp(0.15, 1.0);
         }
-        self.free(&mut p, v, target, dt);
+        self.free(&mut p, car, target, dt);
         p
     }
     fn err(&mut self, dt: f32, v: f32, pressed: bool) {
@@ -224,7 +224,9 @@ impl Pilot {
             // Solange er nicht vorbei kann, Abstand halten
             if (o.t - t).abs() < half + o.half.y + 0.15 {
                 let safe = 1.2 + (1.0 - brave) * 2.5 + v * 0.05 * (1.4 - brave);
-                most = o.v + (gap - safe) * if gap < safe { 1.6 } else { 0.9 };
+                let left = gap - safe;
+                // Von weit her so, dass die Bremse reicht
+                most = o.v + if left < 0.0 { left * 1.6 } else { (left * 0.9).min((left * 14.0).sqrt()) };
             }
         }
         // Neben uns: Platz lassen
@@ -238,15 +240,20 @@ impl Pilot {
         (want.clamp(-room - 0.3, room + 0.3), most.max(0.0))
     }
     /// Festgefahren: ein Stück zurück und noch einmal
-    fn free(&mut self, p: &mut Pedals, v: f32, target: f32, dt: f32) {
+    fn free(&mut self, p: &mut Pedals, car: &Car, target: f32, dt: f32) {
+        let v = car.speed();
         if self.back > 0.0 {
             self.back -= dt;
             *p = Pedals { brake: 0.8, steer: -p.steer, ..Default::default() };
             return;
         }
         let stands = v.abs() < 1.2 && target > 3.0;
+        let over = car.s.rot.mul_vec3(Vec3::Y).y < 0.3;
         self.stuck = if stands { self.stuck + dt } else { (self.stuck - dt * 2.0).max(0.0) };
-        self.lost = if stands {
+        // Auf dem Dach geht gar nichts mehr
+        self.lost = if over {
+            self.lost + dt * 3.0
+        } else if stands {
             self.lost + dt
         } else if v > 4.0 {
             0.0

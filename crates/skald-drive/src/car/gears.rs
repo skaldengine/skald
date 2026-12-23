@@ -95,6 +95,8 @@ impl Car {
         let real = turn * g.ratio(gear);
         // Wenig Gas: früh schalten. Beim Bremsen niedrig bleiben, für den Weg aus der Kurve
         let push = p.throttle.max(p.brake * 0.9);
+        self.s.push = push.max(self.s.push - h * 0.25);
+        let push = self.s.push;
         let idle = self.desc.engine.idle * RPM;
         let up = (idle * 2.1)
             .max(self.fixed.up[k].min(self.desc.engine.limit * RPM) * (0.42 + 0.58 * smooth(0.1, 0.85, push)));

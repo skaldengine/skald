@@ -4,7 +4,7 @@ use crate::{assets::Assets, files};
 use anyhow::{Result, ensure};
 use skald_asset::{Format, LAMP_VERSION, TEX_VERSION, Texture, cook_lamp};
 use skald_render::Renderer;
-use std::{collections::BTreeSet, path::PathBuf};
+use std::path::PathBuf;
 
 const END: &str = ".lamp.skt";
 
@@ -34,14 +34,6 @@ impl Cooker {
     }
 }
 impl Assets {
-    /// Namen aller Bilder und Profile in `lights/`, im fertigen Spiel aller aufbereiteten
-    pub fn lamp_pictures(&self) -> BTreeSet<String> {
-        let raw = ["png", "ies"].iter().flat_map(|x| self.list("lights", x));
-        // Neben den Rohdateien liegen im Cache auch die Bilder anderer Spiele
-        let done = if self.cook.art.exists() { vec![] } else { files::list(&self.cook.cooked) }.into_iter();
-        let done = done.filter_map(|p| Some(p.file_name()?.to_str()?.strip_suffix(END)?.to_string()));
-        raw.chain(done).collect()
-    }
     pub fn upload_lamp_pictures(&self, r: &mut Renderer) -> Result<()> {
         for n in self.lamp_pictures() {
             if !r.pictures.contains_key(&n) {

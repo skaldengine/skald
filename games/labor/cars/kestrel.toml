@@ -28,6 +28,8 @@ driver = "fahrzeug_fahrer"
 [lamps]
 brake = "fahrzeug_rueck"
 front = "fahrzeug_licht"
+beam = 1500
+beam_at = [0, 0.62, -1.95]
 
 [[part]]
 name = "nose"

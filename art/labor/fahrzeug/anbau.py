@@ -25,7 +25,7 @@ def comb(cell, bar, turned=lambda p: (p[:, 0], p[:, 1])):
     return f
 
 
-def shaft(region, deep, grid=None, sunk=0.022, cell=0.0125, bar=0.0012):
+def shaft(region, deep, grid=None, sunk=0.022, cell=0.0125, bar=0.0016):
     """Öffnung im Blech: Wände nach innen, dunkler Grund und davor ein Wabengitter: (Wand und Grund, Gitter)"""
     # Nur die umgelegte Kante ist die Wand, und man sieht sie von innen
     wall = cut(body.inner(0.001), region, 0.011, wrap=0.0005, depth=deep)
@@ -38,7 +38,7 @@ def shaft(region, deep, grid=None, sunk=0.022, cell=0.0125, bar=0.0012):
     # Grob gesucht wird die Öffnung, die feinen Stege fände das Übersichtsraster nicht
     lattice = comb(cell, bar, grid)
     bars = lambda p, n: np.where(len(p) == 271 * 166, region(p, n), np.maximum(region(p, n), lattice(p, n)))
-    return wall + back, cut(body.inner(sunk), bars, 0.0034, wrap=0.0003, depth=0.007)
+    return wall + back, cut(body.inner(sunk), bars, 0.0025, wrap=0.0003, depth=0.007)
 
 
 def on(region, x, share, by):

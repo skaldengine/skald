@@ -1,5 +1,5 @@
 //! Autos und Straße hinstellen.
-use super::{Garage, Vehicle, cabin::Cabin, load::model_of, noise::Noise, parts::Part};
+use super::{Garage, Vehicle, cabin::Cabin, model_of, noise::Noise, parts::Part};
 use crate::{assets::Assets, scene::EntityDesc, world::World};
 use anyhow::{Context, Result};
 use glam::{Quat, Vec3};
@@ -112,6 +112,7 @@ impl World {
             parts,
             cabin,
             damage: 0.0,
+            scars: Default::default(),
             held: false,
             draft: 0.0,
             ghost: 0.0,

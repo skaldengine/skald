@@ -5,7 +5,7 @@
 local race = require("skald/race")
 local player = world:find("player")
 local laps, top, off = {}, 0, 0
-local still = {}
+local still, roof, rolls = {}, {}, 0
 on("lap", function(e)
     if e.lap > 0 then
         laps[e.who.name] = laps[e.who.name] or {}
@@ -19,7 +19,11 @@ return function()
         local c = p.car.car
         top = math.max(top, c.kmh)
         if c.pos.y < -20 then fail(`{p.car.name} fell through the ground at {c.pos}`) end
-        if c.up.y < 0.2 then fail(`{p.car.name} lies on its roof at {c.pos}`) end
+        -- A driver on the roof is put back on the road after three seconds
+        roof[p.car] = if c.up.y < 0.2 then (roof[p.car] or 0) + 1 / 60 else 0
+        if roof[p.car] == 1 / 60 then rolls += 1 end
+        if roof[p.car] > 5 then fail(`{p.car.name} lies on its roof at {c.pos}`) end
+        if rolls > 1 then fail(`cars roll over too often, last {p.car.name} at {c.pos}`) end
         if race.state == "racing" and race.clock > 5 and c.speed < 1 and not p.done then
             still[p.car] = (still[p.car] or 0) + 1 / 60
             if still[p.car] > 12 then fail(`{p.car.name} is stuck at {c.pos}, {c.along} m`) end

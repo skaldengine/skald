@@ -84,7 +84,9 @@ if __name__ == "__main__":
     W = "#F4EFE6"
 
     def sv(d, s, bg, c):
-        return f'<svg width="{s}" height="{s}" viewBox="0 0 256 256"><rect width="256" height="256" rx="56" fill="{bg}"/><path fill-rule="evenodd" fill="{c}" d="{d}"/></svg>'
+        return f'<svg width="{s}" height="{s}" viewBox="0 0 256 256">' \
+            f'<rect width="256" height="256" rx="56" fill="{bg}"/>' \
+            f'<path fill-rule="evenodd" fill="{c}" d="{d}"/></svg>'
 
     h = '<!doctype html><meta charset=utf-8><body style="margin:0;background:#8a8f98;padding:16px;width:1100px">'
     for v in [dict(mund=False)]:

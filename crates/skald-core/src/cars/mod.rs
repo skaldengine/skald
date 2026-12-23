@@ -7,11 +7,14 @@ mod load;
 mod marks;
 mod noise;
 mod parts;
+mod scars;
 mod spawn;
 mod tick;
 
-pub use load::{Assist, Make, Track, model_of};
+pub use load::Track;
 pub use parts::Part;
+pub use scars::Scars;
+pub use skald_scene::cars::{Assist, Make, model_of};
 pub use tick::put_back;
 
 use crate::world::World;
@@ -51,6 +54,7 @@ pub struct Vehicle {
     pub cabin: cabin::Cabin,
     /// 0 bis 1
     pub damage: f32,
+    pub scars: Scars,
     /// Festgehalten bis zum Start
     pub held: bool,
     pub draft: f32,

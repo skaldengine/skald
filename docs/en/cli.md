@@ -186,6 +186,14 @@ Says what this computer can do and what it lacks. With `--report` it renders the
 
 Compares fixed views with stored pictures. See [Comparing pictures](testing.md#comparing-pictures).
 
+### `skald car`
+
+`skald car list` names the cars of the game and the presets. `skald car test NAME [--chart out.png]` drives one over a test field in about a second: acceleration, top speed, braking distance, cornering, roll and balance. `skald car compare A B …` puts several side by side. See [Cars](cars.md#measuring-a-car).
+
+### `skald track`
+
+`skald track show NAME [--car gt] [--out map.png]` lists length, corners and the lap time a car can reach, and draws a map coloured by speed. `skald track check NAME` finds kinks, corners tighter than the road is wide, steep places and ground that looks through. `skald track heights NAME [--from old.hgt] --to new.hgt` writes the height map again with the terrain laid against the road. See [Racing](racing.md).
+
 ### `skald scene`
 
 Edits the text files of a scene thing by thing. Comments, order and formatting stay as they are: changing a position changes one line. A running dev mode reloads the result. Works without a graphics card and answers with JSON.

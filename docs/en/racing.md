@@ -76,14 +76,30 @@ race.start{ laps = 5, cars = { "player", "rival_1", "rival_2" } }
 
 | | |
 |---|---|
-| `race.start{ … }` | `cars` (names or entities in grid order), `laps`, `countdown` (3), `rolling` (false), `damage` (1), `rivals` (number to add), `level` (0–1) |
+| `race.start{ … }` | See below |
 | `race.state` | `"grid"`, `"countdown"`, `"racing"`, `"finished"` |
 | `race.order()` | List of `{ car, place, lap, gap, best, last, done }` |
 | `race.results()` | The same after the finish |
 | `race.hud()` | Position, laps, times, map |
 | `race.cup{ rounds, points }` | A championship over several races, kept in `store` |
 
-Fields of a car on a track: `along` (m from the start), `across` (m from the middle, right is positive), `lap`, `sector`, `lap_time`, `best`, `last`, `wrong_way`, `off_track`. `car:reset()` puts it back on the road.
+Keys of `race.start`:
+
+| Key | Default | |
+|---|---|---|
+| `cars` | `{ "player" }` | Names or entities. They stand on the grid in this order |
+| `player` | the first of `cars` | Whose finish ends the race, and who gets no driver |
+| `rivals`, `makes`, `paints` | 0 | So many opponents are added, with these cars in turn (the player's without `makes`) and these tables of materials for [`paint`](scene-format.md#entity-a-thing) |
+| `last` | true | The player starts behind the opponents that were added |
+| `level` | 0.8 | Of the opponents, see below. Each gets a little more or less |
+| `laps`, `grid`, `countdown` | 3, 1.5, 3 | Laps, seconds before the lights, seconds of the lights |
+| `rolling` | false | The cars are free from the beginning |
+| `watch` | false | The player's car drives itself too |
+| `on_start`, `on_finish` | | Functions. `on_finish(results)` |
+
+A driver whose car lies on its roof or cannot get free is put back on the road. For the player that is `car:reset()`, on the action `reset` in `drive.input`.
+
+Fields of a car on a track: `along` (m from the start), `across` (m from the middle, right is positive), `lap`, `sector`, `lap_time`, `best`, `last`, `total` (metres driven since the start of the race), `wrong_way`, `off_track`. `car:grid(n)` puts it on a slot of the grid, `car.held = true` keeps it there. `car:reset()` puts it back on the road.
 
 `on("lap", …)`: `e.who`, `e.lap`, `e.time`, `e.best`. `on("sector", …)`: `e.who`, `e.sector`, `e.time`, `e.gap`. Laps count only if every sector was passed in order.
 

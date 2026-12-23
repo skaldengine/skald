@@ -9,9 +9,9 @@ use super::{
     error::bad,
 };
 use crate::{
-    cars::{Driver, Vehicle, put_back},
+    cars::{Driver, Scars, Vehicle, put_back},
     scene::quat_deg,
-    world::World,
+    world::{Attach, AttachTo, World},
 };
 use glam::{EulerRot, Quat, Vec3};
 use mlua::{FromLua, IntoLua, Lua, LuaSerdeExt, Table, UserData, UserDataFields, UserDataMethods, Value};
@@ -31,6 +31,8 @@ struct Moving {
     car: State,
     lap: Lap,
     damage: f32,
+    #[serde(default)]
+    scars: Scars,
 }
 
 fn see<T>(lua: &Lua, t: &CarRef, f: impl FnOnce(&Vehicle) -> T) -> R<T> {
@@ -116,6 +118,8 @@ impl UserData for CarRef {
         info(f, "traction_works", |v| v.car.out.traction);
         info(f, "airborne", |v| v.car.s.air);
         info(f, "damage", |v| v.damage);
+        value(f, "dirt", |v| v.scars.dirt, |v, x| v.scars.dirt = unit(x));
+        value(f, "scratches", |v| v.scars.sides, |v, x: [f32; 4]| v.scars.sides = x.map(unit));
         info(f, "draft", |v| v.draft);
         info(f, "make", |v| v.make.name.clone());
         info(
@@ -131,6 +135,10 @@ impl UserData for CarRef {
         value(f, "lights", |v| v.cabin.lights, |v, x| v.cabin.lights = unit(x));
         info(f, "eyes", |v| V3(v.make.desc.eyes()));
         f.add_field_method_get("wheels", wheels);
+        f.add_field_method_get("things", |lua, t| {
+            let all: Vec<u32> = see(lua, t, |v| v.things().collect())?;
+            all.into_iter().map(|id| handle(lua, id)).collect::<R<Vec<_>>>()
+        });
         track::laps(f);
         f.add_field_method_get("driver", |lua, t| {
             let m = see(lua, t, |v| v.driver.as_ref().map(|d| d.pilot.mood.clone()))?;
@@ -210,12 +218,12 @@ impl UserData for CarRef {
             })
         });
         m.add_method("state", |lua, t, ()| {
-            let s = see(lua, t, |v| Moving { car: v.car.s.clone(), lap: v.lap.clone(), damage: v.damage })?;
+            let s = see(lua, t, |v| Moving { car: v.car.s.clone(), lap: v.lap.clone(), damage: v.damage, scars: v.scars })?;
             lua.to_value(&s)
         });
         m.add_method("restore", |lua, t, s: Table| {
             let s: Moving = lua.from_value(Value::Table(s))?;
-            change(lua, t, |v| (v.car.s, v.lap, v.damage) = (s.car, s.lap, s.damage))?;
+            change(lua, t, |v| (v.car.s, v.lap, v.damage, v.scars) = (s.car, s.lap, s.damage, s.scars))?;
             with(lua, |w| settle(w, t.0))
         });
         // Neu gezählte Runden, für ein neues Rennen
@@ -258,6 +266,17 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     f.add_field_method_get("car", |lua, t| with(lua, |w| w.car(t.0).map(|_| CarRef(t.0))));
 }
 pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
+    // An `body` hängen, so wie `like` gerade zu `own` steht. Für Bilder von Autos
+    m.add_method("attach_like", |lua, t, (body, like, own): (Ent, Ent, Ent)| {
+        attempt(lua, |w| {
+            let (Some(a), Some(b)) = (w.get(like.0), w.get(own.0)) else { return bad("the entity no longer exists") };
+            let local = b.xform().inverse() * a.xform();
+            if let Some(e) = w.get_mut(t.0) {
+                e.attach = Some(Attach { parent: body.0, to: AttachTo::Root, local });
+            }
+            Ok(())
+        })
+    });
     // Drehung als Quaternion, wie `car.turn` sie liefert. Für Geister
     m.add_method("turn_to", |lua, t, (x, y, z, w): (f32, f32, f32, f32)| {
         let q = Quat::from_xyzw(x, y, z, w);

@@ -44,6 +44,22 @@ function G.save(name, who)
         end
     end)
 end
+-- Ein Bild des Autos mit allem, was daran hängt, so wie es gerade steht
+local function build(own)
+    local function copy(e, name)
+        local g = world:spawn({ model = e.model, name = name, rt = false })
+        g.dissolve = 0.45
+        return g
+    end
+    local body = copy(own, "ghost")
+    body.pos = own.pos
+    body:turn_to(table.unpack(own.car.turn))
+    for i, e in own.car.things do
+        local g = copy(e, "ghost " .. i)
+        g:attach_like(body, e, own)
+    end
+    return body
+end
 -- Den gemerkten Geist neben diesem Auto fahren lassen. `models`: Karosserie und Räder kommen vom Auto selbst
 function G.show(name, who)
     name = name or "best"
@@ -52,8 +68,7 @@ function G.show(name, who)
         local rec = best(name)
         if not (own and own.alive and own.car and rec) then return end
         if not shown or not shown.alive then
-            shown = world:spawn({ model = own.model, name = "ghost", rt = false })
-            shown.dissolve = 0.45
+            shown = build(own)
         end
         local car = own.car
         local at = car.lap_time / rec.step

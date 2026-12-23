@@ -41,6 +41,8 @@ Files that are missing in both places are named by `skald check`.
 
 A scene with ground of its own, a cave for instance, names it the same way: `height = "cave.hgt"`. `""` means flat ground at height 0.
 
+A race track is named the same way: `track = "ring"` lays `tracks/ring.toml` into the scene, and `assist = "simulation"`, `"sport"` or `"arcade"` says how much the [cars](cars.md#help-for-the-driver) help their driver. See [Racing](racing.md).
+
 With [`load = "scene"`](#gametoml) a scene also names what only its script uses, above the first table: `preload = ["hero", "lantern", "cloth_red"]`. Each entry is a model, a character, a [prefab](#prefab-a-group-of-things-as-one) or a material. Without it, `world:spawn` reports what is missing, and `skald check` finds it before you do.
 
 ### A scene in several files
@@ -119,13 +121,14 @@ A box with values of its own for `[env]`, see [Moods](picture.md#moods).
 
 ### `[[entity]]`: a thing
 
-An entity needs at least one of `model`, `character`, `collider`, `light`, `fire` or `ladder`.
+An entity needs at least one of `model`, `character`, `car`, `collider`, `light`, `fire` or `ladder`.
 
 | Key | Default | Meaning |
 |---|---|---|
 | `name` | `""` | Name for scripts and commands, unique in the scene |
 | `model` | `""` | `models/<model>.skraw` |
 | `character` | – | `characters/<name>.toml` instead of a model |
+| `car` | – | `cars/<name>.toml` or a [preset](cars.md): a car that can be driven. Its models come from that file |
 | `pos` | `[0, 0, 0]` | |
 | `rot` | `[0, 0, 0]` | Yaw, pitch, roll |
 | `scale` | 1.0 | One number or `[x, y, z]` |
@@ -530,7 +533,7 @@ snow = 0.0
 | `layers` | – | Up to eight further layers with conditions, see [Surfaces with history](materials.md#layers) |
 | `vary` | 0.2 | 0–1: how much things made of this material differ in brightness, above 0.2 also in warmth |
 | `contact` | automatic | 0–1: how much ground, dirt and damp climb up on it with [`[env.contact]`](materials.md#contact-with-the-ground) |
-| `special` | `""` | `terrain`, `mountain`, `runes`, `gem`, `ember`, `skin`, `eye`, `hair` or `teeth` |
+| `special` | `""` | `terrain`, `mountain`, `road`, `runes`, `gem`, `ember`, `skin`, `eye`, `hair` or `teeth` |
 
 If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs, have `sss`, are cloth or have a `special`. If `folds` is not set, it is 1 for cloth and 0 otherwise.
 
@@ -541,6 +544,7 @@ If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that g
 | `runes` | Engraved blade. Layer `b` holds the engraving mask, `glow` lets light run along it. |
 | `gem` | Refracting stone with inner light |
 | `ember` | Glowing cracks that move slowly |
+| `road` | A race track: layer `b` is the rubber that tyres leave on it while the game runs. See [Racing](racing.md) |
 | `skin`, `eye`, `hair`, `teeth` | See [Faces](faces.md#materials) |
 
 ### Layers
