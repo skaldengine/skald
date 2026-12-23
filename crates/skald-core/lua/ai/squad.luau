@@ -201,6 +201,8 @@ end)
 
 on("spotted", function(ev)
     local me = mind.of(ev.who)
+    -- Eine Leiche zu sehen, ist kein Grund zu rufen
+    if mind.dead and mind.dead(ev.by) then return end
     if me and me.squad then me.squad:call(me, { who = ev.by, pos = ev.pos }) end
 end)
 

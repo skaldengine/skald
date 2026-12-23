@@ -241,7 +241,7 @@ Steps and hits make noise by themselves: sneaking 2 m, walking 5 m, running 15 m
 | Method | Meaning |
 |---|---|
 | `e:knows(other)` | `{ who, aware, level, seen, pos, vel, since, how, light, part }` or nil. `pos` is the last known place, `how` is `"sight"`, `"sound"` or `"told"` |
-| `e:known()` | The same for everybody it knows about, most important first |
+| `e:known(most)` | The same for everybody it knows about, most important first: spotted, in sight, near. With `most` only so many, which is much cheaper in a battle |
 | `e:tell(other, pos, aware, ago)` | Let it know about somebody. With `ago` it has known for that many seconds, and no event is sent |
 | `e:forget(other)` | Without `other`: everybody |
 | `e.team` | Its team in the eyes of the others, `""` = nobody minds it. Can be set |
@@ -479,4 +479,4 @@ Minds are part of a [save](saving.md): mood, what they know about whom and where
 
 Measured on the fort of the lab, 13 characters: 0.10 ms per tick for walking and 0.30 ms for posing. 200 walking characters take 0.52 ms.
 
-Characters look ten times per second, in turns, and only at enemies within range, so the cost grows with who can meet whom and not with how many there are. A mind decides four times per second, further than 60 m from every camera a third of that. Finding cover is the dearest single thing a mind does, and it does it once per hiding place.
+Characters look ten times per second, in turns, and only at enemies within range, so the cost grows with who can meet whom and not with how many there are. With more than 24 enemies within range a character looks at the nearest 12 every time and at the others in turns, so somebody far away in a battle is noticed up to a second later. A mind decides four times per second, further than 60 m from every camera a third of that. Finding cover is the dearest single thing a mind does, and it does it once per hiding place.

@@ -1,5 +1,6 @@
 //! Was Figuren voneinander mitbekommen: Sehen (`sight`), Licht am Ort des Gesehenen (`light`), Hören (`sound`).
-//! Daraus wächst für jedes Paar eine Aufmerksamkeit von 0 bis 1.
+//! Daraus wächst für jedes Paar eine Aufmerksamkeit von 0 bis 1. Wer bei vielen an der Reihe ist: `crowd`.
+mod crowd;
 mod light;
 mod sight;
 mod sound;
@@ -126,9 +127,6 @@ impl Senses {
     pub fn light(&mut self, w: &World, p: Vec3, id: Option<u32>) -> f32 {
         self.lamps.at(w, p, id)
     }
-    fn profile(&self, id: u32) -> Profile {
-        self.profiles.get(&id).cloned().unwrap_or_default()
-    }
     /// Einmal je Bild, nachdem alle gelaufen sind
     pub(super) fn step(&mut self, nav: Option<&mut Nav>, w: &mut World, frame: u32) {
         self.rays = 0;
@@ -139,7 +137,14 @@ impl Senses {
         let lives = |id: &u32| w.get(*id).is_some();
         self.list.retain(|id, _| lives(id));
         self.profiles.retain(|id, _| lives(id));
-        self.tracks.retain(|(a, b), _| self.list.contains_key(a) && lives(b));
+        // Alles über einen steht hintereinander, darum genügt es, einmal nach ihm zu fragen
+        let mut last = (0, false);
+        self.tracks.retain(|(a, b), _| {
+            if last.0 != *a {
+                last = (*a, self.list.contains_key(a));
+            }
+            last.1 && lives(b)
+        });
         self.overhear(w);
         self.listen(nav, w);
         self.watch(w, frame);
@@ -164,9 +169,13 @@ impl Senses {
     /// Vergessen und melden
     fn judge(&mut self, w: &mut World) {
         let (now, dt) = (w.time, w.dt);
+        let mut last = (0, 10.0);
         for ((who, of), t) in &mut self.tracks {
             let since = now - t.time;
-            let memory = self.list.get(who).map_or(10.0, |d| d.memory);
+            if last.0 != *who {
+                last = (*who, self.list.get(who).map_or(10.0, |d| d.memory));
+            }
+            let memory = last.1;
             if t.level == 2 && since > memory {
                 (t.level, t.aware) = (0, DOUBT * 0.9);
                 w.events.push(note("lost", *who, *of, t));
