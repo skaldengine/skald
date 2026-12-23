@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Skald, an all-in-one 3D game engine</title>
 <meta name="description" content="Skald is a 3D game engine for story games, racing, PvP and simulations. Work in the editor, in text files or with a coding agent. Rust, Vulkan, Slang, Luau.">
-<meta name="theme-color" content="#0c131d">
+<meta name="theme-color" content="#f2a541">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Skald, an all-in-one 3D game engine">
 <meta property="og:description" content="Ray traced worlds, an editor, and games that a coding agent can read and change. Written in Rust on Vulkan.">
@@ -13,8 +13,9 @@
 {{if gorge.jpg}}<meta property="og:image" content="{{url}}media/gorge.jpg">
 <meta name="twitter:card" content="summary_large_image">{{end}}
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/grenze.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="home.css">
 <script src="site.js" defer></script>
 </head>
 <body class="home">
@@ -24,7 +25,6 @@
   <a class="word" href="./" aria-current="page"><img src="logo.svg" width="726" height="256" alt="Skald"></a>
   <nav aria-label="Main">
     <a href="docs/getting-started.html">Documentation</a>
-    <a class="wide" href="#kinds">Games</a>
     <a class="wide" href="#t-state">Status</a>
     <a href="{{repo}}">GitHub</a>
   </nav>
@@ -32,132 +32,123 @@
 
 <main id="main">
 <section class="hero">
-  <div class="scene">
-    {{picture gorge.jpg "A wanderer on a stone path beside a river in a gorge, from the game Klamm" eager}}
-    {{if gorge.mp4}}<video id="loop" muted loop playsinline preload="none" data-src="media/gorge.mp4" aria-hidden="true" tabindex="-1"></video>{{end}}
-  </div>
+  <h1>An <span>all-in-one</span> 3D game engine</h1>
   <div class="say">
-    <h1>An all-in-one 3D game engine</h1>
     <p>Skald started with story games and is growing into racing, PvP and simulations. You work in the editor, in text files or with a coding agent, and the running game shows every change.</p>
-    <p class="go"><a class="main" href="docs/getting-started.html">Get started</a> <a href="#t-state">What works today</a></p>
+    <p class="go"><a class="main" href="docs/getting-started.html">Get started</a> <a href="{{repo}}/releases/tag/v0.0.1">Download 0.0.1</a></p>
   </div>
-  {{if gorge.mp4}}<button id="pause" type="button" hidden>Pause video</button>{{end}}
-</section>
-
-<section class="lead">
-  <p>Written from scratch in Rust on Vulkan, with shaders in Slang and game code in Luau. Every picture on this page comes out of the engine. Those marked “next version” show features that run on our machine and are not in the download yet.</p>
+  <figure>
+    <div class="scene">
+      {{picture gorge.jpg "A wanderer on a stone path beside a river in a gorge, from the game Klamm" eager}}
+      {{if gorge.mp4}}<video id="loop" muted loop playsinline preload="none" data-src="media/gorge.mp4" aria-hidden="true" tabindex="-1"></video>
+      <button id="pause" type="button" hidden>Pause video</button>{{end}}
+    </div>
+    <figcaption>The game Klamm, rendered by Skald. Every picture on this page comes out of the engine. Those marked “next version” show features that are not in the download yet.</figcaption>
+  </figure>
 </section>
 
 <section class="kinds" id="kinds" aria-labelledby="t-kinds">
   <h2 id="t-kinds">One engine, many kinds of games</h2>
   <ul>
     <li>
-      <h3>Story and action</h3><p class="is yes">Works today</p>
+      <h3>Story and action</h3>
       <p>Cutscenes, dialogue, quests, sword combat, bosses, crowds and a follow camera. The demo games are built with it.</p>
+      <p class="is yes">Works today</p>
     </li>
     <li>
-      <h3>Racing</h3><p class="is">Being built</p>
+      <h3>Racing</h3>
       <p>Vehicle physics, tracks and opponents that drive. The car paint is finished: metal flakes, clear coat, rain and dirt.</p>
+      <p class="is">Being built</p>
     </li>
     <li>
-      <h3>PvP and online</h3><p class="is">Being built</p>
+      <h3>PvP and online</h3>
       <p>Networking with a server that decides, weapons, abilities, rounds and teams.</p>
+      <p class="is">Being built</p>
     </li>
     <li>
-      <h3>Simulation</h3><p class="is">Being built</p>
+      <h3>Simulation</h3>
       <p>Large numbers of units, goods and jobs that keep running, calculated apart from the picture.</p>
+      <p class="is">Being built</p>
     </li>
   </ul>
 </section>
 
-<section class="view">
+<section class="sky" aria-labelledby="t-sky">
+  <div class="shots">
+    <div class="fair">{{picture sky-fair.jpg "A green mountain valley with a lake and a log cabin in the morning sun"}}</div>
+    <div class="storm">{{picture sky-storm.jpg "The same valley in a storm, with puddles and drops on the lens"}}</div>
+    <div class="dusk">{{picture sky-dusk.jpg "The same valley at sunset after rain"}}</div>
+    <div class="snow">{{picture sky-snow.jpg "The same valley under snow"}}</div>
+  </div>
+  <div class="turn-sky">
+    <h2 id="t-sky">Change two lines, change the sky</h2>
+    <fieldset>
+      <legend>Choose the weather</legend>
+      <label><input type="radio" name="sky" value="fair" checked> Morning</label>
+      <label><input type="radio" name="sky" value="storm"> Storm</label>
+      <label><input type="radio" name="sky" value="dusk"> Sunset</label>
+      <label><input type="radio" name="sky" value="snow"> Snow</label>
+    </fieldset>
+    <div class="fair">{{code lua
+world.sky.time = 9.5
+world.weather:set("fair", 0)
+}}</div>
+    <div class="storm">{{code lua
+world.sky.time = 14
+world.weather:set("storm", 0)
+}}</div>
+    <div class="dusk">{{code lua
+world.sky.time = 19.3
+world.weather:set("cloudy", 0)
+}}</div>
+    <div class="snow">{{code lua
+world.sky.time = 11
+world.weather:set("snow", 0)
+}}</div>
+    <p>Sun, air and clouds are calculated for the time of day. Rain makes the ground wet, puddles fill and dry again, and snow settles on whatever faces upwards.</p>
+    <p class="note">Next version. One scene, photographed four times. Wetness and snow depth were set as well.</p>
+  </div>
+</section>
+
+<section class="editor" aria-labelledby="t-editor">
+  <h2 id="t-editor">An editor that writes text files</h2>
+  <div class="text">
+    <p>Place models, turn the sun, change materials and press play in the same window. Outline, inspector, library, history and console can be docked where you want them.</p>
+    <p>The editor saves the same readable files that people and agents edit by hand, and it keeps their comments. You can switch between the three at any time.</p>
+  </div>
   <figure>{{picture editor.jpg "The Skald editor with outline, viewport, material library and the settings of the sky"}}<figcaption>Next version. The editor with the game Klamm.</figcaption></figure>
-  <div class="text">
-    <h2>An editor that writes text files</h2>
-    <div>
-      <p>Place models, turn the sun, change materials and press play in the same window. Outline, inspector, library, history and console can be docked where you want them.</p>
-      <p>The editor saves the same readable files that people and agents edit by hand, and it keeps their comments. You can switch between the three at any time.</p>
-    </div>
-  </div>
 </section>
 
-<section class="view right">
-  <figure>{{picture boss.jpg "The boss of Klamm in a temple lit by green crystals"}}<figcaption>Next version. The second form of the boss in Klamm.</figcaption></figure>
-  <div class="text">
-    <h2>Built for telling a story</h2>
-    <div>
-      <p>Cutscenes, dialogue, quests, a follow camera, sword combat, crowds and flying creatures come as script modules that you can read and replace.</p>
-      <p>Klamm uses them for a complete small game: a walk through a gorge, a passage behind a waterfall, and a boss with two forms in the temple.</p>
-    </div>
-  </div>
+<section class="wall" aria-label="What the engine draws">
+  <article class="big">
+    {{picture boss.jpg "The boss of Klamm swings a glowing blade in a temple lit by green crystals"}}
+    <h3>Built for telling a story</h3>
+    <p>Cutscenes, dialogue, quests, sword combat, crowds and flying creatures come as script modules that you can read and replace. Klamm uses them for a complete small game with a boss in two forms.</p>
+    <p class="note">Klamm comes with the next version.</p>
+  </article>
+  <article>
+    {{picture paint.jpg "Green car paint with metal flakes and a colour flip, under a clear coat"}}
+    <h3>Paint for cars, stone for walls</h3>
+    <p>Metal flakes sit under a clear coat that mirrors its surroundings. 51 more surfaces are calculated by the engine, from brick and rust to wood and carbon.</p>
+    <p class="note">Next version. Paint on a test shape, not on a car yet.</p>
+  </article>
+  <article>
+    {{picture valley.jpg "The frozen river of Weltenflug between cliffs and snowy trees"}}
+    <h3>Detail where the eye can see it</h3>
+    <p>Models are cut into clusters of up to 124 triangles. The graphics card decides for each one whether it is visible and how fine it has to be. Nobody has to build coarser versions of a model.</p>
+  </article>
+  <article class="big">
+    {{picture market.jpg "A market stall in the snow under strings of lanterns"}}
+    <h3>Light is traced, not baked</h3>
+    <p>Sun, moon, lanterns, bounced light and reflections come from hardware ray tracing and a denoiser. There are no shadow maps, light maps or probes. Move a lamp, save, and the light is right.</p>
+  </article>
 </section>
 
-<section class="view">
-  <figure><div class="four">{{picture sky-fair.jpg "A mountain valley in the morning sun"}}{{picture sky-storm.jpg "The same valley in a storm with puddles"}}{{picture sky-dusk.jpg "The same valley at sunset after rain"}}{{picture sky-snow.jpg "The same valley under snow"}}</div><figcaption>Next version. One scene, four settings of time and weather.</figcaption></figure>
-  <div class="text">
-    <h2>A sky that is calculated</h2>
-    <div>
-      <p>Sun, air and clouds are computed for the time of day. Weather moves from one state to the next: wind rises, rain makes the ground wet, puddles fill and dry again.</p>
-      <p>Snow settles on whatever faces upwards and stays off sheltered places. A script can turn the clock or call a storm with one line.</p>
-    </div>
-  </div>
-</section>
-
-<section class="view right">
-  <figure>{{picture paint.jpg "Green car paint with metal flakes and a colour flip, under a clear coat"}}<figcaption>Next version. Paint on a test shape, not on a car yet.</figcaption></figure>
-  <div class="text">
-    <h2>Paint for cars, stone for walls</h2>
-    <div>
-      <p>Car paint has flakes under a clear coat that mirrors its surroundings. Rain beads on it and runs off, and every car can get dirty on its own.</p>
-      <p>51 more surfaces are calculated by the engine, from brick and rust to wood and carbon, so a new game does not begin with a search for textures.</p>
-    </div>
-  </div>
-</section>
-
-<section class="view">
-  <figure>{{picture valley.jpg "The frozen river of Weltenflug between cliffs and snowy trees"}}</figure>
-  <div class="text">
-    <h2>Detail where the eye can see it</h2>
-    <div>
-      <p>Models are cut into clusters of up to 124 triangles. For every cluster the graphics card decides whether it is visible and how fine it has to be, then draws it with mesh shaders.</p>
-      <p>Nobody has to build coarser versions of a model. A cliff can be dense up close and cheap from across the valley, and the change between the two happens in small patches instead of one jump.</p>
-    </div>
-  </div>
-</section>
-
-<section class="view right">
-  <figure>{{picture market.jpg "A market stall in the snow"}}</figure>
-  <div class="text">
-    <h2>Light is traced, not baked</h2>
-    <div>
-      <p>Sun, moon, lanterns, bounced light and reflections come from hardware ray tracing and a denoiser. There are no shadow maps, light maps or probes.</p>
-      <p>Move a lamp in the scene file, save, and the light is right as soon as the game has reloaded.</p>
-    </div>
-  </div>
-</section>
-
-<section class="view">
-  <figure>{{picture village.jpg "The village of Weltenflug in its snowy valley"}}</figure>
-  <div class="text">
-    <h2>Winter is part of every surface</h2>
-    <div>
-      <p>Snow settles on whatever faces upwards and stays off sheltered places. Feet press tracks into it, and falling snow fills them again. Fog is a lit volume, and so is fire.</p>
-      <p>Animations describe where hands, feet and blade are at a few moments. The engine solves the limbs and adds walking, breathing, cloth and hit reactions.</p>
-    </div>
-  </div>
-</section>
-
-<section class="trailer" id="trailer" aria-labelledby="t-trailer">
-  <h2 id="t-trailer">Trailer of version 0.0.1</h2>
-  {{if trailer.mp4}}<video controls playsinline preload="none" {{if castle.jpg}}poster="media/castle.jpg"{{end}} aria-label="Skald trailer"><source src="media/trailer.mp4" type="video/mp4"></video>{{else}}<a class="still" href="{{repo}}/releases/tag/v0.0.1">{{picture hero.jpg "Opening frame of the trailer"}}<span>Watch on GitHub</span></a>{{end}}
-</section>
-
-<div class="snow">
 <section class="files" aria-labelledby="t-files">
   <div>
     <h2 id="t-files">A game is a folder of text files</h2>
     <p>Scenes, materials, characters and animations are TOML. Rules are Luau scripts. Whatever is not mentioned has a sensible default, and a misspelled key is reported with file and line.</p>
-    <p>That makes a game easy to search, to compare, to review and to write for a machine. The editor changes the same files.</p>
+    <p>That makes a game easy to search, to compare, to review and to write for a machine.</p>
     <p><a href="docs/scene-format.html">Every key with type and default</a></p>
   </div>
 {{code toml
@@ -182,18 +173,33 @@ tags = ["boss"]
 
 <section class="loop" aria-labelledby="t-loop">
   <h2 id="t-loop">Look, change, look again</h2>
-  <p class="wide">The engine runs without a window and answers commands with JSON and pictures. This is the work loop of an agent, and of anyone who likes a terminal.</p>
-  <ol>
-    <li>
-      <div><h3>Choose a view</h3><p>Photograph any object by name. The view is remembered for the comparisons that follow.</p></div>
+  <p class="intro">The engine runs without a window and answers commands with JSON and pictures. This is how an agent works with it, and anyone who likes a terminal. Agents that speak the Model Context Protocol get the same commands as tools. <a href="docs/agents.html">Working with an agent</a></p>
+  <div class="two">
+    <div>
+      <h3>Choose a view</h3>
+      <p>Photograph any object by name. The view is remembered for the comparisons that follow.</p>
 {{code console
 $ skald dev --headless &
 $ skald look --at boss --side front
 }}
-    </li>
-    <li>
-      <div><h3>Save a file</h3><p>The game reloads what changed and returns to the same moment. The report shows before, after and difference in one picture, and it does not hide the price.</p>
-      <p class="note">A real report from working on the engine, shortened.</p></div>
+      <h3 class="next">Try, play, go back</h3>
+      <p>Compare several values on one sheet, press buttons and rewind. The same inputs always give the same result.</p>
+{{code console
+$ skald variants env.fog 0.004,0.01,0.02
+$ skald press attack --frames 6 --after 40
+$ skald rewind 3
+}}
+      <h3 class="next">Let it be tested</h3>
+      <p>One command validates every file and starts every scene without a graphics card. Another lets bots play the game to the end.</p>
+{{code console
+$ skald --game weltenflug check
+Everything is fine
+$ skald test
+}}
+    </div>
+    <div>
+      <h3>Save a file</h3>
+      <p>The game reloads what changed and returns to the same moment. The report shows before, after and difference in one picture, and it does not hide the price.</p>
 {{code console
 $ skald change
 {
@@ -208,64 +214,54 @@ $ skald change
   ]
 }
 }}
-    </li>
-    <li>
-      <div><h3>Try, play, go back</h3><p>Compare several values on one sheet, see a movement frame by frame, press buttons and rewind. The same inputs always give the same result.</p></div>
-{{code console
-$ skald variants env.fog 0.004,0.01,0.02
-$ skald press attack --frames 6 --after 40
-$ skald rewind 3
-}}
-    </li>
-    <li>
-      <div><h3>Let it be tested</h3><p>One command validates every file and starts every scene without a graphics card. Another lets bots play the game to the end.</p></div>
-{{code console
-$ skald --game weltenflug check
-Everything is fine
-$ skald test
-}}
-    </li>
-  </ol>
-  <p class="wide">Agents that speak the Model Context Protocol get the same commands as tools, with the pictures in the answer. <a href="docs/agents.html">Working with an agent</a></p>
-</section>
-</div>
-
-<section class="facts" aria-labelledby="t-perf">
-  <h2 id="t-perf">Performance</h2>
-  <div class="perf">{{perf}}
-  <figure>{{picture realtime.jpg "The village of Weltenflug at the settings that were measured"}}<figcaption>A frame at the measured settings: 1920 × 1080, drawn at 67 percent of that and reconstructed.</figcaption></figure>
-  <p><a href="docs/performance.html">What the engine regulates and how to measure it</a></p></div>
-</section>
-
-<section class="facts" aria-labelledby="t-state">
-  <h2 id="t-state">Where it stands</h2>
-  <div class="state">
-    <h3>In the download, version 0.0.1</h3>
-    <p>Ray traced light, geometry in clusters, snow, fog and fire, combat, dialogue, quests, cutscenes, the commands for agents, bots that test a game, and two demo games.</p>
-    <h3>Finished here, in the next version</h3>
-    <p>The editor, sky and weather, rivers and waterfalls, plants that spread, climbing and swimming, spatial sound, characters that see and hear, faces that speak, recorded motion, saved games, menus and key bindings, car paint, test players that search for mistakes, and the game Klamm.</p>
-    <h3>Being built</h3>
-    <p>Vehicles and racing, networking, PvP, simulation, large landscapes, soft bodies and destruction, glass.</p>
-    <h3>Good to know</h3>
-    <p>Skald has been tested on one computer: Intel Arc A750, Windows 11. NVIDIA and AMD cards are untested. On Linux it builds and passes its automatic tests, but nobody has run it there with a graphics card. A card needs Vulkan 1.3 with mesh shaders and ray queries. Formats and script functions can still change.</p>
-    <p><a href="docs/limitations.html">All known limitations of 0.0.1</a></p>
+      <p class="note">A real report from working on the engine, shortened.</p>
+    </div>
   </div>
 </section>
 
-<section class="end">
-  <h2>Begin</h2>
-  <ul>
-    <li><a href="{{repo}}/releases/tag/v0.0.1">Download 0.0.1</a></li>
-    <li><a href="docs/getting-started.html">Read the documentation</a></li>
-    <li><a href="{{repo}}">Browse the source on GitHub</a></li>
-  </ul>
+<section class="speed" aria-labelledby="t-perf">
+  <h2 id="t-perf">Performance</h2>
+  <div class="perf">{{perf}}
+  <p><a href="docs/performance.html">What the engine regulates and how to measure it</a></p></div>
+  <figure>{{picture realtime.jpg "The village of Weltenflug at the settings that were measured"}}<figcaption>A frame at the measured settings: 1920 × 1080, drawn at 67 percent of that and reconstructed.</figcaption></figure>
+</section>
+
+<section class="state" aria-labelledby="t-state">
+  <h2 id="t-state">Where it stands</h2>
+  <div class="three">
+    <div class="done">
+      <h3>In the download, 0.0.1</h3>
+      <p>Ray traced light, geometry in clusters, snow, fog and fire, combat, dialogue, quests, cutscenes, the commands for agents, bots that test a game, and two demo games.</p>
+    </div>
+    <div class="soon">
+      <h3>Finished, in the next version</h3>
+      <p>The editor, sky and weather, rivers and waterfalls, plants that spread, climbing and swimming, spatial sound, characters that see and hear, faces that speak, recorded motion, saved games, menus and key bindings, car paint, test players that search for mistakes, and the game Klamm.</p>
+    </div>
+    <div class="later">
+      <h3>Being built</h3>
+      <p>Vehicles and racing, networking, PvP, simulation, large landscapes, soft bodies and destruction, glass.</p>
+    </div>
+  </div>
+  <p>Skald has been tested on one computer: Intel Arc A750, Windows 11. NVIDIA and AMD cards are untested. On Linux it builds and passes its automatic tests, but nobody has run it there with a graphics card. A card needs Vulkan 1.3 with mesh shaders and ray queries. Formats and script functions can still change. <a href="docs/limitations.html">All known limitations of 0.0.1</a></p>
+</section>
+
+<section class="trailer" id="trailer" aria-labelledby="t-trailer">
+  <h2 id="t-trailer">Trailer of version 0.0.1</h2>
+  {{if trailer.mp4}}<video controls playsinline preload="none" {{if castle.jpg}}poster="media/castle.jpg"{{end}} aria-label="Skald trailer"><source src="media/trailer.mp4" type="video/mp4"></video>{{else}}<a class="still" href="{{repo}}/releases/tag/v0.0.1">{{picture hero.jpg "Opening frame of the trailer"}}<span>Watch on GitHub</span></a>{{end}}
 </section>
 </main>
 
 <footer>
-  <p>Skald 0.0.1</p>
-  <div>{{license}}</div>
-  <p><a href="llms.txt">llms.txt</a></p>
+  <div class="end">
+    <h2>Make something with it</h2>
+    <ul>
+      <li><a href="{{repo}}/releases/tag/v0.0.1">Download 0.0.1</a></li>
+      <li><a href="docs/getting-started.html">Read the documentation</a></li>
+      <li><a href="{{repo}}">Browse the source on GitHub</a></li>
+    </ul>
+  </div>
+  <div class="law">{{license}}
+  <p><a href="llms.txt">llms.txt</a></p></div>
 </footer>
 </body>
 </html>

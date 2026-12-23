@@ -136,5 +136,7 @@ Source comments and a few names in the file formats are German. File formats and
 ## License
 
 <!-- LICENSE -->
-Skald is licensed under the [Apache License 2.0](LICENSE). This covers the engine, the demo games and the scripts in `art/` with the models, textures and sounds they generate. The website uses the fonts Grenze and Source Sans 3 under the SIL Open Font License.
+Skald is licensed under the [Apache License 2.0](LICENSE). This covers the engine, the demo games and the scripts in `art/` with the models, textures and sounds they generate. The website uses the font Archivo under the SIL Open Font License.
+
+If you make a game with Skald, we would be glad to find “Made with Skald” in its credits. This is a request, not a condition.
 <!-- /LICENSE -->
