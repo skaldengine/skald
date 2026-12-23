@@ -111,6 +111,7 @@ Renders one picture, or a sheet of several, without a window and without a runni
 | `--set KEY=VALUE` | – | An option of the player, for example `picture.motion_blur=50`. May be repeated. |
 | `--scale` | from the quality | Internal resolution |
 | `--memory` | off | List graphics memory |
+| `--reference` | 0 | Average the light of this many frames instead of denoising it, see [Lights](lights.md#cost) |
 | `-o`, `--out` | `cache/shot.png` | |
 
 ### `skald edit`
@@ -148,12 +149,26 @@ Renders a film without a window. The engine calculates every step of 1/60 s from
 | `--crf` | 14 | Quality of the video, smaller is better |
 | `--bot NAME` | – | This bot from `bots/` plays while the film is rendered |
 | `--eval LUAU` | – | Run code before the first frame. May be repeated. |
+| `--output` | `stereo` | Sound for `stereo`, `headphones`, `5.1` or `7.1` |
 | `--mute` | – | Film without sound |
 | `-o`, `--out` | `cache/film.mp4` | `.mp4` and `.mkv` need `ffmpeg` on the `PATH`. Any other name is a folder for numbered PNG pictures. |
 
 ```sh
 skald --game weltenflug film --from 10 --to 20 -o cache/flight.mp4
 ```
+
+### `skald listen [file]`
+
+Computes the sound of a scene without loudspeakers and without a graphics card, or looks at one sound file. Writes a WAV file, a picture of its waves and frequencies, and prints [numbers](sound.md#hearing-by-looking). The same input always gives the same samples.
+
+| Option | Default | |
+|---|---|---|
+| `--scene`, `--bot` | start scene, – | |
+| `--seconds`, `--from` | 10, 0 | Length, and the first second to keep |
+| `--eval LUAU` | – | Run code before the first frame. May be repeated. |
+| `--output` | `stereo` | `stereo`, `headphones`, `5.1`, `7.1` |
+| `--width` | 1400 | Width of the picture |
+| `-o`, `--out` | `cache/listen.wav` | The picture gets the same name with `.png` |
 
 ### `skald check`
 

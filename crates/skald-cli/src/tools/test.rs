@@ -1,10 +1,11 @@
 //! `skald test`: Testspieler ohne Bild, mehrere gleichzeitig.
-//! Kopfzeilen im Skript: `-- scene: name`, `-- time: Sekunden`, auch `szene` und `zeit`.
+//! Kopfzeilen im Skript: `-- scene: name`, `-- time: Sekunden`, auch `szene` und `zeit`. Mit `-- sound: true` wird der
+//! Ton mitgerechnet, und der Testspieler kann ihn ausmessen (`audio:measure`).
 use crate::engine::idle;
 use anyhow::Result;
 use rayon::prelude::*;
 use serde_json::json;
-use skald_core::{assets::Assets, script::Game, world::World};
+use skald_core::{assets::Assets, audio::Audio, script::Game, world::World};
 use std::{
     path::Path,
     time::{Duration, Instant},
@@ -52,6 +53,8 @@ fn play(root: &Path, a: &Assets, bot: &str) -> Result<TestResult> {
     let limit: f32 = head(&src, "time").or_else(|| head(&src, "zeit")).and_then(|t| t.parse().ok()).unwrap_or(120.0);
     let mut g = Game::new(a, &scene, Default::default())?;
     g.set_bot(a, Some(bot))?;
+    let sound = head(&src, "sound").is_some_and(|s| s == "true");
+    let mut audio = if sound { Some(Audio::tape(&a.sounds())?) } else { None };
     let mut secs = 0.0;
     let (ok, mut text) = loop {
         if let Err(e) = g.tick(a, idle(), [1920, 1080]) {
@@ -59,6 +62,10 @@ fn play(root: &Path, a: &Assets, bot: &str) -> Result<TestResult> {
         }
         secs += 1.0 / 60.0;
         let mut w = g.world.borrow_mut();
+        if let Some(x) = &mut audio {
+            x.update(&mut w);
+            w.tape.get_or_insert_default().add(&x.record(idle().dt));
+        }
         w.audio.clear();
         if let Some(r) = w.store.get("_test") {
             break (r["ok"] == json!(true), r["text"].as_str().unwrap_or("").to_string());

@@ -61,7 +61,7 @@ pub fn wrap_rad(a: f32) -> f32 {
     (a + PI).rem_euclid(TAU) - PI
 }
 fn near(half: f32, dt: f32) -> f32 {
-    1.0 - (-dt * 0.693 / half).exp()
+    1.0 - (-dt * std::f32::consts::LN_2 / half).exp()
 }
 
 impl Motion {
@@ -133,6 +133,10 @@ impl Motion {
             self.hold[k] = None;
         }
         Some(r)
+    }
+    /// Führt gerade eine Quelle die Figur?
+    pub(super) fn led(&self) -> bool {
+        self.base.as_ref().is_some_and(|b| !b.resting())
     }
     pub(super) fn place_yaw(&self) -> f32 {
         self.sim.yaw

@@ -60,12 +60,6 @@ impl Geometry {
         })
     }
 
-    /// Adresse der Clusterliste, auf die das Bild der Dreiecke zeigt
-    #[cfg(feature = "editor")]
-    pub fn visible(&self) -> u64 {
-        self.visible.addr
-    }
-
     /// Gezeichnete Cluster und Dreiecke des letzten fertigen Bildes
     pub fn counts(&self, n: u64) -> (u32, u32) {
         let s: &[u32] = bytemuck::cast_slice(&self.stats[(n % FRAMES as u64) as usize].read()[..128]);
@@ -101,6 +95,11 @@ impl Geometry {
             cmd.sampled(&[&t.vis]).storage(&[&t.albedo, &t.normal[x.cur], &t.material, &t.motion, &t.emissive]);
             cmd.dispatch_px(pl.get(self.resolve), &push(0), t.res[0], t.res[1]);
         });
+    }
+
+    /// Adresse der Liste gezeichneter Cluster
+    pub fn visible(&self) -> u64 {
+        self.visible.addr
     }
 
     fn push(&self, x: &Ctx, work: u64, work_count: u32) -> GeoPush {

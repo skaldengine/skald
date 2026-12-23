@@ -1,0 +1,131 @@
+//! Raumakustik aus der Geometrie: Strahlen gegen die Kollisionskörper messen Größe, Dämpfung und Offenheit der
+//! Umgebung, finden Wände für Echos und Wege um Ecken. Rechnet mit der Welt im festen Takt, gleiche Aufzeichnung
+//! ergibt also gleichen Raum. Ohne `[sound] space = true` gibt es davon nichts.
+mod echo;
+mod portal;
+mod room;
+mod route;
+mod trace;
+
+pub use portal::Portal;
+pub use room::{Room, corner};
+pub use route::{Heard, Route};
+
+use crate::{audio::book::Surfaces, scene::SceneSound, world::World};
+use echo::Walls;
+use glam::Vec3;
+use std::{collections::HashMap, sync::Arc};
+use trace::Chain;
+
+/// Mittlere Frequenz der drei Bänder in Hz
+pub const HZ: [f32; 3] = [200.0, 1200.0, 5500.0];
+/// Was Luft je Meter schluckt, als Energie (20 °C, 50 % Feuchte)
+pub const AIR: [f32; 3] = [0.0001, 0.0012, 0.0085];
+/// So viele verfolgte Wege bleiben im Gedächtnis
+const MEMORY: usize = 256;
+/// Nach einem Schnitt oder Sprung sofort so viele
+const BURST: usize = 160;
+
+pub struct Acoustics {
+    pub desc: SceneSound,
+    pub surfaces: Arc<Surfaces>,
+    /// Oberfläche von Gelände und allem Unbekannten
+    ground: u16,
+    walls_are: u16,
+    /// Oberfläche je Modell
+    known: HashMap<String, u16>,
+    chains: Vec<Chain>,
+    next: usize,
+    count: u32,
+    pub room: Room,
+    echo: Walls,
+    pub portals: Vec<Portal>,
+    /// Zahl der Zonen, für die die Durchgänge stimmen
+    key: u64,
+    ear: Vec3,
+    /// Strahlen im letzten Bild
+    pub spent: usize,
+}
+impl Acoustics {
+    pub fn new(desc: &SceneSound, surfaces: Arc<Surfaces>) -> Self {
+        let find = |n: &str| surfaces.index(n).unwrap_or(0) as u16;
+        Self {
+            ground: find(&desc.ground),
+            walls_are: find(&desc.walls),
+            portals: vec![],
+            key: u64::MAX,
+            desc: desc.clone(),
+            surfaces,
+            known: HashMap::new(),
+            chains: Vec::with_capacity(MEMORY),
+            next: 0,
+            count: 0,
+            room: Room::default(),
+            echo: Walls::default(),
+            ear: Vec3::INFINITY,
+            spent: 0,
+        }
+    }
+    /// Oberfläche des Dings mit diesem Modell und diesen Materialien
+    pub fn surface(&mut self, w: &World, entity: u32) -> u16 {
+        let Some(e) = w.get(entity).filter(|_| entity != 0) else { return self.ground };
+        if let Some(s) = self.known.get(&e.model) {
+            return *s;
+        }
+        let s = w.surface_of(&self.surfaces, e).map_or(self.walls_are, |s| s as u16);
+        self.known.insert(e.model.clone(), s);
+        s
+    }
+    fn step(&mut self, w: &World) {
+        let ear = w.seen_from.unwrap_or(w.cam.pos);
+        let key = w.zone_key();
+        if self.key != key {
+            self.key = key;
+            portal::renew(&mut self.portals, w);
+        }
+        self.spent = 0;
+        // Wer mit einem Schritt woanders ist, hört auch sofort den anderen Raum
+        let jump = w.cut || ear.distance(self.ear) > 6.0;
+        let n = if jump { BURST } else { self.desc.rays };
+        if jump {
+            self.chains.clear();
+            self.next = 0;
+            self.echo = Walls::default();
+        }
+        self.ear = ear;
+        for _ in 0..n {
+            let c = self.follow(w, ear);
+            self.spent += c.n as usize + 1;
+            self.echo.learn(&c, &self.surfaces);
+            if self.chains.len() < MEMORY {
+                self.chains.push(c);
+            } else {
+                self.chains[self.next] = c;
+            }
+            self.next = (self.next + 1) % MEMORY;
+        }
+        let secs = w.input.dt.clamp(0.001, 0.1);
+        self.echo.fade(secs);
+        let r = room::measure(&self.chains, ear, &self.surfaces, &self.desc);
+        if jump { self.room = r } else { self.room.approach(&r, 1.0 - (-secs / 0.35).exp()) }
+    }
+}
+impl World {
+    /// Umgebung des Hörers weiter ausmessen, falls die Szene das will
+    pub(crate) fn step_acoustics(&mut self) {
+        if let Some(mut a) = self.acoustics.take() {
+            a.step(self);
+            self.acoustics = Some(a);
+        }
+    }
+    /// Oberfläche nach den Materialien und dem Namen des Modells
+    pub fn surface_of(&self, s: &Surfaces, e: &crate::world::Entity) -> Option<usize> {
+        let painted = |m: &String| e.paint.as_ref().and_then(|p| p.get(m)).unwrap_or(m).clone();
+        let mats: Vec<String> = self.materials_of(&e.model).iter().map(painted).collect();
+        let names = mats.iter().map(|m| m.as_str()).chain([e.model.as_str()]);
+        s.find(names.clone().chain(e.tags.iter().map(|t| t.as_str())))
+    }
+}
+
+#[cfg(test)]
+mod tests;

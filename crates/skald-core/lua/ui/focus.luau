@@ -1,6 +1,6 @@
 -- Auswahl mit Tasten und Controller: der nächste Knopf in der gedrückten Richtung, Bestätigen, Zurück, Rollen.
 local M = require("skald/motion")
-local F = { ok = { "use", "jump", "attack" }, back = { "dodge", "pause" }, sound = nil }
+local F = { ok = { "menu_ok", "use" }, back = { "menu_back", "pause" }, sound = nil }
 
 -- Ebenen mit Tasten, die oberste zuletzt. Jede merkt sich ihre Auswahl
 local stack, chosen = {}, {}
@@ -43,8 +43,15 @@ function F.finish()
     chosen[t.name] = if s then s.key else nil
 end
 function F.layer(name) layer = name end
+-- Wo der Baum auf dem Bildschirm liegt, der gerade gezeichnet wird. Nur der Mauszeiger braucht das
+local ox, oy, zoom = 0, 0, 1
+function F.origin(x, y, k)
+    ox, oy, zoom = x, y, k
+end
 function F.add(key, node, x, y, w, h)
-    table.insert(new, { key = key, node = node, x = x, y = y, w = w, h = h, layer = layer, scroll = scrolls.open })
+    local s = { key = key, node = node, x = x, y = y, w = w, h = h, layer = layer }
+    s.left, s.top, s.wide, s.high = ox + x * zoom, oy + y * zoom, w * zoom, h * zoom
+    table.insert(new, s)
 end
 function F.is(key)
     local t = F.top()
@@ -146,7 +153,7 @@ end
 
 local function direction()
     for _, n in { "up", "down", "left", "right" } do
-        if input:down(n) then return n end
+        if input:down("menu_" .. n) or input:down(n) then return n end
     end
     local x, y = input.x, input.y
     if math.max(math.abs(x), math.abs(y)) < 0.55 then return nil end
@@ -160,12 +167,36 @@ local function any(list)
     return false
 end
 
+-- Der Mauszeiger wählt, worauf er zeigt, aber nur, wenn er sich bewegt: sonst stritte er mit den Tasten
+local px, py, shown = nil, nil, false
+local function pointed(t)
+    local x, y = input.pointer_x, input.pointer_y
+    if not x then return false end
+    local moved = x ~= px or y ~= py
+    px, py = x, y
+    for i = #spots, 1, -1 do
+        local s = spots[i]
+        if s.layer == t.name and not s.node.disabled and x >= s.left and x <= s.left + s.wide then
+            if y >= s.top and y <= s.top + s.high then
+                if moved then chosen[t.name] = s.key end
+                return chosen[t.name] == s.key
+            end
+        end
+    end
+    return false
+end
+
 function F.update(real, U)
     local t = F.top()
+    if (t ~= nil) ~= shown then
+        shown = t ~= nil
+        input:cursor(shown)
+    end
     if not t then
         held = nil
         return
     end
+    local over = pointed(t)
     local d = direction()
     if d ~= held then
         held, repeats = d, 0.38
@@ -177,13 +208,13 @@ function F.update(real, U)
             F.move(d)
         end
     end
-    local ok, back = any(F.ok), any(F.back)
+    local ok, back = any(F.ok) or over and input:pressed("menu_click"), any(F.back)
     -- Die Taste, die die Ebene geöffnet hat, zählt nicht für sie
     if t.fresh then
         t.fresh, ok, back = false, false, false
     end
     -- Erst jetzt, damit das Spiel nichts davon sieht
-    input:consume()
+    input:seize()
     if ok then
         local s = F.now()
         if s and s.node.on and not s.node.disabled then s.node.on() end

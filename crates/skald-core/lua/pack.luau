@@ -18,6 +18,7 @@ local DEFAULT = {
     leap = 3.4, -- aus dieser Entfernung springen sie zu
     brave = 0.3, -- unter diesem Anteil Leben zieht sich ein Tier zurück
     moral = 0.5, -- fällt so ein Anteil des Rudels, flieht der Rest
+    keep = false, -- keep(to, w) = wohin statt `to`, damit kein Tier in einen Bach oder gegen eine Wand rennt
     howl = 0, -- Sekunden bis zum nächsten Heulen beim Umherziehen, 0 = nur zu Beginn der Jagd
     bite = { clip = "bite", damage = 9, bone = "jaw", radius = 0.2, turn = 220, knock = 1 },
     lunge = { clip = "lunge", damage = 16, bone = "jaw", radius = 0.24, turn = 120, knock = 1.6 },
@@ -43,12 +44,13 @@ end
 
 function M.clear() M.list = {} end
 local function change(w, what)
-    if w.does ~= what then
-        w.does, w.t = what, 0
-    end
+    w.does, w.t = what, if w.does == what then w.t else 0
 end
 
-function P:steer(w, to, speed, dt) return beast.steer(w, to, speed, { turn = self.turn, others = self.all }, dt) end
+function P:steer(w, to, speed, dt)
+    if self.keep then to = self.keep(to, w) end
+    return beast.steer(w, to, speed, { turn = self.turn, others = self.all }, dt)
+end
 
 function P:hunt(prey)
     if self.prey == prey then return end
@@ -174,7 +176,7 @@ function P:fight(w, dt)
         local out = yaw_to(prey.pos, e.pos) + (if w.bias >= 0 then 50 else -50)
         self:steer(w, prey.pos + dir_of(out) * self.ring * 1.25, self.trot * 1.5, dt)
         if d > self.ring * 0.95 or w.t > 3 then
-            w.wait = rand(1.0, 3.0)
+            w.wait = rand(self.pause[1], self.pause[2])
             change(w, "circle")
         end
     end
@@ -203,10 +205,7 @@ end
 
 function P:wander(w, dt)
     w.wait -= dt
-    if w.wait > 0 then
-        beast.halt(w, dt)
-        return
-    end
+    if w.wait > 0 then return beast.halt(w, dt) end
     if self:steer(w, w.goal, if w.nr == 1 then self.walk else self.walk * 1.2, dt) < 1.2 or w.t > 12 then
         local lead = self.all[1]
         local mid = if w.nr == 1 or lead.f:dead() then self.home else lead.goal

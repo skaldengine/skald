@@ -169,6 +169,9 @@ impl Catalog {
     }
     pub fn of(a: &Assets) -> Result<Self> {
         let mut c = Self::builtin();
+        if !a.info.languages.is_empty() {
+            c.languages = a.info.languages.clone();
+        }
         let f = a.game.join("settings.toml");
         if files::exists(&f) {
             c.add(&files::read_to_string(&f)?).with_context(|| format!("error in {}", f.display()))?;

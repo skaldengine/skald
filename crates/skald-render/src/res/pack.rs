@@ -83,6 +83,7 @@ impl Packed {
             material_names: m.info.materials.clone(),
             tris: m.info.source_tris,
             cut: false,
+            glow: None,
             blows: false,
             flesh: false,
             linked: false,

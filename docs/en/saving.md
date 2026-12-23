@@ -37,6 +37,7 @@ end
 |---|---|
 | `save.list()` | Newest first: `slot`, `name`, `scene`, `played` (seconds), `when` (seconds since 1970), `count`, `auto`, `version`, `info` |
 | `save.latest()` | For "Continue" |
+| `save.fresh(scene, { "door" })` | For "New game": forgets facts, quests, belongings, codex and conversations, and what else the game names in `store`, then loads the scene. Saves stay. |
 | `save.picture(slot)` | Name for `ui:image`, nil if there is none |
 | `save.exists`, `save.delete`, `save.retry` | |
 | `save.every = 300` | Automatic save every five minutes |

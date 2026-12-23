@@ -36,6 +36,7 @@ end
 |---|---|
 | `-- scene:` | Scene to start, default is the game's start scene. Must be in the first eight lines. |
 | `-- time:` | Limit in seconds of game time, default 120 |
+| `-- sound: true` | Compute the sound too, so that the bot can [measure it](sound.md#tests) |
 | Result | `x`, `y`, `look_x`, `look_y` and every action as `true` |
 | `pass(text)`, `fail(text)` | End the test |
 

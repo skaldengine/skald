@@ -112,7 +112,7 @@ Steering for animals, which cannot walk sideways. `s` is a table of your own wit
 
 ### `skald/pack`
 
-A pack that hunts: it stalks, surrounds its prey, attacks from the side and from behind, retreats in an arc, pursues whoever runs, howls, and flees when too many have fallen. Every animal is a fighter of [`skald/combat`](scripting.md#skaldcombat).
+A pack that hunts: it stalks, surrounds its prey, attacks from the side and from behind, retreats in an arc, pursues whoever runs, howls, and flees when too many have fallen. Every animal is a fighter of [`skald/combat`](scripting.md#skaldcombat). A game with its own combat can pass its own tables instead: they need `e`, `hp`, `max_hp` and the methods `dead()`, `ready()`, `update(dt, prey)`, `attack(a)` and `action(name, clip, o)`, and the game emits `stagger` and `death` with `f`. `games/klamm/scripts/klamm/wolf.luau` does this.
 
 ```lua
 local combat, pack = require("skald/combat"), require("skald/pack")
@@ -137,6 +137,7 @@ function tick(dt) pack.update(dt) end
 | `leap` | 3.4 | Distance from which they leap |
 | `brave` | 0.3 | An animal with less than this share of its life retreats |
 | `moral` | 0.5 | If this share of the pack falls, the rest flees |
+| `keep` | | `function(to, w)`: returns where animal `w` should run instead of `to`. Keeps a pack out of a river or on a path. `w.e` is the entity |
 | `howl` | 0 | Seconds between howls while they wander. 0 = only when a hunt begins |
 | `bite`, `lunge` | | Attacks as in `skald/combat` |
 | `clips` | | Names of the clips `howl`, `growl`, `hurt`, `die`, `rest` |

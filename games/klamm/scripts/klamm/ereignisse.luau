@@ -6,7 +6,7 @@ local O, vek = P.O, P.vek
 local E, TUN = {}, {}
 
 function TUN.scheuche(o) himmel.scheuche(vek(o.ort), vek(o.richtung), o.zahl or 14) end
-function TUN.hinweis(o) A.hinweis(o.taste, o.text, o.dauer) end
+function TUN.hinweis(o) A.hinweis(o.taste, tr(o.text), o.dauer) end
 
 TUN.vorbei = require("klamm/vorbei")
 

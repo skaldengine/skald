@@ -66,6 +66,8 @@ pub struct EntityDesc {
     pub boat: Option<BoatDesc>,
     pub tags: Vec<String>,
     pub light: Option<LightDesc>,
+    /// Lichtkanäle 1 bis 8, auf die es hört
+    pub channels: Vec<u8>,
     /// Feuer, das am Ding hängt, pos relativ zu ihm
     pub fire: Option<FireDesc>,
     /// Zeile im Text, `None` für Dinge aus Skripten
@@ -101,6 +103,7 @@ impl Default for EntityDesc {
             boat: None,
             tags: vec![],
             light: None,
+            channels: vec![1],
             fire: None,
             origin: None,
             climb: None,
