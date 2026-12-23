@@ -142,9 +142,14 @@ impl Audio {
             if fresh || key.0 != f.key.0 || f.all.iter().any(|e| !e.d.on.is_empty()) {
                 f.renew(w, |d| self.reach(&d.sound, d.range, d.size));
             }
+            // Kommt oder geht eine Zone, haben die Quellen andere Nummern. Wer noch da ist, nennt sich gleich wieder
+            if key.0 != f.key.0 && !fresh {
+                f.live.clear();
+                self.let_go(|o| matches!(o, Owner::Spot(..)));
+            }
             (f.key, f.renewed, f.looked) = (key, self.clock, f32::MIN);
         }
-        if !f.spots.is_empty() {
+        if !f.spots.is_empty() || !f.live.is_empty() {
             self.look(&mut f, w);
         }
         self.emit = f;
