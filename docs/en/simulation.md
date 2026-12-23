@@ -723,7 +723,7 @@ end
 
 `args` holds what was asked for: `kind`, `at = { x, z }` and `yaw` for `build`, `id` or `at` for `demolish`, `kind` and `points` for `road`, `kind` and `area` for `zone`, `ids` and `to` for `send`, a number or `true` / `false` for `speed`. Whoever only watches the game can change nothing.
 
-`near` is measured from the figure of the player, or from the camera if they have none. A server sends all of this in addition to the `budget` in `net.toml`, but never more than half of what the line carries.
+`near` is measured from the figure of the player, or from the camera if they have none. A server sends all of this in addition to the `budget` in `net.toml`, but not more than half of what the line carries. Only until a new player has seen everything once, it may be up to four times as much.
 
 ## Commands
 
