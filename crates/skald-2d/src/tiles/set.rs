@@ -3,7 +3,7 @@ use super::{
     Auto, DecoDesc, Fill, Grid, GridKind, RuleDesc, Shape, Tile,
     press::{Press, glue},
 };
-use crate::{Atlas, Paper, Relief};
+use crate::{Atlas, ENDINGS, Paper, Relief, aseprite};
 use anyhow::{Context, Result, ensure};
 use glam::Vec2;
 use serde::{Deserialize, Deserializer, de::Error};
@@ -134,7 +134,7 @@ impl TileSet {
         let d: SetDesc = toml::from_str(&text).with_context(|| format!("error in {file}"))?;
         let mut files = vec![file.clone()];
         let own = name.rsplit('/').next().unwrap_or(name).to_string();
-        let mut paper = |n: &str| -> Result<Option<Paper>> {
+        let mut more = |n: &str| -> Result<Option<Paper>> {
             if n.is_empty() {
                 return Ok(None);
             }
@@ -143,7 +143,18 @@ impl TileSet {
             files.push(f);
             Ok(Some(p))
         };
-        let src = [paper(if d.image.is_empty() { &own } else { &d.image })?, paper(&d.normal)?, paper(&d.glow)?];
+        let (normal, glow) = (more(&d.normal)?, more(&d.glow)?);
+        let stem = format!("{dir}/{}", if d.image.is_empty() { &own } else { &d.image });
+        let all = ENDINGS.iter().map(|e| format!("{stem}.{e}"));
+        let (f, b) = all.clone().find_map(|f| read(&f).ok().map(|b| (f, b))).with_context(|| {
+            let names = all.collect::<Vec<_>>().join(", ");
+            format!("{file}: the picture is missing, one of {names}")
+        })?;
+        // Aus Aseprite kommt alles zusammen, was daneben liegt, geht vor
+        let own = aseprite::still(&b).unwrap_or_else(|| Ok([Some(Paper::read(&b)?), None, None]));
+        let [color, n, g] = own.with_context(|| format!("{file}: {f}"))?;
+        let src = [color, normal.or(n), glow.or(g)];
+        files.push(f);
         let mut s = Self::build(name, &d, src).with_context(|| file)?;
         s.files = files;
         Ok(s)

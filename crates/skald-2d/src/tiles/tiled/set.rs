@@ -4,7 +4,7 @@ use super::{
     data::{class, int, join, list, num, property, sint},
 };
 use crate::{
-    Paper,
+    Paper, aseprite,
     tiles::{GridKind, SetDesc, Shape, TileDesc, TileSet},
 };
 use anyhow::{Context, Result, ensure};
@@ -70,10 +70,14 @@ pub(super) fn set(
     }
     TileSet::build(name, &d, papers)
 }
-/// Ein Bogen. Neben `cave.png` dürfen `cave_normal.png` und `cave_glow.png` liegen
+/// Ein Bogen. Eine Datei aus Aseprite hat Normalen und Leuchten in eigenen Ebenen, neben `cave.png` dürfen `cave_normal.png` und `cave_glow.png` liegen
 pub(in crate::tiles) fn sheets(image: &str, read: Read, files: &mut Vec<String>) -> Result<[Option<Paper>; 3]> {
-    let color = Paper::read(&read(image)?).with_context(|| image.to_string())?;
+    let b = read(image)?;
     files.push(image.into());
+    if let Some(p) = aseprite::still(&b) {
+        return p.with_context(|| image.to_string());
+    }
+    let color = Paper::read(&b).with_context(|| image.to_string())?;
     let mut more = |what: &str| {
         let (stem, end) = image.rsplit_once('.')?;
         let f = format!("{stem}_{what}.{end}");

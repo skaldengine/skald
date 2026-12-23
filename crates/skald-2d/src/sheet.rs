@@ -22,7 +22,7 @@ pub struct SheetDesc {
     pub texels: Option<f32>,
     /// Ränder, die beim Vergrößern bleiben, wie sie sind: links, oben, rechts, unten
     pub nine: Option<[u32; 4]>,
-    /// JSON aus Aseprite: Bilder und Bewegungen kommen von dort
+    /// Datei aus Aseprite oder das JSON, das es neben einen Bogen schreibt: Bilder und Bewegungen kommen von dort
     pub aseprite: String,
     /// Bewegung am Anfang. Ohne Angabe `idle`, sonst die erste
     pub start: String,
@@ -48,6 +48,8 @@ pub struct Sheet {
 }
 /// Rand um jedes Bild in Punkten. Er trägt Umrisse und die weichen Stufen beim Verkleinern
 const PAD: u32 = 4;
+/// Bilder, die ohne eine Datei mit Text gelten. Alle nach der ersten kommen aus Aseprite
+pub const ENDINGS: &[&str] = &["png", "aseprite", "ase"];
 
 impl Sheet {
     /// `read` liefert eine Datei aus dem Ordner des Spiels
@@ -60,11 +62,30 @@ impl Sheet {
             files.push(file.clone());
             toml::from_str::<SheetDesc>(&t).with_context(|| format!("error in {file}"))?
         } else {
-            let png = format!("sprites/{name}.png");
-            ensure!(has(&png), "there is neither {file} nor {png}");
             SheetDesc::default()
         };
         let own = name.rsplit('/').next().unwrap_or(name).to_string();
+        // Ohne eigenes Wort: das Bild mit demselben Namen, als PNG oder aus Aseprite
+        let mut source = d.aseprite.clone();
+        if source.is_empty() && d.image.is_empty() && !has(&format!("{dir}/{own}.png")) {
+            let of = |end: &&&str| has(&format!("{dir}/{own}.{end}"));
+            let end = ENDINGS[1..].iter().find(of);
+            let end = end.with_context(|| format!("there is neither {file} nor {dir}/{own}.png nor .aseprite"))?;
+            source = format!("{own}.{end}");
+        }
+        if ENDINGS[1..].iter().any(|e| source.ends_with(&format!(".{e}"))) {
+            let f = format!("{dir}/{source}");
+            let nothing = d.image.is_empty() && d.normal.is_empty() && d.glow.is_empty();
+            ensure!(nothing, "{file}: {f} has the pictures, normal and glow are layers with these names in it");
+            ensure!(d.cell.is_none(), "{file}: the size of a picture comes from {f}, leave out cell");
+            let trim = d.nine.is_none();
+            let p = read(&f).and_then(|b| aseprite::open(&b, trim)).with_context(|| f.clone())?;
+            files.push(f);
+            let d = SheetDesc { nine: d.nine.or(p.nine), foot: d.foot.or(p.foot), ..d };
+            let mut s = Self::build(name, &d, p.papers, Some(p.ase)).with_context(|| file)?;
+            s.files = files;
+            return Ok(s);
+        }
         let mut paper = |n: &str| -> Result<Option<Paper>> {
             if n.is_empty() {
                 return Ok(None);
@@ -79,7 +100,8 @@ impl Sheet {
         let ase = if d.aseprite.is_empty() {
             None
         } else {
-            let f = format!("{dir}/{}", d.aseprite);
+            let end = if d.aseprite.contains('.') { "" } else { ".json" };
+            let f = format!("{dir}/{}{end}", d.aseprite);
             let a = read(&f).and_then(|b| aseprite::parse(&b)).with_context(|| format!("{file}: {f}"))?;
             files.push(f);
             Some(a)
@@ -119,6 +141,11 @@ impl Sheet {
             }
         };
         for (n, c) in &d.clip {
+            if let (None, Some(o)) = (&c.frames, clips.iter_mut().find(|o| o.name == *n)) {
+                // Ein Tag mit Zusätzen
+                o.follow(c)?;
+                continue;
+            }
             clips.retain(|o: &Clip| o.name != *n);
             clips.push(Clip::new(n, c, columns, cells.len() as u32)?);
         }

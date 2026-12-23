@@ -1,15 +1,9 @@
 //! JSON, das Aseprite neben einen Bogen schreibt ("Export Sprite Sheet", Array oder Hash), mit seinen Tags als
 //! Bewegungen.
-use crate::Clip;
+use super::{Ase, Tag, clips};
 use anyhow::{Context, Result, ensure};
 use serde_json::Value;
 
-pub struct Ase {
-    pub cells: Vec<[u32; 4]>,
-    pub shift: Vec<[f32; 2]>,
-    pub size: [f32; 2],
-    pub clips: Vec<Clip>,
-}
 pub fn parse(b: &[u8]) -> Result<Ase> {
     let v: Value = serde_json::from_slice(b).context("this is not JSON")?;
     // Als Hash stehen die Bilder in der Reihenfolge ihrer Namen; die Nummer am Ende entscheidet
@@ -36,26 +30,18 @@ pub fn parse(b: &[u8]) -> Result<Ase> {
         size = [f32::max(size[0], full[0].max(r[2]) as f32), f32::max(size[1], full[1].max(r[3]) as f32)];
         times.push(f["duration"].as_f64().unwrap_or(100.0) as f32 / 1000.0);
     }
-    let mut clips = vec![];
+    let mut tags = vec![];
     for t in v["meta"]["frameTags"].as_array().into_iter().flatten() {
-        let name = t["name"].as_str().context("a tag has no name")?;
-        let (a, b) = (t["from"].as_u64().unwrap_or(0) as u32, t["to"].as_u64().unwrap_or(0) as u32);
-        ensure!(a <= b && (b as usize) < cells.len(), "tag '{name}' goes beyond the last frame");
-        let mut list: Vec<u32> = (a..=b).collect();
-        match t["direction"].as_str().unwrap_or("forward") {
-            "reverse" => list.reverse(),
-            "pingpong" if list.len() > 2 => list.extend((a + 1..b).rev()),
-            _ => {}
-        }
+        let name = t["name"].as_str().context("a tag has no name")?.to_string();
+        let (from, to) = (t["from"].as_u64().unwrap_or(0) as u32, t["to"].as_u64().unwrap_or(0) as u32);
+        ensure!(from <= to && (to as usize) < cells.len(), "tag '{name}' goes beyond the last frame");
+        let ways = ["forward", "reverse", "pingpong", "pingpong_reverse"];
+        let way = t["direction"].as_str().and_then(|d| ways.iter().position(|w| *w == d)).unwrap_or(0) as u8;
         // Aseprite schreibt die Zahl der Wiederholungen als Text
         let once = t["repeat"].as_str().is_some_and(|r| r == "1") || t["repeat"] == 1;
-        let frames = list.into_iter().map(|f| (f, times[f as usize].max(1e-3))).collect();
-        clips.push(Clip { name: name.into(), frames, once, next: None, events: vec![] });
+        tags.push(Tag { name, from, to, way, once });
     }
-    if clips.is_empty() {
-        let frames = (0..cells.len() as u32).map(|f| (f, times[f as usize].max(1e-3))).collect();
-        clips.push(Clip { name: "all".into(), frames, once: false, next: None, events: vec![] });
-    }
+    let clips = clips(&tags, &times);
     Ok(Ase { cells, shift, size, clips })
 }
 /// Die letzte Zahl in `hero 12.aseprite`

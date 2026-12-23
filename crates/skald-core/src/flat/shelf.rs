@@ -1,7 +1,7 @@
 //! Bilder für 2D, jedes nur einmal gelesen. Alle Szenen eines Spiels teilen sie sich.
 use anyhow::{Context, Result, ensure};
 use skald_render::Art;
-use skald_scene::flat2d::{Atlas, Paper, Sheet, tiles::TileSet};
+use skald_scene::flat2d::{Atlas, ENDINGS, Paper, Sheet, tiles::TileSet};
 use skald_ui::Folder;
 use std::{
     collections::HashMap,
@@ -52,7 +52,7 @@ impl Shelf {
         Self { folder: folder.clone(), all: Default::default(), sets: Default::default() }
     }
     pub fn has(&self, name: &str) -> bool {
-        ["toml", "png"].iter().any(|x| self.folder.has(&format!("sprites/{name}.{x}")))
+        ENDINGS.iter().chain(&["toml"]).any(|x| self.folder.has(&format!("sprites/{name}.{x}")))
     }
     /// Gibt es den eigenen Shader, den ein Bild nennt?
     pub fn check_effect(&self, name: &str) -> Result<()> {
