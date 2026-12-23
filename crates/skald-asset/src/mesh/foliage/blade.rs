@@ -75,6 +75,25 @@ impl Blade {
         }
     }
 
+    /// Ein Haar ist ein flaches Band und liegt auf der Haut: seine Breite behält ihre Richtung, sonst stünden
+    /// die gröberen Haare hochkant und das Tier wäre von weitem kahl. u läuft von der Wurzel zur Spitze.
+    pub fn hair(part: &[u32], verts: &[Vertex]) -> Self {
+        let mut b = Self::of(part, verts, false);
+        if verts[b.ends[0] as usize].uv[0] > verts[b.ends[1] as usize].uv[0] {
+            (b.root, b.tip) = (b.tip, b.root);
+            b.ends.reverse();
+            b.color.reverse();
+        }
+        let p = |i: u32| Vec3::from(verts[i as usize].pos);
+        let flat: Vec3 = part.chunks_exact(3).map(|t| (p(t[1]) - p(t[0])).cross(p(t[2]) - p(t[0]))).sum();
+        let axis = b.tip - b.root;
+        b.side = flat.cross(axis).try_normalize().unwrap_or(b.side);
+        b.width *= 2.0;
+        // Die Biegung fällt zwischen tausend anderen Haaren kaum auf
+        b.err *= 0.2;
+        b
+    }
+
     /// Als neue Ecken an das Netz hängen: ein Dreieck, bei Karten ein Viereck. Seine Ecken kommen nach `idx`.
     pub fn draw(&self, out: &mut Mesh, idx: &mut Vec<u32>) {
         let n = out.vertices.len() as u32;
@@ -94,6 +113,9 @@ impl Blade {
             if !out.skin.is_empty() {
                 let s = out.skin[self.ends[e] as usize];
                 out.skin.push(s);
+            }
+            if !out.morph_of.is_empty() {
+                out.morph_of.push(out.morph_of[self.ends[e] as usize]);
             }
         }
         idx.extend([n, n + 1, n + 2]);

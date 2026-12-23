@@ -8,8 +8,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HIER)))
 sys.path.insert(0, os.path.join(ROOT, "art"))
 import numpy as np
 import sdf as S
-from rauschen import noise
-from skraw import Part, write
 
 F = np.float32
 ZIEL = os.path.join(ROOT, "games", "labor")
@@ -52,12 +50,7 @@ class Skelett:
 
     def knochen(s):
         return [
-            dict(
-                name=n,
-                parent=e,
-                pos=[float(x) for x in (o - (s.ort[e] if e >= 0 else 0))],
-                rot=[0.0, 0.0, 0.0, 1.0],
-            )
+            dict(name=n, parent=e, pos=[float(x) for x in (o - (s.ort[e] if e >= 0 else 0))], rot=[0.0, 0.0, 0.0, 1.0])
             for n, e, o in zip(s.name, s.eltern, s.ort)
         ]
 

@@ -6,6 +6,7 @@ mod cooker;
 mod game_info;
 mod height;
 mod needs;
+mod speech;
 mod unsaved;
 mod upload;
 
@@ -14,12 +15,16 @@ pub use cooker::Cooker;
 pub use game_info::{GameInfo, Load};
 pub use height::Height;
 pub use needs::Needs;
+pub use speech::Speech;
 pub use unsaved::Unsaved;
 
 use crate::{
     anim::motion::Libs,
     files,
+    save::Saves,
     settings::{Desk, Settings},
+    text::Kit,
+    texts::Texts,
     ui::Font,
 };
 use anyhow::{Context, Result, anyhow, ensure};
@@ -50,10 +55,17 @@ pub struct Assets {
     pub unsaved: Unsaved,
     /// Einstellungen, mit denen eine neue Welt beginnt
     pub desk: Desk,
+    /// Schriften, Stile und Bilder der Oberfläche
+    pub kit: Arc<Kit>,
+    /// Texte in der gewählten Sprache
+    pub texts: Arc<Texts>,
+    /// Spielstände, ohne Ordner nur im Speicher
+    pub saves: Arc<Saves>,
     /// Grobe Dreiecke von Modellen, auf denen etwas wächst
     surfaces: Arc<Mutex<HashMap<String, (String, Surface)>>>,
     /// Bibliotheken aufgenommener Bewegungen
     pub libs: Libs,
+    speech: speech::Cache,
 }
 
 /// `game.toml` lesen. Fehlt sie, nennt die Meldung die vorhandenen Spiele.
@@ -90,14 +102,30 @@ impl Assets {
             info,
             models: HashMap::new(),
             height,
-            font,
+            font: font.clone(),
+            kit: Arc::new(Kit::bare(font)),
+            texts: Default::default(),
+            saves: Default::default(),
             unsaved: Default::default(),
             desk: Desk::default(),
             surfaces: Default::default(),
             libs,
+            speech: Default::default(),
         };
         a.desk.settings = Settings::new(&a)?;
+        a.refresh_words()?;
         Ok(a)
+    }
+    /// Texte neu lesen, Schriften und Bilder der Oberfläche nur, wenn sich daran etwas geändert hat
+    pub fn refresh_words(&mut self) -> Result<()> {
+        self.texts = Arc::new(Texts::load(self)?);
+        let stamp = Kit::stamp(self);
+        if self.kit.stamp != stamp {
+            let mut kit = Kit::load(self)?;
+            kit.stamp = stamp;
+            self.kit = Arc::new(kit);
+        }
+        Ok(())
     }
 
     /// Eigene Höhenkarte einer Szene
@@ -170,8 +198,9 @@ impl Assets {
         self.cook.set(name)
     }
     /// Klänge: roh oder aus dem fertigen Spiel
-    pub fn sounds(&self) -> [PathBuf; 3] {
-        [&self.game, &self.cook.art, &self.cook.cooked].map(|d| d.join("sounds"))
+    pub fn sounds(&self) -> [PathBuf; 5] {
+        let [game, art, cooked] = [&self.game, &self.cook.art, &self.cook.cooked].map(|d| d.join("sounds"));
+        [game, art, cooked, self.game.join("speech"), self.cook.cooked.join("speech")]
     }
 
     /// Aus `materials.toml` und allen Dateien in `materials/`

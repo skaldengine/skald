@@ -70,6 +70,9 @@ pub struct Animator {
     pub(super) treads: Treads,
     pub(super) sheets: Vec<SheetSim>,
     pub(super) look: Vec3,
+    /// Vom Gesicht: zusätzliche Haltung des Kopfes und sein Anteil an einem Blick
+    pub nod: Quat,
+    pub share: f32,
     pub(super) lean: Vec3,
     pub(super) last_vel: Vec3,
     pub(super) hurt: Vec3,
@@ -147,6 +150,8 @@ impl Animator {
             feet: Default::default(),
             treads: Treads::default(),
             look: Vec3::ZERO,
+            nod: Quat::IDENTITY,
+            share: 1.0,
             lean: Vec3::ZERO,
             last_vel: Vec3::ZERO,
             hurt: Vec3::ZERO,
@@ -264,11 +269,11 @@ impl Animator {
         }
     }
     pub(super) fn write_skin(&mut self, scale: f32) {
-        let rig = self.rig.clone();
-        for b in 0..rig.bind.len() {
-            let (q, p) = self.global[b];
-            self.skin[b] = skin_bone(q, p, rig.bind[b], scale);
-        }
+        (0..self.rig.bind.len()).for_each(|b| self.skin_bone(b, scale));
+    }
+    pub(super) fn skin_bone(&mut self, b: usize, scale: f32) {
+        let (q, p) = self.global[b];
+        self.skin[b] = skin_bone(q, p, self.rig.bind[b], scale);
     }
 }
 /// Knochen für die Karte: Drehung, Verschiebung, Größe als duale Quaternion. `bind`: Ruhelage im Modell

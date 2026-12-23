@@ -41,5 +41,16 @@ void up(uint3 id: SV_DispatchThreadID) {
         c += s.SampleLevel(S_LINEAR, uv + o * t, 0).rgb
             + 2 * s.SampleLevel(S_LINEAR, uv + (i < 2 ? float2(o.x, 0) : float2(0, o.x)) * t, 0).rgb;
     }
-    RW[pc.dst][id.xy] = float4(lerp(T2[pc.aux].Load(int3(id.xy, 0)).rgb, c / 16, pc.amount), 1);
+    c /= 16;
+    // Anamorphotische Linse: Helles zieht waagrechte, bläuliche Streifen
+    float wide = pc.f->squeeze - 1;
+    if (wide > 0) {
+        float3 s0 = 0;
+        for (int k = 1; k < 7; k++) {
+            float2 o = float2(k * 1.9 * t.x, 0);
+            s0 += (s.SampleLevel(S_LINEAR, uv + o, 0).rgb + s.SampleLevel(S_LINEAR, uv - o, 0).rgb) * (7 - k);
+        }
+        c = lerp(c, s0 / 42 * float3(.75, .95, 1.35), saturate(wide * .55));
+    }
+    RW[pc.dst][id.xy] = float4(lerp(T2[pc.aux].Load(int3(id.xy, 0)).rgb, c, pc.amount), 1);
 }

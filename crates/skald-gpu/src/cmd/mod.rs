@@ -3,6 +3,7 @@ mod aside;
 mod compute;
 mod copy;
 mod draw;
+mod patch;
 mod rays;
 mod submit;
 mod sync;

@@ -190,7 +190,7 @@ While feet stand, the figure can be up to 25 cm away from the place where the ga
 | `e:enter(state)` | Change the state of `moves` now |
 | `e:param(name, value)` | Set a number from `[param]` |
 | `e.state`, `e.motion` | Current state, and recording that plays. Read only. |
-| `e.face` | Where the character is turning to, in degrees. `turn()` sets it. |
+| `e.heading` | Where the character is turning to, in degrees. `turn()` sets it. |
 | `e:play(clip, { to, yaw, from, until, most, within })` | Arrive exactly, see below |
 | `e:overlay(slot, clip, { fade, speed, weight })` | Put a clip on top, for example a wave or a limp. One per slot, `nil` takes it away. |
 | `e:reach("hand_r", pos, { fade, weight, rot })` | Bring a hand to a place in the world and keep it there. `nil` lets go. |

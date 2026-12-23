@@ -38,6 +38,8 @@ It writes `models/<name>.skraw`, the texture sets, and sections in `materials.to
 
 **Skeletons.** A human skeleton is recognised by its bone names (Mixamo, Unreal, Rigify, Biped, VRM and similar). It is renamed to the [names Skald uses](scene-format.md#humanoid-skeleton), the feet are put on the ground, and `characters/<name>.toml` and `anims/<name>.toml` are created if they do not exist. The engine then animates it with its own clips. A skeleton with four or more feet on the ground, or two and a tail, is taken for an [animal](beasts.md). It is turned to the front, keeps its bone names and gets the same two files. Check the printed roles. Any other skeleton only works as a [bone chain](scene-format.md#free-body-creatures). At most 256 bones.
 
+**Morph targets** become the shapes of a [face](faces.md#the-model). Their names are kept.
+
 **Vertex colours.** Grey ones become occlusion. Coloured ones become up to 16 materials with a tint each.
 
 **Glow.** A material that emits light needs `glow = 1` on the entity.
@@ -45,7 +47,6 @@ It writes `models/<name>.skraw`, the texture sets, and sections in `materials.to
 | Not supported | What happens |
 |---|---|
 | Animation clips | Left out. Import them with `--motions` or write [clips](animation.md) as poses. |
-| Morph targets | The base shape is used |
 | Transparency: `BLEND` and `MASK` | Drawn opaque |
 | Draco, meshopt and other required extensions | Error |
 | WebP and KTX2 textures | Error |
@@ -210,6 +211,28 @@ The finished executable starts in full screen. It knows only these arguments and
 
 `skald pack list FILE` shows what a pack file holds. `skald pack check DIR` reads a finished game completely and reports everything damaged or missing. See [Pack files](shipping.md#pack-files).
 
+### `skald text export|import|check|ids`
+
+Texts for translators, see [Texts](texts.md#translating).
+
+### `skald voice TEXT`
+
+Speaks a text with a synthetic voice and writes `speech/<name>.wav` and `.txt` into the game: a placeholder until there is a recording. See [Speech](faces.md#speech).
+
+| Option | Default | |
+|---|---|---|
+| `--name` | `placeholder` | Name of the recording |
+| `--lang de` or `en` | recognised | |
+| `--pitch HZ` | 105 | 90 is a deep voice, 200 a high one |
+| `--speed`, `--tune` | 1 | Pace, liveliness of the melody |
+| `--size` | 1 | Below 1 a large person, above 1 a small one |
+| `--breath`, `--rough` | 0.25, 0.2 | 0 to 1 |
+| `-o`, `--out` | – | Write to this file instead |
+
+### `skald lips NAME`
+
+Shows which sounds were recognised in `speech/<name>`, and when.
+
 ### `skald docs [topic or words]`
 
 Prints this documentation, which is part of the program. `skald docs topics` lists the topics: the pages by name, such as `scene-format`, and `commands` for all live commands. Anything else is a search: `skald docs fog density` shows the lines that contain both words. Without a topic it prints [Getting started](getting-started.md).
@@ -261,6 +284,8 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 | `eval CODE` | Runs Luau in the game and returns the result |
 | `set KEY [VALUE]` | Changes a value. Without a value, shows it. |
 | `settings [KEY] [VALUE]` | The [options of the player](settings.md): all, one page (`graphics`) or one (`graphics.water high`). `keys.dodge KeyC,Space` changes keys, `--reset` brings back defaults. |
+| `story [FILTER]` | Facts, quests, bag, skills, codex, the running conversation and its answers. `--changed`: only facts that differ from their first value. See [Story](quests.md). |
+| `save list`, `save show SLOT` | [Saved games](saving.md#commands), also `write`, `load`, `delete` |
 | `perf` | Measures GPU time per pass. View options, `--frames` (90), `--memory`. See [Performance](performance.md#reading-skald-perf). `perf hitches [NR]` lists [frames that took too long](performance.md#stutters) and works without dev mode. |
 
 Keys for `set` and `variants`:
@@ -311,6 +336,8 @@ The answer is `{"ok": …}` or `{"error": "…"}`.
 | `cache/dev/` | Pictures and reports of the dev mode |
 | `cache/tests/`, `cache/compare/` | Failed bots and pictures |
 | `cache/hitches/`, `cache/crash/` | Frames that took [too long](performance.md#stutters), and [crashes](graphics-cards.md#after-a-crash) |
+| `cache/saves/<game>/` | Saved games of the dev mode |
+| `cache/texts/` | Tables from `skald text export --csv` |
 | `cache/cooked/`, `cache/shaders/` | Converted assets and shaders. Rebuilt when needed. |
 | `cache/save-<game>.json` | Save file in dev mode |
 | `%APPDATA%/<game>/spielstand.json` | Save file in `play` and in finished games. On Linux `~/.local/share/<game>/`. |

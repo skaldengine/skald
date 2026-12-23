@@ -17,6 +17,7 @@ impl Resources {
                 if self.meshes[i].buf.is_some() && !self.meshes[i].linked {
                     self.meshes[i].cut = self.cut(&self.meshes[i].material_names);
                     self.meshes[i].blows = blows(&self.flags(&self.meshes[i].material_names));
+                    self.meshes[i].flesh = self.flesh(&self.meshes[i].material_names);
                     self.write_materials(&self.meshes[i])?;
                     self.meshes[i].linked = true;
                 }

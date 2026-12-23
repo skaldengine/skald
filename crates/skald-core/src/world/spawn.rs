@@ -19,6 +19,7 @@ impl World {
         let id = self.add(&d.name, &d.model);
         // Nichts Halbes stehen lassen
         self.furnish(id, d).inspect_err(|_| self.remove(id))?;
+        self.remember_spawned(id, d);
         Ok(id)
     }
     /// Dem neuen, letzten Ding alles geben, was die Beschreibung verlangt
@@ -91,6 +92,7 @@ impl World {
             ladder: None,
             rope: None,
             soak: [0.0; 2],
+            saved: None,
         });
         id
     }
@@ -120,8 +122,11 @@ impl World {
             })?
             .clone();
         let desc = kind.desc.clone();
-        let char = Char::new(n, kind, d.rot[0])?;
+        let mut char = Char::new(n, kind, d.rot[0])?;
         let e = &mut self.entities[i];
+        if let Some(f) = &mut char.face {
+            f.seed(e.id as u64);
+        }
         if e.model.is_empty() {
             e.model = desc.model.clone();
         }
@@ -164,7 +169,7 @@ impl Entity {
 }
 impl Char {
     /// Figur in Grundhaltung. `n` ist der Name ihrer Datei.
-    fn new(n: &str, Kind { desc, clips, rig, moves }: Kind, yaw: f32) -> Result<Self> {
+    fn new(n: &str, Kind { desc, clips, rig, moves, face }: Kind, yaw: f32) -> Result<Self> {
         let bone = |b: &str| rig.bone(b).with_context(|| format!("characters/{n}.toml: there is no bone '{b}'"));
         let hurt = desc.hurt.iter().map(|(a, b, r)| Ok((bone(a)?, bone(b)?, *r))).collect::<Result<_>>()?;
         let mut anim = Animator::new(rig.clone(), clips.0[&desc.idle].clone());
@@ -183,7 +188,7 @@ impl Char {
             vel: Vec3::ZERO,
             vy: 0.0,
             yaw,
-            face: None,
+            heading: None,
             grounded: true,
             look: Look::None,
             root_scale: 1.0,
@@ -197,6 +202,7 @@ impl Char {
             marks: Default::default(),
             stow: 0.0,
             hurt,
+            face: face.map(|k| Box::new(crate::face::Face::new(k, |n| rig.bone(n)))),
             desc,
         })
     }

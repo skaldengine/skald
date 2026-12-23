@@ -1,0 +1,60 @@
+# Was jedes Spiel ohne eigene ui.toml schon hat. Einträge mit demselben Namen in ui.toml ersetzen einzelne Werte.
+[style.title]
+size = 46
+spacing = 8
+upper = true
+line = 1.7
+[style.heading]
+size = 26
+spacing = 3
+[style.small]
+size = 17
+[style.caption]
+size = 14
+spacing = 3
+upper = true
+color = [0.80, 0.78, 0.72, 0.85]
+[style.button]
+size = 22
+spacing = 1
+[style.speaker]
+size = 17
+spacing = 4
+color = [0.93, 0.76, 0.46, 1]
+shadow = 0.9
+[style.subtitle]
+size = 25
+spacing = 0.6
+color = [0.95, 0.96, 0.98, 1]
+shadow = 1
+line = 1.65
+[style.choice]
+size = 22
+spacing = 0.4
+shadow = 1
+[style.dim]
+color = [0.72, 0.72, 0.70, 0.8]
+[style.gold]
+color = [0.95, 0.77, 0.42, 1]
+[style.red]
+color = [0.93, 0.36, 0.28, 1]
+[style.b]
+bold = 0.03
+
+[icon]
+quest = "M12 1.5 L19 12 L12 22.5 L5 12 Z M12 5.5 L8 12 L12 18.5 L16 12 Z"
+mark = "M12 3 L17.5 12 L12 21 L6.5 12 Z"
+dot = "M12 7 A5 5 0 1 1 12 17 A5 5 0 1 1 12 7 Z"
+circle = "M12 2 A10 10 0 1 1 12 22 A10 10 0 1 1 12 2 Z M12 4 A8 8 0 1 0 12 20 A8 8 0 1 0 12 4 Z"
+check = "M4 12.5 L6.2 10.2 L10 14 L18 5.6 L20.2 7.8 L10 18.4 Z"
+cross = "M5 7 L7 5 L12 10 L17 5 L19 7 L14 12 L19 17 L17 19 L12 14 L7 19 L5 17 L10 12 Z"
+right = "M8 4 L16 12 L8 20 L6.4 18.4 L12.8 12 L6.4 5.6 Z"
+left = "M16 4 L8 12 L16 20 L17.6 18.4 L11.2 12 L17.6 5.6 Z"
+up = "M4 16 L12 8 L20 16 L18.4 17.6 L12 11.2 L5.6 17.6 Z"
+down = "M4 8 L12 16 L20 8 L18.4 6.4 L12 12.8 L5.6 6.4 Z"
+arrow = "M12 2 L19 20 L12 16 L5 20 Z"
+star = "M12 2 L14.9 8.6 L22 9.3 L16.6 14 L18.2 21 L12 17.3 L5.8 21 L7.4 14 L2 9.3 L9.1 8.6 Z"
+save = "M4 3 H17 L21 7 V21 H3 V4 Z M7 5 V10 H16 V5 Z M7 13 V19 H17 V13 Z"
+book = "M3 4 C6 3 9 3.4 12 5.4 C15 3.4 18 3 21 4 V19 C18 18 15 18.4 12 20.4 C9 18.4 6 18 3 19 Z M11.2 7 C9.2 5.8 7 5.4 4.7 5.7 V17.2 C7 17 9.2 17.4 11.2 18.4 Z"
+skip = "M3 5 L11 12 L3 19 Z M12 5 L20 12 L12 19 Z"
+lock = "M6 10 V8 A6 6 0 0 1 18 8 V10 H20 V21 H4 V10 Z M8.4 10 H15.6 V8 A3.6 3.6 0 0 0 8.4 8 Z"

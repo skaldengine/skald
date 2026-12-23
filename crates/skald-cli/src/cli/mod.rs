@@ -72,9 +72,19 @@ enum Cmd {
     Scene(tools::scene::Opts),
     /// Build the finished game into dist/
     Build(tools::BuildOpts),
+    /// Translate the game: export, import and check the texts of all languages
+    #[command(subcommand)]
+    Text(tools::text::Cmd),
     /// Look into the pack files (.skp) of a finished game
     #[command(subcommand)]
     Pack(tools::pack::Cmd),
+    /// Speak a text with a simple synthetic voice, as a placeholder for a recording
+    Voice(tools::VoiceOpts),
+    /// Show which sounds were recognised in a recording from speech/, and when
+    Lips {
+        /// Name of the recording without its ending
+        name: String,
+    },
     /// Read the reference. Without a topic: getting-started. 'skald docs topics' lists all,
     /// other words are searched for
     Docs { topic: Vec<String> },
@@ -146,7 +156,10 @@ pub fn run() -> Result<()> {
             Ok(())
         }
         Cmd::Build(o) => tools::build(&root, game, o),
+        Cmd::Text(t) => tools::text::run(&root, game, &t),
         Cmd::Docs { .. } | Cmd::Pack(_) => Ok(()),
+        Cmd::Voice(o) => tools::voice(&root, game, &o),
+        Cmd::Lips { name } => tools::lips(&root, game, &name),
         Cmd::Mcp => mcp::serve(&root, game),
         Cmd::Live(w) => client::call(&root, &w),
     }

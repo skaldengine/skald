@@ -10,7 +10,15 @@ VOR = V(0, -0.80, -0.60) / np.linalg.norm(V(0, -0.80, -0.60))
 HOCH = np.cross(VOR, V(-1, 0, 0))
 KR = np.stack([V(1, 0, 0), HOCH, VOR], 1)
 AUGE, AUGE_R = V(0.0755, 0.022, 0.190), 0.0235
-SCHWEIF = [(0, 1.44, 0.845), (0, 1.36, 0.945), (0, 1.22, 0.995), (0, 1.06, 1.01), (0, 0.88, 1.01), (0, 0.70, 1.0), (0, 0.52, 0.99)]
+SCHWEIF = [
+    (0, 1.44, 0.845),
+    (0, 1.36, 0.945),
+    (0, 1.22, 0.995),
+    (0, 1.06, 1.01),
+    (0, 0.88, 1.01),
+    (0, 0.70, 1.0),
+    (0, 0.52, 0.99),
+]
 # Kamm: dort wächst die Mähne, vom Widerrist zum Genick
 KAMM = [(0, 1.545, -0.36), (0, 1.60, -0.50), (0, 1.695, -0.64), (0, 1.80, -0.775), (0, 1.895, -0.89), (0, 1.955, -0.97)]
 
@@ -139,10 +147,18 @@ def beine(p):
     d = U(d, v, 0.055)
     # Hinten: Oberschenkel, Knie, Hose, Unterschenkel, Achillessehne, Sprunggelenk, Röhre
     k = S.limb(p, (0.120, 1.24, 0.55), (0.178, 0.95, 0.42), [(0, 0.165), (0.5, 0.145), (1, 0.105)], ((1, 0, 0), 0.85))
-    k = U(k, S.limb(p, (0.110, 1.26, 0.76), (0.150, 0.88, 0.60), [(0, 0.105), (0.5, 0.092), (1, 0.052)], ((1, 0, 0), 0.9)), 0.08)
+    k = U(
+        k,
+        S.limb(p, (0.110, 1.26, 0.76), (0.150, 0.88, 0.60), [(0, 0.105), (0.5, 0.092), (1, 0.052)], ((1, 0, 0), 0.9)),
+        0.08,
+    )
     k = U(k, S.ell(p, (0.182, 0.945, 0.345), (0.050, 0.070, 0.055)), 0.06)
     w = S.limb(p, (0.178, 0.94, 0.40), (0.150, 0.60, 0.690), [(0, 0.104), (0.3, 0.094), (0.7, 0.056), (1, 0.042)])
-    w = U(w, S.limb(p, (0.152, 0.80, 0.59), (0.150, 0.60, 0.735), [(0, 0.042), (0.6, 0.026), (1, 0.024)], ((1, 0, 0), 0.5)), 0.03)
+    w = U(
+        w,
+        S.limb(p, (0.152, 0.80, 0.59), (0.150, 0.60, 0.735), [(0, 0.042), (0.6, 0.026), (1, 0.024)], ((1, 0, 0), 0.5)),
+        0.03,
+    )
     w = U(w, S.limb(p, (0.150, 0.84, 0.62), (0.150, 0.655, 0.760), [(0, 0.030), (1, 0.016)]), 0.035)
     w = U(w, S.ell(p, (0.150, 0.575, 0.705), (0.042, 0.068, 0.056), S.rot("x", 18)), 0.03)
     w = U(w, S.ell(p, (0.150, 0.640, 0.762), (0.019, 0.034, 0.022)), 0.022)
@@ -159,8 +175,16 @@ def koerper(P):
     d = leib(p, LEIB, 2.1)
     # Hals: Kamm, Mitte, Luftröhre
     h = S.limb(p, (0, 1.42, -0.40), (0, 1.862, -0.925), [(0, 0.112), (0.5, 0.084), (1, 0.074)], ((1, 0, 0), 0.8))
-    h = U(h, S.limb(p, (0, 1.26, -0.50), (0, 1.775, -0.945), [(0, 0.165), (0.5, 0.122), (1, 0.090)], ((1, 0, 0), 0.86)), 0.09)
-    h = U(h, S.limb(p, (0, 1.13, -0.605), (0, 1.680, -0.965), [(0, 0.132), (0.45, 0.092), (1, 0.072)], ((1, 0, 0), 0.9)), 0.07)
+    h = U(
+        h,
+        S.limb(p, (0, 1.26, -0.50), (0, 1.775, -0.945), [(0, 0.165), (0.5, 0.122), (1, 0.090)], ((1, 0, 0), 0.86)),
+        0.09,
+    )
+    h = U(
+        h,
+        S.limb(p, (0, 1.13, -0.605), (0, 1.680, -0.965), [(0, 0.132), (0.45, 0.092), (1, 0.072)], ((1, 0, 0), 0.9)),
+        0.07,
+    )
     # Kopf-Arm-Muskel über der Drosselrinne
     h = U(h, S.limb(p, (0.110, 1.16, -0.60), (0.058, 1.74, -0.945), [(0, 0.058), (0.5, 0.043), (1, 0.036)]), 0.045)
     d = U(d, h, 0.10)
@@ -214,7 +238,10 @@ def kopf(P):
     d = S.smax(d, -S.ball(p, AUGE, AUGE_R + 0.0016), 0.006)
     q = (p - AUGE) @ S.rot("y", 72)
     q = q @ S.rot("z", -10)
-    ring = np.sqrt((np.sqrt((q[:, 0] / 1.30) ** 2 + (q[:, 1] / 0.88) ** 2) - 0.0165) ** 2 + (q[:, 2] - 0.0165) ** 2) - 0.0056
+    ring = (
+        np.sqrt((np.sqrt((q[:, 0] / 1.30) ** 2 + (q[:, 1] / 0.88) ** 2) - 0.0165) ** 2 + (q[:, 2] - 0.0165) ** 2)
+        - 0.0056
+    )
     d = U(d, ring, 0.006)
     d = d + 0.006 * np.exp(-((S.ln((p - V(0.055, 0.052, 0.120)) / V(1, 1, 1.5)) / 0.020) ** 2))
     # Ohren: hohe Tüten, Öffnung nach vorne außen
@@ -247,62 +274,3 @@ def kiefer(P):
 def hufe(P):
     p = spiegel(P)
     return np.minimum(huf(p, 0.150, -0.368), huf(p, 0.150, 0.650))
-
-
-def sattel(P):
-    """Leder: Sitzfläche mit Zwiesel und Efter, Blätter, Gurt"""
-    p = spiegel(P)
-    x, y, z = p.T
-    U, haut = S.smin, koerper(P)
-    sitz = S.ell(p, (0, 1.474, 0.030), (0.150, 0.052, 0.265))
-    sitz = U(sitz, S.ell(p, (0, 1.535, 0.245), (0.155, 0.046, 0.042), S.rot("x", 24)), 0.05)
-    sitz = U(sitz, S.ell(p, (0, 1.545, -0.185), (0.055, 0.055, 0.050), S.rot("x", -20)), 0.06)
-    sitz = S.smax(sitz, 0.016 - haut, 0.006)
-    # Blatt: vorne vorgezogen, wo das Knie liegt
-    blatt = np.maximum(np.abs(z + 0.030 - 0.10 * S.st(1.42, 1.15, y)) - 0.165 - 0.03 * S.st(1.05, 1.2, y), np.maximum(1.045 - y, y - 1.50))
-    blatt = S.smax(np.abs(haut - 0.027) - 0.0055, blatt, 0.012)
-    blatt = U(blatt, S.smax(S.ell(p, (0.285, 1.25, -0.175), (0.026, 0.12, 0.028), S.rot("x", 14)), 0.02 - haut, 0.004), 0.012)
-    gurt = S.smax(np.abs(haut - 0.007) - 0.0045, np.maximum(np.abs(z + 0.105) - 0.042, y - 1.20), 0.004)
-    b = V(0.300, 1.36, -0.060)
-    e = V(0.352, 0.835, -0.075)
-    q, h = S.seg(p, b, e)
-    m = b + (e - b) * h[:, None]
-    riemen = np.maximum(np.abs(x - m[:, 0]) - 0.0035, np.abs(z - m[:, 2]) - 0.014)
-    riemen = np.maximum(riemen, np.maximum(y - 1.36, 0.83 - y))
-    return np.minimum.reduce([U(sitz, blatt, 0.012), gurt, riemen])
-
-
-def decke(P):
-    p = spiegel(P)
-    y, z = p[:, 1], p[:, 2]
-    rand = S.box(np.stack([0 * y, y, z], 1), (0, 1.33, 0.045), (1, 0.300, 0.325), 0.07)
-    return S.smax(np.abs(koerper(P) - 0.0115) - 0.0055, rand, 0.006)
-
-
-def eisen(P):
-    """Steigbügel und Gebissringe"""
-    p = spiegel(P)
-    c = V(0.352, 0.775, -0.075)
-    q = p - c
-    ring = np.sqrt((np.sqrt((q[:, 0] / 0.95) ** 2 + (q[:, 1] / 1.05) ** 2) - 0.056) ** 2 + (q[:, 2] * 0.75) ** 2) - 0.0055
-    tritt = S.box(p, c - V(0, 0.050, 0), (0.050, 0.006, 0.020), 0.004)
-    k = (p - KOPF) @ KR
-    g = k - V(0.066, -0.066, 0.455)
-    gebiss = np.sqrt((np.sqrt(g[:, 1] ** 2 + g[:, 2] ** 2) - 0.030) ** 2 + g[:, 0] ** 2) - 0.0038
-    return np.minimum.reduce([S.smin(ring, tritt, 0.006), gebiss])
-
-
-def zaum(P):
-    """Riemen am Kopf: Genickstück, Backenstücke, Stirn- und Nasenriemen, Kehlriemen"""
-    p = spiegel((P - KOPF) @ KR)
-    x, y, z = p.T
-    haut = np.minimum(kopf(P), kiefer(P))
-    band = lambda d, b=0.009: np.abs(d) - b
-    # Ebenen durch den Kopf, je mit Grenzen
-    nase = np.maximum(band(z - 0.325 + 0.25 * (y + 0.02)), -0.5 - y)
-    stirn = np.maximum(band(z - 0.085 - 0.15 * y), 0.0 - y)
-    backe = np.maximum(band(y + 0.010 + 0.155 * (z - 0.05)), np.maximum(0.05 - z, z - 0.440))
-    genick = np.maximum(band(z - 0.052 + 0.10 * y, 0.012), -0.02 - y)
-    kehle = np.maximum(band(z - 0.060 - 0.20 * (0.03 - y)), y - 0.0)
-    alle = np.minimum.reduce([nase, stirn, np.maximum(backe, 0.02 - x), genick, kehle])
-    return S.smax(np.abs(haut - 0.0032) - 0.0030, alle, 0.002)

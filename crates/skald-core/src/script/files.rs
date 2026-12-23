@@ -11,7 +11,7 @@ use std::{
 pub(super) type Read = Rc<RefCell<Vec<PathBuf>>>;
 
 /// Mitgelieferte Bausteine, erreichbar mit `require("skald/…")`
-pub const STD: [(&str, &str); 17] = [
+pub const STD: [(&str, &str); 41] = [
     ("skald/creature", include_str!("../../lua/creature.luau")),
     ("skald/crowd", include_str!("../../lua/crowd.luau")),
     ("skald/combat", include_str!("../../lua/combat.luau")),
@@ -29,6 +29,30 @@ pub const STD: [(&str, &str); 17] = [
     ("skald/menu/detail", include_str!("../../lua/menu/detail.luau")),
     ("skald/menu/page", include_str!("../../lua/menu/page.luau")),
     ("skald/menu/keys", include_str!("../../lua/menu/keys.luau")),
+    ("skald/logic", include_str!("../../lua/logic.luau")),
+    ("skald/subtitles", include_str!("../../lua/subtitles.luau")),
+    ("skald/voice", include_str!("../../lua/voice.luau")),
+    ("skald/save", include_str!("../../lua/save.luau")),
+    ("skald/dialogue", include_str!("../../lua/dialogue.luau")),
+    ("skald/dialogue/core", include_str!("../../lua/dialogue/core.luau")),
+    ("skald/dialogue/line", include_str!("../../lua/dialogue/line.luau")),
+    ("skald/dialogue/steps", include_str!("../../lua/dialogue/steps.luau")),
+    ("skald/dialogue/camera", include_str!("../../lua/dialogue/camera.luau")),
+    ("skald/dialogue/stage", include_str!("../../lua/dialogue/stage.luau")),
+    ("skald/dialogue/choices", include_str!("../../lua/dialogue/choices.luau")),
+    ("skald/quests", include_str!("../../lua/quests.luau")),
+    ("skald/bag", include_str!("../../lua/bag.luau")),
+    ("skald/codex", include_str!("../../lua/codex.luau")),
+    ("skald/skills", include_str!("../../lua/skills.luau")),
+    ("skald/hud", include_str!("../../lua/hud.luau")),
+    ("skald/journal", include_str!("../../lua/journal.luau")),
+    ("skald/cutscene", include_str!("../../lua/cutscene.luau")),
+    ("skald/cutscene/tracks", include_str!("../../lua/cutscene/tracks.luau")),
+    ("skald/cutscene/rigs", include_str!("../../lua/cutscene/rigs.luau")),
+    ("skald/motion", include_str!("../../lua/motion.luau")),
+    ("skald/ui", include_str!("../../lua/ui.luau")),
+    ("skald/ui/layout", include_str!("../../lua/ui/layout.luau")),
+    ("skald/ui/focus", include_str!("../../lua/ui/focus.luau")),
 ];
 
 /// `game` ist der Ordner des Spiels.

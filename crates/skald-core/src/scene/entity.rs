@@ -72,6 +72,8 @@ pub struct EntityDesc {
     pub climb: Option<bool>,
     pub ladder: Option<LadderDesc>,
     pub rope: Option<RopeDesc>,
+    /// Für `world:spawn`: gehört zum Spielstand. Was in der Szene steht, merkt sich die Engine ohnehin
+    pub save: bool,
 }
 impl Default for EntityDesc {
     fn default() -> Self {
@@ -100,6 +102,7 @@ impl Default for EntityDesc {
             climb: None,
             ladder: None,
             rope: None,
+            save: false,
         }
     }
 }
