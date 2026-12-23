@@ -6,7 +6,8 @@ use super::{
         greet::{ACCEPT, COOKIE, Knock, No, REFUSE, VERSION, head, read_knock},
         tidy,
     },
-    Host, News, PENDING, Pending, seat,
+    Host, News, PENDING, Pending,
+    seats::seat,
 };
 use crate::{
     bits::{Reader, Writer},
@@ -99,6 +100,7 @@ impl Host {
             let name = tidy(&r.text(super::super::NAME).map_err(odd)?);
             let token = r.text(600).map_err(odd)?;
             let back: Vec<u8> = r.blob(16).map_err(odd)?;
+            let watch = r.bit().map_err(odd)?;
             if version != self.rules.version && self.rules.version != 0 {
                 return Err("the files of the game differ: both sides need the same version".into());
             }
@@ -116,7 +118,10 @@ impl Host {
                 return Err(No::text(No::Crowd as u32).into());
             }
             let pass = self.check_pass(&token)?;
-            let k = self.room().ok_or(No::text(No::Full as u32))?;
+            if watch && self.rules.watchers.is_empty() {
+                return Err("this server lets nobody watch".into());
+            }
+            let k = self.room(watch).ok_or(No::text(No::Full as u32))?;
             let (name, note) = pass.map_or((name, String::new()), |p| (tidy(&p.name), p.note));
             self.seats[k] = Some(seat(name, note, None, false));
             Ok((k, false))
