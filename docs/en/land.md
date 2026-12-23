@@ -247,6 +247,7 @@ side = 4.2                     # to the right of the middle, negative = left
 | `kerb` | – | Kerbs in tight bends, see below |
 | `bridge` | like `surface` | Material of its bridges. Wherever a road or path crosses a river or a lake it gets one by itself. |
 | `profile` | – | Cross section pulled along the line: `[[x, y], …]` with `material`. Walls, rails, ditches, ropes. Walls and cables have one of their own if nothing is given. |
+| `stones` | 0 | A wall of single stones about this long in metres instead of a smooth body: courses with staggered joints, stones on edge along the top, no two alike, and it leans a little here and there. 0.3 for a dry stone wall. People and cars still meet the smooth `profile`. It has about 2,000 triangles per metre, which become fewer with distance. A material with `uv` shows another part of its picture on every stone. |
 | `sag` | 0 | A cable hangs through between two points, in metres |
 | `off` | false | |
 | `clear` | 1 | Plants keep at least this distance from its edge, wide ones more (see `crown`). A `line` with no surface, paint, shape, profile or things along it is only a guide for layers and rules: nothing keeps away from it |

@@ -1,6 +1,7 @@
 //! Die einzelnen Körper: was wo welchen Querschnitt hat.
 use super::{
-    PIECE, Sheet, pieces,
+    PIECE, PLAIN, Sheet, pieces,
+    stones::Wall,
     sweep::{Cut, cap, cut, strokes, sweep},
 };
 use crate::{
@@ -12,7 +13,7 @@ use crate::{
 use glam::{Vec2, Vec3};
 
 /// Stelle des Querschnitts neben der Mitte: `y` zählt ab der Fläche, auch wenn sie sich neigt
-fn beside(l: &Line, s: f32, c: Cut) -> Vec3 {
+pub(super) fn beside(l: &Line, s: f32, c: Cut) -> Vec3 {
     let p = l.way.at(s);
     let half = p.width * 0.5;
     let right = Vec3::new(-p.dir.z, 0.0, p.dir.x).normalize_or(Vec3::X);
@@ -123,6 +124,7 @@ pub fn profile(l: &Line, out: &mut Vec<Sheet>) {
     let ends = !l.way.closed() && l.kind == SplineKind::Wall;
     let all = pieces(0.0, l.way.length(), &[]);
     let last = all.len() - 1;
+    let stones = (l.kind == SplineKind::Wall && d.stones > 0.0 && own.len() > 2).then(|| Wall::new(l, &own));
     for (k, [a, b]) in all.into_iter().enumerate() {
         let mut o = Sheet { name: format!("{}_body_{k}", l.name), material: d.material.clone(), ..Default::default() };
         o.solid = l.kind != SplineKind::Cable;
@@ -133,6 +135,13 @@ pub fn profile(l: &Line, out: &mut Vec<Sheet>) {
         }
         if ends && k == last {
             cap(&mut o, b, &section, true, place);
+        }
+        if let Some(w) = &stones {
+            o.hidden = true;
+            let (name, material) = (format!("{}_stones_{k}", l.name), d.material.clone());
+            let mut seen = Sheet { name, material, ..Default::default() };
+            w.lay(&mut seen, [a, b], [ends && k == 0, ends && k == last]);
+            out.push(seen);
         }
         out.push(o);
     }
@@ -219,7 +228,7 @@ impl Land {
             for (k, q) in q.iter().enumerate() {
                 let u = if k == 1 || k == 2 { wide } else { 0.0 };
                 let uv = Vec2::new(u, q.y) / l.desc.tile.max(0.01);
-                o.points.push(super::Point { pos: *q, normal: if flip { -n } else { n }, uv });
+                o.points.push(super::Point { pos: *q, normal: if flip { -n } else { n }, uv, ink: PLAIN });
             }
             let t = if flip { [[0, 2, 1], [0, 3, 2]] } else { [[0, 1, 2], [0, 2, 3]] };
             o.tris.extend(t.map(|t| t.map(|i| first + i)));
