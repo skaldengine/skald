@@ -46,7 +46,8 @@ return function(dt)
     end
     kampf += dt
     if R.gewonnen then
-        pass(string.format("%.0f s Kampf, %d Wölfe erlegt, %d Bisse, noch %.0f Leben", kampf, R.gefallen, R.bisse, h.f.leben))
+        local b = "%.0f s Kampf, %d Wölfe erlegt, %d Bisse, noch %.0f Leben"
+        pass(string.format(b, kampf, R.gefallen, R.bisse, h.f.leben))
         return a
     end
     if kampf > 80 then
