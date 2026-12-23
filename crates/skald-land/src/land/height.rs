@@ -27,8 +27,10 @@ impl Land {
         for l in &self.late {
             h = l.apply(p, h, least, &s);
         }
-        // Draußen hat noch niemand Täler gegraben
-        let valley = !self.field.covers(p);
+        self.beds(p, h, false)
+    }
+    /// Flussbetten, auf Wunsch mit ihrem Tal
+    fn beds(&self, p: Vec2, mut h: f32, valley: bool) -> f32 {
         for l in &self.lines {
             if let Some(r) = &l.river {
                 h = carve(p, h, &l.way, r, valley, self.shore.as_ref().map_or(f32::MAX, |s| s.linear(p)));
@@ -52,7 +54,9 @@ impl Land {
     }
     fn outside(&self, p: Vec2, least: f32) -> f32 {
         let s = crate::mask::Setting { field: None, maps: None, ..self.setting() };
-        self.early.iter().fold(self.desc.base, |h, l| l.apply(p, h, least, &s))
+        let h = self.early.iter().fold(self.desc.base, |h, l| l.apply(p, h, least, &s));
+        // Draußen hat noch niemand Täler gegraben
+        self.beds(p, h, true)
     }
     fn lay(&self, p: Vec2, mut h: f32, least: f32, to: Use) -> f32 {
         for l in self.lines.iter().filter(|l| l.river.is_none() && l.desc.shape() > 0.0) {
