@@ -60,12 +60,6 @@ impl Geometry {
         })
     }
 
-    /// Adresse der Clusterliste, auf die das Bild der Dreiecke zeigt
-    #[cfg(feature = "editor")]
-    pub fn visible(&self) -> u64 {
-        self.visible.addr
-    }
-
     /// Gezeichnete Cluster und Dreiecke des letzten fertigen Bildes
     pub fn counts(&self, n: u64) -> (u32, u32) {
         let s: &[u32] = bytemuck::cast_slice(&self.stats[(n % FRAMES as u64) as usize].read()[..128]);

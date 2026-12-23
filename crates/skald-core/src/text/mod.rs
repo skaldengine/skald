@@ -41,6 +41,7 @@ pub struct Kit {
     /// Die eingebaute Schrift, wenn das Spiel keine eigene nennt
     old: Font,
     lang: RwLock<String>,
+    keys: RwLock<BTreeMap<String, String>>,
     /// Stand der Dateien, aus denen das hier kommt
     pub stamp: String,
     atlas: Mutex<Atlas>,
@@ -63,6 +64,7 @@ impl Kit {
             pictures: BTreeMap::new(),
             old,
             lang: RwLock::new(String::new()),
+            keys: Default::default(),
             stamp: String::new(),
             atlas: Default::default(),
             texts: Default::default(),
@@ -158,8 +160,17 @@ impl Kit {
     fn nested(&self, base: &Style, names: &[String]) -> Style {
         names.iter().filter_map(|n| self.desc.style.get(n)).fold(base.clone(), |s, d| s.with(d))
     }
-    fn key_label(&self, action: &str) -> String {
-        self.desc.key.get(action).cloned().unwrap_or_else(|| action.to_uppercase())
+    pub fn key_label(&self, action: &str) -> String {
+        let own = self.keys.read().unwrap().get(action).cloned();
+        own.or_else(|| self.desc.key.get(action).cloned()).unwrap_or_else(|| action.to_uppercase())
+    }
+    /// Beschriftung der Tasten, mit denen der Spieler jede Handlung gerade auslöst
+    pub fn name_keys(&self, all: BTreeMap<String, String>) {
+        let mut k = self.keys.write().unwrap();
+        if *k != all {
+            *k = all;
+            self.texts.lock().unwrap().clear();
+        }
     }
     fn icon(&self, name: &str) -> Option<u32> {
         self.desc.icon.keys().position(|k| k == name).map(|i| i as u32)

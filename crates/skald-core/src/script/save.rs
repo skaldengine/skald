@@ -32,7 +32,9 @@ pub(super) fn register(lua: &Lua) -> R<()> {
         lua.create_function(|lua, ()| {
             let (version, slots, autos) = with(lua, |w| (w.save_info.version, w.save_info.slots, w.save_info.autos))?;
             let t = lua.create_table()?;
-            (t.set("version", version)?, t.set("slots", slots)?, t.set("autos", autos)?);
+            for (k, v) in [("version", version), ("slots", slots), ("autos", autos)] {
+                t.set(k, v)?;
+            }
             Ok(t)
         })?,
     )?;

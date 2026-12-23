@@ -1,0 +1,87 @@
+// Bruder Halm beim ersten Stein. Niemand muss mit ihm reden. Format: skald docs dialogue
+== start
+if brot.gelegt and not seen("liegt"): -> liegt
+if halm.bote: -> unterwegs
+if seen("treffen"): -> wieder
+-> treffen
+
+== treffen
+Halm (stern): Du willst da hinauf.
+Wanderer: Sieht man das?
+Halm (close, tired): Man sieht das Schwert. Das hatten die anderen auch.
+-> fragen
+
+== wieder
+Halm (calm): Das Wasser wird nicht leiser, wenn man wartet. Ich habe es versucht.
+-> fragen
+
+== fragen
+* Welche anderen?
+    Halm (memory): Drei, seit dem Tauwetter. Der Letzte war noch keine zwanzig. Er hat versprochen, auf dem Rückweg meinen Zaun zu richten.
+    Halm (mournful, close): Der Zaun liegt noch.
+    ~ halm.zaun = true
+    -> fragen
+* Wer ist da oben?
+    Halm (medium): Orun. Er hält die Quelle, seit meine Großmutter ein Kind war. Wahrscheinlich länger.
+    if knows("stein2"):
+        Wanderer: Auf dem Stein steht, die Quelle hält ihn.
+        Halm (thinking): Du hast angehalten und gelesen. Das machen die mit den Schwertern sonst nicht.
+    else:
+        Halm (thinking): Lies den zweiten Stein, wenn du vorbeikommst. Mein Großvater hat ihn gesetzt. Er mochte Orun.
+    -> fragen
+* Und was machst du hier?
+    Halm: Ich bringe ihm Brot. Jeden Herbst einen Laib. Früher kam er herunter und nahm ihn mir aus der Hand.
+    Halm (memory, close): Er wollte immer wissen, wer im Dorf geboren ist. Und wer gestorben. Bei den Toten hat er den Kopf gesenkt, bei jedem einzelnen.
+    Halm (mournful): Dann kam ein Herbst, da hat er nicht mehr gefragt. Seitdem lege ich das Brot vor sein Standbild und gehe. Elf Jahre.
+    Wanderer: Und das Brot?
+    Halm (calm, medium): Ist jedes Mal weg. Raben, nehme ich an.
+    ~ halm.brot = true
+    -> fragen
+* {halm.brot} Gib mir das Brot. | Gib mir das Brot. Ich komme am Standbild vorbei.
+    -> brot
++ Ich muss weiter. #time:1.4
+    Halm (tired): Ja. Das müssen sie alle.
+    -> end
+
+== brot
+Halm (surprised, close): Das hat noch keiner angeboten.
+~ give("brot")
+~ halm.bote = true
+Halm (warm, medium): Auf den flachen Stein bei der Laterne, dem Standbild gegenüber. Nicht auf den Weg, da holen es die Mäuse.
+-> brot_fragen
+
+== brot_fragen
+* Und wenn ich Orun treffe?
+    Halm (thinking): Dann sag ihm, die Kleine vom Müller hat eine Tochter.
+    Halm (mournful, close): Und wenn er nicht mehr weiß, wer das ist, dann mach es kurz.
+    ~ halm.nachricht = true
+    -> end
+* Warum gehst du nicht selbst?
+    Halm (tired): Letzten Herbst habe ich für das letzte Stück einen halben Tag gebraucht. Dieses Jahr bin ich gestern losgegangen und bis hierher gekommen.
+    -> brot_fragen
++ Ich lege es hin. #time:1.6
+    Halm (warm): Danke.
+    -> end
+
+== unterwegs
+if brot.gelegt:
+    Halm (calm): Geh nur. Ich bleibe noch eine Weile. Die Knie bestimmen das.
+else:
+    Halm (warm): Bei der Laterne. Ich habe sie im Frühjahr angezündet, sie müsste noch brennen.
+-> end
+
+== liegt
+Halm (thinking): Liegt es?
+Wanderer: Auf dem flachen Stein.
+Halm (hope, close): Gut. Dann war der Weg diesmal für zwei.
+-> end
+
+// Im Vorbeigehen, ohne Kamera
+== ruf
+Halm: He. Du mit dem Schwert.
+== ruf_brot
+Halm: Bei der Laterne, hörst du? Nicht auf den Weg.
+
+// Nach dem Kampf, wenn Halm es ihm aufgetragen hat
+== nachricht
+Wanderer: Die Kleine vom Müller hat eine Tochter. #time:3.4

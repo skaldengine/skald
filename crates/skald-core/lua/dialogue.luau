@@ -197,7 +197,7 @@ on_tick(function(_, real)
     end
     D.skip = math.min(hold / 0.45, 1)
     if not choices.open() and any(o.next) then D.now.next = true end
-    if not choices.open() then input:consume() end
+    if not choices.open() then input:seize() end
 end, -60)
 
 return D

@@ -1,0 +1,54 @@
+# Wie der Held läuft: aufgenommene Bewegungen, siehe skald docs motion#moves. Bibliothek: art/labor/animation/held.toml
+# Zustände mit dem Namen einer Grundhaltung (stand, kampf, block, rasten) wählt held/lenken.luau über e:base
+start = "stand"
+
+[match.frei]
+motions = ["held/idle", "held/walk*", "held/run*", "held/jog", "held/sprint"]
+mirror = true
+rate = [0.85, 1.25]
+
+# Unterwegs, das Schwert hängt am rechten Arm
+[state.stand]
+match = "frei"
+upper = "tragen"
+upper_weight = 0.8
+to = [{ state = "ruhe", when = "speed < 0.1 and want < 0.1 and time > 0.8 and turn < 5 and turn > -5", fade = 0.6 }]
+[state.ruhe]
+motion = "held/idle"
+upper = "tragen"
+to = [
+  { state = "stand", when = "want > 0.1", fade = 0.25 },
+  { state = "umsehen", when = "time > 11", fade = 0.8 },
+]
+[state.umsehen]
+motion = "held/look_long"
+upper = "tragen"
+to = [
+  { state = "stand", when = "want > 0.1", fade = 0.25 },
+  { state = "ruhe", when = "done", fade = 0.8 },
+]
+[state.rasten]
+rest = true
+
+# Kampf: Die Hüfte läuft, wohin er will, Blick und Klinge bleiben beim Gegner
+[state.kampf]
+rest = true
+to = [{ state = "kreisen", when = "want > 0.25", fade = 0.22 }]
+[state.kreisen]
+match = "frei"
+hips = 80
+upper = "kampf"
+to = [{ state = "kampf", when = "want < 0.1 and speed < 0.6", fade = 0.28 }]
+[state.block]
+rest = true
+to = [{ state = "decken", when = "want > 0.2", fade = 0.22 }]
+[state.decken]
+blend = { axes = ["side", "ahead"], motions = [
+  { motion = "held/guard_idle", at = [0, 0] },
+  { motion = "held/guard_f", at = [0, 1.9] },
+  { motion = "held/guard_b", at = [0, -1.6] },
+  { motion = "held/guard_l", at = [-1.5, 0] },
+  { motion = "held/guard_l", at = [1.5, 0], mirror = true },
+] }
+upper = "block"
+to = [{ state = "block", when = "want < 0.1 and speed < 0.4", fade = 0.28 }]

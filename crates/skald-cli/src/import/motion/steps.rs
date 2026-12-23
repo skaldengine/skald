@@ -54,7 +54,7 @@ mod tests {
             let t = i as f32 / 30.0 % 1.0;
             let lap = (i / 30) as f32;
             let u = ((t - 0.5) * 2.0).max(0.0);
-            Vec3::new(0.0, REST + 0.12 * (u * 3.14159).sin(), -lap - u)
+            Vec3::new(0.0, REST + 0.12 * (u * std::f32::consts::PI).sin(), -lap - u)
         };
         let b: Vec<[Vec3; 2]> = (0..90).map(|i| [at(i), at(i + 15)]).collect();
         let s = steps(&b, &b, 30.0, &[1.0; 90], false);

@@ -93,7 +93,7 @@ No option needs a restart. Shader variants for all presets are part of the game 
 The file is optional and stands next to `game.toml`.
 
 ```toml
-languages = ["en", "de"]                 # languages the game speaks, the first one is the fallback
+languages = ["en", "de"]                 # languages to choose from, default: `languages` of game.toml
 use = ["access.aim_assist"]              # the game makes these built-in options work
 hide = ["picture.fov"]                   # these do not appear
 [defaults]                               # other defaults for built-in options

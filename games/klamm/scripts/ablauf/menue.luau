@@ -1,7 +1,7 @@
 -- Der Ablauf, Bild und Menüs: Titel, Anzeige im Kampf, Pause.
 local M = require("ablauf/stand")
 local W, A = require("wirkung"), require("anzeige")
-local story = require("skald/story")
+local story, journal = require("skald/story"), require("skald/journal")
 
 function M.pausieren(an)
     if an then
@@ -19,8 +19,8 @@ function M.draw()
     if M.phase == "titel" then
         local w = A.draw_titel(
             "Orun",
-            "Wächter der Quelle",
-            { if M.lies("versuche") then "Weiter" else "Beginnen", "Verlassen" },
+            tr("titel.waechter"),
+            { if M.lies("versuche") then tr("menue.weiter") else tr("menue.beginnen"), tr("menue.verlassen") },
             clamp(M.t / 1.6, 0, 1)
         )
         if w == 1 then
@@ -31,7 +31,7 @@ function M.draw()
                 M.aufstellen()
                 M.setze("eingang")
                 fade_to(1, 0.8)
-                A.hinweis("sprint", "Rennen", 3)
+                A.hinweis("sprint", tr("hinweis.rennen"), 3)
             end)
         elseif w == 2 then
             world:quit()
@@ -44,11 +44,18 @@ function M.draw()
     A.draw(h, b, M.erfasst and M.phase == "kampf")
     story.draw()
     A.draw_name()
-    if M.pause then
-        local w = A.draw_pause({ "Weiter", "Neu beginnen", "Verlassen" })
+    if M.pause and not journal.shown() then
+        local w = A.draw_pause({
+            tr("menue.weiter"),
+            tr("menue.tagebuch"),
+            tr("menue.nochmal"),
+            tr("menue.verlassen"),
+        })
         if w == 1 then
             M.pausieren(false)
         elseif w == 2 then
+            journal.open()
+        elseif w == 3 then
             M.pausieren(false)
             if M.lauf then stop(M.lauf) end
             M.lauf = go(function()
@@ -58,7 +65,7 @@ function M.draw()
                 M.setze("eingang")
                 fade_to(1, 0.4)
             end)
-        elseif w == 3 then
+        elseif w == 4 then
             world:quit()
         end
     end

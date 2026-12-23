@@ -18,7 +18,7 @@ return function()
         wait(0.2)
         fade_to(1, 1.6)
         wait(3.0)
-        A.name("Die Klamm", "Der Weg zur Quelle", 4.4)
+        A.name(tr("titel.klamm"), tr("titel.weg"), 4.4)
     end)
     local a = O.auffahrt
     local Z = h.e.pos
@@ -35,5 +35,6 @@ return function()
     A.sperre = nil
     h:szene(false)
     P.setze("spiel")
-    A.hinweis("gehen", "Gehen", 5)
+    A.hinweis("gehen", tr("hinweis.gehen"), 5)
+    facts.weg.offen = true
 end

@@ -1,5 +1,5 @@
--- Training yard for recorded motion. Move, sprint, walk (hold), block = guard, attack = combo that reaches the next post,
--- dodge = roll, heavy = get knocked down and stand up again, use = hold up the left arm, also while running.
+-- Training yard for recorded motion. Move, sprint, walk (hold), block = guard, attack = combo that reaches the next
+-- post, dodge = roll, heavy = get knocked down and stand up again, use = hold up the left arm, also while running.
 local camera = require("skald/camera")
 
 local hero = world:find("hero")
@@ -90,7 +90,11 @@ on("done", function(ev)
     note()
 end)
 
+-- For pictures and films: run in this direction without a key
+function run_to(way) S.auto = way end
+
 local function wish()
+    if S.auto then return vector.normalize(S.auto), 1 end
     local ahead = vector.normalize(flat(cam.target - cam.pos))
     local way = ahead * input.y + vector.cross(ahead, UP) * input.x
     local amount = math.min(vector.magnitude(way), 1)
@@ -135,7 +139,8 @@ function tick(dt)
     camera.follow(hero, nil, dt)
 end
 
-local HINT = "WASD move   Shift sprint   Alt walk   F guard   Left mouse strike   Space roll   Right mouse fall   E raise the left arm"
+local HINT = "WASD move   Shift sprint   Alt walk   F guard   Left mouse strike   Space roll   "
+    .. "Right mouse fall   E raise the left arm"
 function draw()
     local fade = clamp(12 - time.now, 0, 1) * clamp(time.now - 1, 0, 1)
     if fade > 0 then
