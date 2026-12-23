@@ -110,7 +110,7 @@ name = "boat"
 model = "wasser_boot"
 pos = [2, 0.2, -52]
 rot = [10, 0, 0]
-boat = { size = [5.2, 1.75, 0.8], bow = 2.2, mass = 420, ballast = 0.3 }
+boat = { size = [5.2, 1.75, 0.8], bow = 2.2, mass = 750, ballast = 0.3 }
 collider = { shape = "box", size = [0.62, 0.03, 1.9], offset = [0, -0.31, 0] }
 
 [[entity]]

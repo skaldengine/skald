@@ -1,7 +1,7 @@
 -- scene: wasser_kueste
 -- time: 60
--- Bot for `skald test`: the swell has to arrive at the beach as waves that run up and leave it dry again, the boat has to
--- ride on them, and the sea far outside must not be calmer than the sea that is calculated.
+-- Bot for `skald test`: the swell has to arrive at the beach as waves that run up and leave it dry again, the boat has
+-- to ride on them, and the sea far outside must not be calmer than the sea that is calculated.
 local boat = world:find("boat")
 local wet, dry, steps = 0, 0, 0
 local high, low, out_high, out_low = -9, 9, -9, 9

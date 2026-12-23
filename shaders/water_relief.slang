@@ -49,7 +49,8 @@ Wave open_waves(Spot s, float amount) {
     float2 q = float2(p.x * .77 - p.y * .64, p.x * .64 + p.y * .77) * .43 + 9;
     Wave b = waves_at(q, s.pxm * .43, amount * gust);
     float k = smoothstep(4, 40, s.dist) * .8;
-    a.slope = a.slope * lerp(1, .75, k) + float2(b.slope.x * .77 + b.slope.y * .64, b.slope.y * .77 - b.slope.x * .64) * k;
+    float2 quer = float2(b.slope.x * .77 + b.slope.y * .64, b.slope.y * .77 - b.slope.x * .64);
+    a.slope = a.slope * lerp(1, .75, k) + quer * k;
     a.fold = lerp(a.fold, min(a.fold, b.fold), k);
     return a;
 }

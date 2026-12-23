@@ -34,6 +34,8 @@ pub struct Basin {
     /// Bis zu dieser Zeile ist der Grund abgetastet
     known: usize,
     calm: u32,
+    /// Verdrängtes Wasser, für das im letzten Bild kein Platz war
+    late: Vec<Push>,
     /// Umgebung, die gerade gerechnet wird, in Zellen
     pub near: [(usize, usize); 2],
 }
@@ -64,6 +66,7 @@ impl Basin {
             work: Work::new(n[0] * n[1], n[1]),
             known: 0,
             calm: 0,
+            late: vec![],
             near: [(0, n[0]), (0, n[1])],
         })
     }
@@ -141,6 +144,7 @@ impl Basin {
         let (mid, r) = ((eye - self.g.corner) / self.g.cell, self.reach / self.g.cell);
         let span = |m: f32, n: usize| ((m - r).clamp(0.0, n as f32) as usize, (m + r).clamp(0.0, n as f32) as usize);
         self.near = [span(mid.x, self.g.nx), span(mid.y, self.g.nz)];
+        std::mem::take(&mut self.late).iter().for_each(|p| self.push(p));
         let [x, z] = self.near;
         if x.1 < x.0 + 4 || z.1 < z.0 + 4 {
             return;
@@ -196,6 +200,7 @@ impl Basin {
         }
         let area = g.cell * g.cell;
         let limit = 0.5 * g.cell / 0.0167;
+        let mut left = p.volume;
         for (k, w) in list {
             let w = w / sum;
             let dv = (p.kick * w / (1000.0 * g.h[k].max(0.1) * area)).clamp_length_max(limit.min(4.0));
@@ -204,7 +209,12 @@ impl Basin {
             g.u[k - 1] += dv.x * 0.5;
             g.w[k] += dv.y * 0.5;
             g.w[k - g.nx] += dv.y * 0.5;
-            g.h[k] = (g.h[k] + (p.volume * w / area).clamp(-g.h[k] * 0.5, 0.25)).max(0.0);
+            let dh = (p.volume * w / area).clamp(-g.h[k] * 0.5, 0.25);
+            g.h[k] += dh;
+            left -= dh * area;
+        }
+        if left.abs() > 1e-5 {
+            self.late.push(Push { kick: Vec2::ZERO, volume: left, ..*p });
         }
         if p.kick.length() > 0.5 || p.volume.abs() > 1e-4 {
             self.wake();

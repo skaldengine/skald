@@ -10,7 +10,8 @@ static const float RANGE = 2.4;
 float2 lean(Tide* t, float2 p, float2 u) {
     float4 st = T2[t->stream].SampleLevel(S_LINEAR, u, 0);
     float2 e = float2(t->size / float(t->n) * 3, 0) / t->size;
-    float2 g = float2(T2[t->level].SampleLevel(S_LINEAR, u + e.xy, 0).x - T2[t->level].SampleLevel(S_LINEAR, u - e.xy, 0).x,
+    float2 g = float2(
+        T2[t->level].SampleLevel(S_LINEAR, u + e.xy, 0).x - T2[t->level].SampleLevel(S_LINEAR, u - e.xy, 0).x,
         T2[t->level].SampleLevel(S_LINEAR, u + e.yx, 0).x - T2[t->level].SampleLevel(S_LINEAR, u - e.yx, 0).x);
     float l = length(g);
     if (l < .02 || l > 6) return 0;
@@ -80,7 +81,7 @@ WOut sea_vs(uint vi: SV_VertexID, uint ii: SV_InstanceID) {
 }
 [shader("fragment")]
 FOut sea_fs(WOut v) {
-    if (v.uv.z < .6 || T2[pc.s->depth].Load(int3(v.pos.xy, 0)).x > v.pos.z) discard;
+    if (v.uv.z < .6 || T2[pc.s->depth].Load(int3(int2(v.pos.xy), 0)).x > v.pos.z) discard;
     Tide* t = pc.s->tide;
     if (t->hulls_n > 0 && in_hull(t, v.world)) discard;
     FOut o;

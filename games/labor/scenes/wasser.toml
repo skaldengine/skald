@@ -91,7 +91,7 @@ collider = { shape = "box", size = [0.4, 1.75, 20.5] }
 name = "gate"
 model = "wasser_tor"
 pos = [0, -2.6, -8.0]
-collider = { shape = "box", size = [3.0, 3.05, 0.14], offset = [0, 3.05, 0] }
+collider = { shape = "box", size = [3.0, 3.2, 0.14], offset = [0, 2.9, 0] }
 [[entity]]
 name = "sluice"
 model = "wasser_tor_oben"
@@ -138,16 +138,16 @@ rot = [0, -32, 0]
 [[entity]]
 name = "boat"
 model = "wasser_boot"
-pos = [-0.3, 0.05, -14.6]
+pos = [-0.3, 0.2, -14.6]
 rot = [184, 0, 0]
-boat = { size = [5.2, 1.75, 0.8], bow = 2.2, mass = 380, ballast = 0.28, speed = 3.6, accel = 1.3, turn = 46 }
+boat = { size = [5.2, 1.75, 0.8], bow = 2.2, mass = 700, ballast = 0.28, speed = 3.6, accel = 1.3, turn = 46 }
 collider = { shape = "box", size = [0.62, 0.03, 1.9], offset = [0, -0.31, 0] }
 [[entity]]
 name = "ferry"
 model = "wasser_boot"
-pos = [-13.2, 0.05, 2.4]
+pos = [-13.2, 0.2, 2.4]
 rot = [82, 0, 0]
-boat = { size = [5.2, 1.75, 0.8], bow = 2.2, mass = 380, ballast = 0.28 }
+boat = { size = [5.2, 1.75, 0.8], bow = 2.2, mass = 700, ballast = 0.28 }
 collider = { shape = "box", size = [0.62, 0.03, 1.9], offset = [0, -0.31, 0] }
 
 # ---------------- Stairs, jetty, bollards
@@ -184,63 +184,63 @@ collider = { shape = "cylinder", size = [0.18, 0.3], offset = [0, 0.3, 0] }
 # ---------------- Cargo in the water and on the quay
 [[entity]]
 model = "wasser_kiste"
-pos = [-3.2, 0.3, 1.4]
+pos = [-3.2, 0.12, 1.4]
 rot = [12, 3, 5]
 mass = 230
 tags = ["cargo"]
 collider = { shape = "box", size = [0.43, 0.43, 0.43] }
 [[entity]]
 model = "wasser_kiste"
-pos = [1.6, 0.3, 3.2]
+pos = [1.6, 0.17, 3.2]
 rot = [48, 8, 0]
 mass = 190
 tags = ["cargo"]
 collider = { shape = "box", size = [0.43, 0.43, 0.43] }
 [[entity]]
 model = "wasser_kiste"
-pos = [4.4, 0.3, -1.8]
+pos = [4.4, 0.05, -1.8]
 rot = [70, 0, 6]
 mass = 280
 tags = ["cargo"]
 collider = { shape = "box", size = [0.43, 0.43, 0.43] }
 [[entity]]
 model = "wasser_kiste"
-pos = [-7.5, 0.3, 5.5]
+pos = [-7.5, 0.15, 5.5]
 rot = [25, 0, 0]
 mass = 210
 tags = ["cargo"]
 collider = { shape = "box", size = [0.43, 0.43, 0.43] }
 [[entity]]
 model = "wasser_fass"
-pos = [-1.0, 0.2, 6.5]
+pos = [-1.0, 0.13, 6.5]
 rot = [30, 88, 0]
 mass = 95
 tags = ["cargo"]
 collider = { shape = "cylinder", size = [0.33, 0.46] }
 [[entity]]
 model = "wasser_fass"
-pos = [6.2, 0.2, 4.4]
+pos = [6.2, 0.13, 4.4]
 rot = [100, 84, 10]
 mass = 110
 tags = ["cargo"]
 collider = { shape = "cylinder", size = [0.33, 0.46] }
 [[entity]]
 model = "wasser_fass"
-pos = [0.6, 0.2, -3.5]
+pos = [0.6, 0.13, -3.5]
 rot = [150, 90, 0]
 mass = 100
 tags = ["cargo"]
 collider = { shape = "cylinder", size = [0.33, 0.46] }
 [[entity]]
 model = "wasser_balken"
-pos = [-4.4, 0.1, 9.5]
+pos = [-4.4, -0.02, 9.5]
 rot = [64, 0, 0]
 mass = 75
 tags = ["cargo"]
 collider = { shape = "box", size = [0.11, 0.11, 1.3] }
 [[entity]]
 model = "wasser_balken"
-pos = [8.6, 0.1, 9.0]
+pos = [8.6, -0.02, 9.0]
 rot = [112, 0, 0]
 mass = 75
 tags = ["cargo"]

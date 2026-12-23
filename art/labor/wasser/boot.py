@@ -81,11 +81,27 @@ def boot():
     for z in (-1.35, -0.1, 1.2):
         b = BREIT / 2 * (1 - abs(z / LANG * 2) ** BUG) * 0.93
         for k in (-1, 0.02, 1.04):
-            t.append(quader("wasser_bohle", [[0, 0.12, z + k * 0.105]], [[b - 0.02, 0.018, 0.05]], 0.008, var=rng.random(), rauh=0.003))
+            t.append(
+                quader(
+                    "wasser_bohle",
+                    [[0, 0.12, z + k * 0.105]],
+                    [[b - 0.02, 0.018, 0.05]],
+                    0.008,
+                    var=rng.random(),
+                    rauh=0.003,
+                )
+            )
     # Seilrolle und Dollen
     w = np.linspace(0, 9 * np.pi, 110)
     r = 0.09 + 0.006 * w
-    t.append(rohr("wasser_seil", np.stack([0.15 + r * np.cos(w), -0.285 + 0.012 * np.sin(w * 0.37), 1.75 + r * np.sin(w)], 1), 0.014, 8))
+    t.append(
+        rohr(
+            "wasser_seil",
+            np.stack([0.15 + r * np.cos(w), -0.285 + 0.012 * np.sin(w * 0.37), 1.75 + r * np.sin(w)], 1),
+            0.014,
+            8,
+        )
+    )
     for s in (-1, 1):
         for z in (0.15, 1.45):
             x = s * (rumpf(z / LANG * 2, 1.0)[0] - 0.01)
@@ -138,7 +154,9 @@ def fass():
         w = np.linspace(0, 2 * np.pi, 33)
         q = np.interp(a, y, bauch) + 0.004
         for d in (-0.018, 0, 0.018):
-            t.append(rohr("wasser_eisen", np.stack([q * np.cos(w), w * 0 + a + d, q * np.sin(w)], 1), 0.011, 6, zu=False))
+            t.append(
+                rohr("wasser_eisen", np.stack([q * np.cos(w), w * 0 + a + d, q * np.sin(w)], 1), 0.011, 6, zu=False)
+            )
     for s in (-1, 1):
         for k in range(5):
             x = (k - 2) * 0.108

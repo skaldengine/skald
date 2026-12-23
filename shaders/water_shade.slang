@@ -72,10 +72,12 @@ void shade_water(uint3 id: SV_DispatchThreadID) {
     bool back = dot(s.n, v) < 0 && s.steep < .5; // Blick von unten gegen die Oberfläche
     if (back) n = -n;
     Foam foam;
-    if (s.live)
-        foam = lace_foam(s, n, s.wash + float2(re.crest * .9 + saturate(re.ring * 1.2 - .3), re.crest), w->foam, f->time);
-    else
+    if (s.live) {
+        float2 kamm = float2(re.crest * .9 + saturate(re.ring * 1.2 - .3), re.crest);
+        foam = lace_foam(s, n, s.wash + kamm, w->foam, f->time);
+    } else {
         foam = foam_at(s, n, foam_amount(s, re, w->foam, f->time), f->time);
+    }
 
     float3 o = s.p + n * (.01 + s.dist * .001);
     float2 bl = blue2(f, id.xy, 9);

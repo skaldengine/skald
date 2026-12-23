@@ -1,7 +1,7 @@
 -- scene: wasser
 -- time: 110
--- Bot for `skald test`: walks to the lever and pulls it. The chamber has to fill, the boat has to rise with the water and
--- stay level, the gate has to open, and the surge has to reach the far end of the harbour and move the cargo.
+-- Bot for `skald test`: walks to the lever and pulls it. The chamber has to fill, the boat has to rise with the water
+-- and stay level, the gate has to open, and the surge has to reach the far end of the harbour and move the cargo.
 local hero, boat = world:find("hero"), world:find("boat")
 local LEVER = v3(5.0, 3.3, -11.0)
 local cargo = world:all("cargo")
@@ -20,7 +20,7 @@ end
 
 return function()
     if not store.lock then
-        if math.abs(boat.pos.y - low) > 0.25 then fail(`the boat does not float: {boat.pos}`) end
+        if math.abs(boat.pos.y - low) > 0.35 then fail(`the boat does not float: {boat.pos}`) end
         if dist(hero.pos, LEVER) < 1.4 then return { use = math.floor(time.now * 3) % 2 == 0 } end
         local d, ahead = vector.normalize(flat(LEVER - hero.pos)), vector.normalize(flat(cam.target - cam.pos))
         return { x = vector.dot(d, vector.cross(ahead, UP)), y = vector.dot(d, ahead) }

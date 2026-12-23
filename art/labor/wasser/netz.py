@@ -24,7 +24,9 @@ def rausche(p, seed=0):
     for k in range(8):
         e = np.array([k & 1, k >> 1 & 1, k >> 2])
         q = i + e
-        h = (q[:, 0] * 73856093 ^ q[:, 1] * 19349663 ^ q[:, 2] * 83492791 ^ (seed * 2654435761 & 0xFFFFFFF)) & 0xFFFFFFFF
+        h = (
+            q[:, 0] * 73856093 ^ q[:, 1] * 19349663 ^ q[:, 2] * 83492791 ^ (seed * 2654435761 & 0xFFFFFFF)
+        ) & 0xFFFFFFFF
         h = (h ^ h >> 13) * 1274126177 & 0xFFFFFFFF
         w = np.prod(np.where(e, f, 1 - f), 1)
         out += w * ((h ^ h >> 16) & 0xFFFF) / 32767.5
@@ -182,8 +184,14 @@ def flaeche(mat, P, nu, nv, var=0.5, ao=1.0, maske=0.0, uv=None, beide=False):
     c[:, 0], c[:, 2], c[:, 3] = ao, var, maske
     if beide:
         n = len(P)
-        return Part(mat, np.concatenate([P, P]), np.concatenate([N, -N]), np.concatenate([T, T[:, ::-1] + n]),
-                    uv=None if uv is None else np.concatenate([uv, uv]), col=np.concatenate([c, c]))
+        return Part(
+            mat,
+            np.concatenate([P, P]),
+            np.concatenate([N, -N]),
+            np.concatenate([T, T[:, ::-1] + n]),
+            uv=None if uv is None else np.concatenate([uv, uv]),
+            col=np.concatenate([c, c]),
+        )
     return Part(mat, P, N, T, uv=uv, col=c)
 
 

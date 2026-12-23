@@ -92,7 +92,8 @@ function draw()
     if hint > 0.02 then
         local x, y, visible = ui:project(LEVER + UP * 1.6)
         if visible then
-            ui:text(x, y, "E  Open the sluice", { size = 22, align = 0.5, color = { 1, 0.95, 0.85, hint }, shadow = 0.8 })
+            local look = { size = 22, align = 0.5, color = { 1, 0.95, 0.85, hint }, shadow = 0.8 }
+            ui:text(x, y, "E  Open the sluice", look)
         end
     end
 end

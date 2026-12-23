@@ -7,8 +7,17 @@ from netz import *
 
 rng = np.random.default_rng(21)
 # Felsen in der Brandung: x, z, Radius, Höhe über der Sohle
-FELSEN = [(-17, -14, 5.5, 6.4), (-24, -30, 7.0, 11.5), (15, -24, 5.0, 7.6), (24, -9, 6.0, 5.6), (6, -44, 6.0, 9.6),
-          (-9, -5, 2.6, 2.6), (9, -8, 2.2, 2.9), (-3, -20, 2.8, 4.4), (31, -36, 8.0, 14.0)]
+FELSEN = [
+    (-17, -14, 5.5, 6.4),
+    (-24, -30, 7.0, 11.5),
+    (15, -24, 5.0, 7.6),
+    (24, -9, 6.0, 5.6),
+    (6, -44, 6.0, 9.6),
+    (-9, -5, 2.6, 2.6),
+    (9, -8, 2.2, 2.9),
+    (-3, -20, 2.8, 4.4),
+    (31, -36, 8.0, 14.0),
+]
 
 
 def s(a, b, v):
@@ -28,8 +37,14 @@ def kueste(X, Z):
     f = fbm(P * 0.34, 5, 5).reshape(X.shape)
     grat = 1 - np.abs(fbm(P * 0.13, 5, 8)).reshape(X.shape) * 1.6
     # Meeresboden, Schorre und Strand
-    boden_ = np.interp(Z, [-160, -95, -50, -22, -4, 6, 14, 22, 40], [-19, -12, -7.2, -3.4, -1.25, -0.15, 1.35, 2.7, 5.5])
-    h = boden_ + r * np.interp(Z, [-60, -10, 10, 30], [1.4, 0.55, 0.20, 1.0]) + f * np.interp(Z, [-40, 0, 12, 30], [0.5, 0.22, 0.05, 0.3])
+    boden_ = np.interp(
+        Z, [-160, -95, -50, -22, -4, 6, 14, 22, 40], [-19, -12, -7.2, -3.4, -1.25, -0.15, 1.35, 2.7, 5.5]
+    )
+    h = (
+        boden_
+        + r * np.interp(Z, [-60, -10, 10, 30], [1.4, 0.55, 0.20, 1.0])
+        + f * np.interp(Z, [-40, 0, 12, 30], [0.5, 0.22, 0.05, 0.3])
+    )
     # Klippen
     d = np.abs(X) - kante(X, Z)
     wand = 17 + 5 * r + np.clip(d, 0, 60) * 0.12
@@ -57,7 +72,18 @@ def turm():
         w = (np.arange(n) + 0.5 * (k % 2)) / n * 2 * np.pi
         M = np.stack([np.cos(w) * (r - 0.2), np.full(n, y + h / 2), np.sin(w) * (r - 0.2)], 1)
         D = np.array([drehung(-np.degrees(a) + 90) for a in w]) @ wackel(n, 0.4, k)
-        t.append(quader("wasser_putz", M, [[np.pi * r / n - 0.004, h / 2 - 0.006, 0.22]], 0.02, D, ao=0.95, rauh=0.006, seed=k + 1))
+        t.append(
+            quader(
+                "wasser_putz",
+                M,
+                [[np.pi * r / n - 0.004, h / 2 - 0.006, 0.22]],
+                0.02,
+                D,
+                ao=0.95,
+                rauh=0.006,
+                seed=k + 1,
+            )
+        )
         y, k = y + h, k + 1
     t.append(rohr("wasser_moertel", [[0, 0, 0], [0, hoch, 0]], [1.95, 1.05], 24, ao=0.4))
     # Umgang, Laterne, Haube
@@ -65,9 +91,24 @@ def turm():
         t.append(rohr("wasser_quader", [[0, y - d, 0], [0, y + d, 0]], r, 40, rauh=0.01))
     w = np.linspace(0, 2 * np.pi, 41)
     for y, r in ((1.05, 0.022), (0.65, 0.014)):
-        t.append(rohr("wasser_eisen", np.stack([1.75 * np.cos(w), w * 0 + hoch + 0.2 + y, 1.75 * np.sin(w)], 1), r, 7, zu=False))
+        t.append(
+            rohr(
+                "wasser_eisen",
+                np.stack([1.75 * np.cos(w), w * 0 + hoch + 0.2 + y, 1.75 * np.sin(w)], 1),
+                r,
+                7,
+                zu=False,
+            )
+        )
     for a in w[:-1:2]:
-        t.append(rohr("wasser_eisen", [[1.75 * np.cos(a), hoch + 0.2, 1.75 * np.sin(a)], [1.75 * np.cos(a), hoch + 1.27, 1.75 * np.sin(a)]], 0.018, 7))
+        t.append(
+            rohr(
+                "wasser_eisen",
+                [[1.75 * np.cos(a), hoch + 0.2, 1.75 * np.sin(a)], [1.75 * np.cos(a), hoch + 1.27, 1.75 * np.sin(a)]],
+                0.018,
+                7,
+            )
+        )
     t.append(rohr("wasser_quader", [[0, hoch + 0.2, 0], [0, hoch + 0.75, 0]], 1.05, 24, rauh=0.008))
     for a in w[:-1:5]:
         p = [np.cos(a), 0, np.sin(a)]

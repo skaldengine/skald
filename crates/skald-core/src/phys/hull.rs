@@ -83,6 +83,13 @@ pub struct Hull {
     pub boat: Option<(BoatDesc, Helm)>,
     /// Auftrieb im letzten Bild, um Schlafendes schlafen zu lassen
     pub lift: f32,
+    /// So hoch hat das Teil den Spiegel um sich herum selbst gedrückt. Davon wird es nicht wieder gehoben, sonst
+    /// schaukeln sich beide auf
+    pub own: f32,
+    /// Wo es zuletzt im Wasser lag
+    pub last: Vec3,
+    /// Gerade erst da: Was schon im Wasser liegt, hat es längst verdrängt
+    pub fresh: bool,
 }
 impl Hull {
     pub(super) fn new(c: &Collider) -> Self {
@@ -114,6 +121,9 @@ impl Hull {
             cells,
             boat: None,
             lift: 0.0,
+            own: 0.0,
+            last: Vec3::ZERO,
+            fresh: true,
         }
     }
 }

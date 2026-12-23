@@ -56,8 +56,14 @@ def mauer(a, b, y0, y1, dick=0.5, seed=1, krone=True, lage=0.42):
     steine = quader("wasser_quader", M, H, 0.022, np.array(R), V, A, 0.007, seed)
     # Dahinter der Mörtel, damit durch keine Fuge Licht fällt
     m = (a + b) / 2 - n * (dick / 2 + 0.05)
-    hinten = quader("wasser_moertel", [[m[0], (y0 + y1) / 2 - 0.06, m[1]]],
-                    [[lang / 2, (y1 - y0) / 2 - 0.08, dick / 2]], 0.01, D[None], ao=0.55)
+    hinten = quader(
+        "wasser_moertel",
+        [[m[0], (y0 + y1) / 2 - 0.06, m[1]]],
+        [[lang / 2, (y1 - y0) / 2 - 0.08, dick / 2]],
+        0.01,
+        D[None],
+        ao=0.55,
+    )
     return [steine, hinten]
 
 
@@ -83,7 +89,9 @@ def tor(breit, y0, y1):
     teile.append(quader("wasser_bohle", M, H, 0.014, wackel(len(M), 0.12, 2), V, rauh=0.005))
     for y in np.linspace(0.35, h - 0.35, 5):
         for s in (-1, 1):
-            teile.append(quader("wasser_bohle", [[0, y, s * 0.13]], [[breit / 2, 0.13, 0.06]], 0.016, rauh=0.006, var=0.2))
+            teile.append(
+                quader("wasser_bohle", [[0, y, s * 0.13]], [[breit / 2, 0.13, 0.06]], 0.016, rauh=0.006, var=0.2)
+            )
             n = int(breit / 0.42)
             xs = np.linspace(-breit / 2 + 0.2, breit / 2 - 0.2, n)
             k = np.stack([xs, np.full(n, y), np.full(n, s * 0.197)], 1)
@@ -120,11 +128,17 @@ def geruest(breit, hoch):
     t, x = [], breit / 2 + 0.38
     for s in (-1, 1):
         for z in (-0.42, 0.42):
-            t.append(balken("wasser_balken", [s * x, -0.3, z], [s * (x - 0.03), hoch, z * 0.8], 0.26, 0.26, 0.018, rauh=0.008))
+            t.append(
+                balken(
+                    "wasser_balken", [s * x, -0.3, z], [s * (x - 0.03), hoch, z * 0.8], 0.26, 0.26, 0.018, rauh=0.008
+                )
+            )
         for y in (0.9, hoch * 0.55, hoch - 0.45):
             t.append(balken("wasser_balken", [s * x, y, -0.6], [s * x, y, 0.6], 0.16, 0.2, rauh=0.006))
         t.append(balken("wasser_balken", [s * (x + 1.25), -0.2, 0], [s * x, hoch * 0.62, 0], 0.18, 0.2, rauh=0.006))
-        t.append(balken("wasser_balken", [s * x, hoch - 1.35, 0], [s * (x - 1.1), hoch - 0.1, 0], 0.15, 0.18, rauh=0.006))
+        t.append(
+            balken("wasser_balken", [s * x, hoch - 1.35, 0], [s * (x - 1.1), hoch - 0.1, 0], 0.15, 0.18, rauh=0.006)
+        )
         t.append(quader("wasser_quader", [[s * x, -0.05, 0]], [[0.42, 0.32, 0.72]], 0.03, rauh=0.01))
     for z in (-0.34, 0.34):
         t.append(balken("wasser_balken", [-x - 0.55, hoch, z], [x + 0.55, hoch, z], 0.24, 0.3, 0.02, rauh=0.008))
@@ -170,8 +184,16 @@ def treppe():
             if 1.7 - x - b < 0.3:
                 b = 1.7 - x
             y = (k + 1) * stufe
-            t.append(quader("wasser_quader", [[x + b / 2, y / 2, -(k + 0.5) * tritt - 0.02]],
-                            [[b / 2 - 0.005, y / 2, tritt / 2 + 0.03]], 0.018, var=rng.random(), rauh=0.006))
+            t.append(
+                quader(
+                    "wasser_quader",
+                    [[x + b / 2, y / 2, -(k + 0.5) * tritt - 0.02]],
+                    [[b / 2 - 0.005, y / 2, tritt / 2 + 0.03]],
+                    0.018,
+                    var=rng.random(),
+                    rauh=0.006,
+                )
+            )
             x += b
     return t
 
@@ -182,9 +204,17 @@ def steg(lang=9.0, breit=2.0):
     while x < lang:
         b = rng.uniform(0.16, 0.24)
         if rng.random() > 0.03:
-            t.append(quader("wasser_bohle", [[x + b / 2, 0.71 + rng.normal(0, 0.006), rng.normal(0, 0.02)]],
-                            [[b / 2 - 0.006, 0.035, breit / 2 + rng.uniform(-0.03, 0.05)]], 0.008,
-                            wackel(1, 0.7, int(x * 100)), rng.random(), rauh=0.005))
+            t.append(
+                quader(
+                    "wasser_bohle",
+                    [[x + b / 2, 0.71 + rng.normal(0, 0.006), rng.normal(0, 0.02)]],
+                    [[b / 2 - 0.006, 0.035, breit / 2 + rng.uniform(-0.03, 0.05)]],
+                    0.008,
+                    wackel(1, 0.7, int(x * 100)),
+                    rng.random(),
+                    rauh=0.005,
+                )
+            )
         x += b
     for z in (-breit * 0.36, breit * 0.36):
         t.append(balken("wasser_balken", [0, 0.58, z], [lang, 0.58, z], 0.16, 0.2, rauh=0.006))
@@ -208,12 +238,16 @@ def poller():
 
 def hebel():
     """Sockel mit Schlitz. Der Griff ist ein eigenes Modell, das sich um den Ursprung dreht"""
-    s = [quader("wasser_quader", [[0, 0.32, 0]], [[0.34, 0.34, 0.30]], 0.03, rauh=0.01),
-         quader("wasser_eisen", [[-0.13, 0.80, 0], [0.13, 0.80, 0]], [[0.025, 0.2, 0.16]], 0.012, rauh=0.003),
-         rohr("wasser_eisen", [[-0.2, 0.82, 0], [0.2, 0.82, 0]], 0.03, 12)]
+    s = [
+        quader("wasser_quader", [[0, 0.32, 0]], [[0.34, 0.34, 0.30]], 0.03, rauh=0.01),
+        quader("wasser_eisen", [[-0.13, 0.80, 0], [0.13, 0.80, 0]], [[0.025, 0.2, 0.16]], 0.012, rauh=0.003),
+        rohr("wasser_eisen", [[-0.2, 0.82, 0], [0.2, 0.82, 0]], 0.03, 12),
+    ]
     y = np.linspace(-0.1, 1.05, 8)
-    griff = [rohr("wasser_eisen", np.stack([y * 0, y, y * 0], 1), 0.026, 10, rauh=0.002),
-             rohr("wasser_bohle", [[0, 0.82, 0], [0, 0.95, 0], [0, 1.12, 0], [0, 1.16, 0]], [0.034, 0.042, 0.04, 0.02], 12)]
+    griff = [
+        rohr("wasser_eisen", np.stack([y * 0, y, y * 0], 1), 0.026, 10, rauh=0.002),
+        rohr("wasser_bohle", [[0, 0.82, 0], [0, 0.95, 0], [0, 1.12, 0], [0, 1.16, 0]], [0.034, 0.042, 0.04, 0.02], 12),
+    ]
     return s, griff
 
 
@@ -260,8 +294,15 @@ def alles():
     schreibe("schleuse", schleuse)
     kai = mauer([18, 33], [18, -8], SOHLE, KAI, 0.8, 7) + mauer([-18, -8], [-18, 33], SOHLE, KAI, 0.8, 8)
     schreibe("kai", kai)
-    schreibe("pflaster", [pflaster([18.9, 23.6], [-7.9, 31], KAI, 1), pflaster([-23.6, -18.9], [-7.9, 31], KAI, 2),
-                          pflaster([3.9, 21], [-27, -8.9], PLATZ, 3), pflaster([-21, -3.9], [-27, -8.9], PLATZ, 4)])
+    schreibe(
+        "pflaster",
+        [
+            pflaster([18.9, 23.6], [-7.9, 31], KAI, 1),
+            pflaster([-23.6, -18.9], [-7.9, 31], KAI, 2),
+            pflaster([3.9, 21], [-27, -8.9], PLATZ, 3),
+            pflaster([-21, -3.9], [-27, -8.9], PLATZ, 4),
+        ],
+    )
     schreibe("tor", tor(5.9, SOHLE, PLATZ + 0.2))
     schreibe("tor_oben", tor(5.9, 0.6, PLATZ + 0.2))
     schreibe("geruest", geruest(5.9, 6.4))
@@ -274,10 +315,26 @@ def alles():
     schreibe("kette", kette([0, 0, 0], [0, 3.0, 0]))
 
     hoehenkarte("wasser.hgt", 641, -80.0, 0.25, gelaende)
-    x = np.unique(np.concatenate([np.arange(-80, -28, 1.0), np.arange(-28, 28.01, 0.25), np.arange(29, 80.01, 1.0),
-                                  [-18.56, -18.54, 18.54, 18.56, -3.46, -3.44, 3.44, 3.46]]))
-    z = np.unique(np.concatenate([np.arange(-80, -50, 1.0), np.arange(-50, 40.01, 0.25), np.arange(41, 80.01, 1.0),
-                                  [-8.51, -8.49, -22.61, -22.59]]))
+    x = np.unique(
+        np.concatenate(
+            [
+                np.arange(-80, -28, 1.0),
+                np.arange(-28, 28.01, 0.25),
+                np.arange(29, 80.01, 1.0),
+                [-18.56, -18.54, 18.54, 18.56, -3.46, -3.44, 3.44, 3.46],
+            ]
+        )
+    )
+    z = np.unique(
+        np.concatenate(
+            [
+                np.arange(-80, -50, 1.0),
+                np.arange(-50, 40.01, 0.25),
+                np.arange(41, 80.01, 1.0),
+                [-8.51, -8.49, -22.61, -22.59],
+            ]
+        )
+    )
 
     def farbe(X, Z):
         P = np.stack([X * 0.3, Z * 0.3, X * 0], -1).reshape(-1, 3)

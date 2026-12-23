@@ -146,3 +146,40 @@ fn waters_lie_above_each_other() {
     assert_eq!((y(0.5).1.y, y(5.5).1.y), (1.0, 6.0));
     assert!((y(5.5).1.depth - 0.8).abs() < 1e-3 && (y(0.2).1.depth - 1.0).abs() < 1e-3);
 }
+/// Kisten und ein Boot in einem kleinen Becken. Gibt größte Unruhe und verlorenes Wasser in den letzten Sekunden zurück
+fn harbour(seconds: usize) -> (f32, f64) {
+    let mut phys = Phys::default();
+    let d = WaterDesc { pos: Vec3::Y * 2.0, ..desc([14.0, 10.0], 0.25) };
+    for (k, m) in [230.0, 190.0, 280.0].into_iter().enumerate() {
+        let c = crate::scene::ColliderDesc { shape: "box".into(), size: vec![0.43; 3], offset: Vec3::ZERO };
+        let at = Vec3::new(k as f32 * 2.1 - 5.0, 2.4, 1.5);
+        phys.dynamic(10 + k as u32, &c, at, glam::Quat::IDENTITY, Vec3::ONE, m).unwrap();
+    }
+    let boat = crate::phys::BoatDesc { size: [5.2, 1.75, 0.8], mass: 700.0, ..Default::default() };
+    phys.launch(20, &boat, Vec3::new(2.0, 2.3, -2.0), glam::Quat::from_rotation_y(1.2), 1.0).unwrap();
+    let (mut p, set) = pools(d, &mut phys);
+    let before = p.list[0].basin.as_ref().unwrap().g.volume();
+    let mut rough = 0.0f32;
+    for k in 0..seconds * 60 {
+        p.step(&set, &mut phys, None, DT, 0.0, Vec3::ZERO);
+        let mut out = crate::phys::Wake::default();
+        phys.float(DT, &|at| p.at(&set, at).map(|s| s.1), &mut out);
+        p.pushes.append(&mut out.pushes);
+        phys.step(DT, |_, _, _| {});
+        if k > (seconds - 5) * 60 {
+            let g = &p.list[0].basin.as_ref().unwrap().g;
+            let wet = |k: &usize| g.h[*k] > 0.0;
+            let mid =
+                (0..g.h.len()).filter(wet).map(|k| g.level(k)).sum::<f32>() / (0..g.h.len()).filter(wet).count() as f32;
+            rough = (0..g.h.len()).filter(wet).fold(rough, |m, k| m.max((g.level(k) - mid).abs()));
+        }
+    }
+    let after = p.list[0].basin.as_ref().unwrap().g.volume();
+    (rough, after - before)
+}
+#[test]
+fn floating_things_come_to_rest_and_lose_no_water() {
+    // 1,4 Tonnen verdrängen 1,4 Kubikmeter. Ein Teil davon lag schon am Anfang im Wasser
+    let (rough, more) = harbour(40);
+    assert!(rough < 0.035 && more > 0.8 && more < 1.4, "{rough} {more}");
+}
