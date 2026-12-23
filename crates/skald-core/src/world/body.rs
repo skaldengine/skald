@@ -80,10 +80,8 @@ impl World {
                 continue;
             }
             let e = &mut self.entities[i];
-            if let Some(b) = &mut e.body
-                && b.on
-                && b.mass <= 0.0
-            {
+            // Auch was zerbrach und keinen eigenen Körper mehr hat, nimmt auf dem Rest mit, der noch steht
+            if let Some(b) = e.body.as_mut().filter(|b| b.mass <= 0.0) {
                 self.phys.note(e.id, b.rode, at);
                 b.rode = at;
             }
@@ -118,6 +116,7 @@ impl World {
         if e.boat.is_some() && at.0.is_finite() && at.1.is_finite() {
             self.phys.berth(e.id, at.0, at.1);
         }
+        self.phys.move_ruin(e.id, at.0, at.1);
         if e.body.as_ref().is_none_or(|b| !b.on || b.at == at) {
             return;
         }
