@@ -1,5 +1,5 @@
 //! Einen Querschnitt eine Linie entlangziehen.
-use super::{Point, Sheet};
+use super::{PLAIN, Point, Sheet};
 use glam::{Vec2, Vec3};
 
 /// Eine Stelle des Querschnitts: Meter nach rechts, Meter nach oben, Anteil der Textur
@@ -45,6 +45,7 @@ pub fn sweep(
                     pos: p[i][j] - out.origin,
                     normal: across.cross(along).normalize_or(Vec3::Y),
                     uv: Vec2::new(all[i][k][j].u, at(i) / tile.max(0.01)),
+                    ink: PLAIN,
                 });
             }
         }
@@ -71,7 +72,12 @@ pub fn cap(out: &mut Sheet, s: f32, section: &[Vec<Cut>], end: bool, place: impl
     let out_of = if end { ahead } else { -ahead };
     let flip = turn.dot(out_of) < 0.0;
     let normal = if flip { -turn } else { turn };
-    out.points.extend(p.iter().map(|(q, c)| Point { pos: *q - out.origin, normal, uv: Vec2::new(c.x, c.y) }));
+    out.points.extend(p.iter().map(|(q, c)| Point {
+        pos: *q - out.origin,
+        normal,
+        uv: Vec2::new(c.x, c.y),
+        ink: PLAIN,
+    }));
     for k in 1..p.len() as u32 - 1 {
         out.tris.push(if flip { [first, first + k + 1, first + k] } else { [first, first + k, first + k + 1] });
     }

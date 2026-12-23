@@ -2,6 +2,7 @@
 //! in Stücken, die einzeln geladen und ausgelassen werden können.
 mod along;
 mod parts;
+mod stones;
 mod sweep;
 #[cfg(test)]
 mod tests;
@@ -19,7 +20,11 @@ pub struct Point {
     pub pos: Vec3,
     pub normal: Vec3,
     pub uv: Vec2,
+    /// Wie viel Licht hierher kommt und wie hell es ist, siehe [`PLAIN`]
+    pub ink: [u8; 2],
 }
+/// Nichts verdeckt es, und es ist so hell wie sein Material
+pub const PLAIN: [u8; 2] = [255, 128];
 #[derive(Clone, Debug, Default)]
 pub struct Sheet {
     /// Linie, Teil und Nummer: `pass_road_3`
@@ -31,6 +36,8 @@ pub struct Sheet {
     pub tris: Vec<[u32; 3]>,
     /// Man steht darauf oder stößt dagegen
     pub solid: bool,
+    /// Nur zum Anstoßen da, was man sieht, ist ein anderer
+    pub hidden: bool,
 }
 /// Länge eines Stücks in Metern
 const PIECE: f32 = 48.0;

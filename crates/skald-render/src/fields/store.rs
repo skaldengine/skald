@@ -53,9 +53,9 @@ pub struct FieldGpu {
     pub pad_w: u32,
     /// Nummern von Materialien, siehe `KindGpu::paint`
     pub paints: u64,
-    /// Eigene Sichtweite jedes Blocks, 0 = es gilt nur `far`. Bei Gras negativ. Dazu die Grenze dieses Bildes: für Gras
-    /// und für alles andere
-    pub reaches: u64,
+    /// Je Block eigene Sichtweite, bei Gras negativ, und seit wann er wächst. 0 = es gilt nur `far`. Dazu die Grenze
+    /// dieses Bildes: für Gras und für alles andere
+    pub marks: u64,
     pub limit: [f32; 2],
 }
 /// Platz für sichtbare Kopien: am Anfang und höchstens
