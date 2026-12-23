@@ -18,6 +18,8 @@ pub struct WheelOut {
     pub flow: Vec3,
     pub surface: u8,
     pub wet: f32,
+    /// Anteil der Haftung, den stehendes Wasser gerade nimmt: Aquaplaning
+    pub float: f32,
     pub who: u32,
     /// Kraft des Reifens auf das Auto, N
     pub force: Vec3,

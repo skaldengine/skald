@@ -35,11 +35,17 @@ pub struct Stage {
     built: Option<u32>,
 }
 /// Was in einer Karte steht: Name eines Prefabs, Stelle, eigener Name
-pub(super) type Guest = (String, Vec2, String);
+pub(crate) type Guest = (String, Vec2, String);
 
+impl Stage {
+    /// Karten kamen oder gingen: Beim nächsten Mal alles Feste neu bilden
+    pub(crate) fn forget(&mut self) {
+        self.built = None;
+    }
+}
 impl Plane {
     /// Eine Karte laden und dazustellen. Zurück kommt, was in ihr stehen soll
-    pub(super) fn lay(&mut self, d: &MapDesc) -> Result<Vec<Guest>> {
+    pub(crate) fn lay(&mut self, d: &MapDesc) -> Result<Vec<Guest>> {
         let texels = self.desc.canvas.texels;
         let tint = d.tint.unwrap_or([1.0; 3]);
         if is_drawn(&d.file) {
@@ -72,7 +78,7 @@ impl Plane {
         self.desc.layers[layer].parallax.both() == [1.0; 2]
     }
     /// Festes neu bilden, wenn sich eine Karte geändert hat
-    pub(super) fn renew(&mut self) {
+    pub(crate) fn renew(&mut self) {
         let now = self.stage.maps.iter().fold(self.stage.maps.len() as u32, |n, m| n.wrapping_add(m.map.version));
         if self.stage.built == Some(now) {
             return;
@@ -100,7 +106,7 @@ impl Plane {
 }
 impl World {
     /// Karten und Gelenke der Szene aufbauen, und was in den Karten steht
-    pub(crate) fn lay_maps(&mut self, mut born: impl FnMut(u32, &EntityDesc)) -> Result<()> {
+    pub(crate) fn lay_maps(&mut self, born: impl FnMut(u32, &EntityDesc)) -> Result<()> {
         let Some(p) = &mut self.flat else { return Ok(()) };
         let mut guests = vec![];
         for (i, m) in p.desc.maps.clone().iter().enumerate() {
@@ -108,6 +114,12 @@ impl World {
             guests.extend(p.lay(m).with_context(at)?);
         }
         p.renew();
+        self.host(guests, born)?;
+        let joints = self.flat.as_ref().map(|p| p.desc.joints.clone()).unwrap_or_default();
+        joints.iter().try_for_each(|j| self.join2(j))
+    }
+    /// Was in Karten steht, an seinen Platz
+    pub(crate) fn host(&mut self, guests: Vec<Guest>, mut born: impl FnMut(u32, &EntityDesc)) -> Result<()> {
         for (name, at, own) in guests {
             let put = || format!("'{name}' in a map at {}, {}", at.x, at.y);
             let prefab = self.scene.prefabs.get(&name).cloned();
@@ -125,7 +137,6 @@ impl World {
                 born(self.spawn(&e).with_context(put)?, &e);
             }
         }
-        let joints = self.flat.as_ref().map(|p| p.desc.joints.clone()).unwrap_or_default();
-        joints.iter().try_for_each(|j| self.join2(j))
+        Ok(())
     }
 }

@@ -26,6 +26,14 @@ impl Car {
         let Pedals { throttle, brake, .. } = self.pedals;
         let (t, b) = if self.auto && self.s.gear < 0 { (brake, throttle) } else { (throttle, brake) };
         let still = self.auto && t < 0.02 && self.s.vel.length() < 0.6 && self.s.air == 0.0;
+        // Der Begrenzer der Boxengasse nimmt das Gas weg
+        let t = t.min(((self.cap - self.speed()) * 0.7).clamp(0.0, 1.0));
+        let (t, b) = match &self.desc.lean {
+            None => (t, b),
+            // Wer liegt, gibt kein Gas mehr
+            Some(_) if self.s.down => (0.0, 1.0),
+            Some(_) => self.both_wheels(t, b),
+        };
         (t.clamp(0.0, 1.0), b.clamp(0.0, 1.0).max(if still { 0.3 } else { 0.0 }))
     }
     /// Lenkung am Rad ein Stück weiter
@@ -72,7 +80,7 @@ impl Car {
         let k = self.help.stability.max(if self.pedals.pilot { 0.4 } else { 0.0 });
         let local = self.s.rot.inverse() * self.s.vel;
         let v = -local.z;
-        if k <= 0.0 || v < 6.0 || self.s.air > 0.0 {
+        if k <= 0.0 || v < 6.0 || self.s.air > 0.0 || self.desc.lean.is_some() {
             return [0.0; 4];
         }
         let grip = self.grip.iter().sum::<f32>() / self.desc.mass;

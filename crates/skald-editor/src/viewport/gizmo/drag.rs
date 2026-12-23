@@ -1,5 +1,5 @@
 //! An einem Griff ziehen: Die Dinge der Welt folgen sofort, der Text bekommt am Ende einen einzigen Schritt.
-use super::{Frame, Handle, snap};
+use super::{Frame, Handle, settle::settle, snap};
 use crate::{
     editor::Cx,
     pose::{self, Change, Pose},
@@ -130,7 +130,10 @@ impl Drag {
         let f = self.frame;
         let mut c = Change::at(f.at, f.axes);
         match self.handle {
-            Handle::Surface => self.settle(cx, p, m, mods, &mut c, on.then_some(moves)),
+            Handle::Surface => {
+                let what = (&f, &self.items[..], &self.own);
+                c = settle(cx, p, m, mods, what, on.then_some(moves)).unwrap_or(c);
+            }
             Handle::Move(_) | Handle::Plane(_) => {
                 c.shift = q - self.point;
                 if corner && let Some(to) = surface::vertex(cx, p, m, |id| !self.own.contains(&id), 40.0) {
@@ -175,24 +178,6 @@ impl Drag {
         };
         let from = if f.axes.abs_diff_eq(Quat::IDENTITY, 1e-5) { f.at } else { Vec3::ZERO };
         f.axes * snap::grid(from, own, free, s)
-    }
-    /// Auf die Fläche unter der Maus stellen
-    fn settle(&self, cx: &mut Cx, p: &Proj, m: Pos2, mods: Modifiers, c: &mut Change, grid: Option<f32>) {
-        let (o, d) = p.ray(m);
-        let Some(hit) = surface::ray(cx, o, d, &self.own) else { return };
-        c.shift = hit.pos - self.frame.at;
-        if let Some(s) = grid {
-            if self.frame.flat {
-                c.shift = snap::grid(self.frame.at, c.shift, [true, true, false], s);
-                return;
-            }
-            // Nur in der Ebene rasten, die Höhe gibt die Fläche vor
-            c.shift = snap::grid(self.frame.at, c.shift, [true, false, true], s).with_y(c.shift.y);
-        }
-        if mods.shift && !self.frame.flat {
-            let up = self.items.last().map_or(Vec3::Y, |i| i.1.rot * Vec3::Y);
-            c.turn = Quat::from_rotation_arc(up.normalize(), hit.normal);
-        }
     }
     /// Welt und, wo nötig, Text dem Griff nachführen
     fn show(&self, cx: &mut Cx) {

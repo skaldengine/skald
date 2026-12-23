@@ -4,7 +4,7 @@ use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 
 const TEXT: &str = include_str!("../../presets/tyres.toml");
-pub const TYRES: [&str; 9] = ["road", "sport", "semi", "slick", "rain", "gravel", "offroad", "kart", "truck"];
+pub const TYRES: [&str; 10] = ["road", "sport", "semi", "slick", "rain", "gravel", "offroad", "kart", "truck", "bike"];
 
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -23,6 +23,9 @@ pub struct TyreDesc {
     pub spring: f32,
     /// Rollwiderstand als Anteil der Last
     pub roll: f32,
+    /// Wie rund der Querschnitt ist: 0 = flach wie am Auto, 1 = wie am Motorrad, das sich hineinlegt
+    #[serde(default)]
+    pub round: f32,
 }
 impl TyreDesc {
     /// `own` kennt die Reifen des Autos und des Spiels

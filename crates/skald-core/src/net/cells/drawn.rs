@@ -225,7 +225,8 @@ impl Seen<'_> {
         if let Some(t) = self.held_text(F::Worn) {
             rig.worn.fill(None);
             let all: Vec<usize> = t.split(' ').filter_map(|n| n.parse().ok()).collect();
-            for p in all.chunks_exact(2).filter(|p| p[1] <= rig.worn.len()) {
+            let most = rig.worn.len();
+            for p in all.chunks_exact(2).filter(|p| p[1] <= most) {
                 if let Some(w) = rig.worn.get_mut(p[0]) {
                     *w = Some(p[1].checked_sub(1));
                 }

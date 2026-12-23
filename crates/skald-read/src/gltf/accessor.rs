@@ -66,6 +66,9 @@ impl Doc {
         ensure!(step >= row, "accessor {i}: its entries overlap");
         let end = l.count.saturating_sub(1).saturating_mul(step).saturating_add(off).saturating_add(row);
         ensure!(l.count == 0 || end <= b.len(), "accessor {i} lies outside the data");
+        if l.count == 0 {
+            return Ok(vec![]);
+        }
         let at = |k: usize| off + k / l.width * step + k % l.width * size;
         Ok((0..l.count * l.width).map(|k| l.number(&b[at(k)..])).collect())
     }
@@ -88,7 +91,7 @@ impl Doc {
             width,
         };
         let mut v = if a["bufferView"].is_null() {
-            ensure!(layout.count < 1 << 24, "accessor {i} is too large");
+            ensure!(layout.count < 1 << 24 && layout.count * width < 1 << 26, "accessor {i} is too large");
             vec![0.0; layout.count * width]
         } else {
             self.numbers(i, a, layout)?
