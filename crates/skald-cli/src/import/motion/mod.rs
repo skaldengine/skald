@@ -71,7 +71,7 @@ fn readable(p: &Path) -> bool {
 fn read(p: &Path, clip: Option<&str>) -> Result<Source> {
     let name = || p.display().to_string();
     if is(p, "bvh") {
-        let b = std::fs::read(p).with_context(name)?;
+        let b = skald_read::load(p)?;
         return bvh::parse(&String::from_utf8_lossy(&b)).with_context(name);
     }
     ensure!(readable(p), "{}: motions come from {}, .bvh or .vrma", p.display(), skald_read::endings());

@@ -43,7 +43,13 @@ impl Build<'_> {
                 self.note(format!("The picture '{short}' is missing. Put it next to the model and import again"));
                 return None;
             };
-            crate::load(&p).ok()?
+            match crate::load(&p) {
+                Ok(b) => b,
+                Err(e) => {
+                    self.note(format!("The picture '{short}' is left out: {e:#}"));
+                    return None;
+                }
+            }
         } else {
             t.content.to_vec()
         };

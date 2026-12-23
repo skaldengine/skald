@@ -89,6 +89,7 @@ impl Doc {
         Ok(d)
     }
     pub fn parse(b: &[u8], dir: &Path) -> Result<Self> {
+        let b = b.strip_prefix(b"\xef\xbb\xbf").unwrap_or(b);
         let (json, mut bin) = if b.starts_with(b"glTF") { chunks(b)? } else { (b, None) };
         let j: Value = serde_json::from_slice(json).context("neither .glb nor .gltf (the JSON cannot be read)")?;
         ensure!(j["asset"]["version"].as_str().is_some_and(|v| v.starts_with("2.")), "only glTF 2.0 is supported");
