@@ -25,6 +25,12 @@ The shaders of FSR 3.1 are under the MIT licence of AMD. Add the text of `docs/l
 
 If a pack file is missing, damaged or comes from another build, the game says so and names the file.
 
+## Licence and credits
+
+Skald is under the [Apache License 2.0](../../LICENSE). Your game belongs to you: you can sell it and keep its source closed. Add the text of the licence to your credits or as a file.
+
+We would be glad to find "Made with Skald" in the credits of your game. This is a request, not a condition. A game from `skald new` shows the line in its pause menu, from `scripts/start.luau`.
+
 ## Ways to split
 
 In `game.toml`:
