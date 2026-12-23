@@ -44,7 +44,8 @@ local function look()
     local max = math.min(S.options.width * math.max(1, size() / 1.3), ui.width - 80)
     return { style = "subtitle", size = s.size * size(), max = max, even = true, align = 0.5 }
 end
--- Zeile zeigen. l: who (Name), text, secs, color, quiet (Nebenbei Gesagtes, weicht der Hauptzeile)
+-- Zeile zeigen. l: who (Name), text, secs, color, quiet (Nebenbei Gesagtes, weicht der Hauptzeile),
+-- hold (bleibt stehen, bis jemand sie wegnimmt; lange Zeilen blättern trotzdem bis zum letzten Teil)
 function S.show(l)
     l.t = 0
     l.secs = l.secs or S.time(l.text)
@@ -89,7 +90,8 @@ local function draw(l, base)
             break
         end
     end
-    local a = clamp(math.min((l.t - part.from) / 0.15, (l.secs - l.t) / 0.25), 0, 1)
+    if not part then return end
+    local a = clamp(math.min((l.t - part.from) / 0.15, if l.hold then 1 else (l.secs - l.t) / 0.25), 0, 1)
     if a <= 0 then return end
     local o = look()
     if l.quiet then a *= 0.8 end
@@ -131,7 +133,7 @@ on_tick(function(_, real)
     for _, l in { now or false, faint or false } do
         if l then
             l.t += real
-            if l.t >= l.secs then S.clear(l) end
+            if l.t >= l.secs and not l.hold then S.clear(l) end
         end
     end
 end, -80)

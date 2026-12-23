@@ -107,6 +107,9 @@ end
 return function(t)
     local op = t.talk.ops[t.pc]
     if not op then return false end
+    -- Wer inzwischen aus der Welt ist, hört nicht mehr zu
+    if t.last and not t.last.alive then t.last = nil end
+    if t.with and not t.with.alive then t.with = nil end
     t.pc += 1
     return do_op[op.op](t, op) ~= false
 end
