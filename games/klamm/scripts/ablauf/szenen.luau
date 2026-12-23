@@ -46,7 +46,7 @@ function M.auftritt()
     if (M.lies("versuche") or 0) <= 1 then
         go(function()
             wait(1)
-            A.hinweis("dodge", "Ausweichen", 3.5)
+            A.hinweis("dodge", tr("hinweis.ausweichen"), 3.5)
             wait(9)
             A.hinweis("block", "Im letzten Moment blocken: Parade", 4.5)
         end)
@@ -130,7 +130,7 @@ function M.sieg()
     A.sperre = nil
     W.klang("sieg")
     M.musik("musik_sieg", 0.7, 1)
-    A.meldung("Die Quelle atmet", "Orun ruht", 6.5, { 0.88, 0.78, 0.55 })
+    A.meldung(tr("meldung.quelle"), tr("meldung.ruht"), 6.5, { 0.88, 0.78, 0.55 })
     M.setze("frei")
     emit("kampf_gewonnen", {})
     if M.O.sieg then M.O.sieg() end
@@ -150,7 +150,7 @@ function M.tod()
     M.merke("dauer", time.now - (M.anfang or 0))
     W.zeitlupe(0.35, 0.5, 0.6)
     wait_real(1.2)
-    A.meldung("Gefallen", nil, 4.2, { 0.66, 0.16, 0.12 })
+    A.meldung(tr("meldung.gefallen"), nil, 4.2, { 0.66, 0.16, 0.12 })
     A.sperre = true
     wait_real(0.9)
     M.weiter = false

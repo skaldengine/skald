@@ -20,11 +20,22 @@ klang = "drache_bruellen"
 bei = 64
 was = "hinweis"
 taste = "heal"
-text = "Trinken heilt"
+text = "hinweis.trinken"
+
+[[fund]]                    # was am Weg liegt, Texte in codex/
+ort = [10.54, 66.59]
+weit = 3.4
+hoch = 0.5
+eintrag = "laibe"
+[[fund]]
+ort = [-5.75, 38.7]
+weit = 2.0
+hoch = 0.5
+eintrag = "klinge"
 
 [ende]
 dauer = 46
 ort = [[2.5, 1.7, 6], [6, 3.2, 9], [9, 9, 10], [6, 18, 9], [3, 26, 6], [8, 33, -2]]
 blick = [[0, 1.4, 0], [0, 2.5, -6], [0, 9, -24], [2, 20, -26], [10, 32, -16], [17, 46, -12]]
 offen = [44, 58]
-text = [["Die Klamm", "Ende"], ["Mit Dank", "an alle, die Modelle, Klänge und Schriften frei teilen: siehe lizenzen/"], ["Skald", "Eine Engine ohne Editor"]]
+text = ["ende.klamm", "ende.dank", "ende.skald"]     # je _oben und _unten in texts/

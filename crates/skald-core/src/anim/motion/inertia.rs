@@ -12,7 +12,7 @@ pub(super) struct Off {
 impl Off {
     /// Kritisch gedämpft gegen null. `half`: Sekunden, bis die Hälfte weg ist
     pub fn decay(&mut self, half: f32, dt: f32) {
-        let y = 0.693_147_2 * 2.0 / half.max(1e-4);
+        let y = std::f32::consts::LN_2 * 2.0 / half.max(1e-4);
         let j = self.v + self.x * y;
         let e = (-y * dt).exp();
         self.x = e * (self.x + j * dt);

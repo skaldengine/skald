@@ -7,7 +7,7 @@ local O = P.O
 
 local TUN = {}
 
-function TUN.hinweis(o) A.hinweis(o.taste, o.text, o.dauer) end
+function TUN.hinweis(o) A.hinweis(o.taste, tr(o.text), o.dauer) end
 
 TUN.beben = require("gang/beben")
 
@@ -48,7 +48,8 @@ local function erwachen()
     h:szene(false)
     K.dahinter(h.e, h.e.yaw, 2.2)
     A.sperre = nil
-    A.name("Tempel der Quelle", "Tief unter der Klamm", 4.6)
+    A.name(tr("titel.tempel"), tr("titel.tief"), 4.6)
+    emit("tempel_erwacht", {})
 end
 
 local function ereignisse()
