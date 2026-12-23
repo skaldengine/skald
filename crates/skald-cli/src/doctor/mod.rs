@@ -1,0 +1,140 @@
+//! `skald doctor`: was dieser Rechner kann. Mit `--report` entsteht eine einzige Datei für jemanden, der den Fehler
+//! auf einer fremden Karte suchen soll: Eckdaten, Zeiten, Bilder und Meldungen, ohne Persönliches.
+mod html;
+mod ill;
+mod scrub;
+pub mod shoot;
+mod trial;
+
+use crate::{boot, crash, hitch};
+use anyhow::{Context, Result};
+use serde_json::{Value, json};
+use skald_gpu::{CardInfo, EXTRAS, Usual, cards};
+use std::path::{Path, PathBuf};
+
+#[derive(Clone, Default)]
+#[cfg_attr(feature = "dev", derive(clap::Args))]
+pub struct Opts {
+    /// Render the fixed views of the game and write everything into one HTML file that you can send to somebody
+    #[cfg_attr(feature = "dev", arg(long))]
+    pub report: bool,
+    /// Where to write the report, default skald-report.html
+    #[cfg_attr(feature = "dev", arg(short, long))]
+    pub out: Option<PathBuf>,
+    /// Pictures in the report
+    #[cfg_attr(feature = "dev", arg(long, default_value_t = 10))]
+    pub pictures: usize,
+    /// Used by --report itself: render the views into this folder
+    #[cfg_attr(feature = "dev", arg(long, hide = true))]
+    pub shoot: Option<PathBuf>,
+}
+
+pub fn run(root: &Path, game: &str, validate: bool, o: &Opts) -> Result<()> {
+    if let Some(dir) = &o.shoot {
+        return shoot::run(root, game, validate, dir, o.pictures);
+    }
+    let mut v = facts(root)?;
+    if !o.report {
+        println!("{v:#}");
+        return Ok(());
+    }
+    let notes = boot::notes_dir(root);
+    let out = place(o.out.as_deref(), &notes)?;
+    println!("Rendering {} views of '{game}' several times, this takes a few minutes …", o.pictures);
+    let trials = trial::all(root, &notes.join("doctor"), game, o.pictures, v["validation_layer"] == json!(true))?;
+    v["game"] = json!(game);
+    v["trials"] = trials.iter().map(|t| t.facts.clone()).collect();
+    v["last_crash"] = last_crash(&notes);
+    v["hitches"] = last_hitches(&notes);
+    let page = html::page(&v, &trials)?;
+    std::fs::write(&out, page).with_context(|| format!("could not write {}", out.display()))?;
+    println!("Written: {}", std::path::absolute(&out)?.display());
+    println!("Nothing was sent. Open the file in a browser to see what is in it, then send it yourself.");
+    Ok(())
+}
+
+/// Wohin der Bericht kommt, vor der langen Arbeit geprüft: Ein Spiel liegt oft in einem Ordner ohne Schreibrecht.
+fn place(wish: Option<&Path>, notes: &Path) -> Result<PathBuf> {
+    let works = |p: &Path| std::fs::OpenOptions::new().create(true).append(true).open(p).map(drop);
+    if let Some(p) = wish {
+        works(p).with_context(|| format!("could not write {}", p.display()))?;
+        return Ok(p.into());
+    }
+    let here = PathBuf::from("skald-report.html");
+    if works(&here).is_ok() {
+        return Ok(here);
+    }
+    std::fs::create_dir_all(notes)?;
+    Ok(notes.join(here))
+}
+
+/// Rechner, Karten und Werkzeuge
+pub fn facts(root: &Path) -> Result<Value> {
+    let all = cards()?;
+    let best = all.iter().filter(|c| c.lacks.is_empty()).max_by_key(|c| (c.kind == "discrete", c.vram));
+    let layer = skald_gpu::has_validation(&root.join("tools/vksdk/Bin"));
+    let warnings = ill::warnings(&all, best);
+    Ok(json!({
+        "skald": env!("CARGO_PKG_VERSION"),
+        "system": format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
+        "threads": std::thread::available_parallelism().map_or(0, |n| n.get()),
+        "card": best.map(|c| c.name.clone()),
+        "cards": all.iter().map(card).collect::<Vec<_>>(),
+        "features": best.map(|_| features()).transpose()?,
+        "validation_layer": layer,
+        "shader_compiler": compiler(root),
+        "warnings": warnings,
+    }))
+}
+fn card(c: &CardInfo) -> Value {
+    let limits: serde_json::Map<String, Value> = c.limits.iter().map(|(n, v)| (n.to_string(), json!(v))).collect();
+    json!({
+        "name": c.name, "kind": c.kind, "vendor": format!("{:#06x}", c.vendor), "device": format!("{:#06x}", c.device),
+        "driver": c.driver, "vulkan": c.vulkan, "memory_mb": c.vram >> 20, "missing": c.lacks,
+        "queues": c.queues.iter().map(|(n, t)| format!("{n} × {t}")).collect::<Vec<_>>(),
+        "limits": limits, "extensions": c.extensions.len(),
+    })
+}
+/// Die Tabelle der Möglichkeiten, die nicht jede Karte hat
+fn features() -> Result<Value> {
+    let has = skald_gpu::survey_extras()?;
+    let row = |e: &skald_gpu::ExtraInfo| {
+        let state = match (has.can(e.id), e.state) {
+            (false, _) => "missing",
+            (_, Usual::Planned) => "available, not used yet",
+            (_, Usual::Off) if !has.has(e.id) => "available, off unless SKALD_WITH names it",
+            _ if has.has(e.id) => "used",
+            _ => "switched off by SKALD_WITHOUT",
+        };
+        json!({
+            "name": e.name, "state": state, "for": e.used, "without_it": e.otherwise, "needs": e.needs,
+        })
+    };
+    Ok(EXTRAS.iter().map(row).collect())
+}
+#[cfg(feature = "dev")]
+fn compiler(root: &Path) -> Value {
+    let v = std::process::Command::new(boot::slangc(root)).arg("-v").output();
+    match v {
+        Ok(o) => json!(format!("slangc {}", String::from_utf8_lossy(&[o.stdout, o.stderr].concat()).trim())),
+        Err(_) => json!("missing: run scripts/setup.ps1 (Windows) or scripts/setup.sh (Linux)"),
+    }
+}
+#[cfg(not(feature = "dev"))]
+fn compiler(_: &Path) -> Value {
+    json!("not needed, the shaders are compiled")
+}
+fn last_crash(notes: &Path) -> Value {
+    let last = crash::folders(&notes.join("crash")).pop();
+    last.and_then(|p| std::fs::read_to_string(p.join("crash.txt")).ok()).map_or(Value::Null, |t| json!(t))
+}
+fn last_hitches(notes: &Path) -> Value {
+    hitch::list::list(notes, None).map_or(Value::Null, |mut v| {
+        let mut all = v["hitches"].take();
+        if let Some(l) = all.as_array_mut() {
+            l.truncate(5);
+            l.iter_mut().filter_map(|h| h.as_object_mut()).for_each(|h| drop(h.remove("folder")));
+        }
+        all
+    })
+}

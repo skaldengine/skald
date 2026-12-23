@@ -20,7 +20,7 @@ pub struct Rock {
     at: Pose,
 }
 /// Änderung an einem festen Körper: Ding und der Raum, den er einnahm oder einnimmt
-pub type Touch = (u32, Vec3, Vec3);
+pub type Moving = (u32, Vec3, Vec3);
 
 fn bounds(b: &Aabb) -> (Vec3, Vec3) {
     (super::g(b.mins), super::g(b.maxs))
@@ -83,7 +83,7 @@ impl Phys {
     pub fn listen(&mut self) {
         self.touched.get_or_insert_default();
     }
-    pub fn take_touched(&mut self) -> Vec<Touch> {
+    pub fn take_touched(&mut self) -> Vec<Moving> {
         self.touched.as_mut().map(std::mem::take).unwrap_or_default()
     }
     pub(super) fn touch(&mut self, id: u32) {

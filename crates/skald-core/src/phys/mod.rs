@@ -13,7 +13,7 @@ mod touch;
 pub use capsule::Build;
 pub use cast::Hit;
 pub use ground::{Footing, Ground};
-pub use rock::{Rock, Touch};
+pub use rock::{Moving, Rock};
 pub use segment::seg_seg;
 pub use solid::Solid;
 pub use touch::{Blob, Touch};
@@ -49,7 +49,7 @@ pub struct Phys {
     moved: Vec<Moved>,
     span: f32,
     /// Wo sich Festes geändert hat, falls jemand zuhört
-    touched: Option<Vec<Touch>>,
+    touched: Option<Vec<Moving>>,
 }
 /// Umzug eines festen Körpers in einem Bild
 #[derive(Clone, Copy, Debug)]

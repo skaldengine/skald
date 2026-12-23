@@ -100,11 +100,16 @@ impl Script {
         Ok(v.into_iter().map(|v| show.call::<String>(v)).collect::<R<Vec<_>>>()?.join(" "))
     }
 }
-/// Endlosschleifen abbrechen. Die Uhr wird vor jedem Aufruf neu gestellt.
+/// Endlosschleifen abbrechen. Die Uhr wird vor jedem Aufruf neu gestellt. Es zählt nur Zeit im Skript selbst: Lädt es
+/// etwas oder kommt der Prozess auf einem vollen PC nicht dran, rückt die Uhr mit vor.
 fn watch(lua: &Lua) -> Rc<Cell<Instant>> {
     let clock = Rc::new(Cell::new(Instant::now()));
     let c = clock.clone();
+    let last = Cell::new(Instant::now());
     lua.set_interrupt(move |_| {
+        let idle = last.replace(Instant::now()).elapsed().saturating_sub(Duration::from_millis(20));
+        // Vor dem Aufruf vergangene Zeit steckt schon nicht in der Uhr
+        c.set((c.get() + idle).min(Instant::now()));
         if c.get().elapsed() > Duration::from_secs(3) {
             return Err(mlua::Error::runtime(
                 "the script runs for more than 3 s: probably an endless loop without wait()",
