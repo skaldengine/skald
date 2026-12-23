@@ -9,7 +9,9 @@ from PIL import Image
 Image.MAX_IMAGE_PIXELS = None
 WURZEL = Path(__file__).resolve().parents[2]
 SCANS, SPIEL = WURZEL / "cache" / "scans", WURZEL / "games" / "klamm"
-SKALD = WURZEL / "target" / "release" / "skald"
+sys.path.insert(0, str(WURZEL / "art"))
+from szenen import programm  # noqa: E402
+
 MENGEN = {
     "fern_02",
     "grass_medium_01",
@@ -60,7 +62,7 @@ def modelle(nur):
     for o in sorted((SCANS / "modelle").iterdir()):
         if nur and o.name not in nur:
             continue
-        cmd = [str(SKALD), "--game", "klamm", "import", str(blaetter(o.name)), "--name", o.name, "--static"] + (
+        cmd = [programm(), "--game", "klamm", "import", str(blaetter(o.name)), "--name", o.name, "--static"] + (
             ["--split"] if o.name in MENGEN else []
         )
         r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf8", cwd=WURZEL)

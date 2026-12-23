@@ -510,7 +510,7 @@ stand_in = "village_far"        # coarse model for the distance
 
 A zone brings its entities, scatter, lights, fire, water, mist and height map. Of its `env` only `indoor` applies. The rest of it, `camera` and `script` count only when it is started as a scene of its own, for example with `skald dev --headless --scene village` while you build it. It does not need a script. A zone without `height` stands on the ground of the main scene. Where height maps overlap, the one of the later zone counts. Names have to be unique in the whole world, and a zone cannot contain zones.
 
-A zone always comes back as its file describes it. What the player changed there belongs in [`store`](scripting.md#store): react to the event [`zone`](scripting.md#events) and put it in order.
+A zone comes back as its file describes it. With [`remember = "zones"`](saving.md) it comes back the way it was left. Without it, what the player changed there belongs in [`store`](scripting.md#store): react to the event [`zone`](scripting.md#events) and put it in order.
 
 - A zone needs two and a half seconds to appear. Choose `near` larger than the way a character can run in that time.
 - After a cut, or when the camera jumps more than 25 m, everything near is there at once. The picture waits if it has to.

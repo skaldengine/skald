@@ -1,0 +1,78 @@
+# Texts that become true once the demo games have repositories of their own. Fill in the addresses, then run
+# `python scripts/next_release.py scripts/demos/apart/list.toml`. Every `now` has to stand in its file exactly once.
+what = "the demo games in repositories of their own"
+# Zeilen, die danach noch jemand ansehen muss
+old = '--game (klamm|winterwacht|weltenflug)|games/(klamm|winterwacht|weltenflug)|scripts/demos|demos\.md#assets'
+
+[words]
+KLAMM = ""
+WINTERWACHT = ""
+WELTENFLUG = ""
+
+[[page]]
+file = "docs/en/demos.md"
+by = "demos.md"
+
+[[page]]
+file = "examples.toml"
+by = "examples.toml"
+
+[[text]]
+file = "README.md"
+now = "one of the three demo games in this repository."
+then = "one of the three [demo games](docs/en/demos.md)."
+
+[[text]]
+file = "README.md"
+now = "`skald --game weltenflug play --no-vsync --bench 88` repeats the first row on your machine."
+then = "`skald play --no-vsync --bench 88` in the folder of [Weltenflug](WELTENFLUG) repeats the first row on your machine."
+
+[[text]]
+file = "README.md"
+now = "**The demo games** are examples, no game needs them. Winterwacht and Weltenflug are ready to run in the [release](https://github.com/vibec-studios/skald/releases/tag/v0.0.1). Weltenflug comes in two parts, unpack both into the same folder. [How to change them, and where Klamm is](docs/en/demos.md)."
+then = "**The demo games** are examples, no game needs them. [Winterwacht](WINTERWACHT), [Weltenflug](WELTENFLUG) and [Klamm](KLAMM) have repositories of their own."
+
+[[text]]
+file = "README.md"
+now = "| [The demo games](docs/en/demos.md) | Play them, get their files, build them again |"
+then = "| [The demo games](docs/en/demos.md) | What they show and where they are |"
+
+[[text]]
+file = "README.md"
+now = "| `games/`, `examples/` | The three demos and the laboratory as text files. The engine does not need them. |"
+then = "| `games/labor` | The laboratory: a small scene for every feature. The recipes and tests of the engine come from it. |"
+
+[[text]]
+file = "README.md"
+now = "| `art/` | Python scripts that generate the models, textures and sounds of the demos |"
+then = "| `art/` | Python tools that compute models, textures and sounds, and the scripts of the laboratory |"
+
+[[text]]
+file = "README.md"
+now = "This covers the engine, the demo games and the scripts in `art/` with the models, textures and sounds they generate. The scanned rocks, plants, ground textures and the sky of Klamm come from [Poly Haven](https://polyhaven.com), the sculptures in its temple from 3D scans of the [Smithsonian](https://www.si.edu/openaccess). Both are in the public domain (CC0). Some sounds and pieces of music in Klamm are under CC BY, among them music by Kevin MacLeod, and its titles use the font Cinzel under the SIL Open Font License. Authors and links are listed in [`games/klamm/lizenzen`](games/klamm/lizenzen)."
+then = "This covers the engine, the laboratory and the scripts in `art/` with the models, textures and sounds they generate. The repositories of the demo games name their own sources."
+
+[[text]]
+file = "README.md"
+now = "None of these files except the font and the shaders are part of the repository. "
+then = ""
+
+[[text]]
+file = "AGENTS.md"
+now = "The demo games `winterwacht`, `weltenflug` and `klamm` need their models, textures and sounds, see `docs/en/demos.md`. If those are missing, work with a game from `skald new`."
+then = "The only game in this repository is `labor`, a scene for every feature. It needs models, textures and sounds, see `games/labor/README.md`. If those are missing, work with a game from `skald new`. The demo games have repositories of their own, see `docs/en/demos.md`."
+
+[[text]]
+file = "AGENTS.md"
+now = "`skald shot --scene winterwacht --cam"
+then = "`skald shot --scene start --cam"
+
+[[text]]
+file = "docs/en/upscaling.md"
+now = "skald --game klamm upscale --bot weg --at 40 --crop 900,400,640,400"
+then = "skald upscale --bot weg --at 40 --crop 900,400,640,400     # a bot of your game"
+
+[[text]]
+file = "docs/en/getting-started.md"
+now = "| `held`, `boss` | entity names in the demo game Winterwacht | hero, boss |"
+then = "| `held`, `boss` | entity names in the demo games | hero, boss |"

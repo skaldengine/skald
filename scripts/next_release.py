@@ -1,16 +1,16 @@
-"""Puts the texts of the next release into README, documentation and website, see next_release.toml:
+"""Puts texts that were written ahead into README, documentation and website.
 
-python scripts/next_release.py --check   only see whether every text it would replace is still there
-python scripts/next_release.py           replace them, and name the lines that still speak of the version before
+python scripts/next_release.py [LIST] --check   only see whether every text it would replace is still there
+python scripts/next_release.py [LIST]           replace them, and name lines that may be out of date now
 
-Afterwards the entries that were used are gone from next_release.toml. Nothing is committed."""
+LIST is next_release.toml for the next release, or demos/apart/list.toml for the day the demo games have repositories of
+their own. Afterwards the entries that were used are gone from the list. Nothing is committed."""
 
 import re, subprocess, sys, tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-LIST = ROOT / "scripts/next_release.toml"
-OLD = re.compile(r"(?<![\d.])0\.0\.1\b|next version", re.I)
+LIST = next((Path(a).resolve() for a in sys.argv[1:] if a.endswith(".toml")), ROOT / "scripts/next_release.toml")
 
 
 def read(p):
@@ -27,25 +27,39 @@ def write(p, t, end):
 def main():
     raw, end = read(LIST)
     o = tomllib.loads(raw)
+    # Platzhalter in den neuen Texten: VERSION und was unter [words] steht
+    words = {"VERSION": o.get("version", ""), **o.get("words", {})}
     files, wrong = {}, []
+    check = "--check" in sys.argv
+    if not check and (empty := [w for w in o.get("words", {}) if not words[w]]):
+        sys.exit(f"Fill in first, under [words] in {LIST.name}: {', '.join(empty)}")
+
+    def fill(t):
+        for w, by in words.items():
+            t = t.replace(w, by)
+        return t
+
+    for e in o.get("page", []):
+        files[ROOT / e["file"]] = fill(read(LIST.parent / e["by"])[0]), read(ROOT / e["file"])[1]
     for e in o.get("text", []):
         p = ROOT / e["file"]
         text, ending = files.get(p) or read(p)
         n = text.count(e["now"])
         if n != 1:
             wrong.append(f"{e['file']}: found {n} times instead of once: {e['now'].strip().splitlines()[0][:90]}")
-        files[p] = text.replace(e["now"], e["then"].replace("VERSION", o["version"])), ending
+        files[p] = text.replace(e["now"], fill(e["then"])), ending
     if wrong:
-        sys.exit("Change scripts/next_release.toml together with these texts:\n  " + "\n  ".join(wrong))
-    if "--check" in sys.argv:
-        print(f"{len(o.get('text', []))} texts are ready for {o['version']}")
+        sys.exit(f"Change {LIST.name} together with these texts:\n  " + "\n  ".join(wrong))
+    if check:
+        print(f"{len(o.get('text', []) + o.get('page', []))} texts are ready for {o['what']}")
         return
     for p, (text, ending) in files.items():
         write(p, text, ending)
         print("changed", p.relative_to(ROOT).as_posix())
-    write(LIST, raw.split("[[text]]")[0].rstrip() + "\n", end)
+    write(LIST, re.split(r"\[\[(?:text|page)\]\]", raw)[0].rstrip() + "\n", end)
+    old = re.compile(o["old"], re.I)
     # What a release changes besides, a person has to decide
-    print("\nThese lines still speak of the version before. Look at each of them:")
+    print("\nThese lines may still speak of what was before. Look at each of them:")
     known = subprocess.run(["git", "ls-files", "*.md", "site", "examples.toml", "Cargo.toml"], cwd=ROOT, check=True,
                            capture_output=True, encoding="utf8").stdout.splitlines()
     for f in known:
@@ -56,7 +70,7 @@ def main():
         except UnicodeDecodeError:
             continue
         for n, line in enumerate(lines, 1):
-            if m := OLD.search(line):
+            if m := old.search(line):
                 print(f"  {f}:{n}: {line[max(m.start() - 50, 0):m.end() + 50].strip()}")
 
 

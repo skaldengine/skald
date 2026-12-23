@@ -1,6 +1,8 @@
 # Texts that become true with the next release, and the ones they replace. `python scripts/next_release.py` puts them in.
 # Every `now` has to stand in its file exactly once, CI checks it. Whoever changes such a sentence changes it here too.
 version = "0.0.2"
+what = "release 0.0.2"
+old = '(?<![\d.])0\.0\.1\b|next version'
 
 [[text]]
 file = "README.md"

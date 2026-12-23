@@ -18,10 +18,10 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 - Models have to fit into graphics memory for the current scene and its nearby [zones](scene-format.md#zone-parts-of-a-large-world). Only textures are streamed by size.
 - Worlds reach about 4 km from the origin.
-- A zone forgets what happened in it when it leaves, unless the script writes it into `store`.
-- Characters [walk on fixed colliders](scene-format.md#what-characters-walk-on), but not on loose bodies or on each other. There are no ladders, ledges to grab or ropes.
+- A zone that leaves forgets what happened in it, unless the game asks for more with [`remember`](saving.md) or the script writes it into `store`.
+- Characters [walk on fixed colliders](scene-format.md#what-characters-walk-on) and on loose bodies [from 25 kg on](physics.md), but not on each other. Ladders, ledges, ropes and water need the module [`skald/traverse`](traversal.md).
 - At most 32,768 instances at once. The farthest ones are left out, `skald perf` warns about it.
-- No glass and no blending. Leaves can be cut out of a texture with [`cutout`](scene-format.md#materials), water is a thing of its own.
+- No clear glass and no blending: you cannot look through a surface. A [`pane`](scene-format.md#materials) lets light through, but no picture. Leaves can be cut out of a texture with `cutout`, water is a thing of its own.
 - Water with [`sim`](scene-format.md#water-that-rises-and-runs) is one surface per place: a breaking wave gets steep and foams, but does not roll over and enclose air. Loose bodies are carried by it but do not dam it up, fixed colliders do. At most 1024 cells per edge.
 - Only the computed water next to the camera gets foam that stays, wet shores and spray, within 48 m.
 - The current of rivers with a `path` is computed for rivers within about 20 m of the view, further away it follows the path.
@@ -32,7 +32,6 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 ## Game code
 
-- One [font](scripting.md#ui) per game.
 - [Playing together](networking.md) has only been tried on one computer, over simulated bad lines and between programs on it. Nobody has played it over the internet yet.
 - A game with a server computes only walking figures ahead. Vehicles, climbing and loose bodies answer after one round trip.
 - If the player who hosts leaves, the game ends for the others. Nobody takes over.
@@ -47,8 +46,8 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 ## Assets
 
-- `skald import` reads models as glTF 2.0 only. Animations come in [separately](motion.md#import), from glTF and BVH. It does not convert blended transparency or compressed meshes. The [full list](cli.md#skald-import-file) is on the command line page.
+- `skald import` reads models as glTF 2.0 only, no FBX. Animations come in [separately](motion.md#import), from glTF and BVH. It draws transparent materials opaque and refuses compressed meshes. The [full list](cli.md#skald-import-file) is on the command line page.
 - Characters need a human skeleton, or legs that reach the ground for an [animal](beasts.md). Everything else is a rigid model or a bone chain.
-- Animals walk, but do not climb or swim, and birds do not fly.
+- [Animals](beasts.md) walk, but do not climb or swim. Flying creatures are bone chains [moved by a script](scripting.md#skaldcreature) or models that a script moves, there is no ready behaviour for birds that take off and land.
 - Rays do not see single hairs: fur casts the shadow of the skin below, and mirrors show the skin.
-- The generator scripts of the demos are part of the repository. Their results and some source files are too large for it. See [The demo games](demos.md#assets).
+- The flame of [`[fire]`](scene-format.md#fire) comes from the volume `fire.vol`, which an installed engine does not contain yet. Without it only the light of the fire is there.
