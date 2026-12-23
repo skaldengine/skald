@@ -84,8 +84,7 @@ impl Project {
     }
     pub fn info(&self, id: ThingId) -> Option<Info> {
         let (file, i) = self.at(id)?;
-        let f = &self.files[file];
-        Some(info(file, &f.blocks[i], f.first_line(i)))
+        Some(info(file, &self.files[file].blocks[i], self.first_line(file, i)))
     }
     /// Wie [`Self::info`] für alle Dinge einer Datei, viel schneller als einzeln
     pub fn list(&self, file: &str) -> Vec<Info> {
@@ -102,12 +101,12 @@ impl Project {
     pub fn line(&self, i: impl Into<Item>) -> Option<u32> {
         let i = i.into();
         let (file, at) = self.at(i.thing)?;
-        let (f, b) = (&self.files[file], self.block(i.thing)?);
+        let b = self.block(i.thing)?;
         let inside = match i.row {
             Some(r) => b.above_rows() + b.rows()?.index(r)?,
             None => b.above(),
         };
-        Some((f.first_line(at) + inside + 1) as u32)
+        Some((self.first_line(file, at) + inside + 1) as u32)
     }
     /// Ein Wert, wie er im Text steht, `None`: steht nicht da. Bei Zeilen: `pos`, `rot`, `scale` und jede Spalte
     pub fn get(&self, i: impl Into<Item>, path: &str) -> Option<Value> {

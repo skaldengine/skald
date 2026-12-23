@@ -49,10 +49,6 @@ impl File {
             None => true,
         }
     }
-    /// Zeile, in der das Stück `i` beginnt, ab 0
-    pub fn first_line(&self, i: usize) -> usize {
-        self.blocks[..i].iter().map(|b| b.lines()).sum()
-    }
     /// Es gibt sie nicht mehr, nur auf der Platte vielleicht noch
     pub fn is_gone(&self) -> bool {
         self.blocks.is_empty()

@@ -25,6 +25,8 @@ pub struct Docs {
 #[derive(Default)]
 pub struct WorldMap {
     pub of: HashMap<Item, Vec<u32>>,
+    /// Von jedem `[[place]]` die Dinge aller seiner Zeilen
+    pub rows: HashMap<ThingId, Vec<u32>>,
     pub item: HashMap<u32, Item>,
     /// Bei Teilen eines Prefabs: der Weg vom Exemplar bis zum Teil, siehe [`Project::part_path`]
     pub part: HashMap<u32, Vec<ThingId>>,
@@ -222,6 +224,9 @@ impl WorldMap {
                 i
             };
             m.of.entry(i).or_default().push(e.id);
+            if i.row.is_some() {
+                m.rows.entry(i.thing).or_default().push(e.id);
+            }
             m.item.insert(e.id, i);
             if !chain.is_empty() {
                 m.part.insert(e.id, chain);
@@ -231,12 +236,7 @@ impl WorldMap {
     }
     /// Alle Dinge der Welt zu einer Auswahl. Ein ganzes `[[place]]` meint alle seine Zeilen
     pub fn ids(&self, i: Item) -> Vec<u32> {
-        if let Some(v) = self.of.get(&i) {
-            return v.clone();
-        }
-        if i.row.is_some() {
-            return vec![];
-        }
-        self.of.iter().filter(|(k, _)| k.thing == i.thing).flat_map(|(_, v)| v).copied().collect()
+        let whole = || self.rows.get(&i.thing).filter(|_| i.row.is_none());
+        self.of.get(&i).or_else(whole).cloned().unwrap_or_default()
     }
 }

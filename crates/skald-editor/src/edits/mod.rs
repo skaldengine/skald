@@ -118,7 +118,7 @@ pub const EDIT: &[Action] = &[
     })
     .when(some),
     edit("edit.isolate", "Show only the selection", "Shift+H", icons::EYEGLASSES, |cx| {
-        let keep = cx.ed.select.things();
+        let keep: std::collections::HashSet<ThingId> = cx.ed.select.things().into_iter().collect();
         let all = cx.ed.docs.list();
         let rest = all.iter().filter(|i| matches!(i.kind, Kind::Thing(_)) && !keep.contains(&i.id)).map(|i| i.id);
         // Noch einmal gedrückt: alles wieder da
