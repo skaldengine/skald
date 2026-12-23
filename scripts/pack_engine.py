@@ -137,6 +137,8 @@ def main():
         put(f, new / "shaders" / f.name)
     for f in ("font.json", "font.png", "blue.png"):
         put(ROOT / "assets" / f, new / "assets" / f)
+    for f in tracked("docs/en"):
+        put(f, new / "docs/en" / f.name)
     put(ROOT / "scripts/font.py", new / "scripts/font.py")
     put(ROOT / "examples.toml", new / "examples.toml")
     put(READY / "COMMIT.txt", new / "COMMIT.txt")

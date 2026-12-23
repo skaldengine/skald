@@ -41,7 +41,7 @@ split = "scenes"
 max_size = "1900MB"
 ```
 
-The icon of the program is Skald's, unless the game names a square picture of its own folder, at least 256×256 pixels:
+The icon of the program is Skald's, unless the game names a square picture of its own folder, at least 256×256 pixels. Explorer and Task Manager show the title of the game as the name of the program. Both are written into the finished file, nothing is compiled for them.
 
 ```toml
 [build]
