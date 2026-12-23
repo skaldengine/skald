@@ -1,25 +1,36 @@
 //! Ein Descriptor-Set für alles: Plätze für Bilder, feste Sampler und die Raytracing-Welt.
 use super::{Gpu, Image};
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use ash::vk;
 
-const MAX_SAMPLED: u32 = 16384;
-const MAX_STORAGE: u32 = 4096;
+pub(super) const MAX_SAMPLED: u32 = 16384;
+pub(super) const MAX_STORAGE: u32 = 4096;
 
 /// Freie Nummern in einem der beiden Bilder-Felder
 pub(super) struct Slots {
     pub free: Vec<u32>,
     next: u32,
+    most: u32,
 }
 impl Slots {
-    pub fn from(next: u32) -> Self {
-        Self { free: vec![], next }
+    pub fn from(next: u32, most: u32) -> Self {
+        Self { free: vec![], next, most }
     }
-    pub fn get(&mut self) -> u32 {
-        self.free.pop().unwrap_or_else(|| {
-            self.next += 1;
-            self.next - 1
-        })
+    pub fn get(&mut self) -> Result<u32> {
+        match self.free.pop() {
+            Some(s) => Ok(s),
+            None => self.row(1),
+        }
+    }
+    /// So viele hintereinander
+    fn row(&mut self, n: u32) -> Result<u32> {
+        ensure!(
+            n <= self.most - self.next,
+            "there are too many textures at once: at most {} fit on the graphics card",
+            self.most
+        );
+        self.next += n;
+        Ok(self.next - n)
     }
 }
 
@@ -138,10 +149,8 @@ impl Bindless {
 
 impl Gpu {
     /// Zusammenhängende Nummern, auch wenn andere Threads gleichzeitig Bilder anlegen.
-    pub fn reserve_images(&self, n: u32) -> u32 {
-        let mut s = self.sampled.lock();
-        s.next += n;
-        s.next - n
+    pub fn reserve_images(&self, n: u32) -> Result<u32> {
+        self.sampled.lock().row(n)
     }
     /// Ein Bild zusätzlich unter einer festen Nummer eintragen: 0 oder aus `reserve_images`.
     pub fn fixed_image(&self, img: &Image, slot: u32) {
@@ -168,5 +177,18 @@ impl Gpu {
                 &[],
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn a_full_table_is_an_error() {
+        let mut s = Slots::from(1, 4);
+        assert_eq!((s.get().unwrap(), s.row(2).unwrap()), (1, 2));
+        assert!(s.get().is_err() && s.row(1).is_err());
+        s.free.push(3);
+        assert_eq!(s.get().unwrap(), 3);
     }
 }

@@ -4,6 +4,7 @@ use super::Train;
 use bytemuck::{Pod, Zeroable};
 use glam::{Quat, Vec3};
 use half::f16;
+use std::sync::Arc;
 
 /// Eine Zelle eines gerechneten Beckens
 #[repr(C)]
@@ -28,7 +29,8 @@ pub struct Cells {
     pub corner: [f32; 2],
     pub cell: f32,
     pub n: [u32; 2],
-    pub list: Vec<Cell>,
+    /// Bleibt dieselbe, solange sich nichts bewegt
+    pub list: Arc<Vec<Cell>>,
 }
 /// Ein Gewässer, in derselben Reihenfolge wie im `WaterSet`
 #[derive(Clone, Debug, Default)]

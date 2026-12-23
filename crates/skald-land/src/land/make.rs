@@ -42,12 +42,13 @@ impl Land {
         let mut early = vec![];
         let whole = match from.keep.and_then(|c| cache::load(c, hash)) {
             Some(w) => {
-                // Die Formen vor dem Raster braucht noch, was außerhalb liegt
-                let all: Vec<Line> = lines.iter().chain(&w.rivers).cloned().collect();
-                let names: Vec<String> = w.lakes.iter().map(|l| l.name.clone()).collect();
-                for (i, d) in on[..split].iter().filter(|l| !l.1.kind.whole()) {
-                    let h = |p: Vec2| w.field.linear(p);
-                    early.push(form(&desc, *i, d, &all, &names, &h, &image)?);
+                // Die Formen vor dem Raster braucht noch, was außerhalb liegt. Sie kennen nur, was es damals schon gab
+                let ahead = on[..split].iter().filter(|l| !l.1.kind.whole());
+                for ((i, d), level) in ahead.zip(&w.levels) {
+                    let rivers = w.rivers.iter().filter(|r| r.river.is_some_and(|r| r.layer < *i));
+                    let known: Vec<Line> = lines.iter().chain(rivers).cloned().collect();
+                    let names: Vec<String> = w.lakes.iter().filter(|l| l.layer < *i).map(|l| l.name.clone()).collect();
+                    early.push(form(&desc, *i, d, &known, &names, &|_| *level, &image)?);
                 }
                 w
             }

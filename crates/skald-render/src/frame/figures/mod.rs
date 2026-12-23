@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 /// Platz und Aufwand einer Figur in diesem Bild
 pub struct Skin {
     pub at: u64,
+    /// 0 = kein Platz mehr, sie fehlt in diesem Bild
     pub count: u32,
     /// Erlaubter Fehler am Anfang und am Ende des Übergangs, siehe `levels.rs`
     pub error: [f32; 2],
@@ -99,11 +100,13 @@ impl Figures {
             if m.blows && blows == 0 {
                 blows = cmd.data(&[fur]);
             }
+            // Wer stillhält oder fern ist und in diesem Bild keine neue Haltung bekam, stand im vorigen genauso da
+            let bones = cmd.data(&k.bones);
             let push = SkinPush {
                 src: m.gpu.verts,
                 skin: m.skin,
-                bones: cmd.data(&k.bones),
-                prev: cmd.data(&k.prev),
+                bones,
+                prev: if k.prev == k.bones { bones } else { cmd.data(&k.prev) },
                 dst: pool + p.at,
                 fur: if m.blows { blows } else { 0 },
                 face: k.face.as_ref().map_or(0, |f| f.at),
@@ -123,11 +126,13 @@ impl Figures {
             let k = &res.skinned[s as usize];
             let Some(c) = &k.cloth else { continue };
             let count = if p.count >= res.meshes[k.mesh as usize].vertex_count { c.count } else { c.threads(p.count) };
+            let bones = cmd.data(&c.bones);
+            let still = k.fresh || c.prev.len() != c.bones.len() || c.prev == c.bones;
             let push = DrapePush {
                 src: res.meshes[k.mesh as usize].gpu.verts,
                 threads: c.threads.addr,
-                bones: cmd.data(&c.bones),
-                prev: cmd.data(if k.fresh || c.prev.len() != c.bones.len() { &c.bones } else { &c.prev }),
+                bones,
+                prev: if still { bones } else { cmd.data(&c.prev) },
                 torn: if c.torn.is_empty() { 0 } else { cmd.data(&c.torn) },
                 dst: pool + p.at,
                 count,

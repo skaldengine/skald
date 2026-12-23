@@ -17,6 +17,20 @@ fn places_are_used_again() {
     assert_eq!(s.open.values().filter(|o| o.is_some()).count(), 3);
 }
 #[test]
+fn a_model_that_arrives_moves_only_the_balls() {
+    let mut s = Soil::default();
+    s.resize([None].into_iter());
+    s.put(1, seeds(100), true);
+    s.open.clear();
+    s.put(2, seeds(10), true);
+    let old = s.beds[&1].balls[0][3];
+    s.resize([Some(UNKNOWN * 2.0)].into_iter());
+    assert!(s.round && s.open.len() == 1, "only the new piece is still on its way");
+    let all = s.rounds();
+    assert!(all[0][3] > old && all[1][3] > 0.0);
+    assert_eq!(all[2], NOTHING);
+}
+#[test]
 fn a_felled_tree_leaves_and_comes_back() {
     let mut s = Soil::default();
     s.resize([None].into_iter());

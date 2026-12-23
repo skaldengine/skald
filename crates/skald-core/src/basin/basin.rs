@@ -8,7 +8,8 @@ use super::{
 };
 use crate::{assets::Height, phys::Phys};
 use glam::{Vec2, Vec3};
-use skald_render::{Edge, Swell, WaterDesc};
+use skald_render::{Cells, Edge, Swell, WaterDesc};
+use std::sync::Mutex;
 
 /// Mehr Teilschritte gibt es nicht, lieber läuft das Wasser einmal langsamer
 const MOST_STEPS: usize = 8;
@@ -40,6 +41,10 @@ pub struct Basin {
     late: Vec<Push>,
     /// Umgebung, die gerade gerechnet wird, in Zellen
     pub near: [(usize, usize); 2],
+    /// Zählt mit jeder Änderung am Wasser hoch
+    pub(super) age: u64,
+    /// Was zuletzt für ein Bild zusammengestellt wurde, und wofür: Alter, ob es ruhte, erste Zelle
+    pub(super) shown: Mutex<Option<((u64, bool, [usize; 2]), Cells)>>,
 }
 /// Eine Kraft auf das Wasser: Stoß in Newtonsekunden und verdrängte Kubikmeter
 #[derive(Clone, Copy, Debug)]
@@ -71,6 +76,8 @@ impl Basin {
             rolling: false,
             late: vec![],
             near: [(0, n[0]), (0, n[1])],
+            age: 0,
+            shown: Mutex::default(),
         })
     }
     pub fn edge(&self) -> Edge {
@@ -114,6 +121,7 @@ impl Basin {
             }
         }
         self.bed += 1;
+        self.age += 1;
     }
     /// Etwas Festes hat sich in diesem Quader bewegt
     pub fn touch(&mut self, phys: &Phys, height: Option<&Height>, lo: Vec3, hi: Vec3) {
@@ -126,6 +134,7 @@ impl Basin {
         let probe = Probe { phys, height, bottom: self.bottom, top: self.top };
         if probe.patch(&mut self.g, a, b) {
             self.bed += 1;
+            self.age += 1;
             self.wake();
         }
     }
@@ -144,6 +153,7 @@ impl Basin {
         if self.rests() {
             return;
         }
+        self.age += 1;
         if let Some(s) = swell.filter(|_| self.edge == Edge::Sea && !self.rolling) {
             self.rolling = true;
             sea::roll(&mut self.g, s, level);
@@ -205,6 +215,7 @@ impl Basin {
         if sum <= 0.0 {
             return;
         }
+        self.age += 1;
         let area = g.cell * g.cell;
         let limit = 0.5 * g.cell / 0.0167;
         let mut left = p.volume;

@@ -14,6 +14,7 @@ use skald_gpu::{Extra, Gpu, Image, Pipelines, Swapchain};
 use std::{
     ops::{Deref, DerefMut},
     sync::Arc,
+    thread::JoinHandle,
 };
 
 /// Schritte für 3D. Vor [`Renderer::ready_3d`] gibt es sie nicht
@@ -139,6 +140,9 @@ impl Renderer {
             // Die großen Zwischenbilder für 3D braucht jetzt niemand
             self.gpu.wait_idle();
             t.free(&self.gpu);
+            if let Some(Ok(Ok(new))) = self.coming.take().map(JoinHandle::join) {
+                new.free(&self.gpu);
+            }
         }
         self.hdr = swap.and_then(|s| s.hdr);
         let Some(f) = &mut self.flat else { return Ok(false) };
