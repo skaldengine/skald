@@ -46,6 +46,15 @@ const DECO_HEX: Hint = Maybe(&Free, r#"[{ "near": "../?#?/??", "at": [[0, 0]], "
 /// Zeichen für neue Kacheln. Punkt und Leerzeichen sind leer, Schrägstriche meinen Schrägen
 const SIGNS: &str = "#=%+*~o@&$xABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnpqrstuvwyz0123456789";
 
+/// Alle Sätze des Spiels: `cave` ist `tiles/cave.toml`
+pub fn all(p: &Project) -> Vec<String> {
+    let dir = p.game().join("tiles");
+    let all = skald_core::files::walk(&dir).into_iter().filter(|f| f.extension().is_some_and(|e| e == "toml"));
+    let name = |f: std::path::PathBuf| Some(f.strip_prefix(&dir).ok()?.with_extension("").to_str()?.replace('\\', "/"));
+    let mut all: Vec<String> = all.filter_map(name).collect();
+    all.sort();
+    all
+}
 fn grid(p: &Project, file: &str) -> String {
     let v = p.root(file).and_then(|r| p.get(r, "grid"));
     v.and_then(|v| v.as_str().map(String::from)).unwrap_or_default()

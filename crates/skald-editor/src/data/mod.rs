@@ -1,5 +1,6 @@
 //! Alle Textdateien des Spiels, die keine Szenen sind: links die Dateien, in der Mitte ihre Tabellen, rechts Felder.
 //! Was ein Schlüssel bedeutet, kommt aus der Anleitung oder aus dem Kommentar daneben, siehe `words` und `fields`.
+mod canvas;
 mod cells;
 mod edit;
 mod fields;
@@ -90,6 +91,7 @@ pub fn manual(p: &skald_edit::Project, i: &Info) -> Vec<Field> {
     if known { fields::fields(p, i, "") } else { vec![] }
 }
 pub use fields::strip;
+pub use tiles::all as tile_sets;
 
 struct Files;
 impl Panel for Files {

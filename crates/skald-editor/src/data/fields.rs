@@ -1,7 +1,7 @@
 //! Felder einer Tabelle, die der Editor nicht einzeln kennt: aus dem, was dasteht, und dem, was die Anleitung nennt.
 //! Erklärungen kommen von dort oder aus dem Kommentar neben dem Schlüssel.
 use super::{
-    figure, kinds,
+    canvas, figure, kinds,
     list::{self, quoted},
     said::comments,
     tiles,
@@ -29,6 +29,7 @@ pub fn fields(p: &Project, i: &Info, at: &str) -> Vec<schema::Field> {
     m.top(at, &v.unwrap_or_default(), part.map_or("", |p| p.at));
     figure::refine(p, i, at, &mut m.out);
     tiles::refine(p, i, at, &mut m.out);
+    canvas::refine(p, i, &mut m.out);
     m.out
 }
 /// Stimmungen haben die Felder der Umgebung. `[grade]` ist hier eine eigene Tabelle
@@ -180,7 +181,8 @@ fn section(path: &str, v: &Value) -> String {
         None => name,
     }
 }
-fn hint(file: &str, key: &str, v: &Value, help: &str) -> Hint {
+/// Wie ein Wert aussieht, nach dem Namen, dem Wert selbst und dem, was die Anleitung sagt
+pub fn hint(file: &str, key: &str, v: &Value, help: &str) -> Hint {
     let numbers = |a: &[Value]| a.iter().all(|x| x.is_number());
     let last = |ends: &[&str]| ends.iter().any(|e| key == *e || key.strip_suffix(e).is_some_and(|k| k.ends_with('_')));
     match v {

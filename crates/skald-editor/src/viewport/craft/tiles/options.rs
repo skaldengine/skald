@@ -68,7 +68,7 @@ fn maps(ui: &mut Ui, cx: &mut Cx) {
             }
         });
         ui.menu_button(icons::PLUS, |ui| {
-            let sets = sets(cx);
+            let sets = crate::data::tile_sets(&cx.ed.docs.p);
             if sets.is_empty() {
                 ui.label("There is no file in tiles/ yet, see: skald docs 2d");
             }
@@ -83,14 +83,6 @@ fn maps(ui: &mut Ui, cx: &mut Cx) {
         .on_hover_text("New map");
     });
     ui.add_space(4.0);
-}
-fn sets(cx: &Cx) -> Vec<String> {
-    let dir = cx.ed.docs.p.game().join("tiles");
-    let all = skald_core::files::walk(&dir).into_iter().filter(|f| f.extension().is_some_and(|e| e == "toml"));
-    let name = |f: std::path::PathBuf| Some(f.strip_prefix(&dir).ok()?.with_extension("").to_str()?.replace('\\', "/"));
-    let mut all: Vec<String> = all.filter_map(name).collect();
-    all.sort();
-    all
 }
 /// Neue Karte auf der Ebene der jetzigen, mit einer Kachel dort, wohin man sieht
 fn new(cx: &mut Cx, set: &str) {
