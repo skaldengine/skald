@@ -65,6 +65,11 @@ impl Panel for Tree {
                 self.folding(ui, cx);
             });
         });
+        if cx.ed.docs.inside.is_some() {
+            egui::Frame::new().inner_margin(egui::Margin { left: 8, right: 6, top: 0, bottom: 4 }).show(ui, |ui| {
+                ui.horizontal_wrapped(|ui| crate::inside::crumbs(ui, cx));
+            });
+        }
         self.model.refresh(cx);
         if self.model.nodes.is_empty() {
             let (t, m) = if self.model.search.is_empty() {

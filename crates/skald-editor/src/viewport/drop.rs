@@ -21,6 +21,8 @@ use std::collections::HashSet;
 pub struct Drop {
     /// Steht zur Probe in der Welt, der Schritt ist noch offen
     ghost: Option<(Asset, ThingId)>,
+    /// Es ist schon in der Welt und steht bei `at`. Vorher steht es am Nullpunkt
+    shown: bool,
     at: Vec3,
     up: Vec3,
     stick: Stick,
@@ -47,7 +49,7 @@ impl Drop {
             }
             return true;
         }
-        if !matches!(asset.kind, AssetKind::Model | AssetKind::Prefab | AssetKind::Character) {
+        if !asset.kind.stands() {
             if done {
                 cx.ed.toasts.add(Tone::Info, format!("{} cannot stand in the scene by themselves", asset.kind.title()));
             }
@@ -90,25 +92,29 @@ impl Drop {
         let Some(l) = &cx.live else { return };
         let mut w = l.game.world.borrow_mut();
         // Teile eines Prefabs wandern gemeinsam
-        let base = if own.is_empty() { Vec3::ZERO } else { old };
+        let f = cx.ed.look.frame;
+        let by = f.out(self.at) - f.out(if self.shown { old } else { Vec3::ZERO });
+        self.shown = !own.is_empty();
+        let turns = matches!(a.kind, AssetKind::Model | AssetKind::Effect);
         for id in own {
             if let Some(e) = w.get_mut(id) {
-                e.pos += self.at - base;
-                if mods.shift && a.kind == AssetKind::Model {
-                    e.rot = Quat::from_rotation_arc(Vec3::Y, self.up);
-                } else if a.kind == AssetKind::Model {
-                    (e.rot, self.up) = (Quat::IDENTITY, Vec3::Y);
+                e.pos += by;
+                if mods.shift && turns {
+                    e.rot = f.turn_out(Quat::from_rotation_arc(Vec3::Y, self.up));
+                } else if turns {
+                    (e.rot, self.up) = (f.turn_out(Quat::IDENTITY), Vec3::Y);
                 }
             }
         }
     }
     fn put(&mut self, cx: &mut Cx) {
         let Some((a, id)) = self.ghost.take() else { return };
+        self.shown = false;
         let turn = Quat::from_rotation_arc(Vec3::Y, self.up);
         let p = &mut cx.ed.docs.p;
         let mut set = || -> Result<()> {
             p.set(id, "pos", crate::pose::round(self.at, 1000.0))?;
-            if a.kind == AssetKind::Model && self.up.y < 0.9999 {
+            if matches!(a.kind, AssetKind::Model | AssetKind::Effect) && self.up.y < 0.9999 {
                 p.set(id, "rot", crate::pose::round(crate::pose::degrees(turn, Vec3::ZERO), 100.0))?;
             }
             Ok(())
@@ -128,6 +134,7 @@ impl Drop {
     fn leave(&mut self, cx: &mut Cx) {
         if self.ghost.take().is_some() {
             cx.ed.docs.p.cancel();
+            self.shown = false;
             self.at = Vec3::ZERO;
         }
     }
@@ -170,10 +177,12 @@ fn create(cx: &mut Cx, a: &Asset) -> Result<ThingId> {
     let (kind, key) = match a.kind {
         AssetKind::Prefab => (ThingKind::Prefab, "prefab"),
         AssetKind::Character => (ThingKind::Entity, "character"),
+        AssetKind::Effect => (ThingKind::Entity, "effect"),
         _ => (ThingKind::Entity, "model"),
     };
     let mut v = json!({"pos": [0, 0, 0]});
-    v[key] = a.name.as_str().into();
+    // Als Tabelle, damit seine Felder gleich im Inspektor stehen
+    v[key] = if a.kind == AssetKind::Effect { json!({ "name": a.name }) } else { a.name.as_str().into() };
     if a.kind == AssetKind::Character {
         v["name"] = docs.p.free_name(&file, &a.name).into();
     }

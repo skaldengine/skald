@@ -152,16 +152,23 @@ impl Desk {
         }
         Ok(())
     }
-    /// Dateien sind anders. Szenen, Prefabs, Materialien, Länder und Strecken führt der Editor selbst nach, Bilder in 2D,
-    /// wenn ihr Text bei ihm offen ist
+    /// Dateien sind anders. Was in `own` steht, führt der Editor selbst nach, auch Bilder in 2D, deren Text bei ihm offen
+    /// ist. Für alles andere entsteht die Welt neu
     fn changed(&mut self) {
         let files = std::mem::take(&mut self.dev.changed);
         self.shell.ed.disk_changed();
+        let inside = |p: &PathBuf, d: &str| p.components().any(|c| c.as_os_str() == d);
         let own = |p: &PathBuf| {
-            let inside = |d: &str| p.components().any(|c| c.as_os_str() == d);
-            ["scenes", "prefabs", "materials", "cutscenes", "lands", "tracks"].into_iter().any(inside)
+            ["scenes", "prefabs", "materials", "cutscenes", "lands", "tracks", "effects"]
+                .into_iter()
+                .any(|d| inside(p, d))
                 || p.ends_with("materials.toml")
         };
+        if let Some(s) = self.game.as_ref().filter(|_| files.iter().any(|p| inside(p, "effects")))
+            && let Err(e) = s.e.game.world.borrow_mut().know_effects(&s.e.a)
+        {
+            log::error!("{e:#}");
+        }
         let docs = &self.shell.ed.docs.p;
         let sprite = |p: &PathBuf| {
             let rel = p.strip_prefix(docs.game()).ok().map(|r| r.to_string_lossy().replace('\\', "/"));

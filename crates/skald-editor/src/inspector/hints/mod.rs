@@ -23,6 +23,10 @@ pub enum Hint {
     Color,
     /// Farbe und dahinter ihre Stärke
     Tint,
+    /// Farbe, Helligkeit über 1, Deckung
+    Bright,
+    /// Mehrere Farben
+    Colors,
     Asset(AssetKind),
     Assets(AssetKind),
     Choice(&'static [&'static str]),

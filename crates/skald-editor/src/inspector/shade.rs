@@ -8,12 +8,13 @@ use skald_render::{Does, Given, Hook, OwnKind, OwnValue};
 fn note(ui: &mut Ui, t: &str) {
     ui.label(RichText::new(t).size(12.0).color(theme::FAINT));
 }
-/// `[[compute]]` oder `[[screen]]` einer Szene. Ein Material darf genauso heißen
+/// `[[compute]]` oder `[[screen]]` einer Szene, `[[emitter]]` eines Effekts. Ein Material darf genauso heißen
 fn step(cx: &Cx, items: &[Item]) -> Option<Hook> {
-    let i = items.first().and_then(|i| cx.ed.docs.p.info(i.thing)).filter(|i| i.file.starts_with("scenes/"))?;
-    match i.key.as_str() {
-        "compute" => Some(Hook::Cell),
-        "screen" => Some(Hook::Screen),
+    let i = items.first().and_then(|i| cx.ed.docs.p.info(i.thing))?;
+    match (i.file.split('/').next()?, i.key.as_str()) {
+        ("scenes", "compute") => Some(Hook::Cell),
+        ("scenes", "screen") => Some(Hook::Screen),
+        ("effects", "emitter") => Some(Hook::Particle),
         _ => None,
     }
 }

@@ -1,6 +1,6 @@
 //! Felder für mehrere Dinge zugleich. Jeder Zug an einem Regler ist ein Schritt für Rückgängig.
 //! Auch andere Bereiche dürfen das benutzen, z. B. die Umgebung.
-use super::{fits::fits, hints::Hint, names::PARTS, schema::Field, value};
+use super::{fits::fits, hints::Hint, names::PARTS, schema::Field, value, values};
 use crate::{
     editor::{Cx, Editor},
     theme::{self, ROW, icons, widgets},
@@ -85,13 +85,13 @@ fn section(ui: &mut Ui, cx: &mut Cx, items: &[Item], own: &[&Field], lead: bool,
 }
 fn icon(section: &str) -> &'static str {
     match section {
-        "Transform" | "Where" => icons::ARROWS_OUT_CARDINAL,
+        "Transform" | "Where" | "Where they start" => icons::ARROWS_OUT_CARDINAL,
         "Look" => icons::PALETTE,
         "Base layer" | "Second layer" | "Rock on slopes, fine structure" => icons::STACK,
         "Age and weather" => icons::LEAF,
         "Collider" => icons::SHIELD,
         "Script" | "Own shader" => icons::CODE,
-        "Light" => icons::LIGHTBULB,
+        "Light" | "Real lamps" => icons::LIGHTBULB,
         "Fire" => icons::FIRE,
         "Water" => icons::WAVES,
         "Mist" | "Air and weather" => icons::CLOUD_FOG,
@@ -116,7 +116,12 @@ fn icon(section: &str) -> &'static str {
         "Joint" | "Fastened at" => icons::LINK,
         "Links" | "Ends" => icons::LINE_SEGMENTS,
         "Cloth" => icons::FLAG_BANNER,
-        "Forces inside" => icons::WIND,
+        "Forces inside" | "Motion" => icons::WIND,
+        "How many" => icons::DOTS_NINE,
+        "Held by its source" => icons::MAGNET,
+        "Trail" => icons::SHOOTING_STAR,
+        "Life" => icons::HOURGLASS,
+        "Sound" => icons::SPEAKER_HIGH,
         "Vehicle" => icons::CAR,
         "Wheels" => icons::CIRCLE,
         _ => icons::SLIDERS_HORIZONTAL,
@@ -139,16 +144,7 @@ pub fn row(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field) {
         let name = widgets::cut(ui, &f.title, 12.0, ink, left - 14.0);
         ui.painter().galley(r.left_center() + vec2(10.0, -name.size().y / 2.0), name, ink);
         let resp = resp.on_hover_ui(|ui| tip(ui, f));
-        resp.context_menu(|ui| {
-            if ui.add_enabled(own, egui::Button::new("Back to the default")).clicked() {
-                reset(cx, items, f);
-                ui.close();
-            }
-            if ui.button("Copy the key").clicked() {
-                ui.ctx().copy_text(f.path.clone());
-                ui.close();
-            }
-        });
+        resp.context_menu(|ui| values::menu(ui, cx, items, f, own));
         let w = all - left - 4.0 - 22.0;
         let top = r.right_top() + vec2(4.0, 0.0);
         let place = UiBuilder::new().max_rect(Rect::from_min_size(top, vec2(w, ROW)));
@@ -189,7 +185,7 @@ pub fn short(v: &Value) -> String {
         v => n(v),
     }
 }
-fn reset(cx: &mut Cx, items: &[Item], f: &Field) {
+pub(super) fn reset(cx: &mut Cx, items: &[Item], f: &Field) {
     cx.ed.edit(&format!("Reset {}", f.title.to_lowercase()), |p| each(p, items, |p, i| p.unset(i, &f.path)));
 }
 
@@ -215,14 +211,19 @@ fn change(ctx: &Context, ed: &mut Editor, items: &[Item], f: &Field, c: Change) 
                 v = &Value::Null;
             }
             if !p.get(*i, &f.path).is_some_and(|o| equal(&o, v)) {
-                // Zeilen kennen nur ihre Spalten, alles andere gilt für das ganze [[place]]
-                let to = if i.row.is_some() && p.set(*i, &f.path, v.clone()).is_ok() { continue } else { i.thing };
-                p.set(to, &f.path, v.clone())?;
-                refit(p, to, &f.path)?;
+                put(p, *i, &f.path, v)?;
             }
         }
         Ok(())
     });
+}
+/// Zeilen kennen nur ihre Spalten, alles andere gilt für das ganze [[place]]
+pub(super) fn put(p: &mut Project, i: Item, path: &str, v: &Value) -> Result<()> {
+    if i.row.is_some() && p.set(i, path, v.clone()).is_ok() {
+        return Ok(());
+    }
+    p.set(i.thing, path, v.clone())?;
+    refit(p, i.thing, path)
 }
 /// Eine Kugel hat eine Zahl als Größe, ein Kasten drei: Eine neue Form behält, was davon passt
 fn refit(p: &mut Project, i: ThingId, path: &str) -> Result<()> {

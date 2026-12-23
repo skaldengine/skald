@@ -1,4 +1,5 @@
 //! Geöffnete Dateien der Szene: Liste der Dinge, Speichern, Sicherung, und welches Ding der Welt zu welchem Text gehört.
+use crate::inside::Inside;
 use anyhow::Result;
 use skald_core::files::Workspace;
 use skald_core::{scene::ThingKind, world::World};
@@ -15,6 +16,10 @@ pub struct Docs {
     side: PathBuf,
     kept: (u64, Instant),
     pub map: WorldMap,
+    /// Dieses Prefab ist an Ort und Stelle offen, siehe [`crate::inside`]
+    pub inside: Option<Inside>,
+    /// Zählt, wie oft es hinein und heraus ging
+    turns: u64,
 }
 /// Dinge der Welt und ihr Text
 #[derive(Default)]
@@ -35,6 +40,8 @@ impl Docs {
             side: root.join("cache/editor").join(game).join("unsaved.json"),
             kept: (0, Instant::now()),
             map: WorldMap::default(),
+            inside: None,
+            turns: 0,
         }
     }
     /// Für Skripte und Tests: Ihre Sicherung darf die des Benutzers nicht überschreiben
@@ -43,14 +50,30 @@ impl Docs {
     }
     pub fn open(&mut self, scene: &str) -> Result<()> {
         self.p.open_scene(scene)?;
+        self.set_inside(None);
         self.scene = scene.into();
         self.list.0 = u64::MAX;
         Ok(())
     }
-    /// Alle Dinge der Szene und die Tabellen ihrer Landschaft und Strecke, einmal je Änderung gelesen
+    pub(crate) fn set_inside(&mut self, i: Option<Inside>) {
+        self.inside = i;
+        self.turns += 1;
+        self.list.0 = u64::MAX;
+    }
+    /// Ändert sich mit dem Text und damit, ob ein Prefab offen ist: Dann gilt eine andere Liste
+    pub fn stamp(&self) -> u64 {
+        self.p.revision() ^ self.turns << 44
+    }
+    /// Alle Dinge der Szene und die Tabellen ihrer Landschaft und Strecke, einmal je Änderung gelesen. In einem offenen
+    /// Prefab nur dessen Dinge
     pub fn list(&mut self) -> Arc<Vec<Info>> {
         let r = self.p.revision();
         if self.list.0 != r {
+            if let Some(i) = &self.inside {
+                let all = self.p.list(&i.file).into_iter().filter(|i| i.kind != Kind::Root).collect();
+                self.list = (r, Arc::new(all));
+                return self.list.1.clone();
+            }
             self.open_beside();
             let files = self.p.scene_files(&self.scene);
             let mut all: Vec<Info> = files.iter().flat_map(|f| self.p.list(f)).collect();
@@ -63,8 +86,12 @@ impl Docs {
     pub fn main(&self) -> String {
         format!("scenes/{}.toml", self.scene)
     }
-    /// Datei, in die Neues kommt: die des zuletzt gewählten Dings, sonst die Hauptdatei
+    /// Datei, in die Neues kommt: die des zuletzt gewählten Dings, sonst die Hauptdatei oder die des offenen Prefabs
     pub fn target(&self, near: Option<Item>) -> (String, Option<ThingId>) {
+        if let Some(i) = &self.inside {
+            let at = near.and_then(|n| self.p.info(n.thing)).filter(|x| x.file == i.file).map(|x| x.id);
+            return (i.file.clone(), at);
+        }
         let own = |f: &String| self.p.scene_files(&self.scene).contains(f);
         let at = near.and_then(|i| self.p.info(i.thing)).filter(|i| own(&i.file) && matches!(i.kind, Kind::Thing(_)));
         at.map_or_else(|| (self.main(), None), |i| (i.file, Some(i.id)))
@@ -73,6 +100,10 @@ impl Docs {
     pub fn item_of(&self, id: u32, w: &World) -> Option<Item> {
         if let Some(i) = self.map.item.get(&id) {
             return Some(*i);
+        }
+        // Was nicht zum offenen Prefab gehört, ist nur Umgebung
+        if self.inside.is_some() {
+            return None;
         }
         if w.garage.as_ref().is_some_and(|g| g.road == id) {
             return self.p.root(&self.beside("track")?).map(Item::from);
@@ -139,8 +170,9 @@ impl Docs {
 /// Ein Block und seine Zeilen
 type Things = (ThingId, Vec<RowId>);
 impl WorldMap {
-    /// Nach jedem Neuaufbau: Herkunft jedes Dings der Welt nachschlagen
-    pub fn build(p: &Project, w: &World) -> Self {
+    /// Nach jedem Neuaufbau: Herkunft jedes Dings der Welt nachschlagen.
+    /// `open`: Weg zu dem Prefab, das gerade offen ist. Dann zählen dessen Dinge und sonst keine
+    pub fn build(p: &Project, w: &World, open: &[ThingId]) -> Self {
         let mut files: HashMap<String, HashMap<ThingKind, Vec<Things>>> = HashMap::new();
         for f in p.files() {
             let own = files.entry(f.into()).or_default();
@@ -163,12 +195,29 @@ impl WorldMap {
             let Some(o) = &e.origin else { continue };
             let root = o.root();
             let Some(i) = find(root, if o.within.is_some() { None } else { e.row }) else { continue };
-            m.of.entry(i).or_default().push(e.id);
-            m.item.insert(e.id, i);
+            let mut chain: Vec<ThingId> = vec![];
             if o.within.is_some() {
                 let up = std::iter::successors(Some(&**o), |o| o.within.as_deref()).filter(|o| o.within.is_some());
-                let mut chain: Vec<ThingId> = up.filter_map(|o| Some(find(o, None)?.thing)).collect();
+                chain.extend(up.filter_map(|o| Some(find(o, None)?.thing)));
                 chain.reverse();
+            }
+            let i = if let Some((of, deep)) = open.split_first() {
+                if i.thing != *of || chain.len() <= deep.len() || !chain.starts_with(deep) {
+                    continue;
+                }
+                let rest = chain.split_off(deep.len() + 1);
+                let own = chain.last().map(|t| Item::from(*t));
+                chain = rest;
+                // Steht es unmittelbar in der offenen Datei, zählt seine Zeile
+                let own = if chain.is_empty() { find(o, e.row).or(own) } else { own };
+                let Some(own) = own else { continue };
+                own
+            } else {
+                i
+            };
+            m.of.entry(i).or_default().push(e.id);
+            m.item.insert(e.id, i);
+            if !chain.is_empty() {
                 m.part.insert(e.id, chain);
             }
         }

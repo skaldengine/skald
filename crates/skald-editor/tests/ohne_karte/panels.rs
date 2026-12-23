@@ -3,7 +3,7 @@ use super::Hand;
 use skald_editor::{
     egui::PointerButton,
     profile::Frame,
-    skald_edit::{ThingKind, json},
+    skald_edit::{ThingKind, Value, json},
 };
 
 #[test]
@@ -44,6 +44,60 @@ fn a_new_material_opens_at_once() {
     h.frames(4);
     assert_eq!(h.shell.ed.material.name, "old_copper");
     assert!(h.shell.ed.docs.p.table("materials.toml", "old_copper").is_some());
+}
+#[test]
+fn an_effect_is_made_and_one_of_the_engine_taken_over() {
+    let mut h = Hand::new();
+    h.shell.ed.run("effect.new");
+    h.frames(4);
+    h.write("Old Smoke");
+    h.key("Enter");
+    h.frames(6);
+    assert_eq!(h.shell.ed.effects.name, "old_smoke");
+    let list = h.shell.ed.docs.p.list("effects/old_smoke.toml");
+    assert!(list.iter().any(|i| i.key == "emitter" && i.name == "smoke"));
+    assert!(h.shell.ed.effects.held() && h.sees("Kind of particle"));
+    h.picture("effekt");
+    h.shell.ed.open_effect("torch");
+    h.frames(6);
+    assert!(!h.shell.ed.effects.held() && h.sees("embers"));
+    h.click("Change it for this game");
+    h.frames(4);
+    assert!(h.shell.ed.effects.held());
+    assert_eq!(h.shell.ed.docs.p.list("effects/torch.toml").iter().filter(|i| i.key == "emitter").count(), 2);
+}
+#[test]
+fn a_prefab_is_opened_where_it_stands() {
+    let mut h = Hand::new();
+    let one = h.named("pedestal").unwrap();
+    let at = h.shell.ed.docs.p.get(one, "pos");
+    let place = |v: &Option<Value>| -> Vec<f64> {
+        v.as_ref().unwrap().as_array().unwrap().iter().filter_map(Value::as_f64).collect()
+    };
+    let new = h.shell.ed.docs.p.make_prefab(&[one.thing], "stand", None).unwrap();
+    h.shell.ed.select.only(new);
+    h.shell.ed.run("prefab.open");
+    h.frames(4);
+    assert_eq!(h.shell.ed.docs.way_in(), [new]);
+    // Der Baum zeigt nur seine Dinge, Neues kommt in seine Datei
+    let part = h.named("pedestal").unwrap();
+    assert_eq!(h.shell.ed.docs.list().len(), 1);
+    assert_eq!(h.shell.ed.docs.target(None).0, "prefabs/stand.toml");
+    h.shell.ed.select.only(part);
+    h.shell.ed.run("edit.copy");
+    h.frames(2);
+    h.picture("prefab_offen");
+    // Einmal hebt Escape die Auswahl auf, das zweite Mal führt es hinaus
+    h.key("Escape");
+    h.key("Escape");
+    assert!(h.shell.ed.docs.way_in().is_empty() && h.shell.ed.select.primary() == Some(new.into()));
+    // Eingefügt steht die Kopie in der Szene dort, wo das Teil im Prefab stand
+    h.shell.ed.run("edit.paste");
+    h.frames(2);
+    let copy = h.shell.ed.select.primary().unwrap();
+    let p = &h.shell.ed.docs.p;
+    assert_eq!(p.info(copy.thing).unwrap().file, p.info(new).unwrap().file);
+    assert_eq!(place(&p.get(copy, "pos")), place(&at));
 }
 #[test]
 fn the_profiler_shows_the_slow_frame() {

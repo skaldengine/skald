@@ -1,16 +1,16 @@
 //! Umrisse von Gelenken, Seilen, Tüchern, Wagen, Räumen und Aufklebern.
 use super::Wire;
 use crate::{
+    inside::View,
     pose::{self, Pose},
     theme::{ACCENT, GOOD, LINK},
     viewport::dots,
 };
 use egui::{Color32, Stroke};
 use glam::{Mat4, Quat, Vec3};
-use skald_core::world::World;
 use skald_edit::{Item, Project, ThingKind};
 
-pub fn draw(wire: &Wire, w: &World, p: &Project, i: Item, kind: ThingKind, at: Option<Pose>) {
+pub fn draw(wire: &Wire, w: &View, p: &Project, i: Item, kind: ThingKind, at: Option<Pose>) {
     let line = |c: Color32| Wire { stroke: Stroke::new(1.3, c), ..*wire };
     let word = |k: &str| p.get(i, k).and_then(|v| v.as_str().map(String::from)).unwrap_or_default();
     let vec = |k: &str| p.value(i, k).as_ref().and_then(pose::vec3).unwrap_or_default();
@@ -39,7 +39,7 @@ pub fn draw(wire: &Wire, w: &World, p: &Project, i: Item, kind: ThingKind, at: O
             line(GOOD).line(front, front + up);
         }
         ThingKind::Joint => {
-            let Some(a) = dots::axes(w, &word("a")) else { return };
+            let Some(a) = w.axes(&word("a")) else { return };
             let m = a.transform_point3(vec("at"));
             match &word("kind")[..] {
                 k @ ("hinge" | "slider") => {
@@ -51,26 +51,24 @@ pub fn draw(wire: &Wire, w: &World, p: &Project, i: Item, kind: ThingKind, at: O
                     }
                 }
                 "spring" | "rope" => {
-                    if let (Some(b), Some(to)) =
-                        (dots::axes(w, &word("b")), p.get(i, "to").as_ref().and_then(pose::vec3))
-                    {
+                    if let (Some(b), Some(to)) = (w.axes(&word("b")), p.get(i, "to").as_ref().and_then(pose::vec3)) {
                         line(ACCENT).line(m, b.transform_point3(to));
                     }
                 }
                 _ => line(GOOD).ball(Mat4::from_translation(m) * Mat4::from_scale(Vec3::splat(0.12))),
             }
-            if let Some(b) = dots::axes(w, &word("b")).filter(|_| !word("b").is_empty()) {
+            if let Some(b) = w.axes(&word("b")).filter(|_| !word("b").is_empty()) {
                 line(LINK).line(m, b.translation.into());
             }
         }
         ThingKind::Rope => {
-            let end = |of: &str, k: &str| Some(dots::axes(w, &word(of))?.transform_point3(vec(k)));
+            let end = |of: &str, k: &str| Some(w.axes(&word(of))?.transform_point3(vec(k)));
             if let (Some(a), Some(b)) = (end("a", "from"), end("b", "to")) {
                 line(ACCENT.gamma_multiply(0.5)).line(a, b);
             }
         }
         ThingKind::Vehicle => {
-            let Some(body) = dots::axes(w, &word("body")) else { return };
+            let Some(body) = w.axes(&word("body")) else { return };
             let q = Quat::from_mat3a(&body.matrix3);
             for v in p.get(i, "wheel").iter().flat_map(|v| v.as_array().into_iter().flatten()) {
                 let r = v["radius"].as_f64().unwrap_or(0.35) as f32;
