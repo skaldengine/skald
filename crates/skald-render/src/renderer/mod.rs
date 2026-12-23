@@ -4,7 +4,7 @@ mod size;
 use crate::{
     Look, Overlay, Pictures, Quality, Upscaler, Upscaling, View, WaterSet,
     fields::Fields,
-    frame::{Counts, Inner, Last, Method, Targets, Wish, flat::Flat},
+    frame::{Counts, Effects, Inner, Last, Method, Targets, Wish, flat::Flat},
     res::Resources,
     sides::Solid,
 };
@@ -30,6 +30,8 @@ pub struct Renderer {
     /// Farbraum des Bildschirms, `None` = gewöhnlich
     pub(crate) hdr: Option<HdrSpace>,
     pub(crate) passes: Solid,
+    /// Teilchen in 3D, dieselben für alle Kameras
+    pub(crate) effects: Option<Effects>,
     pub(crate) flat: Option<Box<Flat>>,
     pub(crate) t: Option<Targets>,
     /// Bilder für eine andere Renderauflösung, die gerade entstehen
@@ -80,6 +82,7 @@ impl Renderer {
         let pipelines = Pipelines::new(gpu, shaders.clone())?;
         let r = Self {
             passes: Solid::default(),
+            effects: None,
             flat: None,
             res: Resources::new(gpu)?,
             quality: Default::default(),
@@ -234,6 +237,7 @@ impl Renderer {
                 r.passes.shift(by);
             }
         });
+        self.effects.iter_mut().for_each(|e| e.shift(by));
         self.origin += by;
         self.res.shift_skinned(by);
     }
