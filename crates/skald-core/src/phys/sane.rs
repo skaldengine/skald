@@ -26,7 +26,7 @@ pub(super) fn sound_turn(q: Quat) -> bool {
 pub(super) fn grown(scale: Vec3) -> Vec3 {
     Vec3::from_array(scale.to_array().map(|s| if s.abs() < LEAST { LEAST.copysign(s) } else { s }))
 }
-fn tell(what: &str) {
+pub(crate) fn tell(what: &str) {
     if SAID.fetch_add(1, Relaxed) < TOLD {
         log::warn!("{what}. Look for a division by zero in the script");
     }

@@ -33,6 +33,29 @@ fn a_man_falls_lies_and_gets_up_again() {
     assert!(y.num("held:bone('head').y") > 1.4);
 }
 #[test]
+fn a_falling_man_without_his_collider_still_falls() {
+    let own = "collider = { shape = \"capsule\", size = [0.3, 0.6], offset = [0, 0.9, 0] }\n";
+    let mut y = Yard::new("bodyless", &format!("{HELD}{own}"));
+    y.run(0.3);
+    y.eval("held:fall{ vel = v3(0, 1, 3) }");
+    y.run(0.2);
+    y.eval("held:collider(false)");
+    y.run(3.0);
+    assert_eq!(y.eval("return held.down"), "true");
+    let head = y.num("held:bone('head').y");
+    assert!(head < 0.45, "the head is still at {head} m");
+}
+#[test]
+fn a_place_that_is_not_a_number_changes_nothing() {
+    let box_ = "[[entity]]\nname = \"box\"\npos = [2, 0.5, 0]\n\
+                collider = { shape = \"box\", size = [0.5, 0.5, 0.5] }\n";
+    let mut y = Yard::new("nan", box_);
+    y.eval("box = world:find('box'); box.pos = v3(0/0, 1, 0)");
+    y.run(0.1);
+    assert!((y.num("box.pos.x") - 2.0).abs() < 1e-4 && (y.num("box.pos.y") - 0.5).abs() < 1e-4);
+    assert_eq!(y.eval("return pcall(function() world:gravity(v3(0/0, 0, 0)) end)").split(' ').next(), Some("false"));
+}
+#[test]
 fn a_thrown_man_catches_himself_in_the_air() {
     let mut y = Yard::new("recover", HELD);
     y.run(0.3);

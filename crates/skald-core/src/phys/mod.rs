@@ -67,6 +67,7 @@ pub use moved::Moved;
 pub use mover::{Met, Slid, SlideDesc};
 pub use pierce::{Bore, ray_capsule};
 pub use rock::{Moving, Rock, mold};
+pub(crate) use sane::tell;
 pub use segment::seg_seg;
 pub use shape::{Faces, solid_mesh};
 pub use solid::Solid;
@@ -248,8 +249,13 @@ impl Phys {
         self.sweep_carts();
         self.span = dt.max(1e-3);
     }
+    /// Alles, was zu diesem Ding gehört, auch seine schlaffen Glieder
     pub fn remove(&mut self, id: u32) {
         self.drop_limbs(id);
+        self.clear(id);
+    }
+    /// Nur der Körper des Dings. Fällt es gerade als Figur, liegen seine Glieder weiter da
+    pub fn clear(&mut self, id: u32) {
         if let Some(h) = self.men.remove(&id) {
             self.w.remove_body(h);
         }

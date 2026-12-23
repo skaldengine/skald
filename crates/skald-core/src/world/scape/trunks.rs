@@ -131,7 +131,7 @@ impl World {
         let mut most = PORTION;
         for v in self.garage.iter().flat_map(|g| g.cars.values()) {
             let (at, way) = (v.car.s.pos.as_vec3().xz(), v.car.s.vel.xz() * AHEAD);
-            let n = (way.length() / EDGE).ceil();
+            let n = (way.length() / EDGE).ceil().min(16.0);
             (0..=n as u32).for_each(|k| near(at + way * (k as f32 / n.max(1.0))));
             most += PORTION;
         }
