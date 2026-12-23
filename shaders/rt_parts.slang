@@ -83,17 +83,16 @@ void lamp_ray(Frame* f, Lit s, uint2 px, inout uint r, inout float3 diff, inout 
     spec += limit(e * d_ggx(saturate(dot(s.n, h)), aw) * v_smith(nv, nl, aw) * keep, f, 60 / max(keep, .02));
 }
 /// Was ein Strahl sieht. Trifft er etwas außerhalb des letzten Bildes, geht es dort auf Wunsch noch einmal weiter
-float3 seen(Frame* f, float3 o, float3 d, float reach, float cone, inout uint r, out float t) {
+float3 seen(Frame* f, float3 o, float3 d, float reach, float cone, inout uint r, out float t, bool sharp = false) {
     // Drinnen heißt „nichts getroffen“ nicht Himmel: Dort sucht der Strahl weiter
     Hit h = trace(f, o, d, max(reach, indoor_at(f, o) * 300), cone);
     t = h.t;
-    float3 c = shade(f, h, d, r);
+    float3 c = shade(f, h, d, r, sharp);
     if (f->bounces < 2 || !FRESH) return c;
     float3 e = cosine_dir(h.n, float2(rnd(r), rnd(r)));
     Hit g = trace(f, h.pos + h.n * (.004 + h.t * .001), e, reach * .5, .2);
     // An die Stelle des geschätzten Himmelslichts tritt das gefundene
-    float3 guess = ambient_at(f, h.pos, h.n) * .6;
-    return max(c + (shade(f, g, e, r) - guess) * lerp(h.albedo, h.albedo * .6, h.metal), 0);
+    return max(c + (shade(f, g, e, r) - guess(f, h)) * lerp(h.albedo, h.albedo * .6, h.metal), 0);
 }
 /// Indirektes Licht. a: Weg bis zum Treffer
 float4 indirect_ray(Frame* f, Lit s, float2 u, float reach, inout uint r) {
@@ -111,7 +110,7 @@ float3 mirror_ray(Frame* f, Lit s, float2 u, float reach, inout uint r) {
     float3 d = normalize(t * dt.x + b * dt.y + s.n * dt.z);
     if (dot(d, s.ng) < 0) d = reflect(d, s.ng);
     float way;
-    return limit(seen(f, s.o, d, reach, .003 + s.mt.x * .15, r, way), f, 40);
+    return limit(seen(f, s.o, d, reach, .003 + s.mt.x * .15, r, way, s.mt.x < .25), f, 40);
 }
 /// Ersatz ohne Strahl: Himmel als Spiegelbild
 float3 plain_mirror(Frame* f, Lit s, float3 diff) {

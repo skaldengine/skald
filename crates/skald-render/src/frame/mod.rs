@@ -44,6 +44,7 @@ use world::Scene;
 pub struct Passes {
     geometry: geometry::Geometry,
     figures: figures::Figures,
+    pub(crate) indirect: indirect::Indirect,
     lighting: lighting::Lighting,
     denoise: denoise::Denoise,
     pub skin: skin::Skin,
@@ -71,6 +72,7 @@ impl Passes {
         Ok(Self {
             geometry: geometry::Geometry::new(gpu, pl)?,
             figures: figures::Figures::new(pl),
+            indirect: indirect::Indirect::new(pl),
             lighting: lighting::Lighting::new(pl),
             denoise: denoise::Denoise::new(pl),
             skin: skin::Skin::new(pl),
@@ -137,6 +139,8 @@ impl Renderer {
         figures::faces(cmd, &mut self.res, &skins, self.n);
         let inst = instances::table(cmd, &self.res, &v.cam, things, &skins);
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
+        let cached = self.quality.gi && self.quality.cache;
+        self.passes.indirect.prepare(&self.gpu, cached, eye.pos - self.origin, self.n)?;
         let data = self.data(cmd, v, &eye, &inst, reset);
 
         let (t, crowd) = (self.t.as_ref().unwrap(), self.quality.particles);
@@ -162,6 +166,7 @@ impl Renderer {
 
         let work = work::list(&self.res, &scene);
         p.geometry.record(cmd, &x, &work, self.n);
+        p.indirect.record(cmd, &x, self.n);
         p.lighting.record(cmd, &x, self.quality.gi, self.quality.sparse());
         p.denoise.record(cmd, &x, self.quality.denoise);
         p.skin.record(cmd, &x);

@@ -2,6 +2,7 @@
 // Wasser).
 #pragma once
 #include "ambient.slang"
+#include "cache_cell.slang"
 #include "cloud_shade.slang"
 #include "common.slang"
 #include "lights.slang"
@@ -19,6 +20,7 @@ struct Hit {
     float3 pos, n, albedo, emissive;
     float rough, metal, t;
     bool sky;
+    bool back; // Rückseite: Der Strahl kommt aus dem Inneren
 };
 /// Zweite und dritte Lage: ihre Farbe in 16 × 16 Punkten
 float3 blurred(Layer l, float2 uv) {
@@ -52,7 +54,8 @@ Hit trace(Frame* f, float3 o, float3 d, float tmax, float cone) {
             + unpack_n(i->skinned[ix.z].normal) * w.z
                                      : unpack_n(a.normal) * w.x + unpack_n(b.normal) * w.y + unpack_n(c.normal) * w.z;
     h.n = xform_n(i->m0, i->m1, i->m2, n);
-    if (dot(h.n, d) > 0) h.n = -h.n;
+    h.back = dot(h.n, d) > 0;
+    if (h.back) h.n = -h.n;
     Material mt = f->materials[i->materials[m->rt_mat[pr]]];
     float4 vc = unpack_u8(a.color) * w.x + unpack_u8(b.color) * w.y + unpack_u8(c.color) * w.z;
     float3 lp = a.pos * w.x + b.pos * w.y + c.pos * w.z;
@@ -81,8 +84,21 @@ Hit trace(Frame* f, float3 o, float3 d, float tmax, float cone) {
     return h;
 }
 
+/// Was an einem Treffer außer Sonne und Lampen ankommt. Ohne Lichtfeld eine grobe Schätzung
+float3 guess(Frame* f, Hit h) { return ambient_at(f, h.pos, h.n) * (f->indirect->on != 0 ? 1 : .6); }
+/// Eine Lampe auswählen, Beleuchtung / PI. shade: mit Schatten, fresh: wie sehr sie sich gerade ändert
+float3 lamp_at(Frame* f, float3 p, float3 n, float3 o, uint shade, inout uint s, out float fresh) {
+    fresh = 0;
+    Light l;
+    float3 ld, e;
+    float di;
+    if (!pick_light(f, p, n, s, l, ld, di, e, float2(rnd(s), rnd(s)))) return 0;
+    return shade != 0 && shadowed(f, o, ld, .0005, di - max(.03, l.radius * 1.2), 1) ? float3(0) : e / PI;
+}
+
 /// Farbe eines getroffenen Punkts. Nutzt wenn möglich das letzte Bild, das enthält bereits alle weiteren Abpraller.
-float3 shade(Frame* f, Hit h, float3 d, inout uint s) {
+/// sharp: 1 = Spiegelbild, dort zählt jede Schattenkante. Alles andere fragt den Lichtspeicher
+float3 shade(Frame* f, Hit h, float3 d, inout uint s, bool sharp = false) {
     FRESH = false;
     if (h.sky) return sky_map(f, d, 1);
     float3 o = h.pos + h.n * (.004 + h.t * .001);
@@ -97,19 +113,17 @@ float3 shade(Frame* f, Hit h, float3 d, inout uint s) {
             }
         }
     }
+    float3 body = lerp(h.albedo, h.albedo * .6, h.metal), c = 0;
+    if (!sharp && h.t > .25 && cache_read(f, h.pos, h.n, s, c)) return c * body + h.emissive;
     FRESH = true;
-    float3 c = 0;
+    c = 0;
     float nl = dot(h.n, f->sun_dir);
     if (nl > 0 && !shadowed(f, o, f->sun_dir, .0005, 200, 1)) c += f->sun_color * cloud_shade(f, h.pos) * nl / PI;
-    Light l;
-    float3 ld, e;
-    float di;
-    if (pick_light(f, h.pos, h.n, s, l, ld, di, e, float2(rnd(s), rnd(s)))
-        && (f->hit_shadows == 0 || !shadowed(f, o, ld, .0005, di - max(.03, l.radius * 1.2), 1)))
-        c += e / PI;
-    // Rest: Himmelslicht von oben, etwas vom Schnee zurückgeworfen
-    c += ambient_at(f, h.pos, h.n) * .6;
-    return c * lerp(h.albedo, h.albedo * .6, h.metal) + h.emissive;
+    float fresh;
+    c += lamp_at(f, h.pos, h.n, o, f->hit_shadows, s, fresh);
+    // Rest: das Licht der Umgebung
+    c += guess(f, h);
+    return c * body + h.emissive;
 }
 
 float3 limit(float3 c, Frame* f, float k) {

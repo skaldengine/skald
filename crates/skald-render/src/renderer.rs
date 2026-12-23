@@ -129,6 +129,7 @@ impl Renderer {
     pub fn restart(&mut self) {
         self.origin = Vec3::ZERO;
         self.trail_fresh = true;
+        self.passes.indirect.forget();
     }
 
     /// Fertiges Bild in das Fenster kopieren.
