@@ -121,6 +121,10 @@ impl Viewport {
 }
 /// Beim Spielen wurde etwas geändert: behalten oder verwerfen?
 fn played(ui: &mut Ui, cx: &mut Cx, r: Rect) {
+    // Seit dem Anhalten kam etwas dazu oder ging zurück: Verwerfen träfe jetzt die falschen Schritte
+    if cx.ed.docs.p.step_id() != cx.ed.play.last {
+        cx.ed.play.fresh = 0;
+    }
     let n = cx.ed.play.fresh;
     if n == 0 {
         return;

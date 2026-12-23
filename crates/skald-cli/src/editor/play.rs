@@ -146,8 +146,10 @@ impl Desk {
     fn after_play(&mut self) {
         let ed = &mut self.shell.ed;
         ed.back_to_edit(&self.game.as_ref().unwrap().e.game.world.borrow());
-        let new = ed.docs.p.steps().1.saturating_sub(ed.play.steps);
-        ed.play.fresh = new;
+        // Verwerfen geht nur bis dorthin, wo jemand anders eine Datei geändert hat: Dessen Arbeit nimmt niemand zurück
+        let (steps, now) = ed.docs.p.steps();
+        let own = steps[ed.play.steps.min(now)..now].iter().rev().take_while(|s| !s.1).count();
+        (ed.play.fresh, ed.play.last) = (own, ed.docs.p.step_id());
     }
 }
 fn still(s: &mut Session, scene: &str) -> Result<()> {
