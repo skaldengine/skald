@@ -134,3 +134,15 @@ On the command line: `skald set sky.time 19.5`, `skald set weather.state storm`,
 
 ## Cost
 
+Measured on an Intel Arc A750 in the game `klamm` with an output of 2560×1440, rendered at 1720×964:
+
+| | ms |
+|---|---|
+| Atmosphere: sky map, air in front of distant things | 0.4 |
+| Clouds, their maps and their shadows | 0.35 to 0.55 |
+| Map of what lies under a roof | 0.1 |
+| Laying air and clouds over the picture | 0.15 |
+| Falling rain and splashes | 0.05 |
+| Everything together, against the same scene with a photographed sky | about 1 in the sun, 0.9 to 1.7 in the rain |
+
+The rain costs more than its drops because wet things shine: puddles and smooth films get a reflection ray each. Rough wet rock under the open sky does without one. `graphics.weather` lowers the quality of clouds and the number of drops, see [Settings](settings.md). `skald perf` lists the passes `air`, `far air`, `clouds`, `cloud maps`, `shelter`, `tracks+sky` and `particles`.
