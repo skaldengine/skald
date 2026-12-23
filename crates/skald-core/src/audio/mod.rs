@@ -69,7 +69,7 @@ pub struct Audio {
 }
 
 impl Audio {
-    /// `None`, wenn es kein Ausgabegerät gibt. Das Spiel läuft dann stumm.
+    /// Ohne Ausgabegerät läuft alles stumm, bis eines da ist. `None` nur, wenn das System keinen Thread hergibt.
     /// `device`: Name aus [`devices`]
     pub fn open(dirs: &[PathBuf], device: &str) -> Option<Self> {
         match Self::new(dirs, Target::Device(None, bus::plain(device).into())) {

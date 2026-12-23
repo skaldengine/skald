@@ -276,6 +276,8 @@ Loose bodies use the same pairs with the name of their own surface: `wood/stone`
 
 The [settings](settings.md) contain a volume each for everything, music, effects, ambience, voices and the interface, and the output device. They are applied to the buses of the same names. Without `bus`, the kind of the sound decides: keys that begin with `music:` belong to `music`, names or keys that begin with `voice_` or `voice:` and everything from `e:say` and `audio:voice` to `voice`, `ui_` or `ui:` to `interface`. All other loops belong to `ambience`, all other sounds to `effects`. A bus of your own should name one of these as its `parent`, so that the player can turn it down.
 
+Without an output device the game goes on in silence, and it is heard as soon as there is one. The same holds when a device is unplugged: the sound moves to the next one, or waits for it. `skald sound` shows `device: null` meanwhile.
+
 ## Music
 
 `music/<name>.toml` describes a piece. All tracks of a part run in step. Which of them are heard depends on the intensity, and parts change in time.
