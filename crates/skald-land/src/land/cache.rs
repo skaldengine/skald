@@ -14,8 +14,8 @@ use twox_hash::XxHash3_64;
 /// Ändert sich, wenn sich die Rechnung ändert
 const VERSION: u32 = 6;
 
-/// `early` Ebenen fragen das Raster oder rechnen darauf
-pub(super) fn hash(d: &LandDesc, early: usize, from: &Sources) -> Result<u64> {
+/// `early` Ebenen fragen das Raster oder rechnen darauf. `ahead`: Datei der Straßen, deren Weg schon feststand
+pub(super) fn hash(d: &LandDesc, early: usize, from: &Sources, ahead: &str) -> Result<u64> {
     let mut layer = d.layer[..early].to_vec();
     layer.iter_mut().for_each(|l| l.water = None);
     // Linien zählen nur, wenn eine Ebene nach ihnen fragt. Boden, Pflanzen und Gegenden ändern die Form nie
@@ -37,6 +37,9 @@ pub(super) fn hash(d: &LandDesc, early: usize, from: &Sources) -> Result<u64> {
     let mut text = toml::to_string(&shape).context("the land cannot be written down")?;
     text.push_str(&format!("#{VERSION}"));
     text.push_str(&images(&shape.layer, from)?);
+    if asks {
+        text.push_str(ahead);
+    }
     Ok(XxHash3_64::oneshot(text.as_bytes()))
 }
 /// Von einem Bild steht in der Beschreibung nur der Name. Was darin ist, zählt auch
