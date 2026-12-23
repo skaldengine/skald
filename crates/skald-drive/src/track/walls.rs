@@ -26,6 +26,8 @@ pub fn walls(r: &Road, ground: &dyn Fn(f32, f32) -> f32) -> Vec<Wall> {
     for w in &r.desc.wall {
         let (from, to, side) =
             if r.desc.reverse { (r.len - w.to, r.len - w.from, w.side.swap()) } else { (w.from, w.to, w.side) };
+        // Einmal herum ist genug
+        let to = to.min(from + r.len);
         let height = w.height.unwrap_or(match w.kind {
             WallKind::Rail => 0.76,
             WallKind::Concrete => 1.0,

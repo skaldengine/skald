@@ -13,11 +13,19 @@ impl Net {
         let eye = || s.seats.get(k).filter(|s| s.ready).map(|s| (s.eye, false));
         figure.map(|e| (e.pos, true)).or(watched).or_else(eye)
     }
+    /// Wer vor demselben Bildschirm als Erster sitzt. Meistens er selbst
+    pub(in crate::net) fn first_of(&self, k: usize) -> usize {
+        if self.is_local(k) {
+            return self.me.unwrap_or(k);
+        }
+        let Role::Serve(s) = &self.role else { return k };
+        s.seats.get(k).and_then(|s| s.with).unwrap_or(k)
+    }
     /// Auf dem Server: Um jeden Mitspieler ist die Welt da, nicht nur um die Kamera hier
     pub fn surround(&self, w: &mut World) {
         let all: Vec<_> = match &self.role {
             Role::Serve(_) => {
-                let far = self.crowd().filter(|(k, _)| Some(*k) != self.me);
+                let far = self.crowd().filter(|(k, _)| !self.is_local(*k));
                 far.filter_map(|(k, _)| self.eye_of(w, k).map(|(p, stands)| (k, p, stands))).collect()
             }
             _ => vec![],

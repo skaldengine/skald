@@ -212,7 +212,8 @@ pub const SLOTS: [&str; 9] = ["road", "line", "kerb_a", "kerb_b", "verge", "rail
 impl TrackDesc {
     pub fn parse(text: &str) -> Result<Self> {
         let d: Self = toml::from_str(text)?;
-        ensure!(d.width > 1.0, "width is in metres and has to be above 1");
+        crate::desc::finite(&text.parse::<toml::Table>()?)?;
+        d.check()?;
         if let Some(m) =
             d.materials.keys().find(|m| !SLOTS.contains(&m.as_str()) && d.patch.iter().all(|p| p.surface != **m))
         {
@@ -234,7 +235,9 @@ impl TrackDesc {
             return Ok(d);
         }
         ensure!(d.spline.is_empty(), "spline also needs land, the file in lands/ it is in");
-        let n = d.knots()?.len();
+        let knots = d.knots()?;
+        let n = knots.len();
+        d.check_points(&knots)?;
         ensure!(n >= if d.closed { 3 } else { 2 }, "points: a track needs at least three points, this one has {n}");
         Ok(d)
     }
@@ -262,8 +265,11 @@ impl TrackDesc {
                 if *w == "~" {
                     continue;
                 }
-                let v: f32 =
-                    w.parse().ok().with_context(|| format!("points, line {}: '{w}' is not a number", n + 1))?;
+                let v: f32 = w
+                    .parse()
+                    .ok()
+                    .filter(|v: &f32| v.is_finite())
+                    .with_context(|| format!("points, line {}: '{w}' is not a number", n + 1))?;
                 match *c {
                     "x" => k.x = v,
                     "z" => k.z = v,

@@ -51,7 +51,7 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 - [Playing together](networking.md) has only been tried on one computer, over simulated bad lines and between programs on it. Nobody has played it over the internet yet.
 - On a server, the water of the rivers of a [landscape](land.md) and [simulated water](scene-format.md#water-that-rises-and-runs) lie only around its own camera, not around players far away from it.
 - A game with a server computes walking figures and [cars](cars.md) ahead. Climbing, riding, carts, boats and loose bodies answer after one round trip.
-- Over the network every program is one player: two people at one computer in a [split screen](building-blocks.md#skaldplayers) cannot join a server together. [Simulations](simulation.md) are not shared.
+- With `rollback` every program is one player: two people at one computer in a [split screen](building-blocks.md#skaldplayers) can only join a [server](networking.md#two-people-at-one-computer) together. [Simulations](simulation.md) are not shared.
 - Bots of [matches](matches.md) drive a [vehicle](weapons.md#vehicles) to places and never chase anybody with one. They do not give way to each other: where two meet on a road for one, both stop, and the one who loses patience gets out.
 - If the player who hosts leaves, the game ends for the others, unless the game sets [`hand_over`](networking.md#when-the-host-leaves). With `model = "rollback"` nobody takes over.
 - [Talking](networking.md#talking) has no echo cancellation and no noise suppression: with loudspeakers instead of headphones the others hear themselves. It does not exist with `model = "rollback"`.

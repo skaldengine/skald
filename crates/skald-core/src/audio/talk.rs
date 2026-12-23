@@ -17,10 +17,10 @@ const BREATH: f32 = 0.6;
 /// So lange bleibt das Gerät danach noch belegt, ohne aufzunehmen: Es aufzumachen dauert, und dann fehlte jedes Mal das
 /// erste Wort
 const OPEN: f32 = 20.0;
-/// So lange nach einem verlorenen Mikrofon der nächste Versuch, danach jedes Mal doppelt so lange, höchstens das Letzte
-const RETRY: [f32; 2] = [2.0, 60.0];
 /// So lange gilt ohne einen neuen Schritt des Spiels, dass er reden will
 const STALE: f32 = 0.25;
+/// So lange nach einem verlorenen Mikrofon der nächste Versuch, danach jedes Mal doppelt so lange, höchstens das Letzte
+const RETRY: [f32; 2] = [2.0, 60.0];
 /// So lange nach dem letzten Wort ist eine Stimme vergessen
 const GONE: f32 = 3.0;
 /// Name in `sound.toml`: `[sound.players]` stellt ein, wie alle Mitspieler klingen
@@ -65,9 +65,8 @@ impl Talk {
     fn listen(&mut self, w: &mut World, dt: f32) {
         let c = &mut w.others.calls;
         self.again.0 -= dt;
-        let rate = self.may(c, dt);
-        c.records = rate.is_some();
-        let Some(rate) = rate else {
+        c.records = false;
+        let Some(rate) = self.may(c, dt) else {
             (c.own, self.still) = (0.0, f32::INFINITY);
             self.idle += dt;
             if self.idle > OPEN || self.mic.as_ref().is_some_and(Mic::is_lost) {
@@ -89,6 +88,7 @@ impl Talk {
         }
         let (Some(m), Some((_, p))) = (&mut self.mic, &mut self.packer) else { return };
         m.listen(true);
+        c.records = true;
         while let Some(x) = m.frame() {
             self.again = (0.0, 0.0);
             let loud = level(&x);
