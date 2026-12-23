@@ -236,6 +236,7 @@ impl World {
                 self.put_back(id, m, &ids)?;
             }
         }
+        self.move_pegs();
         Ok(())
     }
     fn revive(&mut self, d: &Value) -> Option<u32> {

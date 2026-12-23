@@ -97,3 +97,20 @@ fn a_boat_takes_its_deck_and_its_passenger_along() {
     let x = y.num("world:find('boat').pos.x");
     assert!((x - 12.0).abs() < 1.0, "after loading the boat is at x = {x}");
 }
+#[test]
+fn a_lamp_on_a_moved_beam_keeps_its_rope_after_loading() {
+    let crane = "[[entity]]\nname = \"beam\"\npos = [0, 6, 0]\ncollider = { shape = \"box\", size = [0.5, 0.1, 0.1] }\n\
+                 [[entity]]\nname = \"lamp\"\npos = [0, 4, 0]\nmass = 5\ncollider = { shape = \"box\", \
+                 size = [0.1, 0.1, 0.1] }\n[[joint]]\nname = \"line\"\nkind = \"rope\"\na = \"lamp\"\nb = \"beam\"\n\
+                 to = [0, 0, 0]\nstrength = 1500\n";
+    let mut y = Yard::new("crane", crane);
+    for _ in 0..90 {
+        y.eval("local b = world:find('beam') b.pos = b.pos + v3(0.02, 0, 0)");
+        y.run(1.0 / 60.0);
+    }
+    y.run(2.0);
+    y.reload();
+    y.run(1.0);
+    let away = y.num("vector.magnitude(world:find('lamp').pos - world:find('beam').pos)");
+    assert!(away < 2.1, "the lamp is {away} m from the beam, its rope tore");
+}
