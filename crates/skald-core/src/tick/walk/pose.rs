@@ -12,7 +12,7 @@ pub(super) const FINE: f32 = 45.0;
 impl World {
     /// `near`: es liegen feste Körper in Reichweite. `real`: wirkliche Geschwindigkeit
     pub(crate) fn pose(&mut self, i: usize, near: bool, real: Vec3, look: Option<Vec3>, wind: Vec3) {
-        let (dt, eye) = (self.dt, self.cam.pos);
+        let (dt, eye) = (self.dt, self.eye(self.entities[i].pos));
         let Self { entities, phys, height, .. } = self;
         let e = &mut entities[i];
         let (pos, s) = (e.pos, e.scale.x);
@@ -67,7 +67,7 @@ impl World {
         };
         let fine = near && e.visible && c.solid && eye.distance(pos) < FINE * s;
         let input = Input {
-            pos: pos + Vec3::Y * st.ease,
+            pos: pos + Vec3::Y * st.ease + c.slip,
             yaw: c.yaw,
             scale: s,
             vel: Vec3::new(real.x, 0.0, real.z),

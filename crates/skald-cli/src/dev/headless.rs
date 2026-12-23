@@ -3,6 +3,7 @@ use super::Dev;
 use crate::{
     boot, crash,
     engine::{Engine, Eye, idle},
+    link::Link,
     session::Session,
     window,
 };
@@ -10,7 +11,14 @@ use anyhow::{Error, Result};
 use serde_json::json;
 use std::{path::Path, time::Duration};
 
-pub fn headless(root: &Path, game: &str, scene: Option<&str>, size: [u32; 2], validate: bool) -> Result<()> {
+pub fn headless(
+    root: &Path,
+    game: &str,
+    scene: Option<&str>,
+    size: [u32; 2],
+    validate: bool,
+    link: &Link,
+) -> Result<()> {
     crash::watch(&boot::notes_dir(root).join("crash"));
     let mut d = Dev::start(root, game)?;
     let gpu = boot::gpu(None, validate, root)?;
@@ -30,6 +38,7 @@ pub fn headless(root: &Path, game: &str, scene: Option<&str>, size: [u32; 2], va
     };
     s.paused = true;
     s.auto_scale = false;
+    link.apply(&s.e.game)?;
     s.advance(idle(), 2, &Eye::default())?;
     log::info!("Ready. Try: skald look, skald state, skald docs commands");
     while !d.pump(&mut s)? {

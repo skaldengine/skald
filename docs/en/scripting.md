@@ -190,6 +190,8 @@ Read and write:
 
 `model` can be changed to another loaded model: `boss.model = "boss_angry"`. A character keeps its pose and movement, so both models need the same bones. List the second model under `preload`.
 
+`e.net.<field>` are the values an entity [shares with other players](networking.md#thingname-shared-entities).
+
 Read only: `id`, `alive`, `tags`, `forward`, `right`, and `smooth_pos`: like `pos`, but it glides over stairs instead of jumping from step to step. Use it for cameras.
 
 | Method | Effect |

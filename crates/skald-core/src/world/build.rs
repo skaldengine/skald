@@ -161,6 +161,8 @@ impl World {
             pictures: a.lamp_pictures(),
             chars: HashMap::new(),
             next: 1,
+            births: None,
+            base: None,
             scene,
         })
     }

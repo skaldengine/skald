@@ -1,0 +1,87 @@
+//! Spiele öffnen, finden und ihnen beitreten.
+use super::{
+    super::{
+        R,
+        access::table_or,
+        error::{bad, err},
+    },
+    NetU, net,
+};
+use crate::net::{HostOpts, JoinOpts, Net};
+use mlua::{Lua, Table, UserDataMethods};
+use serde::Deserialize;
+use skald_net::secret::spell;
+
+#[derive(Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+struct Hosting {
+    name: String,
+    password: String,
+    port: Option<u16>,
+    players: Option<usize>,
+    /// Ins Verzeichnis eintragen
+    public: bool,
+    /// Nicht einmal im eigenen Netz zu finden
+    hidden: bool,
+    /// Name des Spielers hier
+    player: String,
+}
+#[derive(Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+struct Joining {
+    password: String,
+    token: String,
+    player: String,
+}
+pub(super) fn methods<M: UserDataMethods<NetU>>(m: &mut M) {
+    m.add_method("host", |lua, _, t: Option<Table>| {
+        let h: Hosting = table_or(lua, t)?;
+        let o = HostOpts {
+            name: h.name,
+            password: h.password,
+            port: h.port,
+            players: h.players,
+            player: Some(h.player),
+            open: !h.hidden,
+            public: h.public,
+            ..Default::default()
+        };
+        net(lua, |n| if n.replaying { Ok(()) } else { n.host(o).map_err(err) })
+    });
+    m.add_method("join", |lua, _, (to, t): (String, Option<Table>)| {
+        let j: Joining = table_or(lua, t)?;
+        let o = JoinOpts { name: j.player, password: j.password, token: j.token, line: None };
+        net(lua, |n| if n.replaying { Ok(()) } else { n.join(&to, o).map_err(err) })
+    });
+    m.add_method("leave", |lua, _, ()| {
+        net(lua, |n| {
+            if !n.replaying {
+                n.leave();
+            }
+            Ok(())
+        })
+    });
+    m.add_method("invite", |lua, _, ()| {
+        net(lua, |n| match n.invite() {
+            Some(t) => Ok(t),
+            None => bad("net.invite: this game is not hosting, call net.host() first"),
+        })
+    });
+    m.add_method("find", |lua, _, on: bool| net(lua, |n| n.find(on).map_err(err)));
+}
+/// Liste für `net.find`, das nächste zuerst
+pub(super) fn games(lua: &Lua, n: &Net) -> R<Table> {
+    let all = lua.create_table()?;
+    let mut list: Vec<_> = n.lobby.finder.iter().flat_map(|f| &f.games).collect();
+    list.sort_by(|a, b| a.1.ping.unwrap_or(9999.0).total_cmp(&b.1.ping.unwrap_or(9999.0)));
+    for (at, g) in list {
+        let t = lua.create_table()?;
+        (t.set("name", &g.info.name[..])?, t.set("scene", &g.info.scene[..])?, t.set("ping", g.ping)?);
+        (t.set("players", g.info.players)?, t.set("most", g.info.most)?, t.set("locked", g.info.locked)?);
+        // Mit dem Schlüssel: Wer sich dazwischensetzt, fällt auf
+        t.set("address", format!("{at}#{}", spell(&g.info.key)))?;
+        t.set("fits", g.info.version == n.version || n.version == 0)?;
+        all.push(t)?;
+    }
+    Ok(all)
+}

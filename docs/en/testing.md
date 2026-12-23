@@ -35,6 +35,7 @@ end
 |---|---|
 | `-- scene:` | Scene to start, default is the game's start scene. Must be in the first eight lines. |
 | `-- time:` | Limit in seconds of game time, default 120 |
+| `-- net: players=4 loss=5 delay=80` | Run the bot once per client, all connected to a server over a simulated line, see [Playing together](networking.md#commands) |
 | `-- sound: true` | Compute the sound too, so that the bot can [measure it](sound.md#tests) |
 | Result | `x`, `y`, `look_x`, `look_y` and every action as `true` |
 | `pass(text)`, `fail(text)` | End the test |
