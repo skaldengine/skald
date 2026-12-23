@@ -74,7 +74,7 @@ impl WaterSet {
 
 impl WaterDesc {
     /// Rechteck, in dem dieses Gewässer steht oder fließt, mit seinem Ufer
-    pub fn area(&self) -> (Vec2, Vec2) {
+    pub fn bed(&self) -> (Vec2, Vec2) {
         let (lo, hi) = bounds(std::slice::from_ref(self), &[self.run()]);
         (lo - 3.0, hi + 3.0)
     }

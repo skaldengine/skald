@@ -275,7 +275,7 @@ impl Net {
     }
     /// Wer ausgesperrt war, darf wieder herein
     pub fn pardon(&mut self) {
-        self.door().map_or((), Host::pardon);
+        self.door().into_iter().for_each(Host::pardon);
     }
     /// Adresse des Verzeichnisses aus `net.toml`
     fn directory(&self) -> Option<SocketAddr> {
