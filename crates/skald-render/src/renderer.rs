@@ -94,6 +94,9 @@ impl Renderer {
         self.generate(self.upscaling.frames > 0 && swap.is_none_or(|s| s.shows_twice()))?;
         let wish = Wish { quality: self.quality, look: self.look, out };
         self.passes.fit(&self.gpu, &wish, self.n, swap.is_some())?;
+        if let Some(t) = &self.t {
+            self.passes.skin.prepare(&self.gpu, t, self.res.any_skin(), swap.is_some())?;
+        }
         let mut cmd = self.gpu.begin()?;
         self.record(&mut cmd, v)?;
         self.n += 1;

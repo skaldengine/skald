@@ -7,7 +7,7 @@ use std::collections::HashMap;
 /// Schalter im Material: Blätter, deren Form die Textur ausschneidet
 pub(super) const CUTOUT: u32 = 4096;
 /// Haare und kurzes Fell
-const FUR: u32 = 8192;
+const FUR: u32 = 1 << 19;
 const SECOND: u32 = 4;
 
 /// Wehen Haare mit diesen Materialien im Wind? Der Alphawert der Ecken sagt, wie weit. Trägt er schon die Maske einer
@@ -15,6 +15,14 @@ const SECOND: u32 = 4;
 pub(super) fn blows(flags: &[u32]) -> bool {
     flags.iter().any(|f| f & FUR != 0) && flags.iter().all(|f| f & SECOND == 0)
 }
+/// Haut, Zähne, Augen und Haare, siehe shaders/face.slang
+const SKIN: u32 = 1 << 20;
+const TEETH: u32 = 1 << 21;
+const EYE: u32 = 1 << 22;
+const HAIR: u32 = 1 << 23;
+const FOLD_MAPS: u32 = 1 << 24;
+/// Darin wandert Licht
+pub(super) const FLESH: u32 = SKIN | TEETH;
 
 impl Resources {
     /// Materialtabelle aus den Textbeschreibungen bauen.
@@ -26,7 +34,7 @@ impl Resources {
             out.push(self.material(name, d)?);
         }
         // Andere Nummern oder Schalter: Netze müssen sie neu lernen
-        let cut = |m: &[MaterialGpu]| m.iter().map(|m| m.flags & (CUTOUT | FUR | SECOND)).collect::<Vec<_>>();
+        let cut = |m: &[MaterialGpu]| m.iter().map(|m| m.flags & (CUTOUT | FUR | SECOND | FLESH)).collect::<Vec<_>>();
         if self.material_ids != ids || cut(&self.materials) != cut(&out) {
             self.meshes.iter_mut().for_each(|m| m.linked = false);
             self.dirty = true;
@@ -112,6 +120,16 @@ impl Resources {
         names.iter().map(|n| self.material_ids.get(n).map_or(0, |i| self.materials[*i as usize].flags)).collect()
     }
 
+    /// Gehört Haut zu diesem Netz?
+    pub fn has_skin(&self, mesh: u32) -> bool {
+        self.meshes.get(mesh as usize).is_some_and(|m| m.flesh)
+    }
+    pub fn any_skin(&self) -> bool {
+        self.meshes.iter().any(|m| m.flesh && m.buf.is_some())
+    }
+    pub(super) fn flesh(&self, names: &[String]) -> bool {
+        names.iter().any(|n| self.material_ids.get(n).is_some_and(|i| self.materials[*i as usize].flags & FLESH != 0))
+    }
     /// Hat eines dieser Materialien ausgeschnittene Blätter?
     pub(super) fn cut(&self, names: &[String]) -> bool {
         names.iter().any(|n| self.material_ids.get(n).is_some_and(|i| self.materials[*i as usize].flags & CUTOUT != 0))
@@ -124,7 +142,7 @@ fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
     for (on, f) in [
         (d.a.uv, 1),
         (d.b.as_ref().is_some_and(|b| b.uv), 2),
-        (d.b.is_some() && d.special != "runes", SECOND),
+        (d.b.is_some() && !["runes", "skin"].contains(&d.special.as_str()), SECOND),
         (d.two_sided || d.cutout || d.fur, 8),
         (d.cutout, CUTOUT),
         (d.snow <= 0.0, 128),
@@ -142,7 +160,15 @@ fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
         "gem" => 64,
         "ember" => 512,
         "mountain" => 2048,
-        x => bail!("Material '{name}': unknown special '{x}'. Allowed: terrain, runes, gem, ember, mountain"),
+        "skin" if d.b.is_some() && d.c.is_some() => SKIN | FOLD_MAPS,
+        "skin" => SKIN,
+        "teeth" => TEETH,
+        "eye" => EYE,
+        "hair" => HAIR,
+        x => bail!(
+            "Material '{name}': unknown special '{x}'. Allowed: terrain, runes, gem, ember, mountain, skin, teeth, \
+             eye, hair"
+        ),
     };
     Ok(flags)
 }

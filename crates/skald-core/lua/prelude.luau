@@ -36,7 +36,7 @@ function dir_of(yaw)
 end
 
 function turn(e, yaw, rate, dt)
-    e.face = yaw
+    e.heading = yaw
     e.yaw = e.yaw + clamp(wrap(yaw - e.yaw), -rate * dt, rate * dt)
 end
 

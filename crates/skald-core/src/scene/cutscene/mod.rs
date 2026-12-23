@@ -83,6 +83,8 @@ pub struct ShotDesc {
     pub sound: Vec<CutSound>,
     #[serde(default)]
     pub line: Vec<CutLine>,
+    #[serde(default)]
+    pub face: Vec<CutFace>,
 }
 /// Punkt eines Kameraflugs. Nur `t` ist Pflicht (und mindestens zwei Punkte mit `pos`), alles andere läuft weich
 /// zwischen den Punkten, die es nennen.
@@ -118,6 +120,23 @@ pub struct CutSound {
     pub t: Option<f32>,
     pub vol: Option<f32>,
     pub pitch: Option<f32>,
+}
+/// Ausdruck, einzelne Formen oder ein gesprochener Satz einer Figur
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CutFace {
+    pub who: String,
+    pub t: Option<f32>,
+    /// Name eines Ausdrucks, `""` = alle ausblenden
+    pub express: Option<String>,
+    pub strength: Option<f32>,
+    pub fade: Option<f32>,
+    /// Formen, FACS-Einheiten und Werte der Haut
+    #[serde(default)]
+    pub set: BTreeMap<String, f32>,
+    /// Aufnahme aus `speech/`
+    pub say: Option<String>,
+    pub text: Option<String>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

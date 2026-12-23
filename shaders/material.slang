@@ -1,6 +1,7 @@
 // Aussehen eines Bildpunkts: Boden, ferne Pflanzen oder Gegenstand, dann Nässe. Ergebnis sind die Bilder für das Licht.
 #pragma once
 #include "geometry_lists.slang"
+#include "material_face.slang"
 #include "material_foliage.slang"
 #include "material_glow.slang"
 #include "material_ground.slang"
@@ -64,10 +65,13 @@ GOut shade(VOut v) {
     w.sparkle = 0;
     w.sss = w.m.sss;
     w.special = 0;
+    w.geo = ng;
     if ((w.m.flags & M_TERRAIN) != 0)
         ground(w, v);
     else if ((w.i->flags & I_WIND) != 0 && w.dist > 22 && (w.m.flags & (M_UV_A | M_LAYER_B)) == 0)
         foliage_far(w, v);
+    else if ((w.m.flags & M_BODY) != 0)
+        body(w, v);
     else
         object(w, v);
     if (w.i->wet.x >= 1) wet_body(w, v);
@@ -77,13 +81,13 @@ GOut shade(VOut v) {
     // Normalen dürfen nicht hinter die Fläche zeigen
     float nv = dot(w.s.n, w.view);
     if (nv < .02) w.s.n = normalize(w.s.n + w.view * (.02 - nv));
-    if (fur) w.special = HAIR * 4;
+    if (fur) w.special = K_FUR * 4;
     if (w.sparkle > 0) w.sparkle *= smoothstep(16, 2, w.dist);
 
     GOut o;
     o.albedo = float4(f->debug == 7 ? v.color.rgb : saturate(w.s.base), saturate(w.s.ao));
-    o.normal = float4(oct_enc(w.s.n) * .5 + .5, oct_enc(ng) * .5 + .5);
-    // Sonderform: 0 normal, .0625 Haar, .25 Stoff, .5–1 Glitzern
+    o.normal = float4(oct_enc(w.s.n) * .5 + .5, oct_enc(w.geo) * .5 + .5);
+    // Sonderform: 0 normal, bis .1 siehe K_SKIN in face.slang, .25 Stoff, .5–1 Glitzern
     o.material = float4(clamp(w.s.rough, .035, 1), saturate(w.s.metal), saturate(w.sss),
         w.sparkle > 0 ? .5 + .5 * saturate(w.sparkle) : w.special * .25);
     float2 ndc = v.pixel * f->res_inv * 2 - 1;

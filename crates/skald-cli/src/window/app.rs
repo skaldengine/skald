@@ -15,9 +15,8 @@ use skald_core::{
 };
 use skald_gpu::{Gpu, Swapchain, Sync};
 use std::{
-        let i = self.input(dt)?;
-        let t = Instant::now();
-        let (Some(State::Running(s)), Some(gpu)) = (&mut self.state, &self.gpu) else { return Ok(()) };
+    sync::{Arc, atomic::Ordering, mpsc::Receiver},
+    time::{Duration, Instant},
 };
 use winit::{dpi::PhysicalSize, event_loop::ActiveEventLoop, window::Window};
 

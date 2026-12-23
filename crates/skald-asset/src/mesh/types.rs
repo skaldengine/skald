@@ -1,4 +1,5 @@
 //! Was ein fertiges Netz enthält: Ecken, Cluster, Knochen und Kopfdaten, so wie die GPU sie bekommt.
+use super::{MorphEntry, MorphInfo};
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Quat, Vec3};
 use serde::{Deserialize, Serialize};
@@ -69,6 +70,9 @@ pub struct MeshInfo {
     pub rt_far: u32,
     /// Figuren: (Fehler, Eckenzahl). Wer höchstens so genau gezeichnet wird, braucht nur die ersten Ecken.
     pub need: Vec<(f32, u32)>,
+    /// Formziele, z. B. für ein Gesicht
+    #[serde(default)]
+    pub morph: Option<MorphInfo>,
     /// Bytes je Datenfeld in der Datei
     pub(super) lens: [usize; 7],
 }
@@ -86,6 +90,9 @@ pub struct Mesh {
     pub rt_indices: Vec<u32>,
     /// Material je Raytracing-Dreieck.
     pub rt_materials: Vec<u32>,
+    /// Formziele: Platz je Ecke, dann alle Ziele hintereinander
+    pub morph_of: Vec<u32>,
+    pub morphs: Vec<MorphEntry>,
 }
 
 impl Cluster {

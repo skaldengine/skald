@@ -11,6 +11,7 @@ struct Push {
     uint sky_out;
     uint2 sky_size;
     uint out_mask;
+    uint skin; // gestreutes Licht auf Haut, NONE = keines
 };
 [[vk::push_constant]] Push pc;
 

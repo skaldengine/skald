@@ -2,6 +2,7 @@
 // Der Aufbau muss zu crates/skald-render/src/gpu_types.rs passen.
 #pragma once
 #include "air_types.slang"
+#include "face.slang"
 
 [[vk::binding(0, 0)]] Texture2D<float4> T2[];
 [[vk::binding(0, 0)]] Texture3D<float4> T3[];
@@ -95,6 +96,8 @@ struct Instance {
     uint rt_first; // erstes Dreieck des benutzten Raytracing-Netzes
     float lod_error; // Figuren: erlaubter Fehler für alle Cluster gemeinsam, passend zu den verformten Ecken
     float2 wet; // siehe material_wet.slang: ganzer Teil Wasser * 255, Bruchteil Regen; Höhe in der Welt
+    Face* face; // Figuren mit Gesicht
+    uint2 pad;
 };
 static const uint I_TERRAIN = 1;
 static const uint I_NO_SHADOW = 2;
@@ -142,8 +145,7 @@ static const uint M_GRAIN = 1024;
 static const uint M_MOUNTAIN = 2048;
 static const uint M_CUT = 4096; // Blatt: Deckkraft statt Höhe im Alphakanal, Licht scheint durch
 static const uint M_EVERGREEN = 8192; // färbt sich im Herbst nicht
-static const uint M_FUR = 8192; // Haare: Emission trägt dann die Richtung der Strähne
-static const float HAIR = .0625; // Kennung im vierten Materialkanal
+static const uint M_FUR = 1u << 19; // Haare: Emission trägt dann die Richtung der Strähne
 static const float LEAF = .45; // Kennung im vierten Materialkanal
 
 struct Light {

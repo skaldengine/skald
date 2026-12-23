@@ -4,6 +4,7 @@ use super::{
     access::{V3, attempt, table_or, with},
     entity::{Ent, field, handle, info},
     error::{bad, err},
+    face,
 };
 use crate::{
     scene::quat_deg,
@@ -71,12 +72,14 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     value(f, "hurtable", |c| c.hurtable, |c, v| c.hurtable = v);
     value(f, "frozen", |c| c.frozen, |c, v| c.frozen = v);
     value(f, "root_scale", |c| c.root_scale, |c, v| c.root_scale = v);
+    face::fields(f);
     value(f, "clip_speed", |c| c.anim.speed(), |c, v| c.anim.set_speed(v));
 }
 pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
     animation(m);
     body(m);
     fight(m);
+    face::methods(m);
 }
 
 fn animation<M: UserDataMethods<Ent>>(m: &mut M) {

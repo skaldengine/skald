@@ -49,6 +49,7 @@ pub fn numbers(x: &Ctx, fog: &Fog, sky: &Sky, out_hdr: u32, hist: u32, out_fog: 
             sky::SIZE[0],
             sky::SIZE[1],
             t.mask.rw[0],
+            x.skin,
         ],
     )
 }

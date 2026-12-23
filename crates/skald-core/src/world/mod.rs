@@ -24,7 +24,7 @@ pub use stance::Stance;
 pub use zone::Zone;
 
 use crate::{
-    assets::Height,
+    assets::{Height, Speech},
     fx::{Fx, FxDesc},
     input::{Bits, Input},
     phys::{Ground, Phys},
@@ -100,6 +100,8 @@ pub struct World {
     pub store: serde_json::Map<String, serde_json::Value>,
     pub store_dirty: bool,
     pub log: Vec<String>,
+    /// Lippenbewegungen der Sprachaufnahmen
+    pub speech: Speech,
     models: HashMap<String, Arc<skald_asset::MeshInfo>>,
     materials: BTreeSet<String>,
     chars: HashMap<String, Kind>,
