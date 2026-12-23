@@ -1,6 +1,7 @@
 //! Dateien finden, bei Bedarf aufbereiten und auf die Grafikkarte laden.
 //! Quellen liegen im Spiel (`games/<spiel>/models`, `textures`, `sounds`) oder in `cache/art` (aus Skripten erzeugt),
 //! Schrift und Rauschen in `assets`. Aufbereitetes landet in `cache/cooked`.
+mod breakables;
 mod build_info;
 mod cooker;
 mod game_info;
@@ -9,12 +10,12 @@ mod needs;
 mod upload;
 
 pub use build_info::{BuildInfo, MaxSize, Split};
-pub use cooker::Cooker;
+pub use cooker::{Cooker, shard_name};
 pub use game_info::{GameInfo, Load};
 pub use height::Height;
 pub use needs::Needs;
 
-use crate::{files, ui::Font};
+use crate::{files, ui::Font, world::Impacts};
 use anyhow::{Context, Result, anyhow, ensure};
 use cooker::stamp;
 use glam::Vec3;
@@ -134,6 +135,16 @@ impl Assets {
     /// Klänge: roh oder aus dem fertigen Spiel
     pub fn sounds(&self) -> [PathBuf; 3] {
         [&self.game, &self.cook.art, &self.cook.cooked].map(|d| d.join("sounds"))
+    }
+
+    /// Klang und Staub beim Aufprall, `impacts.toml` ist freiwillig
+    pub fn impacts(&self) -> Result<Impacts> {
+        if !files::exists(self.game.join("impacts.toml")) {
+            return Ok(Impacts::default());
+        }
+        let i: Impacts = self.toml("impacts.toml")?;
+        i.check().context("impacts.toml")?;
+        Ok(i)
     }
 
     /// Aus `materials.toml` und allen Dateien in `materials/`

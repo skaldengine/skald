@@ -2,7 +2,9 @@
 use super::Resources;
 use anyhow::{Result, ensure};
 use glam::{Quat, Vec3};
-use skald_gpu::{Accel, BlasGeo};
+use skald_asset::weave::Weave;
+use skald_gpu::{Accel, BlasGeo, Buffer};
+use std::sync::Arc;
 
 /// Verformbare Figur. Ihre Ecken liegen jedes Bild woanders im gemeinsamen Speicher `pool`.
 pub struct Skinned {
@@ -15,6 +17,23 @@ pub struct Skinned {
     pub bones: Vec<[[f32; 4]; 3]>,
     pub prev: Vec<[[f32; 4]; 3]>,
     pub fresh: bool,
+    /// Stoff, der nicht an den Knochen hängt, sondern an gerechneten Punkten
+    pub cloth: Option<Drape>,
+}
+/// Stoff einer Figur
+pub struct Drape {
+    weave: Arc<Weave>,
+    pub threads: Buffer,
+    pub count: u32,
+    pub bones: Vec<[[f32; 4]; 3]>,
+    pub prev: Vec<[[f32; 4]; 3]>,
+    pub torn: Vec<u32>,
+}
+impl Drape {
+    /// Fäden an den ersten `verts` Ecken, mehr zeichnet dieses Bild nicht
+    pub fn threads(&self, verts: u32) -> u32 {
+        self.weave.threads.partition_point(|t| t.vertex < verts) as u32
+    }
 }
 /// Platz für verformte Ecken aller Figuren eines Bildes
 pub const POOL: u64 = 5_000_000;
@@ -36,9 +55,11 @@ impl Resources {
             bones: vec![id; bones],
             prev: vec![id; bones],
             fresh: true,
+            cloth: None,
         };
         // Plätze weggeworfener Figuren wieder benutzen
         let i = self.skinned.iter().position(|s| s.far.is_none()).unwrap_or(self.skinned.len());
+        self.undrape(i as u32);
         if i == self.skinned.len() {
             self.skinned.push(new);
         } else {
@@ -46,12 +67,34 @@ impl Resources {
         }
         Ok(i as u32)
     }
+    /// Stoff einer Figur in diesem Bild. `torn`: ein Bit je zerrissenem Dreieck
+    pub fn drape(&mut self, s: u32, w: &Arc<Weave>, bones: &[[[f32; 4]; 3]], torn: &[u32]) -> Result<()> {
+        if !self.skinned[s as usize].cloth.as_ref().is_some_and(|c| Arc::ptr_eq(&c.weave, w)) {
+            self.undrape(s);
+            let threads = self.gpu.buffer_with("cloth", &w.threads)?;
+            let (count, weave) = (w.threads.len() as u32, w.clone());
+            let (bones, prev) = (bones.to_vec(), bones.to_vec());
+            self.skinned[s as usize].cloth = Some(Drape { weave, threads, count, bones, prev, torn: vec![] });
+        }
+        let c = self.skinned[s as usize].cloth.as_mut().unwrap();
+        c.bones.clear();
+        c.bones.extend_from_slice(bones);
+        c.torn.clear();
+        c.torn.extend_from_slice(torn);
+        Ok(())
+    }
+    pub fn undrape(&mut self, s: u32) {
+        if let Some(c) = self.skinned.get_mut(s as usize).and_then(|s| s.cloth.take()) {
+            self.gpu.destroy_buffer(c.threads);
+        }
+    }
     /// Merkposten aller Figuren nach einem nahtlosen Szenenwechsel verschieben. Ihre Raytracing-Netze liegen in der
     /// Welt und müssen neu gebaut werden.
     pub fn shift_skinned(&mut self, by: Vec3) {
         for s in &mut self.skinned {
             s.built = [false; 2];
-            s.prev.iter_mut().for_each(|b| {
+            let cloth = s.cloth.iter_mut().flat_map(|c| &mut c.prev);
+            s.prev.iter_mut().chain(cloth).for_each(|b| {
                 let d = Quat::from_xyzw(by.x, by.y, by.z, 0.0) * Quat::from_array(b[0]);
                 b[1].iter_mut().zip(d.to_array()).for_each(|(a, d)| *a += d * 0.5);
             });
@@ -62,6 +105,7 @@ impl Resources {
         for s in self.skinned.iter_mut().filter(|s| s.mesh == mesh) {
             s.mesh = u32::MAX;
             s.far.take().into_iter().chain(s.near.take()).for_each(|b| self.gpu.destroy_accel(b));
+            s.cloth.take().into_iter().for_each(|c| self.gpu.destroy_buffer(c.threads));
         }
     }
     /// Raytracing-Geometrie einer Figur, deren Ecken bei `at` liegen
@@ -83,6 +127,7 @@ impl Resources {
     pub fn drop_skinned(&mut self) {
         for s in self.skinned.drain(..) {
             s.far.into_iter().chain(s.near).for_each(|b| self.gpu.destroy_accel(b));
+            s.cloth.into_iter().for_each(|c| self.gpu.destroy_buffer(c.threads));
         }
     }
 }

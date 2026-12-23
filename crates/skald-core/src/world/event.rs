@@ -33,6 +33,8 @@ pub enum Event {
         name: String,
         here: bool,
     },
+    /// Etwas aus der Physik
+    Stir(super::Stir),
 }
 
 #[derive(Clone, Debug, Serialize)]

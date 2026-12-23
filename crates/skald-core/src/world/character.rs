@@ -1,7 +1,7 @@
 //! Figuren: ihre Datei in `characters/`, ihr Zustand in der Welt und das Laden ihrer Animationen.
 use super::{Stance, World};
 use crate::{
-    anim::{Animator, Clip, ClipSet, Rig},
+    anim::{Animator, Clip, ClipSet, Plan, RagdollDesc, Rig},
     assets::Assets,
 };
 use anyhow::{Context, Result, ensure};
@@ -44,10 +44,16 @@ pub struct CharDesc {
     /// Steiler als so viele Grad ist kein Boden, sondern eine Wand, von der sie abrutscht
     #[serde(default = "slope")]
     pub slope: f32,
+    /// So stark stemmt sie sich gegen lose Dinge, N
+    #[serde(default = "push")]
+    pub push: f32,
     pub weapon: Option<WeaponDesc>,
     /// Treffbare Stellen: von Knochen, bis Knochen, Radius
     #[serde(default)]
     pub hurt: Vec<(String, String, f32)>,
+    /// Wie sie fällt und wieder aufsteht
+    #[serde(default)]
+    pub ragdoll: RagdollDesc,
     /// Fußabdruck: Länge, Breite, Tiefe in Metern
     #[serde(default = "print")]
     pub print: [f32; 3],
@@ -69,6 +75,9 @@ fn gap() -> f32 {
 }
 fn step() -> f32 {
     0.35
+}
+fn push() -> f32 {
+    450.0
 }
 fn slope() -> f32 {
     50.0
@@ -133,6 +142,8 @@ pub struct Char {
     pub hurtable: bool,
     pub frozen: bool,
     pub hurt: Vec<(usize, usize, f32)>,
+    /// Nur solange sie fällt, liegt oder ein Glied nachgibt
+    pub doll: Option<Box<super::Doll>>,
 }
 
 impl Char {
@@ -142,6 +153,9 @@ impl Char {
         self.stance.shift(by);
         self.stance.on = 0;
         self.attack = None;
+        // Die Körper ihrer Glieder bleiben in der alten Welt
+        self.doll = None;
+        self.anim.worn = false;
         self.look = match self.look {
             Look::At(p) => Look::At(p + by),
             _ => Look::None,
@@ -155,6 +169,8 @@ pub(super) struct Kind {
     pub desc: Arc<CharDesc>,
     pub clips: Arc<ClipSet>,
     pub rig: Arc<Rig>,
+    /// Bauplan zum Umfallen
+    pub doll: Arc<Plan>,
 }
 impl CharDesc {
     /// Animationen dieser Figur. `f` ist ihre Datei, für Meldungen.
@@ -186,7 +202,9 @@ impl World {
             None => Rig::new(&m.bones),
         }
         .with_context(|| format!("{f}: model '{}'", d.model))?;
-        self.chars.insert(n.into(), Kind { desc: Arc::new(d), clips: Arc::new(clips), rig: Arc::new(rig) });
+        let girth = a.girth(&d.model, &rig)?;
+        let doll = Arc::new(Plan::new(&rig, &d.ragdoll, &girth).with_context(|| f.clone())?);
+        self.chars.insert(n.into(), Kind { desc: Arc::new(d), clips: Arc::new(clips), rig: Arc::new(rig), doll });
         Ok(())
     }
     /// Anderes Netz für ein Ding, etwa die zweite Gestalt eines Gegners. Eine Figur behält Haltung und Bewegung.

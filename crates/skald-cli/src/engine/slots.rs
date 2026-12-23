@@ -11,8 +11,12 @@ pub struct Slots {
 }
 impl Slots {
     pub fn update(&mut self, w: &World, r: &mut Renderer) -> Result<()> {
-        let gone: Vec<u32> =
-            self.map.keys().copied().filter(|id| w.get(*id).is_none_or(|e| e.char.is_none())).collect();
+        let gone: Vec<u32> = self
+            .map
+            .keys()
+            .copied()
+            .filter(|id| !w.get(*id).is_some_and(|e| e.char.is_some() || w.cloths.list.contains_key(id)))
+            .collect();
         for id in gone {
             let s = self.map.remove(&id).unwrap();
             self.free.push((r.res.skinned[s as usize].mesh, s));
@@ -20,7 +24,12 @@ impl Slots {
         // Mit einem entladenen Netz sind auch seine Figuren fort
         self.free.retain(|f| r.res.skinned[f.1 as usize].mesh == f.0);
         for e in &w.entities {
-            let Some(c) = &e.char else { continue };
+            let cloth = w.cloths.list.get(&e.id);
+            let bones = match (&e.char, cloth) {
+                (Some(c), _) => &c.anim.skin[..],
+                (None, Some(c)) => &c.bones[..1],
+                _ => continue,
+            };
             let Some(&m) = r.res.mesh_ids.get(&e.model) else { continue };
             // Neues Netz an derselben Figur: das alte freigeben
             if let Some(&s) = self.map.get(&e.id)
@@ -34,14 +43,19 @@ impl Slots {
                 None => {
                     let s = match self.free.iter().position(|f| f.0 == m) {
                         Some(k) => self.free.swap_remove(k).1,
-                        None => r.res.add_skinned(m, c.anim.skin.len())?,
+                        None => r.res.add_skinned(m, bones.len())?,
                     };
                     r.res.skinned[s as usize].fresh = true;
                     self.map.insert(e.id, s);
                     s
                 }
             };
-            r.res.skinned[s as usize].bones.clone_from(&c.anim.skin);
+            r.res.skinned[s as usize].bones.clear();
+            r.res.skinned[s as usize].bones.extend_from_slice(bones);
+            match cloth {
+                Some(c) => r.res.drape(s, &c.weave, &c.bones, &c.torn)?,
+                None => r.res.undrape(s),
+            }
         }
         Ok(())
     }

@@ -1,0 +1,132 @@
+//! Ein kleiner Hof ohne Grafikkarte: ein Mensch, eine Mauer aus einem Stück, ein Krug.
+use glam::Vec3;
+use skald_asset::{RawMesh, Vertex, pack_normal};
+use skald_core::{assets::Assets, input::Input, script::Game};
+
+const HUMAN: [(&str, &str, [f32; 3]); 5] = [
+    ("hips", "", [0.0, 0.96, 0.0]),
+    ("spine", "hips", [0.0, 1.08, 0.01]),
+    ("chest", "spine", [0.0, 1.26, 0.02]),
+    ("neck", "chest", [0.0, 1.5, 0.02]),
+    ("head", "neck", [0.0, 1.58, 0.01]),
+];
+const SIDE: [(&str, &str, [f32; 3]); 9] = [
+    ("clav", "chest", [0.03, 1.44, 0.01]),
+    ("arm", "clav", [0.185, 1.45, 0.02]),
+    ("fore", "arm", [0.36, 1.22, 0.02]),
+    ("hand", "fore", [0.52, 1.01, 0.02]),
+    ("fingers", "hand", [0.57, 0.94, 0.02]),
+    ("leg", "hips", [0.095, 0.93, 0.0]),
+    ("shin", "leg", [0.1, 0.5, -0.005]),
+    ("foot", "shin", [0.105, 0.085, 0.02]),
+    ("toe", "foot", [0.11, 0.03, -0.12]),
+];
+fn bones() -> Vec<skald_asset::Bone> {
+    let mut all: Vec<(String, String, Vec3)> =
+        HUMAN.iter().map(|(n, p, at)| (n.to_string(), p.to_string(), Vec3::from(*at))).collect();
+    for (s, x) in [("l", -1.0), ("r", 1.0)] {
+        for (n, p, at) in SIDE {
+            let p = if ["chest", "hips"].contains(&p) { p.into() } else { format!("{p}_{s}") };
+            all.push((format!("{n}_{s}"), p, Vec3::from(at) * Vec3::new(x, 1.0, 1.0)));
+        }
+    }
+    let find = |n: &str| all.iter().position(|b| b.0 == n);
+    let bone = |(n, p, at): &(String, String, Vec3)| skald_asset::Bone {
+        name: n.clone(),
+        parent: find(p).map_or(-1, |i| i as i32),
+        pos: *at - find(p).map_or(Vec3::ZERO, |i| all[i].2),
+        rot: Default::default(),
+    };
+    all.iter().map(bone).collect()
+}
+fn block(min: Vec3, max: Vec3) -> RawMesh {
+    let mut m = RawMesh { materials: vec!["stone".into()], ..Default::default() };
+    for k in 0..6 {
+        let (a, s) = (k / 2, if k % 2 == 0 { 1.0 } else { -1.0 });
+        let n = Vec3::AXES[a] * s;
+        let (u, v) = (Vec3::AXES[(a + 1) % 3], Vec3::AXES[(a + 2) % 3] * s);
+        let i = m.vertices.len() as u32;
+        for (x, y) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
+            let p = (min + max) * 0.5 + (max - min) * 0.5 * (n + u * x + v * y);
+            m.vertices.push(Vertex { pos: p.into(), normal: pack_normal(n), ..Default::default() });
+        }
+        m.indices.extend([i, i + 1, i + 2, i, i + 2, i + 3]);
+        m.tri_material.extend([0, 0]);
+    }
+    m
+}
+
+pub struct Yard {
+    pub g: Game,
+    a: Assets,
+}
+impl Yard {
+    /// `scene` kommt zu einem Boden dazu. `held` heißt der Mensch darin, wenn es einen gibt
+    pub fn new(name: &str, scene: &str) -> Self {
+        let root = std::env::temp_dir().join(format!("skald_physik_{name}_{}", std::process::id()));
+        std::fs::remove_dir_all(&root).ok();
+        let scene = format!(
+            "{scene}\n[[entity]]\nname = \"floor\"\npos = [0, -1, 0]\n\
+             collider = {{ shape = \"box\", size = [40, 1, 40], material = \"earth\" }}\n"
+        );
+        let who = "model = \"mensch\"\nanims = \"a\"\nidle = \"steht\"\nradius = 0.3\nheight = 1.8\naccel = 60\n";
+        let files = [
+            ("games/t/game.toml", "title = \"t\"\nstart = \"s\"\npreload = [\"wall\", \"jar\", \"tower\"]"),
+            ("games/t/materials.toml", ""),
+            (
+                "games/t/breakables.toml",
+                "[wall]\npieces = 60\nstrength = 1.0\n[jar]\nkind = \"clay\"\npieces = 14\n[tower]\npieces = 40\nseed = 3\n",
+            ),
+            ("games/t/characters/mensch.toml", who),
+            ("games/t/anims/a.toml", "[steht]\nloop = true\nkey = [{ t = 0, hips = [0, -0.02, 0] }, { t = 2 }]\n"),
+            ("games/t/scenes/s.toml", &scene),
+            (
+                "games/t/scripts/s.luau",
+                "log = {}\nfor _, n in {'touch','fall','rest','rise','break','snap','enter','leave','bump','rip'} do\n\
+                 log[n] = 0; on(n, function() log[n] += 1 end) end\nheld = world:find('held')\n",
+            ),
+            ("cache/cooked/font.json", r#"{"x0":0,"y0":0,"h":1,"glyphs":{}}"#),
+        ];
+        for (f, t) in files {
+            let p = root.join(f);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, t).unwrap();
+        }
+        let dir = root.join("games/t/models");
+        std::fs::create_dir_all(&dir).unwrap();
+        block(Vec3::new(-2.0, 0.0, -0.15), Vec3::new(2.0, 2.0, 0.15)).save(&dir.join("wall.skraw")).unwrap();
+        block(Vec3::new(-0.15, 0.0, -0.15), Vec3::new(0.15, 0.4, 0.15)).save(&dir.join("jar.skraw")).unwrap();
+        block(Vec3::new(-0.2, 0.0, -0.2), Vec3::new(0.2, 3.0, 0.2)).save(&dir.join("tower.skraw")).unwrap();
+        let mut a = Assets::open(&root, "t").unwrap();
+        let mut man = block(Vec3::new(-0.2, 0.0, -0.1), Vec3::new(0.2, 1.8, 0.1));
+        man.bones = bones();
+        man.skin = vec![skald_asset::Skin { joints: [0; 4], weights: [255, 0, 0, 0] }; man.vertices.len()];
+        man.save(&dir.join("mensch.skraw")).unwrap();
+        let all = a.all_models().unwrap();
+        a.load_infos(&all).unwrap();
+        let g = Game::new(&a, "s", Default::default()).unwrap();
+        Self { g, a }
+    }
+    pub fn eval(&mut self, code: &str) -> String {
+        self.g.eval(code).unwrap_or_else(|e| panic!("{code}: {e:#}"))
+    }
+    pub fn num(&mut self, code: &str) -> f32 {
+        let t = self.eval(&format!("return {code}"));
+        t.parse().unwrap_or_else(|_| panic!("{code} = {t}"))
+    }
+    pub fn run(&mut self, secs: f32) {
+        for _ in 0..(secs * 60.0).round() as usize {
+            let t0 = std::time::Instant::now();
+            self.g.tick(&self.a, Input { dt: 1.0 / 60.0, ..Default::default() }, [1920, 1080]).unwrap();
+            if self.g.world.borrow().time < 0.7 {
+                if let Some(b) = self.g.world.borrow().find("ball") {
+                    eprintln!(
+                        "BALL {:?} {}",
+                        self.g.world.borrow().phys.motion(b).map(|m| m.0),
+                        self.g.world.borrow().wrecks.loose()
+                    );
+                }
+            }
+        }
+    }
+}

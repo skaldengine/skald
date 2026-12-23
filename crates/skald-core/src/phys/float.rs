@@ -5,14 +5,14 @@ use glam::Vec3;
 impl Phys {
     /// Auftrieb und Strömung für lose Teile im Wasser. Ob etwas schwimmt, entscheiden seine Masse und seine Form.
     pub fn float(&mut self, dt: f32, water: &dyn Fn(f32, f32) -> Option<Vec3>, time: f32, drops: &mut Vec<[f32; 4]>) {
-        for (id, h) in &self.bodies {
-            let Some(b) = self.w.bodies.get_mut(*h) else { continue };
+        for (_, b) in self.w.bodies.iter_mut().filter(|b| b.1.is_dynamic()) {
+            let id = b.user_data as u32;
             let p = g(b.translation());
             let Some(w) = water(p.x, p.z) else { continue };
             let Some(c) = b.colliders().first().and_then(|c| self.w.colliders.get(*c)) else { continue };
             let bb = c.compute_aabb();
             let (lo, hi) = (bb.mins.y, bb.maxs.y);
-            let level = w.y + 0.025 * (time * 1.3 + *id as f32 + p.x * 0.6).sin();
+            let level = w.y + 0.025 * (time * 1.3 + id as f32 + p.x * 0.6).sin();
             let sub = ((level - lo) / (hi - lo).max(1e-3)).clamp(0.0, 1.0);
             if sub <= 0.0 {
                 continue;

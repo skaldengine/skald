@@ -46,6 +46,7 @@ impl World {
         Ok(())
     }
     pub fn remove(&mut self, id: u32) {
+        self.clear_wreck(id);
         self.phys.remove(id);
         self.fx.emitters.retain(|e| e.follow != Some(id) && e.id != id);
         self.entities.retain(|e| e.id != id && e.attach.as_ref().is_none_or(|a| a.parent != id));
@@ -77,6 +78,7 @@ impl World {
             char: None,
             attach: None,
             body: None,
+            breaks: true,
         });
         id
     }
@@ -132,12 +134,13 @@ impl Entity {
         (self.snow, self.glow, self.tint) = (d.snow, d.glow, d.tint);
         (self.visible, self.wind, self.rt, self.far) = (d.visible, d.wind, d.rt, d.far);
         self.tags = d.tags.clone();
+        self.breaks = d.breaks;
         (self.light, self.fire) = (d.light, d.fire);
     }
 }
 impl Char {
     /// Figur in Grundhaltung. `n` ist der Name ihrer Datei.
-    fn new(n: &str, Kind { desc, clips, rig }: Kind, yaw: f32) -> Result<Self> {
+    fn new(n: &str, Kind { desc, clips, rig, .. }: Kind, yaw: f32) -> Result<Self> {
         let bone = |b: &str| rig.bone(b).with_context(|| format!("characters/{n}.toml: there is no bone '{b}'"));
         let hurt = desc.hurt.iter().map(|(a, b, r)| Ok((bone(a)?, bone(b)?, *r))).collect::<Result<_>>()?;
         let anim = Animator::new(rig.clone(), clips.0[&desc.idle].clone());
@@ -158,6 +161,7 @@ impl Char {
             stance: Stance::default(),
             frozen: false,
             hurt,
+            doll: None,
             desc,
         })
     }

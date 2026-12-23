@@ -1,6 +1,9 @@
 //! Festkörper der Dinge: ein- und ausschalten, mit ihrem Ding umziehen.
-use super::World;
+use super::{Body, World};
+use crate::scene::ColliderDesc;
 use anyhow::{Result, ensure};
+use glam::Vec3;
+use std::sync::Arc;
 
 impl World {
     /// Gelände unter lose Teile legen
@@ -22,10 +25,24 @@ impl World {
         }
         match on {
             false => self.phys.remove(id),
-            true if b.mass > 0.0 => self.phys.dynamic(id, &b.desc, e.pos, e.rot, e.scale, b.mass)?,
+            true if b.mass > 0.0 => self.phys.dynamic(id, &b.desc, &e.model, e.pos, e.rot, e.scale, b.mass)?,
             true => self.phys.fixed(id, &b.desc, &e.model, e.pos, e.rot, e.scale)?,
         }
         (b.on, b.at, b.rode) = (on, (e.pos, e.rot, e.scale), (e.pos, e.rot));
+        Ok(())
+    }
+    /// Ein Ding, das irgendwo hing, wird ein loser Körper und behält seinen Schwung.
+    pub fn loosen(&mut self, id: u32, desc: ColliderDesc, mass: f32) -> Result<()> {
+        ensure!(mass > 0.0, "a loose thing needs a mass in kg");
+        let dt = self.dt.max(1e-3);
+        let Some(i) = self.index(id) else { return Ok(()) };
+        self.phys.remove(id);
+        let e = &mut self.entities[i];
+        e.attach = None;
+        let vel = (e.pos - e.prev.w_axis.truncate()) / dt;
+        e.body = Some(Body { desc: Arc::new(desc), mass, on: false, at: Default::default(), rode: Default::default() });
+        self.collider(id, true)?;
+        self.phys.impulse(id, vel.clamp_length_max(12.0), Vec3::ZERO);
         Ok(())
     }
     /// Beginn eines Bildes: Feste Körper umziehen und merken, wie weit, damit Figuren darauf mitfahren.
@@ -50,11 +67,14 @@ impl World {
             let at = (e.pos, e.rot, e.scale);
             if let Some(b) = &mut e.body
                 && b.on
-                && b.mass <= 0.0
                 && b.at != at
             {
                 b.at = at;
-                self.phys.place(e.id, &b.desc, &e.model, at.0, at.1, at.2);
+                match b.mass > 0.0 {
+                    // Nur ein Skript bewegt lose Körper von außen
+                    true => self.phys.put(e.id, at.0, at.1, false),
+                    false => self.phys.place(e.id, &b.desc, &e.model, at.0, at.1, at.2),
+                }
             }
         }
     }

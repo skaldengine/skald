@@ -49,6 +49,8 @@ end)
 | `step` | `who, pos, force, on` | A foot touches the ground. `on` is the entity under it, nil for terrain: wood sounds different from snow. |
 | `zone` | `name, here` | A [zone](scene-format.md#zone-parts-of-a-large-world) is complete (`here` = true) or about to leave (false) |
 
+[Physics](physics.md#in-scripts) adds `touch`, `enter`, `leave`, `break`, `rip`, `snap`, `bump`, `fall`, `rest`, `rise` and `drop`.
+
 The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `skipped`, `quest` and `quest_done`.
 
 ## Maths and helpers
@@ -144,7 +146,7 @@ Read and write:
 
 `model` can be changed to another loaded model: `boss.model = "boss_angry"`. A character keeps its pose and movement, so both models need the same bones. List the second model under `preload`.
 
-Read only: `id`, `alive`, `tags`, `forward`, `right`, and `smooth_pos`: like `pos`, but it glides over stairs instead of jumping from step to step. Use it for cameras.
+Read only: `id`, `alive`, `tags`, `forward`, `right`, `up`, and `smooth_pos`: like `pos`, but it glides over stairs instead of jumping from step to step. Use it for cameras.
 
 | Method | Effect |
 |---|---|

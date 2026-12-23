@@ -1,10 +1,10 @@
 //! Eine Welt aus ihrer Szene aufbauen: Figuren laden, Boden und Wände anlegen, Dinge hinstellen, Bewuchs verteilen.
-use super::{Body, World};
+use super::{Body, Cloths, World, Wrecks, Yard};
 use crate::{
     assets::{Assets, Height},
     fx::Fx,
     input::Input,
-    phys::Phys,
+    phys::{Phys, Rules},
     scene::{CamDesc, ColliderDesc, Placed, Rng, ScatterDesc, SceneDesc, Surface},
     ui::Ui,
 };
@@ -24,6 +24,7 @@ impl World {
             w.load_char(a, &n)?;
         }
         w.furnish_scene(a)?;
+        w.furnish_yard(None)?;
         w.plan_zones();
         w.tend_zones(a, true)?;
         w.tiles();
@@ -61,7 +62,10 @@ impl World {
             fade: 1.0,
             rng: Rng(seed),
             height,
-            phys: Phys::default(),
+            phys: Phys::new(Rules::new(&scene.physics)?),
+            yard: Yard { impacts: Arc::new(a.impacts()?), ..Default::default() },
+            wrecks: Wrecks::new(a.shards()?),
+            cloths: Cloths { kinds: a.fabrics_loaded()?, ..Default::default() },
             fx: Fx::default(),
             ui: Ui::new(a.font.clone()),
             audio: vec![],
@@ -95,14 +99,16 @@ impl World {
     }
     /// Dreiecke für Wände, an denen Sehstrahlen und Figuren hängen bleiben, gleichzeitig laden
     fn load_walls(&mut self, a: &Assets) -> Result<()> {
-        let solid: BTreeSet<String> = self
-            .scene
-            .entity
-            .iter()
-            .filter(|e| e.collider.as_ref().is_some_and(|c| c.shape == "mesh"))
-            .map(|e| e.model.clone())
-            .collect();
-        solid.par_iter().try_for_each(|m| a.surface(m).map(|_| ()))?;
+        let of = |shape: &str| -> BTreeSet<String> {
+            let with = self.scene.entity.iter().filter(|e| e.collider.as_ref().is_some_and(|c| c.shape == shape));
+            with.map(|e| e.model.clone()).collect()
+        };
+        let (solid, mut hull) = (of("mesh"), of("hull"));
+        hull.extend(self.scene.physics.hulls.iter().cloned());
+        solid.union(&hull).collect::<Vec<_>>().par_iter().try_for_each(|m| a.surface(m).map(|_| ()))?;
+        for m in &hull {
+            self.phys.add_hull(m, &a.surface(m)?)?;
+        }
         for m in &solid {
             self.phys.add_mesh(m, &a.surface(m)?)?;
         }
@@ -110,7 +116,7 @@ impl World {
     }
     fn scatter(&mut self, a: &Assets, s: &ScatterDesc) -> Result<()> {
         let body = (s.collide > 0.0).then(|| {
-            Arc::new(ColliderDesc { shape: "capsule".into(), size: vec![s.collide, 1.2], offset: Vec3::ZERO })
+            Arc::new(ColliderDesc { shape: "capsule".into(), size: vec![s.collide, 1.2], ..Default::default() })
         });
         let soil = if s.on.is_empty() { None } else { Some(self.soil(a, s)?) };
         let height: Option<Arc<Height>> = self.height.clone();

@@ -7,6 +7,7 @@ pub mod input;
 pub mod phys;
 pub mod scene;
 pub mod script;
+pub mod soft;
 pub mod tick;
 pub mod ui;
 pub mod world;

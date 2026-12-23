@@ -115,6 +115,11 @@ impl Ui {
     pub fn gradient(&mut self, x: f32, y: f32, w: f32, h: f32, a: [f32; 4], b: [f32; 4], down: bool) {
         self.item([x, y, w, h], a, if down { 2 } else { 0 }).color2 = b;
     }
+    /// Strich, `thick` breit
+    pub fn line(&mut self, a: [f32; 2], b: [f32; 2], thick: f32, color: [f32; 4]) {
+        let k = self.k;
+        self.item([a[0], a[1], b[0], b[1]], color, 4).radius = thick * k * 0.5;
+    }
     /// Ring mit Füllstand 0..1
     pub fn ring(&mut self, x: f32, y: f32, r: f32, thick: f32, fill: f32, color: [f32; 4]) {
         let k = self.k;

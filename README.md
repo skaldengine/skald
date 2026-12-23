@@ -115,6 +115,7 @@ Answers are JSON plus picture files. `skald mcp` offers the same commands as too
 | [Architecture](docs/en/architecture.md) | How a frame and the simulation work |
 | [Scene and data formats](docs/en/scene-format.md) | Every key with type and default |
 | [Scripting](docs/en/scripting.md) | Every function and module |
+| [Physics](docs/en/physics.md) | Ragdolls, joints, ropes, breaking things, cloth |
 | [Animation](docs/en/animation.md), [Cutscenes](docs/en/cutscenes.md) | Movement and camera work |
 | [Testing](docs/en/testing.md) | Bots, replays, picture comparison |
 | [Command line](docs/en/cli.md) | Every command |

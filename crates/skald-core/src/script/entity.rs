@@ -4,6 +4,7 @@ use super::{
     access::{V3, attempt, with},
     character,
     error::{bad, err},
+    physics,
 };
 use crate::{
     scene::{LightDesc, quat_deg},
@@ -93,6 +94,7 @@ impl UserData for Ent {
         info(f, "tags", |e| e.map(|e| e.tags.clone()).unwrap_or_default());
         info(f, "forward", |e| V3(e.map_or(Vec3::NEG_Z, |e| e.rot * Vec3::NEG_Z)));
         info(f, "right", |e| V3(e.map_or(Vec3::X, |e| e.rot * Vec3::X)));
+        info(f, "up", |e| V3(e.map_or(Vec3::Y, |e| e.rot * Vec3::Y)));
         value(f, "name", |e| e.name.clone(), |e, v| e.name = v);
         value(f, "pos", |e| V3(e.pos), |e, v| e.pos = v.0);
         // Ort ohne die Rucke von Stufen, für Kameras
@@ -108,6 +110,7 @@ impl UserData for Ent {
         value(f, "fire", fire, |e, v| e.fire.get_or_insert_with(Default::default).power = v);
         value(f, "fire_tint", tint, |e, v| e.fire.get_or_insert_with(Default::default).tint = v.0.into());
         character::fields(f);
+        physics::fields(f);
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_meta_method("__tostring", |lua, t, ()| {
@@ -136,6 +139,7 @@ impl UserData for Ent {
         });
         m.add_method("detach", |lua, t, ()| edit(lua, t, |e| e.attach = None));
         character::methods(m);
+        physics::methods(m);
     }
 }
 /// Etwas am Ding ändern. Gibt es das Ding nicht mehr, passiert nichts.

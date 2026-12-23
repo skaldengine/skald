@@ -2,7 +2,7 @@
 #include "common.slang"
 #include "math.slang"
 
-/// kind: 0 Rechteck, 1 Schrift, 2 Verlauf nach unten, 3 Ring
+/// kind: 0 Rechteck, 1 Schrift, 2 Verlauf nach unten, 3 Ring, 4 Strich von rect.xy nach rect.zw, `radius` halb so dick
 struct Item {
     float4 rect;
     float4 uv;
@@ -34,8 +34,15 @@ V vs(uint vi: SV_VertexID) {
     float pad = i.kind == 1 ? 0 : i.soft + 1;
     float2 p = i.rect.xy - pad + q * (i.rect.zw + pad * 2);
     V o;
+    if (i.kind == 4) {
+        float2 d = i.rect.zw - i.rect.xy;
+        d /= max(length(d), 1e-3);
+        float side = (q.y * 2 - 1) * (i.radius + 1);
+        p = lerp(i.rect.xy, i.rect.zw, q.x) + float2(-d.y, d.x) * side;
+        q.y = side;
+    }
     o.pos = float4(p / pc.size * 2 - 1, 0, 1);
-    o.q = i.kind == 1 ? q : (q * (i.rect.zw + pad * 2) - pad);
+    o.q = i.kind == 1 || i.kind == 4 ? q : (q * (i.rect.zw + pad * 2) - pad);
     o.id = vi / 6;
     return o;
 }
@@ -53,6 +60,10 @@ float4 fs(V v): SV_Target {
         float k = a * i.color.a;
         float s = sh * (1 - k) * i.color.a;
         return float4(i.color.rgb * k, k + s);
+    }
+    if (i.kind == 4) {
+        float a = saturate(i.radius + .5 - abs(v.q.y)) * i.color.a;
+        return float4(i.color.rgb * a, a);
     }
     float2 h = i.rect.zw * .5, p = abs(v.q - h) - h + i.radius;
     float d = length(max(p, 0)) + min(max(p.x, p.y), 0) - i.radius;

@@ -1,6 +1,12 @@
 //! Quelldateien finden und aufbereiten. Merkt sich über Kennungen, was im Cache noch aktuell ist.
+mod girth;
 mod mesh;
+mod shards;
 mod texture;
+mod weave;
+
+pub use shards::shard_name;
+pub(super) use weave::fabrics;
 
 use crate::files;
 use anyhow::Result;
@@ -52,10 +58,16 @@ impl Cooker {
         out.exists() && std::fs::read_to_string(out.with_extension("key")).is_ok_and(|k| k == key)
     }
     fn done(&self, out: &Path, key: &str) -> Result<()> {
-        // Erst daneben schreiben: der Cache kann über Hardlinks mit einem anderen Ordner geteilt sein
-        let (k, tmp) = (out.with_extension("key"), out.with_extension("key.tmp"));
-        std::fs::write(&tmp, key)?;
-        Ok(std::fs::rename(tmp, k)?)
+        self.replace(&out.with_extension("key"), key.as_bytes())
+    }
+    /// Erst daneben schreiben: der Cache kann über Hardlinks mit einem anderen Ordner geteilt sein
+    fn replace(&self, out: &Path, b: &[u8]) -> Result<()> {
+        let mut tmp = out.as_os_str().to_owned();
+        // Zwei Szenen können dasselbe Modell gleichzeitig zum ersten Mal brauchen
+        tmp.push(format!(".{:?}.tmp", std::thread::current().id()));
+        std::fs::create_dir_all(out.parent().unwrap())?;
+        std::fs::write(&tmp, b)?;
+        Ok(std::fs::rename(tmp, out)?)
     }
 
     /// Eine Quelldatei: erst im Spiel, dann in `cache/art`, dann in `assets`. Ohne Treffer der Ort in `cache/art`.
@@ -72,7 +84,8 @@ impl Cooker {
         if src.starts_with(&self.game) { &self.own } else { &self.cooked }
     }
     pub fn mesh_files(&self, name: &str) -> (PathBuf, PathBuf) {
-        let raw = self.source(&format!("models/{name}.skraw"));
+        // Ein Bruchstück liegt dort, wo sein ganzes Modell liegt
+        let raw = self.source(&format!("models/{}.skraw", shards::whole(name).unwrap_or(name)));
         let out = self.target(&raw).join(format!("{name}.skm"));
         (raw, out)
     }

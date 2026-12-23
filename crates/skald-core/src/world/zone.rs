@@ -31,7 +31,7 @@ pub struct Zone {
     /// Kam mit eigenem Boden
     height: Option<Height>,
     /// Lichter, Wasser und Schwaden, solange sie da ist
-    scene: SceneDesc,
+    pub(super) scene: SceneDesc,
     need: Arc<OnceLock<Needs>>,
 }
 #[derive(Default)]
@@ -114,7 +114,9 @@ impl World {
                 false => State::Filling(p),
                 true => {
                     self.announce(k, true);
-                    State::Here(p.ids())
+                    let mut ids = p.ids();
+                    ids.extend(self.furnish_yard(Some(k))?);
+                    State::Here(ids)
                 }
             },
             State::Here(ids) if d > z.desc.near * SLACK + 20.0 => {

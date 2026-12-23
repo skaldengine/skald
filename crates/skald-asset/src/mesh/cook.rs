@@ -14,6 +14,8 @@ use meshopt::VertexDataAdapter;
 
 /// Eigenschaften je Ecke, die beim Vereinfachen zählen: Normale, zwei Masken, Knochen
 const ATTRS: usize = 7;
+/// Radius der engsten Falten in Stoff, m
+const FOLD: f32 = 0.07;
 
 struct Bounds {
     min: Vec3,
@@ -160,11 +162,25 @@ impl RawMesh {
                 [a[0] + t.cos() * w, a[1] + t.sin() * w]
             })
         };
+        // Stoff liegt in Ruhe flach und ließe sich zu wenigen Dreiecken vereinfachen, dann könnte er keine Falten werfen.
+        // Eine Welle über die Fläche macht das Weglassen so teuer wie an einer Falte mit diesem Radius
+        let mut soft = vec![false; if self.cloth.is_empty() { 0 } else { self.vertices.len() }];
+        for (t, m) in self.indices.chunks_exact(3).zip(&self.tri_material) {
+            if self.cloth.contains(&self.materials[*m as usize]) {
+                t.iter().for_each(|i| soft[*i as usize] = true);
+            }
+        }
+        let wave = FOLD / self.weights()[5].max(1e-6);
+        let fold = |p: Vec3| {
+            let on = |x, y, z| p.dot(Vec3::new(x, y, z)) / FOLD;
+            [on(0.9, 0.45, 0.0).sin() * wave, on(0.0, 0.45, 0.9).cos() * wave]
+        };
         self.vertices
             .iter()
             .enumerate()
             .flat_map(|(i, v)| -> [f32; ATTRS] {
-                let (n, b) = (unpack_normal(v.normal), bone(i));
+                let n = unpack_normal(v.normal);
+                let b = if soft.get(i) == Some(&true) { fold(v.pos.into()) } else { bone(i) };
                 [n.x, n.y, n.z, v.color[0] as f32 / 255.0, v.color[1] as f32 / 255.0, b[0], b[1]]
             })
             .collect()
@@ -175,7 +191,7 @@ impl RawMesh {
         let mut l: Vec<f32> =
             self.bones.iter().filter(|b| b.parent >= 0).map(|b| b.pos.length()).filter(|l| *l > 0.01).collect();
         l.sort_by(f32::total_cmp);
-        let limb = l.get(l.len() / 2).copied().unwrap_or(0.0);
+        let limb = l.get(l.len() / 2).copied().unwrap_or(if self.cloth.is_empty() { 0.0 } else { FOLD / 0.15 });
         [0.35, 0.35, 0.35, 0.15, 0.15, limb * 0.15, limb * 0.15]
     }
 }

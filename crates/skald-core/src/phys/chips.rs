@@ -1,0 +1,179 @@
+//! Körper für Bruchstücke: Mehrere Stücke, die noch zusammenhalten, sind ein Körper aus mehreren Hüllen.
+use super::{Moved, Phys, Tag, g, layer::*, pose, v};
+use glam::{Quat, Vec3};
+use rapier3d::prelude::*;
+use rayon::prelude::*;
+use skald_asset::shatter::{Shard, Shards};
+
+/// Hüllen werden so weit geschrumpft, damit frische Nachbarn nicht auseinanderspringen
+const SHRINK: f32 = 0.965;
+/// Reibung an Bruchflächen
+pub const RUB: f32 = 0.75;
+/// Darunter ist es nur ein Splitter, kg
+const TINY: f32 = 0.35;
+
+/// Hüllen aller Stücke eines Modells, vorab gerechnet: Im Augenblick des Bruchs ist dafür keine Zeit
+pub struct Shells(Vec<SharedShape>);
+impl Shells {
+    pub fn new(s: &Shards) -> Self {
+        let one = |p: &Shard| {
+            let points: Vec<_> = p.hull.iter().map(|h| v(*h * SHRINK)).collect();
+            let far = p.hull.iter().fold(Vec3::splat(0.004), |a, h| a.max(h.abs())) * 0.8;
+            // Hauchdünne Scherben haben keine Hülle, ein Kästchen tut es auch
+            SharedShape::convex_hull(&points).unwrap_or_else(|| SharedShape::cuboid(far.x, far.y, far.z))
+        };
+        Self(s.pieces.par_iter().map(one).collect())
+    }
+    fn at(&self, k: u32, scale: Vec3) -> SharedShape {
+        let s = &self.0[k as usize];
+        if scale == Vec3::ONE {
+            return s.clone();
+        }
+        if let Some(c) = s.as_cuboid() {
+            let h = g(c.half_extents) * scale;
+            return SharedShape::cuboid(h.x, h.y, h.z);
+        }
+        let big = s.as_convex_polyhedron().and_then(|c| c.clone().scaled(v(scale)));
+        big.map_or_else(|| s.clone(), |c| SharedShape(std::sync::Arc::new(c)))
+    }
+}
+
+/// Ein Klumpen aus Bruchstücken
+#[derive(Clone, Copy, Debug)]
+pub struct Clump {
+    pub at: (Vec3, Quat),
+    pub vel: Vec3,
+    pub mass: f32,
+    pub asleep: bool,
+}
+pub struct NewClump<'a> {
+    pub id: u32,
+    pub at: (Vec3, Quat),
+    pub vel: Vec3,
+    pub spin: Vec3,
+    /// Steht fest
+    pub fixed: bool,
+    /// Nummer, Schwerpunkt und Masse jedes Stücks, schon in seiner Größe
+    pub chips: &'a [(u32, Vec3, f32)],
+    pub shells: &'a Shells,
+    pub scale: Vec3,
+    pub kind: u16,
+}
+
+fn groups(mass: f32, fixed: bool) -> InteractionGroups {
+    match (fixed, mass) {
+        (true, _) => group(FIXED, Group::ALL),
+        (_, m) if m >= HEFT => group(HEAVY, Group::ALL),
+        (_, m) if m < TINY => group(SCRAP, Group::ALL ^ SCRAP),
+        _ => group(LIGHT, Group::ALL),
+    }
+}
+fn body(at: (Vec3, Quat), fixed: bool, id: u32) -> RigidBodyBuilder {
+    let b = if fixed { RigidBodyBuilder::fixed() } else { RigidBodyBuilder::dynamic() };
+    b.pose(pose(at.0, at.1)).linear_damping(0.1).angular_damping(0.5).user_data(id as u128)
+}
+
+impl Phys {
+    /// Klumpen aufstellen. Zurück kommen sein Körper und die Hüllen in der Reihenfolge der Stücke.
+    pub fn add_clump(&mut self, n: &NewClump) -> (RigidBodyHandle, Vec<ColliderHandle>) {
+        let b = body(n.at, n.fixed, n.id).linvel(v(n.vel)).angvel(v(n.spin));
+        let h = self.w.bodies.insert(b);
+        let all: f32 = n.chips.iter().map(|c| c.2).sum();
+        let own = n.chips.iter().map(|(k, mid, mass)| {
+            let c = ColliderBuilder::new(n.shells.at(*k, n.scale));
+            c.translation(v(*mid))
+                .mass(*mass)
+                .friction(RUB)
+                .restitution(0.06)
+                .user_data(Tag::new(n.id, k + 1, n.kind).pack())
+                .active_events(ActiveEvents::COLLISION_EVENTS)
+                .collision_groups(groups(all, n.fixed))
+        });
+        let own: Vec<_> = own.collect();
+        let c = own.into_iter().map(|c| self.w.colliders.insert_with_parent(c, h, &mut self.w.bodies)).collect();
+        self.others += !n.fixed as usize;
+        (h, c)
+    }
+    /// Einige Hüllen eines Klumpens werden ein eigener loser Klumpen, der sich genauso weiterbewegt.
+    pub fn split_clump(&mut self, from: RigidBodyHandle, chips: &[ColliderHandle], id: u32) -> RigidBodyHandle {
+        let old = &self.w.bodies[from];
+        let (r, p) = (old.rotation(), g(old.translation()));
+        let at = (p, Quat::from_xyzw(r.x, r.y, r.z, r.w));
+        let mass: f32 = chips.iter().filter_map(|c| self.w.colliders.get(*c)).map(|c| c.mass()).sum();
+        let (vel, spin, com) = (g(old.linvel()), g(old.angvel()), g(old.center_of_mass()));
+        // Die Geschwindigkeit gilt am Schwerpunkt, und der ist jetzt ein anderer
+        let mids = chips.iter().filter_map(|c| self.w.colliders.get(*c)).map(|c| {
+            let at = *c.position() * c.mass_properties().local_com;
+            g(at) * c.mass()
+        });
+        let mid = mids.sum::<Vec3>() / mass.max(1e-6);
+        let b = body(at, false, id).linvel(v(vel + spin.cross(mid - com))).angvel(v(spin));
+        let h = self.w.bodies.insert(b);
+        for c in chips {
+            let place = self.w.colliders.get(*c).and_then(|c| c.position_wrt_parent().copied()).unwrap_or_default();
+            self.w.colliders.set_parent(*c, Some(h), &mut self.w.bodies);
+            if let Some(c) = self.w.colliders.get_mut(*c) {
+                c.set_position_wrt_parent(place);
+                c.set_collision_groups(groups(mass, false));
+            }
+        }
+        for b in [from, h] {
+            if let Some(b) = self.w.bodies.get_mut(b) {
+                b.recompute_mass_properties_from_colliders(&self.w.colliders);
+                b.wake_up(true);
+            }
+        }
+        self.others += 1;
+        self.rehang(h, chips);
+        h
+    }
+    pub fn clump(&self, h: RigidBodyHandle) -> Option<Clump> {
+        let b = self.w.bodies.get(h)?;
+        let r = b.rotation();
+        let at = (g(b.translation()), Quat::from_xyzw(r.x, r.y, r.z, r.w));
+        Some(Clump { at, vel: g(b.linvel()), mass: b.mass(), asleep: b.is_sleeping() })
+    }
+    /// Stoß in Ns auf einen Klumpen, höchstens `most` m/s
+    pub fn push_clump(&mut self, h: RigidBodyHandle, j: Vec3, at: Vec3, most: f32) {
+        if let Some(b) = self.w.bodies.get_mut(h).filter(|b| b.is_dynamic()) {
+            let r = at - g(b.center_of_mass());
+            let j = j.clamp_length_max(b.mass() * most);
+            b.apply_impulse(v(j), true);
+            // Der Hebel eines Splitters ist winzig, sonst wirbelt er wie ein Kreisel
+            let i = b.mass_properties().effective_world_inv_inertia;
+            let spin = g(i * v(r.cross(j))).clamp_length_max(9.0);
+            b.set_angvel(v(g(b.angvel()) + spin), true);
+        }
+    }
+    /// Einem Körper den Schwung lassen, den ihn eine brechende Wand sonst gekostet hätte
+    pub fn go_on(&mut self, t: Tag, way: Vec3, speed: f32) {
+        let h = if t.part == 0 { self.bodies.get(&t.id).copied() } else { None };
+        if let Some(b) = h.and_then(|h| self.w.bodies.get_mut(h)) {
+            let now = g(b.linvel());
+            b.set_linvel(v(now + way * (speed - now.dot(way)).max(0.0)), true);
+        }
+    }
+    /// Reibung aller Stücke eines Klumpens
+    pub fn slip(&mut self, h: RigidBodyHandle, friction: f32) {
+        for c in self.w.bodies.get(h).map(|b| b.colliders().to_vec()).unwrap_or_default() {
+            if let Some(c) = self.w.colliders.get_mut(c) {
+                c.set_friction(friction);
+            }
+        }
+    }
+    pub fn drop_chip(&mut self, c: ColliderHandle) {
+        self.w.remove_collider(c);
+    }
+    pub fn drop_clump(&mut self, h: RigidBodyHandle) {
+        if let Some(b) = self.w.bodies.get(h) {
+            self.others -= !b.is_fixed() as usize;
+            self.w.remove_body(h);
+        }
+    }
+    /// Schwere Klumpen, die sich bewegen, tragen Figuren mit
+    pub fn roll_clump(&mut self, h: RigidBodyHandle, id: u32, from: (Vec3, Quat), to: (Vec3, Quat)) {
+        let Some(b) = self.w.bodies.get(h).filter(|b| b.mass() >= HEFT && !b.is_sleeping()) else { return };
+        let all = b.colliders().iter().map(|c| Moved { handle: *c, id, from, to });
+        self.rolled.extend(all);
+    }
+}

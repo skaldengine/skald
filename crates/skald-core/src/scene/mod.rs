@@ -4,6 +4,7 @@ mod camera;
 mod cutscene;
 mod entity;
 mod light;
+mod physics;
 mod random;
 mod scatter;
 mod surface;
@@ -13,13 +14,14 @@ pub use camera::CamDesc;
 pub use cutscene::{CutAnim, CutDesc, CutLine, CutSound, FlyKey, Point, ShotDesc};
 pub use entity::{ColliderDesc, EntityDesc, Scale, quat_deg};
 pub use light::{FireDesc, LightDesc, MistDesc};
+pub use physics::{ClothDesc, JointDesc, PhysicsDesc, RopeDesc, VehicleDesc, VolumeDesc};
 pub use random::Rng;
 pub use scatter::{Placed, ScatterDesc};
 pub use surface::Surface;
 pub use zone::ZoneDesc;
 
 use crate::assets::Assets;
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use skald_render::{Env, WaterDesc};
 use std::collections::BTreeSet;
@@ -37,6 +39,13 @@ pub struct SceneDesc {
     pub mist: Vec<MistDesc>,
     /// Teile einer großen Welt, die mit der Kamera kommen und gehen
     pub zone: Vec<ZoneDesc>,
+    /// Regeln für lose Körper, Gelenke, Seile und Räume mit eigener Schwerkraft
+    pub physics: PhysicsDesc,
+    pub joint: Vec<JointDesc>,
+    pub rope: Vec<RopeDesc>,
+    pub cloth: Vec<ClothDesc>,
+    pub vehicle: Vec<VehicleDesc>,
+    pub volume: Vec<VolumeDesc>,
     /// Luau-Datei, die diese Szene steuert
     pub script: Option<String>,
     /// Eigene Höhenkarte statt der aus game.toml
@@ -75,6 +84,7 @@ impl SceneDesc {
             );
         }
         s.check_zones(a, name)?;
+        s.check_physics().with_context(|| format!("scenes/{name}.toml"))?;
         Ok(s)
     }
     pub fn models(&self) -> impl Iterator<Item = &String> {
@@ -84,5 +94,8 @@ impl SceneDesc {
             .filter(|m| !m.is_empty())
             .chain(self.scatter.iter().flat_map(|s| &s.models))
             .chain(self.zone.iter().map(|z| &z.stand_in).filter(|m| !m.is_empty()))
+            .chain(self.rope.iter().map(|r| &r.model).filter(|m| !m.is_empty()))
+            .chain(self.cloth.iter().map(|c| &c.model))
+            .chain(self.vehicle.iter().flat_map(|v| &v.wheel).map(|w| &w.model).filter(|m| !m.is_empty()))
     }
 }

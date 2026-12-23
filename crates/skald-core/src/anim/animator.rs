@@ -65,6 +65,10 @@ pub struct Animator {
     /// War im letzten Bild in der Luft
     pub(super) air: bool,
     pub(super) moved: Vec3,
+    /// Etwas anderes zieht der Figur die fertige Haltung an, siehe `wear`
+    pub worn: bool,
+    /// Knochen im letzten Bild
+    past: Vec<(Quat, Vec3)>,
     /// Ergebnis: Knochen in der Welt
     pub global: Vec<(Quat, Vec3)>,
     pub skin: Vec<[[f32; 4]; 3]>,
@@ -124,6 +128,8 @@ impl Animator {
             fresh: true,
             air: false,
             moved: Vec3::ZERO,
+            worn: false,
+            past: vec![],
             global: vec![(Quat::IDENTITY, Vec3::ZERO); n],
             skin: vec![[[0.0; 4]; 3]; n],
             weapon: [Mat4::IDENTITY; 2],
@@ -150,6 +156,7 @@ impl Animator {
     /// Pose berechnen. `ground(x, z)` liefert Höhe und Normale des Bodens, `probe` auch feste Körper darauf.
     pub fn solve(&mut self, i: &Input, dt: f32, ground: &dyn Fn(f32, f32) -> (f32, Vec3), probe: Option<Probe>) {
         self.falls.clear();
+        self.past.clone_from(&self.global);
         let rig = self.rig.clone();
         let ry = Quat::from_rotation_y(i.yaw.to_radians());
         let f = Frame { rig: &rig, i, dt, ground, probe, u: rig.unit() * i.scale, ry };
@@ -162,11 +169,32 @@ impl Animator {
         self.solve_torso(&f, &mix.pose, &feet);
         self.solve_arms(&f, &mix.pose);
         self.solve_legs(&f, &mix.pose, &feet);
-        self.cloth(&f);
+        if !self.worn {
+            self.cloth(&f);
+        }
         self.fresh = false;
         self.air = i.airborne;
         self.hang_rest(&f);
-        self.write_skin(i.scale);
+        if !self.worn {
+            self.write_skin(i.scale);
+        }
+    }
+    /// Haltung für `moving` merken, wenn in diesem Bild keine Animation gerechnet wurde
+    pub fn remember(&mut self) {
+        self.past.clone_from(&self.global);
+    }
+    /// Geschwindigkeit und Drehung eines Knochens seit dem letzten Bild
+    pub fn moving(&self, bone: usize, dt: f32) -> (Vec3, Vec3) {
+        let (Some((q0, p0)), (q1, p1)) = (self.past.get(bone).copied(), self.global[bone]) else {
+            return Default::default();
+        };
+        let v = (p1 - p0) / dt;
+        // Nach einem Ortswechsel sagt der Unterschied nichts
+        if v.length() > 40.0 {
+            return Default::default();
+        }
+        let q = q1 * q0.inverse();
+        (v, (if q.w < 0.0 { -q } else { q }).to_scaled_axis() / dt)
     }
     /// Übrige Knochen hängen an ihren Eltern
     fn hang_rest(&mut self, f: &Frame) {

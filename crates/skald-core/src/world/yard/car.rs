@@ -1,0 +1,70 @@
+//! Fahrzeuge der Welt: Räder sind eigene Dinge, die ihrem Wagen folgen.
+use crate::{
+    phys::Pedals,
+    scene::{ColliderDesc, EntityDesc, Scale, VehicleDesc},
+    world::World,
+};
+use anyhow::{Context, Result, ensure};
+use glam::{Quat, Vec3};
+
+pub struct Vehicle {
+    pub id: u32,
+    pub desc: VehicleDesc,
+    pub wheels: Vec<u32>,
+    pub pedals: Pedals,
+    /// Nach vorne, m/s
+    pub speed: f32,
+}
+
+impl World {
+    pub fn vehicle(&mut self, desc: VehicleDesc) -> Result<u32> {
+        desc.check()?;
+        let id = self.end(&desc.body)?.id;
+        let e = self.get(id).context("the entity no longer exists")?;
+        let (scale, at) = (e.scale.x, e.xform());
+        ensure!(self.phys.add_car(id, &desc, scale), "'{}' needs a collider and a mass to drive", desc.body);
+        let mut wheels = vec![];
+        for w in &desc.wheel {
+            wheels.push(self.spawn(&EntityDesc {
+                model: w.model.clone(),
+                pos: at.transform_point3(w.at),
+                scale: Scale::One(scale),
+                ..Default::default()
+            })?);
+        }
+        self.yard.vehicles.push(Vehicle { id, desc, wheels, pedals: Pedals::default(), speed: 0.0 });
+        Ok(id)
+    }
+    pub(super) fn drive_cars(&mut self) {
+        let dt = self.dt.max(1e-4);
+        for c in &self.yard.vehicles {
+            self.phys.drive_car(c.id, &c.desc, c.pedals, dt);
+        }
+    }
+    /// Räder an ihren Platz. Von einem zerbrochenen Wagen rollen sie davon.
+    pub(super) fn place_wheels(&mut self) {
+        let mut lost = vec![];
+        for c in &mut self.yard.vehicles {
+            let Some((at, speed)) = self.phys.car(c.id) else {
+                lost.push(c.id);
+                continue;
+            };
+            c.speed = speed;
+            for ((w, (p, q)), d) in c.wheels.iter().zip(at).zip(&c.desc.wheel) {
+                if let Ok(i) = self.entities.binary_search_by_key(w, |e| e.id) {
+                    let e = &mut self.entities[i];
+                    (e.pos, e.rot) = (p, q * Quat::from_rotation_y(d.turn.to_radians()));
+                }
+            }
+        }
+        for id in lost {
+            let k = self.yard.vehicles.iter().position(|c| c.id == id).unwrap();
+            let c = self.yard.vehicles.remove(k);
+            for (w, d) in c.wheels.iter().zip(&c.desc.wheel) {
+                let ball = ColliderDesc { shape: "sphere".into(), size: vec![d.radius * 0.9], ..Default::default() };
+                let _ = self.loosen(*w, ball, 18.0);
+                self.phys.impulse(*w, Vec3::Y * 1.5, Vec3::ZERO);
+            }
+        }
+    }
+}

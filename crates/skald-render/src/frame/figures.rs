@@ -37,12 +37,26 @@ struct SkinPush {
     first: u32,
 }
 
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct DrapePush {
+    src: u64,
+    threads: u64,
+    bones: u64,
+    prev: u64,
+    torn: u64,
+    dst: u64,
+    count: u32,
+    pad: u32,
+}
+
 pub struct Figures {
     pipe: Pipe,
+    cloth: Pipe,
 }
 impl Figures {
     pub fn new(pl: &mut Pipelines) -> Self {
-        Self { pipe: pl.compute("skin.slang", "skin") }
+        Self { pipe: pl.compute("skin.slang", "skin"), cloth: pl.compute("cloth.slang", "drape") }
     }
     pub fn record(&self, cmd: &Cmd, x: &Ctx, res: &Resources, skins: &Skins) {
         let pool = res.pool.as_ref().map_or(0, |b| b.addr);
@@ -62,6 +76,32 @@ impl Figures {
             cmd.dispatch(x.pl.get(self.pipe), &push, [p.count.div_ceil(64), 1, 1]);
         }
         cmd.barrier();
+        self.drape(cmd, x, res, skins);
+    }
+    /// Ecken aus Stoff liegen auf ihrem Rechennetz statt an den Knochen
+    fn drape(&self, cmd: &Cmd, x: &Ctx, res: &Resources, skins: &Skins) {
+        let pool = res.pool.as_ref().map_or(0, |b| b.addr);
+        let mut any = false;
+        for (&s, p) in skins {
+            let k = &res.skinned[s as usize];
+            let Some(c) = &k.cloth else { continue };
+            let count = if p.count >= res.meshes[k.mesh as usize].vertex_count { c.count } else { c.threads(p.count) };
+            let push = DrapePush {
+                src: res.meshes[k.mesh as usize].gpu.verts,
+                threads: c.threads.addr,
+                bones: cmd.data(&c.bones),
+                prev: cmd.data(if k.fresh || c.prev.len() != c.bones.len() { &c.bones } else { &c.prev }),
+                torn: if c.torn.is_empty() { 0 } else { cmd.data(&c.torn) },
+                dst: pool + p.at,
+                count,
+                pad: 0,
+            };
+            cmd.dispatch(x.pl.get(self.cloth), &push, [count.div_ceil(64), 1, 1]);
+            any = true;
+        }
+        if any {
+            cmd.barrier();
+        }
     }
 }
 
@@ -72,6 +112,9 @@ pub fn settle(res: &mut Resources, skins: &Skins) {
     }
     for s in &mut res.skinned {
         s.prev.clone_from(&s.bones);
+        if let Some(c) = &mut s.cloth {
+            c.prev.clone_from(&c.bones);
+        }
         s.fresh = false;
     }
 }

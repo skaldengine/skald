@@ -1,0 +1,75 @@
+//! Ein Bild der losen Welt: Figuren stemmen sich dagegen, Räume und Gelenke ziehen, danach klingt, was aufprallt.
+use crate::world::{Event, FallDesc, Stir, World, end_in};
+use glam::Vec3;
+use std::collections::BTreeSet;
+
+/// So viele Aufpralle erfährt ein Skript höchstens je Bild
+const TOLD: usize = 32;
+
+impl World {
+    /// Vor dem Rechenschritt: alles, was von außen auf lose Körper wirkt
+    pub(super) fn push_matter(&mut self) {
+        let Self { phys, entities, .. } = self;
+        phys.pull_pegs(|e| end_in(entities, e));
+        if self.phys.lively() {
+            self.press();
+            self.pull_dolls();
+            self.pull_yard();
+        }
+    }
+    /// Figuren gegen lose Teile: wegstoßen, schieben, belasten, getroffen werden
+    fn press(&mut self) {
+        let dt = self.dt.max(1e-3);
+        let Self { phys, entities, events, .. } = self;
+        let (mut keep, mut fell) = (BTreeSet::new(), vec![]);
+        for e in entities.iter() {
+            let Some(c) = e.char.as_ref().filter(|c| e.stands() && c.anim.rig.free.is_none()) else {
+                continue;
+            };
+            let s = e.scale.x;
+            let weight = c.desc.weight * s.powi(3);
+            let vel = (e.pos - e.prev.w_axis.truncate()) / dt;
+            let mut b = c.build(e.id, s);
+            keep.insert(e.id);
+            phys.body_of(&b, e.pos, vel.length() > 25.0);
+            b.foot = b.foot.min(0.2 * s);
+            if c.grounded && c.want.length() > 0.2 {
+                phys.heave(&b, e.pos, c.want, c.desc.push * s * s, dt);
+            }
+            if c.grounded && c.stance.on != 0 {
+                phys.burden(c.stance.on, e.pos, phys.rules.gravity * weight * dt);
+            }
+            let hit = phys.bump(&b, e.pos, Vec3::new(vel.x, 0.0, vel.z), weight);
+            if let Some(h) = hit.filter(|h| h.by != c.stance.on) {
+                let (by, pos, dir, speed, impulse) = (h.by, h.pos, h.dir, h.speed, h.impulse);
+                events.push(Event::Stir(Stir::Bump { who: e.id, by, pos, dir, speed, impulse }));
+                let knock = c.desc.ragdoll.knock;
+                if knock > 0.0 && impulse / weight > knock {
+                    fell.push((e.id, dir * impulse, pos));
+                }
+            }
+        }
+        phys.keep_bodies(&keep);
+        for (id, j, at) in fell {
+            // Nur Figuren stehen in der Liste, das geht nie schief
+            let _ = self.fall(id, &FallDesc { impulse: Some(j), at: Some(at), ..Default::default() });
+        }
+    }
+    /// Nach dem Rechenschritt: Gelenke reißen, Aufpralle klingen, Räume melden
+    pub(super) fn hear_matter(&mut self) {
+        self.read_dolls();
+        for (id, name, pos) in self.phys.strain() {
+            self.events.push(Event::Stir(Stir::Snap { name, id, pos }));
+        }
+        let touches = self.phys.touches().to_vec();
+        self.sound_yard(&touches);
+        self.feel_wrecks(&touches);
+        self.read_wrecks();
+        self.bear_wrecks();
+        for t in touches.iter().take(TOLD) {
+            let kinds = [t.a.kind, t.b.kind].map(|k| self.phys.rules.kind_name(k).to_string());
+            let (a, b, pos, normal, speed, impulse) = (t.a.id, t.b.id, t.pos, t.normal, t.speed, t.impulse);
+            self.events.push(Event::Stir(Stir::Touch { a, b, kinds, pos, normal, speed, impulse }));
+        }
+    }
+}

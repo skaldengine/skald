@@ -14,7 +14,7 @@ impl World {
             if gone >= 1.0 || self.hidden(e) {
                 continue;
             }
-            let skinned = slot.get(&e.id).copied().filter(|_| e.char.is_some());
+            let skinned = slot.get(&e.id).copied().filter(|_| e.char.is_some() || self.cloths.list.contains_key(&e.id));
             if e.char.is_some() && skinned.is_none() {
                 continue;
             }
@@ -24,7 +24,10 @@ impl World {
                 i.xform *= Mat4::from_scale(Vec3::splat((1.0 - gone) * 5.0));
             }
             self.tune(e, &mut i);
-            out.push(i);
+            match self.wrecks.of(e) {
+                Some(w) => w.show(mesh, &i, &mut out),
+                None => out.push(i),
+            }
         }
         self.nearest(&mut out);
         out
@@ -58,9 +61,21 @@ impl World {
         if skinned.is_none() {
             i.prev = e.prev;
         } else {
-            i.origin = Some((e.pos, e.scale.x));
+            i.origin = Some((self.middle(e), e.scale.x));
         }
         i
+    }
+    /// Wo eine Figur oder ein Tuch wirklich ist: Gefallene und Gewehtes sind nicht mehr dort, wo ihr Ding steht
+    fn middle(&self, e: &Entity) -> Vec3 {
+        let model = || self.models.get(&e.model).map_or(Vec3::ZERO, |m| m.center * e.scale.x);
+        if let Some(c) = &e.char {
+            let down = c.anim.worn.then(|| c.anim.global.first()).flatten();
+            return down.map_or(e.pos, |g| g.1 - Vec3::Y * model().y);
+        }
+        self.cloths.list.get(&e.id).map_or(e.pos, |c| {
+            let (lo, hi) = c.bounds();
+            (lo + hi) * 0.5 - model()
+        })
     }
     /// Sonderfälle: lange Leiber, Laub, Gelände
     fn tune(&self, e: &Entity, i: &mut Instance) {
