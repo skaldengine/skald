@@ -83,8 +83,9 @@ impl Resources {
                     let tray = match tray {
                         Ok(t) => t,
                         Err(e) => {
-                            // Bleibt bestellt: Ein zweiter Versuch ginge genauso aus. Meist wird die Datei gerade erneuert
+                            // Ein zweiter Versuch ginge genauso aus. Meist wird die Datei gerade erneuert
                             log::warn!("A part of a model could not be read, it stays coarse: {e:#}");
+                            s.book.lose(p, order);
                             continue;
                         }
                     };

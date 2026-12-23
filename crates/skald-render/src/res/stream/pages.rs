@@ -15,6 +15,8 @@ pub enum State {
     /// Bestellt, die Zahl unterscheidet Bestellungen
     Ordered(u32),
     Here(u32),
+    /// Nicht zu lesen, oder etwas, worauf sie aufbaut. Wird nicht noch einmal bestellt
+    Lost,
 }
 #[derive(Clone, Debug)]
 struct Page {
@@ -133,7 +135,14 @@ impl Book {
     /// Bestellung zurücknehmen
     pub fn cancel(&mut self, p: u32, order: u32) {
         if self.waits(p, order) {
-            self.pages[p as usize].state = State::Away;
+            let lost = self.needs(p).any(|k| self.pages[k as usize].state == State::Lost);
+            self.pages[p as usize].state = if lost { State::Lost } else { State::Away };
+        }
+    }
+    /// Die Seite ließ sich nicht lesen
+    pub fn lose(&mut self, p: u32, order: u32) {
+        if self.waits(p, order) {
+            self.pages[p as usize].state = State::Lost;
         }
     }
     /// Gilt diese Bestellung noch?
@@ -147,7 +156,7 @@ impl Book {
             match self.pages[k as usize].state {
                 State::Here(_) => {}
                 State::Ordered(_) => all = false,
-                State::Away => return None,
+                State::Away | State::Lost => return None,
             }
         }
         Some(all)
@@ -214,6 +223,27 @@ mod tests {
         assert_eq!(b.evict(100), Some(3));
         assert_eq!(b.evict(100), Some(2));
         assert_eq!(b.news.last(), Some(&(f + 2, NONE)));
+    }
+
+    #[test]
+    fn nothing_waits_for_a_page_that_cannot_be_read() {
+        let mut b = Book::new();
+        b.grow();
+        let f = chain(&mut b, 3);
+        let o: Vec<_> = (f..f + 3).map(|p| b.order(p)).collect();
+        b.lose(f, o[0]);
+        for k in 1..3 {
+            assert_eq!(b.ready(f + k), None);
+            b.cancel(f + k, o[k as usize]);
+        }
+        let mut want = BTreeMap::new();
+        b.touch(f + 2, 2.0, 1, &mut want);
+        assert!(want.is_empty());
+        // Eine neue Fassung des Netzes fängt von vorn an
+        b.remove(f, 3);
+        assert_eq!(chain(&mut b, 3), f);
+        b.touch(f + 2, 2.0, 2, &mut want);
+        assert_eq!(want.len(), 3);
     }
 
     #[test]
