@@ -330,14 +330,16 @@ The screen is always 1080 units high and `ui.width` wide, whatever the resolutio
 ```lua
 fx:burst{ kind = "funke", pos = p, count = 40, vel = UP * 3, spread = 4, size = 0.01, life = 0.6, gravity = 9 }
 local id = fx:emitter({ kind = "glut", rate = 20 }, torch)
+fx:play("stone_hit", { pos = p })
 fx:stamp{ pos = p, dir = d, len = 0.5, width = 0.1, depth = 0.1, pack = 1 }
 ```
 
 | Method | Effect |
 |---|---|
+| `fx:play(name, opts)` | Start an effect from `effects/` or from the library: [Effects](effects.md) |
 | `fx:burst(desc)` | `count` particles at once |
 | `fx:emitter(desc, follow)` | A lasting source with `rate` particles per second, returns an id |
-| `fx:rate(id, n)`, `fx:stop(id)` | |
+| `fx:rate(id, n)`, `fx:color(id, c)`, `fx:move(id, pos)`, `fx:stop(id)`, `fx:count()` | See [Effects](effects.md) |
 | `fx:trail{ who, color, life, from }` | A glowing trail behind the weapon of `who` until `fx:stop(id)`. `life` is how long it lingers, `from` how much of the blade near the hand stays dark, 0 to 1. |
 | `fx:bolt{ from, to, color, width, life, jag, light }` | A branching lightning bolt that lights its surroundings, `light = 0` turns that off |
 | `fx:ring{ pos, from, to, width, life, color }` | A shock wave that runs along the ground from radius `from` to `to`. If both are equal it is a warning circle that fills up during `life`. |
@@ -345,7 +347,7 @@ fx:stamp{ pos = p, dir = d, len = 0.5, width = 0.1, depth = 0.1, pack = 1 }
 
 | Particle key | Default | |
 |---|---|---|
-| `kind` | `"staub"` | `staub` dust, `glut` embers, `brocken` chunks, `funke` sparks, `flamme` tongues of fire, `gischt` spray |
+| `kind` | `"staub"` | `staub` dust, `glut` embers, `brocken` chunks, `funke` sparks, `flamme` tongues of fire, `gischt` spray, or the name of any effect with one emitter |
 | `pos` | 0 | |
 | `count` | 10 | For `burst` |
 | `rate` | 0 | Per second, for `emitter` |
@@ -357,7 +359,7 @@ fx:stamp{ pos = p, dir = d, len = 0.5, width = 0.1, depth = 0.1, pack = 1 }
 | `gravity`, `drag`, `wind` | 0, 1, 0 | |
 | `color` | white | |
 
-At most 6,000 script particles exist at once.
+For anything that lasts, collides or has a course of colors write an [effect](effects.md) instead.
 
 ## `store`
 

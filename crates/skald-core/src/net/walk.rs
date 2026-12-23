@@ -35,6 +35,7 @@ pub struct Hush {
     events: usize,
     stamps: usize,
     drops: usize,
+    sources: usize,
     rumble: usize,
     shake: f32,
     rng: Rng,
@@ -49,6 +50,7 @@ impl Hush {
             events: w.events.len(),
             stamps: w.stamps.len(),
             drops: w.drops.len(),
+            sources: w.fx.sources.len(),
             rumble: w.desk.rumble.len(),
             shake: w.shake,
             rng: Rng(w.rng.0),
@@ -59,6 +61,7 @@ impl Hush {
     pub fn end(self, w: &mut World) {
         self.silence(w);
         w.events.truncate(self.events);
+        w.fx.sources.truncate(self.sources);
         (w.shake, w.rng) = (self.shake, self.rng);
     }
     /// Nur Klang und Spuren vergessen. Das Übrige soll gelten

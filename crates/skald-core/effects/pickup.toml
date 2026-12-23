@@ -1,0 +1,32 @@
+# A coin, a key, a power-up is taken
+range = 80
+[[emitter]]
+name = "stars"
+look = "star"
+burst = 9
+shape = "ball"
+area = [0.15, 0.15, 0.15]
+outward = 1.6
+life = [0.35, 0.7]
+size = [0.05, 0.10]
+color = [14, 10, 3, 1]
+fade = [0.1, 0.7]
+drag = 3
+always = true
+[[emitter]]
+name = "dust"
+look = "glow"
+burst = 26
+vel = [0, 1.2, 0]
+spread = 1.6
+life = [0.3, 0.8]
+size = [0.003, 0.008]
+color = [12, 8, 2.4, 1]
+gravity = 2
+drag = 2.4
+[light]
+color = [1, 0.8, 0.35]
+power = 6
+range = 4
+flicker = 0
+life = 0.3

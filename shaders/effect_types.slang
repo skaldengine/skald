@@ -1,0 +1,128 @@
+// Was alle Schritte der Teilchen teilen: Speicherlayouts und Daten vom Programm.
+// Gegenstück: crates/skald-render/src/view/effects.rs und frame/effects/mod.rs
+#pragma once
+#include "common.slang"
+
+/// Ein lebendes Teilchen
+struct Part {
+    float3 pos;
+    float age;
+    float3 vel;
+    float life;
+    uint kind;
+    uint flags;
+    float size;
+    float turn; // Startwinkel und zugleich fester Zufall, 0 bis 2 π
+    uint2 tint; // Farbe und Deckkraft als halbe Zahlen
+    uint seen; // je 8 Bit: Sonne, Himmel
+    uint lamp_dir;
+    uint2 lamp; // Licht der Lampen
+    uint plane_n; // Fläche voraus, auf die es trifft
+    float plane_d;
+};
+static const uint P_REST = 1; // liegt
+static const uint P_HIT = 2; // hat schon etwas getroffen
+static const uint P_LIT = 4; // Licht ist schon einmal gemessen
+static const uint P_PLANE = 8;
+
+struct FxKind {
+    uint2 color[16];
+    uint size[8];
+    uint look, flags;
+    float gravity, drag;
+    float wind, swirl, swirl_scale, swirl_speed;
+    float bounce, ground, lit, stretch;
+    float spin, soft;
+    uint child, childs;
+    uint2 palette[6];
+    uint palette_n, pad;
+};
+static const uint L_SMOKE = 0, L_GLOW = 1, L_CHUNK = 2, L_SPARK = 3, L_FLAME = 4, L_DROP = 5, L_LEAF = 6, L_MOTE = 7;
+static const uint L_FLASH = 8, L_STAR = 9, L_SHARD = 10, L_PAPER = 11, L_BUBBLE = 12;
+/// Ab hier zeichnet effect_haze.slang: Es verbiegt nur, was dahinter liegt
+static const uint L_HAZE = 13, L_SHOCK = 14;
+static const uint HIT = 7, HIT_SLIDE = 1, HIT_BOUNCE = 2, HIT_LAND = 3, HIT_DIE = 4;
+static const uint FX_SINKS = 8, FX_FLOATS = 16, FX_CHILD_HIT = 32, FX_CHILD_END = 64, FX_WATER = 128;
+
+struct FxBatch {
+    float3 pos;
+    uint count;
+    float3 step;
+    uint kind;
+    float3 area;
+    uint shape;
+    float3 vel;
+    float spread;
+    float4 rot;
+    float4 tint;
+    float2 life;
+    float2 size;
+    float age, span, outward;
+    uint seed;
+    uint first;
+    uint3 pad;
+};
+/// Ein Teilchen bringt andere hervor
+struct FxEvent {
+    float3 pos;
+    uint model;
+    float3 n;
+    uint seed;
+};
+static const uint EVENTS = 4096;
+static const uint BINS = 1024;
+/// Zähler und Aufrufe, die die Karte sich selbst schreibt
+struct FxCount {
+    int free_n;
+    uint alive[2];
+    uint events;
+    uint3 step_args;
+    uint shown;
+    uint3 child_args;
+    uint pad0;
+    uint4 draw;
+    uint3 show_args;
+    uint pad1;
+    uint bins[BINS];
+};
+
+/// lists: freie Plätze, dann lebende (zwei Hälften), dann die sichtbaren von fern nach nah
+struct Push {
+    Frame* f;
+    Part* parts;
+    uint* lists;
+    FxCount* count;
+    FxKind* kinds;
+    FxBatch* batches;
+    FxBatch* models;
+    FxEvent* events;
+    uint depth, sheet_a, sheet_b, flow;
+    uint n, cap;
+    float dt;
+    uint at; // welche Hälfte der lebenden Teilchen gilt
+    float3 wind;
+    uint pad;
+    float3 shift;
+    uint batches_n;
+};
+[[vk::push_constant]] Push pc;
+
+float4 half4_of(uint2 p) { return float4(f16tof32(p.x), f16tof32(p.x >> 16), f16tof32(p.y), f16tof32(p.y >> 16)); }
+uint2 to_half4(float4 v) {
+    uint4 h = f32tof16(v);
+    return uint2(h.x | h.y << 16, h.z | h.w << 16);
+}
+/// Verlauf der Farbe und der Größe, q: Anteil des Lebens
+float4 color_over(FxKind* k, float q) {
+    float x = saturate(q) * 15;
+    uint i = min(uint(x), 14u);
+    return lerp(half4_of(k->color[i]), half4_of(k->color[i + 1]), x - i);
+}
+float size_at(FxKind* k, uint i) { return f16tof32(k->size[i >> 1] >> ((i & 1) * 16)); }
+float size_over(FxKind* k, float q) {
+    float x = saturate(q) * 15;
+    uint i = min(uint(x), 14u);
+    return lerp(size_at(k, i), size_at(k, i + 1), x - i);
+}
+/// Punkt mit einem Quaternion drehen
+float3 turned(float4 q, float3 v) { return v + 2 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }

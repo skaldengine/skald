@@ -14,6 +14,9 @@ function M.stelle()
             g.e.fire = g.fire * g.an * (1 + 0.35 * M.jade_k)
             g.e.fire_tint = farbe
             g.e.glow = g.glow * g.an * (1 - 0.85 * M.jade_k)
+            -- Glut, Funken und Rauch aus dem Effekt "brazier" der Szene
+            fx:rate(g.e, g.an)
+            fx:color(g.e, { lerp(1, 0.1, M.jade_k), lerp(1, 1.35, M.jade_k), lerp(1, 3.6, M.jade_k), 1 })
         end
     end
     for _, tag in { "lampenlicht", "lampen" } do

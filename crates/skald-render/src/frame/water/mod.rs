@@ -116,6 +116,11 @@ impl Water {
         self.wet().is_some()
     }
 
+    /// Karte der Strömung, liegt wie die des Wasserstands. `u32::MAX`: kein Wasser
+    pub fn flow(&self) -> u32 {
+        self.wet().map_or(u32::MAX, |w| w.flow.tex)
+    }
+
     /// Das Fenster für bewegtes Wasser vor die Kamera schieben. Vor den Rahmendaten, die schon davon wissen
     pub fn follow(&mut self, cmd: &Cmd, v: &View, cur: usize) {
         let Some(s) = &mut self.moving else { return };

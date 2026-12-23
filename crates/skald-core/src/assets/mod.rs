@@ -171,7 +171,7 @@ impl Assets {
             return Ok(Impacts::default());
         }
         let i: Impacts = self.toml("impacts.toml")?;
-        i.check().context("impacts.toml")?;
+        i.check(&crate::effects::Library::load(self)?).context("impacts.toml")?;
         Ok(i)
     }
 

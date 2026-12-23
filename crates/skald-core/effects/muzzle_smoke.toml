@@ -1,0 +1,19 @@
+# What curls out of a barrel after firing. Let it run for a second, then set its rate to 0
+range = 30
+[[emitter]]
+name = "smoke"
+color = [0.6, 0.6, 0.6, 0.12]
+size = [0.006, 0.010]
+life = [0.7, 1.4]
+grow = [[0, 1], [0.2, 2.4], [1, 5]]
+rate = 26
+vel = [0, 0.35, 0]
+spread = 0.03
+fade = [0.1, 0.95]
+gravity = -0.5
+drag = 1.5
+wind = 0.6
+swirl = 0.22
+swirl_size = 0.16
+spin = 40
+soft = 0.05

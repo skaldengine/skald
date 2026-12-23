@@ -36,10 +36,11 @@ impl World {
             fewer: self.desk.fewer[0],
             lights,
             fires,
-            particles: {
+            effects: {
                 part!("particles");
-                self.fx.view(1.0 - self.desk.fewer[1])
+                self.fx.view(cam.pos, 1.0 - self.desk.fewer[1], self.wind())
             },
+            volumes: self.fx.volumes(cam.pos),
             ribbons,
             stamps: self.stamps.clone(),
             ui: self.ui.items.clone(),
@@ -106,6 +107,7 @@ impl World {
                 out.extend(gusts(e, c));
             }
         }
+        out.extend(self.fx.stirs().map(|(p, r, v)| Tread { pos: p.into(), radius: r, vel: v.into(), gust: 0.0 }));
         out
     }
 }

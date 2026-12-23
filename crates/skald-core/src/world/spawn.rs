@@ -64,12 +64,12 @@ impl World {
             });
             self.collider(id, true)?;
         }
-        Ok(())
+        self.start_effect(id)
     }
     pub fn remove(&mut self, id: u32) {
         self.clear_wreck(id);
         self.phys.remove(id);
-        self.fx.emitters.retain(|e| e.follow != Some(id) && e.id != id);
+        self.fx.sources.retain(|e| e.follow != Some(id) && e.id != id);
         if let Some(i) = self.index(id) {
             self.entities.remove(i);
         }
@@ -106,6 +106,7 @@ impl World {
             light: None,
             channels: 1,
             fire: None,
+            effect: None,
             char: None,
             attach: None,
             body: None,
@@ -190,6 +191,7 @@ impl Entity {
         self.tags = d.tags.clone();
         self.breaks = d.breaks;
         (self.light, self.fire) = (d.light.clone(), d.fire);
+        self.effect = d.effect.as_ref().map(|e| e.at());
         self.channels = bits(&d.channels);
         self.origin = d.origin.clone();
         (self.climb, self.ladder) = (d.climb, d.ladder.clone());

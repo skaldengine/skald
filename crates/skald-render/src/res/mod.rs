@@ -24,7 +24,7 @@ pub use stream::StreamStats;
 pub(crate) use stream::rays;
 pub use texture::{SetImages, TexSet};
 
-use crate::gpu_types::MaterialGpu;
+use crate::{VolumeTex, gpu_types::MaterialGpu};
 use anyhow::Result;
 use skald_gpu::{Buffer, Gpu, Image, Loader};
 use std::{collections::HashMap, sync::Arc};
@@ -53,6 +53,8 @@ pub struct Resources {
     descs: Vec<(String, MaterialDesc)>,
     /// Nicht alle Textursätze sind da, weil das Spiel szenenweise lädt
     pub partial: bool,
+    /// Bilderfolgen von Rauch und Brand aus `volumes/`
+    pub volumes: HashMap<String, VolumeTex>,
     /// Plätze entladener Netze, die das nächste bekommt
     holes: Vec<u32>,
     /// Zählt, wie oft Netze kamen und gingen
@@ -84,6 +86,7 @@ impl Resources {
             new_materials: true,
             descs: vec![],
             partial: false,
+            volumes: HashMap::new(),
             holes: vec![],
             moves: 0,
             loader: None,

@@ -5,8 +5,8 @@ use serde_json::{Value, json};
 use skald_core::{
     phys::BoatDesc,
     scene::{
-        COLUMNS, CamDesc, ChainDesc, ClothDesc, EntityDesc, FireDesc, IndoorDesc, JointDesc, LightDesc, MistDesc,
-        PhysicsDesc, ScatterDesc, VehicleDesc, VolumeDesc,
+        COLUMNS, CamDesc, ChainDesc, ClothDesc, EffectAt, EntityDesc, FireDesc, IndoorDesc, JointDesc, LightDesc,
+        MistDesc, PhysicsDesc, ScatterDesc, VehicleDesc, VolumeDesc,
     },
     traverse::{LadderDesc, RopeDesc},
     weather::{SkyDesc, WeatherDesc},
@@ -113,6 +113,7 @@ pub fn default(kind: Kind, key: &str, path: &str) -> Option<Value> {
         at = match (at.get(p), p.as_str(), at.is_object()) {
             (Some(Value::Null), "light", _) => plain(&LightDesc::default()),
             (Some(Value::Null), "fire", _) => plain(&FireDesc::default()),
+            (Some(Value::Null), "effect", _) => plain(&EffectAt::default()),
             (Some(Value::Null), "collider", _) => json!({"shape": null, "size": [], "offset": [0.0, 0.0, 0.0]}),
             (Some(Value::Null), "boat", _) => plain(&BoatDesc::default()),
             (Some(Value::Null), "ladder", _) => plain(&LadderDesc::default()),

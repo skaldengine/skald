@@ -1,0 +1,76 @@
+# Shotgun, cannon, tank. Scale 1 fits a shotgun, 5 a tank. y points along the barrel
+range = 500
+[[emitter]]
+name = "flash"
+look = "flash"
+burst = 2
+at = [0, 0.12, 0]
+vel = [0, 2, 0]
+life = [0.05, 0.08]
+size = [0.20, 0.34]
+color = [26, 14, 5, 1]
+fade = [0, 0.7]
+stretch = 0
+always = true
+[[emitter]]
+name = "fire"
+burst = 7
+vel = [0, 8, 0]
+spread = 0.9
+life = [0.06, 0.16]
+size = [0.05, 0.09]
+grow = [[0, 0.6], [1, 2.6]]
+color = [1, 1, 1, 0.8]
+colors = [[0, 24, 13, 5, 1], [0.5, 6, 2, 0.5, 0.8], [1, 0.3, 0.12, 0.06, 0.3]]
+fade = [0, 0.5]
+lit = 0
+drag = 9
+spin = 90
+[[emitter]]
+name = "sparks"
+look = "spark"
+burst = 26
+vel = [0, 15, 0]
+spread = 3.5
+life = [0.08, 0.35]
+size = [0.0015, 0.004]
+color = [16, 8, 2.6, 1]
+colors = [[0, 1.4, 1.6, 2, 1], [0.35, 1, 0.8, 0.65, 1], [1, 0.4, 0.15, 0.1, 1]]
+fade = [0, 0.4]
+gravity = 9.8
+drag = 0.8
+hit = "bounce"
+[[emitter]]
+name = "smoke"
+color = [0.42, 0.41, 0.40, 0.24]
+size = [0.06, 0.12]
+life = [0.9, 2.4]
+grow = [[0, 1], [0.15, 3], [1, 6]]
+burst = 12
+vel = [0, 5.5, 0]
+spread = 0.9
+fade = [0.03, 1]
+drag = 4.5
+wind = 0.8
+gravity = -0.2
+spin = 50
+swirl = 0.4
+swirl_size = 0.6
+[[emitter]]
+name = "shock"
+look = "shock"
+burst = 1
+at = [0, 0.4, 0]
+life = [0.1, 0.1]
+size = [1.6, 1.6]
+grow = [[0, 0.1], [0.3, 0.55], [1, 1]]
+color = [1, 1, 1, 0.8]
+fade = [0, 1]
+always = true
+[light]
+at = [0, 0.2, 0]
+color = [1, 0.62, 0.28]
+power = 90
+range = 16
+flicker = 0
+life = 0.09

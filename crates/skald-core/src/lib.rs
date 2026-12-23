@@ -8,6 +8,7 @@ pub mod anim;
 pub mod assets;
 pub mod audio;
 pub mod basin;
+pub mod effects;
 pub mod face;
 pub mod fx;
 pub mod net;

@@ -14,6 +14,7 @@ pub const DOCS: &[(&str, &str)] = pages!(
     "lights",
     "picture",
     "scripting",
+    "effects",
     "physics",
     "ai",
     "sound",
@@ -44,7 +45,9 @@ pub const DOCS: &[(&str, &str)] = pages!(
     "limitations"
 );
 /// Kurze und frühere Namen
-const ALIAS: [(&str, &str); 18] = [
+const ALIAS: [(&str, &str); 20] = [
+    ("particles", "effects"),
+    ("fx", "effects"),
     ("start", "getting-started"),
     ("scripts", "scripting"),
     ("formats", "scene-format"),

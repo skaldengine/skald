@@ -6,9 +6,11 @@ mod curve;
 mod develop;
 #[cfg(feature = "editor")]
 mod edit;
+mod effects;
 mod env;
 mod instance;
 mod room;
+mod volumes;
 
 pub use air::*;
 pub use camera::Camera;
@@ -17,11 +19,13 @@ pub use curve::{CURVE, curve};
 pub use develop::{Glare, Grade, Lens, Meter, Probe, Regions, Tone};
 #[cfg(feature = "editor")]
 pub use edit::*;
+pub use effects::*;
 pub use env::Env;
 pub use instance::*;
 pub use room::Room;
+pub use volumes::*;
 
-use crate::{Field, Lamp, MistGpu, Particle, RibbonVert, Sheet, Stamp, Tide, Tread, UiFrame, UiItem, WaterSet};
+use crate::{Field, Lamp, MistGpu, RibbonVert, Sheet, Stamp, Tide, Tread, UiFrame, UiItem, WaterSet};
 use std::sync::Arc;
 
 /// Alles, was ein Bild braucht. Das Spiel füllt es jeden Frame neu.
@@ -41,7 +45,8 @@ pub struct View {
     /// Anteil der Kopien, der auf schwachen Karten fehlt
     pub fewer: f32,
     pub lights: Vec<Lamp>,
-    pub particles: Vec<Particle>,
+    pub effects: EffectsView,
+    pub volumes: Vec<VolumeView>,
     pub ribbons: Vec<RibbonVert>,
     pub stamps: Vec<Stamp>,
     pub ui: Vec<UiItem>,

@@ -252,7 +252,7 @@ heavy_sound = "splinter"
 heavy = 0.2             # from this many m² of broken surface on
 ```
 
-`[[impact]]` also has `heavy_sound`, `heavy` (Ns), `min` and `full` (m/s for silence and full volume), `every` (seconds between two sounds of this rule). Both have `vol`, `pitch = [low, high]` and `range`.
+`[[impact]]` also has `heavy_sound`, `heavy` (Ns), `min` and `full` (m/s for silence and full volume), `every` (seconds between two sounds of this rule). Both have `vol`, `pitch = [low, high]` and `range`. `kind` in `fx` is any effect from [the library](effects.md), the other keys are those of `fx:burst`.
 
 ## In scripts
 

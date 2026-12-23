@@ -67,11 +67,11 @@ impl Audio {
                 continue;
             }
             let mass = e.body.as_ref().map_or(1.0, |b| b.mass);
-            let own = self.matter(w, e.id);
+            let own = w.matter(e.id);
             if knock > KNOCK && m.rest <= 0.0 {
                 m.rest = 0.07;
                 let under = w.phys.ray(e.pos, Vec3::NEG_Y, 3.0, w.height.as_deref()).map_or(0, |h| h.entity);
-                let floor = if under == e.id { "stone".into() } else { self.matter(w, under) };
+                let floor = if under == e.id { "stone".into() } else { w.matter(under) };
                 let force = (knock / 7.0).min(1.0).sqrt() * (mass / 40.0).powf(0.2).min(1.3);
                 let deep = (mass / 12.0).powf(-0.18).clamp(0.45, 1.8);
                 let how = Ring { pos: Some(e.pos), pitch: Some(deep), size: Some(1.0), ..Default::default() };
@@ -98,14 +98,5 @@ impl Audio {
             m.rolls = go;
         }
         self.bodies.0 = all;
-    }
-    /// Name der Oberfläche eines Dings, 0 = Gelände
-    fn matter(&self, w: &World, id: u32) -> String {
-        let s = &self.book.surfaces;
-        match w.get(id).and_then(|e| w.surface_of(s, e)) {
-            Some(i) => s.get(i).name.clone(),
-            None if id == 0 => w.scene.sound.ground.clone(),
-            None => w.scene.sound.walls.clone(),
-        }
     }
 }

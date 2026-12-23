@@ -60,7 +60,7 @@ impl World {
         self.named("attached", Self::follow);
         self.named("hits", |w| w.attacks(&chars));
         self.named("cloth", Self::drape);
-        self.named("particles", |w| w.move_fx(wind));
+        self.named("particles", Self::move_fx);
         self.sketch();
         self.named("senses", Self::sense_ai);
         self.named("acoustics", Self::step_acoustics);
@@ -111,33 +111,15 @@ impl World {
         self.hear_matter();
     }
     /// Teilchen, dazu Quellen und Klingenspuren, die ihrem Ding folgen
-    fn move_fx(&mut self, wind: Vec3) {
-        for k in 0..self.fx.emitters.len() {
-            if let Some(f) = self.fx.emitters[k].follow
-                && let Some(p) = self.get(f).map(|e| e.pos)
-            {
-                self.fx.emitters[k].desc.pos = p;
-            }
-            if self.fx.emitters[k].desc.rate > 0.0 {
-                self.fx.emitters[k].floor = self.deck(self.fx.emitters[k].desc.pos);
-            }
-        }
+    fn move_fx(&mut self) {
+        self.follow_effects();
         if self.fx.muted {
-            // Diese Funken flogen schon
-            return;
+            return self.fx.step(&self.effects, self.dt);
         }
         for (id, who) in self.fx.trails() {
             let b = self.blade(who);
             self.fx.sweep(id, b);
         }
-        let (h, water, pools) = (self.height.as_deref(), &self.water, &self.pools);
-        self.fx.step(self.dt, wind, &|x, z| h.map_or(0.0, |h| h.at(x, z)), &|x, z| {
-            // Ohne bewegtes Wasser genügt die Karte
-            if pools.any() {
-                pools.at(water, Vec3::new(x, 0.0, z)).map_or(f32::MIN, |w| w.1.y)
-            } else {
-                water.at(x, z).map_or(f32::MIN, |w| w.y)
-            }
-        });
+        self.fx.step(&self.effects, self.dt);
     }
 }

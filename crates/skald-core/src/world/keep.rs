@@ -4,7 +4,7 @@
 use super::{Entity, Sight, World, Yard, things::touched, wreck::Wreck};
 use crate::{
     ai,
-    fx::Emitter,
+    fx::Source,
     input::{Bits, Input},
     phys,
     scene::Rng,
@@ -56,7 +56,7 @@ pub struct Kept {
     things: Vec<Entity>,
     plain: Plain,
     phys: phys::Kept,
-    emitters: Vec<Emitter>,
+    sources: Vec<Source>,
     walk: ai::Walk,
     senses: ai::Senses,
     frame: u32,
@@ -99,7 +99,7 @@ impl World {
             things: self.moving().cloned().collect(),
             plain: Plain::of(self),
             phys: self.phys.keep(),
-            emitters: self.fx.emitters.clone(),
+            sources: self.fx.sources.clone(),
             walk: self.ai.walk.clone(),
             senses: self.ai.senses.clone(),
             frame: self.ai.frame,
@@ -126,9 +126,9 @@ impl World {
                 self.entities.push(e.clone());
             }
         }
+        self.fx.go_back(k.sources.clone(), self.time - k.plain.time);
         k.plain.put(self);
         self.phys.go_back(&k.phys);
-        self.fx.emitters = k.emitters.clone();
         (self.ai.walk, self.ai.senses, self.ai.frame) = (k.walk.clone(), k.senses.clone(), k.frame);
         if let (Some(n), Some((doors, shut))) = (&mut self.ai.nav, &k.doors) {
             (n.doors, n.shut) = (doors.clone(), shut.clone());
