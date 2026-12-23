@@ -1,0 +1,23 @@
+//! Welches Symbol wofür steht, damit dieselbe Sache überall gleich aussieht.
+pub use egui_phosphor::regular::*;
+
+/// Symbol zur Art eines Dings in der Szene
+pub fn of_kind(kind: &str) -> &'static str {
+    match kind {
+        "entity" => CUBE,
+        "character" => PERSON_SIMPLE_RUN,
+        "light" => LIGHTBULB,
+        "fire" => FIRE,
+        "mist" => CLOUD_FOG,
+        "scatter" => TREE,
+        "place" => STACK,
+        "prefab" => PACKAGE,
+        "zone" => BOUNDING_BOX,
+        "water" => WAVES,
+        "sound" => SPEAKER_HIGH,
+        "camera" => VIDEO_CAMERA,
+        "env" => SUN_HORIZON,
+        "group" => FOLDER,
+        _ => CIRCLE_DASHED,
+    }
+}
