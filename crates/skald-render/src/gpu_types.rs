@@ -130,7 +130,7 @@ gpu! { pub struct FrameGpu {
 gpu! { pub struct DecalGpu {
     m: [[f32; 4]; 3], uv: [f32; 4], tint: [f32; 3], material: u32,
     alpha: f32, color: f32, normal: f32, rough: f32, metal: f32, wet: f32, glow: f32, angle: f32,
-    edge: f32, ragged: f32, born: f32, ends: f32, fade_in: f32, fade: f32, seed: f32, pad: u32,
+    edge: f32, ragged: f32, born: f32, ends: f32, fade_in: f32, fade: f32, seed: f32, own: u32,
 } }
 gpu! {
 /// Drückt Pflanzen beiseite oder zaust sie, `vel` in m/s

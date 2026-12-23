@@ -18,6 +18,7 @@ struct Point {
     float4 color; // Farbe der Ecken
     float distance; // zur Kamera, in Metern
     float time; // Sekunden
+    float age; // Sekunden, seit ein Aufkleber da ist, sonst 0
     float seed; // 0 bis 1, bei jedem Ding anders
     float size; // Vergrößerung des Dings
     float3 at; // Standort des Dings

@@ -6,12 +6,13 @@ A game can bring its own shaders. They are small text files in [Slang](https://s
 |---|---|---|
 | [A surface](#a-material), moved points, holes | `surface`, `move`, `hole` | `materials.toml` |
 | [Something you can see through](#shields-ghosts-and-light) | `surface` | `materials.toml`, with `veil` |
+| [What is stuck onto things](#decals): runes, wounds, burning holes | `decal` | `materials.toml`, with `decal` |
 | [Particles](#particles) | `particle` | `effects/*.toml` |
 | [Trails, bolts, rings, tracers](#ribbons) | `ribbon` | `fx:trail{…}` and its siblings |
 | [Something that remembers](#memory): waves, heat, tracks, growth | `cell` | `[[compute]]` of a scene |
 | [The whole picture](#the-whole-picture): ink lines, night vision, a wound | `screen` | `[[screen]]` of a scene |
 
-One file may hold several of them. [Values](#values), `Image` and the helpers are the same everywhere. `skald recipe shader` prints a scene with all of them: ice that melts, a rock that breathes, a pool with waves, a column of light, a stone that burns away, and the picture as ink. `skald recipe` also lists [small shaders ready to take along](first-shader.md#ready-to-take-along): hologram, shield, portal, dissolving, comic and others.
+One file may hold several of them. [Values](#values), `Image` and the helpers are the same everywhere. `skald recipe shader` prints a scene with all of them: ice that melts, a rock that breathes, a pool with waves, a column of light, a stone that burns away, a circle of light on the ground, and the picture as ink. `skald recipe` also lists [small shaders ready to take along](first-shader.md#ready-to-take-along): hologram, shield, portal, dissolving, comic and others.
 
 This page is about 3D. For sprites see [2D effects](2d.md#effects).
 
@@ -96,6 +97,7 @@ All but the first parameter can be left out. An image that is not set is white a
 | `uv`, `color` | From the model |
 | `distance`, `eye` | To the camera, metres, and where the camera is, also when a ray looks |
 | `time`, `seed` | Seconds, and a number from 0 to 1 that differs from thing to thing |
+| `age` | 0, except on a [decal](#decals) |
 | `at`, `size` | Where the thing stands, and its scale |
 | `ray` | `true` in reflections and bounced light |
 | `p.pixel()` | Width of a pixel here in metres. Fade out patterns that are finer, they flicker |
@@ -167,6 +169,52 @@ shader = "grow"
 ```
 
 `s` arrives with what `veil` gives: its pattern in `opacity`, the colour of the layer and `emissive`. Colour and glow count as much as `opacity` says, so where it is 0 there is nothing. `add`, `soft`, `edge` and `distort` keep working. `normal`, `rough`, `metal` and `ao` have no effect. `move` and `hole` are not possible here: put `move` into the mesh or the animation, and set `opacity` to 0 for a hole. The shadow of a veil is as dense as its `veil.opacity`, whatever the shader draws.
+
+## Decals
+
+A material with [`decal`](transparency.md#decal) is laid onto whatever is there. Its shader has a function of its own, `decal`, so one file can draw a surface and what sticks to it.
+
+`shaders/rune.slang`:
+
+```c
+struct Values {
+    float3 light = float3(1, 6, 9); // colour of the lines
+    float speed = 1.5; // how fast it is drawn, in seconds
+}
+
+void decal(inout Surface s, Point p, Values v) {
+    float2 q = p.uv * 2 - 1;
+    float r = length(q), turn = atan2(q.y, q.x) / 6.283 + .5;
+    float ring = smoothstep(.04, .02, abs(r - .8)) + smoothstep(.03, .01, abs(r - .6 - .1 * sin(turn * 44)));
+    float drawn = step(turn, p.age / v.speed);
+    s.opacity *= saturate(ring) * drawn;
+    s.glow = v.light * (.7 + .3 * sin(p.time * 3));
+}
+```
+
+```toml
+[rune]
+decal = { angle = 60 }
+shader = "rune"
+```
+
+```lua
+fx:decal { material = "rune", pos = hero.pos, size = v3(3, 3, 0.6), life = 8 }
+```
+
+`s` arrives with the layer `a` and `emissive`, `s.opacity` with the shape from the texture, `edge`, `ragged` and fading. Where it is 0, nothing is stuck. `alpha` and `color`, `normal`, `rough`, `metal` and `wet` of the decal count afterwards. Without `a` it is a white square.
+
+| Field of `p` | Meaning here |
+|---|---|
+| `uv` | 0 to 1 across the decal, from the upper left |
+| `local` | Metres from its middle: right, up, and towards where it was thrown from. On a thing with a scale, in the size of its model |
+| `at` | Its middle |
+| `age` | Seconds since it is there. Those of the scene count from its start |
+| `seed` | Differs from decal to decal |
+| `color` | `tint` and `alpha` |
+| `world`, `normal`, `view`, `distance`, `time`, `ray` | As for a surface: those of the thing it lies on |
+
+Reflections and landscapes show it too. While such a decal exists, everything in the picture is drawn with a larger shader, because any thing might carry it: about as if a material had `fabric` or more layers. `world:shade("rune", { … })` changes all decals of the material, there are no values for a single one.
 
 ## Particles
 
@@ -420,4 +468,4 @@ What follows from it:
 - **Particles and ribbons** are not seen by rays, with a shader as little as without. In [2D scenes](2d.md) they keep the look of the engine.
 - **Veils**: mirrors and bounced light see what your shader draws. Shadows take the `opacity` from `materials.toml`, and beams in fog do not see it.
 - **`screen`** and **`cell`** are computed without neighbours on the screen: `ddx`, `fwidth` and the like do not exist there. Use `p.texel` and `c.size`.
-- Not together with `glass`, `decal`, `fur` or a `special` for skin, eyes, teeth, hair, roads and paint. `skald check` says why and what to use instead. Not `relief` together with `move` or `hole`.
+- Not on [water](scene-format.md#water-rivers-lakes-waterfalls): it keeps the look of the engine. Not together with `glass`, `fur` or a `special` for skin, eyes, teeth, hair, roads and paint. `skald check` says why and what to use instead. Not `relief` together with `move` or `hole`.

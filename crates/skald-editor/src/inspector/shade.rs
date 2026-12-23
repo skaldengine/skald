@@ -20,7 +20,7 @@ fn step(cx: &Cx, items: &[Item]) -> Option<Hook> {
 /// Einer der Shader des Spiels, die hier passen, oder keiner
 pub fn name(ui: &mut Ui, cx: &mut Cx, items: &[Item], now: &str, same: bool) -> Option<Change> {
     let hook = step(cx, items);
-    let fits = |d: Does| hook.map_or(d.things(), |h| h.has(d));
+    let fits = |d: Does| hook.map_or(d.things() || d.decal, |h| h.has(d));
     let all: Vec<String> =
         cx.live.as_ref().map(|l| l.game.world.borrow().shaders(fits).cloned().collect()).unwrap_or_default();
     if all.is_empty() && now.is_empty() {

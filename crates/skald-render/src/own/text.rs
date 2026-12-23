@@ -35,8 +35,17 @@ const DRAW: [&str; 3] = ["ms", "ms_cut", "fs_cut"];
 pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
     own.made.insert(GAME.into(), game(shelf)?);
     let any = |f: fn(Does) -> bool| shelf.shaders.iter().any(|s| f(s.does));
-    let twin = |of: &str| format!("#define OWN\n#include \"{of}\"\n#include \"{GAME}\"\n");
-    if any(|d| d.things()) {
+    let stick = any(|d| d.decal);
+    let head = if stick { "#define OWN_DECALS\n" } else { "" };
+    let twin = |of: &str| format!("{head}#define OWN\n#include \"{of}\"\n#include \"{GAME}\"\n");
+    if stick {
+        // Aufkleber liegen auf Dingen, die selbst keinen Shader des Spiels haben. Deshalb ohne OWN
+        let step = "[shader(\"compute\")] [numthreads(8, 8, 1)]\nvoid resolve_stuck(uint3 id: SV_DispatchThreadID) \
+                    {\n    RICH = true;\n    pixel(id);\n}\n";
+        let text = format!("{head}#include \"geometry.slang\"\n#include \"{GAME}\"\n{step}");
+        own.made.insert("own_stuck.slang".into(), text);
+    }
+    if stick || any(|d| d.things()) {
         things(own, twin, any(|d| d.moves), any(|d| d.moves || d.holes));
     }
     for (on, file, of, entries) in [
@@ -113,6 +122,7 @@ fn check(any: impl Fn(fn(Does) -> bool) -> bool) -> String {
          [[vk::push_constant]] Push pc;\n[shader(\"compute\")] [numthreads(1, 1, 1)]\n\
          void own_check(uint3 id: SV_DispatchThreadID) {{\n    own::Point p = {{}};\n    p.world = float3(id);\n    \
          own::Surface s = {{}};\n    own_surface_of(pc.f, id.x, id.y, s, p);\n    \
+         own_decal_of(pc.f, id.x, id.y, s, p);\n    \
          float3 m = own_move_of(pc.f, id.x, id.y, p) + s.color + s.normal + s.glow;\n    \
          bool h = own_hole_of(pc.f, id.x, id.y, p);\n{cell}{screen}    \
          RW[0][id.xy] = float4(m, s.rough + s.metal + s.ao + s.opacity + (h ? 1 : 0));\n}}\n{}",
@@ -197,6 +207,9 @@ fn game(shelf: &Shelf) -> Result<String> {
     out += &all;
     out += &switch(shelf, "void own_surface_of(Frame* f, uint nr, uint at, inout own::Surface s, own::Point p)", |s| {
         s.does.surface.then(|| format!("own::s_{0}::surface(s, p, own::s_{0}::load_values(f, at)); break;", s.name))
+    });
+    out += &switch(shelf, "void own_decal_of(Frame* f, uint nr, uint at, inout own::Surface s, own::Point p)", |s| {
+        s.does.decal.then(|| format!("own::s_{0}::decal(s, p, own::s_{0}::load_values(f, at)); break;", s.name))
     });
     out += "/// In Metern in der Welt\n";
     out += &switch(shelf, "float3 own_move_of(Frame* f, uint nr, uint at, own::Point p)", |s| {

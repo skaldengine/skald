@@ -108,6 +108,28 @@ fn the_ground_takes_a_surface_and_says_why_nothing_else() {
     assert!(s.own().unwrap().made["own_land.slang"].contains("resolve_land_own"));
 }
 #[test]
+fn a_decal_has_a_function_of_its_own() {
+    let s = Shelf::read(vec![
+        file("rune", "void decal(inout Surface s, Point p, Values v) { s.glow = p.age; }\n"),
+        file("moss", "void surface(inout Surface s, Point p, Values v) { s.color.g = 1; }\n"),
+        file("flat", "void decal(float2 at) {}\n"),
+    ]);
+    let s = s.unwrap();
+    assert_eq!(s.shaders.len(), 2);
+    let mat = |t: &str| vec![("m".to_string(), serde_json::from_str::<crate::res::MaterialDesc>(t).unwrap())];
+    s.check(&mat(r#"{"decal": {}, "shader": "rune"}"#)).unwrap();
+    let why = |t: &str| s.check(&mat(t)).unwrap_err().to_string();
+    assert!(why(r#"{"decal": {}, "shader": "moss"}"#).contains("void decal"));
+    assert!(why(r#"{"shader": "rune"}"#).contains("void surface"));
+    let o = s.own().unwrap();
+    assert!(o.made["own_game.slang"].contains("own::s_rune::decal(s, p"));
+    assert!(o.made["own_stuck.slang"].starts_with("#define OWN_DECALS\n#include \"geometry.slang\""));
+    assert!(o.made["own_land.slang"].contains("#define OWN_DECALS"));
+    // Ohne so eine Funktion weiß niemand etwas davon
+    let o = own(vec![file("moss", "void surface(inout Surface s, Point p, Values v) {}\n")]);
+    assert!(!o.made.contains_key("own_stuck.slang") && !o.made["own_land.slang"].contains("OWN_DECALS"));
+}
+#[test]
 fn a_step_with_memory_finds_its_grid_by_name() {
     let s = Shelf::read(vec![
         file("ripple", "float4 cell(Cell c, Values v) { return c.old; }\n"),

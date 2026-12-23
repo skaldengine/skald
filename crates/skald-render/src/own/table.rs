@@ -81,7 +81,7 @@ impl Resources {
         if self.own.any() {
             for m in names.filter_map(|n| self.own.of(*self.material_ids.get(n)?)) {
                 o = Owned {
-                    any: o.any | !m.veil,
+                    any: o.any | !(m.veil || m.sticker),
                     veil: o.veil | m.veil,
                     reach: o.reach.max(m.reach),
                     holes: o.holes | m.holes,

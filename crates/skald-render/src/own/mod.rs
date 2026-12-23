@@ -109,8 +109,8 @@ impl Shelf {
         self.find(name).ok_or_else(|| {
             if let Some((_, label)) = self.sources.get(&format!("{name}.slang")) {
                 return anyhow!(
-                    "{label} has none of the functions the engine calls: surface, move, hole, particle, ribbon, cell or \
-                     screen. Look at their spelling and at what they return, `skald docs shaders` lists them"
+                    "{label} has none of the functions the engine calls: surface, move, hole, decal, particle, ribbon, \
+                     cell or screen. Look at their spelling and at what they return, `skald docs shaders` lists them"
                 );
             }
             let all: Vec<_> = self.shaders.iter().map(|s| s.name.as_str()).collect();

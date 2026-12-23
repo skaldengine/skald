@@ -1,5 +1,5 @@
 //! Welche Materialien einen Shader des Spiels benutzen, und ob sie zu ihm passen.
-use super::{OwnShader, Shade, Shelf};
+use super::{OwnShader, Shade, Shelf, parse::DECAL};
 use crate::MaterialDesc;
 use anyhow::{Context, Result, ensure};
 use std::sync::Arc;
@@ -18,6 +18,8 @@ pub(crate) struct OwnMat {
     pub veil: bool,
     /// Ein Boden einer Landschaft: Ihn zeichnet land.slang
     pub ground: bool,
+    /// Ein Aufkleber: Ihn zeichnet, wer die Fläche darunter zeichnet
+    pub sticker: bool,
     pub values: Shade,
 }
 /// Was an den Materialien eines Dings eigen ist
@@ -52,6 +54,10 @@ impl Stock {
     pub(crate) fn grounds(&self) -> bool {
         self.mats.iter().flatten().any(|m| m.ground)
     }
+    /// Hat ein Aufkleber einen eigenen Shader?
+    pub(crate) fn stickers(&self) -> bool {
+        self.mats.iter().flatten().any(|m| m.sticker)
+    }
     /// Benutzt ein Material einen eigenen Shader?
     pub(crate) fn any(&self) -> bool {
         !self.mats.is_empty()
@@ -63,7 +69,7 @@ impl Stock {
         let mats = descs.iter().map(|(n, d)| {
             self.shelf.fit(n, d).unwrap_or_else(|e| {
                 wrong.push(format!("{e:#}"));
-                let (nr, s) = self.shelf.find(d.shader.as_deref()?).filter(|s| s.1.does.things())?;
+                let (nr, s) = self.shelf.find(d.shader.as_deref()?).filter(|s| serves(s.1, d))?;
                 if apart(s, d).is_some() {
                     return None;
                 }
@@ -79,13 +85,22 @@ impl Stock {
 }
 impl OwnMat {
     fn new(nr: u32, s: &OwnShader, d: &MaterialDesc, values: Shade) -> Self {
-        let reach = if s.does.moves { d.reach.clamp(0.0, FAR) } else { 0.0 };
-        Self { nr, reach, holes: s.does.holes, veil: d.veil.is_some(), ground: d.ground, values }
+        let sticker = d.decal.is_some();
+        let reach = if s.does.moves && !sticker { d.reach.clamp(0.0, FAR) } else { 0.0 };
+        Self { nr, reach, holes: s.does.holes && !sticker, veil: d.veil.is_some(), ground: d.ground, sticker, values }
     }
+}
+/// Hat der Shader die Funktion, die dieses Material braucht?
+fn serves(s: &OwnShader, d: &MaterialDesc) -> bool {
+    if d.decal.is_some() { s.does.decal } else { s.does.things() }
 }
 /// Was an diesem Material keinen Shader des Spiels verträgt, und was stattdessen geht. Diese Flächen rechnet die Engine
 /// in einem anderen Schritt, oder ihre Kanäle bedeuten dort etwas anderes
 fn apart(s: &OwnShader, d: &MaterialDesc) -> Option<String> {
+    if d.decal.is_some() {
+        let clear = d.glass.is_some() || d.veil.is_some();
+        return clear.then(|| "a decal lies on other things and is no glass or veil itself. Remove one of them".into());
+    }
     let flat = s.does.surface && !s.does.moves && !s.does.holes;
     let soil = d.ground || d.special == "terrain";
     let shape = s.does.moves || s.does.holes;
@@ -140,25 +155,24 @@ impl Shelf {
             return Ok(None);
         };
         let (nr, s) = self.get(shader).with_context(|| format!("Material '{name}'"))?;
+        let sticker = d.decal.is_some();
         ensure!(
-            s.does.things(),
-            "Material '{name}': {} needs a function `void surface(inout Surface s, Point p, Values v)`",
-            s.label
+            serves(s, d),
+            "Material '{name}': {} needs a function `{}`",
+            s.label,
+            if sticker { DECAL } else { "void surface(inout Surface s, Point p, Values v)" }
         );
         s.check(&d.values).with_context(|| format!("Material '{name}', values"))?;
-        ensure!(
-            d.decal.is_none(),
-            "Material '{name}': a shader of the game does not go together with decal. Remove one of them"
-        );
         if let Some(why) = apart(s, d) {
             anyhow::bail!("Material '{name}': {why}");
         }
+        let moves = s.does.moves && !sticker;
         ensure!(
-            !s.does.moves || d.reach > 0.0,
+            !moves || d.reach > 0.0,
             "Material '{name}': {} moves points, so add `reach`, how far at most in metres, e.g. `reach = 0.2`",
             s.label
         );
-        ensure!(s.does.moves || d.reach == 0.0, "Material '{name}': `reach` needs a function `move` in {}", s.label);
+        ensure!(moves || d.reach == 0.0, "Material '{name}': `reach` needs a function `move` in {}", s.label);
         ensure!(d.reach <= FAR, "Material '{name}': `reach` can be at most {FAR} metres");
         Ok(Some(OwnMat::new(nr, s, d, d.values.clone())))
     }

@@ -5,8 +5,19 @@ use skald_core::files::Workspace;
 
 macro_rules! files { ($($n:literal),*) => { &[$(($n, include_str!(concat!("shaders/", $n, ".slang")))),*] } }
 /// Name → Quelltext. Der Kopf jeder Datei sagt, was sie macht und wie man sie benutzt
-const SHADERS: &[(&str, &str)] =
-    files!("comic", "dissolve", "heat", "hologram", "portal", "retro", "shield", "snowcap", "underwater", "xray");
+const SHADERS: &[(&str, &str)] = files!(
+    "comic",
+    "dissolve",
+    "heat",
+    "hologram",
+    "portal",
+    "retro",
+    "rune",
+    "shield",
+    "snowcap",
+    "underwater",
+    "xray"
+);
 
 /// Erste Zeile ohne Zeichen für den Kommentar
 fn about(t: &str) -> &str {
