@@ -1,7 +1,9 @@
 //! Modelle der Startspiele: hier steht die Liste, gebaut wird in den Dateien daneben.
 mod arms;
+mod beasts;
 mod board;
 mod bridge;
+mod camp;
 mod crystal;
 mod folk;
 mod ground;
@@ -75,6 +77,9 @@ const ALL: &[(&str, Make)] = &[
     ("mirror", board::mirror), ("source", board::source), ("altar", board::altar), ("beam", board::beam),
     // Waffen
     ("sword", arms::sword), ("staff", arms::staff), ("club", arms::club),
+    // Lager
+    ("hearth", camp::hearth), ("palisade", camp::palisade), ("wicket", camp::wicket), ("stakes", camp::stakes),
+    ("bulwark", camp::bulwark), ("stump", camp::stump), ("axe", camp::axe),
     // Bühne
     ("track", stage::track), ("puck", stage::puck),
     // Kleine Stadt
@@ -90,6 +95,13 @@ const ALL: &[(&str, Make)] = &[
     ("folk_red_1", || folk::red(Some(1))), ("folk_red_2", || folk::red(Some(2))),
     ("folk_red_3", || folk::red(Some(3))), ("folk_red_4", || folk::red(Some(4))),
     ("folk_red_5", || folk::red(Some(5))),
+    // Wiese
+    ("hare", || beasts::hare(None)), ("hare_0", || beasts::hare(Some(0))), ("hare_1", || beasts::hare(Some(1))),
+    ("hare_2", || beasts::hare(Some(2))), ("hare_3", || beasts::hare(Some(3))),
+    ("hare_4", || beasts::hare(Some(4))), ("hare_5", || beasts::hare(Some(5))),
+    ("fox", || beasts::fox(None)), ("fox_0", || beasts::fox(Some(0))), ("fox_1", || beasts::fox(Some(1))),
+    ("fox_2", || beasts::fox(Some(2))), ("fox_3", || beasts::fox(Some(3))), ("fox_4", || beasts::fox(Some(4))),
+    ("fox_5", || beasts::fox(Some(5))),
     // Strecke
     ("kart", kart::kart), ("kart_front", kart::kart_front), ("kart_rear", kart::kart_rear), ("gantry", kart::gantry),
     ("cone", kart::cone),

@@ -44,6 +44,7 @@ mod settings;
 mod shade;
 mod shoot;
 mod sim;
+mod sim_ask;
 mod sim_build;
 mod sound;
 mod stir;

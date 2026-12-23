@@ -72,7 +72,7 @@ The mesh is built when the scene is prepared, on all cores, and kept in `cache/c
 | `ignore` | `[]` | Names, models or tags of fixed things that are in nobody's way |
 | `sun` | 1 | How much sun or moonlight counts when somebody is looked for. Pictures show the moon far brighter than it is: 0.2 to 0.3 makes a night one can hide in. |
 
-`skald check` reports doors without an entity and spots and links that are not on the mesh.
+`skald check` reports doors without an entity and links that are not on the mesh. For a `[[nav.spot]]` nobody can stand at it names file, line and the nearest free place.
 
 While the game runs, the mesh follows the world: a fixed collider that moves, breaks, appears or disappears, and zones that come and go, rebuild the tiles they touch in the background. Loose bodies and characters do not change the mesh, characters walk around them.
 
@@ -172,6 +172,7 @@ Play the animation for jumps and ladders in `on("hop", …)`: `ev.name` is `"jum
 |---|---|
 | `nav.ready` | Does the scene have a mesh? |
 | `nav.busy` | Are tiles being rebuilt? |
+| `nav.agents` | The sizes there are meshes for, a list of `{ name, radius, height }`. Without a mesh it is empty |
 | `nav:path(a, b, { agent, costs })` | `{ points, length, whole }` or nil. `whole = false`: it ends as close as possible |
 | `nav:next(a, b)` | The next place to head for on the way from a to b, for things that move themselves. `skald/beast` and `skald/pack` use it, so packs run around walls in every scene with a mesh. |
 | `nav:reach(a, b)` | Is there any way? Fast |

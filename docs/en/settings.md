@@ -61,14 +61,14 @@ They show what the player really has to press: the key of their keyboard layout,
 | Display | Window, borderless or exclusive full screen, monitor, resolution, vertical sync, low latency, frame limit, limit and pause in the background |
 | Controls | Mouse and stick speed, inverted axes, stick curve, dead zones, swapped sticks, vibration, button symbols, hold or toggle for every action that is held |
 | Key bindings | Two keys and two buttons per action |
-| Sound | Overall, music, effects, ambience, voices, interface, output device, sound in the background |
+| Sound | Overall, music, effects, ambience, voices, interface, output device, microphone, sound in the background |
 | Accessibility | Language, subtitles with size, background and speaker names, text size, colour vision filters, camera shake, flashes, aim assist |
 
 A display setting that could leave the screen black has to be confirmed within 15 seconds, otherwise the old one returns.
 
 ### What the game has to do itself
 
-- `access.flashes`, `access.aim_assist` and `sound.voice` appear only if the game lists them under `use` in its `settings.toml`, because only the game can make them work. `settings:get("access.aim_assist")` gives 0 to 100.
+- `access.flashes`, `access.aim_assist` and `sound.voice` appear only if the game lists them under `use` in its `settings.toml`, because only the game can make them work. `sound.voice` and `sound.microphone` also appear if `net.toml` has a [`[voice]`](networking.md#talking). `settings:get("access.aim_assist")` gives 0 to 100.
 - Sounds sort themselves: loops with the key `music:…` are music, other loops ambience, names that begin with `ui_` interface, names that begin with `voice_` voices, everything else effects.
 - Text the game draws itself does not grow with `access.text_size`. Read the option and multiply.
 

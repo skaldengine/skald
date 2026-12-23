@@ -1,5 +1,9 @@
 //! Alte und neue Beschreibungen einander zuordnen: gleich, geändert, neu oder weg.
-use std::collections::HashMap;
+use std::{
+    collections::HashMap,
+    fmt::{Debug, Write},
+    hash::{DefaultHasher, Hash, Hasher},
+};
 
 /// Eine Beschreibung und die Dinge, die aus ihr entstanden
 #[derive(Default)]
@@ -63,6 +67,20 @@ impl Was {
             Self::Nothing => vec![],
         }
     }
+}
+
+/// Inhalt einer Beschreibung als Zahl
+pub fn hash(v: &impl Debug) -> u64 {
+    struct Sink(DefaultHasher);
+    impl Write for Sink {
+        fn write_str(&mut self, s: &str) -> std::fmt::Result {
+            s.hash(&mut self.0);
+            Ok(())
+        }
+    }
+    let mut h = Sink(DefaultHasher::new());
+    let _ = write!(h, "{v:?}");
+    h.0.finish()
 }
 
 #[cfg(test)]

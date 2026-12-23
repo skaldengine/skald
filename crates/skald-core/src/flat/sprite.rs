@@ -3,7 +3,10 @@ use super::{Drawn, puppet::place};
 use crate::world::{Event, World};
 use anyhow::{Context, Result};
 use glam::Vec2;
-use skald_scene::flat2d::{Player, SpriteDesc, puppet::Rig};
+use skald_scene::flat2d::{
+    Player, SpriteDesc,
+    puppet::{Marks, Rig},
+};
 use std::sync::Arc;
 
 #[derive(Clone)]
@@ -59,6 +62,11 @@ impl Sprite {
         }
         self.play.play(c, again);
         Ok(self.drawn.sheet.clips[c].len() / self.play.speed.max(0.01))
+    }
+    /// Was ein Skript an den Knochen geändert hat
+    pub fn bones(&self) -> Marks {
+        let of = self.rig.as_deref().zip(self.drawn.sheet.puppet.as_ref());
+        of.map(|(r, p)| r.marks(p, &self.drawn.sheet.clips)).unwrap_or_default()
     }
     pub fn clip(&self) -> &str {
         self.drawn.sheet.clips.get(self.play.clip).map_or("", |c| &c.name)

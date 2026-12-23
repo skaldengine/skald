@@ -215,7 +215,8 @@ mod tests {
     #[test]
     fn around_a_wall_on_every_grid() {
         for grid in ["square", "iso", "stagger", "hex", "hex_flat"] {
-            let m = on(grid, "......\n.####.\n......\n......");
+            // Über der Mauer zwei Reihen: Bei `stagger` berühren sich die Rauten einer Reihe nur mit den Spitzen
+            let m = on(grid, "......\n......\n.####.\n......\n......");
             let (a, b) = (m.middle(3, 3), m.middle(3, 1));
             let p = way(&[&m], Walk::Free, a, b).unwrap_or_else(|| panic!("{grid}"));
             assert!(p.len() > 2 && p[p.len() - 1] == b, "{grid} {p:?}");
@@ -224,6 +225,14 @@ mod tests {
                 assert!(clear.into_iter().all(|c| m.solid(c.0, c.1).is_none()), "{grid} {p:?}");
             }
         }
+    }
+    #[test]
+    fn nobody_slips_past_the_tip_of_a_rhombus() {
+        // Unter der oberen Reihe liegt überall Mauer: Zur Seite ginge es nur durch die Spitzen
+        let m = on("stagger", "......\n.####.\n......\n......");
+        assert!(way(&[&m], Walk::Free, m.middle(3, 3), m.middle(3, 1)).is_none());
+        // Ganz außen endet sie, dort kommt man hinunter
+        assert!(way(&[&m], Walk::Free, m.middle(5, 3), m.middle(3, 1)).is_some());
     }
     #[test]
     fn jumps_over_a_gap_but_not_over_a_canyon() {

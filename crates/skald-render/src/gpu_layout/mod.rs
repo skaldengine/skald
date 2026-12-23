@@ -1,0 +1,128 @@
+//! Prüft, dass Rust und Slang dasselbe Speicherlayout meinen. Gelesen werden die Quelltexte: So geht es ohne
+//! Grafikkarte und auch für Strukturen, die nur ihr eigenes Modul kennt. Die Shader rechnen mit skalarer Ausrichtung,
+//! jedes Feld liegt also dort, wo es auch bei `repr(C)` liegt.
+mod read;
+
+use crate::gpu_types::{FrameGpu, InstanceGpu, MaterialGpu};
+use read::{Cell, Code};
+
+/// Datei und Struktur in Rust, Datei und Struktur in Slang
+const PAIRS: &str = "
+gpu_types.rs MeshGpu mesh_types.slang Mesh
+gpu_types.rs PagesGpu mesh_types.slang Pages
+gpu_types.rs InstanceGpu common.slang Instance
+gpu_types.rs MaterialGpu material_types.slang Material
+gpu_types.rs TermGpu material_stack.slang Term
+gpu_types.rs UiItem ui_shapes.slang Item
+gpu_types.rs UiFrame ui_shapes.slang UiFrame
+gpu_types.rs FrameGpu common.slang Frame
+gpu_types.rs DecalGpu common_clear.slang Decal
+gpu_types.rs Tread common.slang Tread
+gpu_types.rs MistGpu common.slang Mist
+gpu_types.rs Stamp trail.slang Stamp
+gpu_types.rs WaterSetGpu water_types.slang Set
+fields/crowd.rs Walker geometry_lists.slang Walker
+fields/crowd.rs Gait geometry_lists.slang Gait
+fields/mod.rs Seed geometry_lists.slang Seed
+fields/store.rs KindGpu geometry_lists.slang Kind
+fields/store.rs FieldGpu geometry_lists.slang Field
+frame/sieve.rs SieveGpu geometry_lists.slang Sieve
+frame/geometry.rs GeoPush geometry_lists.slang Push
+frame/pyramid.rs HzbPush hzb.slang HzbPush
+frame/contact.rs Push contact_trace.slang Push
+frame/lighting.rs Push rt_parts.slang Push
+frame/plan.rs StripGpu plan_types.slang Strip
+frame/plan.rs PlanGpu plan_types.slang Plan
+frame/tracks.rs TrailPush trail.slang Push
+frame/ui.rs UiPush ui_shapes.slang Push
+frame/volumes.rs Vol effect_volume.slang Vol
+frame/develop/data.rs DevelopGpu develop_data.slang Develop
+frame/develop/mod.rs Push develop_types.slang Push
+frame/effects/mod.rs Push effect_types.slang Push
+frame/effects/pool.rs World effect_types.slang FxWorld
+frame/effects/pool.rs HomeGpu effect_types.slang FxHome
+view/effects.rs EffectKind effect_types.slang FxKind
+view/effects.rs EffectBatch effect_types.slang FxBatch
+view/effects.rs EffectGust effect_types.slang FxGust
+frame/figures/mod.rs SkinPush skin.slang SkinPush
+frame/figures/mod.rs Fur skin.slang Fur
+frame/figures/mod.rs DrapePush cloth.slang DrapePush
+frame/figures/mod.rs MorphPush morph.slang MorphPush
+frame/flat/mod.rs FlatGpu flat_types.slang Flat
+frame/flat/light.rs LightPush flat_light.slang Push
+frame/flat/finish.rs FinishPush flat_post.slang Push
+frame/glass/mod.rs Set glass_types.slang Set
+frame/indirect/data.rs RoomGpu indirect_types.slang Room
+frame/indirect/data.rs IndirectGpu indirect_types.slang Indirect
+frame/post/mod.rs PostPush post_types.slang Push
+frame/upscale/fsr.rs Push fsr_types.slang Push
+frame/water/mod.rs WaterPush water_types.slang Push
+frame/water/river.rs RiverPush river_types.slang Push
+frame/water/swash.rs LiveGpu water_live.slang Live
+frame/water/swash.rs TideGpu water_live.slang Tide
+frame/weather/clouds.rs Push cloud_view.slang Push
+frame/weather/rain.rs Push rain.slang Push
+frame/weather/roof.rs Push roof_trace.slang Push
+lamps/gpu.rs LightGpu lamp_types.slang Light
+lamps/gpu.rs LampsGpu lamp_types.slang Lamps
+lamps/gpu.rs PatchGpu lamp_types.slang Patch
+land/look.rs LandGpu land_types.slang LandLook
+res/face.rs FaceGpu face.slang Face
+view/air.rs AirGpu air_types.slang Air
+view/contact.rs ContactGpu contact_types.slang Contact
+view/flat.rs SpriteGpu flat_types.slang Sprite
+view/flat.rs GlimGpu flat_types.slang Glim
+view/flat_spark.rs SparkBurst flat_spark.slang Burst
+view/plan.rs PlanLine plan_types.slang PlanLine
+water/course.rs WVert water_types.slang WVert
+water/live.rs Hull water_live.slang Hull
+water/mod.rs WaterGpu water_types.slang Water
+";
+/// Mehr Bytes für Push-Konstanten sagt Vulkan nicht zu
+const PUSH: usize = 128;
+
+/// Größe der ganzen Struktur
+fn size(all: &[Cell]) -> usize {
+    let end = all.iter().fold(0usize, |at, c| at.next_multiple_of(c.size) + c.size);
+    end.next_multiple_of(all.iter().map(|c| c.size).max().unwrap_or(1))
+}
+
+#[test]
+fn shaders_read_every_field_where_it_was_written() {
+    let (rust, slang) = (Code::read("src", "rs"), Code::read("../../shaders", "slang"));
+    let mut wrong = vec![];
+    for pair in PAIRS.lines().filter(|l| !l.is_empty()) {
+        let [rf, rn, sf, sn] = pair.split(' ').collect::<Vec<_>>()[..] else { panic!("{pair}") };
+        let (a, b) = (rust.cells(rf, rn), slang.cells(sf, sn));
+        if let Some((a, b)) = a.iter().zip(&b).find(|(a, b)| (a.size, a.float) != (b.size, b.float)) {
+            wrong.push(format!("{rf} {rn}: '{}' does not fit '{}' in {sf} {sn}", a.name, b.name));
+        } else if a.len() != b.len() {
+            wrong.push(format!("{rf} {rn} has {} bytes, {sf} {sn} has {}", size(&a), size(&b)));
+        }
+        if rn.ends_with("Push") && size(&a) > PUSH {
+            wrong.push(format!("{rf} {rn} has {} bytes, a push constant may have {PUSH}", size(&a)));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    // Liest dieser Test überhaupt richtig?
+    let sizes = ["FrameGpu", "InstanceGpu", "MaterialGpu"].map(|n| size(&rust.cells("gpu_types.rs", n)));
+    assert_eq!(sizes, [size_of::<FrameGpu>(), size_of::<InstanceGpu>(), size_of::<MaterialGpu>()]);
+}
+
+#[test]
+fn flags_mean_the_same_on_both_sides() {
+    let (rust, slang) = (Code::read("src", "rs").flags(), Code::read("../../shaders", "slang").flags());
+    let both: Vec<_> = rust.iter().filter_map(|(n, a)| Some((n, a, slang.get(n)?))).collect();
+    assert!(both.len() > 12, "only {} flags were found", both.len());
+    for (n, a, b) in both {
+        assert_eq!(a, b, "{n}");
+    }
+    // In Instance.flags stehen außerdem die Arten von Glas ab Bit 8 und die Zahl der Aufkleber ab Bit 16
+    let mut used: u32 = 7 << 8 | 31 << 16;
+    let mut all = slang;
+    all.extend(rust);
+    for (n, bit) in all.iter().filter(|(n, _)| n.starts_with("I_")) {
+        assert!(used & bit == 0, "{n} lies on another flag");
+        used |= bit;
+    }
+}

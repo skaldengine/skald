@@ -1,4 +1,4 @@
-//! Umrisse von Gelenken, Seilen, Tüchern, Wagen und Räumen.
+//! Umrisse von Gelenken, Seilen, Tüchern, Wagen, Räumen und Aufklebern.
 use super::Wire;
 use crate::{
     pose::{self, Pose},
@@ -28,6 +28,15 @@ pub fn draw(wire: &Wire, w: &World, p: &Project, i: Item, kind: ThingKind, at: O
                 line(LINK).cube(x)
             }
             arrow(&line(ACCENT), at.pos, vec("wind") * 0.25);
+        }
+        ThingKind::Decal => {
+            let Some(at) = at else { return };
+            let half = vec("size") * 0.5;
+            line(LINK).cube(Mat4::from_scale_rotation_translation(half, at.rot, at.pos));
+            // Von vorn nach hinten geworfen, der Strich zeigt, wo im Bild oben ist
+            let (front, up) = (at.pos + at.rot * Vec3::Z * half.z, at.rot * Vec3::Y * half.y);
+            arrow(&line(ACCENT), front, at.rot * Vec3::NEG_Z * half.z * 2.0);
+            line(GOOD).line(front, front + up);
         }
         ThingKind::Joint => {
             let Some(a) = dots::axes(w, &word("a")) else { return };

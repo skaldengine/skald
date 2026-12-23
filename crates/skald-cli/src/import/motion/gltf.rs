@@ -79,7 +79,7 @@ pub fn read(d: &Doc, clip: usize) -> Result<Source> {
     let rate = 60.0;
     ensure!(last - first < LONGEST, "it lasts {:.0} s, more than {LONGEST} s are not possible", last - first);
     let n = ((last - first) * rate).round() as usize + 1;
-    ensure!(n * nodes.len() < 1 << 26, "it moves too many objects for its length");
+    ensure!(n * nodes.len() < 1 << 25, "it moves too many objects for its length");
     let mut by: HashMap<usize, Vec<&Curve>> = HashMap::new();
     curves.iter().for_each(|c| by.entry(c.node).or_default().push(c));
     let mut s = Source {

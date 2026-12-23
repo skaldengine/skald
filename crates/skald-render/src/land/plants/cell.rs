@@ -1,6 +1,6 @@
 //! Ein Stück Land mit seinen Pflanzen, so weit die CPU es kennen muss: wo es liegt und wie viele darauf stehen.
 use super::{Key, RINGS, Sown};
-use crate::fields::Sort;
+use crate::fields::{Sort, uneven};
 use glam::Vec3;
 
 pub(super) struct Cell {
@@ -20,7 +20,7 @@ impl Cell {
         let (lo, hi) = if lo > hi { (0.0, 0.0) } else { (lo, hi) };
         let (edge, at) = (RINGS[k.ring as usize].0, k.lo());
         let half = Vec3::new(edge, hi - lo, edge) * 0.5;
-        let mut kinds: Vec<(f32, f32)> = sorts.iter().map(|s| (s.far * 0.85, 0.0)).collect();
+        let mut kinds: Vec<(f32, f32)> = sorts.iter().map(|s| (s.far * (1.0 - uneven(s.far) * 0.5), 0.0)).collect();
         sown.seeds.iter().for_each(|s| kinds[s.kind as usize].1 += 1.0);
         kinds.retain(|k| k.1 > 0.0);
         Self { seen, rt: sown.rt, mid: Vec3::new(at.x, lo, at.y) + half, radius: half.length(), kinds }

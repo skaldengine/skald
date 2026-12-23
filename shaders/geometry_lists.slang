@@ -86,6 +86,8 @@ struct Field {
     float time;
     uint pad_w;
     uint* paints; // eigene Materialtabellen, siehe Kind::paint
+    float* reaches; // eigene Sichtweite jedes Blocks, negativ bei Gras. Fehlt oft
+    float2 limit; // Teil davon, bis zu dem in diesem Bild etwas steht: Gras, alles andere
 };
 
 struct Sieve {

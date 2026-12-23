@@ -33,7 +33,9 @@ kind = "rail"
 
 | Key | Default | |
 |---|---|---|
+| `title` | the name of the file | What players read |
 | `closed` | true | A lap, or a stage from A to B |
+| `land`, `spline` | – | Follow a road of a landscape instead of laying one, [see below](#on-the-road-of-a-landscape). Then `width`, `points`, `[[kerb]]`, `[[wall]]` and `[[patch]]` are left out |
 | `width` | 10 | |
 | `points`, `columns` | required | As in [`[[place]]`](scene-format.md#place-many-things-one-line-each): one point per line. `y` = height, `~` = as high as the terrain. |
 | `surface` | `"asphalt"` | [Surface](#surfaces) of the road |
@@ -43,11 +45,11 @@ kind = "rail"
 | `start` | 0 | Start and finish |
 | `reverse` | false | Drive it the other way round |
 | `sectors` | 3 | Number, or a list of metres |
-| `[grid]` | | `slots` (12), `gap` (8 m between rows), `lanes` (2) |
-| `[lines]` | | `edge` (width of the white line, 0.12), `middle` (`none`, `dashed`, `solid`), `rubber` (0.7, dark line of tyres) |
-| `[[kerb]]` | | `from`, `to`, `side` (`left`, `right`, `both`), `width` (1.0), `height` (0.04), `kind` (`flat`, `ridges`, `sausage`), `step` (1.5 m, length of one colour) |
-| `[[wall]]` | | `from`, `to`, `side`, `gap`, `kind` (`rail`, `concrete`, `tyres`, `fence`), `height` |
-| `[[patch]]` | | `from`, `to`, `side`, `width`, `gap`, `surface`: gravel traps, tarmac run-off |
+| `[grid]` | | `slots` 12, `gap` 8 (m between two rows), `lanes` 2 |
+| `[lines]` | | `edge` 0.12 (width of the white line), `middle` `"none"` (`none`, `dashed`, `solid`), `rubber` 0.7 (dark line of tyres, 0 to 1) |
+| `[[kerb]]` | | `from` 0 (metres along the line, or `"auto"` for all corners), `to` 0, `side` `"both"` (`left`, `right`, `both`), `width` 1.0, `height` 0.04, `kind` `"ridges"` (`flat`, `ridges`, `sausage`), `step` 1.5 (length of one colour in metres) |
+| `[[wall]]` | | `from` 0, `to` 0, `side` `"both"` (`left`, `right`, `both`), `gap` 4.0 (metres from the edge of the road), `kind` `"rail"` (`rail`, `concrete`, `tyres`, `fence`), `height` (otherwise by its kind) |
+| `[[patch]]` | | `from` 0, `to` 0, `side` `"both"` (`left`, `right`, `both`), `width` 8.0, `gap` 0.0 (metres from the edge of the road), `surface` `"gravel"` (gravel traps, tarmac run-off) |
 | `[pit]` | | A [pit lane](#pit-stops) beside the road |
 | `[materials]` | | Materials for `road`, `line`, `kerb_a`, `kerb_b`, `verge`, `rail`, `concrete`, `tyres`, `tyres_b` (every other four stacks), `fence` and the surface of a `[[patch]]`. Without an entry the material is called `track_road`, `track_line` and so on. The one of the road has `special = "road"` and the rubber of the tyres as its second layer [`b`](materials.md). |
 
@@ -289,3 +291,31 @@ On a long straight it stays in the slipstream until it has to pull out. If someb
 | `line` | 0 | m beside the fastest line |
 
 `car.driver = nil` gives the car back.
+
+### Without a track
+
+`car.driver` needs the track of the scene. `car:course(points, options)` gives the same driver a way of its own, for example one from [`nav:path`](ai.md#nav-in-scripts), and leaves the car as it is until a script calls `drive`:
+
+```lua
+local way = nav:path(van.pos, goal, { agent = "car" })
+local course = van.car:course(way.points, { level = 0.4, pace = 14 })
+-- every step
+if course:drive(dt) < 3 and van.car.speed < 0.5 then arrived() end
+```
+
+It starts straight ahead, rounds every corner to a bend of about 5 m radius, stays about a metre from the corner and stops at the last point. It does not turn round on the spot, so ask for a course only where the car already faces the way. Other cars are not seen.
+
+| Option | Default | |
+|---|---|---|
+| `level`, `mistakes` | 0.5, 0 | As above |
+| `pace` | 100 | m/s at most |
+| `width` | car + 1.6 | m that the driver uses |
+| `surface` | `"gravel"` | [Surface](#surfaces) it reckons with. Something slippery makes it careful |
+
+| Member | |
+|---|---|
+| `course:drive(dt)` | Sets the pedals for this step. Returns the metres that are left |
+| `course.left`, `course.length`, `course.off` | Metres to the end, of the whole way, and beside its middle |
+| `course.lost` | Seconds since it cannot get any further |
+| `course.pace` | Can be set on the way, 0 = stop |
+| `course:at(s)` | The place after `s` metres |

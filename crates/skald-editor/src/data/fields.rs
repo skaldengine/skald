@@ -9,7 +9,7 @@ use crate::{
     asset::AssetKind,
     inspector::{hints::Hint, names, ramp, schema},
 };
-use skald_edit::{Info, Kind, Project, Value};
+use skald_edit::{Info, Kind, Project, ThingId, Value};
 use std::collections::HashMap;
 
 /// Mehr Einträge einer Liste stehen nicht als Felder da
@@ -23,7 +23,7 @@ pub fn fields(p: &Project, i: &Info, at: &str) -> Vec<schema::Field> {
     }
     let v = if at.is_empty() { p.values(i.id).cloned() } else { p.get(i.id, at) };
     let said = comments(&p.source(i.id).unwrap_or_default());
-    let mut m = Make { file: &i.file, base: at, said, out: vec![] };
+    let mut m = Make { file: &i.file, key: &i.key, base: at, said, out: vec![] };
     m.top(at, &v.unwrap_or_default(), part.map_or("", |p| p.at));
     m.out
 }
@@ -39,8 +39,29 @@ fn mood(key: &str) -> Vec<schema::Field> {
     });
     own.collect()
 }
+/// Eine andere Art, etwa einer Schicht der Landschaft: Was nur die alte kannte, nähme die Engine nicht mehr an
+pub fn strip(p: &mut Project, id: ThingId) -> anyhow::Result<()> {
+    let Some(i) = p.info(id) else { return Ok(()) };
+    let at = kinds::of(&i.file).part(&i.key).map_or("", |p| p.at);
+    let v = p.values(id).cloned().unwrap_or_default();
+    let own = words::table(&format!("{at}:{}", v["kind"].as_str().unwrap_or_default()));
+    if own.is_empty() {
+        return Ok(());
+    }
+    let good = |k: &str| words::table(at).iter().chain(own).any(|w| w.key == k);
+    let bad = v.as_object().into_iter().flatten().filter(|(k, _)| !good(k));
+    bad.into_iter().try_for_each(|(k, _)| p.unset(id, &quoted(k)))
+}
+/// Zahlen, die nur ganz etwas bedeuten. Alle anderen dieser Seiten ziehen sich fein
+const WHOLE: [&str; 8] = ["seed", "octaves", "slots", "lanes", "sectors", "order", "light_steps", "texels"];
+/// Listen von Tabellen: Sie entstehen nicht aus einer leeren Tabelle
+const LISTS: [&str; 1] = ["place"];
+static NONE: Value = Value::Null;
+
 struct Make<'a> {
     file: &'a str,
+    /// `spline`
+    key: &'a str,
     /// Weg der gezeigten Tabelle, er steht in keiner Überschrift
     base: &'a str,
     said: HashMap<String, String>,
@@ -60,22 +81,26 @@ impl Make<'_> {
     /// `at`: Tabelle der Anleitung. `part`: Diese Tabelle lässt sich als Ganzes entfernen
     fn walk(&mut self, path: &str, v: &Value, at: &str, part: Option<&str>) {
         let join = |k: &str| if path.is_empty() { k.to_string() } else { format!("{path}.{k}") };
-        let known = words::table(at);
+        // Arten derselben Tabelle haben eigene Schlüssel: `land#layers:hills`
+        let sort = v.get("kind").and_then(|k| k.as_str()).map_or(&[][..], |k| words::table(&format!("{at}:{k}")));
+        let known = || words::table(at).iter().chain(sort);
         let below = path.strip_prefix(self.base).unwrap_or(path).trim_start_matches('.');
         let section = keep(&section(below, v));
         let empty = Default::default();
         let have = v.as_object().unwrap_or(&empty);
-        let own = have.iter().filter(|(k, _)| !known.iter().any(|w| w.key == **k)).map(|(k, v)| (k, None, Some(v)));
-        let mut deep: Vec<(&String, &Value)> = vec![];
-        for (k, w, v) in known.iter().map(|w| (&w.key, Some(w), have.get(&w.key))).chain(own) {
-            match v.filter(|v| nested(v)) {
-                Some(v) => deep.push((k, v)),
-                None => self.out.push(self.field(join(&quoted(k)), section, part, w, v)),
+        let own = have.iter().filter(|(k, _)| !known().any(|w| w.key == **k)).map(|(k, v)| (k, None, Some(v)));
+        let mut deep: Vec<(&String, &Value, String)> = vec![];
+        for (k, w, v) in known().map(|w| (&w.key, Some(w), have.get(&w.key))).chain(own) {
+            let (table, sure) = self.below(at, &join(k), k);
+            match v {
+                Some(v) if nested(v) || sure && v.is_object() => deep.push((k, v, table)),
+                // Fehlt, steht aber in der Anleitung: eine Überschrift mit einem Plus
+                None if sure && w.is_some() && !LISTS.contains(&k.as_str()) => deep.push((k, &NONE, table)),
+                _ => self.out.push(self.field(join(&quoted(k)), section, part, w, v)),
             }
         }
-        for (k, v) in deep {
-            let page = at.split_once('#').map_or("", |a| a.0);
-            let (path, at) = (join(&quoted(k)), format!("{page}#{k}"));
+        for (k, v, at) in deep {
+            let path = join(&quoted(k));
             match v.as_array() {
                 Some(a) => a.iter().enumerate().take(MOST).for_each(|(i, v)| {
                     let path = format!("{path}.{i}");
@@ -85,6 +110,15 @@ impl Make<'_> {
             }
         }
     }
+    /// Tabelle der Anleitung für eine Tabelle in dieser, und ob sie dort unter ihrem ganzen Weg steht
+    fn below(&self, at: &str, path: &str, k: &str) -> (String, bool) {
+        let page = at.split_once('#').map_or("", |a| a.0);
+        let way: Vec<&str> = path.split('.').filter(|p| p.parse::<usize>().is_err()).collect();
+        let whole = format!("{page}#{}", list::full(self.key, &way.join(".")));
+        let near = format!("{page}#{k}");
+        let sure = ["land", "racing", "2d"].contains(&page) && !words::table(&whole).is_empty();
+        if sure { (whole, true) } else { (near, page == "land" && k == "where") }
+    }
     fn field(
         &self,
         path: String,
@@ -93,7 +127,11 @@ impl Make<'_> {
         w: Option<&Word>,
         v: Option<&Value>,
     ) -> schema::Field {
-        let default = w.map_or(Value::Null, |w| w.default.clone());
+        let mut default = w.map_or(Value::Null, |w| w.default.clone());
+        let fine = ["lands/", "tracks/", "scenes/", "biomes/"].iter().any(|d| self.file.starts_with(d));
+        if fine && w.is_some_and(|w| default.is_i64() && !WHOLE.contains(&w.key.as_str())) {
+            default = default.as_f64().map_or(Value::Null, Value::from);
+        }
         let said = self.said.get(&path).map_or("", |t| keep(t));
         let help = match w.map_or("", |w| w.help) {
             "" => said,

@@ -24,6 +24,8 @@ pub struct Signs {
     seen: Option<u64>,
 }
 const HALF: f32 = 13.0;
+/// Was zu einem Land gehört
+const SOIL: Color32 = Color32::from_rgb(196, 178, 132);
 
 impl Signs {
     /// Nach jeder Änderung am Text neu sammeln
@@ -37,6 +39,15 @@ impl Signs {
         let w = cx.live.as_ref().unwrap().game.world.borrow();
         self.all.clear();
         for i in list.iter() {
+            if crate::beside::is(i) {
+                let v = p.values(i.id);
+                let at = v.and_then(|v| super::ways::middle(&w, i, v));
+                if let (Some(at), Some((_, icon))) = (at, crate::beside::look(i, v)) {
+                    let color = if crate::beside::land(i) { SOIL } else { theme::BRIGHT };
+                    self.all.push(Sign { item: i.id.into(), at: at + Vec3::Y, icon, color });
+                }
+                continue;
+            }
             let Some((icon, color)) = look(p, i.id.into(), i.kind, &i.key) else { continue };
             let own = match i.kind {
                 Kind::Thing(k) => super::dots::middle(&w, p, i.id.into(), k),
@@ -93,6 +104,7 @@ fn look(p: &Project, i: Item, k: Kind, key: &str) -> Option<(&'static str, Color
     Some(match k {
         Kind::Thing(ThingKind::Light) => (icons::LIGHTBULB, glow("color")),
         Kind::Thing(ThingKind::Mist) => (icons::CLOUD_FOG, Color32::from_rgb(170, 196, 222)),
+        Kind::Thing(ThingKind::Decal) => (icons::STICKER, Color32::from_rgb(225, 160, 200)),
         Kind::Thing(ThingKind::Indoor) => (icons::HOUSE, Color32::from_rgb(205, 190, 160)),
         Kind::Thing(ThingKind::Volume) => (icons::WIND, Color32::from_rgb(150, 215, 225)),
         Kind::Thing(ThingKind::Joint) => (icons::LINK, Color32::from_rgb(215, 190, 130)),

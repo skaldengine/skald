@@ -1,0 +1,12 @@
+# The player character. The engine works out walking and running from the velocity, no animation is needed for that.
+model = "wanderer"
+anims = "camp"              # anims/camp.toml
+idle = "guard"
+radius = 0.30
+height = 1.8
+weight = 80
+print = [0, 0, 0]           # no footprints
+[weapon]
+model = "axe"
+offset = [0.02, 0.0, 0.0]
+blade = [0.12, 0.70, 0.05]
