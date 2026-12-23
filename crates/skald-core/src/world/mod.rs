@@ -64,6 +64,8 @@ use std::{
 /// Zeit für alle Figuren, seit Beginn der Szene
 #[derive(Clone, Copy, Debug, Default)]
 pub struct FigureCost {
+    /// Was dabei gemessen wird: wirkliche Zeit oder Rechenzeit
+    pub clock: skald_work::Clock,
     pub frames: u32,
     /// Sekunden für Wege und Stöße, und für Haltungen samt Stoff
     pub walk: f64,

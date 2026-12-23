@@ -68,6 +68,9 @@ fn play(root: &Path, a: &Assets, bot: &str) -> Result<TestResult> {
     }
     let mut g = Game::new(a, &scene, Default::default())?;
     g.set_bot(a, Some(bot))?;
+    // Auf einem Kern und in Rechenzeit: So sagt die Zahl auch auf einem vollen Rechner etwas aus
+    skald_work::serial(true);
+    g.world.borrow_mut().figures.clock = skald_work::Clock::Cpu;
     let sound = head(&src, "sound").is_some_and(|s| s == "true");
     let mut audio = if sound { Some(Audio::tape(&a.sounds())?) } else { None };
     let mut secs = 0.0;
@@ -98,7 +101,7 @@ fn play(root: &Path, a: &Assets, bot: &str) -> Result<TestResult> {
     let per = |s: f64| s * 1000.0 / f64::from(f.frames.max(1));
     if per(f.pose) > 0.2 {
         text += &format!(
-            "\n        Characters per frame: {:.2} ms walking, {:.2} ms posing, {:.0} of {:.0} new poses",
+            "\n        Characters per frame on one core: {:.2} ms walking, {:.2} ms posing, {:.0} of {:.0} new poses",
             per(f.walk),
             per(f.pose),
             per(f64::from(f.posed)) / 1000.0,

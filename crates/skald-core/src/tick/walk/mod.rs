@@ -23,7 +23,8 @@ use step::Mover;
 impl World {
     pub(super) fn move_chars(&mut self, chars: &[usize], wind: Vec3) {
         let others = Others::new(&self.entities, chars);
-        let start = std::time::Instant::now();
+        let clock = self.figures.clock;
+        let start = clock.now();
         self.lead_pairs();
         let mut jobs = vec![];
         for &i in chars {
@@ -47,11 +48,12 @@ impl World {
         }
         self.keep_pairs();
         self.follow_ties(jobs.iter().map(|j| j.i));
-        let walked = start.elapsed();
+        let walked = clock.now();
         let posed = self.pose_all(&jobs, wind);
         let f = &mut self.figures;
         (f.frames, f.posed, f.all) = (f.frames + 1, f.posed + posed, f.all + jobs.len() as u32);
-        (f.walk, f.pose) = (f.walk + walked.as_secs_f64(), f.pose + (start.elapsed() - walked).as_secs_f64());
+        f.walk += (walked - start) as f64 * 1e-9;
+        f.pose += (clock.now() - walked) as f64 * 1e-9;
         for j in jobs {
             self.animate_face(j.i, j.look);
             self.footfalls(j.i, j.real);
