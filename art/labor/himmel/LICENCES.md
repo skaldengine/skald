@@ -6,6 +6,7 @@ under their own names.
 | In `games/labor` | Source | Licence |
 |---|---|---|
 | `himmel_wiese`, `himmel_tal`, `himmel_berge`, `himmel_ferne`, `himmel_tal.hgt` | calculated by `tal.py`, `form.py`, `netze.py` | own work |
+| `himmel_schlange`, texture sets `himmel_schlange`, `himmel_flosse`, `himmel_auge` | calculated by `schlange.py` and `schlange_haut.py` | own work |
 | `himmel_kiefer*`, `himmel_haus`, `himmel_boot` | generators in `art/` | own work |
 | `himmel_findling` | https://polyhaven.com/a/boulder_01 | CC0 |
 | `himmel_stein*` | https://polyhaven.com/a/rock_moss_set_01 | CC0 |

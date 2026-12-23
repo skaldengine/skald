@@ -501,7 +501,7 @@ Moves [free-body creatures](scene-format.md#free-body-creatures) along a flight 
 
 ```lua
 local creature = require("skald/creature")
-local dragon = world:spawn{ name = "dragon", character = "drache" }
+local dragon = world:spawn{ name = "dragon", character = "dragon" }
 local flight = creature.fly(dragon, {
     keys = { { 0, v3(40, 14, 70) }, { 4, v3(0, 10, 45) }, { 8, v3(-45, 14, 60) } },
     length = 45,
@@ -520,7 +520,7 @@ function tick(dt) creature.update(dt) end
 | `beat` | 1 | Speed of all movements |
 | `bank` | 1 | How far the body leans into curves |
 | `t` | first key | Starting time |
-| `legs` | `{}` | Prefixes of bone chains `<prefix>_0` to `_2` that paddle |
+| `legs` | `{}` | Prefixes of bone chains `<prefix>_0` to `_2` that paddle. Turn wings and fins yourself with `e:turn` after `creature.update` |
 | `jaw` | – | Bone that opens and closes |
 
 The returned object has a writable `t`, the time on the path. `creature.at(w, s)` gives the point at path length `s`, `creature.drop(e)` ends the flight.

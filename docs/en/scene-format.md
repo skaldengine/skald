@@ -640,14 +640,14 @@ Cloth is a grid of bones called `<sheet>_<column>_<row>`, starting at `_0_0`. Th
 Dragons, snakes and fish set `body` to the name of their spine chain, from neck to tail. Chains are numbered `spine_0, spine_1, …` or `spine_00, spine_01, …`. The creature has no walking, no arms and no legs in the engine's sense. A script gives it a line to follow, and all bones of the chain are placed along it:
 
 ```toml
-model = "drache"
+model = "serpent"
 body = "spine"
-hair = ["whisker_l", "whisker_r", "mane", "plume"]
-radius = 1.4
-height = 2.6
+hair = ["whisker_l", "whisker_r", "plume"]
+radius = 1.5
+height = 2.8
 ```
 
-`e:body(points)` sets the line and `e:turn(bone, …)` moves single bones such as the jaw. The module [`skald/creature`](scripting.md#skaldcreature) does both for you along a flight path.
+`e:body(points)` sets the line and `e:turn(bone, …)` moves single bones such as the jaw. The module [`skald/creature`](scripting.md#skaldcreature) does both for you along a flight path. An example with fins is `himmel_flug` in the game `labor`, `skald recipe creature.fly` finds it.
 
 ## `pictures.toml`
 

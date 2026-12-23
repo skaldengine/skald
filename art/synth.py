@@ -1,6 +1,7 @@
 """Klänge rechnen: Rauschen, Filter, Hüllkurven, Mischen, Hall und Speichern. R ist der Würfel für alle Klänge.
 Wer woandershin speichert, setzt synth.OUT"""
 
+import os
 from pathlib import Path
 
 import numpy as np
@@ -144,4 +145,7 @@ def save(name, x, peak=0.89, trim=True):
     x = x / np.abs(x).max() * peak
     OUT.mkdir(parents=True, exist_ok=True)
     d = R.uniform(-1, 1, x.shape) / 32768
-    wavfile.write(OUT / f"{name}.wav", SR, ((x + d) * 32767).clip(-32768, 32767).astype(np.int16))
+    # Neben die Datei schreiben und umbenennen: eine zweite Verknüpfung auf den alten Klang behält ihren Inhalt
+    neben = OUT / f"{name}.wav.tmp"
+    wavfile.write(neben, SR, ((x + d) * 32767).clip(-32768, 32767).astype(np.int16))
+    os.replace(neben, OUT / f"{name}.wav")

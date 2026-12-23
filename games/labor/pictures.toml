@@ -401,7 +401,7 @@ target = [-4, 7.5, -60]
 fov = 60
 limit = 6
 
-# Through the clouds: above them, inside, sunset. The camera follows the dragon
+# Through the clouds: above them, inside, sunset. The camera follows the serpent
 [[picture]]
 name = "himmel_above"
 scene = "himmel_flug"
