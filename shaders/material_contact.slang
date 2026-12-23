@@ -24,7 +24,7 @@ float touch(inout Work w, VOut v, out Foot foot) {
     float d = v.world.y - h.x;
     // Weit darunter liegt ein anderes Stockwerk, ein wenig darunter nur der Fehler der Karte
     if (h.x <= NO_GROUND || d < -1.2 || d > 40) return 0;
-    float amount = w.m.contact, up = w.n.y;
+    float amount = w.m.contact * contact_share(w.f, v.world.xz, c->size.y), up = w.n.y;
     float px = foot_of(w.wx, w.wy), big = fbm_seen(v.place * .9 + 4, 3, px * .9);
     float mid = vnoise_seen(v.place * 5.3 + 7, px * 5.3), fine = vnoise_seen(v.place * 19, px * 19);
     float reach = c->reach * (.25 + 1.6 * big);
