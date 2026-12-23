@@ -48,7 +48,7 @@ def zweig():
     o = lambda k: os.path.join(ZIEL, "textures", P + "laub_" + k + ".png")
     farbe.save(o("base")), alpha.save(o("alpha")), hoch.save(o("height"))
     Image.fromarray((n * 255).astype(np.uint8)).save(o("norm"))
-    ao = (0.55 + 0.45 * h) * 255
+    ao = (0.75 + 0.25 * h) * 255
     Image.fromarray(np.stack([ao, np.full_like(ao, 165), np.zeros_like(ao)], -1).astype(np.uint8)).save(o("orm"))
 
 
@@ -74,7 +74,7 @@ def karte(f, mat, m, n, gross, rng, mitte, radius):
         [[0, 2, 1], [1, 2, 3], [2, 4, 3], [3, 4, 5]],
         uv,
         var=rng.uniform(0.25, 0.8),
-        ao=0.45 + 0.55 * tief,
+        ao=0.72 + 0.28 * tief,
         maske=0.6,
     )
 

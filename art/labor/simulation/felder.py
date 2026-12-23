@@ -9,10 +9,10 @@ from skraw import Part, write
 from stadt import LAND, MAUER, MITTE, dist, neu, ort, plan, strassen
 
 # Zwischen Mauer und Weg, zwischen den Wegen, dahinter. Am Weg bleibt Platz für Höfe
-RINGE = [(MAUER + 34, LAND[0] - 32), (LAND[0] + 32, LAND[1] - 32), (LAND[1] + 32, LAND[1] + 128)]
+RINGE = [(MAUER + 24, LAND[0] - 27), (LAND[0] + 27, LAND[1] - 27), (LAND[1] + 27, LAND[1] + 135)]
 # Material, Höhe der Pflanzen, wie oft
-ARTEN = [("korn", 0.85, 5), ("saat", 0.35, 4), ("acker", 0.16, 3), ("kohl", 0.30, 1), ("lavendel", 0.45, 1)]
-NETZ = 5.0
+ARTEN = [("korn", 0.85, 5), ("saat", 0.16, 4), ("acker", 0.16, 3), ("kohl", 0.30, 1), ("lavendel", 0.45, 1)]
+NETZ = 4.0
 
 
 def felder(rng):
@@ -23,15 +23,15 @@ def felder(rng):
         w = rng.uniform(0, 5)
         while w < 360:
             # Fluren: ein paar Streifen nebeneinander, dann ein Rain mit Büschen oder eine Wiese
-            for _ in range(rng.integers(2, 6)):
-                breit = np.degrees(rng.uniform(15, 34) / ((a + b) / 2))
+            for _ in range(rng.integers(4, 10)):
+                breit = np.degrees(rng.uniform(11, 30) / ((a + b) / 2))
                 feld = (a + rng.uniform(0, 5), b - rng.uniform(0, 12), w, w + breit)
                 w += breit + np.degrees(1.6 / a)
                 probe = np.array([ort(r, q) for r in np.linspace(*feld[:2], 5) for q in np.linspace(*feld[2:], 4)])
                 fern = np.abs(weg[None] - (probe[:, 0] + 1j * probe[:, 1])[:, None]).min()
-                if w < 358 and fern > 12 and min(abs(dist(p)) for p in probe) > 62:
+                if w < 358 and fern > 9 and min(abs(dist(p)) for p in probe) > 62:
                     alle.append((*feld, rng.choice(len(ARTEN), p=np.array([k[2] for k in ARTEN]) / 14)))
-            w += np.degrees(rng.uniform(5, 30) / a)
+            w += np.degrees(rng.uniform(4, 16) / a)
     return alle
 
 
@@ -43,6 +43,9 @@ def netz(feld, rng):
     m = max(int(np.radians(w - v) * a / NETZ), 2)
     s, t = np.meshgrid(np.linspace(0, 1, n + 1), np.linspace(0, 1, m + 1), indexing="ij")
     xz = np.array([ort(a + (b - a) * p, v + (w - v) * q) for p, q in zip(s.ravel(), t.ravel())])
+    # Kein Rand ist mit dem Lineal gezogen
+    aussen = ((s == 0) | (s == 1) | (t == 0) | (t == 1)).ravel()
+    xz += rng.normal(0, 0.45, xz.shape) * aussen[:, None]
     y = hoehe(xz[:, 0], xz[:, 1]) + hoch * (1 + 0.12 * rng.uniform(-1, 1, len(xz)))
     pos = np.stack([xz[:, 0], y, xz[:, 1]], 1)
     e = 3.0
@@ -58,11 +61,12 @@ def netz(feld, rng):
     if f[1] < 0:
         tri = tri[:, ::-1]
     rand = np.concatenate([i[0, :], i[1:, -1], i[-1, -2::-1], i[-2::-1, 0]])
-    unten = pos[rand] - [0, hoch + 0.4, 0]
     mitte = pos.mean(0)
     aus = pos[rand] - mitte
     aus[:, 1] = 0
     aus /= np.linalg.norm(aus, axis=1, keepdims=True)
+    # Außen stehen die Halme lichter: Der Rand fällt schräg ab
+    unten = pos[rand] - [0, hoch + 0.3, 0] + aus * (0.25 + hoch * 0.5)
     k, o = len(rand), len(pos)
     j = np.arange(k - 1)
     seite = np.concatenate([np.stack([o + j, o + j + 1, o + k + j + 1], 1), np.stack([o + j, o + k + j + 1, o + k + j], 1)])
@@ -72,8 +76,10 @@ def netz(feld, rng):
         seite = seite[:, ::-1]
     c = np.zeros((len(alles), 4))
     c[:, 0], c[:, 2] = 1.0, rng.random()
-    c[o + k :, 0] = 0.45
-    return alles, np.concatenate([nrm, aus, aus]), np.concatenate([tri, seite]), c
+    c[o + k :, 0] = 0.6
+    schraeg = aus + [0, 0.8, 0]
+    schraeg /= np.linalg.norm(schraeg, axis=1, keepdims=True)
+    return alles, np.concatenate([nrm, schraeg, schraeg]), np.concatenate([tri, seite]), c
 
 
 def main():

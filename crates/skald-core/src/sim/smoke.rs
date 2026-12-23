@@ -3,6 +3,7 @@
 use super::Living;
 use crate::{fx::FxDesc, world::World};
 use glam::{Quat, Vec3};
+use skald_render::Lamp;
 use skald_sim::{
     table::{HEADING, X, Z},
     town::{Town, col::*},
@@ -86,6 +87,27 @@ impl Living {
         };
         w.fx.burst(&desc, 1, None);
     }
+    /// Höhe, in der Flammen aus dem Dach schlagen: knapp unter dem Schornstein
+    fn roof(&self, t: &Town, r: usize) -> f32 {
+        let all = &t.works(&self.sim.stage, r).desc;
+        let look = self.sim.stage.tables[HOUSES].u(LOOK)[r] as usize % all.looks.len().max(1);
+        all.chimneys.get(look).or(all.chimneys.last()).map_or(5.5, |p| (p[1] - 1.8).max(2.0))
+    }
+    /// Der Schein der Brände auf den Häusern ringsum
+    pub(crate) fn glare(&self, w: &World) -> Vec<Lamp> {
+        let Some(town) = &self.sim.town else { return vec![] };
+        let h = &self.sim.stage.tables[HOUSES];
+        let one = |r: &u32| {
+            let r = *r as usize;
+            let f = h.f(BURNING)[r];
+            let (pos, _) = self.on_house(w, r, [0.0, self.roof(town, r) + 3.0, 0.0]).filter(|_| f > 0.0)?;
+            let t = w.time + r as f32 * 1.7;
+            let k = 0.85 + 0.1 * (t * 9.1).sin() * (t * 5.3).cos() + 0.05 * (t * 21.0).sin();
+            let color = Vec3::new(1.0, 0.42, 0.12) * 150.0 * f * k;
+            Some(Lamp { id: 5 << 60 | r as u64, pos, color, radius: 1.5, range: 55.0, ..Default::default() })
+        };
+        town.fires().iter().filter_map(one).take(24).collect()
+    }
     fn blaze(&self, w: &mut World, t: &Town, r: usize) {
         let h = &self.sim.stage.tables[HOUSES];
         let f = h.f(BURNING)[r];
@@ -93,9 +115,9 @@ impl Living {
             return;
         }
         let [a, b] = t.works(&self.sim.stage, r).desc.size;
-        let Some((pos, far)) = self.on_house(w, r, [0.0, 5.5, 0.0]) else { return };
+        let Some((pos, far)) = self.on_house(w, r, [0.0, self.roof(t, r), 0.0]) else { return };
         let few = (120.0 / far).clamp(0.25, 1.0);
-        let area = Vec3::new(a * 0.32, 2.5, b * 0.32);
+        let area = Vec3::new(a * 0.32, 1.6, b * 0.32);
         let mut some = |per_second: f32, d: FxDesc| {
             let n = per_second * few * w.dt;
             let n = n as u32 + (w.fx.chance() < n.fract()) as u32;
@@ -107,7 +129,7 @@ impl Living {
                 kind: "flamme".into(),
                 vel: Vec3::Y * 3.2,
                 spread: 0.7,
-                size: 0.9 + f * 0.6,
+                size: 1.1 + f * 1.3,
                 grow: 0.4,
                 life: 0.9,
                 wind: 0.3,
