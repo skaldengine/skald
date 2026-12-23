@@ -99,16 +99,24 @@ def knurren(rng, s=1.6):
 def biss(rng):
     t = zeit(0.42)
     x = stimme(150 * weg(t, (0, 1.2), (0.1, 1.7), (0.42, 0.8)), 0.08, rng, 0.8, 0.6) + 0.8 * rng.normal(size=len(t))
-    x = rachen(x, ((620, 2, 1), (1500, 2.5, 0.8), (2900, 3, 0.4)), 0.05) * weg(t, (0, 0), (0.05, 1), (0.16, 0.7), (0.42, 0))
+    x = rachen(x, ((620, 2, 1), (1500, 2.5, 0.8), (2900, 3, 0.4)), 0.05) * weg(
+        t, (0, 0), (0.05, 1), (0.16, 0.7), (0.42, 0)
+    )
     z = np.clip(t - 0.17, 0, 1)
-    klapp = (t > 0.17) * np.exp(-z * 190) * (np.sin(2 * np.pi * 1450 * z) + 0.7 * np.sin(2 * np.pi * 2680 * z) + rng.normal(size=len(t)) * 0.8)
+    klapp = (
+        (t > 0.17)
+        * np.exp(-z * 190)
+        * (np.sin(2 * np.pi * 1450 * z) + 0.7 * np.sin(2 * np.pi * 2680 * z) + rng.normal(size=len(t)) * 0.8)
+    )
     return x / np.abs(x).max() + 1.1 * klapp / np.abs(klapp).max()
 
 
 def jaulen(rng):
     t = zeit(0.5)
     f = 640 * weg(t, (0, 0.8), (0.06, 1.5), (0.2, 1.25), (0.5, 0.65))
-    x = rachen(stimme(f, 0.015, rng, 1.3) + 0.05 * rng.normal(size=len(t)), ((900, 3, 1), (1900, 4, 0.6), (3300, 5, 0.3)))
+    x = rachen(
+        stimme(f, 0.015, rng, 1.3) + 0.05 * rng.normal(size=len(t)), ((900, 3, 1), (1900, 4, 0.6), (3300, 5, 0.3))
+    )
     return x * weg(t, (0, 0), (0.03, 1), (0.22, 0.7), (0.5, 0))
 
 
@@ -117,9 +125,20 @@ def huf(rng, hart):
     ton = lambda f, d, a: a * np.exp(-t * d) * np.sin(2 * np.pi * f * rng.uniform(0.94, 1.06) * t + rng.uniform(0, 1))
     r = rng.normal(size=len(t))
     if hart:
-        x = ton(620, 75, 0.8) + ton(1130, 95, 0.9) + ton(2350, 150, 0.6) + ton(190, 45, 0.6) + 0.5 * band(r, 3200, 1.2) * np.exp(-t * 170)
+        x = (
+            ton(620, 75, 0.8)
+            + ton(1130, 95, 0.9)
+            + ton(2350, 150, 0.6)
+            + ton(190, 45, 0.6)
+            + 0.5 * band(r, 3200, 1.2) * np.exp(-t * 170)
+        )
     else:
-        x = ton(64, 24, 1.3) + ton(118, 38, 0.8) + 0.8 * lfilter([0.09], [1, -0.91], r) * np.exp(-t * 36) + 0.10 * band(r, 1500, 0.8) * np.exp(-t * 28)
+        x = (
+            ton(64, 24, 1.3)
+            + ton(118, 38, 0.8)
+            + 0.8 * lfilter([0.09], [1, -0.91], r) * np.exp(-t * 36)
+            + 0.10 * band(r, 1500, 0.8) * np.exp(-t * 28)
+        )
     return x
 
 
@@ -136,7 +155,9 @@ def wiehern(rng):
     f *= 1 + weg(t, (0, 0), (0.25, 0.05), (0.8, 0.10), (1.7, 0.13)) * np.sin(2 * np.pi * 11.5 * t)
     x = stimme(f, 0.03, rng, 0.9, 0.35) + 0.25 * rng.normal(size=len(t))
     x = rachen(x, ((950, 2.5, 1), (1900, 3, 0.9), (3400, 3, 0.45)), 0.06)
-    x *= (0.75 + 0.25 * np.sin(2 * np.pi * 11.5 * t + 0.5)) * weg(t, (0, 0), (0.08, 0.9), (0.6, 1), (1.2, 0.6), (1.7, 0))
+    x *= (0.75 + 0.25 * np.sin(2 * np.pi * 11.5 * t + 0.5)) * weg(
+        t, (0, 0), (0.08, 0.9), (0.6, 1), (1.2, 0.6), (1.7, 0)
+    )
     return hall(x, 1.2, 0.16, rng)
 
 

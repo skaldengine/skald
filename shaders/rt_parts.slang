@@ -40,7 +40,7 @@ bool lit_at(Frame* f, uint2 px, out Lit s) {
     s.mt = T2[pc.material].Load(int3(px, 0));
     s.a = max(s.mt.x * s.mt.x, .002);
     // Startpunkt anheben: das Raytracing-Netz ist gröber als das gezeichnete, und Spuren im Schnee kennt es nicht
-    s.o = s.p + s.ng * (.0025 + s.dist * .0012);
+    s.o = s.p + s.ng * ((abs(s.mt.w - HAIR) < .02 ? .009 : .0025) + s.dist * .0012);
     if (s.ng.y > .3) s.o.y += trail(f, s.p.xz).x * 1.05;
     return true;
 }

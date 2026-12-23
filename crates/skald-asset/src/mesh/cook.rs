@@ -1,7 +1,7 @@
 //! Der Weg vom Rohnetz zum fertigen Netz, Schritt für Schritt.
 use super::{
     MESH_VERSION, Mesh, MeshInfo, RawMesh, Vertex,
-    foliage::foliage,
+    foliage::{Sort, foliage},
     hierarchy::{Surface, hierarchy},
     parts::{part_size, tufts},
     ray::add_ray_meshes,
@@ -56,7 +56,14 @@ impl RawMesh {
         for (parts, m) in loose {
             let cards = cut.contains(&self.materials[m as usize]);
             out.info.cards |= cards;
-            foliage(parts, m, cards, &mut out);
+            let sort = if cards {
+                Sort::Cards
+            } else if hair.contains(&m) {
+                Sort::Hair
+            } else {
+                Sort::Blades
+            };
+            foliage(parts, m, sort, &mut out);
         }
         prune(&mut out, 1.5e-4);
 
@@ -77,6 +84,7 @@ impl RawMesh {
             need,
             lens: [0; 7],
             cards: out.info.cards,
+            ground: false,
         };
         Ok(out)
     }

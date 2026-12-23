@@ -70,7 +70,7 @@ float3 fur(Frame* f, Pixel s, float3 t) {
     c += s.albedo * s.diff * lerp(s.ao, 1, .3 * s.albedo.g);
     // Umgebung: am stärksten quer zur Strähne, am Rand scheint der Himmel durch die Spitzen
     float3 q = normalize(s.v - t * dot(s.v, t));
-    c += s.spec * env_brdf(float3(.0465), max(s.rough, .45), max(dot(q, s.v), .02)) * s.ao;
+    c += s.spec * env_brdf(float3(.0465), max(s.rough, .45), max(dot(q, s.v), .02)) * s.ao * .6;
     return c + s.diff * lerp(s.albedo, float3(1), .15) * pow(1 - nv, 3) * .35 * s.ao;
 }
 

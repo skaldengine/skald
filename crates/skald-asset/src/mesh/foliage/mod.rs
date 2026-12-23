@@ -23,10 +23,21 @@ struct Pack {
     err: f32,
 }
 
-pub(super) fn foliage(parts: Vec<Vec<u32>>, mat: u32, cards: bool, out: &mut Mesh) {
-    let mut level = finest(&parts, mat, cards, out);
+/// Was für Teile es sind
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Sort {
+    Blades,
+    /// Die Textur schneidet den Umriss aus
+    Cards,
+    /// Einzelne Haare eines Fells
+    Hair,
+}
+
+pub(super) fn foliage(parts: Vec<Vec<u32>>, mat: u32, sort: Sort, out: &mut Mesh) {
+    let mut level = finest(&parts, mat, sort, out);
     let mut merger = Merger { seed: 0x9e37_79b9, skinned: !out.skin.is_empty() };
-    let mut first = true;
+    // Haare verschmelzen gleich, das spart Ecken: von einem Tier vor der Kamera werden alle Stufen verformt
+    let mut first = sort != Sort::Hair;
     while level.len() > 1 {
         let mut next = vec![];
         // Große Blätter füllen allein einen Cluster. Als Karten passen viele zusammen
@@ -47,8 +58,12 @@ pub(super) fn foliage(parts: Vec<Vec<u32>>, mat: u32, cards: bool, out: &mut Mes
 }
 
 /// Stufe 0: die unveränderten Halme, zu vollen Clustern gepackt.
-fn finest(parts: &[Vec<u32>], mat: u32, cards: bool, out: &mut Mesh) -> Vec<Pack> {
-    let base: Vec<Blade> = parts.par_iter().map(|p| Blade::of(p, &out.vertices, cards)).collect();
+fn finest(parts: &[Vec<u32>], mat: u32, sort: Sort, out: &mut Mesh) -> Vec<Pack> {
+    let blade = |p: &Vec<u32>| match sort {
+        Sort::Hair => Blade::hair(p, &out.vertices),
+        _ => Blade::of(p, &out.vertices, sort == Sort::Cards),
+    };
+    let base: Vec<Blade> = parts.par_iter().map(blade).collect();
     let at: Vec<Vec3> = base.iter().map(|b| (b.root + b.tip) * 0.5).collect();
     let mut order: Vec<u32> = (0..parts.len() as u32).collect();
     by_place(&mut order, &at);
