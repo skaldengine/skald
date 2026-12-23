@@ -77,7 +77,8 @@ function H.draw(race, o, wide, high)
             local own = p.car == e
             if own then ui:rect(56, y - 22, 262, 29, { 1, 1, 1, 0.14 }, 5) end
             say(66, y, tostring(i), { size = 19, color = if own then GOLD else DIM })
-            say(98, y, (p.car.name:gsub("<", "<<")), { size = 19, color = WHITE })
+            local name = o.names and o.names[p.car.name] or p.car.name
+            say(98, y, (name:gsub("<", "<<")), { size = 19, color = WHITE })
             local laps = p.behind // length
             local gap = if i == 1
                 then ""

@@ -88,6 +88,7 @@ impl World {
         if sky != f.weather {
             self.weather = Weather::new(&self.scene, self.height.as_deref(), 0)?;
             f.weather = sky;
+            self.renew_regions();
         }
         self.load_walls(a)?;
         self.settle_scene();

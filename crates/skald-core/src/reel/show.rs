@@ -18,7 +18,7 @@ pub struct Play {
     pub(super) speed: Speed,
     pub(super) fx: Fx,
     /// Figuren, die nicht zu sehen sind, samt allem, was sie tragen
-    hide: Vec<u32>,
+    pub(super) hide: Vec<u32>,
     /// Lagen im letzten gezeigten Bild, für die Bewegungsunschärfe
     was: HashMap<u32, Mat4>,
     /// Trümmer im letzten gezeigten Bild

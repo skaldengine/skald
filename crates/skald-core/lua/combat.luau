@@ -132,11 +132,13 @@ function M.damage(f, by, act, pos, dir)
     -- Der Angreifer kann inzwischen weg sein, seine Granate fliegt noch
     local push = flat(f.e.pos - (by and by.e.alive and by.e.pos or pos))
     push = if vector.magnitude(push) > 0.01 then vector.normalize(push) else v3()
-    f.e:flinch((push * 2 + dir) * 1.6 * (act.knock or 1))
+    f.e:flinch((push * 2 + dir) * 1.6 * (act.knock or 1), pos)
     time:hitstop(act.stop or 0.06)
     cam:shake(act.shake or 0.3)
     if act.sound then audio:play(act.sound, { pos = pos }) end
     emit("damage", { f = f, by = by, amount = amount, pos = pos, dir = dir, act = act })
+    -- `f.dying(f, by)` gibt true zurück, wenn er davon nicht stirbt
+    if f.hp <= 0 and f.dying and f.dying(f, by) then return end
     if f.hp <= 0 then
         f.e:attack_end()
         f.state, f.free = "tot", false

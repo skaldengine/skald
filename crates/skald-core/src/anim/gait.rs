@@ -55,6 +55,7 @@ impl Animator {
         let cycle = mix(1.12 / (0.55 + 0.32 * speed).max(0.6), 0.70 / (0.72 + 0.055 * speed), run);
         // Auf Treppen werden die Schritte kürzer, sonst hängt die Hüfte zwischen drei Stufen
         let cycle = cycle * (1.0 - 0.55 * self.steepness(f).min(0.6));
+        let cycle = cycle / (1.0 + self.life.even());
         let old_phase = self.phase;
         if self.walk > 0.0 {
             self.phase = (self.phase + f.dt / cycle).fract();

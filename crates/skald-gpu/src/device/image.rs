@@ -30,8 +30,10 @@ impl<'a> ImageDesc<'a> {
     pub fn d3(name: &'a str, format: vk::Format, w: u32, h: u32, d: u32) -> Self {
         Self { size: [w, h, d], ..Self::d2(name, format, w, h) }
     }
+    /// So viele Stufen, oder weniger, wenn ein kleines Bild vorher bei einem Punkt ankommt
     pub fn mips(mut self, m: u32) -> Self {
-        self.mips = m;
+        let edge = self.size.iter().fold(1, |a, s| a.max(*s));
+        self.mips = m.min(edge.ilog2() + 1);
         self
     }
     pub fn storage(mut self) -> Self {
@@ -110,7 +112,7 @@ impl Gpu {
             self.image_view(raw, d, format, usage, range)
         };
         let view = mk(0, d.mips, d.format)?;
-        let tex = self.sampled.lock().get();
+        let tex = self.sampled.lock().get()?;
         let layout = if aspect == vk::ImageAspectFlags::DEPTH {
             vk::ImageLayout::DEPTH_READ_ONLY_OPTIMAL
         } else {
@@ -121,7 +123,7 @@ impl Gpu {
         if d.usage.contains(vk::ImageUsageFlags::STORAGE) {
             for m in 0..d.mips {
                 let v = mk(m, 1, store)?;
-                let s = self.storage.lock().get();
+                let s = self.storage.lock().get()?;
                 self.write_image(1, s, vk::DescriptorType::STORAGE_IMAGE, v, vk::ImageLayout::GENERAL);
                 mip_views.push(v);
                 rw.push(s);

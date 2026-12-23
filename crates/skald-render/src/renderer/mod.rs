@@ -237,9 +237,16 @@ impl Renderer {
 
     /// Diese Gewässer gelten bald, siehe `View::water`
     pub fn expect_water(&mut self, set: &Arc<WaterSet>) {
-        if self.is_3d() {
-            self.passes.water.expect(&self.gpu, set);
+        if !self.is_3d() {
+            return;
         }
+        let mut first = true;
+        self.each_pane(|r| {
+            // Weitere Kameras nur, solange sie zeichnen. Sonst holte jede ihr Wasser mitten im Bild
+            if std::mem::take(&mut first) || r.t.is_some() {
+                r.passes.water.expect(&r.gpu, set);
+            }
+        });
     }
     /// Antwort auf `EditView::pick`, einmal abzuholen
     #[cfg(feature = "editor")]

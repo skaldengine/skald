@@ -26,7 +26,8 @@ impl Series {
             let list = self.all.entry(n).or_default();
             // Was erst später dazukommt, war davor null
             list.resize(self.len, 0.0);
-            list.push(v);
+            // Was keine Zahl ist, stünde als null im Spielstand und ließe sich nicht mehr laden
+            list.push(if v.is_finite() { v } else { 0.0 });
         }
         self.len += 1;
         self.all.values_mut().for_each(|l| l.resize(self.len, 0.0));
@@ -65,6 +66,12 @@ impl Series {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn what_is_no_number_is_zero() {
+        let mut s = Series::default();
+        s.add([("a".to_string(), f32::NAN), ("b".to_string(), 2.0)]);
+        assert_eq!((s.last("a"), s.last("b")), (Some(0.0), Some(2.0)));
+    }
     #[test]
     fn a_long_time_stays_small() {
         let mut s = Series::default();

@@ -140,6 +140,7 @@ impl Host {
             _ => {
                 if let Some(l) = self.listing.as_mut().filter(|l| l.at == from)
                     && let Some(guest) = l.take(data)
+                    && self.asks.pass(guest, now, 5, 200)
                 {
                     // Damit der eigene Router seine Pakete durchlässt
                     line.send(guest, &super::wave());

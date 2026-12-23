@@ -67,6 +67,8 @@ pub enum Letter {
     Heir(Option<Heir>),
     /// Nur an den Nachfolger: wer dann zu ihm kommt
     Will(Vec<Peer>),
+    /// Nur Platz und Ping, jede Sekunde
+    Pings(Vec<(usize, u16)>),
     /// Nachricht eines Skripts. `at`: Augenblick, den der Absender sah, oder Schritt des Servers
     Say {
         message: usize,
@@ -74,10 +76,12 @@ pub enum Letter {
         args: Vec<Value>,
     },
 }
+/// Millisekunden, so wie sie hinausgehen
+pub fn whole(ping: f32) -> u16 {
+    ping.round().clamp(0.0, 9999.0) as u16
+}
 pub fn roster(all: &[Option<Player>]) -> Letter {
-    let one = |(k, p): (usize, &Option<Player>)| {
-        p.as_ref().map(|p| (k, p.name.clone(), p.bot, p.here, p.ping.round().clamp(0.0, 9999.0) as u16))
-    };
+    let one = |(k, p): (usize, &Option<Player>)| p.as_ref().map(|p| (k, p.name.clone(), p.bot, p.here, whole(p.ping)));
     Letter::Roster(all.iter().enumerate().filter_map(one).collect())
 }
 impl Letter {
@@ -159,6 +163,14 @@ impl Letter {
                 w.small(all.len() as u32);
                 all.iter().for_each(|p| p.write(&mut w));
             }
+            Letter::Pings(all) => {
+                w.put(14, 4);
+                w.small(all.len() as u32);
+                for (k, ping) in all {
+                    w.put(*k as u32, 6);
+                    w.small(*ping as u32);
+                }
+            }
         }
         w.done()
     }
@@ -206,6 +218,11 @@ impl Letter {
             13 => {
                 let n = count(&mut r, 64)?;
                 Letter::Will((0..n).map(|_| Peer::read(&mut r)).collect::<Got<_>>()?)
+            }
+            14 => {
+                let n = count(&mut r, 64)?;
+                let one = |_| Ok((r.get(6)? as usize, r.small()?.min(9999) as u16));
+                Letter::Pings((0..n).map(one).collect::<Got<_>>()?)
             }
             _ => return Err(Bad("letter")),
         })

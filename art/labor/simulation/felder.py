@@ -83,6 +83,11 @@ def netz(feld, rng):
     furche = (0.5 + 0.5 * np.cos((t * beete + wank) * 2 * np.pi)) ** 1.6
     ende = np.clip(np.minimum(s, 1 - s) * (b - a) / 5, 0, 1)
     furche *= ende * np.clip(0.8 + 0.5 * rausche(x / 9, z / 9, 22), 0.2, 1.2)
+    # Bilder in Metern, quer und längs zu den Reihen: Sie folgen den Beeten samt dem Wanken des Pflugs. Jedes Feld fängt
+    # woanders an, und längs ist es mal gestreckt, mal gestaucht, damit sich das Muster nicht abzählen lässt
+    quer = (t * beete + wank) / beete * breit
+    lang = s * (b - a) + 2.4 * rausche(x / 19, z / 19, 25)
+    uv = np.stack([quer, lang], 1) * rng.choice([-1, 1]) + rng.uniform(0, 50, 2)
     # Kein Rand ist mit dem Lineal gezogen
     aussen = (s == 0) | (s == 1) | (t == 0) | (t == 1)
     xz += rng.normal(0, 0.2, xz.shape) * aussen[:, None]
@@ -126,7 +131,12 @@ def netz(feld, rng):
     c[o + k :, 0] = 0.6
     schraeg = aus + [0, 0.8, 0]
     schraeg /= np.linalg.norm(schraeg, axis=1, keepdims=True)
-    return alles, np.concatenate([nrm, schraeg, schraeg]), np.concatenate([tri, seite]), c
+    # Am Rand hängt das Bild nach außen hinunter
+    innen = np.array([0.5 * breit, 0.5 * (b - a)])
+    weg = np.stack([t[rand] * breit, s[rand] * (b - a)], 1) - innen
+    weg *= np.sign(uv[m, 0] - uv[0, 0]) / np.linalg.norm(weg, axis=1, keepdims=True)
+    uv = np.concatenate([uv, uv[rand], uv[rand] + weg * np.linalg.norm(unten - pos[rand], axis=1, keepdims=True)])
+    return alles, np.concatenate([nrm, schraeg, schraeg]), np.concatenate([tri, seite]), c, uv
 
 
 def zahlen(p):
@@ -169,6 +179,7 @@ def main():
                 np.concatenate([x[0] for x in l]),
                 np.concatenate([x[1] for x in l]),
                 np.concatenate([x[2] + a for x, a in zip(l, o)]),
+                uv=np.concatenate([x[4] for x in l]),
                 col=np.concatenate([x[3] for x in l]),
             )
         )

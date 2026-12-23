@@ -6,6 +6,7 @@ use super::{
 use glam::Vec2;
 use rayon::prelude::*;
 use skald_render::{Cell, Cells, Edge, Live, Tide};
+use std::sync::Arc;
 
 /// Mehr Zellen je Kante zeigt kein Bild
 const SHOWN: usize = 640;
@@ -35,7 +36,7 @@ impl Pool {
     }
 }
 impl Basin {
-    /// Zellen rund um die Kamera
+    /// Zellen rund um die Kamera. Ist alles wie beim letzten Mal, sind es dieselben
     fn cells(&self, eye: Vec2) -> Cells {
         let g = &self.g;
         let mid = (eye - g.corner) / g.cell;
@@ -44,15 +45,21 @@ impl Basin {
         };
         let (x, z) = (from(mid.x, g.nx), from(mid.y, g.nz));
         let (nx, nz) = (g.nx.min(SHOWN), g.nz.min(SHOWN));
-        let mut list = vec![Cell::default(); nx * nz];
         let quiet = self.rests();
+        let now = (self.age, quiet, [x, z]);
+        let mut shown = self.shown.lock().unwrap();
+        if let Some((_, c)) = shown.as_ref().filter(|s| s.0 == now) {
+            return c.clone();
+        }
+        let mut list = vec![Cell::default(); nx * nz];
         list.par_chunks_mut(nx).enumerate().with_min_len(24).for_each(|(j, row)| {
             for (i, c) in row.iter_mut().enumerate() {
                 *c = cell(g, (z + j) * g.nx + x + i, quiet);
             }
         });
         let corner = g.corner + Vec2::new(x as f32, z as f32) * g.cell;
-        Cells { corner: corner.into(), cell: g.cell, n: [nx as u32, nz as u32], list }
+        let new = Cells { corner: corner.into(), cell: g.cell, n: [nx as u32, nz as u32], list: Arc::new(list) };
+        shown.insert((now, new)).1.clone()
     }
 }
 fn cell(g: &Grid, k: usize, quiet: bool) -> Cell {

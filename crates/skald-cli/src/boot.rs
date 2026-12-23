@@ -32,6 +32,7 @@ pub fn open_finished() -> Result<Workspace> {
     let dir = exe.parent().context("the program has no folder")?;
     if let Some((p, m)) = Packs::single(&exe)? {
         files::mount(p)?;
+        files::finish();
         FINISHED.set(m).ok();
         return Ok(Workspace::flat(dir));
     }
@@ -43,10 +44,8 @@ pub fn open_finished() -> Result<Workspace> {
         "The game in {} is incomplete, its build was interrupted. Run 'skald build' again.",
         dir.display()
     );
-    match Packs::of(dir, &m)? {
-        Some(p) => files::mount(p)?,
-        None => files::loose(),
-    }
+    Packs::of(dir, &m)?.map(files::mount).transpose()?;
+    files::finish();
     FINISHED.set(m).ok();
     Ok(Workspace::flat(dir))
 }

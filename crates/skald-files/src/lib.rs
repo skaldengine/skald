@@ -30,19 +30,20 @@ use std::{
 };
 
 static PACKS: OnceLock<Packs> = OnceLock::new();
-static LOOSE: AtomicBool = AtomicBool::new(false);
+static FINISHED: AtomicBool = AtomicBool::new(false);
 
 /// Pakete eines fertigen Spiels einhängen. Ab jetzt kommt alles unter ihrem Ordner nur noch aus ihnen.
 pub fn mount(p: Packs) -> anyhow::Result<()> {
     PACKS.set(p).map_err(|_| anyhow::anyhow!("The game's pack files are already open"))
 }
-/// Ein fertiges Spiel, das der Bau in losen Dateien gelassen hat
-pub fn loose() {
-    LOOSE.store(true, Ordering::Relaxed);
+/// Ab jetzt läuft ein fertiges Spiel aus `skald build`, mit Paketen oder mit losen Dateien: Alles ist aufbereitet und
+/// geprüft, Werkzeuge dafür gibt es hier nicht
+pub fn finish() {
+    FINISHED.store(true, Ordering::Relaxed);
 }
-/// Läuft ein fertiges Spiel? Dann ist alles aufbereitet und übersetzt, und nichts davon entsteht noch einmal
-pub fn packed() -> bool {
-    PACKS.get().is_some() || LOOSE.load(Ordering::Relaxed)
+/// Läuft ein fertiges Spiel?
+pub fn finished() -> bool {
+    FINISHED.load(Ordering::Relaxed)
 }
 /// Zuständige Pakete und der Name darin, `None` für lose Dateien
 fn inside(p: &Path) -> Option<(&'static Packs, String)> {

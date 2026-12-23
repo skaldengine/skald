@@ -142,6 +142,7 @@ impl Net {
             w.others.calls.heard.clear();
         }
         w.others.calls.talk = (self.talks && may).then_some((v.rate * 1000.0) as i32);
+        w.others.calls.since = 0.0;
         let said = std::mem::take(&mut w.others.calls.said);
         let mut all = std::mem::take(&mut self.pieces);
         if let Role::Follow(f) = &mut self.role {

@@ -100,6 +100,10 @@ impl Lap {
             mark(Mark::Lap(until, best));
         }
     }
+    /// Wo er zuletzt neben der Straße war, auch wenn er inzwischen weit weg ist
+    pub fn seen(&self, r: &Road) -> Option<Place> {
+        self.along.map(|a| Place { s: r.wrap(a + r.start), t: 0.0 })
+    }
     /// An eine Stelle gesetzt: von hier weiter, ohne einen Sprung zu zählen
     pub fn moved(&mut self) {
         (self.along, self.back) = (None, 0.0);

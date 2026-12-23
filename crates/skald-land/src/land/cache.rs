@@ -12,10 +12,10 @@ use glam::Vec2;
 use twox_hash::XxHash3_64;
 
 /// Ändert sich, wenn sich die Rechnung ändert
-const VERSION: u32 = 6;
+const VERSION: u32 = 7;
 
-/// `early` Ebenen fragen das Raster oder rechnen darauf
-pub(super) fn hash(d: &LandDesc, early: usize, from: &Sources) -> Result<u64> {
+/// `early` Ebenen fragen das Raster oder rechnen darauf. `ahead`: Datei der Straßen, deren Weg schon feststand
+pub(super) fn hash(d: &LandDesc, early: usize, from: &Sources, ahead: &str) -> Result<u64> {
     let mut layer = d.layer[..early].to_vec();
     layer.iter_mut().for_each(|l| l.water = None);
     // Linien zählen nur, wenn eine Ebene nach ihnen fragt. Boden, Pflanzen und Gegenden ändern die Form nie
@@ -37,6 +37,9 @@ pub(super) fn hash(d: &LandDesc, early: usize, from: &Sources) -> Result<u64> {
     let mut text = toml::to_string(&shape).context("the land cannot be written down")?;
     text.push_str(&format!("#{VERSION}"));
     text.push_str(&images(&shape.layer, from)?);
+    if asks {
+        text.push_str(ahead);
+    }
     Ok(XxHash3_64::oneshot(text.as_bytes()))
 }
 /// Von einem Bild steht in der Beschreibung nur der Name. Was darin ist, zählt auch
@@ -123,6 +126,7 @@ pub(super) fn save(to: &dyn Keep, hash: u64, w: &Whole) {
         let run: Vec<f32> = l.way.points().flat_map(|s| [s.pos.x, s.pos.y, s.pos.z, s.width]).collect();
         o.floats(&run);
     }
+    o.floats(&w.levels);
     o.num(w.notes.len());
     w.notes.iter().for_each(|n| o.text(n));
     o.num(w.took.len());
@@ -169,7 +173,8 @@ pub(super) fn load(from: &dyn Keep, hash: u64) -> Option<Whole> {
         let run: Vec<[f32; 4]> = i.floats()?.as_chunks().0.to_vec();
         rivers.push(Line::river(&name, Way::from_line(&run), River { depth, valley, layer }));
     }
+    let levels = i.floats()?;
     let notes = (0..i.num()?).map(|_| i.text()).collect::<Option<Vec<_>>>()?;
     let took = (0..i.num()?).map(|_| Some((i.text()?, *i.floats()?.first()?))).collect::<Option<_>>()?;
-    Some(Whole { field, shore, far, lakes, rivers, notes, took })
+    Some(Whole { field, shore, far, lakes, rivers, levels, notes, took })
 }

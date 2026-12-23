@@ -12,7 +12,7 @@ use crate::{
     table::Id,
     town::Town,
 };
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use glam::Vec2;
 use std::{sync::Arc, time::Instant};
 
@@ -100,7 +100,9 @@ impl Sim {
             bail!("'{}' cannot be sent: it has no speed", self.stage.tables[table].name);
         };
         let table = k.table;
+        ensure!(to.is_finite(), "this is no place to go to");
         self.halt(table, rows);
+        self.recount();
         let new = Some(self.order(to, rows.len() as u32));
         let slot = self.orders.iter().position(|o| o.as_ref().is_none_or(|o| o.many == 0));
         let slot = slot.unwrap_or_else(|| {
@@ -110,6 +112,21 @@ impl Sim {
         self.orders[slot] = new;
         rows.iter().for_each(|r| self.stage.tables[table].u_mut(flow::ORDER)[*r] = slot as u32 + 1);
         Ok(())
+    }
+    /// Wer unterwegs verschwand, folgt keinem Befehl mehr. Folgt ihm niemand, wird sein Platz wieder frei
+    fn recount(&mut self) {
+        let mut many = vec![0; self.orders.len()];
+        for k in self.kinds.iter().filter(|k| k.mover.is_some()) {
+            let t = &self.stage.tables[k.table];
+            let own = t.each().filter_map(|r| (t.u(flow::ORDER)[r] as usize).checked_sub(1));
+            own.for_each(|o| many.iter_mut().skip(o).take(1).for_each(|n| *n += 1));
+        }
+        for (o, n) in self.orders.iter_mut().zip(many) {
+            match o {
+                Some(o) if n > 0 => o.many = n,
+                _ => *o = None,
+            }
+        }
     }
     pub fn halt(&mut self, table: usize, rows: &[usize]) {
         if self.kinds.iter().any(|k| k.table == table && k.mover.is_some()) {

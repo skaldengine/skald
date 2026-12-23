@@ -97,7 +97,14 @@ impl Animator {
             };
             self.step_foot(f, k, &goal, gait, pose.exact > 0.5);
             let pitch = swing.pitch * (-gait.dir.z).max(0.2);
-            self.place_foot(f, k, &goal, gait.w, &Swing { pitch, ..swing }, pose.foot[k].y)
+            self.place_foot(
+                f,
+                k,
+                &goal,
+                gait.w,
+                &Swing { pitch, lift: swing.lift * self.life.lift(), ..swing },
+                pose.foot[k].y,
+            )
         })
     }
     /// Ohne Boden: Von hier aus tritt der Fuß wieder auf, sobald es welchen gibt.

@@ -3,7 +3,7 @@ use super::{
     R,
     access::V3,
     error::{bad, err},
-    sim::{SimU, living, row},
+    sim::{SimU, living, number, row},
 };
 use crate::sim::{Ghost, Living, code};
 use glam::{Vec2, Vec3};
@@ -18,6 +18,10 @@ fn town<T>(l: &mut Living, f: impl FnOnce(&mut Town, &mut Stage) -> R<T>) -> R<T
         None => bad("this simulation has no town: it needs at least one [building.…]"),
     }
 }
+/// Ob es ging, und wenn etwas im Weg steht, was
+fn went(r: anyhow::Result<bool>) -> (bool, Option<String>) {
+    r.map_or_else(|e| (false, Some(e.to_string())), |yes| (yes, None))
+}
 fn flat(p: V3) -> Vec2 {
     Vec2::new(p.0.x, p.0.z)
 }
@@ -28,6 +32,7 @@ fn named<'a>(mut all: impl Iterator<Item = &'a String> + Clone, n: &str, what: &
 pub(super) fn fields<F: UserDataFields<SimU>>(f: &mut F) {
     f.add_field_method_get("money", |lua, _| living(lua, |l, _| town(l, |t, _| Ok(t.books.money))));
     f.add_field_method_set("money", |lua, _, v: f64| {
+        let v = number(v)?;
         living(lua, |l, _| {
             town(l, |t, _| {
                 let more = v - t.books.money;
@@ -54,8 +59,8 @@ pub(super) fn methods<M: UserDataMethods<SimU>>(m: &mut M) {
     numbers(m);
     houses(m);
     streets(m);
-    m.add_method("undo", |lua, _, ()| living(lua, |l, _| town(l, |t, s| t.undo(s).map_err(err))));
-    m.add_method("redo", |lua, _, ()| living(lua, |l, _| town(l, |t, s| t.redo(s).map_err(err))));
+    m.add_method("undo", |lua, _, ()| living(lua, |l, _| town(l, |t, s| Ok(went(t.undo(s))))));
+    m.add_method("redo", |lua, _, ()| living(lua, |l, _| town(l, |t, s| Ok(went(t.redo(s))))));
     m.add_method("explain", |lua, _, id: u64| {
         living(lua, |l, _| {
             let Some((t, r)) = row(l, id) else { return Ok(None) };
@@ -194,8 +199,8 @@ fn streets<M: UserDataMethods<SimU>>(m: &mut M) {
         if points.len() < 2 {
             return bad("a street needs at least two points");
         }
-        let (why, cost, line, done) = living(lua, |l, w| {
-            let (way, done) = town(l, |t, s| {
+        let (why, cost, line, done, width) = living(lua, |l, w| {
+            let (way, done, width) = town(l, |t, s| {
                 let k = named(t.roads.names.iter(), &kind, "road")?;
                 let mut way = t.way(s, k, &points);
                 let mut done = false;
@@ -205,14 +210,14 @@ fn streets<M: UserDataMethods<SimU>>(m: &mut M) {
                         Err(e) => way.why = e.to_string(),
                     }
                 }
-                Ok((way, done))
+                Ok((way, done, t.roads.kinds[k].width))
             })?;
             let line: Vec<V3> = way.curve.pts.iter().map(|p| V3(Vec3::new(p[0], w.ground(p[0], p[1]), p[1]))).collect();
-            Ok((way.why, way.money, line, done))
+            Ok((way.why, way.money, line, done, width))
         })?;
         let t = lua.create_table()?;
         (t.set("ok", why.is_empty())?, t.set("why", why)?, t.set("cost", cost)?);
-        (t.set("line", line)?, t.set("built", done)?);
+        (t.set("line", line)?, t.set("built", done)?, t.set("width", width)?);
         Ok(t)
     });
     m.add_method("demolish_road", |lua, _, p: V3| {

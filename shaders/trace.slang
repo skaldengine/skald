@@ -117,7 +117,8 @@ Hit hit_at(Frame* f, uint inst, uint prim, float2 bc, float3 o, float3 d, float 
 #ifdef OWN
     float3 glow = 0;
     if ((i->flags & I_OWN) != 0)
-        own_trace(f, i, m, ix, bc, h.pos, d, h.t * cone, h.n, h.albedo, h.rough, h.metal, glow);
+        own_trace(f, i, m, uint4(ix.xyz, land ? land_first(a.color) : ix.w), bc, h.pos, d, h.t * cone, h.n, h.albedo,
+            h.rough, h.metal, glow);
 #endif
     h.albedo *= vc.r * lerp(float3(1), i->tint.rgb, i->tint.a);
     if ((mt.flags & (M_NO_SNOW | M_TERRAIN)) == 0)
