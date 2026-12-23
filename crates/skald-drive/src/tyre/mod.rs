@@ -92,10 +92,17 @@ impl Tyre {
         let base = s.grip * (1.0 + (d.loose - 1.0) * s.loose);
         let damp = p.wet.min(1.0);
         let wet = 1.0 + (d.wet * (1.0 - s.slick) - 1.0) * damp * (1.0 - 0.6 * s.loose);
-        // Aufschwimmen: stehendes Wasser trägt den Reifen, je schneller und je breiter, desto früher
-        let deep = (p.wet - 1.0).max(0.0);
-        let float = 1.0 - 0.85 * crate::smooth(17.0, 38.0, p.speed * (deep * 0.35).min(1.2) * (1.35 - d.wet * 0.7));
+        let float = 1.0 - self.float(p.wet, p.speed);
         d.grip * heavy.max(0.4) * base * wet * float * p.extra
+    }
+    /// Aufschwimmen: stehendes Wasser trägt den Reifen, je schneller und je breiter, desto früher. Anteil der Haftung,
+    /// der dabei fehlt
+    pub fn float(&self, wet: f32, speed: f32) -> f32 {
+        let deep = (wet - 1.0).max(0.0);
+        if deep <= 0.0 {
+            return 0.0;
+        }
+        0.85 * crate::smooth(17.0, 38.0, speed * (deep * 0.35).min(1.2) * (1.35 - self.desc.wet * 0.7))
     }
     /// `slip`: (Rad schneller als die Straße, Tangens des Winkels), positiv heißt Kraft nach vorn und nach rechts
     pub fn force(&self, slip: Vec2, p: &Patch) -> Force {

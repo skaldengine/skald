@@ -26,6 +26,8 @@ impl Car {
         let Pedals { throttle, brake, .. } = self.pedals;
         let (t, b) = if self.auto && self.s.gear < 0 { (brake, throttle) } else { (throttle, brake) };
         let still = self.auto && t < 0.02 && self.s.vel.length() < 0.6 && self.s.air == 0.0;
+        // Der Begrenzer der Boxengasse nimmt das Gas weg
+        let t = t.min(((self.cap - self.speed()) * 0.7).clamp(0.0, 1.0));
         (t.clamp(0.0, 1.0), b.clamp(0.0, 1.0).max(if still { 0.3 } else { 0.0 }))
     }
     /// Lenkung am Rad ein Stück weiter

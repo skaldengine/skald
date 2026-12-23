@@ -48,6 +48,7 @@ kind = "rail"
 | `[[kerb]]` | | `from`, `to`, `side` (`left`, `right`, `both`), `width` (1.0), `height` (0.04), `kind` (`flat`, `ridges`, `sausage`), `step` (1.5 m, length of one colour) |
 | `[[wall]]` | | `from`, `to`, `side`, `gap`, `kind` (`rail`, `concrete`, `tyres`, `fence`), `height` |
 | `[[patch]]` | | `from`, `to`, `side`, `width`, `gap`, `surface`: gravel traps, tarmac run-off |
+| `[pit]` | | A [pit lane](#pit-stops) beside the road |
 | `[materials]` | | Materials for `road`, `line`, `kerb_a`, `kerb_b`, `verge`, `rail`, `concrete`, `tyres`, `tyres_b` (every other four stacks), `fence` and the surface of a `[[patch]]`. Without an entry the material is called `track_road`, `track_line` and so on. The one of the road has `special = "road"` and the rubber of the tyres as its second layer [`b`](materials.md). |
 
 Metres run along the middle of the road from the first point. `skald track show ring` draws the map with metres, corners and the speed on it. `skald track check ring` finds kinks, corners tighter than the road is wide, and places where the ground looks through.
@@ -110,6 +111,8 @@ Keys of `race.start`:
 | `laps`, `grid`, `countdown` | 3, 1.5, 3 | Laps, seconds before the lights, seconds of the lights |
 | `rolling` | false | The cars are free from the beginning |
 | `watch` | false | The player's car drives itself too |
+| `wear` | 1 | Tyres and fuel go this many times as fast, so that a short race has [stops](#pit-stops) too |
+| `pits` | false | true or a table: stops at the [pit lane](#pit-stops) |
 | `on_start`, `on_finish` | | Functions. `on_finish(results)` |
 
 A driver whose car lies on its roof or cannot get free is put back on the road. For the player that is `car:reset()`, on the action `reset` in `drive.input`.
@@ -121,6 +124,43 @@ Fields of a car on a track: `along` (m from the start), `across` (m from the mid
 `on("race_finish", …)`: `e.who`, `e.place`, `e.time`, for everybody who crosses the line at the end, people and drivers.
 
 Ghosts: `race.ghost.save("ring")` keeps the best lap, `race.ghost.show("ring")` lets it drive along.
+
+## Pit stops
+
+The lane is a strip beside the road. The track needs ground there: a `[[patch]]` of asphalt or concrete, and no wall in between.
+
+```toml
+# tracks/ring.toml
+[pit]
+from = 40            # metres along the road between which the speed limit holds
+to = 220
+side = "right"
+speed = 22           # m/s
+```
+
+| Key | Default | |
+|---|---|---|
+| `from`, `to`, `side` | required, required, `"right"` | `to` lies behind `from`, also on a track that starts elsewhere |
+| `lane`, `stand` | 5, 9 | Metres from the edge of the road to the middle of the lane and of the stands |
+| `stands` | 12 | Spread evenly between `from` and `to` |
+| `speed` | 22 | m/s |
+| `blend` | 70 | Metres before and after it on which drivers change over |
+
+```lua
+race.start{ laps = 8, rivals = 7, wear = 12, pits = { must = 1 } }
+on("pit_stop", function(e) print(e.who.name, e.time, e.tyres, e.stops) end)
+```
+
+| Key of `pits` | Default | |
+|---|---|---|
+| `must` | 0 | Drivers come in at least this often. What happens to somebody who does not is up to the game |
+| `rain` | `"rain"` | Tyres for a wet road, a [tyre](cars.md#tyres) of the game or a preset |
+| `worn` | 0.7 | `wear` of a tyre at which drivers come in |
+| `change`, `flow`, `mend` | 2.6, 12, 9 | Seconds for four tyres, litres per second, seconds for a wreck |
+
+Drivers come in with a flat or worn tyre, with fuel for less than the next lap and a bit, with the wrong tyres for the weather, or badly damaged. A person drives into the lane, where the limiter holds the speed, and stops anywhere in it: the car stands until the work is done. They get the tyres for the weather and fuel to the end. `race.pit.order(player)` is a table in which a menu changes that before the stop: `tyres` (a name, or false to keep them), `fuel` (litres) and `mend` (true or false). `race.pit.see(player)` tells `why` it is time for one, `inside`, the seconds `left` and the `stops` so far; `race.hud` shows it.
+
+Without `race`: `car.in_pit`, `car:pit(stand)` sends a driver in, `car.stopping` is `"in"`, `"there"` or `"out"`, and `car:leave_pit()` lets it go. `world:track().pit` has `from`, `length`, `speed` and `stands`.
 
 ## Several people
 
@@ -191,7 +231,7 @@ That is the whole game: whoever connects gets a car on the grid, the race starts
 | `cars` | 8 | So many cars race, people and drivers. The [grid](#tracksnametoml) needs as many slots |
 | `least`, `wait`, `again` | 1, 20, 12 | People needed, seconds before the first race and between two |
 | `ready` | `"use"` | Action with which somebody says that they are ready |
-| `laps`, `level`, `makes`, `paints` | 3, 0.8 | As in `race.start` |
+| `laps`, `level`, `makes`, `paints`, `wear`, `pits` | 3, 0.8 | As in `race.start` |
 | `view`, `hud` | `"chase"`, true | Camera at the beginning. `hud = false`: draw your own |
 | `on_finish` | | `function(results)` |
 

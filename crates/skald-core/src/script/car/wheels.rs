@@ -23,8 +23,15 @@ pub(super) fn wheels(lua: &Lua, t: &CarRef) -> R<Table> {
     let list = lua.create_table()?;
     for (o, s, travel, surface, pos) in all {
         let r = lua.create_table()?;
-        let force = [("load", o.load), ("slip", o.slip), ("slide", o.slide), ("angle", o.angle), ("wet", o.wet)];
-        let heat = [("heat", s.heat.core), ("skin", s.heat.skin), ("wear", s.heat.wear)];
+        let force = [
+            ("load", o.load),
+            ("slip", o.slip),
+            ("slide", o.slide),
+            ("angle", o.angle),
+            ("wet", o.wet),
+            ("float", o.float),
+        ];
+        let heat = [("heat", s.heat.core), ("skin", s.heat.skin), ("wear", s.heat.wear), ("flat", s.flat)];
         for (k, v) in force.into_iter().chain(heat).chain([("travel", travel), ("spin", s.spin), ("kick", o.kick)]) {
             r.set(k, v)?;
         }

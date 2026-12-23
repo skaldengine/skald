@@ -60,6 +60,8 @@ pub struct Vehicle {
     pub calipers: [u32; 4],
     pub parts: Vec<Part>,
     pub cabin: cabin::Cabin,
+    /// Reifen, die gerade darauf sind, vorn und hinten
+    pub tyres: [String; 2],
     /// 0 bis 1
     pub damage: f32,
     pub scars: Scars,
@@ -83,8 +85,8 @@ pub struct Vehicle {
 pub struct Driver {
     pub pilot: Pilot,
     pub pace: Arc<Pace>,
-    /// Womit `pace` gerechnet ist: Können, Nässe und Schnee
-    basis: [f32; 3],
+    /// Womit `pace` gerechnet ist: Können, Nässe, Schnee und wie gut die Reifen noch sind
+    basis: [f32; 4],
 }
 
 impl Vehicle {

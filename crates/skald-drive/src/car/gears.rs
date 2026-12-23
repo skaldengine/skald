@@ -140,6 +140,10 @@ impl Car {
             gas = 0.0;
         }
         self.out.cut |= self.s.cut;
+        if !self.fed() {
+            let drag = e.drag * (0.25 + 0.75 * (w / limit).max(0.0));
+            return [-drag, 0.0, drag];
+        }
         // Leerlauf halten
         gas = gas.max(((idle * 1.02 - w) / (idle * 0.12)).clamp(0.0, 0.7));
         let mut full = along(&e.torque, w / RPM);
@@ -151,6 +155,7 @@ impl Car {
             full *= 1.0 - t.share + t.share * self.s.boost;
         }
         let drag = e.drag * (0.25 + 0.75 * (w / limit).max(0.0));
+        self.burn(full * gas * w, h);
         [full * gas - drag * (1.0 - gas), full, drag]
     }
     /// So viel Moment hält die Kupplung gerade

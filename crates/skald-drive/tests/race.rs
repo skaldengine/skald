@@ -3,7 +3,7 @@ use glam::{Quat, Vec2, Vec3};
 use skald_drive::{
     Air, Car, CarDesc, Surfaces,
     car::Help,
-    pilot::{Mood, Other, Pilot},
+    pilot::{Mood, Other, Pilot, Stop},
     track::{Lap, Line, Mark, Pace, Road, Skill, TrackDesc, line, pace},
 };
 use std::sync::Arc;
@@ -73,6 +73,29 @@ fn every_car_gets_round() {
         }
     }
     assert!(wrong.is_empty(), "{wrong:?}");
+}
+#[test]
+fn a_driver_stops_at_the_pit_and_goes_on() {
+    let all = Surfaces::default();
+    let pit = "[[patch]]\nfrom = 20\nto = 340\nside = 'left'\nwidth = 14\nsurface = 'asphalt'\n\
+               [pit]\nfrom = 90\nto = 250\nside = 'left'\nstands = 6";
+    let r = Road::new(&TrackDesc::parse(&format!("{RING}\n{pit}")).unwrap(), &all, &|_, _| 0.0).unwrap();
+    let l = line::best(&r, 1.25);
+    let mut c = [racer("gt", Mood { mistakes: 0.0, ..Default::default() }, 0, &r, &l)];
+    run(&mut c, &r, &l, 12.0);
+    c[0].pilot.stop = Some(Stop { stand: 3, ..Default::default() });
+    let mut waited = 0;
+    while !c[0].pilot.stop.is_some_and(|s| s.there) {
+        run(&mut c, &r, &l, 0.5);
+        waited += 1;
+        assert!(waited < 300, "never got to the pit");
+    }
+    let at = r.place(c[0].car.origin()).unwrap();
+    assert!(r.in_pit(at) && (at.t.abs() - r.at(at.s).half - 9.0).abs() < 1.5, "{at:?}");
+    c[0].pilot.stop.as_mut().unwrap().go = true;
+    run(&mut c, &r, &l, 25.0);
+    let at = r.place(c[0].car.origin()).unwrap();
+    assert!(c[0].pilot.stop.is_none() && at.t.abs() < r.at(at.s).half, "{at:?}");
 }
 #[test]
 fn the_faster_one_overtakes() {

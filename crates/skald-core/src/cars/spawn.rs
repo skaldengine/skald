@@ -110,6 +110,7 @@ impl World {
         for p in &make.desc.part {
             parts.push(Part::new(p, extra(&p.model)?));
         }
+        let tyres = [&make.desc.front, &make.desc.rear].map(|a| a.tyre.clone());
         let mut car = Car::new(make.desc.clone(), &make.tyres, pos, rot);
         cabin.guard(self);
         let Some(g) = &mut self.garage else { return Ok(()) };
@@ -126,6 +127,7 @@ impl World {
             calipers,
             parts,
             cabin,
+            tyres,
             damage: 0.0,
             scars: Default::default(),
             held: false,

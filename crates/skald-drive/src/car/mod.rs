@@ -7,6 +7,7 @@ mod help;
 mod led;
 mod out;
 mod step;
+mod stock;
 mod wheel;
 
 pub use help::Help;
@@ -57,6 +58,11 @@ pub struct Wheel {
     pub abs: f32,
     /// Lenkeinschlag im Bogenmaß, rechts positiv
     pub steer: f32,
+    /// Wie platt der Reifen ist, 0 bis 1, und wie viel davon je Sekunde dazukommt
+    #[serde(default)]
+    pub flat: f32,
+    #[serde(default)]
+    pub leak: f32,
 }
 /// Alles, was sich an einem Auto bewegt. Damit lässt es sich merken, übertragen und zurückspulen
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -89,6 +95,9 @@ pub struct State {
     pub traction: f32,
     /// Sekunden ohne Bodenkontakt
     pub air: f32,
+    /// Liter im Tank. Zählt nur, wenn das Auto einen hat
+    #[serde(default)]
+    pub fuel: f32,
 }
 
 /// Feste Werte, aus der Beschreibung gerechnet
@@ -124,6 +133,10 @@ pub struct Car {
     /// Schaltet selbst
     pub auto: bool,
     pub out: Out,
+    /// Wie schnell Reifen und Tank leer werden: 0 = nie, 1 = wie in Wirklichkeit
+    pub thirst: f32,
+    /// Schneller lässt der Begrenzer es nicht fahren, m/s
+    pub cap: f32,
     /// Was die Reifen im letzten kleinen Schritt halten konnten, N
     pub grip: [f32; 4],
 }
@@ -166,6 +179,8 @@ impl Car {
             heat: Heat::warm(&tyres[a]),
             abs: 1.0,
             steer: 0.0,
+            flat: 0.0,
+            leak: 0.0,
         };
         let s = State {
             pos: (pos + rot * mid).as_dvec3(),
@@ -185,6 +200,7 @@ impl Car {
             traction: 1.0,
             air: 0.0,
             push: 0.0,
+            fuel: desc.tank,
         };
         let help = Help::level(0.5);
         Self {
@@ -195,6 +211,8 @@ impl Car {
             help,
             auto: true,
             out: Out::default(),
+            thirst: 1.0,
+            cap: f32::MAX,
             grip: [0.0; 4],
             desc,
         }
@@ -237,10 +255,12 @@ impl Car {
         self.s.rot = rot;
         self.s.pos = (origin + rot * self.desc.middle()).as_dvec3();
     }
+    /// Neue Reifen, voller Tank
     pub fn renew(&mut self) {
         for i in 0..4 {
-            self.s.wheels[i].heat = Heat::warm(&self.tyres[i / 2].desc);
+            self.fresh(i);
         }
+        self.s.fuel = self.desc.tank;
     }
     /// Lage eines Rads: Nabe und Drehung. Die Achse des Modells liegt entlang x, außen ist +x
     pub fn wheel_pose(&self, i: usize, turning: bool) -> (Vec3, Quat) {

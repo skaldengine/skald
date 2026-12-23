@@ -52,6 +52,7 @@ The origin of a car is on the ground, in the middle between the axles. Forward i
 | `size` | Length, width, height in m. The body that hits walls, and the base for the inertia |
 | `clearance` | Free space under the floor, m |
 | `wheelbase` | Distance between the axles, m |
+| `tank` | Litres of fuel. 0 = never runs dry. A dry tank stops the engine. The weight of the fuel is not simulated |
 | `inertia` | Around pitch, yaw and roll in kg m². Without it, it is estimated from size and mass |
 | `model`, `paint` | Model of the body, materials to exchange as in [`[[entity]]`](scene-format.md#entity-a-thing) |
 | `eyes` | Eyes of the driver for the cockpit camera, `[x, y, z]` |
@@ -175,6 +176,10 @@ grip = 1.02
 | `wet`, `loose` | Grip on wet asphalt and on gravel, grass, sand, relative to `grip` |
 | `spring` | N/mm of the tyre itself |
 
+Tyres get warm where they slide and roll, wear down, and hold less when they are cold, too hot or worn. A road tyre lasts for an evening; `car.thirst` or `wear` of [`race.start`](racing.md#race) makes it matter in a short race. One that is worn through goes flat, and so does one that `car:puncture(wheel)` or, in a race with [pit stops](racing.md#pit-stops), a hard crash next to it slits open.
+
+In standing water a tyre begins to float: the deeper the water and the faster the car, the less of it touches the road. Rain tyres hold on longer (`wet`), worn ones less long, and the rear wheels run where the front ones have pushed the water aside. `wheels[i].float` tells how far it has got.
+
 ## Help for the driver
 
 `car.help` is one number from 0 to 1, and `assist` in the scene sets it as a word:
@@ -203,7 +208,14 @@ nil if the thing is not a car. Inputs stay until they are changed.
 | `g` | v3 in g: x to the right, y up, z back. Braking is negative z |
 | `slip` | Largest sliding of a wheel: 1 = at its best, more = it slides |
 | `angle` | Degrees between where it points and where it goes: drifting |
-| `wheels` | Four tables, front left, front right, rear left, rear right: `load` (N), `slip`, `angle`, `heat`, `wear`, `surface`, `wet`, `touching`, `travel` (0–1), `spin` (rad/s), `pos` |
+| `wheels` | Four tables, front left, front right, rear left, rear right: `load` (N), `slip`, `angle`, `heat`, `wear`, `surface`, `wet`, `touching`, `travel` (0–1), `spin` (rad/s), `float` (0–1, how much of it swims on water), `flat` (0–1, how much air is missing), `pos` |
+| `fuel`, `tank` | Litres left, and how many fit in |
+| `thirst` | 1. Tyres and fuel go this many times as fast |
+| `tyres`, `make_tyres` | Names of the tyres front and rear, now and as built |
+| `car:fit(name)` | New tyres: a name, `{ front = …, rear = … }`, or nothing for the same again |
+| `car:puncture(wheel, seconds)` | Wheel 1–4 loses its air within this time (1) |
+| `limiter` | m/s the engine does not go beyond, for pit lanes. nil = off |
+| `car:mend(share)` | Takes away this share of the damage (1) |
 | `airborne` | Seconds since the last wheel left the ground |
 | `damage` | 0–1 |
 | `scratches` | Front, rear, left, right, each 0–1: paint that crashes and walls have scraped off. Can be set |

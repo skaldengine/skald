@@ -88,8 +88,10 @@ impl Car {
         let power = (r.f * slide).abs().element_sum();
         let wet = r.touch.map_or(0.0, |c| c.spot.wet);
         let d = &self.tyres[a].desc;
-        let work = Work { power, speed: r.flow.x.abs(), load: r.load, wet };
+        let rate = self.thirst;
+        let work = Work { power, speed: r.flow.x.abs(), load: r.load, wet, rate };
         self.s.wheels[i].heat.step(d, work, self.fixed.tyre_size[a], h);
+        self.leak(i, h);
         let kick = self.s.wheels[i].rate.abs();
         self.grip[i] = r.most;
         let o = &mut self.out.wheels[i];
@@ -101,6 +103,7 @@ impl Car {
         o.most += r.most;
         o.force += push;
         o.slip = o.slip.max(r.rho);
+        o.float = self.tyres[a].float(wet, r.flow.x.abs());
         o.angle = r.slip.y.atan().to_degrees();
         o.slide += slide.length();
         o.flow += r.fwd * -slide.x + r.side * -slide.y;

@@ -1,4 +1,5 @@
 //! `entity.car`: Pedale, Messwerte, Runden und der Fahrer eines Autos. `world:track()` beschreibt die Strecke.
+mod stock;
 mod track;
 mod wheels;
 pub(super) use track::{describe, track, track_at};
@@ -142,6 +143,7 @@ impl UserData for CarRef {
             all.into_iter().map(|id| handle(lua, id)).collect::<R<Vec<_>>>()
         });
         track::laps(f);
+        stock::fields(f);
         f.add_field_method_get("driver", |lua, t| {
             let m = see(lua, t, |v| v.driver.as_ref().map(|d| d.pilot.mood.clone()))?;
             m.map(|m| lua.to_value(&m)).transpose()
@@ -231,6 +233,7 @@ impl UserData for CarRef {
             change(lua, t, |v| (v.car.s, v.lap, v.damage, v.scars) = (s.car, s.lap, s.damage, s.scars))?;
             with(lua, |w| settle(w, t.0))
         });
+        stock::methods(m);
         // Neu gezählte Runden, für ein neues Rennen
         m.add_method("clear_laps", |lua, t, ()| change(lua, t, |v| v.lap = Lap::default()));
     }
