@@ -155,6 +155,7 @@ impl World {
             store: Default::default(),
             store_dirty: false,
             log: vec![],
+            witness: None,
             ai: Default::default(),
             sim: None,
             speech: a.speech()?,

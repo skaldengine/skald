@@ -45,7 +45,12 @@ impl Paint {
         // Für jedes Material ein Hof
         strips.extend((0..looks.len() as u32).map(|k| Strip { look: Some(k), half_width: 0.0, rut: 0.0, color: 0 }));
         Some(Self {
-            of_kind: t.list.works.iter().map(|w| (find(&w.desc.yard).map_or(0, |k| k + 1), w.desc.yard_width)).collect(),
+            of_kind: t
+                .list
+                .works
+                .iter()
+                .map(|w| (find(&w.desc.yard).map_or(0, |k| k + 1), w.desc.yard_width))
+                .collect(),
             first: strips.len() as u32,
             plan: Plan {
                 id: NEXT.fetch_add(1, Ordering::Relaxed),

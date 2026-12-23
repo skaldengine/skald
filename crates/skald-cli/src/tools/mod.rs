@@ -6,6 +6,7 @@ mod docs;
 pub mod listen;
 pub mod motions;
 pub mod pack;
+pub mod playtest;
 pub mod recipe;
 pub mod scene;
 pub mod side_by_side;

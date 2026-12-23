@@ -45,7 +45,7 @@ impl Assets {
         for s in self.list("scenes", "toml") {
             let d = SceneDesc::load(self, &s)?;
             m.extend(d.models().cloned());
-            m.extend(d.sim_models(self)?);
+            m.extend(crate::sim::sim_models(&d, self)?);
             // Figuren kommen unten dazu, Materialien sind keine Modelle
             m.extend(d.preload.into_iter().filter(|n| self.cook.has_mesh(n)));
         }
@@ -115,9 +115,9 @@ impl Assets {
     ) -> Result<(BTreeSet<String>, BTreeSet<String>)> {
         let d = SceneDesc::load(self, scene)?;
         let mut models: BTreeSet<String> = d.models().cloned().collect();
-        models.extend(d.sim_models(self)?);
+        models.extend(crate::sim::sim_models(&d, self)?);
         let mut used: BTreeSet<String> = d.descs().flat_map(|e| e.paint.values().cloned()).collect();
-        used.extend(d.sim_materials(self, mats)?);
+        used.extend(crate::sim::sim_materials(&d, self, mats)?);
         let chars = self.characters()?;
         for n in d.descs().filter_map(|e| e.character.as_ref()).chain(&d.preload).chain(&self.info.preload) {
             if chars.contains(n) {

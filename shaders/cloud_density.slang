@@ -55,7 +55,8 @@ float cloud_form(Frame* f, float3 p, float y, float mip, out float h) {
     // Oben treibt der Wind die Wolke voraus
     float2 zug = q - a->cloud_drift + a->wind * h * 45;
     float4 plan = T2[a->plan].SampleLevel(S_REPEAT, zug / PLAN_SIZE, 0);
-    float platz = remap(plan.r, .80 - w.x * .74, 1.02 - w.x * .62);
+    // Eine geschlossene Decke hat keine Löcher
+    float platz = max(remap(plan.r, .80 - w.x * .74, 1.02 - w.x * .62), saturate(w.x * 5 - 3.6) * .65);
     if (platz <= .01) return 0;
     float art = saturate(w.y + (plan.g - .5) * .5 * (1 - abs(w.y * 2 - 1)));
     float prof = profile(h / lerp(.55 + .45 * platz, 1, saturate(w.x * 1.6 - .8)), art);

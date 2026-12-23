@@ -66,20 +66,20 @@ flow = 0.7
 [[place]]
 ground = true
 wind = true
-columns = "model x z yaw scale"
+columns = "model x y z yaw scale"
 rows = """
-simulation_linde_0 36.7 -47.2 0 0.72
-simulation_linde_1 30.1 -31.5 77 0.77
-simulation_linde_0 18.3 -20.7 154 0.82
-simulation_linde_1 -17.6 -21.9 231 0.87
-simulation_linde_0 -29.3 -30.4 308 0.72
-simulation_linde_1 -37.2 -43.6 25 0.77
-simulation_linde_0 -36.7 -62.8 102 0.82
-simulation_linde_1 -31.3 -76.9 179 0.87
-simulation_linde_0 -19.5 -88.7 256 0.72
-simulation_linde_1 18.8 -87.5 333 0.77
-simulation_linde_0 30.1 -78.5 50 0.82
-simulation_linde_1 37.6 -65.1 127 0.87
+simulation_linde_0 36.7 0 -47.2 0 0.72
+simulation_linde_1 30.1 0 -31.5 77 0.77
+simulation_linde_0 18.3 0 -20.7 154 0.82
+simulation_linde_1 -17.6 0 -21.9 231 0.87
+simulation_linde_0 -29.3 0 -30.4 308 0.72
+simulation_linde_1 -37.2 0 -43.6 25 0.77
+simulation_linde_0 -36.7 0 -62.8 102 0.82
+simulation_linde_1 -31.3 0 -76.9 179 0.87
+simulation_linde_0 -19.5 0 -88.7 256 0.72
+simulation_linde_1 18.8 0 -87.5 333 0.77
+simulation_linde_0 30.1 0 -78.5 50 0.82
+simulation_linde_1 37.6 0 -65.1 127 0.87
 """
 
 # ---------------- Trees: they make room where the town builds and come back when it leaves

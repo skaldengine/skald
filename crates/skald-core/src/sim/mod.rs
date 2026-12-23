@@ -81,23 +81,17 @@ pub fn files(a: &Assets, name: &str) -> Result<Vec<(String, String)>> {
     let all = std::iter::once(main).chain(a.below(&format!("sims/{name}"), "toml"));
     all.map(|f| Ok((f.clone(), a.text(&f)?))).collect()
 }
-/// Gibt es sie, und lässt sie sich lesen?
-pub fn check(a: &Assets, name: &str) -> Result<()> {
-    SimDesc::read(&files(a, name)?, &[]).map(|_| ())
+/// Materialien, die sie auf den Boden malt
+pub(crate) fn sim_materials(d: &SceneDesc, a: &Assets, mats: &[(String, MaterialDesc)]) -> Result<Vec<String>> {
+    let Some(n) = &d.sim else { return Ok(vec![]) };
+    let all = SimDesc::read(&files(a, n)?, &[])?.materials();
+    if let Some(m) = all.iter().find(|m| !mats.iter().any(|x| x.0 == **m)) {
+        anyhow::bail!("sims/{n}.toml: there is no material '{m}' for the ground");
+    }
+    Ok(all)
 }
-impl SceneDesc {
-    /// Materialien, die sie auf den Boden malt
-    pub(crate) fn sim_materials(&self, a: &Assets, mats: &[(String, MaterialDesc)]) -> Result<Vec<String>> {
-        let Some(n) = &self.sim else { return Ok(vec![]) };
-        let all = SimDesc::read(&files(a, n)?, &[])?.materials();
-        if let Some(m) = all.iter().find(|m| !mats.iter().any(|x| x.0 == **m)) {
-            anyhow::bail!("sims/{n}.toml: there is no material '{m}' for the ground");
-        }
-        Ok(all)
-    }
-    pub(crate) fn sim_models(&self, a: &Assets) -> Result<Vec<String>> {
-        self.sim.as_ref().map_or(Ok(vec![]), |n| models(a, n))
-    }
+pub(crate) fn sim_models(d: &SceneDesc, a: &Assets) -> Result<Vec<String>> {
+    d.sim.as_ref().map_or(Ok(vec![]), |n| models(a, n))
 }
 /// Boden der ersten Szene, in der diese Simulation läuft, sonst eine trockene Ebene. Für Läufe ohne Welt
 pub fn land(a: &Assets, name: &str) -> Result<Box<dyn Land>> {
