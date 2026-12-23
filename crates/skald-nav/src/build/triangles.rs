@@ -14,7 +14,11 @@ fn left_on(a: P, b: P, c: P) -> bool {
 }
 fn between(a: P, b: P, c: P) -> bool {
     area2(a, b, c) == 0
-        && if a.0 != b.0 { (a.0.min(b.0)..=a.0.max(b.0)).contains(&c.0) } else { (a.1.min(b.1)..=a.1.max(b.1)).contains(&c.1) }
+        && if a.0 != b.0 {
+            (a.0.min(b.0)..=a.0.max(b.0)).contains(&c.0)
+        } else {
+            (a.1.min(b.1)..=a.1.max(b.1)).contains(&c.1)
+        }
 }
 fn cross(a: P, b: P, c: P, d: P) -> bool {
     let z = [area2(a, b, c), area2(a, b, d), area2(c, d, a), area2(c, d, b)];

@@ -1,0 +1,13 @@
+[[entity]]
+model = "hoehle_buddha_ganz"
+pos = [-35.5, 0.354, -6]
+rot = [260.407, 0, 0]
+scale = 15
+tags = ["heiliger"]
+
+[[entity]]
+model = "hoehle_buddha_ganz"
+pos = [36.5, 1.122, -6]
+rot = [99.335, 0, 0]
+scale = 15.5
+tags = ["heiliger"]

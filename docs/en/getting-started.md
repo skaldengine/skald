@@ -73,7 +73,7 @@ This reads a glTF 2.0 file (`.glb` or `.gltf`) and writes everything the game ne
 | `models/<name>.skraw` | The mesh, with its skeleton if it has one |
 | `textures/<set>_*.png` | One texture set per material, scaled to sizes that are powers of two |
 | `materials.toml` | New sections at the end. Sections that exist already stay as they are. Delete one and import again to get it fresh. |
-| `characters/<name>.toml`, `anims/<name>.toml` | Only for a human skeleton, and only if they do not exist yet |
+| `characters/<name>.toml`, `anims/<name>.toml` | Only for a human or animal skeleton, and only if they do not exist yet |
 
 Then name the model in a scene:
 
@@ -179,7 +179,7 @@ In a second terminal, take a picture. The examples use the demo `winterwacht`. F
 skald look --at boss --side front
 ```
 
-`boss` is the name of an entity in `games/winterwacht/scenes/winterwacht.toml`. The image is written to `cache/dev/look.png`, and the view is remembered for later comparisons.
+`boss` is the name of an entity in `games/winterwacht/scenes/winterwacht/arena.toml`. The image is written to `cache/dev/look.png`, and the view is remembered for later comparisons.
 
 Now open `games/winterwacht/scenes/winterwacht.toml`, change `fog = 0.006` to `fog = 0.03` and save. The game reloads and returns to the moment it was in. Then ask what happened:
 
@@ -203,6 +203,8 @@ games/mygame/
   anims/*.toml         movements as timed poses
   cutscenes/*.toml     camera, dialogue, sound
   bots/*.luau          test players
+  settings.toml        optional: options of the game, languages, other defaults
+  input.toml           optional: own actions and other keys
   pictures.toml        fixed views for image comparison
   models/, textures/, sounds/, terrain.hgt    the game's own assets
 ```

@@ -40,8 +40,9 @@ pub fn corners(
     let v = (0..f.n).map(corner).collect();
     Ok(Corners { v, normals: nrm.is_some(), tangents: tan.is_some() })
 }
-/// Ohne Normalen ist jedes Dreieck flach und bekommt eigene Ecken
-pub fn flatten(v: &mut Vec<Vertex>, skin: &mut Vec<Skin>, idx: &mut Vec<u32>) {
+/// Ohne Normalen ist jedes Dreieck flach und bekommt eigene Ecken. `source`: Ecke der Datei
+pub fn flatten(v: &mut Vec<Vertex>, skin: &mut Vec<Skin>, source: &mut Vec<u32>, idx: &mut Vec<u32>) {
+    *source = idx.iter().map(|i| source[*i as usize]).collect();
     *v = idx.iter().map(|i| v[*i as usize]).collect();
     if !skin.is_empty() {
         *skin = idx.iter().map(|i| skin[*i as usize]).collect();

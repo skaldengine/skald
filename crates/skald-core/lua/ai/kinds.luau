@@ -114,7 +114,15 @@ function M.archer(e, o)
             local dir = shot.aim(from, ahead, speed)
             if dir and foe.alive and nav:sees(from, foe.pos + v3(0, 1.2, 0)) then
                 dir = vector.normalize(dir + v3(rand(-err, err), rand(-err, err) * 0.5, rand(-err, err)) * 0.0175)
-                shot.fire({ from = from, dir = dir, speed = speed, by = me.f, act = b, model = o.arrow, scale = b.scale })
+                shot.fire({
+                    from = from,
+                    dir = dir,
+                    speed = speed,
+                    by = me.f,
+                    act = b,
+                    model = o.arrow,
+                    scale = b.scale,
+                })
                 emit("ai:loose", { me = me, who = e, pos = from })
             end
             wait(math.max(0, secs - free))
@@ -242,7 +250,8 @@ end
 
 -- Bewohner: Tageslauf, Angst. o: { plan = { {6, "work"}, … }, safe = "home" }
 function M.civilian(e, o)
-    local list = { parts.routine(o.plan or { { 0, "talk" } }), parts.flee({ safe = o.safe, shy = o.shy, speed = o.speed }) }
+    local flee = parts.flee({ safe = o.safe, shy = o.shy, speed = o.speed })
+    local list = { parts.routine(o.plan or { { 0, "talk" } }), flee }
     return base(e, o, "civilian", { fov = 150, range = 16, quick = 0.8 }, list)
 end
 

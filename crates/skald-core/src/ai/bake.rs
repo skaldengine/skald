@@ -58,12 +58,8 @@ impl Quarry {
         let build = || {
             let h = self.height.as_deref();
             let land = |x: f32, z: f32| Some(h.map_or((0.0, 1.0), |h| (h.at(x, z), h.normal(x, z).y)));
-            let site = Site {
-                shapes: &shapes,
-                land: &land,
-                water: &|x, z| self.water.at(x, z).map(|w| w.y),
-                marks: &marks,
-            };
+            let site =
+                Site { shapes: &shapes, land: &land, water: &|x, z| self.water.at(x, z).map(|w| w.y), marks: &marks };
             Arc::new(skald_nav::build(&site, b, &self.raster, at))
         };
         (net, key, Some(self.store.get(&key).cloned().unwrap_or_else(build)))

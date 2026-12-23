@@ -1,10 +1,18 @@
 -- scene: ki
 -- time: 260
--- Bot for `skald test`: gets the seal through the ditch and the breach without being seen, then walks into the light and
--- fights. Fails if somebody notices the thief, if nobody defends the fort, or if more than two strike at once.
+-- Bot for `skald test`: gets the seal through the ditch and the breach without being seen, then walks into the light
+-- and fights. Fails if somebody notices the thief, if nobody defends the fort, or if more than two strike at once.
 local combat = require("skald/combat")
 local ai = require("skald/ai")
-local HIN = { v3(23, 0, 33), v3(27, 0, 22), v3(23.4, 0, 10), v3(22.6, 0, -3.4), v3(17.5, 0, -4.1), v3(15.2, 0, -4.4), v3(12.3, 0, -8.7) }
+local HIN = {
+    v3(23, 0, 33),
+    v3(27, 0, 22),
+    v3(23.4, 0, 10),
+    v3(22.6, 0, -3.4),
+    v3(17.5, 0, -4.1),
+    v3(15.2, 0, -4.4),
+    v3(12.3, 0, -8.7),
+}
 local k, way, i, last = 1, nil, 1, 0
 local phase, since, fought = "sneak", 0, 0
 
@@ -40,7 +48,8 @@ return function()
     if phase == "sneak" then
         if store.seen then
             for _, m in ai.list do
-                if m.level == "combat" then fail(m.e.name .. " saw the thief on the way in, at " .. tostring(hero.pos)) end
+                local who = m.e.name
+                if m.level == "combat" then fail(`{who} saw the thief on the way in, at {hero.pos}`) end
             end
             fail("somebody saw the thief on the way in, at " .. tostring(hero.pos))
         end
@@ -74,7 +83,8 @@ return function()
     end
     if (store.most or 0) > 2 then fail(store.most .. " guards struck at once, only two may") end
     if down >= 2 then
-        pass(string.format("seal taken unseen, then %d guards beaten in %.0f s, at most %d at once", down, time.now - since, store.most or 0))
+        local secs = math.floor(time.now - since)
+        pass(`seal taken unseen, then {down} guards beaten in {secs} s, at most {store.most or 0} at once`)
     end
     if time.now - since > 40 and not store.seen then fail("nobody noticed a thief who runs through the yard") end
     if not close or near > 2.6 then

@@ -51,11 +51,14 @@ pub(super) fn hue(c: [f32; 4]) -> ([f32; 3], f32) {
 pub fn beam(out: &mut Vec<RibbonVert>, eye: Vec3, (a, b): (Vec3, Vec3), wide: f32, color: [f32; 4]) {
     let side = (b - a).cross(eye - a).normalize_or(Vec3::X) * wide * 2.5;
     let mut r = Ribbon { verts: std::mem::take(out) };
-    r.quad(Kind::Bolt, Quad {
-        at: [a - side, b - side, b + side, a + side],
-        uv: [[0.0, -1.0], [1.0, -1.0], [1.0, 1.0], [0.0, 1.0]],
-        seed: [0.0; 2],
-        color: [color; 2],
-    });
+    r.quad(
+        Kind::Bolt,
+        Quad {
+            at: [a - side, b - side, b + side, a + side],
+            uv: [[0.0, -1.0], [1.0, -1.0], [1.0, 1.0], [0.0, 1.0]],
+            seed: [0.0; 2],
+            color: [color; 2],
+        },
+    );
     *out = r.verts;
 }

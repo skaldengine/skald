@@ -1,0 +1,158 @@
+//! Geöffnete Dateien eines Spiels und alles, was man mit ihnen tun kann.
+mod address;
+mod disk;
+mod divide;
+mod edit;
+mod file;
+mod gather;
+mod history;
+mod link;
+mod merge;
+mod prefab;
+mod query;
+mod recover;
+mod rows;
+mod structure;
+
+pub use disk::{Conflict, Refresh, Saved};
+pub use divide::{LONG, Split};
+pub use history::Changes;
+pub use query::Info;
+
+use crate::{ThingId, text::Block};
+use anyhow::{Context, Result, ensure};
+use file::File;
+use history::History;
+use std::{
+    collections::BTreeMap,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
+
+/// Alle geöffneten Dateien eines Spiels. Pfade gelten ab dem Spielordner und benutzen `/`: `scenes/klamm/rocks.toml`.
+pub struct Project {
+    game: PathBuf,
+    files: BTreeMap<String, File>,
+    /// Geöffnete Szenen, damit neue Dateien in ihrem Ordner auffallen
+    scenes: Vec<String>,
+    history: History,
+    next: u32,
+    revision: u64,
+    /// Stand, aus dem die laufende Welt entstand
+    shown: link::Shown,
+    conflicts: Vec<Conflict>,
+}
+
+impl Project {
+    /// `game` ist der Ordner des Spiels, `games/klamm`. Gelesen wird noch nichts.
+    pub fn new(game: impl AsRef<Path>) -> Self {
+        Self {
+            game: game.as_ref().into(),
+            files: BTreeMap::new(),
+            scenes: vec![],
+            history: History::default(),
+            next: 1,
+            revision: 0,
+            shown: Default::default(),
+            conflicts: vec![],
+        }
+    }
+    pub fn game(&self) -> &Path {
+        &self.game
+    }
+    /// Alle Dateien einer Szene öffnen, dazu die Prefabs, die sie benutzt. Schon Geöffnetes bleibt, wie es ist.
+    pub fn open_scene(&mut self, name: &str) -> Result<()> {
+        let main = format!("scenes/{name}.toml");
+        self.open(&main)?;
+        for f in self.below(&format!("scenes/{name}")) {
+            self.open(&f)?;
+        }
+        if !self.scenes.iter().any(|s| s == name) {
+            self.scenes.push(name.into());
+        }
+        self.open_prefabs()
+    }
+    /// Eine einzelne Datei öffnen: `materials.toml`, `characters/held.toml`, `prefabs/house.toml`, …
+    pub fn open(&mut self, file: &str) -> Result<()> {
+        if let Some(f) = self.files.get(file) {
+            ensure!(!f.is_gone(), "{file} is deleted, the next save removes it");
+            return Ok(());
+        }
+        let text = std::fs::read_to_string(self.game.join(file))
+            .with_context(|| format!("{} is missing", self.game.join(file).display()))?;
+        let f = File::read(&text, || fresh(&mut self.next)).with_context(|| format!("error in {file}"))?;
+        self.files.insert(file.into(), f);
+        Ok(())
+    }
+    /// Alle Dateien eines Ordners öffnen, z. B. `materials`. Rückgabe: ihre Pfade
+    pub fn open_folder(&mut self, dir: &str) -> Result<Vec<String>> {
+        let all = self.below(dir);
+        all.iter().try_for_each(|f| self.open(f))?;
+        Ok(all)
+    }
+    /// Neue, leere Datei. Auf der Platte entsteht sie beim Speichern.
+    pub fn create(&mut self, file: &str) -> Result<()> {
+        ensure!(file.ends_with(".toml") && !file.contains('\\'), "'{file}' has to be a path like scenes/x/rocks.toml");
+        ensure!(!file.split('/').any(|p| p.is_empty() || p == ".."), "'{file}' has to stay inside the game folder");
+        let old = self.files.get(file);
+        let free = old.map_or_else(|| !self.game.join(file).exists(), |f| f.is_gone());
+        ensure!(free, "{file} already exists");
+        let disk = old.and_then(|f| f.disk.clone());
+        self.edit(&format!("New file {file}"), |p| {
+            p.touch(file);
+            let id = fresh(&mut p.next);
+            p.files.insert(file.into(), File { disk, ..File::empty(id) });
+            Ok(())
+        })
+    }
+    /// Öffnen, oder anlegen, wenn es sie nicht gibt
+    pub fn open_or_create(&mut self, file: &str) -> Result<()> {
+        let gone = self.files.get(file).map_or_else(|| !self.game.join(file).exists(), |f| f.is_gone());
+        if gone { self.create(file) } else { self.open(file) }
+    }
+    /// Steigt mit jeder Änderung
+    pub fn revision(&self) -> u64 {
+        self.revision
+    }
+    /// Prefabs öffnen, die in geöffneten Dateien vorkommen, auch verschachtelte
+    fn open_prefabs(&mut self) -> Result<()> {
+        loop {
+            let used = self.used_prefabs();
+            let new: Vec<_> = used.into_iter().filter(|f| !self.files.contains_key(f)).collect();
+            let new: Vec<_> = new.into_iter().filter(|f| self.game.join(f).exists()).collect();
+            if new.is_empty() {
+                return Ok(());
+            }
+            new.iter().try_for_each(|f| self.open(f))?;
+        }
+    }
+    fn used_prefabs(&self) -> Vec<String> {
+        let all = self.files.values().flat_map(|f| f.blocks.iter()).filter(|b| b.list && b.key == "prefab");
+        all.filter_map(|b| Some(format!("prefabs/{}.toml", b.values().get("prefab")?.as_str()?))).collect()
+    }
+    /// Alle `.toml` unter einem Ordner, in der Reihenfolge der Engine
+    fn below(&self, dir: &str) -> Vec<String> {
+        let all = skald_core::files::walk(self.game.join(dir)).into_iter();
+        let mut v: Vec<String> = all
+            .filter(|p| p.extension().is_some_and(|x| x == "toml"))
+            .filter_map(|p| Some(p.strip_prefix(&self.game).ok()?.to_str()?.replace('\\', "/")))
+            .collect();
+        v.sort();
+        v
+    }
+    /// Datei und Stelle eines Dings
+    fn at(&self, id: ThingId) -> Option<(&str, usize)> {
+        self.files.iter().find_map(|(n, f)| Some((n.as_str(), f.position(id)?)))
+    }
+    fn block(&self, id: ThingId) -> Option<&Arc<Block>> {
+        let (f, i) = self.at(id)?;
+        self.files[f].blocks.get(i)
+    }
+    fn need(&self, id: ThingId) -> Result<(String, usize)> {
+        self.at(id).map(|(f, i)| (f.to_string(), i)).with_context(|| format!("thing {} does not exist any more", id.0))
+    }
+}
+fn fresh(next: &mut u32) -> ThingId {
+    *next += 1;
+    ThingId(*next - 1)
+}

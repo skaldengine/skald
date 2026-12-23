@@ -27,12 +27,8 @@ impl Lamps {
         }
         if w.time - self.time > 0.1 || w.time < self.time || self.list.is_empty() {
             self.time = w.time;
-            self.list = w
-                .lights()
-                .0
-                .iter()
-                .map(|l| (l.pos.into(), lum(l.color), l.range, l.dir.into(), l.cone))
-                .collect();
+            self.list =
+                w.lights().0.iter().map(|l| (l.pos.into(), lum(l.color), l.range, l.dir.into(), l.cone)).collect();
         }
         let l = self.measure(w, p);
         if let Some(id) = id {

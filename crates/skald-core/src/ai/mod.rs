@@ -14,7 +14,7 @@ mod walk;
 pub use door::Door;
 pub use nav::{Nav, Net};
 pub use seek::{Found, Seek, Test};
-pub use sense::{sight_clear, Heard, Noise, Profile, SenseDesc, Senses, Track};
+pub use sense::{Heard, Noise, Profile, SenseDesc, Senses, Track, sight_clear};
 pub use show::Show;
 pub use walk::{Goal, Mover, Order, Phase, Walk};
 

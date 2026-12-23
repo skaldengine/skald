@@ -6,7 +6,7 @@ use super::{
     error::bad,
 };
 use crate::{
-    ai::{Nav, Noise, Seek, Test, sight_clear},
+    ai::{Nav, Noise, sight_clear},
     world::World,
 };
 use glam::Vec3;
@@ -26,7 +26,7 @@ struct PathOpts {
     agent: Option<String>,
     costs: BTreeMap<String, f32>,
 }
-fn mesh<T>(w: &mut World, f: impl FnOnce(&mut Nav, &World) -> R<T>) -> R<T> {
+pub(super) fn mesh<T>(w: &mut World, f: impl FnOnce(&mut Nav, &World) -> R<T>) -> R<T> {
     let mut ai = std::mem::take(&mut w.ai);
     let r = match &mut ai.nav {
         Some(n) => f(n, w),
@@ -58,7 +58,7 @@ impl UserData for NavU {
         doors(m);
         senses(m);
         air(m);
-        m.add_method("seek", seek);
+        m.add_method("seek", |lua, _, t| super::seek::seek(lua, t));
         m.add_method("spots", |lua, _, kind: Option<String>| {
             let all = with(lua, |w| w.scene.nav.as_ref().map(|n| n.spot.clone()))?.unwrap_or_default();
             let good = all.into_iter().filter(|s| kind.as_ref().is_none_or(|k| *k == s.kind || s.tags.contains(k)));
@@ -122,6 +122,22 @@ fn ways<M: UserDataMethods<NavU>>(m: &mut M) {
                 let Some(s) = n.spot(0, a.0) else { return Ok((a, true)) };
                 let r = n.nets[0].mesh.ray(s, b.0);
                 Ok((V3(r.at.at), r.wall.is_some()))
+            })
+        })
+    });
+    // Nächster Ort auf dem Weg dorthin, für alle, die sich selbst bewegen. nil = kein Netz unter ihm
+    m.add_method("next", |lua, _, (a, b, name): (V3, V3, Option<String>)| {
+        attempt(lua, |w| {
+            mesh(w, |n, _| {
+                let k = agent(n, name.as_deref())?;
+                let (Some(from), Some(to)) = (n.spot(k, a.0), n.spot(k, b.0)) else { return Ok(None) };
+                if n.nets[k].mesh.ray(from, to.at).wall.is_none() {
+                    return Ok(Some(b));
+                }
+                let mut s = std::mem::take(&mut n.scratch);
+                let p = n.nets[k].mesh.path(&mut s, from, to, &n.filter(&BTreeMap::new()));
+                n.scratch = s;
+                Ok(p.and_then(|p| n.nets[k].mesh.corners(&p, 0, from.at, 1, false).first().map(|c| V3(c.at))))
             })
         })
     });
@@ -215,100 +231,4 @@ fn air<M: UserDataMethods<NavU>>(m: &mut M) {
         Ok(r.map_or((None, false), |(p, whole)| (Some(points(p)), whole)))
     });
     m.add_method("clear", |lua, _, (a, b): (V3, V3)| attempt(lua, |w| sky(w, |s| s.clear(a.0, b.0))));
-}
-
-/// `nav:seek{ at=, radius=, step=, from=, points=, count=, range={ziel, von, bis, gewicht}, cover={ziel, gewicht} … }`
-fn seek(lua: &Lua, _: &NavU, t: Table) -> R<Vec<Table>> {
-    let opt = |k: &str| t.get::<Option<V3>>(k);
-    let Some(center) = opt("at")? else { return bad("nav:seek needs `at`, the place to look around") };
-    let name: Option<String> = t.get("agent")?;
-    let tests = tests(lua, &t)?;
-    let labels: Vec<String> = tests.iter().map(|t| t.0.clone()).collect();
-    let pts: Option<Vec<V3>> = t.get("points")?;
-    let mut s = Seek {
-        center: center.0,
-        radius: t.get::<Option<f32>>("radius")?.unwrap_or(12.0).min(60.0),
-        step: t.get::<Option<f32>>("step")?.unwrap_or(1.6),
-        net: 0,
-        from: opt("from")?.map(|p| p.0),
-        points: pts.unwrap_or_default().into_iter().map(|p| p.0).collect(),
-        tests,
-        most: t.get::<Option<usize>>("count")?.unwrap_or(5),
-    };
-    let found = attempt(lua, |w| {
-        s.net = mesh(w, |n, _| agent(n, name.as_deref()))?;
-        let mut ai = std::mem::take(&mut w.ai);
-        let r = ai.seek(w, &s);
-        w.ai = ai;
-        Ok(r)
-    })?;
-    let one = |f: crate::ai::Found| {
-        let r = lua.create_table()?;
-        (r.set("pos", V3(f.at))?, r.set("score", f.score)?);
-        let n = lua.create_table()?;
-        labels.iter().zip(&f.notes).try_for_each(|(k, v)| n.set(k.as_str(), *v))?;
-        r.set("notes", n)?;
-        Ok(r)
-    };
-    found.into_iter().map(one).collect()
-}
-/// Prüfungen aus der Tabelle. Zahlen am Ende sind Gewichte
-fn tests(lua: &Lua, t: &Table) -> R<Vec<(String, f32, Test)>> {
-    const REST: [&str; 8] = ["at", "radius", "step", "from", "points", "count", "agent", "keep"];
-    let mut keys: Vec<String> = t.clone().pairs::<String, Value>().map(|p| p.map(|p| p.0)).collect::<R<_>>()?;
-    keys.retain(|k| !REST.contains(&&k[..]));
-    keys.sort();
-    let mut out = vec![];
-    for k in keys {
-        let v: Value = t.get(k.as_str())?;
-        let list = v.as_table().cloned();
-        let get = |i: usize| list.as_ref().map_or(Ok(Value::Nil), |l| l.get::<Value>(i));
-        let point = |i: usize| -> R<Vec3> {
-            match if list.is_some() { get(i)? } else { v.clone() } {
-                Value::UserData(u) => {
-                    let id = u.borrow::<Ent>()?.0;
-                    with(lua, |w| w.get(id).map_or(Vec3::ZERO, |e| e.pos))
-                }
-                Value::Vector(v) => Ok(Vec3::new(v.x(), v.y(), v.z())),
-                _ => bad(format!("nav:seek: '{k}' needs a place or an entity")),
-            }
-        };
-        let num = |i: usize, or: f32| -> R<f32> { Ok(get(i)?.as_f32().unwrap_or(or)) };
-        let own = v.as_f32().unwrap_or(1.0);
-        let (weight, test) = match &k[..] {
-            "range" => (num(4, 1.0)?, Test::Range(point(1)?, num(2, 0.0)?, num(3, 10.0)?)),
-            "path" => (own, Test::Path),
-            "sight" => (num(2, 1.0)?, Test::Sight(point(1)?)),
-            "cover" => (num(2, 1.0)?, Test::Cover(point(1)?)),
-            "flank" => {
-                let dir = match get(1)? {
-                    Value::UserData(u) => {
-                        let id = u.borrow::<Ent>()?.0;
-                        with(lua, |w| w.get(id).map_or(Vec3::NEG_Z, |e| e.rot * Vec3::NEG_Z))?
-                    }
-                    _ => return bad("nav:seek: 'flank' needs an entity: { enemy, weight }"),
-                };
-                (num(2, 1.0)?, Test::Flank(point(1)?, dir))
-            }
-            "apart" => {
-                let who: Vec<V3> = match get(1)? {
-                    Value::Table(t) => t.sequence_values::<V3>().collect::<R<_>>()?,
-                    _ => return bad("nav:seek: 'apart' needs a list of places: { { pos, … }, distance, weight }"),
-                };
-                (num(3, 1.0)?, Test::Apart(who.into_iter().map(|p| p.0).collect(), num(2, 3.0)?))
-            }
-            "dark" => (own, Test::Dark),
-            "bright" => (own, Test::Bright),
-            "above" => (num(2, 1.0)?, Test::Above(point(1)?)),
-            "away" => (num(2, 1.0)?, Test::Away(point(1)?)),
-            _ => {
-                return bad(format!(
-                    "nav:seek: there is no test '{k}'. Available: range, path, sight, cover, flank, apart, dark, \
-                     bright, above, away"
-                ));
-            }
-        };
-        out.push((k, weight, test));
-    }
-    Ok(out)
 }

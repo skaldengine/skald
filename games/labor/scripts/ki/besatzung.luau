@@ -11,10 +11,13 @@ local SPEER = {
     { clip = "stoss2", damage = 21, poise = 18, reach = { 1.0, 2.4 }, turn = 260, stop = 0.07, shake = 0.4 },
 }
 local SCHWERT = {
-    { clip = "hieb1", damage = 13, poise = 10, reach = { 0.8, 1.9 }, turn = 300, stop = 0.05, shake = 0.25, speed = 0.8 },
-    { clip = "hieb2", damage = 14, poise = 10, reach = { 0.8, 1.9 }, turn = 300, stop = 0.05, shake = 0.25, speed = 0.8 },
-    { clip = "schwer", damage = 26, poise = 24, reach = { 1.2, 2.4 }, turn = 240, stop = 0.09, shake = 0.5, speed = 0.8 },
+    { clip = "hieb1", damage = 13, poise = 10, reach = { 0.8, 1.9 }, turn = 300, stop = 0.05, shake = 0.25 },
+    { clip = "hieb2", damage = 14, poise = 10, reach = { 0.8, 1.9 }, turn = 300, stop = 0.05, shake = 0.25 },
+    { clip = "schwer", damage = 26, poise = 24, reach = { 1.2, 2.4 }, turn = 240, stop = 0.09, shake = 0.5 },
 }
+for _, h in SCHWERT do
+    h.speed = 0.8
+end
 local BOGEN = {
     clip = "schuss",
     at = 1.36,
@@ -73,7 +76,14 @@ function M.start()
     })
     -- Oben herum, die westliche Treppe hinauf und zurück
     wache("sven", "ki_schwert", v3(-17.8, 3.6, 8), 180, {
-        route = { v3(-17.8, 3.6, 8), v3(-17.4, 3.6, 13.6), v3(-8, 3.6, 13.8), v3(8, 3.6, 13.8), v3(17.4, 3.6, 13.4), v3(17.8, 3.6, 2) },
+        route = {
+            v3(-17.8, 3.6, 8),
+            v3(-17.4, 3.6, 13.6),
+            v3(-8, 3.6, 13.8),
+            v3(8, 3.6, 13.8),
+            v3(17.4, 3.6, 13.4),
+            v3(17.8, 3.6, 2),
+        },
     })
     wache("arn", "ki_speer", v3(-6, 3.6, -15.8), 90, {
         route = { v3(-16.8, 3.6, -14.8), v3(6, 3.6, -15.8), v3(17.4, 3.6, -15.4), v3(4, 0, -11.5) },

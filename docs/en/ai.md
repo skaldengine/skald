@@ -90,7 +90,7 @@ Without any there is one, `human`. Each further one costs its own mesh. A charac
 | `climb` | 0 | Pulls itself up onto ledges of this height |
 | `wade` | 0.9 | Walks through water of this depth |
 
-With `drop`, `leap` or `climb` above 0, jumps are found by themselves along the edges of the mesh. They are off by default because they need animations, see the event `traverse`.
+With `drop`, `leap` or `climb` above 0, jumps are found by themselves along the edges of the mesh. They are off by default because they need animations, see the event `hop`.
 
 ### `[[nav.door]]`
 
@@ -135,6 +135,8 @@ cell = 1
 radius = 0.8
 ```
 
+Every entity with a [`ladder`](traversal.md) is a link by itself.
+
 Costs can also be changed for one walk: `e:go_to(p, { costs = { swamp = 1, water = 10 } })`. `water` and `door` always exist.
 
 ## Walking: `e:go_to`
@@ -157,11 +159,11 @@ e:halt()
 | `costs` | | Costs of zones for this walk |
 | `agent` | by size | Another `[[nav.agent]]` |
 
-`e.going` is `"waiting"`, `"going"`, `"hopping"`, `"there"`, `"blocked"`, `"stuck"` or nil. `"blocked"` means that there is no complete way; the character then goes as close as it can. The [events](scripting.md#events) `arrived`, `blocked`, `stuck` and `traverse` report the same.
+`e.going` is `"waiting"`, `"going"`, `"hopping"`, `"there"`, `"blocked"`, `"stuck"` or nil. `"blocked"` means that there is no complete way; the character then goes as close as it can. The [events](scripting.md#events) `arrived`, `blocked`, `stuck` and `hop` report the same.
 
 Characters keep apart from each other without a script: each one looks a moment ahead and takes its share of the detour. That holds for the player too, who takes no share.
 
-If `traverse` has a listener that plays an animation for jumps and ladders, do it there: `ev.name` is `"jump"`, `"drop"`, `"climb"` or `"ladder"`, `ev.pos` the far end. The movement along the link happens by itself.
+Play the animation for jumps and ladders in `on("hop", …)`: `ev.name` is `"jump"`, `"drop"`, `"climb"` or `"ladder"`, `ev.pos` the far end. The movement along the link happens by itself.
 
 ## `nav` in scripts
 
@@ -170,6 +172,7 @@ If `traverse` has a listener that plays an animation for jumps and ladders, do i
 | `nav.ready` | Does the scene have a mesh? |
 | `nav.busy` | Are tiles being rebuilt? |
 | `nav:path(a, b, { agent, costs })` | `{ points, length, whole }` or nil. `whole = false`: it ends as close as possible |
+| `nav:next(a, b)` | The next place to head for on the way from a to b, for things that move themselves. `skald/beast` and `skald/pack` use it, so packs run around walls in every scene with a mesh. |
 | `nav:reach(a, b)` | Is there any way? Fast |
 | `nav:spot(p)` | Nearest place on the mesh, or nil |
 | `nav:walk(a, b)` | Straight ahead from a to b: where it ends, and whether something was in the way |

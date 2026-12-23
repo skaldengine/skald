@@ -67,7 +67,7 @@ impl Walk {
             f.secs = f.secs();
             c.solid = false;
             let name = f.jump.kind.name().to_string();
-            told = Some(Event::Note { kind: "traverse", who: id, by: 0, pos: f.jump.to, name, value: f.secs });
+            told = Some(Event::Note { kind: "hop", who: id, by: 0, pos: f.jump.to, name, value: f.secs });
         }
         f.t += dt;
         let k = (f.t / f.secs).min(1.0);

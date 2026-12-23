@@ -1,5 +1,6 @@
--- Verstand einer Figur: eine Liste von Möglichkeiten, von denen jede sagt, wie gern sie jetzt dran wäre. Die beste läuft
--- als Ablauf mit wait(), bis sie fertig ist oder eine andere deutlich besser wird. Jede Wahl wird mit Grund notiert.
+-- Verstand einer Figur: eine Liste von Möglichkeiten, von denen jede sagt, wie gern sie jetzt dran wäre. Die beste
+-- läuft als Ablauf mit wait(), bis sie fertig ist oder eine andere deutlich besser wird. Jede Wahl wird mit Grund
+-- notiert.
 local M = { list = {}, by = {}, frame = 0 }
 local Mind = {}
 Mind.__index = Mind
@@ -146,7 +147,8 @@ end
 function Mind:choose(list, depth)
     local now = self.path[depth]
     -- Was nicht unterbrochen werden darf, läuft zu Ende
-    if now and now.run and not now.run.dead and now.o.lock and (now.o.lock == true or time.now - now.t < now.o.lock) then
+    local lock = now and now.run and not now.run.dead and now.o.lock
+    if lock and (lock == true or time.now - now.t < lock) then
         return
     end
     if now and now.run and now.run.dead then
@@ -259,7 +261,7 @@ function M.who(name)
     for _, h in me.log do
         table.insert(history, { ago = time.now - h.t, kind = h.kind, name = h.name, why = h.why, score = h.score })
     end
-    local top = me.path[1]
+    local top, f = me.path[1], me.foe
     return {
         name = e.name,
         kind = me.kind or "",
@@ -271,7 +273,7 @@ function M.who(name)
         hp = me.f and me.f.hp,
         squad = me.squad and me.squad.name,
         token = me.token,
-        foe = me.foe and { name = me.foe.who.name, aware = me.foe.aware, seen = me.foe.seen, since = me.foe.since, how = me.foe.how },
+        foe = f and { name = f.who.name, aware = f.aware, seen = f.seen, since = f.since, how = f.how },
         options = options,
         history = history,
     }

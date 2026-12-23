@@ -2,10 +2,10 @@
 use super::app::{App, State};
 use winit::{
     application::ApplicationHandler,
-    event::{DeviceEvent, DeviceId, ElementState, WindowEvent},
+    event::{DeviceEvent, DeviceId, ElementState, MouseScrollDelta, WindowEvent},
     event_loop::ActiveEventLoop,
     keyboard::{KeyCode, PhysicalKey},
-    window::{CursorGrabMode, Fullscreen, WindowId},
+    window::{CursorGrabMode, WindowId},
 };
 
 impl App {
@@ -31,18 +31,23 @@ impl App {
         if !on {
             self.keys.clear();
             self.grab(false);
-        } else if !self.o.dev && self.running() {
-            self.grab(true);
+        } else {
+            // Unterdessen kann die Tastatur gewechselt oder ein Kopfhörer eingesteckt worden sein
+            self.survey = true;
+            self.ask_for_outputs();
         }
     }
     /// Tasten, die nicht dem Spiel gehören: Vollbild, Maus frei, Anzeige, Pause
     fn hotkey(&mut self, k: KeyCode) {
         match (k, &mut self.state) {
             (KeyCode::F11, _) => {
-                if let Some(w) = &self.window {
-                    let full = w.fullscreen().is_some();
-                    w.set_fullscreen(if full { None } else { Some(Fullscreen::Borderless(None)) });
+                let full = self.window.as_ref().is_some_and(|w| w.fullscreen().is_some());
+                let mode = if full { "window" } else { "borderless" };
+                // Über das Skript, damit es gespeichert wird und im Menü steht
+                if let Some(s) = self.session() {
+                    let _ = s.e.game.eval(&format!("settings:set('display.mode', '{mode}')"));
                 }
+                (self.o.mode, self.survey) = (None, true);
             }
             (KeyCode::Escape, _) if self.o.dev => self.grab(false),
             (KeyCode::F1, Some(State::Running(s))) => s.overlay = (s.overlay + 1) % 3,
@@ -68,12 +73,21 @@ impl ApplicationHandler for App {
             WindowEvent::MouseInput { state, button, .. } => {
                 let down = state == ElementState::Pressed;
                 // Der erste Klick fängt nur die Maus ein
-                if down && !self.grabbed && self.running() {
+                let cursor = self.session().is_some_and(|s| s.e.game.world.borrow().desk.cursor);
+                if down && !self.grabbed && !cursor && self.running() {
                     self.grab(true);
                 } else {
                     self.keys.button(button, down);
                 }
             }
+            WindowEvent::CursorMoved { position: p, .. } => {
+                let h = self.window.as_ref().map_or(1080, |w| w.inner_size().height.max(1)) as f64;
+                self.keys.pointed(glam::Vec2::new((p.x * 1080.0 / h) as f32, (p.y * 1080.0 / h) as f32));
+            }
+            WindowEvent::MouseWheel { delta, .. } => self.keys.scrolled(match delta {
+                MouseScrollDelta::LineDelta(_, y) => y,
+                MouseScrollDelta::PixelDelta(p) => p.y as f32 / 60.0,
+            }),
             WindowEvent::KeyboardInput { event, .. } if !event.repeat => {
                 let PhysicalKey::Code(k) = event.physical_key else { return };
                 let down = event.state == ElementState::Pressed;

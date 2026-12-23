@@ -1,0 +1,241 @@
+//! Seile: eine Kette aus Punkten, die schwingt, auf Dingen aufliegt und eine Figur trägt. Wo jemand hängt, ist das
+//! Seil darüber gespannt, darunter baumelt der Rest.
+use crate::phys::Touch;
+use glam::{Quat, Vec3};
+use serde::{Deserialize, Serialize};
+
+/// `rope = { … }` an einem Ding mit einer Seilfigur. Es hängt an `pos`.
+#[derive(Clone, Deserialize, Serialize, Debug)]
+#[serde(default, deny_unknown_fields)]
+pub struct RopeDesc {
+    /// Meter, 0 = so lang wie das Modell
+    pub length: f32,
+    /// Das andere Ende ist hier fest, sonst hängt es frei
+    pub end: Option<Vec3>,
+    /// Figuren können daran klettern
+    pub climb: bool,
+    pub radius: f32,
+}
+impl Default for RopeDesc {
+    fn default() -> Self {
+        Self { length: 0.0, end: None, climb: true, radius: 0.018 }
+    }
+}
+/// Wer daran hängt: Hände bei `s` Metern vom Anfang, Füße etwas tiefer
+#[derive(Clone, Copy, Debug)]
+pub struct Load {
+    pub s: f32,
+    pub hand: Vec3,
+    /// Klemmt das Seil zwischen den Füßen
+    pub foot: Option<Vec3>,
+    /// Wurf: Das Ende fliegt noch von der Hand zum Haken, 0..1
+    pub throw: Option<f32>,
+}
+const NODE: f32 = 0.2;
+const PARTS: usize = 6;
+const GRAVITY: f32 = 14.0;
+
+#[derive(Clone, Debug)]
+pub struct Cord {
+    pub desc: RopeDesc,
+    pub len: f32,
+    pub p: Vec<Vec3>,
+    v: Vec<Vec3>,
+    /// Sekunden ohne Bewegung
+    still: f32,
+    held: bool,
+    /// In diesem Bild schon bewegt
+    pub fresh: bool,
+}
+impl Cord {
+    pub fn new(desc: RopeDesc, at: Vec3, model: f32) -> Self {
+        let len = if desc.length > 0.0 { desc.length } else { model }.max(0.4);
+        let n = ((len / NODE).ceil() as usize).clamp(4, 80) + 1;
+        let d = desc.end.map_or(Vec3::NEG_Y * len, |e| e - at);
+        let p = (0..n).map(|k| at + d * k as f32 / (n - 1) as f32).collect();
+        Self { desc, len, p, v: vec![Vec3::ZERO; n], still: 0.0, held: false, fresh: false }
+    }
+    /// Seitliche Richtung an jedem Punkt, ohne dass sich das Seil um sich selbst verdreht
+    pub fn sides(&self) -> Vec<Vec3> {
+        let mut last = Vec3::NEG_Y;
+        let mut side = Vec3::NEG_Z;
+        let n = self.p.len();
+        (0..n)
+            .map(|k| {
+                let k = k.min(n - 2);
+                let d = (self.p[k + 1] - self.p[k]).normalize_or(last);
+                side = Quat::from_rotation_arc(last, d) * side;
+                last = d;
+                side
+            })
+            .collect()
+    }
+    fn seg(&self) -> f32 {
+        self.len / (self.p.len() - 1) as f32
+    }
+    /// Punkt `s` Meter vom Anfang
+    pub fn at(&self, s: f32) -> Vec3 {
+        let x = (s / self.seg()).clamp(0.0, (self.p.len() - 1) as f32);
+        let k = (x as usize).min(self.p.len() - 2);
+        self.p[k].lerp(self.p[k + 1], x - k as f32)
+    }
+    /// Nächste Stelle zu `q`: Abstand und Meter vom Anfang
+    pub fn nearest(&self, q: Vec3) -> (f32, f32) {
+        let seg = self.seg();
+        let mut best = (f32::MAX, 0.0);
+        for (k, w) in self.p.windows(2).enumerate() {
+            let d = w[1] - w[0];
+            let t = ((q - w[0]).dot(d) / d.length_squared().max(1e-9)).clamp(0.0, 1.0);
+            let far = (w[0] + d * t).distance(q);
+            if far < best.0 {
+                best = (far, (k as f32 + t) * seg);
+            }
+        }
+        best
+    }
+    pub fn asleep(&self) -> bool {
+        self.still > 1.5
+    }
+    /// Ein Bild. `at`: wo der Anfang fest ist
+    pub fn step(&mut self, at: Vec3, load: Option<Load>, wind: Vec3, dt: f32, feel: &Touch) {
+        let moved = self.p[0].distance(at) > 1e-4;
+        if load.is_some() || moved || self.held {
+            self.still = 0.0;
+        }
+        self.held = load.is_some();
+        if self.asleep() || dt <= 0.0 {
+            return;
+        }
+        if let Some(l) = load.filter(|l| l.throw.is_some()) {
+            return self.fly(at, l);
+        }
+        let (n, seg, h) = (self.p.len(), self.seg(), dt / PARTS as f32);
+        let fixed = self.pins(at, load.as_ref());
+        // Punkte, die gehalten werden, wandern in Stücken an ihren neuen Ort
+        let from = self.p.clone();
+        let old = self.p.clone();
+        for part in 1..=PARTS {
+            let k = part as f32 / PARTS as f32;
+            let was = self.p.clone();
+            for i in 0..n {
+                match fixed[i] {
+                    Some(to) => self.p[i] = from[i].lerp(to, k),
+                    None => {
+                        let drag = (wind * 0.35 - self.v[i]) * 0.35;
+                        self.v[i] += (Vec3::NEG_Y * GRAVITY + drag) * h;
+                        self.p[i] += self.v[i] * h;
+                    }
+                }
+            }
+            for _ in 0..3 {
+                for i in 0..n - 1 {
+                    let d = self.p[i + 1] - self.p[i];
+                    let len = d.length();
+                    if len <= seg {
+                        continue;
+                    }
+                    let c = d * (1.0 - seg / len);
+                    match (fixed[i].is_some(), fixed[i + 1].is_some()) {
+                        (true, true) => {}
+                        (true, false) => self.p[i + 1] -= c,
+                        (false, true) => self.p[i] += c,
+                        _ => (self.p[i], self.p[i + 1]) = (self.p[i] + c * 0.5, self.p[i + 1] - c * 0.5),
+                    }
+                }
+            }
+            let calm = (-0.5 * h).exp();
+            for i in 0..n {
+                self.v[i] = ((self.p[i] - was[i]) / h * calm).clamp_length_max(30.0);
+            }
+        }
+        for i in 0..n {
+            if fixed[i].is_none()
+                && let Some((to, normal)) = feel.outside(self.p[i], self.desc.radius + 0.004)
+            {
+                self.p[i] = to;
+                let into = self.v[i].dot(normal).min(0.0);
+                self.v[i] = (self.v[i] - normal * into) * (-9.0 * dt).exp();
+            }
+        }
+        let most = self.p.iter().zip(&old).map(|(a, b)| a.distance_squared(*b)).fold(0.0, f32::max).sqrt();
+        self.still = if most < 0.02 * dt { self.still + dt } else { 0.0 };
+    }
+    /// Welche Punkte nicht frei sind und wohin sie gehören
+    fn pins(&self, at: Vec3, load: Option<&Load>) -> Vec<Option<Vec3>> {
+        let (n, seg) = (self.p.len(), self.seg());
+        let mut out = vec![None; n];
+        out[0] = Some(at);
+        if let Some(e) = self.desc.end {
+            out[n - 1] = Some(e);
+        }
+        let Some(l) = load else { return out };
+        let long = l.hand.distance(l.foot.unwrap_or(l.hand));
+        for (i, o) in out.iter_mut().enumerate().skip(1) {
+            let s = i as f32 * seg;
+            if s <= l.s {
+                *o = Some(at.lerp(l.hand, s / l.s.max(1e-3)));
+            } else if let Some(f) = l.foot.filter(|_| s <= l.s + long) {
+                *o = Some(l.hand.lerp(f, (s - l.s) / long.max(1e-3)));
+            } else {
+                break;
+            }
+        }
+        // Der letzte gehaltene Punkt liegt selten genau auf einem Knoten, der nächste hängt an ihm
+        out
+    }
+    /// Der Haken fliegt: Das Seil spannt sich in Wellen von der Hand zu ihm, der Rest hängt unter der Hand
+    fn fly(&mut self, at: Vec3, l: Load) {
+        let t = l.throw.unwrap_or(1.0).clamp(0.0, 1.0);
+        let tip = l.hand.lerp(at, t) + Vec3::Y * (t * (1.0 - t) * 1.2);
+        let d = tip - l.hand;
+        let (long, seg) = (d.length(), self.seg());
+        let side = d.cross(Vec3::Y).normalize_or(Vec3::X);
+        for i in 0..self.p.len() {
+            let s = i as f32 * seg;
+            let new = if s <= long {
+                let x = s / long.max(1e-3);
+                let wave = (x * 19.0 + t * 9.0).sin() * x * (1.0 - x) * (1.0 - t) * 0.9;
+                tip - d * x + side * wave + Vec3::NEG_Y * x * (1.0 - x) * 0.3 * (1.0 - t)
+            } else {
+                l.hand - Vec3::Y * (s - long)
+            };
+            (self.p[i], self.v[i]) = (new, Vec3::ZERO);
+        }
+    }
+    pub fn shift(&mut self, by: Vec3) {
+        self.p.iter_mut().for_each(|p| *p += by);
+        self.desc.end = self.desc.end.map(|e| e + by);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::phys::Phys;
+    #[test]
+    fn ropes_keep_their_length_and_fall_asleep() {
+        let p = Phys::default();
+        let feel = Touch { phys: &p, height: None, own: 0 };
+        let at = Vec3::Y * 8.0;
+        let mut c = Cord::new(RopeDesc { length: 5.0, ..Default::default() }, at, 0.0);
+        c.v.iter_mut().enumerate().for_each(|(i, v)| *v = Vec3::X * i as f32 * 0.2);
+        let long = |c: &Cord| c.p.windows(2).map(|w| w[0].distance(w[1])).sum::<f32>();
+        let mut far = 0.0f32;
+        for _ in 0..240 {
+            c.step(at, None, Vec3::ZERO, 1.0 / 60.0, &feel);
+            assert!(long(&c) < 5.12, "{}", long(&c));
+            far = far.max(c.p.last().unwrap().x);
+        }
+        assert!(far > 1.0);
+        let load = Load { s: 3.0, hand: Vec3::new(1.0, 5.2, 0.0), foot: None, throw: None };
+        for _ in 0..60 {
+            c.step(at, Some(load), Vec3::ZERO, 1.0 / 60.0, &feel);
+        }
+        assert!(c.at(3.0).distance(load.hand) < 0.12 && c.at(1.5).distance(at.lerp(load.hand, 0.5)) < 0.01);
+        assert!((c.nearest(load.hand).1 - 3.0).abs() < 0.15);
+        for _ in 0..5000 {
+            c.step(at, None, Vec3::ZERO, 1.0 / 60.0, &feel);
+        }
+        assert!(c.asleep() && c.p.last().unwrap().distance(Vec3::Y * 3.0) < 0.05);
+    }
+}

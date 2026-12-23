@@ -4,9 +4,9 @@ use rayon::prelude::*;
 use skald_core::{
     assets::{Assets, Needs},
     files::{Item, list, walk},
-
     scene::SceneDesc,
     script::Game,
+    world::CharDesc,
 };
 use skald_render::Renderer;
 use std::{
@@ -31,6 +31,10 @@ impl Items {
         i.sources(a)?;
         i.nets(a)?;
         i.sounds(a);
+        CharDesc::cook_moves(a)?;
+        i.motions(game, a);
+        i.fonts(a);
+        i.speech(a)?;
         Ok(i.0.into_iter().map(|(path, from)| Item { path, from }).collect())
     }
     fn add(&mut self, from: PathBuf, to: String) {
@@ -76,7 +80,7 @@ impl Items {
     }
     /// Schrift, Feuer und Höhenkarten liegen unverändert bei
     fn sources(&mut self, a: &Assets) -> Result<()> {
-        let own = a.list("scenes", "toml").into_iter().filter_map(|s| SceneDesc::load(a, &s).ok()?.height);
+        let own = a.list("scenes", "toml").into_iter().filter_map(|s| SceneDesc::head(a, &s).ok()?.height);
         let all = ["font.json", a.info.height.as_str(), "fire.vol"].map(String::from);
         for f in all.into_iter().chain(own) {
             let p = a.cook.source(&f);
@@ -99,11 +103,36 @@ impl Items {
         }
         Ok(())
     }
+    /// Bibliotheken aufgenommener Bewegungen und fertige Suchtabellen
+    fn motions(&mut self, game: &str, a: &Assets) {
+        for n in a.libs.names() {
+            if let Some(f) = a.libs.file(&n) {
+                self.add(f, format!("games/{game}/motions/{n}.skmo"));
+            }
+        }
+        self.all(list(&a.libs.cooked), &format!("cache/cooked/{game}/moves"));
+    }
+    /// Nur Schriften, die `ui.toml` nennt
+    fn fonts(&mut self, a: &Assets) {
+        for f in a.kit.desc.font.values().flat_map(|d| d.files.iter().chain(d.language.values().flatten())) {
+            let p = a.cook.source(&format!("fonts/{f}"));
+            if p.is_file() {
+                self.add(p, source(&format!("fonts/{f}")));
+            }
+        }
+    }
     /// Klänge aus dem Spiel zuletzt, sie gehen vor
     fn sounds(&mut self, a: &Assets) {
         for d in [&a.cook.art, &a.cook.game] {
             self.all(list(d.join("sounds")), "cache/cooked/sounds");
         }
+    }
+    /// Sprachaufnahmen und ihre Lippen
+    fn speech(&mut self, a: &Assets) -> Result<()> {
+        a.speech()?;
+        let all = a.cook.speeches().into_values().flat_map(|p| [a.cook.lips_file(&p), p]);
+        self.all(all.collect(), "cache/cooked/speech");
+        Ok(())
     }
 }
 
@@ -133,10 +162,17 @@ fn cook(a: &Assets, need: &Needs) -> Result<()> {
     }
     a.skies()?.iter().try_for_each(|s| a.cook.sky(s).map(drop))
 }
-/// Texte, die das fertige Spiel braucht, samt Unterordnern: alles außer Testspielern und Vergleichsbildern.
+/// Texte, die das fertige Spiel braucht, dazu Bilder der Anzeige und Sprachaufnahmen, samt Unterordnern: alles außer Testspielern und Vergleichsbildern.
 fn shipped(game: &Path) -> Vec<PathBuf> {
     let mut v = walk(game);
-    v.retain(|p| p.extension().is_some_and(|x| x == "toml" || x == "luau"));
+    let pictures = game.join("ui");
+    let voice = game.join("voice");
+    v.retain(|p| match p.extension().and_then(|x| x.to_str()).unwrap_or("") {
+        "toml" | "luau" | "talk" => true,
+        "png" | "jpg" => p.starts_with(&pictures),
+        "ogg" | "wav" => p.starts_with(&voice),
+        _ => false,
+    });
     v.retain(|p| !["bots", "pictures", "pictures.toml"].iter().any(|n| p.starts_with(game.join(n))));
     v
 }
@@ -155,6 +191,10 @@ mod tests {
             "scripts/a.luau",
             "scripts/ui/hud.luau",
             "dialoge/dorf/x.toml",
+            "dialogue/camp.talk",
+            "ui/map.png",
+            "ui/map.psd",
+            "voice/en/camp/a.ogg",
             "bots/b.luau",
             "pictures/p.png",
             "models/m.skraw",
@@ -164,9 +204,8 @@ mod tests {
         }
         let have: BTreeSet<_> =
             shipped(&g).iter().map(|p| p.strip_prefix(&g).unwrap().to_string_lossy().replace('\\', "/")).collect();
-        assert_eq!(
-            have,
-            ["game.toml", "scripts/a.luau", "scripts/ui/hud.luau", "dialoge/dorf/x.toml"].map(String::from).into()
-        );
+        let want = "game.toml scripts/a.luau scripts/ui/hud.luau dialoge/dorf/x.toml dialogue/camp.talk ui/map.png \
+                    voice/en/camp/a.ogg";
+        assert_eq!(have, want.split_whitespace().map(String::from).collect());
     }
 }

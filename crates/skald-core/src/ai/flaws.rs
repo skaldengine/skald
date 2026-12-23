@@ -20,7 +20,10 @@ impl Nav {
             let around = |k: i32| s.pos + glam::Quat::from_rotation_y(k as f32 * 0.785) * Vec3::Z * s.ring;
             if !(0..8).any(|k| on(around(k))) {
                 let name = if s.name.is_empty() { &s.kind } else { &s.name };
-                out.push(format!("[[nav.spot]] '{name}' at {} is not on the navigation mesh. Move it to open ground", s.pos));
+                out.push(format!(
+                    "[[nav.spot]] '{name}' at {} is not on the navigation mesh. Move it to open ground",
+                    s.pos
+                ));
             }
         }
         for h in &self.desc.link {

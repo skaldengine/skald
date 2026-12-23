@@ -103,17 +103,23 @@ impl Nav {
             built: (0.0, 0),
             desc: d,
         };
-        let jumps = n.links();
+        let jumps = n.links(w);
         n.nets.iter_mut().for_each(|k| k.mesh.give(jumps.clone()));
         n
     }
-    fn links(&self) -> Vec<Jump> {
+    /// Sprünge der Szene und alle Leitern, die in ihr stehen
+    fn links(&self, w: &World) -> Vec<Jump> {
         let one = |h: &crate::scene::HopDesc| {
             let kind = if h.kind == "ladder" { JumpKind::Ladder } else { JumpKind::Given };
             let j = Jump { kind, from: h.from, to: h.to, poly: 0 };
             std::iter::once(j).chain(h.both.then_some(Jump { from: h.to, to: h.from, ..j }))
         };
-        self.desc.link.iter().flat_map(one).collect()
+        let rungs = w.entities.iter().filter_map(|e| Some((e, e.ladder.as_ref()?))).flat_map(|(e, l)| {
+            let (up, front) = (e.rot * Vec3::Y * l.height * e.scale.y, e.rot * Vec3::NEG_Z);
+            let (from, to) = (e.pos + front * 0.5, e.pos + up - front * 0.6);
+            [(from, to), (to, from)].map(|(from, to)| Jump { kind: JumpKind::Ladder, from, to, poly: 0 })
+        });
+        self.desc.link.iter().flat_map(one).chain(rungs).collect()
     }
     /// Feste Dinge, die im Netz zählen. Türen nicht, durch sie führt der Weg.
     fn counts(&self, w: &World, id: u32) -> bool {

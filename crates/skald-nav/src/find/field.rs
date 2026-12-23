@@ -1,8 +1,5 @@
 //! Alle Wege zu einem Ort auf einmal. Lohnt sich, wenn viele dorthin wollen oder ein Geräusch sich ausbreitet.
-use super::{
-    Filter, Leg, Path, Scratch, Via,
-    search::Order,
-};
+use super::{Filter, Leg, Path, Scratch, Via, search::Order};
 use crate::mesh::{Mesh, NONE, Ref, Spot};
 use glam::Vec3;
 use std::collections::BTreeMap;

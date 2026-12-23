@@ -88,7 +88,13 @@ fn join(list: &mut [Span], out: &mut Vec<Span>) {
         match out[first..].last_mut() {
             Some(t) if s.lo <= t.hi + 0.01 => {
                 let near = (s.hi - t.hi).abs() < 0.12;
-                t.flat = if near { t.flat.max(s.flat) } else if s.hi > t.hi { s.flat } else { t.flat };
+                t.flat = if near {
+                    t.flat.max(s.flat)
+                } else if s.hi > t.hi {
+                    s.flat
+                } else {
+                    t.flat
+                };
                 t.hi = t.hi.max(s.hi);
             }
             _ => out.push(*s),

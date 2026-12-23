@@ -83,7 +83,8 @@ impl World {
             let Some(e) = self.get(*id) else { continue };
             let level = s.tracks.iter().filter(|t| t.0.0 == *id).map(|t| t.1.aware).fold(0.0, f32::max);
             let c = [0.3 + level, 0.9 - 0.8 * level, 0.15];
-            let ahead = |a: f32| e.pos + Vec3::Y * 0.15 + e.rot * Quat::from_rotation_y(a) * Vec3::NEG_Z * d.range * 0.35;
+            let ahead =
+                |a: f32| e.pos + Vec3::Y * 0.15 + e.rot * Quat::from_rotation_y(a) * Vec3::NEG_Z * d.range * 0.35;
             let half = d.fov.to_radians() * 0.5;
             let arc = |k: i32| ahead(half * (k as f32 / 6.0));
             let own = e.pos + Vec3::Y * 0.15;

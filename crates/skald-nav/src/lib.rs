@@ -6,6 +6,7 @@ mod crowd;
 mod find;
 mod key;
 mod mesh;
+mod spot;
 mod store;
 mod tile;
 

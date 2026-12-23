@@ -1,8 +1,5 @@
 //! Ein Weg: die Vielecke, durch die er führt, und die Ecken, an denen er abbiegt.
-use super::{
-    Filter, Scratch,
-    search::Order,
-};
+use super::{Filter, Scratch, search::Order};
 use crate::{
     mesh::{Mesh, NONE, Ref, Spot},
     side,

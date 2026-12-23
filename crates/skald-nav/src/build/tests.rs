@@ -180,7 +180,8 @@ fn how_fast() {
         }
         println!("path {:.4} ms, {} polygons opened each", ms(t) / 20000.0, open / 20000);
         let t = std::time::Instant::now();
-        let hits = (0..100000).filter(|k| m.ray(spots[k % spots.len()], spots[(k * 7 + 3) % spots.len()].at).wall.is_some());
+        let hits =
+            (0..100000).filter(|k| m.ray(spots[k % spots.len()], spots[(k * 7 + 3) % spots.len()].at).wall.is_some());
         let n = hits.count();
         println!("ray {:.5} ms, {n} hits", ms(t) / 1e5);
         let t = std::time::Instant::now();

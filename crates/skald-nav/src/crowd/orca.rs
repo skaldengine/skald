@@ -158,7 +158,7 @@ mod tests {
         let mut jam = vec![Jam::default(); at.len()];
         let mut close = f32::MAX;
         for _ in 0..steps {
-            let mut one = |i: usize| {
+            let one = |i: usize| {
                 let mut near: Vec<usize> = (0..at.len()).filter(|j| *j != i && at[*j].distance(at[i]) < 6.0).collect();
                 near.sort_by(|a, b| at[*a].distance(at[i]).total_cmp(&at[*b].distance(at[i])));
                 near.truncate(10);

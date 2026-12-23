@@ -80,8 +80,17 @@ impl Senses {
         // Im Dunkeln wirkt alles weiter weg
         let clear = (0.22 + 0.78 * light) * fog;
         let near = 1.0 - far / (reach * clear).max(0.1);
-        let new =
-            Track { aware: 0.0, seen: false, at: b.pos, vel: Vec3::ZERO, time: w.time, light, part, how: "sight", level: 0 };
+        let new = Track {
+            aware: 0.0,
+            seen: false,
+            at: b.pos,
+            vel: Vec3::ZERO,
+            time: w.time,
+            light,
+            part,
+            how: "sight",
+            level: 0,
+        };
         if near <= 0.0 && far > d.close {
             return blind(self);
         }

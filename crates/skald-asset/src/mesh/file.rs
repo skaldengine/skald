@@ -18,7 +18,10 @@ impl Mesh {
             bytemuck::cast_slice(&self.rt_materials),
         ];
         info.lens = parts.map(|p| p.len());
-        packed::save(path, 3, &info, &parts)
+        let morph: [&[u8]; 2] = [bytemuck::cast_slice(&self.morph_of), bytemuck::cast_slice(&self.morphs)];
+        let Some(m) = &mut info.morph else { return packed::save(path, 3, &info, &parts) };
+        m.lens = morph.map(|p| p.len());
+        packed::save(path, 3, &info, &[&parts[..], &morph[..]].concat())
     }
     /// Nur die Kopfdaten: Maße, Materialien, Knochen
     pub fn info(path: &Path) -> Result<MeshInfo> {
@@ -27,6 +30,7 @@ impl Mesh {
     pub fn load(path: &Path) -> Result<Self> {
         let (mut z, info) = open(path)?;
         let l = info.lens;
+        let m = info.morph.as_ref().map_or([0; 2], |m| m.lens);
         Ok(Self {
             vertices: field(&mut z, l[0])?,
             skin: field(&mut z, l[1])?,
@@ -35,6 +39,8 @@ impl Mesh {
             cluster_tris: field(&mut z, l[4])?,
             rt_indices: field(&mut z, l[5])?,
             rt_materials: field(&mut z, l[6])?,
+            morph_of: field(&mut z, m[0])?,
+            morphs: field(&mut z, m[1])?,
             info,
         })
     }

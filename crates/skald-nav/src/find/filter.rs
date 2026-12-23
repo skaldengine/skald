@@ -31,7 +31,11 @@ impl Filter<'_> {
     pub fn per_metre(&self, area: u8) -> Option<f32> {
         let c = match area {
             a if a >= DOOR => {
-                if self.shut.get((a - DOOR) as usize).copied().unwrap_or(false) { 0.0 } else { 1.5 }
+                if self.shut.get((a - DOOR) as usize).copied().unwrap_or(false) {
+                    0.0
+                } else {
+                    1.5
+                }
             }
             a => self.cost[a as usize],
         };

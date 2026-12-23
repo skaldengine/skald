@@ -142,7 +142,8 @@ impl Senses {
     }
     /// Etwas über einen anderen erfahren: Aufmerksamkeit und Ort nachführen
     pub fn learn(&mut self, who: u32, of: u32, aware: f32, at: Vec3, how: &'static str, now: f32) {
-        let new = Track { aware: 0.0, seen: false, at, vel: Vec3::ZERO, time: now, light: 0.0, part: 0.0, how, level: 0 };
+        let new =
+            Track { aware: 0.0, seen: false, at, vel: Vec3::ZERO, time: now, light: 0.0, part: 0.0, how, level: 0 };
         let t = self.tracks.entry((who, of)).or_insert(new);
         if t.seen && how != "sight" {
             return;

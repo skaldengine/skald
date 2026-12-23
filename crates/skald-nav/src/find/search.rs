@@ -125,8 +125,13 @@ impl Mesh {
             for h in self.hops_of(top.poly) {
                 let Some(c) = f.hop(h.jump.kind) else { continue };
                 let walk = here.at.distance(h.jump.from) * rate;
-                go(h.to, h.jump.to, Via::Jump(h.jump), c + walk + h.jump.from.distance(h.jump.to)
-                    - here.at.distance(h.jump.to) * (rate + f.fear(h.jump.to)));
+                go(
+                    h.to,
+                    h.jump.to,
+                    Via::Jump(h.jump),
+                    c + walk + h.jump.from.distance(h.jump.to)
+                        - here.at.distance(h.jump.to) * (rate + f.fear(h.jump.to)),
+                );
             }
         }
         best.1

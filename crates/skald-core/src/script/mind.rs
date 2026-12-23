@@ -38,7 +38,8 @@ fn goal(lua: &Lua, v: &Value) -> R<Goal> {
     Ok(match v {
         Value::UserData(u) => Goal::Entity(u.borrow::<Ent>()?.0),
         Value::Table(t) => {
-            let off = Vec2::new(t.get::<Option<f32>>("right")?.unwrap_or(0.0), t.get::<Option<f32>>("back")?.unwrap_or(0.0));
+            let off =
+                Vec2::new(t.get::<Option<f32>>("right")?.unwrap_or(0.0), t.get::<Option<f32>>("back")?.unwrap_or(0.0));
             Goal::Slot(t.get::<Ent>(1)?.0, off)
         }
         Value::Vector(_) => Goal::At(<V3 as mlua::FromLua>::from_lua(v.clone(), lua)?.0),

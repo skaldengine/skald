@@ -87,7 +87,8 @@ def pfeil():
         for w in (0, 120, 240):
             q = p @ rot("z", w)
             b = np.interp(q[:, 2], [0.22, 0.30, 0.36], [0.004, 0.022, 0.018])
-            d = np.minimum(d, np.maximum(np.maximum(ab(q[:, 0]) - 0.0012, ab(q[:, 1] - b / 2) - b / 2), ab(z - 0.29) - 0.07))
+            platte = np.maximum(ab(q[:, 0]) - 0.0012, ab(q[:, 1] - b / 2) - b / 2)
+            d = np.minimum(d, np.maximum(platte, ab(z - 0.29) - 0.07))
         return d
 
     return [
