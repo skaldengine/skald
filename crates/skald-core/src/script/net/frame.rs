@@ -114,7 +114,10 @@ impl Script {
                 f.call::<()>(("leave", who(lua, k, serial)?, why))?;
                 forget(lua, serial)
             }
-            Deed::Player(k, here, serial) => f.call(("player", who(lua, k, serial)?, here)),
+            Deed::Player(k, here, serial) => {
+                f.call::<()>(("player", who(lua, k, serial)?, here))?;
+                if here { Ok(()) } else { forget(lua, serial) }
+            }
             Deed::Closed(why) => f.call(("closed", why)),
             Deed::State { field, new, old } => {
                 let all = {
