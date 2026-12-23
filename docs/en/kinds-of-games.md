@@ -13,11 +13,12 @@ skald play
 | `story` | A valley, somebody who asks for help, a conversation with choices, a quest, a cutscene, saving | [dialogue](dialogue.md), [quests](quests.md), [cutscenes](cutscenes.md), [saving](saving.md) |
 | `thirdperson` | A meadow between mountains, a figure seen from behind, stairs, a bridge, a floating stone | `skald/player` third, parts |
 | `firstperson` | Halls with switches, doors, beams, walls to run along, a clock | `skald/player` first, parts |
+| `arena` | A walled yard for two teams of three, three guns, two kinds of match. At once with bots, over the network by *Host* and *Join* in its menu, or up to four people at one screen | [`skald/match`](matches.md), [weapons](weapons.md), [`net.toml`](networking.md) |
 | `platformer` | Islands in the air, coins, springs, moving platforms, checkpoints | `skald/player` side, parts |
 | `platformer2d` | A glowing forest in painted flat pictures: run, jump, swim, dash, collect lights | [`canvas`](2d.md), `skald/platformer` |
 | `topdown` | A yard at night, enemies in five waves, a gun, barrels that explode | `skald/player` top, `skald/health`, `spawn.wave` |
 | `topdown2d` | A meadow at dusk in pixels, seen from above: slimes to fight, crystals to bring home | [`canvas`](2d.md), `skald/topdown` |
-| `racing` | Karts on a small course, three laps against four drivers, best times | [cars](cars.md), [racing](racing.md) |
+| `racing` | Karts on a small course, three laps against four drivers, best times | [first car and track](cars.md#your-first-car-on-your-own-track), [cars](cars.md), [racing](racing.md) |
 | `strategy` | Workers to select and send, ore to gather, towers to build, a core to defend against raids | `skald/view` over, `skald/pointer` |
 | `town` | A hamlet of forty people who live by themselves: build homes, farms, mills, bakeries and streets until it is a town | [simulation](simulation.md), `skald/overview`, `skald/builder`, `skald/charts` |
 | `wildlife` | A meadow where hundreds of hares and their foxes live by themselves, and grass, hares and foxes rise and fall in waves: let it rain, bring in animals, keep both kinds alive | [simulation](simulation.md) with rules only, `skald/overview`, `skald/charts` |
@@ -28,7 +29,7 @@ skald play
 | `puzzle` | Stones, mirrors and beams of light on squares, with undo and six levels | `skald/grid` |
 | `empty` | Ground, sky, one cube | |
 
-Without `--kind` it is `thirdperson`. For rounds between teams over a network start with `firstperson` and [`skald/match`](matches.md).
+Without `--kind` it is `thirdperson`. For anything that people play with each other over a network start with `arena`: [two of you in five minutes](networking.md#two-of-you-in-five-minutes).
 
 All of them run at once, without downloads: models, textures and sounds are generated into the game folder as ordinary files. All of them can be played with the keyboard and with a gamepad, show their keys on the screen for the first seconds, and have a pause menu with a new start and the settings. `README.md` in the new game lists the keys and says what to change first. All of them pass `skald check`, and a bot plays each of them to its end in `skald test`.
 
@@ -38,7 +39,7 @@ Kinds are starting points, not modes. The engine does not know which one you too
 
 Begin with the kind whose camera and control fit, and take blocks from the others.
 
-Several people at one screen are [`skald/players`](building-blocks.md#skaldplayers), several computers are [`net.toml`](networking.md).
+Several people at one screen are [`skald/players`](building-blocks.md#skaldplayers), several computers are [`net.toml`](networking.md). `arena` has both.
 
 ## Is it any good?
 

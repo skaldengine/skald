@@ -11,6 +11,42 @@ There are two models. Scripts look the same in both.
 | `server` | One program decides, the others send their input. Your own figure answers at once and is corrected if the server disagrees, everything else is shown a moment late but smooth. | Up to 64 players, large worlds, competitive games |
 | `rollback` | Everyone computes everything. Missing input is guessed, and if a guess was wrong the last moments are computed again. | 2 to 8 players: fighting, racing, co-op |
 
+## Two of you in five minutes
+
+```sh
+skald new mygame --kind arena
+cd mygame
+skald play
+```
+
+*Play* begins a match with five bots. That is already the whole game: with other people nothing else runs, they only take the places of the bots.
+
+**On two computers in the same network**
+
+1. Both need the same files. Copy the folder `mygame` to the other computer, or build the game with `skald build` and copy that. Whoever has other files is shown as *another version* and cannot come in.
+2. One chooses *Host a game*. The match begins. Windows asks once whether Skald may be reached from the network: allow it for private networks. The pause menu shows the address, for example `192.168.1.20`.
+3. The other one chooses *Join a game*. The match of the first one is in the list. If it is not, *Type an address* always works.
+
+**Without a menu**, for example from a terminal on both sides: `skald play --host`, and `skald play --join 192.168.1.20`.
+
+**Over the internet** somebody has to be reachable from outside: forward the UDP port 7461 in the router of the host, or run `skald host` on a rented computer. For ordinary routers a [directory](#hosting-and-finding-games) brings both together without that.
+
+**At one screen** choose *Split screen* and press D-pad right on every gamepad that wants to play. Somebody with keys and mouse is always the first.
+
+**On your own**, to see how it feels over a bad line: `skald net sim --players 4 --loss 5 --delay 80` lets four clients and a server play in one program, `skald test` does the same with the bot in `bots/together.luau`.
+
+What to change first:
+
+| File | |
+|---|---|
+| `matches/clash.toml`, `matches/hold.toml` | Players per team, points, time, where they come from. More modes: [Matches](matches.md#modes) |
+| `weapons/*.toml` | Damage, rate, spread, recoil, magazine: [Weapons](weapons.md) |
+| `scenes/start/walls.toml` | The yard, on a grid of 4 m |
+| `scripts/title.luau` | The menu: `net.host`, `net.find`, `net.join`, and nothing else |
+| `net.toml` | How many may play. `with = ["match"]` shares the whole match |
+
+Your own things, a door, a flag, a message, are shared as the next section shows.
+
 ## Quick start
 
 ```toml
@@ -104,6 +140,8 @@ Without a connection the same script runs as if you were alone on your own serve
 | `range` | 150 | Metres. Further away a client does not know the entity. 0: always |
 | `for` | `"all"` | `"all"`, `"owner"` or `"team"` (entities whose field `team` equals that of the player's figure) |
 | `step` | 0.004 | Precision of positions in metres |
+| `sight` | false | `true`: whoever cannot see it does not learn where it is, see [Nothing to find behind a wall](#nothing-to-find-behind-a-wall) |
+| `open` | none | With `sight`: names from `fields` that everybody learns all the same, for example `["team", "score"]` |
 
 An entity that is in the scene file exists on both sides, and only what changes is sent. An entity that the server creates with `world:spawn` appears on every client in range, and disappears when the server removes it. Entities that match nothing are local: use them for effects.
 
@@ -129,6 +167,17 @@ end)
 A [simulation](simulation.md) is computed by the server. Everybody else sees the same town or herd, a third of a second later, and what they build or order is a request to the server. Nothing has to be written for it, and `[share]` in the file of the simulation says how much may be sent and what they may ask for: [Several players](simulation.md#several-players). With `model = "rollback"` every program runs its own.
 
 In a [2D scene](2d.md) a sprite brings along its picture, the clip and its time, where it faces and how opaque it is, and a [figure of parts](2d.md#figures-of-parts-and-bones) also the motion on top and what a script did with `e:turn`, `e:reach` and `e:part`: up to six turned bones, four goals and any number of parts. `order`, `outline`, `values`, `flash` and `squash` are local. Bodies stand where the server has them. The own figure of a player in 2D is not ahead of the server, it answers after one ping: only characters are computed in advance. For a fast 2D game use `model = "rollback"`.
+
+#### Nothing to find behind a wall
+
+What a client knows, a changed client can show: enemies behind walls, for example. With `sight = true` the server looks for a line of sight from every player to every such entity and sends only what can be seen. Of the rest a client learns that it exists, whose it is and the fields in `open`. There it is invisible, solid for nobody, and stays where it was last seen; `e.net.hidden` is true.
+
+- Whoever is about to be seen is sent a moment earlier: the server looks from where a player will be in 0.3 s and one ping, from both sides of a corner and from the camera, and keeps showing for 0.8 s. When in doubt, it shows. Nearer than 3 m nothing is hidden.
+- Entities whose field `team` equals that of the own figure are always known. So is everything to whom `p.sees_all = true` on the server, to watchers with a free camera, and to the player who takes over with `hand_over`.
+- What can be heard has to be told: `net.reveal(e, 1.2, 60)` shows an entity for 1.2 s to everybody within 60 m, with a player instead of metres only to this one, without the third value to all. `net.reveal(e, 0)` forgets who knows it, for somebody who comes back at another place.
+- Messages are not filtered: one that carries a position gives it away. `net.send_to(net.known_to(e), …)` reaches those who know where `e` is.
+- Solid bodies and the ground hide, loose things and clear glass do not. An entity with the tag `see_through` does not either, for a fence whose collider is a box.
+- It costs at most 700 rays per step of the server, so with 64 players everybody is looked for about six times per second.
 
 ### `[state]`: shared values
 
@@ -189,11 +238,12 @@ An empty `[voice]` is enough. See [Talking](#talking). Not with `rollback`.
 | `net.move(f)` | `f(figure, input, dt, player)` moves a player's figure, see below |
 | `net.send(name, …)` | A client sends to the server, the server to everybody |
 | `net.send_as(p, name, …)` | The same from another player at this computer. Inside `net.move` a message always comes from the player whose figure moves |
-| `net.send_to(p, name, …)` | Server: only to this player |
+| `net.send_to(p, name, …)` | Server: only to this player, or to a list of players |
 | `net.hearer` | While a message is handled: which player at this computer it was for. For messages to several it is the first |
 | `net.send_near(pos, metres, name, …)` | Server: to players whose figure is near, and to watchers who look at something near |
 | `net.on(name, f)` | Messages: `f(player, …)`, where `player` is `nil` if it came from the server. And the events below |
 | `net.rewind(p, f)` | Server: call `f` with all shared figures standing where player `p` saw them. Elsewhere it just calls `f` |
+| `net.reveal(e, seconds, whom)`, `net.known_to(e)` | Server: for things with `sight`, see [Nothing to find behind a wall](#nothing-to-find-behind-a-wall) |
 | `net.after(seconds, f)` | Call `f` later, in game time. Returns a function that cancels it. Also works with `rollback` |
 | `net.add_bot(name)` | Server: a player without a person, moved by your script. Returns the player, or `nil` if the game is full. Their `bot` is true, and `join` comes as for everybody. Bots take the last places, people the first. If the game is full, the last bot leaves for a person |
 | `net.kick(p, text, { ban = 600 })` | Server: remove a player, also a bot. With `ban` nobody comes in from the address of this player for so many seconds. The server forgets it when it ends |
@@ -207,7 +257,7 @@ An empty `[voice]` is enough. See [Talking](#talking). Not with `rollback`.
 | Event | Where | |
 |---|---|---|
 | `join` `(p)` | decides | A player is ready and wants a figure. After a change of the scene it comes again for everybody, as soon as the new scene stands for them |
-| `leave` `(p, why)` | decides | Gone for good. After a lost line this comes when `grace` is over. The figure goes too, unless this function sets `p.figure = nil` |
+| `leave` `(p, why)` | decides | Gone for good. After a lost line this comes when `grace` is over. The figure goes too, unless this function sets `p.figure = nil`. It also comes for the player at the screen when a running game becomes a server on which nobody plays |
 | `watch` `(p)`, `unwatch` `(p, why)` | decides | The same for somebody who only watches |
 | `lost` `(p)`, `back` `(p)` | decides | The line broke, and the player returned. The figure stays |
 | `player` `(p, here)` | everywhere | The list of players changed |
@@ -217,7 +267,7 @@ An empty `[voice]` is enough. See [Talking](#talking). Not with `rollback`.
 | `denied` `(n, why)` | client | The `n`th person at this computer got no place in the game or lost it. The others play on |
 | `closed` `(why)` | client | The connection ended: `"host left"`, `"kicked: …"`, `"timeout"`, … The game goes on alone |
 
-A player has `id` (1 to `players`), `name`, `figure`, `input`, `ping` in ms, `ago` (server: how many seconds in the past this player sees the others, at most `rewind`), `here` (false while the line is lost or the scene is loading), `bot`, `watcher`, `watching`, `voice` (how loud this player talks right now, 0 to 1), `muted`, and `data`, a table for your own values that is not sent. `e.net.owner` is the player who owns an entity, `nil` for most.
+A player has `id` (1 to `players`), `name`, `figure`, `input`, `ping` in ms, `ago` (server: how many seconds in the past this player sees the others, at most `rewind`), `here` (false while the line is lost or the scene is loading), `bot`, `watcher`, `watching`, `sees_all`, `voice` (how loud this player talks right now, 0 to 1), `muted`, and `data`, a table for your own values that is not sent. `e.net.owner` is the player who owns an entity, `nil` for most.
 
 `p.input` has `x`, `y`, `look_x`, `look_y`, `wheel`, `pad`, `pressed(name)`, `down(name)`, `value(name)` and `consume(name)` like the global `input`, and `yaw` (degrees) and `dir`, where the camera of that player looks. The server has it for everybody, a client only for itself.
 
@@ -252,14 +302,14 @@ People can sit down before or after `net.join` and keep their places when the sc
 
 With `watchers = 10` in `net.toml` ten people can come in without playing: `net.join(address, { watch = true })` or `skald play --join <address> --watch`. They have no figure, are not in `net.players`, do not count for `net.find`, and their numbers begin after those of the players. The camera is theirs: the script of the client moves it, and the server sends what is near it.
 
-The server can also decide what somebody without a figure sees. With `p.watching = e` they learn everything around the entity `e` as if they were its owner, including things that only a team may know. This also works for players: give somebody who died the eyes of a team mate, and nobody can scout for others with a free camera.
+The server can also decide through whose eyes somebody sees, with a figure or without. With `p.watching = e` they learn everything around the entity `e` as if they were its owner, including things that only a team may know. This also works for players: give somebody who died the eyes of a team mate, and nobody can scout for others with a free camera. Set it to `nil` when the player is back; a new `p.figure` does that by itself.
 
 ```lua
 net.on("watch", function(p) p.watching = net.players[1] and net.players[1].figure end)
 net.on("died", function(p) p.watching = mate_of(p).figure end)
 ```
 
-A free camera sees everything that is not hidden by `for`. For a serious match let watchers in only where that does not matter, or set `watching` for everybody.
+A free camera sees everything that is not hidden by `for`, with `sight` too. For a serious match let watchers in only where that does not matter, or set `watching` for everybody.
 
 ### Talking
 
@@ -307,7 +357,7 @@ net.on("shoot", function(p, from, dir)
 end)
 ```
 
-`net.ray(from, dir, metres, without)` returns the nearest of a solid thing or a hurt zone of a character: `{ pos, normal, dist, entity, figure, part }`. `part` is the number of the zone in the character file. Inside `net.rewind` the positions of all shared entities and `e:bone` are those of that moment. It looks back as far as the player's ping and shown delay, at most `rewind`.
+`net.ray(from, dir, metres, without)` returns the nearest of a solid thing or a hurt zone of a character: `{ pos, normal, dist, entity, figure, part }`. `part` is the number of the zone in the character file. Inside `net.rewind` the positions of all shared entities and `e:bone` are those of that moment. It looks back as far as the player's ping and shown delay, at most `rewind`. A client says itself which moment it saw. The server believes it within 0.1 s around what is usual for this line, so nobody can pick the best moment for every shot.
 
 ### Rollback
 

@@ -21,7 +21,7 @@ pub struct CardGpu {
     pub color: u32,
     pub normal: u32,
     pub glow: u32,
-    /// [`crate::S_REPEAT`] und [`S_CRISP`], ab Bit 8 die Lichtkanäle
+    /// [`crate::S_REPEAT`], [`S_CRISP`] und [`S_STILL`], ab Bit 8 die Lichtkanäle
     pub flags: u32,
     pub flash: u32,
     pub dissolve: f32,
@@ -31,6 +31,8 @@ pub struct CardGpu {
 }
 /// Grob gemalt: Seine Punkte bleiben Quadrate
 pub const S_CRISP: u32 = 16;
+/// Sieht immer gleich aus: Das Glätten darf sich darauf verlassen, was im letzten Bild stand
+pub const S_STILL: u32 = 32;
 
 #[derive(Default)]
 pub struct Cards {

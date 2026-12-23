@@ -10,6 +10,11 @@ use glam::Vec3;
 /// Weiter dreht sich der Kopf nicht voraus, Bogenmaß
 const AHEAD: f32 = 1.05;
 
+/// So viel davon sieht man noch, siehe `Input::coarse`: bis 26 m alles, ab 40 m nichts mehr
+fn seen(f: &Frame) -> f32 {
+    ((1.0 - f.i.coarse) * 2.0).clamp(0.0, 1.0)
+}
+
 #[derive(Clone, Debug, Default)]
 pub(super) struct Bearing {
     /// Weg und Blickrichtung im letzten Bild, in der Welt
@@ -26,6 +31,10 @@ pub(super) struct Bearing {
     /// Wie uneben es zuletzt war, 0..1, und wie steil der Weg ist, Höhe je Meter
     pub rough: f32,
     grade: f32,
+    /// Wie viel Vorsicht man ihr gerade ansieht, folgt `rough` weich
+    care: f32,
+    /// Sie war so weit weg, dass niemand etwas davon sah
+    away: bool,
     was: [bool; 2],
     /// So schnell fiel sie im letzten Bild, m/s bei 1,80 m
     fall: f32,
@@ -51,9 +60,15 @@ impl Bearing {
         if d.weight <= 0.0 && d.lead <= 0.0 && d.uneven <= 0.0 {
             return;
         }
-        let (dt, vel) = (f.dt, f.i.vel / f.u.max(1e-3));
-        if fresh {
-            *self = Self { vel, yaw: f.i.yaw, was: b.stands, rough: self.rough, ..Self::default() };
+        let (dt, vel, near) = (f.dt, f.i.vel / f.u.max(1e-3), seen(f));
+        if near <= 0.0 {
+            // Kommt sie wieder näher, setzt alles neu an
+            *self = Self { away: true, rough: self.rough * (-2.0 * dt).exp(), ..Self::default() };
+            return;
+        }
+        if fresh || self.away {
+            let care = if fresh { self.rough } else { 0.0 };
+            *self = Self { vel, yaw: f.i.yaw, was: b.stands, rough: self.rough, care, ..Self::default() };
         }
         let known = dt > 1e-5;
         let a = if known { f.ry.inverse() * (vel - self.vel) / dt } else { Vec3::ZERO };
@@ -63,15 +78,16 @@ impl Bearing {
         if d.weight > 0.0 {
             let a = if ground { a.with_y(0.0).clamp_length_max(14.0) } else { Vec3::ZERO };
             self.push += (a - self.push) * damp(9.0, dt);
-            self.weigh(d.weight, f.ry.inverse() * vel, dt, out);
+            self.weigh(d.weight * near, f.ry.inverse() * vel, dt, out);
         }
         if d.lead > 0.0 {
             let face = f.i.go.face.map_or(0.0, |y| wrap(y - f.i.yaw).to_radians());
             let room = if b.looks || !free { 0.0 } else { room };
-            self.lead((face, turn, b.own), d.lead * room, dt, out);
+            self.lead((face, turn, b.own), d.lead * room * near, dt, out);
         }
         self.rough *= (-0.35 * dt).exp();
-        let k = self.rough * d.uneven.min(2.0) * if ground { 1.0 } else { 0.0 };
+        self.care += (self.rough - self.care) * damp(5.0, dt);
+        let k = self.care * d.uneven.min(2.0) * near * if ground { 1.0 } else { 0.0 };
         if k > 0.01 {
             // Etwas tiefer, die Arme zum Ausgleichen, und der Blick sucht den nächsten Tritt
             out.root.y -= 0.025 * k;
@@ -106,7 +122,7 @@ impl Bearing {
             self.fall = -f.i.go.up / f.u.max(1e-3);
             return;
         }
-        let hard = (std::mem::take(&mut self.fall) - 1.5).clamp(0.0, 8.0) * w;
+        let hard = (std::mem::take(&mut self.fall) - 1.5).clamp(0.0, 8.0) * w * seen(f);
         if free && hard > 0.0 {
             // Die Federn kommen damit gut zwei Zentimeter und zwei Grad je m/s weit
             self.sink[1].y -= 0.55 * hard;
@@ -134,8 +150,8 @@ impl Bearing {
     /// Tritt ein Fuß höher oder tiefer auf, als der Weg erwarten ließ, ist der Boden uneben
     pub fn feel(&mut self, f: &Frame, feet: &[Foot; 2], stands: [bool; 2]) {
         let was = std::mem::replace(&mut self.was, stands);
-        let speed = f.i.vel.length();
-        if f.i.airborne || speed < 0.3 * f.u {
+        let (speed, near) = (f.i.vel.length(), seen(f));
+        if f.i.airborne || speed < 0.3 * f.u || near <= 0.0 {
             return;
         }
         self.grade += ((f.i.go.up / speed).clamp(-1.0, 1.0) - self.grade) * damp(5.0, f.dt);
@@ -144,7 +160,7 @@ impl Bearing {
             let ahead = (feet[k].ankle - f.i.pos).with_y(0.0).dot(way);
             let miss = (feet[k].level - f.i.pos.y - ahead * self.grade).abs() / f.u.max(1e-3);
             let bad = ((miss - 0.02) / 0.09).clamp(0.0, 1.0);
-            self.rough += (bad - self.rough) * 0.5;
+            self.rough += (bad * near - self.rough) * 0.5;
         }
     }
 }

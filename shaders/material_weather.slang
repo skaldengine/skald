@@ -52,7 +52,7 @@ float puddle(inout Work w, VOut v, float open) {
     float mulde = abs(v.world.y - s.x) < .6 ? s.y : .28;
     // Im Gras versickert das meiste
     if ((w.m.flags & M_TERRAIN) != 0) mulde *= lerp(.55, 1, v.color.g);
-    float fleck = fbm3(float3(v.place.xz * .42, 4), 4);
+    float px = foot_of(w.wx, w.wy), fleck = fbm_seen(float3(v.place.xz * .42, 4), 4, px * .42);
     float tief = mulde * .75 + (fleck - .5) * .95 + (.5 - w.s.height) * .30 + smoothstep(.96, 1, w.n.y) * .18;
     float voll = tief - (1.02 - a->pool * .72);
     // Unter einem Dach bleibt der Boden trocken
@@ -67,7 +67,8 @@ float puddle(inout Work w, VOut v, float open) {
     float2 ring = a->rain > .01 ? rain_rings(v.place.xz, w.f->time, saturate(a->rain * 1.3), w.dist) * open * .16 : 0;
     // Wind kräuselt die Fläche
     float2 q = v.place.xz * 7 - a->drift * .35;
-    ring += (float2(vnoise(float3(q, 1)), vnoise(float3(q, 9))) - .5) * .018 * length(a->wind);
+    float2 ripple = float2(vnoise_seen(float3(q, 1), px * 7), vnoise_seen(float3(q, 9), px * 7)) - .5;
+    ring += ripple * .018 * length(a->wind);
     w.s.n = normalize(lerp(w.s.n, normalize(float3(ring.x, 1, ring.y)), k));
     w.special = 0;
     return k;
@@ -78,7 +79,7 @@ void snowed_ground(inout Work w, VOut v, float open) {
     Air* a = w.f->air;
     float tiefe = a->snow_depth * open * lerp(1, 0, smoothstep(.80, .58, w.n.y));
     if (tiefe <= .0008 || w.m.sparkle > 0) return;
-    float weh = fbm3(float3(v.place.xz * float2(.35, .9), 2), 4) - .5;
+    float weh = fbm_seen(float3(v.place.xz * float2(.35, .9), 2), 4, foot_of(w.wx, w.wy) * .9) - .5;
     float k = saturate(tiefe * 26 + weh * 1.3 * smoothstep(.10, .02, tiefe) - (w.s.height - .4) * .9 - .12);
     float2 tr = trail(w.f, v.world.xz);
     k *= 1 - saturate(tr.x * 14 - tiefe * 40);
@@ -117,13 +118,15 @@ void weathered(inout Work w, VOut v) {
     autumn_leaves(w, v);
     bool terrain = (w.m.flags & M_TERRAIN) != 0;
     if (a->wet <= .004 && rained(w.i) <= .004 && a->pool <= .01 && !(terrain && a->snow_depth > .0008)) return;
-    float3 rand = float3(vnoise(v.place * 3.1), vnoise(v.place * 3.1 + 9), vnoise(v.place * 3.1 + 21)) - .5;
+    float px = foot_of(w.wx, w.wy);
+    float3 q = v.place * 3.1;
+    float3 rand = float3(vnoise_seen(q, px * 3.1), vnoise_seen(q + 9, px * 3.1), vnoise_seen(q + 21, px * 3.1)) - .5;
     float open = open_sky(f, v.world + w.n * .04 + rand * .45);
     if (terrain) snowed_ground(w, v, open);
     bool figur = w.i->skinned != nullptr;
     float nass = figur ? rained(w.i) : a->wet * open * facing_rain(a, w.n);
     // Fleckig trocknen: Was tief liegt, bleibt länger nass
-    float fleck = vnoise(v.place * 1.9) * .6 + vnoise(v.place * 7) * .4;
+    float fleck = vnoise_seen(v.place * 1.9, px * 1.9) * .6 + vnoise_seen(v.place * 7, px * 7) * .4;
     nass = saturate(nass * 1.55 - (1 - nass) * (fleck * .8 + (w.s.height - .5) * .5)) * (w.sss > .3 ? .35 : 1);
     if (nass > .01) {
         soak(w, nass);

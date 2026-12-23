@@ -121,6 +121,8 @@ A decal is a box. What lies inside it receives the layer `a` of the material, se
 | `angle` | 70 | Surfaces steeper than this, seen from where it was thrown, stay free. In degrees |
 | `cells` | `[1, 1]` | The texture holds this many different shapes: columns, rows |
 
+A [shader of your own](shaders.md#decals) can draw it: a rune that is written stroke by stroke, a hole with a glowing rim that cools down.
+
 Place them in the scene:
 
 ```toml

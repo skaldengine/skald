@@ -116,6 +116,19 @@ impl Phys {
     pub fn crashes(&self, id: u32) -> Vec<Crash> {
         self.bodies.get(&id).map_or_else(Vec::new, |h| crashes(&self.w, *h))
     }
+    /// Das lose Ding `id` hält kein Auto mehr auf, wenn es höchstens `most` kg wiegt
+    pub fn let_cars_over(&mut self, id: u32, most: f32) {
+        let Some(b) = self.bodies.get(&id).and_then(|h| self.w.bodies.get(*h)) else { return };
+        if !b.is_dynamic() || b.mass() > most {
+            return;
+        }
+        for h in b.colliders().to_vec() {
+            if let Some(c) = self.w.colliders.get_mut(h) {
+                let g = c.collision_groups();
+                c.set_collision_groups(group(g.memberships, g.filter.difference(CAR)));
+            }
+        }
+    }
     /// Eine Straße: Figuren und lose Teile stehen auf ihren Dreiecken, Autos rechnen sie selbst
     pub fn road(&mut self, id: u32, model: &str) -> Result<()> {
         let mesh = self.meshes.get(model).and_then(|m| m.tri()).context("the road has no triangles")?.clone();

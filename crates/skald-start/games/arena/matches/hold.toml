@@ -1,0 +1,10 @@
+# The same yard, another aim: stand on the deck in the middle and keep the others away
+like = "clash"              # everything that is not written here
+title = "Hold the deck"
+mode = "zone"
+score = 80                  # a point for every second
+
+[[zone]]
+name = "Deck"
+pos = [0, 1.6, 0]           # on the deck: who stands below it does not count
+size = [4.4, 3, 4.4]

@@ -104,6 +104,7 @@ function O.update(dt)
     local g = O.game
     if not g then return end
     if net.server then
+        g:prune()
         shooter.update(dt)
         g:update(dt)
         if g.s.phase == "over" and g.s.clock <= 0 then O.next() end

@@ -111,7 +111,11 @@ void born(FxBatch* b, float3 at, float4 rot, uint j, uint seed) {
     }
     float3 from = o * b->area;
     float3 v = b->vel * lerp(.72, 1.22, rnd(s)) + ball(s) * b->spread;
-    if (b->outward != 0 && b->thing == 0) v += normalize(from + 1e-4) * b->outward * lerp(.5, 1.2, rnd(s));
+    if (b->outward != 0 && b->thing == 0) {
+        // Beginnen alle an einem Punkt, zeigt ihr Zufall, wo außen ist
+        float3 away = dot(from, from) > 1e-10 ? from : o;
+        v += normalize(away + 1e-6) * b->outward * lerp(.5, 1.2, rnd(s));
+    }
     p.pos = at + turned(rot, from) - b->step * back;
     p.vel = turned(rot, v);
     if (b->shape == 3 && b->thing > 0) {
@@ -166,6 +170,8 @@ void fx_children(uint3 id: SV_DispatchThreadID) {
     if (id.x >= min(pc.count->events, EVENTS)) return;
     FxEvent e = pc.events[id.x];
     FxBatch* b = pc.world->models + e.model;
-    float4 r = normalize(float4(cross(float3(0, 1, 0), e.n), 1 + e.n.y + 1e-4));
+    // Unter einer Decke gibt es keine kürzeste Drehung, da hilft nur eine halbe
+    float4 r = float4(1, 0, 0, 0);
+    if (e.n.y > -.9999) r = normalize(float4(cross(float3(0, 1, 0), e.n), 1 + e.n.y));
     for (uint j = 0; j < min(b->count, 24u); j++) born(b, e.pos, r, j, e.seed);
 }

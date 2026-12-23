@@ -31,7 +31,8 @@ float wave(Point p, float4 hit, float speed) {
 
 void surface(inout Surface s, Point p, Values v) {
     float2 c = cells(p.local * p.size * v.mesh);
-    float seam = smoothstep(.12, 0, c.y - c.x);
+    // From afar a seam is thinner than a pixel and would only flicker, there it gives way to its mean
+    float seam = lerp(smoothstep(.12, 0, c.y - c.x), .2, saturate(p.pixel() * v.mesh * 3));
     float struck = wave(p, v.hit1, v.speed) + wave(p, v.hit2, v.speed) + wave(p, v.hit3, v.speed);
     s.opacity = saturate(.03 + edge(p, 3) * .5 + seam * .08 + struck * (.3 + seam)) * v.on;
     s.glow = v.light * (.3 + edge(p, 3) + struck * 2);

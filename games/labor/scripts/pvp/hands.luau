@@ -6,7 +6,7 @@ local function target(g, me)
     local best, near
     local s = me.s
     for _, p in g.players do
-        if not p.alive or p.team == me.team then continue end
+        if not p.alive or p.team == me.team or not p.e.visible then continue end
         local to = p.e.pos + v3(0, 1.2, 0)
         local way = to - s:eye()
         local d = vector.magnitude(way)

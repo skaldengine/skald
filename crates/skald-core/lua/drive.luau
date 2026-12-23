@@ -62,7 +62,8 @@ local function pedals(own, car, dt)
     car.handbrake = if has("handbrake") then pull("handbrake") elseif own:down("jump") then 1 else 0
     if pressed("shift_up") then car:shift(1) end
     if pressed("shift_down") then car:shift(-1) end
-    if pressed("reset") then car:reset() end
+    -- Auf der Aufstellung und an der Box bleibt es, wo es steht
+    if pressed("reset") and not car.held then car:reset() end
 end
 local function watch(seat)
     if has("camera") and seat.device:pressed("camera") then next_view(seat) end

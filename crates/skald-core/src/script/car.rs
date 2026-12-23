@@ -85,8 +85,7 @@ impl UserData for CarRef {
         value(f, "auto", |v| v.car.auto, |v, x| v.car.auto = x);
         value(f, "held", |v| v.held, |v, x| v.held = x);
         value(f, "ghost", |v| v.ghost > 0.0, |v, x: bool| v.ghost = if x { 1e9 } else { 0.0 });
-        f.add_field_method_get("help", |lua, _| with(lua, |w| w.garage.as_ref().map_or(0.5, |g| g.help)));
-        f.add_field_method_set("help", |lua, t, x: f32| change(lua, t, |v| v.car.help = Help::level(unit(x))));
+        value(f, "help", |v| v.car.help.overall(), |v, x| v.car.help = Help::level(unit(x)));
         value(f, "abs", |v| v.car.help.abs, |v, x| v.car.help.abs = unit(x));
         value(f, "traction", |v| v.car.help.traction, |v, x| v.car.help.traction = unit(x));
         value(f, "stability", |v| v.car.help.stability, |v, x| v.car.help.stability = unit(x));

@@ -58,8 +58,11 @@ impl World {
         self.lead = old.clock();
         self.moods.inherit(&old.moods);
         self.shades.all = old.shades.all.clone();
+        self.shades.waters = old.shades.waters.clone();
         if self.scene.weather.is_some() && old.scene.weather.is_some() {
             self.weather.take_over(&old.weather, s.shift);
+        } else {
+            self.weather.go_on(&old.weather);
         }
         if let (Some(a), Some(b)) = (&mut self.scene.sky, &old.scene.sky) {
             (a.time, a.day) = (b.time, b.day);

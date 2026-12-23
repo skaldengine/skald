@@ -192,6 +192,7 @@ function G:leave(p)
     local i = table.find(self.players, p)
     if not i then return end
     table.remove(self.players, i)
+    p.alive = false
     if self.mode.left then self.mode.left(self, p) end
     if p.bot then require("skald/ai/gunner").remove(p.bot) end
     shooter.remove(p.s)
