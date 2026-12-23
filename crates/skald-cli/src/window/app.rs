@@ -153,7 +153,7 @@ impl App {
             return Ok(());
         };
         if self.apart() {
-            // Nicht auf die Karte warten, die ist schneller, sondern auf das Bild, das gerade entsteht
+            // Bis kurz vor das Ende des Bildes, das gerade entsteht, oder bis die Karte bald frei ist
             let late = self.desk.settings.get("display.low_latency").on();
             let wait = self.slack().filter(|_| late).unwrap_or_default();
             std::thread::sleep(wait);
@@ -169,7 +169,7 @@ impl App {
     }
     fn slack(&self) -> Option<Duration> {
         match &self.state {
-            Some(State::Running(s)) => Some(s.e.aside.slack(s.lead())),
+            Some(State::Running(s)) => Some(s.slack()),
             _ => None,
         }
     }

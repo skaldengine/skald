@@ -59,13 +59,18 @@ pub struct Session {
     real: f32,
     /// Geglättet: Abstand, Prozessor, Karte (ms), und seit wie vielen Bildern es so läuft
     load: [f32; 3],
-    /// So lange dauert ein Schritt (ms), eher zu viel als zu wenig
-    lead: f32,
+    /// So lange dauern ein Schritt und das Sammeln für ein Bild nebenher (ms), eher zu viel als zu wenig
+    lead: [f32; 2],
     since: u32,
     calm: u32,
     ui_len: usize,
 }
 
+/// Mittel, das schnell steigt und langsam fällt
+fn lean(mean: &mut f32, now: f32) {
+    let more = now - *mean;
+    *mean += more * if more > 0.0 { 0.5 } else { 0.1 };
+}
 impl Session {
     pub fn new(e: Engine) -> Self {
         let kept = e.a.desk.settings.saved.clone();
@@ -91,7 +96,7 @@ impl Session {
             last: Instant::now(),
             real: 0.0,
             load: [0.0; 3],
-            lead: 0.0,
+            lead: [0.0; 2],
             since: 0,
             calm: 0,
             ui_len: 0,
@@ -124,8 +129,7 @@ impl Session {
         }
         self.spent[0] = t.elapsed().as_secs_f32() * 1000.0;
         self.real = real;
-        let more = self.spent[0] - self.lead;
-        self.lead += more * if more > 0.0 { 0.5 } else { 0.1 };
+        lean(&mut self.lead[0], self.spent[0]);
     }
     /// Zweite Hälfte: zeichnen und nachsehen, wie lange alles dauerte
     pub fn show(&mut self, swap: Option<&Swapchain>, top: Option<&mut dyn Overlay>) -> Result<bool> {
@@ -161,6 +165,9 @@ impl Session {
         let here = if self.e.r.away() { 0.0 } else { self.e.gpu.waited.load(Ordering::Relaxed) as f32 / 1000.0 };
         (self.spent[1], self.spent[2]) = ((all - here).max(0.0) + work, here + waited);
         self.blocked = blocked;
+        if self.e.r.away() {
+            lean(&mut self.lead[1], all);
+        }
         let gpu = self.e.gpu_ms();
         self.meter.push([self.real, self.spent[0], gpu]);
         self.share_out();

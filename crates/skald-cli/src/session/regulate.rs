@@ -87,9 +87,9 @@ impl Session {
             (self.apart, self.since) = (next, 0);
         }
     }
-    /// So viel früher als das nächste Bild muss ein Schritt beginnen (ms)
-    pub fn lead(&self) -> f32 {
-        self.lead
+    /// So lange darf die nächste Eingabe noch warten, wenn nebenher gezeichnet wird
+    pub fn slack(&self) -> std::time::Duration {
+        self.e.aside.slack(self.lead, self.e.gpu_ms())
     }
     /// Messwerte dahin, wo das Skript sie findet
     pub(super) fn tell(&self) {

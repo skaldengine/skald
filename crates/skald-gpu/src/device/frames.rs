@@ -13,7 +13,7 @@ pub const FRAMES: usize = 2;
 const RING: u64 = 32 << 20;
 const MAX_QUERIES: u32 = 256;
 /// So viel früher als nötig ist ein Bild abgeschickt, damit der Karte nie die Arbeit ausgeht
-const SPARE: Duration = Duration::from_micros(1500);
+pub const SPARE: Duration = Duration::from_micros(1500);
 
 pub struct FrameData {
     pub(crate) pool: vk::CommandPool,
@@ -63,16 +63,21 @@ impl Gpu {
     /// `work`: So lange braucht der Prozessor von der Eingabe bis zum Abschicken.
     pub fn rest(&self, work: Duration) -> Result<()> {
         let t = Instant::now();
-        let v = self.frames[(self.frame.load(Ordering::Relaxed) % FRAMES as u64) as usize].lock().value;
-        let info = vk::SemaphoreWaitInfo::default();
-        unsafe { self.dev.wait_semaphores(&info.semaphores(&[self.timeline]).values(&[v]), u64::MAX)? };
-        // Nur wer hier warten musste, war schneller als die Karte. Sie fängt gerade jetzt das letzte Bild an
-        if t.elapsed() > SPARE / 8 {
+        if self.turn()?.is_some() {
             let gpu = Duration::from_secs_f32(self.busy_ms() / 1000.0);
             std::thread::sleep(gpu.saturating_sub(work + SPARE).min(Duration::from_millis(50)));
         }
         self.rested.store(t.elapsed().as_micros() as u64, Ordering::Relaxed);
         Ok(())
+    }
+    /// Nach dem Abschicken warten, bis die Karte mit dem Bild davor fertig ist. Gibt an, wann das war: Gerade dann fängt
+    /// sie das letzte an. `None`: Sie wartete schon, das Spiel war langsamer als sie.
+    pub fn turn(&self) -> Result<Option<Instant>> {
+        let t = Instant::now();
+        let v = self.frames[(self.frame.load(Ordering::Relaxed) % FRAMES as u64) as usize].lock().value;
+        let info = vk::SemaphoreWaitInfo::default();
+        unsafe { self.dev.wait_semaphores(&info.semaphores(&[self.timeline]).values(&[v]), u64::MAX)? };
+        Ok((t.elapsed() > SPARE / 8).then(Instant::now))
     }
     /// Wartet auf den ältesten Frame, räumt auf und liest dessen Zeitmessung.
     pub(crate) fn begin_frame_data(&self) -> Result<usize> {

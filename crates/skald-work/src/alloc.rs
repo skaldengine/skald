@@ -86,6 +86,7 @@ mod tests {
     }
     #[test]
     fn knows_what_is_held() {
+        let _alone = crate::memory::tests::ALONE.lock();
         let before = held();
         let v = std::hint::black_box(vec![1u8; 64 << 20]);
         assert!(held() > before + (60 << 20));

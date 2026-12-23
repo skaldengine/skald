@@ -19,7 +19,7 @@ mod usage;
 pub use buffer::{Buffer, gpu_location_readback};
 pub use card::Limits;
 pub use extras::{EXTRAS, Extra, ExtraInfo, Extras, Usual, extra, survey_extras};
-pub use frames::{FRAMES, FrameData};
+pub use frames::{FRAMES, FrameData, SPARE};
 pub(crate) use garbage::{Bin, Garbage};
 pub use guest::{Guest, Guests};
 pub use image::{Image, ImageDesc};

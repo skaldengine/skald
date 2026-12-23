@@ -81,10 +81,14 @@ pub fn free() -> u64 {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
+    use std::sync::{Mutex, PoisonError};
+    /// Wer den Speicher des ganzen Prozesses misst, tut das allein
+    pub static ALONE: Mutex<()> = Mutex::new(());
     #[test]
     fn a_large_block_shows_up() {
+        let _alone = ALONE.lock().unwrap_or_else(PoisonError::into_inner);
         let before = ram();
         let v = std::hint::black_box(vec![1u8; 80 << 20]);
         let now = ram();
