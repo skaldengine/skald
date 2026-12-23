@@ -207,7 +207,7 @@ rows = """
 | Key | Default | Meaning |
 |---|---|---|
 | `rows` | `""` | One thing per line, values separated by spaces. `#` starts a comment. |
-| `columns` | `"x y z yaw pitch roll scale variation"` | What the values mean. `x y z` are required. A row may leave out values at its end. |
+| `columns` | `"x y z yaw pitch roll scale variation"` | What the values mean. `x y z` are required, with `ground = true` only `x z`. A row may leave out values at its end. |
 
 Further columns are `model`, `scale_x`, `scale_y`, `scale_z`, `snow` and `glow`. With `model` one table holds different models: `columns = "model x y z yaw"` and `rock2 4 0 1 90`. What a row does not say comes from the table. `variation` is between 0 and 1, moves the colour a little and is 0.5 without it.
 

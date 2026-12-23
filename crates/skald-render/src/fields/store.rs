@@ -206,7 +206,7 @@ impl Fields {
 fn has_own(res: &Resources, v: &View) -> bool {
     let fields = v.fields.iter().flat_map(|f| &f.looks.models);
     let plants = v.growth.iter().flat_map(|g| g.sorts.iter().map(|s| &s.model));
-    let walkers = v.crowd.iter().flat_map(|c| c.models.iter());
+    let walkers = v.crowd.iter().flat_map(|c| c.dresses().iter().map(|d| &d.model));
     let mut all = fields.chain(plants).chain(walkers);
     all.any(|m| bare(res, m).flags & crate::view::I_OWN != 0)
 }

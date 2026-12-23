@@ -3,10 +3,7 @@
 use super::{Job, record};
 use anyhow::{Context, Result};
 use skald_edit::{Project, ThingId, Value, schema::equal};
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    fmt::Write,
-};
+use std::{collections::BTreeSet, fmt::Write};
 
 const LIST: &str = "materials.toml";
 

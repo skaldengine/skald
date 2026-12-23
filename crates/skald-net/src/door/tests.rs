@@ -274,6 +274,7 @@ fn games_can_be_found() {
         locked: true,
         key: [9; 32],
         version: 3,
+        tags: "ctf".into(),
     };
     h.info = Some(i.clone());
     me.send(addr(1), &ask(7, 44));

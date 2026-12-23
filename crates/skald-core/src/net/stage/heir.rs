@@ -16,7 +16,9 @@ impl Stage {
     /// Hier entscheidet kein anderer mehr, wie weit man sieht
     pub fn unhide(&mut self, w: &mut World) {
         for (ent, was) in std::mem::take(&mut self.hidden) {
-            w.get_mut(ent).map_or((), |e| e.visible = was);
+            if let Some(e) = w.get_mut(ent) {
+                e.visible = was;
+            }
         }
     }
     /// `kinds`: Beschreibungen des alten Servers, `dead`: Dinge aus Zonen, die es nicht mehr gibt

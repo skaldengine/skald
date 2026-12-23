@@ -58,6 +58,9 @@ fn games_are_listed_found_and_joined() {
                 rate: 1e5,
                 grace: SEC,
                 meet: Some(at(1)),
+                watch: false,
+                known: vec![],
+                heir: None,
             };
             let g: &mut Guest = guest.get_or_insert_with(|| Guest::new(wish, now));
             g.pump(&mut gw, now);

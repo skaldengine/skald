@@ -217,5 +217,6 @@ fn data(lua: &Lua, n: &str, packs: &Packages, seen: &Read) -> R<Value> {
         return bad(format!("data(\"{n}\"): {} is missing", p.display()));
     };
     seen.borrow_mut().push(p);
-    lua.to_value(&*code::table(n, &s)?)
+    // Ohne Kennzeichen für Listen: table.clone soll auch mit ihnen gehen
+    lua.to_value_with(&*code::table(n, &s)?, mlua::serde::SerializeOptions::new().set_array_metatable(false))
 }

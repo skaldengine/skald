@@ -152,7 +152,7 @@ fn place(g: Group, id: ThingId) -> Result<Block> {
     if !(if flat { FLAT_COLUMNS } else { COLUMNS }).starts_with(&columns) {
         head["columns"] = json!(columns);
     }
-    let all = Column::list(&columns, flat)?;
+    let all = Column::list(&columns, flat, false)?;
     let base: Vec<String> = all.iter().map(|c| if c.name().starts_with("scale") { "1" } else { "0" }.into()).collect();
     let mut t = write_table("place", true, &head) + "rows = \"\"\"\n";
     for b in &g.of {
