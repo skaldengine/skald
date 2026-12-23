@@ -30,7 +30,14 @@ impl Car {
             let input: f32 = (0..4).map(|i| part[i] * spin[i]).sum::<f32>() * ratio;
             let give: f32 = (0..4).map(|i| (part[i] * ratio).powi(2) * ease[i]).sum();
             let most = self.clutch(foot);
-            let hold = ((engine - input) / (motor + give)).clamp(-most, most);
+            // Ein Motorrad hat eine Kupplung, die rutscht, bevor der Motor beim Bremsen das leichte Hinterrad blockiert
+            let back = if d.lean.is_some() {
+                let driven = (0..4).filter(|i| part[*i] > 0.0).map(|i| rolls[i].most * rolls[i].radius);
+                (driven.sum::<f32>() * 0.4 * d.gearbox.efficiency / ratio.abs()).min(most)
+            } else {
+                most
+            };
+            let hold = ((engine - input) / (motor + give)).clamp(-back, most);
             engine -= hold * motor;
             // Was die Zahnräder fressen, fehlt auf dem Weg in beide Richtungen
             let e = d.gearbox.efficiency;

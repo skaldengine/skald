@@ -44,6 +44,13 @@ function places()
     end
     return table.concat(t, ", ")
 end
+-- Rechner sind verschieden weit: Verglichen wird, was jeder im selben Schritt gesehen hat
+step, seen = 0, {}
+function tick()
+    step += 1
+    seen[step] = places()
+    seen[step - 120] = nil
+end
 "#;
 const BOT: &str = r#"
 return function()
@@ -76,8 +83,11 @@ fn a_race_is_the_same_for_everybody() {
     }
     p.guests.iter_mut().for_each(|g| g.game.set_bot(&a, None).unwrap());
     run(&mut p, &a, 3.0);
-    let host = say(&mut p.host, "return places()");
+    let far: f64 = say(&mut p.host, "return step").parse().unwrap();
     for g in &mut p.guests {
-        assert_eq!(say(g, "return places()"), host);
+        let own: f64 = say(g, "return step").parse().unwrap();
+        assert!((far - own).abs() < 60.0, "{own} steps instead of {far}");
+        let ask = format!("return seen[{}]", far.min(own));
+        assert_eq!(say(g, &ask), say(&mut p.host, &ask), "at step {}", far.min(own));
     }
 }
