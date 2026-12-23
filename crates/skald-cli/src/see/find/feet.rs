@@ -1,7 +1,7 @@
 //! Rutschende Füße: Wer auf dem Boden steht, bleibt dort, bis der Fuß wieder abhebt.
 use super::Finding;
 use glam::Vec3;
-use skald_core::world::World;
+use skald_core::world::{Char, Entity, World};
 use std::collections::BTreeMap;
 
 /// Ein Fuß, seit er aufgesetzt hat
@@ -17,7 +17,30 @@ struct Step {
 }
 /// Beobachtet alle Figuren Bild für Bild
 #[derive(Default)]
-pub struct Feet(BTreeMap<(u32, usize), Step>);
+pub struct Feet(Steps);
+type Steps = BTreeMap<(u32, usize), Step>;
+
+/// Reitet, klettert oder schwimmt: steht nicht auf eigenen Füßen
+pub fn held(c: &Char) -> bool {
+    c.mount.is_some() || c.travel.as_ref().is_some_and(|t| t.attached())
+}
+/// Füße einer Figur und ob sie stehen. Bei Tieren weiß es ihr Gang, bei Menschen entscheidet die Höhe
+fn soles(w: &World, e: &Entity, c: &Char, low: f32, all: &mut Steps) -> Vec<(Vec3, bool)> {
+    if held(c) {
+        return vec![];
+    }
+    if c.anim.rig.beast.is_some() {
+        return c.anim.soles(e.scale.x);
+    }
+    let one = |(k, n): (usize, &str)| {
+        let p = c.anim.bone_pos(n)?;
+        let s = all.entry((e.id, k)).or_insert(Step { rest: f32::MAX, ..Default::default() });
+        let high = p.y - w.below(p.x, p.z, p.y + 0.1).y;
+        s.rest = s.rest.min(high).max(0.0);
+        Some((p, high < s.rest + low * e.scale.y.max(1.0)))
+    };
+    ["foot_l", "foot_r"].into_iter().enumerate().filter_map(one).collect()
+}
 
 impl Feet {
     pub fn watch(&mut self, w: &World) {
@@ -27,12 +50,10 @@ impl Feet {
             let Some(c) = &e.char else { continue };
             // Auf bewegtem Boden fährt der Fuß mit
             let rides = !w.phys.moved().is_empty() && w.phys.moved().iter().any(|m| m.id == c.stance.on);
-            for (k, n) in ["foot_l", "foot_r"].iter().enumerate() {
-                let Some(p) = c.anim.bone_pos(n) else { continue };
-                let s = self.0.entry((e.id, k)).or_insert(Step { rest: f32::MAX, ..Default::default() });
-                let high = p.y - w.below(p.x, p.z, p.y + 0.1).y;
-                s.rest = s.rest.min(high).max(0.0);
-                let down = high < s.rest + LOW * e.scale.y.max(1.0) && c.grounded && !rides && !c.frozen;
+            let stands = c.grounded && !rides && !c.frozen;
+            for (k, (p, down)) in soles(w, e, c, LOW, &mut self.0).into_iter().enumerate() {
+                let s = self.0.entry((e.id, k)).or_default();
+                let down = down && stands;
                 let moved = s.last.map_or(0.0, |l| (p - l).with_y(0.0).length());
                 // Ein Sprung ist ein Versetzen, kein Rutschen
                 if down && moved < 0.5 {

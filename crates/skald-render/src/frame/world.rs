@@ -7,16 +7,16 @@ use crate::{
 };
 use anyhow::Result;
 use skald_gpu::{Accel, Buffer, Cmd, Gpu, TlasInstance};
+use std::sync::Arc;
 
 pub struct World {
-    tlas: Accel,
+    tlas: Arc<Accel>,
     scratch: Buffer,
     blas_scratch: Buffer,
 }
 impl World {
     pub fn new(gpu: &Gpu) -> Result<Self> {
-        let tlas = gpu.tlas(MAX_INST)?;
-        gpu.bind_tlas(0, &tlas);
+        let tlas = gpu.world(MAX_INST)?;
         Ok(Self {
             scratch: gpu.gpu_buffer("tlas scratch", tlas.scratch + 256)?,
             blas_scratch: gpu.gpu_buffer("blas scratch", 64 << 20)?,

@@ -175,8 +175,12 @@ impl Face {
             "flush" => self.skin.flush,
             "pupil" => self.skin.pupil,
             _ => {
-                let m = self.kind.controls.find(name)?;
-                m.iter().map(|(i, _)| self.v[*i]).sum::<f32>() / m.len().max(1) as f32
+                let c = &self.kind.controls;
+                let mean = |m: &[(usize, f32)]| m.iter().map(|m| self.v[m.0]).sum::<f32>() / m.len().max(1) as f32;
+                let m = c.find(name)?;
+                // Netze dürfen halbieren, was ARKit nur im Ganzen kennt: beides wirkt zusammen
+                let halves = c.pair(name).filter(|p| m.iter().all(|m| !p.contains(&m.0)));
+                mean(&m) + halves.map_or(0.0, |p| mean(&p.map(|i| (i, 1.0))))
             }
         })
     }
