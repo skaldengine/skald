@@ -83,16 +83,6 @@ now = "`games/klamm/scripts/klamm/wolf.luau` does this."
 then = "The wolves of [Klamm](KLAMM) do this."
 
 [[text]]
-file = "site/index.html"
-now = "# games/winterwacht/scenes/winterwacht.toml"
-then = "# scenes/winterwacht.toml"
-
-[[text]]
-file = "site/index.html"
-now = "$ skald --game weltenflug check"
-then = "$ skald check"
-
-[[text]]
 file = "site/llms.txt"
 now = "what they show, their files, how to run them"
 then = "what they show and where they are"

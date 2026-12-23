@@ -85,7 +85,7 @@ Every value can also be read and written at runtime as `world.env.<key>` or `ska
 | `sky_turn` | 0 | Turns the sky picture around the vertical axis, in degrees |
 | `indoor` | 0 | 1 = the whole scene lies inside: light of the sky arrives only where a ray really finds the sky. Without it caves and rooms look milky. In a zone it applies to the area of the zone. For a house or a cave in an open scene use [`[[indoor]]`](#indoor-houses-and-caves). |
 | `clouds` | 0.45 | Cloud cover |
-| `aurora` | 1.0 | Strength of the northern lights, 0 = none |
+| `aurora` | 1.0 | Strength of the northern lights, 0 = none. A bright `zenith`, as by day, hides them |
 | `fog` | 0.010 | Density |
 | `fog_height` | 5.0 | Height in metres over which fog thins out |
 | `fog_far` | 70 | Reach of the fog volume with visible shafts of light, in metres. Farther away the fog is calculated without shadows and without lamps. |

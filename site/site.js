@@ -1,24 +1,6 @@
 // Everything here is optional: without JavaScript the site shows still pictures and has no search.
 const $ = (s, e = document) => e.querySelector(s);
 
-// Hero video: only if motion is welcome, and it can be paused
-const film = $("#loop"), hold = $("#pause");
-if (film) {
-  const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  const show = () => (hold.textContent = film.paused ? "Play video" : "Pause video");
-  const play = () => {
-    if (!film.src) film.src = film.dataset.src;
-    film.play().catch(() => {});
-  };
-  film.onplay = () => film.classList.add("on");
-  film.onplaying = film.onpause = show;
-  hold.onclick = () => (film.paused ? play() : film.pause());
-  hold.hidden = false;
-  show();
-  if (!calm.matches && !navigator.connection?.saveData) play();
-  calm.onchange = () => calm.matches && film.pause();
-}
-
 // Contents: closed at first on small screens
 const menu = $(".side details");
 if (menu && matchMedia("(max-width: 60rem)").matches) menu.open = false;

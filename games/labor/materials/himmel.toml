@@ -37,12 +37,14 @@ moss = 0.8
 [himmel_ruin]
 moss = 0.35
 a = { set = "granit", size = 1.1, tint = [1.12, 1.04, 0.94] }
-[himmel_fenster]
-a = { set = "ice", size = 0.35, rough = 0.6, tint = [0.6, 0.45, 0.3] }
-emissive = [9.0, 3.4, 0.75]
-glow_mask = -1
-snow = 0.0
-pane = 0.75
+[himmel_diele]
+grain = true
+a = { set = "wood", size = 0.8, tint = [0.50, 0.43, 0.36], rough = 0.8 }
+wear = 0.4
+[himmel_wolle]
+a = { set = "cloth_tunic", size = 0.35, tint = [0.95, 0.42, 0.30], metal = 0 }
+[himmel_ton]
+a = { set = "soil", size = 0.25, tint = [1.5, 0.95, 0.7], rough = 0.5, bump = 0.3 }
 [himmel_altes_holz]
 grain = true
 a = { set = "wood", size = 0.45, tint = [0.62, 0.6, 0.6] }

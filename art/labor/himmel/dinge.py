@@ -13,7 +13,6 @@ from lager import LABOR, LAGER, leihen, verknuepfen  # noqa: E402
 MODELLE = {
     "kiefer0": "kiefer0",
     "kiefer3": "kiefer1",
-    "haus1": "haus",
     "boot": "boot",
     "boulder_01": "findling",
     **{f"rock_moss_set_01_rock0{k + 1}": f"stein{k}" for k in range(6)},

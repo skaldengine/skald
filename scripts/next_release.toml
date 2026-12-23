@@ -51,10 +51,5 @@ then = "You need this only to change the engine itself, or to run it on Linux."
 
 [[text]]
 file = "site/index.html"
-now = '''Get started</a> <a href="{{repo}}/releases/tag/v0.0.1">Download 0.0.1</a></p>'''
-then = '''Get started</a> <a href="{{repo}}/releases/tag/vVERSION">Download VERSION</a></p>'''
-
-[[text]]
-file = "site/index.html"
-now = '''<li><a href="{{repo}}/releases/tag/v0.0.1">Download 0.0.1</a></li>'''
-then = '''<li><a href="{{repo}}/releases/tag/vVERSION">Download VERSION</a></li>'''
+now = '''Get started</a><a class="other" href="{{repo}}/releases/tag/v0.0.1">Play the demos</a></p>'''
+then = '''Get started</a><a class="other" href="{{repo}}/releases/tag/vVERSION">Download VERSION</a></p>'''
