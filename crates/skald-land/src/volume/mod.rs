@@ -1,6 +1,7 @@
 //! Höhlen, Bögen, Überhänge: wo eine Höhe je Stelle nicht reicht. Der Körper ist eine Funktion „wie tief im Fels“, aus
 //! der ein Netz wird. Sie enthält den Boden selbst, darum gehen beide ineinander über.
 mod nets;
+mod skin;
 
 pub use nets::Shell;
 

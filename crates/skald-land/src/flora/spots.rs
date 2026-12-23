@@ -1,5 +1,5 @@
 //! Pflanzen eines Rechtecks ausrechnen.
-use super::Flora;
+use super::{Flora, Kind};
 use crate::{land::Land, noise::{hash, next}};
 use glam::{Vec2, Vec3};
 use std::collections::{HashMap, HashSet};
@@ -35,8 +35,19 @@ pub fn id(kind: usize, i: i32, j: i32) -> u64 {
 impl Flora {
     /// Alles in `lo`..`hi`. `far`: nur Arten, die man von so weit noch sieht
     pub fn plants(&self, land: &Land, lo: Vec2, hi: Vec2, far: f32, cut: &HashSet<u64>) -> Vec<Plant> {
+        self.some(land, lo, hi, &|k| k.desc.far >= far, cut)
+    }
+    /// Alles in `lo`..`hi` von diesen Arten
+    pub fn some(
+        &self,
+        land: &Land,
+        lo: Vec2,
+        hi: Vec2,
+        which: &dyn Fn(&Kind) -> bool,
+        cut: &HashSet<u64>,
+    ) -> Vec<Plant> {
         let mut out = vec![];
-        for (k, kind) in self.kinds.iter().enumerate().filter(|k| k.1.desc.far >= far) {
+        for (k, kind) in self.kinds.iter().enumerate().filter(|k| which(k.1)) {
             for s in self.kind(land, k, lo, hi) {
                 let c = (s.p / kind.desc.spacing).floor();
                 let id = id(k, c.x as i32, c.y as i32);
@@ -53,7 +64,8 @@ impl Flora {
         let step = self.kinds.get(k)?.desc.spacing;
         let c = |v: u64| (v & 0x0FFF_FFFF) as i32 - HALF;
         let lo = Vec2::new(c(id >> 28) as f32, c(id) as f32) * step;
-        self.plants(land, lo - 0.01, lo + step + 0.01, 0.0, &HashSet::new()).into_iter().find(|p| p.id == id)
+        let own = |o: &Kind| std::ptr::eq(o, &self.kinds[k]);
+        self.some(land, lo - 0.01, lo + step + 0.01, &own, &HashSet::new()).into_iter().find(|p| p.id == id)
     }
     fn grow(&self, land: &Land, k: usize, s: &Spot, id: u64) -> Plant {
         let d = &self.kinds[k].desc;

@@ -1,5 +1,6 @@
 //! Was auf dem Boden wächst und liegt. Jede Pflanze ergibt sich aus ihrem Platz im Raster ihrer Art: Man kann jedes
 //! Stück für sich ausrechnen, in jeder Reihenfolge, und bekommt immer denselben Wald.
+mod grass;
 mod spots;
 #[cfg(test)]
 mod tests;
@@ -42,6 +43,7 @@ pub struct Grass {
     pub desc: GrassDesc,
     pub grounds: u32,
     pub biome: usize,
+    area: Mask,
 }
 
 impl Flora {
@@ -71,7 +73,7 @@ impl Flora {
                 });
             }
             for g in &d.grass {
-                f.grasses.push(Grass { grounds: bits(land, &g.ground).with_context(what)?, desc: g.clone(), biome: b });
+                f.grasses.push(Grass { grounds: bits(land, &g.ground).with_context(what)?, desc: g.clone(), biome: b, area: area.clone() });
             }
         }
         ensure!(f.kinds.len() <= MOST_KINDS, "{} kinds of plants, at most {MOST_KINDS} are possible", f.kinds.len());

@@ -1,6 +1,7 @@
 //! Alle Kacheln haben dieselben Dreiecke: 8 × 8 Häufchen aus 7 × 7 Feldern, dazu ein Saum nach unten, der Haarrisse zu
 //! den Nachbarn verdeckt. Nur wo eine Höhle beginnt, fehlen einige.
 use super::{QUADS, SIDE};
+use glam::Vec3;
 
 /// Punkte des Saums: jede Kante einmal
 pub const SKIRT: usize = SIDE * 4;
@@ -70,10 +71,52 @@ pub fn topology(open: &[u32]) -> Topology {
     t
 }
 
+/// Ein beliebiges Netz in Häufchen: Dreiecke nach ihrem Ort sortiert, dann der Reihe nach, bis eines voll ist
+pub fn bunches(points: &[Vec3], tris: &[[u32; 3]]) -> Topology {
+    let lo = points.iter().copied().fold(Vec3::MAX, Vec3::min);
+    let place = |f: &[u32; 3]| {
+        let m = f.iter().map(|i| points[*i as usize]).sum::<Vec3>() / 3.0 - lo;
+        // Bits der drei Koordinaten abwechselnd: was nah beieinander liegt, steht auch in der Liste beieinander
+        let q = (m * 4.0).as_uvec3();
+        (0..16).fold(0u64, |o, b| {
+            o | ((q.x >> b & 1) as u64) << (b * 3) | ((q.y >> b & 1) as u64) << (b * 3 + 1) | ((q.z >> b & 1) as u64) << (b * 3 + 2)
+        })
+    };
+    let mut all: Vec<(u64, &[u32; 3])> = tris.iter().map(|f| (place(f), f)).collect();
+    all.sort_by_key(|f| f.0);
+    let mut t = Topology::default();
+    let mut own: Vec<u32> = vec![];
+    let mut first = 0;
+    for (_, f) in all {
+        let new = f.iter().filter(|i| !own.contains(i)).count();
+        if own.len() + new > 64 || t.tris.len() - first >= 124 {
+            t.close(&mut own, &mut first);
+        }
+        t.tris.push(f.map(|i| {
+            own.iter().position(|o| *o == i).unwrap_or_else(|| {
+                own.push(i);
+                own.len() - 1
+            }) as u8
+        }));
+    }
+    t.close(&mut own, &mut first);
+    t.ground = t.clusters.len();
+    t
+}
+impl Topology {
+    fn close(&mut self, own: &mut Vec<u32>, first: &mut usize) {
+        if !own.is_empty() {
+            let n = (self.tris.len() - *first) as u32;
+            self.clusters.push([self.verts.len() as u32, own.len() as u32, *first as u32, n]);
+            self.verts.append(own);
+            *first = self.tris.len();
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use glam::Vec3;
     fn point(v: u32) -> Vec3 {
         let v = v as usize;
         if v < SIDE * SIDE {
@@ -81,6 +124,22 @@ mod tests {
         }
         let k = v - SIDE * SIDE;
         point(rim(k / SIDE, k % SIDE) as u32) - Vec3::Y
+    }
+    #[test]
+    fn a_mesh_in_bunches_loses_nothing() {
+        let p: Vec<Vec3> = (0..900).map(|k| Vec3::new((k % 30) as f32, (k as f32 * 0.3).sin(), (k / 30) as f32)).collect();
+        let f: Vec<[u32; 3]> =
+            (0..29 * 29).map(|k| k / 29 * 30 + k % 29).flat_map(|a| [[a, a + 30, a + 1], [a + 1, a + 30, a + 31]]).collect();
+        let t = bunches(&p, &f);
+        let mut back: Vec<[u32; 3]> = t
+            .clusters
+            .iter()
+            .flat_map(|c| t.tris[c[2] as usize..][..c[3] as usize].iter().map(|f| f.map(|i| t.verts[c[0] as usize + i as usize])))
+            .collect();
+        assert!(t.clusters.iter().all(|c| c[1] <= 64 && c[3] <= 124) && t.clusters.len() < 40, "{}", t.clusters.len());
+        let mut f = f;
+        (back.sort(), f.sort());
+        assert_eq!(back, f);
     }
     #[test]
     fn everything_faces_up_or_out() {

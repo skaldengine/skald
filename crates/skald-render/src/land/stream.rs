@@ -1,5 +1,11 @@
 //! Welche Kacheln gerade im Bild sind. Fehlende kommen neben dem Spiel, bis dahin bleibt die gröbere stehen.
-use super::{hands::{Done, Hands}, look::LandLook, slots::Slots};
+use super::{
+    hands::{Done, Hands},
+    look::LandLook,
+    plants::{Plants, Shown},
+    rock::Rocks,
+    slots::Slots,
+};
 use crate::{
     View,
     res::Resources,
@@ -9,7 +15,7 @@ use anyhow::Result;
 use glam::{Mat4, Vec3};
 use skald_gpu::Gpu;
 use skald_land::{
-    Land,
+    Flora, Land, Shell,
     tile::{Key, Known, Pick, Tree},
 };
 use std::{
@@ -40,6 +46,8 @@ pub struct LandStream {
     tree: Tree,
     hands: Hands,
     slots: Arc<Slots>,
+    rocks: Rocks,
+    plants: Option<Plants>,
     have: HashMap<Key, Tile>,
     known: Known,
     draw: Vec<Pick>,
@@ -48,8 +56,16 @@ pub struct LandStream {
 }
 impl LandStream {
     /// `quality`: 1 = vier Kacheln der feinsten Stufe in jede Richtung
-    pub fn new(gpu: &Arc<Gpu>, land: Arc<Land>, look: LandLook, quality: f32) -> Result<Self> {
+    pub fn new(
+        gpu: &Arc<Gpu>,
+        res: &mut Resources,
+        (land, flora, shells): (Arc<Land>, &Arc<Flora>, &[Shell]),
+        look: LandLook,
+        quality: f32,
+    ) -> Result<Self> {
         let tree = Tree::new(land.desc.cell, quality, land.desc.horizon);
+        let rocks = Rocks::new(gpu, res, &land, shells)?;
+        let plants = Plants::new(&land, flora)?;
         let (hands, slots) = Hands::new(gpu, &land, tree.top)?;
         Ok(Self {
             land,
@@ -57,6 +73,8 @@ impl LandStream {
             tree,
             hands,
             slots,
+            rocks,
+            plants,
             have: HashMap::new(),
             known: Known::new(),
             draw: vec![],
@@ -68,22 +86,24 @@ impl LandStream {
     pub fn calm(&self, on: bool) {
         self.hands.calm(on);
     }
-    /// Kacheln, die für diesen Blick noch fehlen
+    /// Kacheln und Stücke mit Pflanzen, die für diesen Blick noch fehlen
     pub fn missing(&self) -> usize {
-        self.want.len()
+        self.want.len() + self.plants.as_ref().map_or(0, Plants::missing)
     }
-    /// Kacheln auf der Karte, davon im Bild, und Bytes ohne die Netze für Strahlen
-    pub fn count(&self) -> (usize, usize, u64) {
-        (self.have.len(), self.draw.len(), self.slots.bytes())
+    /// Kacheln auf der Karte, davon im Bild, Pflanzen im Umkreis, und Bytes ohne die Netze für Strahlen
+    pub fn count(&self) -> (usize, usize, usize, u64) {
+        let plants = self.plants.as_ref().map_or(0, Plants::count);
+        (self.have.len(), self.draw.len(), plants, self.slots.bytes())
     }
 
     /// Bis alles für diesen Blick da ist, höchstens so lange. Rückgabe: ob nichts mehr fehlt
     pub fn arrive(&mut self, res: &mut Resources, eye: Vec3, limit: Duration) -> Result<bool> {
         let t = Instant::now();
+        let grown = self.plants.as_mut().is_none_or(|p| p.arrive(eye, limit));
         loop {
             self.select(eye);
             if self.want.is_empty() {
-                return Ok(true);
+                return Ok(grown);
             }
             self.hands.wish(&self.want);
             let Some(rest) = limit.checked_sub(t.elapsed()) else { return Ok(false) };
@@ -93,7 +113,7 @@ impl LandStream {
         }
     }
     /// Einmal je Bild: Fertiges einhängen, Neues bestellen, Altes abgeben und alle sichtbaren Kacheln ins Bild stellen
-    pub fn frame(&mut self, res: &mut Resources, v: &mut View) -> Result<()> {
+    pub fn frame(&mut self, res: &mut Resources, v: &mut View, s: &Shown) -> Result<()> {
         self.n += 1;
         self.slots.tidy(self.n);
         while let Some(d) = self.hands.take(Duration::ZERO) {
@@ -129,7 +149,11 @@ impl LandStream {
             i.tint = [p.morph[0], p.morph[1], t.young * t.young * (3.0 - 2.0 * t.young), 0.0];
             out.push(i);
         }
+        self.rocks.show(eye, &mut out);
         v.instances.splice(0..0, out);
+        if let Some(p) = &mut self.plants {
+            p.frame(eye, s, &mut v.instances);
+        }
         v.land = Some(self.look.clone());
         if self.n % 16 == 0 {
             self.tidy(res, eye);
@@ -165,5 +189,6 @@ impl LandStream {
     /// Alles von der Karte nehmen
     pub fn free(mut self, res: &mut Resources) {
         self.have.drain().for_each(|(_, t)| res.drop_bare(t.mesh));
+        self.rocks.free(res);
     }
 }

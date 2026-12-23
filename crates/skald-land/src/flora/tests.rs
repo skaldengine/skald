@@ -80,3 +80,20 @@ fn nothing_grows_on_the_road_or_in_the_lake() {
     let all = f.plants(&l, lake.lo, lake.hi, 0.0, &HashSet::new());
     assert!(all.iter().all(|p| l.lake_at(p.pos.xz()).is_none_or(|k| p.pos.y > k.level - 0.1)));
 }
+#[test]
+fn grass_grows_where_it_may() {
+    let (l, f) = wood();
+    let mut all = vec![];
+    for k in 0..64 {
+        let lo = Vec2::new((k % 8) as f32, (k / 8) as f32) * 16.0 - 64.0;
+        let g = f.grass(&l, 0, lo, 16.0);
+        assert!(g.iter().all(|p| p.pos.xz().cmpge(lo - 1.0).all() && p.pos.xz().cmple(lo + 17.0).all()));
+        all.extend(g);
+    }
+    assert!(all.len() > 20_000, "{}", all.len());
+    for p in all.iter().step_by(97) {
+        assert!((l.height(p.pos.xz(), 0.25, crate::Use::Walk) - p.pos.y).abs() < 0.25);
+        assert_ne!(l.kind_at(p.pos.xz()), "road");
+        assert!(l.water(p.pos.xz()).is_none_or(|w| w < p.pos.y + 0.1));
+    }
+}

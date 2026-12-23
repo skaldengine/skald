@@ -3,7 +3,7 @@
 mod topology;
 mod tree;
 
-pub use topology::{SKIRT, Topology, rim, topology};
+pub use topology::{SKIRT, Topology, bunches, rim, topology};
 pub use tree::{Known, Pick, Tree};
 
 use crate::{
@@ -181,7 +181,7 @@ impl Patch {
     }
 }
 /// Anteile auf je 4 Bit, zusammen genau 15
-fn pack(w: &[f32; 8]) -> u32 {
+pub(crate) fn pack(w: &[f32; 8]) -> u32 {
     let mut n: [u32; 8] = std::array::from_fn(|k| (w[k] * 15.0) as u32);
     let mut left = 15u32.saturating_sub(n.iter().sum());
     while left > 0 {

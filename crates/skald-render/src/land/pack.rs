@@ -3,7 +3,7 @@
 use crate::gpu_types::ChunkGpu;
 use glam::{Vec2, Vec3};
 use skald_asset::{Cluster, Vertex};
-use skald_land::tile::{QUADS, SIDE, SKIRT, Tile, Topology, topology};
+use skald_land::tile::{Corner, QUADS, SIDE, SKIRT, Tile, Topology, topology};
 
 pub const VERTS: usize = SIDE * SIDE + SKIRT;
 /// Dreiecke der gemeinsamen Liste für Strahlen: jedes zweite Feld genügt
@@ -17,8 +17,11 @@ pub struct Shape {
     pub size: u64,
 }
 pub fn shape(clusters: usize) -> Shape {
+    shape_of(VERTS, clusters)
+}
+fn shape_of(verts: usize, clusters: usize) -> Shape {
     let up = |n: usize| n.next_multiple_of(64) as u64;
-    let c = up(VERTS * size_of::<Vertex>());
+    let c = up(verts * size_of::<Vertex>());
     let k = c + up(clusters * size_of::<Cluster>());
     Shape { clusters: c, chunks: k, size: k + up(clusters.div_ceil(64) * size_of::<ChunkGpu>()) }
 }
@@ -81,33 +84,48 @@ fn sign(x: f32) -> f32 {
     if x >= 0.0 { 1.0 } else { -1.0 }
 }
 
+/// Ein Punkt des Bodens als Ecke. `down`: so viel tiefer, für den Saum
+fn vertex(c: &Corner, x: f32, z: f32, down: f32) -> Vertex {
+    let (n, m) = (oct(c.normal) * 65535.0, (oct(c.coarse_normal) * 4095.0).round());
+    Vertex {
+        pos: [x, c.y - down, z],
+        normal: n.x.round() as u32 | (n.y.round() as u32) << 16,
+        tangent: byte(c.light) | byte(c.moist) << 8 | byte(c.canopy) << 16 | byte(c.water) << 24,
+        uv: [c.coarse - down, m.x * 4096.0 + m.y],
+        color: c.ground.to_le_bytes(),
+    }
+}
 /// Alles, was nur dieser Kachel gehört, in der Aufteilung von [`shape`]. Ecken stehen ab der Ecke der Kachel
 pub fn tile(t: &Tile, cell: f32, topo: &Topology) -> Vec<u8> {
-    let s = shape(topo.clusters.len());
     let step = t.key.cell(cell);
     // Tiefer als jeder Spalt zum Nachbarn, während einer der beiden gerade seine Gestalt wechselt
     let skirt = t.error * 1.6 + step * 0.3;
-    let at = |k: usize, down: f32| {
-        let c = &t.v[k];
-        let (n, m) = (oct(c.normal) * 65535.0, (oct(c.coarse_normal) * 4095.0).round());
-        Vertex {
-            pos: [(k % SIDE) as f32 * step, c.y - down, (k / SIDE) as f32 * step],
-            normal: n.x.round() as u32 | (n.y.round() as u32) << 16,
-            tangent: byte(c.light) | byte(c.moist) << 8 | byte(c.canopy) << 16 | byte(c.water) << 24,
-            uv: [c.coarse - down, m.x * 4096.0 + m.y],
-            color: c.ground.to_le_bytes(),
-        }
-    };
+    let at = |k: usize, down: f32| vertex(&t.v[k], (k % SIDE) as f32 * step, (k / SIDE) as f32 * step, down);
     let mut v: Vec<Vertex> = (0..SIDE * SIDE).map(|k| at(k, 0.0)).collect();
     v.extend((0..SKIRT).map(|k| at(skald_land::tile::rim(k / SIDE, k % SIDE), skirt)));
-    let clusters: Vec<Cluster> = topo.clusters.iter().map(|c| cluster(c, topo, &v)).collect();
+    bytes(&v, topo, shape(topo.clusters.len()))
+}
+/// Ecken, Hüllen der Häufchen und Brocken
+fn bytes(v: &[Vertex], topo: &Topology, s: Shape) -> Vec<u8> {
+    let clusters: Vec<Cluster> = topo.clusters.iter().map(|c| cluster(c, topo, v)).collect();
     let chunks: Vec<ChunkGpu> = clusters.chunks(64).enumerate().map(|(k, c)| chunk(k, c)).collect();
     let mut out = vec![0u8; s.size as usize];
     let mut put = |at: u64, d: &[u8]| out[at as usize..at as usize + d.len()].copy_from_slice(d);
-    put(0, bytemuck::cast_slice(&v));
+    put(0, bytemuck::cast_slice(v));
     put(s.clusters, bytemuck::cast_slice(&clusters));
     put(s.chunks, bytemuck::cast_slice(&chunks));
     out
+}
+/// Netz einer Höhle: Ecken wie bei einer Kachel, dahinter ihre eigenen Dreiecke. Rückgabe: alles, seine Aufteilung,
+/// die Dreiecke und wo sie beginnen
+pub fn body(points: &[Vec3], skin: &[Corner], topo: &Topology) -> (Vec<u8>, Shape, Tris) {
+    let v: Vec<Vertex> = points.iter().zip(skin).map(|(p, c)| vertex(c, p.x, p.z, 0.0)).collect();
+    let s = shape_of(v.len(), topo.clusters.len());
+    let mut data = bytes(&v, topo, s);
+    let mut t = tris(topo, true);
+    t.off.iter_mut().for_each(|o| *o += data.len() as u64);
+    data.append(&mut t.data);
+    (data, s, t)
 }
 /// Hülle eines Häufchens, in feiner und in grober Gestalt
 fn cluster(c: &[u32; 4], t: &Topology, v: &[Vertex]) -> Cluster {
@@ -153,7 +171,7 @@ fn chunk(k: usize, c: &[Cluster]) -> ChunkGpu {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use skald_land::tile::{Corner, Key};
+    use skald_land::tile::Key;
     fn bowl() -> Tile {
         let v = (0..SIDE * SIDE)
             .map(|k| {
