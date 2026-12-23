@@ -12,6 +12,7 @@ mod mood;
 mod place;
 mod plot;
 mod query;
+mod scape;
 mod seam;
 mod sight;
 mod spawn;
@@ -26,6 +27,7 @@ pub use edit::{Follow, Followed};
 pub use entity::{Attach, AttachTo, Body, Entity};
 pub use event::{AudioCmd, Event, Ring, Tune};
 pub use mood::{Moods, merge};
+pub use scape::{Scape, region};
 pub use seam::{Goto, Moved, Seam};
 pub use sight::Sight;
 pub use stance::Stance;
@@ -83,6 +85,8 @@ pub struct World {
     /// Gezeiten, Dünung und gerechnete Becken dazu
     pub pools: Pools,
     pub zones: Vec<Zone>,
+    /// Nur in einer Szene mit `land`
+    pub scape: Option<Box<scape::Scape>>,
     /// Bewuchs: erste Nummer und die nach der letzten, je `[[scatter]]`
     pub grown: Vec<(u32, u32)>,
     flood: Option<zone::Flood>,
@@ -157,6 +161,10 @@ impl World {
     /// Uhr für alles, was über einen nahtlosen Szenenwechsel hinweg gleichmäßig weiterläuft
     pub fn clock(&self) -> f32 {
         self.time + self.lead
+    }
+    /// Hat dieses Modell ausgeschnittene Blätter?
+    pub fn has_cards(&self, model: &str) -> bool {
+        self.models.get(model).is_some_and(|m| m.cards)
     }
     pub fn materials_of(&self, model: &str) -> &[String] {
         self.models.get(model).map_or(&[], |m| &m.materials)

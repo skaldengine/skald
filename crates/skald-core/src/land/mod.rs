@@ -3,9 +3,11 @@ mod furnish;
 mod keep;
 mod model;
 mod open;
+mod waters;
 
 pub use model::Part;
 pub use open::Lands;
+pub use waters::{REACH, Waters};
 
 use glam::{Vec2, Vec3, Vec3Swizzles};
 use skald_land::{Carpet, Flora, Land, Shell, Use};
@@ -24,6 +26,7 @@ pub struct Country {
     pub parts: Vec<Part>,
     /// Netze der Höhlen und Überhänge in Weltkoordinaten
     pub shells: Arc<Vec<Shell>>,
+    pub waters: Waters,
     /// Höhen für Füße
     near: Carpet,
     /// Höhen für alles, was weiter weg geschieht
@@ -34,8 +37,9 @@ pub struct Country {
 const WIDE: f32 = 1.0;
 
 impl Country {
-    fn new(name: &str, land: Land, flora: Flora, parts: Vec<Part>, shells: Vec<Shell>) -> Self {
+    fn new(name: &str, land: Land, flora: Flora, parts: Vec<Part>, shells: Vec<Shell>, waters: Waters) -> Self {
         Self {
+            waters,
             name: name.into(),
             near: Carpet::new(land.desc.cell),
             wide: Carpet::new(land.desc.cell.max(WIDE)),
@@ -67,6 +71,16 @@ impl Country {
     /// Trägt der Boden hier nicht, weil ein Eingang in ihm ist?
     pub fn open(&self, p: Vec2) -> bool {
         self.hollow && self.gap(Vec3::new(p.x, self.at(p), p.y))
+    }
+    /// So tief sinkt man hier ein, in Metern
+    pub fn soft(&self, p: Vec3) -> f32 {
+        let kind = self.kind(p);
+        self.land.desc.ground.iter().find(|g| g.name == kind).map_or(0.0, |g| g.soft)
+    }
+    /// So schnell füllen sich Spuren hier wieder, in Metern je Sekunde
+    pub fn heal(&self, p: Vec3) -> f32 {
+        let kind = self.kind(p);
+        self.land.desc.ground.iter().find(|g| g.name == kind).map_or(0.0, |g| g.heal / 60.0)
     }
     /// Boden an dieser Stelle, wie ihn das Land nennt
     pub fn kind(&self, p: Vec3) -> &str {

@@ -65,6 +65,7 @@ where = { height = [30, 420], slope = [0, 34] }
 | `grid` | automatic | Distance of the points on which erosion, rivers and lakes are computed: `size` / 2048, at least 1. Smaller is finer and slower. |
 | `cell` | 0.25 | Finest distance of two points of the ground, next to the camera |
 | `sea` | – | Water surface at this height, up to the horizon |
+| `sea_water` | – | [Water keys](scene-format.md#water-rivers-lakes-waterfalls) of the sea, such as `{ waves = 1, clear = 6 }` |
 | `horizon` | 12000 | How far the ground is drawn, from the camera |
 | `[[layer]]` | | Shape, one after the other |
 | `[[spline]]` | | Roads, paths, fences, walls, cables |

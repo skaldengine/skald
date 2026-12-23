@@ -125,6 +125,7 @@ impl World {
         if self.scene.remember.unwrap_or(self.memory.remember == Remember::All) {
             self.write_down(&here);
         } else {
+            self.forget_plants();
             self.forget(&here);
         }
         let zones: Vec<String> = self.memory.base.keys().filter(|p| **p != here).cloned().collect();
@@ -140,6 +141,7 @@ impl World {
     }
     /// Vor dem Skript: Welt so herrichten, wie der Spielstand sie beschreibt
     pub(crate) fn restore(&mut self) -> Result<()> {
+        self.recall_plants();
         let places: Vec<String> = self.memory.base.keys().cloned().collect();
         for p in &places {
             self.restore_place(p)?;

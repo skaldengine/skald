@@ -1,5 +1,5 @@
 //! Ein Land aus seinen Dateien. Dasselbe rechnet niemand zweimal.
-use super::{Country, keep::Shelf, material, model};
+use super::{Country, Waters, keep::Shelf, material, model};
 use crate::{assets::Assets, files};
 use anyhow::{Context, Result, ensure};
 use skald_land::{Flora, Land, LandDesc, Shell, Sources, desc::LayerKind};
@@ -66,7 +66,8 @@ impl Assets {
         let shells: Vec<Shell> = land.volumes.iter().map(|v| land.shell(v)).collect();
         let parts = model::write(&self.cook, name, &land, &shells)?;
         log::info!("Land {name}: {} m, {} models, {:.2} s", land.desc.size, parts.len(), t.elapsed().as_secs_f32());
-        Ok(Country::new(name, land, flora, parts, shells))
+        let waters = Waters::new(&land)?;
+        Ok(Country::new(name, land, flora, parts, shells, waters))
     }
     /// Materialien der Böden aller Länder
     pub(crate) fn land_materials(&self) -> Result<Vec<(String, MaterialDesc)>> {

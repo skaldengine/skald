@@ -42,6 +42,7 @@ impl World {
 
     /// Bewegung, Animation, Physik und Treffer für ein Bild.
     pub fn step(&mut self) {
+        self.tend_regions();
         self.weather_step();
         let wind = self.wind();
         let chars: Vec<usize> = (0..self.entities.len()).filter(|i| self.entities[*i].char.is_some()).collect();
@@ -82,6 +83,7 @@ impl World {
     fn move_bodies(&mut self) {
         self.place_colliders();
         self.tend_water_level();
+        self.tend_trunks(false);
         self.tiles();
         let ents = &mut self.entities;
         self.phys.step(self.dt.max(1e-4), |id, p, q| {

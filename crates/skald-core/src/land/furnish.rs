@@ -4,6 +4,8 @@ use super::{Country, material};
 use crate::{
     assets::Assets,
     scene::{ColliderDesc, EntityDesc, PlaceDesc, Row, SceneDesc},
+    weather::OwnDesc,
+    world::region,
 };
 use anyhow::{Context, Result, bail};
 use glam::Vec3;
@@ -22,6 +24,22 @@ fn solid(a: &Assets, shape: &str, model: &str) -> Result<Option<ColliderDesc>> {
     }
 }
 impl Country {
+    /// Das Wetter der Gegenden als eigene Lagen der Szene: was sie nicht nennen, bleibt wie in ihr
+    fn climate(&self, s: &mut SceneDesc) -> Result<()> {
+        let Some(w) = &mut s.weather else { return Ok(()) };
+        for r in &self.land.desc.region {
+            let Some(t) = &r.weather else { continue };
+            let at = || format!("[[region]] '{}', weather", r.name);
+            let own: OwnDesc = toml::Value::Table(t.clone()).try_into().with_context(at)?;
+            let first = w.states.get(&w.state).cloned().unwrap_or(OwnDesc { base: w.state.clone(), ..Default::default() });
+            let mut all = if own.base.is_empty() { first } else { OwnDesc { base: own.base, ..Default::default() } };
+            all.change.extend(own.change);
+            let name = region::state(&r.name);
+            w.states.insert(name.clone(), all);
+            w.find(&name).with_context(at)?;
+        }
+        Ok(())
+    }
     /// Dinge mit dem Tag "land" ans Ende der Szene hängen
     pub(crate) fn furnish(&self, a: &Assets, s: &mut SceneDesc) -> Result<()> {
         let base = || EntityDesc { tags: vec!["land".into()], snow: -1.0, ..Default::default() };
@@ -62,6 +80,9 @@ impl Country {
         }
         let grown = self.flora.kinds.iter().flat_map(|k| &k.desc.models);
         s.grown = grown.chain(self.flora.grasses.iter().flat_map(|g| &g.desc.models)).cloned().collect();
+        let firm = self.flora.kinds.iter().filter(|k| k.desc.mesh && k.desc.collide > 0.0);
+        s.firm = firm.flat_map(|k| &k.desc.models).cloned().collect();
+        self.climate(s)?;
         s.preload.extend(self.land.desc.ground.iter().map(|g| material(&self.name, &g.name)));
         Ok(())
     }

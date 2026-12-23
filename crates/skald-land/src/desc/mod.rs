@@ -25,6 +25,8 @@ pub struct LandDesc {
     pub grid: Option<f32>,
     pub cell: f32,
     pub sea: Option<f32>,
+    /// Schlüssel für das `[[water]]` des Meers. Diese Kiste kennt sie nicht
+    pub sea_water: Option<toml::Table>,
     pub horizon: f32,
     pub layer: Vec<LayerDesc>,
     pub spline: Vec<SplineDesc>,
@@ -42,6 +44,7 @@ impl Default for LandDesc {
             grid: None,
             cell: 0.25,
             sea: None,
+            sea_water: None,
             horizon: 12000.0,
             layer: vec![],
             spline: vec![],

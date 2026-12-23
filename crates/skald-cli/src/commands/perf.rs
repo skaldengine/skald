@@ -44,7 +44,7 @@ fn perf(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     let mut j = json!({
         "gpu_ms": r2(sum), "budget_ms": r2(s.budget()), "fps_possible": (1000.0 / sum.max(0.1)).round(),
         "passes": passes, "render": s.e.r.render_size(), "output": s.e.size, "scale": s.e.r.quality.scale,
-        "clusters": s.e.r.stats_clusters, "triangles": s.e.r.stats_tris, "vram_mb": [used >> 20, vram >> 20],
+        "land": s.e.land_count(), "clusters": s.e.r.stats_clusters, "triangles": s.e.r.stats_tris, "vram_mb": [used >> 20, vram >> 20],
         "lights": { "on": on, "visible": visible },
         "warnings": warnings(s, sum),
     });

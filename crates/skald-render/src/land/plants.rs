@@ -43,7 +43,6 @@ struct Sown {
 }
 /// Was der Aufrufer über die Modelle weiß
 pub struct Shown<'a> {
-    pub mesh: &'a HashMap<String, u32>,
     /// Hat ausgeschnittene Blätter
     pub cards: &'a dyn Fn(&str) -> bool,
     pub snow: f32,
@@ -129,7 +128,7 @@ impl Plants {
         self.want.clear();
         true
     }
-    pub fn frame(&mut self, eye: Vec3, s: &Shown, out: &mut Vec<Instance>) {
+    pub fn frame(&mut self, eye: Vec3, s: &Shown, mesh: &HashMap<String, u32>, out: &mut Vec<Instance>) {
         self.n += 1;
         while let Some((k, v)) = self.crew.take(Duration::ZERO) {
             self.have.insert(k, (v, self.n));
@@ -141,11 +140,18 @@ impl Plants {
             self.have.retain(|_, c| c.1 + 240 > n);
         }
         for (part, most) in MOST.into_iter().enumerate() {
-            self.show(part == 0, most, eye, s, out);
+            self.show((part == 0, most), eye, s, mesh, out);
         }
     }
-    fn show(&self, grass: bool, most: usize, eye: Vec3, s: &Shown, out: &mut Vec<Instance>) {
-        let find = |m: &String| s.mesh.get(m).map(|i| (*i, (s.cards)(m)));
+    fn show(
+        &self,
+        (grass, most): (bool, usize),
+        eye: Vec3,
+        s: &Shown,
+        mesh: &HashMap<String, u32>,
+        out: &mut Vec<Instance>,
+    ) {
+        let find = |m: &String| mesh.get(m).map(|i| (*i, (s.cards)(m)));
         let models: Vec<Vec<Option<(u32, bool)>>> = if grass {
             self.flora.grasses.iter().map(|g| g.desc.models.iter().map(find).collect()).collect()
         } else {

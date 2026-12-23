@@ -115,6 +115,7 @@ impl World {
             None => a.height.clone(),
         };
         self.phys.renew_soil();
+        self.renew_scape();
         let all = f.entity.iter_mut().chain(&mut f.scatter);
         all.for_each(|o| o.key = 0);
         f.weather = 0;

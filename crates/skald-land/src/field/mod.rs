@@ -6,7 +6,7 @@ mod light;
 
 pub use distance::distance;
 pub(crate) use flood::AROUND;
-pub use flood::{Flow, NOWHERE, flood};
+pub use flood::{NOWHERE, flood};
 pub use light::open_sky;
 
 use glam::Vec2;

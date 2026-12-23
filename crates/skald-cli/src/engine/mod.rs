@@ -1,6 +1,7 @@
 //! Laufendes Spiel samt Renderer. Grundlage für Fenster, Dev-Modus, Einzelbilder und Tests.
 mod detail;
 mod img;
+mod land;
 mod marks;
 pub mod measure;
 mod picture;
@@ -83,6 +84,8 @@ pub struct Engine {
     pub gentle: bool,
     /// Spielstand, dessen Bild gerade entsteht
     snapping: Option<String>,
+    /// Kacheln und Pflanzen der Landschaft, nur in einer Szene mit `land`
+    land: Option<land::Ground>,
 }
 impl Engine {
     /// Shader, Texturen und Modelle laden. Läuft auf einem eigenen Thread, während das Fenster den Ladebalken zeigt.
@@ -181,6 +184,7 @@ impl Engine {
             applied: Applied::default(),
             gentle: false,
             snapping: None,
+            land: None,
             moving: Default::default(),
         }
     }
@@ -239,6 +243,10 @@ impl Engine {
         let need = self.a.needs(Some(&self.scene))?;
         self.renew_needs(need);
         Ok(())
+    }
+    /// Was die Landschaft auf der Karte belegt
+    pub fn land_count(&self) -> Option<serde_json::Value> {
+        self.land.as_ref().map(|l| l.count())
     }
     /// Steht das Spiel, bis seine neue Szene geladen ist?
     pub fn is_waiting(&self) -> bool {

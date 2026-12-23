@@ -47,6 +47,7 @@ impl World {
         w.watch(name, born);
         w.plan_zones();
         w.tend_zones(a, true)?;
+        w.tend_trunks(true);
         w.tiles();
         w.phys.step(1.0 / 60.0, |_, _, _| {});
         w.begin_water();
@@ -128,6 +129,7 @@ impl World {
             water: Arc::new(WaterSet::new(&scene.water)),
             pools: Default::default(),
             zones: vec![],
+            scape: super::Scape::new(height.as_ref()),
             grown: vec![],
             flood: None,
             eye: scene.camera.pos,

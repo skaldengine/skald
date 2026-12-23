@@ -201,7 +201,7 @@ impl Land {
         let right = flat.cross(Vec3::Y);
         let at = |x: f32, z: f32, y: f32| p.pos + right * x + flat * z + Vec3::Y * y - o.origin;
         // Nach unten etwas breiter, gegen die Strömung angespitzt
-        let ring = [[-1.0, -1.0], [0.0, -2.0], [1.0, -1.0], [1.0, 1.0], [0.0, 2.0], [-1.0, 1.0]];
+        let ring: [[f32; 2]; 6] = [[-1.0, -1.0], [0.0, -2.0], [1.0, -1.0], [1.0, 1.0], [0.0, 2.0], [-1.0, 1.0]];
         let corner = |k: usize, y: f32, wide: f32| {
             let [z, x] = ring[k % 6];
             at(x.signum() * (half + (x.abs() - 1.0).max(0.0) * 0.5) * f32::from(x != 0.0) * wide, z * along * wide, y)

@@ -16,6 +16,7 @@ mod files;
 mod game;
 mod input;
 mod lamp;
+mod land;
 mod mind;
 mod motion;
 mod nav;

@@ -152,7 +152,7 @@ impl LandStream {
         self.rocks.show(eye, &mut out);
         v.instances.splice(0..0, out);
         if let Some(p) = &mut self.plants {
-            p.frame(eye, s, &mut v.instances);
+            p.frame(eye, s, &res.mesh_ids, &mut v.instances);
         }
         v.land = Some(self.look.clone());
         if self.n % 16 == 0 {

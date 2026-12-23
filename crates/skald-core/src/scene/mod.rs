@@ -78,6 +78,9 @@ pub struct SceneDesc {
     pub land: Option<String>,
     /// Modelle, die auf ihr wachsen
     pub grown: Vec<String>,
+    /// Die darunter, deren Dreiecke fest sind
+    #[serde(skip)]
+    pub firm: Vec<String>,
     /// Modelle, Figuren, Prefabs und Materialien, die nur das Skript dieser Szene benutzt. Zählt bei `load = "scene"`
     pub preload: Vec<String>,
     /// Beim Verlassen behalten, was hier geschah. Vorgabe aus `[save]` in game.toml
@@ -121,6 +124,6 @@ impl SceneDesc {
         let mesh = |e: &EntityDesc| e.collider.as_ref().is_some_and(|c| c.shape == "mesh");
         let kept: Vec<&String> = self.prefabs.values().flat_map(|p| p.walls()).collect();
         let rows = self.place.iter().filter(move |p| mesh(&p.base)).flat_map(|p| &p.models);
-        self.entity.iter().filter(move |e| mesh(e)).map(|e| &e.model).chain(rows).chain(kept)
+        self.entity.iter().filter(move |e| mesh(e)).map(|e| &e.model).chain(rows).chain(kept).chain(&self.firm)
     }
 }

@@ -55,11 +55,20 @@ impl World {
             self.events.push(Event::Step { entity: id, pos: f.pos, force: f.force, on: f.on });
             if let Some(w) = self.wet(f.pos).filter(|w| w.y > f.pos.y + 0.03) {
                 self.splash(Vec3::new(f.pos.x, w.y, f.pos.z), f.force, s, real);
-            } else if print[2] > 0.0 && f.on == 0 {
+            } else if let Some(deep) = self.gives(f.pos, print[2]).filter(|_| f.on == 0) {
                 // Schnee liegt nur auf dem Gelände, nicht auf Brücken und Stufen
-                self.imprint(&f, print, s, real);
+                self.imprint(&f, [print[0], print[1], deep], s, real);
             }
         }
+    }
+    /// Tiefe eines Abdrucks. In einer Landschaft bestimmt sie der Boden, solange kein Schnee auf ihm liegt
+    fn gives(&self, p: Vec3, print: f32) -> Option<f32> {
+        let Some(s) = self.scape.as_ref().filter(|_| print > 0.0) else { return (print > 0.0).then_some(print) };
+        if self.scene.env.snow_cover > 0.3 || self.weather.snow_depth > 0.02 {
+            return Some(print);
+        }
+        let deep = print.min(s.country.soft(p));
+        (deep > 0.002).then_some(deep)
     }
     fn splash(&mut self, at: Vec3, force: f32, s: f32, real: Vec3) {
         self.drops.push([at.x, at.z, 0.10 * s, -0.05 * force]);

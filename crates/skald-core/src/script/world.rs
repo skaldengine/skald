@@ -116,6 +116,7 @@ fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
         with(lua, |w| y.map_or_else(|| w.ground(x, z), |y| w.below(x, z, y).y))
     });
     super::water::places(m);
+    super::land::places(m);
     m.add_method("ledge", |lua, _, a: (V3, V3, Option<Table>)| traverse::ledge(lua, a));
     m.add_method("ripple", |lua, _, (at, size, power): (V3, Option<f32>, Option<f32>)| {
         with(lua, |w| w.drops.push([at.0.x, at.0.z, size.unwrap_or(0.3), -0.05 * power.unwrap_or(1.0)]))
@@ -128,7 +129,11 @@ fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
         t.set("pos", V3(h.pos))?;
         t.set("normal", V3(h.normal))?;
         t.set("dist", h.dist)?;
-        if h.entity != 0 {
+        // Ein Stamm im Land ist kein Ding, aber eine Pflanze
+        let plant = with(lua, |w| w.scape.as_ref().and_then(|s| s.plant_of(h.entity)))?;
+        if let Some(p) = plant {
+            t.set("plant", p.to_string())?;
+        } else if h.entity != 0 {
             t.set("entity", handle(lua, h.entity)?)?;
         }
         Ok(Some(t))

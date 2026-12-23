@@ -2925,6 +2925,7 @@ dependencies = [
  "serde_json",
  "skald-asset",
  "skald-files",
+ "skald-land",
  "skald-nav",
  "skald-render",
  "skald-sound",

@@ -72,6 +72,11 @@ pub enum Event {
         name: String,
         here: bool,
     },
+    /// Die Kamera ist jetzt in dieser Gegend des Landes oder hat sie verlassen
+    Region {
+        name: String,
+        here: bool,
+    },
     /// Blitz: Ort am Boden, Entfernung zur Kamera, schlägt er ein?
     Lightning {
         pos: Vec3,
