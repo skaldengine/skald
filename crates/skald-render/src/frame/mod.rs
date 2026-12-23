@@ -183,7 +183,7 @@ impl Renderer {
         let mut data = self.data(cmd, v, &eye, &inst, reset);
         let seen = glass::scan(&self.res, things, &inst, &skins, &eye);
         let stuck = !v.decals.is_empty() || inst.iter().any(|i| i.flags >> DECALS_AT != 0);
-        data.clear_world = self.world.clear();
+        data.clear_world = self.passes.world.clear();
         self.passes.glass.begin(&mut data, self.t.as_ref().and_then(|t| t.glass.as_ref()), seen, cur, stuck);
 
         let (t, crowd) = (self.t.as_ref().unwrap(), self.quality.particles);
