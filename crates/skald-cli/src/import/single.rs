@@ -70,8 +70,9 @@ fn animations(j: &Job, i: &mut Import) {
         return;
     }
     if i.mesh.bones.is_empty() || i.puppet {
-        i.notes
-            .insert("The animations move objects without a skeleton and are left out. Move them from a script".into());
+        i.notes.insert(
+            "The animations move objects without a skeleton and are left out. With --scene NAME they come along".into(),
+        );
     } else if let Err(e) = motion::bring(&j.dir, &j.name, j.o, Some(&j.doc)) {
         i.notes.insert(format!("The animations are left out: {e:#}"));
     }

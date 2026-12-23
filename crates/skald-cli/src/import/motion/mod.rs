@@ -17,8 +17,9 @@ mod take;
 mod tests;
 mod way;
 
-use super::Opts;
+use super::{Opts, curve};
 use anyhow::{Context, Result, bail, ensure};
+pub use names::titles;
 use recipe::SourceDesc;
 use skald_asset::motion::{Library, Skeleton, Take};
 use skald_core::files::Workspace;
@@ -75,7 +76,7 @@ fn read(p: &Path, clip: Option<&str>) -> Result<Source> {
     }
     ensure!(readable(p), "{}: motions come from {}, .bvh or .vrma", p.display(), skald_read::endings());
     let d = skald_read::open(p)?;
-    let all = gltf::names(&d);
+    let all = curve::names(&d);
     ensure!(!all.is_empty(), "{} contains no animations", p.display());
     let i = match clip {
         Some(c) => all.iter().position(|n| n == c).with_context(|| format!("'{c}' is missing. Available: {all:?}"))?,
@@ -110,7 +111,7 @@ pub fn bring(dir: &Path, name: &str, o: &Opts, doc: Option<&Doc>) -> Result<()> 
     // Eine Bibliothek gilt für ein Skelett. Die eines Tiers geht mit Menschen nicht weiter
     let mut lib = old.filter(|l| l.skeleton.names == human.names).unwrap_or_else(|| Library::new(human));
     let before: BTreeSet<String> = lib.takes.keys().cloned().collect();
-    let own = doc.map_or(vec![name.to_string()], |d| names::titles(&gltf::names(d), name));
+    let own = doc.map_or(vec![name.to_string()], |d| names::titles(&curve::names(d), name));
     ensure!(!own.is_empty(), "{} contains no animations", o.file.display());
     let credit = o.credit.clone().unwrap_or_default();
     let d = SourceDesc { file: o.file.clone(), bones, credit: credit.clone(), ..Default::default() };

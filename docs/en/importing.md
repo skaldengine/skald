@@ -71,11 +71,23 @@ skald play --scene winter
 | Sun | `sun_angle`, `sun_height` and `sun_color` in `[env]`. Its strength is that of a clear day, since programs disagree about the unit |
 | Cameras | The first is the `[camera]` of the scene. Each of them also marks a place, an entity with the tag `camera` and its field of view in a comment, for [cutscenes](cutscenes.md) and scripts. Cameras without perspective are left out |
 | Figures with a skeleton | Stand still in their pose. Import the file once more without `--scene` for one that moves |
-| Animations | Left out |
+| Animations of things, lamps and cameras | Play in the game, see [Things that move](#things-that-move). `--no-motions` leaves them out |
 
 Two files come out of it. `scenes/winter.toml` has the light and the view and is yours from the start. If the scene exists already, it stays as it is, so several files can be brought into one scene. `scenes/winter/village.toml` has the things. Every import writes it again, until you or the editor change something in it. From then on it is left alone, and only the models follow the file. To build on it without losing that, put your own things into another file of the [same folder](scene-format.md#a-scene-in-several-files).
 
 The ground is one of the things (`height = "none"`), and only what has a collider carries. At most 200 000 things and 5000 different models fit into one import.
+
+### Things that move
+
+What an animation of the file moves without a skeleton moves in the game too: wheels, lifts, doors with their handles, lamps on a chain. Every such thing is an `[[entity]]` of its own with the part [`clip`](building-blocks.md#clip). How it moves is in `clips/<name>.toml`.
+
+- An animation that ends as it began runs round and round.
+- One that ends somewhere else runs once, as soon as the scene begins.
+- If the thing or the animation is called `door`, `gate`, `open`, `lid` or the like, it waits, and the player opens and closes it (`use = "Open"`). What hangs on it goes along. Change that in the scene: `near = 2.5` opens by itself, `needs = ["lever"]` with a switch.
+- If several animations move the same thing, the first that runs round plays. The others are there for a script: `parts.of(e, "clip"):play("name")`.
+- A camera that moves becomes a flight in [`cutscenes/`](cutscenes.md#flights-through-many-points). If the import writes the script of the scene, the flight plays when the scene begins. Otherwise the import says how to play it.
+
+Things can change their size only evenly while they move. Shapes, colours and the strength of lamps do not change along. The sun stands still.
 
 ## What becomes of it
 
@@ -89,7 +101,7 @@ The ground is one of the things (`height = "none"`), and only what has a collide
 | Any other skeleton | A [bone chain](scene-format.md#free-body-creatures) |
 | Morph targets | Shapes of a [face](faces.md#the-model), with their names. A thing without a skeleton gets a character file too, and `e:face{ name = 0.5 }` moves its shapes |
 | Animations of a figure | One motion each in [`motions/<name>.skmo`](motion.md), and with a walk or a run [a graph](motion.md#what-it-sets-up) that uses them. Names such as `mixamo.com` or `Take 001` say nothing, the file name takes their place |
-| Animations of objects without a skeleton | Left out. A script moves things |
+| Animations of objects without a skeleton | Left out, except with [`--scene`](#things-that-move) |
 | Lamps | [Lamps](lights.md) in `prefabs/<name>.toml`, next to the model. A sun is left out, the scene has its own, unless you import the [whole scene](#a-whole-scene) |
 | Vertex colours | Grey ones become occlusion. Coloured ones become up to 16 materials with a tint each. With `--masks` they count as [Skald masks](architecture.md#skraw-source-mesh) |
 | Cameras | Left out, except with [`--scene`](#a-whole-scene) |

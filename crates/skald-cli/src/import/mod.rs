@@ -4,6 +4,7 @@ mod beast;
 mod clear;
 mod convert;
 mod corners;
+mod curve;
 mod fields;
 mod folder;
 mod human;
@@ -64,8 +65,8 @@ pub struct Opts {
     /// Turn around the vertical axis, in degrees. Default 180: forward is +z in glTF and FBX, and −z in Skald
     #[arg(long, allow_hyphen_values = true)]
     turn: Option<f32>,
-    /// Bring the whole file as a scene: every thing at its place, equal ones in one [[place]], with lamps, sun and
-    /// cameras. NAME is the scene in the game, a new one or one that is there
+    /// Bring the whole file as a scene: every thing at its place, equal ones in one [[place]], with lamps, sun,
+    /// cameras and everything that moves. NAME is the scene in the game, a new one or one that is there
     #[arg(long, value_name = "NAME", conflicts_with_all = ["split", "motions"])]
     scene: Option<String>,
     /// Which scene of the file, by name, if it has several. Default is the one the file opens with

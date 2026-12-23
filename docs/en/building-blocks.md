@@ -41,6 +41,7 @@ Whoever stands on the plate opens the gate. A thing can have several parts, one 
 | [`mover`](#mover) | travels along a path: lifts, platforms, patrols |
 | [`spin`](#spin-and-bounce) | turns and floats |
 | [`bounce`](#spin-and-bounce) | throws up whoever steps on it |
+| [`clip`](#clip) | moves as it was animated in Blender or another program |
 | [`mind`](#mind) | thinks for itself: guard, archer, pack, trader, or a file from `minds/` |
 
 ### In scripts
@@ -242,6 +243,50 @@ Characters on it ride along.
 ### spin and bounce
 
 `parts.spin = { speed = 90, float = 0.1, every = 3 }`: degrees per second, height of the floating in metres, seconds for one up and down. `parts.bounce = { up = 11, push = [0, 0, 0], reach = 0.8 }`: upward speed in m/s.
+
+### clip
+
+Plays an animation of a thing without a skeleton. [`skald import --scene`](importing.md#things-that-move) writes the file and gives the part to everything that moves.
+
+```toml
+[[entity]]
+name = "house_door"
+model = "house_door"
+pos = [2, 0, 5]
+collider = { shape = "mesh" }
+parts.clip = { file = "clips/house", play = "once", use = "Open" }
+```
+
+| Key | Default | |
+|---|---|---|
+| `file` | required | File of the game without `.toml` |
+| `track` | `""` | Which thing of the file it moves like. Empty = its own name |
+| `clip` | `""` | Which animation, if there are several for this thing. Empty = the first |
+| `play` | `"loop"` | `"loop"`: round and round while it is on. `"once"`: forward to the end while it is on, back to the beginning when it is off |
+| `speed` | 1 | |
+| `start` | 0 | Head start in seconds |
+| `use` | `""` | A text such as `"Open"`: the player turns it on and off |
+| `near` | 0 | On while a player is this close |
+| `needs` | `[]` | On while these switches, triggers or doors are on. `any = true`: one is enough |
+| `wait` | false | Only a script turns it on |
+
+Without `use`, `near`, `needs` and `wait` it is on from the start. `clip:set(on)`, `clip:toggle()`, `clip:play(name)` starts from the beginning, `clip.on`, `clip.t` (seconds). Event `clip_done`: `who, clip, on`, at either end of `"once"`.
+
+Everything counts from where the thing stands and how it is turned in the scene, so it can be moved to another place. Colliders go along, and characters on them ride along.
+
+A file can be written by hand. Each row of numbers begins with the time:
+
+```toml
+[[track]]
+thing = "house_door"
+clip = "swing"
+secs = 1.5
+turn = [            # a quaternion: x, y, z, w
+  0, 0, 0, 0, 1,
+  1.5, 0, 0.7071, 0, 0.7071,
+]
+# pos = [t, x, y, z, …] in metres, size = [t, factor, …]
+```
 
 ### mind
 

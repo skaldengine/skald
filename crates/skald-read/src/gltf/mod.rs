@@ -23,7 +23,7 @@ pub use cameras::Camera;
 use container::{base64, chunks, unescape};
 use image::RgbaImage;
 pub use lamps::{Lamp, Shape};
-pub use nodes::{Node, place};
+pub use nodes::{Node, local, place};
 use serde_json::Value;
 use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};

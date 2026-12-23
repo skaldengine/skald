@@ -1,5 +1,5 @@
 //! Animationen von Wesen, die keine Menschen sind: Ihr eigenes Skelett bleibt, nur die Bindung wird zur Ruhelage.
-use super::{Library, Take, gltf, names, source::Source};
+use super::{super::curve, Library, Take, gltf, names, source::Source};
 use anyhow::{Context, Result, ensure};
 use glam::{Quat, Vec3};
 use skald_asset::motion::{BonePose, RawTake, Skeleton, Spot};
@@ -31,7 +31,7 @@ pub fn run(dir: &Path, library: &str, d: &Doc, name: &str, credit: &str) -> Resu
     let file = dir.join("motions").join(format!("{library}.skmo"));
     let old = if file.exists() { Some(Library::load(&file)?) } else { None };
     let mut lib: Option<Library> = None;
-    for (i, name) in names::titles(&gltf::names(d), name).into_iter().enumerate() {
+    for (i, name) in names::titles(&curve::names(d), name).into_iter().enumerate() {
         let s = match gltf::read(d, i) {
             Ok(s) => s,
             Err(e) => {

@@ -25,7 +25,7 @@ fn list(v: &Value) -> Vec<usize> {
 }
 
 /// Lage zum Elternknoten: als Matrix oder als Verschiebung, Drehung und Größe
-fn local(n: &Value) -> Mat4 {
+pub fn local(n: &Value) -> Mat4 {
     if n["matrix"].is_array() {
         return Mat4::from_cols_array(&floats(&n["matrix"], Mat4::IDENTITY.to_cols_array()));
     }
