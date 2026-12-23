@@ -70,7 +70,8 @@ def rahmen(rng, fest, achse, kreuz):
 def haus(name="umlicht_haus", holz="umlicht_bohle", stube=False):
     rng = np.random.default_rng(5)
     x, z = LANG / 2, TIEF / 2
-    seite = (lambda h, f, a: mit_fenster(rng, h, f, a)) if stube else (lambda h, f, a: bohlen(rng, -h, h, f, a, 0, HOCH))
+    glatt = lambda h, f, a: bohlen(rng, -h, h, f, a, 0, HOCH)
+    seite = (lambda h, f, a: mit_fenster(rng, h, f, a)) if stube else glatt
     wand = seite(x, -z, 0) + seite(x, z, 0) + seite(z, x, 2)
     wand += bohlen(rng, -z, -TUER / 2, -x, 2, 0, HOCH) + bohlen(rng, TUER / 2, z, -x, 2, 0, HOCH)
     wand += bohlen(rng, -TUER / 2, TUER / 2, -x, 2, TUER_H, HOCH)
