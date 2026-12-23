@@ -137,6 +137,8 @@ pub struct Phys {
     flesh: BTreeMap<u32, flesh::Flesh>,
     /// Was fern von jeder Kamera wartet, siehe `far.rs`
     still: BTreeMap<(u32, u32), far::Still>,
+    /// Kann noch einmal rechnen, was schon war, siehe `keep.rs`
+    again: bool,
 }
 /// Umzug eines festen Körpers in einem Bild
 #[derive(Clone, Copy, Debug)]
@@ -186,6 +188,7 @@ impl Default for Phys {
             ruins: Default::default(),
             flesh: Default::default(),
             still: Default::default(),
+            again: false,
         }
     }
 }

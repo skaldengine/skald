@@ -60,6 +60,17 @@ impl Clone for Heavy {
     }
 }
 impl Phys {
+    /// Ab hier wird vielleicht zurückgespult: Jedes Bild muss auch beim zweiten Mal auf das letzte Bit gleich ausgehen
+    pub fn begin_round(&mut self) {
+        self.again = true;
+    }
+    /// Rapier behält die Reihenfolge, in der es Gelenke löst, solange sie noch geht, und die hängt von früher ab. Wer
+    /// zurückspult, hat kein Früher: Er stellt sie in jedem Bild neu auf. Eine Nummer, die es nicht gibt, genügt dafür
+    pub(super) fn forget_order(&mut self) {
+        if self.again {
+            let _ = self.w.impulse_joints.get_unknown_gen_mut(u32::MAX);
+        }
+    }
     pub fn keep(&self) -> Kept {
         let w = &self.w;
         Kept {
@@ -107,21 +118,32 @@ impl Phys {
         (self.ruins, self.flesh, self.heard) = (k.ruins, k.flesh, k.heard);
         (self.moved, self.rolled, self.span) = (k.moved, k.rolled, k.span);
         self.rules.gravity = k.gravity;
+        // Was der Löser und die Suche nach schnellen Körpern sich gemerkt haben, gehört zu dem, was nun nie geschah
+        let pool = w.thread_pool();
+        w.physics_pipeline = PhysicsPipeline::new();
+        w.set_thread_pool(pool);
+        w.ccd_solver = CCDSolver::new();
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{phys::tests::boxed, scene::ColliderDesc};
+    use crate::{
+        phys::{joint::End, tests::boxed},
+        scene::{ColliderDesc, JointDesc},
+    };
     use glam::{Quat, Vec3};
-    fn places(p: &Phys) -> Vec<[u32; 7]> {
+    fn places(p: &Phys) -> Vec<[u32; 13]> {
         let all = p.bodies.values().map(|h| {
             let b = &p.w.bodies[*h];
-            let (t, r) = (b.translation(), b.rotation());
-            [t.x, t.y, t.z, r.x, r.y, r.z, r.w].map(f32::to_bits)
+            let (t, r, v, w) = (b.translation(), b.rotation(), b.linvel(), b.angvel());
+            [t.x, t.y, t.z, r.x, r.y, r.z, r.w, v.x, v.y, v.z, w.x, w.y, w.z].map(f32::to_bits)
         });
         all.collect()
+    }
+    fn run(p: &mut Phys, n: usize) {
+        (0..n).for_each(|_| p.step(1.0 / 60.0, |_, _, _| {}));
     }
     #[test]
     fn the_same_steps_from_a_kept_state_give_the_same_bits() {
@@ -132,7 +154,6 @@ mod tests {
             let at = Vec3::new((i % 4) as f32 * 0.5, 0.4 + (i / 4) as f32 * 0.6, (i % 3) as f32 * 0.35);
             p.dynamic(10 + i, &d, "", at, Quat::from_rotation_y(i as f32), Vec3::ONE, 12.0).unwrap();
         }
-        let run = |p: &mut Phys, n: usize| (0..n).for_each(|_| p.step(1.0 / 60.0, |_, _, _| {}));
         run(&mut p, 40);
         let kept = p.keep();
         run(&mut p, 90);
@@ -142,6 +163,45 @@ mod tests {
             assert!(places(&p) != first);
             run(&mut p, 90);
             assert!(places(&p) == first, "going back changes what happens next");
+        }
+    }
+    /// Ketten, die in einen Haufen fallen. Was nach dem Festhalten geschah, darf keine Spur hinterlassen: Dort reißt ein
+    /// Gelenk, ein Körper verschwindet und einer kommt dazu
+    #[test]
+    fn chains_go_on_the_same_whatever_happened_in_between() {
+        let mut p = Phys::default();
+        p.begin_round();
+        boxed(&mut p, 1, Vec3::NEG_Y, Vec3::new(20.0, 1.0, 20.0));
+        let d = ColliderDesc { shape: "box".into(), size: vec![0.1, 0.18, 0.1], ..Default::default() };
+        let link =
+            JointDesc { kind: "ball".into(), at: Vec3::Y * 0.2, to: Some(Vec3::NEG_Y * 0.2), ..Default::default() };
+        let mut ties = vec![];
+        for chain in 0..12u32 {
+            let at = |k: u32| Vec3::new((chain % 4) as f32 * 0.35, 3.0 - k as f32 * 0.4, (chain / 4) as f32 * 0.35);
+            for k in 0..6 {
+                let id = 10 + chain * 6 + k;
+                p.dynamic(id, &d, "", at(k), Quat::IDENTITY, Vec3::ONE, 3.0).unwrap();
+                if k > 0 {
+                    let (a, b) = (End { id, bone: None }, End { id: id - 1, bone: None });
+                    ties.push(p.join(&link, a, (at(k), Quat::IDENTITY), b, (at(k - 1), Quat::IDENTITY)));
+                }
+            }
+        }
+        run(&mut p, 50);
+        let kept = p.keep();
+        run(&mut p, 120);
+        let first = places(&p);
+        for back in 0..3 {
+            p.go_back(&kept);
+            if back < 2 {
+                p.unjoin(ties[7]);
+                p.remove(20);
+                p.dynamic(500, &d, "", Vec3::new(0.4, 4.0, 0.3), Quat::IDENTITY, Vec3::ONE, 9.0).unwrap();
+                run(&mut p, 5 + back * 40);
+                p.go_back(&kept);
+            }
+            run(&mut p, 120);
+            assert!(places(&p) == first, "round {back}: going back changes what happens next");
         }
     }
 }

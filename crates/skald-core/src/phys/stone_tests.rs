@@ -107,10 +107,11 @@ fn bodies_lean_on_it() {
         for k in 0..20 {
             let at = Pose::translation(((k * 5) % 9) as f32 * 0.8 * size - 3.0 * size, 0.4 * size + 0.1, 0.3 * size);
             let (mut a, mut b, mut c) = (vec![], vec![], vec![]);
+            let (mut kept, mut back) = (None, None);
             // Zweimal: Beim zweiten Mal kennt er die Flächen schon
             for _ in 0..2 {
-                Ask.contact_manifolds(&at, &*s, &*o, 0.1, &mut a, &mut None).unwrap();
-                Ask.contact_manifolds(&at.inverse(), &*o, &*s, 0.1, &mut c, &mut None).unwrap();
+                Ask.contact_manifolds(&at, &*s, &*o, 0.1, &mut a, &mut kept).unwrap();
+                Ask.contact_manifolds(&at.inverse(), &*o, &*s, 0.1, &mut c, &mut back).unwrap();
             }
             DefaultQueryDispatcher.contact_manifolds(&at, &m, &*o, 0.1, &mut b, &mut None).unwrap();
             let (a, b, c) = (deepest(&a), deepest(&b), deepest(&c));
@@ -136,4 +137,52 @@ fn something_comes_to_rest_on_it() {
     let end = way[way.len() - 1];
     assert!((0.0..1.6).contains(&end.y), "{end}");
     assert!(end.distance(way[way.len() - 20]) < 0.02, "{end} still moves");
+}
+/// Kisten poltern über ihn: Jeder Schritt berührt andere Dreiecke, mal mehr, mal weniger. Rapier darf keines behalten,
+/// das nicht mehr anliegt, auch nicht, wenn ein Spiel zurückspult
+#[test]
+fn boxes_tumble_over_it_and_do_so_again() {
+    let mut p = Phys::default();
+    p.begin_round();
+    p.meshes.entry("hills".into()).or_default().tri = Some(hills());
+    let desc =
+        |shape: &str, size: &[f32]| ColliderDesc { shape: shape.into(), size: size.into(), ..Default::default() };
+    p.fixed(1, &desc("mesh", &[]), "hills", Vec3::ZERO, Quat::IDENTITY, Vec3::splat(2.0)).unwrap();
+    for k in 0..36u32 {
+        let at = Vec3::new((k % 6) as f32 * 1.7 - 4.0, 2.0 + (k % 5) as f32 * 0.5, (k / 6) as f32 * 1.7 - 4.0);
+        let turn = Quat::from_rotation_x(k as f32);
+        p.dynamic(2 + k, &desc("box", &[0.7, 0.3, 0.5]), "", at, turn, Vec3::ONE, 10.0).unwrap();
+        p.impulse(2 + k, Vec3::new(4.0 - k as f32 * 0.2, 0.0, 2.5), Vec3::Y * 5.0);
+    }
+    let run = |p: &mut Phys, n: usize| {
+        let mut all = vec![];
+        for _ in 0..n {
+            all.clear();
+            p.step(1.0 / 60.0, |id, at, turn| all.push((id, at.to_array(), turn.to_array())));
+        }
+        format!("{all:?}")
+    };
+    run(&mut p, 40);
+    let kept = p.keep();
+    let first = run(&mut p, 300);
+    for n in [3, 90] {
+        p.go_back(&kept);
+        run(&mut p, n);
+        p.go_back(&kept);
+        assert!(run(&mut p, 300) == first, "they tumble differently after {n} steps that never were");
+    }
+}
+/// Wird aus dem Stein ein Quader, bleibt keine Fläche der alten Dreiecke zurück
+#[test]
+fn a_new_shape_leaves_no_old_faces() {
+    let (s, _) = both(1.0);
+    let (o, cube) = (SharedShape::cuboid(0.4, 0.2, 0.3), SharedShape::cuboid(6.0, 0.1, 6.0));
+    let at = Pose::translation(0.2, 0.3, 0.3);
+    let (mut faces, mut space) = (Vec::<ContactManifold<(), ()>>::new(), None);
+    Ask.contact_manifolds(&at, &*s, &*o, 0.1, &mut faces, &mut space).unwrap();
+    assert!(faces.len() > 1 && space.is_some(), "rapier would trust the numbers of these faces");
+    // Das tut rapier, wenn sich eine Form ändert
+    space = None;
+    Ask.contact_manifolds(&at, &*cube, &*o, 0.1, &mut faces, &mut space).unwrap();
+    assert!(faces.len() == 1 && space.is_some());
 }

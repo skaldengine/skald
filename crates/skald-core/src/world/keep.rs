@@ -111,6 +111,7 @@ impl World {
     /// Ab hier wird festgehalten, wer sich ändert, und nichts hängt mehr davon ab, wohin die Kamera dieses Spielers sieht
     pub fn begin_round(&mut self) {
         self.entities.begin_round();
+        self.phys.begin_round();
         self.base = Some(Box::new(Base { all: self.entities.to_vec(), next: self.next }));
     }
     /// Dinge, die heute anders dastehen können als zu Beginn der Runde. Ohne Runde: alle

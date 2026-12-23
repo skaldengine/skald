@@ -20,6 +20,7 @@ impl Phys {
         self.w.integration_parameters.num_solver_iterations = self.rules.iterations;
         self.w.integration_parameters.dt = (dt / n as f32).max(1e-4);
         let awake = self.share_out();
+        self.forget_order();
         let t = Instant::now();
         for _ in 0..n {
             self.w.step_with_events(&self.apart, &self.ear);
