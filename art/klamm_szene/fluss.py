@@ -1,11 +1,10 @@
 """Wasserflächen und Sprühnebel"""
 
 import numpy as np
-
+from hoehen import ss
 from klamm import FAELLE, breite, fluss_x, spiegel
-from terrain import ss
-from .buch import f
 
+from .buch import f
 
 # Zulauf oben, vor der Kante. Der linke endet früh: darunter führt der Gang in den Berg, und wer unter einem Spiegel
 # steht, gilt der Engine als getaucht
