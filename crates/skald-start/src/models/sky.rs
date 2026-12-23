@@ -49,7 +49,7 @@ fn lawn(m: &mut RawMesh, seed: u32, wide: Vec2, edge: &(impl Fn(f32) -> Vec2 + S
             (q, 0.012 + 0.03 * (1.0 - q))
         } else {
             let q = (t - 0.7) / 0.3;
-            (1.0 + 0.035 * (q * 3.14).sin(), 0.012 - q * q * lip)
+            (1.0 + 0.035 * (q * std::f32::consts::PI).sin(), 0.012 - q * q * lip)
         };
         let xz = e * r * wide + Vec2::new(a.cos(), a.sin()) * 0.05 * (r - 0.9).max(0.0) * 10.0;
         let bare = st(0.40, 0.62, fbm(xz.x * 0.8 + 7.0, xz.y * 0.8, 4, seed + 8)) * st(1.0, 0.8, r);

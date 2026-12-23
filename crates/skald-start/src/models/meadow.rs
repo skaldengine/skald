@@ -10,6 +10,7 @@ use std::f32::consts::TAU;
 /// So weit wandert eine Halmspitze im Wind (m)
 const SWAY: f32 = 0.09;
 /// Halm aus drei Stücken, der sich zur Spitze neigt
+#[allow(clippy::too_many_arguments)]
 fn blade(m: &mut RawMesh, mat: u32, root: Vec3, lean: Vec3, len: f32, w: f32, tone: f32, up: f32) {
     let side = lean.cross(Vec3::Y).normalize_or(Vec3::X) * w * 0.5;
     let from = m.vertices.len() as u32;

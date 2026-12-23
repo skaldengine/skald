@@ -9,8 +9,9 @@ use super::{
     weather::{SkyU, WeatherU},
 };
 use crate::{
+    assets::Height,
     scene::{EntityDesc, PrefabDesc},
-    world::{Goto, Seam},
+    world::{Goto, Seam, World},
 };
 use glam::Vec3;
 use mlua::{Lua, LuaSerdeExt, Table, UserData, UserDataFields, UserDataMethods, Value};
@@ -133,7 +134,11 @@ fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
     });
     m.add_method("ray", |lua, _, (from, dir, max, past): (V3, V3, f32, Option<Ent>)| {
         let past = past.map_or(0, |e| e.0);
-        let Some(h) = with(lua, |w| w.phys.ray_past(from.0, dir.0, max, w.height.as_deref(), past))? else {
+        let cast = |w: &mut World| {
+            let ground = w.height.as_deref().unwrap_or(Height::flat());
+            w.phys.ray_past(from.0, dir.0, max, Some(ground), past)
+        };
+        let Some(h) = with(lua, cast)? else {
             return Ok(None);
         };
         let t = lua.create_table()?;

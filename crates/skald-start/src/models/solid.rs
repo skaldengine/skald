@@ -23,6 +23,7 @@ pub fn cube(m: &mut RawMesh, mat: &str, n: usize, f: impl Fn(Vec3) -> Vertex + S
     close(m, from);
 }
 /// Behauener Block mit runden, ausgebrochenen Kanten. `bend` verformt die Form am Ende.
+#[allow(clippy::too_many_arguments)]
 pub fn block(
     m: &mut RawMesh,
     mat: &str,

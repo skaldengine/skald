@@ -157,7 +157,7 @@ fn parts_work_together() {
     assert_eq!(n(&mut g, "parts.of('plate', 'switch').on"), "true");
     assert_eq!((n(&mut g, "world:find('gate').pos.y"), n(&mut g, "rolled")), ("3".into(), "1".into()));
     assert_eq!(n(&mut g, "world:find('lift').pos.y > 1.9"), "true");
-    g.eval("world:find('ball'):teleport(v3(-9, 0.3, 0)); health.near(v3(0, 0.5, 21), 4, 50)").unwrap();
+    g.eval("world:find('ball'):remove(); health.near(v3(0, 0.5, 21), 4, 50)").unwrap();
     run(&mut g, &a, 60);
     assert_eq!(n(&mut g, "world:find('gate').pos.y"), "0");
     assert_eq!((n(&mut g, "dead"), n(&mut g, "world:find('barrel') == nil")), ("barrel blast".into(), "true".into()));

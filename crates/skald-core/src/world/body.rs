@@ -1,11 +1,13 @@
 //! Festkörper der Dinge: ein- und ausschalten, mit ihrem Ding umziehen.
 use super::World;
+use crate::assets::Height;
 use anyhow::{Result, ensure};
 
 impl World {
     /// Gelände unter lose Teile legen
     pub fn tiles(&mut self) {
-        if let Some(h) = self.height.as_ref().filter(|h| !h.is_none()) {
+        let h = self.height.as_deref().unwrap_or(Height::flat());
+        if !h.is_none() {
             self.phys.tiles(h, self.dt);
         }
     }

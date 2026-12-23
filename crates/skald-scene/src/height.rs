@@ -27,13 +27,18 @@ impl Height {
     pub fn new(n: usize, min: f32, step: f32, y: Vec<f32>) -> Self {
         Self { tiles: vec![Arc::new(Tile { n, x: min, z: min, step, lift: 0.0, y: Arc::new(y) })] }
     }
+    /// Eben auf Höhe 0: `height = ""`
+    pub fn flat() -> &'static Self {
+        static FLAT: Height = Height { tiles: Vec::new() };
+        &FLAT
+    }
     /// Gar kein Boden: `height = "none"`. Was fällt, fällt.
     pub fn none() -> Self {
         Self::new(2, -1.0, 2.0, vec![-VOID; 4])
     }
     /// Trägt an keiner Stelle
     pub fn is_none(&self) -> bool {
-        self.tiles.iter().all(|t| t.n == 2 && t.y[0] == -VOID)
+        !self.tiles.is_empty() && self.tiles.iter().all(|t| t.n == 2 && t.y[0] == -VOID)
     }
     pub fn load(p: &Path) -> Result<Self> {
         let b = files::read(p)?;
@@ -98,6 +103,11 @@ impl Tile {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn flat_carries_and_none_does_not() {
+        assert_eq!((Height::flat().at(80.0, -3.0), Height::flat().normal(1.0, 2.0)), (0.0, Vec3::Y));
+        assert!(!Height::flat().is_none() && Height::none().is_none());
+    }
     #[test]
     fn tiles_lie_side_by_side() {
         let a = Height::new(3, -1.0, 1.0, vec![1.0; 9]);

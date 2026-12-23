@@ -208,6 +208,7 @@ function tick(dt)
     hero:overlay("arms", if push then "push" else nil, { fade = 0.12 })
     if won then
         won += dt
+        hero.vel = v3()
         if won > 2.2 then build(store.level % #LEVELS + 1) end
     elseif not walk then
         if input:pressed("undo") then undo() elseif input:pressed("again") then build(store.level) else control() end
