@@ -101,6 +101,7 @@ fn kind_name(i: &Info) -> &'static str {
             "env" => "Light, weather and look",
             "camera" => "Camera at the start",
             "fire" => "The fire of the scene",
+            "physics" => "Rules for loose bodies",
             _ => "Table",
         },
         Kind::Thing(k) => match k {
@@ -111,6 +112,12 @@ fn kind_name(i: &Info) -> &'static str {
             ThingKind::Light => "Light",
             ThingKind::Water => "Water",
             ThingKind::Mist => "Mist",
+            ThingKind::Indoor => "Room without light of the sky",
+            ThingKind::Joint => "Joint between two things",
+            ThingKind::Rope => "Rope or chain",
+            ThingKind::Cloth => "Cloth",
+            ThingKind::Volume => "Volume with its own gravity or wind",
+            ThingKind::Vehicle => "Vehicle",
             ThingKind::Zone => "Zone",
         },
     }

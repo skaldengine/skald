@@ -4,7 +4,10 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use skald_core::{
     phys::BoatDesc,
-    scene::{COLUMNS, CamDesc, EntityDesc, FireDesc, LightDesc, MistDesc, ScatterDesc},
+    scene::{
+        COLUMNS, CamDesc, ChainDesc, ClothDesc, EntityDesc, FireDesc, IndoorDesc, JointDesc, LightDesc, MistDesc,
+        PhysicsDesc, ScatterDesc, VehicleDesc, VolumeDesc,
+    },
     traverse::{LadderDesc, RopeDesc},
     weather::{SkyDesc, WeatherDesc},
 };
@@ -57,6 +60,7 @@ pub fn defaults(kind: Kind, key: &str) -> &'static Value {
         v.push(("env".into(), plain(&skald_render::Env::default())));
         v.push(("camera".into(), plain(&CamDesc::default())));
         v.push(("fire".into(), plain(&FireDesc::default())));
+        v.push(("physics".into(), plain(&PhysicsDesc::default())));
         v.push(("sky".into(), plain(&SkyDesc::default())));
         v.push(("weather".into(), plain(&WeatherDesc::default())));
         v
@@ -86,6 +90,12 @@ fn thing(k: ThingKind) -> Value {
         ThingKind::Light => plain(&LightDesc::default()),
         ThingKind::Water => plain(&skald_render::WaterDesc::default()),
         ThingKind::Mist => plain(&MistDesc::default()),
+        ThingKind::Indoor => plain(&IndoorDesc::default()),
+        ThingKind::Joint => plain(&JointDesc::default()),
+        ThingKind::Rope => plain(&ChainDesc::default()),
+        ThingKind::Cloth => plain(&ClothDesc::default()),
+        ThingKind::Volume => plain(&VolumeDesc::default()),
+        ThingKind::Vehicle => plain(&VehicleDesc::default()),
         ThingKind::Zone => json!({
             "scene": "", "pos": [0.0, 0.0, 0.0], "size": null, "near": 150.0, "stand_in": "",
         }),

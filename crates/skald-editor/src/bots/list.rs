@@ -52,7 +52,7 @@ pub fn create(cx: &mut Cx, name: &str) {
          local far = dist(hero.pos, from)\n        if far < 1 then fail(`the hero moved only {{far}} m`) end\n        \
          pass(`{{far}} m in three seconds`)\n    end\n    return {{ y = 1 }}\nend\n"
     );
-    if cx.ed.root.join("games").join(&cx.ed.game).join(&file).exists() {
+    if cx.ed.root.game(&cx.ed.game).join(&file).exists() {
         return cx.ed.toasts.add(Tone::Bad, format!("{file} exists already"));
     }
     let done = cx.ed.edit(&format!("New test {name}"), |p| {

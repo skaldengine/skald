@@ -104,7 +104,7 @@ void shade_water(uint3 id: SV_DispatchThreadID) {
     if (foam.cover < .92 && F > .015)
         c = lerp(c, mirror(f, s, o, n, w->waves, back, r, bl), F);
     else
-        c = lerp(c, f->ambient, F);
+        c = lerp(c, ambient_mean(f, s.p), F);
     if (fall < 1 && !back) {
         float glanz = ggx_sun(n, v, f->sun_dir, .045 + .10 * smoothstep(5, 120, s.dist));
         c += (1 - fall) * limit(sun * glanz, f, 45) * (1 - foam.cover);

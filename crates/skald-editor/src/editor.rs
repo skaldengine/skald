@@ -14,6 +14,7 @@ use crate::{
     toast::Toasts,
     viewport::{Look, tools},
 };
+use skald_core::files::Workspace;
 use skald_core::{assets::Assets, script::Game, world::World};
 use skald_edit::Item;
 use skald_gpu::Gpu;
@@ -66,7 +67,7 @@ pub enum Ask {
 }
 
 pub struct Editor {
-    pub root: PathBuf,
+    pub root: Workspace,
     pub game: String,
     pub docs: Docs,
     pub select: Selection,
@@ -141,7 +142,7 @@ pub struct Stats {
 }
 
 impl Editor {
-    pub fn new(root: PathBuf, game: &str) -> Self {
+    pub fn new(root: Workspace, game: &str) -> Self {
         let dir = root.join("cache/editor");
         Self {
             prefs: Prefs::load(dir.join("prefs.toml")),

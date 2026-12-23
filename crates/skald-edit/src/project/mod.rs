@@ -32,7 +32,7 @@ use std::{
     sync::Arc,
 };
 
-/// Alle geöffneten Dateien eines Spiels. Pfade gelten ab dem Spielordner und benutzen `/`: `scenes/klamm/rocks.toml`.
+/// Alle geöffneten Dateien eines Spiels. Pfade gelten ab dem Spielordner und benutzen `/`: `scenes/valley/rocks.toml`.
 pub struct Project {
     game: PathBuf,
     files: BTreeMap<String, File>,
@@ -47,7 +47,7 @@ pub struct Project {
 }
 
 impl Project {
-    /// `game` ist der Ordner des Spiels, `games/klamm`. Gelesen wird noch nichts.
+    /// `game` ist der Ordner des Spiels, `mygame`. Gelesen wird noch nichts.
     pub fn new(game: impl AsRef<Path>) -> Self {
         Self {
             game: game.as_ref().into(),

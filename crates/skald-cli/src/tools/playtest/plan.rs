@@ -74,7 +74,7 @@ pub struct Known {
     #[serde(default = "around")]
     pub radius: f32,
     pub why: String,
-    /// Muss gefunden werden: so prüft das Labor den Testspieler selbst
+    /// Muss gefunden werden: so prüft eine Szene mit absichtlichen Fehlern den Testspieler selbst
     #[serde(default)]
     pub must: bool,
 }

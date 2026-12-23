@@ -26,7 +26,7 @@ struct Hand {
 impl Hand {
     fn new() -> Self {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap();
-        let mut ed = Editor::new(root, "labor");
+        let mut ed = Editor::new(skald_core::files::Workspace::shared(&root, &root), "labor");
         ed.docs.apart();
         ed.docs.open("editor").unwrap();
         let size = [1920, 1080];

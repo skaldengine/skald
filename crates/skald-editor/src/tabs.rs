@@ -64,7 +64,7 @@ impl Editor {
             if !self.tabs.apart {
                 self.tabs.open = files::read_json(&self.dir().join("open.json"));
             }
-            let dir = self.root.join("games").join(&self.game).join("scenes");
+            let dir = self.root.game(&self.game).join("scenes");
             self.tabs.open.retain(|s| dir.join(format!("{s}.toml")).is_file());
         }
         let now = self.docs.scene.clone();

@@ -7,6 +7,7 @@ use crate::{
     session::Session,
 };
 use anyhow::Result;
+use skald_core::files::Workspace;
 use skald_core::{input::Input, script::Game};
 use skald_editor::{
     Ask, Editor, Live, Shell,
@@ -14,9 +15,9 @@ use skald_editor::{
     paint::{Canvas, Painter},
     viewport::Cam,
 };
-use skald_gpu::{Gpu, LOAD, ShaderPaths, Swapchain};
+use skald_gpu::{Gpu, LOAD, Swapchain};
 use std::{
-    path::{Path, PathBuf},
+    path::PathBuf,
     sync::Arc,
     thread::JoinHandle,
     time::{Duration, Instant},
@@ -41,7 +42,7 @@ pub struct Desk {
     pub(super) studio: Studio,
     pub(super) snap: Snap,
     pub(super) sound: Sound,
-    root: PathBuf,
+    root: Workspace,
     pub(super) mute: bool,
     /// Das Studio zeichnet gerade Vorschaubilder
     pub drawing: bool,
@@ -62,11 +63,8 @@ pub struct Done {
 }
 
 impl Desk {
-    pub fn new(gpu: Arc<Gpu>, root: &Path, game: &str, o: &Opts, fixed: bool) -> Result<Self> {
-        let spirv = root.join("cache/shaders");
-        let driver = spirv.join("pipelines.bin");
-        let paths = ShaderPaths { src: root.join("shaders"), driver, spirv, slangc: boot::slangc(root) };
-        let mut ed = Editor::new(root.into(), game);
+    pub fn new(gpu: Arc<Gpu>, root: &Workspace, game: &str, o: &Opts, fixed: bool) -> Result<Self> {
+        let mut ed = Editor::new(root.clone(), game);
         let scene = o.scene.clone().map_or_else(|| last_scene(&ed, root, game), Ok)?;
         if fixed {
             ed.docs.apart();
@@ -79,7 +77,7 @@ impl Desk {
         let mut dev = Dev::start(root, game)?;
         (dev.light, dev.still) = (true, true);
         let mut d = Self {
-            painter: Painter::new(&gpu, paths)?,
+            painter: Painter::new(&gpu, boot::shaders(root))?,
             shell: Shell::new(ed, fixed),
             game: None,
             job: None,
@@ -91,7 +89,7 @@ impl Desk {
             studio: Studio::default(),
             snap: Snap::new(&gpu, !fixed),
             sound: Sound::default(),
-            root: root.into(),
+            root: root.clone(),
             mute: o.mute || fixed,
             drawing: false,
             busy: 60,
@@ -249,7 +247,7 @@ pub(super) fn live(s: &mut Session) -> Live<'_> {
     Live { a: &mut s.e.a, r: &mut s.e.r, gpu: &s.e.gpu, game: &mut s.e.game }
 }
 /// Zuletzt geöffnete Szene, sonst die erste des Spiels
-fn last_scene(ed: &Editor, root: &Path, game: &str) -> Result<String> {
+fn last_scene(ed: &Editor, root: &Workspace, game: &str) -> Result<String> {
     let a = skald_core::assets::Assets::open(root, game)?;
     let last = std::fs::read_to_string(ed.dir().join("scene.txt")).unwrap_or_default();
     let known = a.list("scenes", "toml").contains(&last);

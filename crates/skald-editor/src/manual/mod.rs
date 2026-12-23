@@ -62,7 +62,7 @@ impl Panel for Manual {
     }
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
         if self.all.is_empty() {
-            self.all = read(&cx.ed.root.join("docs/en"));
+            self.all = read(&cx.ed.root.engine("docs/en"));
             if self.all.is_empty() {
                 return widgets::empty(ui, icons::BOOK, "The manual is missing", "It belongs into docs/en");
             }

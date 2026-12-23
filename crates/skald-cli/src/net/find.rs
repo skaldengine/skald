@@ -2,16 +2,16 @@
 use crate::link::place;
 use anyhow::{Context, Result};
 use serde_json::json;
+use skald_core::files::Workspace;
 use skald_core::net::Rules;
 use skald_net::{door::number, lan::Finder, secret::spell};
 use std::{
     net::SocketAddr,
-    path::Path,
     time::{Duration, Instant},
 };
 
-pub fn find(root: &Path, game: &str, seconds: f32) -> Result<()> {
-    let text = std::fs::read_to_string(root.join("games").join(game).join("net.toml"))
+pub fn find(root: &Workspace, game: &str, seconds: f32) -> Result<()> {
+    let text = std::fs::read_to_string(root.game(game).join("net.toml"))
         .with_context(|| format!("'{game}' has no net.toml, so it cannot be played together"))?;
     let rules = Rules::parse(&text).context("net.toml")?;
     let local = std::env::var("SKALD_NET").is_ok_and(|v| v == "local");

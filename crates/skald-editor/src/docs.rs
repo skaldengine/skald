@@ -1,5 +1,6 @@
 //! Geöffnete Dateien der Szene: Liste der Dinge, Speichern, Sicherung, und welches Ding der Welt zu welchem Text gehört.
 use anyhow::Result;
+use skald_core::files::Workspace;
 use skald_core::{scene::ThingKind, world::World};
 use skald_edit::{Info, Item, Kind, Project, RowId, ThingId};
 use std::{collections::HashMap, path::PathBuf, sync::Arc, time::Instant};
@@ -23,9 +24,9 @@ pub struct WorldMap {
 }
 
 impl Docs {
-    pub fn new(root: &std::path::Path, game: &str) -> Self {
+    pub fn new(root: &Workspace, game: &str) -> Self {
         Self {
-            p: Project::new(root.join("games").join(game)),
+            p: Project::new(root.game(game)),
             scene: String::new(),
             list: (u64::MAX, Default::default()),
             side: root.join("cache/editor").join(game).join("unsaved.json"),

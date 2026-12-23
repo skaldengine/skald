@@ -9,6 +9,7 @@ use crate::{
     tree,
 };
 use egui::Color32;
+use skald_core::files::Workspace;
 use skald_edit::{Item, Kind as Sort};
 use std::path::Path;
 
@@ -69,11 +70,11 @@ pub struct Sources {
     pages: Vec<(String, String, String)>,
 }
 impl Sources {
-    pub fn read(root: &Path, game: &str) -> Self {
+    pub fn read(root: &Workspace, game: &str) -> Self {
         let mut files = vec![];
-        texts(&root.join("games").join(game), "", &mut files);
+        texts(&root.game(game), "", &mut files);
         files.sort();
-        Self { files, pages: crate::manual::headings(&root.join("docs/en")) }
+        Self { files, pages: crate::manual::headings(&root.engine("docs/en")) }
     }
 }
 fn texts(dir: &Path, at: &str, out: &mut Vec<String>) {

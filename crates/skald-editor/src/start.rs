@@ -7,6 +7,7 @@ use crate::{
     theme::{self, icons, logo, widgets},
 };
 use egui::{Align2, Color32, CornerRadius, FontId, Rect, RichText, ScrollArea, Sense, Stroke, Ui, vec2};
+use skald_core::files::Workspace;
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},
@@ -88,8 +89,8 @@ fn head_line(ui: &mut Ui, t: &str) {
     ui.add_space(6.0);
 }
 impl Start {
-    fn look(&mut self, root: &Path, game: &str) {
-        let dir = root.join("games").join(game);
+    fn look(&mut self, root: &Workspace, game: &str) {
+        let dir = root.game(game);
         let toml = |f: &str| std::fs::read_to_string(dir.join(f)).ok().and_then(|t| t.parse::<toml::Table>().ok());
         let title = toml("game.toml").and_then(|t| Some(t.get("title")?.as_str()?.to_string()));
         let shots = shots(&toml("pictures.toml").unwrap_or_default());

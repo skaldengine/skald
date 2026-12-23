@@ -14,7 +14,8 @@ mod together;
 mod windows;
 
 use anyhow::Result;
-use std::path::{Path, PathBuf};
+use skald_core::files::Workspace;
+use std::path::PathBuf;
 use winit::event_loop::{ControlFlow, EventLoop};
 
 #[derive(clap::Args, Clone)]
@@ -39,7 +40,7 @@ pub struct Opts {
     pub scale: f32,
 }
 
-pub fn run(root: &Path, game: &str, validate: bool, o: Opts) -> Result<()> {
+pub fn run(root: &Workspace, game: &str, validate: bool, o: Opts) -> Result<()> {
     skald_editor::log::Log::listen();
     if o.script.is_some() || o.shot.is_some() {
         return headless::run(root, game, validate, &o);

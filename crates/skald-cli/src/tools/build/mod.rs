@@ -14,6 +14,7 @@ use anyhow::{Context, Result, ensure};
 use dist::{clear, report};
 use items::Items;
 use patch::Old;
+use skald_core::files::Workspace;
 use skald_core::{
     assets::{Assets, MaxSize, Split},
     files::{Item, Manifest, Writer, seal},
@@ -42,16 +43,16 @@ pub struct Opts {
     patch: Option<PathBuf>,
 }
 
-pub fn build(root: &Path, game: &str, o: Opts) -> Result<()> {
+pub fn build(root: &Workspace, game: &str, o: Opts) -> Result<()> {
     let t = Instant::now();
     let old = o.patch.as_deref().map(Old::open).transpose()?;
     let err = check(root, game)?;
     ensure!(err.is_empty(), "Fix these errors first:\n{}", err.join("\n"));
-    println!("Checked ({:.0} s). Building the program …", t.elapsed().as_secs_f32());
+    println!("Checked ({:.0} s).", t.elapsed().as_secs_f32());
     let a = Assets::open(root, game)?;
     let own = &a.info.build.icon;
     let icon = if own.is_empty() { None } else { Some(icon::make(root, &a.game, own)?) };
-    let exe = program::program(root, icon)?;
+    let exe = program::program(&root.home, icon)?;
     let mut r = boot::renderer(&boot::gpu(None, false, root)?, root)?;
     let items = Items::collect(root, game, &a, &mut r)?;
     println!("{} files ready ({:.0} s). Writing …", items.len(), t.elapsed().as_secs_f32());

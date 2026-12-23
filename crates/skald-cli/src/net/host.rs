@@ -2,6 +2,7 @@
 use crate::link::{Link, invitation, place};
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
+use skald_core::files::Workspace;
 use skald_core::{
     input::Input,
     net::{HostOpts, Net},
@@ -78,7 +79,7 @@ fn console() -> Receiver<String> {
     let _ = std::thread::Builder::new().name("console".into()).spawn(read);
     rx
 }
-pub fn run(root: &Path, game: &str, o: &Opts) -> Result<()> {
+pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
     let a = super::open(root, game)?;
     let scene = o.scene.clone().unwrap_or_else(|| a.info.start.clone());
     let mut g = Game::new(&a, &scene, Default::default())?;

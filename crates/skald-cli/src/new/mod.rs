@@ -4,8 +4,8 @@ mod models;
 mod terrain;
 mod textures;
 
-use crate::names::name_ok;
-use anyhow::{Result, ensure};
+use crate::place::NewGame;
+use anyhow::Result;
 use skald_asset::make::save_height;
 use std::path::Path;
 
@@ -22,24 +22,17 @@ const FILES: [(&str, &str); 9] = [
     ("game.toml", include_str!("../../template/game.toml")),
 ];
 
-pub fn create(root: &Path, name: &str) -> Result<()> {
-    ensure!(name_ok(name), "'{name}' cannot be used as a name. Allowed: letters a–z, digits, _ and -");
-    let dir = root.join("games").join(name);
-    ensure!(!dir.exists(), "{} already exists, nothing was overwritten", dir.display());
+pub fn create(at: &Path, name: &str) -> Result<()> {
+    let new = NewGame::at(at, name)?;
+    let dir = &new.dir;
     println!("Creating {} …", dir.display());
-    let r = fill(&dir, name);
+    let r = fill(dir, name).and_then(|_| new.extras());
     if r.is_err() {
         // Halbe Spiele nicht liegen lassen, der Ordner ist von eben
-        std::fs::remove_dir_all(&dir).ok();
+        std::fs::remove_dir_all(dir).ok();
     }
     r?;
-    println!(
-        "Done. Next steps:\n\
-         \x20 skald --game {name} play     play it\n\
-         \x20 skald --game {name} dev      open it, every saved file appears at once\n\
-         \x20 skald --game {name} check    check everything without a graphics card\n\
-         \x20 games/{name}/scenes/start.toml and scripts/start.luau are the best places to start"
-    );
+    println!("Done. {}", new.next_steps("start"));
     Ok(())
 }
 fn fill(dir: &Path, name: &str) -> Result<()> {

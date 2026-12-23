@@ -2,6 +2,7 @@
 use super::{finding::Kind, plan::Plan, report::Item, sight::hero};
 use crate::engine::{Engine, Eye};
 use anyhow::Result;
+use skald_core::files::Workspace;
 use skald_core::{input::Replay, script::Game};
 use std::path::Path;
 
@@ -9,7 +10,7 @@ use std::path::Path;
 const SETTLE: usize = 40;
 
 /// Schreibt `<nummer>.png` neben die Aufzeichnungen. Trägt ein, ob der Held wieder an derselben Stelle stand
-pub fn take(root: &Path, game: &str, plan: &Plan, dir: &Path, items: &mut [Item], most: usize) -> Result<()> {
+pub fn take(root: &Workspace, game: &str, plan: &Plan, dir: &Path, items: &mut [Item], most: usize) -> Result<()> {
     if items.is_empty() || most == 0 {
         return Ok(());
     }
