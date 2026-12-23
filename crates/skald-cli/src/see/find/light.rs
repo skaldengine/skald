@@ -42,7 +42,9 @@ fn whole(s: &Scan) -> Vec<Finding> {
     let mut out = vec![];
     let dark = |l: f32| l < 1.5;
     let white = |l: f32| l > 98.5;
-    let kinds: [(&str, &dyn Fn(f32) -> bool, f32, &str, &str); 2] = [
+    // Art, Prüfung einer Helligkeit, erlaubter Anteil, Befund, Abhilfe
+    type Row<'a> = (&'static str, &'a dyn Fn(f32) -> bool, f32, &'a str, &'a str);
+    let kinds: [Row; 2] = [
         ("too_dark", &dark, 0.25, "is black", "add light, raise 'sky' or exposure in [env], or show less of it"),
         ("too_bright", &white, 0.03, "is burnt out", "lower the light, glow or exposure there"),
     ];

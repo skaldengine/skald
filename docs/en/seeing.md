@@ -66,10 +66,10 @@ Each finding names the thing, the measured `value`, its `limit`, what it means a
 | `no_collider` | The hero walks through a thing at knee height, on more than 1 m². Plants and what has `wind = true` do not count. With a collider, more than half of its footprint must be missing. |
 | `hole` | The picture shows sky below the horizon, or the inside of a closed model |
 | `floats` | A thing, together with everything that touches it, has no contact with the ground. Or the feet of a character are more than 12 cm above it. What a script moves may float. If it rests right now, use `--seconds` so that `inspect` sees it move. |
-| `sunk` | More than 90 % of its surface is below the terrain |
+| `sunk` | More than 90 % of the surface of a named thing is below the terrain |
 | `doubled` | The same model stands twice in one place |
-| `overlaps` | More than half of it is inside a thing made of other materials |
-| `z_fighting` | More than 0.02 m² of two surfaces lie in one plane, closer than 1.5 mm |
+| `overlaps` | More than 70 % of a named thing is inside another one made of other materials |
+| `z_fighting` | More than 0.05 m² of two surfaces lie in one plane, closer than 1.5 mm |
 | `slides` | A foot on the ground moves more than 12 cm. Needs `--seconds`. |
 | `flicker`, `noise` | The picture changes although nothing moves |
 | `too_dark`, `too_bright` | A quarter of the picture is black in one piece, 3 % is burnt out, or a character is a black shape |

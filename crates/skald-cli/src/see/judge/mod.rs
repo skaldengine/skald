@@ -51,7 +51,7 @@ impl Verdict {
     /// Größe des Unterschieds in einem Wort
     pub fn word(&self) -> &'static str {
         match (self.seen, self.flip) {
-            (s, _) if s == 0.0 => "not visible",
+            (0.0, _) => "not visible",
             (s, f) if s < 0.02 && f < 0.02 => "hardly visible",
             (_, f) if f < 0.10 => "visible",
             _ => "obvious",

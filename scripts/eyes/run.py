@@ -3,6 +3,7 @@
 python scripts/eyes/run.py list
 python scripts/eyes/run.py prepare place_on [--without]   legt games/eyes an und druckt den Auftrag
 python scripts/eyes/run.py check place_on                 prüft das Ergebnis, Ausgang 1 = nicht gelöst
+python scripts/eyes/run.py verify [--only place_on]       ohne Agent: Ist jede Aufgabe erst falsch und dann lösbar?
 python scripts/eyes/run.py run --agent "claude -p --output-format json" [--only place_on,light_gate]
 python scripts/eyes/run.py report
 
@@ -86,8 +87,8 @@ def skald(*args):
     return json.loads(r.stdout)
 
 
-def problems(t):
-    """Was noch nicht stimmt. Leer = gelöst"""
+def problems(t, first=()):
+    """Was noch nicht stimmt. Leer = gelöst. `first`: Befehl, der vorher noch läuft"""
     out = []
     if t.get("compare"):
         r = raw("compare")
@@ -101,6 +102,9 @@ def problems(t):
             time.sleep(1)
             if subprocess.run([SKALD, "state"], cwd=ROOT, capture_output=True).returncode == 0:
                 break
+        if first:
+            skald(*first)
+            skald("change")
         skald("step", "--frames", "5")
         if skald("eval", HELP + t["check"]).get("result") not in ("true", True):
             out.append("the check in Luau is false")
@@ -164,6 +168,23 @@ def run(agent, only):
     report()
 
 
+def verify(only):
+    """Prüft die Aufgaben selbst: vorher nicht gelöst, mit der Musterlösung gelöst"""
+    bad = 0
+    for t in tasks().values():
+        if only and t["id"] not in only:
+            continue
+        prepare(t, False)
+        before = problems(t)
+        if not t.get("solve"):
+            prepare({k: v for k, v in t.items() if k not in ("break", "break_materials", "add")}, False)
+        after = problems(t, t.get("solve", ()))
+        ok = bool(before) and not after
+        bad += not ok
+        print("ok   " if ok else "WRONG", t["id"], "" if ok else f"before {before}, solved {after}", flush=True)
+    sys.exit(bool(bad))
+
+
 def report():
     with open(os.path.join(OUT, "results.jsonl"), encoding="utf8") as f:
         rows = [json.loads(l) for l in f]
@@ -179,7 +200,7 @@ def report():
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("what", choices=["list", "prepare", "check", "run", "report"])
+    p.add_argument("what", choices=["list", "prepare", "check", "run", "verify", "report"])
     p.add_argument("id", nargs="?")
     p.add_argument("--without", action="store_true")
     p.add_argument("--agent")
@@ -196,6 +217,8 @@ def main():
         sys.exit(bool(bad))
     elif a.what == "report":
         report()
+    elif a.what == "verify":
+        verify(set(filter(None, a.only.split(","))))
     else:
         run(a.agent or sys.exit("run needs --agent"), set(filter(None, a.only.split(","))))
 

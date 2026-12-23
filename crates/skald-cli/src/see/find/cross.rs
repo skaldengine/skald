@@ -25,9 +25,10 @@ pub fn doubled(g: &Ground) -> Vec<Finding> {
     }
     out
 }
-/// Dinge, die zu einem guten Teil in einem anderen aus fremdem Material stecken. Fels in Fels ist gewollt.
+/// Dinge, die zum größten Teil in einem anderen aus fremdem Material stecken. Fels in Fels ist gewollt, ebenso
+/// Namenloses, das noch herausschaut: Steine, Wurzeln und Tropfsteine stecken in ihrer Wand.
 pub fn overlaps(g: &Ground) -> Vec<Finding> {
-    const MOST: f32 = 0.5;
+    const MOST: f32 = 0.7;
     let one = |a: &Body| {
         let e = g.w.get(a.id).filter(|e| e.attach.is_none())?;
         let points = a.samples(120);
@@ -45,7 +46,7 @@ pub fn overlaps(g: &Ground) -> Vec<Finding> {
             let text = format!("{:.0} % of it is inside {other}", part * 100.0);
             return Some(Finding::new("buried", e, part, BURIED, text).fix(REMOVE.into()));
         }
-        (part > MOST).then(|| {
+        (part > MOST && !e.name.is_empty()).then(|| {
             Finding::new("overlaps", e, part, MOST, format!("{:.0} % of it is inside {other}", part * 100.0))
                 .fix(format!("move it out of {other}, or remove it"))
         })

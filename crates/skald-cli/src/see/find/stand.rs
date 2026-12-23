@@ -129,7 +129,7 @@ pub fn sunk(g: &Ground) -> Vec<Finding> {
             let text = format!("{:.0} % of it is below the terrain", part * 100.0);
             return Some(Finding::new("buried", e, part, BURIED, text).fix(REMOVE.into()));
         }
-        (part > MOST && !b.soft).then(|| {
+        (part > MOST && !e.name.is_empty()).then(|| {
             Finding::new("sunk", e, part, MOST, format!("{:.0} % of its surface is below the terrain", part * 100.0))
                 .fix(format!("raise it to pos y = {:.2} or remove it", e.pos.y + up))
         })

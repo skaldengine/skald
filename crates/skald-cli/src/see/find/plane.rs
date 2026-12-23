@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 /// Näher beieinander als das entscheidet der Zufall, in Metern
 const SAME: f32 = 0.0015;
 /// Kleinere gemeinsame Flächen fallen nicht auf, in Quadratmetern
-const LEAST: f32 = 0.02;
+const LEAST: f32 = 0.05;
 
 pub fn z_fighting(g: &Ground) -> Vec<Finding> {
     let found: Vec<(u32, u32, f32, Vec3)> = g.space.bodies.par_iter().flat_map_iter(|b| shared(g, b)).collect();

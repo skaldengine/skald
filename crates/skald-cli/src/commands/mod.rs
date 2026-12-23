@@ -3,7 +3,7 @@
 mod args;
 mod bot;
 mod change;
-mod cost;
+pub mod cost;
 mod describe;
 mod eval;
 mod help;

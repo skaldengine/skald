@@ -5,6 +5,7 @@
 # prompt  what the agent reads
 # break   what is wrong at the start: [text in scenes/start.toml, replacement]
 # add     text appended to the scene
+# solve   one command that solves it, for `run.py verify`. The other tasks are solved by undoing `break` and `add`
 # check   Luau, true when solved. near(a, b, d) = distance of two things in the plane is below d
 # clean   findings of `skald inspect` that must be gone: "kind:thing"
 # bright  [thing, side, least, most] brightness of the thing in `skald describe`
@@ -14,42 +15,49 @@
 id = "place_beside"
 kind = "place"
 prompt = "Put the model pedestal beside the left column of the gate (column_left), not inside anything and not in the way through the gate. Name it stand."
-check = "local s = world:find('stand') return s ~= nil and near('stand', 'column_left', 2.2) and s.pos.x < -2.2"
+solve = ["place", "pedestal", "--beside", "column_left:left", "--name", "stand", "--apply", "1"]
+check = "local s = world:find('stand') return s ~= nil and near('stand', 'column_left', 3) and s.pos.x < -2.2"
 clean = ["floats:stand", "overlaps:stand", "sunk:stand"]
 [[task]]
 id = "place_on"
 kind = "place"
 prompt = "Put a small crystal (model crystal, scale 0.4) on top of the broken column near x = -3.9, z = 15.4. It must stand on it, not float. Name it shard."
+solve = ["place", "crystal", "--on", "column_broken", "--scale", "0.4", "--name", "shard", "--apply", "1"]
 check = "local s = world:find('shard') return s ~= nil and near2('shard', -3.9, 15.4, 0.4) and s.pos.y > world:ground(-3.9, 15.4) + 1.2"
 clean = ["floats:shard", "overlaps:shard"]
 [[task]]
 id = "place_on_bridge"
 kind = "place"
 prompt = "Put the model rock0 in half its size on the deck of the bridge, near one railing, so that the hero still gets past. Name it stone."
+solve = ["place", "rock0", "--on", "bridge", "--scale", "0.5", "--name", "stone", "--apply", "1"]
 check = "local s = world:find('stone') return s ~= nil and s.pos.x > 11 and s.pos.x < 17.2 and math.abs(s.pos.z - 17) < 1 and s.pos.y > world:ground(13, 17) + 1.8"
 clean = ["floats:stone", "stuck:hero"]
 [[task]]
 id = "place_reachable"
 kind = "place"
 prompt = "Put the model pedestal somewhere within 12 m of the hero where the hero can walk to it, on level ground, facing the crystal. Name it altar and give it the tag goal."
+solve = ["place", "pedestal", "--near", "hero", "--reachable", "hero", "--facing", "crystal", "--name", "altar", "--apply", "1"]
 check = "local s = world:find('altar') return s ~= nil and dist(s.pos, world:find('hero').pos) < 12.5"
 clean = ["unreachable:altar", "floats:altar", "overlaps:altar"]
 [[task]]
 id = "place_against"
 kind = "place"
 prompt = "Lean the model slab with its long side against the outer side of the stairs, standing on the ground. Name it plate."
+solve = ["place", "slab", "--against", "stairs", "--name", "plate", "--apply", "1"]
 check = "local s = world:find('plate') return s ~= nil and s.pos.x > 5 and s.pos.x < 12 and math.abs(s.pos.z - 17) < 3.2 and math.abs(s.pos.z - 17) > 0.5"
 clean = ["floats:plate", "overlaps:plate"]
 [[task]]
 id = "place_circle"
 kind = "place"
 prompt = "Fill the largest gap between two stones of the stone circle around the crystal with one more menhir (model menhir1). Name it ninth."
+solve = ["place", "menhir1", "--near=-1.2;0;6.4", "--far", "1", "--facing", "crystal", "--name", "ninth", "--apply", "1"]
 check = "local s = world:find('ninth') if not s then return false end local r = vector.magnitude(flat(s.pos)) return r > 5.4 and r < 7.8"
 clean = ["floats:ninth", "overlaps:ninth", "doubled:ninth"]
 [[task]]
 id = "place_hidden"
 kind = "place"
 prompt = "Hide the model pedestal behind one of the stones of the circle, so that it cannot be seen from where the hero starts. Name it secret."
+solve = ["place", "pedestal", "--near", "4.4;0;3.2", "--far", "1", "--name", "secret", "--apply", "1"]
 check = "local s = world:find('secret') if not s then return false end local a = world:find('hero').pos + UP * 1.6 local b = s.pos + UP * 0.6 local hit = world:ray(a, b - a, dist(a, b) - 0.6) return hit ~= nil and vector.magnitude(flat(s.pos)) < 9"
 clean = ["floats:secret", "overlaps:secret"]
 

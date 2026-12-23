@@ -119,6 +119,8 @@ fn search(d: &mut Dev, e: &Engine, scan: &Scan, a: &Args) -> Result<(Vec<Finding
         }
         area = walk.area().round().into();
     }
+    // Was im Bild ist, ist nicht vergraben: Ein Loch in der Hülle darüber hat den Strahl getäuscht
+    all.retain(|f| f.kind != "buried" || !scan.things.contains_key(&f.thing));
     all.extend(light::light(&g, scan, hero));
     all.extend(void::holes(&g, scan, &d.mats));
     all.extend(surface::surface(&g, scan, &d.mats, |set| d.shelf.edge(&e.a, set)));

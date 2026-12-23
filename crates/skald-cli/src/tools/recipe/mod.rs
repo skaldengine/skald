@@ -59,6 +59,7 @@ pub fn recipe(root: &Path, topic: Option<&str>) -> Result<String> {
         None => "## Cost\nNot measured on this computer yet: skald recipe --measure\n".into(),
     };
     out += &format!("## Run it\nskald --game {GAME} dev --scene {name}\nskald --game {GAME} test {name}\n");
+    out += &format!("({} tokens)\n", crate::commands::cost::text(&out.as_str().into()));
     Ok(out)
 }
 fn names(home: &Path) -> Result<Vec<String>> {
