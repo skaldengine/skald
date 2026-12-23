@@ -34,7 +34,8 @@ end
 local function connect(address)
     local ok, why = pcall(net.join, address)
     if not ok then return trouble(why) end
-    menu.ask({ title = "Joining …", text = address, choices = { { "Cancel", net.leave } }, back = net.leave })
+    local shown = string.match(address, "^[^#]+") -- the rest is the key of that game
+    menu.ask({ title = "Joining …", text = shown, choices = { { "Cancel", net.leave } }, back = net.leave })
 end
 local function enter()
     menu.enter({
