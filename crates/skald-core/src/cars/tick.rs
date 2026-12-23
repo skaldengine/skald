@@ -265,7 +265,7 @@ impl Garage {
 }
 /// Zurück auf die Straße, dort wo es sie verlassen hat, ohne Tempo
 pub fn put_back(v: &mut Vehicle, r: &skald_drive::track::Road) {
-    let at = r.place(v.car.origin()).or(v.place).unwrap_or_default();
+    let at = r.place(v.car.origin()).or_else(|| v.lap.seen(r)).unwrap_or_default();
     let c = r.at(at.s);
     let room = (c.half - v.make.desc.size[1] * 0.5 - 0.3).max(0.0);
     let (pos, rot) = r.pose(at.s, at.t.clamp(-room, room));
