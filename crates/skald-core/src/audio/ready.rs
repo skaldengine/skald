@@ -3,6 +3,7 @@ use super::{
     Audio,
     item::{Clip, Item, Owner},
 };
+use skald_sound::synth;
 
 /// Lädt die Datei so lange, beginnt der Klang trotzdem von vorn. Danach käme er zu spät, und seine Zeit läuft (s)
 const PATIENT: f32 = 0.5;
@@ -12,6 +13,8 @@ const SPEECH: f32 = 10.0;
 const LOST: f32 = 10.0;
 /// So lange darf ein Schlag auf einen freien Platz warten (s)
 const STRUCK: f32 = 1.0;
+/// So lange nach einem Abbruch beginnt ein Dauerklang wieder (s)
+const AGAIN: f32 = 1.0;
 
 pub(super) fn unreadable(name: &str) -> String {
     format!("Sound '{name}' stays silent, because its file cannot be read")
@@ -30,6 +33,15 @@ impl Audio {
             }
         }
         lost.into_iter().for_each(|m| self.tell(m));
+    }
+    /// Diese Stimme ist im Mischer zu Ende, ohne dass jemand sie angehalten hat
+    pub(super) fn ended(&mut self, voice: u32) {
+        self.items.retain(|i| i.looped || i.voice != Some(voice));
+        // Ein Dauerklang endet nie von selbst: Seine Datei brach ab, oder der Mischer war voll. Bald noch einmal
+        let once = |i: &Item| matches!(&i.clip, Clip::Synth { kind, .. } if synth::ends(kind));
+        for i in self.items.iter_mut().filter(|i| i.voice == Some(voice) && !i.leaving && !once(i)) {
+            (i.voice, i.wait) = (None, AGAIN);
+        }
     }
 }
 impl Item {
@@ -94,6 +106,20 @@ mod tests {
         }
         assert_eq!((a.items.len(), a.missing.len()), (1, 2));
         assert!(a.record(0.2).iter().any(|x| x.abs() > 1e-3));
+    }
+    #[test]
+    fn a_loop_that_broke_off_begins_again() {
+        let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 1).unwrap();
+        w.input.dt = 0.1;
+        let mut a = Audio::tape(&[]).unwrap();
+        let (key, name) = ("hum".into(), "synth:wind".into());
+        w.audio.push(AudioCmd::Loop { key, name, vol: 1.0, fade: 0.1, how: Ring::default() });
+        a.update(&mut w);
+        a.update(&mut w);
+        let old = a.items[0].voice.unwrap();
+        a.ended(old);
+        a.update(&mut w);
+        assert!(a.items.len() == 1 && a.items[0].voice.is_some_and(|v| v != old));
     }
     #[test]
     fn a_file_that_cannot_be_read_takes_no_place() {

@@ -194,7 +194,7 @@ impl Audio {
     fn collect(&mut self) {
         while let Some(b) = self.board.back() {
             match b {
-                Back::Done(v) => self.items.retain(|i| i.looped || i.voice != Some(v.id)),
+                Back::Done(v) => self.ended(v.id),
                 Back::Used(p) => self.music.used(p),
                 _ => {}
             }
