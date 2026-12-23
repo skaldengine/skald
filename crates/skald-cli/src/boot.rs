@@ -69,7 +69,9 @@ pub fn gpu(display: Option<raw_window_handle::RawDisplayHandle>, validate: bool,
             unsafe { std::env::set_var("VK_ADD_LAYER_PATH", d) };
         }
     }
-    let gpu = Gpu::new(display, validate)?;
+    let mut libs = skald_render::Libraries::find(root);
+    let gpu = Gpu::new(display, validate, &mut libs.guests())?;
+    libs.keep();
     crate::crash::card(format!("{} ({})", gpu.limits.name, gpu.limits.driver));
     Ok(gpu)
 }

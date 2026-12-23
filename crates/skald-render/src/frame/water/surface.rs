@@ -63,7 +63,7 @@ impl Surface {
             },
         );
         cmd.blit(hdr, dry);
-        cmd.sampled(&[wd, wf, wn, wu, dry]).storage(&[hdr, &t.motion]);
+        cmd.sampled(&[wd, wf, wn, wu, dry]).storage(&[hdr, &t.motion, &t.mask]);
         cmd.dispatch_px(x.pl.get(self.shade), &base, t.res[0], t.res[1]);
     }
 }
@@ -124,7 +124,9 @@ fn images(x: &Ctx, lake: &Lake, [wd, wf, wn, wu, dry]: &[Image; 5], fog: &Fog, m
         ground: lake.river.ground[lake.river.at].tex,
         falls: lake.falls.addr,
         falls_n: lake.falls_n,
+        mask_out: t.mask.rw[0],
         above: eye.map_or(0, |e| e.0 as u32),
+        pad: 0,
         tide: moving.map_or(0, |s| s.tide),
         lace: moving.map_or(0, |s| s.lace.tex),
         eye_level: eye.map_or(-1e4, |e| e.1),

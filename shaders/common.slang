@@ -282,6 +282,6 @@ struct Frame {
     uint hit_shadows; // Schatten der Lampen auch an Treffern
     uint bounces;
     uint water; // 1 niedrig … 4 sehr hoch
-    uint pad_q;
+    uint reference; // 1 = messen: kein Korn, feste Belichtung. 2 = Vergleichsbild ansammeln
     Air* air; // Himmel, Wolken, Wetter
 };

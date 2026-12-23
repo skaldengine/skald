@@ -41,7 +41,9 @@ struct Set {
     uint river, ground;
     Fall* falls;
     uint falls_n;
+    uint mask_out;
     uint above; // Nummer des Wassers über der Kamera
+    uint pad_w;
     Tide* tide; // bewegtes Wasser, sonst leer
     uint lace; // Muster des Schaums
     float eye_level; // Spiegel über oder knapp unter der Kamera, sonst weit unten

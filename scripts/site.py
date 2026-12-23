@@ -19,7 +19,7 @@ NAV = [
                      "cutscenes", "settings", "testing", "shipping",
     ]),
     ("Tell a story", ["dialogue", "quests", "texts", "ui", "saving"]),
-    ("Understand", ["architecture", "performance", "graphics-cards", "limitations"]),
+    ("Understand", ["architecture", "performance", "upscaling", "graphics-cards", "limitations"]),
 ]
 
 
