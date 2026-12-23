@@ -93,12 +93,12 @@ impl Town {
         let Some(home) = self.house(s, PEOPLE, r, HOME) else { return };
         s.tables[HOUSES].u_mut(SHOPPER)[home] = self.now.tick;
         let heads = s.tables[HOUSES].u(RESIDENTS)[home].max(1) as f32;
-        let sells = self.works(s, shop).sells.clone();
+        let w = self.works_of(s, shop);
         for k in 0..self.list.needs.len() {
             let n = &self.list.needs[k];
             let have: f32 = n.goods.iter().map(|g| s.tables[HOUSES].f(self.list.stock(*g))[home]).sum();
             let mut want = (n.desc.amount * heads * STOCKED - have).max(0.0);
-            let mut goods: Vec<usize> = n.goods.iter().copied().filter(|g| sells.contains(g)).collect();
+            let mut goods: Vec<usize> = n.goods.iter().copied().filter(|g| w.sells.contains(g)).collect();
             goods.sort_by(|a, b| self.books.prices[*a].total_cmp(&self.books.prices[*b]));
             for g in goods {
                 let t = &s.tables[HOUSES];

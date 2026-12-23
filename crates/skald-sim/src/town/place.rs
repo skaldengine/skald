@@ -198,7 +198,7 @@ impl Town {
         self.books.town("building", -money as f64);
         self.books.flow("built", -money);
         let homes = |t: &Self, s: &Stage, h: usize| t.works(s, h).desc.homes > 0;
-        for (g, n) in w.cost {
+        for (g, n) in w.cost.iter().copied() {
             let (stock, held) = (self.list.stock(g), self.list.held(g));
             let mut left = n * k;
             for h in s.tables[HOUSES].each().collect::<Vec<_>>() {

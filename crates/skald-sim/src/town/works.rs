@@ -5,6 +5,7 @@ use crate::{
     rule::{Ask, CELLS, Stage},
 };
 use anyhow::{Context, Result};
+use std::sync::Arc;
 
 #[derive(Clone, Debug)]
 pub struct Recipe {
@@ -62,8 +63,9 @@ pub struct Lists {
     pub goods: Vec<String>,
     pub base: Vec<f32>,
     pub spoils: Vec<f32>,
-    pub recipes: Vec<Recipe>,
-    pub works: Vec<Works>,
+    /// Geteilt, denn jedes Haus nimmt sie jede Stunde in die Hand
+    pub recipes: Vec<Arc<Recipe>>,
+    pub works: Vec<Arc<Works>>,
     pub needs: Vec<Need>,
     pub plans: Vec<(PlanDesc, Option<usize>)>,
     pub sick: Vec<(String, SicknessDesc, Option<usize>)>,
@@ -88,11 +90,9 @@ impl Lists {
         l.recipes = d
             .recipe
             .iter()
-            .map(|(n, r): (&String, &RecipeDesc)| Recipe {
-                name: n.clone(),
-                from: pairs(&l, &r.from),
-                makes: pairs(&l, &r.makes),
-                hours: r.hours,
+            .map(|(n, r): (&String, &RecipeDesc)| {
+                let (from, makes) = (pairs(&l, &r.from), pairs(&l, &r.makes));
+                Arc::new(Recipe { name: n.clone(), from, makes, hours: r.hours })
             })
             .collect();
         for (n, z) in &d.zone {
@@ -176,7 +176,7 @@ impl Lists {
                 makes,
             };
             let gate = works.is_a(trade);
-            self.works.push(Works { gate, ..works });
+            self.works.push(Arc::new(Works { gate, ..works }));
         }
         Ok(())
     }

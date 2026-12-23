@@ -44,7 +44,7 @@ impl Town {
     /// Lager am ersten Tag: genug, bis alles läuft
     fn stock_up(&mut self, s: &mut Stage) {
         for h in s.tables[HOUSES].each().collect::<Vec<_>>() {
-            let w = self.works(s, h).clone();
+            let w = self.works_of(s, h);
             let mut give = |g: usize, n: f32| {
                 s.tables[HOUSES].f_mut(self.list.stock(g))[h] += n;
                 self.books.made[g] += n as f64;

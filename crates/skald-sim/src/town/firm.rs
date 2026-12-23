@@ -3,7 +3,7 @@ use super::{home::MARGIN, *};
 
 impl Town {
     pub(super) fn business(&mut self, s: &mut Stage, h: usize) {
-        let w = self.works(s, h).clone();
+        let w = self.works_of(s, h);
         let hour = self.now.tick / self.now.per_hour;
         self.worth(s, h, &w);
         if s.tables[HOUSES].f(BURNING)[h] > 0.0 {
@@ -220,7 +220,7 @@ impl Town {
             // Ein Betrieb raucht, wenn darin gearbeitet wird
             let on = if w.desc.workers > 0 && !w.desc.public { (t.u(PRESENT)[h] > 0) as u32 as f32 } else { 1.0 };
             let p = Vec2::new(t.f(X)[h], t.f(Z)[h]);
-            for (l, much, r) in w.spreads.clone() {
+            for (l, much, r) in w.spreads.iter().copied() {
                 let v = s.tables[crate::rule::CELLS].f_mut(l);
                 if r <= g.cell {
                     v[g.at(p.x, p.y)] += much * on * dt;

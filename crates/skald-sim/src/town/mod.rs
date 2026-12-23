@@ -40,6 +40,7 @@ use crate::{
 use anyhow::Result;
 use col::*;
 use glam::Vec2;
+use std::sync::Arc;
 use wheel::Wheel;
 
 /// Zeit dieses Schrittes, damit niemand rechnen muss
@@ -215,6 +216,10 @@ impl Town {
     }
     pub fn works(&self, s: &Stage, house: usize) -> &Works {
         &self.list.works[s.tables[HOUSES].u(KIND)[house] as usize]
+    }
+    /// Dasselbe zum Behalten, während sich die Stadt ändert
+    pub(crate) fn works_of(&self, s: &Stage, house: usize) -> Arc<Works> {
+        self.list.works[s.tables[HOUSES].u(KIND)[house] as usize].clone()
     }
     pub(crate) fn tell(&mut self, s: &Stage, name: &str, table: usize, row: usize) {
         let t = &s.tables[table];
