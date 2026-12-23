@@ -607,3 +607,16 @@ scene = "himmel_flug"
 at = 3
 eval = "world.sky.time=19.3 store.second=105"
 limit = 6
+
+# Minds from text files: the yard before the fight, and in the middle of it
+[[picture]]
+name = "koepfe_yard"
+scene = "koepfe"
+at = 3
+[[picture]]
+name = "koepfe_fight"
+scene = "koepfe"
+at = 16
+cam = [-9, 5.5, 13]
+target = [-1, 1, 0]
+fov = 52
