@@ -89,7 +89,7 @@ fn replay_file_repeats_the_run() {
     assert!(want.0 == "b" && want.1.contains_key("ende"));
     let p = a.root.join("x.replay");
     g.replay.save(&p).unwrap();
-    let mut r = Replay::load(&p).unwrap();
+    let mut r = Replay::load(&p, &a.desk.settings.actions).unwrap();
     let again = Game::play(&a, &r, usize::MAX).unwrap();
     assert_eq!(state(&again), want);
     assert_eq!(again.replay.evals, r.evals);

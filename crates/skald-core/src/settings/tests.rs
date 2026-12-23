@@ -1,0 +1,122 @@
+use super::*;
+use crate::input::Device::{Keys, Pad};
+use skald_render::Quality;
+
+#[test]
+fn presets_mean_what_the_renderer_means() {
+    let mut s = Settings::builtin();
+    for p in PRESETS {
+        s.set("graphics.preset", p.into()).unwrap();
+        assert_eq!(s.quality(), Quality::preset(p).unwrap(), "{p}");
+        assert_eq!(s.get("graphics.preset"), p.into());
+    }
+    assert!(s.set("graphics.preset", "extreme".into()).unwrap_err().contains("low, medium"));
+}
+#[test]
+fn single_values_make_a_custom_preset() {
+    let mut s = Settings::builtin();
+    s.set("graphics.preset", "low".into()).unwrap();
+    s.set("graphics.water", "ultra".into()).unwrap();
+    assert_eq!(s.get("graphics.preset"), "custom".into());
+    assert_eq!(s.quality().water, skald_render::Level::Ultra);
+    s.set("graphics.water", "low".into()).unwrap();
+    assert_eq!(s.get("graphics.preset"), "low".into());
+    s.set("graphics.reflections", "off".into()).unwrap();
+    assert_eq!(s.quality().reflections, skald_render::Rays::Off);
+    s.reset("graphics");
+    assert_eq!((s.get("graphics.preset"), s.saved.values.len()), ("low".into(), 0));
+}
+#[test]
+fn values_snap_and_mistakes_are_named() {
+    let mut s = Settings::builtin();
+    s.set("picture.gamma", 1.234f64.into()).unwrap();
+    assert_eq!(s.get("picture.gamma"), 1.25f64.into());
+    s.set("sound.master", 900.into()).unwrap();
+    assert_eq!(s.get("sound.master"), 100.into());
+    assert!(s.set("sound.master", "loud".into()).unwrap_err().contains("0 to 100"));
+    assert!(s.set("sound.nothing", true.into()).unwrap_err().contains("sound.nothing"));
+    assert!(s.set("display.vsync", true.into()).is_ok());
+}
+#[test]
+fn pictures_without_a_player_stay_plain() {
+    let mut s = Settings::builtin();
+    assert_eq!(s.look(true), skald_render::Look::default());
+    assert!(s.look(false).motion_blur > 0.0);
+    s.set("picture.motion_blur", 60.into()).unwrap();
+    assert_eq!(s.look(true).motion_blur, 0.6);
+}
+#[test]
+fn file_round_trip() {
+    let mut s = Settings::builtin();
+    s.set("graphics.preset", "medium".into()).unwrap();
+    s.set("graphics.water", "ultra".into()).unwrap();
+    s.set("picture.gamma", 1.1f64.into()).unwrap();
+    s.set("display.vsync", "off".into()).unwrap();
+    s.bind("dodge", Keys, 0, "KeyC").unwrap();
+    let mut b = Settings::builtin();
+    assert_eq!(b.take(&s.text().unwrap()), Vec::<String>::new());
+    assert_eq!(b.saved, s.saved);
+}
+#[test]
+fn a_broken_file_never_stops_the_start() {
+    let mut s = Settings::builtin();
+    let bad = s.take(
+        "[graphics]\npreset = 'low'\nwater = 'soup'\nfog = [1]\n[sound]\nmaster = 40\nold = 3\n\
+         [keys]\ndodge = ['KeyÖ']\nfly = ['KeyF']\nheal = ['KeyX']\n",
+    );
+    assert_eq!((bad.len(), s.get("sound.master"), s.get("graphics.preset")), (5, 40.into(), "low".into()), "{bad:?}");
+    assert_eq!(s.bound(s.actions.get("heal").unwrap(), Keys), ["KeyX"]);
+    // Mitten im Schreiben abgebrochen
+    let bad = s.take("[graphics]\npreset = \"low\"\n[sound]\nmaster = 30\nmusic = \"");
+    assert_eq!((bad.len(), s.get("sound.master"), s.get("graphics.preset")), (1, 30.into(), "low".into()));
+    assert_eq!(s.take("\0\u{1}garbage").len(), 1);
+    assert!(s.saved.is_empty());
+}
+#[test]
+fn rebinding() {
+    let mut s = Settings::builtin();
+    s.bind("dodge", Keys, 0, "KeyF").unwrap();
+    assert_eq!(s.clashes("dodge", Keys, "KeyF"), [Clash { action: "block".into(), slot: 0 }]);
+    let dodge = s.actions.get("dodge").unwrap().clone();
+    assert_eq!(s.bound(&dodge, Keys), ["KeyF", "MouseBack"]);
+    // Die zweite Taste nach vorn holen lässt die Handlung mit einer Taste zurück
+    s.bind("dodge", Keys, 0, "MouseBack").unwrap();
+    assert_eq!(s.bound(&dodge, Keys), ["MouseBack"]);
+    s.unbind("dodge", Keys, 0).unwrap();
+    assert!(s.bound(&dodge, Keys).is_empty());
+    s.reset_binds("dodge", Keys);
+    assert!(s.saved.binds.is_empty());
+    // Springen und Benutzen teilen sich den Knopf mit Absicht, Überspringen gilt nur in Szenen
+    assert!(s.clashes("jump", Pad, "South").is_empty() && s.clashes("dodge", Keys, "Space").is_empty());
+    assert!(s.bind("menu_ok", Keys, 0, "KeyF").is_err() && s.bind("dodge", Pad, 0, "KeyF").is_err());
+}
+#[test]
+fn a_game_has_its_own_options() {
+    let mut s = Settings::builtin();
+    let mut c = Catalog::builtin();
+    c.add(
+        "languages = ['de']\nhide = ['picture.hdr']\nuse = ['access.aim_assist']\n[defaults]\n'sound.music' = 60\n\
+         [[group]]\nname = 'game'\nlabel = 'Klamm'\n[[option]]\nkey = 'game.blood'\nlabel = 'Blood'\ndefault = true",
+    )
+    .unwrap();
+    assert!(c.hidden.contains(&"picture.hdr".into()) && !c.hidden.contains(&"access.aim_assist".into()));
+    s.catalog = c.clone().into();
+    assert_eq!((s.get("sound.music"), s.get("game.blood"), s.language()), (60.into(), true.into(), "de"));
+    for bad in ["hide = ['x.y']", "[[option]]\nkey = 'nogroup.x'", "[[option]]\nkey = 'game.x'\ncolour = 1"] {
+        assert!(c.clone().add(bad).is_err(), "{bad}");
+    }
+}
+#[test]
+fn every_option_is_explained_in_both_languages() {
+    for o in &Catalog::builtin().list {
+        assert!(!o.label.get("de").is_empty() && !o.help.get("de").is_empty(), "{}", o.key);
+        assert!(o.default != Val::Text(String::new()), "{}", o.key);
+    }
+}
+#[test]
+fn sticks_have_a_round_dead_middle() {
+    let z = Settings::builtin().sticks()[0];
+    let p = |x, y| z.apply(glam::Vec2::new(x, y));
+    assert_eq!((p(0.1, 0.1), p(1.0, 0.0).x), (glam::Vec2::ZERO, 1.0));
+    assert!((p(0.56, 0.0).x - 0.5).abs() < 1e-5);
+}
