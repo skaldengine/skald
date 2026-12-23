@@ -95,6 +95,10 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | Member | Meaning |
 |---|---|
 | `world.env.<key>` | Read and write [environment values](scene-format.md#env-light-weather-look) |
+| `world:mood(name, secs)` | Blend to a [mood](picture.md#moods), `nil` = back to that of the scene |
+| `world:env_here(key)` | The environment value at the camera, with all moods. `world.env` leaves them out. |
+| `world:env_pin(path, value)` | What `skald set env.…` calls: sets a value such as `"grade.tint"` in the scene and keeps moods from covering it. The old value releases it. |
+| `world.mood_name` | The mood a script or cutscene has set, `""` = none |
 | `world.weather`, `world.sky` | [Weather and time of day](weather.md#in-scripts), in scenes that have them |
 | `world.fade` | Brightness of the image, 0 = black |
 | `world.fire_power` | Power of the scene's `[fire]` |
@@ -226,7 +230,9 @@ Between two frames the blade is tested as a swept area, so fast swings do not pa
 |---|---|
 | `cam.pos`, `cam.target`, `cam.fov`, `cam.roll` | |
 | `cam.focus`, `cam.aperture` | Distance in focus, depth of field |
-| `cam.sway`, `cam.squeeze` | Shake of a camera on the shoulder (0 to 1), anamorphic lens (1 = off, 1.6 = oval blur and streaks) |
+| `cam.lens` | Shape of the blur, a table with any of the keys of [`[camera.lens]`](picture.md#cameralens-blur) |
+| `cam:focus_on(who, secs)` | Keep an entity, `"entity"` or `"entity:bone"` in focus, `nil` = no longer |
+| `cam.sway`, `cam.squeeze` | Shake of a camera on the shoulder (0 to 1), anamorphic lens (1 = off, 1.6 = oval blur and streaks). `cam.squeeze` is the same as `cam.lens.squeeze`. |
 | `cam.see_through` | Fixed things closer than this distance dissolve in the middle of the image. 0 = off. |
 | `cam:cut()` | A hard cut. Clears the image history. Call it after every jump. |
 | `cam:shake(strength)` | |

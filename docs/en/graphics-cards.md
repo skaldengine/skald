@@ -1,0 +1,91 @@
+# Graphics cards and reports
+
+What a computer has to offer, how Skald uses more than the minimum, and what to do when something goes wrong on a card you do not own.
+
+## `skald doctor`
+
+```sh
+skald doctor
+```
+
+Prints as JSON what this computer can do: every card with driver, memory, queues and limits, what a card lacks if it is not suitable, the optional features, the shader compiler and the validation layer. `warnings` says in plain sentences what is wrong and what helps. It needs no game and starts none.
+
+## Optional features
+
+Vulkan 1.3 with mesh shaders and ray queries is required. Everything in this table is a bonus. Skald uses it where the card has it, and does without where it does not.
+
+| Name | Needs | Used for | Otherwise |
+|---|---|---|---|
+| `memory_budget` | `VK_EXT_memory_budget` | Knowing how much graphics memory is left | Own bookkeeping |
+| `async_compute` | A second queue family that can compute | [Compute passes and loading beside drawing](#work-beside-drawing) | Everything on one queue, one after the other |
+| `ray_pipeline` | `VK_KHR_ray_tracing_pipeline` | Light with one shader per hit | Ray queries in a compute shader. This is the default, see below |
+| `reorder` | `VK_EXT_ray_tracing_invocation_reorder` or the NV version | Not used yet. Would sort rays by what they hit | |
+| `opacity_micromap` | `VK_EXT_opacity_micromap` | Not used yet. Would trace leaves without looking into their texture | |
+| `position_fetch` | `VK_KHR_ray_tracing_position_fetch` | Not used yet. Would read the corners of a hit triangle without the vertex buffer | |
+
+Every path can be switched for a test:
+
+```sh
+SKALD_WITHOUT=async_compute,memory_budget skald play     # as if the card did not have it
+SKALD_WITH=ray_pipeline skald perf                       # turn on what is off by default
+skald set feature.async_compute false                    # in the running dev mode
+skald variants feature.async_compute true,false          # both side by side
+```
+
+In PowerShell: `$env:SKALD_WITHOUT = "async_compute"`. What was not set up at the start cannot be switched on later.
+
+`ray_pipeline` is finished but off, because it is slower on the only card it could be measured on: on an Arc A750, the pass `light (rt)` takes 34 to 86 % longer with it in all pictures of the gorge and the cave. The shading code is the same for both. On other cards it may be faster, which a [report](#a-report-from-somebody-elses-computer) measures.
+
+## Work beside drawing
+
+While the card draws the geometry, a second queue builds the ray tracing structures and the fog, and it uploads models and textures. In your own render pass, wrap what may run there in `Cmd::aside`, and call `Cmd::join` before anything reads the result:
+
+```rust
+cmd.aside(|cmd| my_pass.record(cmd, &x))?;
+// … passes that do not touch what my_pass uses …
+cmd.join()?;
+```
+
+- Only compute, copies and building ray tracing structures. No drawing.
+- It must not touch images that are drawn into (`.color()` or `.depth()`). Those belong to the first queue.
+- Everything recorded before `aside` is finished when it begins.
+- Shaders with `groupshared` memory should not run at the same time as rays: on Intel cards both use the same cache.
+- With one queue the same commands run in place, so a pass has to be correct either way. Test both with `feature.async_compute`.
+- At most three sections per frame. Each costs two more submissions, so sections under about 0.3 ms are not worth it.
+
+Times of passes that overlap add up to more than the frame takes. `gpu_ms` counts the frame from the first to the last pass.
+
+## A report from somebody else's computer
+
+```sh
+skald --game mygame doctor --report
+```
+
+renders the fixed views of the game several times and writes everything into one file, `skald-report.html`: hardware, features and limits, the time of every view, ten pictures, messages of the validation layer if it is installed, and the last crash and [hitches](performance.md#stutters) if there are any. The views come from [`pictures.toml`](testing.md#comparing-pictures). A game without that file is photographed at three moments of each scene.
+
+Every run has its own process: normal, without optional features, with everything, and with the validation layer. If the driver crashes, the report still appears and names the picture at which it happened. If a picture is wrong only with optional features, one of them is to blame.
+
+A finished game can do the same, without tools or sources:
+
+```sh
+"My Game.exe" --report
+```
+
+**Nothing is sent.** The file can be opened in any browser before it goes to anybody. User name, computer name and the paths that contain them are replaced by `<user>`. It shows pictures of the game, never of the screen.
+
+| Option | Default | |
+|---|---|---|
+| `--out FILE` | `skald-report.html` | Where to write. Without write access there, a finished game uses its folder in `%APPDATA%`. The last line of the output names the file |
+| `--pictures N` | 10 | Views per run |
+
+## After a crash
+
+When the program dies in a window, or the graphics card stops answering, a folder stays behind in `cache/crash/`, for a finished game in `%APPDATA%/<game>/crash/` (Linux: `~/.local/share/<game>/crash/`):
+
+| File | |
+|---|---|
+| `crash.txt` | Version, card and driver, the reason, where it happened, the last 200 messages |
+| `last.replay` | Everything that was pressed since the last change of scene, up to a second before the end |
+| `crash.dmp` | Windows only, when the process itself crashed: call stacks for Visual Studio or WinDbg |
+
+`skald replay load cache/crash/<time>/last.replay` plays it again up to that point. The ten newest folders are kept. They may contain paths of this computer, so look into them before you pass them on, or let `--report` include the text without them.

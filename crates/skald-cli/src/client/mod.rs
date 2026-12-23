@@ -5,8 +5,9 @@ mod pretty;
 pub use pretty::pretty;
 
 use crate::{
+    boot,
     commands::{find, help},
-    dev,
+    dev, hitch,
 };
 use anyhow::{Context, Result};
 use std::path::Path;
@@ -19,7 +20,13 @@ pub fn call(root: &Path, words: &[String]) -> Result<()> {
         print!("{}", help(c));
         return Ok(());
     }
-    let v = dev::ask(root, c.name, args::args(c, &words[1..])?)?;
+    let a = args::args(c, &words[1..])?;
+    // Aufgezeichnete Ruckler liegen auf der Platte, dafür muss kein Spiel laufen
+    let v = if c.name == "perf" && a.get("what").is_some_and(|w| w == "hitches") {
+        hitch::list::list(&boot::notes_dir(root), a.get("nr").and_then(|n| n.as_u64()).map(|n| n as u32))?
+    } else {
+        dev::ask(root, c.name, a)?
+    };
     println!("{}", pretty(&v));
     if v["errors"].as_array().is_some_and(|e| !e.is_empty()) {
         std::process::exit(1);
