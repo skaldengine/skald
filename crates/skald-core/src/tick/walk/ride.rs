@@ -13,7 +13,7 @@ impl World {
     pub(in crate::tick) fn ride(&mut self) {
         self.track_colliders();
         let mut moved = self.phys.moved();
-        moved.extend(self.phys.rolled());
+        moved.extend_from_slice(self.phys.rolled());
         let dt = self.dt.max(1e-3);
         let mut k = 0;
         while let Some(i) = self.entities.next(k, CHAR) {
@@ -54,6 +54,10 @@ impl World {
             let e = &mut self.entities[i];
             let (id, scale) = (e.id, e.scale.x);
             let Some(c) = e.char.as_ref().filter(|c| c.solid && c.anim.rig.free.is_none()) else { continue };
+            // Wer hängt oder klettert, liegt am Fels an und zieht mit ihm um
+            if c.travel.as_ref().is_some_and(|t| t.attached() && !t.afloat()) {
+                continue;
+            }
             let b = c.build(id, scale);
             let out = self.phys.shove(&b, e.pos);
             if out != Vec3::ZERO {
@@ -68,9 +72,13 @@ impl Moved {
         let (from, to) = (self.from, self.to);
         to.0 + to.1 * (from.1.inverse() * (p - from.0))
     }
+    /// Die ganze Drehung
+    pub fn spin(&self) -> Quat {
+        self.to.1 * self.from.1.inverse()
+    }
     /// Drehung um die Senkrechte in Grad
     pub fn turn(&self) -> f32 {
-        let q = self.to.1 * self.from.1.inverse();
+        let q = self.spin();
         let a = (2.0 * q.y.atan2(q.w)).to_degrees();
         (a + 180.0).rem_euclid(360.0) - 180.0
     }

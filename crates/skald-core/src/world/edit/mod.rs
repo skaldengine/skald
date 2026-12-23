@@ -33,6 +33,7 @@ impl World {
         self.events.clear();
         self.audio.clear();
         self.ui.items.clear();
-        self.entities.rest();
+        self.rest_colliders();
+        self.entities.begin();
     }
 }

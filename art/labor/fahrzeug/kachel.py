@@ -1,8 +1,8 @@
 """Eine Kachel der Wiese, siehe strecke.py."""
 
 import numpy as np
+from hoehen import fbm, ss
 from skraw import Part
-from terrain import fbm, ss
 
 
 def tile(at, x0, z0, size, step, mat="fahrzeug_wiese"):

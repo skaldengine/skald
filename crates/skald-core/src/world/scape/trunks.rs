@@ -5,7 +5,7 @@ use crate::{
     scene::ColliderDesc,
     world::{CHAR, LOOSE, World},
 };
-use glam::{IVec2, Quat, Vec2, Vec3, Vec3Swizzles};
+use glam::{IVec2, Quat, Vec2, Vec3Swizzles};
 
 /// Kante eines Felds
 const EDGE: f32 = 16.0;
@@ -116,7 +116,7 @@ impl World {
             let (d, turn) = shape_of(k, mesh, p.yaw);
             let id = FIRST + s.next;
             s.next = (s.next + 1) % 0x3FFF_FFFF;
-            if self.phys.fixed(id, &d, model, p.pos, turn, Vec3::splat(p.scale)).is_ok() {
+            if self.phys.fixed(id, &d, model, p.pos, turn, p.size()).is_ok() {
                 cell.list.push((p.id, id));
             }
         }

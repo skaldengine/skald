@@ -24,6 +24,8 @@ pub struct Images {
     tint: [Image; 2],
     /// Licht in Trübem und auf Staub, über die Zeit gemittelt
     glow: [Image; 2],
+    /// Kacheln, in denen etwas steht: davor drei Zahlen für den Aufruf
+    tiles: Buffer,
 }
 impl Images {
     pub fn new(g: &Gpu, w: u32, h: u32) -> Result<Self> {
@@ -34,10 +36,13 @@ impl Images {
             mask: sto("glass mask", vk::Format::R8_UNORM)?,
             tint: [sto("glass tint", vk::Format::R8G8B8A8_UNORM)?, sto("glass tint", vk::Format::R8G8B8A8_UNORM)?],
             glow: [sto("glass glow", F16)?, sto("glass glow", F16)?],
+            tiles: g.gpu_buffer("glass tiles", 16 + 4 * w.div_ceil(8) as u64 * h.div_ceil(8) as u64)?,
         })
     }
-    pub fn all(self) -> impl Iterator<Item = Image> {
-        [self.back, self.near, self.mask].into_iter().chain(self.tint).chain(self.glow)
+    pub fn free(self, g: &Gpu) {
+        g.destroy_buffer(self.tiles);
+        let all = [self.back, self.near, self.mask].into_iter().chain(self.tint).chain(self.glow);
+        all.for_each(|i| g.destroy_image(i));
     }
 }
 
@@ -91,7 +96,6 @@ pub struct Glass {
     shade: Pipe,
     tint: Pipe,
     beams: Beams,
-    tiles: Buffer,
     seen: Seen,
     /// `back` und `tint` stammen aus dem letzten Bild
     lasting: bool,
@@ -99,19 +103,17 @@ pub struct Glass {
     stuck: bool,
 }
 impl Glass {
-    pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
+    pub fn new(pl: &mut Pipelines) -> Self {
         let file = "glass.slang";
-        Ok(Self {
+        Self {
             find: pl.compute(file, "find"),
             shade: pl.compute(file, "shade_glass"),
             tint: pl.compute(file, "tint"),
             beams: Beams::new(pl),
-            // Platz für alle Kacheln eines Bildes in 4K
-            tiles: gpu.gpu_buffer("glass tiles", 16 + 4 * 480 * 270)?,
             seen: Seen::default(),
             lasting: false,
             stuck: false,
-        })
+        }
     }
     pub fn shift(&mut self) {
         self.beams.forget();
@@ -120,7 +122,8 @@ impl Glass {
     /// Vor allem anderen: Was steht wo?
     pub fn begin(&mut self, d: &mut FrameGpu, im: Option<&Images>, seen: Seen, cur: usize, stuck: bool) {
         self.stuck = stuck;
-        self.lasting &= d.reset != 1;
+        // Auch eine neue Renderauflösung bringt leere Bilder mit
+        self.lasting &= d.reset == 0;
         self.seen = seen;
         (d.glass_tint, d.glass_depth, d.glass_mask) = (u32::MAX, u32::MAX, u32::MAX);
         let Some(im) = im.filter(|_| self.seen.n > 0) else {
@@ -146,6 +149,11 @@ impl Glass {
     /// Ist in diesem Bild etwas zu sehen?
     pub fn seen<'a>(&self, x: &Ctx<'a>) -> Option<&'a Images> {
         x.t.glass.as_ref().filter(|_| self.seen.lo.is_some())
+    }
+    /// Für alles, was fliegt: vorderste Fläche und ob es dahinter (1) oder davor (2) sein soll. 0: kein Glas zu sehen.
+    /// Gegenstück: shaders/pane_side.slang
+    pub fn side(&self, x: &Ctx, behind: bool) -> u32 {
+        self.seen(x).map_or(0, |im| im.near.tex << 2 | if behind { 1 } else { 2 })
     }
 
     /// Sonnenlicht hinter Glas einfärben. Vor dem Zusammensetzen
@@ -199,17 +207,20 @@ impl Glass {
         let (t, hdr) = (x.t, &x.t.hdr[x.cur]);
         let s = cmd.data(&[self.set(x, im, water, Some(fog))]);
         let p = Push { f: x.f, s, behind, id: 1, ..Zeroable::zeroed() };
-        self.find(cmd, x, im, p);
+        // Ohne Wasser davor gilt noch, was `prepare` gefunden hat
+        if water.is_some() {
+            self.find(cmd, x, im, p);
+        }
         cmd.blit(hdr, &im.back);
         mips(cmd, &im.back);
         cmd.sampled(&[&im.back, &im.near, &t.depth[x.cur], &im.glow[x.old]]);
         cmd.storage(&[hdr, &t.motion, &im.mask, &t.mask, &im.glow[x.cur]]);
-        cmd.dispatch_indirect(x.pl.get(self.shade), &p, &self.tiles, 0);
+        cmd.dispatch_indirect(x.pl.get(self.shade), &p, &im.tiles, 0);
     }
     fn find(&self, cmd: &Cmd, x: &Ctx, im: &Images, p: Push) {
         let Some((lo, hi)) = self.seen.lo.zip(self.seen.hi) else { return };
         cmd.barrier();
-        cmd.upload(&self.tiles, 0, &[0u32, 1, 1, 0]);
+        cmd.upload(&im.tiles, 0, &[0u32, 1, 1, 0]);
         cmd.barrier();
         cmd.storage(&[&im.near]);
         cmd.dispatch_px(x.pl.get(self.find), &Push { lo, hi, ..p }, x.t.res[0], x.t.res[1]);
@@ -241,7 +252,7 @@ impl Glass {
             react_out: t.mask.rw[0],
             glow_out: im.glow[cur].rw[0],
             glow_old: im.glow[old].tex,
-            tiles: self.tiles.addr,
+            tiles: im.tiles.addr,
         }
     }
 }

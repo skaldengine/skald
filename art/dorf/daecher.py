@@ -1,9 +1,9 @@
 """Schindeln und der Schnee darauf"""
 
 import numpy as np
-
-from arena import hsh
 from sdf import F, noise, smax, st
+from werkstoff import hsh
+
 from .holz import X, ab, maser
 from .umriss import Umriss
 

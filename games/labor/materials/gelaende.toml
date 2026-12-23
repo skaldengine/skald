@@ -26,3 +26,10 @@ moss = 0
 a = { set = "wood", size = 0.35, tint = [1.15, 1.32, 1.05], rough = 1.2 }
 moss = 0
 two_sided = true
+# Fenster von himmel_haus, das noch im Dorf steht
+[himmel_fenster]
+a = { set = "ice", size = 0.35, rough = 0.6, tint = [0.6, 0.45, 0.3] }
+emissive = [9.0, 3.4, 0.75]
+glow_mask = -1
+snow = 0.0
+pane = 0.75

@@ -16,10 +16,13 @@ float3 ambient_mean(Frame* f, float3 p) {
     if (f->indirect->on != 0 && glow_at(f, p, 0, w)) return w.mean;
     return f->ambient * (1 - indoor_at(f, p));
 }
-/// Für dichten Schaum: das Licht auf der Seite, die man sieht. v: zum Auge. Die Wand dahinter zählt nicht mit
+/// Was von oben ins Wasser fällt. Das Mittel aus allen Richtungen wäre im Freien nur die Hälfte
+float3 ambient_down(Frame* f, float3 p) { return ambient_at(f, p, float3(0, 1, 0)); }
+/// Für dichten Schaum: das Licht auf der Seite, die man sieht. v: zum Auge. Die Wand dahinter zählt nicht mit.
+/// Zerklüfteter Schaum zeigt überall auch ein Stück nach oben
 float3 ambient_foam(Frame* f, float3 p, float3 v) {
     Glow w;
-    if (f->indirect->on != 0 && glow_at(f, p, v, w)) return glow_on(w, v);
+    if (f->indirect->on != 0 && glow_at(f, p, v, w)) return glow_on(w, normalize(v + float3(0, .6, 0)));
     return f->ambient * (1 - indoor_at(f, p));
 }
 /// Was davon im Nebel zur Kamera gestreut wird

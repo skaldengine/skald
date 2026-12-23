@@ -53,7 +53,7 @@ impl World {
             };
             c.speed = speed;
             for ((w, (p, q)), d) in c.wheels.iter().zip(at).zip(&c.desc.wheel) {
-                if let Ok(i) = self.entities.binary_search_by_key(w, |e| e.id) {
+                if let Some(i) = self.entities.at(*w) {
                     let e = &mut self.entities[i];
                     (e.pos, e.rot) = (p, q * Quat::from_rotation_y(d.turn.to_radians()));
                 }

@@ -181,33 +181,45 @@ function G.width(name, h)
     return math.max(h, ui:measure(text, h * (if #text > 2 then 0.39 else 0.46)) + h * 0.55)
 end
 
--- Belegung einer Handlung auf dem Gerät, das gerade benutzt wird. nil, wenn sie dort keine Taste hat
-local cached, stamp = {}, nil
+-- Belegung einer Handlung. `device`: "keys", "keys2", "pad" oder was `input:device` liefert, etwa `p.input` eines
+-- Spielers. Ohne Angabe das Gerät, das gerade benutzt wird. nil, wenn sie dort keine Taste hat
+local cached, second, stamp = {}, {}, nil
 function G.of(action, device)
-    device = device or (if input.pad then "pad" else "keys")
     if not stamp then
-        cached = {}
+        cached, second = {}, {}
         for _, a in settings:actions() do
             cached[a.name] = a
+            for _, k in a.keys2 do
+                second[k] = true
+            end
         end
         stamp = true
     end
     local a = cached[action]
-    return a and a[device][1]
+    if not a then return nil end
+    if type(device) == "string" then return a[device][1] end
+    local from = device or input
+    if from.pad then return a.pad[1] end
+    if from.id == "keys2" then return a.keys2[1] end
+    -- Wer die erste Hälfte der Tastatur hat, dem gehören die Tasten der zweiten nicht
+    for _, k in a.keys do
+        if not from.id or not second[k] then return k end
+    end
+    return nil
 end
 -- Nach dem Umbelegen neu nachsehen
 function G.forget() stamp = nil end
 on("setting", G.forget)
 
-function G.action(action, x, y, h, a)
-    local n = G.of(action)
+function G.action(action, x, y, h, a, device)
+    local n = G.of(action, device)
     return if n then G.draw(n, x, y, h, a) else 0
 end
 
 -- Zeile aus Symbol und Text, z. B. G.hint("use", "Öffnen", x, y). Liefert die Breite
-function G.hint(action, text, x, y, h, a, color)
+function G.hint(action, text, x, y, h, a, color, device)
     h = h or 34
-    local w = G.action(action, x, y, h, a)
+    local w = G.action(action, x, y, h, a, device)
     if w > 0 then
         w += h * 0.32
     end

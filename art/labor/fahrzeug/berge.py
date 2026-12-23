@@ -10,8 +10,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 GAME = os.path.join(ROOT, "games", "labor")
 sys.path[:0] = [os.path.join(ROOT, "art"), HERE]
+from hoehen import fbm, ss
 from skraw import Part, write
-from terrain import fbm, ss
 
 N, M = 560, 1700
 

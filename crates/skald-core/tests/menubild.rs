@@ -40,9 +40,10 @@ const ASK: &str = "menu.ask({ title = 'Overwrite this save?', text = 'The game o
 fn menus() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let font = std::fs::read_to_string(root.join("assets/font.json")).unwrap();
-    let script = "menu = require('skald/menu') menu.style({ accent = { 0.96, 0.66, 0.30 } })";
+    let script = "menu = require('skald/menu') menu.style({ version = true, accent = { 0.96, 0.66, 0.30 } })";
     let options = "languages = ['en', 'de']\nuse = ['access.aim_assist', 'access.flashes', 'sound.voice']";
     let files = [
+        ("game.toml", "title = 't'\nstart = 's'\nversion = '1.4.2'"),
         ("scenes/s.toml", ""),
         ("scripts/s.luau", script),
         ("settings.toml", options),

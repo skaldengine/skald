@@ -23,8 +23,8 @@ pub struct Scape {
     pub country: Arc<Country>,
     /// Trägt das Wasser, das gerade gilt, wie die Szene einer Zone
     pub(super) scene: SceneDesc,
-    /// Um diese Stelle liegt es
-    center: Option<Vec2>,
+    /// Um diese Stellen liegt es, je Kamera eine
+    centers: Vec<Vec2>,
     /// Gefällte und gepflückte Pflanzen
     pub felled: Arc<HashSet<u64>>,
     /// Feste Stämme um die Figuren
@@ -58,7 +58,7 @@ impl Scape {
         Some(Box::new(Self {
             country,
             scene: SceneDesc::default(),
-            center: None,
+            centers: vec![],
             felled: Arc::default(),
             trunks: BTreeMap::new(),
             next: 0,
@@ -79,16 +79,16 @@ impl World {
         self.recall_plants();
         self.tend_trunks(true);
     }
-    /// Wasser um die Kamera nachziehen. Rückgabe: Es ist neues da, und es hat Eile
+    /// Wasser um die Kameras nachziehen. Rückgabe: Es ist neues da, und es hat Eile
     pub(super) fn tend_scape(&mut self) -> (bool, bool) {
-        let eye = self.eye.xz();
+        let eyes = || std::iter::once(self.eye).chain(self.panes.more.iter().map(|m| m.0.pos)).map(|p| p.xz());
         let Some(s) = self.scape.as_mut().filter(|s| s.country.waters.any()) else { return (false, false) };
-        if s.center.is_some_and(|c| c.distance(eye) < DRIFT) {
+        if s.centers.len() == eyes().count() && s.centers.iter().zip(eyes()).all(|(c, e)| c.distance(e) < DRIFT) {
             return (false, false);
         }
-        let first = s.center.is_none();
-        s.center = Some(eye);
-        let new = s.country.waters.near(eye);
+        let first = s.centers.is_empty();
+        s.centers = eyes().collect();
+        let new = s.country.waters.near(&s.centers);
         let change = new != s.scene.water;
         s.scene.water = new;
         (change, first)

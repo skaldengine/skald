@@ -1,6 +1,6 @@
 //! Kanten aus der wirklichen Geometrie: finden, an ihnen entlanggreifen, um Ecken herum, und was dahinter liegt.
 use super::ctx::{Ctx, Me, level};
-use crate::anim::Rock;
+use crate::{anim::Rock, phys::Moved};
 use glam::Vec3;
 
 /// So flach muss eine Fläche sein, damit Finger auf ihr halten: y der Normale
@@ -22,6 +22,10 @@ impl Lip {
     /// Der Fels unter und hinter ihr
     pub fn rock(&self, deep: f32) -> Rock {
         Rock { p: self.p, n: self.n, top: self.p.y, deep }
+    }
+    /// Dieselbe Stelle nach dem Umzug ihres Dings
+    pub fn moved(&self, m: &Moved) -> Self {
+        Self { p: m.carry(self.p), n: level(m.spin() * self.n).normalize_or(self.n), ..*self }
     }
     /// Rechts, wenn man die Wand ansieht
     pub fn right(&self) -> Vec3 {

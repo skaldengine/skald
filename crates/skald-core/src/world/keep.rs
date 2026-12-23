@@ -40,8 +40,23 @@ impl Base {
 }
 /// Dinge, die heute anders dastehen können als zu Beginn der Runde. Ohne Runde: alle
 fn moving<'a>(all: &'a Things, base: Option<&'a Base>) -> impl Iterator<Item = &'a Entity> {
-    let moves = move |i: usize, e: &Entity| base.is_none_or(|b| b.moves(e, all.touched_in_round(i)));
-    all.iter().enumerate().filter(move |(i, e)| moves(*i, e)).map(|x| x.1)
+    let mut k = 0;
+    std::iter::from_fn(move || {
+        let i = next_moving(all, base, k)?;
+        k = i + 1;
+        Some(&all[i])
+    })
+}
+/// Das erste davon ab dieser Stelle
+fn next_moving(all: &Things, base: Option<&Base>, mut from: usize) -> Option<usize> {
+    let Some(b) = base else { return (from < all.len()).then_some(from) };
+    loop {
+        let i = all.next_in_round(from)?;
+        if b.moves(&all[i], all.touched_in_round(i)) {
+            return Some(i);
+        }
+        from = i + 1;
+    }
 }
 /// Dinge kopieren, viele auf mehreren Kernen. Die Reihenfolge bleibt
 fn copy(many: bool, all: &[&Entity]) -> Vec<Entity> {
@@ -107,19 +122,12 @@ impl World {
         }
     }
     pub fn keep(&self) -> Kept {
-        let mut runs: Vec<(u32, u32)> = vec![];
-        for e in &self.entities {
-            match runs.last_mut() {
-                Some(r) if r.1 == e.id => r.1 += 1,
-                _ => runs.push((e.id, e.id + 1)),
-            }
-        }
         let (all, base, p) = (&self.entities, self.base.as_deref(), &self.phys);
         let many = all.len() > CROWD;
         let things = || copy(many, &moving(all, base).collect::<Vec<_>>());
         let (things, phys) = both(many, things, || p.keep());
         Kept {
-            runs,
+            runs: all.runs(),
             things: Later::new(many, things),
             plain: Plain::of(self),
             phys,
@@ -137,14 +145,33 @@ impl World {
             reel: self.reel.as_ref().and_then(|r| r.mark()),
         }
     }
-    pub fn go_back(&mut self, k: &Kept) {
-        let many = self.entities.len().max(k.things.len()) > CROWD;
-        let p = &mut self.phys;
-        let things = || copy(many, &k.things.iter().collect::<Vec<_>>());
-        let (things, ()) = both(many, things, || p.go_back(&k.phys));
+    /// Alle Dinge wie damals. `things` sind Abbilder derer, die sich bewegten
+    fn put_things(&mut self, k: &Kept, things: Vec<Entity>, many: bool) {
+        let mut gone = Later::new(many, vec![]);
+        if self.entities.runs() == k.runs {
+            // Keines kam dazu, keines ging: nur zurückstellen, was sich bewegt
+            let (mut lost, mut from) = (vec![], 0);
+            while let Some(i) = next_moving(&self.entities, self.base.as_deref(), from) {
+                from = i + 1;
+                let id = self.entities[i].id;
+                if things.binary_search_by_key(&id, |e| e.id).is_err() {
+                    lost.push((i, id));
+                }
+            }
+            for (i, id) in lost {
+                if let Some(e) = self.base.as_ref().and_then(|b| b.find(id)) {
+                    self.entities[i] = e.clone();
+                }
+            }
+            for e in things {
+                if let Some(i) = self.entities.at(e.id) {
+                    gone.push(std::mem::replace(&mut self.entities[i], e));
+                }
+            }
+            return;
+        }
         let mut kept = things.into_iter().peekable();
         let mut now = self.entities.take().peekable();
-        let mut gone = Later::new(many, vec![]);
         let base = self.base.as_deref();
         for id in k.runs.iter().flat_map(|r| r.0..r.1) {
             while let Some(x) = now.next_if(|x| x.0.id < id) {
@@ -162,6 +189,13 @@ impl World {
             }
         }
         gone.extend(now.map(|x| x.0));
+    }
+    pub fn go_back(&mut self, k: &Kept) {
+        let many = self.entities.len().max(k.things.len()) > CROWD;
+        let p = &mut self.phys;
+        let things = || copy(many, &k.things.iter().collect::<Vec<_>>());
+        let (things, ()) = both(many, things, || p.go_back(&k.phys));
+        self.put_things(k, things, many);
         self.fx.go_back(k.sources.clone(), self.time - k.plain.time);
         k.plain.put(self);
         (self.ai.walk, self.ai.senses, self.ai.frame) = (k.walk.clone(), k.senses.clone(), k.frame);

@@ -1,10 +1,10 @@
 """Burg mit Mauerring, Türmen und Palas"""
 
 import numpy as np
-
-from arena import hsh, quader, schnee
 from dorf import X, ab, tl, varia
 from sdf import F, V, box, noise, rot, st
+from werkstoff import hsh, quader, schnee
+
 from .rund import rundturm, spitzdach
 
 # ---------------------------------------------------------------- Burg. Türme: x, z, Radius, Fuß, Kranz, Dachhöhe

@@ -5,7 +5,7 @@ use crate::{
     phys::{Faces, Rock, mold},
     world::World,
 };
-use glam::{Vec2, Vec3};
+use glam::Vec2;
 use std::{
     collections::{HashMap, HashSet},
     sync::Arc,
@@ -41,7 +41,7 @@ impl Grove {
             let k = &c.flora.kinds[p.kind as usize].desc;
             let mesh = self.molds.get(&k.models[p.model as usize]).filter(|_| k.mesh);
             let (d, turn) = shape_of(k, mesh.is_some(), p.yaw);
-            let rock = mold(&d, mesh, p.pos, turn, Vec3::splat(p.scale));
+            let rock = mold(&d, mesh, p.pos, turn, p.size());
             out.extend(rock.filter(|r| r.low.x <= hi.x && r.high.x >= lo.x && r.low.z <= hi.y && r.high.z >= lo.y));
         }
         out

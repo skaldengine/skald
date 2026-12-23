@@ -14,6 +14,9 @@ struct Pane {
     float3 n; // nach außen
     float3 lp; // Ort im Modell
     float2 uv;
+    uint4 ix; // Ecken und Material im Netz
+    float3 e1, e2; // Kanten im Modell, in Ruhe
+    float2 u1, u2; // dieselben in der Textur
 };
 Pane pane_at(Frame* f, uint id, uint prim, float2 bc) {
     Pane s;
@@ -25,6 +28,11 @@ Pane pane_at(Frame* f, uint id, uint prim, float2 bc) {
     Point a = ray_point(s.i, m, ix.x), b = ray_point(s.i, m, ix.y), c = ray_point(s.i, m, ix.z);
     s.lp = a.pos * w.x + b.pos * w.y + c.pos * w.z;
     s.uv = a.uv * w.x + b.uv * w.y + c.uv * w.z;
+    s.ix = ix;
+    s.e1 = b.pos - a.pos;
+    s.e2 = c.pos - a.pos;
+    s.u1 = b.uv - a.uv;
+    s.u2 = c.uv - a.uv;
     SkinnedVertex* k = s.i->skinned;
     float3 n = k != nullptr
         ? unpack_n(k[ix.x].normal) * w.x + unpack_n(k[ix.y].normal) * w.y + unpack_n(k[ix.z].normal) * w.z

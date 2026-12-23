@@ -1,5 +1,6 @@
 // Auswahl der einzelnen Cluster, die der Baum übrig lässt: passt die Stufe, ist er im Blickfeld, zugewandt, unverdeckt?
 #pragma once
+#include "cluster_grow.slang"
 #include "geometry_tree.slang"
 #include "material_pixel.slang"
 
@@ -60,6 +61,12 @@ void cull_clusters(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     Mesh* m = pc.f->meshes + i->mesh;
     Cluster c = slab(pc.f, m, v.y).c;
     if (!right_level(i, m, c)) return;
+    float next = 511.0 / float(max(v.x >> 23, 1u));
+    v = level_pack(thing_of(v), v.y, 0);
+    if (c.grow != 0 && (pc.f->tests & T_JUMP) == 0) {
+        float grown = growth(err_px(i, c.lod_sphere, c.lod_error), next);
+        v = level_pack(v.x, v.y, uint(grown * 255 + .5));
+    }
     // Glas zeichnen Strahlen, siehe glass.slang
     if ((i->flags & I_GLASS) != 0 && (pc.f->materials[i->materials[c.counts >> 16]].flags & M_GLASS) != 0) return;
     float h = 0;

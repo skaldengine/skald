@@ -1,13 +1,13 @@
 """Shows that a packed engine needs nothing else: python scripts/try_engine.py FOLDER_OR_ZIP [--no-gpu] [--keep]
 
 Unpacks or copies the engine into a fresh temporary folder, with a space in its name and outside this repository. Then a
-game is created, checked, played by its bots, photographed, built and started, without cargo, Python or this repository
-on the PATH. Prints every command with its answer. Exit code 1 as soon as one of them fails.
+game is created, checked, played by its bots, photographed, opened in the editor, built and started, without cargo,
+Python or this repository on the PATH. Prints every command with its answer. Exit code 1 as soon as one of them fails.
 
 --no-gpu  leave out what needs a graphics card
 --keep    leave the temporary folder where it is"""
 
-import os, shutil, subprocess, sys, tempfile, time, zipfile
+import json, os, shutil, subprocess, sys, tempfile, time, zipfile
 from pathlib import Path
 
 SOURCE = Path(sys.argv[1]).resolve()
@@ -54,6 +54,24 @@ def play(game, env):
         p.wait()
 
 
+def properties(game, env):
+    """What Explorer shows about a finished game"""
+    ask = "(Get-Item -LiteralPath $env:GAME).VersionInfo | Format-List FileDescription, FileVersion, FileVersionRaw"
+    shell = Path(env["SYSTEMROOT"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+    text = run(shell, "-NoProfile", "-Command", ask, at=game.parent, env=env | {"GAME": str(game)})
+    if "1.2.3-beta" not in text or "1.2.3.0" not in text:
+        sys.exit("The version of the game is not in its properties")
+
+
+# A thing is selected, F1 explains it in the manual, and a change is made and taken back
+EDITOR = [
+    {"settle": 180}, {"click": "crystal"}, {"key": "F1"}, {"wait": 30}, {"see": "Scene and data formats"},
+    {"click": "crystal"}, {"key": "Delete"}, {"wait": 10},
+    {"eval": {"code": "return world:find('crystal') == nil", "is": True}}, {"key": "Ctrl+Z"}, {"wait": 10},
+    {"eval": {"code": "return world:find('crystal') ~= nil", "is": True}}, {"click": "crystal"}, {"settle": 60},
+]
+
+
 def main():
     base = Path(tempfile.mkdtemp(prefix="skald try "))
     if base.is_relative_to(ROOT):
@@ -63,7 +81,11 @@ def main():
             shutil.copytree(SOURCE, base / "engine")
         else:
             with zipfile.ZipFile(SOURCE) as z:
-                z.extractall(base / "engine")
+                for i in z.infolist():
+                    # Python does not set by itself what may be run
+                    p = Path(z.extract(i, base / "engine"))
+                    if mode := i.external_attr >> 16 & 0o777:
+                        p.chmod(mode)
         (home,) = [p.parent for p in base.glob("engine/**/shaders/common.slang")]
         skald, env, work = home.parent / f"skald{EXE}", clean(), base / "my games"
         work.mkdir()
@@ -74,15 +96,21 @@ def main():
         go("--version", at=work)
         go("recipe", "animation", at=work)
         go("new", "probe", at=work)
+        info = work / "probe/game.toml"
+        info.write_text('version = "1.2.3-beta"\n' + info.read_text("utf8"), "utf8")
         go("check")
         go("test")
         if "--no-gpu" not in sys.argv:
             go("shot", "-o", "cache/probe.png")
+            (work / "probe/cache/steps.json").write_text(json.dumps(EDITOR), "utf8")
+            go("edit", "--script", "cache/steps.json", "--shot", "cache/editor.png")
             go("build")
             (dist,) = (work / "probe/dist").iterdir()
             go("pack", "check", dist)
             (game,) = [p for p in dist.iterdir() if p.suffix == EXE and p.name != "skald.pack"]
             run(game, "--report", at=dist, env=env)
+            if os.name == "nt":
+                properties(game, env)
             play(game, env)
         after = {p: p.stat().st_mtime_ns for p in home.parent.rglob("*") if p.is_file()}
         if before != after:

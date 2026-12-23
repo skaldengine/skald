@@ -1,4 +1,4 @@
-# The camp of the story lab. Copies of materials from winterwacht and klamm, see art/labor/story/models.py
+# The camp of the story lab. Models and texture sets: art/labor/story/models.py
 
 [story_terrain]
 special = "terrain"

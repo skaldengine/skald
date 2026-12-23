@@ -48,7 +48,7 @@ impl Audio {
         i.level = how.vol.unwrap_or(1.0).max(0.0);
         i.goal = i.level;
         // Was weit weg geschieht, sieht man, bevor man es hört
-        let far = i.at.filter(|_| i.size.is_some()).map_or(0.0, |p| p.distance(self.ear.pos) / skald_sound::SPEED);
+        let far = i.at.filter(|_| i.size.is_some()).map_or(0.0, |p| p.distance(self.ear_by(p, w)) / skald_sound::SPEED);
         i.wait = how.delay.max(0.0) + if far > 0.04 { far } else { 0.0 };
         if self.crowded(name, &i.rule.clone()) {
             return;
