@@ -31,6 +31,7 @@ impl Party {
     pub fn turn(&mut self, a: &Assets, t: &Turn) -> Result<()> {
         let end = self.now + ((t.keys.dt * SEC as f32) as Time).max(1);
         let guests = 1..self.guests.len() + 1;
+        self.host.game.world.borrow_mut().seen = t.who == 0;
         // Wer jetzt genau am Ende rechnet, ist in `until` nicht an der Reihe
         let last: Vec<usize> = (0..guests.end).filter(|k| *k == t.who || t.same && guests.contains(k)).collect();
         for k in &last {

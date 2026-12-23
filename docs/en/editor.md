@@ -31,6 +31,7 @@ F1 explains whatever is selected, in the manual inside the editor. The question 
 | select | click, Ctrl + click adds, drag a frame for several |
 | select, move, rotate, scale | Q, W, E, R. X changes between world and local axes |
 | snap | G, or hold Ctrl for the opposite. Hold V while moving to snap corner to corner |
+| drag one point | things made of points show them as small squares: the ends of a rope, the pivot of a joint, wheels, fastenings of a cloth, the course of a river, the edges of a scatter, the target of a lamp or camera. Shift moves up and down, V jumps to a corner. On a course, Alt + drag adds a point and a double click removes one |
 | slide along surfaces | drag the dot in the middle of the arrows. With Shift, the thing leans with the slope |
 | copy | hold Alt when you grab a handle |
 | set down on the ground | End |
@@ -41,6 +42,10 @@ F1 explains whatever is selected, in the manual inside the editor. The question 
 Ctrl+P searches commands, things of the scene, models, materials, sounds, settings, files and the manual at once. Tab stays with one of these. Escape closes it, as it closes every menu.
 
 The menu above the picture switches between the finished picture, lighting only, base colour, normals, roughness, occlusion, distance and clusters.
+
+The menu *Create* makes what is no model: lights, fire, mist, wind, triggers, rooms, water, a scatter, joints, ropes, cloth and wheels. It appears where the camera looks. Joints and ropes connect the two things you selected (first what it hangs from, then what moves), wheels go under the selected thing, a scatter uses the selected models. Signs in the picture stand for what has no model, a click on one selects it.
+
+Ropes, cloth, wheels and volumes follow every change while you edit. During play, wind and other volumes and the values of vehicles can be changed too, the rest counts from the next start.
 
 Drag a model, prefab or character from the library into the picture: it already stands there while you drag, on the surface under the mouse. Hold Shift to align it with the slope. A material goes onto the thing under the mouse.
 
@@ -69,7 +74,7 @@ The outline orders by group, by file or by kind. Things without a name show what
 | Type | To see |
 |---|---|
 | `lamp` | everything with this word in name, model, tag or group |
-| `kind:light` | one kind: `model`, `character`, `light`, `fire`, `wall` (only a collider), `place`, `prefab`, `scatter`, `water`, `mist`, `zone`. Two of them mean either |
+| `kind:light` | one kind: `model`, `character`, `light`, `fire`, `wall` (only a collider), `place`, `prefab`, `scatter`, `water`, `mist`, `zone`, `volume`, `indoor`, `joint`, `rope`, `cloth`, `vehicle`. Two of them mean either |
 | `tag:rock`, `model:fir`, `group:hall`, `file:north`, `name:gate` | what it belongs to |
 | `has:sway`, `has:light.shadow` | things that have this key in their file |
 | `is:selected`, `is:hidden`, `is:locked`, `is:agent` | state in the editor. `agent` was changed from outside a moment ago |
@@ -153,6 +158,8 @@ A running game keeps its keys and options until the next start.
 The panel *Files* shows every `.toml` file of the game as fields: characters, items, moods, quests, faces, music, `game.toml`, `net.toml`, and files with numbers of your own. On the left are the files, in the middle the tables of the chosen file, on the right the fields of the chosen table. Files that have a panel of their own have a button that opens them there.
 
 Names, defaults and choices come from the tables in this manual, so point at a field to read what it does. Comments beside or above a key in the file are shown too. A key the manual does not know is a field as well, with a kind that fits its value: numbers of your own need no registration.
+
+A list of points `[[0, 1], [0.5, 3], [1, 4]]` with rising first numbers is drawn as a curve: drag a point, double click to add one or take one away. The colour curves in *Environment* work the same way. A list of `[place, red, green, blue, cover]` that ends at place 1 is a gradient: drag the marks under the bar, double click to add one, and choose its colour below. The numbers stay there for exact values.
 
 Above the fields are buttons to duplicate, rename, move and delete the table, *Add a value …* takes a line such as `height = 2.5`, and *As text* shows the table the way it stands in the file. The plus over the tables adds another one, the sheet with a plus over the files (*Create → New text file …*) makes a new file: a name with a folder, such as `numbers/waves`. Scripts read it with `data("numbers/waves")`.
 
@@ -310,7 +317,7 @@ The panel *Files* needs no code for a new folder of a game. For good names and d
 
 ### Building blocks
 
-* `inspector::form::show(ui, cx, &items, fields, filter)` shows fields for any things, with reset, editing of several at once and undo. Lists, tables in tables, names of other things and points have widgets of their own, nothing is shown as raw text. `inspector::schema::fields(kind, key)` derives them from the Rust types of the scene. How a key looks (range, unit, colour, choice) is one line in `inspector/hints.rs`, its title in `inspector/names.rs`, its explanation comes from [scene format](scene-format.md). Which keys only some shapes use is in `inspector/fits.rs`: a point light shows no cone unless the file has one or you filter for it.
+* `inspector::form::show(ui, cx, &items, fields, filter)` shows fields for any things, with reset, editing of several at once and undo. Lists, tables in tables, names of other things, points, curves (`Hint::Curve`), gradients (`Hint::Ramp`) and lists of tables such as wheels (`Hint::Tables`) have widgets of their own, nothing is shown as raw text. `inspector::schema::fields(kind, key)` derives them from the Rust types of the scene. How a key looks (range, unit, colour, choice) is one line in `inspector/hints/`; `Hint::Maybe` is for a value that is usually left out, its title in `inspector/names.rs`, its explanation comes from [scene format](scene-format.md). Which keys only some shapes use is in `inspector/fits.rs`: a point light shows no cone unless the file has one or you filter for it.
 * `preview::ui(ui, cx, &asset, rect)` shows a model, material, prefab or character in full graphics, the mouse turns it. It follows unsaved changes.
 * `Asset` is what hangs at the mouse while dragging from the library: `resp.dnd_set_drag_payload(asset)`, `DragAndDrop::payload::<Asset>(ctx)`.
 * `theme` has all colours, `theme::icons` all symbols, `theme::widgets` search fields, sections, tool buttons and the look of an empty panel. Panels do not invent colours of their own.

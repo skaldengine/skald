@@ -7,6 +7,7 @@ pub const LISTS: &[&[Action]] = &[
     crate::tabs::ACTIONS,
     FILE,
     edits::EDIT,
+    crate::make::ACTIONS,
     crate::arrange::ACTIONS,
     play::ACTIONS,
     crate::together::ACTIONS,
