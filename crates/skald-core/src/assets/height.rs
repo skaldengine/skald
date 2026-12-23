@@ -51,6 +51,7 @@ impl Height {
         let t = self.tiles.first();
         t.map_or((Vec2::ZERO, 1.0, 2), |t| (Vec2::new(t.x, t.z), t.step * (t.n - 1) as f32, t.n))
     }
+    #[inline]
     pub fn covers(&self, x: f32, z: f32) -> bool {
         self.tiles.iter().any(|t| t.covers(x, z))
     }
@@ -60,6 +61,7 @@ impl Height {
         let t = self.tiles.iter().rev().find(|t| t.covers(x, z)).or(self.tiles.first());
         t.map_or(0.0, |t| t.at(x, z))
     }
+    #[inline]
     pub fn normal(&self, x: f32, z: f32) -> Vec3 {
         let e = self.tiles.iter().rev().find(|t| t.covers(x, z)).or(self.tiles.first()).map_or(1.0, |t| t.step);
         Vec3::new(self.at(x - e, z) - self.at(x + e, z), 2.0 * e, self.at(x, z - e) - self.at(x, z + e)).normalize()

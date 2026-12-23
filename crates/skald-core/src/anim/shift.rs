@@ -10,6 +10,7 @@ pub fn shift_bone(b: &mut [[f32; 4]; 3], by: Vec3) {
 }
 
 /// Knochen für die Karte: Drehung, Verschiebung, Größe als duale Quaternion. `bind`: Ruhelage im Modell
+#[inline]
 pub(super) fn skin_bone(q: Quat, p: Vec3, bind: Vec3, scale: f32) -> [[f32; 4]; 3] {
     let t = p - q * (bind * scale);
     let d = Quat::from_xyzw(t.x, t.y, t.z, 0.0) * q;
@@ -20,6 +21,7 @@ impl Animator {
     pub(super) fn write_skin(&mut self, scale: f32) {
         (0..self.rig.bind.len()).for_each(|b| self.skin_bone(b, scale));
     }
+    #[inline]
     pub(super) fn skin_bone(&mut self, b: usize, scale: f32) {
         let (q, p) = self.global[b];
         self.skin[b] = skin_bone(q, p, self.rig.bind[b], scale);

@@ -136,10 +136,12 @@ pub(super) struct Frame<'a> {
 }
 impl Frame<'_> {
     /// Von Figurachsen in die Welt
+    #[inline]
     pub fn root(&self, v: Vec3) -> Vec3 {
         self.i.pos + self.ry * v
     }
     /// Knochen `c` in Ruhe, von Knochen `p` aus gesehen
+    #[inline]
     pub fn off(&self, c: usize, p: usize) -> Vec3 {
         (self.rig.bind[c] - self.rig.bind[p]) * self.i.scale
     }
