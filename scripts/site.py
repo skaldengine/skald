@@ -22,7 +22,7 @@ NAV = [
         "ai", "simulation", "traversal", "own-characters", "animation", "motion", "moves", "beasts", "faces",
     ]),
     ("Competitive games", ["weapons", "abilities", "matches"]),
-    ("Drive", ["cars", "racing"]),
+    ("Drive", ["cars", "racing", "planes"]),
     ("Tell a story", ["dialogue", "quests", "texts", "ui", "saving"]),
     ("Play together", ["networking"]),
     ("Understand", ["architecture", "performance", "upscaling", "calm", "graphics-cards", "limitations"]),

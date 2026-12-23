@@ -3,7 +3,7 @@ use crate::{Kind, ThingKind};
 use serde::Serialize;
 use serde_json::{Value, json};
 use skald_core::{
-    phys::BoatDesc,
+    phys::{BoatDesc, PlaneDesc},
     scene::{
         COLUMNS, CamDesc, ChainDesc, ClothDesc, DecalDesc, EffectAt, EntityDesc, FireDesc, IndoorDesc, JointDesc,
         LightDesc, MistDesc, PhysicsDesc, ScatterDesc, VehicleDesc, VolumeDesc,
@@ -117,6 +117,7 @@ pub fn default(kind: Kind, key: &str, path: &str) -> Option<Value> {
             (Some(Value::Null), "effect", _) => plain(&EffectAt::default()),
             (Some(Value::Null), "collider", _) => json!({"shape": null, "size": [], "offset": [0.0, 0.0, 0.0]}),
             (Some(Value::Null), "boat", _) => plain(&BoatDesc::default()),
+            (Some(Value::Null), "plane", _) => plain(&PlaneDesc::default()),
             (Some(Value::Null), "ladder", _) => plain(&LadderDesc::default()),
             (Some(Value::Null), "rope", _) => plain(&RopeDesc::default()),
             (Some(Value::Null), "contact", _) => plain(&skald_render::ContactDesc::default()),
@@ -152,6 +153,7 @@ mod tests {
         is("light.dir.1", json!(-1));
         is("scale", json!(1));
         is("boat.bow", json!(2.2));
+        is("plane.stall", json!(22));
         is("ladder.height", json!(3));
         assert!(equal(&default(Kind::Table, "env", "contact.dirt").unwrap(), &json!(0.6)));
         is("group", json!(""));

@@ -107,6 +107,7 @@ fn icon(section: &str) -> &'static str {
         "Glow and lens flares" => icons::SPARKLE,
         "Lens" => icons::APERTURE,
         "Boat" => icons::BOAT,
+        "Plane" => icons::AIRPLANE,
         "Ladder" => icons::LADDER,
         "Rope" => icons::LINE_SEGMENTS,
         "Water that rises and runs" => icons::DROP,
