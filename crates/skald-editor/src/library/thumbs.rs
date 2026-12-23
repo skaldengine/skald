@@ -108,6 +108,10 @@ impl Thumbs {
     pub fn waiting(&self) -> usize {
         self.wanted.len()
     }
+    /// Fehlt noch ein Bild, nach dem jemand gefragt hat?
+    pub fn missing(&self) -> bool {
+        self.have.values().any(|s| matches!(s, State::Asked))
+    }
     /// Nach jedem Bild
     pub fn forget_seen(&mut self) {
         self.seen.clear();
@@ -146,7 +150,7 @@ fn file(dir: &Path, e: &Entry) -> PathBuf {
 }
 /// Zweite Zahl: Aussehen der Bilder. Erhöhen, wenn das Studio anders beleuchtet
 fn key(e: &Entry) -> String {
-    format!("{}-3", e.stamp)
+    format!("{}-5", e.stamp)
 }
 fn work(dir: &Path, j: Job) -> Option<Answer> {
     match j {

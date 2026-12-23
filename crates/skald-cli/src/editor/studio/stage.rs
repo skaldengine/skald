@@ -8,7 +8,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     f32::consts::{PI, TAU},
     path::Path,
-    sync::Arc,
+    sync::{Arc, Mutex},
 };
 
 pub const SCENE: &str = "editor_studio";
@@ -102,10 +102,13 @@ pub fn texts(w: &Want, s: &Size) -> BTreeMap<String, Arc<str>> {
     ]
     .into()
 }
+pub type Lent = Arc<Mutex<BTreeSet<String>>>;
 /// Modelle anderer Spiele bringen Materialien mit, die es hier nicht gibt: Grau statt gar nichts
-pub fn lend(a: &mut Assets) -> Result<()> {
+pub fn lend(a: &mut Assets, lent: &Lent) -> Result<()> {
     let have: BTreeSet<String> = a.materials()?.into_iter().map(|m| m.0).collect();
-    let all: BTreeSet<&String> = a.models.values().flat_map(|m| &m.materials).filter(|m| !have.contains(*m)).collect();
+    let mut all = lent.lock().unwrap();
+    all.extend(a.models.values().flat_map(|m| &m.materials).cloned());
+    all.retain(|m| !have.contains(m));
     if all.is_empty() {
         return Ok(());
     }

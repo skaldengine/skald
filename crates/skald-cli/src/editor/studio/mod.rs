@@ -54,6 +54,8 @@ pub struct Studio {
     seen: u64,
     /// Zuletzt gefragt: Dann bleibt das Studio noch eine Weile offen
     asked: Option<Instant>,
+    /// Geliehene Materialien. Ein Netz, das noch im Speicher liegt, braucht seine auch später
+    lent: stage::Lent,
 }
 
 impl Studio {
@@ -147,7 +149,9 @@ impl Studio {
             && let Some(e) = ed.library.thumbs.next()
         {
             (self.now, ed.preview.shown) = (None, None);
-            let want = Want { asset: e.asset.clone(), yaw: -32.0, pitch: 18.0, zoom: 1.0, size: SIZE * 2 };
+            // Figuren blicken nach −z, man will ihr Gesicht sehen
+            let yaw = if e.asset.kind == AssetKind::Character { 148.0 } else { -32.0 };
+            let want = Want { asset: e.asset.clone(), yaw, pitch: 18.0, zoom: 1.0, size: SIZE * 2 };
             self.begin(a, want, Some(e));
         }
         self.draw(ed, most)
@@ -158,21 +162,21 @@ impl Studio {
         let models = std::mem::take(&mut e.a.models);
         e.a = dress(a, &n.want, &n.size);
         e.a.models = models;
-        stage::lend(&mut e.a)?;
+        stage::lend(&mut e.a, &self.lent)?;
         n.left = SETTLE;
         let m = e.a.materials()?;
         e.use_materials(&m)
     }
     /// Bühne bauen: erst messen, dann ausleuchten
     fn begin(&mut self, a: &Assets, want: Want, entry: Option<Entry>) {
-        let (a, w) = (a.clone(), want.clone());
+        let (a, w, lent) = (a.clone(), want.clone(), self.lent.clone());
         let work = move || {
             let mut size = Size::default();
             let mut a = dress(&a, &w, &size);
             let need = SceneDesc::load(&a, SCENE)?.models().cloned().collect();
             a.ready(&need)?;
             a.load_infos(&need)?;
-            stage::lend(&mut a)?;
+            stage::lend(&mut a, &lent)?;
             for _ in 0..2 {
                 let new = Size::of(&Game::world(&a, SCENE)?, &a.models);
                 if new == size {
@@ -182,7 +186,7 @@ impl Studio {
                 let models = std::mem::take(&mut a.models);
                 a = dress(&a, &w, &size);
                 a.models = models;
-                stage::lend(&mut a)?;
+                stage::lend(&mut a, &lent)?;
             }
             let world = Game::world(&a, SCENE)?;
             Ok((a, world, size))
@@ -203,6 +207,7 @@ impl Studio {
         e.r.res.set_materials(&m)?;
         e.stock.set_materials(&m);
         e.replace(Game::still(&e.a, world)?)?;
+        e.game.world.borrow_mut().pose_and_cut();
         ed.preview.shown = None;
         Ok(())
     }
@@ -218,7 +223,7 @@ impl Studio {
             let (pos, target) = n.size.eye(&n.want);
             let eye = Eye { pos: Some(pos), target: Some(target), fov: Some(FOV), debug: 0 };
             e.draw(None, &eye)?;
-            e.game.world.borrow_mut().cut = false;
+            e.game.world.borrow_mut().breathe(0.0);
             n.left -= 1;
             if n.entry.is_none() {
                 ed.preview.shown = Some(n.want.asset.clone());
