@@ -54,6 +54,8 @@ skald sim run meadow --days 5        # without graphics: a table of what happene
 skald sim balance meadow --try layer.grass.grow=0.005,0.01,0.02,0.04
 ```
 
+`skald new mymeadow --kind wildlife` makes a small game out of this, with foxes, charts and models that hop. [More examples](#without-a-town): a flu, a flock that flees a hawk, a hall that empties.
+
 A simulation is one file `sims/<name>.toml` and, if it is long, more files in `sims/<name>/`. Every file may contain every table. Unknown keys are errors.
 
 ## Time
@@ -435,6 +437,122 @@ fill = 1.0                # build in the zones until all people have a home
 ### Plants make room
 
 Nothing grows on streets, yards and houses: `[[scatter]]`, and grass, bushes, trees and rocks of a [landscape](land.md), disappear where something is built and come back when it is torn down, with their colliders. At a wall without a `yard`, wide plants keep up to 2 m away. Beside a street and a yard everything may stand 0.4 m from the edge, so an avenue is possible.
+
+## Without a town
+
+Everything below is a whole file. Nothing in it is special to animals or people: a kind is a name, and what it does stands in the rules. Put one into `sims/`, name it in a scene, and give the kind a [look](#looks). `skald sim run flu --days 5` shows it as numbers at once.
+
+**An epidemic.** Whoever is healthy counts the sick within two metres. The sum of a field, `near(person, 2, ill)`, is all it takes.
+
+```toml
+# sims/flu.toml
+[time]
+day = 60
+
+[ground]
+area = [-60, -60, 60, 60]
+
+[param]
+risk = 0.25          # per second and sick neighbour
+
+[kind.person]
+start = 400
+speed = 1.2
+fields = { state = { choice = ["healthy", "sick", "immune"] }, ill = 0, rest = 0 }
+
+[[rule]]
+for = "person"
+go = "if state == sick then wander() * 0.3 else wander()"
+
+[[rule]]
+name = "the first ones"
+for = "person"
+when = "time < 1 and chance(0.01)"
+set = { state = "sick", ill = 1, rest = "rand(20, 40)" }
+
+[[rule]]
+name = "catch it"
+for = "person"
+every = 0.5
+when = "state == healthy and chance(near(person, 2, ill) * risk * dt)"
+set = { state = "sick", ill = 1, rest = "rand(20, 40)" }
+
+[[rule]]
+name = "get well"
+for = "person"
+when = "state == sick"
+set = { rest = "rest - dt" }
+
+[[rule]]
+for = "person"
+when = "state == sick and rest <= 0"
+set = { state = "immune", ill = 0 }
+
+[series]
+sick = "count(person, state == sick)"
+immune = "count(person, state == immune)"
+```
+
+`skald sim balance flu --try param.risk=0.05,0.1,0.25,0.5` shows from where on it no longer dies down by itself. In a town, sickness is [built in](#fire-and-sickness).
+
+**A flock.** Two thousand birds circle around the middle and part before a hawk. Directions are added like forces.
+
+```toml
+# sims/flock.toml
+[ground]
+area = [-200, -200, 200, 200]
+cell = 10
+
+[kind.hawk]
+start = 2
+speed = 14
+turn = 90
+
+[kind.starling]
+start = 2000
+where = "x * x + z * z < 6400"
+speed = 11
+turn = 220
+radius = 0.6
+
+[[rule]]
+for = "hawk"
+go = "toward(nearest(starling, 200))"
+
+[[rule]]
+for = "starling"
+go = "vec(-x - z, x - z) * 0.012 + away(nearest(hawk, 25)) * 2 + wander() * 0.4"
+```
+
+For birds, `height` in the look lifts them off the ground.
+
+**A crowd with one goal.** Fifteen hundred guests leave a hall through one door. All of them follow [one field of directions](#ways-for-masses), so ten times as many cost no more search.
+
+```toml
+# sims/hall.toml
+[ground]
+area = [-60, -40, 60, 40]
+cell = 2
+
+[goal.door]
+pos = [58, 0, 0]
+
+[kind.guest]
+start = 1500
+speed = 1.5
+
+[[rule]]
+for = "guest"
+go = "way(door)"
+
+[[rule]]
+for = "guest"
+when = "x > 52 and abs(z) < 7"
+remove = true
+event = "out"
+```
+
+What else fits: a fire that eats wood (the rule under [Ground](#ground)), soldiers that a script sends with [`sim:send`](#scripts), sheep that follow grass. Carts and queues at crossings belong to the [streets](#streets) of a town.
 
 ## Looks
 
