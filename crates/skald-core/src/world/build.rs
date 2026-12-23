@@ -189,6 +189,7 @@ impl World {
             materials: mats.into_iter().map(|m| m.0).collect(),
             pictures: a.lamp_pictures(),
             chars: HashMap::new(),
+            spare: Default::default(),
             next: 1,
             scene,
         })

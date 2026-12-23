@@ -14,6 +14,8 @@ const SETTLE: u32 = 8;
 /// So viele Bilder spielen und zeichnen
 pub fn run(s: &mut Session, frames: u32) -> Result<Tally> {
     let was = std::mem::replace(&mut s.paused, false);
+    // Wie in einem Fenster: Texturen kommen nebenher, statt dass jedes Bild auf alle wartet
+    let gentle = s.e.gentle(true);
     let mut t = Tally::default();
     for k in 0..frames + SETTLE {
         s.frame(idle(), None)?;
@@ -25,6 +27,7 @@ pub fn run(s: &mut Session, frames: u32) -> Result<Tally> {
         }
     }
     s.paused = was;
+    s.e.gentle(gentle);
     match &s.error {
         Some(e) => bail!("{e}"),
         None => Ok(t),

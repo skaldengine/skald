@@ -99,4 +99,21 @@ impl App {
         let job = std::thread::Builder::new().name("sound outputs".into());
         let _ = job.spawn(move || tell.send(skald_core::audio::devices()));
     }
+    /// Kürzester Abstand zwischen zwei Bildern (s)
+    pub(super) fn least(&self) -> f32 {
+        match &self.state {
+            // Ohne sichtbares Fenster bremst kein Bildschirm: der Ladebildschirm darf dem Laden nicht die
+            // Grafikkarte wegnehmen. Ein schlafender oder ferner Bildschirm hält jede Ausgabe lange auf, und
+            // solange wartet auch das Laden
+            Some(State::Loading(l)) => (1.0 / 30.0f32).max(l.wait * 8.0),
+            Some(State::Running(s)) if self.o.bench.is_none() => {
+                let get = |k: &str| s.e.a.desk.settings.get(k).num();
+                let limit = get("display.fps_limit");
+                // Im Hintergrund soll das Spiel nicht heizen
+                let back = if self.focused || self.o.dev { 0.0 } else { get("display.background_fps").max(1.0) };
+                [limit, back].iter().filter(|f| **f > 0.0).map(|f| 1.0 / f).fold(0.0, f32::max)
+            }
+            _ => 0.0,
+        }
+    }
 }

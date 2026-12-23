@@ -70,7 +70,9 @@ impl Session {
             return;
         }
         let [real, cpu, gpu] = self.load;
-        let next = if self.apart {
+        let next = if !self.e.a.desk.settings.get("display.beside").on() {
+            false
+        } else if self.apart {
             // Nacheinander ginge es jetzt genauso schnell
             !(cpu < gpu * 1.05 || cpu < real * 0.8)
         } else {
@@ -84,6 +86,10 @@ impl Session {
             );
             (self.apart, self.since) = (next, 0);
         }
+    }
+    /// So viel früher als das nächste Bild muss ein Schritt beginnen (ms)
+    pub fn lead(&self) -> f32 {
+        self.lead
     }
     /// Messwerte dahin, wo das Skript sie findet
     pub(super) fn tell(&self) {

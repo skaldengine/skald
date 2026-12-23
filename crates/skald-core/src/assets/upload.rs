@@ -4,9 +4,12 @@ use crate::{files, scene::SceneDesc};
 use anyhow::{Context, Result};
 use rayon::prelude::*;
 use serde::Deserialize;
-use skald_asset::{Format, volume};
+use skald_asset::{Format, Texture, volume};
 use skald_render::{LOAD, Renderer};
 use std::{collections::BTreeSet, sync::Arc};
+
+/// Ausgepackte Himmel mit ihren Namen
+pub type Skies = Vec<(String, Texture)>;
 
 /// Kopf von `fire.vol`
 #[derive(Deserialize)]
@@ -26,10 +29,11 @@ impl Assets {
 
     /// Was vor allem anderen da sein muss: Tabellen, Himmel, Materialien und die Maße aller Modelle. Netze und Texturen
     /// kommen danach, vom Hintergrund aus.
-    pub fn upload_basics(&mut self, r: &mut Renderer, models: &BTreeSet<String>) -> Result<()> {
+    /// `skies` hat [`Self::read_skies`] schon gelesen.
+    pub fn upload_basics(&mut self, r: &mut Renderer, models: &BTreeSet<String>, skies: Skies) -> Result<()> {
         self.load_infos(models)?;
         self.upload_tables(r)?;
-        self.upload_skies(r)?;
+        self.put_skies(r, skies)?;
         self.upload_luts(r)?;
         r.res.partial = true;
         r.res.set_materials(&self.materials()?)
@@ -88,14 +92,23 @@ impl Assets {
             .collect())
     }
     pub fn upload_skies(&self, r: &mut Renderer) -> Result<()> {
-        let new: Vec<_> = self.skies()?.into_iter().filter(|s| !r.skies.contains_key(s)).collect();
-        // Auspacken geht nebeneinander, auf die Karte kommen sie nacheinander. Ein Himmel ist bis zu 100 MB groß
-        for c in new.chunks(4) {
-            let t: Vec<_> = c.par_iter().map(|s| self.cook.sky(s)).collect::<Result<_>>()?;
-            for (s, t) in c.iter().zip(&t) {
-                let id = r.res.texture(&format!("sky {s}"), t)?;
-                r.skies.insert(s.clone(), (id, [t.mean[0], t.mean[1], t.mean[2]]));
-            }
+        let new = self.read_skies(|s| !r.skies.contains_key(s))?;
+        self.put_skies(r, new)
+    }
+    /// Himmel auspacken, das geht nebeneinander und ohne Karte
+    pub fn read_skies(&self, want: impl Fn(&str) -> bool) -> Result<Skies> {
+        let new: Vec<_> = self.skies()?.into_iter().filter(|s| want(s)).collect();
+        new.into_par_iter()
+            .map(|s| {
+                let t = self.cook.sky(&s)?;
+                Ok((s, t))
+            })
+            .collect()
+    }
+    fn put_skies(&self, r: &mut Renderer, skies: Skies) -> Result<()> {
+        for (s, t) in skies {
+            let id = r.res.texture(&format!("sky {s}"), &t)?;
+            r.skies.insert(s, (id, [t.mean[0], t.mean[1], t.mean[2]]));
         }
         self.upload_lamp_pictures(r)
     }

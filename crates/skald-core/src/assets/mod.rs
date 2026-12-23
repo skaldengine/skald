@@ -20,6 +20,7 @@ pub use height::Height;
 pub use needs::Needs;
 pub use speech::Speech;
 pub use unsaved::Unsaved;
+pub use upload::Skies;
 
 use crate::{
     anim::motion::Libs,

@@ -45,6 +45,12 @@ help = { en = "Begins every picture as late as possible, so that inputs show soo
 default = true
 
 [[option]]
+key = "display.beside"
+label = { en = "Draw beside the game", de = "Neben dem Spiel zeichnen" }
+help = { en = "Higher frame rate when the processor is the slower part: pictures are prepared while the game already computes the next step. Turn it off for the shortest delay.", de = "Höhere Bildrate, wenn der Prozessor bremst: Bilder entstehen, während das Spiel schon den nächsten Schritt rechnet. Ausschalten für die kürzeste Verzögerung." }
+default = true
+
+[[option]]
 key = "display.fps_limit"
 label = { en = "Frame rate limit", de = "Bildrate begrenzen" }
 help = { en = "Keeps the computer cool and quiet. 0 = no limit.", de = "Hält den Rechner kühl und leise. 0 = keine Grenze." }

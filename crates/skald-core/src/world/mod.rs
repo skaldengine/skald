@@ -133,6 +133,8 @@ pub struct World {
     /// Bilder für Lampen, die es gibt
     pub pictures: BTreeSet<String>,
     chars: HashMap<String, Kind>,
+    /// Gezeichnete Listen, für das nächste Bild
+    pub spare: skald_work::Spare<skald_render::Instance>,
     next: u32,
 }
 

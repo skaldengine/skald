@@ -2,14 +2,54 @@
 use super::{Entity, World};
 use crate::scene::Kind;
 use glam::{Mat4, Vec3};
+use skald_asset::MeshInfo;
 use skald_render::{I_LAMP, I_TERRAIN, I_WIND, Instance, MAX_INST};
+use skald_work::each_with;
 use std::collections::HashMap;
+
+/// So viele Dinge sieht ein Kern am Stück durch
+const CHUNK: usize = 1024;
+
+/// Ein Ding, das im Bild vorkommt
+struct Shown<'a> {
+    e: &'a Entity,
+    mesh: u32,
+    skinned: Option<u32>,
+    size: f32,
+    model: Option<&'a MeshInfo>,
+}
 
 impl World {
     pub(super) fn instances(&self, mesh: &HashMap<String, u32>, slot: &HashMap<u32, u32>) -> Vec<Instance> {
-        let mut out = vec![];
-        for e in &self.entities {
-            let Some(&m) = mesh.get(&e.model) else { continue };
+        let mut parts: Vec<Vec<Shown>> = vec![];
+        parts.resize_with(self.entities.len().div_ceil(CHUNK), Vec::new);
+        each_with(&mut parts, 1, |k, out| {
+            let all = &self.entities[k * CHUNK..];
+            self.shown(&all[..all.len().min(CHUNK)], mesh, slot, out);
+        });
+        let shown: Vec<Shown> = parts.into_iter().flatten().collect();
+        // Die Liste von vorhin: Ihr Speicher ist schon da
+        let mut out = self.spare.take();
+        out.resize_with(shown.len(), || Instance::new(0, Mat4::IDENTITY));
+        each_with(&mut out, CHUNK / 4, |k, i| *i = self.describe(&shown[k]));
+        self.nearest(&mut out);
+        out
+    }
+    fn shown<'a>(
+        &'a self,
+        all: &'a [Entity],
+        mesh: &HashMap<String, u32>,
+        slot: &HashMap<u32, u32>,
+        out: &mut Vec<Shown<'a>>,
+    ) {
+        // Gleiche Modelle stehen meist hintereinander, das spart das Nachschlagen
+        let (mut name, mut known) = ("", None);
+        for e in all {
+            if e.model != name {
+                name = &e.model;
+                known = mesh.get(name).map(|m| (*m, self.models.get(name).map(|m| &**m)));
+            }
+            let Some((m, model)) = known else { continue };
             let thin = self.thinned(e);
             // 1 = an der Grenze, ab der das Ding verschwindet
             let gone = if e.far > 0.0 { e.pos.distance(self.cam.pos) / (e.far * thin.1) } else { 0.0 };
@@ -20,19 +60,18 @@ impl World {
             if e.char.is_some() && skinned.is_none() {
                 continue;
             }
-            let mut i = self.instance(e, m, skinned);
-            if gone > 0.8 && !e.rt {
-                // Kurz vor der Grenze schrumpfen, sonst springt es ins Bild
-                i.xform *= Mat4::from_scale(Vec3::splat((1.0 - gone) * 5.0));
-            }
-            if thin.0 < 1.0 {
-                i.xform *= Mat4::from_scale(Vec3::splat(thin.0));
-            }
-            self.tune(e, &mut i);
-            out.push(i);
+            // Kurz vor der Grenze schrumpfen, sonst springt es ins Bild
+            let size = if gone > 0.8 && !e.rt { (1.0 - gone) * 5.0 } else { 1.0 };
+            out.push(Shown { e, mesh: m, skinned, size: size * thin.0, model });
         }
-        self.nearest(&mut out);
-        out
+    }
+    fn describe(&self, s: &Shown) -> Instance {
+        let mut i = self.instance(s.e, s.mesh, s.skinned);
+        if s.size != 1.0 {
+            i.xform *= Mat4::from_scale(Vec3::splat(s.size));
+        }
+        tune(s, &mut i);
+        i
     }
     /// Weniger Bewuchs für schwache Karten: Größe und Reichweite, je 0 bis 1. In der Nähe bleibt alles stehen, weiter
     /// weg schrumpfen erst die einen, dann die anderen
@@ -90,22 +129,21 @@ impl World {
         }
         i
     }
-    /// Sonderfälle: lange Leiber, Laub, Gelände
-    fn tune(&self, e: &Entity, i: &mut Instance) {
-        if let Some(c) = e.char.as_ref().filter(|c| c.anim.rig.free.is_some()) {
-            i.body = c.anim.global.iter().map(|g| g.1).collect();
-            i.lod_bias = 1.6;
+}
+/// Sonderfälle: lange Leiber, Laub, Gelände
+fn tune(s: &Shown, i: &mut Instance) {
+    if let Some(c) = s.e.char.as_ref().filter(|c| c.anim.rig.free.is_some()) {
+        i.body = c.anim.global.iter().map(|g| g.1).collect();
+        i.lod_bias = 1.6;
+    }
+    if s.e.wind {
+        i.flags |= I_WIND;
+        if s.model.is_some_and(|m| m.cards) {
+            i.lod_bias = 0.45; // Laub verzeiht grobe Stufen, und es ist überall
         }
-        let model = self.models.get(&e.model);
-        if e.wind {
-            i.flags |= I_WIND;
-            if model.is_some_and(|m| m.cards) {
-                i.lod_bias = 0.45; // Laub verzeiht grobe Stufen, und es ist überall
-            }
-        }
-        if model.is_some_and(|m| m.ground || m.materials.first().is_some_and(|m| m == "terrain")) {
-            i.flags |= I_TERRAIN;
-            i.lod_bias = 2.0;
-        }
+    }
+    if s.model.is_some_and(|m| m.ground || m.materials.first().is_some_and(|m| m == "terrain")) {
+        i.flags |= I_TERRAIN;
+        i.lod_bias = 2.0;
     }
 }

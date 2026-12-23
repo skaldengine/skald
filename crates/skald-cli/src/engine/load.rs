@@ -75,10 +75,20 @@ impl Engine {
             })?
         };
         let scene = scene.unwrap_or(&a.info.start).to_string();
+        let skies = {
+            let a = a.clone();
+            aside("skies", move || a.read_skies(|_| true))?
+        };
         // Fehlt etwas, gehen die Shader trotzdem zu Ende: Sie benutzen die Karte
         let world = a.ready(&models).and_then(|_| a.load_infos(&models)).and_then(|_| {
             let (a, scene) = (a.clone(), scene.clone());
             aside("world", move || Game::world(&a, &scene))
+        });
+        let stock = Stock::new(gpu, &a).and_then(|mut s| {
+            let base = a.needs(Some(&scene))?;
+            s.enter(base.clone(), Needs::default());
+            s.load_ahead();
+            Ok((s, base))
         });
         drop(files);
         let mut r = {
@@ -88,11 +98,9 @@ impl Engine {
         let world = world?;
         {
             part!("basics");
-            a.upload_basics(&mut r, &models)?;
+            a.upload_basics(&mut r, &models, wait(skies)?)?;
         }
-        let mut stock = Stock::new(gpu, &a)?;
-        let base = a.needs(Some(&scene))?;
-        stock.enter(base.clone(), Needs::default());
+        let (mut stock, base) = stock?;
         r.quality = a.desk.settings.quality();
         stock.share = r.quality.memory;
         {

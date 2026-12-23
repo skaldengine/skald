@@ -153,8 +153,11 @@ impl App {
             return Ok(());
         };
         if self.apart() {
-            // Der Prozessor hinkt hinterher, da gibt es nichts abzuwarten
-            gpu.rested.store(0, Ordering::Relaxed);
+            // Nicht auf die Karte warten, die ist schneller, sondern auf das Bild, das gerade entsteht
+            let late = self.desk.settings.get("display.low_latency").on();
+            let wait = self.slack().filter(|_| late).unwrap_or_default();
+            std::thread::sleep(wait);
+            gpu.rested.store(wait.as_micros() as u64, Ordering::Relaxed);
             return Ok(());
         }
         swap.catch_up();
@@ -163,6 +166,12 @@ impl App {
         }
         gpu.rest(Duration::from_secs_f32(self.work.min(0.1)))?;
         if self.stale { Ok(()) } else { swap.early() }
+    }
+    fn slack(&self) -> Option<Duration> {
+        match &self.state {
+            Some(State::Running(s)) => Some(s.e.aside.slack(s.lead())),
+            _ => None,
+        }
     }
     /// Zeichnet das Spiel gerade nebenher?
     fn apart(&self) -> bool {
@@ -191,23 +200,6 @@ impl App {
             }
         }
         Ok(())
-    }
-    /// Kürzester Abstand zwischen zwei Bildern (s)
-    fn least(&self) -> f32 {
-        match &self.state {
-            // Ohne sichtbares Fenster bremst kein Bildschirm: der Ladebildschirm darf dem Laden nicht die
-            // Grafikkarte wegnehmen. Ein schlafender oder ferner Bildschirm hält jede Ausgabe lange auf, und
-            // solange wartet auch das Laden
-            Some(State::Loading(l)) => (1.0 / 30.0f32).max(l.wait * 8.0),
-            Some(State::Running(s)) if self.o.bench.is_none() => {
-                let get = |k: &str| s.e.a.desk.settings.get(k).num();
-                let limit = get("display.fps_limit");
-                // Im Hintergrund soll das Spiel nicht heizen
-                let back = if self.focused || self.o.dev { 0.0 } else { get("display.background_fps").max(1.0) };
-                [limit, back].iter().filter(|f| **f > 0.0).map(|f| 1.0 / f).fold(0.0, f32::max)
-            }
-            _ => 0.0,
-        }
     }
     fn load(&mut self, [w, h]: [u32; 2], hidden: bool, dt: f32) -> Result<()> {
         let (Some(State::Loading(l)), Some(gpu)) = (&mut self.state, &self.gpu) else { return Ok(()) };

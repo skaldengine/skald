@@ -63,6 +63,8 @@ pub struct Engine {
     ahead: Option<(String, Needs)>,
     /// Stand der Zonen und der Ankündigung, für den `stock` gerade sorgt
     key: (u64, bool),
+    /// Das Wasser, das der Renderer zuletzt gemeldet bekam
+    flood: Option<Arc<skald_render::WaterSet>>,
     /// Seitdem wartet das Spiel auf seine neue Szene
     waiting: Option<Instant>,
     /// Zeitpunkt des letzten Einzelbilds, und welche Dinge da gerade in Bewegung waren
@@ -107,6 +109,7 @@ impl Engine {
             ahead: None,
             key: Default::default(),
             waiting: None,
+            flood: None,
             applied: Applied::default(),
             gentle: false,
             snapping: None,
@@ -179,8 +182,12 @@ impl Engine {
     }
     /// Neben dem Spiel laden statt davor: für das Fenster
     pub fn gently(&mut self) {
-        self.gentle = true;
-        self.stock.calm(true);
+        self.gentle(true);
+    }
+    /// Rückgabe: wie es vorher war
+    pub fn gentle(&mut self, on: bool) -> bool {
+        self.stock.calm(on);
+        std::mem::replace(&mut self.gentle, on)
     }
     /// Andere Materialien benutzen und holen, was sie an Texturen brauchen.
     pub fn use_materials(&mut self, m: &[(String, MaterialDesc)]) -> Result<()> {

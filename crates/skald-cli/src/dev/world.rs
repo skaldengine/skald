@@ -17,7 +17,8 @@ impl Dev {
             return Ok(());
         }
         let models = s.e.a.all_models()?;
-        s.e.a.upload_basics(&mut s.e.r, &models)?;
+        let skies = s.e.a.read_skies(|n| !s.e.r.skies.contains_key(n))?;
+        s.e.a.upload_basics(&mut s.e.r, &models, skies)?;
         s.e.use_materials(&self.mats)?;
         if !same_actions {
             // Die aufgezeichneten Tasten hießen anders

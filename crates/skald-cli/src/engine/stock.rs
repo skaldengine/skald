@@ -114,6 +114,11 @@ impl Stock {
         let open = self.sets(r, &self.need).len() + self.meshes(r, &self.need).len();
         1.0 - open as f32 / all.max(1) as f32
     }
+    /// Beim Start, noch vor den Shadern: Texturen brauchen nichts von ihnen. `load_first` nimmt sie entgegen
+    pub fn load_ahead(&self) {
+        let sets = self.need.sets.iter().map(|n| Job::Set(n.clone(), FIRST)).collect();
+        self.supply.wish(sets, Default::default());
+    }
     /// Beim Start, während die Welt noch entsteht: Netze und alle Texturen grob. Was näher ist, wird danach feiner
     pub fn load_first(&mut self, r: &mut Renderer) -> Result<()> {
         let mut jobs = self.meshes(r, &self.need);

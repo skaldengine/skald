@@ -9,6 +9,7 @@ mod lent;
 mod memory;
 mod names;
 mod scope;
+mod spare;
 mod stats;
 mod tally;
 
@@ -21,6 +22,7 @@ pub use lent::Lent;
 pub use memory::{Ram, free, ram};
 pub use names::name;
 pub use scope::{Part, Scope, begin, begin_as, end, end_into, enter, watching};
+pub use spare::Spare;
 pub use stats::{Series, Times};
 pub use tally::{Recent, Row, Tally};
 

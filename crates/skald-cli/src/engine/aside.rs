@@ -8,7 +8,7 @@ use skald_render::{Overlay, View};
 use skald_work::{Clock, Part};
 use std::{
     sync::{Arc, Mutex, atomic::Ordering},
-    time::Instant,
+    time::{Duration, Instant},
 };
 
 /// Was aus dem letzten Bild wurde
@@ -28,12 +28,25 @@ pub struct Aside {
     pub parts: Vec<Part>,
     pub spent: [f32; 3],
     stale: bool,
+    /// Wann das Bild begann, das gerade nebenher entsteht
+    begun: Option<Instant>,
+    /// So lange dauert eines, geglättet (ms)
+    usual: f32,
     /// Wann die Eingabe dieses Bildes gelesen wurde
     pub since: Option<Instant>,
     /// Erfährt nach jedem Abschicken, wann dessen Eingabe gelesen wurde
     pub sent: Option<Arc<dyn Fn(Instant) + Send + Sync>>,
 }
+/// Lieber etwas zu früh fertig: Wer zu lange wartet, verliert Bilder (ms)
+const SPARE: f32 = 0.7;
+
 impl Aside {
+    /// So lange darf der nächste Schritt noch warten, damit er genau dann fertig wird, wenn auch das Bild fertig ist.
+    /// Was in dieser Zeit gedrückt wird, gehört noch dazu. `step`: So lange dauert ein Schritt (ms)
+    pub fn slack(&self, step: f32) -> Duration {
+        let gone = self.begun.map_or(f32::MAX, |t| t.elapsed().as_secs_f32() * 1000.0);
+        Duration::from_secs_f32((self.usual - gone - step * 1.1 - SPARE).clamp(0.0, 25.0) / 1000.0)
+    }
     fn take(&self) -> Option<Drawn> {
         self.drawn.lock().unwrap_or_else(|e| e.into_inner()).take()
     }
@@ -47,6 +60,10 @@ impl Engine {
         let all = d.parts.first().map_or(0.0, |p| p.ms);
         self.aside.spent = [(all - d.waited).max(0.0), d.waited, t.elapsed().as_secs_f32() * 1000.0];
         self.aside.parts = d.parts;
+        // Kürzer wird es sofort, länger nur langsam: So wartet niemand auf einen Ausreißer
+        let k = if all < self.aside.usual { 0.5 } else { 0.1 };
+        self.aside.usual += (all - self.aside.usual) * k;
+        self.aside.begun = None;
         self.snapped();
         self.aside.stale |= d.result?;
         Ok(())
@@ -69,21 +86,26 @@ impl Engine {
                 f(t);
             }
         };
+        let spare = self.game.world.borrow().spare.clone();
         let window = self.aside.window.take().filter(|_| top.is_none());
         let Some(window) = window else {
             self.aside.parts.clear();
             self.aside.spent = [0.0; 3];
             let r = self.r.render_with(&v, size, swap, top);
+            spare.give(v.instances);
             tell();
             self.snapped();
             return r;
         };
+        self.aside.begun = Some(Instant::now());
         let (out, gpu) = (self.aside.drawn.clone(), self.gpu.clone());
+        let mut v = v;
         self.r.lend(move |r| {
             skald_work::begin_as("picture", Clock::Wall);
             let result = r.render_with(&v, size, Some(&window), None);
             tell();
-            // Auch das Aufräumen gehört hierher, die Liste der Dinge ist groß
+            // Auch das Aufräumen gehört hierher
+            spare.give(std::mem::take(&mut v.instances));
             drop((v, window));
             let waited = gpu.waited.load(Ordering::Relaxed) as f32 / 1000.0;
             let d = Drawn { result, parts: skald_work::end(), waited };
