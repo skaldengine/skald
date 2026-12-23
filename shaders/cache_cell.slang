@@ -56,7 +56,7 @@ float4 cache_light(Indirect* g, uint s) {
     return float4(f16tof32(v.x & 0xffff), f16tof32(v.x >> 16), f16tof32(v.y & 0xffff), f16tof32(v.y >> 16));
 }
 uint2 cache_pack(float3 c, float n) {
-    c = min(c, 60000);
+    c = clamp(c, 0, 60000);
     return uint2(f32tof16(c.r) | f32tof16(c.g) << 16, f32tof16(c.b) | f32tof16(n) << 16);
 }
 /// Zelle suchen, sonst eine anlegen. CACHE_NONE: Hier ist alles voll

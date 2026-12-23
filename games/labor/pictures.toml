@@ -257,9 +257,16 @@ fov = 72
 name = "umlicht cave"
 scene = "umlicht"
 at = 5
-cam = [2.8, 1.9, 52.0]
-target = [-0.6, 1.2, 41.0]
-fov = 62
+cam = [-1.7, 2.2, 39.0]
+target = [-1.7, 1.6, 28.0]
+fov = 60
+[[picture]]
+name = "umlicht parlour"
+scene = "umlicht"
+at = 5
+cam = [6.6, 2.1, 12.9]
+target = [11.0, 1.6, 9.6]
+fov = 75
 
 # Water: a sluice that is about to open, and a stormy coast
 [[picture]]

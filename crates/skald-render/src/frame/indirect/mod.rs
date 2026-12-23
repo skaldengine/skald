@@ -80,6 +80,8 @@ impl Indirect {
         cmd.scope("light cache", |cmd| {
             if self.fresh {
                 cmd.fill(&s.keys, 0, s.keys.size, 0);
+                // Wer eine Zelle liest, die ein anderer gerade erst belegt, fände sonst, was vorher im Speicher lag
+                cmd.fill(&s.cells, 0, s.cells.size, 0);
             }
             let all = if self.fresh { (0, 32) } else { ((n & 1) * 16, 16) };
             cmd.fill(&s.counts, all.0, all.1, 0);

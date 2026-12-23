@@ -16,6 +16,8 @@ void cache_list(uint3 id: SV_DispatchThreadID) {
     uint age = f->number - g->seen[s];
     if (age > 600) {
         g->keys[s] = 0;
+        // Wer den Platz als Nächster bekommt, soll das alte Licht nicht finden
+        g->cells[s].light = 0;
         return;
     }
     if (age > 4) return;

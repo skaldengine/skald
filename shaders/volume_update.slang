@@ -36,6 +36,7 @@ void volume_update(uint3 id: SV_DispatchThreadID) {
             continue;
         }
         if (any(!isfinite(c))) continue;
+        c = max(c, 0);
         sum += c;
         to += d * lum(c);
     }
