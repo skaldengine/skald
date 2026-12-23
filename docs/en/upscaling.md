@@ -33,7 +33,27 @@ Every method knows the same five modes. A mode is a share of the output resoluti
 
 With `auto`, the default, the resolution [follows the frame rate](performance.md#what-the-engine-does-by-itself). With `custom` it is the share in `graphics.resolution`. That works with every method. FSR and Skald's own keep their history when the resolution changes, XeSS and DLSS are started for a range of resolutions.
 
-<!-- NUMBERS -->
+### What to expect
+
+Measured with `skald upscale` at 2560 × 1440 on an Intel Arc A750, against pictures at full resolution averaged from 32 passes. Every scene is in motion:
+
+| | Lab, wires and a turning wheel | Lab, running through grass | Klamm, forest path |
+|---|---|---|---|
+| `skald`, quality | 26.6 dB, 82 % detail | 27.0 dB, 67 % | 27.5 dB, 81 % |
+| `fsr`, quality | 27.2 dB, 91 % | 27.6 dB, 85 % | 26.7 dB, 98 % |
+| `skald`, performance | 25.7 dB, 69 % | 26.0 dB, 57 % | 26.2 dB, 74 % |
+| `fsr`, performance | 26.0 dB, 76 % | 26.3 dB, 71 % | 25.5 dB, 87 % |
+
+FSR shows more detail everywhere. In dense leaves Skald's own is closer to the reference, because FSR makes them more restless. Both lose parts of a wire that is thinner than a pixel.
+
+What they cost at the same size. Other programs used the card at the same time, so read these as about right, not exact:
+
+| | Time | Extra memory |
+|---|---|---|
+| `skald` | 1.2 to 1.3 ms | none |
+| `fsr`, quality | 1.5 to 1.6 ms | 76 MB |
+| `fsr`, performance | 1.5 ms | 45 MB |
+| [Frame generation](#frame-generation) | 0.55 ms | 61 MB |
 
 ## Compare for yourself
 
@@ -44,7 +64,7 @@ skald upscale --scene hochrechnen --at 2 --modes quality,performance
 skald --game klamm upscale --bot weg --at 40 --crop 900,400,640,400
 ```
 
-It writes `strip.png`, one row per method and one column per moment, at full size, and one line of JSON per method:
+It starts measuring once the method really works, and ends with an error if the method gives up. It writes `strip.png`, one row per method and one column per moment, at full size, and one line of JSON per method:
 
 | Value | |
 |---|---|
@@ -95,6 +115,8 @@ To check it, `skald upscale --between` draws every step for real, then draws onl
 Waiting happens before the input is read, not after it: the engine first waits for the graphics card and the screen, then reads buttons and mouse, calculates the step and draws. With `display.low_latency` (on by default) it also begins each frame as late as possible, so that no finished frame stands in line in front of the graphics card. That is what NVIDIA calls Reflex and AMD calls Anti-Lag, done by the engine itself, without anything from the driver and on every card. NVIDIA's and AMD's own versions are not connected.
 
 `skald play --bench 20 --no-vsync` reports `input_to_picture_ms`: the time from reading the input until the graphics card has finished the picture, and with frame generation until it is shown. What the screen and the mouse add cannot be measured by a program.
+
+How much `display.low_latency` gains has not been measured reliably. In a light scene at 720p it was 7.9 instead of 8.3 ms, which is within the noise. It should matter most where the graphics card is the bottleneck.
 
 ## XeSS and DLSS
 

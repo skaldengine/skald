@@ -180,7 +180,7 @@ impl Animator {
         let long = (l.la * f.i.scale, l.lb * f.i.scale);
         let (kn, an) = two_bone(hip, foot.ankle, long.0, long.1, pole);
         let side = rh * Vec3::X * if k == 0 { -1.0 } else { 1.0 };
-        let clear = f.i.hold.and_then(|h| h.rock[k]).and_then(|r| r.bend(hip, kn, an, side, 0.085 * f.u));
+        let clear = f.i.hold.and_then(|h| h.rock[2 + k]).and_then(|r| r.bend(hip, kn, an, side, 0.085 * f.u));
         let pole = f.ry
             * follow(&mut self.bent[2 + k], f.ry.inverse() * (an - hip), f.ry.inverse() * clear.unwrap_or(pole), f.dt);
         let kn = if f.i.hold.is_some() || self.settle.busy() {

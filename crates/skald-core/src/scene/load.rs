@@ -1,6 +1,6 @@
 //! Eine Szene aus ihren Dateien zusammensetzen: `scenes/<name>.toml`, dann alles in `scenes/<name>/` nach Namen sortiert.
 use super::{
-    AcceptDesc, CamDesc, FireDesc, MoodDesc, SceneDesc, SceneSound, ThingKind,
+    AcceptDesc, CamDesc, FireDesc, MoodDesc, NavDesc, SceneDesc, SceneSound, ThingKind,
     file::{Changes, File, things},
     prefab::Prefabs,
 };
@@ -28,11 +28,13 @@ struct Head {
     height: Option<String>,
     preload: Vec<String>,
     remember: Option<bool>,
+    nav: Option<NavDesc>,
     sound: SceneSound,
     accept: Vec<AcceptDesc>,
 }
-pub const HEAD: [&str; 12] = [
-    "env", "sky", "weather", "camera", "fire", "mood", "script", "height", "preload", "remember", "sound", "accept",
+pub const HEAD: [&str; 13] = [
+    "env", "sky", "weather", "camera", "fire", "mood", "script", "height", "preload", "remember", "nav", "sound",
+    "accept",
 ];
 
 impl SceneDesc {
@@ -94,7 +96,7 @@ impl SceneDesc {
         (self.env, self.camera, self.fire) = (h.env, h.camera, h.fire);
         (self.sky, self.weather, self.mood, self.accept) = (h.sky, h.weather, h.mood, h.accept);
         (self.script, self.height, self.preload) = (h.script, h.height, h.preload);
-        (self.remember, self.sound) = (h.remember, h.sound);
+        (self.remember, self.nav, self.sound) = (h.remember, h.nav, h.sound);
         Ok(())
     }
     fn verify(&self, a: &Assets, name: &str) -> Result<()> {
@@ -102,6 +104,7 @@ impl SceneDesc {
         if let Some(w) = &self.weather {
             w.check().with_context(|| format!("scenes/{name}.toml"))?;
         }
+        self.nav.iter().try_for_each(|n| n.check(name))?;
         for (i, w) in self.water.iter().enumerate() {
             if let Some(c) = w.complaint() {
                 bail!("scenes/{name}.toml: [[water]] no. {} {c}", i + 1);

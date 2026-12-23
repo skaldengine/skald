@@ -45,6 +45,7 @@ impl World {
         self.weather_step();
         let wind = self.wind();
         let chars: Vec<usize> = (0..self.entities.len()).filter(|i| self.entities[*i].char.is_some()).collect();
+        self.walk_ai();
         self.ride();
         self.move_chars(&chars, wind);
         self.ropes(&chars, wind);
@@ -52,6 +53,7 @@ impl World {
         self.follow();
         self.attacks(&chars);
         self.move_fx(wind);
+        self.sense_ai();
         self.step_acoustics();
     }
     /// Figuren einer stehenden Welt: Wer neu ist oder versetzt wurde, nimmt seine Haltung ein. Dabei rührt sich niemand

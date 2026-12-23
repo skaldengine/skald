@@ -32,6 +32,14 @@ snow_cover = 0
 snowfall = 0
 wind = 0.5
 
+# Boden und Fels verwachsen: Laub kriecht hoch und liegt oben, der Fuß ist feucht
+[env.contact]
+reach = 0.7
+creep = 0.22
+dirt = 0.65
+damp = 0.6
+litter = 0.45
+
 [sky]                       # Nachmittag im Juni, die Sonne steht wie auf dem alten Himmelsbild
 time = 15.12
 day = 172

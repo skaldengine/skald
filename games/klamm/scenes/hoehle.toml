@@ -26,6 +26,16 @@ snow_cover = 0
 snowfall = 0
 wind = 0.35
 
+# Unten Feuchte und Schmutz, oben der Staub der Jahrhunderte
+[env.contact]
+reach = 0.6
+creep = 0.12
+dirt = 0.6
+damp = 0.7
+litter = 0.15
+dust = 0.4
+dust_color = [0.20, 0.185, 0.165]
+
 [camera]
 pos = [0, 4.9, 29]
 target = [0, 6.5, -10]

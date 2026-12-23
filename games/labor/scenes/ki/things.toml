@@ -1,0 +1,8 @@
+# ---------------- The intruder. The garrison comes from scripts/ki/besatzung.luau
+[[entity]]
+name = "hero"
+character = "ki_held"
+pos = [13, 0, 36]
+rot = [20, 0, 0]
+ground = true
+paint = { ki_w_cloak = "ki_nacht", ki_w_scarf = "ki_nacht", ki_w_tunic = "ki_nacht", ki_w_fur = "ki_pelz" }

@@ -65,7 +65,10 @@ fn a_selection_becomes_a_prefab_and_back() {
     let e = |n: &str| s.entity.iter().find(|e| e.name == n);
     assert!(e("b/haus").is_none() && e("haus").is_some());
     let lamp = e("b/lampe").unwrap();
-    assert_eq!((lamp.light.as_ref().unwrap().power, e("lampe").unwrap().light.as_ref().unwrap().power), (Some(9.0), Some(3.0)));
+    assert_eq!(
+        (lamp.light.as_ref().unwrap().power, e("lampe").unwrap().light.as_ref().unwrap().power),
+        (Some(9.0), Some(3.0))
+    );
     // (2, 2, 2) im Prefab, doppelt so groß und um 90 Grad gedreht
     assert!(lamp.pos.distance(glam::Vec3::new(104.0, 4.0, -4.0)) < 1e-4, "{}", lamp.pos);
     // Ein Klick findet das Exemplar und das Teil

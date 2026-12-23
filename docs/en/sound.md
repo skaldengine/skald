@@ -316,7 +316,7 @@ at = "beat"
 | `audio:set(name, value)` | Set a [value](#values-of-the-game) |
 | `audio:snapshot(name, weight, fade)` | Move the mixer |
 | `audio:portal(name, open)` | Open or close a [portal](#soundportal-doors-and-windows), 0–1 |
-| `audio:space()` | The room at the ear: `decay` (three bands, seconds), `size` (m), `open` (0–1), `level`, `path` (m), `walls` (distances). nil without `space`. |
+| `audio:space()` | The room at the ear: `decay` (three bands, seconds), `size` (m, radius of a ball with the volume in view), `open` (0–1), `level`, `path` (m, mean way between two walls), `walls` (distances). nil without `space`. |
 | `audio:path(pos, size)` | How a sound from `pos` would arrive: `hidden` (0–1), `direct` (three bands), `around`, `way`, `dir` of the way round the corner |
 | `audio:stop_all(fade)` | End all loops |
 | `music:play(name, { fade, part })` | Start a piece, the last one fades out |

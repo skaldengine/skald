@@ -1,0 +1,119 @@
+# Surfaces with history: a ruined wall in the wood that has grown together with the ground it stands on.
+# scripts/stoffe.luau lets it rain. E swaps the wall for the same one without contact, layers and variation.
+# Keys: skald docs materials
+height = "stoffe.hgt"
+[env]
+fog = 0.0045
+fog_height = 14
+fog_far = 60
+exposure = 1.15
+contrast = 1.16
+saturation = 1.06
+vignette = 0.25
+snow_cover = 0
+snowfall = 0
+
+[env.contact]
+reach = 0.6
+creep = 0.20
+dirt = 0.6
+damp = 0.6
+litter = 0.4
+
+[sky]
+time = 9.4
+day = 262
+latitude = 48
+north = 235
+
+[weather]
+state = "fair"
+pace = 6
+
+[camera]
+pos = [-4.4, 1.7, 7.6]
+target = [0.4, 0.9, 0]
+fov = 46
+
+[[entity]]
+name = "ground"
+model = "stoffe_boden"
+[[entity]]
+name = "wall"
+model = "stoffe_mauer"
+collider = { shape = "mesh" }
+[[entity]]
+name = "plain"
+model = "stoffe_mauer_alt"
+visible = false
+
+[[place]]
+ground = true
+columns = "model x y z yaw pitch roll scale"
+rows = """
+stoffe_stein0 -3.9 -0.07 0.9 20 8 12 1.1
+stoffe_stein1 -3.2 -0.12 1.5 75 -6 4 1.0
+stoffe_stein2 -2.1 -0.07 0.8 140 14 -9 1.3
+stoffe_stein3 0.4 -0.08 1.0 35 -11 6 1.0
+stoffe_stein0 1.0 -0.09 1.7 110 5 18 0.9
+stoffe_stein1 1.3 -0.13 0.6 10 2 -7 1.2
+stoffe_stein2 3.0 -0.05 1.2 62 -16 8 1.2
+stoffe_stein3 3.6 -0.10 2.1 155 7 3 0.9
+stoffe_stein0 4.4 -0.06 0.9 88 12 -14 1.1
+stoffe_stein2 -4.8 -0.08 1.9 200 3 10 1.0
+stoffe_stein1 -1.0 -0.12 0.75 48 -5 9 1.0
+"""
+
+[[place]]
+model = "klettern_namaqualand_boulder_02"
+columns = "x y z yaw scale"
+ground = true
+rows = """
+-7.6 -0.25 3.6 40 1.0
+6.8 -0.3 2.9 160 1.3
+8.8 -0.3 -4.2 260 1.7
+"""
+[[place]]
+model = "klettern_rock_moss_set_01_rock02"
+columns = "x y z yaw scale"
+ground = true
+rows = """
+-2.6 -0.1 4.6 10 0.9
+4.7 -0.12 4.4 200 1.1
+-9.5 -0.2 -2.0 95 1.6
+"""
+
+[[scatter]]
+models = ["klettern_island_tree_02"]
+count = 90
+seed = 5
+center = [0, 0]
+radius = [11, 46]
+scale = [0.8, 1.35]
+spacing = 4.5
+sink = 0.1
+align = 0
+tilt = 3
+wind = true
+[[scatter]]
+models = ["klettern_fern_02_a", "klettern_fern_02_b", "klettern_fern_02_c", "klettern_fern_02_d"]
+count = 520
+seed = 8
+center = [0, 0]
+radius = [4.5, 34]
+scale = [0.7, 1.4]
+clump = 0.6
+sink = 0.02
+wind = true
+rt = false
+[[scatter]]
+models = ["klettern_grass_medium_01_small_a", "klettern_grass_medium_02_a", "klettern_weed_plant_02_a"]
+count = 1500
+seed = 9
+center = [0, 0]
+radius = [2.8, 26]
+scale = [0.6, 1.1]
+clump = 0.55
+sink = 0.02
+wind = true
+rt = false

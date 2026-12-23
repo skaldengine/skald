@@ -1,12 +1,14 @@
 //! Ganze Wege im echten Spielablauf: über Mauern, an Kanten, Fels und Leitern, und in jedem Bild nachgemessen.
-use super::probe::boxes;
+mod line;
+
+use super::probe::{boxes, hilfe};
 use glam::Vec3;
 
 /// Kasten: Mitte, halbe Kanten
 type Kasten = ([f32; 3], [f32; 3]);
 
 struct Probe {
-    l: super::probe::hilfe::Lauf,
+    l: hilfe::Lauf,
     deep: (f32, String),
     slip: f32,
     miss: f32,
@@ -33,7 +35,8 @@ impl Probe {
                         if vector.magnitude(w) > 0.3 and held.grounded then turn(held, yaw_to(v3(), w), 540, 1 / 60) end";
             self.l.eval(&format!("local o = {{ view = v3(0,0,-1), {held} {more} }}; held:steer(o); {walk}"));
             self.l.tick();
-            let r = self.l.eval("local g = held:grips(); return g.deep .. ' ' .. g.slip .. ' ' .. g.miss .. ' ' .. g.part .. ' ' .. g.limb");
+            let r = "return table.concat({ g.deep, g.slip, g.miss, g.part, g.limb }, ' ')";
+            let r = self.l.eval(&format!("local g = held:grips(); {r}"));
             let v: Vec<&str> = r.trim_matches('"').split(' ').collect();
             let num = |k: usize| v[k].parse::<f32>().unwrap();
             let mode = self.l.eval("return held:moving()").trim_matches('"').to_string();
@@ -48,26 +51,18 @@ impl Probe {
             }
             let w = self.l.g.world.borrow();
             let c = w.get(w.find("held").unwrap()).unwrap().char.as_ref().unwrap();
-            let now = ["hips", "head", "hand_l", "foot_r", "foot_l", "shin_l", "shin_r", "fore_l"]
-                .map(|b| c.anim.bone_pos(b).unwrap());
-            if let Some(old) = self.old {
-                let runs = self.l.film.len() as f32 * self.l.dt > 0.3;
-                self.jerk = now
-                    .iter()
-                    .zip(&old)
-                    .map(|(a, b)| if runs { a.distance(*b) } else { 0.0 })
-                    .fold(self.jerk, f32::max);
-            }
-            println!("DBG {:.2} {now:.2?} air {}", self.l.film.len() as f32 * self.l.dt, c.grounded);
+            let bones = ["hips", "head", "hand_l", "foot_r", "foot_l", "shin_l", "shin_r", "fore_l"];
+            let now = bones.map(|b| c.anim.bone_pos(b).unwrap());
             drop(w);
             let far = self.old.map_or([0.0; 8], |o| std::array::from_fn(|k| now[k].distance(o[k])));
-            if num(0) > 0.02 || num(1) > 0.008 || num(2) > 0.02 || far.iter().any(|d| *d > 0.2) {
+            let (t, most) = (self.l.film.len() as f32 * self.l.dt, far.iter().copied().fold(0.0, f32::max));
+            // Beim Start stellt sie sich erst hin
+            if t > 0.3 {
+                self.jerk = self.jerk.max(most);
+            }
+            if num(0) > 0.02 || num(1) > 0.008 || num(2) > 0.02 || most > 0.2 {
                 let p = self.l.film.last().unwrap().pos;
-                println!(
-                    "{:.2} s {} at {p:.2}: {r}, moved {far:.2?}",
-                    self.l.film.len() as f32 * self.l.dt,
-                    self.seen.last().unwrap()
-                );
+                println!("{t:.2} s {} at {p:.2}: {r}, moved {far:.2?}", self.seen.last().unwrap());
             }
             self.old = Some(now);
         }
@@ -128,6 +123,18 @@ fn ledges_carry_around_corners_and_up() {
     assert!(r.x > 1.4 && r.z < 6.0, "around the corner: {r}");
     let up = p.until(2.4, "y = 1,", "", "foot");
     assert!((up.y - 2.9).abs() < 0.03, "{up} {:?}", p.seen);
+    p.clean();
+}
+#[test]
+fn a_narrow_shelf_is_a_step_on_the_way_up() {
+    // Kante in 2,9 m, darüber nur 28 cm Platz und dann die nächste
+    let mut p =
+        Probe::new("absatz", &[([0.0, 1.45, 4.72], [2.0, 1.45, 1.0]), ([0.0, 2.0, 4.44], [2.0, 2.05, 1.0])], "");
+    p.run(0.6, "y = 1,", "");
+    p.until(2.0, "", "jump = true,", "hang");
+    p.run(0.4, "", "");
+    let at = p.until(4.0, "y = 1,", "", "foot");
+    assert!((at.y - 4.05).abs() < 0.03, "{at} {:?}", p.seen);
     p.clean();
 }
 #[test]

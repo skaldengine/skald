@@ -94,6 +94,7 @@ impl UserData for AudioU {
         });
         m.add_method("portal", |lua, _, (name, open): (String, f32)| {
             let done = with(lua, |w| {
+                w.renew_portals();
                 let a = w.acoustics.as_mut()?;
                 let p = a.portals.iter_mut().filter(|p| p.desc.name == name);
                 Some(p.map(|p| p.open = open.clamp(0.0, 1.0)).count())
