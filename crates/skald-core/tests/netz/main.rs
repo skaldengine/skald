@@ -9,6 +9,7 @@ mod immer;
 #[allow(dead_code)]
 #[path = "../laufen/hilfe.rs"]
 mod mensch;
+mod paar;
 mod rennen;
 mod stimme;
 mod wagen;

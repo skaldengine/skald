@@ -11,7 +11,7 @@ use skald_net::{
 };
 
 /// Mehr Beschreibungen, Wunden und wartende Nachrichten nimmt hier niemand von einem Server an
-const MOST: usize = 1 << 16;
+pub(super) const MOST: usize = 1 << 16;
 /// So lange bleibt nach einer Unterbrechung stehen, was der Server noch nicht wieder genannt hat
 const PATIENCE: Time = 2 * SEC;
 
@@ -69,13 +69,13 @@ impl Net {
             Letter::Gone(ids) => self.lost.extend(ids),
             Letter::Hurt(h) if f.hurts.len() + f.scars.len() < MOST => f.hurts.push(h),
             Letter::Felled(ids) => f.felled.extend(ids),
-            Letter::Say { message, at, args } if f.held.len() < MOST => f.held.push_back((at, now, message, args)),
+            Letter::Say { message, at, args } => f.hold(at, now, Some(f.seat), message, args),
             Letter::Heir(h) => f.name_heir(h),
             Letter::Will(all) if f.succeeds => {
                 f.door.peers = all.iter().map(|p| p.at).collect();
                 f.peers = all;
             }
-            Letter::Will(_) | Letter::Able(_) | Letter::Hurt(_) | Letter::Say { .. } => {}
+            Letter::Will(_) | Letter::Able(_) | Letter::Hurt(_) | Letter::With(_) => {}
             Letter::Kind(..) | Letter::Ready { .. } | Letter::Round { .. } | Letter::Facts { .. } => {}
         }
     }

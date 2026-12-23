@@ -18,6 +18,7 @@ local own = {
     state = true,
     field = true,
     closed = true,
+    denied = true,
     takeover = true,
 }
 
@@ -50,6 +51,8 @@ function net.move(f)
     raw:moves(f ~= nil)
 end
 function net.send(name, ...) raw:send(name, ...) end
+-- Von einem anderen vor diesem Bildschirm als dem ersten
+function net.send_as(p, name, ...) raw:send_as(p, name, ...) end
 function net.send_to(p, name, ...) raw:send_to(p, name, ...) end
 function net.send_near(pos, metres, name, ...) raw:send_near(pos, metres, name, ...) end
 function net.player(e) return raw:player(e) end
@@ -68,6 +71,11 @@ function net.host(o) raw:host(o) end
 function net.describe(o) raw:describe(o) end
 function net.join(address, o) raw:join(address, o) end
 function net.leave() raw:leave() end
+-- Der n-te vor diesem Bildschirm, 1 ist der, der immer da ist. Mit `o` nimmt er Platz: { device, view, name, token }.
+-- Zurück kommt der Mitspieler, sobald er einer ist
+function net.person(n, o) return raw:person(n, o) end
+function net.person_leaves(n) raw:person_leaves(n) end
+function net.hands() return raw:hands() end
 function net.invite() return raw:invite() end
 
 -- Ohne Funktion hört die Suche auf

@@ -27,8 +27,10 @@ impl Net {
             Role::Follow(f) => f.door.leave(&mut *f.line, now),
             Role::Roll(r) => r.close(LEFT, now),
         }
+        self.hang_up_mates();
     }
     pub(super) fn alone(&mut self) {
+        self.hang_up_mates();
         let orphan = match std::mem::replace(&mut self.role, Role::Alone) {
             Role::Follow(f) if f.here.is_some() => Some(Orphan { kinds: f.kinds, heir: false }),
             _ => None,
@@ -36,8 +38,10 @@ impl Net {
         let led = orphan.is_some();
         // Wer nur zusah, bekommt jetzt den ersten Platz
         let stays = Some(*self.me.get_or_insert(0)).filter(|k| !self.is_watcher(*k));
+        let here = self.locals();
         for k in 0..self.players.len() {
-            if let Some(p) = self.players[k].take_if(|p| Some(k) != stays && (led || !p.bot)) {
+            let sits = Some(k) == stays || (here.iter().any(|l| l.0 == k) && !self.is_watcher(k));
+            if let Some(p) = self.players[k].take_if(|p| !sits && (led || !p.bot)) {
                 let (why, n) = ("the game was closed".into(), p.serial);
                 self.deeds.push(if led { Deed::Player(k, false, n) } else { Deed::Leave(k, why, n) });
                 self.parted.push((k, p));
@@ -47,6 +51,7 @@ impl Net {
         self.me = Some(me);
         self.players[me].get_or_insert_with(|| Player::new("Player 1"));
         self.deeds.extend(stays.is_none().then_some(Deed::Join(me)));
+        self.settle_mates();
         self.orphan = orphan;
     }
     /// Der Server ist weg: Was hier steht, gehört jetzt diesem Programm

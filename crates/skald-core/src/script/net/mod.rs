@@ -3,6 +3,7 @@
 mod frame;
 mod heap;
 mod lobby;
+mod persons;
 mod player;
 mod value;
 mod voice;
@@ -79,8 +80,12 @@ fn pack(lua: &Lua, n: &mut Net, m: &Message, args: MultiValue) -> R<Vec<V>> {
     m.args.iter().enumerate().map(one).collect()
 }
 /// Schicken, und zwar auch an sich selbst, wenn beide Seiten hier sind. `to`: Plätze, ohne sie alle
-fn send(lua: &Lua, name: &str, to: Option<Vec<usize>>, args: MultiValue) -> R<()> {
+/// `by`: wer vor diesem Bildschirm es schickt
+fn send(lua: &Lua, name: &str, by: Option<usize>, to: Option<Vec<usize>>, args: MultiValue) -> R<()> {
     net(lua, |n| {
+        // In `net.move` spricht der, dessen Figur gerade geht
+        let walks = || n.moving.and_then(|e| n.player_of(e)).filter(|k| n.is_local(*k));
+        let by = by.or_else(walks).or(n.me);
         let k = message(n, name)?;
         let m = n.rules.messages[k].clone();
         if n.leads() && args.iter().any(Value::is_userdata) {
@@ -101,18 +106,22 @@ fn send(lua: &Lua, name: &str, to: Option<Vec<usize>>, args: MultiValue) -> R<()
             if to.is_some() || m.from == From::Server {
                 return bad(format!("message '{name}': only the server may send this"));
             }
-            n.ask(k, args);
+            if let Some(by) = by {
+                n.ask(by, k, args);
+            }
             return Ok(());
         }
         if m.from == From::Client {
-            if to.is_some() || n.me.is_none() {
+            if to.is_some() || by.is_none() {
                 return bad(format!("message '{name}' has from = \"client\" in net.toml, the server cannot send it"));
             }
-            n.deeds.push(Deed::Say { message: k, from: n.me, args });
+            n.deeds.push(Deed::Say { message: k, from: by, to: None, args });
             return Ok(());
         }
-        if n.me.is_some_and(|me| to.as_ref().is_none_or(|t| t.contains(&me))) {
-            n.deeds.push(Deed::Say { message: k, from: None, args: args.clone() });
+        // Hier hört es einer für alle, die es angeht
+        let hears = |k: &usize| to.as_ref().is_none_or(|t| t.contains(k));
+        if let Some(me) = n.locals().into_iter().map(|l| l.0).find(hears) {
+            n.deeds.push(Deed::Say { message: k, from: None, to: Some(me), args: args.clone() });
         }
         n.tell(to.as_deref(), k, args);
         Ok(())
@@ -128,6 +137,15 @@ impl UserData for NetU {
         f.add_field_method_get("me", |lua, _| {
             let me = net(lua, |n| Ok(n.me.and_then(|k| seat(n, k))))?;
             someone(lua, me)
+        });
+        // Alle vor diesem Bildschirm, der erste zuerst
+        f.add_field_method_get("persons", |lua, _| {
+            let all: Vec<_> = net(lua, |n| Ok(n.locals().into_iter().filter_map(|l| seat(n, l.0)).collect()))?;
+            all.into_iter().map(|(k, s)| who(lua, k, s)).collect::<R<Vec<_>>>()
+        });
+        f.add_field_method_get("hearer", |lua, _| {
+            let who = net(lua, |n| Ok(n.mates.hearer.and_then(|k| seat(n, k))))?;
+            someone(lua, who)
         });
         f.add_field_method_get("players", |lua, _| {
             let all: Vec<_> = net(lua, |n| Ok(n.seats().map(|(k, p)| (k, p.serial)).collect()))?;
@@ -157,9 +175,15 @@ impl UserData for NetU {
         });
         // Fehler, wenn es diese Nachricht nicht gibt
         m.add_method("knows", |lua, _, n: String| net(lua, |net| message(net, &n).map(drop)));
-        m.add_method("send", |lua, _, (n, args): (String, MultiValue)| send(lua, &n, None, args));
+        m.add_method("send", |lua, _, (n, args): (String, MultiValue)| send(lua, &n, None, None, args));
+        m.add_method("send_as", |lua, _, (p, n, args): (PlayerU, String, MultiValue)| {
+            if !net(lua, |n| Ok(n.is_local(p.seat)))? {
+                return bad("net.send_as: this player does not sit at this computer, see net.persons");
+            }
+            send(lua, &n, Some(p.seat), None, args)
+        });
         m.add_method("send_to", |lua, _, (p, n, args): (PlayerU, String, MultiValue)| {
-            send(lua, &n, Some(vec![p.seat]), args)
+            send(lua, &n, None, Some(vec![p.seat]), args)
         });
         m.add_method("send_near", |lua, _, (at, r, n, args): (V3, f32, String, MultiValue)| {
             let near = net(lua, |n| {
@@ -172,7 +196,7 @@ impl UserData for NetU {
                     near.map(|p| p.0).collect::<Vec<_>>()
                 })
             })?;
-            send(lua, &n, Some(near), args)
+            send(lua, &n, None, Some(near), args)
         });
         m.add_method("player", |lua, _, e: Ent| {
             let p = net(lua, |n| Ok(n.player_of(e.0).and_then(|k| seat(n, k))))?;
@@ -236,6 +260,7 @@ impl UserData for NetU {
             })
         });
         lobby::methods(m);
+        persons::methods(m);
         voice::methods(m);
     }
 }
