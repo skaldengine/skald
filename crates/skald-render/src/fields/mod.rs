@@ -9,7 +9,7 @@ mod shelf;
 mod store;
 
 pub use crowd::{Crowd, Dress, Gait, MOST_WALKERS, Walker};
-pub(crate) use meadow::{Bed, Soil};
+pub(crate) use meadow::{Bed, Soil, uneven};
 pub use meadow::{Growth, Sort};
 pub use near::Near;
 pub(crate) use store::FieldSet;

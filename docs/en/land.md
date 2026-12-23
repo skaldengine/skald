@@ -410,7 +410,7 @@ far = 90
 | `girth` | `[0.9, 1.1]` | Width compared with its height |
 | `spread` | 0.2 | Trees (`far` from 600) grow wider by this part where they stand free or at the edge of a wood |
 
-A wood looks like one when its edge is soft: give it a second row with the same models, `scale = [0.3, 0.8]`, `far = 450` and `where = { cover = [0.1, 0.55] }`, which puts young trees where the wood begins. From 700 m on, crowns are also painted on the ground in the mean colour of the trees, so that a wood stays closed when its trees thin out.
+A wood looks like one when its edge is soft: give it a second row with the same models, `scale = [0.3, 0.8]`, `far = 450` and `where = { cover = [0.1, 0.55] }`, which puts young trees where the wood begins. Kinds with `far` from 1000 thin out over the last 60 % of their range, and the trees that are left get a little wider. From 700 m on, crowns are also painted on the ground in the mean colour of the trees, so that a wood stays closed when its trees thin out.
 
 Grass ends 75 m from the camera at the latest and gets thinner towards that. Do not plant single blades: a model that is a patch of about a metre with more than 200 loose blades keeps its shape from afar, because blades then join into wider ones instead of disappearing. `per_m2` between 1 and 2 is dense with such patches.
 
