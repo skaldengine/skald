@@ -1,10 +1,10 @@
 # Downloads the models, textures and sounds of the two demo games (about 3 GB) into cache/art.
 # Needed only for the demos. A game made with "skald new" brings its own files.
-# Usage: powershell -ExecutionPolicy Bypass -File scripts/assets.ps1
+# Usage: powershell -ExecutionPolicy Bypass -File scripts/demos/assets.ps1
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 $base = "https://github.com/vibec-studios/skald/releases/download/v0.0.1"
-$root = Split-Path $PSScriptRoot -Parent
+$root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $tmp = Join-Path $root "cache\download"
 New-Item -ItemType Directory -Force $tmp | Out-Null
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12

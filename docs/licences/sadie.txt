@@ -1,0 +1,3 @@
+The filters for headphones (crates/skald-sound/data/head.bin) are computed from the SADIE II database of the
+University of York, https://www.york.ac.uk/sadie-project/database.html. It is under the Apache License 2.0, whose
+text is in the file LICENSE of Skald.

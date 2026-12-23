@@ -4,7 +4,7 @@
 
 ```sh
 skald edit                          # game and scene of last time
-skald --game mygame edit --scene harbour
+skald edit --scene harbour
 ```
 
 It reads and writes the same text files as everybody else. Comments, order and spelling of the files stay as they are. An agent or a text editor may change the same scene at the same time: the change appears in the picture, glows violet for a moment and is a step in the history like any other. If both sides changed the same key of the same thing, the history panel asks which one to keep. Everything else is merged.

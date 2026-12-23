@@ -21,7 +21,7 @@ It compiles every script, reads all scenes, materials, characters, clips and cut
 A bot is a script in `bots/` that returns a function. The engine calls it every frame and uses the result as input. It sees the same world as the game's own scripts.
 
 ```lua
--- scene: winterwacht
+-- scene: arena
 -- time: 180
 -- Walks to the altar and fights.
 return function(dt)
@@ -80,7 +80,7 @@ A recording is only valid for the version of the game it was made with.
 ```toml
 [[picture]]
 name = "altar"
-scene = "winterwacht"
+scene = "arena"
 at = 3
 cam = [1.7, 1.6, 2.3]
 target = [0, 0.8, 0]
