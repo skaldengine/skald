@@ -339,8 +339,8 @@ The screen is always 1080 units high and `ui.width` wide, whatever the resolutio
 | `ui:line(x, y, x2, y2, thickness, color)` | With round ends |
 | `ui:frame(x, y, w, h, thickness, color, radius)` | Outline, the thickness grows inwards |
 | `ui:backdrop(k)` | Blur the game behind the interface, 0…1 |
-| `ui:project(pos)` | `x, y, visible` of a point in the world |
-| `ui:ray(x, y)` | The way back: start and direction of the view ray through a point of the screen, for `world:ray` |
+| `ui:project(pos, view)` | `x, y, visible, ahead` of a point in the world. On a split screen `visible` also means inside that picture, `ahead` only in front of the camera |
+| `ui:ray(x, y, view)` | The way back: start and direction of the view ray through a point of the screen, for `world:ray`. On a split screen it belongs to the picture that lies there, or to the one you name |
 
 `ui:text` uses the font `text` of [`ui.toml`](texts.md#fonts). A game without that file has one font: the built-in one has capitals only, lower-case letters appear as small capitals. Or turn a TTF or OTF file into `font.png` and `font.json` in the game folder, with Python in the folder of the engine: `python scripts/font.py Cinzel.ttf path/to/mygame --weight 500`.
 

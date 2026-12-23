@@ -97,6 +97,14 @@ impl World {
         let r = self.panes.layout.rects(self.panes.count()).get(k).copied().unwrap_or([0.0, 0.0, 1.0, 1.0]);
         [r[0] * self.ui.width, r[1] * 1080.0, r[2] * self.ui.width, r[3] * 1080.0]
     }
+    /// Welches Bild an dieser Stelle des Bildschirms liegt
+    pub fn pane_at(&self, x: f32, y: f32) -> usize {
+        let on = |k: &usize| {
+            let [l, t, w, h] = self.pane(*k);
+            x >= l && y >= t && x <= l + w && y <= t + h
+        };
+        (0..self.panes.count()).find(on).unwrap_or(0)
+    }
     /// Striche zwischen den Bildern, unter allem, was das Spiel danach zeichnet
     pub(crate) fn pane_lines(&mut self) {
         let g = self.panes.gap;

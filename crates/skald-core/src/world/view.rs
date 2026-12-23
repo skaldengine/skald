@@ -56,7 +56,7 @@ impl World {
             plan: self.sim.as_ref().and_then(|l| l.ground_plan()),
             ..Default::default()
         };
-        self.ui.hand_over(&mut v, self.pane(self.panes.now));
+        self.ui.hand_over(&mut v, self.pane(self.panes.now), self.panes.now);
         v
     }
     /// Kamera mit dem Wackeln von `cam:shake`
