@@ -34,7 +34,7 @@ impl World {
         (a.ozone, a.altitude, a.night) = (s.ozone, s.altitude, k.night);
         // Sterne erscheinen, sobald der Himmel dunkel genug ist. Vollmond überstrahlt die schwachen
         a.stars = s.stars * k.night.powi(2) * (1.0 - 0.45 * k.ground.length().min(1.0));
-        a.glow = 0.0065 * k.night;
+        a.glow = 0.011 * k.night;
         a.moon_size = (s.moon_size * 0.5).to_radians();
         env.sun_angle = k.dir.z.atan2(k.dir.x).to_degrees();
         env.sun_height = k.dir.y.asin().to_degrees();
@@ -78,6 +78,10 @@ impl Weather {
         // Unter dichten Wolken öffnet sich das Auge
         let dark = smooth(0.55, 0.95, n.clouds) * n.density.min(1.2);
         env.exposure *= 1.0 + 0.42 * dark;
+        // Tiefe Sonne im Nebel blendet
+        let milk = (n.bank * 26.0 + n.fog * 60.0).min(1.0) * (1.0 - dark).max(0.0);
+        let low = smooth(-2.0, 3.0, env.sun_height) * smooth(38.0, 14.0, env.sun_height);
+        env.exposure *= if env.moon { 1.0 } else { 1.0 - 0.45 * milk * low };
         a.bow = d.rainbow * self.bow(env);
     }
     /// Regenbogen: gegenüber hängt noch Regen, während die tiefe Sonne schon wieder durchkommt
