@@ -1,7 +1,7 @@
 //! Fertig gerechnete Raster aufheben. Der Name ist die Prüfsumme all dessen, wovon sie abhängen.
 use super::{Keep, Sources, grid::Whole};
 use crate::{
-    desc::{LandDesc, LayerKind, SplineDesc, SplineKind},
+    desc::{LandDesc, LayerDesc, LayerKind, SplineDesc, SplineKind},
     field::Field,
     line::{Line, River},
     shape::Lake,
@@ -36,11 +36,17 @@ pub(super) fn hash(d: &LandDesc, early: usize, from: &Sources) -> Result<u64> {
     };
     let mut text = toml::to_string(&shape).context("the land cannot be written down")?;
     text.push_str(&format!("#{VERSION}"));
-    for l in shape.layer.iter().filter(|l| l.kind == LayerKind::Image && !l.off) {
+    text.push_str(&images(&shape.layer, from)?);
+    Ok(XxHash3_64::oneshot(text.as_bytes()))
+}
+/// Von einem Bild steht in der Beschreibung nur der Name. Was darin ist, zählt auch
+pub(super) fn images(layer: &[LayerDesc], from: &Sources) -> Result<String> {
+    let mut text = String::new();
+    for l in layer.iter().filter(|l| l.kind == LayerKind::Image && !l.off) {
         let b = (from.read)(&l.file).with_context(|| format!("[[layer]] '{}'", l.name))?;
         text.push_str(&format!("#{:x}", XxHash3_64::oneshot(&b)));
     }
-    Ok(XxHash3_64::oneshot(text.as_bytes()))
+    Ok(text)
 }
 pub fn file(hash: u64) -> String {
     format!("{hash:016x}.land")

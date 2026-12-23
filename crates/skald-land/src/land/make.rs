@@ -1,6 +1,6 @@
 //! Ein Land ausrechnen.
 use super::{
-    Keep, Land, Sources, Use, cache,
+    Land, Sources, Use, cache,
     grid::{form, grid, split},
     maps,
 };
@@ -72,7 +72,7 @@ impl Land {
             took: whole.took,
         };
         land.maps = maps::make(&land);
-        land.lay_lines(from.keep)?;
+        land.lay_lines(from)?;
         for (i, g) in land.desc.ground.iter().enumerate() {
             let m = land.mask(&g.place, 700 + i as u32).with_context(|| format!("[[ground]] '{}'", g.name))?;
             land.grounds.push(m);
@@ -88,7 +88,7 @@ impl Land {
         Ok(land)
     }
     /// Jetzt steht der Boden: Straßen bekommen ihre Höhe, jede kennt die vor ihr
-    fn lay_lines(&mut self, keep: Option<&dyn Keep>) -> Result<()> {
+    fn lay_lines(&mut self, from: &Sources) -> Result<()> {
         let count = self.lines.iter().filter(|l| l.river.is_none()).count();
         let ready: Vec<Line> = self.lines.drain(..count).collect();
         // Während eine entsteht, liegen nur die fertigen da
@@ -96,7 +96,7 @@ impl Land {
         self.lines = rivers.clone();
         let mut done: Vec<Line> = vec![];
         for l in ready {
-            let knots = self.trail(&l.desc, keep)?;
+            let knots = self.trail(&l.desc, from)?;
             let over = |p: Vec2| self.water(p).or_else(|| self.water_beside(p));
             let ground = |x: f32, z: f32| {
                 let p = Vec2::new(x, z);

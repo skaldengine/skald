@@ -52,6 +52,9 @@ function net.send_near(pos, metres, name, ...) raw:send_near(pos, metres, name, 
 function net.player(e) return raw:player(e) end
 function net.rewind(p, f) return raw:rewind(p, f) end
 function net.ray(from, dir, metres, without) return raw:ray(from, dir, metres, without) end
+-- Solange an, geht das Mikrofon dieses Spielers hinaus, wenn er eines erlaubt hat
+function net.talk(on) raw:talk(on and true or false) end
+function net.voice_to(who) raw:voice_to(who) end
 function net.stats() return raw:stats() end
 
 -- `ban`: Sekunden, in denen von dieser Adresse niemand mehr hereinkommt

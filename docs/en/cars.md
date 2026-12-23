@@ -4,7 +4,7 @@ A car is a text file. `cars/gt.toml` holds masses, springs, tyres, engine, gearb
 
 ```toml
 # cars/kestrel.toml
-preset = "gt"                # start from hatchback, muscle, gt, rally, kart or truck
+preset = "gt"                # start from hatchback, muscle, gt, rally, kart, truck or bike
 title = "Kestrel R"
 model = "kestrel"            # the body, wheels are models of their own
 mass = 1435
@@ -52,6 +52,7 @@ The origin of a car is on the ground, in the middle between the axles. Forward i
 | `size` | Length, width, height in m. The body that hits walls, and the base for the inertia |
 | `clearance` | Free space under the floor, m |
 | `wheelbase` | Distance between the axles, m |
+| `tank` | Litres of fuel. 0 = never runs dry. A dry tank stops the engine. The weight of the fuel is not simulated |
 | `inertia` | Around pitch, yaw and roll in kg m². Without it, it is estimated from size and mass |
 | `model`, `paint` | Model of the body, materials to exchange as in [`[[entity]]`](scene-format.md#entity-a-thing) |
 | `eyes` | Eyes of the driver for the cockpit camera, `[x, y, z]` |
@@ -64,7 +65,7 @@ The origin of a car is on the ground, in the middle between the axles. Forward i
 | `radius`, `width`, `wheel_mass` | Of one wheel: m, m, kg |
 | `wheel` | Model, its axle lies along x and its outside faces +x. It is turned for the other side |
 | `caliper` | Model that steers and springs but does not turn |
-| `tyre` | `road`, `sport`, `semi`, `slick`, `rain`, `gravel`, `offroad`, `kart`, `truck`, or one of the game's [own](#tyres) |
+| `tyre` | `road`, `sport`, `semi`, `slick`, `rain`, `gravel`, `offroad`, `kart`, `truck`, `bike`, or one of the game's [own](#tyres) |
 | `spring` | N/mm at the wheel |
 | `damping` | `[pressing in, letting out]`, 1 = critical. Fast bumps are damped less, as in a real damper |
 | `bar` | Anti-roll bar, N/mm at the wheel. More at the front makes the car push, more at the rear makes it turn |
@@ -73,6 +74,22 @@ The origin of a car is on the ground, in the middle between the axles. Forward i
 | `gain` | How much of the roll of the body the suspension takes out of the camber, 0–1 |
 | `roll_centre` | Height in m |
 | `anti` | How much of the diving and squatting the links take up, 0–1 |
+
+### `[lean]`
+
+A motorcycle: `most` (48) degrees it leans at most, a little later the pegs touch down, and `quick` (150), how many degrees per second the rider throws it over. Start from `preset = "bike"`.
+
+```toml
+# cars/hornet.toml
+preset = "bike"
+model = "hornet"              # with the rider on it, or the rider as cabin.driver
+[front]
+wheel = "hornet_front"        # one wheel per axle, in the middle
+[rear]
+wheel = "hornet_rear"
+```
+
+It is computed with two half wheels per axle, close together, so `spring`, `wheel_mass` and the `spring` of the tyre are those of one half. `steer` is the lean the rider wants, the handlebar follows the lean the machine really has. The rider keeps the balance with a limited force: who leans farther than the tyres hold, or gets hit, falls and slides on. `car.fallen` tells it, `car:reset()` on a track or `car:place` picks it up; drivers do so by themselves. With `help` from 0.5 it leans only as far as the tyres hold, and the wheels stay on the ground when you brake or accelerate; with 1 it does not fall. No model comes with the engine, and the rider does not come off.
 
 ### `[steering]`
 
@@ -121,6 +138,7 @@ Models that belong to the car but are not part of its body. All are optional and
 | `lamps.brake`, `lamps.front`, `lamps.reverse` | Models with an `emissive` material. In the body of the car such a material always glows: instruments. Their [`glow`](scene-format.md#entity-a-thing) follows the pedal, `car.lights` and the reverse gear |
 | `lamps.beam`, `lamps.beam_at` | 0, `[0, 0.65, -2.1]`: power of the light both headlamps throw together, 1 = 10 candela, and where it starts. 1500 is a good low beam |
 | `lamps.glow` | `[0.12, 1.0]`: of the brake lamps with the lights on, and when braking |
+| `lamps.breaks` | 0 = never. Speed of a crash in m/s from which the lamps at that end stay dark until `car:repair()`. Reported as `on("part", …)` with the name `front lamps` or `rear lamps` |
 
 ### `[[wiper]]`
 
@@ -149,6 +167,8 @@ mass = 6
 
 Below that speed it hangs askew first. `car:repair()` puts everything back.
 
+What a car hits gives way too. Things in [`breakables.toml`](physics.md#things-that-break) break, and a car that goes through a fence loses only the speed the fence cost and is hurt accordingly. The trunks of a [landscape](land.md#biomes) snap if they are thin: about 20 km/h for 10 cm, 130 km/h for 20 cm, and nothing gets through 30 cm. In `impacts.toml` the body of a car is the material `car`.
+
 ### Tyres
 
 A tyre is a table in the car file or a file in `tyres/`:
@@ -171,6 +191,11 @@ grip = 1.02
 | `wear` | 1 = a road tyre |
 | `wet`, `loose` | Grip on wet asphalt and on gravel, grass, sand, relative to `grip` |
 | `spring` | N/mm of the tyre itself |
+| `round` | 0 = flat like on a car, 1 = round like on a motorcycle: leaning costs no grip |
+
+Tyres get warm where they slide and roll, wear down, and hold less when they are cold, too hot or worn. A road tyre lasts for an evening; `car.thirst` or `wear` of [`race.start`](racing.md#race) makes it matter in a short race. One that is worn through goes flat, and so does one that `car:puncture(wheel)` or, in a race with [pit stops](racing.md#pit-stops), a hard crash next to it slits open.
+
+In standing water a tyre begins to float: the deeper the water and the faster the car, the less of it touches the road. Rain tyres hold on longer (`wet`), worn ones less long, and the rear wheels run where the front ones have pushed the water aside. `wheels[i].float` tells how far it has got.
 
 ## Help for the driver
 
@@ -200,8 +225,16 @@ nil if the thing is not a car. Inputs stay until they are changed.
 | `g` | v3 in g: x to the right, y up, z back. Braking is negative z |
 | `slip` | Largest sliding of a wheel: 1 = at its best, more = it slides |
 | `angle` | Degrees between where it points and where it goes: drifting |
-| `wheels` | Four tables, front left, front right, rear left, rear right: `load` (N), `slip`, `angle`, `heat`, `wear`, `surface`, `wet`, `touching`, `travel` (0–1), `spin` (rad/s), `pos` |
+| `wheels` | Four tables, front left, front right, rear left, rear right: `load` (N), `slip`, `angle`, `heat`, `wear`, `surface`, `wet`, `touching`, `travel` (0–1), `spin` (rad/s), `float` (0–1, how much of it swims on water), `flat` (0–1, how much air is missing), `pos` |
+| `fuel`, `tank` | Litres left, and how many fit in |
+| `thirst` | 1. Tyres and fuel go this many times as fast |
+| `tyres`, `make_tyres` | Names of the tyres front and rear, now and as built |
+| `car:fit(name)` | New tyres: a name, `{ front = …, rear = … }`, or nothing for the same again |
+| `car:puncture(wheel, seconds)` | Wheel 1–4 loses its air within this time (1) |
+| `limiter` | m/s the engine does not go beyond, for pit lanes. nil = off |
+| `car:mend(share)` | Takes away this share of the damage (1) |
 | `airborne` | Seconds since the last wheel left the ground |
+| `lean`, `fallen` | Degrees it leans to the right; does a [motorcycle](#lean) lie on its side? |
 | `damage` | 0–1 |
 | `scratches` | Front, rear, left, right, each 0–1: paint that crashes and walls have scraped off. Can be set |
 | `dirt` | 0–1, comes from loose ground and wet roads. Can be set, `car.dirt = 0` washes it |
@@ -212,6 +245,7 @@ nil if the thing is not a car. Inputs stay until they are changed.
 | `manned` | false = the model `cabin.driver` is not drawn, because somebody else sits there or nobody |
 | `track`, `lap`, … | See [Racing](racing.md) |
 | `car:place(pos, yaw, speed)` | Put it somewhere, standing or rolling |
+| `car:course(points, o)` | A driver for a way of its own, see [Without a track](racing.md#without-a-track) |
 | `car:repair()` | New tyres, all parts back |
 | `car:state()`, `car:restore(t)` | Everything that moves, as a table, for ghosts and networks |
 
@@ -243,7 +277,7 @@ One seat holds one character; `e:sit` reports an error if somebody is there. Who
 | Function | |
 |---|---|
 | `drive.input(car, dt)` | Reads the actions `throttle`, `brake`, `steer_left`, `steer_right`, `handbrake`, `shift_up`, `shift_down`, `camera` and `reset` if `input.toml` has them, otherwise the movement stick and `jump`. Keys are smoothed, sticks get a curve. |
-| `drive.camera(car, dt)` | Moves the camera. `drive.view` is `chase`, `far`, `bonnet`, `cockpit`, `bumper` or `tv`; the action `camera` changes it. |
+| `drive.camera(car, dt)` | Moves the camera. `drive.view` is `chase`, `far`, `bonnet`, `cockpit`, `bumper` or `tv`; the action `camera` changes it. For [replays](racing.md#replays) and films there are also `heli`, `side`, `wheel`, `back` (from the roof to the rear) and `nose` (from the front onto the windscreen). |
 | `drive.rumble(car)` | Motors of the gamepad: engine, kerbs, sliding, crashes. Part of `input`. |
 | `drive.hud(car)` | Speed, gear, revs, tyres, in the font `race` of [`ui.toml`](texts.md#fonts) if there is one |
 

@@ -1,5 +1,9 @@
 -- Rennen: Aufstellung, Ampel, Plätze, Ergebnis und Meisterschaft. Runden und Zeiten zählt das Programm selbst.
-local R = { state = "none", laps = 3, clock = 0, lights = 0, ghost = require("skald/race/ghost") }
+local R = {
+    state = "none", laps = 3, clock = 0, lights = 0,
+    ghost = require("skald/race/ghost"), pit = require("skald/race/pit"),
+    replay = require("skald/race/replay"),
+}
 local cars, done = {}, {}
 -- Dazugestellte Gegner, und Autos von Menschen, die der Computer nach dem Ziel ausrollen lässt
 local extra, lent = {}, {}
@@ -20,6 +24,7 @@ local function ahead(a, b)
 end
 
 function R.start(o)
+    R.replay.stop()
     local track = assert(world:track(), "race.start needs a track: set track in the scene")
     for _, e in extra do
         if e.alive then e:remove() end
@@ -61,6 +66,7 @@ function R.start(o)
         local c = e.car
         c:repair()
         c:grid(i)
+        c.thirst = o.wear or 1
         c.held = not o.rolling
         if o.watch or not table.find(own, e) then
             local better = level + (#cars / 2 - i) * 0.012 + rand(-0.02, 0.02)
@@ -68,6 +74,8 @@ function R.start(o)
                 or { level = clamp(better, 0, 1.1), brave = rand(0.3, 0.8), mistakes = 0.15 * (1.1 - level) + 0.02 }
         end
     end
+    R.pit.start(cars, o.pits)
+    if o.replay then R.replay.record(cars, o.replay) end
     R.players, R.player, R.state = own, own[1], "grid"
     since, hold = 0, nil
 end
@@ -127,8 +135,12 @@ on("lap", function(e)
     end
 end)
 on_tick(function(dt)
+    -- Während der Wiederholung steht das Rennen
+    if R.replay.on then return R.replay.step(dt) end
+    R.replay.watch(dt)
     if R.state == "racing" or R.state == "finished" then
         R.clock += dt
+        R.pit.step(dt, R.laps, R.state == "racing")
     elseif R.state ~= "none" then
         count(dt)
     end
@@ -164,6 +176,7 @@ function R.place(e)
     return 0
 end
 function R.hud(o)
+    if R.replay.on then return R.replay.hud() end
     local hud = require("skald/race/hud")
     if not (o and o.pane) then return hud.draw(R, o) end
     require("skald/drive/hud").pane(o.pane, function(wide, high) hud.draw(R, o, wide, high) end)
@@ -175,7 +188,11 @@ function R.leave(e)
     if not i then return end
     table.remove(R.players, i)
     R.player = R.players[1]
-    if e.alive then e.car.driver = { level = R.options.level or 0.8 } end
+    if e.alive then
+        e.car.driver = { level = R.options.level or 0.8 }
+        -- Stand er gerade an der Box, hält ihn sonst niemand mehr fest, und niemand lässt ihn los
+        if R.state == "racing" then e.car.held = false end
+    end
     table.insert(extra, e)
     if R.state == "racing" and #R.players > 0 then finish() end
 end

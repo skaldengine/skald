@@ -90,6 +90,8 @@ fn first(at: &str, name: &str) -> Value {
             v[&w.key] = json!(if name.is_empty() { "new" } else { name });
         }
     }
+    // Eine Art muss dastehen, welche, wählt man danach
+    all.iter().filter(|w| w.need && !w.choice.is_empty()).for_each(|w| v[&w.key] = json!(w.choice[0]));
     let empty = v.as_object().is_some_and(|o| o.is_empty());
     if let Some(w) = all.iter().find(|w| empty && !w.default.is_null()) {
         v[&w.key] = w.default.clone();

@@ -1,4 +1,5 @@
 //! Ein Server und mehrere Mitspieler an einer gerechneten schlechten Leitung.
+mod bild;
 mod erbe;
 #[allow(dead_code)]
 #[path = "../hilfe/mod.rs"]
@@ -8,6 +9,7 @@ mod immer;
 #[path = "../laufen/hilfe.rs"]
 mod mensch;
 mod rennen;
+mod stimme;
 mod zurueck;
 
 use skald_asset::MeshInfo;

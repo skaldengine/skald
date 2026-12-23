@@ -13,14 +13,18 @@ mod look;
 pub mod proj;
 mod shapes;
 mod signs;
+pub mod stick;
 mod surface;
 mod timeline;
 pub mod tools;
+mod ways;
 
 pub use cam::{Cam, Side};
+pub use dots::turned;
 pub use gizmo::world as place_of;
 pub use look::{Look, Shade, Space, Tool};
 pub use proj::Proj;
+pub use ways::{short, street};
 
 use crate::{
     editor::Cx,

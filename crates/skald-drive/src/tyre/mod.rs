@@ -92,10 +92,17 @@ impl Tyre {
         let base = s.grip * (1.0 + (d.loose - 1.0) * s.loose);
         let damp = p.wet.min(1.0);
         let wet = 1.0 + (d.wet * (1.0 - s.slick) - 1.0) * damp * (1.0 - 0.6 * s.loose);
-        // Aufschwimmen: stehendes Wasser trägt den Reifen, je schneller und je breiter, desto früher
-        let deep = (p.wet - 1.0).max(0.0);
-        let float = 1.0 - 0.85 * crate::smooth(17.0, 38.0, p.speed * (deep * 0.35).min(1.2) * (1.35 - d.wet * 0.7));
+        let float = 1.0 - self.float(p.wet, p.speed);
         d.grip * heavy.max(0.4) * base * wet * float * p.extra
+    }
+    /// Aufschwimmen: stehendes Wasser trägt den Reifen, je schneller und je breiter, desto früher. Anteil der Haftung,
+    /// der dabei fehlt
+    pub fn float(&self, wet: f32, speed: f32) -> f32 {
+        let deep = (wet - 1.0).max(0.0);
+        if deep <= 0.0 {
+            return 0.0;
+        }
+        0.85 * crate::smooth(17.0, 38.0, speed * (deep * 0.35).min(1.2) * (1.35 - self.desc.wet * 0.7))
     }
     /// `slip`: (Rad schneller als die Straße, Tangens des Winkels), positiv heißt Kraft nach vorn und nach rechts
     pub fn force(&self, slip: Vec2, p: &Patch) -> Force {
@@ -104,7 +111,7 @@ impl Tyre {
         }
         let best = self.best(p.surface);
         // Sturz schiebt den Reifen zur Seite, in die er sich neigt; zu viel davon kostet Aufstandsfläche
-        let lean = p.camber.clamp(-0.35, 0.35);
+        let lean = p.camber.clamp(-0.35, 0.35) * (1.0 - self.desc.round);
         let q = Vec2::new(slip.x, slip.y + lean * 0.16) / best;
         let rho = q.length();
         let mu = self.grip(p);
@@ -117,7 +124,7 @@ impl Tyre {
         let k = if rho > 1e-3 { share(rho) / rho } else { self.hard.b * self.hard.c };
         // Der Rand auf der falschen Seite trägt zu viel: dieser Sturz kostet
         let wrong = lean + q.y.clamp(-1.0, 1.0) * -0.045;
-        let flat = 1.0 - (wrong * wrong * 9.0).min(0.25);
+        let flat = 1.0 - (wrong * wrong * 9.0).min(0.25) * (1.0 - self.desc.round);
         let f = Vec2::new(q.x, q.y * 0.98 * flat) * (k * most);
         let trail = self.relax.y * 0.11 * (p.load / self.load).sqrt() * (1.0 - rho * 0.9).clamp(-0.06, 1.0);
         Force { f, rho, most, align: -f.y * trail, stiff: k * most / best.x }

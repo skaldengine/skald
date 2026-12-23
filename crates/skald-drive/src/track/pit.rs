@@ -1,0 +1,147 @@
+//! Die Boxengasse: ein Streifen neben der Straße, auf dem man langsam fährt, und Stände, vor denen man hält.
+use super::{
+    desc::Side,
+    road::{Place, Road},
+};
+use crate::smooth;
+use anyhow::{Result, ensure};
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
+#[serde(default, deny_unknown_fields)]
+pub struct PitDesc {
+    /// Hier gilt das Tempo, Meter entlang der Straße
+    pub from: f32,
+    pub to: f32,
+    pub side: Side,
+    /// Meter vom Rand der Straße bis zur Mitte der Gasse und bis zur Mitte der Stände
+    pub lane: f32,
+    pub stand: f32,
+    pub stands: u32,
+    /// m/s
+    pub speed: f32,
+    /// Auf so vielen Metern davor und danach wechselt man hinüber
+    pub blend: f32,
+}
+impl Default for PitDesc {
+    fn default() -> Self {
+        let (from, to, side) = (0.0, 0.0, Side::Right);
+        Self { from, to, side, lane: 5.0, stand: 9.0, stands: 12, speed: 22.0, blend: 70.0 }
+    }
+}
+impl PitDesc {
+    pub fn check(&self) -> Result<()> {
+        ensure!(self.to > self.from + 30.0, "pit.to has to lie at least 30 m behind pit.from");
+        ensure!(self.side != Side::Both, "pit.side is \"left\" or \"right\"");
+        ensure!(self.stand > self.lane && self.lane > 0.0, "pit.stand has to be farther from the road than pit.lane");
+        ensure!(self.stands > 0 && self.speed > 1.0, "pit.stands and pit.speed have to be above 0");
+        Ok(())
+    }
+}
+/// Die Gasse in Fahrtrichtung: Anfang und Länge, rechts oder links
+#[derive(Clone, Copy, Debug)]
+pub struct Pit {
+    pub from: f32,
+    pub len: f32,
+    side: f32,
+    lane: f32,
+    stand: f32,
+    stands: u32,
+    pub speed: f32,
+    blend: f32,
+}
+/// So weit vor und nach dem Stand biegt man ein und aus
+const TURN: f32 = 16.0;
+
+impl Road {
+    pub fn pit(&self) -> Option<Pit> {
+        let d = self.desc.pit.as_ref()?;
+        let (from, side) = if self.desc.reverse { (self.len - d.to, d.side.swap()) } else { (d.from, d.side) };
+        Some(Pit {
+            from: self.wrap(from),
+            len: d.to - d.from,
+            side: if side == Side::Left { -1.0 } else { 1.0 },
+            lane: d.lane,
+            stand: d.stand,
+            stands: d.stands,
+            speed: d.speed,
+            blend: d.blend,
+        })
+    }
+    /// Steht oder fährt, wer hier ist, in der Gasse?
+    pub fn in_pit(&self, at: Place) -> bool {
+        self.pit().is_some_and(|p| {
+            let x = self.gap(p.from, at.s);
+            (0.0..=p.len).contains(&x) && at.t * p.side > self.at(at.s).half + p.lane * 0.4
+        })
+    }
+}
+impl Pit {
+    /// Meter hinter dem Anfang, an denen Stand `k` liegt
+    pub fn stand(&self, k: u32) -> f32 {
+        self.len * (0.5 + (k % self.stands) as f32) / self.stands as f32
+    }
+    /// Meter vom Anfang der Gasse bis `s`
+    pub fn along(&self, r: &Road, s: f32) -> f32 {
+        r.gap(self.from, s)
+    }
+    /// Hat er sie samt dem Weg zurück hinter sich?
+    pub fn past(&self, x: f32) -> bool {
+        x > self.len + self.blend
+    }
+    /// Ist es zum Abbiegen schon zu spät?
+    pub fn missed(&self, x: f32) -> bool {
+        x > -self.blend * 0.9 && !self.past(x)
+    }
+    /// Meter quer zur Straße an dieser Stelle auf dem Weg zum Stand `k`. `line`: wo er ohne Halt führe
+    pub fn way(&self, r: &Road, s: f32, k: u32, line: f32) -> f32 {
+        let (x, half) = (self.along(r, s), r.at(s).half);
+        let on = smooth(-self.blend, -4.0, x) * (1.0 - smooth(self.len + 4.0, self.len + self.blend, x));
+        let near = 1.0 - smooth(2.0, TURN, (x - self.stand(k)).abs());
+        let there = self.side * (half + self.lane + (self.stand - self.lane) * near);
+        line + (there - line) * on
+    }
+    /// Höchstes Tempo. `stop`: Am Stand wird gehalten. `brake`: m/s², die er sicher schafft
+    pub fn most(&self, x: f32, k: u32, stop: bool, brake: f32) -> f32 {
+        let inside = (0.0..=self.len).contains(&x);
+        let mut v = if inside {
+            self.speed
+        } else if x < 0.0 {
+            (self.speed * self.speed - 2.0 * brake * (x + 3.0).min(0.0)).sqrt()
+        } else {
+            f32::MAX
+        };
+        let left = self.stand(k) - x;
+        if stop && left < 400.0 {
+            v = v.min((2.0 * 3.2 * left.max(0.0)).sqrt());
+        }
+        v
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Surfaces, track::TrackDesc};
+    fn road(more: &str) -> Road {
+        let text = format!(
+            "points = \"\"\"\n0 0\n0 -300\n200 -300\n200 0\n\"\"\"\n{more}\n[pit]\nfrom = 60\nto = 240\nside = 'left'\nstands = 6"
+        );
+        Road::new(&TrackDesc::parse(&text).unwrap(), &Surfaces::default(), &|_, _| 0.0).unwrap()
+    }
+    #[test]
+    fn the_way_leads_to_the_stand_and_back() {
+        for more in ["", "reverse = true"] {
+            let r = road(more);
+            let p = r.pit().unwrap();
+            let t = |x: f32| p.way(&r, r.wrap(p.from + x), 2, 0.5);
+            let sign = if more.is_empty() { -1.0 } else { 1.0 };
+            assert!((t(-200.0) - 0.5).abs() < 1e-3 && (t(p.len + 100.0) - 0.5).abs() < 1e-3);
+            assert!((t(p.stand(2)) * sign - 14.0).abs() < 0.1, "{}", t(p.stand(2)));
+            assert!((t(p.stand(4)) * sign - 10.0).abs() < 0.1, "{}", t(p.stand(4)));
+            assert!(p.most(p.stand(2), 2, true, 8.0) < 0.1 && p.most(p.stand(2), 2, false, 8.0) > 20.0);
+            assert!(r.in_pit(Place { s: r.wrap(p.from + 50.0), t: sign * 11.0 }));
+            assert!(!r.in_pit(Place { s: r.wrap(p.from + 50.0), t: sign * 3.0 }));
+        }
+    }
+}

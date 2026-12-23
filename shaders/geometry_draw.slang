@@ -135,16 +135,16 @@ uint fs_cut(Cut v, uint tri: SV_PrimitiveID, bool front: SV_IsFrontFace): SV_Tar
     }
 #ifdef OWN
     float2 ux = ddx(v.uv), uy = ddy(v.uv);
-    Mine o = own_of(f, i, slab(f, f->meshes + i->mesh, c.y).c.counts >> 16);
-    if (o.nr != 0 && (m->flags & M_PIERCED) != 0) {
+    // Erst fragen, dann lesen: Hat noch kein Material so einen Shader, gibt es die Tabelle nicht
+    if ((m->flags & M_PIERCED) != 0) {
+        Mine o = own_of(f, i, cl.counts >> 16);
         own::Point p = own_begin(f, i, v.world);
         p.local = v.local;
         p.normal = normalize(v.normal);
         p.rest = normalize(v.rest);
         p.uv = v.uv;
         p.color = v.color;
-        // Größer als ein Bildpunkt wird er selbst nach dem Hochskalieren nicht
-        float px = dist / max(f->lod_px, 1);
+        float px = dist * pixel_size(f);
         basis(p.normal, p.tangent, p.across);
         p.dwx = p.tangent * px;
         p.dwy = p.across * px;
@@ -152,7 +152,7 @@ uint fs_cut(Cut v, uint tri: SV_PrimitiveID, bool front: SV_IsFrontFace): SV_Tar
         p.dly = mul(transpose(p.turn), p.dwy) / max(p.size, 1e-6);
         p.dux = ux;
         p.duy = uy;
-        if (own_hole_of(f, o.nr, o.now, p)) weg = true;
+        if (o.nr != 0 && own_hole_of(f, o.nr, o.now, p)) weg = true;
     }
 #endif
     if (weg) discard;

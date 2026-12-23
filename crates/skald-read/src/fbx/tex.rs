@@ -43,7 +43,7 @@ impl Build<'_> {
                 self.note(format!("The picture '{short}' is missing. Put it next to the model and import again"));
                 return None;
             };
-            std::fs::read(&p).ok()?
+            crate::load(&p).ok()?
         } else {
             t.content.to_vec()
         };

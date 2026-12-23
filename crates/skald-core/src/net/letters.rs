@@ -19,6 +19,9 @@ pub use hurt::Hurt;
 /// Letztes Byte einer Karte: zwei Bits Art, sechs Bits Szene
 pub const STATE: u8 = 0;
 pub const SAY: u8 = 1 << 6;
+pub const VOICE: u8 = 2 << 6;
+/// Die Bits der Art
+pub const SORT: u8 = 3 << 6;
 pub fn mark(kind: u8, epoch: u8) -> u8 {
     kind | epoch & 63
 }

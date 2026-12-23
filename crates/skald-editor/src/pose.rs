@@ -1,4 +1,8 @@
 //! Lage eines Dings im Text: lesen, verschieben und zurückschreiben, für jede Art auf ihre Weise.
+mod decal;
+
+pub use decal::onto;
+
 use anyhow::Result;
 use glam::{Affine3A, EulerRot, Quat, Vec3};
 use skald_edit::{Item, Kind, Project, ThingKind, Value, json};
@@ -58,7 +62,7 @@ fn spot(p: &Project, i: Item) -> Option<(&'static str, Can)> {
     Some(match info.kind {
         Kind::Thing(ThingKind::Entity | ThingKind::Prefab) => ("pos", can(true, true)),
         Kind::Thing(ThingKind::Place) if i.row.is_some() => ("pos", can(true, true)),
-        Kind::Thing(ThingKind::Cloth | ThingKind::Volume) => ("pos", can(true, true)),
+        Kind::Thing(ThingKind::Cloth | ThingKind::Volume | ThingKind::Decal) => ("pos", can(true, true)),
         // Seine Enden bewegen sich gemeinsam. Wo es an einem Ding hängt, führt das Ding
         Kind::Thing(ThingKind::Rope) if ["a", "b"].iter().all(|k| p.get(i, k).is_none()) => ("from", can(true, true)),
         Kind::Thing(ThingKind::Light | ThingKind::Zone) => ("pos", can(false, false)),
@@ -109,7 +113,10 @@ pub fn get(p: &Project, i: Item) -> Option<Pose> {
     // Ein Innenraum dreht sich nur um die Hochachse
     let turn = if kind == Kind::Thing(ThingKind::Indoor) { p.value(i, "turn") } else { None };
     let r = turn.and_then(|t| t.as_f64()).map_or(r, |t| Vec3::X * t as f32);
-    let rot = Quat::from_euler(EulerRot::YXZ, r.x.to_radians(), r.y.to_radians(), r.z.to_radians());
+    let rot = match kind {
+        Kind::Thing(ThingKind::Decal) => decal::turn(p, i),
+        _ => Quat::from_euler(EulerRot::YXZ, r.x.to_radians(), r.y.to_radians(), r.z.to_radians()),
+    };
     let whole = matches!(kind, Kind::Thing(ThingKind::Entity | ThingKind::Prefab | ThingKind::Place));
     let sized = whole || kind == Kind::Thing(ThingKind::Cloth);
     let ground = whole && p.value(i.thing, "ground").is_some_and(|v| v == true);
@@ -161,6 +168,10 @@ pub fn apply(p: &mut Project, i: Item, from: &Pose, by: &Change, ground: &dyn Fn
         },
     )?;
     if can.turn && !by.turn.abs_diff_eq(Quat::IDENTITY, 1e-6) {
+        if kind == Some(Kind::Thing(ThingKind::Decal)) {
+            decal::write(p, i, (by.turn * from.rot).normalize())?;
+            return if can.scale && by.scale != Vec3::ONE { grow(p, i, kind, from, by.scale) } else { Ok(()) };
+        }
         let old = angles(p, i);
         let mut r = round(degrees((by.turn * from.rot).normalize(), old), 100.0);
         p.set(i, "rot", if flat && i.row.is_none() { r[2].take() } else { r })?;
@@ -173,7 +184,7 @@ pub fn apply(p: &mut Project, i: Item, from: &Pose, by: &Change, ground: &dyn Fn
 /// Vergrößern. `s` gilt in den Achsen des Dings, siehe Griffe
 fn grow(p: &mut Project, i: Item, kind: Option<Kind>, from: &Pose, s: Vec3) -> Result<()> {
     match kind {
-        Some(Kind::Thing(ThingKind::Mist | ThingKind::Indoor)) => {
+        Some(Kind::Thing(ThingKind::Mist | ThingKind::Indoor | ThingKind::Decal)) => {
             let old = p.value(i, "size").as_ref().and_then(vec3).unwrap_or(Vec3::ONE);
             p.set(i, "size", round(old * s, 100.0))
         }

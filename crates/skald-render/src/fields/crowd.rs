@@ -4,7 +4,11 @@ use super::{
     BLOCK, next,
     store::{FieldGpu, KindGpu, bare},
 };
-use crate::{res::Resources, view::I_CUT};
+use crate::{
+    own::{Owned, flags},
+    res::Resources,
+    view::{I_CUT, I_MOVED, I_OWN, I_PIERCED},
+};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
@@ -179,12 +183,19 @@ impl Herd {
         }))
     }
 }
+/// Was an den Materialien eigen ist, die ein Modell hier trägt
+pub(super) fn owned(res: &Resources, d: &Dress) -> Owned {
+    let m = res.mesh_ids.get(&d.model).map(|i| &res.meshes[*i as usize]);
+    m.map_or_else(Default::default, |m| res.owned(res.worn(&m.material_names, d.paint.as_deref())))
+}
 fn kind(res: &Resources, d: &Dress, paints: &mut Vec<u32>) -> KindGpu {
     let mut k = bare(res, &d.model);
     if let (Some(p), Some(m)) = (&d.paint, res.meshes.get(k.mesh as usize)) {
         k.paint = paints.len() as u32 + 1;
         // Darunter kann etwas Ausgeschnittenes sein, dann sieht der Shader je Teil nach
-        k.flags |= I_CUT;
+        let own = owned(res, d);
+        k.flags = k.flags & !(I_OWN | I_MOVED | I_PIERCED) | I_CUT | flags(own);
+        k.reach = own.reach;
         paints.extend(res.painted(&m.material_names, p));
     }
     k
