@@ -1,6 +1,9 @@
 //! Zahlen zur Verbindung, für `net.stats()`, `skald net stats` und Berichte.
 use super::{Net, Role, roll::Way};
-use skald_net::conn::{Conn, Tally};
+use skald_net::{
+    conn::{Conn, Tally},
+    share::Value,
+};
 
 impl Net {
     /// Zahlen zur Verbindung: Ping ms, Verlust, kB/s hinein und hinaus, Berichtigungen, gezeigte Verspätung ms
@@ -52,5 +55,17 @@ impl Net {
         }
         all.push(("seconds", secs));
         all
+    }
+    /// Die gemeinsamen Werte in einer Zeile, für Meldungen
+    pub fn shared(&self) -> String {
+        let word = |v: &Value| match v {
+            Value::None => "none".to_string(),
+            Value::Bool(b) => b.to_string(),
+            Value::Number(n) => format!("{n}"),
+            Value::Text(t) => t.clone(),
+            v => format!("{v:?}"),
+        };
+        let all = self.rules.state().fields[1..].iter().zip(&self.stage.state);
+        all.map(|(f, v)| format!("{} = {}", f.name, word(v))).collect::<Vec<_>>().join(", ")
     }
 }

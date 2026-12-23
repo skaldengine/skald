@@ -1,15 +1,17 @@
 -- Punkte, Namen, Leben, Leitung und die Bahn des nächsten Fasses
 local net = require("skald/net")
 local gehen = require("netz/gehen")
-local M = { text = "", shown = 0, color = nil }
+local M = { text = "", shown = 0, color = nil, big = false }
 
 M.COLOR = { blue = { 0.45, 0.66, 1.0 }, green = { 0.62, 0.92, 0.42 } }
 local function tone(team, a)
     local c = M.COLOR[team] or { 1, 1, 1 }
     return { c[1], c[2], c[3], a or 1 }
 end
-function M.say(t, team)
-    M.text, M.shown, M.color = t, 3.5, team
+function M.say(t, team, big)
+    -- Wer gewonnen hat, bleibt stehen, auch wenn noch Fässer fallen
+    if M.big and M.shown > 0 and not big then return end
+    M.text, M.shown, M.color, M.big = t, if big then 5 else 3.5, team, big == true
 end
 
 local function names(me)
@@ -33,10 +35,15 @@ end
 local function curve(e)
     local p, v = gehen.hand(e), gehen.aim(vector.normalize(cam.target - cam.pos)) * gehen.SPEED
     for i = 1, 26 do
-        p, v = p + v * 0.075, v - UP * 9.81 * 0.075
+        -- Die Luft bremst wie in gehen.pitch
+        p, v = p + v * 0.075, v * (1 - 0.15 * 0.075) - UP * 9.81 * 0.075
         if p.y < 0.1 then break end
         local x, y, visible = ui:project(p)
-        if visible then ui:ring(x, y, 3.2, 2, 1, { 1, 0.93, 0.8, 0.6 - i * 0.02 }) end
+        if visible then
+            local r = 7 - i * 0.14
+            ui:ring(x, y, r + 1.5, r + 1.5, 1, { 0, 0, 0, 0.35 })
+            ui:ring(x, y, r, r, 1, { 1, 0.93, 0.8, 0.95 - i * 0.02 })
+        end
     end
 end
 
@@ -65,7 +72,7 @@ function M.draw(dt, debug)
     M.shown = math.max(0, M.shown - dt)
     if M.shown > 0 then
         ui:text(mid, 190, M.text, {
-            size = 34,
+            size = if M.big then 64 else 34,
             align = 0.5,
             color = tone(M.color, math.min(1, M.shown)),
             shadow = 1,

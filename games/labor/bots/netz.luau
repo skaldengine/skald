@@ -1,11 +1,11 @@
 -- scene: netz
 -- net: players=4 loss=5 delay=80 jitter=16
 -- time: 150
--- Bot for `skald test`: four players on a bad line. Each throws kegs over the wall until one side has won. Fails if a
--- player is thrown out, if the gate does not open for a player, or if somebody never gets a keg into the fire in time.
+-- Bot for `skald test`: four players on a bad line. Each throws kegs over the wall until one side has won, at least 30
+-- seconds. Fails if a player is thrown out, if the gate does not open for a player, or if nobody wins in time.
 local net = require("skald/net")
 local gehen = require("netz/gehen")
-local seen, won, opened, asked = 0, nil, false, false
+local seen, won, opened = 0, nil, false
 net.on("netz_point", function() seen += 1 end)
 net.on("state", function(name, new)
     if name == "netz_won" and new ~= "none" then won = new end
@@ -23,18 +23,17 @@ return function()
         if time.now > 20 then fail("no figure after 20 s") end
         return {}
     end
-    if won and opened and time.now > 6 then
+    if won and opened and time.now > 30 then
         pass(`{won} won, {seen} kegs in the fire, corrections {net.stats().corrections}`)
-    end
-    if time.now > 140 then fail(`only {seen} kegs hit in 140 s, winner {won}, gate opened {opened}`) end
+    elseif time.now > 140 then fail(`only {seen} kegs hit in 140 s, winner {won}, gate opened {opened}`) end
     -- Einer geht zuerst zum Tor und macht es auf. Menschen haben die ersten Nummern
     if net.me.id == 1 and not opened then
         -- Neben dem Tor stehen Kisten, also erst in die Mitte des Hofs und dann geradeaus
         local mid = v3(if e.pos.x < 0 then -8 else 8, 0, 0)
         local to = flat((if math.abs(e.pos.z) > 1 then mid else v3()) - e.pos)
         if vector.magnitude(flat(e.pos)) < 4.6 then
-            asked = not asked
-            return { use = asked }
+            -- Einmal alle zwei Sekunden: Wer dauernd drückt, macht es sofort wieder zu
+            return { use = math.floor(time.now * 2) % 4 == 0 }
         end
         local r = look(yaw_to(v3(), to), 8)
         r.y = 1

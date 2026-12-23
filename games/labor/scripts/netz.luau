@@ -14,7 +14,7 @@ local kegs, open, shut, flare = {}, 0, 0, { blue = 0, green = 0 }
 -- ---------------- Nur wer entscheidet: Figuren, Fässer, Punkte
 local function place(p, team)
     local side = if team == "blue" then -1 else 1
-    return v3(side * rand(5, 8), 0, rand(-6, 6)), side * 90 + 180
+    return v3(side * rand(5, 8), 0, rand(-6, 6)), side * 90
 end
 net.on("join", function(p)
     local n = { blue = 0, green = 0 }
@@ -142,7 +142,7 @@ net.on("netz_point", function(_, by, team, at)
 end)
 net.on("state", function(name, new)
     if name == "netz_won" and new ~= "none" then
-        anzeige.say(if new == "blue" then "Blue wins" else "Green wins", new)
+        anzeige.say(if new == "blue" then "Blue wins" else "Green wins", new, true)
     elseif name == "netz_open" then
         local sound = if new then "klang_door_open" else "klang_door_close"
         audio:play(sound, { pos = UP, vol = 1, pitch = 0.8, range = 40 })

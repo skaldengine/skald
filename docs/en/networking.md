@@ -107,7 +107,7 @@ Characters bring their animation along. Velocity, walking, jumping, the clip tha
 
 ### `[state]`: shared values
 
-Names and types of `net.state`. Only the program that decides may write them, on a client a write does nothing. Everybody can read them, and `net.on("state", f)` tells about changes.
+Names and types of `net.state`. Only the program that decides may write them, on a client a write does nothing. Everybody can read them, and `net.on("state", f)` tells about changes. What arrives is the latest value: if a value changes and changes back within a few hundredths of a second, some clients see neither. Send a message for something that has to be noticed.
 
 ### Types
 
@@ -225,7 +225,7 @@ net.find(function(games) … end)    -- called whenever the list changes: { name
 net.invite()                       -- text to send to a friend: address and key of this game
 ```
 
-`net.find` looks in the local network. `fits` is false if that game has other files than yours. With `directory = "example.org"` in `net.toml` it also asks that server, and `public = true` lists the game there. The directory is a small program that you run yourself:
+`net.find` looks in the local network. `players` counts people, not bots, because bots make room for them. `fits` is false if that game has other files than yours. With `directory = "example.org"` in `net.toml` it also asks that server, and `public = true` lists the game there. The directory is a small program that you run yourself:
 
 ```sh
 skald directory --port 7460
@@ -254,6 +254,8 @@ If the program of the host ends, the game ends for the others with the event `cl
 A finished game from `skald build` knows `--join <address>`, `--host`, `--server` (no window), `--scene`, `--name`, `--password`, `--port` and `--local`.
 
 In the dev mode a changed file starts the scene again for everybody, the connections stay. Changes in `net.toml` only count after `net.leave()` and `skald restart`. `skald rewind` works only without a connection.
+
+A connected game does not stand still: `skald pause` and an unfocused window only take the input away, `skald dev --headless` runs on in real time, and `skald press` and `skald step` take as long as the time they cover. `skald rewind` needs a game that is not connected.
 
 With `SKALD_NET=local` in the environment every program speaks only with this computer. Use it for tests.
 

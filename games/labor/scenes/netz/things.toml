@@ -5,7 +5,8 @@ model = "ki_schale"
 pos = [-11, 0, 0]
 scale = 1.6
 glow = 1.0
-fire = { pos = [0, 1.05, 0], scale = 1.1, power = 12 }
+snow = 0                    # it burns
+fire = { pos = [0, 1.95, 0], scale = 1.25, power = 12 }
 collider = { shape = "cylinder", size = [0.4, 0.6], offset = [0, 0.6, 0] }
 [[entity]]
 name = "fire_green"
@@ -14,7 +15,8 @@ pos = [11, 0, 0]
 rot = [40, 0, 0]
 scale = 1.6
 glow = 1.0
-fire = { pos = [0, 1.05, 0], scale = 1.1, power = 12 }
+snow = 0                    # it burns
+fire = { pos = [0, 1.95, 0], scale = 1.25, power = 12 }
 collider = { shape = "cylinder", size = [0.4, 0.6], offset = [0, 0.6, 0] }
 
 # ---------------- Colours of the teams
@@ -22,10 +24,12 @@ collider = { shape = "cylinder", size = [0.4, 0.6], offset = [0, 0.6, 0] }
 model = "ki_banner0"
 pos = [-12.6, 0, 3.4]
 rot = [90, 0, 0]
+paint = { ki_fahne = "netz_fahne_blau" }
 [[entity]]
 model = "ki_banner0"
 pos = [-12.6, 0, -3.4]
 rot = [84, 0, 0]
+paint = { ki_fahne = "netz_fahne_blau" }
 [[entity]]
 model = "ki_banner0"
 pos = [12.6, 0, 3.4]
@@ -99,6 +103,7 @@ clump = 0.6
 tilt = 3
 max_slope = 40
 wind = true
+snow = 0.22                 # the first snow of the year, the land below is still green
 [[scatter]]
 models = ["meadow0", "meadow1"]
 count = 60
@@ -107,6 +112,7 @@ radius = [5, 14]
 scale = [0.5, 0.9]
 spacing = 0.7
 clump = 0.7
+snow = 0
 avoid = [[-11, 0, 2.2], [11, 0, 2.2], [0, 0, 6]]
 wind = true
 rt = false

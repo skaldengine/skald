@@ -26,6 +26,7 @@ impl Writer {
         Self::default()
     }
     /// Die unteren `bits` Bits von `v`, höchstens 32
+    #[inline]
     pub fn put(&mut self, v: u32, bits: u32) {
         debug_assert!(bits <= 32);
         let v = if bits == 32 { v as u64 } else { v as u64 & ((1 << bits) - 1) };
@@ -37,6 +38,7 @@ impl Writer {
             self.n -= 8;
         }
     }
+    #[inline]
     pub fn bit(&mut self, b: bool) {
         self.put(b as u32, 1);
     }
@@ -48,12 +50,14 @@ impl Writer {
         self.put(v.to_bits(), 32);
     }
     /// Meist kleine Zahl: 2 Bits sagen, ob 3, 7, 14 oder 32 folgen
+    #[inline]
     pub fn small(&mut self, v: u32) {
         let k = SMALL.iter().position(|b| *b == 32 || v < 1 << b).unwrap_or(3);
         self.put(k as u32, 2);
         self.put(v, SMALL[k]);
     }
     /// Dasselbe mit Vorzeichen
+    #[inline]
     pub fn signed(&mut self, v: i32) {
         self.small(((v << 1) ^ (v >> 31)) as u32);
     }
@@ -112,6 +116,7 @@ impl<'a> Reader<'a> {
     pub fn left(&self) -> usize {
         self.buf.len() * 8 - self.at
     }
+    #[inline]
     pub fn get(&mut self, bits: u32) -> Got<u32> {
         if self.left() < bits as usize || bits > 32 {
             return Err(Bad("too short"));
@@ -125,6 +130,7 @@ impl<'a> Reader<'a> {
         let v = v >> off;
         Ok(if bits == 32 { v as u32 } else { (v & ((1 << bits) - 1)) as u32 })
     }
+    #[inline]
     pub fn bit(&mut self) -> Got<bool> {
         self.get(1).map(|b| b == 1)
     }
@@ -136,10 +142,12 @@ impl<'a> Reader<'a> {
         let v = f32::from_bits(self.get(32)?);
         if v.is_finite() { Ok(v) } else { Err(Bad("not a number")) }
     }
+    #[inline]
     pub fn small(&mut self) -> Got<u32> {
         let k = self.get(2)?;
         self.get(SMALL[k as usize])
     }
+    #[inline]
     pub fn signed(&mut self) -> Got<i32> {
         self.small().map(|v| (v >> 1) as i32 ^ -((v & 1) as i32))
     }
@@ -169,6 +177,7 @@ impl<'a> Reader<'a> {
     }
 }
 /// So viele Bits braucht eine Zahl bis `most`
+#[inline]
 pub fn width(most: u32) -> u32 {
     32 - most.leading_zeros()
 }

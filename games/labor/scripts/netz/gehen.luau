@@ -17,7 +17,8 @@ local function height(up, d)
     if left <= 0 then return -1e9 end
     return (vy + 9.81 / DRAG) * (1 - left) / DRAG + 9.81 * math.log(left) / DRAG ^ 2
 end
--- Neigung der Kamera, bei der ein Fass von `from` in der Schale `to` landet: die steilere der beiden Bahnen. Zu weit: nil
+-- Neigung der Kamera, bei der ein Fass von `from` in der Schale `to` landet: die steilere der beiden Bahnen.
+-- Zu weit: nil
 function M.pitch(from, to)
     local d, h = dist(flat(from), flat(to)), to.y - from.y
     local low, high = 50, 86

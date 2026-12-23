@@ -1,4 +1,4 @@
-//! Dev-Modus ohne Fenster: rechnet nur, wenn ein Befehl oder eine Datei kommt.
+//! Dev-Modus ohne Fenster: rechnet nur, wenn ein Befehl oder eine Datei kommt, und mit anderen verbunden ohne Pause.
 use super::Dev;
 use crate::{
     boot, crash,
@@ -42,6 +42,7 @@ pub fn headless(
     s.advance(idle(), 2, &Eye::default())?;
     log::info!("Ready. Try: skald look, skald state, skald docs commands");
     while !d.pump(&mut s)? {
+        s.live();
         std::thread::sleep(Duration::from_millis(8));
     }
     s.e.a.saves.finish();

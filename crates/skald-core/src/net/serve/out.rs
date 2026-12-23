@@ -64,7 +64,8 @@ impl Net {
                 }
             }
             if let Some(i) = &mut s.door.info {
-                i.players = self.players.iter().flatten().count() as u8;
+                // Wer sucht, will wissen, wie viele Menschen da sind: Testspieler machen Platz
+                i.players = self.players.iter().flatten().filter(|p| !p.bot).count() as u8;
             }
         }
         s.door.flush(&mut *s.line, now);

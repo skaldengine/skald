@@ -9,7 +9,7 @@ use serde_json::json;
 use skald_core::{
     assets::Assets,
     audio::Audio,
-    net::{Party, PartyOpts},
+    net::{Member, Party, PartyOpts},
     script::Game,
     world::World,
 };
@@ -101,9 +101,8 @@ fn together(a: &Assets, bot: &str, scene: String, limit: f32, net: &str) -> Resu
     let w = Weather::parse(net)?;
     let o = PartyOpts { scene, players: w.players, quality: w.quality(), seed: w.seed, bot: Some(bot.into()) };
     let mut p = Party::new(a, &o)?;
-    let word = |g: &Game| {
-        let w = g.world.borrow();
-        let t = w.store.get("_test")?;
+    let word = |m: &Member| {
+        let t = m.word.as_ref()?;
         Some((t["ok"] == json!(true), t["text"].as_str().unwrap_or("").to_string()))
     };
     loop {
@@ -111,7 +110,7 @@ fn together(a: &Assets, bot: &str, scene: String, limit: f32, net: &str) -> Resu
         if let Err(e) = p.step(a) {
             return Ok((false, format!("{e:#}"), secs));
         }
-        let all: Vec<_> = p.guests.iter().map(|g| word(&g.game)).chain([word(&p.host.game)]).collect();
+        let all: Vec<_> = p.guests.iter().map(word).chain([word(&p.host)]).collect();
         let who = |k: usize| if k == w.players { "server".into() } else { format!("player {}", k + 1) };
         if let Some((k, Some((_, t)))) = all.iter().enumerate().find(|x| x.1.as_ref().is_some_and(|r| !r.0)) {
             return Ok((false, format!("{}: {t}", who(k)), secs));
@@ -124,7 +123,9 @@ fn together(a: &Assets, bot: &str, scene: String, limit: f32, net: &str) -> Resu
             return Ok((false, why, secs));
         }
         if secs > limit {
-            let late: Vec<_> = (0..w.players).filter(|k| all[*k].is_none()).map(who).collect();
+            let state = |k: usize| p.guests[k].game.net.as_ref().map_or(String::new(), |n| n.borrow().shared());
+            let late = (0..w.players).filter(|k| all[*k].is_none()).map(|k| format!("{} ({})", who(k), state(k)));
+            let late: Vec<_> = late.collect();
             return Ok((false, format!("no pass() after {limit:.0} s from {}", late.join(", ")), secs));
         }
     }

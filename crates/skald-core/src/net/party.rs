@@ -33,6 +33,8 @@ pub struct Member {
     next: Time,
     /// Abstand anderer Figuren und Dinge von dort, wo sie im gezeigten Augenblick wirklich waren
     off: (f64, u32, f32),
+    /// Erstes Urteil des Testspielers: `ok` und `text`. Was er danach noch sagt, zählt nicht mehr
+    pub word: Option<Value>,
 }
 pub struct Party {
     pub air: Air,
@@ -69,7 +71,8 @@ impl Party {
         if o.players > most {
             bail!("{} players: net.toml allows {most}", o.players);
         }
-        let member = |game, at, rate: u64| Member { game, at, frame: SEC / rate, next: SEC, off: (0.0, 0, 0.0) };
+        let member =
+            |game, at, rate: u64| Member { game, at, frame: SEC / rate, next: SEC, off: (0.0, 0, 0.0), word: None };
         let mut p = Self {
             air,
             host: member(host, at, 60),
@@ -95,7 +98,7 @@ impl Party {
         }
         game.set_bot(a, o.bot.as_deref())?;
         let (frame, next) = (SEC / RATES[k % RATES.len()], self.now + k as Time * 3000);
-        self.guests.push(Member { game, at, frame, next, off: (0.0, 0, 0.0) });
+        self.guests.push(Member { game, at, frame, next, off: (0.0, 0, 0.0), word: None });
         while !self.sits(k)? {
             self.step(a)?;
         }
@@ -192,6 +195,7 @@ impl Party {
                     "steps_computed_again": get("computed_again"),
                     "desyncs": get("desyncs"),
                     "last_desync": r.fault,
+                    "bot": g.word,
                 }));
                 continue;
             }
@@ -204,6 +208,7 @@ impl Party {
                 "sent_kb_per_s": round(get("sent_kb") / secs),
                 "corrections": get("corrections"),
                 "corrected_m": round(get("corrected_m")),
+                "bot": g.word,
                 "others_off_m": { "mean": round(g.off.0 / g.off.1.max(1) as f64), "worst": round(g.off.2 as f64) },
             }));
         }
@@ -249,7 +254,12 @@ impl Member {
         net(&self.game)?.borrow_mut().set_time(now);
         self.next = now + self.frame;
         self.game.tick(a, quiet(self.frame as f32 / SEC as f32), [1920, 1080])?;
-        self.game.world.borrow_mut().audio.clear();
+        let mut w = self.game.world.borrow_mut();
+        w.audio.clear();
+        if self.word.is_none() {
+            self.word = w.store.get("_test").cloned();
+        }
+        drop(w);
         // Nachspielen lässt sich hier nichts, und bei langen Läufen würde es viel
         self.game.replay.frames.clear();
         Ok(())

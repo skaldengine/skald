@@ -1,7 +1,7 @@
 # Two teams, one yard, a wall with a gate between them: throw kegs into the fire of the others. Played alone, with
 # people in the local network, or with bots. What is shared stands in net.toml. Walls and people come from the scene ki.
 height = "ki.hgt"
-preload = ["netz_spieler", "ki_fass", "netz_blau", "netz_gruen", "ki_pelz", "ki_braun"]
+preload = ["netz_spieler", "ki_fass", "netz_blau", "netz_gruen", "netz_fahne_blau", "netz_fahne_gruen", "ki_pelz", "ki_braun"]
 
 [env]
 sun_angle = 292             # late afternoon, along the wall so that both yards get light
@@ -9,6 +9,7 @@ sun_height = 27
 sun_strength = 7.5
 sun_color = [1.0, 0.72, 0.46]
 sky = 0.95
+snow_cover = 0.42
 clouds = 0.4
 aurora = 0.0
 zenith = [0.075, 0.150, 0.330]
