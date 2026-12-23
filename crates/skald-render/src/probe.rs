@@ -36,6 +36,8 @@ impl Renderer {
     /// Ab jetzt fallen die Zufallszahlen wie bei jeder anderen Aufnahme. Danach gehört ein Schnitt.
     pub fn steady(&mut self) {
         self.n = START;
+        // Sonst hinge das Bild davon ab, was vorher zu sehen war
+        self.forget_light();
     }
     /// Für das gemittelte Vergleichsbild (`reference` = 2): Das Mittel beginnt neu, was verdeckt ist und wie das Licht
     /// fällt, bleibt bekannt. Die Zufallszahlen sind danach jedes Mal dieselben, wenn bis dahin gerade viele Bilder

@@ -150,7 +150,7 @@ impl Renderer {
         drop(timing);
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
         let cached = self.quality.gi && self.quality.cache;
-        self.passes.indirect.prepare(&self.gpu, cached, eye.pos - self.origin, self.n)?;
+        self.passes.indirect.prepare(&self.gpu, cached, (v, eye.pos - self.origin), self.n)?;
         self.passes.water.follow(cmd, v, cur);
         self.passes.plan.follow(&self.gpu, cmd, &self.res, v.plan.as_ref())?;
         let still = reset == 0 && eye.vp_clean == self.last.vp;
