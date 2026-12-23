@@ -167,7 +167,10 @@ function Mind:choose(list, depth)
     self.path[depth] = p
     self:note("choice", self:doing(), why, s)
     if o.enter then o.enter(self) end
-    if o.run then p.run = go(function() o.run(self) end) end
+    if o.run then
+        p.run = go(function() o.run(self) end)
+        p.run.who = self.e
+    end
     if o.options then self:choose(o.options, depth + 1) end
 end
 
@@ -205,6 +208,13 @@ function M.update(dt)
         end
     end
 end
+
+-- Wer aus der Welt verschwand, ist kein Gegner mehr, noch bevor die Abläufe dieses Bildes nach seinem Ort fragen
+on_tick(function()
+    for _, me in M.list do
+        if me.foe and not me.foe.who.alive then me.foe = nil end
+    end
+end, -100)
 
 -- Bausteine für Abläufe ------------------------------------------------------
 -- Hingehen und warten. Rückgabe: true, wenn er angekommen ist

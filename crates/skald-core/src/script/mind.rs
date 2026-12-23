@@ -137,7 +137,7 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
             let own = w.ai.senses.tracks.range((t.0, 0)..=(t.0, u32::MAX));
             (own.map(|(k, v)| (k.1, v.clone())).collect::<Vec<_>>(), w.time)
         })?;
-        all.sort_by(|a, b| (b.1.level, b.1.aware).partial_cmp(&(a.1.level, a.1.aware)).unwrap());
+        all.sort_by(|a, b| b.1.level.cmp(&a.1.level).then(b.1.aware.total_cmp(&a.1.aware)));
         all.iter().map(|(of, k)| track(lua, *of, k, now)).collect::<R<Vec<_>>>()
     });
     // Einer Figur von einem anderen erzählen

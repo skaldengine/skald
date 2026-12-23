@@ -133,6 +133,8 @@ function _advance(dt, real)
     local list = running
     running, current = {}, list
     for _, t in list do
+        -- Der Ablauf eines Dings (`who`) endet mit ihm
+        if t.who and not t.who.alive then t.dead = true end
         if not t.dead and not t.held then
             local go_on, value = false, dt
             if t.kind == "time" then

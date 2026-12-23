@@ -104,7 +104,7 @@ function M.archer(e, o)
             while t < free do
                 turn(e, yaw_to(e.pos, foe.pos), 160, time.dt)
                 t += wait(0)
-                if me.f:dead() or me.f.state == "taumeln" then return end
+                if me.f:dead() or me.f.state == "taumeln" or not foe.alive then return end
             end
             local from = e.pos + v3(0, b.height or 1.45, 0) + dir_of(e.yaw) * 0.45
             local speed = b.speed or 34
@@ -112,7 +112,7 @@ function M.archer(e, o)
             local ahead = foe.pos + foe.vel * (dist(from, foe.pos) / speed) * rand(0.6, 1.05) + v3(0, 1.15, 0)
             local err = (b.spread or 1.6) * (if vector.magnitude(foe.vel) > 3 then 1.6 else 1)
             local dir = shot.aim(from, ahead, speed)
-            if dir and foe.alive and nav:sees(from, foe.pos + v3(0, 1.2, 0)) then
+            if dir and nav:sees(from, foe.pos + v3(0, 1.2, 0)) then
                 dir = vector.normalize(dir + v3(rand(-err, err), rand(-err, err) * 0.5, rand(-err, err)) * 0.0175)
                 shot.fire({
                     from = from,
