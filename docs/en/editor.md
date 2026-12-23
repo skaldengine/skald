@@ -100,6 +100,22 @@ The panel *Story* shows the texts of [dialogue](dialogue.md) and [quests](quests
 
 In the running game, the node that is speaking and the active step are green, what has been visited has a green edge, and a second column shows what the facts are now. Changing that column changes only the running game. The play button starts a conversation at the chosen node.
 
+## Materials
+
+The panel *Material* shows one [material](scene-format.md#materials) on a sphere that turns with the mouse. Choose it above, click one of the materials of the selected things, or right click it in the library and take *Change it*. The game in the picture shows every change at once.
+
+Base layer, second layer and fine structure are closed groups. The plus next to a missing one adds it. Below them, *Layers on top* holds up to eight [further layers](materials.md#layers), the topmost first. Each has a texture and up to four conditions: `Height above the ground 0.9 m → 0.1 m` puts moss on the foot of a wall. The arrows change their order.
+
+The line under the preview says how many things of the scene use the material and selects them. *Create → New material* and the copy button make a new one.
+
+## Where the time goes
+
+The panel *Profiler* measures while it is visible. The curve shows the last 600 frames, the slowest stand out. Click one to stop there. Below it are the parts of this frame one after another, for the processor and for the graphics card. The table on the right shows the mean and the longest time of every part.
+
+*Compare from now on* keeps the present times. Change something, and the table shows what became faster and what became slower.
+
+The numbers come from the editor with its interface around the picture. The finished game is faster: `skald perf` and `skald play --bench` measure that.
+
 ## Play
 
 F5 plays the scene inside the picture, Alt+F5 starts at the camera. F6 pauses, F7 goes one frame ahead, Shift+F5 stops and brings back exactly the state from before. A click into the picture gives mouse and keyboard to the game, Shift+F1 takes them back.

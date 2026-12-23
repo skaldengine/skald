@@ -1,15 +1,15 @@
 //! Eigenschaften der Auswahl. Die Felder kommen aus den Typen der Engine, neue Schlüssel erscheinen von selbst.
 pub mod form;
-mod help;
+pub mod help;
 pub mod hints;
 mod names;
-mod pick;
+pub mod pick;
 mod points;
 pub mod schema;
 pub mod slide;
 pub mod text;
 mod thing;
-mod value;
+pub mod value;
 
 use crate::{
     docs::Docs,

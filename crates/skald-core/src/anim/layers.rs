@@ -42,6 +42,15 @@ impl Animator {
         });
         self.finished = None;
     }
+    /// Für den Editor: genau dieser Augenblick, ohne Übergang. `None`: nur die Grundhaltung
+    pub fn show(&mut self, clip: Option<(Arc<Clip>, f32)>) {
+        self.layers.clear();
+        match clip {
+            Some((c, t)) => self.play(c, 0.0, 0.0, t, true),
+            None => self.stop(0.0),
+        }
+        self.reset();
+    }
     pub fn stop(&mut self, fade: f32) {
         if let Some(m) = &mut self.motion {
             // Mit Knochen wird nicht überblendet: Die neue Bewegung gilt sofort, der Unterschied klingt aus

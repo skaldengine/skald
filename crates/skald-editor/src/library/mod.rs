@@ -6,6 +6,7 @@ mod tile;
 
 pub use scan::{Entry, Library};
 pub use thumbs::SIZE;
+pub use tile::{uses, wears};
 
 use crate::{
     asset::{Asset, AssetKind},

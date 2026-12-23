@@ -34,6 +34,18 @@ impl Project {
     pub fn insert_item(&mut self, i: ThingId, path: &str, nr: usize, v: Value) -> Result<()> {
         self.edit(&format!("Insert into {path}"), |p| p.change(i, |b| b.insert(&Path::parse(path)?, nr, &v)))
     }
+    /// Einen Eintrag als eigene Tabelle einsetzen, auch wenn es noch keinen gibt: `insert_table(gold, "layers", 0, …)`
+    pub fn insert_table(&mut self, i: ThingId, path: &str, nr: usize, v: Value) -> Result<()> {
+        // Steht die Liste schon in einer Zeile, bleibt sie dort
+        if self.get(i, path).is_some() {
+            return self.insert_item(i, path, nr, v);
+        }
+        self.edit(&format!("Insert into {path}"), |p| p.change(i, |b| b.insert_table(&Path::parse(path)?, nr, &v)))
+    }
+    /// Einen Eintrag einer Liste verschieben, mit seinen Kommentaren
+    pub fn move_item(&mut self, i: ThingId, path: &str, from: usize, to: usize) -> Result<()> {
+        self.edit(&format!("Move in {path}"), |p| p.change(i, |b| b.shift(&Path::parse(path)?, from, to)))
+    }
     /// Schlüssel aus dem Text nehmen, es gilt wieder die Vorgabe
     pub fn unset(&mut self, i: impl Into<Item>, path: &str) -> Result<()> {
         let i = i.into();

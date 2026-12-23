@@ -32,7 +32,7 @@ pub fn ui(ui: &mut Ui, p: &mut Profile) {
         let ink = if Some(f.nr) == picked && p.pick.is_some() { theme::EDGE } else { theme::RAISED };
         g.rect_filled(bar, 0.0, if f.ms > 33.4 { theme::BAD.gamma_multiply(0.45) } else { ink });
     }
-    let mut line = |of: fn(&Frame) -> f32, ink| {
+    let line = |of: fn(&Frame) -> f32, ink| {
         let pts: Vec<_> = p.frames.iter().enumerate().map(|(k, f)| pos2(x(k) + w / 2.0, y(of(f)))).collect();
         g.add(Shape::line(pts, Stroke::new(1.4, ink)));
     };

@@ -143,7 +143,7 @@ fn row(ui: &mut Ui, cx: &mut Cx, f: &Fact, nr: usize) {
                     }
                 }
                 None => {
-                    drop(ui.painter().text(r.left_center(), Align2::LEFT_CENTER, "–", FontId::default(), theme::FAINT))
+                    ui.painter().text(r.left_center(), Align2::LEFT_CENTER, "–", FontId::default(), theme::FAINT);
                 }
             }
             at += value + 10.0;

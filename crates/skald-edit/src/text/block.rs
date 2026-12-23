@@ -1,10 +1,14 @@
 //! Ein Stück einer Datei: der Text eines Dings mit seinen Kommentaren. Gelesen wird er nur, wenn jemand Werte will.
-use super::{Path, Rows, format, list, scan::value_end};
+use super::{
+    Path, Rows, list, parts,
+    put::{parsed, put, step},
+    scan::value_end,
+};
 use crate::{ThingId, schema};
-use anyhow::{Context, Result, anyhow, bail, ensure};
+use anyhow::{Context, Result, anyhow, ensure};
 use serde_json::Value;
 use std::sync::{Arc, OnceLock};
-use toml_edit::{DocumentMut, Item as Node, TableLike};
+use toml_edit::{DocumentMut, Item as Node};
 
 #[derive(Clone, Debug)]
 pub struct Block {
@@ -127,14 +131,45 @@ impl Block {
             at = step(at, p)?;
         }
         let t = at.as_table_like_mut().context("not a table")?;
+        if t.get(last).is_some_and(|n| n.is_array_of_tables()) {
+            return self.insert_table(path, nr, v);
+        }
         if t.get(last).is_none() {
             t.insert(last, toml_edit::value(toml_edit::Array::new()));
         }
-        let a = t.get_mut(last).and_then(|n| n.as_array_mut()).context("written as [[tables]], edit it as text")?;
+        let a = t.get_mut(last).and_then(|n| n.as_array_mut()).context("this is not a list")?;
         ensure!(nr <= a.len(), "the list has {} items", a.len());
         list::insert(a, nr, parsed(v)?);
         self.renew(&doc.to_string());
         Ok(())
+    }
+    /// Dasselbe für eine Liste aus eigenen Tabellen, `[[gold.layers]]`
+    pub fn insert_table(&mut self, path: &Path, nr: usize, v: &Value) -> Result<()> {
+        self.renew(&parts::insert(&self.text, &self.way(path), nr, v)?);
+        Ok(())
+    }
+    /// Einen Eintrag einer Liste an eine andere Stelle bringen, `to` ist danach seine Nummer
+    pub fn shift(&mut self, path: &Path, from: usize, to: usize) -> Result<()> {
+        let mut doc: DocumentMut = self.text.parse().map_err(|e| anyhow!("{e}"))?;
+        let mut at = self.table(&mut doc)?;
+        for p in path.parts() {
+            at = step(at, p)?;
+        }
+        if at.is_array_of_tables() {
+            self.renew(&parts::shift(&self.text, &self.way(path), from, to)?);
+            return Ok(());
+        }
+        let a = at.as_array_mut().context("this is not a list")?;
+        ensure!(from.max(to) < a.len(), "the list has {} items", a.len());
+        let mut one = a.remove(from);
+        one.decor_mut().clear();
+        list::insert(a, to, one);
+        self.renew(&doc.to_string());
+        Ok(())
+    }
+    /// Weg ab der Wurzel der Datei
+    fn way(&self, path: &Path) -> Vec<String> {
+        Some(&self.key).filter(|k| !k.is_empty()).into_iter().chain(path.parts()).cloned().collect()
     }
     /// Ganzen Text ersetzen. Die Zeilen behalten ihre Nummern.
     pub fn renew(&mut self, text: &str) {
@@ -176,62 +211,6 @@ impl Block {
         let n = doc.get_mut(&self.key).context("the table is gone")?;
         if self.list { n.get_mut(0).context("the table is gone") } else { Ok(n) }
     }
-}
-/// Einen Schritt tiefer, notfalls in eine neue Tabelle
-fn step<'n>(at: &'n mut Node, p: &str) -> Result<&'n mut Node> {
-    if let Ok(i) = p.parse::<usize>()
-        && !at.is_table_like()
-    {
-        return at.get_mut(i).with_context(|| format!("there is no item number {i}"));
-    }
-    let t = at.as_table_like_mut().context("not a table")?;
-    if t.get(p).is_none() {
-        t.insert(p, toml_edit::value(toml_edit::InlineTable::new()));
-    }
-    Ok(t.get_mut(p).unwrap())
-}
-fn put(at: &mut Node, last: &str, v: Option<&Value>) -> Result<()> {
-    if let Some(a) = at.as_array_mut() {
-        let i: usize = last.parse().map_err(|_| anyhow!("a list needs a number"))?;
-        ensure!(i < a.len() || (i == a.len() && v.is_some()), "the list has {} items", a.len());
-        match v {
-            None => drop(a.remove(i)),
-            Some(v) if i == a.len() => list::insert(a, i, parsed(v)?),
-            Some(v) => drop(a.replace(i, parsed(v)?)),
-        }
-        return Ok(());
-    }
-    let Some(t) = at.as_table_like_mut() else { bail!("not a table") };
-    let Some(v) = v else {
-        t.remove(last);
-        return Ok(());
-    };
-    replace(t, last, v)
-}
-/// Der Kommentar hinter dem alten Wert bleibt stehen
-fn replace(t: &mut dyn TableLike, k: &str, v: &Value) -> Result<()> {
-    let mut new = parsed(v)?;
-    match t.get_mut(k) {
-        Some(Node::Value(old)) => {
-            *new.decor_mut() = old.decor().clone();
-            *old = new;
-        }
-        Some(n) if n.is_table() || n.is_array_of_tables() => {
-            // Eine eigene `[tabelle]` bleibt eine: Schlüssel für Schlüssel
-            let (Some(o), Some(t)) = (v.as_object(), n.as_table_mut()) else {
-                bail!("written as a [table] in the file, it cannot become a plain value")
-            };
-            t.retain(|k, _| o.contains_key(k));
-            for (k, v) in o {
-                replace(t, k, v)?;
-            }
-        }
-        _ => drop(t.insert(k, Node::Value(new))),
-    }
-    Ok(())
-}
-fn parsed(v: &Value) -> Result<toml_edit::Value> {
-    format::write_value(v).parse().map_err(|e: toml_edit::TomlError| anyhow!("{e}"))
 }
 /// Anfang und Ende der Zeilen in `rows = """…"""`
 fn rows_in(text: &str) -> Option<(usize, usize)> {

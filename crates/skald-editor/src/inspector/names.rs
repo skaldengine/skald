@@ -133,6 +133,8 @@ pub const PARTS: &[(&str, &str)] = &[
     ("boat", "A hull that floats and can be steered"),
     ("ladder", "Characters can climb it"),
     ("rope", "Hangs and swings, needs a character with a body"),
+    ("b", "A second texture, where the model or the ground asks for it"),
+    ("c", "On terrain: rock on steep slopes. Elsewhere: fine structure close up"),
     ("contact", "Dirt, moisture and leaves where things touch the ground"),
     ("sim", "Water that fills rooms, runs off and piles up"),
     ("swell", "Waves that roll in from the sea"),

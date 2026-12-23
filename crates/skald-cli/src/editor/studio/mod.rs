@@ -75,7 +75,7 @@ impl Studio {
                 let (gpu, root, a) = (gpu.clone(), root.to_path_buf(), a.clone());
                 let work = move || {
                     stage::models(&a.cook.made)?;
-                    let want = Want { asset: ball(), yaw: 0.0, pitch: 0.0, zoom: 1.0, size: SIZE * 2 };
+                    let want = Want { asset: ball(), pose: None, yaw: 0.0, pitch: 0.0, zoom: 1.0, size: SIZE * 2 };
                     Engine::studio(&gpu, &root, dress(&a, &want, &Size::default()), SCENE)
                 };
                 self.room = match std::thread::Builder::new().name("studio".into()).stack_size(8 << 20).spawn(work) {
@@ -131,14 +131,18 @@ impl Studio {
         if let Some(w) = &live {
             let same = self.now.as_ref().is_some_and(|n| n.entry.is_none() && n.want.asset == w.asset);
             let paint = w.asset.kind == AssetKind::Material;
-            if same && (self.seen == revision || paint) {
+            if same && (self.seen == revision || paint || w.pose.is_some()) {
                 if self.seen != revision {
                     self.seen = revision;
-                    self.repaint(a)?;
+                    if paint { self.repaint(a)? } else { self.reanimate(a)? }
                 }
                 let n = self.now.as_mut().unwrap();
                 if n.want != *w {
+                    let moved = n.want.pose != w.pose;
                     (n.want, n.left) = (w.clone(), SETTLE);
+                    if moved {
+                        self.strike();
+                    }
                 }
             } else if self.build.is_none() {
                 self.seen = revision;
@@ -151,7 +155,7 @@ impl Studio {
             (self.now, ed.preview.shown) = (None, None);
             // Figuren blicken nach −z, man will ihr Gesicht sehen
             let yaw = if e.asset.kind == AssetKind::Character { 148.0 } else { -32.0 };
-            let want = Want { asset: e.asset.clone(), yaw, pitch: 18.0, zoom: 1.0, size: SIZE * 2 };
+            let want = Want { asset: e.asset.clone(), pose: None, yaw, pitch: 18.0, zoom: 1.0, size: SIZE * 2 };
             self.begin(a, want, Some(e));
         }
         self.draw(ed, most)
@@ -166,6 +170,30 @@ impl Studio {
         n.left = SETTLE;
         let m = e.a.materials()?;
         e.use_materials(&m)
+    }
+    /// Nur die Animationen sind andere
+    fn reanimate(&mut self, a: &Assets) -> Result<()> {
+        let (Room::Open(e), Some(n)) = (&mut self.room, &mut self.now) else { return Ok(()) };
+        let models = std::mem::take(&mut e.a.models);
+        e.a = dress(a, &n.want, &n.size);
+        e.a.models = models;
+        stage::lend(&mut e.a, &self.lent)?;
+        n.left = SETTLE;
+        let r = e.game.world.borrow_mut().renew_anims(&e.a);
+        self.strike();
+        // Halb getippt ist kein Fehler, es gilt der letzte Stand
+        r.inspect_err(|e| log::debug!("{e:#}")).or(Ok(()))
+    }
+    /// Die Figur in die gewünschte Haltung stellen
+    fn strike(&mut self) {
+        let (Room::Open(e), Some(n)) = (&mut self.room, &self.now) else { return };
+        let mut w = e.game.world.borrow_mut();
+        let Some(id) = w.entities.iter().find(|e| e.char.is_some()).map(|e| e.id) else { return };
+        let pose = n.want.pose.as_ref().map(|p| (p.clip.as_str(), p.t));
+        if let Err(e) = w.mime(id, pose) {
+            log::debug!("{e:#}");
+        }
+        w.breathe(0.0);
     }
     /// Bühne bauen: erst messen, dann ausleuchten
     fn begin(&mut self, a: &Assets, want: Want, entry: Option<Entry>) {
@@ -207,7 +235,10 @@ impl Studio {
         e.r.res.set_materials(&m)?;
         e.stock.set_materials(&m);
         e.replace(Game::still(&e.a, world)?)?;
-        e.game.world.borrow_mut().pose_and_cut();
+        self.strike();
+        if let Room::Open(e) = &mut self.room {
+            e.game.world.borrow_mut().pose_and_cut();
+        }
         ed.preview.shown = None;
         Ok(())
     }

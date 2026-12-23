@@ -56,6 +56,9 @@ fn section(ui: &mut Ui, cx: &mut Cx, items: &[Item], own: &[&Field], lead: bool,
     if let Some(t) = table.filter(|_| act > 0) {
         let new = if t == "collider" {
             serde_json::json!({"shape": "box", "size": [0.5, 0.5, 0.5]})
+        } else if ["b", "c"].contains(&t) {
+            // Zweite Lage eines Materials: erst dieselbe Textur, die gibt es sicher
+            serde_json::json!({ "set": cx.ed.docs.p.get(items[0].thing, "a.set").unwrap_or("rock".into()) })
         } else {
             serde_json::json!({})
         };
@@ -75,6 +78,8 @@ fn icon(section: &str) -> &'static str {
     match section {
         "Transform" | "Where" => icons::ARROWS_OUT_CARDINAL,
         "Look" => icons::PALETTE,
+        "Base layer" | "Second layer" | "Rock on slopes, fine structure" => icons::STACK,
+        "Age and weather" => icons::LEAF,
         "Collider" => icons::SHIELD,
         "Script" => icons::CODE,
         "Light" => icons::LIGHTBULB,

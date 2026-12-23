@@ -2,6 +2,7 @@
 //! in den Textdateien steht davon nichts. Verschieben und Zoomen gilt für alle gleich.
 mod draw;
 mod layout;
+pub mod sheet;
 
 use egui::{Color32, Pos2, Rect, Sense, Ui, Vec2, pos2, vec2};
 

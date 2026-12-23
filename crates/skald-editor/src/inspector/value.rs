@@ -11,7 +11,7 @@ use crate::{
     editor::Cx,
     theme::{self, icons},
 };
-use egui::{Button, DragValue, RichText, TextEdit, Ui, vec2};
+use egui::{Button, DragValue, RichText, Ui, vec2};
 use skald_edit::{Item, Value, json, schema::equal};
 
 /// `vals`: der geltende Wert je Ding. Rückgabe: was sich ändern soll
@@ -207,14 +207,15 @@ fn color(ui: &mut Ui, v: &Value, same: bool, strength: bool) -> Option<Change> {
 }
 fn choice(ui: &mut Ui, all: &[&str], now: &str, same: bool) -> Option<Change> {
     let mut out = None;
+    let word = |c: &str| if c.is_empty() { "none".to_string() } else { c.to_string() };
     let w = ui.available_width();
     egui::ComboBox::from_id_salt("choice")
         .width(w - 8.0)
-        .selected_text(if same { now } else { "—" })
+        .selected_text(if same { word(now) } else { "—".into() })
         .icon(theme::widgets::caret)
         .show_ui(ui, |ui| {
             for c in all {
-                if ui.selectable_label(*c == now, *c).clicked() {
+                if ui.selectable_label(*c == now, word(c)).clicked() {
                     out = Some(Change::All(json!(c)));
                 }
             }

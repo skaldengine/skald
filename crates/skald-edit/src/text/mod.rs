@@ -2,8 +2,10 @@
 mod block;
 mod format;
 mod list;
+mod parts;
 mod path;
 mod plain;
+mod put;
 mod rows;
 mod scan;
 

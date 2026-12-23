@@ -140,6 +140,6 @@ mod tests {
     fn four_pixels_become_one() {
         let px: Vec<u8> = (0..4 * 2).flat_map(|i| [i * 10, 0, 100, 7]).collect();
         let i = half(&px, 4, 2);
-        assert_eq!((i.size, i.pixels[0].to_array()), ([2, 1], [25, 0, 100, 255]));
+        assert_eq!((i.resolution(), i.pixels()[0].to_array()), ([2, 1], [25, 0, 100, 255]));
     }
 }

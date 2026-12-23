@@ -101,6 +101,10 @@ pub struct Editor {
     pub pictures: crate::pictures::Pictures,
     pub sequence: crate::sequence::Sequence,
     pub story: crate::story::Story,
+    pub material: crate::material::Open,
+    pub clips: crate::clips::Clips,
+    /// Offener Bewegungsgraph
+    pub moves: crate::graph::sheet::Sheet,
     pub profile: crate::profile::Profile,
     /// Seite der Anleitung, die sich öffnen soll, siehe [`Self::explain`]
     pub manual: Option<String>,
@@ -139,6 +143,9 @@ impl Editor {
             pictures: Default::default(),
             sequence: Default::default(),
             story: Default::default(),
+            material: Default::default(),
+            clips: Default::default(),
+            moves: Default::default(),
             profile: Default::default(),
             manual: None,
             tour: None,

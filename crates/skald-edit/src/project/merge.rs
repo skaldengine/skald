@@ -52,7 +52,7 @@ impl Project {
         self.files.insert(file.into(), File { blocks: m.out, disk: Some(theirs) });
     }
     /// Stücken von der Platte die Nummern der Dinge geben, die sie einmal waren
-    fn number(&mut self, base: &Blocks, new: &mut Blocks) {
+    pub(super) fn number(&mut self, base: &Blocks, new: &mut Blocks) {
         let mut open: HashMap<String, Vec<usize>> = HashMap::new();
         for (i, b) in base.iter().enumerate().rev().filter(|b| b.1.is_thing()) {
             open.entry(b.to_text().trim_matches('\n').into()).or_default().push(i);

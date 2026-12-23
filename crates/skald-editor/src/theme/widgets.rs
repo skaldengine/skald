@@ -97,7 +97,11 @@ pub fn open_section(ui: &mut Ui, title: &str, open: bool) {
 }
 /// Kopf eines Abschnitts, der sich zuklappen lässt. Rückgabe: offen
 pub fn section(ui: &mut Ui, title: &str, i: &str, open: bool, right: impl FnOnce(&mut Ui)) -> bool {
-    let id = ui.make_persistent_id(("section", title));
+    section_as(ui, title, title, i, open, right)
+}
+/// `key` merkt sich offen und zu, auch wenn sich der Titel ändert
+pub fn section_as(ui: &mut Ui, key: &str, title: &str, i: &str, open: bool, right: impl FnOnce(&mut Ui)) -> bool {
+    let id = ui.make_persistent_id(("section", key));
     let mut open = ui.data_mut(|d| *d.get_persisted_mut_or(id, open));
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 26.0), Sense::click());
     ui.painter().rect_filled(r, 4.0, if resp.hovered() { HOVER } else { RAISED });

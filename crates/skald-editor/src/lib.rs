@@ -3,6 +3,7 @@
 pub mod action;
 pub mod arrange;
 pub mod asset;
+pub mod clips;
 mod commands;
 pub mod console;
 mod dice;
@@ -19,6 +20,8 @@ pub mod keys;
 pub mod library;
 pub mod log;
 pub mod manual;
+pub mod material;
+pub mod moves;
 pub mod paint;
 pub mod panel;
 pub mod pictures;
