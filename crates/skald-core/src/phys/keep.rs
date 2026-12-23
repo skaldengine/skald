@@ -1,63 +1,80 @@
-//! Die ganze Physik merken und zurückholen: für Netzspiele, die ein paar Bilder zurückspringen und neu rechnen.
-use super::Phys;
-use rapier3d::prelude::PhysicsWorld;
+//! Den Stand aller Körper festhalten und zurückholen, damit ein Spiel ein paar Schritte zurückspulen kann.
+use super::{Contact, Moved, Phys, car::Car, flesh::Flesh, hull::Hull, joint};
+use rapier3d::prelude::*;
+use std::collections::{BTreeMap, HashMap};
 
-/// Stand der Physik in einem Augenblick. Rechnet man von hier aus weiter, kommt immer dasselbe heraus
-pub struct Kept(Phys);
-
-fn world(w: &PhysicsWorld) -> PhysicsWorld {
-    PhysicsWorld {
-        gravity: w.gravity,
-        integration_parameters: w.integration_parameters,
-        islands: w.islands.clone(),
-        broad_phase: w.broad_phase.clone(),
-        narrow_phase: w.narrow_phase.clone(),
-        bodies: w.bodies.clone(),
-        colliders: w.colliders.clone(),
-        impulse_joints: w.impulse_joints.clone(),
-        multibody_joints: w.multibody_joints.clone(),
-        soft_bodies: w.soft_bodies.clone(),
-        // Nur Arbeitsspeicher, darin steht nichts, was bis zum nächsten Schritt gilt
-        ..Default::default()
-    }
+/// Stand in einem Augenblick. Rechnet man von hier aus weiter, kommt immer dasselbe heraus. Nicht dabei sind die Formen
+/// der Modelle, die sich nie ändern, und was Wasser und Wege noch neu abtasten müssen: Beide spulen nicht mit zurück.
+#[derive(Clone)]
+pub struct Kept {
+    islands: IslandManager,
+    broad: BroadPhaseBvh,
+    narrow: NarrowPhase,
+    all: RigidBodySet,
+    shapes: ColliderSet,
+    joints: ImpulseJointSet,
+    chains: MultibodyJointSet,
+    soft: SoftBodySet,
+    bodies: BTreeMap<u32, RigidBodyHandle>,
+    fixed: HashMap<u32, ColliderHandle>,
+    soil: BTreeMap<(i32, i32), ColliderHandle>,
+    hulls: BTreeMap<u32, Hull>,
+    adrift: BTreeMap<(u32, u32), Hull>,
+    ties: joint::Joints,
+    apart: joint::Apart,
+    men: BTreeMap<u32, RigidBodyHandle>,
+    limbs: BTreeMap<(u32, usize), RigidBodyHandle>,
+    others: usize,
+    cars: Vec<Car>,
+    ruins: BTreeMap<u32, RigidBodyHandle>,
+    flesh: BTreeMap<u32, Flesh>,
+    heard: Vec<Contact>,
+    moved: Vec<Moved>,
+    rolled: Vec<Moved>,
+    span: f32,
 }
 impl Phys {
-    /// Alles außer den Formen der Modelle, die sich nie ändern
-    fn copy(&self) -> Phys {
-        Phys {
-            w: world(&self.w),
+    pub fn keep(&self) -> Kept {
+        let w = &self.w;
+        Kept {
+            islands: w.islands.clone(),
+            broad: w.broad_phase.clone(),
+            narrow: w.narrow_phase.clone(),
+            all: w.bodies.clone(),
+            shapes: w.colliders.clone(),
+            joints: w.impulse_joints.clone(),
+            chains: w.multibody_joints.clone(),
+            soft: w.soft_bodies.clone(),
             bodies: self.bodies.clone(),
             fixed: self.fixed.clone(),
-            meshes: Default::default(),
-            rules: self.rules.clone(),
-            joints: self.joints.clone(),
+            soil: self.soil.clone(),
+            hulls: self.hulls.clone(),
+            adrift: self.adrift.clone(),
+            ties: self.joints.clone(),
             apart: self.apart.clone(),
             men: self.men.clone(),
             limbs: self.limbs.clone(),
             others: self.others,
             cars: self.cars.clone(),
-            ear: Default::default(),
+            ruins: self.ruins.clone(),
+            flesh: self.flesh.clone(),
             heard: self.heard.clone(),
-            soil: self.soil.clone(),
             moved: self.moved.clone(),
             rolled: self.rolled.clone(),
             span: self.span,
-            threads: self.threads,
-            stirred: self.stirred.clone(),
-            touched: self.touched.clone(),
-            hulls: self.hulls.clone(),
-            adrift: self.adrift.clone(),
-            ruins: self.ruins.clone(),
-            flesh: self.flesh.clone(),
         }
     }
-    pub fn keep(&self) -> Kept {
-        Kept(self.copy())
-    }
     /// Zurück zu einem gemerkten Stand. Er bleibt erhalten und lässt sich mehrmals holen
-    pub fn back(&mut self, k: &Kept) {
-        let meshes = std::mem::take(&mut self.meshes);
-        *self = Phys { meshes, ..k.0.copy() };
+    pub fn go_back(&mut self, k: &Kept) {
+        let (k, w) = (k.clone(), &mut self.w);
+        (w.islands, w.broad_phase, w.narrow_phase) = (k.islands, k.broad, k.narrow);
+        (w.bodies, w.colliders, w.soft_bodies) = (k.all, k.shapes, k.soft);
+        (w.impulse_joints, w.multibody_joints) = (k.joints, k.chains);
+        (self.bodies, self.fixed, self.soil, self.hulls) = (k.bodies, k.fixed, k.soil, k.hulls);
+        (self.adrift, self.joints, self.apart, self.cars) = (k.adrift, k.ties, k.apart, k.cars);
+        (self.men, self.limbs, self.others) = (k.men, k.limbs, k.others);
+        (self.ruins, self.flesh, self.heard) = (k.ruins, k.flesh, k.heard);
+        (self.moved, self.rolled, self.span) = (k.moved, k.rolled, k.span);
     }
 }
 
@@ -89,7 +106,7 @@ mod tests {
         run(&mut p, 90);
         let first = places(&p);
         for _ in 0..2 {
-            p.back(&kept);
+            p.go_back(&kept);
             assert!(places(&p) != first);
             run(&mut p, 90);
             assert!(places(&p) == first, "going back changes what happens next");

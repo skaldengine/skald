@@ -1,8 +1,8 @@
 //! Schläge und Druckwellen: Welche Bindungen reißen, und was danach noch zusammenhängt.
-use super::{Grip, Lump, NONE, grip, stuff_name};
+use super::{Grip, Lump, NONE, grip};
 use crate::{
     phys::Contact,
-    world::{Blast, Event, Stir, World},
+    world::{Blast, World},
 };
 use glam::Vec3;
 use std::collections::VecDeque;
@@ -268,17 +268,6 @@ impl World {
         }
         w.busy = BUSY;
         self.wrecks.patience(id, &self.scene.physics, &mut self.rng);
-    }
-    /// Skripten, Lautsprechern und Teilchen sagen, was gebrochen ist
-    pub(super) fn tell_break(&mut self, id: u32, tears: &[Tear]) {
-        let Some(w) = self.wrecks.list.get(&id) else { return };
-        let (area, kind) = (tears.iter().map(|t| t.area).sum::<f32>(), stuff_name(w.shards.kind));
-        let pos = tears.iter().map(|t| t.at * t.area).sum::<Vec3>() / area.max(1e-9);
-        let own = self.phys.rules.kind_name(w.kind).to_string();
-        let left = w.standing();
-        let at: Vec<(Vec3, f32)> = tears.iter().map(|t| (t.at, t.area)).collect();
-        self.sound_break(kind, &own, pos, area, &at);
-        self.events.push(Event::Stir(Stir::Break { who: id, pos, area, left }));
     }
     /// Aufpralle des letzten Rechenschritts auf Zerbrechliches
     pub(crate) fn feel_wrecks(&mut self, touches: &[Contact]) {

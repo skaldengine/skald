@@ -17,6 +17,7 @@ impl World {
         self.settle_body(i);
         let s = self.phys.slide_thing(id, way, d, h.as_deref(), dt);
         let s = s.context("slide needs a thing with a collider")?;
+        self.touch(id);
         self.entities[i].pos += s.way;
         self.settle_body(i);
         Ok(s)

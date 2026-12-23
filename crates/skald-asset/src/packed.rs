@@ -11,8 +11,7 @@ use std::{
 /// Erst daneben schreiben, dann umbenennen: So sieht niemand eine halbe Datei.
 pub(crate) fn save(path: &Path, level: i32, head: &impl Serialize, parts: &[&[u8]]) -> Result<()> {
     let head = serde_json::to_vec(head)?;
-    // Zwei Szenen können dieselbe Datei gleichzeitig zum ersten Mal brauchen
-    let tmp = path.with_extension(format!("{:?}.tmp", std::thread::current().id()));
+    let tmp = skald_files::beside(path);
     let mut z = zstd::Encoder::new(File::create(&tmp)?, level)?;
     z.multithread(4).ok();
     z.write_all(&(head.len() as u32).to_le_bytes())?;

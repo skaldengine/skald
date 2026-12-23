@@ -29,6 +29,8 @@ pub struct Instance {
     pub dissolve: f32,
     /// Nässe einer Figur: ganzer Teil aus dem Wasser * 255, Bruchteil vom Regen; dazu die Höhe des Wassersaums
     pub wet: [f32; 2],
+    /// Dreck: Farbe und wie viel, 0 bis 1
+    pub dirt: [f32; 4],
     /// Im Raytracing sichtbar? Kleinkram kostet dort mehr, als man sieht.
     pub rt: bool,
     /// Figuren: Standort und Größe, für Sichtbarkeit und Detailgrad (die Ecken liegen schon in Weltkoordinaten)
@@ -57,6 +59,7 @@ impl Instance {
             lod_bias: 1.0,
             dissolve: 0.0,
             wet: [0.0; 2],
+            dirt: [0.0; 4],
             rt: true,
             origin: None,
             body: vec![],

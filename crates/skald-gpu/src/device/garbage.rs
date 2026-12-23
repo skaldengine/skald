@@ -2,6 +2,11 @@
 use super::{Buffer, Gpu, Image};
 use ash::vk;
 use gpu_allocator::vulkan::Allocation;
+use parking_lot::Mutex;
+use std::sync::Arc;
+
+/// Hier landet alles, was wegfällt, egal auf welchem Thread
+pub(crate) type Bin = Arc<Mutex<Vec<Garbage>>>;
 
 pub(crate) enum Garbage {
     Buffer(vk::Buffer, Allocation),
@@ -11,10 +16,9 @@ pub(crate) enum Garbage {
 }
 
 impl Gpu {
-    pub fn destroy_buffer(&self, mut b: Buffer) {
-        if let Some(a) = b.alloc.take() {
-            self.garbage.lock().push(Garbage::Buffer(b.raw, a));
-        }
+    /// Dasselbe wie fallenlassen, nur deutlicher
+    pub fn destroy_buffer(&self, b: Buffer) {
+        drop(b);
     }
     /// Sofort freigeben: nur für Buffer, die kein Bild mehr benutzt
     pub(crate) fn free_buffer(&self, mut b: Buffer) {
@@ -22,12 +26,8 @@ impl Gpu {
             self.collect(vec![Garbage::Buffer(b.raw, a)]);
         }
     }
-    pub fn destroy_image(&self, mut i: Image) {
-        if let Some(a) = i.alloc.take() {
-            let mut v = std::mem::take(&mut i.mip_views);
-            v.push(i.view);
-            self.garbage.lock().push(Garbage::Image(i.raw, v, a, i.tex, std::mem::take(&mut i.rw)));
-        }
+    pub fn destroy_image(&self, i: Image) {
+        drop(i);
     }
     pub(crate) fn destroy_pipeline(&self, p: vk::Pipeline) {
         self.garbage.lock().push(Garbage::Pipeline(p));

@@ -49,14 +49,17 @@ pub struct Input {
     pub afloat: f32,
     /// Setzt die Füße voreinander statt nebeneinander, 0..1
     pub narrow: f32,
+    /// Niemand sieht hin: ohne Stoff
+    pub bare: bool,
 }
 /// Linie, der ein freier Körper folgt, und was Skripte dazu drehen
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Line {
     pub at: Vec<Vec3>,
     pub up: Vec<Vec3>,
     pub turn: BTreeMap<usize, Quat>,
 }
+#[derive(Clone)]
 pub struct Animator {
     pub line: Line,
     pub rig: Arc<Rig>,

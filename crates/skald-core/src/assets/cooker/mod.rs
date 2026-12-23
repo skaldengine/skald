@@ -66,9 +66,7 @@ impl Cooker {
     }
     /// Erst daneben schreiben: der Cache kann über Hardlinks mit einem anderen Ordner geteilt sein
     fn replace(&self, out: &Path, b: &[u8]) -> Result<()> {
-        let mut tmp = out.as_os_str().to_owned();
-        // Zwei Szenen können dasselbe Modell gleichzeitig zum ersten Mal brauchen
-        tmp.push(format!(".{:?}.tmp", std::thread::current().id()));
+        let tmp = files::beside(out);
         std::fs::create_dir_all(out.parent().unwrap())?;
         std::fs::write(&tmp, b)?;
         Ok(std::fs::rename(tmp, out)?)

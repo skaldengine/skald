@@ -188,7 +188,7 @@ impl World {
     /// Haltung anziehen, samt Umhang und Haut
     pub(super) fn wear(&mut self, i: usize, parts: &[(usize, Quat, Vec3)], base: &[(Quat, Vec3)]) {
         let wind = self.wind_at(self.entities[i].pos);
-        let dt = self.dt;
+        let (dt, bare) = (self.dt, self.blind);
         let Self { entities, height, .. } = self;
         let Entity { pos, scale, char, .. } = &mut entities[i];
         let c = char.as_mut().unwrap();
@@ -206,6 +206,7 @@ impl World {
             hold: None,
             afloat: 0.0,
             narrow: 0.0,
+            bare,
         };
         let h = height.as_deref();
         // Unter dem Umhang zählt die Ebene, auf der sie liegt

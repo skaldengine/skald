@@ -65,6 +65,7 @@ fn models(dir: &std::path::Path) {
     block(Vec3::new(-2.0, 0.0, -0.15), Vec3::new(2.0, 2.0, 0.15)).save(&dir.join("wall.skraw")).unwrap();
     block(Vec3::new(-0.15, 0.0, -0.15), Vec3::new(0.15, 0.4, 0.15)).save(&dir.join("jar.skraw")).unwrap();
     block(Vec3::new(-0.2, 0.0, -0.2), Vec3::new(0.2, 3.0, 0.2)).save(&dir.join("tower.skraw")).unwrap();
+    block(Vec3::new(-0.25, 0.0, -0.2), Vec3::new(0.25, 0.4, 0.2)).save(&dir.join("sack.skraw")).unwrap();
     let mut man = block(Vec3::new(-0.2, 0.0, -0.1), Vec3::new(0.2, 1.8, 0.1));
     man.bones = bones();
     man.skin = vec![skald_asset::Skin { joints: [0; 4], weights: [255, 0, 0, 0] }; man.vertices.len()];
@@ -87,7 +88,7 @@ impl Yard {
              collider = {{ shape = \"box\", size = [40, 1, 40], material = \"earth\" }}\n"
         );
         let who = "model = \"mensch\"\nanims = \"a\"\nidle = \"steht\"\nradius = 0.3\nheight = 1.8\naccel = 60\n";
-        let game = format!("title = \"t\"\nstart = \"{name}\"\npreload = [\"wall\", \"jar\", \"tower\"]");
+        let game = format!("title = \"t\"\nstart = \"{name}\"\npreload = [\"wall\", \"jar\", \"tower\", \"sack\"]");
         let [scene_file, script] = [format!("games/t/scenes/{name}.toml"), format!("games/t/scripts/{name}.luau")];
         let files = [
             ("games/t/game.toml", &game[..]),
@@ -96,6 +97,7 @@ impl Yard {
                 "games/t/breakables.toml",
                 "[wall]\npieces = 60\nstrength = 1.0\n[jar]\nkind = \"clay\"\npieces = 14\n[tower]\npieces = 40\nseed = 3\n",
             ),
+            ("games/t/fabrics.toml", "[sack]\nsolid = true\nspacing = 0.1\ndensity = 90\nfirm = 15\n"),
             ("games/t/characters/mensch.toml", who),
             ("games/t/anims/a.toml", "[steht]\nloop = true\nkey = [{ t = 0, hips = [0, -0.02, 0] }, { t = 2 }]\n"),
             (&scene_file[..], &scene),

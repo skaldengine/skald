@@ -1,10 +1,10 @@
 //! Trümmer nach dem Bruch: Lage ablesen, liegen lassen, aufräumen. Dazu Klang und Staub.
-use super::{NONE, Wrecks};
+use super::{NONE, Wrecks, crack::Tear, stuff_name};
 use crate::{
     fx::FxDesc,
     phys::RUB,
     scene::{PhysicsDesc, Rng},
-    world::{AudioCmd, Ring, World},
+    world::{AudioCmd, Event, Ring, Stir, World},
 };
 use glam::Vec3;
 
@@ -28,6 +28,17 @@ impl Wrecks {
 }
 
 impl World {
+    /// Skripten, Lautsprechern und Teilchen sagen, was gebrochen ist
+    pub(super) fn tell_break(&mut self, id: u32, tears: &[Tear]) {
+        let Some(w) = self.wrecks.list.get(&id) else { return };
+        let (area, kind) = (tears.iter().map(|t| t.area).sum::<f32>(), stuff_name(w.shards.kind));
+        let pos = tears.iter().map(|t| t.at * t.area).sum::<Vec3>() / area.max(1e-9);
+        let own = self.phys.rules.kind_name(w.kind).to_string();
+        let left = w.standing();
+        let at: Vec<(Vec3, f32)> = tears.iter().map(|t| (t.at, t.area)).collect();
+        self.sound_break(kind, &own, pos, area, &at);
+        self.events.push(Event::Stir(Stir::Break { who: id, pos, area, left }));
+    }
     /// Nach dem Rechenschritt: neue Lagen, Ruhe, Verschwinden
     pub(crate) fn read_wrecks(&mut self) {
         if self.wrecks.list.is_empty() {

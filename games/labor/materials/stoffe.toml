@@ -16,7 +16,7 @@ moss = 0.35
 vary = 0.7
 # Lime plaster that has fallen off in large pieces
 [[stoffe_mauer.layers]]
-a = { set = "augen_plaster", size = 1.8, tint = [0.74, 0.68, 0.57], bump = 0.8 }
+a = { set = "stoffe_putz", size = 2.0, tint = [0.78, 0.70, 0.56] }
 where = [
     { by = "noise", from = 0.47, to = 0.53, size = 1.5 },
     { by = "ground", from = 0.5, to = 1.0 },
@@ -25,12 +25,12 @@ where = [
 blend = 7
 # Soot and rain streaks below the crown
 [[stoffe_mauer.layers]]
-a = { set = "klettern_mossy_rock", size = 1.7, tint = [0.20, 0.20, 0.18] }
+a = { set = "klettern_mossy_rock", size = 1.7, tint = [0.36, 0.35, 0.31] }
 where = [
-    { by = "noise", from = 0.44, to = 0.64, size = 0.8 },
+    { by = "noise", from = 0.40, to = 0.75, size = 0.8 },
     { by = "ground", from = 1.0, to = 2.4 },
 ]
-amount = 0.7
+amount = 0.55
 # Moss from the foot up, where it stays damp
 [[stoffe_mauer.layers]]
 a = { set = "moss", size = 0.7, tint = [0.42, 0.50, 0.26], bump = 1.3 }

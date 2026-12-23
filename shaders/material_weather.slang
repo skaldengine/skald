@@ -1,6 +1,7 @@
 // Was das Wetter mit Oberflächen macht: Nässe, Pfützen, Rinnsale, Schnee auf Wiesen, Laub im Herbst.
 #pragma once
 #include "ground_maps.slang"
+#include "material_drops.slang"
 #include "material_snow.slang"
 #include "rings.slang"
 #include "roof.slang"
@@ -23,7 +24,7 @@ void soak(inout Work w, float nass) {
     w.s.base = lerp(w.s.base, satt * lerp(.86, .44, poren), nass);
     // Ferne Hänge haben Unebenheiten, die hier niemand mehr rechnet: Sie glänzen matt
     float fern = smoothstep(40, 400, w.dist);
-    w.s.rough = lerp(w.s.rough, max(w.s.rough * lerp(.46, .80, fern), lerp(.09, .5, fern)), nass * .92);
+    w.s.rough = lerp(w.s.rough, min(w.s.rough, max(w.s.rough * lerp(.46, .80, fern), lerp(.09, .5, fern))), nass * .92);
     w.sparkle *= 1 - nass;
 }
 /// Rinnsale an Wänden und Felsen, sie folgen dem Relief der Textur
@@ -126,7 +127,10 @@ void weathered(inout Work w, VOut v) {
     nass = saturate(nass * 1.55 - (1 - nass) * (fleck * .8 + (w.s.height - .5) * .5)) * (w.sss > .3 ? .35 : 1);
     if (nass > .01) {
         soak(w, nass);
-        if (w.dist < 22) trickles(w, v, nass);
+        if ((w.m.flags & M_PAINT) != 0)
+            drops(w, v, nass);
+        else if (w.dist < 22)
+            trickles(w, v, nass);
     }
     if (!figur) puddle(w, v, open);
 }

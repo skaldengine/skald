@@ -203,10 +203,14 @@ mod tests {
     }
     #[test]
     fn stones_that_overlap_come_apart_gently() {
-        // Eine lange Platte steckt 6 cm tief in zwei Pfeilern, wie es vereinfachte Hüllen krummer Steine tun
-        let post = |x| brick(Vec3::new(x, 0.5, 0.0), Vec3::new(0.2, 0.5, 0.2));
-        let slab = brick(Vec3::new(0.3, 1.09, 0.0), Vec3::new(1.1, 0.15, 0.2));
-        let s = Shards { pieces: vec![post(-0.6), post(0.6), slab], ..Default::default() };
+        // Ein Verband, dessen Hüllen zu dick sind, wie die vereinfachten Hüllen krummer Steine. Ein Stück aus seiner
+        // Mitte löst sich und steckt ringsum in den anderen. Ohne Grenze fliegt es mit über 20 m/s davon
+        let (nx, half) = (10, Vec3::new(0.15, 0.1, 0.12));
+        let at = |k: usize| {
+            let (x, y) = ((k % nx) as f32, k / nx);
+            Vec3::new(x * 0.3 + (y % 2) as f32 * 0.15, 0.1 + y as f32 * 0.2, 0.0)
+        };
+        let s = Shards { pieces: (0..60).map(|k| brick(at(k), half * 1.3)).collect(), ..Default::default() };
         let chips: Vec<_> = (0u32..).zip(&s.pieces).map(|(k, p)| (k, p.mid, p.volume * 2400.0)).collect();
         let mut p = Phys::default();
         let new = NewClump {
@@ -222,14 +226,19 @@ mod tests {
         };
         let (body, own) = p.add_clump(&new);
         p.step(1.0 / 60.0, |_, _, _| {});
-        let slab = p.split_clump(body, &own[2..], 5);
-        let mut up = 0.0f32;
+        let inner = |k: &usize| match (k % nx, k / nx) {
+            (x, 0) => (3..8).contains(&x),
+            (x, y) => y >= 3 && (2..9).contains(&x),
+        };
+        let out: Vec<_> = (0..60).filter(inner).map(|k| own[k]).collect();
+        let slab = p.split_clump(body, &out, 5);
+        let mut fast = 0.0f32;
         for _ in 0..90 {
             p.step(1.0 / 60.0, |_, _, _| {});
-            up = up.max(p.clump(slab).unwrap().vel.y);
+            let b = &p.w.bodies[slab];
+            let speed = |c: &ColliderHandle| g(b.velocity_at_point(p.w.colliders[*c].translation())).length();
+            fast = b.colliders().iter().map(speed).fold(fast, f32::max);
         }
-        assert!(up < 0.35, "the slab jumps up with {up} m/s");
-        let y = p.w.bodies[slab].center_of_mass().y;
-        assert!((1.03..1.2).contains(&y), "the slab lies at {y} m, not on its posts");
+        assert!(fast < 0.5, "the piece shoots out with {fast} m/s");
     }
 }

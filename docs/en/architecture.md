@@ -17,13 +17,14 @@ Skald is about 17,000 lines of Rust, Slang and Luau. It targets one kind of game
 | `skald-render` | The frame: resources, passes, limits, quality settings |
 | `skald-nav` | Navigation mesh, path search, avoidance and air space as plain functions, without knowing the engine |
 | `skald-sound` | The mixer: voices, buses, reverberation, head filters, computed sounds, music, reading and writing sound files. Knows nothing about games. |
+| `skald-net` | Playing together: connections over UDP, encryption, channels, compressed snapshots, rollback, a simulated bad line. Knows nothing about games and reads no clock, time comes from outside. |
 | `skald-core` | The game: scenes, world, scripting, animation, physics, sound, particles, interface, input. Knows nothing about Vulkan. |
 | `skald-edit` | Edits the text files of a game without touching what nobody changed: things with stable numbers, undo, merging with changes from outside. Used by `skald scene`, not part of a finished game. |
 | `skald-ui` | Everything between the game and the person in front of it: fonts and signs, texts in all languages, dialogues, input, settings. Knows no world. |
 | `skald-scene` | The scene format with all keys and defaults, prefabs, zones, height maps |
 | `skald-cli` | The `skald` binary: window, dev mode, commands, tests, packaging, MCP server |
 
-Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `skald-scene` → `skald-ui` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-core` also uses `skald-sound`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. `skald-core` passes `skald-scene` and `skald-ui` on under short names, `skald_core::scene`, `skald_core::text`, `skald_core::input` and so on. The shaders are in `shaders/`.
+Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `skald-scene` → `skald-ui` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-core` also uses `skald-sound` and `skald-net`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. `skald-core` passes `skald-scene` and `skald-ui` on under short names, `skald_core::scene`, `skald_core::text`, `skald_core::input` and so on. The shaders are in `shaders/`.
 
 Third-party libraries cover the parts that are not specific to this engine: `rapier3d` for physics, `cpal`, `symphonia` and `libopus` for reaching the sound device and unpacking sound files, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads.
 
@@ -182,6 +183,16 @@ Walking characters are not physics bodies. They are capsules that slide along co
 The navigation mesh is built from the same colliders and height maps, in tiles of 16 m: solid things become columns of cells, cells a body fits on become areas, areas become polygons. Tiles are stored under a hash of everything they were made of. While the game runs, changed tiles are rebuilt on other threads and put in a fixed number of frames later, so that a recording gives the same result on every machine. For the same reason all budgets count work, not time: at most 3,000 polygons are searched per frame, the rest of the requests wait. See [Characters that think](ai.md).
 
 Animation clips describe where hands, feet, hips and blade are. The engine solves arms and legs with inverse kinematics, puts feet on the ground, and adds walking, breathing, leaning, looking and hit reactions procedurally. Cloaks and skirts are cloth simulations on bone chains, or on the triangles of the model if it is listed in `fabrics.toml`. When a character falls, a body per limb takes over, and motors in the joints pull towards the animation. See [Physics](physics.md) and [Animation](animation.md).
+
+## Playing together
+
+[Networking](networking.md) sits around the simulation, in `skald-core/src/net/`, and does nothing until a script asks for `skald/net`. There are two models.
+
+**The server decides.** Clients send every press with the length of its step. The server runs `net.move` for each press and sends snapshots: for every shared entity the changes since the last snapshot that this client has confirmed, in as few bits as `net.toml` allows. A budget per client is filled in order of priority, and what does not fit gains priority for the next time, so everything arrives eventually. The client computes its own figure ahead, repeats the unconfirmed presses after every correction, and shows the others between two snapshots, a little in the past. `net.rewind` puts figures back to what a player saw.
+
+**Rollback.** Everybody computes everything from the same input. While input of others is guessed, a snapshot is kept every three steps: of the scene only what differs from its beginning, of the scripts all tables and captured variables that can be reached. When a guess was wrong, the nearest snapshot before it comes back and the steps are computed again without sound and particles.
+
+Below both, `skald-net` turns messages into packets. It has no threads and no clock: it is given packets and the time, and says what to send. That is why the tests can put it behind a simulated line with loss, delay and changed order, and get the same result every time.
 
 ## Settings of the player
 

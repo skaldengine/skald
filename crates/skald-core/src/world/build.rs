@@ -158,6 +158,7 @@ impl World {
             store: Default::default(),
             store_dirty: false,
             log: vec![],
+            witness: None,
             ai: Default::default(),
             speech: a.speech()?,
             models: grounds(a, &mats),
@@ -165,6 +166,9 @@ impl World {
             pictures: a.lamp_pictures(),
             chars: HashMap::new(),
             next: 1,
+            births: None,
+            base: None,
+            blind: false,
             scene,
         })
     }
