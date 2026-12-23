@@ -57,8 +57,15 @@ local function wake(b)
     s.e:profile({ team = team })
     s.e:senses({ team = team, fov = b.l.fov, range = 70, close = 2.2, hear = b.l.hear, quick = 3, memory = 8 })
 end
--- Auch der Mensch muss gesehen werden können
-function M.notice(s) s.e:profile({ team = if s.team == "" then `solo{s.e.id}` else s.team }) end
+-- Auch der Mensch muss gesehen werden können. Hat jemand die Mannschaft gewechselt, gilt es für einen Testspieler
+-- ebenso, und wer eben noch Gegner war, ist es nicht mehr
+function M.notice(s)
+    local b = s.bot
+    if not b then return s.e:profile({ team = if s.team == "" then `solo{s.e.id}` else s.team }) end
+    b.foe, b.sees, b.think = nil, false, 0
+    s.e:forget()
+    wake(b)
+end
 
 -- o: { level, role }
 function M.new(s, o)

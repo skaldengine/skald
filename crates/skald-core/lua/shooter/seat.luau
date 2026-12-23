@@ -2,6 +2,7 @@
 -- Bild. Sitzen mehrere davor, hat jeder sein Gerät und sein Teil des Bilds. Die Datei gibt die Funktion zurück, die
 -- einen Platz macht; der erste ist `skald/shooter/play`.
 local arms = require("skald/arms")
+local assist = require("skald/shooter/assist")
 local hands = require("skald/shooter/hands")
 local keys = require("skald/shooter/keys")
 local ride = require("skald/shooter/ride")
@@ -34,27 +35,15 @@ return function()
         return if w then lerp(1, w.aim.zoom, smooth(s.arms.aim)) else 1
     end
 
-    -- Zielhilfe für den Stick: über einem Gegner dreht er langsamer
-    local function drag(s)
-        local k = if input.pad then settings:get("access.aim_assist") or 0 else 0
-        if type(k) ~= "number" or k <= 0 then return 1 end
-        local hits = world:shoot({
-            from = s:eye(), dir = s:aim(), range = 60, by = s.e, skip = ride.skip(s), width = 0.5,
-        })
-        for _, h in hits do
-            local t = h.zone and shooter.of(h.entity)
-            if t and not t:dead() and (t.team == "" or t.team ~= s.team) then return 1 - 0.55 * k / 100 end
-        end
-        return 1
-    end
     -- Blick drehen. Was gegen den Rückstoß gezogen wird, nimmt ihm etwas ab statt den Blick zu senken
     local function turn_view(s)
-        local a, k = s.arms, drag(s) / P.zoom(s)
+        local slow, ax, ay = assist.help(P, s, input)
+        local a, k = s.arms, slow / P.zoom(s)
         local dx, dy = -input.look_x * k, -input.look_y * k
         local px, py = 0, 0
         if a.rx * dx < 0 then px = clamp(dx, -math.abs(a.rx), math.abs(a.rx)) end
         if dy < 0 then py = math.max(dy, -a.ry) end
-        P.yaw, P.pitch = (P.yaw + dx - px) % 360, clamp(P.pitch + dy - py, -85, 85)
+        P.yaw, P.pitch = (P.yaw + dx - px + ax) % 360, clamp(P.pitch + dy - py + ay, -85, 85)
         P.turned = { dx, dy }
         return if px ~= 0 or py ~= 0 then { -px, -py } else nil
     end

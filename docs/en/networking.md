@@ -24,8 +24,8 @@ skald play
 **On two computers in the same network**
 
 1. Both need the same files. Copy the folder `mygame` to the other computer, or build the game with `skald build` and copy that. Whoever has other files is shown as *another version* and cannot come in.
-2. One chooses *Host a game*. The match begins. Windows asks once whether Skald may be reached from the network: allow it for private networks. The pause menu shows the address, for example `192.168.1.20`.
-3. The other one chooses *Join a game*. The match of the first one is in the list. If it is not, *Type an address* always works.
+2. One chooses *Host a game* and is in the [waiting room](matches.md#a-waiting-room). Windows asks once whether Skald may be reached from the network: allow it for private networks. The pause menu shows the address, for example `192.168.1.20`.
+3. The other one chooses *Join a game*. The match of the first one is in the list. If it is not, *Type an address* always works. When everybody has pressed Enter, or A on a gamepad, the match begins.
 
 **Without a menu**, for example from a terminal on both sides: `skald play --host`, and `skald play --join 192.168.1.20`.
 
@@ -39,11 +39,11 @@ What to change first:
 
 | File | |
 |---|---|
-| `matches/clash.toml`, `matches/hold.toml` | Players per team, points, time, where they come from. More modes: [Matches](matches.md#modes) |
+| `matches/clash.toml`, `hold.toml`, `last.toml` | Players per team, points, time, where they come from. More modes: [Matches](matches.md#modes) |
 | `weapons/*.toml` | Damage, rate, spread, recoil, magazine: [Weapons](weapons.md) |
 | `scenes/start/walls.toml` | The yard, on a grid of 4 m |
 | `scripts/title.luau` | The menu: `net.host`, `net.find`, `net.join`, and nothing else |
-| `net.toml` | How many may play. `with = ["match"]` shares the whole match |
+| `net.toml` | How many may play and how many may [look on](matches.md#watching-a-match). `with = ["match"]` shares the whole match |
 
 Your own things, a door, a flag, a message, are shared as the next section shows.
 

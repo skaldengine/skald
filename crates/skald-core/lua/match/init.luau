@@ -1,6 +1,7 @@
 -- Partien: Mannschaften, Runden, Ziele, Punkte, Auferstehen. Beschreibung in docs/en/matches.md
 local shooter = require("skald/shooter")
 local desc = require("skald/match/desc")
+local hues = require("skald/match/hues")
 local modes = require("skald/match/modes")
 local spawns = require("skald/match/spawns")
 local M = { modes = modes, load = desc.load, make = desc.make, check = desc.check, now = nil }
@@ -92,7 +93,7 @@ end
 function G:side(p) return if #self.cfg.teams > 0 then p.team else p.key end
 function G:color(side)
     local t = self:team(side)
-    if t then return t.color end
+    if t then return hues.of(self.cfg.teams, t) end
     local h = 0
     for i = 1, #side do
         h = (h * 31 + string.byte(side, i)) % 997
@@ -167,7 +168,7 @@ function G:join(o)
         p.s = shooter.new(o.e, kit(self, p))
     else
         p.s = (self.o.make or function(q) return body(self, q) end)(p)
-        p.s.held = self.s.phase == "freeze"
+        p.s.held = self.s.phase == "freeze" or self.s.phase == "lobby"
     end
     p.e = p.s.e
     p.s.p, p.worn = p, p.loadout

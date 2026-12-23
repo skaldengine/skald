@@ -14,7 +14,7 @@ use skald_sound::{gain, mixer::Params, synth};
 use std::sync::Arc;
 
 /// Hörweite, wenn niemand etwas sagt, wie sie Skripte seit jeher kennen
-const ONCE: f32 = 30.0;
+pub(super) const ONCE: f32 = 30.0;
 const LOOP: f32 = 20.0;
 
 /// Fassungen eines Klangs in zufälliger Folge

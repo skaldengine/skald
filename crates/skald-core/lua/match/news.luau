@@ -75,6 +75,12 @@ return function(B)
             B.say(g, if me.streak > 2 then `{me.streak} in a row` else `You got {ev.p.name}`, nil, me)
         end
     end)
+    on("match:team", function(ev)
+        local g = game()
+        for _, me in if g then g.locals else {} do
+            if ev.p == me then B.say(g, `You play for {g:team(ev.team).title} now`, g:color(ev.team), me) end
+        end
+    end)
     local function team(g, name) return g:team(name) and g:team(name).title or name end
     on("match:zone", function(ev)
         local g = game()
