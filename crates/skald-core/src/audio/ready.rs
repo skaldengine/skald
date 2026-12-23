@@ -70,6 +70,7 @@ mod tests {
         }
         a.update(&mut w);
         assert_eq!(a.items.len(), 5);
+        assert!(a.items.iter().all(|i| i.clock == 0.0), "a click would be over before it began");
         for _ in 0..15 {
             a.update(&mut w);
         }

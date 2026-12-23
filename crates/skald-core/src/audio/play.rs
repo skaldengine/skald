@@ -184,6 +184,7 @@ impl Audio {
             rate: 0.0,
             looped: false,
             clock: 0.0,
+            fresh: true,
             held: 0.0,
             wait: how.delay.max(0.0),
             length: f32::INFINITY,

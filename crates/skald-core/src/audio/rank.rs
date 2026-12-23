@@ -30,7 +30,9 @@ impl Audio {
             }
             let step = i.rate * dt;
             i.level += (i.goal - i.level).clamp(-step, step);
-            if i.wait > 0.0 {
+            if std::mem::take(&mut i.fresh) {
+                // Sonst wäre ein kurzer Klick in einem langen Bild vorbei, bevor er beginnt
+            } else if i.wait > 0.0 {
                 i.wait -= dt;
             } else {
                 i.clock += dt * i.pitch;

@@ -80,6 +80,8 @@ pub(super) struct Item {
     pub rate: f32,
     pub looped: bool,
     pub clock: f32,
+    /// In diesem Bild gekommen: Seine Zeit läuft erst ab dem nächsten
+    pub fresh: bool,
     /// So lange wartet er schon auf seine Datei
     pub held: f32,
     /// Beginnt erst dann
