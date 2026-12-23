@@ -147,7 +147,7 @@ speed = 22           # m/s
 | `lane`, `stand` | 5, 9 | Metres from the edge of the road to the middle of the lane and of the stands |
 | `stands` | 12 | Spread evenly between `from` and `to` |
 | `speed` | 22 | m/s |
-| `blend` | 70 | Metres before and after it on which drivers change over |
+| `blend` | 70 | Metres before and after it on which drivers change over, on a short circuit no more than fit into the rest of the lap |
 
 ```lua
 race.start{ laps = 8, rivals = 7, wear = 12, pits = { must = 1 } }
