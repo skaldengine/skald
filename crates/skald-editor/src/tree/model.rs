@@ -3,7 +3,7 @@ use super::{
     filter::{Filter, Seen},
     words::{Words, describe},
 };
-use crate::{editor::Cx, theme::icons};
+use crate::{beside, editor::Cx, theme::icons};
 use egui::Color32;
 use serde::{Deserialize, Serialize};
 use skald_edit::{Info, Item, Kind, ThingKind};
@@ -109,6 +109,8 @@ impl Model {
     fn folder(&self, i: &Info) -> String {
         match (self.sort, i.kind) {
             (Sort::Files, _) => i.file.clone(),
+            _ if beside::is(i) => beside::folder(i).unwrap_or_default().into(),
+            (_, Kind::Table) if i.key == "layer" => "Layers".into(),
             // Eine große Szene hat Dutzende Teildateien, sie sollen nicht im Weg stehen
             (_, Kind::Root) if i.file.matches('/').count() > 1 => FILES.into(),
             (_, Kind::Root | Kind::Table) => String::new(),
@@ -164,7 +166,7 @@ impl Model {
         }
     }
     fn unfolded(&self, path: &str) -> bool {
-        if path == FILES { self.open.contains(path) } else { !self.shut.contains(path) }
+        if late(path) { self.open.contains(path) } else { !self.shut.contains(path) }
     }
     /// Alle Ordner der Szene, auch die in zugeklappten
     fn folders(&self) -> BTreeSet<String> {
@@ -185,15 +187,15 @@ impl Model {
     /// Alle Ordner zu (und die Zeilen in ihnen), oder alle auf
     pub fn fold_all(&mut self, shut: bool) {
         self.open.clear();
-        self.shut = if shut { self.folders() } else { BTreeSet::new() };
-        self.shut.remove(FILES);
+        let (closed, others): (BTreeSet<_>, BTreeSet<_>) = self.folders().into_iter().partition(|f| late(f));
+        self.shut = if shut { others } else { BTreeSet::new() };
         if !shut {
-            self.open.insert(FILES.into());
+            self.open = closed;
         }
         self.touched += 1;
     }
     pub fn fold(&mut self, path: &str) {
-        let set = if path.starts_with('#') || path == FILES { &mut self.open } else { &mut self.shut };
+        let set = if path.starts_with('#') || late(path) { &mut self.open } else { &mut self.shut };
         if !set.remove(path) {
             set.insert(path.into());
         }
@@ -233,7 +235,7 @@ impl Model {
         for p in split(&path, self.sort) {
             at = if at.is_empty() { p.into() } else { format!("{at}/{p}") };
             self.shut.remove(&at);
-            if at == FILES {
+            if late(&at) {
                 self.open.insert(at.clone());
             }
         }
@@ -244,6 +246,10 @@ impl Model {
         self.refresh(cx);
         self.position(i)
     }
+}
+/// Anfangs zu
+fn late(path: &str) -> bool {
+    path == FILES || beside::late(path)
 }
 /// Eine Datei ist eine Stufe, nicht mehrere
 fn split(path: &str, s: Sort) -> Vec<&str> {

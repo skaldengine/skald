@@ -78,10 +78,10 @@ Layers are like those of a picture: each changes what the ones before it made, n
 
 | Key | Default | Meaning |
 |---|---|---|
-| `kind` | required | See below |
+| `kind` | required | What it makes, see below |
 | `name` | `""` | For the editor, for `skald set` and for other parts of the file |
 | `off` | false | |
-| `strength` | 1 | 0 = none of it, 1 = all, more is possible |
+| `strength` | 1.0 | 0 = none of it, 1 = all, more is possible |
 | `blend` | `"add"` | `"add"`, `"set"`, `"max"`, `"min"` |
 | `where` | everywhere | [Where](#where) it counts |
 | `seed` | – | Its own randomness, otherwise from `seed` of the land and its number |
@@ -91,21 +91,21 @@ Layers are like those of a picture: each changes what the ones before it made, n
 | `tilt` | The whole land falls to one side, so that rivers flow | `height` 50 (from one edge to the other), `angle` 180 (compass direction it falls to, 0 = north) |
 | `hills` | Soft rolling ground | `height` 40, `size` 400, `octaves` 5, `rough` 0.5 |
 | `mountains` | Ridges and valleys | `height` 500, `size` 1800, `octaves` 7, `sharp` 1.0, `warp` 0.35 (how far ridges bend) |
-| `rough` | Bumps and stones, the detail for near | `height` 0.35, `size` 6, `octaves` 4 |
+| `rough` | Bumps and stones, the detail for near | `height` 0.35, `size` 6, `octaves` 4, `rough` 0.5 |
 | `crags` | Rock faces break up into ribs and runnels that follow the fall of the slope, fine ones running into large ones. Only where it is steep | `height` 4 (from runnel to rib), `size` 16 (from rib to rib), `octaves` 3, `sharp` 0.6 (broad ribs, narrow runnels), `angle` 34 (from this slope on) |
-| `peak` | One mountain | `at`, `radius` 600, `height` 400, `sharp` 1.0 |
+| `peak` | One mountain | `at` required, `radius` 600, `height` 400, `sharp` 1.0 |
 | `plateau` | A flat top or a clearing with an even floor | `at`, `radius` 120 or `area`, `height` (otherwise what is there), `soft` 40 |
-| `valley` | A trough along a line | `rows`, `width` 200, `depth` 60, `soft` 1.0 (0 = canyon, 1 = round) |
+| `valley` | A trough along a line | `rows` required (x and z of a point per line), `width` 200, `depth` 60, `soft` 1.0 (0 = canyon, 1 = round) |
 | `terraces` | Steps: bands of cliff on a mountain side, or fields | `step` 12, `sharp` 0.7, `broken` 0.5 (how uneven and interrupted they are, 0 for fields) |
-| `cliff` | A step along a line. The ground to its left stays, the ground to its right sinks by `height` and comes back over about 14 times that | `rows`, `height` 30, `soft` 4, `broken` 0.5 (ledges and corners, 0 for a plain wall) |
+| `cliff` | A step along a line. The ground to its left stays, the ground to its right sinks by `height` and comes back over about 14 times that | `rows` required (x and z of a point per line), `height` 30, `soft` 4, `broken` 0.5 (ledges and corners, 0 for a plain wall) |
 | `sea_floor` | Lets the edge sink into the sea: an island | `width` 500, `depth` 40 |
-| `image` | Real heights, see [Real heights](#real-heights) | `file`, `height` `[0, 100]`, `at`, `span` |
+| `image` | Real heights, see [Real heights](#real-heights) | `file` required, `height` `[0, 100]`, `at`, `span` |
 | `erosion` | Rain: gullies, valleys, fans of gravel | `amount` 1.0, `rock` 0.4 (how hard), `size` 70 (metres between two gullies), `fine` 1.0 (narrow runnels) |
 | `slump` | Slopes steeper than the angle slide down and pile up | `angle` 38, `amount` 1.0 |
-| `smooth` | | `radius` 12 |
-| `river` | See [Rivers and lakes](#rivers-and-lakes) | |
-| `lake` | See [Rivers and lakes](#rivers-and-lakes) | |
-| `strokes` | What was drawn by hand, see [Strokes](#strokes) | |
+| `smooth` | Takes away bumps | `radius` 12 |
+| `river` | See [Rivers and lakes](#rivers-and-lakes) | `from` required (its spring, x and z), `to` (its mouth, may be missing), `via` (places it has to pass), `width` `[3, 12]` (at the spring and at the end), `depth` 1.2, `valley` 20 (width of the flat ground beside it), `wind` 0.6 (0 = straight, 1 = many bends), `water` (keys of its water), `sound` |
+| `lake` | See [Rivers and lakes](#rivers-and-lakes) | `at` required, `level` (height of its surface), `depth` (digs a hollow where there is none), `radius` 60 (of that hollow), `water` (keys of its water) |
+| `strokes` | What was drawn by hand, see [Strokes](#strokes) | `mode` `"raise"` (`raise`, `flatten`, `smooth`, `paint`, `plants`), `rows` required (x, z, radius, amount and level of a dab per line), `ground` (what `paint` puts there), `kinds` (plants that `plants` changes, none = all) |
 
 `erosion`, `slump`, `smooth`, `river` and `lake` need to know the whole land. They work on the points of `grid`, and all layers before them do too. Layers after the last of them are computed for every point of the ground, down to `cell`. So put `crags`, `rough`, `strokes` and small forms at the end.
 
@@ -202,12 +202,13 @@ side = 4.2                     # to the right of the middle, negative = left
 | Key | Default | Meaning |
 |---|---|---|
 | `name` | required | |
-| `kind` | `"line"` | `road`, `path`, `fence`, `wall`, `cable`, `line`: only a set of defaults for the keys below |
-| `rows`, `columns` | `"x z width bank y"` | Points, one per line. A missing width comes from `width`, a missing `y` from the ground, a missing `bank` from `camber`. |
+| `kind` | `"line"` | `"road"`, `"path"`, `"fence"`, `"wall"`, `"cable"`, `"line"`: only a set of defaults for the keys below |
+| `rows` | required | Points, one per line, in the order of `columns`. `-` = not given |
+| `columns` | `"x z width bank y"` | A missing width comes from `width`, a missing `y` from the ground, a missing `bank` from `camber`. |
 | `closed` | false | The end meets the start: a circuit |
 | `find` | false | It finds its own way from point to point, see [below](#roads-that-find-their-way) |
 | `width` | 6 / 1.6 / 0 | Of the surface |
-| `shoulder` | 1.5 | Flat ground beside it |
+| `shoulder` | 1.5 / 0.4 / 0 | Flat ground beside it |
 | `blend` | 12 | Over this distance the ground returns to its own shape. Where the line cuts deep into a slope or stands high above it, a bank of about 45 degrees, steeper the higher it is, takes over: it ends where it meets the slope, `blend` × 2.5 away at most |
 | `shape` | road, path: 1 | How much the ground follows the line, 0 = not at all |
 | `grade` | 10 / 25 | Steepest climb in percent. The line cuts through and fills up for it. |
@@ -218,12 +219,24 @@ side = 4.2                     # to the right of the middle, negative = left
 | `paint` | `""` | Name of a `[[ground]]` on the shoulders, or all of it if there is no `surface` |
 | `surface` | `""` | Material of a strip that lies on the ground. `u` runs across from 0 to 1, `v` along in metres divided by `tile`. |
 | `tile` | 6 | Length of one repetition of the surface |
-| `kerb` | – | `{ width = 0.8, height = 0.05, material = "kerb", inside = true, outside = false }`, only in bends tighter than `radius = 200`. Its material repeats every 2 m |
+| `kerb` | – | Kerbs in tight bends, see below |
 | `bridge` | like `surface` | Material of its bridges. Wherever a road or path crosses a river or a lake it gets one by itself. |
 | `profile` | – | Cross section pulled along the line: `[[x, y], …]` with `material`. Walls, rails, ditches, ropes. Walls and cables have one of their own if nothing is given. |
 | `sag` | 0 | A cable hangs through between two points, in metres |
+| `off` | false | |
 | `clear` | 1 | Plants keep this distance from its edge. A `line` with no surface, paint, shape, profile or things along it is only a guide for layers and rules: nothing keeps away from it |
 | `place` | – | Things along it: `model`, `every`, `side`, `turn`, `pitch` (follow the slope, true), `from`, `to`, `scale`, `sink`, `collider`, `jitter`, `far`, `wires` |
+
+`[spline.kerb]`: `width` 0.8, `height` 0.05, `material` `"kerb"` (repeats every 2 m), `radius` 200 (only in bends that are tighter), `inside` true, `outside` false.
+
+Poles carry their wires themselves. `at` says where on the model they hang, one entry of x, y, z per wire:
+
+```toml
+[[spline.place]]
+model = "pole"
+every = 42
+wires = { at = [[-0.8, 7.2, 0], [0.8, 7.2, 0]], sag = 1.1, width = 0.02, material = "steel" }
+```
 
 ### Roads that find their way
 
@@ -239,15 +252,6 @@ rows = """
 ```
 
 With `find = true` two points are enough. The road follows the slope where it can, climbs in hairpin bends where the slope is steeper than its `grade`, goes around lakes and crosses rivers where the bridge is short. Give it more points to lead it past something. It takes up to a second for each stretch, once: the way is kept in `cache/cooked` until a layer, an earlier spline or the road itself changes. Later splines see the earlier ones, so list the main road first. Layers that ask for the distance to such a road (`near`, `away`) still see the straight line between its points, because the road needs the finished ground; grounds, plants and regions see the real one.
-
-Poles carry their wires themselves. `at` says where on the model they hang, one entry of x, y, z per wire:
-
-```toml
-[[spline.place]]
-model = "pole"
-every = 42
-wires = { at = [[-0.8, 7.2, 0], [0.8, 7.2, 0]], sag = 1.1, width = 0.02, material = "steel" }
-```
 
 ### Splines in scripts
 
@@ -297,12 +301,19 @@ rough = 0.6                    # how uneven the walls are
 ground = "rock"
 ```
 
-| `kind` | |
-|---|---|
-| `cave` | A tube along the points, open where it leaves the ground |
-| `arch` | Rock along the points |
-| `overhang` | A ledge that sticks out of a slope |
-| `rock` | A lump around each point |
+| Key | Default | Meaning |
+|---|---|---|
+| `kind` | required | `"cave"`: a tube along the points, open where it leaves the ground. `"arch"`: rock along the points. `"overhang"`: a ledge that sticks out of a slope. `"rock"`: a lump around each point |
+| `name` | `""` | |
+| `off` | false | |
+| `rows` | required | x, y, z and radius of a point per line |
+| `above` | false | `y` counts from the ground at that place |
+| `rough` | 0.5 | How uneven it is, 0 to 1 |
+| `soft` | 1.5 | Melts into the ground over so many metres |
+| `tall` | 1.0 | Height in relation to the width |
+| `floor` | 0.6 | Cave: how far below its middle the flat floor lies, as a share of the radius. 1 = round |
+| `ground` | `""` | Name of a `[[ground]]` it is made of, otherwise the one that lies there |
+| `cell` | 0.5 | Fineness in metres |
 
 A cave has a flat floor `floor` × radius below its middle (default 0.6, 1 = a round tube), so a row with `y` at the ground plus 0.6 × radius begins level with the ground. `skald land at` tells floor and ceiling of a cave under a place, which is where to put a lamp.
 
@@ -365,6 +376,15 @@ A wood looks like one when its edge is soft: give it a second row with the same 
 
 Grass ends 75 m from the camera at the latest and gets thinner towards that. Do not plant single blades: a model that is a patch of about a metre with more than 200 loose blades keeps its shape from afar, because blades then join into wider ones instead of disappearing. `per_m2` between 1 and 2 is dense with such patches.
 
+`[[biome]]` in the land file says where it grows:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `file` | required | `biomes/<file>.toml` |
+| `where` | everywhere | |
+| `share` | 1.0 | How much of it, 0.5 = half as dense |
+| `off` | false | |
+
 Plants are not entities. Nobody finds them with `world:find`, and a million of them cost a few megabytes. Scripts ask with `world:plants(pos, radius)` and take one away with `world:cut_plant(id)`. `world:fell_plant(id, push)` lets it fall over in the direction of `push` (m/s) instead, as [cars](cars.md) do with thin trunks; it lies there for 40 seconds. A [saved game](saving.md) remembers it. In [physics](physics.md) a trunk is `wood` and a rock with `mesh` is `stone`.
 
 ## Regions
@@ -377,6 +397,15 @@ mood = "moor"                  # moods/moor.toml
 weather = { fog = 0.03, rain = 0.4 }
 sound = "moor_wind"
 ```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `name` | required | |
+| `where` | required | |
+| `mood` | `""` | `moods/<mood>.toml` |
+| `weather` | – | Weather of its own |
+| `sound` | `""` | Heard everywhere in it |
+| `volume` | 1.0 | Of that sound |
 
 `weather` takes the keys of a [weather state](weather.md), and `base = "rain"` starts from one that exists. A region blends in with the camera, as [moods](picture.md#moods) do. Entering and leaving is the event `region` with `name` and `here`.
 
