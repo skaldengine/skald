@@ -36,7 +36,7 @@ end
 function M.clear() M.list = {} end
 
 -- Angriff: a = { clip=, damage=, poise=, speed=, stop=, shake=, turn=, swing= (Klang beim Schwung), pitch=, sound=
--- (Klang beim Treffer), knock= }
+-- (Klang beim Treffer), knock=, bone= (Knochen statt Waffe, bei Tieren "jaw" oder "paw_l"), radius= }
 function F:attack(a)
     self.state, self.act, self.free, self.queued, self.turning = "angriff", a, false, nil, a.turn or 0
     self.t = 0
@@ -81,7 +81,7 @@ on("anim", function(ev)
     local f = M.of(ev.who)
     if not f then return end
     if ev.name == "an" and f.act and f.act.damage then
-        local key = f.e:attack({ radius = f.act.radius })
+        local key = f.e:attack({ radius = f.act.radius, bone = f.act.bone })
         f.hits[key] = f.act
         audio:play(f.act.swing or "hieb", { pos = f.e.pos, pitch = (f.act.pitch or 1) * rand(0.94, 1.06), vol = 0.8 })
     elseif ev.name == "aus" then

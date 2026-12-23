@@ -42,7 +42,7 @@ pub struct Part {
     pub trunk: bool,
 }
 #[derive(Clone, Debug, Default)]
-pub struct Plan {
+pub struct DollPlan {
     /// Eltern stehen vor ihren Kindern, das erste Teil trägt alle anderen
     pub parts: Vec<Part>,
     /// Knochen, in dessen Richtung der Kopf liegt
@@ -229,14 +229,15 @@ impl Builder<'_> {
     }
 }
 
-impl Plan {
+impl DollPlan {
     /// `girth`: Dicke der Figur um jeden Knochen, gemessen am Netz
     pub fn new(rig: &Rig, d: &RagdollDesc, girth: &BTreeMap<usize, f32>) -> Result<Self> {
         let mut b = Builder { rig, u: rig.unit(), girth, parts: vec![] };
-        let head = if let Some(f) = &rig.free {
-            let hair: Vec<usize> = f.hair.iter().flatten().copied().collect();
-            b.tree(&hair);
-            f.body.first().copied().unwrap_or(0)
+        let wild = rig.free.as_ref().map(|f| (&f.hair, f.body.first().copied()));
+        let wild = wild.or_else(|| rig.beast.as_ref().map(|p| (&p.hair, p.head)));
+        let head = if let Some((hair, head)) = wild {
+            b.tree(&hair.concat());
+            head.unwrap_or(0)
         } else {
             let [hips, _, chest, _] = b.trunk();
             for k in 0..2 {

@@ -1,0 +1,12 @@
+[[place]]
+columns = "model x y z yaw scale"
+tags = ["baum"]
+wind = true
+rows = """
+island_tree_01 -6.469 -0.169 20.5 40 1.75
+island_tree_02 -10.972 1.132 -6 200 2
+island_tree_01 -8.131 -0.214 47 120 1.9
+island_tree_02 -7.501 0.091 33 300 1.7
+island_tree_02 12.095 0.684 13 80 2.1
+island_tree_02 9.937 -0.518 38 150 2.2
+"""

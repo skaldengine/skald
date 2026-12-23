@@ -5,13 +5,13 @@ use anyhow::{Context, Result, ensure};
 use skald_asset::{MESH_VERSION, Mesh, MeshInfo, RawMesh};
 use std::{path::Path, time::Instant};
 
-/// Welche Materialien des Spiels schneidet ihre Textur aus?
-fn cutouts(game: &Path) -> Vec<String> {
+/// Welche Materialien des Spiels setzen diesen Schalter? `cutout`: die Textur schneidet sie aus, `fur`: Haare
+fn marked(game: &Path, key: &str) -> Vec<String> {
     let mut t = toml::Table::new();
     for f in files::list(game.join("materials")).into_iter().chain([game.join("materials.toml")]) {
         t.extend(files::read_to_string(f).ok().and_then(|s| s.parse::<toml::Table>().ok()).unwrap_or_default());
     }
-    t.iter().filter(|(_, m)| m.get("cutout").and_then(|c| c.as_bool()) == Some(true)).map(|(n, _)| n.clone()).collect()
+    t.iter().filter(|(_, m)| m.get(key).and_then(|c| c.as_bool()) == Some(true)).map(|(n, _)| n.clone()).collect()
 }
 
 impl Cooker {
@@ -25,9 +25,11 @@ impl Cooker {
             return Mesh::load(&out).with_context(|| format!("model '{name}'"));
         };
         let mut key = format!("{MESH_VERSION}-{st}");
-        let all = cutouts(&self.game);
-        let cut: Vec<String> =
-            RawMesh::materials(&raw).unwrap_or_default().into_iter().filter(|m| all.contains(m)).collect();
+        let mats = RawMesh::materials(&raw).unwrap_or_default();
+        let [cut, fur] = ["cutout", "fur"].map(|k| {
+            let all = marked(&self.game, k);
+            mats.iter().filter(|m| all.contains(m)).cloned().collect::<Vec<_>>()
+        });
         if !cut.is_empty() {
             key += &format!("-{}", cut.join(","));
         }
@@ -35,6 +37,9 @@ impl Cooker {
         let soft = self.cloth(name);
         if let Some(d) = &soft {
             key += &format!("-{}-cloth", d.materials.join(","));
+        }
+        if !fur.is_empty() {
+            key += &format!("-fur3-{}", fur.join(","));
         }
         if self.fresh(&out, &key) {
             return Mesh::load(&out);
@@ -45,7 +50,7 @@ impl Cooker {
         if let Some(d) = &soft {
             r.soften(d);
         }
-        let m = r.cook(&cut).with_context(|| format!("model '{name}'"))?;
+        let m = r.cook(&cut, &fur).with_context(|| format!("model '{name}'"))?;
         m.save(&out)?;
         self.done(&out, &key)?;
         log::info!(
@@ -66,7 +71,7 @@ impl Cooker {
         let (raw, out) = self.mesh_files(name);
         let old = stamp(&raw).is_some_and(|st| {
             !std::fs::read_to_string(out.with_extension("key")).is_ok_and(|k| {
-                k.starts_with(&format!("{MESH_VERSION}-{st}")) && k.ends_with("-cloth") == self.cloth(name).is_some()
+                k.starts_with(&format!("{MESH_VERSION}-{st}")) && k.contains("-cloth") == self.cloth(name).is_some()
             })
         });
         if old { Ok(self.mesh(name)?.info) } else { Mesh::info(&out).or_else(|_| Ok(self.mesh(name)?.info)) }

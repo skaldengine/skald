@@ -113,6 +113,9 @@ impl World {
             State::Filling(mut p) => match p.settle(self, part)? {
                 false => State::Filling(p),
                 true => {
+                    let name = self.zones[k].desc.scene.clone();
+                    self.watch(&name, p.born());
+                    self.restore_place(&name)?;
                     self.announce(k, true);
                     let mut ids = p.ids();
                     ids.extend(self.furnish_yard(Some(k))?);
@@ -120,6 +123,8 @@ impl World {
                 }
             },
             State::Here(ids) if d > z.desc.near * SLACK + 20.0 => {
+                let name = z.desc.scene.clone();
+                self.leave_zone(&name);
                 self.depart(k, wet);
                 State::Leaving(ids)
             }

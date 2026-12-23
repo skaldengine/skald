@@ -1,0 +1,134 @@
+//! Zustand eines Dings, soweit er in den Spielstand gehört. Gespeichert wird nur der Unterschied zum Anfang.
+use crate::world::{Attach, AttachTo, Entity};
+use glam::{Mat4, Quat, Vec3};
+use serde_json::{Map, Value, json};
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Thing {
+    pos: Vec3,
+    rot: Quat,
+    scale: Vec3,
+    /// Blickrichtung von Figuren
+    yaw: Option<f32>,
+    visible: bool,
+    model: String,
+    glow: f32,
+    dissolve: f32,
+    tint: [f32; 4],
+    light: Option<f32>,
+    fire: Option<f32>,
+    /// Festkörper an
+    solid: Option<bool>,
+}
+/// Kleinere Verschiebungen sind nur das Zittern der Physik
+const NEAR: f32 = 0.02;
+
+fn round(v: f32) -> Value {
+    json!((v as f64 * 1e4).round() / 1e4)
+}
+fn list(v: &[f32]) -> Value {
+    Value::Array(v.iter().map(|v| round(*v)).collect())
+}
+fn floats<const N: usize>(v: &Value) -> Option<[f32; N]> {
+    let v: Vec<f32> = v.as_array()?.iter().filter_map(|v| v.as_f64().map(|v| v as f32)).collect();
+    v.try_into().ok().filter(|v: &[f32; N]| v.iter().all(|v| v.is_finite()))
+}
+impl Thing {
+    pub fn of(e: &Entity) -> Self {
+        Self {
+            pos: e.pos,
+            rot: e.rot,
+            scale: e.scale,
+            yaw: e.char.as_ref().map(|c| c.yaw),
+            visible: e.visible,
+            model: e.model.clone(),
+            glow: e.glow,
+            dissolve: e.dissolve,
+            tint: e.tint,
+            light: e.light.map(|l| l.power),
+            fire: e.fire.map(|f| f.power),
+            solid: e.body.as_ref().map(|b| b.on),
+        }
+    }
+    /// Was seit `base` anders ist
+    pub fn since(&self, base: &Self) -> Map<String, Value> {
+        let mut m = Map::new();
+        let mut put = |k: &str, new: bool, v: Value| {
+            if new {
+                m.insert(k.into(), v);
+            }
+        };
+        let apart = |a: f32, b: f32| (a - b).abs() > 1e-3;
+        let apart_some = |a: Option<f32>, b: Option<f32>| match (a, b) {
+            (Some(a), Some(b)) => apart(a, b),
+            (a, b) => a.is_some() != b.is_some(),
+        };
+        put("pos", self.pos.distance(base.pos) > NEAR, list(&self.pos.to_array()));
+        let turned = self.yaw.is_none() && self.rot.dot(base.rot).abs() < 0.9998;
+        put("rot", turned, list(&self.rot.to_array()));
+        put("scale", self.scale.distance(base.scale) > 1e-3, list(&self.scale.to_array()));
+        let yaw = |a: f32, b: f32| ((a - b + 180.0).rem_euclid(360.0) - 180.0).abs() > 0.5;
+        put("yaw", self.yaw.zip(base.yaw).is_some_and(|(a, b)| yaw(a, b)), round(self.yaw.unwrap_or(0.0)));
+        put("visible", self.visible != base.visible, json!(self.visible));
+        put("model", self.model != base.model, json!(self.model));
+        put("glow", apart(self.glow, base.glow), round(self.glow));
+        put("dissolve", apart(self.dissolve, base.dissolve), round(self.dissolve));
+        put("tint", self.tint.iter().zip(base.tint).any(|(a, b)| apart(*a, b)), list(&self.tint));
+        put("light", apart_some(self.light, base.light), round(self.light.unwrap_or(0.0)));
+        put("fire", apart_some(self.fire, base.fire), round(self.fire.unwrap_or(0.0)));
+        put("solid", self.solid != base.solid, json!(self.solid));
+        m
+    }
+}
+/// Gespeicherte Werte auf das Ding übertragen, ohne den Festkörper. Unlesbares bleibt beim Anfangswert
+pub fn put_on(e: &mut Entity, m: &Map<String, Value>) {
+    let num = |k: &str| m.get(k).and_then(Value::as_f64).map(|v| v as f32).filter(|v| v.is_finite());
+    if let Some(p) = m.get("pos").and_then(floats::<3>) {
+        e.pos = p.into();
+    }
+    if let Some(r) = m.get("rot").and_then(floats::<4>) {
+        e.rot = Quat::from_array(r).normalize();
+    }
+    if let Some(s) = m.get("scale").and_then(floats::<3>) {
+        e.scale = s.into();
+    }
+    if let Some(v) = m.get("visible").and_then(Value::as_bool) {
+        e.visible = v;
+    }
+    if let Some(t) = m.get("tint").and_then(floats::<4>) {
+        e.tint = t;
+    }
+    e.glow = num("glow").unwrap_or(e.glow);
+    e.dissolve = num("dissolve").unwrap_or(e.dissolve);
+    if let Some(p) = num("light") {
+        e.light.get_or_insert_with(Default::default).power = p;
+    }
+    if let Some(p) = num("fire") {
+        e.fire.get_or_insert_with(Default::default).power = p;
+    }
+    let p = e.pos;
+    if let Some(c) = &mut e.char {
+        c.yaw = num("yaw").unwrap_or(c.yaw);
+        c.stance = crate::world::Stance { rope: p, last: p, ..Default::default() };
+        c.anim.reset();
+    }
+    e.prev = e.xform();
+}
+/// Woran etwas hängt: Schlüssel des Trägers, Stelle, Lage daran
+pub fn hold(a: &Attach, by: &str) -> Value {
+    let at = match a.to {
+        AttachTo::Root => json!("root"),
+        AttachTo::Hand(i) => json!(format!("hand{i}")),
+        AttachTo::Bone(i) => json!(i),
+    };
+    json!({"by": by, "at": at, "local": list(&a.local.to_cols_array())})
+}
+pub fn held(v: &Value, parent: impl Fn(&str) -> Option<u32>) -> Option<Attach> {
+    let to = match v.get("at")? {
+        Value::String(s) if s == "root" => AttachTo::Root,
+        Value::String(s) => AttachTo::Hand(s.strip_prefix("hand")?.parse().ok().filter(|i| *i < 2)?),
+        n => AttachTo::Bone(n.as_u64()? as usize),
+    };
+    let local = Mat4::from_cols_array(&floats::<16>(v.get("local")?)?);
+    Some(Attach { parent: parent(v.get("by")?.as_str()?)?, to, local })
+}

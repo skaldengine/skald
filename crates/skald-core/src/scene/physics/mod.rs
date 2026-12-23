@@ -3,12 +3,14 @@
 mod cloth;
 mod joint;
 mod rope;
+mod shift;
 mod vehicle;
 mod volume;
 
 pub use cloth::ClothDesc;
 pub use joint::JointDesc;
 pub use rope::RopeDesc;
+pub(super) use shift::Move;
 pub use vehicle::VehicleDesc;
 pub use volume::VolumeDesc;
 
@@ -51,18 +53,6 @@ impl Default for PhysicsDesc {
 }
 
 impl super::SceneDesc {
-    /// Was in der Welt festgemacht ist, an einen anderen Ort
-    pub(crate) fn shift_yard(&mut self, by: Vec3) {
-        self.volume.iter_mut().for_each(|v| v.pos += by);
-        self.cloth.iter_mut().for_each(|c| c.pos += by);
-        for r in &mut self.rope {
-            r.from += if r.a.is_empty() { by } else { Vec3::ZERO };
-            r.to += if r.b.is_empty() { by } else { Vec3::ZERO };
-        }
-        for j in self.joint.iter_mut().filter(|j| j.b.is_empty()) {
-            j.to.iter_mut().for_each(|t| *t += by);
-        }
-    }
     pub(super) fn check_physics(&self) -> Result<()> {
         ensure!(self.physics.steps >= 1, "physics: steps is at least 1");
         self.joint.iter().try_for_each(JointDesc::check)?;

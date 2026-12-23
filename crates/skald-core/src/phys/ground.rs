@@ -14,6 +14,8 @@ pub struct Ground {
     pub normal: Vec3,
     /// Ding, dem die Fläche gehört, 0 = Gelände
     pub entity: u32,
+    /// Bis zu diesem Anteil ist der Weg vom Leib zu dieser Stelle frei, 1 = keine Wand dazwischen. Nur bei Tieren geprüft
+    pub free: f32,
 }
 /// Der Boden, wie ihn eine Figur sieht: ohne ihren eigenen Körper
 #[derive(Clone, Copy)]
@@ -50,7 +52,7 @@ impl Footing<'_> {
     }
     pub fn terrain(&self, x: f32, z: f32) -> Ground {
         let (y, normal) = self.height.map_or((0.0, Vec3::Y), |h| (h.at(x, z), h.normal(x, z)));
-        Ground { y, normal, entity: 0 }
+        Ground { y, normal, entity: 0, free: 1.0 }
     }
     /// Oberste Fläche zwischen `from` und `down` Metern darunter. Das Gelände trägt immer, auch weiter unten oder oben.
     pub fn top(&self, x: f32, z: f32, from: f32, down: f32) -> Ground {
@@ -71,9 +73,19 @@ impl Footing<'_> {
                 continue;
             }
             let n = g(hit.normal);
-            best = Some(Ground { y, normal: if n.y < 0.0 { -n } else { n }, entity: c.user_data as u32 });
+            let normal = if n.y < 0.0 { -n } else { n };
+            best = Some(Ground { y, normal, entity: c.user_data as u32, free: 1.0 });
         }
         best
+    }
+    /// Anteil der Strecke, der frei von festen Körpern ist
+    pub fn clear(&self, from: Vec3, to: Vec3) -> f32 {
+        let way = to - from;
+        if !self.near || way.length_squared() < 1e-6 {
+            return 1.0;
+        }
+        let q = self.phys.w.query_pipeline_with_filter(Phys::solid(self.own));
+        q.cast_ray(&Ray::new(v(from), v(way)), 1.0, true).map_or(1.0, |(_, t)| t)
     }
     /// Neigung im Großen: Normale aus vier Proben im Abstand `r`. Einzelne Zacken und Kanten fallen heraus.
     pub fn wide(&self, at: Vec3, r: f32) -> Vec3 {

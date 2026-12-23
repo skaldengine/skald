@@ -1,7 +1,7 @@
 //! Material, Licht, Himmel und Nebel zum fertigen Bild in Renderauflösung zusammensetzen.
 use super::{
     Ctx,
-    fog::{self, Fog},
+    fog::Fog,
     pipes::{Ids, ids},
     sky::{self, Sky},
 };
@@ -42,12 +42,13 @@ pub fn numbers(x: &Ctx, fog: &Fog, sky: &Sky, out_hdr: u32, hist: u32, out_fog: 
             out_hdr,
             hist,
             out_fog,
-            fog::SIZE[0],
-            fog::SIZE[1],
-            fog::SIZE[2],
+            fog.size[0],
+            fog.size[1],
+            fog.size[2],
             sky.img.rw[0],
             sky::SIZE[0],
             sky::SIZE[1],
+            x.skin,
         ],
     )
 }

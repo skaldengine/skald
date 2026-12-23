@@ -1,7 +1,7 @@
 //! `impacts.toml`: welcher Klang und welcher Staub zu welchen zwei Stoffen gehört.
 use crate::{
     fx::{FxDesc, KINDS},
-    phys::Touch,
+    phys::Contact,
     world::{AudioCmd, World},
 };
 use anyhow::{Result, ensure};
@@ -113,7 +113,7 @@ impl Impacts {
 
 impl World {
     /// Aufpralle hörbar und sichtbar machen
-    pub(super) fn ring(&mut self, touches: &[Touch]) {
+    pub(super) fn ring(&mut self, touches: &[Contact]) {
         let table = self.yard.impacts.clone();
         if table.impact.is_empty() || touches.is_empty() {
             return;

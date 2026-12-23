@@ -228,7 +228,7 @@ heavy = 0.2             # from this many m² of broken surface on
 | `e.speed`, `e.spin` | Of a loose body, m/s and rad/s. Writing sets it. |
 | `e.mass`, `e.asleep` | |
 | `e:kick(impulse, at)` | Push in Ns |
-| `e:grab(item, { bone, at, force })`, `e:release(speed)`, `e.holding` | Carry and throw. Too heavy a thing slips away (`drop`). |
+| `e:grab(item, { bone, at, force })`, `e:throw(velocity)`, `e.holding` | Carry and throw, without a velocity it is let go. Too heavy a thing slips away (`drop`). |
 | `e:fall{ vel, impulse, at, tone, limp, rise }`, `e:strike(at, impulse, s)`, `e:rise()`, `e:stand()`, `e.down` | Ragdoll. `stand` is up at once. |
 | `e:loosen(collider, mass)` | A thing in a hand becomes a loose body |
 | `e:smash(at, impulse, radius)` | Hit a breakable thing. Returns how much of the push it used up. |

@@ -47,7 +47,7 @@ fn hem(c: &Char, w: &Weave) -> Vec<u32> {
     (0u32..).zip(&w.knots).filter(|(_, k)| sewn(k)).map(|(i, _)| i).collect()
 }
 /// Körper einer Figur als Kapseln, jetzt und vor einem Bild
-fn limbs_of(e: &Entity, c: &Char, plan: &crate::anim::Plan, dt: f32, out: &mut Vec<Limb>) {
+fn limbs_of(e: &Entity, c: &Char, plan: &crate::anim::DollPlan, dt: f32, out: &mut Vec<Limb>) {
     let s = e.scale.x;
     for p in &plan.parts {
         let (q, at) = c.anim.global[p.bone];

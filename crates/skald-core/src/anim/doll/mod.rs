@@ -4,7 +4,7 @@ mod find;
 mod plan;
 
 pub use desc::RagdollDesc;
-pub use plan::{Form, Part, Plan, Socket};
+pub use plan::{Form, Part, DollPlan, Socket};
 
 use super::{
     animator::{Animator, Frame, Input},
@@ -47,7 +47,7 @@ impl Animator {
                 None => base[b],
             });
         }
-        if rig.free.is_none() {
+        if rig.free.is_none() && rig.beast.is_none() {
             for (k, (b, (q0, p0))) in hands.into_iter().enumerate() {
                 let (q, p) = self.global[b];
                 let m = |q, p| Mat4::from_rotation_translation(q, p);

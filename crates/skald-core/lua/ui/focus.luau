@@ -1,0 +1,196 @@
+-- Auswahl mit Tasten und Controller: der nächste Knopf in der gedrückten Richtung, Bestätigen, Zurück, Rollen.
+local M = require("skald/motion")
+local F = { ok = { "use", "jump", "attack" }, back = { "dodge", "pause" }, sound = nil }
+
+-- Ebenen mit Tasten, die oberste zuletzt. Jede merkt sich ihre Auswahl
+local stack, chosen = {}, {}
+-- Knöpfe des letzten und des jetzigen Bildes
+local spots, new, layer = {}, {}, nil
+local held, repeats = nil, 0
+local scrolls = {}
+
+function F.top() return stack[#stack] end
+function F.enter(name, l)
+    F.leave(name)
+    table.insert(stack, { name = name, l = l, fresh = true })
+end
+function F.leave(name)
+    for i, s in stack do
+        if s.name == name then
+            table.remove(stack, i)
+            return
+        end
+    end
+end
+function F.forget(name) chosen[name] = nil end
+function F.begin() new = {} end
+function F.finish()
+    spots = new
+    layer = nil
+    local t = F.top()
+    if not t then return end
+    -- Erste Auswahl, oder die alte gibt es nicht mehr
+    local at = chosen[t.name]
+    local first, given
+    for _, s in spots do
+        if s.layer == t.name and not s.node.disabled then
+            if s.key == at then return end
+            if s.node.first then given = given or s end
+            first = first or s
+        end
+    end
+    local s = given or first
+    chosen[t.name] = if s then s.key else nil
+end
+function F.layer(name) layer = name end
+function F.add(key, node, x, y, w, h)
+    table.insert(new, { key = key, node = node, x = x, y = y, w = w, h = h, layer = layer, scroll = scrolls.open })
+end
+function F.is(key)
+    local t = F.top()
+    return t ~= nil and chosen[t.name] == key
+end
+-- Auswahl setzen: id eines Bausteins in der obersten Ebene
+function F.set(id)
+    local t = F.top()
+    if t then chosen[t.name] = t.name .. "/" .. id end
+end
+function F.now()
+    local t = F.top()
+    if not t then return nil end
+    for _, s in spots do
+        if s.key == chosen[t.name] then return s end
+    end
+    return nil
+end
+
+-- Rollender Kasten: zeigt den gewählten Knopf. Gibt zurück, wie viele Rahmen offen sind
+function F.scroll(key, n, x, y, w, h)
+    local over = math.max((n._inner or 0) - h, 0)
+    local s = scrolls[key] or { to = 0 }
+    scrolls[key] = s
+    for _, p in spots do
+        if F.is(p.key) and p.x >= x - 1 and p.x <= x + w and s.at then
+            local top = p.y - y + s.at
+            if top - 24 < s.to then s.to = top - 24 end
+            if top + p.h + 24 > s.to + h then s.to = top + p.h + 24 - h end
+        end
+    end
+    if n.follow == "end" then s.to = over end
+    s.to = clamp(s.to + (n.by or 0), 0, over)
+    s.at = M.spring(key .. "#scroll", s.to, 16)
+    n._scroll = s.at
+    if over > 0 and not n.quiet then
+        local high = math.max(h * h / (h + over), 30)
+        ui:rect(x + w - 3, y + (h - high) * s.at / over, 3, high, { 1, 1, 1, 0.28 }, 1.5)
+    end
+    ui:clip(x, y, w, h)
+    return 1
+end
+
+local WAY = { left = { -1, 0 }, right = { 1, 0 }, up = { 0, -1 }, down = { 0, 1 } }
+-- Nächster Knopf in eine Richtung: wie weit voraus, dazu doppelt, wie weit daneben
+local function nearest(from, way)
+    local best, cost
+    local dx, dy = way[1], way[2]
+    for _, s in spots do
+        if s.layer ~= from.layer or s.key == from.key or s.node.disabled then continue end
+        local ahead = if dx ~= 0
+            then (s.x + s.w / 2 - from.x - from.w / 2) * dx
+            else (s.y + s.h / 2 - from.y - from.h / 2) * dy
+        local aside = if dx ~= 0
+            then math.max(s.y - from.y - from.h, from.y - s.y - s.h, 0)
+            else math.max(s.x - from.x - from.w, from.x - s.x - s.w, 0)
+        local off = if dx ~= 0
+            then math.abs(s.y + s.h / 2 - from.y - from.h / 2)
+            else math.abs(s.x + s.w / 2 - from.x - from.w / 2)
+        if ahead < 2 then continue end
+        local c = ahead + aside * 3 + off * 0.3
+        if not cost or c < cost then
+            best, cost = s, c
+        end
+    end
+    return best
+end
+-- Vom letzten zum ersten und zurück
+local function around(from, way)
+    local best, far
+    for _, s in spots do
+        if s.layer ~= from.layer or s.node.disabled then continue end
+        if math.abs(way[1]) > 0 and math.abs(s.y - from.y) > from.h then continue end
+        if math.abs(way[2]) > 0 and math.abs(s.x - from.x) > from.w then continue end
+        local v = -(s.x * way[1] + s.y * way[2])
+        if not far or v > far then
+            best, far = s, v
+        end
+    end
+    return best
+end
+
+function F.move(name)
+    local from = F.now()
+    if not from then return end
+    local n = from.node
+    -- Regler und Auswahllisten fangen links und rechts selbst ab
+    if n.turned and (name == "left" or name == "right") then
+        n.turned(if name == "left" then -1 else 1)
+        return
+    end
+    local s = nearest(from, WAY[name]) or around(from, WAY[name])
+    if s and s.key ~= from.key then
+        chosen[from.layer] = s.key
+        if F.sound then audio:play(F.sound) end
+        if s.node.focused then s.node.focused() end
+    end
+end
+
+local function direction()
+    for _, n in { "up", "down", "left", "right" } do
+        if input:down(n) then return n end
+    end
+    local x, y = input.x, input.y
+    if math.max(math.abs(x), math.abs(y)) < 0.55 then return nil end
+    if math.abs(x) > math.abs(y) then return if x < 0 then "left" else "right" end
+    return if y > 0 then "up" else "down"
+end
+local function any(list)
+    for _, a in list do
+        if input:pressed(a) then return true end
+    end
+    return false
+end
+
+function F.update(real, U)
+    local t = F.top()
+    if not t then
+        held = nil
+        return
+    end
+    local d = direction()
+    if d ~= held then
+        held, repeats = d, 0.38
+        if d then F.move(d) end
+    elseif d then
+        repeats -= real
+        if repeats <= 0 then
+            repeats = 0.11
+            F.move(d)
+        end
+    end
+    local ok, back = any(F.ok), any(F.back)
+    -- Die Taste, die die Ebene geöffnet hat, zählt nicht für sie
+    if t.fresh then
+        t.fresh, ok, back = false, false, false
+    end
+    -- Erst jetzt, damit das Spiel nichts davon sieht
+    input:consume()
+    if ok then
+        local s = F.now()
+        if s and s.node.on and not s.node.disabled then s.node.on() end
+    elseif back then
+        local o = t.l.o
+        if o.back then o.back() elseif o.back == nil then U.hide(t.name) end
+    end
+end
+
+return F

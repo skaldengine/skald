@@ -14,17 +14,22 @@ float3 sky_photo(Frame* f, float3 d, float mip) {
         float2(atan2(d.z, d.x) / (2 * PI) + .5 + f->sky_turn, clamp(acos(clamp(d.y, -1, 1)) / PI, .0005, .9995));
     return T2[f->sky_img].SampleLevel(S_REPEAT, uv, mip).rgb * f->sky_intensity;
 }
-/// Himmel ohne Wolken und Sterne: Dämmerung und Hof um die Sonne
-float3 sky_base(Frame* f, float3 d) {
-    if (f->sky_img != NONE) return sky_map(f, d, 3.5);
+/// Dämmerung und Hof um die Sonne, aus den Farben in [env]
+float3 sky_paint(Frame* f, float3 d) {
     float h = saturate(d.y), g = pow(1 - h, 4.5);
     float3 c = lerp(f->sky_zenith, f->sky_horizon, g);
     float s = saturate(dot(d, f->sun_dir) * .5 + .5);
     c += f->sun_color * (.012 * pow(s, 8) + .035 * pow(s, 64)) * (1 - f->moon * .8);
     return c * f->sky_intensity;
 }
+/// Himmel ohne Einzelheiten, für Umgebungslicht
+float3 sky_base(Frame* f, float3 d) {
+    if (f->sky_img != NONE || (f->air->on & (AIR_SKY | AIR_CLOUDS)) != 0) return sky_map(f, d, 3.5);
+    return sky_paint(f, d);
+}
 /// Himmel mit allem. stars: auch Sterne und Sonnenscheibe, nur für den direkten Blick
 float3 sky_full(Frame* f, float3 d, bool stars) {
+    if (!stars && (f->air->on & AIR_SKY) != 0) return sky_map(f, d, 0);
     if (f->sky_img != NONE) {
         float3 c = sky_photo(f, d, stars ? 0 : 2);
         float s = saturate(dot(d, f->sun_dir));
@@ -34,7 +39,7 @@ float3 sky_full(Frame* f, float3 d, bool stars) {
                 * (6 * smoothstep(.99994, .99998, s) + .50 * pow(s, 6000) + .11 * pow(s, 700) + .030 * pow(s, 60));
         return c;
     }
-    float3 c = sky_base(f, d);
+    float3 c = sky_paint(f, d);
     if (d.y > .01) {
         float2 p = d.xz / (d.y + .12);
         float t = f->time;

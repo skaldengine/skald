@@ -7,7 +7,7 @@ skald pack check "dist/My Game"
 
 `skald build` runs `check`, builds the engine without its dev tools and puts everything the game uses into `dist/<title>/`. That needs Cargo and a graphics card, because the assets are cooked and the shaders compiled in the process. `skald pack check` then reads the finished folder completely, as a last test before it goes out.
 
-All `.toml` and `.luau` files of the game folder come along, subfolders included, except `bots/`, `pictures/` and `pictures.toml`. Of the models, textures and skies only those that a scene, a character or `preload` names.
+All `.toml` and `.luau` files of the game folder come along, subfolders included, except `bots/`, `pictures/` and `pictures.toml`. Of the models, textures and skies only those that a scene, a character or `preload` names. Recordings in `speech/` come along with their finished lip movements.
 
 ## What the folder contains
 
@@ -17,7 +17,7 @@ All `.toml` and `.luau` files of the game folder come along, subfolders included
 | `base.skp`, `scene-….skp`, … | [Pack files](#pack-files) with everything else |
 | `skald.pack` | A small text file: which game to start and which pack files belong to it |
 
-The folder can be copied anywhere. The program reads only its own folder and writes nothing into it. The save file and the driver's pipeline cache are in `%APPDATA%/<game>/`, on Linux in `~/.local/share/<game>/`.
+The folder can be copied anywhere. The program reads only its own folder and writes nothing into it. The saved games (`saves/`) and the driver's pipeline cache are in `%APPDATA%/<game>/`, on Linux in `~/.local/share/<game>/`.
 
 If a pack file is missing, damaged or comes from another build, the game says so and names the file.
 

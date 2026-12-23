@@ -14,7 +14,7 @@ impl World {
     pub fn get_up(&mut self, id: u32) -> bool {
         let Some(i) = self.index(id) else { return false };
         let e = &self.entities[i];
-        let Some(c) = e.char.as_ref().filter(|c| c.is_down() && c.anim.rig.free.is_none()) else { return false };
+        let Some(c) = e.char.as_ref().filter(|c| c.is_down() && c.anim.rig.human()) else { return false };
         let d = c.doll.as_ref().unwrap();
         let root = d.plan.parts[0].bone;
         let (q, hips) = c.anim.global[root];

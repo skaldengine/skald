@@ -1,12 +1,15 @@
 //! Figuren: ihre Datei in `characters/`, ihr Zustand in der Welt und das Laden ihrer Animationen.
 use super::{Stance, World};
 use crate::{
-    anim::{Animator, Clip, ClipSet, Plan, RagdollDesc, Rig},
+    anim::{Animator, BeastDesc, Clip, ClipSet, DollPlan, RagdollDesc, Rig, motion::Moves, parse_beast},
     assets::Assets,
+    face::{Controls, Face, FaceDesc, FaceKind},
+    traverse::{Marks, Travel},
 };
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
 use serde::Deserialize;
+use skald_asset::MeshInfo;
 use std::sync::Arc;
 
 /// Figur aus `characters/<name>.toml`
@@ -17,14 +20,20 @@ pub struct CharDesc {
     /// Datei in `anims/`, bei Körpern mit `body` überflüssig
     #[serde(default)]
     pub anims: String,
+    /// Datei in `moves/`: wie sie sich mit aufgenommenen Bewegungen fortbewegt. Ohne sie läuft der errechnete Gang
+    pub moves: Option<String>,
     /// Grundhaltung
     #[serde(default)]
     pub idle: String,
+    /// Datei in `faces/`. Ohne Angabe bekommt ein Modell mit Formzielen das eingebaute Gesicht
+    pub face: Option<String>,
     /// Kein Mensch: Name der Knochenkette vom Hals zum Schwanz. Der Körper folgt dann der Linie aus `e:body(punkte)`
     pub body: Option<String>,
     /// Ketten, die von selbst nachwehen, z. B. ["whisker_l", "mane"]
     #[serde(default)]
     pub hair: Vec<String>,
+    /// Tier mit Beinen: läuft in Gangarten, `anims` enthält dann Haltungen für Tiere
+    pub beast: Option<BeastDesc>,
     #[serde(default = "one")]
     pub scale: f32,
     pub radius: f32,
@@ -133,6 +142,8 @@ pub struct Char {
     pub vel: Vec3,
     pub vy: f32,
     pub yaw: f32,
+    /// Blickrichtung, zu der ein Skript sie in diesem Bild dreht
+    pub heading: Option<f32>,
     pub grounded: bool,
     pub stance: Stance,
     pub look: Look,
@@ -144,6 +155,30 @@ pub struct Char {
     pub hurt: Vec<(usize, usize, f32)>,
     /// Nur solange sie fällt, liegt oder ein Glied nachgibt
     pub doll: Option<Box<super::Doll>>,
+    /// Klettern, springen, schwimmen: nur wenn ein Skript es verlangt
+    pub travel: Option<Box<Travel>>,
+    pub marks: Marks,
+    /// Waffe auf dem Rücken statt in der Hand, 0..1
+    pub stow: f32,
+    /// Sitzt auf einem Tier
+    pub mount: Option<Mount>,
+    pub face: Option<Box<Face>>,
+}
+/// Aufsteigen, reiten, absteigen
+#[derive(Clone, Copy, Debug)]
+pub struct Mount {
+    /// Das Tier
+    pub on: u32,
+    /// 0 = steht daneben, 1 = sitzt. `rate`: Änderung je Sekunde, beim Absteigen negativ
+    pub k: f32,
+    pub rate: f32,
+    /// Auf- und Absteigen: −1 links, 1 rechts
+    pub side: f32,
+    /// Standort neben dem Tier in dessen Achsen und die Drehung gegen das Tier in Grad
+    pub from: Vec3,
+    pub turn: f32,
+    /// Beim Absteigen: wo er landet
+    pub place: Option<Vec3>,
 }
 
 impl Char {
@@ -156,6 +191,12 @@ impl Char {
         // Die Körper ihrer Glieder bleiben in der alten Welt
         self.doll = None;
         self.anim.worn = false;
+        if let Some(t) = &mut self.travel {
+            t.release();
+        }
+        if let Some(p) = self.mount.as_mut().and_then(|m| m.place.as_mut()) {
+            *p += by;
+        }
         self.look = match self.look {
             Look::At(p) => Look::At(p + by),
             _ => Look::None,
@@ -170,16 +211,46 @@ pub(super) struct Kind {
     pub clips: Arc<ClipSet>,
     pub rig: Arc<Rig>,
     /// Bauplan zum Umfallen
-    pub doll: Arc<Plan>,
+    pub doll: Arc<DollPlan>,
+    pub moves: Option<Arc<Moves>>,
+    pub face: Option<Arc<FaceKind>>,
 }
 impl CharDesc {
+    /// Suchtabellen aller Figuren bauen, die noch fehlen. Danach liegen sie im Cache
+    pub fn cook_moves(a: &Assets) -> Result<()> {
+        for n in a.list("characters", "toml") {
+            let f = format!("characters/{n}.toml");
+            let d: Self = a.toml(&f)?;
+            if let Some(m) = &d.moves {
+                Moves::load(a, m, &d.clips(a, &f)?).with_context(|| f.clone())?;
+            }
+        }
+        Ok(())
+    }
+    /// Gesicht dieser Figur, falls ihr Modell oder ihre Datei eines verlangt
+    fn face(&self, a: &Assets, m: &MeshInfo) -> Result<Option<Arc<FaceKind>>> {
+        if self.face.is_none() && m.morph.is_none() {
+            return Ok(None);
+        }
+        let file = self.face.as_ref().map(|n| format!("faces/{n}.toml"));
+        let own = file.as_ref().map(|f| a.text(f)).transpose()?.unwrap_or_default();
+        let names = m.morph.iter().flat_map(|m| &m.targets).map(|t| t.name.as_str());
+        let kind = FaceDesc::parse(&own).and_then(|d| FaceKind::new(d, Controls::new(names)));
+        let at = || file.unwrap_or_else(|| "the built-in face".into());
+        Ok(Some(Arc::new(kind.with_context(at)?)))
+    }
     /// Animationen dieser Figur. `f` ist ihre Datei, für Meldungen.
     fn clips(&self, a: &Assets, f: &str) -> Result<ClipSet> {
         if self.body.is_some() {
             return Ok(ClipSet([(self.idle.clone(), Arc::new(Clip::empty()))].into()));
         }
         let file = format!("anims/{}.toml", self.anims);
-        let clips = ClipSet::parse(&a.text(&file)?, &file)?;
+        if self.beast.is_some() && self.anims.is_empty() {
+            return Ok(ClipSet([(self.idle.clone(), Arc::new(Clip::empty()))].into()));
+        }
+        let text = a.text(&file)?;
+        let clips =
+            if self.beast.is_some() { parse_beast(&text, &file)? } else { ClipSet::parse(&text, &file, &a.libs)? };
         ensure!(
             clips.0.contains_key(&self.idle),
             "{f}: the idle clip '{}' is missing in {file}. Available: {:?}",
@@ -197,14 +268,20 @@ impl World {
         ensure!((0.0..=89.0).contains(&d.slope), "{f}: slope is an angle from 0 to 89 degrees");
         let clips = d.clips(a, &f)?;
         let m = self.models.get(&d.model).with_context(|| format!("{f}: model '{}' is not loaded", d.model))?;
-        let rig = match &d.body {
-            Some(body) => Rig::creature(&m.bones, body, &d.hair),
-            None => Rig::new(&m.bones),
+        ensure!(d.body.is_none() || d.beast.is_none(), "{f}: a character has either body or [beast], not both");
+        let rig = match (&d.body, &d.beast) {
+            (Some(body), _) => Rig::creature(&m.bones, body, &d.hair),
+            (_, Some(b)) => Rig::beast(&m.bones, b, &d.hair),
+            _ => Rig::new(&m.bones),
         }
         .with_context(|| format!("{f}: model '{}'", d.model))?;
         let girth = a.girth(&d.model, &rig)?;
-        let doll = Arc::new(Plan::new(&rig, &d.ragdoll, &girth).with_context(|| f.clone())?);
-        self.chars.insert(n.into(), Kind { desc: Arc::new(d), clips: Arc::new(clips), rig: Arc::new(rig), doll });
+        let doll = Arc::new(DollPlan::new(&rig, &d.ragdoll, &girth).with_context(|| f.clone())?);
+        let moves = d.moves.as_ref().map(|m| Moves::load(a, m, &clips).with_context(|| f.clone())).transpose()?;
+        ensure!(moves.is_none() || rig.free.is_none(), "{f}: moves needs a human skeleton");
+        let (face, moves) = (d.face(a, m)?, moves.map(Arc::new));
+        let kind = Kind { desc: Arc::new(d), clips: Arc::new(clips), rig: Arc::new(rig), moves, face, doll };
+        self.chars.insert(n.into(), kind);
         Ok(())
     }
     /// Anderes Netz für ein Ding, etwa die zweite Gestalt eines Gegners. Eine Figur behält Haltung und Bewegung.
@@ -226,6 +303,7 @@ impl World {
     }
     /// Animationen und Figuren aus den Dateien neu lesen, ohne das Spiel anzuhalten.
     pub fn reload_anims(&mut self, a: &Assets) -> Result<()> {
+        a.libs.forget();
         let old = std::mem::take(&mut self.chars);
         for n in old.keys() {
             if let Err(e) = self.load_char(a, n) {
@@ -240,6 +318,10 @@ impl World {
                 c.clips = k.clips.clone();
                 c.anim.base = k.clips.0[&k.desc.idle].clone();
                 c.desc = k.desc.clone();
+                if let Some(m) = &k.moves {
+                    c.anim.set_source(Some(m.start()), 0.2);
+                }
+                c.face.iter_mut().zip(&k.face).for_each(|(f, k)| f.renew(k.clone()));
             }
         }
         Ok(())

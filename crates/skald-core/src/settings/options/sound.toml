@@ -1,0 +1,77 @@
+[[group]]
+name = "sound"
+label = { en = "Sound", de = "Ton" }
+
+[[option]]
+key = "sound.master"
+label = { en = "Overall volume", de = "Gesamtlautstärke" }
+help = { en = "Everything at once.", de = "Alles zusammen." }
+range = [0, 100]
+step = 5
+unit = "%"
+zero = { en = "Off", de = "Aus" }
+default = 80
+
+[[option]]
+key = "sound.music"
+label = { en = "Music", de = "Musik" }
+help = { en = "Background music.", de = "Die Musik im Hintergrund." }
+range = [0, 100]
+step = 5
+unit = "%"
+zero = { en = "Off", de = "Aus" }
+default = 100
+
+[[option]]
+key = "sound.effects"
+label = { en = "Effects", de = "Geräusche" }
+help = { en = "Steps, blows, creatures, doors.", de = "Schritte, Hiebe, Wesen, Türen." }
+range = [0, 100]
+step = 5
+unit = "%"
+zero = { en = "Off", de = "Aus" }
+default = 100
+
+[[option]]
+key = "sound.ambience"
+label = { en = "Surroundings", de = "Umgebung" }
+help = { en = "Wind, water, birds and everything else that never stops.", de = "Wind, Wasser, Vögel und alles, was dauernd klingt." }
+range = [0, 100]
+step = 5
+unit = "%"
+zero = { en = "Off", de = "Aus" }
+default = 100
+
+[[option]]
+key = "sound.voice"
+asked = true
+label = { en = "Voices", de = "Stimmen" }
+help = { en = "Spoken dialogue.", de = "Gesprochene Dialoge." }
+range = [0, 100]
+step = 5
+unit = "%"
+zero = { en = "Off", de = "Aus" }
+default = 100
+
+[[option]]
+key = "sound.interface"
+label = { en = "Menu sounds", de = "Menüklänge" }
+help = { en = "Clicks and hints of menus.", de = "Klicks und Hinweise in Menüs." }
+range = [0, 100]
+step = 5
+unit = "%"
+zero = { en = "Off", de = "Aus" }
+default = 80
+
+[[option]]
+key = "sound.device"
+label = { en = "Output", de = "Ausgabe" }
+help = { en = "Speakers or headphones the sound goes to.", de = "Lautsprecher oder Kopfhörer, aus denen der Ton kommt." }
+source = "audio"
+default = "auto"
+
+[[option]]
+key = "sound.background"
+label = { en = "Sound in the background", de = "Ton im Hintergrund" }
+help = { en = "Keep playing sound while another window is active.", de = "Auch klingen, während ein anderes Fenster aktiv ist." }
+default = false

@@ -88,7 +88,7 @@ pub(in crate::script) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
             w.grab(t.0, item.0, bone, at, o.force.unwrap_or(900.0)).map_err(err)
         })
     });
-    m.add_method("release", |lua, t, v: Option<V3>| {
+    m.add_method("throw", |lua, t, v: Option<V3>| {
         with(lua, |w| w.held_by(t.0).is_some_and(|i| w.release(i, v.map(|v| v.0))))
     });
 }

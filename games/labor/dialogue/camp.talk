@@ -1,0 +1,107 @@
+// The keeper of the pass at his fire. Format: skald docs dialogue
+== start
+if beacon.answered: -> after
+if beacon.lit: -> lit
+if quest("beacon") == "active": -> waiting
+if seen("meet"): -> again
+-> meet
+
+== meet
+Ketil: Come closer. You're letting the cold in.
+Hero: There is no door.
+Ketil (medium): Twenty winters I've said that to people. You're the first to look for the door.
+@ look Ketil beacon
+Ketil (close, point): You saw no light on your way up. #look:beacon
+Hero: Should I have?
+Ketil: There's a beacon on the rock. My sister Runa keeps it. It has been dark for two nights.
+-> ask
+
+== again
+Ketil: Back already.
+-> ask
+
+== ask
++ {not ketil.knee} Why haven't you gone up? | Two nights. And you haven't gone up?
+    Ketil (sad): With this knee? I got as far as the first bend. Then I lay there and looked at the sky.
+    Ketil: She shouted something down, the first night. I couldn't make it out.
+    ~ ketil.knee = true
+    -> ask
+* {has("lantern")} Show him the lantern | I found this. It stood under the wall, in the snow.
+    -> lantern
++ I'll light it. | I'll light your beacon.
+    -> promise
++ That's not my fire. #time:1.6
+    Ketil (no): No. It never is anybody's.
+    ~ ketil.trust -= 1
+    -> end
+
+== lantern
+~ take("lantern")
+~ ketil.told = true
+~ ketil.trust += 1
+Ketil (close): That's hers. #time:2.4
+Ketil (keep): Stood, you say. Not lay.
+Hero (close): Stood. The glass is whole.
+Ketil (medium, nod): Then she put it down. Nobody puts a lantern down while they're falling.
+: He turns it over once and sets it next to the fire. #time:3
+@ event lantern_down
+<-
+-> ask
+
+== promise
+Ketil: Then take wood. {beacon.left, plural, one {One dry bundle} other {# dry bundles}}, they're lying about the camp. I threw them down when the snow came.
+~ begin("beacon")
+if ketil.trust >= 0:
+    Ketil (medium): Knock the ice out of the bowl first. She always forgets, and then it hisses at her.
+-> end
+
+== waiting
+if done("beacon", "wood"):
+    Ketil (point): That will do. The path goes up on the left. Don't look for a railing. #look:beacon
+else:
+    sequence:
+        - Ketil: {beacon.left, plural, one {One more bundle} other {# more bundles}}. The snow doesn't hide them, it only tries to.
+        - Ketil: Still {beacon.left, plural, one {one} other {#}} to go. I can count from here.
+* {has("lantern")} Show him the lantern | There is something else. This stood under the wall.
+    -> lantern ->
+    -> end
++ I'm on my way.
+    -> end
+
+== lit
+@ look Ketil far_light
+Ketil (close): Look across the valley. #look:far_light
+@ wait 0.6
+if ketil.told:
+    Ketil: That's Runa's fire. She stacks it too high, every time.
+    Hero: Then she got across.
+    Ketil (medium): Without a lantern. I'll have something to say about that.
+    ~ ketil.trust += 1
+else:
+    Ketil (sad): Somebody is answering. It could be anyone.
+    * {has("lantern")} Give him the lantern | It isn't anyone. This stood under the wall.
+        ~ take("lantern")
+        ~ ketil.told = true
+        Ketil (close): You've had that since you came.
+        Hero: I didn't know what it meant.
+        Ketil: Neither do I. But you could have said.
+        ~ ketil.trust -= 1
+        @ event lantern_down
+    * Say nothing | It could be. #time:1.8
+        : The lantern stays in your bag. #time:3
+~ beacon.answered = true
+-> end
+
+== after
+random:
+    - Ketil: Sit. Now there's a reason to.
+    - Ketil: Two fires. That's a road again.
+    - Ketil (nod): It's burning straight. Good wood.
+-> end
+
+== cold
+// Said to nobody in particular while the hero walks about: dialogue.bark("camp/cold")
+cycle:
+    - Ketil: Snow's turning. Smell that?
+    - Ketil: The one at the cart is the driest.
+    - Ketil: Mind the wall. It's older than it looks.

@@ -40,7 +40,7 @@ impl Cooker {
         meshes.into_par_iter().enumerate().try_for_each(|(k, m)| -> Result<()> {
             let to = self.mesh_files(&shard_name(name, k)).1;
             let tmp = to.with_extension(format!("{:?}.tmp", std::thread::current().id()));
-            m.cook(&[]).with_context(what)?.save(&tmp)?;
+            m.cook(&[], &[]).with_context(what)?.save(&tmp)?;
             Ok(std::fs::rename(tmp, to)?)
         })?;
         self.replace(&out, serde_json::to_string(&info)?.as_bytes())?;

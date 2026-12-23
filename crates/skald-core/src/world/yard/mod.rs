@@ -128,7 +128,7 @@ impl World {
         self.drive_cars();
     }
     /// Danach: was klingt und wer wo ist
-    pub fn sound_yard(&mut self, t: &[crate::phys::Touch]) {
+    pub fn sound_yard(&mut self, t: &[crate::phys::Contact]) {
         self.place_wheels();
         self.ring(t);
         self.watch_volumes();

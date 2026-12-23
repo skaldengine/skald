@@ -4,7 +4,7 @@ mod rise;
 
 use super::{Char, Entity, Event, Stir, World};
 use crate::{
-    anim::Plan,
+    anim::DollPlan,
     phys::{LimbDesc, LimbId, TieId},
 };
 use anyhow::{Context, Result};
@@ -24,7 +24,7 @@ pub enum Fate {
 }
 pub struct Doll {
     pub fate: Fate,
-    plan: Arc<Plan>,
+    plan: Arc<DollPlan>,
     limbs: Vec<LimbId>,
     ties: Vec<Option<TieId>>,
     /// So lange gibt jedes Teil noch nach
@@ -64,7 +64,7 @@ pub struct FallDesc {
 
 impl World {
     /// Figur mit ihrem Bauplan, oder eine Meldung, warum sie nicht fallen kann
-    fn figure(&mut self, id: u32) -> Result<Option<(usize, Arc<Plan>)>> {
+    fn figure(&mut self, id: u32) -> Result<Option<(usize, Arc<DollPlan>)>> {
         let Some(i) = self.index(id) else { return Ok(None) };
         let c = self.entities[i].char.as_ref().context("only characters can fall")?;
         let plan = self.chars.get(&c.name).map(|k| k.doll.clone()).context("this character is not loaded")?;
@@ -144,7 +144,7 @@ impl World {
         Ok(())
     }
     /// Körper für alle Glieder aufstellen, wie sie gerade stehen und sich bewegen. `free`: die, die losgelassen sind
-    fn stand_limbs(&mut self, i: usize, plan: Arc<Plan>, fate: Fate, free: &[bool]) {
+    fn stand_limbs(&mut self, i: usize, plan: Arc<DollPlan>, fate: Fate, free: &[bool]) {
         self.end_doll(i);
         let kind = {
             let c = self.entities[i].char.as_ref().unwrap();

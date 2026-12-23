@@ -24,7 +24,10 @@ impl World {
         if s.is_empty() {
             return Ok(End::default());
         }
-        let (name, bone) = s.split_once('/').map_or((s, None), |(n, b)| (n, Some(b)));
+        // Dinge aus Prefabs tragen selbst einen Schrägstrich im Namen
+        let whole = || (s, None);
+        let split = s.rsplit_once('/').filter(|_| self.find(s).is_none());
+        let (name, bone) = split.map_or_else(whole, |(n, b)| (n, Some(b)));
         let id = match name.strip_prefix('#').and_then(|n| n.parse().ok()) {
             Some(id) => id,
             None => self.find(name).with_context(|| format!("there is no entity named '{name}'"))?,

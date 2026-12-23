@@ -1,8 +1,8 @@
 //! Welches Teil des Körpers getroffen wurde und was mit ihm nachgibt.
-use super::{Form, Part, Plan};
+use super::{Form, Part, DollPlan};
 use glam::{Quat, Vec3};
 
-impl Plan {
+impl DollPlan {
     /// Das Teil, das einem Punkt am nächsten ist. `at` sind die Lagen der Knochen in der Welt
     pub fn nearest(&self, p: Vec3, scale: f32, at: &[(Quat, Vec3)]) -> usize {
         let far = |part: &Part| {

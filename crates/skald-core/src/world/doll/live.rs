@@ -1,7 +1,7 @@
 //! Fallende Figuren Bild für Bild: Muskeln anspannen, nach dem Rechenschritt die Haltung ablesen.
 use super::{Doll, Fate};
 use crate::{
-    anim::{Input, Plan},
+    anim::{Input, DollPlan},
     phys::Phys,
     world::{Char, Entity, Event, Stir, World},
 };
@@ -57,7 +57,7 @@ impl Doll {
         }
     }
     /// Haltung aller Teile, Physik und Animation gemischt
-    fn read(&self, plan: &Plan, anim: &[(Quat, Vec3)], phys: &Phys, scale: f32) -> Vec<(usize, Quat, Vec3)> {
+    fn read(&self, plan: &DollPlan, anim: &[(Quat, Vec3)], phys: &Phys, scale: f32) -> Vec<(usize, Quat, Vec3)> {
         let mut out: Vec<(usize, Quat, Vec3)> = vec![];
         for (k, p) in plan.parts.iter().enumerate() {
             let real = phys.limb(self.limbs[k]).map_or((anim[p.bone].1, anim[p.bone].0), |m| m.at);

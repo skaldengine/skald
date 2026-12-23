@@ -1,10 +1,16 @@
 //! Der Bewegungszustand einer Figur und der Ablauf eines Bildes: Haltung, Gang, Rumpf, Arme, Beine, Stoff.
 use super::{
+    beast::Beast,
     clip::{Clip, EventDesc},
     cloth::SheetSim,
+    hold::Hold,
     layers::Playing,
     legs::Step,
+    math::damp,
+    motion::{Go, Motion, Warp},
     rig::Rig,
+    saddle::{Bounce, Ride},
+    settle::{FOOT, Settle},
     tread::{Probe, Treads},
 };
 use glam::{Mat4, Quat, Vec3};
@@ -20,7 +26,7 @@ pub struct Footfall {
     /// Ding, auf dem er steht, 0 = Gelände
     pub on: u32,
 }
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct Input {
     pub pos: Vec3,
     pub yaw: f32,
@@ -35,6 +41,14 @@ pub struct Input {
     pub second: f32,
     /// Ding, auf dem die Figur steht, 0 = Gelände
     pub on: u32,
+    /// Was sie will, für Knochenbewegungen
+    pub go: Go,
+    /// Hände und Füße haben Halt an der Welt, statt auf dem Boden zu gehen
+    pub hold: Option<Hold>,
+    /// So viel vom Körper ist unter Wasser, 0..1: Stoff schwebt
+    pub afloat: f32,
+    /// Setzt die Füße voreinander statt nebeneinander, 0..1
+    pub narrow: f32,
 }
 /// Linie, der ein freier Körper folgt, und was Skripte dazu drehen
 #[derive(Default)]
@@ -56,6 +70,9 @@ pub struct Animator {
     pub(super) treads: Treads,
     pub(super) sheets: Vec<SheetSim>,
     pub(super) look: Vec3,
+    /// Vom Gesicht: zusätzliche Haltung des Kopfes und sein Anteil an einem Blick
+    pub nod: Quat,
+    pub share: f32,
     pub(super) lean: Vec3,
     pub(super) last_vel: Vec3,
     pub(super) hurt: Vec3,
@@ -69,6 +86,23 @@ pub struct Animator {
     pub worn: bool,
     /// Knochen im letzten Bild
     past: Vec<(Quat, Vec3)>,
+    /// Drehung aus dem Weg einer Aufnahme seit dem letzten Abholen, Bogenmaß
+    pub turned: f32,
+    pub warp: Option<Warp>,
+    /// Nur für Figuren mit Knochenbewegungen
+    pub motion: Option<Box<Motion>>,
+    /// Sekunden, in denen nach einer Landung noch der Gang die Beine führt
+    pub(super) lands: f32,
+    /// Wohin Ellenbogen und Knie zuletzt knickten, in Figurachsen
+    pub(super) bent: [Option<Vec3>; 4],
+    /// So weit hält der Fels die Füße gerade ab
+    pub(super) push: [Vec3; 2],
+    pub(super) settle: Settle,
+    pub(super) last_pos: Vec3,
+    pub beast: Beast,
+    /// Sitzt auf einem Tier
+    pub saddle: Option<Ride>,
+    pub(super) bounce: Bounce,
     /// Ergebnis: Knochen in der Welt
     pub global: Vec<(Quat, Vec3)>,
     pub skin: Vec<[[f32; 4]; 3]>,
@@ -120,6 +154,8 @@ impl Animator {
             feet: Default::default(),
             treads: Treads::default(),
             look: Vec3::ZERO,
+            nod: Quat::IDENTITY,
+            share: 1.0,
             lean: Vec3::ZERO,
             last_vel: Vec3::ZERO,
             hurt: Vec3::ZERO,
@@ -130,6 +166,17 @@ impl Animator {
             moved: Vec3::ZERO,
             worn: false,
             past: vec![],
+            turned: 0.0,
+            warp: None,
+            motion: None,
+            lands: 0.0,
+            bent: [None; 4],
+            push: [Vec3::ZERO; 2],
+            settle: Settle::default(),
+            last_pos: Vec3::ZERO,
+            beast: Beast::default(),
+            saddle: None,
+            bounce: Bounce::default(),
             global: vec![(Quat::IDENTITY, Vec3::ZERO); n],
             skin: vec![[[0.0; 4]; 3]; n],
             weapon: [Mat4::IDENTITY; 2],
@@ -141,6 +188,7 @@ impl Animator {
     /// Treffer: Oberkörper federt in Schlagrichtung (Welt) weg.
     pub fn flinch(&mut self, dir: Vec3) {
         self.hurt_v += dir;
+        self.beast.flinch(dir);
     }
     pub fn is_fresh(&self) -> bool {
         self.fresh
@@ -148,6 +196,15 @@ impl Animator {
     /// Nach einem Ortswechsel: Füße und Stoff neu ansetzen.
     pub fn reset(&mut self) {
         self.fresh = true;
+    }
+    /// Gleich ändert sich die Haltung sprunghaft: Der Körper holt den Sprung weich ein.
+    pub fn glide(&mut self) {
+        self.settle.ask();
+    }
+    /// Kopf, wie immer er im Skelett heißt
+    pub fn head_pos(&self) -> Option<Vec3> {
+        let head = self.rig.beast.as_ref().and_then(|p| p.head);
+        head.or_else(|| self.rig.bone("head")).map(|b| self.global[b].1)
     }
     pub fn bone_pos(&self, n: &str) -> Option<Vec3> {
         self.rig.bone(n).map(|b| self.global[b].1)
@@ -157,15 +214,45 @@ impl Animator {
     pub fn solve(&mut self, i: &Input, dt: f32, ground: &dyn Fn(f32, f32) -> (f32, Vec3), probe: Option<Probe>) {
         self.falls.clear();
         self.past.clone_from(&self.global);
+        if self.motion.is_some() {
+            return self.solve_bones(i, dt, ground, probe);
+        }
         let rig = self.rig.clone();
-        let ry = Quat::from_rotation_y(i.yaw.to_radians());
+        let leib = i.hold.filter(|h| !h.walks);
+        let ry = leib.map_or_else(|| Quat::from_rotation_y(i.yaw.to_radians()), |h| h.body);
         let f = Frame { rig: &rig, i, dt, ground, probe, u: rig.unit() * i.scale, ry };
+        if let Some(plan) = rig.beast.as_deref() {
+            return self.solve_beast(&f, plan);
+        }
         self.notice(&f);
+        if self.air && !i.airborne {
+            // Gelandet: die Füße gleiten aus dem Flug unter den Körper
+            self.settle.ask();
+        }
+        if self.fresh {
+            self.bent = [None; 4];
+        }
+        self.settle.begin(dt, i.pos - self.last_pos, self.fresh);
+        self.last_pos = i.pos;
         let mut mix = self.blend(dt);
+        if let Some(r) = self.saddle {
+            self.sit(&f, &r, &mut mix);
+        }
         let gait = self.step_gait(&f, mix.full);
         gait.sway(&mut mix.pose, mix.act);
         self.spring(&f, &mut mix.pose);
-        let feet = self.plan_feet(&f, &mix.pose, &gait);
+        let mut feet = match &leib {
+            Some(h) => self.hold_feet(&f, &mix.pose, h),
+            None => self.plan_feet(&f, &mix.pose, &gait),
+        };
+        for (k, foot) in feet.iter_mut().enumerate() {
+            let firm = leib.map_or(0.0, |h| h.foot[k].w);
+            (foot.rot, foot.ankle) = self.settle.ease(FOOT + k, (foot.rot, foot.ankle), firm);
+            let rock = leib.and_then(|h| h.rock[k]);
+            let out = rock.map_or(Vec3::ZERO, |r| r.before(foot.ankle, 0.06 * f.u) - foot.ankle);
+            self.push[k] = self.push[k].lerp(out, damp(28.0, dt));
+            foot.ankle += self.push[k] * (1.0 - firm);
+        }
         self.solve_torso(&f, &mix.pose, &feet);
         self.solve_arms(&f, &mix.pose);
         self.solve_legs(&f, &mix.pose, &feet);
@@ -197,7 +284,7 @@ impl Animator {
         (v, (if q.w < 0.0 { -q } else { q }).to_scaled_axis() / dt)
     }
     /// Übrige Knochen hängen an ihren Eltern
-    fn hang_rest(&mut self, f: &Frame) {
+    pub(super) fn hang_rest(&mut self, f: &Frame) {
         let rig = f.rig;
         for b in (0..rig.bind.len()).filter(|b| !rig.posed(*b)) {
             self.global[b] = if rig.parent[b] < 0 {
@@ -210,13 +297,16 @@ impl Animator {
         }
     }
     pub(super) fn write_skin(&mut self, scale: f32) {
-        let rig = self.rig.clone();
-        for b in 0..rig.bind.len() {
-            let (q, p) = self.global[b];
-            // Duale Quaternion: Drehung, Verschiebung, Größe
-            let t = p - q * (rig.bind[b] * scale);
-            let d = Quat::from_xyzw(t.x, t.y, t.z, 0.0) * q;
-            self.skin[b] = [q.into(), [d.x * 0.5, d.y * 0.5, d.z * 0.5, d.w * 0.5], [scale, 0.0, 0.0, 0.0]];
-        }
+        (0..self.rig.bind.len()).for_each(|b| self.skin_bone(b, scale));
     }
+    pub(super) fn skin_bone(&mut self, b: usize, scale: f32) {
+        let (q, p) = self.global[b];
+        self.skin[b] = skin_bone(q, p, self.rig.bind[b], scale);
+    }
+}
+/// Knochen für die Karte: Drehung, Verschiebung, Größe als duale Quaternion. `bind`: Ruhelage im Modell
+pub(super) fn skin_bone(q: Quat, p: Vec3, bind: Vec3, scale: f32) -> [[f32; 4]; 3] {
+    let t = p - q * (bind * scale);
+    let d = Quat::from_xyzw(t.x, t.y, t.z, 0.0) * q;
+    [q.into(), [d.x * 0.5, d.y * 0.5, d.z * 0.5, d.w * 0.5], [scale, 0.0, 0.0, 0.0]]
 }

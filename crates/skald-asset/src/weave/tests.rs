@@ -26,7 +26,7 @@ fn sheet(n: u32, size: f32) -> RawMesh {
 fn a_double_sheet_becomes_one_even_layer() {
     let mut raw = sheet(8, 1.0);
     raw.soften(&FabricDesc::default());
-    let m = raw.clone().cook(&[]).unwrap();
+    let m = raw.clone().cook(&[], &[]).unwrap();
     let w = Weave::new(&raw, &m, &FabricDesc { spacing: 0.1, ..Default::default() }).unwrap();
     assert!((90..260).contains(&w.knots.len()), "{} points", w.knots.len());
     let area: f32 =

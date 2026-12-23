@@ -20,12 +20,14 @@ mod solid;
 mod tiles;
 mod touch;
 mod wall;
+mod touch;
 
 pub use capsule::Build;
 pub use car::Pedals;
 pub use cast::Hit;
 pub use chips::{Clump, NewClump, RUB, Shells};
 pub use ground::{Footing, Ground};
+pub use hits::Contact;
 pub use joint::{Drive, End};
 pub use layer::{HEFT, Rules, Tag};
 pub use limb::{LimbDesc, LimbId, Motion, TieId};
@@ -35,6 +37,7 @@ pub use segment::seg_seg;
 pub use shape::Faces;
 pub use solid::Solid;
 pub use touch::Touch;
+pub use touch::{Blob, Touch};
 
 use crate::scene::ColliderDesc;
 use anyhow::{Result, ensure};
@@ -72,8 +75,8 @@ pub struct Phys {
     /// Bewegliche Körper, die zu keinem Ding gehören: Glieder und Bruchstücke
     others: usize,
     cars: Vec<car::Car>,
-    ear: touch::Ear,
-    touched: Vec<Touch>,
+    ear: hits::Ear,
+    touched: Vec<Contact>,
     /// Kacheln des Geländes unter den losen Teilen
     soil: BTreeMap<(i32, i32), ColliderHandle>,
     /// Feste Körper, die in diesem Bild umgezogen sind, und seine Dauer
@@ -133,6 +136,9 @@ impl Phys {
     /// Schwere lose Körper, die sich im letzten Bild bewegt haben
     pub fn rolled(&mut self) -> Vec<Moved> {
         std::mem::take(&mut self.rolled)
+    }
+    pub fn moved_of(&self, id: u32) -> Option<Moved> {
+        self.moved.iter().find(|m| m.id == id).copied()
     }
     /// Wie schnell sich die Stelle `p` eines Dings gerade bewegt
     pub fn speed_of(&self, id: u32, p: Vec3) -> Vec3 {

@@ -1,7 +1,7 @@
 //! Schläge und Druckwellen: Welche Bindungen reißen, und was danach noch zusammenhängt.
 use super::{Grip, Lump, NONE, Wreck, grip, stuff_name};
 use crate::{
-    phys::Touch,
+    phys::Contact,
     world::{Blast, Event, Stir, World},
 };
 use glam::Vec3;
@@ -267,7 +267,7 @@ impl World {
         self.events.push(Event::Stir(Stir::Break { who: id, pos, area, left }));
     }
     /// Aufpralle des letzten Rechenschritts auf Zerbrechliches
-    pub(crate) fn feel_wrecks(&mut self, touches: &[Touch]) {
+    pub(crate) fn feel_wrecks(&mut self, touches: &[Contact]) {
         if self.wrecks.kinds.is_empty() {
             return;
         }

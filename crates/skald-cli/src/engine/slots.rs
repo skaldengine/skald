@@ -1,8 +1,15 @@
 //! Ordnet jeder Figur ihr verformbares Netz auf der Grafikkarte zu.
 use anyhow::Result;
-use skald_core::world::World;
-use skald_render::Renderer;
+use skald_core::{face::Face, world::World};
+use skald_render::{FaceLook, Renderer};
 use std::collections::HashMap;
+
+/// Mimik und Haut an die Karte geben
+fn show(f: &Face, l: &mut FaceLook) {
+    l.morphs.clone_from(&f.morphs);
+    l.folds = f.folds;
+    (l.wet, l.tears, l.flush, l.pupil) = (f.skin.wet, f.skin.tears, f.skin.flush, f.skin.pupil);
+}
 
 #[derive(Default)]
 pub struct Slots {
@@ -55,6 +62,10 @@ impl Slots {
             match cloth {
                 Some(c) => r.res.drape(s, &c.weave, &c.bones, &c.torn)?,
                 None => r.res.undrape(s),
+            }
+            let face = e.char.as_ref().and_then(|c| c.face.as_ref());
+            if let (Some(f), Some(g)) = (face, &mut r.res.skinned[s as usize].face) {
+                show(f, &mut g.look);
             }
         }
         Ok(())
