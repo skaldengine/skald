@@ -191,6 +191,8 @@ A `[ragdoll]` table in `characters/<name>.toml` changes what was measured:
 
 `breakables.toml` and all files in `breakables/` list models that can break. The engine cuts them into fragments while cooking: real pieces with inner faces, held together by bonds. A hit tears the bonds around it. What loses its hold falls, and what has to carry too much gives way after a moment.
 
+A blow that is too weak leaves damage behind, and the next one needs less. From about a third of what a bond can take, the crack is visible: the pieces move a few millimetres apart exactly where they will break later, a little dust trickles, and scripts hear `crack`. A wall that carries too much creaks and opens the same way before it comes down. `e:mend()` closes the cracks. The sound and dust are those of `[[break]]` in [`impacts.toml`](#sounds-and-dust), only fainter.
+
 ```toml
 [wall]
 kind = "stone"          # stone, wood, clay, glass or metal
@@ -340,6 +342,7 @@ heavy = 0.2             # from this many m² of broken surface on
 | `touch` | `a, b, a_material, b_material, pos, normal, speed, impulse` |
 | `enter`, `leave` | `name, who` |
 | `break` | `who, pos, area, left` |
+| `crack` | `who, pos, area`: it is damaged and still holds |
 | `rip` | `who, pos` |
 | `snap` | `name, id, pos`: a joint has torn |
 | `bump` | `who, by, pos, dir, speed, impulse`: something heavy hit a character |

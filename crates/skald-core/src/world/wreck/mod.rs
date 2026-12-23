@@ -3,6 +3,7 @@
 mod blast;
 mod crack;
 mod debris;
+mod gape;
 mod load;
 mod share;
 mod start;
@@ -12,7 +13,7 @@ pub use crack::Smash;
 pub use share::Broken;
 pub use tape::{Block, Lie};
 
-use crate::phys::Shells;
+use crate::{assets::ShardNames, phys::Shells};
 use glam::{Mat4, Quat, Vec3};
 use rapier3d::prelude::{ColliderHandle, RigidBodyHandle};
 use skald_asset::shatter::{Shards, Stuff};
@@ -50,6 +51,8 @@ pub struct Wreck {
     slick: f32,
     /// Druck je Stück aus der letzten Rechnung
     lift: Vec<f32>,
+    /// Wann es zuletzt unter Last geknackt hat
+    creaked: f32,
 }
 #[derive(Clone, Debug)]
 struct Chip {
@@ -157,15 +160,24 @@ impl Wreck {
     }
     /// Alle Stücke fürs Bild. `like` gibt Farbe, Schnee und Tausch der Materialien vor.
     pub fn show(&self, mesh: &HashMap<String, u32>, like: &Instance, out: &mut Vec<Instance>) {
+        let mut names = ShardNames::new(&self.model);
+        let gapes = gape::gapes(&self.shards, self.bonds.iter().map(|b| (b.of, b.hurt)));
         for (k, c) in self.chips.iter().enumerate() {
             let Some(l) = self.lump(c).filter(|l| !l.dead) else { continue };
-            let Some(&m) = mesh.get(&crate::assets::shard_name(&self.model, k)) else { continue };
+            let Some(&m) = mesh.get(names.of(k)) else { continue };
             let mid = self.shards.pieces[k].mid * self.scale;
-            let at = |(p, q): (Vec3, Quat)| Mat4::from_scale_rotation_translation(self.scale, q, p + q * mid);
+            let gape = gapes.get(k).map(|g| g.at());
+            let at = |(p, q): (Vec3, Quat)| {
+                let at = Mat4::from_scale_rotation_translation(self.scale, q, p + q * mid);
+                gape.map_or(at, |g| at * g)
+            };
             let mut i = Instance { mesh: m, xform: at(l.at), prev: at(l.prev), ..like.clone() };
             i.dissolve = like.dissolve.max(l.fade);
-            // Jedes Stück ein wenig anders, wie echte Brocken
-            i.variation = (like.variation + (k as f32 * 0.618).fract()).fract();
+            if !l.fixed {
+                // Jedes lose Stück ein wenig anders, wie echte Brocken. Was noch steht, behält seine Farbe
+                i.variation = (like.variation + (k as f32 * 0.618).fract()).fract();
+            }
+            i.decals = gape::stuck(&like.decals, &self.shards.pieces[k]);
             i.rt = like.rt && self.shards.pieces[k].radius * self.scale.max_element() > 0.06;
             out.push(i);
         }

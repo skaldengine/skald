@@ -63,7 +63,8 @@ impl Wreck {
         let chips = parts.iter().map(chip).collect();
         let (shards, model) = (shards.clone(), model.to_string());
         let (bonds, lift) = (vec![], vec![]);
-        Self { shards, model, scale, chips, bonds, clumps, kind: 0, busy: 0, slick: 0.0, lift }
+        let creaked = 0.0;
+        Self { shards, model, scale, chips, bonds, clumps, kind: 0, busy: 0, slick: 0.0, lift, creaked }
     }
     /// Klumpen, die gerade unterwegs sind
     pub fn moving(&self) -> impl Iterator<Item = Block> {

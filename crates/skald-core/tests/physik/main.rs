@@ -97,6 +97,27 @@ fn a_ball_breaks_a_hole_into_a_wall_and_flies_on() {
     assert!(y.num("log['break']") >= 1.0);
 }
 #[test]
+fn a_wall_cracks_before_it_breaks() {
+    let wall = "[[entity]]\nname = \"wall\"\nmodel = \"wall\"\ncollider = { shape = \"box\", size = [2, 1, 0.15], \
+                offset = [0, 1, 0] }\n";
+    let mut y = Yard::new("crack", wall);
+    y.run(0.1);
+    // Immer etwas fester, bis der erste Riss aufgeht
+    let hits = "for k = 1, 60 do\nworld:find('wall'):smash(v3(0, 1, 0.15), v3(0, 0, -4 * k), 0.3)\n\
+                if world:find('wall').broken then return -k end\nwait(0.02)\nif log.crack > 0 then return k end\nend";
+    y.eval(&format!("go(function() found = (function() {hits} end)() end)"));
+    y.run(1.6);
+    assert!(y.num("found or 0") > 0.0, "it breaks without a crack before");
+    let cracked = |y: &Yard| {
+        let w = y.g.world.borrow();
+        w.entities.iter().any(|e| w.wrecks.cracked(e).is_some())
+    };
+    assert!(cracked(&y), "nobody sees the crack");
+    assert_eq!(y.eval("return world:find('wall').broken"), "false");
+    y.eval("world:find('wall'):mend()");
+    assert!(!cracked(&y));
+}
+#[test]
 fn what_falls_out_of_a_wall_stays_down() {
     let wall = "[[entity]]\nname = \"wall\"\nmodel = \"wall\"\ncollider = { shape = \"box\", size = [2, 1, 0.15], \
                 offset = [0, 1, 0] }\n[[entity]]\nname = \"ball\"\npos = [0, 1.1, 6]\nmass = 70\n\

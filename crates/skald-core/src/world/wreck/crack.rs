@@ -1,7 +1,8 @@
 //! Schläge und Druckwellen: Welche Bindungen reißen, und was danach noch zusammenhängt.
-use super::{Grip, Lump, NONE, grip};
+use super::{Grip, Lump, NONE, gape::OPEN, grip};
 use crate::{phys::Contact, world::World};
 use glam::Vec3;
+use skald_asset::shatter::Bond;
 use std::collections::VecDeque;
 
 /// Ein Schlag auf ein zerbrechliches Ding
@@ -67,16 +68,26 @@ impl World {
             // Erst nachsehen, ob überhaupt etwas reißt: Ein Kratzer zerlegt noch keine Mauer
             let e = self.get(id).unwrap();
             let (at, size) = (e.xform(), (e.scale.x * e.scale.y * e.scale.z).powf(2.0 / 3.0));
-            let n = shards.bonds.len();
-            let old = self.wrecks.dents.entry(id).or_insert_with(|| vec![0.0; n]);
-            let mut torn = false;
-            for (b, old) in shards.bonds.iter().zip(old) {
-                let h = harm(s, reach, at.transform_point3(b.at), b.area * size, &g);
+            let spot = |b: &Bond| at.transform_point3(b.at);
+            let new: Vec<f32> = shards.bonds.iter().map(|b| harm(s, reach, spot(b), b.area * size, &g)).collect();
+            // Ganz schwache Stöße ermüden nichts, sonst zerfiele alles, was lange rollt
+            if !self.wrecks.dents.contains_key(&id) && !new.iter().any(|h| *h > 0.15) {
+                return 0.0;
+            }
+            let old = self.wrecks.dents.entry(id).or_insert_with(|| vec![0.0; new.len()]);
+            let (mut torn, mut open) = (false, vec![]);
+            for ((b, h), old) in shards.bonds.iter().zip(new).zip(old) {
                 torn |= *old + h >= 1.0;
-                // Ganz schwache Stöße ermüden nichts, sonst zerfiele alles, was lange rollt
+                let was = *old;
                 *old += if *old + h < 1.0 && h > 0.15 { h * LASTING } else { 0.0 };
+                if was <= OPEN && *old > OPEN {
+                    open.push(Tear { at: spot(b), area: b.area * size });
+                }
             }
             if !torn || !self.take_apart(id) {
+                if !open.is_empty() {
+                    self.tell_crack(id, &open);
+                }
                 return 0.0;
             }
         }
@@ -93,7 +104,7 @@ impl World {
             away[b.a as usize].min(away[b.b as usize])
         };
         hit.sort_by(|a, b| far(a.1).total_cmp(&far(b.1)).then(a.1.cmp(&b.1)));
-        let (mut tears, mut left) = (vec![], j * SPENT);
+        let (mut tears, mut open, mut left) = (vec![], vec![], j * SPENT);
         for (h, k) in hit {
             let b = w.bonds[k];
             let (at, area) = (w.bond_at(&b), w.area(b.of));
@@ -104,6 +115,9 @@ impl World {
                 w.bonds[k].hurt = f32::MAX;
             } else if h - b.hurt > 0.15 {
                 w.bonds[k].hurt += ((h - b.hurt) * LASTING).min(0.9 - b.hurt.min(0.9));
+                if b.hurt <= OPEN && w.bonds[k].hurt > OPEN {
+                    open.push(Tear { at, area });
+                }
             }
         }
         w.bonds.retain(|b| b.hurt < f32::MAX);
@@ -118,6 +132,9 @@ impl World {
         let push: Vec<_> = w.chips.iter().map(push).collect();
         if tears.is_empty() {
             self.shove_chips(id, s, reach, &push);
+            if !open.is_empty() {
+                self.tell_crack(id, &open);
+            }
             return 0.0;
         }
         self.part(id);

@@ -11,7 +11,7 @@ mod tables;
 mod upload;
 mod volumes;
 
-pub use cooker::{Cooker, Take, shard_name, voice_name};
+pub use cooker::{Cooker, ShardNames, Take, shard_name, voice_name};
 pub use faces::Surface;
 pub use needs::Needs;
 pub use skald_scene::Height;

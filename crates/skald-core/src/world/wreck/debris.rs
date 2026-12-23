@@ -9,6 +9,8 @@ use crate::{
 use glam::Vec3;
 use rapier3d::prelude::RigidBodyHandle;
 
+/// So leise ist ein Riss gegen einen Bruch
+const FAINT: f32 = 0.35;
 /// So lange dauert das Verschwinden
 pub(super) const FADE: f32 = 1.6;
 /// Größere Klumpen bleiben liegen, kg
@@ -36,13 +38,23 @@ impl World {
     /// Skripten, Lautsprechern und Teilchen sagen, was gebrochen ist
     pub(super) fn tell_break(&mut self, id: u32, tears: &[Tear]) {
         let Some(w) = self.wrecks.list.get(&id) else { return };
-        let (area, kind) = (tears.iter().map(|t| t.area).sum::<f32>(), stuff_name(w.shards.kind));
-        let pos = tears.iter().map(|t| t.at * t.area).sum::<Vec3>() / area.max(1e-9);
+        let (kind, left) = (stuff_name(w.shards.kind), w.standing());
         let own = self.phys.rules.kind_name(w.kind).to_string();
-        let left = w.standing();
-        let at: Vec<(Vec3, f32)> = tears.iter().map(|t| (t.at, t.area)).collect();
-        self.sound_break(kind, &own, pos, area, &at);
+        let (pos, area) = self.sound_break(kind, &own, tears, 1.0);
         self.events.push(Event::Stir(Stir::Break { who: id, pos, area, left }));
+    }
+    /// Es knackt und rieselt: Hier ist etwas gerissen, das noch hält
+    pub(super) fn tell_crack(&mut self, id: u32, tears: &[Tear]) {
+        let Some(kind) = self.wrecks.list.get(&id).map(|w| &w.shards).or_else(|| self.breakable(id)).map(|s| s.kind)
+        else {
+            return;
+        };
+        let own = match self.wrecks.list.get(&id) {
+            Some(w) => self.phys.rules.kind_name(w.kind).to_string(),
+            None => self.get(id).and_then(|e| e.body.as_ref()).map(|b| b.desc.material.clone()).unwrap_or_default(),
+        };
+        let (pos, area) = self.sound_break(stuff_name(kind), &own, tears, FAINT);
+        self.events.push(Event::Stir(Stir::Crack { who: id, pos, area }));
     }
     /// Nach dem Rechenschritt: neue Lagen, Ruhe, Verschwinden
     pub(crate) fn read_wrecks(&mut self) {
@@ -93,25 +105,28 @@ impl World {
             }
         }
     }
-    /// Bruch hören und sehen: Staub quillt aus den Rissen, nicht aus der Mitte des Dings
-    pub(super) fn sound_break(&mut self, stuff: &str, own: &str, pos: Vec3, area: f32, tears: &[(Vec3, f32)]) {
+    /// Bruch hören und sehen: Staub quillt aus den Rissen, nicht aus der Mitte des Dings. Gibt deren Mitte und Fläche
+    fn sound_break(&mut self, stuff: &str, own: &str, tears: &[Tear], loud: f32) -> (Vec3, f32) {
+        let area = tears.iter().map(|t| t.area).sum::<f32>();
+        let pos = tears.iter().map(|t| t.at * t.area).sum::<Vec3>() / area.max(1e-9);
         let table = self.yard.impacts.clone();
         let find = |n: &str| table.breaks.iter().find(|b| b.kind == n);
-        let Some(b) = find(own).or_else(|| find(stuff)) else { return };
+        let Some(b) = find(own).or_else(|| find(stuff)) else { return (pos, area) };
         let big = !b.heavy_sound.is_empty() && area >= b.heavy;
         let name = if big { &b.heavy_sound } else { &b.sound };
         let s = (area / b.heavy.max(1e-3)).clamp(0.02, 1.0).powf(0.35);
         if !name.is_empty() {
             let pitch = self.rng.range(b.pitch[0], b.pitch[1]) * (1.25 - 0.25 * s);
-            let (vol, range) = (b.vol * (0.35 + 0.65 * s), b.range * (0.6 + 0.4 * s));
+            let (vol, range) = (b.vol * loud * (0.35 + 0.65 * s), b.range * loud * (0.6 + 0.4 * s));
             self.audio.push(AudioCmd::Play { name: name.clone(), how: Ring::at(pos, vol, pitch, range) });
         }
         let step = tears.len().div_ceil(14).max(1);
-        for (at, a) in tears.iter().step_by(step) {
+        for t in tears.iter().step_by(step) {
             for f in &b.fx {
-                let n = (f.count as f32 * (a / b.heavy.max(1e-3) * 14.0).clamp(0.12, 1.0)).ceil() as u32;
-                self.puff(&FxDesc { pos: *at + f.pos, ..f.clone() }, n);
+                let n = (f.count as f32 * loud * (t.area / b.heavy.max(1e-3) * 14.0).clamp(0.12, 1.0)).ceil() as u32;
+                self.puff(&FxDesc { pos: t.at + f.pos, ..f.clone() }, n);
             }
         }
+        (pos, area)
     }
 }

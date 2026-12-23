@@ -64,7 +64,7 @@ end)
 | `setting` | `key` | The player changed an [option](settings.md) |
 | `draw` | | After the game's own `draw()`, for modules that draw on top |
 
-[Physics](physics.md#in-scripts) adds `touch`, `enter`, `leave`, `break`, `rip`, `snap`, `bump`, `fall`, `rest`, `rise` and `drop`.
+[Physics](physics.md#in-scripts) adds `touch`, `enter`, `leave`, `break`, `crack`, `rip`, `snap`, `bump`, `fall`, `rest`, `rise` and `drop`.
 
 The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `skipped`, `quest` and `quest_done`.
 
