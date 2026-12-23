@@ -69,6 +69,9 @@ function T.new(e, opts)
         line = nil,
         cast = 0,
     }, Body)
+    for id, old in all do
+        if not old.e.alive then all[id] = nil end
+    end
     all[e.id] = b
     return b
 end
@@ -81,6 +84,10 @@ end
 on("traverse", function(ev)
     local b = all[ev.who.id]
     if not b then return end
+    if not ev.who.alive then
+        b:let_go()
+        return
+    end
     b.since = 0
     if ev.what == "land" then
         local hurt = T.fall_damage(ev.speed)

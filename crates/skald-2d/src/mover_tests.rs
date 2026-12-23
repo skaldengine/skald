@@ -111,6 +111,33 @@ fn rides_and_gets_pushed() {
     }
     assert!((at.x - 0.3).abs() < 0.01 && !m.crushed, "{at}");
 }
+/// Einmal je Bild mitfahren und dazwischen zwei halbe Schritte gehen führt an denselben Ort wie ein ganzer
+#[test]
+fn riding_and_walking_apart_end_at_the_same_place() {
+    let mut s = world(&[Solid::rect(v(-10.0, -1.0), v(10.0, 0.0))]);
+    let mut lift = Solid { owner: 7, ..Solid::rect(v(-2.0, 1.0), v(2.0, 1.2)) };
+    s.live = vec![lift];
+    let (mut a, mut b) = (Mover::new(v(0.3, 0.5)), Mover::new(v(0.3, 0.5)));
+    let (mut p, mut q) = (v(0.0, 1.71), v(0.0, 1.71));
+    for n in 0..60 {
+        let half = 0.5 / 60.0;
+        for _ in 0..2 {
+            b.vel = v(1.0, b.vel.y - 30.0 * half);
+            q = b.walk(&s, q, 1, half);
+        }
+        p = walk(&mut a, &s, p, 1.0, 1);
+        assert!(n < 3 || (p - q).length() < 1e-3, "{p} {q} after {n}");
+        lift.drift = v(0.03, 0.02);
+        (lift.min, lift.max) = (lift.min + lift.drift, lift.max + lift.drift);
+        s.live = vec![lift];
+        q = b.carry(&s, q, 1);
+        p = a.carry(&s, p, 1);
+        assert!(b.ground && b.on == 7 && !b.crushed);
+        // `a` ging schon mit: Im nächsten Schritt steht der Boden still
+        s.live = vec![Solid { drift: Vec2::ZERO, ..lift }];
+    }
+    assert!((q - v(2.8, 2.9)).length() < 0.02, "{q}");
+}
 #[test]
 fn seen_from_above_it_slides_around_corners() {
     let s = world(&[Solid::rect(v(1.0, -2.0), v(2.0, 0.1))]);

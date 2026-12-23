@@ -13,7 +13,7 @@ save.checkpoint("Bridge")    -- the same for save.retry()
 In a save are:
 
 - `store`, and with it [facts, quests and belongings](quests.md)
-- every entity of the scene whose position, rotation, scale, visibility, glow, light, fire, tint, model, collider or attachment differs from the scene file, and those that are gone. In a 2D scene also its picture, the clip it shows, whether it is flipped, and what a script turned, reached for or swapped on a [figure of parts](2d.md#figures-of-parts-and-bones)
+- every entity of the scene whose position, rotation, scale, visibility, glow, light, fire, tint, dirt, `dissolve`, [shader values](shaders.md#from-a-script), model, collider or attachment differs from the scene file, and those that are gone. In a 2D scene also its picture, the clip it shows, whether it is flipped, and what a script turned, reached for or swapped on a [figure of parts](2d.md#figures-of-parts-and-bones)
 - tiles of a [map](2d.md#tiles) that a script has changed
 - entities from `world:spawn` with `save = true`
 - [doors of the navigation mesh](ai.md#navdoor): how far they are open, whether they are locked or held open
@@ -24,7 +24,7 @@ In a save are:
 - the conversation that is running, up to the line
 - a small picture without the interface
 
-Not in a save: running coroutines and local variables. `world.restored` is true in `start()` after loading. Do not build up things a second time then:
+Not in a save: running coroutines, local variables, and what a character is doing at that moment: its clip, a jump, a [ladder or rope](traversal.md) it climbs. It is put where it was and begins from there: whoever hung on a ladder falls. `world.restored` is true in `start()` after loading. Do not build up things a second time then:
 
 ```lua
 function start()
@@ -34,17 +34,22 @@ function start()
 end
 ```
 
-`on("saving", f)` comes right before a save, to put something into `store`.
+`on("saving", f)` comes right before a save, to put something into `store`, `on("saved", f)` right after it. Both have `e.slot`, `saved` also has `e.auto`.
 
 ## Slots
 
 | | |
 |---|---|
+| `save.write(slot, { name, info, auto, picture })` | `slot` has up to 40 letters, digits, `-` and `_`. `info` is a table of your own for the list, `picture = false` leaves out the small picture |
+| `save.load(slot)` | An error if there is no such save |
+| `save.auto(name)` | On the next of the automatic slots, `auto1`, `auto2` and so on. It waits for `save.hold` and until the picture is not dark |
+| `save.checkpoint(name)`, `save.retry()` | The slot `checkpoint`, and back to it. Without one `retry` begins the scene again |
 | `save.list()` | Newest first: `slot`, `name`, `scene`, `played` (seconds), `when` (seconds since 1970), `count`, `auto`, `version`, `game_version`, `info`. `game_version` is the `version` of `game.toml` that wrote it, empty if there is none. It is only information; what decides whether a save has to be lifted is `version` |
 | `save.latest()` | For "Continue" |
-| `save.fresh(scene, { "door" })` | For "New game": forgets facts, quests, belongings, codex and conversations, and what else the game names in `store`, then loads the scene. Saves stay. |
+| `save.fresh(scene, { "door" })` | For "New game": forgets facts, quests, belongings, skills, codex, conversations and minds, and what else the game names in `store`, then loads the scene. Saves stay. |
 | `save.picture(slot)` | Name for `ui:image`, nil if there is none |
-| `save.exists`, `save.delete`, `save.retry` | |
+| `save.exists(slot)`, `save.delete(slot)` | |
+| `save.slots`, `save.version` | From `[save]` in `game.toml`, read only. Your menu decides how many slots it shows |
 | `save.every = 300` | Automatic save every five minutes |
 | `save.hold(true)`, `save.hold(false)` | No automatic save meanwhile |
 | `save.place = function() return "Camp" end` | Name of saves that have none |
@@ -62,7 +67,7 @@ remember = "none"    # "zones": zones keep what happened in them. "all": scenes 
 | Key of `[save]` | Default | Meaning |
 |---|---|---|
 | `version` | 1 | Raise it when old saves have to be lifted, see [below](#a-new-version-of-the-game) |
-| `slots` | 10 | Saves the player can make |
+| `slots` | 10 | Saves the player can make, for the menu as `save.slots` |
 | `autos` | 3 | Automatic saves that take turns |
 | `remember` | `"none"` | `"none"`, `"zones"`: zones keep what happened in them, `"all"`: scenes too |
 
@@ -94,6 +99,7 @@ skald save list
 skald save show slot1       # what is in it
 skald save write test
 skald save load test
+skald save delete test
 ```
 
 A bot can save and load too: `save.write("bot"); save.load("bot")`, see `games/labor/bots/story.luau`. Recordings and `skald rewind` never read or write the slots of the player.
