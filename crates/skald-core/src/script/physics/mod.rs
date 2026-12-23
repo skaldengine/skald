@@ -143,7 +143,7 @@ pub(super) fn world<U, M: UserDataMethods<U>>(m: &mut M) {
         let id = match t {
             Value::String(n) => {
                 let n = n.to_string_lossy();
-                with(lua, |w| w.yard.vehicles.iter().find(|v| v.desc.name == n || v.desc.body == n).map(|v| v.id))?
+                with(lua, |w| w.yard.carts.iter().find(|v| v.desc.name == n || v.desc.body == n).map(|v| v.id))?
             }
             Value::Table(t) => {
                 let d: VehicleDesc = lua.from_value(Value::Table(ends(lua, &t, &["body"])?))?;

@@ -83,7 +83,7 @@ pub struct MaterialDesc {
     pub contact: Option<f32>,
     /// Knitterfalten, ohne Angabe 1 auf Stoff
     pub folds: Option<f32>,
-    /// Sonderform: "terrain", "runes", "gem", "ember", "mountain", "skin", "teeth", "eye", "hair", "paint" oder
+    /// Sonderform: "terrain", "runes", "gem", "ember", "mountain", "skin", "teeth", "eye", "hair", "road", "paint" oder
     /// leer
     pub special: String,
     /// Autolack. `special = "paint"` ist dasselbe mit den Vorgaben

@@ -40,6 +40,8 @@ pub struct Entity {
     pub light: Option<LightDesc>,
     /// Lichtkanäle als Bits
     pub channels: u8,
+    /// Schrammen und Dreck eines Autos, siehe `cars/scars.rs`
+    pub scars: u32,
     pub fire: Option<FireDesc>,
     /// Effekt, mit dem es entstanden ist
     pub effect: Option<EffectAt>,

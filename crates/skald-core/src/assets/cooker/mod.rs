@@ -5,6 +5,7 @@ mod mesh;
 mod shards;
 mod speech;
 mod texture;
+mod track;
 mod weave;
 
 pub use shards::shard_name;
@@ -92,6 +93,7 @@ impl Cooker {
     pub fn mesh_files(&self, name: &str) -> (PathBuf, PathBuf) {
         // Ein Bruchstück liegt dort, wo sein ganzes Modell liegt
         let raw = self.source(&format!("models/{}.skraw", shards::whole(name).unwrap_or(name)));
+        let raw = if raw.is_file() { raw } else { self.track_file(name).unwrap_or(raw) };
         let out = self.target(&raw).join(format!("{name}.skm"));
         (raw, out)
     }

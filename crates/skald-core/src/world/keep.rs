@@ -3,7 +3,7 @@
 //! nachgeladene Zonen und das Netz der Wege bleiben, wie sie sind.
 use super::{Entity, Sight, World, Yard, things::touched, wreck::Wreck};
 use crate::{
-    ai,
+    ai, cars,
     fx::Source,
     input::{Bits, Input},
     phys,
@@ -65,6 +65,7 @@ pub struct Kept {
     wrecks: BTreeMap<u32, Wreck>,
     dents: BTreeMap<u32, Vec<f32>>,
     cloths: BTreeMap<u32, Cloth>,
+    garage: Option<cars::Kept>,
 }
 impl World {
     /// Ab hier wird festgehalten, wer sich ändert, und nichts hängt mehr davon ab, wohin die Kamera dieses Spielers sieht
@@ -108,6 +109,7 @@ impl World {
             wrecks: self.wrecks.list.clone(),
             dents: self.wrecks.dents.clone(),
             cloths: self.cloths.list.clone(),
+            garage: self.garage.as_ref().map(|g| g.keep()),
         }
     }
     pub fn go_back(&mut self, k: &Kept) {
@@ -136,6 +138,9 @@ impl World {
         self.yard = Yard { sketch: self.yard.sketch, ..k.yard.clone() };
         (self.wrecks.list, self.wrecks.dents) = (k.wrecks.clone(), k.dents.clone());
         self.cloths.list = k.cloths.clone();
+        if let (Some(g), Some(k)) = (&mut self.garage, &k.garage) {
+            g.go_back(k, &mut self.audio);
+        }
         self.events.clear();
         self.births.iter_mut().for_each(Vec::clear);
         (self.goto, self.prepare) = (None, None);

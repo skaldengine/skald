@@ -126,7 +126,7 @@ impl World {
             i.flags |= I_UNSEEN;
         }
         i.skinned = skinned;
-        i.channels = e.channels;
+        (i.channels, i.scars) = (e.channels, e.scars);
         if e.light.as_ref().is_some_and(|l| l.kind == Kind::Mesh && l.strength() > 0.0) {
             i.flags |= I_LAMP;
         }

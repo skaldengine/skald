@@ -1,0 +1,124 @@
+# Racing
+
+Tracks, opponents, lap times and races for [cars](cars.md).
+
+## `tracks/<name>.toml`
+
+A track is a line of points. The engine lays a road of any width and banking along it, with kerbs, markings, walls and run-off, computes the fastest line, and knows where every car is. A scene uses it with `track = "ring"` above its first table. Saving the file rebuilds the road while the game runs.
+
+```toml
+title = "Ring"
+width = 11                   # m
+shoulder = 3                 # verge on both sides that rises and falls with the road
+blend = 25                   # m over which the terrain comes up or down to it
+start = 40                   # m along the line
+columns = "x z y width bank"
+points = """
+0     0    12  11  0
+180   20   13  11  0
+260   110  18  12  6         # banked by 6°, the right side is lower
+…
+"""
+[[kerb]]
+from = 210                   # metres along the line, or "auto" for all corners
+to = 290
+side = "right"
+[[wall]]
+from = 0
+to = 600
+side = "left"
+gap = 4                      # m from the edge of the road
+kind = "rail"
+```
+
+| Key | Default | |
+|---|---|---|
+| `closed` | true | A lap, or a stage from A to B |
+| `width` | 10 | |
+| `points`, `columns` | required | As in [`[[place]]`](scene-format.md#place-many-things-in-rows): one point per line. `y` = height, `~` = as high as the terrain. |
+| `surface` | `"asphalt"` | [Surface](#surfaces) of the road |
+| `verge` | `"grass"` | Surface beside it |
+| `shoulder`, `blend` | 2.5, 20 | |
+| `height` | that of the game | Height map the road lies on, the same as in the scene |
+| `start` | 0 | Start and finish |
+| `reverse` | false | Drive it the other way round |
+| `sectors` | 3 | Number, or a list of metres |
+| `[grid]` | | `slots` (12), `gap` (8 m between rows), `lanes` (2) |
+| `[lines]` | | `edge` (width of the white line, 0.12), `middle` (`none`, `dashed`, `solid`), `rubber` (0.7, dark line of tyres) |
+| `[[kerb]]` | | `from`, `to`, `side` (`left`, `right`, `both`), `width` (1.0), `height` (0.04), `kind` (`flat`, `ridges`, `sausage`), `step` (1.5 m, length of one colour) |
+| `[[wall]]` | | `from`, `to`, `side`, `gap`, `kind` (`rail`, `concrete`, `tyres`, `fence`), `height` |
+| `[[patch]]` | | `from`, `to`, `side`, `width`, `gap`, `surface`: gravel traps, tarmac run-off |
+| `[materials]` | | Materials for `road`, `line`, `kerb_a`, `kerb_b`, `verge`, `rail`, `concrete`, `tyres`, `tyres_b` (every other four stacks), `fence` and the surface of a `[[patch]]`. Without an entry the material is called `track_road`, `track_line` and so on. The one of the road has `special = "road"` and the rubber of the tyres as its second layer [`b`](materials.md). |
+
+Metres run along the middle of the road from the first point. `skald track show ring` draws the map with metres, corners and the speed on it. `skald track check ring` finds kinks, corners tighter than the road is wide, and places where the ground looks through.
+
+The ground under the wheels is computed from the line itself, not from triangles, so it is smooth at any speed. Loose things and characters stand on the triangles.
+
+### Surfaces
+
+`asphalt`, `concrete`, `kerb`, `paint`, `gravel`, `dirt`, `grass`, `sand`, `snow`, `ice`, `cobbles`, `metal`, `wood`. Each has grip, softness, roughness, dust and sound. Away from a track the surface comes from the [names of materials](sound.md#surfaces). Change or add some in `surfaces.toml`:
+
+```toml
+[gravel]
+grip = 0.62
+```
+
+### For the terrain
+
+`skald_drive::track::Road` is plain mathematics and knows nothing about the engine. `road.carve(x, z, ground)` returns the height the terrain should have at a place so that the road lies on it. `skald track heights ring` writes the same for generators.
+
+## `race`
+
+```lua
+local race = require("skald/race")
+race.start{ laps = 5, cars = { "player", "rival_1", "rival_2" } }
+```
+
+| | |
+|---|---|
+| `race.start{ … }` | See below |
+| `race.state` | `"grid"`, `"countdown"`, `"racing"`, `"finished"` |
+| `race.order()` | List of `{ car, place, lap, gap, best, last, done }` |
+| `race.results()` | The same after the finish |
+| `race.hud()` | Position, laps, times, map. Written in the font `race` of [`ui.toml`](texts.md#fonts) if there is one |
+| `race.cup{ rounds, points }` | A championship over several races, kept in `store` |
+
+Keys of `race.start`:
+
+| Key | Default | |
+|---|---|---|
+| `cars` | `{ "player" }` | Names or entities. They stand on the grid in this order |
+| `player` | the first of `cars` | Whose finish ends the race, and who gets no driver |
+| `rivals`, `makes`, `paints` | 0 | So many opponents are added, with these cars in turn (the player's without `makes`) and these tables of materials for [`paint`](scene-format.md#entity-a-thing) |
+| `last` | true | The player starts behind the opponents that were added |
+| `level` | 0.8 | Of the opponents, see below. Each gets a little more or less |
+| `laps`, `grid`, `countdown` | 3, 1.5, 3 | Laps, seconds before the lights, seconds of the lights |
+| `rolling` | false | The cars are free from the beginning |
+| `watch` | false | The player's car drives itself too |
+| `on_start`, `on_finish` | | Functions. `on_finish(results)` |
+
+A driver whose car lies on its roof or cannot get free is put back on the road. For the player that is `car:reset()`, on the action `reset` in `drive.input`.
+
+Fields of a car on a track: `along` (m from the start), `across` (m from the middle, right is positive), `lap`, `sector`, `lap_time`, `best`, `last`, `total` (metres driven since the start of the race), `wrong_way`, `off_track`. `car:grid(n)` puts it on a slot of the grid, `car.held = true` keeps it there. `car:reset()` puts it back on the road.
+
+`on("lap", …)`: `e.who`, `e.lap`, `e.time`, `e.best`. `on("sector", …)`: `e.who`, `e.sector`, `e.time`, `e.gap`. Laps count only if every sector was passed in order.
+
+Ghosts: `race.ghost.save("ring")` keeps the best lap, `race.ghost.show("ring")` lets it drive along.
+
+## Opponents
+
+```lua
+rival.car.driver = { level = 0.8, brave = 0.6, mistakes = 0.2 }
+```
+
+A driver steers a real car with the same physics as the player. It follows the fastest line, brakes where the speed for the corner demands it, looks for a gap to overtake, defends, and leaves room.
+
+| Key | Default | |
+|---|---|---|
+| `level` | 0.8 | 1 = uses all the grip there is |
+| `brave` | 0.5 | How close it goes and how late it brakes to overtake |
+| `mistakes` | 0.1 | Brakes too late, misses the line, more often under pressure |
+| `pace` | – | m/s at most, for a formation lap or traffic |
+| `line` | 0 | m beside the fastest line |
+
+`car.driver = nil` gives the car back.

@@ -3,7 +3,7 @@ pub mod canvas;
 mod sheet;
 
 use anyhow::{Result, ensure};
-use canvas::Canvas;
+pub(super) use canvas::Canvas;
 use serde_json::json;
 use skald_asset::motion::{Library, Skeleton, Take};
 use skald_core::files::Workspace;

@@ -33,7 +33,7 @@ impl Phys {
     }
     /// Was Figuren aufhält und trägt: feste und schwere lose Körper, nicht der eigene
     pub(super) fn solid(own: Option<ColliderHandle>) -> QueryFilter<'static> {
-        let mut f = QueryFilter::default().groups(group(FEEL, FIXED | HEAVY));
+        let mut f = QueryFilter::default().groups(group(FEEL, FIXED | FIRM));
         f.exclude_collider = own;
         f
     }

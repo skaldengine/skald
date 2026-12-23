@@ -22,7 +22,13 @@ pub(super) const LIMB: Group = Group::GROUP_7;
 pub(super) const SCRAP: Group = Group::GROUP_8;
 /// Sehstrahlen
 pub(super) const RAY: Group = Group::GROUP_9;
+/// Autos. Den Boden spüren sie selbst, mit Rädern und Ecken
+pub(super) const CAR: Group = Group::GROUP_10;
+/// Wände einer Straße, die nur Autos spüren
+pub(super) const BARRIER: Group = Group::GROUP_11;
 pub(super) const LOOSE: Group = LIGHT.union(HEAVY);
+/// Bewegliches, das eine Figur aufhält und trägt
+pub(super) const FIRM: Group = HEAVY.union(CAR);
 /// Deck eines Boots: Nur Fühler und Sehstrahlen treffen es
 pub(super) const DECK: InteractionGroups =
     InteractionGroups { memberships: FIXED, filter: FEEL.union(RAY), test_mode: InteractionTestMode::And };
@@ -63,7 +69,7 @@ impl Rules {
                 g |= match &w[..] {
                     "fixed" => FIXED,
                     "soil" => SOIL,
-                    "loose" => LOOSE,
+                    "loose" => LOOSE | CAR,
                     "limbs" => LIMB,
                     "debris" => SCRAP,
                     "characters" => FEEL | MAN,

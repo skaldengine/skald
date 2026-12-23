@@ -125,6 +125,8 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `world:load(scene, options)` | Change to another scene, see [below](#scene-changes) |
 | `world:prepare(scene)` | Build a scene in the background and fetch its models and textures |
 | `world.arrival` | After a seamless change what the last scene passed on, otherwise nil |
+| `world:track()` | The [race track](racing.md) of the scene or nil: `{ name, title, length, closed, sectors, slots, corners }` |
+| `world:track_at(s, across)` | A place on it, `s` metres from the start and `across` metres from the middle (right is positive): `pos, yaw, half`, where `half` is half the width of the road there |
 | `world:zone(name)` | Is this [zone](scene-format.md#zone-parts-of-a-large-world) complete? |
 | `world:quit()` | End the game |
 | `world:random(a, b)` | Same as `rand` |
@@ -187,7 +189,7 @@ Read and write:
 | `scale` | One number |
 | `glow`, `snow`, `tint` | As in the scene file. `tint` is a list of four numbers. |
 | `dirt`, `dirt_color` | How [dirty](materials.md#dirt) it is, 0–1, and with what. Belongs to the saved game. |
-| `dissolve` | 0 = solid, 1 = gone. The surface breaks up in patches. |
+| `dissolve` | 0 = solid, 1 = gone. The surface breaks up in patches. Below 0 it is evenly see-through instead, -0.6 = 60 %, for ghosts. |
 | `power` | Power of the entity's light |
 | `channels` | [Light channels](lights.md#channels) it listens to, a list of numbers |
 | `wet` | 0 = dry, 1 = soaked. Characters get wet in [rain](weather.md#what-gets-wet-and-white) and up to the waterline in water, and dry again. |
@@ -208,6 +210,8 @@ Read only: `id`, `alive`, `tags`, `forward`, `right`, `up`, and `smooth_pos`: li
 | `e:push(velocity, spin)` | Add to the velocity of a loose body |
 | `e:collider(on)` | Switch the collider off or on again. It comes back where the entity is now. |
 | `e:attach(other, where, offset, rot)` | Hang the entity on another one |
+| `e:attach_like(body, like, own)` | Hang it on `body` the way `like` hangs on `own`: for a copy of something made of parts, such as a ghost car |
+| `e:turn_to(x, y, z, w)` | Turn it, as a quaternion |
 | `e:detach()` | |
 | `e:light{ kind, power, … }` | Change some keys of its [lamp](lights.md), or give it one. Returns all keys. `e:light(false)` removes it. |
 

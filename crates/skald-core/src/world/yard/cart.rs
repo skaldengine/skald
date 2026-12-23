@@ -1,4 +1,4 @@
-//! Fahrzeuge der Welt: Räder sind eigene Dinge, die ihrem Wagen folgen.
+//! Karren der Welt (`[[vehicle]]`): Räder sind eigene Dinge, die ihrem Wagen folgen.
 use crate::{
     phys::Pedals,
     scene::{ColliderDesc, EntityDesc, Scale, VehicleDesc},
@@ -8,7 +8,7 @@ use anyhow::{Context, Result, ensure};
 use glam::{Quat, Vec3};
 
 #[derive(Clone)]
-pub struct Vehicle {
+pub struct Cart {
     pub id: u32,
     pub desc: VehicleDesc,
     pub wheels: Vec<u32>,
@@ -23,7 +23,7 @@ impl World {
         let id = self.end(&desc.body)?.id;
         let e = self.get(id).context("the entity no longer exists")?;
         let (scale, at) = (e.scale.x, e.xform());
-        ensure!(self.phys.add_car(id, &desc, scale), "'{}' needs a collider and a mass to drive", desc.body);
+        ensure!(self.phys.add_cart(id, &desc, scale), "'{}' needs a collider and a mass to drive", desc.body);
         let mut wheels = vec![];
         for w in &desc.wheel {
             wheels.push(self.spawn(&EntityDesc {
@@ -34,20 +34,20 @@ impl World {
                 ..Default::default()
             })?);
         }
-        self.yard.vehicles.push(Vehicle { id, desc, wheels, pedals: Pedals::default(), speed: 0.0 });
+        self.yard.carts.push(Cart { id, desc, wheels, pedals: Pedals::default(), speed: 0.0 });
         Ok(id)
     }
-    pub(super) fn drive_cars(&mut self) {
+    pub(super) fn drive_carts(&mut self) {
         let dt = self.dt.max(1e-4);
-        for c in &self.yard.vehicles {
-            self.phys.drive_car(c.id, &c.desc, c.pedals, dt);
+        for c in &self.yard.carts {
+            self.phys.drive_cart(c.id, &c.desc, c.pedals, dt);
         }
     }
     /// Räder an ihren Platz. Von einem zerbrochenen Wagen rollen sie davon.
     pub(super) fn place_wheels(&mut self) {
         let mut lost = vec![];
-        for c in &mut self.yard.vehicles {
-            let Some((at, speed)) = self.phys.car(c.id) else {
+        for c in &mut self.yard.carts {
+            let Some((at, speed)) = self.phys.cart(c.id) else {
                 lost.push(c.id);
                 continue;
             };
@@ -60,8 +60,8 @@ impl World {
             }
         }
         for id in lost {
-            let k = self.yard.vehicles.iter().position(|c| c.id == id).unwrap();
-            let c = self.yard.vehicles.remove(k);
+            let k = self.yard.carts.iter().position(|c| c.id == id).unwrap();
+            let c = self.yard.carts.remove(k);
             for (w, d) in c.wheels.iter().zip(&c.desc.wheel) {
                 let ball = ColliderDesc { shape: "sphere".into(), size: vec![d.radius * 0.9], ..Default::default() };
                 let _ = self.loosen(*w, ball, 18.0);

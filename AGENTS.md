@@ -49,6 +49,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | find what costs time | `skald perf` |
 | get a surface without a download | `skald material list`, `skald --game mygame material new wall --like brick` |
 | bring in a model | `skald --game mygame import chair.glb` |
+| drive a car, lay out a race track | `skald car test gt`, `skald track show ring`, `skald track check ring` |
 | open the editor, or click through it without hands | `skald edit`, `skald edit --script steps.json --shot out.png` |
 | build the finished game | `skald build`, then `skald pack check dist/<title>` |
 | look something up | `skald docs topics`, `skald docs scene-format`, `skald docs fog density` |
@@ -76,8 +77,9 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 |---|---|
 | `games/<name>/` | `game.toml`, `materials.toml`, `scenes/`, `scripts/`, `characters/`, `anims/`, `cutscenes/`, `bots/`, `pictures.toml`, optional `effects/`, `dialogue/`, `quests/`, `texts/`, `facts.toml`, `ui.toml`, `settings.toml`, `input.toml`, `playtest.toml` |
 | `shaders/` | Slang shaders, reloaded while running |
-| `crates/skald-core/lua/` | Luau modules `skald/combat`, `camera`, `story`, `crowd`, `creature`, `beast`, `pack`, `menu`, `glyphs`, `traverse`, `ai` |
+| `crates/skald-core/lua/` | Luau modules `skald/combat`, `camera`, `story`, `crowd`, `creature`, `beast`, `pack`, `menu`, `glyphs`, `traverse`, `ai`, `drive`, `race` |
 | `crates/skald-nav/`, `crates/skald-core/src/ai/` | Navigation mesh and avoidance; walking, senses, doors |
+| `crates/skald-drive/`, `crates/skald-core/src/cars/` | Physics of cars, tracks, drivers without the engine; cars in the world |
 | `crates/skald-core/src/script/` | Everything a script can call, one file per topic (`camera.rs`, `sound.rs`, …) |
 | `crates/skald-ui/src/` | Fonts, texts, dialogues, input, settings, and `Folder`: `game.toml` with the texts of a game. From outside `skald_core::text`, `skald_core::input`, … |
 | `crates/skald-ui/src/settings/` | Options of the player (`options/*.toml`), key bindings, `settings.toml`. What a quality means is in `skald-render/src/quality/` |

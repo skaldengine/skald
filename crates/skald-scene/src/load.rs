@@ -4,7 +4,10 @@ use super::{
     file::{Changes, File, things},
     prefab::Prefabs,
 };
-use crate::weather::{SkyDesc, WeatherDesc};
+use crate::{
+    cars::{Assist, model_of},
+    weather::{SkyDesc, WeatherDesc},
+};
 use anyhow::{Context, Result, bail, ensure};
 use serde::Deserialize;
 use skald_render::Env;
@@ -30,10 +33,12 @@ struct Head {
     nav: Option<NavDesc>,
     sound: SceneSound,
     accept: Vec<AcceptDesc>,
+    track: Option<String>,
+    assist: Option<Assist>,
 }
-pub const HEAD: [&str; 14] = [
+pub const HEAD: [&str; 16] = [
     "env", "sky", "weather", "camera", "fire", "physics", "mood", "script", "height", "preload", "remember", "nav",
-    "sound", "accept",
+    "sound", "accept", "track", "assist",
 ];
 
 impl SceneDesc {
@@ -85,6 +90,7 @@ impl SceneDesc {
             }
         }
         s.prefabs = pre.done;
+        s.gather_cars(a)?;
         Ok(s)
     }
     fn set_head<'t>(&mut self, f: &File<'t>, t: DeTable<'t>) -> Result<()> {
@@ -96,6 +102,8 @@ impl SceneDesc {
         (self.sky, self.weather, self.physics, self.mood, self.accept) =
             (h.sky, h.weather, h.physics, h.mood, h.accept);
         (self.script, self.height, self.preload) = (h.script, h.height, h.preload);
+        self.road = h.track.as_deref().map(model_of).unwrap_or_default();
+        (self.track, self.assist) = (h.track, h.assist);
         (self.remember, self.nav, self.sound) = (h.remember, h.nav, h.sound);
         Ok(())
     }
@@ -125,8 +133,9 @@ impl SceneDesc {
                     || e.light.is_some()
                     || e.fire.is_some()
                     || e.effect.is_some()
-                    || e.ladder.is_some(),
-                "{at}: [[entity]] '{}' needs model, character, light, fire, effect, collider or ladder",
+                    || e.ladder.is_some()
+                    || e.car.is_some(),
+                "{at}: [[entity]] '{}' needs model, character, car, light, fire, effect, collider or ladder",
                 e.name
             );
             if !e.has_own_name() {
@@ -138,7 +147,8 @@ impl SceneDesc {
         }
         for p in &self.place {
             let b = &p.base;
-            let some = p.models.iter().any(|m| !m.is_empty()) || b.collider.is_some() || b.light.is_some();
+            let some =
+                b.car.is_some() || p.models.iter().any(|m| !m.is_empty()) || b.collider.is_some() || b.light.is_some();
             let at = p.origin().map(|o| o.to_string()).unwrap_or_default();
             ensure!(
                 some || b.fire.is_some() || b.effect.is_some() || p.rows.is_empty(),

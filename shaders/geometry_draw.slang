@@ -108,6 +108,8 @@ uint fs_cut(Cut v, uint tri: SV_PrimitiveID, bool front: SV_IsFrontFace): SV_Tar
     // das discard, wo sie auf schmalen Dreiecken Müll sind
     bool weg = false;
     if (i->dissolve > 0 && fbm3(v.local * 26, 4) * 1.15 < i->dissolve) weg = true;
+    // Unter null: gleichmäßig durchscheinend, für Geister. Die Kantenglättung mittelt das Muster weg
+    if (i->dissolve < 0 && dither(f, v.pos.xy) < -i->dissolve) weg = true;
     float dist = length(v.world - f->cam);
     if (see_through(f, i, (m->flags & M_TWO_SIDED) != 0, v.world, v.pos.xy, front)) weg = true;
     if ((m->flags & M_CUT) != 0) {

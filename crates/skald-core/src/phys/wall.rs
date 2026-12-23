@@ -8,7 +8,7 @@ impl Phys {
     /// Für jeden Punkt die nächste Fläche, die er in `dt` erreichen könnte
     pub fn walls(&self, p: &[Vec3], vel: &[Vec3], (lo, hi): (Vec3, Vec3), own: u32, dt: f32) -> Vec<Wall> {
         let area = Aabb::new(v(lo), v(hi)).loosened(0.15);
-        let f = QueryFilter::default().groups(group(FEEL, FIXED | LOOSE));
+        let f = QueryFilter::default().groups(group(FEEL, FIXED | LOOSE | CAR));
         let q = self.w.query_pipeline_with_filter(f);
         // Die Reihenfolge aus dem Suchbaum ist nicht verlässlich, die der Nummern schon
         let mut near: Vec<_> = q.intersect_aabb_conservative(area).filter(|(_, c)| c.user_data as u32 != own).collect();

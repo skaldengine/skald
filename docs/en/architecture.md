@@ -17,6 +17,7 @@ Skald is written in Rust, Slang and Luau. It is made for games of every kind and
 | `skald-asset` | Cooks source meshes and PNG textures into GPU-ready files |
 | `skald-render` | The frame: resources, passes, limits, quality settings |
 | `skald-nav` | Navigation mesh, path search, avoidance and air space as plain functions, without knowing the engine |
+| `skald-drive` | The physics of cars and tracks as plain mathematics: tyres, suspension, engine, helpers, road, fastest line, drivers, laps. Tested against numbers of real cars without the engine |
 | `skald-sound` | The mixer: voices, buses, reverberation, head filters, computed sounds, music, reading and writing sound files. Knows nothing about games. |
 | `skald-net` | Playing together: connections over UDP, encryption, channels, compressed snapshots, rollback, a simulated bad line. Knows nothing about games and reads no clock, time comes from outside. |
 | `skald-core` | The game: scenes, world, scripting, animation, physics, sound, particles, interface, input. Knows nothing about Vulkan. |

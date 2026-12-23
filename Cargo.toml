@@ -18,6 +18,7 @@ skald-scene = { path = "crates/skald-scene" }
 skald-core = { path = "crates/skald-core" }
 skald-nav = { path = "crates/skald-nav" }
 skald-body = { path = "crates/skald-body" }
+skald-drive = { path = "crates/skald-drive" }
 skald-net = { path = "crates/skald-net" }
 skald-work = { path = "crates/skald-work" }
 skald-editor = { path = "crates/skald-editor" }

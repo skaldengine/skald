@@ -5,6 +5,7 @@
 #include "air_types.slang"
 #include "contact_types.slang"
 #include "face.slang"
+#include "rubber_types.slang"
 #include "indirect_types.slang"
 #include "material_types.slang"
 #include "mesh_types.slang"
@@ -55,7 +56,7 @@ struct Instance {
     Face* face; // Figuren mit Gesicht
     uint* rays; // alles andere: Teil des Strahlennetzes, zu dem dieser Eintrag gehört
     uint channels; // welche Lichtkanäle es beleuchten
-    uint dirt; // Dreck: Wurzel der Farbe und wie viel, je 8 Bit, siehe material_dirt.slang
+    uint scars, dirt, pad; // Schrammen je Seite, Dreck (Wurzel der Farbe, Menge): material_scars, material_dirt
 };
 static const uint I_TERRAIN = 1;
 static const uint I_NO_SHADOW = 2;
@@ -205,4 +206,5 @@ struct Frame {
     Indirect* indirect; // Licht aus der Umgebung, siehe ambient.slang
     Contact* contact; // Boden an Dingen, 0 = aus
     Pages* pages;
+    Rubber rubber; // Reifenspuren der Strecke
 };

@@ -4,6 +4,7 @@ mod afloat;
 mod ask;
 mod capsule;
 mod car;
+mod cart;
 mod cast;
 mod chips;
 mod column;
@@ -37,7 +38,8 @@ mod touch;
 mod wall;
 
 pub use capsule::Build;
-pub use car::Pedals;
+pub use car::{Crash, spin_between};
+pub use cart::Pedals;
 pub use cast::Hit;
 pub use chips::{Clump, NewClump, RUB, Shells};
 pub use flesh::FleshDesc;
@@ -97,7 +99,7 @@ pub struct Phys {
     limbs: BTreeMap<(u32, usize), RigidBodyHandle>,
     /// Bewegliche Körper, die zu keinem Ding gehören: Glieder und Bruchstücke
     others: usize,
-    cars: Vec<car::Car>,
+    carts: Vec<cart::Cart>,
     ear: hits::Ear,
     heard: Vec<Contact>,
     /// Kacheln des Geländes unter den losen Teilen
@@ -148,7 +150,7 @@ impl Default for Phys {
             men: Default::default(),
             limbs: Default::default(),
             others: 0,
-            cars: vec![],
+            carts: vec![],
             ear: Default::default(),
             heard: vec![],
             soil: Default::default(),
@@ -214,7 +216,7 @@ impl Phys {
         self.moved.clear();
         self.sweep_joints();
         self.age_pierce(dt);
-        self.sweep_cars();
+        self.sweep_carts();
         self.span = dt.max(1e-3);
     }
     pub fn note(&mut self, id: u32, from: (Vec3, Quat), to: (Vec3, Quat)) {

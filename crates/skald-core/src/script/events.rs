@@ -63,6 +63,7 @@ impl Script {
                 for (k, id) in [("who", who), ("by", by)].into_iter().filter(|e| e.1 != 0) {
                     t.set(k, h(id)?)?;
                 }
+                super::car::describe(kind, &t, by)?;
                 kind
             }
             Event::Language { now } => {

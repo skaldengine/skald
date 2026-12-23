@@ -59,6 +59,11 @@ pub struct Faces {
     /// Ecken der konvexen Hülle
     hull: Vec<V>,
 }
+impl Faces {
+    pub(super) fn tri(&self) -> Option<&TriMesh> {
+        self.tri.as_deref()
+    }
+}
 
 impl Phys {
     pub fn has_mesh(&self, name: &str) -> bool {

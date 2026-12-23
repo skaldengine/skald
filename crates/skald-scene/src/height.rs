@@ -35,6 +35,16 @@ impl Height {
         ensure!(n > 1 && (b.len() - 16) / 4 / n >= n, "{}: the file is incomplete", p.display());
         Ok(Self::new(n, f(8), f(12), (0..n * n).map(|i| f(16 + i * 4)).collect()))
     }
+    /// Das Gegenstück zum Laden
+    pub fn save(p: &Path, n: usize, corner: f32, step: f32, y: &[f32]) -> Result<()> {
+        ensure!(y.len() == n * n, "a height map is a square");
+        let mut b = b"SKHF".to_vec();
+        b.extend((n as u32).to_le_bytes());
+        [corner, step].iter().chain(y).for_each(|v| b.extend(v.to_le_bytes()));
+        let tmp = p.with_extension("tmp");
+        std::fs::write(&tmp, b)?;
+        Ok(std::fs::rename(tmp, p)?)
+    }
     /// Dieselben Kacheln an einem anderen Ort
     pub fn moved(&self, by: Vec3) -> Self {
         let tile = |t: &Arc<Tile>| Tile { x: t.x + by.x, z: t.z + by.z, lift: t.lift + by.y, y: t.y.clone(), ..**t };

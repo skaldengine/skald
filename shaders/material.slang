@@ -10,6 +10,8 @@
 #include "material_moss.slang"
 #include "material_object.slang"
 #include "material_paint.slang"
+#include "material_road.slang"
+#include "material_scars.slang"
 #include "material_snow.slang"
 #include "material_stack.slang"
 #include "material_wear.slang"
@@ -31,10 +33,12 @@ void object(inout Work w, VOut v) {
     if (RICH && (w.m.flags & M_PAINT) != 0) paint(w, v);
     float schroff = 0;
     if ((w.m.flags & M_MOUNTAIN) != 0 && w.dist < 900) schroff = mountain(w, v);
+    if ((w.m.flags & M_ROAD) != 0) road(w, v);
     if ((w.m.flags & M_LAYER_B) != 0 && v.color.a > .004) object_second(w, v);
     if (RICH && w.m.stack_n > 0) stack(w, v);
     if (w.m.folds > 0 && w.dist < 26) folds(w, v);
     if (w.m.wear > 0) wear(w, v);
+    if (w.i->scars != 0) scars(w, v);
     if (w.m.moss > 0 && w.dist < 160)
         grow(w.f, w.s, v.place, w.n, w.wx, w.wy, v.color.r, w.m.moss, w.dist, w.i->snow > .05 ? .75 : .12);
     w.s.ao *= v.color.r;

@@ -4,6 +4,7 @@
 mod accept;
 mod boat;
 mod camera;
+pub mod cars;
 mod climb;
 mod curve;
 mod cutscene;
@@ -55,6 +56,7 @@ pub use sound::{AmbienceDesc, DetailDesc, EmitterDesc, PortalDesc, SceneSound, W
 pub use surface::Surface;
 pub use zone::ZoneDesc;
 
+use crate::cars::{Assist, Make};
 use crate::weather::{SkyDesc, WeatherDesc};
 use glam::Vec2;
 use skald_render::{Env, WaterDesc};
@@ -102,6 +104,13 @@ pub struct SceneDesc {
     pub remember: Option<bool>,
     /// Befunde von `skald inspect`, die so gewollt sind
     pub accept: Vec<AcceptDesc>,
+    /// Rennstrecke aus `tracks/`, und das Modell, das die Engine daraus macht
+    pub track: Option<String>,
+    pub road: String,
+    /// Hilfen für den Fahrer
+    pub assist: Option<Assist>,
+    /// Baupläne aller Autos, die hier stehen oder vorgemerkt sind
+    pub fleet: BTreeMap<String, Arc<Make>>,
     /// Alle benutzten und vorgemerkten Prefabs, in ihren eigenen Koordinaten
     pub prefabs: BTreeMap<String, Arc<SceneDesc>>,
     /// Was noch auf den Boden gehoben werden muss
@@ -122,7 +131,8 @@ impl SceneDesc {
         let kept: Vec<&String> = self.prefabs.values().flat_map(|p| p.models()).collect();
         let yard = self.rope.iter().map(|r| &r.model).chain(self.cloth.iter().map(|c| &c.model));
         let wheels = self.vehicle.iter().flat_map(|v| &v.wheel).map(|w| &w.model);
-        all.chain(yard).chain(wheels).chain(kept).filter(|m| !m.is_empty())
+        let cars = self.fleet.values().flat_map(|c| c.models());
+        all.chain(yard).chain(wheels).chain(kept).chain(cars).chain([&self.road]).filter(|m| !m.is_empty())
     }
     /// Beschreibungen aller Dinge, auch der nur vorgemerkten: was ihnen gemeinsam ist, nicht wo sie stehen
     pub fn descs(&self) -> impl Iterator<Item = &EntityDesc> {

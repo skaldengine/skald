@@ -58,7 +58,9 @@ impl World {
             w.move_chars(&chars, wind);
             w.ropes(&chars, wind);
         });
+        self.named("cars", Self::drive_cars);
         self.named("physics", Self::move_bodies);
+        self.named("cars", Self::driven);
         self.named("attached", |w| {
             w.follow();
             w.hold_up();

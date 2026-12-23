@@ -13,6 +13,7 @@ skald-asset.workspace = true
 skald-render.workspace = true
 skald-nav.workspace = true
 skald-body.workspace = true
+skald-drive.workspace = true
 skald-net.workspace = true
 zstd.workspace = true
 bytemuck.workspace = true

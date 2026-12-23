@@ -59,13 +59,17 @@ impl Cooker {
         if !fur.is_empty() {
             key += &format!("-fur3-{}", fur.join(","));
         }
+        let track = self.track_file(name).filter(|f| *f == raw);
+        if let Some(f) = &track {
+            key += &self.track_key(f);
+        }
         if self.fresh(&out, &key) {
             return Model::open(&out);
         }
         let t = Instant::now();
         std::fs::create_dir_all(out.parent().unwrap())?;
-        let _room = room(std::fs::metadata(&raw)?.len() * 8);
-        let mut r = RawMesh::load(&raw)?;
+        let _room = room(std::fs::metadata(&raw).map_or(0, |d| d.len() * 8));
+        let mut r = track.map_or_else(|| RawMesh::load(&raw), |f| self.raw_track(&f))?;
         if let Some(d) = &soft {
             r.soften(d);
         }

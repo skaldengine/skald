@@ -100,6 +100,7 @@ impl World {
             part!("walls");
             w.load_walls(a)?;
         }
+        w.open_garage(a)?;
         let things = skald_work::enter("things");
         w.settle_scene();
         for d in w.scene.entity.clone() {
@@ -197,6 +198,7 @@ impl World {
             ai: Default::default(),
             figures: Default::default(),
             speech: a.speech()?,
+            garage: None,
             models: grounds(a, &mats),
             materials: mats.into_iter().map(|m| m.0).collect(),
             pictures: a.lamp_pictures(),
@@ -235,7 +237,8 @@ impl World {
         }
         let soil = kept.as_ref().filter(|_| !s.on.is_empty()).map(|k| &k.surface);
         let height: Option<Arc<Height>> = self.height.clone();
-        let all = s.place(height.as_deref(), soil);
+        let track = self.garage.as_ref().and_then(|g| g.track.clone());
+        let all = s.place(height.as_deref(), soil, track.as_ref().map(|t| &t.road));
         // Was nichts aufhält, muss kein Ding sein: Als Feld kostet es das Spiel nichts
         let Some(body) = body else {
             self.sow(s, &all);

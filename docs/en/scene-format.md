@@ -41,6 +41,8 @@ Files that are missing in both places are named by `skald check`.
 
 A scene with ground of its own, a cave for instance, names it the same way: `height = "cave.hgt"`. `""` means flat ground at height 0.
 
+A race track is named the same way: `track = "ring"` lays `tracks/ring.toml` into the scene, and `assist = "simulation"`, `"sport"` or `"arcade"` says how much the [cars](cars.md#help-for-the-driver) help their driver. See [Racing](racing.md).
+
 With [`load = "scene"`](#gametoml) a scene also names what only its script uses, above the first table: `preload = ["hero", "lantern", "cloth_red"]`. Each entry is a model, a character, a [prefab](#prefab-a-group-of-things-as-one) or a material. Without it, `world:spawn` reports what is missing, and `skald check` finds it before you do.
 
 ### A scene in several files
@@ -120,13 +122,14 @@ A box with values of its own for `[env]`, see [Moods](picture.md#moods).
 
 ### `[[entity]]`: a thing
 
-An entity needs at least one of `model`, `character`, `collider`, `light`, `fire`, `effect` or `ladder`.
+An entity needs at least one of `model`, `character`, `car`, `collider`, `light`, `fire`, `effect` or `ladder`.
 
 | Key | Default | Meaning |
 |---|---|---|
 | `name` | `""` | Name for scripts and commands, unique in the scene |
 | `model` | `""` | `models/<model>.skraw` |
 | `character` | – | `characters/<name>.toml` instead of a model |
+| `car` | – | `cars/<name>.toml` or a [preset](cars.md): a car that can be driven. Its models come from that file |
 | `pos` | `[0, 0, 0]` | |
 | `rot` | `[0, 0, 0]` | Yaw, pitch, roll |
 | `scale` | 1.0 | One number or `[x, y, z]` |
@@ -437,6 +440,8 @@ Without `collide` the copies are not entities: they cost no time on the processo
 | `center` | `[0, 0]` | x, z |
 | `radius` | `[0, 10]` | Inner and outer radius of the ring that is filled. With `along`: smallest and largest distance from the line. |
 | `along` | `[]` | Spread along a line instead of around `center`: `[[x, z], …]`, such as the course of a river |
+| `road` | `[0, 0]` | Spread beside the [track](racing.md) of the scene: smallest and largest distance in metres from the edge of its verge and run-off. Nothing that is scattered ever stands on a track, with or without this key. |
+| `verge` | `[0, 0]` | Spread on the verge of the track: smallest and largest distance in metres from the asphalt, for grass that grows up to the road. Kerbs and run-off stay free. |
 | `on` | `[]` | Grow on the surface of these entities instead of the terrain: names, tags or models. `radius` then only counts if `center` is set. `max_slope` and `align` refer to that surface. |
 | `scale` | `[0.8, 1.2]` | Range. Small copies are more frequent than large ones. |
 | `sink` | 0 | How far copies sink into the ground, in metres at scale 1 |
@@ -557,7 +562,7 @@ snow = 0.0
 | `vary` | 0.2 | 0–1: how much things made of this material differ in brightness, above 0.2 also in warmth |
 | `contact` | automatic | 0–1: how much ground, dirt and damp climb up on it with [`[env.contact]`](materials.md#contact-with-the-ground) |
 | `paint` | – | Values of [car paint](materials.md#car-paint), switches it on |
-| `special` | `""` | `terrain`, `mountain`, `runes`, `gem`, `ember`, `skin`, `eye`, `hair`, `teeth` or `paint` |
+| `special` | `""` | `terrain`, `mountain`, `road`, `runes`, `gem`, `ember`, `skin`, `eye`, `hair`, `teeth` or `paint` |
 
 If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs, have `sss`, are cloth or have a `special`. If `folds` is not set, it is 1 for cloth and 0 otherwise.
 
@@ -568,6 +573,7 @@ If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that g
 | `runes` | Engraved blade. Layer `b` holds the engraving mask, `glow` lets light run along it. |
 | `gem` | Refracting stone with inner light |
 | `ember` | Glowing cracks that move slowly |
+| `road` | A race track: layer `b` is the rubber that tyres leave on it while the game runs. See [Racing](racing.md) |
 | `skin`, `eye`, `hair`, `teeth` | See [Faces](faces.md#materials) |
 | `paint` | Lacquered metal: soft base coat with flakes below a mirroring clear coat, see [Car paint](materials.md#car-paint) |
 

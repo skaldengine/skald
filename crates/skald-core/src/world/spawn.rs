@@ -48,6 +48,9 @@ impl World {
         if let Some(r) = &d.rope {
             self.entities[i].hang_rope(r)?;
         }
+        if d.car.is_some() {
+            return self.motorize(id, d);
+        }
         let e = &mut self.entities[i];
         e.prev = e.xform();
         if let Some(b) = &d.boat {
@@ -67,6 +70,7 @@ impl World {
         self.start_effect(id)
     }
     pub fn remove(&mut self, id: u32) {
+        self.scrap(id);
         self.clear_wreck(id);
         self.phys.remove(id);
         self.fx.sources.retain(|e| e.follow != Some(id) && e.id != id);
@@ -107,6 +111,7 @@ impl World {
             tags: vec![],
             light: None,
             channels: 1,
+            scars: 0,
             fire: None,
             effect: None,
             char: None,

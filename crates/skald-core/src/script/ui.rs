@@ -49,6 +49,7 @@ impl UserData for UiU {
         texts(m);
         shapes(m);
         ui_kit::methods(m);
+        super::ui_lines::methods(m);
         // Weltpunkt auf den Bildschirm: x, y, sichtbar
         m.add_method("project", |lua, _, p: V3| {
             with(lua, |w| {

@@ -22,6 +22,8 @@ const TEETH: u32 = 1 << 21;
 const EYE: u32 = 1 << 22;
 const HAIR: u32 = 1 << 23;
 const FOLD_MAPS: u32 = 1 << 24;
+/// Straße: Reifenspuren mischen die zweite Lage dazu
+const ROAD: u32 = 1 << 28;
 /// Autolack, und Materialien, deren Lage `a` nur eine Farbe ist
 const PAINT: u32 = 1 << 25;
 const PLAIN: u32 = 1 << 26;
@@ -228,9 +230,11 @@ fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
         "teeth" => TEETH,
         "eye" => EYE,
         "hair" => HAIR,
+        "road" if d.b.is_some() => ROAD,
+        "road" => bail!("Material '{name}': special = \"road\" needs a layer b, the rubber on the road"),
         x => bail!(
             "Material '{name}': unknown special '{x}'. Allowed: terrain, runes, gem, ember, mountain, skin, teeth, \
-             eye, hair, paint"
+             eye, hair, road, paint"
         ),
     };
     Ok(flags)

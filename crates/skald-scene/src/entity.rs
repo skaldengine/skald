@@ -60,6 +60,8 @@ pub struct EntityDesc {
     pub model: String,
     /// Figur aus `characters/<name>.toml`
     pub character: Option<String>,
+    /// Auto aus `cars/<name>.toml`
+    pub car: Option<String>,
     pub pos: Vec3,
     /// Drehung in Grad: um y (Blickrichtung), x (nicken), z (rollen)
     pub rot: [f32; 3],
@@ -113,6 +115,7 @@ impl Default for EntityDesc {
             model: String::new(),
             breaks: true,
             character: None,
+            car: None,
             pos: Vec3::ZERO,
             rot: [0.0; 3],
             scale: Scale::One(1.0),

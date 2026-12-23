@@ -53,7 +53,7 @@ pub use stance::Stance;
 pub use things::{CHAR, CLIMB, HANGS, HELD, LOOSE, NAMED, SHINES, Things};
 pub use tie::{Tie, Tied};
 pub use wreck::{Smash, Wrecks};
-pub use yard::{Blast, Impacts, Stir, Vehicle, Yard, end_in};
+pub use yard::{Blast, Cart, Impacts, Stir, Yard, end_in};
 pub use zone::Zone;
 
 use crate::{
@@ -180,6 +180,8 @@ pub struct World {
     pub ai: crate::ai::Ai,
     /// Lippenbewegungen der Sprachaufnahmen
     pub speech: Speech,
+    /// Autos und Rennstrecke, nur wenn die Szene welche hat
+    pub garage: Option<Box<crate::cars::Garage>>,
     models: HashMap<String, Arc<skald_asset::MeshInfo>>,
     materials: BTreeSet<String>,
     /// Bilder für Lampen, die es gibt
@@ -200,7 +202,8 @@ pub struct World {
 
 impl World {
     pub fn ground(&self, x: f32, z: f32) -> f32 {
-        self.height.as_ref().map_or(0.0, |h| h.at(x, z))
+        let road = self.garage.as_ref().and_then(|_| self.on_road(x, z, 1e4));
+        road.unwrap_or_else(|| self.height.as_ref().map_or(0.0, |h| h.at(x, z)))
     }
     /// Was in Höhe `y` oder darunter trägt: Gelände oder ein fester Körper
     pub fn below(&self, x: f32, z: f32, y: f32) -> Ground {

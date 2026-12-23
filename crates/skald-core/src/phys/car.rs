@@ -1,92 +1,152 @@
-//! Fahrzeuge: Räder als Sehstrahlen unter einem losen Körper.
-use super::{Phys, g, layer::*, v};
-use crate::scene::VehicleDesc;
+//! Der Wagenkasten eines Autos (`car = …`) in der Physik der Engine. Das Auto rechnet sein Fahren selbst (`skald-drive`), hier stößt
+//! es nur an Wände, lose Teile und andere Autos. Vor dem Schritt bekommt der Körper das Tempo, das ihn genau dorthin
+//! bringt, wo das Auto stehen wird. Was danach anders ist, war ein Stoß.
+use super::{Phys, Tag, V, g, layer::*, pose, v};
+use anyhow::{Context, Result};
 use glam::{Quat, Vec3};
-use rapier3d::{
-    control::{DynamicRayCastVehicleController, WheelTuning},
-    prelude::*,
-};
-use std::f32::consts::TAU;
+use rapier3d::prelude::*;
+use skald_drive::{CarDesc, track::walls::Block};
 
-#[derive(Clone)]
-pub(super) struct Car {
-    id: u32,
-    ctl: DynamicRayCastVehicleController,
+/// Ein Stoß in diesem Bild
+#[derive(Clone, Copy, Debug)]
+pub struct Crash {
+    /// Ding auf der anderen Seite
+    pub with: u32,
+    pub pos: Vec3,
+    /// Vom anderen zum Auto
+    pub normal: Vec3,
+    /// N·s
+    pub impulse: f32,
 }
-/// Was der Fahrer will: Gas −1 bis 1, Lenkung −1 (links) bis 1, Bremse 0 bis 1
-#[derive(Clone, Copy, Debug, Default)]
-pub struct Pedals {
-    pub drive: f32,
-    pub steer: f32,
-    pub brake: f32,
+
+/// Unten schmal, oben die Kabine: So gleitet er an Leitplanken und hebt andere Autos nicht aus
+fn corners(d: &CarDesc) -> Vec<V> {
+    let [l, w, h] = d.size;
+    let (l, w) = (l * 0.5, w * 0.5);
+    let low = d.clearance + 0.1;
+    let belt = low + (h - low) * 0.55;
+    let mut out = vec![];
+    for x in [-1.0, 1.0] {
+        for (px, y, z) in [
+            (0.88, low, -l * 0.86),
+            (0.88, low, l * 0.86),
+            (0.98, low + 0.12, -l * 0.72),
+            (0.98, low + 0.12, l * 0.78),
+            (0.72, low + 0.12, -l),
+            (0.76, low + 0.12, l),
+            (1.0, belt, -l * 0.7),
+            (1.0, belt, l * 0.76),
+            (0.76, belt * 0.96, -l * 0.98),
+            (0.8, belt, l * 0.99),
+            (0.7, h, -l * 0.12),
+            (0.7, h, l * 0.4),
+        ] {
+            out.push(V::new(x * px * w, y, z));
+        }
+    }
+    out
 }
 
 impl Phys {
-    /// Dem losen Körper `id` Räder geben
-    pub fn add_car(&mut self, id: u32, d: &VehicleDesc, scale: f32) -> bool {
-        let Some(h) = self.bodies.get(&id) else { return false };
-        let mut ctl = DynamicRayCastVehicleController::new(*h);
-        ctl.index_forward_axis = 2;
-        let soft = 2.0 * d.stiffness.sqrt() * d.damping;
-        let tune = WheelTuning {
-            suspension_stiffness: d.stiffness,
-            suspension_compression: soft * 0.8,
-            suspension_damping: soft,
-            max_suspension_travel: d.travel * scale + 0.1,
-            side_friction_stiffness: 1.0,
-            friction_slip: d.grip,
-            max_suspension_force: 1e6,
-        };
-        for w in &d.wheel {
-            // `at` gilt für den stehenden Wagen, dessen Gewicht die Federn schon ein Stück zusammendrückt
-            let sag = 9.81 / (d.stiffness * d.wheel.len() as f32);
-            let top = w.at * scale + Vec3::Y * d.travel * scale;
-            let rest = d.travel * scale + sag;
-            ctl.add_wheel(v(top), v(Vec3::NEG_Y), v(Vec3::X), rest, w.radius * scale, &tune);
-        }
-        self.cars.push(Car { id, ctl });
-        true
+    pub fn car(&mut self, id: u32, d: &CarDesc, p: Vec3, q: Quat) -> Result<()> {
+        let shape = ColliderBuilder::convex_hull(&corners(d)).context("size of the car must be larger than 0")?;
+        let i = d.turning();
+        let body = RigidBodyBuilder::dynamic()
+            .pose(pose(p, q))
+            .gravity_scale(0.0)
+            .linear_damping(0.0)
+            .angular_damping(0.0)
+            .ccd_enabled(true)
+            .can_sleep(false)
+            .additional_mass_properties(MassProperties::new(v(d.middle()), d.mass, v(i)))
+            .user_data(id as u128);
+        let shape = shape
+            .density(0.0)
+            .friction(0.22)
+            .restitution(0.12)
+            .user_data(Tag::new(id, 0, 0).pack())
+            .collision_groups(group(CAR, Group::ALL ^ SOIL));
+        let (h, _) = self.w.insert(body, shape);
+        self.bodies.insert(id, h);
+        Ok(())
     }
-    /// Vor dem Rechenschritt: Federn und Reibung wirken lassen
-    pub fn drive_car(&mut self, id: u32, d: &VehicleDesc, p: Pedals, dt: f32) {
-        let Some(c) = self.cars.iter_mut().find(|c| c.id == id) else { return };
-        let driven = d.wheel.iter().filter(|w| w.drive).count().max(1) as f32;
-        let weight = self.w.bodies.get(c.ctl.chassis).map_or(0.0, |b| b.mass() * 9.81);
-        for (w, m) in c.ctl.wheels_mut().iter_mut().zip(&d.wheel) {
-            w.steering = if m.steer { -(p.steer.clamp(-1.0, 1.0) * d.angle).to_radians() } else { 0.0 };
-            w.engine_force = if m.drive { p.drive.clamp(-1.0, 1.0) * d.power / driven } else { 0.0 };
-            w.brake = (p.brake.clamp(0.0, 1.0) * d.brake + d.roll * weight) / d.wheel.len() as f32 * dt;
+    /// Lage und Tempo, mit denen der nächste Schritt beginnt
+    pub fn car_send(&mut self, id: u32, p: Vec3, q: Quat, vel: Vec3, spin: Vec3) {
+        if let Some(b) = self.bodies.get(&id).and_then(|h| self.w.bodies.get_mut(*h)) {
+            b.set_position(pose(p, q), true);
+            b.set_linvel(v(vel), true);
+            b.set_angvel(v(spin), true);
         }
-        // Räder rollen über alles, was Figuren trägt, aber nicht über den eigenen Wagen und nicht über Splitter
-        let on = InteractionGroups::new(RAY, FIXED | SOIL | LOOSE, InteractionTestMode::And);
-        let not = QueryFilter::default().exclude_rigid_body(c.ctl.chassis).groups(on);
-        let w = &mut self.w;
-        if p.drive != 0.0
-            && let Some(b) = w.bodies.get_mut(c.ctl.chassis)
-        {
-            b.wake_up(true);
+    }
+    /// Stärkste Stöße eines Autos im letzten Schritt, je Gegenüber einer
+    pub fn crashes(&self, id: u32) -> Vec<Crash> {
+        let mut out: Vec<Crash> = vec![];
+        let Some(b) = self.bodies.get(&id).and_then(|h| self.w.bodies.get(*h)) else { return out };
+        for c in b.colliders() {
+            for p in self.w.narrow_phase.contact_pairs_with(*c) {
+                let other = if p.collider1 == *c { p.collider2 } else { p.collider1 };
+                let sign = if p.collider1 == *c { -1.0 } else { 1.0 };
+                let Some(m) = p.manifolds().iter().max_by(|a, b| force(a).total_cmp(&force(b))) else { continue };
+                // Ort: der Punkt, der am meisten abbekam
+                let hard = m.points.iter().max_by(|a, b| a.data.impulse.total_cmp(&b.data.impulse));
+                let (Some(q), Some(first)) = (hard, self.w.colliders.get(p.collider1)) else { continue };
+                let place = m.subshape_pos1().map_or(*first.position(), |s| first.position() * s);
+                let at = place * q.local_p1;
+                let impulse: f32 = p.manifolds().iter().map(force).sum();
+                let with = self.w.colliders.get(other).map_or(0, |c| c.user_data as u32);
+                if impulse > 0.0 {
+                    out.push(Crash { with, pos: g(at), normal: g(m.data.normal) * sign, impulse });
+                }
+            }
         }
-        // Federn stießen auch einen Schlafenden an, und niemand hielte dagegen
-        if w.bodies.get(c.ctl.chassis).is_none_or(|b| b.is_sleeping()) {
-            return;
+        out.sort_by(|a, b| b.impulse.total_cmp(&a.impulse));
+        out.dedup_by_key(|c| c.with);
+        out
+    }
+    /// Eine Straße: Figuren und lose Teile stehen auf ihren Dreiecken, Autos rechnen sie selbst
+    pub fn road(&mut self, id: u32, model: &str) -> Result<()> {
+        let mesh = self.meshes.get(model).and_then(|m| m.tri()).context("the road has no triangles")?.clone();
+        let c = ColliderBuilder::new(SharedShape::new(mesh))
+            .user_data(id as u128)
+            .friction(0.9)
+            .collision_groups(group(FIXED, Group::ALL ^ CAR));
+        self.fixed.insert(id, self.w.insert_collider(c, None));
+        Ok(())
+    }
+    /// Wände der Straße als Quader, nur für Autos
+    pub fn road_walls(&mut self, id: u32, all: &[Block]) {
+        for b in all {
+            let c = ColliderBuilder::cuboid(b.half.x, b.half.y, b.half.z)
+                .position(pose(b.pos, b.rot))
+                .user_data(id as u128)
+                .friction(0.25)
+                .collision_groups(group(BARRIER, CAR));
+            self.w.insert_collider(c, None);
         }
-        let q = w.narrow_phase.query_dispatcher();
-        c.ctl.update_vehicle(dt, w.broad_phase.as_query_pipeline_mut(q, &mut w.bodies, &mut w.colliders, not));
     }
-    /// Lage jedes Rads in der Welt, dazu die Geschwindigkeit nach vorne. `None`: Den Wagen gibt es nicht mehr
-    pub fn car(&self, id: u32) -> Option<(Vec<(Vec3, Quat)>, f32)> {
-        let c = self.cars.iter().find(|c| c.id == id)?;
-        let b = self.w.bodies.get(c.ctl.chassis)?;
-        let r = b.rotation();
-        let q = Quat::from_xyzw(r.x, r.y, r.z, r.w);
-        let at = c.ctl.wheels().iter().map(|w| {
-            let turn = Quat::from_rotation_y(w.steering) * Quat::from_rotation_x(-w.rotation % TAU);
-            (g(w.center()), q * turn)
-        });
-        Some((at.collect(), g(b.linvel()).dot(q * Vec3::NEG_Z)))
+    /// Liegt etwas Festes in diesem Quader? Dann müssen Räder danach tasten
+    pub fn solid_in(&self, lo: Vec3, hi: Vec3) -> bool {
+        let f = QueryFilter::only_fixed().groups(group(CAR, FIXED));
+        let q = self.w.query_pipeline_with_filter(f);
+        let near = q.intersect_aabb_conservative(rapier3d::parry::bounding_volume::Aabb::new(v(lo), v(hi)));
+        near.into_iter().next().is_some()
     }
-    pub(super) fn sweep_cars(&mut self) {
-        let b = &self.w.bodies;
-        self.cars.retain(|c| b.contains(c.ctl.chassis));
+    /// Fester Körper unter einem Rad: (Abstand, Normale, Ding)
+    pub fn wheel_ray(&self, from: Vec3, dir: Vec3, max: f32) -> Option<(f32, Vec3, u32)> {
+        let f = QueryFilter::only_fixed().groups(group(CAR, FIXED));
+        let ray = rapier3d::parry::query::Ray::new(v(from), v(dir));
+        let (c, hit) = self.w.query_pipeline_with_filter(f).cast_ray_and_get_normal(&ray, max, true)?;
+        let n = g(hit.normal);
+        let n = if n.dot(dir) > 0.0 { -n } else { n };
+        (hit.time_of_impact > 1e-4).then(|| (hit.time_of_impact, n, self.w.colliders[c].user_data as u32))
     }
+}
+fn force(m: &ContactManifold) -> f32 {
+    m.points.iter().map(|p| p.data.impulse).sum()
+}
+/// Drehgeschwindigkeit, die in `dt` Sekunden von `a` nach `b` führt
+pub fn spin_between(a: Quat, b: Quat, dt: f32) -> Vec3 {
+    let d = (b * a.inverse()).normalize();
+    let d = if d.w < 0.0 { -d } else { d };
+    d.to_scaled_axis() / dt
 }

@@ -30,7 +30,7 @@ hulls = ["crate"]       # models a script creates with shape = "hull"
 layers = { ghost = ["fixed", "soil"] }   # own layers and what they collide with
 ```
 
-A layer may list `fixed`, `soil`, `loose`, `limbs`, `debris`, `characters` and other layers of the scene.
+A layer may list `fixed`, `soil`, `loose` (cars too), `limbs`, `debris`, `characters` and other layers of the scene.
 
 ## Joints
 
@@ -83,6 +83,17 @@ When the thing that holds a joint breaks, the joint stays on the fragment it was
 | `damping`, `strength`, `material`, `scale` | 0.6, 0, –, 1 | |
 
 ## Vehicles
+
+There are two kinds of things on wheels:
+
+| | `[[vehicle]]`, this section | `car = "…"`, see [Cars](cars.md) |
+|---|---|---|
+| Take it for | things that roll along: a cart, a mine wagon, a trolley, something towed or pushed | things that are driven for their own sake: races, chases, a car or truck the player steers |
+| What it is | any loose entity with collider and mass, four rays under it | a data sheet: engine, gearbox, tyres, brakes, wings, damage, sound, tyre marks, driver |
+| Cost of one | one ray per wheel and step | about 0.25 ms per frame |
+| Breaks | into pieces like any other body | loses parts, gets scratches |
+
+Rule of thumb: if somebody sits at a steering wheel, take a car. If it only has to roll, take a vehicle. Both can stand in one scene and bump into each other.
 
 `[[vehicle]]` puts a loose entity on sprung wheels. Every wheel is a ray with a spring and tyre friction. If the body breaks, the wheels roll away.
 

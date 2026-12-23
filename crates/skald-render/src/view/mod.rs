@@ -25,8 +25,8 @@ pub use instance::*;
 pub use room::Room;
 pub use volumes::*;
 
-use crate::{Field, Lamp, MistGpu, RibbonVert, Sheet, Stamp, Tide, Tread, UiFrame, UiItem, WaterSet};
-use std::sync::Arc;
+use crate::{Field, Lamp, MistGpu, RibbonVert, Rubber, Sheet, Stamp, Tide, Tread, UiFrame, UiItem, WaterSet};
+use std::sync::{Arc, RwLock};
 
 /// Alles, was ein Bild braucht. Das Spiel füllt es jeden Frame neu.
 #[derive(Default)]
@@ -75,4 +75,6 @@ pub struct View {
     pub probe: Option<Probe>,
     /// Hintergrund eines Menüs: 0 = scharf, 1 = Mattglas
     pub backdrop: f32,
+    /// Reifenspuren einer Rennstrecke
+    pub rubber: Option<Arc<RwLock<Rubber>>>,
 }

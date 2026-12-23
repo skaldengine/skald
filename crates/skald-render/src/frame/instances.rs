@@ -48,6 +48,8 @@ pub fn table(cmd: &Cmd, res: &Resources, c: &Camera, things: &[Instance], skins:
             wet: i.wet,
             face: i.skinned.and_then(|s| skinned[s as usize].face.as_ref()).map_or(0, |f| f.at),
             rays: 0,
+            scars: i.scars,
+            pad: 0,
             dirt: dirt(i.dirt),
             origin: i.spot(c.pos).map_or([0.0; 4], |o| {
                 let p = if !i.body.is_empty() { o.0 - m.center * o.1 } else { o.0 };
@@ -68,7 +70,7 @@ fn flags(i: &Instance, m: &GpuMesh, c: &Camera) -> u32 {
                 < c.see_through.max(6.0)
     };
     i.flags
-        | if i.dissolve > 0.0 || c.see_through > 0.0 && near() { I_HOLES } else { 0 }
+        | if i.dissolve != 0.0 || c.see_through > 0.0 && near() { I_HOLES } else { 0 }
         | if m.cut || i.paint.is_some() { I_CUT } else { 0 }
 }
 

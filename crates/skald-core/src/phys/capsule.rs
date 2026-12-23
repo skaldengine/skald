@@ -98,7 +98,7 @@ impl Phys {
     /// Körper, die in diesem Bild umgezogen sind, schieben die Figur vor sich her. Gibt den Weg hinaus zurück.
     pub fn shove(&self, b: &Build, feet: Vec3) -> Vec3 {
         let fixed = self.moved.iter().filter(|m| m.id != b.id).filter_map(|m| self.w.colliders.get(m.handle));
-        let f = QueryFilter::only_dynamic().groups(group(FEEL, HEAVY));
+        let f = QueryFilter::only_dynamic().groups(group(FEEL, FIRM));
         let (q, shape) = (self.w.query_pipeline_with_filter(f), b.shape(0.0));
         let loose = q.intersect_shape(b.at(feet), &shape).map(|(_, c)| c);
         self.push_out(b, feet, fixed.chain(loose))
