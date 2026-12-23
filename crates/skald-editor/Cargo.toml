@@ -11,6 +11,7 @@ skald-asset.workspace = true
 skald-render = { workspace = true, features = ["editor"] }
 skald-core.workspace = true
 skald-edit.workspace = true
+skald-read.workspace = true
 anyhow.workspace = true
 bytemuck.workspace = true
 glam.workspace = true
