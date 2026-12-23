@@ -1,5 +1,9 @@
 //! Zustand eines Dings, soweit er in den Spielstand gehört. Gespeichert wird nur der Unterschied zum Anfang.
-use crate::world::{Attach, AttachTo, Entity};
+use crate::{
+    scene::flat2d::SpriteDesc,
+    world::{Attach, AttachTo, Entity, World},
+};
+use anyhow::Result;
 use glam::{Mat4, Quat, Vec3};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -14,6 +18,25 @@ pub struct Paint {
     pub flip: bool,
     pub flop: bool,
     pub alpha: f32,
+}
+impl World {
+    /// Bild und Bewegung wie im Spielstand. Was zu Ende war, bleibt zu Ende
+    pub(super) fn redraw(&mut self, id: u32, p: Paint) -> Result<()> {
+        let old = self.get(id).and_then(|e| e.sprite.as_ref()).map(|s| s.desc.clone());
+        let Some(old) = old else { return Ok(()) };
+        if old.image != p.image {
+            self.set_sprite(id, &SpriteDesc { image: p.image, clip: String::new(), ..old })?;
+        }
+        let Some(s) = self.get_mut(id).and_then(|e| e.sprite.as_mut()) else { return Ok(()) };
+        (s.desc.flip, s.desc.flop, s.alpha) = (p.flip, p.flop, p.alpha.clamp(0.0, 1.0));
+        if !p.clip.is_empty() {
+            s.go(&p.clip, None, false)?;
+        }
+        if p.done {
+            s.play.finish(&s.drawn.sheet.clips);
+        }
+        Ok(())
+    }
 }
 #[derive(Clone, Debug, PartialEq)]
 pub struct Thing {
