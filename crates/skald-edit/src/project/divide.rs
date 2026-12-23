@@ -113,7 +113,7 @@ impl Project {
             let file = std::iter::once(format!("{base}.toml")).chain(more).find(free).unwrap();
             self.touch(&file);
             let root = fresh(&mut self.next);
-            self.files.insert(file.clone(), File::empty(root));
+            self.files.insert(file.clone(), File::empty(&file, root));
             self.put(&file, None, all)?;
         }
         Ok(())

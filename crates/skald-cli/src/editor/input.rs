@@ -46,6 +46,10 @@ impl Pad {
                     self.clear();
                     return k == KeyCode::F1;
                 }
+                // Zum nächsten Mitspieler: Dort geht es sofort weiter
+                if k == KeyCode::F9 {
+                    return false;
+                }
                 if !event.repeat {
                     self.keys.key(k, down);
                 }

@@ -116,7 +116,7 @@ A condition is `{ by, from, to, size }`. Where the value is `from` the layer is 
 | `wet`, `snow` | [Weather](weather.md): how wet the scene or the character is, how much snow lies |
 | `seed` | Random number of the entity, 0–1: `from = 0.6, to = 0.7` gives the layer to every third thing |
 
-All materials run through the same shader. Changing, adding or removing a layer compiles nothing and shows at once in dev mode. A layer costs time only on the pixels it covers. Reflections and bounced light see `a` and `b` only.
+All materials run through the same shader. Changing, adding or removing a layer compiles nothing and shows at once in dev mode. A layer costs time only on the pixels it covers. As soon as one material of the game has paint or layers, a larger version of the shader runs, which took 0.2 ms longer in Klamm (1920×1080, Arc A750). Games without them keep the smaller one. Reflections and bounced light see `a` and `b` only.
 
 ## Dirt
 
@@ -173,4 +173,4 @@ paint = { color = [1, 1, 1], metal = 0.2 }
 
 One material serves for cars of every colour: `tint = [r, g, b, 1]` of the [entity](scene-format.md#entity-a-thing) multiplies `color` and `flip`. `vary`, `wear` and the contact with the ground are off for paint, unless the material names `contact`. Snow settles on it and rain makes it wet like everything else.
 
-The clear coat takes the reflection ray every pixel has anyway, the base coat takes the one for bounced light. Paint therefore costs no additional rays. Other materials pay nothing.
+The clear coat takes the reflection ray every pixel has anyway, the base coat takes the one for bounced light. Paint therefore costs no additional rays. In a view filled by one painted car, all materials together take 0.9 ms (1920×1080, Arc A750).

@@ -1,6 +1,11 @@
 //! Alle Felder einer Art: aus den Typen der Engine, mit Erklärung aus der Anleitung und Aussehen aus `hints`.
-use super::hints::{Hint, find};
-use skald_edit::{Kind, Value, schema};
+//! Tabellen in einer Tabelle (`contact`, `light`) werden zu eigenen Abschnitten, niemand muss JSON tippen.
+use super::{
+    help::help,
+    hints::{Hint, find},
+    names,
+};
+use skald_edit::{Kind, Value, json, schema};
 use std::{collections::HashMap, sync::OnceLock};
 
 /// Ein Feld im Inspektor
@@ -10,10 +15,26 @@ pub struct Field {
     pub path: String,
     pub title: String,
     pub section: &'static str,
+    /// Tabelle, die auch ganz fehlen darf: `light`
+    pub part: Option<String>,
     pub default: Value,
-    /// Aus docs/en/scene-format.md
+    /// Was die Engine nimmt, wenn es keine Vorgabe gibt. Nur zum Zeigen
+    pub shown: Value,
+    /// Aus der Anleitung
     pub help: &'static str,
     pub hint: Hint,
+}
+
+/// Für Tabellen, die nicht in Szenen stehen: Schlüssel, Name, Abschnitt, Aussehen, was ohne Angabe gilt, Erklärung
+pub type Row = (&'static str, &'static str, &'static str, Hint, Value, &'static str);
+/// `at` ist die Tabelle darüber, z. B. `key.2`
+pub fn rows(at: &str, rows: Vec<Row>) -> Vec<Field> {
+    rows.into_iter().map(|r| row(at, r)).collect()
+}
+pub fn row(at: &str, r: Row) -> Field {
+    let path = if at.is_empty() { r.0.to_string() } else { format!("{at}.{}", r.0) };
+    let (title, section, hint, shown, help) = (r.1.to_string(), r.2, r.3, r.4, r.5);
+    Field { path, title, section, part: None, default: Value::Null, shown, help, hint }
 }
 
 /// `kind` ist die Art, `key` der Name der Tabelle: `entity`, `env`
@@ -35,102 +56,54 @@ pub fn fields(kind: Kind, key: &str) -> &'static [Field] {
 fn collect(kind: Kind, key: &str) -> Vec<Field> {
     let mut v = vec![];
     let Some(o) = schema::defaults(kind, key).as_object() else { return v };
-    for (k, d) in o {
-        // Lampe, Feuer und Festkörper dürfen fehlen, ihre Felder kennt der Inspektor trotzdem
-        let whole = schema::default(kind, key, k).filter(|v| v.is_object() && !v.as_object().unwrap().is_empty());
-        match whole.filter(|_| d.is_null()) {
-            Some(t) => t.as_object().unwrap().iter().for_each(|(s, d)| v.push(field(key, &format!("{k}.{s}"), d))),
-            None => v.push(field(key, k, d)),
-        }
-    }
-    v.sort_by_key(|f| find(key, &f.path).map_or(usize::MAX, |h| h.0));
+    o.iter().for_each(|(k, d)| walk(kind, key, k, d, None, &mut v));
+    let place = |f: &Field| find(key, &f.path).map_or(usize::MAX, |h| h.0);
+    v.sort_by_key(place);
+    // Felder einer Tabelle bleiben beieinander, auch wenn eines davon in `hints` fehlt
+    let first: HashMap<&str, usize> = v.iter().rev().map(|f| (f.section, place(f))).collect();
+    let first: HashMap<String, usize> = first.into_iter().map(|(k, n)| (k.into(), n)).collect();
+    v.sort_by_key(|f| (first[f.section], place(f)));
     v
 }
-fn field(kind: &str, path: &str, d: &Value) -> Field {
+fn walk(kind: Kind, key: &str, path: &str, d: &Value, part: Option<&str>, v: &mut Vec<Field>) {
+    let table = |t: &Value| t.as_object().is_some_and(|o| !o.is_empty());
+    // Lampe, Feuer und Festkörper dürfen fehlen, ihre Felder kennt der Inspektor trotzdem
+    let hidden = schema::default(kind, key, path).filter(|t| d.is_null() && table(t));
+    let part = if hidden.is_some() { Some(path) } else { part };
+    match hidden.as_ref().or(Some(d).filter(|d| table(d))).and_then(|t| t.as_object()) {
+        Some(t) => t.iter().for_each(|(s, d)| walk(kind, key, &format!("{path}.{s}"), d, part, v)),
+        None => v.push(field(key, path, d, part)),
+    }
+}
+fn field(kind: &str, path: &str, d: &Value, part: Option<&str>) -> Field {
     let (_, section, hint) = find(kind, path).unwrap_or((0, "More", Hint::Auto));
-    let (table, last) = path.rsplit_once('.').unwrap_or((kind, path));
+    let section = names::section(kind, path).unwrap_or(section);
+    let list = |k: &str| d.as_array().is_some_and(|a| a.len() == 3) && path.ends_with(k);
     Field {
         path: path.into(),
-        title: title(last),
+        title: names::title(path),
         section,
+        part: part.map(String::from),
         default: d.clone(),
-        help: help(table, last).or_else(|| help("entity", last)).unwrap_or_default(),
-        hint,
+        shown: if d.is_null() { automatic(path) } else { d.clone() },
+        help: help(kind, path).unwrap_or_default(),
+        hint: if hint == Hint::Auto && list("color") { Hint::Color } else { hint },
     }
 }
-/// Übersetzt kurze Schlüssel in lesbare Namen
-fn title(key: &str) -> String {
-    const NAMES: &[(&str, &str)] = &[
-        ("pos", "Position"),
-        ("rot", "Rotation"),
-        ("rt", "Shadows and reflections"),
-        ("fov", "Field of view"),
-        ("far", "Visible up to"),
-        ("on", "Grows on"),
-        ("ground", "On the ground"),
-        ("clear", "Clarity"),
-        ("snow", "Snow"),
-        ("collide", "Collision radius"),
-        ("sky", "Sky brightness"),
-        ("lift", "Shadow tint"),
-        ("stand_in", "Stand-in model"),
-        ("near", "Loads within"),
-        ("offset", "Offset"),
-        ("path_width", "Path width"),
-    ];
-    if let Some(n) = NAMES.iter().find(|n| n.0 == key) {
-        return n.1.into();
+/// Schlüssel ohne Vorgabe: was ohne sie gilt
+fn automatic(path: &str) -> Value {
+    match path.rsplit('.').next().unwrap_or(path) {
+        "color" => json!([1.0, 0.45, 0.14]),
+        "power" => json!(10),
+        "inner" => json!(21),
+        "visible" | "climb" => json!(false),
+        "target" | "end" => json!([0, 0, 0]),
+        "center" | "size" => json!([0, 0]),
+        "edge" => json!("wall"),
+        "curve" => json!("steady"),
+        "top" | "bottom" => json!(0),
+        _ => Value::Null,
     }
-    let t = key.replace('_', " ");
-    let mut c = t.chars();
-    c.next().map_or(String::new(), |f| f.to_uppercase().collect::<String>() + c.as_str())
-}
-
-/// Bedeutung eines Schlüssels, wie sie in der Anleitung steht
-pub fn help(table: &str, key: &str) -> Option<&'static str> {
-    static ALL: OnceLock<HashMap<(String, String), String>> = OnceLock::new();
-    let all = ALL.get_or_init(|| read(include_str!("../../../../docs/en/scene-format.md")));
-    all.get(&(table.into(), key.into())).map(|s| s.as_str())
-}
-/// Tabellen `| Key | Default | Meaning |` unter Überschriften wie `### [[entity]]: a thing`
-fn read(text: &str) -> HashMap<(String, String), String> {
-    let mut m = HashMap::new();
-    let mut table = String::new();
-    for l in text.lines() {
-        if l.starts_with('#') {
-            table = l.trim_start_matches('#').split('`').nth(1).unwrap_or(l.trim_matches(['#', ' '])).into();
-            table = table.trim_matches(['[', ']']).to_lowercase();
-        }
-        let cells: Vec<&str> = l.trim().trim_matches('|').split(" | ").map(str::trim).collect();
-        if !l.starts_with("| `") || cells.len() < 3 {
-            continue;
-        }
-        let text = plain(cells[cells.len() - 1]);
-        for k in cells[0].split(", ") {
-            m.insert((table.clone(), k.trim_matches('`').into()), text.clone());
-        }
-    }
-    m
-}
-/// Ohne Auszeichnung: `code`, [Text](Verweis)
-fn plain(t: &str) -> String {
-    let mut out = String::new();
-    let mut rest = t.trim_matches(['|', ' ']);
-    while let Some(i) = rest.find(['`', '[']) {
-        out.push_str(&rest[..i]);
-        let r = &rest[i..];
-        if r.starts_with('[')
-            && let Some((name, more)) = r[1..].split_once("](")
-            && !name.contains(']')
-        {
-            out.push_str(name);
-            rest = more.split_once(')').map_or("", |x| x.1);
-        } else {
-            out.push_str(if r.starts_with('[') { "[" } else { "" });
-            rest = &r[1..];
-        }
-    }
-    out + rest
 }
 
 #[cfg(test)]
@@ -142,15 +115,36 @@ mod tests {
         for k in ThingKind::ALL {
             assert!(!fields(Kind::Thing(k), k.key()).is_empty(), "{}", k.key());
         }
-        let env = fields(Kind::Table, "env");
-        // Was in `hints` noch fehlt, steht unter "More"
-        assert!(env.len() > 25 && env.iter().filter(|f| f.section != "More").count() > 20, "{env:#?}");
+    }
+    /// Kein Feld darf sein Aussehen erst als Text in Klammern finden
+    #[test]
+    fn nothing_is_left_as_raw_text() {
+        let mut bad = vec![];
+        let all = ThingKind::ALL.iter().map(|k| (Kind::Thing(*k), k.key()));
+        for (kind, key) in all.chain([(Kind::Table, "env"), (Kind::Table, "camera"), (Kind::Table, "fire")]) {
+            for f in fields(kind, key).iter().filter(|f| f.hint == Hint::Auto && f.path != "paint") {
+                let plain = match &f.shown {
+                    Value::Array(a) => (1..=4).contains(&a.len()) && a.iter().all(|x| x.is_number()),
+                    Value::Null | Value::Object(_) => false,
+                    _ => true,
+                };
+                if !plain {
+                    bad.push(format!("{key}.{}", f.path));
+                }
+            }
+            let more: Vec<_> = fields(kind, key).iter().filter(|f| f.section == "More").map(|f| &f.path).collect();
+            assert!(more.is_empty(), "{key}: {more:?} needs a line in hints.rs");
+        }
+        assert!(bad.is_empty(), "{bad:?} would show JSON");
     }
     #[test]
-    fn help_comes_from_the_manual() {
-        assert_eq!(help("env", "fog"), Some("Density"));
-        assert!(help("entity", "ground").unwrap().starts_with("Count pos.y"));
-        assert!(help("entity", "tags").unwrap().contains("world:all(tag)"));
+    fn tables_become_sections() {
+        let env = fields(Kind::Table, "env");
+        let creep = env.iter().find(|f| f.path == "contact.creep").unwrap();
+        assert_eq!((creep.section, creep.part.as_deref()), ("Contact with the ground", Some("contact")));
+        assert!(creep.help.starts_with("How high the ground itself climbs"));
+        let tone = env.iter().find(|f| f.path == "grade.shadows.color").unwrap();
+        assert_eq!((tone.section, tone.part.is_none(), tone.hint), ("Colour grading", true, Hint::Color));
         let lamp = fields(Kind::Thing(ThingKind::Entity), "entity").iter().find(|f| f.path == "light.range").unwrap();
         assert!(lamp.help.starts_with("Beyond this distance") && lamp.section == "Light");
     }

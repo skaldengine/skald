@@ -10,7 +10,8 @@ float cloud_shade(Frame* f, float3 p) {
     Air* a = f->air;
     if ((a->on & AIR_CLOUDS) == 0) return 1;
     float2 u = (shade_plane(f, p) - a->shade_center) / a->shade_size;
-    float s = T2[a->cloud_shade].SampleLevel(S_LINEAR, saturate(u + .5), 0).x;
-    // Über den Wolken scheint die Sonne
-    return lerp(s, 1, saturate((p.y - a->cloud_low) / (a->cloud_high - a->cloud_low)));
+    // Vier Höhen: unter der Schicht, nach einem Viertel, der Hälfte, drei Vierteln. Über den Wolken scheint die Sonne
+    float4 s = T2[a->cloud_shade].SampleLevel(S_LINEAR, saturate(u + .5), 0);
+    float h = saturate((p.y - a->cloud_low) / (a->cloud_high - a->cloud_low)) * 4;
+    return dot(s, saturate(1 - abs(h - float4(0, 1, 2, 3)))) + saturate(h - 3);
 }

@@ -145,7 +145,7 @@ impl Project {
                 let r = self.value(i, "rot").as_ref().and_then(vec3).unwrap_or_default().to_array();
                 self.set(i, "rot", s.degrees(r))?;
             }
-            let size = if ["mist", "water"].contains(&k.as_str()) { "size" } else { "scale" };
+            let size = if ["mist", "water", "indoor"].contains(&k.as_str()) { "size" } else { "scale" };
             if s.scale != 1.0 && k != "light" {
                 let v = self.value(i, size).unwrap_or(json!(1));
                 self.set(i, size, times(&v, s.scale))?;

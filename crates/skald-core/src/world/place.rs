@@ -53,8 +53,8 @@ impl World {
             format!("Prefab '{}' is not loaded. Add it to preload in the scene file. Loaded: {have:?}", d.prefab)
         })?;
         ensure!(
-            p.scatter.is_empty() && p.water.is_empty() && p.mist.is_empty(),
-            "Prefab '{}' has scatter, water or mist. Scripts can only place prefabs without them",
+            p.scatter.is_empty() && p.water.is_empty() && p.mist.is_empty() && p.indoor.is_empty(),
+            "Prefab '{}' has scatter, water, mist or indoor. Scripts can only place prefabs without them",
             d.prefab
         );
         let mut s = SceneDesc::default();

@@ -59,7 +59,7 @@ fn spot(p: &Project, i: Item) -> Option<(&'static str, Can)> {
         Kind::Thing(ThingKind::Entity | ThingKind::Prefab) => ("pos", can(true, true)),
         Kind::Thing(ThingKind::Place) if i.row.is_some() => ("pos", can(true, true)),
         Kind::Thing(ThingKind::Light | ThingKind::Zone) => ("pos", can(false, false)),
-        Kind::Thing(ThingKind::Mist) => ("pos", can(false, true)),
+        Kind::Thing(ThingKind::Mist | ThingKind::Indoor) => ("pos", can(false, true)),
         Kind::Thing(ThingKind::Water) if p.get(i, "path").is_none() => ("pos", can(false, true)),
         Kind::Thing(ThingKind::Scatter) => ("center", can(false, true)),
         Kind::Table if info.key == "fire" => ("pos", can(false, false)),
@@ -87,6 +87,9 @@ pub fn get(p: &Project, i: Item) -> Option<Pose> {
     let pos = vec3(&p.value(i, at)?)?;
     let kind = p.info(i.thing)?.kind;
     let r = if can.turn { p.value(i, "rot").as_ref().and_then(vec3).unwrap_or_default() } else { Vec3::ZERO };
+    // Ein Innenraum dreht sich nur um die Hochachse
+    let turn = if kind == Kind::Thing(ThingKind::Indoor) { p.value(i, "turn") } else { None };
+    let r = turn.and_then(|t| t.as_f64()).map_or(r, |t| Vec3::X * t as f32);
     let rot = Quat::from_euler(EulerRot::YXZ, r.x.to_radians(), r.y.to_radians(), r.z.to_radians());
     let whole = matches!(kind, Kind::Thing(ThingKind::Entity | ThingKind::Prefab | ThingKind::Place));
     let ground = whole && p.value(i.thing, "ground").is_some_and(|v| v == true);
@@ -135,7 +138,7 @@ pub fn apply(p: &mut Project, i: Item, from: &Pose, by: &Change, ground: &dyn Fn
 /// Vergrößern. `s` gilt in den Achsen des Dings, siehe Griffe
 fn grow(p: &mut Project, i: Item, kind: Option<Kind>, from: &Pose, s: Vec3) -> Result<()> {
     match kind {
-        Some(Kind::Thing(ThingKind::Mist)) => {
+        Some(Kind::Thing(ThingKind::Mist | ThingKind::Indoor)) => {
             let old = p.value(i, "size").as_ref().and_then(vec3).unwrap_or(Vec3::ONE);
             p.set(i, "size", round(old * s, 100.0))
         }

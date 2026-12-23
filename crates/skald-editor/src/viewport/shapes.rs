@@ -100,6 +100,10 @@ fn one(g: &Painter, cx: &Cx, p: &Proj, i: Item) {
     match info.kind {
         Kind::Thing(ThingKind::Light) => lamp(pose.pos, "range"),
         Kind::Thing(ThingKind::Mist) => line(theme::LINK).ball(bound(pose.pos, vec("size"))),
+        Kind::Thing(ThingKind::Indoor) => {
+            let half = vec("size") * 0.5;
+            line(theme::LINK).cube(Mat4::from_scale_rotation_translation(half, pose.rot, pose.pos));
+        }
         Kind::Thing(ThingKind::Zone) => {
             let s = vec("size");
             line(theme::GOOD).cube(bound(pose.pos + Vec3::Y * 10.0, Vec3::new(s.x * 0.5, 10.0, s.z * 0.5)));
