@@ -2,7 +2,7 @@
 use super::wipers::Wipers;
 use crate::{
     scene::{Kind, LightDesc},
-    world::World,
+    world::{MOST, World},
 };
 use anyhow::Result;
 use glam::{Quat, Vec3};
@@ -17,8 +17,10 @@ pub struct Cabin {
     brake: u32,
     front: u32,
     reverse: u32,
-    /// Die Kamera sitzt im Auto
-    pub inside: bool,
+    /// Welche Kameras im Auto sitzen, je Bild ein Bit
+    pub inside: u8,
+    /// Was davon den Bildern eines geteilten Bildschirms schon gesagt ist
+    told: u8,
     /// Licht an, 0 bis 1
     pub lights: f32,
     /// Glühfäden sind träge
@@ -72,6 +74,23 @@ impl Cabin {
     pub(super) fn fit(&self, w: &mut World, d: &CarDesc, car: &Car) -> Result<()> {
         self.wipers.fit(w, &d.wiper, self.glass, (car.origin(), car.s.rot))
     }
+    pub fn sit(&mut self, view: usize, on: bool) {
+        let bit = 1u8 << view.min(MOST - 1);
+        self.inside = if on { self.inside | bit } else { self.inside & !bit };
+    }
+    /// Sitzt der eine im Auto und der andere sieht es von außen, fehlt der Mensch nur im Bild des einen
+    fn veil(&mut self, w: &mut World, clear: bool) -> bool {
+        let shared = w.panes.count() > 1;
+        let mask = if shared { self.inside } else { 0 };
+        if mask != self.told {
+            let glass = if clear { 0 } else { self.glass };
+            for thing in [self.driver, glass].into_iter().filter(|t| *t > 0) {
+                (0..MOST).for_each(|k| w.panes.hide(thing, k, mask >> k & 1 == 1));
+            }
+            self.told = mask;
+        }
+        !shared && self.inside & 1 == 1
+    }
     pub(super) fn show(&mut self, w: &mut World, d: &CarDesc, car: &Car, seen: bool, jumped: bool) {
         let (pos, rot) = (car.origin(), car.s.rot);
         let on = if car.pedals.brake > 0.02 && car.s.gear >= 0 { 1.0 } else { 0.0 };
@@ -79,10 +98,11 @@ impl Cabin {
         let turn = car.s.steer / d.steering.lock.to_radians().max(0.01) * d.steering.turns * std::f32::consts::PI;
         let [calm, full] = d.lamps.glow;
         let ring = rot * Quat::from_rotation_x(-d.cabin.tilt.to_radians()) * Quat::from_rotation_z(-turn);
+        let hidden = self.veil(w, d.cabin.clear);
         let all = [
             (self.wheel, d.cabin.at, ring, seen, None),
-            (self.driver, Vec3::ZERO, rot, seen && !self.inside, None),
-            (self.glass, Vec3::ZERO, rot, seen && (d.cabin.clear || !self.inside), None),
+            (self.driver, Vec3::ZERO, rot, seen && !hidden, None),
+            (self.glass, Vec3::ZERO, rot, seen && (d.cabin.clear || !hidden), None),
             (self.brake, Vec3::ZERO, rot, seen, Some(self.warm * full + (1.0 - self.warm) * calm * self.lights)),
             (self.front, Vec3::ZERO, rot, seen, Some(self.lights)),
             (self.reverse, Vec3::ZERO, rot, seen, Some(if car.s.gear < 0 { 1.0 } else { 0.0 })),

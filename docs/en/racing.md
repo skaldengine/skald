@@ -94,7 +94,7 @@ race.start{ laps = 5, cars = { "player", "rival_1", "rival_2" } }
 | `race.state` | `"grid"`, `"countdown"`, `"racing"`, `"finished"` |
 | `race.order()` | List of `{ car, place, lap, gap, best, last, done }` |
 | `race.results()` | The same after the finish |
-| `race.hud()` | Position, laps, times, map. Written in the font `race` of [`ui.toml`](texts.md#fonts) if there is one |
+| `race.hud{ player, pane, list, map }` | Position, laps, times, map. `pane` = picture of a split screen, there without the list of the cars unless `list = true`. Written in the font `race` of [`ui.toml`](texts.md#fonts) if there is one |
 | `race.cup{ rounds, points }` | A championship over several races, kept in `store` |
 
 Keys of `race.start`:
@@ -103,8 +103,9 @@ Keys of `race.start`:
 |---|---|---|
 | `cars` | `{ "player" }` | Names or entities. They stand on the grid in this order |
 | `player` | the first of `cars` | Whose finish ends the race, and who gets no driver |
+| `players` | `{ player }` | The same for several people. The race ends when all of them are home. Whoever is there first is driven on by the computer until then |
 | `rivals`, `makes`, `paints` | 0 | So many opponents are added, with these cars in turn (the player's without `makes`) and these tables of materials for [`paint`](scene-format.md#entity-a-thing) |
-| `last` | true | The player starts behind the opponents that were added |
+| `last` | true | The players start behind the opponents that were added |
 | `level` | 0.8 | Of the opponents, see below. Each gets a little more or less |
 | `laps`, `grid`, `countdown` | 3, 1.5, 3 | Laps, seconds before the lights, seconds of the lights |
 | `rolling` | false | The cars are free from the beginning |
@@ -117,7 +118,53 @@ Fields of a car on a track: `along` (m from the start), `across` (m from the mid
 
 `on("lap", …)`: `e.who`, `e.lap`, `e.time`, `e.best`. `on("sector", …)`: `e.who`, `e.sector`, `e.time`, `e.gap`. Laps count only if every sector was passed in order.
 
+`on("race_finish", …)`: `e.who`, `e.place`, `e.time`, for everybody who crosses the line at the end, people and drivers.
+
 Ghosts: `race.ghost.save("ring")` keeps the best lap, `race.ghost.show("ring")` lets it drive along.
+
+## Several people
+
+`drive.seat` is one person: a device, a camera, a part of the screen. It fits into [`skald/players`](building-blocks.md#skaldplayers), which lets people in by a key press and divides the screen:
+
+```lua
+local drive, race = require("skald/drive"), require("skald/race")
+local players = require("skald/players")
+players.start({
+    most = 4,
+    split = true,
+    make = function(p)
+        local e = world:spawn({ name = "Player " .. p.n, car = "kestrel" })
+        e.car:grid(p.n)
+        return drive.seat(e, { input = p.input, cam = p.cam })
+    end,
+})
+function begin()                                       -- when everybody is there
+    local all = {}
+    for i, p in players.list do all[i] = p.player.e end
+    race.start({ players = all, rivals = 4, laps = 3 })
+end
+function tick(dt)
+    for _, p in players.list do
+        p.player:drive(dt)
+        p.player:look(dt)
+    end
+end
+function draw()
+    for i, p in players.list do
+        race.hud({ player = p.player.e, pane = i })
+        p.player:hud()
+    end
+end
+```
+
+| | |
+|---|---|
+| `drive.seat(e, { input, cam, pane, view, rumble })` | `e` is an entity with a car. `view` as `drive.view`, each person changes their own. `rumble = false`: this gamepad does not shake |
+| `s:drive(dt)` | `drive.input` for this device. While the car has a `driver` only the camera can be changed |
+| `s:look(dt)`, `s:cut()`, `s:hud()` | `drive.camera`, `drive.cut`, `drive.hud` for its part of the screen |
+| `s:place(n, cam)`, `s:remove()` | Another picture, or none. `skald/players` calls them |
+
+Every picture costs about what a whole one of its size costs. Physics, opponents, ruts and sounds are computed once.
 
 ## Opponents
 

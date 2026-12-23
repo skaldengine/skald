@@ -1,7 +1,10 @@
 -- Rennen: Aufstellung, Ampel, Plätze, Ergebnis und Meisterschaft. Runden und Zeiten zählt das Programm selbst.
 local R = { state = "none", laps = 3, clock = 0, lights = 0, ghost = require("skald/race/ghost") }
-local cars, done, points = {}, {}, { 25, 18, 15, 12, 10, 8, 6, 4, 2, 1 }
-local extra = {}
+local cars, done = {}, {}
+-- Dazugestellte Gegner, und Autos von Menschen, die der Computer nach dem Ziel ausrollen lässt
+local extra, lent = {}, {}
+-- Sekunden seit dem Beginn von `state`, und wie lange die fünf Lichter stehen
+local since, hold = 0, nil
 
 local function thing(x)
     local e = if type(x) == "string" then world:find(x) else x
@@ -21,9 +24,12 @@ function R.start(o)
     for _, e in extra do
         if e.alive then e:remove() end
     end
-    cars, done, extra = {}, {}, {}
+    for e in lent do
+        if e.alive then e.car.driver = nil end
+    end
+    cars, done, extra, lent = {}, {}, {}, {}
     R.laps, R.clock, R.lights, R.options = o.laps or 3, 0, 0, o
-    for _, x in o.cars or { "player" } do
+    for _, x in o.cars or o.players or { "player" } do
         table.insert(cars, thing(x))
     end
     -- Gegner dazu: dieselben Autos reihum, oder die aus `makes`
@@ -35,11 +41,18 @@ function R.start(o)
         table.insert(extra, e)
     end
     local level = o.level or 0.8
-    local own = o.player or cars[1]
-    -- Der Spieler beginnt hinten, wenn niemand etwas anderes sagt
+    local own = {}
+    for _, x in o.players or { o.player or cars[1] } do
+        local e = thing(x)
+        table.insert(own, e)
+        if not table.find(cars, e) then table.insert(cars, e) end
+    end
+    -- Die Spieler beginnen hinten, wenn niemand etwas anderes sagt
     if o.last ~= false and (o.rivals or 0) > 0 and not o.order then
-        table.remove(cars, 1)
-        table.insert(cars, own)
+        for _, e in own do
+            table.remove(cars, table.find(cars, e))
+            table.insert(cars, e)
+        end
     end
     local slots = track.slots
     assert(#cars <= slots, "race.start: " .. #cars .. " cars, but the grid of the track has " .. slots .. " slots")
@@ -48,32 +61,46 @@ function R.start(o)
         c:repair()
         c:grid(i)
         c.held = not o.rolling
-        if e ~= own or o.watch then
+        if o.watch or not table.find(own, e) then
             local better = level + (#cars / 2 - i) * 0.012 + rand(-0.02, 0.02)
             c.driver = c.driver
                 or { level = clamp(better, 0, 1.1), brave = rand(0.3, 0.8), mistakes = 0.15 * (1.1 - level) + 0.02 }
         end
     end
-    R.player, R.state = own, "grid"
-    go(function()
-        wait(o.grid or 1.5)
-        R.state = "countdown"
-        local n = o.countdown or 3
-        -- Fünf Lichter gehen an, dann alle aus. Wie lange sie stehen, weiß niemand vorher
-        for i = 1, 5 do
-            R.lights = i
-            audio:play("synth:wood", { vol = 0.35, values = { 0.4, 1.8, 0.1, 0 } })
-            wait(n / 5)
-        end
-        wait(rand(0.3, 1.4))
-        R.lights = 0
-        for _, e in cars do
-            if e.alive then e.car.held = false end
-        end
-        R.state, R.clock = "racing", 0
-        audio:play("synth:metal", { vol = 0.4, values = { 0.6, 1.7, 0.2, 0 } })
-        if o.on_start then o.on_start() end
-    end)
+    R.players, R.player, R.state = own, own[1], "grid"
+    since, hold = 0, nil
+end
+
+-- Von der Aufstellung bis zum Start. Ohne `wait`, damit ein Netz mit `rollback` es zurückdrehen kann
+local function count(dt)
+    local o = R.options
+    since += dt
+    if R.state == "grid" then
+        if since < (o.grid or 1.5) then return end
+        R.state, since = "countdown", 0
+    end
+    -- Fünf Lichter gehen an, dann alle aus. Wie lange sie stehen, weiß niemand vorher
+    local n = o.countdown or 3
+    while R.lights < 5 and since >= R.lights * n / 5 do
+        R.lights += 1
+        audio:play("synth:wood", { vol = 0.35, values = { 0.4, 1.8, 0.1, 0 } })
+    end
+    if since < n then return end
+    hold = hold or rand(0.3, 1.4)
+    if since < n + hold then return end
+    for _, e in cars do
+        if e.alive then e.car.held = false end
+    end
+    R.lights, R.state, R.clock = 0, "racing", 0
+    audio:play("synth:metal", { vol = 0.4, values = { 0.6, 1.7, 0.2, 0 } })
+    if o.on_start then go(o.on_start) end
+end
+-- Sind alle Menschen im Ziel?
+local function all_home()
+    for _, e in R.players do
+        if e.alive and not done[e] then return false end
+    end
+    return true
 end
 
 on("lap", function(e)
@@ -88,14 +115,23 @@ on("lap", function(e)
             d.pace = 28
             c.driver = d
         end
-        if e.who == R.player then
+        emit("race_finish", { who = e.who, place = R.place(e.who), time = R.clock })
+        if not table.find(R.players, e.who) then return end
+        if all_home() then
             R.state = "finished"
             if R.options.on_finish then go(function() R.options.on_finish(R.results()) end) end
+        elseif not c.driver then
+            -- Andere fahren noch: Der Computer bringt das Auto aus dem Weg
+            c.driver, lent[e.who] = { level = 0.4, pace = 22, mistakes = 0 }, true
         end
     end
 end)
 on_tick(function(dt)
-    if R.state == "racing" or R.state == "finished" then R.clock += dt end
+    if R.state == "racing" or R.state == "finished" then
+        R.clock += dt
+    elseif R.state ~= "none" then
+        count(dt)
+    end
 end)
 
 function R.order()
@@ -128,40 +164,11 @@ function R.place(e)
     return 0
 end
 function R.hud(o)
-    require("skald/race/hud").draw(R, o)
+    local hud = require("skald/race/hud")
+    if not (o and o.pane) then return hud.draw(R, o) end
+    require("skald/drive/hud").pane(o.pane, function(wide, high) hud.draw(R, o, wide, high) end)
 end
 
 -- Meisterschaft: mehrere Rennen, Punkte bleiben in `store`
-function R.cup(o)
-    local name = "cup/" .. (o.name or "cup")
-    local c = { rounds = o.rounds, points = o.points or points }
-    local function read() return store[name] or { round = 1, table = {} } end
-    function c.round() return read().round end
-    function c.done() return read().round > #c.rounds end
-    function c.reset() store[name] = nil end
-    -- Ergebnis eines Rennens eintragen. Fahrer heißen wie ihr Ding
-    function c.add(results)
-        local s = read()
-        for i, r in results do
-            local who = r.car.name
-            s.table[who] = (s.table[who] or 0) + (c.points[i] or 0)
-        end
-        s.round += 1
-        store[name] = s
-        return c.standings()
-    end
-    function c.standings()
-        local list = {}
-        for who, n in read().table do
-            table.insert(list, { name = who, points = n })
-        end
-        table.sort(list, function(a, b) return a.points > b.points or (a.points == b.points and a.name < b.name) end)
-        return list
-    end
-    -- Die nächste Runde: `rounds` enthält Szenen
-    function c.next()
-        if not c.done() then change_scene(c.rounds[read().round]) end
-    end
-    return c
-end
+function R.cup(o) return require("skald/race/cup")(o) end
 return R

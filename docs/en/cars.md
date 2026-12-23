@@ -207,7 +207,7 @@ nil if the thing is not a car. Inputs stay until they are changed.
 | `things` | Everything that belongs to it: wheels, calipers, parts, lamps |
 | `lights` | 0–1, headlamps and tail lamps |
 | `wipers` | 0–1, or nil = as the rain needs it, see [`[[wiper]]`](#wiper) |
-| `inside` | true = the camera sits in the car, so the driver is not drawn. `drive.camera` sets it |
+| `inside`, `car:sit(n, on)` | true = the camera sits in the car, so the driver is not drawn. `n` is a picture of a [split screen](racing.md#several-people): the others still see somebody at the wheel. `drive.camera` sets it |
 | `track`, `lap`, … | See [Racing](racing.md) |
 | `car:place(pos, yaw, speed)` | Put it somewhere, standing or rolling |
 | `car:repair()` | New tyres, all parts back |
@@ -223,6 +223,8 @@ nil if the thing is not a car. Inputs stay until they are changed.
 | `drive.camera(car, dt)` | Moves the camera. `drive.view` is `chase`, `far`, `bonnet`, `cockpit`, `bumper` or `tv`; the action `camera` changes it. |
 | `drive.rumble(car)` | Motors of the gamepad: engine, kerbs, sliding, crashes. Part of `input`. |
 | `drive.hud(car)` | Speed, gear, revs, tyres, in the font `race` of [`ui.toml`](texts.md#fonts) if there is one |
+
+`drive.seat(e, { … })` gives each of several people a device, a camera and a part of the screen of their own, see [Several people](racing.md#several-people).
 
 ## Measuring a car
 

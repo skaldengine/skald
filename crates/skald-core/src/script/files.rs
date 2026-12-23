@@ -30,6 +30,7 @@ pub const STD: [(&str, &str); 109] = [
     ("skald/drive/hud", include_str!("../../lua/drive/hud.luau")),
     ("skald/race", include_str!("../../lua/race.luau")),
     ("skald/race/ghost", include_str!("../../lua/race/ghost.luau")),
+    ("skald/race/cup", include_str!("../../lua/race/cup.luau")),
     ("skald/race/hud", include_str!("../../lua/race/hud.luau")),
     ("skald/pack", include_str!("../../lua/pack.luau")),
     ("skald/story", include_str!("../../lua/story.luau")),
