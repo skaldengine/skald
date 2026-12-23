@@ -170,8 +170,9 @@ game = phase.new({
         end,
     },
     over = {
-        start = function(_, won)
-            record = won and score.best("time", time.now, "low")
+        start = function(g, won)
+            g.secs = time.now
+            record = won and score.best("time", g.secs, "low")
             audio:play(if won then "win" else "lose")
         end,
         tick = function(g)
@@ -180,7 +181,7 @@ game = phase.new({
         draw = function(g)
             local alive = core.alive and health.of(core).hp or 0
             board.list({
-                { "Time", score.time(time.now, 0), mark = record },
+                { "Time", score.time(g.secs, 0), mark = record },
                 { "Core", `{math.ceil(alive)} of {B.core.hp}` },
                 { "Raids", `{if alive > 0 then number else number - 1} of {#B.waves.count}` },
             }, { title = if alive > 0 then "The core holds" else "The core is lost" })

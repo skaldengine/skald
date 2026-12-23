@@ -114,6 +114,8 @@ function H.near(pos, radius, amount, o)
     o = o or {}
     local list = {}
     for _, e in around(pos, radius) do
+        -- Wer eben starb, kann andere mitgenommen haben
+        if not e.alive then continue end
         local at = middle(e)
         local d = at - pos
         local far = vector.magnitude(d)
