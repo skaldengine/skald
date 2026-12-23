@@ -108,7 +108,7 @@ impl Passes {
     }
     /// Für `probe.rs`
     pub fn visible(&self) -> &skald_gpu::Buffer {
-        self.geometry.visible()
+        self.geometry.clusters()
     }
     /// Spuren im Schnee ziehen mit um, siehe [`Renderer::shift`]
     pub fn shift(&mut self, by: Vec3) {

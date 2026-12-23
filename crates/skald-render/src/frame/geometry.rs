@@ -61,7 +61,7 @@ impl Geometry {
     }
 
     /// Liste der Cluster, auf die das Bild der Dreiecke zeigt: Ding und Cluster
-    pub fn visible(&self) -> &Buffer {
+    pub fn clusters(&self) -> &Buffer {
         &self.visible
     }
 
