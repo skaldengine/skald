@@ -19,6 +19,7 @@ skald-core = { path = "crates/skald-core" }
 skald-nav = { path = "crates/skald-nav" }
 skald-body = { path = "crates/skald-body" }
 skald-net = { path = "crates/skald-net" }
+skald-work = { path = "crates/skald-work" }
 skald-editor = { path = "crates/skald-editor" }
 skald-sound = { path = "crates/skald-sound" }
 skald-edit = { path = "crates/skald-edit" }
@@ -53,7 +54,7 @@ skrifa = "0.50"
 unicode-bidi = "0.3"
 unicode-linebreak = "0.1"
 unicode-script = "0.5"
-mlua = { version = "0.12", features = ["luau", "vendored", "serde"] }
+mlua = { version = "0.12", features = ["luau", "luau-jit", "vendored", "serde"] }
 rapier3d = "0.36"
 cpal = "0.18"
 symphonia = { version = "0.6", default-features = false, features = ["ogg", "vorbis", "flac", "mp3"] }

@@ -89,7 +89,7 @@ impl Layer {
     }
 }
 /// Eine Ebene an einer Figur
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Live {
     /// Ein- und Ausblenden durch `when`
     on: f32,

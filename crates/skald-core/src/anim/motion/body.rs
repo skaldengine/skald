@@ -21,7 +21,7 @@ const HIGH: f32 = 50.0;
 /// So viel mehr Schritte in derselben Zeit auf dem steilsten Weg
 const BRISK: f32 = 0.35;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct Body {
     pub desc: BodyDesc,
     /// Neigung als Drehung um x und z, sanft geführt

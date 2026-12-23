@@ -6,7 +6,7 @@ use glam::{Mat4, Quat, Vec3};
 /// Länger als so darf keine Haltung stehen bleiben, Sekunden
 const LONGEST: f32 = 0.07;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct Far {
     /// Vorige und letzte Haltung, von der Figur aus gesehen
     from: Vec<(Quat, Vec3)>,

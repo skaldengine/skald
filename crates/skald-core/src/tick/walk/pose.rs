@@ -8,7 +8,7 @@ use crate::{
     world::{Entity, World},
 };
 use glam::{Quat, Vec3};
-use rayon::prelude::*;
+use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 
 /// Weiter weg von der Kamera genügt den Füßen die Ebene, auf der die Figur steht. Meter bei Größe 1
 pub(super) const FINE: f32 = 45.0;
@@ -46,12 +46,12 @@ impl World {
             (rest, from) = (after, j.i + 1);
             all.push((e, j));
         }
-        // Wenige sind schneller fertig, als die anderen Kerne aufwachen
-        if all.len() < 4 {
-            all.into_iter().map(|(e, j)| a.pose(e, j) as u32).sum()
-        } else {
-            all.into_par_iter().with_min_len(2).map(|(e, j)| a.pose(e, j) as u32).sum()
-        }
+        // Dieser Kern rechnet mit, statt zu warten, bis ein anderer aufwacht
+        let new = AtomicU32::new(0);
+        skald_work::each_with(&mut all, 2, |_, (e, j)| {
+            new.fetch_add(a.pose(e, j) as u32, Relaxed);
+        });
+        new.into_inner()
     }
     /// Nur diese eine, sofort
     pub(crate) fn pose(&mut self, i: usize, near: bool, real: Vec3, look: Option<Vec3>, wind: Vec3) {
