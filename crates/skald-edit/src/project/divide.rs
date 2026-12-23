@@ -93,7 +93,9 @@ impl Project {
         let mut parts: Vec<Vec<Arc<Block>>> = vec![vec![]];
         let mut n = 0;
         for b in all {
-            let lines = b.lines() - b.rows().map_or(0, |r| r.count());
+            // Die Leerzeile dahinter kommt erst beim Hineinlegen dazu
+            let gap = !b.to_text().ends_with("\n\n") as usize;
+            let lines = b.lines() + gap - b.rows().map_or(0, |r| r.count());
             if n + lines > max && n > 0 {
                 parts.push(vec![]);
                 n = 0;
@@ -101,8 +103,10 @@ impl Project {
             n += lines;
             parts.last_mut().unwrap().push(b);
         }
+        // Mit gleich vielen Stellen bleibt auch nach Namen sortiert die Reihenfolge
+        let wide = parts.len().to_string().len();
         for (i, all) in parts.into_iter().enumerate() {
-            let base = if i == 0 { format!("{dir}/{name}") } else { format!("{dir}/{name}_{}", i + 1) };
+            let base = if i == 0 { format!("{dir}/{name}") } else { format!("{dir}/{name}_{:0wide$}", i + 1) };
             let more = (2..).map(|n| format!("{base}_{n}.toml"));
             let free = |f: &String| !self.files.contains_key(f) && !self.game.join(f).exists();
             let file = std::iter::once(format!("{base}.toml")).chain(more).find(free).unwrap();
@@ -222,7 +226,8 @@ impl Project {
                     .map(|v| v.0.clone())
                     .collect();
                 plain.iter().try_for_each(|n| p.unset(id, &crate::text::key(n)))?;
-                p.change(id, |b| b.tidy())?;
+                let last = p.files[file].blocks.last().is_some_and(|b| b.id == id);
+                p.change(id, |b| b.tidy(last))?;
             }
             Ok(())
         })

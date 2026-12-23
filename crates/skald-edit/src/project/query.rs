@@ -45,12 +45,12 @@ impl Serialize for Info {
 impl Project {
     /// Alle geöffneten Dateien
     pub fn files(&self) -> impl Iterator<Item = &str> {
-        self.files.keys().map(|f| f.as_str())
+        self.files.iter().filter(|f| !f.1.is_gone()).map(|f| f.0.as_str())
     }
     /// Geöffnete Dateien einer Szene in der Reihenfolge der Engine
     pub fn scene_files(&self, scene: &str) -> Vec<String> {
         let (main, dir) = (format!("scenes/{scene}.toml"), format!("scenes/{scene}/"));
-        let rest = self.files.keys().filter(|f| f.starts_with(&dir)).cloned();
+        let rest = self.files().filter(|f| f.starts_with(&dir)).map(String::from);
         self.files.contains_key(&main).then_some(main).into_iter().chain(rest).collect()
     }
     /// Ganzer Text einer geöffneten Datei, wie er gespeichert würde

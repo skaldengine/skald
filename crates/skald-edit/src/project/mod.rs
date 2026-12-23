@@ -74,7 +74,8 @@ impl Project {
     }
     /// Eine einzelne Datei öffnen: `materials.toml`, `characters/held.toml`, `prefabs/house.toml`, …
     pub fn open(&mut self, file: &str) -> Result<()> {
-        if self.files.contains_key(file) {
+        if let Some(f) = self.files.get(file) {
+            ensure!(!f.is_gone(), "{file} is deleted, the next save removes it");
             return Ok(());
         }
         let text = std::fs::read_to_string(self.game.join(file))
@@ -93,17 +94,21 @@ impl Project {
     pub fn create(&mut self, file: &str) -> Result<()> {
         ensure!(file.ends_with(".toml") && !file.contains('\\'), "'{file}' has to be a path like scenes/x/rocks.toml");
         ensure!(!file.split('/').any(|p| p.is_empty() || p == ".."), "'{file}' has to stay inside the game folder");
-        ensure!(!self.files.contains_key(file) && !self.game.join(file).exists(), "{file} already exists");
+        let old = self.files.get(file);
+        let free = old.map_or_else(|| !self.game.join(file).exists(), |f| f.is_gone());
+        ensure!(free, "{file} already exists");
+        let disk = old.and_then(|f| f.disk.clone());
         self.edit(&format!("New file {file}"), |p| {
             p.touch(file);
             let id = fresh(&mut p.next);
-            p.files.insert(file.into(), File::empty(id));
+            p.files.insert(file.into(), File { disk, ..File::empty(id) });
             Ok(())
         })
     }
     /// Öffnen, oder anlegen, wenn es sie nicht gibt
     pub fn open_or_create(&mut self, file: &str) -> Result<()> {
-        if self.files.contains_key(file) || self.game.join(file).exists() { self.open(file) } else { self.create(file) }
+        let gone = self.files.get(file).map_or_else(|| !self.game.join(file).exists(), |f| f.is_gone());
+        if gone { self.create(file) } else { self.open(file) }
     }
     /// Steigt mit jeder Änderung
     pub fn revision(&self) -> u64 {

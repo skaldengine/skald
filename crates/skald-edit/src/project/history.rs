@@ -159,7 +159,8 @@ impl Project {
             let (from, to, stays) = if forward { (&d.old, &d.new, d.is) } else { (&d.new, &d.old, d.was) };
             let f = self.files.entry(d.file.clone()).or_insert_with(|| File { blocks: vec![], disk: None });
             f.blocks.splice(d.at..d.at + from.len(), to.iter().cloned());
-            if !stays {
+            // Schon gespeichert? Dann merkt es sich ohne Inhalt, dass die Datei auf der Platte weg muss
+            if !stays && f.disk.is_none() {
                 self.files.remove(&d.file);
             }
             self.history.news.add(&d.file, from, to);
