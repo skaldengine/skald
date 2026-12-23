@@ -5,10 +5,12 @@
 #include "material_layers.slang"
 #include "material_weather.slang"
 
-/// Was das Ding selbst war, während der Boden an derselben Stelle ausgerechnet wird
+/// Was das Ding selbst war, während der Boden an derselben Stelle ausgerechnet wird. Nur was sich dabei ändert: Eine
+/// Kopie von allem füllt die Register, das Material wird danach neu gelesen
 struct Own {
-    Work w;
-    float3 place, world;
+    Surf s;
+    float3 n, wx, wy, emissive, place, world;
+    float sss, sparkle, special, snowed;
     float4 color;
     float cover;
 };
@@ -49,8 +51,10 @@ float touch(inout Work w, VOut v, out Foot foot) {
         w.s.rough = lerp(w.s.rough, .85, dirt * .5);
         soak(w, saturate(low * low * c->damp * (1.3 - .5 * fine)));
     }
-    // Der Boden selbst: an flachen Seiten weit hinauf, an steilen nur als schmaler Saum
-    float creep = c->creep * lerp(.55, 2.6, smoothstep(.15, .85, up)) * (.15 + 1.7 * big + .45 * (mid - .5)) * amount;
+    // Der Boden selbst: auf Schrägen weit hinauf, an steilen Seiten nur als schmaler Saum. Eine flache Oberseite bleibt
+    // frei, sonst verschwinden Trittsteine
+    float lean = smoothstep(.15, .7, up) * smoothstep(1, .8, up);
+    float creep = c->creep * lerp(.55, 2.4, lean) * lerp(1, .55, smoothstep(.85, .97, up)) * (.15 + 1.7 * big + .45 * (mid - .5)) * amount;
     float t = creep <= .001 ? 0 : saturate(1.12 - d / creep);
     // Ganz unten immer, sonst steht das Ding mit einer sauberen Kante da
     t = max(t, smoothstep(.035, 0, d) * .9 * min(c->creep * 20, 1) * amount);
@@ -61,14 +65,23 @@ float touch(inout Work w, VOut v, out Foot foot) {
 /// Von hier an rechnet das Material den Boden aus, als läge er auf dem Ding
 Own touch_begin(inout Work w, inout VOut v, Foot foot, float cover) {
     Own o;
-    o.w = w;
+    o.s = w.s;
+    o.n = w.n;
+    o.wx = w.wx;
+    o.wy = w.wy;
+    o.emissive = w.emissive;
+    o.sss = w.sss;
+    o.sparkle = w.sparkle;
+    o.special = w.special;
+    o.snowed = w.snowed;
     o.place = v.place;
     o.world = v.world;
     o.color = v.color;
     o.cover = cover;
     float d = clamp(v.world.y - foot.y, 0, .6);
     // Die Fläche in die Ebene klappen: So läuft das Muster ohne Naht und ohne Streifen vom Boden an der Wand hoch
-    float2 fold = w.n.xz / (1 + max(w.n.y, -.3));
+    // Immer um die volle Höhe, sonst zieht sich das Muster an runden Kanten zu Strichen
+    float2 fold = w.n.xz / max(length(w.n.xz), .35);
     v.place.xz -= fold * d;
     v.world.xz -= fold * d;
     w.wx.xz -= fold * w.wx.y;
@@ -85,10 +98,13 @@ Own touch_begin(inout Work w, inout VOut v, Foot foot, float cover) {
 }
 /// Boden und Ding zusammensetzen
 void touch_end(inout Work w, inout VOut v, Own o) {
-    Surf g = w.s, s = o.w.s;
+    Surf g = w.s, s = o.s;
     float3 flat = w.n;
-    float sss = w.sss, sparkle = w.sparkle;
-    w = o.w;
+    w.m = w.f->materials[v.ids.y];
+    w.n = o.n;
+    w.wx = o.wx;
+    w.wy = o.wy;
+    w.snowed = o.snowed;
     v.place = o.place;
     v.world = o.world;
     v.color = o.color;
@@ -99,10 +115,10 @@ void touch_end(inout Work w, inout VOut v, Own o) {
     // Eine Schicht hat eine Dicke: Vor ihrem Rand ist es dunkler
     s.ao *= 1 - .45 * smoothstep(.12, .5, o.cover) * (1 - k);
     w.s = mix_surf(s, g, k);
-    w.sss = lerp(w.sss, sss, k);
-    w.sparkle = lerp(w.sparkle, sparkle, k);
-    w.emissive *= 1 - k;
-    if (k > .5) w.special = 0;
+    w.sss = lerp(o.sss, w.sss, k);
+    w.sparkle = lerp(o.sparkle, w.sparkle, k);
+    w.emissive = o.emissive * (1 - k);
+    w.special = k > .5 ? 0 : o.special;
 }
 
 /// Der Boden neben einem Ding: Laub und Erde sammeln sich, Moos findet Schatten, es bleibt feucht

@@ -6,10 +6,10 @@ a = { set = "forest_leaves_02", size = 2.6, depth = 0.05, tint = [0.40, 0.52, 0.
 b = { set = "ganges_river_pebbles", size = 2.2, depth = 0.07, tint = [0.66, 0.68, 0.64] }
 c = { set = "mossy_rock", size = 5.0, bump = 1.3, tint = [0.62, 0.64, 0.58] }
 [platte]
-contact = 0.6
+contact = 0.45
 vary = 0.5
 moss = 0.55
-a = { set = "monastery_stone_floor", size = 2.4, bump = 1.0, tint = [0.95, 1.0, 0.98] }
+a = { set = "monastery_stone_floor", hex = -1, size = 2.4, bump = 1.0, tint = [0.95, 1.0, 0.98] }
 # Seiten der Klippenstücke
 [flanke]
 vary = 0.5
@@ -533,6 +533,7 @@ a = { set = "h_haar", size = 1.0, uv = true, tint = [0.24, 0.045, 0.034] }
 two_sided = true
 snow = 0.0
 [h_holz]
+contact = 0.3
 a = { set = "h_leder", size = 0.10, tint = [1.05, 0.80, 0.58], bump = 0.4 }
 wear = 0.5
 snow = 0.0
@@ -698,7 +699,7 @@ moss = 0.08
 wear = 0
 [gang_grund]
 special = "terrain"
-a = { set = "monastery_stone_floor", size = 3.0, depth = 0.05, tint = [0.36, 0.36, 0.36], rough = 0.5 }
+a = { set = "monastery_stone_floor", hex = -1, size = 3.0, depth = 0.05, tint = [0.36, 0.36, 0.36], rough = 0.5 }
 b = { set = "ganges_river_pebbles", size = 1.5, depth = 0.07, tint = [0.42, 0.42, 0.41], rough = 0.40 }
 c = { set = "mossy_rock", size = 4.0, bump = 1.3, tint = [0.48, 0.49, 0.50] }
 [gang_wasser]
@@ -732,7 +733,7 @@ wear = 0.3
 moss = 0.12
 [hoehle_grund]
 special = "terrain"
-a = { set = "monastery_stone_floor", size = 3.0, depth = 0.05, tint = [0.42, 0.42, 0.42], rough = 0.6 }
+a = { set = "monastery_stone_floor", hex = -1, size = 3.0, depth = 0.05, tint = [0.42, 0.42, 0.42], rough = 0.6 }
 b = { set = "ganges_river_pebbles", size = 1.8, depth = 0.07, tint = [0.46, 0.47, 0.46], rough = 0.55 }
 c = { set = "mossy_rock", size = 5.0, bump = 1.3, tint = [0.55, 0.56, 0.58] }
 [hoehle_platte]
@@ -1029,6 +1030,7 @@ snow = 0.0
 blend = 4.0
 wear = 0.4
 [o_bruchholz]
+contact = 0.3
 a = { set = "o_wurzel", size = 0.12, tint = [1.25, 0.95, 0.62], rough = 0.9 }
 snow = 0.0
 wear = 0.4

@@ -37,6 +37,8 @@ impl Pipelines {
                     vk::PipelineShaderStageCreateInfo::default().stage(*s).module(mods[i]).name(&names[i])
                 })
                 .collect();
+            let log = |s| std::env::var_os("SKALD_PIPES").map(|_| eprintln!("PIPE {s} {} {}", d.file, d.name));
+            log("begin");
             let r = match &d.kind {
                 Kind::Rays { depth } => {
                     let r = self.link_rays(&stages, *depth);
@@ -59,6 +61,7 @@ impl Pipelines {
                     self.graphics(&stages, &vec![mix(*blend); colors.len()], &ds, *cull, &mut ri)
                 }
             };
+            log("done");
             for m in mods {
                 dev.destroy_shader_module(m, None);
             }
