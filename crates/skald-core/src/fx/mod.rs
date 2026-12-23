@@ -9,6 +9,7 @@ mod source;
 mod stock;
 #[cfg(test)]
 mod tests;
+mod tracer;
 mod trail;
 
 pub use bolt::BoltDesc;
@@ -16,6 +17,7 @@ pub use burst::FxDesc;
 pub use ribbon::beam;
 pub use ring::RingDesc;
 pub use source::Source;
+pub use tracer::TracerDesc;
 pub use trail::TrailDesc;
 
 use crate::{effects::Library, scene::Rng};
@@ -26,12 +28,14 @@ use ribbon::{Glow, Ribbon};
 use ring::Ring;
 use skald_render::{EffectsView, RibbonVert};
 use stock::Stock;
+use tracer::Tracer;
 use trail::Trail;
 
 pub struct Fx {
     trails: Vec<Trail>,
     bolts: Vec<Bolt>,
     rings: Vec<Ring>,
+    tracers: Vec<Tracer>,
     pub sources: Vec<Source>,
     stock: Stock,
     again: Again,
@@ -45,6 +49,7 @@ impl Default for Fx {
             trails: vec![],
             bolts: vec![],
             rings: vec![],
+            tracers: vec![],
             sources: vec![],
             stock: Stock::default(),
             again: Again::default(),
@@ -64,6 +69,11 @@ impl Fx {
         let seed = (self.rng.range(0.0, 1.0) * 1e9) as u64;
         if !self.muted {
             self.bolts.push(Bolt::new(d, seed));
+        }
+    }
+    pub fn tracer(&mut self, d: TracerDesc) {
+        if !self.muted {
+            self.tracers.push(Tracer::new(d));
         }
     }
     pub fn ring(&mut self, d: RingDesc, floor: Option<Vec3>) {
@@ -97,6 +107,7 @@ impl Fx {
         self.trails.retain_mut(|t| t.step(dt));
         self.bolts.retain_mut(|b| b.step(dt));
         self.rings.retain_mut(|r| r.step(dt));
+        self.tracers.retain_mut(|t| t.step(dt));
         self.stock.step(dt);
         self.emit(l, dt);
         self.again.step(false, self.stock.now, dt);
@@ -117,12 +128,13 @@ impl Fx {
     pub fn stirs(&self) -> impl Iterator<Item = (Vec3, f32, Vec3)> {
         self.trails.iter().filter_map(Trail::stir)
     }
-    /// Lichter der Effekte: Ort, Farbe, Stärke, Reichweite
-    pub fn lights(&self) -> Vec<Glow> {
+    /// Lichter der Effekte: Ort, Farbe, Stärke, Reichweite. Dazu, wie sehr sie den Nebel erhellen
+    pub fn lights(&self) -> Vec<(Glow, f32)> {
         let mut v = vec![];
         v.extend(self.bolts.iter().filter_map(Bolt::lights).flatten());
         v.extend(self.rings.iter().filter_map(Ring::light));
         v.extend(self.trails.iter().filter_map(Trail::light));
+        let mut v: Vec<_> = v.into_iter().map(|g| (g, 1.0)).collect();
         v.extend(self.glows());
         v
     }
@@ -132,6 +144,7 @@ impl Fx {
         self.trails.iter().for_each(|t| t.draw(&mut o));
         self.bolts.iter().for_each(|b| b.draw(&mut o, cam));
         self.rings.iter().for_each(|r| r.draw(&mut o, ground));
+        self.tracers.iter().for_each(|t| t.draw(&mut o.verts, cam));
         o.verts
     }
 }

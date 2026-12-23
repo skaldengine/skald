@@ -1,9 +1,11 @@
 //! Wie ein Schlüssel im Inspektor aussieht: Bereich, Einheit, Farbe, Auswahl. Was hier fehlt, richtet sich nach der Vorgabe.
 mod effect;
+mod env;
 mod physics;
 
 use crate::asset::AssetKind;
 use effect::EFFECT;
+use env::ENV;
 use physics::PHYSICS;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -50,9 +52,6 @@ pub enum Hint {
     Free,
 }
 use Hint::*;
-
-const SAME: &[[f32; 2]] = &[[0.0, 0.0], [1.0, 1.0]];
-const IN_OUT: Hint = Curve(&["in", "out"], SAME);
 
 /// Art, Weg, Abschnitt, Aussehen. Die Reihenfolge ist die im Inspektor. Ohne Abschnitt: der ihrer Tabelle aus `names`
 pub const HINTS: &[(&str, &str, &str, Hint)] = &[
@@ -216,81 +215,12 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("camera", "lens.cats_eye", "", Range(0.0, 1.0, "")),
     ("camera", "lens.squeeze", "", Range(1.0, 2.0, "×")),
     ("camera", "lens.blur", "", Range(0.0, 0.05, "")),
-    ("env", "sun_angle", "Sun and moon", Range(0.0, 360.0, "°")),
-    ("env", "sun_height", "Sun and moon", Range(-20.0, 90.0, "°")),
-    ("env", "sun_color", "Sun and moon", Color),
-    ("env", "sun_strength", "Sun and moon", Log(0.0, 40.0, "")),
-    ("env", "sun_size", "Sun and moon", Range(0.1, 10.0, "°")),
-    ("env", "moon", "Sun and moon", Auto),
-    ("env", "sky_image", "Sky", Asset(AssetKind::Sky)),
-    ("env", "sky_turn", "Sky", Range(0.0, 360.0, "°")),
-    ("env", "sky", "Sky", Log(0.0, 10.0, "×")),
-    ("env", "indoor", "Sky", Range(0.0, 1.0, "")),
-    ("env", "zenith", "Sky", Color),
-    ("env", "horizon", "Sky", Color),
-    ("env", "clouds", "Sky", Range(0.0, 1.0, "")),
-    ("env", "aurora", "Sky", Range(0.0, 3.0, "")),
-    ("env", "fog", "Air and weather", Log(0.0, 0.3, "")),
-    ("env", "fog_height", "Air and weather", Log(0.1, 200.0, " m")),
-    ("env", "fog_far", "Air and weather", Range(10.0, 400.0, " m")),
-    ("env", "dust", "Air and weather", Range(0.0, 2.0, "")),
-    ("env", "wind", "Air and weather", Range(0.0, 4.0, "×")),
-    ("env", "snowfall", "Air and weather", Range(0.0, 2.0, "")),
-    ("env", "snow_cover", "Air and weather", Range(0.0, 1.0, "")),
-    ("env", "exposure", "Picture", Log(0.05, 16.0, "")),
-    ("env", "contrast", "Picture", Range(0.5, 2.0, "")),
-    ("env", "saturation", "Picture", Range(0.0, 2.0, "")),
-    ("env", "lift", "Picture", Color),
-    ("env", "vignette", "Picture", Range(0.0, 1.5, "")),
-    ("env", "contact.reach", "", Range(0.0, 3.0, " m")),
-    ("env", "contact.creep", "", Range(0.0, 1.0, " m")),
-    ("env", "contact.dirt", "", Range(0.0, 1.0, "")),
-    ("env", "contact.damp", "", Range(0.0, 1.0, "")),
-    ("env", "contact.litter", "", Range(0.0, 1.0, "")),
-    ("env", "contact.dust", "", Range(0.0, 1.0, "")),
-    ("env", "contact.dust_color", "", Color),
-    ("env", "meter.strength", "", Range(0.0, 1.0, "")),
-    ("env", "meter.min", "", Log(0.05, 1.0, "×")),
-    ("env", "meter.max", "", Log(1.0, 16.0, "×")),
-    ("env", "meter.indoor", "", Log(1.0, 64.0, "×")),
-    ("env", "meter.to_light", "", Range(0.0, 10.0, " /s")),
-    ("env", "meter.to_dark", "", Range(0.0, 10.0, " /s")),
-    ("env", "meter.skip", "", Step(0.002, "")),
-    ("env", "meter.zones", "", Grid(3)),
-    ("env", "regions.highlights", "", Range(0.0, 3.0, " stops")),
-    ("env", "regions.shadows", "", Range(0.0, 3.0, " stops")),
-    ("env", "regions.detail", "", Range(0.5, 2.0, "×")),
-    ("env", "grade.temperature", "", Range(2000.0, 12000.0, " K")),
-    ("env", "grade.tint", "", Range(-1.0, 1.0, "")),
-    ("env", "grade.vibrance", "", Range(-1.0, 1.0, "")),
-    ("env", "grade.shadows.color", "", Color),
-    ("env", "grade.shadows.stops", "", Range(-2.0, 2.0, " stops")),
-    ("env", "grade.shadows.saturation", "", Range(0.0, 2.0, "×")),
-    ("env", "grade.mids.color", "", Color),
-    ("env", "grade.mids.stops", "", Range(-2.0, 2.0, " stops")),
-    ("env", "grade.mids.saturation", "", Range(0.0, 2.0, "×")),
-    ("env", "grade.highlights.color", "", Color),
-    ("env", "grade.highlights.stops", "", Range(-2.0, 2.0, " stops")),
-    ("env", "grade.highlights.saturation", "", Range(0.0, 2.0, "×")),
-    ("env", "grade.split", "", Step(0.02, " stops")),
-    ("env", "grade.curve", "", IN_OUT),
-    ("env", "grade.red", "", IN_OUT),
-    ("env", "grade.green", "", IN_OUT),
-    ("env", "grade.blue", "", IN_OUT),
-    ("env", "grade.lut", "", Auto),
-    ("env", "grade.lut_strength", "", Range(0.0, 1.0, "")),
-    ("env", "glare.bloom", "", Log(0.0, 1.0, "")),
-    ("env", "glare.spread", "", Range(0.0, 1.0, "")),
-    ("env", "glare.dirt", "", Range(0.0, 2.0, "")),
-    ("env", "glare.flares", "", Range(0.0, 2.0, "")),
-    ("env", "glare.streak", "", Range(0.0, 2.0, "")),
-    ("env", "glare.streak_color", "", Color),
 ];
 
 pub fn find(kind: &str, path: &str) -> Option<(usize, &'static str, Hint)> {
     // Ein `[[place]]` hat dieselben Schlüssel wie ein Ding, eine Lampe an einem Ding dieselben wie `[[light]]`
     let own = |k: &str, p: &str| {
-        let mut all = HINTS.iter().chain(PHYSICS).chain(EFFECT).enumerate();
+        let mut all = HINTS.iter().chain(ENV).chain(PHYSICS).chain(EFFECT).enumerate();
         all.find(|(_, h)| h.0 == k && h.1 == p).map(|(i, h)| (i, h.2, h.3))
     };
     let part = path.split_once('.').filter(|(t, _)| ["light", "fire", "effect"].contains(t));

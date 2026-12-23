@@ -193,7 +193,7 @@ bus = { effects = { volume = -10, cutoff = 600 }, music = { cutoff = 900 } }
 
 ### Surfaces
 
-A surface says how much sound it swallows, what gets through it and what it sounds like when hit. Built in are `stone`, `brick`, `plaster`, `wood`, `metal`, `glass`, `grass`, `earth`, `gravel`, `snow`, `water`, `cloth` and `leaves`. The engine finds them by the names of materials: `wood_dark` is wood. Name your own:
+A surface says how much sound it swallows, what gets through it and what it sounds like when hit. Built in are `stone`, `brick`, `plaster`, `wood`, `metal`, `glass`, `grass`, `earth`, `gravel`, `snow`, `water`, `cloth`, `leaves` and `flesh`. The engine finds them by the names of materials: `wood_dark` is wood. Name your own:
 
 ```toml
 [surface.stone]
@@ -206,7 +206,7 @@ density = 90
 
 | Key | Meaning |
 |---|---|
-| `names` | Materials, models or tags. `*` at the start or end stands for anything. |
+| `names` | Materials, models or tags. `*` at the start or end stands for anything. Several files may add names to the same surface. |
 | `absorb` | Share it swallows in low, middle and high frequencies, 0–1 |
 | `density` | kg/m³. Heavy things let less through. |
 | `strike` | `wood`, `stone`, `metal` or `glass`: what a hit sounds like without a recording |

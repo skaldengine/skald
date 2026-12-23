@@ -221,6 +221,9 @@ impl Animator {
         if m.two.x.x > 0.01 {
             self.grip_both(f, &m.map, m.two.x.x);
         }
+        let mut stock = m.stock;
+        self.hold_stock(f, &m.map, &mut stock, dt);
+        m.stock = stock;
         let goals = m.base.as_ref().map_or(vec![], |b| b.goals().to_vec());
         for (limb, r) in goals {
             match limb {

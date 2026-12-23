@@ -56,9 +56,9 @@ pub struct CharDesc {
     #[serde(default = "push")]
     pub push: f32,
     pub weapon: Option<WeaponDesc>,
-    /// Treffbare Stellen: von Knochen, bis Knochen, Radius
+    /// Treffbare Stellen
     #[serde(default)]
-    pub hurt: Vec<(String, String, f32)>,
+    pub hurt: Vec<Spot>,
     /// So viel weiter weg als andere wird sie noch genau gerechnet
     #[serde(default = "one")]
     pub detail: f32,
@@ -72,6 +72,9 @@ pub struct CharDesc {
     #[serde(default = "print")]
     pub print: [f32; 3],
 }
+/// Treffbare Stelle: von Knochen, bis Knochen, Radius, Name der Zone (leer: folgt aus dem zweiten Knochen)
+#[derive(Clone, Deserialize, Debug)]
+pub struct Spot(pub String, pub String, pub f32, #[serde(default)] pub String);
 fn second() -> f32 {
     0.115
 }

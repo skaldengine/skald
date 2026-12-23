@@ -79,7 +79,7 @@ impl World {
         }
     }
     /// Leeres Ding anhängen
-    pub(super) fn add(&mut self, name: &str, model: &str) -> u32 {
+    pub(crate) fn add(&mut self, name: &str, model: &str) -> u32 {
         let id = self.new_id();
         self.entities.push(Entity {
             id,
@@ -101,6 +101,8 @@ impl World {
             visible: true,
             wind: false,
             rt: true,
+            unseen: false,
+            held: None,
             far: 0.0,
             tags: vec![],
             light: None,
@@ -201,7 +203,7 @@ impl Char {
     /// Figur in Grundhaltung. `n` ist der Name ihrer Datei.
     fn new(n: &str, Kind { desc, clips, rig, moves, face, .. }: Kind, yaw: f32) -> Result<Self> {
         let bone = |b: &str| rig.bone(b).with_context(|| format!("characters/{n}.toml: there is no bone '{b}'"));
-        let hurt = desc.hurt.iter().map(|(a, b, r)| Ok((bone(a)?, bone(b)?, *r))).collect::<Result<_>>()?;
+        let hurt = desc.hurt.iter().map(|s| Ok((bone(&s.0)?, bone(&s.1)?, s.2))).collect::<Result<_>>()?;
         let mut anim = Animator::new(rig.clone(), clips.0[&desc.idle].clone());
         anim.dress(&desc.cloth);
         if let Some(m) = &moves {

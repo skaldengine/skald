@@ -1,0 +1,12 @@
+# A leap to the side, twice in a row
+title = "Dash"
+text = "A burst in the direction you walk."
+icon = "dash"
+cooldown = 6
+charges = 2
+sound = "pvp_satz"
+[[effect]]
+at = "start"
+kind = "dash"
+speed = 11
+secs = 0.22

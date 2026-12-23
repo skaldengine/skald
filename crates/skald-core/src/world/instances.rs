@@ -1,9 +1,9 @@
 //! Welche Netze ein Bild zeigt: Sichtbarkeit, Entfernung, Material und Detailgrad je Ding.
-use super::{Entity, World};
+use super::{Entity, World, lens::Gaze};
 use crate::scene::Kind;
 use glam::{Mat4, Vec3};
 use skald_asset::MeshInfo;
-use skald_render::{I_LAMP, I_TERRAIN, I_WIND, Instance, MAX_INST};
+use skald_render::{I_HELD, I_LAMP, I_TERRAIN, I_UNSEEN, I_WIND, Instance, MAX_INST};
 use skald_work::{each_with, gather};
 use std::collections::HashMap;
 
@@ -26,12 +26,13 @@ impl World {
         // Zerbrochenes zeigt statt seines Netzes viele Stücke
         let (broken, shown): (Vec<_>, Vec<_>) = shown.into_iter().partition(|s: &Shown| self.wrecks.of(s.e).is_some());
         // Die Liste von vorhin: Ihr Speicher ist schon da
+        let gaze = self.any_held().then(|| self.gaze());
         let mut out = self.spare.take();
         out.resize_with(shown.len(), || Instance::new(0, Mat4::IDENTITY));
-        each_with(&mut out, CHUNK / 4, |k, i| *i = self.drawn(&shown[k]));
+        each_with(&mut out, CHUNK / 4, |k, i| *i = self.placed(&shown[k], gaze.as_ref()));
         for s in &broken {
             if let Some(w) = self.wrecks.of(s.e) {
-                w.show(mesh, &self.drawn(s), &mut out);
+                w.show(mesh, &self.placed(s, gaze.as_ref()), &mut out);
             }
         }
         self.nearest(&mut out);
@@ -67,10 +68,14 @@ impl World {
             out.push(Shown { e, mesh: m, skinned, size: size * thin.0, model });
         }
     }
-    fn drawn(&self, s: &Shown) -> Instance {
+    fn placed(&self, s: &Shown, gaze: Option<&Gaze>) -> Instance {
         let mut i = self.instance(s.e, s.mesh, s.skinned);
         if s.size != 1.0 {
             i.xform *= Mat4::from_scale(Vec3::splat(s.size));
+        }
+        if let (Some(h), Some(g)) = (&s.e.held, gaze) {
+            (i.xform, i.rt) = (self.drawn(h, g), false);
+            i.flags |= I_HELD;
         }
         tune(s, &mut i);
         i
@@ -104,6 +109,7 @@ impl World {
     fn hidden(&self, e: &Entity) -> bool {
         !e.visible
             || e.dissolve >= 1.0
+            || e.held.as_ref().is_some_and(|h| self.veiled(h))
             || e.attach.as_ref().is_some_and(|a| self.get(a.parent).is_none_or(|p| !p.visible))
     }
     fn instance(&self, e: &Entity, mesh: u32, skinned: Option<u32>) -> Instance {
@@ -116,6 +122,9 @@ impl World {
         }
         (i.glow, i.tint, i.variation, i.dissolve, i.rt) = (e.glow, e.tint, e.variation, e.dissolve, e.rt);
         i.id = e.id;
+        if e.unseen {
+            i.flags |= I_UNSEEN;
+        }
         i.skinned = skinned;
         i.channels = e.channels;
         if e.light.as_ref().is_some_and(|l| l.kind == Kind::Mesh && l.strength() > 0.0) {

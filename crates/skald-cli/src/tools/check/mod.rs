@@ -1,4 +1,5 @@
 //! `skald check`: alles prüfen, was ohne Grafikkarte geht.
+mod arms;
 mod cutscenes;
 mod hooks;
 mod length;
@@ -38,6 +39,9 @@ pub fn check(root: &Workspace, game: &str) -> Result<Vec<String>> {
     // Ohne vollständige Modelle lässt sich keine Szene starten
     if scenes::models(&mut a, &mut err) {
         scenes::scenes(&a, &sounds, &mut err);
+        if let Err(e) = arms::arms(&a, &sounds, &mut err) {
+            err.insert(format!("{e:#}"));
+        }
         if let Err(e) = story::story(&a, &lua, &sounds, &mut err) {
             err.insert(format!("{e:#}"));
         }

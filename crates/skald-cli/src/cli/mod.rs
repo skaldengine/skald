@@ -67,6 +67,8 @@ enum Cmd {
         #[arg(long)]
         jobs: Option<usize>,
     },
+    /// Let bots fight each other and count who wins with what, no graphics card needed
+    Balance(tools::balance::Opts),
     /// Let players of different styles wander through the game and report what goes wrong, with recordings and maps
     Playtest(tools::playtest::Opts),
     /// Compare the fixed views in pictures.toml with the stored pictures
@@ -203,6 +205,7 @@ pub fn run() -> Result<()> {
         }
         Cmd::Check => check(&root, game),
         Cmd::Test { bot, jobs } => test(&root, game, tools::TestOpts { bot: bot.as_deref(), jobs }),
+        Cmd::Balance(o) => tools::balance::run(&root, game, &o),
         Cmd::Playtest(o) => {
             let r = tools::playtest::playtest(&root, game, &o)?;
             println!("{}", client::pretty(&r));
@@ -249,8 +252,17 @@ fn check(root: &Workspace, game: &str) -> Result<()> {
     Ok(())
 }
 fn test(root: &Workspace, game: &str, o: tools::TestOpts) -> Result<()> {
+    let one = o.bot.is_some();
     let r = tools::test(root, game, o, |r| println!("{}", r.line()))?;
     let bad = r.iter().filter(|r| !r.ok).count();
     ensure!(bad == 0, "{bad} of {} bots failed", r.len());
+    if !one {
+        let mut wrong = vec![];
+        for r in tools::balance::all(root, game)? {
+            println!("{}  balance/{} in {:.1} s", if r.wrong.is_empty() { "OK    " } else { "FAILED" }, r.name, r.secs);
+            wrong.extend(r.wrong);
+        }
+        ensure!(wrong.is_empty(), "Weapons are out of balance:\n  {}", wrong.join("\n  "));
+    }
     Ok(())
 }

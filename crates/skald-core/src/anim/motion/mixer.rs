@@ -4,7 +4,7 @@ use super::{
     BoneClip, PoseSource, RigMap,
     body::Body,
     feet::Plant,
-    hands::Reach,
+    hands::{Muzzle, Reach, Stock},
     inertia::{Inertia, Off},
     source::Drive,
 };
@@ -57,6 +57,7 @@ pub struct Motion {
     /// Ballen stehender Füße im letzten Bild, und wie schnell sie gerade rutschen, m/s
     pub(super) stood: [Option<Vec3>; 2],
     pub slide: f32,
+    pub(super) stock: Stock,
     cut: Option<f32>,
     /// Platz der Figur im letzten Bild und wie weit die gezeigte daneben steht
     sim: Spot,
@@ -89,6 +90,7 @@ impl Motion {
             two: Off::default(),
             stood: [None; 2],
             slide: 0.0,
+            stock: Stock::default(),
             cut: None,
             sim: Spot::default(),
             drift: Spot::default(),
@@ -115,8 +117,9 @@ impl Motion {
         let old = self.overlays.iter().position(|o| o.name == name).map(|k| self.overlays.remove(k).w);
         self.overlays.push(Overlay {
             name: name.into(),
+            // Eine einzelne Haltung hat kein Ende
+            looped: clip.looped || bones.len() < 0.05,
             clip: bones,
-            looped: clip.looped,
             t: 0.0,
             speed,
             w: old.unwrap_or(0.0),
@@ -147,7 +150,11 @@ impl Motion {
     }
     /// Führt ein Skript gerade eine Hand?
     pub fn led_hands(&self) -> bool {
-        self.hold.iter().any(Option::is_some)
+        self.stock.active() || self.hold.iter().any(Option::is_some)
+    }
+    /// Linke Hand an einen Ort der rechten Waffe legen und diese ausrichten, `None` nimmt es wieder weg
+    pub fn grip(&mut self, at: Option<Vec3>, aim: Option<Muzzle>) {
+        self.stock.set(at, aim);
     }
     pub(super) fn holding(&mut self, k: usize, dt: f32) -> Option<Reach> {
         let h = self.hold[k].as_mut()?;

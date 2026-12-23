@@ -17,6 +17,9 @@ use skald_work::part;
 impl World {
     /// Anfang eines Bildes: Zeit und Eingabe festlegen.
     pub fn begin(&mut self, i: Input) {
+        // Noch mit dem Blick des letzten Bildes
+        self.entities.begin();
+        self.remember_held();
         self.last_down = self.input.down;
         self.input = i;
         self.desk.seized = false;
@@ -39,7 +42,6 @@ impl World {
         self.shake = (self.shake - real * 1.9).max(0.0);
         self.moods.step(real);
         self.step_sight(real);
-        self.entities.begin();
     }
 
     /// Bewegung, Animation, Physik und Treffer für ein Bild.
@@ -57,13 +59,17 @@ impl World {
             w.ropes(&chars, wind);
         });
         self.named("physics", Self::move_bodies);
-        self.named("attached", Self::follow);
+        self.named("attached", |w| {
+            w.follow();
+            w.hold_up();
+        });
         self.named("hits", |w| w.attacks(&chars));
         self.named("cloth", Self::drape);
         self.named("particles", Self::move_fx);
         self.sketch();
         self.named("senses", Self::sense_ai);
         self.named("acoustics", Self::step_acoustics);
+        self.named("replay", Self::turn_reel);
     }
     fn named(&mut self, name: &'static str, f: impl FnOnce(&mut Self)) {
         part!(name);
@@ -114,12 +120,16 @@ impl World {
     fn move_fx(&mut self) {
         self.follow_effects();
         if self.fx.muted {
-            return self.fx.step(&self.effects, self.dt);
+            return self.step_fx();
         }
         for (id, who) in self.fx.trails() {
             let b = self.blade(who);
             self.fx.sweep(id, b);
         }
+        self.step_fx();
+    }
+    /// Was schon leuchtet und was neu entsteht, einen Schritt weiter. Geflogen wird auf der Karte
+    pub(crate) fn step_fx(&mut self) {
         self.fx.step(&self.effects, self.dt);
     }
 }

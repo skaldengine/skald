@@ -24,7 +24,7 @@ mod warp;
 pub use bake::bake;
 pub use body::Aim;
 pub use clip::{BoneClip, ball, flip, soles};
-pub use hands::Reach;
+pub use hands::{Muzzle, Reach};
 pub use libs::Libs;
 pub use map::RigMap;
 pub use mask::Mask;

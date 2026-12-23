@@ -96,7 +96,7 @@ throw = "T"          # what <key:throw> shows if no key is bound to it
 | `upper` | false | Everything in capitals |
 | `bold` | 0 | −0.05 to 0.05, for fonts without a weight |
 
-A style only names what differs from `body`. Every game already has `title`, `heading`, `body`, `small`, `caption`, `button`, `speaker`, `subtitle`, `choice` and the words for markup `dim`, `gold`, `red`, `b`, and the icons `quest`, `mark`, `dot`, `circle`, `check`, `cross`, `left`, `right`, `up`, `down`, `arrow`, `star`, `save`, `book`, `skip`, `lock`. An entry with the same name replaces single values.
+A style only names what differs from `body`. Every game already has `title`, `heading`, `body`, `small`, `caption`, `button`, `speaker`, `subtitle`, `choice` and the words for markup `dim`, `gold`, `red`, `b`, and the icons `quest`, `mark`, `dot`, `circle`, `check`, `cross`, `left`, `right`, `up`, `down`, `arrow`, `star`, `save`, `book`, `skip`, `lock`, `flag`, `bomb`. An entry with the same name replaces single values.
 
 In a text, `<gold>word</gold>` or `<gold>word</>` changes the style, `<icon:star>` and `<key:use>` insert signs. `<key:use>` shows the key or button the player has for that action on the device in use. `<<` is a bracket.
 

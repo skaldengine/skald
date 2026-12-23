@@ -60,4 +60,5 @@ color = [1, 0.66, 0.32]
 power = 26
 range = 9
 flicker = 0
+fog = 0.12
 life = 0.06

@@ -13,6 +13,7 @@ pub mod face;
 pub mod fx;
 pub mod net;
 pub mod phys;
+pub mod reel;
 pub mod save;
 pub mod script;
 pub mod soft;

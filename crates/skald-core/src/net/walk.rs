@@ -152,6 +152,10 @@ impl Net {
             None => self.players[me].iter_mut().for_each(|q| q.turn(p)),
         }
     }
+    /// Läuft gerade eine Wiederholung?
+    pub fn repeats(&self) -> bool {
+        self.hush.is_some()
+    }
     /// Der nächste Aufruf. Danach gehört [`Net::moved`] gerufen
     pub fn job(&mut self, w: &mut World) -> Option<Job> {
         loop {

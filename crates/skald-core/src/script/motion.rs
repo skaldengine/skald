@@ -9,7 +9,7 @@ use super::{
 use crate::{
     anim::{
         Clip,
-        motion::{PoseSource, Report, Warp},
+        motion::{Muzzle, PoseSource, Report, Warp},
     },
     world::{Char, Entity},
 };
@@ -23,6 +23,14 @@ struct OverlayOpts {
     fade: Option<f32>,
     speed: Option<f32>,
     weight: Option<f32>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, deny_unknown_fields)]
+struct GripOpts {
+    aim: Option<Vec3>,
+    line: Option<Vec3>,
+    up: Option<Vec3>,
 }
 
 const OWN: [&str; 6] = ["to", "yaw", "from", "until", "most", "within"];
@@ -133,4 +141,14 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
         })
     });
     super::guide::methods(m);
+    // Linke Hand an den Vorderschaft der Waffe in der rechten, Ort in deren Achsen, und wohin die Waffe zeigt
+    m.add_method("grip", |lua, t, (at, o): (Option<V3>, Option<Table>)| {
+        let o: GripOpts = table_or(lua, o)?;
+        let aim = o.aim.and_then(Vec3::try_normalize);
+        let aim = aim.map(|dir| Muzzle { dir, line: o.line.unwrap_or(Vec3::Z), up: o.up.unwrap_or(Vec3::X) });
+        edit(lua, t, |c| {
+            c.anim.motion().grip(at.map(|v| v.0), aim);
+            Ok(())
+        })
+    });
 }

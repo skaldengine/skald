@@ -9,8 +9,11 @@ pub(crate) const I_CUT: u32 = 8;
 pub(crate) const I_HOLES: u32 = 16;
 /// Leuchtet als Lampe, siehe `Shape::Mesh`: Sein Licht kommt nicht noch einmal über Abpraller
 pub const I_LAMP: u32 = 32;
-/// Zeile nur für Strahlen: ein weiterer Teil eines großen Netzes, oder eine Figur außerhalb des Bildes
-pub(crate) const I_UNSEEN: u32 = 1 << 25;
+/// Nur Strahlen sehen es, Schatten und Spiegelbild bleiben: der eigene Körper in der Ich-Ansicht, ein weiterer Teil
+/// eines großen Netzes, eine Figur außerhalb des Bildes
+pub const I_UNSEEN: u32 = 1 << 25;
+/// Gehört zum Auge, siehe `e:view`. Aus freien Ansichten verschwindet es. Nur für den Prozessor
+pub const I_HELD: u32 = 128;
 /// Mehr Dinge auf einmal zeichnet der Renderer nicht
 pub const MAX_INST: u32 = 32768;
 

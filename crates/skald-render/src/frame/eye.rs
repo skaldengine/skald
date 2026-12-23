@@ -37,9 +37,7 @@ impl Eye {
         let phases = ((t.out[0] as f32 / rw).powi(2) * 8.0).ceil() as u32;
         let ji = (n as u32 % phases.max(steps)) + 1;
         let jitter = Vec2::new(halton(ji, 2) - 0.5, halton(ji, 3) - 0.5);
-        let up = Mat4::from_axis_angle((c.target - c.pos).normalize_or(Vec3::NEG_Z), c.roll.to_radians())
-            .transform_vector3(Vec3::Y);
-        let view = Mat4::look_at_rh(c.pos, c.target, up);
+        let view = c.view();
         // Seitenverhältnis der Ausgabe: Die Renderauflösung ist gerundet, das Bild darf davon nicht breiter werden
         let aspect = t.out[0] as f32 / t.out[1] as f32;
         let mut proj = Mat4::perspective_infinite_reverse_rh(c.fov.to_radians(), aspect, NEAR);

@@ -84,14 +84,15 @@ impl Source {
             })
         })
     }
-    fn glow(&self) -> Option<Glow> {
+    fn glow(&self) -> Option<(Glow, f32)> {
         let l = self.effect.light.as_ref().filter(|_| self.on())?;
         let (t, k) = (self.age, self.id as f32 * 1.7);
         let wave = (t * 11.0 + k).sin() * 0.6 + (t * 23.0 + k * 2.0).sin() * 0.4;
         let left = if l.life > 0.0 { (1.0 - t / l.life).max(0.0).powi(2) } else { 1.0 };
         let power = l.power * (1.0 + l.flicker * wave).max(0.0) * left * self.rate.min(1.5);
         let color = std::array::from_fn(|i| l.color[i] * self.tint[i]);
-        (power > 0.0).then_some((self.pos + self.rot * l.at * self.scale, color, power * self.scale, l.range))
+        let pos = self.pos + self.rot * l.at * self.scale;
+        (power > 0.0).then_some(((pos, color, power * self.scale, l.range), l.fog))
     }
 }
 
@@ -155,7 +156,7 @@ impl Fx {
         let near = |s: &&Source| s.pos.distance(cam) < s.effect.range.max(1.0) + s.scale;
         self.sources.iter().filter(near).flat_map(Source::volumes).collect()
     }
-    pub(super) fn glows(&self) -> impl Iterator<Item = Glow> {
+    pub(super) fn glows(&self) -> impl Iterator<Item = (Glow, f32)> {
         self.sources.iter().filter_map(Source::glow)
     }
 }

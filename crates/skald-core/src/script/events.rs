@@ -8,7 +8,7 @@ use super::{
 };
 use crate::world::Event;
 use anyhow::Result;
-use mlua::Table;
+use mlua::{LuaSerdeExt, Table};
 
 impl Script {
     pub fn after(&self, w: &Shared) -> Result<()> {
@@ -73,6 +73,10 @@ impl Script {
                 (t.set("who", h(entity)?)?, t.set("pos", V3(pos))?);
                 (t.set("speed", speed)?, t.set("size", size)?);
                 "splash"
+            }
+            Event::Tape { name, data } => {
+                (t.set("name", name)?, t.set("data", self.lua.to_value(&data)?)?);
+                "tape"
             }
             Event::Setting { key } => {
                 t.set("key", key)?;

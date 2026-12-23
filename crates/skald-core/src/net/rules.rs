@@ -33,6 +33,8 @@ pub struct NetDesc {
     pub version: String,
     pub port: u16,
     pub directory: String,
+    /// Fertige Teile, die ein Baustein der Engine braucht
+    with: Vec<String>,
     thing: BTreeMap<String, ThingDesc>,
     state: BTreeMap<String, String>,
     message: BTreeMap<String, MessageDesc>,
@@ -53,6 +55,7 @@ impl Default for NetDesc {
             version: String::new(),
             port: PORT,
             directory: String::new(),
+            with: vec![],
             thing: BTreeMap::new(),
             state: BTreeMap::new(),
             message: BTreeMap::new(),
@@ -60,6 +63,7 @@ impl Default for NetDesc {
     }
 }
 pub const PORT: u16 = 7461;
+const PARTS_OF_ENGINE: [(&str, &str); 1] = [("match", include_str!("parts/match.toml"))];
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -187,7 +191,24 @@ impl Rules {
         Self::parse(&files::read_to_string(&p)?).map(Some).context("net.toml")
     }
     pub fn parse(t: &str) -> Result<Self> {
-        let desc: NetDesc = toml::from_str(t)?;
+        let mut desc: NetDesc = toml::from_str(t)?;
+        for name in std::mem::take(&mut desc.with) {
+            let Some((_, t)) = PARTS_OF_ENGINE.iter().find(|p| p.0 == name) else {
+                let all: Vec<_> = PARTS_OF_ENGINE.iter().map(|p| p.0).collect();
+                bail!("with: there is no part '{name}'. Possible: {}", all.join(", "));
+            };
+            let part: NetDesc = toml::from_str(t)?;
+            // Was das Spiel selbst schreibt, gilt
+            part.thing.into_iter().for_each(|(k, v)| {
+                desc.thing.entry(k).or_insert(v);
+            });
+            part.state.into_iter().for_each(|(k, v)| {
+                desc.state.entry(k).or_insert(v);
+            });
+            part.message.into_iter().for_each(|(k, v)| {
+                desc.message.entry(k).or_insert(v);
+            });
+        }
         let most = if desc.model == Model::Rollback { 8 } else { 64 };
         ensure!((1..=most).contains(&desc.players), "players = {}: possible are 1 to {most}", desc.players);
         ensure!((10..=240).contains(&desc.tick), "tick = {}: possible are 10 to 240", desc.tick);
@@ -275,24 +296,4 @@ impl ThingDesc {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn mistakes_are_named() {
-        let e = |t: &str| Rules::parse(t).err().map(|e| format!("{e:#}")).unwrap_or_default();
-        assert!(e("playrs = 3").contains("playrs"));
-        assert!(e("players = 65").contains("1 to 64"));
-        assert!(e("model = \"rollback\"\nplayers = 9").contains("1 to 8"));
-        assert!(e("[thing.a]\nmatch = \"hero\"").contains("tag:"));
-        assert!(e("[thing.a]\nmatch = \"tag:x\"\nsend = [\"size\"]").contains("size"));
-        assert!(e("[thing.a]\nmatch = \"tag:x\"\nfields = { h = \"0..\" }").contains("fields.h"));
-        assert!(e("[thing.a]\nmatch = \"tag:x\"\nfor = \"team\"").contains("team"));
-        assert!(e("[message.join]").contains("already"));
-        let r = Rules::parse(
-            "[thing.a]\nmatch = \"tag:x\"\nfields = { h = \"0..9\", team = \"a|b\" }\n[state]\nn = \"0..5\"",
-        );
-        let r = r.unwrap();
-        assert_eq!((r.plans.len(), r.sorts.len(), r.state().fields.len()), (3, 2, 2));
-        assert!(r.sorts[0].team == Some(r.sorts[0].own + 1) && r.plans[0].drift.is_some());
-    }
-}
+mod tests;

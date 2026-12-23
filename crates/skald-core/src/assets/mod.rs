@@ -7,6 +7,7 @@ mod faces;
 mod held;
 mod needs;
 mod speech;
+mod tables;
 mod upload;
 
 pub use cooker::{Cooker, Take, shard_name, voice_name};

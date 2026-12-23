@@ -6,7 +6,7 @@ use super::{
     error::err,
 };
 use crate::{
-    fx::{BoltDesc, FxDesc, RingDesc, TrailDesc},
+    fx::{BoltDesc, FxDesc, RingDesc, TracerDesc, TrailDesc},
     scene::EffectAt,
 };
 use glam::{Quat, Vec2, Vec3};
@@ -148,6 +148,11 @@ fn ribbons<M: UserDataMethods<FxU>>(m: &mut M) {
     m.add_method("bolt", |lua, _, t: Table| {
         let d: BoltDesc = lua.from_value(Value::Table(t))?;
         with(lua, |w| w.fx.bolt(d))
+    });
+    // Leuchtspur eines Geschosses
+    m.add_method("tracer", |lua, _, t: Table| {
+        let d: TracerDesc = lua.from_value(Value::Table(t))?;
+        with(lua, |w| w.fx.tracer(d))
     });
     // Leuchtender Ring am Boden, from == to: Warnkreis
     m.add_method("ring", |lua, _, t: Table| {

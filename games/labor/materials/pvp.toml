@@ -1,0 +1,405 @@
+# Lab scene "pvp": an engine works that nobody works in any more, two teams of scavengers and their guns.
+# Models: art/labor/pvp/. Bought in things (Poly Haven, CC0) stand at the end.
+
+# ---------------- The hall
+[pvp_boden]                 # b: what stands in the hollows, water with oil on it, see the alpha of the mesh
+a = { set = "pvp_boden", size = 3.4, bump = 1.3, tint = [0.62, 0.59, 0.54] }
+b = { set = "pvp_boden", size = 3.4, bump = 0.10, rough = 0.10, tint = [0.17, 0.16, 0.145] }
+c = { set = "pvp_beton", size = 1.6 }
+blend = 5
+wear = 0.5
+[pvp_beton]
+a = { set = "pvp_beton", size = 2.4, bump = 1.2, tint = [0.60, 0.57, 0.52] }
+wear = 0.8
+[pvp_ziegel]                # b: plaster that still hangs on the bricks
+grain = true
+a = { set = "pvp_ziegel", size = 2.2, detail = 0, bump = 1.4, tint = [0.60, 0.46, 0.40] }
+b = { set = "pvp_putz", size = 2.6, bump = 1.0, tint = [0.62, 0.61, 0.53] }
+blend = 7
+wear = 0.8
+[pvp_stahl]
+a = { set = "pvp_lack", size = 1.7, tint = [0.52, 0.56, 0.52], rough = 1.0 }
+wear = 0.9
+[pvp_gelb]
+a = { set = "pvp_lack2", size = 1.4, tint = [1.9, 1.15, 0.30] }
+wear = 1
+[pvp_rahmen]
+a = { set = "pvp_rost", size = 0.9, tint = [0.42, 0.38, 0.36] }
+wear = 0.5
+[pvp_scheibe]               # Panes nobody has cleaned for thirty years. They glow with the daylight behind them
+a = { set = "pvp_putz", size = 1.1, tint = [0.33, 0.34, 0.30], rough = 0.55, bump = 0.3 }
+emissive = [0.62, 0.66, 0.60]
+glow_mask = -1
+two_sided = true
+wear = 0
+[pvp_licht]                 # Sheets of wired glass in the roof
+a = { set = "pvp_putz", size = 1.3, tint = [0.40, 0.42, 0.38], rough = 0.6, bump = 0.2 }
+emissive = [0.85, 0.92, 0.88]
+glow_mask = -1
+two_sided = true
+wear = 0
+[pvp_tor]
+a = { set = "pvp_lack", size = 2.0, tint = [0.42, 0.58, 0.52] }
+wear = 1
+[pvp_dach]
+a = { set = "pvp_wellblech", size = 1.9, tint = [0.46, 0.43, 0.40] }
+wear = 0.5
+two_sided = true
+[pvp_schiene]
+a = { set = "pvp_rost", size = 0.8, tint = [0.62, 0.55, 0.50], rough = 0.6 }
+wear = 0.4
+[pvp_spalt]
+a = { set = "pvp_beton", size = 1.0, tint = [0.10, 0.09, 0.08] }
+wear = 0
+[pvp_gitter]
+a = { set = "pvp_platte", size = 0.8, tint = [0.40, 0.39, 0.37] }
+wear = 0.6
+[pvp_gelaender]
+a = { set = "pvp_lack2", size = 0.9, tint = [1.7, 1.02, 0.28] }
+wear = 1
+[pvp_rohr]
+a = { set = "pvp_rost", size = 1.2, tint = [0.60, 0.56, 0.54] }
+wear = 0.7
+[pvp_kabel]
+a = { set = "animation_leder", size = 0.3, tint = [0.10, 0.10, 0.10], rough = 1.2 }
+wear = 0
+[pvp_dielen]
+a = { set = "story_wood", size = 1.3, tint = [0.50, 0.42, 0.34] }
+wear = 0.8
+[pvp_lack_a]
+a = { set = "pvp_lack2", size = 1.8, tint = [1.55, 0.52, 0.24] }
+wear = 1
+[pvp_lack_b]
+a = { set = "pvp_lack2", size = 1.8, tint = [0.46, 0.80, 0.78] }
+wear = 1
+# Invisible hulls that shots and feet meet. The names say what they sound like and how much they stop
+[pvp_fest_stein]
+a = { set = "pvp_beton", size = 2 }
+[pvp_fest_ziegel]
+a = { set = "pvp_ziegel", size = 2 }
+[pvp_fest_metall]
+a = { set = "pvp_rost", size = 2 }
+[pvp_fest_holz]
+a = { set = "story_wood", size = 2 }
+
+# ---------------- The soldiers
+[pvp_hose]
+a = { set = "pvp_hose", size = 1, uv = true, tint = [0.42, 0.40, 0.33] }
+c = { set = "animation_leinen", size = 0.12 }
+[pvp_stiefel]
+a = { set = "pvp_stiefel", size = 1, uv = true, tint = [0.42, 0.37, 0.32], rough = 1.7 }
+[pvp_jacke]
+a = { set = "animation_leinen", size = 0.30, tint = [0.50, 0.50, 0.41], bump = 1.1 }
+folds = 0.8
+wear = 0.7
+[pvp_handschuh]
+a = { set = "animation_leder", size = 0.22, tint = [0.36, 0.29, 0.24] }
+wear = 0.4
+[pvp_maske]
+a = { set = "pvp_maske", size = 1, uv = true, tint = [0.80, 0.80, 0.76] }
+[pvp_weste]
+a = { set = "animation_leinen", size = 0.16, tint = [0.24, 0.24, 0.19], bump = 1.5 }
+wear = 0.8
+folds = 0.2
+[pvp_tasche]
+a = { set = "animation_leinen", size = 0.16, tint = [0.33, 0.29, 0.21], bump = 1.5 }
+wear = 0.8
+folds = 0.25
+[pvp_leder]
+a = { set = "animation_leder", size = 0.35, tint = [0.42, 0.30, 0.22] }
+wear = 0.8
+[pvp_blech]
+a = { set = "pvp_lack", size = 0.5, tint = [0.40, 0.40, 0.34] }
+wear = 0.8
+[pvp_sack]
+a = { set = "animation_leinen", size = 0.24, tint = [0.38, 0.33, 0.23], bump = 1.4 }
+wear = 0.8
+folds = 0.6
+[pvp_haube]
+a = { set = "animation_wolle", size = 0.16, tint = [0.20, 0.20, 0.18] }
+folds = 0.7
+cloth = true
+[pvp_helm]
+a = { set = "pvp_lack", size = 0.55, tint = [0.42, 0.43, 0.34], rough = 1.1 }
+wear = 0.9
+[pvp_team]
+a = { set = "animation_leinen", size = 0.2, tint = [0.60, 0.58, 0.52] }
+wear = 0.5
+[pvp_team_amber]
+a = { set = "animation_leinen", size = 0.2, tint = [1.25, 0.42, 0.07] }
+wear = 0.5
+[pvp_team_teal]
+a = { set = "animation_leinen", size = 0.2, tint = [0.06, 0.52, 0.60] }
+wear = 0.5
+[pvp_tuch]             # Flags. A breath of their own light, so that nobody overlooks them
+a = { set = "animation_leinen", size = 0.2, tint = [0.9, 0.87, 0.8] }
+emissive = [0.05, 0.05, 0.05]
+sss = 0.5
+two_sided = true
+cloth = true
+wear = 0.35
+[pvp_tuch_amber]
+a = { set = "animation_leinen", size = 0.2, tint = [2.4, 0.80, 0.11] }
+emissive = [0.16, 0.05, 0.006]
+sss = 0.5
+two_sided = true
+cloth = true
+wear = 0.35
+[pvp_tuch_teal]
+a = { set = "animation_leinen", size = 0.2, tint = [0.10, 0.98, 1.15] }
+emissive = [0.008, 0.08, 0.095]
+sss = 0.5
+two_sided = true
+cloth = true
+wear = 0.35
+[pvp_signal]                # Lamps and digits of the charge
+a = { set = "pvp_putz", size = 0.5, tint = [0.40, 0.05, 0.03], rough = 0.4, bump = 0.1 }
+emissive = [9.0, 0.55, 0.25]
+glow_mask = -1
+wear = 0
+[pvp_farbe]
+a = { set = "pvp_lack2", size = 0.4, tint = [0.96, 0.93, 0.83], metal = 0.2 }
+wear = 0.9
+[pvp_farbe_amber]
+a = { set = "pvp_lack2", size = 0.4, tint = [2.00, 0.67, 0.11], metal = 0.2 }
+wear = 0.9
+[pvp_farbe_teal]
+a = { set = "pvp_lack2", size = 0.4, tint = [0.10, 0.83, 0.96], metal = 0.2 }
+wear = 0.9
+
+# ---------------- Things from Poly Haven (CC0)
+[pvp_barrel]
+a = { set = "pvp_barrel", uv = true, tint = [0.46, 0.50, 0.50] }
+wear = 0
+two_sided = true
+[pvp_barrel_03]
+a = { set = "pvp_barrel_03", uv = true, tint = [0.66, 0.68, 0.66] }
+wear = 0
+two_sided = true
+[pvp_ammo_box]
+a = { set = "pvp_ammo_box", uv = true, tint = [0.70, 0.76, 0.70] }
+wear = 0
+two_sided = true
+[pvp_cardboard_box]
+a = { set = "pvp_cardboard_box", uv = true, metal = 0 }
+wear = 0
+two_sided = true
+[pvp_cement_bag]
+a = { set = "pvp_cement_bag", uv = true, tint = [0.55, 0.64, 0.66], metal = 0 }
+wear = 0
+two_sided = true
+[pvp_barrier]
+a = { set = "pvp_barrier", uv = true, metal = 0 }
+wear = 0
+two_sided = true
+[pvp_barrier_02]
+a = { set = "pvp_barrier_02", uv = true, metal = 0 }
+wear = 0
+two_sided = true
+[pvp_covered_car_covered_car]
+a = { set = "pvp_covered_car_covered_car", uv = true }
+wear = 0
+two_sided = true
+[pvp_covered_car_covered_car_2]
+a = { set = "pvp_covered_car_covered_car_2", uv = true }
+wear = 0
+two_sided = true
+[pvp_drill_press]
+a = { set = "pvp_drill_press", uv = true }
+wear = 0
+two_sided = true
+[pvp_hand_truck]
+a = { set = "pvp_hand_truck", uv = true }
+wear = 0
+two_sided = true
+[pvp_hanging_lamp_hanging_industrial_lamp]
+a = { set = "pvp_hanging_lamp_hanging_industrial_lamp", uv = true }
+wear = 0
+two_sided = true
+emissive = [18.0764, 16.8272, 13.5801]
+glow_mask = 1
+[pvp_hanging_lamp_hanging_industrial_lamp_glass]
+a = { set = "pvp_putz", size = 0.5, tint = [0.30, 0.32, 0.30], rough = 0.35, bump = 0.2 }
+wear = 0
+two_sided = true
+emissive = [1.0, 0.82, 0.55]
+[pvp_wall_lamp_industrial_wall_lamp]
+a = { set = "pvp_wall_lamp_industrial_wall_lamp", uv = true, metal = 0 }
+wear = 0
+two_sided = true
+emissive = [60.3827, 53.6355, 42.4718]
+glow_mask = 1
+[pvp_wall_lamp_industrial_wall_lamp_glass]
+a = { set = "pvp_putz", size = 0.5, tint = [0.30, 0.32, 0.30], rough = 0.35, bump = 0.2 }
+wear = 0
+two_sided = true
+emissive = [1.0, 0.82, 0.55]
+[pvp_extinguisher_korean_fire_extinguisher_01_body]
+a = { set = "pvp_extinguisher_korean_fire_extinguisher_01_body", uv = true }
+wear = 0
+two_sided = true
+[pvp_extinguisher_korean_fire_extinguisher_01_glass]
+a = { set = "pvp_putz", size = 0.5, tint = [0.30, 0.32, 0.30], rough = 0.35, bump = 0.2 }
+wear = 0
+two_sided = true
+[pvp_extinguisher_korean_fire_extinguisher_01_paper]
+a = { set = "pvp_extinguisher_korean_fire_extinguisher_01_paper", uv = true }
+wear = 0
+[pvp_ladder]
+a = { set = "pvp_ladder", uv = true }
+wear = 0
+two_sided = true
+[pvp_jerrycan]
+a = { set = "pvp_jerrycan", uv = true }
+wear = 0
+two_sided = true
+[pvp_tool_chest]
+a = { set = "pvp_tool_chest", uv = true }
+wear = 0
+two_sided = true
+[pvp_trash_can_metal_trash_can]
+a = { set = "pvp_trash_can_metal_trash_can", uv = true }
+wear = 0
+two_sided = true
+[pvp_trash_can_metal_trash_can_rust]
+a = { set = "pvp_trash_can_metal_trash_can_rust", uv = true }
+wear = 0
+two_sided = true
+[pvp_trash_can_metal_trash_can_rust_2]
+a = { set = "pvp_trash_can_metal_trash_can_rust_2", uv = true }
+wear = 0
+two_sided = true
+[pvp_compressor_old_military_compressor]
+a = { set = "pvp_compressor_old_military_compressor", uv = true }
+wear = 0
+two_sided = true
+[pvp_compressor_old_military_compressor_glass]
+a = { set = "pvp_putz", size = 0.5, tint = [0.30, 0.32, 0.30], rough = 0.35, bump = 0.2 }
+wear = 0
+two_sided = true
+[pvp_crate]
+a = { set = "pvp_crate", uv = true, tint = [0.60, 0.70, 0.70] }
+wear = 0
+two_sided = true
+[pvp_old_tyre]
+a = { set = "pvp_old_tyre", uv = true, metal = 0 }
+wear = 0
+two_sided = true
+[pvp_overhead_crane_overhead_crane_trim]
+a = { set = "pvp_overhead_crane_overhead_crane_trim", uv = true }
+wear = 0
+two_sided = true
+[pvp_overhead_crane_overhead_crane]
+a = { set = "pvp_overhead_crane_overhead_crane", uv = true }
+wear = 0
+two_sided = true
+[pvp_generator_portable_generator]
+a = { set = "pvp_generator_portable_generator", uv = true }
+wear = 0
+two_sided = true
+[pvp_generator_portable_generator_glass]
+a = { set = "pvp_putz", size = 0.5, tint = [0.30, 0.32, 0.30], rough = 0.35, bump = 0.2 }
+wear = 0
+two_sided = true
+[pvp_welding_cart_portable_welding_cart]
+a = { set = "pvp_welding_cart_portable_welding_cart", uv = true }
+wear = 0
+two_sided = true
+[pvp_welding_cart_portable_welding_cart_glass]
+a = { set = "pvp_putz", size = 0.5, tint = [0.30, 0.32, 0.30], rough = 0.35, bump = 0.2 }
+wear = 0
+two_sided = true
+[pvp_power_box]
+a = { set = "pvp_power_box", uv = true }
+wear = 0
+two_sided = true
+[pvp_propane_tank]
+a = { set = "pvp_propane_tank", uv = true }
+wear = 0
+[pvp_trashbag]
+a = { set = "pvp_trashbag", uv = true, metal = 0 }
+wear = 0
+two_sided = true
+[pvp_utility_box]
+a = { set = "pvp_utility_box", uv = true }
+wear = 0
+two_sided = true
+[pvp_militarybox]
+a = { set = "pvp_militarybox", uv = true, tint = [0.52, 0.66, 0.62] }
+wear = 0
+two_sided = true
+[pvp_rack]
+a = { set = "pvp_rack", uv = true }
+wear = 0
+two_sided = true
+
+# ---------------- Weapons. Steel, brass and walnut come from art/labor/pvp/stahl.py
+[pvp_waffe_stahl]
+a = { set = "pvp_brueniert", size = 0.22, tint = [2.4, 2.45, 2.55], metal = 0.45, bump = 0.8, detail = 0 }
+wear = 0.35
+contact = 0
+[pvp_waffe_blank]
+a = { set = "pvp_blank", size = 0.16, bump = 0.7, detail = 0 }
+wear = 0.25
+contact = 0
+[pvp_messing]
+a = { set = "pvp_blank", size = 0.09, tint = [1.12, 0.80, 0.36], bump = 0.5, detail = 0 }
+wear = 0.3
+contact = 0
+[pvp_waffe_schwarz]
+a = { set = "animation_leder", size = 0.10, tint = [0.24, 0.24, 0.25], rough = 0.95, metal = 0, detail = 0 }
+wear = 0.2
+contact = 0
+[pvp_waffe_holz]
+a = { set = "pvp_nuss", size = 0.30, bump = 0.8, detail = 0 }
+wear = 0.35
+contact = 0
+[pvp_waffe_leder]
+a = { set = "animation_leder", size = 0.16, tint = [0.62, 0.42, 0.28], bump = 1.2, detail = 0 }
+wear = 0.6
+contact = 0
+[pvp_waffe_rot]
+a = { set = "animation_leder", size = 0.12, tint = [2.0, 0.22, 0.16], rough = 0.7, bump = 0.2, detail = 0 }
+wear = 0.3
+contact = 0
+[pvp_waffe_glas]
+a = { set = "pvp_blank", size = 0.3, tint = [0.02, 0.03, 0.05], rough = 0.15, metal = 0, bump = 0, detail = 0 }
+wear = 0
+contact = 0
+[pvp_gewehr]
+a = { set = "pvp_gewehr", uv = true, tint = [0.62, 0.70, 0.74] }
+wear = 0
+two_sided = true
+[pvp_gewehr_accesories]
+a = { set = "pvp_gewehr_accesories", uv = true }
+wear = 0
+two_sided = true
+[pvp_pistole]
+a = { set = "pvp_pistole", uv = true }
+wear = 0
+two_sided = true
+[pvp_machete]
+a = { set = "pvp_machete", uv = true }
+wear = 0
+two_sided = true
+[pvp_granate]
+a = { set = "pvp_granate", uv = true }
+wear = 0
+two_sided = true
+
+# Bullet holes: flat discs, the cut comes from the texture (art/labor/pvp/loecher.py)
+[pvp_loch_stein]
+a = { set = "pvp_loch_stein", uv = true }
+cutout = true
+wear = 0
+contact = 0
+[pvp_loch_metall]
+a = { set = "pvp_loch_metall", uv = true }
+cutout = true
+wear = 0
+contact = 0
+[pvp_loch_holz]
+a = { set = "pvp_loch_holz", uv = true }
+cutout = true
+wear = 0
+contact = 0

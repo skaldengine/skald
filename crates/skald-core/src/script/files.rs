@@ -11,7 +11,7 @@ use std::{
 pub(super) type Read = Rc<RefCell<Vec<PathBuf>>>;
 
 /// Mitgelieferte Bausteine, erreichbar mit `require("skald/…")`
-pub const STD: [(&str, &str); 52] = [
+pub const STD: [(&str, &str); 97] = [
     ("skald/creature", include_str!("../../lua/creature.luau")),
     ("skald/crowd", include_str!("../../lua/crowd.luau")),
     ("skald/combat", include_str!("../../lua/combat.luau")),
@@ -64,6 +64,51 @@ pub const STD: [(&str, &str); 52] = [
     ("skald/ui", include_str!("../../lua/ui.luau")),
     ("skald/ui/layout", include_str!("../../lua/ui/layout.luau")),
     ("skald/ui/focus", include_str!("../../lua/ui/focus.luau")),
+    ("skald/arms", include_str!("../../lua/arms/init.luau")),
+    ("skald/arms/check", include_str!("../../lua/arms/check.luau")),
+    ("skald/arms/desc", include_str!("../../lua/arms/desc.luau")),
+    ("skald/arms/gun", include_str!("../../lua/arms/gun.luau")),
+    ("skald/arms/shell", include_str!("../../lua/arms/shell.luau")),
+    ("skald/arms/blast", include_str!("../../lua/arms/blast.luau")),
+    ("skald/ability", include_str!("../../lua/ability/init.luau")),
+    ("skald/ability/desc", include_str!("../../lua/ability/desc.luau")),
+    ("skald/ability/buffs", include_str!("../../lua/ability/buffs.luau")),
+    ("skald/ability/kinds", include_str!("../../lua/ability/kinds.luau")),
+    ("skald/ability/run", include_str!("../../lua/ability/run.luau")),
+    ("skald/shooter", include_str!("../../lua/shooter/init.luau")),
+    ("skald/shooter/walk", include_str!("../../lua/shooter/walk.luau")),
+    ("skald/shooter/fire", include_str!("../../lua/shooter/fire.luau")),
+    ("skald/shooter/impact", include_str!("../../lua/shooter/impact.luau")),
+    ("skald/shooter/carry", include_str!("../../lua/shooter/carry.luau")),
+    ("skald/shooter/past", include_str!("../../lua/shooter/past.luau")),
+    ("skald/shooter/show", include_str!("../../lua/shooter/show.luau")),
+    ("skald/shooter/far", include_str!("../../lua/shooter/far.luau")),
+    ("skald/shooter/keys", include_str!("../../lua/shooter/keys.luau")),
+    ("skald/match/wire", include_str!("../../lua/match/wire.luau")),
+    ("skald/match/drive", include_str!("../../lua/match/drive.luau")),
+    ("skald/match/server", include_str!("../../lua/match/server.luau")),
+    ("skald/match/client", include_str!("../../lua/match/client.luau")),
+    ("skald/match/online", include_str!("../../lua/match/online.luau")),
+    ("skald/shooter/play", include_str!("../../lua/shooter/play.luau")),
+    ("skald/shooter/hands", include_str!("../../lua/shooter/hands.luau")),
+    ("skald/ai/gunner", include_str!("../../lua/ai/gunner.luau")),
+    ("skald/ai/gunner/aim", include_str!("../../lua/ai/gunner/aim.luau")),
+    ("skald/ai/gunner/legs", include_str!("../../lua/ai/gunner/legs.luau")),
+    ("skald/ai/gunner/wits", include_str!("../../lua/ai/gunner/wits.luau")),
+    ("skald/match", include_str!("../../lua/match/init.luau")),
+    ("skald/match/desc", include_str!("../../lua/match/desc.luau")),
+    ("skald/match/flow", include_str!("../../lua/match/flow.luau")),
+    ("skald/match/modes", include_str!("../../lua/match/modes.luau")),
+    ("skald/match/flag", include_str!("../../lua/match/flag.luau")),
+    ("skald/match/thing", include_str!("../../lua/match/thing.luau")),
+    ("skald/match/bomb", include_str!("../../lua/match/bomb.luau")),
+    ("skald/match/spawns", include_str!("../../lua/match/spawns.luau")),
+    ("skald/match/board", include_str!("../../lua/match/board.luau")),
+    ("skald/match/board/places", include_str!("../../lua/match/board/places.luau")),
+    ("skald/match/board/talk", include_str!("../../lua/match/board/talk.luau")),
+    ("skald/match/news", include_str!("../../lua/match/news.luau")),
+    ("skald/match/replay", include_str!("../../lua/match/replay.luau")),
+    ("skald/match/trials", include_str!("../../lua/match/trials.luau")),
 ];
 
 /// Was `require` schon geladen hat
@@ -77,6 +122,15 @@ pub(super) fn register(lua: &Lua, game: &Path, seen: &Read) -> R<()> {
     lua.set_app_data(Loaded(loaded.clone()));
     let (dir, read) = (game.to_path_buf(), seen.clone());
     g.set("require", lua.create_function(move |lua, n: String| require(lua, n, &loaded, &dir, &read))?)?;
+    let dir = game.to_path_buf();
+    // Namen aller Tabellen eines Ordners, z. B. alle Waffen
+    let names = move |_: &Lua, n: String| {
+        let all = crate::files::list(dir.join(n)).into_iter().filter(|p| p.extension().is_some_and(|x| x == "toml"));
+        let mut all: Vec<_> = all.filter_map(|p| Some(p.file_stem()?.to_string_lossy().into_owned())).collect();
+        all.sort();
+        Ok(all)
+    };
+    g.set("folder", lua.create_function(names)?)?;
     let (dir, read) = (game.to_path_buf(), seen.clone());
     g.set("data", lua.create_function(move |lua, n: String| data(lua, &n, &dir, &read))?)
 }
@@ -107,7 +161,9 @@ fn require(lua: &Lua, n: String, loaded: &Table, game: &Path, seen: &Read) -> R<
 }
 /// Für die Arbeit an den Bausteinen selbst: SKALD_LUA nennt den Ordner, aus dem sie statt aus dem Programm kommen
 fn fresh(n: &str, seen: &Read) -> Option<String> {
-    let p = Path::new(&std::env::var_os("SKALD_LUA")?).join(format!("{}.luau", n.strip_prefix("skald/")?));
+    let (dir, n) = (std::env::var_os("SKALD_LUA")?, n.strip_prefix("skald/")?);
+    let at = |s: String| Path::new(&dir).join(s);
+    let p = Some(at(format!("{n}.luau"))).filter(|p| p.is_file()).unwrap_or_else(|| at(format!("{n}/init.luau")));
     let s = std::fs::read_to_string(&p).ok()?;
     seen.borrow_mut().push(p);
     Some(s)

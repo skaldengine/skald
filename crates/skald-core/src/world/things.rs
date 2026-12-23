@@ -21,6 +21,8 @@ pub const SHINES: What = 8;
 pub const NAMED: What = 16;
 /// Seil oder Leiter
 pub const CLIMB: What = 32;
+/// Vor das Auge gehalten, siehe `lens.rs`
+pub const HELD: What = 64;
 /// Angefasst seit Beginn dieses Bildes
 const NOW: What = 1 << 13;
 /// Angefasst im Bild davor
@@ -42,6 +44,7 @@ fn what(e: &Entity) -> What {
         | bit(e.light.is_some() || e.fire.is_some(), SHINES)
         | bit(!e.name.is_empty(), NAMED)
         | bit(e.rope.is_some() || e.ladder.is_some(), CLIMB)
+        | bit(e.held.is_some(), HELD)
 }
 
 /// Lesen geht wie bei einer Liste. Wer eines ändern will, nimmt `things[i]` oder `iter_mut`: Beides setzt die Marke.
@@ -172,6 +175,14 @@ impl Things {
     pub fn iter_mut(&mut self) -> std::slice::IterMut<'_, Entity> {
         self.mark.iter_mut().for_each(|m| *m |= NOW | ROUND);
         self.all.iter_mut()
+    }
+    /// Alle geliehen, ohne dass es jemand merkt: nur für den, der sie danach wieder genauso hinstellt
+    pub(crate) fn lent(&mut self) -> &mut [Entity] {
+        &mut self.all
+    }
+    pub(crate) fn truncate(&mut self, n: usize) {
+        self.all.truncate(n);
+        self.mark.truncate(n);
     }
     /// Alle mit ihren Marken herausnehmen
     pub(super) fn take(&mut self) -> impl Iterator<Item = (Entity, What)> + use<> {

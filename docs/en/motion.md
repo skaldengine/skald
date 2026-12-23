@@ -134,7 +134,7 @@ The way of the recording moves the character like `move` in a clip of poses. Eve
 | `e.state`, `e.motion` | Current state, and recording that plays. Read only. |
 | `e.heading` | Where the character is turning to, in degrees. `turn()` sets it. |
 | `e:play(clip, { to, yaw, from, until, most, within })` | Arrive exactly, see below |
-| `e:overlay(slot, clip, { fade, speed, weight })` | Put a clip on top, for example a wave or a limp. One per slot, `nil` takes it away. |
+| `e:overlay(slot, clip, { fade, speed, weight })` | Put a clip on top, for example a wave or a limp. One per slot, `nil` takes it away. A clip with one key is a pose and stays, others end by themselves unless they have `loop`. |
 | `e:reach("hand_r", target, { fade, weight, rot, at, bone })` | Bring a hand to a place in the world or to an entity and keep it there. `nil` lets go. |
 | `e:aim(target)`, `world:pair(name, a, b)` | [Aiming](moves.md#aiming), [two characters](moves.md#two-characters) at once |
 
