@@ -96,6 +96,11 @@ fn a_boat_takes_its_deck_and_its_passenger_along() {
     y.run(0.5);
     let x = y.num("world:find('boat').pos.x");
     assert!((x - 12.0).abs() < 1.0, "after loading the boat is at x = {x}");
+    // Ohne Deck schwimmt und fährt es weiter
+    y.eval("world:find('boat'):collider(false) world:find('boat'):sail(1, 0)");
+    y.run(4.0);
+    let (z, h) = (y.num("world:find('boat').pos.z"), y.num("world:find('boat').pos.y"));
+    assert!(z < -2.0 && (h - 1.5).abs() < 0.8, "without its deck the boat is at z = {z}, y = {h}");
 }
 #[test]
 fn a_lamp_on_a_moved_beam_keeps_its_rope_after_loading() {

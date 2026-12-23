@@ -1,15 +1,12 @@
 //! Welcher Durchgang rechnet die Materialien? Lack, `fabric` und weitere Lagen kennt nur der größere, siehe
 //! `shaders/geometry_resolve.slang`. Allein dass ihr Code dasteht, kostet Zeit. Deshalb läuft er nur, solange etwas in
 //! der Szene ihn braucht, nicht schon, weil es irgendwo im Spiel ein Auto gibt.
-use super::{Resources, flags, own::OWN};
+use super::{Once, Resources, flags, own::OWN};
 use crate::{
     Instance, View,
     gpu_types::{LayerGpu, MaterialGpu},
 };
-use std::{
-    collections::{BTreeMap, HashSet},
-    sync::Arc,
-};
+use std::{collections::BTreeMap, sync::Arc};
 
 /// Welche Netze solche Materialien tragen
 #[derive(Default)]
@@ -45,11 +42,11 @@ impl Resources {
             return true;
         }
         // Umgefärbtes trägt andere Materialien als sein Netz, Gleiches wird nur einmal gefragt
-        let mut asked = HashSet::new();
+        let mut asked = Once::default();
         let mut one = |i: u32, paint: &Option<Arc<BTreeMap<String, String>>>| match paint {
             None => mesh(i),
             Some(p) => {
-                asked.insert((i, Arc::as_ptr(p) as usize))
+                asked.is_new(i, p)
                     && self.meshes[i as usize]
                         .material_names
                         .iter()

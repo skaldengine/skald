@@ -1,5 +1,5 @@
 //! Was Licht durchlässt: ganze Netze und einzelne Dinge, dazu die Werte eines Materials.
-use super::{MaterialDesc, Resources, glass};
+use super::{MaterialDesc, Once, Resources, glass};
 use crate::gpu_types::GlassGpu;
 use anyhow::{Result, ensure};
 use bytemuck::Zeroable;
@@ -15,7 +15,8 @@ impl Resources {
     }
     /// Lässt irgendetwas in diesem Bild Licht durch?
     pub(crate) fn any_clear(&self, v: &crate::View) -> bool {
-        v.instances.iter().any(|i| self.is_clear(i))
+        let mut asked = Once::default();
+        v.instances.iter().any(|i| i.paint.as_ref().is_none_or(|p| asked.is_new(i.mesh, p)) && self.is_clear(i))
             || v.fields.iter().any(|f| self.is_clear_field(f))
             || v.growth.as_ref().is_some_and(|g| g.is_clear(self))
     }

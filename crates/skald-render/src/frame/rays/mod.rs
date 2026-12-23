@@ -4,7 +4,7 @@ mod parts;
 
 pub use parts::{Found, Look, One, mark};
 
-use super::{bend::Movable, eye::Eye, figures::Skins};
+use super::{bend::Movable, eye::Eye, figures::Skins, instances::Lists};
 use crate::{
     Instance,
     gpu_types::{InstanceGpu, rows},
@@ -82,16 +82,10 @@ impl Rays {
     }
 }
 
-/// Einträge der Raytracing-Welt für alle Dinge
-pub fn things(
-    res: &mut Resources,
-    eye: &Eye,
-    things: &[Instance],
-    skins: &Skins,
-    table: &mut Vec<InstanceGpu>,
-    n: u64,
-) -> Rays {
-    let mut found: Vec<Found> = vec![];
+/// Einträge der Raytracing-Welt für alle Dinge. In `lists` steht ihre Tabelle
+pub fn things(res: &mut Resources, eye: &Eye, things: &[Instance], skins: &Skins, lists: &mut Lists, n: u64) {
+    let Lists { table, rays: out, found } = lists;
+    out.clear();
     found.resize_with(things.len().div_ceil(GRAIN), Found::default);
     let (look, skinned) = (Look::new(res, eye.pos), &res.skinned[..]);
     let mut work: Vec<(&mut Found, &mut [InstanceGpu])> = found.iter_mut().zip(table.chunks_mut(GRAIN)).collect();
@@ -103,12 +97,12 @@ pub fn things(
         found.tidy();
     });
     drop(work);
-    let mut out = Rays { all: Vec::with_capacity(things.len()), ..Default::default() };
-    for f in &mut found {
-        f.pour(table, &mut out);
+    for f in found {
+        f.pour(table, out);
         mark(res, &f.used, &f.wants, n);
+        f.used.clear();
+        f.wants.clear();
     }
-    out
 }
 
 /// Ein Ding. `k`: seine Zeile

@@ -6,7 +6,7 @@ mod size;
 use crate::{
     Look, Overlay, Pictures, Quality, Upscaler, Upscaling, View, WaterSet,
     fields::Fields,
-    frame::{Counts, Effects, Inner, Last, Levels, Method, Targets, Wish, flat::Flat},
+    frame::{Counts, Effects, Inner, Last, Levels, Lists, Method, Targets, Wish, flat::Flat},
     res::Resources,
     sides::Solid,
 };
@@ -51,6 +51,8 @@ pub struct Renderer {
     pub fire_tex: (u32, u32),
     _noise: Image,
     pub(crate) last: Last,
+    /// Große Listen des letzten Bildes, nur ihr Speicher zählt
+    pub(crate) lists: Lists,
     /// Werte für Shader des Spiels, jetzt und im letzten Bild
     pub(crate) own: crate::own::Table,
     /// Summe der Verschiebungen seit dem letzten Schnitt, siehe [`Self::shift`]
@@ -110,6 +112,7 @@ impl Renderer {
             font: 0,
             fire_tex: (0, 0),
             last: Last::default(),
+            lists: Lists::default(),
             own: Default::default(),
             origin: Vec3::ZERO,
             n: 0,
