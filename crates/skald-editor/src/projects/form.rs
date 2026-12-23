@@ -227,7 +227,7 @@ fn field(ui: &mut Ui, t: &mut String, w: f32) -> Response {
 fn icon(kind: &str) -> &'static str {
     match kind {
         "cards" => icons::CARDS,
-        "firstperson" => icons::CROSSHAIR,
+        "arena" | "firstperson" => icons::CROSSHAIR,
         "platformer" | "platformer2d" => icons::STAIRS,
         "puzzle" => icons::PUZZLE_PIECE,
         "racing" => icons::FLAG_CHECKERED,
