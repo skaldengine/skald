@@ -3,18 +3,22 @@
 #pragma once
 #include "brdf.slang"
 #include "common.slang"
+#include "lamp_cell.slang"
+#include "lamp_shape.slang"
 #include "math.slang"
 
-/// Licht einer Lampe auf eine Fläche, die ihr zugewandt ist
-float3 lamp(Light l, float3 p, out float3 d, out float dist) {
-    d = l.pos - p;
-    float d2 = dot(d, d);
-    dist = sqrt(d2);
-    d /= max(dist, 1e-4);
-    if (d2 > l.range * l.range) return 0;
-    float w = sq(saturate(1 - sq(d2 / (l.range * l.range)))) / (d2 + l.radius * l.radius);
-    if (l.cone > 0) w *= smoothstep(l.cone, lerp(l.cone, 1, .35), dot(-d, l.dir));
-    return l.color * w;
+/// Licht einer Lampe auf eine Fläche, die ihr zugewandt ist, gemessen an ihrer Mitte. at: Eintrag im Lichtgitter,
+/// wide: wie groß sie von dort aussieht
+float3 lamp(Frame* f, uint at, float3 p, out float3 d, out float wide) {
+    Entry e = f->lamps->entries[at];
+    Light l = f->lights[e.light & 0xffff];
+    d = 0;
+    wide = 0;
+    if ((l.flags & 1) == 0) return 0; // Haut und Haar hören auf den ersten Lichtkanal
+    Ray2Lamp r = to_lamp(l, p, any_centre(l));
+    d = r.dir;
+    wide = (l.kind == L_RECT || l.kind == L_DISC ? l.size.x * .8 : l.radius) / max(r.dist, .05);
+    return r.e * e.weight;
 }
 /// Gewicht einer Lampe bei der Auswahl. Haut: von vorn, Haar: von überall
 float share(float3 n, float3 d, float wrap) { return saturate((dot(n, d) + wrap) / (1 + wrap)); }
@@ -24,8 +28,9 @@ static const float WRAP_SKIN = .15, WRAP_HAIR = 1;
 float3 arrives(Frame* f, float3 p, float3 n, float wrap, float3 lit) {
     float3 all = 0, d;
     float di;
-    for (uint k = 0; k < f->light_count; k++) {
-        float3 e = lamp(f->lights[k], p, d, di);
+    Cell c = cell_at(f, p);
+    for (uint k = 0; k < c.n; k++) {
+        float3 e = lamp(f, c.at + k, p, d, di);
         all += e * share(n, d, wrap);
     }
     return saturate(lit / max(all, 1e-6));
@@ -36,8 +41,9 @@ float3 on_skin(Frame* f, float3 p, float3 n, float3 ng, float ao, float3 diff, f
     float3 c = diff * pow(max(ao, .02), float3(.55, .85, 1));
     float3 got = arrives(f, p, ng, WRAP_SKIN, lit), sum = 0, d;
     float di;
-    for (uint k = 0; k < f->light_count; k++) {
-        float3 e = lamp(f->lights[k], p, d, di);
+    Cell near = cell_at(f, p);
+    for (uint k = 0; k < near.n; k++) {
+        float3 e = lamp(f, near.at + k, p, d, di);
         sum += e * saturate(dot(n, d));
     }
     c += sum * got / PI;

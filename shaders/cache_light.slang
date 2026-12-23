@@ -5,7 +5,7 @@
 #include "trace.slang"
 
 /// Sonne und eine ausgewählte Lampe mit Schatten, als Beleuchtung / PI. fresh: wie sehr sich die Lampe gerade ändert
-float3 direct_at(Frame* f, float3 p, float3 n, float lift, inout uint s, out float fresh) {
+float3 direct_at(Frame* f, float3 p, float3 n, float lift, uint channels, inout uint s, out float fresh) {
     fresh = 0;
     float3 o = p + n * lift, c = 0;
     float nl = dot(n, f->sun_dir);
@@ -17,7 +17,7 @@ float3 direct_at(Frame* f, float3 p, float3 n, float lift, inout uint s, out flo
         if (!shadowed(f, o, normalize(f->sun_dir + t * r * cos(a) + b * r * sin(a)), .0005, far, 1))
             c += f->sun_color * cloud_shade(f, p) * nl / PI;
     }
-    c += lamp_at(f, p, n, o, 1, s, fresh);
+    c += lamp_at(f, p, n, o, channels, 1, s, fresh);
     return c;
 }
 /// Leuchtdichte, die ein Strahl findet, der bei p beginnt
@@ -27,7 +27,8 @@ float3 bounce_from(Frame* f, float3 o, float3 d, inout uint s, out Hit h) {
     float3 e;
     if (!cache_read(f, h.pos, h.n, s, e)) {
         float fresh;
-        e = direct_at(f, h.pos, h.n, .004 + h.t * .001, s, fresh) + ambient_at(f, h.pos, h.n);
+        e = direct_at(f, h.pos, h.n, .004 + h.t * .001, h.channels, s, fresh) + ambient_at(f, h.pos, h.n);
     }
-    return e * lerp(h.albedo, h.albedo * .6, h.metal) + h.emissive;
+    // Das Leuchten von Lampen ist ihr direktes Licht, und das rechnet jeder selbst
+    return e * lerp(h.albedo, h.albedo * .6, h.metal) + (h.lamp ? float3(0) : h.emissive);
 }

@@ -18,7 +18,7 @@ gpu_budget_ms = 15   # optional, default 90 % of the frame time
 
 The player chooses a [quality](settings.md#quality), and the first start chooses it for them. Build and measure at `high`, which is what the dev mode shows, then look at `low` once: `skald settings graphics.preset low`.
 
-Five more values exist only for trying things out, through `skald set`. They last until the next change of the settings:
+Six more values exist only for trying things out, through `skald set`. They last until the next change of the settings:
 
 | Key | Default | |
 |---|---|---|
@@ -26,6 +26,7 @@ Five more values exist only for trying things out, through `skald set`. They las
 | `quality.gi` | true | Indirect light |
 | `quality.lod` | 2.2 | Permitted geometry error in pixels |
 | `quality.sharpen` | 0.55 | |
+| `quality.reference` | false | Average the light of all frames since the camera stopped instead of denoising it, see [Lights](lights.md#cost) |
 | `quality.weather` | 1 | Steps through [clouds](weather.md) and number of drops and flakes, 0.4 to 2 |
 
 ## Reading `skald perf`
@@ -47,6 +48,7 @@ skald perf --at gate --memory
   "clusters": 43587,
   "triangles": 1803454,
   "vram_mb": [5677, 7007],
+  "lights": { "on": 28, "visible": 3 },
   "warnings": []
 }
 ```
@@ -61,10 +63,12 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 | `geometry` | Drawing geometry | Leaves, needles or grass close to the camera, many layers behind each other | Coarser model, fewer thin parts |
 | `materials` | Evaluating materials, once per pixel | Depends mostly on resolution | Fewer layers per material |
 | `recheck` | Second visibility pass | Fast camera, many things becoming visible | |
+| `lamps` | Choosing a lamp for every pixel | Many lamps that reach the same place | Smaller `range` |
 | `light (rt)` | Tracing rays | Dense foliage | `rt = false` on small plants, in `[[scatter]]` and `[[entity]]` |
 | `denoise` | Denoising | Depends only on resolution | `quality.scale` to compare |
 | `characters`, `world (rt)` | Skinning, ray tracing structures | Many characters at once | Fewer characters near the camera |
-| `fog` | Volumetric fog | Constant | |
+| `fog` | Volumetric fog | Constant, less when walls are near | |
+| `dust` | Motes in the air | Only with `dust` | |
 | `waves`, `river`, `water` | Waves, current and spray, water surface | Water that fills the screen | |
 | `tracks+sky`, `particles`, `composite`, `upscale`, `post` | Snow tracks and sky, particles, composition, upscaling, post-processing | Small and mostly constant | |
 

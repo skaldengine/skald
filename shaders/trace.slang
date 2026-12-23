@@ -5,6 +5,7 @@
 #include "cache_cell.slang"
 #include "cloud_shade.slang"
 #include "common.slang"
+#include "lamp_seen.slang"
 #include "lights.slang"
 #include "math.slang"
 #include "noise.slang"
@@ -21,6 +22,8 @@ struct Hit {
     float rough, metal, t;
     bool sky;
     bool back; // Rückseite: Der Strahl kommt aus dem Inneren
+    bool lamp; // gehört zu einer Lampe, siehe I_LAMP
+    uint channels;
 };
 /// Der Strahl hat nichts getroffen
 Hit nothing(float tmax) {
@@ -76,6 +79,8 @@ Hit hit_at(Frame* f, uint inst, uint prim, float2 bc, float3 o, float3 d, float 
                                          : lp.xy;
     float lod = clamp(log2(max(h.t * cone * mt.a.tile * tex_size(mt.a.base), 1)), 0, 9);
     h.albedo = T2[NonUniformResourceIndex(mt.a.base)].SampleLevel(S_REPEAT, uv * mt.a.tile, lod).rgb * mt.a.tint.rgb;
+    h.lamp = (i->flags & I_LAMP) != 0;
+    h.channels = i->channels;
     h.rough = mt.mean_rough;
     h.metal = mt.mean_metal;
     if ((mt.flags & M_LAYER_B) != 0)
@@ -95,43 +100,48 @@ Hit hit_at(Frame* f, uint inst, uint prim, float2 bc, float3 o, float3 d, float 
 /// Was an einem Treffer außer Sonne und Lampen ankommt. Ohne Lichtfeld eine grobe Schätzung
 float3 guess(Frame* f, Hit h) { return ambient_at(f, h.pos, h.n) * (f->indirect->on != 0 ? 1 : .6); }
 /// Eine Lampe auswählen, Beleuchtung / PI. shade: mit Schatten, fresh: wie sehr sie sich gerade ändert
-float3 lamp_at(Frame* f, float3 p, float3 n, float3 o, uint shade, inout uint s, out float fresh) {
+float3 lamp_at(Frame* f, float3 p, float3 n, float3 o, uint channels, uint shade, inout uint s, out float fresh) {
     fresh = 0;
     Light l;
     float3 ld, e;
     float di;
-    if (!pick_light(f, p, n, s, l, ld, di, e, float2(rnd(s), rnd(s)))) return 0;
-    return shade != 0 && shadowed(f, o, ld, .0005, di - max(.03, l.radius * 1.2), 1) ? float3(0) : e / PI;
+    if (!pick_light(f, p, n, s, l, ld, di, e, float2(rnd(s), rnd(s)), channels)) return 0;
+    fresh = l.fresh;
+    return shade != 0 && shadowed(f, o, ld, .0005, free_way(l, di), 1) ? float3(0) : e / PI;
 }
 
 /// Farbe eines getroffenen Punkts. Nutzt wenn möglich das letzte Bild, das enthält bereits alle weiteren Abpraller.
-/// sharp: 1 = Spiegelbild, dort zählt jede Schattenkante. Alles andere fragt den Lichtspeicher
-float3 shade(Frame* f, Hit h, float3 d, inout uint s, bool sharp = false) {
+/// own: Anteil, zu dem das Leuchten von Lampen zählt. 0, wenn ihr Licht schon direkt gerechnet ist
+/// sharp: Spiegelbild, dort zählt jede Schattenkante. Alles andere fragt den Lichtspeicher
+float3 shade(Frame* f, Hit h, float3 d, inout uint s, float own = 1, bool sharp = false) {
     FRESH = false;
     if (h.sky) return sky_map(f, d, 1);
     float3 o = h.pos + h.n * (.004 + h.t * .001);
-    if (f->reset == 0) {
+    if (f->reset == 0 && !(h.lamp && own < 1)) {
         float4 q = mul(f->vp_prev, float4(h.pos, 1));
         if (q.w > f->near) {
             float2 uv = q.xy / q.w * .5 + .5;
             if (all(uv > .01) && all(uv < .99)) {
                 float z = T2[PREV_DEPTH].SampleLevel(S_POINT, uv, 0).x;
-                if (abs(f->near / max(z, 1e-7) - q.w) < q.w * .015 + .01)
-                    return T2[PREV_HDR].SampleLevel(S_LINEAR, uv, 0).rgb;
+                if (abs(f->near / max(z, 1e-7) - q.w) < q.w * .015 + .01) {
+                    // Deckkraft 0: Davor leuchtet eine Lampe, die nicht im Tiefenbild steht
+                    float4 last = T2[PREV_HDR].SampleLevel(S_LINEAR, uv, 0);
+                    if (last.a > .9) return last.rgb;
+                }
             }
         }
     }
-    float3 body = lerp(h.albedo, h.albedo * .6, h.metal), c = 0;
-    if (!sharp && h.t > .25 && cache_read(f, h.pos, h.n, s, c)) return c * body + h.emissive;
+    float3 body = lerp(h.albedo, h.albedo * .6, h.metal), glow = h.emissive * (h.lamp ? own : 1), c = 0;
+    if (!sharp && h.t > .25 && cache_read(f, h.pos, h.n, s, c)) return c * body + glow;
     FRESH = true;
     c = 0;
     float nl = dot(h.n, f->sun_dir);
     if (nl > 0 && !shadowed(f, o, f->sun_dir, .0005, 200, 1)) c += f->sun_color * cloud_shade(f, h.pos) * nl / PI;
     float fresh;
-    c += lamp_at(f, h.pos, h.n, o, f->hit_shadows, s, fresh);
+    c += lamp_at(f, h.pos, h.n, o, h.channels, f->hit_shadows, s, fresh);
     // Rest: das Licht der Umgebung
     c += guess(f, h);
-    return c * body + h.emissive;
+    return c * body + glow;
 }
 
 #ifdef RAYS_PIPELINE

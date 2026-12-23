@@ -1,6 +1,6 @@
 //! Der Renderer von außen: anlegen, ein Bild rendern, es auslesen.
 use crate::{
-    Look, Quality, Upscaler, Upscaling, View, WaterSet,
+    Look, Pictures, Quality, Upscaler, Upscaling, View, WaterSet,
     frame::{Inner, Last, Passes, Targets, Wish, inner},
     res::Resources,
 };
@@ -49,6 +49,8 @@ pub struct Renderer {
     pub skies: HashMap<String, (u32, [f32; 3])>,
     /// Geladene Farbtabellen: Name → Nummer, Kennung des Inhalts
     pub luts: HashMap<String, (u32, u64)>,
+    /// Bilder und Profile für Lampen
+    pub pictures: Pictures,
 }
 
 impl Renderer {
@@ -80,6 +82,7 @@ impl Renderer {
             reset_next: 1,
             skies: HashMap::new(),
             luts: HashMap::new(),
+            pictures: HashMap::new(),
             pipelines,
             gpu: gpu.clone(),
         })
@@ -205,6 +208,11 @@ impl Renderer {
         d.chunks_exact_mut(4).for_each(|p| p[3] = 255);
         self.gpu.destroy_buffer(b);
         Ok((t.out[0], t.out[1], d))
+    }
+    /// Brennende Lampen und davon die mit gezeichneter Fläche
+    pub fn lamp_counts(&self) -> [u32; 2] {
+        let l = &self.passes.lighting.lamps.now;
+        [l.count, l.shown]
     }
     /// Ein HDR-Bild steht in anderer Kurve da. Die Aufnahme zeigt nur ungefähr, was zu sehen war
     fn capture_wide(&self, t: &Targets) -> Result<(u32, u32, Vec<u8>)> {

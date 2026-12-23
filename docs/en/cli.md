@@ -110,6 +110,7 @@ Renders one picture, or a sheet of several, without a window and without a runni
 | `--set KEY=VALUE` | – | An option of the player, for example `picture.motion_blur=50`. May be repeated. |
 | `--scale` | from the quality | Internal resolution |
 | `--memory` | off | List graphics memory |
+| `--reference` | 0 | Average the light of this many frames instead of denoising it, see [Lights](lights.md#cost) |
 | `-o`, `--out` | `cache/shot.png` | |
 
 ### `skald film --to SECS`

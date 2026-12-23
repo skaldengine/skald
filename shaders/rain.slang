@@ -2,6 +2,8 @@
 // allein aus der Zeit und dem Weg des Windes, nichts davon rechnet das Programm.
 #include "ambient.slang"
 #include "ground_maps.slang"
+#include "lamp_cell.slang"
+#include "lamp_shape.slang"
 #include "math.slang"
 #include "noise.slang"
 #include "roof.slang"
@@ -34,10 +36,14 @@ float3 lit(Frame* f, float3 p, float3 d, float durch) {
     float c = saturate(dot(d, f->sun_dir));
     float3 l = ambient_mean(f, p) * 1.05;
     l += f->sun_color * (.05 + durch * pow(c, 6)) + f->air->flash_color * f->air->flash * .02;
-    for (uint k = 0; k < min(f->light_count, 6u); k++) {
-        Light a = f->lights[k];
-        float d2 = dot(a.pos - p, a.pos - p);
-        l += a.color * sq(saturate(1 - sq(d2 / (a.range * a.range)))) / (d2 + a.radius * a.radius + .2) * .22;
+    Cell near = cell_at(f, p);
+    for (uint k = 0; k < min(near.n, 6u); k++) {
+        Entry e = f->lamps->entries[near.at + k];
+        Light a = f->lights[e.light & 0xffff];
+        float3 q = p - a.pos;
+        float d2 = dot(q, q);
+        l += a.color * beam(a, q / sqrt(max(d2, 1e-6)), .2) * fade_out(d2, a.range) * e.weight
+            / (d2 + a.radius * a.radius + .2) * .22;
     }
     return l;
 }

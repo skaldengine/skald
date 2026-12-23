@@ -124,8 +124,8 @@ mod tests {
     fn defaults_reach_into_optional_tables() {
         let e = Kind::Thing(ThingKind::Entity);
         let is = |p: &str, v: Value| assert!(equal(&default(e, "entity", p).unwrap(), &v), "{p}");
-        is("light.color", json!([1, 0.45, 0.14]));
-        is("light.color.1", json!(0.45));
+        is("light.dir", json!([0, -1, 0]));
+        is("light.dir.1", json!(-1));
         is("scale", json!(1));
         is("group", json!(""));
         assert!(default(e, "entity", "nosuch").is_none());

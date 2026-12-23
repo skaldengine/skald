@@ -6,7 +6,7 @@ use crate::{
     world::{AudioCmd, Event, World},
 };
 use glam::Vec3;
-use skald_render::LightGpu;
+use skald_render::Lamp;
 
 /// Schallgeschwindigkeit in m/s
 const SOUND: f32 = 343.0;
@@ -110,15 +110,15 @@ impl Weather {
         w.events.push(Event::Lightning { pos: at, distance: dist, ground });
     }
     /// Der Blitz beleuchtet das Land wie eine ferne, sehr starke Lampe
-    pub fn flash_light(&self) -> Option<LightGpu> {
+    pub fn flash_light(&self) -> Option<Lamp> {
         let k = self.storm.glow();
-        (k > 0.02).then(|| LightGpu {
-            pos: self.storm.at.into(),
+        (k > 0.02).then(|| Lamp {
+            id: 5 << 60,
+            pos: self.storm.at,
             radius: 60.0,
-            color: (COLOR * k * 2.6e7).into(),
+            color: COLOR * k * 2.6e7,
             range: 14_000.0,
-            dir: [0.0; 3],
-            cone: 0.0,
+            ..Default::default()
         })
     }
     /// Ort, Stärke und Farbe für die Wolken

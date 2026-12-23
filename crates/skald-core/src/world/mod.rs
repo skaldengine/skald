@@ -111,6 +111,8 @@ pub struct World {
     pub speech: Speech,
     models: HashMap<String, Arc<skald_asset::MeshInfo>>,
     materials: BTreeSet<String>,
+    /// Bilder für Lampen, die es gibt
+    pub pictures: BTreeSet<String>,
     chars: HashMap<String, Kind>,
     next: u32,
 }

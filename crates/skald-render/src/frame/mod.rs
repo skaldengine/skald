@@ -12,10 +12,12 @@ mod instances;
 mod later;
 mod lighting;
 mod mips;
+mod motes;
 mod particles;
 mod pipes;
 mod post;
 mod pyramid;
+mod reference;
 mod skin;
 mod sky;
 mod snap;
@@ -46,13 +48,15 @@ pub struct Passes {
     geometry: geometry::Geometry,
     figures: figures::Figures,
     pub(crate) indirect: indirect::Indirect,
-    lighting: lighting::Lighting,
+    pub(crate) lighting: lighting::Lighting,
     denoise: denoise::Denoise,
+    reference: reference::Reference,
     pub skin: skin::Skin,
     sky: sky::Sky,
     fog: fog::Fog,
     composite: composite::Composite,
     particles: particles::Particles,
+    motes: motes::Motes,
     tracks: tracks::Tracks,
     upscale: upscale::Upscale,
     post: post::Post,
@@ -74,13 +78,15 @@ impl Passes {
             geometry: geometry::Geometry::new(gpu, pl)?,
             figures: figures::Figures::new(pl),
             indirect: indirect::Indirect::new(pl),
-            lighting: lighting::Lighting::new(pl),
+            lighting: lighting::Lighting::new(gpu, pl)?,
             denoise: denoise::Denoise::new(pl),
+            reference: reference::Reference::new(pl),
             skin: skin::Skin::new(pl),
             sky: sky::Sky::new(gpu, pl)?,
             fog: fog::Fog::new(gpu, pl)?,
             composite: composite::Composite::new(pl),
             particles: particles::Particles::new(pl),
+            motes: motes::Motes::new(pl),
             tracks: tracks::Tracks::new(gpu, pl)?,
             upscale: upscale::Upscale::new(pl),
             post: post::Post::new(gpu, pl)?,
@@ -143,6 +149,10 @@ impl Renderer {
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
         let cached = self.quality.gi && self.quality.cache;
         self.passes.indirect.prepare(&self.gpu, cached, eye.pos - self.origin, self.n)?;
+        let still = reset == 0 && eye.vp_clean == self.last.vp;
+        self.passes.reference.prepare(&self.gpu, t.res, self.quality.reference, still)?;
+        let lamps = &mut self.passes.lighting.lamps;
+        lamps.place(cmd, &v.lights, &self.res, &self.pictures, eye.pos, self.n);
         let data = self.data(cmd, v, &eye, &inst, reset);
 
         let (t, crowd) = (self.t.as_ref().unwrap(), self.quality.particles);
@@ -169,27 +179,32 @@ impl Renderer {
             world(cmd);
             p.weather.shelter(cmd, &x);
         }
-        // Neben der Geometrie: Sie braucht sonst weder die Welt für die Strahlen noch den Nebel noch das gemerkte Licht
+        // Neben der Geometrie: Sie braucht sonst weder die Welt für die Strahlen noch das gemerkte Licht
         cmd.aside(|cmd| {
             if !first {
                 world(cmd);
             }
+            p.lighting.lamps.record(cmd, x.pl, self.n);
             p.indirect.record(cmd, &x, self.n);
-            p.fog.record(cmd, &x, &p.sky);
         })?;
         figures::settle(&mut self.res, &skins);
 
         let work = work::list(&self.res, &scene);
         p.geometry.record(cmd, &x, &work, self.n);
         cmd.join()?;
-        p.lighting.record(cmd, &x, self.quality.gi, self.quality.sparse());
-        p.denoise.record(cmd, &x, self.quality.denoise);
+        p.lighting.record(cmd, &x, &self.quality, p.geometry.visible());
+        if !p.reference.record(cmd, &x) {
+            p.denoise.record(cmd, &x, self.quality.denoise);
+        }
         p.skin.record(cmd, &x);
+        // Lässt aus, was hinter dem Gezeichneten liegt
+        p.fog.record(cmd, &x, &p.sky);
         p.weather.view(cmd, &x);
         p.composite.record(cmd, &x, &p.fog, &p.sky);
         p.weather.stars(cmd, &x);
         p.water.record(cmd, &x, &p.fog);
         p.particles.record(cmd, &x, &p.water, &p.weather);
+        p.motes.record(cmd, &x, &p.fog);
         p.upscale.record(cmd, &x);
         cmd.scope("post", |cmd| {
             let taste = &post::Taste { q: &self.quality, l: &self.look, hdr: self.hdr, n: self.n };

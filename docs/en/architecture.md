@@ -40,13 +40,14 @@ These are the passes in order. The names in the first column are the ones `skald
 | `tracks+sky` | Updates the snow trail map (2048² texels over 48 m around the camera) and draws the sky into a 512 × 256 map with mips, used for ambient light and misses |
 | `characters` | Skins characters in a compute shader |
 | `world (rt)` | Refits or rebuilds the acceleration structures of the characters, rebuilds the top-level structure. Runs beside the geometry, see below |
-| `fog` | Lights and integrates a 160 × 90 × 72 fog volume that reaches as far as `fog_far`, 70 m unless the scene says otherwise. Mist is added here. Also beside the geometry |
 | `select` | Culls instances, then blocks of 64 clusters, then clusters |
 | `geometry` | Draws the surviving clusters with mesh shaders into a visibility buffer: one number per pixel that names cluster and triangle |
 | `recheck` | Rebuilds the depth pyramid, tests again what was hidden last frame, draws what became visible |
 | `materials` | Looks up the triangle of every pixel, evaluates its material and writes the G-buffer |
-| `light (rt)` | Traces sun shadow, one local light, one indirect ray and one reflection ray per pixel |
+| `lamps` | Sorts the lamps into a grid around the camera and picks one for every pixel |
+| `light (rt)` | Traces sun shadow, one lamp, one indirect ray and one reflection ray per pixel |
 | `denoise` | Denoises the lighting over time and space |
+| `fog` | Lights and integrates a 160 × 90 × 72 fog volume that reaches as far as `fog_far`, 70 m unless the scene says otherwise. Every cell sends one ray to the sun and one to a lamp. Mist is added here. Cells behind walls are skipped. |
 | `composite` | Combines surfaces, light, fog, fire, stars and aurora |
 | `waves`, `river`, `water` | Only in scenes with water. Three wave fields by Fourier transform. The current of rivers on a 512 × 512 grid that moves with the camera: rays find obstacles, a pressure solve lets the water flow around them. 14,000 drops and wisps of spray that collide with rocks, and the rings around whatever moves in the water. Then the surface with traced reflections, refraction, foam and light on the bed, and waterfalls as a volume with 14 steps per ray |
 | `particles` | Snowflakes, spray and script-driven particles |
@@ -91,18 +92,25 @@ Skinning uses dual quaternions with four weights per vertex and up to 256 joints
 
 ## Light
 
-There are no shadow maps, reflection probes or screen-space effects. For every pixel of the internal resolution the lighting pass traces:
+There are no shadow maps and no reflection probes. The only screen-space effect is a short march for contact shadows of lamps. For every pixel of the internal resolution the lighting pass traces:
 
 - one ray towards a random point on the sun's (or moon's) disc, up to 300 m, for soft shadows
-- one ray towards one local light, chosen at random in proportion to its contribution
+- one ray towards one [lamp](lights.md), chosen as described below
 - one ray in a random direction, up to 60 m, for indirect light
 - one ray for reflections, up to 80 m, on surfaces with a roughness below 0.62
 
-Where a ray hits something that was visible in the last frame, that frame's finished colour is reused. Light bounces further with every frame at the cost of a single ray. Other hit points are lit on the spot by the sun, one local light and the sky.
+Where a ray hits something that was visible in the last frame, that frame's finished colour is reused. Light bounces further with every frame at the cost of a single ray. Other hit points are lit on the spot by the sun, one lamp and the sky.
+
+Which lamp gets the ray decides how noisy the picture is. Two steps find it:
+
+1. **Light grid.** Four nested cubes of 16³ cells surround the camera, with cells of 2, 8, 32 and 128 m. A compute shader fills them from coarse to fine with the lamps that reach each cell. If too many do, the list becomes a fair sample in which every entry counts for several.
+2. **Reservoirs (ReSTIR DI).** If at most twelve lamps reach a cell, a pixel weighs all of them by the light they would bring without shadows. Otherwise it draws eight, and compares them with the lamp that won at the same place in the last frame. Then it asks two neighbouring pixels for their winners. Each candidate counts by how likely both would have been to pick it, so the result stays true on average. Two lamps that were last found to be hidden are remembered per pixel and drawn less often.
+
+Glowing surfaces work the same way, with a random point on the surface. Smooth materials take their highlight from the reflection ray instead, which sees the surface with its picture. A few steps through the depth picture add shadows of details that the ray tracing mesh does not have.
 
 The result is noisy. The denoiser keeps diffuse, specular and sun light apart, reuses up to 40 earlier frames for each pixel and then smooths four times with growing distance, respecting depth and normals.
 
-Fog is traced as well: every cell of the fog volume casts a shadow ray towards the sun, which gives visible shafts behind trees and walls. Fire is a looped volume that is marched in the composite pass and emits a real light.
+Fog is traced as well: every cell of the fog volume casts one shadow ray towards the sun and one towards a lamp from the light grid, which gives visible shafts behind trees and walls and in front of every window. The cells keep about 16 frames of history, less where a lamp moves or flickers. Fire is a looped volume that is marched in the composite pass and emits a real light.
 
 The image is rendered with a jittered camera, and the upscaler collects these samples over time into the output resolution. It clips history against the current neighbourhood to prevent ghosting. Bloom, exposure and colour follow.
 

@@ -143,7 +143,12 @@ impl SceneDesc {
             }
             self.place.push(q);
         }
-        self.light.extend(p.light.iter().map(|l| super::LightDesc { pos: s.point(l.pos), ..*l }));
+        self.light.extend(p.light.iter().map(|l| super::LightDesc {
+            pos: s.point(l.pos),
+            dir: s.rot * l.dir,
+            target: l.target.map(|t| s.point(t)),
+            ..l.clone()
+        }));
         self.mist.extend(p.mist.iter().map(|m| super::MistDesc { pos: s.point(m.pos), size: m.size * s.scale, ..*m }));
         self.indoor.extend(p.indoor.iter().map(|r| super::IndoorDesc {
             pos: s.point(r.pos),

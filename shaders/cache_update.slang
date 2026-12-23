@@ -21,7 +21,7 @@ void cache_update(uint3 id: SV_DispatchThreadID) {
     float lift = .004 + size * .004;
     uint s = seed_of(uint2(k, 3), f->number, 10);
     float fresh;
-    float3 e = direct_at(f, p, n, lift, s, fresh);
+    float3 e = direct_at(f, p, n, lift, 255, s, fresh);
     Hit h;
     e += limit(bounce_from(f, p + n * lift, cosine_dir(n, float2(rnd(s), rnd(s))), s, h), f, 30);
     if (any(!isfinite(e))) return;

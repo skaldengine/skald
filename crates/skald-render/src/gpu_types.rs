@@ -20,7 +20,7 @@ gpu! { pub struct InstanceGpu {
     m: [[f32; 4]; 3], p: [[f32; 4]; 3], skinned: u64, mesh: u32, flags: u32,
     scale: f32, snow: f32, glow: f32, variation: f32, tint: [f32; 4],
     lod_bias: f32, dissolve: f32, materials: u64, origin: [f32; 4], rt_first: u32, lod_error: f32, wet: [f32; 2],
-    face: u64, pad: [u32; 2],
+    face: u64, channels: u32, pad: u32,
 } }
 gpu! { pub struct LayerGpu {
     base: u32, norm: u32, orm: u32, tile: f32, tint: [f32; 4],
@@ -31,7 +31,6 @@ gpu! { pub struct MaterialGpu {
     mean_metal: f32, sss: f32, folds: f32, sparkle: f32, blend_sharp: f32,
     snow_scale: f32, glow_mask: f32, wear: f32, moss: f32,
 } }
-gpu! { pub struct LightGpu { pos: [f32; 3], radius: f32, color: [f32; 3], range: f32, dir: [f32; 3], cone: f32 } }
 gpu! {
 /// `kind`: 0 Staub/Atem, 1 Glut, 2 Schneebrocken, 3 Funke, 4 Flamme, 5 Gischt
 pub struct Particle { pos: [f32; 3], size: f32, color: [f32; 4], vel: [f32; 3], kind: f32 } }
@@ -87,6 +86,7 @@ gpu! { pub struct FrameGpu {
     falls: u64,
     treads: u64, treads_n: u32, squeeze: f32,
     origin: [f32; 3], pad_o: u32,
+    lamps: u64, pad_l: [u32; 2],
     rays: [u32; 4],
     reach: [f32; 4],
     hit_shadows: u32, bounces: u32, water: u32, pad_q: u32,
@@ -95,7 +95,13 @@ gpu! { pub struct FrameGpu {
 gpu! {
 /// Drückt Pflanzen beiseite oder zaust sie, `vel` in m/s
 pub struct Tread { pos: [f32; 3], radius: f32, vel: [f32; 3], gust: f32 } }
-gpu! { pub struct MistGpu { pos: [f32; 3], density: f32, size: [f32; 3], rise: f32 } }
+gpu! {
+/// `x`, `y`, `z`: Achsen des Körpers, durch seine halbe Ausdehnung geteilt. `kind`: 0 Ellipsoid, 1 Kasten, 2 Zylinder,
+/// 3 Kegel
+pub struct MistGpu {
+    pos: [f32; 3], density: f32, x: [f32; 3], rise: f32, y: [f32; 3], kind: u32, z: [f32; 3], soft: f32,
+    color: [f32; 3], clumps: f32, dust: f32, pad: [u32; 3],
+} }
 gpu! { pub struct WaterSetGpu {
     depth: u32, normal: u32, sun: u32, hdr_in: u32, hdr_out: u32, motion_out: u32, fog: u32,
     wdepth: u32, wflow: u32, wnormal: u32, wuv: u32, prev_hdr: u32, prev_depth: u32,

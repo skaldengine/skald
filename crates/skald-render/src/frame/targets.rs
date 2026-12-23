@@ -1,7 +1,7 @@
 //! Die Zwischenbilder eines Rahmens. Sie wechseln mit der Größe von Fenster und Renderauflösung.
 use super::pipes::{D32, F16};
 use anyhow::Result;
-use skald_gpu::{Gpu, Image, ImageDesc, vk};
+use skald_gpu::{Buffer, Gpu, Image, ImageDesc, vk};
 
 /// Farbe, Normale, Material, Bewegung, Leuchten
 const GFMT: [vk::Format; 5] = [
@@ -35,6 +35,8 @@ pub struct Inner {
     pub hist: [[Image; 3]; 2],
     pub len: [Image; 2],
     pub hdr: [Image; 2],
+    /// Vorrat an Lampen je Pixel: erste Wahl, endgültige Wahl für das nächste Bild
+    pub pool: [Buffer; 2],
     /// Nur in Szenen mit Wasser: Tiefe, Strömung, Normale, Lage im Band, Bild ohne Wasser
     pub water: Option<[Image; 5]>,
 }
@@ -89,6 +91,7 @@ impl Inner {
         let sto = |n: &str, f| g.image(&ImageDesc::d2(n, f, w, h).storage());
         let trio =
             |n: &str| -> Result<[Image; 3]> { Ok([sto(n, F16)?, sto(n, F16)?, sto(n, vk::Format::R16G16_SFLOAT)?]) };
+        let pool = || g.gpu_buffer("lamp pool", w as u64 * h as u64 * 16);
         let pw = |v: u32| if v.is_power_of_two() { v } else { v.next_power_of_two() / 2 };
         let (hw, hh) = (pw(w), pw(h));
         let mips = hw.max(hh).ilog2() + 1;
@@ -113,11 +116,13 @@ impl Inner {
                 g.image(&ImageDesc::d2("hdr", F16, w, h).storage().color())?,
                 g.image(&ImageDesc::d2("hdr", F16, w, h).storage().color())?,
             ],
+            pool: [pool()?, pool()?],
             water: if wet { Some(water(g, w, h)?) } else { None },
         })
     }
 
     pub fn free(self, g: &Gpu) {
+        self.pool.into_iter().for_each(|b| g.destroy_buffer(b));
         let [d0, d1] = self.depth;
         let [n0, n1] = self.normal;
         let mut all = vec![d0, d1, n0, n1, self.vis, self.albedo, self.material, self.motion, self.emissive, self.hzb];
