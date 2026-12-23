@@ -1,6 +1,8 @@
 //! `[[scatter]]`: viele Kopien zufällig, aber immer gleich verteilen, auf dem Boden, an Strecken oder auf Dingen.
+mod area;
 use super::{Rng, Surface, random::noise};
 use crate::Height;
+use area::Areas;
 use glam::{EulerRot, Quat, Vec2, Vec3, Vec3Swizzles};
 use serde::{Deserialize, Serialize};
 use skald_drive::track::Road;
@@ -19,6 +21,12 @@ pub struct ScatterDesc {
     pub on: Vec<String>,
     /// Entlang dieser Strecke verteilen, `radius` ist dann der Abstand zu ihr
     pub along: Vec<Vec2>,
+    /// Nur in diesen Umrissen. Ohne `on`, `along`, `road` und `verge` füllen sie sich gleichmäßig
+    pub areas: Vec<Vec<Vec2>>,
+    /// In `areas` in Reihen mit diesem Abstand, sie laufen entlang der längsten Kante. 0 = verstreut
+    pub row: f32,
+    /// In `areas` nur so weit vom Rand entfernt. 0 = überall
+    pub margin: f32,
     /// Neben der Rennstrecke der Szene verteilen: kleinster und größter Abstand vom Rand ihres Banketts
     pub road: [f32; 2],
     /// Auf ihrem Bankett verteilen: kleinster und größter Abstand vom Asphalt
@@ -64,6 +72,9 @@ impl Default for ScatterDesc {
             center: Vec2::ZERO,
             on: vec![],
             along: vec![],
+            areas: vec![],
+            row: 0.0,
+            margin: 0.0,
             road: [0.0; 2],
             verge: [0.0; 2],
             radius: [0.0, 10.0],
@@ -129,11 +140,15 @@ impl ScatterDesc {
             return out;
         }
         let band = Band::new(&self.along);
+        let areas = Areas::new(&self.areas, self.row, self.margin);
         let mut grid = Grid::new(self.spacing * self.scale[0].max(self.scale[1]));
+        // Wer anders verteilt, muss trotzdem in den Umrissen liegen
+        let other = on.is_some() || self.verge[1] > 0.0 || self.road[1] > 0.0 || self.along.len() > 1;
+        let other = other && !self.areas.is_empty();
         let mut tries = 0;
         while (out.len() as u32) < self.count && tries < self.count * 30 {
             tries += 1;
-            let spot = match self.draw(&mut r, on, &band, road) {
+            let spot = match self.draw(&mut r, on, (&band, &areas), road) {
                 Draw::Spot(s) => s,
                 Draw::Miss => continue,
                 Draw::Never => break,
@@ -142,6 +157,9 @@ impl ScatterDesc {
             let dice: [f32; 6] = std::array::from_fn(|_| r.f());
             let scale = self.scale[0] + (self.scale[1] - self.scale[0]) * dice[1] * dice[1];
             let verge = self.verge[1] > 0.0;
+            if other && !areas.holds(spot.p) {
+                continue;
+            }
             if !verge && road.is_some_and(|r| r.outside(spot.p.x, spot.p.y) < self.road[0].max(0.2)) {
                 continue;
             }
@@ -157,7 +175,7 @@ impl ScatterDesc {
         out
     }
     /// Platz vorschlagen: im Ring, auf einer Oberfläche oder in einem Band um die Strecke
-    fn draw(&self, r: &mut Rng, on: Option<&Surface>, band: &Band, road: Option<&Road>) -> Draw {
+    fn draw(&self, r: &mut Rng, on: Option<&Surface>, (band, areas): (&Band, &Areas), road: Option<&Road>) -> Draw {
         let ring = self.radius[0]..=self.radius[1];
         let (a, u) = (r.f() * TAU, r.f());
         if let Some(s) = on {
@@ -181,6 +199,9 @@ impl ScatterDesc {
         if self.along.len() > 1 {
             let p = band.pick(r, self.radius[1]);
             return if ring.contains(&to_line(&self.along, p)) { Draw::Spot(Spot { p, on: None }) } else { Draw::Miss };
+        }
+        if !self.areas.is_empty() {
+            return areas.pick(r).map_or(Draw::Miss, |p| Draw::Spot(Spot { p, on: None }));
         }
         let rad = (self.radius[0].powi(2) * (1.0 - u) + self.radius[1].powi(2) * u).sqrt();
         Draw::Spot(Spot { p: self.center + Vec2::new(a.cos(), a.sin()) * rad, on: None })
