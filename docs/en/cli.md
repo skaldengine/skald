@@ -212,6 +212,7 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 | `query [FILTER]` | Named entities with place, animation and speed, plus camera, counts and store. Filters by name, model or tag. |
 | `eval CODE` | Runs Luau in the game and returns the result |
 | `set KEY [VALUE]` | Changes a value. Without a value, shows it. |
+| `ai [WHAT] [NAME]` | What characters are doing and [why](ai.md#asking-why): `list`, `who NAME`, `show paths,senses`, `mesh` |
 | `perf` | Measures GPU time per pass. View options, `--frames` (90), `--memory`. See [Performance](performance.md#reading-skald-perf). |
 
 Keys for `set` and `variants`:

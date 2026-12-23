@@ -47,3 +47,15 @@ pub(super) fn hue(c: [f32; 4]) -> ([f32; 3], f32) {
     let m = c[0].max(c[1]).max(c[2]).max(1e-4);
     ([c[0] / m, c[1] / m, c[2] / m], m.min(12.0) * c[3])
 }
+/// Leuchtende Linie, die der Kamera immer ihre Breite zeigt. Für Anzeigen, nicht fürs Spiel.
+pub fn beam(out: &mut Vec<RibbonVert>, eye: Vec3, (a, b): (Vec3, Vec3), wide: f32, color: [f32; 4]) {
+    let side = (b - a).cross(eye - a).normalize_or(Vec3::X) * wide * 2.5;
+    let mut r = Ribbon { verts: std::mem::take(out) };
+    r.quad(Kind::Bolt, Quad {
+        at: [a - side, b - side, b + side, a + side],
+        uv: [[0.0, -1.0], [1.0, -1.0], [1.0, 1.0], [0.0, 1.0]],
+        seed: [0.0; 2],
+        color: [color; 2],
+    });
+    *out = r.verts;
+}

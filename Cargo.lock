@@ -2586,8 +2586,10 @@ dependencies = [
  "serde_json",
  "skald-asset",
  "skald-files",
+ "skald-nav",
  "skald-render",
  "toml",
+ "zstd",
 ]
 
 [[package]]
@@ -2616,6 +2618,16 @@ dependencies = [
  "raw-window-handle",
  "rayon",
  "skald-files",
+]
+
+[[package]]
+name = "skald-nav"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "bytemuck",
+ "glam 0.30.10",
+ "twox-hash",
 ]
 
 [[package]]

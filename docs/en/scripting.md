@@ -48,6 +48,10 @@ end)
 | `hit` | `who, target, key, pos, dir` | A blade touches a character. `key` is what `attack` returned. |
 | `step` | `who, pos, force, on` | A foot touches the ground. `on` is the entity under it, nil for terrain: wood sounds different from snow. |
 | `zone` | `name, here` | A [zone](scene-format.md#zone-parts-of-a-large-world) is complete (`here` = true) or about to leave (false) |
+| `arrived`, `blocked`, `stuck` | `who, pos` | A character sent with [`e:go_to`](ai.md#walking-ego_to) is there, or cannot get there |
+| `traverse` | `who, name, pos` | It begins a jump or a ladder on its way. `name` is the kind. |
+| `door` | `who, name, pos` | The [door](ai.md#navdoor) `who` begins to open or has closed, `name` is `"open"` or `"closed"` |
+| `suspicious`, `spotted`, `lost`, `calm`, `heard` | `who, by, pos` | [Senses](ai.md#senses) |
 
 The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `skipped`, `quest` and `quest_done`.
 
@@ -192,6 +196,8 @@ Further fields of entities with a `character`:
 | `e:attack_end()` | |
 | `e:turn(bone, yaw, pitch, roll)` | Rotate a bone of a creature |
 | `e:body(points, ups)` | Lay a creature's spine along these points, neck first |
+
+`e:go_to`, `e:halt`, `e:senses`, `e:knows` and the rest of what a character does by itself are in [Characters that think](ai.md).
 
 Between two frames the blade is tested as a swept area, so fast swings do not pass through a target.
 
@@ -381,7 +387,7 @@ function draw() story.draw() end
 
 ## `skald/crowd`
 
-Characters that walk along paths, stop, greet and step out of each other's way.
+Characters that walk along paths, stop, greet and step out of each other's way. For those who find their own way, use [`e:go_to`](ai.md#walking-ego_to).
 
 ```lua
 local crowd = require("skald/crowd")

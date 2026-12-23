@@ -1,0 +1,118 @@
+//! Alles Feste als Dreiecke, für das Netz der Wege. Wer zuhört, erfährt auch, wo sich etwas geändert hat.
+use super::Phys;
+use glam::Vec3;
+use rapier3d::{
+    parry::{
+        bounding_volume::Aabb,
+        query::intersection_test,
+        shape::{Cuboid, TypedShape},
+    },
+    prelude::*,
+};
+
+/// Fester Körper an seinem Ort. Kopieren kostet nichts, die Form ist geteilt
+#[derive(Clone)]
+pub struct Rock {
+    pub id: u32,
+    pub low: Vec3,
+    pub high: Vec3,
+    shape: SharedShape,
+    at: Pose,
+}
+/// Änderung an einem festen Körper: Ding und der Raum, den er einnahm oder einnimmt
+pub type Touch = (u32, Vec3, Vec3);
+
+fn bounds(b: &Aabb) -> (Vec3, Vec3) {
+    (super::g(b.mins), super::g(b.maxs))
+}
+impl Rock {
+    /// Dreiecke, die in diesen Quader reichen
+    pub fn tris(&self, low: Vec3, high: Vec3, out: &mut Vec<[Vec3; 3]>) {
+        let put = |t: [V; 3], out: &mut Vec<[Vec3; 3]>| {
+            let t = t.map(|p| super::g(self.at * p));
+            let (lo, hi) = (t[0].min(t[1]).min(t[2]), t[0].max(t[1]).max(t[2]));
+            if lo.cmple(high).all() && hi.cmpge(low).all() {
+                out.push(t);
+            }
+        };
+        let mesh = |(p, i): (Vec<V>, Vec<[u32; 3]>), out: &mut Vec<[Vec3; 3]>| {
+            i.iter().for_each(|t| put(t.map(|k| p[k as usize]), out));
+        };
+        match self.shape.as_typed_shape() {
+            TypedShape::Cuboid(s) => mesh(s.to_trimesh(), out),
+            TypedShape::Ball(s) => mesh(s.to_trimesh(12, 8), out),
+            TypedShape::Capsule(s) => mesh(s.to_trimesh(12, 4), out),
+            TypedShape::Cylinder(s) => mesh(s.to_trimesh(16), out),
+            TypedShape::TriMesh(m) => {
+                let part = Aabb::new(super::v(low), super::v(high)).transform_by(&self.at.inverse());
+                let mut hit: Vec<u32> = m.bvh().intersect_aabb(&part).collect();
+                hit.sort_unstable();
+                hit.iter().for_each(|i| {
+                    let t = m.triangle(*i);
+                    put([t.a, t.b, t.c], out);
+                });
+            }
+            _ => {}
+        }
+    }
+    /// Berührt dieser Würfel den Körper?
+    pub fn meets(&self, mid: Vec3, half: f32) -> bool {
+        if (mid + half).cmplt(self.low).any() || (mid - half).cmpgt(self.high).any() {
+            return false;
+        }
+        let cube = Cuboid::new(V::splat(half));
+        let at = super::pose(mid, glam::Quat::IDENTITY);
+        intersection_test(&self.at, &*self.shape, &at, &cube).map_or(true, |i| i.intersecting)
+    }
+}
+type V = rapier3d::math::Vector;
+
+impl Phys {
+    /// Alle festen Körper, nach Nummer geordnet
+    pub fn rocks(&self) -> Vec<Rock> {
+        let mut all: Vec<Rock> = self.fixed.keys().filter_map(|id| self.rock(*id)).collect();
+        all.sort_unstable_by_key(|r| r.id);
+        all
+    }
+    pub fn rock(&self, id: u32) -> Option<Rock> {
+        let c = self.w.colliders.get(*self.fixed.get(&id)?)?;
+        let (low, high) = bounds(&c.compute_aabb());
+        Some(Rock { id, low, high, shape: c.shared_shape().clone(), at: *c.position() })
+    }
+    /// Ab jetzt merken, wo sich Festes ändert
+    pub fn listen(&mut self) {
+        self.touched.get_or_insert_default();
+    }
+    pub fn take_touched(&mut self) -> Vec<Touch> {
+        self.touched.as_mut().map(std::mem::take).unwrap_or_default()
+    }
+    pub(super) fn touch(&mut self, id: u32) {
+        if self.touched.is_some()
+            && let Some(r) = self.rock(id)
+        {
+            self.touched.as_mut().unwrap().push((id, r.low, r.high));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::tests::boxed;
+    use super::*;
+    #[test]
+    fn changes_are_told() {
+        let mut p = Phys::default();
+        boxed(&mut p, 1, Vec3::ZERO, Vec3::ONE);
+        p.listen();
+        boxed(&mut p, 2, Vec3::X * 5.0, Vec3::ONE);
+        p.remove(1);
+        let t = p.take_touched();
+        assert_eq!((t.len(), t[0].0, t[1].0), (2, 2, 1));
+        assert_eq!((t[0].1, t[0].2), (Vec3::new(4.0, -1.0, -1.0), Vec3::new(6.0, 1.0, 1.0)));
+        let mut tris = vec![];
+        p.rocks()[0].tris(Vec3::splat(-9.0), Vec3::splat(9.0), &mut tris);
+        // Zwölf Dreiecke, alle zeigen nach außen
+        let out = |t: &[Vec3; 3]| (t[1] - t[0]).cross(t[2] - t[0]).dot(t[0] - Vec3::X * 5.0) > 0.0;
+        assert!(tris.len() == 12 && tris.iter().all(out));
+    }
+}

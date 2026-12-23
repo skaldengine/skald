@@ -1,0 +1,54 @@
+//! Was ein Weg kostet: Flächenarten, Türen, Gefahren, Sprünge.
+use crate::{DEEP, DOOR, WATER, tile::JumpKind};
+use glam::Vec3;
+
+/// Ort, den man meidet: In der Mitte kostet jeder Meter um `cost` mehr, am Rand nichts
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Danger {
+    pub at: Vec3,
+    pub radius: f32,
+    pub cost: f32,
+}
+#[derive(Clone, Debug)]
+pub struct Filter<'a> {
+    /// Kosten je Meter und Flächenart, 0 = kein Durchgang
+    pub cost: [f32; DOOR as usize],
+    /// Türen, durch die sie nicht kommt
+    pub shut: &'a [bool],
+    pub danger: &'a [Danger],
+    /// Zusätzliche Meter je Art von Sprung, negativ = kann sie nicht
+    pub jump: [f32; 5],
+}
+impl Default for Filter<'_> {
+    fn default() -> Self {
+        let mut cost = [1.0; DOOR as usize];
+        (cost[WATER as usize], cost[DEEP as usize]) = (3.0, 0.0);
+        Self { cost, shut: &[], danger: &[], jump: [2.0, 3.0, 2.5, 4.0, 2.0] }
+    }
+}
+impl Filter<'_> {
+    /// Kosten je Meter, `None`: kein Durchgang
+    pub fn per_metre(&self, area: u8) -> Option<f32> {
+        let c = match area {
+            a if a >= DOOR => {
+                if self.shut.get((a - DOOR) as usize).copied().unwrap_or(false) { 0.0 } else { 1.5 }
+            }
+            a => self.cost[a as usize],
+        };
+        (c > 0.0).then_some(c)
+    }
+    pub(super) fn least(&self) -> f32 {
+        self.cost.iter().copied().filter(|c| *c > 0.0).fold(1.0, f32::min)
+    }
+    pub(super) fn fear(&self, p: Vec3) -> f32 {
+        let one = |d: &Danger| {
+            let near = 1.0 - p.distance(d.at) / d.radius.max(0.01);
+            if near > 0.0 { d.cost * near } else { 0.0 }
+        };
+        self.danger.iter().map(one).sum()
+    }
+    pub(super) fn hop(&self, k: JumpKind) -> Option<f32> {
+        let c = self.jump[k as usize];
+        (c >= 0.0).then_some(c)
+    }
+}

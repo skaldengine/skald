@@ -28,6 +28,15 @@ pub enum Event {
         force: f32,
         on: u32,
     },
+    /// Wege und Sinne: angekommen, entdeckt, gehört. `kind` ist der Name des Ereignisses im Skript
+    Note {
+        kind: &'static str,
+        who: u32,
+        by: u32,
+        pos: Vec3,
+        name: String,
+        value: f32,
+    },
     /// Eine Zone ist jetzt da oder geht gerade
     Zone {
         name: String,

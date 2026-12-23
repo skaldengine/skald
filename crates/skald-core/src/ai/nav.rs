@@ -1,0 +1,231 @@
+//! Das Netz einer Szene: je Größe eins, dazu Türen, eigene Flächen und Sprünge.
+use super::{
+    air::Sky,
+    bake::{Quarry, Store},
+    door::Door,
+    tend::Job,
+};
+use crate::{
+    assets::{Assets, Height},
+    scene::{AgentDesc, NavDesc, ZoneDesc},
+    world::World,
+};
+use anyhow::{Context, Result};
+use glam::Vec3;
+use rayon::prelude::*;
+use skald_nav::{Filter, Jump, JumpKind, Mark, Mesh, OWN, Raster, Scratch, Spot};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
+
+/// Netz für eine Größe
+pub struct Net {
+    pub desc: AgentDesc,
+    pub mesh: Mesh,
+}
+pub struct Nav {
+    pub desc: NavDesc,
+    pub nets: Vec<Net>,
+    pub doors: Vec<Door>,
+    /// Abgeschlossene Türen, in derselben Reihenfolge
+    pub shut: Vec<bool>,
+    /// Kosten je Meter der Flächen aus `[[nav.zone]]`
+    pub costs: Vec<f32>,
+    pub(super) marks: Arc<Vec<Mark>>,
+    pub(super) store: Arc<Store>,
+    /// Inhalt jeder Kachel, wie er gerade im Netz steht
+    pub(super) keys: BTreeMap<(usize, (i32, i32)), u128>,
+    /// Kacheln, die neu müssen, und die Bilder, seit denen dort Ruhe ist
+    pub(super) dirty: BTreeMap<(i32, i32), u32>,
+    pub(super) job: Option<Job>,
+    pub(super) land: Option<Arc<Height>>,
+    pub(super) wet: Arc<skald_render::WaterSet>,
+    pub scratch: Scratch,
+    pub sky: Option<Sky>,
+    /// Zeit des ersten Baus in Millisekunden und wie viele Kacheln aus dem Speicher kamen
+    pub built: (f32, usize),
+}
+
+impl World {
+    /// Netz der Szene bauen oder aus dem Speicher holen
+    pub(crate) fn plan_nav(&mut self, a: &Assets) -> Result<()> {
+        let Some(d) = self.scene.nav.clone() else { return Ok(()) };
+        self.phys.listen();
+        let start = std::time::Instant::now();
+        let mut nav = Nav::new(d, self);
+        nav.link_doors(self);
+        let file = a.cook.nav_files(&self.scene_name);
+        nav.store = Arc::new(file.iter().find_map(|f| read(f)).unwrap_or_default());
+        let fresh = nav.build_all(self);
+        nav.built = (start.elapsed().as_secs_f32() * 1000.0, nav.keys.len() - fresh);
+        if fresh > 0 || nav.store.len() != nav.keys.values().collect::<BTreeSet<_>>().len() {
+            // Schreibgeschützt oder schon belegt: Dann baut sie eben der nächste Start noch einmal
+            if let Err(e) = nav.write(&file[0]) {
+                log::warn!("the navigation mesh was not stored: {e:#}");
+            }
+        }
+        nav.sky = nav.desc.air.map(|d| Sky::new(d, self));
+        nav.store = Default::default();
+        self.phys.take_touched();
+        self.ai.nav = Some(Box::new(nav));
+        Ok(())
+    }
+}
+fn read(f: &std::path::Path) -> Option<Store> {
+    let b = crate::files::read(f).ok()?;
+    skald_nav::read_tiles(&zstd::decode_all(&b[..]).ok()?).ok()
+}
+impl Nav {
+    fn new(d: NavDesc, w: &World) -> Self {
+        let raster = Raster { cell: d.cell, cells: (16.0 / d.cell).round() as usize };
+        let (corner, size) = extent(&d, w, &raster);
+        let agents = if d.agent.is_empty() { vec![AgentDesc::default()] } else { d.agent.clone() };
+        let nets = agents.into_iter().map(|desc| Net { desc, mesh: Mesh::new(raster, corner, size) }).collect();
+        let marks = d.zone.iter().enumerate().map(|(i, p)| {
+            let (low, high) = p.heights();
+            Mark { area: OWN + i as u8, ring: p.ring(), low, high }
+        });
+        let mut n = Self {
+            nets,
+            doors: vec![],
+            shut: vec![],
+            costs: d.zone.iter().map(|p| p.cost).collect(),
+            marks: Arc::new(marks.collect()),
+            store: Default::default(),
+            keys: BTreeMap::new(),
+            dirty: BTreeMap::new(),
+            job: None,
+            land: w.height.clone(),
+            wet: w.water.clone(),
+            scratch: Scratch::default(),
+            sky: None,
+            built: (0.0, 0),
+            desc: d,
+        };
+        let jumps = n.links();
+        n.nets.iter_mut().for_each(|k| k.mesh.give(jumps.clone()));
+        n
+    }
+    fn links(&self) -> Vec<Jump> {
+        let one = |h: &crate::scene::HopDesc| {
+            let kind = if h.kind == "ladder" { JumpKind::Ladder } else { JumpKind::Given };
+            let j = Jump { kind, from: h.from, to: h.to, poly: 0 };
+            std::iter::once(j).chain(h.both.then_some(Jump { from: h.to, to: h.from, ..j }))
+        };
+        self.desc.link.iter().flat_map(one).collect()
+    }
+    /// Feste Dinge, die im Netz zählen. Türen nicht, durch sie führt der Weg.
+    fn counts(&self, w: &World, id: u32) -> bool {
+        let Some(e) = w.get(id) else { return true };
+        let skip = |n: &String| *n == e.name || *n == e.model || e.tags.contains(n);
+        e.char.is_none() && !self.doors.iter().any(|d| d.id == id) && !self.desc.ignore.iter().any(skip)
+    }
+    pub(super) fn quarry(&self, w: &World) -> Quarry {
+        let mut rocks = w.phys.rocks();
+        rocks.retain(|r| self.counts(w, r.id));
+        Quarry {
+            rocks,
+            height: w.height.clone(),
+            water: w.water.clone(),
+            marks: self.marks.clone(),
+            bodies: Arc::new(self.nets.iter().map(|n| n.desc.body()).collect()),
+            raster: self.nets[0].mesh.raster,
+            store: self.store.clone(),
+        }
+    }
+    /// Alle Kacheln auf allen Kernen. Rückgabe: So viele waren neu.
+    fn build_all(&mut self, w: &World) -> usize {
+        let q = self.quarry(w);
+        let m = &self.nets[0].mesh;
+        let tiles: Vec<_> = (0..(m.size.0 * m.size.1) as usize).map(|s| m.tile_of(s)).collect();
+        let all: Vec<_> = (0..self.nets.len()).flat_map(|n| tiles.iter().map(move |t| (n, *t, 0))).collect();
+        let made: Vec<_> = all.par_iter().map(|w| q.make(*w)).collect();
+        let fresh = made.iter().filter(|m| !self.store.contains_key(&m.1)).count();
+        self.install(made);
+        fresh
+    }
+    pub(super) fn install(&mut self, made: Vec<super::bake::Made>) {
+        let mut by: Vec<Vec<_>> = self.nets.iter().map(|_| vec![]).collect();
+        for (n, key, tile) in made {
+            let Some(t) = tile else { continue };
+            self.keys.insert((n, t.at), key);
+            by[n].push(t);
+        }
+        for (n, list) in by.into_iter().enumerate().filter(|l| !l.1.is_empty()) {
+            self.nets[n].mesh.set(list);
+        }
+    }
+    fn write(&self, f: &std::path::Path) -> Result<()> {
+        let tile = |((n, at), key): (&(usize, (i32, i32)), &u128)| {
+            let m = &self.nets[*n].mesh;
+            Some((*key, &**m.tile(m.slot(*at)?)?))
+        };
+        let b = skald_nav::write_tiles(self.keys.iter().filter_map(tile));
+        std::fs::create_dir_all(f.parent().context("no folder")?)?;
+        let tmp = f.with_extension("nav.tmp");
+        std::fs::write(&tmp, zstd::encode_all(&b[..], 3)?)?;
+        Ok(std::fs::rename(tmp, f)?)
+    }
+    /// Kleinstes Netz, auf dem jemand mit diesem Radius Platz hat
+    pub fn fit(&self, radius: f32) -> usize {
+        let wide = |n: &usize| self.nets[*n].desc.radius + 0.08 >= radius;
+        let all = 0..self.nets.len();
+        let size = |n: &usize| self.nets[*n].desc.radius;
+        let by = |a: &usize, b: &usize| size(a).total_cmp(&size(b));
+        all.clone().filter(wide).min_by(by).or(all.max_by(by)).unwrap_or(0)
+    }
+    pub fn net(&self, name: &str) -> Option<usize> {
+        self.nets.iter().position(|n| n.desc.name == name)
+    }
+    /// Kosten aus der Szene. `costs`: andere für diese Figur, nach Namen
+    pub fn filter<'a>(&'a self, costs: &BTreeMap<String, f32>) -> Filter<'a> {
+        let mut f = Filter { shut: &self.shut, ..Default::default() };
+        self.costs.iter().enumerate().for_each(|(i, c)| f.cost[OWN as usize + i] = *c);
+        for (n, c) in costs {
+            match &n[..] {
+                "water" => f.cost[skald_nav::WATER as usize] = *c,
+                "deep" => f.cost[skald_nav::DEEP as usize] = *c,
+                "ground" => f.cost[skald_nav::GROUND as usize] = *c,
+                "jump" => f.jump = [*c; 5],
+                n => {
+                    if let Some(i) = self.desc.zone.iter().position(|z| z.name == n) {
+                        f.cost[OWN as usize + i] = *c;
+                    }
+                }
+            }
+        }
+        f
+    }
+    /// Stelle auf dem Netz bei `p`, großzügig gesucht
+    pub fn spot(&self, net: usize, p: Vec3) -> Option<Spot> {
+        let m = &self.nets[net].mesh;
+        m.nearest(p, 0.8, 1.2).or_else(|| m.nearest(p, 3.0, 3.0))
+    }
+    pub fn bytes(&self) -> usize {
+        self.nets.iter().map(|n| n.mesh.bytes()).sum::<usize>() + self.sky.as_ref().map_or(0, |s| s.air.bytes())
+    }
+}
+/// Welche Kacheln es überhaupt gibt: das Rechteck der Szene oder alles Feste samt Zonen
+fn extent(d: &NavDesc, w: &World, r: &Raster) -> ((i32, i32), (i32, i32)) {
+    let (mut lo, mut hi) = (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN));
+    if let [a, b, c, e] = d.area[..] {
+        (lo, hi) = (Vec3::new(a.min(c), 0.0, b.min(e)), Vec3::new(a.max(c), 0.0, b.max(e)));
+    } else {
+        let mut take = |a: Vec3, b: Vec3| (lo, hi) = (lo.min(a), hi.max(b));
+        w.phys.rocks().iter().for_each(|k| take(k.low - d.margin, k.high + d.margin));
+        for z in &w.scene.zone {
+            let ZoneDesc { pos, size, .. } = z;
+            let h = Vec3::new(size[0], 0.0, size[1]) * 0.5;
+            take(*pos - h, *pos + h);
+        }
+        w.entities.iter().filter(|e| e.char.is_some()).for_each(|e| take(e.pos - d.margin, e.pos + d.margin));
+    }
+    if lo.x > hi.x {
+        (lo, hi) = (Vec3::ZERO, Vec3::ONE);
+    }
+    let (a, b) = ((r.tile(lo.x), r.tile(lo.z)), (r.tile(hi.x - 0.01), r.tile(hi.z - 0.01)));
+    // Nummern der Kacheln haben 20 Bit, vorher wird der Bau zu lang
+    let most = |n: i32| n.clamp(1, 256);
+    (a, (most(b.0 - a.0 + 1), most(b.1 - a.1 + 1)))
+}

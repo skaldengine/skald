@@ -12,6 +12,8 @@ mod events;
 mod files;
 mod game;
 mod input;
+mod mind;
+mod nav;
 mod print;
 mod rewind;
 mod sound;
@@ -32,7 +34,7 @@ use mlua::Lua;
 type R<T> = mlua::Result<T>;
 
 /// Was ein Skript an Namen vorfindet. `require` und `data` kommen mit dem Spielordner aus `files` dazu.
-const TOPICS: [fn(&Lua) -> R<()>; 10] = [
+const TOPICS: [fn(&Lua) -> R<()>; 11] = [
     entity::register,
     world::register,
     camera::register,
@@ -43,4 +45,5 @@ const TOPICS: [fn(&Lua) -> R<()>; 10] = [
     effects::register,
     store::register,
     print::register,
+    nav::register,
 ];

@@ -28,6 +28,7 @@ impl World {
         w.tend_zones(a, true)?;
         w.tiles();
         w.phys.step(1.0 / 60.0, |_, _, _| {});
+        w.plan_nav(a)?;
         Ok(w)
     }
     /// Alles aufstellen, was in der Szene steht
@@ -86,6 +87,7 @@ impl World {
             store: Default::default(),
             store_dirty: false,
             log: vec![],
+            ai: Default::default(),
             models: a.models.clone(),
             materials: a.materials()?.into_iter().map(|m| m.0).collect(),
             chars: HashMap::new(),

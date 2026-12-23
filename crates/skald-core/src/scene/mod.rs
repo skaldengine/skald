@@ -4,6 +4,7 @@ mod camera;
 mod cutscene;
 mod entity;
 mod light;
+mod nav;
 mod random;
 mod scatter;
 mod surface;
@@ -13,6 +14,7 @@ pub use camera::CamDesc;
 pub use cutscene::{CutAnim, CutDesc, CutLine, CutSound, FlyKey, Point, ShotDesc};
 pub use entity::{ColliderDesc, EntityDesc, Scale, quat_deg};
 pub use light::{FireDesc, LightDesc, MistDesc};
+pub use nav::{AgentDesc, AirSpace, DoorDesc, HopDesc, NavDesc, PatchDesc, SpotDesc};
 pub use random::Rng;
 pub use scatter::{Placed, ScatterDesc};
 pub use surface::Surface;
@@ -37,6 +39,8 @@ pub struct SceneDesc {
     pub mist: Vec<MistDesc>,
     /// Teile einer großen Welt, die mit der Kamera kommen und gehen
     pub zone: Vec<ZoneDesc>,
+    /// Netz für Wege von Figuren
+    pub nav: Option<NavDesc>,
     /// Luau-Datei, die diese Szene steuert
     pub script: Option<String>,
     /// Eigene Höhenkarte statt der aus game.toml
@@ -74,6 +78,7 @@ impl SceneDesc {
                 e.name
             );
         }
+        s.nav.iter().try_for_each(|n| n.check(name))?;
         s.check_zones(a, name)?;
         Ok(s)
     }

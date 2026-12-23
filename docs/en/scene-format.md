@@ -250,6 +250,10 @@ wind = true
 collide = 0.3
 ```
 
+### `[nav]`: ways for characters
+
+Gives the scene a navigation mesh, so that characters find their way with `e:go_to`. An empty table is enough. Sizes, doors, costs, ladders and places to sit are in [Characters that think](ai.md#nav-in-the-scene-file).
+
 ### `[[zone]]`: parts of a large world
 
 A world that is too large for one scene is a main scene with zones. Each zone is a scene file of its own. It is built in the background when the camera comes near, and it leaves again when the camera is far away. Nothing stops for it.

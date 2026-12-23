@@ -20,6 +20,7 @@ impl Phys {
             .user_data(id as u128)
             .collision_groups(group(Group::GROUP_1, Group::ALL));
         self.fixed.insert(id, self.w.insert_collider(c, None));
+        self.touch(id);
     }
 }
 

@@ -1,5 +1,6 @@
 //! Befehle an das laufende Spiel. Eine Tabelle für Kommandozeile, Hilfe und MCP.
 //! Neuer Befehl: eine Datei mit Beschreibung und Funktion, dazu eine Zeile in `COMMANDS`.
+mod ai;
 mod args;
 mod bot;
 mod change;
@@ -37,6 +38,7 @@ pub const COMMANDS: &[Command] = &[
     set::SET,
     query::QUERY,
     eval::EVAL,
+    ai::AI,
     state::STATE,
     perf::PERF,
     press::PRESS,

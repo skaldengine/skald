@@ -4,6 +4,7 @@ use super::{
     access::{V3, attempt, with},
     character,
     error::{bad, err},
+    mind,
 };
 use crate::{
     scene::{LightDesc, quat_deg},
@@ -108,6 +109,7 @@ impl UserData for Ent {
         value(f, "fire", fire, |e, v| e.fire.get_or_insert_with(Default::default).power = v);
         value(f, "fire_tint", tint, |e, v| e.fire.get_or_insert_with(Default::default).tint = v.0.into());
         character::fields(f);
+        mind::fields(f);
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_meta_method("__tostring", |lua, t, ()| {
@@ -136,6 +138,7 @@ impl UserData for Ent {
         });
         m.add_method("detach", |lua, t, ()| edit(lua, t, |e| e.attach = None));
         character::methods(m);
+        mind::methods(m);
     }
 }
 /// Etwas am Ding ändern. Gibt es das Ding nicht mehr, passiert nichts.

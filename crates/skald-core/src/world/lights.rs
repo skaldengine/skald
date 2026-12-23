@@ -8,7 +8,7 @@ use skald_render::LightGpu;
 type FireGpu = [f32; 8];
 
 impl World {
-    pub(super) fn lights(&self) -> (Vec<LightGpu>, Vec<FireGpu>) {
+    pub(crate) fn lights(&self) -> (Vec<LightGpu>, Vec<FireGpu>) {
         let (mut lights, mut fires) = (vec![], vec![]);
         for (f, k) in self.fires() {
             lights.push(glow(&f, self.clock() + k * 1.7));

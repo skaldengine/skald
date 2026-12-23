@@ -39,12 +39,14 @@ impl World {
     pub fn step(&mut self) {
         let wind = Vec3::new(1.6, 0.0, 0.7) * self.scene.env.wind;
         let chars: Vec<usize> = (0..self.entities.len()).filter(|i| self.entities[*i].char.is_some()).collect();
+        self.walk_ai();
         self.ride();
         self.move_chars(&chars, wind);
         self.move_bodies();
         self.follow();
         self.attacks(&chars);
         self.move_fx(wind);
+        self.sense_ai();
     }
     /// Feste Körper ziehen mit ihrem Ding um, lose Teile bewegen sich.
     fn move_bodies(&mut self) {

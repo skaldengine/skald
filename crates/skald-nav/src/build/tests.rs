@@ -1,0 +1,190 @@
+//! Kleine Welten aus Quadern: Kommt man hinüber, hinauf, darunter durch, und ist alles dicht?
+use super::*;
+use crate::{Filter, Mesh, NONE, Path, Scratch, Spot, tile::GATE};
+use std::sync::Arc;
+
+fn cube(low: [f32; 3], high: [f32; 3]) -> Shape {
+    let p = |k: usize| {
+        let pick = |a: usize| if k >> a & 1 == 1 { high[a] } else { low[a] };
+        Vec3::new(pick(0), pick(1), pick(2))
+    };
+    let f = [[0, 4, 6, 2], [1, 3, 7, 5], [0, 1, 5, 4], [2, 6, 7, 3], [0, 2, 3, 1], [4, 5, 7, 6]];
+    Shape { tris: f.iter().flat_map(|q| [[p(q[0]), p(q[1]), p(q[2])], [p(q[0]), p(q[2]), p(q[3])]]).collect() }
+}
+fn world(shapes: &[Shape], b: &Body) -> Mesh {
+    let r = Raster::default();
+    let site = Site { shapes, land: &|_, _| Some((0.0, 1.0)), water: &|_, _| None, marks: &[] };
+    let mut m = Mesh::new(r, (-2, -2), (4, 4));
+    let all = (-2..2).flat_map(|x| (-2..2).map(move |z| (x, z)));
+    m.set(all.map(|t| Arc::new(build(&site, b, &r, t))).collect());
+    m
+}
+fn spot(m: &Mesh, x: f32, y: f32, z: f32) -> Spot {
+    m.nearest(Vec3::new(x, y, z), 0.6, 0.7).unwrap_or_else(|| panic!("nothing at {x} {y} {z}"))
+}
+fn way(m: &Mesh, a: Spot, b: Spot) -> Path {
+    m.path(&mut Scratch::default(), a, b, &Filter::default()).unwrap()
+}
+/// Jede Kante hat einen Nachbarn, der sie auch kennt, und alle Vielecke sind konvex
+fn sound(m: &Mesh) {
+    for t in (0..m.slots.len()).filter_map(|s| m.tile(s)) {
+        for (p, k, n) in t.edges() {
+            let (a, b) = t.edge(&t.polys[p as usize], k);
+            assert!(a != b);
+            if n < GATE {
+                let back = t.edges().any(|(q, j, o)| q == n && o == p && t.edge(&t.polys[q as usize], j) == (b, a));
+                assert!(back, "edge {a} {b} of {p} has no way back in {:?}", t.at);
+            }
+        }
+        for p in &t.polys {
+            for k in 0..p.n as usize {
+                let (a, b) = t.edge(p, k);
+                assert!(crate::side(a, b, t.corner(p, k + 2)) > -1e-3, "not convex in {:?}", t.at);
+            }
+        }
+    }
+}
+#[test]
+fn open_ground() {
+    let m = world(&[], &Body::default());
+    sound(&m);
+    assert!(m.polys <= 16 * 2, "{} polygons for an empty plane", m.polys);
+    let (a, b) = (spot(&m, -30.0, 0.0, -29.0), spot(&m, 30.0, 0.0, 28.0));
+    let p = way(&m, a, b);
+    assert!(p.whole);
+    let c = m.corners(&p, 0, a.at, 9, true);
+    assert_eq!(c.len(), 1, "a straight way has no corners: {c:?}");
+    assert!(m.ray(a, b.at).wall.is_none());
+}
+#[test]
+fn around_a_wall() {
+    let m = world(&[cube([-10.0, 0.0, -0.5], [10.0, 3.0, 0.5])], &Body::default());
+    sound(&m);
+    let (a, b) = (spot(&m, 0.0, 0.0, -3.0), spot(&m, 0.0, 0.0, 3.0));
+    let p = way(&m, a, b);
+    let far = m.length(&p, a.at);
+    let best = 2.0 * (10.35f32.powi(2) + 2.15f32.powi(2)).sqrt() + 1.7;
+    assert!(p.whole && far > best - 0.7 && far < best + 0.8, "{far} instead of {best}");
+    let r = m.ray(a, b.at);
+    assert!(r.wall.is_some() && (r.at.at.z + 0.85).abs() < 0.25, "{:?}", r.at);
+    let s = m.slide(a, Vec3::new(4.0, 0.0, 3.0));
+    assert!(s.at.x > 3.5 && s.at.z < -0.6, "{:?}", s.at);
+    let mut w = vec![];
+    m.walls(spot(&m, 0.0, 0.0, -1.0), 1.0, &mut w);
+    assert!(!w.is_empty());
+}
+#[test]
+fn bridge_and_below() {
+    // Rampe aus Stufen auf eine Brücke, darunter führt ein Weg hindurch
+    let stair = |i: usize| {
+        let x = -10.0 + i as f32 * 0.5;
+        cube([x, 0.0, -1.5], [x + 0.5, 0.3 * (i + 1) as f32, 1.5])
+    };
+    let mut s: Vec<Shape> = (0..10).map(stair).collect();
+    s.push(cube([-5.0, 2.7, -1.5], [6.0, 3.0, 1.5]));
+    let m = world(&s, &Body::default());
+    sound(&m);
+    let (below, above) = (spot(&m, 0.0, 0.0, 0.0), spot(&m, 0.0, 3.0, 0.0));
+    assert!(below.poly != above.poly && (above.at.y - 3.0).abs() < 0.05 && below.at.y.abs() < 0.05);
+    let p = way(&m, below, above);
+    assert!(p.whole, "{p:?}");
+    let far = m.length(&p, below.at);
+    assert!(far > 19.0 && far < 24.0, "{far}");
+    let straight = way(&m, spot(&m, 0.0, 0.0, -5.0), spot(&m, 0.0, 0.0, 5.0));
+    assert!(straight.whole && straight.cost < 10.8, "straight below the bridge: {}", straight.cost);
+}
+#[test]
+fn a_gap_is_jumped() {
+    let s = [cube([-12.0, 0.0, -4.0], [0.0, 1.0, 4.0]), cube([1.6, 0.0, -4.0], [9.0, 1.0, 4.0])];
+    let m = world(&s, &Body { drop: 3.0, leap: 2.8, climb: 1.2, ..Body::default() });
+    let (a, b) = (spot(&m, -6.0, 1.0, 0.0), spot(&m, 5.0, 1.0, 0.0));
+    let p = way(&m, a, b);
+    assert!(p.whole && p.legs.iter().any(|l| matches!(l.via, crate::Via::Jump(_))), "{p:?}");
+    let plain = world(&s, &Body::default());
+    let (a, b) = (spot(&plain, -6.0, 1.0, 0.0), spot(&plain, 5.0, 1.0, 0.0));
+    let p = way(&plain, a, b);
+    assert!(!p.whole && p.end.x > -0.8, "without jumps it stops at the edge: {:?}", p.end);
+}
+#[test]
+fn stored_tiles_come_back() {
+    let m = world(&[cube([-3.0, 0.0, -3.0], [2.0, 1.0, 2.0])], &Body { drop: 3.0, ..Body::default() });
+    let all: Vec<_> = (0..16).filter_map(|s| m.tile(s)).collect();
+    let file = crate::write_tiles(all.iter().enumerate().map(|(i, t)| (i as u128, &***t)));
+    let back = crate::read_tiles(&file).unwrap();
+    assert!(all.iter().enumerate().all(|(i, t)| back[&(i as u128)] == **t) && back.len() == 16);
+    assert!(crate::read_tiles(&file[..file.len() - 3]).is_err());
+}
+#[test]
+fn random_yards_are_tight() {
+    let mut seed = 7u32;
+    let mut r = |a: f32, b: f32| {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        a + (b - a) * (seed >> 8) as f32 / (1 << 24) as f32
+    };
+    for _ in 0..12 {
+        let mut shapes = vec![];
+        for _ in 0..45 {
+            let (x, z, w, d) = (r(-28.0, 28.0), r(-28.0, 28.0), r(0.3, 7.0), r(0.3, 7.0));
+            shapes.push(cube([x, 0.0, z], [x + w, r(0.2, 4.0), z + d]));
+        }
+        let m = world(&shapes, &Body::default());
+        sound(&m);
+        ways(&m, &mut r);
+    }
+}
+fn ways(m: &Mesh, r: &mut dyn FnMut(f32, f32) -> f32) {
+    let mut s = Scratch::default();
+    let mut from = None;
+    for _ in 0..60 {
+        let at = Vec3::new(r(-31.0, 31.0), 0.0, r(-31.0, 31.0));
+        let Some(b) = m.nearest(at, 0.5, 0.4) else { continue };
+        let Some(a) = from.replace(b) else { continue };
+        let p = m.path(&mut s, a, b, &Filter::default()).unwrap();
+        assert_eq!(p.whole, m.joined(a, b), "{} -> {}", a.at, b.at);
+        // Von Ecke zu Ecke ist wirklich frei
+        let mut last = a;
+        for c in m.corners(&p, 0, a.at, 200, true) {
+            let hit = m.ray(last, c.at);
+            let gap = crate::flat(hit.at.at - c.at).length();
+            assert!(hit.at.poly != NONE && gap < 0.05, "{last:?} -> {c:?}: {hit:?}");
+            last = Spot { at: c.at, poly: p.legs[c.leg].poly };
+        }
+    }
+}
+/// Messen: cargo test --release -p skald-nav how_fast -- --ignored --nocapture
+#[test]
+#[ignore]
+fn how_fast() {
+    let mut seed = 3u32;
+    let mut r = |a: f32, b: f32| {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        a + (b - a) * (seed >> 8) as f32 / (1 << 24) as f32
+    };
+    let mut shapes = vec![];
+    for _ in 0..70 {
+        let (x, z, w, d) = (r(-30.0, 28.0), r(-30.0, 28.0), r(0.3, 5.0), r(0.3, 5.0));
+        shapes.push(cube([x, 0.0, z], [x + w, r(0.2, 4.0), z + d]));
+    }
+    let ms = |t: std::time::Instant| t.elapsed().as_secs_f64() * 1e3;
+    for b in [Body::default(), Body { drop: 3.0, leap: 2.4, climb: 1.1, ..Body::default() }] {
+        let t = std::time::Instant::now();
+        let m = world(&shapes, &b);
+        println!("tile {:.2} ms, {} polygons, {:.1} KB per tile", ms(t) / 16.0, m.polys, m.bytes() as f64 / 16e3);
+        let spots: Vec<Spot> =
+            (0..400).filter_map(|_| m.nearest(Vec3::new(r(-31.0, 31.0), 0.0, r(-31.0, 31.0)), 1.0, 0.5)).collect();
+        let (mut s, f) = (Scratch::default(), Filter::default());
+        let (t, mut open) = (std::time::Instant::now(), 0);
+        for k in 0..20000 {
+            m.path(&mut s, spots[k % spots.len()], spots[(k * 7 + 3) % spots.len()], &f);
+            open += s.visited;
+        }
+        println!("path {:.4} ms, {} polygons opened each", ms(t) / 20000.0, open / 20000);
+        let t = std::time::Instant::now();
+        let hits = (0..100000).filter(|k| m.ray(spots[k % spots.len()], spots[(k * 7 + 3) % spots.len()].at).wall.is_some());
+        let n = hits.count();
+        println!("ray {:.5} ms, {n} hits", ms(t) / 1e5);
+        let t = std::time::Instant::now();
+        let n = (0..100000).filter(|k| m.nearest(spots[k % spots.len()].at + 0.2, 0.8, 1.2).is_some()).count();
+        println!("nearest {:.5} ms, {n} found", ms(t) / 1e5);
+    }
+}
