@@ -21,3 +21,18 @@ weight = 0.45
 stiff = 0.35
 stretch = 0.01
 tear = 0.4
+# Soft all the way through
+[physik_sack]
+solid = true
+spacing = 0.07
+density = 70
+firm = 14
+damping = 4
+grip = 0.9
+[physik_leder]
+solid = true
+spacing = 0.08
+density = 60
+firm = 90
+damping = 0.6
+grip = 0.7

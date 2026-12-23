@@ -354,6 +354,42 @@ rot = [100, 86, 0]
 mass = 5
 collider = { shape = "box", size = [0.4, 0.4, 0.03], offset = [0, 0, -0.05], material = "wood" }
 
+# ---------------- Straw sacks to land on, and a ball of leather: soft all the way through
+[[cloth]]
+name = "sack0"
+model = "physik_sack"
+pos = [-5.9, 0.02, 4.6]
+rot = [98, 0, 0]
+tags = ["sack"]
+[[cloth]]
+name = "sack1"
+model = "physik_sack"
+pos = [-5.2, 0.02, 4.75]
+rot = [84, 0, 0]
+tags = ["sack"]
+[[cloth]]
+name = "sack2"
+model = "physik_sack"
+pos = [-5.55, 0.42, 4.7]
+rot = [174, 0, 0]
+tags = ["sack"]
+[[cloth]]
+name = "sack3"
+model = "physik_sack"
+pos = [-5.8, 0.82, 4.6]
+rot = [102, 0, 0]
+tags = ["sack"]
+[[cloth]]
+name = "sack4"
+model = "physik_sack"
+pos = [-4.3, 0.02, 5.3]
+rot = [130, 0, 0]
+tags = ["sack"]
+[[cloth]]
+name = "medicine_ball"
+model = "physik_leder"
+pos = [-5.6, 3.2, 4.65]
+
 # ---------------- Chain bridge, bell and lamps
 [[entity]]
 name = "pier0"

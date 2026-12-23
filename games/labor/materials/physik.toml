@@ -62,3 +62,10 @@ a = { set = "cloth", size = 0.16, tint = [0.46, 0.27, 0.06] }
 cloth = true
 two_sided = true
 folds = 0.3
+[physik_sack]
+a = { set = "cloth_tunic", size = 0.09, tint = [1.25, 0.98, 0.62], rough = 1.1, bump = 1.6 }
+b = { set = "cloth_tunic", size = 0.09, tint = [0.72, 0.52, 0.32], rough = 1.1, bump = 1.6 }
+cloth = true
+[physik_leder]
+a = { set = "leather", size = 0.2, tint = [1.5, 0.95, 0.6], rough = 0.9 }
+b = { set = "leather", size = 0.1, tint = [0.4, 0.28, 0.2], rough = 1.2 }

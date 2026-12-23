@@ -16,6 +16,9 @@ return function()
         for _, n in { "yoke", "axle" } do
             need(world:joint(n), "the joint " .. n .. " is gone")
         end
+        for _, s in world:all("sack") do
+            need(s.pos.y > 0.05 and s.pos.y < 1.3, `a sack lies at {s.pos.y} m`)
+        end
         need(#world:all("bridge") > 8, "the bridge has too few planks")
         for _, p in world:all("bridge") do
             need(p.pos.y > 1.2, `a plank of the bridge lies at {p.pos.y} m`)
