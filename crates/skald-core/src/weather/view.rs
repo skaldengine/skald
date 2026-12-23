@@ -1,6 +1,6 @@
 //! Was der Renderer von Himmel und Wetter erfährt, und wie sich `[env]` dadurch ändert.
 use super::{SkyDesc, Weather, WeatherDesc, astro, light, wind};
-use crate::world::World;
+use crate::world::{MOST, World};
 use glam::Vec2;
 use skald_render::{AIR_CLOUDS, AIR_SKY, AIR_WEATHER, AirGpu, AirView, Env};
 use skald_scene::weather::smooth;
@@ -64,7 +64,7 @@ impl Weather {
         (a.cloud_drift, a.cloud_move) = (self.cloud_drift.into(), self.cloud_move.into());
         a.cloud_lean = (self.dir * n.wind * LEAN).into();
         (a.bank_y, a.bank_h, a.bank) = (d.bank_level, d.bank_height.max(1.0), n.bank);
-        a.lens = self.lens * d.lens;
+        a.lens = self.lens[w.panes.now.min(MOST - 1)] * d.lens;
         a.gust = (self.wind.length() / 9.0).min(1.6) * n.gust;
         (a.flash_pos, a.flash, a.flash_color) = self.flash();
         let below = d.below(w.cam.pos.y);
