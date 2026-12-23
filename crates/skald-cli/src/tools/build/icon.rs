@@ -1,15 +1,12 @@
 //! Eigenes Symbol eines Spiels: aus einem Bild eine .ico-Datei in allen Größen, die Windows zeigt.
 use anyhow::{Context, Result, ensure};
 use image::{ImageFormat, imageops::FilterType};
-use std::{
-    io::Cursor,
-    path::{Path, PathBuf},
-};
+use std::{io::Cursor, path::Path};
 
 const SIZES: [u32; 8] = [16, 24, 32, 40, 48, 64, 128, 256];
 
-/// Bild `picture` aus dem Ordner des Spiels. Rückgabe: die fertige Datei
-pub fn make(root: &Path, game: &Path, picture: &str) -> Result<PathBuf> {
+/// Bild `picture` aus dem Ordner des Spiels. Rückgabe: Inhalt der fertigen Datei
+pub fn make(game: &Path, picture: &str) -> Result<Vec<u8>> {
     let p = game.join(picture);
     let img = image::open(&p).with_context(|| format!("[build] icon: {} cannot be read", p.display()))?;
     let (w, h) = (img.width(), img.height());
@@ -20,10 +17,7 @@ pub fn make(root: &Path, game: &Path, picture: &str) -> Result<PathBuf> {
         img.resize_exact(s, s, FilterType::Lanczos3).to_rgba8().write_to(&mut b, ImageFormat::Png)?;
         all.push(b.into_inner());
     }
-    let out = root.join("target/spiel/icon.ico");
-    std::fs::create_dir_all(out.parent().unwrap())?;
-    std::fs::write(&out, file(&all))?;
-    Ok(out)
+    Ok(file(&all))
 }
 fn file(all: &[Vec<u8>]) -> Vec<u8> {
     let mut out = vec![0, 0, 1, 0, all.len() as u8, 0];

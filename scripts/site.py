@@ -22,6 +22,7 @@ NAV = [
     ("Tell a story", ["dialogue", "quests", "texts", "ui", "saving"]),
     ("Play together", ["networking"]),
     ("Understand", ["architecture", "performance", "upscaling", "graphics-cards", "limitations"]),
+    ("Examples", ["demos"]),
 ]
 
 

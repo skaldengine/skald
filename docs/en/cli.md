@@ -3,7 +3,7 @@
 One program does everything:
 
 ```sh
-skald [--game NAME] [--validate] COMMAND
+skald [--game GAME] [--validate] COMMAND
 ```
 
 | Option | Default | Meaning |
@@ -19,7 +19,7 @@ From outside, `--game` takes the path: `skald --game path/to/mygame check`. If t
 
 **Several games that share something.** Put an empty file `skald.toml` into a folder and the games into `games/` or `examples/` below it. This folder is then a workspace: its games have one `cache/` together, and models, textures, sounds and motions in `cache/art/` belong to all of them. `skald new` creates new games in its `games/`, and `--game` takes a name from every folder below it.
 
-**The engine.** Skald finds its own files (`shaders/`, `assets/`, `tools/`) beside the program or in a folder above it, and never writes there. The environment variable `SKALD_HOME` names another folder.
+**The engine.** Skald finds its own files (`shaders/`, `assets/`, `tools/` and so on) beside the program or in a folder above it, and never writes there. The environment variable `SKALD_HOME` names another folder.
 
 ## Commands that work on their own
 
@@ -171,7 +171,7 @@ Renders a film without a window. The engine calculates every step of 1/60 s from
 | `-o`, `--out` | `cache/film.mp4` | `.mp4` and `.mkv` need `ffmpeg` on the `PATH`. Any other name is a folder for numbered PNG pictures. |
 
 ```sh
-skald --game weltenflug film --from 10 --to 20 -o cache/flight.mp4
+skald film --from 10 --to 20 -o cache/flight.mp4
 ```
 
 ### `skald listen [file]`
@@ -300,7 +300,11 @@ Prints this documentation, which is part of the program. `skald docs topics` lis
 
 ### `skald recipe [name]`
 
-Running examples of the engine's features from the game `labor`: what is special in their files, picture and cost. Without a name it lists them. `--measure` takes the pictures and times on this computer. See [`skald recipe`](seeing.md#skald-recipe).
+Examples of the engine's features: what is special in their files, and where the whole files are. Without a name it lists them. This works everywhere, no game is needed. In the repository of Skald the examples also run, and `--measure` takes their pictures and times on this computer. See [`skald recipe`](seeing.md#skald-recipe).
+
+### `skald example`
+
+Lists the [demo games](demos.md), how large they are and where to get them. They are not part of the engine.
 
 ### `skald mcp`
 

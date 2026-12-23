@@ -325,7 +325,7 @@ The screen is always 1080 units high and `ui.width` wide, whatever the resolutio
 | `ui:backdrop(k)` | Blur the game behind the interface, 0…1 |
 | `ui:project(pos)` | `x, y, visible` of a point in the world |
 
-`ui:text` uses the font `text` of [`ui.toml`](texts.md#fonts). A game without that file has one font: the built-in one has capitals only, lower-case letters appear as small capitals. Or turn a TTF or OTF file into `font.png` and `font.json` in the game folder: `python scripts/font.py Cinzel.ttf games/mygame --weight 500`.
+`ui:text` uses the font `text` of [`ui.toml`](texts.md#fonts). A game without that file has one font: the built-in one has capitals only, lower-case letters appear as small capitals. Or turn a TTF or OTF file into `font.png` and `font.json` in the game folder, with Python in the folder of the engine: `python scripts/font.py Cinzel.ttf path/to/mygame --weight 500`.
 
 ## `fx`
 

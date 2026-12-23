@@ -27,6 +27,7 @@ impl World {
         let mut wheels = vec![];
         for w in &desc.wheel {
             wheels.push(self.spawn(&EntityDesc {
+                origin: desc.origin.clone(),
                 model: w.model.clone(),
                 pos: at.transform_point3(w.at),
                 scale: Scale::One(scale),
