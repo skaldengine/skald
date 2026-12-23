@@ -50,13 +50,16 @@ float3 yarn(float2 q, uint kind, float size) {
     float2 i = floor(q);
     float a = hash31(float3(i.x, floor(q.y / 6 + hash31(float3(i.x, size, 1)) * 6), size));
     float b = hash31(float3(floor(q.x / 6 + hash31(float3(i.y, size, 2)) * 6), i.y, size + 40));
-    return float3(a - .5, b - .5, kind == 3 ? (a - .5) * 1.6 : a + b - 1);
+    // Atlas liegt fast glatt. Hellere und dunklere Stränge machten aus Seide ein Brett, ihr Glanz kommt vom Licht
+    if (kind == 3) return float3((a - .5) * .5, 0, (a - .5) * .16);
+    return float3(a - .5, b - .5, a + b - 1);
 }
 /// Körnung des Gewebes aus jeder Entfernung: Ihre Stränge sind immer gut zwei Bildpunkte breit
 float3 grain(float2 q, Fabric c, float foot) {
     float level = log2(max(foot * 2.2, 1)), l = floor(level), size = exp2(l);
     float3 g = lerp(yarn(q, c.weave, size), yarn(q, c.weave, size * 2), level - l);
-    return g * exp2(-.2 * level) * smoothstep(.045, .012, size * c.thread) * (.35 + .65 * c.soft);
+    float seen = c.weave == 3 ? smoothstep(.008, .002, size * c.thread) : smoothstep(.045, .012, size * c.thread);
+    return g * exp2(-.2 * level) * seen * (.35 + .65 * c.soft);
 }
 /// Nah einzelne Fäden, weiter weg ihre Körnung
 void weave(inout Work w, VOut v, Fabric c) {
@@ -112,8 +115,20 @@ void fabric_base(inout Work w, VOut v) {
     weave(w, v, c);
     if (c.drape > 0) drape(w, v, c);
 }
-/// Zum Schluss: Die Emission trägt den Flaum, die Kennung, wie weich er ist. Beides liest composite_fabric.slang
-void fabric_done(inout Work w) {
+/// Wohin die langen Fäden des Atlas laufen, als Zahl für thread_dir(): am Modell hinab, auf dem Tisch längs z
+float satin_way(Work w, VOut v) {
+    float3 a = abs(normalize(v.rest));
+    a *= a;
+    a *= a;
+    float3 t = world_slope(w, v, DITHER < a.y / (a.x + a.y + a.z) ? float3(0, 0, 1) : float3(0, 1, 0)), x, y;
+    thread_frame(w.s.n, x, y);
+    // Hin und zurück ist dieselbe Richtung: ein halber Kreis genügt
+    float way = atan2(dot(t, y), dot(t, x)) / PI;
+    return (1 + 253 * frac(way + 1)) / 255;
+}
+/// Zum Schluss: Die Emission trägt den Flaum, die Kennung, wie weich er ist, die Streuung den Lauf der Fäden oder 0.
+/// Alles drei liest composite_fabric.slang
+void fabric_done(inout Work w, VOut v) {
     // Was etwas anderes verdeckt, nass ist oder leuchtet, ist kein trockener Stoff mehr
     if ((w.m.flags & M_FABRIC) == 0 || w.special != 1 || any(w.emissive > .001)) return;
     if (w.snowed > .5) {
@@ -125,4 +140,5 @@ void fabric_done(inout Work w) {
     // Nasser Flaum liegt an
     w.emissive = sheen * c.fuzz * smoothstep(.15, .40, w.s.rough);
     w.special = lerp(K_FABRIC, K_FABRIC_SOFT, c.soft) * 4;
+    w.sss = c.weave == 3 ? satin_way(w, v) : 0;
 }

@@ -67,7 +67,8 @@ bool lit_at(Frame* f, uint2 px, out Lit s) {
 }
 /// Sonne oder Mond, 1 = frei
 float sun_ray(Frame* f, Lit s, uint2 px) {
-    if (dot(s.n, f->sun_dir) <= 0 && (s.mt.z <= 0 || is_kind(s.mt.w, K_PAINT))) return 0;
+    if (dot(s.n, f->sun_dir) <= 0 && (s.mt.z <= 0 || is_kind(s.mt.w, K_PAINT) || is_fabric(s.mt.w)))
+        return 0;
     float2 u = blue2(f, px, 0);
     float3 t, b;
     basis(f->sun_dir, t, b);
