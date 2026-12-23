@@ -78,6 +78,7 @@ const ALIAS: &[(&str, &str)] = &[
     ("package", "packages"),
     ("unity", "from-unity"),
     ("unreal", "from-unreal"),
+    ("godot", "2d"),
     ("scripts", "scripting"),
     ("formats", "scene-format"),
     ("graphics", "performance"),
