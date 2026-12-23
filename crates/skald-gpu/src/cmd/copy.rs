@@ -9,15 +9,14 @@ impl Cmd {
         if d.is_empty() {
             return;
         }
-        let addr = self.data(d);
-        let src = self.gpu.frames[self.idx].lock().ring.raw;
+        let src = self.put(d);
         let size = std::mem::size_of_val(d) as u64;
         unsafe {
             self.gpu.dev.cmd_copy_buffer(
                 self.raw(),
-                src,
+                src.raw,
                 dst.raw,
-                &[vk::BufferCopy { src_offset: addr - self.ring.0, dst_offset: offset, size }],
+                &[vk::BufferCopy { src_offset: src.at, dst_offset: offset, size }],
             )
         };
     }
@@ -27,11 +26,10 @@ impl Cmd {
     }
     /// Ein Rechteck darin füllen
     pub fn fill_part(&self, dst: &Image, d: &[u8], at: [u32; 2], size: [u32; 2]) {
-        let addr = self.data(d);
-        let src = self.gpu.frames[self.idx].lock().ring.raw;
+        let src = self.put(d);
         self.using(dst, Use::CopyDst);
         let r = vk::BufferImageCopy::default()
-            .buffer_offset(addr - self.ring.0)
+            .buffer_offset(src.at)
             .image_subresource(vk::ImageSubresourceLayers {
                 aspect_mask: dst.aspect,
                 mip_level: 0,
@@ -41,7 +39,8 @@ impl Cmd {
             .image_offset(vk::Offset3D { x: at[0] as i32, y: at[1] as i32, z: 0 })
             .image_extent(vk::Extent3D { width: size[0], height: size[1], depth: 1 });
         unsafe {
-            self.gpu.dev.cmd_copy_buffer_to_image(self.raw(), src, dst.raw, vk::ImageLayout::TRANSFER_DST_OPTIMAL, &[r])
+            let to = vk::ImageLayout::TRANSFER_DST_OPTIMAL;
+            self.gpu.dev.cmd_copy_buffer_to_image(self.raw(), src.raw, dst.raw, to, &[r])
         }
     }
     pub fn fill(&self, b: &Buffer, offset: u64, size: u64, v: u32) {

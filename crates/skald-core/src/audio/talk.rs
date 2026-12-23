@@ -16,6 +16,8 @@ const FAINT: f32 = 0.004;
 const BREATH: f32 = 0.6;
 /// So lange bleibt das Mikrofon danach noch offen: Es aufzumachen dauert, und dann fehlte jedes Mal das erste Wort
 const OPEN: f32 = 20.0;
+/// So lange nach einem verlorenen Mikrofon der nächste Versuch, danach jedes Mal doppelt so lange, höchstens das Letzte
+const RETRY: [f32; 2] = [2.0, 60.0];
 /// So lange nach dem letzten Wort ist eine Stimme vergessen
 const GONE: f32 = 3.0;
 /// Name in `sound.toml`: `[sound.players]` stellt ein, wie alle Mitspieler klingen
@@ -27,6 +29,8 @@ pub(super) struct Talk {
     /// `off`, `auto` oder ein Gerät
     name: String,
     mic: Option<Mic>,
+    /// Sekunden, bis ein verlorenes wieder aufgemacht wird, und wie lange das beim letzten Mal war
+    again: (f32, f32),
     /// Bits je Sekunde, für die er gemacht ist
     packer: Option<(i32, Packer)>,
     /// Nummer des nächsten Stücks
@@ -40,7 +44,7 @@ pub(super) struct Talk {
 impl Default for Talk {
     fn default() -> Self {
         let (still, idle, people) = (f32::INFINITY, 0.0, BTreeMap::new());
-        Self { name: "off".into(), mic: None, packer: None, n: 0, still, idle, people }
+        Self { name: "off".into(), mic: None, again: (0.0, 0.0), packer: None, n: 0, still, idle, people }
     }
 }
 impl Talk {
@@ -51,6 +55,7 @@ impl Talk {
     fn listen(&mut self, w: &mut World, dt: f32) {
         let c = &mut w.others.calls;
         c.able = self.name != "off";
+        self.again.0 -= dt;
         let Some(rate) = c.talk.filter(|_| self.name != "off") else {
             (c.own, self.still) = (0.0, f32::INFINITY);
             self.idle += dt;
@@ -62,7 +67,11 @@ impl Talk {
             return;
         };
         self.idle = 0.0;
-        if self.mic.is_none() {
+        if self.mic.as_ref().is_some_and(Mic::is_lost) {
+            let long = (self.again.1 * 2.0).clamp(RETRY[0], RETRY[1]);
+            (self.mic, self.again, c.own) = (None, (long, long), 0.0);
+        }
+        if self.mic.is_none() && self.again.0 <= 0.0 {
             self.mic = Mic::open(plain(&self.name)).ok();
         }
         if self.packer.as_ref().is_none_or(|p| p.0 != rate) {
@@ -70,6 +79,7 @@ impl Talk {
         }
         let (Some(m), Some((_, p))) = (&mut self.mic, &mut self.packer) else { return };
         while let Some(x) = m.frame() {
+            self.again = (0.0, 0.0);
             let loud = level(&x);
             c.own = if loud > FAINT { loud } else { 0.0 };
             if loud > FAINT {
@@ -92,7 +102,7 @@ impl Audio {
     /// Mikrofon des Spielers: `off`, `auto` oder ein Name aus [`super::microphones`]. Offen ist es erst, wenn er redet
     pub fn microphone(&mut self, name: &str) {
         if self.talk.name != name {
-            (self.talk.name, self.talk.mic) = (name.into(), None);
+            (self.talk.name, self.talk.mic, self.talk.again) = (name.into(), None, (0.0, 0.0));
         }
     }
     pub(super) fn run_talk(&mut self, w: &mut World, dt: f32) {
