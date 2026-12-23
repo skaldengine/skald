@@ -1,6 +1,7 @@
 //! `--scene`: die ganze Datei als Szene des Spiels. Jedes Ding steht, wo es in der Datei steht, gleiche teilen sich ein
 //! Modell, dazu Lampen, Sonne und Kameras. Was sich in der Datei bewegt, bewegt sich auch im Spiel.
 mod clips;
+mod figures;
 mod group;
 mod keys;
 mod made;
@@ -29,8 +30,9 @@ pub fn run(j: &Job, scene: &str) -> Result<()> {
     let mut file = Source::new(&j.doc, &j.name, j.o)?;
     let mut notes = BTreeSet::new();
     let moves = if j.o.no_motions { Moves::default() } else { Moves::read(&file, &j.name, &mut notes) };
-    let groups = collect(&file, &moves, &mut notes)?;
     let mut made = Made::new();
+    let done = figures::bring(j, &file, &mut made);
+    let groups = collect(&file, &moves, &done, &mut notes)?;
     for g in &groups {
         made.add(j, &mut file, g)?;
     }

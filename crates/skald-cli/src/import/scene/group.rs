@@ -10,7 +10,7 @@ use anyhow::{Result, ensure};
 use glam::{Mat4, Quat, Vec3, Vec4};
 use std::{
     cmp::Reverse,
-    collections::{BTreeSet, HashMap},
+    collections::{BTreeSet, HashMap, HashSet},
     f32::consts::{FRAC_PI_2, PI},
 };
 
@@ -60,19 +60,23 @@ pub struct Group {
     pub posed: bool,
 }
 
-pub fn collect(file: &Source, moves: &Moves, notes: &mut BTreeSet<String>) -> Result<Vec<Group>> {
+pub fn collect(
+    file: &Source,
+    moves: &Moves,
+    done: &HashSet<usize>,
+    notes: &mut BTreeSet<String>,
+) -> Result<Vec<Group>> {
     let back = file.base.inverse();
     let own = covered(file.doc, &file.nodes, &file.roles);
     let (mut spots, mut thin): (Vec<(usize, Mat4, Option<Moved>)>, usize) = (vec![], 0);
     let mut out: Vec<Group> = vec![];
     for (k, n) in file.nodes.iter().enumerate() {
-        if file.roles[k] == Role::Coarse || !has_faces(file.doc, n) {
+        if file.roles[k] == Role::Coarse || done.contains(&k) || !has_faces(file.doc, n) {
             continue;
         }
         if n.skin.is_some() {
             notes.insert(format!(
-                "'{}' has a skeleton and stands still in the scene. For a figure that moves import the file once more \
-                 without --scene",
+                "'{}' has a skeleton and stands still in its pose. In a scene only humans and animals move",
                 n.name
             ));
             ensure!(out.len() < MODELS, "more than {MODELS} different things do not fit into a scene");

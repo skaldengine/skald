@@ -70,7 +70,8 @@ skald play --scene winter
 | Lamps | `[[light]]`, each at its place |
 | Sun | `sun_angle`, `sun_height` and `sun_color` in `[env]`. Its strength is that of a clear day, since programs disagree about the unit |
 | Cameras | The first is the `[camera]` of the scene. Each of them also marks a place, an entity with the tag `camera` and its field of view in a comment, for [cutscenes](cutscenes.md) and scripts. Cameras without perspective are left out |
-| Figures with a skeleton | Stand still in their pose. Import the file once more without `--scene` for one that moves |
+| Humans and animals with a skeleton | [Characters](own-characters.md) as without `--scene`, each at its place and looking where it looks in the file. What hangs on a bone comes with them. Copies of a figure share one character. Humans bring their motions: with a walk or a run they stand and go by themselves, otherwise they play the first one. An animal walks by itself, its own animations are left out. At most 64 different figures |
+| Other things with a skeleton | Stand still in their pose |
 | Animations of things, lamps and cameras | Play in the game, see [Things that move](#things-that-move). `--no-motions` leaves them out |
 
 Two files come out of it. `scenes/winter.toml` has the light and the view and is yours from the start. If the scene exists already, it stays as it is, so several files can be brought into one scene. `scenes/winter/village.toml` has the things. Every import writes it again, until you or the editor change something in it. From then on it is left alone, and only the models follow the file. To build on it without losing that, put your own things into another file of the [same folder](scene-format.md#a-scene-in-several-files).

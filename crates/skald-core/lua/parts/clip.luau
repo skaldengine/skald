@@ -1,10 +1,11 @@
 -- Spielt ab, wie sich ein Ding in einem anderen Programm bewegt hat: Tür, Rad, Kran. `skald import --scene` schreibt
 -- die Dateien dafür nach clips/. Alle Lagen darin zählen vom Platz des Dings aus, in seinen Achsen.
+-- Eine Figur braucht keine Datei: Bei ihr ist `clip` eine Animation aus anims/.
 local P = require("skald/parts")
 local who = require("skald/who")
 local Clip = {
     keys = {
-        file = P.need("string"), track = "", clip = "", play = "loop", speed = 1, start = 0, wait = false, use = "",
+        file = "", track = "", clip = "", play = "loop", speed = 1, start = 0, wait = false, use = "",
         near = 0, needs = {}, any = false,
     },
 }
@@ -75,8 +76,12 @@ function Clip.new(e, o, p)
     if o.use ~= "" then
         P.add(e, "use", { text = o.use, run = function() p:toggle() end })
     end
-    local all = tracks(p, o.file, if o.track ~= "" then o.track else e.name)
     local waits = o.wait or o.use ~= "" or o.near > 0 or #o.needs > 0
+    if o.file == "" then
+        if o.clip == "" then error(`{p.where} needs a 'file', or for a character a 'clip'`, 0) end
+        return { figure = true, on = not waits, was = false, t = 0, now = { clip = o.clip } }
+    end
+    local all = tracks(p, o.file, if o.track ~= "" then o.track else e.name)
     return { all = all, now = Clip.find(p, all, o.clip), q = stand(e), size = e.scale, t = o.start, on = not waits }
 end
 function Clip.find(p, all, name)
@@ -92,6 +97,10 @@ function Clip:set(on) self.on = on end
 function Clip:toggle() self.on = not self.on end
 -- Von vorne, oder eine andere Bewegung desselben Dings
 function Clip:play(name)
+    if self.figure then
+        self.now, self.on, self.was = { clip = name or self.now.clip }, true, false
+        return
+    end
     if name then self.now = Clip.find(self, self.all, name) end
     self.t, self.on, self.shown = 0, true, nil
 end
@@ -113,6 +122,16 @@ function Clip:place()
         self.e.scale = self.size * lerp(c.size[a + 2], c.size[b + 2], k)
     end
 end
+-- Was sich wiederholt, läuft weiter, alles andere bleibt am Ende stehen
+function Clip:act()
+    if self.on == self.was then return end
+    self.was = self.on
+    if self.on then
+        self.e:play(self.now.clip, { fade = 0.3, speed = self.o.speed, start = self.o.start, hold = true })
+    else
+        self.e:stop(0.3)
+    end
+end
 function Clip:tick(dt)
     local o, secs = self.o, self.now.secs
     if #o.needs > 0 then
@@ -121,6 +140,7 @@ function Clip:tick(dt)
         local _, far = who.near(self.home)
         self.on = far < o.near + (if self.on then 0.4 else 0)
     end
+    if self.figure then return self:act() end
     if o.play == "loop" then
         if self.on and secs > 0 then self.t = (self.t + dt * o.speed) % secs end
     else
@@ -135,9 +155,14 @@ function Clip:tick(dt)
     if self.t ~= self.shown and (self.on or self.shown) then self:place() end
 end
 function Clip:state()
+    if self.figure then return { on = self.on, clip = self.now.clip } end
     return { t = self.t, on = self.on, clip = self.now.clip, q = self.q, size = self.size, shown = self.shown ~= nil }
 end
 function Clip:restore(s)
+    if self.figure then
+        self.on, self.now = s.on, { clip = s.clip }
+        return
+    end
     self.now, self.q, self.size = Clip.find(self, self.all, s.clip), s.q, s.size
     self.t, self.on = s.t, s.on
     if s.shown then self:place() end

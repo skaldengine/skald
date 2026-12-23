@@ -28,6 +28,8 @@ pub struct Made {
     pub ends: [Vec3; 2],
     pub taken: BTreeSet<String>,
     sets: BTreeSet<String>,
+    /// Figuren, von denen schon eine steht
+    pub figures: BTreeSet<String>,
     pub materials: BTreeMap<String, String>,
     pub notes: BTreeSet<String>,
     /// Irgendein Material, für unsichtbare Körper

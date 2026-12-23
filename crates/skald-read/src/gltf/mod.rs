@@ -11,6 +11,7 @@ mod lamps;
 mod limit_tests;
 pub(crate) mod limits;
 mod nodes;
+mod only;
 #[cfg(test)]
 mod pack_tests;
 #[cfg(test)]
@@ -27,15 +28,16 @@ pub use nodes::{Node, local, place};
 use serde_json::Value;
 use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
+use std::sync::Arc;
 
 pub struct Doc {
     pub j: Value,
-    buffers: Vec<Vec<u8>>,
+    buffers: Vec<Arc<Vec<u8>>>,
     dir: PathBuf,
     /// Gewählte Szene, sonst gilt die Startszene
     scene: Option<usize>,
     /// Bilder, die beim Übersetzen aus einem anderen Format entstanden: `{"made": 0}` in `images`
-    pub(crate) made: Vec<RgbaImage>,
+    pub(crate) made: Vec<Arc<RgbaImage>>,
     /// Was dabei verloren ging, ein Satz je Sache
     pub notes: BTreeSet<String>,
 }
@@ -100,7 +102,7 @@ impl Doc {
                 None if i == 0 && bin.is_some() => bin.take().unwrap_or_default().to_vec(),
                 // Ein leerer Puffer steht für das, was es nur gepackt gibt
                 None if squeeze::hollow(x) => {
-                    d.buffers.push(vec![]);
+                    d.buffers.push(Arc::default());
                     continue;
                 }
                 None => bail!("buffer {i} has no data"),
@@ -109,7 +111,7 @@ impl Doc {
             // Tausend Einträge dürfen dieselbe große Datei nennen
             all += v.len();
             ensure!(all <= crate::LARGEST as usize, "its data has more than 4 GB. Split the file");
-            d.buffers.push(v);
+            d.buffers.push(v.into());
         }
         d.guard()?;
         d.unsqueeze()?;
@@ -164,7 +166,7 @@ impl Doc {
             .with_context(|| format!("texture {texture} names no picture"))?;
         let x = self.at("images", i)?;
         if let Some(k) = index(&x["made"]) {
-            return self.made.get(k).cloned().with_context(|| format!("picture {i} has no data"));
+            return self.made.get(k).map(|m| RgbaImage::clone(m)).with_context(|| format!("picture {i} has no data"));
         }
         let b = match x["uri"].as_str() {
             Some(u) => self.uri(u)?,

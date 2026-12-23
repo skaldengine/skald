@@ -259,7 +259,7 @@ parts.clip = { file = "clips/house", play = "once", use = "Open" }
 
 | Key | Default | |
 |---|---|---|
-| `file` | required | File of the game without `.toml` |
+| `file` | `""` | File of the game without `.toml`. Needed for everything but characters |
 | `track` | `""` | Which thing of the file it moves like. Empty = its own name |
 | `clip` | `""` | Which animation, if there are several for this thing. Empty = the first |
 | `play` | `"loop"` | `"loop"`: round and round while it is on. `"once"`: forward to the end while it is on, back to the beginning when it is off |
@@ -271,6 +271,8 @@ parts.clip = { file = "clips/house", play = "once", use = "Open" }
 | `wait` | false | Only a script turns it on |
 
 Without `use`, `near`, `needs` and `wait` it is on from the start. `clip:set(on)`, `clip:toggle()`, `clip:play(name)` starts from the beginning, `clip.on`, `clip.t` (seconds). Event `clip_done`: `who, clip, on`, at either end of `"once"`.
+
+A [character](own-characters.md) needs no file: `parts.clip = { clip = "wave" }` plays an animation from its `anims/`. One that repeats goes on, any other stays at its end.
 
 Everything counts from where the thing stands and how it is turned in the scene, so it can be moved to another place. Colliders go along, and characters on them ride along.
 
