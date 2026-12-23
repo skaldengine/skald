@@ -3,7 +3,7 @@
 #pragma once
 #include "common.slang"
 
-struct Cell {
+struct LiveCell {
     float level; // in trockenen Zellen die Höhe des Grundes
     uint flow; // zwei halbe Zahlen
     uint deep; // Tiefe und Brodeln, zwei halbe Zahlen
@@ -14,7 +14,7 @@ struct Train {
     float shift;
 };
 struct Live {
-    Cell* cells;
+    LiveCell* cells;
     Train* trains;
     float2 corner; // des Ausschnitts, den die Zellen zeigen
     float cell;
@@ -143,7 +143,7 @@ Pond pond_at(Live* l, float2 p) {
     float w = 0, q[4], best = -1e4;
     for (int k = 0; k < 4; k++) {
         int2 e = int2(k & 1, k >> 1);
-        Cell z = l->cells[(c.y + e.y) * int(l->nx) + c.x + e.x];
+        LiveCell z = l->cells[(c.y + e.y) * int(l->nx) + c.x + e.x];
         float2 deep = halves(z.deep);
         float a = (e.x == 1 ? f.x : 1 - f.x) * (e.y == 1 ? f.y : 1 - f.y);
         q[k] = -1e5;

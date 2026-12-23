@@ -25,7 +25,7 @@ float4 spline(float f) {
     float g = 1 - f;
     return float4(g * g * g, 3 * f * f * f - 6 * f * f + 4, 3 * g * g * g - 6 * g * g + 4, f * f * f) / 6;
 }
-Cell cell_at(Live* l, int2 c) {
+LiveCell cell_at(Live* l, int2 c) {
     c = clamp(c, int2(0), int2(l->nx, l->nz) - 1);
     return l->cells[c.y * int(l->nx) + c.x];
 }
@@ -38,7 +38,7 @@ Pond smooth_pond(Live* l, float2 p) {
     float2 f = u - float2(c);
     float4 wx = spline(f.x), wz = spline(f.y);
     int2 own = int2(round(u));
-    Cell[16] z;
+    LiveCell[16] z;
     for (int k = 0; k < 16; k++) z[k] = cell_at(l, c + int2(k & 3, k >> 2) - 1);
 #define DEEP(q) halves(z[clamp(q.y, 0, 3) * 4 + clamp(q.x, 0, 3)].deep).x
     int2 me = own - c + 1;
