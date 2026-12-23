@@ -2,6 +2,7 @@
 use super::{Blend, Kind, PipeDesc, Pipelines, Rays};
 use anyhow::{Context, Result, anyhow};
 use ash::vk;
+use std::collections::HashMap;
 
 type Raw = Result<Vec<vk::Pipeline>, (Vec<vk::Pipeline>, vk::Result)>;
 
@@ -13,19 +14,24 @@ pub(super) enum Built {
 }
 
 impl Pipelines {
-    pub(super) fn build(&self, d: &PipeDesc, hash: u64) -> Result<Built> {
+    /// `hash`: Fingerabdruck jeder Datei, die hier vorkommen kann
+    pub(super) fn build(&self, d: &PipeDesc, hash: &HashMap<String, u64>) -> Result<Built> {
         unsafe {
             let dev = &self.gpu.dev;
+            let code = |e: &str, s| {
+                let file = self.paths.real(d.file, e);
+                self.paths.code(file, e, s, hash[file])
+            };
             let mut mods = vec![];
             let mut names = vec![];
             if matches!(d.kind, Kind::Rays { .. }) && self.gpu.rays.is_none() {
                 for (e, s) in &d.entries {
-                    self.paths.code(d.file, e, *s, hash)?;
+                    code(e, *s)?;
                 }
                 return Ok(Built::Skipped);
             }
             for (e, s) in &d.entries {
-                let code = self.paths.code(d.file, e, *s, hash)?;
+                let code = code(e, *s)?;
                 mods.push(dev.create_shader_module(&vk::ShaderModuleCreateInfo::default().code(&code), None)?);
                 names.push(std::ffi::CString::new(*e)?);
             }

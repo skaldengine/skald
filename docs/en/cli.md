@@ -25,7 +25,7 @@ From outside, `--game` takes the path: `skald --game path/to/mygame check`. If t
 
 ### `skald new NAME`
 
-Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which-game): a small game that can be played at once, with scenes, scripts, a bot and reference views. `--kind` says which one: `story`, `thirdperson` (default), `firstperson`, `platformer`, `topdown`, `strategy`, `puzzle` or `empty`, see [Which kind of game](kinds-of-games.md). All models, textures and sounds are generated into the folder, so nothing has to be downloaded. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched. `AGENTS.md` in the new game has the most important commands for a coding agent, `.gitignore` leaves out what Skald makes.
+Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which-game): a small game that can be played at once, with scenes, scripts, a bot and reference views. `--kind` says which one: `story`, `thirdperson` (default), `firstperson`, `platformer`, `platformer2d`, `topdown`, `topdown2d`, `racing`, `strategy`, `tactics`, `cards`, `rhythm`, `puzzle` or `empty`, see [Which kind of game](kinds-of-games.md). All models, textures and sounds are generated into the folder, so nothing has to be downloaded. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched. `AGENTS.md` in the new game has the most important commands for a coding agent, `.gitignore` leaves out what Skald makes.
 
 ### `skald import FILE`
 
@@ -378,7 +378,8 @@ Keys for `set` and `variants`:
 |---|---|
 | `env.<value>` | [Environment](scene-format.md#env-light-weather-look), also deeper: `env.grade.temperature` |
 | `sky.<key>`, `weather.state` | [Time of day and weather](weather.md), also `weather.wet`, `weather.puddles`, `weather.snow_depth` |
-| `material.<name>.<path>` | For example `material.gold.a.rough` |
+| `material.<name>.<path>` | For example `material.gold.a.rough`, with a [shader of the game](shaders.md) also `material.ice.values.melt` |
+| `<entity>.shade.<value>` | The same for one thing: `block.shade.melt` |
 | `canvas.<key>`, `layer.<name>.<key>` | In [2D scenes](2d.md#canvas): `canvas.look.bloom`, `canvas.ambient`, `layer.far.haze` |
 | `<entity>.<value>` | `pos`, `yaw`, `scale`, `tint`, `glow`, `snow`, `visible`, `dissolve` |
 | `quality.<value>` | `scale`, `gi`, `lod`, `fade`, `sharpen`, `weather`, only for trying out. The player's [quality](settings.md#quality) is `skald settings graphics.preset low`. |

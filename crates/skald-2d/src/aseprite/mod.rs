@@ -5,7 +5,7 @@ mod paint;
 mod pieces;
 
 pub use export::parse;
-pub use paint::{Painted, open, still};
+pub use paint::{open, still};
 pub use pieces::pieces;
 
 use crate::{Clip, puppet::Piece};

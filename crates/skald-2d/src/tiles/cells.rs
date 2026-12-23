@@ -87,7 +87,11 @@ pub fn triangles(m: &TileMap) -> Vec<Vec2> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Paper, solid::Solids, tiles::*};
+    use crate::{
+        Paper,
+        solid::Solids,
+        tiles::{MapDesc, SetDesc, TileSet},
+    };
     use std::sync::Arc;
     fn map(head: &str, rows: &str) -> TileMap {
         let d: SetDesc = toml::from_str(&format!("{head}\n[tile.rock]\nkey = '#'\nsolid = true")).unwrap();

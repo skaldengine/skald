@@ -90,7 +90,7 @@ fn icon(section: &str) -> &'static str {
         "Base layer" | "Second layer" | "Rock on slopes, fine structure" => icons::STACK,
         "Age and weather" => icons::LEAF,
         "Collider" => icons::SHIELD,
-        "Script" => icons::CODE,
+        "Script" | "Own shader" => icons::CODE,
         "Light" => icons::LIGHTBULB,
         "Fire" => icons::FIRE,
         "Water" => icons::WAVES,

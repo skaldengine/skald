@@ -4,14 +4,14 @@ mod parts;
 
 pub use parts::{Found, Look, One, mark};
 
-use super::{eye::Eye, figures::Skins};
+use super::{bend::Movable, eye::Eye, figures::Skins};
 use crate::{
     Instance,
     gpu_types::{InstanceGpu, rows},
     res::{Resources, Skinned},
-    view::{I_CLEAR, I_GLASS},
+    view::{I_CLEAR, I_GLASS, I_MOVED, I_PIERCED},
 };
-use glam::Mat4;
+use glam::{Mat4, Vec3};
 use skald_gpu::TlasInstance;
 use skald_work::each_with;
 
@@ -28,6 +28,8 @@ pub struct Rays {
     pub all: Vec<TlasInstance>,
     /// Noch einmal nur, was Licht durchlässt. Die Maske sagt, welche Arten daran vorkommen, 128: wirft keinen Schatten
     pub clear: Vec<TlasInstance>,
+    /// Was davon ein Shader des Spiels verschiebt, siehe `bend.rs`. Kopien verschieben ihre Ecken nur im Bild
+    pub movable: Vec<Movable>,
 }
 /// Was für alle Teile eines Dings gilt
 pub struct See {
@@ -45,7 +47,9 @@ impl Rays {
         let x = bytemuck::cast(rows(x));
         let new = |mask, far| TlasInstance::new(x, row, mask, blas, far);
         if s.flags & I_GLASS == 0 {
-            self.all.push(new(mask, s.far));
+            // Nach Löchern, die ein Shader des Spiels macht, sieht der Strahl auch in der Ferne
+            let pierced = s.flags & I_PIERCED != 0;
+            self.all.push(if pierced { new(mask, false).open() } else { new(mask, s.far) });
             return;
         }
         let (pure, kinds) = (s.flags & I_CLEAR != 0, (s.flags >> 8 & 7) as u8);
@@ -60,6 +64,8 @@ impl Rays {
     }
     /// Einträge für Zeilen, die um `by` weiter hinten liegen. Was nicht mehr hineinpasst, bleibt weg
     pub fn add(&mut self, from: &Self, by: u32) {
+        let base = self.all.len();
+        self.movable.extend(from.movable.iter().map(|m| Movable { at: m.at + base, row: m.row + by, ..*m }));
         let add = |to: &mut Vec<TlasInstance>, from: &[TlasInstance], most: usize| {
             let room = most.saturating_sub(to.len());
             to.extend(from.iter().take(room).map(|r| r.moved(by)));
@@ -70,6 +76,7 @@ impl Rays {
     pub fn clear(&mut self) {
         self.all.clear();
         self.clear.clear();
+        self.movable.clear();
     }
 }
 
@@ -94,7 +101,7 @@ pub fn things(
         found.tidy();
     });
     drop(work);
-    let mut out = Rays { all: Vec::with_capacity(things.len()), clear: vec![] };
+    let mut out = Rays { all: Vec::with_capacity(things.len()), ..Default::default() };
     for f in &mut found {
         f.pour(table, &mut out);
         mark(res, &f.used, &f.wants, n);
@@ -116,6 +123,22 @@ fn thing(l: &Look, i: &Instance, k: u32, own: &mut InstanceGpu, figures: (&Skins
         let f = &figures.1[s as usize];
         let blas = if figures.0[&s].near { f.near.as_ref() } else { f.far.as_ref() };
         if let Some(blas) = blas {
+            if flags & I_MOVED != 0 {
+                let (m, near) = (&l.meshes[i.mesh as usize], figures.0[&s].near);
+                let first = m.info.rt_far;
+                let (part, tris) = if near { (u32::MAX, first) } else { (u32::MAX - 1, m.rt_all - first) };
+                let (anchor, at) = (i.origin.map_or(Vec3::ZERO, |o| o.0), out.own.all.len());
+                out.own.movable.push(Movable {
+                    at,
+                    row: k,
+                    who: i.id,
+                    mesh: i.mesh,
+                    part,
+                    tris,
+                    anchor,
+                    place: anchor,
+                });
+            }
             out.own.put(&i.xform, k, 1 | 16, blas.addr, &see);
         }
         return;
@@ -131,6 +154,6 @@ fn thing(l: &Look, i: &Instance, k: u32, own: &mut InstanceGpu, figures: (&Skins
     }
     // Was kaum drei Pixel groß erscheint, wirft auch keinen sichtbaren Schatten
     if m.gpu.sphere[3] * scale > 0.004 * (i.xform.w_axis.truncate().distance(l.eye) - 4.0) {
-        out.parts(l, &One { mesh: i.mesh, x: i.xform, scale, row: k, see }, own);
+        out.parts(l, &One { mesh: i.mesh, x: i.xform, scale, row: k, who: i.id, see }, own);
     }
 }

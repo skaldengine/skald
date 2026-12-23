@@ -10,7 +10,7 @@ bool is_fading(Cluster c, uint2 v) { return c.grow == 0 && level_of(v) != 0; }
 bool is_cut(Instance* i, Cluster c, uint2 v) {
     if (is_fading(c, v)) return true;
     if ((i->flags & (I_CUT | I_HOLES)) != I_CUT) return (i->flags & I_HOLES) != 0;
-    return (pc.f->materials[i->materials[c.counts >> 16]].flags & M_CUT) != 0;
+    return (pc.f->materials[i->materials[c.counts >> 16]].flags & (M_CUT | M_PIERCED)) != 0;
 }
 /// Zum Zeichnen vormerken. `cut` muss für die ganze Welle gleich sein, deshalb der Umweg über `emit`
 void emit_to(uint2 v, uint tris, bool cut) {
@@ -91,7 +91,7 @@ void cull_clusters(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
         h = relief_at(i, c, at);
         float r = c.sphere.w * i->scale + slack(i, m) + h;
         if (!in_frustum(at, r)) return;
-        if ((i->flags & (I_TERRAIN | I_WIND)) == 0 && turned_away(i, c, at, r)) return;
+        if ((i->flags & (I_TERRAIN | I_WIND | I_MOVED)) == 0 && turned_away(i, c, at, r)) return;
         if (second() ? occluded(at, r, false) : was_hidden(i, c.sphere, r)) {
             if (!second()) {
                 uint n = append(Q_RETRY, 1, 64);

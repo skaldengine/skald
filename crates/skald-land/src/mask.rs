@@ -60,8 +60,12 @@ impl Setting<'_> {
     }
     /// Gefälle des Rasters, draußen das des groben
     pub fn slope(&self, p: Vec2) -> Vec2 {
+        self.fall(p, 0.0)
+    }
+    /// Dasselbe, mindestens über so viele Meter nach jeder Seite
+    pub fn fall(&self, p: Vec2, e: f32) -> Vec2 {
         let far = self.far.filter(|f| f.covers(p) && self.field.is_none_or(|f| !f.covers(p)));
-        far.or(self.field).map_or(Vec2::ZERO, |f| f.slope(p))
+        far.or(self.field).map_or(Vec2::ZERO, |f| f.fall(p, e.max(f.step)))
     }
     /// Mit bekanntem Gefälle
     pub fn facts_on(&self, p: Vec2, height: f32, g: Vec2) -> Facts {

@@ -7,6 +7,8 @@ use anyhow::Result;
 use glam::{Mat4, Quat, Vec3};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
+use skald_render::Shade;
+use std::sync::Arc;
 
 /// Das Bild eines Dings in 2D
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -51,6 +53,7 @@ pub struct Thing {
     dissolve: f32,
     tint: [f32; 4],
     dirt: f32,
+    shade: Option<Arc<Shade>>,
     light: Option<f32>,
     fire: Option<f32>,
     /// Festkörper an
@@ -86,6 +89,7 @@ impl Thing {
             dissolve: e.dissolve,
             tint: e.tint,
             dirt: e.dirt,
+            shade: e.shade.clone(),
             light: e.light.as_ref().map(|l| l.strength()),
             fire: e.fire.map(|f| f.power),
             solid: e.body.as_ref().map(|b| b.on).or(e.body2.as_ref().map(|b| b.on)),
@@ -124,6 +128,7 @@ impl Thing {
         put("dissolve", apart(self.dissolve, base.dissolve), round(self.dissolve));
         put("tint", self.tint.iter().zip(base.tint).any(|(a, b)| apart(*a, b)), list(&self.tint));
         put("dirt", apart(self.dirt, base.dirt), round(self.dirt));
+        put("shade", self.shade != base.shade, json!(self.shade.as_deref()));
         put("light", apart_some(self.light, base.light), round(self.light.unwrap_or(0.0)));
         put("fire", apart_some(self.fire, base.fire), round(self.fire.unwrap_or(0.0)));
         put("solid", self.solid != base.solid, json!(self.solid));
@@ -148,6 +153,9 @@ pub fn put_on(e: &mut Entity, m: &Map<String, Value>) {
     }
     if let Some(t) = m.get("tint").and_then(floats::<4>) {
         e.tint = t;
+    }
+    if let Some(s) = m.get("shade") {
+        e.shade = serde_json::from_value(s.clone()).ok().map(Arc::new);
     }
     e.glow = num("glow").unwrap_or(e.glow);
     e.dirt = num("dirt").unwrap_or(e.dirt);

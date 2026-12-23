@@ -39,15 +39,23 @@ impl Dev {
             }
             o.check(r);
         }
+        if kinds.contains(&Kind::Shader) || kinds.contains(&Kind::Materials) {
+            // Erst jetzt: Oft ändern sich beide zusammen
+            o.check(s.e.r.res.misfit());
+        }
         o.errors
     }
     fn install_kind(&mut self, s: &mut Session, k: &Kind, o: &mut Outcome) {
         match k {
             Kind::Shader => {
                 let flat = s.e.game.world.borrow().is_flat();
-                o.check(s.e.r.ready_for(s.e.a.shaders(), flat).and_then(|_| s.e.r.pipelines.refresh().map(drop)));
+                let new = s.e.r.ready_for(s.e.a.shaders(), flat).and_then(|_| s.e.r.pipelines.refresh().map(drop));
+                o.check(new.and_then(|_| s.e.game.world.borrow_mut().know_shaders(&s.e.a)));
             }
-            Kind::Materials => o.check(self.materials(s)),
+            Kind::Materials => {
+                let new = self.materials(s);
+                o.check(new.and_then(|_| s.e.game.world.borrow_mut().know_shaders(&s.e.a)));
+            }
             Kind::Anims => o.check(s.e.game.world.borrow_mut().reload_anims(&s.e.a)),
             Kind::Sound => {
                 let d = s.e.a.sounds();
@@ -98,7 +106,8 @@ impl Dev {
     fn materials(&mut self, s: &mut Session) -> Result<()> {
         let m = s.e.a.materials()?;
         if let Err(e) = s.e.use_materials(&m) {
-            s.e.use_materials(&self.mats)?;
+            // Die alten können zu einem neuen Shader nicht mehr passen, zu beheben ist der erste Fehler
+            let _ = s.e.use_materials(&self.mats);
             return Err(e);
         }
         self.mats = m;

@@ -21,6 +21,9 @@
 #include "material_weather.slang"
 #include "material_wet.slang"
 #include "pane_kind.slang"
+#ifdef OWN
+#include "own_material.slang"
+#endif
 
 /// Kein Stein gleicht dem anderen: heller oder dunkler, wärmer oder kühler
 float3 varied(Work w) {
@@ -42,6 +45,9 @@ void object(inout Work w, VOut v) {
     if ((w.m.flags & M_ROAD) != 0) road(w, v);
     if ((w.m.flags & M_LAYER_B) != 0 && v.color.a > .004) object_second(w, v);
     if (RICH && w.m.stack_n > 0) stack(w, v);
+#ifdef OWN
+    own_shade(w, v);
+#endif
     if (w.m.folds > 0 && w.dist < 26) folds(w, v);
     if (w.m.wear > 0) wear(w, v);
     if (w.i->scars != 0) scars(w, v);
@@ -120,7 +126,7 @@ GOut shade(VOut v) {
     w.geo = ng;
     bool soil = (w.m.flags & M_TERRAIN) != 0;
     if (soil) {
-    } else if ((w.i->flags & I_WIND) != 0 && w.dist > 22 && (w.m.flags & (M_UV_A | M_LAYER_B)) == 0)
+    } else if ((w.i->flags & I_WIND) != 0 && w.dist > 22 && (w.m.flags & (M_UV_A | M_LAYER_B | M_OWN)) == 0)
         foliage_far(w, v);
     else if ((w.m.flags & M_BODY) != 0)
         body(w, v);

@@ -43,7 +43,6 @@ pub struct Frame {
 /// Ein benannter Bereich: Ort im Bild, Mitte zum Strecken, Ankerpunkt
 #[derive(Clone)]
 pub struct Slice {
-    pub name: String,
     pub rect: [i32; 4],
     pub middle: Option<[i32; 4]>,
     pub pivot: Option<[i32; 2]>,
@@ -223,14 +222,14 @@ impl File {
             0x2022 => {
                 let (n, flags) = (r.u32()?, r.u32()?);
                 r.take(4)?;
-                let name = r.text()?;
+                r.text()?;
                 // Slices dürfen wandern, hier zählt ihr erster Ort
                 if n > 0 {
                     r.take(4)?;
                     let rect = [r.i32()?, r.i32()?, r.i32()?, r.i32()?];
                     let middle = if flags & 1 != 0 { Some([r.i32()?, r.i32()?, r.i32()?, r.i32()?]) } else { None };
                     let pivot = if flags & 2 != 0 { Some([r.i32()?, r.i32()?]) } else { None };
-                    self.slices.push(Slice { name, rect, middle, pivot });
+                    self.slices.push(Slice { rect, middle, pivot });
                 }
             }
             _ => {}

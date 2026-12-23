@@ -51,6 +51,8 @@ pub struct Renderer {
     pub fire_tex: (u32, u32),
     _noise: Image,
     pub(crate) last: Last,
+    /// Werte für Shader des Spiels, jetzt und im letzten Bild
+    pub(crate) own: crate::own::Table,
     /// Summe der Verschiebungen seit dem letzten Schnitt, siehe [`Self::shift`]
     pub(crate) origin: Vec3,
     /// Nummer des Bildes
@@ -108,6 +110,7 @@ impl Renderer {
             font: 0,
             fire_tex: (0, 0),
             last: Last::default(),
+            own: Default::default(),
             origin: Vec3::ZERO,
             n: 0,
             clock: 0,
@@ -169,8 +172,7 @@ impl Renderer {
         self.passes.water.prepare(&self.gpu, v)?;
         self.passes.weather.prepare(&self.gpu, &v.air, out)?;
         self.passes.contact.prepare(&self.gpu, &v.env)?;
-        let clear =
-            v.instances.iter().any(|i| self.res.is_clear(i)) || v.fields.iter().any(|f| self.res.is_clear_field(f));
+        let clear = self.res.any_clear(v);
         self.resize(out, [self.passes.water.is_wet(), clear], live)?;
         self.generate(twice)?;
         let wish = Wish { quality: self.quality, look: self.look, out };

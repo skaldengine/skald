@@ -14,12 +14,18 @@ skald play
 | `thirdperson` | A meadow between mountains, a figure seen from behind, stairs, a bridge, a floating stone | `skald/player` third, parts |
 | `firstperson` | Halls with switches, doors, walls to run along, a clock | `skald/player` first, parts |
 | `platformer` | Islands in the air, coins, springs, moving platforms, checkpoints | `skald/player` side, parts |
+| `platformer2d` | A glowing forest in painted flat pictures: run, jump, swim, dash, collect lights | [`canvas`](2d.md), `skald/platformer` |
 | `topdown` | A night with one lamp, enemies in waves, a gun | `skald/player` top, `skald/health`, `spawn.wave` |
+| `topdown2d` | A meadow at dusk in pixels, seen from above: slimes to fight, crystals to bring home | [`canvas`](2d.md), `skald/topdown` |
+| `racing` | Karts on a small course, three laps against four drivers, best times | [cars](cars.md), [racing](racing.md) |
 | `strategy` | Units to select and send, a base to build and to defend | `skald/view` over, `skald/pointer` |
+| `tactics` | Three figures against many on squares, turn by turn, without luck: ways, reach, sight, healing, a step back | `skald/grid`, `skald/phase`, `skald/pointer` |
+| `cards` | A deck of cards against four foes, one after the other: energy, guard, poison, a new card after every fight | `skald/deck`, `skald/hand`, `skald/phase` |
+| `rhythm` | Four keys, four lanes, two songs written in a text file: every key hit in time is a note of the melody | `skald/beat`, `skald/phase` |
 | `puzzle` | Stones, plates and beams of light on squares, with undo and several levels | `skald/grid` |
 | `empty` | Ground, sky, one cube | |
 
-Without `--kind` it is `thirdperson`. Kinds for races, for rounds between teams and for a town that lives are planned and not there yet.
+Without `--kind` it is `thirdperson`. For rounds between teams over a network start with `firstperson` and [`skald/match`](matches.md).
 
 All of them run at once, without downloads: models, textures and sounds are generated into the game folder as ordinary files. All of them pass `skald check`, and a bot plays each of them to its end in `skald test`.
 

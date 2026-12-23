@@ -128,6 +128,12 @@ height = -24                   # the village side rises
 soft = 8
 broken = 0.85
 
+[[layer]]                      # ribs and runnels in the rock faces
+name = "crags"
+kind = "crags"
+height = 5
+size = 17
+
 [[layer]]
 name = "bumps"
 kind = "rough"

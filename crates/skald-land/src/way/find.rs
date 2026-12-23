@@ -96,6 +96,37 @@ impl Way {
             mid = b.1;
         }
     }
+    /// Wo die Linie noch einmal vorbeikommt: die nächste Stelle innerhalb von `within`, die auf ihr mindestens `gap`
+    /// Meter von `s` entfernt ist und an der sie wirklich vorbeiläuft, statt nur näher zu kommen
+    pub fn again(&self, p: Vec2, s: f32, gap: f32, within: f32) -> Option<Near> {
+        let on = |i: usize| {
+            let (a, b) = (self.points[i].pos.xz(), self.points[i + 1].pos.xz());
+            let ab = b - a;
+            ((p - a).dot(ab) / ab.length_squared().max(1e-9), a, ab)
+        };
+        let mut best: Option<(f32, usize, f32)> = None;
+        let mut limit = within;
+        for (k, b) in self.blocks.iter().enumerate() {
+            if b.mid.distance_squared(p) > (limit + b.r).powi(2) {
+                continue;
+            }
+            for i in k * PACK..((k + 1) * PACK).min(self.points.len() - 1) {
+                let (t, a, ab) = on(i);
+                // Zwischen zwei Stücken: am Ende des einen vorbei, vor dem Anfang des nächsten
+                let knee = t < 0.0 && i > 0 && on(i - 1).0 > 1.0;
+                if !knee && !(0.0..=1.0).contains(&t) {
+                    continue;
+                }
+                let t = t.max(0.0);
+                let d = (a + ab * t).distance_squared(p);
+                if d <= limit * limit && self.ahead(s, (i as f32 + t) * self.step).abs() >= gap {
+                    limit = d.sqrt();
+                    best = Some((d, i, t));
+                }
+            }
+        }
+        best.map(|b| self.near(p, b))
+    }
     /// Stücke `from`..`to` prüfen. Ergebnis: Abstand im Quadrat, Nummer des Stücks, Anteil darauf
     fn scan(&self, p: Vec2, from: usize, to: usize, best: &mut Option<(f32, usize, f32)>) {
         for i in from..to {

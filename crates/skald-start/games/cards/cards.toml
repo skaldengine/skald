@@ -1,0 +1,84 @@
+# Every card. Its text is made from these numbers by scripts/face.luau, so it is always true.
+#   cost     energy to play it, there are three per turn
+#   damage   to the foe, `times` as often          block    takes damage until your next turn
+#   poison   costs the foe that much health per turn, each turn one less
+#   weak     for so many turns the foe deals a quarter less
+#   power    added to every hit until the end of the fight
+#   heal, draw, energy                             once     leaves the fight after it was played
+#   art      an icon from ui.toml                  start    how many are in the first deck
+[strike]
+name = "Strike"
+art = "blade"
+start = 5
+cost = 1
+damage = 6
+[guard]
+name = "Guard"
+art = "shield"
+start = 4
+cost = 1
+block = 6
+[blow]
+name = "Great blow"
+art = "blade"
+start = 1
+cost = 2
+damage = 14
+[cut]
+name = "Quick cut"
+art = "blade"
+cost = 0
+damage = 4
+draw = 1
+[flurry]
+name = "Flurry"
+art = "blade"
+cost = 1
+damage = 3
+times = 3
+[parry]
+name = "Parry"
+art = "shield"
+cost = 1
+block = 5
+damage = 5
+[wall]
+name = "Stand firm"
+art = "shield"
+cost = 2
+block = 15
+[venom]
+name = "Venom"
+art = "drop"
+cost = 1
+poison = 5
+[stare]
+name = "Stare down"
+art = "eye"
+cost = 1
+weak = 2
+block = 4
+[focus]
+name = "Focus"
+art = "flame"
+cost = 1
+power = 2
+once = true
+[breath]
+name = "Deep breath"
+art = "flame"
+cost = 0
+energy = 1
+draw = 1
+once = true
+[study]
+name = "See it coming"
+art = "eye"
+cost = 1
+draw = 3
+[bandage]
+name = "Bandage"
+art = "heart"
+cost = 1
+heal = 7
+once = true
