@@ -38,7 +38,7 @@ pub use animator::{Animator, Footfall, Input, Line};
 pub use beast::{BeastDesc, Plan, SeatDesc, parse as parse_beast};
 pub use clip::{Clip, ClipSet, EventDesc};
 pub use clip_file::{ClipDesc, KeyDesc};
-pub use doll::{DollPlan, Form, Part, RagdollDesc, Socket, Tumble, get_up};
+pub use doll::{Brace, DollPlan, Form, Part, RagdollDesc, Socket, Tumble, get_up};
 pub use far::Stand;
 pub use hold::{Grip, Hold};
 pub use keep::Kept;

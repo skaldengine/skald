@@ -1,8 +1,9 @@
 //! Einen Sturz abfangen: Die Hände gehen zum Boden, dorthin, wo der Körper aufschlagen wird, der Kopf vom Boden weg.
 //! Hoch in der Luft rudern die Arme. Fällt sie zur Seite, stützt der untere Arm, der obere greift vor die Brust, und Rumpf
-//! und Kopf neigen sich zur anderen Seite.
+//! und Kopf neigen sich zur anderen Seite. Unten legt sie erst den Rumpf und dann den Kopf ab, solange die Muskeln noch
+//! halten: Sonst fiele der Kopf aus der Höhe, in der sie ihn gehalten haben, wenn ihre Kraft nachlässt.
 use super::{
-    super::math::{FWD, turn_to},
+    super::math::{FWD, mix, smooth, turn_to},
     plan::{DollPlan, Part},
 };
 use glam::{Quat, Vec3};
@@ -12,7 +13,9 @@ const EARLY: f32 = 0.5;
 /// So gestreckt kommen sie an. Ganz gerade Arme federn nicht
 const REACH: f32 = 0.88;
 /// So weit neigen sich Bauch, Brust und Kopf im Sturz zur Seite vom Boden weg, Grad
-const ASIDE: [f32; 3] = [10.0, 10.0, 28.0];
+const ASIDE: [f32; 3] = [6.0, 6.0, 26.0];
+/// So weit senkt sich der Kopf dann zum Boden, wenn sie auf der Seite liegt, Grad
+const LAID: f32 = 20.0;
 
 /// So weit ist der Kopf in der Schutzhaltung auf die Brust gezogen, Grad
 pub(super) const NOD: f32 = 22.0;
@@ -25,6 +28,23 @@ fn within(d: Vec3, mid: Vec3, most: f32) -> Vec3 {
     Quat::from_axis_angle(mid.cross(d).normalize_or(mid.any_orthonormal_vector()), most) * mid
 }
 
+/// Weicher Übergang von 0 auf 1, ab `from` in `over` Sekunden
+fn ramp(t: f32, from: f32, over: f32) -> f32 {
+    smooth(((t - from) / over).clamp(0.0, 1.0))
+}
+
+/// Was ein Teil beim Abfangen tut
+pub struct Brace {
+    pub part: usize,
+    /// Drehung zum Elternteil
+    pub to: Quat,
+    /// Wie sehr sie statt der Schutzhaltung gilt
+    pub share: f32,
+    /// So viel der Kraft vom Anfang ist noch da, 1..0
+    pub firm: f32,
+    /// Vielfaches dieser Kraft
+    pub effort: f32,
+}
 /// Was die Figur von ihrem Sturz weiß
 pub struct Tumble<'a> {
     /// Lage aller Teile
@@ -36,12 +56,21 @@ pub struct Tumble<'a> {
     pub gravity: f32,
     pub scale: f32,
     pub time: f32,
+    /// Sekunden, seit sie unten ist
+    pub low: f32,
+}
+impl Tumble<'_> {
+    /// So lange nach dem Aufkommen führen die Muskeln sie noch, Sekunden
+    pub const LAST: f32 = 2.0;
+    /// So viel ihrer Kraft hat sie `low` Sekunden nach dem Aufkommen noch, 1..0
+    pub fn calm(low: f32) -> f32 {
+        (-(low - 0.25).max(0.0) * 1.9).exp()
+    }
 }
 
 impl DollPlan {
-    /// Haltung zum Abfangen: Drehung je Teil zum Elternteil und wie sehr sie statt der Schutzhaltung gilt.
-    /// Leer bei allem, was keine Arme hat.
-    pub fn catch(&self, t: &Tumble) -> Vec<(usize, Quat, f32)> {
+    /// Haltung zum Abfangen und zum Ablegen. Leer bei allem, was keine Arme hat.
+    pub fn catch(&self, t: &Tumble) -> Vec<Brace> {
         let Some(arms) = &self.arms else { return vec![] };
         let chest = self.parts[arms[0][0]].parent.unwrap_or(0);
         let (cq, cp) = t.at[chest];
@@ -56,6 +85,7 @@ impl DollPlan {
         let front = cq * FWD;
         let front = Vec3::new(front.x, 0.0, front.z);
         let mut out = vec![];
+        let calm = Tumble::calm(t.low);
         for (k, arm) in arms.iter().enumerate() {
             let side = if k == 0 { -1.0 } else { 1.0 };
             let [upper, fore, hand] = arm.map(|i| &self.parts[i]);
@@ -107,21 +137,27 @@ impl DollPlan {
             // Handfläche auf den Boden, die Finger zeigen vom Körper weg
             let palm = Quat::from_rotation_arc((q1 * d1).normalize(), (way + b * 0.5).normalize_or(b));
             let palm = Quat::IDENTITY.slerp(palm, share * 0.8);
-            out.push((arm[0], cq.inverse() * q0, 1.0));
-            out.push((arm[1], q0.inverse() * q1, 1.0));
-            out.push((arm[2], q1.inverse() * palm * q1, 1.0));
+            let turns = [cq.inverse() * q0, q0.inverse() * q1, q1.inverse() * palm * q1];
+            // Die Arme fangen das Gewicht und spannen sich mehr an als alles andere
+            let hold = |(part, to)| Brace { part, to, share: calm, firm: calm, effort: 1.0 + 0.7 * calm };
+            out.extend(arm.iter().copied().zip(turns).map(hold));
         }
         // Kopf vom Boden weg: nach vorne in den Nacken, nach hinten auf die Brust, zur Seite auf die andere Schulter.
         // Ohne Richtung bleibt er in der Schutzhaltung
-        let tilt = |k: usize| Quat::from_rotation_z((side_on * ASIDE[k]).to_radians());
+        let tilt = |by: f32| Quat::from_rotation_z((side_on * by).to_radians());
+        let flat = 1.0 - ramp(t.low, 0.2, 0.5);
         for (k, i) in [self.parts[chest].parent, Some(chest)].into_iter().enumerate() {
             let Some(i) = i.filter(|i| self.parts[*i].parent.is_some()) else { continue };
-            out.push((i, tilt(k) * self.parts[i].socket.brace, 1.0));
+            let to = tilt(ASIDE[k] * flat) * self.parts[i].socket.brace;
+            out.push(Brace { part: i, to, share: 1.0, firm: calm, effort: 1.0 });
         }
         if let Some(head) = self.parts.iter().position(|p| p.bone == self.head) {
+            let laid = ramp(t.low, 0.45, 0.75);
             let goal = if ahead > 0.0 { -30.0 } else { 38.0 };
-            let bend = NOD + (goal - NOD) * ahead.abs();
-            out.push((head, tilt(2) * Quat::from_rotation_x(-bend.to_radians()), 1.0));
+            let bend = NOD + (goal * (1.0 - laid) - NOD) * ahead.abs();
+            let to = tilt(mix(ASIDE[2], -LAID, laid)) * Quat::from_rotation_x(-bend.to_radians());
+            // Der Hals hält, bis der Kopf liegt
+            out.push(Brace { part: head, to, share: 1.0, firm: Tumble::calm(t.low - 0.8), effort: 1.0 });
         }
         out
     }
@@ -135,7 +171,7 @@ mod tests {
     use std::collections::BTreeMap;
 
     /// Hände und Brust in der Welt, wenn alle Gelenke der Haltung folgen, und wohin der Scheitel in der Brust zeigt
-    fn fall(tilt: Quat, vel: Vec3, height: f32) -> (Vec<Vec3>, Vec3, Vec3) {
+    fn fall(tilt: Quat, vel: Vec3, height: f32, low: f32) -> (Vec<Vec3>, Vec3, Vec3) {
         let s = Skeleton::human();
         let bone =
             |i: usize| Bone { name: s.names[i].clone(), parent: s.parent[i], pos: s.offset[i], rot: Quat::IDENTITY };
@@ -144,7 +180,7 @@ mod tests {
         let plan = DollPlan::new(&rig, &RagdollDesc::default(), &BTreeMap::new()).unwrap();
         let lift = Vec3::Y * height;
         let at: Vec<_> = plan.parts.iter().map(|p| (tilt, tilt * rig.bind[p.bone] + lift)).collect();
-        let t = Tumble { at: &at, vel, ground: &|_, _| 0.0, gravity: 9.81, scale: 1.0, time: 0.0 };
+        let t = Tumble { at: &at, vel, ground: &|_, _| 0.0, gravity: 9.81, scale: 1.0, time: 0.0, low };
         let c = plan.catch(&t);
         let arms = plan.arms.unwrap();
         let chest = plan.parts[arms[0][0]].parent.unwrap();
@@ -152,12 +188,12 @@ mod tests {
             let (mut q, mut p) = at[chest];
             for i in arm {
                 p += q * plan.parts[*i].socket.on;
-                q *= c.iter().find(|c| c.0 == *i).unwrap().1;
+                q *= c.iter().find(|c| c.part == *i).unwrap().to;
             }
             p
         });
         let head = plan.parts.iter().position(|p| p.bone == plan.head).unwrap();
-        (hands.collect(), at[chest].1, c.iter().find(|c| c.0 == head).unwrap().1 * Vec3::Y)
+        (hands.collect(), at[chest].1, c.iter().find(|c| c.part == head).unwrap().to * Vec3::Y)
     }
     #[test]
     fn hands_go_where_the_body_will_land() {
@@ -165,7 +201,7 @@ mod tests {
             // 45° gekippt, die Hüfte schon unten: Jetzt muss eine Hand am Boden sein. Fällt sie zur Seite, liegt die
             // andere Schulter dafür zu hoch
             let tilt = Quat::from_axis_angle(Vec3::Y.cross(way), 0.8);
-            let (h, chest, _) = fall(tilt, way * 1.5 - Vec3::Y * 1.5, -0.5);
+            let (h, chest, _) = fall(tilt, way * 1.5 - Vec3::Y * 1.5, -0.5, 0.0);
             assert!(h[0].y.min(h[1].y) < 0.2, "{way}: hands at {h:?}, chest at {chest}");
             // Zur Seite ist der linke Arm der obere: Er ist vor der Brust, nicht in ihr
             let upper = way == Vec3::X;
@@ -182,14 +218,25 @@ mod tests {
         for way in [Vec3::NEG_Z, Vec3::Z, Vec3::X, Vec3::NEG_X] {
             for lean in [0.3, 0.8, 1.4] {
                 let tilt = Quat::from_axis_angle(Vec3::Y.cross(way), lean);
-                let (_, _, head) = fall(tilt, way * 1.5 - Vec3::Y, -0.4);
+                let (_, _, head) = fall(tilt, way * 1.5 - Vec3::Y, -0.4, 0.0);
                 assert!(head.dot(way) < -0.3, "{way}, {lean}: the head points to {head}");
             }
         }
     }
     #[test]
+    fn on_the_ground_the_head_is_laid_down_before_the_neck_gives_in() {
+        for way in [Vec3::X, Vec3::NEG_X] {
+            let tilt = Quat::from_axis_angle(Vec3::Y.cross(way), 1.5);
+            let at = |low: f32| fall(tilt, Vec3::ZERO, -0.8, low).2.dot(way);
+            let steps: Vec<f32> = (0..=20).map(|k| at(k as f32 * 0.1)).collect();
+            assert!(steps[0] < -0.3 && steps[20] > 0.2, "{way}: {steps:?}");
+            assert!(steps.windows(2).all(|s| s[1] - s[0] < 0.2), "{way}: the head drops, {steps:?}");
+        }
+        assert!(Tumble::calm(1.25 - 0.8) > 0.6, "the neck holds while the head goes down");
+    }
+    #[test]
     fn high_up_the_arms_are_out() {
-        let (h, chest, _) = fall(Quat::IDENTITY, Vec3::ZERO, 12.0);
+        let (h, chest, _) = fall(Quat::IDENTITY, Vec3::ZERO, 12.0, 0.0);
         assert!(h[0].x < chest.x - 0.3 && h[1].x > chest.x + 0.3, "{h:?}");
     }
 }
