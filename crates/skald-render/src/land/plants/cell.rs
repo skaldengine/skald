@@ -12,6 +12,7 @@ pub(super) struct Sown {
     pub kind: u16,
     pub model: u16,
     pub variation: f32,
+    pub hue: f32,
     pub far: f32,
 }
 /// Wie hoch die Pflanzen eines Rings werden, in Metern
@@ -27,12 +28,22 @@ pub(super) struct Cell {
     radius: f32,
     /// Art → mittlere Sichtweite, Zahl
     kinds: Vec<(f32, f32)>,
-    made: Vec<Instance>,
-    /// Kamera, Stand und Grenze, für die `made` gilt
-    of: (Vec3, u64, f32),
+    /// Je Kamera
+    made: Vec<Made>,
     /// 0 bis 1, je Stück anders: Nicht alle sollen im selben Bild neu rechnen
     phase: f32,
+}
+/// Fertige Dinge für eine Kamera
+struct Made {
+    list: Vec<Instance>,
+    /// Kamera, Stand und Grenze, für die sie gelten
+    of: (Vec3, u64, f32),
     shown: u64,
+}
+impl Default for Made {
+    fn default() -> Self {
+        Self { list: vec![], of: (Vec3::ZERO, u64::MAX, 1.0), shown: 0 }
+    }
 }
 impl Cell {
     pub fn new(k: Key, sown: Vec<Sown>, seen: u64) -> Self {
@@ -59,9 +70,7 @@ impl Cell {
             radius: half.length(),
             kinds,
             made: vec![],
-            of: (Vec3::ZERO, u64::MAX, 1.0),
             phase: (k.x as f32 * 0.618 + k.z as f32 * 0.382).rem_euclid(1.0),
-            shown: 0,
         }
     }
     /// Steht davon etwas im Bild oder wirft einen Schatten hinein?
@@ -73,10 +82,10 @@ impl Cell {
         }
         away <= BESIDE[ring as usize] || in_cone(c, d, r)
     }
-    /// Die fertigen Dinge. `step`: So weit darf die Kamera gehen, bevor neu gerechnet wird
+    /// Die fertigen Dinge für Kamera `k` an der Stelle `eye`. `step`: So weit darf sie gehen, bevor neu gerechnet wird
     pub fn show(
         &mut self,
-        eye: Vec3,
+        (k, eye): (usize, Vec3),
         (mark, limit): (u64, f32),
         step: f32,
         n: u64,
@@ -84,19 +93,23 @@ impl Cell {
     ) -> &[Instance] {
         let step = step * (0.7 + 0.6 * self.phase);
         let turn = (n + (self.phase * 8.0) as u64).is_multiple_of(8);
-        let old = self.of.1 != mark || turn && self.of.2 != limit;
-        if old || self.of.0.distance_squared(eye) > step * step {
-            self.made.clear();
-            make(&self.sown, &mut self.made);
-            self.of = (eye, mark, limit);
+        if self.made.len() <= k {
+            self.made.resize_with(k + 1, Made::default);
         }
-        self.shown = n;
-        &self.made
+        let m = &mut self.made[k];
+        let old = m.of.1 != mark || turn && m.of.2 != limit;
+        if old || m.of.0.distance_squared(eye) > step * step {
+            m.list.clear();
+            make(&self.sown, &mut m.list);
+            m.of = (eye, mark, limit);
+        }
+        m.shown = n;
+        &m.list
     }
     /// Lange nicht im Bild: Der Platz wird frei
     pub fn rest(&mut self, n: u64) {
-        if self.shown + 120 < n && self.made.capacity() > 0 {
-            (self.made, self.of.1) = (vec![], u64::MAX);
+        for m in self.made.iter_mut().filter(|m| m.shown + 120 < n && m.list.capacity() > 0) {
+            (m.list, m.of.1) = (vec![], u64::MAX);
         }
     }
 }
@@ -151,6 +164,7 @@ mod tests {
             kind: 0,
             model: 0,
             variation: 0.5,
+            hue: 0.5,
             far: 300.0,
         };
         Cell::new(k, (0..count).map(one).collect(), 0)
@@ -176,13 +190,18 @@ mod tests {
     fn made_once_until_something_changes() {
         let (mut c, mut made) = (cell(0, 0, 3), 0);
         for (eye, mark, want) in [(0.0, 1, 1), (0.5, 1, 1), (2.0, 1, 2), (2.0, 2, 3)] {
-            c.show(Vec3::X * eye, (mark, 1.0), 1.0, 1, |_, _| made += 1);
+            c.show((0, Vec3::X * eye), (mark, 1.0), 1.0, 1, |_, _| made += 1);
             assert_eq!(made, want);
         }
         // Eine neue Grenze eilt nicht, kommt aber binnen acht Bildern an
         for n in 0..8 {
-            c.show(Vec3::X * 2.0, (2, 0.5), 1.0, n, |_, _| made += 1);
+            c.show((0, Vec3::X * 2.0), (2, 0.5), 1.0, n, |_, _| made += 1);
         }
         assert_eq!(made, 4);
+        // Eine zweite Kamera woanders nimmt der ersten nichts weg
+        for k in [1, 0, 1, 0] {
+            c.show((k, Vec3::X * (2.0 + 50.0 * k as f32)), (2, 0.5), 1.0, 1, |_, _| made += 1);
+        }
+        assert_eq!(made, 5);
     }
 }

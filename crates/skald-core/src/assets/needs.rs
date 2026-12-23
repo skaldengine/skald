@@ -1,7 +1,7 @@
 //! Was das Spiel oder eine Szene braucht, und ob alles da ist.
 use super::{Assets, Load};
 use crate::world::CharDesc;
-use anyhow::{Result, bail, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use skald_render::MaterialDesc;
 use skald_scene::SceneDesc;
 use std::collections::{BTreeMap, BTreeSet};
@@ -43,12 +43,16 @@ impl Assets {
     fn character(&self, name: &str) -> Result<CharDesc> {
         self.toml(&format!("characters/{name}.toml"))
     }
-    /// Alle Modelle, die das Spiel irgendwo benutzt: Szenen, Figuren, Waffen, preload.
+    /// Alle Modelle, die das Spiel irgendwo benutzt: Szenen, Figuren, Waffen, preload. Ohne die Straßen und Höhlen der
+    /// Länder: Dafür müsste man sie alle rechnen, auch wenn nur eine Szene beginnt, die keines hat
     pub fn all_models(&self) -> Result<BTreeSet<String>> {
         let mut m = self.unfold(self.info.preload.iter())?;
         for s in self.list("scenes", "toml") {
-            let d = self.scene(&s)?;
+            let d = SceneDesc::load(self, &s)?;
             m.extend(d.models().cloned());
+            if let Some(n) = &d.land {
+                m.extend(self.land_models(n).with_context(|| format!("scenes/{s}.toml, land"))?);
+            }
             m.extend(crate::sim::sim_models(&d, self)?);
             // Figuren kommen unten dazu, Materialien sind keine Modelle
             m.extend(self.unfold(d.preload.iter())?.into_iter().filter(|n| self.cook.has_mesh(n)));
@@ -106,7 +110,13 @@ impl Assets {
         }
         let mut sets = base_sets(mats, self.is_flat_game());
         sets.extend(mats.iter().flat_map(|(_, m)| layers(m)).cloned());
-        Ok(Needs { models: self.all_models()?, sets })
+        let mut models = self.all_models()?;
+        for s in self.list("scenes", "toml") {
+            if let Some(n) = SceneDesc::head(self, &s)?.land {
+                models.extend(self.land(&n)?.parts.iter().map(|p| p.model.clone()));
+            }
+        }
+        Ok(Needs { models, sets })
     }
     /// Nur diese Szene, auch wenn das Spiel alles auf einmal lädt
     pub fn needs_of(&self, scene: &str) -> Result<Needs> {

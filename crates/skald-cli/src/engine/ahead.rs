@@ -60,6 +60,8 @@ impl Ahead {
                 aside("world", move || Game::world(&a, &scene))?
             };
             let base = a.needs(Some(&scene))?;
+            // Dazu kommen Straßen und Höhlen ihres Landes
+            a.load_infos(&base.models)?;
             Ok(Found { a, models, base, skies, world })
         };
         Ok(Self(aside("files", find)?, side))

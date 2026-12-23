@@ -2,17 +2,35 @@
 use super::{Country, Waters, keep::Shelf, material, model};
 use crate::{assets::Assets, files, scene::SceneDesc};
 use anyhow::{Context, Result, ensure};
-use skald_land::{Flora, Land, LandDesc, Shell, Sources, desc::LayerKind};
+use skald_land::{
+    Flora, Land, LandDesc, Shell, Sources,
+    desc::{BiomeDesc, LayerKind},
+};
 use skald_render::{LayerDesc, MaterialDesc};
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     hash::{DefaultHasher, Hash, Hasher},
-    sync::{Arc, Mutex},
+    sync::{Arc, Condvar, Mutex, PoisonError},
     time::Instant,
 };
 
-/// Fertige Länder mit der Kennung dessen, woraus sie entstanden
-pub type Lands = Arc<Mutex<HashMap<String, (u64, Arc<Country>)>>>;
+#[derive(Default)]
+pub struct Table {
+    /// Fertige mit der Kennung dessen, woraus sie entstanden
+    done: HashMap<String, (u64, Arc<Country>)>,
+    /// Daran rechnet gerade jemand
+    busy: HashSet<u64>,
+}
+/// Länder, die schon jemand gerechnet hat, für alle Kopien der Dateien dieselben
+pub type Lands = Arc<(Mutex<Table>, Condvar)>;
+/// Solange es das gibt, rechnet jemand an diesem Land
+struct Busy<'a>(&'a Lands, u64);
+impl Drop for Busy<'_> {
+    fn drop(&mut self) {
+        self.0.0.lock().unwrap_or_else(PoisonError::into_inner).busy.remove(&self.1);
+        self.0.1.notify_all();
+    }
+}
 
 impl Assets {
     /// Eine Szene mit allem, was ihr Land in sie stellt: Straßen, Brücken und was an ihnen steht
@@ -44,15 +62,40 @@ impl Assets {
     pub fn land(&self, name: &str) -> Result<Arc<Country>> {
         let d = self.land_desc(name)?;
         let key = self.land_key(&d);
-        if let Some((k, c)) = self.lands.lock().unwrap().get(name)
-            && *k == key
-        {
-            return Ok(c.clone());
-        }
+        let _busy = {
+            let mut t = self.lands.0.lock().unwrap_or_else(PoisonError::into_inner);
+            loop {
+                if let Some((_, c)) = t.done.get(name).filter(|l| l.0 == key) {
+                    return Ok(c.clone());
+                }
+                // Welt und Bedarf einer Szene fragen zugleich: Der Zweite wartet, statt dasselbe zu rechnen. Ein Faden
+                // von rayon darf das nicht, vielleicht braucht ihn der Erste
+                if t.busy.insert(key) || rayon::current_thread_index().is_some() {
+                    break Busy(&self.lands, key);
+                }
+                t = self.lands.1.wait(t).unwrap_or_else(PoisonError::into_inner);
+            }
+        };
         // Ohne das Schloss zu halten: Wer rechnet, benutzt alle Kerne
         let c = Arc::new(self.make_land(name, d).with_context(|| format!("lands/{name}.toml"))?);
-        self.lands.lock().unwrap().insert(name.into(), (key, c.clone()));
+        let mut t = self.lands.0.lock().unwrap_or_else(PoisonError::into_inner);
+        t.done.insert(name.into(), (key, c.clone()));
+        drop(t);
         Ok(c)
+    }
+    /// Modelle, die auf einem Land wachsen und an seinen Straßen stehen. Dafür rechnet niemand: Es steht in den Dateien.
+    /// Was erst beim Rechnen entsteht, Fahrbahnen und Höhlen, kommt aus [`Country::parts`]
+    pub(crate) fn land_models(&self, name: &str) -> Result<Vec<String>> {
+        let d = self.land_desc(name)?;
+        let along = d.spline.iter().flat_map(|s| &s.place).map(|p| &p.model).filter(|m| !m.is_empty());
+        let mut all: Vec<String> = along.cloned().collect();
+        for b in d.biome.iter().filter(|b| !b.off) {
+            let file = format!("biomes/{}.toml", b.file);
+            let b = BiomeDesc::parse(&self.text(&file)?).with_context(|| file)?;
+            all.extend(b.plant.into_iter().flat_map(|p| p.models));
+            all.extend(b.grass.into_iter().flat_map(|g| g.models));
+        }
+        Ok(all)
     }
     fn land_key(&self, d: &LandDesc) -> u64 {
         let mut h = DefaultHasher::new();

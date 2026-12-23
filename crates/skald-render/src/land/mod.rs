@@ -6,6 +6,7 @@ mod look;
 mod pack;
 mod plants;
 mod rock;
+mod sight;
 mod slots;
 mod stream;
 

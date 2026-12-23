@@ -101,9 +101,6 @@ impl Engine {
             v.debug = 0;
             marks::draw(&w, &mut v, self.size);
         }
-        if let Some(l) = &mut self.land {
-            l.show(&mut self.r, &w, &mut v, self.gentle)?;
-        }
         drop(w);
         let more = if eye.free() || v.flat.is_some() { vec![] } else { self.other_views(&v) };
         self.game.world.borrow_mut().reel_out();
@@ -113,6 +110,9 @@ impl Engine {
         views.extend(more);
         for k in 1..views.len() {
             views[k].stamps = views[0].stamps.clone();
+        }
+        if let Some(l) = self.land.as_mut().filter(|_| views[0].flat.is_none()) {
+            l.show(&mut self.r, &self.game.world.borrow(), &mut views, self.gentle)?;
         }
         if let Some(t) = &mut top {
             let own = (views[0].cam.pos, views[0].cam.target);
