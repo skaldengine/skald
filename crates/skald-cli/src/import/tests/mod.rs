@@ -1,11 +1,13 @@
 //! Prüft den Import an selbst gebauten Dateien.
 mod animal;
+mod clear;
 mod colors;
 mod directions;
 mod figure;
 mod glb;
 mod materials;
 mod morphs;
+mod scene;
 
 use super::{
     Opts,
@@ -24,10 +26,13 @@ fn opts() -> Opts {
         name: None,
         scale: 1.0,
         turn: None,
+        scene: None,
         rigid: false,
         masks: false,
         split: false,
+        calm: false,
         motions: false,
+        no_motions: false,
         library: None,
         bones: None,
         range: None,

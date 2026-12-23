@@ -2,6 +2,7 @@
 use super::{
     Job,
     convert::{Import, convert},
+    lamps, motion,
     store::{bounds, materials},
 };
 use anyhow::Result;
@@ -23,18 +24,28 @@ pub fn run(j: &Job) -> Result<()> {
     let (lo, hi) = bounds(&i.mesh);
     j.save_model(&i.mesh, name)?;
     report(name, &i, hi - lo);
-    remarks(j, &mut i, hi - lo);
+    remarks(&mut i, hi - lo);
+    let group = lamps::write(j, &mut i)?;
     if i.human {
         write_character(j, hi.y)?;
     }
     if let Some(b) = &i.beast {
         b.write(j, hi - lo)?;
     }
+    if i.puppet {
+        write_puppet(j, hi - lo)?;
+        i.notes.insert(format!("Its shapes move with `e:face{{ name = 0.5 }}`, see characters/{name}.toml"));
+    }
+    animations(j, &mut i);
     i.notes.iter().for_each(|n| println!("  Note: {n}"));
-    let kind = if i.human || i.beast.is_some() { "character" } else { "model" };
+    let (kind, what) = match (i.human || i.beast.is_some() || i.puppet, group) {
+        (true, _) => ("entity", "character"),
+        (_, true) => ("prefab", "prefab"),
+        _ => ("entity", "model"),
+    };
     println!(
         "Done, the files are in {}. Add this to a scene:\n\
-         [[entity]]\nname = \"{name}\"\n{kind} = \"{name}\"\npos = [0, 0, 0]",
+         [[{kind}]]\nname = \"{name}\"\n{what} = \"{name}\"\npos = [0, 0, 0]",
         j.dir.display()
     );
     Ok(())
@@ -49,16 +60,34 @@ fn report(name: &str, i: &Import, s: Vec3) {
         s.z
     );
 }
-/// Hinweise zu Größe und Animationen
-fn remarks(j: &Job, i: &mut Import, s: Vec3) {
+fn remarks(i: &mut Import, s: Vec3) {
     let long = s.max_element();
     if !(0.02..=200.0).contains(&long) {
         i.notes.insert(format!("The model is {long:.3} m large. If the unit is wrong, import again with --scale"));
     }
-    let clips: Vec<&str> = j.doc.list("animations").iter().map(|a| a["name"].as_str().unwrap_or("unnamed")).collect();
-    if !clips.is_empty() {
-        i.notes.insert(format!("The file has animations ({}). Import them with --motions", clips.join(", ")));
+}
+/// Die Animationen der Datei gleich mitnehmen. Gehen sie nicht, ist das Modell trotzdem da
+fn animations(j: &Job, i: &mut Import) {
+    if j.doc.list("animations").is_empty() || j.o.no_motions {
+        return;
     }
+    if i.mesh.bones.is_empty() || i.puppet {
+        i.notes
+            .insert("The animations move objects without a skeleton and are left out. Move them from a script".into());
+    } else if let Err(e) = motion::bring(&j.dir, &j.name, j.o, Some(&j.doc)) {
+        i.notes.insert(format!("The animations are left out: {e:#}"));
+    }
+}
+/// Ein Ding mit Formzielen, aber ohne Gelenke. Vorhandene Dateien bleiben.
+fn write_puppet(j: &Job, size: Vec3) -> Result<()> {
+    let name = &j.name;
+    let text = format!(
+        "# Stands still and changes its shape: e:face{{ name = 0.5 }}, see skald docs faces\n\
+         model = \"{name}\"\nbody = \"body\"\nradius = {:.2}\nheight = {:.2}\n",
+        (size.x.max(size.z) * 0.5).max(0.05),
+        size.y.max(0.1)
+    );
+    j.keep("Character ", "characters", &text)
 }
 /// Gehen und Stehen rechnet die Engine, dafür genügt eine Grundhaltung. Vorhandene Dateien bleiben.
 fn write_character(j: &Job, tall: f32) -> Result<()> {
@@ -68,13 +97,6 @@ fn write_character(j: &Job, tall: f32) -> Result<()> {
         .replace("anims/wanderer", &format!("anims/{name}"))
         .replace("radius = 0.30", &format!("radius = {:.2}", 0.3 * (tall / 1.8)))
         .replace("height = 1.8", &format!("height = {tall:.2}"));
-    for (d, t) in [("characters", character), ("anims", skald_start::FIGURE[1].into())] {
-        let p = j.dir.join(d).join(format!("{name}.toml"));
-        if !p.exists() {
-            std::fs::create_dir_all(j.dir.join(d))?;
-            std::fs::write(p, t.replace("\r\n", "\n"))?;
-            println!("  Character  {d}/{name}.toml");
-        }
-    }
-    Ok(())
+    j.keep("Character ", "characters", &character)?;
+    j.keep("Character ", "anims", skald_start::FIGURE[1])
 }

@@ -65,6 +65,11 @@ impl Skeleton {
         );
         Ok(s)
     }
+    /// Zwei Knochen für etwas, das keine hat und sich trotzdem verformt. Alles hängt starr am ersten
+    pub fn puppet() -> Self {
+        let bone = |k: i32| Joint { name: format!("body_{k}"), parent: k - 1, pos: Vec3::Y * k as f32 };
+        Self { joints: vec![bone(0), bone(1)], ..Default::default() }
+    }
     /// Schaut eine Figur nach der Drehung um `turn` Grad nach hinten? Links ist von vorne gesehen −x.
     pub fn backwards(&self, turn: f32) -> bool {
         let x = |n: &str| {

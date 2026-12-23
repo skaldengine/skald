@@ -47,6 +47,16 @@ impl Job<'_> {
         }
         Ok(())
     }
+    /// Datei `<dir>/<name>.toml` anlegen. Gibt es sie schon, bleibt sie
+    pub fn keep(&self, what: &str, dir: &str, text: &str) -> Result<()> {
+        let p = self.dir.join(dir).join(format!("{}.toml", self.name));
+        if !p.exists() {
+            std::fs::create_dir_all(self.dir.join(dir))?;
+            std::fs::write(p, text.replace("\r\n", "\n"))?;
+            println!("  {what} {dir}/{}.toml", self.name);
+        }
+        Ok(())
+    }
     pub fn save_model(&self, m: &RawMesh, name: &str) -> Result<()> {
         m.save(&self.dir.join("models").join(format!("{name}.skraw")))
     }

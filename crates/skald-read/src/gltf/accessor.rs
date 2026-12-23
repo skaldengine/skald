@@ -62,8 +62,9 @@ impl Doc {
     fn numbers(&self, i: usize, source: &Value, l: Layout) -> Result<Vec<f64>> {
         let size = l.size(i)?;
         let (b, stride) = self.view(index(&source["bufferView"]).context("a bufferView is missing")?)?;
-        let (off, step) = (index(&source["byteOffset"]).unwrap_or(0), stride.unwrap_or(size * l.width));
         let row = size * l.width;
+        let (off, step) = (index(&source["byteOffset"]).unwrap_or(0), stride.filter(|s| *s > 0).unwrap_or(row));
+        ensure!(step >= row, "accessor {i}: its entries overlap");
         let end = l.count.saturating_sub(1).saturating_mul(step).saturating_add(off).saturating_add(row);
         ensure!(l.count == 0 || end <= b.len(), "accessor {i} lies outside the data");
         let at = |k: usize| off + k / l.width * step + k % l.width * size;
@@ -88,7 +89,7 @@ impl Doc {
             width,
         };
         let mut v = if a["bufferView"].is_null() {
-            ensure!(layout.count < 1 << 26, "accessor {i} is too large");
+            ensure!(layout.count < 1 << 24, "accessor {i} is too large");
             vec![0.0; layout.count * width]
         } else {
             self.numbers(i, a, layout)?
@@ -107,9 +108,9 @@ impl Doc {
         let new = self.numbers(i, &sparse["values"], values)?;
         let n = values.width;
         for (at, new) in at.iter().zip(new.chunks_exact(n)) {
-            v.get_mut(*at as usize * n..(*at as usize + 1) * n)
-                .with_context(|| format!("accessor {i}: a sparse value lies outside"))?
-                .copy_from_slice(new);
+            let at = *at as usize * n;
+            let to = v.get_mut(at..at + n).with_context(|| format!("accessor {i}: a sparse value lies outside"))?;
+            to.copy_from_slice(new);
         }
         Ok(())
     }

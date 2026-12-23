@@ -48,7 +48,13 @@ fn morph_targets_arrive_in_place() {
 }
 
 #[test]
-fn morph_targets_need_a_skeleton() {
+fn a_thing_without_joints_can_still_change_its_shape() {
     let i = load(&face(false), &opts()).unwrap();
-    assert!(i.mesh.morphs.targets.is_empty() && i.notes.iter().any(|n| n.contains("skeleton")));
+    assert!(i.puppet && i.mesh.morphs.targets.len() == 2);
+    i.mesh.morphs.check(i.mesh.vertices.len()).unwrap();
+    // So viel braucht `body = "body"` in characters/<name>.toml
+    skald_core::anim::Rig::creature(&i.mesh.bones, "body", &[]).unwrap();
+    assert!(i.mesh.skin.iter().all(|s| s.joints[0] == 0 && s.weights == [255, 0, 0, 0]));
+    let i = load(&face(false), &Opts { rigid: true, ..opts() }).unwrap();
+    assert!(i.mesh.morphs.targets.is_empty() && i.notes.iter().any(|n| n.contains("--static")));
 }

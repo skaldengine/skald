@@ -1,6 +1,7 @@
 //! Bilder eines Materials in Skalds Aufteilung schreiben: Farbe, Normale, Rauheit, Höhe, Ausschnitt, Leuchten.
+use super::refs::Pick;
 use anyhow::Result;
-use glam::Vec3;
+use glam::{Affine2, Vec2, Vec3};
 use image::{RgbaImage, imageops};
 use skald_asset::make::{linear, save_png};
 use skald_read::gltf::Doc;
@@ -10,10 +11,10 @@ use std::path::Path;
 pub struct Set {
     pub name: String,
     /// Texturen in der Datei: Farbe, Normale, Rauheit und Metall, Verdeckung, Leuchten
-    pub tex: [Option<usize>; 5],
+    pub tex: [Option<Pick>; 5],
     pub occlusion: f32,
-    /// Farbbild trägt Deckkraft
-    pub cut: bool,
+    /// Farbbild schneidet die Form aus: ab dieser Deckkraft ist etwas da
+    pub cut: Option<f32>,
 }
 /// Leuchtbild: gemeinsame Farbe (heller Punkt = volle Stärke) und größter Wert.
 /// Die Engine kennt nur eine Maske je Bild.
@@ -43,16 +44,19 @@ pub fn write_set(doc: &Doc, s: &Set, dir: &Path) -> Result<String> {
         img[k].as_ref().map_or(vec![or; (w * h) as usize], |i| i.pixels().map(|p| [p[0], p[1], p[2]]).collect())
     };
     let save = |k: &str, ch: u8, v: Vec<u8>| save_png(&file(k), w, h, ch, &v);
-    save("base", 3, px(0, [255; 3]).concat())?;
+    let mut base = px(0, [255; 3]);
+    if let (Some(i), Some(limit)) = (&img[0], s.cut) {
+        fill(&mut base, i);
+        save("alpha", 1, i.pixels().map(|p| around(p[3], limit)).collect())?;
+    } else {
+        // Rest eines früheren Imports
+        drop(std::fs::remove_file(file("alpha")));
+    }
+    save("base", 3, base.concat())?;
     save("norm", 3, px(1, [128, 127, 255]).iter().flat_map(|p| [p[0], 255 - p[1], p[2]]).collect())?;
     let ao = |v: u8| (255.0 - s.occlusion * (255 - v) as f32).clamp(0.0, 255.0).round() as u8;
     save("orm", 3, px(2, [255; 3]).iter().zip(px(3, [255; 3])).flat_map(|(m, o)| [ao(o[0]), m[1], m[2]]).collect())?;
     save("height", 1, vec![128; (w * h) as usize])?;
-    match &img[0] {
-        Some(i) if s.cut => save("alpha", 1, i.pixels().map(|p| p[3]).collect())?,
-        // Rest eines früheren Imports
-        _ => drop(std::fs::remove_file(file("alpha"))),
-    }
     match &img[4] {
         Some(i) => {
             let top = shine(i).1.max(1e-9);
@@ -62,20 +66,91 @@ pub fn write_set(doc: &Doc, s: &Set, dir: &Path) -> Result<String> {
     }
     Ok(format!("{w}×{h}"))
 }
+/// Skald schneidet bei der Hälfte ab, die Datei bei `limit`
+fn around(a: u8, limit: f32) -> u8 {
+    let (a, l) = (a as f32 / 255.0, limit.clamp(0.004, 0.996));
+    let v = if a < l { a / l * 0.5 } else { 0.5 + (a - l) / (1.0 - l) * 0.5 };
+    // Was gerade noch da ist, darf beim Runden nicht verschwinden
+    if a < l { (v * 255.0).floor() as u8 } else { (v * 255.0).ceil().max(128.0) as u8 }
+}
+/// Wo nichts ist, steht in vielen Bildern Schwarz. In kleinen Stufen liefe es als Rand in die Blätter hinein, also
+/// kommt dort das Mittel von dem hin, was man sieht
+fn fill(base: &mut [[u8; 3]], img: &RgbaImage) {
+    let (mut sum, mut n) = ([0u64; 3], 0u64);
+    for p in img.pixels().filter(|p| p[3] > 127) {
+        (0..3).for_each(|k| sum[k] += p[k] as u64);
+        n += 1;
+    }
+    if n > 0 {
+        let mean = sum.map(|s| (s / n) as u8);
+        base.iter_mut().zip(img.pixels()).filter(|(_, p)| p[3] < 8).for_each(|(b, _)| *b = mean);
+    }
+}
+/// Bild in die Lage des Materials umrechnen: An jeder Stelle steht, was `by` dort aus dem Bild holt
+fn lay(img: &RgbaImage, by: Affine2, (w, h): (u32, u32)) -> RgbaImage {
+    let size = Vec2::new(img.width() as f32, img.height() as f32);
+    let near = |v: f32, n: u32| v.rem_euclid(n as f32) as u32 % n;
+    RgbaImage::from_fn(w, h, |x, y| {
+        let at = by.transform_point2(Vec2::new((x as f32 + 0.5) / w as f32, (y as f32 + 0.5) / h as f32));
+        let p = at * size - 0.5;
+        let (low, t) = (p.floor(), p - p.floor());
+        let of = |dx: f32, dy: f32| img.get_pixel(near(low.x + dx, img.width()), near(low.y + dy, img.height())).0;
+        let (a, b, c, d) = (of(0.0, 0.0), of(1.0, 0.0), of(0.0, 1.0), of(1.0, 1.0));
+        image::Rgba(std::array::from_fn(|k| {
+            let row = |l: u8, r: u8| l as f32 + (r as f32 - l as f32) * t.x;
+            let (up, down) = (row(a[k], b[k]), row(c[k], d[k]));
+            (up + (down - up) * t.y).round() as u8
+        }))
+    })
+}
 /// Bilder laden und auf eine gemeinsame Zweierpotenz bringen
 fn images(doc: &Doc, s: &Set) -> Result<(u32, u32, [Option<RgbaImage>; 5])> {
     let mut img = [const { None }; 5];
+    let mut size = Vec2::ONE;
     for (o, t) in img.iter_mut().zip(s.tex) {
-        *o = t.map(|t| doc.image(t)).transpose()?;
+        let Some(t) = t else { continue };
+        let i = doc.image(t.tex)?;
+        // Ein Bild mit feinerer Teilung braucht mehr Platz, sonst verschwimmt es
+        let finer = t.by.map_or(Vec2::ONE, |b| Vec2::new(b.matrix2.x_axis.length(), b.matrix2.y_axis.length()));
+        size = size.max(Vec2::new(i.width() as f32, i.height() as f32) * finer.max(Vec2::ONE));
+        *o = Some(i);
     }
     let near = |x: u32| {
         let up = x.next_power_of_two();
         (if up - x > x - up / 2 { up / 2 } else { up }).clamp(16, 4096)
     };
-    let (w, h) = img.iter().flatten().fold((1, 1), |(w, h), i: &RgbaImage| (w.max(i.width()), h.max(i.height())));
-    let (w, h) = (near(w), near(h));
-    let img = img.map(|i: Option<RgbaImage>| {
-        i.map(|i| if i.dimensions() == (w, h) { i } else { imageops::resize(&i, w, h, imageops::FilterType::Triangle) })
-    });
+    let (w, h) = (near(size.x.min(4096.0) as u32), near(size.y.min(4096.0) as u32));
+    for (o, t) in img.iter_mut().zip(s.tex) {
+        *o = o.take().map(|i: RgbaImage| match t.and_then(|t| t.by) {
+            Some(by) => lay(&i, by, (w, h)),
+            None if i.dimensions() == (w, h) => i,
+            None => imageops::resize(&i, w, h, imageops::FilterType::Triangle),
+        });
+    }
     Ok((w, h, img))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn the_edge_of_a_leaf_stays_where_it_was() {
+        assert_eq!((around(0, 0.2), around(255, 0.2)), (0, 255));
+        assert!(around(50, 0.2) < 128 && around(52, 0.2) >= 128);
+        assert!(around(254, 0.99) >= 128 && around(250, 0.99) < 128);
+    }
+    #[test]
+    fn invisible_black_does_not_bleed() {
+        let img = RgbaImage::from_fn(4, 1, |x, _| image::Rgba(if x < 2 { [0, 0, 0, 0] } else { [40, 200, 60, 255] }));
+        let mut base: Vec<[u8; 3]> = img.pixels().map(|p| [p[0], p[1], p[2]]).collect();
+        fill(&mut base, &img);
+        assert_eq!(base, [[40, 200, 60]; 4]);
+    }
+    #[test]
+    fn a_finer_picture_repeats_in_a_coarse_one() {
+        let img = RgbaImage::from_fn(2, 1, |x, _| image::Rgba([if x == 0 { 0 } else { 255 }; 4]));
+        let by = Affine2::from_scale(Vec2::new(2.0, 1.0));
+        let out = lay(&img, by, (4, 1));
+        assert_eq!(out.pixels().map(|p| p[0]).collect::<Vec<_>>(), [0, 255, 0, 255]);
+    }
 }

@@ -2,23 +2,37 @@
 //! Was daraus im Spiel wird, entscheidet `skald import`.
 mod accessor;
 mod container;
+mod instances;
+mod lamps;
 mod nodes;
+#[cfg(test)]
+mod scene_tests;
 #[cfg(test)]
 mod tests;
 use anyhow::{Context, Result, ensure};
 use container::{base64, chunks, unescape};
+pub use lamps::{Lamp, Shape};
 pub use nodes::{Node, place};
 use serde_json::Value;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 pub struct Doc {
     pub j: Value,
     buffers: Vec<Vec<u8>>,
     dir: PathBuf,
+    /// Gewählte Szene, sonst gilt die Startszene
+    scene: Option<usize>,
 }
 
 /// Nötige Erweiterungen, mit denen der Import etwas anfangen kann
-const KNOWN: [&str; 4] = ["KHR_mesh_quantization", "KHR_texture_transform", "KHR_lights_punctual", "KHR_materials_"];
+const KNOWN: [&str; 6] = [
+    "KHR_mesh_quantization",
+    "KHR_texture_transform",
+    "KHR_lights_punctual",
+    "KHR_materials_",
+    "KHR_node_visibility",
+    "EXT_mesh_gpu_instancing",
+];
 
 pub fn index(v: &Value) -> Option<usize> {
     v.as_u64().map(|x| x as usize)
@@ -43,7 +57,7 @@ impl Doc {
         let (json, mut bin) = if b.starts_with(b"glTF") { chunks(b)? } else { (b, None) };
         let j: Value = serde_json::from_slice(json).context("neither .glb nor .gltf (the JSON cannot be read)")?;
         ensure!(j["asset"]["version"].as_str().is_some_and(|v| v.starts_with("2.")), "only glTF 2.0 is supported");
-        let mut d = Self { j, buffers: vec![], dir: dir.into() };
+        let mut d = Self { j, buffers: vec![], dir: dir.into(), scene: None };
         let need: Vec<&str> = d
             .list("extensionsRequired")
             .iter()
@@ -66,6 +80,22 @@ impl Doc {
         }
         Ok(d)
     }
+    /// Namen aller Szenen. Namenlose heißen nach ihrer Nummer
+    pub fn scenes(&self) -> Vec<String> {
+        let name = |(i, s): (usize, &Value)| s["name"].as_str().map_or(format!("scene_{i}"), String::from);
+        self.list("scenes").iter().enumerate().map(name).collect()
+    }
+    /// Welche Szene gilt
+    pub fn scene(&self) -> usize {
+        self.scene.or(index(&self.j["scene"])).unwrap_or(0)
+    }
+    /// Eine andere als die Startszene nehmen
+    pub fn choose(&mut self, name: &str) -> Result<()> {
+        let all = self.scenes();
+        let i = all.iter().position(|n| n == name);
+        self.scene = Some(i.with_context(|| format!("There is no scene '{name}'. Available: {}", all.join(", ")))?);
+        Ok(())
+    }
     pub fn list(&self, k: &str) -> &[Value] {
         self.j[k].as_array().map_or(&[], |a| a)
     }
@@ -78,7 +108,11 @@ impl Doc {
             return base64(d.split_once(";base64,").context("embedded data is not base64")?.1);
         }
         ensure!(!u.contains("://"), "'{u}' is a web address. Save the file next to the model");
-        let p = self.dir.join(unescape(u)?);
+        let u = unescape(u)?;
+        // Ein ganzer Pfad zeigt auf den Rechner, auf dem die Datei entstand, oder gar ins Netz
+        let whole = |c: Component| matches!(c, Component::Prefix(_) | Component::RootDir);
+        ensure!(!Path::new(&u).components().any(whole), "'{u}' is a full path. Export again with relative paths");
+        let p = self.dir.join(u);
         std::fs::read(&p).with_context(|| format!("{} is missing", p.display()))
     }
     /// Bild hinter einer Textur

@@ -2,9 +2,9 @@
 use super::{
     corners::{corners, flatten},
     fields::Fields,
-    material::uv_set,
     morphs::{self, Part},
     pose::{Pose, Skins},
+    refs::lead,
     tangents::tangents,
     tones::paint,
 };
@@ -20,8 +20,10 @@ pub struct Scene<'a> {
     pub doc: &'a Doc,
     pub nodes: &'a [Node],
     pub skins: &'a Skins,
-    /// Knoten → Knochen, leer ohne Skelett
+    /// Knoten → Knochen
     pub bone: &'a HashMap<usize, usize>,
+    /// Hat das Modell ein Skelett?
+    pub rigged: bool,
     /// Von der Datei zu Skald: Größe und Drehung
     pub base: Mat4,
     /// Eckenfarben sind schon Skald-Masken
@@ -36,19 +38,19 @@ pub struct Shape {
 }
 
 impl Scene<'_> {
-    /// `at`: Knoten, `p`: ein Eintrag aus `primitives`
-    pub fn add(&self, at: usize, mesh: &Value, p: &Value, out: &mut Shape) -> Result<()> {
+    /// `at`: Knoten, `by`: Lage des Abzugs an ihm, `p`: ein Eintrag aus `primitives`
+    pub fn add(&self, at: usize, by: &Mat4, mesh: &Value, p: &Value, out: &mut Shape) -> Result<()> {
         let f = Fields::open(self.doc, p)?;
         let Some(mut idx) = f.triangles(&mut out.notes)? else { return Ok(()) };
-        let Pose { place, mut skin } = self.pose(at, &f)?;
+        let Pose { place, mut skin } = self.pose(at, by, &f)?;
         let mirror = place.first().is_some_and(|m| m.determinant() < 0.0);
         if mirror {
             idx.chunks_exact_mut(3).for_each(|t| t.swap(1, 2));
         }
         let paint = paint(&f, &idx, self.masks, &mut out.notes)?;
         let mat = index(&p["material"]);
-        let uv = uv_set(mat.and_then(|k| self.doc.list("materials").get(k)).unwrap_or(&Value::Null));
-        let mut c = corners(&f, &place, mirror, uv, &paint.color)?;
+        let way = lead(mat.and_then(|k| self.doc.list("materials").get(k)).unwrap_or(&Value::Null));
+        let mut c = corners(&f, &place, mirror, &way, &paint.color)?;
         ensure!(
             c.v.iter().all(|v| v.pos.iter().chain(&v.uv).all(|x| x.is_finite())),
             "the mesh contains invalid numbers (NaN)"
