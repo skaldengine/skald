@@ -91,7 +91,9 @@ impl Near {
                         mesh,
                         xform: s.xform(),
                         scale: s.scale,
-                        flags: see(m.clear) | if f.looks.wind { I_WIND } else { 0 },
+                        flags: see(m.clear)
+                            | if f.looks.wind { I_WIND } else { 0 }
+                            | crate::own::flags(res.owned(m.material_names.iter())),
                         rt: f.looks.rt,
                         snow: (store::snow(f, v) * (0.55 + 0.6 * s.variation())).max(v.snow_least),
                         variation: s.variation(),

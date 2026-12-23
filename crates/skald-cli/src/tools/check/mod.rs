@@ -14,6 +14,7 @@ pub use length::long_files;
 use anyhow::Result;
 use skald_core::files::Workspace;
 use skald_core::{assets::Assets, files, script::compile};
+use skald_render::Shelf;
 use sounds::Sounds;
 use std::collections::BTreeSet;
 
@@ -31,6 +32,9 @@ pub fn check(root: &Workspace, game: &str) -> Result<Vec<String>> {
         }
     }
     if let Err(e) = crate::perf::limits(&a) {
+        err.insert(format!("{e:#}"));
+    }
+    if let Err(e) = shaders(root, &a) {
         err.insert(format!("{e:#}"));
     }
     // Pakete: ihre Skripte, und was zwei von ihnen zugleich mitbringen
@@ -60,4 +64,10 @@ pub fn check(root: &Workspace, game: &str) -> Result<Vec<String>> {
         }
     }
     Ok(err.into_iter().collect())
+}
+/// Shader des Spiels für 3D: übersetzen und gegen die Materialien halten, die sie benutzen
+fn shaders(root: &Workspace, a: &Assets) -> Result<()> {
+    let shelf = Shelf::load(&a.shaders())?;
+    shelf.prove(&crate::boot::shaders(root))?;
+    shelf.check(&a.materials()?)
 }

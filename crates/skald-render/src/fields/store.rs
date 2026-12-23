@@ -13,7 +13,8 @@ pub struct KindGpu {
     mesh: u32,
     flags: u32,
     lod_bias: f32,
-    pad: u32,
+    /// So weit verschiebt ein Shader des Spiels die Ecken
+    reach: f32,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -59,6 +60,8 @@ pub struct FieldSet {
     pub at: u64,
     /// Blöcke jedes Felds
     pub blocks: Vec<u32>,
+    /// Eine der Kopien hat ein Material mit einem Shader des Spiels
+    pub own: bool,
 }
 
 impl Fields {
@@ -121,10 +124,11 @@ impl Fields {
     }
     pub fn list(&mut self, cmd: &Cmd, res: &Resources, v: &View) -> FieldSet {
         self.update(cmd, v);
-        let (mut all, mut blocks) = (vec![], vec![]);
+        let (mut all, mut blocks, mut own) = (vec![], vec![], false);
         for f in &v.fields {
             let Some(b) = self.beds.get(&f.key) else { continue };
             let kinds: Vec<KindGpu> = f.looks.models.iter().map(|m| kind(res, m, f)).collect();
+            own |= kinds.iter().any(|k| k.flags & crate::view::I_OWN != 0);
             all.push(FieldGpu {
                 seeds: b.buf.addr,
                 blocks: b.buf.addr + b.blocks,
@@ -140,7 +144,7 @@ impl Fields {
             });
             blocks.push(f.blocks.len() as u32);
         }
-        FieldSet { at: if all.is_empty() { 0 } else { cmd.data(&all) }, blocks }
+        FieldSet { at: if all.is_empty() { 0 } else { cmd.data(&all) }, blocks, own }
     }
 }
 /// Fehlt das Netz noch, bleibt die Kopie unsichtbar
@@ -148,13 +152,15 @@ fn kind(res: &Resources, model: &str, f: &Field) -> KindGpu {
     let id = res.mesh_ids.get(model).copied();
     let m = id.map(|i| &res.meshes[i as usize]);
     let clear = m.map_or(0, |m| crate::frame::see(m.clear));
+    let own = m.map_or_else(Default::default, |m| res.owned(m.material_names.iter()));
     KindGpu {
         mesh: id.unwrap_or(u32::MAX),
         flags: if f.looks.wind { I_WIND } else { 0 }
             | if m.is_some_and(|m| m.cut) { crate::view::I_CUT } else { 0 }
-            | clear,
+            | clear
+            | crate::own::flags(own),
         lod_bias: lod_bias(res, id, f),
-        pad: 0,
+        reach: own.reach,
     }
 }
 /// Laub verzeiht grobe Stufen, und es ist überall

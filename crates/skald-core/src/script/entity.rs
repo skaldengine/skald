@@ -170,6 +170,7 @@ impl UserData for Ent {
         });
         // Materialien tauschen, eine leere Tabelle gibt die alten zurück
         m.add_method("paint", |lua, t, p: BTreeMap<String, String>| attempt(lua, |w| w.repaint(t.0, p).map_err(err)));
+        super::shade::thing(m);
         lamp::methods(m);
         super::decals::wiper(m);
         m.add_method("detach", |lua, t, ()| edit(lua, t, |e| e.attach = None));

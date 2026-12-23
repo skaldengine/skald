@@ -1,8 +1,6 @@
 //! Eine Welt einem geänderten Text nachführen: Nur was anders ist, entsteht neu. Alles andere bleibt stehen.
-use super::{
-    super::{Body, World, build::grounds},
-    plan::{Own, Was, pair},
-};
+use super::super::{Body, World, build::grounds};
+use super::plan::{Own, Was, pair};
 use crate::weather::Weather;
 use crate::{
     assets::Assets,
@@ -106,6 +104,7 @@ impl World {
     pub fn know_models(&mut self, a: &Assets) -> Result<()> {
         let mats = a.materials()?;
         self.models = grounds(a, &mats);
+        self.shades.renew(a, &mats)?;
         self.materials = mats.into_iter().map(|m| m.0).collect();
         Ok(())
     }

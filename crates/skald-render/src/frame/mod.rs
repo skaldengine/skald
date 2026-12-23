@@ -1,4 +1,5 @@
 //! Ein Bild von Anfang bis Ende: welche Schritte in welcher Reihenfolge laufen. Jeder Schritt hat seine eigene Datei.
+mod bend;
 mod composite;
 mod contact;
 mod data;
@@ -97,6 +98,10 @@ impl Renderer {
         if v.land.is_some() {
             self.passes.geometry.want_land(&mut self.pipelines)?;
         }
+        if self.res.own.any() {
+            self.passes.geometry.want_own(&mut self.pipelines)?;
+            self.passes.bend.want(&mut self.pipelines)?;
+        }
         let t = self.t.as_ref().context("there are no render targets")?;
         let (cur, old) = ((self.n & 1) as usize, 1 - (self.n & 1) as usize);
         self.stats = self.passes.geometry.sieve.counts(now);
@@ -114,8 +119,10 @@ impl Renderer {
         let skins = figures::place(&mut self.res, things, &eye, self.n)?;
         figures::faces(cmd, &mut self.res, &skins, self.n);
         let land = v.land.as_ref().map_or(0, |l| cmd.data(&[LandGpu::new(l, &self.res)]));
-        let mut inst = instances::table(cmd, &self.res, &v.cam, things, &skins, land);
+        let own = self.own.build(&self.res, v, things);
+        let mut inst = instances::table(cmd, &self.res, &v.cam, things, &skins, land, &own);
         let mut rays = rays::things(&mut self.res, &eye, things, &skins, &mut inst, now);
+        self.passes.bend.choose(&self.gpu, &self.res, &eye, &mut rays, now)?;
         self.fields.near.refresh(&self.res, v);
         rays::copies(&mut self.res, &eye, &mut self.fields.near, &mut inst, &mut rays, now);
         self.passes.decals.record(cmd, &self.res, &v.decals);
@@ -150,6 +157,7 @@ impl Renderer {
         };
         let stuck = !v.decals.is_empty() || inst.iter().any(|i| i.flags >> DECALS_AT & 31 != 0);
         data.clear_world = self.passes.world.clear();
+        data.own = if own.data.is_empty() { 0 } else { cmd.data(&own.data) };
         self.passes.glass.begin(&mut data, self.t.as_ref().and_then(|t| t.glass.as_ref()), seen, cur, stuck);
 
         let (t, crowd) = (self.t.as_ref().unwrap(), self.quality.particles);
@@ -159,6 +167,7 @@ impl Renderer {
         let p = &mut *self.passes;
         p.weather.fine = self.quality.weather;
         p.geometry.rich = self.res.rich;
+        p.geometry.mine = own.shown() || fields.own;
         cmd.scope("tracks+sky", |cmd| {
             p.tracks.record(cmd, &x, shift);
             p.weather.before(cmd, &x);
@@ -169,8 +178,11 @@ impl Renderer {
         self.trail_fresh = false;
         cmd.scope("characters", |cmd| p.figures.record(cmd, &x, &self.res, &skins));
         p.water.tend(cmd, &x);
-        let world = |cmd: &mut Cmd| {
-            cmd.scope("world (rt)", |cmd| p.world.record(cmd, &self.res, &skins, &rays, self.n));
+        let mut world = |cmd: &mut Cmd| {
+            cmd.scope("world (rt)", |cmd| {
+                p.bend.record(cmd, &x, now);
+                p.world.record(cmd, &self.res, &skins, &rays, self.n);
+            });
         };
         // Was über und unter den Dingen liegt, messen Strahlen: Will der Boden das wissen, kommt die Welt zuerst
         let first = v.air.shelter || v.env.contact.is_some();

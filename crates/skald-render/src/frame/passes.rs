@@ -34,6 +34,7 @@ pub struct Passes {
     #[cfg(feature = "editor")]
     pub editor: editor::Editor,
     pub snap: snap::Snap,
+    pub(super) bend: bend::Bend,
     pub(super) world: world::World,
 }
 impl Passes {
@@ -69,6 +70,7 @@ impl Passes {
             #[cfg(feature = "editor")]
             editor: editor::Editor::new(gpu, pl)?,
             snap: Default::default(),
+            bend: bend::Bend::new(pl),
             world: world::World::new(gpu)?,
         })
     }

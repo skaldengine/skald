@@ -3,6 +3,7 @@ use crate::files::Workspace;
 use crate::{GameInfo, Unsaved, files};
 use anyhow::{Context, Result, anyhow};
 use skald_packages::Packages;
+use skald_render::ShaderFile;
 use std::{
     collections::BTreeSet,
     path::{Path, PathBuf},
@@ -76,10 +77,16 @@ impl Folder {
     pub fn list(&self, dir: &str, ext: &str) -> Vec<String> {
         self.unsaved.list(dir, ext, self.packs.list(dir, ext))
     }
-    /// Eigene Shader des Spiels: ihr Ordner und ihre Namen
-    pub fn shaders(&self) -> (PathBuf, Vec<String>) {
-        let dir = "shaders";
-        (self.game.join(dir), self.list(dir, "slang"))
+    /// Eigene Shader des Spiels und seiner Pakete. Gleichnamige des Spiels gehen vor
+    pub fn shaders(&self) -> Vec<ShaderFile> {
+        let one = |name: String| {
+            let rel = format!("shaders/{name}.slang");
+            let path = self.packs.path(&rel);
+            let pack = self.packs.list.iter().find(|p| path.starts_with(&p.dir));
+            let label = pack.map_or(rel.clone(), |p| format!("packages/{}/{rel}", p.info.name));
+            ShaderFile { name, path, label }
+        };
+        self.list("shaders", "slang").into_iter().map(one).collect()
     }
     /// Dateien mit dieser Endung in einem Ordner des Spiels und allen darunter, mit ganzem Pfad ab dem Spielordner.
     /// Nach diesem Pfad sortiert, auf jedem System gleich, lose und aus Paketen.

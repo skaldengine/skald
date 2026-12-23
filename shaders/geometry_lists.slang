@@ -42,7 +42,7 @@ struct Kind {
     uint mesh;
     uint flags;
     float lod_bias;
-    uint pad;
+    float reach; // siehe Instance.reach
 };
 struct Field {
     Seed* seeds;

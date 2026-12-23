@@ -1,5 +1,6 @@
 //! Materialien, wie sie in `materials.toml` stehen.
 use super::{DecalDesc, GlassDesc, PaintDesc, StackDesc, VeilDesc};
+use crate::own::{Shade, names};
 use serde::{Deserialize, Serialize};
 
 /// Eine Materiallage, z. B. „gold“ aus `assets/materials.toml`.
@@ -94,6 +95,12 @@ pub struct MaterialDesc {
     pub decal: Option<DecalDesc>,
     /// Autolack. `special = "paint"` ist dasselbe mit den Vorgaben
     pub paint: Option<PaintDesc>,
+    /// Shader des Spiels: `shaders/<name>.slang` rechnet die Fläche aus, siehe docs/en/shaders.md
+    pub shader: Option<String>,
+    /// Seine Werte
+    pub values: Shade,
+    /// So weit darf er Ecken höchstens verschieben, in Metern
+    pub reach: f32,
 }
 impl Default for MaterialDesc {
     fn default() -> Self {
@@ -125,6 +132,9 @@ impl Default for MaterialDesc {
             veil: None,
             decal: None,
             paint: None,
+            shader: None,
+            values: Default::default(),
+            reach: 0.0,
         }
     }
 }
@@ -135,11 +145,16 @@ impl MaterialDesc {
     }
     /// Braucht keine Texturen, weil keine genannt sind
     pub fn bare(&self) -> bool {
-        (self.glass.is_some() || self.veil.is_some() || self.painted().is_some()) && self.a == LayerDesc::default()
+        let smooth = self.glass.is_some() || self.veil.is_some() || self.painted().is_some() || self.shader.is_some();
+        smooth && self.a == LayerDesc::default()
     }
     /// Alle Lagen, gleich wo sie stehen. Glattes Glas und glatter Lack haben keine
     pub fn every_layer(&self) -> impl Iterator<Item = &LayerDesc> {
         let a = Some(&self.a).filter(|_| !self.bare());
         a.into_iter().chain(&self.b).chain(&self.c).chain(self.layers.iter().map(|l| &l.a))
+    }
+    /// Alle Textursätze, auch die in den Werten eines eigenen Shaders
+    pub fn every_set(&self) -> impl Iterator<Item = &String> {
+        self.every_layer().map(|l| &l.set).chain(names(&self.values))
     }
 }

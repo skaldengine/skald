@@ -19,9 +19,11 @@ impl World {
     pub(super) fn place(&mut self, p: &PlaceDesc) -> Result<()> {
         for m in p.models.iter().filter(|m| !m.is_empty()) {
             ensure!(self.models.contains_key(m), "Model '{m}' is not loaded. Is there a file models/{m}.skraw?");
-            self.check_paint(&EntityDesc { model: m.clone(), paint: p.base.paint.clone(), ..Default::default() })?;
+            let (model, paint, shade) = (m.clone(), p.base.paint.clone(), p.base.shade.clone());
+            self.check_paint(&EntityDesc { model, paint, shade, ..Default::default() })?;
         }
         let paint = (!p.base.paint.is_empty()).then(|| Arc::new(p.base.paint.clone()));
+        let shade = (!p.base.shade.is_empty()).then(|| Arc::new(p.base.shade.clone()));
         let parts = (!p.base.parts.is_empty()).then(|| Arc::new(p.base.parts.clone()));
         let solid = p.base.collider.as_ref().map(|c| Arc::new(c.clone()));
         self.entities.reserve(p.rows.len());
@@ -36,6 +38,7 @@ impl World {
             (e.pos, e.rot, e.scale) = (Vec3::new(r.pos.x, y, r.pos.z), quat_deg(r.rot), r.scale);
             (e.variation, e.snow, e.glow) = (r.variation, r.snow, r.glow);
             (e.paint, e.row, e.parts) = (paint.clone(), Some(nr as u32), parts.clone());
+            e.shade.clone_from(&shade);
             e.prev = e.xform();
             if parts.is_some() {
                 self.unwired.push(id);

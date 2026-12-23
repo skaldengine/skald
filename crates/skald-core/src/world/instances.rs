@@ -143,7 +143,7 @@ impl World {
         // Was an jemandem hängt, wird mit ihm dreckig
         let d = if e.dirt > 0.0 { e } else { who };
         i.dirt = [d.dirt_color[0], d.dirt_color[1], d.dirt_color[2], d.dirt];
-        i.paint = e.paint.clone();
+        (i.paint, i.shade) = (e.paint.clone(), e.shade.clone());
         i.decals = (!e.decals.is_empty()).then(|| e.decals.clone());
         if skinned.is_none() {
             i.prev = e.prev;

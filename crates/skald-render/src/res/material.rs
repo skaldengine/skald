@@ -1,5 +1,10 @@
 //! Die Materialtabelle der Karte, gebaut aus den Beschreibungen in `materials.toml`.
-use super::{DecalDesc, LayerDesc, MaterialDesc, Resources, TexSet, clear::clear, paint, stack};
+use super::{
+    DecalDesc, LayerDesc, MaterialDesc, Resources, TexSet,
+    clear::clear,
+    own::{OWN, PIERCED},
+    paint, stack,
+};
 use crate::gpu_types::{LayerGpu, MaterialGpu, PaintGpu};
 use anyhow::{Result, bail, ensure};
 use bytemuck::Zeroable;
@@ -35,6 +40,7 @@ pub(super) const FLESH: u32 = SKIN | TEETH;
 impl Resources {
     /// Materialtabelle aus den Textbeschreibungen bauen.
     pub fn set_materials(&mut self, descs: &[(String, MaterialDesc)]) -> Result<()> {
+        let own = self.own.shelf.fit_all(descs)?;
         let mut out = vec![];
         let mut ids = HashMap::new();
         for (name, d) in descs {
@@ -51,7 +57,10 @@ impl Resources {
             self.edition += 1;
         }
         // Hinter den Materialien stehen ihre Lagen, dort bedeuten die Schalter etwas anderes
-        self.rich = out[..descs.len()].iter().any(|m| m.stack_n > 0 || m.flags & (PAINT | PLAIN) != 0);
+        // Wer einen eigenen Shader hat, kommt nie dorthin: resolve_own kann alles
+        let mut common = out[..descs.len()].iter().filter(|m| m.flags & OWN == 0);
+        self.rich = common.any(|m| m.stack_n > 0 || m.flags & (PAINT | PLAIN) != 0);
+        self.own.set(own);
         self.materials = out;
         self.material_ids = ids;
         self.descs = descs.to_vec();
@@ -109,7 +118,7 @@ impl Resources {
             b,
             c,
             emissive: d.emissive,
-            flags: flags(name, d)?,
+            flags: flags(name, d)? | if self.is_pierced(d) { PIERCED } else { 0 },
             mean: [0, 1, 2].map(|i| s.mean[i] * a.tint[i]),
             mean_rough: s.mean_rough * d.a.rough,
             mean_metal: lack.as_ref().map_or(s.mean_metal * d.a.metal, |p| p.metal),
@@ -229,6 +238,7 @@ fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
         (d.fur, FUR),
         (d.painted().is_some(), PAINT),
         (d.bare(), PLAIN),
+        (d.shader.is_some(), OWN),
         (d.grain, 1024),
         (d.evergreen, 8192),
     ] {
@@ -273,7 +283,10 @@ fn contact(d: &MaterialDesc) -> f32 {
 }
 
 fn wear(d: &MaterialDesc) -> f32 {
-    if d.special.is_empty() && d.paint.is_none() && !d.cloth && !d.cutout && !d.fur {
+    if d.shader.is_some() {
+        // Wer die Fläche selbst ausrechnet, will keinen Schmutz, den er nicht bestellt hat
+        d.wear.unwrap_or(0.0)
+    } else if d.special.is_empty() && d.paint.is_none() && !d.cloth && !d.cutout && !d.fur {
         d.wear.unwrap_or(if d.emissive == [0.0; 3] && !d.a.uv && d.sss == 0.0 && d.pane == 0.0 { 0.6 } else { 0.0 })
     } else {
         0.0

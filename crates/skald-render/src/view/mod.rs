@@ -34,7 +34,10 @@ pub use room::Room;
 pub use volumes::*;
 
 use crate::{Field, Lamp, MistGpu, RibbonVert, Rubber, Sheet, Stamp, Tide, Tread, UiFrame, UiItem, WaterSet};
-use std::sync::{Arc, RwLock};
+use std::{
+    collections::BTreeMap,
+    sync::{Arc, RwLock},
+};
 
 /// Alles, was ein Bild braucht. Das Spiel füllt es jeden Frame neu.
 #[derive(Default)]
@@ -46,6 +49,8 @@ pub struct View {
     pub dt: f32,
     pub instances: Vec<Instance>,
     pub fields: Vec<Arc<Field>>,
+    /// Werte für Shader des Spiels, die ein Skript für ganze Materialien gesetzt hat
+    pub shades: Arc<BTreeMap<String, crate::Shade>>,
     /// Schneeauflage für Felder ohne eigene
     pub snow_cover: f32,
     /// So viel echter Schnee liegt auf allen Feldern

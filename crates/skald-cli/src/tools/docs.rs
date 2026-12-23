@@ -31,6 +31,7 @@ pub const DOCS: &[(&str, &str)] = pages!(
     "simulation",
     "sound",
     "materials",
+    "shaders",
     "weather",
     "cars",
     "racing",

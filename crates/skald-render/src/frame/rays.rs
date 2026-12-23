@@ -1,6 +1,6 @@
 //! Welche Teile der Strahlennetze dieses Bild benutzt. Das erste gehört zur Zeile des Dings selbst, jedes weitere
 //! bekommt eine eigene am Ende der Tabelle.
-use super::{eye::Eye, figures::Skins};
+use super::{bend::Movable, eye::Eye, figures::Skins};
 use crate::{
     I_TERRAIN, I_WIND, Instance,
     fields::Near,
@@ -9,9 +9,9 @@ use crate::{
         Resources,
         rays::{choose, error_of},
     },
-    view::{I_CLEAR, I_GLASS, I_UNSEEN},
+    view::{I_CLEAR, I_GLASS, I_MOVED, I_PIERCED, I_UNSEEN},
 };
-use glam::Mat4;
+use glam::{Mat4, Vec3};
 use skald_gpu::TlasInstance;
 
 /// So viele Einträge fasst die Raytracing-Welt
@@ -31,6 +31,8 @@ pub struct Rays {
     pub all: Vec<TlasInstance>,
     /// Noch einmal nur, was Licht durchlässt. Die Maske sagt, welche Arten daran vorkommen, 128: wirft keinen Schatten
     pub clear: Vec<TlasInstance>,
+    /// Was davon ein Shader des Spiels verschiebt, siehe `bend.rs`
+    pub movable: Vec<Movable>,
 }
 /// Was für alle Teile eines Dings gilt
 struct See {
@@ -48,7 +50,9 @@ impl Rays {
         let x = bytemuck::cast(rows(x));
         let new = |mask, far| TlasInstance::new(x, row, mask, blas, far);
         if s.flags & I_GLASS == 0 {
-            self.all.push(new(mask, s.far));
+            // Nach Löchern, die ein Shader des Spiels macht, sieht der Strahl auch in der Ferne
+            let pierced = s.flags & I_PIERCED != 0;
+            self.all.push(if pierced { new(mask, false).open() } else { new(mask, s.far) });
             return;
         }
         let (pure, kinds) = (s.flags & I_CLEAR != 0, (s.flags >> 8 & 7) as u8);
@@ -74,7 +78,7 @@ pub fn things(
     table: &mut Vec<InstanceGpu>,
     n: u64,
 ) -> Rays {
-    let mut out = Rays { all: Vec::with_capacity(things.len()), clear: vec![] };
+    let mut out = Rays { all: Vec::with_capacity(things.len()), ..Default::default() };
     let mut find = Finder::default();
     for (k, i) in things.iter().enumerate() {
         let scale = table[k].scale;
@@ -88,6 +92,14 @@ pub fn things(
             let f = &res.skinned[s as usize];
             let blas = if skins[&s].near { f.near.as_ref() } else { f.far.as_ref() };
             let Some(blas) = blas else { continue };
+            if flags & I_MOVED != 0 {
+                let (m, near) = (&res.meshes[i.mesh as usize], skins[&s].near);
+                let first = m.info.rt_far;
+                let (part, tris) = if near { (u32::MAX, first) } else { (u32::MAX - 1, m.rt_all - first) };
+                let (anchor, at) = (i.origin.map_or(Vec3::ZERO, |o| o.0), out.all.len());
+                let (row, who, mesh) = (k as u32, i.id, i.mesh);
+                out.movable.push(Movable { at, row, who, mesh, part, tris, anchor, place: anchor });
+            }
             out.put(&i.xform, k as u32, 1 | 16, blas.addr, &see);
             continue;
         }
@@ -105,7 +117,7 @@ pub fn things(
         if size <= 0.004 * (i.xform.w_axis.truncate().distance(eye.pos) - 4.0) {
             continue;
         }
-        let part = One { mesh: i.mesh, x: i.xform, scale, row: k as u32, see };
+        let part = One { mesh: i.mesh, x: i.xform, scale, row: k as u32, who: i.id, see };
         find.parts(res, eye, &part, table, &mut out);
     }
     find.mark(res, n);
@@ -136,7 +148,8 @@ pub fn copies(res: &mut Resources, eye: &Eye, near: &mut Near, table: &mut Vec<I
                 ..bytemuck::Zeroable::zeroed()
             });
             let see = See { flags: c.flags, rt: c.rt, casts: c.rt, far: is_far(res, c.mesh, &c.xform, c.scale, eye) };
-            let one = One { mesh: c.mesh, x: c.xform, scale: c.scale, row, see };
+            // Kopien verschieben ihre Ecken nur im Bild
+            let one = One { mesh: c.mesh, x: c.xform, scale: c.scale, row, who: 0, see };
             find.parts(res, eye, &one, &mut near.rows, &mut near.rays);
         }
         near.find = find;
@@ -157,6 +170,7 @@ struct One {
     x: Mat4,
     scale: f32,
     row: u32,
+    who: u32,
     see: See,
 }
 /// Gefundene und fehlende Teile
@@ -193,6 +207,12 @@ impl Finder {
             let error = m.model.as_ref().map_or(0.0, |m| error_of(m, *p));
             if terrain || error > COARSE {
                 x.w_axis.y -= error;
+            }
+            if o.see.flags & I_MOVED != 0 {
+                let tris = m.model.as_ref().map_or(0, |m| m.parts[*p as usize].tris);
+                let (anchor, place) = (o.x.w_axis.truncate(), x.w_axis.truncate());
+                let (at, who, mesh, part) = (out.all.len(), o.who, o.mesh, *p);
+                out.movable.push(Movable { at, row, who, mesh, part, tris, anchor, place });
             }
             out.put(&x, row, mask, r.blas.addr, &o.see);
         }

@@ -96,7 +96,7 @@ pub fn shaders(root: &Workspace) -> ShaderPaths {
     let own = finished().and_then(|m| user_dir(&m.game));
     let driver = own.unwrap_or_else(|| spirv.clone()).join("pipelines.bin");
     let (src, ready) = (root.engine("shaders"), root.engine("spirv"));
-    ShaderPaths { own: None, src, ready, spirv, driver, slangc: slangc(root) }
+    ShaderPaths { own: Default::default(), src, ready, spirv, driver, slangc: slangc(root) }
 }
 /// Shader-Übersetzer: SKALD_SLANGC, sonst der aus scripts/setup, sonst irgendeiner im Suchpfad.
 pub fn slangc(root: &Workspace) -> PathBuf {

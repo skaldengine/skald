@@ -114,6 +114,7 @@ impl World {
             "scene": self.scene_name,
             "cam": {"pos": c.pos.to_array(), "target": c.target.to_array(), "fov": c.fov},
             "env": changed,
+            "shades": *self.shades.all,
         });
         self.store.insert("_here".into(), here);
         self.keep_sim();
@@ -177,6 +178,10 @@ impl World {
                 Ok(e) => self.scene.env = e,
                 Err(e) => log::warn!("the saved environment does not fit this version of the game: {e}"),
             }
+        }
+        // Was nicht mehr zu einem Shader passt, überliest der Renderer
+        if let Some(s) = h.get("shades").and_then(|s| serde_json::from_value(s.clone()).ok()) {
+            self.shades.all = Arc::new(s);
         }
         self.memory.restored = Some(h);
         Ok(())

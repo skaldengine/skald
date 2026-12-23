@@ -3,6 +3,7 @@ use super::{Ctx, NONE, targets::SCENE};
 use crate::{
     Brush, PoolGpu, Run, SpriteGpu,
     frame::pipes::{F16, overlay},
+    own::{ShaderFile, Shelf},
 };
 use anyhow::{Context, Result};
 use bytemuck::{Pod, Zeroable};
@@ -63,12 +64,13 @@ impl Paint {
         }
     }
     /// Eigene Shader des Spiels anmelden. Übersetzt wird jeder nur einmal
-    pub fn effects(&mut self, pl: &mut Pipelines, names: &[String]) -> Result<()> {
+    pub fn effects(&mut self, pl: &mut Pipelines, files: &[ShaderFile]) -> Result<()> {
         let mut new = false;
-        for n in names {
+        for f in files {
+            let n = &f.name;
             if !self.own.contains_key(n) {
                 // Es sind wenige, und sie gelten, solange das Programm läuft
-                let file: &'static str = Box::leak(format!("{n}.slang").into_boxed_str());
+                let file: &'static str = Box::leak(Shelf::file(n).into_boxed_str());
                 let text = pl.text(file)?;
                 if !text.contains("void effect(") {
                     // Gehört zu einem anderen, der ihn einbindet

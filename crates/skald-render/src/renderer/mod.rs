@@ -44,6 +44,8 @@ pub struct Renderer {
     pub fire_tex: (u32, u32),
     _noise: Image,
     pub(crate) last: Last,
+    /// Werte für Shader des Spiels, jetzt und im letzten Bild
+    pub(crate) own: crate::own::Table,
     /// Summe der Verschiebungen seit dem letzten Schnitt, siehe [`Self::shift`]
     pub(crate) origin: Vec3,
     /// Nummer des Bildes
@@ -98,6 +100,7 @@ impl Renderer {
             font: 0,
             fire_tex: (0, 0),
             last: Last::default(),
+            own: Default::default(),
             origin: Vec3::ZERO,
             n: 0,
             clock: 0,

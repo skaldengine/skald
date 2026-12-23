@@ -3,6 +3,7 @@ use super::{decals, figures::Skins};
 use crate::{
     Camera, I_TERRAIN, Instance,
     gpu_types::{InstanceGpu, rows},
+    own::{Rows, flags as own_flags},
     res::{Clear, GpuMesh, Resources},
     view::{DECALS_AT, I_CLEAR, I_CUT, I_GLASS, I_HOLES, I_LAND, I_UNSEEN},
 };
@@ -20,7 +21,7 @@ pub struct Scene<'a> {
     pub table: &'a [InstanceGpu],
 }
 
-/// `land`: Aussehen der Landschaft auf der Karte, 0 = keine
+/// `land`: Aussehen der Landschaft auf der Karte, 0 = keine. `own`: Werte für Shader des Spiels
 pub fn table(
     cmd: &Cmd,
     res: &Resources,
@@ -28,6 +29,7 @@ pub fn table(
     things: &[Instance],
     skins: &Skins,
     land: u64,
+    own: &Rows,
 ) -> Vec<InstanceGpu> {
     let (meshes, skinned) = (&res.meshes, &res.skinned);
     let mut paints = Paints { meshes, ids: &res.material_ids, known: HashMap::new() };
@@ -43,6 +45,7 @@ pub fn table(
     let entry = |i: &Instance| {
         let m = &meshes[i.mesh as usize];
         let skin = i.skinned.map(|s| &skins[&s]);
+        let mine = own.owned(i);
         let (decals, stuck) = i.decals.as_ref().map_or((0, 0), |d| stickers[&(Arc::as_ptr(d) as usize)]);
         InstanceGpu {
             m: rows(&i.xform),
@@ -52,6 +55,7 @@ pub fn table(
             flags: flags(i, m, c)
                 | see(paints.clear(i))
                 | stuck << DECALS_AT
+                | own_flags(mine)
                 | if skin.is_some_and(|s| !s.seen) { I_UNSEEN } else { 0 },
             scale: i.origin.map_or_else(|| stretch(i), |o| o.1),
             snow: i.snow,
@@ -69,7 +73,9 @@ pub fn table(
             face: i.skinned.and_then(|s| skinned[s as usize].face.as_ref()).map_or(0, |f| f.at),
             rays: 0,
             scars: i.scars,
-            pad: [0; 3],
+            own: own.list(i),
+            reach: mine.reach,
+            pad: 0,
             dirt: dirt(i.dirt),
             origin: i.spot(c.pos).map_or([0.0; 4], |o| {
                 let p = if !i.body.is_empty() { o.0 - m.center * o.1 } else { o.0 };
