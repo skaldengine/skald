@@ -41,8 +41,11 @@ F1 explains whatever is selected, in the manual inside the editor. The question 
 | show only the selection, show everything again | Shift+H, Ctrl+H |
 | open a prefab where it stands, leave it | P or a double click, Escape |
 | find anything | Ctrl+P |
+| find a text in all files | Ctrl+Shift+F |
 
 Ctrl+P searches commands, things of the scene, models, materials, sounds, settings, files and the manual at once. Tab stays with one of these. Escape closes it, as it closes every menu.
+
+The panel *Find* (Ctrl+Shift+F) looks through the lines of all scenes, prefabs, scripts, dialogues, tables and shaders of the game, also those not saved yet. A click selects the thing the line belongs to, in another scene after opening that one, or opens the panel for this kind of file. Scripts open in your text editor at the line. A text in quotes finds only what has exactly this name, `"altar"` also finds `'altar'` in a script but not `altar_2`. *Find where its name is used* in the menu of a thing and *Find it in all files* in that of the library do this for you: look there before you rename or delete something.
 
 The menu above the picture switches between the finished picture, lighting only, base colour, normals, roughness, occlusion, distance and clusters.
 

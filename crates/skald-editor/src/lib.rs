@@ -16,6 +16,7 @@ mod edits;
 pub mod effects;
 pub mod environment;
 pub mod files;
+pub mod find;
 pub mod fuzzy;
 pub mod graph;
 pub mod history;

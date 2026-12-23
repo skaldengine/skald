@@ -32,6 +32,7 @@ const MENU: &[&str] = &[
     "edit.prefab",
     "edit.unpack",
     "prefab.open",
+    "find.name",
     "-",
     "edit.hide",
     "edit.isolate",

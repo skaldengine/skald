@@ -117,6 +117,27 @@ fn many_things_change_together_and_reckon() {
     assert_eq!(sum(&h), old.map(|v| v + 0.25));
 }
 #[test]
+fn a_text_is_found_in_all_files() {
+    let mut h = Hand::new();
+    let it = h.named("crystal").unwrap();
+    h.shell.ed.select.only(it);
+    h.shell.ed.run("find.name");
+    // Gesucht wird auf einem eigenen Thread
+    let there = |h: &Hand| h.sees("scripts/editor.luau");
+    for _ in 0..200 {
+        h.frames(1);
+        if there(&h) {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(25));
+    }
+    h.picture("textsuche");
+    assert!(there(&h));
+    h.shell.ed.select.clear();
+    h.click("name = \"crystal\"");
+    assert_eq!(h.shell.ed.select.items(), [it]);
+}
+#[test]
 fn contact_with_the_ground_has_real_fields() {
     let mut h = Hand::new();
     h.shell.ed.find_in("environment", "contact.");

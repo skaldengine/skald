@@ -165,6 +165,9 @@ fn menu(ui: &mut Ui, cx: &mut Cx, e: &Entry) {
         cx.ed.toasts.add(Tone::Info, format!("Used by {}", crate::edits::count(used.len())));
         cx.ed.select.set(used);
     }
+    if row(ui, true, icons::FILE_MAGNIFYING_GLASS, "Find it in all files") {
+        cx.ed.find_in("find", &format!("\"{}\"", e.asset.name));
+    }
     if k != AssetKind::Sound && row(ui, true, icons::EYEDROPPER, "Show what looks like it") {
         cx.ed.find_in("library", &format!("{}{}", super::LIKE, e.asset.name));
     }
