@@ -1,6 +1,9 @@
 //! Durchsehen, was andere geändert haben, und einzeln zurücknehmen, auch wenn seitdem schon weitergearbeitet wurde.
 use super::Project;
-use crate::{ThingId, text::Block};
+use crate::{
+    ThingId,
+    text::{Block, Path},
+};
 use anyhow::{Result, bail};
 use serde_json::Value;
 use std::{collections::BTreeMap, sync::Arc};
@@ -19,6 +22,10 @@ pub struct Foreign {
     old: Option<Arc<Block>>,
     /// `None`: wurde gelöscht
     new: Option<Arc<Block>>,
+}
+/// Derselbe Text? Leerzeilen dahinter gehören zur Datei, nicht zum Ding
+fn alike(a: &Block, b: &Block) -> bool {
+    a.to_text().trim() == b.to_text().trim()
 }
 impl Foreign {
     pub fn added(&self) -> bool {
@@ -41,7 +48,7 @@ impl Foreign {
         let rows = |b: &Option<Arc<Block>>| b.as_ref().and_then(|b| b.rows()).map(|r| r.count());
         out.retain(|k| k.0 != "rows");
         let (a, b) = (rows(&self.old), rows(&self.new));
-        let same = self.old.as_ref().zip(self.new.as_ref()).is_some_and(|(a, b)| a.to_text() == b.to_text());
+        let same = self.old.as_ref().zip(self.new.as_ref()).is_some_and(|(a, b)| alike(a, b));
         if let (Some(a), Some(b)) = (&self.old, &self.new)
             && a.is_plain()
         {
@@ -62,7 +69,7 @@ impl Foreign {
     /// Steht am Ende wieder dasselbe da wie davor?
     pub fn is_nothing(&self) -> bool {
         match (&self.old, &self.new) {
-            (Some(a), Some(b)) => a.to_text() == b.to_text(),
+            (Some(a), Some(b)) => alike(a, b),
             (None, None) => true,
             _ => false,
         }
@@ -124,7 +131,7 @@ impl Project {
             }
             (Some(old), new) => {
                 let now = p.source(f.thing).unwrap_or_default();
-                if new.as_ref().is_none_or(|n| n.to_text() == now) {
+                if new.as_ref().is_none_or(|n| n.to_text().trim() == now.trim()) {
                     let text = old.to_text();
                     return p.change(f.thing, |b| {
                         b.renew(&text);
@@ -136,10 +143,8 @@ impl Project {
                         bail!("the rows of {name} were changed again since then, use undo instead");
                     }
                     if p.get(f.thing, &key) == is {
-                        match was {
-                            Some(v) => p.set(f.thing, &key, v)?,
-                            None => p.unset(f.thing, &key)?,
-                        }
+                        // Nicht `set`: Das ließe weg, was der Vorgabe gleicht, hier stand es aber da
+                        p.change(f.thing, |b| b.set(&Path::parse(&key)?, was.as_ref()))?;
                     }
                 }
                 Ok(())
@@ -152,8 +157,8 @@ impl Project {
 mod tests {
     use super::*;
     use serde_json::json;
-    fn game(text: &str) -> (std::path::PathBuf, Project) {
-        let d = std::env::temp_dir().join(format!("skald_review_{}_{}", std::process::id(), text.len()));
+    fn game(name: &str, text: &str) -> (std::path::PathBuf, Project) {
+        let d = std::env::temp_dir().join(format!("skald_review_{}_{name}", std::process::id()));
         std::fs::create_dir_all(d.join("scenes")).unwrap();
         std::fs::write(d.join("scenes/a.toml"), text).unwrap();
         let mut p = Project::new(&d);
@@ -164,7 +169,7 @@ mod tests {
 
     #[test]
     fn what_an_agent_did_can_be_taken_back_one_by_one() {
-        let (d, mut p) = game(A);
+        let (d, mut p) = game("one", A);
         let b = A.replace("pos = [0, 0, 0]", "pos = [0, 2, 0]\nscale = 2")
             + "\n[[entity]]\nmodel = \"tree\"\npos = [5, 0, 0]\n";
         std::fs::write(d.join("scenes/a.toml"), b).unwrap();
@@ -185,7 +190,7 @@ mod tests {
     }
     #[test]
     fn what_was_deleted_comes_back() {
-        let (d, mut p) = game(A);
+        let (d, mut p) = game("gone", A);
         std::fs::write(d.join("scenes/a.toml"), A.split_once("\n\n").unwrap().0.to_string() + "\n").unwrap();
         p.refresh().unwrap();
         let all = p.last_foreign();

@@ -132,6 +132,9 @@ impl Shell {
     pub fn find_text(&self, t: &str) -> Option<egui::Rect> {
         self.texts.find(t)
     }
+    pub fn find_texts(&self, t: &str) -> Vec<egui::Rect> {
+        self.texts.all(t)
+    }
     pub fn is_empty(&self, win: usize) -> bool {
         self.wins[win].tree.is_empty()
     }

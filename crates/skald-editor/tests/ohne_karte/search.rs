@@ -13,7 +13,7 @@ fn escape_closes_what_is_open_and_nothing_else() {
     let mut h = Hand::new();
     h.click("crystal");
     let it = h.named("crystal").unwrap();
-    for (menu, line) in [("Edit", "Duplicate"), ("Lit", "Normals")] {
+    for (menu, line) in [("Edit", "Duplicate"), ("View", "Perspective")] {
         h.click(menu);
         assert!(h.sees(line), "{menu} did not open");
         h.key("Escape");
@@ -32,16 +32,16 @@ fn escape_closes_what_is_open_and_nothing_else() {
 #[test]
 fn the_search_closes_a_menu_and_a_shortcut_still_works_after_it() {
     let mut h = Hand::new();
-    h.click("Lit");
-    assert!(h.sees("Normals"));
+    h.click("View");
+    assert!(h.sees("Perspective"));
     h.key("Ctrl+P");
-    assert!(h.shell.ed.palette.is_some() && !h.sees("Normals"));
+    assert!(h.shell.ed.palette.is_some() && !h.sees("Perspective"));
     h.key("Escape");
     h.click("crystal");
     // Ein Befehl bei offenem Menü schließt es und gilt trotzdem
-    h.click("Lit");
+    h.click("View");
     h.key("Ctrl+D");
-    assert!(!h.sees("Normals") && h.named("crystal_2").is_some());
+    assert!(!h.sees("Perspective") && h.named("crystal_2").is_some());
 }
 #[test]
 fn the_search_finds_things_settings_and_the_manual() {

@@ -74,7 +74,9 @@ fn strip(ui: &mut Ui, cx: &mut Cx, files: &[String], n: &str, high: f32) {
     ui.painter().galley(pos2(r.center().x - t.size().x / 2.0, r.top() + 5.0), t, ink);
     let mut db = v["volume"].as_f64().unwrap_or(0.0) as f32;
     let slide = Rect::from_min_max(pos2(r.left() + 10.0, r.top() + 24.0), pos2(r.left() + 42.0, r.bottom() - 22.0));
-    ui.scope_builder(UiBuilder::new().max_rect(slide).id_salt(n), |ui| {
+    // Ein eigenes Kind: `scope_builder` rückte die Stelle für den nächsten Streifen auf den Regler zurück
+    {
+        let ui = &mut ui.new_child(UiBuilder::new().max_rect(slide).id_salt(n));
         ui.spacing_mut().slider_width = slide.height();
         let s = Slider::new(&mut db, LOW..=HIGH).vertical().show_value(false).step_by(0.5);
         let resp = ui.add(s).on_hover_text("Double click: as recorded");
@@ -83,7 +85,7 @@ fn strip(ui: &mut Ui, cx: &mut Cx, files: &[String], n: &str, high: f32) {
             let v = if zero { json!(0) } else { crate::inspector::value::tidy(db as f64) };
             cx.ed.step(ui.ctx(), &format!("Volume of {n}"), |p| set(p, files, "bus", n, "volume", v));
         }
-    });
+    }
     meter(ui, cx, n, slide.translate(vec2(38.0, 0.0)).with_max_x(r.right() - 12.0));
     let more = [("eq", icons::WAVE_SINE), ("compress", icons::ARROWS_IN_LINE_VERTICAL), ("duck", icons::ARROW_DOWN)];
     let used: String = more.iter().filter(|m| !v[m.0].is_null()).map(|m| m.1).collect();

@@ -5,9 +5,10 @@ use std::{collections::HashMap, sync::OnceLock};
 type Words = HashMap<(String, String), String>;
 /// Seite und die Tabelle, zu der ihre Zeilen gehören, wenn keine Überschrift sie nennt
 const PAGES: &[(&str, &str)] = &[
+    // Vor der Übersicht: Hier steht es ausführlicher
+    (include_str!("../../../../docs/en/lights.md"), "light"),
     (include_str!("../../../../docs/en/scene-format.md"), ""),
     (include_str!("../../../../docs/en/picture.md"), ""),
-    (include_str!("../../../../docs/en/lights.md"), "light"),
     (include_str!("../../../../docs/en/materials.md"), ""),
     (include_str!("../../../../docs/en/weather.md"), ""),
 ];
@@ -46,6 +47,8 @@ fn read(text: &str, table: &str, m: &mut Words) {
         if let Some((_, k)) = l.split_once("| Key of `") {
             at = k.split('`').next().unwrap_or_default().into();
         }
+        // Eine leere Vorgabe ist auch eine Zelle
+        let l = l.replace("| |", "|  |");
         let cells: Vec<&str> = l.trim().trim_matches('|').split(" | ").map(str::trim).collect();
         if !l.starts_with("| `") || cells.len() < 3 {
             continue;

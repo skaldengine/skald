@@ -31,7 +31,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field, vals: &[Value]) -
             let now = first.as_str().unwrap_or(if first.is_array() { "own points" } else { "none" });
             choice(ui, c, now, same)
         }
-        _ if f.path == "paint" => pick::paint(ui, cx, items, first).map(Change::All),
+        _ if f.path == "paint" || f.path.ends_with(".paint") => pick::paint(ui, cx, items, first).map(Change::All),
         (Hint::Words, _) => words(ui, first, same),
         (Hint::Points(names), _) => points::ui(ui, first, names, same),
         (Hint::Thing, _) => thing::name(ui, cx, first.as_str().unwrap_or_default(), same),

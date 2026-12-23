@@ -63,8 +63,8 @@ mod tests {
         for (t0, y0) in t.iter().zip(y) {
             assert!((spline(&t, &y, *t0) - y0).abs() < 1e-4);
         }
-        let v = |x: f32| (spline(&t, &y, x + 0.01) - spline(&t, &y, x)) / 0.01;
-        assert!((v(0.98) - v(1.01)).abs() < 0.2, "{} {}", v(0.98), v(1.01));
+        let v = |x: f32| (spline(&t, &y, x + 0.002) - spline(&t, &y, x)) / 0.002;
+        assert!((v(0.997) - v(1.001)).abs() < 0.05, "{} {}", v(0.997), v(1.001));
         assert_eq!(spline(&t, &y, 9.0), 5.0);
         assert_eq!(spline(&[1.0], &[7.0], 0.0), 7.0);
         assert_eq!(spline(&[0.0, 2.0], &[0.0, 4.0], 0.5), 1.0);

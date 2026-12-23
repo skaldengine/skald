@@ -42,12 +42,14 @@ impl Mouse {
         let at = ui.ctx().pointer_latest_pos().filter(|m| r.rect.contains(*m));
         let free = r.contains_pointer() && !cx.ed.look.flying && !ui.input(|i| i.modifiers.alt);
         let at = at.filter(|m| free && !cx.ed.look.over.iter().any(|o| o.contains(*m)));
+        // Vorher fragen: Es liest selbst aus dem Kontext und wartete in `input` für immer
+        let clicked = at.is_some() && r.clicked_by(PointerButton::Primary);
         ui.input(|i| Self {
             at,
             press: at.is_some() && i.pointer.button_pressed(PointerButton::Primary),
             down: i.pointer.primary_down(),
             up: i.pointer.button_released(PointerButton::Primary),
-            clicked: at.is_some() && r.clicked_by(PointerButton::Primary),
+            clicked,
             mods: i.modifiers,
         })
     }

@@ -63,8 +63,17 @@ impl Sound {
 /// Alle Dateien, die zusammen `sound.toml` sind
 fn files(cx: &mut Cx) -> Vec<String> {
     let mut v = vec![FILE.to_string()];
-    if let Some(l) = &cx.live {
-        v.extend(l.a.list("sound", "toml").into_iter().map(|n| format!("sound/{n}.toml")));
+    match &cx.live {
+        Some(l) => v.extend(l.a.list("sound", "toml").into_iter().map(|n| format!("sound/{n}.toml"))),
+        // Bevor das Spiel geladen ist: Sonst käme ein Kanal doppelt in die Dateien
+        None => {
+            let dir = cx.ed.root.join("games").join(&cx.ed.game).join("sound");
+            let all = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|f| f.file_name());
+            let mut all: Vec<String> = all.filter_map(|f| f.into_string().ok()).collect();
+            all.retain(|f| f.ends_with(".toml"));
+            all.sort();
+            v.extend(all.into_iter().map(|f| format!("sound/{f}")));
+        }
     }
     v.retain(|f| cx.ed.docs.p.open(f).is_ok());
     v

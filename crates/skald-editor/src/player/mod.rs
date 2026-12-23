@@ -48,6 +48,8 @@ pub struct Player {
     /// Handlung oder Option, deren Angaben rechts stehen
     pub pick: String,
     find: String,
+    /// Die Zeile von `pick` in Sicht rollen
+    reveal: bool,
     /// Zuletzt lesbarer Stand und was am jetzigen nicht stimmt
     read: Option<(u64, Settings, String)>,
 }

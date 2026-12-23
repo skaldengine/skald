@@ -1,6 +1,6 @@
 //! Felder für mehrere Dinge zugleich. Jeder Zug an einem Regler ist ein Schritt für Rückgängig.
 //! Auch andere Bereiche dürfen das benutzen, z. B. die Umgebung.
-use super::{hints::Hint, names::PARTS, schema::Field, value};
+use super::{fits::fits, hints::Hint, names::PARTS, schema::Field, value};
 use crate::{
     editor::{Cx, Editor},
     theme::{self, ROW, icons, widgets},
@@ -26,7 +26,11 @@ pub fn show(ui: &mut Ui, cx: &mut Cx, items: &[Item], fields: &[Field], filter: 
         }
         done.push(f.section);
         let rare = |f: &&Field| f.hint != Hint::Rare || cx.ed.docs.p.get(items[0], &f.path).is_some();
-        let own: Vec<&Field> = fields.iter().filter(|x| x.section == f.section && hit(x)).filter(rare).collect();
+        // Wer danach sucht, bekommt auch, was zur Form nicht passt
+        let kind = cx.ed.docs.p.info(items[0].thing).map(|i| i.key.clone()).unwrap_or_default();
+        let apt = |f: &&Field| !filter.is_empty() || items.iter().any(|i| fits(&cx.ed.docs.p, *i, &kind, &f.path));
+        let own = fields.iter().filter(|x| x.section == f.section && hit(x)).filter(rare).filter(apt);
+        let own: Vec<&Field> = own.collect();
         if own.is_empty() {
             continue;
         }

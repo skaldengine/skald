@@ -88,8 +88,7 @@ fn a_pose_moves_in_time_and_a_new_one_changes_nothing() {
     // Ein Doppelklick in die Zeile der Haltungen setzt eine dazwischen
     let at = h.at("Poses");
     let at = skald_editor::egui::pos2(at.x + 200.0, at.y);
-    h.click_at(at, PointerButton::Primary);
-    h.click_at(at, PointerButton::Primary);
+    h.double(at);
     h.frames(4);
     h.picture("animation_haltung");
     let k = h.shell.ed.docs.p.get(id, "key").unwrap();
@@ -112,13 +111,18 @@ fn an_action_gets_a_key_by_pressing_it() {
     h.frames(3);
     h.write("Open glider");
     h.key("Enter");
-    h.frames(6);
+    // Die Liste rollt bis zur neuen Zeile
+    h.frames(60);
     h.picture("tasten");
     assert!(h.sees("Open glider"), "it is in the list");
-    let listen =
-        skald_editor::player::Listen { action: "open_glider".into(), device: skald_core::input::Device::Keys, slot: 0 };
-    h.shell.ed.player.listen = Some(listen);
-    h.frames(1);
+    // Das erste Plus in der Zeile der Handlung: eine Taste der Tastatur
+    let row = h.shell.find_texts("Open glider").into_iter().find(|r| r.left() < 800.0).unwrap().center().y;
+    let plus = h.shell.find_texts(skald_editor::theme::icons::PLUS);
+    let plus = plus.into_iter().filter(|r| (r.center().y - row).abs() < 6.0);
+    let plus = plus.min_by(|a, b| a.left().total_cmp(&b.left())).unwrap().center();
+    h.click_at(plus, PointerButton::Primary);
+    h.picture("taste_gesucht");
+    assert!(h.sees("Press a key"));
     // F6 hielte sonst das Spiel an, hier wird es die Taste der Handlung
     h.key("F6");
     let text = h.shell.ed.docs.p.text("input.toml").unwrap();
@@ -126,7 +130,8 @@ fn an_action_gets_a_key_by_pressing_it() {
     assert!(h.shell.ed.player.listen.is_none());
     h.shell.ed.run("player.option");
     h.frames(3);
-    h.write("game.difficulty");
+    // `game.` steht schon da
+    h.write("difficulty");
     h.key("Enter");
     h.frames(6);
     h.picture("optionen");
@@ -154,9 +159,9 @@ fn a_channel_of_the_mixer_is_written_and_read_by_the_engine() {
     let p = &mut h.shell.ed.docs.p;
     let id = p.table("sound.toml", "bus").unwrap();
     p.set(id, "swords.eq", json!([{ "kind": "highpass", "hz": 90 }])).unwrap();
-    p.set(id, "music.volume", json!(-4)).unwrap();
     h.frames(4);
     h.picture("mischpult_filter");
+    assert!(h.sees("-4.0"), "the volume of music from sound/klang.toml");
     let mut a = skald_core::assets::Assets::open(&h.shell.ed.root, "labor").unwrap();
     h.shell.ed.docs.p.publish(&mut a);
     let b = skald_core::audio::book::Book::load(&a).unwrap();
@@ -212,4 +217,15 @@ fn a_part_of_a_prefab_changes_in_one_copy_only() {
     h.shell.ed.parts.open(b, vec![]);
     h.frames(3);
     assert!(h.sees("changed here"));
+}
+#[test]
+fn only_fields_that_fit_the_shape_are_shown() {
+    let mut h = Hand::new();
+    h.click("warm_left");
+    assert!(h.sees("Range") && !h.sees("Cone") && !h.sees("Shines to both sides"));
+    let i = h.named("warm_left").unwrap();
+    h.shell.ed.docs.p.set(i, "kind", json!("spot")).unwrap();
+    h.frames(4);
+    h.picture("lampe_kegel");
+    assert!(h.sees("Cone") && h.sees("Points along") && !h.sees("Shines to both sides"));
 }

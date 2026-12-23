@@ -62,6 +62,8 @@ impl Hand {
         self.click_at(self.at(t), PointerButton::Primary);
     }
     fn click_at(&mut self, pos: Pos2, button: PointerButton) {
+        // Jeder Klick für sich, sonst wären zwei hintereinander ein Doppelklick
+        self.time += 0.5;
         self.events.push(Event::PointerMoved(pos));
         self.frames(2);
         for pressed in [true, false] {
@@ -69,6 +71,11 @@ impl Hand {
             self.frames(1);
         }
         self.frames(3);
+    }
+    fn double(&mut self, pos: Pos2) {
+        self.click_at(pos, PointerButton::Primary);
+        self.time -= 0.45;
+        self.click_at(pos, PointerButton::Primary);
     }
     fn key(&mut self, k: &str) {
         let c = Chord::parse(k).unwrap();
@@ -174,7 +181,7 @@ fn menus_open() {
     h.picture("menue");
     h.at("Duplicate");
     h.key("Escape");
-    h.click_at(h.at("columns"), PointerButton::Secondary);
+    h.click_at(h.at("column"), PointerButton::Secondary);
     h.picture("rechtsklick");
     h.at("Lock against clicks");
 }

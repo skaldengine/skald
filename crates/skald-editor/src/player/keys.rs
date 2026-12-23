@@ -37,7 +37,7 @@ pub fn create(cx: &mut Cx, name: &str) {
         p.add_table(FILE, "action", true, v)
     });
     let k = &mut cx.ed.player;
-    (k.options, k.pick, k.find) = (false, name, String::new());
+    (k.options, k.pick, k.find, k.reveal) = (false, name, String::new(), true);
     cx.ed.show.push("player".into());
 }
 /// Eintrag dieser Handlung in der Datei des Spiels
@@ -111,6 +111,9 @@ fn one(ui: &mut Ui, cx: &mut Cx, all: &Actions, a: &Action) {
     let (r, back) = ui.allocate_exact_size(vec2(ui.available_width(), ROW + 4.0), Sense::click());
     if cx.ed.player.pick == a.name {
         ui.painter().rect_filled(r, 0.0, theme::SELECT);
+        if std::mem::take(&mut cx.ed.player.reveal) {
+            ui.scroll_to_rect(r, Some(egui::Align::Center));
+        }
     } else if back.hovered() {
         ui.painter().rect_filled(r, 0.0, theme::HOVER);
     }
