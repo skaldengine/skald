@@ -10,6 +10,8 @@ impl World {
     pub fn view(&self, mesh: &HashMap<String, u32>, slot: &HashMap<u32, u32>) -> View {
         let cam = self.shaken();
         let (lights, fires) = self.lights(mesh);
+        let mut ribbons = self.fx.ribbons(cam.pos, &|x, z| self.surface(x, z));
+        self.ai_lines(&mut ribbons);
         let (env, air) = self.air();
         let mut v = View {
             cam,
@@ -23,7 +25,7 @@ impl World {
             lights,
             fires,
             particles: self.fx.view(1.0 - self.desk.fewer[1]),
-            ribbons: self.fx.ribbons(cam.pos, &|x, z| self.surface(x, z)),
+            ribbons,
             stamps: self.stamps.clone(),
             ui: self.ui.items.clone(),
             water: self.water.clone(),

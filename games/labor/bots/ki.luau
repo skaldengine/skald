@@ -1,0 +1,108 @@
+-- scene: ki
+-- time: 260
+-- Bot for `skald test`: gets the seal through the ditch and the breach without being seen, then walks into the light
+-- and fights. Fails if somebody notices the thief, if nobody defends the fort, or if more than two strike at once.
+local combat = require("skald/combat")
+local ai = require("skald/ai")
+local HIN = {
+    v3(24, 0, 37),
+    v3(34, 0, 28),
+    v3(34, 0, 12),
+    v3(27, 0, 0),
+    v3(22.6, 0, -3.4),
+    v3(17.5, 0, -4.1),
+    v3(15.2, 0, -4.4),
+    v3(12.3, 0, -10.2),
+}
+local BRESCHE = 6
+local k, way, i, last, waiting = 1, nil, 1, 0, true
+local phase, since, fought = "sneak", 0, 0
+
+-- Den Wegen des Netzes folgen, die Eingabe ist relativ zur Kamera
+local function steer(hero, goal)
+    if not way or time.now - last > 0.7 then
+        last = time.now
+        local p = nav:path(hero.pos, goal)
+        way, i = p and p.points or { goal }, 1
+    end
+    while way[i + 1] and dist(way[i], hero.pos) < 0.45 do
+        i += 1
+    end
+    local to = flat(way[i] - hero.pos)
+    if vector.magnitude(to) < 0.05 then return { x = 0, y = 0 } end
+    local d, ahead = vector.normalize(to), vector.normalize(flat(cam.target - cam.pos))
+    return { x = vector.dot(d, vector.cross(ahead, UP)), y = vector.dot(d, ahead) }
+end
+-- Vor der Bresche warten, bis alle in der Nähe weggehen
+local function clear(hero)
+    for _, me in ai.list do
+        for _, q in { { hero.pos, if me.e.pos.y < 2 then 19 else 5 }, { HIN[#HIN], 13 } } do
+            local to = flat(q[1] - me.e.pos)
+            local d = vector.magnitude(to)
+            if me.kind == "guard" and d < q[2] and vector.dot(to / d, me.e.vel) > -0.6 then return false end
+        end
+    end
+    return true
+end
+
+return function()
+    local hero = world:find("hero")
+    local me = combat.of(hero)
+    if not me then return {} end
+    if me:dead() then fail("the thief died in the phase " .. phase) end
+    if phase == "sneak" then
+        if store.seen then
+            local by = world:find(store.by)
+            fail(`{store.by} at {by.pos} looking {by.yaw} saw the thief on the way in, at {hero.pos}, lit {hero.lit}`)
+        end
+        if store.taken then
+            phase, since = "leave", time.now
+            return {}
+        end
+        if dist(flat(hero.pos), flat(world:find("siegel").pos)) < 2.1 then
+            return { use = math.floor(time.now * 4) % 2 == 0 }
+        end
+        if dist(hero.pos, HIN[k]) < 0.8 then
+            k, way = math.min(k + 1, #HIN), nil
+        end
+        waiting = k == BRESCHE and (waiting or dist(hero.pos, HIN[k - 1]) < 0.9) and not clear(hero)
+        return if waiting then {} else steer(hero, HIN[k])
+    end
+    if phase == "leave" then
+        if not store.unseen then fail("the seal was not taken unseen") end
+        if time.now - since < 2 then return {} end
+        phase, since, way = "fight", time.now, nil
+    end
+    -- Mitten in den Hof und warten, bis sie kommen
+    local down, close, near = 0, nil, 99
+    for _, m in ai.list do
+        if m.gone then
+            down += 1
+        elseif m.f and m.kind ~= "civilian" then
+            local d = dist(m.e.pos, hero.pos)
+            if d < near and math.abs(m.e.pos.y - hero.pos.y) < 1 then
+                close, near = m, d
+            end
+        end
+    end
+    if (store.most or 0) > 2 then fail(store.most .. " guards struck at once, only two may") end
+    if down >= 2 then
+        local secs = math.floor(time.now - since)
+        pass(`seal taken unseen, then {down} guards beaten in {secs} s, at most {store.most or 0} at once`)
+    end
+    if time.now - since > 40 and not store.seen then fail("nobody noticed a thief who runs through the yard") end
+    if not close or near > 2.6 then
+        local r = steer(hero, if close and near < 9 then close.e.pos else v3(1, 0, 3))
+        r.sprint = near > 9
+        return r
+    end
+    way = nil
+    -- Ausweichen, wenn einer ausholt, sonst zuschlagen
+    local beat = math.floor(time.now * 5) % 2 == 0
+    if close.f.state == "angriff" and close.f.t > 0.2 and close.f.t < 0.5 then
+        return { x = 1, y = -0.3, dodge = beat }
+    end
+    local r = steer(hero, close.e.pos)
+    r.attack = beat
+    return r
+end

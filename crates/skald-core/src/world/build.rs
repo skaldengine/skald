@@ -50,6 +50,7 @@ impl World {
         w.tiles();
         w.phys.step(1.0 / 60.0, |_, _, _| {});
         w.begin_water();
+        w.plan_nav(a)?;
         Ok(w)
     }
     /// Stimmungen laden, Namen prüfen und die Schärfe auf ihr Ding stellen
@@ -154,6 +155,7 @@ impl World {
             store_dirty: false,
             log: vec![],
             witness: None,
+            ai: Default::default(),
             speech: a.speech()?,
             models: grounds(a, &mats),
             materials: mats.into_iter().map(|m| m.0).collect(),

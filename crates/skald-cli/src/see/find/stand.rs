@@ -143,7 +143,7 @@ pub fn figures(g: &Ground) -> Vec<Finding> {
     for e in g.w.entities.iter().filter(|e| e.visible) {
         let Some(c) = &e.char else { continue };
         // Drachen und Schlangen folgen einer Linie, Schwebende bewegt ein Skript
-        if c.anim.rig.free.is_some() || !c.grounded || c.frozen || e.attach.is_some() {
+        if c.anim.rig.free.is_some() || !c.grounded || c.frozen || e.attach.is_some() || super::feet::held(c) {
             continue;
         }
         let build = c.build(e.id, e.scale.x);

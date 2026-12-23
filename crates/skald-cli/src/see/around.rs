@@ -99,16 +99,18 @@ fn light(v: &View, at: Vec3, yaw: f32) -> Value {
         out.insert(what.into(), json!({"from": from, "height_deg": v.env.sun_height, "strength": v.env.sun_strength}));
     }
     // Beleuchtungsstärke ohne Schatten, wie im Renderer mit dem Quadrat der Entfernung
-    let power = |l: &skald_render::LightGpu| {
-        let d = Vec3::from(l.pos).distance(at + Vec3::Y);
-        let k = Vec3::from(l.color).dot(Vec3::new(0.21, 0.72, 0.07)) / (d * d).max(0.25);
-        if d < l.range { k } else { 0.0 }
+    let power = |l: &skald_render::Lamp| {
+        let to = at + Vec3::Y - l.pos;
+        let d = to.length();
+        let k = l.color.dot(Vec3::new(0.21, 0.72, 0.07)) / (d * d).max(0.25);
+        let inside = l.cone.is_none_or(|c| to.angle_between(l.dir).to_degrees() < c[1]);
+        if d < l.range && inside { k } else { 0.0 }
     };
     let mut lamps: Vec<_> = v.lights.iter().map(|l| (power(l), l)).filter(|l| l.0 > 0.01).collect();
     lamps.sort_by(|a, b| b.0.total_cmp(&a.0));
     if !lamps.is_empty() {
-        let row = |(k, l): &(f32, &skald_render::LightGpu)| {
-            let p = Vec3::from(l.pos);
+        let row = |(k, l): &(f32, &skald_render::Lamp)| {
+            let p = l.pos;
             json!({"pos": p3(p), "side": side(at, yaw, p), "dist": r1(p.distance(at)), "strength": (*k as f64 * 100.0).round() / 100.0})
         };
         out.insert("lamps".into(), lamps.iter().take(3).map(row).collect());

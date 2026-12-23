@@ -10,8 +10,8 @@ pub struct Beat {
     pub speed: f32,
     /// Mittleres Tempo der Gelenke gegenüber dem Körper, m/s
     pub motion: f32,
-    /// Fuß am Boden, links und rechts
-    pub feet: [bool; 2],
+    /// Fuß am Boden, in der Reihenfolge von `Track::feet`
+    pub feet: [bool; 4],
     pub clip: String,
     pub striking: bool,
     pub air: bool,
@@ -22,6 +22,8 @@ pub struct Beat {
 pub struct Track {
     pub beats: Vec<Beat>,
     last: Option<(Vec3, Vec<Vec3>)>,
+    /// Wie die Füße heißen: zwei bei Menschen, bis zu vier bei Tieren
+    pub feet: Vec<&'static str>,
     /// Ruhehöhe der Füße
     rest: [f32; 2],
 }
@@ -41,6 +43,13 @@ impl Track {
             joints = c.anim.global.iter().map(|g| g.1 - e.pos).collect();
             b.clip = c.anim.current().map_or(String::new(), |c| c.0.to_string());
             (b.striking, b.air) = (c.attack.is_some(), !c.grounded);
+            if let Some(plan) = &c.anim.rig.beast {
+                self.feet = plan.legs.iter().take(4).map(|l| paw(l.row, l.right)).collect();
+                let down = c.anim.soles(e.scale.x).into_iter().map(|s| s.1 && c.grounded);
+                b.feet.iter_mut().zip(down).for_each(|(f, d)| *f = d);
+            } else {
+                self.feet = vec!["left", "right"];
+            }
             for (k, n) in ["foot_l", "foot_r"].iter().enumerate() {
                 let Some(p) = c.anim.bone_pos(n) else { continue };
                 let high = (p.y - w.below(p.x, p.z, p.y + 0.1).y).max(0.0);
@@ -82,7 +91,7 @@ impl Track {
             if c.air != a.air {
                 add(80.0, i, if c.air { "takes off" } else { "lands" }.into());
             }
-            for (k, side) in ["left", "right"].iter().enumerate() {
+            for (k, side) in self.feet.iter().enumerate() {
                 if c.feet[k] && !a.feet[k] {
                     add(10.0, i, format!("{side} foot down"));
                 }
@@ -107,6 +116,14 @@ impl Track {
                 all.push((30.0, Moment { frame, why: "pose, at its slowest".into() }));
             }
         }
+    }
+}
+fn paw(row: usize, right: bool) -> &'static str {
+    match (row, right) {
+        (0, false) => "front left",
+        (0, true) => "front right",
+        (_, false) => "back left",
+        (_, true) => "back right",
     }
 }
 /// Wichtigste zuerst nehmen, zu nahe beieinander liegende verschmelzen, dann nach der Zeit ordnen

@@ -16,7 +16,7 @@ const EFFECT: u64 = 4 << 60;
 
 impl World {
     /// `mesh`: Nummern der Netze, für Lampen aus leuchtenden Modellen
-    pub(super) fn lights(&self, mesh: &HashMap<String, u32>) -> (Vec<Lamp>, Vec<FireGpu>) {
+    pub(crate) fn lights(&self, mesh: &HashMap<String, u32>) -> (Vec<Lamp>, Vec<FireGpu>) {
         let (mut lights, mut fires) = (vec![], vec![]);
         for (f, k, id) in self.fires() {
             lights.push(glow(&f, self.clock() + k * 1.7, id));
