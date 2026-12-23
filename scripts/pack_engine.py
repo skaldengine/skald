@@ -149,6 +149,8 @@ def main():
     # The packed engine compiles its own shaders: that also shows that its compiler works
     env = {k: v for k, v in os.environ.items() if not k.startswith("SKALD_")}
     subprocess.run([new / f"skald{EXE}", "shaders", new / "spirv"], cwd=new, env=env, check=True)
+    # slangc puts a prepared module beside itself, with the path of this folder in it. It makes a new one where it runs
+    (new / "tools/slang/bin/slang-glsl-module.bin").unlink(missing_ok=True)
     if bad := [] if DRAFT else personal(new):
         sys.exit("These files name folders of this computer:\n" + "\n".join(bad))
     shutil.rmtree(to, ignore_errors=True)
