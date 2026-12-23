@@ -130,6 +130,27 @@ fn a_decal_has_a_function_of_its_own() {
     assert!(!o.made.contains_key("own_stuck.slang") && !o.made["own_land.slang"].contains("OWN_DECALS"));
 }
 #[test]
+fn water_costs_the_rest_of_the_picture_nothing() {
+    let s = Shelf::read(vec![
+        file("lava", "void water(inout Water w, Point p, Values v) { w.glow = 1; }\n"),
+        file("flat", "void water(inout float4 c, float2 at) {}\n"),
+    ]);
+    let s = s.unwrap();
+    assert_eq!(s.shaders.len(), 1);
+    let o = s.own().unwrap();
+    assert_eq!(o.twins.keys().collect::<Vec<_>>(), ["water.slang:shade_water"]);
+    let text = &o.made["own_water.slang"];
+    assert!(text.starts_with("#define OWN_WATER\n") && !text.contains("#define OWN\n"));
+    assert!(o.made["own_game.slang"].contains("case 1: own::s_lava::water(w, p"));
+    assert!(o.made["own_check.slang"].contains("own_water_of"));
+    s.fits(Hook::Water, "lava", &Shade::new()).unwrap();
+    // Wer nur Materialien hat, sieht sie im Spiegel des Wassers, mehr nicht
+    let o = own(vec![file("moss", "void surface(inout Surface s, Point p, Values v) {}\n")]);
+    assert!(o.made["own_water.slang"].starts_with("#define OWN\n") && !o.made["own_game.slang"].contains("own_pool"));
+    let e = Shelf::read(vec![file("sea", "void water(Water w, Point p, Values v) {}\n")]).unwrap_err();
+    assert!(format!("{e:#}").contains("the water stays as it was"));
+}
+#[test]
 fn a_step_with_memory_finds_its_grid_by_name() {
     let s = Shelf::read(vec![
         file("ripple", "float4 cell(Cell c, Values v) { return c.old; }\n"),

@@ -94,7 +94,7 @@ pub struct Ctx<'a> {
     /// Bild mit dem Licht in der Haut, siehe `skin.rs`
     skin: u32,
     /// Erste Zeile der Shader des Spiels an Teilchen, Bändern, in Rechenschritten und über dem Bild
-    looks: [u32; 4],
+    looks: [u32; 5],
 }
 
 impl Renderer {

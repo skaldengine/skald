@@ -7,6 +7,7 @@ A game can bring its own shaders. They are small text files in [Slang](https://s
 | [A surface](#a-material), moved points, holes | `surface`, `move`, `hole` | `materials.toml` |
 | [Something you can see through](#shields-ghosts-and-light) | `surface` | `materials.toml`, with `veil` |
 | [What is stuck onto things](#decals): runes, wounds, burning holes | `decal` | `materials.toml`, with `decal` |
+| [Water](#water): lava, slime, waves of your own | `water` | `[[water]]` of a scene |
 | [Particles](#particles) | `particle` | `effects/*.toml` |
 | [Trails, bolts, rings, tracers](#ribbons) | `ribbon` | `fx:trail{…}` and its siblings |
 | [Something that remembers](#memory): waves, heat, tracks, growth | `cell` | `[[compute]]` of a scene |
@@ -215,6 +216,61 @@ fx:decal { material = "rune", pos = hero.pos, size = v3(3, 3, 0.6), life = 8 }
 | `world`, `normal`, `view`, `distance`, `time`, `ray` | As for a surface: those of the thing it lies on |
 
 Reflections and landscapes show it too. While such a decal exists, everything in the picture is drawn with a larger shader, because any thing might carry it: about as if a material had `fabric` or more layers. `world:shade("rune", { … })` changes all decals of the material, there are no values for a single one.
+
+## Water
+
+Rivers, lakes, waterfalls and the sea take a shader too. The engine computes waves, current, foam, depth and light, and your function `water` changes what it likes of it.
+
+`shaders/slime.slang`:
+
+```c
+struct Values {
+    float3 color = float3(.1, .5, .02);
+    float height = .3; // of the waves that run out from the middle
+}
+
+void water(inout Water w, Point p, Values v) {
+    // A wave of your own, on top of all others: tilt the normal against the slope
+    float r = length(p.uv);
+    float slope = v.height * cos(r * 5 - p.time * 3) * exp(-r * .1);
+    w.normal = normalize(w.normal - float3(p.uv.x, 0, p.uv.y) / max(r, .01) * slope);
+    w.color = v.color;
+    w.clear = .3;
+    w.foam = max(w.foam, smoothstep(.15, .05, w.depth)); // a line of foam at the shore
+    w.foam_color = float3(.7, 1, .4);
+    w.glow = v.color * .2;
+}
+```
+
+```toml
+[[water]]
+name = "swamp"
+pos = [0, 0.4, 0]
+size = [40, 40]
+shader = "slime"
+values = { height = 0.2 }
+```
+
+```lua
+world:pool("swamp"):shade{ height = 0.6 }   -- pool:shade{} returns to the scene
+```
+
+| Field of `w` | |
+|---|---|
+| `color` | Colour of deep water, from the scene |
+| `clear` | How far one can see into it, in metres. 0.05 hides the ground |
+| `normal` | In the world, with all waves, rings and drops |
+| `foam` | How much lies here, 0 to 1. 0 removes it |
+| `foam_color` | Multiplies the white of foam and of falling water, 1 at first |
+| `mirror` | 1 mirrors like water, 0 not at all. Without a mirror image water is also cheaper |
+| `glow` | Light it gives off, 0 at first |
+| `depth` | Metres of water between here and the ground you see through it. For reading |
+| `flow` | The current in m/s, x and z. For reading |
+| `fall` | 0 flat, 1 falls down as a waterfall. For reading |
+
+`p.uv` and `p.local` are metres across the world, `p.normal` is the surface without waves. In a [landscape](land.md#rivers-and-lakes) the two keys go into the table `water` of a lake or river, or into `sea_water`. `skald recipe lava` and `skald recipe toon_water` are ready to take along.
+
+Your waves bend light, reflections and the view of the ground, but they do not lift the surface: boats, swimmers and the light at the bottom follow `waves`, `swell` and `sim` of the scene. When the camera dives, the water around it has `color` and `clear` of the scene, so write similar ones there. `glow` does not light what is beside it, put a [light](lights.md) there. Other waters pay nothing for it, and a game without such a shader has no trace of it.
 
 ## Particles
 
@@ -448,7 +504,7 @@ In the [editor](editor.md), **Create** › **Shaders of the game** adds either o
 
 ## Mistakes
 
-`skald dev` compiles a changed shader within seconds and puts it into the running game. A mistake is reported with file and line of your shader, and the last working one keeps running. What the messages mean and what to do about them is in [What went wrong?](first-shader.md#what-went-wrong). `skald check` compiles all of them and compares every material, every effect, `[[compute]]` and `[[screen]]` with its shader. It needs no graphics card. `skald build` packs them compiled, a finished game contains no compiler.
+`skald dev` compiles a changed shader within seconds and puts it into the running game. A mistake is reported with file and line of your shader, and the last working one keeps running. What the messages mean and what to do about them is in [What went wrong?](first-shader.md#what-went-wrong). `skald check` compiles all of them and compares every material, every effect, `[[water]]`, `[[compute]]` and `[[screen]]` with its shader. It needs no graphics card. `skald build` packs them compiled, a finished game contains no compiler.
 
 ## How it works, and its limits
 
@@ -468,4 +524,4 @@ What follows from it:
 - **Particles and ribbons** are not seen by rays, with a shader as little as without. In [2D scenes](2d.md) they keep the look of the engine.
 - **Veils**: mirrors and bounced light see what your shader draws. Shadows take the `opacity` from `materials.toml`, and beams in fog do not see it.
 - **`screen`** and **`cell`** are computed without neighbours on the screen: `ddx`, `fwidth` and the like do not exist there. Use `p.texel` and `c.size`.
-- Not on [water](scene-format.md#water-rivers-lakes-waterfalls): it keeps the look of the engine. Not together with `glass`, `fur` or a `special` for skin, eyes, teeth, hair, roads and paint. `skald check` says why and what to use instead. Not `relief` together with `move` or `hole`.
+- Not together with `glass`, `fur` or a `special` for skin, eyes, teeth, hair, roads and paint. `skald check` says why and what to use instead. Not `relief` together with `move` or `hole`.

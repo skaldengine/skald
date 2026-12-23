@@ -313,6 +313,7 @@ size = [46, 37]
 | `clear` | 4.0 | How far one can see into the water, in metres |
 | `color` | `[0.035, 0.12, 0.10]` | Colour of deep water |
 | `foam` | 1.0 | Foam at shores, in rapids, in falls and on breaking waves |
+| `shader`, `values` | – | A [shader of the game](shaders.md#water) with a function `water` changes colour, foam and waves: lava, slime, cartoon water |
 | `rain` | 0 | Rings of raindrops, 1 = cloudburst. Rain from the [weather](weather.md) makes rings by itself wherever no roof is above. |
 | `sim` | – | The water level is computed, see [below](#water-that-rises-and-runs) |
 | `swell` | – | Long waves, see [below](#swell-and-the-open-sea) |

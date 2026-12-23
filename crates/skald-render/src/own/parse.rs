@@ -61,6 +61,7 @@ pub struct Does {
     pub screen: bool,
     /// Ein Aufkleber
     pub decal: bool,
+    pub water: bool,
 }
 impl Does {
     /// Für Materialien
@@ -68,7 +69,7 @@ impl Does {
         self.surface || self.moves || self.holes
     }
     pub(super) fn any(self) -> bool {
-        self.things() || self.particle || self.ribbon || self.cell || self.screen || self.decal
+        self.things() || self.particle || self.ribbon || self.cell || self.screen || self.decal || self.water
     }
 }
 /// Funktionen, die nur mit ihrem ersten Parameter gemeint sind: So darf ein Helfer für 2D heißen, wie er will
@@ -77,6 +78,7 @@ pub(super) const RIBBON: &str = "float4 ribbon(Ribbon r, Values v)";
 pub(super) const CELL: &str = "float4 cell(Cell c, Values v)";
 pub(super) const SCREEN: &str = "float3 screen(Pixel p, Values v)";
 pub(super) const DECAL: &str = "void decal(inout Surface s, Point p, Values v)";
+pub(super) const WATER: &str = "void water(inout Water w, Point p, Values v)";
 
 #[derive(Debug, Default, PartialEq)]
 pub(super) struct Head {
@@ -170,6 +172,8 @@ pub(super) fn read(text: &str) -> Result<Head> {
             ("float4", "cell", "Cell") => (&mut d.cell, CELL),
             ("float3", "screen", "Pixel") => (&mut d.screen, SCREEN),
             ("void", "decal", "inout" | "Surface") => (&mut d.decal, DECAL),
+            ("void", "water", "inout") if next(4) == "Water" => (&mut d.water, WATER),
+            ("void", "water", "Water") => (&mut d.water, WATER),
             _ => continue,
         };
         // Der Übersetzer würde einen Fehler im erzeugten Teil melden, den niemand kennt
@@ -179,8 +183,9 @@ pub(super) fn read(text: &str) -> Result<Head> {
         // Ohne `inout` übersetzt sie, und nichts von dem, was sie tut, kommt an
         ensure!(
             t.0 != "void" || next(3) == "inout",
-            "line {}: without `inout` the surface stays as it was, write `{wants}`",
-            line(text, t.1)
+            "line {}: without `inout` the {} stays as it was, write `{wants}`",
+            line(text, t.1),
+            if next(1) == "water" { "water" } else { "surface" }
         );
         *on = true;
     }

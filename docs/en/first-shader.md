@@ -132,6 +132,8 @@ Small shaders that games often need. `skald recipe` lists them, `skald recipe ho
 | `shield` | Invisible until it is hit, then a wave | A material with `veil` |
 | `portal` | A whirl in a glowing ring | A material with `veil` |
 | `rune` | A circle of light that draws itself onto the ground | A material with `decal` |
+| `lava` | A drifting crust with glowing cracks | `[[water]]` |
+| `toon_water` | Flat colours, a white line at the shore | `[[water]]` |
 
 ```sh
 skald recipe hologram --save
@@ -163,6 +165,7 @@ They are yours then: change them as you like.
 | The whole picture | Full Screen Pass | Post Process Material | `screen_texture` | [`[[screen]]`](shaders.md#the-whole-picture) |
 | Memory | Custom Render Texture, compute shader | Render target | Compute shader | [`[[compute]]`](shaders.md#memory) |
 | Decal | Decal shader graph | Deferred Decal material | `Decal`, without a shader | [`void decal(…)`](shaders.md#decals) |
+| Water | Water Surface, or a graph of your own | Single Layer Water | A material on a plane | [`void water(…)`](shaders.md#water) on top of the water of the engine |
 | Particles | Shader Graph in VFX Graph | Material in Niagara | Material of the particles | [`float4 particle(…)`](shaders.md#particles) |
 
 What is different from what you are used to:

@@ -32,6 +32,7 @@ mod scatter;
 mod screens;
 mod seam;
 mod shade;
+mod shade_water;
 mod shoot;
 mod sight;
 mod slide;

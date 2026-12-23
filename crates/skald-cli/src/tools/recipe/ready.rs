@@ -10,11 +10,13 @@ const SHADERS: &[(&str, &str)] = files!(
     "dissolve",
     "heat",
     "hologram",
+    "lava",
     "portal",
     "retro",
     "rune",
     "shield",
     "snowcap",
+    "toon_water",
     "underwater",
     "xray"
 );
@@ -64,7 +66,7 @@ pub fn save(root: &Workspace, game: &str, name: &str) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use skald_render::{Hook, MaterialDesc, ScreenDesc, ShaderFile, Shelf};
+    use skald_render::{Hook, MaterialDesc, ScreenDesc, ShaderFile, Shelf, WaterDesc};
 
     fn shelf() -> Shelf {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/tools/recipe/shaders");
@@ -99,6 +101,9 @@ mod tests {
                     let s: Vec<ScreenDesc> = v.try_into().unwrap();
                     ScreenDesc::check_all(&s).unwrap();
                     s.iter().for_each(|s| shelf.fits(Hook::Screen, &s.shader, &s.values).unwrap());
+                } else if k == "water" {
+                    let w: Vec<WaterDesc> = v.try_into().unwrap();
+                    w.iter().for_each(|w| shelf.fits(Hook::Water, &w.shader, &w.values).unwrap());
                 } else {
                     let m: MaterialDesc = v.try_into().unwrap();
                     assert_eq!(m.shader.as_deref(), Some(*n));
