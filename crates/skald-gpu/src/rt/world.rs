@@ -3,6 +3,7 @@ use super::Accel;
 use crate::{Buffer, Cmd, Gpu};
 use anyhow::Result;
 use ash::vk;
+use std::sync::Arc;
 
 /// Speicherlayout wie VkAccelerationStructureInstanceKHR.
 #[repr(C)]
@@ -34,7 +35,20 @@ fn tlas_geo(addr: u64) -> vk::AccelerationStructureGeometryKHR<'static> {
 }
 
 impl Gpu {
-    pub fn tlas(&self, max: u32) -> Result<Accel> {
+    /// Die Welt, in der alle Shader ihre Strahlen suchen (`TLAS[0]`), mit Platz für `max` Dinge. Zeichnen zwei auf
+    /// derselben Karte, Spiel und Studio des Editors, teilen sie sich diese eine: Jeder trägt vor seinem Bild alles
+    /// neu ein, und die Bilder laufen nacheinander.
+    pub fn world(&self, max: u32) -> Result<Arc<Accel>> {
+        let mut w = self.world.lock();
+        if let Some(a) = &*w {
+            return Ok(a.clone());
+        }
+        let a = Arc::new(self.tlas(max)?);
+        self.bind_tlas(0, &a);
+        *w = Some(a.clone());
+        Ok(a)
+    }
+    fn tlas(&self, max: u32) -> Result<Accel> {
         let g = [tlas_geo(0)];
         self.accel_new(
             vk::AccelerationStructureTypeKHR::TOP_LEVEL,
@@ -43,7 +57,7 @@ impl Gpu {
             vk::BuildAccelerationStructureFlagsKHR::PREFER_FAST_TRACE,
         )
     }
-    pub fn bind_tlas(&self, slot: u32, a: &Accel) {
+    fn bind_tlas(&self, slot: u32, a: &Accel) {
         let raws = [a.raw];
         let mut w = vk::WriteDescriptorSetAccelerationStructureKHR::default().acceleration_structures(&raws);
         let mut ds = vk::WriteDescriptorSet::default()
