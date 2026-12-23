@@ -109,7 +109,9 @@ impl World {
 fn card(t: &Entity, s: &Sprite, cam: &Camera, texels: f32, art: u32, list: &mut Vec<CardGpu>) {
     let (sheet, d) = (&s.drawn.sheet, &s.desc);
     let [x, y] = axes(t.pos, t.rot, d.facing, cam);
-    let there = |v: Vec2| x * v.x + y * v.y;
+    // Vor seiner Grenze wird es kleiner, wie alles andere, statt auf einmal zu gehen
+    let size = if t.far > 0.0 { ((1.0 - t.pos.distance(cam.pos) / t.far) * 5.0).clamp(0.0, 1.0) } else { 1.0 };
+    let there = |v: Vec2| (x * v.x + y * v.y) * size;
     let hue = |i: usize| 1.0 + (t.tint[i] - 1.0) * t.tint[3];
     let mut flags = (t.channels as u32) << 8;
     if sheet.texels.unwrap_or(texels) <= CRISP {
