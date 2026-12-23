@@ -64,7 +64,8 @@ impl Files {
                 e.paths.into_iter().for_each(|p| drop(tx.send(p)));
             }
         })?;
-        w.watch(&game, RecursiveMode::Recursive).with_context(|| format!("{} is missing", game.display()))?;
+        w.watch(&game, RecursiveMode::Recursive)
+            .with_context(|| format!("The files in {} cannot be watched for changes", game.display()))?;
         let packages = root.join("packages");
         if !root.is_single() && packages.exists() {
             w.watch(&packages, RecursiveMode::Recursive)?;
