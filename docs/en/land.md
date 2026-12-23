@@ -365,7 +365,7 @@ A wood looks like one when its edge is soft: give it a second row with the same 
 
 Grass ends 75 m from the camera at the latest and gets thinner towards that. Do not plant single blades: a model that is a patch of about a metre with more than 200 loose blades keeps its shape from afar, because blades then join into wider ones instead of disappearing. `per_m2` between 1 and 2 is dense with such patches.
 
-Plants are not entities. Nobody finds them with `world:find`, and a million of them cost a few megabytes. Scripts ask with `world:plants(pos, radius)` and take one away with `world:cut_plant(id)`. A [saved game](saving.md) remembers it. In [physics](physics.md) a trunk is `wood` and a rock with `mesh` is `stone`.
+Plants are not entities. Nobody finds them with `world:find`, and a million of them cost a few megabytes. Scripts ask with `world:plants(pos, radius)` and take one away with `world:cut_plant(id)`. `world:fell_plant(id, push)` lets it fall over in the direction of `push` (m/s) instead, as [cars](cars.md) do with thin trunks; it lies there for 40 seconds. A [saved game](saving.md) remembers it. In [physics](physics.md) a trunk is `wood` and a rock with `mesh` is `stone`.
 
 ## Regions
 
@@ -389,7 +389,7 @@ sound = "moor_wind"
 | `world:spline(name)` | See [above](#splines-in-scripts) |
 | `world:region(pos)` | Names of the regions there |
 | `world:plants(pos, radius)` | `{ { id, name, pos, scale }, … }` |
-| `world:cut_plant(id)` | |
+| `world:cut_plant(id)`, `world:fell_plant(id, push)` | Take away, or let fall over |
 
 ## Tools
 

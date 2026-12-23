@@ -25,12 +25,23 @@ impl Skill {
         let mu = t[0].grip * share + t[1].grip * (1.0 - share);
         let damp = 1.0 - (1.0 - (t[0].wet + t[1].wet) * 0.5) * wet.clamp(0.0, 1.0);
         // In Kurven und beim Bremsen verliert, wer viel Last verlagert
+        let one = d.lean.map(|l| l.most.to_radians().tan());
         let shift = |arm: f32| (1.0 - (t[0].load + t[1].load) * 0.5 * (mu * d.centre / arm).min(1.0) * 0.8).max(0.5);
         let front = d.drive.share();
         let split = match front {
             f if f >= 1.0 => (share - mu * 0.5 * d.centre / d.wheelbase).max(0.2),
             f if f <= 0.0 => (1.0 - share + mu * 0.7 * d.centre / d.wheelbase).min(1.0),
             _ => 0.95,
+        };
+        // Ein Motorrad legt sich so weit, wie Reifen und Rasten es lassen, und steigt oder überschlägt sich vorher
+        let brake = mu * damp * shift(d.wheelbase) * 0.96;
+        let (side, brake, split) = match one {
+            None => (side, brake, split),
+            Some(most) => {
+                let brake = brake.min((1.0 - share) * d.wheelbase / d.centre * 0.85);
+                let lift = share * d.wheelbase / d.centre * 0.85;
+                ((mu * 0.9).min(most * 0.97), brake, split.min(lift / brake))
+            }
         };
         let radius = d.front.radius * front + d.rear.radius * (1.0 - front);
         let (e, g) = (&d.engine, &d.gearbox);
@@ -47,7 +58,7 @@ impl Skill {
             .collect();
         Self {
             side: side * damp,
-            brake: mu * damp * shift(d.wheelbase) * 0.96,
+            brake,
             drive: split,
             mass: d.mass,
             drag: 0.6 * d.aero.drag,

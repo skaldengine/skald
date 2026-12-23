@@ -4,13 +4,18 @@ mod body;
 mod drive;
 mod gears;
 mod help;
+mod lean;
 mod led;
 mod out;
+mod pose;
+mod shot;
 mod step;
+mod stock;
 mod wheel;
 
 pub use help::Help;
 pub use out::{Out, Scrape, WheelOut};
+pub use shot::Shot;
 
 use crate::{
     desc::{CarDesc, TyreDesc},
@@ -57,6 +62,11 @@ pub struct Wheel {
     pub abs: f32,
     /// Lenkeinschlag im Bogenmaß, rechts positiv
     pub steer: f32,
+    /// Wie platt der Reifen ist, 0 bis 1, und wie viel davon je Sekunde dazukommt
+    #[serde(default)]
+    pub flat: f32,
+    #[serde(default)]
+    pub leak: f32,
 }
 /// Alles, was sich an einem Auto bewegt. Damit lässt es sich merken, übertragen und zurückspulen
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -89,6 +99,14 @@ pub struct State {
     pub traction: f32,
     /// Sekunden ohne Bodenkontakt
     pub air: f32,
+    /// Liter im Tank. Zählt nur, wenn das Auto einen hat
+    #[serde(default)]
+    pub fuel: f32,
+    /// Motorrad: Schräglage, die der Fahrer will, im Bogenmaß, und ob es liegt
+    #[serde(default)]
+    pub lean: f32,
+    #[serde(default)]
+    pub down: bool,
 }
 
 /// Feste Werte, aus der Beschreibung gerechnet
@@ -124,6 +142,10 @@ pub struct Car {
     /// Schaltet selbst
     pub auto: bool,
     pub out: Out,
+    /// Wie schnell Reifen und Tank leer werden: 0 = nie, 1 = wie in Wirklichkeit
+    pub thirst: f32,
+    /// Schneller lässt der Begrenzer es nicht fahren, m/s
+    pub cap: f32,
     /// Was die Reifen im letzten kleinen Schritt halten konnten, N
     pub grip: [f32; 4],
 }
@@ -166,6 +188,8 @@ impl Car {
             heat: Heat::warm(&tyres[a]),
             abs: 1.0,
             steer: 0.0,
+            flat: 0.0,
+            leak: 0.0,
         };
         let s = State {
             pos: (pos + rot * mid).as_dvec3(),
@@ -185,6 +209,9 @@ impl Car {
             traction: 1.0,
             air: 0.0,
             push: 0.0,
+            fuel: desc.tank,
+            lean: 0.0,
+            down: false,
         };
         let help = Help::level(0.5);
         Self {
@@ -195,6 +222,8 @@ impl Car {
             help,
             auto: true,
             out: Out::default(),
+            thirst: 1.0,
+            cap: f32::MAX,
             grip: [0.0; 4],
             desc,
         }
@@ -212,21 +241,6 @@ impl Car {
     pub fn rpm(&self) -> f32 {
         self.s.engine / RPM
     }
-    /// Woandershin stellen, mit diesem Tempo nach vorn. Reifen und Schäden bleiben, wie sie sind
-    pub fn place(&mut self, pos: Vec3, rot: Quat, speed: f32) {
-        let mid = self.desc.middle();
-        let s = &mut self.s;
-        (s.pos, s.rot) = ((pos + rot * mid).as_dvec3(), rot);
-        (s.vel, s.spin) = (rot * Vec3::NEG_Z * speed, Vec3::ZERO);
-        for (i, w) in s.wheels.iter_mut().enumerate() {
-            let r = self.desc.axle(i).radius;
-            (w.travel, w.rate, w.bend, w.spin, w.steer) = (0.0, 0.0, Vec2::ZERO, speed / r, 0.0);
-        }
-        (s.steer, s.air, s.hold, s.shift) = (0.0, 0.0, 0.0, 0.0);
-        self.s.gear = self.gear_for(speed);
-        self.s.next = self.s.gear;
-        self.s.engine = (self.gearbox_speed().abs()).max(self.desc.engine.idle * RPM);
-    }
     /// Ein Stoß von außen hat Tempo und Drehung um so viel geändert
     pub fn bump(&mut self, vel: Vec3, spin: Vec3) {
         self.s.vel += vel;
@@ -237,33 +251,12 @@ impl Car {
         self.s.rot = rot;
         self.s.pos = (origin + rot * self.desc.middle()).as_dvec3();
     }
+    /// Neue Reifen, voller Tank
     pub fn renew(&mut self) {
         for i in 0..4 {
-            self.s.wheels[i].heat = Heat::warm(&self.tyres[i / 2].desc);
+            self.fresh(i);
         }
-    }
-    /// Lage eines Rads: Nabe und Drehung. Die Achse des Modells liegt entlang x, außen ist +x
-    pub fn wheel_pose(&self, i: usize, turning: bool) -> (Vec3, Quat) {
-        let w = &self.s.wheels[i];
-        let at = self.s.pos.as_vec3() + self.s.rot * (self.fixed.hub[i] + Vec3::Y * w.travel);
-        let mut q = self.s.rot * self.aim(i);
-        if turning {
-            q *= Quat::from_rotation_x(-w.turn);
-        }
-        if i.is_multiple_of(2) {
-            q *= Quat::from_rotation_y(std::f32::consts::PI);
-        }
-        (at, q)
-    }
-    /// Drehung der Radachse gegen das Auto: Lenkung um die geneigte Lenkachse, Sturz
-    fn aim(&self, i: usize) -> Quat {
-        let (a, w) = (self.desc.axle(i), &self.s.wheels[i]);
-        let side = if i.is_multiple_of(2) { -1.0 } else { 1.0 };
-        // Beim Eintauchen kippt das Rad nach innen
-        let lean = (a.camber.to_radians() - a.gain * w.travel / (a.track * 0.5)) * side;
-        let king = if i < 2 { self.desc.steering.caster.to_radians() } else { 0.0 };
-        let axis = Vec3::new(0.0, king.cos(), king.sin());
-        Quat::from_axis_angle(axis, -w.steer) * Quat::from_rotation_z(-lean)
+        self.s.fuel = self.desc.tank;
     }
     /// Rechts, oben, hinten in der Welt
     fn basis(&self) -> Mat3 {

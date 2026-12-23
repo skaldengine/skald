@@ -1,11 +1,18 @@
 //! Ein Fahrer: lenkt ein echtes Auto mit denselben Pedalen wie der Spieler die Ideallinie entlang, überholt, lässt Platz
 //! und macht Fehler. Alles, was er weiß, sieht man auch von außen.
+mod halt;
+mod slips;
+mod traffic;
+
+pub use halt::Stop;
+
 use crate::{
     Car, G, Pedals,
     track::{Line, Pace, Road},
 };
-use glam::{Vec2, Vec3};
+use glam::Vec2;
 use serde::{Deserialize, Serialize};
+use slips::Slip;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -28,7 +35,7 @@ impl Mood {
     }
 }
 /// Ein anderes Auto auf der Strecke
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Default)]
 pub struct Other {
     pub s: f32,
     pub t: f32,
@@ -36,16 +43,8 @@ pub struct Other {
     pub v: f32,
     /// Halbe Länge und Breite
     pub half: Vec2,
-}
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-enum Slip {
-    None,
-    /// Bremst zu spät
-    Late,
-    /// Kommt von der Linie ab
-    Wide,
-    /// Geht vom Gas
-    Lift,
+    /// So viele Meter hat es im ganzen Rennen mehr hinter sich als wir
+    pub lead: f32,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Pilot {
@@ -59,12 +58,32 @@ pub struct Pilot {
     back: f32,
     /// Sekunden, seit denen er nicht mehr von allein weiterkommt
     pub lost: f32,
+    /// Er will an die Box
+    #[serde(default)]
+    pub stop: Option<Stop>,
+    /// Seine Handschrift: Damit liegen seine kleinen Abweichungen von der Linie fest
+    #[serde(default)]
+    hand: f32,
+    /// Er macht innen zu: Seite und wie viele Sekunden schon
+    #[serde(default)]
+    guard: (f32, f32),
 }
 
 impl Pilot {
     pub fn new(mood: Mood, seed: u64) -> Self {
         let dice = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
-        Self { mood, dice, aside: 0.0, slip: Slip::None, left: 0.0, stuck: 0.0, back: 0.0, lost: 0.0 }
+        let hand = (dice >> 44) as f32 / (1u64 << 20) as f32 * std::f32::consts::TAU;
+        let (aside, slip, left) = (0.0, Slip::None, 0.0);
+        let (stuck, back, lost) = (0.0, 0.0, 0.0);
+        Self { mood, dice, aside, slip, left, stuck, back, lost, stop: None, hand, guard: (0.0, 0.0) }
+    }
+    /// Kleine Eigenheiten je Stelle der Strecke, −1 bis 1, jede Runde dieselben
+    fn habit(&self, s: f32, over: f32) -> f32 {
+        ((s / over + self.hand).sin() + (s / over * 2.7 + self.hand * 5.0).sin()) * 0.5
+    }
+    /// Wie weit er vom Besten entfernt ist
+    fn rough(&self) -> f32 {
+        (1.1 - self.mood.level).clamp(0.05, 1.0)
     }
     fn roll(&mut self) -> f32 {
         self.dice ^= self.dice << 13;
@@ -89,18 +108,31 @@ impl Pilot {
         let half = car.desc.size[1] * 0.5;
         let room = c.half - half - 0.25;
         let line = l.read(&l.t, me.s) + self.mood.line;
+        self.guard.1 += dt;
         let (want, most) = self.traffic(r, me.s, me.t, along, line, room, half, car.desc.size[0] * 0.5, near, pace, l);
         let wide = if self.slip == Slip::Wide { -1.4 * l.read(&l.k, me.s + v).signum() } else { 0.0 };
-        let goal = (want + wide).clamp(-room - 0.5, room + 0.5) - line;
+        let own = self.habit(me.s, 47.0) * 0.7 * self.rough();
+        let goal = (want + wide + own).clamp(-room - 0.5, room + 0.5) - line;
         let rate = (0.6 + v.max(0.0) * 0.055).min(3.2) * (0.8 + 0.5 * self.mood.brave) * dt;
         self.aside += (goal - self.aside).clamp(-rate, rate);
 
+        // Auf dem Weg zur Box gilt deren Gasse statt der Linie
+        let pit = self.halt(r, me.s, v);
+        let aside = self.aside;
+        let way = |s: f32| {
+            let line = l.read(&l.t, s) + self.mood.line + aside;
+            pit.map_or(line, |(p, stop)| p.way(r, s, stop.stand, line))
+        };
+
         // Lenken: Krümmung der Linie voraus und zurück zur Linie
         let quick = v.max(5.0);
-        let see = me.s + quick * 0.10 + 1.0;
-        let off = me.t - (line + self.aside);
+        // Ein Motorrad muss sich erst hineinlegen: Es braucht mehr Voraussicht und eine ruhigere Hand
+        let bike = car.desc.lean.is_some();
+        let see = me.s + quick * if bike { 0.42 } else { 0.10 } + 1.0;
+        let here = way(me.s);
+        let off = me.t - here;
         let ds = 3.0 + v * 0.08;
-        let lean = (l.read(&l.t, r.wrap(me.s + ds)) - l.read(&l.t, me.s)) / ds;
+        let lean = (way(r.wrap(me.s + ds)) - here) / ds;
         let course = if flat.length() > 2.0 {
             flat
         } else {
@@ -108,7 +140,7 @@ impl Pilot {
             Vec2::new(f.x, f.z)
         };
         let turn = c.t.perp_dot(course).atan2(c.t.dot(course)) - lean.atan();
-        let w = 2.4f32.min(quick * 0.22);
+        let w = if bike { 1.3f32 } else { 2.4 }.min(quick * 0.22);
         let bend = l.read(&l.k, r.wrap(see)) - (w / quick).powi(2) * off.clamp(-6.0, 6.0) - 1.7 * w / quick * turn;
         let local = car.s.rot.inverse() * car.s.vel;
         let spin = (car.s.rot.inverse() * car.s.spin).y;
@@ -121,7 +153,7 @@ impl Pilot {
         let fast = ((local.x - spin * front) / quick).atan() + best * 0.5 * part / (1.0 - 0.5 * part.abs());
         let mix = crate::smooth(4.0, 12.0, v);
         let angle = slow + (fast - slow) * mix;
-        let steer = (angle / lock).clamp(-1.0, 1.0);
+        let steer = if bike { car.ask(bend) } else { (angle / lock).clamp(-1.0, 1.0) };
 
         // Tempo
         let near_v = l.read(&pace.v, r.wrap(me.s + v * 0.06));
@@ -129,11 +161,15 @@ impl Pilot {
         let k = l.read(&l.k, me.s);
         let inside = (1.0 - k * (me.t - line)).clamp(0.5, 1.3).sqrt();
         let mut target = near_v * inside.min(1.0) * if self.slip == Slip::Late { 1.07 } else { 1.0 };
+        target *= 1.0 + self.habit(me.s, 61.0) * 0.03 * self.rough();
         // Weiter außen als die Linie, oder bald: Nur langsamer kommt er wieder nach innen
         let out = ((off + turn * v * 0.7) * -k.signum()).max(0.0) * crate::smooth(0.002, 0.008, k.abs());
         target *= 1.0 - (out * 0.045).min(0.25);
         target = target.min(most).min(self.mood.pace.unwrap_or(f32::MAX));
         let ahead = (next - near_v) / 4.0 * v;
+        if let Some((p, stop)) = &pit {
+            target = target.min(p.most(p.along(r, me.s), stop.stand, !stop.go, 6.5));
+        }
         let lost = target - v;
         let hold = car.tyres[0].desc.grip * G * 0.9;
         let mut p = Pedals { steer, pilot: true, ..Default::default() };
@@ -142,131 +178,19 @@ impl Pilot {
         } else {
             p.brake = ((-ahead).max(0.0) / hold - lost * 0.22).clamp(0.0, 1.0);
         }
+        // Zum Stehen: Ist er langsam genug, hält ihn die Automatik fest. Länger gebremst legt sie den Rückwärtsgang ein
+        if target < 0.5 {
+            (p.throttle, p.brake) = (0.0, if v > 0.6 { p.brake.max(0.35) } else { 0.0 });
+        }
         // Untersteuern: weniger Gas hilft mehr als mehr Lenkung
         let push = car.out.wheels[0].slip.max(car.out.wheels[1].slip);
         if push > 1.02 {
             p.throttle *= (1.0 - (push - 1.02) * 1.6).clamp(0.15, 1.0);
         }
-        if self.slip == Slip::Lift && v > 12.0 {
-            p.throttle = 0.0;
-        }
+        self.blunder(&mut p, v, k);
         let long = car.desc.size[0] * 0.5;
         let behind = near.iter().any(|o| (-2.0 * long - 2.5..0.0).contains(&r.gap(me.s, o.s)));
         self.free(&mut p, car, target, behind, dt);
         p
-    }
-    fn err(&mut self, dt: f32, v: f32, pressed: bool) {
-        self.left -= dt;
-        if self.left > 0.0 {
-            return;
-        }
-        self.slip = Slip::None;
-        if v < 12.0 {
-            return;
-        }
-        let often = self.mood.mistakes * if pressed { 0.12 } else { 0.05 };
-        if self.roll() < often * dt {
-            let kind = self.roll();
-            self.slip = if kind < 0.45 {
-                Slip::Late
-            } else if kind < 0.8 {
-                Slip::Wide
-            } else {
-                Slip::Lift
-            };
-            self.left = 0.8 + self.roll() * 1.6;
-        }
-    }
-    /// Querlage und Höchsttempo wegen anderer Autos
-    #[allow(clippy::too_many_arguments)]
-    fn traffic(
-        &self,
-        r: &Road,
-        s: f32,
-        t: f32,
-        v: f32,
-        line: f32,
-        room: f32,
-        half: f32,
-        long: f32,
-        near: &[Other],
-        pace: &Pace,
-        l: &Line,
-    ) -> (f32, f32) {
-        let mut want = line;
-        let mut most = f32::MAX;
-        let brave = self.mood.brave;
-        let here = line + self.aside;
-        // Nächster vor uns, der im Weg ist
-        let ahead = near
-            .iter()
-            .map(|o| (r.gap(s, o.s) - long - o.half.x, o))
-            .filter(|(d, o)| *d > -1.0 && *d < 10.0 + (v - o.v).max(0.0) * 2.2 + v * 0.35)
-            .min_by(|a, b| a.0.total_cmp(&b.0));
-        if let Some((gap, o)) = ahead {
-            let clear = half + o.half.y + 0.45;
-            let mine = l.read(&pace.v, s);
-            let faster = mine > o.v + 0.5 - brave || v > o.v + 1.0;
-            let bend = l.read(&l.k, r.wrap(s + v * 1.2));
-            let free = |x: f32| {
-                x.abs() < room
-                    && near.iter().all(|q| {
-                        let d = r.gap(s, q.s);
-                        d < -long - q.half.x - 1.0 || d > gap + 22.0 || (q.t - x).abs() > half + q.half.y + 0.2
-                    })
-            };
-            let sides = [o.t - clear, o.t + clear];
-            // Innen in der nächsten Kurve zählt, und wer schon neben ihm ist, bleibt dort
-            let cost =
-                |x: f32| (x - here).abs() - 1.5 * (x - o.t).signum() * bend.signum() * (bend.abs() * 100.0).min(1.0);
-            let best = sides.into_iter().filter(|x| free(*x)).min_by(|a, b| cost(*a).total_cmp(&cost(*b)));
-            let blocked = (o.t - here).abs() < clear;
-            match best {
-                Some(x) if faster && blocked => want = x,
-                Some(_) if !blocked && faster => want = if (o.t - line).abs() < clear { here } else { line },
-                _ => (),
-            }
-            // Solange er nicht vorbei kann, Abstand halten
-            if (o.t - t).abs() < half + o.half.y + 0.15 {
-                let safe = 1.2 + (1.0 - brave) * 2.5 + v * 0.05 * (1.4 - brave);
-                let left = gap - safe;
-                // Von weit her so, dass die Bremse reicht
-                most = o.v + if left < 0.0 { left * 1.6 } else { (left * 0.9).min((left * 14.0).sqrt()) };
-            }
-        }
-        // Neben uns: Platz lassen
-        for o in near {
-            let d = r.gap(s, o.s).abs();
-            if d < long + o.half.x + 0.8 {
-                let clear = half + o.half.y + 0.35;
-                if o.t > t { want = want.min(o.t - clear) } else { want = want.max(o.t + clear) }
-            }
-        }
-        (want.clamp(-room - 0.3, room + 0.3), most.max(0.0))
-    }
-    /// Festgefahren: ein Stück zurück und noch einmal
-    fn free(&mut self, p: &mut Pedals, car: &Car, target: f32, behind: bool, dt: f32) {
-        let v = car.speed();
-        if self.back > 0.0 {
-            self.back -= dt;
-            *p = Pedals { brake: 0.8, steer: -p.steer, pilot: true, ..Default::default() };
-            return;
-        }
-        let stands = v.abs() < 1.2 && target > 3.0;
-        let over = car.s.rot.mul_vec3(Vec3::Y).y < 0.3;
-        self.stuck = if stands { self.stuck + dt } else { (self.stuck - dt * 2.0).max(0.0) };
-        // Auf dem Dach geht gar nichts mehr
-        self.lost = if over {
-            self.lost + dt * 3.0
-        } else if stands {
-            self.lost + dt
-        } else if v > 4.0 {
-            0.0
-        } else {
-            self.lost
-        };
-        if self.stuck > 2.2 && (!behind || self.stuck > 6.0) {
-            (self.stuck, self.back) = (0.0, 1.8);
-        }
     }
 }

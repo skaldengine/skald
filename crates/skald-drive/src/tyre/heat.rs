@@ -17,6 +17,8 @@ pub struct Work {
     pub speed: f32,
     pub load: f32,
     pub wet: f32,
+    /// Wie schnell er sich abnutzt, 1 = wie in Wirklichkeit
+    pub rate: f32,
 }
 impl Heat {
     /// Etwas unter der besten Temperatur, wie nach der Einführungsrunde
@@ -26,7 +28,7 @@ impl Heat {
     }
     /// `size`: Masse des Reifens im Verhältnis zu dem eines Autos
     pub fn step(&mut self, d: &TyreDesc, w: Work, size: f32, dt: f32) {
-        let Work { power, speed, load, wet } = w;
+        let Work { power, speed, load, wet, rate } = w;
         const AIR: f32 = 22.0;
         // Walken wärmt auch ohne Rutschen
         let flex = load * speed * d.roll * 0.5;
@@ -37,7 +39,7 @@ impl Heat {
         self.skin += (power * 0.55 - to_core - cool) / skin * dt;
         self.core += (to_core + flex) / core * dt;
         self.skin = self.skin.clamp(-30.0, 260.0);
-        self.wear = (self.wear + power * dt * d.wear / (6.0e7 * size)).min(1.0);
+        self.wear = (self.wear + power * dt * d.wear * rate / (6.0e7 * size)).min(1.0);
     }
     /// Anteil der Haftung, der übrig bleibt
     pub fn grip(&self, d: &TyreDesc) -> f32 {
