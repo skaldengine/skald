@@ -34,13 +34,24 @@ pub fn kind(name: &str) -> Result<&'static Kind> {
 }
 /// Legt den Ordner an, den es noch nicht geben darf
 pub fn create(dir: &Path, name: &str, kind: &Kind) -> Result<()> {
-    ensure!(!dir.exists(), "{} already exists, nothing was overwritten", dir.display());
-    let r = fill(dir, name, kind);
+    free(dir)?;
+    let made = std::fs::create_dir_all(dir).map_err(anyhow::Error::from);
+    let r = made.and_then(|()| fill(dir, name, kind)).with_context(|| {
+        format!(
+            "The game could not be written to {}. Check that you may write there and that the disk has room",
+            dir.display()
+        )
+    });
     if r.is_err() {
         // Halbe Spiele nicht liegen lassen, der Ordner ist von eben
         std::fs::remove_dir_all(dir).ok();
     }
     r
+}
+/// Unter diesem Namen steht noch nichts
+pub(crate) fn free(dir: &Path) -> Result<()> {
+    ensure!(!dir.exists(), "{} already exists, nothing was overwritten. Take another name", dir.display());
+    Ok(())
 }
 /// Modelle, Oberflächen, Klänge und Texte schreiben
 pub fn fill(dir: &Path, name: &str, kind: &Kind) -> Result<()> {
