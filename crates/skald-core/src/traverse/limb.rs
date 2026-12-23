@@ -92,7 +92,9 @@ impl Limb {
             at: a.at.lerp(b.at, k) + out * (self.t * PI).sin() * self.hop,
             out,
             up: turn(a.up, b.up),
-            bend: a.bend + (b.bend - a.bend) * k,
+            // Unterwegs öffnet sich die Hand
+            bend: (a.bend + (b.bend - a.bend) * k) * (1.0 - 0.6 * (self.t * PI).sin()),
+            round: if self.t > 0.75 { b.round } else { 0.0 },
             w: a.w + (b.w - a.w) * k,
         };
     }

@@ -16,6 +16,7 @@ mod mask;
 pub mod matching;
 mod mixer;
 mod moves;
+mod rail;
 mod show;
 mod solve;
 mod source;

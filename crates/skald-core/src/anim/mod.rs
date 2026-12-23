@@ -47,5 +47,5 @@ pub use rig::{Free, Rig};
 pub use rock::Rock;
 pub use saddle::Ride;
 pub use shift::shift_bone;
-pub use side::{Fists, Side};
+pub use side::{Fists, Grasp, Side};
 pub use tread::Probe;

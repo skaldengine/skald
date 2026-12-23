@@ -239,10 +239,7 @@ impl Animator {
             }
         }
         for k in 0..2 {
-            if let Some(r) = m.holding(k, dt) {
-                self.stretch_to(f, &m.map, k, r.pos, r.w);
-                self.reach_hand(f, &m.map, k, &r);
-            }
+            self.lead_hand(f, m, k, dt);
         }
     }
     /// Knochen in der Welt von außen vorgeben, etwa aus einem Sturz der Physik. Die nächste Bewegung geht von hier weiter.

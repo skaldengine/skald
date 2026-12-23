@@ -224,6 +224,7 @@ impl World {
             figures: Default::default(),
             sim: None,
             speech: a.speech()?,
+            grasps: a.grasps(),
             garage: None,
             models,
             decal_materials: mats.iter().filter(|m| m.1.decal.is_some()).map(|m| m.0.clone()).collect(),
