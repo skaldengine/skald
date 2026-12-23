@@ -10,7 +10,11 @@ pub fn soil(h: &Height) -> Soil {
     let (corner, width, n) = h.area();
     let n = n.clamp(2, MOST);
     let step = width / n as f32;
-    let at = |i: usize, j: usize| h.at(corner.x + (i as f32 + 0.5) * step, corner.y + (j as f32 + 0.5) * step);
+    let at = |i: usize, j: usize| {
+        let p = corner + Vec2::new(i as f32 + 0.5, j as f32 + 0.5) * step;
+        // Ein Land kennt sein Raster schon, das reicht für Mulden
+        h.country().map_or_else(|| h.at(p.x, p.y), |c| c.land.field.linear(p))
+    };
     let y: Vec<f32> = (0..n * n).map(|k| at(k % n, k / n)).collect();
     let (small, big) = (blur(&y, n, (1.6 / step).ceil() as usize), blur(&y, n, (5.0 / step).ceil() as usize));
     let cells = (0..n * n)

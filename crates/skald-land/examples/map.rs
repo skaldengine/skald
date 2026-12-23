@@ -18,7 +18,7 @@ fn main() -> anyhow::Result<()> {
     let desc = LandDesc::parse(&files)?;
     let root = file.parent().unwrap_or(Path::new("."));
     let read = |n: &str| Ok(std::fs::read(root.join(n))?);
-    let mut land = Land::new(desc, &Sources { read: &read, cache: None })?;
+    let mut land = Land::new(desc, &Sources { read: &read, keep: None })?;
     println!("land {:.2} s", t.elapsed().as_secs_f32());
     let t = Instant::now();
     let flora = Flora::new(&land, |n| Ok(std::fs::read_to_string(root.join(format!("../biomes/{n}.toml")))?));

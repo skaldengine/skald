@@ -23,8 +23,13 @@ impl World {
         let step = c.step(s);
         let mut foot = phys.footing(height.as_deref(), e.id);
         foot.near = near;
+        // In einer Höhle liegt das Gelände über ihr
+        let cave = foot.inside(pos);
         let soil = |x: f32, z: f32| {
             let g = foot.terrain(x, z);
+            if cave && g.y > pos.y {
+                return (pos.y - sink, st.normal);
+            }
             (g.y - sink, g.normal)
         };
         // Auf einem Körper: die Ebene unter ihr, für den Umhang und für ferne Figuren

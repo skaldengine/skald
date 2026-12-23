@@ -1,6 +1,6 @@
 //! Aus wenigen Punkten einer Datei eine glatte Linie machen: Lauf, Höhe, Breite, Neigung.
 use super::{Point, STEP, Way, find::blocks};
-use crate::desc::{Knot, SplineDesc};
+use crate::desc::{Knot, SplineDesc, SplineKind};
 use anyhow::{Result, ensure};
 use glam::{Vec2, Vec3};
 
@@ -12,7 +12,11 @@ impl Way {
         let (line, marks) = smooth(&knots, d.closed);
         let lift = |k: &Knot| k.y.is_some();
         let wide = spread(&marks, &knots, |k| Some(k.width.unwrap_or(d.width())), d.closed, line.len());
-        let mut y = heights(d, &line, &ground);
+        let mut y = if d.kind == SplineKind::Cable {
+            hanging(d, &line, &knots, &marks, &ground)
+        } else {
+            heights(d, &line, &ground)
+        };
         if knots.iter().any(lift) {
             // Vorgegebene Höhen ziehen die Linie an sich, dazwischen gleitend
             let off = |k: &Knot, i: usize| k.y.map(|v| v - y[i]);
@@ -161,6 +165,20 @@ fn spread_at(marks: &[usize], k: &[Knot], v: impl Fn(&Knot, usize) -> Option<f32
         .collect()
 }
 
+/// Ein Seil hängt von Punkt zu Punkt, nur dort kennt es den Boden
+fn hanging(d: &SplineDesc, l: &[Vec2], k: &[Knot], marks: &[usize], ground: &impl Fn(f32, f32) -> f32) -> Vec<f32> {
+    // Vorgegebene Höhen zählen ohne `lift`, der kommt am Ende auf alles
+    let high = |i: usize| k[i % k.len()].y.unwrap_or_else(|| ground(l[marks[i]].x, l[marks[i]].y));
+    let mut y = vec![0.0; l.len()];
+    for i in 0..marks.len() - 1 {
+        let (a, b, from, to) = (marks[i], marks[i + 1], high(i), high(i + 1));
+        for (n, y) in y[a..=b].iter_mut().enumerate() {
+            let t = n as f32 / (b - a).max(1) as f32;
+            *y = from + (to - from) * t - d.sag * 4.0 * t * (1.0 - t);
+        }
+    }
+    y
+}
 /// Höhe der Linie: der Boden, geglättet und nirgends steiler als erlaubt
 fn heights(d: &SplineDesc, line: &[Vec2], ground: &impl Fn(f32, f32) -> f32) -> Vec<f32> {
     let mut y: Vec<f32> = line.iter().map(|p| ground(p.x, p.y)).collect();

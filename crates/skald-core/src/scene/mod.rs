@@ -42,6 +42,7 @@ pub use surface::Surface;
 pub use zone::ZoneDesc;
 
 use crate::weather::{SkyDesc, WeatherDesc};
+use anyhow::Context;
 use glam::Vec2;
 use skald_render::{Env, WaterDesc};
 use std::{collections::BTreeMap, sync::Arc};
@@ -73,6 +74,10 @@ pub struct SceneDesc {
     pub script: Option<String>,
     /// Eigene Höhenkarte statt der aus game.toml
     pub height: Option<String>,
+    /// Landschaft aus `lands/`, statt einer Höhenkarte
+    pub land: Option<String>,
+    /// Modelle, die auf ihr wachsen
+    pub grown: Vec<String>,
     /// Modelle, Figuren, Prefabs und Materialien, die nur das Skript dieser Szene benutzt. Zählt bei `load = "scene"`
     pub preload: Vec<String>,
     /// Beim Verlassen behalten, was hier geschah. Vorgabe aus `[save]` in game.toml
@@ -93,11 +98,18 @@ struct Lift {
 }
 
 impl SceneDesc {
+    /// Das Land dieser Szene ausbreiten: Straßen, Brücken und was an ihnen steht
+    fn spread(&mut self, a: &crate::assets::Assets, name: &str) -> anyhow::Result<()> {
+        let Some(n) = self.land.clone() else { return Ok(()) };
+        let at = || format!("scenes/{name}.toml, land");
+        anyhow::ensure!(self.height.is_none(), "{}: a scene has either land or height, not both", at());
+        a.land(&n).and_then(|c| c.furnish(a, self)).with_context(at)
+    }
     pub fn models(&self) -> impl Iterator<Item = &String> {
         let own = self.entity.iter().map(|e| &e.model).chain(self.place.iter().flat_map(|p| &p.models));
         let all = own.chain(self.scatter.iter().flat_map(|s| &s.models)).chain(self.zone.iter().map(|z| &z.stand_in));
         let kept: Vec<&String> = self.prefabs.values().flat_map(|p| p.models()).collect();
-        all.chain(kept).filter(|m| !m.is_empty())
+        all.chain(&self.grown).chain(kept).filter(|m| !m.is_empty())
     }
     /// Beschreibungen aller Dinge, auch der nur vorgemerkten: was ihnen gemeinsam ist, nicht wo sie stehen
     pub fn descs(&self) -> impl Iterator<Item = &EntityDesc> {

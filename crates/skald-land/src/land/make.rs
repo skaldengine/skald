@@ -42,7 +42,7 @@ impl Land {
         let hash = cache::hash(&desc, from)?;
         let mut late = vec![];
         let mut early = vec![];
-        let whole = match from.cache.as_deref().and_then(|c| cache::load(c, hash)) {
+        let whole = match from.keep.and_then(|c| cache::load(c, hash)) {
             Some(w) => {
                 // Die Formen vor dem Raster braucht noch, was außerhalb liegt
                 let all: Vec<Line> = lines.iter().chain(&w.rivers).cloned().collect();
@@ -55,7 +55,7 @@ impl Land {
             }
             None => {
                 let w = grid(&desc, &on[..split], &lines, &image, &mut early)?;
-                if let Some(c) = &from.cache {
+                if let Some(c) = from.keep {
                     cache::save(c, hash, &w);
                 }
                 w

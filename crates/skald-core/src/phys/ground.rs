@@ -27,6 +27,9 @@ pub struct Footing<'a> {
     pub near: bool,
 }
 
+/// So tief wird unter dem Eingang einer Höhle nach Boden gesucht
+const DEEP: f32 = 80.0;
+
 impl Phys {
     pub fn footing<'a>(&'a self, height: Option<&'a Height>, id: u32) -> Footing<'a> {
         Footing { phys: self, height, own: self.fixed.get(&id).copied(), near: true }
@@ -57,7 +60,21 @@ impl Footing<'_> {
     /// Oberste Fläche zwischen `from` und `down` Metern darunter. Das Gelände trägt immer, auch weiter unten oder oben.
     pub fn top(&self, x: f32, z: f32, from: f32, down: f32) -> Ground {
         let soil = self.terrain(x, z);
+        if self.hollow(Vec3::new(x, from, z), soil.y) {
+            let deep = down.max(DEEP);
+            return self.solid(x, z, from, deep).unwrap_or(Ground { y: from - deep, ..soil });
+        }
         self.solid(x, z, from, down).filter(|s| s.y > soil.y).unwrap_or(soil)
+    }
+    /// Trägt der Boden hier nicht, weil `from` in einer Höhle liegt oder über ihrem Eingang?
+    fn hollow(&self, from: Vec3, soil: f32) -> bool {
+        self.height.is_some_and(|h| {
+            h.country().is_some() && if from.y < soil - 0.3 { self.inside(from) } else { h.open(from.x, from.z) }
+        })
+    }
+    /// Ist über dieser Stelle die Luft einer Höhle?
+    pub fn inside(&self, p: Vec3) -> bool {
+        self.height.is_some_and(|h| [0.1, 0.6, 1.2].iter().any(|y| h.gap(p + Vec3::Y * *y)))
     }
     /// Wie `top`, aber ohne Gelände. Ein Körper, in dem der Strahl beginnt, zählt nicht.
     pub fn solid(&self, x: f32, z: f32, from: f32, down: f32) -> Option<Ground> {

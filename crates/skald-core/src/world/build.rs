@@ -94,10 +94,11 @@ impl World {
     }
     /// Die Welt vor dem ersten Ding
     pub(super) fn empty(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Self> {
-        let height = match scene.height.as_deref() {
-            Some("") => None,
-            Some(n) => Some(a.height_map(n).with_context(|| format!("scenes/{name}.toml, height"))?),
-            None => a.height.clone(),
+        let height = match (scene.height.as_deref(), &scene.land) {
+            (_, Some(n)) => Some(Arc::new(Height::of_land(a.land(n)?))),
+            (Some(""), _) => None,
+            (Some(n), _) => Some(a.height_map(n).with_context(|| format!("scenes/{name}.toml, height"))?),
+            _ => a.height.clone(),
         };
         let book = Arc::new(Book::load(a)?);
         let mats = a.materials()?;

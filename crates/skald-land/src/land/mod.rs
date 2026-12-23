@@ -1,6 +1,7 @@
 //! Ein Land aus seiner Beschreibung: erst alles, was das ganze Gebiet auf einmal braucht (auf einem Raster, wird
 //! aufgehoben), dann ist jede Stelle für sich berechenbar, so fein man will.
 mod cache;
+mod carpet;
 mod height;
 mod make;
 mod maps;
@@ -9,6 +10,7 @@ mod paint;
 pub(crate) mod tests;
 
 pub(crate) use height::SPREAD;
+pub use carpet::Carpet;
 pub use height::{Use, lean};
 pub use paint::Paint;
 
@@ -22,14 +24,18 @@ use crate::{
 };
 use anyhow::Result;
 use glam::Vec2;
-use std::path::PathBuf;
 
 /// Woher ein Land seine Dateien bekommt und wo es Zwischenstände ablegt
 pub struct Sources<'a> {
     /// Dateien aus dem Ordner `lands/`
     pub read: &'a (dyn Fn(&str) -> Result<Vec<u8>> + Sync),
     /// Fertig gerechnete Länder, `None` = nichts aufheben
-    pub cache: Option<PathBuf>,
+    pub keep: Option<&'a dyn Keep>,
+}
+/// Ein Fach für Zwischenstände. Geht dabei etwas schief, wird eben neu gerechnet
+pub trait Keep: Sync {
+    fn get(&self, name: &str) -> Option<Vec<u8>>;
+    fn put(&self, name: &str, data: &[u8]);
 }
 pub struct Land {
     pub desc: LandDesc,

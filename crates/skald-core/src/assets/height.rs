@@ -1,14 +1,16 @@
 //! Höhenkarte des Geländes: laden und an jeder Stelle Höhe und Neigung abfragen. Mehrere Karten liegen als Kacheln
 //! nebeneinander, siehe `[[zone]]`.
-use crate::files;
+use crate::{files, land::Country};
 use anyhow::{Result, ensure};
 use glam::{Vec2, Vec3};
 use std::{path::Path, sync::Arc};
 
-/// Boden für Physik und Platzierung. Wo sich Kacheln überdecken, gilt die spätere.
+/// Boden für Physik und Platzierung. Wo sich Kacheln überdecken, gilt die spätere, wo keine liegt, das Land.
 #[derive(Clone, Default)]
 pub struct Height {
     tiles: Vec<Arc<Tile>>,
+    /// Landschaft und wohin ihr Nullpunkt verschoben ist
+    land: Option<(Arc<Country>, Vec3)>,
 }
 /// Eine Karte, `n` × `n` Werte im Abstand `step` ab der Ecke (`x`, `z`)
 pub struct Tile {
@@ -22,7 +24,14 @@ pub struct Tile {
 impl Height {
     /// Quadrat ab der Ecke (`min`, `min`), zeilenweise entlang z
     pub fn new(n: usize, min: f32, step: f32, y: Vec<f32>) -> Self {
-        Self { tiles: vec![Arc::new(Tile { n, x: min, z: min, step, lift: 0.0, y: Arc::new(y) })] }
+        Self { tiles: vec![Arc::new(Tile { n, x: min, z: min, step, lift: 0.0, y: Arc::new(y) })], land: None }
+    }
+    pub fn of_land(c: Arc<Country>) -> Self {
+        Self { tiles: vec![], land: Some((c, Vec3::ZERO)) }
+    }
+    /// Das Land unter allem, falls es eines gibt
+    pub fn country(&self) -> Option<&Arc<Country>> {
+        self.land.as_ref().map(|l| &l.0)
     }
     pub(super) fn load(p: &Path) -> Result<Self> {
         let b = files::read(p)?;
@@ -35,34 +44,75 @@ impl Height {
     /// Dieselben Kacheln an einem anderen Ort
     pub fn moved(&self, by: Vec3) -> Self {
         let tile = |t: &Arc<Tile>| Tile { x: t.x + by.x, z: t.z + by.z, lift: t.lift + by.y, y: t.y.clone(), ..**t };
-        Self { tiles: self.tiles.iter().map(|t| Arc::new(tile(t))).collect() }
+        let land = self.land.as_ref().map(|(c, at)| (c.clone(), *at + by));
+        Self { tiles: self.tiles.iter().map(|t| Arc::new(tile(t))).collect(), land }
     }
     /// Beide zusammen, die Kacheln von `other` liegen oben
     pub fn with(&self, other: &Self) -> Self {
-        Self { tiles: self.tiles.iter().chain(&other.tiles).cloned().collect() }
+        Self { tiles: self.tiles.iter().chain(&other.tiles).cloned().collect(), land: self.land.clone().or(other.land.clone()) }
     }
     /// Ohne die Kacheln von `other`
     pub fn without(&self, other: &Self) -> Self {
         let kept = self.tiles.iter().filter(|t| !other.tiles.iter().any(|o| Arc::ptr_eq(t, o)));
-        Self { tiles: kept.cloned().collect() }
+        Self { tiles: kept.cloned().collect(), land: self.land.clone() }
     }
     /// Ecke, Kante in Metern und Zahl der Werte je Kante der ersten Kachel
     pub fn area(&self) -> (Vec2, f32, usize) {
+        if let (None, Some((c, at))) = (self.tiles.first(), &self.land) {
+            let d = &c.land.desc;
+            return (Vec2::new(at.x, at.z) - d.size * 0.5, d.size, (d.size / d.grid()) as usize + 1);
+        }
         let t = self.tiles.first();
         t.map_or((Vec2::ZERO, 1.0, 2), |t| (Vec2::new(t.x, t.z), t.step * (t.n - 1) as f32, t.n))
     }
     pub fn covers(&self, x: f32, z: f32) -> bool {
-        self.tiles.iter().any(|t| t.covers(x, z))
+        self.land.is_some() || self.tiles.iter().any(|t| t.covers(x, z))
     }
-    /// Außerhalb aller Kacheln gilt der Rand der ersten.
+    /// Kachel oder Land, was hier gilt. Außerhalb aller Kacheln gilt der Rand der ersten.
+    fn source(&self, x: f32, z: f32) -> Source<'_> {
+        if let Some(t) = self.tiles.iter().rev().find(|t| t.covers(x, z)) {
+            return Source::Tile(t);
+        }
+        match &self.land {
+            Some((c, at)) => Source::Land(c, *at),
+            None => self.tiles.first().map_or(Source::Nothing, |t| Source::Tile(t)),
+        }
+    }
     pub fn at(&self, x: f32, z: f32) -> f32 {
-        let t = self.tiles.iter().rev().find(|t| t.covers(x, z)).or(self.tiles.first());
-        t.map_or(0.0, |t| t.at(x, z))
+        match self.source(x, z) {
+            Source::Tile(t) => t.at(x, z),
+            Source::Land(c, o) => c.at(Vec2::new(x - o.x, z - o.z)) + o.y,
+            Source::Nothing => 0.0,
+        }
+    }
+    /// Wie `at`, bei einem Land nur auf einen Meter genau und dafür auch aus der Ferne schnell
+    pub fn wide(&self, x: f32, z: f32) -> f32 {
+        match self.source(x, z) {
+            Source::Land(c, o) => c.wide(Vec2::new(x - o.x, z - o.z)) + o.y,
+            _ => self.at(x, z),
+        }
     }
     pub fn normal(&self, x: f32, z: f32) -> Vec3 {
-        let e = self.tiles.iter().rev().find(|t| t.covers(x, z)).or(self.tiles.first()).map_or(1.0, |t| t.step);
+        let e = match self.source(x, z) {
+            Source::Tile(t) => t.step,
+            Source::Land(c, o) => return c.normal(Vec2::new(x - o.x, z - o.z)),
+            Source::Nothing => 1.0,
+        };
         Vec3::new(self.at(x - e, z) - self.at(x + e, z), 2.0 * e, self.at(x, z - e) - self.at(x, z + e)).normalize()
     }
+    /// Ist hier Luft, obwohl der Boden höher liegt? Nur Länder haben Höhlen
+    pub fn gap(&self, p: Vec3) -> bool {
+        matches!(self.source(p.x, p.z), Source::Land(c, o) if c.gap(p - o))
+    }
+    /// Hat der Boden hier ein Loch?
+    pub fn open(&self, x: f32, z: f32) -> bool {
+        matches!(self.source(x, z), Source::Land(c, o) if c.open(Vec2::new(x - o.x, z - o.z)))
+    }
+}
+enum Source<'a> {
+    Tile(&'a Tile),
+    Land(&'a Country, Vec3),
+    Nothing,
 }
 impl Tile {
     fn covers(&self, x: f32, z: f32) -> bool {

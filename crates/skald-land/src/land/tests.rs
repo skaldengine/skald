@@ -49,9 +49,20 @@ material = { set = "gravel" }
 pub(crate) fn valley() -> Land {
     make(VALLEY, None)
 }
-fn make(t: &str, cache: Option<PathBuf>) -> Land {
+/// Ein Fach im Speicher
+#[derive(Default)]
+struct Shelf(std::sync::Mutex<std::collections::HashMap<String, Vec<u8>>>);
+impl Keep for Shelf {
+    fn get(&self, n: &str) -> Option<Vec<u8>> {
+        self.0.lock().unwrap().get(n).cloned()
+    }
+    fn put(&self, n: &str, b: &[u8]) {
+        self.0.lock().unwrap().insert(n.into(), b.into());
+    }
+}
+fn make(t: &str, keep: Option<&dyn Keep>) -> Land {
     let d = LandDesc::parse(&[("valley.toml".into(), t.into())]).unwrap();
-    Land::new(d, &Sources { read: &|n| anyhow::bail!("no file {n}"), cache }).unwrap()
+    Land::new(d, &Sources { read: &|n| anyhow::bail!("no file {n}"), keep }).unwrap()
 }
 
 #[test]
@@ -94,14 +105,14 @@ fn the_edge_is_continuous_and_the_horizon_is_there() {
 }
 #[test]
 fn a_stored_land_is_the_same() {
-    let dir = std::env::temp_dir().join(format!("skald-land-{}", std::process::id()));
-    let (a, b) = (make(VALLEY, Some(dir.clone())), make(VALLEY, Some(dir.clone())));
+    let s = Shelf::default();
+    let (a, b) = (make(VALLEY, Some(&s)), make(VALLEY, Some(&s)));
+    assert_eq!(s.0.lock().unwrap().len(), 1);
     assert_eq!(a.field, b.field);
     for k in 0..60 {
         let p = Vec2::new(k as f32 * 19.0 - 600.0, k as f32 * 7.0 - 200.0);
         assert!((a.height(p, 0.25, Use::Walk) - b.height(p, 0.25, Use::Walk)).abs() < 0.02, "{p}");
     }
-    let other = make(&VALLEY.replace("height = 260", "height = 261"), Some(dir.clone()));
+    let other = make(&VALLEY.replace("height = 260", "height = 261"), Some(&s));
     assert_ne!(other.hash, a.hash);
-    std::fs::remove_dir_all(dir).unwrap();
 }

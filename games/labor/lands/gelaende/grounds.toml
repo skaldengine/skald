@@ -29,6 +29,6 @@ where = { slope = [38, 90] }
 
 [[ground]]
 name = "snow"
-material = { color = [0.86, 0.89, 0.94], rough = 0.6 }
+material = { set = "snow_fresh", size = 2 }
 where = { height = [560, 2000], slope = [0, 47] }
 soft = 0.25

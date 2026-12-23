@@ -5,7 +5,7 @@ use super::{
 };
 use crate::weather::Weather;
 use crate::{
-    assets::Assets,
+    assets::{Assets, Height},
     scene::{EntityDesc, PlaceDesc, Row, ScatterDesc, SceneDesc, quat_deg},
 };
 use anyhow::{Context, Result};
@@ -68,6 +68,7 @@ impl World {
         self.models = grounds(a, &mats);
         self.materials = mats.into_iter().map(|m| m.0).collect();
         self.scene = s;
+        self.follow_land(a, f)?;
         let sky = hash(&self.scene.weather);
         if sky != f.weather {
             self.weather = Weather::new(&self.scene, self.height.as_deref(), 0)?;
@@ -97,6 +98,27 @@ impl World {
             bad.get_or_insert(e);
         }
         bad.map_or(Ok(done), Err)
+    }
+    /// Ein geänderter Boden hebt alles neu, was auf ihm steht
+    fn follow_land(&mut self, a: &Assets, f: &mut Follow) -> Result<()> {
+        let old = self.height.as_ref().and_then(|h| h.country());
+        let new = self.scene.land.as_ref().map(|n| a.land(n)).transpose()?;
+        let same = match (old, &new) {
+            (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+            (a, b) => a.is_none() && b.is_none(),
+        };
+        if same {
+            return Ok(());
+        }
+        self.height = match new {
+            Some(c) => Some(Arc::new(Height::of_land(c))),
+            None => a.height.clone(),
+        };
+        self.phys.renew_soil();
+        let all = f.entity.iter_mut().chain(&mut f.scatter);
+        all.for_each(|o| o.key = 0);
+        f.weather = 0;
+        Ok(())
     }
     fn follow_entities(
         &mut self,

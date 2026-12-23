@@ -1,5 +1,5 @@
 //! Fertig gerechnete Raster aufheben. Der Name ist die Prüfsumme all dessen, wovon sie abhängen.
-use super::{Sources, make::Whole};
+use super::{Keep, Sources, make::Whole};
 use crate::{
     desc::{LandDesc, LayerKind, SplineDesc, SplineKind},
     field::Field,
@@ -9,7 +9,6 @@ use crate::{
 };
 use anyhow::{Context, Result};
 use glam::Vec2;
-use std::{io::Write, path::{Path, PathBuf}};
 use twox_hash::XxHash3_64;
 
 /// Ändert sich, wenn sich die Rechnung ändert
@@ -26,8 +25,8 @@ pub(super) fn hash(d: &LandDesc, from: &Sources) -> Result<u64> {
     }
     Ok(XxHash3_64::oneshot(text.as_bytes()))
 }
-pub fn file(dir: &Path, hash: u64) -> PathBuf {
-    dir.join(format!("{hash:016x}.land"))
+pub fn file(hash: u64) -> String {
+    format!("{hash:016x}.land")
 }
 struct Out(Vec<u8>);
 impl Out {
@@ -81,7 +80,7 @@ impl In<'_> {
         (head.len() == 2 && v.len() == n * n).then(|| Some(Field { n, lo: head[0], step: head[1], v }))
     }
 }
-pub(super) fn save(dir: &Path, hash: u64, w: &Whole) {
+pub(super) fn save(to: &dyn Keep, hash: u64, w: &Whole) {
     let mut o = Out(vec![]);
     o.field(Some(&w.field));
     o.field(w.shore.as_ref());
@@ -102,20 +101,12 @@ pub(super) fn save(dir: &Path, hash: u64, w: &Whole) {
     }
     o.num(w.notes.len());
     w.notes.iter().for_each(|n| o.text(n));
-    // Erst daneben schreiben, dann umbenennen: Ein halber Stand wird nie gelesen. Geht es schief, wird eben neu gerechnet
-    let done = file(dir, hash);
-    let part = done.with_extension(format!("part{}", std::process::id()));
-    let write = || -> Result<()> {
-        std::fs::create_dir_all(dir)?;
-        std::fs::File::create(&part)?.write_all(&zstd::bulk::compress(&o.0, 1)?)?;
-        Ok(std::fs::rename(&part, &done)?)
-    };
-    if write().is_err() {
-        let _ = std::fs::remove_file(&part);
+    if let Ok(b) = zstd::bulk::compress(&o.0, 1) {
+        to.put(&file(hash), &b);
     }
 }
-pub(super) fn load(dir: &Path, hash: u64) -> Option<Whole> {
-    let raw = zstd::stream::decode_all(std::fs::File::open(file(dir, hash)).ok()?).ok()?;
+pub(super) fn load(from: &dyn Keep, hash: u64) -> Option<Whole> {
+    let raw = zstd::stream::decode_all(&from.get(&file(hash))?[..]).ok()?;
     let mut i = In(&raw);
     let (field, shore) = (i.field()??, i.field()?);
     let mut lakes = vec![];

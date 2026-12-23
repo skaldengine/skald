@@ -30,7 +30,7 @@ pub struct Cooker {
 }
 
 /// Kennung einer Quelldatei: ändert sich, sobald die Datei neu geschrieben wird.
-pub(super) fn stamp(p: &Path) -> Option<String> {
+pub(crate) fn stamp(p: &Path) -> Option<String> {
     let m = std::fs::metadata(p).ok()?;
     Some(format!("{}-{}", m.len(), m.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_micros()))
 }
@@ -89,6 +89,10 @@ impl Cooker {
     /// Wo das Netz der Wege einer Szene liegt: beim Entwickeln, im fertigen Spiel
     pub fn nav_files(&self, scene: &str) -> [PathBuf; 2] {
         [&self.own, &self.cooked].map(|d| d.join(format!("nav_{scene}.nav")))
+    }
+    /// Wo fertig gerechnete Länder liegen: beim Entwickeln, im fertigen Spiel
+    pub fn land_dirs(&self) -> [PathBuf; 2] {
+        [self.own.clone(), self.cooked.clone()]
     }
     pub fn has_mesh(&self, name: &str) -> bool {
         let (a, b) = self.mesh_files(name);

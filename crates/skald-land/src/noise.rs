@@ -8,10 +8,6 @@ pub fn hash(x: i32, y: i32, seed: u32) -> u32 {
     h = (h ^ (h >> 12)).wrapping_mul(0x297A_2D39);
     h ^ (h >> 15)
 }
-/// Dieselbe Zahl zwischen 0 und 1
-pub fn hash01(x: i32, y: i32, seed: u32) -> f32 {
-    (hash(x, y, seed) >> 8) as f32 / 16_777_216.0
-}
 /// Mehrere unabhängige Zahlen aus einer
 pub fn next(h: &mut u32) -> f32 {
     *h = h.wrapping_mul(0x9E37_79B1).wrapping_add(0x7F4A_7C15);

@@ -58,7 +58,7 @@ mod tests {
             assert!(d.layer.iter().any(|l| l.kind == kind), "{kind:?}\n{}", k.text);
         }
         assert!(d.spline.iter().any(|s| s.is_road()) && d.region.iter().any(|r| r.name == "village"));
-        let l = Land::new(d, &Sources { read: &|_| anyhow::bail!("none"), cache: None }).unwrap();
+        let l = Land::new(d, &Sources { read: &|_| anyhow::bail!("none"), keep: None }).unwrap();
         // Die Straße endet im Dorf
         let road = l.lines.iter().find(|l| l.is("road")).unwrap();
         let village = Vec2::from(l.desc.region[0].place.at.unwrap());

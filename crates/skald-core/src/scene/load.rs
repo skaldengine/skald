@@ -26,15 +26,16 @@ struct Head {
     mood: Vec<MoodDesc>,
     script: Option<String>,
     height: Option<String>,
+    land: Option<String>,
     preload: Vec<String>,
     remember: Option<bool>,
     nav: Option<NavDesc>,
     sound: SceneSound,
     accept: Vec<AcceptDesc>,
 }
-pub const HEAD: [&str; 13] = [
-    "env", "sky", "weather", "camera", "fire", "mood", "script", "height", "preload", "remember", "nav", "sound",
-    "accept",
+pub const HEAD: [&str; 14] = [
+    "env", "sky", "weather", "camera", "fire", "mood", "script", "height", "land", "preload", "remember", "nav",
+    "sound", "accept",
 ];
 
 impl SceneDesc {
@@ -86,6 +87,7 @@ impl SceneDesc {
             }
         }
         s.prefabs = pre.done;
+        s.spread(a, name)?;
         Ok(s)
     }
     fn set_head<'t>(&mut self, f: &File<'t>, t: DeTable<'t>) -> Result<()> {
@@ -96,7 +98,7 @@ impl SceneDesc {
         (self.env, self.camera, self.fire) = (h.env, h.camera, h.fire);
         (self.sky, self.weather, self.mood, self.accept) = (h.sky, h.weather, h.mood, h.accept);
         (self.script, self.height, self.preload) = (h.script, h.height, h.preload);
-        (self.remember, self.nav, self.sound) = (h.remember, h.nav, h.sound);
+        (self.remember, self.nav, self.sound, self.land) = (h.remember, h.nav, h.sound, h.land);
         Ok(())
     }
     fn verify(&self, a: &Assets, name: &str) -> Result<()> {

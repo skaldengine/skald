@@ -184,7 +184,7 @@ mod tests {
     fn land(volume: &str) -> Land {
         let t = format!("size = 256\ngrid = 2\nbase = 20\n[[layer]]\nkind = \"peak\"\nat = [0, 0]\nradius = 90\nheight = 40\n{volume}");
         let d = LandDesc::parse(&[("a".into(), t)]).unwrap();
-        Land::new(d, &Sources { read: &|_| anyhow::bail!("none"), cache: None }).unwrap()
+        Land::new(d, &Sources { read: &|_| anyhow::bail!("none"), keep: None }).unwrap()
     }
     #[test]
     fn a_cave_opens_the_hill() {

@@ -21,6 +21,7 @@ pub use unsaved::Unsaved;
 use crate::{
     anim::motion::Libs,
     files,
+    land::Lands,
     save::Saves,
     settings::{Desk, Settings},
     text::Kit,
@@ -28,7 +29,7 @@ use crate::{
     ui::Font,
 };
 use anyhow::{Context, Result, anyhow, ensure};
-use cooker::stamp;
+pub(crate) use cooker::stamp;
 use glam::Vec3;
 use skald_asset::{Mesh, MeshInfo, Texture};
 use skald_render::MaterialDesc;
@@ -66,6 +67,8 @@ pub struct Assets {
     /// Bibliotheken aufgenommener Bewegungen
     pub libs: Libs,
     speech: speech::Cache,
+    /// Länder, die schon gerechnet sind
+    pub(crate) lands: Lands,
 }
 
 /// `game.toml` lesen. Fehlt sie, nennt die Meldung die vorhandenen Spiele.
@@ -111,6 +114,7 @@ impl Assets {
             surfaces: Default::default(),
             libs,
             speech: Default::default(),
+            lands: Default::default(),
         };
         a.desk.settings = Settings::new(&a)?;
         a.refresh_words()?;
@@ -151,6 +155,7 @@ impl Assets {
             desk: Desk::default(),
             speech: Default::default(),
             surfaces: Default::default(),
+            lands: Default::default(),
             root,
             game,
         }
@@ -239,6 +244,7 @@ impl Assets {
                 ensure!(all.insert(n.clone(), m).is_none(), "{f}: the material '{n}' already exists in another file");
             }
         }
+        all.extend(self.land_materials()?);
         Ok(all.into_iter().collect())
     }
 }

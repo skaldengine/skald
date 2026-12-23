@@ -65,6 +65,8 @@ pub struct SplineDesc {
     /// Querschnitt, der die Linie entlang gezogen wird
     pub profile: Vec<[f32; 2]>,
     pub material: String,
+    /// Material der Brücken, leer = wie die Fläche
+    pub bridge: String,
     pub sag: f32,
     /// Pflanzen bleiben so weit weg
     pub clear: f32,
@@ -94,6 +96,7 @@ impl Default for SplineDesc {
             kerb: None,
             profile: vec![],
             material: String::new(),
+            bridge: String::new(),
             sag: 0.0,
             clear: 1.0,
             place: vec![],
