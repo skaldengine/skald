@@ -6,7 +6,7 @@ Characters find their way, notice things, and decide what to do. Three layers, e
 |---|---|---|
 | Ways | A navigation mesh from terrain and colliders, `e:go_to(goal)` | [`[nav]`](#nav-in-the-scene-file), [`nav`](#nav-in-scripts) |
 | Senses | Sight, hearing, memory: who knows what about whom | [`e:senses`](#senses) |
-| Behaviour | Guard, fighter, archer, beast, civilian, or your own | [`skald/ai`](#behaviour-skaldai) |
+| Behaviour | Guard, fighter, archer, beast, pack, civilian, trader, or your own, from a [text file](#behaviour-as-a-text-file) or a script | [`skald/ai`](#behaviour-skaldai) |
 
 A scene without a `[nav]` table has none of this and pays nothing.
 
@@ -242,26 +242,158 @@ Steps and hits make noise by themselves: sneaking 2 m, walking 5 m, running 15 m
 |---|---|
 | `e:knows(other)` | `{ who, aware, level, seen, pos, vel, since, how, light, part }` or nil. `pos` is the last known place, `how` is `"sight"`, `"sound"` or `"told"` |
 | `e:known()` | The same for everybody it knows about, most important first |
-| `e:tell(other, pos, aware)` | Let it know about somebody |
+| `e:tell(other, pos, aware, ago)` | Let it know about somebody. With `ago` it has known for that many seconds, and no event is sent |
 | `e:forget(other)` | Without `other`: everybody |
+| `e.team` | Its team in the eyes of the others, `""` = nobody minds it. Can be set |
+| `e.watched` | Metres to the nearest camera, or on a server to the nearest character of a player |
+| `e.key` | The name under which a save finds it again, or nil |
 | `e.lit` | How bright is it here? For a stealth display |
 
 Events: `suspicious`, `spotted`, `lost`, `calm` and `heard` with `who`, `by`, `pos`.
 
 ## Behaviour: `skald/ai`
 
-`ai.update(dt)` once per frame in `tick`. With `skald/combat`, fighters made by the archetypes are updated there too.
+`ai.update(dt)` once per frame in `tick`. With `skald/combat`, fighters made by the archetypes are updated there too. A second call in the same frame does nothing. In a network game only the server thinks.
+
+### Behaviour as a text file
+
+`minds/<name>.toml` in the folder of the game says who somebody is, and a thing in the scene names the file. No script is needed.
+
+```toml
+# minds/captain.toml
+like = "guard"              # an archetype, or another file of this folder
+team = "fort"
+squad = "yard"
+hp = 110
+speed = 4.3
+drop = ["retreat"]          # options of the archetype it does without
+[[attacks]]
+clip = "slash"
+damage = 13
+reach = [0.8, 1.9]
+[tactics]
+flankers = 1
+morale = 0.3
+rally = "bell"
+[clips]
+calm = "stand"
+combat = "fight"
+hurt = "hit"
+death = "die"
+[[do]]                      # one more option
+what = "fetch_help"
+at = "alarm"
+hurt = 0.5
+```
+```toml
+# scenes/yard.toml
+[[entity]]
+name = "captain"
+character = "soldier"
+pos = [2, 0, 5]
+parts.mind = { is = "captain", route = ["gate", "well", [3, 0, 4]] }
+```
+
+A file takes everything from the one it is like; tables are mixed, lists replaced, `[[do]]` and `drop` are added to. Places are three numbers, the name of a thing or the name of a `[[nav.spot]]`. All files of the folder are checked as soon as one is used, and an unknown key is an error with the name of the file.
+
+`parts.mind` takes `is`, `team`, `squad`, `hp`, `route`, `post`, `yaw`, `home`, and in `set = { … }` everything else a file may say. From a script it is `ai.make(e, "captain", { route = { … } })`.
+
+As soon as one mind comes from a file, players without a team belong to `"player"`, so that somebody notices them. A player with the part [`health`](building-blocks.md#health) is hurt by blows and arrows too.
+
+#### `minds/<name>.toml`
+
+These keys go with every archetype. Those of the [archetype](#archetypes) itself, like `route` or `attacks`, stand beside them.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `like` | nothing but the blocks | An archetype or another file: `"guard"`, `"melee"`, `"archer"`, `"beast"`, `"pack"`, `"civilian"`, `"trader"` |
+| `team` | nobody minds it | Everybody of another team is an enemy |
+| `squad` | none | Those with the same word call and help each other |
+| `hp` | 60 | Health of whoever fights |
+| `poise`, `poise_regen` | 20, 8 | How much it takes before it stumbles, and how fast that comes back |
+| `search`, `lose` | 20, 3.5 | Seconds it searches, and seconds out of sight until it begins to |
+| `every` | 0.25 | Seconds between two decisions |
+| `home` | where it stands | A place it stays near or comes back to |
+| `help` | none | Kind of spot it runs to when it is alone, to call the others |
+| `drop` | none | Options of the archetype it does without (texts) |
+| `data` | none | Starting values of `me.data` |
+
+#### `[tactics]`
+
+| Key | Default | Meaning |
+|---|---|---|
+| `flankers` | 1 | How many go around the enemy |
+| `morale` | 0 | If only this share is left, they fall back. 0: they fight to the last |
+| `rally` | home of the first | Where they gather |
+| `regroup` | 15 | Seconds until they dare again |
+
+#### `[clips]`
+
+For characters without a script.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `calm` | none | Pose outside a fight. Needed if there is a `combat` |
+| `combat` | none | Pose while it fights or searches |
+| `hurt` | none | It stumbles |
+| `death` | none | It falls and stays there |
+
+#### Blocks
+
+| `what` | Keys |
+|---|---|
+| `patrol`, `post`, `roam` | `route`, `speed`, `wait` · `at`, `yaw` · `home`, `radius`, `speed`, `rest` |
+| `follow` | `who` (a name or `"leader"`), `right`, `back`, `speed`, `run`, `far` |
+| `routine`, `use` | `plan = [[6, "work"], [21, "sit"]]` · `spot`, `far`, `speed`, `stay = [from, to]` |
+| `tend` | `stall`, `open = [8, 19]`, `greet`, `lines`, `yaw` |
+| `investigate`, `search`, `stalk` | `speed`, `stay` · `speed`, `walk` · `speed` |
+| `flee`, `run_away` | `safe`, `shy`, `speed`, `scream`, `call` · `brave`, `together`, `speed` |
+| `fetch_help`, `fall_back` | `at`, `loud`, `alone`, `far`, `speed`, `secs` · `speed` |
+| `play` | `clip`, `secs`, `speed`, and `sends`, an event for your script with `me`, `who` and `foe` |
+| In a fight: `strike`, `close_in` | `attacks`, `combo`, `rest` · `reach`, `speed`, `walk`, `walk_below` |
+| `circle`, `surround`, `flank` | `range = [from, to]`, `speed`, for `circle` also `flank`, for `flank` also `reach` |
+| `retreat` | `below`, `speed` |
+| `shoot`, `take_position`, `use_cover`, `keep_watch` | `bow`, `arrow`, `speed`, `stay`, for `use_cover` also `duck` |
+
+#### `[[do]]`
+
+Every block also takes:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `what` | required | The block: `"patrol"`, `"post"`, `"roam"`, `"follow"`, `"routine"`, `"tend"`, `"investigate"`, `"search"`, `"flee"`, `"fetch_help"`, `"fall_back"`, `"stalk"`, `"run_away"`, `"play"`, `"use"`, `"strike"`, `"close_in"`, `"circle"`, `"surround"`, `"flank"`, `"retreat"`, `"shoot"`, `"take_position"`, `"use_cover"`, `"keep_watch"` |
+| `want` | its own | A fixed score. Idle things have 0.3, the shop 0.4, looking for somebody 0.65, a fight 0.85 |
+| `when` | always | Only in these moods: `["calm", "suspicious", "searching", "combat"]` (texts) |
+| `hurt` | 1 | Only below this share of health |
+| `near`, `beyond` | any distance | Only if the enemy is closer, or further away, than this, in metres |
+| `hours` | always | Only at this time of `ai.spots.hour`: `[22, 4]` |
+| `needs` | none | Only while these [switches](building-blocks.md#switch) are on (texts) |
+| `cooldown`, `lock` | 0, 0 | Seconds before it is possible again, and in which nothing interrupts it |
+| `name` | that of the block | Two blocks of the same kind need different names. The name of an option of the archetype replaces it |
+| `fight` | as the table above says | true: one of the choices inside the fight, false: beside it |
 
 ### Archetypes
 
 | | Options |
 |---|---|
-| `ai.guard(e, o)`, `ai.melee(e, o)` | `route = { … }` or `post`, `yaw`; `attacks` as in [`skald/combat`](scripting.md#skaldcombat) with `reach = { from, to }`; `speed`, `walk`, `combo`, `rest = { from, to }`, `ring`, `retreat` |
-| `ai.archer(e, o)` | `arrow` (model), `bow = { clip, at, damage, speed, range, every, spread }`, `post` or `route`, `stay = true` keeps the post |
+| `ai.guard(e, o)`, `ai.melee(e, o)` | `route = { … }` or `post`, `yaw`, otherwise it stays where it stands; `attacks` as in [`skald/combat`](scripting.md#skaldcombat) with `reach = { from, to }`; `speed`, `walk`, `combo`, `rest = { from, to }`, `ring`, `retreat` |
+| `ai.archer(e, o)` | `arrow` (model), `bow = { clip, at, damage, speed, range, every, spread }`, `post` or `route`, `stay = true` keeps the post, `cover = true` shoots from behind things: it waits where the enemy cannot see it, steps out, looses one arrow and goes back. `duck`: clip behind low things, without it only high ones count |
 | `ai.beast(e, o)` | `attacks`, `home`, `roam`, `brave` (share of health at which it runs) |
-| `ai.civilian(e, o)` | `plan = { { 6, "work" }, { 12, "talk" }, { 21, "sit" } }`, `safe` (kind of spot to hide at), `shy` |
+| `ai.pack(e, o)` | As a beast, with a `squad` of its own. The first one leads, the others follow. They close a ring around the prey, and who stands behind it snaps first. The more are near, the braver each one is; when four of ten are left, they leave |
+| `ai.civilian(e, o)` | `plan = { { 6, "work" }, { 12, "talk" }, { 21, "sit" } }`, `safe` (kind of spot to hide at), `shy`, `call` (metres in which its own people hear it and come) |
+| `ai.trader(e, o)` | `stall` (kind or name of a spot, `"trade"`), `open = { 8, 19 }`, `greet` (metres), `lines = { greet = { … }, bye = { … } }`, after closing time `plan`; `safe`, `call` |
 
-All of them: `team`, `hp`, `poise`, `squad`, `senses`, `search` (seconds), `data`, and `options`, a list of further options of your own.
+All of them: `team`, `hp`, `poise`, `squad`, `tactics`, `senses`, `search` (seconds), `lose` (seconds until it searches for somebody out of sight, 3.5), `data`, `help = "alarm"` (alone it first runs to a spot of this kind and calls everybody within 70 m), `options`, a list of further options of your own, `fight`, the same inside the fight, and `drop`, names of options it does without.
+
+A trader does not open a shop by itself. While somebody stands in front of the stall, `me.guest` is that person, and `me.open` says whether it is open at all:
+
+```lua
+on("ai:greet", function(ev) print(ev.who.name, "says", ev.line) end)
+function tick(dt)
+    local me = ai.of(world:find("maris"))
+    if me and me.open and me.guest and input:pressed("use") then open_shop() end
+end
+```
 
 ### Your own options
 
@@ -298,17 +430,33 @@ ai.mind(e, { team = "wild", options = { warm_up, … } })   -- from nothing
 |---|---|
 | `me.e`, `me.f`, `me.squad`, `me.data` | Entity, fighter, squad, a table for your own values |
 | `me.level` | `"calm"`, `"suspicious"`, `"searching"`, `"combat"` |
+| `me.role` | Its task in the squad: `"press"`, `"flank"`, `"cover"`, `"hold"` or nil |
 | `me.foe` | What it knows about the most important enemy, as from `e:knows`, or nil |
 | `me:reach(goal, options, max)` | `e:go_to` and wait. true when it got there |
 | `me:turn_to(p, rate)`, `me:scan(secs)` | Turn, look around |
 
-`ai.parts` has the options of the archetypes: `patrol(route)`, `post(pos, yaw)`, `investigate()`, `search()`, `close_in{ reach }`, `strike(attacks)`, `circle{ range }`, `retreat{ below }`, `flee{ safe }`, `routine(plan)`.
+`ai.parts` has the options of the archetypes: `patrol(route)`, `post(pos, yaw)`, `investigate()`, `search()`, `close_in{ reach }`, `strike(attacks)`, `circle{ range }`, `retreat{ below }`, `flee{ safe }`, `routine(plan)`, `roam{ home }`, `follow{ who }`, `flank{ range }`, `fall_back()`, `fetch_help{ at }`, `stalk()`, `run_away{ brave }`, `surround{ range }`, `shoot(bow, o)`, `take_position(bow, o)`, `use_cover(bow, o)`, `keep_watch()`, `tend{ open }`.
 
 As scripts, minds reload while the game runs.
 
 ### Squads and turns
 
 `squad = "yard"` puts characters into a squad. Who spots an enemy calls, and those within 30 m know a moment later. `ai.squad("yard"):formation("wedge", { gap = 1.5, speed = 2 })` makes the others follow the first: `"column"`, `"line"`, `"wedge"` or `{ { right, back }, … }`.
+
+Whoever fights in a squad has a task. It is given out anew every few seconds and shows up in `skald ai who`:
+
+| `me.role` | Who | What |
+|---|---|---|
+| `"press"` | The closest, as many as may strike at once | attack from the front |
+| `"flank"` | The next one, `flankers` of them | walks around the enemy and comes from the side. Among archers alone, one moves while the others shoot |
+| `"cover"` | Archers | shoot faster and keep the enemy busy |
+| `"hold"` | Everybody else | wait in a circle |
+
+When the enemy is lost, each one searches in a direction of its own, one of them where it was last heading.
+
+How many go around, and when a squad has had enough, is in [`[tactics]`](#tactics), or from a script `ai.squad("yard", { flankers = 2, morale = 0.4 })`.
+
+`ai.alarm(me, radius)` tells everybody of its team in this circle where the enemy is.
 
 Not everybody attacks at once. `ai.limit` says how many may, per enemy: `{ melee = 2, ranged = 2, charge = 1 }`. The others circle and wait. Your own options ask with `ai.ask(me, foe, "melee", priority)`, which is true while they have the turn, and give it back with `ai.free(me)`.
 
@@ -318,8 +466,14 @@ Not everybody attacks at once. `ai.limit` says how many may, per enemy: `{ melee
 
 ### Events
 
-`emit` from the module, received with `on`: `ai:level` (`me`, `level`, `was`, `foe`), `ai:hm` (noticed something), `ai:call` (calls the squad), `ai:fight`, `ai:loose` (arrow leaves the bow), `ai:shot` (arrow hits something fixed), `ai:scream`. All with `me` and `who`. Play voices and sounds there.
+`emit` from the module, received with `on`: `ai:level` (`me`, `level`, `was`, `foe`), `ai:hm` (noticed something), `ai:call` (calls the squad), `ai:fight`, `ai:loose` (arrow leaves the bow), `ai:shot` (arrow hits something fixed), `ai:scream`, `ai:say` (`what`: `"flank left"`, `"flank right"`, `"cover"`, `"spread out"`, `"fall back"`, `"alarm"`), `ai:alarm` (reached the bell, `heard`: how many know now), `ai:broken` (the squad falls back), `ai:greet` and `ai:bye` (a trader, `by`, `line`), `ai:fallen` (was dead in the save that is being loaded). All with `me` and `who`. Play voices and sounds there.
+
+### Saves
+
+Minds are part of a [save](saving.md): mood, what they know about whom and where, health, and the numbers, texts and booleans in `me.data`. The script or the scene makes them again as always, and each one goes on where it was. Whoever was dead gets `ai:fallen` instead of `death`, so that nothing is counted twice; with `clips.death` it lies down by itself. That holds for characters with a key, `e.key`.
 
 ## Cost
 
-COSTS
+Measured on the fort of the lab, 13 characters: 0.10 ms per tick for walking and 0.30 ms for posing. 200 walking characters take 0.52 ms.
+
+Characters look ten times per second, in turns, and only at enemies within range, so the cost grows with who can meet whom and not with how many there are. A mind decides four times per second, further than 60 m from every camera a third of that. Finding cover is the dearest single thing a mind does, and it does it once per hiding place.

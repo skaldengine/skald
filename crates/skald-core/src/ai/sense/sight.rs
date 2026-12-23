@@ -43,6 +43,7 @@ fn gaze(w: &World, e: &Entity, c: &Char) -> Vec3 {
     if to.dot(ahead) > 0.34 { to } else { (to + ahead * 1.5).normalize_or(ahead) }
 }
 impl Senses {
+    /// Wer an der Reihe ist, sieht sich alle an, die er nicht mag und die nah genug sind
     pub(super) fn watch(&mut self, w: &World, frame: u32) {
         let dt = w.dt * TURNS as f32;
         let seers: Vec<u32> = self.list.keys().copied().filter(|id| (frame + id).is_multiple_of(TURNS)).collect();
@@ -67,7 +68,7 @@ impl Senses {
             let foe = |m: &Mark| m.id != id && foes[side * n + m.team];
             // Erst einmal sieht er keinen mehr
             for ((_, of), t) in self.tracks.range_mut((id, 0)..=(id, u32::MAX)) {
-                if marks.binary_search_by_key(of, |m| m.id).is_ok_and(|k| foe(&marks[k])) {
+                if marks.binary_search_by_key(of, |m| m.id).ok().is_none_or(|k| foe(&marks[k])) {
                     (t.seen, t.part) = (false, 0.0);
                 }
             }

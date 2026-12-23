@@ -1,0 +1,132 @@
+//! Verhalten aus Textdateien, soweit es ohne Figur und ohne Wegenetz auskommt: Vorbilder, Bausteine, Bedingungen,
+//! Fehlermeldungen. Alles andere prüft der Testspieler `ki` im Labor.
+#[allow(dead_code)]
+mod hilfe;
+
+use hilfe::{game, run};
+use skald_core::script::Game;
+
+const CAPTAIN: &str = r#"
+like = "soldier"
+hp = 90
+drop = ["retreat"]
+[tactics]
+flankers = 2
+[[do]]
+what = "fetch_help"
+at = "bell"
+hurt = 0.5
+"#;
+const SOLDIER: &str = r#"
+like = "guard"
+team = "fort"
+hp = 40
+speed = 4.6
+[senses]
+range = 30
+[tactics]
+morale = 0.4
+[[attacks]]
+clip = "hit"
+damage = 12
+reach = [0.8, 2]
+[[do]]
+what = "play"
+sends = "yawn"
+when = "calm"
+cooldown = 5
+"#;
+
+#[test]
+fn a_mind_builds_on_another() {
+    let s = r#"
+        local minds = require("skald/ai/minds")
+        local kind, o = minds.read("captain")
+        assert(kind == "guard" and o.team == "fort" and o.hp == 90 and o.speed == 4.6)
+        assert(o.tactics.flankers == 2 and o.tactics.morale == 0.4 and o.senses.range == 30)
+        assert(#o["do"] == 2 and o["do"][1].what == "play" and o["do"][2].at == "bell" and o.like == nil)
+        -- Das Vorbild bleibt, wie es war
+        local _, base = minds.read("soldier")
+        assert(#base["do"] == 1 and base.hp == 40 and base.tactics.flankers == nil)
+        local _, own = minds.merged("captain", { hp = 5, senses = { fov = 90 } }, "test")
+        assert(own.hp == 5 and own.senses.fov == 90 and own.senses.range == 30)
+        assert(minds.read("beast") == "beast")
+    "#;
+    let files = [
+        ("scenes/s.toml", ""),
+        ("scripts/s.luau", s),
+        ("minds/captain.toml", CAPTAIN),
+        ("minds/soldier.toml", SOLDIER),
+    ];
+    let a = game("minds", &files);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    run(&mut g, &a, 1);
+}
+
+/// Ein Ding aus der Szene, das nur aus Bausteinen besteht: ruft alle halbe Sekunde, wenn der Schalter an ist
+#[test]
+fn blocks_run_under_their_conditions() {
+    let scene = r#"
+        [[entity]]
+        name = "beacon"
+        parts.mind = { is = "beacon", team = "sea" }
+    "#;
+    let beacon = r#"
+        [[do]]
+        what = "play"
+        name = "call"
+        sends = "ping"
+        secs = 0.5
+        needs = ["lamp"]
+        [[do]]
+        what = "play"
+        name = "night"
+        sends = "never"
+        want = 0.9
+        hours = [22, 4]
+    "#;
+    let s = r#"
+        ai = require("skald/ai")
+        parts = require("skald/parts")
+        pings, never = 0, 0
+        on("ping", function(ev) pings += 1 assert(ev.who.name == "beacon" and ev.me.kind == "beacon") end)
+        on("never", function() never += 1 end)
+    "#;
+    let a = game("blocks", &[("scenes/s.toml", scene), ("scripts/s.luau", s), ("minds/beacon.toml", beacon)]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    let n = |g: &mut Game, code: &str| g.eval(&format!("return {code}")).unwrap();
+    run(&mut g, &a, 60);
+    assert_eq!((n(&mut g, "pings"), n(&mut g, "world:find('beacon').team")), ("0".into(), "sea".into()));
+    assert!(n(&mut g, "ai.who('beacon').options[1].why").contains("lamp is off"));
+    g.eval("parts.signal('lamp', true)").unwrap();
+    run(&mut g, &a, 180);
+    let pings: f32 = n(&mut g, "pings").parse().unwrap();
+    assert!((3.0..=6.0).contains(&pings), "{pings}");
+    g.eval("ai.spots.hour = 23").unwrap();
+    run(&mut g, &a, 60);
+    assert_ne!(n(&mut g, "never"), "0");
+    g.eval("parts.remove(world:find('beacon'), 'mind')").unwrap();
+    assert_eq!(n(&mut g, "ai.of(world:find('beacon')) == nil and #ai.list == 0"), "true");
+}
+
+#[test]
+fn mistakes_in_minds_name_the_file() {
+    let bad = |text: &str| {
+        let scene = "[[entity]]\nname = \"bo\"\nparts.mind = { is = \"bad\" }\n";
+        let a = game("minds_bad", &[("scenes/s.toml", scene), ("scripts/s.luau", ""), ("minds/bad.toml", text)]);
+        Game::new(&a, "s", Default::default()).err().map(|e| format!("{e:#}")).unwrap_or_default()
+    };
+    for (text, words) in [
+        ("like = \"gard\"", ["minds/bad.toml", "nothing called 'gard'"]),
+        ("like = \"bad\"", ["minds/bad.toml", "nothing called 'bad'"]),
+        ("like = \"civilian\"\nsped = 2", ["minds/bad.toml", "sped"]),
+        ("like = \"guard\"", ["bo", "needs attacks"]),
+        ("like = \"guard\"\nattacks = [{ clip = \"a\", damage = 2 }]", ["minds/bad.toml", "reach"]),
+        ("[[do]]\nwhat = \"danse\"", ["do[1]", "no block 'danse'"]),
+        ("[[do]]\nwhat = \"roam\"\nwhen = [\"angry\"]", ["do[1] (roam)", "no mood 'angry'"]),
+        ("[[do]]\nwhat = \"use\"", ["do[1] (use)", "spot"]),
+    ] {
+        let e = bad(text);
+        assert!(words.iter().all(|w| e.contains(w)), "{text}: {e}");
+    }
+}

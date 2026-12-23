@@ -14,9 +14,9 @@ use super::{
     error::{bad, err},
 };
 use crate::{
-    phys::{Hit, Sight},
+    phys::{Hit, Sight, is_thing},
     scene::{ChainDesc, ColliderDesc, JointDesc, VehicleDesc, VolumeDesc, quat_deg},
-    world::{Blast, is_plant},
+    world::Blast,
 };
 use glam::Vec3;
 use mlua::{Lua, LuaSerdeExt, Table, UserDataMethods, Value};
@@ -88,8 +88,10 @@ pub(super) fn hit_table(lua: &Lua, h: Hit) -> R<Table> {
     // Ein Stamm im Land ist kein Ding, aber eine Pflanze
     if let Some(p) = with(lua, |w| w.scape.as_ref().and_then(|s| s.plant_of(h.entity)))? {
         t.set("plant", p.to_string())?;
-    } else if h.entity != 0 {
+    } else if is_thing(h.entity) {
         t.set("entity", handle(lua, h.entity)?)?;
+    } else if let Some(id) = with(lua, |w| w.sim.as_ref().and_then(|l| l.house_of(h.entity)))? {
+        t.set("building", id)?;
     }
     Ok(t)
 }
@@ -188,7 +190,7 @@ pub(super) fn world<U, M: UserDataMethods<U>>(m: &mut M) {
             .map(|t| t.id)
             .collect();
         ids.dedup();
-        ids.into_iter().filter(|i| *i != 0 && !is_plant(*i)).map(|i| handle(lua, i)).collect::<R<Vec<_>>>()
+        ids.into_iter().filter(|i| is_thing(*i)).map(|i| handle(lua, i)).collect::<R<Vec<_>>>()
     });
     m.add_method("rays", |lua, _, a: (Value, Vec<V3>, Option<f32>, Option<Table>)| rays::rays(lua, a));
     m.add_method("sweep", |lua, _, t: Table| {

@@ -41,6 +41,7 @@ Whoever stands on the plate opens the gate. A thing can have several parts, one 
 | [`mover`](#mover) | travels along a path: lifts, platforms, patrols |
 | [`spin`](#spin-and-bounce) | turns and floats |
 | [`bounce`](#spin-and-bounce) | throws up whoever steps on it |
+| [`mind`](#mind) | thinks for itself: guard, archer, pack, trader, or a file from `minds/` |
 
 ### In scripts
 
@@ -241,6 +242,10 @@ Characters on it ride along.
 ### spin and bounce
 
 `parts.spin = { speed = 90, float = 0.1, every = 3 }`: degrees per second, height of the floating in metres, seconds for one up and down. `parts.bounce = { up = 11, push = [0, 0, 0], reach = 0.8 }`: upward speed in m/s.
+
+### mind
+
+`parts.mind = { is = "guard", team = "fort", route = [[0, 0, 4], [6, 0, 4]], set = { attacks = [ … ] } }` gives a character a head of its own. `is` is an archetype or a file `minds/<name>.toml`, see [Characters that think](ai.md#behaviour-as-a-text-file). The scene needs a `[nav]` table. Other keys: `squad`, `hp`, `post`, `yaw`, `home`. From a script, `require("skald/ai").of(e)` is the mind from the first frame on.
 
 ## skald/player
 

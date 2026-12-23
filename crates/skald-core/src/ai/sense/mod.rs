@@ -112,6 +112,9 @@ impl Senses {
         let own = self.profiles.get(&id).map(|p| &p.team[..]).filter(|t| !t.is_empty());
         own.or_else(|| self.list.get(&id).map(|s| &s.team[..])).unwrap_or("")
     }
+    pub fn set_team(&mut self, id: u32, team: String) {
+        self.profiles.entry(id).or_default().team = team;
+    }
     pub fn hostile(&self, a: u32, b: u32) -> bool {
         self.foes(self.team(a), self.team(b))
     }
@@ -152,6 +155,12 @@ impl Senses {
         }
         (t.aware, t.at, t.time, t.how) = (t.aware.max(aware), at, now, how);
     }
+    /// Was er gerade erfuhr, wusste er schon: niemandem melden
+    pub fn settle(&mut self, who: u32, of: u32) {
+        if let Some(t) = self.tracks.get_mut(&(who, of)) {
+            t.level = level(t.aware);
+        }
+    }
     /// Vergessen und melden
     fn judge(&mut self, w: &mut World) {
         let (now, dt) = (w.time, w.dt);
@@ -164,7 +173,7 @@ impl Senses {
             } else if t.level < 2 && since > 1.5 {
                 t.aware = (t.aware - dt / 7.0).max(0.0);
             }
-            let level = if t.aware >= 1.0 { 2 } else { u8::from(t.aware >= DOUBT) };
+            let level = level(t.aware);
             if level > t.level {
                 w.events.push(note(if level == 2 { "spotted" } else { "suspicious" }, *who, *of, t));
                 t.level = level;
@@ -176,6 +185,9 @@ impl Senses {
         self.tracks.retain(|_, t| t.aware > 0.0 || t.level > 0);
         self.heard.retain(|h| now - h.time < 2.0);
     }
+}
+fn level(aware: f32) -> u8 {
+    if aware >= 1.0 { 2 } else { u8::from(aware >= DOUBT) }
 }
 fn note(kind: &'static str, who: u32, by: u32, t: &Track) -> Event {
     Event::Note { kind, who, by, pos: t.at, name: t.how.into(), value: t.aware }
