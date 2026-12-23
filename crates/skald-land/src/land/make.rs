@@ -39,7 +39,7 @@ impl Land {
             lines.push(Line::new(&s.name, s.kind, Way::new(s, |_, _| 0.0)?, s.clone()));
         }
         let image = |d: &LayerDesc| Heights::new(d, desc.size, &(from.read)(&d.file)?);
-        let hash = cache::hash(&desc, from)?;
+        let hash = cache::hash(&desc, on[..split].last().map_or(0, |l| l.0 + 1), from)?;
         let mut late = vec![];
         let mut early = vec![];
         let whole = match from.keep.and_then(|c| cache::load(c, hash)) {

@@ -185,10 +185,10 @@ impl Plants {
             let wind;
             (wind, i.rt, i.tint) = if grass {
                 let t = self.flora.grasses[p.kind as usize].desc.tint;
-                (true, false, [t[0], t[1], t[2], 0.0])
+                (true, false, dyed(t))
             } else {
                 let k = &self.flora.kinds[p.kind as usize].desc;
-                (k.wind, k.rt, [k.tint[0], k.tint[1], k.tint[2], 0.0])
+                (k.wind, k.rt, dyed(k.tint))
             };
             if wind {
                 i.flags |= I_WIND;
@@ -197,6 +197,10 @@ impl Plants {
             out.push(i);
         }
     }
+}
+/// Farbe eines Dings: Der vierte Wert sagt, wie stark sie wirkt
+fn dyed(t: [f32; 3]) -> [f32; 4] {
+    [t[0], t[1], t[2], (t != [1.0; 3]) as u8 as f32]
 }
 fn sow(land: &Land, flora: &Flora, k: Key) -> Vec<Sown> {
     let (lo, edge) = (k.lo(), RINGS[k.ring as usize].0);

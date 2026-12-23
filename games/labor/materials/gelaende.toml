@@ -1,0 +1,9 @@
+# Scene gelaende. The grounds of the landscape are in lands/gelaende/grounds.toml
+[gelaende_road]
+a = { set = "gelaende_road", size = 1, uv = true, depth = 0.02 }
+moss = 0
+wear = 0
+[gelaende_stone]
+a = { set = "geometrie_rock_pitted_mossy", size = 2.4, bump = 1.2 }
+b = { set = "geometrie_mossy_rock", size = 1.7 }
+moss = 0.4

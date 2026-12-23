@@ -15,13 +15,14 @@ Skald is about 17,000 lines of Rust, Slang and Luau. It targets one kind of game
 | `skald-gpu` | A thin Vulkan 1.3 layer over `ash`: memory, bindless resources, automatic image transitions, acceleration structures, pipelines with hot reload, GPU timing |
 | `skald-asset` | Cooks source meshes and PNG textures into GPU-ready files |
 | `skald-render` | The frame: resources, passes, limits, quality settings |
+| `skald-land` | [Landscapes](land.md) from text: height, ground, rivers, roads, plants, maps. Plain functions without the engine. |
 | `skald-nav` | Navigation mesh, path search, avoidance and air space as plain functions, without knowing the engine |
 | `skald-sound` | The mixer: voices, buses, reverberation, head filters, computed sounds, music, reading and writing sound files. Knows nothing about games. |
 | `skald-core` | The game: scenes, world, scripting, animation, physics, sound, particles, interface, input. Knows nothing about Vulkan. |
 | `skald-edit` | Edits the text files of a game without touching what nobody changed: things with stable numbers, undo, merging with changes from outside. Used by `skald scene`, not part of a finished game. |
 | `skald-cli` | The `skald` binary: window, dev mode, commands, tests, packaging, MCP server |
 
-Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-core` also uses `skald-sound`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. The shaders are in `shaders/`.
+Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-core` also uses `skald-sound`, and both it and `skald-render` use `skald-land`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. The shaders are in `shaders/`.
 
 Third-party libraries cover the parts that are not specific to this engine: `rapier3d` for physics, `cpal`, `symphonia` and `libopus` for reaching the sound device and unpacking sound files, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads.
 
@@ -147,6 +148,14 @@ Footsteps, falls and blade tips press stamps into the trail map. The terrain sha
 ## Terrain
 
 Terrain is an ordinary mesh that goes through the same cluster pipeline, drawn with a material whose `special` is `terrain`. It mixes fresh snow, packed snow, one ground layer and rock on steep slopes, controlled by vertex colours, and can show real depth through parallax mapping. Tracks press the mesh down only if its first material is called `terrain`. Beside the mesh there is a height map. Characters walk on it and on fixed colliders. A game without one has flat ground at height 0.
+
+## Landscapes
+
+A [landscape](land.md) has no mesh and no height map in a file. `skald-land` computes the height of any place from the text: first everything that needs the whole land at once (rain, rivers, lakes, moisture, light) on a grid of up to 4096 × 4096 points, which is kept in `cache/cooked`, then roads, cliffs and roughness for each place on its own. Characters, plants and pictures ask the same function and therefore agree.
+
+For the picture, a tree of square tiles covers the land out to the horizon. Each has 57 × 57 vertices and a skirt, all share one set of clusters and indices, so a tile is only 100 KB of vertices in a slot of a large buffer. Threads of their own compute the tiles, and ray tracing gets a structure per tile. A vertex carries both its own place and the one it would have in the next coarser tile. The vertex shader moves between the two with the distance, so when four tiles become one nothing moves at all. What the ground is made of is decided per pixel in `land.slang`: up to eight materials by weights in the vertices, blended by their relief.
+
+Plants are sown in cells by the same rules on every computer. The rings of cells around the camera hold small plants close by and trees far away. Nothing of it is stored; a plant is known by its kind and its place in the grid, which is all a saved game has to remember.
 
 ## Streaming
 

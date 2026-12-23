@@ -41,6 +41,8 @@ Files that are missing in both places are named by `skald check`.
 
 A scene with ground of its own, a cave for instance, names it the same way: `height = "cave.hgt"`. `""` means flat ground at height 0.
 
+Instead of a height map a scene can stand on a whole landscape from `lands/`: `land = "valley"`, above the first table. It brings its ground, roads, rivers, lakes and plants, see [Landscapes](land.md). A scene has either `land` or `height`. Everything with `ground = true` stands on it. A scene that is used as a [zone](#zone-parts-of-a-large-world) cannot have a land.
+
 With [`load = "scene"`](#gametoml) a scene also names what only its script uses, above the first table: `preload = ["hero", "lantern", "cloth_red"]`. Each entry is a model, a character, a [prefab](#prefab-a-group-of-things-as-one) or a material. Without it, `world:spawn` reports what is missing, and `skald check` finds it before you do.
 
 ### A scene in several files

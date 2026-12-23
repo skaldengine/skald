@@ -1,7 +1,5 @@
 # Land
 
-> Being built. The interface on this page is what other parts can count on, not everything works yet.
-
 A land is a landscape described by a text file: its shape, its ground, its roads and rivers, what grows on it. It can be 16 × 16 km large and is still 25 cm fine where the camera stands. Nothing is modelled and nothing is baked by hand, a saved file is visible a moment later.
 
 ```toml
@@ -97,7 +95,7 @@ Layers are like those of a picture: each changes what the ones before it made, n
 | `plateau` | A flat top or a clearing with an even floor | `at`, `radius` 120 or `area`, `height` (otherwise what is there), `soft` 40 |
 | `valley` | A trough along a line | `rows`, `width` 200, `depth` 60, `soft` 1.0 (0 = canyon, 1 = round) |
 | `terraces` | Steps | `step` 12, `sharp` 0.7 |
-| `cliff` | A step along a line, the ground to its left stays | `rows`, `height` 30, `soft` 4 |
+| `cliff` | A step along a line. The ground to its left stays, the ground to its right sinks by `height` and comes back over about 14 times that | `rows`, `height` 30, `soft` 4 |
 | `sea_floor` | Lets the edge sink into the sea: an island | `width` 500, `depth` 40 |
 | `image` | Real heights, see [Real heights](#real-heights) | `file`, `height` `[0, 100]`, `at`, `span` |
 | `erosion` | Rain: gullies, valleys, fans of gravel | `amount` 1.0, `rock` 0.4 (how hard), `fine` 1.0 (narrow gullies) |
@@ -216,8 +214,9 @@ side = 4.2                     # to the right of the middle, negative = left
 | `paint` | `""` | Name of a `[[ground]]` on the shoulders, or all of it if there is no `surface` |
 | `surface` | `""` | Material of a strip that lies on the ground. `u` runs across from 0 to 1, `v` along in metres divided by `tile`. |
 | `tile` | 6 | Length of one repetition of the surface |
-| `kerb` | – | `{ width = 0.8, height = 0.05, material = "kerb", inside = true, outside = false }`, only in bends tighter than `radius = 200` |
-| `profile` | – | Cross section pulled along the line: `[[x, y], …]` with `material`. Walls, rails, ditches, ropes. |
+| `kerb` | – | `{ width = 0.8, height = 0.05, material = "kerb", inside = true, outside = false }`, only in bends tighter than `radius = 200`. Its material repeats every 2 m |
+| `bridge` | like `surface` | Material of its bridges. Wherever a road or path crosses a river or a lake it gets one by itself. |
+| `profile` | – | Cross section pulled along the line: `[[x, y], …]` with `material`. Walls, rails, ditches, ropes. Walls and cables have one of their own if nothing is given. |
 | `sag` | 0 | A cable hangs through between two points, in metres |
 | `clear` | 1 | Plants keep this distance from its edge |
 | `place` | – | Things along it: `model`, `every`, `side`, `turn`, `pitch` (follow the slope, true), `from`, `to`, `scale`, `collider`, `jitter` |
@@ -231,7 +230,7 @@ local p = road:at(s + 30)                  -- p.pos, p.dir, p.right, p.up, p.wid
 print(road.length, road.closed)
 ```
 
-`p.curve` is 1 / radius of the bend, positive to the right. `side` beyond ± `p.width / 2` is off the road. A search costs under a microsecond. `road:nearest(pos, s)` with the last `s` stays on the same stretch where a road crosses itself.
+`p.curve` is 1 / radius of the bend, positive to the right. `side` beyond ± `p.width / 2` is off the road. A search costs under a microsecond. `road:nearest(pos, s)` with the last `s` stays on the same stretch where a road crosses itself. Its third value is the distance to the middle, which past the ends is more than `side`.
 
 In Rust the same is `skald_land::Way`: `at(s) -> Spot`, `nearest(p) -> Near`, `points()`, one point per half metre. The crate knows nothing about the engine, so `skald-drive` and others can use it in their tests. `Way::new(&SplineDesc, |x, z| height)` makes one from points alone.
 
@@ -340,7 +339,7 @@ weather = { fog = 0.03, rain = 0.4 }
 sound = "moor_wind"
 ```
 
-A region blends in with the camera, as [moods](picture.md#moods) do. Entering and leaving is the event `region` with `name` and `here`.
+`weather` takes the keys of a [weather state](weather.md), and `base = "rain"` starts from one that exists. A region blends in with the camera, as [moods](picture.md#moods) do. Entering and leaving is the event `region` with `name` and `here`.
 
 ## In scripts
 

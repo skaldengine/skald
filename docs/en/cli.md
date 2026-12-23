@@ -186,6 +186,20 @@ Says what this computer can do and what it lacks. With `--report` it renders the
 
 Compares fixed views with stored pictures. See [Comparing pictures](testing.md#comparing-pictures).
 
+### `skald land`
+
+For [landscapes](land.md), without a window and without the graphics card. `--land NAME` chooses the file in `lands/`, otherwise the only one or that of the start scene is used.
+
+```sh
+skald land describe                       # heights, rivers, roads, ground, plants, views, what looks wrong
+skald land map --show plants              # with contour lines, to cache/land/<name>.png
+skald land map --at 200,-400 --size 500   # a part of it
+skald land at 120 -40                     # everything about one place, and why
+skald land section -400,0 600,120         # a cut through it
+skald land flat 60 40                     # where a place of this size fits
+skald land sketch "river from the north, village on the plateau"   # writes a land file
+```
+
 ### `skald scene`
 
 Edits the text files of a scene thing by thing. Comments, order and formatting stay as they are: changing a position changes one line. A running dev mode reloads the result. Works without a graphics card and answers with JSON.

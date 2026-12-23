@@ -14,12 +14,28 @@ use twox_hash::XxHash3_64;
 /// Ändert sich, wenn sich die Rechnung ändert
 const VERSION: u32 = 1;
 
-pub(super) fn hash(d: &LandDesc, from: &Sources) -> Result<u64> {
-    // Boden, Pflanzen und Gegenden ändern die Form nicht
-    let shape = LandDesc { ground: vec![], biome: vec![], region: vec![], volume: vec![], ..d.clone() };
+/// `early` Ebenen fragen das Raster oder rechnen darauf
+pub(super) fn hash(d: &LandDesc, early: usize, from: &Sources) -> Result<u64> {
+    let mut layer = d.layer[..early].to_vec();
+    layer.iter_mut().for_each(|l| l.water = None);
+    // Linien zählen nur, wenn eine Ebene nach ihnen fragt. Boden, Pflanzen und Gegenden ändern die Form nie
+    let asks = layer.iter().filter(|l| !l.off).any(|l| {
+        let w = &l.place;
+        !w.near.is_empty() || !w.away.is_empty() || w.moist.is_some() || w.light.is_some() || w.curve.is_some()
+    });
+    let shape = LandDesc {
+        size: d.size,
+        seed: d.seed,
+        base: d.base,
+        grid: d.grid,
+        sea: d.sea,
+        spline: if asks { d.spline.clone() } else { vec![] },
+        layer,
+        ..LandDesc::default()
+    };
     let mut text = toml::to_string(&shape).context("the land cannot be written down")?;
     text.push_str(&format!("#{VERSION}"));
-    for l in d.layer.iter().filter(|l| l.kind == LayerKind::Image && !l.off) {
+    for l in shape.layer.iter().filter(|l| l.kind == LayerKind::Image && !l.off) {
         let b = (from.read)(&l.file).with_context(|| format!("[[layer]] '{}'", l.name))?;
         text.push_str(&format!("#{:x}", XxHash3_64::oneshot(&b)));
     }

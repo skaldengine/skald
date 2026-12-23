@@ -3,6 +3,7 @@ mod build;
 mod check;
 mod compare;
 mod docs;
+pub mod land;
 pub mod listen;
 pub mod motions;
 pub mod pack;

@@ -5,6 +5,9 @@ width = 6.5
 grade = 11
 camber = 5
 paint = "gravel"
+surface = "gelaende_road"
+tile = 12
+bridge = "gelaende_stone"
 rows = """
 -1500  -40
 -1050  190

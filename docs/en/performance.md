@@ -105,6 +105,14 @@ All pipelines are built before the first frame, with a progress bar, and the dri
 
 `skald play --bot NAME --bench 60 --no-vsync` lists the slowest frames. `step_ms` is the time in scripts and physics, `draw_ms` the time for preparing the picture, `wait_ms` the time spent waiting for the graphics card, its driver and the screen, `slower_passes` what took longer there than usual. A long `step_ms` at a scene change means that the scene was not [prepared](scripting.md#scene-changes).
 
+## Land
+
+`skald perf` lists under `land` how many tiles of a [landscape](land.md) are drawn, how many are being computed, and how many plants stand around the camera. A scene without a `land` pays for none of it.
+
+- The first start computes the whole landscape once and keeps it in `cache/cooked`. Later starts read it. Roads, grounds, plants, regions and every layer after the last river or erosion can be changed without computing it again.
+- `grid` decides how long that takes, `cell` how many tiles there are close to the camera.
+- Plants cost by `far` and `per_m2`: twice as far is four times as many. Small things need no more than 60 to 100 m.
+
 ## Fixed limits
 
 | | |
