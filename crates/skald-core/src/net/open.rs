@@ -105,6 +105,7 @@ impl Net {
             game: number(&self.game),
             version: self.version,
             players,
+            per_address: self.rules.desc.per_address,
             password: password(&o.password),
             tokens: o.tokens,
             rate: self.rules.desc.budget as f64 * 1200.0,
@@ -249,14 +250,21 @@ impl Net {
     }
     /// Dieses Spiel in einem anderen Verzeichnis eintragen als dem aus `net.toml`
     pub fn list_at(&mut self, at: SocketAddr) {
-        let door = match &mut self.role {
+        if let Some(d) = self.door() {
+            d.listing = Some(Listing::new(at));
+        }
+    }
+    /// Die Tür dieses Spiels, wenn es Gäste hereinlässt
+    pub(super) fn door(&mut self) -> Option<&mut Host> {
+        match &mut self.role {
             Role::Serve(s) => Some(&mut s.door),
             Role::Roll(r) => r.host(),
             _ => None,
-        };
-        if let Some(d) = door {
-            d.listing = Some(Listing::new(at));
         }
+    }
+    /// Wer ausgesperrt war, darf wieder herein
+    pub fn pardon(&mut self) {
+        self.door().map_or((), Host::pardon);
     }
     /// Adresse des Verzeichnisses aus `net.toml`
     fn directory(&self) -> Option<SocketAddr> {

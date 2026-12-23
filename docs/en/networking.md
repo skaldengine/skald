@@ -78,6 +78,7 @@ Without a connection the same script runs as if you were alone on your own serve
 |---|---|---|
 | `model` | `"server"` | `"server"` or `"rollback"` |
 | `players` | 8 | Most players at once. Up to 64, with `rollback` up to 8 |
+| `per_address` | 8 | Most players from one internet address, so that one person cannot take all places. This computer does not count. 0: no limit, for example for a school behind one line |
 | `tick` | 60 | Steps per second of the server, and of everybody with `rollback` |
 | `send` | 30 | Snapshots per second to each client |
 | `budget` | 64 | Most kB per second to each client. The engine sends less if the line is worse |
@@ -155,7 +156,8 @@ A value outside its range is clamped, a value of a wrong type is an error that n
 | `net.rewind(p, f)` | Server: call `f` with all shared figures standing where player `p` saw them. Elsewhere it just calls `f` |
 | `net.after(seconds, f)` | Call `f` later, in game time. Returns a function that cancels it. Also works with `rollback` |
 | `net.add_bot(name)` | Server: a player without a person, moved by your script. Returns the player, or `nil` if the game is full. Their `bot` is true, and `join` comes as for everybody. Bots take the last places, people the first. If the game is full, the last bot leaves for a person |
-| `net.kick(p, text)` | Server: remove a player, also a bot |
+| `net.kick(p, text, { ban = 600 })` | Server: remove a player, also a bot. With `ban` nobody comes in from the address of this player for so many seconds. The server forgets it when it ends |
+| `net.pardon()` | Server: let everybody in again who was banned |
 | `net.stats()` | Ping, loss, kB per second, corrections, delay |
 
 | Event | Where | |
@@ -281,6 +283,6 @@ The test ends with the first `fail`, or when all clients have passed.
 
 Every connection is encrypted (Noise `NXpsk2` with X25519, ChaCha20-Poly1305 and BLAKE2s). An invitation, the local network and the directory carry the key of the server, so nobody in between can pretend to be it. With an address alone the connection is encrypted, but the client has to trust whoever answers. A password is part of the encryption and is never sent.
 
-A server answers a stranger with less than it received and remembers nothing until the sender has proved its address. Each address and the server as a whole have limits for new connections and packets. A client can only send input and the messages that `net.toml` allows, in the types and as often as it says. Whatever a client sends that does not fit is dropped and counted, and somebody who keeps doing it is thrown out.
+A server answers a stranger with less than it received and remembers nothing until the sender has proved its address. Each address and the server as a whole have limits for new connections and packets. A client can only send input and the messages that `net.toml` allows, in the types and as often as it says. Whatever a client sends that does not fit is dropped and counted, and somebody who keeps doing it is thrown out. If a message names an entity its sender may not see, the script gets `nil` in its place. Names of players and games arrive without control characters and without characters that nobody can see.
 
 Treat values in messages as wishes: check in the script whether the player may do that now. The engine knows the types, not the rules of your game.

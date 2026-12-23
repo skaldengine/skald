@@ -5,6 +5,7 @@ mod show;
 use super::{
     Deed, FINE, Net, Player, Role,
     letters::{Letter, SAY, STATE, mark},
+    moment::moment,
     own::{Own, Pin},
     stage::led,
     walk::Settled,
@@ -254,7 +255,7 @@ impl Net {
     pub fn ask(&mut self, message: usize, args: Vec<Value>) {
         let m = &self.rules.messages[message];
         let Some(f) = self.role.follow() else { return };
-        let at = (f.shown * 16.0) as u32;
+        let at = moment(f.shown);
         let mut b = Letter::Say { message, at, args }.write(&self.rules);
         let (Some((_, epoch)), Some(c)) = (f.here, f.door.conn()) else { return };
         if m.reliable {

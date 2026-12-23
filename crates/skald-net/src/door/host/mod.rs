@@ -163,10 +163,9 @@ impl Host {
         }
     }
     fn data(&mut self, data: &[u8], from: SocketAddr, now: Time) {
-        if let Some(s) = self.at.get(&from).and_then(|k| self.seats[*k].as_mut()) {
-            if s.receive(data, now) {
-                return;
-            }
+        let seat = self.at.get(&from).and_then(|k| self.seats[*k].as_mut());
+        if seat.is_some_and(|s| s.receive(data, now)) {
+            return;
         }
         // Jemand, der sich gerade anmeldet
         if let Some(k) = self.pending.iter_mut().position(|p| p.from == from && p.conn.receive(data, now)) {

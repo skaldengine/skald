@@ -1,15 +1,13 @@
 //! Die geteilten Dinge einer Welt: welche es sind, wem sie gehören und welche eigenen Werte sie tragen. Gilt mit und
 //! ohne Verbindung, nur schickt ohne eine niemand etwas davon weg.
-use super::{
-    Deed,
-    cells::{F, same_since, value},
-    follow::plain,
-    rules::{Rules, Whom},
-};
+mod collect;
+
+use super::{Deed, follow::plain, rules::Rules};
 use crate::{
     scene::{EntityDesc, Scale},
     world::World,
 };
+use collect::Rest;
 use glam::Vec3;
 use skald_net::share::{Birth, Shelf, Texts, Value};
 use std::{
@@ -32,6 +30,7 @@ pub struct Live {
     /// Zählt Sprünge an einen anderen Ort, damit niemand dazwischen etwas gleiten sieht
     leap: u8,
     last: Vec3,
+    rest: Rest,
     /// Im letzten Bild stand es dort, wo es vermutlich ist, weil der nächste Stand auf sich warten ließ
     pub guess: bool,
 }
@@ -92,7 +91,9 @@ impl Stage {
     }
     pub fn enter(&mut self, ent: u32, net: u16, sort: usize, birth: Birth, last: Vec3) {
         let own = blank(&self.rules.plans[sort].fields[self.rules.sorts[sort].own..], &self.shelf.texts);
-        self.live.insert(ent, Live { sort, net, own, owner: None, figure: false, birth, leap: 0, last, guess: false });
+        let (rest, guess) = (Rest::default(), false);
+        let l = Live { sort, net, own, owner: None, figure: false, birth, leap: 0, last, rest, guess };
+        self.live.insert(ent, l);
         self.nets.insert(net, ent);
     }
     pub fn forget(&mut self, ent: u32) -> Option<Live> {
@@ -137,88 +138,22 @@ impl Stage {
     pub fn put(&mut self, ent: u32, field: usize, v: &Value, deeds: &mut Vec<Deed>) -> Result<bool, String> {
         let Some(l) = self.live.get_mut(&ent) else { return Ok(false) };
         let f = &self.rules.plans[l.sort].fields[self.rules.sorts[l.sort].own + field];
-        let v = round(&f.kind, v, &mut self.shelf.texts)?;
+        let v = round(&f.kind, v)?;
         let new = l.own[field] != v;
         if new {
+            l.rest.new = true;
             let old = std::mem::replace(&mut l.own[field], v.clone());
             deeds.push(Deed::Field { ent, field, new: v, old });
         }
         Ok(new)
     }
     pub fn put_state(&mut self, k: usize, v: &Value, deeds: &mut Vec<Deed>) -> Result<(), String> {
-        let v = round(&self.rules.state().fields[k + 1].kind, v, &mut self.shelf.texts)?;
+        let v = round(&self.rules.state().fields[k + 1].kind, v)?;
         if self.state[k] != v {
             let old = std::mem::replace(&mut self.state[k], v.clone());
             deeds.push(Deed::State { field: k, new: v, old });
         }
         Ok(())
-    }
-    /// Der Stand aller Dinge kommt ins Regal. `figures`: Figur je Platz
-    pub fn collect(&mut self, w: &World, figures: &[(usize, u32)]) {
-        self.shelf.now = (self.secs * FINE).round() as u32 + 2;
-        let dt = (self.secs - std::mem::replace(&mut self.taken, self.secs)).max(1e-3) as f32;
-        let team = |ent: u32| {
-            let l = self.live.get(&ent)?;
-            Some(&l.own[self.rules.sorts[l.sort].team? - self.rules.sorts[l.sort].own])
-        };
-        let teams: Vec<(usize, Value)> = figures.iter().filter_map(|(k, e)| Some((*k, team(*e)?.clone()))).collect();
-        let nets: &dyn Fn(u32) -> Option<u16> = &|id| self.live.get(&id).map(|l| l.net);
-        let mut puts = Vec::with_capacity(self.live.len());
-        for (ent, l) in &self.live {
-            let (Some(e), Some(t)) = (w.get(*ent), self.shelf.get(l.net)) else { continue };
-            let (plan, sort) = (&self.rules.plans[l.sort], &self.rules.sorts[l.sort]);
-            let way = e.pos - l.last;
-            let leap = way.length() > (JUMP * dt).max(1.0);
-            let vel = if leap { Vec3::ZERO } else { way / dt };
-            let count = (l.leap + leap as u8) % 16;
-            let mut c = t.now().to_vec();
-            let old = sort.parts[F::Since as usize].map(|k| (plan.fields[k].at, c[plan.fields[k].at]));
-            let mut clip = sort.parts[F::Clip as usize].map(|k| c[plan.fields[k].at]);
-            c[plan.fields[0].at] = l.owner.map_or(0, |k| k as i32 + 1);
-            c[plan.fields[1].at] = l.figure as i32;
-            puts.push((*ent, l.net, e.pos, leap, count));
-            for f in F::ALL {
-                let Some(k) = sort.parts[f as usize] else { continue };
-                if let Some(v) = value(f, e, vel, count, self.secs, nets) {
-                    // Ein Wert der Engine passt immer in sein Feld
-                    let f = &plan.fields[k];
-                    let _ = f.kind.pack(&v, &mut self.shelf.texts, &mut c[f.span()]);
-                }
-            }
-            if let (Some((at, was)), Some(k)) = (old, sort.parts[F::Clip as usize]) {
-                clip = clip.filter(|n| *n == c[plan.fields[k].at]);
-                if clip.is_some() && same_since(was, c[at]) {
-                    c[at] = was;
-                }
-            }
-            for (f, v) in plan.fields[sort.own..].iter().zip(&l.own) {
-                let _ = f.kind.pack(v, &mut self.shelf.texts, &mut c[f.span()]);
-            }
-            let who = match sort.whom {
-                Whom::All => u64::MAX,
-                Whom::Owner => l.owner.map_or(0, |k| 1 << k),
-                Whom::Team => {
-                    let mine = &l.own[sort.team.unwrap_or(sort.own) - sort.own];
-                    teams.iter().filter(|t| t.1 == *mine).fold(l.owner.map_or(0, |k| 1 << k), |m, t| m | 1 << t.0)
-                }
-            };
-            let (net, owner, pos) = (l.net, l.owner, e.pos);
-            self.shelf.put(net, &c);
-            if let Some(t) = self.shelf.get_mut(net) {
-                (t.pos, t.who, t.owner) = (pos, who, owner);
-            }
-        }
-        for (ent, _, pos, _, count) in puts {
-            if let Some(l) = self.live.get_mut(&ent) {
-                (l.last, l.leap) = (pos, count);
-            }
-        }
-        let plan = self.rules.state();
-        let mut c = plan.blank();
-        for (f, v) in plan.fields[1..].iter().zip(&self.state) {
-            let _ = f.kind.pack(v, &mut self.shelf.texts, &mut c[f.span()]);
-        }
-        self.shelf.put(self.state_id, &c);
     }
     pub fn field(&self, ent: u32, name: &str) -> Option<usize> {
         let l = self.live.get(&ent)?;
@@ -239,10 +174,10 @@ fn blank(fields: &[skald_net::share::Field], texts: &Texts) -> Vec<Value> {
     fields.iter().map(one).collect()
 }
 /// So, wie er auf der anderen Seite ankommt
-pub fn round(k: &skald_net::share::Kind, v: &Value, texts: &mut Texts) -> Result<Value, String> {
-    let mut c = vec![0; k.cells()];
-    k.pack(v, texts, &mut c)?;
-    Ok(k.unpack(&c, texts))
+pub fn round(k: &skald_net::share::Kind, v: &Value) -> Result<Value, String> {
+    let (mut c, mut texts) = (vec![0; k.cells()], Texts::default());
+    k.pack(v, &mut texts, &mut c)?;
+    Ok(k.unpack(&c, &texts))
 }
 fn plain_all(v: &serde_json::Value) -> bool {
     match v {

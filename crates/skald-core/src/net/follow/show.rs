@@ -83,7 +83,7 @@ impl Net {
             // Was hängt, hängt
             let on = s.thing(F::On).flatten().and_then(nets);
             let look = s.look(nets);
-            let clip = (!own).then(|| s.clip()).flatten();
+            let clip = (!own).then(|| s.clip(f.shown / FINE)).flatten();
             let clip = clip.map(|c| c.and_then(|p| Some((w.clip(ent, &p.name).ok()?, p))));
             let base = s.text(F::Base).filter(|_| !own).and_then(|b| w.clip(ent, &b).ok());
             let at = s.vector(F::Pos).map(|p| {
@@ -246,7 +246,8 @@ fn play(c: &mut Char, want: Option<(Arc<Clip>, Playing)>, t: f64) {
     let at = if looped { at.rem_euclid(clip.len) } else { at };
     let over = !looped && !p.hold && at >= clip.len;
     let off = now.as_ref().map_or(f32::MAX, |n| {
-        let d = (n.1 - at).abs();
+        // Am Ende stehen geblieben ist es überall dasselbe Bild
+        let d = if p.hold { n.1.min(clip.len) - at.min(clip.len) } else { n.1 - at }.abs();
         if looped { d.min(clip.len - d) } else { d }
     });
     match now {

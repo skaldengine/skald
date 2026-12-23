@@ -6,6 +6,7 @@ mod address;
 mod cells;
 mod follow;
 mod letters;
+mod moment;
 mod open;
 mod own;
 mod party;

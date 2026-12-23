@@ -4,6 +4,7 @@ mod out;
 use super::{
     Deed, Net, Player,
     letters::{Letter, SAY, roster},
+    moment::meant,
     past::Past,
     rules::From,
 };
@@ -188,8 +189,12 @@ impl Net {
         let m = &self.rules.messages[message];
         let Some(s) = self.role.serve() else { return };
         let seat = &mut s.seats[k];
-        if m.from == From::Server || !seat.met {
+        if m.from == From::Server {
             return self.strike(k, 20.0);
+        }
+        if !seat.met {
+            // Noch aus der vorigen Szene. Hier kennt ihn niemand
+            return;
         }
         if seat.purse[message] < 1.0 {
             s.refused += 1;
@@ -197,6 +202,10 @@ impl Net {
         }
         seat.purse[message] -= 1.0;
         seat.seen = at;
+        // Von etwas zu sprechen, das er nicht sehen darf, verriete dem Skript mehr, als er wissen kann
+        let seen = |n: u16| self.stage.shelf.get(n).is_some_and(|t| t.who >> k & 1 == 1);
+        let args = args.into_iter().map(|v| if matches!(v, Value::Thing(n) if !seen(n)) { Value::None } else { v });
+        let args = args.collect();
         self.deeds.push(Deed::Say { message, from: Some(k), args });
     }
     fn card(&mut self, k: usize, data: &[u8]) -> Option<()> {
@@ -229,9 +238,9 @@ impl Net {
         let secs = self.stage.secs;
         let most = self.rules.desc.rewind as f64 / 1000.0;
         let s = self.role.serve()?;
-        let at = s.seats.get(k)?.seen as f64 / 16.0 / super::FINE;
+        let at = meant(s.seats.get(k)?.seen, secs * super::FINE)? / super::FINE;
         // Älter als erlaubt gilt nicht, und niemand sieht die Zukunft
-        (Some(k) != self.me && at > 0.0).then_some(at.clamp(secs - most, secs))
+        (Some(k) != self.me).then_some(at.clamp(secs - most, secs))
     }
     /// Alle verabschieden und allein weiterspielen
     pub(super) fn dismiss(&mut self, why: &str) {
