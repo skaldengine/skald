@@ -45,15 +45,36 @@ float3 running(float2 q, float b, float amount, float t, float v) {
     }
     return o;
 }
-/// Wie Regen die Normale kippt (xyz) und wie viel der Fläche nass ist (w). p: Ort, n: nach außen, old: Ort im letzten
-/// Bild, px: Größe eines Bildpunkts dort in Metern. Runde Körper bekommen das Muster von sechs Seiten aufgedrückt
-float4 rain_on(Frame* f, Instance* i, float3 p, float3 n, float3 old, bool round_, float px) {
+/// Wie viel vom Regen dort liegt, wo Wischer gehen: 0 gleich hinter dem Blatt. Gegenstück: view/decal.rs, Wipe
+float wiped(Frame* f, Instance* i, float3 lp) {
+    float left = 1;
+    uint n = i->flags >> 16 & 31;
+    for (uint k = 0; k < n; k++) {
+        Decal d = i->decals[k];
+        if (d.material != WIPER || d.tint.y == 0) continue;
+        float2 q = xform(d.m0, d.m1, d.m2, lp).xy;
+        float r = length(q), w = atan2(q.y, q.x), lo = d.uv.z, hi = d.uv.w;
+        // Der Rand des Felds bleibt nass
+        float on = smoothstep(0, .006, min(min(r - d.uv.x, d.uv.y - r), min(w - lo, hi - w) * r + .004));
+        if (on <= 0) continue;
+        float a = d.tint.x, t = d.tint.y > 0 ? (w <= a ? a - w : a + w - 2 * lo + abs(d.tint.y) * d.alpha)
+                                             : (w >= a ? w - a : 2 * hi - a - w + abs(d.tint.y) * d.alpha);
+        t = t / abs(d.tint.y) + d.tint.z;
+        left = min(left, lerp(1, smoothstep(.05, 5, t), on));
+    }
+    return left;
+}
+/// Wie Regen die Normale kippt (xyz) und wie viel der Fläche nass ist (w). p, lp: Ort in der Welt und im Modell,
+/// n: nach außen, old: Ort im letzten Bild, px: Größe eines Bildpunkts dort in Metern. Runde Körper bekommen das
+/// Muster von sechs Seiten aufgedrückt
+float4 rain_on(Frame* f, Instance* i, float3 p, float3 lp, float3 n, float3 old, bool round_, float px) {
     Air* a = f->air;
     float wet = frac(i->wet.x);
     if ((a->on & AIR_WEATHER) != 0 && a->wet > .004) {
         float facing = smoothstep(-.35, .10, n.y - dot(n.xz, a->rain_dir.xz) * 1.4);
         wet = max(wet, a->wet * facing * open_sky(f, p + n * .06));
     }
+    if (wet > .01 && i->flags >> 16 != 0) wet *= wiped(f, i, lp);
     if (wet <= .01) return 0;
     // Zu fern für einzelne Tropfen: nur trüber
     float close = smoothstep(.0042, .0012, px);
@@ -80,7 +101,8 @@ float4 rain_on(Frame* f, Instance* i, float3 p, float3 n, float3 old, bool round
     float t = f->time, go = saturate(steep * 1.6) * smoothstep(.15, .5, wet);
     float3 o = running(q, .034, wet * .75 * go, t, .05 + fast * .5);
     if (o.z <= 0) o = running(q + .37, .017, wet * .55 * go, t, .03 + fast * .4);
-    if (o.z <= 0) o = hanging(q, .011, wet * .75, t);
+    if (o.z <= 0) o = hanging(q + 1.7, .019, wet * .6, t * .8);
+    if (o.z <= 0) o = hanging(q, .010, wet * .8, t);
     if (o.z <= 0) o = hanging(q + 3.1, .0048, wet * .6, t * 1.3) * smoothstep(.0016, .0006, px);
     return float4((x * o.x + y * o.y) * close * .9, max(o.z * close, wet * (1 - close)));
 }

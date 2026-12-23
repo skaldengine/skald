@@ -64,6 +64,8 @@ Without a layer `a` the surface is smooth and needs no texture. With one, its co
 
 Where rain reaches a pane or a bottle, drops hang on it, grow, run down in jerks and leave a trail of beads. That needs no key: it follows [`[weather]`](weather.md#weather) and `ent.wet`, and what lies under a roof stays dry. A pane keeps rain off what is below it, a veil does not. On something that moves faster than about 4 m/s the airstream drives the drops backwards, so a windscreen looks right at every speed. Seen from far away the drops only blur the glass.
 
+A wiper is an entity that a script turns, like any other. `blade:wiper(windscreen, { reach = {0.1, 0.56}, swing = {0, 105} })` makes it clear the drops where it passes, and they come back behind it within about five seconds. The position in which the blade stands at this call is angle 0. Its +x axis points along the blade and its origin is the pivot. `reach` is the part of the blade that touches the glass, in metres from the pivot, and `swing` the two angles in degrees between which the script will turn it, positive towards the blade's +y axis. Blade and windscreen are usually both attached to the car, the blade gets a new rotation with `blade:attach(car, nil, offset, rot)` in every `tick`. On a dry pane it costs nothing.
+
 ### Which kind for what
 
 | Thing | Mesh | Keys |

@@ -20,6 +20,7 @@ mod speech;
 mod stance;
 mod view;
 mod wet;
+mod wiper;
 mod zone;
 
 pub use character::{Attack, Char, CharDesc, Look, Mount, WeaponDesc};

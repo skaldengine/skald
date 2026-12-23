@@ -113,9 +113,12 @@ struct Walk {
         if (hz > .002) ask.add(f, thr * lerp(float3(1), t, .7) * hz * a.g.haze_color, past, 0, s);
         if (head) shine(a, on, .06);
         thr = lerp(thr, thr * t * (1 - hz), a.keep);
-        float3 tilt = a.n - (a.front ? a.flat : -a.flat);
+        // Wohin die Außenseite kippt. Der Blick knickt zum Dicken hin, egal von welcher Seite er kommt
+        float3 tilt = (a.front ? a.n : -a.n) - a.flat;
+        // Ein Tropfen ist eine Linse: Er zeigt die Welt auf dem Kopf, dafür reicht Verschieben nicht
+        if (dot(tilt, tilt) > .03) r.bent = true;
         if (r.bent)
-            d = normalize(d - tilt * (a.g.ior - 1) * .4);
+            d = normalize(d - tilt * (a.g.ior - 1) * 1.1);
         else
             off -= float2(dot(f->view[0].xyz, tilt), -dot(f->view[1].xyz, tilt)) * (a.g.ior - 1) * .22
                 * saturate((tmax - gone) / max(tmax, .1)) * a.keep;

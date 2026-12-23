@@ -1,7 +1,7 @@
 //! Aufkleber: ihre Tabelle und die Raytracing-Welt aus Quadern, in der die Shader sie finden. Gebaut wird nur, wenn sich
 //! etwas geändert hat.
 use crate::{
-    Decal, MAX_DECALS, MAX_ON_THING,
+    Decal, MAX_DECALS, MAX_ON_THING, Wipe,
     gpu_types::{DecalGpu, FrameGpu, rows},
     res::Resources,
 };
@@ -64,7 +64,23 @@ pub fn on_thing(cmd: &Cmd, res: &Resources, all: Option<&Arc<Vec<Decal>>>) -> (u
     if list.is_empty() { (0, 0) } else { (cmd.data(&list), list.len() as u32) }
 }
 
+/// Ein Wischer in der Tabelle der Aufkleber: Er ist nie zu sehen, nur der Regen fragt nach ihm (glass_rain.slang)
+fn wiper(d: &Decal, w: &Wipe) -> DecalGpu {
+    DecalGpu {
+        m: rows(&d.at.inverse()),
+        uv: [w.reach[0], w.reach[1], w.swing[0], w.swing[1]],
+        tint: [w.angle, w.rate, w.rest],
+        material: u32::MAX,
+        alpha: w.gap,
+        born: f32::MAX,
+        ..bytemuck::Zeroable::zeroed()
+    }
+}
+
 fn gpu(res: &Resources, d: &Decal) -> Option<DecalGpu> {
+    if let Some(w) = &d.wipe {
+        return Some(wiper(d, w));
+    }
     let (material, k) = res.decal(&d.material)?;
     let [cols, lines] = k.cells.map(|c| c.max(1));
     let cell = d.cell % (cols * lines);

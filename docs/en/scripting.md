@@ -202,6 +202,7 @@ Read only: `id`, `alive`, `tags`, `forward`, `right`, and `smooth_pos`: like `po
 | `e:paint{ material = "other", … }` | Exchange materials of this one entity, `e:paint{}` gives the old ones back |
 | `e:attach(other, where, offset, rot)` | Hang the entity on another one |
 | `e:detach()` | |
+| `e:wiper(pane, { reach = {0.1, 0.56}, swing = {0, 105} })` | This entity wipes the [rain](transparency.md#rain-on-glass) off a pane from now on, `e:wiper()` ends it |
 | `e:light{ kind, power, … }` | Change some keys of its [lamp](lights.md), or give it one. Returns all keys. `e:light(false)` removes it. |
 
 `where` is a bone name, `"weapon"` (becomes the character's weapon), `"hand"` (right), `"hand_links"` (left), or nil for the entity's origin.

@@ -14,7 +14,7 @@ pub use air::*;
 pub use camera::Camera;
 pub use contact::{ContactDesc, ContactGpu};
 pub use curve::{CURVE, curve};
-pub use decal::{Decal, FOREVER, MAX_DECALS, MAX_ON_THING};
+pub use decal::{Decal, FOREVER, MAX_DECALS, MAX_ON_THING, Wipe};
 pub use develop::{Glare, Grade, Lens, Meter, Probe, Regions, Tone};
 #[cfg(feature = "editor")]
 pub use edit::*;

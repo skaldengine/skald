@@ -102,17 +102,20 @@ Side face_at(Frame* f, Next h, float3 o, float3 d, float px) {
     s.dirt = px < .02 ? grime(s.g, a.lp, a.n, px) : float2(s.g.dirt * .25);
     if (px < .0015) n += scratch(s.g, a.lp) * smoothstep(.0015, .0003, px);
     Layer l = a.m->a;
-    float4 c = stain(a, clamp(1 / max(px * l.tile, 1e-5), 8, 4096));
+    // So viele Bildpunkte ist die Textur breit. Bei eigenen Koordinaten sagt das Dreieck, wie viele Meter das sind
+    float2 u1 = m->verts[ix.y].uv - m->verts[ix.x].uv, u2 = m->verts[ix.z].uv - m->verts[ix.x].uv;
+    float det = u1.x * u2.y - u2.x * u1.y, per = l.tile;
+    if ((a.m->flags & M_UV_A) != 0) per *= sqrt(abs(det) / max(length(cross(e1, e2)) * sq(i->scale), 1e-9));
+    float wide = clamp(1 / max(px * per, 1e-5), 8, 4096);
+    float4 c = stain(a, wide);
     s.col = c.rgb;
     s.lead = c.w;
     s.lead_col = float3(.055, .058, .062);
     s.rough = saturate(s.g.rough + s.dirt.y * .16);
     if (s.g.textured != 0 && (a.m->flags & M_UV_A) != 0) {
         float2 uv = a.uv * l.tile;
-        float k = tex_level(l.norm, clamp(1 / max(px * l.tile, 1e-5), 8, 4096));
+        float k = tex_level(l.norm, wide);
         float2 r = (T2[NonUniformResourceIndex(l.norm)].SampleLevel(S_REPEAT, uv, k).xy * 2 - 1) * l.bump;
-        float2 u1 = m->verts[ix.y].uv - m->verts[ix.x].uv, u2 = m->verts[ix.z].uv - m->verts[ix.x].uv;
-        float det = u1.x * u2.y - u2.x * u1.y;
         if (abs(det) > 1e-12) {
             float3 t = (e1 * u2.y - e2 * u1.y) / det, b = (e2 * u1.x - e1 * u2.x) / det;
             if (i->skinned == nullptr) {
@@ -123,7 +126,7 @@ Side face_at(Frame* f, Next h, float3 o, float3 d, float px) {
         }
     }
     if (s.g.kind != G_VEIL && (f->air->wet > .004 || i->wet.x > 0)) {
-        float4 r = rain_on(f, i, s.p, a.n, s.prev, s.g.kind == G_SOLID, px);
+        float4 r = rain_on(f, i, s.p, a.lp, a.n, s.prev, s.g.kind == G_SOLID, px);
         n = lerp(n, a.n, r.w * .7) + r.xyz;
         s.dirt *= 1 - r.w;
         s.rough = lerp(s.rough, saturate(s.g.rough * .7), r.w);

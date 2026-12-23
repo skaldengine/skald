@@ -45,6 +45,7 @@ struct Decal {
     float seed;
     uint pad;
 };
+static const uint WIPER = 0xffffffff; // Decal.material: ein Scheibenwischer, siehe `wiped` in glass_rain.slang
 
 // Was davon in jedem Bild gilt, ein Stück von Frame. Anzahl der durchsichtigen Dinge in clear_world, 0 = keine;
 // Bilder oder NONE: Farbe der Sonne hinter Glas, Abstand der vordersten Glasfläche; Aufkleber;

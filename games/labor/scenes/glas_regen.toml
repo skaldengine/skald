@@ -7,13 +7,13 @@ preload = ["glas_haus", "glas_wagen"]
 exposure = 1.25
 contrast = 1.08
 vignette = 0.3
-fog = 0.006
+fog = 0.0015
 fog_height = 14
 fog_far = 60
 wind = 0.8
 
 [sky]
-time = 17.2
+time = 15.4
 day = 262
 latitude = 51
 

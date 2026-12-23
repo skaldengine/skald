@@ -68,6 +68,7 @@ impl DecalDesc {
             fade_in: self.fade_in,
             fade: self.fade,
             seed: seed.rem_euclid(1.0),
+            wipe: None,
         }
     }
 }

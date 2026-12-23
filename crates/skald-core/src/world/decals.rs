@@ -15,6 +15,7 @@ pub struct Decals {
     /// Beides zusammen, wie der Renderer es bekommt. Nur neu, wenn sich etwas geändert hat
     pub all: Arc<Vec<Decal>>,
     dirty: bool,
+    pub(super) wipers: Vec<super::wiper::Wiper>,
 }
 
 impl World {
@@ -41,8 +42,12 @@ impl World {
             new.at = e.rest_space(&new.at) * new.at;
             let list = Arc::make_mut(&mut e.decals);
             list.push(new);
-            let over = list.len().saturating_sub(MAX_ON_THING);
-            list.drain(..over);
+            // Der älteste weicht, Wischer nie
+            if list.len() > MAX_ON_THING
+                && let Some(k) = list.iter().position(|d| d.wipe.is_none())
+            {
+                list.remove(k);
+            }
         } else if on.is_none() {
             let all = &mut self.decals;
             all.thrown.push((id, new));
@@ -62,6 +67,7 @@ impl World {
     }
     /// Einmal je Bild: Vergangenes weglegen, Geändertes weiterreichen
     pub(crate) fn tend_decals(&mut self) {
+        self.swing_wipers();
         let now = self.clock();
         let gone = |d: &Decal| d.ends < FOREVER && d.ends <= now;
         for e in self.entities.iter_mut().filter(|e| e.decals.iter().any(gone)) {

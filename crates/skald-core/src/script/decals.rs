@@ -3,6 +3,22 @@ use super::{access::attempt, access::with, entity::Ent, error::err};
 use crate::scene::DecalDesc;
 use mlua::{LuaSerdeExt, Table, UserData, UserDataMethods, Value};
 
+/// Was ein Wischer braucht
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Sweep {
+    reach: [f32; 2],
+    swing: [f32; 2],
+}
+/// `blade:wiper(pane, { reach, swing })`, ohne Scheibe hört er auf
+pub(super) fn wiper<M: UserDataMethods<Ent>>(m: &mut M) {
+    m.add_method("wiper", |lua, t, (pane, v): (Option<Ent>, Option<Value>)| {
+        let Some(pane) = pane else { return with(lua, |w| w.stop_wiper(t.0)) };
+        let s: Sweep = lua.from_value(v.unwrap_or(Value::Nil))?;
+        attempt(lua, |w| w.wiper(t.0, pane.0, s.reach, s.swing).map_err(err))
+    });
+}
+
 pub(super) fn methods<T: UserData, M: UserDataMethods<T>>(m: &mut M) {
     m.add_method("decal", |lua, _, t: Table| {
         let on: Option<Ent> = t.get("on")?;

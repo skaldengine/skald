@@ -59,8 +59,11 @@ float3 around(Frame* f, float3 p, float3 n, inout uint s) {
     Next h = next(f, p, d, .002, 60, 1);
     return h.any ? limit(end_at(f, h, p, d, .3, s), f, 12) : sky_map(f, d, 4);
 }
+/// Schwaches wird seltener gefragt und zählt dann mehr: Dünner Staub auf hundert Scheiben kostet sonst wie dichter Nebel
 float3 answer(Frame* f, Ask a, float3 d, inout uint s) {
-    return a.sum > 1e-4 ? a.w * a.sum * (light_in(f, a.p, d, a.n, s) + around(f, a.p, a.n, s)) : 0;
+    float often = saturate(a.sum / .15);
+    if (a.sum <= 1e-4 || rnd(s) > often) return 0;
+    return a.w * a.sum / often * (light_in(f, a.p, d, a.n, s) + around(f, a.p, a.n, s));
 }
 /// Himmel am Ende des Wegs, mit der Sonne darin: Sie macht Kristalle funkeln
 float3 sky_end(Frame* f, float3 d, float cone) {

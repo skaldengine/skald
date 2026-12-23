@@ -82,7 +82,7 @@ def _teil(mat, pos, nrm, tri):
 def grotte():
     """Höhle hinter dem Tor, z von −9,5 bis −24. Oben ein Loch, durch das die Sonne fällt"""
 
-    def f(p):
+    def raum(p):
         x, y, z = p[:, 0], p[:, 1], p[:, 2]
         hohl = sdf.ell(p, (0.3, 1.4, -16.8), (5.6, 3.9, 6.4))
         hohl = sdf.smin(hohl, sdf.ell(p, (0, 1.2, -10.6), (1.9, 2.5, 2.6)), 0.8)
@@ -92,13 +92,22 @@ def grotte():
         )
         hohl = hohl + fels * np.clip((-9.3 - z) / 1.2, 0, 1)
         # Boden flach, damit man gehen kann
-        hohl = sdf.smax(hohl, -(y + 0.02 + 0.05 * noise(p * 1.4, 3) - 0.05), 0.35)
+        return sdf.smax(hohl, -(y + 0.02 + 0.05 * noise(p * 1.4, 3) - 0.05), 0.35)
+
+    def f(p):
+        y, z, hohl = p[:, 1], p[:, 2], raum(p)
         aussen = hohl - 0.9
         aussen = np.maximum(aussen, np.maximum(z + 9.62, y - 5.6))
         aussen = np.maximum(aussen, np.where(z > -11.5, y - 4.05, -9))
         return np.maximum(aussen, -hohl)
 
-    pos, nrm, tri = sdf.mesh(f, (-7.5, -2, -25), (8, 6, -9.4), 0.062)
+    pos, nrm, tri = sdf.mesh(f, (-7.5, -2, -25), (8, 6, -9.4), 0.074)
+    # Nur was man von innen sieht. Bis 340 000 Dreiecke sehen Strahlen das ganze Netz (mesh/ray.rs), darüber ein
+    # gröberes, das durch den Boden ragt und ihn verschattet
+    innen = np.abs(raum(pos.astype(F))) < 0.05
+    tri = tri[innen[tri].any(1)]
+    da, tri = np.unique(tri, return_inverse=True)
+    pos, nrm, tri = pos[da], nrm[da], tri.reshape(-1, 3)
     schreiben("grotte", [Part("glas_fels", pos, nrm, tri)])
 
 
