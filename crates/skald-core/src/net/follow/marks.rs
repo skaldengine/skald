@@ -23,7 +23,7 @@ impl Net {
             if let Some(id) = self.stage.find(w, h.name) {
                 w.break_like(id, &h.how, h.hit, h.late);
             }
-            let whole = h.how.torn.is_empty();
+            let whole = h.how.is_whole();
             // Kommt das Ding später noch einmal, steht es gleich so da
             if !whole {
                 f.scars.insert(h.name, Hurt { hit: None, late: true, ..h });

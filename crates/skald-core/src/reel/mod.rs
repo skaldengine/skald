@@ -5,6 +5,8 @@ mod keys;
 mod ruin;
 mod sheet;
 mod show;
+mod slit;
+mod thing;
 
 pub use back::Mark;
 pub use show::{Play, Speed};
@@ -12,12 +14,13 @@ pub use show::{Play, Speed};
 use crate::{
     fx::Fx,
     soft::Cloth,
-    world::{Entity, World, Wreck},
+    world::{Entity, World, Wrecks},
 };
 use glam::{Quat, Vec3};
-use keys::{Bone, Keys, Lay, Track, pack};
+use keys::{Bone, Track, pack};
 use ruin::Ruins;
 use sheet::Sheets;
+use slit::Cracks;
 use std::collections::{BTreeMap, VecDeque};
 
 /// Aufnahmen je Sekunde. Dazwischen wird überblendet
@@ -43,6 +46,7 @@ pub struct Reel {
     figs: BTreeMap<u32, VecDeque<(f32, Fig)>>,
     things: BTreeMap<u32, Track>,
     ruins: Ruins,
+    cracks: Cracks,
     sheets: Sheets,
     notes: VecDeque<Note>,
     /// Ab dieser Nummer kam alles erst während der Aufnahme
@@ -50,6 +54,8 @@ pub struct Reel {
     last: f32,
     /// Zeit der ersten Aufnahme
     since: f32,
+    /// Was bei der letzten Aufnahme nicht zu sehen war, aufsteigend. `None`: unbekannt
+    hidden: Option<Vec<u32>>,
     show: Option<Play>,
 }
 impl Reel {
@@ -59,11 +65,13 @@ impl Reel {
             figs: BTreeMap::new(),
             things: BTreeMap::new(),
             ruins: Ruins::default(),
+            cracks: Cracks::default(),
             sheets: Sheets::default(),
             notes: VecDeque::new(),
             first,
             last: f32::MIN,
             since: f32::MAX,
+            hidden: None,
             show: None,
         }
     }
@@ -71,10 +79,12 @@ impl Reel {
     pub fn bytes(&self) -> usize {
         let figs = self.figs.values().flatten().map(|f| size_of::<(f32, Fig)>() + size_of_val(&*f.1.skin));
         let things: usize = self.things.values().map(Track::bytes).sum();
-        figs.sum::<usize>() + things + self.ruins.bytes() + self.sheets.bytes()
+        figs.sum::<usize>() + things + self.ruins.bytes() + self.cracks.bytes() + self.sheets.bytes()
     }
-    fn record(&mut self, now: f32, all: &[Entity], broken: &BTreeMap<u32, Wreck>, cloths: &BTreeMap<u32, Cloth>) {
-        let old = now - self.secs - 1.0;
+    fn record(&mut self, now: f32, all: &[Entity], wrecks: &Wrecks, cloths: &BTreeMap<u32, Cloth>) {
+        let (old, broken) = (now - self.secs - 1.0, &wrecks.list);
+        let was = self.hidden.take();
+        let (mut dark, mut hidden) = (was.iter().flatten().copied().peekable(), vec![]);
         for e in all {
             if let Some(c) = &e.char {
                 let f = Fig {
@@ -87,7 +97,12 @@ impl Reel {
                 };
                 self.figs.entry(e.id).or_default().push_back((now, f));
             } else if e.held.is_none() {
-                self.thing(now, e, broken.contains_key(&e.id));
+                while dark.next_if(|id| *id < e.id).is_some() {}
+                let shown = was.as_ref().map(|_| dark.next_if_eq(&e.id).is_none());
+                self.thing(now, e, broken.contains_key(&e.id), shown);
+                if !e.visible || e.dissolve >= 1.0 {
+                    hidden.push(e.id);
+                }
             }
         }
         for q in self.figs.values_mut() {
@@ -106,35 +121,11 @@ impl Reel {
         while self.notes.front().is_some_and(|n| n.t < old) {
             self.notes.pop_front();
         }
+        self.hidden = Some(hidden);
         self.ruins.record(now, self.last == f32::MIN, old, broken);
+        self.cracks.record(now, old, &wrecks.dents);
         self.sheets.record(now, old, cloths);
         (self.last, self.since) = (now, self.since.min(now));
-    }
-    /// Nur was sich bewegt, neu ist oder zerbrach, bekommt eine Spur, und nur bei Änderungen einen Eintrag
-    fn thing(&mut self, now: f32, e: &Entity, broken: bool) {
-        let lay = Lay { pos: e.pos, rot: e.rot, scale: e.scale, visible: e.visible && e.dissolve < 1.0 };
-        if let Some(t) = self.things.get_mut(&e.id) {
-            t.keys.add(now, lay);
-        } else if e.id >= self.first || broken || e.prev != e.xform() {
-            let mut keys = Keys::default();
-            let born = e.id >= self.first;
-            if !born {
-                let (scale, rot, pos) = e.prev.to_scale_rotation_translation();
-                keys.add(now - 1.0 / RATE, Lay { pos, rot, scale, visible: lay.visible });
-            }
-            keys.add(now, lay);
-            let t = Track {
-                model: e.model.clone(),
-                glow: e.glow,
-                tint: e.tint,
-                born: born.then_some(now),
-                gone: None,
-                since: now,
-                on: e.attach.as_ref().map_or(0, |a| a.parent),
-                keys,
-            };
-            self.things.insert(e.id, t);
-        }
     }
     fn fig(&self, id: u32, t: f32) -> Option<Fig> {
         let q = self.figs.get(&id)?;
@@ -165,7 +156,8 @@ impl World {
     /// So viele Sekunden behalten, 0 gibt alles wieder frei
     pub fn keep_tape(&mut self, secs: f32) {
         match &mut self.reel {
-            _ if secs <= 0.0 => self.reel = None,
+            // Auch was keine Zahl ist: Damit würde nie etwas vergessen
+            _ if secs.is_nan() || secs <= 0.0 => self.reel = None,
             Some(r) => r.secs = secs,
             None => self.reel = Some(Box::new(Reel::new(secs, self.edge()))),
         }
@@ -174,7 +166,9 @@ impl World {
     pub(crate) fn turn_reel(&mut self) {
         let Some(mut r) = self.reel.take() else { return };
         if self.time - r.last >= 1.0 / RATE - 1e-4 {
-            r.record(self.time, &self.entities, &self.wrecks.list, &self.cloths.list);
+            r.record(self.time, &self.entities, &self.wrecks, &self.cloths.list);
+        } else {
+            r.glimpse(self.time, &self.entities);
         }
         if let Some(mut p) = r.show.take() {
             let was = p.at;
