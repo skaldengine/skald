@@ -13,6 +13,7 @@ use skald_editor::{
     Ask, Editor, Live, Shell,
     egui::{PlatformOutput, RawInput},
     paint::{Canvas, Painter},
+    toast::Tone,
     viewport::Cam,
 };
 use skald_gpu::{Gpu, LOAD, Swapchain};
@@ -110,7 +111,7 @@ impl Desk {
         let (gpu, root, game, scene) = (self.gpu.clone(), self.root.clone(), ed.game.clone(), ed.docs.scene.clone());
         LOAD.begin(0, 1);
         let work = move || {
-            let ahead = Ahead::new(&root, &game, Some(&scene), None)?;
+            let ahead = Ahead::new(&root, &game, Some(&scene), None)?.lenient(true);
             Engine::load(&gpu, &root, ahead, SIZE, Duration::MAX)
         };
         let job = std::thread::Builder::new().name("laden".into()).stack_size(8 << 20).spawn(work);
@@ -138,6 +139,12 @@ impl Desk {
             return Ok(());
         };
         self.quit |= self.dev.pump(s)?;
+        // Beim Spielen meldet es play.rs
+        if !self.shell.ed.play.on()
+            && let Some(b) = s.banner.take()
+        {
+            self.shell.ed.toasts.add(Tone::Bad, b);
+        }
         if !self.dev.changed.is_empty() {
             self.changed();
         }

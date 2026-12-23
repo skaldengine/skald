@@ -154,6 +154,10 @@ impl Shelf {
             );
             return Ok(None);
         };
+        if self.is_broken(shader) {
+            // Bis die Datei behoben ist, gilt die Fläche ohne ihn
+            return Ok(None);
+        }
         let (nr, s) = self.get(shader).with_context(|| format!("Material '{name}'"))?;
         let sticker = d.decal.is_some();
         ensure!(
