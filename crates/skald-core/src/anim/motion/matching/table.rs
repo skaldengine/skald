@@ -258,5 +258,9 @@ fn names(libs: &Libs, m: &[String]) -> Result<Vec<String>> {
     Ok(all.into_iter().flatten().map(|c| c.take.name.clone()).collect())
 }
 fn normal(r: &Row, mean: &Row, scale: &Row) -> Row {
-    std::array::from_fn(|k| (r[k] - mean[k]) * scale[k])
+    let mut out = *r;
+    for ((o, m), s) in out.iter_mut().zip(mean).zip(scale) {
+        *o = (*o - m) * s;
+    }
+    out
 }

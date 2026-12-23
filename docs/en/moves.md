@@ -4,8 +4,6 @@
 
 The recordings come from [motion libraries](motion.md#import).
 
-> Being built, does not work yet: `sync`, `only`, `or`, `up`, `slope`, `aim_*`, `[layer]`, `[mask]`, `[[event]]`, `[body]`, `e:aim`, entities in `e:reach`, `pairs/`, `[cloth]`, `detail`, `skald anim`.
-
 ```toml
 start = "free"
 
