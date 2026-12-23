@@ -2,7 +2,7 @@
 use super::{
     R,
     access::{V3, attempt, with},
-    character,
+    beast, character,
     error::{bad, err},
     traverse,
 };
@@ -117,6 +117,7 @@ impl UserData for Ent {
         value(f, "fire_tint", tint, |e, v| e.fire.get_or_insert_with(Default::default).tint = v.0.into());
         character::fields(f);
         super::motion::fields(f);
+        beast::fields(f);
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_meta_method("__tostring", |lua, t, ()| {
@@ -147,6 +148,7 @@ impl UserData for Ent {
         character::methods(m);
         super::motion::methods(m);
         traverse::methods(m);
+        beast::methods(m);
     }
 }
 /// Etwas am Ding ändern. Gibt es das Ding nicht mehr, passiert nichts.

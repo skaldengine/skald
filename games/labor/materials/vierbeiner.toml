@@ -1,0 +1,106 @@
+# Tiere und Heide der Szene vierbeiner. Erzeugt werden Modelle und Texturen in art/labor/vierbeiner/
+
+# ---------------- Wolf
+[vierbeiner_wolf_haut]
+a = { set = "vierbeiner_wolf", size = 1, uv = true, tint = [0.30, 0.285, 0.27], rough = 1.0 }
+wear = 0
+[vierbeiner_wolf_fell]
+fur = true
+a = { set = "vierbeiner_wolf", size = 1, uv = true, tint = [0.52, 0.50, 0.48], rough = 1.0, bump = 0 }
+two_sided = true
+wear = 0
+sss = 0.35
+[vierbeiner_nase]
+a = { set = "vierbeiner_leder", size = 0.02, tint = [0.05, 0.045, 0.045], rough = 0.42, bump = 1.2 }
+wear = 0
+[vierbeiner_maul]
+a = { set = "vierbeiner_leder", size = 0.03, tint = [0.42, 0.13, 0.12], rough = 0.35, bump = 0.8 }
+wear = 0
+sss = 0.4
+[vierbeiner_auge_wolf]
+a = { set = "vierbeiner_auge_wolf", size = 1, uv = true, rough = 0.12, bump = 0.4 }
+wear = 0
+[vierbeiner_zahn]
+a = { set = "stone", size = 0.05, tint = [1.6, 1.45, 1.15], rough = 0.3, bump = 0.1 }
+wear = 0
+[vierbeiner_kralle]
+a = { set = "vierbeiner_leder", size = 0.03, tint = [0.09, 0.075, 0.06], rough = 0.5, bump = 0.6 }
+wear = 0
+
+# ---------------- Pferd: brauner Leib, schwarze Beine, Mähne und Schweif. Die Maske steht im Modell
+[vierbeiner_pferd_fell]
+fur = true
+a = { set = "vierbeiner_decke", size = 0.12, uv = true, tint = [0.088, 0.040, 0.021], rough = 0.8, bump = 0.5 }
+b = { set = "vierbeiner_decke", size = 0.12, uv = true, tint = [0.020, 0.016, 0.015], rough = 0.8, bump = 0.5 }
+wear = 0
+[vierbeiner_pferd_haar]
+fur = true
+a = { set = "vierbeiner_pferd", size = 1, uv = true, tint = [0.75, 0.72, 0.70], rough = 1.25, bump = 0 }
+two_sided = true
+wear = 0
+[vierbeiner_huf]
+a = { set = "vierbeiner_leder", size = 0.09, tint = [0.10, 0.085, 0.07], rough = 0.6, bump = 0.8 }
+wear = 0
+[vierbeiner_auge_pferd]
+a = { set = "vierbeiner_auge_pferd", size = 1, uv = true, rough = 0.1, bump = 0.3 }
+wear = 0
+[vierbeiner_leder_braun]
+a = { set = "vierbeiner_sattel", size = 0.22, rough = 0.8, bump = 1.0 }
+wear = 0.3
+[vierbeiner_filz]
+a = { set = "cloth", size = 0.10, tint = [0.36, 0.05, 0.045], rough = 1.0, bump = 1.0 }
+wear = 0
+[vierbeiner_eisen]
+a = { set = "stone", size = 0.12, tint = [0.62, 0.60, 0.57], rough = 0.45, metal = 1.0, bump = 0.25 }
+wear = 0
+
+# ---------------- Boden: Moos und Heide, Erde auf dem Weg, Fels an steilen Hängen
+[vierbeiner_boden]
+special = "terrain"
+moss = 0.6
+a = { set = "vierbeiner_forrest_ground_01", size = 3.0, depth = 0.04, tint = [0.62, 0.56, 0.36] }
+b = { set = "vierbeiner_brown_mud_leaves_01", size = 2.4, depth = 0.05, tint = [0.50, 0.46, 0.42] }
+c = { set = "vierbeiner_mossy_rock", size = 4.0, bump = 1.3, tint = [0.66, 0.64, 0.60] }
+
+# ---------------- Poly Haven, CC0
+[vierbeiner_boulder_01]
+a = { set = "vierbeiner_boulder_01", size = 1, uv = true, tint = [0.66, 0.72, 0.76] }
+c = { set = "vierbeiner_rock_pitted_mossy", size = 1.1 }
+wear = 0
+[vierbeiner_rock_moss_set_01]
+a = { set = "vierbeiner_rock_moss_set_01", size = 1, uv = true, tint = [0.68, 0.72, 0.74] }
+c = { set = "vierbeiner_rock_pitted_mossy", size = 1.0 }
+wear = 0
+[vierbeiner_rock_moss_set_02]
+a = { set = "vierbeiner_rock_moss_set_02", size = 1, uv = true, tint = [0.86, 0.86, 0.82] }
+c = { set = "vierbeiner_rock_pitted_mossy", size = 1.0 }
+wear = 0
+[vierbeiner_grass_medium_01]
+a = { set = "vierbeiner_grass_medium_01", size = 1, uv = true, tint = [1.25, 1.0, 0.62] }
+wear = 0
+cutout = true
+sss = 0.6
+[vierbeiner_grass_medium_02]
+a = { set = "vierbeiner_grass_medium_02", size = 1, uv = true, tint = [1.35, 1.0, 0.55] }
+wear = 0
+cutout = true
+sss = 0.6
+[vierbeiner_fern_02]
+a = { set = "vierbeiner_fern_02", size = 1, uv = true, tint = [1.0, 0.62, 0.34] }
+wear = 0
+cutout = true
+sss = 0.6
+[vierbeiner_weed_plant_02]
+a = { set = "vierbeiner_weed_plant_02", size = 1, uv = true, tint = [1.1, 0.95, 0.7] }
+wear = 0
+cutout = true
+sss = 0.6
+[vierbeiner_shrub_04]
+a = { set = "vierbeiner_shrub_04", size = 1, uv = true, tint = [1.0, 0.86, 0.62] }
+wear = 0
+cutout = true
+sss = 0.6
+[vierbeiner_dead_tree_trunk_02]
+a = { set = "vierbeiner_dead_tree_trunk_02", size = 1, uv = true }
+wear = 0
+moss = 0.4

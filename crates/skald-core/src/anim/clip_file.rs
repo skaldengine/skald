@@ -99,16 +99,17 @@ impl KeyDesc {
         p.two = self.two.unwrap_or(p.two);
         p.exact = self.exact.unwrap_or(p.exact);
     }
-    fn easing(&self) -> Result<Ease> {
-        Ok(match self.ease.as_deref() {
-            None | Some("weich") => Ease::Smooth,
-            Some("rein") => Ease::In,
-            Some("raus") => Ease::Out,
-            Some("linear") => Ease::Linear,
-            Some("halt") => Ease::Hold,
-            Some(x) => bail!("unknown ease '{x}'. Allowed: weich, rein, raus, linear, halt"),
-        })
-    }
+}
+/// Verlauf nach seinem Namen in der Datei
+pub(super) fn easing(name: Option<&str>) -> Result<Ease> {
+    Ok(match name {
+        None | Some("weich") => Ease::Smooth,
+        Some("rein") => Ease::In,
+        Some("raus") => Ease::Out,
+        Some("linear") => Ease::Linear,
+        Some("halt") => Ease::Hold,
+        Some(x) => bail!("unknown ease '{x}'. Allowed: weich, rein, raus, linear, halt"),
+    })
 }
 
 impl ClipDesc {
@@ -144,6 +145,7 @@ impl ClipDesc {
             events,
             bones: Some(b),
             baked: Default::default(),
+            beast: vec![],
         })
     }
     /// Haltungen ausrechnen, jede baut auf der vorigen auf, die erste auf `base`.
@@ -163,7 +165,7 @@ impl ClipDesc {
             if let Some([right, front]) = k.r#move {
                 mv = Vec3::new(right, 0.0, -front);
             }
-            keys.push(Key { t: k.t, ease: k.easing()?, pose, mv });
+            keys.push(Key { t: k.t, ease: easing(k.ease.as_deref())?, pose, mv });
         }
         let len = keys.last().unwrap().t.max(1e-3);
         let events = sorted(self.event, len)?;
@@ -176,6 +178,7 @@ impl ClipDesc {
             events,
             bones: None,
             baked: Default::default(),
+            beast: vec![],
         };
         if let Some(mask) = mask {
             // Einzelne Körperteile gibt es nur mit Knochen

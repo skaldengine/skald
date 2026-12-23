@@ -1,11 +1,13 @@
 //! `skald import`: glTF-Dateien werden zu Modell, Textursätzen und Materialien im Ordner eines Spiels.
 //! glTF schaut nach +z und zählt grüne Normalen nach oben, Skald nach −z und nach unten. Beides dreht sich hier um.
+mod beast;
 mod convert;
 mod corners;
 mod fields;
 mod human;
 mod limbs;
 mod material;
+mod morphs;
 mod motion;
 mod naming;
 mod part;

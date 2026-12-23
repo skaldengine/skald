@@ -82,3 +82,24 @@ at = 1
 cam = [20, 2.4, 27]
 target = [9.5, 2.0, 4]
 fov = 54
+# Quadrupeds
+[[picture]]
+name = "vierbeiner_ritt"
+scene = "vierbeiner"
+at = 14
+[[picture]]
+name = "vierbeiner_rudel"
+scene = "vierbeiner"
+at = 47
+
+[[picture]]
+name = "gesichter_portrait"
+scene = "gesichter"
+at = 1.1
+[[picture]]
+name = "gesichter_eyes"
+scene = "gesichter"
+at = 1.1
+cam = [0.13, 1.655, -0.46]
+target = [0.01, 1.645, -0.07]
+fov = 20

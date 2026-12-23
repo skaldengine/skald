@@ -1,9 +1,11 @@
 //! Prüft den Import an selbst gebauten Dateien.
+mod animal;
 mod colors;
 mod directions;
 mod figure;
 mod glb;
 mod materials;
+mod morphs;
 
 use super::{
     Opts,

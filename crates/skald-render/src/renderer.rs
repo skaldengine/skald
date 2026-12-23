@@ -88,6 +88,9 @@ impl Renderer {
         self.resize(out, self.passes.water.is_wet(), swap.is_some())?;
         let wish = Wish { quality: self.quality, look: self.look, out };
         self.passes.fit(&self.gpu, &wish, self.n, swap.is_some())?;
+        if let Some(t) = &self.t {
+            self.passes.skin.prepare(&self.gpu, t, self.res.any_skin(), swap.is_some())?;
+        }
         let mut cmd = self.gpu.begin()?;
         let image = match swap {
             Some(s) => match s.acquire(&cmd)? {
@@ -171,6 +174,14 @@ impl Renderer {
         Ok(())
     }
 
+    /// Das nächste Bild klein und ohne Anzeigen aufheben, [`Self::snapped`] gibt es ein paar Bilder später heraus
+    pub fn snap(&mut self) {
+        self.passes.snap.ask();
+    }
+    /// RGBA in der Größe [`crate::SNAP`]
+    pub fn snapped(&mut self) -> Option<Vec<u8>> {
+        self.passes.snap.take(self.n)
+    }
     /// Letztes Bild als RGBA8 lesen.
     pub fn capture(&self) -> Result<(u32, u32, Vec<u8>)> {
         let t = self.t.as_ref().context("no frame has been rendered yet")?;

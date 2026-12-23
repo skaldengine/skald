@@ -17,6 +17,8 @@ Animation clips, recorded motion and cutscenes have their own pages: [Animation]
 | `preload` | list of strings | `[]` | Models that only scripts spawn. Models named in scenes and characters load by themselves. |
 | `load` | string | `"all"` | `"all"` keeps the models and textures of every scene in graphics memory, scene changes are immediate. `"scene"` keeps only what the current scene needs, for games whose scenes do not fit together. A scene change then loads what is missing while the picture is black, usually one or two seconds, or without any break if the script [prepared it](scripting.md#scene-changes). |
 | `height` | string | `"terrain.hgt"` | [Height map](architecture.md#height-map), used by every scene that does not name its own. `""` means none: flat ground at height 0. |
+| `languages` | list of strings | `["en"]` | Languages of the game, the one it is written in first. See [Texts](texts.md). |
+| `[save]` | table | | `version`, `slots`, `autos` and `remember`, see [Saving](saving.md#slots) |
 | `[build]` | table | | `split` and `max_size`: how `skald build` spreads the finished game over files, see [Shipping a game](shipping.md#ways-to-split) |
 
 ## Where files are found
@@ -28,6 +30,7 @@ Models, texture sets, sounds and the height map are looked up in the game folder
 | `model = "stone"` | `models/stone.skraw` |
 | `set = "rock"` | `textures/rock_base.png` and the other pictures of the set |
 | `name = "wind"` for a sound | `sounds/wind.wav` or `sounds/wind.ogg` |
+| `e:say("intro")` in a script | `speech/intro.wav` or `speech/intro.ogg`, only in the game folder |
 | `height = "terrain.hgt"` | `terrain.hgt` |
 
 Files that are missing in both places are named by `skald check`.
@@ -133,6 +136,7 @@ An entity needs at least one of `model`, `character`, `collider`, `light`, `fire
 | `climb` | – | true: characters with [traversal](traversal.md) climb freely on it. false: they never hold on to it |
 | `ladder` | – | `{ height, width, step, first }`, see [ladders](traversal.md#ladders) |
 | `rope` | – | `{ length, end, climb, radius }`, needs a `character` with `body`, see [ropes](traversal.md#ropes) |
+| `save` | false | For `world:spawn` in scripts: the thing belongs to a [saved game](saving.md). What stands in a scene file is remembered anyway. |
 
 `collider = { shape = "box", size = [0.5, 0.4, 0.5], offset = [0, 0.4, 0] }`
 
@@ -399,11 +403,12 @@ snow = 0.0
 | `two_sided` | false | For thin sheets such as leaves and flags |
 | `cutout` | false | The alpha of the colour texture cuts out the shape, and light shines through: leaves, grass, ferns. `skald import` sets it. |
 | `cloth` | false | Soft sheen at grazing angles |
+| `fur` | false | Hair: highlights along the strands, light from behind, wind. See [Fur](beasts.md#fur). |
 | `grain` | false | Wood grain runs along each beam. Needs a direction in the UVs, which `art/maserung.py` computes. |
 | `wear` | automatic | 0–1: dirt in corners, water streaks, rubbed edges, stains |
 | `folds` | automatic | Wrinkles in cloth, 0 = none |
 | `moss` | 0 | 0–1: moss in joints and on ledges, and lichen on open stone. On terrain it grows on the rock. Its texture comes with the engine. Visible up to about 160 m. |
-| `special` | `""` | `terrain`, `mountain`, `runes`, `gem` or `ember` |
+| `special` | `""` | `terrain`, `mountain`, `runes`, `gem`, `ember`, `skin`, `eye`, `hair` or `teeth` |
 
 If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs, have `sss`, are cloth or have a `special`. If `folds` is not set, it is 1 for cloth and 0 otherwise.
 
@@ -414,6 +419,7 @@ If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that g
 | `runes` | Engraved blade. Layer `b` holds the engraving mask, `glow` lets light run along it. |
 | `gem` | Refracting stone with inner light |
 | `ember` | Glowing cracks that move slowly |
+| `skin`, `eye`, `hair`, `teeth` | See [Faces](faces.md#materials) |
 
 ### Layers
 
@@ -445,6 +451,7 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `anims` | `""` | `anims/<name>.toml` |
 | `idle` | `""` | Clip for the resting pose |
 | `moves` | – | `moves/<name>.toml`: walk and run with [recorded motion](motion.md#moves) instead of the built-in gait |
+| `face` | – | `faces/<name>.toml`, see [Faces](faces.md#a-face-of-its-own). A model with morph targets has a face without it. |
 | `scale` | 1 | |
 | `radius` | required | Radius of the collision capsule |
 | `height` | required | Height of the collision capsule |
@@ -456,7 +463,9 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `print` | `[0.15, 0.062, 0.05]` | Footprint in snow: length, width, depth. `[0, 0, 0]` means no footprints, for firm ground. |
 | `hurt` | `[]` | Hittable capsules: `[["hips", "chest", 0.20], …]`, two bones and a radius |
 | `body` | – | Name of a bone chain. Makes the character a free-body creature, see below. |
-| `hair` | `[]` | Bone chains that trail behind a creature by themselves |
+| `hair` | `[]` | Bone chains that trail behind a creature or an animal by themselves |
+
+`[beast]` makes it an animal that walks on two, four or more legs, `[beast.seat]` lets somebody ride it. All keys: [Animals](beasts.md).
 
 `[weapon]`
 
@@ -471,7 +480,7 @@ The weapon becomes its own entity called `<entity name>_waffe`.
 
 ### Humanoid skeleton
 
-Without `body` the engine expects a human skeleton with these bone names:
+Without `body` and `[beast]` the engine expects a human skeleton with these bone names:
 
 `hips`, `spine`, `chest`, `neck`, `head`, and on both sides (`_l`, `_r`) `clav`, `arm`, `fore`, `hand`, `leg`, `shin`, `foot`. Optional are `fingers_l/r` and `toe_l/r`.
 

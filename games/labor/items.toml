@@ -1,0 +1,12 @@
+[wood]
+name = "Dry wood"
+text = "A bundle of split pine, tied with bast. Light enough to carry three."
+icon = "wood"
+kind = "supplies"
+stack = 3
+[lantern]
+name = "Runa's lantern"
+text = "It stood under the wall, in the snow. The glass is whole. RUNA is scratched into the bottom."
+icon = "lantern"
+kind = "finds"
+key = true

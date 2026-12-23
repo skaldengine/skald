@@ -5,9 +5,11 @@
 //! Achsen einer Figur: vorne = -z, rechts = +x, oben = +y. Winkel in Grad als [drehen, neigen, rollen].
 mod animator;
 mod arms;
+mod beast;
 mod clip;
 mod clip_file;
 mod cloth;
+mod extra;
 mod free;
 mod gait;
 mod hold;
@@ -18,12 +20,14 @@ pub mod motion;
 mod pose;
 mod rig;
 mod rock;
+mod saddle;
 mod settle;
 mod shift;
 mod torso;
 mod tread;
 
 pub use animator::{Animator, Footfall, Input, Line};
+pub use beast::{BeastDesc, Plan, SeatDesc, parse as parse_beast};
 pub use clip::{Clip, ClipSet, EventDesc};
 pub use clip_file::{ClipDesc, KeyDesc};
 pub use hold::{Grip, Hold};
@@ -31,5 +35,6 @@ pub use math::{FWD, spring};
 pub use pose::Pose;
 pub use rig::{Free, Rig};
 pub use rock::Rock;
+pub use saddle::Ride;
 pub use shift::shift_bone;
 pub use tread::Probe;

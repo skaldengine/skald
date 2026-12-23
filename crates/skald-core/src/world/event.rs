@@ -39,6 +39,13 @@ pub enum Event {
         value: f32,
         speed: f32,
     },
+    /// Eine Figur beginnt zu sprechen. `text` für Untertitel, leer = keiner
+    Say {
+        entity: u32,
+        sound: String,
+        text: String,
+        secs: f32,
+    },
     /// Eine Zone ist jetzt da oder geht gerade
     Zone {
         name: String,
@@ -76,6 +83,13 @@ pub enum AudioCmd {
         pos: Option<Vec3>,
         range: f32,
     },
+    /// Sprachaufnahme, die vorige bricht ab
+    Voice {
+        file: std::path::PathBuf,
+        pos: Option<Vec3>,
+        vol: f32,
+    },
+    VoiceStop,
     /// Nahtlos in der nächsten Szene: Dauerklänge, die sie nicht bald selbst nennt, blenden aus
     Pass,
     StopAll {
