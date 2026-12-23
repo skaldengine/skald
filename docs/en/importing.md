@@ -29,6 +29,29 @@ Pictures may be PNG, JPEG, WebP, TGA, BMP, KTX2 (with or without Basis Universal
 
 Metres stay metres. glTF looks along +z and Skald along −z, so everything is turned by 180°. For a human or animal skeleton the engine sees from left and right, or from the head, which way it faces.
 
+## Ready to be placed
+
+An import does not only bring the triangles. A model that does not move also gets `prefabs/<name>.toml`, and that is what you place:
+
+```toml
+[[prefab]]
+prefab = "chair"
+pos = [2, 0, 1]
+```
+
+| | |
+|---|---|
+| Collider | Skald looks at the model from six sides. If it is close to a box, a sphere or an upright cylinder, it gets that. Everything else collides with its own triangles, and so does every house, which has to stay hollow. Of a tree only the trunk is hard, grass and bushes are not. For something that is thrown around, change `shape` to `"hull"` and add `mass`, see [colliders](scene-format.md#entity-a-thing) |
+| Bodies in the file | Objects named `UCX_…`, `UBX_…`, `USP_…`, `UCP_…`, `…_collision`, `…_collider` or `…-colonly` are not drawn. They become `models/<name>_solid.skraw`, and the prefab collides with that. `…-col` is drawn and collides |
+| Levels of detail | Skald makes them itself for every model. Objects named `…_LOD1` and further are left out if the file has a finer one, so are those of `MSFT_lod` |
+| Emission | The prefab has `glow = 1` |
+| Lamps | They stand in the prefab, each as a `[[light]]` |
+| Size | A human who would be 180 m tall was made in centimetres, one of 70 m in inches, and is scaled. An OBJ file knows no unit: what would be larger than 50 m counts as centimetres. `--scale 1` keeps the size of the file |
+| Orientation | A human who lies along z is stood up. For other things say `--up z` if they arrive on their side |
+| Origin | It stays where the file has it, and the lines to copy say how high the model has to stand. With `--split` it is the middle of the foot of each object |
+
+The line *Prepared* says what was done. The prefab is yours: another import does not touch it, so delete it if you want a new one.
+
 ## What becomes of it
 
 | In the file | In the game |
@@ -42,7 +65,7 @@ Metres stay metres. glTF looks along +z and Skald along −z, so everything is t
 | Morph targets | Shapes of a [face](faces.md#the-model), with their names. A thing without a skeleton gets a character file too, and `e:face{ name = 0.5 }` moves its shapes |
 | Animations of a figure | One motion each in [`motions/<name>.skmo`](motion.md), and with a walk or a run [a graph](motion.md#what-it-sets-up) that uses them. Names such as `mixamo.com` or `Take 001` say nothing, the file name takes their place |
 | Animations of objects without a skeleton | Left out. A script moves things |
-| Lamps | `prefabs/<name>.toml`: the model and its [lamps](lights.md). A sun is left out, the scene has its own |
+| Lamps | [Lamps](lights.md) in `prefabs/<name>.toml`, next to the model. A sun is left out, the scene has its own |
 | Vertex colours | Grey ones become occlusion. Coloured ones become up to 16 materials with a tint each. With `--masks` they count as [Skald masks](architecture.md#skraw-source-mesh) |
 | Cameras, points and lines | Left out |
 
@@ -76,7 +99,7 @@ For **Mixamo**, download the figure once with skin and the other animations with
 
 The materials come from the `.mtl` file the model names, or from one with the same name as the model. If it is missing, everything arrives in grey and the import says so. Roughness, metalness, clear coat, sheen, opacity, emission and bump pictures of newer files (`Pr`, `Pm`, `Pc`, `Ps`, `d`, `Ke`, `map_Bump`, `norm`) are taken. Colours behind the vertices (`v x y z r g b`) are vertex colours.
 
-OBJ knows no unit and no axes. The import assumes metres and y up. For a file in centimetres use `--scale 0.01`, for one that looks the wrong way `--turn`. Every `o` and `g` is an object of its own, so `--split` works.
+OBJ knows no unit and no axes. The import assumes metres, or centimetres if the model would be larger than 50 m, and y up. If that is wrong, use `--scale` and `--up z`, and `--turn` for a model that looks the wrong way. Every `o` and `g` is an object of its own, so `--split` works.
 
 ## A whole folder
 
@@ -126,7 +149,7 @@ The names are those of glTF. Values from FBX and OBJ files take the same way.
 | glTF | Skald |
 |---|---|
 | Colour, normal, roughness, metalness, occlusion | Layer `a` |
-| Emission | `emissive`. The entity needs `glow = 1` |
+| Emission | `emissive`. It shows on entities with `glow = 1`, the prefab has that |
 | `doubleSided` | `two_sided` |
 | `alphaMode: MASK` | `cutout`, with the edge where the file has it. If no part of the picture is transparent, an ordinary surface |
 | `alphaMode: BLEND`, the picture is either there or not | `cutout`: leaves and hair are often exported like this |

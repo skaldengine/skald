@@ -9,6 +9,7 @@ mod glb;
 mod materials;
 mod morphs;
 mod other;
+mod ready;
 mod scene;
 
 use super::{
@@ -27,7 +28,8 @@ pub fn opts() -> Opts {
     Opts {
         file: "test.glb".into(),
         name: None,
-        scale: 1.0,
+        scale: None,
+        up: None,
         turn: None,
         scene: None,
         rigid: false,

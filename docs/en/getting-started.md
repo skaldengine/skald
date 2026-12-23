@@ -84,14 +84,14 @@ This reads a glTF 2.0, FBX or OBJ file (`.glb`, `.gltf`, `.fbx`, `.obj`) and wri
 | `materials.toml` | New sections at the end. Sections that exist already stay as they are. Delete one and import again to get it fresh. |
 | `characters/<name>.toml`, `anims/<name>.toml` | Only for a human or animal skeleton, and only if they do not exist yet |
 | `motions/<name>.skmo` | Only if a figure brings animations |
-| `prefabs/<name>.toml` | Only if the file has lamps, and only if it does not exist yet |
+| `prefabs/<name>.toml` | For a thing that does not move: the model with a collider, its glow and its lamps. Only if it does not exist yet |
 
-Then name the model in a scene:
+Then place it in a scene:
 
 ```toml
-[[entity]]
+[[prefab]]
 name = "chair"
-model = "chair"
+prefab = "chair"
 pos = [2, 0, 1]
 ground = true
 ```

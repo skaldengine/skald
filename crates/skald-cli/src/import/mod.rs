@@ -16,11 +16,15 @@ mod morphs;
 mod motion;
 mod part;
 mod pose;
+mod prefab;
 mod record;
 mod refs;
+mod roles;
 mod shade;
 mod single;
+mod size;
 mod skeleton;
+mod solid;
 mod source;
 mod split;
 mod store;
@@ -49,9 +53,13 @@ pub struct Opts {
     /// Name in the game, default is the file name. For a folder it goes in front of the name of each file
     #[arg(long)]
     name: Option<String>,
-    /// Scale factor, for example 0.01 if the file was made in centimetres
-    #[arg(long, default_value_t = 1.0)]
-    scale: f32,
+    /// Scale factor, for example 0.01 if the file was made in centimetres. Without it the size of a human and of an OBJ
+    /// file is put right if it cannot be true
+    #[arg(long)]
+    scale: Option<f32>,
+    /// Axis that points up in the file, if it is not y or the file lies on its side: y or z
+    #[arg(long, value_parser = ["y", "z"])]
+    up: Option<String>,
     /// Turn around the vertical axis, in degrees. Default 180: forward is +z in glTF and FBX, and −z in Skald
     #[arg(long, allow_hyphen_values = true)]
     turn: Option<f32>,
@@ -124,7 +132,7 @@ struct Job<'a> {
 pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
     let dir = root.game(game);
     ensure!(dir.join("game.toml").exists(), "Game '{game}' does not exist. Create it with: skald new {game}");
-    ensure!(o.scale > 0.0 && o.scale.is_finite(), "--scale must be greater than 0");
+    ensure!(o.scale.is_none_or(|s| s > 0.0 && s.is_finite()), "--scale must be greater than 0");
     if let Some(o) = record::again(&dir, o)? {
         return one(root, &dir, o.name.as_deref().unwrap_or_default(), &o, None);
     }

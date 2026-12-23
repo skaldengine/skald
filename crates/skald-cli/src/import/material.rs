@@ -95,18 +95,18 @@ pub fn material(doc: &Doc, src: &Value, name: &str, i: &mut Import) -> Result<(V
     }
     t += extras(src);
     if b.glow != Vec3::ZERO {
-        glow(doc, b.glow, tex[4], name, &mut t, i)?;
+        glow(doc, b.glow, tex[4], &mut t, i)?;
     }
     note_losses(src, name, i);
     Ok((tint, t))
 }
-fn glow(doc: &Doc, glow: Vec3, tex: Option<Pick>, name: &str, t: &mut String, i: &mut Import) -> Result<()> {
+fn glow(doc: &Doc, glow: Vec3, tex: Option<Pick>, t: &mut String, i: &mut Import) -> Result<()> {
     let c = tex.map(|p| anyhow::Ok(shine(&doc.image(p.tex)?))).transpose()?.map_or(Vec3::ONE, |(c, _)| c);
     writeln!(t, "emissive = {}", list(&(glow * c).to_array()))?;
     if tex.is_some() {
         *t += "glow_mask = 1\n";
     }
-    i.notes.insert(format!("Material '{name}' only glows if its entity has `glow = 1` in the scene"));
+    i.glows = true;
     Ok(())
 }
 /// Klarlack (KHR_materials_clearcoat) als Schlüssel von `paint`, außer der Farbe

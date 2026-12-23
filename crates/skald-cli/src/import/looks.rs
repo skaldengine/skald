@@ -24,6 +24,7 @@ struct Look {
     /// TOML-Zeilen, `TINT` steht für den Farbton
     text: String,
     plants: bool,
+    glows: bool,
     /// Farbton aus den Ecken und Name des Materials dafür
     tones: Vec<(Vec3, String)>,
 }
@@ -87,12 +88,13 @@ impl Looks {
     fn look(&mut self, doc: &Doc, mat: Option<usize>, i: &mut Import) -> Result<()> {
         if !self.done.contains_key(&mat) {
             let own = self.names.entry(mat).or_insert_with(|| free("material".into(), &mut self.taken)).clone();
-            let before = std::mem::take(&mut i.plants);
+            let before = (std::mem::take(&mut i.plants), std::mem::take(&mut i.glows));
             let (color, text) = material(doc, source(doc, mat), &own, i)?;
-            self.done.insert(mat, Look { color, text, plants: i.plants, tones: vec![] });
-            i.plants = before;
+            self.done.insert(mat, Look { color, text, plants: i.plants, glows: i.glows, tones: vec![] });
+            (i.plants, i.glows) = before;
         }
         i.plants |= self.done[&mat].plants;
+        i.glows |= self.done[&mat].glows;
         Ok(())
     }
 }

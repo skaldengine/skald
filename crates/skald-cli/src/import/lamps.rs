@@ -1,8 +1,8 @@
 //! Lampen der Datei: Aus dem Modell und seinen Lampen wird ein Prefab, denn ein Modell allein leuchtet nicht.
 use super::{
-    Job,
     convert::Import,
     material::{list, num},
+    source::Source,
 };
 use anyhow::Result;
 use glam::Vec3;
@@ -12,33 +12,28 @@ use std::fmt::Write;
 /// Mehr nimmt der Import nicht mit
 const MOST: usize = 256;
 
-/// Rückgabe: Ist ein Prefab entstanden?
-pub fn write(j: &Job, i: &mut Import) -> Result<bool> {
-    let mut all = j.doc.lamps(&j.doc.nodes());
+/// Zeilen für das Prefab, eine `[[light]]` je Lampe
+pub fn text(file: &Source, i: &mut Import) -> Result<String> {
+    let mut all = file.doc.lamps(&file.nodes);
     if all.iter().any(|l| l.shape == Shape::Far) {
         i.notes
             .insert("The sun of the file is left out. The scene has its own: sun_angle and sun_height in [env]".into());
         all.retain(|l| l.shape != Shape::Far);
     }
-    if all.is_empty() {
-        return Ok(false);
-    }
-    if !i.mesh.bones.is_empty() {
-        i.notes
-            .insert("The lamps of the file are left out, a character carries an entity with a `light` instead".into());
-        return Ok(false);
-    }
     if all.len() > MOST {
         i.notes.insert(format!("Only the first {MOST} of {} lamps are taken", all.len()));
         all.truncate(MOST);
     }
-    let name = &j.name;
-    let mut text = format!("# {name} and its lamps\n[[entity]]\nname = \"{name}\"\nmodel = \"{name}\"\n");
-    for l in &all {
-        lamp(l, i, &mut text)?;
+    let mut t = String::new();
+    all.iter().try_for_each(|l| lamp(l, i, &mut t))?;
+    Ok(t)
+}
+/// Bei einer Figur bleiben sie weg
+pub fn leave(file: &Source, i: &mut Import) {
+    if !file.doc.lamps(&file.nodes).is_empty() {
+        i.notes
+            .insert("The lamps of the file are left out, a character carries an entity with a `light` instead".into());
     }
-    j.keep("Prefab    ", "prefabs", &text)?;
-    Ok(true)
 }
 fn lamp(l: &Lamp, i: &Import, t: &mut String) -> Result<()> {
     let spot = if let Shape::Spot(cone) = l.shape { Some(cone) } else { None };

@@ -1,5 +1,13 @@
 //! `--split`: jeder Gegenstand der Datei wird ein eigenes Modell auf seinem eigenen Ursprung.
-use super::{Job, convert::Cut, looks::free, slug, source::Source, store::bounds};
+use super::{
+    Job,
+    convert::Cut,
+    looks::free,
+    prefab::{body, text},
+    slug,
+    source::{Source, sentence},
+    store::bounds,
+};
 use anyhow::{Result, ensure};
 use glam::Vec3;
 use skald_asset::RawMesh;
@@ -10,7 +18,8 @@ const MOST: usize = 5000;
 
 pub fn run(j: &Job) -> Result<()> {
     let mut file = Source::new(&j.doc, &j.name, j.o)?;
-    let things: Vec<usize> = (0..file.nodes.len()).filter(|k| file.nodes[*k].mesh.is_some()).collect();
+    let things: Vec<usize> =
+        (0..file.nodes.len()).filter(|k| file.nodes[*k].mesh.is_some() && file.roles[*k].seen()).collect();
     let count = things.len();
     ensure!(count <= MOST, "{count} objects are too many for --split, the limit is {MOST}");
     let (mut done, mut taken) = (BTreeSet::new(), BTreeSet::new());
@@ -22,15 +31,18 @@ pub fn run(j: &Job) -> Result<()> {
         let s = center(&mut i.mesh);
         j.write_sets(&i, |s| done.contains(s))?;
         done.extend(i.sets.iter().map(|s| s.name.clone()));
-        materials.extend(i.materials);
         j.save_model(&i.mesh, &own)?;
+        let solid = body(&i);
         println!(
-            "  Model      models/{own}.skraw  {} triangles, {:.2} × {:.2} × {:.2} m",
+            "  Model      models/{own}.skraw  {} triangles, {:.2} × {:.2} × {:.2} m, {solid}",
             i.mesh.tri_material.len(),
             s.x,
             s.y,
             s.z
         );
+        let head = format!("# {own}, ready to be placed. Yours to change: an import does not touch it again\n");
+        j.keep("Prefab    ", "prefabs", &own, &(head + &text(&own, &i, &solid)))?;
+        materials.extend(i.materials);
         names.push(own);
         notes.append(&mut i.notes);
     }
@@ -39,6 +51,13 @@ pub fn run(j: &Job) -> Result<()> {
     if !j.doc.lamps(&file.nodes).is_empty() {
         notes.insert("The lamps of the file are left out with --split".into());
     }
+    if file.roles.iter().any(|r| !r.seen() && r.solid()) {
+        notes.insert(
+            "The collision bodies of the file are left out with --split, each object has one of its own".into(),
+        );
+    }
+    file.done.push("put the origin of every object in the middle of its foot".into());
+    println!("  Prepared   {}", sentence(&file.done));
     notes.iter().for_each(|n| println!("  Note: {n}"));
     println!("Done: {}", names.join(", "));
     Ok(())

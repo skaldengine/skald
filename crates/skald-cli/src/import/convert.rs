@@ -25,7 +25,9 @@ pub struct Import {
     pub puppet: bool,
     /// Hat ausgeschnittene Blätter
     pub plants: bool,
-    /// Größe aus `--scale`
+    /// Leuchtet, wenn sein Ding `glow = 1` hat
+    pub glows: bool,
+    /// Von den Längen der Datei zu Metern
     pub scale: f32,
     /// Von der Datei zu Skald
     pub base: Mat4,
@@ -37,8 +39,10 @@ pub struct Import {
 /// Was von der Datei in das Modell kommt
 #[derive(Clone, Copy)]
 pub enum Cut {
-    /// Alles, jedes an seinem Platz
+    /// Alles, was man sieht, jedes an seinem Platz
     All,
+    /// Was die Datei nur zum Dagegenstoßen hat
+    Solid,
     /// Dieser Knoten, an seinem Platz
     One(usize),
 }
@@ -70,6 +74,7 @@ impl Source<'_> {
             beast: rig.beast,
             puppet,
             plants: false,
+            glows: false,
             scale: self.scale,
             base: self.base,
             springs,
@@ -81,6 +86,16 @@ impl Source<'_> {
             i.notes.insert("The leaves sway in the wind. If these are none, import again with --calm".into());
         }
         Ok(i)
+    }
+    /// Der Körper, den die Datei zum Dagegenstoßen mitbringt. Auch Unsichtbares braucht ein Material, `look`
+    pub fn solid(&mut self, look: &str) -> Result<Option<RawMesh>> {
+        if !self.nodes.iter().zip(&self.roles).any(|(n, r)| n.mesh.is_some() && r.solid()) {
+            return Ok(None);
+        }
+        let mut m = self.gather(Cut::Solid, &Skeleton::default())?.mesh;
+        m.materials = vec![look.into()];
+        m.tri_material = vec![0; m.indices.len() / 3];
+        Ok(Some(m))
     }
     /// Alle Netzteile, die dazugehören, in Skald-Lage
     fn gather(&mut self, cut: Cut, rig: &Skeleton) -> Result<Shape> {
@@ -96,10 +111,14 @@ impl Source<'_> {
         let mesh = RawMesh { tangents: true, ..Default::default() };
         let mut shape = Shape { mesh, tint: vec![], notes: BTreeSet::new() };
         let (range, alone) = match cut {
-            Cut::All => (0..self.nodes.len(), false),
+            Cut::All | Cut::Solid => (0..self.nodes.len(), false),
             Cut::One(k) => (k..k + 1, true),
         };
         for at in range {
+            let role = self.roles[at];
+            if matches!(cut, Cut::All) && !role.seen() || matches!(cut, Cut::Solid) && !role.solid() {
+                continue;
+            }
             let n = &self.nodes[at];
             let Some(mesh) = n.mesh else { continue };
             let mesh = self.doc.list("meshes").get(mesh).context("a mesh is missing in the file")?;
