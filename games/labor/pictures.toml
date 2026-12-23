@@ -17,3 +17,21 @@ at = 1
 cam = [9.5, 2.4, 26.5]
 target = [12.6, 1.1, 17]
 fov = 52
+[[picture]]
+name = "karte circle"
+scene = "karte"
+at = 9
+[[picture]]
+name = "karte lamps"
+scene = "karte"
+at = 6.5
+cam = [7.5, 20.1, 12.0]
+target = [0, 20.2, 0]
+fov = 46
+[[picture]]
+name = "karte grove"
+scene = "karte"
+at = 5
+cam = [22, 19.0, 58]
+target = [27, 19.5, 73]
+fov = 52
