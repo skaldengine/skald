@@ -17,3 +17,14 @@ at = 1
 cam = [9.5, 2.4, 26.5]
 target = [12.6, 1.1, 17]
 fov = 52
+[[picture]]
+name = "gallery"
+scene = "augen"
+at = 1
+[[picture]]
+name = "gallery_wall"
+scene = "augen"
+at = 1
+cam = [-6.0, 1.9, -3.0]
+target = [-9, 1.4, -8]
+fov = 55

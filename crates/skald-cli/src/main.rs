@@ -28,6 +28,8 @@ mod names;
 #[cfg(feature = "dev")]
 mod new;
 #[cfg(feature = "dev")]
+mod see;
+#[cfg(feature = "dev")]
 mod skin;
 #[cfg(feature = "dev")]
 mod tools;

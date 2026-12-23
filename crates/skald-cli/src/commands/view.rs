@@ -1,6 +1,9 @@
 //! Angaben zur Kamera, die mehrere Befehle gemeinsam haben, und die Ansicht, die daraus entsteht.
 use super::args::{Arg, Args, Kind::*, may};
-use crate::engine::{Engine, Eye};
+use crate::{
+    engine::{Engine, Eye},
+    see::name::find,
+};
 use anyhow::{Context, Result};
 use glam::Vec3;
 
@@ -8,7 +11,7 @@ pub const VIEW: &[Arg] = &[
     may(
         "at",
         Text,
-        "Frame this entity of the scene, for example boss. \
+        "Frame this entity of the scene: a name like boss, a model, or model#id as describe and inspect print it. \
          With :bone only the area around that bone, for example held:head",
     ),
     may(
@@ -45,6 +48,12 @@ pub fn view(e: &Engine, a: &Args) -> Result<Option<Eye>> {
     Ok((o.free() || o.debug != 0).then_some(o))
 }
 
+/// Ansicht schräg von vorn auf ein Ding, `dist` mal so weit weg, wie es groß ist
+pub fn frame(e: &Engine, at: &str, dist: f32) -> Result<Eye> {
+    let (s, fov) = (sight(e, at)?, 32.0);
+    Ok(Eye { pos: Some(s.camera(e, "drei", fov, dist)?), target: Some(s.center), fov: Some(fov), debug: 0 })
+}
+
 /// Was ins Bild soll: Mitte, Umkreis und Blickrichtung des Dings in Grad
 struct Sight {
     center: Vec3,
@@ -56,11 +65,7 @@ fn sight(e: &Engine, at: &str) -> Result<Sight> {
     let w = e.game.world.borrow();
     let (name, bone) = at.split_once(':').map_or((at, None), |(n, b)| (n, Some(b)));
     let have = || w.entities.iter().map(|e| e.name.as_str()).filter(|n| !n.is_empty()).collect::<Vec<_>>().join(", ");
-    let x = w
-        .find(name)
-        .and_then(|i| w.get(i))
-        .or_else(|| w.entities.iter().find(|e| e.model == name))
-        .with_context(|| format!("'{name}' does not exist. Available: {}", have()))?;
+    let x = find(&w, name).with_context(|| format!("'{name}' does not exist. Available: {}", have()))?;
     let (mut center, mut radius) = e.a.models.get(&x.model).map_or((Vec3::ZERO, 0.5), |m| (m.center, m.radius));
     center = x.xform().transform_point3(center);
     radius *= x.scale.max_element();

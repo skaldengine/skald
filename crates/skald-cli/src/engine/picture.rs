@@ -75,7 +75,12 @@ impl Engine {
     }
     /// Denselben Moment mehrfach zeichnen, bis Licht und Kanten ruhig sind.
     pub fn settle(&mut self, eye: &Eye, frames: u32, cut: bool) -> Result<Img> {
+        self.note_moving();
         let old = self.game.world.borrow().cut;
+        if cut {
+            // Immer dieselben Zufallszahlen: Zwei Aufnahmen desselben Moments sind gleich, egal was davor war
+            self.r.steady();
+        }
         for i in 0..frames.max(1) {
             self.game.world.borrow_mut().cut = cut && i == 0;
             self.draw(None, eye)?;
@@ -91,6 +96,14 @@ impl Engine {
         }
         self.game.world.borrow_mut().cut = old;
         self.capture()
+    }
+    /// Danach steht alles: Wer sich bewegt hat, muss man sich vorher merken
+    fn note_moving(&mut self) {
+        let w = self.game.world.borrow();
+        if w.time != self.moving.0 || w.time == 0.0 {
+            let on = w.entities.iter().filter(|e| e.char.is_none() && !e.prev.abs_diff_eq(e.xform(), 1e-6));
+            self.moving = (w.time, on.map(|e| e.id).collect());
+        }
     }
     pub fn capture(&self) -> Result<Img> {
         self.gpu.wait_submitted()?;

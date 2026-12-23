@@ -4,6 +4,7 @@ mod check;
 mod compare;
 mod docs;
 pub mod pack;
+pub mod recipe;
 pub mod test;
 
 pub use build::{Opts as BuildOpts, build};

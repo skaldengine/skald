@@ -64,6 +64,12 @@ skald look --at boss
 
 A recording is only valid for the version of the game it was made with.
 
+## Finding mistakes
+
+`skald inspect` looks for floating, sunk or doubled things, holes, missing colliders, flicker and more in the running dev mode. See [Seeing, measured](seeing.md#skald-inspect). `python scripts/test_inspect.py` checks it against the scene `augen` of the game `labor`, a gallery of deliberate mistakes.
+
+`python scripts/eyes/run.py` measures how well an agent solves twenty fixed tasks with and without these commands.
+
 ## Comparing pictures
 
 `pictures.toml` lists views that should not change by accident:
@@ -80,7 +86,7 @@ limit = 2.0
 max_ms = 18
 ```
 
-`skald compare` renders each view at 1280 × 720 and compares it with `pictures/<name>.png`. If more than `limit` percent of the image differ, it writes the old image, the new one and the difference side by side to `cache/compare/<name>.png`. If `max_ms` is set, it also reports a view that has become too slow.
+`skald compare` renders each view at 1280 × 720 and compares it with `pictures/<name>.png` [as the eye does](seeing.md#comparing-pictures-as-the-eye-does). If a difference is visible on more than `limit` percent of the image, or if its mean `flip` is above 0.1, it names the regions with their probable cause and writes the old image, the new one and a map of the difference to `cache/compare/<name>.png`. If `max_ms` is set, it also reports a view that has become too slow.
 
 A missing reference is created. `skald compare --accept` replaces all of them, `skald compare altar` looks at one.
 

@@ -1,6 +1,5 @@
 //! Laufendes Spiel samt Renderer. Grundlage für Fenster, Dev-Modus, Einzelbilder und Tests.
 mod detail;
-mod diff;
 mod img;
 pub mod measure;
 mod picture;
@@ -67,6 +66,8 @@ pub struct Engine {
     key: (u64, bool),
     /// Seitdem wartet das Spiel auf seine neue Szene
     waiting: Option<Instant>,
+    /// Zeitpunkt des letzten Einzelbilds, und welche Dinge da gerade in Bewegung waren
+    pub moving: (f32, std::collections::BTreeSet<u32>),
     /// Im Fenster läuft das Laden nebenher weiter, sonst wartet der Schritt darauf
     pub gentle: bool,
 }
@@ -129,6 +130,7 @@ impl Engine {
             key: Default::default(),
             waiting: None,
             gentle: false,
+            moving: Default::default(),
         })
     }
     pub fn headless(root: &Path, game: &str, scene: Option<&str>, size: [u32; 2], validate: bool) -> Result<Self> {

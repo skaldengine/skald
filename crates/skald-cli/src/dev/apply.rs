@@ -5,6 +5,7 @@ use crate::{
         Img,
         measure::{measure, r2, total},
     },
+    see::judge::judge,
     session::{Session, warnings},
 };
 use anyhow::Result;
@@ -56,13 +57,13 @@ impl Dev {
     }
     /// Bilder speichern und den Bericht ergänzen. Rückgabe: kurze Zusammenfassung.
     fn compare(&self, s: &Session, a: &Snapshot, b: &Snapshot, good: bool, rep: &mut Value) -> Result<String> {
-        let (share, area, map) = a.img.diff(&b.img);
+        let v = judge(&a.img, &b.img);
         let p = |n: &str| self.dir.join(n);
         a.img.save(&p("before.png"))?;
         b.img.save(&p("after.png"))?;
-        Img::sheet(&[a.img.half(2), b.img.half(2), map.half(2)], 3).save(&p("compare.png"))?;
-        rep["changed_percent"] = json!(r2(share * 100.0));
-        rep["area"] = json!(area);
+        Img::sheet(&[a.img.half(2), b.img.half(2), v.map.half(2)], 3).save(&p("compare.png"))?;
+        rep["changed_percent"] = json!(r2(v.seen * 100.0));
+        rep["difference"] = v.json();
         rep["gpu_ms"] = json!({"before": r2(a.gpu), "after": r2(b.gpu)});
         rep["vram_mb"] = json!({"before": a.memory >> 20, "after": b.memory >> 20});
         rep["images"] = json!([p("compare.png"), p("after.png")]);
@@ -71,7 +72,7 @@ impl Dev {
         if new > old * 1.12 && new - old > 0.4 {
             w.insert(0, format!("This change costs {:.1} ms more per frame ({old:.1} → {new:.1})", new - old));
         }
-        if good && share == 0.0 {
+        if good && v.seen == 0.0 {
             w.push(
                 "Nothing visible has changed in the picture. Is it the right view? \
                  'skald look --at <entity>' sets it"
@@ -79,6 +80,6 @@ impl Dev {
             );
         }
         rep["warnings"] = json!(w);
-        Ok(format!(": {:.1} % changed, {new:.1} ms", share * 100.0))
+        Ok(format!(": {:.1} % changed, {new:.1} ms", v.seen * 100.0))
     }
 }

@@ -16,6 +16,8 @@ cargo test --release --workspace # unit tests, no GPU needed
 
 ```sh
 skald dev --headless &                    # once, keep it running
+skald describe                            # what is visible and around, in words; cheaper than a picture
+skald inspect                             # what is wrong: floating, stuck, holes, flicker, … with a fix
 skald look --at boss --side front         # picture in cache/dev/look.png, view is remembered
 # edit a file in games/<name>/
 skald change                              # waits, then: before/after/difference picture, errors, GPU cost
@@ -27,7 +29,9 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 |---|---|
 | try several values at once | `skald variants env.fog 0.004,0.01,0.02` |
 | try one value without a file | `skald set material.gold.a.rough 0.4` |
-| see a movement | `skald strip 0.1,0.2,0.3 --code "world:find('held'):play('hieb1')" --at held` |
+| put something somewhere | `skald place lantern --beside altar:left --facing altar`, then `--apply 1` |
+| find an example of a feature | `skald recipe`, `skald recipe water` |
+| see a movement | `skald strip --auto --code "…" --at held`, or `skald strip 0.1,0.2,0.3 --code "world:find('held'):play('hieb1')" --at held` |
 | play | `skald press attack --frames 6 --after 40`, `skald press --move "0;1" --frames 60` |
 | go back | `skald rewind 3`, `skald restart` |
 | let time pass | `skald step --seconds 2` |

@@ -15,6 +15,7 @@ pub use link::{ask, ensure};
 use crate::{
     commands,
     engine::{Eye, Img},
+    see::space::Shelf,
     session::Session,
 };
 use anyhow::Result;
@@ -39,6 +40,8 @@ pub struct Dev {
     /// Bericht zur letzten Änderung
     pub last: Option<Value>,
     pub quit: bool,
+    /// Oberflächen der Modelle für `describe` und `inspect`
+    pub shelf: Shelf,
     id: u64,
     files: Files,
     kitchen: Kitchen,
@@ -60,6 +63,7 @@ impl Dev {
             mats: vec![],
             last: None,
             quit: false,
+            shelf: Shelf::default(),
             id: 0,
             files: Files::watch(root, game)?,
             kitchen: Kitchen::new(),

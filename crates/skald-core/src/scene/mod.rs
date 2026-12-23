@@ -1,5 +1,6 @@
 //! Szenen als Text. Alles, was in der Welt steht, lässt sich in einer `.toml` lesen und ändern.
 //! Jede Datei hier beschreibt die Schlüssel eines Themas, `[env]` und `[[water]]` stehen in `skald-render`.
+mod accept;
 mod camera;
 mod cutscene;
 mod entity;
@@ -9,6 +10,7 @@ mod scatter;
 mod surface;
 mod zone;
 
+pub use accept::AcceptDesc;
 pub use camera::CamDesc;
 pub use cutscene::{CutAnim, CutDesc, CutLine, CutSound, FlyKey, Point, ShotDesc};
 pub use entity::{ColliderDesc, EntityDesc, Scale, quat_deg};
@@ -43,6 +45,8 @@ pub struct SceneDesc {
     pub height: Option<String>,
     /// Modelle, Figuren und Materialien, die nur das Skript dieser Szene benutzt. Zählt bei `load = "scene"`
     pub preload: Vec<String>,
+    /// Befunde von `skald inspect`, die so gewollt sind
+    pub accept: Vec<AcceptDesc>,
 }
 
 impl SceneDesc {
@@ -74,6 +78,7 @@ impl SceneDesc {
                 e.name
             );
         }
+        s.check_accept(name)?;
         s.check_zones(a, name)?;
         Ok(s)
     }
