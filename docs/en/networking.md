@@ -177,7 +177,7 @@ A player has `id` (1 to `players`), `name`, `figure`, `input`, `ping` in ms, `ag
 
 - Keep what the function needs to remember in `e.net` fields, for example `cooldown = "0..3 step 0.01"`. A local variable is not corrected.
 - Sounds, particles and shaking in it are only carried out the first time.
-- `input` is the same as the [global one](scripting.md#input), but belongs to that player.
+- `input` is the same as the [global one](scripting.md#cam-input-time), but belongs to that player.
 - Climbing, riding, vehicles and loose bodies are not computed ahead. The client shows them as the server sends them.
 - A client that claims more time than has passed is held back by the server.
 
