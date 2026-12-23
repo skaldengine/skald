@@ -90,6 +90,7 @@ Every value can also be read and written at runtime as `world.env.<key>` or `ska
 | `lift` | `[0.004, 0.006, 0.012]` | Colour added to the darkest tones |
 | `vignette` | 0.55 | Darkening towards the corners |
 | `snow_cover` | 0.6 | How much snow lies on things that do not set their own `snow` |
+| `meter`, `regions`, `grade`, `glare` | | Tables for automatic exposure, local exposure, colours and glare, see [Exposure, colour, lens](picture.md) |
 
 `[env.contact]` joins things to the ground they stand on, see [Surfaces with history](materials.md#contact-with-the-ground).
 
@@ -108,6 +109,12 @@ The view at the start. After that the camera belongs to the script.
 | `fov` | 50 | Vertical field of view |
 | `focus` | 0 | Distance in focus, 0 = distance to `target` |
 | `aperture` | 0 | Depth of field, 0 = everything sharp |
+| `focus_on` | `""` | Keep this thing in focus: `"entity"` or `"entity:bone"` |
+| `lens` | | Shape of the blur, see [Exposure, colour, lens](picture.md#cameralens-blur) |
+
+### `[[mood]]`
+
+A box with values of its own for `[env]`, see [Moods](picture.md#moods).
 
 ### `[[entity]]`: a thing
 

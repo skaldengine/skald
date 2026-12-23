@@ -184,6 +184,7 @@ impl Engine {
     }
     /// Spiel austauschen, z. B. nach dem Neuladen eines Skripts.
     pub fn replace(&mut self, g: Game) -> Result<()> {
+        self.a.upload_luts(&mut self.r)?;
         // Zurückspulen und Neuladen ändert nicht, was dieser Rechner kann
         g.world.borrow_mut().desk.machine = self.a.desk.machine.clone();
         self.game = g;
@@ -201,6 +202,10 @@ impl Engine {
             a.silence(0.2);
         }
         r
+    }
+    /// Steht das Spiel, bis seine neue Szene geladen ist?
+    pub fn is_waiting(&self) -> bool {
+        self.waiting.is_some()
     }
     /// Neben dem Spiel laden statt davor: für das Fenster
     pub fn gently(&mut self) {
@@ -229,6 +234,6 @@ impl Engine {
     }
     /// Zeit der Grafikkarte für das letzte Bild (ms)
     pub fn gpu_ms(&self) -> f32 {
-        measure::total(&self.timings())
+        self.gpu.busy_ms()
     }
 }

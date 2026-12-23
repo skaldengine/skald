@@ -1,5 +1,6 @@
 //! Licht, Wetter und Bildstimmung einer Szene.
 use super::ContactDesc;
+use super::{Glare, Grade, Meter, Regions};
 use serde::{Deserialize, Serialize};
 
 /// Stimmung einer Szene. Steht als Text in der Szenendatei und ist live änderbar.
@@ -39,6 +40,10 @@ pub struct Env {
     pub snow_cover: f32,
     /// Boden und Dinge verwachsen miteinander. Ohne diese Tabelle kostet es nichts
     pub contact: Option<ContactDesc>,
+    pub meter: Meter,
+    pub regions: Regions,
+    pub grade: Grade,
+    pub glare: Glare,
 }
 impl Default for Env {
     fn default() -> Self {
@@ -68,6 +73,10 @@ impl Default for Env {
             vignette: 0.55,
             snow_cover: 0.6,
             contact: None,
+            meter: Meter::default(),
+            regions: Regions::default(),
+            grade: Grade::default(),
+            glare: Glare::default(),
         }
     }
 }

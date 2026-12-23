@@ -1,7 +1,8 @@
 //! Die beste eingebaute Grafikkarte finden und ihre Eckdaten lesen.
+use super::features;
 use anyhow::{Context, Result, bail};
 use ash::{ext, khr, vk};
-use std::ffi::CStr;
+use std::ffi::{CStr, CString};
 
 /// Ohne diese Erweiterungen läuft Skald nicht.
 pub(super) const NEED: [&CStr; 4] = [
@@ -19,13 +20,24 @@ pub struct Limits {
     pub vram: u64,
     pub scratch_align: u64,
     pub timestamp_ns: f64,
+    /// Strahlen-Pipelines: Größe eines Eintrags der Shader-Tabelle, Abstand der Einträge und der Abschnitte
+    pub ray_handle: [u64; 3],
+}
+
+/// Warteschlangen, die rechnen, aber nicht zeichnen
+#[derive(Clone, Copy)]
+pub(super) struct SideFamily {
+    pub family: u32,
+    /// So viele davon richtet Skald ein
+    pub queues: u32,
 }
 
 pub(super) struct Card {
     pub phys: vk::PhysicalDevice,
     pub family: u32,
-    /// Kann sagen, wie viel Speicher belegt und erlaubt ist
-    pub mem_budget: bool,
+    /// Zweite Warteschlange, die nur rechnet
+    pub side: Option<SideFamily>,
+    pub exts: Vec<CString>,
     name: String,
     vram: u64,
     props: vk::PhysicalDeviceProperties,
@@ -45,11 +57,17 @@ impl Card {
                 missing.push(format!("{name}: lacks {lacks:?}"));
                 continue;
             }
+            // Die Erweiterung zu haben heißt noch nicht, alles daraus zu können
+            let lacks = features::lacks(instance, phys);
+            if !lacks.is_empty() {
+                missing.push(format!("{name}: lacks {lacks:?}"));
+                continue;
+            }
             let vram = vram(instance, phys);
             let score = (props.device_type == vk::PhysicalDeviceType::DISCRETE_GPU, vram);
             if best.as_ref().is_none_or(|(s, _)| *s < score) {
-                let mem_budget = have.iter().any(|h| h.extension_name_as_c_str() == Ok(ext::memory_budget::NAME));
-                best = Some((score, Self { phys, family: 0, mem_budget, name, vram, props }));
+                let exts = have.iter().filter_map(|h| Some(h.extension_name_as_c_str().ok()?.to_owned())).collect();
+                best = Some((score, Self { phys, family: 0, side: None, exts, name, vram, props }));
             }
         }
         let Some((_, card)) = best else {
@@ -58,13 +76,17 @@ impl Card {
                  (RTX 20, RX 6000, Arc A or newer). {missing:?}"
             )
         };
-        Ok(Self { family: family(instance, card.phys)?, ..card })
+        Ok(Self { family: family(instance, card.phys)?, side: side(instance, card.phys), ..card })
     }
 
     pub fn limits(&self, instance: &ash::Instance) -> Result<Limits> {
         let mut asp = vk::PhysicalDeviceAccelerationStructurePropertiesKHR::default();
         let mut drv = vk::PhysicalDeviceDriverProperties::default();
+        let mut rp = vk::PhysicalDeviceRayTracingPipelinePropertiesKHR::default();
         let mut p2 = vk::PhysicalDeviceProperties2::default().push_next(&mut asp).push_next(&mut drv);
+        if self.exts.iter().any(|e| e.as_c_str() == khr::ray_tracing_pipeline::NAME) {
+            p2 = p2.push_next(&mut rp);
+        }
         unsafe { instance.get_physical_device_properties2(self.phys, &mut p2) };
         Ok(Limits {
             name: self.name.clone(),
@@ -73,12 +95,17 @@ impl Card {
             vram: self.vram,
             scratch_align: asp.min_acceleration_structure_scratch_offset_alignment as u64,
             timestamp_ns: self.props.limits.timestamp_period as f64,
+            ray_handle: [
+                rp.shader_group_handle_size as u64,
+                rp.shader_group_handle_alignment as u64,
+                rp.shader_group_base_alignment as u64,
+            ],
         })
     }
 }
 
 /// Größter eigener Speicher der Karte in Bytes
-fn vram(instance: &ash::Instance, phys: vk::PhysicalDevice) -> u64 {
+pub(super) fn vram(instance: &ash::Instance, phys: vk::PhysicalDevice) -> u64 {
     let mem = unsafe { instance.get_physical_device_memory_properties(phys) };
     mem.memory_heaps_as_slice()
         .iter()
@@ -93,4 +120,12 @@ fn family(instance: &ash::Instance, phys: vk::PhysicalDevice) -> Result<u32> {
     let all = unsafe { instance.get_physical_device_queue_family_properties(phys) };
     let want = vk::QueueFlags::GRAPHICS | vk::QueueFlags::COMPUTE;
     Ok(all.iter().position(|q| q.queue_flags.contains(want)).context("no graphics queue")? as u32)
+}
+
+/// Warteschlangen, die neben der ersten herlaufen: eine zum Rechnen und, wenn möglich, eine zum Laden
+fn side(instance: &ash::Instance, phys: vk::PhysicalDevice) -> Option<SideFamily> {
+    let all = unsafe { instance.get_physical_device_queue_family_properties(phys) };
+    let fits = |f: vk::QueueFlags| f.contains(vk::QueueFlags::COMPUTE) && !f.contains(vk::QueueFlags::GRAPHICS);
+    let i = all.iter().position(|q| fits(q.queue_flags) && q.timestamp_valid_bits > 0)?;
+    Some(SideFamily { family: i as u32, queues: all[i].queue_count.min(2) })
 }

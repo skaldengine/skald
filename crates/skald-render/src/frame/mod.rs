@@ -3,6 +3,7 @@ mod composite;
 mod contact;
 mod data;
 mod denoise;
+mod develop;
 mod eye;
 mod figures;
 mod fog;
@@ -62,9 +63,9 @@ pub struct Passes {
 }
 impl Passes {
     /// Platz für das, was Stufe und Geschmack verlangen. `live`: Er darf ein paar Bilder später kommen
-    pub fn fit(&mut self, gpu: &Arc<Gpu>, r: &Wish, n: u64, live: bool) -> Result<()> {
+    pub fn fit(&mut self, gpu: &Arc<Gpu>, v: &View, r: &Wish, n: u64, live: bool) -> Result<()> {
         self.fog.fit(gpu, r.quality.fog, n, live)?;
-        self.post.fit(gpu, r.out, &r.look, live)
+        self.post.fit(gpu, v, r, live)
     }
     /// Meldet alle Pipelines an. Übersetzt werden sie danach gemeinsam mit [`Pipelines::refresh`].
     pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
@@ -127,6 +128,7 @@ impl Renderer {
         let t = self.t.as_ref().context("there are no render targets")?;
         let (cur, old) = ((self.n & 1) as usize, 1 - (self.n & 1) as usize);
         (self.stats_clusters, self.stats_tris) = self.passes.geometry.counts(self.n);
+        self.contrast = self.passes.post.develop.contrast(self.n);
         // 1 = alles neu, 2 = nur die Verläufe in Renderauflösung (dynamische Auflösung)
         let reset = if v.cut { 1 } else { self.reset_next };
         self.reset_next = 0;
@@ -155,20 +157,32 @@ impl Renderer {
         });
         self.trail_fresh = false;
         let scene = Scene { eye: &eye, things, table: &inst, skins: &skins };
-        cmd.scope("characters+world", |cmd| {
-            p.figures.record(cmd, &x, &self.res, &skins);
-            p.world.record(cmd, &self.res, &scene, self.n);
-        });
+        cmd.scope("characters", |cmd| p.figures.record(cmd, &x, &self.res, &skins));
+        let world = |cmd: &mut Cmd| {
+            cmd.scope("world (rt)", |cmd| p.world.record(cmd, &self.res, &scene, self.n));
+        };
+        // Was über und unter den Dingen liegt, messen Strahlen: Will der Boden das wissen, kommt die Welt zuerst
+        let first = v.air.shelter || v.env.contact.is_some();
+        if first {
+            world(cmd);
+            p.weather.shelter(cmd, &x);
+            cmd.scope("contact", |cmd| p.contact.record(cmd, &x));
+        }
+        // Neben der Geometrie: Sie braucht sonst weder die Welt für die Strahlen noch den Nebel
+        cmd.aside(|cmd| {
+            if !first {
+                world(cmd);
+            }
+            p.fog.record(cmd, &x, &p.sky);
+        })?;
         figures::settle(&mut self.res, &skins);
-        p.weather.shelter(cmd, &x);
-        cmd.scope("contact", |cmd| p.contact.record(cmd, &x));
 
         let work = work::list(&self.res, &scene);
         p.geometry.record(cmd, &x, &work, self.n);
+        cmd.join()?;
         p.lighting.record(cmd, &x, self.quality.gi, self.quality.sparse());
         p.denoise.record(cmd, &x, self.quality.denoise);
         p.skin.record(cmd, &x);
-        p.fog.record(cmd, &x, &p.sky);
         p.weather.view(cmd, &x);
         p.composite.record(cmd, &x, &p.fog, &p.sky);
         p.weather.stars(cmd, &x);
@@ -176,7 +190,8 @@ impl Renderer {
         p.particles.record(cmd, &x, &p.water, &p.weather);
         p.upscale.record(cmd, &x);
         cmd.scope("post", |cmd| {
-            let rest = p.post.record(cmd, &x, &self.quality, &self.look, self.hdr);
+            let taste = &post::Taste { q: &self.quality, l: &self.look, hdr: self.hdr, n: self.n };
+            let rest = p.post.record(cmd, &x, taste, &self.luts);
             p.snap.record(cmd, &x.t.full.ldr, self.n)?;
             p.ui.record(cmd, &x, self.font)?;
             rest.into_iter().for_each(|look| p.post.display(cmd, &x, look));
