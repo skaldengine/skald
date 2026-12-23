@@ -1,4 +1,4 @@
-"""Die Laborszene `stoffe_abrieb`: Kisten, Fässer und Träger aus lackiertem Blech, an denen der Lack an den Kanten ab ist.
+"""Die Laborszene `stoffe_abrieb`: Kisten, Fässer und Träger aus Blech, an deren Kanten der Lack ab ist.
 python art/labor/stoffe/abrieb.py schreibt nach games/labor/models/ (unversioniert)
 Texturen, ebenso unversioniert:
 skald --game labor material new stoffe_anstrich --like metal_painted --wear 0 --color 0.5,0.5,0.5
