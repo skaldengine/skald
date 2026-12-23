@@ -51,7 +51,7 @@ fn play(root: &Path, a: &Assets, bot: &str) -> Result<TestResult> {
     let src = a.text(&format!("bots/{bot}.luau"))?;
     let scene = scene(&src).unwrap_or_else(|| a.info.start.clone());
     let limit: f32 = head(&src, "time").or_else(|| head(&src, "zeit")).and_then(|t| t.parse().ok()).unwrap_or(120.0);
-    // Jeder mit eigenen Spielst‰nden, sonst setzt einer das Spiel des anderen fort
+    // Jeder mit eigenen Spielst√§nden, sonst setzt einer das Spiel des anderen fort
     let mut a = a.clone();
     a.saves = Default::default();
     let a = &a;
