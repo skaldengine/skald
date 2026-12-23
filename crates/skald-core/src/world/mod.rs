@@ -35,6 +35,7 @@ mod slide;
 mod spawn;
 mod speech;
 mod stance;
+mod stand;
 mod things;
 mod tie;
 mod view;

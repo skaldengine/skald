@@ -59,6 +59,8 @@ pub struct Entity {
     pub decals: Arc<Vec<Decal>>,
     /// Darf zerbrechen, wenn sein Modell Bruchstücke hat
     pub breaks: bool,
+    /// Masse in kg, mit der es fällt, wenn es nichts mehr trägt, 0 = es bleibt stehen
+    pub falls: f32,
     pub boat: Option<Arc<BoatDesc>>,
     /// Woher es kommt: Datei und Zeile. `None` für Bewuchs und alles, was ein Skript hinstellt
     pub origin: Option<Arc<Origin>>,

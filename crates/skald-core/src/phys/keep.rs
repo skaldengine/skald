@@ -25,6 +25,7 @@ pub struct Kept {
     carts: Vec<Cart>,
     ruins: BTreeMap<u32, RigidBodyHandle>,
     flesh: BTreeMap<u32, Flesh>,
+    shaken: Vec<(glam::Vec3, glam::Vec3)>,
     heard: Vec<Contact>,
     moved: Vec<Moved>,
     rolled: Vec<Moved>,
@@ -94,6 +95,7 @@ impl Phys {
             carts: self.carts.clone(),
             ruins: self.ruins.clone(),
             flesh: self.flesh.clone(),
+            shaken: self.shaken.clone(),
             heard: self.heard.clone(),
             moved: self.moved.clone(),
             rolled: self.rolled.clone(),
@@ -117,7 +119,7 @@ impl Phys {
         (self.men, self.limbs, self.others) = (k.men, k.limbs, k.others);
         (self.ruins, self.flesh, self.heard) = (k.ruins, k.flesh, k.heard);
         (self.moved, self.rolled, self.span) = (k.moved, k.rolled, k.span);
-        self.rules.gravity = k.gravity;
+        (self.rules.gravity, self.shaken) = (k.gravity, k.shaken);
         // Was der Löser und die Suche nach schnellen Körpern sich gemerkt haben, gehört zu dem, was nun nie geschah
         let pool = w.thread_pool();
         w.physics_pipeline = PhysicsPipeline::new();

@@ -166,6 +166,29 @@ fn a_tower_falls_when_its_foot_is_gone() {
     assert!(left < 0.3, "{left} of the tower still stands");
 }
 #[test]
+fn what_nothing_carries_any_more_falls_and_so_does_what_stood_on_it() {
+    let thing = |name: &str, pos: &str, size: &str, more: &str| {
+        format!("[[entity]]\nname = \"{name}\"\npos = {pos}\n{more}\ncollider = {{ shape = \"box\", size = {size} }}\n")
+    };
+    let scene = [
+        thing("left", "[-1.8, 1, 0]", "[0.15, 1, 0.15]", ""),
+        thing("right", "[1.8, 1, 0]", "[0.15, 1, 0.15]", ""),
+        thing("beam", "[0, 2.1, 0]", "[2, 0.1, 0.1]", "falls = 80"),
+        thing("top", "[0, 2.5, 0]", "[0.3, 0.3, 0.3]", "falls = 30"),
+        thing("cloud", "[6, 4, 0]", "[0.3, 0.3, 0.3]", "falls = 5"),
+        thing("stays", "[9, 4, 0]", "[0.3, 0.3, 0.3]", ""),
+    ];
+    let mut y = Yard::new("statics", &scene.concat());
+    y.run(1.5);
+    let high = |y: &mut Yard, n: &str| y.num(&format!("world:find('{n}').pos.y"));
+    assert!(high(&mut y, "beam") == 2.1 && high(&mut y, "top") == 2.5 && high(&mut y, "stays") == 4.0);
+    assert!(high(&mut y, "cloud") < 0.5, "it hung in the air from the start");
+    y.eval("world:find('right'):remove()");
+    y.run(2.0);
+    let (beam, top) = (high(&mut y, "beam"), high(&mut y, "top"));
+    assert!(beam < 1.5 && top < 2.0, "beam {beam}, top {top}");
+}
+#[test]
 fn the_same_input_gives_the_same_world() {
     let scene = format!(
         "{HELD}pos = [0, 0, 3]\n[[entity]]\nname = \"wall\"\nmodel = \"wall\"\n\

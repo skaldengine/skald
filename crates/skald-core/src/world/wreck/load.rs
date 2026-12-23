@@ -1,6 +1,6 @@
 //! Last: Was noch steht, trägt sein Gewicht über die verbliebenen Bindungen zum Boden. Wird eine davon überlastet,
 //! gibt sie nach einer Weile nach. So stürzt ein Bogen ein, dem ein Stein fehlt.
-use super::{Wreck, crack::Tear, fibre, gape::OPEN, grip};
+use super::{Chip, Wreck, crack::Tear, fibre, gape::OPEN, grip};
 use crate::world::World;
 use glam::Vec3;
 
@@ -70,6 +70,17 @@ impl Wreck {
 }
 
 impl World {
+    /// Stücke am Fuß eines Dings mit `falls`, unter denen nichts mehr ist, tragen auch nichts mehr
+    pub(in crate::world) fn lose_footing(&mut self, id: u32) {
+        let Some(w) = self.wrecks.list.get(&id) else { return };
+        let foot = |c: &Chip| c.anchor && w.lump(c).is_some_and(|l| l.fixed && !l.dead);
+        let bare = |k: usize| !self.phys.stands_on(id, Some(k as u32 + 1), |x, z| self.ground(x, z));
+        let lost: Vec<usize> = (0..w.chips.len()).filter(|k| foot(&w.chips[*k]) && bare(*k)).collect();
+        let Some(w) = self.wrecks.list.get_mut(&id).filter(|_| !lost.is_empty()) else { return };
+        lost.into_iter().for_each(|k| w.chips[k].anchor = false);
+        self.part(id);
+        self.others.broke(id, None);
+    }
     /// Einmal je Bild: beschädigte Bauten tragen, nachgeben, einstürzen
     pub(crate) fn bear_wrecks(&mut self) {
         let gravity = self.phys.rules.gravity;

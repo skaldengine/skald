@@ -228,6 +228,23 @@ A shard only turns to crumbs if `[[break]]` in [`impacts.toml`](#sounds-and-dust
 
 Without `sheet` the mesh should be closed. Texture coordinates of inner faces are in metres. `breaks = false` on an entity protects it.
 
+### What loses its support
+
+A beam lies on two walls, a roof on its posts. `falls` says what happens when they are gone:
+
+```toml
+[[entity]]
+name = "beam"
+model = "beam"
+pos = [0, 3, 0]
+collider = { shape = "box", size = [2.2, 0.12, 0.12] }
+falls = 180             # stands fixed, and falls as 180 kg when nothing carries it
+```
+
+It stands as long as the ground or something fixed touches its underside on more than one side of its middle, so a beam with one post left tips over. What only touches it from the side or from above does not hold it, and neither does anything loose. If it falls, whatever stood on it falls next. A thing that can break and is already damaged loses only the part that has nothing below it.
+
+The engine looks again only where something fixed came, went, moved or broke, and once at the start: what hangs in the air then falls at once. `shape = "mesh"` cannot fall, use `hull` or a simple shape. In a network game every program works it out for itself from what broke; an entity that is [shared](networking.md#thingname-shared-entities) follows the server.
+
 ### Panes
 
 A window of [thin glass](transparency.md#glass) is a single sheet. `sheet` gives its pieces a thickness, so it looks the same whole and broken:

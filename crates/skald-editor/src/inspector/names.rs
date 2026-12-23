@@ -73,6 +73,7 @@ const NAMES: &[(&str, &str)] = &[
     ("clear", "Clarity"),
     ("climb", "Can be climbed"),
     ("breaks", "May break"),
+    ("falls", "Falls without support, as"),
     ("meter.indoor", "At most, while inside"),
     ("collide", "Collision radius"),
     ("clumps", "Drifting patches"),

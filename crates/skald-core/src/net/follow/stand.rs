@@ -130,6 +130,8 @@ fn rest(w: &mut World, ent: u32) -> f32 {
     }
     if let Some(e) = w.get_mut(ent) {
         e.visible = true;
+        // Ob es fällt, sagt dort der Server
+        e.falls = 0.0;
     }
     mass
 }

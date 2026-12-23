@@ -21,6 +21,7 @@ impl Phys {
         if let Some(b) = all.map(|c| c.compute_aabb()).reduce(|a, b| a.merged(&b)) {
             let (low, high) = (g(b.mins), g(b.maxs));
             self.touched.push((low, high));
+            self.shaken.push((low, high));
             if let Some(list) = &mut self.stirred {
                 list.push((id, low, high));
             }
