@@ -14,14 +14,20 @@ local C = {
     paper = { 0.055, 0.053, 0.05, 0.9 },
 }
 local function dim(c, a) return { c[1], c[2], c[3], (c[4] or 1) * a } end
+-- Zahl mit so vielen Stellen. Was gerundet null ist, hat kein Minus davor
+local function digits(v, places)
+    if v ~= v then return "?" end
+    local s = string.format(`%.{math.max(places, 0) + 0}f`, v)
+    return if string.find(s, "^%-[0.]+$") then string.sub(s, 2) else s
+end
 -- 1234567 → 1.2M
 function C.short(v)
     local a = math.abs(v)
-    if a >= 1e6 then return string.format("%.1fM", v / 1e6) end
-    if a >= 1e4 then return string.format("%.0fk", v / 1e3) end
-    if a >= 1e3 then return string.format("%.1fk", v / 1e3) end
-    if a >= 20 or a == math.floor(a) then return string.format("%.0f", v) end
-    return string.format("%.2f", v)
+    if a >= 1e6 then return digits(v / 1e6, 1) .. "M" end
+    if a >= 1e4 then return digits(v / 1e3, 0) .. "k" end
+    if a >= 1e3 then return digits(v / 1e3, 1) .. "k" end
+    if a >= 20 or a == math.floor(a) then return digits(v, 0) end
+    return digits(v, 2)
 end
 -- Beschriftung des Rasters: so viele Stellen, dass sich zwei Linien unterscheiden
 local function tick(v, g)
@@ -33,8 +39,7 @@ local function tick(v, g)
         k, unit = 1e3, "k"
     end
     local places = math.clamp(math.ceil(-math.log10(g / k) - 1e-6), 0, 4)
-    if places == 0 then places = 0 end -- aufgerundet kann es -0 sein, und das stünde dann im Muster
-    return string.format(`%.{places}f`, v / k) .. unit
+    return digits(v / k, places) .. unit
 end
 -- Was alle Namen vorne gemeinsam haben, sagt nichts: price.bread, price.grain → bread, grain
 local function plain_names(rows)
@@ -69,6 +74,17 @@ local function frame(x, y, w, h, o)
     end
     return x + 16, y + top, w - 32, h - top - 14
 end
+-- Eine einzige Zahl, die keine ist, machte aus der ganzen Skala keine: Sie gilt als null, wie in der Simulation
+local function sound(list)
+    local own = list
+    for k, v in list do
+        if v ~= v or math.abs(v) == math.huge then
+            if own == list then own = table.clone(list) end
+            own[k] = 0
+        end
+    end
+    return own
+end
 -- Reihen: Namen aus der Simulation, Listen von Zahlen, oder { name =, values =, color =, hours = }
 -- `most`: mehr der letzten Werte zeigt niemand
 local function row(r, i, most)
@@ -76,6 +92,8 @@ local function row(r, i, most)
     if type(out.values) == "string" then
         out.name = out.name or out.values
         out.values, out.hours, out.skip = sim:series(out.values, most)
+    else
+        out.values = sound(out.values)
     end
     out.color = out.color or C.colors[(i - 1) % #C.colors + 1]
     out.hours, out.skip = out.hours or 1, out.skip or 0
@@ -137,6 +155,8 @@ function C.line(x, y, w, h, list, o)
             -- Immer dieselben Stellen, sonst zittert die Linie, wenn vorn eine wegfällt. Die letzte gehört dazu
             k = math.min(((k + s.skip) // hop + 1) * hop - s.skip, n)
         end
+        -- Ein einziger Wert ist noch keine Linie
+        if count == 0 then ui:rect(ax - 2, ay - 2, 5, 5, s.color, 2) end
         local size = ui:measure(s.text, 15, 0)
         if names and px + 18 + size <= x + w + 8 then
             ui:rect(px, y + h - 10, 12, 4, s.color, 2)

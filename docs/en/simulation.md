@@ -758,7 +758,8 @@ end
 | `follow = id` | Stay with somebody |
 | `picked`, `pick(ids)` | What is selected, by click or box |
 | `at`, `over`, `clicked` | Ground under the pointer, whether the pointer is over a button, click on the world in this frame |
-| `button(x, y, w, h, text, { on, off, size, icon, tip })` | True when pressed. In `draw()` |
+| `button(x, y, w, h, text, { on, off, size, icon, tip, sub })` | True when pressed. In `draw()`. `sub`: a small line below the text, such as a price. Text that is too long gets smaller |
+| `wide(text, { size, sub })` | How wide a button for this text should be |
 | `cover(x, y, w, h)` | Clicks here do not reach the world |
 | `keys` | Actions of [`input`](scripting.md#cam-input-time): `select, order, drag, fast, left, right`, without a change `attack, heavy, lock, sprint, menu_prev, menu_next`, and `near`, `far` to zoom without a wheel. Give your own names to actions that turn the view: `left` and `right` of the engine walk, and here that moves it |
 | `pointer()` | Where the mouse points, or the pointer that the right stick of a gamepad moves. The left stick moves the view |
