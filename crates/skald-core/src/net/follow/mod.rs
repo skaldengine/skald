@@ -231,7 +231,7 @@ impl Net {
         let ent = figure?;
         let pin = Pin::read(&mut r, &self.stage, ent).ok()?;
         // Ohne `net.move` weiß hier niemand, wohin es lenkt: Dann zeigt es, was der Server sagt
-        if pin.is_car() && !self.moves {
+        if pin.needs_script() && !self.moves {
             return None;
         }
         f.own.settle(w, &mut self.stage, ent, n, &pin)

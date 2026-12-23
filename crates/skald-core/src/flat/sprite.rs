@@ -66,6 +66,13 @@ impl Sprite {
         self.play.play(c, again);
         Ok(self.drawn.sheet.clips[c].len() / self.play.speed.max(0.01))
     }
+    /// Nach einer Berichtigung vom Server: Ist es dieselbe Bewegung wie in `old`, läuft sie weiter, wo sie war
+    pub(crate) fn resume(&mut self, old: Self) {
+        self.squash = old.squash;
+        if Arc::ptr_eq(&self.drawn, &old.drawn) && self.play.clip == old.play.clip {
+            (self.play, self.rig) = (old.play, old.rig);
+        }
+    }
     /// Was ein Skript an den Knochen geändert hat
     pub fn bones(&self) -> Marks {
         let of = self.rig.as_deref().zip(self.drawn.sheet.puppet.as_ref());

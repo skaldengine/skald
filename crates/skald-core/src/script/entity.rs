@@ -195,7 +195,7 @@ fn edit(lua: &Lua, t: &Ent, f: impl FnOnce(&mut Entity)) -> R<()> {
 }
 
 fn smooth_pos(e: &Entity) -> Vec3 {
-    e.pos + e.char.as_ref().map_or(Vec3::ZERO, |c| c.slip + Vec3::Y * c.stance.ease)
+    e.pos + e.char.as_ref().map_or(e.slip2().extend(0.0), |c| c.slip + Vec3::Y * c.stance.ease)
 }
 fn power(e: &Entity) -> f32 {
     e.light.as_ref().map_or(0.0, |l| l.strength())

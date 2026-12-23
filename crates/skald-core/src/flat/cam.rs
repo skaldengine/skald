@@ -70,7 +70,7 @@ impl World {
             if who.is_empty() && k == 0 {
                 who.extend(self.find(&d.who).and_then(|i| self.get(i)));
             }
-            let at = who.iter().map(|e| e.pos.truncate());
+            let at = who.iter().map(|e| e.pos.truncate() + e.slip2());
             if let (Some(lo), Some(hi)) = (at.clone().reduce(Vec2::min), at.reduce(Vec2::max)) {
                 let to = (lo + hi) * 0.5;
                 let cut = if k == 0 { self.cut } else { self.panes.more.get(k - 1).is_some_and(|m| m.1) };
@@ -83,8 +83,13 @@ impl World {
                 let (mut vel, mut ground) = (Vec2::ZERO, true);
                 if let [e] = who[..] {
                     vel = (e.pos - e.prev.w_axis.truncate()).truncate() / self.dt.max(1e-4);
+                    let b = e.body2.as_ref();
+                    // Eine Berichtigung vom Server ist kein Tempo
+                    if let Some(m) = b.filter(|b| b.ahead.is_some()).and_then(|b| b.mover.as_ref()) {
+                        vel = m.vel;
+                    }
                     // Wer weder steht noch fällt, zählt wie einer, der steht
-                    ground = e.body2.as_ref().and_then(|b| b.mover.as_ref()).is_none_or(|m| m.ground || m.top_down);
+                    ground = b.and_then(|b| b.mover.as_ref()).is_none_or(|m| m.ground || m.top_down);
                 }
                 eye.at = eye.follow.step(d, eye.at, to, vel, ground, self.dt);
             }
