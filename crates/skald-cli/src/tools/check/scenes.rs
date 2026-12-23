@@ -59,7 +59,8 @@ fn play(a: &Assets, scene: &str, played: &mut Vec<String>) -> Result<()> {
     let mut g = Game::new(a, scene, Default::default())?;
     for _ in 0..180 {
         g.tick(a, idle(), [1920, 1080])?;
-        played.extend(g.world.borrow_mut().audio.drain(..).filter_map(|c| match c {
+        let orders = std::mem::take(&mut g.world.borrow_mut().audio);
+        played.extend(orders.into_iter().filter_map(|c| match c {
             AudioCmd::Play { name, .. } | AudioCmd::Loop { name, .. } if !is_defined(&g, &name) => Some(name),
             _ => None,
         }));
