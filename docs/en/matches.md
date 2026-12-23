@@ -69,7 +69,7 @@ function draw() game:draw() end
 
 A match on a [landscape](land.md) is a match file with `ground = true` and a scene with `land` and [`[nav]`](ai.md#nav-in-the-scene-file). Give `area` there: bots stay inside it, and only this part gets a mesh. `cell = 0.2` is enough outdoors. On slopes a zone needs height, 6 m instead of 3; its floor is the ground in its middle.
 
-Several zones, `[[spawn]]` with `zone` near each of them and a [vehicle](weapons.md#vehicles) per team keep the walks short. Bots go on foot. `games/labor/scenes/pvp_dorf.toml` in the repository of the engine is an example with sixteen players, three zones and two cars.
+Several zones, `[[spawn]]` with `zone` near each of them and a [vehicle](weapons.md#vehicles) per team keep the walks short. Bots drive them where the scene has a [mesh for cars](weapons.md#vehicles). `games/labor/scenes/pvp_dorf.toml` in the repository of the engine is an example with sixteen players, three zones and two cars.
 
 ## Modes
 
