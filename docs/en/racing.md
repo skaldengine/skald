@@ -98,7 +98,7 @@ race.start{ laps = 5, cars = { "player", "rival_1", "rival_2" } }
 | `race.state` | `"grid"`, `"countdown"`, `"racing"`, `"finished"` |
 | `race.order()` | List of `{ car, place, lap, gap, best, last, done }` |
 | `race.results()` | The same after the finish |
-| `race.hud{ player, pane, list, map }` | Position, laps, times, map. `pane` = picture of a split screen, there without the list of the cars unless `list = true`. Written in the font `race` of [`ui.toml`](texts.md#fonts) if there is one |
+| `race.hud{ player, pane, list, map, names }` | Position, laps, times, map. `names = { player = "You" }` shows something else than the name of the entity. `pane` = picture of a split screen, there without the list of the cars unless `list = true`. Written in the font `race` of [`ui.toml`](texts.md#fonts) if there is one |
 | `race.cup{ rounds, points }` | A championship over several races, kept in `store` |
 
 Keys of `race.start`:
@@ -109,6 +109,7 @@ Keys of `race.start`:
 | `player` | the first of `cars` | Whose finish ends the race, and who gets no driver |
 | `players` | `{ player }` | The same for several people. The race ends when all of them are home. Whoever is there first is driven on by the computer until then |
 | `rivals`, `makes`, `paints` | 0 | So many opponents are added, with these cars in turn (the player's without `makes`) and these tables of materials for [`paint`](scene-format.md#entity-a-thing) |
+| `names` | `rival 1`, … | List of names for the opponents that are added |
 | `last` | true | The players start behind the opponents that were added |
 | `level` | 0.8 | Of the opponents, see below. Each gets a little more or less |
 | `laps`, `grid`, `countdown` | 3, 1.5, 3 | Laps, seconds before the lights, seconds of the lights |
