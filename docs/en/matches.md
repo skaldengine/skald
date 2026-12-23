@@ -43,6 +43,7 @@ function draw() game:draw() end
 
 | Key | Default | Meaning |
 |---|---|---|
+| `like` | | Name of another match: everything not written here comes from there, `like = "depot"` |
 | `mode` | `"deathmatch"` | See [modes](#modes) |
 | `teams` | two | Without teams (`teams = []`) everybody fights for themselves |
 | `size` | 4 | Players per team |
@@ -59,7 +60,7 @@ function draw() game:draw() end
 | `recall` | 18 | Mode `flag`: seconds until a dropped flag is back home by itself |
 | `attack` | first team | Mode `bomb`: who plants |
 
-`[player]`: `character` is the figure of everybody, `stats` what every [shooter](weapons.md) starts with, for example `{ hp = 100, armour = 25 }`. A team can have its own `character`, and `paint`: other materials for the same figure, `paint = { jacket = "jacket_teal" }`. `[bomb]`: `plant`, `defuse`, `fuse` in seconds, `radius`, `damage`.
+`[player]`: `character` is the figure of everybody, `stats` what every [shooter](weapons.md) starts with, for example `{ hp = 100, armour = 25 }`. A team can have its own `character`, and `paint`: other materials for the same figure, `paint = { jacket = "jacket_teal" }`. `[bomb]`: `plant`, `defuse`, `fuse` in seconds, `radius`, `damage`, `model`.
 
 `[[spawn]]`: `team` (empty = everybody), `pos`, `yaw`, `radius`. Nobody arrives where an enemy looks: each place is rated by the distance to enemies, whether they see it, where somebody has just died, and how far the own team is away. `match.explain()` shows the last ratings.
 
@@ -70,8 +71,10 @@ function draw() game:draw() end
 | `deathmatch` | Most kills | |
 | `elimination` | The team that is left | `respawn = -1`, set by itself |
 | `zone` | Points for every second a zone is held by one team alone | `[[zone]]`. `zone_mode = "all"` counts every zone, `"turn"` moves on after `turn = 60` seconds. Several people take a zone faster, and nobody takes it while both teams stand in it. |
-| `flag` | Carries the flag of the others home | `[[flag]]` with `team`, `pos` |
+| `flag` | Carries the flag of the others home | `[[flag]]` with `team`, `pos`, `model` |
 | `bomb` | Attackers plant and guard it, defenders prevent or defuse it | `[[site]]`, `attack = "amber"`, `[bomb]` with `plant = 3`, `defuse = 5`, `fuse = 40` |
+
+The `model` of a flag or of the charge stands or lies where it is, and hangs on the back of whoever carries it. A flag takes the `paint` of its team. `preload = ["matches/*"]` in the scene loads all of them.
 
 A mode is a table of functions, all of them optional. Yours can stand in a script: `match.modes.race = { … }`.
 
@@ -82,6 +85,7 @@ A mode is a table of functions, all of them optional. Yours can stand in a scrip
 | `kill(game, p, by)`, `drop(game, p)` | somebody falls, the second one while nothing counts, as before the match | |
 | `time(game)` | time is up | The side that wins, nil for a tie, `false` if the round goes on |
 | `goal(game, p)` | a bot asks where to go | `{ pos, radius, why, urgent, hold, use }` or nil |
+| `show(game)` | every step where `tick` does not run: before the round, and for those who join online | What can be seen: models, `p.s.carries` |
 | `marks(game)` | every picture | Signs in the world: `{ { pos, text, side, k, busy }, … }` |
 
 `title` and `hint` are shown before the match, `once = true` means that nobody comes back within a round, `needs = "zone"` names the list the match file must have.
@@ -93,6 +97,7 @@ A mode is a table of functions, all of them optional. Yours can stand in a scrip
 | `match.new(name or table, { make })` | `make(player)` returns the shooter or fighter of a new player. By default it takes `[player] character` of the file |
 | `game:join{ name, team, player, loadout }` | Returns a player. Without `team` the smaller one |
 | `game:fill{ level }`, `game:leave(p)`, `game:equip(p, loadout)` | Bots for the free places. Another set counts from the next life on, or at once while nothing counts yet. |
+| `game:change(name or table)` | Another match with the same people, from the next `begin()` on. It needs the same teams |
 | `game:begin()`, `game:update(dt)` | Start, and one step per frame. `begin` after the end (`phase` is `"over"`, `clock` 0) starts over with the same people. |
 | `game.phase` | `"warmup"`, `"freeze"`, `"live"`, `"after"`, `"over"` |
 | `game.round`, `game.clock`, `game.score[team]`, `game.wins[team]` | |
@@ -134,6 +139,8 @@ function draw() game:draw() end
 | `level` | Of the bots that fill the teams. `bots = false`: none. A person who joins takes the place of a bot |
 | `view`, `fov`, `replay` | As in `shooter.play`. `replay = false` keeps no recording |
 | `make` | As in `match.new`. The figure needs the tag `match_player` |
+
+`online.new({ "depot", "depot_flag" })` plays several matches in turn, with the same people. `online.next()` goes on at once, alone and on the server. Whoever joins plays what the server plays, whatever their own script says; the match file has to be in their game too.
 
 `game.me` is `nil` until the own figure exists, then `match:me` `{ p }` comes. Events like `match:kill`, `match:zone`, `hurt`, `fire` come on every machine, so sounds and signs work without a change. `game:ping`, `game:point` and `game:equip` ask the server. A script that gives points or damage of its own does so only where `net.server` is true.
 

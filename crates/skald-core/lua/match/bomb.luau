@@ -1,4 +1,6 @@
 -- Bombe legen und entschärfen. Angreifer gewinnen mit dem Knall oder wenn vorher kein Verteidiger mehr steht.
+local thing = require("skald/match/thing")
+local BACK = { at = v3(0, -0.10, 0.24), rot = v3(180, 0, 0) }
 return function(modes)
     local B = { title = "Demolition", hint = "Plant the charge, or stop them", needs = "site", once = true }
     modes.bomb = B
@@ -34,10 +36,17 @@ return function(modes)
         end
         return nil
     end
+    -- Verloren oder scharf liegt sie da, sonst trägt sie jemand
+    local function model(g)
+        local m = g.s.mode
+        local lies = m.state == "lost" or m.state == "planted" or m.state == "defused"
+        thing(g, 1, g.cfg.bomb.model, if lies then m.pos else nil, m.state == "carried" and who(g, m.by) or nil, BACK)
+    end
     function B.show(g)
         for _, p in g.players do
             p.s.carries = if g.s.mode.state == "carried" and p.key == g.s.mode.by then "bomb" else nil
         end
+        model(g)
     end
     function B.tick(g, dt)
         local m, c = g.s.mode, g.cfg.bomb
@@ -100,6 +109,7 @@ return function(modes)
                 return g:win(att, "exploded")
             end
         end
+        model(g)
         if g:alive_in(def) == 0 then return g:win(att, "eliminated") end
         if g:alive_in(att) == 0 and m.state ~= "planted" then return g:win(def, "eliminated") end
     end

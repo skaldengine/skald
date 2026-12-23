@@ -11,13 +11,15 @@ local KNOWN = {
     make = true,
 }
 
--- o: { team, loadout, name, level, view, fov, bots, replay, make }, alles freiwillig
+-- what: eine Partie oder mehrere, die sich abwechseln. o: { team, loadout, name, level, view, fov, bots, replay, make }, alles freiwillig
 function O.new(what, o)
     o = table.clone(o or {})
     for k in o do
         if not KNOWN[k] then error(`online.new: unknown option '{k}'`, 0) end
     end
-    local g = match.new(what, { make = o.make })
+    local list = if type(what) == "table" and #what > 0 then what else { what }
+    O.list, O.at = list, 1
+    local g = match.new(list[1], { make = o.make })
     O.game = g
     shooter.decides = net.server
     -- Sobald es die eigene Figur gibt
@@ -34,6 +36,15 @@ function O.new(what, o)
     end
     return g
 end
+-- Die nächste Partie der Reihe, mit denselben Leuten. Nur wo entschieden wird
+function O.next()
+    if not O.game or not net.server then return end
+    if #O.list > 1 then
+        O.at = O.at % #O.list + 1
+        O.game:change(O.list[O.at])
+    end
+    O.game:begin()
+end
 -- Einmal je Bild statt `shooter.update` und `game:update`
 function O.update(dt)
     local g = O.game
@@ -41,7 +52,7 @@ function O.update(dt)
     if net.server then
         shooter.update(dt)
         g:update(dt)
-        if g.s.phase == "over" and g.s.clock <= 0 then g:begin() end
+        if g.s.phase == "over" and g.s.clock <= 0 then O.next() end
         if dt > 0 then server.flush(dt) end
     else
         client.before(dt)

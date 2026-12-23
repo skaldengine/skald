@@ -2,8 +2,8 @@
 # Rules in matches/depot.toml, weapons in weapons/, models from art/labor/pvp/. How it works: skald docs matches
 height = ""
 preload = [
-    "weapons/*", "abilities/*", "pvp_loch_stein", "pvp_loch_metall", "pvp_loch_holz",
-    "pvp_soldat", "pvp_team_amber", "pvp_team_teal", "pvp_farbe_amber", "pvp_farbe_teal",
+    "weapons/*", "abilities/*", "matches/*", "pvp_loch_stein", "pvp_loch_metall", "pvp_loch_holz",
+    "pvp_team_amber", "pvp_team_teal", "pvp_farbe_amber", "pvp_farbe_teal",
 ]
 
 [env]

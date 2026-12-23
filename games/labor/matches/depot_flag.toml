@@ -1,0 +1,15 @@
+# Two flags in the corners of the shed: bring theirs to yours
+like = "depot"
+title = "Depot: flags"
+mode = "flag"
+score = 3
+time = 480
+
+[[flag]]
+team = "amber"
+pos = [-14.5, 0, -10.5]
+model = "pvp_fahne"
+[[flag]]
+team = "teal"
+pos = [14.5, 0, 10.5]
+model = "pvp_fahne"

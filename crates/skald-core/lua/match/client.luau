@@ -110,6 +110,8 @@ hear("state", function(text)
         x.till, x.at = time.now + x.left, time.now - x.age
     end
     s.ran = 0
+    -- Der Server spielt schon die nächste Partie der Reihe, oder eine andere als hier im Skript steht
+    if s.plays ~= game.cfg.name and s.plays ~= "match" then game:change(s.plays) end
     game.s = s
 end)
 hear("event", function(name, text)

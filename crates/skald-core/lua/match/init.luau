@@ -30,20 +30,27 @@ M.names = {
     "Pim",
 }
 
+local function read(what)
+    if type(what) == "string" then return desc.load(what) end
+    return desc.make("match", what, function(t) error(t, 0) end)
+end
+local function sets(cfg)
+    local out = {}
+    for n in cfg.loadouts do
+        table.insert(out, n)
+    end
+    table.sort(out)
+    return out
+end
 -- o: { make = function(p) → Schütze }
 function M.new(what, o)
     o = o or {}
-    local cfg = what
-    if type(what) == "string" then
-        cfg = desc.load(what)
-    else
-        cfg = desc.make("match", what, function(t) error(t, 0) end)
-    end
+    local cfg = read(what)
     local g = setmetatable({ cfg = cfg, players = {}, o = o, deaths = {}, rated = {} }, G)
     g.mode = modes[cfg.mode]
     g.s = {
         phase = "wait", round = 0, clock = 0, score = {}, wins = {}, mode = {}, pings = {}, swapped = false,
-        overtime = false, ran = 0,
+        overtime = false, ran = 0, plays = cfg.name,
     }
     g.count = 0
     for _, t in cfg.teams do
@@ -52,6 +59,26 @@ function M.new(what, o)
     if g.mode.setup then g.mode.setup(g) end
     M.now = g
     return g
+end
+
+-- Eine andere Partie mit denselben Leuten. Gilt mit dem nächsten `begin`
+function G:change(what)
+    local c = read(what)
+    local same = #c.teams == #self.cfg.teams
+    for i, t in c.teams do
+        same = same and t.name == self.cfg.teams[i].name
+    end
+    if not same then error(`match: {self.cfg.name} and {c.name} need the same teams to follow each other`, 0) end
+    require("skald/match/thing").clear(self)
+    self.cfg, self.mode = c, modes[c.mode]
+    self.s.mode, self.s.plays = {}, c.name
+    for _, p in self.players do
+        p.s.carries, p.s.busy = nil, false
+        if not c.loadouts[p.loadout] then
+            p.loadout, p.fresh = sets(c)[1], true
+        end
+    end
+    if self.mode.setup then self.mode.setup(self) end
 end
 
 -- Mannschaften -------------------------------------------------------------
@@ -123,17 +150,13 @@ end
 -- o: { name, team, player, loadout, level }. Für `online`: key, seed, bot = false, e = Figur, die es schon gibt
 function G:join(o)
     self.count += 1
-    local sets = {}
-    for n in self.cfg.loadouts do
-        table.insert(sets, n)
-    end
-    table.sort(sets)
+    local all = sets(self.cfg)
     local p = {
         key = o.key or `p{self.count}`, seed = o.seed,
         name = free_name(self, o.name or M.names[(self.count - 1) % #M.names + 1]),
         team = o.team or smaller(self), player = o.player or false, kills = 0, deaths = 0, assists = 0, damage = 0,
         points = 0, streak = 0, alive = true, back = 0, n = self.count,
-        loadout = o.loadout or sets[(self.count - 1) % math.max(#sets, 1) + 1],
+        loadout = o.loadout or all[(self.count - 1) % math.max(#all, 1) + 1],
     }
     table.insert(self.players, p)
     if #self.cfg.teams == 0 then

@@ -131,6 +131,11 @@ wear = 0.5
 [pvp_team_teal]
 a = { set = "animation_leinen", size = 0.2, tint = [0.06, 0.52, 0.60] }
 wear = 0.5
+[pvp_signal]                # Lamps and digits of the charge
+a = { set = "pvp_putz", size = 0.5, tint = [0.40, 0.05, 0.03], rough = 0.4, bump = 0.1 }
+emissive = [9.0, 0.55, 0.25]
+glow_mask = -1
+wear = 0
 [pvp_farbe]
 a = { set = "pvp_lack2", size = 0.4, tint = [0.96, 0.93, 0.83], metal = 0.2 }
 wear = 0.9

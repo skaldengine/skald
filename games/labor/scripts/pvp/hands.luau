@@ -1,4 +1,4 @@
--- Hands of a person for the bots of scene pvp: keys and mouse for one step. Goes for the middle, aims, shoots, reloads,
+-- Hands of a person for the bots of scene pvp: keys and mouse for one step. Goes where its team is needed, aims, shoots, reloads,
 -- throws, changes weapon, view and equipment.
 local play = require("skald/shooter/play")
 -- Nearest enemy the player could hit from where the eye is
@@ -30,8 +30,10 @@ return function(g, beat, dt)
         c.aim = d > 8
         c.ability_1 = d > 8 and d < 20 and beat % 400 < 5
     else
-        local zone = g.cfg.zone[1].pos
-        if dist(zone, s.e.pos) > 2.5 then
+        local wish = g.mode.goal and g.mode.goal(g, g.me)
+        local zone = wish and wish.pos or v3()
+        c.use = wish and wish.use and dist(zone, s.e.pos) < 1.4
+        if dist(zone, s.e.pos) > (wish and wish.exact and 0.5 or wish and wish.use and 1.2 or 2) then
             local way = nav:path(s.e.pos, zone)
             local p = way and way.points[2] or zone
             want = yaw_to(s.e.pos, p)

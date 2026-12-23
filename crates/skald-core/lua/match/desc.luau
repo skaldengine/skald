@@ -9,7 +9,7 @@ local HEAD = {
 }
 local PARTS = {
     player = { character = "", stats = {} },
-    bomb = { plant = 3, defuse = 5, fuse = 40, radius = 18, damage = 400 },
+    bomb = { plant = 3, defuse = 5, fuse = 40, radius = 18, damage = 400, model = "" },
 }
 local TEAM = { name = "", title = "", color = { 1, 1, 1 }, character = "", paint = {} }
 local PLACE = {
@@ -21,7 +21,20 @@ local PLACE = {
 -- Ohne Angabe: so viele Punkte gewinnen
 D.score = { deathmatch = 30, elimination = 0, zone = 100, flag = 3, bomb = 0 }
 
+-- `like`: alles von einer anderen Partie, was hier nicht selbst steht
+local function whole(name, raw, bad)
+    if raw.like == nil then return raw end
+    local all = data(`matches/{raw.like}`)
+    if all.like ~= nil then bad(`matches/{name}.toml: like = "{raw.like}" stands on another match itself`) end
+    all = table.clone(all)
+    for k, v in raw do
+        all[k] = v
+    end
+    all.like = nil
+    return all
+end
 function D.make(name, raw, bad)
+    raw = whole(name, raw, bad)
     local at = `matches/{name}.toml`
     local modes = require("skald/match/modes")
     local head = {}

@@ -120,6 +120,7 @@ return function(G, M)
         elseif s.phase == "after" and s.clock <= 0 then
             new_round(self)
         end
+        if self.mode.show and s.phase ~= "live" then self.mode.show(self) end
         if self.eyes then self.eyes.update(self, dt) end
     end
 
