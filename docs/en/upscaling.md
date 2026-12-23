@@ -112,7 +112,7 @@ To check it, `skald upscale --between` draws every step for real, then draws onl
 
 ## Latency
 
-Waiting happens before the input is read, not after it: the engine first waits for the graphics card and the screen, then reads buttons and mouse, calculates the step and draws. With `display.low_latency` (on by default) it also begins each frame as late as possible, so that no finished frame stands in line in front of the graphics card. That is what NVIDIA calls Reflex and AMD calls Anti-Lag, done by the engine itself, without anything from the driver and on every card. NVIDIA's and AMD's own versions are not connected. When the picture is [drawn beside the game](performance.md#drawing-beside-the-game), it waits in the same place for that picture instead of the graphics card.
+Waiting happens before the input is read, not after it: the engine first waits for the graphics card and the screen, then reads buttons and mouse, calculates the step and draws. With `display.low_latency` (on by default) it also begins each frame as late as possible, so that no finished frame stands in line in front of the graphics card. That is what NVIDIA calls Reflex and AMD calls Anti-Lag, done by the engine itself, without anything from the driver and on every card. NVIDIA's and AMD's own versions are not connected. When the picture is [drawn beside the game](performance.md#drawing-beside-the-game), it waits in the same place for that picture or for the graphics card, whichever is done later.
 
 `skald play --bench 20 --no-vsync` reports `input_to_picture_ms`: the time from reading the input until the graphics card has finished the picture, and with frame generation until it is shown. What the screen and the mouse add cannot be measured by a program.
 
