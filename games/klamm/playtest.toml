@@ -1,0 +1,39 @@
+# What the players of `skald playtest` know about this game. All keys: skald docs playtest
+hero = "held"
+enemies = ["orun"]
+reach = 2.6
+won = "local P = hoehle and hoehle(); return P and require('ablauf').phase == 'frei'"
+
+[probe]
+hp = "local a = hoehle and require('ablauf'); return a and a.h and a.h.f.leben"
+max = "local a = hoehle and require('ablauf'); return a and a.h and a.h.f.max"
+foe = "local a = hoehle and require('ablauf'); return a and a.b and a.b.f.leben"
+fight = "return hoehle ~= nil and require('ablauf').phase == 'kampf'"
+
+[limits]
+quiet = 120
+deaths = 6
+
+# Both ways are lines in werte/: always a few metres further on
+[[goal]]
+name = "through the waterfall"
+scene = "klamm"
+code = "local P = spiel and spiel(); if P and P.s and P.h then return P.s:ort(math.min(P.s.s + 6, P.s.L[#P.s.L]), 0) end"
+done = "false"
+within = 420
+[[goal]]
+name = "through the tunnel"
+scene = "hoehle"
+code = "local P = hoehle and hoehle(); if P and P.s and P.h then return P.s:ort(math.min(P.s.s + 6, P.s.L[#P.s.L]), 0) end"
+done = "local P = hoehle and hoehle(); return P and P.h and P.h.e.pos.z < 19"
+within = 200
+[[goal]]
+name = "Orun"
+scene = "hoehle"
+entity = "orun"
+radius = 3
+done = "require('ablauf').phase == 'frei'"
+within = 600
+
+[vary]
+"boss.hp" = "if not hoehle then return end; local W = require('orun').WERTE; W.leben *= x; W.leben2 *= x; return true"

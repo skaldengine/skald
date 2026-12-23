@@ -17,6 +17,7 @@ mod game;
 mod input;
 mod motion;
 mod print;
+mod probe;
 mod rewind;
 mod save;
 mod settings;

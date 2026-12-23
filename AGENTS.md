@@ -36,6 +36,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | read state | `skald state`, `skald query boss`, `skald eval "return store"` |
 | see and change the story | `skald story`, `skald eval "facts.gate.open = true"`, `skald save load slot1` |
 | translate | `skald text export`, `skald text check` |
+| find what goes wrong when people play | `skald playtest --runs 10`, then open `cache/playtest/<game>/report.html` |
 | find what costs time | `skald perf` |
 | bring in a model | `skald --game mygame import chair.glb` |
 | build the finished game | `skald build`, then `skald pack check dist/<title>` |
@@ -62,7 +63,7 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 
 | Path | |
 |---|---|
-| `games/<name>/` | `game.toml`, `materials.toml`, `scenes/`, `scripts/`, `characters/`, `anims/`, `cutscenes/`, `bots/`, `pictures.toml`, optional `dialogue/`, `quests/`, `texts/`, `facts.toml`, `ui.toml`, `settings.toml`, `input.toml` |
+| `games/<name>/` | `game.toml`, `materials.toml`, `scenes/`, `scripts/`, `characters/`, `anims/`, `cutscenes/`, `bots/`, `pictures.toml`, optional `dialogue/`, `quests/`, `texts/`, `facts.toml`, `ui.toml`, `settings.toml`, `input.toml`, `playtest.toml` |
 | `shaders/` | Slang shaders, reloaded while running |
 | `crates/skald-core/lua/` | Luau modules `skald/combat`, `camera`, `story`, `crowd`, `creature`, `beast`, `pack`, `menu`, `glyphs`, `traverse` |
 | `crates/skald-core/src/script/` | Everything a script can call, one file per topic (`camera.rs`, `sound.rs`, …) |

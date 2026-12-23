@@ -5,6 +5,7 @@ mod compare;
 mod docs;
 pub mod motions;
 pub mod pack;
+pub mod playtest;
 pub mod scene;
 mod speech;
 pub mod test;

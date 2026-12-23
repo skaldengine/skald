@@ -146,6 +146,10 @@ Checks all files and starts every scene. No graphics card needed. Gives a hint a
 
 Runs the bots in `bots/`. No graphics card needed. See [Bots](testing.md#bots).
 
+### `skald playtest [--runs N]`
+
+Players of five styles play the game. Reports crashes, holes, dead ends, unreachable goals, hits from outside the picture and more, each with a replay and a picture. Fails if one of them is serious. See [Playtest](playtest.md).
+
 ### `skald compare [name] [--accept]`
 
 Compares fixed views with stored pictures. See [Comparing pictures](testing.md#comparing-pictures).
@@ -330,6 +334,7 @@ The answer is `{"ok": …}` or `{"error": "…"}`.
 |---|---|
 | `cache/dev/` | Pictures and reports of the dev mode |
 | `cache/tests/`, `cache/compare/` | Failed bots and pictures |
+| `cache/playtest/<game>/` | Report, recordings and pictures of the last `skald playtest` |
 | `cache/saves/<game>/` | Saved games of the dev mode |
 | `cache/texts/` | Tables from `skald text export --csv` |
 | `cache/cooked/`, `cache/shaders/` | Converted assets and shaders. Rebuilt when needed. |

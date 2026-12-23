@@ -20,6 +20,19 @@ pub fn list() -> Vec<Value> {
         "Let the bots in bots/ play the game without a picture.",
         json!({"bot": {"type": "string", "description": "Only this bot"}}),
     ));
+    v.push(tool(
+        "playtest",
+        "Let made-up players of five styles play the game and report crashes, holes, dead ends, unreachable goals and \
+         hits from outside the picture, each with a replay and a picture. Takes minutes for a long game.",
+        json!({
+            "runs": {"type": "integer", "description": "Default 10"},
+            "time": {"type": "number", "description": "Longest run in seconds of game time, default 600"},
+            "seed": {"type": "integer", "description": "The same seed gives the same runs, default 1"},
+            "scene": {"type": "string", "description": "Default: the start scene"},
+            "styles": {"type": "string", "description": "careful, rushing, exploring, clumsy, lost. Default: all in turn"},
+            "vary": {"type": "string", "description": "NAME=VALUES from [vary] in playtest.toml, e.g. boss.hp=0.8,1,1.2"},
+        }),
+    ));
     v.push(scene());
     let pages = tools::DOCS.iter().map(|d| d.0).collect::<Vec<_>>().join(", ");
     let topic = format!("{pages}, commands. Any other text is searched for");
@@ -97,6 +110,7 @@ pub fn call(root: &Path, game: &str, name: &str, args: Map<String, Value>) -> Va
         }),
         "test" => tools::test(root, game, text("bot"))
             .map(|r| json!(r.iter().map(|x| x.line()).collect::<Vec<_>>().join("\n"))),
+        "playtest" => tools::playtest::Opts::from_json(&args).and_then(|o| tools::playtest::playtest(root, game, &o)),
         "scene" => tools::scene::call(root, game, args),
         _ => dev::ensure(root, game).and_then(|_| dev::ask(root, name, args)),
     };

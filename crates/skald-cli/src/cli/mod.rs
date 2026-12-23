@@ -58,6 +58,8 @@ enum Cmd {
         /// Only this bot
         bot: Option<String>,
     },
+    /// Let players of different styles wander through the game and report what goes wrong, with recordings and maps
+    Playtest(tools::playtest::Opts),
     /// Compare the fixed views in pictures.toml with the stored pictures
     Compare {
         /// Only this picture
@@ -143,6 +145,13 @@ pub fn run() -> Result<()> {
         Cmd::Film(s) => film::run(&root, game, validate, &s),
         Cmd::Check => check(&root, game),
         Cmd::Test { bot } => test(&root, game, bot.as_deref()),
+        Cmd::Playtest(o) => {
+            let r = tools::playtest::playtest(&root, game, &o)?;
+            println!("{}", client::pretty(&r));
+            let n = tools::playtest::bad(&r);
+            ensure!(n == 0, "{n} finding{} must be fixed", if n == 1 { "" } else { "s" });
+            Ok(())
+        }
         Cmd::Compare { name, accept } => {
             let good = tools::compare(&root, game, accept, name.as_deref(), validate)?;
             ensure!(good, "Pictures differ. If that is intended: skald compare --accept");
