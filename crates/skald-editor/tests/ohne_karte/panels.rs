@@ -137,3 +137,42 @@ fn the_tests_of_the_game_are_listed() {
     h.picture("tests");
     assert!(h.sees("Files and scenes") && h.shell.ed.bots.now.is_none());
 }
+#[test]
+fn a_channel_of_the_mixer_is_written_and_read_by_the_engine() {
+    let mut h = Hand::new();
+    h.shell.ed.run("sound.bus");
+    h.frames(3);
+    h.write("swords");
+    h.key("Enter");
+    h.frames(6);
+    h.picture("mischpult");
+    assert!(h.sees("swords") && h.sees("master"));
+    let p = &mut h.shell.ed.docs.p;
+    let id = p.table("sound.toml", "bus").unwrap();
+    p.set(id, "swords.eq", json!([{ "kind": "highpass", "hz": 90 }])).unwrap();
+    p.set(id, "music.volume", json!(-4)).unwrap();
+    h.frames(4);
+    h.picture("mischpult_filter");
+    let mut a = skald_core::assets::Assets::open(&h.shell.ed.root, "labor").unwrap();
+    h.shell.ed.docs.p.publish(&mut a);
+    let b = skald_core::audio::book::Book::load(&a).unwrap();
+    let k = b.desk.bus("swords").unwrap();
+    assert_eq!((b.desk.buses[k].eq.len(), &b.desk.buses[b.desk.buses[k].parent].name[..]), (1, "effects"));
+    assert!(b.desk.buses[b.desk.bus("music").unwrap()].gain < 0.7);
+}
+#[test]
+fn a_scene_gets_a_source_of_sound() {
+    let mut h = Hand::new();
+    h.shell.ed.sound.tab = skald_editor::sound::Tab::Scene;
+    h.shell.ed.show.push("sound".into());
+    h.frames(6);
+    let p = &mut h.shell.ed.docs.p;
+    let id = p.add_table("scenes/editor.toml", "sound", false, json!({ "space": true })).unwrap();
+    p.insert_table(id, "emitter", 0, json!({ "sound": "synth:brook", "pos": [1, 0, 2] })).unwrap();
+    let t = p.text("scenes/editor.toml").unwrap();
+    assert!(t.contains("[[sound.emitter]]"), "{t}");
+    h.shell.ed.sound.at = Some(("emitter", 0));
+    h.frames(4);
+    h.picture("klang_szene");
+    assert!(h.sees("synth:brook"));
+}

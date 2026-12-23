@@ -104,6 +104,7 @@ pub struct Editor {
     pub material: crate::material::Open,
     pub clips: crate::clips::Clips,
     pub bots: crate::bots::Bots,
+    pub sound: crate::sound::Sound,
     pub player: crate::player::Player,
     /// Offener Bewegungsgraph
     pub moves: crate::graph::sheet::Sheet,
@@ -148,6 +149,7 @@ impl Editor {
             material: Default::default(),
             clips: Default::default(),
             bots: Default::default(),
+            sound: Default::default(),
             player: Default::default(),
             moves: Default::default(),
             profile: Default::default(),

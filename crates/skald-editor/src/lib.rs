@@ -40,6 +40,7 @@ pub mod select;
 pub mod sequence;
 pub mod settings;
 pub mod shell;
+pub mod sound;
 pub mod start;
 pub mod story;
 pub mod sync;

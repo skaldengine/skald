@@ -92,6 +92,10 @@ impl Desk {
         let (ed, Some(s)) = (&mut self.shell.ed, &self.game) else { return };
         let ms = self.last.elapsed().as_secs_f32() * 1000.0;
         self.last = Instant::now();
+        if ed.sound.wants() {
+            let w = s.e.game.world.borrow();
+            ed.sound.now = s.e.audio.as_ref().map(|a| a.state(&w, 0));
+        }
         if !ed.profile.wants() || self.drawing {
             return;
         }

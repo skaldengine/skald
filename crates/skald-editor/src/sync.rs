@@ -7,6 +7,7 @@ use crate::{
 use anyhow::Result;
 use skald_core::{
     assets::Assets,
+    audio::book::Book,
     scene::{EntityDesc, SceneDesc},
     world::{Follow, World},
 };
@@ -88,6 +89,12 @@ impl Editor {
             Err(e) => {
                 self.sync.seen = r;
                 self.problem = Some(format!("{e:#}"));
+            }
+        }
+        if news.files.iter().any(|f| f == "sound.toml" || f.starts_with("sound/") || f.starts_with("music/")) {
+            match Book::load(live.a) {
+                Ok(b) => live.game.world.borrow_mut().book = Arc::new(b),
+                Err(e) => self.problem = Some(format!("{e:#}")),
             }
         }
         if news.files.iter().any(|f| f.starts_with("materials")) {

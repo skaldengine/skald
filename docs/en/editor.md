@@ -126,6 +126,14 @@ The panel *Movement* shows how a character gets around, a file from `moves/`, as
 
 A state that mixes recordings by speed and direction shows them as points on a field. Drag a point to say for which speed a recording is meant. While the game runs, the state of the character is lit and a dot on the field shows its present speed.
 
+## Sound
+
+*Mixer* shows one strip for every [bus](sound.md#busname-the-mixer). While the scene plays, the bars show the level and the line above them the peak. An orange bar at the edge is what a compressor or another bus takes away. A click on a strip opens its filters, its compressor and the list of buses it gives way to. Everything is written to `sound.toml` and heard at once.
+
+*Sounds* lists the files in `sounds/`. The triangle plays one. *Set rules* says how loud it is, how much it varies and how far it carries.
+
+*In this scene* holds the [sources, ambiences and openings](sound.md#sound-in-a-scene) of the scene. A new source starts where the camera looks, a double click on a source takes the camera there. If nothing is chosen, the right side shows the room: echo, reverberation, what the ground sounds like.
+
 ## Keys and options
 
 The panel *Keys and options* shows every action of the game with its keys and gamepad buttons, and writes [`input.toml`](settings.md#keys-inputtoml). Click a key and press the new one, or choose it from the list. The plus behind the last key adds another. Right of the list you change the label, the heading in the menu, and whether an action is held or has a strength. If an action of yours shares a key with another one, the key is red. The hint names the other action.
