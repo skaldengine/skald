@@ -182,6 +182,20 @@ fn truth(e: &mut Engine, o: &Opts, tape: &Replay, from: usize) -> Result<Vec<Img
     (e.r.quality, e.r.upscaling, e.r.reference) = old;
     r.map(|_| v)
 }
+/// Zeichnen, bis das eingestellte Verfahren wirklich arbeitet: Manche bauen sich neben dem Spiel auf
+fn wait(e: &mut Engine, m: Method) -> Result<()> {
+    let start = std::time::Instant::now();
+    loop {
+        e.draw(None, &Eye::default())?;
+        if e.r.upscaler() == m {
+            return Ok(());
+        }
+        let it = &e.r.upscalers[m as usize];
+        ensure!(it.missing.is_none(), "The upscaler '{}' does not work here: {}", it.id, it.note);
+        ensure!(start.elapsed().as_secs() < 120, "The upscaler '{}' was not ready after two minutes", it.id);
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+}
 /// Ein Verfahren in einer Stufe: Bilder und Zahlen
 fn trial(
     e: &mut Engine,
@@ -194,8 +208,10 @@ fn trial(
     let old = (e.r.quality, e.r.upscaling.clone(), std::mem::replace(&mut e.r.reference, 1));
     (e.r.quality.scale, e.r.upscaling.name) = (mode.1, m.id().into());
     let (mut pics, mut score, mut up, mut all) = (vec![], Score::default(), 0.0, 0.0);
+    wait(e, m)?;
     let r = replay(e, tape, from, |e, k| {
         e.draw(None, &Eye::default())?;
+        ensure!(e.r.upscaler() == m, "The upscaler '{}' gave up in the middle, see the log", m.id());
         if k < 0 {
             return Ok(());
         }

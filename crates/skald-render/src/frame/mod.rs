@@ -106,6 +106,10 @@ impl Passes {
             world: world::World::new(gpu)?,
         })
     }
+    /// Für `probe.rs`
+    pub fn visible(&self) -> &skald_gpu::Buffer {
+        self.geometry.visible()
+    }
     /// Spuren im Schnee ziehen mit um, siehe [`Renderer::shift`]
     pub fn shift(&mut self, by: Vec3) {
         self.tracks.center += Vec2::new(by.x, by.z);
@@ -186,6 +190,7 @@ impl Renderer {
         self.trail_fresh = false;
         let scene = Scene { eye: &eye, things, table: &inst, skins: &skins };
         cmd.scope("characters", |cmd| p.figures.record(cmd, &x, &self.res, &skins));
+        p.water.tend(cmd, &x);
         let world = |cmd: &mut Cmd| {
             cmd.scope("world (rt)", |cmd| p.world.record(cmd, &self.res, &scene, self.n));
         };
@@ -201,7 +206,6 @@ impl Renderer {
             cmd.aside(world)?;
         }
         figures::settle(&mut self.res, &skins);
-        p.water.tend(cmd, &x);
 
         let work = work::list(&self.res, &scene);
         p.geometry.record(cmd, &x, &work, self.n);
