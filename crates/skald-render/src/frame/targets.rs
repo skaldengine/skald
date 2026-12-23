@@ -167,6 +167,7 @@ impl Inner {
     pub fn free(self, g: &Gpu) {
         self.pool.into_iter().for_each(|b| g.destroy_buffer(b));
         self.fsr.into_iter().for_each(|f| f.free(g));
+        self.glass.into_iter().for_each(|i| i.free(g));
         let [d0, d1] = self.depth;
         let [n0, n1] = self.normal;
         let mut all = vec![d0, d1, n0, n1, self.vis, self.albedo, self.material, self.motion, self.emissive, self.hzb];
@@ -177,7 +178,6 @@ impl Inner {
         all.extend(self.len);
         all.extend(self.hdr);
         all.extend(self.water.into_iter().flatten());
-        all.extend(self.glass.into_iter().flat_map(glass::Images::all));
         all.into_iter().for_each(|i| g.destroy_image(i));
     }
 }
