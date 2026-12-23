@@ -58,7 +58,7 @@ Skald is written from scratch in Rust on top of Vulkan, with shaders in Slang an
 
 There are no modes to choose between. Every part works in every game, so a platformer can have dialogue and a story can have a car race. `skald new` starts you off with one of 11 small games that are playable at once:
 
-`thirdperson` · `firstperson` · `platformer` · `topdown` · `strategy` · `puzzle` · `racing` · `story` · `platformer2d` · `topdown2d` · `empty`
+`thirdperson` · `firstperson` · `arena` · `platformer` · `topdown` · `strategy` · `puzzle` · `racing` · `story` · `platformer2d` · `topdown2d` · `empty`
 
 ## What is in it
 

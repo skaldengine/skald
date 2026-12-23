@@ -1,0 +1,9 @@
+# One life each round, three rounds win. Teams, equipment and places are those of matches/hold.toml
+like = "hold"
+title = "Last ones standing"
+mode = "elimination"
+score = 0
+time = 120
+rounds = 3
+swap = 2
+pause = 7

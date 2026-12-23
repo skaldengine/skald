@@ -1,0 +1,17 @@
+# Bounces and goes off after two and a half seconds. All keys: skald docs abilities
+title = "Grenade"
+icon = "grenade"
+cooldown = 20
+cast = 0.3
+move = 0.8
+target = "ahead"
+[[effect]]
+kind = "shot"
+speed = 16
+model = "grenade"
+gravity = 11
+radius = 0.06
+fuse = 2.5
+bounce = 0.38
+spin = 420
+effect = [{ kind = "blast", radius = 5.0, damage = 105, edge = 0.12, push = 7 }]

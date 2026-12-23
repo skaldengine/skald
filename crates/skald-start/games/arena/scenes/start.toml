@@ -1,0 +1,40 @@
+# A walled yard for two teams, the same from both sides. Walls and cover stand in scenes/start/.
+# Where people arrive and what they fight for is in matches/. All keys: skald docs scene-format
+preload = ["weapons/*", "abilities/*", "matches/*", "cloak_teal", "flag_teal"]
+
+[env]
+sun_angle = 214             # compass direction in degrees
+sun_height = 38
+sun_color = [1.0, 0.86, 0.68]
+sun_strength = 10.0
+sun_size = 0.8
+moon = false
+sky = 0.95
+clouds = 0.45
+aurora = 0.0
+zenith = [0.12, 0.24, 0.48]
+horizon = [0.56, 0.60, 0.64]
+fog = 0.006
+fog_height = 30
+fog_far = 80
+dust = 0.4
+exposure = 1.0
+contrast = 1.10
+vignette = 0.28
+wind = 0.3
+snowfall = 0.0
+snow_cover = 0.0
+
+[camera]
+pos = [-19, 5.5, 12.5]
+target = [0, 0.8, -2]
+fov = 66
+
+[nav]                       # ways for the bots: skald docs ai
+area = [-22, -14, 22, 14]
+
+# What carries everybody. The tiles above it are only to be seen
+[[entity]]
+name = "ground"
+pos = [0, -0.15, 0]
+collider = { shape = "box", size = [24, 0.15, 16] }

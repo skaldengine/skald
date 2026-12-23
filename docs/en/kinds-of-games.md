@@ -13,6 +13,7 @@ skald play
 | `story` | A valley, somebody who asks for help, a conversation with choices, a quest, a cutscene, saving | [dialogue](dialogue.md), [quests](quests.md), [cutscenes](cutscenes.md), [saving](saving.md) |
 | `thirdperson` | A meadow between mountains, a figure seen from behind, stairs, a bridge, a floating stone | `skald/player` third, parts |
 | `firstperson` | Halls with switches, doors, walls to run along, a clock | `skald/player` first, parts |
+| `arena` | A walled yard for two teams of four, alone with bots or over a network: a waiting room with a vote, three kinds of match, two sets of weapons, honours at the end | [matches](matches.md), [weapons](weapons.md), [networking](networking.md) |
 | `platformer` | Islands in the air, coins, springs, moving platforms, checkpoints | `skald/player` side, parts |
 | `platformer2d` | A glowing forest in painted flat pictures: run, jump, swim, dash, collect lights | [`canvas`](2d.md), `skald/platformer` |
 | `topdown` | A night with one lamp, enemies in waves, a gun | `skald/player` top, `skald/health`, `spawn.wave` |
@@ -28,7 +29,7 @@ skald play
 | `puzzle` | Stones, plates and beams of light on squares, with undo and several levels | `skald/grid` |
 | `empty` | Ground, sky, one cube | |
 
-Without `--kind` it is `thirdperson`. For rounds between teams over a network start with `firstperson` and [`skald/match`](matches.md).
+Without `--kind` it is `thirdperson`. For rounds between teams over a network take `arena`.
 
 All of them run at once, without downloads: models, textures and sounds are generated into the game folder as ordinary files. All of them pass `skald check`, and a bot plays each of them to its end in `skald test`.
 

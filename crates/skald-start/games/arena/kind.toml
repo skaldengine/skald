@@ -1,0 +1,8 @@
+# What `skald new --kind arena` makes besides the files in this folder. It is not copied into the game.
+about = "two teams of four, alone with bots or over a network: a waiting room with a vote, three kinds of match"
+models = [
+    "floor", "wall", "gate", "pillar", "strip", "steps", "grate", "rail", "crate", "girder", "pipes", "flag",
+    "carbine", "breaker", "sidearm", "grenade", "wanderer",
+]
+textures = ["concrete", "steel", "paint", "wood", "cloth"]
+sounds = ["shot", "hit", "hurt", "boom", "click", "point", "win", "lose", "jump", "wind"]

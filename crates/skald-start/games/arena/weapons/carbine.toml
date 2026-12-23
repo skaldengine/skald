@@ -1,0 +1,47 @@
+# The one for everything. All keys: skald docs weapons
+title = "Carbine"
+note = "Steady at any distance"
+slot = 1
+rate = 620
+damage = 20
+range = 100
+falloff = [[18, 1.0], [45, 0.7]]
+zones = { head = 1.8, arm = 0.9, leg = 0.85 }
+magazine = 28
+reserve = 112
+[spread]
+hip = 2.2
+aim = 0.25
+move = 1.2
+run = 1.2
+shot = 0.22
+most = 2.4
+[recoil]
+pattern = [[0, 0.42], [0.05, 0.46], [-0.08, 0.42], [-0.18, 0.34], [-0.10, 0.30], [0.10, 0.28], [0.21, 0.28]]
+again = 5
+shake = 0.012
+[reload]
+secs = 2.0
+empty = 2.4
+[aim]
+secs = 0.18
+zoom = 1.35
+speed = 0.7
+[hold]                      # metres in the axes of the model, the barrel points to -z
+model = "carbine"
+grip = [0, -0.03, 0.02]
+left = [0, 0.024, -0.31]
+muzzle = [0, 0.058, -0.58]
+eject = [0.024, 0.06, -0.06]
+pose = "rifle"
+
+[view]                      # first person: metres from the eye
+pos = [0.090, -0.160, -0.260]
+aim = [0, -0.122, -0.200]
+kick = [0, 0.004, 0.018]
+
+[sound]
+fire = "shot"
+empty = "click"
+equip = "click"
+cues = [[0.3, "click"], [0.7, "click"]]

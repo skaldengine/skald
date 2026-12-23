@@ -1,0 +1,3 @@
+# What everybody in the same match shares. All keys: skald docs networking
+players = 8
+with = ["match"]            # figures, shots, score, waiting room: skald docs matches
