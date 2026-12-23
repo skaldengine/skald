@@ -8,7 +8,7 @@ use skald_drive::smooth;
 const FAR: f32 = 420.0;
 const KINDS: [&str; 3] = ["engine", "tyre", "wind"];
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Noise {
     /// Welche Dauerklänge gerade laufen
     on: [bool; 3],

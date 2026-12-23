@@ -1,0 +1,156 @@
+//! Felder eines Materials. Was sie bedeuten, steht in der Anleitung unter „Materials“ und „Layers“.
+use crate::{
+    asset::AssetKind,
+    inspector::{
+        help::help,
+        hints::Hint::{self, *},
+        schema::Field,
+    },
+};
+use skald_edit::Value;
+use skald_render::{LayerDesc, MaterialDesc, PaintDesc, StackDesc};
+use std::sync::OnceLock;
+
+type Line = (&'static str, &'static str, &'static str, Hint);
+/// Schlüssel, Name, Abschnitt, Aussehen
+const OWN: &[Line] = &[
+    ("special", "Kind of surface", "Look", Choice(SPECIAL)),
+    ("blend", "Edge between base and second", "Look", Range(0.1, 20.0, "")),
+    ("two_sided", "Visible from both sides", "Look", Auto),
+    ("cutout", "Picture cuts out the shape", "Look", Auto),
+    ("cloth", "Cloth", "Look", Auto),
+    ("fur", "Fur", "Look", Auto),
+    ("grain", "Wood grain along each beam", "Look", Auto),
+    ("vary", "Every thing a bit different", "Look", Range(0.0, 1.0, "")),
+    ("folds", "Wrinkles", "Look", Range(0.0, 3.0, "")),
+    ("emissive", "Glows in", "Light", Color),
+    ("glow_mask", "Where it glows", "Light", Range(-1.0, 1.0, "")),
+    ("sss", "Light enters the surface", "Light", Range(0.0, 1.0, "")),
+    ("pane", "Cloudy glass, daylight comes through", "Light", Range(0.0, 1.0, "")),
+    ("sparkle", "Sparkling crystals", "Light", Range(0.0, 1.0, "")),
+    ("wear", "Dirt and rubbed edges", "Age and weather", Range(0.0, 1.0, "")),
+    ("moss", "Moss and lichen", "Age and weather", Range(0.0, 1.0, "")),
+    ("contact", "Ground climbs up on it", "Age and weather", Range(0.0, 1.0, "")),
+    ("snow", "Snow stays on it", "Age and weather", Range(0.0, 1.0, "")),
+    ("evergreen", "Stays green in autumn", "Age and weather", Auto),
+];
+const SPECIAL: &[&str] = &["", "terrain", "mountain", "runes", "gem", "ember", "skin", "eye", "hair", "teeth", "paint"];
+const PAINT: &[(&str, &str, Hint)] = &[
+    ("color", "Colour", Color),
+    ("flip", "Colour at the edge of a curve", Color),
+    ("metal", "Metal", Range(0.0, 1.0, "")),
+    ("rough", "Roughness of the colour", Range(0.0, 1.0, "")),
+    ("flakes", "Glittering flakes", Range(0.0, 1.0, "")),
+    ("flake_size", "Size of a flake", Log(0.0001, 0.02, " m")),
+    ("coat_rough", "Roughness of the clear coat", Range(0.0, 0.6, "")),
+    ("peel", "Waves in the clear coat", Range(0.0, 1.0, "")),
+];
+const LAYER: &[(&str, &str, Hint)] = &[
+    ("set", "Texture", Asset(AssetKind::Texture)),
+    ("size", "Size of one tile", Log(0.02, 40.0, " m")),
+    ("tint", "Tint", Color),
+    ("rough", "Roughness", Range(0.0, 3.0, "×")),
+    ("metal", "Metal", Range(0.0, 1.0, "×")),
+    ("bump", "Relief", Range(0.0, 3.0, "×")),
+    ("depth", "Visible depth", Range(0.0, 0.2, " m")),
+    ("detail", "Fine structure and blotches", Range(0.0, 2.0, "")),
+    ("uv", "Uses the UVs of the model", Auto),
+    ("hex", "Pattern without repetition", Range(-1.0, 1.0, "")),
+];
+const STACK: &[(&str, &str, Hint)] = &[
+    ("amount", "Hides what is below", Range(0.0, 1.0, "")),
+    ("blend", "Sharpness of the edge", Range(0.1, 20.0, "")),
+    ("coat", "Shiny film on top", Range(0.0, 1.0, "")),
+    ("cloth", "Soft sheen", Auto),
+];
+/// Tabellen für die Lagen: Name, Abschnitt. Nur die erste muss es geben
+const TABLES: [(&str, &str); 3] = [("a", "Base layer"), ("b", "Second layer"), ("c", "Rock on slopes, fine structure")];
+
+fn plain<T: serde::Serialize>(v: T) -> Value {
+    serde_json::to_value(v).unwrap_or_default()
+}
+fn field(kind: &str, at: &str, (key, title, section, hint): Line, all: &Value) -> Field {
+    let default = all[key].clone();
+    Field {
+        path: format!("{at}{key}"),
+        title: title.into(),
+        section,
+        part: None,
+        shown: if default.is_null() { automatic(key) } else { default.clone() },
+        default,
+        help: help(kind, key).unwrap_or_default(),
+        hint,
+    }
+}
+/// Schlüssel ohne Vorgabe: was meistens gilt
+fn automatic(key: &str) -> Value {
+    match key {
+        "wear" => 0.6.into(),
+        "contact" => 1.into(),
+        "flip" => serde_json::json!([0.2, 0.2, 0.2]),
+        "hex" => (-1).into(),
+        _ => 0.into(),
+    }
+}
+/// Alles außer den weiteren Lagen
+pub fn own() -> &'static [Field] {
+    static ALL: OnceLock<Vec<Field>> = OnceLock::new();
+    ALL.get_or_init(|| {
+        let (all, one) = (plain(MaterialDesc::default()), plain(LayerDesc::default()));
+        let mut v = vec![];
+        for (t, section) in TABLES {
+            for (key, title, hint) in LAYER {
+                let mut f = field("layers", &format!("{t}."), (key, title, section, *hint), &one);
+                f.part = (t != "a").then(|| t.to_string());
+                v.push(f);
+            }
+        }
+        v.extend(OWN.iter().map(|l| field("materials", "", *l, &all)));
+        let paint = plain(PaintDesc::default());
+        v.extend(PAINT.iter().map(|(key, title, hint)| {
+            let f = field("paint", "paint.", (key, title, "Car paint", *hint), &paint);
+            Field { part: Some("paint".into()), ..f }
+        }));
+        v
+    })
+}
+/// Eine weitere Lage, `at` ist ihr Weg: `layers.2`
+pub fn layer(at: &str) -> Vec<Field> {
+    static ALL: OnceLock<[Value; 2]> = OnceLock::new();
+    let [one, all] = ALL.get_or_init(|| [plain(LayerDesc::default()), plain(StackDesc::default())]);
+    let tex = LAYER.iter().map(|(k, t, h)| field("layers", &format!("{at}.a."), (k, t, "", *h), one));
+    tex.chain(STACK.iter().map(|(k, t, h)| field("layers", &format!("{at}."), (k, t, "", *h), all))).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    /// Kommt in der Engine ein Schlüssel dazu, fehlt er hier nicht lange
+    #[test]
+    fn every_key_of_the_engine_has_a_field() {
+        let keys = |v: Value| v.as_object().unwrap().keys().cloned().collect::<Vec<_>>();
+        let have = |p: String| own().iter().any(|f| f.path == p);
+        let elsewhere = ["a", "b", "c", "layers", "paint"];
+        for k in keys(plain(PaintDesc::default())) {
+            assert!(have(format!("paint.{k}")), "{k} needs a line in PAINT");
+        }
+        for k in keys(plain(MaterialDesc::default())) {
+            assert!(have(k.clone()) || elsewhere.contains(&k.as_str()), "{k} needs a line in OWN");
+        }
+        let stack = layer("layers.0");
+        for k in keys(plain(LayerDesc::default())) {
+            assert!(have(format!("a.{k}")) && have(format!("c.{k}")), "{k} needs a line in LAYER");
+            assert!(stack.iter().any(|f| f.path == format!("layers.0.a.{k}")));
+        }
+        for k in keys(plain(StackDesc::default())) {
+            let known = stack.iter().any(|f| f.path == format!("layers.0.{k}"));
+            assert!(known || ["a", "where"].contains(&k.as_str()), "{k} needs a line in STACK");
+        }
+    }
+    #[test]
+    fn the_manual_explains_every_field() {
+        let stack = layer("layers.0");
+        let dumb: Vec<_> = own().iter().chain(&stack).filter(|f| f.help.is_empty()).map(|f| &f.path).collect();
+        assert!(dumb.is_empty(), "{dumb:?} are in no table of docs/en");
+    }
+}

@@ -62,12 +62,14 @@ impl Part {
             shape: "box".into(),
             size: self.desc.half.to_array().into(),
             offset: self.desc.middle,
+            ..Default::default()
         });
+        w.touch(self.thing);
         let e = &mut w.entities[i];
         e.pos += side * 0.12 + Vec3::Y * 0.05;
         let at = (e.pos, e.rot, e.scale);
         e.body = Some(Body { desc: desc.clone(), mass: self.desc.mass, on: true, at, rode: (at.0, at.1) });
-        if w.phys.dynamic(self.thing, &desc, at.0, at.1, at.2, self.desc.mass).is_ok() {
+        if w.phys.dynamic(self.thing, &desc, "", at.0, at.1, at.2, self.desc.mass).is_ok() {
             let kick = side * (1.0 + speed * 0.25) + Vec3::Y * (1.2 + 2.0 * dice);
             w.phys.impulse(self.thing, vel * 0.8 + kick, spin + Vec3::new(dice * 6.0 - 3.0, 2.0, 4.0 - dice * 8.0));
         }

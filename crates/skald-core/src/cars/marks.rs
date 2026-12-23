@@ -19,6 +19,10 @@ pub struct Marks {
 
 impl Garage {
     pub(super) fn trace(&mut self, w: &mut World) {
+        // Beim Nachrechnen eines Netzspiels liegt der Gummi schon auf der Straße
+        if w.fx.muted {
+            return;
+        }
         let eye = w.cam.pos;
         for (id, v) in &self.cars {
             let far = v.car.s.pos.as_vec3().distance(eye);

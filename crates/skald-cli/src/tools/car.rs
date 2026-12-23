@@ -2,9 +2,9 @@
 use super::motions::Canvas;
 use anyhow::{Result, ensure};
 use serde_json::{Value, json};
-use skald_core::{assets::Assets, cars::Make};
+use skald_core::{assets::Assets, cars::Make, files::Workspace};
 use skald_drive::{desc::PRESETS, measure};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 #[derive(clap::Subcommand)]
 pub enum Cmd {
@@ -38,7 +38,7 @@ fn rounded(v: Value) -> Value {
         v => v,
     }
 }
-pub fn run(root: &Path, game: &str, c: &Cmd) -> Result<Value> {
+pub fn run(root: &Workspace, game: &str, c: &Cmd) -> Result<Value> {
     let a = Assets::open(root, game)?;
     match c {
         Cmd::List => {

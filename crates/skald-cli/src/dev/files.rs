@@ -1,7 +1,7 @@
 //! Dateien beobachten und entscheiden, was eine geänderte Datei auslöst.
 use anyhow::{Context, Result};
 use notify::{RecursiveMode, Watcher};
-use skald_core::cars::model_of;
+use skald_core::{cars::model_of, files::Workspace};
 use std::{
     collections::BTreeMap,
     fmt,
@@ -44,8 +44,8 @@ pub struct Files {
     open: BTreeMap<PathBuf, Instant>,
 }
 impl Files {
-    pub fn watch(root: &Path, game: &str) -> Result<Self> {
-        let game = root.join("games").join(game);
+    pub fn watch(root: &Workspace, game: &str) -> Result<Self> {
+        let game = root.game(game);
         let (tx, changed) = channel();
         let mut w = notify::recommended_watcher(move |e: notify::Result<notify::Event>| {
             if let Ok(e) = e
@@ -55,8 +55,10 @@ impl Files {
             }
         })?;
         w.watch(&game, RecursiveMode::Recursive).with_context(|| format!("{} is missing", game.display()))?;
-        for d in ["shaders", "cache/art/models", "cache/art/textures", "cache/art/sounds", "cache/art/motions"] {
-            let d = root.join(d);
+        w.watch(&root.engine("shaders"), RecursiveMode::NonRecursive)?;
+        // Der gemeinsame Vorrat eines Arbeitsordners
+        for d in ["models", "textures", "sounds", "motions"].iter().filter(|_| !root.is_single()) {
+            let d = root.join("cache/art").join(d);
             std::fs::create_dir_all(&d)?;
             w.watch(&d, RecursiveMode::NonRecursive)?;
         }
@@ -99,6 +101,9 @@ impl Files {
         let ext = p.extension()?.to_str()?;
         let stem = p.file_stem()?.to_str()?.to_string();
         if let Ok(r) = p.strip_prefix(&self.game) {
+            if !Workspace::is_source(&self.game, p) {
+                return None;
+            }
             let top = r.components().next()?.as_os_str().to_str()?;
             return match (top, ext) {
                 ("materials.toml", _) | ("materials", "toml") => Some(Kind::Materials),

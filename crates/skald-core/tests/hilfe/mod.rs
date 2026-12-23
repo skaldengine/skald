@@ -1,6 +1,6 @@
 //! Kleine Spiele aus Textdateien, für die Tests nebenan.
 use skald_asset::{Bone, MeshInfo};
-use skald_core::{assets::Assets, input::Input, script::Game};
+use skald_core::{assets::Assets, files::Workspace, input::Input, script::Game};
 use std::{path::PathBuf, sync::Arc};
 
 /// Legt ein Spiel mit diesen Dateien an, dazu ein Schlangenskelett als Modell "wurm".
@@ -20,7 +20,7 @@ pub fn game(name: &str, files: &[(&str, &str)]) -> Assets {
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
         std::fs::write(p, t).unwrap();
     }
-    let mut a = Assets::open(&root, "t").unwrap();
+    let mut a = Assets::open(&Workspace::flat(root), "t").unwrap();
     let mut m = MeshInfo::default();
     m.bones = (0..4)
         .map(|i| Bone {

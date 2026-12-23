@@ -14,11 +14,31 @@ mod watch;
 use crate::{boot, crash};
 use anyhow::Result;
 use app::{App, State};
+use skald_core::files::Workspace;
 use std::path::{Path, PathBuf};
-use winit::event_loop::{ControlFlow, EventLoop};
+use winit::{
+    event_loop::{ControlFlow, EventLoop},
+    window::WindowAttributes,
+};
+
+/// Dem Fenster das Symbol des Programms geben, siehe `build.rs`
+pub fn dress(w: WindowAttributes) -> WindowAttributes {
+    #[cfg(windows)]
+    {
+        use winit::{
+            dpi::PhysicalSize,
+            platform::windows::{IconExtWindows, WindowAttributesExtWindows},
+            window::Icon,
+        };
+        let icon = |n| Icon::from_resource(1, Some(PhysicalSize::new(n, n))).ok();
+        w.with_window_icon(icon(24)).with_taskbar_icon(icon(64))
+    }
+    #[cfg(not(windows))]
+    w
+}
 
 pub struct Opts {
-    pub root: PathBuf,
+    pub root: Workspace,
     pub game: String,
     pub scene: Option<String>,
     pub validate: bool,

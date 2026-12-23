@@ -19,7 +19,7 @@ pub use option::{Catalog, Opt, Section};
 pub use value::Val;
 
 use crate::{Folder, input::Actions};
-use anyhow::Result;
+use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use skald_render::PRESETS;
 use std::{collections::BTreeMap, sync::Arc};
@@ -58,6 +58,16 @@ impl Settings {
     }
     pub fn builtin() -> Self {
         Self::with(Catalog::builtin(), Actions::builtin())
+    }
+    /// Aus dem Text von `input.toml` und `settings.toml`
+    pub fn of_text(keys: &str, options: &str) -> Result<Self> {
+        let mut c = Catalog::builtin();
+        c.add(options).context("settings.toml")?;
+        Ok(Self::with(c, Actions::with(keys).context("input.toml")?))
+    }
+    /// Beide Dateien des Spiels neu lesen und behalten, was der Spieler eingestellt hat
+    pub fn again(&self, a: &Folder) -> Result<Self> {
+        Ok(Self { saved: self.saved.clone(), ..Self::new(a)? })
     }
     fn with(mut c: Catalog, a: Actions) -> Self {
         c.add_holds(&a);

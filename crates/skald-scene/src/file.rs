@@ -166,6 +166,11 @@ fn take(f: &File, mut i: Item, out: &mut SceneDesc, pre: &mut Prefabs) -> Result
             pre.put(i.typed(f)?, at, c, out)?;
         }
         ThingKind::Water => out.water.push(i.typed(f)?),
+        ThingKind::Joint => out.joint.push(i.typed(f)?),
+        ThingKind::Rope => out.rope.push(i.typed(f)?),
+        ThingKind::Cloth => out.cloth.push(i.typed(f)?),
+        ThingKind::Volume => out.volume.push(i.typed(f)?),
+        ThingKind::Vehicle => out.vehicle.push(i.typed(f)?),
         ThingKind::Zone => {
             i.table.remove("name");
             out.zone.push(i.typed(f)?);
@@ -175,6 +180,7 @@ fn take(f: &File, mut i: Item, out: &mut SceneDesc, pre: &mut Prefabs) -> Result
             match kind {
                 ThingKind::Scatter => out.scatter.push(i.typed(f)?),
                 ThingKind::Light => out.light.push(i.typed(f)?),
+                ThingKind::Indoor => out.indoor.push(i.typed(f)?),
                 _ => out.mist.push(i.typed(f)?),
             }
         }

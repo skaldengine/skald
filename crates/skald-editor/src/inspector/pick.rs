@@ -22,7 +22,9 @@ pub fn one(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str, same: bool) -> Opt
     };
     let g = ui.painter();
     g.rect(r, 4.0, theme::WELL, line, egui::StrokeKind::Inside);
-    let known = now.is_empty() || cx.ed.library.has(k, now);
+    let known = now.is_empty() || cx.ed.library.has(k, now)
+        // Eben erst angelegt: Die Bibliothek liest gleich nach
+        || k == AssetKind::Material && cx.ed.docs.p.table("materials.toml", now).is_some();
     let (text, ink) = match () {
         _ if !same => ("—", theme::WEAK),
         _ if now.is_empty() => ("none", theme::FAINT),
@@ -111,7 +113,10 @@ pub fn paint(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value) -> Option<Valu
     let mut have: Vec<String> = vec![];
     if let Some(l) = &cx.live {
         let w = l.game.world.borrow();
-        let ids = items.iter().take(20).flat_map(|i| cx.ed.docs.map.ids(*i).into_iter().take(1));
+        // Ist ein Teil eines Prefabs offen, zählt dessen Modell und nicht das erste des Exemplars
+        let part = cx.ed.part_ids().into_iter().take(1);
+        let ids = part.chain(items.iter().take(20).flat_map(|i| cx.ed.docs.map.ids(*i).into_iter().take(1)));
+        let ids = ids.take(if cx.ed.part_ids().is_empty() { 20 } else { 1 });
         let models: Vec<_> = ids.filter_map(|id| w.get(id)).filter_map(|e| l.a.models.get(&e.model)).collect();
         for m in models.iter().flat_map(|m| &m.materials).filter(|m| !m.is_empty()) {
             if !have.contains(m) {
@@ -120,7 +125,11 @@ pub fn paint(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value) -> Option<Valu
         }
     }
     if have.is_empty() {
-        ui.label(RichText::new("needs a model").size(12.0).color(theme::FAINT));
+        ui.label(
+            RichText::new(if cx.live.is_none() { "after loading" } else { "needs a model" })
+                .size(12.0)
+                .color(theme::FAINT),
+        );
         return None;
     }
     let mut now = v.as_object().cloned().unwrap_or_default();

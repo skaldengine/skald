@@ -1,6 +1,6 @@
 //! Eine Szene aus ihren Dateien zusammensetzen: `scenes/<name>.toml`, dann alles in `scenes/<name>/` nach Namen sortiert.
 use super::{
-    AcceptDesc, CamDesc, FireDesc, MoodDesc, NavDesc, SceneDesc, SceneSound, ThingKind,
+    AcceptDesc, CamDesc, FireDesc, MoodDesc, NavDesc, PhysicsDesc, SceneDesc, SceneSound, ThingKind,
     file::{Changes, File, things},
     prefab::Prefabs,
 };
@@ -24,6 +24,7 @@ struct Head {
     weather: Option<WeatherDesc>,
     camera: CamDesc,
     fire: Option<FireDesc>,
+    physics: PhysicsDesc,
     mood: Vec<MoodDesc>,
     script: Option<String>,
     height: Option<String>,
@@ -35,9 +36,9 @@ struct Head {
     track: Option<String>,
     assist: Option<Assist>,
 }
-pub const HEAD: [&str; 15] = [
-    "env", "sky", "weather", "camera", "fire", "mood", "script", "height", "preload", "remember", "nav", "sound",
-    "accept", "track", "assist",
+pub const HEAD: [&str; 16] = [
+    "env", "sky", "weather", "camera", "fire", "physics", "mood", "script", "height", "preload", "remember", "nav",
+    "sound", "accept", "track", "assist",
 ];
 
 impl SceneDesc {
@@ -98,7 +99,8 @@ impl SceneDesc {
         }
         let h: Head = f.rest(t)?;
         (self.env, self.camera, self.fire) = (h.env, h.camera, h.fire);
-        (self.sky, self.weather, self.mood, self.accept) = (h.sky, h.weather, h.mood, h.accept);
+        (self.sky, self.weather, self.physics, self.mood, self.accept) =
+            (h.sky, h.weather, h.physics, h.mood, h.accept);
         (self.script, self.height, self.preload) = (h.script, h.height, h.preload);
         self.road = h.track.as_deref().map(model_of).unwrap_or_default();
         (self.track, self.assist) = (h.track, h.assist);
@@ -110,6 +112,7 @@ impl SceneDesc {
         if let Some(w) = &self.weather {
             w.check().with_context(|| format!("scenes/{name}.toml"))?;
         }
+        self.check_physics().with_context(|| format!("scenes/{name}.toml"))?;
         self.nav.iter().try_for_each(|n| n.check(name))?;
         for (i, w) in self.water.iter().enumerate() {
             if let Some(c) = w.complaint() {

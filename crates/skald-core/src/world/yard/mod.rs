@@ -1,0 +1,136 @@
+//! Alles Bewegliche einer Welt über die einzelnen Dinge hinaus: Räume, Gelenke, Seile, Getragenes, Klang beim Aufprall.
+mod blast;
+mod cart;
+mod hold;
+mod impact;
+mod join;
+mod rope;
+mod sketch;
+mod volume;
+
+pub use blast::Blast;
+pub use cart::Cart;
+pub use impact::Impacts;
+pub use join::end_in;
+pub use volume::Volume;
+
+use super::World;
+use anyhow::{Context, Result};
+use glam::Vec3;
+use hold::Hold;
+use std::sync::Arc;
+
+#[derive(Clone, Default)]
+pub struct Yard {
+    pub volumes: Vec<Volume>,
+    pub carts: Vec<Cart>,
+    pub(super) holds: Vec<Hold>,
+    pub(super) impacts: Arc<Impacts>,
+    /// Wann jede Regel aus `impacts` zuletzt geklungen hat
+    pub(super) rang: Vec<f32>,
+    /// Festkörper und Gelenke über das Bild zeichnen
+    pub sketch: bool,
+}
+
+/// Was der Physik zustößt. Skripte hören darauf mit `on("touch", …)` und so weiter.
+#[derive(Clone, Debug)]
+pub enum Stir {
+    /// Aufprall zweier Dinge, 0 = Gelände
+    Touch {
+        a: u32,
+        b: u32,
+        kinds: [String; 2],
+        pos: Vec3,
+        normal: Vec3,
+        speed: f32,
+        impulse: f32,
+    },
+    /// Etwas ist in einen Raum gekommen oder hat ihn verlassen
+    Volume {
+        name: String,
+        who: u32,
+        here: bool,
+    },
+    /// Etwas ist gebrochen: Ort, gerissene Fläche in m² und Anteil, der noch steht
+    Break {
+        who: u32,
+        pos: Vec3,
+        area: f32,
+        left: f32,
+    },
+    /// Stoff ist gerissen
+    Rip {
+        who: u32,
+        pos: Vec3,
+    },
+    /// Gelenk gerissen
+    Snap {
+        name: String,
+        id: u32,
+        pos: Vec3,
+    },
+    /// Etwas Schweres hat eine Figur getroffen
+    Bump {
+        who: u32,
+        by: u32,
+        pos: Vec3,
+        dir: Vec3,
+        speed: f32,
+        impulse: f32,
+    },
+    /// Eine Figur fällt, liegt still, steht auf
+    Fall {
+        who: u32,
+    },
+    Rest {
+        who: u32,
+    },
+    Rise {
+        who: u32,
+    },
+    /// Getragenes ist aus der Hand gerutscht
+    Drop {
+        who: u32,
+        item: u32,
+    },
+}
+
+impl World {
+    /// Gelenke, Seile und Räume der Szene oder einer ihrer Zonen anlegen. Gibt neue Dinge und Räume zurück.
+    pub(super) fn furnish_yard(&mut self, zone: Option<usize>) -> Result<Vec<u32>> {
+        let of = zone.map_or(&self.scene, |k| &self.zones[k].scene);
+        let file = format!("scenes/{}.toml", zone.map_or(&self.scene_name, |k| &self.zones[k].desc.scene));
+        let (ropes, joints, volumes) = (of.rope.clone(), of.joint.clone(), of.volume.clone());
+        let (cloths, of_carts) = (of.cloth.clone(), of.vehicle.clone());
+        let mut new = vec![];
+        for d in &ropes {
+            new.extend(self.rope(d).with_context(|| format!("{file}, rope '{}'", d.name))?);
+        }
+        for d in &joints {
+            self.join(d).with_context(|| format!("{file}, joint '{}'", d.name))?;
+        }
+        for d in of_carts {
+            let name = d.name.clone();
+            self.vehicle(d).with_context(|| format!("{file}, vehicle '{name}'"))?;
+        }
+        for d in volumes {
+            new.push(self.volume(d)?);
+        }
+        for d in &cloths {
+            new.push(self.hang(d).with_context(|| format!("{file}, cloth '{}'", d.name))?);
+        }
+        Ok(new)
+    }
+    /// Vor dem Rechenschritt: was in den Räumen und Händen zieht
+    pub fn pull_yard(&mut self) {
+        self.draw_holds();
+        self.draw_volumes();
+        self.drive_carts();
+    }
+    /// Danach: was klingt und wer wo ist
+    pub fn sound_yard(&mut self, t: &[crate::phys::Contact]) {
+        self.place_wheels();
+        self.ring(t);
+        self.watch_volumes();
+    }
+}

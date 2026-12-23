@@ -3,6 +3,7 @@
 mod cabin;
 mod crash;
 mod floor;
+mod keep;
 mod load;
 mod marks;
 mod noise;
@@ -11,6 +12,7 @@ mod scars;
 mod spawn;
 mod tick;
 
+pub use keep::Kept;
 pub use load::Track;
 pub use parts::Part;
 pub use scars::Scars;
@@ -40,6 +42,7 @@ pub struct Garage {
     known: BTreeMap<u32, u8>,
     seed: u64,
 }
+#[derive(Clone)]
 pub struct Vehicle {
     pub make: Arc<Make>,
     pub car: Car,
@@ -67,6 +70,7 @@ pub struct Vehicle {
     pub bang: f32,
     noise: noise::Noise,
 }
+#[derive(Clone)]
 pub struct Driver {
     pub pilot: Pilot,
     pub pace: Arc<Pace>,

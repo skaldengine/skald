@@ -73,7 +73,7 @@ open = 0
 | `ground` | `"earth"` | [Surface](#surfaces) of the terrain |
 | `walls` | `"stone"` | Surface of things whose material belongs to none |
 | `rays` | 12 | Paths followed per frame. More makes a room settle faster. |
-| `bodies` | false | [Loose bodies](scene-format.md#entity-a-thing) hit, roll and slide audibly |
+| `bodies` | false | [Loose bodies](physics.md#loose-bodies) hit, roll and slide audibly |
 
 ### What `space` does
 

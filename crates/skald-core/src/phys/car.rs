@@ -1,7 +1,7 @@
-//! Der Wagenkasten eines Autos in der Physik der Engine. Das Auto rechnet sein Fahren selbst (`skald-drive`), hier stößt
+//! Der Wagenkasten eines Autos (`car = …`) in der Physik der Engine. Das Auto rechnet sein Fahren selbst (`skald-drive`), hier stößt
 //! es nur an Wände, lose Teile und andere Autos. Vor dem Schritt bekommt der Körper das Tempo, das ihn genau dorthin
 //! bringt, wo das Auto stehen wird. Was danach anders ist, war ein Stoß.
-use super::{Phys, V, g, group, pose, v};
+use super::{Phys, Tag, V, g, layer::*, pose, v};
 use anyhow::{Context, Result};
 use glam::{Quat, Vec3};
 use rapier3d::prelude::*;
@@ -64,9 +64,8 @@ impl Phys {
             .density(0.0)
             .friction(0.22)
             .restitution(0.12)
-            .user_data(id as u128)
-            // Den Boden spürt das Auto selbst, mit Rädern und Ecken
-            .collision_groups(group(Group::GROUP_5, Group::ALL ^ Group::GROUP_2));
+            .user_data(Tag::new(id, 0, 0).pack())
+            .collision_groups(group(CAR, Group::ALL ^ SOIL));
         let (h, _) = self.w.insert(body, shape);
         self.bodies.insert(id, h);
         Ok(())
@@ -106,11 +105,11 @@ impl Phys {
     }
     /// Eine Straße: Figuren und lose Teile stehen auf ihren Dreiecken, Autos rechnen sie selbst
     pub fn road(&mut self, id: u32, model: &str) -> Result<()> {
-        let mesh = self.meshes.get(model).context("the road has no triangles")?.clone();
+        let mesh = self.meshes.get(model).and_then(|m| m.tri()).context("the road has no triangles")?.clone();
         let c = ColliderBuilder::new(SharedShape::new(mesh))
             .user_data(id as u128)
             .friction(0.9)
-            .collision_groups(group(Group::GROUP_1, Group::ALL ^ Group::GROUP_5));
+            .collision_groups(group(FIXED, Group::ALL ^ CAR));
         self.fixed.insert(id, self.w.insert_collider(c, None));
         Ok(())
     }
@@ -121,20 +120,20 @@ impl Phys {
                 .position(pose(b.pos, b.rot))
                 .user_data(id as u128)
                 .friction(0.25)
-                .collision_groups(group(Group::GROUP_6, Group::GROUP_5));
+                .collision_groups(group(BARRIER, CAR));
             self.w.insert_collider(c, None);
         }
     }
     /// Liegt etwas Festes in diesem Quader? Dann müssen Räder danach tasten
     pub fn solid_in(&self, lo: Vec3, hi: Vec3) -> bool {
-        let f = QueryFilter::only_fixed().groups(group(Group::GROUP_5, Group::GROUP_1));
+        let f = QueryFilter::only_fixed().groups(group(CAR, FIXED));
         let q = self.w.query_pipeline_with_filter(f);
         let near = q.intersect_aabb_conservative(rapier3d::parry::bounding_volume::Aabb::new(v(lo), v(hi)));
         near.into_iter().next().is_some()
     }
     /// Fester Körper unter einem Rad: (Abstand, Normale, Ding)
     pub fn wheel_ray(&self, from: Vec3, dir: Vec3, max: f32) -> Option<(f32, Vec3, u32)> {
-        let f = QueryFilter::only_fixed().groups(group(Group::GROUP_5, Group::GROUP_1));
+        let f = QueryFilter::only_fixed().groups(group(CAR, FIXED));
         let ray = rapier3d::parry::query::Ray::new(v(from), v(dir));
         let (c, hit) = self.w.query_pipeline_with_filter(f).cast_ray_and_get_normal(&ray, max, true)?;
         let n = g(hit.normal);

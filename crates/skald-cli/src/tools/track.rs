@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 use skald_core::{
     assets::{Assets, Height},
     cars::{Make, Track},
+    files::Workspace,
 };
 use skald_drive::track::{Pace, Skill, pace};
 use std::path::{Path, PathBuf};
@@ -46,7 +47,7 @@ pub enum Cmd {
     /// Rows for a [[place]] beside the road: boards, banners, lamps, trees in a line
     Beside(beside::Args),
 }
-pub fn run(root: &Path, game: &str, c: &Cmd) -> Result<Value> {
+pub fn run(root: &Workspace, game: &str, c: &Cmd) -> Result<Value> {
     let a = Assets::open(root, game)?;
     match c {
         Cmd::Show { name, car, out } => show(root, &a, name, car, out.as_deref()),
@@ -91,7 +92,7 @@ fn speeds(a: &Assets, t: &Track, car: &str) -> Result<Pace> {
     let grip = all.get(all.need(&t.road.desc.surface)?).grip;
     Ok(pace(&t.line(m.desc.size[1]), &Skill::of(&m.desc, &m.tyres, 0.0), 1.0, &|_| grip))
 }
-fn show(root: &Path, a: &Assets, name: &str, car: &str, out: Option<&Path>) -> Result<Value> {
+fn show(root: &Workspace, a: &Assets, name: &str, car: &str, out: Option<&Path>) -> Result<Value> {
     let t = a.track(name)?;
     let p = speeds(a, &t, car)?;
     let r = &t.road;

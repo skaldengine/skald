@@ -1,5 +1,5 @@
 //! Boden unter Figuren: das Gelände oder die Oberseite eines festen Körpers, was höher liegt.
-use super::{Phys, g, group, v};
+use super::{Phys, g, layer::*, v};
 use crate::assets::Height;
 use glam::Vec3;
 use rapier3d::{
@@ -31,9 +31,9 @@ impl Phys {
     pub fn footing<'a>(&'a self, height: Option<&'a Height>, id: u32) -> Footing<'a> {
         Footing { phys: self, height, own: self.fixed.get(&id).copied(), near: true }
     }
-    /// Was Figuren aufhält und trägt: feste Körper, nicht der eigene
+    /// Was Figuren aufhält und trägt: feste und schwere lose Körper, nicht der eigene
     pub(super) fn solid(own: Option<ColliderHandle>) -> QueryFilter<'static> {
-        let mut f = QueryFilter::only_fixed().groups(group(Group::GROUP_4, Group::GROUP_1));
+        let mut f = QueryFilter::default().groups(group(FEEL, FIXED | FIRM));
         f.exclude_collider = own;
         f
     }

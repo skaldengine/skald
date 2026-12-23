@@ -3,44 +3,77 @@
 mod afloat;
 mod capsule;
 mod car;
+mod cart;
 mod cast;
+mod chips;
 mod column;
+mod field;
+mod flesh;
 mod float;
 mod ground;
+mod hang;
+mod hits;
 mod hull;
+mod joint;
 mod keep;
+mod layer;
+mod limb;
+mod look;
+mod loose;
+mod many;
+mod men;
+mod mover;
 mod rock;
+mod ruin;
 mod segment;
 mod shape;
+mod sketch;
 mod solid;
+mod step;
 mod tiles;
 mod touch;
+mod wall;
 
 pub use capsule::Build;
 pub use car::{Crash, spin_between};
+pub use cart::Pedals;
 pub use cast::Hit;
+pub use chips::{Clump, NewClump, RUB, Shells};
+pub use flesh::FleshDesc;
 pub use float::{Wake, Water};
 pub use ground::{Footing, Ground};
+pub use hits::Contact;
 pub use hull::{BoatDesc, Helm};
+pub use joint::{Drive, End};
 pub use keep::Kept;
+pub use layer::{HEFT, Rules, Tag};
+pub use limb::{LimbDesc, LimbId, Motion, TieId};
+pub use look::Sight;
+pub use men::Bump;
+pub use mover::{Met, Slid, SlideDesc};
 pub use rock::{Moving, Rock};
 pub use segment::seg_seg;
+pub use shape::Faces;
 pub use solid::Solid;
 pub use touch::{Blob, Touch};
 
 use crate::scene::ColliderDesc;
-use anyhow::{Result, ensure};
+use anyhow::Result;
 use glam::{Quat, Vec3};
+use layer::{DECK, FIXED};
 use rapier3d::prelude::*;
 use std::collections::{BTreeMap, HashMap};
 
 type V = rapier3d::math::Vector;
+#[inline]
 fn v(a: Vec3) -> V {
     V::new(a.x, a.y, a.z)
 }
+#[inline]
 fn g(a: V) -> Vec3 {
     Vec3::new(a.x, a.y, a.z)
 }
+#[inline]
 fn pose(p: Vec3, q: Quat) -> Pose {
     Pose::from_parts(v(p), rapier3d::math::Rotation::from_xyzw(q.x, q.y, q.z, q.w))
 }
@@ -51,19 +84,41 @@ pub struct Phys {
     /// Geordnet, damit jeder Lauf gleich rechnet
     bodies: BTreeMap<u32, RigidBodyHandle>,
     fixed: HashMap<u32, ColliderHandle>,
-    /// Dreiecke der Modelle, deren Dinge `shape = "mesh"` haben
-    pub meshes: HashMap<String, TriMesh>,
+    /// Dreiecke und Hüllen der Modelle, deren Dinge `shape = "mesh"` oder `"hull"` haben
+    pub meshes: HashMap<String, Faces>,
+    pub rules: Rules,
+    joints: joint::Joints,
+    apart: joint::Apart,
+    /// Leiber der Figuren, wie lose Teile sie spüren
+    men: BTreeMap<u32, RigidBodyHandle>,
+    /// Glieder schlaffer Figuren nach Ding und Knochen
+    limbs: BTreeMap<(u32, usize), RigidBodyHandle>,
+    /// Bewegliche Körper, die zu keinem Ding gehören: Glieder und Bruchstücke
+    others: usize,
+    carts: Vec<cart::Cart>,
+    ear: hits::Ear,
+    heard: Vec<Contact>,
     /// Kacheln des Geländes unter den losen Teilen
     soil: BTreeMap<(i32, i32), ColliderHandle>,
     /// Feste Körper, die in diesem Bild umgezogen sind, und seine Dauer
     moved: Vec<Moved>,
+    /// Schwere lose Körper, die sich im letzten Bild bewegt haben
+    rolled: Vec<Moved>,
     span: f32,
+    /// Feste Zahl von Kernen, 0 = so viele, wie sich lohnen
+    pub threads: usize,
     /// Wo sich Festes geändert hat, falls jemand zuhört
     stirred: Option<Vec<Moving>>,
     /// Quader, in denen feste Körper dazukamen, gingen oder umzogen. Gerechnetes Wasser tastet dort neu ab
     pub touched: Vec<(Vec3, Vec3)>,
     /// Auftrieb der losen Teile, siehe `hull.rs`
     hulls: BTreeMap<u32, hull::Hull>,
+    /// Dasselbe für Glieder und Bruchstücke
+    adrift: BTreeMap<(u32, u32), hull::Hull>,
+    /// Fester Rest von Zerbrochenem, siehe `ruin.rs`
+    ruins: BTreeMap<u32, RigidBodyHandle>,
+    /// Weiche Körper
+    flesh: BTreeMap<u32, flesh::Flesh>,
 }
 /// Umzug eines festen Körpers in einem Bild
 #[derive(Clone, Copy, Debug)]
@@ -75,28 +130,22 @@ pub struct Moved {
     pub to: (Vec3, Quat),
 }
 
-/// Gruppe eines Körpers und die Gruppen, mit denen er zusammenstößt:
-/// 1 = feste Dinge, 2 = Boden, 3 = lose Teile, 4 = Figuren und Sehstrahlen,
-/// 5 = Autos, 6 = Wände einer Straße, die nur Autos spüren
-fn group(own: Group, with: Group) -> InteractionGroups {
-    InteractionGroups::new(own, with, InteractionTestMode::And)
-}
-
 impl Phys {
+    pub fn new(rules: Rules) -> Self {
+        Self { rules, ..Default::default() }
+    }
     pub fn fixed(&mut self, id: u32, d: &ColliderDesc, model: &str, p: Vec3, q: Quat, scale: Vec3) -> Result<()> {
         if let Some(b) = shape::builder(d, scale, self.meshes.get(model))? {
-            let b = b
-                .position(pose(p + q * (d.offset * scale), q))
-                .user_data(id as u128)
-                .collision_groups(self.fixed_group(id));
+            let b = self.dress(b.position(pose(p + q * (d.offset * scale), q)), d, id, FIXED)?;
+            let b = if self.is_deck(id) { b.collision_groups(DECK) } else { b };
             self.fixed.insert(id, self.w.insert_collider(b, None));
             self.touch(id);
         }
         Ok(())
     }
     /// Das Deck eines Boots trägt nur Figuren. Gegen alles andere stößt sein Rumpf, siehe `hull.rs`
-    fn fixed_group(&self, id: u32) -> InteractionGroups {
-        group(Group::GROUP_1, if self.hulls.contains_key(&id) { Group::GROUP_4 } else { Group::ALL })
+    fn is_deck(&self, id: u32) -> bool {
+        self.hulls.get(&id).is_some_and(|h| h.boat.is_some())
     }
     /// Festen Körper an die neue Lage und Größe seines Dings setzen.
     pub fn place(&mut self, id: u32, d: &ColliderDesc, model: &str, p: Vec3, q: Quat, scale: Vec3) {
@@ -115,7 +164,7 @@ impl Phys {
     /// Merken, wo ein fester Körper liegt. Das Deck eines Boots zählt nicht, um das Boot kümmert sich `float`.
     fn touch(&mut self, id: u32) {
         if let Some(c) = self.fixed.get(&id).and_then(|h| self.w.colliders.get(*h))
-            && !self.hulls.contains_key(&id)
+            && !self.is_deck(id)
         {
             let b = c.compute_aabb();
             let (low, high) = (g(b.mins), g(b.maxs));
@@ -128,6 +177,9 @@ impl Phys {
     /// Beginn eines Bildes: noch nichts ist umgezogen
     pub fn begin(&mut self, dt: f32) {
         self.moved.clear();
+        self.sweep_joints();
+        self.age_pierce(dt);
+        self.sweep_carts();
         self.span = dt.max(1e-3);
     }
     pub fn note(&mut self, id: u32, from: (Vec3, Quat), to: (Vec3, Quat)) {
@@ -136,65 +188,32 @@ impl Phys {
     pub fn moved(&self) -> Vec<Moved> {
         self.moved.clone()
     }
+    /// Schwere lose Körper, die sich im letzten Bild bewegt haben
+    pub fn rolled(&mut self) -> Vec<Moved> {
+        std::mem::take(&mut self.rolled)
+    }
     pub fn moved_of(&self, id: u32) -> Option<Moved> {
         self.moved.iter().find(|m| m.id == id).copied()
     }
     /// Wie schnell sich die Stelle `p` eines Dings gerade bewegt
     pub fn speed_of(&self, id: u32, p: Vec3) -> Vec3 {
-        self.moved.iter().find(|m| m.id == id).map_or(Vec3::ZERO, |m| (m.carry(p) - p) / self.span)
-    }
-    pub fn dynamic(&mut self, id: u32, d: &ColliderDesc, p: Vec3, q: Quat, scale: Vec3, mass: f32) -> Result<()> {
-        ensure!(
-            d.shape != "mesh",
-            "a loose body cannot use the collider shape 'mesh', give it a box, sphere, capsule or cylinder"
-        );
-        if let Some(b) = shape::builder(d, scale, None)? {
-            let body = RigidBodyBuilder::dynamic()
-                .pose(pose(p, q))
-                .linear_damping(0.15)
-                .angular_damping(0.4)
-                .user_data(id as u128);
-            let shape = b
-                .translation(v(d.offset * scale))
-                .mass(mass)
-                .restitution(0.18)
-                .user_data(id as u128)
-                .collision_groups(group(Group::GROUP_3, Group::ALL));
-            let (h, _) = self.w.insert(body, shape);
-            self.bodies.insert(id, h);
-        }
-        Ok(())
+        let fixed = self.moved.iter().find(|m| m.id == id).map(|m| (m.carry(p) - p) / self.span);
+        let loose = || Some(g(self.w.bodies.get(*self.bodies.get(&id)?)?.velocity_at_point(v(p))));
+        fixed.or_else(loose).unwrap_or(Vec3::ZERO)
     }
     pub fn remove(&mut self, id: u32) {
+        self.drop_limbs(id);
+        if let Some(h) = self.men.remove(&id) {
+            self.w.remove_body(h);
+        }
         self.touch(id);
+        self.drop_flesh(id);
         self.hulls.remove(&id);
         if let Some(h) = self.bodies.remove(&id) {
             self.w.remove_body(h);
         }
         if let Some(h) = self.fixed.remove(&id) {
             self.w.remove_collider(h);
-        }
-    }
-    pub fn impulse(&mut self, id: u32, dv: Vec3, spin: Vec3) {
-        if let Some(b) = self.bodies.get(&id).and_then(|h| self.w.bodies.get_mut(*h)) {
-            let (l, a) = (g(b.linvel()) + dv, g(b.angvel()) + spin);
-            b.set_linvel(v(l), true);
-            b.set_angvel(v(a), true);
-        }
-    }
-    /// Lose Teile bewegen. Meldet neue Lagen.
-    pub fn step(&mut self, dt: f32, mut f: impl FnMut(u32, Vec3, Quat)) {
-        if self.bodies.is_empty() {
-            // Suchbaum für Sehstrahlen und Figuren trotzdem aktuell halten
-            self.w.detect_collisions(&(), &());
-            return;
-        }
-        self.w.integration_parameters.dt = dt.max(1e-4);
-        self.w.step();
-        for (id, h) in &self.bodies {
-            let b = &self.w.bodies[*h];
-            let (p, r) = (b.translation(), b.rotation());
-            f(*id, g(p), Quat::from_xyzw(r.x, r.y, r.z, r.w));
         }
     }
     pub fn count(&self) -> (usize, usize) {
@@ -210,7 +229,7 @@ pub mod tests {
         turned(p, id, at, half, Quat::IDENTITY);
     }
     pub fn turned(p: &mut Phys, id: u32, at: Vec3, half: Vec3, q: Quat) {
-        let d = ColliderDesc { shape: "box".into(), size: half.to_array().into(), offset: Vec3::ZERO };
+        let d = ColliderDesc { shape: "box".into(), size: half.to_array().into(), ..Default::default() };
         p.fixed(id, &d, "", at, q, Vec3::ONE).unwrap();
     }
 }

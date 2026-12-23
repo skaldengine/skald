@@ -32,6 +32,8 @@ end
 
 Sound, tyre marks, dust, spray and sparks come with the car, no script is needed for them.
 
+For carts, wagons and trolleys that only have to roll there is the simpler [`[[vehicle]]`](physics.md#vehicles).
+
 The physics takes at least 480 steps per second inside every frame. It uses no random numbers and no clock of its own, so recordings, rewinding and tests stay exact. A scene without cars pays nothing.
 
 ## `cars/<name>.toml`

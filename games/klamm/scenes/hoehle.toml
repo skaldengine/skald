@@ -12,6 +12,7 @@ moon = false
 zenith = [0.10, 0.16, 0.24]
 horizon = [0.10, 0.15, 0.20]
 sky = 0.05
+indoor = 1
 clouds = 0
 aurora = 0
 fog = 0.0023
