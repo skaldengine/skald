@@ -113,8 +113,8 @@ impl World {
     fn hidden(&self, e: &Entity) -> bool {
         !e.visible
             || e.dissolve >= 1.0
-            // Was vor dem Auge ist, gehört auf einem geteilten Bildschirm der ersten Kamera
-            || e.held.as_ref().is_some_and(|h| self.panes.now != 0 || self.veiled(h))
+            // Was vor einem Auge ist, sehen die anderen auf einem geteilten Bildschirm nicht
+            || e.held.as_ref().is_some_and(|h| self.panes.now != h.pane || self.veiled(h))
             || e.attach.as_ref().is_some_and(|a| self.get(a.parent).is_none_or(|p| !p.visible))
     }
     fn instance(&self, e: &Entity, mesh: u32, skinned: Option<u32>) -> Instance {

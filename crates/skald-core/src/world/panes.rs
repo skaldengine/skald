@@ -58,6 +58,16 @@ impl Panes {
         *u = if on { *u | bit } else { *u & !bit };
         self.unseen.retain(|u| u.1 != 0);
     }
+    /// Kamera eines Bildes, auch während durch ein anderes gesehen wird. `first` ist `World::cam`
+    pub(super) fn eye<'a>(&'a self, first: &'a Camera, pane: usize) -> &'a Camera {
+        // `look_through` hat die gerade benutzte mit der ersten vertauscht
+        let at = match pane {
+            k if k == self.now => 0,
+            0 => self.now,
+            k => k,
+        };
+        at.checked_sub(1).and_then(|k| self.more.get(k)).map_or(first, |m| &m.0)
+    }
     pub(super) fn hides(&self, id: u32) -> bool {
         !self.unseen.is_empty() && self.unseen.iter().any(|u| u.0 == id && u.1 >> self.now & 1 == 1)
     }
@@ -160,5 +170,16 @@ mod tests {
             }
         }
         assert_eq!(Layout::Auto.rects(3)[0], [0.0, 0.0, 1.0, 0.5]);
+    }
+    #[test]
+    fn every_eye_is_found_while_another_one_looks() {
+        let cam = |x: f32| Camera { pos: Vec3::X * x, ..Default::default() };
+        let mut p = Panes { more: vec![(cam(1.0), false), (cam(2.0), false)], ..Default::default() };
+        let mut first = cam(0.0);
+        let all = |p: &Panes, first: &Camera| [0, 1, 2].map(|k| p.eye(first, k).pos.x);
+        assert_eq!(all(&p, &first), [0.0, 1.0, 2.0]);
+        std::mem::swap(&mut first, &mut p.more[1].0);
+        p.now = 2;
+        assert_eq!(all(&p, &first), [0.0, 1.0, 2.0]);
     }
 }

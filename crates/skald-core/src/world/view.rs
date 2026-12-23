@@ -10,7 +10,7 @@ use std::collections::HashMap;
 impl World {
     /// Bild beschreiben. `slot` liefert zu Figuren die Nummer ihres verformbaren Netzes.
     pub fn view(&self, mesh: &HashMap<String, u32>, slot: &HashMap<u32, u32>) -> View {
-        let cam = self.shaken();
+        let cam = self.shaken(self.panes.now);
         let (lights, fires) = {
             part!("lights");
             self.lights(mesh)
@@ -60,12 +60,12 @@ impl World {
         v
     }
     /// Kamera mit dem Wackeln von `cam:shake`
-    pub(super) fn shaken(&self) -> Camera {
-        let mut cam = self.cam;
-        if self.panes.now == 0 {
+    pub(super) fn shaken(&self, pane: usize) -> Camera {
+        let mut cam = *self.panes.eye(&self.cam, pane);
+        if pane == 0 {
             cam.focus = self.focus();
         }
-        cam.fov = self.pane_fov(self.panes.now, self.desk.fov(cam.fov));
+        cam.fov = self.pane_fov(pane, self.desk.fov(cam.fov));
         let shake = self.shake * self.desk.settings.shake().sqrt();
         if shake > 0.0 {
             let (t, a) = (self.time * 31.0 + self.shake * 9.0, shake * shake);

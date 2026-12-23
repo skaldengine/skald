@@ -382,6 +382,7 @@ The engine underneath:
 | `keys2 = ["ArrowUp"]` in [`input.toml`](settings.md#keys-inputtoml) | Keys of a second person at the same keyboard |
 | `cam:split(n, { layout, gap })` | 1 to 4 pictures. `cam:split(1)` ends it |
 | `cam:view(n)` | Camera of picture `n`, with the fields of `cam`. `cam` itself is the first |
+| `cam:view(n):hide(e, on)` | This picture does not show the thing, only its shadow and reflection. What is attached to it goes too |
 | `ui:view(n)` | Its `x, y, w, h` |
 | `ui:project(pos, n)` | |
 
