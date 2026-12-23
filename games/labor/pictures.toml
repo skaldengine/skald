@@ -32,6 +32,7 @@ eval = """require("skald/quests").start("beacon")
 language:set("ar")
 require("skald/journal").open("quests")"""
 ui = true
+[[picture]]
 name = "editor_hall"
 scene = "editor"
 at = 2
