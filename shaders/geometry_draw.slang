@@ -98,6 +98,8 @@ uint fs_cut(Cut v, uint tri: SV_PrimitiveID, bool front: SV_IsFrontFace): SV_Tar
     // das discard, wo sie auf schmalen Dreiecken Müll sind
     bool weg = false;
     if (i->dissolve > 0 && fbm3(v.local * 26, 4) * 1.15 < i->dissolve) weg = true;
+    // Unter null: gleichmäßig durchscheinend, für Geister. Die Kantenglättung mittelt das Muster weg
+    if (i->dissolve < 0 && dither(f, v.pos.xy) < -i->dissolve) weg = true;
     float dist = length(v.world - f->cam);
     // Was zwischen Kamera und Spielfigur steht, wird aufgelöst statt sie zu verdecken
     if (f->see_through > 0 && i->skinned == nullptr && (i->flags & I_TERRAIN) == 0) {

@@ -48,7 +48,7 @@ end
 local function build(own)
     local function copy(e, name)
         local g = world:spawn({ model = e.model, name = name, rt = false })
-        g.dissolve = 0.45
+        g.dissolve = -0.6
         return g
     end
     local body = copy(own, "ghost")

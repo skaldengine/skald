@@ -238,8 +238,7 @@ SHIFT = np.array([330.0, 20.0])
 
 
 def tile(at, x0, z0, size, step, mat="fahrzeug_wiese"):
-    n = int(round(size / step)) + 1
-    a = np.linspace(0, size, n)
+    a = np.linspace(0, size, n := int(round(size / step)) + 1)
     X, Z = np.meshgrid(x0 + a, z0 + a, indexing="ij")
     Y = at(X, Z)
     e = step
@@ -252,6 +251,7 @@ def tile(at, x0, z0, size, step, mat="fahrzeug_wiese"):
     p = np.stack([X, Y, Z], -1).reshape(-1, 3)
     i = np.arange(n * n).reshape(n, n)
     q = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
+    # Schürze: Grobe und feine Kacheln liegen am Straßendamm bis zu 3,3 m auseinander
     ring = np.concatenate([i[:-1, 0], i[-1, :-1], i[:0:-1, -1], i[0, :0:-1]])
     k = np.arange(len(ring))
     k2, o = (k + 1) % len(ring), n * n
@@ -263,7 +263,7 @@ def tile(at, x0, z0, size, step, mat="fahrzeug_wiese"):
     ]
     return Part(
         mat,
-        np.vstack([p, p[ring] - [0, 1.0, 0]]),
+        np.vstack([p, p[ring] - [0, 5.0, 0]]),
         np.vstack([N, N[ring]]),
         np.concatenate(t),
         None,

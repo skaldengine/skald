@@ -57,7 +57,7 @@ fn flags(i: &Instance, m: &GpuMesh, c: &Camera) -> u32 {
                 < c.see_through.max(6.0)
     };
     i.flags
-        | if i.dissolve > 0.0 || c.see_through > 0.0 && near() { I_HOLES } else { 0 }
+        | if i.dissolve != 0.0 || c.see_through > 0.0 && near() { I_HOLES } else { 0 }
         | if m.cut || i.paint.is_some() { I_CUT } else { 0 }
 }
 
