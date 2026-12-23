@@ -71,6 +71,9 @@ pub struct Things {
     all: Vec<Entity>,
     mark: Vec<What>,
     ids: Vec<u32>,
+    /// Seit dem letzten Bildbeginn zog mit, was an anderem hängt / davor fiel das einmal aus, siehe [`Self::following`]
+    followed: bool,
+    missed: bool,
 }
 impl Things {
     /// Stelle des Dings mit dieser Nummer
@@ -97,6 +100,7 @@ impl Things {
     /// Beginn eines Bildes. Was seit dem letzten angefasst wurde, war bis eben in Bewegung
     pub(crate) fn begin(&mut self) {
         self.rest();
+        self.missed |= !std::mem::take(&mut self.followed);
         let old = NOW | BEFORE;
         let mut k = 0;
         while let Some(i) = self.scan(k, old) {
@@ -152,6 +156,17 @@ impl Things {
     #[inline]
     pub(crate) fn next_touched(&self, from: usize) -> Option<usize> {
         self.scan(from, NOW | BEFORE)
+    }
+    /// Hat es in diesem oder dem letzten Bild jemand angefasst?
+    #[inline]
+    pub(crate) fn is_touched(&self, i: usize) -> bool {
+        self.mark[i] & (NOW | BEFORE) != 0
+    }
+    /// Jetzt zieht mit, was an anderem hängt. Gibt zurück, ob dabei jedes zählt: Die Marken sagen es nur, solange kein
+    /// Bild ausfiel
+    pub(crate) fn following(&mut self) -> bool {
+        self.followed = true;
+        std::mem::take(&mut self.missed)
     }
     /// Ab hier zählt, wer angefasst wird
     pub(super) fn begin_round(&mut self) {

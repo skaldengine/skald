@@ -33,13 +33,21 @@ impl World {
             e.attach = Some(Attach { parent: who, to: AttachTo::Hand(1), local });
         }
     }
-    /// Angehängtes folgt seinem Träger.
+    /// Angehängtes folgt seinem Träger. Steht beides still, etwa ein Haus aus vielen Teilen, kostet es nur den Blick auf
+    /// die Marken und gilt auch nicht als angefasst
     pub fn follow(&mut self) {
+        let all = self.entities.following();
         let mut k = 0;
         while let Some(i) = self.entities.next(k, HANGS) {
             k = i + 1;
-            let Some(a) = self.entities[i].attach.clone() else { continue };
-            let Some(p) = self.get(a.parent) else { continue };
+            let Some(a) = &self.entities[i].attach else { continue };
+            let Some(at) = self.entities.at(a.parent) else { continue };
+            let p = &self.entities[at];
+            // Eine Haltung ändert sich auch, ohne dass jemand die Figur versetzt
+            if !all && p.char.is_none() && !self.entities.is_touched(i) && !self.entities.is_touched(at) {
+                continue;
+            }
+            let a = a.clone();
             let s = Mat4::from_scale(Vec3::splat(p.scale.x));
             let base = match (&p.char, a.to) {
                 (Some(c), AttachTo::Hand(1)) if c.stow > 0.0 => c.stowed() * s,
@@ -52,8 +60,11 @@ impl World {
                 _ => p.xform(),
             };
             let (sc, q, t) = (base * a.local).to_scale_rotation_translation();
-            let e = &mut self.entities[i];
-            (e.scale, e.rot, e.pos) = (sc, q, t);
+            let e = &self.entities[i];
+            if (e.scale, e.rot, e.pos) != (sc, q, t) {
+                let e = &mut self.entities[i];
+                (e.scale, e.rot, e.pos) = (sc, q, t);
+            }
             if let AttachTo::Hand(k) = a.to {
                 self.close_hand(i, &a, k);
             }
