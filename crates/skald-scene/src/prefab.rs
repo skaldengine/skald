@@ -93,9 +93,10 @@ impl<'a> Prefabs<'a> {
         let here = || format!("{at}: prefab '{}'", d.prefab);
         let p = if c.is_empty() { self.plain(&d.prefab) } else { self.read(&d.prefab, c).map(Arc::new) };
         let p = p.with_context(here)?;
-        // Ein Prefab aus Bildern steht in der Ebene
-        let sprite = p.entity.iter().chain(p.place.iter().map(|p| &p.base)).find_map(|e| e.sprite.clone());
-        let base = EntityDesc { rot: d.rot, scale: Scale::One(d.scale), sprite, ..Default::default() };
+        // Ein Prefab aus Bildern oder Körpern steht in der Ebene
+        let all = || p.entity.iter().chain(p.place.iter().map(|p| &p.base));
+        let (sprite, body) = (all().find_map(|e| e.sprite.clone()), all().find_map(|e| e.body.clone()));
+        let base = EntityDesc { rot: d.rot, scale: Scale::One(d.scale), sprite, body, ..Default::default() };
         let list = PlaceDesc::new(base, rows.0, rows.1, rows.2).with_context(here)?;
         for (i, r) in list.rows.iter().enumerate() {
             let s = r.scale;

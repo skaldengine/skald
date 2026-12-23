@@ -43,6 +43,7 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 - Maps of rhombs and hexagons are for games seen from above: with gravity their slanted edges count as boxes.
 - Shadows come from the outlines of bodies and tiles, not from the pictures.
 - The camera does not turn.
+- In the pixel style all layers share one grid of points, and only the picture as a whole moves by less than a point. So a figure that the camera follows trembles by up to one point against the gliding background, and layers with a `parallax` other than 1 by up to half a point. Rounding camera and figure together would only move the tremble to the background; without any, every layer and the figure would need a picture of its own.
 
 ## Game code
 
