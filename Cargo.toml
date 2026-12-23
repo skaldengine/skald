@@ -14,6 +14,7 @@ skald-gpu = { path = "crates/skald-gpu" }
 skald-asset = { path = "crates/skald-asset" }
 skald-render = { path = "crates/skald-render" }
 skald-core = { path = "crates/skald-core" }
+skald-sound = { path = "crates/skald-sound" }
 anyhow = "1"
 ash = "0.38"
 ash-window = "0.13"
@@ -38,7 +39,11 @@ notify = "8"
 clap = { version = "4", features = ["derive"] }
 mlua = { version = "0.12", features = ["luau", "vendored", "serde"] }
 rapier3d = "0.36"
-kira = "0.12"
+cpal = "0.18"
+symphonia = { version = "0.6", default-features = false, features = ["ogg", "vorbis", "flac", "mp3"] }
+unsafe-libopus = "0.2"
+ogg = "0.9"
+rtrb = "0.4"
 gilrs = "0.11"
 log = { version = "0.4", features = ["std"] }
 

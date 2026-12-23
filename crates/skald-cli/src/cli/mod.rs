@@ -66,6 +66,8 @@ enum Cmd {
     },
     /// Build the finished game into dist/
     Build(tools::BuildOpts),
+    /// Render the sound of a scene to a WAV file and a picture, or look at a sound file. No graphics card needed
+    Listen(tools::Listen),
     /// Look into the pack files (.skp) of a finished game
     #[command(subcommand)]
     Pack(tools::pack::Cmd),
@@ -130,6 +132,7 @@ pub fn run() -> Result<()> {
             ensure!(good, "Pictures differ. If that is intended: skald compare --accept");
             Ok(())
         }
+        Cmd::Listen(o) => tools::listen(&root, game, &o),
         Cmd::Build(o) => tools::build(&root, game, o),
         Cmd::Docs { .. } | Cmd::Pack(_) => Ok(()),
         Cmd::Mcp => mcp::serve(&root, game),

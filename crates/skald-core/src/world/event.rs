@@ -1,6 +1,7 @@
 //! Was die Welt nach außen meldet: Ereignisse für Skripte, Befehle an den Ton.
 use glam::Vec3;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use skald_sound::mixer::Grid;
 
 /// Was in einem Schritt passiert ist. Skripte reagieren darauf.
 #[derive(Clone, Debug)]
@@ -35,14 +36,33 @@ pub enum Event {
     },
 }
 
+/// Wo und wie ein Klang klingt. Was fehlt, sagt `sound.toml`
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Ring {
+    pub pos: Option<Vec3>,
+    /// Bleibt an diesem Ding, `pos` ist dann der Abstand zu ihm
+    #[serde(skip_deserializing)]
+    pub on: Option<u32>,
+    /// Fluss oder Kante: Der Klang kommt vom ganzen Weg
+    pub path: Vec<Vec3>,
+    pub vol: Option<f32>,
+    pub pitch: Option<f32>,
+    /// Hörweite in Metern
+    pub range: Option<f32>,
+    pub size: Option<f32>,
+    pub bus: Option<String>,
+    pub priority: Option<f32>,
+    /// Werte eines gerechneten Klangs
+    pub values: Option<[f32; 4]>,
+    /// Erst nach so vielen Sekunden
+    pub delay: f32,
+}
 #[derive(Clone, Debug, Serialize)]
 pub enum AudioCmd {
     Play {
         name: String,
-        pos: Option<Vec3>,
-        vol: f32,
-        pitch: f32,
-        range: f32,
+        how: Ring,
     },
     /// Dauerklang unter einem Schlüssel. `vol` = 0 blendet aus.
     Loop {
@@ -50,12 +70,49 @@ pub enum AudioCmd {
         name: String,
         vol: f32,
         fade: f32,
-        pos: Option<Vec3>,
-        range: f32,
+        how: Ring,
     },
+    /// Etwas trifft auf eine Oberfläche, `force` 0..1
+    Hit {
+        what: String,
+        surface: String,
+        force: f32,
+        how: Ring,
+    },
+    /// Stellung des Mischpults, `weight` 0..1
+    Snapshot {
+        name: String,
+        weight: f32,
+        fade: Option<f32>,
+    },
+    /// Wert des Spiels, dem Klänge folgen
+    Value {
+        name: String,
+        value: f32,
+    },
+    Music(Tune),
     /// Nahtlos in der nächsten Szene: Dauerklänge, die sie nicht bald selbst nennt, blenden aus
     Pass,
     StopAll {
+        fade: f32,
+    },
+}
+#[derive(Clone, Debug, Serialize)]
+pub enum Tune {
+    Play {
+        name: String,
+        fade: f32,
+        part: Option<String>,
+    },
+    Part {
+        name: String,
+        at: Grid,
+        fade: f32,
+    },
+    /// Spannung 0..1
+    Level(f32),
+    Sting(String),
+    Stop {
         fade: f32,
     },
 }

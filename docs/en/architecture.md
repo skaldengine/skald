@@ -15,12 +15,13 @@ Skald is about 17,000 lines of Rust, Slang and Luau. It targets one kind of game
 | `skald-gpu` | A thin Vulkan 1.3 layer over `ash`: memory, bindless resources, automatic image transitions, acceleration structures, pipelines with hot reload, GPU timing |
 | `skald-asset` | Cooks source meshes and PNG textures into GPU-ready files |
 | `skald-render` | The frame: resources, passes, limits, quality settings |
+| `skald-sound` | The mixer: voices, buses, reverberation, head filters, computed sounds, music, reading and writing sound files. Knows nothing about games. |
 | `skald-core` | The game: scenes, world, scripting, animation, physics, sound, particles, interface, input. Knows nothing about Vulkan. |
 | `skald-cli` | The `skald` binary: window, dev mode, commands, tests, packaging, MCP server |
 
-Dependencies point one way: `skald-cli` → `skald-core` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. The shaders are in `shaders/`.
+Dependencies point one way: `skald-cli` → `skald-core` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-core` also uses `skald-sound`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. The shaders are in `shaders/`.
 
-Third-party libraries cover the parts that are not specific to this engine: `rapier3d` for physics, `kira` for sound, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads.
+Third-party libraries cover the parts that are not specific to this engine: `rapier3d` for physics, `cpal`, `symphonia` and `libopus` for reaching the sound device and unpacking sound files, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads.
 
 ## The GPU layer
 
@@ -140,6 +141,14 @@ Dev mode records all input since the game started. What happens on a save depend
 | Everything else in the game folder | Rebuild the world and replay the input recorded since the last scene change, up to the same moment |
 
 The replay may take up to five seconds of computing time. If it takes longer, the scene starts from the beginning. If a file has an error, the last working state keeps running.
+
+## Sound
+
+The game decides in every frame what is heard and how: `skald-core/src/audio` keeps a list of all sounds, sorts them by loudness and priority, and lets only the most important ones become voices. The rest keep their place in time and cost nothing but a counter. `skald-core/src/acoustics` follows rays through the colliders and derives the room, echoes and obstacles from them.
+
+The mixer runs on the thread of the sound device in blocks of at most 256 samples. It gets changes through a ring buffer, allocates nothing and waits for nobody. Files are unpacked on another thread. Every voice has a filter of three bands for obstacles and air, a delay for its distance, and up to six echoes. All voices share three halls (networks of 16 delay lines with their own decay for three bands), of which two fade into each other while the listener changes rooms.
+
+Films, tests and `skald listen` run the same mixer without a device, step by step with the game.
 
 ## Assets and formats
 

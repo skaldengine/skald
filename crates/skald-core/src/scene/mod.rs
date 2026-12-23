@@ -6,6 +6,7 @@ mod entity;
 mod light;
 mod random;
 mod scatter;
+mod sound;
 mod surface;
 mod zone;
 
@@ -15,6 +16,7 @@ pub use entity::{ColliderDesc, EntityDesc, Scale, quat_deg};
 pub use light::{FireDesc, LightDesc, MistDesc};
 pub use random::Rng;
 pub use scatter::{Placed, ScatterDesc};
+pub use sound::{AmbienceDesc, DetailDesc, EmitterDesc, PortalDesc, SceneSound, When};
 pub use surface::Surface;
 pub use zone::ZoneDesc;
 
@@ -37,6 +39,7 @@ pub struct SceneDesc {
     pub mist: Vec<MistDesc>,
     /// Teile einer großen Welt, die mit der Kamera kommen und gehen
     pub zone: Vec<ZoneDesc>,
+    pub sound: SceneSound,
     /// Luau-Datei, die diese Szene steuert
     pub script: Option<String>,
     /// Eigene Höhenkarte statt der aus game.toml
@@ -74,6 +77,7 @@ impl SceneDesc {
                 e.name
             );
         }
+        s.sound.check(&format!("scenes/{name}.toml"))?;
         s.check_zones(a, name)?;
         Ok(s)
     }

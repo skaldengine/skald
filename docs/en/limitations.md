@@ -33,7 +33,8 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 - No networking.
 - No graphics settings for players, and none that a game could set. Only the resolution adapts by itself.
 - Camera obstruction tests do not include characters.
-- Sounds must be `wav` or `ogg`.
+- The sound engine knows colliders, not models: what has no collider neither reflects nor muffles. Sound goes round one or two corners, not through a whole maze.
+- 5.1 and 7.1 mix all sounds in the plane of the loudspeakers. Height is only audible with headphones.
 
 ## Tools
 

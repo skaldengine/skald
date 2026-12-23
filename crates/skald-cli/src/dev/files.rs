@@ -114,7 +114,7 @@ impl Files {
         match ext {
             "skraw" => Some(Kind::Art(Art::Model(stem))),
             "png" if p.parent()?.ends_with("textures") => Some(Kind::Art(Art::Set(stem.rsplit_once('_')?.0.into()))),
-            "wav" | "ogg" => Some(Kind::Sound),
+            "wav" | "ogg" | "opus" | "flac" | "mp3" => Some(Kind::Sound),
             _ => None,
         }
     }

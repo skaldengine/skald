@@ -15,6 +15,7 @@ mod replay;
 mod restart;
 mod rewind;
 mod set;
+mod sound;
 mod state;
 mod step;
 mod strip;
@@ -39,6 +40,7 @@ pub const COMMANDS: &[Command] = &[
     eval::EVAL,
     state::STATE,
     perf::PERF,
+    sound::SOUND,
     press::PRESS,
     step::STEP,
     strip::STRIP,

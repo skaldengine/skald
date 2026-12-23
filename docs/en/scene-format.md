@@ -27,7 +27,7 @@ Models, texture sets, sounds and the height map are looked up in the game folder
 |---|---|
 | `model = "stone"` | `models/stone.skraw` |
 | `set = "rock"` | `textures/rock_base.png` and the other pictures of the set |
-| `name = "wind"` for a sound | `sounds/wind.wav` or `sounds/wind.ogg` |
+| `name = "wind"` for a sound | `sounds/wind.wav`, `.opus`, `.ogg`, `.flac` or `.mp3` |
 | `height = "terrain.hgt"` | `terrain.hgt` |
 
 Files that are missing in both places are named by `skald check`.
@@ -201,6 +201,10 @@ A soft cloud in the shape of an ellipsoid, lit like the fog.
 | `size` | `[5, 5, 5]` | Half extents |
 | `density` | 0.15 | In the middle. 0.01 = haze over a river, 0.1 = veil, 0.3 = spray of a waterfall |
 | `rise` | 0.2 | Speed at which it drifts upwards, in m/s |
+
+### `[sound]`: what is heard
+
+Reverberation from the geometry, sources, ambience and doors: see [Sound](sound.md#sound-in-a-scene).
 
 ### `[[scatter]]`: many copies
 

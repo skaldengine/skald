@@ -81,6 +81,24 @@ impl Assets {
         })
     }
 
+    /// Leeres Spiel für Prüfungen
+    #[cfg(test)]
+    pub fn bare() -> Self {
+        let root = std::env::temp_dir().join(format!("skald-bare-{}", std::process::id()));
+        let game = root.join("games/bare");
+        std::fs::create_dir_all(&game).unwrap();
+        std::fs::write(game.join("materials.toml"), "").unwrap();
+        Self {
+            cook: Cooker::new(&root, "bare", &game),
+            info: toml::from_str("title = 'bare'\nstart = 'bare'").unwrap(),
+            models: HashMap::new(),
+            height: None,
+            font: Font::parse(r#"{"x0":0,"y0":0,"h":1,"glyphs":{}}"#).unwrap(),
+            surfaces: Default::default(),
+            root,
+            game,
+        }
+    }
     /// Eigene Höhenkarte einer Szene
     pub fn height_map(&self, n: &str) -> Result<Arc<Height>> {
         let p = self.cook.raw_or_cooked(n);

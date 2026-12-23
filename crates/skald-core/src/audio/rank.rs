@@ -1,0 +1,167 @@
+//! Wer wirklich gerechnet wird: die lautesten und wichtigsten. Alle anderen laufen stumm mit und kosten nichts.
+use super::{
+    Audio,
+    hear::{self, Spot},
+    item::{Clip, Item, Place},
+};
+use crate::world::World;
+use skald_sound::{
+    mixer::{Feed, Msg, Params, Voice},
+    synth,
+};
+
+/// Darunter ist nichts zu hören (-60 dB)
+const SILENT: f32 = 0.001;
+/// So viele bekommen in jedem Bild frische Hindernisse, die anderen reihum
+const CLOSE: usize = 12;
+const ROUND: u32 = 4;
+/// So viele haben einzelne Echos
+const ECHOING: usize = 12;
+
+impl Audio {
+    pub(super) fn move_items(&mut self, w: &World, dt: f32) {
+        let ear = self.ear;
+        for i in &mut self.items {
+            if let Some(t) = &mut i.left {
+                *t -= dt;
+                if *t <= 0.0 && !i.leaving {
+                    i.leave(2.0);
+                }
+            }
+            let step = i.rate * dt;
+            i.level += (i.goal - i.level).clamp(-step, step);
+            if i.wait > 0.0 {
+                i.wait -= dt;
+            } else {
+                i.clock += dt * i.pitch;
+            }
+            // Das Ding ist weg: Der Klang verhallt, wo es war
+            if let Place::On(id, _) = i.place
+                && w.get(id).is_none()
+            {
+                i.place = i.at.map_or(Place::Flat, Place::At);
+                if i.looped {
+                    i.leave(0.3);
+                }
+            }
+        }
+        let over = |i: &Item| (i.leaving && i.level <= 0.0) || (!i.looped && i.voice.is_none() && i.clock > i.length);
+        for i in self.items.iter().filter(|i| over(i)) {
+            if let Some(v) = i.voice {
+                self.board.send(Msg::Stop(v, 0.02));
+            }
+        }
+        self.items.retain(|i| !over(i));
+        let values = &self.values;
+        for i in &mut self.items {
+            let (mut db, mut pitch) = (0.0, 1.0);
+            for f in &i.rule.by {
+                let x = f.at(values.get(&f.value).copied().unwrap_or(0.0));
+                match f.to {
+                    super::book::Target::Volume => db += x,
+                    super::book::Target::Pitch => pitch *= x,
+                    t => i.values[t as usize - 2] = x,
+                }
+            }
+            i.followed = [skald_sound::gain(db), pitch];
+            if let Some(p) = i.spot(&ear, w).map(|s| s.near).filter(|_| !matches!(i.place, Place::Along(..))) {
+                i.shift(p, &ear, dt);
+            }
+        }
+    }
+    pub(super) fn rank(&mut self, w: &World) {
+        let ear = self.ear;
+        let spots: Vec<Option<Spot>> = self.items.iter().map(|i| i.spot(&ear, w)).collect();
+        for (i, s) in self.items.iter_mut().zip(&spots) {
+            i.loud = i.own() * s.as_ref().map_or(1.0, |s| s.loud);
+        }
+        let mut order: Vec<usize> = (0..self.items.len()).filter(|k| self.items[*k].worth()).collect();
+        // Wer schon läuft, bleibt eher, sonst flackert es an der Grenze
+        let value = |i: &Item| i.loud * (0.2 + i.priority / 60.0) * if i.voice.is_some() { 1.3 } else { 1.0 };
+        order.sort_by(|a, b| value(&self.items[*b]).total_cmp(&value(&self.items[*a])));
+        let m = &self.book.master;
+        let (most, fine) = (m.voices.clamp(1, 128), m.fine);
+        order.truncate(most);
+        let mut real = vec![false; self.items.len()];
+        for (nr, k) in order.into_iter().enumerate() {
+            real[k] = true;
+            self.sound(k, nr, nr < fine, spots[k].as_ref(), w);
+        }
+        for (i, r) in self.items.iter_mut().zip(real) {
+            if !r && let Some(v) = i.voice.take() {
+                self.board.send(Msg::Stop(v, 0.15));
+            }
+        }
+    }
+    /// Einen hörbaren Klang nachführen oder anfangen
+    fn sound(&mut self, k: usize, nr: usize, fine: bool, s: Option<&Spot>, w: &World) {
+        let i = &mut self.items[k];
+        i.turn = i.turn.wrapping_add(1);
+        let room = w.acoustics.as_deref();
+        let new = i.voice.is_none();
+        if let (Some(a), Some(s)) = (room, s)
+            && (new || nr < CLOSE || i.turn.is_multiple_of(ROUND))
+        {
+            let own = if let Place::On(id, _) = i.place { id } else { 0 };
+            i.heard = a.hear(w, s.near, own, i.size.unwrap_or(0.5), &mut i.route);
+            if nr < ECHOING && i.rule.space > 0.0 && (new || (i.turn + nr as u32).is_multiple_of(6)) {
+                let (size, range) = (i.size, i.range);
+                i.taps = a.echoes(w, s.near, &|d| hear::fall(d, size, range * 2.5));
+                // Hinter der Wand kommen auch die Echos nicht an
+                let seen = 1.0 - i.heard.hidden * 0.8;
+                i.taps.iter_mut().for_each(|t| t.gain *= seen);
+            }
+        }
+        let r = room.map(|a| &a.room);
+        let mut p = match (s, r) {
+            (Some(s), r) => i.params(s, &self.ear, r),
+            (None, Some(r)) if matches!(i.place, Place::Outside) => i.outside(&self.ear, r),
+            _ => Params { gain: i.own() * i.inside(r), pitch: i.pitch * i.followed[1], ..Default::default() },
+        };
+        p.fine = fine;
+        if new {
+            return self.start(k, p, nr < ECHOING && room.is_some());
+        }
+        let v = i.voice.unwrap();
+        if p != i.sent {
+            i.sent = p;
+            self.board.send(Msg::Set(v, p));
+        }
+        if i.shaped != i.values && matches!(i.clip, Clip::Synth { .. }) {
+            i.shaped = i.values;
+            self.board.send(Msg::Shape(v, i.values));
+        }
+    }
+    fn start(&mut self, k: usize, p: Params, echo: bool) {
+        let i = &mut self.items[k];
+        let feed = match &i.clip {
+            Clip::Synth { kind, seed } => synth::make(kind, *seed, i.values).map(Feed::Synth),
+            Clip::File { name, version } => {
+                // Noch nicht geladen: im nächsten Bild wieder
+                let Some(s) = self.lib.get(name, *version, self.tape) else { return };
+                i.length = s.secs();
+                if !i.looped && i.clock > i.length {
+                    return;
+                }
+                let from = if i.looped { i.clock % i.length.max(0.01) } else { i.clock };
+                self.board.feed(&s, i.looped, if from < 0.05 { 0.0 } else { from }).ok()
+            }
+        };
+        let Some(feed) = feed else {
+            i.leave(0.0);
+            return;
+        };
+        self.next = self.next.wrapping_add(1).max(1);
+        let late = i.clock > 0.05 || i.looped;
+        let (placed, fade) = (!matches!(i.place, Place::Flat), if late { 0.03 } else { 0.0 });
+        let v = Voice::new(self.next, i.bus, feed, placed, p, i.wait, fade, echo);
+        (i.voice, i.sent, i.shaped) = (Some(self.next), p, i.values);
+        self.board.send(Msg::Start(Box::new(v)));
+    }
+}
+impl Item {
+    /// Lohnt es sich, ihn zu rechnen?
+    fn worth(&self) -> bool {
+        self.loud > if self.voice.is_some() { SILENT * 0.6 } else { SILENT }
+    }
+}

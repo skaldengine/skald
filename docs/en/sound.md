@@ -1,0 +1,367 @@
+# Sound
+
+Skald has its own sound engine. It works out reverberation, echoes and obstacles from the colliders of the scene, mixes for loudspeakers and headphones, computes wind, fire, water and impacts, and follows the game with its music. A game that uses none of it plays its files and pays for nothing else.
+
+- Put `wind.wav` into `sounds/` and `audio:play("wind")` plays it. That is all a small game needs.
+- [`[sound]` in a scene](#sound-in-a-scene) says what a place sounds like.
+- [`sound.toml`](#soundtoml) holds the mixer and the rules for single sounds.
+- [`music/<name>.toml`](#music) describes music that changes with the game.
+- [`skald sound` and `skald listen`](#hearing-by-looking) turn sound into numbers and pictures.
+
+All levels are in decibels: 0 = as recorded, −6 = half the amplitude, −20 = a tenth. Only `vol` in scripts and scenes is a factor, where 1 = as recorded.
+
+## Files
+
+`sounds/<name>.wav`, `.opus`, `.ogg` (Vorbis or Opus), `.flac` or `.mp3`, in the game folder or in `cache/art`. Any sample rate, mono or stereo. A sound at a place is mixed down to mono, so save such sounds in mono.
+
+- Files with `name_1`, `name_2` and so on are versions of `name`. A new one is drawn each time, never the same twice in a row.
+- Up to 6 seconds stay unpacked in memory. Longer files are unpacked while they play, on a thread of their own.
+- `skald build` turns WAV and FLAC into Opus, about a tenth of the size. Keep WAV while you work.
+- A missing sound is a warning, not an error. `skald check` finds missing ones.
+
+### Computed sounds
+
+The name `synth:<kind>` plays a sound that is computed instead of recorded. It never repeats, needs no file and follows its four values without steps. `values = [power, tone, grain, own]`, where `tone` 1 is normal and the others go from 0 to 1.
+
+| Kind | Power | Grain | Own |
+|---|---|---|---|
+| `wind` | Strength | Gusts | Howling |
+| `cloth` | Speed | Flutter | Weight |
+| `slide` | Speed | Roughness | Hardness |
+| `fire` | Strength | Crackling | Size |
+| `brook` | Strength | Bubbles | Depth |
+| `waterfall` | Strength | Spray | Size |
+| `rain` | Strength | Single drops | Ground: 0 = soft, 1 = hard |
+| `roll` | Speed | Unevenness | Hardness |
+| `armour` | Movement | Number of parts | Weight |
+| `wood`, `stone`, `metal`, `glass` | Force of the blow | How long it rings | Hardness |
+| `clap` | – | – | A short full bang to measure rooms with |
+
+## `[sound]` in a scene
+
+```toml
+[sound]
+space = true
+
+[[sound.ambience]]
+sound = "wind_far"
+outside = true
+[[sound.ambience.detail]]
+sound = "bird"
+every = [5, 14]
+distance = [12, 40]
+height = [3, 12]
+
+[[sound.emitter]]
+sound = "synth:brook"
+path = [[-20, 0, 4], [0, -0.4, 6], [18, -1, 2]]
+
+[[sound.portal]]
+name = "tavern"
+pos = [6.4, 1.1, 8]
+size = [1.1, 2.1]
+yaw = 90
+open = 0
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `space` | false | Compute reverberation, echoes and obstacles from the colliders |
+| `reverb`, `echo` | 1 | Strength of the reverberation and of single echoes, 1 = as computed |
+| `ground` | `"earth"` | [Surface](#surfaces) of the terrain |
+| `walls` | `"stone"` | Surface of things whose material belongs to none |
+| `rays` | 12 | Paths followed per frame. More makes a room settle faster. |
+| `bodies` | false | [Loose bodies](scene-format.md#loose-bodies) hit, roll and slide audibly |
+
+### What `space` does
+
+In every frame a few rays start at the ear and bounce through the colliders. From their paths the engine learns how large the room is, how much its surfaces swallow in low, middle and high frequencies, and how much of it is open sky. That gives the length and strength of the reverberation, separately for three bands. Walking from a meadow through a tunnel into a cave changes it smoothly.
+
+- **Echoes** come from the nearest large surfaces, with the delay of the real way there and back. A cliff 34 m away answers after 0.2 s.
+- **Obstacles** muffle what is behind them. Thin wood lets more through than rock. If there is a way around a corner, the sound comes from the corner.
+- **Distance** makes sounds quieter, takes away their high frequencies and delays them: thunder arrives later. Moving sources change their pitch.
+- **Under water** everything is muffled by the snapshot `water`.
+
+Only colliders count, so a house without a collider is not there for the ear. Without `space`, sounds in a place share a small general reverberation.
+
+### `[[sound.emitter]]`: things that sound
+
+| Key | Default | Meaning |
+|---|---|---|
+| `sound` | required | |
+| `name` | `""` | |
+| `pos` | `[0, 0, 0]` | |
+| `on` | `""` | At every entity with this name, model or tag. `pos` is then the offset from it. |
+| `path` | `[]` | A line such as a river. The nearest part is loudest, and beside a long river the sound is wide. |
+| `box` | – | Edges of a box around `pos`, for a waterfall or the crown of a forest |
+| `yaw` | 0 | Turn of the box |
+| `vol`, `pitch` | 1 | |
+| `range`, `size` | from the [sound](#sounds) | |
+| `values` | from the sound | For [computed sounds](#computed-sounds) |
+| `every` | – | `[shortest, longest]` pause in seconds: single sounds instead of a loop |
+| `when` | `{}` | Only while these [values](#values-of-the-game) lie in these limits: `{ hour = [20, 6] }` |
+| `fade` | 1 | Seconds to appear and disappear |
+
+Emitters out of earshot cost nothing. A scene can have thousands of them.
+
+### `[[sound.ambience]]`: what a place sounds like
+
+| Key | Default | Meaning |
+|---|---|---|
+| `sound` | `""` | A loop around the listener |
+| `vol`, `values`, `when`, `fade` | 1, –, `{}`, 2 | As for emitters |
+| `pos`, `size` | everywhere | Centre and edges of the area |
+| `edge` | 5 | It fades over this many metres beyond the edge |
+| `outside` | false | Comes from outdoors. Under a roof it is heard only through openings and from their direction. |
+
+Each `[[sound.ambience.detail]]` is something that is heard now and then somewhere around the listener:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `sound` | required | |
+| `every` | `[5, 15]` | Pause in seconds |
+| `distance`, `height` | `[8, 25]`, `[0, 5]` | Where, measured from the listener |
+| `vol`, `pitch` | `[0.6, 1]`, `[0.95, 1.05]` | Random within these limits |
+| `size`, `range`, `when` | | As for emitters |
+
+### `[[sound.portal]]`: doors and windows
+
+Something that opens and closes. The script tells how far: `audio:portal("tavern", 0.5)`. The collider of the door leaf itself does not matter to the ear.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `name` | `""` | For the script |
+| `pos` | `[0, 0, 0]` | Middle of the opening |
+| `size` | `[1, 2]` | Width and height |
+| `yaw` | 0 | 0 = the opening faces along z |
+| `open` | 1 | 0 = shut, 1 = open |
+| `loss` | `[-14, -24, -36]` | What a shut door takes away in low, middle and high frequencies, in dB |
+
+An opening that never closes needs no portal.
+
+## `sound.toml`
+
+The file lies in the game folder. Without it everything has the defaults below. A large game can spread it over files in the folder `sound/`, for example `sound/cave.toml`. They count as one.
+
+### `[master]`
+
+| Key | Default | Meaning |
+|---|---|---|
+| `loudness` | – | Target in LUFS. The game is levelled slowly towards it. −20 to −24 suits games, −16 films for the web. |
+| `peak` | −1 | Nothing gets louder than this, in dB |
+| `voices` | 56 | So many sounds are computed at once. The quieter ones run on silently and return when there is room. |
+| `fine` | 24 | So many of them with the full treatment |
+| `output` | by device | `"stereo"`, `"headphones"`, `"5.1"`, `"7.1"` |
+| `quality` | 64 | Kilobits per second and channel in the finished game |
+
+`headphones` filters every sound the way a human head does, so that above, below and behind can be told apart. It sounds wrong on loudspeakers. The filters come from the [SADIE II database](https://www.york.ac.uk/sadie-project/database.html) of the University of York (Apache License 2.0).
+
+### `[bus.<name>]`: the mixer
+
+Every sound runs through a bus, and buses run into others, at the end into `master`. These always exist: `master`, `space` (reverberation), `effects`, `ambience`, `voice`, `music`, `interface`. More come from the file.
+
+```toml
+[bus.music]
+volume = -4
+duck = [{ by = "voice", amount = -9 }]
+
+[bus.swords]
+parent = "effects"
+eq = [{ kind = "highpass", hz = 90 }, { kind = "peak", hz = 3200, db = 2, q = 1 }]
+compress = { over = -16, ratio = 3 }
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `volume` | 0 | |
+| `parent` | `"master"` | |
+| `eq` | `[]` | Filters, `kind` is `lowpass`, `highpass`, `bandpass`, `low` (shelf), `high` (shelf) or `peak`. With `hz`, `db`, `q`. |
+| `compress` | – | `over` (−18), `ratio` (3), `knee` (6), `attack` (0.008), `release` (0.18), `makeup` (0) |
+| `duck` | `[]` | Quieter while another bus plays: `by`, `amount` (−8), `over` (−45), `attack` (0.12), `release` (0.7) |
+
+### `[snapshot.<name>]`: positions of the mixer
+
+```toml
+[snapshot.battle]
+fade = 0.8
+bus = { ambience = { volume = -8 }, music = { volume = 2 } }
+[snapshot.dying]
+bus = { effects = { volume = -10, cutoff = 600 }, music = { cutoff = 900 } }
+```
+
+`audio:snapshot("battle", 1)` moves there, `0` moves back. Several add up. `slow` (slow motion) and `water` (camera under water) are built in and switch by themselves. Define them again to change them.
+
+### Surfaces
+
+A surface says how much sound it swallows, what gets through it and what it sounds like when hit. Built in are `stone`, `brick`, `plaster`, `wood`, `metal`, `glass`, `grass`, `earth`, `gravel`, `snow`, `water`, `cloth` and `leaves`. The engine finds them by the names of materials: `wood_dark` is wood. Name your own:
+
+```toml
+[surface.stone]
+names = ["cliff_*", "temple_floor"]
+[surface.straw]
+names = ["thatch"]
+absorb = [0.2, 0.5, 0.7]
+density = 90
+```
+
+| Key | Meaning |
+|---|---|
+| `names` | Materials, models or tags. `*` at the start or end stands for anything. |
+| `absorb` | Share it swallows in low, middle and high frequencies, 0–1 |
+| `density` | kg/m³. Heavy things let less through. |
+| `strike` | `wood`, `stone`, `metal` or `glass`: what a hit sounds like without a recording |
+
+### Sounds
+
+`[sound.<name>]` sets rules for the sound of that name. All keys are optional.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `files` | the file of the same name | Files or computed sounds that take turns |
+| `volume`, `vary` | 0, 0 | Level, and by how many dB it varies at random |
+| `pitch`, `vary_pitch` | 1, 0 | 0.05 = 5 % |
+| `bus` | by use | `music` for music, `ambience` for loops of a scene, otherwise `effects` |
+| `size` | – | Size of the source in metres. Up to this distance it stays equally loud, after that every doubling takes 6 dB, and what happens far away is heard late. A cup 0.3, a dragon 6. Without it, the sound simply gets quieter up to `range`. |
+| `range` | 60 × `size` | Nothing is heard beyond this distance. Without `size` 30 m, for loops 20 m. |
+| `priority` | 50 | 0–100. Who stays when there are too many. |
+| `max` | 12 | So many of them at once |
+| `every` | 0 | Seconds that have to pass between two |
+| `doppler`, `space` | 1, 1 | How much pitch changes with speed, how much echo and reverberation it gets |
+| `values` | `[0.5, 1, 0.5, 0.5]` | For computed sounds |
+| `by` | `[]` | Follows [values of the game](#values-of-the-game) |
+
+### Values of the game
+
+`audio:set("gust", 0.7)` sets a value. Sounds follow it, and `when` in a scene asks for it:
+
+```toml
+[sound.wind_far]
+files = ["synth:wind"]
+by = [{ value = "gust", to = "power", range = [0.2, 0.8] }, { value = "gust", to = "volume", range = [-6, 0] }]
+```
+
+`from` (`[0, 1]`) is the span of the value, `range` what becomes of it. `to` is `volume` (dB), `pitch`, `power`, `tone`, `grain` or `own`.
+
+### `[[pair."what/surface"]]`: footsteps and hits
+
+`audio:hit("boot", e.pos, 0.6)` finds out which surface lies there and plays every layer of the pair. `*` stands for anything. Without a matching pair, surfaces with a `strike` get a computed blow.
+
+```toml
+[[pair."boot/stone"]]
+sound = "step_stone"
+[[pair."boot/stone"]]
+sound = "step_grit"
+volume = -10
+[[pair."sword/metal"]]
+sound = "clang_hard"
+force = [0.6, 1]            # only for strong blows
+```
+
+Loose bodies use the same pairs with the name of their own surface: `wood/stone`.
+
+## Music
+
+`music/<name>.toml` describes a piece. All tracks of a part run in step. Which of them are heard depends on the intensity, and parts change in time.
+
+```toml
+bpm = 72
+beats = 4
+start = "calm"
+
+[part.calm]
+bars = 8
+[[part.calm.track]]
+sound = "strings"
+[[part.calm.track]]
+sound = "drums"
+rise = [0.6, 0.8]           # comes in between these intensities
+fall = [0.95, 1.0]          # and leaves between these
+
+[part.battle]
+bars = 4
+[[part.battle.track]]
+sound = "battle"
+
+[sting.victory]
+sound = "brass"
+at = "beat"
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `bpm`, `beats` | required, 4 | Tempo and beats per bar |
+| `volume` | 0 | |
+| `start` | required | First part |
+| `part.<name>.bars` | required | Length. The files should be exactly as long, a longer one is cut. |
+| `part.<name>.next` | itself | What follows |
+| `track` | | `sound`, `volume`, `rise`, `fall` |
+| `sting.<name>` | | `sound`, `volume`, `at` |
+
+`at` is `now`, `beat`, `bar` or `end` (of the part).
+
+## Scripts
+
+| Call | Effect |
+|---|---|
+| `audio:play(name, options)` | Play once |
+| `audio:loop(key, name, vol, fade, options)` | Start or adjust a loop. `vol = 0` ends it. |
+| `audio:hit(what, on, force, options)` | Something meets a surface. `on` is an entity, a position or the name of a surface, `force` 0–1 (0.5). |
+| `audio:surface(on)` | Name of the surface of an entity or at a position |
+| `audio:set(name, value)` | Set a [value](#values-of-the-game) |
+| `audio:snapshot(name, weight, fade)` | Move the mixer |
+| `audio:portal(name, open)` | Open or close a [portal](#soundportal-doors-and-windows), 0–1 |
+| `audio:space()` | The room at the ear: `decay` (three bands, seconds), `size` (m), `open` (0–1), `level`, `path` (m), `walls` (distances). nil without `space`. |
+| `audio:path(pos, size)` | How a sound from `pos` would arrive: `hidden` (0–1), `direct` (three bands), `around`, `way`, `dir` of the way round the corner |
+| `audio:stop_all(fade)` | End all loops |
+| `music:play(name, { fade, part })` | Start a piece, the last one fades out |
+| `music:intensity(x)` | 0–1 |
+| `music:part(name, { at, fade })` | Change to a part |
+| `music:sting(name)` | Play a motif in time |
+| `music:stop(fade)` | |
+
+Options for `play`, `loop` and `hit`: `pos`, `on` (an entity to stick to, `pos` is then the offset), `path`, `vol`, `pitch`, `range`, `size`, `bus`, `priority`, `values`, `delay`. A sound without `pos`, `on` and `path` is not placed in space.
+
+```lua
+on("step", function(e)
+    audio:hit("boot", e.pos, clamp(e.force, 0, 1), { pos = e.pos })
+end)
+```
+
+## Hearing by looking
+
+Agents and test computers have no ears. These commands draw the waves and the frequencies over time and measure loudness, peak, brightness and decay.
+
+```sh
+skald sound                         # what is playing: buses, voices, room, music
+skald sound --seconds 4             # run on, record cache/dev/sound.wav and .png (headless)
+skald listen --scene cave --seconds 10 -o cache/cave.wav
+skald listen --bot walk --seconds 60 --output headphones
+skald listen sword_hit              # look at one file
+```
+
+| Number | Meaning |
+|---|---|
+| `loudness`, `loudest` | LUFS of the whole and of its loudest 0.4 s |
+| `peak`, `rms` | Highest and mean level in dB |
+| `centre` | Centre of the frequencies in Hz: muffled sounds have a low one |
+| `silence`, `clipped` | Shares of silence and of samples at the limit |
+| `decays` | Time to fall by 60 dB in low, middle and high frequencies, if something died away |
+
+`skald listen` computes the same samples each time. Films recorded with [`skald film`](cli.md#skald-film---to-secs) get the same mix.
+
+### Tests
+
+A bot whose first lines contain `-- sound: true` can hear. `audio:measure(seconds)` returns the numbers above for the last seconds:
+
+```lua
+-- scene: cave
+-- sound: true
+go(function()
+    audio:play("synth:clap", { pos = cam.pos })
+    wait(3)
+    local m = audio:measure(3)
+    if m.decays[2] < 1.2 then fail("the cave does not echo") end
+    pass()
+end)
+return function() return {} end
+```

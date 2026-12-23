@@ -1,4 +1,5 @@
 //! Spielkern von Skald: Dateien, Szenen, Figuren, Physik, Skripte, Ton. Läuft auch ganz ohne Fenster und Grafikkarte.
+pub mod acoustics;
 pub mod anim;
 pub mod assets;
 pub mod audio;
