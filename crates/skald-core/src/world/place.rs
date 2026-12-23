@@ -1,0 +1,104 @@
+//! Viele gleiche Dinge aus `[[place]]` hinstellen, und Prefabs, die ein Skript haben will.
+use super::{Attach, AttachTo, Body, Entity, World};
+use crate::scene::{EntityDesc, LightDesc, PlaceDesc, PrefabDesc, SceneDesc, quat_deg};
+use anyhow::{Context, Result, ensure};
+use glam::Vec3;
+use skald_render::WaterSet;
+use std::sync::Arc;
+
+impl World {
+    /// Prefabs auf dem Boden absetzen
+    pub(super) fn settle_scene(&mut self) {
+        let h = self.height.clone();
+        let wet = self.scene.settle(|x, z| h.as_ref().map_or(0.0, |h| h.at(x, z)));
+        if wet {
+            self.water = Arc::new(WaterSet::new(&self.scene.water));
+        }
+    }
+    /// Eins je Zeile. Farben und Festkörper teilen sie sich.
+    pub(super) fn place(&mut self, p: &PlaceDesc) -> Result<()> {
+        for m in p.models.iter().filter(|m| !m.is_empty()) {
+            ensure!(self.models.contains_key(m), "Model '{m}' is not loaded. Is there a file models/{m}.skraw?");
+            self.check_paint(&EntityDesc { model: m.clone(), paint: p.base.paint.clone(), ..Default::default() })?;
+        }
+        let paint = (!p.base.paint.is_empty()).then(|| Arc::new(p.base.paint.clone()));
+        let solid = p.base.collider.as_ref().map(|c| Arc::new(c.clone()));
+        self.entities.reserve(p.rows.len());
+        for (nr, r) in p.rows.iter().enumerate() {
+            let id = self.add("", &p.models[r.model as usize]);
+            let mut y = r.pos.y;
+            if p.base.ground {
+                y += self.ground(r.pos.x, r.pos.z);
+            }
+            let e = self.entities.last_mut().unwrap();
+            e.describe(&p.base);
+            (e.pos, e.rot, e.scale) = (Vec3::new(r.pos.x, y, r.pos.z), quat_deg(r.rot), r.scale);
+            (e.variation, e.snow, e.glow) = (r.variation, r.snow, r.glow);
+            (e.paint, e.row) = (paint.clone(), Some(nr as u32));
+            e.prev = e.xform();
+            if let Some(desc) = &solid {
+                let desc = desc.clone();
+                e.body =
+                    Some(Body { desc, mass: p.base.mass, on: false, at: Default::default(), rode: Default::default() });
+                self.collider(id, true).with_context(|| format!("line {}", r.line))?;
+            }
+        }
+        Ok(())
+    }
+    /// Ein Prefab aus einem Skript. Zurück kommt ein leeres Ding, an dem alles Feste hängt: Es zieht seine Teile mit
+    /// und nimmt sie mit sich fort. Figuren und lose Körper sind frei.
+    pub fn spawn_prefab(&mut self, d: &PrefabDesc) -> Result<u32> {
+        let p = self.scene.prefabs.get(&d.prefab).cloned().with_context(|| {
+            let have: Vec<_> = self.scene.prefabs.keys().collect();
+            format!("Prefab '{}' is not loaded. Add it to preload in the scene file. Loaded: {have:?}", d.prefab)
+        })?;
+        ensure!(
+            p.scatter.is_empty() && p.water.is_empty() && p.mist.is_empty(),
+            "Prefab '{}' has scatter, water or mist. Scripts can only place prefabs without them",
+            d.prefab
+        );
+        let mut s = SceneDesc::default();
+        s.put(&p, d, None);
+        let h = self.height.clone();
+        let ground = |x: f32, z: f32| h.as_ref().map_or(0.0, |h| h.at(x, z));
+        s.settle(ground);
+        let root = self.add(&d.name, "");
+        let y = if d.ground { ground(d.pos.x, d.pos.z) } else { 0.0 };
+        let e = self.entities.last_mut().unwrap();
+        (e.pos, e.rot, e.scale) = (d.pos + Vec3::Y * y, quat_deg(d.rot), Vec3::splat(d.scale));
+        e.prev = e.xform();
+        let first = self.next;
+        self.furnish_prefab(&s).inspect_err(|_| {
+            let made: Vec<u32> = (root..self.next).collect();
+            self.remove_all(&made);
+        })?;
+        let to_root = self.get(root).unwrap().xform().inverse();
+        let free = |e: &Entity| e.attach.is_some() || e.char.is_some() || e.body.as_ref().is_some_and(|b| b.mass > 0.0);
+        for e in self.entities.iter_mut().filter(|e| e.id >= first && !free(e)) {
+            e.attach = Some(Attach { parent: root, to: AttachTo::Root, local: to_root * e.xform() });
+        }
+        Ok(root)
+    }
+    fn furnish_prefab(&mut self, s: &SceneDesc) -> Result<()> {
+        for e in &s.entity {
+            self.spawn(e).with_context(|| format!("entity '{}'", e.name))?;
+        }
+        for p in &s.place {
+            self.place(p)?;
+        }
+        for l in &s.light {
+            let light = Some(LightDesc { pos: Vec3::ZERO, ..*l });
+            self.spawn(&EntityDesc { pos: l.pos, light, ..Default::default() })?;
+        }
+        Ok(())
+    }
+    /// Datei und Zeile, aus der ein Ding stammt: `scenes/klamm/rocks.toml:120`
+    pub fn whence(&self, e: &Entity) -> Option<String> {
+        let o = e.origin.as_ref()?;
+        let row = e.row.and_then(|r| {
+            let p = self.scene.place.iter().find(|p| p.origin().is_some_and(|x| Arc::ptr_eq(x, o)))?;
+            p.rows.get(r as usize)
+        });
+        Some(row.map_or_else(|| o.to_string(), |r| format!("{}:{}", o.file, r.line)))
+    }
+}

@@ -1,5 +1,6 @@
 //! `game.toml`: Titel, erste Szene, Bildrate und was wann geladen wird.
 use super::BuildInfo;
+use crate::save::SaveInfo;
 use serde::Deserialize;
 
 /// `game.toml`
@@ -23,6 +24,15 @@ pub struct GameInfo {
     /// Höhenkarte des Geländes
     #[serde(default = "terrain")]
     pub height: String,
+    /// Sprache, in der das Spiel geschrieben ist
+    #[serde(default = "english")]
+    pub language: String,
+    /// Sprachen, die man wählen kann, jede mit einer Datei `texts/<sprache>.toml`
+    #[serde(default)]
+    pub languages: Vec<String>,
+    /// Speichern: Fassung, Plätze, was die Szenen behalten
+    #[serde(default)]
+    pub save: SaveInfo,
     /// Wie `skald build` das Spiel verpackt
     #[serde(default)]
     pub build: BuildInfo,
@@ -33,6 +43,9 @@ pub enum Load {
     #[default]
     All,
     Scene,
+}
+fn english() -> String {
+    "en".into()
 }
 fn terrain() -> String {
     "terrain.hgt".into()

@@ -24,11 +24,12 @@ pub fn run() -> Result<()> {
     let game = boot::finished().map(|m| m.game.clone()).unwrap_or_default();
     window::run(window::Opts {
         save: Some(window::save_path(&root, &game, false)),
+        prefs: Some(window::prefs_path(&root, &game, false)),
         root,
         game,
         scene: None,
         validate: false,
-        fullscreen: !l.window,
+        mode: l.window.then_some("window"),
         size: [1600, 900],
         vsync: true,
         dev: false,

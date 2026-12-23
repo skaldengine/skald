@@ -37,17 +37,19 @@ impl Animator {
         let rc = self.settle.turn(CHEST, rs * pose.chest);
         self.global[ci] = (rc, self.global[si].1 + rs * f.off(ci, si));
         self.turn_look(f, rc);
+        let nod = Quat::IDENTITY.slerp(self.nod, 0.5);
         let lk = quat_deg([self.look.x * 0.5, self.look.y * 0.5, 0.0]);
         // Kopf hält sich gegen Oberkörperdrehung gerade
         let level = if f.i.look.is_none() { (rc.inverse() * f.ry).slerp(Quat::IDENTITY, 0.45) } else { Quat::IDENTITY };
         self.global[ni] = (
-            rc * level.slerp(Quat::IDENTITY, 0.5) * lk * pose.head.slerp(Quat::IDENTITY, 0.5),
+            rc * level.slerp(Quat::IDENTITY, 0.5) * lk * pose.head.slerp(Quat::IDENTITY, 0.5) * nod,
             self.global[ci].1 + rc * f.off(ni, ci),
         );
-        self.global[he] = (rc * level * lk * lk * pose.head, self.global[ni].1 + self.global[ni].0 * f.off(he, ni));
+        self.global[he] =
+            (rc * level * lk * lk * pose.head * self.nod, self.global[ni].1 + self.global[ni].0 * f.off(he, ni));
     }
     /// Blick: Kopf dreht mit Grenzen, Hals übernimmt die Hälfte
-    fn turn_look(&mut self, f: &Frame, rc: Quat) {
+    pub(super) fn turn_look(&mut self, f: &Frame, rc: Quat) {
         let [_, _, ci, _, he] = f.rig.spine;
         let want = f.i.look.map_or(Vec3::ZERO, |t| {
             let eye = self.global[ci].1 + rc * f.off(he, ci);
@@ -58,11 +60,11 @@ impl Animator {
                 0.0,
             ) * if d.z > 0.4 * d.length() { 0.0 } else { 1.0 }
         });
-        self.look = self.look.lerp(want, damp(7.0, f.dt));
+        self.look = self.look.lerp(want * self.share, damp(7.0, f.dt));
     }
 }
 /// Auf Stufen und Steinen: Hüfte sinkt nur so weit, wie ein Bein sonst zu kurz wäre
-fn reach(f: &Frame, rh: Quat, hips: Vec3, feet: &[Foot; 2]) -> f32 {
+pub(super) fn reach(f: &Frame, rh: Quat, hips: Vec3, feet: &[Foot; 2]) -> f32 {
     if f.i.airborne {
         return 0.0;
     }

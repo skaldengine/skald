@@ -7,6 +7,7 @@ use crate::{
 };
 use anyhow::Result;
 use serde_json::{Value, json};
+use skald_core::script::readings;
 
 pub const STATE: Command = Command::new(
     "state",
@@ -27,6 +28,8 @@ fn state(d: &mut Dev, s: &mut Session, _: &Args) -> Result<Value> {
         "gpu_ms": r2(m[2]), "cpu_ms": r2(m[1]), "worst_ms": r2(s.meter.worst()),
         "resolution": s.e.r.render_size(), "output": s.e.size,
         "warnings": warnings(s, m[2]), "log": w.log[n..],
+        "weather": w.scene.weather.as_ref().map(|_| readings(&w.weather)),
+        "time_of_day": w.scene.sky.as_ref().map(|s| r2(s.time)),
         "last_change": d.last.as_ref().map(|l| l["id"].clone()),
     }))
 }

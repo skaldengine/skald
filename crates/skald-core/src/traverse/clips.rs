@@ -1,5 +1,5 @@
 //! Haltungen für die Fortbewegung. Sie sind eingebaut, eine gleichnamige Animation der Figur geht vor.
-use crate::anim::{Clip, ClipSet};
+use crate::anim::{Clip, ClipSet, motion::Libs};
 use std::sync::{Arc, OnceLock};
 
 const FILE: &str = include_str!("../../anims/traverse.toml");
@@ -7,7 +7,7 @@ const FILE: &str = include_str!("../../anims/traverse.toml");
 /// `name` aus den Animationen der Figur, sonst die eingebaute
 pub fn find(own: &ClipSet, name: &str) -> Option<Arc<Clip>> {
     static SET: OnceLock<ClipSet> = OnceLock::new();
-    let set = SET.get_or_init(|| ClipSet::parse(FILE, "traverse.toml").expect("built-in animations"));
+    let set = SET.get_or_init(|| ClipSet::parse(FILE, "traverse.toml", &Libs::default()).expect("built-in animations"));
     own.0.get(name).or_else(|| set.0.get(name)).cloned()
 }
 

@@ -1,0 +1,150 @@
+# Was Zeit auf der Grafikkarte kostet. `presets` sind die Werte bei low, medium, high, ultra, cinematic. Was ein Wert
+# im Renderer bedeutet, steht in crates/skald-render/src/quality. `ms` ist in Klamm gemessen, siehe docs/en/settings.md.
+[[group]]
+name = "graphics"
+label = { en = "Graphics", de = "Grafik" }
+
+[[option]]
+key = "graphics.preset"
+label = { en = "Quality", de = "Qualität" }
+help = { en = "Sets everything below at once. At the first start the game measures your graphics card and chooses.", de = "Stellt alles Folgende auf einmal ein. Beim ersten Start misst das Spiel deine Grafikkarte und wählt selbst." }
+values = ["low", "medium", "high", "ultra", "cinematic", "custom"]
+names = { low = { en = "Low", de = "Niedrig" }, medium = { en = "Medium", de = "Mittel" }, high = { en = "High", de = "Hoch" }, ultra = "Ultra", cinematic = { en = "Cinematic", de = "Film" }, custom = { en = "Custom", de = "Eigene" } }
+default = "high"
+gpu = 3
+memory = 2
+
+[[option]]
+key = "graphics.upscaler"
+label = { en = "Upscaling", de = "Hochskalieren" }
+help = { en = "The picture is rendered smaller and enlarged using earlier frames.", de = "Das Bild wird kleiner gerechnet und mit Hilfe früherer Bilder vergrößert." }
+source = "upscalers"
+default = "skald"
+
+[[option]]
+key = "graphics.upscale_mode"
+label = { en = "Render resolution", de = "Renderauflösung" }
+help = { en = "Automatic follows the frame rate. Everything else is a fixed share of the screen resolution. This saves more than any other option.", de = "Automatisch folgt der Bildrate. Alles andere ist ein fester Anteil der Bildschirmauflösung. Nichts spart mehr Zeit." }
+source = "upscale_modes"
+default = "auto"
+gpu = 3
+memory = 1
+
+[[option]]
+key = "graphics.resolution"
+label = { en = "Share of the resolution", de = "Anteil der Auflösung" }
+help = { en = "Width and height of the rendered picture in relation to the screen.", de = "Breite und Höhe des gerechneten Bildes im Verhältnis zum Bildschirm." }
+range = [33, 100]
+step = 1
+unit = "%"
+default = 67
+gpu = 3
+when = { "graphics.upscale_mode" = "custom" }
+
+[[option]]
+key = "graphics.frame_generation"
+label = { en = "Frame generation", de = "Zwischenbilder" }
+help = { en = "Invents pictures between the rendered ones. Smoother, but input takes a little longer to show.", de = "Erfindet Bilder zwischen den gerechneten. Flüssiger, aber Eingaben zeigen sich etwas später." }
+source = "frames"
+default = "0"
+
+[[option]]
+key = "graphics.shadows"
+label = { en = "Shadows", de = "Schatten" }
+help = { en = "Ray traced shadows of the sun and of every lamp. Low shoots half as many rays and leaves out shadows inside reflections.", de = "Mit Strahlen berechnete Schatten von Sonne und Lampen. Niedrig schickt halb so viele Strahlen und lässt Schatten in Spiegelungen weg." }
+values = ["low", "high"]
+presets = ["low", "high", "high", "high", "high"]
+default = "high"
+gpu = 2
+
+[[option]]
+key = "graphics.indirect"
+label = { en = "Indirect light", de = "Indirektes Licht" }
+help = { en = "Light that bounces off walls and ground. Off uses a precomputed sky instead, rooms and caves then look flat.", de = "Licht, das von Wänden und Boden zurückgeworfen wird. Aus nimmt stattdessen einen vorberechneten Himmel, Räume und Höhlen wirken dann flach." }
+values = ["off", "low", "medium", "high", "ultra", "cinematic"]
+presets = ["low", "medium", "high", "ultra", "cinematic"]
+default = "high"
+gpu = 3
+
+[[option]]
+key = "graphics.reflections"
+label = { en = "Reflections", de = "Spiegelungen" }
+help = { en = "How far mirrored rays reach and on how rough a surface they still appear.", de = "Wie weit gespiegelte Strahlen reichen und auf wie rauen Flächen es sie noch gibt." }
+values = ["off", "low", "medium", "high", "ultra"]
+presets = ["low", "medium", "high", "ultra", "ultra"]
+default = "high"
+gpu = 2
+
+[[option]]
+key = "graphics.fog"
+label = { en = "Fog and light shafts", de = "Nebel und Lichtstrahlen" }
+help = { en = "Resolution of the volume that carries fog, haze and shafts of light.", de = "Auflösung des Raums, in dem Nebel, Dunst und Lichtstrahlen berechnet werden." }
+values = ["low", "medium", "high", "ultra"]
+presets = ["low", "medium", "high", "ultra", "ultra"]
+default = "high"
+gpu = 1
+
+[[option]]
+key = "graphics.water"
+label = { en = "Water", de = "Wasser" }
+help = { en = "Detail of waterfalls, rivers and what they mirror.", de = "Feinheit von Wasserfällen, Flüssen und ihrem Spiegelbild." }
+values = ["low", "medium", "high", "ultra"]
+presets = ["low", "medium", "high", "ultra", "ultra"]
+default = "high"
+gpu = 2
+
+[[option]]
+key = "graphics.geometry"
+label = { en = "Geometry detail", de = "Feinheit der Modelle" }
+help = { en = "How many pixels a shape may be off. Models lose triangles with distance.", de = "Um wie viele Bildpunkte eine Form abweichen darf. Modelle verlieren mit der Entfernung Dreiecke." }
+values = ["low", "medium", "high", "ultra", "cinematic"]
+presets = ["low", "medium", "high", "ultra", "cinematic"]
+default = "high"
+gpu = 1
+
+[[option]]
+key = "graphics.textures"
+label = { en = "Textures", de = "Texturen" }
+help = { en = "Sharpness of surfaces up close. Costs memory, hardly any time.", de = "Schärfe von Oberflächen aus der Nähe. Kostet Speicher, kaum Zeit." }
+values = ["low", "medium", "high", "ultra", "cinematic"]
+presets = ["low", "medium", "high", "ultra", "cinematic"]
+default = "high"
+memory = 3
+
+[[option]]
+key = "graphics.texture_memory"
+label = { en = "Memory for textures", de = "Speicher für Texturen" }
+help = { en = "Share of the graphics memory the game may fill. Lower it if other programs need the graphics card too.", de = "Anteil des Grafikspeichers, den das Spiel füllen darf. Weniger hilft, wenn andere Programme die Grafikkarte mitbenutzen." }
+range = [50, 90]
+step = 1
+unit = "%"
+presets = [70, 80, 84, 84, 88]
+default = 84
+memory = 3
+
+[[option]]
+key = "graphics.particles"
+label = { en = "Particles", de = "Partikel" }
+help = { en = "Amount of snow, spray, sparks and dust.", de = "Menge an Schnee, Gischt, Funken und Staub." }
+values = ["low", "medium", "high", "cinematic"]
+presets = ["low", "medium", "high", "high", "cinematic"]
+default = "high"
+gpu = 1
+
+[[option]]
+key = "graphics.plants"
+label = { en = "Vegetation", de = "Pflanzendichte" }
+help = { en = "Amount of grass, ferns and small stones away from the camera.", de = "Menge an Gras, Farn und kleinen Steinen abseits der Kamera." }
+values = ["low", "medium", "high"]
+presets = ["low", "medium", "high", "high", "high"]
+default = "high"
+gpu = 1
+
+[[option]]
+key = "graphics.effects"
+label = { en = "Blur quality", de = "Güte der Unschärfen" }
+help = { en = "Smoothness of motion blur and depth of field.", de = "Wie glatt Bewegungs- und Tiefenunschärfe aussehen." }
+values = ["low", "medium", "high", "ultra"]
+presets = ["low", "medium", "high", "ultra", "ultra"]
+default = "high"
+gpu = 1

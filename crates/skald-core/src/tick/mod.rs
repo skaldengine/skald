@@ -15,6 +15,8 @@ impl World {
     pub fn begin(&mut self, i: Input) {
         self.last_down = self.input.down;
         self.input = i;
+        self.desk.seized = false;
+        self.muted = 0;
         let real = i.dt.clamp(0.0, 0.05);
         let k = if self.hitstop > 0.0 {
             self.hitstop -= real;
@@ -37,7 +39,8 @@ impl World {
 
     /// Bewegung, Animation, Physik und Treffer für ein Bild.
     pub fn step(&mut self) {
-        let wind = Vec3::new(1.6, 0.0, 0.7) * self.scene.env.wind;
+        self.weather_step();
+        let wind = self.wind();
         let chars: Vec<usize> = (0..self.entities.len()).filter(|i| self.entities[*i].char.is_some()).collect();
         self.ride();
         self.move_chars(&chars, wind);

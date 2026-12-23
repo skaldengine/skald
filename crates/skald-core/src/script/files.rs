@@ -1,6 +1,5 @@
 //! Dateien für Skripte: `require` für andere Skripte und die mitgelieferten Bausteine, `data` für Tabellen aus TOML.
-use super::{R, error::bad};
-use crate::files;
+use super::{R, code, error::bad};
 use mlua::{Lua, LuaSerdeExt, Table, Value};
 use std::{
     cell::RefCell,
@@ -12,13 +11,48 @@ use std::{
 pub(super) type Read = Rc<RefCell<Vec<PathBuf>>>;
 
 /// Mitgelieferte Bausteine, erreichbar mit `require("skald/…")`
-pub const STD: [(&str, &str); 6] = [
+pub const STD: [(&str, &str); 41] = [
     ("skald/creature", include_str!("../../lua/creature.luau")),
     ("skald/crowd", include_str!("../../lua/crowd.luau")),
     ("skald/combat", include_str!("../../lua/combat.luau")),
     ("skald/camera", include_str!("../../lua/camera.luau")),
     ("skald/traverse", include_str!("../../lua/traverse.luau")),
+    ("skald/beast", include_str!("../../lua/beast.luau")),
+    ("skald/pack", include_str!("../../lua/pack.luau")),
     ("skald/story", include_str!("../../lua/story.luau")),
+    ("skald/menu", include_str!("../../lua/menu.luau")),
+    ("skald/glyphs", include_str!("../../lua/glyphs.luau")),
+    ("skald/menu/base", include_str!("../../lua/menu/base.luau")),
+    ("skald/menu/words", include_str!("../../lua/menu/words.luau")),
+    ("skald/menu/dialog", include_str!("../../lua/menu/dialog.luau")),
+    ("skald/menu/row", include_str!("../../lua/menu/row.luau")),
+    ("skald/menu/detail", include_str!("../../lua/menu/detail.luau")),
+    ("skald/menu/page", include_str!("../../lua/menu/page.luau")),
+    ("skald/menu/keys", include_str!("../../lua/menu/keys.luau")),
+    ("skald/logic", include_str!("../../lua/logic.luau")),
+    ("skald/subtitles", include_str!("../../lua/subtitles.luau")),
+    ("skald/voice", include_str!("../../lua/voice.luau")),
+    ("skald/save", include_str!("../../lua/save.luau")),
+    ("skald/dialogue", include_str!("../../lua/dialogue.luau")),
+    ("skald/dialogue/core", include_str!("../../lua/dialogue/core.luau")),
+    ("skald/dialogue/line", include_str!("../../lua/dialogue/line.luau")),
+    ("skald/dialogue/steps", include_str!("../../lua/dialogue/steps.luau")),
+    ("skald/dialogue/camera", include_str!("../../lua/dialogue/camera.luau")),
+    ("skald/dialogue/stage", include_str!("../../lua/dialogue/stage.luau")),
+    ("skald/dialogue/choices", include_str!("../../lua/dialogue/choices.luau")),
+    ("skald/quests", include_str!("../../lua/quests.luau")),
+    ("skald/bag", include_str!("../../lua/bag.luau")),
+    ("skald/codex", include_str!("../../lua/codex.luau")),
+    ("skald/skills", include_str!("../../lua/skills.luau")),
+    ("skald/hud", include_str!("../../lua/hud.luau")),
+    ("skald/journal", include_str!("../../lua/journal.luau")),
+    ("skald/cutscene", include_str!("../../lua/cutscene.luau")),
+    ("skald/cutscene/tracks", include_str!("../../lua/cutscene/tracks.luau")),
+    ("skald/cutscene/rigs", include_str!("../../lua/cutscene/rigs.luau")),
+    ("skald/motion", include_str!("../../lua/motion.luau")),
+    ("skald/ui", include_str!("../../lua/ui.luau")),
+    ("skald/ui/layout", include_str!("../../lua/ui/layout.luau")),
+    ("skald/ui/focus", include_str!("../../lua/ui/focus.luau")),
 ];
 
 /// `game` ist der Ordner des Spiels.
@@ -36,18 +70,18 @@ fn require(lua: &Lua, n: String, loaded: &Table, game: &Path, seen: &Read) -> R<
         return Ok(have);
     }
     let v: Value = if let Some((_, s)) = STD.iter().find(|(k, _)| *k == n) {
-        lua.load(*s).set_name(format!("={n}.luau")).eval()?
+        code::chunk(lua, &format!("{n}.luau"), s).eval()?
     } else {
-        let p = game.join("scripts").join(format!("{n}.luau"));
-        let Ok(s) = files::read_to_string(&p) else {
+        let p = game.join(code::module(&n));
+        let Ok(s) = code::read(&p) else {
             return bad(format!(
                 "require(\"{n}\"): {} is missing. Included modules: {}",
                 p.display(),
-                STD.map(|s| s.0).join(", ")
+                STD.map(|s| s.0).iter().filter(|n| !n.contains("menu/")).copied().collect::<Vec<_>>().join(", ")
             ));
         };
         seen.borrow_mut().push(p);
-        lua.load(s).set_name(format!("=scripts/{n}.luau")).eval()?
+        code::chunk(lua, &code::module(&n), &s).eval()?
     };
     let v = if v.is_nil() { Value::Boolean(true) } else { v };
     loaded.set(n, &v)?;
@@ -56,10 +90,9 @@ fn require(lua: &Lua, n: String, loaded: &Table, game: &Path, seen: &Read) -> R<
 /// Tabellen aus toml-Dateien des Spiels, z. B. Dialoge
 fn data(lua: &Lua, n: &str, game: &Path, seen: &Read) -> R<Value> {
     let p = game.join(format!("{n}.toml"));
-    let Ok(s) = files::read_to_string(&p) else {
+    let Ok(s) = code::read(&p) else {
         return bad(format!("data(\"{n}\"): {} is missing", p.display()));
     };
     seen.borrow_mut().push(p);
-    let t: toml::Table = toml::from_str(&s).map_err(|e| mlua::Error::runtime(format!("{n}.toml: {e}")))?;
-    lua.to_value(&t)
+    lua.to_value(&*code::table(n, &s)?)
 }

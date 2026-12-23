@@ -1,0 +1,123 @@
+[[entity]]
+model = "gang_zeichen_naht"
+pos = [0, 0, 0]
+tags = ["gang"]
+rt = false
+
+[[entity]]
+model = "gang_zeichen_innen"
+pos = [0, 0, 0]
+tags = ["gang"]
+rt = false
+
+[[place]]
+columns = "model x y z"
+tags = ["gang"]
+rows = """
+gang_naht_fels00 0 0 0
+gang_naht_fels01 0 0 0
+gang_naht_fels02 0 0 0
+gang_naht_fels03 0 0 0
+gang_naht_fels04 0 0 0
+gang_naht_fels05 0 0 0
+gang_naht_fels06 0 0 0
+gang_naht_fels07 0 0 0
+gang_naht_fels08 0 0 0
+gang_naht_fels09 0 0 0
+gang_naht_fels10 0 0 0
+gang_naht_fels11 0 0 0
+gang_naht_fels12 0 0 0
+gang_naht_fels13 0 0 0
+gang_naht_fels14 0 0 0
+gang_naht_fels15 0 0 0
+gang_naht_fels16 0 0 0
+gang_naht_fels17 0 0 0
+gang_naht_fels18 0 0 0
+gang_naht_fels19 0 0 0
+gang_naht_fels20 0 0 0
+gang_naht_fels21 0 0 0
+gang_naht_fels22 0 0 0
+gang_naht_fels23 0 0 0
+gang_naht_fels24 0 0 0
+gang_naht_fels25 0 0 0
+gang_naht_fels26 0 0 0
+gang_naht_fels27 0 0 0
+gang_naht_fels28 0 0 0
+gang_naht_fels29 0 0 0
+gang_naht_fels30 0 0 0
+gang_naht_fels31 0 0 0
+gang_naht_fels32 0 0 0
+gang_naht_grund00 0 0 0
+gang_naht_grund01 0 0 0
+gang_naht_grund02 0 0 0
+gang_naht_grund03 0 0 0
+gang_naht_grund04 0 0 0
+gang_naht_grund05 0 0 0
+gang_naht_grund06 0 0 0
+gang_naht_grund07 0 0 0
+gang_innen_fels00 0 0 0
+gang_innen_fels01 0 0 0
+gang_innen_fels02 0 0 0
+gang_innen_fels03 0 0 0
+gang_innen_fels04 0 0 0
+gang_innen_fels05 0 0 0
+gang_innen_fels06 0 0 0
+gang_innen_fels07 0 0 0
+gang_innen_fels08 0 0 0
+gang_innen_fels09 0 0 0
+gang_innen_fels10 0 0 0
+gang_innen_fels11 0 0 0
+gang_innen_fels12 0 0 0
+gang_innen_fels13 0 0 0
+gang_innen_fels14 0 0 0
+gang_innen_fels15 0 0 0
+gang_innen_fels16 0 0 0
+gang_innen_fels17 0 0 0
+gang_innen_fels18 0 0 0
+gang_innen_fels19 0 0 0
+gang_innen_fels20 0 0 0
+gang_innen_fels21 0 0 0
+gang_innen_fels22 0 0 0
+gang_innen_fels23 0 0 0
+gang_innen_fels24 0 0 0
+gang_innen_fels25 0 0 0
+gang_innen_fels26 0 0 0
+gang_innen_fels27 0 0 0
+gang_innen_fels28 0 0 0
+gang_innen_fels29 0 0 0
+gang_innen_fels30 0 0 0
+gang_innen_fels31 0 0 0
+gang_innen_fels32 0 0 0
+gang_innen_fels33 0 0 0
+gang_innen_fels34 0 0 0
+gang_innen_fels35 0 0 0
+gang_innen_fels36 0 0 0
+gang_innen_fels37 0 0 0
+gang_innen_fels38 0 0 0
+gang_innen_fels39 0 0 0
+gang_innen_fels40 0 0 0
+gang_innen_fels41 0 0 0
+gang_innen_fels42 0 0 0
+gang_innen_fels43 0 0 0
+gang_innen_grund00 0 0 0
+gang_innen_grund01 0 0 0
+gang_innen_grund02 0 0 0
+gang_innen_grund03 0 0 0
+gang_innen_grund04 0 0 0
+gang_innen_grund05 0 0 0
+gang_innen_grund06 0 0 0
+gang_innen_grund07 0 0 0
+gang_innen_grund08 0 0 0
+gang_innen_grund09 0 0 0
+gang_innen_grund10 0 0 0
+gang_innen_grund11 0 0 0
+gang_innen_grund12 0 0 0
+gang_innen_grund13 0 0 0
+gang_innen_grund14 0 0 0
+gang_innen_grund15 0 0 0
+gang_innen_grund16 0 0 0
+gang_innen_grund17 0 0 0
+gang_innen_grund18 0 0 0
+gang_innen_grund19 0 0 0
+gang_innen_grund20 0 0 0
+"""

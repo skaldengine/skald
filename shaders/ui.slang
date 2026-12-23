@@ -1,29 +1,16 @@
-// Oberfläche: Rechtecke, Balken und Schrift als scharfe Abstandsfelder in jeder Auflösung.
+// Oberfläche: Rechtecke, Balken, Bilder und Schrift als scharfe Abstandsfelder in jeder Auflösung.
 #include "common.slang"
 #include "math.slang"
+#include "ui_shapes.slang"
 
-/// kind: 0 Rechteck, 1 Schrift, 2 Verlauf nach unten, 3 Ring
-struct Item {
-    float4 rect;
-    float4 uv;
-    float4 color;
-    float4 color2;
-    float radius;
-    float soft;
-    uint kind;
-    float param;
-};
-struct Push {
-    Item* items;
-    float2 size;
-    uint font;
-};
 [[vk::push_constant]] Push pc;
 
 struct V {
     float4 pos: SV_Position;
     [[vk::location(0)]] float2 q: Q;
     [[vk::location(1)]] nointerpolation uint id: ID;
+    /// Ort vor der Abbildung und Tiefe in Metern
+    [[vk::location(2)]] float3 at: AT;
 };
 
 [shader("vertex")]
@@ -31,13 +18,34 @@ V vs(uint vi: SV_VertexID) {
     static const float2 Q[6] = { float2(0, 0), float2(1, 0), float2(1, 1), float2(0, 0), float2(1, 1), float2(0, 1) };
     Item i = pc.items[vi / 6];
     float2 q = Q[vi % 6];
-    float pad = i.kind == 1 ? 0 : i.soft + 1;
+    bool whole = i.kind == 1 || i.kind == 4;
+    float pad = whole ? 0 : i.soft + 1;
     float2 p = i.rect.xy - pad + q * (i.rect.zw + pad * 2);
     V o;
     o.pos = float4(p / pc.size * 2 - 1, 0, 1);
-    o.q = i.kind == 1 ? q : (q * (i.rect.zw + pad * 2) - pad);
+    o.at = float3(p, 0);
+    if (i.frame > 0) {
+        UiFrame f = pc.frames[i.frame - 1];
+        float3 h = float3(dot(f.m0, float3(p, 1)), dot(f.m1, float3(p, 1)), dot(f.m2, float3(p, 1)));
+        o.pos = float4(h.xy / pc.size * 2 - h.z, 0, h.z);
+        o.at.z = h.z;
+    }
+    o.q = whole ? q : (q * (i.rect.zw + pad * 2) - pad);
     o.id = vi / 6;
     return o;
+}
+
+/// Was der Rahmen von einem Punkt übrig lässt
+float framed(V v, uint frame) {
+    if (frame == 0) return 1;
+    UiFrame f = pc.frames[frame - 1];
+    if (any(v.at.xy < f.clip.xy) || any(v.at.xy > f.clip.zw)) return 0;
+    float a = f.alpha;
+    if (f.hide > 0) {
+        float z = T2[pc.depth].SampleLevel(S_POINT, v.pos.xy / pc.size, 0).x;
+        a *= saturate((pc.f->near / max(z, 1e-7) - v.at.z) / f.hide + 1);
+    }
+    return a;
 }
 
 [shader("fragment")]
@@ -52,11 +60,21 @@ float4 fs(V v): SV_Target {
         sh *= sh * i.soft;
         float k = a * i.color.a;
         float s = sh * (1 - k) * i.color.a;
-        return float4(i.color.rgb * k, k + s);
+        return float4(i.color.rgb * k, k + s) * framed(v, i.frame);
     }
+    if (i.kind == 4) return letter(i, v.q) * framed(v, i.frame);
+    if (i.kind == 5) return picture(i, v.q) * framed(v, i.frame);
+    if (i.kind == 6) return stroke(i, v.q) * framed(v, i.frame);
+    if (i.kind == 7) return box(i, v.q) * framed(v, i.frame);
     float2 h = i.rect.zw * .5, p = abs(v.q - h) - h + i.radius;
     float d = length(max(p, 0)) + min(max(p.x, p.y), 0) - i.radius;
     float a = 1 - smoothstep(-.7, max(i.soft, .7), d);
+    if (i.kind == 9) a *= smoothstep(-.7, .7, d + i.param);
+    if (i.kind == 8) {
+        float2 pa = v.q - i.uv.xy, ba = i.uv.zw - i.uv.xy;
+        float l = length(pa - ba * saturate(dot(pa, ba) / max(dot(ba, ba), 1e-4))) - i.radius;
+        a = 1 - smoothstep(-.7, .7, l);
+    }
     float t = v.q.x / max(i.rect.z, 1);
     float4 c = lerp(i.color, i.color2, i.kind == 2 ? saturate(v.q.y / max(i.rect.w, 1)) : saturate(t));
     if (i.kind == 3) {
@@ -65,6 +83,6 @@ float4 fs(V v): SV_Target {
         ang = frac(ang + 1);
         a = smoothstep(1, .96, r) * smoothstep(i.radius / h.x - .04, i.radius / h.x, r) * (ang <= i.param ? 1 : 0);
     }
-    a *= c.a;
+    a *= c.a * framed(v, i.frame);
     return float4(c.rgb * a, a);
 }

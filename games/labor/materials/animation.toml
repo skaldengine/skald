@@ -1,0 +1,14 @@
+# Training yard of the animation scene. Models: art/labor/animation/platz.py. The mask in the model (gaps, old corners) is moss.
+[animation_platte]
+a = { set = "granit", size = 1.7, tint = [0.92, 0.88, 0.80], bump = 1.1 }
+b = { set = "moss", size = 0.7, tint = [0.75, 0.8, 0.6] }
+blend = 5.0
+[animation_rand]
+a = { set = "granit", size = 1.1, tint = [0.78, 0.74, 0.68], bump = 1.3 }
+b = { set = "moss", size = 0.6, tint = [0.8, 0.85, 0.65] }
+blend = 4.0
+wear = 0.5
+[animation_pfosten]
+a = { set = "bark", size = 0.7, uv = true, tint = [0.75, 0.6, 0.48], bump = 1.2 }
+[animation_seil]
+a = { set = "animation_schnur", size = 0.12, uv = true, tint = [0.95, 0.82, 0.6], rough = 0.9 }

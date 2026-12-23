@@ -118,7 +118,7 @@ fn twist(fore: Quat, hand: Quat, axis: Vec3) -> Quat {
     fore * Quat::from_axis_angle(axis, ang.clamp(-1.9, 1.9) * 0.5)
 }
 /// Lage der Waffe: x entlang des Stabs, z zu den Knöcheln
-fn held(rod: Vec3, knuckles: Vec3, palm: Vec3) -> Mat4 {
+pub(super) fn held(rod: Vec3, knuckles: Vec3, palm: Vec3) -> Mat4 {
     let x = rod.normalize();
     let z = (knuckles - x * knuckles.dot(x)).normalize_or_else(|| x.any_orthonormal_vector());
     Mat4::from_cols(x.extend(0.0), z.cross(x).extend(0.0), z.extend(0.0), palm.extend(1.0))

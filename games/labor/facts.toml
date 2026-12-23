@@ -1,0 +1,9 @@
+# What is true in the story of the lab. Everything a condition may ask is declared here with its first value.
+[ketil]
+told = { value = false, note = "He knows about the lantern under the wall" }
+knee = { value = false, note = "He has said why he cannot climb" }
+trust = { value = 0, min = -2, max = 2, note = "Below 0 he keeps things to himself" }
+[beacon]
+left = { value = 3, note = "Bundles of wood still missing" }
+lit = { value = false, note = "The fire on the rock burns" }
+answered = { value = false, note = "The talk after the answering light is over" }

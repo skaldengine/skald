@@ -87,7 +87,7 @@ impl Animator {
         let Some(probe) = f.probe else {
             let (y, normal) = (f.ground)(s.at.x, s.at.z);
             let y = self.ease_level(f, k, y, felt);
-            return Ground { y, normal, entity: f.i.on };
+            return Ground { y, normal, entity: f.i.on, free: 1.0 };
         };
         let (slack, mut new) = (0.02 * f.u, !felt);
         let g = match s.move_ {
@@ -115,7 +115,7 @@ impl Animator {
                 }
             }
         };
-        Ground { y: self.ease_level(f, k, g.at.y, new), normal: g.normal, entity: g.entity }
+        Ground { y: self.ease_level(f, k, g.at.y, new), normal: g.normal, entity: g.entity, free: 1.0 }
     }
     /// Höhe eines Fußes. Ein neuer Tritt (`new`) darf springen, der Fuß holt den Sprung weich ein.
     fn ease_level(&mut self, f: &Frame, k: usize, y: f32, new: bool) -> f32 {
@@ -158,8 +158,12 @@ impl Animator {
     }
     /// Die Figur wird getragen: Füße, die am Boden stehen, fahren mit. `turn` in Grad
     pub fn ride(&mut self, carry: &dyn Fn(Vec3) -> Vec3, turn: f32) {
+        self.beast.ride(carry, turn);
         for s in &mut self.feet {
             s.ride(carry, turn);
+        }
+        if let Some(m) = &mut self.motion {
+            m.ride(carry, turn);
         }
         let t = &mut self.treads;
         for k in 0..2 {

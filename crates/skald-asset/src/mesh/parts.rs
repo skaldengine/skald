@@ -1,7 +1,7 @@
 //! Netze in zusammenhängende Teile zerlegen und diese messen.
-use super::Vertex;
+use super::{MAX_V, Vertex};
 use glam::Vec3;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// Halbmesser der zusammenhängenden Teile, nach Zahl der Dreiecke gemittelt
 pub(super) fn part_size(idx: &[u32], verts: &[Vertex], pos_id: &[u32]) -> f32 {
@@ -20,7 +20,9 @@ pub(super) fn part_size(idx: &[u32], verts: &[Vertex], pos_id: &[u32]) -> f32 {
 /// einfach, der Baum wäre in der Ferne kahl. Solche Netze werden in ihre Halme zerlegt.
 pub(super) fn tufts(idx: &[u32], pos_id: &[u32]) -> Option<Vec<Vec<u32>>> {
     let parts = loose(idx, pos_id);
-    let small = parts.iter().all(|p| p.len() / 3 <= 60);
+    // Ein Halm wird nie geteilt, er muss in einen Cluster passen. Kantige Klötze haben je Fläche eigene Ecken
+    let fits = |p: &Vec<u32>| p.len() <= MAX_V || p.iter().collect::<HashSet<_>>().len() <= MAX_V;
+    let small = parts.iter().all(|p| p.len() / 3 <= 60 && fits(p));
     (parts.len() > 200 && small).then_some(parts)
 }
 

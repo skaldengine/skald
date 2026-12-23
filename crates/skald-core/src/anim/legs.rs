@@ -22,7 +22,7 @@ pub(super) struct Step {
     lift: f32,
 }
 impl Step {
-    fn at(pos: Vec3, yaw: f32) -> Self {
+    pub fn at(pos: Vec3, yaw: f32) -> Self {
         Self { pos, yaw, from: pos, from_yaw: yaw, t: 1.0, lift: 0.0 }
     }
     pub fn shift(&mut self, by: Vec3) {
@@ -68,6 +68,13 @@ pub(super) struct Foot {
     pub heel: f32,
     /// Wohin das Knie knickt, ohne Angabe nach vorn
     pub pole: Option<Vec3>,
+}
+
+impl Foot {
+    /// Fuß, dessen Lage schon feststeht
+    pub fn placed(ankle: Vec3, level: f32, rot: Quat) -> Self {
+        Self { ankle, level, rot, flat: rot, heel: 0.0, pole: None }
+    }
 }
 
 impl Animator {
