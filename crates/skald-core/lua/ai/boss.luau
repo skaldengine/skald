@@ -58,6 +58,8 @@ local function pause(me, secs)
     local t = 0
     while t < secs and me.foe and me.foe.who.alive do
         t += wait(0)
+        -- In diesem Bild kann er ihn verloren haben
+        if not me.foe or not me.foe.who.alive then break end
         turn(me.e, yaw_to(me.e.pos, me.foe.who.pos), 160, time.dt)
     end
 end
