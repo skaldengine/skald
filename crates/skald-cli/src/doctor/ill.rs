@@ -1,0 +1,65 @@
+//! Was an diesem Rechner auffällt, in je einem Satz mit dem, was hilft.
+use skald_gpu::CardInfo;
+
+/// So viel Grafikspeicher brauchen die Beispielspiele
+const MEMORY: u64 = 6 << 30;
+
+pub fn warnings(all: &[CardInfo], best: Option<&CardInfo>) -> Vec<String> {
+    let mut w = vec![];
+    let Some(best) = best else {
+        w.push(
+            "No graphics card in this computer can run Skald. It needs Vulkan 1.3 with mesh shaders and ray queries: \
+             RTX 20, RX 6000, Arc A or newer, with a current driver"
+                .into(),
+        );
+        for c in all {
+            w.push(format!("{} lacks: {}", c.name, c.lacks.join(", ")));
+        }
+        return w;
+    };
+    if best.vram < MEMORY {
+        w.push(format!(
+            "{} has {} MB of graphics memory, large scenes want 6 GB or more. Textures will be coarser",
+            best.name,
+            best.vram >> 20
+        ));
+    }
+    if best.kind != "discrete" {
+        w.push(format!("{} is no discrete card, expect a low frame rate", best.name));
+    }
+    let push = best.limits.iter().find(|l| l.0 == "max_push_constants_size").map_or(0, |l| l.1);
+    if push < 128 {
+        w.push(format!("{} takes only {push} bytes of push constants, Skald needs 128", best.name));
+    }
+    w
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn card(name: &str, vram: u64, lacks: &[&str]) -> CardInfo {
+        CardInfo {
+            name: name.into(),
+            kind: "discrete",
+            vendor: 0,
+            device: 0,
+            driver: String::new(),
+            vulkan: "1.3.0".into(),
+            vram,
+            lacks: lacks.iter().map(|s| s.to_string()).collect(),
+            extensions: vec![],
+            limits: vec![("max_push_constants_size", 256)],
+            queues: vec![],
+        }
+    }
+    #[test]
+    fn says_what_is_missing() {
+        let old = [card("Old", 8 << 30, &["VK_EXT_mesh_shader"])];
+        let w = warnings(&old, None);
+        assert!(w[1].contains("Old lacks: VK_EXT_mesh_shader"), "{w:?}");
+        let good = [card("Good", 8 << 30, &[])];
+        assert!(warnings(&good, good.first()).is_empty());
+        let small = [card("Small", 4 << 30, &[])];
+        assert!(warnings(&small, small.first())[0].contains("4096 MB"));
+    }
+}

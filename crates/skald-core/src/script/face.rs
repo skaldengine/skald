@@ -21,6 +21,10 @@ struct SayOpts {
     vol: Option<f32>,
     pitch: Option<f32>,
     range: Option<f32>,
+    /// Der Ton läuft schon woanders, etwa als Stimme eines Gesprächs: nur die Lippen. Ohne Aufnahme bleiben sie still
+    sound: Option<bool>,
+    /// Dauer dieses Tons in Sekunden
+    time: Option<f32>,
 }
 
 fn face(e: &mut Entity) -> R<&mut Face> {
@@ -96,12 +100,16 @@ fn say(w: &mut World, id: u32, name: String, o: SayOpts) -> R<f32> {
             face(e)?.talk = Some(Talk::new(&name, l, pitch));
             len
         }
+        None if o.sound == Some(false) => return Ok(o.time.unwrap_or(0.0)),
         None => {
             return bad(format!(
                 "there is no speech '{name}'. Put {name}.wav or {name}.ogg into the folder speech/ of the game"
             ));
         }
     };
+    if o.sound == Some(false) {
+        return Ok(len);
+    }
     w.audio.push(AudioCmd::Play {
         name: name.clone(),
         pos: Some(head),

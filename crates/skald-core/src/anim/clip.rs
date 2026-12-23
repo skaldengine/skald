@@ -87,7 +87,6 @@ impl Clip {
     /// Haltung und zurückgelegter Weg zur Zeit `t`
     pub fn sample(&self, t: f32) -> (Pose, Vec3) {
         let (i, n, u) = self.between(t);
-        // Eine Aufnahme hat keine Schlüssel
         let (Some(a), Some(b)) = (self.keys.get(i), self.keys.get(n)) else { return Default::default() };
         if i == n { (a.pose, a.mv) } else { (a.pose.lerp(&b.pose, u), a.mv.lerp(b.mv, u)) }
     }

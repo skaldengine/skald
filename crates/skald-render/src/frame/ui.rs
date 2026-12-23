@@ -35,15 +35,20 @@ impl Ui {
         let (pipe, wide) = (pipe("ui", vk::Format::R8G8B8A8_UNORM), pipe("ui hdr", F16));
         Self { pipe, wide, sheets: HashMap::new(), idle: HashMap::new() }
     }
-    pub fn record(&mut self, cmd: &Cmd, x: &Ctx, font: u32) -> Result<()> {
+    /// Einmal je Bild vor [`Self::record`]: neue Bögen holen, alte freigeben
+    pub fn renew(&mut self, cmd: &Cmd, x: &Ctx) -> Result<()> {
         for s in &x.v.sheets {
-            self.renew(cmd, s)?;
+            self.fetch(cmd, s)?;
         }
         if self.sheets.len() > x.v.sheets.len() {
             self.forget(cmd, x);
         }
+        Ok(())
+    }
+    /// `on`: das Bild, über dem die Anzeigen liegen
+    pub fn record(&self, cmd: &Cmd, x: &Ctx, font: u32, on: &Image) {
         if x.v.ui.is_empty() {
-            return Ok(());
+            return;
         }
         let items = self.link(x);
         let depth = &x.t.depth[x.cur];
@@ -58,14 +63,13 @@ impl Ui {
             font,
             depth: depth.tex,
         };
-        cmd.render(&[Attach { img: &x.t.full.ldr, clear: None }], None, |c| {
+        cmd.render(&[Attach { img: on, clear: None }], None, |c| {
             c.bind(x.pl.get(if x.t.full.wide { self.wide } else { self.pipe }), &up);
             c.draw(x.v.ui.len() as u32 * 6, 1);
         });
-        Ok(())
     }
     /// Einen Bogen auf die Karte bringen oder nachtragen, was sich an ihm geändert hat
-    fn renew(&mut self, cmd: &Cmd, s: &Sheet) -> Result<()> {
+    fn fetch(&mut self, cmd: &Cmd, s: &Sheet) -> Result<()> {
         let mut i = s.lock();
         let Some(img) = self.sheets.get(&s.id) else {
             let format = if s.bytes == 1 { vk::Format::R8_UNORM } else { vk::Format::R8G8B8A8_UNORM };
