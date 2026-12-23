@@ -7,6 +7,7 @@ mod column;
 mod float;
 mod ground;
 mod hull;
+mod rock;
 mod segment;
 mod shape;
 mod solid;
@@ -18,6 +19,7 @@ pub use cast::Hit;
 pub use float::{Wake, Water};
 pub use ground::{Footing, Ground};
 pub use hull::{BoatDesc, Helm};
+pub use rock::{Moving, Rock};
 pub use segment::seg_seg;
 pub use solid::Solid;
 pub use touch::{Blob, Touch};
@@ -52,6 +54,8 @@ pub struct Phys {
     /// Feste Körper, die in diesem Bild umgezogen sind, und seine Dauer
     moved: Vec<Moved>,
     span: f32,
+    /// Wo sich Festes geändert hat, falls jemand zuhört
+    stirred: Option<Vec<Moving>>,
     /// Quader, in denen feste Körper dazukamen, gingen oder umzogen. Gerechnetes Wasser tastet dort neu ab
     pub touched: Vec<(Vec3, Vec3)>,
     /// Auftrieb der losen Teile, siehe `hull.rs`
@@ -109,7 +113,11 @@ impl Phys {
             && !self.hulls.contains_key(&id)
         {
             let b = c.compute_aabb();
-            self.touched.push((g(b.mins), g(b.maxs)));
+            let (low, high) = (g(b.mins), g(b.maxs));
+            self.touched.push((low, high));
+            if let Some(s) = &mut self.stirred {
+                s.push((id, low, high));
+            }
         }
     }
     /// Beginn eines Bildes: noch nichts ist umgezogen

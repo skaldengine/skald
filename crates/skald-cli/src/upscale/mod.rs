@@ -109,7 +109,7 @@ fn runs(e: &Engine, o: &Opts) -> Result<Vec<(Method, Mode)>> {
     let mut v = vec![];
     for (m, info) in Method::ALL.into_iter().zip(all) {
         let works = info.missing.is_none();
-        let asked = o.methods.iter().any(|n| *n == info.id);
+        let asked = o.methods.contains(&info.id);
         ensure!(!asked || works, "The upscaler '{}' does not work here: {}", info.id, info.note);
         if asked || o.methods.is_empty() && works {
             for n in &o.modes {

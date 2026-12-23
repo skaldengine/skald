@@ -3,6 +3,7 @@
 #pragma once
 #include "lamp_types.slang"
 #include "air_types.slang"
+#include "contact_types.slang"
 #include "face.slang"
 
 [[vk::binding(0, 0)]] Texture2D<float4> T2[];
@@ -116,6 +117,7 @@ struct Layer {
     float metal;
     float bump;
     float pom;
+    float hex; // Muster ohne Wiederholung: -1 aus, 0 nur versetzt, 1 auch gedreht
 };
 struct Material {
     Layer a, b;
@@ -133,6 +135,9 @@ struct Material {
     float glow_mask;
     float wear; // Schmutz, Wasserläufe, abgeriebene Kanten
     float moss; // Moos und Flechten
+    float contact; // wie sehr der Boden an ihm hochkriecht, siehe material_contact.slang
+    float vary; // wie verschieden Dinge aus demselben Material aussehen
+    uint stack, stack_n; // weitere Lagen: erste Zeile in der Materialtabelle und wie viele
 };
 static const uint M_UV_A = 1;
 static const uint M_UV_B = 2;
@@ -288,4 +293,5 @@ struct Frame {
     uint water; // 1 niedrig … 4 sehr hoch
     uint reference; // 1 = messen: kein Korn, feste Belichtung. 2 = Vergleichsbild ansammeln
     Air* air; // Himmel, Wolken, Wetter
+    Contact* contact; // Boden an Dingen, 0 = aus
 };

@@ -10,6 +10,8 @@ use glam::Vec3;
 use skald_sound::SPEED;
 
 const CORNERS: usize = 4;
+/// dB je Zehnerschritt im Schatten einer Ecke, im Freien wären es 10. Um mehrere Ecken bleibt nur Dumpfes
+const SHADE: [f32; 3] = [5.0, 6.5, 8.5];
 
 /// Gemerkter Weg um Ecken, vom Ohr zur Quelle
 #[derive(Clone, Copy, Debug, Default)]
@@ -214,7 +216,7 @@ impl Acoustics {
                 let c = if i + 1 < r.n { r.at[i + 1] } else { src };
                 let more = a.distance(b) + b.distance(c) - a.distance(c);
                 // In Gängen füllen Wände den Schatten auf, deshalb weniger als an einer Mauer im Freien
-                (0..3).for_each(|k| loss[k] += (6.0 * (1.0 + 40.0 * more * HZ[k] / SPEED).log10()).min(18.0));
+                (0..3).for_each(|k| loss[k] += (SHADE[k] * (1.0 + 40.0 * more * HZ[k] / SPEED).log10()).min(28.0));
             }
             a = b;
         }

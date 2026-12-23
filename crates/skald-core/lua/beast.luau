@@ -16,9 +16,14 @@ end
 function M.steer(s, to, speed, o, dt)
     local e = s.e
     s.speed = s.speed or 0
-    local way = flat(to - e.pos)
-    local far = vector.magnitude(way)
-    way = if far > 0.01 then way / far else dir_of(e.yaw)
+    local far = vector.magnitude(flat(to - e.pos))
+    s.look = (s.look or rand(0, 0.15)) - dt
+    -- Mit einem Netz der Wege führt der nächste Ort um Wände herum
+    if s.look <= 0 and nav.ready and far > 1.5 then s.via = nav:next(e.pos, to) end
+    if not nav.ready or far <= 1.5 then s.via = nil end
+    local way = flat((s.via or to) - e.pos)
+    local near = vector.magnitude(way)
+    way = if near > 0.01 then way / near else dir_of(e.yaw)
     for _, w in o.others or {} do
         if w.e ~= e and w.e.alive then
             local d = flat(e.pos - w.e.pos)
@@ -27,12 +32,11 @@ function M.steer(s, to, speed, o, dt)
         end
     end
     -- Fels voraus: zur freieren Seite. Siebenmal in der Sekunde genügt.
-    s.look = (s.look or rand(0, 0.15)) - dt
     if s.look <= 0 then
         s.look, s.dodge = 0.15, 0
         local reach = 1.2 + s.speed * 0.45
         local ahead = yaw_to(v3(), way)
-        if s.speed > 0.6 and free(e, ahead, reach) < math.min(reach, far) then
+        if s.speed > 0.6 and free(e, ahead, reach) < math.min(reach, near) then
             s.dodge = if free(e, ahead + 40, reach) >= free(e, ahead - 40, reach) then 62 else -62
         end
     end

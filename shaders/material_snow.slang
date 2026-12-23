@@ -15,6 +15,7 @@ Layer snow_layer(uint base, uint norm, uint orm, float tile) {
     l.metal = 0;
     l.bump = 1;
     l.pom = 0;
+    l.hex = -1;
     return l;
 }
 /// `schroff`: Felsrippen, an denen nichts liegen bleibt
@@ -41,6 +42,7 @@ void snow_cover(inout Work w, VOut v, float schroff) {
             q.n = normalize(w.n + float3(q.n.x, 0, q.n.y) * .7);
             k = height_blend(w.s.height, q.height, k, 3);
             w.sparkle = q.mask * k;
+            w.snowed = k;
             w.s = mix_surf(w.s, q, k);
             w.sss = max(w.sss * (1 - k), .55 * k);
             w.emissive *= 1 - k;
