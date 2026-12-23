@@ -63,20 +63,28 @@ impl Audio {
         self.beds = beds;
     }
     fn bed(&mut self, k: usize, d: &AmbienceDesc, vol: f32, w: &World) {
-        let indoors = d.outside && w.acoustics.is_some();
         let how = Ring { values: d.values, ..Default::default() };
-        for part in [Some(false), indoors.then_some(true)].into_iter().flatten() {
-            // Ohne Raum gibt es nur den Anteil rundherum. Mit Raum kommt der Rest aus den Öffnungen
-            let owner = Owner::Bed(k, indoors && !part);
-            if vol <= 0.0 && !self.items.iter().any(|i| i.owner == owner && !i.leaving) {
+        let own = [false, true].map(|gap| Owner::Bed(k, gap));
+        if d.outside {
+            return self.surround(own, &d.sound, vol, d.fade, &how, w);
+        }
+        let [own, _] = own;
+        if vol > 0.0 { self.keep(own, &d.sound, vol, d.fade, &how, w) } else { self.stop(&own, d.fade) }
+    }
+    /// Was draußen überall klingt: rundherum, wo der Himmel offen ist, und drinnen aus den Öffnungen
+    pub(super) fn surround(&mut self, own: [Owner; 2], name: &str, vol: f32, fade: f32, how: &Ring, w: &World) {
+        // Ohne Raum gibt es nur den Anteil rundherum
+        let room = w.acoustics.is_some();
+        let parts = own.into_iter().zip([Place::Flat, Place::Outside]);
+        for (owner, place) in parts.take(1 + room as usize) {
+            if vol <= 0.0 {
+                self.stop(&owner, fade);
                 continue;
             }
-            self.keep(owner.clone(), &d.sound, vol, d.fade, &how, w);
+            self.keep(owner.clone(), name, vol, fade, how, w);
             if let Some(i) = self.items.iter_mut().find(|i| i.owner == owner && !i.leaving) {
-                i.place = if part { Place::Outside } else { Place::Flat };
-                if vol <= 0.0 {
-                    i.leave(d.fade);
-                }
+                i.sky = room && matches!(place, Place::Flat);
+                i.place = place;
             }
         }
     }

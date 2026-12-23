@@ -13,6 +13,10 @@ pub struct Camera {
     pub aperture: f32,
     /// Bis zu diesem Abstand wird Unbewegtes in der Bildmitte durchsichtig, 0 = aus
     pub see_through: f32,
+    /// Wackeln einer Handkamera, 0 = Stativ
+    pub sway: f32,
+    /// Stauchung der Linse, 1 = gewöhnlich, 2 = anamorphotisch
+    pub squeeze: f32,
 }
 impl Default for Camera {
     fn default() -> Self {
@@ -24,6 +28,8 @@ impl Default for Camera {
             focus: 4.0,
             aperture: 0.0,
             see_through: 0.0,
+            sway: 0.0,
+            squeeze: 1.0,
         }
     }
 }

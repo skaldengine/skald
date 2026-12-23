@@ -28,10 +28,9 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 ## Game code
 
-- Sixteen fixed actions. Keys cannot be rebound.
 - One [font](scripting.md#ui) per game.
 - No networking.
-- No graphics settings for players, and none that a game could set. Only the resolution adapts by itself.
+- The settings menu speaks English and German. Other languages need [translated words](settings.md#skaldmenu).
 - Camera obstruction tests do not include characters.
 - The sound engine knows colliders, not models: what has no collider neither reflects nor muffles. Sound goes round one or two corners, not through a whole maze.
 - 5.1 and 7.1 mix all sounds in the plane of the loudspeakers. Height is only audible with headphones.
@@ -43,6 +42,8 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 ## Assets
 
-- `skald import` reads glTF 2.0 only. It does not convert animation clips, morph targets, blended transparency or compressed meshes. The [full list](cli.md#skald-import-file) is on the command line page.
-- Characters need a human skeleton. Everything else is a rigid model or a bone chain. There is no four-legged walk.
+- `skald import` reads models as glTF 2.0 only. Animations come in [separately](motion.md#import), from glTF and BVH. It does not convert blended transparency or compressed meshes. The [full list](cli.md#skald-import-file) is on the command line page.
+- Characters need a human skeleton, or legs that reach the ground for an [animal](beasts.md). Everything else is a rigid model or a bone chain.
+- Animals walk, but do not climb or swim, and birds do not fly.
+- Rays do not see single hairs: fur casts the shadow of the skin below, and mirrors show the skin.
 - The generator scripts of the demos are part of the repository. Their results and some source files are too large for it. See [Getting started](getting-started.md#assets-of-the-demo-games).

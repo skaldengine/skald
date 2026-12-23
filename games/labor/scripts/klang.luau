@@ -47,7 +47,8 @@ local function walk(dt)
     turn(hero, yaw_to(v3(), way), 480, dt)
 end
 
--- The deeper into the hill, the darker the score. Near the fall it swells, the first look at it gets a motif of its own.
+-- The deeper into the hill, the darker the score. Near the fall it swells, and the first look
+-- at it gets a motif of its own.
 local function score()
     local z = hero.pos.z
     local now = if part == "open" and z < -9 then "deep" elseif part == "deep" and z > -4 then "open" else part
@@ -70,7 +71,8 @@ function tick(dt)
     score()
     -- Gusts: slow, never the same, and the same in every run
     local t = time.now
-    audio:set("gust", clamp(0.45 + 0.3 * math.sin(t * 0.31) + 0.2 * math.sin(t * 0.73 + 1) + 0.12 * math.sin(t * 1.9), 0, 1))
+    local waves = 0.3 * math.sin(t * 0.31) + 0.2 * math.sin(t * 0.73 + 1) + 0.12 * math.sin(t * 1.9)
+    audio:set("gust", clamp(0.45 + waves, 0, 1))
     open += clamp(goal - open, -dt / 0.9, dt / 0.9)
     door.yaw = HOME - 105 * smooth(open)
     audio:portal("tavern", smooth(open))

@@ -1,6 +1,6 @@
 //! Klänge beginnen: Regeln nachschlagen, Fassung wählen, Zahl begrenzen.
 use super::{
-    Audio,
+    Audio, Bus,
     book::SoundRule,
     item::{Clip, Item, Owner, Place},
     shape::Shape,
@@ -129,7 +129,7 @@ impl Audio {
             _ => Place::Flat,
         }
     }
-    fn make(&mut self, owner: Owner, name: &str, how: &Ring, w: &World) -> Option<Item> {
+    pub(super) fn make(&mut self, owner: Owner, name: &str, how: &Ring, w: &World) -> Option<Item> {
         let rule = Arc::new(self.book.sound.get(name).cloned().unwrap_or_default());
         let clip = self.choose(name, &rule)?;
         let place = self.place(how, w);
@@ -139,15 +139,14 @@ impl Audio {
             _ => None,
         };
         let bus_name = how.bus.clone().or_else(|| rule.bus.clone()).unwrap_or_else(|| {
-            let music = matches!(&owner, Owner::Key(k) if k.starts_with("music:"));
-            let bed = matches!(owner, Owner::Bed(..));
-            if music {
-                "music"
-            } else if bed {
-                "ambience"
-            } else {
-                "effects"
+            let key = if let Owner::Key(k) | Owner::Air(k, _) = &owner { k.as_str() } else { "" };
+            match owner {
+                Owner::Voice => Bus::Voice,
+                // Was rollt und rutscht, ist ein Geräusch, auch wenn es andauert
+                Owner::Nobody | Owner::Body(_) => Bus::of(key, name, false),
+                _ => Bus::of(key, name, true),
             }
+            .name()
             .into()
         });
         let bus = self.book.desk.bus(&bus_name).unwrap_or_else(|e| {
@@ -172,6 +171,8 @@ impl Audio {
             values: how.values.unwrap_or(rule.values),
             size,
             range,
+            least: how.least.unwrap_or(0.0),
+            sky: false,
             priority: how.priority.unwrap_or(rule.priority),
             level: 0.0,
             goal: 0.0,

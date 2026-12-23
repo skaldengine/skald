@@ -17,7 +17,7 @@ struct Active {
 pub(super) struct Blend {
     on: BTreeMap<String, Active>,
     /// Regler des Spielers je Bus
-    own: BTreeMap<usize, f32>,
+    own: BTreeMap<&'static str, f32>,
     sent: Vec<BusSet>,
 }
 impl Blend {
@@ -25,7 +25,7 @@ impl Blend {
         self.on.retain(|n, _| b.desk.snapshots.contains_key(n));
         self.sent = vec![];
     }
-    pub fn own(&mut self, bus: usize, v: f32) {
+    pub fn own(&mut self, bus: &'static str, v: f32) {
         self.own.insert(bus, v.max(0.0));
     }
     pub fn want(&mut self, b: &Book, name: &str, weight: f32, fade: Option<f32>) {
@@ -50,7 +50,7 @@ impl Blend {
                 cutoff = cutoff.min(20000.0 * (s.cutoff / 20000.0).powf(a.now));
             }
         }
-        BusSet { gain: gain(db) * self.own.get(&bus).copied().unwrap_or(1.0), cutoff }
+        BusSet { gain: gain(db) * self.own.get(&*b.desk.buses[bus].name).copied().unwrap_or(1.0), cutoff }
     }
     pub fn state(&self) -> BTreeMap<&str, f32> {
         self.on.iter().filter(|a| a.1.now > 0.0).map(|(n, a)| (n.as_str(), a.now)).collect()
@@ -94,7 +94,7 @@ mod tests {
         let m = x.mix(&b, fx);
         assert!((m.cutoff - 420.0).abs() < 1.0 && (m.gain - gain(-4.0)).abs() < 1e-3);
         assert_eq!(x.mix(&b, b.desk.bus("music").unwrap()), BusSet::default());
-        x.own(fx, 0.5);
+        x.own("effects", 0.5);
         assert!((x.mix(&b, fx).gain - gain(-4.0) * 0.5).abs() < 1e-3);
     }
 }

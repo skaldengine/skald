@@ -9,6 +9,8 @@ pub struct Goto {
     pub scene: String,
     /// Ohne Schnitt, siehe [`Seam`]
     pub seam: Option<Seam>,
+    /// Geladener Spielstand statt des jetzigen
+    pub store: Option<serde_json::Map<String, serde_json::Value>>,
 }
 /// Nahtloser Wechsel: Was an der Stelle `p` steht, steht danach bei `p + shift`
 #[derive(Clone, Debug)]
@@ -45,6 +47,12 @@ impl World {
         self.cam.target += s.shift;
         (self.shake, self.input, self.last_down) = (old.shake, old.input, old.last_down);
         self.lead = old.clock();
+        if self.scene.weather.is_some() && old.scene.weather.is_some() {
+            self.weather.take_over(&old.weather, s.shift);
+        }
+        if let (Some(a), Some(b)) = (&mut self.scene.sky, &old.scene.sky) {
+            (a.time, a.day) = (b.time, b.day);
+        }
         self.fx.inherit(&mut old.fx, s.shift);
         self.audio.append(&mut old.audio);
         self.audio.push(AudioCmd::Pass);
@@ -99,6 +107,7 @@ impl World {
 impl Entity {
     /// Aussehen eines anderen Dings übernehmen
     fn dress(&mut self, a: &Entity) {
+        self.wet = a.wet;
         (self.snow, self.glow, self.tint, self.variation) = (a.snow, a.glow, a.tint, a.variation);
         (self.dissolve, self.visible, self.wind, self.rt, self.far) = (a.dissolve, a.visible, a.wind, a.rt, a.far);
         (self.light, self.fire, self.paint) = (a.light, a.fire, a.paint.clone());

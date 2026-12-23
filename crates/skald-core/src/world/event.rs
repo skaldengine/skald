@@ -29,10 +29,40 @@ pub enum Event {
         force: f32,
         on: u32,
     },
+    /// Eine Einstellung ist jetzt anders. Abschnitt oder leer: mehrere
+    Setting {
+        key: String,
+    },
+    /// Klettern, springen, schwimmen: was beginnt oder geschah, dazu Höhe und Tempo
+    Traverse {
+        entity: u32,
+        what: &'static str,
+        value: f32,
+        speed: f32,
+    },
+    /// Eine Figur beginnt zu sprechen. `text` für Untertitel, leer = keiner
+    Say {
+        entity: u32,
+        sound: String,
+        text: String,
+        secs: f32,
+    },
     /// Eine Zone ist jetzt da oder geht gerade
     Zone {
         name: String,
         here: bool,
+    },
+    /// Blitz: Ort am Boden, Entfernung zur Kamera, schlägt er ein?
+    Lightning {
+        pos: Vec3,
+        distance: f32,
+        ground: bool,
+    },
+    /// Sein Donner kommt jetzt bei der Kamera an
+    Thunder {
+        pos: Vec3,
+        distance: f32,
+        volume: f32,
     },
 }
 
@@ -51,6 +81,10 @@ pub struct Ring {
     /// Hörweite in Metern
     pub range: Option<f32>,
     pub size: Option<f32>,
+    /// Leiser macht die Entfernung ihn nicht: 0.3 für Stimmen, die man verstehen muss
+    pub least: Option<f32>,
+    /// Dauerklang, der draußen überall klingt und drinnen nur aus den Öffnungen kommt
+    pub outside: bool,
     pub bus: Option<String>,
     pub priority: Option<f32>,
     /// Werte eines gerechneten Klangs
@@ -91,6 +125,13 @@ pub enum AudioCmd {
         value: f32,
     },
     Music(Tune),
+    /// Sprachaufnahme, die vorige bricht ab
+    Voice {
+        file: std::path::PathBuf,
+        pos: Option<Vec3>,
+        vol: f32,
+    },
+    VoiceStop,
     /// Nahtlos in der nächsten Szene: Dauerklänge, die sie nicht bald selbst nennt, blenden aus
     Pass,
     StopAll {

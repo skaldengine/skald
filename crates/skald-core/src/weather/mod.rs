@@ -1,0 +1,172 @@
+//! Himmel und Wetter: Tageszeit, Lagen mit weichen Übergängen, Gewitter, Nässe und Schnee. Eine Szene schaltet mit
+//! `[sky]` die berechnete Atmosphäre ein und mit `[weather]` Wolken und Wetter. Ohne beides passiert hier nichts.
+mod astro;
+mod desc;
+mod ground;
+mod light;
+mod soil;
+mod sound;
+mod states;
+mod storm;
+mod view;
+mod wind;
+
+pub use desc::{SkyDesc, SoundsDesc, WeatherDesc};
+pub use states::{Lage, PRESETS};
+
+use crate::{
+    assets::Height,
+    scene::{Rng, SceneDesc},
+    world::World,
+};
+use anyhow::{Context, Result};
+use glam::{Vec2, Vec3};
+use skald_render::Soil;
+use std::sync::Arc;
+use storm::Storm;
+
+/// Zustand zwischen zwei Bildern
+#[derive(Clone, Default)]
+pub struct Weather {
+    /// Wetter vor und hinter der Front
+    from: Lage,
+    to: Lage,
+    pub name: String,
+    /// Übergang: Fortschritt 0 bis 1 und seine Dauer in Sekunden
+    pub mix: f32,
+    seconds: f32,
+    /// Was hier und jetzt gilt
+    pub now: Lage,
+    /// Luft: Geschwindigkeit samt Böen, Richtung ohne sie, zurückgelegte Wege
+    pub wind: Vec2,
+    gust: f32,
+    dir: Vec2,
+    drift: Vec2,
+    cloud_drift: Vec2,
+    cloud_move: Vec2,
+    rain_path: Vec3,
+    snow_path: Vec3,
+    /// Boden: 0 bis 1, Schnee in Metern
+    pub wet: f32,
+    pub puddles: f32,
+    pub snow_depth: f32,
+    drip: f32,
+    melt: f32,
+    /// Regen, der eben noch in der Luft hing, für den Regenbogen
+    veil: f32,
+    lens: f32,
+    /// 1 = über der Kamera ist freier Himmel
+    pub open: f32,
+    storm: Storm,
+    rng: Rng,
+    /// Verschiebung durch nahtlose Wechsel, wie im Renderer
+    origin: Vec2,
+    soil: Option<Arc<Soil>>,
+    /// Bilder seit Beginn, für Arbeit, die sich verteilt
+    tick: u32,
+}
+
+impl Weather {
+    pub fn new(s: &SceneDesc, h: Option<&Height>, seed: u64) -> Result<Self> {
+        let Some(d) = &s.weather else { return Ok(Self { open: 1.0, ..Self::default() }) };
+        let first = d.find(&d.state)?;
+        let dir = Vec2::from_angle(d.wind_angle.to_radians());
+        let mut w = Self {
+            from: first,
+            to: first,
+            now: first,
+            name: d.state.clone(),
+            mix: 1.0,
+            dir,
+            wind: dir * first.wind,
+            wet: d.wet.max(if first.rain > 0.1 { 1.0 } else { 0.0 }),
+            puddles: d.puddles,
+            snow_depth: d.snow_depth,
+            open: 1.0,
+            rng: Rng(seed ^ 0x57ea_7e12),
+            soil: h.map(|h| Arc::new(soil::soil(h))),
+            ..Self::default()
+        };
+        w.storm.plan(&mut w.rng);
+        Ok(w)
+    }
+    /// Neues Wetter zieht in `seconds` herauf
+    pub fn change(&mut self, name: &str, to: Lage, seconds: f32) {
+        (self.from, self.to) = (self.now, to);
+        self.name = name.into();
+        self.seconds = seconds;
+        self.mix = 0.0;
+        if seconds <= 0.0 {
+            (self.from, self.now, self.mix) = (to, to, 1.0);
+        }
+    }
+    /// Nach einem nahtlosen Wechsel geht das Wetter weiter, wo es war. Gelände und Lage der neuen Szene bleiben.
+    pub fn take_over(&mut self, old: &Weather, shift: Vec3) {
+        let soil = self.soil.take();
+        let (name, to) = (std::mem::take(&mut self.name), self.to);
+        *self = Weather { soil, ..old.clone() };
+        self.origin += Vec2::new(shift.x, shift.z);
+        self.storm.shift(shift);
+        if name != self.name && !name.is_empty() {
+            self.change(&name, to, 20.0);
+        }
+    }
+    fn step_mix(&mut self, dt: f32) {
+        if self.mix < 1.0 {
+            self.mix = (self.mix + dt / self.seconds.max(1e-3)).min(1.0);
+        }
+        if self.mix >= 1.0 {
+            self.from = self.to;
+        }
+        self.now = self.from.toward(&self.to, self.mix);
+    }
+}
+
+impl World {
+    /// Himmel und Wetter ein Bild weiter. Läuft vor der Bewegung, damit der Wind schon stimmt.
+    pub(crate) fn weather_step(&mut self) {
+        let dt = self.dt;
+        if let Some(s) = &mut self.scene.sky {
+            s.advance(dt);
+        }
+        let Some(d) = self.scene.weather.clone() else { return };
+        // Das Wetter braucht die Welt und die Welt das Wetter: so lange liegt es daneben
+        let mut w = std::mem::take(&mut self.weather);
+        w.tick = w.tick.wrapping_add(1);
+        w.step_mix(dt);
+        w.blow(self, dt);
+        w.settle(self, &d, dt);
+        w.shelter(self, &d, dt);
+        w.thunder(self, &d, dt);
+        w.sounds(self, &d);
+        self.weather = w;
+    }
+    /// Wind in m/s, wie ihn Stoff und Teilchen spüren
+    pub fn wind(&self) -> Vec3 {
+        if self.scene.weather.is_some() {
+            Vec3::new(self.weather.wind.x, 0.0, self.weather.wind.y)
+        } else {
+            Vec3::new(1.6, 0.0, 0.7) * self.scene.env.wind
+        }
+    }
+    pub fn set_weather(&mut self, name: &str, seconds: f32) -> Result<()> {
+        let to = self.weather_desc()?.find(name)?;
+        self.weather.change(name, to, seconds);
+        Ok(())
+    }
+    pub(crate) fn weather_desc(&self) -> Result<&WeatherDesc> {
+        self.scene.weather.as_ref().context("this scene has no [weather] table")
+    }
+    /// Richtung zur Sonne
+    pub fn sun(&self) -> Result<Vec3> {
+        Ok(astro::bodies(self.scene.sky.as_ref().context("this scene has no [sky] table")?).sun)
+    }
+    /// Blitz mit Donner an einer Stelle, die ein Skript bestimmt
+    pub fn strike(&mut self, at: Vec3) -> Result<()> {
+        let d = self.weather_desc()?.clone();
+        let mut w = std::mem::take(&mut self.weather);
+        w.strike(self, &d, at, true);
+        self.weather = w;
+        Ok(())
+    }
+}

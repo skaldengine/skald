@@ -11,6 +11,8 @@ use std::{
 pub type Read = fn(&Path) -> std::io::Result<Vec<u8>>;
 
 enum Slot {
+    /// Wird erst geladen, wenn ihn jemand braucht
+    Idle,
     Waiting,
     Ready(Source),
     Broken,
@@ -18,6 +20,10 @@ enum Slot {
 struct File {
     path: PathBuf,
     slot: Slot,
+}
+/// Sprache hat keine Fassungen, dort gehört die Nummer zum Namen, und geladen wird sie erst beim Sprechen
+fn is_speech(p: &Path) -> bool {
+    p.parent().is_some_and(|d| d.ends_with("speech"))
 }
 struct Order {
     round: usize,
@@ -76,14 +82,36 @@ impl Library {
                 }
                 let first = self.files.len();
                 self.names.insert(n, (first..first + all.len()).collect());
-                self.files.extend(all.into_iter().map(|path| File { path, slot: Slot::Waiting }));
+                self.files.extend(all.into_iter().map(|path| File { path, slot: Slot::Idle }));
             }
         }
     }
     /// Alles im Hintergrund laden
-    pub fn order_all(&self) {
-        for (file, f) in self.files.iter().enumerate() {
+    pub fn order_all(&mut self) {
+        (0..self.files.len()).filter(|i| !is_speech(&self.files[*i].path)).collect::<Vec<_>>().into_iter().for_each(
+            |i| self.order(i),
+        );
+    }
+    fn order(&mut self, file: usize) {
+        let f = &mut self.files[file];
+        if matches!(f.slot, Slot::Idle) {
+            f.slot = Slot::Waiting;
             let _ = self.tx.send(Order { round: self.round, file, path: f.path.clone() });
+        }
+    }
+    /// Eine einzelne Datei unter eigenem Namen
+    pub fn add(&mut self, name: &str, path: &Path) {
+        if !self.names.contains_key(name) {
+            self.names.insert(name.into(), vec![self.files.len()]);
+            self.files.push(File { path: path.into(), slot: Slot::Idle });
+        }
+    }
+    /// Der Speicher wird frei, sobald ihn niemand mehr spielt
+    pub fn forget(&mut self, name: &str) {
+        for i in self.names.get(name).into_iter().flatten() {
+            if matches!(self.files[*i].slot, Slot::Ready(_)) {
+                self.files[*i].slot = Slot::Idle;
+            }
         }
     }
     /// Fertiges übernehmen
@@ -111,8 +139,11 @@ impl Library {
     /// Eine Fassung. `wait`: jetzt laden, falls sie noch nicht da ist. Sonst kommt `None`
     pub fn get(&mut self, n: &str, k: usize, wait: bool) -> Option<Source> {
         let i = *self.names.get(n)?.get(k)?;
+        if !wait {
+            self.order(i);
+        }
         let f = &mut self.files[i];
-        if wait && matches!(f.slot, Slot::Waiting) {
+        if wait && matches!(f.slot, Slot::Idle | Slot::Waiting) {
             f.slot = load(self.read, &f.path).map_or(Slot::Broken, Slot::Ready);
         }
         match &f.slot {
@@ -133,7 +164,7 @@ fn sort(files: &[PathBuf]) -> BTreeMap<String, Vec<PathBuf>> {
     for p in files {
         let kind = p.extension().and_then(|x| KINDS.iter().position(|k| x.eq_ignore_ascii_case(k)));
         let (Some(kind), Some(stem)) = (kind, p.file_stem().and_then(|s| s.to_str())) else { continue };
-        let n = base(stem);
+        let n = if is_speech(p) { stem } else { base(stem) };
         let k = stem.rsplit_once('_').and_then(|(_, k)| k.parse().ok()).unwrap_or(0);
         let e = all.entry((n.into(), k, stem.into())).or_insert((kind, p.clone()));
         if kind < e.0 {
@@ -156,10 +187,10 @@ mod tests {
     use super::*;
     #[test]
     fn versions_belong_together_and_formats_count_once() {
-        let f = ["a_1.wav", "a_2.wav", "a_2.opus", "a_10.ogg", "b.ogg", "c_d.wav", "x.txt"].map(PathBuf::from);
+        let f = ["a_1.wav", "a_2.wav", "a_2.opus", "a_10.ogg", "b.ogg", "c_d.wav", "x.txt", "speech/a_1.ogg"].map(PathBuf::from);
         let s = sort(&f);
         let names: Vec<_> = s.keys().map(|k| k.as_str()).collect();
-        assert_eq!(names, ["a", "b", "c_d"]);
+        assert_eq!(names, ["a", "a_1", "b", "c_d"]);
         assert_eq!(s["a"], ["a_1.wav", "a_2.wav", "a_10.ogg"].map(PathBuf::from));
     }
 }

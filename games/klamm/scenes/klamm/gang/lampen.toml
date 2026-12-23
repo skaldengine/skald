@@ -1,0 +1,12 @@
+[[place]]
+columns = "model x y z yaw scale"
+tags = ["lampen"]
+glow = 1
+rt = false
+rows = """
+hoehle_lampen2 -17.742 0.781 -62.468 153.82
+hoehle_lampen0 -22.148 0.891 -62.055 333.907 0.8
+hoehle_lampen2 -14.926 0.182 -83.318 235.194
+hoehle_lampen1 -23.218 0.838 -68.962 119.325 0.8
+hoehle_lampen2 -22.129 0.601 -74.757 62.021
+"""

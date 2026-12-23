@@ -11,6 +11,7 @@ pub mod synth;
 
 pub use board::{Board, Target};
 pub use clip::{Library, Source};
+pub use device::names as devices;
 
 /// Abtastungen je Sekunde und Kanal, überall im Mischer
 pub const RATE: u32 = 48000;

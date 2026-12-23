@@ -1,8 +1,7 @@
 """Turm, Burg und Tempel, dazu Mühle, Tor, Masten und Lichterketten"""
 
-import tomllib
-
 import numpy as np
+import szenen
 from orte import ROOT
 
 from .gelaende import hoehe
@@ -28,8 +27,7 @@ def turm_burg():
 def tempel():
     """Der Tempel: übernimmt die Arena aus Winterwacht und stellt das Schwert hinein"""
     titel("Tempel: die Arena aus Winterwacht")
-    A = tomllib.load(open(ROOT + "/games/winterwacht/scenes/winterwacht.toml", "rb"))
-    for e in A["entity"]:
+    for e in szenen.dinge(ROOT + "/games/winterwacht", "winterwacht"):
         p = e.get("pos", [0, 0, 0])
         if e.get("character") or e.get("model") in (None, "terrain", "mountains", "sword") or p[2] > 18:
             continue

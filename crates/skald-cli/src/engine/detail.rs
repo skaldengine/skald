@@ -32,10 +32,10 @@ pub struct Gaze {
     pub density: f32,
 }
 impl Gaze {
-    /// `height`: Höhe des fertigen Bildes in Punkten
-    pub fn new(c: &Camera, height: u32) -> Self {
+    /// `height`: Höhe des fertigen Bildes in Punkten, `sharp`: Schärfe aus den Einstellungen
+    pub fn new(c: &Camera, height: u32, sharp: f32) -> Self {
         // Beim Hochskalieren liest der Renderer eine Spur schärfer als ein Punkt je Bildpunkt
-        let density = height as f32 * 1.2 / (2.0 * (c.fov.to_radians() * 0.5).tan());
+        let density = height as f32 * 1.2 * sharp / (2.0 * (c.fov.to_radians() * 0.5).tan());
         Self { pos: c.pos, density }
     }
 }

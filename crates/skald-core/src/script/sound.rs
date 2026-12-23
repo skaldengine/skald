@@ -80,6 +80,15 @@ impl UserData for AudioU {
             tell(lua, AudioCmd::Snapshot { name, weight: weight.unwrap_or(1.0), fade })
         });
         m.add_method("set", |lua, _, (name, value): (String, f32)| tell(lua, AudioCmd::Value { name, value }));
+        // Sprachaufnahme zu einem Schlüssel: ihre Länge, nil = es gibt keine
+        m.add_method("voice", |lua, _, (key, pos, vol): (String, Option<V3>, Option<f32>)| {
+            with(lua, |w| {
+                let (file, secs) = w.texts.voice(&key)?;
+                w.audio.push(AudioCmd::Voice { file, pos: pos.map(|p| p.0), vol: vol.unwrap_or(1.0) });
+                Some(secs)
+            })
+        });
+        m.add_method("voice_stop", |lua, _, ()| tell(lua, AudioCmd::VoiceStop));
         m.add_method("stop_all", |lua, _, fade: Option<f32>| {
             tell(lua, AudioCmd::StopAll { fade: fade.unwrap_or(1.0) })
         });

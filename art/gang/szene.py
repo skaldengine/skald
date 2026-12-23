@@ -1,17 +1,18 @@
 """Schreibt den Gang in beide Szenen. Was im gemeinsamen Stück steht, steht in beiden an derselben Stelle.
-Ersetzt alles hinter der Trennzeile, was davor steht, gehört art/klamm.py und art/hoehle.py."""
+Ihm gehören scenes/{klamm,hoehle}/gang*, alles andere schreiben art/klamm.py und art/hoehle.py."""
 
 import glob
 import os
 
 import numpy as np
 
+import szenen
 from hoehle.ausgabe import M, SPIEL
 from hoehle_szene.buch import wert
 from .ausstattung import alles
 from .linie import GETEILT, VERSATZ
 
-ZEILE = "# ---- Gang zwischen Schlucht und Tempel, von art/gang.py erzeugt: python art/gang.py szene\n"
+KOPF = "# Gang zwischen Schlucht und Tempel, von art/gang.py erzeugt: python art/gang.py szene\n\n"
 RAND = 9.0  # Lichter und Dunst wirken über das Ende hinaus
 
 
@@ -48,7 +49,5 @@ def szene():
             if ab - r <= s < bis + r:
                 tab(kopf, k)
                 n += "light" in k or kopf == "light"
-        datei = SPIEL + f"scenes/{name}.toml"
-        alt = open(datei, encoding="utf8").read().split(ZEILE)[0].rstrip()
-        open(datei, "w", encoding="utf8", newline="\n").write(alt + "\n\n" + ZEILE + "\n" + "\n".join(T))
+        szenen.schreibe(SPIEL, name, KOPF + "\n".join(T), teil="gang")
         print("Szene", name, len(T), "Einträge im Gang,", n, "Lichter", flush=True)

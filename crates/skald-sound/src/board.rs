@@ -18,10 +18,10 @@ use std::{
 };
 
 /// Wohin der Ton geht
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Target {
-    /// Auf das Ausgabegerät
-    Device(Option<Speakers>),
+    /// Auf das Ausgabegerät mit diesem Namen, leer oder unbekannt = das des Betriebssystems
+    Device(Option<Speakers>, String),
     /// Nirgendwohin. Wer ihn haben will, holt ihn mit [`Board::record`] ab
     Tape(Speakers),
 }
@@ -48,7 +48,9 @@ impl Board {
         let report = Arc::new(Mutex::new(Report { loudness: [-120.0; 3], ..Default::default() }));
         let (filler, device) = match t {
             Target::Tape(_) => (Filler::Here(Streams::default()), None),
-            Target::Device(s) => (Filler::Thread(fill()?), Some(Device::open(mixer.clone(), report.clone(), s)?)),
+            Target::Device(s, n) => {
+                (Filler::Thread(fill()?), Some(Device::open(mixer.clone(), report.clone(), s, n)?))
+            }
         };
         Ok(Self { tx, rx, rest: VecDeque::new(), mixer, report, filler, device })
     }
@@ -115,6 +117,12 @@ impl Board {
         match &self.device {
             Some(d) => d.want(s),
             None => self.send(Msg::Speakers(s.unwrap_or_default())),
+        }
+    }
+    /// Auf ein anderes Gerät wechseln. Alles läuft dabei weiter
+    pub fn set_device(&self, name: &str) {
+        if let Some(d) = &self.device {
+            d.move_to(name);
         }
     }
     /// Name des Ausgabegeräts

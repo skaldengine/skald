@@ -138,7 +138,13 @@ impl Audio {
             Clip::Synth { kind, seed } => synth::make(kind, *seed, i.values).map(Feed::Synth),
             Clip::File { name, version } => {
                 // Noch nicht geladen: im nächsten Bild wieder
-                let Some(s) = self.lib.get(name, *version, self.tape) else { return };
+                let Some(s) = self.lib.get(name, *version, self.tape) else {
+                    // Kommt die Datei gleich, fehlt so nicht ihr Anfang
+                    if !i.looped && i.clock < 0.5 {
+                        i.clock = 0.0;
+                    }
+                    return;
+                };
                 i.length = s.secs();
                 if !i.looped && i.clock > i.length {
                     return;

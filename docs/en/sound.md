@@ -259,6 +259,10 @@ force = [0.6, 1]            # only for strong blows
 
 Loose bodies use the same pairs with the name of their own surface: `wood/stone`.
 
+## Volumes of the player
+
+The [settings](settings.md) contain a volume each for everything, music, effects, ambience, voices and the interface, and the output device. They are applied to the buses of the same names. Without `bus`, the kind of the sound decides: keys that begin with `music:` belong to `music`, names or keys that begin with `voice_` or `voice:` and everything from `e:say` and `audio:voice` to `voice`, `ui_` or `ui:` to `interface`. All other loops belong to `ambience`, all other sounds to `effects`. A bus of your own should name one of these as its `parent`, so that the player can turn it down.
+
 ## Music
 
 `music/<name>.toml` describes a piece. All tracks of a part run in step. Which of them are heard depends on the intensity, and parts change in time.
@@ -306,6 +310,8 @@ at = "beat"
 | `audio:play(name, options)` | Play once |
 | `audio:loop(key, name, vol, fade, options)` | Start or adjust a loop. `vol = 0` ends it. |
 | `audio:hit(what, on, force, options)` | Something meets a surface. `on` is an entity, a position or the name of a surface, `force` 0–1 (0.5). |
+| `audio:voice(key, pos, vol)` | Recording of a line from [`voice/`](dialogue.md), at a position or without one. The one before breaks off. Returns its length in seconds, nil if there is none. |
+| `audio:voice_stop()` | |
 | `audio:surface(on)` | Name of the surface of an entity or at a position |
 | `audio:set(name, value)` | Set a [value](#values-of-the-game) |
 | `audio:snapshot(name, weight, fade)` | Move the mixer |
@@ -319,7 +325,7 @@ at = "beat"
 | `music:sting(name)` | Play a motif in time |
 | `music:stop(fade)` | |
 
-Options for `play`, `loop` and `hit`: `pos`, `on` (an entity to stick to, `pos` is then the offset), `path`, `vol`, `pitch`, `range`, `size`, `bus`, `priority`, `values`, `delay`. A sound without `pos`, `on` and `path` is not placed in space.
+Options for `play`, `loop` and `hit`: `pos`, `on` (an entity to stick to, `pos` is then the offset), `path`, `vol`, `pitch`, `range`, `size`, `least`, `outside`, `bus`, `priority`, `values`, `delay`. `least = 0.3` keeps a distant sound at least that loud. A loop with `outside = true` is all around in the open and comes through the openings indoors. A sound without `pos`, `on` and `path` is not placed in space.
 
 ```lua
 on("step", function(e)

@@ -36,3 +36,24 @@ void wet_falls(inout Work w, VOut v) {
         break;
     }
 }
+/// Wer aus dem Wasser kommt: Stoff saugt sich dunkel und glatt, auf Haut und Metall stehen Tropfen
+/// Nässe einer Figur vom Regen, überall gleich
+float rained(Instance* i) { return frac(i->wet.x); }
+/// Nässe aus dem Wasser, bis zum Saum
+float soaked(Instance* i) { return floor(i->wet.x) / 255; }
+void wet_body(inout Work w, VOut v) {
+    float saum = (vnoise(v.place * 9) - .5) * .10 + (vnoise(v.place * 31) - .5) * .03;
+    float wet = soaked(w.i) * smoothstep(.05, -.07, v.world.y - w.i->wet.y + saum);
+    if (wet <= .01) return;
+    // Zuletzt trocknen Falten und tiefe Stellen
+    wet = saturate(wet * 1.5 - (1 - wet) * v.color.r * .5);
+    bool dicht = w.sss > .3 || w.s.metal > .5;
+    w.s.base *= lerp(1, dicht ? .82 : .46, wet);
+    w.s.rough = lerp(w.s.rough, dicht ? .16 + .22 * w.s.rough : .24 + .30 * w.s.rough, wet);
+    w.sparkle *= 1 - wet;
+    if (w.dist < 9) {
+        float perle = smoothstep(.62, .74, vnoise(v.place * 150)) * wet * (dicht ? 1 : .35);
+        w.s.rough = lerp(w.s.rough, .05, perle);
+    }
+    if (!dicht) w.special = 0;
+}

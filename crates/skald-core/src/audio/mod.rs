@@ -5,6 +5,7 @@ mod bed;
 mod blend;
 mod bodies;
 pub mod book;
+mod bus;
 mod emit;
 mod hear;
 mod item;
@@ -14,7 +15,9 @@ mod rank;
 mod shape;
 mod state;
 mod tape;
+mod voice;
 
+pub use bus::{Bus, devices};
 pub use skald_sound::{RATE, mixer::Speakers};
 pub use tape::Tape;
 
@@ -64,8 +67,9 @@ pub struct Audio {
 
 impl Audio {
     /// `None`, wenn es kein Ausgabegerät gibt. Das Spiel läuft dann stumm.
-    pub fn open(dirs: &[PathBuf]) -> Option<Self> {
-        match Self::new(dirs, Target::Device(None)) {
+    /// `device`: Name aus [`devices`]
+    pub fn open(dirs: &[PathBuf], device: &str) -> Option<Self> {
+        match Self::new(dirs, Target::Device(None, bus::plain(device).into())) {
             Ok(a) => Some(a),
             Err(e) => {
                 log::warn!("No sound: {e:#}");
@@ -81,11 +85,12 @@ impl Audio {
         Self::new(dirs, Target::Tape(s))
     }
     fn new(dirs: &[PathBuf], to: Target) -> Result<Self> {
+        let tape = matches!(to, Target::Tape(_));
         let mut a = Self {
             board: Board::open(to)?,
             lib: Library::new(|p| files::read(p)),
             book: Arc::default(),
-            tape: matches!(to, Target::Tape(_)),
+            tape,
             items: vec![],
             next: 1,
             bags: HashMap::new(),
@@ -193,8 +198,15 @@ impl Audio {
         match c {
             AudioCmd::Play { name, how } => self.play(&name, &how, w),
             AudioCmd::Hit { what, surface, force, how } => self.hit(&what, &surface, force, &how, w),
-            AudioCmd::Loop { key, vol, fade, .. } if vol <= 0.0 => self.stop(&Owner::Key(key), fade),
+            AudioCmd::Loop { key, vol, fade, .. } if vol <= 0.0 => {
+                self.items.iter_mut().filter(|i| i.is_key(&key) && !i.leaving).for_each(|i| i.leave(fade));
+            }
+            AudioCmd::Loop { key, name, vol, fade, how } if how.outside => {
+                self.surround([false, true].map(|gap| Owner::Air(key.clone(), gap)), &name, vol, fade, &how, w)
+            }
             AudioCmd::Loop { key, name, vol, fade, how } => self.keep(Owner::Key(key), &name, vol, fade, &how, w),
+            AudioCmd::Voice { file, pos, vol } => self.speak(&file, pos, vol, w),
+            AudioCmd::VoiceStop => self.stop(&Owner::Voice, voice::CUT),
             AudioCmd::Snapshot { name, weight, fade } => self.blend.want(&self.book, &name, weight, fade),
             AudioCmd::Value { name, value } => drop(self.values.insert(name, value)),
             AudioCmd::Music(t) => self.music.tell(t, &self.book, &mut self.board, &mut self.lib, self.tape),
@@ -230,11 +242,6 @@ impl Audio {
     /// Gesamtlautstärke, z. B. 0 wenn das Fenster im Hintergrund ist.
     pub fn volume(&mut self, v: f32) {
         self.board.send(Msg::Volume(v, 0.3));
-    }
-    /// Lautstärke eines Busses aus den Einstellungen des Spielers, 0..1 (mehr geht auch)
-    pub fn bus_volume(&mut self, bus: &str, v: f32) -> Result<()> {
-        self.blend.own(self.book.desk.bus(bus)?, v);
-        Ok(())
     }
     /// Ausgabe wählen, `None` = was zum Gerät passt
     pub fn set_output(&mut self, s: Option<Speakers>) {

@@ -22,6 +22,8 @@ struct State {
     name: String,
     now: Speakers,
     want: Option<Speakers>,
+    /// Gewünschtes Gerät, leer = das des Betriebssystems
+    wish: String,
 }
 pub struct Device {
     state: Arc<Mutex<State>>,
@@ -36,8 +38,8 @@ impl Drop for Device {
 type Shared = (Arc<Mutex<Mixer>>, Arc<Mutex<Report>>);
 
 impl Device {
-    pub fn open(m: Arc<Mutex<Mixer>>, r: Arc<Mutex<Report>>, want: Option<Speakers>) -> Result<Self> {
-        let state = Arc::new(Mutex::new(State { name: String::new(), now: Speakers::Stereo, want }));
+    pub fn open(m: Arc<Mutex<Mixer>>, r: Arc<Mutex<Report>>, want: Option<Speakers>, wish: String) -> Result<Self> {
+        let state = Arc::new(Mutex::new(State { name: String::new(), now: Speakers::Stereo, want, wish }));
         let (tx, rx) = channel();
         let (said, first) = channel();
         let s = state.clone();
@@ -51,6 +53,12 @@ impl Device {
     pub fn now(&self) -> Speakers {
         self.state.lock().map_or(Speakers::Stereo, |s| s.now)
     }
+    pub fn move_to(&self, name: &str) {
+        if let Ok(mut s) = self.state.lock() {
+            s.wish = name.into();
+        }
+        let _ = self.tx.send(Some(()));
+    }
     pub fn want(&self, s: Option<Speakers>) {
         if let Ok(mut st) = self.state.lock() {
             st.want = s;
@@ -63,8 +71,8 @@ fn watch(m: &Shared, s: &Mutex<State>, rx: &Receiver<Option<()>>, said: &Sender<
     let mut open: Option<(String, cpal::Stream, Arc<AtomicBool>)> = None;
     let mut told = false;
     loop {
-        let host = cpal::default_host();
-        let id = host.default_output_device().and_then(|d| Some((d.id().ok()?.to_string(), d)));
+        let wish = s.lock().map(|s| s.wish.clone()).unwrap_or_default();
+        let id = find(&wish).and_then(|d| Some((d.id().ok()?.to_string(), d)));
         let same =
             matches!((&id, &open), (Some((a, _)), Some((b, _, lost))) if a == b && !lost.load(Ordering::Relaxed));
         if !same {
@@ -87,6 +95,25 @@ fn watch(m: &Shared, s: &Mutex<State>, rx: &Receiver<Option<()>>, said: &Sender<
             Err(_) => {}
         }
     }
+}
+fn all() -> Vec<(String, cpal::Device)> {
+    let all = cpal::default_host().output_devices().map(|d| d.collect::<Vec<_>>()).unwrap_or_default();
+    all.into_iter().filter_map(|d| Some((d.description().ok()?.name().to_string(), d))).collect()
+}
+/// Namen aller Ausgabegeräte. Dauert ein paar Millisekunden
+pub fn names() -> Vec<String> {
+    let mut v: Vec<String> = vec![];
+    for (n, _) in all() {
+        if !v.contains(&n) {
+            v.push(n);
+        }
+    }
+    v
+}
+/// Fehlt das gewünschte, so lange das des Betriebssystems, bis es wieder da ist
+fn find(name: &str) -> Option<cpal::Device> {
+    let own = if name.is_empty() { None } else { all().into_iter().find(|d| d.0 == name) };
+    own.map(|d| d.1).or_else(|| cpal::default_host().default_output_device())
 }
 /// Was zu Gerät und Wunsch passt
 fn choose(d: &cpal::Device, channels: usize, want: Option<Speakers>) -> Speakers {

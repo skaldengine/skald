@@ -14,16 +14,20 @@ mod quit;
 mod replay;
 mod restart;
 mod rewind;
+mod save;
 mod set;
+mod settings;
 mod sound;
 mod state;
 mod step;
+mod story;
 mod strip;
 mod variants;
 mod view;
 
 pub use args::{Arg, Kind};
 pub use help::help;
+pub use set::parse;
 
 use crate::{dev::Dev, session::Session};
 use anyhow::{Context, Result, bail};
@@ -36,9 +40,12 @@ pub const COMMANDS: &[Command] = &[
     change::CHANGE,
     variants::VARIANTS,
     set::SET,
+    settings::SETTINGS,
     query::QUERY,
     eval::EVAL,
     state::STATE,
+    story::STORY,
+    save::SAVE,
     perf::PERF,
     sound::SOUND,
     press::PRESS,

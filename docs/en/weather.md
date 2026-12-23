@@ -1,0 +1,136 @@
+# Sky and weather
+
+Two tables in a scene turn on what `[env]` alone does not have:
+
+- **`[sky]`** calculates the sky from the atmosphere. One number, the time of day, moves sun, moon and stars and gives every light its colour.
+- **`[weather]`** adds clouds you can fly through, rain, snow, hail, sand, lightning, wind and rainbows, and makes the ground wet, white and dry again.
+
+Each works without the other. `[weather]` also works under the painted sky of `[env]` and under a photograph (`sky_image`). A scene without these tables looks as before and pays nothing.
+
+```toml
+[sky]
+time = 17.5            # half past five in the afternoon
+day = 285              # 12 October
+latitude = 47
+speed = 1              # one game hour per minute
+
+[weather]
+state = "fair"
+cloud_base = 600
+```
+
+```lua
+world.weather:set("storm", 40)     -- a storm rises, in 40 seconds it is here
+world.sky.time = 6                 -- or straight to the morning
+```
+
+The game `labor` shows everything in one scene, a day in a minute: `skald --game labor play --scene himmel`.
+
+## `[sky]`
+
+| Key | Default | Meaning |
+|---|---|---|
+| `time` | 10 | Solar time in hours, 0 to 24. At 12 the sun stands highest. |
+| `day` | 172 | Day of the year, 1 to 365. Sets the path of the sun, the stars of the season, the colour of leaves. |
+| `latitude` | 47 | Degrees north, negative in the south |
+| `north` | 270 | Where north is, measured like `sun_angle`: 270 is −z, forward |
+| `speed` | 0 | Game hours per minute, 0 = time stands still |
+| `moon_phase` | from `day` | 0 new moon, 0.25 first quarter, 0.5 full moon |
+| `haze` | 1 | Dust and moisture in the air: whiter horizon, redder sunsets |
+| `ozone` | 1 | Makes the twilight blue |
+| `stars` | 1 | Brightness of stars and Milky Way |
+| `sun`, `moon` | 1 | Brightness of their light |
+| `sun_size` | 0.6 | Diameter in degrees. A larger sun gives softer shadows. |
+| `moon_size` | 1.1 | Diameter in degrees, about twice the real one |
+| `altitude` | 600 | Metres above the sea at y = 0. Higher places have a darker sky. |
+| `adapt` | 1 | How much the eye gets used to dusk and night. 0 leaves the night really dark. |
+
+`[sky]` replaces these keys of `[env]`: `sun_angle`, `sun_height`, `sun_color`, `sun_strength`, `sun_size`, `moon`, `zenith`, `horizon`, `sky`, `sky_image`, `clouds`, `aurora`. The others still apply, `exposure` is multiplied by the adaptation of the eye.
+
+Distant things fade into the colour of the air in front of them. That needs no key and no fog.
+
+## `[weather]`
+
+| Key | Default | Meaning |
+|---|---|---|
+| `state` | `"fair"` | Weather at the beginning |
+| `cloud_base`, `cloud_top` | 900, 3000 | Height of the clouds, y in metres. Low values hang them into mountains. |
+| `wind_angle` | 24 | Where the wind blows to, measured like `sun_angle` |
+| `bank_level`, `bank_height` | 0, 30 | Fog bank in a valley: height y of its centre, and how far it reaches above and below |
+| `wet`, `puddles` | 0 | At the beginning, 0 to 1 |
+| `snow_depth` | 0 | Snow at the beginning, in metres |
+| `pace` | 1 | How fast things get wet, dry and white. With 1, rain fills puddles in about two minutes. |
+| `melt` | 1 | How readily snow melts, 0 = never |
+| `snow_line` | none | Above this height y there is always snow |
+| `autumn` | from `sky.day` | Colour of leaves, 0 green to 1 brown. Materials with `evergreen = true` keep theirs. |
+| `sand_color` | `[0.86, 0.62, 0.38]` | Colour of a sandstorm |
+| `lens` | 0.6 | Drops on the lens when the camera stands in the rain, 0 = none |
+| `rainbow` | 1 | Strength of the rainbow. It appears by itself when a low sun shines while rain is still falling opposite. |
+
+`[weather.sounds]` names loops for `rain`, `hail`, `wind` and a single sound for `thunder`. Their volume follows the weather and drops under a roof, thunder comes late by its distance. In a scene with [`[sound] space`](sound.md#sound-in-a-scene), rain, hail and wind reach a room only through its openings, and rocks and walls throw the thunder back. `synth:rain` and `synth:wind` need no file and follow the strength of the weather. Without an entry they are silent.
+
+### States
+
+`clear`, `fair`, `cloudy`, `overcast`, `mist`, `windy`, `drizzle`, `rain`, `storm`, `hail`, `snow`, `blizzard`, `sandstorm`.
+
+A state of your own names the one it is based on and what is different:
+
+```toml
+[weather.states.gale]
+base = "storm"
+wind = 20
+lightning = 2
+```
+
+| Value | Meaning |
+|---|---|
+| `clouds` | Part of the sky they cover, 0 to 1 |
+| `kind` | 0 closed layer, 0.5 heaps, 1 thunderstorm towers |
+| `density` | How dark they are |
+| `cirrus` | Thin veils high up |
+| `rain`, `snow`, `hail`, `sand` | How much of it falls or blows, 0 to 1 |
+| `wind`, `gust` | m/s, and the part of it that comes in gusts |
+| `haze` | Factor on `sky.haze` |
+| `fog` | Added to `env.fog` |
+| `bank` | Density of the fog bank, `0.02` is thick |
+| `lightning` | Flashes per minute |
+
+A new state comes as a front: wind first, then the clouds from upwind, then the rain. When it leaves, the rain stops first and the sky opens behind it.
+
+### What gets wet and white
+
+- The engine looks at the scene from the direction of the rain. What lies under a roof, a bridge or a tree stays dry and free of snow. This follows moving things as well.
+- Rain darkens porous surfaces and makes them shine, runs down steep rock and gathers in hollows of the terrain: puddles stand where water would stand. Nothing has to be marked for that.
+- Characters get wet and dry one by one, and faster in the wind. `ent.wet` reads and sets it. Wading makes them wet as well.
+- Snow lies on what faces up, drifts away from the wind and is pushed aside by feet. It melts when no snow falls, faster in the sun and in rain.
+- The `snow` of an entity still adds to it. The material key `snow` limits how much stays, `0` keeps glass and hot things clear.
+
+## In scripts
+
+| `world.weather` | |
+|---|---|
+| `:set(state, seconds?)` | A new state rises, in 30 seconds by default. 0 switches at once. |
+| `:strike(pos)` | Lightning strikes here, now |
+| `.state`, `.progress` | Name of the state, and how far it has come, 0 to 1 |
+| `.rain`, `.snow`, `.hail`, `.sand`, `.clouds`, `.lightning` | What is falling at this moment |
+| `.wind`, `.wind_speed` | Wind as a vector, and its strength in m/s |
+| `.wet`, `.puddles`, `.snow_depth` | State of the ground, can also be set |
+| `.open` | How much sky is above the camera: 1 outside, 0 under a roof |
+
+`world.sky.<key>` reads and sets every key of `[sky]`. `world.sky.sun` is the direction to the sun, its `y` is negative at night.
+
+```lua
+on("lightning", function(e) end)   -- e.pos, e.distance, e.ground: whether it reached the ground
+on("thunder", function(e)          -- e.pos, e.distance, e.volume
+    if e.volume > 0.6 then cam:shake(0.2) end
+end)
+
+if world.sky.sun.y < 0 or world.weather.rain > 0.3 then lantern.power = 8 end
+```
+
+Wind also pushes plants, cloth, fog, particles and clouds. Everything random comes from the engine, a recording rains the same way again.
+
+On the command line: `skald set sky.time 19.5`, `skald set weather.state storm`, `skald set weather.wet 1`. `skald state` shows the readings.
+
+## Cost
+

@@ -2,7 +2,7 @@
 //! nebeneinander, siehe `[[zone]]`.
 use crate::files;
 use anyhow::{Result, ensure};
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 use std::{path::Path, sync::Arc};
 
 /// Boden für Physik und Platzierung. Wo sich Kacheln überdecken, gilt die spätere.
@@ -45,6 +45,11 @@ impl Height {
     pub fn without(&self, other: &Self) -> Self {
         let kept = self.tiles.iter().filter(|t| !other.tiles.iter().any(|o| Arc::ptr_eq(t, o)));
         Self { tiles: kept.cloned().collect() }
+    }
+    /// Ecke, Kante in Metern und Zahl der Werte je Kante der ersten Kachel
+    pub fn area(&self) -> (Vec2, f32, usize) {
+        let t = self.tiles.first();
+        t.map_or((Vec2::ZERO, 1.0, 2), |t| (Vec2::new(t.x, t.z), t.step * (t.n - 1) as f32, t.n))
     }
     pub fn covers(&self, x: f32, z: f32) -> bool {
         self.tiles.iter().any(|t| t.covers(x, z))

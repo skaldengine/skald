@@ -19,6 +19,10 @@ pub(super) enum Owner {
     Spot(u32, u32, i8),
     /// Grundgeräusch Nummer, Anteil durch Öffnungen
     Bed(usize, bool),
+    /// Schlüssel aus einem Skript, von draußen, Anteil durch Öffnungen
+    Air(String, bool),
+    /// Die eine Sprachaufnahme
+    Voice,
     /// Bewegtes Ding
     Body(u32),
 }
@@ -52,7 +56,11 @@ pub(super) struct Item {
     pub values: [f32; 4],
     pub size: Option<f32>,
     pub range: f32,
+    /// Leiser macht die Entfernung ihn nicht
+    pub least: f32,
     pub priority: f32,
+    /// Nur so laut, wie man selbst unter freiem Himmel steht
+    pub sky: bool,
     /// Lautstärke des Auftrags: jetzt, Ziel, Änderung je Sekunde
     pub level: f32,
     pub goal: f32,
@@ -83,7 +91,10 @@ pub(super) struct Item {
 }
 impl Item {
     pub fn is_keyed(&self) -> bool {
-        matches!(self.owner, Owner::Key(_))
+        matches!(self.owner, Owner::Key(_) | Owner::Air(..))
+    }
+    pub fn is_key(&self, key: &str) -> bool {
+        matches!(&self.owner, Owner::Key(k) | Owner::Air(k, _) if k == key)
     }
     pub fn leave(&mut self, fade: f32) {
         self.leaving = true;
