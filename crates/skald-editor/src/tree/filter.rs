@@ -1,7 +1,7 @@
 //! Die Suche im Baum: `lamp kind:light -is:hidden`. Das Menü daneben schreibt nur dieselben Wörter in das Feld,
 //! man lernt sie also nebenbei.
 use super::words::text;
-use crate::{editor::Cx, fuzzy, theme::icons};
+use crate::{beside, editor::Cx, fuzzy, theme::icons};
 use egui::Ui;
 use skald_edit::{Info, Kind, ThingKind, Value};
 
@@ -17,6 +17,7 @@ pub const KINDS: &[(&str, &str)] = &[
     ("scatter", "Scatter"),
     ("water", "Water"),
     ("mist", "Mist"),
+    ("decal", "Decals"),
     ("zone", "Zones"),
     ("indoor", "Rooms"),
     ("joint", "Joints"),
@@ -24,6 +25,12 @@ pub const KINDS: &[(&str, &str)] = &[
     ("cloth", "Cloths"),
     ("volume", "Volumes"),
     ("vehicle", "Vehicles"),
+    ("land", "The land"),
+    ("track", "The track"),
+    ("layer", "Layers"),
+    ("spline", "Roads, paths and lines"),
+    ("region", "Regions"),
+    ("map", "Tiles"),
 ];
 /// Zustände: Wort, Anzeige
 const STATES: &[(&str, &str)] = &[
@@ -116,7 +123,10 @@ fn one(s: &Seen, hay: &str, key: &str, word: &str) -> bool {
 }
 fn kind(i: &Info, v: Option<&Value>, word: &str) -> bool {
     let has = |k: &str| v.is_some_and(|v| v.get(k).is_some());
-    let Kind::Thing(k) = i.kind else { return i.key == word };
+    let Kind::Thing(k) = i.kind else {
+        let all = word == "land" && beside::land(i) || word == "track" && beside::track(i);
+        return i.key == word || all;
+    };
     match word {
         "model" => k == ThingKind::Entity && has("model"),
         "character" | "fire" => has(word),

@@ -140,6 +140,15 @@ impl Space {
             self.loose -= o.loose as usize;
         }
     }
+    /// Von selbst fallen lassen, oder nur noch dorthin ziehen, wohin man ihn stellt. Gelenke bleiben
+    pub fn set_loose(&mut self, id: u32, loose: bool) {
+        let Some(o) = self.all.get_mut(&id).filter(|o| o.loose != loose) else { return };
+        let Some(b) = self.w.bodies.get_mut(o.body) else { return };
+        let kind = if loose { RigidBodyType::Dynamic } else { RigidBodyType::KinematicPositionBased };
+        b.set_body_type(kind, true);
+        o.loose = loose;
+        self.loose = if loose { self.loose + 1 } else { self.loose - 1 };
+    }
     pub fn has(&self, id: u32) -> bool {
         self.all.contains_key(&id)
     }

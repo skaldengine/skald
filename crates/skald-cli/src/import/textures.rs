@@ -103,6 +103,12 @@ fn lay(img: &RgbaImage, by: Affine2, (w, h): (u32, u32)) -> RgbaImage {
         }))
     })
 }
+/// Mehr als 4096 legt kein Satz ab. Fünf Bilder in voller Größe belegten sonst mehrere Gigabyte zugleich
+fn small(i: RgbaImage) -> RgbaImage {
+    let (w, h) = i.dimensions();
+    let k = w.max(h).div_ceil(4096);
+    if k < 2 { i } else { imageops::thumbnail(&i, (w / k).max(1), (h / k).max(1)) }
+}
 /// Bilder laden und auf eine gemeinsame Zweierpotenz bringen
 fn images(doc: &Doc, s: &Set) -> Result<(u32, u32, [Option<RgbaImage>; 5])> {
     let mut img = [const { None }; 5];
@@ -113,7 +119,7 @@ fn images(doc: &Doc, s: &Set) -> Result<(u32, u32, [Option<RgbaImage>; 5])> {
         // Ein Bild mit feinerer Teilung braucht mehr Platz, sonst verschwimmt es
         let finer = t.by.map_or(Vec2::ONE, |b| Vec2::new(b.matrix2.x_axis.length(), b.matrix2.y_axis.length()));
         size = size.max(Vec2::new(i.width() as f32, i.height() as f32) * finer.max(Vec2::ONE));
-        *o = Some(i);
+        *o = Some(small(i));
     }
     let near = |x: u32| {
         let up = x.next_power_of_two();

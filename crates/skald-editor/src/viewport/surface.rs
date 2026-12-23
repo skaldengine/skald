@@ -3,7 +3,7 @@ use super::Proj;
 use crate::editor::Cx;
 use egui::Pos2;
 use glam::{Mat4, Vec3};
-use skald_core::assets::Assets;
+use skald_core::{assets::Assets, world::World};
 use std::{collections::HashSet, sync::Arc};
 
 #[derive(Clone, Copy, Debug)]
@@ -66,6 +66,35 @@ pub fn ray(cx: &Cx, o: Vec3, d: Vec3, skip: &HashSet<u32>) -> Option<Hit> {
         let k = -o.y / d.y;
         (k > 0.0 && k < 500.0).then(|| Hit { pos: o + d * k, normal: Vec3::Y, dist: k })
     })
+}
+/// Nur der Boden, auch durch Bäume und Häuser hindurch
+pub fn soil(w: &World, o: Vec3, d: Vec3) -> Option<Vec3> {
+    let over = |t: f32| {
+        let q = o + d * t;
+        q.y - w.ground(q.x, q.z)
+    };
+    let (mut low, mut t) = (0.0, 0.0);
+    for _ in 0..600 {
+        let h = over(t);
+        if h < 0.0 {
+            // Von unten sieht man ihn nicht
+            if t == 0.0 {
+                return None;
+            }
+            for _ in 0..24 {
+                let mid = (low + t) * 0.5;
+                if over(mid) < 0.0 { t = mid } else { low = mid }
+            }
+            return Some(o + d * low);
+        }
+        low = t;
+        // Steiler als hier angenommen ist kaum ein Hang
+        t += (h * 0.4).max(0.3 + t * 0.002);
+        if t > 6000.0 {
+            break;
+        }
+    }
+    None
 }
 /// Strahl und Dreiecke im Raum des Modells. `d` ist nicht normiert, das Ergebnis gilt deshalb auch in der Welt
 fn cast(tris: &[[Vec3; 3]], o: Vec3, d: Vec3) -> Option<(f32, Vec3)> {

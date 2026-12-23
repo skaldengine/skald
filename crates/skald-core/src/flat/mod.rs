@@ -21,6 +21,7 @@ pub use cam::Eye2;
 pub use keep::Kept;
 pub use shelf::{Drawn, Laid, Shelf};
 pub use sprite::Sprite;
+pub(crate) use stage::Guest;
 pub use stage::{Placed, Stage};
 
 use crate::{assets::Assets, scene::EntityDesc, world::World};

@@ -58,6 +58,14 @@ impl Dev {
             }
         }
     }
+    /// Ein Modell aus dem Text neu aufbereiten, den der Editor zeigt. `false`: Es ist noch anderes in Arbeit
+    pub fn cook(&mut self, s: &Session, model: &str) -> bool {
+        if !self.kitchen.is_idle() {
+            return false;
+        }
+        self.kitchen.start(Art::Model(model.into()), s.e.a.cook.clone());
+        true
+    }
     /// Eine Strecke auf der Straße eines Landes hat kein Modell, ihre Datei gehört zur Welt
     fn races_on(s: &Session, model: &str) -> bool {
         s.e.game.world.borrow().scene.track.as_deref().is_some_and(|t| model_of(t) == model)

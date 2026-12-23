@@ -1,9 +1,10 @@
 //! Der Spiegel wird zur Welt: Dinge bewegen, anziehen, Werte und Nachrichten melden.
 use super::super::{
     Deed, FINE, Net,
-    cells::{F, Playing, Seen},
-    rules::From,
+    cells::{F, Playing, Seen, is_solid},
+    rules::{From, Make},
 };
+use super::draw::draw;
 use crate::{
     anim::Clip,
     world::{Char, Entity, World},
@@ -44,7 +45,7 @@ impl Net {
             // Was hängt, hängt
             let on = s.thing(F::On).flatten().and_then(nets);
             let look = s.look(nets);
-            let clip = (!own).then(|| s.clip(f.shown / FINE)).flatten();
+            let clip = (!own && sort.make == Make::Figure).then(|| s.clip(f.shown / FINE)).flatten();
             let clip = clip.map(|c| c.and_then(|p| Some((w.clip(ent, &p.name).ok()?, p))));
             let base = s.text(F::Base).filter(|_| !own).and_then(|b| w.clip(ent, &b).ok());
             let at = s.vector(F::Pos).map(|p| {
@@ -53,6 +54,9 @@ impl Net {
                 (p + v * span.over.min(0.12), if span.over > 0.12 { Vec3::ZERO } else { v })
             });
             let (yaw, air, lean) = (s.yaw(), s.flag(F::Air).unwrap_or(false), s.lean());
+            if matches!(sort.make, Make::Picture | Make::Puppet) {
+                draw(w, ent, &s, f.shown / FINE);
+            }
             let Some(e) = w.get_mut(ent) else { continue };
             dress(e, &s);
             match on {
@@ -94,11 +98,15 @@ impl Net {
                     w.lead(ent, p, yaw, air, v, span.over.min(0.12));
                 } else {
                     e.pos = p;
+                    if let Some(m) = e.body2.as_mut().and_then(|b| b.mover.as_mut()) {
+                        m.vel = v.truncate();
+                    }
                 }
             }
             if let Some(on) = s.flag(F::Solid)
-                && w.get(ent).is_some_and(|e| e.char.is_none() && e.body.as_ref().is_some_and(|b| b.on != on))
+                && w.get(ent).is_some_and(|e| e.char.is_none() && is_solid(e).is_some_and(|b| b != on))
             {
+                w.body_on(ent, on);
                 let _ = w.collider(ent, on);
             }
         }

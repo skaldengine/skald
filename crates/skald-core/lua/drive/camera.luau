@@ -1,6 +1,8 @@
 -- Kamera am Auto: verfolgend, auf der Haube, im Wagen, an der Stoßstange und am Rand der Strecke. `s` ist, wer am
 -- Steuer sitzt: s.cam bewegt sie, s.device dreht den Blick, s.now merkt sich, was die Kamera sich merken muss.
-local C = { views = { "chase", "far", "bonnet", "cockpit", "bumper", "tv" } }
+local shots = require("skald/drive/shots")
+-- `film`: Solange eine Wiederholung läuft, stellt sie die Kamera und nicht das Spiel
+local C = { film = nil, views = { "chase", "far", "bonnet", "cockpit", "bumper", "tv" } }
 C.set = {
     chase = { back = 5.4, up = 1.62, look = 0.92, fov = 48, wide = 13, turn = 5.5 },
     far = { back = 8.2, up = 2.55, look = 0.8, fov = 46, wide = 11, turn = 4.2 },
@@ -140,6 +142,8 @@ function C.step(s, car, dt)
         mounted(s, car, car.eyes, 58, 1, dt)
     elseif view == "tv" then
         tv(s, car, dt)
+    elseif shots[view] then
+        shots[view](s, car, dt)
     else
         chase(s, car, C.set[view] or C.set.chase, dt)
     end

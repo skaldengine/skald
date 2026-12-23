@@ -1,7 +1,7 @@
 //! Bewuchs im Editor: Wer seine Beschreibung ändert oder auf etwas wächst, das sich bewegt hat, wird neu gestreut.
 use super::{
-    follow::{Follow, Followed, hash},
-    plan::{Own, Was, pair},
+    follow::{Follow, Followed},
+    plan::{Own, Was, hash, pair},
 };
 use crate::{assets::Assets, scene::ScatterDesc, world::World};
 

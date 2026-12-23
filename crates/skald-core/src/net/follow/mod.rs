@@ -1,5 +1,6 @@
 //! Beim Mitspieler: Der Spiegel wird zur Welt. Andere stehen dort, wo sie vor einem Augenblick waren, dafür geht alles
 //! gleichmäßig.
+mod draw;
 mod marks;
 mod post;
 mod show;

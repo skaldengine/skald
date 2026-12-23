@@ -6,7 +6,10 @@ use skald_drive::{
     desc::{PRESETS, TyreDesc},
 };
 use skald_ui::Folder;
-use std::{collections::BTreeSet, sync::Arc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
 
 /// So heißen die Modelle von Strecken
 pub const TRACK: &str = "track_";
@@ -17,6 +20,8 @@ pub struct Make {
     pub name: String,
     pub desc: Arc<CarDesc>,
     pub tyres: [TyreDesc; 2],
+    /// Reifen des Spiels aus `tyres/`, für den Wechsel an der Box
+    shelf: BTreeMap<String, toml::Table>,
 }
 impl Make {
     /// Auto aus einer Datei. Eine Vorlage geht auch ohne Datei
@@ -30,9 +35,17 @@ impl Make {
             let have = a.list("cars", "toml");
             bail!("{file} is missing. Available: {have:?} and the presets {:?}", PRESETS.map(|p| p.0));
         };
-        let tyres = |n: &str| -> Option<toml::Table> { a.text(&format!("tyres/{n}.toml")).ok()?.parse().ok() };
-        let (desc, tyres) = CarDesc::parse(&text, &tyres).with_context(|| file)?;
-        Ok(Self { name: name.into(), desc: Arc::new(desc), tyres })
+        let mut shelf = BTreeMap::new();
+        for n in a.list("tyres", "toml") {
+            let own = format!("tyres/{n}.toml");
+            shelf.insert(n, a.text(&own)?.parse::<toml::Table>().with_context(|| own)?);
+        }
+        let (desc, tyres) = CarDesc::parse(&text, &|n| shelf.get(n).cloned()).with_context(|| file)?;
+        Ok(Self { name: name.into(), desc: Arc::new(desc), tyres, shelf })
+    }
+    /// Reifen mit diesem Namen: einer des Autos, des Spiels oder ein eingebauter
+    pub fn tyre(&self, name: &str) -> Result<TyreDesc> {
+        TyreDesc::find(name, &|n| self.desc.tyre.get(n).or_else(|| self.shelf.get(n)).cloned())
     }
     pub fn exists(a: &Folder, name: &str) -> bool {
         PRESETS.iter().any(|p| p.0 == name) || a.has(&format!("cars/{name}.toml"))

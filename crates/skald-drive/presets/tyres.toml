@@ -107,3 +107,17 @@ wet = 0.74
 loose = 0.9
 spring = 950
 roll = 0.007
+# Für Motorräder: runder Querschnitt, deshalb hält er in jeder Schräglage gleich
+[bike]
+grip = 1.32
+peak = [6.5, 0.11]
+slide = 0.74
+stiff = 1.9
+load = 0.05
+heat = [70, 85]
+wear = 1.6
+wet = 0.72
+loose = 0.85
+spring = 95
+roll = 0.014
+round = 1.0

@@ -8,7 +8,10 @@ bad=0
 for f in crates/skald-cli/tests/editor/*.json; do
   n=$(basename "$f" .json)
   [ $# -gt 0 ] && [[ " $* " != *" $n "* ]] && continue
-  if out=$("$skald" --game labor edit --scene editor --mute --script "$f" 2>&1); then
+  # flat_….json bedient eine 2D-Szene
+  scene=editor
+  [[ $n == flat_* ]] && scene=flach_pixel
+  if out=$("$skald" --game labor edit --scene "$scene" --mute --script "$f" 2>&1); then
     echo "ok      $n"
   else
     echo "FAILED  $n"

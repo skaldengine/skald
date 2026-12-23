@@ -1,5 +1,7 @@
 //! Neues, das kein Modell ist: Lichter, Dunst, Wasser, Räume, Seile, Gelenke. Es entsteht dort, wohin die Kamera sieht,
 //! und bezieht sich auf die Auswahl, wo das etwas bedeutet.
+pub mod beside;
+
 use crate::{action::Action, editor::Cx, pose::round, theme::icons, toast::Tone, viewport};
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
@@ -53,6 +55,9 @@ pub const ACTIONS: &[Action] = &[
     new("make.river", "River", "Create/Water", icons::PATH, |cx| run(cx, "Create a river", river)),
     new("make.scatter", "Scatter the chosen models around", "Create", icons::TREE, |cx| {
         run(cx, "Scatter models", scatter)
+    }),
+    new("make.decal", "Decal on the surface ahead", "Create", icons::STICKER, |cx| {
+        run(cx, "Create a decal", |cx| viewport::stick::before(cx, None))
     }),
     new("make.joint", "Joint between the chosen things", PHYSICS, icons::LINK, |cx| run(cx, "Create a joint", joint)),
     new("make.rope", "Rope, between two chosen things or free", PHYSICS, icons::LINE_SEGMENTS, |cx| {
@@ -144,8 +149,9 @@ fn rope(cx: &mut Cx) -> Result<ThingId> {
     // Ein Glied, das es sicher gibt: das der anderen Seile im Spiel
     let list = cx.ed.docs.list();
     let model = list.iter().filter(|i| i.key == "rope").find_map(|i| cx.ed.docs.p.get(i.id, "model"));
-    if let Some(m) = model {
-        v["model"] = m;
+    match model {
+        Some(m) => v["model"] = m,
+        None => cx.ed.toasts.add(Tone::Info, "Choose a model for the links: without one the rope is invisible"),
     }
     add(cx, ThingKind::Rope, "rope", v)
 }

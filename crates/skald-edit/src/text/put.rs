@@ -47,6 +47,11 @@ fn replace(t: &mut dyn TableLike, k: &str, v: &Value) -> Result<()> {
     let mut new = parsed(v)?;
     match t.get_mut(k) {
         Some(Node::Value(old)) => {
+            // Wer eine Karte in ''' schrieb, bekommt sie so zurück
+            let quoted = old.as_str().is_some() && old.to_string().trim_start().starts_with("'''");
+            if let Some(t) = v.as_str().filter(|_| quoted).and_then(format::plain) {
+                new = t.parse().map_err(|e: toml_edit::TomlError| anyhow!("{e}"))?;
+            }
             *new.decor_mut() = old.decor().clone();
             *old = new;
         }

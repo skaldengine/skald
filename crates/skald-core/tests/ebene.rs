@@ -1,7 +1,7 @@
 //! Kleine 2D-Spiele aus Textdateien, ohne Bilder und ohne Grafikkarte.
 mod hilfe;
 
-use hilfe::{game, run};
+use hilfe::{game, puppe, run};
 use skald_core::script::Game;
 
 const SCENE: &str = r#"
@@ -111,4 +111,30 @@ fn a_seamless_change_keeps_speed_and_view() {
     assert_eq!(g.world.borrow().scene_name, "t");
     assert!((new.0.x - old.0.x + 2.0).abs() < 0.11 && (new.1 - old.1).length() < 1.1, "{new:?} after {old:?}");
     assert!((new.2.at.x - old.2.at.x + 2.0).abs() < 0.11 && new.2.zoom == 2.0, "{new:?} after {old:?}");
+}
+#[test]
+fn a_figure_of_parts_goes_back_with_its_bones() {
+    let scene = "[canvas]\n[[entity]]\nname = \"doll\"\nsprite = { image = \"doll\" }\n";
+    let a = game("ebene_puppe", &[("scenes/s.toml", scene), ("scripts/s.luau", "")]);
+    puppe::doll(&a);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    g.world.borrow_mut().begin_round();
+    g.eval("world:find('doll'):turn('arm', 25)").unwrap();
+    run(&mut g, &a, 10);
+    let whole = |g: &Game| {
+        let w = g.world.borrow();
+        let s = w.get(w.find("doll").unwrap()).unwrap().sprite.as_ref().unwrap();
+        format!("{:?} {:?}", s.rig, s.play)
+    };
+    let (kept, before) = (g.world.borrow().keep(), whole(&g));
+    let once = |g: &mut Game| {
+        g.eval("local d = world:find('doll'); d:turn('arm', 0); d:part('leg', false); d:play('walk')").unwrap();
+        run(g, &a, 20);
+        whole(g)
+    };
+    let first = once(&mut g);
+    assert!(first != before);
+    g.world.borrow_mut().go_back(&kept);
+    assert_eq!(whole(&g), before);
+    assert_eq!(once(&mut g), first, "it goes on differently");
 }
