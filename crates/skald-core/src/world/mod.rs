@@ -7,6 +7,7 @@ mod entity;
 mod event;
 mod instances;
 mod lights;
+mod place;
 mod plot;
 mod query;
 mod seam;

@@ -1,8 +1,8 @@
 //! `[[entity]]`: ein Ding in der Szene, seine Größe und sein Festkörper.
-use super::{FireDesc, LightDesc};
+use super::{FireDesc, LightDesc, Origin};
 use glam::{EulerRot, Quat, Vec3};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, sync::Arc};
 
 /// Größe: eine Zahl oder drei.
 #[derive(Clone, Copy, Deserialize, Serialize, Debug)]
@@ -64,6 +64,9 @@ pub struct EntityDesc {
     pub light: Option<LightDesc>,
     /// Feuer, das am Ding hängt, pos relativ zu ihm
     pub fire: Option<FireDesc>,
+    /// Zeile im Text, `None` für Dinge aus Skripten
+    #[serde(skip)]
+    pub origin: Option<Arc<Origin>>,
 }
 impl Default for EntityDesc {
     fn default() -> Self {
@@ -88,12 +91,19 @@ impl Default for EntityDesc {
             tags: vec![],
             light: None,
             fire: None,
+            origin: None,
         }
     }
 }
 impl EntityDesc {
     pub fn quat(&self) -> Quat {
         quat_deg(self.rot)
+    }
+    /// Ein Name, den es nur einmal geben darf. Teile eines Prefabs, das selbst keinen Namen hat, dürfen sich
+    /// wiederholen: Sonst ließe es sich nur einmal hinstellen.
+    pub fn has_own_name(&self) -> bool {
+        let part = self.origin.as_ref().is_some_and(|o| o.within.is_some());
+        !self.name.is_empty() && (!part || self.name.contains('/'))
     }
 }
 pub fn quat_deg(r: [f32; 3]) -> Quat {
