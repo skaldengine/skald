@@ -70,10 +70,12 @@ pub struct Text {
     pub align: f32,
     pub spacing: f32,
     pub shadow: f32,
+    /// Dicker machen: 0.1 rettet dünne Striche kleiner Schrift
+    pub weight: f32,
 }
 impl Default for Text {
     fn default() -> Self {
-        Self { size: 22.0, color: [1.0; 4], align: 0.0, spacing: 0.0, shadow: 0.6 }
+        Self { size: 22.0, color: [1.0; 4], align: 0.0, spacing: 0.0, shadow: 0.6, weight: 0.0 }
     }
 }
 
@@ -151,7 +153,7 @@ impl Ui {
             let (r, uv, adv) =
                 ([at + self.font.x0 * z, y - self.font.y0 * z, g.w * z, self.font.h * z], g.uv, g.adv * z);
             let i = self.item(r, s.color, 1);
-            (i.uv, i.soft) = (uv, s.shadow);
+            (i.uv, i.soft, i.param) = (uv, s.shadow, s.weight);
             at += adv + s.spacing;
         }
         w

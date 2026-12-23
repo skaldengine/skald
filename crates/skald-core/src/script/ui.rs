@@ -18,6 +18,7 @@ struct TextOpts {
     align: f32,
     spacing: f32,
     shadow: Option<f32>,
+    weight: f32,
 }
 impl TextOpts {
     fn text(&self) -> Text {
@@ -28,6 +29,7 @@ impl TextOpts {
             align: self.align,
             spacing: self.spacing,
             shadow: self.shadow.unwrap_or(d.shadow),
+            weight: self.weight,
         }
     }
 }

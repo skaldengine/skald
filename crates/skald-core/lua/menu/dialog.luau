@@ -36,18 +36,18 @@ function D.ask(o)
         local z = B.zoom()
         local w = math.min(860 * z, ui.width - 80)
         local text = if type(o.text) == "function" then o.text(p) else o.text or ""
-        local rows = #ui:wrap(text, 17 * z, w - 120)
+        local rows = #ui:wrap(text, 18 * z, w - 120)
         local h = (190 + rows * 30) * z
         local x, y = (ui.width - w) / 2, (1080 - h) / 2 + 12 * (1 - a)
         box(x, y, w, h, a)
         B.text(ui.width / 2, y + 52 * z, o.title, 25 * z, { align = 0.5, a = a, max = w - 60 })
-        for i, r in ui:wrap(text, 17 * z, w - 120) do
+        for i, r in ui:wrap(text, 18 * z, w - 120) do
             B.text(ui.width / 2, y + (72 + i * 30) * z, r, 16.5 * z, { align = 0.5, a = a, color = "dim" })
         end
         if o.time then
             local k = 1 - p.t / o.time
-            ui:rect(x + 40, y + h - 84 * z, w - 80, 3, B.col("text", 0.12 * a), 1.5)
-            ui:rect(x + 40, y + h - 84 * z, (w - 80) * k, 3, B.col("accent", a), 1.5)
+            ui:rect(x + 8, y + h - 5, w - 16, 3, B.col("text", 0.10 * a), 1.5)
+            ui:rect(x + 8, y + h - 5, (w - 16) * k, 3, B.col("accent", a), 1.5)
         end
         local bw = math.min(250 * z, (w - 80) / #o.choices - 16)
         local bx = ui.width / 2 - (#o.choices * (bw + 16) - 16) / 2

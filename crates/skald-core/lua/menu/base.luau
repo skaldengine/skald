@@ -6,7 +6,7 @@ local B = { stack = {}, a = 0, t = 0 }
 B.look = {
     accent = { 0.93, 0.70, 0.36 },
     text = { 0.94, 0.94, 0.92 },
-    dim = { 0.60, 0.61, 0.62 },
+    dim = { 0.70, 0.71, 0.72 },
     shade = { 0.012, 0.014, 0.018 },
     warn = { 0.95, 0.42, 0.30 },
     good = { 0.45, 0.80, 0.48 },
@@ -34,6 +34,9 @@ function B.sound(name)
 end
 
 -- Schrift --------------------------------------------------------------------
+-- Kleine Schrift verliert sonst ihre dünnen Striche
+function B.weight(size) return clamp((21 - size) * 0.016, 0, 0.13) end
+
 -- y ist die Mitte der Großbuchstaben. o: { align, color, a, max, spacing, shadow }
 function B.text(x, y, t, size, o)
     o = o or {}
@@ -47,6 +50,7 @@ function B.text(x, y, t, size, o)
     end
     local c = B.col(o.color or "text", o.a or 1)
     local s = { size = size, align = o.align or 0, color = c, spacing = sp, shadow = o.shadow or 0.25 }
+    s.weight = B.weight(size)
     ui:text(x, y + size * 0.5, t, s)
     return ui:measure(t, size, sp)
 end
@@ -54,7 +58,7 @@ end
 -- Absatz, liefert die Höhe
 function B.para(x, y, t, size, max, o)
     local line = size * 1.75
-    local rows = ui:wrap(t, size * 1.04, max)
+    local rows = ui:wrap(t, size * 1.1, max)
     for i, r in rows do
         B.text(x, y + (i - 1) * line, r, size, o)
     end
