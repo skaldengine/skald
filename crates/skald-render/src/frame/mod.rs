@@ -216,7 +216,7 @@ impl Renderer {
         let work = work::list(&self.res, &scene);
         p.geometry.record(cmd, &x, &work, self.n);
         cmd.join()?;
-        p.lighting.record(cmd, &x, &self.quality, p.geometry.visible(), self.n, &p.glass);
+        p.lighting.record(cmd, &x, &self.quality, p.geometry.visible().addr, self.n, &p.glass);
         if !p.reference.record(cmd, &x) {
             p.denoise.record(cmd, &x, self.quality.denoise);
         }
@@ -250,7 +250,7 @@ impl Renderer {
             anyhow::Ok(())
         })?;
         #[cfg(feature = "editor")]
-        p.editor.record(cmd, &x, things, p.geometry.visible(), eye.vp_clean, self.n);
+        p.editor.record(cmd, &x, things, p.geometry.visible().addr, eye.vp_clean, self.n);
         self.last = Last { vp: eye.vp_clean, inv: eye.vp.inverse(), cam: eye.pos };
         Ok(())
     }

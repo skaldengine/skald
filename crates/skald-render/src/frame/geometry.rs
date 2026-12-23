@@ -102,11 +102,6 @@ impl Geometry {
         });
     }
 
-    /// Adresse der Liste gezeichneter Cluster
-    pub fn visible(&self) -> u64 {
-        self.visible.addr
-    }
-
     fn push(&self, x: &Ctx, work: u64, work_count: u32) -> GeoPush {
         let (t, hz) = (x.t, &x.t.hzb);
         GeoPush {
