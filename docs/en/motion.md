@@ -11,6 +11,8 @@ What the engine adds to a recording:
 
 ## Import
 
+New to it? [Five minutes](own-characters.md#five-minutes-a-figure-from-mixamo-walks-in-your-game) go from a downloaded figure to one that walks in your game.
+
 ```sh
 skald import run.bvh --loop --credit "me, CC0"
 skald import pack.glb --motions --library pack
@@ -23,7 +25,8 @@ This writes `motions/<library>.skmo`, a packed file with any number of motions. 
 | Option | Default | |
 |---|---|---|
 | `--motions` | off | Only the animations of a glTF or FBX file, not its model. Without it a figure brings both. Always on for `.bvh` and `.vrma`. |
-| `--library NAME` | file name | Library to add to. A motion with the same name is replaced. |
+| `--no-motions` | off | The opposite: only the model |
+| `--library NAME` | file name | Library to add to. A motion with the same name is replaced. A library belongs to one skeleton: motions of another one go to `NAME_file`. |
 | `--range A,B` | everything | Only this part, in seconds |
 | `--loop` | off | Look for a part that repeats, and close the seam. Not needed for a motion that is one round from its first to its last frame |
 | `--bones FILE` | – | TOML file that assigns bones when the names are not recognised, for example `hips = "MyPelvis"` |
@@ -63,7 +66,7 @@ A recipe is a TOML file that builds a whole library. It shows later where every 
 
 ```toml
 library = "hero"
-folder = "cache/art/mocap"        # where the files are, from the project folder
+folder = "cache/art/mocap"        # where the files are, from the project folder. Without it, next to this file
 
 [source.jog]
 file = "jog.bvh"

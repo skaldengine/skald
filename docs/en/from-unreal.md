@@ -43,7 +43,7 @@ What is called what, how a day of work differs, and what is missing. For the eng
 | Nanite | How every model is drawn, see [Geometry](architecture.md#geometry). Characters and leaves too |
 | Lumen | Light is traced in hardware, always. There is no software way |
 | Virtual Shadow Maps | None needed, shadows are traced |
-| Material Editor | [`materials.toml`](materials.md), and [shaders of your own](shaders.md) as text. No graph |
+| Material Editor | [`materials.toml`](materials.md), and [shaders of your own](shaders.md) as text. No graph. [What is called what in a shader](first-shader.md#coming-from-another-engine) |
 | Niagara | [`effects/<name>.toml`](effects.md) and [`fx`](scripting.md#fx) in scripts, with [a shader of your own](shaders.md#particles) where the looks are not enough |
 | Render targets, simulation in materials | [`[[compute]]`](shaders.md#memory): a grid that all shaders can read |
 | Post Process Volume | [`[env]`](scene-format.md#env-light-weather-look), [moods](picture.md#moods) |

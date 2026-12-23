@@ -10,11 +10,16 @@ pub struct Kind {
     /// So heißt der Ordner
     #[serde(skip)]
     pub name: &'static str,
+    /// So heißt sie im Editor
+    pub title: String,
     /// Ein Satz für die Hilfe
     pub about: String,
     /// Erste Szene
     #[serde(default = "start")]
     pub scene: String,
+    /// `kind.jpg`, 480 × 270. Macht scripts/kind_pictures.py
+    #[serde(skip)]
+    pub picture: Picture,
     #[serde(skip)]
     pub files: Files,
     #[serde(default)]
@@ -34,14 +39,15 @@ fn start() -> String {
 type Text = &'static str;
 /// Pfad und Inhalt. Meist Text, bei 2D auch Bilder
 type Files = &'static [(Text, &'static [u8])];
-/// Name, `kind.toml`, Dateien
-const FOLDERS: &[(Text, Text, Files)] = include!(concat!(env!("OUT_DIR"), "/kinds.rs"));
+type Picture = Option<&'static [u8]>;
+/// Name, `kind.toml`, Bild, Dateien
+const FOLDERS: &[(Text, Text, Picture, Files)] = include!(concat!(env!("OUT_DIR"), "/kinds.rs"));
 
 /// Nach Namen geordnet. Dass sich jede lesen lässt, prüft der Test in `lib.rs`
 pub static KINDS: LazyLock<Vec<Kind>> = LazyLock::new(|| {
-    let read = |(name, about, files): &(Text, Text, Files)| {
+    let read = |(name, about, picture, files): &(Text, Text, Picture, Files)| {
         let k: Kind = toml::from_str(about).unwrap_or_else(|e| panic!("games/{name}/kind.toml: {e}"));
-        Kind { name, files, ..k }
+        Kind { name, picture: *picture, files, ..k }
     };
     FOLDERS.iter().map(read).collect()
 });

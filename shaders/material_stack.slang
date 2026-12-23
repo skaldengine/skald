@@ -21,7 +21,10 @@ struct StackLayer {
 };
 
 float term_value(uint b, float size, Work w, VOut v, float height) {
-    if (b == 4) return fbm3(v.local * size + w.i->variation * 37, 4) / .94;
+    if (b == 4) {
+        float foot = max(length(w.lx), length(w.ly)) * size;
+        return fbm_seen(v.local * size + w.i->variation * 37, 4, foot) / .94;
+    }
     float x = w.i->variation;
     if (b == 0) x = height;
     if (b == 1) x = lerp(w.n.y, w.s.n.y, .5);
@@ -45,7 +48,8 @@ void stack(inout Work w, VOut v) {
     float height = v.local.y * length(float3(w.i->m0.y, w.i->m1.y, w.i->m2.y));
     if (w.f->contact != nullptr && w.i->skinned == nullptr) {
         float2 h = contact_height(w.f, v.world.xz);
-        if (h.x > NO_GROUND) height = v.world.y - h.x;
+        float k = contact_share(w.f, v.world.xz, w.f->contact->size.y);
+        if (h.x > NO_GROUND) height = lerp(height, v.world.y - h.x, k);
     }
     for (uint i = 0; i < w.m.stack_n; i++) {
         StackLayer o = *(StackLayer*)(uint64_t(w.f->materials) + (w.m.stack + i) * sizeof(Material));

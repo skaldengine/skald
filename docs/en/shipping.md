@@ -5,6 +5,8 @@ skald build
 skald pack check "dist/My Game"
 ```
 
+In the [editor](editor.md#projects), *File* › *Build the game* does the same.
+
 `skald build` runs `check`, takes the player, which is the engine without its dev tools, and puts everything the game uses into `dist/<title>/`. The folder `art/` of a game, for scripts and files its models are made from, stays out. That needs a graphics card, because the assets are cooked in the process. The player comes with the engine. Only who has [built Skald from its sources](getting-started.md#build-from-source) needs Cargo here: then the player is compiled too, so that it contains the changes to the engine. `skald pack check` then reads the finished folder completely, as a last test before it goes out.
 
 All `.toml` and `.luau` files of the game folder come along, subfolders included, except `bots/` and `pictures/`. `pictures.toml` is there so that players can write a [report](graphics-cards.md#a-report-from-somebody-elses-computer) with `--report`. Of the models, textures and skies only those that a scene, a character or `preload` names. Recordings in `speech/` come along with their finished lip movements.

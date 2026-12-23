@@ -237,6 +237,21 @@ fn paces_follow_the_speed() {
 }
 
 #[test]
+fn a_blow_fades_out_even_with_seven_poses_per_second() {
+    let mut a = animator(&four(1.6), Kind::Horse);
+    let i = Input { scale: 1.0, ..Default::default() };
+    let chest = |a: &Animator| a.global[*a.rig.beast.as_ref().unwrap().spine.last().unwrap()].1;
+    a.solve(&i, 0.133, &flat, None);
+    let rest = chest(&a);
+    a.flinch(Vec3::X * 8.0);
+    a.beast.land(-6.0);
+    for k in 0..44 {
+        a.solve(&i, 0.133, &flat, None);
+        assert!(k < 40 || chest(&a).distance(rest) < 0.08, "{k}: {} {rest}", chest(&a));
+    }
+}
+
+#[test]
 fn turning_on_the_spot_steps() {
     let mut a = animator(&four(0.8), Kind::Dog);
     let r = run(&mut a, 4.0, flat, |t| (0.0, if t < 2.0 { 90.0 } else { 0.0 }));

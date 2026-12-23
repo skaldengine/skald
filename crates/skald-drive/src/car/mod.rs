@@ -6,6 +6,7 @@ mod gears;
 mod help;
 mod lean;
 mod led;
+mod mend;
 mod out;
 mod pose;
 mod shot;
@@ -148,6 +149,8 @@ pub struct Car {
     pub cap: f32,
     /// Was die Reifen im letzten kleinen Schritt halten konnten, N
     pub grip: [f32; 4],
+    /// Wo es zuletzt heil stand, vom Ursprung aus
+    safe: (Vec3, Quat),
 }
 
 impl Car {
@@ -225,6 +228,7 @@ impl Car {
             thirst: 1.0,
             cap: f32::MAX,
             grip: [0.0; 4],
+            safe: if pos.is_finite() && rot.is_finite() { (pos, rot) } else { (Vec3::ZERO, Quat::IDENTITY) },
             desc,
         }
     }

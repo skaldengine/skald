@@ -5,16 +5,19 @@
 
 /// Kleiner im Bild ist nichts mehr zu sehen
 static const float TINY = .35;
-/// Arten, die man so weit sieht, lichten sich nach hinten. Gegenstück: crates/skald-render/src/fields/meadow.rs
+/// Arten, die man so weit sieht, lichten sich nach hinten. Gegenstück: crates/skald-render/src/fields/far.rs
 static const float TALL = 1000;
+/// So viele Sekunden wächst ein Block heran, der zu spät kam. Gegenstück: fields/meadow.rs
+static const float GROW = .6;
 
 /// Im letzten Bild verdeckt, dort, wo es damals stand?
 bool hid(float3 c, float r) { return pc.f->reset == 0 && occluded(c, r, true); }
 
-/// Halbmesser eines Blocks mit allem, was darin schwankt oder ein Shader des Spiels hinausschiebt. Ferne Kronen sind breiter, siehe `look`
+/// Halbmesser eines Blocks mit allem, was darin schwankt oder ein Shader des Spiels hinausschiebt.
+/// Ferne Kronen sind breiter, siehe `look`
 float room(Field* f, uint k) {
     float r = f->blocks[k].w;
-    return (f->reaches != nullptr && f->reaches[k] >= TALL ? r * 1.25 : r) + .25 + f->reach;
+    return (f->marks != nullptr && f->marks[k].x >= TALL ? r * 1.25 : r) + .25 + f->reach;
 }
 
 /// Blöcke des Felds pc.level
@@ -27,20 +30,17 @@ void cull_blocks(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     float d = length(b.xyz - pc.f->cam) - b.w, r = room(f, k);
     if (!in_frustum(b.xyz, r)) return;
     if (f->far > 0 && d > f->far) return;
-    if (f->reaches != nullptr) {
+    if (f->marks != nullptr) {
         // Pflanzen: Jeder Block weiß, wie weit man etwas daraus sieht
-        float far = f->reaches[k];
+        float far = f->marks[k].x;
         if (d > (far < 0 ? -far * f->limit.x : far * f->limit.y)) return;
     }
-#ifndef OWN_ROOM
-    // Ganz verdeckt: Darüber entscheidet erst die neue Tiefe. Wie weit ein Shader des Spiels Ecken hinausschiebt, weiß
-    // ein Block nicht
+    // Ganz verdeckt: Darüber entscheidet erst die neue Tiefe
     if (hid(b.xyz, r)) {
         uint at = append(Q_LATE_BLOCKS, 1, 64);
         if (at < pc.w->max_nodes) pc.w->blocks[pc.w->max_nodes - 1 - at] = uint2(pc.level, k);
         return;
     }
-#endif
     uint at = append(Q_BLOCKS, 1, 1);
     if (at < pc.w->max_nodes) pc.w->blocks[at] = uint2(pc.level, k);
 }
@@ -186,13 +186,22 @@ void look(uint2 id, uint when) {
             // Die übrigen Bäume füllen einen Teil der Lücken
             s.girth *= 1 + .25 * saturate((d / (kind.far * kind.limit) - .4) / .6);
         }
-    } else if (gone > .8 && f->rt == 0) shrink = (1 - gone) * 5;
+    } else if (gone > .8) shrink = (1 - gone) * 5;
     if (f->fewer > 0) {
         // Schwache Karten: Weiter weg schrumpfen erst die einen, dann die anderen
         float luck = float(id.y * 0x9E3779B1 >> 16) / 65536;
         shrink *= saturate((1 - f->fewer * saturate((d - 7) / 12) - luck) * 9);
         if (shrink <= 0) return;
     }
+    if (f->marks != nullptr) {
+        float age = saturate((f->time - f->marks[id.y / 64].y) / GROW);
+        if (age <= 0) return;
+        shrink *= age * age * (3 - 2 * age);
+    }
+    // Auch was nur noch ein Punkt ist, ginge sonst auf einmal
+    float points = m->sphere.w * s.scale * pc.f->lod_px / (TINY * d);
+    if (points <= 1) return;
+    shrink *= min((points - 1) * 2, 1);
     // Hülle ohne Drehung: Kugel um den Ursprung, in der die des Netzes liegt
     float4 q = s.rot;
     float3 o = m->sphere.xyz * float3(s.girth, 1, s.girth);
@@ -201,10 +210,7 @@ void look(uint2 id, uint when) {
 #ifdef OWN_ROOM
     r += kind.reach;
 #endif
-    if (when != LATE) {
-        if (!in_frustum(c, r)) return;
-        if (m->sphere.w * s.scale * pc.f->lod_px < TINY * d) return;
-    }
+    if (when != LATE && !in_frustum(c, r)) return;
     bool hidden = when == FIRST ? hid(c + old.pos - s.pos, r) : occluded(c, r, false);
     if (when == FIRST && hidden) {
         uint at = append(Q_LATE_SEEDS, 1, 64);

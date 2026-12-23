@@ -41,7 +41,8 @@ static const float K_EYE = 15 / 255.;
 static const float K_FUR = 22 / 255.;
 // Autolack: x = Klarlack, y = Anteil Metall, z = Rauheit des Grundlacks, Emission = Flocken, siehe material_paint.slang
 static const float K_PAINT = 29 / 255.;
-// Stoff mit `fabric`: dazwischen, wie weich er ist, Emission = Flaum, siehe material_fabric.slang. Anderer: 64 / 255
+// Stoff mit `fabric`: dazwischen, wie weich er ist, z = Lauf der Fäden im Atlas, sonst 0,
+// Emission = Flaum, siehe material_fabric.slang. Anderer Stoff: 64 / 255
 static const float K_FABRIC = 36 / 255.;
 static const float K_FABRIC_SOFT = 58 / 255.;
 bool is_fabric(float w) { return w > 34.5 / 255. && w < 59.5 / 255.; }

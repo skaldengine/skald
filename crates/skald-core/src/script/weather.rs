@@ -76,6 +76,7 @@ pub fn readings(w: &Weather) -> Json {
 impl World {
     fn set_ground(&mut self, k: &str, v: f32) -> Result<()> {
         self.weather_desc()?;
+        ensure!(v.is_finite(), "world.weather.{k} has to be a number, not {v}");
         let w = &mut self.weather;
         match k {
             "wet" => w.ground_all(|w| w.wet = v.clamp(0.0, 1.0)),

@@ -120,11 +120,12 @@ Try the game with several players over a bad line in one process, look for open 
 
 ### `skald edit`
 
-Opens the [editor](editor.md) on the game chosen with `--game`: the running game in the middle, the panels around it. It writes the same files, and all commands of `skald dev` work against it.
+Opens the [editor](editor.md) on the game chosen with `--game`: the running game in the middle, the panels around it. It writes the same files, and all commands of `skald dev` work against it. Outside of a game it begins with the [window for projects](editor.md#projects).
 
 | Option | Default | |
 |---|---|---|
 | `--scene S` | the one opened last | |
+| `--projects` | off | Begin with the window for projects, also inside of a game |
 | `--mute` | off | No sound while playing |
 | `--script FILE` | | No window: run the [steps](editor.md#without-hands) in this JSON file and exit with 1 if one fails |
 | `--shot FILE` | | No window: picture of the whole editor at the end |
@@ -200,11 +201,11 @@ Compares fixed views with stored pictures. See [Comparing pictures](testing.md#c
 
 ### `skald car`
 
-`skald car list` names the cars of the game and the presets. `skald car test NAME [--chart out.png]` drives one over a test field in about a second: acceleration, top speed, braking distance, cornering, roll and balance. `skald car compare A B …` puts several side by side. See [Cars](cars.md#measuring-a-car).
+`skald car list` names the cars of the game and the presets. `skald car test NAME [--chart out.png]` drives one over a test field in about a second: acceleration, top speed, braking distance, cornering, roll and balance. `notes` in the answer says what limits it and what is missing. `skald car compare A B …` puts several side by side. See [Cars](cars.md#measuring-a-car).
 
 ### `skald track`
 
-`skald track show NAME [--car gt] [--out map.png]` lists length, corners and the lap time a car can reach, and draws a map coloured by speed. `skald track check NAME` finds kinks, corners tighter than the road is wide, steep places and ground that looks through. `skald track heights NAME [--from old.hgt] --to new.hgt` writes the height map again with the terrain laid against the road. `skald track beside NAME --from 300 --to 420 --every 6 --side right --gap 9` answers with `rows` for a [`[[place]]`](scene-format.md#place-many-things-one-line-each) beside the road: boards, banners, lamps. `--face` turns them to the `road`, to the `drivers` or `along`, `--raise` lifts them. See [Racing](racing.md).
+`skald track show NAME [--car gt] [--out map.png]` lists length, corners and the lap time a car can reach, and draws a map coloured by speed. Without `--car` it takes the only car of the game, or the `gt`. `skald track check NAME [--car gt]` finds kinks, corners tighter than the road is wide, steep places, parts of the road that meet, a grid without room, walls in the way, a pit lane on grass and ground that looks through, each with its place and what to do about it. `skald track heights NAME [--from old.hgt] --to new.hgt` writes the height map again with the terrain laid against the road. `skald track beside NAME --from 300 --to 420 --every 6 --side right --gap 9` answers with `rows` for a [`[[place]]`](scene-format.md#place-many-things-one-line-each) beside the road: boards, banners, lamps. `--face` turns them to the `road`, to the `drivers` or `along`, `--raise` lifts them. See [Racing](racing.md).
 ### `skald land`
 
 For [landscapes](land.md), without a window and without the graphics card. `--land NAME` chooses the file in `lands/`, otherwise the only one or that of the start scene is used.
@@ -311,7 +312,7 @@ Prints this documentation, which is part of the program. `skald docs topics` lis
 
 ### `skald recipe [name]`
 
-Examples of the engine's features: what is special in their files, and where the whole files are. Without a name it lists them. This works everywhere, no game is needed. In the repository of Skald the examples also run, and `--measure` takes their pictures and times on this computer. See [`skald recipe`](seeing.md#skald-recipe).
+Examples of the engine's features: what is special in their files, and where the whole files are. Without a name it lists them. This works everywhere, no game is needed. In the repository of Skald the examples also run, and `--measure` takes their pictures and times on this computer. The list ends with [shaders to take along](first-shader.md#ready-to-take-along): `skald recipe hologram --save` writes one into the game. See [`skald recipe`](seeing.md#skald-recipe).
 
 ### `skald example`
 

@@ -79,7 +79,7 @@ float2 view_uv(float3 d) {
     float l = asin(clamp(d.y, -1, 1));
     float v = .5 - .5 * sign(l) * sqrt(abs(l) / (PI * .5));
     v = (.5 + v * (VIEW_SIZE.y - 1)) / VIEW_SIZE.y;
-    return float2(atan2(d.z, d.x) / (2 * PI) + .5, v);
+    return float2(azimuth(d) / (2 * PI) + .5, v);
 }
 float3 view_dir(float2 uv) {
     float v = .5 - saturate((uv.y * VIEW_SIZE.y - .5) / (VIEW_SIZE.y - 1));

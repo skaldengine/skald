@@ -45,6 +45,8 @@ impl Way {
     /// Ein Auto fährt `dt` Sekunden, ohne auf Wände zu achten
     pub fn step(&self, v: &mut Vehicle, known: &BTreeMap<u32, u8>, w: &World, dt: f32) {
         let c = &mut v.car;
+        // Ohne Ort lässt sich auch kein Boden suchen
+        let ill = c.mend();
         let wanted = c.pedals;
         if v.held {
             c.pedals = Pedals { hand: 1.0, clutch: 1.0, brake: 0.0, ..wanted };
@@ -69,6 +71,7 @@ impl Way {
         };
         c.step(dt, &floor, &self.surfaces, &Air { wind: self.wind, draft: v.draft });
         c.pedals = wanted;
+        c.out.mended |= ill;
         v.soil(&self.surfaces, dt);
     }
     /// Was dabei gelernt wurde, gilt auch später
@@ -83,9 +86,9 @@ impl Way {
 impl Garage {
     pub(super) fn roll(&mut self, w: &mut World) {
         let dt = w.dt;
+        self.ghosts(w);
         let way = Way::new(self, w);
         for (id, v) in &mut self.cars {
-            v.ghost = (v.ghost - dt).max(0.0);
             if v.led {
                 let (pos, rot) = (v.car.origin(), v.car.s.rot);
                 w.phys.car_send(*id, pos, rot, Vec3::ZERO, Vec3::ZERO);
@@ -105,6 +108,8 @@ impl Garage {
             }
             let (from, turned) = (v.car.s.pos, v.car.s.rot);
             way.step(v, &self.known, w, dt);
+            // Umgesetzt, nicht gefahren
+            let (from, turned) = if v.car.out.mended { (v.car.s.pos, v.car.s.rot) } else { (from, turned) };
             // Mittleres Tempo über die kleinen Schritte: Damit landet der Körper der Engine genau hier
             let vel = ((v.car.s.pos - from) / dt as f64).as_vec3();
             let spin = spin_between(turned, v.car.s.rot, dt);

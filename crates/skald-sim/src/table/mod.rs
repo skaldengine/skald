@@ -190,6 +190,26 @@ impl Table {
         self.free.push(row as u32);
         self.count -= 1;
     }
+    /// Eine Zeile so belegen wie dort, wo gerechnet wird. `true`: Hier ist jetzt etwas anderes als vorher
+    pub(crate) fn claim(&mut self, row: usize, turn: u16, live: bool) -> bool {
+        while self.rows() <= row {
+            self.cols.iter_mut().for_each(Column::grow);
+            self.turn.push(1);
+            self.live.push(0);
+        }
+        let was = self.is_live(row);
+        let new = was != live || self.turn[row] != turn;
+        if new && live {
+            self.cols.iter_mut().for_each(|c| c.reset(row));
+        }
+        (self.turn[row], self.live[row]) = (turn, live as u32);
+        self.count = self.count + live as usize - was as usize;
+        new
+    }
+    /// Danach wieder selbst Zeilen vergeben
+    pub(crate) fn refree(&mut self) {
+        self.free = (0..self.rows()).rev().filter(|r| self.live[*r] == 0).map(|r| r as u32).collect();
+    }
     #[inline]
     pub fn id(&self, row: usize) -> Id {
         Id::new(row, self.turn[row])

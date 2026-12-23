@@ -152,7 +152,7 @@ impl Around<'_> {
             airborne: lean.is_some() || !c.grounded && !st.sliding,
             second: c.desc.weapon.as_ref().map_or(0.115, |w| w.second),
             on: st.on,
-            go: Go { want: c.want, accel: c.grip(), face: c.heading.take(), up: real.y },
+            go: Go { want: c.wish(), accel: c.grip(), face: c.heading.take(), up: real.y },
             narrow: c.travel.as_ref().map_or(0.0, |t| t.narrow),
             hold: lean.map(|l| l.0).or(c.marks.hands),
             afloat: lean.map_or(0.0, |l| l.1),

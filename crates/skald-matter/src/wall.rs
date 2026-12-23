@@ -101,33 +101,40 @@ pub fn cinder_block(l: &Look) -> Surface {
         Texel::new(c * (0.72 + 0.28 * on) * (1.0 - 0.4 * stain), 0.35 + (h - 0.35) * on, 0.93)
     })
 }
-/// Beton ohne Form: Farbe, Höhe, Rauheit
-fn cast(t: Tile, p: Vec2, l: &Look, tone: Vec3) -> Texel {
+/// Beton ohne Form: Farbe, Höhe, Rauheit. `size`: Kante der Kachel in Metern, Lunker haben überall ihre wahre Größe
+fn cast(t: Tile, p: Vec2, l: &Look, tone: Vec3, size: f32) -> Texel {
     let (big, mid, fine) =
         (t.fbm(p, [3; 2], 6, 0.6, 31), t.fbm(p, [17; 2], 5, 0.6, 32), t.fbm(p, [150; 2], 3, 0.6, 33));
     // Lunker: wenige große, dazu feine Poren in Nestern. Jeder hat seine eigene Größe, keiner ist kreisrund
     let q = t.warp(p, 90, 0.0022, 38);
-    let (a, _, id) = t.cells(q, 23, 34);
-    let (b, _, id2) = t.cells(q, 96, 39);
+    let (many, few) = ((size / 0.035).round(), (size / 0.11).round());
+    let (a, _, id) = t.cells(q, few as i32, 34);
+    let (b, _, id2) = t.cells(q, many as i32, 39);
+    // Loch mit dem Halbmesser r in Metern, d von der Mitte. Ist es kleiner als ein Bildpunkt, bleibt ein blasser Fleck
+    let dot = size / l.px as f32;
+    let pore = |d: f32, r: f32| {
+        let soft = (0.5 * r).max(dot);
+        st(r + 0.5 * soft, r - 0.5 * soft, d) * (2.0 * r / dot).min(1.0).powi(2)
+    };
     let nest = st(-0.05, 0.30, big + 0.6 * mid);
-    let wide = 0.02 + 0.16 * ((id - 0.86).max(0.0) / 0.14).powi(3);
-    let large = st(wide, wide * 0.55, a) * st(0.86, 0.87, id);
-    let small = st(0.17 * id2, 0.09 * id2, b) * st(0.72, 0.76, id2) * nest;
-    let hole = large.max(0.75 * small);
+    let wide = 0.0015 + 0.0045 * ((id - 0.86).max(0.0) / 0.14).powi(3);
+    let large = pore(a * size / few, wide) * st(0.86, 0.87, id);
+    let small = pore(b * size / many, 0.0024 * id2) * st(0.76, 0.80, id2) * nest;
+    let hole = large.max(0.7 * small);
     let run = st(0.12, 0.60, t.fbm(p, [18, 2], 5, 0.6, 35)) * l.wear;
     let hair = st(0.985, 0.998, t.ridge(t.warp(p, 6, 0.05, 36), [2; 2], 3, 0.4, 37)) * st(0.35, 0.7, l.wear);
-    let c = tone * (0.98 + 0.24 * big + 0.16 * mid + 0.10 * fine) * (1.0 - 0.7 * hole) * (1.0 - 0.38 * run);
-    let h = 0.6 + 0.12 * big + 0.08 * mid + 0.05 * fine - 0.5 * hole - 0.5 * hair;
+    let c = tone * (0.98 + 0.24 * big + 0.16 * mid + 0.10 * fine) * (1.0 - 0.5 * hole) * (1.0 - 0.38 * run);
+    let h = 0.6 + 0.12 * big + 0.08 * mid + 0.05 * fine - 0.4 * hole - 0.5 * hair;
     Texel::new(c * (1.0 - 0.6 * hair), h, 0.80 + 0.08 * mid + 0.08 * run)
 }
 pub fn concrete(l: &Look) -> Surface {
     let (t, tone) = (l.tile(26), l.tone(0.36, 0.35, 0.33));
-    Surface::new(l.px, 2.5, 0.010, |p| cast(t, p, l, tone))
+    Surface::new(l.px, 2.5, 0.010, |p| cast(t, p, l, tone, 2.5))
 }
 pub fn concrete_boards(l: &Look) -> Surface {
     let (t, tone) = (l.tile(27), l.tone(0.36, 0.35, 0.335));
     Surface::new(l.px, 2.0, 0.012, |p| {
-        let c = cast(t, p, l, tone);
+        let c = cast(t, p, l, tone, 2.0);
         let b = bond(p, [1, 14], 0.0, 2.0);
         let grain = t.fbm(p + Vec2::new(b.rnd(1), 0.0), [5, 150], 3, 0.55, 2);
         let ring = t.ridge(p + Vec2::new(b.rnd(2), 0.0), [3, 60], 2, 0.5, 3);
@@ -143,14 +150,14 @@ pub fn concrete_boards(l: &Look) -> Surface {
 pub fn concrete_panels(l: &Look) -> Surface {
     let (t, tone) = (l.tile(28), l.tone(0.42, 0.415, 0.40));
     Surface::new(l.px, 3.0, 0.014, |p| {
-        let c = cast(t, p, l, tone);
+        let c = cast(t, p, l, tone, 3.0);
         let b = bond(p, [2, 3], 0.0, 3.0);
         let seam = st(0.010, 0.006, b.edge);
-        // Vier Ankerlöcher je Platte
+        // Vier Ankerlöcher je Platte, gut zwei Zentimeter weit
         let d = (b.at - 0.5).abs() - Vec2::new(0.30, 0.26);
         let r = (d * Vec2::new(1.5, 1.0)).length();
-        let hole = st(0.024, 0.020, r);
-        let rim = st(0.036, 0.030, r) - hole;
+        let hole = st(0.0135, 0.0100, r);
+        let rim = st(0.024, 0.018, r) - hole;
         Texel {
             col: c.col * (0.92 + 0.14 * b.rnd(1)) * (1.0 - 0.75 * seam.max(hole)),
             h: 0.8 + 0.12 * (c.h - 0.6) - 0.7 * seam - 0.6 * hole - 0.06 * rim,

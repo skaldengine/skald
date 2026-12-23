@@ -10,9 +10,13 @@ mod immer;
 #[allow(dead_code)]
 #[path = "../laufen/hilfe.rs"]
 mod mensch;
+mod paar;
 mod rennen;
+mod stadt;
 mod stimme;
 mod wagen;
+mod wand;
+mod weg;
 mod zurueck;
 
 use skald_asset::MeshInfo;

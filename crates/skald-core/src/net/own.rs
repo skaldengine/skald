@@ -120,6 +120,8 @@ impl Step {
 #[derive(Default)]
 pub struct Own {
     pub ent: Option<u32>,
+    /// Neuester Stand beim Server: Schritt, und was darüber kam, bis es jemand liest
+    pub pin: Option<(u32, Option<Vec<u8>>)>,
     steps: VecDeque<Step>,
     /// Alle Eingaben, die der Server noch nicht bestätigt hat
     pub open: VecDeque<Press>,
@@ -141,7 +143,7 @@ const MOST: usize = 90;
 
 impl Own {
     pub fn reset(&mut self) {
-        (self.ent, self.steps) = (None, VecDeque::new());
+        (self.ent, self.steps, self.pin) = (None, VecDeque::new(), None);
         self.open.clear();
     }
     /// Der Spieler hat jetzt diese Figur. Die alte gehört wieder ganz dem Server

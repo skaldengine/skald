@@ -37,6 +37,10 @@ fn a_wrong_function_or_value_is_named_with_its_line() {
     assert!(bad("\nvoid surface(inout Surface s) {}").contains("line 2"));
     assert!(bad("struct Values {\n double a;\n};").contains("line 2"));
     assert!(bad("struct Values {\n float a = b;\n};").contains("plain numbers"));
+    assert!(bad("void surface(Surface s, Point p, Values v) {}").contains("inout"));
+    assert!(bad("struct Values {}\nbool hole(Point p, Values v) { return true; }").contains("empty"));
+    let s = Shelf::read(vec![file("puls", "void surfaces(inout Surface s, Point p, Values v) {}")]).unwrap();
+    assert!(s.get("puls").unwrap_err().to_string().contains("spelling"));
 }
 #[test]
 fn includes_keep_the_lines_of_their_files() {
@@ -83,6 +87,68 @@ fn a_veil_takes_a_surface_but_no_hole() {
     s.check(&mat(r#"{"veil": {}, "shader": "shield"}"#)).unwrap();
     assert!(s.check(&mat(r#"{"veil": {}, "shader": "net"}"#)).unwrap_err().to_string().contains("s.opacity"));
     assert!(s.check(&mat(r#"{"glass": {}, "shader": "shield"}"#)).unwrap_err().to_string().contains("glass"));
+}
+#[test]
+fn the_ground_takes_a_surface_and_says_why_nothing_else() {
+    let s = Shelf::read(vec![
+        file("moss", "void surface(inout Surface s, Point p, Values v) { s.color.g = 1; }\n"),
+        file("wave", "float3 move(Point p, Values v) { return 0; }\n"),
+    ]);
+    let s = s.unwrap();
+    let mat = |t: &str, ground: bool| {
+        let d = serde_json::from_str::<crate::res::MaterialDesc>(t).unwrap();
+        vec![("m".to_string(), crate::res::MaterialDesc { ground, ..d })]
+    };
+    s.check(&mat(r#"{"shader": "moss"}"#, true)).unwrap();
+    s.check(&mat(r#"{"special": "terrain", "shader": "moss"}"#, false)).unwrap();
+    let why = |t: &str, ground: bool| s.check(&mat(t, ground)).unwrap_err().to_string();
+    assert!(why(r#"{"shader": "wave", "reach": 0.1}"#, true).contains("feet and wheels"));
+    assert!(why(r#"{"special": "skin", "shader": "moss"}"#, false).contains("skin"));
+    assert!(why(r#"{"special": "paint", "shader": "moss"}"#, false).contains("clear coat"));
+    assert!(s.own().unwrap().made["own_land.slang"].contains("resolve_land_own"));
+}
+#[test]
+fn a_decal_has_a_function_of_its_own() {
+    let s = Shelf::read(vec![
+        file("rune", "void decal(inout Surface s, Point p, Values v) { s.glow = p.age; }\n"),
+        file("moss", "void surface(inout Surface s, Point p, Values v) { s.color.g = 1; }\n"),
+        file("flat", "void decal(float2 at) {}\n"),
+    ]);
+    let s = s.unwrap();
+    assert_eq!(s.shaders.len(), 2);
+    let mat = |t: &str| vec![("m".to_string(), serde_json::from_str::<crate::res::MaterialDesc>(t).unwrap())];
+    s.check(&mat(r#"{"decal": {}, "shader": "rune"}"#)).unwrap();
+    let why = |t: &str| s.check(&mat(t)).unwrap_err().to_string();
+    assert!(why(r#"{"decal": {}, "shader": "moss"}"#).contains("void decal"));
+    assert!(why(r#"{"shader": "rune"}"#).contains("void surface"));
+    let o = s.own().unwrap();
+    assert!(o.made["own_game.slang"].contains("own::s_rune::decal(s, p"));
+    assert!(o.made["own_stuck.slang"].starts_with("#define OWN_DECALS\n#include \"geometry.slang\""));
+    assert!(o.made["own_land.slang"].contains("#define OWN_DECALS"));
+    // Ohne so eine Funktion weiß niemand etwas davon
+    let o = own(vec![file("moss", "void surface(inout Surface s, Point p, Values v) {}\n")]);
+    assert!(!o.made.contains_key("own_stuck.slang") && !o.made["own_land.slang"].contains("OWN_DECALS"));
+}
+#[test]
+fn water_costs_the_rest_of_the_picture_nothing() {
+    let s = Shelf::read(vec![
+        file("lava", "void water(inout Water w, Point p, Values v) { w.glow = 1; }\n"),
+        file("flat", "void water(inout float4 c, float2 at) {}\n"),
+    ]);
+    let s = s.unwrap();
+    assert_eq!(s.shaders.len(), 1);
+    let o = s.own().unwrap();
+    assert_eq!(o.twins.keys().collect::<Vec<_>>(), ["water.slang:shade_water"]);
+    let text = &o.made["own_water.slang"];
+    assert!(text.starts_with("#define OWN_WATER\n") && !text.contains("#define OWN\n"));
+    assert!(o.made["own_game.slang"].contains("case 1: own::s_lava::water(w, p"));
+    assert!(o.made["own_check.slang"].contains("own_water_of"));
+    s.fits(Hook::Water, "lava", &Shade::new()).unwrap();
+    // Wer nur Materialien hat, sieht sie im Spiegel des Wassers, mehr nicht
+    let o = own(vec![file("moss", "void surface(inout Surface s, Point p, Values v) {}\n")]);
+    assert!(o.made["own_water.slang"].starts_with("#define OWN\n") && !o.made["own_game.slang"].contains("own_pool"));
+    let e = Shelf::read(vec![file("sea", "void water(Water w, Point p, Values v) {}\n")]).unwrap_err();
+    assert!(format!("{e:#}").contains("the water stays as it was"));
 }
 #[test]
 fn a_step_with_memory_finds_its_grid_by_name() {

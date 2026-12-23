@@ -21,7 +21,7 @@ local function rate(g, p, x, fresh)
     local sum, close = rand(0, 1.5), math.huge
     local mates, n = 0, 0
     for _, q in g.players do
-        if q == p or not q.alive or not q.e then continue end
+        if q == p or not q.alive or not q.e or not q.e.alive then continue end
         local d = dist(q.e.pos, x.pos)
         if math.abs(q.e.pos.y - x.pos.y) > 2.5 then d += 5 end
         if d < 1.1 then return -200, { taken = q.name } end

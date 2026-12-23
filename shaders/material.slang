@@ -52,7 +52,8 @@ void object(inout Work w, VOut v) {
     if (w.m.wear > 0) wear(w, v);
     if (w.i->scars != 0) scars(w, v);
     if (w.m.moss > 0 && w.dist < 160)
-        grow(w.f, w.s, v.place, w.n, w.wx, w.wy, v.color.r, w.m.moss, w.dist, w.i->snow > .05 ? .75 : .12);
+        grow(w.f, w.s, v.place, w.n, w.wx, w.wy, v.color.r, w.m.moss, w.dist, w.i->snow > .05 ? .75 : .12,
+            smoothstep(160, 110, w.dist));
     w.s.ao *= v.color.r;
     w.s.base *=
         lerp(.82, 1.18, v.color.b) * lerp(float3(1), w.i->tint.rgb, w.i->tint.a) * varied(w);
@@ -126,8 +127,9 @@ GOut shade(VOut v) {
     w.geo = ng;
     bool soil = (w.m.flags & M_TERRAIN) != 0;
     if (soil) {
-    } else if ((w.i->flags & I_WIND) != 0 && w.dist > 22 && (w.m.flags & (M_UV_A | M_LAYER_B | M_OWN)) == 0)
-        foliage_far(w, v);
+    } else if ((w.i->flags & I_WIND) != 0 && w.dist > 20 + 5 * DITHER
+        && (w.m.flags & (M_UV_A | M_LAYER_B | M_OWN)) == 0)
+        foliage_far(w, v); // Der Wechsel ist gestreut, sonst liefe er als Kante durch jeden Busch
     else if ((w.m.flags & M_BODY) != 0)
         body(w, v);
     else
@@ -135,6 +137,9 @@ GOut shade(VOut v) {
     if ((w.i->flags & I_WIND) != 0 && w.m.sss > 0 && w.dist > 35) crown(w, v);
     if (w.i->dirt != 0) dirty(w, v);
     stand(w, v, soil);
+#ifdef OWN
+    if (soil) own_shade(w, v);
+#endif
     if (f->decals_n != 0 || (w.i->flags >> 16 & 31) != 0) decals(w, v);
     if (w.i->wet.x >= 1) wet_body(w, v);
     if (f->water_map != NONE) wet_shore(w, v);
@@ -142,7 +147,7 @@ GOut shade(VOut v) {
     weathered(w, v);
     if (RICH) {
         paint_done(w, v);
-        fabric_done(w);
+        fabric_done(w, v);
     }
     // Normalen dürfen nicht hinter die Fläche zeigen
     float nv = dot(w.s.n, w.view);

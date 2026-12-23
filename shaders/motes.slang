@@ -29,7 +29,8 @@ V motes_vs(uint vi: SV_VertexID) {
     float grain = rnd(s), ph = rnd(s) * 6.28, t = f->time;
     // Drei Kästen um die Kamera, damit nahe Körner nicht zu dicht und ferne nicht zu dünn stehen
     float box = n % 4 == 0 ? 3 : n % 4 == 1 ? 7 : 16;
-    float3 p = r * box + float3(f->wind * .06, -.012 - .02 * grain, f->wind * .03) * t;
+    float2 way = f->air->drift * float2(.0375, .04689);
+    float3 p = r * box + float3(way.x, -(.012 + .02 * grain) * t, way.y);
     p += .10 * float3(sin(t * .31 + ph), sin(t * .23 + ph * 2.1) * .7, cos(t * .27 + ph * 1.3));
     p = f->cam + (frac((p - (f->cam - f->origin)) / box) - .5) * box;
     float dust = pc.dust;

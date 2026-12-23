@@ -3,12 +3,13 @@ use super::{
     R,
     access::{V3, attempt, with},
     entity::Ent,
-    error::bad,
+    error::{bad, err},
+    shade::values,
     world::WorldU,
 };
 use crate::{basin::Pool, world::World};
 use glam::Vec3;
-use mlua::{Lua, UserData, UserDataFields, UserDataMethods};
+use mlua::{Lua, LuaSerdeExt, UserData, UserDataFields, UserDataMethods, Value};
 
 /// Ein Gewässer der Szene, gefunden über seinen Namen
 struct PoolU(String);
@@ -60,6 +61,14 @@ impl UserData for PoolU {
         // Dünung verstärken oder beruhigen: 1 = wie in der Szene
         m.add_method("swell", |lua, p, (k, seconds): (f32, Option<f32>)| {
             change(lua, p, |p| if p.rouse(k, seconds.unwrap_or(0.0)) { Ok(()) } else { bad("this water has no swell") })
+        });
+        // Werte für seinen Shader. Ohne Tabelle: was Skripte gesetzt haben
+        m.add_method("shade", |lua, p, v: Option<Value>| {
+            if let Some(s) = values(lua, "pool:shade", v)? {
+                attempt(lua, |w| w.shade_water(&p.0, s).map_err(|e| err(e.context("pool:shade"))))?;
+            }
+            let now = with(lua, |w| w.shades.waters.get(&p.0).cloned())?;
+            now.map_or(Ok(Value::Nil), |s| lua.to_value(&s))
         });
         // Zulauf oder Abfluss, Kubikmeter je Sekunde
         m.add_method("spring", |lua, p, (n, rate): (String, f32)| {

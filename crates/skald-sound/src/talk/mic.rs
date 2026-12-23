@@ -31,6 +31,8 @@ impl Mic {
         let (bad, name) = (lost.clone(), name.to_string());
         std::thread::Builder::new().name("microphone".into()).spawn(move || match start(&name, tx, &bad) {
             Ok(stream) => {
+                // Auf manchen Systemen läuft es schon, sobald es offen ist
+                let _ = stream.pause();
                 while let Ok(on) = told.recv() {
                     // Was sich nicht anhalten lässt, wird ganz zugemacht
                     if (if on { stream.play() } else { stream.pause() }).is_err() {

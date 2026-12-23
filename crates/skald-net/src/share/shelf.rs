@@ -24,6 +24,10 @@ pub struct Thing {
     pub who: u64,
     /// Wem es gehört. Ihm eilt es damit am meisten
     pub owner: Option<usize>,
+    /// Vor wem es gerade verborgen ist, ein Bit je Platz: Der erfährt nur, was in [`Plan::open`] steht
+    pub veiled: u64,
+    /// Seit wann das gilt, was auch der erfährt
+    pub(super) told: u32,
     /// Änderungen: ab welchem Schritt galt was. Die letzte ist der jetzige Stand
     pub(super) past: Past,
 }
@@ -101,7 +105,8 @@ impl Shelf {
     fn lay(&mut self, id: u16, plan: usize, birth: Birth) {
         let past = [(self.now, self.plans[plan].blank())].into();
         let (pos, who, owner) = (Vec3::ZERO, u64::MAX, None);
-        self.things[id as usize] = Some(Thing { plan, birth, born: self.now, pos, who, owner, past });
+        let (veiled, born) = (0, self.now);
+        self.things[id as usize] = Some(Thing { plan, birth, born, pos, who, owner, veiled, told: born, past });
         let g = &mut self.grids[plan];
         g.add(id, g.cell(pos));
         self.touch(id);
@@ -131,9 +136,6 @@ impl Shelf {
     pub fn get(&self, id: u16) -> Option<&Thing> {
         self.things.get(id as usize)?.as_ref()
     }
-    fn get_mut(&mut self, id: u16) -> Option<&mut Thing> {
-        self.things.get_mut(id as usize)?.as_mut()
-    }
     /// Wo es ist, wer es sehen darf und wem es gehört
     pub fn place(&mut self, id: u16, pos: Vec3, who: u64, owner: Option<usize>) {
         let Some(t) = self.things.get_mut(id as usize).and_then(Option::as_mut) else { return };
@@ -153,6 +155,14 @@ impl Shelf {
             self.touch(id);
         }
     }
+    /// Vor diesen Plätzen ist es ab jetzt verborgen, ein Bit für jeden. Nur bei Sorten mit [`Plan::hide`]
+    pub fn veil(&mut self, id: u16, from: u64) {
+        let Some(t) = self.things.get_mut(id as usize).and_then(Option::as_mut) else { return };
+        if t.veiled != from && self.plans[t.plan].veil.is_some() {
+            t.veiled = from;
+            self.touch(id);
+        }
+    }
     /// Alles, was jemand an der Stelle `eye` zu sehen bekommen könnte. Manches kommt zweimal
     pub(super) fn near(&self, eye: Vec3, f: &mut dyn FnMut(u16)) {
         self.owned.iter().for_each(|id| f(*id));
@@ -169,7 +179,10 @@ impl Shelf {
     /// Stand am jetzigen Schritt
     pub fn put(&mut self, id: u16, cells: &[i32]) {
         let now = self.now;
-        let Some(t) = self.get_mut(id) else { return };
+        let Some(t) = self.things.get_mut(id as usize).and_then(Option::as_mut) else { return };
+        if self.plans[t.plan].told().any(|f| t.now()[f.span()] != cells[f.span()]) {
+            t.told = now;
+        }
         match t.past.back_mut() {
             Some(p) if *p.1 == *cells => return,
             Some(p) if p.0 == now => p.1 = cells.into(),

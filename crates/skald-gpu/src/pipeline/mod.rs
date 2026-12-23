@@ -106,14 +106,15 @@ impl Pipelines {
         }
         p
     }
-    /// Ab jetzt wird sie gebraucht. Beim ersten Mal baut das, danach kostet es nichts
-    pub fn wake(&mut self, p: Pipe) -> Result<()> {
-        if !self.asleep.remove(&p.0) {
+    /// Ab jetzt werden sie gebraucht. Beim ersten Mal baut das, alle nebeneinander, danach kostet es nichts
+    pub fn wake(&mut self, all: impl Iterator<Item = Pipe>) -> Result<()> {
+        let new: Vec<Pipe> = all.filter(|p| self.asleep.remove(&p.0)).collect();
+        if new.is_empty() {
             return Ok(());
         }
         let r = self.refresh().map(drop);
         // Ging es schief, gibt es sie noch nicht, und niemand darf sie benutzen
-        if self.get(p) == vk::Pipeline::null() {
+        for p in new.into_iter().filter(|p| self.raw[p.0].1 == vk::Pipeline::null()) {
             self.asleep.insert(p.0);
         }
         r

@@ -35,7 +35,8 @@ void ground_plan(inout Work w, inout VOut v) {
     if (k < .01) return;
     if (s.rut > 0 && w.dist < 160) {
         float x = max(s.half_width + min(d, 0), 0) + rag * .35;
-        float rut = exp(-sq((x - s.rut) / .2)), mid = exp(-sq(x / (s.rut * .5)));
+        float seen = smoothstep(160, 110, w.dist);
+        float rut = exp(-sq((x - s.rut) / .2)) * seen, mid = exp(-sq(x / (s.rut * .5))) * seen;
         w.s.base *= 1 - .1 * rut;
         k *= 1 - mid * saturate(.35 + rag * 1.6);
         v.color.r *= 1 - .22 * rut * k;

@@ -56,7 +56,7 @@ return function(B, tools)
         end
         -- Namen der eigenen Leute
         for _, q in g.players do
-            if q ~= p and q.alive and p.team ~= "" and q.team == p.team then
+            if q ~= p and q.alive and q.e.alive and p.team ~= "" and q.team == p.team then
                 local x, y, seen = B.project(q.e.smooth_pos + v3(0, 2.05, 0))
                 if seen then
                     local d = vector.magnitude(q.e.pos - cam.pos)

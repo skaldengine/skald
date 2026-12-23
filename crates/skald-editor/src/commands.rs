@@ -3,8 +3,11 @@ use crate::{action::Action, edits, play, theme::icons, tour};
 
 /// Reihenfolge wie im Menü
 pub const LISTS: &[&[Action]] = &[
+    crate::projects::menu::ACTIONS,
     edits::FILE,
+    crate::scenes::ACTIONS,
     crate::import::ACTIONS,
+    crate::projects::settings::ACTIONS,
     crate::tabs::ACTIONS,
     FILE,
     edits::EDIT,

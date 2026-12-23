@@ -60,6 +60,7 @@ function draw() game:draw() end
 | `take`, `zone_mode`, `turn` | 2.5, `"all"`, 60 | Mode `zone`: seconds one alone needs to take a zone, which zones count, seconds until the next one with `"turn"` |
 | `recall` | 18 | Mode `flag`: seconds until a dropped flag is back home by itself |
 | `attack` | first team | Mode `bomb`: who plants |
+| `hidden` | true | Over a line nobody is sent enemies they can neither see nor hear, see [What a player knows](#what-a-player-knows) |
 | `ground` | false | true: heights of `pos` in this file count from the ground of the [landscape](land.md) |
 
 `[player]`: `character` is the figure of everybody, `stats` what every [shooter](weapons.md) starts with, for example `{ hp = 100, armour = 25 }`. A team can have its own `character`, and `paint`: other materials for the same figure, `paint = { jacket = "jacket_teal" }`. `[bomb]`: `plant`, `defuse`, `fuse` in seconds, `radius`, `damage`, `model`.
@@ -68,7 +69,7 @@ function draw() game:draw() end
 
 ### Places check themselves
 
-In a scene with [`[nav]`](ai.md#nav-in-the-scene-file) `skald check` tries every `[[spawn]]`, `[[zone]]`, `[[flag]]` and `[[site]]` of the matches its script plays, the ones that follow each other, those with `like` on one of them, and the `[[nav.spot]]` of the scene:
+In a scene with [`[nav]`](ai.md#nav-in-the-scene-file) `skald check` tries every `[[spawn]]`, `[[zone]]`, `[[flag]]` and `[[site]]` of the matches its script plays, the ones that follow each other, those with `like` on one of them that bring no `[[spawn]]` of their own (they belong to another map), and the `[[nav.spot]]` of the scene:
 
 ```
 matches/depot.toml:41: [[spawn]] 3: nobody can stand there: it lies in something solid, under the ground or where there is no ground. The nearest free place is pos = [6.35, 0, -2.1]
@@ -189,7 +190,20 @@ What happens where:
 
 [Vehicles](weapons.md#vehicles) need the tag `match_ride` in the scene. The server drives them, so the steering answers after one trip there and back, and each machine makes the vehicle with `ride.new` itself.
 
-Pings are sent only to the own team. Everybody knows where everybody stands, also behind walls, so a changed program can show it.
+### What a player knows
+
+The server computes everything that counts: shots, ammunition, reload, spread, range, cooldowns, movement. A client sends only its input. It is also told only what its player could notice: enemies whom nobody sees and hears are not sent, so a changed program has nothing to show. Own people are always known. How far something gives away the place of whoever did it stands in the match file:
+
+| `[hear]` | Default | |
+|---|---|---|
+| `shot` | 4 | Times the `noise` of the [weapon](weapons.md), in metres: 160 m for one with 40, nothing for one with 0 |
+| `step` | 18 | Metres for steps, 1.4 times as far for somebody who runs. Whoever ducks or walks very slowly is silent |
+| `ability` | 60 | Metres for an ability on oneself. What flies or stays somewhere is told to everybody |
+| `ride` | 70 | Metres for a moving vehicle |
+
+Whoever falls is seen by all for a moment, and sees who it was. In demolition the defenders do not learn who carries the charge, where it is planned and where it lies until one of them sees it. After the end of a match nothing is secret. `hidden = false` at the top of the match file switches all of this off. Pings are sent only to the own team. How it works: [Nothing to find behind a wall](networking.md#nothing-to-find-behind-a-wall).
+
+Where an enemy cannot be seen on a client, `e.net.hidden` is true, and `e.pos` is where they were last seen. A display of your own that shows enemies has to look at it.
 
 Try it without other people: `skald net sim --players 4 --loss 5 --delay 80 --scene arena`, or in a [bot](testing.md) with `-- net: players=4 loss=5 delay=80`.
 
@@ -273,7 +287,7 @@ Who leaves during a match has lost it. The list lives in `store.ranks` of whoeve
 
 ## `tape`
 
-The last seconds of everything that moves, kept as poses: figures, things, cars, the pieces of what broke, cloths and soft bodies. A wall that is rubble by now stands again until the moment it broke. It is not a second game: while an old scene is shown, the present one goes on. That makes it right for kill cams and for replays of a race.
+The last seconds of everything that moves, kept as poses: figures, things, cars, the pieces of what broke, cloths and soft bodies. A wall that is rubble by now stands again until the moment it broke, its cracks open when they opened, and what was taken away since then is back in its place. It is not a second game: while an old scene is shown, the present one goes on. That makes it right for kill cams and for replays of a race.
 
 ```lua
 tape:keep(12)                               -- seconds, from now on
