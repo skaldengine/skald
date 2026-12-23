@@ -31,6 +31,18 @@ Skald is under the [Apache License 2.0](../../LICENSE). Your game belongs to you
 
 We would be glad to find "Made with Skald" in the credits of your game. This is a request, not a condition. A game from `skald new` shows the line in its pause menu, from `scripts/start.luau`.
 
+## Name, version and icon
+
+```toml
+title = "The Quiet Mill"
+version = "1.4.2"
+
+[build]
+icon = "icon.png"
+```
+
+Explorer and Task Manager show the title of the game as the name of the program, and the version in its properties. Windows compares versions by up to four numbers, which are read from the front: `"1.4.2-beta"` counts as 1.4.2.0. The icon is Skald's, unless the game names a square picture of its own folder, at least 256×256 pixels. All of it is written into the finished file, nothing is compiled for it. Raise `version` with every release: it also stands [in saves](saving.md#slots), and players can read it to you from the [settings](settings.md#skaldmenu).
+
 ## Ways to split
 
 In `game.toml`:
@@ -39,13 +51,6 @@ In `game.toml`:
 [build]
 split = "scenes"
 max_size = "1900MB"
-```
-
-The icon of the program is Skald's, unless the game names a square picture of its own folder, at least 256×256 pixels. Explorer and Task Manager show the title of the game as the name of the program. Both are written into the finished file, nothing is compiled for them.
-
-```toml
-[build]
-icon = "icon.png"
 ```
 
 | Key of `[build]` | Default | Meaning |

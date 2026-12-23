@@ -28,6 +28,7 @@ jobs:
           rustup component add rustfmt
           cargo fmt --all --check
           python scripts/check_size.py
+          python scripts/next_release.py --check
       - uses: actions/cache@v6
         with:
           path: |

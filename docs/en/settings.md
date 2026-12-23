@@ -35,6 +35,7 @@ An item is `{ "Label", f }`. The menu closes and calls `f`. Three strings do som
 | `accent`, `text`, `dim`, `shade`, `warn`, `good` | Colours `{ r, g, b }`: selection, text, secondary text, background, warnings |
 | `round`, `spacing` | 5, 1: corner radius and how far letters stand apart |
 | `sounds` | `{ move = "…", ok = "…", back = "…", change = "…" }`, names from the folder `sounds/` |
+| `version` | `false`. `true` shows the `version` of `game.toml` at the bottom left of the settings, for people who report a mistake |
 
 The menus come in English and German. Add a language with `menu.words.fr = { settings = "Réglages", … }`; what is missing stays English. The list of words is in `crates/skald-core/lua/menu/words.luau`.
 

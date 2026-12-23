@@ -110,6 +110,7 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `world.fade` | Brightness of the image, 0 = black |
 | `world.fire_power` | Power of the scene's `[fire]` |
 | `world.scene` | Name of the scene, read only |
+| `world.version` | `version` of `game.toml`, `""` if there is none, read only |
 | `world:find(name)` | Entity or nil |
 | `world:all(what)` | List of entities with this tag or this model. Without argument: all of them |
 | `world:spawn{ … }` | Create an entity. Takes the same keys as [`[[entity]]`](scene-format.md#entity-a-thing). With `prefab = "camp"` it places a [prefab](scene-format.md#prefab-a-group-of-things-as-one) and returns an entity that carries everything fixed in it: move or remove it, and the rest follows. Characters and loose bodies are free. Its keys are `prefab`, `name`, `pos`, `rot`, `scale` and `ground`. |

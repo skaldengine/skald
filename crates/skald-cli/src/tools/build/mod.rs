@@ -54,7 +54,7 @@ pub fn build(root: &Workspace, game: &str, o: Opts) -> Result<()> {
     let own = &a.info.build.icon;
     let icon = if own.is_empty() { None } else { Some(icon::make(&a.game, own)?) };
     let exe = program::program(&root.home)?;
-    let exe = brand::brand(&exe, &root.join("cache/player"), &a.info.title, icon.as_deref())?;
+    let exe = brand::brand(&exe, &root.join("cache/player"), &a.info, icon.as_deref())?;
     let mut r = boot::renderer(&boot::gpu(None, false, root)?, root)?;
     let items = Items::collect(root, game, &a, &mut r)?;
     println!("{} files ready ({:.0} s). Writing …", items.len(), t.elapsed().as_secs_f32());

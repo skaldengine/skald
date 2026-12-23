@@ -2,7 +2,7 @@
 
 Skald is a game engine for 3D and 2D games of every kind. A game is a folder of text files, written by hand, by a coding agent or in the [editor](editor.md), and one program, `skald`, runs it, checks it, photographs it and packages it.
 
-This page takes you from nothing to a changed game of your own. You need neither Rust nor one of the [demo games](demos.md) for it.
+This page takes you from nothing to a changed game of your own. You need none of the [demo games](demos.md) for it.
 
 ## Requirements
 
@@ -18,9 +18,7 @@ Some names in the file formats and the scripting API are German. This documentat
 
 ## Get Skald
 
-**Ready to use.** The engine is one folder: unpack `skald-<version>-windows-x86_64.zip` anywhere and leave its files together. It contains everything, also the shader compiler and the program for finished games. Add the folder to your `PATH`, or call `skald.exe` with its full path.
-
-The [release 0.0.1](https://github.com/vibec-studios/skald/releases/tag/v0.0.1) does not have this folder yet, it comes with the next version. Until then, [build Skald from its sources](#build-from-source).
+There is no finished download of the engine yet: the [release 0.0.1](https://github.com/vibec-studios/skald/releases/tag/v0.0.1) holds demo games. [Build Skald from its sources](#build-from-source), once, with four commands. Then add `target/release` to your `PATH`, or call the program there with its full path.
 
 `skald doctor` says whether your computer can do what the engine needs.
 
@@ -168,7 +166,7 @@ The finished game is a program with a few large files next to it. [Shipping a ga
 
 ## Build from source
 
-Only for this do you need Rust: to work on the engine itself, or as long as there is no finished folder to download.
+Skald is written in Rust. You need this once to get the program, and again only when you change the engine itself.
 
 | | |
 |---|---|

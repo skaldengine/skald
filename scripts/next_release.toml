@@ -1,0 +1,58 @@
+# Texts that become true with the next release, and the ones they replace. `python scripts/next_release.py` puts them in.
+# Every `now` has to stand in its file exactly once, CI checks it. Whoever changes such a sentence changes it here too.
+version = "0.0.2"
+
+[[text]]
+file = "README.md"
+now = '''
+You need Windows, a graphics card with Vulkan mesh shaders and ray queries, Rust 1.88 or newer and the C++ build tools of Visual Studio. Build Skald once from its sources:
+
+```powershell
+git clone https://github.com/vibec-studios/skald
+cd skald
+powershell -ExecutionPolicy Bypass -File scripts/setup.ps1     # downloads the shader compiler
+cargo build --release                                          # target/release/skald.exe
+$env:Path += ";$pwd\target\release"                            # skald works from every folder, in this window
+```
+'''
+then = '''
+You need Windows and a graphics card with Vulkan mesh shaders and ray queries, nothing else. Unpack [skald-VERSION-windows-x86_64.zip](https://github.com/vibec-studios/skald/releases/download/vVERSION/skald-VERSION-windows-x86_64.zip) anywhere and add the folder to your `PATH`. Whoever wants to change the engine itself [builds it from source](docs/en/getting-started.md#build-from-source).
+'''
+
+[[text]]
+file = "README.md"
+now = "· [Release 0.0.1](https://github.com/vibec-studios/skald/releases/tag/v0.0.1)"
+then = "· [Release VERSION](https://github.com/vibec-studios/skald/releases/tag/vVERSION)"
+
+[[text]]
+file = "docs/en/getting-started.md"
+now = "You need none of the [demo games](demos.md) for it."
+then = "You need neither Rust nor one of the [demo games](demos.md) for it."
+
+[[text]]
+file = "docs/en/getting-started.md"
+now = '''
+There is no finished download of the engine yet: the [release 0.0.1](https://github.com/vibec-studios/skald/releases/tag/v0.0.1) holds demo games. [Build Skald from its sources](#build-from-source), once, with four commands. Then add `target/release` to your `PATH`, or call the program there with its full path.
+'''
+then = '''
+The engine is one folder. Unpack [skald-VERSION-windows-x86_64.zip](https://github.com/vibec-studios/skald/releases/download/vVERSION/skald-VERSION-windows-x86_64.zip) anywhere and leave its files together. It contains everything, also the shader compiler and the program for finished games. Add the folder to your `PATH`, or call `skald.exe` with its full path.
+
+The program is not signed. Windows may therefore warn at the first start: choose "More info", then "Run anyway".
+
+On Linux, and for work on the engine itself, [build Skald from its sources](#build-from-source).
+'''
+
+[[text]]
+file = "docs/en/getting-started.md"
+now = "You need this once to get the program, and again only when you change the engine itself."
+then = "You need this only to change the engine itself, or to run it on Linux."
+
+[[text]]
+file = "site/index.html"
+now = '''Get started</a> <a href="{{repo}}/releases/tag/v0.0.1">Download 0.0.1</a></p>'''
+then = '''Get started</a> <a href="{{repo}}/releases/tag/vVERSION">Download VERSION</a></p>'''
+
+[[text]]
+file = "site/index.html"
+now = '''<li><a href="{{repo}}/releases/tag/v0.0.1">Download 0.0.1</a></li>'''
+then = '''<li><a href="{{repo}}/releases/tag/vVERSION">Download VERSION</a></li>'''

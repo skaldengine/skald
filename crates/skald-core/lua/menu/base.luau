@@ -13,6 +13,7 @@ B.look = {
     round = 5,
     spacing = 1,
     sounds = {}, -- move, ok, back, change
+    version = false, -- Fassung des Spiels unten in den Einstellungen
 }
 -- Eigene Sprachen: menu.words.fr = { settings = "…", … }
 B.words = {}

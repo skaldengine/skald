@@ -7,6 +7,9 @@ use serde::Deserialize;
 #[serde(deny_unknown_fields)]
 pub struct GameInfo {
     pub title: String,
+    /// Fassung des Spiels, wie der Spieler sie sieht. Freier Text, nichts hängt von ihr ab
+    #[serde(default)]
+    pub version: String,
     /// Szene beim Start
     pub start: String,
     #[serde(default = "sixty")]

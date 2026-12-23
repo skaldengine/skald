@@ -63,7 +63,17 @@ Measured on an Intel Arc A750 (8 GB) with an i5-12600K under Windows 11, in a wi
 
 ## Quick start
 
-You need Windows and a graphics card with Vulkan mesh shaders and ray queries. A game lives in a folder of its own, anywhere:
+You need Windows, a graphics card with Vulkan mesh shaders and ray queries, Rust 1.88 or newer and the C++ build tools of Visual Studio. Build Skald once from its sources:
+
+```powershell
+git clone https://github.com/vibec-studios/skald
+cd skald
+powershell -ExecutionPolicy Bypass -File scripts/setup.ps1     # downloads the shader compiler
+cargo build --release                                          # target/release/skald.exe
+$env:Path += ";$pwd\target\release"                            # skald works from every folder, in this window
+```
+
+A game lives in a folder of its own, anywhere:
 
 ```powershell
 skald new mygame        # a small playable game: models and textures are generated, nothing is downloaded
@@ -72,16 +82,6 @@ skald play
 ```
 
 `skald import model.glb` brings in your own glTF models, `skald edit` opens the editor, `skald build` makes the finished game. [Getting started](docs/en/getting-started.md) goes on from here.
-
-**Where `skald` comes from.** From the next version on it is a folder to download and unpack, with everything in it. Until then build it from its sources, with Rust 1.88 or newer and the C++ build tools of Visual Studio:
-
-```powershell
-git clone https://github.com/vibec-studios/skald
-cd skald
-powershell -ExecutionPolicy Bypass -File scripts/setup.ps1     # downloads the shader compiler
-cargo build --release                                          # target/release/skald.exe, works from every folder
-python scripts/pack_engine.py                                  # optional: the folder to unpack elsewhere
-```
 
 **The demo games** are examples, no game needs them. Winterwacht and Weltenflug are ready to run in the [release](https://github.com/vibec-studios/skald/releases/tag/v0.0.1). Weltenflug comes in two parts, unpack both into the same folder. [How to change them, and where Klamm is](docs/en/demos.md).
 

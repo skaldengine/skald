@@ -5,7 +5,8 @@ python scripts/demos/move.py [--dry] [--root FOLDER]
 Everything is renamed on the same drive, nothing is copied or deleted. Paths to the demos in scripts, docs and comments
 follow. Close dev mode, editor and everything else that has a file of a demo open. If something stops the script, run it
 again: it goes on where it stopped, also after a merge that brought new files into games/<demo>.
-Nothing is committed. Links from other places into games/<demo>, such as worktrees make them, lead nowhere afterwards.
+Nothing is committed. Links in this copy and in its worktrees that point into games/<demo> lead nowhere afterwards. The
+script names each of them, but does not touch them: whoever works there makes them anew.
 
 --dry   only say what would happen
 --root  another copy of the repository, for a test"""
@@ -28,6 +29,27 @@ def git(*a, given=""):
 
 def linked(p):
     return p.is_symlink() or p.is_junction()
+
+
+def lost():
+    """Symbolic links and junctions here and in all worktrees that lead into a demo in its old place, by worktree"""
+    old = [os.path.normcase(ROOT / OLD / n) for n in NAMES]
+    found = {}
+    for line in git("worktree", "list", "--porcelain").splitlines():
+        tree = Path(line.removeprefix("worktree "))
+        if not line.startswith("worktree ") or not tree.is_dir():
+            continue
+        # Links are looked for where games and generated files are, two folders deep. Never through a link
+        todo = [(tree / d, 0) for d in (OLD, NEW, "cache")]
+        while todo:
+            d, deep = todo.pop()
+            if linked(d):
+                to = os.path.normcase(os.path.join(d.parent, os.readlink(d).removeprefix("\\\\?\\")))
+                if any(to == o or to.startswith(o + os.sep) for o in old):
+                    found.setdefault(tree, []).append(d.relative_to(tree).as_posix())
+            elif deep < 3 and d.is_dir():
+                todo += [(f, deep + 1) for f in d.iterdir()]
+    return found
 
 
 def merge(a, b):
@@ -71,6 +93,7 @@ def follow(names):
 
 
 def main():
+    links = lost()
     twice, known = [], [f for f in git("ls-files", "-z", OLD).split("\0") if f]
     for n in NAMES:
         a, b = ROOT / OLD / n, ROOT / NEW / n
@@ -93,6 +116,9 @@ def main():
             git("rm", "-q", "--cached", *read, given="\0".join(m[0] for m in moved))
     changed = follow(NAMES)
     print(f"{len(changed)} files name the new place:", *changed, sep="\n  ")
+    if links:
+        print("These links point to the old place and lead nowhere once it is empty. Make them anew:")
+        print(*(f"  {tree}: {', '.join(sorted(l))}" for tree, l in links.items()), sep="\n")
     if twice:
         print("These exist on both sides and stayed where they are. Compare them and move or remove them by hand:")
         print(*(f"  {p.relative_to(ROOT).as_posix()}" for p in twice), sep="\n")
