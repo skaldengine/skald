@@ -24,7 +24,7 @@ pub struct Images {
     tint: [Image; 2],
     /// Licht in Trübem und auf Staub, über die Zeit gemittelt
     glow: [Image; 2],
-    /// Liste der Kacheln, in denen etwas steht: Platz für alle
+    /// Kacheln, in denen etwas steht: davor drei Zahlen für den Aufruf
     tiles: Buffer,
 }
 impl Images {
@@ -122,7 +122,7 @@ impl Glass {
     /// Vor allem anderen: Was steht wo?
     pub fn begin(&mut self, d: &mut FrameGpu, im: Option<&Images>, seen: Seen, cur: usize, stuck: bool) {
         self.stuck = stuck;
-        // Auch nach einer neuen Renderauflösung steht in den Bildern noch nichts
+        // Auch eine neue Renderauflösung bringt leere Bilder mit
         self.lasting &= d.reset == 0;
         self.seen = seen;
         (d.glass_tint, d.glass_depth, d.glass_mask) = (u32::MAX, u32::MAX, u32::MAX);
@@ -149,6 +149,11 @@ impl Glass {
     /// Ist in diesem Bild etwas zu sehen?
     pub fn seen<'a>(&self, x: &Ctx<'a>) -> Option<&'a Images> {
         x.t.glass.as_ref().filter(|_| self.seen.lo.is_some())
+    }
+    /// Für alles, was fliegt: vorderste Fläche und ob es dahinter (1) oder davor (2) sein soll. 0: kein Glas zu sehen.
+    /// Gegenstück: shaders/pane_side.slang
+    pub fn side(&self, x: &Ctx, behind: bool) -> u32 {
+        self.seen(x).map_or(0, |im| im.near.tex << 2 | if behind { 1 } else { 2 })
     }
 
     /// Sonnenlicht hinter Glas einfärben. Vor dem Zusammensetzen
@@ -202,7 +207,10 @@ impl Glass {
         let (t, hdr) = (x.t, &x.t.hdr[x.cur]);
         let s = cmd.data(&[self.set(x, im, water, Some(fog))]);
         let p = Push { f: x.f, s, behind, id: 1, ..Zeroable::zeroed() };
-        self.find(cmd, x, im, p);
+        // Ohne Wasser davor gilt noch, was `prepare` gefunden hat
+        if water.is_some() {
+            self.find(cmd, x, im, p);
+        }
         cmd.blit(hdr, &im.back);
         mips(cmd, &im.back);
         cmd.sampled(&[&im.back, &im.near, &t.depth[x.cur], &im.glow[x.old]]);

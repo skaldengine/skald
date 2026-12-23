@@ -51,7 +51,7 @@ impl World {
     pub(super) fn embody2(&mut self, id: u32, d: &BodyDesc) -> Result<()> {
         d.check()?;
         let p = self.flat.as_mut().context("body only works in a 2D scene, one with a [canvas]")?;
-        let i = self.entities.binary_search_by_key(&id, |e| e.id).ok().context("the entity is gone")?;
+        let i = self.entities.at(id).context("the entity is gone")?;
         let e = &mut self.entities[i];
         let (at, a, scale) = (e.pos.truncate(), angle(e.rot), e.scale.truncate());
         if d.kind != BodyKind::Trigger {
@@ -63,7 +63,7 @@ impl World {
     /// Körper an- und abschalten
     pub fn body_on(&mut self, id: u32, on: bool) {
         let Some(p) = &mut self.flat else { return };
-        let Ok(i) = self.entities.binary_search_by_key(&id, |e| e.id) else { return };
+        let Some(i) = self.entities.at(id) else { return };
         let e = &mut self.entities[i];
         let Some(b) = &mut e.body2 else { return };
         if b.on != on {
@@ -83,8 +83,7 @@ impl World {
     }
     /// Anstoßen: Geschwindigkeit dazu, Lose auch mit Drehung in Bogenmaß je Sekunde
     pub fn push2(&mut self, id: u32, by: Vec2, spin: f32) {
-        let i = self.entities.binary_search_by_key(&id, |e| e.id);
-        let body = i.ok().and_then(|i| self.entities[i].body2.as_mut());
+        let body = self.entities.at(id).and_then(|i| self.entities[i].body2.as_mut());
         match (body.and_then(|b| b.mover.as_mut()), &mut self.flat) {
             (Some(m), _) => m.vel += by,
             (None, Some(p)) => p.space.push(id, by, spin),
@@ -96,8 +95,7 @@ impl World {
         Some(b.mover.as_ref().map_or_else(|| self.flat.as_ref().map_or(Vec2::ZERO, |p| p.space.vel(id)), |m| m.vel))
     }
     pub fn set_vel2(&mut self, id: u32, v: Vec2) {
-        let i = self.entities.binary_search_by_key(&id, |e| e.id);
-        let body = i.ok().and_then(|i| self.entities[i].body2.as_mut());
+        let body = self.entities.at(id).and_then(|i| self.entities[i].body2.as_mut());
         match (body.and_then(|b| b.mover.as_mut()), &mut self.flat) {
             (Some(m), _) => m.vel = v,
             (None, Some(p)) => p.space.set_vel(id, v),
@@ -195,7 +193,7 @@ impl World {
         }
         let all = &mut self.entities;
         p.space.step(dt, |id, at, a| {
-            let Ok(i) = all.binary_search_by_key(&id, |e| e.id) else { return };
+            let Some(i) = all.at(id) else { return };
             let e = &mut all[i];
             (e.pos, e.rot) = (at.extend(e.pos.z), Quat::from_rotation_z(a));
             if let Some(b) = &mut e.body2 {
@@ -207,17 +205,19 @@ impl World {
     fn triggers(&mut self) {
         let on = |e: &&Entity| e.body2.as_ref().is_some_and(|b| b.on);
         let mut news = vec![];
-        for t in self.entities.iter().filter(on) {
+        let all: Vec<&Entity> = self.entities.iter().filter(on).collect();
+        let runs = |e: &&Entity| e.body2.as_ref().is_some_and(|b| b.mover.is_some());
+        let movers: Vec<&Entity> = all.iter().copied().filter(runs).collect();
+        for t in all.iter().copied() {
             let b = t.body2.as_ref().unwrap();
             if b.desc.kind != BodyKind::Trigger {
                 continue;
             }
-            let fits = |e: &&Entity| {
-                let mover = e.body2.as_ref().is_some_and(|b| b.mover.is_some());
-                e.id != t.id && if b.desc.only.is_empty() { mover } else { e.tags.contains(&b.desc.only) }
-            };
-            let now: BTreeSet<u32> =
-                self.entities.iter().filter(on).filter(fits).filter(|e| overlap(t, e)).map(|e| e.id).collect();
+            // Ohne Wunsch zählen nur Läufer, und davon gibt es wenige
+            let any = b.desc.only.is_empty();
+            let who = if any { &movers } else { &all };
+            let fits = |e: &&Entity| e.id != t.id && (any || e.tags.contains(&b.desc.only)) && overlap(t, e);
+            let now: BTreeSet<u32> = who.iter().copied().filter(fits).map(|e| e.id).collect();
             if now != b.inside {
                 news.push((t.id, now));
             }

@@ -13,9 +13,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path[:0] = [HERE, os.path.join(ROOT, "art")]
 from berge import berge
+from hoehen import fbm, ss
 from kachel import tile
 from skraw import write
-from terrain import fbm, ss
 
 GAME = os.path.join(ROOT, "games", "labor")
 HALF, STEP = 900.0, 1.5

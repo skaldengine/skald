@@ -1,4 +1,5 @@
-//! Zwei benachbarte Halme oder Blattkarten werden zu einem, der Fläche und Farbe von beiden trägt.
+//! Zwei benachbarte Halme oder Blattkarten werden zu einem, der Fläche und Farbe von beiden trägt. Dieselbe Rechnung
+//! macht shaders/cluster_grow.slang stufenlos: Dort müssen beide am Wechsel auf dasselbe kommen.
 use super::blade::Blade;
 
 /// Verschmilzt je zwei Nachbarn. Welcher von beiden stehen bleibt, entscheidet der Zufall.
@@ -9,14 +10,17 @@ pub(super) struct Merger {
 }
 
 impl Merger {
-    pub fn halve(&mut self, all: &[Blade]) -> Vec<Blade> {
-        all.chunks(2)
-            .map(|c| {
-                let [a, b] = c else { return c[0] };
-                let (keep, gone) = if self.next() & 1 == 0 { (a, b) } else { (b, a) };
-                if keep.card.is_some() { cards(keep, gone) } else { self.blades(keep, gone) }
-            })
-            .collect()
+    /// Dazu ein Bit für jeden Halm, der verschwindet. Bei mehr als 30 Halmen stimmen die Bits nicht
+    pub fn halve(&mut self, all: &[Blade]) -> (Vec<Blade>, u32) {
+        let mut lost = 0;
+        let made = all.chunks(2).enumerate().map(|(k, c)| {
+            let [a, b] = c else { return c[0] };
+            let second = self.next() & 1 == 0;
+            lost |= 1u32.wrapping_shl(2 * k as u32 + second as u32);
+            let (keep, gone) = if second { (a, b) } else { (b, a) };
+            if keep.card.is_some() { cards(keep, gone) } else { self.blades(keep, gone) }
+        });
+        (made.collect(), lost)
     }
 
     fn next(&mut self) -> u32 {

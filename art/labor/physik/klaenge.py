@@ -8,9 +8,8 @@ from pathlib import Path
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HIER, "..", ".."))
 import numpy as np
-
-from klang import werkzeug as w
-from klang.werkzeug import add, bp, env, hall, hp, n, noise, sat, save, t
+import synth as w
+from synth import add, bp, env, hall, hp, n, noise, sat, save, t
 
 w.OUT = Path(HIER) / ".." / ".." / ".." / "games" / "labor" / "sounds"
 R = np.random.default_rng(77)

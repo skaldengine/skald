@@ -1,6 +1,6 @@
 //! Was die Fortbewegung in einem Bild weiß: die Welt, die Figur und wie sie um sich tastet.
 use crate::{
-    phys::{Build, Touch},
+    phys::{Build, Moved, Touch},
     world::{Entity, World},
 };
 use glam::{Quat, Vec3};
@@ -77,6 +77,9 @@ impl Me {
     }
 }
 
+/// Höchstens so viel Schwung nimmt mit, wer von etwas Fahrendem abspringt, m/s
+pub(super) const FLING: f32 = 15.0;
+
 /// Umgebung in diesem Bild
 #[derive(Clone, Copy)]
 pub struct Ctx<'a> {
@@ -84,11 +87,13 @@ pub struct Ctx<'a> {
     pub feel: Touch<'a>,
     pub dt: f32,
     pub s: f32,
+    /// Alles ist gerade erst ertastet: Was in diesem Bild umzog, ist schon berücksichtigt
+    pub new: bool,
 }
 impl<'a> Ctx<'a> {
     pub fn new(w: &'a World, me: &Me) -> Self {
         let feel = Touch { phys: &w.phys, height: w.height.as_deref(), own: me.id };
-        Self { w, feel, dt: w.dt.max(1e-4), s: me.s }
+        Self { w, feel, dt: w.dt.max(1e-4), s: me.s, new: false }
     }
     /// Was die Szene zum Klettern an diesem Ding sagt
     pub fn climb(&self, id: u32) -> Option<bool> {
@@ -102,12 +107,13 @@ impl<'a> Ctx<'a> {
     pub fn fits(&self, b: &Build, feet: Vec3) -> bool {
         self.w.phys.fits(b, feet)
     }
-    /// Ein Punkt, der an diesem Ding klebt, zieht mit ihm um. Gibt auch die Drehung zurück.
-    pub fn carry(&self, id: u32) -> Option<(crate::phys::Moved, Quat)> {
-        if id == 0 {
-            return None;
-        }
-        self.w.phys.moved_of(id).map(|m| (m, m.to.1 * m.from.1.inverse()))
+    /// Ist dieses Ding umgezogen? Was an ihm klebt, zieht mit
+    pub fn carry(&self, id: u32) -> Option<Moved> {
+        if id == 0 || self.new { None } else { self.w.phys.moved_of(id) }
+    }
+    /// Tempo, mit dem es die Stelle `p` mitnimmt
+    pub fn ride(&self, id: u32, p: Vec3) -> Vec3 {
+        self.carry(id).map_or(Vec3::ZERO, |m| (m.carry(p) - p) / self.dt).clamp_length_max(FLING)
     }
 }
 

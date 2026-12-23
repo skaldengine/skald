@@ -149,9 +149,13 @@ impl World {
             let Some(mut c) = self.entities[k].rope.take() else { continue };
             let e = &self.entities[k];
             let (at, id) = (e.pos, e.id);
-            if !std::mem::take(&mut c.fresh) && at.distance(self.eye(at)) < 80.0 {
-                let feel = Touch { phys: &self.phys, height: self.height.as_deref(), own: id };
-                c.step(at, None, wind, self.dt, &feel);
+            let feel = Touch { phys: &self.phys, height: self.height.as_deref(), own: id };
+            let near = at.distance(self.eye(at)) < 80.0;
+            match std::mem::take(&mut c.fresh) {
+                true => {}
+                false if near => c.step(at, None, wind, self.dt, &feel),
+                // Auch der Server ohne Bild muss wissen, wo ein Seil hängt
+                false => c.far(at, self.dt, &feel),
             }
             self.entities[k].rope = Some(c);
         }

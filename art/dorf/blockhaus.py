@@ -1,9 +1,9 @@
 """Setzt ein Blockhaus zusammen; die drei Häuser des Dorfs"""
 
 import numpy as np
-
-from arena import schnee
 from sdf import V, noise
+from werkstoff import schnee
+
 from .daecher import Daecher
 from .holz import tl, varia
 from .oeffnungen import Oeffnungen

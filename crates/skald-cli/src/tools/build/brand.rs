@@ -1,15 +1,16 @@
-//! Name und Symbol des Spiels in sein Programm schreiben. Windows hat dafür Funktionen, übersetzt wird nichts.
+//! Name, Fassung und Symbol des Spiels in sein Programm schreiben. Windows hat dafür Funktionen, übersetzt wird nichts.
 use anyhow::{Context, Result};
+use skald_core::assets::GameInfo;
 use std::path::{Path, PathBuf};
 
-/// Kopie des Programms `exe` in `dir`, die sich als `title` ausgibt. `icon`: Inhalt einer .ico-Datei
-pub fn brand(exe: &Path, dir: &Path, title: &str, icon: Option<&[u8]>) -> Result<PathBuf> {
+/// Kopie des Programms `exe` in `dir`, die sich als das Spiel ausgibt. `icon`: Inhalt einer .ico-Datei
+pub fn brand(exe: &Path, dir: &Path, game: &GameInfo, icon: Option<&[u8]>) -> Result<PathBuf> {
     if !cfg!(windows) {
         return Ok(exe.into());
     }
     std::fs::create_dir_all(dir)?;
     let to = dir.join("player.exe");
-    let mut all = vec![(VERSION, 1, version(title))];
+    let mut all = vec![(VERSION, 1, properties(&game.title, &game.version))];
     all.extend(icon.map(pictures).into_iter().flatten());
     // Virenwächter halten ein frisches Programm gern noch einen Augenblick fest
     for wait in [100, 500, 2000] {
@@ -46,8 +47,15 @@ fn pictures(ico: &[u8]) -> Vec<Resource> {
     all.push((GROUP, 1, group));
     all
 }
-/// Was der Explorer und der Task-Manager als Namen zeigen
-fn version(title: &str) -> Vec<u8> {
+/// Die vier Zahlen, mit denen Windows Fassungen vergleicht: aus "1.4.2-beta" wird 1.4.2.0
+fn numbers(version: &str) -> [u16; 4] {
+    let version = version.trim_start_matches(['v', 'V']);
+    let plain = version.split(|c: char| c != '.' && !c.is_ascii_digit()).next().unwrap_or_default();
+    let mut all = plain.split('.').map(|n| n.parse().unwrap_or(0));
+    [(); 4].map(|_| all.next().unwrap_or(0))
+}
+/// Was der Explorer und der Task-Manager als Namen und Fassung zeigen
+fn properties(title: &str, version: &str) -> Vec<u8> {
     let text = |s: &str| s.encode_utf16().chain([0]).flat_map(u16::to_le_bytes).collect::<Vec<_>>();
     // `unit`: Bei Texten zählt Windows die Länge in Zeichen
     let node = |key: &str, value: &[u8], unit: usize, below: &[Vec<u8>]| {
@@ -61,10 +69,16 @@ fn version(title: &str) -> Vec<u8> {
         b[..2].copy_from_slice(&len.to_le_bytes());
         b
     };
-    let names = ["FileDescription", "ProductName"].map(|k| node(k, &text(title), 2, &[]));
+    let mut names = vec![("FileDescription", title), ("ProductName", title)];
+    if !version.is_empty() {
+        names.extend([("FileVersion", version), ("ProductVersion", version)]);
+    }
+    let names: Vec<_> = names.into_iter().map(|(k, v)| node(k, &text(v), 2, &[])).collect();
     let strings = node("StringFileInfo", &[], 2, &[node("040904B0", &[], 2, &names)]);
     let language = node("VarFileInfo", &[], 2, &[node("Translation", &[9, 4, 0xB0, 4], 1, &[])]);
-    let fixed = [0xFEEF_04BD, 0x1_0000, 0, 0, 0, 0, 0x3F, 0, 0x4_0004, 1, 0, 0, 0u32];
+    let [a, b, c, d] = numbers(version).map(u32::from);
+    let (high, low) = (a << 16 | b, c << 16 | d);
+    let fixed = [0xFEEF_04BD, 0x1_0000, high, low, high, low, 0x3F, 0, 0x4_0004, 1, 0, 0, 0u32];
     let fixed: Vec<u8> = fixed.into_iter().flat_map(u32::to_le_bytes).collect();
     node("VS_VERSION_INFO", &fixed, 1, &[strings, language])
 }
@@ -105,12 +119,16 @@ fn a_program_with_a_new_name_still_starts() {
     let dir = std::env::temp_dir().join(format!("skald_brand_{}", std::process::id()));
     let ico = [&[0, 0, 1, 0, 1, 0, 16, 16, 0, 0, 1, 0, 32, 0, 9, 0, 0, 0, 22, 0, 0, 0][..], b"a picture"].concat();
     let own = std::env::current_exe().unwrap();
-    let new = brand(&own, &dir, "Die Höhle", Some(&ico)).unwrap();
+    let game: GameInfo = toml::from_str("title = 'Die Höhle'\nstart = 'a'\nversion = '1.4.2-beta'").unwrap();
+    let new = brand(&own, &dir, &game, Some(&ico)).unwrap();
     let b = std::fs::read(&new).unwrap();
-    let title: Vec<u8> = "Die Höhle".encode_utf16().flat_map(u16::to_le_bytes).collect();
-    assert!(memchr::memmem::find(&b, &title).is_some() && memchr::memmem::find(&b, b"a picture").is_some());
+    let wide = |t: &str| t.encode_utf16().flat_map(u16::to_le_bytes).collect::<Vec<u8>>();
+    for part in [&wide("Die Höhle"), &wide("1.4.2-beta"), &[4, 0, 1, 0, 0, 0, 2, 0][..], b"a picture"] {
+        assert!(memchr::memmem::find(&b, part).is_some());
+    }
+    assert_eq!(["", "v2", "0.70000.1", "Alpha 3"].map(numbers), [[0; 4], [2, 0, 0, 0], [0, 0, 1, 0], [0; 4]]);
     assert!(std::process::Command::new(&new).arg("--list").output().unwrap().status.success());
     // Derselbe Stand gibt dieselbe Datei, sonst wäre jedes Update größer als nötig
-    assert_eq!(b, std::fs::read(brand(&own, &dir, "Die Höhle", Some(&ico)).unwrap()).unwrap());
+    assert_eq!(b, std::fs::read(brand(&own, &dir, &game, Some(&ico)).unwrap()).unwrap());
     std::fs::remove_dir_all(dir).unwrap();
 }

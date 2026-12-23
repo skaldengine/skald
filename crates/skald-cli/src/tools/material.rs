@@ -113,7 +113,8 @@ fn create(dir: &Path, name: &str, p: &Preset, l: &Look) -> Result<Value> {
     let old = known(dir, name)?;
     let s = (p.make)(l);
     s.save(&dir.join("textures"), name)?;
-    let table = format!("# {}\n[{name}]\na = {{ set = \"{name}\", size = {:?} }}\n{}\n", p.about, s.size, p.extra);
+    let layer = format!("a = {{ set = \"{name}\", size = {:?}{} }}", s.size, p.layer);
+    let table = format!("# {}\n[{name}]\n{layer}\n{}\n", p.about, p.extra);
     let file = match &old {
         Some(f) => f.clone(),
         None => {
@@ -178,7 +179,8 @@ mod tests {
     #[test]
     fn every_table_can_be_read() {
         for p in ALL {
-            let t: toml::Table = format!("[x]\na = {{ set = \"x\", size = 1.0 }}\n{}", p.extra).parse().unwrap();
+            let t: toml::Table =
+                format!("[x]\na = {{ set = \"x\", size = 1.0{} }}\n{}", p.layer, p.extra).parse().unwrap();
             t["x"].clone().try_into::<skald_render::MaterialDesc>().unwrap_or_else(|e| panic!("{}: {e}", p.name));
         }
     }

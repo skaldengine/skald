@@ -1,10 +1,8 @@
 """Zimmerwerk der Festung: Brücke, Torflügel, Dach über den Bastionen, Pult für das Siegel"""
 
 import numpy as np
-
-from arena import hsh
-from dorf import ab, bx, fuge, maser, tl, varia
 from sdf import V, ball, box, cone, cyl, noise, rot, torus
+from werkstoff import ab, bx, fuge, hsh, maser, tl, varia
 
 
 def X(p):

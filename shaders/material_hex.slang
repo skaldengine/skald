@@ -47,17 +47,23 @@ Surf hex_fetch(Layer l, Hex h, float2 uv, float2 dx, float2 dy) {
     s.n.xy = mul(transpose(h.r), s.n.xy);
     return s;
 }
+/// parallax() in der gedrehten Ebene einer Zelle
+float2 hex_deep(Layer l, Hex h, float2 uv, float2 dx, float2 dy, float3 v, float dist) {
+    float2 p = mul(h.r, uv) + h.at;
+    float2 q = parallax(l, p, mul(h.r, dx), mul(h.r, dy), float3(mul(h.r, v.xy), v.z), dist);
+    return uv + mul(transpose(h.r), q - p);
+}
 /// Blaues Rauschen des Bildpunkts, setzt shade()
 static float DITHER = .5;
 /// Ohne Wiederholung und trotzdem nur eine Probe: Am Rand der Zellen würfelt jeder Bildpunkt, zu welcher er gehört. Das
 /// Glätten über die Zeit macht daraus einen weichen Übergang
-Surf hex_one(Layer l, float2 uv, float2 dx, float2 dy) {
+Hex hex_pick(Layer l, float2 uv) {
     Hex a, b;
     hex_cells(uv, l.hex, a, b);
     float t = smoothstep(.30, .70, b.w / max(a.w + b.w, 1e-5));
     Hex h = a;
     if (DITHER < t) h = b;
-    return hex_fetch(l, h, uv, dx, dy);
+    return h;
 }
 /// Wie fetch(), nur ohne Wiederholung. Am Rand greifen die Zellen über die Höhe ineinander. `v`: Blick in der Ebene der
 /// Textur, für die Tiefe darin
@@ -69,9 +75,7 @@ Surf hex_surf(Layer l, float2 uv, float2 dx, float2 dy, float3 v, float dist) {
         // Die Tiefe misst nur die stärkere Zelle
         Hex m = a;
         if (b.w > a.w) m = b;
-        float2 p = mul(m.r, uv) + m.at;
-        float2 q = parallax(l, p, mul(m.r, dx), mul(m.r, dy), float3(mul(m.r, v.xy), v.z), dist);
-        uv += mul(transpose(m.r), q - p);
+        uv = hex_deep(l, m, uv, dx, dy, v, dist);
     }
     float wa = a.w * a.w, wb = b.w * b.w, t = wb / max(wa + wb, 1e-5);
     // Im Inneren einer Zelle genügt eine Probe

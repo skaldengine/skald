@@ -1,10 +1,10 @@
 //! Lenkrad, Mensch am Steuer und Leuchten: eigene Dinge, die am Auto hängen.
 use crate::{
     scene::{Kind, LightDesc},
-    world::World,
+    world::{Attach, AttachTo, World},
 };
 use anyhow::Result;
-use glam::{Quat, Vec3};
+use glam::{Mat4, Quat, Vec3};
 use skald_drive::{Car, CarDesc};
 use skald_scene::cars::Make;
 
@@ -12,7 +12,7 @@ use skald_scene::cars::Make;
 pub struct Cabin {
     wheel: u32,
     driver: u32,
-    glass: u32,
+    pub(super) glass: u32,
     brake: u32,
     front: u32,
     reverse: u32,
@@ -58,6 +58,30 @@ impl Cabin {
             ..Default::default()
         })
     }
+    /// Nur ein Stoß des Autos bricht die Scheiben. Bräche sie etwas anderes, blieben die Splitter in der Luft stehen
+    pub(super) fn guard(&self, w: &mut World) {
+        w.get_mut(self.glass).into_iter().for_each(|e| e.breaks = false);
+    }
+    /// Alle Scheiben bersten und fliegen mit dem Tempo weiter, das der Wagen vor dem Stoß hatte. true: gerade eben
+    pub(super) fn burst(&self, w: &mut World, id: u32, car: &Car, vel: Vec3) -> bool {
+        let dt = w.dt.max(1e-3);
+        let Some(e) = w.get_mut(self.glass).filter(|e| !e.breaks) else { return false };
+        (e.pos, e.rot, e.breaks) = (car.origin(), car.s.rot, true);
+        if w.breakable(self.glass).is_none() {
+            self.guard(w);
+            return false;
+        }
+        if let Some(e) = w.get_mut(self.glass) {
+            // Was an etwas hing, ist danach lose. Sein Tempo steckt im Weg seit dem letzten Bild
+            e.attach = Some(Attach { parent: id, to: AttachTo::Root, local: Mat4::IDENTITY });
+            e.prev.w_axis = (e.pos - vel * dt).extend(1.0);
+        }
+        w.crumble(self.glass)
+    }
+    pub(super) fn mend(&self, w: &mut World) {
+        w.mend(self.glass);
+        self.guard(w);
+    }
     pub fn things(&self) -> [u32; 6] {
         [self.wheel, self.driver, self.glass, self.brake, self.front, self.reverse]
     }
@@ -71,7 +95,7 @@ impl Cabin {
         let all = [
             (self.wheel, d.cabin.at, ring, seen, None),
             (self.driver, Vec3::ZERO, rot, seen && !self.inside, None),
-            (self.glass, Vec3::ZERO, rot, seen && !self.inside, None),
+            (self.glass, Vec3::ZERO, rot, seen && (!self.inside || d.cabin.clear), None),
             (self.brake, Vec3::ZERO, rot, seen, Some(self.warm * full + (1.0 - self.warm) * calm * self.lights)),
             (self.front, Vec3::ZERO, rot, seen, Some(self.lights)),
             (self.reverse, Vec3::ZERO, rot, seen, Some(if car.s.gear < 0 { 1.0 } else { 0.0 })),

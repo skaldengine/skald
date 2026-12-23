@@ -2,7 +2,7 @@
 use super::{Flora, Kind};
 use crate::{
     land::Land,
-    noise::{hash, next},
+    noise::{fbm, hash, next, smooth},
 };
 use glam::{Vec2, Vec3};
 use std::collections::{HashMap, HashSet};
@@ -17,8 +17,18 @@ pub struct Plant {
     pub pos: Vec3,
     pub yaw: f32,
     pub scale: f32,
+    /// Breite im Verhältnis zur Höhe
+    pub girth: f32,
+    /// 0 bis 1: wo sie zwischen den Farben ihrer Art liegt
+    pub hue: f32,
     /// Wohin sie sich neigt, als x und z ihrer Senkrechten
     pub lean: Vec2,
+}
+impl Plant {
+    /// Größe in ihren eigenen Richtungen
+    pub fn size(&self) -> Vec3 {
+        Vec3::new(self.girth, 1.0, self.girth) * self.scale
+    }
 }
 /// Ein Platz, an dem etwas stehen könnte
 #[derive(Clone, Copy)]
@@ -76,12 +86,20 @@ impl Flora {
         let mut dice = || next(&mut h);
         let model = (dice() * d.models.len() as f32) as usize;
         let yaw = dice() * 360.0;
-        let size = d.scale[0] + (d.scale[1] - d.scale[0]) * dice();
+        // Gruppen sind etwa gleich alt und ähnlich gefärbt
+        let grove = |seed: u32| {
+            (0.5 + 0.9 * fbm(s.p / (d.spacing * 9.0), self.kinds[k].seed ^ seed, 2, 0.5, 0.0)).clamp(0.0, 1.0)
+        };
+        let size = d.scale[0] + (d.scale[1] - d.scale[0]) * (dice() * 0.65 + grove(0xA6E) * 0.35);
         // Am Rand dessen, was sie verträgt, bleibt sie klein
         let scale = size * (0.72 + 0.28 * (s.chance / self.kinds[k].share.max(1e-3)).clamp(0.0, 1.0));
         let g = land.setting().slope(s.p) * d.align;
         let tilt = Vec2::from_angle(dice() * std::f32::consts::TAU) * (d.tilt.to_radians().sin() * dice());
         let lean = (-g / (1.0 + g.length_squared()).sqrt() + tilt).clamp_length_max(0.95);
+        // Im Wald drängen sich die Kronen, am Rand und auf der Wiese wachsen sie in die Breite
+        let free = if d.far >= super::TREE { 1.0 - smooth(0.25, 0.7, land.canopy(s.p)) } else { 0.0 };
+        let girth = (d.girth[0] + (d.girth[1] - d.girth[0]) * dice()) * (1.0 + d.spread * free);
+        let hue = dice() * 0.5 + grove(0xC01) * 0.5;
         let y = land.height(s.p, land.desc.cell, crate::Use::Walk) - d.sink * scale;
         Plant {
             id,
@@ -90,6 +108,8 @@ impl Flora {
             pos: Vec3::new(s.p.x, y, s.p.y),
             yaw,
             scale,
+            girth: girth.max(0.05),
+            hue,
             lean,
         }
     }

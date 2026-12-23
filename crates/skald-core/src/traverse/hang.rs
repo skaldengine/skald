@@ -64,10 +64,10 @@ impl Hang {
     /// `steer`: x nach rechts entlang der Wand, y nach oben
     pub fn run(&mut self, me: &mut Me, limbs: &mut Limbs, ask: &Ask, cx: &Ctx) -> (Quat, Option<Go>) {
         let (s, dt) = (cx.s, cx.dt);
-        if let Some((m, turn)) = cx.carry(self.lip.id) {
-            (self.lip.p, self.lip.n) = (m.carry(self.lip.p), turn * self.lip.n);
+        if let Some(m) = cx.carry(self.lip.id) {
+            (self.lip, self.side) = (self.lip.moved(&m), self.side.map(|l| l.moved(&m)));
             me.pos = m.carry(me.pos);
-            self.face = turn * self.face;
+            self.face = m.spin() * self.face;
         }
         self.braced = cx.braced(&self.lip);
         self.t += dt;

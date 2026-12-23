@@ -1,4 +1,4 @@
-# From the game klamm, written by art/labor/klettern/holen.py
+# Plants, rocks and the hero of the climbing course. Models and texture sets: art/labor/klettern/holen.py
 [klettern_fern_02]
 a = { set = "klettern_fern_02", size = 1, uv = true, tint = [0.80, 0.92, 0.75], rough = 1, metal = 0, bump = 1 }
 wear = 0

@@ -60,7 +60,7 @@ impl World {
             let Some((p, v)) = phys.flesh_at(*id) else { continue };
             (c.p, c.v) = (p, v);
             c.show();
-            if let Ok(i) = entities.binary_search_by_key(id, |e| e.id) {
+            if let Some(i) = entities.at(*id) {
                 entities[i].pos = c.p.iter().sum::<Vec3>() / c.p.len().max(1) as f32;
             }
         }

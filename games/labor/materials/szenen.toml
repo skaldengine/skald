@@ -1,4 +1,4 @@
-# Materials of the scene 'szenen', from Weltenflug. Written by art/labor/szenen/modelle.py
+# The village of the scene `szenen`. Models: art/labor/szenen/modelle.py
 [szenen_altes_eisen]
 a = { set = "rost", size = 0.32 }
 snow = 0.6

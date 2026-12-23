@@ -33,6 +33,8 @@ pub struct Upscale {
     dlss: Option<dlss::Dlss>,
     /// Damit lief das letzte Bild. Ein anderes Verfahren versteht dessen Verlauf nicht
     pub last: Method,
+    /// Das nächste Bild beginnt den Verlauf neu
+    anew: bool,
     /// Warum ein Verfahren aufgegeben hat
     lost: [Option<String>; 4],
     /// Seit dem letzten Bild hat eines aufgegeben
@@ -42,7 +44,10 @@ impl Upscale {
     pub fn new(pl: &mut Pipelines, gpu: &Arc<Gpu>) -> Self {
         let (own, fsr) = (own::Own::new(pl), fsr::Fsr::new(pl));
         let (xess, dlss) = (xess::Xess::new(gpu), dlss::Dlss::new(gpu));
-        Self { own, fsr, xess, dlss, last: Method::Skald, lost: Default::default(), news: false }
+        Self { own, fsr, xess, dlss, last: Method::Skald, anew: false, lost: Default::default(), news: false }
+    }
+    pub fn forget(&mut self) {
+        self.anew = true;
     }
     /// Läuft es hier, und mit welcher Version oder warum nicht
     fn status(&self, m: Method) -> (bool, String) {
@@ -92,9 +97,10 @@ impl Upscale {
     }
     pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, want: Method) {
         let mut m = self.choose(want, x.t);
+        let anew = std::mem::take(&mut self.anew);
         cmd.scope("upscale", |cmd| {
             loop {
-                let fresh = x.reset == 1 || m != self.last;
+                let fresh = x.reset == 1 || anew || m != self.last;
                 let done = self.get(m).map(|u| u.record(cmd, x, fresh));
                 self.last = m;
                 match done {

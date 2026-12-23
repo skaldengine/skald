@@ -79,12 +79,13 @@ float3 ground_color(float3 p) {
     if (q.CommittedStatus() == COMMITTED_NOTHING) return .25;
     Instance* i = pc.f->instances + q.CommittedInstanceID();
     Mesh* m = pc.f->meshes + i->mesh;
-    uint4 at = ray_tri(i, m, q.CommittedPrimitiveIndex());
+    uint4 tri = ray_tri(i, m, q.CommittedPrimitiveIndex());
+    // Eine Landschaft hat keine Farbe je Ding, dort stehen andere Zahlen
     bool land = (i->flags & I_LAND) != 0;
-    Material* t = pc.f->materials + i->materials[land ? land_first(m->verts[at.x].color) : at.w];
+    Material* t = pc.f->materials + i->materials[land ? land_first(ray_point(i, m, tri.x).color) : tri.w];
     float3 c = t->mean;
     if ((t->flags & M_TERRAIN) != 0 && i->snow > .5) c = float3(.8, .84, .9);
-    return lerp(c, c * i->tint.rgb, i->tint.a);
+    return land ? c : lerp(c, c * i->tint.rgb, i->tint.a);
 }
 /// Aus einem Stoß wird Teilchen Nummer j. at: Ort, rot: Drehung des Stoßes
 void born(FxBatch* b, float3 at, float4 rot, uint j, uint seed) {

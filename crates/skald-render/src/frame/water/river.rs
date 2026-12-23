@@ -154,9 +154,9 @@ impl River {
         run(self.project, RiverPush { b: flow[1].tex, c: press[0].tex, d: flow[0].rw[0], pad, ..*base });
     }
 
-    pub fn draw_spray(&self, cmd: &Cmd, x: &Ctx, lake: &Lake) {
+    pub fn draw_spray(&self, cmd: &Cmd, x: &Ctx, lake: &Lake, b: u32) {
         let (spray, a) = (lake.river.spray.addr, x.t.depth[x.cur].tex);
-        cmd.bind(x.pl.get(self.spray), &RiverPush { f: x.f, spray, a, ..Zeroable::zeroed() });
+        cmd.bind(x.pl.get(self.spray), &RiverPush { f: x.f, spray, a, b, ..Zeroable::zeroed() });
         cmd.draw((SPRAY as f32 * x.crowd.min(1.0)) as u32 * 6, 1);
     }
 }
