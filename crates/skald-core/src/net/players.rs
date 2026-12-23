@@ -31,8 +31,10 @@ pub struct Player {
     pub spent: Bits,
     /// In diesem Bild gedrückt, mit welcher Eingabe auch immer
     pub fresh: Bits,
-    /// Ohne Figur sieht er, was dieses Ding sieht, und erfährt, was dessen Besitzer erfährt
+    /// Er sieht, was dieses Ding sieht, und erfährt, was dessen Besitzer erfährt. Geht seiner Figur vor: Sie ist gefallen
     pub watching: Option<u32>,
+    /// Vor ihm ist nichts verborgen
+    pub sees_all: bool,
     /// Seine Stimme ist hier nicht zu hören, und vom Server aus nirgends
     pub muted: bool,
 }
@@ -40,6 +42,10 @@ impl Player {
     pub fn new(name: &str) -> Self {
         static NEXT: AtomicU32 = AtomicU32::new(1);
         Self { name: name.into(), here: true, serial: NEXT.fetch_add(1, Relaxed), ..Default::default() }
+    }
+    /// Durch wessen Augen er sieht
+    pub fn eyes(&self) -> Option<u32> {
+        self.watching.or(self.figure)
     }
     /// Nächste Eingabe
     pub fn turn(&mut self, p: Press) {
@@ -174,7 +180,8 @@ impl Net {
         };
         (l.owner, l.figure) = (Some(k), true);
         if let Some(p) = &mut self.players[k] {
-            p.figure = Some(ent);
+            // Wer wieder selbst spielt, sieht mit eigenen Augen
+            (p.figure, p.watching) = (Some(ent), None);
         }
         Ok(())
     }

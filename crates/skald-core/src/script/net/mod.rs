@@ -17,7 +17,7 @@ use super::{
     error::{bad, clean},
 };
 use crate::net::{Deed, From, Message, Net, Past, Player, ray, round};
-use mlua::{Function, Lua, MultiValue, UserData, UserDataFields, UserDataMethods, Value};
+use mlua::{FromLua, Function, Lua, MultiValue, UserData, UserDataFields, UserDataMethods, Value};
 use player::{PlayerU, who};
 use skald_net::share::{Kind, Value as V};
 use std::{cell::RefCell, rc::Rc};
@@ -158,8 +158,13 @@ impl UserData for NetU {
         // Fehler, wenn es diese Nachricht nicht gibt
         m.add_method("knows", |lua, _, n: String| net(lua, |net| message(net, &n).map(drop)));
         m.add_method("send", |lua, _, (n, args): (String, MultiValue)| send(lua, &n, None, args));
-        m.add_method("send_to", |lua, _, (p, n, args): (PlayerU, String, MultiValue)| {
-            send(lua, &n, Some(vec![p.seat]), args)
+        // An einen oder an eine Liste: Eingepackt wird auch dann nur einmal
+        m.add_method("send_to", |lua, _, (p, n, args): (Value, String, MultiValue)| {
+            let to = match &p {
+                Value::Table(t) => t.sequence_values::<PlayerU>().map(|p| p.map(|p| p.seat)).collect::<R<_>>()?,
+                p => vec![PlayerU::from_lua(p.clone(), lua)?.seat],
+            };
+            send(lua, &n, Some(to), args)
         });
         m.add_method("send_near", |lua, _, (at, r, n, args): (V3, f32, String, MultiValue)| {
             let near = net(lua, |n| {
@@ -177,6 +182,21 @@ impl UserData for NetU {
         m.add_method("player", |lua, _, e: Ent| {
             let p = net(lua, |n| Ok(n.player_of(e.0).and_then(|k| seat(n, k))))?;
             someone(lua, p)
+        });
+        // Wem etwas verborgen ist, der erfährt eine Weile trotzdem, wo es ist: dieser Spieler, oder alle in der Nähe
+        m.add_method("reveal", |lua, _, (e, secs, whom): (Ent, f64, Value)| {
+            let (seat, near) = match &whom {
+                Value::Nil => (None, f32::INFINITY),
+                Value::Integer(m) => (None, *m as f32),
+                Value::Number(m) => (None, *m as f32),
+                Value::UserData(u) if u.is::<PlayerU>() => (Some(u.borrow::<PlayerU>()?.seat), f32::INFINITY),
+                v => return bad(format!("net.reveal: expected metres or a player, got {}", v.type_name())),
+            };
+            net(lua, |n| with(lua, |w| n.reveal(w, e.0, secs, seat, near)))
+        });
+        m.add_method("known_to", |lua, _, e: Ent| {
+            let all: Vec<_> = net(lua, |n| Ok(n.known_to(e.0).into_iter().filter_map(|k| seat(n, k)).collect()))?;
+            all.into_iter().map(|(k, s)| who(lua, k, s)).collect::<R<Vec<_>>>()
         });
         m.add_method("rewind", |lua, _, (p, f): (PlayerU, Function)| {
             let then = net(lua, |n| {

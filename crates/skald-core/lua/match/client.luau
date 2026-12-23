@@ -11,6 +11,8 @@ local C = {}
 local game, opts
 local who = {}
 local view, left, table_in = nil, nil, 0
+-- Was jemand tat, dessen Ort gleich ankommt: Der Server verrät ihn mit derselben Tat { e, f, till }
+local soon = {}
 
 local function follows() return game ~= nil and not net.server end
 local function of(e)
@@ -27,6 +29,7 @@ local function by_net(p) return p and who[p] end
 
 function C.start(g, o)
     game, opts, who, view, left, table_in = g, o, {}, nil, nil, 0
+    soon = {}
     drive.clear()
     g.ask = function(what, ...) net.send(`match_{what}`, ...) end
 end
@@ -89,8 +92,16 @@ function C.after(dt)
     for i = #s.pings, 1, -1 do
         if time.now > s.pings[i].till then table.remove(s.pings, i) end
     end
+    for i = #soon, 1, -1 do
+        local x = soon[i]
+        local here = x.e.alive and not x.e.net.hidden
+        if here or time.now > x.till then table.remove(soon, i) end
+        if here then x.f() end
+    end
     table_in -= dt
     for _, q in game.players do
+        -- Wann er zuletzt verborgen war: Davor weiß hier niemand, wo er stand
+        if q.e.net.hidden then q.unseen = time.now end
         q.alive = not q.s:dead()
         if not q.alive and q.back < 599 then q.back = math.max(0, q.back - dt) end
         if table_in <= 0 then
@@ -111,6 +122,9 @@ local function hear(name, f)
         if follows() then f(...) end
     end)
 end
+local function once_here(e, f)
+    if e.net.hidden then table.insert(soon, { e = e, f = f, till = time.now + 0.4 }) else f() end
+end
 hear("state", function(text)
     local s = wire.unpack(text)
     for _, x in s.pings do
@@ -130,7 +144,8 @@ hear("event", function(name, text)
 end)
 hear("fire", function(e, slot, n, dir, spread)
     local s = shooter.of(e)
-    if s and s.led == "far" then far.shot(s, slot, n, dir, spread) end
+    if not s or s.led ~= "far" then return end
+    once_here(e, function() far.shot(s, slot, n, dir, spread) end)
 end)
 hear("hurt", function(e, by, left_hp, amount, armour, zone, pos, dir, weapon)
     local _, s = of(e)
@@ -176,11 +191,13 @@ end)
 hear("trick", function(e, name, dir, pos, target, begins)
     local s = shooter.of(e)
     if not s or s.led ~= "far" or s:dead() then return end
-    if begins then
-        s.u:use(name, { sure = true, dir = dir, pos = pos, target = target, from = s:eye() })
-    else
-        s.u:release()
-    end
+    once_here(e, function()
+        if begins then
+            s.u:use(name, { sure = true, dir = dir, pos = pos, target = target, from = s:eye() })
+        else
+            s.u:release()
+        end
+    end)
 end)
 hear("buff", function(e, name, secs, on_)
     local s = shooter.of(e)

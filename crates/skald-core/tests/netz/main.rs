@@ -12,6 +12,7 @@ mod mensch;
 mod rennen;
 mod stimme;
 mod wagen;
+mod wand;
 mod zurueck;
 
 use skald_asset::MeshInfo;

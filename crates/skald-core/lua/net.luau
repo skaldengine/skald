@@ -50,10 +50,15 @@ function net.move(f)
     raw:moves(f ~= nil)
 end
 function net.send(name, ...) raw:send(name, ...) end
+-- `p`: ein Spieler oder eine Liste
 function net.send_to(p, name, ...) raw:send_to(p, name, ...) end
 function net.send_near(pos, metres, name, ...) raw:send_near(pos, metres, name, ...) end
 function net.player(e) return raw:player(e) end
 function net.rewind(p, f) return raw:rewind(p, f) end
+-- Für Dinge mit `sight = true`: Wer es hört, erfährt eine Weile auch durch Wände, wo es ist. `whom`: Meter oder Spieler
+function net.reveal(e, secs, whom) raw:reveal(e, secs or 1, whom) end
+-- Alle, die gerade erfahren, wo es ist
+function net.known_to(e) return raw:known_to(e) end
 function net.ray(from, dir, metres, without) return raw:ray(from, dir, metres, without) end
 -- Solange an, geht das Mikrofon dieses Spielers hinaus, wenn er eines erlaubt hat
 function net.talk(on) raw:talk(on and true or false) end

@@ -60,6 +60,7 @@ function draw() game:draw() end
 | `take`, `zone_mode`, `turn` | 2.5, `"all"`, 60 | Mode `zone`: seconds one alone needs to take a zone, which zones count, seconds until the next one with `"turn"` |
 | `recall` | 18 | Mode `flag`: seconds until a dropped flag is back home by itself |
 | `attack` | first team | Mode `bomb`: who plants |
+| `hidden` | true | Over a line nobody is sent enemies they can neither see nor hear, see [What a player knows](#what-a-player-knows) |
 | `ground` | false | true: heights of `pos` in this file count from the ground of the [landscape](land.md) |
 
 `[player]`: `character` is the figure of everybody, `stats` what every [shooter](weapons.md) starts with, for example `{ hp = 100, armour = 25 }`. A team can have its own `character`, and `paint`: other materials for the same figure, `paint = { jacket = "jacket_teal" }`. `[bomb]`: `plant`, `defuse`, `fuse` in seconds, `radius`, `damage`, `model`.
@@ -189,7 +190,20 @@ What happens where:
 
 [Vehicles](weapons.md#vehicles) need the tag `match_ride` in the scene. The server drives them, so the steering answers after one trip there and back, and each machine makes the vehicle with `ride.new` itself.
 
-Pings are sent only to the own team. Everybody knows where everybody stands, also behind walls, so a changed program can show it.
+### What a player knows
+
+The server computes everything that counts: shots, ammunition, reload, spread, range, cooldowns, movement. A client sends only its input. It is also told only what its player could notice: enemies whom nobody sees and hears are not sent, so a changed program has nothing to show. Own people are always known. How far something gives away the place of whoever did it stands in the match file:
+
+| `[hear]` | Default | |
+|---|---|---|
+| `shot` | 4 | Times the `noise` of the [weapon](weapons.md), in metres: 160 m for one with 40, nothing for one with 0 |
+| `step` | 18 | Metres for steps, 1.4 times as far for somebody who runs. Whoever ducks or walks very slowly is silent |
+| `ability` | 60 | Metres for an ability on oneself. What flies or stays somewhere is told to everybody |
+| `ride` | 70 | Metres for a moving vehicle |
+
+Whoever falls is seen by all for a moment, and sees who it was. In demolition the defenders do not learn who carries the charge, where it is planned and where it lies until one of them sees it. After the end of a match nothing is secret. `hidden = false` at the top of the match file switches all of this off. Pings are sent only to the own team. How it works: [Nothing to find behind a wall](networking.md#nothing-to-find-behind-a-wall).
+
+Where an enemy cannot be seen on a client, `e.net.hidden` is true, and `e.pos` is where they were last seen. A display of your own that shows enemies has to look at it.
 
 Try it without other people: `skald net sim --players 4 --loss 5 --delay 80 --scene arena`, or in a [bot](testing.md) with `-- net: players=4 loss=5 delay=80`.
 

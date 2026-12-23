@@ -14,17 +14,25 @@ impl Net {
     /// Nach dem Schritt: Stand festhalten und verschicken, was jeder braucht
     pub(in crate::net) fn serve(&mut self, w: &World) {
         let (now, secs, send) = (self.now, self.stage.secs, 1.0 / self.rules.desc.send as f64);
-        let figures: Vec<(usize, u32)> =
-            self.crowd().filter_map(|(k, p)| Some((k, p.figure.or(p.watching)?))).collect();
+        let figures: Vec<(usize, u32)> = self.crowd().filter_map(|(k, p)| Some((k, p.eyes()?))).collect();
+        let seers = self.seers();
         let look = |k: usize| self.players[k].as_ref().filter(|p| p.now.dt > 0).map(|p| p.dir());
         let eye = |k| Eye { pos: self.eye_of(w, k).unwrap_or_default().0, look: look(k) };
         let eyes: Vec<_> = (0..self.players.len()).map(eye).collect();
         let Some(s) = self.role.serve() else { return };
         s.past.keep(w, &self.stage, self.rules.desc.rewind);
+        if !seers.is_empty() {
+            s.veil.look(w, &self.stage, &seers);
+        }
         let ping = secs - s.pinged > 1.0;
         if secs + 1e-4 >= s.due {
             s.due = (s.due + send).max(secs - send * 0.5);
             self.stage.collect(w, &figures);
+            if !seers.is_empty() {
+                let hidden = self.stage.live.iter().filter(|l| self.stage.can_hide(l.1));
+                let all: Vec<_> = hidden.map(|(id, l)| (l.net, s.veil.from(&self.stage, *id, l, &seers))).collect();
+                all.into_iter().for_each(|(net, from)| self.stage.shelf.veil(net, from));
+            }
             for k in 0..s.seats.len() {
                 if !s.seats[k].ready {
                     continue;

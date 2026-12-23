@@ -55,6 +55,9 @@ end
 -- Ein Treffer noch einmal, mit den Augen dessen, der geschossen hat, oder über seine Schulter. Am Ende langsamer
 -- `secs` davon, der Treffer kommt 0,6 Sekunden vor dem Schluss. `o`: { eyes, hide, ids, slow }
 local function film(d, who, secs, label, sub, o)
+    -- Nicht weiter zurück, als hier bekannt war, wo die beiden standen
+    secs = math.min(secs, d.t - d.unseen + 0.5)
+    if secs < 1.4 then return false end
     local ago = time.now - d.t + secs - 0.6
     if ago > R.keep then return false end
     local slow = o.slow or 0.35
@@ -150,6 +153,11 @@ local function follow(g, p)
         q = all[((table.find(all, q) or 1) - 1 + step) % #all + 1]
         c:cut()
     end
+    if e.who ~= q or e.told ~= q then
+        -- Erst wenn der Server davon weiß, kommt hier an, was der andere sieht
+        if g.ask and q then g.ask("watch", q.net) end
+        e.told = q
+    end
     e.who = q
     if not q then
         e.busy, e.label, e.sub = false, nil, nil
@@ -244,6 +252,7 @@ on("match:kill", function(ev)
         if ev.dist and by then what ..= `, {math.floor(ev.dist)} m` end
     end
     local d = { t = time.now, by = by, p = ev.p, what = what, ride = by ~= nil and by.s.ride ~= nil }
+    d.unseen = math.max(by and by.unseen or -1e9, ev.p.unseen or -1e9)
     if by and g.s.phase ~= "warmup" then last = d end
     for _, p in g.locals do
         if p == ev.p then eyes(p).death = table.clone(d) end
