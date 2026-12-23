@@ -237,7 +237,7 @@ impl Net {
             } else if !b.talk.is_empty()
                 && let Ok(Letter::Say { message, args, .. }) = Letter::read(&b.talk, &self.rules)
             {
-                self.deeds.push(Deed::Say { message, from: Some(k), args });
+                self.deeds.push(Deed::Say { message, from: Some(k), to: None, args });
             }
             if let Some(p) = self.players[k].as_mut() {
                 (p.fresh, p.spent) = (0, 0);

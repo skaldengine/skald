@@ -4,8 +4,9 @@ use crate::{
     fx::{FxDesc, Source},
     scene::EffectAt,
 };
-use anyhow::Result;
+use anyhow::{Context, Result};
 use glam::Vec3;
+use skald_render::Shade;
 
 impl World {
     /// Teilchen ausstoßen, deren Werte der Aufrufer nennt
@@ -26,11 +27,13 @@ impl World {
     pub fn play_on(&mut self, d: &EffectAt, follow: Option<u32>, on: Option<&str>, vel: Vec3) -> Result<u32> {
         let name = on.map_or_else(|| d.name.clone(), |s| self.effects.on(&d.name, s));
         let effect = self.effects.get(&name)?.clone();
+        self.shades.known(effect.emitter.iter().map(|e| &e.shader), &d.values).with_context(|| name.clone())?;
         let id = self.new_id();
         let mut s = Source::new(id, effect, d.pos);
         (s.name, s.follow, s.vel) = (name, follow, vel);
         (s.offset, s.turn, s.rot) = (d.pos, d.quat(), d.quat());
-        (s.scale, s.rate, s.tint) = (d.scale, d.rate, d.color);
+        (s.scale, s.rate, s.tint, s.light) = (d.scale, d.rate, d.color, d.light);
+        s.values.clone_from(&d.values);
         self.pursue(&mut s);
         if let Some(n) = s.effect.sound.clone() {
             let how = Ring {
@@ -45,12 +48,12 @@ impl World {
         self.fx.sources.push(s);
         Ok(id)
     }
-    /// Name der Oberfläche eines Dings, 0 = Gelände
-    pub fn matter(&self, id: u32) -> String {
+    /// Name der Oberfläche eines Dings, 0 = Gelände an der Stelle `at`
+    pub fn matter(&self, id: u32, at: Vec3) -> String {
         let s = &self.book.surfaces;
         match self.get(id).and_then(|e| self.surface_of(s, e)) {
             Some(i) => s.get(i).name.clone(),
-            None if id == 0 => self.scene.sound.ground.clone(),
+            None if id == 0 => self.soil_at(at),
             None => self.scene.sound.walls.clone(),
         }
     }
@@ -92,6 +95,17 @@ impl World {
     pub fn effect_color(&mut self, id: u32, color: [f32; 4]) {
         let of = |s: &&mut Source| s.id == id || s.follow == Some(id);
         self.fx.sources.iter_mut().filter(of).for_each(|s| s.tint = color);
+    }
+    /// Werte für die Shader des Spiels an diesem Effekt, an allen eines Dings oder an einer Spur
+    pub fn effect_shade(&mut self, id: u32, new: &Shade) -> Result<()> {
+        let hit = |own: u32, follow: Option<u32>| own == id || follow == Some(id);
+        let mine = self.fx.shaders(hit);
+        // Schon zu Ende: Dann ist nichts mehr zu ändern
+        if !mine.is_empty() || self.fx.sources.iter().any(|s| hit(s.id, s.follow)) {
+            self.shades.known(mine.iter(), new)?;
+            self.fx.shade(hit, new);
+        }
+        Ok(())
     }
     pub fn stop_effect(&mut self, id: u32) {
         self.fx.stop(id);

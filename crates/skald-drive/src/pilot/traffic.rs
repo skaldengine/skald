@@ -2,6 +2,11 @@
 use super::{Other, Pilot};
 use crate::track::{Line, Pace, Road};
 
+/// Langsamer gilt ein anderes Auto als abgestellt, m/s
+const STILL: f32 = 0.5;
+/// So schnell geht es an einem vorbei, das im Weg steht
+const CREEP: f32 = 3.0;
+
 impl Pilot {
     /// Querlage und Höchsttempo wegen anderer Autos
     #[allow(clippy::too_many_arguments)]
@@ -65,7 +70,9 @@ impl Pilot {
                 let left = gap - safe;
                 // Von weit her so, dass die Bremse reicht
                 let ends = o.v + if left < 0.0 { left * 1.6 } else { (left * 0.9).min((left * 14.0).sqrt()) };
-                most = most.min(ends);
+                // An einem, der steht, tastet er sich langsam vorbei, solange noch Platz zum Lenken ist
+                let creep = if o.v.abs() < STILL && best.is_some() && gap > 1.0 { CREEP } else { 0.0 };
+                most = most.min(ends.max(creep));
             }
         }
         // Neben uns: Platz lassen
@@ -77,6 +84,11 @@ impl Pilot {
             }
         }
         (want.clamp(-room - 0.3, room + 0.3), most.max(0.0))
+    }
+    /// Bremst ihn einer, der selbst nicht mehr weiterfährt? Darauf zu warten hilft nicht
+    pub(super) fn jammed(&self, r: &Road, s: f32, long: f32, most: f32, near: &[Other]) -> bool {
+        let close = |o: &Other| (0.0..long + o.half.x + 5.0).contains(&r.gap(s, o.s));
+        most < CREEP + 0.1 && near.iter().any(|o| o.v.abs() < STILL && close(o))
     }
     /// Wer von hinten kommt: Dem Überrunder macht er Platz, gegen jeden anderen macht er vor der Kurve innen zu.
     /// Einmal, dann bleibt er dort, bis die Kurve da ist
@@ -149,18 +161,20 @@ mod tests {
         track::{Skill, TrackDesc, line, pace},
     };
     use glam::Vec2;
-    /// Wunsch quer zur Straße 90 m vor einer Kurve, deren Seite, und das höchste Tempo
+    /// Wunsch quer zur Straße auf einer Geraden vor einer Kurve, deren Seite, und das höchste Tempo
     fn asked(back: f32, v: f32, lead: f32) -> (f32, f32, f32, f32) {
         let text = include_str!("../../tests/ring.toml");
         let r = Road::new(&TrackDesc::parse(text).unwrap(), &Surfaces::default(), &|_, _| 0.0).unwrap();
         let l = line::best(&r, 1.25);
         let (d, t) = CarDesc::preset("gt").unwrap();
         let p = pace(&l, &Skill::of(&d, &t, 0.0), 0.9, &|_| 1.0);
-        let s = (0..r.len as usize)
+        // Gerade genug zum Ausweichen, und die nächste Kurve so nah, dass er sie bei diesem Tempo schon sieht
+        let next = |s: f32| (2..16).map(|i| l.read(&l.k, r.wrap(s + 10.0 * i as f32))).find(|k| k.abs() > 0.008);
+        let (s, side) = (0..r.len as usize)
             .map(|s| s as f32)
-            .find(|s| straight(&l, &r, *s, 60.0, 0.002) && l.read(&l.k, r.wrap(*s + 90.0)).abs() > 0.009)
+            .filter(|s| straight(&l, &r, *s, 40.0, 0.003))
+            .find_map(|s| next(s).map(|k| (s, k.signum())))
             .unwrap();
-        let side = l.read(&l.k, r.wrap(s + 90.0)).signum();
         let mut who = Pilot::new(Mood { brave: 0.8, ..Default::default() }, 3);
         who.guard.1 = 9.0;
         let line = l.read(&l.t, s);

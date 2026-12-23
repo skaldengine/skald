@@ -48,6 +48,12 @@ impl World {
         if !self.shades.all.is_empty() {
             out["shades"] = json!(*self.shades.all);
         }
+        if let Some(s) = self.note_steps() {
+            out["steps"] = s;
+        }
+        if let Some(s) = self.note_screens() {
+            out["screens"] = s;
+        }
         out
     }
     pub(super) fn put_here(&mut self, h: &Value) {
@@ -65,6 +71,12 @@ impl World {
         if let Some(s) = h.get("shades").and_then(|s| serde_json::from_value(s.clone()).ok()) {
             self.shades.all = Arc::new(s);
         }
+        if let Some(s) = h.get("steps") {
+            self.put_steps(s);
+        }
+        if let Some(s) = h.get("screens") {
+            self.put_screens(s);
+        }
         if let Some(s) = &mut self.scene.sky {
             patch(s, h.get("sky"), "sky");
         }
@@ -78,10 +90,11 @@ impl World {
             log::warn!("the saved weather does not fit this version of the game: {e:#}");
         }
         let num = |k: &str| w.get(k).and_then(Value::as_f64).map(|v| v as f32);
-        let g = &mut self.weather;
-        g.wet = num("wet").unwrap_or(g.wet).clamp(0.0, 1.0);
-        g.puddles = num("puddles").unwrap_or(g.puddles).clamp(0.0, 1.0);
-        g.snow_depth = num("snow_depth").unwrap_or(g.snow_depth).clamp(0.0, 0.6);
+        self.weather.ground_all(|g| {
+            g.wet = num("wet").unwrap_or(g.wet).clamp(0.0, 1.0);
+            g.puddles = num("puddles").unwrap_or(g.puddles).clamp(0.0, 1.0);
+            g.snow_depth = num("snow_depth").unwrap_or(g.snow_depth).clamp(0.0, 0.6);
+        });
     }
     /// Geänderte Kacheln aller Karten: Spalte, Reihe und Name, ohne Namen leer
     pub(super) fn note_maps(&self) -> Option<Value> {

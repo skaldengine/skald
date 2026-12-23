@@ -51,7 +51,8 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | find what costs time | `skald perf` |
 | make a landscape | `skald land sketch "river from the north, village on the plateau"`, `skald land describe`, `skald land map` |
 | get a surface without a download | `skald material list`, `skald --game mygame material new wall --like brick` |
-| bring in a model or a folder of them | `skald --game mygame import chair.glb`, `skald import downloads/pack` |
+| bring in a model, a folder of them or a whole scene | `skald --game mygame import chair.glb`, `skald import downloads/pack`, `skald import village.glb --scene winter` |
+| draw something the engine cannot | a shader of the game in `shaders/`: `skald docs first-shader`, `skald docs shaders`, ready ones with `skald recipe hologram --save` |
 | drive a car, lay out a race track | `skald car test gt`, `skald track show ring`, `skald track check ring` |
 | open the editor, or click through it without hands | `skald edit`, `skald edit --script steps.json --shot out.png` |
 | build the finished game | `skald build`, then `skald pack check dist/<title>` |
@@ -80,7 +81,7 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 |---|---|
 | `games/<name>/` | `game.toml`, `materials.toml`, `scenes/`, `scripts/`, `characters/`, `anims/`, `cutscenes/`, `bots/`, `pictures.toml`, optional `minds/`, `effects/`, `lands/`, `biomes/`, `sims/`, `dialogue/`, `quests/`, `texts/`, `facts.toml`, `ui.toml`, `settings.toml`, `input.toml`, `playtest.toml`, `calm.toml` |
 | `shaders/` | Slang shaders, reloaded while running |
-| `crates/skald-core/lua/` | Luau modules: building blocks for any game (`skald/player`, `move`, `view`, `parts`, `health`, `spawn`, `phase`, `score`, `grid`, `players`, … see `docs/en/building-blocks.md`), then `skald/combat`, `camera`, `story`, `crowd`, `creature`, `beast`, `pack`, `menu`, `glyphs`, `traverse`, `ai`, `drive`, `race`, `overview`, `builder`, `charts`, for 2D `platformer`, `topdown` |
+| `crates/skald-core/lua/` | Luau modules: building blocks for any game (`skald/player`, `move`, `view`, `parts`, `health`, `spawn`, `phase`, `score`, `grid`, `players`, … see `docs/en/building-blocks.md`), then `skald/combat`, `camera`, `story`, `crowd`, `creature`, `beast`, `pack`, `menu`, `glyphs`, `traverse`, `ai`, `drive`, `race`, `fly`, `overview`, `builder`, `charts`, for 2D `platformer`, `topdown` |
 | `crates/skald-2d/`, `crates/skald-core/src/flat/`, `skald-render/src/frame/flat/` | 2D scenes (`[canvas]`): data and rules, world side, frame. `docs/en/2d.md`. Their pictures come from `scripts/flat_art/` |
 | `crates/skald-nav/`, `crates/skald-core/src/ai/` | Navigation mesh and avoidance; walking, senses, doors |
 | `crates/skald-drive/`, `crates/skald-core/src/cars/` | Physics of cars, tracks, drivers without the engine; cars in the world |
@@ -99,6 +100,7 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 | `crates/skald-read/` | Files of other programs: glTF, FBX, OBJ, pictures. Everything comes out as `gltf::Doc`, `skald import` and *Import models* in the editor (`skald-editor/src/import/`) do the rest |
 | `crates/skald-packages/`, `crates/skald-cli/src/tools/package/` | Packages: `packages/<name>/`, versions, `skald package` |
 | `crates/skald-render/src/frame/mod.rs` | The frame, pass by pass |
+| `crates/skald-render/src/own/`, `shaders/own_*.slang` | Shaders of a game in 3D: reading, checking, generated text, values. `docs/en/shaders.md` |
 | `docs/en/` | Reference, embedded in `skald docs`, source of the website (`python scripts/site.py`) |
 | `cache/` | Generated, not in the repository |
 

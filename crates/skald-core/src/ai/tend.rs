@@ -31,6 +31,7 @@ impl Nav {
         if let Some(sky) = &mut self.sky {
             sky.tend(w, now);
         }
+        self.renew_covers(w, if now { usize::MAX } else { 1 });
         if let Some(j) = &mut self.job {
             j.age += 1;
             if j.age < j.due && !now {
@@ -45,6 +46,7 @@ impl Nav {
             if !all.is_empty() {
                 let q = self.quarry(w);
                 self.install(all.into_par_iter().map(|k| q.make(k)).collect());
+                self.renew_covers(w, usize::MAX);
             }
         } else if self.dirty.values().any(|n| *n > CALM) {
             let all = self.pick(w, |n| n > CALM, BATCH);

@@ -13,6 +13,7 @@ struct Point {
     float3 local; // Ort im Modell, in Ruhe
     float3 normal; // Normale des Netzes in der Welt
     float3 view; // Richtung zum Auge, oder dorthin, woher ein Strahl kam
+    float3 eye; // Ort der Kamera, auch wenn ein Strahl hierher sieht
     float2 uv;
     float4 color; // Farbe der Ecken
     float distance; // zur Kamera, in Metern
@@ -39,6 +40,7 @@ struct Surface {
     float metal;
     float3 glow; // leuchtet selbst, in der Helligkeit von `emissive`
     float ao; // 0 bis 1, wie viel Licht aus der Umgebung ankommt
+    float opacity; // nur bei einem Schleier: wie viel er verdeckt und leuchtet
 };
 
 /// Anteile der drei Seiten, von denen aus ein Bild ohne uv aufgelegt wird
@@ -102,6 +104,33 @@ struct Image {
     }
 };
 
+/// Speicher eines `[[compute]]` der Szene. Gibt es ihn dort nicht, ist er überall 0
+struct Grid {
+    float4* data;
+    int3 size;
+    bool wrap;
+
+    float4 cell(int3 c) {
+        if (size.x <= 0) return 0;
+        c = wrap ? (c % size + size) % size : clamp(c, int3(0), size - 1);
+        return data[uint(c.x + size.x * (c.y + size.y * c.z))];
+    }
+    float4 cell(int2 c) { return cell(int3(c, 0)); }
+    float4 sheet(int3 c, float2 t) {
+        float4 a = lerp(cell(c), cell(c + int3(1, 0, 0)), t.x);
+        return lerp(a, lerp(cell(c + int3(0, 1, 0)), cell(c + int3(1, 1, 0)), t.x), t.y);
+    }
+    /// Weich zwischen den Zellen, von 0 bis 1 über den ganzen Speicher
+    float4 at(float3 uv) {
+        if (size.x <= 0) return 0;
+        float3 q = clamp(uv, -1e3, 1e3) * float3(size) - .5, b = floor(q);
+        int3 c = int3(b);
+        float4 r = sheet(c, q.xy - b.xy);
+        return size.z > 1 ? lerp(r, sheet(c + int3(0, 0, 1), q.xy - b.xy), q.z - b.z) : r;
+    }
+    float4 at(float2 uv) { return at(float3(uv, .5)); }
+};
+
 /// Weiches Rauschen von 0 bis 1, eine Welle je Einheit
 float noise(float3 p) { return vnoise(p); }
 /// Mehrere Größen übereinander
@@ -158,6 +187,7 @@ own::Point own_begin(Frame* f, Instance* i, float3 world) {
     p.world = world;
     p.view = normalize(f->cam - world);
     p.distance = length(f->cam - world);
+    p.eye = f->cam;
     p.time = f->time;
     p.seed = i->variation;
     p.size = i->scale;
@@ -165,6 +195,24 @@ own::Point own_begin(Frame* f, Instance* i, float3 world) {
     float k = 1 / max(i->scale, 1e-6);
     p.turn = float3x3(i->m0.xyz * k, i->m1.xyz * k, i->m2.xyz * k);
     return p;
+}
+/// Boden: Seine Ecken haben kein uv, bei einer Landschaft auch keine Farbe. Dort zählen Meter in der Welt, und nichts
+/// darf sich von Kachel zu Kachel unterscheiden
+void own_soil(inout own::Point p, Frame* f, float3 dwx, float3 dwy) {
+    p.at = f->origin;
+    p.local = p.world - f->origin;
+    p.rest = p.normal;
+    p.uv = p.local.xz;
+    p.seed = 0;
+    p.size = 1;
+    p.turn = float3x3(1, 0, 0, 0, 1, 0, 0, 0, 1);
+    float3 x = float3(1, 0, 0) - p.normal * p.normal.x;
+    p.tangent = dot(x, x) > 1e-6 ? normalize(x) : float3(0, 0, 1);
+    p.across = cross(p.tangent, p.normal);
+    p.dwx = p.dlx = dwx;
+    p.dwy = p.dly = dwy;
+    p.dux = dwx.xz;
+    p.duy = dwy.xz;
 }
 /// Verschiebung einer Stelle, auf die Weite begrenzt, mit der die Auswahl rechnet
 float3 own_push(Frame* f, uint nr, uint at, float reach, own::Point p) {

@@ -9,4 +9,6 @@ pub const EFFECT: &[(&str, &str, &str, Hint)] = &[
     ("effect", "scale", "Effect", Log(0.05, 20.0, "×")),
     ("effect", "rate", "Effect", Range(0.0, 4.0, "×")),
     ("effect", "color", "Effect", Tint),
+    ("effect", "values", "Effect", Sparks),
+    ("effect", "light", "Effect", Range(0.0, 4.0, "×")),
 ];

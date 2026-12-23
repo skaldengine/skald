@@ -10,6 +10,8 @@ use std::{
     net::{Ipv4Addr, SocketAddr},
 };
 
+/// Mehr Spiele merkt sich niemand. Jedes davon wird alle zwei Sekunden gefragt
+const MOST: usize = 500;
 /// Anschlüsse, an denen Server gewöhnlich warten
 pub const PORTS: std::ops::Range<u16> = 7461..7469;
 
@@ -103,6 +105,9 @@ impl Finder {
         }
         if !at.ip().is_loopback() {
             self.games.retain(|a, g| !(a.ip().is_loopback() && g.info.key == f.info.key));
+        }
+        if self.games.len() >= MOST && !self.games.contains_key(&at) {
+            return false;
         }
         let new = self.games.get(&at).is_none_or(|g| g.info != f.info || g.ping.is_some() != f.ping.is_some());
         self.games.insert(at, f);

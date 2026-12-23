@@ -139,7 +139,7 @@ impl World {
                 pos: g.pos,
                 normal: g.normal,
                 dist: g.dist,
-                surface: self.scene.sound.ground.clone(),
+                surface: self.soil_at(g.pos),
                 zone: None,
                 left,
                 out: None,

@@ -36,6 +36,8 @@ skald play
 
 Every command works on the game you are in. From outside, name its folder: `skald --game path/to/mygame play`. [Which game](cli.md#which-game) explains this, and how several games share a folder.
 
+The same works without a command line: a double click on `skald.exe`, or `skald edit` outside of a game, opens the [window with your projects](editor.md#projects). *New project* there creates the same games.
+
 The new game passes `skald check` and `skald test`. Good places to start are `scenes/start.toml` (what stands where, light, weather) and `scripts/start.luau` (what happens). `AGENTS.md` tells a coding agent how to work on it.
 
 The first start cooks every asset the game uses. The result is kept in `cache/`, so later starts only load. `cache/` can be deleted at any time and does not belong into version control. The `.gitignore` of the new game leaves it out.
@@ -67,7 +69,7 @@ The answer contains a before/after/difference image, the share of pixels that ch
 
 [Working with an agent](agents.md) describes this loop in full. Whoever prefers a mouse opens the [editor](editor.md) with `skald edit`: it writes the same files.
 
-For every feature of the engine there is an example: `skald recipe` lists them, `skald recipe water` prints one.
+For every feature of the engine there is an example: `skald recipe` lists them, `skald recipe water` prints one. If a surface should look like nothing the engine has, write [your first shader](first-shader.md): it takes five minutes.
 
 ## Bring your own models
 
@@ -84,14 +86,14 @@ This reads a glTF 2.0, FBX or OBJ file (`.glb`, `.gltf`, `.fbx`, `.obj`) and wri
 | `materials.toml` | New sections at the end. Sections that exist already stay as they are. Delete one and import again to get it fresh. |
 | `characters/<name>.toml`, `anims/<name>.toml` | Only for a human or animal skeleton, and only if they do not exist yet |
 | `motions/<name>.skmo` | Only if a figure brings animations |
-| `prefabs/<name>.toml` | Only if the file has lamps, and only if it does not exist yet |
+| `prefabs/<name>.toml` | For a thing that does not move: the model with a collider, its glow and its lamps. Only if it does not exist yet |
 
-Then name the model in a scene:
+Then place it in a scene:
 
 ```toml
-[[entity]]
+[[prefab]]
 name = "chair"
-model = "chair"
+prefab = "chair"
 pos = [2, 0, 1]
 ground = true
 ```

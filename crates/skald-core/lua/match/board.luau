@@ -6,6 +6,10 @@ local B = {
         ink = { 0.94, 0.95, 0.96, 1 }, dim = { 0.80, 0.83, 0.86, 0.62 }, plate = { 0.02, 0.025, 0.03, 0.42 },
         bad = { 1.0, 0.26, 0.18, 1 }, good = { 0.55, 0.95, 0.60, 1 }, armour = { 0.55, 0.78, 1.0, 1 }, edge = 54,
         style = "hud", number = "hud_number",
+        -- Trefferzeichen: Sekunden, beim letzten Treffer länger, Größe. 0 = keine
+        mark = { secs = 0.22, down = 0.45, size = 1, head = { 1, 0.86, 0.45, 1 } },
+        -- Klänge dazu. Wo keiner steht, klingt `hit` höher oder tiefer
+        sounds = { hit = "", head = "", armour = "", broke = "", down = "" },
     },
     parts = { "marks", "pings", "sight", "life", "weapon", "tricks", "ride", "score", "kills", "wounds", "bounds",
         "words", "table" },
@@ -98,19 +102,30 @@ function B.sight(g, p)
         ui:ring(cx, cy, 20, 3, 1, { 0, 0, 0, 0.35 })
         ui:ring(cx, cy, 20, 3, 1 - a.reload / a.whole, L.ink)
     end
-    -- Treffer: ein kurzes Kreuz, rot beim letzten
+    B.hits(m, cx, cy)
+end
+-- Treffer: ein kurzes Kreuz, länger je mehr es war. Kopf golden und dick, in die Rüstung bläulich, ein Ring, wenn sie
+-- zerbricht, rot beim letzten
+function B.hits(m, cx, cy)
+    local o = L.mark
     for i = #m.hits, 1, -1 do
         local h = m.hits[i]
-        local t = (time.now - h.t) / (if h.down then 0.45 else 0.22)
+        local secs = if h.down then o.down else o.secs
+        local t = if secs > 0 then (time.now - h.t) / secs else 1
         if t >= 1 or t < 0 then
             table.remove(m.hits, i)
-        else
-            local c = with(if h.down then L.bad else if h.head then { 1, 0.86, 0.45, 1 } else L.ink, 1 - t * t)
-            local r0, r1 = 8 + t * 6, 17 + t * 9
-            for _, d in { { 0.7, 0.7 }, { -0.7, 0.7 }, { 0.7, -0.7 }, { -0.7, -0.7 } } do
-                ui:line(cx + d[1] * r0, cy + d[2] * r0, cx + d[1] * r1, cy + d[2] * r1, 2.6, c)
-            end
+            continue
         end
+        local color = if h.down then L.bad elseif h.head then o.head elseif h.plate then L.armour else L.ink
+        local c, back = with(color, 1 - t * t), { 0, 0, 0, 0.4 * (1 - t * t) }
+        local wide = if h.head or h.down then 3.4 else 2.4
+        local r0, r1 = (8 + t * 6) * o.size, (8 + t * 6 + (9 + t * 3) * (h.k or 1)) * o.size
+        for _, d in { { 0.7, 0.7 }, { -0.7, 0.7 }, { 0.7, -0.7 }, { -0.7, -0.7 } } do
+            local x0, y0, x1, y1 = cx + d[1] * r0, cy + d[2] * r0, cx + d[1] * r1, cy + d[2] * r1
+            ui:line(x0, y0, x1, y1, wide + 1.8, back)
+            ui:line(x0, y0, x1, y1, wide, c)
+        end
+        if h.broke then ui:ring(cx, cy, (22 + t * 14) * o.size, 2.4, 1, with(L.armour, 1 - t)) end
     end
 end
 

@@ -24,7 +24,7 @@ pub(super) fn turn(lua: &Lua, t: &Ent, bone: &str, by: Option<f32>) -> R<()> {
     attempt(lua, |w| w.turn2(t.0, bone, by.unwrap_or(0.0)).map_err(err))
 }
 pub(super) fn bone(lua: &Lua, t: &Ent, bone: &str) -> R<V3> {
-    attempt(lua, |w| w.bone2(t.0, bone).map(|b| V3(b.0.extend(0.0))).map_err(err))
+    attempt(lua, |w| w.bone2(t.0, bone).map(|b| V3(b.0)).map_err(err))
 }
 /// Ziel ist eine Stelle oder ein Ding, dieses dort, wo es gerade ist
 pub(super) fn reach(lua: &Lua, t: &Ent, n: &str, to: Value) -> R<()> {
@@ -36,7 +36,7 @@ pub(super) fn reach(lua: &Lua, t: &Ent, n: &str, to: Value) -> R<()> {
         }
         v => Some(V3::from_lua(v, lua)?.0),
     };
-    attempt(lua, |w| w.reach2(t.0, n, to.map(|p| p.truncate())).map_err(err))
+    attempt(lua, |w| w.reach2(t.0, n, to).map_err(err))
 }
 pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
     // Drehung eines Knochens gegen die stehende Figur, in Grad

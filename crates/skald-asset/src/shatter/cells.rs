@@ -41,12 +41,12 @@ fn long_side(s: &Solid) -> DVec3 {
 }
 
 pub(super) fn cells(s: Solid, n: usize, lump: usize, d: &BreakDesc) -> Vec<Piece> {
-    let piece = |s: Solid, cell| {
+    let piece = |s: Solid, cell, grain| {
         let (volume, mid) = weigh(&s);
-        Piece { s, from: (lump, cell), mid, volume }
+        Piece { s, from: (lump, cell), grain, mid, volume }
     };
     if n < 2 {
-        return vec![piece(s, 0)];
+        return vec![piece(s, 0, Vec3::ZERO)];
     }
     let grit = d.kind.grit();
     let mut dice = Dice::new(d.seed, lump);
@@ -55,6 +55,7 @@ pub(super) fn cells(s: Solid, n: usize, lump: usize, d: &BreakDesc) -> Vec<Piece
         None if d.kind == Stuff::Wood || d.kind == Stuff::Metal => long_side(&s),
         None => DVec3::Y,
     };
+    let fibre = if d.kind == Stuff::Wood { grain.as_vec3() } else { Vec3::ZERO };
     let volume = weigh(&s).0;
     // Größe eines Stücks. Dünne Schalen brechen in Scherben, die viel breiter als dick sind
     let area: f64 = s.iter().map(|t| t.area()).sum();
@@ -81,7 +82,7 @@ pub(super) fn cells(s: Solid, n: usize, lump: usize, d: &BreakDesc) -> Vec<Piece
         .into_iter()
         .enumerate()
         .flat_map(|(k, s)| split(s).into_iter().map(move |s| (k, s)))
-        .map(|(k, s)| piece(s, k))
+        .map(|(k, s)| piece(s, k, fibre))
         .collect()
 }
 

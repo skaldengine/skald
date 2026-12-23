@@ -48,6 +48,15 @@ fn a_ring_bends_leans_and_closes() {
     assert!((w.ahead(620.0, 5.0) - (w.length() - 615.0)).abs() < 1e-2 && w.ahead(5.0, 1.0) < 0.0);
 }
 #[test]
+fn following_ends_even_where_nothing_is_nearest() {
+    let mut d = road("");
+    ring(&mut d);
+    let w = Way::new(&d, |_, _| 0.0).unwrap();
+    assert!((w.follow(Vec2::ZERO, 50.0).away - 100.0).abs() < 1.5);
+    // Kaputte Zahlen aus einem Skript
+    assert!(w.follow(Vec2::NAN, 50.0).away.is_nan());
+}
+#[test]
 fn it_never_climbs_steeper_than_allowed() {
     let mut d = road("0 0\n400 0");
     d.grade = Some(6.0);

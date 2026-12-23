@@ -20,8 +20,7 @@ pub fn write(dir: &Path, library: &str, lib: &Library, old: &BTreeSet<String>) -
     if let Some(t) = text(library, &all)
         && was.as_ref().is_none_or(|w| w.starts_with(MINE))
     {
-        std::fs::create_dir_all(dir.join("moves"))?;
-        std::fs::write(&file, t)?;
+        skald_edit::write(&file, &t)?;
         println!("  Moves      moves/{library}.toml: walking and standing with these motions");
         let own = dir.join("characters").join(format!("{library}.toml"));
         if was.is_none() && !attach(&own, library)? {
@@ -34,7 +33,7 @@ pub fn write(dir: &Path, library: &str, lib: &Library, old: &BTreeSet<String>) -
 fn attach(file: &Path, library: &str) -> Result<bool> {
     let Ok(t) = std::fs::read_to_string(file) else { return Ok(false) };
     if let Some(new) = with_moves(&t, library).with_context(|| file.display().to_string())? {
-        std::fs::write(file, new)?;
+        skald_edit::write(file, &new)?;
         println!("  Character  characters/{library}.toml: moves = \"{library}\"");
     }
     Ok(true)
@@ -73,7 +72,7 @@ fn clips(dir: &Path, library: &str, lib: &Library, all: &[One], old: &BTreeSet<S
         names.push(name);
     }
     if !names.is_empty() {
-        std::fs::write(&file, t)?;
+        skald_edit::write(&file, &t)?;
         println!("  Clips      anims/{library}.toml: {}", names.join(", "));
     }
     Ok(())

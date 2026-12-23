@@ -16,6 +16,7 @@ local function walk(t, at, out)
 end
 local function weapon(w, at, out)
     walk(w, at, out)
+    if w.flash.shells > 0 and w.hold.eject then table.insert(out.effects, { w.flash.shell, at }) end
     for _, n in w.view.hands do
         if n ~= "" then table.insert(out.models, { n, at }) end
     end
@@ -35,7 +36,7 @@ local function weapon(w, at, out)
 end
 
 function M.all()
-    local out = { wrong = {}, models = {}, sounds = {} }
+    local out = { wrong = {}, models = {}, sounds = {}, effects = {} }
     local function add(list)
         for _, t in list do
             table.insert(out.wrong, t)

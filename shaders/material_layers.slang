@@ -79,6 +79,15 @@ Surf biplanar(Layer l, float3 p, float3 n, float3 dpx, float3 dpy, uint how = 0)
     Surf s = side(l, float2(p[ma.y], p[ma.z] * up) * l.tile, float2(dpx[ma.y], dpx[ma.z] * up) * l.tile,
         float2(dpy[ma.y], dpy[ma.z] * up) * l.tile, how,
         float3(SIGHT[ma.y], SIGHT[ma.z] * up, n[ma.x] < 0 ? -SIGHT[ma.x] : SIGHT[ma.x]));
+    // Zeigt die Fläche fast genau eine Achse entlang, wöge die zweite unten immer null: Dann liest sie auch niemand.
+    // Das sind die meisten Wände und Böden
+    if (a[ma.x] > .79 && a[me.x] <= .5773) {
+        float3 m = 0;
+        m[ma.y] = s.n.x;
+        m[ma.z] = s.n.y * up;
+        s.n = normalize(n + m);
+        return s;
+    }
     // Wo die zweite Achse nichts beiträgt, braucht sie auch keine Tiefe
     if (a[me.x] <= .5773) how &= ~P_DEEP;
     Surf t = side(l, float2(p[me.y], p[me.z] * ue) * l.tile + .37, float2(dpx[me.y], dpx[me.z] * ue) * l.tile,

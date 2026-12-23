@@ -63,7 +63,7 @@ fn every_car_gets_round() {
     let r = Road::new(&TrackDesc::parse(RING).unwrap(), &all, &|_, _| 0.0).unwrap();
     let mut wrong = vec![];
     for name in ["hatchback", "muscle", "gt", "rally", "kart", "truck"] {
-        let l = line::best(&r, CarDesc::preset(name).unwrap().0.size[1] * 0.5 + 0.35);
+        let l = line::best(&r, CarDesc::preset(name).unwrap().0.lane() * 0.5 + 0.35);
         let mood = Mood { level: 1.0, mistakes: 0.0, ..Default::default() };
         let mut c = [racer(name, mood, 0, &r, &l)];
         let should = c[0].pace.lap;
@@ -91,7 +91,8 @@ fn a_driver_stops_at_the_pit_and_goes_on() {
     while !c[0].pilot.stop.is_some_and(|s| s.there) {
         run(&mut c, &r, &l, 0.5);
         waited += 1;
-        assert!(waited < 300, "never got to the pit");
+        let car = &c[0].car;
+        assert!(waited < 300, "never got to the pit: {:?}, {:.1} m/s", r.place(car.origin()), car.speed());
     }
     let at = r.place(c[0].car.origin()).unwrap();
     assert!(r.in_pit(at) && (at.t.abs() - r.at(at.s).half - 9.0).abs() < 1.5, "{at:?}");
@@ -111,17 +112,75 @@ fn the_faster_one_overtakes() {
     println!("{:?} {:?}", c.each_ref().map(|c| c.lap.total), c.each_ref().map(|c| c.off));
     assert!(c[1].lap.total > c[0].lap.total + 50.0);
 }
+/// Einer steht dicht vor ihm im Weg und fährt nie wieder: Er wartet nicht, sondern kommt daran vorbei
+#[test]
+fn a_standing_car_is_driven_round() {
+    let all = Surfaces::default();
+    let r = Road::new(&TrackDesc::parse(RING).unwrap(), &all, &|_, _| 0.0).unwrap();
+    let l = line::best(&r, 1.25);
+    let mut c = racer("gt", Mood { mistakes: 0.0, ..Default::default() }, 0, &r, &l);
+    let from = r.place(c.car.origin()).unwrap();
+    let half = Vec2::new(c.car.desc.size[0], c.car.desc.size[1]) * 0.5;
+    let o = Other { s: r.wrap(from.s + half.x * 2.0 + 1.5), t: from.t, v: 0.0, half, lead: 0.0 };
+    let (mut past, mut hit) = (None, false);
+    for i in 0..(30.0 / DT) as usize {
+        c.car.pedals = c.pilot.drive(&c.car, &r, &l, &c.pace, &[o], DT);
+        c.car.step(DT, &r, &all, &Air::default());
+        let p = r.place(c.car.origin()).unwrap();
+        let (d, side) = (r.gap(p.s, o.s), (p.t - o.t).abs());
+        hit |= d.abs() < half.x * 1.8 && side < half.y * 1.5;
+        if d < -20.0 {
+            past = Some(i as f32 * DT);
+            break;
+        }
+    }
+    println!("past after {past:?} s, touched: {hit}");
+    assert!(past.is_some() && !hit, "{past:?} {hit}");
+}
 /// Zwei Runden auf zwei Rädern, ohne zu fallen und fast nur auf der Straße
 #[test]
 fn a_motorcycle_gets_round() {
     let all = Surfaces::default();
     let r = Road::new(&TrackDesc::parse(RING).unwrap(), &all, &|_, _| 0.0).unwrap();
-    let l = line::best(&r, 0.75);
+    let l = line::best(&r, CarDesc::preset("bike").unwrap().0.lane() * 0.5 + 0.35);
     let mut c = [racer("bike", Mood { level: 0.7, mistakes: 0.0, ..Default::default() }, 0, &r, &l)];
     let (mut deep, mut fell) = (0.0f32, false);
-    for _ in 0..(c[0].pace.lap * 2.8) as usize {
-        run(&mut c, &r, &l, 1.0);
-        (deep, fell) = (deep.max(c[0].car.slant().abs()), fell || c[0].car.s.down);
+    let mut last = std::collections::VecDeque::new();
+    for _ in 0..(c[0].pace.lap * 28.0) as usize {
+        run(&mut c, &r, &l, 0.101);
+        let car = &c[0].car;
+        deep = deep.max(car.slant().abs());
+        if fell {
+            continue;
+        }
+        // Was in der letzten Sekunde vor einem Sturz war: Stelle, Tempo, Neigung, Pedale, Räder
+        let p = r.place(car.origin()).unwrap_or_default();
+        let (o, w) = (&car.out, &car.out.wheels);
+        last.push_back(format!(
+            "s {:.0} t {:.1} v {:.1} lean {:.0} wants {:.0} steer {:.3} gas {:.2} brake {:.2} slip {:.2} {:.2} \
+             angle {:.1} {:.1} load {:.0} {:.0}",
+            p.s,
+            p.t,
+            car.speed(),
+            car.slant().to_degrees(),
+            car.s.lean.to_degrees(),
+            car.s.steer,
+            o.throttle,
+            o.brake,
+            w[0].slip,
+            w[2].slip,
+            w[0].angle,
+            w[2].angle,
+            w[0].load + w[1].load,
+            w[2].load + w[3].load,
+        ));
+        if last.len() > 12 {
+            last.pop_front();
+        }
+        fell = car.s.down;
+        if fell {
+            last.iter().for_each(|l| println!("{l}"));
+        }
     }
     println!("planned {:.1}, driven {:?}, {:.0} degrees", c[0].pace.lap, c[0].laps, deep.to_degrees());
     assert!(!fell && c[0].laps.len() >= 2 && c[0].off < 2.0 && deep > 0.4, "{fell} {:?} {}", c[0].laps, c[0].off);

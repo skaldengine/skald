@@ -21,6 +21,8 @@ pub(super) struct Track {
     pub gone: Option<f32>,
     /// Wann die Spur begann. Ihr erster Eintrag ist älter: die Lage davor
     pub since: f32,
+    /// Woran es hing, etwa die Waffe in der Hand einer Figur, 0 = nirgends
+    pub on: u32,
     pub keys: Keys,
 }
 impl Track {

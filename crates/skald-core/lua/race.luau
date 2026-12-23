@@ -42,7 +42,8 @@ function R.start(o)
     for i = 1, o.rivals or 0 do
         local paint = o.paints and o.paints[(i - 1) % #o.paints + 1]
         local make = makes[(i - 1) % #makes + 1]
-        local e = world:spawn({ name = "rival " .. i, car = make, paint = paint, tags = { "car" } })
+        local name = o.names and o.names[i] or "rival " .. i
+        local e = world:spawn({ name = name, car = make, paint = paint, tags = { "car" } })
         table.insert(cars, e)
         table.insert(extra, e)
     end
@@ -115,7 +116,8 @@ local function finish()
 end
 
 on("lap", function(e)
-    if R.state ~= "racing" or not table.find(cars, e.who) or done[e.who] then return end
+    -- Auch wer nach dem letzten Menschen ankommt, bekommt noch seine Zeit
+    if R.state ~= "racing" and R.state ~= "finished" or not table.find(cars, e.who) or done[e.who] then return end
     local c = e.who.car
     -- Wer nach dem Sieger ins Ziel kommt, ist fertig, egal in welcher Runde
     local first = next(done) ~= nil

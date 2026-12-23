@@ -9,11 +9,14 @@ mod glb;
 mod materials;
 mod morphs;
 mod other;
+mod ready;
 mod scene;
+mod whole;
 
 use super::{
     Opts,
-    convert::{Import, convert},
+    convert::{Cut, Import},
+    source::Source,
 };
 use anyhow::Result;
 use glam::Vec3;
@@ -26,9 +29,11 @@ pub fn opts() -> Opts {
     Opts {
         file: "test.glb".into(),
         name: None,
-        scale: 1.0,
+        scale: None,
+        up: None,
         turn: None,
         scene: None,
+        file_scene: None,
         rigid: false,
         masks: false,
         split: false,
@@ -43,7 +48,10 @@ pub fn opts() -> Opts {
     }
 }
 fn load(b: &[u8], o: &Opts) -> Result<Import> {
-    convert(&Doc::parse(b, Path::new("."))?, "ding", o, None)
+    convert(&Doc::parse(b, Path::new("."))?, o, Cut::All)
+}
+fn convert(doc: &Doc, o: &Opts, cut: Cut) -> Result<Import> {
+    Source::new(doc, "ding", o)?.convert(cut)
 }
 /// Quadrat in der xy-Ebene, schaut nach +z, Bild steht aufrecht
 const QUAD: [f32; 12] = [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0];

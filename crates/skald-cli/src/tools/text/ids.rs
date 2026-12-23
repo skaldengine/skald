@@ -34,7 +34,7 @@ pub fn pin(a: &Assets) -> Result<()> {
         }
         if n > before {
             let end = if body.contains("\r\n") { "\r\n" } else { "\n" };
-            std::fs::write(&p, lines.join(end) + end)?;
+            skald_edit::write(&p, &(lines.join(end) + end))?;
             println!("{}: {} new ids", p.display(), n - before);
         }
     }

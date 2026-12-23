@@ -72,6 +72,7 @@ impl UserData for NavU {
         senses(m);
         air(m);
         m.add_method("seek", |lua, _, t| super::seek::seek(lua, t));
+        m.add_method("cover", |lua, _, t| super::cover::cover(lua, t));
         m.add_method("spots", |lua, _, kind: Option<String>| {
             let all = with(lua, |w| w.scene.nav.as_ref().map(|n| n.spot.clone()))?.unwrap_or_default();
             let good = all.into_iter().filter(|s| kind.as_ref().is_none_or(|k| *k == s.kind || s.tags.contains(k)));
@@ -88,6 +89,7 @@ impl UserData for NavU {
                 let on = |n: &str| what.contains(n) || what.contains("all");
                 let s = &mut w.ai.show;
                 (s.mesh, s.paths, s.senses, s.places) = (on("mesh"), on("paths"), on("senses"), on("places"));
+                s.cover = on("cover");
             })
         });
     }

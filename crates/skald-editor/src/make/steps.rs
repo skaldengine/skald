@@ -1,0 +1,46 @@
+//! Schritte mit einem Shader des Spiels, die zur Szene gehören statt an einen Ort: über das ganze Bild und mit Speicher.
+use super::{new, run};
+use crate::{action::Action, beside, editor::Cx, theme::icons};
+use anyhow::{Context, Result, ensure};
+use skald_edit::{ThingId, json};
+use skald_render::Hook;
+use std::collections::HashSet;
+
+const MENU: &str = "Create/Shaders of the game";
+
+pub const ACTIONS: &[Action] = &[
+    new("make.screen", "Step over the whole picture", MENU, icons::FRAME_CORNERS, |cx| {
+        run(cx, "Create a step over the picture", |cx| step(cx, "screen", Hook::Screen))
+    }),
+    new("make.compute", "Step with a memory, for waves, tracks and growth", MENU, icons::GRID_FOUR, |cx| {
+        run(cx, "Create a step with a memory", |cx| step(cx, "compute", Hook::Cell))
+    }),
+];
+
+/// Mit dem ersten passenden Shader, den die Szene noch nicht benutzt
+fn step(cx: &mut Cx, key: &str, hook: Hook) -> Result<ThingId> {
+    let live = cx.live.as_ref().context("The scene is still loading, try again in a moment")?;
+    let all: Vec<String> = live.game.world.borrow().shaders(|d| hook.has(d)).cloned().collect();
+    ensure!(
+        !all.is_empty(),
+        "No shader of the game has a function `{key}`. Write one into shaders/ first, see `skald docs shaders`",
+        key = if hook == Hook::Cell { "cell" } else { "screen" }
+    );
+    let list = cx.ed.docs.list();
+    let own = || list.iter().filter(|i| i.key == key && i.file.starts_with("scenes/"));
+    let of = |k: &str| -> HashSet<String> {
+        own().filter_map(|i| cx.ed.docs.p.get(i.id, k)?.as_str().map(String::from)).collect()
+    };
+    let (used, names) = (of("shader"), of("name"));
+    let shader = all.iter().find(|s| !used.contains(*s)).unwrap_or(&all[0]).clone();
+    // Shader lesen einen Speicher unter seinem Namen, Skripte einen zweiten Schritt mit demselben Shader
+    let more = (2..).map(|n| format!("{shader}{n}"));
+    let taken = |n: &String| names.contains(n) || key == "screen" && used.contains(n);
+    let name = std::iter::once(shader.clone()).chain(more).find(|n| !taken(n)).unwrap_or_default();
+    let mut v = json!({ "shader": shader });
+    if key == "compute" || name != shader {
+        v["name"] = name.into();
+    }
+    let file = cx.ed.docs.main();
+    Ok(beside::add(&mut cx.ed.docs.p, &[file], key, v)?.thing)
+}

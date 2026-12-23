@@ -17,7 +17,7 @@ pub struct Joint {
     pub parent: i32,
     pub pos: Vec3,
 }
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Skeleton {
     pub joints: Vec<Joint>,
     /// Knoten → Knochen
@@ -158,7 +158,9 @@ fn above(nodes: &[Node], used: &BTreeSet<usize>, mut n: usize) -> Option<usize> 
 pub(super) fn unique(joints: &mut [Joint]) {
     let mut seen = BTreeSet::new();
     for (i, j) in joints.iter_mut().enumerate() {
-        j.name = Some(slug(&j.name)).filter(|n| !n.is_empty() && !seen.contains(n)).unwrap_or(format!("bone_{i}"));
+        let free = |n: &String| !n.is_empty() && !seen.contains(n);
+        let numbered = || (i..).map(|k| format!("bone_{k}")).find(free);
+        j.name = Some(slug(&j.name)).filter(free).or_else(numbered).unwrap_or_default();
         seen.insert(j.name.clone());
     }
 }

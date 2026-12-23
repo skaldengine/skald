@@ -20,4 +20,4 @@ pub use plan::{Field, Plan};
 pub use press::{Press, Queue, read_presses, write_presses};
 pub use shelf::{Birth, Shelf, Thing};
 pub use texts::Texts;
-pub use view::{Tally, View};
+pub use view::{Eye, Tally, View};

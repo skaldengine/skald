@@ -4,7 +4,7 @@ use super::super::{
     cells::{F, Playing, Seen, is_solid},
     rules::{From, Make},
 };
-use super::draw::draw;
+use super::{Held, draw::draw};
 use crate::{
     anim::Clip,
     world::{Char, Entity, World},
@@ -32,7 +32,7 @@ impl Net {
     }
     /// Gemischten Stand auf alle Dinge außer der eigenen Figur legen
     fn show(&mut self, w: &mut World) {
-        let (dt, ease) = (w.dt, (-10.0 * w.dt).exp());
+        let (dt, ease, mine) = (w.dt, (-10.0 * w.dt).exp(), self.own_things());
         let Some(f) = self.role.follow() else { return };
         for (net, c) in f.mirror.alive() {
             let (Some(ent), Some(sort)) = (self.stage.nets.get(&net).copied(), self.rules.sorts.get(c.plan)) else {
@@ -40,7 +40,7 @@ impl Net {
             };
             let Some(span) = c.at(f.shown, FINE) else { continue };
             let s = Seen { mirror: &f.mirror, copy: c, span: &span, parts: &sort.parts };
-            let own = f.own.ent == Some(ent);
+            let own = mine.contains(&ent);
             let nets = |n: u16| self.stage.nets.get(&n).copied();
             // Was hängt, hängt
             let on = s.thing(F::On).flatten().and_then(nets);
@@ -53,7 +53,7 @@ impl Net {
                 // Kurz weiterschätzen, falls der nächste Stand auf sich warten lässt
                 (p + v * span.over.min(0.12), if span.over > 0.12 { Vec3::ZERO } else { v })
             });
-            let (yaw, air) = (s.yaw(), s.flag(F::Air).unwrap_or(false));
+            let (yaw, air, lean) = (s.yaw(), s.flag(F::Air).unwrap_or(false), s.lean());
             if matches!(sort.make, Make::Picture | Make::Puppet) {
                 draw(w, ent, &s, f.shown / FINE);
             }
@@ -76,6 +76,12 @@ impl Net {
                 }
                 if let Some(p) = clip {
                     play(c, p, f.shown / FINE);
+                }
+                if !own {
+                    if c.marks.lean.is_some() != lean.is_some() {
+                        c.anim.glide();
+                    }
+                    c.marks.lean = lean;
                 }
             }
             if let Some((p, v)) = at.filter(|_| !own && on.is_none()) {
@@ -107,6 +113,7 @@ impl Net {
     }
     /// Eigene Felder, gemeinsame Werte und wem was gehört. Hier gilt das Neueste, nicht das Gezeigte
     fn values(&mut self) {
+        let mine = self.own_things();
         let Some(f) = self.role.follow() else { return };
         for (net, c) in f.mirror.alive() {
             if c.birth == Birth::State {
@@ -124,7 +131,7 @@ impl Net {
             l.owner = if let Value::Player(k) = f.mirror.value(c, 0) { (k as usize).checked_sub(1) } else { None };
             l.figure = f.mirror.value(c, 1) == Value::Bool(true);
             // Die Werte der eigenen Figur kommen mit ihrem Stand
-            if f.own.ent == Some(ent) {
+            if mine.contains(&ent) {
                 continue;
             }
             let own = self.rules.sorts[l.sort].own;
@@ -147,14 +154,14 @@ impl Net {
     fn talk(&mut self) {
         let now = self.now;
         let Some(f) = self.role.follow() else { return };
-        while let Some((at, since, ..)) = f.held.front() {
-            let early = f.mirror.newest < *at || !f.waiting.is_empty();
-            if early && now.saturating_sub(*since) < SEC / 2 {
+        while let Some(h) = f.held.front() {
+            let early = f.mirror.newest < h.at || !f.waiting.is_empty();
+            if early && now.saturating_sub(h.since) < SEC / 2 {
                 break;
             }
-            let Some((_, _, message, args)) = f.held.pop_front() else { break };
+            let Some(Held { to, message, args, .. }) = f.held.pop_front() else { break };
             if self.rules.messages[message].from != From::Client {
-                self.deeds.push(Deed::Say { message, from: None, args });
+                self.deeds.push(Deed::Say { message, from: None, to, args });
             }
         }
     }

@@ -5,6 +5,10 @@
 #include "cluster.slang"
 #include "own_api.slang"
 
+/// Trifft der Strahl Boden? slot: Nummer des Materials im Netz
+bool own_is_soil(Frame* f, Instance* i, uint slot) {
+    return (i->flags & I_LAND) != 0 || (f->materials[i->materials[slot]].flags & M_TERRAIN) != 0;
+}
 /// Die getroffene Stelle. width: so breit ist der Strahl dort, in Metern
 own::Point own_hit(Frame* f, Instance* i, Mesh* m, uint3 ix, float2 bc, float width) {
     Point a = ray_point(i, m, ix.x), b = ray_point(i, m, ix.y), c = ray_point(i, m, ix.z);
@@ -75,6 +79,11 @@ void own_trace(Frame* f, Instance* i, Mesh* m, uint4 t, float2 bc, float3 at, fl
     }
     p.world = at;
     if (dot(p.normal, d) > 0) p.normal = -p.normal;
+    if (own_is_soil(f, i, t.w)) {
+        // Wie im Bild: Die Ecken einer Landschaft tragen dort, wo andere Netze Farbe und uv haben, etwas anderes
+        if ((i->flags & I_LAND) != 0) p.color = 1;
+        own_soil(p, f, float3(width, 0, 0), float3(0, 0, width));
+    }
     own::Surface s;
     s.color = color;
     s.normal = p.normal;
@@ -82,6 +91,7 @@ void own_trace(Frame* f, Instance* i, Mesh* m, uint4 t, float2 bc, float3 at, fl
     s.metal = metal;
     s.glow = 0;
     s.ao = 1;
+    s.opacity = 1;
     own_surface_of(f, o.nr, o.now, s, p);
     color = clamp(s.color, 0, 1);
     rough = clamp(s.rough, .035, 1);

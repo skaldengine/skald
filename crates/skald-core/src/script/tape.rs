@@ -35,13 +35,23 @@ impl UserData for TapeU {
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_method("keep", |lua, _, secs: f32| with(lua, |w| w.keep_tape(secs)));
         m.add_method("play", |lua, _, t: Table| {
-            let s: Show = lua.from_value(Value::Table(t))?;
+            // Figuren lassen sich nicht lesen wie Zahlen, sie kommen vorher heraus
+            let hide: Vec<Ent> = t.get::<Option<_>>("hide")?.unwrap_or_default();
+            let rest = lua.create_table()?;
+            for p in t.clone().pairs::<String, Value>() {
+                let (k, v) = p?;
+                if k != "hide" {
+                    rest.set(k, v)?;
+                }
+            }
+            let s: Show = lua.from_value(Value::Table(rest))?;
+            let hide = hide.into_iter().map(|e| e.0).collect();
             let pace = match s.speed {
                 Some(Pace::One(k)) => vec![[0.0, k]],
                 Some(Pace::Many(v)) => v,
                 None => vec![],
             };
-            if !with(lua, |w| w.play_tape(s.ago, s.secs, pace))? {
+            if !with(lua, |w| w.play_tape(s.ago, s.secs, pace, hide))? {
                 return bad("tape:play: nothing is recorded. Call tape:keep(12) in start()");
             }
             Ok(())

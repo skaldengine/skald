@@ -13,9 +13,11 @@ fn copies_become_part_of_the_model() {
     let i = load(&b, &opts()).unwrap();
     assert_eq!(i.mesh.tri_material.len(), 6);
     assert!(i.mesh.vertices.iter().any(|v| near(v.pos.into(), Vec3::new(-5.0, 0.0, 0.0))));
-    assert!(i.notes.iter().any(|n| n.contains("3 copies of 'Post'")) && i.notes.iter().any(|n| n.contains("--scene")));
+    assert!(
+        i.notes.iter().any(|n| n.contains("3 copies of 'Post'")) && i.notes.iter().any(|n| n.contains("--file-scene"))
+    );
     let doc = Doc::parse(&b, Path::new(".")).unwrap();
-    let one = convert(&doc, "ding", &opts(), Some(0)).unwrap();
+    let one = convert(&doc, &opts(), Cut::One(0)).unwrap();
     assert_eq!(one.mesh.tri_material.len(), 2, "--split brings the thing itself");
 }
 #[test]
@@ -45,4 +47,21 @@ fn lamps_come_as_a_prefab() {
     assert!(near(l.pos, Vec3::new(-1.0, 2.0, -3.0)) && near(l.dir, Vec3::Z), "{} {}", l.pos, l.dir);
     assert!((l.outer - 40.1).abs() < 0.1 && l.power == Some(300.0));
     std::fs::remove_dir_all(&*root).ok();
+}
+#[test]
+fn every_object_of_a_split_file_keeps_its_own_material() {
+    let mut g = Glb::default();
+    let mut part = |material: usize, color: [f32; 3]| {
+        let mut p = quad(&mut g, false);
+        p["attributes"]["COLOR_0"] = g.floats("VEC3", 3, &color.repeat(4)).into();
+        p["material"] = material.into();
+        json!({"primitives": [p]})
+    };
+    let meshes = [part(0, [1.0; 3]), part(1, [1.0; 3]), part(1, [1.0, 0.0, 0.0]), part(1, [1.0; 3])];
+    let b = g.build(json!({"meshes": meshes, "materials": [{"name": "Oak"}, {"name": "Iron"}],
+        "nodes": [{"mesh": 0}, {"mesh": 1}, {"mesh": 2}, {"mesh": 3}]}));
+    let (doc, o) = (Doc::parse(&b, Path::new(".")).unwrap(), opts());
+    let mut file = Source::new(&doc, "ding", &o).unwrap();
+    let names: Vec<_> = (0..4).map(|k| file.convert(Cut::One(k)).unwrap().mesh.materials).collect();
+    assert_eq!(names, [["ding_oak"], ["ding_iron"], ["ding_iron_f1"], ["ding_iron"]]);
 }

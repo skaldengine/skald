@@ -41,7 +41,8 @@ struct FxKind {
     float3 pull_at;
     float pull_range; // so weit reicht beides, 0 = überall
     float trail, trail_width; // Sekunden, die eine Spur zurückreicht, und ihre Breite mal der Größe
-    uint2 pad;
+    uint own; // Zeile eines Shaders des Spiels in Frame::own, 0 = keiner
+    uint pad;
 };
 static const uint L_SMOKE = 0, L_GLOW = 1, L_CHUNK = 2, L_SPARK = 3, L_FLAME = 4, L_DROP = 5, L_LEAF = 6, L_MOTE = 7;
 static const uint L_FLASH = 8, L_STAR = 9, L_SHARD = 10, L_PAPER = 11, L_BUBBLE = 12;

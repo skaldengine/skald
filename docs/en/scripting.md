@@ -54,7 +54,7 @@ end)
 | `lightning` | `pos, distance, ground` | [Lightning](weather.md#in-scripts) flashes, `ground` = it struck the ground |
 | `thunder` | `pos, distance, volume` | Its thunder arrives |
 | `traverse` | `who, what, value, speed` | A character with [traversal](traversal.md#skaldtraverse) changes its state |
-| `region` | `name, here` | The camera entered a [region](land.md#regions) of the landscape (`here` = true) or left it |
+| `region` | `name, here, view` | A camera entered a [region](land.md#regions) of the landscape (`here` = true) or left it, `view` = which one of a split screen, from 1 |
 | `zone` | `name, here` | A [zone](scene-format.md#zone-parts-of-a-large-world) is complete (`here` = true) or about to leave (false) |
 | `arrived`, `blocked`, `stuck` | `who, pos` | A character sent with [`e:go_to`](ai.md#walking-ego_to) is there, or cannot get there |
 | `hop` | `who, name, pos, value` | It begins a jump or a ladder on its way. `name` is the kind, `value` the seconds it takes. |
@@ -64,7 +64,7 @@ end)
 | `setting` | `key` | The player changed an [option](settings.md) |
 | `draw` | | After the game's own `draw()`, for modules that draw on top |
 
-[Physics](physics.md#in-scripts) adds `touch`, `enter`, `leave`, `break`, `rip`, `snap`, `bump`, `fall`, `rest`, `rise` and `drop`.
+[Physics](physics.md#in-scripts) adds `touch`, `enter`, `leave`, `break`, `crack`, `rip`, `snap`, `bump`, `fall`, `rest`, `rise` and `drop`.
 
 The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `skipped`, `quest` and `quest_done`.
 
@@ -131,7 +131,7 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `world:load(scene, options)` | Change to another scene, see [below](#scene-changes) |
 | `world:prepare(scene)` | Build a scene in the background and fetch its models and textures |
 | `world.arrival` | After a seamless change what the last scene passed on, otherwise nil |
-| `world:track()` | The [race track](racing.md) of the scene or nil: `{ name, title, length, closed, sectors, slots, corners }` |
+| `world:track()` | The [race track](racing.md) of the scene or nil: `{ name, title, length, goal, closed, sectors, slots, corners }`. `goal` is the distance from start to finish, on a stage it is shorter than the road |
 | `world:track_at(s, across)` | A place on it, `s` metres from the start and `across` metres from the middle (right is positive): `pos, yaw, half`, where `half` is half the width of the road there |
 | `world:zone(name)` | Is this [zone](scene-format.md#zone-parts-of-a-large-world) complete? |
 | `world:quit()` | End the game |
@@ -156,6 +156,7 @@ boat:sail(1, 0.3)                   -- ahead, slightly to starboard
 | `pool:swell(k, seconds)` | Make the swell stronger or calmer: 1 = as in the scene, 0 = flat |
 | `pool:spring(name, rate)` | Open or close a spring or drain, m³/s |
 | `e:sail(power, rudder)` | Drive a boat: −1…1 astern and ahead, −1…1 port and starboard. Stays until the next call |
+| `e:fly{ throttle, pitch, roll, yaw, flaps }`, `e.flight` | Fly a [plane](planes.md#in-scripts) and read its instruments |
 | `e:moor(pos, slack)` | Tie a boat to a point with a rope of this slack in metres (0.5). `nil` casts off |
 
 A model that no scene mentions has to be listed under `preload` in `game.toml` before a script can spawn it. If the game loads per scene (`load = "scene"`), list it under `preload` in the scene file, characters and materials too.
@@ -217,6 +218,8 @@ Read only: `id`, `alive`, `tags`, `forward`, `right`, `up`, and `smooth_pos`: li
 | `e:collider(on)` | Switch the collider off or on again. It comes back where the entity is now. |
 | `e:paint{ material = "other", … }` | Exchange materials of this one entity, `e:paint{}` gives the old ones back |
 | `e:shade{ melt = 0.5 }`, `world:shade("ice", { melt = 0.5 })` | Values for a [shader of the game](shaders.md#from-a-script), for this thing or for a material everywhere. An empty table gives those of `materials.toml` back, without one it only returns what is set |
+| `world:compute("ripples", { hit = v3(0, 0, 1) })` | Values for a [`[[compute]]`](shaders.md#memory) of the scene. An empty table gives those of the scene back |
+| `world:screen("ink", 1, 2)` | Fade a [`[[screen]]`](shaders.md#the-whole-picture) of the scene to this strength in so many seconds. With a table instead of the number: its values. Returns the present strength |
 | `e:attach(other, where, offset, rot)` | Hang the entity on another one |
 | `e:attach_like(body, like, own)` | Hang it on `body` the way `like` hangs on `own`: for a copy of something made of parts, such as a ghost car |
 | `e:turn_to(x, y, z, w)` | Turn it, as a quaternion |
@@ -264,7 +267,9 @@ Further fields of entities with a `character`:
 | `e:events(clip)` | Markers of a clip as `{ { t, name, value }, … }` |
 | `e:look(target)` | Head and eyes follow an entity or a point. nil ends it. |
 | `e:express(…)`, `e:say(…)`, `e:face{…}`, `e:shape(name)`, `e:hush()`, `e.speaking` | Expressions and speech, see [Faces](faces.md) |
-| `e:flinch(v)` | Send a jolt through the body, on top of any clip |
+| `e:hit(pos, impulse)` | Something strikes the character there with so many Ns. It flinches, staggers, goes down on a knee or falls, whatever [fits](physics.md#hits), and the answer says which: `"none"`, `"flinch"`, `"stagger"`, `"knee"`, `"fall"` |
+| `e:flinch(v, pos)` | Send a jolt through the body, on top of any clip. `v` is direction and strength, 2 = a shove, 8 = a heavy blow. With `pos` the part of the body that is there gives way in its own manner |
+| `e:strain{ tired, load, side, leg_l, … }` | How tired, laden and injured a person is, [visible](moves.md#weight-gaze-and-wounds) in bearing and gait. Only the values named change, `e:strain(false)` clears all. Returns all of them. |
 | `e:bone(name)` | Position of a bone |
 | `e:blade()` | Start and tip of the blade |
 | `e:attack{ radius, bone }` | From now on the blade hits, or a bone if given. Returns a number that comes back as `key` in the `hit` event. Each target is hit once. |
@@ -364,11 +369,12 @@ fx:stamp{ pos = p, dir = d, len = 0.5, width = 0.1, depth = 0.1, pack = 1 }
 | `fx:play(name, opts)` | Start an effect from `effects/` or from the library: [Effects](effects.md) |
 | `fx:burst(desc)` | `count` particles at once |
 | `fx:emitter(desc, follow)` | A lasting source with `rate` particles per second, returns an id |
-| `fx:rate(id, n)`, `fx:color(id, c)`, `fx:move(id, pos)`, `fx:stop(id)`, `fx:count()` | See [Effects](effects.md) |
+| `fx:rate(id, n)`, `fx:color(id, c)`, `fx:shade(id, values)`, `fx:move(id, pos)`, `fx:stop(id)`, `fx:count()` | See [Effects](effects.md) |
 | `fx:tracer{ from, to }` | A shot that is seen as a streak on its way. `speed`, `width`, `color` and `len` (metres) can be set. |
 | `fx:trail{ who, color, life, from }` | A glowing trail behind the weapon of `who` until `fx:stop(id)`. `life` is how long it lingers, `from` how much of the blade near the hand stays dark, 0 to 1. |
 | `fx:bolt{ from, to, color, width, life, jag, light }` | A branching lightning bolt that lights its surroundings, `light = 0` turns that off |
 | `fx:ring{ pos, from, to, width, life, color }` | A shock wave that runs along the ground from radius `from` to `to`. If both are equal it is a warning circle that fills up during `life`. |
+| … `shader`, `values` | On `fx:tracer`, `fx:trail`, `fx:bolt` and `fx:ring`: a [shader of the game](shaders.md#ribbons) draws it |
 | `fx:decal{ material, pos, dir, spin, size, cell, alpha, tint, glow, life, fade, fade_in, on }` | Lay blood, soot, cracks or runes onto what is there, or with `on` onto a thing or character. Returns a number. See [Decals](transparency.md#decal). |
 | `fx:fade_decal(id, seconds)`, `fx:clear_decals(seconds, on)` | Let one decal or all from scripts fade, with `on` all that stick to this thing |
 | `fx:decal_count()` | How many exist, with those of the scene |

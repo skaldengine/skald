@@ -50,6 +50,8 @@ pub struct Desk {
     pub busy: u32,
     pub(super) seen: Option<(Cam, [u32; 2], u32, u32)>,
     pub quit: bool,
+    /// Nach dem Beenden weiter mit diesem Projekt, `Some(None)`: mit dem Startfenster
+    pub next: Option<Option<PathBuf>>,
     pub(super) frames: (u32, Instant),
     /// Ende des letzten gezeichneten Bildes
     pub(super) last: Instant,
@@ -95,6 +97,7 @@ impl Desk {
             busy: 60,
             seen: None,
             quit: false,
+            next: None,
             frames: (0, Instant::now()),
             last: Instant::now(),
             gpu,
@@ -149,7 +152,8 @@ impl Desk {
         }
         Ok(())
     }
-    /// Dateien sind anders. Szenen, Prefabs, Materialien, Länder und Strecken führt der Editor selbst nach
+    /// Dateien sind anders. Szenen, Prefabs, Materialien, Länder und Strecken führt der Editor selbst nach, Bilder in 2D,
+    /// wenn ihr Text bei ihm offen ist
     fn changed(&mut self) {
         let files = std::mem::take(&mut self.dev.changed);
         self.shell.ed.disk_changed();
@@ -158,7 +162,12 @@ impl Desk {
             ["scenes", "prefabs", "materials", "cutscenes", "lands", "tracks"].into_iter().any(inside)
                 || p.ends_with("materials.toml")
         };
-        if self.dev.still && !files.iter().all(own) {
+        let docs = &self.shell.ed.docs.p;
+        let sprite = |p: &PathBuf| {
+            let rel = p.strip_prefix(docs.game()).ok().map(|r| r.to_string_lossy().replace('\\', "/"));
+            rel.is_some_and(|r| r.starts_with("sprites/") && docs.root(&r).is_some())
+        };
+        if self.dev.still && !files.iter().all(|p| own(p) || sprite(p)) {
             self.rebuild();
         }
         self.busy = 60;
@@ -212,6 +221,7 @@ impl Desk {
         self.busy = 60;
         match a {
             Ask::Quit => self.quit = true,
+            Ask::Project(p) => (self.next, self.quit) = (Some(p), true),
             Ask::NewWindow(id) => self.shell.detach(&id),
             Ask::Scene(s) => self.open(&s),
             Ask::Rebuild => self.rebuild(),

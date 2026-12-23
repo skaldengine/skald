@@ -1,7 +1,7 @@
 //! Figuren: ihre Datei in `characters/`, ihr Zustand in der Welt. Geladen werden sie in `kind.rs`.
-use super::{Mount, Stance, Tie, Tied, World};
+use super::{HitDesc, Mount, Stance, Tie, Tied, World};
 use crate::{
-    anim::{Animator, BeastDesc, Clip, ClipSet, RagdollDesc},
+    anim::{Animator, BeastDesc, Clip, ClipSet, LifeDesc, RagdollDesc},
     face::Face,
     traverse::{Marks, Travel},
 };
@@ -71,6 +71,12 @@ pub struct CharDesc {
     /// Wie tief sie nach dem Rennen keucht, 0 = atmet nicht
     #[serde(default = "one")]
     pub breath: f32,
+    /// Gewicht, Blick voraus, wie man ihr Müdigkeit und Wunden ansieht
+    #[serde(default)]
+    pub life: LifeDesc,
+    /// Wie sie auf Treffer reagiert
+    #[serde(default)]
+    pub hit: HitDesc,
     /// Wie sie fällt und wieder aufsteht
     #[serde(default)]
     pub ragdoll: RagdollDesc,

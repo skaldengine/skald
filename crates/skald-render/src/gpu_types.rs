@@ -61,8 +61,9 @@ pub struct StackGpu {
 } }
 const _: () = assert!(size_of::<StackGpu>() <= size_of::<MaterialGpu>());
 gpu! {
-/// Ecke eines leuchtenden Bandes. `kind`: 0 Klingenspur, 1 Blitz, 2 Ring, 3 Warnkreis, 4 stehende Kante des Rings
-pub struct RibbonVert { pos: [f32; 3], kind: f32, color: [f32; 4], uv: [f32; 2], seed: f32, pad: f32 } }
+/// Ecke eines leuchtenden Bandes. `kind`: 0 Klingenspur, 1 Blitz, 2 Ring, 3 Warnkreis, 4 stehende Kante des Rings.
+/// `own`: Platz in [`crate::View::bands`] ab 1, 0 = keiner
+pub struct RibbonVert { pos: [f32; 3], kind: f32, color: [f32; 4], uv: [f32; 2], seed: f32, own: u32 } }
 gpu! { pub struct Stamp { pos: [f32; 2], dir: [f32; 2], len: f32, width: f32, depth: f32, pack: f32 } }
 gpu! {
 /// `kind`: 0 Rechteck, 1 Schrift, 2 Verlauf nach unten, 3 Ring, 4 Buchstabe vom Bogen, 5 Bild, 6 Strich, 7 Kasten mit
@@ -122,7 +123,7 @@ gpu! { pub struct FrameGpu {
     air: u64, indirect: u64, contact: u64, pages: u64,
     rubber: u32, rubber_band: f32, rubber_half: f32, pad_r: u32,
     tests: u32, lod: f32,
-    own: u64,
+    own: u64, grids: u64,
     level_a: [f32; 3], level_mix: f32, level_b: [f32; 3], level_min: f32, level_px: [f32; 2], level_time: [f32; 2],
     lifts: u32, pad_l: u32,
 } }

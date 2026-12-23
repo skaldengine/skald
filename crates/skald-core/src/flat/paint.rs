@@ -9,7 +9,7 @@ use skald_render::*;
 use skald_scene::flat2d::Blend;
 
 /// Farbe von 0 bis 1 mit Deckkraft in einer Zahl
-fn packed(c: [f32; 4]) -> u32 {
+pub(super) fn packed(c: [f32; 4]) -> u32 {
     c.iter().rev().fold(0, |n, v| n << 8 | (v.clamp(0.0, 1.0) * 255.0).round() as u32)
 }
 /// Lage eines Bildes in der Welt: Fußpunkt und zwei Richtungen je Meter
@@ -21,16 +21,17 @@ pub(super) struct Pose {
 /// Rechteck des Bildes in Metern ab dem Fußpunkt und sein Ausschnitt in Punkten des Bogens
 type Part = ([f32; 4], [f32; 4]);
 
+/// Größe des Bildes nach rechts und oben gegen die gemalte, gespiegelt mit Minus davor
+pub(super) fn spread(t: &Entity, s: &Sprite) -> Vec2 {
+    let side = if s.desc.flip { -1.0 } else { 1.0 };
+    let up = if s.desc.flop { -1.0 } else { 1.0 };
+    Vec2::new(t.scale.x * s.squash[0] * side, t.scale.y * s.squash[1] * up)
+}
 /// `eye`: Mitte der Ebene
 pub(super) fn pose(t: &Entity, s: &Sprite, eye: Vec2) -> Pose {
     let turn = |v: Vec3| (t.rot * v).truncate();
-    let side = if s.desc.flip { -1.0 } else { 1.0 };
-    let up = if s.desc.flop { -1.0 } else { 1.0 };
-    Pose {
-        at: t.pos.truncate() - eye,
-        x: turn(Vec3::X) * t.scale.x * s.squash[0] * side,
-        y: turn(Vec3::Y) * t.scale.y * s.squash[1] * up,
-    }
+    let k = spread(t, s);
+    Pose { at: t.pos.truncate() - eye, x: turn(Vec3::X) * k.x, y: turn(Vec3::Y) * k.y }
 }
 impl World {
     /// Ecken eines Bildes in der Welt, samt durchsichtigem Rand
@@ -108,7 +109,7 @@ pub(super) fn paint(e: &mut Easel, t: &Entity, s: &Sprite) {
     }
 }
 /// Ein Bild am Stück, oder neun Teile, von denen die Ecken ihre Größe behalten
-fn parts(s: &Sprite, c: [f32; 4], shift: [f32; 2], texels: f32) -> Vec<Part> {
+pub(super) fn parts(s: &Sprite, c: [f32; 4], shift: [f32; 2], texels: f32) -> Vec<Part> {
     let (sheet, d) = (&s.drawn.sheet, &s.desc);
     let own = sheet.size.map(|v| v / texels);
     let size = d.size.unwrap_or(own);

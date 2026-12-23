@@ -49,6 +49,21 @@ fn instances_have_places() {
     assert!(d.instances(2).is_err() && d.instances(3).unwrap().is_none());
 }
 #[test]
+fn cameras_have_place_and_direction() {
+    let h = std::f32::consts::FRAC_1_SQRT_2;
+    let d = doc(
+        json!({"asset": {"version": "2.0"},
+            "cameras": [{"type": "perspective", "perspective": {"yfov": 0.5235988}}, {"type": "orthographic"}],
+            "nodes": [{"name": "Front", "camera": 0, "translation": [1, 2, 3], "rotation": [0, h, 0, h]},
+                {"camera": 1}, {"camera": 9}]}),
+        &[],
+    )
+    .unwrap();
+    let c = d.cameras(&d.nodes());
+    assert_eq!((c.len(), c[0].name.as_str(), c[0].pos), (1, "Front", Vec3::new(1.0, 2.0, 3.0)));
+    assert!(c[0].dir.distance(Vec3::NEG_X) < 1e-5 && (c[0].fov - 30.0).abs() < 1e-3);
+}
+#[test]
 fn lamps_have_place_direction_and_strength() {
     let of = |k: usize| json!({"KHR_lights_punctual": {"light": k}});
     let d = doc(

@@ -14,6 +14,7 @@ use skald_gpu::{Extra, Gpu, Image, Pipelines, Swapchain};
 use std::{
     ops::{Deref, DerefMut},
     sync::Arc,
+    thread::JoinHandle,
 };
 
 /// Schritte für 3D. Vor [`Renderer::ready_3d`] gibt es sie nicht
@@ -76,15 +77,17 @@ impl Renderer {
         }
         let mut f = Flat::new(&self.gpu, pl)?;
         pl.refresh()?;
-        f.paint.effects(pl, &own)?;
+        f.paint.effects(pl)?;
         self.flat = Some(Box::new(f));
         Ok(())
     }
     /// Alles für 2D-Szenen bereit machen
     pub fn ready_2d(&mut self) -> Result<()> {
         if self.flat.is_none() {
-            let f = Flat::new(&self.gpu, &mut self.pipelines)?;
+            let mut f = Flat::new(&self.gpu, &mut self.pipelines)?;
             self.pipelines.refresh()?;
+            // Hat das Spiel mit einer 3D-Szene begonnen, kennt diese Seite seine Shader noch nicht
+            f.paint.effects(&mut self.pipelines)?;
             self.flat = Some(Box::new(f));
         }
         Ok(())
@@ -99,7 +102,7 @@ impl Renderer {
         let running = pl.is_none() && self.is_3d();
         let pl = pl.unwrap_or(&mut self.pipelines);
         // Ein fertiges Spiel wurde beim Bauen geprüft und hat keinen Übersetzer
-        if !skald_files::packed() {
+        if !skald_files::finished() {
             shelf.prove(pl.paths())?;
         }
         let old = pl.set_own(shelf.own()?);
@@ -119,7 +122,7 @@ impl Renderer {
             return self.ready_3d();
         }
         self.ready_2d()?;
-        self.flat.as_mut().map_or(Ok(()), |f| f.paint.effects(&mut self.pipelines, &own))
+        self.flat.as_mut().map_or(Ok(()), |f| f.paint.effects(&mut self.pipelines))
     }
     /// Gibt es die Schritte für 3D schon?
     pub fn is_3d(&self) -> bool {
@@ -139,6 +142,9 @@ impl Renderer {
             // Die großen Zwischenbilder für 3D braucht jetzt niemand
             self.gpu.wait_idle();
             t.free(&self.gpu);
+            if let Some(Ok(Ok(new))) = self.coming.take().map(JoinHandle::join) {
+                new.free(&self.gpu);
+            }
         }
         self.hdr = swap.and_then(|s| s.hdr);
         let Some(f) = &mut self.flat else { return Ok(false) };

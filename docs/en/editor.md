@@ -5,7 +5,18 @@
 ```sh
 skald edit                          # game and scene of last time
 skald edit --scene harbour
+skald edit --projects               # begin with the list of projects, also inside of a game
 ```
+
+## Projects
+
+Outside of a game `skald edit` opens a window with your projects. On Windows, a double click on `skald.exe` does the same, without a console.
+
+*New project* shows every [kind of game](kinds-of-games.md) with a picture and a sentence. Choose one, give it a name and a folder, and it is created and opens: the same game that `skald new` makes. New projects go to the folder `Skald` in your documents unless you choose another one. If a name cannot be used or the folder exists already, the window says so before anything is written.
+
+*Open project* looks for a folder with a `game.toml`. You can also drop such a folder into the window. *Recent* shows what you had open last, with a picture of the scene. The cross takes a project off the list and leaves its folder alone. Projects whose folder is gone are marked, and *Remove the missing ones* clears them away.
+
+While you work, the menu *File* has *New project*, *Open project*, *Recent projects* and *Close project*. The editor asks about changes that are not saved, then it starts again with the other project.
 
 It reads and writes the same text files as everybody else. Comments, order and spelling of the files stay as they are. An agent or a text editor may change the same scene at the same time: the change appears in the picture, glows violet for a moment and is a step in the history like any other. If both sides changed the same key of the same thing, the history panel asks which one to keep. Everything else is merged.
 
@@ -44,7 +55,7 @@ Ctrl+P searches commands, things of the scene, models, materials, sounds, settin
 
 The menu above the picture switches between the finished picture, lighting only, base colour, normals, roughness, occlusion, distance and clusters.
 
-The menu *Create* makes what is no model: lights, fire, mist, wind, triggers, rooms, water, a scatter, joints, ropes, cloth and wheels. It appears where the camera looks. Joints and ropes connect the two things you selected (first what it hangs from, then what moves), wheels go under the selected thing, a scatter uses the selected models. Signs in the picture stand for what has no model, a click on one selects it.
+The menu *Create* makes what is no model: lights, fire, mist, wind, triggers, rooms, water, a scatter, joints, ropes, cloth and wheels. It appears where the camera looks. Joints and ropes connect the two things you selected (first what it hangs from, then what moves), wheels go under the selected thing, a scatter uses the selected models. *Shaders of the game* adds a [`[[screen]]` or `[[compute]]`](shaders.md#the-whole-picture) with a shader from `shaders/` that the scene does not use yet; it stands at the top of the outline, with a field for each of its values. Signs in the picture stand for what has no model, a click on one selects it.
 
 Ropes, cloth, wheels and volumes follow every change while you edit. During play, wind and other volumes and the values of vehicles can be changed too, the rest counts from the next start.
 
@@ -209,6 +220,8 @@ A [2D scene](2d.md) is shown straight from the front, with a grid of 1 m and 10 
 
 Below the tiles are the layers, the front one first: the eye sets `visible`, the arrows change the order, a click selects one and paints on its first map, the plus adds one in front, behind or beside the game.
 
+**Pictures and figures**: the panel *Files* opens `sprites/<name>.toml` with fields for the sheet, its clips and, for a [figure of parts](2d.md#figures-of-parts-and-bones), every bone, part, reach and motion. Where another bone or motion is wanted, you choose from those of the file. A motion has a line for each bone under *Turn*, *Move* and *Grow*, the turns as curves whose points you drag. The slider above them holds the figures of the scene at that second, the button beside it plays the motion over and over. Changes are in the picture at once, before you save.
+
 ## Play
 
 F5 plays the scene inside the picture, Alt+F5 starts at the camera. F6 pauses, F7 goes one frame ahead, Shift+F5 stops and brings back exactly the state from before. A click into the picture gives mouse and keyboard to the game, Shift+F1 takes them back.
@@ -239,7 +252,7 @@ Drag a tab to dock its panel somewhere else. Right click a tab to open it in a w
 
 ## Without hands
 
-`skald edit --script steps.json` runs the editor without a window, performs the steps and exits with an error if one fails. `--shot out.png` saves a picture of the whole editor at the end. `--size 1920x1080` and `--scale 1.5` set the size and the scale of the interface.
+`skald edit --script steps.json` runs the editor without a window (with `--projects` it begins in the window with the projects; its list and the default folder are then empty ones of their own, deleted at the end), performs the steps and exits with an error if one fails. `--shot out.png` saves a picture of the whole editor at the end. `--size 1920x1080` and `--scale 1.5` set the size and the scale of the interface.
 
 ```json
 [
@@ -260,6 +273,7 @@ Drag a tab to dock its panel somewhere else. Right click a tab to open it in a w
 | `key`, `type` | `Ctrl+P`, text into the focused field |
 | `run` | id of a command, for example `edit.undo` |
 | `scene` | open this scene |
+| `project` | open the project in this folder, also from the window with the projects |
 | `panel` | id of a panel to bring to the front, for example `sound` |
 | `camera` | `pos`, `target` |
 | `wait` | frames, 60 per second |

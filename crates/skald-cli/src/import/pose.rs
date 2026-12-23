@@ -51,7 +51,7 @@ impl Scene<'_> {
         let node = &self.nodes[at];
         let rest = Skin { joints: [self.holder(at), 0, 0, 0], weights: [255, 0, 0, 0] };
         let mut p = Pose {
-            place: vec![self.base * node.global * *by; f.n],
+            place: vec![self.base * self.fixed.unwrap_or(node.global * *by); f.n],
             skin: vec![rest; if self.rigged { f.n } else { 0 }],
         };
         let Some((ids, inv)) = node.skin.and_then(|s| self.skins.all.get(&s)) else { return Ok(p) };

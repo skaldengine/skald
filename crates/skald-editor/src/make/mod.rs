@@ -1,6 +1,7 @@
 //! Neues, das kein Modell ist: Lichter, Dunst, Wasser, Räume, Seile, Gelenke. Es entsteht dort, wohin die Kamera sieht,
 //! und bezieht sich auf die Auswahl, wo das etwas bedeutet.
 pub mod beside;
+pub mod steps;
 
 use crate::{action::Action, editor::Cx, pose::round, theme::icons, toast::Tone, viewport};
 use anyhow::{Context, Result, ensure};

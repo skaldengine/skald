@@ -3,6 +3,7 @@
 mod blast;
 mod crack;
 mod debris;
+mod gape;
 mod load;
 mod share;
 mod start;
@@ -12,10 +13,10 @@ pub use crack::Smash;
 pub use share::Broken;
 pub use tape::{Block, Lie};
 
-use crate::phys::Shells;
+use crate::{assets::ShardNames, phys::Shells};
 use glam::{Mat4, Quat, Vec3};
 use rapier3d::prelude::{ColliderHandle, RigidBodyHandle};
-use skald_asset::shatter::{Shards, Stuff};
+use skald_asset::shatter::{Bond, Shards, Stuff};
 use skald_render::Instance;
 use std::{
     collections::{BTreeMap, HashMap},
@@ -50,6 +51,8 @@ pub struct Wreck {
     slick: f32,
     /// Druck je Stück aus der letzten Rechnung
     lift: Vec<f32>,
+    /// Wann es zuletzt unter Last geknackt hat
+    creaked: f32,
 }
 #[derive(Clone, Debug)]
 struct Chip {
@@ -61,6 +64,8 @@ struct Chip {
     anchor: bool,
 }
 const NONE: u32 = u32::MAX;
+/// So tief sinkt ein Stück ein, während es verschwindet, Anteil an seinem Halbmesser
+const SINK: f32 = 0.8;
 #[derive(Clone, Copy, Debug)]
 struct Bind {
     /// Nummer in `shards.bonds`
@@ -108,6 +113,11 @@ fn grip(s: &Shards) -> Grip {
     let mean = s.bonds.iter().map(|b| b.area).sum::<f32>() / s.bonds.len().max(1) as f32;
     Grip { tough: tough * s.strength, pull: pull * s.strength, reach, least: mean * 0.4 }
 }
+/// Holz reißt zwischen den Fasern leicht und quer zu ihnen kaum: Vielfaches der Festigkeit an dieser Bindung
+fn fibre(b: &Bond) -> f32 {
+    let across = b.dir.dot(b.grain);
+    if b.grain == Vec3::ZERO { 1.0 } else { 0.45 + 1.55 * across * across }
+}
 /// Stoffname für Klang und Staub, wenn das Ding selbst keinen nennt
 fn stuff_name(k: Stuff) -> &'static str {
     ["stone", "wood", "clay", "glass", "metal"][k as usize]
@@ -136,6 +146,11 @@ impl Wreck {
         let l = self.lump(&self.chips[b.a as usize]);
         l.map_or(Vec3::ZERO, |l| l.at.0 + l.at.1 * (b.at * self.scale))
     }
+    /// Drehung des Klumpens, in dem eine Bindung steckt
+    fn turn(&self, b: &Bind) -> Quat {
+        let b = &self.shards.bonds[b.of as usize];
+        self.lump(&self.chips[b.a as usize]).map_or(Quat::IDENTITY, |l| l.at.1)
+    }
     /// Fläche einer Bindung in der Größe des Dings
     fn area(&self, of: u32) -> f32 {
         self.shards.bonds[of as usize].area * (self.scale.x * self.scale.y * self.scale.z).powf(2.0 / 3.0)
@@ -157,15 +172,27 @@ impl Wreck {
     }
     /// Alle Stücke fürs Bild. `like` gibt Farbe, Schnee und Tausch der Materialien vor.
     pub fn show(&self, mesh: &HashMap<String, u32>, like: &Instance, out: &mut Vec<Instance>) {
+        let mut names = ShardNames::new(&self.model);
+        let gapes = gape::gapes(&self.shards, self.bonds.iter().map(|b| (b.of, b.hurt)));
         for (k, c) in self.chips.iter().enumerate() {
             let Some(l) = self.lump(c).filter(|l| !l.dead) else { continue };
-            let Some(&m) = mesh.get(&crate::assets::shard_name(&self.model, k)) else { continue };
+            let Some(&m) = mesh.get(names.of(k)) else { continue };
             let mid = self.shards.pieces[k].mid * self.scale;
-            let at = |(p, q): (Vec3, Quat)| Mat4::from_scale_rotation_translation(self.scale, q, p + q * mid);
+            let gape = gapes.get(k).map(|g| g.at());
+            // Wer verschwindet, sinkt dabei ein
+            let sunk = Vec3::Y * (l.fade * l.fade * self.shards.pieces[k].radius * self.scale.y * SINK);
+            let at = |(p, q): (Vec3, Quat)| {
+                let p = p - sunk;
+                let at = Mat4::from_scale_rotation_translation(self.scale, q, p + q * mid);
+                gape.map_or(at, |g| at * g)
+            };
             let mut i = Instance { mesh: m, xform: at(l.at), prev: at(l.prev), ..like.clone() };
             i.dissolve = like.dissolve.max(l.fade);
-            // Jedes Stück ein wenig anders, wie echte Brocken
-            i.variation = (like.variation + (k as f32 * 0.618).fract()).fract();
+            if !l.fixed {
+                // Jedes lose Stück ein wenig anders, wie echte Brocken. Was noch steht, behält seine Farbe
+                i.variation = (like.variation + (k as f32 * 0.618).fract()).fract();
+            }
+            i.decals = gape::stuck(&like.decals, &self.shards.pieces[k]);
             i.rt = like.rt && self.shards.pieces[k].radius * self.scale.max_element() > 0.06;
             out.push(i);
         }

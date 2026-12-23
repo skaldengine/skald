@@ -24,15 +24,19 @@ impl World {
         let all: &[Entity] = &self.entities;
         let shown = gather(all.len(), CHUNK, |r, out| self.shown(&all[r], mesh, slot, out));
         // Zerbrochenes zeigt statt seines Netzes viele Stücke
-        let (broken, shown): (Vec<_>, Vec<_>) = shown.into_iter().partition(|s: &Shown| self.wrecks.of(s.e).is_some());
+        let split = |s: &Shown| self.wrecks.of(s.e).is_some() || self.wrecks.cracked(s.e).is_some();
+        let (broken, shown): (Vec<_>, Vec<_>) = shown.into_iter().partition(split);
         // Die Liste von vorhin: Ihr Speicher ist schon da
         let gaze = self.any_held().then(|| self.gaze(self.panes.now));
         let mut out = self.spare.take();
         out.resize_with(shown.len(), || Instance::new(0, Mat4::IDENTITY));
         each_with(&mut out, CHUNK / 4, |k, i| *i = self.placed(&shown[k], gaze.as_ref()));
         for s in &broken {
+            let like = self.placed(s, gaze.as_ref());
             if let Some(w) = self.wrecks.of(s.e) {
-                w.show(mesh, &self.placed(s, gaze.as_ref()), &mut out);
+                w.show(mesh, &like, &mut out);
+            } else if let Some(hurt) = self.wrecks.cracked(s.e) {
+                self.wrecks.show_cracked(&s.e.model, hurt, mesh, &like, &mut out);
             }
         }
         if let Some(l) = &self.sim {
@@ -111,7 +115,7 @@ impl World {
         let limit = *d.select_nth_unstable_by(most, f32::total_cmp).1;
         all.retain(|i| far(i) < limit);
     }
-    fn hidden(&self, e: &Entity) -> bool {
+    pub(crate) fn hidden(&self, e: &Entity) -> bool {
         !e.visible
             || e.dissolve >= 1.0
             // Was vor einem Auge ist, sieht nur dieses
@@ -124,7 +128,7 @@ impl World {
         i.snow = if e.snow < 0.0 { self.scene.env.snow_cover } else { e.snow };
         if self.scene.weather.is_some() {
             // Dann schneit es wirklich, statt nach [env] zu liegen
-            i.snow = e.snow.max(self.weather.cover());
+            i.snow = e.snow.max(self.weather_here().cover());
         }
         (i.glow, i.tint, i.variation, i.dissolve, i.rt) = (e.glow, e.tint, e.variation, e.dissolve, e.rt);
         i.id = e.id;

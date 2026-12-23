@@ -3,6 +3,8 @@ title = "Pass"
 land = "gelaende"
 spline = "pass"
 start = 90
+# The road ends at the edge of the land: room to stop before it
+finish = 160
 sectors = [1500, 3000]
 [grid]
 slots = 8

@@ -153,12 +153,15 @@ Proposals stand on real surfaces, not in anything else, and with all corners on 
 
 ```sh
 skald recipe                # all examples with one sentence
-skald recipe water          # one of them: special keys, materials, calls
+skald recipe water          # one of them: special keys, materials, shaders, calls
 skald recipe caustics       # the example that uses this key or function
+skald recipe hologram --save  # a shader to take along, into shaders/ of your game
 skald recipe --measure      # take the pictures and measure the cost on this computer
 ```
 
 Each example is a scene that shows one feature of the engine. The texts come with the engine, the models do not: they belong to the [laboratory](demos.md#the-laboratory). In the repository, where they exist, a recipe also names its cost and picture and how to run it. `recipe` reads the files themselves, leaves out what every scene has, and prints the rest. It needs no dev mode.
+
+Below the scenes it lists small [shaders to take along](first-shader.md#ready-to-take-along): a file each, with the lines for `materials.toml` or the scene at its top. They need no model and work in every game.
 
 ## Licence of FLIP
 

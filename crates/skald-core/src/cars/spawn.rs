@@ -117,7 +117,7 @@ impl World {
         cabin.guard(self);
         let Some(g) = &mut self.garage else { return Ok(()) };
         car.help = Help::level(g.help);
-        let line = g.track.as_ref().map(|t| t.line(make.desc.size[1]));
+        let line = g.track.as_ref().map(|t| t.line(make.desc.lane()));
         let v = Vehicle {
             make,
             car,
@@ -134,6 +134,7 @@ impl World {
             scars: Default::default(),
             held: false,
             led: false,
+            ahead: None,
             draft: 0.0,
             ghost: 0.0,
             sent: (pos, rot, Vec3::ZERO, Vec3::ZERO),

@@ -103,7 +103,8 @@ impl Yard {
             (&scene_file[..], &scene),
             (
                 &script,
-                "log = {}\nfor _, n in {'touch','fall','rest','rise','break','snap','enter','leave','bump','rip'} do\n\
+                "log = {}\nlocal all = {'touch','fall','rest','rise','break','crack','snap','enter','leave','bump','rip'}\n\
+                 for _, n in all do\n\
                  log[n] = 0; on(n, function() log[n] += 1 end) end\nheld = world:find('held')\n",
             ),
             ("cache/cooked/font.json", r#"{"x0":0,"y0":0,"h":1,"glyphs":{}}"#),

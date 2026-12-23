@@ -1,8 +1,11 @@
 //! Die ganze Datei als ein Modell, mit Hinweisen und bei Menschen und Tieren mit einer spielbaren Figur.
 use super::{
     Job,
-    convert::{Import, convert},
-    lamps, motion,
+    convert::{Cut, Import},
+    lamps,
+    merge::foreign,
+    motion, prefab,
+    source::{Source, sentence},
     store::bounds,
 };
 use anyhow::Result;
@@ -10,7 +13,9 @@ use glam::Vec3;
 
 pub fn run(j: &Job) -> Result<()> {
     let name = &j.name;
-    let mut i = convert(&j.doc, name, j.o, None)?;
+    let mut file = Source::new(&j.doc, name, j.o)?;
+    file.looks.avoid(foreign(&j.dir, name)?, &mut file.notes);
+    let mut i = file.convert(Cut::All)?;
     j.write_sets(&i, |_| false)?;
     j.add_materials(&i.materials, &mut i.notes)?;
     println!("  Materials  {}", i.mesh.materials.join(", "));
@@ -18,7 +23,17 @@ pub fn run(j: &Job) -> Result<()> {
     j.save_model(&i.mesh, name)?;
     report(name, &i, hi - lo);
     remarks(&mut i, hi - lo);
-    let group = lamps::write(j, &mut i)?;
+    let figure = i.human || i.beast.is_some() || i.puppet;
+    let place = if figure || !i.mesh.bones.is_empty() {
+        lamps::leave(&file, &mut i);
+        if i.glows {
+            i.notes.insert("It only glows if its entity has `glow = 1` in the scene".into());
+        }
+        let what = if figure { "character" } else { "model" };
+        format!("[[entity]]\nname = \"{name}\"\n{what} = \"{name}\"\npos = [0, 0, 0]")
+    } else {
+        prefab::snippet(name, prefab::write(j, &mut file, &mut i)?)
+    };
     if i.human {
         write_character(j, hi.y, &i.springs)?;
     }
@@ -30,17 +45,10 @@ pub fn run(j: &Job) -> Result<()> {
         i.notes.insert(format!("Its shapes move with `e:face{{ name = 0.5 }}`, see characters/{name}.toml"));
     }
     animations(j, &mut i);
+    file.done.push("gets its levels of detail from Skald".into());
+    println!("  Prepared   {}", sentence(&file.done));
     i.notes.iter().for_each(|n| println!("  Note: {n}"));
-    let (kind, what) = match (i.human || i.beast.is_some() || i.puppet, group) {
-        (true, _) => ("entity", "character"),
-        (_, true) => ("prefab", "prefab"),
-        _ => ("entity", "model"),
-    };
-    println!(
-        "Done, the files are in {}. Add this to a scene:\n\
-         [[{kind}]]\nname = \"{name}\"\n{what} = \"{name}\"\npos = [0, 0, 0]",
-        j.dir.display()
-    );
+    println!("Done, the files are in {}. Add this to a scene:\n{place}", j.dir.display());
     Ok(())
 }
 fn report(name: &str, i: &Import, s: Vec3) {
@@ -80,7 +88,7 @@ fn write_puppet(j: &Job, size: Vec3) -> Result<()> {
         (size.x.max(size.z) * 0.5).max(0.05),
         size.y.max(0.1)
     );
-    j.keep("Character ", "characters", &text)
+    j.keep("Character ", "characters", name, &text)
 }
 /// Gehen und Stehen rechnet die Engine, dafür genügt eine Grundhaltung. Vorhandene Dateien bleiben.
 fn write_character(j: &Job, tall: f32, springs: &str) -> Result<()> {
@@ -90,6 +98,6 @@ fn write_character(j: &Job, tall: f32, springs: &str) -> Result<()> {
         .replace("anims/wanderer", &format!("anims/{name}"))
         .replace("radius = 0.30", &format!("radius = {:.2}", 0.3 * (tall / 1.8)))
         .replace("height = 1.8", &format!("height = {tall:.2}"));
-    j.keep("Character ", "characters", &(character + springs))?;
-    j.keep("Character ", "anims", skald_start::FIGURE[1])
+    j.keep("Character ", "characters", name, &(character + springs))?;
+    j.keep("Character ", "anims", name, skald_start::FIGURE[1])
 }

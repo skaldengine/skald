@@ -10,6 +10,8 @@ skald match reference.jpg --at gate
 
 A look costs the same no matter how many of its values you use: all colour steps are calculated once into a table, and only when a value changes.
 
+For a look that none of these values gives, write a [shader over the whole picture](shaders.md#the-whole-picture).
+
 ## `[env.meter]`: automatic exposure
 
 The camera measures the picture and sets a factor on top of `env.exposure`, like an eye that gets used to the light.
