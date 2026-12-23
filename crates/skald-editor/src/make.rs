@@ -144,8 +144,9 @@ fn rope(cx: &mut Cx) -> Result<ThingId> {
     // Ein Glied, das es sicher gibt: das der anderen Seile im Spiel
     let list = cx.ed.docs.list();
     let model = list.iter().filter(|i| i.key == "rope").find_map(|i| cx.ed.docs.p.get(i.id, "model"));
-    if let Some(m) = model {
-        v["model"] = m;
+    match model {
+        Some(m) => v["model"] = m,
+        None => cx.ed.toasts.add(Tone::Info, "Choose a model for the links: without one the rope is invisible"),
     }
     add(cx, ThingKind::Rope, "rope", v)
 }
