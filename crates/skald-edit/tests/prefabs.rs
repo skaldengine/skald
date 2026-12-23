@@ -117,4 +117,22 @@ fn prefabs_hold_prefabs() {
     let mut p = Project::new(g.game());
     p.open_scene("s").unwrap();
     assert_eq!(p.files().count(), 3);
+
+    // Vom Exemplar über das innere Prefab bis zum Ofen
+    let i = p.things("scenes/s.toml").into_iter().find(|t| p.get(*t, "prefab").is_some()).unwrap();
+    let corner = p.parts(i)[0];
+    let chain = [corner, p.parts(corner)[0]];
+    assert_eq!(p.part_path(&chain, "glow").as_deref(), Some("set.eck.set.ofen.glow"));
+    assert_eq!(p.part_value(&chain, "pos"), Some(json!([0, 2, 0])));
+    // Was ein Prefab dazwischen sagt, geht vor
+    p.set(corner, "set.ofen.glow", json!(2)).unwrap();
+    assert_eq!(p.part_value(&chain, "glow"), Some(json!(2)));
+    p.leave_out(i, &chain, true).unwrap();
+    assert!(p.part_left_out(i, &chain) && !p.part_left_out(i, &chain[..1]));
+    p.publish(&a);
+    assert!(skald_core::scene::SceneDesc::load(&a, "s").unwrap().entity.is_empty());
+    p.leave_out(i, &chain, false).unwrap();
+    p.publish(&a);
+    let s = skald_core::scene::SceneDesc::load(&a, "s").unwrap();
+    assert_eq!((s.entity.len(), s.entity[0].glow), (1, 4.0));
 }

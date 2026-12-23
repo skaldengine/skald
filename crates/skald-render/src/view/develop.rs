@@ -21,6 +21,8 @@ pub struct Meter {
     /// Grenzen des Faktors
     pub min: f32,
     pub max: f32,
+    /// Obere Grenze, solange die Kamera in einem Innenraum steht
+    pub indoor: f32,
     /// Wie schnell sie sich an Helles und an Dunkles gewöhnt (je Sekunde)
     pub to_light: f32,
     pub to_dark: f32,
@@ -35,6 +37,7 @@ impl Default for Meter {
             strength: 0.55,
             min: 0.72,
             max: 1.62,
+            indoor: 8.0,
             to_light: 3.2,
             to_dark: 1.3,
             skip: [0.05, 0.03],

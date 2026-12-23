@@ -53,18 +53,19 @@ impl Excerpt {
             || self.keys.iter().any(|k| k.contains(&w))
             || self.calls.iter().any(|c| c.to_lowercase().contains(&w))
     }
-    pub fn text(&self) -> String {
+    /// `from`: Ordner der Beispiele, wie er in der Antwort heißen soll
+    pub fn text(&self, from: &str) -> String {
         let n = &self.name;
         let mut t = format!("# {n}\n{}\n", self.about);
         for (file, text) in self.scenes.iter().filter(|s| !s.1.is_empty()) {
             let file = file.strip_prefix("../").map_or(format!("scenes/{file}"), String::from);
-            t += &format!("## games/labor/{file}, what is special in it\n{}\n", text.trim_end());
+            t += &format!("## {from}/{file}, what is special in it\n{}\n", text.trim_end());
         }
         if !self.materials.is_empty() {
-            t += &format!("## games/labor/materials/{n}.toml\n{}\n", self.materials.trim_end());
+            t += &format!("## {from}/materials/{n}.toml\n{}\n", self.materials.trim_end());
         }
         if !self.calls.is_empty() {
-            t += &format!("## games/labor/scripts/{n}.luau\n{}\nCalls: {}\n", self.script, self.calls.join(", "));
+            t += &format!("## {from}/scripts/{n}.luau\n{}\nCalls: {}\n", self.script, self.calls.join(", "));
         }
         t
     }

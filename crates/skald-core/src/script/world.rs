@@ -5,7 +5,7 @@ use super::{
     entity::handle,
     env::EnvU,
     error::{bad, err},
-    traverse,
+    physics, traverse,
     weather::{SkyU, WeatherU},
 };
 use crate::{
@@ -54,12 +54,15 @@ impl UserData for WorldU {
             })
         });
         // 0 = schwarz, 1 = normal
+        f.add_field_method_get("show_physics", |lua, _| with(lua, |w| w.yard.sketch));
+        f.add_field_method_set("show_physics", |lua, _, v: bool| with(lua, |w| w.yard.sketch = v));
         f.add_field_method_get("fade", |lua, _| with(lua, |w| w.fade));
         f.add_field_method_set("fade", |lua, _, v: f32| with(lua, |w| w.fade = v.clamp(0.0, 1.0)));
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         things(m);
         places(m);
+        physics::world(m);
         // Stimmung aus moods/, überblenden in Sekunden. Ohne Namen zurück zu der der Szene
         m.add_method("mood", |lua, _, (n, secs): (Option<String>, Option<f32>)| {
             attempt(lua, |w| w.set_mood(n.as_deref().unwrap_or(""), secs.unwrap_or(0.0)).map_err(err))
@@ -121,21 +124,9 @@ fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
     m.add_method("ripple", |lua, _, (at, size, power): (V3, Option<f32>, Option<f32>)| {
         with(lua, |w| w.drops.push([at.0.x, at.0.z, size.unwrap_or(0.3), -0.05 * power.unwrap_or(1.0)]))
     });
-    m.add_method("ray", |lua, _, (from, dir, max): (V3, V3, f32)| {
-        let Some(h) = with(lua, |w| w.phys.ray(from.0, dir.0, max, w.height.as_deref()))? else {
-            return Ok(None);
-        };
-        let t = lua.create_table()?;
-        t.set("pos", V3(h.pos))?;
-        t.set("normal", V3(h.normal))?;
-        t.set("dist", h.dist)?;
-        // Ein Stamm im Land ist kein Ding, aber eine Pflanze
-        let plant = with(lua, |w| w.scape.as_ref().and_then(|s| s.plant_of(h.entity)))?;
-        if let Some(p) = plant {
-            t.set("plant", p.to_string())?;
-        } else if h.entity != 0 {
-            t.set("entity", handle(lua, h.entity)?)?;
-        }
-        Ok(Some(t))
+    m.add_method("ray", |lua, _, (from, dir, max, o): (V3, V3, f32, Option<Table>)| {
+        let (sight, soil) = physics::sight(o)?;
+        let h = with(lua, |w| w.phys.look(from.0, dir.0, max, w.height.as_deref().filter(|_| soil), &sight))?;
+        h.map(|h| physics::hit_table(lua, h)).transpose()
     });
 }

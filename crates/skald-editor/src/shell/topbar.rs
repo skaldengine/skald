@@ -5,6 +5,7 @@ use crate::{
     editor::Cx,
     play::Mode,
     theme::{self, icons, widgets},
+    together,
 };
 use egui::{Align, Align2, Color32, CornerRadius, Frame, Layout, Margin, Panel, Rect, Sense, Stroke, Ui, vec2};
 
@@ -13,7 +14,9 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
     Panel::top("top").exact_size(38.0).show_separator_line(false).frame(f).show(ui, |ui| {
         let all = ui.max_rect();
         ui.horizontal_centered(|ui| {
-            ui.label(theme::solid(icons::SCROLL).size(18.0).color(theme::ACCENT));
+            if theme::logo::show(ui, 24.0).on_hover_text("Start page").clicked() {
+                cx.ed.show.push("start".into());
+            }
             ui.add_space(4.0);
             ui.scope(|ui| {
                 let w = &mut ui.visuals_mut().widgets;
@@ -26,7 +29,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
             });
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| search(ui, cx));
         });
-        let mid = Rect::from_center_size(all.center(), vec2(148.0, 28.0));
+        let mid = Rect::from_center_size(all.center(), vec2(148.0 + together::WIDTH, 28.0));
         ui.place(mid, |ui: &mut Ui| play(ui, cx));
     });
 }
@@ -41,7 +44,7 @@ fn search(ui: &mut Ui, cx: &mut Cx) {
     let keys = action::find("palette").map(|a| cx.ed.keys.text(a)).unwrap_or_default();
     p.text(r.right_center() - vec2(9.0, 0.0), Align2::RIGHT_CENTER, keys, font, theme::FAINT);
     if resp.clicked() {
-        cx.ed.palette = Some(String::new());
+        cx.ed.palette = Some(Default::default());
     }
 }
 /// Spielen, Anhalten, Weiter, Zurück in einem Feld
@@ -66,6 +69,12 @@ fn play(ui: &mut Ui, cx: &mut Cx) -> egui::Response {
                     cx.ed.run(a.id);
                 }
             }
+            together::rule(ui);
+            let w = &mut ui.visuals_mut().widgets;
+            for s in [&mut w.inactive, &mut w.hovered, &mut w.open] {
+                (s.weak_bg_fill, s.bg_stroke) = (Color32::TRANSPARENT, Stroke::NONE);
+            }
+            together::button(ui, cx);
         });
     })
     .response

@@ -5,8 +5,7 @@ use super::{
 };
 use crate::weather::Weather;
 use crate::{
-    assets::{Assets, Height},
-    land::Country,
+    assets::Assets,
     scene::{EntityDesc, PlaceDesc, Row, ScatterDesc, SceneDesc, quat_deg},
 };
 use anyhow::{Context, Result};
@@ -21,12 +20,13 @@ use std::{
 /// Welche Dinge der Welt aus welcher Beschreibung entstanden sind
 #[derive(Default)]
 pub struct Follow {
-    entity: Vec<Own>,
+    pub(super) entity: Vec<Own>,
     place: Vec<Own>,
-    scatter: Vec<Own>,
+    pub(super) scatter: Vec<Own>,
     water: u64,
     zone: u64,
-    weather: u64,
+    pub(super) weather: u64,
+    yard: super::yard::Yarn,
 }
 impl Follow {
     /// Einer frisch gebauten Welt ansehen, was woraus entstand
@@ -49,7 +49,7 @@ impl Follow {
         let grown = w.scene.scatter.iter().zip(&w.grown);
         let scatter = grown.map(|(s, (a, b))| Own { key: hash(s), ids: (*a..*b).collect() }).collect();
         let [water, zone, weather] = [hash(&w.scene.water), hash(&w.scene.zone), hash(&w.scene.weather)];
-        Self { entity, place, scatter, water, zone, weather }
+        Self { entity, place, scatter, water, zone, weather, yard: super::yard::Yarn::adopt(w) }
     }
 }
 /// Was zu tun war
@@ -65,9 +65,7 @@ impl World {
     /// Die Welt zu dieser Szene, `f` muss von derselben Welt stammen. Bei einem Fehler fehlt nur, was ihn ausgelöst hat
     pub fn adapt(&mut self, a: &Assets, f: &mut Follow, s: SceneDesc) -> Result<Followed> {
         let mut done = Followed::default();
-        let mats = a.materials()?;
-        self.models = grounds(a, &mats);
-        self.materials = mats.into_iter().map(|m| m.0).collect();
+        self.know_models(a)?;
         self.scene = s;
         self.follow_land(a, f)?;
         let sky = hash(&self.scene.weather);
@@ -92,6 +90,7 @@ impl World {
         let s = std::mem::take(&mut self.scene);
         self.follow_entities(&mut f.entity, &s.entity, &mut done, &mut bad);
         self.follow_places(&mut f.place, &s.place, &mut done, &mut bad);
+        done.made += self.follow_yard(&mut f.yard, &s, &mut bad);
         self.scene = s;
         let moved = done.made + done.gone + done.kept > 0;
         self.follow_scatter(a, &mut f.scatter, moved, &mut done, &mut bad);
@@ -100,26 +99,11 @@ impl World {
         }
         bad.map_or(Ok(done), Err)
     }
-    /// Ein geänderter Boden hebt alles neu, was auf ihm steht
-    fn follow_land(&mut self, a: &Assets, f: &mut Follow) -> Result<()> {
-        let old = self.height.as_ref().and_then(|h| h.soil::<Country>());
-        let new = self.scene.land.as_ref().map(|n| a.land(n)).transpose()?;
-        let same = match (&old, &new) {
-            (Some(a), Some(b)) => Arc::ptr_eq(a, b),
-            (a, b) => a.is_none() && b.is_none(),
-        };
-        if same {
-            return Ok(());
-        }
-        self.height = match new {
-            Some(c) => Some(Arc::new(Height::of_land(c))),
-            None => a.height.clone(),
-        };
-        self.phys.renew_soil();
-        self.renew_scape();
-        let all = f.entity.iter_mut().chain(&mut f.scatter);
-        all.for_each(|o| o.key = 0);
-        f.weather = 0;
+    /// Modelle und Materialien, die seit dem Bau dieser Welt dazugekommen sind
+    pub fn know_models(&mut self, a: &Assets) -> Result<()> {
+        let mats = a.materials()?;
+        self.models = grounds(a, &mats);
+        self.materials = mats.into_iter().map(|m| m.0).collect();
         Ok(())
     }
     fn follow_entities(

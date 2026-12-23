@@ -2665,6 +2665,7 @@ dependencies = [
  "num-derive 0.5.1",
  "num-traits",
  "ordered-float 5.5.1",
+ "rayon",
  "rstar",
  "simba",
  "slab",
@@ -2914,6 +2915,7 @@ dependencies = [
  "num-traits",
  "parry3d",
  "profiling",
+ "rayon",
  "serde",
  "simba",
  "static_assertions",
@@ -3317,6 +3319,7 @@ dependencies = [
  "serde",
  "serde_json",
  "skald-files",
+ "spade",
  "zstd",
 ]
 

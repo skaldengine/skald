@@ -38,6 +38,8 @@ pub struct RawMesh {
     pub bones: Vec<Bone>,
     /// Tangenten stehen schon fest (Import), sonst entstehen sie aus den UV
     pub tangents: bool,
+    /// Materialien, die als Stoff rechnen und sich deshalb überall biegen
+    pub cloth: Vec<String>,
     pub morphs: RawMorphs,
 }
 
@@ -109,7 +111,7 @@ impl RawMesh {
             morphs.check(h.verts).with_context(|| path.display().to_string())?;
         }
         let (materials, bones, tangents) = (h.materials, h.bones, h.tangents);
-        Ok(Self { vertices, skin, indices, tri_material, materials, bones, tangents, morphs })
+        Ok(Self { vertices, skin, indices, tri_material, materials, bones, tangents, morphs, cloth: vec![] })
     }
 
     /// Materialnamen aus dem Kopf der Datei, ohne sie ganz zu lesen

@@ -1,4 +1,6 @@
 //! Text und laufende Welt zusammenhalten: Jede Änderung ist sofort im Bild, ohne dass die Welt neu entsteht.
+mod playing;
+
 use crate::{
     docs::WorldMap,
     editor::{Ask, Editor, Live},
@@ -7,7 +9,8 @@ use crate::{
 use anyhow::Result;
 use skald_core::{
     assets::Assets,
-    scene::{EntityDesc, SceneDesc},
+    audio::book::Book,
+    scene::SceneDesc,
     world::{Follow, World},
 };
 use skald_edit::{Changes, Item, ThingId};
@@ -20,6 +23,9 @@ use std::{
 
 type Infos = HashMap<String, Arc<skald_asset::MeshInfo>>;
 
+/// Länger wartet keine Änderung auf ihr Bild, auch nicht nach einem teuren Laden
+const LONGEST: Duration = Duration::from_secs(1);
+
 #[derive(Default)]
 pub struct Sync {
     follow: Option<Follow>,
@@ -29,6 +35,8 @@ pub struct Sync {
     cost: Duration,
     /// Köpfe neuer Modelle, die gerade geladen werden
     fetch: Option<JoinHandle<Result<Infos>>>,
+    /// Änderungen, die auf diese Köpfe warten
+    late: Changes,
     hidden: HashSet<ThingId>,
     /// Von jemand anderem geändert: so lange leuchtet es noch
     pub foreign: HashMap<ThingId, Instant>,
@@ -49,7 +57,7 @@ impl Editor {
     /// Beim Spielen zeigen dieselben Nummern auf andere Dinge
     pub fn enter_play(&mut self, w: &World) {
         self.docs.map = WorldMap::build(&self.docs.p, w);
-        self.sync.seen = self.docs.p.revision();
+        (self.sync.seen, self.sync.last) = (self.docs.p.revision(), None);
         self.docs.p.take_changes();
     }
     /// Nach dem Spielen steht wieder die alte Welt da. Sie holt nach, was sich im Text inzwischen getan hat
@@ -75,19 +83,28 @@ impl Editor {
             return changed;
         }
         // Eine große Szene braucht länger: Beim Ziehen an einem Regler nicht jedes Bild
-        if self.sync.last.is_some_and(|t| t.elapsed() < self.sync.cost * 2) {
+        if self.sync.last.is_some_and(|t| t.elapsed() < (self.sync.cost * 2).min(LONGEST)) {
             return true;
         }
         let t = Instant::now();
         self.docs.p.publish(live.a);
-        let news = self.docs.p.take_changes();
+        let news = std::mem::take(&mut self.sync.late).then(self.docs.p.take_changes());
         let done = if self.play.on() { self.change_play(live, &news) } else { self.follow_text(live) };
         match done {
             Ok(true) => (self.sync.seen, self.problem) = (r, None),
-            Ok(false) => return true,
+            Ok(false) => {
+                self.sync.late = news;
+                return true;
+            }
             Err(e) => {
                 self.sync.seen = r;
                 self.problem = Some(format!("{e:#}"));
+            }
+        }
+        if news.files.iter().any(|f| f == "sound.toml" || f.starts_with("sound/") || f.starts_with("music/")) {
+            match Book::load(live.a) {
+                Ok(b) => live.game.world.borrow_mut().book = Arc::new(b),
+                Err(e) => self.problem = Some(format!("{e:#}")),
             }
         }
         if news.files.iter().any(|f| f.starts_with("materials")) {
@@ -125,7 +142,10 @@ impl Editor {
         self.hide(live);
         r.map(|_| true)
     }
-    fn fetch(&mut self, a: &Assets, new: BTreeSet<String>) {
+    pub(crate) fn fetch(&mut self, a: &Assets, new: BTreeSet<String>) {
+        if self.sync.fetch.is_some() {
+            return;
+        }
         let mut a = a.clone();
         let work = move || {
             a.ready(&new)?;
@@ -133,21 +153,6 @@ impl Editor {
             Ok(new.iter().filter_map(|n| Some((n.clone(), a.models.get(n)?.clone()))).collect())
         };
         self.sync.fetch = std::thread::Builder::new().name("model".into()).spawn(work).ok();
-    }
-    /// Während gespielt wird: nur die geänderten Dinge, das Spiel läuft weiter
-    fn change_play(&mut self, live: &mut Live, c: &Changes) -> Result<bool> {
-        let s = live.a.scene(&self.docs.scene)?;
-        let mut w = live.game.world.borrow_mut();
-        for t in &c.changed {
-            let ids = self.docs.map.ids(Item::from(*t));
-            let own =
-                |d: &&EntityDesc| d.origin.as_ref().is_some_and(|o| self.docs.p.resolve(o, None) == Some((*t).into()));
-            if let (Some(d), [id]) = (s.entity.iter().find(own), &ids[..]) {
-                w.redo(*id, d)?;
-            }
-        }
-        (w.scene.env, w.scene.light, w.scene.mist, w.scene.fire) = (s.env, s.light, s.mist, s.fire);
-        Ok(true)
     }
     /// Im Editor Verstecktes ausblenden und wieder zeigen
     fn hide(&mut self, live: &mut Live) -> bool {
@@ -178,6 +183,10 @@ impl Editor {
         let c = self.docs.p.take_changes();
         for t in c.added.iter().chain(&c.changed) {
             self.sync.foreign.insert(*t, Instant::now());
+        }
+        if !c.is_empty() {
+            let new = self.docs.p.last_foreign();
+            self.review.add(new);
         }
         for (f, e) in &r.errors {
             log::error!("{f}: {e}");

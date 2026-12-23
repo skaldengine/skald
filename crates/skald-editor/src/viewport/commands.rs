@@ -25,6 +25,14 @@ pub const ACTIONS: &[Action] = &[
         *s = if *s == Space::World { Space::Local } else { Space::World };
     })
     .gap(),
+    tool("tool.brush", "Paint with models", "B", icons::PAINT_BRUSH_BROAD, |cx| {
+        if cx.ed.look.craft.brush.models.is_empty() {
+            super::craft::take(cx);
+        }
+        cx.ed.look.tool = Tool::Brush;
+    }),
+    tool("tool.block", "Build blocks", "N", icons::WALL, |cx| cx.ed.look.tool = Tool::Block),
+    tool("tool.measure", "Measure", "M", icons::RULER, |cx| cx.ed.look.tool = Tool::Measure),
     tool("tool.snap", "Snapping", "G", icons::MAGNET, |cx| cx.ed.prefs.snap ^= true).toggle(|cx| cx.ed.prefs.snap),
     view("view.focus", "Look at the selection", "F", fly::focus)
         .icon(icons::CROSSHAIR)

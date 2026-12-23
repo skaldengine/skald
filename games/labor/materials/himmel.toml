@@ -42,6 +42,7 @@ a = { set = "ice", size = 0.35, rough = 0.6, tint = [0.6, 0.45, 0.3] }
 emissive = [9.0, 3.4, 0.75]
 glow_mask = -1
 snow = 0.0
+pane = 0.75
 [himmel_altes_holz]
 grain = true
 a = { set = "wood", size = 0.45, tint = [0.62, 0.6, 0.6] }

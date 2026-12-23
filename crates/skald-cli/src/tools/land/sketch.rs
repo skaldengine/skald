@@ -18,7 +18,7 @@ fn wood(models: &[String]) -> Option<String> {
         return None;
     }
     let mut s = format!(
-        "# Written by `skald land sketch` with the models of this game. See \"Biomes\" in docs/en/land.md\n[[plant]]\nname = \
+        "# Written by `skald land sketch` with the models of this game. All keys: skald docs biomes\n[[plant]]\nname = \
          \"tree\"\nmodels = {trees:?}\nspacing = 6.5\nshare = 0.8\nclump = 0.3\nwhere = {{ slope = [0, 36], away = {{ road = \
          3, path = 2, water = 2 }} }}\nscale = [0.7, 1.4]\nsink = 0.1\nalign = 0.05\ncollide = 0.35\nfar = 1800\n"
     );

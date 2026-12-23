@@ -56,7 +56,7 @@ scenes/gorge/camp/tents.toml   things
 ```
 
 - The main file comes first, then the folder in the order of the paths. A file in a folder is part of the scene, it needs no entry anywhere.
-- Things may stand in any of the files: `[[entity]]`, `[[place]]`, `[[prefab]]`, `[[scatter]]`, `[[light]]`, `[[water]]`, `[[mist]]`, `[[zone]]`. Everything else belongs into the main file.
+- Things may stand in any of the files: `[[entity]]`, `[[place]]`, `[[prefab]]`, `[[scatter]]`, `[[light]]`, `[[water]]`, `[[mist]]`, `[[indoor]]`, `[[zone]]`. Everything else belongs into the main file.
 - Names are unique in the whole scene. An error names the file and the line.
 - [`skald scene split`](cli.md#skald-scene) divides a long file for you. `skald check` gives a hint above 500 lines. The rows of a `[[place]]` do not count.
 
@@ -79,6 +79,7 @@ Every value can also be read and written at runtime as `world.env.<key>` or `ska
 | `sky` | 1.0 | Brightness of the sky and its light |
 | `sky_image` | `""` | Photographed sky, `skies/<name>.hdr` (equirectangular Radiance HDR). It replaces the calculated sky and also supplies the ambient light. The sun still comes from `sun_angle` and `sun_height`, so turn the picture until its sun stands there. |
 | `sky_turn` | 0 | Turns the sky picture around the vertical axis, in degrees |
+| `indoor` | 0 | 1 = the whole scene lies inside: light of the sky arrives only where a ray really finds the sky. Without it caves and rooms look milky. In a zone it applies to the area of the zone. For a house or a cave in an open scene use [`[[indoor]]`](#indoor-houses-and-caves). |
 | `clouds` | 0.45 | Cloud cover |
 | `aurora` | 1.0 | Strength of the northern lights, 0 = none |
 | `fog` | 0.010 | Density |
@@ -143,7 +144,8 @@ An entity needs at least one of `model`, `character`, `collider`, `light`, `fire
 | `rt` | true | Visible to rays: casts shadows and appears in reflections. Turn it off for small things nobody would miss there. |
 | `far` | 0 | Not drawn beyond this distance in metres, 0 = always drawn. With `rt = false` it shrinks before it disappears. |
 | `collider` | – | See below |
-| `mass` | 0 | Above 0 the entity becomes a loose body of that many kilograms |
+| `mass` | 0 | Above 0 the entity becomes a loose body of that many kilograms, see [Physics](physics.md) |
+| `breaks` | true | May break if its model is listed in [`breakables.toml`](physics.md#things-that-break) |
 | `boat` | – | Makes the entity a [boat](#boats-and-things-that-float) |
 | `tags` | `[]` | Groups for `world:all(tag)` |
 | `light` | – | A [lamp](lights.md) attached to the entity, `pos` relative to it |
@@ -399,6 +401,25 @@ A body of fog, lit by the sun and every lamp, with shadows. Up to 32 at once.
 | `color` | `[1, 1, 1]` | |
 | `dust` | 0 | Motes that light up in beams, 1 = many |
 
+### `[[indoor]]`: houses and caves
+
+A box the light of the sky does not enter by itself. Inside it only counts what rays find through doors, windows and holes, for surfaces, fog, water and particles. Put one around every house you can enter and around every cave, so that its walls lie inside the box.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `pos` | `[0, 0, 0]` | Centre |
+| `size` | `[10, 10, 10]` | Full edge lengths |
+| `turn` | 0 | Turned around the vertical axis, in degrees |
+| `amount` | 1 | 0 = as if outdoors |
+| `fade` | 0.2 | The box begins softly over this many metres, measured inwards. Several metres suit the mouth of a cave. |
+
+```toml
+[[indoor]]                  # a tunnel that starts behind a waterfall
+pos = [-18, 4, -80]
+size = [50, 24, 62]
+fade = 4
+```
+
 ### `[sound]`: what is heard
 
 Reverberation from the geometry, sources, ambience and doors: see [Sound](sound.md#sound-in-a-scene).
@@ -488,7 +509,7 @@ stand_in = "village_far"        # coarse model for the distance
 | `near` | 150 | The zone comes when the camera is closer to its edge than this, in metres. It goes at 1.2 times the distance plus 20 m. |
 | `stand_in` | `""` | A model that stands at `pos` while the zone is away, without shadow. Include it in the rough shape of the ground. |
 
-A zone brings its entities, scatter, lights, fire, water, mist and height map. Its `env`, `camera` and `script` count only when it is started as a scene of its own, for example with `skald dev --headless --scene village` while you build it. It does not need a script. A zone without `height` stands on the ground of the main scene. Where height maps overlap, the one of the later zone counts. Names have to be unique in the whole world, and a zone cannot contain zones.
+A zone brings its entities, scatter, lights, fire, water, mist and height map. Of its `env` only `indoor` applies. The rest of it, `camera` and `script` count only when it is started as a scene of its own, for example with `skald dev --headless --scene village` while you build it. It does not need a script. A zone without `height` stands on the ground of the main scene. Where height maps overlap, the one of the later zone counts. Names have to be unique in the whole world, and a zone cannot contain zones.
 
 A zone always comes back as its file describes it. What the player changed there belongs in [`store`](scripting.md#store): react to the event [`zone`](scripting.md#events) and put it in order.
 
@@ -520,6 +541,7 @@ snow = 0.0
 | `glow_mask` | 0 | 1 = glow only where the texture mask allows it, −1 = by the random value in the vertex colours |
 | `sss` | 0 | How far light enters the surface: snow, ice, skin, wax |
 | `sparkle` | 0 | Ice crystals that flash from single angles |
+| `pane` | 0 | 0–1: a cloudy pane, for example frosted glass, oiled paper or thin cloth. You cannot see through it, but this share of the light on the other side arrives scattered. Such a window lights the room behind it like a large lamp. The pane may be up to 40 cm thick. |
 | `snow` | 1 | How readily snow stays, 0 or less = never |
 | `evergreen` | false | Leaves that keep their colour in [autumn](weather.md#weather) |
 | `two_sided` | false | For thin sheets such as leaves and flags |

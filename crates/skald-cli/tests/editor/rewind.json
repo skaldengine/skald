@@ -1,0 +1,19 @@
+[
+  { "key": "F5" },
+  { "wait": 240 },
+  { "key": "Shift+F1" },
+  { "key": "F8" },
+  { "wait": 200 },
+  { "eval": { "code": "return time.now > 0.9 and time.now < 1.2", "is": true } },
+  { "eval": { "code": "local y = world:find('crystal').yaw return y > 21 and y < 29", "is": true } },
+  { "shot": "cache/editor/test/rewind.png" },
+  { "key": "F7" },
+  { "key": "F7" },
+  { "eval": { "code": "return time.now > 0.93 and time.now < 1.24", "is": true } },
+  { "key": "Shift+F8" },
+  { "wait": 260 },
+  { "eval": { "code": "return time.now > 3.9 and time.now < 4.3", "is": true } },
+  { "key": "Shift+F5" },
+  { "wait": 10 },
+  { "eval": { "code": "return world:find('crystal').yaw", "is": 0 } }
+]

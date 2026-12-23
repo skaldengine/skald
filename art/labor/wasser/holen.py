@@ -1,5 +1,5 @@
 """Texturen und Scans der Wasserszenen: Poly Haven (CC0), wie sie Klamm schon benutzt, auf 2048 Punkte verkleinert.
-Braucht games/klamm/{textures,models} (siehe docs/en/getting-started.md).  python art/labor/wasser/holen.py"""
+Braucht games/klamm/{textures,models} (siehe docs/en/demos.md).  python art/labor/wasser/holen.py"""
 
 import glob, os, shutil
 from PIL import Image

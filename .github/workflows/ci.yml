@@ -45,12 +45,11 @@ jobs:
         run: cargo test --release --locked --workspace
       - name: Shader
         run: scripts/check_shaders.sh
-      # Alles hier läuft ohne Grafikkarte
-      - name: Neues Spiel anlegen, prüfen und durchspielen
+      # Wer ein Spiel baut, braucht weder dieses Repository noch Rust. Alles hier läuft ohne Grafikkarte
+      - name: Engine packen und damit außerhalb des Repositorys ein Spiel anlegen, prüfen und durchspielen
         run: |
-          target/release/skald new probe
-          target/release/skald --game probe check
-          target/release/skald --game probe test
+          python scripts/pack_engine.py "$RUNNER_TEMP/engine" --draft
+          python scripts/try_engine.py "$RUNNER_TEMP"/engine/skald-* --no-gpu
 
   linux:
     runs-on: ubuntu-latest
@@ -80,8 +79,7 @@ jobs:
         run: cargo test --release --locked --workspace
       - name: Shader
         run: scripts/check_shaders.sh
-      - name: Neues Spiel anlegen, prüfen und durchspielen
+      - name: Engine packen und damit außerhalb des Repositorys ein Spiel anlegen, prüfen und durchspielen
         run: |
-          target/release/skald new probe
-          target/release/skald --game probe check
-          target/release/skald --game probe test
+          python scripts/pack_engine.py "$RUNNER_TEMP/engine" --draft
+          python scripts/try_engine.py "$RUNNER_TEMP"/engine/skald-* --no-gpu

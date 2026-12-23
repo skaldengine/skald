@@ -342,7 +342,7 @@ far = 90
 
 Grass ends 75 m from the camera at the latest and gets thinner towards that. Do not plant single blades: a model that is a patch of about a metre with more than 200 loose blades keeps its shape from afar, because blades then join into wider ones instead of disappearing. `per_m2` between 1 and 2 is dense with such patches.
 
-Plants are not entities. Nobody finds them with `world:find`, and a million of them cost a few megabytes. Scripts ask with `world:plants(pos, radius)` and take one away with `world:cut_plant(id)`. A [saved game](saving.md) remembers it.
+Plants are not entities. Nobody finds them with `world:find`, and a million of them cost a few megabytes. Scripts ask with `world:plants(pos, radius)` and take one away with `world:cut_plant(id)`. A [saved game](saving.md) remembers it. In [physics](physics.md) a trunk is `wood` and a rock with `mesh` is `stone`.
 
 ## Regions
 

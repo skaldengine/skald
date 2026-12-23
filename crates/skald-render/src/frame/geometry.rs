@@ -33,6 +33,9 @@ pub struct Geometry {
     resolve: Pipe,
     /// Boden einer Landschaft. Entsteht erst mit der ersten
     land: Option<Pipe>,
+    resolve_rich: Pipe,
+    /// Ein Material hat Lack oder weitere Lagen
+    pub rich: bool,
     pyramid: Pyramid,
     lists: Buffer,
     chunks: Buffer,
@@ -54,6 +57,8 @@ impl Geometry {
             geo_cut: pl.add(solid("geometry cut", file, vec![("ms_cut", S::MESH_EXT), ("fs_cut", S::FRAGMENT)], vis)),
             resolve: pl.compute(file, "resolve"),
             land: None,
+            resolve_rich: pl.compute(file, "resolve_rich"),
+            rich: false,
             pyramid: Pyramid::new(pl),
             lists: gpu.gpu_buffer("lists", 128)?,
             chunks: gpu.gpu_buffer("chunks", 65536 * 8)?,
@@ -110,7 +115,8 @@ impl Geometry {
         });
         cmd.scope("materials", |cmd| {
             cmd.sampled(&[&t.vis]).storage(&[&t.albedo, &t.normal[x.cur], &t.material, &t.motion, &t.emissive]);
-            cmd.dispatch_px(pl.get(self.resolve), &push(0), t.res[0], t.res[1]);
+            let pipe = if self.rich { self.resolve_rich } else { self.resolve };
+            cmd.dispatch_px(pl.get(pipe), &push(0), t.res[0], t.res[1]);
             if let (Some(p), Some(_)) = (self.land, &x.v.land) {
                 cmd.dispatch_px(pl.get(p), &push(0), t.res[0], t.res[1]);
             }

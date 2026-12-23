@@ -5,10 +5,10 @@ use crate::{
     views,
 };
 use anyhow::{Result, ensure};
-use std::path::Path;
+use skald_core::files::Workspace;
 
 /// Rückgabe: alle Bilder stimmen
-pub fn compare(root: &Path, game: &str, accept: bool, only: Option<&str>, validate: bool) -> Result<bool> {
+pub fn compare(root: &Workspace, game: &str, accept: bool, only: Option<&str>, validate: bool) -> Result<bool> {
     let mut e = Engine::headless(root, game, None, [1280, 720], validate)?;
     let p = views::load(&e.a)?;
     if let Some(o) = only {

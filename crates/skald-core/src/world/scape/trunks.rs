@@ -22,7 +22,8 @@ pub(crate) fn is_plant(body: u32) -> bool {
 pub(super) fn shape_of(k: &skald_land::desc::PlantDesc, mesh: bool, yaw: f32) -> (ColliderDesc, Quat) {
     let (shape, size) = if mesh { ("mesh", vec![]) } else { ("capsule", vec![k.collide, 1.2]) };
     let turn = if mesh { Quat::from_rotation_y(yaw.to_radians()) } else { Quat::IDENTITY };
-    (ColliderDesc { shape: shape.into(), size, offset: Vec3::ZERO }, turn)
+    let material = if mesh { "stone" } else { "wood" }.into();
+    (ColliderDesc { shape: shape.into(), size, material, ..Default::default() }, turn)
 }
 /// Stämme eines Felds: Pflanze und Körper
 #[derive(Default)]

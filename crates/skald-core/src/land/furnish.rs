@@ -12,7 +12,7 @@ use glam::Vec3;
 
 /// Festkörper für ein Modell: seine Dreiecke oder der Quader darum
 fn solid(a: &Assets, shape: &str, model: &str) -> Result<Option<ColliderDesc>> {
-    let of = |size, offset| Ok(Some(ColliderDesc { shape: shape.into(), size, offset }));
+    let of = |size, offset| Ok(Some(ColliderDesc { shape: shape.into(), size, offset, ..Default::default() }));
     match shape {
         "" => Ok(None),
         "mesh" => of(vec![], Vec3::ZERO),

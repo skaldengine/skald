@@ -1,11 +1,11 @@
 # Shipping a game
 
 ```sh
-skald --game mygame build
+skald build
 skald pack check "dist/My Game"
 ```
 
-`skald build` runs `check`, builds the engine without its dev tools and puts everything the game uses into `dist/<title>/`. That needs Cargo and a graphics card, because the assets are cooked and the shaders compiled in the process. `skald pack check` then reads the finished folder completely, as a last test before it goes out.
+`skald build` runs `check`, takes the player, which is the engine without its dev tools, and puts everything the game uses into `dist/<title>/`. That needs a graphics card, because the assets are cooked in the process. The player comes with the engine. Only who has [built Skald from its sources](getting-started.md#build-from-source) needs Cargo here: then the player is compiled too, so that it contains the changes to the engine. `skald pack check` then reads the finished folder completely, as a last test before it goes out.
 
 All `.toml` and `.luau` files of the game folder come along, subfolders included, except `bots/` and `pictures/`. `pictures.toml` is there so that players can write a [report](graphics-cards.md#a-report-from-somebody-elses-computer) with `--report`. Of the models, textures and skies only those that a scene, a character or `preload` names. Recordings in `speech/` come along with their finished lip movements.
 
@@ -21,13 +21,13 @@ The folder can be copied anywhere. The program reads only its own folder and wri
 
 A game that people [play together](networking.md) can be its own server: `"My Game.exe" --server --scene arena` needs no window and no graphics card. `--join`, `--host` and the other arguments are listed with `--help`.
 
-The shaders of FSR 3.1 are under the MIT licence of AMD. Add the text of `docs/licences/fidelityfx.txt` to your credits or as a file. [XeSS and DLSS](upscaling.md#xess-and-dlss) do not come along by themselves.
+[XeSS and DLSS](upscaling.md#xess-and-dlss) do not come along by themselves.
 
 If a pack file is missing, damaged or comes from another build, the game says so and names the file.
 
 ## Licence and credits
 
-Skald is under the [Apache License 2.0](../../LICENSE). Your game belongs to you: you can sell it and keep its source closed. Add the text of the licence to your credits or as a file.
+Skald is under the [Apache License 2.0](../../LICENSE). Your game belongs to you: you can sell it and keep its source closed. The finished game contains a part of the engine, and with it work of others, such as the shaders of FSR 3.1 by AMD (MIT). Their licences ask that their text comes along: copy `LICENSE` and the folder `licences/` of the engine into the folder of the finished game. If you have built Skald from its sources, `python scripts/pack_engine.py` makes both.
 
 We would be glad to find "Made with Skald" in the credits of your game. This is a request, not a condition. A game from `skald new` shows the line in its pause menu, from `scripts/start.luau`.
 
@@ -41,7 +41,20 @@ split = "scenes"
 max_size = "1900MB"
 ```
 
-or for a single build: `skald build --split scenes --max-size 1900MB`. Arguments win over the file.
+The icon of the program is Skald's, unless the game names a square picture of its own folder, at least 256×256 pixels. Explorer and Task Manager show the title of the game as the name of the program. Both are written into the finished file, nothing is compiled for them.
+
+```toml
+[build]
+icon = "icon.png"
+```
+
+| Key of `[build]` | Default | Meaning |
+|---|---|---|
+| `split` | `"scenes"` | `"scenes"`, `"kinds"`, `"none"`, `"single"` or `"loose"`, see below |
+| `max_size` | `"none"` | No pack file gets larger, for example 1900MB |
+| `icon` | – | Square picture in the game folder |
+
+The way to split can also be chosen for a single build: `skald build --split scenes --max-size 1900MB`. Arguments win over the file.
 
 | `split` | Files |
 |---|---|
@@ -62,7 +75,7 @@ The same game files always give the same pack files, byte for byte. Players only
 If even that is too much, let Skald write only the difference to what the players have:
 
 ```sh
-skald --game mygame build --patch "old/My Game"
+skald build --patch "old/My Game"
 ```
 
 This creates `dist/My Game patch1/` with `patch1.skp`, and with the program if that changed too. Copy the contents into the folder of the game. The next patch against that folder is `patch2.skp`.

@@ -1,6 +1,6 @@
 //! Eine Szene aus ihren Dateien zusammensetzen: `scenes/<name>.toml`, dann alles in `scenes/<name>/` nach Namen sortiert.
 use super::{
-    AcceptDesc, CamDesc, FireDesc, MoodDesc, NavDesc, SceneDesc, SceneSound, ThingKind,
+    AcceptDesc, CamDesc, FireDesc, MoodDesc, NavDesc, PhysicsDesc, SceneDesc, SceneSound, ThingKind,
     file::{Changes, File, things},
     prefab::Prefabs,
 };
@@ -21,6 +21,7 @@ struct Head {
     weather: Option<WeatherDesc>,
     camera: CamDesc,
     fire: Option<FireDesc>,
+    physics: PhysicsDesc,
     mood: Vec<MoodDesc>,
     script: Option<String>,
     height: Option<String>,
@@ -31,9 +32,9 @@ struct Head {
     sound: SceneSound,
     accept: Vec<AcceptDesc>,
 }
-pub const HEAD: [&str; 14] = [
-    "env", "sky", "weather", "camera", "fire", "mood", "script", "height", "land", "preload", "remember", "nav",
-    "sound", "accept",
+pub const HEAD: [&str; 15] = [
+    "env", "sky", "weather", "camera", "fire", "physics", "mood", "script", "height", "land", "preload", "remember",
+    "nav", "sound", "accept",
 ];
 
 impl SceneDesc {
@@ -93,7 +94,8 @@ impl SceneDesc {
         }
         let h: Head = f.rest(t)?;
         (self.env, self.camera, self.fire) = (h.env, h.camera, h.fire);
-        (self.sky, self.weather, self.mood, self.accept) = (h.sky, h.weather, h.mood, h.accept);
+        (self.sky, self.weather, self.physics, self.mood, self.accept) =
+            (h.sky, h.weather, h.physics, h.mood, h.accept);
         (self.script, self.height, self.preload) = (h.script, h.height, h.preload);
         (self.remember, self.nav, self.sound, self.land) = (h.remember, h.nav, h.sound, h.land);
         Ok(())
@@ -103,6 +105,7 @@ impl SceneDesc {
         if let Some(w) = &self.weather {
             w.check().with_context(|| format!("scenes/{name}.toml"))?;
         }
+        self.check_physics().with_context(|| format!("scenes/{name}.toml"))?;
         self.nav.iter().try_for_each(|n| n.check(name))?;
         for (i, w) in self.water.iter().enumerate() {
             if let Some(c) = w.complaint() {

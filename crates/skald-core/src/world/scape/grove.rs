@@ -2,11 +2,10 @@
 use super::trunks::shape_of;
 use crate::{
     land::Country,
-    phys::{Rock, mold},
+    phys::{Faces, Rock, mold},
     world::World,
 };
 use glam::{Vec2, Vec3};
-use rapier3d::prelude::TriMesh;
 use std::{
     collections::{HashMap, HashSet},
     sync::Arc,
@@ -20,7 +19,7 @@ pub(crate) struct Grove {
     pub country: Arc<Country>,
     felled: Arc<HashSet<u64>>,
     /// Dreiecke der Felsen
-    molds: Arc<HashMap<String, TriMesh>>,
+    molds: Arc<HashMap<String, Faces>>,
 }
 impl Grove {
     pub fn new(w: &World) -> Option<Self> {

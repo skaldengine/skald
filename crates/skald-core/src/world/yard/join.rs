@@ -1,0 +1,57 @@
+//! Gelenke zwischen Dingen, wie Szenen und Skripte sie beschreiben.
+use crate::{
+    phys::End,
+    scene::JointDesc,
+    world::{Entity, World},
+};
+use anyhow::{Context, Result, bail};
+use glam::{Quat, Vec3};
+
+/// Lage eines Endes in der Welt
+pub fn end_in(list: &[Entity], e: End) -> Option<(Vec3, Quat)> {
+    if e.id == 0 {
+        return Some((Vec3::ZERO, Quat::IDENTITY));
+    }
+    let t = &list[list.binary_search_by_key(&e.id, |t| t.id).ok()?];
+    match (&t.char, e.bone) {
+        (Some(c), Some(b)) => c.anim.global.get(b).map(|(q, p)| (*p, *q)),
+        _ => Some((t.pos, t.rot)),
+    }
+}
+impl World {
+    /// `name`, `name/knochen` oder `#nummer`, leer = die Welt
+    pub fn end(&self, s: &str) -> Result<End> {
+        if s.is_empty() {
+            return Ok(End::default());
+        }
+        // Dinge aus Prefabs tragen selbst einen Schrägstrich im Namen
+        let whole = || (s, None);
+        let split = s.rsplit_once('/').filter(|_| self.find(s).is_none());
+        let (name, bone) = split.map_or_else(whole, |(n, b)| (n, Some(b)));
+        let id = match name.strip_prefix('#').and_then(|n| n.parse().ok()) {
+            Some(id) => id,
+            None => self.find(name).with_context(|| format!("there is no entity named '{name}'"))?,
+        };
+        let Some(bone) = bone else { return Ok(End { id, bone: None }) };
+        let c = self.get(id).and_then(|e| e.char.as_ref());
+        let c = c.with_context(|| format!("'{name}' is not a character, it has no bone '{bone}'"))?;
+        let bone = c.anim.rig.bone(bone).with_context(|| format!("'{name}' has no bone '{bone}'"))?;
+        Ok(End { id, bone: Some(bone) })
+    }
+    pub fn end_at(&self, e: End) -> Option<(Vec3, Quat)> {
+        end_in(&self.entities, e)
+    }
+    pub fn join(&mut self, d: &JointDesc) -> Result<u32> {
+        d.check()?;
+        let (a, b) = (self.end(&d.a)?, self.end(&d.b)?);
+        if a.id == 0 {
+            bail!("a joint needs 'a', the thing that moves");
+        }
+        if a == b {
+            bail!("a joint cannot connect '{}' with itself", d.a);
+        }
+        let gone = "the entity no longer exists";
+        let (pa, pb) = (self.end_at(a).context(gone)?, self.end_at(b).context(gone)?);
+        Ok(self.phys.join(d, a, pa, b, pb))
+    }
+}

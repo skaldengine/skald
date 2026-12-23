@@ -4,9 +4,9 @@ use clap::{Subcommand, ValueEnum};
 use glam::Vec2;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
-use skald_core::{assets::Assets, land::Country};
+use skald_core::{assets::Assets, files::Workspace, land::Country};
 use skald_land::tools::{self, MapDesc, Show};
-use std::{path::Path, sync::Arc};
+use std::sync::Arc;
 
 mod sketch;
 
@@ -113,11 +113,11 @@ pub struct Opts {
     cmd: Cmd,
 }
 
-pub fn run(root: &Path, game: &str, o: Opts) -> Result<Value> {
+pub fn run(root: &Workspace, game: &str, o: Opts) -> Result<Value> {
     act(root, game, o.land, o.cmd)
 }
 /// Aufruf über MCP: `{"do": "map", "land": "valley", …}`
-pub fn call(root: &Path, game: &str, mut args: Map<String, Value>) -> Result<Value> {
+pub fn call(root: &Workspace, game: &str, mut args: Map<String, Value>) -> Result<Value> {
     let land = args.remove("land").and_then(|s| s.as_str().map(String::from));
     act(root, game, land, serde_json::from_value(args.into())?)
 }
@@ -140,7 +140,7 @@ fn which(a: &Assets, name: Option<String>) -> Result<String> {
         None => anyhow::bail!("which land? Name one with --land: {}", all.join(", ")),
     }
 }
-fn act(root: &Path, game: &str, name: Option<String>, c: Cmd) -> Result<Value> {
+fn act(root: &Workspace, game: &str, name: Option<String>, c: Cmd) -> Result<Value> {
     let a = Assets::open(root, game)?;
     if let Cmd::Sketch { sentence, size, seed, replace } = &c {
         return sketch::sketch(&a, &name.unwrap_or_else(|| "sketch".into()), sentence, *size, *seed, *replace);

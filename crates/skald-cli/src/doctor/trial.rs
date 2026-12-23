@@ -3,6 +3,7 @@
 use super::shoot::{LOG, Shot};
 use anyhow::{Context, Result};
 use serde_json::{Value, json};
+use skald_core::files::Workspace;
 use skald_gpu::{EXTRAS, ExtraInfo, Usual, survey_extras};
 use std::{
     path::Path,
@@ -21,13 +22,13 @@ pub struct Trial {
 
 /// Spiel, Zahl der Bilder und wo sie hinkommen
 struct Plan<'a> {
-    root: &'a Path,
+    root: &'a Workspace,
     to: &'a Path,
     game: &'a str,
     n: usize,
 }
 /// `to`: Ordner für die Bilder. `layer`: Die Prüfschicht ist da
-pub fn all(root: &Path, to: &Path, game: &str, n: usize, layer: bool) -> Result<Vec<Trial>> {
+pub fn all(root: &Workspace, to: &Path, game: &str, n: usize, layer: bool) -> Result<Vec<Trial>> {
     let names =
         |f: fn(&ExtraInfo) -> bool| EXTRAS.iter().filter(|e| f(e)).map(|e| e.name).collect::<Vec<_>>().join(",");
     let p = Plan { root, to, game, n };
