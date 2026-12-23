@@ -8,6 +8,7 @@ pub const KINDS: [&str; 6] = ["staub", "glut", "brocken", "funke", "flamme", "gi
 /// Plätze in `KINDS`, die sich besonders verhalten
 const DUST: u8 = 0;
 const EMBER: u8 = 1;
+const CHUNK: u8 = 2;
 const FLAME: u8 = 4;
 const SPRAY: u8 = 5;
 const MAX: usize = 6000;
@@ -115,6 +116,11 @@ impl P {
         }
         self.t < self.life
     }
+    /// Fester Würfel je Teilchen, 0 bis 1: Beim Ausdünnen verschwinden immer dieselben
+    fn luck(&self) -> f32 {
+        let b = self.life.to_bits() ^ self.size.to_bits().rotate_left(13);
+        (b.wrapping_mul(0x9E37_79B1) >> 16) as f32 / 65536.0
+    }
     fn view(&self) -> Particle {
         let q = self.t / self.life;
         // Weich ein- und ausblenden, Staub löst sich langsam auf
@@ -183,7 +189,9 @@ impl Fx {
     pub fn count(&self) -> usize {
         self.p.len()
     }
-    pub fn view(&self) -> Vec<Particle> {
-        self.p.iter().map(P::view).collect()
+    /// `share`: so viel von dem, was in Massen fliegt. Brocken und Flammen bleiben alle
+    pub fn view(&self, share: f32) -> Vec<Particle> {
+        let many = |p: &&P| share >= 1.0 || matches!(p.kind, FLAME | CHUNK) || p.luck() < share;
+        self.p.iter().filter(many).map(P::view).collect()
     }
 }

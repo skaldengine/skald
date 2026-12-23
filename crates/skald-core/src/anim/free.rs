@@ -24,6 +24,13 @@ fn lengths(parts: impl Iterator<Item = f32>) -> Vec<f32> {
     sum
 }
 
+impl Rig {
+    /// Länge der Kette eines freien Körpers in Metern bei Größe 1
+    pub fn long(&self) -> Option<f32> {
+        let f = self.free.as_ref()?;
+        Some(f.body.windows(2).map(|w| self.bind[w[0]].distance(self.bind[w[1]])).sum())
+    }
+}
 impl Animator {
     /// Freier Körper: Wirbelsäule auf die Linie legen, Rest hängt daran, Haare wehen nach.
     pub fn solve_free(&mut self, i: &Input, dt: f32) {

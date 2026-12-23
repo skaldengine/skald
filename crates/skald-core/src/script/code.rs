@@ -1,0 +1,88 @@
+//! Übersetzte Skripte und gelesene Tabellen, für alle Szenen gemeinsam. Der Thread der nächsten Szene füllt den Vorrat,
+//! damit der Szenenwechsel selbst nichts mehr zu übersetzen hat.
+use super::{R, files::STD};
+use crate::files;
+use mlua::{
+    Lua,
+    chunk::{Chunk, ChunkMode, Compiler},
+};
+use std::{
+    collections::{BTreeSet, HashMap},
+    path::{Path, PathBuf},
+    sync::{Arc, LazyLock, Mutex, PoisonError},
+};
+
+/// Was aus einem Text wurde. Ändert sich der Text, gilt es nicht mehr
+struct Kept<T> {
+    from: String,
+    made: Arc<T>,
+}
+type Store<T> = LazyLock<Mutex<HashMap<String, Kept<T>>>>;
+static CODE: Store<Vec<u8>> = LazyLock::new(Default::default);
+static DATA: Store<toml::Table> = LazyLock::new(Default::default);
+
+fn keep<T, E>(store: &Store<T>, name: &str, text: &str, make: impl FnOnce() -> Result<T, E>) -> Result<Arc<T>, E> {
+    let lock = || store.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(k) = lock().get(name).filter(|k| k.from == text) {
+        return Ok(k.made.clone());
+    }
+    let made = Arc::new(make()?);
+    lock().insert(name.into(), Kept { from: text.into(), made: made.clone() });
+    Ok(made)
+}
+/// Ein Stück Skript, fertig übersetzt. `name` steht in Fehlermeldungen
+pub(super) fn chunk<'a>(lua: &Lua, name: &str, text: &'a str) -> Chunk<'a> {
+    let made = keep(&CODE, name, text, || Compiler::new().compile(text));
+    match made {
+        Ok(b) => lua.load(b.to_vec()).set_mode(ChunkMode::Binary),
+        // Luau meldet den Fehler noch einmal, dann mit Datei und Zeile
+        Err(_) => lua.load(text),
+    }
+    .set_name(format!("={name}"))
+}
+/// Eine TOML-Tabelle, `name` ohne Endung
+pub(super) fn table(name: &str, text: &str) -> R<Arc<toml::Table>> {
+    keep(&DATA, name, text, || text.parse())
+        .map_err(|e: toml::de::Error| mlua::Error::runtime(format!("{name}.toml: {e}")))
+}
+/// Name eines Skripts, wie `require` ihn bildet
+pub(super) fn module(n: &str) -> String {
+    format!("scripts/{n}.luau")
+}
+/// Texte für den nächsten Szenenwechsel. Danach zählt wieder, was auf der Platte steht
+static READ: LazyLock<Mutex<HashMap<PathBuf, String>>> = LazyLock::new(Default::default);
+
+fn ahead() -> std::sync::MutexGuard<'static, HashMap<PathBuf, String>> {
+    READ.lock().unwrap_or_else(PoisonError::into_inner)
+}
+pub(super) fn read(p: &Path) -> std::io::Result<String> {
+    let ready = ahead().get(p).cloned();
+    ready.map_or_else(|| files::read_to_string(p), Ok)
+}
+/// Vorgelesenes vergessen
+pub(super) fn forget() {
+    ahead().clear();
+}
+/// Alle Skripte eines Spiels lesen und übersetzen, dazu die Ordner mit Tabellen, die es schon benutzt hat.
+/// Fehler zeigen sich erst beim Benutzen
+pub(super) fn warm(game: &Path) {
+    let make = |name: &str, text: &str| drop(keep(&CODE, name, text, || Compiler::new().compile(text)));
+    STD.iter().for_each(|(n, text)| make(&format!("{n}.luau"), text));
+    let known: Vec<String> = DATA.lock().unwrap_or_else(PoisonError::into_inner).keys().cloned().collect();
+    let dirs: BTreeSet<PathBuf> = known.iter().filter_map(|n| game.join(n).parent().map(Path::to_path_buf)).collect();
+    let tables = dirs.iter().filter(|d| *d != game).flat_map(files::list);
+    for p in files::walk(game.join("scripts")).into_iter().chain(tables) {
+        let kind = p.extension().unwrap_or_default().to_owned();
+        let Ok(rel) = p.strip_prefix(game) else { continue };
+        let name = rel.to_string_lossy().replace('\\', "/");
+        if kind != "luau" && kind != "toml" {
+            continue;
+        }
+        let Ok(text) = files::read_to_string(&p) else { continue };
+        match name.strip_suffix(".toml") {
+            Some(n) => drop(table(n, &text)),
+            None => make(&name, &text),
+        }
+        ahead().insert(game.join(name), text);
+    }
+}

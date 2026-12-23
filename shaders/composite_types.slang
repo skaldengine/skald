@@ -13,6 +13,7 @@ struct Push {
     uint hzb;
     uint motion; // zum Schreiben
     float hzb_level; // Stufe, deren Punkte so groß sind wie eine Nebelzelle
+    uint skin; // gestreutes Licht auf Haut, NONE = keines
 };
 [[vk::push_constant]] Push pc;
 

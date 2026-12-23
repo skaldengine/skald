@@ -41,6 +41,7 @@ impl World {
             }
             lights.push(a);
         }
+        lights.extend(self.weather.flash_light());
         (lights, fires)
     }
     /// Brennende Feuer in der Welt, jedes mit einer Zahl, damit nicht alle im Takt flackern

@@ -7,8 +7,8 @@ use skald_gpu::Buffer;
 
 pub(super) struct Packed {
     pub data: Vec<u8>,
-    /// Beginn der acht Teile und der Materialtabelle
-    off: [u64; 8],
+    /// Beginn der zehn Teile und der Materialtabelle
+    off: [u64; 10],
     materials: u64,
     chunks: u32,
 }
@@ -16,7 +16,7 @@ impl Packed {
     /// `ids`: Nummern der Materialien, sie stehen am Ende
     pub fn new(m: &Mesh, ids: &[u32]) -> Self {
         let chunks = chunks(&m.clusters);
-        let parts: [&[u8]; 8] = [
+        let parts: [&[u8]; 10] = [
             bytemuck::cast_slice(&m.vertices),
             bytemuck::cast_slice(&m.clusters),
             bytemuck::cast_slice(&m.cluster_verts),
@@ -25,9 +25,11 @@ impl Packed {
             bytemuck::cast_slice(&m.rt_materials),
             bytemuck::cast_slice(&chunks),
             bytemuck::cast_slice(&m.skin),
+            bytemuck::cast_slice(&m.morph_of),
+            bytemuck::cast_slice(&m.morphs),
         ];
         let mut data = Vec::with_capacity(parts.iter().map(|p| p.len() + 64).sum::<usize>() + ids.len() * 4 + 4);
-        let mut off = [0u64; 8];
+        let mut off = [0u64; 10];
         for (i, p) in parts.iter().enumerate() {
             data.resize(data.len().next_multiple_of(64), 0);
             off[i] = data.len() as u64;
@@ -59,14 +61,19 @@ impl Packed {
             rt_error: m.info.rt_error,
             pad: 0,
         };
+        let need = |i: &[u32]| i.iter().max().map_or(0, |v| v + 1);
+        let far = m.info.rt_far as usize * 3;
         GpuMesh {
             name: name.into(),
             gpu,
             skin: if m.skin.is_empty() { 0 } else { at(7) },
+            morph_of: at(8),
+            morphs: at(9),
             buf: Some(buf),
             vertex_count: m.vertices.len() as u32,
             rt_tris: if m.info.rt_far > 0 { m.info.rt_far } else { (m.rt_indices.len() / 3) as u32 },
             rt_all: (m.rt_indices.len() / 3) as u32,
+            rt_need: [need(&m.rt_indices[..far]), need(&m.rt_indices[far..])],
             info: m.info.clone(),
             blas: None,
             center: m.info.center,
@@ -77,6 +84,8 @@ impl Packed {
             tris: m.info.source_tris,
             cut: false,
             glow: None,
+            blows: false,
+            flesh: false,
             linked: false,
             edition: 0,
             reach: Reach::new(m).into(),

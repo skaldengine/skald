@@ -102,6 +102,8 @@ Ray2Lamp to_lamp(Light l, float3 p, float2 u) {
     return r;
 }
 
+/// Mitte der Lampe als Stelle auf ihr, siehe to_lamp()
+float2 any_centre(Light l) { return float2(l.kind <= L_SPOT || l.kind == L_DISC ? 0 : .5, .5); }
 /// Weicher Horizont: Eine große Kugel beleuchtet auch, was ihrer Mitte schon den Rücken kehrt
 float facing(Light l, float3 p, float3 n, float3 d) {
     float c = dot(n, d);

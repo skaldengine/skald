@@ -1,0 +1,79 @@
+//! `_saves`: Spielstände schreiben, auflisten und laden. Skripte benutzen den Baustein `skald/save`, der darauf aufbaut.
+use super::{
+    R,
+    access::{attempt, table_or, with},
+    error::err,
+};
+use crate::{save::Head, world::Goto};
+use mlua::{Lua, LuaSerdeExt, Table, Value, serde::SerializeOptions};
+use serde::Deserialize;
+
+#[derive(Deserialize, Default)]
+#[serde(default, deny_unknown_fields)]
+struct WriteOpts {
+    name: String,
+    info: serde_json::Value,
+    auto: bool,
+    played: f64,
+    /// Bild des Augenblicks daneben ablegen
+    picture: bool,
+}
+
+pub(super) fn register(lua: &Lua) -> R<()> {
+    let t = lua.create_table()?;
+    t.set("write", lua.create_function(write)?)?;
+    t.set("list", lua.create_function(|lua, ()| with(lua, |w| lua.to_value_with(&w.saves.list(), plain()))?)?)?;
+    t.set("delete", lua.create_function(|lua, n: String| with(lua, |w| w.saves.delete(&n)))?)?;
+    t.set("picture", lua.create_function(|lua, n: String| with(lua, |w| w.saves.picture(&n).is_some()))?)?;
+    t.set("read", lua.create_function(read)?)?;
+    t.set("load", lua.create_function(load)?)?;
+    t.set(
+        "rules",
+        lua.create_function(|lua, ()| {
+            let (version, slots, autos) = with(lua, |w| (w.save_info.version, w.save_info.slots, w.save_info.autos))?;
+            let t = lua.create_table()?;
+            (t.set("version", version)?, t.set("slots", slots)?, t.set("autos", autos)?);
+            Ok(t)
+        })?,
+    )?;
+    lua.globals().set("_saves", t)
+}
+/// Leeres kommt als nil an
+fn plain() -> SerializeOptions {
+    SerializeOptions::new().serialize_none_to_null(false).serialize_unit_to_null(false)
+}
+fn write(lua: &Lua, (slot, o): (String, Option<Table>)) -> R<()> {
+    let o: WriteOpts = table_or(lua, o)?;
+    attempt(lua, |w| {
+        w.capture();
+        let picture = o.picture.then(|| format!("{slot}.png"));
+        let head = Head {
+            name: o.name,
+            info: o.info,
+            auto: o.auto,
+            played: o.played,
+            scene: w.scene_name.clone(),
+            version: w.save_info.version,
+            picture,
+            ..Default::default()
+        };
+        w.saves.write(&slot, head, w.store.clone()).map_err(err)?;
+        // Nur für den Spielstand, nicht für die laufende Szene
+        w.store.remove("_here");
+        if o.picture {
+            w.snap = Some(slot);
+        }
+        Ok(())
+    })
+}
+/// Kopf und Inhalt, um ältere Fassungen anzuheben
+fn read(lua: &Lua, slot: String) -> R<(Value, Value)> {
+    let (head, store) = attempt(lua, |w| w.saves.load(&slot).map_err(err))?;
+    Ok((lua.to_value_with(&head, plain())?, lua.to_value(&store)?))
+}
+/// `store`: angehobener Inhalt, sonst der aus der Datei
+fn load(lua: &Lua, (slot, store): (String, Option<Table>)) -> R<()> {
+    let (head, saved) = attempt(lua, |w| w.saves.load(&slot).map_err(err))?;
+    let store = store.map(|t| lua.from_value(Value::Table(t))).transpose()?.unwrap_or(saved);
+    with(lua, |w| w.goto = Some(Goto { scene: head.scene, seam: None, store: Some(store) }))
+}

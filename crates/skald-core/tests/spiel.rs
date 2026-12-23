@@ -89,7 +89,7 @@ fn replay_file_repeats_the_run() {
     assert!(want.0 == "b" && want.1.contains_key("ende"));
     let p = a.root.join("x.replay");
     g.replay.save(&p).unwrap();
-    let mut r = Replay::load(&p).unwrap();
+    let mut r = Replay::load(&p, &a.desk.settings.actions).unwrap();
     let again = Game::play(&a, &r, usize::MAX).unwrap();
     assert_eq!(state(&again), want);
     assert_eq!(again.replay.evals, r.evals);
@@ -182,4 +182,19 @@ fn a_seam_brings_the_hero_along() {
     let e = g.tick(&a, frame(), [1920, 1080]).unwrap_err();
     assert!(format!("{e:#}").contains("nothing called 'niemand'"), "{e:#}");
     assert!(g.eval("world:load('s', { shift = v3(0.1, 0, 0) })").unwrap_err().to_string().contains("multiple of 0.25"));
+}
+
+#[test]
+fn an_edited_script_or_table_counts_at_once() {
+    let main = "local m = require('teil'); function start() wert = m.x + data('zahl').y end";
+    let files = [("scenes/s.toml", ""), ("scripts/s.luau", main), ("scripts/teil.luau", "return { x = 1 }")];
+    let a = game("vorrat", &[&files[..], &[("zahl.toml", "y = 10")]].concat());
+    let value = |g: &Game| g.script.eval("return wert").unwrap();
+    assert_eq!(value(&Game::new(&a, "s", Default::default()).unwrap()), "11");
+    std::fs::write(a.game.join("scripts/teil.luau"), "return { x = 2 }").unwrap();
+    std::fs::write(a.game.join("zahl.toml"), "y = 20").unwrap();
+    assert_eq!(value(&Game::new(&a, "s", Default::default()).unwrap()), "22");
+    std::fs::write(a.game.join("scripts/teil.luau"), "return {\n x = }").unwrap();
+    let e = Game::new(&a, "s", Default::default()).err().unwrap();
+    assert!(format!("{e:#}").contains("scripts/teil.luau:2"), "{e:#}");
 }

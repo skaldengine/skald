@@ -10,6 +10,8 @@ pub struct Lighting {
     first: Pipe,
     pipe: Pipe,
     pub(crate) lamps: Store,
+    /// Weniger oder mehr als ein Strahl je Punkt
+    sparse: Pipe,
 }
 /// Adressen und Nummern, wie `Push` in lamp_first.slang und rt.slang sie erwartet
 #[repr(C)]
@@ -27,6 +29,7 @@ impl Lighting {
             first: pl.compute("lamp_first.slang", "lamp_first"),
             pipe: pl.compute("rt.slang", "lighting"),
             lamps: Store::new(gpu, pl)?,
+            sparse: pl.compute("rt_sparse.slang", "lighting_sparse"),
         })
     }
     /// `visible`: Liste der gezeichneten Cluster, `n`: Nummer des Bildes
@@ -84,7 +87,8 @@ impl Lighting {
                 plain,
             ];
             let p = Push { f: x.f, pools: [now, last], visible, v };
-            cmd.dispatch_px(x.pl.get(self.pipe), &p, t.res[0], t.res[1]);
+            let pipe = if q.sparse() { self.sparse } else { self.pipe };
+            cmd.dispatch_px(x.pl.get(pipe), &p, t.res[0], t.res[1]);
             cmd.barrier();
         });
     }

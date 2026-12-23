@@ -10,9 +10,11 @@ impl World {
     pub fn view(&self, mesh: &HashMap<String, u32>, slot: &HashMap<u32, u32>) -> View {
         let cam = self.shaken();
         let (lights, fires) = self.lights(mesh);
-        View {
+        let (env, air) = self.air();
+        let mut v = View {
             cam,
-            env: self.scene.env.clone(),
+            env,
+            air,
             time: self.clock(),
             dt: self.dt.max(1e-4),
             fade: self.fade,
@@ -20,7 +22,7 @@ impl World {
             instances: self.instances(mesh, slot),
             lights,
             fires,
-            particles: self.fx.view(),
+            particles: self.fx.view(1.0 - self.desk.fewer[1]),
             ribbons: self.fx.ribbons(cam.pos, &|x, z| self.surface(x, z)),
             stamps: self.stamps.clone(),
             ui: self.ui.items.clone(),
@@ -28,18 +30,34 @@ impl World {
             drops: self.drops.clone(),
             mists: self.mists(),
             treads: self.treads(),
+            backdrop: self.desk.backdrop,
             ..Default::default()
-        }
+        };
+        self.ui.hand_over(&mut v);
+        v
     }
     /// Kamera mit dem Wackeln von `cam:shake`
     fn shaken(&self) -> Camera {
         let mut cam = self.cam;
-        if self.shake > 0.0 {
-            let (t, a) = (self.time * 31.0 + self.shake * 9.0, self.shake * self.shake);
+        cam.fov = self.desk.fov(cam.fov);
+        let shake = self.shake * self.desk.settings.shake().sqrt();
+        if shake > 0.0 {
+            let (t, a) = (self.time * 31.0 + self.shake * 9.0, shake * shake);
             let n = |k: f32| (t * k).sin() * 0.6 + (t * k * 1.73 + k).sin() * 0.4;
             cam.target += Vec3::new(n(1.0), n(1.31), n(0.83)) * a * 0.10;
             cam.pos += Vec3::new(n(0.7), n(1.17), n(1.05)) * a * 0.035;
             cam.roll += n(0.9) * a * 1.1;
+        }
+        if cam.sway > 0.0 {
+            // Schultern atmen langsam, Hände zittern leicht. Je länger die Brennweite, desto ruhiger muss es sein
+            let t = self.clock();
+            let n = |k: f32, p: f32| (t * k + p).sin() * 0.55 + (t * k * 2.37 + p * 1.7).sin() * 0.3;
+            let fine = |p: f32| (t * 7.3 + p).sin() * (t * 1.9 + p * 3.0).sin() * 0.12;
+            let a = cam.sway * cam.pos.distance(cam.target) * (cam.fov / 45.0).clamp(0.3, 1.5) * 0.014;
+            let right = (cam.target - cam.pos).cross(Vec3::Y).normalize_or(Vec3::X);
+            cam.target += (right * (n(0.9, 0.0) + fine(1.0)) + Vec3::Y * (n(1.1, 2.0) + fine(4.0)) * 0.8) * a;
+            cam.pos += (right * n(0.7, 5.0) + Vec3::Y * n(1.3, 3.0)) * cam.sway * 0.012;
+            cam.roll += n(0.6, 1.0) * cam.sway * 0.35;
         }
         cam
     }

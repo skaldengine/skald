@@ -55,6 +55,8 @@ pub struct Full {
     pub bloom: Vec<Image>,
     pub bloom_up: Vec<Image>,
     pub ldr: Image,
+    /// `ldr` fasst mehr als 0 bis 1, für HDR
+    pub wide: bool,
 }
 
 /// Renderauflösung zu einer Ausgabegröße
@@ -64,8 +66,8 @@ pub fn inner(out: [u32; 2], scale: f32) -> [u32; 2] {
 }
 
 impl Targets {
-    pub fn new(g: &Gpu, res: [u32; 2], out: [u32; 2], wet: bool) -> Result<Self> {
-        Ok(Self { inner: Inner::new(g, res, wet)?, out, full: Full::new(g, out)? })
+    pub fn new(g: &Gpu, res: [u32; 2], out: [u32; 2], wet: bool, wide: bool) -> Result<Self> {
+        Ok(Self { inner: Inner::new(g, res, wet)?, out, full: Full::new(g, out, wide)? })
     }
     /// Andere Renderauflösung, oder jetzt mit Wasser
     pub fn swap(&mut self, g: &Gpu, new: Inner) {
@@ -135,7 +137,7 @@ impl Inner {
 }
 
 impl Full {
-    fn new(g: &Gpu, out: [u32; 2]) -> Result<Self> {
+    fn new(g: &Gpu, out: [u32; 2], wide: bool) -> Result<Self> {
         let mut bloom = vec![];
         let mut bloom_up = vec![];
         let (mut bw, mut bh) = (out[0] / 2, out[1] / 2);
@@ -151,7 +153,11 @@ impl Full {
             dof: full("dof")?,
             bloom,
             bloom_up,
-            ldr: g.image(&ImageDesc::d2("ldr", vk::Format::R8G8B8A8_UNORM, out[0], out[1]).storage().color())?,
+            ldr: {
+                let f = if wide { F16 } else { vk::Format::R8G8B8A8_UNORM };
+                g.image(&ImageDesc::d2("ldr", f, out[0], out[1]).storage().color())?
+            },
+            wide,
         })
     }
 }

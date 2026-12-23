@@ -16,7 +16,8 @@ fn read(dir: &Path, found: &Sounds) -> Sounds {
     let all: Vec<_> = files::list(dir)
         .into_iter()
         .filter(|p| p.extension().is_some_and(|x| x == "wav" || x == "ogg"))
-        .map(|p| (name(&p), p))
+        // Sprache hat keine Fassungen, dort gehört die Nummer zum Namen
+        .map(|p| (if dir.ends_with("speech") { stem(&p) } else { name(&p) }, p))
         .filter(|(n, _)| !found.contains_key(n))
         .collect();
     let mut here = Sounds::new();
@@ -25,12 +26,15 @@ fn read(dir: &Path, found: &Sounds) -> Sounds {
     }
     here
 }
+fn stem(p: &Path) -> String {
+    p.file_stem().unwrap_or_default().to_string_lossy().into_owned()
+}
 /// Name des Klangs ohne die Nummer seiner Fassung
 fn name(p: &Path) -> String {
-    let stem = p.file_stem().unwrap_or_default().to_string_lossy();
+    let stem = stem(p);
     match stem.rsplit_once('_') {
         Some((n, k)) if k.parse::<u32>().is_ok() => n.to_string(),
-        _ => stem.into_owned(),
+        _ => stem,
     }
 }
 fn load(p: &Path) -> Option<StaticSoundData> {

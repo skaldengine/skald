@@ -35,11 +35,16 @@ function dir_of(yaw)
     return v3(-math.sin(r), 0, -math.cos(r))
 end
 
-function turn(e, yaw, rate, dt) e.yaw = e.yaw + clamp(wrap(yaw - e.yaw), -rate * dt, rate * dt) end
+function turn(e, yaw, rate, dt)
+    e.heading = yaw
+    e.yaw = e.yaw + clamp(wrap(yaw - e.yaw), -rate * dt, rate * dt)
+end
 
 -- Abläufe -----------------------------------------------------------------
 -- go(f) startet f nebenher. Darin: wait(sekunden), wait_real(sekunden), wait_for(bedingung, höchstens)
 local running = {}
+local current = {} -- was `_advance` gerade durchgeht
+local frozen = false
 
 local function resume(t, ...)
     local ok, kind, arg, arg2 = coroutine.resume(t.co, ...)
@@ -60,6 +65,18 @@ end
 
 function stop(t)
     if t then t.dead = true end
+end
+
+-- Alle laufenden Abläufe anhalten, auch die in echter Zeit: für Menüs. Was danach beginnt, läuft
+function freeze(on)
+    if on == frozen then return end
+    frozen = on
+    local me = coroutine.running()
+    for _, list in { running, current } do
+        for _, t in list do
+            t.held = on and t.co ~= me
+        end
+    end
 end
 
 function wait(s) return coroutine.yield("time", s or 0) end
@@ -83,11 +100,40 @@ function tween_real(s, f)
     end
 end
 
+-- In jedem Bild ------------------------------------------------------------
+-- on_tick(f) läuft vor tick() des Skripts und bekommt (dt, echte Zeit), on_draw(f) nach draw(). Kleines `order` zuerst
+local ticks, draws = {}, {}
+
+local function add(list, f, order)
+    local e = { f = f, order = order or 0 }
+    local i = #list + 1
+    while i > 1 and list[i - 1].order > e.order do
+        i -= 1
+    end
+    table.insert(list, i, e)
+    return function()
+        local k = table.find(list, e)
+        if k then table.remove(list, k) end
+    end
+end
+
+function on_tick(f, order) return add(ticks, f, order) end
+function on_draw(f, order) return add(draws, f, order) end
+
+function _paint()
+    for _, e in table.clone(draws) do
+        e.f()
+    end
+end
+
 function _advance(dt, real)
+    for _, e in table.clone(ticks) do
+        e.f(dt, real)
+    end
     local list = running
-    running = {}
+    running, current = {}, list
     for _, t in list do
-        if not t.dead then
+        if not t.dead and not t.held then
             local go_on, value = false, dt
             if t.kind == "time" then
                 t.arg -= dt
@@ -107,7 +153,7 @@ function _advance(dt, real)
         end
     end
     local new = running
-    running = {}
+    running, current = {}, {}
     for _, t in list do
         if not t.dead then table.insert(running, t) end
     end

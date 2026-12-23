@@ -16,9 +16,10 @@ Skald is about 17,000 lines of Rust, Slang and Luau. It targets one kind of game
 | `skald-asset` | Cooks source meshes and PNG textures into GPU-ready files |
 | `skald-render` | The frame: resources, passes, limits, quality settings |
 | `skald-core` | The game: scenes, world, scripting, animation, physics, sound, particles, interface, input. Knows nothing about Vulkan. |
+| `skald-edit` | Edits the text files of a game without touching what nobody changed: things with stable numbers, undo, merging with changes from outside. Used by `skald scene`, not part of a finished game. |
 | `skald-cli` | The `skald` binary: window, dev mode, commands, tests, packaging, MCP server |
 
-Dependencies point one way: `skald-cli` → `skald-core` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. The shaders are in `shaders/`.
+Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. The shaders are in `shaders/`.
 
 Third-party libraries cover the parts that are not specific to this engine: `rapier3d` for physics, `kira` for sound, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads.
 
@@ -50,7 +51,7 @@ These are the passes in order. The names in the first column are the ones `skald
 | `waves`, `river`, `water` | Only in scenes with water. Three wave fields by Fourier transform. The current of rivers on a 512 × 512 grid that moves with the camera: rays find obstacles, a pressure solve lets the water flow around them. 14,000 drops and wisps of spray that collide with rocks, and the rings around whatever moves in the water. Then the surface with traced reflections, refraction, foam and light on the bed, and waterfalls as a volume with 14 steps per ray |
 | `particles` | Snowflakes, spray and script-driven particles |
 | `upscale` | Temporal anti-aliasing and upscaling to the output resolution |
-| `post` | Depth of field, bloom, exposure, sharpening, tone curve, interface |
+| `post` | Depth of field, motion blur, bloom, exposure, sharpening, tone curve, interface |
 
 Everything up to `particles` runs at the internal resolution, by default 67 % of the output per axis. The last two passes run at full resolution.
 
@@ -106,6 +107,21 @@ Fog is traced as well: every cell of the fog volume casts one shadow ray towards
 
 The image is rendered with a jittered camera, and the upscaler collects these samples over time into the output resolution. It clips history against the current neighbourhood to prevent ghosting. Bloom, automatic exposure and an AgX tone curve follow.
 
+## Sky and weather
+
+Only in scenes with [`[sky]` or `[weather]`](weather.md). The other scenes run the same shaders with these parts switched off.
+
+| Pass | What happens |
+|---|---|
+| `air` | Three small tables after Hillaire (2020): how much light the air lets through, light scattered many times, and the sky as seen from the camera. The sky map for reflections and ambient light is painted from them. |
+| `cloud maps` | Shadow of the clouds on the land, 256² over 16 km, and the clouds all around for reflections and ambient light. The noise cubes are calculated once. |
+| `shelter` | Two maps of what lies above every spot, traced along the falling rain against everything but characters: 64 m finely around the camera, 512 m coarsely. A part of them is renewed in each frame. |
+| `clouds` | Rays through the cloud layer in a quarter of the output size, each with another offset, collected over time into half of the output. Depth goes along, so mountains stand in clouds and the camera can fly through. |
+| `far air` | The air between camera and surface |
+| `stars` | 120 real bright stars at their places, 9,000 invented fainter ones |
+
+Rain, hail, snow and sand exist only in the shader that draws them: the place of a drop is a function of its number, the wind and the time. Nothing is stored or simulated, and the sheltering map ends its path at the roof. Splashes, rings in puddles and drips from edges use the same map.
+
 ## Snow
 
 Snow is part of every material rather than a texture. A shader decides per pixel how much lies there from four things: the direction of the surface, noise, how sheltered the spot is, and the snow amounts of the scene, the entity and the material. Vertex colours can force snow or keep a spot free, for example under a roof.
@@ -134,6 +150,16 @@ Characters are not physics bodies. They are capsules that slide along colliders 
 
 Animation clips describe where hands, feet, hips and blade are. The engine solves arms and legs with inverse kinematics, puts feet on the ground, and adds walking, breathing, leaning, looking and hit reactions procedurally. Cloaks and skirts are cloth simulations on bone chains. See [Animation](animation.md).
 
+## Settings of the player
+
+Options are data. `crates/skald-core/src/settings/options/*.toml` describes every option with its label, range, cost and its value in each of the five presets, and a game adds its own in the same form. The menu, `skald settings`, the script API and the file on disk all read this one list. An option without a line there does not exist.
+
+`skald-core` stores values and knows nothing about what they do. Once per frame the engine compares a counter, and only if something changed it translates the values: `skald-render/src/quality` turns them into one `Quality` structure with ray patterns, volume sizes and factors, the sound layer into bus volumes, the window into its mode and size. The shaders for sparse ray patterns are compiled while loading like all others, everything else is a number in the frame's constants. Large images that change their size are created on another thread, and the old ones are destroyed as soon as the card no longer uses them.
+
+Input goes through named actions. Keys and buttons press actions, recordings contain only the actions, so a replay does not depend on how the player arranged the keys. The settings that change the course of a game are stored in the recording as well, and a change during the game is an event in it.
+
+[Recorded motion](motion.md) runs next to it on one common human skeleton of 23 bones. A character that uses it has a base (`PoseSource` in `anim/motion/source.rs`: motion matching, a blend space, one recording, or something written in Rust), on top of it the clip that a script plays, then overlays for parts of the body. Clips of poses are solved as always and read back as bones, so both can lie above or below each other. A change is a cut, and the difference fades out in a critically damped curve. Then feet are locked to the ground and hands to their targets. The result only depends on the inputs and the step, so recordings stay valid. A character without recorded motion takes the old path and pays nothing.
+
 ## Hot reload
 
 Dev mode records all input since the game started. What happens on a save depends on the file:
@@ -161,7 +187,7 @@ A simple format for generators. `art/skraw.py` writes it from numpy arrays, `ska
 |---|---|
 | Magic | `SKRW` |
 | Header length | `u32` |
-| Header | JSON: `verts`, `tris`, `materials`, `bones`, `skinned`, and optionally `tangents` |
+| Header | JSON: `verts`, `tris`, `materials`, `bones`, `skinned`, and optionally `tangents` and `morphs` |
 | Positions, normals | `f32 × 3` per vertex each |
 | UV | `f32 × 2` per vertex |
 | Colour | `u8 × 4` per vertex |
@@ -169,8 +195,12 @@ A simple format for generators. `art/skraw.py` writes it from numpy arrays, `ska
 | Indices | `u32 × 3` per triangle |
 | Material index | `u32` per triangle |
 | Tangents | `f32 × 4` per vertex, only if `tangents` is true: direction, and ±1 for the handedness |
+| Points of the morph targets | `u32` per vertex, only with `morphs`: which point it belongs to, 0xffffffff = never moves. Vertices that differ only in UV or normal share one. |
+| For each morph target | `u32` per entry: the point. Then `f32 × 3` per entry: shift. Then `f32 × 3` per entry: change of the normal |
 
 `tangents` is false if it is missing. The cooker then computes tangents from the UVs. The import stores them, so that normal maps from other tools look as intended.
+
+`morphs` is a list of `{ name, count }`, `count` being the number of entries.
 
 A bone is `{ name, parent, pos, rot }` relative to its parent, `rot` being a quaternion in x, y, z, w order. Parents come before their children. Coordinates are metres, right-handed, y up; characters face −z.
 

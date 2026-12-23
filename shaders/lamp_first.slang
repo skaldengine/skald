@@ -15,7 +15,7 @@ struct Push {
 [[vk::push_constant]] Push pc;
 
 /// Wahl des letzten Bildes. Leer, wenn dort etwas anderes zu sehen war
-Reservoir before(Frame* f, int2 px, Face s, float3 ng, inout uint seed) {
+Reservoir before(Frame* f, int2 px, Surf s, float3 ng, inout uint seed) {
     Reservoir r = { NO_LAMP, 0, 0, 0xffffffff };
     if (f->reset != 0 || pc.plain != 0) return r;
     float2 mv = T2[pc.motion].Load(int3(px, 0)).xy;
@@ -44,7 +44,7 @@ void lamp_first(uint3 id: SV_DispatchThreadID) {
         return;
     }
     float3 p = world_of(f, (float2(px) + .5) * f->res_inv, z), ng;
-    Face s = read_face(f, px, p, pc.normal, pc.material, pc.albedo, ng);
+    Surf s = read_face(f, px, p, pc.normal, pc.material, pc.albedo, ng);
     s.channels = channels_at(f, pc.vis, pc.visible, px);
     uint seed = seed_of(id.xy, f->number, 1);
     Cell c = cell_at(f, p);

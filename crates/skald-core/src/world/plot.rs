@@ -16,6 +16,8 @@ use std::{
 /// Fertige Zone, noch nicht in der Welt
 pub(super) struct Plot {
     things: VecDeque<(Entity, Option<Solid>)>,
+    /// Nummern und Schlüssel der Dinge aus der Szenendatei
+    born: Vec<(u32, String)>,
     /// Alte und neue Nummern
     ids: HashMap<u32, u32>,
     meshes: HashMap<String, rapier3d::prelude::TriMesh>,
@@ -56,13 +58,14 @@ impl Plot {
             w.height = land.map(|h| Arc::new(h.moved(-z.pos)));
         }
         w.chars = chars;
-        w.furnish_scene(a)?;
+        let born = w.furnish_scene(a)?;
         let height = w.height.take().filter(|_| own).map(|h| h.moved(z.pos));
         let all = std::mem::take(&mut w.entities);
         let things = all.into_iter().map(|e| (w.phys.solid_of(e.id), e)).map(|(s, e)| (e, s)).collect();
         let mut scene = std::mem::take(&mut w.scene);
         scene.moved(z.pos);
-        Ok(Self { things, ids: HashMap::new(), meshes: std::mem::take(&mut w.phys.meshes), scene, height, by: z.pos })
+        let meshes = std::mem::take(&mut w.phys.meshes);
+        Ok(Self { things, born, ids: HashMap::new(), meshes, scene, height, by: z.pos })
     }
     /// Die nächsten `n` Dinge hinstellen. `true`, wenn alle stehen.
     pub fn settle(&mut self, w: &mut World, n: usize) -> Result<bool> {
@@ -98,6 +101,11 @@ impl Plot {
         }
         w.entities.push(e);
         Ok(())
+    }
+    /// Dinge aus der Szenendatei mit ihrer neuen Nummer
+    pub fn born(&mut self) -> Vec<(u32, String)> {
+        let ids = &self.ids;
+        std::mem::take(&mut self.born).into_iter().filter_map(|(id, k)| Some((*ids.get(&id)?, k))).collect()
     }
     pub fn ids(self) -> Vec<u32> {
         self.ids.into_values().collect()

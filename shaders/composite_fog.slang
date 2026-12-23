@@ -2,6 +2,8 @@
 // Lichtkegel mit Schatten: Je Zelle und Bild prüft ein Strahl eine Lampe, gewählt nach dem, was sie dort beiträgt.
 #pragma once
 #include "brdf.slang"
+#include "cloud_density.slang"
+#include "cloud_shade.slang"
 #include "composite_types.slang"
 #include "lights.slang"
 #include "mist_shape.slang"
@@ -18,12 +20,13 @@ float hg(float c, float g) {
 float4 fog_at(Frame* f, float3 p) {
     float h = exp(-max(p.y, 0) / f->fog_height);
     float3 o = p - f->origin;
-    float n = fbm3(o * float3(.22, .5, .22) + float3(f->time * .10, 0, f->time * .04) * f->wind, 3);
+    float n = fbm3(o * float3(.22, .5, .22) + float3(f->air->drift.x, 0, f->air->drift.y) * .0625, 3);
     float4 den = f->fog_density * (h * lerp(.35, 2.1, n) + .10);
     for (uint k = 0; k < f->mists_n; k++) {
         Mist m = f->mists[k];
         den += float4(m.color, 1) * mist_at(f, m, p, o);
     }
+    if (f->air->bank > 0) den += bank_at(f, p);
     return den;
 }
 bool blocked(float3 o, float3 d, float t) { return shadowed(pc.f, o, d, .01, t, 1); }
@@ -96,11 +99,14 @@ void fog_light(uint3 id: SV_DispatchThreadID) {
     float3 p = f->cam + d * (dz / max(dot(d, fw), .1));
     float4 den = max(fog_at(f, p), 2e-5);
     float3 c = 0;
-    float sun = hg(dot(d, f->sun_dir), .65) * .8 + .02;
-    if (lum(f->sun_color) > 0 && !blocked(p, f->sun_dir, 120)) c += f->sun_color * sun;
+    float vis = blocked(p, f->sun_dir, (f->air->on & AIR_SKY) != 0 ? 4000 : 120) ? 0 : 1;
+    if (vis > 0) vis = cloud_shade(f, p);
+    c += f->sun_color * vis * (hg(dot(d, f->sun_dir), .65) * .8 + .02);
     c += f->ambient * .5 / PI + f->sky_horizon * f->sky_intensity * .12;
     float fresh = 0;
     if (f->lamps->count > 0) c += lamps_in(f, p, d, j, seed, fresh);
+    // Sand schluckt Blau
+    c *= lerp(float3(1), f->air->sand_color, saturate(f->air->sand * 1.5));
     float4 r = float4(c * den.rgb, den.a);
     // Vorherigen Frame an derselben Stelle der Welt nutzen
     float2 mid = (float2(id.xy) + .5) / float2(pc.fog_size.xy);

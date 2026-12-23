@@ -2,6 +2,8 @@
 // Der Aufbau muss zu crates/skald-render/src/gpu_types.rs passen.
 #pragma once
 #include "lamp_types.slang"
+#include "air_types.slang"
+#include "face.slang"
 
 [[vk::binding(0, 0)]] Texture2D<float4> T2[];
 [[vk::binding(0, 0)]] Texture3D<float4> T3[];
@@ -94,6 +96,8 @@ struct Instance {
     float4 origin; // Figuren: Standort und Größe
     uint rt_first; // erstes Dreieck des benutzten Raytracing-Netzes
     float lod_error; // Figuren: erlaubter Fehler für alle Cluster gemeinsam, passend zu den verformten Ecken
+    float2 wet; // siehe material_wet.slang: ganzer Teil Wasser * 255, Bruchteil Regen; Höhe in der Welt
+    Face* face; // Figuren mit Gesicht
     uint channels; // welche Lichtkanäle es beleuchten
     uint pad;
 };
@@ -143,6 +147,8 @@ static const uint M_EMBER = 512;
 static const uint M_GRAIN = 1024;
 static const uint M_MOUNTAIN = 2048;
 static const uint M_CUT = 4096; // Blatt: Deckkraft statt Höhe im Alphakanal, Licht scheint durch
+static const uint M_EVERGREEN = 8192; // färbt sich im Herbst nicht
+static const uint M_FUR = 1u << 19; // Haare: Emission trägt dann die Richtung der Strähne
 static const float LEAF = .45; // Kennung im vierten Materialkanal
 
 /// Feuer als Volumen: Farbe wird mit der Flammenfarbe gemischt, heat = 0 ist aus
@@ -268,9 +274,17 @@ struct Frame {
     Fall* falls;
     Tread* treads;
     uint treads_n;
-    uint pad_t;
+    float squeeze; // Stauchung der Linse, 1 = keine
     float3 origin; // Muster und Rauschen hängen an Ort - origin: So läuft nach einem Szenenwechsel alles weiter
     uint pad_o;
     Lamps* lamps; // siehe lamp_types.slang
     uint2 pad_l;
+    // Was der Spieler sich leistet, siehe crates/skald-render/src/quality
+    uint4 rays; // ein Strahl je so viele Punkte für Sonne, Indirektes, Spiegelungen (0 = keiner); Proben je Strahl
+    float4 reach; // wie weit Indirektes und Spiegelungen reichen (m), bis zu welcher Rauheit gespiegelt wird
+    uint hit_shadows; // Schatten der Lampen auch an Treffern
+    uint bounces;
+    uint water; // 1 niedrig … 4 sehr hoch
+    uint pad_q;
+    Air* air; // Himmel, Wolken, Wetter
 };

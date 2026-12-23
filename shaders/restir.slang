@@ -20,40 +20,42 @@ uint pack_spot(float2 u) {
 }
 
 /// Eine Fläche, auf die Licht fällt
-struct Face {
+struct Surf {
     float3 p, n, v; // Ort, Normale, zur Kamera
+    float3 nd; // Normale für gestreutes Licht: beim Auge die der Iris
     float a; // Rauheit²
     float matt, blank; // wie viel sie matt und spiegelnd zurückwirft
-    bool leaf;
+    bool leaf, eye;
     uint channels;
 };
 /// Glanz der Lampe selbst: Glatte Flächen überlassen ihn dem Spiegelstrahl, der die Lampe scharf sieht
 float gloss_share(Light l, float a) { return l.kind > L_SPOT && l.shine > 0 ? smoothstep(.015, .10, a) : 1; }
 
 /// Matter und spiegelnder Anteil, ohne die Farbe der Fläche
-void lamp_on(Face s, Light l, Ray2Lamp r, out float3 diff, out float3 spec) {
+void lamp_on(Surf s, Light l, Ray2Lamp r, out float3 diff, out float3 spec) {
     diff = 0;
     spec = 0;
     float k = facing(l, s.p, s.n, r.dir);
     if (s.leaf) k = k * .8 + .45 * saturate(-dot(s.n, r.dir)) + .04; // Licht scheint durchs Blatt
     if (k <= 0) return;
     float3 e = r.e * k;
-    diff = e / PI;
     float nl = saturate(dot(s.n, r.dir));
+    diff = e / PI;
+    if (s.eye) diff *= saturate(dot(s.nd, r.dir)) / max(nl, .2);
     if (nl <= 0) return;
     float3 h = normalize(s.v + r.dir);
     float nv = max(dot(s.n, s.v), .02);
     float aw = l.kind <= L_SPOT ? saturate(s.a + l.radius / (2.5 * r.dist)) : max(s.a, .01);
-    spec = e * d_ggx(saturate(dot(s.n, h)), aw) * v_smith(nv, nl, aw) * sq(s.a / aw) * gloss_share(l, s.a);
+    spec = e * d_ggx(saturate(dot(s.n, h)), aw) * v_smith(nv, nl, aw) * (s.eye ? 1 : sq(s.a / aw) * gloss_share(l, s.a)); // Auf dem nassen Auge zählt die Lampe selbst
 }
 /// Wie sehr sich ein Los lohnt: die Helligkeit, die ohne Schatten herauskäme
-float worth(Face s, Light l, Ray2Lamp r) {
+float worth(Surf s, Light l, Ray2Lamp r) {
     float3 d, g;
     if ((l.flags & s.channels) == 0) return 0;
     lamp_on(s, l, r, d, g);
     return lum(d) * s.matt + min(lum(g) * s.blank, 1e4);
 }
-float worth(Frame* f, Face s, uint light, uint u) {
+float worth(Frame* f, Surf s, uint light, uint u) {
     if (light == NO_LAMP) return 0;
     Light l = f->lights[light];
     return worth(s, l, to_lamp(l, s.p, spot_of(u)));
@@ -62,8 +64,8 @@ float worth(Frame* f, Face s, uint light, uint u) {
 bool any_spot(Light l) { return l.kind <= L_SPOT; }
 
 /// Fläche eines Bildpunkts. alb: seine Farbe, m: Rauheit, Metall, Durchscheinen, Sonderform
-Face face_of(float3 p, float3 n, float3 v, float3 alb, float4 m) {
-    Face s;
+Surf face_of(float3 p, float3 n, float3 v, float3 alb, float4 m) {
+    Surf s;
     s.p = p;
     s.n = n;
     s.v = v;
@@ -71,6 +73,8 @@ Face face_of(float3 p, float3 n, float3 v, float3 alb, float4 m) {
     s.matt = max(lum(alb) * (1 - m.y), .08);
     s.blank = lum(env_brdf(lerp(float3(.04), alb, m.y), m.x, max(dot(n, v), .02)));
     s.leaf = abs(m.w - LEAF) < .02;
+    s.eye = is_kind(m.w, K_EYE);
+    s.nd = n;
     s.channels = 255;
     return s;
 }

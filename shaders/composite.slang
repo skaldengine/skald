@@ -1,4 +1,5 @@
 // Zusammenführen: Licht × Material, Himmel, Feuer, Nebel. Himmelskarte und Volumennebel sind eigene Teile.
+#include "air_compose.slang"
 #include "composite_debug.slang"
 #include "composite_fire.slang"
 #include "composite_fog.slang"
@@ -6,11 +7,13 @@
 #include "composite_surface.slang"
 #include "composite_types.slang"
 #include "lamp_seen.slang"
+#include "fog_beyond.slang"
 #include "sky.slang"
 #include "view.slang"
 
 /// Himmel hinter allem, mit Sonnen- oder Mondscheibe
 float3 backdrop(Frame* f, float3 d) {
+    if ((f->air->on & AIR_SKY) != 0) return sky_air(f, d) + sky_behind(f, d);
     float3 c = sky_full(f, d, true);
     float s = dot(d, f->sun_dir);
     if (s > .9994) {
@@ -37,7 +40,12 @@ void composite(uint3 id: SV_DispatchThreadID) {
     } else {
         float3 p = world_of(f, uv, z);
         t = length(p - f->cam);
-        c = surface(f, pixel_at(px, p, d)) + T2[pc.emissive].Load(int3(px, 0)).rgb;
+        Pixel s = pixel_at(px, p, d);
+        float3 e = T2[pc.emissive].Load(int3(px, 0)).rgb;
+        if (is_kind(s.special, K_FUR))
+            c = fur(f, s, normalize(e * 2 - 1));
+        else
+            c = (s.special > .01 && s.special < .08 ? flesh(f, s, px) : surface(f, s)) + e;
     }
     float vz = z <= 0 ? f->fog_far : f->near / z;
     Light l;
@@ -49,6 +57,8 @@ void composite(uint3 id: SV_DispatchThreadID) {
         float4 q = mul(f->vp_prev, float4(f->cam + d * t, 1));
         RW[pc.motion][px] = float4((q.xy / q.w - (uv * 2 - 1 - f->jitter * 2 * f->res_inv)) * .5, 0, 0);
     }
+    through_air(f, uv, d, t, c);
+    fog_beyond(f, d, f->fog_far, z <= 0 ? 9000 : t, c);
     float2 j = blue2(f, id.xy, 6);
     if (f->fire_count > 0)
         for (uint k = 0; k < f->fires_n; k++) fire(f, k, f->cam, d, t, j.x, c);
@@ -57,7 +67,7 @@ void composite(uint3 id: SV_DispatchThreadID) {
     c = c * fg.a + fg.rgb;
     // Jenseits des Volumens: Luftperspektive
     float far = max(min(t, 900) - f->fog_far, 0);
-    float k = z <= 0 && !lamp ? 0 : 1 - exp(-far * f->fog_density * .30);
+    float k = z <= 0 && !lamp || (f->air->on & AIR_SKY) != 0 ? 0 : 1 - exp(-far * f->fog_density * .30);
     c = lerp(c, sky_base(f, normalize(float3(d.x, max(d.y, .02), d.z))) * .8, k);
     if (f->debug > 0) c = inspect(f, px, z, d, t);
     RW[pc.out_hdr][px] = float4(select(isfinite(c), max(c, 0), float3(0)), lamp ? 0 : 1);

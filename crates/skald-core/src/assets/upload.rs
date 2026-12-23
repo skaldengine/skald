@@ -79,7 +79,7 @@ impl Assets {
         Ok(self
             .list("scenes", "toml")
             .iter()
-            .map(|s| Ok(SceneDesc::load(self, s)?.env.sky_image))
+            .map(|s| Ok(SceneDesc::head(self, s)?.env.sky_image))
             .collect::<Result<BTreeSet<_>>>()?
             .into_iter()
             .filter(|s| !s.is_empty())
