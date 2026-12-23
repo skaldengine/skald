@@ -22,6 +22,8 @@ const RATES: [f32; 3] = [60.0, 30.0, 15.0];
 #[derive(Default)]
 pub struct Moves {
     clips: Vec<Clip>,
+    /// Lage von allem, das in der Datei auf nichts zusammengedrückt ist, wenn es am größten ist
+    seen: HashMap<usize, Mat4>,
 }
 struct Clip {
     name: String,
@@ -86,7 +88,8 @@ impl Moves {
                  colour or the strength of a lamp. They are left out"
             ));
         }
-        Self { clips }
+        let seen = largest(file, &clips);
+        Self { clips, seen }
     }
     /// Bewegt sich dieser Knoten jemals?
     pub fn any(&self, node: usize) -> bool {
@@ -94,22 +97,7 @@ impl Moves {
     }
     /// Lage eines Knotens, in der man ihn sieht. Manches ist am Anfang noch auf nichts zusammengedrückt
     pub fn shown(&self, file: &Source, node: usize) -> Mat4 {
-        let own = file.nodes[node].global;
-        if !flat(&own) {
-            return own;
-        }
-        let mut best = (0.0, own);
-        for c in self.clips.iter().filter(|c| c.top.contains_key(&node)) {
-            let mut g = rest(&file.nodes);
-            for k in 0..=64 {
-                c.poses.at(c.poses.first + (c.poses.last - c.poses.first) * k as f32 / 64.0, &mut g);
-                let size = g[node].determinant().abs();
-                if size > best.0 && g[node].is_finite() {
-                    best = (size, g[node]);
-                }
-            }
-        }
-        best.1
+        self.seen.get(&node).copied().unwrap_or(file.nodes[node].global)
     }
     /// Alle Bewegungen aller Dinge
     pub fn tracks(&self, file: &Source, asks: &[Ask], notes: &mut BTreeSet<String>) -> Vec<Track> {
@@ -137,14 +125,22 @@ impl Moves {
                     keys.push(key);
                 });
             }
-            for (a, s, keys) in mine {
+            // Fehlt einem Ding das letzte Bild seiner Runde, dauert sie für alle eins länger, sonst liefen sie auseinander
+            let step = secs / (n - 1).max(1) as f32;
+            let frame = if step > 0.0 { (c.poses.frame / step).round() as usize } else { 0 };
+            let gap = mine.iter().any(|m| !m.2[0].near(&m.2[n - 1]) && Key::closes(&m.2, frame));
+            for (a, s, mut keys) in mine {
                 if s.uneven {
                     notes.insert(format!(
                         "'{}' changes its size more in one direction than in another. It changes evenly in the game",
                         a.thing
                     ));
                 }
-                let round = keys[0].near(&keys[n - 1]);
+                let (mut round, mut secs) = (keys[0].near(&keys[n - 1]), secs);
+                if gap && (round || Key::closes(&keys, frame)) {
+                    (round, secs) = (true, secs + c.poses.frame);
+                    keys.push(Key { t: secs, ..keys[0] });
+                }
                 let keys = thin(&keys);
                 if keys.iter().all(|k| k.near(&Key::REST)) {
                     continue;
@@ -155,6 +151,30 @@ impl Moves {
         }
         out
     }
+}
+
+/// Zu jedem Ding, das am Anfang keine Größe hat, die Lage, in der man es am besten sieht
+fn largest(file: &Source, clips: &[Clip]) -> HashMap<usize, Mat4> {
+    let hidden = |k: &usize| file.nodes[*k].mesh.is_some() && flat(&file.nodes[*k].global);
+    let hidden: Vec<usize> = (0..file.nodes.len()).filter(hidden).collect();
+    let mut best: HashMap<usize, Mat4> = HashMap::new();
+    for c in clips {
+        let mine: Vec<usize> = hidden.iter().copied().filter(|k| c.top.contains_key(k)).collect();
+        if mine.is_empty() {
+            continue;
+        }
+        let mut g = rest(&file.nodes);
+        for k in 0..=64 {
+            c.poses.at(c.poses.first + (c.poses.last - c.poses.first) * k as f32 / 64.0, &mut g);
+            for n in mine.iter().filter(|n| g[**n].is_finite()) {
+                let old = best.entry(*n).or_insert(file.nodes[*n].global);
+                if g[*n].determinant().abs() > old.determinant().abs() {
+                    *old = g[*n];
+                }
+            }
+        }
+    }
+    best
 }
 
 /// Rechnet Lagen des Knotens in Abstände vom Platz um

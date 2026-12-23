@@ -26,6 +26,17 @@ impl Key {
     pub fn near(&self, o: &Self) -> bool {
         self.off(o) < 2.0
     }
+    /// Fehlt in `keys` nur das letzte Bild, das dem ersten gleicht? Viele Programme lassen es bei einer Runde weg.
+    /// `frame`: So viele Lagen gehören zu einem Bild
+    pub fn closes(keys: &[Self], frame: usize) -> bool {
+        let n = keys.len();
+        if frame == 0 || n < 8 * frame {
+            return false;
+        }
+        let (last, step) = (&keys[n - 1], keys[n - 1 - frame].off(&keys[n - 1]));
+        // Es muss am Ende noch in Bewegung sein, und bis zum Anfang fehlt nicht mehr als ein Bild
+        step > 1.0 && last.off(&keys[0]) < 1.5 * step
+    }
     /// Lage zur Zeit `t` auf dem Weg durch `keys`
     pub fn along(keys: &[Self], t: f32) -> Self {
         match keys.partition_point(|k| k.t <= t) {
@@ -85,6 +96,16 @@ mod tests {
         let k = thin(&track(121, bend));
         assert_eq!(k.iter().map(|k| k.t).collect::<Vec<_>>(), [0.0, 1.0, 2.0]);
         assert_eq!(thin(&track(100, |t| Key { t, ..Key::REST })).len(), 1);
+    }
+    #[test]
+    fn a_round_may_lack_its_last_picture() {
+        // Eine Runde in 24 Bildern, das 25. fehlt. Je Bild zwei Lagen
+        let turn =
+            |t: f32| Key { t, turn: Quat::from_rotation_y(t * 60.0 / 48.0 * std::f32::consts::TAU), ..Key::REST };
+        let all = track(47, turn);
+        assert!(Key::closes(&all, 2) && !Key::closes(&all[..40], 2) && !Key::closes(&all, 46));
+        let away = track(47, |t| Key { t, pos: Vec3::X * t, ..Key::REST });
+        assert!(!Key::closes(&away, 2));
     }
     #[test]
     fn a_wheel_keeps_turning_the_right_way() {

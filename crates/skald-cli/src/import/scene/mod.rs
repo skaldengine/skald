@@ -76,10 +76,10 @@ pub fn run(j: &Job, scene: &str) -> Result<()> {
         save(&j.dir, &format!("clips/{}.toml", j.name), "Clips     ", &clips::file(&tracks), &mut notes)?;
         let wait = match doors {
             0 => String::new(),
-            n => format!(", except for {n} that the player opens (use = \"Open\")"),
+            n => format!(". The player opens {n} of them (use = \"Open\")"),
         };
         let n = parts.len();
-        notes.insert(format!("{n} things move by themselves{wait}. See skald docs building-blocks, part clip"));
+        notes.insert(format!("{n} of the things move{wait}. See skald docs building-blocks, part clip"));
     }
     let flights = fly(j, &file, &cameras, &seen, &mut notes)?;
     let things = format!("{}{lamps}{marks}", made.text);

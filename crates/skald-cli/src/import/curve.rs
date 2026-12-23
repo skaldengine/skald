@@ -98,6 +98,8 @@ pub struct Poses {
     moving: Vec<Moving>,
     pub first: f32,
     pub last: f32,
+    /// Sekunden zwischen zwei Bildern der Aufnahme
+    pub frame: f32,
 }
 struct Moving {
     /// Stelle in den Knoten der Szene
@@ -121,6 +123,8 @@ impl Poses {
     pub fn new(d: &Doc, nodes: &[Node], curves: Vec<Curve>) -> Self {
         let first = curves.iter().map(|c| c.times[0]).fold(f32::MAX, f32::min);
         let last = curves.iter().map(|c| c.times[c.times.len() - 1]).fold(first, f32::max);
+        let most = curves.iter().map(|c| c.times.len()).max().unwrap_or(1);
+        let frame = (last - first) / (most - 1).max(1) as f32;
         let mut by: HashMap<usize, Vec<Curve>> = HashMap::new();
         curves.into_iter().for_each(|c| by.entry(c.node).or_default().push(c));
         let mut moving = vec![];
@@ -139,7 +143,7 @@ impl Poses {
             known.insert(k);
             moving.push(Moving { at: k, parent: n.parent, top, own });
         }
-        Self { moving, first, last }
+        Self { moving, first, last, frame }
     }
     /// Welche Knoten dabei nicht stehen bleiben
     pub fn moving(&self) -> impl Iterator<Item = usize> + '_ {
