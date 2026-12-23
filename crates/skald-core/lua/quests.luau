@@ -82,7 +82,7 @@ local function close(id, how)
     if Q.followed == id then
         Q.follow(nil)
         for other, q in state do
-            if q.state == "active" then Q.follow(other) end
+            if q.state == "active" and list[other] then Q.follow(other) end
         end
     end
     emit("quest", { id = id, text = Q.title(id), state = how })
