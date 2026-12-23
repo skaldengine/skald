@@ -64,7 +64,8 @@ fn wants(res: &Resources, things: &[Instance], eye: &Eye, n: u64) -> Vec<Want> {
         let near = d < 11.0 * scale.max(0.6) && fine < 6;
         fine += near as usize;
         // Kleinster Fehler, der von hier aus noch erlaubt ist: geometry.slang benutzt genau denselben Wert
-        let mid = if free { pos } else { pos + Vec3::Y * (cam.y - pos.y).clamp(0.0, m.max.y * scale) };
+        // Kein `clamp`: Liegt eine Figur ganz unter ihrem Ursprung, ist die obere Grenze negativ
+        let mid = if free { pos } else { pos + Vec3::Y * (cam.y - pos.y).max(0.0).min(m.max.y * scale) };
         let error = (mid.distance(cam) - 0.35 * scale).max(0.15) / (scale * eye.lod_px * bias);
         // Unsichtbares und Fernes wirft Schatten, die nicht in jedem Bild neu sein müssen. Große Tiere holen weit aus:
         // Ihre Flügel lägen sonst Meter neben dem Netz, das die Strahlen treffen
