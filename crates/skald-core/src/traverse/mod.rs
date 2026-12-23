@@ -142,6 +142,11 @@ impl Travel {
     pub fn moved_away(&mut self) {
         (self.flight, self.top, self.speed_down) = (None, None, 0.0);
     }
+    /// Nahtlos in eine andere Szene: Ein Sturz geht dort weiter, seine Höhe zählt am neuen Ort
+    pub fn shift(&mut self, by: Vec3) {
+        self.release();
+        self.top = self.top.map(|y| y + by.y);
+    }
     /// Kein Glied hält mehr etwas
     fn bare(&mut self) {
         self.limbs = Limbs::default();
