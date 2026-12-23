@@ -21,7 +21,10 @@ pub use write::{Item, Writer, hash};
 use std::{
     io::{Error, ErrorKind, Result},
     path::{Path, PathBuf},
-    sync::OnceLock,
+    sync::{
+        OnceLock,
+        atomic::{AtomicU32, Ordering},
+    },
 };
 
 static PACKS: OnceLock<Packs> = OnceLock::new();
@@ -34,6 +37,14 @@ pub fn mount(p: Packs) -> anyhow::Result<()> {
 fn inside(p: &Path) -> Option<(&'static Packs, String)> {
     let k = PACKS.get()?;
     Some((k, k.name(p)?))
+}
+/// Ort für eine Datei, die gerade entsteht: Erst daneben schreiben, dann umbenennen, so sieht niemand eine halbe.
+/// Jeder Schreiber bekommt einen eigenen, denn zwei Szenen bereiten manchmal gleichzeitig dasselbe auf.
+pub fn beside(p: &Path) -> PathBuf {
+    static NR: AtomicU32 = AtomicU32::new(0);
+    let mut n = p.as_os_str().to_owned();
+    n.push(format!(".{}-{}.tmp", std::process::id(), NR.fetch_add(1, Ordering::Relaxed)));
+    n.into()
 }
 fn missing(p: &Path) -> Error {
     Error::new(ErrorKind::NotFound, format!("{} is missing", p.display()))

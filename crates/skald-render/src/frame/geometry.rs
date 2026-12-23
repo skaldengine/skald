@@ -3,7 +3,7 @@ use super::{Ctx, pipes::solid, pyramid::Pyramid, sieve::*};
 use crate::fields::FieldSet;
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
-use skald_gpu::{Attach, Cmd, Gpu, Pipe, Pipelines, vk};
+use skald_gpu::{Attach, Buffer, Cmd, Gpu, Pipe, Pipelines, vk};
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]

@@ -6,7 +6,7 @@ use crate::{
 use anyhow::Result;
 use glam::Vec3;
 use skald_core::world::World;
-use skald_render::{NOTHING, Seen};
+use skald_render::Seen;
 use std::collections::BTreeMap;
 
 pub struct Scan {

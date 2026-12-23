@@ -157,7 +157,7 @@ impl Model {
         };
         let head = zstd::bulk::compress(&serde_json::to_vec(&head)?, 6)?;
         // Erst daneben schreiben, dann umbenennen: So sieht niemand eine halbe Datei
-        let tmp = path.with_extension("tmp");
+        let tmp = skald_files::beside(path);
         let mut f = std::io::BufWriter::new(std::fs::File::create(&tmp)?);
         f.write_all(MAGIC)?;
         f.write_all(&(head.len() as u32).to_le_bytes())?;
