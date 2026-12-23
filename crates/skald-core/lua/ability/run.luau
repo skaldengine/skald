@@ -17,8 +17,9 @@ return function(M, by_id)
     function kinds.near(pos, r, height)
         local out = {}
         for _, e in M.bodies() do
+            if not M.alive(e) then continue end
             local d = e.pos.y - pos.y
-            if M.alive(e) and dist(e.pos, pos) < r + 0.3 and d > -(height or r) and d < (height or r) then
+            if dist(e.pos, pos) < r + 0.3 and d > -(height or r) and d < (height or r) then
                 table.insert(out, e)
             end
         end

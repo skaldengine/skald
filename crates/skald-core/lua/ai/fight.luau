@@ -147,7 +147,7 @@ function M.retreat(o)
                 count = 2,
             })
             if list[1] then me:reach(list[1].pos, { speed = o.speed or 4, near = 0.5 }, 4) end
-            me:turn_to(foe.pos, 300)
+            if foe.alive then me:turn_to(foe.pos, 300) end
             wait(rand(1, 2))
         end,
     }

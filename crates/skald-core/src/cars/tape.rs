@@ -6,6 +6,8 @@ use std::collections::{BTreeMap, VecDeque};
 
 /// Sekunden zwischen zwei Bildern auf dem Band
 const STEP: f32 = 1.0 / 30.0;
+/// Liegt mehr dazwischen, stand das Band: Solange es läuft, schreibt niemand mit
+const HOLE: f32 = 0.5;
 
 pub struct Tape {
     /// So viele Sekunden behält es
@@ -41,16 +43,22 @@ impl Garage {
     pub fn plays(&self) -> bool {
         self.tape.as_ref().is_some_and(|t| t.at.is_some())
     }
-    /// Diese Zeit zeigen. false: Es gibt noch kein Band
-    pub fn play(&mut self, at: f32) -> bool {
-        let Some((from, to)) = self.recorded() else { return false };
-        let Some(t) = &mut self.tape else { return false };
-        let at = at.clamp(from, to);
+    /// Diese Zeit zeigen. Zurück kommt die, die wirklich zu sehen ist: Lücken überspringt es, vorwärts wie rückwärts.
+    /// `None`: Es gibt noch kein Band
+    pub fn play(&mut self, at: f32) -> Option<f32> {
+        let (from, to) = self.recorded()?;
+        let t = self.tape.as_mut()?;
+        let mut at = at.clamp(from, to);
+        let i = t.frames.partition_point(|f| f.time <= at).clamp(1, t.frames.len() - 1);
+        let (a, b) = (t.frames[i - 1].time, t.frames[i].time);
+        if b - a > HOLE && at > a && at < b {
+            at = if t.at.is_some_and(|was| was >= b) { a } else { b };
+        }
         if t.at.replace(at).is_none() {
             (t.before, t.shown) = (self.cars.clone(), at);
             self.cars.values_mut().for_each(|v| v.led = true);
         }
-        true
+        Some(at)
     }
     /// Das Band anhalten und alle Autos zurückstellen. Zurück kommen die, deren Ding noch umgestellt werden muss
     pub fn unplay(&mut self) -> Vec<u32> {

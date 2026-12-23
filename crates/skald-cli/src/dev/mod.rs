@@ -25,7 +25,11 @@ use serde_json::{Value, json};
 use server::Request;
 use skald_core::files::Workspace;
 use skald_render::MaterialDesc;
-use std::{path::PathBuf, sync::mpsc::Receiver, time::Instant};
+use std::{
+    path::{Path, PathBuf},
+    sync::mpsc::Receiver,
+    time::Instant,
+};
 
 pub struct Dev {
     pub root: Workspace,
@@ -79,6 +83,10 @@ impl Dev {
     /// Hat sich irgendeine Datei geändert? Für den Neustart nach einem Ladefehler.
     pub fn touched(&mut self) -> bool {
         self.files.touched()
+    }
+    /// Weg dieser Datei im Spiel oder in einem seiner Pakete
+    pub fn within<'a>(&self, p: &'a Path) -> Option<&'a Path> {
+        self.files.within(p)
     }
 
     /// Einmal je Bild: Dateien und Befehle abarbeiten. Rückgabe: beenden.

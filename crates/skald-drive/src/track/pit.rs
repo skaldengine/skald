@@ -58,27 +58,32 @@ fn bow(wide: f32, long: f32) -> f32 {
 }
 /// So weit vor und nach dem Stand biegt man ein und aus
 const TURN: f32 = 16.0;
+/// So weit daneben zählt noch als „vor dem Stand“
+const NEAR: f32 = 3.2;
 
 impl Road {
     pub fn pit(&self) -> Option<Pit> {
         let d = self.desc.pit.as_ref()?;
         let (from, side) = if self.desc.reverse { (self.len - d.to, d.side.swap()) } else { (d.from, d.side) };
+        let len = d.to - d.from;
+        // Hinaus und wieder hinein muss auf den Rest der Runde passen
+        let rest = if self.desc.closed { (self.len - len) * 0.45 } else { f32::MAX };
         Some(Pit {
             from: self.wrap(from),
-            len: d.to - d.from,
+            len,
             side: if side == Side::Left { -1.0 } else { 1.0 },
             lane: d.lane,
             stand: d.stand,
             stands: d.stands,
             speed: d.speed,
-            blend: d.blend,
+            blend: d.blend.min(rest).max(5.0),
             across: self.at(self.wrap(from)).half + d.lane,
         })
     }
     /// Steht oder fährt, wer hier ist, in der Gasse?
     pub fn in_pit(&self, at: Place) -> bool {
         self.pit().is_some_and(|p| {
-            let x = self.gap(p.from, at.s);
+            let x = p.along(self, at.s);
             (0.0..=p.len).contains(&x) && at.t * p.side > self.at(at.s).half + p.lane * 0.4
         })
     }
@@ -88,9 +93,15 @@ impl Pit {
     pub fn stand(&self, k: u32) -> f32 {
         self.len * (0.5 + (k % self.stands) as f32) / self.stands as f32
     }
-    /// Meter vom Anfang der Gasse bis `s`
+    /// Steht, wer hier ist, vor dem Stand `k`?
+    pub fn before(&self, x: f32, k: u32) -> bool {
+        (self.stand(k) - x).abs() < NEAR
+    }
+    /// Meter vom Anfang der Gasse bis `s`. Davor und dahinter teilt sich in der Mitte der übrigen Runde, sonst käme auf
+    /// einem kurzen Kurs niemand je an ihrem Ende an
     pub fn along(&self, r: &Road, s: f32) -> f32 {
-        r.gap(self.from, s)
+        let x = r.gap(self.from, s);
+        if r.desc.closed && x < (self.len - r.len) * 0.5 { x + r.len } else { x }
     }
     /// Hat er sie samt dem Weg zurück hinter sich?
     pub fn past(&self, x: f32) -> bool {
@@ -133,7 +144,8 @@ impl Pit {
         let soft = |v: f32, far: f32| by(by(v, far.min(60.0), 3.2), far - 60.0, brake);
         let left = self.stand(k) - x;
         let turn = (brake / bow(self.stand - self.lane, TURN - 2.0)).sqrt();
-        if stop {
+        // Liegt der Stand schon hinter ihm, kommt er erst nach einer Runde wieder: Bis dahin hält er nirgends
+        if stop && left > -NEAR {
             lane.min(soft(0.0, left)).min(soft(turn, left - TURN))
         } else if left.abs() < TURN {
             lane.min(turn)
@@ -166,8 +178,21 @@ mod tests {
             assert!(p.most(p.stand(2), 2, true, 8.0) < 0.1 && p.most(p.stand(2), 2, false, 8.0) > 5.0);
             // Wer sich erst dahinter entscheidet, fährt die Runde normal zu Ende
             assert!(p.most(p.len + 90.0, 2, true, 8.0) == f32::MAX && p.most(-300.0, 2, true, 8.0) > 50.0);
+            assert!(p.most(p.stand(2) + 9.0, 2, true, 8.0) > 5.0);
             assert!(r.in_pit(Place { s: r.wrap(p.from + 50.0), t: sign * 11.0 }));
             assert!(!r.in_pit(Place { s: r.wrap(p.from + 50.0), t: sign * 3.0 }));
         }
+    }
+    #[test]
+    fn a_pit_half_as_long_as_the_lap_has_an_end() {
+        let text = "points = \"\"\"\n0 0\n0 -100\n80 -100\n80 0\n\"\"\"\n[pit]\nfrom = 60\nto = 260\nblend = 500";
+        let r = Road::new(&TrackDesc::parse(text).unwrap(), &Surfaces::default(), &|_, _| 0.0).unwrap();
+        let p = r.pit().unwrap();
+        let x = |x: f32| p.along(&r, r.wrap(p.from + x));
+        assert!(r.len < 450.0 && (x(199.0) - 199.0).abs() < 0.1 && (x(-9.0) + 9.0).abs() < 0.1, "{}", r.len);
+        assert!(p.missed(x(199.0)) && p.missed(x(-9.0)));
+        let free = (r.len - p.len) * 0.5;
+        assert!(p.past(x(p.len + free - 1.0)) && !p.missed(x(1.0 - free)));
+        assert!(r.in_pit(Place { s: r.wrap(p.from + 199.0), t: r.at(r.wrap(p.from + 199.0)).half + 5.0 }));
     }
 }

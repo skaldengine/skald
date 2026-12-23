@@ -80,6 +80,8 @@ function Song:close()
 end
 -- f(ev, delay) für jedes Ereignis, kurz bevor es dran ist. `every`: nach so vielen Schlägen wieder von vorn
 function Song:add(events, f, every)
+    -- Bei 0 finge er in jedem Bild endlos von vorn an
+    if every and every <= 0 then error("song:add: every has to be more than 0 beats, or left out", 2) end
     table.insert(self.tracks, { events = events, f = f, every = every, i = 1, round = 0 })
 end
 -- Sekunden, bis dieser Schlag kommt, danach negativ. `late` gleicht aus, dass man den Ton später hört

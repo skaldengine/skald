@@ -31,6 +31,9 @@ impl Facts {
                     let mut num = |n: &str| t.remove(n).and_then(|v| v.as_float().or(v.as_integer().map(|i| i as f64)));
                     let (min, max) = (num("min"), num("max"));
                     let note = t.remove("note").and_then(|n| n.as_str().map(String::from)).unwrap_or_default();
+                    // `clamp` bricht ab, wenn die Grenzen vertauscht sind
+                    let fair = min.unwrap_or(f64::MIN) <= max.unwrap_or(f64::MAX);
+                    ensure!(fair, "fact '{key}': 'min' has to be a number that is not above 'max'");
                     let value = plain(&key, t.remove("value").unwrap_or(toml::Value::Boolean(false)))?;
                     if let Some(k) = t.keys().next() {
                         bail!("fact '{key}': unknown key '{k}'. Available: value, min, max, note");
@@ -153,5 +156,7 @@ mod tests {
         assert!(f.is_group("mara") && !f.is_group("mar") && !f.is_group("gate"));
         assert!(f.unknown("mara.trsut").contains("Did you mean 'mara.trust'"));
         assert!(f.unknown("trust").contains("mara.trust"));
+        let bad = Facts::new(toml::from_str("trust = { value = 0, min = 3, max = -3 }").unwrap());
+        assert!(bad.unwrap_err().to_string().contains("not above 'max'"));
     }
 }

@@ -219,6 +219,8 @@ impl NavDesc {
         }
         if let Some(a) = &self.air {
             ensure!(a.high.cmpgt(a.low).all() && a.cell >= 0.25, "{at}: air needs low below high and cell from 0.25");
+            let blocks = ((a.high - a.low) / (a.cell * 32.0)).ceil().element_product();
+            ensure!(blocks <= 1e6, "{at}: air is too large for its cell, take a larger cell or a smaller space");
         }
         Ok(())
     }

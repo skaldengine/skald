@@ -61,7 +61,9 @@ fn list(f: &Path) -> Result<Value> {
 fn check(dir: &Path) -> Result<Value> {
     let secret = secrets();
     let (packs, m) = match Manifest::read(dir)? {
-        Some(m) if m.building => bail!("The game in {} is incomplete, its build was interrupted.", dir.display()),
+        Some(m) if m.building => {
+            bail!("The game in {} is incomplete, its build was interrupted. Run 'skald build' again.", dir.display())
+        }
         Some(m) => (Packs::of(dir, &m)?, m),
         None => single(dir)?,
     };

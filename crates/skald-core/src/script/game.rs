@@ -199,7 +199,8 @@ impl Game {
         let store = g.store.unwrap_or_else(|| {
             let mut old = self.world.borrow_mut();
             old.leave();
-            std::mem::take(&mut old.store)
+            // Kopiert: Beginnt die neue Szene nicht, steht noch die alte da, und ihr Spielstand kommt auf die Platte
+            old.store.clone()
         });
         w.store = store.clone();
         w.store_dirty = true;

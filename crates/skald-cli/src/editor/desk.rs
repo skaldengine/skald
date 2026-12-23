@@ -164,12 +164,11 @@ impl Desk {
     fn changed(&mut self) {
         let files = std::mem::take(&mut self.dev.changed);
         self.shell.ed.disk_changed();
-        let inside = |p: &PathBuf, d: &str| p.components().any(|c| c.as_os_str() == d);
+        let inside = |p: &PathBuf, d: &str| self.dev.within(p).is_some_and(|r| r.starts_with(d));
         let own = |p: &PathBuf| {
-            ["scenes", "prefabs", "materials", "cutscenes", "lands", "tracks", "effects"]
+            ["scenes", "prefabs", "materials", "materials.toml", "cutscenes", "lands", "tracks", "effects"]
                 .into_iter()
                 .any(|d| inside(p, d))
-                || p.ends_with("materials.toml")
         };
         if let Some(s) = self.game.as_ref().filter(|_| files.iter().any(|p| inside(p, "effects")))
             && let Err(e) = s.e.game.world.borrow_mut().know_effects(&s.e.a)

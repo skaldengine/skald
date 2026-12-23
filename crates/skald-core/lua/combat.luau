@@ -25,6 +25,10 @@ function M.fighter(e, o)
         hits = {},
         free = true,
     }, F)
+    -- Wen es nicht mehr gibt, der muss nicht mehr gefunden werden
+    for i = #M.list, 1, -1 do
+        if not M.list[i].e.alive then table.remove(M.list, i) end
+    end
     -- Nur wenn seit dem letzten Mal niemand die Liste änderte, sonst zählt `of` neu
     local same = known == M.list and count == #M.list
     table.insert(M.list, f)
@@ -87,7 +91,9 @@ function F:update(dt, target)
         if a.invuln and self.t >= a.invuln[1] and self.t < a.invuln[2] then
             self.invuln = math.max(self.invuln, 0.02)
         end
-        if self.turning > 0 and target then turn(self.e, yaw_to(self.e.pos, target.pos), self.turning, dt) end
+        if self.turning > 0 and target and target.alive then
+            turn(self.e, yaw_to(self.e.pos, target.pos), self.turning, dt)
+        end
     end
 end
 
@@ -123,7 +129,8 @@ function M.damage(f, by, act, pos, dir)
     local amount = act.damage * (by and by.power or 1)
     f.hp = math.max(0, f.hp - amount)
     f.poise -= act.poise or act.damage
-    local push = flat(f.e.pos - (by and by.e.pos or pos))
+    -- Der Angreifer kann inzwischen weg sein, seine Granate fliegt noch
+    local push = flat(f.e.pos - (by and by.e.alive and by.e.pos or pos))
     push = if vector.magnitude(push) > 0.01 then vector.normalize(push) else v3()
     f.e:flinch((push * 2 + dir) * 1.6 * (act.knock or 1), pos)
     time:hitstop(act.stop or 0.06)

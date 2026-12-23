@@ -82,6 +82,7 @@ impl Road {
         let (width, bank) = (of(&|k| k.width * 0.5), of(&|k| k.bank.to_radians().tan()));
         // Weglänge zu jedem Wert des Parameters, fein aufsummiert
         let end = at[at.len() - 1];
+        ensure!(end < 100_000.0, "points: a track is at most 100 km long, this one has {:.0} km", end / 1000.0);
         let n = (end * 8.0).ceil() as usize;
         let mut sum = vec![0.0f64; n + 1];
         for i in 0..n {

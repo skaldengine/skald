@@ -31,7 +31,7 @@ impl World {
             let from = Vec3::from(b.pos);
             let mut s = SparkBurst { first: v.count, kind, pos: (from - at).into(), ..SparkBurst::new(b, age) };
             if v.kinds[kind as usize].lands() {
-                let hit = e.plane.stage.solids.ray(from.truncate(), Vec2::NEG_Y * DEEP, true);
+                let hit = e.plane.stage.solids.ray(from.truncate(), Vec2::NEG_Y * DEEP, true, 0);
                 s.low = hit.map_or(s.low, |h| from.y - at.y - h.0 * DEEP);
             }
             v.count += n;
