@@ -71,6 +71,11 @@ a = { set = "drygrass", size = 0.9, tint = [1.5, 1.15, 0.5] }
 sss = 0.3
 vary = 0.35
 wear = 0
+[simulation_saat]             # young grain
+a = { set = "himmel_wiese", size = 1.4, tint = [0.52, 0.86, 0.34] }
+sss = 0.2
+vary = 0.35
+wear = 0
 [simulation_kohl]
 a = { set = "himmel_wiese", size = 0.8, tint = [0.6, 1.0, 0.5] }
 sss = 0.2
@@ -95,10 +100,10 @@ a = { set = "stone", size = 0.4, tint = [0.75, 0.12, 0.08], bump = 0.2, rough = 
 a = { set = "cloth", size = 0.12, tint = [0.75, 0.52, 0.28], bump = 1.5 }
 # ---------------- People and animals
 [simulation_haut]
-a = { set = "cloth", size = 0.5, tint = [0.95, 0.66, 0.5], bump = 0.1, rough = 0.6 }
+a = { set = "simulation_putz", size = 1.5, tint = [1.05, 0.72, 0.56], bump = 0.05, rough = 0.6 }
 wear = 0
 [simulation_haar]
-a = { set = "cloth", size = 0.15, tint = [0.3, 0.19, 0.11] }
+a = { set = "simulation_putz", size = 0.5, tint = [0.33, 0.21, 0.12], bump = 0.6 }
 wear = 0
 [simulation_leder]
 a = { set = "cloth", size = 0.3, tint = [0.3, 0.18, 0.1], bump = 0.4 }
@@ -114,14 +119,14 @@ vary = 0.6
 a = { set = "cloth", size = 0.2, tint = [0.14, 0.1, 0.07] }
 # ---------------- Trees
 [simulation_laub]
-a = { set = "simulation_laub", size = 1, uv = true, tint = [0.66, 0.68, 0.62] }
+a = { set = "simulation_laub", size = 1, uv = true, tint = [0.86, 0.88, 0.78] }
 cutout = true
-sss = 0.4
+sss = 0.8
 vary = 0.45
 [simulation_laub_hell]
-a = { set = "simulation_laub", size = 1, uv = true, tint = [0.90, 0.84, 0.62] }
+a = { set = "simulation_laub", size = 1, uv = true, tint = [1.05, 0.98, 0.72] }
 cutout = true
-sss = 0.4
+sss = 0.8
 vary = 0.45
 # ---------------- Colours
 [simulation_putz_a]
@@ -193,5 +198,5 @@ cloth = true
 a = { set = "cloth", size = 0.4, tint = [0.20, 0.50, 0.26] }
 cloth = true
 [simulation_leinen]
-a = { set = "cloth", size = 0.4, tint = [1.10, 1.06, 0.96], bump = 0.25 }
+a = { set = "simulation_putz", size = 1.0, tint = [1.10, 1.06, 0.98], bump = 0.2 }
 cloth = true

@@ -6,6 +6,7 @@ use crate::{
     res::Resources,
 };
 use anyhow::Result;
+use rayon::prelude::*;
 use skald_gpu::{Accel, Buffer, Cmd, Gpu, TlasInstance};
 use std::sync::Arc;
 
@@ -28,7 +29,8 @@ impl World {
     pub fn record(&self, cmd: &Cmd, res: &Resources, s: &Scene, n: u64) {
         self.figures(cmd, res, s.skins, n);
         cmd.barrier();
-        let all: Vec<_> = (0..s.things.len()).filter(|k| s.casts(res, *k)).filter_map(|k| s.entry(res, k)).collect();
+        let each = (0..s.things.len()).into_par_iter().with_min_len(1024);
+        let all: Vec<_> = each.filter(|k| s.casts(res, *k)).filter_map(|k| s.entry(res, k)).collect();
         cmd.build_tlas(&self.tlas, &self.scratch, &all);
         cmd.barrier();
     }

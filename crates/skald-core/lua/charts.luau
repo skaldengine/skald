@@ -23,6 +23,31 @@ function C.short(v)
     if a >= 20 or a == math.floor(a) then return string.format("%.0f", v) end
     return string.format("%.2f", v)
 end
+-- Beschriftung des Rasters: so viele Stellen, dass sich zwei Linien unterscheiden
+local function tick(v, g)
+    local a = math.max(math.abs(v), g)
+    local k, unit = 1, ""
+    if a >= 1e6 then
+        k, unit = 1e6, "M"
+    elseif a >= 1e4 then
+        k, unit = 1e3, "k"
+    end
+    local places = math.clamp(math.ceil(-math.log10(g / k) - 1e-6), 0, 4)
+    return string.format(`%.{places}f`, v / k) .. unit
+end
+-- Was alle Namen vorne gemeinsam haben, sagt nichts: price.bread, price.grain → bread, grain
+local function plain_names(rows)
+    local lead = nil
+    for _, r in rows do
+        local own = r.name and string.match(r.name, "^(.+%.)[^.]+$")
+        if not own or lead and lead ~= own then return end
+        lead = own
+    end
+    if #rows < 2 or not lead then return end
+    for _, r in rows do
+        r.name = string.sub(r.name, #lead + 1)
+    end
+end
 -- Runde Zahl für das Raster
 local function step(span)
     local p = 10 ^ math.floor(math.log10(math.max(span, 1e-6) / 3))
@@ -67,6 +92,7 @@ function C.line(x, y, w, h, list, o)
         end
         table.insert(rows, s)
     end
+    plain_names(rows)
     if lo > hi then lo, hi = 0, 1 end
     if not o.min and lo > 0 and lo < hi * 0.5 then lo = 0 end
     if hi - lo < 1e-6 then lo, hi = lo - 0.5, hi + 0.5 end
@@ -77,7 +103,7 @@ function C.line(x, y, w, h, list, o)
     for v = math.ceil(lo / g) * g, hi, g do
         local py = y + tall - (v - lo) / (hi - lo) * tall
         ui:rect(x + 46, py, wide, 1, dim(C.ink, 0.12))
-        ui:text(x + 38, py + 5, C.short(v), { size = 14, align = 1, color = dim(C.ink, 0.6), spacing = 0 })
+        ui:text(x + 38, py + 5, tick(v, g), { size = 14, align = 1, color = dim(C.ink, 0.6), spacing = 0 })
     end
     local px = x
     for _, s in rows do

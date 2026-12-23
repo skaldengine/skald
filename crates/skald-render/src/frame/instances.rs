@@ -7,11 +7,12 @@ use crate::{
     view::{I_CUT, I_HOLES},
 };
 use glam::Vec3;
+use rayon::prelude::*;
 use skald_gpu::Cmd;
 use std::{collections::HashMap, sync::Arc};
 
 pub fn table(cmd: &Cmd, res: &Resources, c: &Camera, things: &[Instance], skins: &Skins) -> Vec<InstanceGpu> {
-    let mut paints = Paints { cmd, res, known: HashMap::new() };
+    let paints = paints(cmd, res, things);
     let pool = res.pool.as_ref().map_or(0, |b| b.addr);
     let entry = |i: &Instance| {
         let m = &res.meshes[i.mesh as usize];
@@ -29,7 +30,7 @@ pub fn table(cmd: &Cmd, res: &Resources, c: &Camera, things: &[Instance], skins:
             tint: i.tint,
             lod_bias: i.lod_bias,
             dissolve: i.dissolve,
-            materials: paints.table(i),
+            materials: i.paint.as_ref().map_or(m.gpu.materials, |p| paints[&(i.mesh, Arc::as_ptr(p) as usize)]),
             rt_first: skin.map_or(0, |s| if s.near { 0 } else { m.info.rt_far }),
             lod_error: skin.map_or(0.0, |s| s.error),
             channels: i.channels as u32,
@@ -42,7 +43,7 @@ pub fn table(cmd: &Cmd, res: &Resources, c: &Camera, things: &[Instance], skins:
             }),
         }
     };
-    things.iter().map(entry).collect()
+    things.par_iter().with_min_len(1024).map(entry).collect()
 }
 
 fn flags(i: &Instance, m: &GpuMesh, c: &Camera) -> u32 {
@@ -76,19 +77,13 @@ fn stretch(i: &Instance) -> f32 {
 }
 
 /// Umgefärbte Dinge bekommen eine eigene Materialtabelle, gleiche teilen sie sich
-struct Paints<'a> {
-    cmd: &'a Cmd,
-    res: &'a Resources,
-    known: HashMap<(u32, usize), u64>,
-}
-impl Paints<'_> {
-    fn table(&mut self, i: &Instance) -> u64 {
-        let (cmd, ids) = (self.cmd, &self.res.material_ids);
-        let g = &self.res.meshes[i.mesh as usize];
-        let Some(p) = &i.paint else { return g.gpu.materials };
-        *self.known.entry((i.mesh, Arc::as_ptr(p) as usize)).or_insert_with(|| {
+fn paints(cmd: &Cmd, res: &Resources, things: &[Instance]) -> HashMap<(u32, usize), u64> {
+    let (mut known, ids) = (HashMap::new(), &res.material_ids);
+    for (i, p) in things.iter().filter_map(|i| Some((i, i.paint.as_ref()?))) {
+        known.entry((i.mesh, Arc::as_ptr(p) as usize)).or_insert_with(|| {
             let id = |n: &String| ids.get(p.get(n).unwrap_or(n)).or(ids.get(n)).copied().unwrap_or(0);
-            cmd.data(&g.material_names.iter().map(id).collect::<Vec<u32>>())
-        })
+            cmd.data(&res.meshes[i.mesh as usize].material_names.iter().map(id).collect::<Vec<u32>>())
+        });
     }
+    known
 }

@@ -2,40 +2,44 @@
 use super::{Entity, World};
 use crate::scene::Kind;
 use glam::{Mat4, Vec3};
+use rayon::prelude::*;
 use skald_render::{I_LAMP, I_TERRAIN, I_WIND, Instance, MAX_INST};
 use std::collections::HashMap;
 
 impl World {
     pub(super) fn instances(&self, mesh: &HashMap<String, u32>, slot: &HashMap<u32, u32>) -> Vec<Instance> {
-        let mut out = vec![];
-        for e in &self.entities {
-            let Some(&m) = mesh.get(&e.model) else { continue };
-            let thin = self.thinned(e);
-            // 1 = an der Grenze, ab der das Ding verschwindet
-            let gone = if e.far > 0.0 { e.pos.distance(self.cam.pos) / (e.far * thin.1) } else { 0.0 };
-            if gone >= 1.0 || thin.0 <= 0.0 || self.hidden(e) {
-                continue;
-            }
-            let skinned = slot.get(&e.id).copied().filter(|_| e.char.is_some());
-            if e.char.is_some() && skinned.is_none() {
-                continue;
-            }
-            let mut i = self.instance(e, m, skinned);
-            if gone > 0.8 && !e.rt {
-                // Kurz vor der Grenze schrumpfen, sonst springt es ins Bild
-                i.xform *= Mat4::from_scale(Vec3::splat((1.0 - gone) * 5.0));
-            }
-            if thin.0 < 1.0 {
-                i.xform *= Mat4::from_scale(Vec3::splat(thin.0));
-            }
-            self.tune(e, &mut i);
-            out.push(i);
-        }
+        let one = |e: &Entity| self.shown(e, mesh, slot);
+        // Zehntausende Büsche und Steine gehen auf alle Kerne, ein Zimmer rechnet einer allein
+        let mut out: Vec<Instance> = self.entities.par_iter().with_min_len(1024).filter_map(one).collect();
         if let Some(l) = &self.sim {
             l.instances(self, mesh, &mut out);
         }
         self.nearest(&mut out);
         out
+    }
+    /// Ein Ding, wenn es im Bild sein kann
+    fn shown(&self, e: &Entity, mesh: &HashMap<String, u32>, slot: &HashMap<u32, u32>) -> Option<Instance> {
+        let thin = self.thinned(e);
+        // 1 = an der Grenze, ab der das Ding verschwindet
+        let gone = if e.far > 0.0 { e.pos.distance(self.cam.pos) / (e.far * thin.1) } else { 0.0 };
+        if gone >= 1.0 || thin.0 <= 0.0 || self.hidden(e) {
+            return None;
+        }
+        let m = *mesh.get(&e.model)?;
+        let skinned = slot.get(&e.id).copied().filter(|_| e.char.is_some());
+        if e.char.is_some() && skinned.is_none() {
+            return None;
+        }
+        let mut i = self.instance(e, m, skinned);
+        if gone > 0.8 && !e.rt {
+            // Kurz vor der Grenze schrumpfen, sonst springt es ins Bild
+            i.xform *= Mat4::from_scale(Vec3::splat((1.0 - gone) * 5.0));
+        }
+        if thin.0 < 1.0 {
+            i.xform *= Mat4::from_scale(Vec3::splat(thin.0));
+        }
+        self.tune(e, &mut i);
+        Some(i)
     }
     /// Weniger Bewuchs für schwache Karten: Größe und Reichweite, je 0 bis 1. In der Nähe bleibt alles stehen, weiter
     /// weg schrumpfen erst die einen, dann die anderen

@@ -93,16 +93,6 @@ spacing = 3.2
 height = [1.6, 90]
 wind = true
 far = 900
-[[scatter]]              # between the fields
-models = ["simulation_linde_0", "simulation_linde_1", "simulation_busch", "simulation_obst_0"]
-count = 2600
-seed = 4
-center = [0, -20]
-radius = [425, 800]
-spacing = 5
-clump = 0.75
-height = [1.6, 60]
-wind = true
 [[scatter]]              # poplars along the river
 models = ["simulation_pappel", "simulation_pappel", "simulation_busch", "simulation_linde_1"]
 count = 420

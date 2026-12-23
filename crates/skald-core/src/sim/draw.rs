@@ -118,9 +118,9 @@ impl Living {
     fn houses(&self, w: &World, t: &Town, mesh: Mesh, out: &mut Vec<Instance>) {
         let h = &self.sim.stage.tables[HOUSES];
         let looks: Vec<Vec<u32>> = t.list.works.iter().map(|k| ids(&k.desc.looks, mesh)).collect();
-        for r in h.each() {
+        let one = |r: usize| {
             let all = &looks[h.u(KIND)[r] as usize];
-            let Some(m) = all.get(h.u(LOOK)[r] as usize % all.len().max(1)) else { continue };
+            let m = all.get(h.u(LOOK)[r] as usize % all.len().max(1))?;
             let mut i = Instance::new(*m, self.house_at(w, Vec2::new(h.f(X)[r], h.f(Z)[r]), h.f(HEADING)[r]));
             i.variation = (h.u(LOOK)[r] >> 8 & 1023) as f32 / 1023.0;
             i.id = 0;
@@ -135,8 +135,9 @@ impl Living {
             if let Some(c) = self.tone(r) {
                 i.tint = [c[0], c[1], c[2], 0.75];
             }
-            out.push(i);
-        }
+            Some(i)
+        };
+        out.par_extend((0..h.rows()).into_par_iter().with_min_len(256).filter(|r| h.is_live(*r)).filter_map(one));
     }
     /// Licht in den Fenstern: wenn es dunkel ist und jemand wach. Nicht alle machen es zugleich an
     fn lit(&self, t: &Town, house: usize) -> f32 {
@@ -234,25 +235,27 @@ impl Living {
     fn wagons(&self, w: &World, t: &Town, mesh: Mesh, part: f32, out: &mut Vec<Instance>) {
         let Some(l) = &self.looks.cart else { return };
         let (pose, c) = (Pose::new(l, mesh), &self.sim.stage.tables[CARTS]);
-        let was: HashMap<u32, (Vec2, Vec2)> =
-            t.wagons(&self.sim.stage, part - self.moved).into_iter().map(|(r, p, d, _)| (r, (p, d))).collect();
-        for (r, p, d, way) in t.wagons(&self.sim.stage, part) {
+        // Beide Male stehen dieselben Karren in derselben Reihe
+        let was = t.wagons(&self.sim.stage, part - self.moved);
+        let now = t.wagons(&self.sim.stage, part);
+        let one = |((r, p, d, way), (_, q, e, _)): ((u32, Vec2, Vec2, f32), (u32, Vec2, Vec2, f32))| {
             let loaded = c.u(TASK)[r as usize] == BRING;
-            let Some(m) = pose.at(Some(way), 0.0, loaded) else { continue };
+            let m = pose.at(Some(way), 0.0, loaded)?;
             let edge = c.u(EDGE)[r as usize];
             let high = |p: Vec2| {
                 let y = self.bridges.under(&self.sim, edge, p).unwrap_or_else(|| w.ground(p.x, p.y));
                 Vec3::new(p.x, y, p.y)
             };
-            let old = was.get(&r).copied().unwrap_or((p, d));
-            let (now, was) = ((high(p), turn(d)), (high(old.0), turn(old.1)));
+            let (now, was) = ((high(p), turn(d)), (high(q), turn(e)));
             let luck = r.wrapping_mul(0x9E37_79B1);
             let id = super::code(CARTS, c.id(r as usize));
             let (size, near) = (Self::size(&l.desc, luck), now.0.distance_squared(w.cam.pos) < (2.0 * SHADE).powi(2));
             let mut i = self.put(l, Stand { mesh: m, id, now, was, size, luck, near });
             i.xform = tilt(w, i.xform, p, d);
-            out.push(i);
-        }
+            i.prev = tilt(w, i.prev, q, e);
+            Some(i)
+        };
+        out.par_extend(now.into_par_iter().zip(was).with_min_len(256).filter_map(one));
     }
 }
 fn ids(v: &[String], mesh: Mesh) -> Vec<u32> {

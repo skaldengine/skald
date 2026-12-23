@@ -16,7 +16,7 @@ local INK, GOLD, SOFT = { 0.95, 0.92, 0.85, 1 }, { 0.98, 0.78, 0.42, 1 }, { 0.95
 local sails = {}
 local shown, panel, hour = nil, "", 9
 local skip = nil -- Bis zu dieser Zeit läuft die Stadt für ein Bild schnell vor
-local after = nil -- und danach geschieht das
+local after = nil -- und danach geschieht das. Gibt es Stunden zurück, laufen auch die noch schnell
 local plain = false -- ohne Bedienung, für Bilder und Filme
 
 function start()
@@ -39,8 +39,8 @@ function pose(o)
 end
 
 function panel_figures()
-    panel = "figures"
-    sim:show("mood")
+    panel, shown = "figures", "mood"
+    sim:show(shown)
     sim.speed = 100
 end
 
@@ -75,8 +75,10 @@ end
 local wait_dress = 0
 function tick(dt)
     if skip and sim.time >= skip then
-        skip, sim.speed = nil, 1
-        if after then after() end
+        local more = after and after()
+        after = nil
+        skip = more and sim.time + more * 100
+        sim.speed = if skip then 100 else 1
         hour = sim.hour
     end
     wait_dress -= dt

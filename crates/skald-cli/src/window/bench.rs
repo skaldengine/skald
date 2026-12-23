@@ -58,6 +58,8 @@ impl Bench {
             "fps": r2(1000.0 / avg(|f| f.real).max(1e-3)), "fps_1_percent_low": r2(1000.0 / low.max(1e-3)),
             "median_ms": r2(mid), "slowest_frame_ms": r2(t.first().map_or(0.0, |f| f.real)),
             "cpu_ms": r2(avg(|f| f.step)), "draw_ms": r2(avg(|f| f.draw)), "gpu_ms": r2(avg(|f| f.gpu)),
+            // Davon hat das Programm nur auf die Karte gewartet
+            "wait_ms": r2(avg(|f| f.wait)),
             "render_scale": r2(avg(|f| f.scale)),
             // Mit Zwischenbildern kommt das gezeichnete Bild einen halben Abstand später
             "input_to_picture_ms": self.watch.as_ref().map(|w| r2(w.mean() + self.pacing().map_or(0.0, |p| p.0))),

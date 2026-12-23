@@ -40,16 +40,21 @@ fn a_hundred_thousand() {
     let mut s = Sim::new(SimDesc::read(&files, &set).unwrap(), &Flat, 5).unwrap();
     let n = |s: &Sim, t: usize| s.stage.tables[t].count();
     println!("{} people, {} buildings after {:.1} s", n(&s, PEOPLE), n(&s, HOUSES), at.elapsed().as_secs_f32());
-    let mut all = vec![];
+    let (mut all, mut slow) = (vec![], vec![]);
     for _ in 0..s.clock.per_day() {
         let at = Instant::now();
         s.step();
         all.push(at.elapsed().as_secs_f32() * 1000.0);
+        slow.push((all[all.len() - 1], s.clock.tick, s.town.as_ref().unwrap().spent));
+    }
+    slow.sort_by(|a, b| b.0.total_cmp(&a.0));
+    for (ms, tick, part) in &slow[..6] {
+        println!("{ms:.1} ms at tick {tick}, people, carts, houses, rest: {:?}", part.map(|n| n as f32 / 1e6));
     }
     let mean = all.iter().sum::<f32>() / all.len() as f32;
     all.sort_by(f32::total_cmp);
     let part = |k: f32| all[(all.len() as f32 * k) as usize];
     println!("ms per step: mean {mean:.2}, half below {:.2}, 99 % below {:.2}", part(0.5), part(0.99));
-    println!("longest {:.2}, {} carts, {:?}", all[all.len() - 1], n(&s, CARTS), s.town.as_ref().unwrap().spent);
+    println!("{} carts", n(&s, CARTS));
     assert!(n(&s, PEOPLE) > 90_000);
 }
