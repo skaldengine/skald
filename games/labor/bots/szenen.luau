@@ -41,7 +41,8 @@ return function(dt)
         local moved, lamp = dist(cart.pos, start), dist(at, lamp_start)
         if moved < 3 then fail(`the cart moved only {moved} m`) end
         if lamp < 2 then fail(`the lamp of the cart moved only {lamp} m`) end
-        if math.abs(dist(at, cart.pos) - 2.05) > 0.15 then fail("the lamp fell off the cart") end
+        local gap = vector.magnitude(at - cart.pos) -- dist() leaves the height out
+        if math.abs(gap - 2.05) > 0.15 then fail(`the lamp is {gap} m away from the axle, not 2.05 m`) end
         pass(`village complete, barrel holds, cart {math.floor(moved)} m away`)
     end
     local d, ahead = vector.normalize(flat(barrel.pos - hero.pos)), vector.normalize(flat(cam.target - cam.pos))
