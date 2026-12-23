@@ -2,7 +2,8 @@
 -- schreibt die Engine selbst auf. on("saving", f): vorher noch etwas in store ablegen.
 local S = { played = store._played or 0, holds = 0, every = 0, last = 0, notice = 0 }
 local rules = _saves.rules()
-local wait_for_auto = nil
+-- Was auf eine ruhige Stelle wartet: von selbst, und der Rückkehrpunkt. Einer verdrängt den anderen nicht
+local waiting = {}
 
 local function put(slot, o)
     emit("saving", { slot = slot })
@@ -21,9 +22,9 @@ end
 function S.write(slot, o) put(slot, o or {}) end
 
 -- Automatisch, reihum auf mehreren Plätzen. Wartet, bis keine Zwischenszene und kein Gespräch mehr läuft
-function S.auto(name) wait_for_auto = { name = name } end
+function S.auto(name) waiting.auto = { name = name } end
 -- Ab hier geht es nach einer Niederlage weiter: save.retry()
-function S.checkpoint(name) wait_for_auto = { name = name, slot = "checkpoint" } end
+function S.checkpoint(name) waiting.point = { name = name, slot = "checkpoint" } end
 function S.retry()
     if S.exists("checkpoint") then S.load("checkpoint") else world:load(world.scene) end
 end
@@ -91,10 +92,10 @@ end
 on_tick(function(_, real)
     if time.scale > 0 then S.played += real end
     S.notice = math.max(S.notice - real, 0)
-    if S.every > 0 and S.played - S.last > S.every then S.auto() end
-    if wait_for_auto and S.holds == 0 and world.fade > 0.5 then
-        local a = wait_for_auto
-        wait_for_auto = nil
+    if S.every > 0 and S.played - S.last > S.every and not waiting.auto then S.auto() end
+    local a = waiting.point or waiting.auto
+    if a and S.holds == 0 and world.fade > 0.5 then
+        waiting[if a.slot then "point" else "auto"] = nil
         S.notice = 2.4
         put(a.slot or next_auto(), { name = a.name, auto = true })
     end
