@@ -134,4 +134,4 @@ What follows from it:
 - **A changed shader** takes some seconds, a changed value none.
 - **`move`**: shadows and reflections follow for the 48 nearest parts of things within 40 m, up to 200,000 triangles. Beyond that, and for copies from [`[[scatter]]`](scene-format.md) without `collide`, they show the shape at rest. Physics does not know about it either. Triangles stay whole: a coarse mesh moves coarsely, and at hard edges, where a corner has two normals, moving along the normal opens a gap. Move along `p.world - p.at` or a fixed direction there.
 - **`hole`**: seen by the picture, the sun, lamps, reflections and bounced light. Rain, contact with the ground and particles that hit something take the surface as closed.
-- Not together with `glass`, `veil`, `decal`, `fur` or a `special` for ground, skin, eyes, teeth, hair, roads and paint. Not `relief` together with `move` or `hole`.
+- Not together with `glass`, `veil`, `decal`, `fur` or a `special` for ground, skin, eyes, teeth, hair, roads and paint, and not for the [ground of a landscape](land.md#ground). Its plants and models take one. Not `relief` together with `move` or `hole`.

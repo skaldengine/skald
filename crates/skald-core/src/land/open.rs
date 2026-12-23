@@ -127,6 +127,12 @@ impl Assets {
         let mut out = vec![];
         for n in self.list("lands", "toml") {
             for g in self.land_desc(&n)?.ground {
+                ensure!(
+                    !g.material.contains_key("shader"),
+                    "lands/{n}.toml, [[ground]] '{}', material: the ground of a landscape does not take a shader of the \
+                     game. Remove `shader`, or lay a model with that material on the ground",
+                    g.name
+                );
                 let mut a: LayerDesc = toml::Value::Table(g.material)
                     .try_into()
                     .with_context(|| format!("lands/{n}.toml, [[ground]] '{}', material", g.name))?;
