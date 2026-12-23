@@ -88,6 +88,10 @@ pub struct Driver {
 }
 
 impl Vehicle {
+    /// So weit ist das Lenkrad nach rechts gedreht, Bogenmaß
+    pub fn wheel_turn(&self) -> f32 {
+        cabin::turned(&self.make.desc, &self.car)
+    }
     /// Alle Dinge, die am Auto hängen
     pub fn things(&self) -> impl Iterator<Item = u32> {
         let fixed = self.wheels.into_iter().chain(self.calipers).chain(self.cabin.things());

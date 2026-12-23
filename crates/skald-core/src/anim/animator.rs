@@ -219,6 +219,11 @@ impl Animator {
             return self.solve_bones(i, dt, ground, probe);
         }
         let rig = self.rig.clone();
+        let mut own = None;
+        if let Some(h) = self.steer(rig.unit() * i.scale, dt).filter(|_| i.hold.is_none()) {
+            own = Some(Input { hold: Some(h), ..i.clone() });
+        }
+        let i = own.as_ref().unwrap_or(i);
         let leib = i.hold.filter(|h| !h.walks);
         let ry = leib.map_or_else(|| Quat::from_rotation_y(i.yaw.to_radians()), |h| h.body);
         let f = Frame { rig: &rig, i, dt, ground, probe, u: rig.unit() * i.scale, ry };

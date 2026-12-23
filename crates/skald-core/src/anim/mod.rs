@@ -32,6 +32,7 @@ mod side;
 mod skin;
 mod torso;
 mod tread;
+mod wheel;
 
 pub use animator::{Animator, Footfall, Input, Line};
 pub use beast::{BeastDesc, Plan, SeatDesc, parse as parse_beast};
@@ -49,3 +50,4 @@ pub use saddle::Ride;
 pub use shift::shift_bone;
 pub use side::{Fists, Grasp, Side};
 pub use tread::Probe;
+pub use wheel::Rim;
