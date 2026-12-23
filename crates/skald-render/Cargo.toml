@@ -8,6 +8,7 @@ edition.workspace = true
 # Umrisse, Raster und Auswahl per Pixel für den Editor
 editor = []
 [dependencies]
+skald-work.workspace = true
 skald-gpu.workspace = true
 skald-asset.workspace = true
 anyhow.workspace = true

@@ -12,6 +12,7 @@ path = "src/main.rs"
 default = ["dev"]
 dev = ["dep:notify", "dep:skald-editor", "dep:skald-edit"]
 [dependencies]
+skald-work.workspace = true
 skald-files.workspace = true
 skald-gpu.workspace = true
 skald-asset.workspace = true

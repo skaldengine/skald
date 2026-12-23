@@ -39,7 +39,7 @@ end
 | Result | `x`, `y`, `look_x`, `look_y` and every action as `true` |
 | `pass(text)`, `fail(text)` | End the test |
 
-`skald test` runs all bots side by side, as fast as the processor allows and without drawing. `skald test <bot>` runs one. A bot also fails if a script reports an error, if the time runs out, or after ten minutes of real time.
+`skald test` runs all bots side by side, as fast as the processor allows and without drawing. `skald test <bot>` runs one. As many run at the same time as there are cores and free memory for, `--jobs 2` allows at most two. The result shows what one step cost on average, and a game can [limit that](performance.md#limits-for-a-scene). A bot also fails if a script reports an error, if the time runs out, or after ten minutes of real time.
 
 A press counts only when a key goes down. A bot that wants to attack repeatedly has to let go in between, as in the example.
 

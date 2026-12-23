@@ -12,6 +12,7 @@ Skald is about 17,000 lines of Rust, Slang and Luau. It targets one kind of game
 | Crate | Responsibility |
 |---|---|
 | `skald-files` | The one way to read files: loose in the project, from pack files in a finished game. Also writes the packs. |
+| `skald-work` | The processor: measures parts of a frame, spreads work over the cores, holds limits and the history of measurements. Knows nothing about games. |
 | `skald-gpu` | A thin Vulkan 1.3 layer over `ash`: memory, bindless resources, automatic image transitions, acceleration structures, pipelines with hot reload, GPU timing |
 | `skald-asset` | Cooks source meshes and PNG textures into GPU-ready files |
 | `skald-render` | The frame: resources, passes, limits, quality settings |
@@ -21,7 +22,7 @@ Skald is about 17,000 lines of Rust, Slang and Luau. It targets one kind of game
 | `skald-edit` | Edits the text files of a game without touching what nobody changed: things with stable numbers, undo, merging with changes from outside. Used by `skald scene`, not part of a finished game. |
 | `skald-cli` | The `skald` binary: window, dev mode, commands, tests, packaging, MCP server |
 
-Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-core` also uses `skald-sound`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. The shaders are in `shaders/`.
+Dependencies point one way: `skald-cli` → `skald-edit` → `skald-core` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-core` also uses `skald-sound`, and everything may use `skald-work`. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. The shaders are in `shaders/`.
 
 Third-party libraries cover the parts that are not specific to this engine: `rapier3d` for physics, `cpal`, `symphonia` and `libopus` for reaching the sound device and unpacking sound files, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads.
 
@@ -167,6 +168,29 @@ Characters are not physics bodies. They are capsules that slide along colliders 
 The navigation mesh is built from the same colliders and height maps, in tiles of 16 m: solid things become columns of cells, cells a body fits on become areas, areas become polygons. Tiles are stored under a hash of everything they were made of. While the game runs, changed tiles are rebuilt on other threads and put in a fixed number of frames later, so that a recording gives the same result on every machine. For the same reason all budgets count work, not time: at most 3,000 polygons are searched per frame, the rest of the requests wait. See [Characters that think](ai.md).
 
 Animation clips describe where hands, feet, hips and blade are. The engine solves arms and legs with inverse kinematics, puts feet on the ground, and adds walking, breathing, leaning, looking and hit reactions procedurally. Cloaks and skirts are cloth simulations on bone chains. See [Animation](animation.md).
+
+## Work on the processor
+
+Two things in `skald-work` are meant for every part of the engine.
+
+**Measuring.** `part!("physics")` measures the rest of the block it stands in. Parts nest, the same name twice in one parent adds up, and `skald perf cpu`, `skald test`, `--bench` and the search for hitches all read them. On a thread that nobody watches it is one comparison.
+
+```rust
+use skald_work::part;
+
+part!("poses");              // until the end of this block
+let _other = skald_work::enter("faces");   // the same with a value, ends with drop
+```
+
+**Spreading.** `rayon` is right for loading, where a job takes milliseconds. Within a frame a job takes microseconds, and a thread that waits for others must not pick up a piece of loading meanwhile. For that there is a small pool of its own, at most seven helpers that stay awake for a moment after each job:
+
+```rust
+skald_work::each(len, grain, |k| …);                   // f(k) for all k, `grain` at a time
+skald_work::each_with(&mut characters, 1, |k, c| …);   // each gets its own thing, mutably
+let (a, b) = skald_work::join(|| …, || …);             // both at the same time
+```
+
+All three return when everything is done, may borrow from the caller, and compute on the calling thread too. Rules that keep the same recording giving the same result: what happens to one thing depends only on that thing and on what nobody changes meanwhile. No random numbers, no sums over all in the order of arrival. Collect results by number and add them up afterwards. Never hold a lock while calling one of them. `skald test` plays each bot on one core, there they run one after the other: a bot and a window must agree anyway.
 
 ## Settings of the player
 

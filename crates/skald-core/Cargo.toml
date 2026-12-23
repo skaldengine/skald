@@ -5,6 +5,7 @@ license.workspace = true
 repository.workspace = true
 edition.workspace = true
 [dependencies]
+skald-work.workspace = true
 skald-files.workspace = true
 skald-asset.workspace = true
 skald-render.workspace = true

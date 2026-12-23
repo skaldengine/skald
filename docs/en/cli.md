@@ -76,7 +76,7 @@ Play as players see it. No reloading, no developer keys except the overlay.
 | `--mute` | off | No sound |
 | `--set KEY=VALUE` | | Start with this [setting](settings.md), for example `graphics.upscaler=fsr`. May be repeated. The saved settings are then neither read nor written |
 | `--bot NAME` | | Let a bot from `bots/` play. Its scene is used unless `--scene` names another. |
-| `--bench SECONDS` | | Measure that long, print the result as JSON, then quit: frame rate, 1 % low, CPU and GPU time, render scale, time from input to picture, and the slowest frames with what they spent their time on. Use it with `--no-vsync`. |
+| `--bench SECONDS` | | Measure that long, print the result as JSON, then quit: frame rate, 1 % and 0.1 % low, processor time per part, memory, time until the first picture, CPU and GPU time, render scale, time from input to picture, and the slowest frames with what they spent their time on. Use it with `--no-vsync`. |
 
 ### `skald dev`
 
@@ -174,9 +174,9 @@ Computes the sound of a scene without loudspeakers and without a graphics card, 
 
 Checks all files and starts every scene. No graphics card needed. Gives a hint about scene files that have grown too long. See [Testing](testing.md#skald-check).
 
-### `skald test [bot]`
+### `skald test [bot] [--jobs N]`
 
-Runs the bots in `bots/`. No graphics card needed. See [Bots](testing.md#bots).
+Runs the bots in `bots/`, `--jobs` limits how many at the same time. Compares what a step costs with [`budget.toml`](performance.md#limits-for-a-scene). No graphics card needed. See [Bots](testing.md#bots).
 
 ### `skald doctor [--report]`
 
@@ -327,7 +327,7 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 | `settings [KEY] [VALUE]` | The [options of the player](settings.md): all, one page (`graphics`) or one (`graphics.water high`). `keys.dodge KeyC,Space` changes keys, `--reset` brings back defaults. |
 | `story [FILTER]` | Facts, quests, bag, skills, codex, the running conversation and its answers. `--changed`: only facts that differ from their first value. See [Story](quests.md). |
 | `save list`, `save show SLOT` | [Saved games](saving.md#commands), also `write`, `load`, `delete` |
-| `perf` | Measures GPU time per pass. View options, `--frames` (90), `--memory`. See [Performance](performance.md#reading-skald-perf). `perf hitches [NR]` lists [frames that took too long](performance.md#stutters) and works without dev mode. |
+| `perf` | Measures GPU time per pass. View options, `--frames` (90), `--memory`. See [Performance](performance.md#reading-skald-perf). `perf cpu`, `perf scripts` and `perf memory` show [processor](performance.md#processor) and memory, `perf budget [--write 1]` compares with the [limits of the scene](performance.md#limits-for-a-scene), `perf history` shows [earlier measurements](performance.md#history) and works without dev mode. `perf hitches [NR]` lists [frames that took too long](performance.md#stutters) and works without dev mode. |
 
 Keys for `set` and `variants`:
 
