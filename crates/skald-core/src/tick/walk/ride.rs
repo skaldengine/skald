@@ -14,6 +14,7 @@ impl World {
         self.track_colliders();
         let mut moved = self.phys.moved();
         moved.extend_from_slice(self.phys.rolled());
+        moved.sort_by_key(|m| m.id);
         let dt = self.dt.max(1e-3);
         let mut k = 0;
         while let Some(i) = self.entities.next(k, CHAR) {
@@ -26,7 +27,8 @@ impl World {
             if on == 0 || on == e_id {
                 continue;
             }
-            let Some(m) = moved.iter().find(|m| m.id == on).copied().or_else(|| self.phys.belt(on)) else { continue };
+            let m = moved.get(moved.partition_point(|m| m.id < on)).filter(|m| m.id == on).copied();
+            let Some(m) = m.or_else(|| self.phys.belt(on)) else { continue };
             let to = m.carry(e.pos);
             if to.distance(e.pos) > JUMP {
                 continue;
@@ -48,6 +50,7 @@ impl World {
         }
     }
     fn shove(&mut self) {
+        let by = self.phys.pushers();
         let mut k = 0;
         while let Some(i) = self.entities.next(k, CHAR) {
             k = i + 1;
@@ -59,7 +62,7 @@ impl World {
                 continue;
             }
             let b = c.build(id, scale);
-            let out = self.phys.shove(&b, e.pos);
+            let out = self.phys.shove(&b, e.pos, &by);
             if out != Vec3::ZERO {
                 e.pos = self.phys.slide(&b, e.pos, out);
             }
