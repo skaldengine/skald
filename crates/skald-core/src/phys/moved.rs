@@ -20,7 +20,9 @@ impl Moved {
 }
 impl Phys {
     pub fn note(&mut self, id: u32, from: (Vec3, Quat), to: (Vec3, Quat)) {
-        self.moved.extend(self.fixed.get(&id).map(|h| Moved { handle: *h, id, from, to }));
+        let ruin = self.ruins.get(&id).and_then(|h| self.w.bodies.get(*h)).map(|b| b.colliders()).unwrap_or_default();
+        let own = self.fixed.get(&id).into_iter().chain(ruin);
+        self.moved.extend(own.map(|h| Moved { handle: *h, id, from, to }));
     }
     pub fn moved(&self) -> Vec<Moved> {
         self.moved.clone()

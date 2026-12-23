@@ -391,7 +391,7 @@ inside = "glass_edge"
 
 Give the entity a thin box as `collider`. `e:smash(hit.pos, hit.dir * 3)` breaks it, and so does whatever is thrown at it. A model that contains the frame too needs `parts = true`; closed parts of it are not thickened.
 
-What still stands stays solid for characters, rays and the [navigation mesh](ai.md): a hole in a wall becomes a way through it.
+What still stands stays solid for characters, rays and the [navigation mesh](ai.md): a hole in a wall becomes a way through it. If a script moves the entity, what still stands goes along and carries whoever stands on it. Loose rubble stays where it lies.
 
 ## Cloth
 
