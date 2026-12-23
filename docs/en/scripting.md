@@ -179,6 +179,7 @@ Read and write:
 | `glow`, `snow`, `tint` | As in the scene file. `tint` is a list of four numbers. |
 | `dissolve` | 0 = solid, 1 = gone. The surface breaks up in patches. |
 | `power` | Power of the entity's light |
+| `channels` | [Light channels](lights.md#channels) it listens to, a list of numbers |
 | `wet` | 0 = dry, 1 = soaked. Characters get wet in [rain](weather.md#what-gets-wet-and-white) and up to the waterline in water, and dry again. |
 | `climb` | As in the scene file: true, false or nil |
 | `fire`, `fire_tint` | Power of its fire, and its tint as a vector |
@@ -196,6 +197,7 @@ Read only: `id`, `alive`, `tags`, `forward`, `right`, and `smooth_pos`: like `po
 | `e:collider(on)` | Switch the collider off or on again. It comes back where the entity is now. |
 | `e:attach(other, where, offset, rot)` | Hang the entity on another one |
 | `e:detach()` | |
+| `e:light{ kind, power, … }` | Change some keys of its [lamp](lights.md), or give it one. Returns all keys. `e:light(false)` removes it. |
 
 `where` is a bone name, `"weapon"` (becomes the character's weapon), `"hand"` (right), `"hand_links"` (left), or nil for the entity's origin.
 

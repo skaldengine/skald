@@ -80,7 +80,9 @@ impl World {
         for p in w.scene.place.clone() {
             let first = w.entities.len();
             w.place(&p).with_context(|| format!("{}, [[place]]", p.origin().map_or("".into(), |o| o.to_string())))?;
-            born.extend(w.entities[first..].iter().map(|e| (e.id, key_at(&e.model, e.pos))));
+            // Der Ort aus der Datei, wie bei `[[entity]]`: Ein Spielstand passt auch noch, wenn der Boden sich hebt
+            let rows = w.entities[first..].iter().zip(&p.rows);
+            born.extend(rows.map(|(e, r)| (e.id, key_at(&e.model, r.pos))));
         }
         for s in w.scene.scatter.clone() {
             let first = w.next;
@@ -153,6 +155,7 @@ impl World {
             speech: a.speech()?,
             models: grounds(a, &mats),
             materials: mats.into_iter().map(|m| m.0).collect(),
+            pictures: a.lamp_pictures(),
             chars: HashMap::new(),
             next: 1,
             scene,
