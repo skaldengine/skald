@@ -32,6 +32,7 @@ Cell cell_at(Live* l, int2 c) {
 /// Spiegel aus 16 Zellen. Hinter einer Wand liegt anderes Wasser: Es zählt nur, was über nasse Zellen zu erreichen ist
 Pond smooth_pond(Live* l, float2 p) {
     Pond o = {};
+    p = side_of(l, p);
     float2 u = (p - l->corner) / l->cell - .5;
     int2 c = int2(floor(u));
     float2 f = u - float2(c);
@@ -101,8 +102,8 @@ void swash_foam(uint3 id: SV_DispatchThreadID) {
     float4 old = known ? T2[pc.c].Load(int3(int2(o), 0)) : float4(0, 0, -99, 0);
     bool wet = lv.y > .004;
     // Was gerade erst ins Bild kommt, sieht aus, als wäre dort schon länger Brandung
-    float2 guess = float2(st.z * .6, saturate(smoothstep(2.2, .3, lv.y) * .75 + st.z) * smoothstep(.25, .75, fbm3(float3(at * .35, 3), 3)))
-        * saturate(length(st.xy) * 1.5) * float(wet);
+    float fleck = smoothstep(.25, .75, fbm3(float3(at * .35, 3), 3)) * saturate(smoothstep(2.2, .3, lv.y) * .75 + st.z);
+    float2 guess = float2(st.z * .6, fleck) * saturate(length(st.xy) * 1.5) * float(wet);
     float2 foam = known ? T2[pc.c].SampleLevel(S_LINEAR, (q + .5) / n, 0).xy : guess;
 
     float src = st.z * 9;
