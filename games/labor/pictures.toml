@@ -17,3 +17,23 @@ at = 1
 cam = [9.5, 2.4, 26.5]
 target = [12.6, 1.1, 17]
 fov = 52
+# Settings
+[[picture]]
+name = "einstellungen_court"
+scene = "einstellungen"
+at = 2
+eval = "require('skald/menu').close()"
+cam = [-6.4, 1.9, 11.4]
+target = [0.2, 2.2, 0]
+fov = 50
+[[picture]]
+name = "einstellungen_menu"
+scene = "einstellungen"
+at = 2
+eval = "require('skald/menu').settings({ tab = 'graphics' })"
+ui = true
+[[picture]]
+name = "einstellungen_title"
+scene = "einstellungen"
+at = 3
+ui = true
