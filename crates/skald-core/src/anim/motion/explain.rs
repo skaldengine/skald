@@ -50,6 +50,9 @@ impl Animator {
             "fade_left": two(m.inertia.left()),
             "feet": [foot(0), foot(1)],
         });
+        if let Some(l) = self.life.explain() {
+            j["life"] = l;
+        }
         if let Some(a) = &self.aim {
             j["aim"] = json!({ "side": two(self.aims.x), "up": two(self.aims.y), "weight": two(a.w) });
         }

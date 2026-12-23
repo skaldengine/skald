@@ -9,6 +9,9 @@ fn mistakes_are_named() {
     assert!(e("[thing.a]\nmatch = \"tag:x\"\nsend = [\"size\"]").contains("size"));
     assert!(e("[thing.a]\nmatch = \"tag:x\"\nfields = { h = \"0..\" }").contains("fields.h"));
     assert!(e("[thing.a]\nmatch = \"tag:x\"\nfor = \"team\"").contains("team"));
+    assert!(e("[thing.a]\nmatch = \"tag:x\"\nopen = [\"team\"]").contains("sight"));
+    assert!(e("[thing.a]\nmatch = \"tag:x\"\nsight = true\nopen = [\"team\"]").contains("no 'team'"));
+    assert!(e("model = \"rollback\"\n[thing.a]\nmatch = \"tag:x\"\nsight = true").contains("sight"));
     assert!(e("[message.join]").contains("already"));
     assert!(e("with = [\"mach\"]").contains("match"));
     let own = Rules::parse("with = [\"match\"]\n[message.match_kit]\nfrom = \"client\"").unwrap();

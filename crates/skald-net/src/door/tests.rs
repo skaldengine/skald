@@ -263,6 +263,13 @@ fn banned_and_crowding_addresses_stay_outside() {
     assert_eq!(s.host.0.name(0), Some("Ada"));
 }
 #[test]
+fn texts_of_strangers_cannot_pretend() {
+    assert_eq!(super::tidy(" <gold>Host\u{202e}</gold>\n"), "‹gold>Host‹/gold>");
+    assert_eq!(super::tidy("\u{200b}"), "Player");
+    let said = "a\nb\u{7} <3 \u{202e}c";
+    assert_eq!(super::clean(said.into()), "a\nb <3 c");
+}
+#[test]
 fn games_can_be_found() {
     let air = Air::new(1, Quality::default());
     let (mut h, mut w, mut me) = (Host::new(rules(4)), air.wire(addr(1)), air.wire(addr(2)));

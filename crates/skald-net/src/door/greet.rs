@@ -1,5 +1,5 @@
 //! Die Pakete vor einer Verbindung: anklopfen, Keks, Annahme, Absage, und die Suche nach Spielen.
-use super::plain;
+use super::{bare, plain};
 use crate::{
     bits::{Bad, Got, Reader, Writer},
     line::MTU,
@@ -16,7 +16,7 @@ pub const TELL: u8 = 0x15;
 pub const WAVE: u8 = 0x16;
 const MAGIC: [u8; 4] = *b"SKLD";
 /// Fassung dieser Pakete und aller danach
-pub const VERSION: u8 = 3;
+pub const VERSION: u8 = 5;
 /// Eine Frage ist nie kürzer als ihre Antwort
 const PADDED: usize = 600;
 
@@ -103,7 +103,7 @@ impl Info {
     }
     pub fn read(r: &mut Reader) -> Got<Self> {
         Ok(Self {
-            name: plain(&r.text(64)?),
+            name: bare(&r.text(64)?),
             scene: plain(&r.text(64)?),
             players: r.get(8)? as u8,
             most: r.get(8)? as u8,

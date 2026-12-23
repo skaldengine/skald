@@ -8,11 +8,10 @@ use super::{
         torso::reach,
         tread::Probe,
     },
-    PoseSource, Single,
+    PoseSource, RigMap, Single,
     mixer::Motion,
     source::{Drive, Limb, SoleState},
 };
-use crate::scene::quat_deg;
 use glam::{Quat, Vec3};
 use skald_asset::motion::{Human as H, Spot};
 
@@ -43,6 +42,7 @@ impl Animator {
             grounded: !i.airborne,
             up: i.go.up / u,
             aim: self.aims,
+            brisk: self.life.brisk(),
             ..Drive::default()
         };
         m.drive(place, d, u, busy, self.fresh);
@@ -66,7 +66,11 @@ impl Animator {
         let cut = m.take_cut();
         let mut now = std::mem::take(&mut m.now);
         m.inertia.smooth(&mut now, if self.fresh { None } else { cut }, dt);
-        self.add_life(&f, &mut now, look);
+        let stands = match &legs {
+            Legs::Soles(s) => s.map(|s| s.down),
+            _ => [true; 2],
+        };
+        self.add_life(&f, &mut now, look, (stands, key.is_some()));
         if m.led() {
             m.body.tilt(&mut now, dt, !f.i.airborne);
         }
@@ -76,13 +80,15 @@ impl Animator {
             Legs::Soles(s) if !f.i.airborne => Some(self.plant(&f, &m.map, &mut m.plants, &s, cut, &m.body)),
             _ => None,
         };
+        self.sink_in(&f, &m.map, &mut now);
         if let Some(feet) = &feet {
+            self.feel_ground(&f, feet, stands);
             if !m.keyed {
                 let hip = self.global[rig.spine[0]];
                 let up = self.on_toes(&f, &m.map, &m.plants, feet, false).map(|r| r.0);
                 let low = self.ease_sink(&f, reach(&f, hip.0, hip.1, &up));
                 now.root.y += low / u;
-                m.map.write(&f, &now, &mut self.global);
+                m.map.shift(Vec3::Y * low, &mut self.global);
                 let feet = self.on_toes(&f, &m.map, &m.plants, feet, true);
                 self.fit_legs(&f, &m.map, &feet);
             } else {
@@ -93,6 +99,7 @@ impl Animator {
         self.note_feet(&f, &mut m, planted);
         m.measure(&self.global, planted, dt);
         m.now = now;
+        self.fold_arms(&f, &m.map);
         self.take_aim(&f, &m.map);
         self.guide_hands(&f, &mut m, dt);
         self.hold_weapons(&f);
@@ -187,37 +194,6 @@ impl Animator {
         m.now = now;
         legs
     }
-    /// Treffer, Blick: was auf jeder Haltung liegt
-    fn add_life(&mut self, f: &Frame, p: &mut skald_asset::motion::BonePose, look: Option<Vec3>) {
-        if p.rot.len() != H::COUNT || f.rig.free.is_some() {
-            return;
-        }
-        let h = self.shake_off(f);
-        if h.length_squared() > 1e-8 {
-            p.rot[H::SPINE] = quat_deg([h.x * 40.0, h.z * 60.0, -h.x * 50.0]) * p.rot[H::SPINE];
-            p.rot[H::HEAD] = quat_deg([0.0, h.z * -50.0, h.x * 30.0]) * p.rot[H::HEAD];
-        }
-        if let Some(b) = self.breathe(f) {
-            let all = [(H::SPINE, b.spine), (H::CHEST, b.chest), (H::HEAD, b.head)];
-            let clav = [(H::CLAV[0], b.clav[0]), (H::CLAV[1], b.clav[1])];
-            all.into_iter().chain(clav).for_each(|(k, q)| p.rot[k] = (q * p.rot[k]).normalize());
-        }
-        // Brust in der Welt: von ihr aus wird geblickt
-        let chest = f.ry * p.rot[H::HIPS] * p.rot[H::SPINE] * p.rot[H::CHEST];
-        let i = Input { look, ..f.i.clone() };
-        let g = Frame { rig: f.rig, i: &i, dt: f.dt, ground: f.ground, probe: None, u: f.u, ry: f.ry };
-        self.turn_look(&g, chest);
-        if self.look.length_squared() > 1e-4 {
-            // Wohin der Kopf ohnehin schon schaut, muss er sich nicht noch einmal drehen
-            let own = p.rot[H::NECK] * p.rot[H::HEAD] * Vec3::NEG_Z;
-            let has = Vec3::new((-own.x).atan2(-own.z).to_degrees(), own.y.asin().to_degrees(), 0.0);
-            let share = (self.look.length() / 12.0).min(1.0);
-            let need = self.look - has * share * if look.is_some() { 1.0 } else { 0.0 };
-            let half = quat_deg([need.x * 0.5, need.y * 0.5, 0.0]);
-            p.rot[H::NECK] = half * p.rot[H::NECK];
-            p.rot[H::HEAD] = half * p.rot[H::HEAD];
-        }
-    }
     /// Merken, wo die Füße sind, wenn nicht `plant` sie geführt hat
     fn note_feet(&mut self, f: &Frame, m: &mut Motion, planted: bool) {
         if planted || f.rig.free.is_some() {
@@ -271,7 +247,7 @@ impl Animator {
     /// Zustand der Knochenbewegungen, beim ersten Mal angelegt
     pub fn motion(&mut self) -> &mut Motion {
         let rig = &self.rig;
-        self.motion.get_or_insert_with(|| Box::new(Motion::new(super::RigMap::human(rig))))
+        self.motion.get_or_insert_with(|| Box::new(Motion::new(RigMap::human(rig))))
     }
     pub fn set_source(&mut self, s: Option<Box<dyn PoseSource>>, fade: f32) {
         self.motion().set_base(s, fade);

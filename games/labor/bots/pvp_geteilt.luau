@@ -123,6 +123,7 @@ return function(dt)
         local b = seen[second.key]
         pass(`two at one screen: {a.shots} and {b.shots} shots, {a.hits} and {b.hits} hits, `
             .. `{a.deaths} and {b.deaths} deaths`)
+        return {}
     end
 
     if beat % 20 == 0 then pictures(g) end

@@ -34,6 +34,9 @@ pub struct PlantDesc {
     pub shy: BTreeMap<String, f32>,
     #[serde(default = "scale")]
     pub scale: [f32; 2],
+    /// Wie sehr junge überwiegen, 0 bis 1
+    #[serde(default)]
+    pub young: f32,
     #[serde(default)]
     pub sink: f32,
     #[serde(default = "align")]
@@ -42,6 +45,8 @@ pub struct PlantDesc {
     pub tilt: f32,
     #[serde(default)]
     pub collide: f32,
+    /// So weit reicht ihre Krone bei Größe 1. `None`: aus `spacing` geschätzt
+    pub crown: Option<f32>,
     #[serde(default)]
     pub mesh: bool,
     /// So tief darf sie im Wasser stehen
@@ -156,6 +161,7 @@ impl BiomeDesc {
             ensure!(!known(&p.name), "[[plant]] '{}' exists twice", p.name);
             ensure!(p.girth[0] > 0.0 && p.girth[1] > 0.0, "[[plant]] '{}': girth has to be above 0", p.name);
             // Eine einzige Art ohne Sichtweite brächte die Schätzung durcheinander, wie viele überhaupt stehen
+            ensure!(p.crown.is_none_or(|c| c >= 0.0), "[[plant]] '{}': crown is a radius in metres", p.name);
             ensure!(p.far > 0.0, "[[plant]] '{}': far has to be above 0, in metres", p.name);
             ensure!(
                 p.place.cover.is_none() || p.far < crate::flora::TREE,

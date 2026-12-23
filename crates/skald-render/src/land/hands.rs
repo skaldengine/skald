@@ -152,7 +152,15 @@ fn upload(
             all.push(t);
         }
         l.calm = desk.0.lock().unwrap().calm;
-        if tx.send(ready(&mut l, slots, &all, cell)).is_err() {
+        let made = ready(&mut l, slots, &all, cell);
+        if made.is_err() {
+            // Sonst gälten sie für immer als begonnen und kämen nie wieder an die Reihe
+            let mut d = desk.0.lock().unwrap();
+            for t in &all {
+                d.busy.remove(&t.0.key);
+            }
+        }
+        if tx.send(made).is_err() {
             return;
         }
     }

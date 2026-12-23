@@ -24,8 +24,9 @@ float touch(inout Work w, VOut v, out Foot foot) {
     float d = v.world.y - h.x;
     // Weit darunter liegt ein anderes Stockwerk, ein wenig darunter nur der Fehler der Karte
     if (h.x <= NO_GROUND || d < -1.2 || d > 40) return 0;
-    float amount = w.m.contact, up = w.n.y;
-    float big = fbm3(v.place * .9 + 4, 3), mid = vnoise(v.place * 5.3 + 7), fine = vnoise(v.place * 19);
+    float amount = w.m.contact * contact_share(w.f, v.world.xz, c->size.y), up = w.n.y;
+    float px = foot_of(w.wx, w.wy), big = fbm_seen(v.place * .9 + 4, 3, px * .9);
+    float mid = vnoise_seen(v.place * 5.3 + 7, px * 5.3), fine = vnoise_seen(v.place * 19, px * 19);
     float reach = c->reach * (.25 + 1.6 * big);
     // Oben liegt, was fällt: in Mulden mehr als auf Kanten
     float flat = smoothstep(.62, .92, up + (w.s.n.y - up) * .6);
@@ -134,6 +135,7 @@ void ground_near(inout Work w, inout VOut v, out float near) {
     float2 h = contact_height(w.f, v.world.xz);
     if (h.x <= NO_GROUND || abs(v.world.y - h.x) > .6) return;
     near = saturate(h.y * 1.25 + (vnoise(v.place * 3.7) - .5) * .5 * smoothstep(0, .3, h.y));
+    near *= smoothstep(60, 45, w.dist);
     v.color.g *= 1 - .4 * near * smoothstep(.05, .15, c->creep);
     v.color.b = saturate(v.color.b + near * .35);
 }

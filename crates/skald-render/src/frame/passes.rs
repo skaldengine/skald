@@ -80,11 +80,15 @@ impl Passes {
             world: world::World::new(gpu)?,
         })
     }
-    /// Was nur Shader des Spiels brauchen, sobald eine Szene sie zum ersten Mal zeigt. `solid`: an Materialien
-    pub(super) fn want_own(&mut self, pl: &mut Pipelines, v: &View, solid: bool) -> Result<()> {
+    /// Was nur Shader des Spiels brauchen, sobald eine Szene sie zum ersten Mal zeigt. `solid`: an Materialien,
+    /// `sticky`: an Aufklebern
+    pub(super) fn want_own(&mut self, pl: &mut Pipelines, v: &View, solid: bool, sticky: bool) -> Result<()> {
         if solid {
             self.geometry.want_own(pl)?;
             self.bend.want(pl)?;
+        }
+        if sticky {
+            self.geometry.want_stuck(pl)?;
         }
         if !v.compute.is_empty() {
             self.compute.want(pl)?;
@@ -94,4 +98,21 @@ impl Passes {
         }
         Ok(())
     }
+}
+
+/// `skald build` packt die Shader ein, die nach dem Start angemeldet sind. Wer eine Pipeline erst anmeldet, wenn eine
+/// Szene sie braucht, fehlt im fertigen Spiel. Dafür gibt es [`Pipelines::later`]
+#[test]
+fn every_pipeline_is_known_from_the_start() {
+    let mut seen = 0;
+    for f in skald_files::walk(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/frame")) {
+        let text = std::fs::read_to_string(&f).unwrap();
+        for part in text.split("fn ").filter(|p| p.contains(".refresh()?") || p.contains(".refresh().")) {
+            seen += 1;
+            // Shader des Spiels dürfen beim Entwickeln dazukommen, sie sind bei jedem Start schon da
+            let late = [".compute(\"", ".compute(file", ".add("].iter().any(|n| part.contains(n));
+            assert!(!late || part.contains("own"), "{}: use Pipelines::later in fn {part}", f.display());
+        }
+    }
+    assert!(seen > 2, "nothing was read");
 }

@@ -22,28 +22,41 @@ label = { en = "Turn the view", de = "Ansicht drehen" }
 group = "wildlife"
 keys = ["MouseMiddle"]
 [[action]]
-name = "left"
+name = "turn_left"
 label = { en = "Turn left", de = "Nach links drehen" }
 group = "wildlife"
 keys = ["KeyQ"]
 pad = ["LeftTrigger"]
 [[action]]
-name = "right"
+name = "turn_right"
 label = { en = "Turn right", de = "Nach rechts drehen" }
 group = "wildlife"
 keys = ["KeyE"]
 pad = ["RightTrigger"]
 [[action]]
+name = "closer"                           # the wheel of the mouse does it too
+label = { en = "Closer", de = "Näher heran" }
+group = "wildlife"
+keys = ["PageUp"]
+pad = ["RightTrigger2"]
+[[action]]
+name = "farther"
+label = { en = "Farther away", de = "Weiter weg" }
+group = "wildlife"
+keys = ["PageDown"]
+pad = ["LeftTrigger2"]
+[[action]]
 name = "fast"
 label = { en = "Move faster", de = "Schneller bewegen" }
 group = "wildlife"
 keys = ["ShiftLeft"]
+pad = ["LeftThumb"]
 [[action]]
 name = "hold"
 label = { en = "Stop the clock", de = "Uhr anhalten" }
 group = "wildlife"
 keys = ["Space"]
-pad = ["DPadDown"]
+pad = ["Select"]
 [[action]]
 name = "use"                              # play again
 label = { en = "Play again", de = "Noch einmal" }

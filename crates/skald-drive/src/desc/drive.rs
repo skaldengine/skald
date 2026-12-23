@@ -1,4 +1,5 @@
 //! `[drive]`, `[brakes]` und `[aero]`.
+use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Deserialize, Serialize, Debug, PartialEq, Eq)]
@@ -30,6 +31,16 @@ pub struct DriveDesc {
     pub centre: LockDesc,
 }
 impl DriveDesc {
+    pub(super) fn check(&self) -> Result<()> {
+        ensure!((0.0..=1.0).contains(&self.split), "drive.split is the share of the front axle, 0 to 1");
+        for (n, l) in [("front", &self.front), ("rear", &self.rear), ("centre", &self.centre)] {
+            ensure!(
+                l.power >= 0.0 && l.coast >= 0.0 && l.preload >= 0.0,
+                "drive.{n}: power, coast and preload have to be 0 or above"
+            );
+        }
+        Ok(())
+    }
     /// Anteil der Vorderachse
     pub fn share(&self) -> f32 {
         match self.layout {
@@ -47,6 +58,13 @@ pub struct BrakeDesc {
     pub balance: f32,
     pub hand: f32,
     pub abs: bool,
+}
+impl BrakeDesc {
+    pub(super) fn check(&self) -> Result<()> {
+        ensure!(self.torque >= 0.0 && self.hand >= 0.0, "brakes.torque and brakes.hand are in Nm, 0 or above");
+        ensure!((0.0..=1.0).contains(&self.balance), "brakes.balance is the share of the front axle, 0 to 1");
+        Ok(())
+    }
 }
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]

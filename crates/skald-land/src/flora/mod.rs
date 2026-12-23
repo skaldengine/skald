@@ -1,6 +1,7 @@
 //! Was auf dem Boden wächst und liegt. Jede Pflanze ergibt sich aus ihrem Platz im Raster ihrer Art: Man kann jedes
 //! Stück für sich ausrechnen, in jeder Reihenfolge, und bekommt immer denselben Wald.
 mod grass;
+mod room;
 mod spots;
 #[cfg(test)]
 mod tests;
@@ -8,10 +9,10 @@ mod tests;
 pub use spots::Plant;
 
 use crate::{
-    desc::{BiomeDesc, GrassDesc, PlantDesc, SplineKind},
+    desc::{BiomeDesc, GrassDesc, PlantDesc},
     field::Field,
     land::Land,
-    mask::{Facts, Mask, patch},
+    mask::{Facts, Mask},
 };
 use anyhow::{Context, Result, ensure};
 use glam::{Vec2, Vec3};
@@ -40,6 +41,8 @@ pub struct Kind {
     grounds: u32,
     /// So tief darf sie im Wasser stehen, 0 = gar nicht
     wade: f32,
+    /// So weit reicht ihre Krone bei Größe 1
+    crown: f32,
 }
 pub struct Grass {
     pub desc: GrassDesc,
@@ -72,6 +75,7 @@ impl Flora {
                     shy: p.shy.iter().map(|(n, d)| (find(n), *d)).collect(),
                     grounds: bits(land, &p.ground).with_context(|| format!("{}: '{}'", what(), p.name))?,
                     wade: p.wade.unwrap_or(if near { 0.35 } else { 0.0 }).max(0.0),
+                    crown: p.crown(),
                     desc: p.clone(),
                 });
             }
@@ -98,8 +102,7 @@ impl Flora {
         }
         c *= kind.mask.broken(p, f, &set, least);
         if c > 0.0 && kind.desc.clump > 0.0 {
-            let clump = kind.desc.clump.min(1.0);
-            c *= 1.0 + (patch(p, kind.desc.spacing * 7.0, 0.42, kind.seed) * 1.6 - 1.0) * clump;
+            c *= 1.0 + (kind.group(p) - 1.0) * kind.desc.clump.min(1.0);
         }
         if c > 0.0 && kind.grounds != u32::MAX {
             let w = land.paint(p, f, least);
@@ -109,24 +112,6 @@ impl Flora {
             c *= land.planted(p, &kind.desc.name);
         }
         c.clamp(0.0, 1.0)
-    }
-    /// Freier Platz: nicht auf Straßen, nicht im Wasser
-    fn free(&self, land: &Land, k: usize, p: Vec2, height: f32) -> bool {
-        let kind = &self.kinds[k];
-        for l in land.lines.iter().filter(|l| !l.bare()) {
-            let gap = match l.kind {
-                SplineKind::River => 0.0,
-                _ if l.widest > 0.0 => l.desc.shoulder() * 0.5 + l.desc.clear,
-                _ => l.desc.clear,
-            } + kind.desc.collide;
-            if let Some(n) = l.way.within(p, l.widest * 0.5 + gap)
-                && n.away < l.way.at(n.s).width * 0.5 + gap
-                && !(kind.wade > 0.0 && l.river.is_some())
-            {
-                return false;
-            }
-        }
-        land.water(p).is_none_or(|w| height > w - kind.wade) && !land.open(p)
     }
     /// Mittlere Färbung der Bäume, so häufig, wie sie stehen
     pub fn leaves(&self) -> Vec3 {

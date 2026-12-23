@@ -79,6 +79,15 @@ Surf biplanar(Layer l, float3 p, float3 n, float3 dpx, float3 dpy, uint how = 0)
     Surf s = side(l, float2(p[ma.y], p[ma.z] * up) * l.tile, float2(dpx[ma.y], dpx[ma.z] * up) * l.tile,
         float2(dpy[ma.y], dpy[ma.z] * up) * l.tile, how,
         float3(SIGHT[ma.y], SIGHT[ma.z] * up, n[ma.x] < 0 ? -SIGHT[ma.x] : SIGHT[ma.x]));
+    // Zeigt die Fläche fast genau eine Achse entlang, wöge die zweite unten immer null: Dann liest sie auch niemand.
+    // Das sind die meisten Wände und Böden
+    if (a[ma.x] > .79 && a[me.x] <= .5773) {
+        float3 m = 0;
+        m[ma.y] = s.n.x;
+        m[ma.z] = s.n.y * up;
+        s.n = normalize(n + m);
+        return s;
+    }
     // Wo die zweite Achse nichts beiträgt, braucht sie auch keine Tiefe
     if (a[me.x] <= .5773) how &= ~P_DEEP;
     Surf t = side(l, float2(p[me.y], p[me.z] * ue) * l.tile + .37, float2(dpx[me.y], dpx[me.z] * ue) * l.tile,
@@ -146,7 +155,7 @@ Surf project(Layer l, uint flags, VOut v, Work w) {
         s.rough = saturate(s.rough + (d.rough - s.rough) * near * .3);
     }
     if (l.tint.a > 0) {
-        float big = fbm3(p * l.tile * .31 + 5, 3);
+        float big = fbm_seen(p * l.tile * .31 + 5, 3, foot_of(dx, dy) * l.tile * .31);
         s.base *= 1 + (big - .5) * .55 * l.tint.a;
         s.rough = saturate(s.rough + (big - .5) * .16 * l.tint.a);
     }

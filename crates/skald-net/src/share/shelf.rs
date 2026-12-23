@@ -24,6 +24,10 @@ pub struct Thing {
     pub who: u64,
     /// Wem es gehört. Ihm eilt es damit am meisten
     pub owner: Option<usize>,
+    /// Vor wem es gerade verborgen ist, ein Bit je Platz: Der erfährt nur, was in [`Plan::open`] steht
+    pub veiled: u64,
+    /// Seit wann das gilt, was auch der erfährt
+    pub(super) told: u32,
     /// Änderungen: ab welchem Schritt galt was. Die letzte ist der jetzige Stand
     pub(super) past: Past,
 }
@@ -45,6 +49,8 @@ impl Thing {
 const PAST: usize = 48;
 /// Erst nach so vielen Schritten bekommt ein neues Ding eine alte Nummer
 const REST: u32 = 960;
+/// So viele Neuigkeiten bleiben. Wer länger nicht nachsah, sieht sich alles an
+const NEWS: usize = 1 << 14;
 
 #[derive(Clone)]
 pub struct Shelf {
@@ -56,6 +62,9 @@ pub struct Shelf {
     grids: Vec<Grid>,
     /// Was jemandem gehört. Den kümmert es auch in der Ferne
     owned: Vec<u16>,
+    /// Woran sich zuletzt etwas tat, der Reihe nach, und wie viele davor schon vergessen sind
+    news: VecDeque<u16>,
+    before: u64,
     /// Schritte je Sekunde
     pub rate: f64,
     pub now: u32,
@@ -64,7 +73,20 @@ impl Shelf {
     pub fn new(plans: Vec<Plan>, rate: f64) -> Self {
         let grids = plans.iter().map(|p| Grid::new(p.range)).collect();
         let (texts, free) = (Texts::default(), VecDeque::new());
-        Self { plans, things: vec![], texts, free, grids, owned: vec![], rate, now: 1 }
+        let (news, before) = (VecDeque::new(), 0);
+        Self { plans, things: vec![], texts, free, grids, owned: vec![], news, before, rate, now: 1 }
+    }
+    fn touch(&mut self, id: u16) {
+        if self.news.len() >= NEWS {
+            self.news.pop_front();
+            self.before += 1;
+        }
+        self.news.push_back(id);
+    }
+    /// Was seit der Stelle `at` geschah, und die Stelle danach. `None`: Das weiß hier niemand mehr
+    pub(super) fn since(&self, at: u64) -> (Option<impl ExactSizeIterator<Item = u16> + '_>, u64) {
+        let k = at.checked_sub(self.before).map(|k| k as usize).filter(|k| *k <= self.news.len());
+        (k.map(|k| self.news.range(k..).copied()), self.before + self.news.len() as u64)
     }
     /// `None`: Es sind schon 65535
     pub fn add(&mut self, plan: usize, birth: Birth) -> Option<u16> {
@@ -83,9 +105,11 @@ impl Shelf {
     fn lay(&mut self, id: u16, plan: usize, birth: Birth) {
         let past = [(self.now, self.plans[plan].blank())].into();
         let (pos, who, owner) = (Vec3::ZERO, u64::MAX, None);
-        self.things[id as usize] = Some(Thing { plan, birth, born: self.now, pos, who, owner, past });
+        let (veiled, born) = (0, self.now);
+        self.things[id as usize] = Some(Thing { plan, birth, born, pos, who, owner, veiled, told: born, past });
         let g = &mut self.grids[plan];
         g.add(id, g.cell(pos));
+        self.touch(id);
     }
     /// Für ein leeres Regal: Dinge mit den Nummern, die sie bei einem anderen Server hatten
     pub fn revive(&mut self, all: impl IntoIterator<Item = (u16, usize, Birth)>) {
@@ -106,13 +130,11 @@ impl Shelf {
             g.remove(id, g.cell(t.pos));
             self.owned.retain(|o| *o != id);
             self.free.push_back((id, self.now));
+            self.touch(id);
         }
     }
     pub fn get(&self, id: u16) -> Option<&Thing> {
         self.things.get(id as usize)?.as_ref()
-    }
-    fn get_mut(&mut self, id: u16) -> Option<&mut Thing> {
-        self.things.get_mut(id as usize)?.as_mut()
     }
     /// Wo es ist, wer es sehen darf und wem es gehört
     pub fn place(&mut self, id: u16, pos: Vec3, who: u64, owner: Option<usize>) {
@@ -127,7 +149,19 @@ impl Shelf {
             self.owned.retain(|o| *o != id);
             self.owned.extend(owner.map(|_| id));
         }
+        let new = (t.pos, t.who, t.owner) != (pos, who, owner);
         (t.pos, t.who, t.owner) = (pos, who, owner);
+        if new {
+            self.touch(id);
+        }
+    }
+    /// Vor diesen Plätzen ist es ab jetzt verborgen, ein Bit für jeden. Nur bei Sorten mit [`Plan::hide`]
+    pub fn veil(&mut self, id: u16, from: u64) {
+        let Some(t) = self.things.get_mut(id as usize).and_then(Option::as_mut) else { return };
+        if t.veiled != from && self.plans[t.plan].veil.is_some() {
+            t.veiled = from;
+            self.touch(id);
+        }
     }
     /// Alles, was jemand an der Stelle `eye` zu sehen bekommen könnte. Manches kommt zweimal
     pub(super) fn near(&self, eye: Vec3, f: &mut dyn FnMut(u16)) {
@@ -145,9 +179,12 @@ impl Shelf {
     /// Stand am jetzigen Schritt
     pub fn put(&mut self, id: u16, cells: &[i32]) {
         let now = self.now;
-        let Some(t) = self.get_mut(id) else { return };
+        let Some(t) = self.things.get_mut(id as usize).and_then(Option::as_mut) else { return };
+        if self.plans[t.plan].told().any(|f| t.now()[f.span()] != cells[f.span()]) {
+            t.told = now;
+        }
         match t.past.back_mut() {
-            Some(p) if *p.1 == *cells => {}
+            Some(p) if *p.1 == *cells => return,
             Some(p) if p.0 == now => p.1 = cells.into(),
             _ => {
                 if t.past.len() >= PAST {
@@ -156,6 +193,7 @@ impl Shelf {
                 t.past.push_back((now, cells.into()));
             }
         }
+        self.touch(id);
     }
 }
 /// Nummern aller Texte in diesen Ständen

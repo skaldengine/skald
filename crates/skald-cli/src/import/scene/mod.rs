@@ -8,6 +8,7 @@ use super::{
     convert::{Cut, Import},
     lamps,
     looks::free,
+    merge::foreign,
     prefab::{body, keys},
     roles::label,
     solid::{Solid, fit},
@@ -30,6 +31,7 @@ const SEEN: usize = 32_768;
 
 pub fn run(j: &Job, scene: &str) -> Result<()> {
     let mut file = Source::new(&j.doc, &j.name, j.o)?;
+    file.looks.avoid(foreign(&j.dir, &j.name)?, &mut file.notes);
     let mut notes = BTreeSet::new();
     let groups = collect(&file, &mut notes)?;
     let mut made = Made { ends: [Vec3::MAX, Vec3::MIN], ..Default::default() };
@@ -178,10 +180,9 @@ fn save(dir: &Path, scene: &str, name: &str, things: &str, notes: &mut BTreeSet<
             .insert(format!("{own} has changes of yours and stays as it is. Delete it and import again for a new one"));
         return Ok(());
     }
-    std::fs::create_dir_all(dir.join("scenes").join(scene))?;
     let mut t = String::new();
     writeln!(t, "{HEAD}{}. The next import replaces it, unless you change anything here", sum(things))?;
-    std::fs::write(p, t + things)?;
+    skald_edit::write(&p, &(t + things))?;
     println!("  Scene      {own}");
     Ok(())
 }

@@ -3,7 +3,7 @@ use super::things::CHAR;
 use super::{Char, Entity, World};
 use crate::{fx::Scenery, scene::MistDesc};
 use glam::Vec3;
-use skald_render::{Camera, EffectGust, MistGpu, Room, Tread, View};
+use skald_render::{Camera, EffectGust, Instance, MistGpu, Room, Tread, View};
 use skald_work::part;
 use std::{collections::HashMap, iter::once};
 
@@ -32,11 +32,12 @@ impl World {
             cut: self.cut,
             fields: self.fields.clone(),
             shades: self.shades.all.clone(),
+            waters: self.shades.waters.clone(),
             compute: self.steps.compute.clone(),
             screens: self.screens.view(self.clock()),
             crowd: self.sim.as_ref().and_then(|l| l.crowd(self)),
             snow_cover: if self.scene.weather.is_some() { 0.0 } else { self.scene.env.snow_cover },
-            snow_least: if self.scene.weather.is_some() { self.weather.cover() } else { 0.0 },
+            snow_least: if self.scene.weather.is_some() { self.weather_here().cover() } else { 0.0 },
             fewer: self.desk.fewer[0],
             lights,
             fires,
@@ -44,7 +45,9 @@ impl World {
                 part!("particles");
                 // Alle Kameras eines geteilten Bildschirms sehen dieselben Teilchen
                 let cams: Vec<Vec3> = once(cam.pos).chain(self.panes.more.iter().map(|m| m.0.pos)).collect();
-                let row = |id: u32| instances.iter().position(|i| i.id == id).map_or(0, |i| i as u32 + 1);
+                let things = self.fx.things();
+                let rows = rows(&things, &instances);
+                let row = |id: u32| things.binary_search(&id).map_or(0, |k| rows[k]);
                 self.fx.view(&Scenery { cams: &cams, share: 1.0 - self.desk.fewer[1], wind: self.wind(), row: &row })
             },
             instances,
@@ -150,6 +153,22 @@ impl World {
         }
     }
 }
+/// Zeile + 1 jedes dieser Dinge im Bild, 0 = nicht zu sehen. `ids` steigen. In einem Durchgang, denn es können
+/// hunderte Quellen und zehntausende Dinge sein
+fn rows(ids: &[u32], all: &[Instance]) -> Vec<u32> {
+    let mut out = vec![0; ids.len()];
+    if ids.is_empty() {
+        return out;
+    }
+    for (i, one) in all.iter().enumerate() {
+        if let Ok(k) = ids.binary_search(&one.id)
+            && out[k] == 0
+        {
+            out[k] = i as u32 + 1;
+        }
+    }
+    out
+}
 /// Große Leiber ziehen Luft mit: drei Stellen vom Hals zum Schwanz
 fn gusts(e: &Entity, c: &Char) -> [Tread; 3] {
     let (at, v0) = (&c.anim.line.at, c.vel.length());
@@ -159,4 +178,16 @@ fn gusts(e: &Entity, c: &Char) -> [Tread; 3] {
         vel: ((at[k - 1] - at[k]).normalize_or_zero() * v0).into(),
         gust: (v0 / 25.0).min(2.5),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use glam::Mat4;
+    #[test]
+    fn a_thing_is_found_by_its_first_row() {
+        let all = [4, 9, 4, 2].map(|id| Instance { id, ..Instance::new(0, Mat4::IDENTITY) });
+        assert_eq!(rows(&[2, 3, 4], &all), [4, 0, 1]);
+        assert!(rows(&[], &all).is_empty());
+    }
 }

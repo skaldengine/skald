@@ -48,6 +48,10 @@ pub enum Hint {
     Rare,
     /// Darf fehlen: das Aussehen, und womit es anfängt, wenn man es haben will
     Maybe(&'static Hint, &'static str),
+    /// Wie das andere, aber nur ganze Zahlen ab dieser: Punkte eines Bildes, Spalten und Reihen
+    Whole(&'static Hint, i32),
+    /// Auswahl zwischen Werten verschiedener Art: wie er heißt und wie er im Text steht. Eine Liste zeigt ihre Zahlen
+    Either(&'static [(&'static str, &'static str)]),
     /// Shader des Spiels, seine Werte am Material und am Ding
     Shader,
     Values,
@@ -186,6 +190,8 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("water", "clear", "Water", Log(0.0, 40.0, " m")),
     ("water", "foam", "Water", Range(0.0, 3.0, "")),
     ("water", "rain", "Water", Range(0.0, 1.0, "")),
+    ("water", "shader", "Water", Shader),
+    ("water", "values", "Water", Values),
     ("water", "top", "Water", Step(0.01, " m")),
     ("water", "bottom", "Water", Step(0.01, " m")),
     ("water", "volume", "Water", Range(0.0, 50.0, " m³/s")),

@@ -1,16 +1,48 @@
 //! Stöße: Was die Physik der Engine am Tempo geändert hat, geht zurück ins Auto. Harte Stöße hinterlassen Schäden.
-use super::{Garage, tick::SOFT};
+use super::{Garage, Vehicle, tick::SOFT};
 use crate::{
     fx::FxDesc,
+    phys::Crash,
     world::{Event, World, is_plant},
 };
 use glam::Vec3;
 use skald_drive::desc::Side;
 
+/// So lange liegt es auf etwas Losem, bis es darüber rutscht, s, und so schwer darf das sein, gemessen am Auto
+const AGROUND: (f32, f32) = (1.0, 0.3);
+
+impl Vehicle {
+    /// Räder spüren nur Festes. Liegt es mit dem Bauch auf einem abgerissenen Teil oder einem umgefahrenen Stamm, drehen
+    /// sie in der Luft, und von allein käme es nie weg. Will es fort, gibt das Ding nach einer Sekunde nach
+    fn slide_off(&mut self, w: &mut World, all: &[Crash], cars: &[u32]) {
+        let p = &self.car.pedals;
+        let tries = !self.held && p.throttle.max(p.brake) > 0.2 && self.car.speed().abs() < 1.5;
+        let hangs = self.car.out.wheels.iter().filter(|o| !o.touching).count() >= 2;
+        let under = |c: &&Crash| c.normal.y > 0.5 && !cars.contains(&c.with);
+        if !tries || !hangs || !all.iter().any(|c| under(&c)) {
+            // Es schaukelt darauf: Ein Augenblick ohne Berührung zählt noch nicht als frei
+            self.aground = (self.aground - w.dt * 0.25).max(0.0);
+            return;
+        }
+        self.aground += w.dt;
+        if self.aground > AGROUND.0 {
+            self.aground = 0.0;
+            let most = self.make.desc.mass * AGROUND.1;
+            all.iter().filter(under).for_each(|c| w.phys.let_cars_over(c.with, most));
+        }
+    }
+    /// Ein Stoß ändert Tempo und Drehung. Mit Hilfen kippt er den Wagen weniger: Rennen enden selten auf dem Dach
+    pub(super) fn knock(&mut self, dv: Vec3, dw: Vec3, help: f32) {
+        let up = self.car.s.rot * Vec3::Y;
+        let yaw = up * dw.dot(up);
+        let lift = up * dv.dot(up).max(0.0);
+        self.car.bump(dv - lift * help * 0.6, yaw + (dw - yaw) * (1.0 - help * 0.7));
+    }
+}
 impl Garage {
     pub(super) fn crashes(&mut self, w: &mut World) {
         let ids: Vec<u32> = self.cars.keys().copied().collect();
-        for id in ids {
+        for &id in &ids {
             let dice = (self.dice() % 1000) as f32 / 1000.0;
             let Some(v) = self.cars.get_mut(&id) else { continue };
             v.since_crash += w.dt;
@@ -21,26 +53,29 @@ impl Garage {
             let Some((vel, spin)) = w.phys.velocity(id) else { continue };
             let (_, _, was, turned) = v.sent;
             let (dv, dw) = (vel - was, spin - turned);
-            let all = w.phys.crashes(id);
-            if all.is_empty() && dv.length_squared() < 1e-6 {
-                continue;
+            let mut all = w.phys.crashes(id);
+            v.slide_off(w, &all, &ids);
+            let mut lost = 0.0;
+            if !all.is_empty() || dv.length_squared() >= 1e-6 {
+                // Ein dünner Baum bricht und nimmt nur so viel Schwung mit, wie sein Stamm hielt
+                let push = dv.length() * v.make.desc.mass;
+                let held = all.iter().find_map(|c| w.break_plant(c.with, was, push)).unwrap_or(1.0);
+                v.knock(dv * held, dw * held, self.help);
+                lost = dv.length() * held;
+                let Some(e) = w.get(id) else { continue };
+                // Ort nach dem Stoß, wie ihn die Engine sieht
+                v.car.shift_to(e.pos, e.rot);
             }
-            // Ein dünner Baum bricht und nimmt nur so viel Schwung mit, wie sein Stamm hielt
-            let push = dv.length() * v.make.desc.mass;
-            let held = all.iter().find_map(|c| w.break_plant(c.with, was, push)).unwrap_or(1.0);
-            let (dv, dw) = (dv * held, dw * held);
-            // Mit Hilfen kippt ein Stoß den Wagen weniger: Rennen enden selten auf dem Dach
-            let up = v.car.s.rot * Vec3::Y;
-            let yaw = up * dw.dot(up);
-            let lift = up * dv.dot(up).max(0.0);
-            v.car.bump(dv - lift * self.help * 0.6, yaw + (dw - yaw) * (1.0 - self.help * 0.7));
-            let Some(e) = w.get(id) else { continue };
-            // Ort nach dem Stoß, wie ihn die Engine sieht
-            let (pos, rot) = (e.pos, e.rot);
-            v.car.shift_to(pos, rot);
+            // Wände, die es bei einzelnen Eingaben traf, hat es schon hinter sich
+            if let Some(a) = &mut v.ahead {
+                all.append(&mut a.knocks);
+                all.sort_by(|a, b| b.impulse.total_cmp(&a.impulse));
+                lost = std::mem::take(&mut a.lost).max(lost);
+            }
+            let rot = v.car.s.rot;
             let Some(c) = all.first().copied() else { continue };
             // Was nachgab, etwa ein Zaun, tut weniger weh als eine Mauer: Es zählt, was das Auto an Tempo verlor
-            let hard = (c.impulse / v.make.desc.mass).min(dv.length() * 1.5 + 0.05);
+            let hard = (c.impulse / v.make.desc.mass).min(lost * 1.5 + 0.05);
             let side = Side::of(rot.inverse() * (c.pos - v.car.s.pos.as_vec3()), v.make.desc.half());
             // Schleifen sprüht Funken. Es zählt nur, wie schnell beide aneinander vorbei gleiten
             let past = was - w.phys.velocity(c.with).map_or(Vec3::ZERO, |v| v.0);

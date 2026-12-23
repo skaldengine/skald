@@ -36,9 +36,126 @@ For carts, wagons and trolleys that only have to roll there is the simpler [`[[v
 
 The physics takes at least 480 steps per second inside every frame. It uses no random numbers and no clock of its own, so recordings, rewinding and tests stay exact. A scene without cars pays nothing.
 
+## Your first car on your own track
+
+Ten minutes, five small files, starting from a game that already has karts, colours for the road and keys:
+
+```sh
+skald new mycup --kind racing
+cd mycup
+```
+
+**1. The car.** It takes everything from the kart and gets a stronger engine. The models come with the game.
+
+```toml
+# cars/mine.toml
+preset = "kart"
+title = "Mine"
+model = "kart"
+[front]
+wheel = "kart_front"
+[rear]
+wheel = "kart_rear"
+[engine]                     # rpm and Nm at full throttle
+torque = [[2500, 11], [5000, 18], [7000, 23], [9500, 27], [11500, 25], [13000, 20], [15500, 12]]
+```
+
+`skald car compare kart mine` puts both side by side, without opening a window. The numbers are explained [below](#measuring-a-car).
+
+**2. The track.** A line of points in metres, with x to the right and z towards you. The first ones lie on a straight, and the last one leads back to the first.
+
+```toml
+# tracks/mine.toml
+title = "Mine"
+width = 9
+start = 45                   # the line, this many metres after the first point
+columns = "x z y"
+points = """
+ 0   50 0.03
+ 0    0 0.03
+ 0  -40 0.03
+14  -72 0.03
+44  -74 0.03
+60  -50 0.03
+52  -20 0.03
+58   12 0.03
+76   40 0.03
+62   72 0.03
+30   84 0.03
+ 6   76 0.03
+"""
+[grid]
+slots = 8
+gap = 4
+[[kerb]]
+from = "auto"                # at every corner
+```
+
+`skald track check mine` says what is wrong with it and how to fix it, `skald track show mine` draws it from above with the speed your car reaches. Move a point and look again.
+
+**3. The scene.** Ground, light and your car. The others are added by the race.
+
+```toml
+# scenes/mine.toml
+track = "mine"
+[env]
+sun_angle = 238
+sun_height = 38
+sun_color = [1.0, 0.88, 0.70]
+sun_strength = 8.5
+moon = false
+aurora = 0.0
+zenith = [0.085, 0.20, 0.46]
+horizon = [0.60, 0.58, 0.56]
+fog = 0.0028
+exposure = 0.95
+snowfall = 0.0
+snow_cover = 0.0
+[camera]
+pos = [-4, 2, 40]
+target = [0, 1, 20]
+[[entity]]
+name = "plain"               # the ground, 3 cm below the road
+model = "plain"
+pos = [37, 0, 4]
+[[entity]]
+name = "player"
+car = "mine"
+pos = [0, 0.05, 20]
+```
+
+**4. The race.** The script has the name of the scene.
+
+```lua
+-- scripts/mine.luau
+local drive = require("skald/drive")
+local race = require("skald/race")
+local menu = require("skald/menu")
+local player = world:find("player")
+
+function start()
+    race.start({ cars = { player }, rivals = 3, laps = 3, level = 0.7 })
+end
+function tick(dt)
+    if input:pressed("pause") then menu.pause() end
+    drive.input(player.car, dt)
+    drive.camera(player.car, dt)
+end
+function draw()
+    race.hud({ names = { player = "You" } })
+    drive.hud(player.car)
+end
+```
+
+**5. Drive.** `skald check` reads all files, `skald play --scene mine` starts the race. With `skald dev --scene mine` instead, every file you save shows at once, the track and the car included. `start = "mine"` in `game.toml` makes it the scene the game begins with.
+
+From here: other tyres, wings or a gearbox are a line each in `cars/mine.toml`, see the tables below. For a road car take `preset = "gt"` and your own models: [`skald import`](importing.md) brings them in. Walls, gravel traps, pit stops and opponents are on the page [Racing](racing.md).
+
 ## `cars/<name>.toml`
 
 Everything is optional. What is missing comes from `preset`, and without one from the hatchback. `skald car list` shows all cars, `skald car test <name>` drives one over a test field and prints its [numbers](#measuring-a-car).
+
+A car that stands in a scene is loaded with it. One that only a script creates has to be listed under [`preload`](scene-format.md#gametoml).
 
 The origin of a car is on the ground, in the middle between the axles. Forward is −z.
 
@@ -54,7 +171,7 @@ The origin of a car is on the ground, in the middle between the axles. Forward i
 | `wheelbase` | Distance between the axles, m |
 | `tank` | Litres of fuel. 0 = never runs dry. A dry tank stops the engine. The weight of the fuel is not simulated |
 | `inertia` | Around pitch, yaw and roll in kg m². Without it, it is estimated from size and mass |
-| `model`, `paint` | Model of the body, materials to exchange as in [`[[entity]]`](scene-format.md#entity-a-thing) |
+| `model`, `paint` | Model of the body, materials to exchange as in [`[[entity]]`](scene-format.md#entity-a-thing). A preset brings none: without `model` nobody sees the car, though it drives |
 | `eyes` | Eyes of the driver for the cockpit camera, `[x, y, z]` |
 
 ### `[front]` and `[rear]`
@@ -161,11 +278,13 @@ name = "front bumper"
 model = "kestrel_bumper"
 at = [0, 0, 0]              # in the axes of the car
 side = "front"              # front, rear, left, right, top
-holds = 5                   # speed of a crash in m/s that tears it off
+holds = 5                   # speed of a crash in m/s that tears it off, 6 without it
 mass = 6
+half = [0.8, 0.15, 0.2]     # the box it collides as once it lies on the road: half its edges, [0.4, 0.1, 0.2] without it
+middle = [0, 0.4, -2.0]     # and its middle, seen from the origin of the model
 ```
 
-Below that speed it hangs askew first. `car:repair()` puts everything back.
+Below that speed it hangs askew first. `car:repair()` puts everything back. A car that gets stuck on top of such a part, or on a tree it knocked over, slides off it after a second on the pedals.
 
 What a car hits gives way too. Things in [`breakables.toml`](physics.md#things-that-break) break, and a car that goes through a fence loses only the speed the fence cost and is hurt accordingly. The trunks of a [landscape](land.md#biomes) snap if they are thin: about 20 km/h for 10 cm, 130 km/h for 20 cm, and nothing gets through 30 cm. In `impacts.toml` the body of a car is the material `car`.
 
@@ -191,6 +310,7 @@ grip = 1.02
 | `wear` | 1 = a road tyre |
 | `wet`, `loose` | Grip on wet asphalt and on gravel, grass, sand, relative to `grip` |
 | `spring` | N/mm of the tyre itself |
+| `roll` | Rolling resistance, as a share of the load |
 | `round` | 0 = flat like on a car, 1 = round like on a motorcycle: leaning costs no grip |
 
 Tyres get warm where they slide and roll, wear down, and hold less when they are cold, too hot or worn. A road tyre lasts for an evening; `car.thirst` or `wear` of [`race.start`](racing.md#race) makes it matter in a short race. One that is worn through goes flat, and so does one that `car:puncture(wheel)` or, in a race with [pit stops](racing.md#pit-stops), a hard crash next to it slits open.
@@ -207,7 +327,7 @@ In standing water a tyre begins to float: the deeper the water and the faster th
 | `sport` | 0.5 | Anti-lock brakes, traction control, the stick never turns the wheels past their best angle |
 | `arcade` | 1 | Also stability control, counter-steering, a little more grip, and a slide that waits for you |
 
-Single helpers can be set apart: `car.abs`, `car.traction`, `car.stability`, `car.steer_help`, each 0–1.
+Single helpers can be set apart: `car.abs`, `car.traction`, `car.stability`, `car.steer_help`, each 0–1. Setting `car.help` sets all of them.
 
 ## `entity.car` in scripts
 
@@ -220,12 +340,16 @@ nil if the thing is not a car. Inputs stay until they are changed.
 | `gear`, `car:shift(n)` | −1, 0, 1 …; `shift(1)` = up |
 | `auto` | Shifts by itself (true) |
 | `help`, `abs`, `traction`, `stability`, `steer_help` | See above |
+| `held` | true = the brakes hold it, whatever the pedals say |
 | `speed`, `kmh` | Forward, m/s and km/h |
+| `pos`, `vel`, `spin` | Where it is, m/s and rad/s, as vectors |
+| `forward`, `right`, `up` | Its directions, `car:point(p)` = where a point in the axes of the car is in the world |
+| `make`, `title`, `size` | Name of its file, name for menus, `v3(width, height, length)` |
 | `rpm`, `limit`, `boost` | Engine speed, its limit, turbo pressure 0–1 |
 | `g` | v3 in g: x to the right, y up, z back. Braking is negative z |
 | `slip` | Largest sliding of a wheel: 1 = at its best, more = it slides |
 | `angle` | Degrees between where it points and where it goes: drifting |
-| `wheels` | Four tables, front left, front right, rear left, rear right: `load` (N), `slip`, `angle`, `heat`, `wear`, `surface`, `wet`, `touching`, `travel` (0–1), `spin` (rad/s), `float` (0–1, how much of it swims on water), `flat` (0–1, how much air is missing), `pos` |
+| `wheels` | Four tables, front left, front right, rear left, rear right: `load` (N), `slip`, `angle`, `heat`, `wear`, `surface` (nil in the air), `wet`, `touching`, `travel` (0–1), `spin` (rad/s), `float` (0–1, how much of it swims on water), `flat` (0–1, how much air is missing), `pos` |
 | `fuel`, `tank` | Litres left, and how many fit in |
 | `thirst` | 1. Tyres and fuel go this many times as fast |
 | `tyres`, `make_tyres` | Names of the tyres front and rear, now and as built |
@@ -234,6 +358,8 @@ nil if the thing is not a car. Inputs stay until they are changed.
 | `limiter` | m/s the engine does not go beyond, for pit lanes. nil = off |
 | `car:mend(share)` | Takes away this share of the damage (1) |
 | `airborne` | Seconds since the last wheel left the ground |
+| `draft` | 0–1: slipstream of a car in front |
+| `ghost` | true = other cars and it pass through each other, and drivers take no notice of it. After `car:reset()` that is so for 2.5 s, and longer while it still stands inside another car. Can be set |
 | `lean`, `fallen` | Degrees it leans to the right; does a [motorcycle](#lean) lie on its side? |
 | `damage` | 0–1 |
 | `scratches` | Front, rear, left, right, each 0–1: paint that crashes and walls have scraped off. Can be set |
@@ -288,9 +414,22 @@ One seat holds one character; `e:sit` reports an error if somebody is there. Who
 ## Measuring a car
 
 ```sh
-skald car test gt            # 0–100, 0–200, top speed, 100–0, cornering at 50 and 150 km/h, weight transfer
-skald car test gt --chart cache/gt.png
+skald car test gt
+skald car test gt --chart cache/gt.png     # with a picture: speed and gears, steering and cornering
 skald car compare gt muscle
 ```
+
+| Number | | Changes with |
+|---|---|---|
+| `power_kw`, `kg_per_kw` | Most power, and how many kg each kW has to move | `engine.torque`, `mass` |
+| `to_100`, `to_200`, `quarter_mile` | Seconds from standing. `null` = it never gets that fast | power, `mass`, grip of the driven tyres, `gearbox` |
+| `top_kmh` | Top speed | power, `aero.drag`, `gearbox.final` |
+| `brake_100` | Metres from 100 km/h to standing | tyres, `brakes` |
+| `corner`, `corner_fast` | g in a circle of 50 m radius (18 m for a kart) and of 180 m | tyres, `centre`; the fast one also `aero.front` and `aero.rear` |
+| `wet_corner` | The same as `corner` on a wet road | `wet` of the tyre |
+| `roll` | Degrees it leans in that circle | `spring`, `bar`, `centre` |
+| `understeer` | Degrees per g it has to be steered further: positive pushes, negative turns in by itself | `bar` front against rear, `balance`, tyres |
+
+`notes` says in words what the numbers do not: that the last gear ends before the power does, or that the car has no model.
 
 It runs without a graphics card in about a second. The built-in cars are checked against cars of their class in every test run.

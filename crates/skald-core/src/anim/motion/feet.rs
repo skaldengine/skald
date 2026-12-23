@@ -145,7 +145,7 @@ impl Animator {
         // Längere Schritte: Füße in Laufrichtung weiter vom Körper weg, stehend wie schwingend
         let along = f.i.vel.with_y(0.0).normalize_or_zero();
         let wide = |p: Vec3| p + along * (p - f.i.pos).dot(along) * (body.stride - 1.0);
-        let low = body.low();
+        let low = body.low() * self.life.lift();
         [0, 1].map(|k| {
             let (r, ankle) = self.global[map.bone[H::FOOT[k]].unwrap_or(0)];
             let to_ball = ball_of(f, map, k);

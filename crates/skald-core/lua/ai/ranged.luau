@@ -25,7 +25,8 @@ local function loose(me, b, arrow)
     local free = b.at or secs * 0.6
     local t = 0
     while t < free do
-        if not foe.alive then return end
+        -- Tot, oder es ist inzwischen Frieden
+        if not foe.alive or not me.foe then return end
         turn(e, yaw_to(e.pos, foe.pos), 160, time.dt)
         t += wait(0)
         if me.f:dead() or me.f.state == "taumeln" then return end

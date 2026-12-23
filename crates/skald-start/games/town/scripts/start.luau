@@ -10,8 +10,13 @@ local desk = require("desk") -- scripts/desk.luau
 local CREDIT = "Made with Skald" -- shown in the pause menu. We are glad if you keep it, but you may delete it
 local T = data("town")
 
-view.keys = { select = "select", order = "stop", drag = "drag", fast = "fast", left = "left", right = "right" }
+view.keys = {
+    select = "select", order = "stop", drag = "drag", fast = "fast", left = "turn_left", right = "turn_right",
+    near = "closer", far = "farther",
+}
 build.keys = { turn = "turn", stop = "stop" }
+
+local function again() world:load("start") end
 
 local sails, look_again, hour = {}, 0, 7
 local houses -- how many there were at the last look
@@ -85,13 +90,11 @@ game = phase.new({
             audio:play("lose")
         end,
         tick = function()
-            if not input:pressed("use") then return end
-            store.most = nil
-            world:load("start")
+            if input:pressed("use") then again() end
         end,
         draw = function()
             board.list({ { "Days", math.floor(sim.day) + 1 } }, { title = "Nearly everybody has left" })
-            board.note("Press use to begin again", 0.3)
+            board.press("use", "Begin again")
         end,
     },
 }, "grow")
@@ -102,7 +105,8 @@ on("sim", function(e)
 end)
 
 function start()
-    store.most = store.most or sim:count("people")
+    -- A town from a saved game knows it already
+    if not (world.restored and store.most) then store.most = sim:count("people") end
     view.start({
         pos = v3(0, 0, 2), dist = 92, yaw = 16, range = { 16, 220 }, pitch = { 24, 56 },
         area = { -112, -112, 112, 112 },
@@ -122,7 +126,7 @@ local function look()
     houses = n
 end
 function tick(dt)
-    if input:pressed("pause") then menu.pause({ note = CREDIT }) end
+    if input:pressed("pause") then menu.pause({ restart = again, note = CREDIT }) end
     look_again -= dt
     if look_again <= 0 then
         look_again = 0.5
@@ -138,5 +142,11 @@ function tick(dt)
     desk.tick(dt)
 end
 function draw()
-    if game.name ~= "over" then desk.draw() end
+    if game.name == "over" then return end
+    desk.draw()
+    board.keys({
+        { "move", "Move the view" }, { { "turn_left", "turn_right" }, "Turn it" },
+        { if input.pad then { "closer", "farther" } else "wheel", "Zoom" }, { "turn", "Turn the house" },
+        { "stop", "Put the tool away" }, { "hold", "Stop the clock" },
+    }, { at = "bottom", y = 936, secs = 24 })
 end

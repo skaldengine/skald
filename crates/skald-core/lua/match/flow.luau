@@ -104,8 +104,16 @@ return function(G, M)
             end
         end
     end
+    -- Wessen Figur verschwunden ist, der spielt nicht mehr mit. Erst danach darf jemand fragen, wo er steht
+    function G:prune()
+        for i = #self.players, 1, -1 do
+            local p = self.players[i]
+            if p and not p.e.alive then self:leave(p) end
+        end
+    end
     function G:update(dt)
         local s = self.s
+        self:prune()
         if dt <= 0 or s.phase == "wait" then return end
         s.ran += dt
         s.clock = if s.phase == "live" and self.cfg.time <= 0 then s.clock + dt else math.max(0, s.clock - dt)

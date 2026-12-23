@@ -11,28 +11,19 @@ local function has(name)
     return known[name]
 end
 
-local feel = setmetatable({}, { __mode = "k" })
-local function of(car)
-    local s = feel[car.entity]
-    if not s then
-        s = { steer = 0, gas = 0, brake = 0 }
-        feel[car.entity] = s
-    end
-    return s
-end
 -- Tasten sind ganz oder gar nicht: Der Wert wandert dorthin, schneller zurück als hin
 local function ease(now, want, up, down, dt)
     local k = if math.abs(want) > math.abs(now) and want * now >= 0 then up else down
     return now + clamp(want - now, -k * dt, k * dt)
 end
 
+local shaken = setmetatable({}, { __mode = "k" })
 -- Vibration: links grob für Stöße und Kerbs, rechts fein für Reifen und Motor
 local function rumble(device, car, dt)
     if not device or not device.pad or D.rumbles <= 0 then return end
-    local s = of(car)
-    s.since = (s.since or 0) + (dt or 1 / 60)
-    if s.since < 0.05 then return end
-    s.since = 0
+    local since = (shaken[car.entity] or 0) + (dt or 1 / 60)
+    shaken[car.entity] = if since < 0.05 then since else 0
+    if since < 0.05 then return end
     local kick = clamp((car.kick - 0.25) * 0.5, 0, 0.8)
     local slip = clamp((car.slip - 0.92) * 0.8, 0, 0.6) * clamp(car.speed / 8, 0, 1)
     local strong = math.max(car.bang, kick, car.abs_works * 0.3)
@@ -44,9 +35,9 @@ local function next_view(seat)
     seat.view = D.views[i % #D.views + 1]
 end
 
--- Eingabe eines Geräts auf die Pedale geben
-local function steer_car(seat, car, dt)
-    local own, s = seat.device, of(car)
+-- Eingabe eines Geräts auf die Pedale geben. Was von der letzten übrig ist, steht nur im Auto selbst: So kommt dasselbe
+-- heraus, wenn das Netz ein paar Eingaben noch einmal rechnet
+local function pedals(own, car, dt)
     local function pull(name) return if has(name) then own:value(name) else 0 end
     local function pressed(name) return has(name) and own:pressed(name) end
     local steer = own.x
@@ -59,21 +50,27 @@ local function steer_car(seat, car, dt)
         -- Stick: kleine Wege fein, große ganz
         local a = math.max(math.abs(steer) - D.dead, 0) / (1 - D.dead)
         local want = math.sign(steer) * a ^ D.curve
-        s.steer = damp(s.steer, want, 22, dt)
-        s.gas, s.brake = gas, brake
+        car.steer = damp(car.steer, want, 22, dt)
+        car.throttle, car.brake = gas, brake
     else
         -- Je schneller, desto ruhiger wandert die Lenkung
         local calm = 1 / (1 + math.max(car.speed, 0) / 38)
-        s.steer = ease(s.steer, steer, 1.4 + 3.2 * calm, 3.2 + 3.5 * calm, dt)
-        s.gas = ease(s.gas, gas, 4.5, 8, dt)
-        s.brake = ease(s.brake, brake, 4.5, 9, dt)
+        car.steer = ease(car.steer, steer, 1.4 + 3.2 * calm, 3.2 + 3.5 * calm, dt)
+        car.throttle = ease(car.throttle, gas, 4.5, 8, dt)
+        car.brake = ease(car.brake, brake, 4.5, 9, dt)
     end
-    car.steer, car.throttle, car.brake = s.steer, s.gas, s.brake
     car.handbrake = if has("handbrake") then pull("handbrake") elseif own:down("jump") then 1 else 0
     if pressed("shift_up") then car:shift(1) end
     if pressed("shift_down") then car:shift(-1) end
-    if pressed("reset") then car:reset() end
-    if pressed("camera") then next_view(seat) end
+    -- Auf der Aufstellung und an der Box bleibt es, wo es steht
+    if pressed("reset") and not car.held then car:reset() end
+end
+local function watch(seat)
+    if has("camera") and seat.device:pressed("camera") then next_view(seat) end
+end
+local function steer_car(seat, car, dt)
+    pedals(seat.device, car, dt)
+    watch(seat)
 end
 
 -- Gestellt wird die Kamera erst nach dem Schritt, wenn das Auto dort ist, wo das Bild es zeigt
@@ -85,6 +82,9 @@ on_draw(function()
     end
     table.clear(wants)
 end, -100)
+
+-- Nur die Pedale, für `net.move` in einem Netzspiel mit Server
+function D.pedals(car, device, dt) pedals(device, car, dt) end
 
 -- Der eine Spieler vor dem einen Bildschirm
 function D.input(car, dt)
@@ -102,7 +102,7 @@ end
 -- Ein Platz: ein Mensch mit eigenem Gerät, eigener Kamera und eigenem Teil des Bildschirms
 local Seat = {}
 Seat.__index = Seat
-local OPTIONS = { input = input, rumble = true, cam = cam, view = "chase", pane = 1 }
+local OPTIONS = { input = input, rumble = true, cam = cam, view = "chase", pane = 1, steer = true }
 
 function D.seat(e, o)
     if not (e and e.car) then error("drive.seat needs an entity that is a car", 2) end
@@ -114,18 +114,16 @@ function D.seat(e, o)
     -- Wer durch das Netz kommt, hat hier kein Gerät, das zittern könnte
     local shaker = if s.rumble == true then s.input else s.rumble
     return setmetatable({
-        e = e, device = s.input, shaker = shaker, cam = s.cam, view = s.view, pane = s.pane, now = {},
+        e = e, device = s.input, shaker = shaker, cam = s.cam, view = s.view, pane = s.pane, steer = s.steer, now = {},
     }, Seat)
 end
 -- Lenken und Gas geben. Fährt der Computer das Auto, bleibt nur die Wahl der Kamera
 function Seat:drive(dt)
     local car = self.e.alive and self.e.car
     if not car then return end
-    if car.driver then
-        if has("camera") and self.device:pressed("camera") then next_view(self) end
-        return
-    end
-    steer_car(self, car, dt)
+    if car.driver then return watch(self) end
+    -- Lenkt schon `net.move`, bleibt hier nur, was man dabei sieht und spürt
+    if self.steer then steer_car(self, car, dt) else watch(self) end
     rumble(self.shaker, car, dt)
 end
 function Seat:look(dt)

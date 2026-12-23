@@ -18,6 +18,10 @@ impl Help {
         let (low, high) = ((h * 2.0).clamp(0.0, 1.0), (h * 2.0 - 1.0).clamp(0.0, 1.0));
         Self { abs: low, traction: low, stability: high, steer: low }
     }
+    /// Die Zahl, aus der [`Help::level`] das machte
+    pub fn overall(&self) -> f32 {
+        if self.stability > 0.0 { 0.5 + self.stability * 0.5 } else { self.abs * 0.5 }
+    }
 }
 
 impl Car {
@@ -87,7 +91,7 @@ impl Car {
         // Drehung nach rechts ist um y negativ
         let turn = -(self.s.rot.inverse() * self.s.spin).y;
         let want = v * self.s.steer.tan() / (self.desc.wheelbase + 0.0028 * v * v);
-        let most = 0.95 * grip / v;
+        let most = (0.95 * grip / v).max(0.0);
         let off = turn - want.clamp(-most, most);
         let moment = (off.abs() - 0.04).max(0.0) * self.fixed.inertia.y * 7.0 * k;
         let mut out = [0.0; 4];

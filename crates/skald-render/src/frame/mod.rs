@@ -21,6 +21,7 @@ mod geometry;
 mod glass;
 mod indirect;
 mod instances;
+mod kept;
 mod later;
 mod levels;
 mod lighting;
@@ -93,7 +94,7 @@ pub struct Ctx<'a> {
     /// Bild mit dem Licht in der Haut, siehe `skin.rs`
     skin: u32,
     /// Erste Zeile der Shader des Spiels an Teilchen, Bändern, in Rechenschritten und über dem Bild
-    looks: [u32; 4],
+    looks: [u32; 5],
 }
 
 impl Renderer {
@@ -116,9 +117,11 @@ impl Renderer {
         self.fields.prepare(&mut self.res, v, now, !self.live)?;
         self.res.sync(cmd);
         if v.land.is_some() {
-            self.passes.geometry.want_land(&mut self.pipelines)?;
+            let (stuck, own) = (self.res.has_decals(), self.res.own.grounds() || self.res.own.stickers());
+            self.passes.geometry.want_land(&mut self.pipelines, stuck, own)?;
         }
-        self.passes.want_own(&mut self.pipelines, v, self.res.own.any())?;
+        let (solid, sticky) = (self.res.own.any(), self.res.own.stickers());
+        self.passes.want_own(&mut self.pipelines, v, solid, sticky)?;
         let t = self.t.as_ref().context("there are no render targets")?;
         let (cur, old) = ((self.n & 1) as usize, 1 - (self.n & 1) as usize);
         self.stats = self.passes.geometry.sieve.counts(now);
@@ -159,7 +162,7 @@ impl Renderer {
                 (fields, cmd.data(&inst), [inst.len() as u32, 0])
             } else {
                 self.passes.geometry.sieve.allow_fields(&self.gpu)?;
-                let (table, rows) = self.fields.lay(&self.gpu, cmd, &inst, &mut rays, self.stats.copies)?;
+                let (table, rows) = self.fields.lay(&self.gpu, cmd, &inst, &mut rays, self.stats.copies, now)?;
                 (fields, table, rows)
             }
         };
@@ -167,7 +170,7 @@ impl Renderer {
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
         let cached = self.quality.gi && self.quality.cache;
         self.passes.indirect.prepare(&self.gpu, cached, (v, eye.pos - self.origin), self.n)?;
-        self.passes.water.follow(cmd, v, cur);
+        self.passes.water.follow(cmd, v, cur)?;
         self.passes.plan.follow(&self.gpu, cmd, &self.res, v.plan.as_ref())?;
         let still = reset == 0 && eye.vp_clean == self.last.vp;
         self.passes.reference.prepare(&self.gpu, t.res, self.quality.reference, still)?;
@@ -180,6 +183,7 @@ impl Renderer {
             false => glass::scan(&self.res, things, &inst, &skins, &eye, &self.fields.near.balls),
         };
         let stuck = !v.decals.is_empty() || inst.iter().any(|i| i.flags >> DECALS_AT & 31 != 0);
+        let sticky = stuck && self.res.own.stickers() && self.res.sticky(v, things);
         data.clear_world = self.passes.world.clear();
         data.own = if own.data.is_empty() { 0 } else { cmd.data(&own.data) };
         data.grids = self.passes.compute.addr();
@@ -196,6 +200,8 @@ impl Renderer {
         p.weather.fine = self.quality.weather;
         p.geometry.rich = rich;
         p.geometry.mine = own.shown() || fields.own;
+        p.geometry.sticky = sticky;
+        p.geometry.soil = if own.land || sticky { 2 } else { !v.decals.is_empty() as usize };
         p.compute.record(cmd, &x);
         cmd.scope("tracks+sky", |cmd| {
             p.tracks.record(cmd, &x, shift);

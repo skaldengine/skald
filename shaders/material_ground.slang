@@ -62,7 +62,7 @@ void ground_second(inout Work w, VOut v, float2 p, float2 px, float2 py, float3 
 }
 /// Moosteppich: wächst zuerst in den Mulden der Textur
 void ground_moss(inout Work w, VOut v) {
-    float mid = fbm3(v.place * 4.3 + 11, 3);
+    float mid = fbm_seen(v.place * 4.3 + 11, 3, foot_of(w.wx, w.wy) * 4.3);
     float k = height_blend(w.s.height, .52, saturate(v.color.b * 1.15 + (mid - .5) * .8), 4) * w.m.moss
         * (1 - smoothstep(.2, .7, v.color.g));
     if (k > .01) {
@@ -86,12 +86,13 @@ void ground_rock(inout Work w, VOut v, bool schnee, float steep) {
         detail(q, l, v.place + 5, w.n, w.wx, w.wy, w.dist, 1);
     }
     // Dunkle Wasserbahnen und Bewuchs
-    float bahn = smoothstep(.52, .70, fbm3(v.place * float3(.9, .07, .9), 3));
+    float bahn = smoothstep(.52, .70, fbm_seen(v.place * float3(.9, .07, .9), 3, foot_of(w.wx, w.wy) * .9));
     q.base *= lerp(1, .52, bahn * .8);
     q.rough = lerp(q.rough, .5, bahn * .5);
     // Die Verdeckung sitzt an den Ecken des Höhenfelds und zieht sich am Hang in die Länge: hier zählt sie kaum
     if (w.m.moss > 0 && w.dist < 160)
-        grow(w.f, q, v.place, w.n, w.wx, w.wy, lerp(.8, v.color.r, .2), w.m.moss, w.dist, schnee ? .75 : .12);
+        grow(w.f, q, v.place, w.n, w.wx, w.wy, lerp(.8, v.color.r, .2), w.m.moss, w.dist, schnee ? .75 : .12,
+            smoothstep(160, 110, w.dist));
     float ledge = smoothstep(.62, .80, q.n.y + (q.height - .5) * -.3);
     float k = height_blend(w.s.height, q.height, steep, 3) * (1 - ledge * .92);
     w.s = mix_surf(w.s, q, k);
@@ -125,7 +126,9 @@ void ground(inout Work w, VOut v) {
     // Ebene xz: Tangente x, Bitangente z
     float3 tx = normalize(float3(1, 0, 0) - w.n * w.n.x), bz = cross(tx, w.n);
     w.s.n = normalize(tx * w.s.n.x + bz * w.s.n.y + w.n * w.s.n.z);
-    float steep = w.m.c.tile > 0 ? smoothstep(.86, .60, w.n.y + (fbm3(v.place * .55, 3) - .5) * .22) : 0;
+    float steep = 0;
+    if (w.m.c.tile > 0)
+        steep = smoothstep(.86, .60, w.n.y + (fbm_seen(v.place * .55, 3, foot_of(w.wx, w.wy) * .55) - .5) * .22);
     if (steep > .01) ground_rock(w, v, schnee, steep);
     w.s.ao *= v.color.r;
     ground_colors(w, v);

@@ -28,6 +28,7 @@ mod wall;
 mod way;
 
 pub use apply::Marks;
+pub(crate) use apply::{afar, pivot};
 pub use ask::{Ask, Free, Opts};
 pub use check::Report;
 pub use clips::find as pose;
@@ -127,12 +128,29 @@ impl Travel {
     pub fn afloat(&self) -> bool {
         matches!(self.mode, Mode::Swim(_))
     }
-    /// Loslassen, aus welcher Lage auch immer
-    pub fn release(&mut self) {
-        if self.attached() {
-            self.mode = Mode::Foot;
-            self.cool = 0.4;
+    /// Loslassen, aus welcher Lage auch immer. `false`: Sie ging schon auf eigenen Füßen
+    pub fn release(&mut self) -> bool {
+        let on = self.attached();
+        if on {
+            (self.mode, self.cool, self.push) = (Mode::Foot, 0.4, 0.0);
+            self.bare();
+            self.tell("foot", 0.0, 0.0);
         }
+        on
+    }
+    /// An einen anderen Ort versetzt: Weder ihr Schwung noch ihr Sturz kommen mit
+    pub fn moved_away(&mut self) {
+        (self.flight, self.top, self.speed_down) = (None, None, 0.0);
+    }
+    /// Nahtlos in eine andere Szene: Ein Sturz geht dort weiter, seine Höhe zählt am neuen Ort
+    pub fn shift(&mut self, by: Vec3) {
+        self.release();
+        self.top = self.top.map(|y| y + by.y);
+    }
+    /// Kein Glied hält mehr etwas
+    fn bare(&mut self) {
+        self.limbs = Limbs::default();
+        (self.seen, self.free, self.held) = ([None; 9], [false; 9], 0.0);
     }
     /// Von außen gesetzt, etwa vom Wurf eines Hakens
     pub fn take(&mut self, go: Go) {
@@ -203,7 +221,8 @@ impl Travel {
             }
             Mode::Swim(s) => {
                 let (b, go) = s.run(me, &ask, cx);
-                (f.clip, f.pace, f.afloat) = s.look();
+                (f.clip, f.pace) = s.look();
+                f.afloat = clips::afloat(f.clip);
                 if self.limbs.0.iter().any(|l| l.goal().w > 0.0) {
                     self.limbs.free(0.2);
                 }
@@ -264,8 +283,7 @@ impl Travel {
         if self.attached() {
             (self.flight, self.top) = (None, None);
         } else {
-            self.limbs = Limbs::default();
-            (self.seen, self.free, self.held) = ([None; 9], [false; 9], 0.0);
+            self.bare();
         }
         out
     }

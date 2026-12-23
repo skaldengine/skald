@@ -182,6 +182,7 @@ impl UserData for Ent {
         physics::methods(m);
         mind::methods(m);
         super::motion::methods(m);
+        super::strain::methods(m);
         traverse::methods(m);
         beast::methods(m);
         super::car::methods(m);
@@ -195,7 +196,7 @@ fn edit(lua: &Lua, t: &Ent, f: impl FnOnce(&mut Entity)) -> R<()> {
 }
 
 fn smooth_pos(e: &Entity) -> Vec3 {
-    e.pos + e.char.as_ref().map_or(Vec3::ZERO, |c| c.slip + Vec3::Y * c.stance.ease)
+    e.pos + e.char.as_ref().map_or(e.slip2().extend(0.0), |c| c.slip + Vec3::Y * c.stance.ease)
 }
 fn power(e: &Entity) -> f32 {
     e.light.as_ref().map_or(0.0, |l| l.strength())
@@ -230,6 +231,11 @@ fn teleport(e: &mut Entity, to: Vec3, yaw: Option<f32>) {
         (c.vel, c.want, c.vy, c.grounded) = (Vec3::ZERO, Vec3::ZERO, 0.0, true);
         c.yaw = yaw.unwrap_or(c.yaw);
         c.stance = Stance { rope: to, last: to, ..Default::default() };
+        // Wer hing oder fiel, tut es am neuen Ort nicht mehr
+        c.unhand(false);
+        if let Some(t) = &mut c.travel {
+            t.moved_away();
+        }
         // Aus einem Fahrzeug heraus. Ein Reiter bleibt auf seinem Tier
         if c.mount.is_some_and(|m| m.chair.is_some()) {
             (c.mount, c.anim.saddle) = (None, None);

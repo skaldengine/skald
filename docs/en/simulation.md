@@ -450,10 +450,10 @@ Everything below is a whole file. Nothing in it is special to animals or people:
 day = 60
 
 [ground]
-area = [-60, -60, 60, 60]
+area = [-40, -40, 40, 40]
 
 [param]
-risk = 0.25          # per second and sick neighbour
+risk = 0.5           # per second and sick neighbour
 
 [kind.person]
 start = 400
@@ -584,7 +584,7 @@ paints = [                 # clothes: swaps materials of the model, everybody we
 
 ## Scripts
 
-`sim` is nil-safe: in a scene without a simulation `sim.on` is false and calls are errors with an explanation.
+`sim` is always there. In a scene without a simulation `sim.on` is false, and everything else is an error that says so.
 
 | | |
 |---|---|
@@ -596,14 +596,14 @@ paints = [                 # clothes: swaps materials of the model, everybody we
 | `sim:count(kind, when)`, `sim:sum(kind, formula, when)`, `sim:mean(…)`, `sim:most(…)`, `sim:least(…)` | `sim:mean("people", "mood", "age < 16")` |
 | `sim:ask(text)` | The same as text: `"count(people, food < 0.2)"`, also `sum`, `mean`, `most`, `least`, `share` |
 | `sim:find(kind, when, n)` | At most `n` ids (100) |
-| `sim:get(id, name)`, `sim:set(id, name, value)` | One field, or a table of all if `name` is missing |
+| `sim:get(id, name)`, `sim:set(id, name, value)` | One field, or a table of all if `name` is missing. A field that leads to another thing takes its id or `nil`, one with a choice takes the word: `sim:set(wolf, "prey", hare)` |
 | `sim:column(kind, formula)` | The values of all rows as a [buffer](https://luau.org/library#buffer-library) of `f32`, and their number |
 | `sim:write(kind, field, buffer)` | |
 | `sim:spawn(kind, { pos, … })`, `sim:remove(id)` | |
 | `sim:pos(id)`, `sim:kind(id)`, `sim:name(id)` | |
 | `sim:pick(from, dir, kind)`, `sim:inside(x0, y0, x1, y1, kind)` | Under the mouse, inside a rectangle on the screen. `kind` may be missing. With it, everything else is looked through, and it is cheaper |
 | `sim:send(ids, pos)`, `sim:halt(ids)` | Orders for kinds with `speed` |
-| `sim:mark(ids)` | Rings on the ground around them, until the next call |
+| `sim:mark(ids)` | Draws these brighter until the next call, buildings also with an outline on the ground (the first 12) |
 | `sim:layer(name, pos)`, `sim:paint(name, pos, radius, value)` | |
 | `sim:price(good)`, `sim:stock(good)` | |
 | `sim:flows()` | What the town took in (positive) and spent (negative) since midnight: `{ { "tax on wages", 412 }, { "help", -95 }, … }` |
@@ -620,7 +620,7 @@ paints = [                 # clothes: swaps materials of the model, everybody we
 |---|---|
 | `sim:fits(kind, pos, yaw)` | `{ ok, why, pos, yaw, cost }`. With a street nearby, the place moves to its edge and turns to it |
 | `sim:build(kind, pos, yaw)` | Id, or nil and the reason |
-| `sim:road(kind, points, { try })` | The same for streets. `try = true` only asks |
+| `sim:road(kind, points, { try })` | `{ ok, why, cost, line, width, built }`. `line` is where the street runs. `try = true` only asks |
 | `sim:zone(kind, points)`, `sim:zone(nil, points)` | Mark or clear an area |
 | `sim:demolish(id)`, `sim:demolish_road(pos)` | |
 | `sim:about(kind)` | `cost, homes, workers, size, tags, upkeep, recipes, sells, keeps, room` |
@@ -628,7 +628,7 @@ paints = [                 # clothes: swaps materials of the model, everybody we
 | `sim:ignite(id)` | Sets a building on fire |
 | `sim:ghost(kind, pos, yaw, ok)`, `sim:ghost()` | A see-through preview, green or red |
 | `sim:draw{ { line = {…}, width, color }, { pos, radius, color } }` | Lines and rings on the ground, until the next call |
-| `sim:undo()`, `sim:redo()` | The last 200 building steps. Money comes back too |
+| `sim:undo()`, `sim:redo()` | The last 200 building steps. Money comes back too. `false` if there is nothing left, `false` and the reason if something stands in the way |
 | `sim:show(overlay)` | See below |
 
 ### Camera, tools and charts
@@ -655,7 +655,8 @@ end
 | `at`, `over`, `clicked` | Ground under the pointer, whether the pointer is over a button, click on the world in this frame |
 | `button(x, y, w, h, text, { on, off, size, icon, tip })` | True when pressed. In `draw()` |
 | `cover(x, y, w, h)` | Clicks here do not reach the world |
-| `keys` | Actions of [`input`](scripting.md#cam-input-time): `select, order, drag, fast, left, right` |
+| `keys` | Actions of [`input`](scripting.md#cam-input-time): `select, order, drag, fast, left, right`, and `near`, `far` to zoom without a wheel. Give your own names to actions that turn the view: `left` and `right` of the engine walk, and here that moves it |
+| `pointer()` | Where the mouse points, or the pointer that the right stick of a gamepad moves. The left stick moves the view |
 
 | `skald/builder` | Building with preview, price and reason |
 |---|---|
@@ -690,6 +691,40 @@ smoke = "mean(cells, smoke)"
 ## Saving
 
 A [save](saving.md) contains the whole simulation. Columns are stored one after the other and compressed: 20,000 people with a town around them take two megabytes and about 16 milliseconds. New fields in a newer version of the game start with their first value, and fields that no longer exist are forgotten.
+
+## Several players
+
+In a game with a [`net.toml`](networking.md) the server computes the simulation, and all others watch it. Whoever joins gets the town piece by piece, what is near first. From then on only changes are sent, near ones more often. Between two messages everybody walks on by themselves, so a street full of people costs little. If the host leaves and the game [goes on](networking.md#when-the-host-leaves), the town goes on with it.
+
+Scripts and the [builder](#camera-tools-and-charts) stay as they are. On a client these become requests to the server: `sim:build`, `sim:demolish`, `sim:road`, `sim:demolish_road`, `sim:zone`, `sim:undo`, `sim:redo`, `sim:send`, `sim:halt`, `sim.speed` and `sim.paused`. The result is seen a moment later:
+
+- `sim:build` gives neither an id nor a reason if the request is on its way, `sim:road` says `built = true`, `sim:undo` says `true`.
+- What the client itself can see is wrong, such as a place that is taken, is said at once. If the server says no, the client gets `on("refused", f)` with `what` (one of the words of `ask` below) and `why`.
+- What a script asks for before it has seen the simulation of the server is not sent. So a `start()` that builds a first street or sets the speed does this once, on the server.
+- `undo` takes back the last step of all, not that of the one who asks.
+
+Everything else that changes something, such as `sim:set`, `sim:spawn`, `sim:paint`, `sim.money` or `sim.param`, does nothing on a client: do it on the server, where [`net.server`](networking.md) is true, and let clients ask with a message. `on("sim", f)` is called everywhere.
+
+```toml
+[share]
+on = true        # false: every program runs a simulation of its own
+budget = 48      # most kB per second to each client
+near = 150       # metres. Twice as far away, changes come less often
+ask = ["build", "demolish", "road", "zone", "undo", "speed", "send"]   # requests the server grants to clients
+```
+
+`ask = []` lets clients only watch. To decide case by case, the script of the server sets a function. Without one, everything in `ask` is granted:
+
+```lua
+sim.allow = function(player, what, args)
+    if what == "speed" then return false, "Only the host changes the speed" end
+    return player.figure ~= nil
+end
+```
+
+`args` holds what was asked for: `kind`, `at = { x, z }` and `yaw` for `build`, `id` or `at` for `demolish`, `kind` and `points` for `road`, `kind` and `area` for `zone`, `ids` and `to` for `send`, a number or `true` / `false` for `speed`. Whoever only watches the game can change nothing.
+
+`near` is measured from the figure of the player, or from the camera if they have none. A server sends all of this in addition to the `budget` in `net.toml`, but not more than half of what the line carries. Only until a new player has seen everything once, it may be up to four times as much.
 
 ## Commands
 

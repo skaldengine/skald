@@ -10,6 +10,7 @@ use skald_net::{
     share::Value,
 };
 use skald_sound::talk::LARGEST;
+use std::collections::BTreeSet;
 
 /// Wer jemanden hört, der redet
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq)]
@@ -142,6 +143,7 @@ impl Net {
             w.others.calls.heard.clear();
         }
         w.others.calls.talk = (self.talks && may).then_some((v.rate * 1000.0) as i32);
+        w.others.calls.since = 0.0;
         let said = std::mem::take(&mut w.others.calls.said);
         let mut all = std::mem::take(&mut self.pieces);
         if let Role::Follow(f) = &mut self.role {
@@ -187,8 +189,12 @@ impl Net {
             To::Team => side.is_some() && team(j) == side,
             To::Near => here.zip(at(j)).is_some_and(|(a, b)| a.distance(b) <= range),
         };
-        let all = (0..self.players.len()).filter(|j| *j != k && self.players[*j].is_some() && hears(*j));
-        let all: Vec<usize> = all.collect();
+        // Vor einem Bildschirm hört man alles einmal, und sich gegenseitig ohnehin
+        let mut ears = BTreeSet::new();
+        for j in (0..self.players.len()).filter(|j| *j != k && self.players[*j].is_some() && hears(*j)) {
+            ears.insert(self.first_of(j));
+        }
+        ears.remove(&self.first_of(k));
         p.placed = self.speak_to == To::Near;
         let (me, now) = (self.me, self.now);
         if let Some(s) = self.role.serve() {
@@ -196,7 +202,7 @@ impl Net {
             d.extend(p.n.to_le_bytes());
             d.extend(&p.data);
             d.push(mark(VOICE, s.epoch));
-            for j in all.iter().copied().filter(|j| Some(*j) != me) {
+            for j in ears.iter().copied().filter(|j| Some(*j) != me) {
                 let seat = &mut s.seats[j];
                 if seat.ready
                     && let Some(c) = s.door.conn(j)
@@ -207,7 +213,7 @@ impl Net {
                 }
             }
         }
-        if me.is_some_and(|m| all.contains(&m)) {
+        if me.is_some_and(|m| ears.contains(&m)) {
             let c = self.call(p, range, w);
             w.others.calls.heard.extend(c);
         }

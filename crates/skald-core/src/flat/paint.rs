@@ -31,7 +31,7 @@ pub(super) fn spread(t: &Entity, s: &Sprite) -> Vec2 {
 pub(super) fn pose(t: &Entity, s: &Sprite, eye: Vec2) -> Pose {
     let turn = |v: Vec3| (t.rot * v).truncate();
     let k = spread(t, s);
-    Pose { at: t.pos.truncate() - eye, x: turn(Vec3::X) * k.x, y: turn(Vec3::Y) * k.y }
+    Pose { at: t.pos.truncate() + t.slip2() - eye, x: turn(Vec3::X) * k.x, y: turn(Vec3::Y) * k.y }
 }
 impl World {
     /// Ecken eines Bildes in der Welt, samt durchsichtigem Rand

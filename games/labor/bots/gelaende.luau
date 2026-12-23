@@ -4,8 +4,9 @@
 -- road is smooth and within its climb, plants keep off it, a cut tree is gone, the river runs downhill.
 local hero, road = world:find("hero"), world:spline("pass")
 local from = hero.pos
-local began, cut
-local DEN = v3(-212, 15.3, 242) -- in the cave below the village, see lands/gelaende/caves.toml
+local began, cut, looked
+-- Both mouths of the cave below the village, see lands/gelaende/caves.toml
+local MOUTHS = { v3(-200, 15.3, 238), v3(-199, 15.3, 300) }
 
 local function check_road()
     if road.length < 3000 then fail(`the road is only {road.length} m long`) end
@@ -27,8 +28,9 @@ local function check_plants()
     for _, p in all do
         local _, side, away = road:nearest(p.pos)
         if away < 3 then fail(`a {p.name} stands on the road at {p.pos}`) end
-        -- Scree lies on the floor of the cave, below the ground
-        local ground = if p.name == "scree" then p.pos.y else world:ground(p.pos.x, p.pos.z)
+        -- Scree and rubble lie on the floor of the cave, below the ground
+        local inside = p.name == "scree" or p.name == "rubble"
+        local ground = if inside then p.pos.y else world:ground(p.pos.x, p.pos.z)
         if math.abs(p.pos.y - ground) > 1.5 then fail(`a {p.name} stands {p.pos.y - ground} m above the ground`) end
         if p.name == "pine" then tree = tree or p end
     end
@@ -36,13 +38,19 @@ local function check_plants()
 end
 
 local function check_cave()
-    local floor, low = 0, 0
-    for _, p in world:plants(DEN, 14) do
-        if p.name ~= "scree" then continue end
-        floor += 1
-        if p.pos.y < world:ground(p.pos.x, p.pos.z) - 2 then low += 1 end
+    local all, low = 0, 0
+    for _, mouth in MOUTHS do
+        for _, p in world:plants(mouth, 14) do
+            if p.name ~= "scree" and p.name ~= "rubble" then continue end
+            all += 1
+            if p.pos.y > world:ground(p.pos.x, p.pos.z) - 1 then continue end
+            low += 1
+            -- The floor of the cave is a body: whatever carries at this height or below
+            local up = p.pos.y - world:ground(p.pos.x, p.pos.z, p.pos.y + 1)
+            if up > 0.7 then fail(`a stone hangs {up} m above the floor of the den at {p.pos}`) end
+        end
     end
-    if low < 1 then fail(`none of the {floor} stones at the mouth of the den lies on its floor`) end
+    if low < 1 then fail(`none of the {all} stones at the mouths of the den lies on its floor`) end
 end
 
 return function(dt)
@@ -50,7 +58,6 @@ return function(dt)
         began = time.now
         check_road()
         local tree = check_plants()
-        check_cave()
         if not tree then fail("there is no tree near the village") end
         world:cut_plant(tree.id)
         cut = tree
@@ -61,6 +68,10 @@ return function(dt)
             if p.id == cut.id then fail("the tree still stands after it was cut") end
         end
         cut = nil
+    end
+    if not looked and time.now - began > 0.5 then
+        looked = true
+        check_cave()
     end
     local high = hero.pos.y - world:ground(hero.pos.x, hero.pos.z)
     if high < -0.25 then fail(`the hero is {-high} m below the ground at {hero.pos}`) end

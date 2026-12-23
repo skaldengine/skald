@@ -77,9 +77,12 @@ local function perform(me, p, speed)
         if type(m) == "number" then
             pause(me, m * phase.pace)
         else
-            if not chase(me, m, p.chase, speed) then break end
-            me:turn_to(me.foe.who.pos, 420)
-            squad.struck(me, me.foe.who, "melee")
+            -- Beim Nachsetzen kann er vergessen haben, um wen es ging
+            if not chase(me, m, p.chase, speed) or not me.foe then break end
+            -- Beim Hindrehen kann er ihn aus den Augen verlieren
+            local foe = me.foe.who
+            me:turn_to(foe.pos, 420)
+            squad.struck(me, foe, "melee")
             if not tell.strike(me, m, phase.speed) then break end
         end
     end
@@ -180,6 +183,8 @@ local function changes()
         if p.clip then
             f:action("phase", p.clip, { fade = 0.15, invuln = if p.guarded then { 0, math.huge } else nil })
             wait_for(function() return f.state ~= "phase" end, 15)
+            -- Ein Clip, der nie endet, soll ihn nicht für immer festhalten
+            if f.state == "phase" then f:reset() end
         end
         f.poise, b.answer = f.max_poise, nil
         me.rest = time.now + 0.3

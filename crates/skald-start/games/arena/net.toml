@@ -1,0 +1,3 @@
+# Playing together. `match` shares figures, shots, score and clock: skald docs networking, skald docs matches
+players = 8
+with = ["match"]

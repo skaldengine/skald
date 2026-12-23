@@ -232,7 +232,8 @@ fn senses<M: UserDataMethods<NavU>>(m: &mut M) {
         })
     });
     m.add_method("sees", |lua, _, (a, b): (V3, V3)| with(lua, |w| sight_clear(w, a.0, b.0)));
-    m.add_method("friends", |lua, _, (a, b): (String, String)| with(lua, |w| w.ai.senses.friends.push((a, b))));
+    m.add_method("friends", |lua, _, (a, b): (String, String)| with(lua, |w| w.ai.senses.befriend(a, b)));
+    m.add_method("foes", |lua, _, (a, b): (String, String)| with(lua, |w| w.ai.senses.foes(&a, &b)));
 }
 fn air<M: UserDataMethods<NavU>>(m: &mut M) {
     fn sky<T>(w: &mut World, f: impl FnOnce(&skald_nav::Air) -> T) -> R<T> {

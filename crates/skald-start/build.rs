@@ -23,8 +23,12 @@ fn main() -> io::Result<()> {
         let mut all = vec![];
         files(&k, "", &mut all)?;
         all.sort();
-        write!(code, "({:?}, include_str!({:?}), &[", k.file_name().unwrap(), k.join("kind.toml")).unwrap();
-        for f in all.iter().filter(|f| *f != "kind.toml") {
+        write!(code, "({:?}, include_str!({:?}), ", k.file_name().unwrap(), k.join("kind.toml")).unwrap();
+        match k.join("kind.jpg") {
+            p if p.exists() => write!(code, "Some(include_bytes!({p:?}) as &[u8]), &[").unwrap(),
+            _ => code += "None, &[",
+        }
+        for f in all.iter().filter(|f| !f.starts_with("kind.")) {
             write!(code, "({f:?}, include_bytes!({:?})),", k.join(f)).unwrap();
         }
         code += "]),";

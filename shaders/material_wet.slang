@@ -28,6 +28,7 @@ bool wet_swash(inout Work w, VOut v) {
         float t = w.f->time;
         float3 q = float3(v.place.x * 9, v.place.y * 2.2 + t * 1.6 * saturate(hang * 3), v.place.z * 9);
         float e = vnoise(q), ex = vnoise(q + float3(.12, 0, 0)), ez = vnoise(q + float3(0, 0, .12));
+        film *= smoothstep(40, 25, w.dist);
         w.s.n = normalize(lerp(w.s.n, w.n, film * .5) + float3(e - ex, 0, e - ez) * film * 1.1);
     }
     return true;
@@ -81,7 +82,7 @@ void wet_body(inout Work w, VOut v) {
     w.s.rough = lerp(w.s.rough, dicht ? .16 + .22 * w.s.rough : .24 + .30 * w.s.rough, wet);
     w.sparkle *= 1 - wet;
     if (w.dist < 9) {
-        float perle = smoothstep(.62, .74, vnoise(v.place * 150)) * wet * (dicht ? 1 : .35);
+        float perle = smoothstep(.62, .74, vnoise(v.place * 150)) * wet * (dicht ? 1 : .35) * smoothstep(9, 5, w.dist);
         w.s.rough = lerp(w.s.rough, .05, perle);
     }
     if (!dicht) w.special = 0;
