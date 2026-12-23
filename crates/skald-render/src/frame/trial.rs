@@ -9,3 +9,5 @@ pub const T_WIND: u32 = 2;
 pub const T_FOAM: u32 = 4;
 /// Sonne und Spiegelbild auf Wasser ohne Streuung
 pub const T_SPREAD: u32 = 8;
+/// Blätter und Halme wachsen nicht zwischen zwei Stufen, sie verdoppeln sich auf einmal
+pub const T_JUMP: u32 = 16;

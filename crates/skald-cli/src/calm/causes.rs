@@ -1,7 +1,7 @@
 //! Woher die Unruhe kommt: Jede mögliche Ursache wird einzeln abgeschaltet. Was dadurch ruhiger wird, ist ihr Anteil.
 use crate::engine::Engine;
 use anyhow::{Result, ensure};
-use skald_render::{Method, Quality, Rays, T_FOAM, T_LEAVES, T_SPREAD, T_WIND, Upscaling};
+use skald_render::{Method, Quality, Rays, T_FOAM, T_JUMP, T_LEAVES, T_SPREAD, T_WIND, Upscaling};
 
 pub struct Cause {
     pub name: &'static str,
@@ -17,9 +17,10 @@ const fn only(name: &'static str, text: &'static str, off: fn(&mut Engine, f32))
 const fn both(name: &'static str, text: &'static str, off: fn(&mut Engine, f32)) -> Cause {
     Cause { name, text, both: true, off }
 }
-pub const CAUSES: [Cause; 13] = [
+pub const CAUSES: [Cause; 14] = [
     only("shapes", "models as fine as in the reference", |e, lod| e.r.quality.lod = lod),
     only("leaves", "the edge of leaves stands still", |e, _| e.r.tests |= T_LEAVES),
+    only("growth", "leaves double at once instead of growing", |e, _| e.r.tests |= T_JUMP),
     only("noise", "four rays per pixel instead of one", |e, _| e.r.quality.samples = 4),
     only("resolution", "drawn at full resolution", |e, _| e.r.quality.scale = 1.0),
     only("upscaler", "FSR instead of Skald's own upscaler", |e, _| e.r.upscaling.name = Method::Fsr.id().into()),

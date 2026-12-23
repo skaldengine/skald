@@ -38,7 +38,7 @@ uint slot(uint3 g, uint q) {
     Frame* f = pc.f; \
     Instance* i = f->instances + thing_of(v); \
     Mesh* m = f->meshes + i->mesh; \
-    Slab s = slab(f, m, v.y); \
+    Slab s = slab_drawn(f, m, v); \
     uint nv = s.c.counts & 0xff, nt = s.c.counts >> 8 & 0xff; \
     SetMeshOutputCounts(nv, nt);
 /// Ende beider Mesh-Shader: 124 Dreiecke auf 64 Aufrufe verteilt
@@ -54,7 +54,7 @@ void ms(uint3 g: SV_GroupID, uint t: SV_GroupIndex, out OutputVertices<Solid, 64
     HEAD(Q_SOLID)
     if (t < nv) {
         uint color;
-        float3 p = slab_pos(m, s, t, color), w, wp;
+        float3 p = drawn_pos(m, s, t, color), w, wp;
         corner(f, i, m, s, t, p, color, w, wp);
         verts[t].pos = mul(f->vp, float4(w, 1));
         verts[t].id = k;
@@ -69,7 +69,7 @@ void ms_cut(uint3 g: SV_GroupID, uint t: SV_GroupIndex, out OutputVertices<Cut, 
     HEAD(Q_CUT)
     if (t < nv) {
         uint color;
-        float3 p = slab_pos(m, s, t, color), w, wp;
+        float3 p = drawn_pos(m, s, t, color), w, wp;
         corner(f, i, m, s, t, p, color, w, wp);
         verts[t].pos = mul(f->vp, float4(w, 1));
         verts[t].id = k;

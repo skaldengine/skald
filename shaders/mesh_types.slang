@@ -18,7 +18,7 @@ struct Cluster {
     float lod_error;
     float parent_error;
     uint child; // Seite mit der feineren Fassung, FINEST oder HERE
-    uint pad;
+    uint grow; // Halme und Blätter: wie sie auf die gröbere Stufe zuwachsen, siehe cluster_grow.slang
 };
 static const uint FINEST = 0xffffffff;
 static const uint HERE = 0xfffffffe;
