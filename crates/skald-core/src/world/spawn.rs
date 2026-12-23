@@ -1,6 +1,10 @@
 //! Dinge entstehen und vergehen: aus einer Beschreibung in der Szene oder im Skript.
 use super::{Body, Char, Entity, Look, Stance, World, character::Kind};
-use crate::{anim::Animator, scene::EntityDesc};
+use crate::{
+    anim::Animator,
+    scene::EntityDesc,
+    traverse::{Cord, RopeDesc},
+};
 use anyhow::{Context, Result, ensure};
 use glam::{Mat4, Quat, Vec3};
 use std::sync::Arc;
@@ -30,6 +34,9 @@ impl World {
         }
         if let Some(n) = &d.character {
             self.embody(i, n, d)?;
+        }
+        if let Some(r) = &d.rope {
+            self.entities[i].hang_rope(r)?;
         }
         let e = &mut self.entities[i];
         e.prev = e.xform();
@@ -77,6 +84,10 @@ impl World {
             char: None,
             attach: None,
             body: None,
+            climb: None,
+            ladder: None,
+            rope: None,
+            wet: [0.0; 2],
         });
         id
     }
@@ -126,6 +137,15 @@ impl World {
     }
 }
 impl Entity {
+    /// Ein Seil: seine Figur ist ein freier Körper, der an der Kette liegt
+    fn hang_rope(&mut self, r: &RopeDesc) -> Result<()> {
+        let (at, scale) = (self.pos, self.scale.x);
+        let long = self.char.as_ref().and_then(|c| c.anim.rig.long()).context(
+            "rope: the entity needs a character with `body`, a chain of bones that the rope can move",
+        )?;
+        self.rope = Some(Box::new(Cord::new(r.clone(), at, long * scale)));
+        Ok(())
+    }
     /// Einfache Werte aus der Beschreibung übernehmen
     fn describe(&mut self, d: &EntityDesc) {
         (self.pos, self.rot, self.scale) = (d.pos, d.quat(), d.scale.vec());
@@ -133,6 +153,7 @@ impl Entity {
         (self.visible, self.wind, self.rt, self.far) = (d.visible, d.wind, d.rt, d.far);
         self.tags = d.tags.clone();
         (self.light, self.fire) = (d.light, d.fire);
+        (self.climb, self.ladder) = (d.climb, d.ladder.clone());
     }
 }
 impl Char {
@@ -157,6 +178,9 @@ impl Char {
             hurtable: true,
             stance: Stance::default(),
             frozen: false,
+            travel: None,
+            marks: Default::default(),
+            stow: 0.0,
             hurt,
             desc,
         })

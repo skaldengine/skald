@@ -54,6 +54,8 @@ impl World {
         i.snow = if e.snow < 0.0 { self.scene.env.snow_cover } else { e.snow };
         (i.glow, i.tint, i.variation, i.dissolve, i.rt) = (e.glow, e.tint, e.variation, e.dissolve, e.rt);
         i.skinned = skinned;
+        let who = e.attach.as_ref().and_then(|a| self.get(a.parent)).unwrap_or(e);
+        i.wet = [who.wet[0], who.pos.y + who.wet[1]];
         i.paint = e.paint.clone();
         if skinned.is_none() {
             i.prev = e.prev;

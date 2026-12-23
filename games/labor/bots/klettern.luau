@@ -1,0 +1,225 @@
+-- scene: klettern
+-- time: 200
+-- Bot for `skald test`: the whole climbing course once. It fails when the hero is not at the height an obstacle leads
+-- to, when a hand or foot slides on the rock, when the body sinks into it, or when a state it expects never comes.
+local hero = world:find("hero")
+local DEEP, SLIP, MISS = 0.03, 0.02, 0.035
+local worst = { deep = 0, slip = 0, miss = 0 }
+local stage = "start"
+local bad = { deep = 0, slip = 0, miss = 0 }
+
+local function m() return hero:moving() end
+-- Stick towards a direction of the world, relative to the camera
+local function stick(way, extra)
+    local d, ahead = vector.normalize(flat(way)), vector.normalize(flat(cam.target - cam.pos))
+    local o = { x = vector.dot(d, vector.cross(ahead, UP)), y = vector.dot(d, ahead) }
+    for k, v in extra or {} do
+        o[k] = v
+    end
+    return o
+end
+local yield = coroutine.yield
+local function check_time(t0, limit, what)
+    if time.now - t0 > limit then
+        local p = hero.pos
+        fail(`{stage}: {what} not reached after {limit} s, mode {m()} at {string.format("%.2f %.2f %.2f", p.x, p.y, p.z)}`)
+    end
+end
+-- Hold this input until `done()` is true
+local function until_(done, input, what, limit)
+    local t0 = time.now
+    while not done() do
+        check_time(t0, limit or 6, what)
+        yield(if type(input) == "function" then input() else input)
+    end
+end
+local function press(action, with, frames)
+    local o = table.clone(with or {})
+    o[action] = true
+    for _ = 1, frames or 2 do
+        yield(o)
+    end
+    yield(with or {})
+end
+local function walk(x, z, how)
+    how = how or {}
+    local goal = v3(x, 0, z)
+    local near = how.near or 0.25
+    until_(function() return dist(hero.pos, goal) < near and m() == "foot" end, function()
+        return stick(goal - hero.pos, { sprint = how.run })
+    end, `point {x} {z}`, how.limit or 9)
+end
+local function rest(s)
+    local t0 = time.now
+    while time.now - t0 < s do
+        yield({})
+    end
+end
+local function high(y, slack)
+    until_(function() return m() == "foot" and hero.grounded end, {}, "firm ground", 4)
+    rest(0.3)
+    if math.abs(hero.pos.y - y) > (slack or 0.14) then
+        fail(`{stage}: stands at height {string.format("%.2f", hero.pos.y)}, expected {y}`)
+    end
+end
+local function is(mode) return function() return m() == mode end end
+
+local function course()
+    rest(1.0)
+    stage = "vault"
+    local vaulted = false
+    until_(function()
+        vaulted = vaulted or m() == "vault"
+        return hero.pos.z < 17.6 and m() == "foot"
+    end, function() return stick(v3(0, 0, -1), { sprint = true }) end, "the far side of the wall", 6)
+    if not vaulted then fail("the wall was not vaulted") end
+    high(0, 0.2)
+
+    stage = "step up"
+    walk(0, 15.4)
+    high(1.0)
+
+    stage = "mantle"
+    walk(0, 14.9)
+    until_(is("mantle"), function() return stick(v3(0, 0, -1), { jump = math.floor(time.now * 6) % 2 == 0 }) end, "a mantle", 8)
+    until_(is("foot"), {}, "the terrace", 4)
+    high(2.0)
+
+    stage = "jump over the river"
+    walk(0, 9.9)
+    until_(function() return hero.pos.z < 7.75 end, function() return stick(v3(0, 0, -1), { sprint = true }) end, "the brink", 5)
+    press("jump", stick(v3(0, 0, -1), { sprint = true }))
+    until_(function() return m() == "foot" and hero.grounded and hero.pos.z < 4.0 end, function()
+        return stick(v3(0, 0, -1), { sprint = true })
+    end, "the other bank", 5)
+    high(2.0)
+
+    stage = "ledge"
+    walk(1.2, -0.9, { near = 0.3 })
+    until_(is("hang"), function() return stick(v3(0, 0, -1), { jump = math.floor(time.now * 5) % 2 == 0 }) end, "the ledge", 7)
+    rest(0.4)
+    if math.abs(hero:bone("hand_l").y - 4.72) > 0.16 then fail(`hands at {hero:bone("hand_l").y}, the ledge is at 4.7`) end
+    stage = "round the corner"
+    until_(function() return m() == "hang" and hero.pos.z < -5.3 end, { x = 1, y = 0 }, "the side of the block", 22)
+    rest(0.3)
+    stage = "up to the next ledge"
+    until_(function() return m() == "foot" and hero.pos.y > 5.6 end, function()
+        return { x = 0, y = 1, jump = math.floor(time.now * 2) % 2 == 0 }
+    end, "the top of the block", 12)
+    high(5.9)
+
+    stage = "balance"
+    walk(1.2, -5.6)
+    walk(-1.0, -5.6, { near = 0.2 })
+    walk(-6.4, -5.6, { near = 0.3, limit = 12 })
+    if math.abs(hero.pos.y - 5.97) > 0.16 then fail(`fell off the trunk, height {hero.pos.y}`) end
+    walk(-9.4, -6.6)
+    high(5.9)
+
+    stage = "free climbing"
+    walk(-10.0, -7.9, { near = 0.4 })
+    until_(is("climb"), function() return stick(v3(0, 0, -1), { jump = math.floor(time.now * 5) % 2 == 0 }) end, "the pale rock", 7)
+    until_(function() return hero.pos.y > 7.6 end, { x = 0, y = 1 }, "two metres up", 9)
+    local side = hero.pos.x
+    until_(function() return hero.pos.x > side + 0.9 end, { x = 1, y = 0 }, "a metre to the side", 9)
+    until_(function() return m() == "foot" and hero.pos.y > 11 end, { x = 0, y = 1 }, "the top of the wall", 16)
+    high(11.4)
+
+    stage = "ladder"
+    walk(-7.6, -11.4)
+    until_(is("ladder"), function() return stick(v3(1, 0, 0), { use = math.floor(time.now * 5) % 2 == 0 }) end, "the ladder", 7)
+    until_(is("foot"), { x = 0, y = -1 }, "its foot", 12)
+    high(7.4)
+
+    stage = "rope swing"
+    walk(-5.4, -11.55)
+    until_(function() return hero.pos.x > -3.15 end, function() return stick(v3(1, 0, 0), { sprint = true }) end, "the brink", 5)
+    press("jump", stick(v3(1, 0, 0), { sprint = true }))
+    until_(is("rope"), function() return stick(v3(1, 0, 0), { sprint = true }) end, "the rope", 3)
+    -- Swing until the way forward is fast enough, then let go on the upswing
+    until_(function() return hero.pos.x > 2.6 and hero.vel.x > 2.0 end, function()
+        local d = if hero.vel.x >= -0.2 then 1 else -1
+        return stick(v3(d, 0, 0), { sprint = true })
+    end, "enough swing", 14)
+    press("jump", stick(v3(1, 0, 0), { sprint = true }))
+    until_(function() return m() == "foot" and hero.grounded end, function() return stick(v3(1, 0, 0)) end, "the far terrace", 5)
+    high(6.6, 0.3)
+
+    stage = "abseil"
+    walk(11, -9.4)
+    until_(function() return m() == "rappel" or m() == "rope" end, function()
+        return stick(v3(0, 0, 1), { use = math.floor(time.now * 5) % 2 == 0 })
+    end, "the rope at the edge", 8)
+    until_(is("foot"), { x = 0, y = -1 }, "the bottom of the basin", 10)
+    high(2.6)
+
+    stage = "crack"
+    walk(10.8, -3.0)
+    local squeezed = false
+    until_(function()
+        squeezed = squeezed or m() == "squeeze"
+        return hero.pos.z > 3.3 and m() == "foot"
+    end, function() return stick(v3((10.8 - hero.pos.x) * 2, 0, 1)) end, "the other side of the crack", 14)
+    if not squeezed then fail("the hero walked through the crack without squeezing") end
+
+    stage = "slide"
+    local slid = false
+    until_(function()
+        slid = slid or hero.sliding
+        return m() == "swim" or m() == "dive"
+    end, function() return stick(v3((11 - hero.pos.x), 0, 1)) end, "the water", 9)
+
+    stage = "swim"
+    until_(function() return m() == "swim" and hero.pos.z > 13.6 and math.abs(hero.pos.x - 14.5) < 0.5 end, function()
+        return stick(v3(14.5, 0, 14) - hero.pos, { sprint = true })
+    end, "the gate", 14)
+    stage = "dive"
+    until_(function() return m() == "dive" and hero.pos.y < -3.6 end, function() return { dodge = true } end, "the depth of the gate", 8)
+    until_(function() return hero.pos.z > 19.2 end, function()
+        return stick(v3(14.5, 0, 24) - hero.pos, { dodge = hero.pos.y > -3.2, jump = hero.pos.y < -4.0 })
+    end, "the far side of the gate", 12)
+    until_(is("swim"), { jump = true }, "the surface", 8)
+    if hero.wet < 0.9 then fail(`only {hero.wet} wet after diving`) end
+    stage = "out at the bank"
+    until_(function() return m() == "foot" and hero.grounded and hero.pos.y > -0.2 end, function()
+        return stick(v3(14, 0, 27) - hero.pos, { jump = math.floor(time.now * 3) % 2 == 0 })
+    end, "dry land", 14)
+    high(0, 0.2)
+
+    stage = "grappling hook"
+    walk(12.6, 29.6, { limit = 14 })
+    high(1.9)
+    walk(11.2, 29.2, { near = 0.3 })
+    until_(is("rope"), function()
+        return stick(v3(-1, 0, 0), { use = math.floor(time.now * 4) % 2 == 0, look_x = 0 })
+    end, "the hook", 5)
+    until_(function() return hero.pos.x < 5.2 and hero.vel.x < -1.5 end, function()
+        local d = if hero.vel.x <= 0.2 then -1 else 1
+        return stick(v3(d, 0, 0), { sprint = true })
+    end, "enough swing", 14)
+    press("jump", stick(v3(-1, 0, 0), { sprint = true }))
+    until_(function() return m() == "foot" and hero.grounded end, function() return stick(v3(-1, 0, 0)) end, "the meadow", 5)
+
+    stage = "back"
+    walk(1, 26, { run = true })
+    pass(string.format(
+        "whole course in %d s, deepest %.1f cm in the rock, longest slide %.1f cm, hands off by %.1f cm",
+        time.now, worst.deep * 100, worst.slip * 100, worst.miss * 100
+    ))
+end
+
+local run = coroutine.create(course)
+return function()
+    local g = hero:grips()
+    for k, most in { deep = DEEP, slip = SLIP, miss = MISS } do
+        worst[k] = math.max(worst[k], g[k])
+        -- One frame may lie, for example while a pose changes. Three in a row do not.
+        bad[k] = if g[k] > most then bad[k] + 1 else 0
+        if bad[k] > 3 then
+            fail(`{stage}: {k} {string.format("%.1f", g[k] * 100)} cm at {g.part}, mode {m()}, allowed are {most * 100} cm`)
+        end
+    end
+    local ok, out = coroutine.resume(run)
+    if not ok then error(out) end
+    return out or {}
+end

@@ -63,8 +63,9 @@ impl SceneDesc {
                     || e.character.is_some()
                     || e.collider.is_some()
                     || e.light.is_some()
-                    || e.fire.is_some(),
-                "scenes/{name}.toml: [[entity]] no. {} ('{}') needs model, character, light, fire or collider",
+                    || e.fire.is_some()
+                    || e.ladder.is_some(),
+                "scenes/{name}.toml: [[entity]] no. {} ('{}') needs model, character, light, fire, collider or ladder",
                 i + 1,
                 e.name
             );

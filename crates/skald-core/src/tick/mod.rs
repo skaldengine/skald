@@ -41,6 +41,7 @@ impl World {
         let chars: Vec<usize> = (0..self.entities.len()).filter(|i| self.entities[*i].char.is_some()).collect();
         self.ride();
         self.move_chars(&chars, wind);
+        self.ropes(&chars, wind);
         self.move_bodies();
         self.follow();
         self.attacks(&chars);

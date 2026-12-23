@@ -17,6 +17,7 @@ mod rewind;
 mod sound;
 mod store;
 mod time;
+mod traverse;
 mod ui;
 mod vm;
 mod world;

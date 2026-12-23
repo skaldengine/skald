@@ -1,5 +1,6 @@
 //! `[[entity]]`: ein Ding in der Szene, seine Größe und sein Festkörper.
 use super::{FireDesc, LightDesc};
+use crate::traverse::{LadderDesc, RopeDesc};
 use glam::{EulerRot, Quat, Vec3};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -64,6 +65,10 @@ pub struct EntityDesc {
     pub light: Option<LightDesc>,
     /// Feuer, das am Ding hängt, pos relativ zu ihm
     pub fire: Option<FireDesc>,
+    /// true: Figuren klettern frei daran. false: sie halten sich nirgends daran fest
+    pub climb: Option<bool>,
+    pub ladder: Option<LadderDesc>,
+    pub rope: Option<RopeDesc>,
 }
 impl Default for EntityDesc {
     fn default() -> Self {
@@ -88,6 +93,9 @@ impl Default for EntityDesc {
             tags: vec![],
             light: None,
             fire: None,
+            climb: None,
+            ladder: None,
+            rope: None,
         }
     }
 }

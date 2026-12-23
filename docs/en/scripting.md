@@ -47,6 +47,7 @@ end)
 | `done` | `who, clip` | A clip has ended |
 | `hit` | `who, target, key, pos, dir` | A blade touches a character. `key` is what `attack` returned. |
 | `step` | `who, pos, force, on` | A foot touches the ground. `on` is the entity under it, nil for terrain: wood sounds different from snow. |
+| `traverse` | `who, what, value, speed` | A character with [traversal](traversal.md#skaldtraverse) changes its state |
 | `zone` | `name, here` | A [zone](scene-format.md#zone-parts-of-a-large-world) is complete (`here` = true) or about to leave (false) |
 
 The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `skipped`, `quest` and `quest_done`.
@@ -93,6 +94,7 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `world:spawn{ … }` | Create an entity. Takes the same keys as [`[[entity]]`](scene-format.md#entity-a-thing). |
 | `world:ground(x, z, y)` | Terrain height. With `y`, the height of whatever carries at `y` or below: a bridge if the point is above it, the terrain under the bridge otherwise. |
 | `world:water(x, z)` | `{ y, depth, flow }`: water level, depth in metres and current as a vector. nil where there is no water |
+| `world:ledge(from, dir, { low, high, reach })` | The first edge in this direction, see [traversal](traversal.md#without-the-module) |
 | `world:ripple(pos, size, power)` | Ring of waves on the water, `size` = radius of the impact in metres (0.3), `power` = 1 for a thrown stone. Characters, footsteps and bodies make their own |
 | `world:ray(from, dir, max)` | First hit as `{ pos, normal, dist, entity }` or nil. `entity` is nil for terrain. Characters are not hit. |
 | `world:load(scene, options)` | Change to another scene, see [below](#scene-changes) |
@@ -140,6 +142,8 @@ Read and write:
 | `glow`, `snow`, `tint` | As in the scene file. `tint` is a list of four numbers. |
 | `dissolve` | 0 = solid, 1 = gone. The surface breaks up in patches. |
 | `power` | Power of the entity's light |
+| `wet` | 0 = dry, 1 = soaked. Characters get wet in water and dry in a minute and a half. |
+| `climb` | As in the scene file: true, false or nil |
 | `fire`, `fire_tint` | Power of its fire, and its tint as a vector |
 
 `model` can be changed to another loaded model: `boss.model = "boss_angry"`. A character keeps its pose and movement, so both models need the same bones. List the second model under `preload`.
@@ -191,6 +195,7 @@ Further fields of entities with a `character`:
 | `e:attack{ radius, bone }` | From now on the blade hits, or a bone if given. Returns a number that comes back as `key` in the `hit` event. Each target is hit once. |
 | `e:attack_end()` | |
 | `e:turn(bone, yaw, pitch, roll)` | Rotate a bone of a creature |
+| `e:traverse(…)`, `e:steer{…}`, `e:moving()`, `e:release()`, `e:grapple(rope)`, `e:grips()` | [Climbing, ropes and swimming](traversal.md#without-the-module) |
 | `e:body(points, ups)` | Lay a creature's spine along these points, neck first |
 
 Between two frames the blade is tested as a swept area, so fast swings do not pass through a target.
@@ -296,6 +301,7 @@ function tick(dt) camera.follow(hero, target, dt) end
 | `shot{ … }` | A camera move between two points. Waits. |
 | `fly(keys, { cut, start })` | A flight through many points on a smooth curve. Waits. |
 | `yaw`, `pitch`, `dist`, `height`, `side`, `fov` | 0, 12, 4.2, 1.45, 0.35, 52 |
+| `low`, `high` | Limits of `pitch`: −25 and 62 |
 | `skip` | Set to true to end a running shot |
 | `time` | Current time of a flight |
 

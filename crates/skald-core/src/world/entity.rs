@@ -1,6 +1,9 @@
 //! Ein Ding in der Welt: Lage, Aussehen, Licht, Festkörper und woran es hängt.
 use super::Char;
-use crate::scene::{ColliderDesc, FireDesc, LightDesc};
+use crate::{
+    scene::{ColliderDesc, FireDesc, LightDesc},
+    traverse::{Cord, LadderDesc},
+};
 use glam::{Mat4, Quat, Vec3};
 use std::{collections::BTreeMap, sync::Arc};
 
@@ -29,6 +32,12 @@ pub struct Entity {
     pub char: Option<Box<Char>>,
     pub attach: Option<Attach>,
     pub body: Option<Body>,
+    /// Darf hier geklettert werden? `None`: Kanten ja, freie Flächen nein
+    pub climb: Option<bool>,
+    pub ladder: Option<LadderDesc>,
+    pub rope: Option<Box<Cord>>,
+    /// Nässe 0..1 und bis zu welcher Höhe über den Füßen, Meter
+    pub wet: [f32; 2],
 }
 /// Festkörper eines Dings: zieht mit ihm um und lässt sich aus- und wieder einschalten
 pub struct Body {

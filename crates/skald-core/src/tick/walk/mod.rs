@@ -52,10 +52,28 @@ impl World {
             if c.frozen {
                 c.vel = Vec3::ZERO;
             }
+            if e.rope.is_some() {
+                continue;
+            }
             if c.anim.rig.free.is_some() {
                 glide(e, self.dt, wind);
             } else {
                 self.move_char(i, &others, look, wind);
+            }
+        }
+    }
+    /// Seile schwingen, nachdem sich jede Figur bewegt hat, die an einem hängt
+    pub(super) fn ropes(&mut self, chars: &[usize], wind: Vec3) {
+        if !chars.iter().any(|i| self.entities[*i].rope.is_some()) {
+            return;
+        }
+        self.move_ropes(wind);
+        for &i in chars {
+            let e = &mut self.entities[i];
+            let (Some(r), Some(c)) = (&e.rope, &mut e.char) else { continue };
+            if !r.asleep() || c.anim.is_fresh() {
+                (c.anim.line.at, c.anim.line.up) = (r.p.clone(), r.sides());
+                glide(e, self.dt, wind);
             }
         }
     }
@@ -83,6 +101,12 @@ impl World {
         if let Some(clip) = c.anim.finished.take() {
             self.events.push(Event::Done { entity: id, clip });
         }
+        if adt > 0.0 && self.traverse(i, look, wind) {
+            self.wade(i, self.entities[i].char.as_ref().unwrap().vel);
+            return;
+        }
+        let e = &mut self.entities[i];
+        let c = e.char.as_mut().unwrap();
         let d = c.want - c.vel;
         c.vel += d.clamp_length_max(c.desc.accel * dt);
         let mv = way(e, others, root, dt);
@@ -198,8 +222,7 @@ fn glide(e: &mut Entity, dt: f32, wind: Vec3) {
             look: None,
             wind,
             airborne: true,
-            second: 0.0,
-            on: 0,
+            ..Default::default()
         };
         c.anim.solve_free(&input, dt);
     }

@@ -11,7 +11,7 @@ pub(super) const FINE: f32 = 45.0;
 
 impl World {
     /// `near`: es liegen feste Körper in Reichweite. `real`: wirkliche Geschwindigkeit
-    pub(super) fn pose(&mut self, i: usize, near: bool, real: Vec3, look: Option<Vec3>, wind: Vec3) {
+    pub(crate) fn pose(&mut self, i: usize, near: bool, real: Vec3, look: Option<Vec3>, wind: Vec3) {
         let (dt, eye) = (self.dt, self.cam.pos);
         let Self { entities, phys, height, .. } = self;
         let e = &mut entities[i];
@@ -64,6 +64,8 @@ impl World {
             airborne: !c.grounded && !st.sliding,
             second: c.desc.weapon.as_ref().map_or(0.115, |w| w.second),
             on: st.on,
+            narrow: c.travel.as_ref().map_or(0.0, |t| t.narrow),
+            ..Default::default()
         };
         let probe: Option<Probe> = if fine { Some(&probe) } else { None };
         if st.on != 0 { c.anim.solve(&input, dt, &plane, probe) } else { c.anim.solve(&input, dt, &soil, probe) }

@@ -66,6 +66,7 @@ GOut shade(VOut v) {
         foliage_far(w, v);
     else
         object(w, v);
+    if (w.i->wet.x > 0) wet_body(w, v);
     if (f->water_map != NONE) wet_shore(w, v);
     wet_falls(w, v);
     // Normalen dürfen nicht hinter die Fläche zeigen

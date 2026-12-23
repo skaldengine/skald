@@ -60,11 +60,13 @@ pub(super) struct Foot {
     pub ankle: Vec3,
     /// Höhe des Bodens unter ihm
     pub level: f32,
-    rot: Quat,
+    pub rot: Quat,
     /// Ausrichtung am Boden, ohne das Abrollen
-    flat: Quat,
+    pub flat: Quat,
     /// Neigung in Grad, negativ = Ferse oben
-    heel: f32,
+    pub heel: f32,
+    /// Wohin das Knie knickt, ohne Angabe nach vorn
+    pub pole: Option<Vec3>,
 }
 
 impl Animator {
@@ -74,7 +76,8 @@ impl Animator {
             let s = if k == 0 { -1.0 } else { 1.0 };
             let at = Vec3::new(pose.foot[k].x, 0.0, pose.foot[k].z);
             let swing = gait.swing(k);
-            let mid = Vec3::new(mix(at.x, s * mix(0.085, 0.05, gait.run), 0.7), 0.0, at.z * 0.3);
+            let wide = 1.0 - 0.9 * f.i.narrow;
+            let mid = Vec3::new(mix(at.x, s * mix(0.085, 0.05, gait.run), 0.7) * wide, 0.0, at.z * 0.3);
             let walk = mid + gait.dir * swing.along * gait.stride();
             let goal = Goal {
                 want: f.root(at * f.u),
@@ -87,6 +90,10 @@ impl Animator {
             let pitch = swing.pitch * (-gait.dir.z).max(0.2);
             self.place_foot(f, k, &goal, gait.w, &Swing { pitch, ..swing }, pose.foot[k].y)
         })
+    }
+    /// Ohne Boden: Von hier aus tritt der Fuß wieder auf, sobald es welchen gibt.
+    pub(super) fn land_later(&mut self, k: usize, at: Vec3, yaw: f32) {
+        self.feet[k] = Step::at(at, yaw);
     }
     pub(super) fn solve_legs(&mut self, f: &Frame, pose: &Pose, feet: &[Foot; 2]) {
         for (k, s) in [(0, -1.0), (1, 1.0)] {
@@ -144,7 +151,7 @@ impl Animator {
         let roll = Quat::from_rotation_x(heel.to_radians());
         let ankle = Vec3::new(0.0, f.rig.ankle * f.i.scale, 0.0);
         let pivot = Vec3::new(0.0, 0.0, if heel < 0.0 { -0.13 } else { 0.05 } * f.u);
-        Foot { ankle: pos + flat * (pivot + roll * (ankle - pivot)), level: g.y, rot: flat * roll, flat, heel }
+        Foot { ankle: pos + flat * (pivot + roll * (ankle - pivot)), level: g.y, rot: flat * roll, flat, heel, pole: None }
     }
     /// Knie und Knochen zwischen Hüfte und Fuß. `out`: Knie nach außen drehen, im Bogenmaß.
     fn solve_leg(&mut self, f: &Frame, k: usize, foot: &Foot, out: f32) {
@@ -152,7 +159,8 @@ impl Animator {
         let hi = f.rig.spine[0];
         let (rh, hips) = self.global[hi];
         let hip = hips + rh * f.off(l.a, hi);
-        let pole = (foot.flat * Quat::from_rotation_y(-out) * Vec3::new(0.0, 0.25, -1.0)).lerp(rh * FWD, 0.35);
+        let ahead = || (foot.flat * Quat::from_rotation_y(-out) * Vec3::new(0.0, 0.25, -1.0)).lerp(rh * FWD, 0.35);
+        let pole = foot.pole.unwrap_or_else(ahead);
         let (kn, an) = two_bone(hip, foot.ankle, l.la * f.i.scale, l.lb * f.i.scale, pole);
         let d0 = f.rig.bind[l.b] - f.rig.bind[l.a];
         let d1 = f.rig.bind[l.c] - f.rig.bind[l.b];

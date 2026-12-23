@@ -2,9 +2,11 @@
 use super::{
     clip::{Clip, EventDesc},
     cloth::SheetSim,
+    hold::Hold,
     layers::Playing,
     legs::Step,
     rig::Rig,
+    settle::{FOOT, Settle},
     tread::{Probe, Treads},
 };
 use glam::{Mat4, Quat, Vec3};
@@ -20,7 +22,7 @@ pub struct Footfall {
     /// Ding, auf dem er steht, 0 = Gelände
     pub on: u32,
 }
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct Input {
     pub pos: Vec3,
     pub yaw: f32,
@@ -35,6 +37,12 @@ pub struct Input {
     pub second: f32,
     /// Ding, auf dem die Figur steht, 0 = Gelände
     pub on: u32,
+    /// Hände und Füße haben Halt an der Welt, statt auf dem Boden zu gehen
+    pub hold: Option<Hold>,
+    /// So viel vom Körper ist unter Wasser, 0..1: Stoff schwebt
+    pub afloat: f32,
+    /// Setzt die Füße voreinander statt nebeneinander, 0..1
+    pub narrow: f32,
 }
 /// Linie, der ein freier Körper folgt, und was Skripte dazu drehen
 #[derive(Default)]
@@ -65,6 +73,8 @@ pub struct Animator {
     /// War im letzten Bild in der Luft
     pub(super) air: bool,
     pub(super) moved: Vec3,
+    pub(super) settle: Settle,
+    pub(super) last_pos: Vec3,
     /// Ergebnis: Knochen in der Welt
     pub global: Vec<(Quat, Vec3)>,
     pub skin: Vec<[[f32; 4]; 3]>,
@@ -124,6 +134,8 @@ impl Animator {
             fresh: true,
             air: false,
             moved: Vec3::ZERO,
+            settle: Settle::default(),
+            last_pos: Vec3::ZERO,
             global: vec![(Quat::IDENTITY, Vec3::ZERO); n],
             skin: vec![[[0.0; 4]; 3]; n],
             weapon: [Mat4::IDENTITY; 2],
@@ -143,6 +155,10 @@ impl Animator {
     pub fn reset(&mut self) {
         self.fresh = true;
     }
+    /// Gleich ändert sich die Haltung sprunghaft: Der Körper holt den Sprung weich ein.
+    pub fn glide(&mut self) {
+        self.settle.ask();
+    }
     pub fn bone_pos(&self, n: &str) -> Option<Vec3> {
         self.rig.bone(n).map(|b| self.global[b].1)
     }
@@ -151,14 +167,23 @@ impl Animator {
     pub fn solve(&mut self, i: &Input, dt: f32, ground: &dyn Fn(f32, f32) -> (f32, Vec3), probe: Option<Probe>) {
         self.falls.clear();
         let rig = self.rig.clone();
-        let ry = Quat::from_rotation_y(i.yaw.to_radians());
+        let leib = i.hold.filter(|h| !h.walks);
+        let ry = leib.map_or_else(|| Quat::from_rotation_y(i.yaw.to_radians()), |h| h.body);
         let f = Frame { rig: &rig, i, dt, ground, probe, u: rig.unit() * i.scale, ry };
         self.notice(&f);
+        self.settle.begin(dt, i.pos - self.last_pos, self.fresh);
+        self.last_pos = i.pos;
         let mut mix = self.blend(dt);
         let gait = self.step_gait(&f, mix.full);
         gait.sway(&mut mix.pose, mix.act);
         self.spring(&f, &mut mix.pose);
-        let feet = self.plan_feet(&f, &mix.pose, &gait);
+        let mut feet = match &leib {
+            Some(h) => self.hold_feet(&f, &mix.pose, h),
+            None => self.plan_feet(&f, &mix.pose, &gait),
+        };
+        for (k, foot) in feet.iter_mut().enumerate() {
+            (foot.rot, foot.ankle) = self.settle.ease(FOOT + k, (foot.rot, foot.ankle));
+        }
         self.solve_torso(&f, &mix.pose, &feet);
         self.solve_arms(&f, &mix.pose);
         self.solve_legs(&f, &mix.pose, &feet);

@@ -48,6 +48,11 @@ impl Script {
                 }
                 "step"
             }
+            Event::Traverse { entity, what, value, speed } => {
+                (t.set("who", h(entity)?)?, t.set("what", what)?);
+                (t.set("value", value)?, t.set("speed", speed)?);
+                "traverse"
+            }
             Event::Zone { name, here } => {
                 (t.set("name", name)?, t.set("here", here)?);
                 "zone"
