@@ -1,4 +1,4 @@
-// Gerechneter Rauch, Brand und Explosion: Bilderfolgen von Volumen aus art/labor/effekte/volumen.py, durch die der
+// Gerechneter Rauch, Brand und Explosion: Bilderfolgen von Volumen aus einer Strömungsrechnung, durch die der
 // Blick wandert. Ein grobes Gitter je Volumen hält vorher fest, wie viel Sonne und Himmel im Rauch ankommt und wie
 // viel ihn das Feuer von innen beleuchtet. Gegenstück: crates/skald-render/src/frame/volumes.rs
 #include "cloud_shade.slang"
