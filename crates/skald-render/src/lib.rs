@@ -7,6 +7,7 @@ mod gpu_types;
 mod lamps;
 mod land;
 mod overlay;
+mod own;
 mod probe;
 mod quality;
 mod renderer;
@@ -19,7 +20,7 @@ mod view;
 mod water;
 mod wide;
 
-pub use fields::{BLOCK as FIELD_BLOCK, Field, Looks, Seed};
+pub use fields::{BLOCK as FIELD_BLOCK, Crowd, Dress, Field, Gait, Growth, Looks, MOST_WALKERS, Seed, Walker};
 pub use frame::{
     Counts, Libraries, Method, RoomGpu, SNAP, T_FOAM, T_JUMP, T_LEAVES, T_LIFT, T_SHINE, T_SPREAD, T_WIND,
 };
@@ -27,6 +28,7 @@ pub use gpu_types::{MistGpu, RibbonVert, Stamp, Tread, UiFrame, UiItem, rows};
 pub use lamps::{Glow, Lamp, MAX_LAMPS, Pictures, Shape};
 pub use land::{GroundLook, LandLook, LandStream, Shown as LandShown};
 pub use overlay::Overlay;
+pub use own::{Given, Kind as OwnKind, OwnShader, OwnValue, Shade, ShaderFile, Shelf};
 pub use probe::{NOTHING, Seen};
 pub use quality::{Hdr, Level, Look, PRESETS, Quality, Rays, Upscaler, Upscaling, Vision};
 pub use renderer::{Renderer, show};

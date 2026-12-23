@@ -18,10 +18,21 @@ pub fn gather<T: Send>(len: usize, grain: usize, f: impl Fn(Range<usize>, &mut V
     parts.iter_mut().for_each(|p| out.append(p));
     out
 }
+/// Eine Liste in Abschnitten zu je `size` ändern, `grain` davon am Stück. `f` bekommt die Nummer des Abschnitts dazu
+pub fn chunks<T: Send>(all: &mut [T], size: usize, grain: usize, f: impl Fn(usize, &mut [T]) + Sync) {
+    let mut parts: Vec<&mut [T]> = all.chunks_mut(size.max(1)).collect();
+    each_with(&mut parts, grain, |k, part| f(k, part));
+}
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn every_chunk_knows_its_number() {
+        let mut v = vec![0; 1003];
+        chunks(&mut v, 10, 3, |k, part| part.iter_mut().for_each(|x| *x += k + 1));
+        assert!(v.iter().enumerate().all(|(i, x)| *x == i / 10 + 1));
+    }
     #[test]
     fn the_order_stays() {
         for len in [0, 1, 7, 8, 9, 5000] {

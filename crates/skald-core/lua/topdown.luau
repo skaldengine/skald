@@ -46,7 +46,11 @@ function Hero:tell(name, value)
         if l[1] == name then l[2](value) end
     end
 end
-function topdown.input() return { x = input.x, y = input.y, roll = input:pressed("dodge") } end
+-- `from`: ein einzelnes Gerät, zum Beispiel p.input aus skald/players
+function topdown.input(from)
+    local i = from or input
+    return { x = i.x, y = i.y, roll = i:pressed("dodge") }
+end
 
 -- Für Schläge: So lange läuft er nicht, `clip` bleibt stehen
 function Hero:hold(secs, clip)

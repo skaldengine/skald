@@ -37,12 +37,34 @@ struct Seed {
     int16_t rot[4];
     uint16_t kind;
     uint16_t variation;
-    uint pad;
+    uint paint; // halbe Farbe und halbe Breite, 0 = unverändert
 };
 struct Kind {
     uint mesh;
     uint flags;
     float lod_bias;
+    float far; // eigene Sichtweite, 0 = die des Felds
+    float limit; // bis zu diesem Teil davon steht in diesem Bild etwas
+    float amount; // ab 0: nach außen hin dünner, und nur dieser Anteil
+    float reach; // siehe Instance.reach
+    uint paint; // Stelle in Field::paints, um 1 höher. 0 = Materialien des Netzes
+};
+/// Eine Kopie auf dem Weg von a nach b und die Posen, die sie dabei zeigt. Gegenstück: fields/crowd.rs
+struct Walker {
+    float3 a;
+    float phase; // Runden durch die Posen bei a
+    float3 b;
+    float pace; // Runden bis b
+    int16_t yaw[2]; // 65536 ist eine Drehung
+    float scale;
+    uint16_t gait;
+    uint16_t variation;
+    uint tint; // 0 = keine Farbe
+};
+struct Gait {
+    uint first;
+    uint count;
+    float rate; // Runden je Sekunde für alle, die stehen
     uint pad;
 };
 struct Field {
@@ -57,6 +79,13 @@ struct Field {
     float least; // so hoch liegt echter Schnee mindestens
     float fewer; // Anteil, der auf schwachen Karten fehlt
     uint pad;
+    Walker* walkers; // statt seeds, wenn die Kopien gehen
+    Gait* gaits;
+    float part; // Anteil des Wegs in diesem Bild
+    float was; // und im vorigen
+    float time;
+    uint pad_w;
+    uint* paints; // eigene Materialtabellen, siehe Kind::paint
 };
 
 struct Sieve {

@@ -1,5 +1,6 @@
 -- Ablauf einer Partie: Aufwärmen, Stillstand, Runde, Pause, Ende. Dazu Zeichen für die eigenen Leute.
 local shooter = require("skald/shooter")
+local ride = require("skald/shooter/ride")
 
 return function(G, M)
     local function go(g, phase, secs)
@@ -16,6 +17,7 @@ return function(G, M)
             s.score[side] = 0
         end
         g.deaths = {}
+        ride.reset()
         if g.mode.begin then g.mode.begin(g) end
         go(g, "freeze", c.freeze)
         for _, p in g.players do
@@ -154,7 +156,9 @@ return function(G, M)
         local s = p.s
         local cam = s.seat and s.seat.cam or cam
         local from, dir = cam.pos, vector.normalize(cam.target - cam.pos)
-        local h = world:shoot({ from = from, dir = dir, range = 120, by = s.e, width = 0.3 })[1]
+        local h = world:shoot({
+            from = from, dir = dir, range = 120, by = s.e, skip = ride.skip(s), width = 0.3,
+        })[1]
         if not h then return end
         local t = h.zone and shooter.of(h.entity)
         local kind = if t and not t:dead() and (t.team ~= p.team or p.team == "") then "enemy" else "go"

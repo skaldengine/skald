@@ -1,6 +1,9 @@
 //! `sprites/<name>.toml`: ein Bogen mit Bildern, ihre Bewegungen, Normalen und Leuchtendes. Ohne diese Datei gilt das
 //! Bild `sprites/<name>.png` als ein einziges, stehendes Bild.
-use crate::{Atlas, Clip, ClipDesc, Paper, Relief, aseprite};
+use crate::{
+    Atlas, Clip, ClipDesc, Paper, Relief, aseprite,
+    puppet::{BoneDesc, MotionDesc, PartDesc, Puppet, ReachDesc, figure},
+};
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -22,11 +25,16 @@ pub struct SheetDesc {
     pub texels: Option<f32>,
     /// Ränder, die beim Vergrößern bleiben, wie sie sind: links, oben, rechts, unten
     pub nine: Option<[u32; 4]>,
-    /// JSON aus Aseprite: Bilder und Bewegungen kommen von dort
+    /// Datei aus Aseprite oder das JSON, das es neben einen Bogen schreibt: Bilder und Bewegungen kommen von dort
     pub aseprite: String,
     /// Bewegung am Anfang. Ohne Angabe `idle`, sonst die erste
     pub start: String,
     pub clip: BTreeMap<String, ClipDesc>,
+    /// Figur aus Teilen an Knochen, statt fertiger Bilder
+    pub bone: BTreeMap<String, BoneDesc>,
+    pub part: BTreeMap<String, PartDesc>,
+    pub reach: BTreeMap<String, ReachDesc>,
+    pub motion: BTreeMap<String, MotionDesc>,
 }
 
 /// Fertig zum Zeichnen
@@ -43,11 +51,14 @@ pub struct Sheet {
     pub foot: [f32; 2],
     pub texels: Option<f32>,
     pub nine: Option<[u32; 4]>,
+    pub puppet: Option<Puppet>,
     /// Alle gelesenen Dateien
     pub files: Vec<String>,
 }
 /// Rand um jedes Bild in Punkten. Er trägt Umrisse und die weichen Stufen beim Verkleinern
 const PAD: u32 = 4;
+/// Bilder, die ohne eine Datei mit Text gelten. Alle nach der ersten kommen aus Aseprite
+pub const ENDINGS: &[&str] = &["png", "aseprite", "ase"];
 
 impl Sheet {
     /// `read` liefert eine Datei aus dem Ordner des Spiels
@@ -60,11 +71,31 @@ impl Sheet {
             files.push(file.clone());
             toml::from_str::<SheetDesc>(&t).with_context(|| format!("error in {file}"))?
         } else {
-            let png = format!("sprites/{name}.png");
-            ensure!(has(&png), "there is neither {file} nor {png}");
             SheetDesc::default()
         };
         let own = name.rsplit('/').next().unwrap_or(name).to_string();
+        // Ohne eigenes Wort: das Bild mit demselben Namen, als PNG oder aus Aseprite
+        let mut source = d.aseprite.clone();
+        if source.is_empty() && d.image.is_empty() && !has(&format!("{dir}/{own}.png")) {
+            let of = |end: &&&str| has(&format!("{dir}/{own}.{end}"));
+            let end = ENDINGS[1..].iter().find(of);
+            let end = end.with_context(|| format!("there is neither {file} nor {dir}/{own}.png nor .aseprite"))?;
+            source = format!("{own}.{end}");
+        }
+        if ENDINGS[1..].iter().any(|e| source.ends_with(&format!(".{e}"))) {
+            let f = format!("{dir}/{source}");
+            let nothing = d.image.is_empty() && d.normal.is_empty() && d.glow.is_empty();
+            ensure!(nothing, "{file}: {f} has the pictures, normal and glow are layers with these names in it");
+            ensure!(d.cell.is_none(), "{file}: the size of a picture comes from {f}, leave out cell");
+            let trim = d.nine.is_none();
+            let open = |b: Vec<u8>| if d.bone.is_empty() { aseprite::open(&b, trim) } else { aseprite::pieces(&b) };
+            let p = read(&f).and_then(open).with_context(|| f.clone())?;
+            files.push(f);
+            let d = SheetDesc { nine: d.nine.or(p.nine), foot: d.foot.or(p.foot), ..d };
+            let mut s = Self::build(name, &d, p.papers, Some(p.ase)).with_context(|| file)?;
+            s.files = files;
+            return Ok(s);
+        }
         let mut paper = |n: &str| -> Result<Option<Paper>> {
             if n.is_empty() {
                 return Ok(None);
@@ -79,7 +110,8 @@ impl Sheet {
         let ase = if d.aseprite.is_empty() {
             None
         } else {
-            let f = format!("{dir}/{}", d.aseprite);
+            let end = if d.aseprite.contains('.') { "" } else { ".json" };
+            let f = format!("{dir}/{}{end}", d.aseprite);
             let a = read(&f).and_then(|b| aseprite::parse(&b)).with_context(|| format!("{file}: {f}"))?;
             files.push(f);
             Some(a)
@@ -103,7 +135,16 @@ impl Sheet {
                 );
             }
         }
+        let plain = d.part.is_empty() && d.reach.is_empty() && d.motion.is_empty();
+        ensure!(plain || !d.bone.is_empty(), "part, reach and motion need bones, [bone.name]");
+        let (mut puppet, mut foot) = (None, d.foot);
         let (cells, shift, size, mut clips, columns) = match ase {
+            a if !d.bone.is_empty() => {
+                let f = figure(d, color, a)?;
+                (puppet, foot) = (Some(f.puppet), Some(f.foot));
+                let shift = vec![[0.0; 2]; f.cells.len()];
+                (f.cells, shift, f.size, f.clips, 1)
+            }
             Some(a) => {
                 let fits = |c: &[u32; 4]| c[0] + c[2] <= color.w && c[1] + c[3] <= color.h;
                 ensure!(a.cells.iter().all(fits), "the JSON of Aseprite belongs to a larger picture");
@@ -119,6 +160,11 @@ impl Sheet {
             }
         };
         for (n, c) in &d.clip {
+            if let (None, Some(o)) = (&c.frames, clips.iter_mut().find(|o| o.name == *n)) {
+                // Ein Tag mit Zusätzen
+                o.follow(c)?;
+                continue;
+            }
             clips.retain(|o: &Clip| o.name != *n);
             clips.push(Clip::new(n, c, columns, cells.len() as u32)?);
         }
@@ -138,6 +184,8 @@ impl Sheet {
                 clips.iter().position(|c| c.name == n).with_context(|| format!("start: no clip '{n}': {}", names()))?
             }
         };
+        let over = puppet.as_ref().is_some_and(|p| p.motions[start].over);
+        ensure!(!over, "start: '{}' lies over another motion, it cannot be the first", d.start);
         if let Some(n) = d.nine {
             ensure!((n[0] + n[2]) as f32 <= size[0] && (n[1] + n[3]) as f32 <= size[1], "nine leaves no middle");
         }
@@ -155,9 +203,10 @@ impl Sheet {
             clips,
             start,
             size,
-            foot: d.foot.unwrap_or([size[0] * 0.5, size[1]]),
+            foot: foot.unwrap_or([size[0] * 0.5, size[1]]),
             texels: d.texels,
             nine: d.nine,
+            puppet,
             files: vec![],
         })
     }

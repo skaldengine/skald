@@ -64,6 +64,8 @@ pub(super) fn read_knock(data: &[u8]) -> Got<Knock> {
     let cookie = r.bytes(16)?.try_into().map_err(|_| Bad("cookie"))?;
     Ok(Knock { version, game, nonce, cookie, noise: r.blob(120)? })
 }
+/// So viele Bytes sagt ein Spiel über sich selbst
+pub const TAGS: usize = 128;
 /// Was man über ein Spiel erfährt, bevor man mitspielt
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Info {
@@ -75,26 +77,29 @@ pub struct Info {
     pub key: Key,
     /// Fassung der Spieldateien
     pub version: u64,
+    /// Was das Spiel selbst dazu sagt, etwa Karte und Spielart
+    pub tags: String,
 }
 impl Info {
     pub fn write(&self, w: &mut Writer) {
-        let short = |t: &str| {
+        let short = |t: &str, most: usize| {
             t.chars()
                 .scan(0, |n, c| {
-                    (*n + c.len_utf8() <= 64).then(|| {
+                    (*n + c.len_utf8() <= most).then(|| {
                         *n += c.len_utf8();
                         c
                     })
                 })
                 .collect::<String>()
         };
-        w.text(&short(&self.name));
-        w.text(&short(&self.scene));
+        w.text(&short(&self.name, 64));
+        w.text(&short(&self.scene, 64));
         w.put(self.players as u32, 8);
         w.put(self.most as u32, 8);
         w.bit(self.locked);
         w.bytes(&self.key);
         w.long(self.version);
+        w.text(&short(&self.tags, TAGS));
     }
     pub fn read(r: &mut Reader) -> Got<Self> {
         Ok(Self {
@@ -105,6 +110,7 @@ impl Info {
             locked: r.bit()?,
             key: r.bytes(32)?.try_into().map_err(|_| Bad("key"))?,
             version: r.long()?,
+            tags: plain(&r.text(TAGS)?),
         })
     }
 }

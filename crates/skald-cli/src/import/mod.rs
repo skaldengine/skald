@@ -1,19 +1,22 @@
-//! `skald import`: glTF-Dateien werden zu Modell, Textursätzen und Materialien im Ordner eines Spiels.
+//! `skald import`: Modelle aus anderen Programmen werden zu Modell, Textursätzen und Materialien im Ordner eines Spiels.
 //! glTF schaut nach +z und zählt grüne Normalen nach oben, Skald nach −z und nach unten. Beides dreht sich hier um.
 mod beast;
 mod clear;
 mod convert;
 mod corners;
 mod fields;
+mod folder;
 mod human;
 mod lamps;
 mod limbs;
 mod material;
+mod merge;
 mod morphs;
 mod motion;
 mod naming;
 mod part;
 mod pose;
+mod record;
 mod refs;
 mod single;
 mod skeleton;
@@ -31,20 +34,23 @@ use crate::names::{name_ok, slug};
 use anyhow::{Context, Result, ensure};
 use skald_core::files::Workspace;
 use skald_read::gltf::Doc;
-use std::{collections::BTreeMap, path::PathBuf};
+use std::{
+    collections::BTreeMap,
+    path::{Path, PathBuf},
+};
 
 #[derive(clap::Args, Clone)]
 pub struct Opts {
-    /// File: .glb, .gltf or .vrm, a motion as .bvh or .vrma, a recipe for motions as .toml, or a
-    /// folder with motions
+    /// File: .glb, .gltf, .vrm, .fbx or .obj, a motion as .bvh or .vrma, a recipe for motions as .toml, a folder with
+    /// any of them, or the name of an earlier import to repeat it
     file: PathBuf,
-    /// Name in the game, default is the file name
+    /// Name in the game, default is the file name. For a folder it goes in front of the name of each file
     #[arg(long)]
     name: Option<String>,
     /// Scale factor, for example 0.01 if the file was made in centimetres
     #[arg(long, default_value_t = 1.0)]
     scale: f32,
-    /// Turn around the vertical axis, in degrees. Default 180: forward is +z in glTF and −z in Skald
+    /// Turn around the vertical axis, in degrees. Default 180: forward is +z in glTF and FBX, and −z in Skald
     #[arg(long, allow_hyphen_values = true)]
     turn: Option<f32>,
     /// Scene in the file, by name. Default is the one the file opens with
@@ -62,7 +68,7 @@ pub struct Opts {
     /// Cut-out parts such as leaves do not sway in the wind
     #[arg(long)]
     calm: bool,
-    /// Import only the animations of the file, not its model. Always so for .bvh
+    /// Import only the animations of the file, not its model. Always so for .bvh and .vrma
     #[arg(long)]
     motions: bool,
     /// Import only the model, not its animations
@@ -98,7 +104,7 @@ pub fn range(s: &str) -> Result<[f32; 2], String> {
 }
 /// Die Datei mit der Szene, die gewünscht ist
 fn open(o: &Opts) -> Result<Doc> {
-    let mut doc = Doc::open(&o.file)?;
+    let mut doc = skald_read::open(&o.file)?;
     if let Some(s) = &o.scene {
         doc.choose(s)?;
     }
@@ -117,17 +123,29 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
     let dir = root.game(game);
     ensure!(dir.join("game.toml").exists(), "Game '{game}' does not exist. Create it with: skald new {game}");
     ensure!(o.scale > 0.0 && o.scale.is_finite(), "--scale must be greater than 0");
+    if let Some(o) = record::again(&dir, o)? {
+        return one(root, &dir, o.name.as_deref().unwrap_or_default(), &o, None);
+    }
+    if o.file.is_dir() {
+        ensure!(o.name.as_deref().is_none_or(name_ok), "--name can only have a–z, digits, _ and -");
+        return folder::run(root, &dir, o);
+    }
     let name = o.name.clone().unwrap_or_else(|| slug(&o.file.file_stem().unwrap_or_default().to_string_lossy()));
     ensure!(name_ok(&name), "'{name}' cannot be used as a name. Choose one with --name (a–z, digits, _ and -)");
+    one(root, &dir, &name, o, None)
+}
+/// Eine Datei. `pack`: Bibliothek für Bewegungen, wenn niemand eine andere nennt
+fn one(root: &Workspace, dir: &Path, name: &str, o: &Opts, pack: Option<&str>) -> Result<()> {
+    let into = || Opts { library: o.library.clone().or(pack.map(String::from)), ..o.clone() };
     if motion::is_motion(o) {
-        return motion::run(root, &dir, &name, o);
+        return motion::run(root, dir, name, &into());
     }
     let doc = open(o)?;
     if doc.nodes().iter().all(|n| n.mesh.is_none()) && !doc.list("animations").is_empty() {
-        return motion::bring(&dir, &name, o, Some(&doc));
+        motion::tell(&doc);
+        return motion::bring(dir, name, &into(), Some(&doc));
     }
-    let list = dir.join("materials.toml");
-    store::materials(&list).with_context(|| format!("{} has an error, fix that first", list.display()))?;
-    let j = Job { dir, name, doc, o };
+    merge::check(dir)?;
+    let j = Job { dir: dir.into(), name: name.into(), doc, o };
     if o.split { split::run(&j) } else { single::run(&j) }
 }

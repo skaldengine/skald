@@ -31,6 +31,8 @@ pub struct Player {
     pub spent: Bits,
     /// In diesem Bild gedrückt, mit welcher Eingabe auch immer
     pub fresh: Bits,
+    /// Ohne Figur sieht er, was dieses Ding sieht, und erfährt, was dessen Besitzer erfährt
+    pub watching: Option<u32>,
 }
 impl Player {
     pub fn new(name: &str) -> Self {
@@ -90,8 +92,17 @@ pub fn press(i: &Input, dt: f32, cam: &Camera) -> Press {
 }
 
 impl Net {
+    /// Die Mitspieler
     pub fn seats(&self) -> impl Iterator<Item = (usize, &Player)> {
+        self.crowd().take_while(|p| !self.is_watcher(p.0))
+    }
+    /// Alle, auch wer nur zusieht
+    pub fn crowd(&self) -> impl Iterator<Item = (usize, &Player)> {
         self.players.iter().enumerate().filter_map(|(k, p)| Some((k, p.as_ref()?)))
+    }
+    /// Sieht nur zu, wer auf diesem Platz sitzt?
+    pub fn is_watcher(&self, k: usize) -> bool {
+        k >= self.rules.desc.players
     }
     /// Der mit dieser Nummer, auch wenn er in diesem Bild ging
     pub fn known(&self, k: usize, serial: u32) -> Option<&Player> {
@@ -108,7 +119,7 @@ impl Net {
     /// Einen Mitspieler, den das Skript lenkt, auf den nächsten freien Platz setzen
     pub fn add_bot(&mut self, name: &str) -> Option<usize> {
         // Von hinten, Menschen kommen von vorn
-        let mut free = (0..self.players.len()).rev().filter(|k| self.players[*k].is_none());
+        let mut free = (0..self.rules.desc.players).rev().filter(|k| self.players[*k].is_none());
         let k = match &mut self.role {
             Role::Serve(s) => free.find(|k| s.door.sit_at(*k, name, true))?,
             Role::Follow(_) => return None,
@@ -153,6 +164,9 @@ impl Net {
             (l.owner, l.figure) = (None, false);
         }
         let Some(ent) = ent else { return Ok(()) };
+        if self.is_watcher(k) {
+            return Err("somebody who only watches has no figure, use p.watching".into());
+        }
         let Some(l) = self.stage.meet(w, ent) else {
             return Err("the figure of a player has to match a [thing.…] in net.toml, otherwise nobody sees it".into());
         };

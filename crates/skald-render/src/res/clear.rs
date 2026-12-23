@@ -13,6 +13,12 @@ impl Resources {
             .map_or(m.clear.kinds, |p| self.clear(m.material_names.iter().map(|n| p.get(n).unwrap_or(n))).kinds)
             != 0
     }
+    /// Lässt irgendetwas in diesem Bild Licht durch?
+    pub(crate) fn any_clear(&self, v: &crate::View) -> bool {
+        v.instances.iter().any(|i| self.is_clear(i))
+            || v.fields.iter().any(|f| self.is_clear_field(f))
+            || v.growth.as_ref().is_some_and(|g| g.is_clear(self))
+    }
     /// Lässt eins der Netze dieses Felds Licht durch?
     pub(crate) fn is_clear_field(&self, f: &crate::fields::Field) -> bool {
         let known = f.looks.models.iter().filter_map(|m| self.mesh_ids.get(m));

@@ -1,0 +1,102 @@
+//! Werte für Shader des Spiels, die ein Skript setzt: für ein Ding oder für ein Material überall. Geprüft wird sofort,
+//! auch ohne Grafikkarte.
+use super::World;
+use crate::assets::Assets;
+use anyhow::{Context, Result, ensure};
+use skald_render::{MaterialDesc, OwnShader, Shade, Shelf};
+use std::{collections::BTreeMap, sync::Arc};
+
+/// Material des Modells → anderes Material
+type Paint = BTreeMap<String, String>;
+
+#[derive(Default)]
+pub struct Shades {
+    shelf: Shelf,
+    /// Material → sein Shader und dessen Werte
+    of: BTreeMap<String, (String, Shade)>,
+    /// Material → Werte aus Skripten
+    pub all: Arc<BTreeMap<String, Shade>>,
+}
+impl Shades {
+    pub(super) fn load(a: &Assets, mats: &[(String, MaterialDesc)]) -> Result<Self> {
+        let of = mats.iter().filter_map(|(n, d)| Some((n.clone(), (d.shader.clone()?, d.values.clone())))).collect();
+        Ok(Self { shelf: Shelf::load(&a.shaders())?, of, all: Default::default() })
+    }
+    /// Andere Shader oder Materialien, dieselben Werte aus Skripten
+    pub(super) fn renew(&mut self, a: &Assets, mats: &[(String, MaterialDesc)]) -> Result<()> {
+        let new = Self::load(a, mats)?;
+        (self.shelf, self.of) = (new.shelf, new.of);
+        Ok(())
+    }
+    fn shader(&self, material: &str) -> Option<(&OwnShader, &Shade)> {
+        let (name, given) = self.of.get(material)?;
+        Some((self.shelf.find(name)?.1, given))
+    }
+}
+/// Neue Werte zu den alten. `None`: keine, es gelten wieder die des Materials
+fn merged(old: Option<&Shade>, new: Shade) -> Option<Shade> {
+    if new.is_empty() {
+        return None;
+    }
+    let mut all = old.cloned().unwrap_or_default();
+    all.extend(new);
+    Some(all)
+}
+
+impl World {
+    /// Shader oder Materialien des Spiels haben sich geändert
+    pub fn know_shaders(&mut self, a: &Assets) -> Result<()> {
+        self.shades.renew(a, &a.materials()?)
+    }
+    /// Werte nur für dieses Ding. Genannte ändern sich, leer gibt die des Materials zurück
+    pub fn shade(&mut self, id: u32, new: Shade) -> Result<()> {
+        let Some(e) = self.get(id) else { return Ok(()) };
+        self.check_shade(&e.model, e.paint.as_deref(), &new)?;
+        let all = merged(e.shade.as_deref(), new).map(Arc::new);
+        self.get_mut(id).unwrap().shade = all;
+        Ok(())
+    }
+    /// Die Shader des Spiels an den Materialien dieses Modells, mit den Werten aus `materials.toml`
+    pub fn shaders_of(&self, model: &str, paint: Option<&Paint>) -> Vec<(&OwnShader, &Shade)> {
+        let names = self.materials_of(model);
+        let worn = names.iter().map(|m| paint.and_then(|p| p.get(m)).unwrap_or(m));
+        worn.filter_map(|m| self.shades.shader(m)).collect()
+    }
+    /// Der Shader dieses Materials, wenn er vom Spiel ist
+    pub fn shader_of(&self, material: &str) -> Option<(&OwnShader, &Shade)> {
+        self.shades.shader(material)
+    }
+    /// Namen aller Shader des Spiels für Materialien
+    pub fn shaders(&self) -> impl Iterator<Item = &String> {
+        self.shades.shelf.shaders.iter().map(|s| &s.name)
+    }
+    /// Kennt ein Shader an diesem Modell diese Werte?
+    pub(super) fn check_shade(&self, model: &str, paint: Option<&Paint>, new: &Shade) -> Result<()> {
+        if new.is_empty() {
+            return Ok(());
+        }
+        let mine: Vec<_> = self.shaders_of(model, paint).into_iter().map(|s| s.0).collect();
+        let first = mine.first().with_context(|| {
+            format!(
+                "'{model}' has no material with a shader of the game. Add `shader = \"name\"` to one of {:?} in \
+                 materials.toml",
+                self.materials_of(model)
+            )
+        })?;
+        new.iter().try_for_each(|(k, g)| mine.iter().find(|s| s.value(k).is_ok()).unwrap_or(first).fits(k, g))
+    }
+    /// Werte für dieses Material, wo immer es vorkommt
+    pub fn shade_material(&mut self, name: &str, new: Shade) -> Result<()> {
+        ensure!(self.materials.contains(name), "material '{name}' is missing in materials.toml");
+        let s = self.shades.shader(name).with_context(|| {
+            format!("material '{name}' has no shader of the game. Add `shader = \"name\"` to it in materials.toml")
+        })?;
+        s.0.check(&new)?;
+        let all = Arc::make_mut(&mut self.shades.all);
+        match merged(all.get(name), new) {
+            Some(s) => all.insert(name.into(), s),
+            None => all.remove(name),
+        };
+        Ok(())
+    }
+}

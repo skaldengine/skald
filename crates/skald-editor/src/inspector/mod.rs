@@ -11,6 +11,7 @@ pub mod pick;
 mod points;
 pub mod ramp;
 pub mod schema;
+mod shade;
 pub mod slide;
 pub mod text;
 mod thing;

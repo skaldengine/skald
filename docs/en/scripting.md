@@ -216,6 +216,7 @@ Read only: `id`, `alive`, `tags`, `forward`, `right`, `up`, and `smooth_pos`: li
 | `e:push(velocity, spin)` | Add to the velocity of a loose body |
 | `e:collider(on)` | Switch the collider off or on again. It comes back where the entity is now. |
 | `e:paint{ material = "other", … }` | Exchange materials of this one entity, `e:paint{}` gives the old ones back |
+| `e:shade{ melt = 0.5 }`, `world:shade("ice", { melt = 0.5 })` | Values for a [shader of the game](shaders.md#from-a-script), for this thing or for a material everywhere. An empty table gives those of `materials.toml` back, without one it only returns what is set |
 | `e:attach(other, where, offset, rot)` | Hang the entity on another one |
 | `e:attach_like(body, like, own)` | Hang it on `body` the way `like` hangs on `own`: for a copy of something made of parts, such as a ghost car |
 | `e:turn_to(x, y, z, w)` | Turn it, as a quaternion |
@@ -272,6 +273,7 @@ Further fields of entities with a `character`:
 | `e:traverse(…)`, `e:steer{…}`, `e:moving()`, `e:release()`, `e:grapple(rope)`, `e:grips()` | [Climbing, ropes and swimming](traversal.md#without-the-module) |
 | `e:body(points, ups)` | Lay a creature's spine along these points, neck first |
 | `e:mount(animal, seconds)`, `e:dismount(seconds, side)` | [Ride](beasts.md#riding) an animal with a saddle. Fields `mounted`, `seated`, `rider` |
+| `e:sit(thing, o)`, `e:sit_aim(dir)` | [Sit](cars.md#getting-in) in a car or anything else that moves |
 | `e:feet()` | Feet of an [animal](beasts.md#in-scripts). Fields `pace`, `stride` |
 
 `e:go_to`, `e:halt`, `e:senses`, `e:knows` and the rest of what a character does by itself are in [Characters that think](ai.md).

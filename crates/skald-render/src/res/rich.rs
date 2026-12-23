@@ -1,13 +1,15 @@
 //! Welcher Durchgang rechnet die Materialien? Lack, `fabric` und weitere Lagen kennt nur der größere, siehe
 //! `shaders/geometry_resolve.slang`. Allein dass ihr Code dasteht, kostet Zeit. Deshalb läuft er nur, solange etwas in
 //! der Szene ihn braucht, nicht schon, weil es irgendwo im Spiel ein Auto gibt.
-use super::{Resources, flags};
+use super::{Resources, flags, own::OWN};
 use crate::{
-    Instance,
-    fields::Field,
+    Instance, View,
     gpu_types::{LayerGpu, MaterialGpu},
 };
-use std::{collections::HashSet, sync::Arc};
+use std::{
+    collections::{BTreeMap, HashSet},
+    sync::Arc,
+};
 
 /// Welche Netze solche Materialien tragen
 #[derive(Default)]
@@ -16,9 +18,9 @@ pub(super) struct Rich {
     at: Option<(u32, u64)>,
     meshes: Vec<bool>,
 }
-/// Glas zeichnet ein eigener Durchgang
+/// Glas zeichnet ein eigener Durchgang, und was ein Shader des Spiels ausrechnet, ebenso
 pub(super) fn needs(m: &MaterialGpu) -> bool {
-    m.flags & flags::GLASS == 0
+    m.flags & (flags::GLASS | OWN) == 0
         && (m.stack_n > 0 || m.flags & (flags::PAINT | flags::PLAIN | flags::FABRIC) != 0 || deep(m))
 }
 /// Tiefe in einer Textur, die ohne UV auf dem Modell liegt. Auf Gelände und mit UV kann sie auch der kleine Durchgang
@@ -27,7 +29,7 @@ fn deep(m: &MaterialGpu) -> bool {
     m.flags & flags::TERRAIN == 0 && (on(&m.a, flags::UV_A) || m.flags & flags::SECOND != 0 && on(&m.b, flags::UV_B))
 }
 impl Resources {
-    pub(crate) fn is_rich(&mut self, things: &[Instance], fields: &[Arc<Field>]) -> bool {
+    pub(crate) fn is_rich(&mut self, things: &[Instance], v: &View) -> bool {
         if !self.rich {
             return false;
         }
@@ -37,21 +39,26 @@ impl Resources {
             self.wearers = Rich { at, meshes };
         }
         let mesh = |i: u32| self.wearers.meshes.get(i as usize).is_some_and(|r| *r);
-        if fields.iter().flat_map(|f| &f.looks.models).filter_map(|m| self.mesh_ids.get(m)).any(|i| mesh(*i)) {
+        let fields = v.fields.iter().flat_map(|f| &f.looks.models);
+        let plants = v.growth.iter().flat_map(|g| g.sorts.iter().map(|s| &s.model));
+        if fields.chain(plants).filter_map(|m| self.mesh_ids.get(m)).any(|i| mesh(*i)) {
             return true;
         }
         // Umgefärbtes trägt andere Materialien als sein Netz, Gleiches wird nur einmal gefragt
         let mut asked = HashSet::new();
-        things.iter().any(|i| match &i.paint {
-            None => mesh(i.mesh),
+        let mut one = |i: u32, paint: &Option<Arc<BTreeMap<String, String>>>| match paint {
+            None => mesh(i),
             Some(p) => {
-                asked.insert((i.mesh, Arc::as_ptr(p) as usize))
-                    && self.meshes[i.mesh as usize]
+                asked.insert((i, Arc::as_ptr(p) as usize))
+                    && self.meshes[i as usize]
                         .material_names
                         .iter()
                         .any(|n| self.wants(p.get(n).filter(|m| self.material_ids.contains_key(*m)).unwrap_or(n)))
             }
-        })
+        };
+        let far = v.crowd.as_ref().filter(|c| !c.is_empty()).map_or(&[][..], |c| c.dresses());
+        far.iter().any(|d| self.mesh_ids.get(&d.model).is_some_and(|i| one(*i, &d.paint)))
+            || things.iter().any(|i| one(i.mesh, &i.paint))
     }
     fn wants(&self, name: &str) -> bool {
         self.material_ids.get(name).is_some_and(|i| needs(&self.materials[*i as usize]))

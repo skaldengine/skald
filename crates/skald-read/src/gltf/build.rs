@@ -1,8 +1,13 @@
 //! Zahlenfelder, die nicht in der Datei stehen, sondern aus ihr entpackt oder umgerechnet sind.
 use super::Doc;
 use serde_json::{Value, json};
+use std::path::Path;
 
 impl Doc {
+    /// Eine leere Datei, die erst noch gefüllt wird
+    pub(crate) fn fresh() -> Self {
+        Self::new(json!({"asset": {"version": "2.0"}}), Path::new(""))
+    }
     /// Ein Eintrag mehr in einer Liste der Datei. Zurück kommt seine Nummer
     pub(crate) fn add(&mut self, list: &str, v: Value) -> usize {
         let l = &mut self.j[list];
@@ -13,10 +18,14 @@ impl Doc {
         *l = json!([v]);
         0
     }
-    fn add_field(&mut self, data: Vec<u8>, kind: u32, width: usize, count: usize) -> usize {
+    /// Ein Abschnitt für sich, zum Beispiel ein gepacktes Bild
+    pub(crate) fn add_bytes(&mut self, data: Vec<u8>) -> usize {
         let n = data.len();
         self.buffers.push(data);
-        let view = self.add("bufferViews", json!({"buffer": self.buffers.len() - 1, "byteLength": n}));
+        self.add("bufferViews", json!({"buffer": self.buffers.len() - 1, "byteLength": n}))
+    }
+    fn add_field(&mut self, data: Vec<u8>, kind: u32, width: usize, count: usize) -> usize {
+        let view = self.add_bytes(data);
         let shape = match width {
             1 => "SCALAR",
             2 => "VEC2",

@@ -2,6 +2,7 @@
 -- Blick, Waffe, Nachladen, Leben. Der Zustand der Waffe wird nur so weit geführt, wie man ihn sieht.
 local arms = require("skald/arms")
 local ability = require("skald/ability")
+local ride = require("skald/shooter/ride")
 local F = {}
 local shooter, show, fire
 
@@ -29,6 +30,7 @@ function F.fall(s, dir, o)
     s.sure = 0.6
     s.f.hp = 0
     s.u:reset()
+    ride.leave(s, 0)
     show.fallen(s, dir, o)
 end
 function F.rise(s, yaw)
@@ -40,6 +42,7 @@ function F.step(s, dt)
     if dt <= 0 then return end
     local f, a, st = s.e.net, s.arms, s.s
     F.vitals(s, dt)
+    ride.follow(s)
     s.f:update(dt)
     if s:dead() then
         st.dead += dt

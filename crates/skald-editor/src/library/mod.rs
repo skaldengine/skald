@@ -157,7 +157,8 @@ impl Shelf {
             } else {
                 (icons::SQUARES_FOUR, "Nothing found")
             };
-            let more = "New files in the folders of the game appear by themselves. skald import brings in .glb models";
+            let more =
+                "New files in the folders of the game appear by themselves. Drop models into the window to import them";
             return widgets::empty(ui, i, t, more);
         }
         let gap = 6.0;

@@ -159,6 +159,8 @@ impl Project {
         }
         diffs.iter().for_each(|d| self.history.news.add(&d.file, &d.old, &d.new));
         self.history.count += 1;
+        // Erst jetzt steht die Änderung in `news`: Wer auf die Nummer achtet, muss noch einmal nachsehen
+        self.revision += 1;
         self.history.done.push(Step { nr: self.history.count, label, outside, diffs });
         self.history.undone.clear();
     }
@@ -202,6 +204,9 @@ impl Project {
         self.history.undone.last().map(|s| s.label.clone())
     }
     pub fn redo(&mut self) -> Option<String> {
+        // Ein offener Vorgang gilt zuerst. Hat er etwas geändert, gibt es nichts mehr zu wiederholen
+        self.history.depth = 0;
+        self.finish(false);
         let s = self.history.undone.pop()?;
         self.play(&s, true);
         self.history.done.push(s);

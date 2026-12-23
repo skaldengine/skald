@@ -18,6 +18,9 @@ fn at(p: Vec2) -> Vec3 {
 /// Eine einzelne fehlende Kachel im Boden: Meist fehlt da ein Zeichen in `rows`
 fn slits(w: &World, p: &Placed) -> Vec<Finding> {
     let m = &p.map;
+    if !m.grid.is_square() {
+        return vec![];
+    }
     let solid = |x: i32, y: i32| m.solid(x, y).is_some();
     let mut out = vec![];
     for y in 0..m.h as i32 {
@@ -46,6 +49,10 @@ fn slits(w: &World, p: &Placed) -> Vec<Finding> {
 /// Ringsum von ihresgleichen umgeben, und doch ist ihr Rand durchsichtig: eine Naht
 fn seams(p: &Placed) -> Vec<Finding> {
     let (m, set) = (&p.map, &p.map.set);
+    if !m.grid.is_square() {
+        // Dort sind die Ecken der Bilder immer leer
+        return vec![];
+    }
     let mut found: BTreeMap<u16, (u32, Vec2)> = BTreeMap::new();
     let px = &set.atlas.color;
     for y in 0..m.h as i32 {

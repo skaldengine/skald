@@ -1,0 +1,65 @@
+# Who fights. scripts/field.luau reads this with data("units").
+#   sign    the letter in battles.toml            move    squares per turn
+#   reach   from how near to how far, in squares  damage  health it takes, without any luck
+#   heal    gives so much to a friend in reach    side    "ours" or "theirs"
+[blade]
+sign = "B"
+side = "ours"
+name = "Blade"
+character = "fighter"       # characters/fighter.toml
+hp = 14
+move = 4
+reach = [1, 1]
+damage = 5
+[seer]
+sign = "S"
+side = "ours"
+name = "Seer"
+character = "seer"
+paint = { cloak = "cloak_gold" }
+hp = 10
+move = 3
+reach = [2, 4]
+damage = 4
+[mender]
+sign = "M"
+side = "ours"
+name = "Mender"
+character = "seer"
+paint = { cloak = "cloak_green" }
+hp = 10
+move = 4
+reach = [1, 2]
+damage = 2
+heal = 5
+[raider]
+sign = "r"
+side = "theirs"
+name = "Raider"
+character = "brigand"
+paint = { wood = "wood_dark", cloak = "cloak_dark" }
+hp = 8
+move = 3
+reach = [1, 1]
+damage = 3
+[slinger]
+sign = "s"
+side = "theirs"
+name = "Slinger"
+character = "seer"
+paint = { wood = "wood_dark", cloak = "cloak_dark" }
+hp = 6
+move = 3
+reach = [2, 3]
+damage = 2
+[brute]
+sign = "b"
+side = "theirs"
+name = "Brute"
+character = "brigand"
+paint = { wood = "wood_dark", cloak = "cloak_dark" }
+scale = 1.22
+hp = 18
+move = 2
+reach = [1, 1]
+damage = 6

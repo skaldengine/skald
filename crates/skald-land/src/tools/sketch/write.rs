@@ -196,14 +196,12 @@ impl Paper<'_> {
             // "road from the village": Dort fängt sie schon an, also führt sie hinaus
             _ => village.filter(|v| *v != a).unwrap_or(away),
         };
-        let bend = (b - a).perp() * if k.is_multiple_of(2) { 0.1 } else { -0.12 };
-        let (p, q) = ((a.lerp(b, 0.35) + bend).round(), (a.lerp(b, 0.7) - bend * 0.6).round());
         let (kind, name) = (if t.what == What::Path { "path" } else { "road" }, &t.word);
         let name = if k == 0 { name.clone() } else { format!("{name}{}", k + 1) };
         self.say(&format!(
-            "\n[[spline]]                     # \"{}\"\nname = \"{name}\"\nkind = \"{kind}\"\npaint = \"earth\"\nrows = \"\"\"\n{} \
-             {}\n{} {}\n{} {}\n{} {}\n\"\"\"",
-            t.word, a.x, a.y, p.x, p.y, q.x, q.y, b.x, b.y
+            "\n[[spline]]                     # \"{}\"\nname = \"{name}\"\nkind = \"{kind}\"\npaint = \"earth\"\nfind = true\nrows = \
+             \"\"\"\n{} {}\n{} {}\n\"\"\"",
+            t.word, a.x, a.y, b.x, b.y
         ));
     }
 }

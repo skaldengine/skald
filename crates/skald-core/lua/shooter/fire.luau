@@ -2,6 +2,7 @@
 local arms = require("skald/arms")
 local shell = require("skald/arms/shell")
 local blast = require("skald/arms/blast")
+local ride = require("skald/shooter/ride")
 local F = {}
 local shooter, show
 
@@ -52,15 +53,26 @@ local function knock(h, dir, n)
     local used = e:smash(h.pos, dir * n, nil, 400)
     if used < 1 and e.alive and e.mass > 0 then e:kick(dir * (n * (1 - used)), h.pos) end
 end
+-- Ein Fahrzeug nimmt Schaden, und dahinter kann noch jemand sitzen. Alles andere wird nur angestoßen
+local function strike(s, w, h, dir, n, sum)
+    local r = ride.of(h.entity)
+    if not r then
+        knock(h, dir, n)
+        return
+    end
+    local x = ride.struck(r, s, h, dir, w.damage * arms.fall(w, h.dist) * h.left, w.name)
+    if x then wound(s, w, x, dir, sum) end
+end
 local function ray(s, w, ev, from)
     local all, sum = {}, {}
     for i, dir in ev.dirs do
         local hits = world:shoot({
             from = from, dir = dir, range = w.range, by = s.e, pierce = w.pierce, bodies = w.bodies,
+            skip = ride.skip(s),
         })
         all[i] = hits
         for _, h in hits do
-            if h.zone then wound(s, w, h, dir, sum) else knock(h, dir, w.force * h.left) end
+            if h.zone then wound(s, w, h, dir, sum) else strike(s, w, h, dir, w.force * h.left, sum) end
         end
     end
     settle(s, w, sum)
@@ -83,6 +95,7 @@ function F.blast(pos, b, by, weapon)
             require("skald/shooter/walk").push(t, (dir + v3(0, 0.35, 0)) * ((b.push or 6) * k))
         end
     end)
+    ride.blast(pos, b, by, weapon)
     local power = if (b.power or -1) < 0 then b.damage * 6 else b.power
     if power > 0 then world:blast({ pos = pos, radius = b.radius, power = power, figures = false }) end
     emit("blast", { pos = pos, by = by, weapon = weapon, radius = b.radius })
@@ -94,6 +107,7 @@ local function throw(s, w, ev, from)
             dir = dir,
             desc = w.shot,
             by = s.e,
+            skip = ride.skip(s),
             touch = function(x, h, speed)
                 if h.zone and not w.shot.blast then
                     local sum = {}
@@ -110,7 +124,9 @@ local function throw(s, w, ev, from)
                     ability.run({ w.shot.effect }, s.u, { pos = x.pos, dir = dir, name = w.name })
                 end
                 if h and not w.shot.blast then
-                    knock(h, dir, w.force)
+                    local sum = {}
+                    if not h.zone then strike(s, w, h, dir, w.force, sum) end
+                    settle(s, w, sum)
                     show.land(s, w, dir, h)
                 end
             end,
@@ -138,7 +154,7 @@ local function slash(s, w)
             end
         end
     end
-    if wall then knock(wall, wall.dir, w.force * 4) end
+    if wall then strike(s, w, wall, wall.dir, w.force * 4, sum) end
     settle(s, w, sum)
     show.slash(s, w, #sum > 0, wall)
 end

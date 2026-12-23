@@ -119,7 +119,7 @@ impl Town {
                 } else {
                     if let Some(h) = s.tables[HOUSES].at(id) {
                         // Das Geld zum Anfangen geht dorthin zurück, woher es kam
-                        let left = self.capital(&self.works(s, h).clone()).min(s.tables[HOUSES].f(CASH)[h]);
+                        let left = self.capital(self.works(s, h)).min(s.tables[HOUSES].f(CASH)[h]);
                         s.tables[HOUSES].f_mut(CASH)[h] -= left;
                         self.books.flow("invested", -left);
                         if built {

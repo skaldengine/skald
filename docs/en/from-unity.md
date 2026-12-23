@@ -39,7 +39,7 @@ What is called what, how a day of work differs, and what is missing. For the eng
 | Input System | [`input.toml`](settings.md#keys-inputtoml), players can change their keys without your doing anything |
 | PlayerInputManager | [`skald/players`](building-blocks.md#skaldplayers) |
 | NavMeshAgent | `e:go_to(pos)`, see [Characters that think](ai.md). Nothing is baked by hand |
-| Material, Shader Graph | [`materials.toml`](materials.md): layers, wear, wetness, snow. There is no graph |
+| Material, Shader Graph | [`materials.toml`](materials.md): layers, wear, wetness, snow. There is no graph, but [shaders of your own](shaders.md) in Slang |
 | Lightmaps, probes, HDRP volumes | Nothing to set up: all light is traced. The look is [`[env]`](scene-format.md#env-light-weather-look) and [moods](picture.md#moods) |
 | LOD Group, occlusion culling | Nothing to set up |
 | Terrain | A model and a height map |
@@ -96,7 +96,7 @@ return Gate
 
 ## Units and axes
 
-Metres and seconds as in Unity. y is up. **Forward is −z**, not +z, and the system is right-handed: a model or a position brought over from Unity has to be mirrored in z. Angles are degrees, `yaw = 90` looks to −x. `skald import` reads glTF, which has the same axes, so models need nothing.
+Metres and seconds as in Unity. y is up. **Forward is −z**, not +z, and the system is right-handed: a model or a position brought over from Unity has to be mirrored in z. Angles are degrees, `yaw = 90` looks to −x. `skald import` turns models by itself, glTF as well as FBX, so they need nothing.
 
 ## What is missing
 
@@ -104,9 +104,9 @@ Know this before you begin:
 
 - **Platforms.** Windows, on a graphics card with ray tracing and mesh shaders. No consoles, no phones, no web, no Mac. Linux compiles but is untested. VR does not exist. If your game has to run on weak computers, stay with Unity.
 - **2D.** No sprites, no tile maps, no 2D physics. A game seen from the side is made of 3D things.
-- **Own shaders per material.** Materials have many keys, but no custom shader. Whoever needs one changes the engine's Slang files, for all games of the project.
-- **The Asset Store.** Models and sounds come from anywhere glTF and WAV come from. Ready-made game systems you write, or let write.
-- **FBX, `.blend`, PSD.** Only glTF, BVH and PNG.
+- **Shader graphs.** A material can have a [shader of its own](shaders.md) for its surface, for moving points and for holes, but it is written as text.
+- **The Asset Store.** Models and sounds come from anywhere glTF, FBX and WAV come from. An FBX file from a Unity project can be imported as it is, `.mat` and `.prefab` files cannot. Ready-made game systems you write, or let write.
+- **`.blend` and PSD.** Export a `.glb` and save a PNG. [What the import reads](importing.md#what-it-can-read).
 - **Physics.** Fixed colliders, loose bodies and water that carries them. Joints, ragdolls and vehicles are not on the level of PhysX.
 - **Years of answers in forums.** `skald docs <words>` searches this handbook, and there is not much more.
 - **Stability.** Version 0.0: names still change between versions.

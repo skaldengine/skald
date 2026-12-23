@@ -1,6 +1,6 @@
 //! Ein Ding mit seinem Bild: Lage, Ausschnitt, neun Teile und alles, was gerade mit ihm geschieht.
 use super::{
-    Sprite,
+    Sprite, puppet,
     view::{BLANK, Easel},
 };
 use crate::world::{Entity, World};
@@ -13,16 +13,16 @@ fn packed(c: [f32; 4]) -> u32 {
     c.iter().rev().fold(0, |n, v| n << 8 | (v.clamp(0.0, 1.0) * 255.0).round() as u32)
 }
 /// Lage eines Bildes in der Welt: Fußpunkt und zwei Richtungen je Meter
-struct Pose {
-    at: Vec2,
-    x: Vec2,
-    y: Vec2,
+pub(super) struct Pose {
+    pub at: Vec2,
+    pub x: Vec2,
+    pub y: Vec2,
 }
 /// Rechteck des Bildes in Metern ab dem Fußpunkt und sein Ausschnitt in Punkten des Bogens
 type Part = ([f32; 4], [f32; 4]);
 
 /// `eye`: Mitte der Ebene
-fn pose(t: &Entity, s: &Sprite, eye: Vec2) -> Pose {
+pub(super) fn pose(t: &Entity, s: &Sprite, eye: Vec2) -> Pose {
     let turn = |v: Vec3| (t.rot * v).truncate();
     let side = if s.desc.flip { -1.0 } else { 1.0 };
     let up = if s.desc.flop { -1.0 } else { 1.0 };
@@ -37,10 +37,15 @@ impl World {
     pub fn corners2(&self, t: &Entity) -> Option<[Vec2; 4]> {
         let (p, s) = (self.flat.as_ref()?, t.sprite.as_ref()?);
         let sheet = &s.drawn.sheet;
-        let nr = s.play.cell(&sheet.clips) as usize;
-        let cell = sheet.atlas.cells.get(nr)?.map(|v| v as f32);
-        let all = parts(s, cell, sheet.shift[nr], sheet.texels.unwrap_or(p.desc.canvas.texels));
-        let k = all.iter().map(|a| a.0);
+        let texels = p.desc.canvas.texels;
+        let k = if let Some(q) = &sheet.puppet {
+            puppet::boxes(s, q, texels)
+        } else {
+            let nr = s.play.cell(&sheet.clips) as usize;
+            let cell = sheet.atlas.cells.get(nr)?.map(|v| v as f32);
+            parts(s, cell, sheet.shift[nr], sheet.texels.unwrap_or(texels)).iter().map(|a| a.0).collect()
+        };
+        let k = k.into_iter();
         let r = k.reduce(|a, b| [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])])?;
         let q = pose(t, s, Vec2::ZERO);
         Some([[0, 1], [2, 1], [2, 3], [0, 3]].map(|[i, j]| q.at + q.x * r[i] + q.y * r[j]))
@@ -82,6 +87,9 @@ pub(super) fn paint(e: &mut Easel, t: &Entity, s: &Sprite) {
     }
     if d.repeat {
         g.flags |= S_REPEAT;
+    }
+    if let Some(p) = &sheet.puppet {
+        return puppet::paint(e, t, s, p, brush, g);
     }
     let still = t.rot.z.abs() < 1e-6 && pose.x.x.abs() == 1.0 && pose.y.y.abs() == 1.0;
     let grid = (e.fit.pixel && still).then_some(e.fit.texels);

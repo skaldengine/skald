@@ -15,8 +15,13 @@ void folds(inout Work w, VOut v) {
     float k0 = crease(q);
     float3 g = float3(crease(q + float3(e, 0, 0)), crease(q + float3(0, e, 0)), crease(q + float3(0, 0, e))) - k0;
     g /= e;
-    float str = w.m.folds * .55 * smoothstep(26, 12, w.dist);
+    float str = w.m.folds * .55 * smoothstep(26, 12, w.dist), dye = 1;
     float3 rn = normalize(v.rest);
+    if (w.i->skinned == nullptr) {
+        // Was auf einem Tisch liegt, wirft keine Falten. Und an Vorhang und Decke sind Falten Form, keine Flecken
+        str *= smoothstep(.90, .50, abs(rn.y));
+        dye = .25;
+    }
     g -= rn * dot(g, rn);
     if (w.i->skinned != nullptr) {
         float3 rt = normalize(v.rest_t - rn * dot(rn, v.rest_t)), rb = cross(rn, rt);
@@ -25,10 +30,10 @@ void folds(inout Work w, VOut v) {
         g = float3(dot(w.i->m0.xyz, g), dot(w.i->m1.xyz, g), dot(w.i->m2.xyz, g));
     w.s.n = normalize(w.s.n - g * str);
     w.s.ao *= lerp(1, saturate(.45 + k0 * 1.5), str);
-    w.s.base *= lerp(1, .62 + k0 * .95, str);
+    w.s.base *= lerp(1, .62 + k0 * .95, str * dye);
     // Verblichen, geflickt, unten nass und schmutzig
     float fl = fbm3(v.local * 3.1 + 40, 4);
-    w.s.base *= lerp(float3(.70, .68, .66), float3(1.16, 1.14, 1.10), fl);
+    w.s.base *= lerp(float3(1), lerp(float3(.70, .68, .66), float3(1.16, 1.14, 1.10), fl), dye);
     if (w.i->skinned != nullptr) {
         float hem = smoothstep(.62, .12, v.local.y + (fl - .5) * .5);
         w.s.base = lerp(w.s.base, w.s.base * float3(.38, .34, .30), hem * .8);

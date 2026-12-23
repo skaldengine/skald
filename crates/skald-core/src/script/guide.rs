@@ -5,6 +5,7 @@ use super::{
     character::edit,
     entity::Ent,
     error::{bad, err},
+    flat_puppet,
     world::WorldU,
 };
 use crate::{
@@ -92,6 +93,9 @@ fn tie(c: &mut Char, what: Tied, t: Option<Tie>) {
 }
 pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
     m.add_method("reach", |lua, t, (n, to, o): (String, Value, Option<Table>)| {
+        if flat_puppet::drawn(lua, t)? {
+            return flat_puppet::reach(lua, t, &n, to);
+        }
         let k = hand(&n, "e:reach")?;
         let o: ReachOpts = table_or(lua, o)?;
         let (fade, w, rot) = (o.fade.unwrap_or(0.2), o.weight.unwrap_or(1.0).clamp(0.0, 1.0), o.rot.map(quat_deg));

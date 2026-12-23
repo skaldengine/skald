@@ -102,6 +102,8 @@ pub struct EntityDesc {
     pub dirt_color: [f32; 3],
     /// Andere Materialien nur für dieses Ding: `{ w_tunic = "tuch_rot" }`
     pub paint: BTreeMap<String, String>,
+    /// Werte für den Shader des Spiels, nur für dieses Ding: `{ melt = 0.4 }`
+    pub shade: skald_render::Shade,
     pub visible: bool,
     pub wind: bool,
     /// Wirft Schatten und erscheint in Spiegelungen. Für kleinen Kram abschalten
@@ -158,6 +160,7 @@ impl Default for EntityDesc {
             dirt: 0.0,
             dirt_color: MUD,
             paint: BTreeMap::new(),
+            shade: BTreeMap::new(),
             visible: true,
             wind: false,
             rt: true,

@@ -6,7 +6,7 @@ use crate::{
     table::{Data, Id, X, Z},
 };
 use glam::Vec2;
-use rayon::prelude::*;
+use skald_work::chunks;
 
 /// Etwas, das Skripte erfahren
 #[derive(Clone, Debug, PartialEq)]
@@ -109,7 +109,8 @@ impl Rule {
 }
 /// Die Zeilen eines Stücks liegen alle in demselben Abschnitt der Spalte: Alle Abschnitte zugleich
 fn write<T: Copy + Send>(col: &mut [T], parts: &[Part], k: usize, f: impl Fn(u32) -> T + Sync) {
-    col.par_chunks_mut(CHUNK).with_min_len(4).zip(parts).enumerate().for_each(|(c, (v, p))| {
+    chunks(col, CHUNK, 4, |c, v| {
+        let Some(p) = parts.get(c) else { return };
         p.rows.iter().zip(&p.set[k]).for_each(|(r, b)| v[*r as usize - c * CHUNK] = f(*b));
     });
 }

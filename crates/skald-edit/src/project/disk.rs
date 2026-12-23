@@ -80,7 +80,9 @@ impl Project {
         let mut r = Refresh::default();
         self.begin("Changed outside");
         for s in self.scenes.clone() {
-            for f in self.below(&format!("scenes/{s}")) {
+            // Manche Programme löschen eine Datei und schreiben sie neu: Auch die Hauptdatei kann wiederkommen
+            let main = Some(format!("scenes/{s}.toml")).filter(|f| self.game.join(f).is_file());
+            for f in main.into_iter().chain(self.below(&format!("scenes/{s}"))) {
                 if !self.files.contains_key(&f) {
                     self.appeared(&f, &mut r);
                 }

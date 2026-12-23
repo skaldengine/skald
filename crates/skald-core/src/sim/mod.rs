@@ -1,17 +1,21 @@
 //! Eine Simulation in der Welt: laden, mit der Spielzeit laufen lassen, zeichnen, anklicken. Gerechnet wird in
 //! `skald-sim`, das von Bildern und Skripten nichts weiß.
 mod bridge;
+mod clear;
 mod colors;
+mod crowd;
 mod draw;
 mod find;
 mod keep;
 mod look;
 mod paint;
 mod report;
+mod sight;
 mod smoke;
 mod solid;
 
 pub use report::person;
+pub use sight::{Sight, Sights};
 
 use crate::{
     assets::{Assets, Height},
@@ -21,7 +25,7 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use glam::{Vec2, Vec3};
 use look::Looks;
-use skald_render::{Colors, FIELD_BLOCK as BLOCK, MaterialDesc, PlanLine, WaterSet};
+use skald_render::{Colors, MaterialDesc, PlanLine, WaterSet};
 use skald_sim::{Flat, Id, Land, Sim, SimDesc, town::col::HOUSES};
 use std::sync::Arc;
 
@@ -35,6 +39,8 @@ pub struct Living {
     solid: solid::Solids,
     /// Straßen und Höfe auf dem Boden
     paint: Option<paint::Paint>,
+    /// Schon einmal freigeräumt? Und welcher Bewuchs dabei da war
+    cleared: (bool, Vec<u64>),
     colors: Option<Colors>,
     /// Wofür die Farbkarte gilt und seit wann
     colored: (String, f32),
@@ -47,6 +53,8 @@ pub struct Living {
     /// Haus, das man gerade setzen will: Art, Ort, Drehung, passt es?
     pub ghost: Option<Ghost>,
     turn: smoke::Turn,
+    /// Wer als Menge gezeichnet wird
+    far: crowd::Far,
     /// Zeit, die das letzte Bild brauchte, in Schritten der Simulation
     pub moved: f32,
 }
@@ -84,13 +92,19 @@ pub fn files(a: &Assets, name: &str) -> Result<Vec<(String, String)>> {
     let all = std::iter::once(main).chain(a.below(&format!("sims/{name}"), "toml"));
     all.map(|f| Ok((f.clone(), a.text(&f)?))).collect()
 }
-/// Materialien, die sie auf den Boden malt
+/// Materialien, die sie auf den Boden malt und mit denen sie ihre Leute einkleidet
 pub(crate) fn sim_materials(d: &SceneDesc, a: &Assets, mats: &[(String, MaterialDesc)]) -> Result<Vec<String>> {
     let Some(n) = &d.sim else { return Ok(vec![]) };
-    let all = SimDesc::read(&files(a, n)?, &[])?.materials();
-    if let Some(m) = all.iter().find(|m| !mats.iter().any(|x| x.0 == **m)) {
+    let d = SimDesc::read(&files(a, n)?, &[])?;
+    let mut all = d.materials();
+    let lacks = |m: &&String| !mats.iter().any(|x| x.0 == **m);
+    if let Some(m) = all.iter().find(lacks) {
         anyhow::bail!("sims/{n}.toml: there is no material '{m}' for the ground");
     }
+    if let Some(m) = d.paints().find(lacks) {
+        anyhow::bail!("sims/{n}.toml: paints of a [look] names the material '{m}', which does not exist");
+    }
+    all.extend(d.paints().cloned());
     Ok(all)
 }
 pub(crate) fn sim_models(d: &SceneDesc, a: &Assets) -> Result<Vec<String>> {
@@ -133,13 +147,15 @@ impl Living {
         Self::with(a, w, name, Sim::new(desc, &soil(w), w.rng.0)?)
     }
     fn with(a: &Assets, w: &World, name: &str, sim: Sim) -> Result<Self> {
-        let looks = Looks::new(&sim, &|n| a.models.contains_key(n)).with_context(|| format!("sims/{name}.toml"))?;
+        let parts = |n: &str| a.models.get(n).map(|m| &m.materials[..]);
+        let looks = Looks::new(&sim, &parts).with_context(|| format!("sims/{name}.toml"))?;
         let mut l = Self {
             name: name.into(),
             paint: paint::Paint::new(&sim),
             sim,
             looks,
             bridges: Default::default(),
+            cleared: Default::default(),
             solid: Default::default(),
             colors: None,
             colored: Default::default(),
@@ -148,9 +164,13 @@ impl Living {
             marked: vec![],
             ghost: None,
             turn: Default::default(),
+            far: Default::default(),
             moved: 0.0,
         };
         l.bridges.fit(&l.sim, w);
+        if let Some(p) = &mut l.paint {
+            p.fit(&l.sim);
+        }
         Ok(l)
     }
 }
@@ -203,11 +223,10 @@ impl World {
         l.bridges.fit(&l.sim, self);
         l.settle(self);
         let new = l.paint.as_mut().map_or(vec![], |p| p.fit(&l.sim));
-        if let Some(p) = l.paint.as_ref().filter(|_| !new.is_empty()) {
-            self.clear_plants(p, &new);
-        }
+        self.clear_plants(&mut l, &new);
         l.recolor(self.time);
         l.smoke(self);
+        l.part_crowd(self);
         for e in l.sim.events.drain(..).collect::<Vec<_>>() {
             self.events.push(Event::Sim {
                 kind: l.sim.stage.tables[e.table].name.clone(),
@@ -218,41 +237,6 @@ impl World {
             });
         }
         self.sim = Some(l);
-    }
-}
-impl World {
-    /// Bewuchs weicht Straßen und Häusern und kommt wieder, wenn sie verschwinden
-    fn clear_plants(&mut self, p: &paint::Paint, areas: &[(Vec2, Vec2)]) {
-        let inside = |at: Vec2| areas.iter().any(|r| at.cmpge(r.0).all() && at.cmple(r.1).all());
-        for f in &mut self.fields {
-            let mut new = vec![];
-            for (k, b) in f.blocks.iter().enumerate() {
-                let (c, r) = (Vec2::new(b[0], b[2]), Vec2::splat(b[3]));
-                if !areas.iter().any(|a| (c + r).cmpge(a.0).all() && (c - r).cmple(a.1).all()) {
-                    continue;
-                }
-                for (i, s) in f.seeds.iter().enumerate().skip(k * BLOCK).take(BLOCK) {
-                    let at = Vec2::new(s.pos[0], s.pos[2]);
-                    if inside(at) && (p.at(at) > 0.4) != (s.scale > 0.0) {
-                        new.push((i as u32, s.scale <= 0.0));
-                    }
-                }
-            }
-            if !new.is_empty() {
-                Arc::make_mut(f).show(&new);
-            }
-        }
-        for (a, b, _) in self.grown.clone() {
-            let from = self.entities.partition_point(|e| e.id < a);
-            let to = self.entities.partition_point(|e| e.id < b);
-            for i in from..to {
-                let e = &self.entities[i];
-                let (at, was) = (Vec2::new(e.pos.x, e.pos.z), e.visible);
-                if inside(at) && (p.at(at) > 0.4) != was {
-                    self.entities[i].visible = !was;
-                }
-            }
-        }
     }
 }
 impl Living {

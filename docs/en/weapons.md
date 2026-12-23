@@ -321,6 +321,56 @@ t = 1
 
 `require("skald/shooter/play").show("third")` changes the view at any time. The action `view` does the same, if `input.toml` has one.
 
+## Vehicles
+
+Any [car](cars.md) of the scene can carry shooters. One drives, the others shoot out of it. It takes damage, smokes, explodes with everybody inside and comes back after a while.
+
+```toml
+# rides/buggy.toml
+title = "Buggy"
+hp = 500
+[blast]
+radius = 6
+[[seat]]
+drives = true
+at = [-0.38, 0.42, 0.10]
+[[seat]]
+at = [0.38, 0.42, 0.10]
+out = [1.6, 0, 0.1]
+```
+
+```lua
+local ride = require("skald/shooter/ride")
+function start() ride.new(world:find("buggy"), "buggy") end
+```
+
+`shooter.update` does the rest. The action `use` gets in beside a free seat and out again; the seat of the driver is filled first, and nobody gets in with an enemy. The driver steers with the movement keys and brakes hard with `jump`; both hands are at the wheel, so there is no weapon. Everybody else aims and shoots as on foot. The view turns with the vehicle.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `hp` | 600 | What it endures |
+| `takes`, `blasts`, `crash` | 1, 3, 6 | Factor on the damage of bullets and of explosions; damage per m/s of an impact above 3 m/s |
+| `cover` | 0.5 | Share of a bullet that the body stops for those behind it, 1 = nobody inside can be hit |
+| `smoke` | 0.4 | Below this share of `hp` the engine smokes. `engine` is the place of it |
+| `back` | 25 | Seconds until a wreck, or a vehicle left somewhere, stands where it began. A new round brings it back too |
+| `reach` | 1.2 | How far beside it somebody can get in |
+| `view` | `[5.4, 0, 1.1]` | Camera of the third person: distance, aside, up |
+| `blast` | radius 6, damage 110 | The explosion, with the keys of `[shot] blast` |
+| `ram` | `{ from = 4, damage = 14 }` | Running somebody over: damage per m/s above `from` |
+| `[[seat]]` | | `at`, `yaw`, `legs` and `out` as in [`e:sit`](cars.md#getting-in), `eye` above the seat, `drives`, `shoots = false` for somebody who only rides along |
+
+| Function | |
+|---|---|
+| `ride.new(e, name)` | `name` of a file, or a table with the same keys. Returns the vehicle: `hp`, `wreck` (seconds left as a wreck, 0 = intact), `seats[i]` |
+| `ride.of(e)`, `ride.list`, `ride.near(s)` | The vehicle of an entity, all, and the one a shooter could get into: vehicle and seat |
+| `ride.enter(s, r, i, seconds)`, `ride.leave(s, seconds)` | From scripts, where `shooter.decides` |
+| `ride.hurt(r, amount, by, weapon)`, `ride.home(r)` | Damage from elsewhere, and back to the start, repaired |
+| `s.ride`, `s.place` | The vehicle of a shooter and the number of the seat |
+
+Events: `ride` `{ s, ride, seat, on }`, `ride_hurt` `{ ride, by, amount, weapon }`, `ride_wreck` `{ ride, by, weapon }`. Whoever dies in it or under it counts for whoever caused it. In a match the [board](matches.md#on-the-screen) shows the state of the vehicle and the key to get in.
+
+Bots shoot at vehicles and at those inside, but do not get in.
+
 ## Bots
 
 ```lua

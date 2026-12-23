@@ -1,22 +1,22 @@
-//! 2D: `canvas` mit Kamera, Licht und Ebenen, `v2(x, y)`, und was ein Bild an einem Ding kann.
+//! 2D: `canvas` mit Kamera, Licht und Ebenen, dazu `v2(x, y)`.
 use super::{
     R,
     access::{V3, attempt, with},
-    entity::{Ent, field},
+    camera::view_number,
+    entity::Ent,
     error::{bad, err},
 };
 use crate::{
-    flat::{Body2, Plane, Sprite},
-    world::{Entity, World, merge},
+    flat::{Eye2, Plane},
+    world::{World, merge},
 };
-use glam::{EulerRot, Quat, Vec3};
-use mlua::{FromLua, IntoLua, Lua, LuaSerdeExt, UserData, UserDataFields, UserDataMethods, Value};
+use glam::Vec3;
+use mlua::{Lua, LuaSerdeExt, UserData, UserDataFields, UserDataMethods, Value};
 use serde::{Serialize, de::DeserializeOwned};
-use skald_scene::flat2d::Mover;
 
 pub(super) fn register(lua: &Lua) -> R<()> {
     lua.globals().set("v2", lua.create_function(|_, (x, y): (f32, f32)| Ok(V3(Vec3::new(x, y, 0.0))))?)?;
-    lua.globals().set("canvas", CanvasU)
+    lua.globals().set("canvas", CanvasU(0))
 }
 pub(super) fn plane(w: &mut World) -> R<&mut Plane> {
     match w.flat.as_deref_mut() {
@@ -25,50 +25,76 @@ pub(super) fn plane(w: &mut World) -> R<&mut Plane> {
     }
 }
 /// Nur ändern, was in der Tabelle steht
-fn change<T: Serialize + DeserializeOwned>(lua: &Lua, old: &T, v: Value, what: &str) -> R<T> {
+pub(super) fn change<T: Serialize + DeserializeOwned>(lua: &Lua, old: &T, v: Value, what: &str) -> R<T> {
     let mut j = serde_json::to_value(old).map_err(mlua::Error::external)?;
     merge(&mut j, lua.from_value(v)?);
     serde_json::from_value(j).map_err(|e| mlua::Error::runtime(format!("{what}: {e}")))
 }
 
-pub(super) struct CanvasU;
+/// Leinwand, gesehen durch die Kamera eines Bildes, ab 0. Alles außer der Kamera gilt für alle Bilder
+pub(super) struct CanvasU(usize);
+/// Kamera lesen
+fn eye<T>(w: &mut World, k: usize, f: impl FnOnce(&Eye2) -> T) -> R<T> {
+    plane(w)?;
+    view_number(w, Some(k + 1))?;
+    match plane(w)?.eye_of(k) {
+        Some(e) => Ok(f(e)),
+        None => bad(format!("canvas: there is no camera {}, see cam:split", k + 1)),
+    }
+}
+/// Kamera ändern
+fn turn(lua: &Lua, k: usize, f: impl FnOnce(&mut Eye2)) -> R<()> {
+    attempt(lua, |w| {
+        let mut e = eye(w, k, Eye2::clone)?;
+        f(&mut e);
+        w.show_eye(k, e);
+        Ok(())
+    })
+}
+/// Wem eine Kamera folgen soll: Dinge oder der Name von einem
+fn whom(v: &Value) -> R<(Vec<u32>, String)> {
+    Ok(match v {
+        Value::Nil => (vec![], String::new()),
+        Value::UserData(u) => (vec![u.borrow::<Ent>()?.0], String::new()),
+        Value::Table(t) => {
+            let all: R<Vec<Ent>> = t.sequence_values().collect();
+            (all?.iter().map(|e| e.0).collect(), String::new())
+        }
+        Value::String(s) => (vec![], s.to_str()?.to_string()),
+        v => return bad(format!("canvas.follow: expected an entity, a list or a name, got {}", v.type_name())),
+    })
+}
 impl UserData for CanvasU {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
-        f.add_field_method_get("at", |lua, _| attempt(lua, |w| Ok(V3(plane(w)?.eye.at.extend(0.0)))));
-        f.add_field_method_set("at", |lua, _, v: V3| {
-            attempt(lua, |w| {
-                let mut e = plane(w)?.eye.clone();
-                e.at = v.0.truncate();
-                w.show_eye(e);
-                Ok(())
-            })
-        });
-        f.add_field_method_get("zoom", |lua, _| attempt(lua, |w| Ok(plane(w)?.eye.zoom)));
-        f.add_field_method_set("zoom", |lua, _, v: f32| {
-            attempt(lua, |w| {
-                let mut e = plane(w)?.eye.clone();
-                e.zoom = v.clamp(0.05, 20.0);
-                w.show_eye(e);
-                Ok(())
-            })
-        });
-        // Wem die Kamera folgt: Ding, Name oder nil
+        // Ist die Szene flach? Alles andere hier ist sonst ein Fehler
+        f.add_field_method_get("active", |lua, _| with(lua, |w| w.is_flat()));
+        f.add_field_method_get("at", |lua, c| attempt(lua, |w| eye(w, c.0, |e| V3(e.at.extend(0.0)))));
+        f.add_field_method_set("at", |lua, c, v: V3| turn(lua, c.0, |e| e.at = v.0.truncate()));
+        f.add_field_method_get("zoom", |lua, c| attempt(lua, |w| eye(w, c.0, |e| e.zoom)));
+        f.add_field_method_set("zoom", |lua, c, v: f32| turn(lua, c.0, |e| e.zoom = v.clamp(0.05, 20.0)));
         f.add_field_method_get("gravity", |lua, _| attempt(lua, |w| Ok(plane(w)?.desc.canvas.gravity)));
-        f.add_field_method_set("follow", |lua, _, v: Value| {
-            let (id, name) = match &v {
-                Value::Nil => (None, None),
-                Value::UserData(u) => (Some(u.borrow::<Ent>()?.0), None),
-                Value::String(s) => (None, Some(s.to_str()?.to_string())),
-                v => return bad(format!("canvas.follow: expected an entity or a name, got {}", v.type_name())),
-            };
+        // Wem die Kamera folgt: Ding, mehrere, Name oder nil
+        f.add_field_method_set("follow", |lua, c, v: Value| {
+            let (mut who, name) = whom(&v)?;
             attempt(lua, |w| {
-                let p = plane(w)?;
-                p.eye.who = id;
-                if id.is_none() && name.is_none() {
-                    p.desc.canvas.follow = None;
-                } else {
-                    let d = p.desc.canvas.follow.get_or_insert_with(Default::default);
-                    d.who = name.unwrap_or_default();
+                if c.0 > 0 && !name.is_empty() {
+                    // Der Name in [canvas.follow] gehört dem ersten Bild
+                    let Some(id) = w.find(&name) else {
+                        return bad(format!("canvas.follow: there is nothing called '{name}'"));
+                    };
+                    who.push(id);
+                }
+                let (some, mut e) = (!who.is_empty() || !name.is_empty(), eye(w, c.0, Eye2::clone)?);
+                e.who = who;
+                w.show_eye(c.0, e);
+                let d = &mut plane(w)?.desc.canvas.follow;
+                if some {
+                    let d = d.get_or_insert_with(Default::default);
+                    if c.0 == 0 {
+                        d.who = name;
+                    }
+                } else if c.0 == 0 {
+                    d.iter_mut().for_each(|d| d.who.clear());
                 }
                 Ok(())
             })
@@ -107,10 +133,12 @@ impl UserData for CanvasU {
             })
         });
         // Beim nächsten Bild ohne Fahrt beim Verfolgten sein
-        m.add_method("jump", |lua, _, ()| {
+        m.add_method("jump", |lua, c, ()| turn(lua, c.0, |e| e.follow.jump()));
+        // Leinwand mit der Kamera des Bildes n, ab 1, siehe cam:split
+        m.add_method("camera", |lua, _, n: usize| {
             attempt(lua, |w| {
-                plane(w)?.eye.follow.jump();
-                Ok(())
+                plane(w)?;
+                view_number(w, Some(n)).map(CanvasU)
             })
         });
         super::flat_map::methods(m);
@@ -139,132 +167,13 @@ impl UserData for CanvasU {
             })
         });
         // Sichtbarer Ausschnitt: links, unten, rechts, oben
-        m.add_method("view", |lua, _, ()| {
+        m.add_method("view", |lua, t, ()| {
             attempt(lua, |w| {
-                let eye = plane(w)?.eye.clone();
-                let [a, b, c, d] = eye.frame(w.fit(eye.zoom, 1.0, w.ui.size()));
+                let eye = eye(w, t.0, Eye2::clone)?;
+                let out = w.pane_size(t.0, w.ui.size());
+                let [a, b, c, d] = eye.frame(w.fit(eye.near(), 1.0, out));
                 Ok((a, b, c, d))
             })
         });
     }
-}
-
-fn sprite(e: &mut Entity) -> R<&mut Sprite> {
-    match e.sprite.as_deref_mut() {
-        Some(s) => Ok(s),
-        None => bad(format!("'{}' has no sprite", e.name)),
-    }
-}
-fn value<F: UserDataFields<Ent>, T: FromLua + IntoLua + 'static>(
-    f: &mut F,
-    name: &'static str,
-    get: fn(&Sprite) -> T,
-    set: fn(&mut Sprite, T),
-) {
-    field(f, name, move |e| sprite(e).map(|s| get(s)), move |e, v| sprite(e).map(|s| set(s, v)));
-}
-/// Läufer eines Dings in 2D
-pub(super) fn mover(e: &Entity) -> Option<&Mover> {
-    e.body2.as_ref()?.mover.as_ref()
-}
-fn body(e: &mut Entity) -> R<&mut Body2> {
-    match e.body2.as_deref_mut() {
-        Some(b) => Ok(b),
-        None => bad(format!("'{}' has no body", e.name)),
-    }
-}
-/// Wert eines Läufers
-fn walker<F: UserDataFields<Ent>, T: FromLua + IntoLua + 'static>(
-    f: &mut F,
-    name: &'static str,
-    get: fn(&Mover) -> T,
-    set: fn(&mut Mover, T),
-) {
-    fn of(e: &mut Entity) -> R<&mut Mover> {
-        let name = e.name.clone();
-        match body(e)?.mover.as_mut() {
-            Some(m) => Ok(m),
-            None => bad(format!("the body of '{name}' is not a mover")),
-        }
-    }
-    field(f, name, move |e| of(e).map(|m| get(m)), move |e, v| of(e).map(|m| set(m, v)));
-}
-pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
-    value(f, "flip", |s| s.desc.flip, |s, v| s.desc.flip = v);
-    value(f, "flop", |s| s.desc.flop, |s, v| s.desc.flop = v);
-    value(f, "alpha", |s| s.alpha, |s, v| s.alpha = v.clamp(0.0, 1.0));
-    value(f, "order", |s| s.desc.order, |s, v| s.desc.order = v);
-    // Vier Zahlen für den eigenen Shader
-    value(f, "values", |s| s.desc.values, |s, v| s.desc.values = v);
-    // Anteil unter Wasser, 0 bis 1
-    field(f, "water", |e| Ok(body(e)?.wet), |_, _: f32| Ok(()));
-    walker(f, "wall", |m| m.wall, |_, _| ());
-    walker(f, "thin", |m| m.thin, |_, _| ());
-    walker(f, "ceiling", |m| m.ceiling, |_, _| ());
-    walker(f, "slope", |m| m.slope, |_, _| ());
-    walker(f, "crushed", |m| m.crushed, |_, _| ());
-    walker(f, "on_ground", |m| m.ground, |m, v| m.ground = v);
-    // Durch dünne Böden fallen, solange es gilt
-    walker(f, "drop", |m| m.drop, |m, v| m.drop = v);
-    // Größe des Körpers in Metern, für Ducken
-    field(
-        f,
-        "size",
-        |e| body(e).map(|b| V3(Vec3::new(b.desc.size[0], b.desc.size[1], 0.0))),
-        |e, v: V3| Ok(body(e)?.desc.size = [v.0.x.max(0.05), v.0.y.max(0.05)]),
-    );
-    // Drehung in der Bildebene, gegen den Uhrzeiger
-    let angle = |e: &mut Entity| Ok(e.rot.to_euler(EulerRot::YXZ).2.to_degrees());
-    field(f, "angle", angle, |e, v: f32| {
-        e.rot = Quat::from_rotation_z(v.to_radians());
-        Ok(())
-    });
-}
-pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
-    let edit = |lua: &Lua, t: &Ent, f: &dyn Fn(&mut Sprite)| {
-        attempt(lua, |w| match w.get_mut(t.0) {
-            Some(e) => sprite(e).map(f),
-            None => Ok(()),
-        })
-    };
-    // Berühren sich die Körper?
-    m.add_method("meets", |lua, t, o: Ent| with(lua, |w| w.meet2(t.0, o.0)));
-    m.add_method("has_clip", |lua, t, n: String| {
-        with(lua, |w| w.get(t.0).and_then(|e| e.sprite.as_ref()).is_some_and(|s| s.drawn.sheet.clip(&n).is_some()))
-    });
-    // Aufblitzen: Farbe wie auf dem Bildschirm, Sekunden
-    m.add_method("flash", move |lua, t, (c, secs): (Option<[f32; 3]>, Option<f32>)| {
-        let [r, g, b] = c.unwrap_or([1.0; 3]);
-        edit(lua, t, &|s| (s.flash, s.fade) = ([r, g, b, 1.0], secs.unwrap_or(0.12)))
-    });
-    // Stauchen und strecken, es federt von selbst zurück
-    m.add_method("squash", move |lua, t, (x, y): (f32, f32)| edit(lua, t, &|s| s.squash = [x, y]));
-    m.add_method("outline", move |lua, t, (c, wide): (Option<[f32; 4]>, Option<f32>)| {
-        edit(lua, t, &|s| (s.desc.outline, s.desc.outline_width) = (c, wide.unwrap_or(s.desc.outline_width)))
-    });
-    // Anderes Bild oder andere Einstellungen: e:sprite("open") oder e:sprite{ layer = "front" }
-    m.add_method("sprite", |lua, t, v: Value| {
-        let v = match v {
-            Value::String(s) => {
-                let t = lua.create_table()?;
-                t.set("image", s)?;
-                t.set("clip", "")?;
-                Value::Table(t)
-            }
-            v => v,
-        };
-        let Some(old) = with(lua, |w| w.get(t.0).map(|e| e.sprite.as_ref().map(|s| s.desc.clone())))? else {
-            return Ok(());
-        };
-        let new = change(lua, &old.unwrap_or_default(), v, "e:sprite")?;
-        attempt(lua, |w| w.set_sprite(t.0, &new).map_err(err))
-    });
-}
-/// `e:play` bei einem Bild. `None`: Das Ding hat keins
-pub(super) fn play(w: &mut World, id: u32, clip: &str, speed: Option<f32>, again: bool) -> Option<R<f32>> {
-    let s = w.get_mut(id)?.sprite.as_deref_mut()?;
-    if let Some(v) = speed {
-        s.play.speed = v.max(0.0);
-    }
-    Some(s.go(clip, again).map_err(err))
 }

@@ -45,13 +45,20 @@ impl World {
         }
         Ok(None)
     }
+    /// Halbmesser eines Modells um seinen Ursprung
+    pub(crate) fn reach_of(&self, model: &str) -> f32 {
+        self.models.get(model).map_or(1.0, |m| m.radius + m.center.length())
+    }
+    /// So hoch reicht ein Modell
+    pub(crate) fn top_of(&self, model: &str) -> f32 {
+        self.models.get(model).map_or(1.0, |m| m.max.y)
+    }
     fn sow(&mut self, s: &ScatterDesc, all: &[Placed]) -> Option<u64> {
         if all.is_empty() {
             return None;
         }
         let looks = Looks { models: s.models.clone(), snow: s.snow, far: s.far, wind: s.wind, rt: s.rt };
-        let size = |m: &String| self.models.get(m).map_or(1.0, |i| i.radius + i.center.length());
-        let sizes: Vec<f32> = s.models.iter().map(size).collect();
+        let sizes: Vec<f32> = s.models.iter().map(|m| self.reach_of(m)).collect();
         let seeds = all.par_iter().map(|p| Seed::new(p.pos, p.rot, p.scale, p.model, p.variation)).collect();
         let field = Field::new(looks, seeds, &sizes);
         let key = field.key;

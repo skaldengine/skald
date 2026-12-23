@@ -4,7 +4,7 @@ From a figure of another program to one that walks, holds things and moves its h
 
 ```sh
 skald import hero.glb                          # model, materials, skeleton, characters/hero.toml
-skald import downloads/ --library hero         # motions from a folder: motions/hero.skmo, moves/hero.toml
+skald import downloads/ --motions --library hero   # motions from a folder: motions/hero.skmo, moves/hero.toml
 ```
 
 ```toml
@@ -20,10 +20,10 @@ Without motions the figure walks too: the engine works out standing, walking, ru
 
 | From | Do this |
 |---|---|
-| Mixamo | Save the figure and its motions as glTF, for example by opening them in Blender. Motions called `mixamo.com` take the name of their file, so name the files `idle`, `walk`, `run` |
-| Unreal mannequin | Export the skeletal mesh and the animations as glTF from the Content Browser. Bones for tools, such as `ik_hand_gun`, come along and do nothing |
+| Mixamo | Download FBX: the figure with skin, the motions without. Both are imported [as they are](importing.md#fbx). Motions called `mixamo.com` take the name of their file, so name the files `idle`, `walk`, `run` |
+| Unreal mannequin | Export the skeletal mesh and the animations as glTF or FBX from the Content Browser. Bones for tools, such as `ik_hand_gun`, come along and do nothing |
 | VRoid and other VRM figures | Import the `.vrm` as it is. The file says which bone is which, and which ones swing |
-| Blender, Maya, Character Creator, Daz | Export glTF with the skeleton. In a T-pose or A-pose, standing upright |
+| Blender, Maya, Character Creator, Daz | Export glTF or FBX with the skeleton. In a T-pose or A-pose, standing upright |
 
 The figure may be of any height and in any unit. If it comes out too large or too small, use [`--scale`](cli.md#skald-import-file).
 

@@ -1,0 +1,62 @@
+use super::*;
+use skald_gpu::Own;
+
+const FROST: &str = "#define SHARP 4\n/// Ice\nstruct Values {\n    float3 rim = float3(.3, .7, 1); // glow of the edge\n    \
+                     float melt; /* { */\n    bool wet = true;\n    Image cracks;\n};\n\
+                     void surface(inout Surface s, Point p, Values v) { s.glow = v.rim * edge(p, SHARP); }\n\
+                     float3 move(Point p, Values v) { return 0; }\n";
+
+fn file(name: &str, text: &str) -> (ShaderFile, String) {
+    (ShaderFile { name: name.into(), path: name.into(), label: format!("shaders/{name}.slang") }, text.into())
+}
+fn own(all: Vec<(ShaderFile, String)>) -> Own {
+    Shelf::read(all).unwrap().own().unwrap()
+}
+
+#[test]
+fn values_and_functions_are_found() {
+    let s = Shelf::read(vec![file("frost", FROST)]).unwrap();
+    let (nr, f) = s.get("frost").unwrap();
+    assert_eq!((nr, f.surface, f.moves, f.holes), (1, true, true, false));
+    let names: Vec<_> = f.values.iter().map(|v| (v.name.as_str(), v.kind, v.default[0])).collect();
+    let want = [("rim", Kind::Float(3), 0.3), ("melt", Kind::Float(1), 0.0), ("wet", Kind::Bool, 1.0)];
+    assert_eq!(names[..3], want);
+    assert_eq!(names[3].1, Kind::Image);
+    assert_eq!(f.values[0].note, "glow of the edge");
+    assert!(s.get("ice").unwrap_err().to_string().contains("shaders/ice.slang"));
+}
+#[test]
+fn a_game_without_3d_shaders_changes_nothing() {
+    let o = own(vec![file("portal", "void effect(inout Look l) {}")]);
+    assert!(o.made.is_empty() && o.twins.is_empty());
+    assert_eq!(o.files.len(), 1);
+}
+#[test]
+fn a_wrong_function_or_value_is_named_with_its_line() {
+    let bad = |t: &str| format!("{:#}", Shelf::read(vec![file("x", t)]).unwrap_err());
+    assert!(bad("\nvoid surface(inout Surface s) {}").contains("line 2"));
+    assert!(bad("struct Values {\n double a;\n};").contains("line 2"));
+    assert!(bad("struct Values {\n float a = b;\n};").contains("plain numbers"));
+}
+#[test]
+fn includes_keep_the_lines_of_their_files() {
+    let user = "#include \"tools.slang\"\n#include \"noise.slang\"\nbool hole(Point p, Values v) { return tool(p); }\n";
+    let o = own(vec![file("net", user), file("tools", "#pragma once\nbool tool(Point p) { return p.uv.x > .5; }\n")]);
+    let t = &o.made["own_game.slang"];
+    assert!(t.contains("#include \"noise.slang\"\n"));
+    assert!(!t.contains("#include \"tools.slang\""));
+    assert!(t.contains("#line 1 \"shaders/tools.slang\"\n\nbool tool"));
+    assert!(t.contains("#line 2 \"shaders/net.slang\"\n\nbool hole"));
+    assert!(t.contains("case 1: return own::s_net::hole"));
+    assert!(o.twins.contains_key("geometry.slang:fs_cut") && !o.twins.contains_key("geometry.slang:cull_nodes"));
+}
+#[test]
+fn values_from_a_file_have_to_fit() {
+    let s = Shelf::read(vec![file("frost", FROST)]).unwrap();
+    let f = &s.shaders[0];
+    let shade = |t: &str| -> Shade { serde_json::from_str(t).unwrap() };
+    f.check(&shade(r#"{"rim": [1, 0, 0], "melt": 2, "wet": false, "cracks": "ice"}"#)).unwrap();
+    assert!(f.check(&shade(r#"{"rim": [1, 0]}"#)).unwrap_err().to_string().contains("3 numbers"));
+    assert!(f.check(&shade(r#"{"rime": 1}"#)).unwrap_err().to_string().contains("rim, melt"));
+    assert_eq!(f.sets(&shade(r#"{"cracks": "ice"}"#)).count(), 1);
+}

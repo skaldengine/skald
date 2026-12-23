@@ -1,0 +1,8 @@
+# What `skald new --kind cards` makes besides the files in this folder. It is not copied into the game.
+about = "a deck of cards against four foes, one after the other: play, guard, choose a new card after every fight"
+models = [
+    "plain", "tile", "column", "column_broken", "lintel", "pedestal", "tree0", "tree1", "meadow0", "meadow1",
+    "rock0", "rock1", "wanderer", "sword", "staff", "club",
+]
+textures = ["earth", "moss", "stone", "steel", "paint", "rock", "cloth", "wood"]
+sounds = ["slide", "click", "point", "hit", "shot", "hurt", "win", "lose", "wind"]

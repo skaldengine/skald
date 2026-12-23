@@ -2,7 +2,7 @@
 //! Fast Marching mit Eimern statt einem Haufen (Yatziv u. a. 2006), dadurch wächst der Aufwand nur mit der Fläche.
 use crate::ground::Ground;
 use glam::Vec2;
-use rayon::prelude::*;
+use skald_work::gather;
 
 const FAR: f32 = 1e9;
 /// Kein Weg
@@ -19,13 +19,13 @@ pub struct Field {
 /// Tempo je Zelle: 0 = versperrt, sonst 0,1 bis 1
 pub fn open(steep: &[f32], walk: &[f32]) -> Vec<f32> {
     let one = |(s, w): (&f32, &f32)| if *w == 0.0 { 0.0 } else { (1.0 - s / 90.0).max(0.1) };
-    steep.par_iter().with_min_len(16_384).zip(walk).map(one).collect()
+    gather(steep.len(), 16_384, |r, out| out.extend(steep[r.clone()].iter().zip(&walk[r]).map(one)))
 }
 impl Field {
     /// `goals`: Zellen, zu denen es hingeht
     pub fn new(g: &Ground, open: &[f32], goals: &[u32]) -> Self {
         let far = spread(g, open, goals);
-        let dirs: Vec<u8> = (0..g.cells()).into_par_iter().with_min_len(4096).map(|c| dir_of(g, &far, c)).collect();
+        let dirs = gather(g.cells(), 4096, |r, out| out.extend(r.map(|c| dir_of(g, &far, c))));
         let far =
             far.iter().map(|d| if *d >= FAR { u16::MAX } else { (d * g.cell * 2.0).min(65000.0) as u16 }).collect();
         Self { ground: Some(*g), dirs, far }

@@ -47,6 +47,10 @@ pub enum Hint {
     Rare,
     /// Darf fehlen: das Aussehen, und womit es anfängt, wenn man es haben will
     Maybe(&'static Hint, &'static str),
+    /// Shader des Spiels, seine Werte am Material und am Ding
+    Shader,
+    Values,
+    Shade,
     /// Liste von Tabellen dieser Art, siehe `list`
     Tables(&'static str),
     /// Niemand weiß, was hineingehört: Zahl, `true`, Liste, sonst ist es ein Text
@@ -63,6 +67,7 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("entity", "model", "Look", Asset(AssetKind::Model)),
     ("entity", "character", "Look", Asset(AssetKind::Character)),
     ("entity", "paint", "Look", Auto),
+    ("entity", "shade", "Look", Shade),
     ("entity", "tint", "Look", Tint),
     ("entity", "glow", "Look", Range(0.0, 20.0, "×")),
     ("entity", "snow", "Look", Range(-1.0, 1.0, "")),
@@ -191,6 +196,9 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("scatter", "max_slope", "Where", Range(0.0, 90.0, "°")),
     ("scatter", "height", "Where", Step(0.1, " m")),
     ("scatter", "along", "Where", Points(&["x", "z"])),
+    ("scatter", "areas", "Where", Rare),
+    ("scatter", "margin", "Where", Range(0.0, 20.0, " m")),
+    ("scatter", "row", "Pattern", Range(0.0, 20.0, " m")),
     ("scatter", "spacing", "Pattern", Range(0.0, 10.0, " m")),
     ("scatter", "clump", "Pattern", Range(0.0, 1.0, "")),
     ("scatter", "scale", "Pattern", Step(0.005, "×")),

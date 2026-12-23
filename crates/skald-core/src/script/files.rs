@@ -14,7 +14,7 @@ use std::{
 pub(super) type Read = Rc<RefCell<Vec<PathBuf>>>;
 
 /// Mitgelieferte Bausteine, erreichbar mit `require("skald/…")`
-pub const STD: [(&str, &str); 114] = [
+pub const STD: [(&str, &str); 119] = [
     ("skald/creature", include_str!("../../lua/creature.luau")),
     ("skald/crowd", include_str!("../../lua/crowd.luau")),
     ("skald/combat", include_str!("../../lua/combat.luau")),
@@ -97,6 +97,10 @@ pub const STD: [(&str, &str); 114] = [
     ("skald/shooter/past", include_str!("../../lua/shooter/past.luau")),
     ("skald/shooter/show", include_str!("../../lua/shooter/show.luau")),
     ("skald/shooter/far", include_str!("../../lua/shooter/far.luau")),
+    ("skald/shooter/ride", include_str!("../../lua/shooter/ride.luau")),
+    ("skald/shooter/ride/desc", include_str!("../../lua/shooter/ride/desc.luau")),
+    ("skald/shooter/ride/harm", include_str!("../../lua/shooter/ride/harm.luau")),
+    ("skald/shooter/scope", include_str!("../../lua/shooter/scope.luau")),
     ("skald/shooter/keys", include_str!("../../lua/shooter/keys.luau")),
     ("skald/match/wire", include_str!("../../lua/match/wire.luau")),
     ("skald/match/drive", include_str!("../../lua/match/drive.luau")),
@@ -122,6 +126,7 @@ pub const STD: [(&str, &str); 114] = [
     ("skald/match/board", include_str!("../../lua/match/board.luau")),
     ("skald/match/board/places", include_str!("../../lua/match/board/places.luau")),
     ("skald/match/board/talk", include_str!("../../lua/match/board/talk.luau")),
+    ("skald/match/board/ride", include_str!("../../lua/match/board/ride.luau")),
     ("skald/match/news", include_str!("../../lua/match/news.luau")),
     ("skald/match/ranks", include_str!("../../lua/match/ranks.luau")),
     ("skald/match/replay", include_str!("../../lua/match/replay.luau")),
@@ -212,5 +217,6 @@ fn data(lua: &Lua, n: &str, packs: &Packages, seen: &Read) -> R<Value> {
         return bad(format!("data(\"{n}\"): {} is missing", p.display()));
     };
     seen.borrow_mut().push(p);
-    lua.to_value(&*code::table(n, &s)?)
+    // Ohne Kennzeichen für Listen: table.clone soll auch mit ihnen gehen
+    lua.to_value_with(&*code::table(n, &s)?, mlua::serde::SerializeOptions::new().set_array_metatable(false))
 }

@@ -10,7 +10,7 @@ mod seat;
 #[cfg(test)]
 mod tests;
 
-pub use greet::{Info, ask, is_wave, read_ask, read_tell, tell, wave};
+pub use greet::{Info, TAGS, ask, is_wave, read_ask, read_tell, tell, wave};
 pub use guest::{Guest, Phase, Wish};
 pub use host::{Host, News, Rules};
 pub use pass::{Pass, stamp};
@@ -27,6 +27,8 @@ pub fn number(text: &str) -> u64 {
     let s = crate::secret::seal(&[0; 32], b"number", &[text.as_bytes()]);
     s.iter().take(8).fold(0, |n, b| n << 8 | *b as u64)
 }
+/// Abschied eines Servers, nach dem es bei seinem Nachfolger weitergeht
+pub const LEFT: &str = "host left";
 /// Längster Name eines Spielers in Bytes
 pub const NAME: usize = 32;
 /// Zeichen, die niemand sieht oder die den Text danach umdrehen: Damit täuscht man andere über einen Namen
