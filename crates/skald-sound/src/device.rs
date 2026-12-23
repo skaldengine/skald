@@ -230,6 +230,11 @@ impl Out {
             }
         }
         for (i, f) in x.chunks_mut(self.channels).enumerate() {
+            // Ein einziger Lautsprecher spielt beide Seiten, wie in Mixer::render
+            if let [x] = f {
+                *x = (self.ready[0][i][0] + self.ready[0][i][1]) * 0.5;
+                continue;
+            }
             for (c, x) in f.iter_mut().enumerate() {
                 *x = if c < own { self.ready[c / 2][i][c & 1] } else { 0.0 };
             }
