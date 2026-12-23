@@ -52,7 +52,7 @@ impl Net {
                 // Kurz weiterschätzen, falls der nächste Stand auf sich warten lässt
                 (p + v * span.over.min(0.12), if span.over > 0.12 { Vec3::ZERO } else { v })
             });
-            let (yaw, air) = (s.yaw(), s.flag(F::Air).unwrap_or(false));
+            let (yaw, air, lean) = (s.yaw(), s.flag(F::Air).unwrap_or(false), s.lean());
             let Some(e) = w.get_mut(ent) else { continue };
             dress(e, &s);
             match on {
@@ -72,6 +72,12 @@ impl Net {
                 }
                 if let Some(p) = clip {
                     play(c, p, f.shown / FINE);
+                }
+                if !own {
+                    if c.marks.lean.is_some() != lean.is_some() {
+                        c.anim.glide();
+                    }
+                    c.marks.lean = lean;
                 }
             }
             if let Some((p, v)) = at.filter(|_| !own && on.is_none()) {

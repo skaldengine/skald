@@ -52,6 +52,7 @@ impl Sight {
         // Was eine Klinge trifft, darf nicht von der Kamera abhängen
         let busy = c.attack.is_some()
             || c.marks.hands.is_some()
+            || c.marks.lean.is_some()
             || c.frozen
             || c.travel.is_some()
             || c.pair != 0

@@ -5,6 +5,7 @@ use crate::{
     anim::{Input, Probe, Stand, motion::Go},
     assets::Height,
     phys::{Ground, Phys},
+    traverse::{afar, pivot},
     world::{Entity, World},
 };
 use glam::{Quat, Vec3};
@@ -122,19 +123,21 @@ impl Around<'_> {
             }
         };
         let fine = near && visible && c.solid && far.away < FINE;
+        let lean = c.marks.lean.map(|q| afar(q, c.yaw, c.anim.running().map(|r| r.name)));
         let input = Input {
-            pos: pos + Vec3::Y * st.ease + c.slip,
+            pos: pos + Vec3::Y * st.ease + c.slip + lean.map_or(Vec3::ZERO, |(h, _)| pivot(h.body, s)),
             yaw: c.yaw,
             scale: s,
             vel: Vec3::new(real.x, 0.0, real.z),
             look,
             wind,
-            airborne: !c.grounded && !st.sliding,
+            airborne: lean.is_some() || !c.grounded && !st.sliding,
             second: c.desc.weapon.as_ref().map_or(0.115, |w| w.second),
             on: st.on,
             go: Go { want: c.want, accel: c.grip(), face: c.heading.take(), up: real.y },
             narrow: c.travel.as_ref().map_or(0.0, |t| t.narrow),
-            hold: c.marks.hands,
+            hold: lean.map(|l| l.0).or(c.marks.hands),
+            afloat: lean.map_or(0.0, |l| l.1),
             coarse: far.coarse,
             bare: self.bare,
             ..Default::default()

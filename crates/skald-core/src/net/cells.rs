@@ -16,11 +16,11 @@ macro_rules! parts {
         }
     };
 }
-pub const PARTS: usize = 23;
+pub const PARTS: usize = 24;
 parts! {
     Pos "pos" "pos", Vel "vel" "pos", Leap "leap" "pos", On "on" "pos", Spot "spot" "pos", Off "off" "pos",
     Twist "twist" "pos", Turn "turn" "turn", Air "air" "clip", Clip "clip" "clip", Since "since" "clip",
-    Rate "rate" "clip", Hold "hold" "clip", Base "base" "clip", LookOn "look_on" "look", LookAt "look_at" "look",
+    Rate "rate" "clip", Hold "hold" "clip", Base "base" "clip", Lean "lean" "clip", LookOn "look_on" "look", LookAt "look_at" "look",
     Shown "shown" "visible", Fade "dissolve" "visible", Scale "scale" "scale", Glow "glow" "glow", Tint "tint" "tint",
     Light "light" "light", Solid "solid" "solid",
 }
@@ -36,7 +36,7 @@ impl F {
     /// Hat eine Figur so etwas, oder ein anderes Ding?
     pub fn suits(self, char: bool) -> bool {
         match self {
-            F::Air | F::Clip | F::Since | F::Rate | F::Hold | F::Base | F::LookOn | F::LookAt => char,
+            F::Air | F::Clip | F::Since | F::Rate | F::Hold | F::Base | F::Lean | F::LookOn | F::LookAt => char,
             F::Light => !char,
             _ => true,
         }
@@ -51,7 +51,7 @@ impl F {
             F::Leap => Kind::Whole(0, 15),
             F::On | F::LookOn => Kind::Thing,
             F::Spot => Kind::Whole(0, 1023),
-            F::Twist => Kind::Turn,
+            F::Twist | F::Lean => Kind::Turn,
             F::Turn => {
                 if char {
                     Kind::Angle
@@ -111,6 +111,7 @@ pub fn value(f: F, e: &Entity, vel: Vec3, leap: u8, now: f64, net: &dyn Fn(u32) 
         F::Rate => Value::Number(clip()?.speed as f64),
         F::Hold => Value::Bool(clip()?.hold),
         F::Base => Value::Text(c?.anim.base.name.clone()),
+        F::Lean => Value::Turn(c?.marks.lean.unwrap_or(Quat::IDENTITY)),
         F::LookOn => match c?.look {
             Look::Entity(id) => thing(Some(id)),
             _ => Value::None,
@@ -178,6 +179,11 @@ impl Seen<'_> {
             Value::Number(yaw) => Some(Quat::from_rotation_y((yaw as f32).to_radians())),
             _ => None,
         }
+    }
+    /// Lage des Leibs, `None`: aufrecht
+    pub fn lean(&self) -> Option<Quat> {
+        let q = if let Value::Turn(q) = self.get(F::Lean)? { q } else { return None };
+        (q.angle_between(Quat::IDENTITY) > 0.02).then_some(q)
     }
     pub fn yaw(&self) -> Option<f32> {
         match self.get(F::Turn)? {
