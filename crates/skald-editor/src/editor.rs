@@ -3,9 +3,12 @@ use crate::{
     action,
     docs::Docs,
     keys::Keys,
+    library::Library,
     log::Log,
     prefs::Prefs,
+    preview::Preview,
     prompt::Prompt,
+    question::Question,
     select::Selection,
     sync::Sync,
     toast::Toasts,
@@ -51,6 +54,8 @@ pub enum Ask {
     /// So viele Bilder weiter, während angehalten ist
     Step(u32),
     Stop,
+    /// Klang abspielen
+    Listen(String),
     /// Bereich in ein eigenes Fenster
     NewWindow(String),
     Quit,
@@ -62,12 +67,17 @@ pub struct Editor {
     pub docs: Docs,
     pub select: Selection,
     pub sync: Sync,
+    pub library: Library,
+    pub preview: Preview,
     /// Warum die Szene gerade nicht zu dem passt, was im Text steht
     pub problem: Option<String>,
     /// Zuletzt Kopiertes, und was noch in die Zwischenablage des Systems soll
     pub clip: String,
     pub copied: Option<String>,
     pub prompt: Option<Prompt>,
+    pub question: Option<Question>,
+    /// Feld, dessen Änderung noch nicht abgeschlossen ist, siehe [`Self::step`]
+    pub editing: Option<egui::Id>,
     pub prefs: Prefs,
     pub keys: Keys,
     pub log: Log,
@@ -116,10 +126,14 @@ impl Editor {
             docs: Docs::new(&root, game),
             select: Selection::default(),
             sync: Sync::default(),
+            preview: Preview::default(),
+            library: Library::new(dir.join(game).join("thumbs")),
             problem: None,
             clip: String::new(),
             copied: None,
             prompt: None,
+            question: None,
+            editing: None,
             root,
         }
     }

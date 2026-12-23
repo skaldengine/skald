@@ -23,6 +23,8 @@ pub struct Prefs {
     pub snap: bool,
     /// Sekunden zwischen zwei Sicherungen
     pub autosave: f32,
+    /// Programm für Textdateien, `{file}` und `{line}` werden ersetzt
+    pub opener: String,
     #[serde(skip)]
     file: PathBuf,
     #[serde(skip)]
@@ -42,6 +44,7 @@ impl Default for Prefs {
             snap_scale: 0.1,
             snap: true,
             autosave: 20.0,
+            opener: "code --goto {file}:{line}".into(),
             file: PathBuf::new(),
             stored: String::new(),
         }

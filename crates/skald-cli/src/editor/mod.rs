@@ -5,6 +5,8 @@ mod headless;
 mod input;
 mod play;
 mod script;
+mod studio;
+mod sound;
 mod windows;
 
 use anyhow::Result;

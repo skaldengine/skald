@@ -17,6 +17,7 @@ mod view;
 mod zone;
 
 pub use character::{Attack, Char, CharDesc, Look, WeaponDesc};
+pub use edit::{Follow, Followed};
 pub use entity::{Attach, AttachTo, Body, Entity};
 pub use event::{AudioCmd, Event};
 pub use seam::{Goto, Moved, Seam};
@@ -59,6 +60,8 @@ pub struct World {
     pub stamps: Vec<Stamp>,
     pub water: Arc<WaterSet>,
     pub zones: Vec<Zone>,
+    /// Bewuchs: erste Nummer und die nach der letzten, je `[[scatter]]`
+    pub grown: Vec<(u32, u32)>,
     flood: Option<zone::Flood>,
     /// Wo die Kamera war, als zuletzt nach den Zonen gesehen wurde
     eye: glam::Vec3,

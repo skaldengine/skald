@@ -3,7 +3,7 @@ mod bar;
 pub mod cam;
 mod commands;
 mod drop;
-pub use drop::label;
+pub use drop::{label, place, put_on};
 mod fly;
 mod gizmo;
 mod look;
@@ -67,6 +67,7 @@ impl Panel for Viewport {
             self.tools.ui(ui, cx, &r);
             bar::ui(ui, cx, rect);
             problem(ui, cx, rect);
+            played(ui, cx, rect);
         }
     }
 }
@@ -101,6 +102,31 @@ impl Viewport {
             theme::widgets::empty(ui, icons::WARNING, "The script stopped with an error", e);
         }
     }
+}
+/// Beim Spielen wurde etwas geändert: behalten oder verwerfen?
+fn played(ui: &mut Ui, cx: &mut Cx, r: Rect) {
+    let n = cx.ed.play.fresh;
+    if n == 0 {
+        return;
+    }
+    let at = Rect::from_center_size(pos2(r.center().x, r.bottom() - 36.0), egui::vec2(430.0, 40.0));
+    let line = egui::Stroke::new(1.0, theme::ACCENT_DIM);
+    ui.painter().rect(at, 8.0, theme::POPUP, line, egui::StrokeKind::Inside);
+    let row = egui::Layout::left_to_right(egui::Align::Center);
+    ui.scope_builder(egui::UiBuilder::new().max_rect(at.shrink2(egui::vec2(12.0, 5.0))).layout(row), |ui| {
+        let what = if n == 1 { "One change".into() } else { format!("{n} changes") };
+        ui.label(format!("{}  {what} made while playing", icons::PENCIL_SIMPLE));
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let keep = egui::RichText::new("Keep").color(theme::ON_ACCENT);
+            if ui.add(egui::Button::new(keep).fill(theme::ACCENT)).clicked() {
+                cx.ed.play.fresh = 0;
+            }
+            if ui.button("Discard").clicked() {
+                (0..n).for_each(|_| drop(cx.ed.docs.p.undo()));
+                cx.ed.play.fresh = 0;
+            }
+        });
+    });
 }
 /// Die Szene passt nicht zum Text: sagen, warum
 fn problem(ui: &Ui, cx: &Cx, r: Rect) {

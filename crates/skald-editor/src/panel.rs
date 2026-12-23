@@ -27,6 +27,8 @@ pub enum Home {
     Left,
     Right,
     Bottom,
+    /// Öffnet sich rechts, aber nur auf Wunsch
+    Hidden,
 }
 
 /// Eintrag in [`PANELS`]
@@ -45,7 +47,16 @@ pub struct PanelInfo {
 }
 
 /// Alle Bereiche. Ein neuer braucht nur eine Zeile hier.
-pub const PANELS: &[&PanelInfo] = &[&crate::viewport::PANEL];
+pub const PANELS: &[&PanelInfo] = &[
+    &crate::tree::PANEL,
+    &crate::history::PANEL,
+    &crate::viewport::PANEL,
+    &crate::library::PANEL,
+    &crate::console::PANEL,
+    &crate::inspector::PANEL,
+    &crate::environment::PANEL,
+    &crate::settings::PANEL,
+];
 
 pub fn find(id: &str) -> Option<&'static PanelInfo> {
     PANELS.iter().copied().find(|p| p.id == id)

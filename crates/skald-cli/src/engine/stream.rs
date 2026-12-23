@@ -72,6 +72,12 @@ impl Engine {
         }
         Ok(())
     }
+    /// Steht die Zeit, holt sonst niemand den Nachschub. Rückgabe: Es ist alles da
+    #[cfg(feature = "dev")]
+    pub fn arrive(&mut self, limit: Duration) -> Result<bool> {
+        self.wait(limit)?;
+        Ok(self.waiting.is_none())
+    }
     /// Nachschub für die neue Szene holen, höchstens so lange. Ist alles da, beginnt sie mit einem Schnitt.
     pub(super) fn wait(&mut self, limit: Duration) -> Result<()> {
         let Some(begin) = self.waiting else { return Ok(()) };

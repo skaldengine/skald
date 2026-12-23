@@ -62,6 +62,7 @@ impl Editor {
     pub fn sync(&mut self, live: &mut Live) -> bool {
         self.sync.foreign.retain(|_, t| t.elapsed() < GLOW);
         self.docs.keep(self.prefs.autosave);
+        self.library.pump(Some(live.a));
         let mut changed = self.hide(live);
         if let Some(j) = self.sync.fetch.take_if(|j| j.is_finished()) {
             match j.join().unwrap_or_else(|_| anyhow::bail!("Reading the model crashed")) {
@@ -91,6 +92,9 @@ impl Editor {
         }
         if news.files.iter().any(|f| f.starts_with("materials")) {
             self.ask(Ask::Materials);
+        }
+        if news.files.iter().any(|f| !f.starts_with("scenes/")) {
+            self.library.again();
         }
         if news.files.iter().any(|f| f.starts_with("characters/")) {
             self.ask(Ask::Rebuild);
@@ -164,6 +168,7 @@ impl Editor {
     }
     /// Der Dateiwächter hat etwas gemeldet: Fremdes übernehmen, markieren und davon erzählen
     pub fn disk_changed(&mut self) {
+        self.library.again();
         self.docs.p.take_changes();
         let r = match self.docs.p.refresh() {
             Ok(r) => r,

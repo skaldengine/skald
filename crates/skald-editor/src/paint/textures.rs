@@ -8,6 +8,11 @@ use std::collections::HashMap;
 /// Das Bild des Spiels, egal in welchem Bild des Renderers es gerade liegt
 pub const PICTURE: TextureId = TextureId::User(u64::MAX);
 
+/// Das Bild des Studios, siehe [`crate::preview`]
+pub const PREVIEW: TextureId = TextureId::User(u64::MAX - 1);
+/// Bild des Spiels, Bild des Studios
+pub type Pictures<'a> = [Option<&'a Image>; 2];
+
 /// Ein Bild des Renderers in der Oberfläche zeigen, `tex` ist [`Image::tex`]
 pub fn bindless(tex: u32) -> TextureId {
     TextureId::User(tex as u64)
@@ -45,9 +50,10 @@ impl Textures {
         }
         Ok(())
     }
-    pub fn number(&self, id: TextureId, picture: Option<&Image>) -> Option<u32> {
+    pub fn number(&self, id: TextureId, p: Pictures) -> Option<u32> {
         match id {
-            PICTURE => picture.map(|p| p.tex),
+            PICTURE => p[0].map(|p| p.tex),
+            PREVIEW => p[1].map(|p| p.tex),
             TextureId::User(n) => Some(n as u32),
             TextureId::Managed(n) => self.own.get(&n).map(|i| i.tex),
         }

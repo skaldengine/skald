@@ -1,0 +1,88 @@
+//! Vorschau in voller Grafik: Das Studio zeigt ein Modell, ein Material oder ein Prefab, die Maus dreht es.
+//! Gezeichnet wird mit derselben Engine wie das Spiel, neben ihm und nur, solange es jemand ansieht.
+use crate::{asset::Asset, editor::Cx, paint::PREVIEW, theme};
+use egui::{Color32, ColorImage, Id, Rect, Sense, TextureHandle, TextureId, TextureOptions, Ui, Vec2, pos2, vec2};
+use std::sync::Arc;
+
+/// Was das Studio zeigen soll
+#[derive(Clone, PartialEq, Debug)]
+pub struct Want {
+    pub asset: Asset,
+    /// Grad, und Abstand im Verhältnis zum üblichen
+    pub yaw: f32,
+    pub pitch: f32,
+    pub zoom: f32,
+    /// Kante in Pixeln, das Bild ist quadratisch
+    pub size: u32,
+}
+/// Es gibt nur ein Studio: Wer zuletzt fragt, bekommt es
+#[derive(Default)]
+pub struct Preview {
+    /// Gilt für dieses Bild, danach fragt niemand mehr
+    pub want: Option<Want>,
+    /// Das steht gerade im Bild [`PREVIEW`]
+    pub shown: Option<Asset>,
+    /// Fertiges Bild dazu. So wird das Studio frei, während die Vorschau stehen bleibt
+    pub still: Option<Still>,
+}
+#[derive(Clone)]
+pub struct Still {
+    pub want: Want,
+    /// Stand des Textes
+    pub revision: u64,
+    pub image: Arc<ColorImage>,
+}
+#[derive(Clone, Copy)]
+struct Turn {
+    yaw: f32,
+    pitch: f32,
+    zoom: f32,
+}
+
+/// Vorschau in ein Rechteck zeichnen. Ziehen dreht, das Rad geht näher heran, ein Doppelklick stellt zurück
+pub fn ui(ui: &mut Ui, cx: &mut Cx, asset: &Asset, rect: Rect) {
+    let rect = Rect::from_center_size(rect.center(), Vec2::splat(rect.width().min(rect.height())));
+    let id = ui.id().with(("preview", &asset.name));
+    let r = ui.interact(rect, id, Sense::click_and_drag());
+    let usual = Turn { yaw: -32.0, pitch: 18.0, zoom: 1.0 };
+    let mut t = ui.data(|d| d.get_temp(id)).unwrap_or(usual);
+    let d = r.drag_delta();
+    t.yaw -= d.x * 0.5;
+    t.pitch = (t.pitch + d.y * 0.4).clamp(-15.0, 88.0);
+    if r.hovered() {
+        let wheel = ui.input(|i| i.smooth_scroll_delta().y);
+        t.zoom = (t.zoom * (-wheel * 0.003).exp()).clamp(0.25, 3.0);
+    }
+    if r.double_clicked() {
+        t = usual;
+    }
+    ui.data_mut(|m| m.insert_temp(id, t));
+    let size = ((rect.width() * ui.pixels_per_point()) as u32).clamp(128, 1024) / 8 * 8;
+    cx.ed.preview.want = Some(Want { asset: asset.clone(), yaw: t.yaw, pitch: t.pitch, zoom: t.zoom, size });
+    ui.painter().rect_filled(rect, 6.0, theme::WELL);
+    if let Some(tex) = texture(ui, &cx.ed.preview, asset) {
+        let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+        ui.painter().add(egui::epaint::RectShape::filled(rect, 6.0, Color32::WHITE).with_texture(tex, uv));
+    } else {
+        let at = Rect::from_center_size(rect.center(), vec2(22.0, 22.0));
+        egui::Spinner::new().color(theme::WEAK).paint_at(ui, at);
+        ui.ctx().request_repaint();
+    }
+    r.on_hover_cursor(egui::CursorIcon::Grab);
+}
+/// Das lebende Bild, sonst das letzte fertige
+fn texture(ui: &Ui, p: &Preview, asset: &Asset) -> Option<TextureId> {
+    if p.shown.as_ref() == Some(asset) {
+        return Some(PREVIEW);
+    }
+    let s = p.still.as_ref().filter(|s| s.want.asset == *asset)?;
+    let key = Arc::as_ptr(&s.image) as usize;
+    let id = Id::new("still preview");
+    let old = ui.data(|d| d.get_temp::<(usize, TextureHandle)>(id)).filter(|o| o.0 == key);
+    let (_, t) = old.unwrap_or_else(|| {
+        let t = (key, ui.ctx().load_texture("preview", s.image.clone(), TextureOptions::LINEAR));
+        ui.data_mut(|d| d.insert_temp(id, t.clone()));
+        t
+    });
+    Some(t.id())
+}

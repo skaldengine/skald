@@ -4,7 +4,7 @@ mod textures;
 mod top;
 
 pub use canvas::Canvas;
-pub use textures::{PICTURE, bindless};
+pub use textures::{PICTURE, PREVIEW, Pictures, bindless};
 pub use top::Top;
 
 use anyhow::Result;
@@ -48,15 +48,15 @@ impl Painter {
         pipelines.refresh()?;
         Ok(Self { pipelines, pipe })
     }
-    /// `picture`: Bild des Spiels, für [`PICTURE`]
-    pub fn draw(&self, cmd: &Cmd, c: &mut Canvas, d: &Drawing, picture: Option<&Image>) -> Result<()> {
+    /// `p`: Bilder der Engine, für [`PICTURE`] und [`PREVIEW`]
+    pub fn draw(&self, cmd: &Cmd, c: &mut Canvas, d: &Drawing, p: Pictures) -> Result<()> {
         c.prepare(cmd, d)?;
-        picture.into_iter().for_each(|p| drop(cmd.sampled(&[p])));
+        p.iter().flatten().for_each(|p| drop(cmd.sampled(&[p])));
         let points = d.size.map(|v| v as f32 / d.scale);
         cmd.render(&[Attach { img: c.image()?, clear: Some([0.0, 0.0, 0.0, 1.0]) }], None, |cmd| {
             for s in &d.shapes {
                 let Primitive::Mesh(m) = &s.primitive else { continue };
-                let tex = c.textures.number(m.texture_id, picture);
+                let tex = c.textures.number(m.texture_id, p);
                 let (Some(tex), Some(area)) = (tex, scissor(s.clip_rect, d)) else { continue };
                 if m.indices.is_empty() {
                     continue;

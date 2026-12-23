@@ -114,6 +114,21 @@ impl Engine {
         let game = Game::with(&a, world, store)?;
         Ok(Self::with(gpu, a, r, game, stock, base, size))
     }
+    /// Kleine Engine für Vorschaubilder: nur diese eine Szene aus schon geöffneten Dateien
+    #[cfg(feature = "dev")]
+    pub fn studio(gpu: &Arc<Gpu>, root: &Path, mut a: Assets, scene: &str) -> Result<Loaded> {
+        let mut r = boot::renderer(gpu, root)?;
+        let models = a.needs(Some(scene))?.models;
+        a.load_infos(&models)?;
+        a.upload_tables(&mut r)?;
+        r.res.partial = true;
+        r.res.set_materials(&a.materials()?)?;
+        let mut stock = Stock::new(gpu, &a)?;
+        let base = a.needs(Some(scene))?;
+        stock.enter(base.clone(), Needs::default());
+        let world = Game::world(&a, scene)?;
+        Ok(Loaded { a, r, world, stock, base })
+    }
     /// Die Szene ohne ihr Skript, für den Editor
     #[cfg(feature = "dev")]
     pub fn still(gpu: Arc<Gpu>, Loaded { a, r, world, stock, base }: Loaded, size: [u32; 2]) -> Result<Self> {

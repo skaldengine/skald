@@ -8,6 +8,8 @@ pub struct Top<'a> {
     pub painter: &'a Painter,
     pub canvas: &'a mut Canvas,
     pub drawing: &'a Drawing,
+    /// Bild des Studios
+    pub preview: Option<&'a Image>,
     /// Umrisse, Raster, Auswahl. `None` beim Spielen
     pub edit: Option<EditView>,
     /// Ansicht von der Seite: ohne Nebel, sonst läge auf dem weiten Weg nur Grau
@@ -22,7 +24,7 @@ impl Overlay for Top<'_> {
         }
     }
     fn draw(&mut self, cmd: &mut Cmd, picture: &Image) -> Result<()> {
-        self.painter.draw(cmd, self.canvas, self.drawing, Some(picture))
+        self.painter.draw(cmd, self.canvas, self.drawing, [Some(picture), self.preview])
     }
     fn shown(&self) -> Option<&Image> {
         self.canvas.image().ok()

@@ -43,7 +43,9 @@ impl World {
             w.place(&p).with_context(|| format!("{}, [[place]]", p.origin().map_or("".into(), |o| o.to_string())))?;
         }
         for s in w.scene.scatter.clone() {
+            let first = w.next;
             w.scatter(a, &s)?;
+            w.grown.push((first, w.next));
         }
         Ok(())
     }
@@ -72,6 +74,7 @@ impl World {
             stamps: vec![],
             water: Arc::new(WaterSet::new(&scene.water)),
             zones: vec![],
+            grown: vec![],
             flood: None,
             eye: scene.camera.pos,
             seen_from: None,
@@ -98,15 +101,15 @@ impl World {
         })
     }
     /// Dreiecke für Wände, an denen Sehstrahlen und Figuren hängen bleiben, gleichzeitig laden
-    fn load_walls(&mut self, a: &Assets) -> Result<()> {
-        let solid: BTreeSet<String> = self.scene.walls().cloned().collect();
+    pub(super) fn load_walls(&mut self, a: &Assets) -> Result<()> {
+        let solid: BTreeSet<String> = self.scene.walls().filter(|m| !self.phys.has_mesh(m)).cloned().collect();
         solid.par_iter().try_for_each(|m| a.surface(m).map(|_| ()))?;
         for m in &solid {
             self.phys.add_mesh(m, &a.surface(m)?)?;
         }
         Ok(())
     }
-    fn scatter(&mut self, a: &Assets, s: &ScatterDesc) -> Result<()> {
+    pub(super) fn scatter(&mut self, a: &Assets, s: &ScatterDesc) -> Result<()> {
         let body = (s.collide > 0.0).then(|| {
             Arc::new(ColliderDesc { shape: "capsule".into(), size: vec![s.collide, 1.2], offset: Vec3::ZERO })
         });

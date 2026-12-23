@@ -1,5 +1,5 @@
 //! Das Herz von `skald edit`: Oberfläche, Spiel und Dev-Modus in einem Bild. Weiß nichts von Fenstern.
-use super::Opts;
+use super::{Opts, sound::Sound, studio::Studio};
 use crate::{
     boot,
     dev::Dev,
@@ -36,8 +36,12 @@ pub struct Desk {
     /// Die bearbeitete Welt, solange gespielt wird
     pub(super) parked: Option<Game>,
     pub(super) steps: u32,
+    studio: Studio,
+    pub(super) sound: Sound,
     root: PathBuf,
     pub(super) mute: bool,
+    /// Das Studio zeichnet gerade Vorschaubilder
+    pub drawing: bool,
     /// Bilder, die noch gezeichnet werden, bis Licht und Kanten ruhig sind
     pub busy: u32,
     seen: Option<(Cam, [u32; 2], u32)>,
@@ -59,7 +63,13 @@ impl Desk {
         let paths = ShaderPaths { src: root.join("shaders"), driver, spirv, slangc: boot::slangc(root) };
         let mut ed = Editor::new(root.into(), game);
         let scene = o.scene.clone().map_or_else(|| last_scene(&ed, root, game), Ok)?;
+        if fixed {
+            ed.docs.apart();
+        }
         ed.docs.open(&scene)?;
+        if !fixed {
+            ed.offer_lost();
+        }
         let mut dev = Dev::start(root, game)?;
         (dev.light, dev.still) = (true, true);
         let mut d = Self {
@@ -70,8 +80,11 @@ impl Desk {
             dev,
             parked: None,
             steps: 0,
+            studio: Studio::default(),
+            sound: Sound::default(),
             root: root.into(),
             mute: o.mute || fixed,
+            drawing: false,
             busy: 60,
             seen: None,
             quit: false,
@@ -120,6 +133,14 @@ impl Desk {
                 self.rebuild();
             }
             self.busy = 60;
+        }
+        if self.shell.ed.play.on() {
+            self.sound = Sound::default();
+        } else {
+            self.sound.pump(s);
+            // Ohne Fenster stört es niemanden
+            let most = Duration::from_millis(if self.shell.fixed { 60 } else { 5 });
+            self.drawing = self.studio.step(&self.gpu, &self.root, &s.e.a, &mut self.shell.ed, most);
         }
         Ok(())
     }
@@ -181,6 +202,11 @@ impl Desk {
             Ask::Pause(p) => self.pause(p),
             Ask::Step(n) => self.steps += n,
             Ask::Stop => self.stop(),
+            Ask::Listen(n) => {
+                if let Some(s) = &mut self.game {
+                    self.sound.play(s, &n, self.mute, &mut self.shell.ed);
+                }
+            }
         }
     }
     /// Muss das Spiel in diesem Bild neu gezeichnet werden?
@@ -207,11 +233,15 @@ impl Desk {
         let playing = ed.play.on();
         let edit = if playing { None } else { Some(ed.edit_view()) };
         let clear_air = ed.look.side.is_some() && !playing;
-        let mut top = Top { painter: &self.painter, canvas, drawing: d, edit, clear_air };
+        let preview = self.studio.picture();
+        let mut top = Top { painter: &self.painter, canvas, drawing: d, preview, edit, clear_air };
         let t = Instant::now();
         let stale = if playing {
             super::play::frame(s, ed, keys, &mut self.steps, swap, &mut top)?
         } else {
+            if !s.e.arrive(Duration::from_millis(8))? {
+                self.busy = self.busy.max(40);
+            }
             let c = ed.look.view();
             {
                 let mut w = s.e.game.world.borrow_mut();
@@ -243,7 +273,8 @@ impl Desk {
             },
             None => None,
         };
-        self.painter.draw(&cmd, canvas, d, self.game.as_ref().and_then(|s| s.e.r.picture()))?;
+        let pictures = [self.game.as_ref().and_then(|s| s.e.r.picture()), self.studio.picture()];
+        self.painter.draw(&cmd, canvas, d, pictures)?;
         if let Some((s, i)) = image {
             show(&cmd, canvas.image()?, &s.images[i as usize]);
         }
@@ -259,7 +290,10 @@ impl Desk {
         let st = &mut self.shell.ed.stats;
         st.fps = self.frames.0 as f32 / t;
         self.frames = (0, Instant::now());
-        (st.gpu_ms, st.scopes) = (s.e.gpu_ms(), s.e.timings());
+        // Zeiten des Studios gehören nicht hierher
+        if !self.drawing {
+            (st.gpu_ms, st.scopes) = (s.e.gpu_ms(), s.e.timings());
+        }
         let (used, all) = self.gpu.memory();
         st.memory = [used >> 20, all >> 20];
     }

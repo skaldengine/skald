@@ -117,6 +117,27 @@ impl Drop {
         }
     }
 }
+/// Dorthin stellen, wohin die Kamera blickt
+pub fn place(cx: &mut Cx, a: &Asset) {
+    let p = cx.ed.look.proj();
+    let (o, d) = p.ray(p.rect.center());
+    let at = surface::ray(cx, o, d, &HashSet::new()).filter(|h| h.dist < 60.0).map_or(o + d * 6.0, |h| h.pos);
+    cx.ed.docs.p.begin(&format!("Place {}", a.name));
+    let r = create(cx, a).and_then(|id| {
+        cx.ed.docs.p.set(id, "pos", crate::pose::round(at, 1000.0))?;
+        Ok(id)
+    });
+    match r {
+        Ok(id) => {
+            cx.ed.docs.p.commit();
+            cx.ed.select.only(id);
+        }
+        Err(e) => {
+            cx.ed.docs.p.cancel();
+            cx.ed.toasts.add(Tone::Bad, format!("{e:#}"));
+        }
+    }
+}
 /// Neues Ding am Nullpunkt
 fn create(cx: &mut Cx, a: &Asset) -> Result<ThingId> {
     let docs = &mut cx.ed.docs;
@@ -148,7 +169,7 @@ fn paint(ui: &Ui, cx: &mut Cx, a: &Asset, m: Pos2, done: bool) {
     }
 }
 /// Alle Materialien des Modells gegen dieses tauschen
-fn put_on(cx: &mut Cx, i: Item, name: &str) -> Result<()> {
+pub fn put_on(cx: &mut Cx, i: Item, name: &str) -> Result<()> {
     let ids = cx.ed.docs.map.ids(i);
     let mut from = vec![];
     if let Some(l) = &cx.live {

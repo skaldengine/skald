@@ -7,6 +7,7 @@ macro_rules! pages { ($($n:literal),*) => { &[$(($n, include_str!(concat!("../..
 pub const DOCS: &[(&str, &str)] = pages!(
     "getting-started",
     "agents",
+    "editor",
     "cli",
     "scene-format",
     "scripting",

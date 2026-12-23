@@ -38,6 +38,10 @@ impl Docs {
             map: WorldMap::default(),
         }
     }
+    /// Für Skripte und Tests: Ihre Sicherung darf die des Benutzers nicht überschreiben
+    pub fn apart(&mut self) {
+        self.side.set_file_name("unsaved_script.json");
+    }
     pub fn open(&mut self, scene: &str) -> Result<()> {
         self.p.open_scene(scene)?;
         self.scene = scene.into();

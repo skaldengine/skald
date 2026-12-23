@@ -1,11 +1,11 @@
 //! Allgemeine Befehle, die zu keinem Bereich gehören.
-use crate::{action::Action, edits, editor::Ask, play, theme::icons};
+use crate::{action::Action, edits, play, theme::icons};
 
 /// Reihenfolge wie im Menü
 pub const LISTS: &[&[Action]] = &[edits::FILE, FILE, edits::EDIT, play::ACTIONS, WINDOW];
 
 const FILE: &[Action] = &[
-    Action::new("file.quit", "Quit", "Ctrl+Q", |cx| cx.ed.ask(Ask::Quit)).icon(icons::SIGN_OUT).menu("File").gap(),
+    Action::new("file.quit", "Quit", "Ctrl+Q", |cx| cx.ed.leave()).icon(icons::SIGN_OUT).menu("File").gap(),
     Action::new("palette", "Search everything", "Ctrl+P", |cx| cx.ed.palette = Some(String::new()))
         .icon(icons::MAGNIFYING_GLASS)
         .menu("Edit")
@@ -15,6 +15,9 @@ const WINDOW: &[Action] = &[
     Action::new("window.reset", "Default layout", "", |cx| cx.ed.show.push("=default".into()))
         .icon(icons::LAYOUT)
         .menu("Window"),
+    Action::new("window.settings", "Settings and shortcuts", "Ctrl+Comma", |cx| cx.ed.show.push("settings".into()))
+        .icon(icons::GEAR_SIX)
+        .menu("Edit"),
     Action::new("window.bigger", "Larger interface", "Ctrl+Plus", |cx| zoom(&mut cx.ed.prefs.zoom, 0.1)).menu("Window"),
     Action::new("window.smaller", "Smaller interface", "Ctrl+Minus", |cx| zoom(&mut cx.ed.prefs.zoom, -0.1))
         .menu("Window"),

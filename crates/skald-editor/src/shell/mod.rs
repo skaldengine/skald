@@ -70,8 +70,10 @@ impl Shell {
             if main {
                 palette::ui(ui.ctx(), &mut cx);
                 crate::prompt::ui(ui.ctx(), &mut cx);
+                crate::question::ui(ui.ctx(), &mut cx);
                 cx.ed.toasts.ui(ui.ctx());
             }
+            cx.ed.end_step(ui.ctx());
             for a in cx.ed.queued() {
                 cx.act(a);
             }
@@ -160,7 +162,7 @@ impl Cx<'_> {
     }
     fn shortcuts(&mut self, ctx: &Context) {
         // Beim Spielen gehören alle Tasten dem Spiel, beim Fliegen die Buchstaben der Kamera
-        if self.ed.play.captured || self.ed.look.busy {
+        if self.ed.play.captured || self.ed.look.busy || self.ed.question.is_some() {
             return;
         }
         let typing = ctx.egui_wants_keyboard_input() || self.ed.look.flying;
@@ -177,5 +179,5 @@ impl Cx<'_> {
 }
 /// Beenden aus der Fensterleiste
 pub fn quit(ed: &mut Editor) {
-    ed.ask(Ask::Quit);
+    ed.leave();
 }

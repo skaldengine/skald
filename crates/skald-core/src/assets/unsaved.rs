@@ -13,6 +13,9 @@ impl Unsaved {
     pub fn replace(&self, all: BTreeMap<String, Arc<str>>) {
         *self.0.write().unwrap() = all;
     }
+    pub fn all(&self) -> BTreeMap<String, Arc<str>> {
+        self.0.read().unwrap().clone()
+    }
     pub(super) fn text(&self, rel: &str) -> Option<Arc<str>> {
         self.0.read().unwrap().get(rel).cloned()
     }

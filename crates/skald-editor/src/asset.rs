@@ -26,6 +26,10 @@ impl AssetKind {
             Self::Sky => "Skies",
         }
     }
+    /// Kann für sich in der Szene stehen
+    pub fn stands(self) -> bool {
+        matches!(self, Self::Model | Self::Prefab | Self::Character)
+    }
     pub fn icon(self) -> &'static str {
         match self {
             Self::Model => icons::CUBE,
