@@ -29,10 +29,17 @@ impl Desk {
     pub(super) fn open(&mut self, scene: &str) {
         self.stop();
         let Some(s) = &mut self.game else { return };
+        let old = self.shell.ed.docs.scene.clone();
         let mut r = self.shell.ed.docs.open(scene);
         self.shell.ed.docs.p.publish(&s.e.a);
         r = r.and_then(|_| still(s, scene));
         if !self.tell(r) {
+            // Im Bild steht weiter die alte Welt: Baum und Eigenschaften dürfen nicht schon die neue meinen
+            if self.shell.ed.docs.scene != old
+                && let Err(e) = self.shell.ed.docs.open(&old)
+            {
+                log::error!("{e:#}");
+            }
             return;
         }
         let ed = &mut self.shell.ed;
