@@ -225,6 +225,7 @@ impl Swapchain {
                     rw: vec![],
                     state: AtomicU32::new(Use::Undefined as u32),
                     alloc: None,
+                    bin: self.gpu.garbage.clone(),
                 });
                 self.done.push(self.gpu.dev.create_semaphore(&Default::default(), None)?);
             }

@@ -186,6 +186,10 @@ skald perf history --scene klamm
 
 Only measurements under the same circumstances are compared: same scene, same bot or picture size, same computer. `changed` lists what is clearly above or below the usual value of the last measurements.
 
+The first start prepares textures and models for the graphics card, which needs far more memory than playing: about 900 MB for one set at 4096 × 4096. Only as many are prepared at once as fit into 2.5 GB, the others wait. Later starts read the prepared files from `cache/cooked`.
+
+When a scene fails to load in the dev mode, everything it had loaded is released. The log then says `Graphics memory after cleaning up`. If this number grows from one failure to the next, something keeps memory that it should not.
+
 ## Stutters
 
 While a game runs in a window, `play` and `dev` watch every frame. If one takes 1.6 times as long as usual and at least 6 ms longer, the last five seconds are kept:

@@ -22,6 +22,9 @@ pub fn headless(root: &Path, game: &str, scene: Option<&str>, size: [u32; 2], va
         match r {
             Ok(e) => break Session::new(e),
             Err(e) => {
+                // Was schon auf der Karte lag, gehört niemandem mehr. Ohne Bilder räumt es sonst keiner weg
+                gpu.flush();
+                log::info!("Graphics memory after cleaning up: {} MB", gpu.memory().0 >> 20);
                 if d.wait_for_fix(&e) {
                     return Ok(());
                 }

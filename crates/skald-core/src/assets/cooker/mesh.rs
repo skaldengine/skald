@@ -3,7 +3,7 @@ use super::{Cooker, stamp};
 use crate::files;
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
-use skald_asset::{MESH_VERSION, Mesh, MeshInfo, RawMesh};
+use skald_asset::{MESH_VERSION, Mesh, MeshInfo, RawMesh, room};
 use std::{
     path::Path,
     sync::{Mutex, PoisonError},
@@ -65,6 +65,7 @@ impl Cooker {
         }
         let t = Instant::now();
         std::fs::create_dir_all(out.parent().unwrap())?;
+        let _room = room(std::fs::metadata(&raw)?.len() * 8);
         let m = RawMesh::load(&raw)?.cook(&cut, &fur).with_context(|| format!("model '{name}'"))?;
         m.save(&out)?;
         self.done(&out, &key)?;
