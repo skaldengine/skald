@@ -80,7 +80,9 @@ fn numbers<M: UserDataMethods<SimU>>(m: &mut M) {
     m.add_method("stock", move |lua, _, n: String| living(lua, |l, _| town(l, |t, _| Ok(t.books.stock[good(t, &n)?]))));
     // Geld von und nach draußen, seit Beginn
     m.add_method("flows", |lua, _, ()| {
-        let v = living(lua, |l, _| town(l, |t, _| Ok(t.books.today.iter().map(|(n, v)| (n.clone(), *v)).collect::<Vec<_>>())))?;
+        let v = living(lua, |l, _| {
+            town(l, |t, _| Ok(t.books.today.iter().map(|(n, v)| (n.clone(), *v)).collect::<Vec<_>>()))
+        })?;
         lua.to_value(&v)
     });
     // Was der Stadt an Häusern fehlt

@@ -34,7 +34,9 @@ impl Spots {
         }
         // Verirrt sich einer weit hinaus, werden die Zellen größer statt unzählbar
         let wide = (hi - lo).max_element();
-        self.cell = cell.max(0.1).max(wide / 2000.0);
+        // Stehen sie weit verstreut, wären die meisten Zellen leer: etwa eine je Ding genügt
+        let (size, some) = (hi - lo, live.len().max(64) as f32);
+        self.cell = cell.max(0.1).max(wide / 2000.0).max((size.x * size.y / some).sqrt() * 0.8);
         self.from = lo;
         self.w = ((hi.x - lo.x) / self.cell) as i32 + 1;
         self.h = ((hi.y - lo.y) / self.cell) as i32 + 1;

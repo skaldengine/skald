@@ -29,19 +29,26 @@ struct Step {
 pub fn walk(t: &mut Table, m: &Mover, g: &Ground, open: &[f32], s: &Spots, orders: &mut [Option<Order>], dt: f32) {
     let one = |r: usize| step(t, m, g, open, s, orders, dt, r);
     let all: Vec<Option<Step>> = (0..t.rows()).into_par_iter().with_min_len(512).map(one).collect();
-    let (x, z) = (t.f(X).to_vec(), t.f(Z).to_vec());
-    t.f_mut(WAS_X).copy_from_slice(&x);
-    t.f_mut(WAS_Z).copy_from_slice(&z);
-    for (r, s) in all.iter().enumerate().filter_map(|(r, s)| Some((r, s.as_ref()?))) {
-        t.f_mut(X)[r] = s.at.x;
-        t.f_mut(Z)[r] = s.at.y;
-        t.f_mut(HEADING)[r] = s.heading;
-        t.f_mut(PACE)[r] = s.pace;
-        if s.there {
-            let k = std::mem::take(&mut t.u_mut(ORDER)[r]) as usize;
-            if let Some(Some(o)) = orders.get_mut(k.wrapping_sub(1)) {
-                o.many = o.many.saturating_sub(1);
-            }
+    // Die neuen Orte kommen in die Spalten von vorhin, dann sind es die jetzigen: Nichts wird zweimal kopiert
+    let mut take = |c: usize| std::mem::take(t.f_vec(c));
+    let (was, mut now) = ((take(X), take(Z)), (take(WAS_X), take(WAS_Z)));
+    let (mut heading, mut pace) = (take(HEADING), take(PACE));
+    let old = (was.0.par_iter().with_min_len(4096)).zip(&was.1);
+    let to = (now.0.par_iter_mut().zip(&mut now.1)).zip(heading.par_iter_mut().zip(&mut pace));
+    all.par_iter().with_min_len(4096).zip(to.zip(old)).for_each(|(s, (((x, z), (h, p)), old))| match s {
+        Some(s) => (*x, *z, *h, *p) = (s.at.x, s.at.y, s.heading, s.pace),
+        None => (*x, *z) = (*old.0, *old.1),
+    });
+    for (c, v) in [(X, now.0), (Z, now.1), (WAS_X, was.0), (WAS_Z, was.1), (HEADING, heading), (PACE, pace)] {
+        *t.f_vec(c) = v;
+    }
+    if orders.iter().all(Option::is_none) {
+        return;
+    }
+    for r in (0..all.len()).filter(|r| all[*r].as_ref().is_some_and(|s| s.there)) {
+        let k = std::mem::take(&mut t.u_mut(ORDER)[r]) as usize;
+        if let Some(Some(o)) = orders.get_mut(k.wrapping_sub(1)) {
+            o.many = o.many.saturating_sub(1);
         }
     }
 }

@@ -214,6 +214,13 @@ impl Table {
             Data::U(_) => panic!("a column of numbers"),
         }
     }
+    /// Die Spalte selbst, um sie im Ganzen zu tauschen
+    pub(crate) fn f_vec(&mut self, col: usize) -> &mut Vec<f32> {
+        match &mut self.cols[col].data {
+            Data::F(v) => v,
+            Data::U(_) => panic!("a column of numbers"),
+        }
+    }
     #[inline]
     pub fn u(&self, col: usize) -> &[u32] {
         match &self.cols[col].data {

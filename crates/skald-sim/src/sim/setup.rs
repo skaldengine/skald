@@ -172,11 +172,13 @@ impl Sim {
             return Ok(());
         }
         let dice = Dice::new(self.stage.seed, 0, table as u32);
+        // Nachbarn bekommen benachbarte Zeilen: Was nah beieinander steht, wird zusammen gelesen, das ist viel schneller
+        let mut all: Vec<(u32, u32)> = (0..d.start).map(|i| (cells[dice.pick(i, cells.len())], i)).collect();
+        all.sort_unstable_by_key(|(c, i)| (curve(*c as usize % g.w, *c as usize / g.w), *i));
         let mut new = vec![];
-        for i in 0..d.start {
+        for (c, i) in all {
             let t = &mut self.stage.tables[table];
             let Some(id) = t.spawn() else { break };
-            let c = cells[dice.pick(i, cells.len())];
             let in_cell = Vec2::new(dice.then(1).range(i, -0.5, 0.5), dice.then(2).range(i, -0.5, 0.5));
             t.put(id.row(), g.mid(c as usize) + in_cell * g.cell, dice.then(3).range(i, -180.0, 180.0));
             new.push(id.row() as u32);
@@ -197,6 +199,11 @@ impl Sim {
         self.aim_all();
         Ok(())
     }
+}
+/// Nummer einer Zelle auf einer Kurve, die nah beieinander bleibt (Morton)
+fn curve(x: usize, z: usize) -> u64 {
+    let wide = |v: usize| (0..24).fold(0u64, |a, b| a | ((v >> b & 1) as u64) << (2 * b));
+    wide(x) | wide(z) << 1
 }
 /// Eigene Felder an eine Tabelle hängen. Zurück kommen die, deren erster Wert eine Formel ist
 fn add_fields(
