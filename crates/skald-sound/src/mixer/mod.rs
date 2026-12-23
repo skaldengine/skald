@@ -245,3 +245,31 @@ impl Mixer {
         self.loudness = Loudness::new(CHANNELS);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::clip::Pcm;
+    use rtrb::RingBuffer;
+    use std::sync::Arc;
+    /// Ein Block Ton von rechts, dahinter so viel Stille in der Datei
+    fn heard(rest: usize) -> Vec<f32> {
+        let ((mut tx, rx), (back, _keep)) = (RingBuffer::new(8), RingBuffer::new(8));
+        let mut m = Mixer::new(Speakers::Headphones, rx, back);
+        let mut data = vec![12000i16; BLOCK];
+        data.resize(BLOCK + rest, 0);
+        let feed = Feed::Pcm { clip: Arc::new(Pcm { channels: 1, data }), at: 0, looped: false };
+        let p = Params { dir: glam::Vec3::X, ..Default::default() };
+        assert!(tx.push(Msg::Start(Box::new(Voice::new(1, MASTER, feed, true, p, 0.0, 0.0, false)))).is_ok());
+        let mut out = vec![0.0; BLOCK * 2 * 4];
+        m.render(&mut out, 2);
+        out
+    }
+    #[test]
+    fn a_sound_reaches_the_far_ear_to_its_last_bit() {
+        let (a, b) = (heard(0), heard(BLOCK * 4));
+        assert!(a.iter().any(|x| x.abs() > 0.05));
+        let worst = a.iter().zip(&b).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
+        assert!(worst < 1e-4, "{worst}");
+    }
+}

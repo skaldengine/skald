@@ -118,7 +118,8 @@ impl Voice {
             let go = self.vary.pull(&mut self.feed, &mut x[from..n], old.pitch, self.now.pitch, &mut d.missed);
             self.swell(&mut x[from..n]);
             if !go || (self.leaving && self.env <= 0.0) {
-                self.tail = Some(self.longest() + 128);
+                // Zu Ende sein kann er erst am Ende dieses Blocks. Danach klingen noch die Filter der Ohren
+                self.tail = Some(n + self.longest() + 160);
             }
         }
         if self.placed {
