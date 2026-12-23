@@ -83,7 +83,10 @@ impl LandDesc {
     pub fn check(&self) -> Result<()> {
         ensure!((64.0..=16384.0).contains(&self.size), "size = {} has to be between 64 and 16384", self.size);
         ensure!((0.1..=4.0).contains(&self.cell), "cell = {} has to be between 0.1 and 4", self.cell);
-        ensure!(self.grid.is_none_or(|g| g >= 0.5 && self.size / g <= 4096.5), "grid is too fine: size / 4096 at least");
+        ensure!(
+            self.grid.is_none_or(|g| g >= 0.5 && self.size / g <= 4096.5),
+            "grid is too fine: size / 4096 at least"
+        );
         for (i, l) in self.layer.iter().enumerate() {
             l.check().with_context(|| format!("[[layer]] no. {} '{}'", i + 1, l.name))?;
         }
@@ -104,7 +107,11 @@ impl LandDesc {
         for l in &self.layer {
             self.ground_or_none(&l.ground).with_context(|| format!("[[layer]] '{}'", l.name))?;
         }
-        ensure!(self.ground.len() <= MOST_GROUNDS, "{} grounds, at most {MOST_GROUNDS} are possible", self.ground.len());
+        ensure!(
+            self.ground.len() <= MOST_GROUNDS,
+            "{} grounds, at most {MOST_GROUNDS} are possible",
+            self.ground.len()
+        );
         Ok(())
     }
     /// Nummer eines Bodens, `None` bei leerem Namen

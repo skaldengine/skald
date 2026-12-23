@@ -92,7 +92,12 @@ mod tests {
         let p = Vec2::new(-13.25, 77.5);
         assert!((a.at(&l, p) - l.height(p, 0.25, Use::Walk)).abs() < 1e-3);
         let q = p + 0.11;
-        assert!((a.at(&l, q) - l.height(q, 0.25, Use::Walk)).abs() < 0.08, "{} {}", a.at(&l, q), l.height(q, 0.25, Use::Walk));
+        assert!(
+            (a.at(&l, q) - l.height(q, 0.25, Use::Walk)).abs() < 0.08,
+            "{} {}",
+            a.at(&l, q),
+            l.height(q, 0.25, Use::Walk)
+        );
         assert!(a.normal(&l, p).y > 0.2);
     }
 }

@@ -39,7 +39,7 @@ pub struct Scape {
 }
 impl Scape {
     pub fn new(h: Option<&Arc<Height>>) -> Option<Box<Self>> {
-        let country = h?.country()?.clone();
+        let country = h?.soil::<Country>()?;
         Some(Box::new(Self {
             country,
             scene: SceneDesc::default(),
@@ -81,7 +81,9 @@ impl World {
     /// Eine Pflanze fällen oder pflücken. `false`: Dort steht keine mit dieser Nummer
     pub fn cut_plant(&mut self, id: u64) -> bool {
         let Some(s) = &mut self.scape else { return false };
-        let Some(p) = s.country.flora.plant(&s.country.land, id).filter(|_| !s.felled.contains(&id)) else { return false };
+        let Some(p) = s.country.flora.plant(&s.country.land, id).filter(|_| !s.felled.contains(&id)) else {
+            return false;
+        };
         s.felled.insert(id);
         let trunk = s.trunks.values_mut().find_map(|c| c.take(id));
         if let Some(t) = trunk {

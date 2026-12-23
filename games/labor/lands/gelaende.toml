@@ -68,6 +68,14 @@ kind = "slump"
 angle = 44
 amount = 0.7
 
+[[layer]]                      # bands of cliff with ledges between them, where the slopes are steep
+name = "bands"
+kind = "terraces"
+step = 56
+sharp = 0.8
+broken = 0.7
+where = { slope = [32, 90], fade = 0.3 }
+
 [[layer]]
 name = "tarn"
 kind = "lake"
@@ -80,7 +88,7 @@ water = { waves = 0.35, clear = 9, color = [0.02, 0.105, 0.115] }
 name = "aare"
 kind = "river"
 from = [-1460, -1960]
-via = [[-960, -1130], [-300, -600], [-30, 150], [540, 680], [1000, 1320]]
+via = [[-960, -1130], [-300, -600], [75, 130], [540, 680], [1000, 1320]]
 to = [1330, 2040]
 width = [9, 26]
 depth = 1.9

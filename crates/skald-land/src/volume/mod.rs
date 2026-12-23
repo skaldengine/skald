@@ -173,7 +173,8 @@ impl Land {
             let h = self.height(p.xz(), self.desc.cell, Use::Draw);
             let far = v.tube(*p);
             if (p.y - h).abs() < 0.3 && far > 0.0 {
-                let edge = if v.hollow() { smooth(0.15, RIM * 0.6, far) } else { smooth(0.0, v.desc.soft.max(0.2), far) };
+                let edge =
+                    if v.hollow() { smooth(0.15, RIM * 0.6, far) } else { smooth(0.0, v.desc.soft.max(0.2), far) };
                 p.y = p.y + (h - 0.03 - p.y) * edge - 0.04 * edge;
             }
         }
@@ -186,13 +187,16 @@ mod tests {
     use super::*;
     use crate::{LandDesc, Sources};
     fn land(volume: &str) -> Land {
-        let t = format!("size = 256\ngrid = 2\nbase = 20\n[[layer]]\nkind = \"peak\"\nat = [0, 0]\nradius = 90\nheight = 40\n{volume}");
+        let t = format!(
+            "size = 256\ngrid = 2\nbase = 20\n[[layer]]\nkind = \"peak\"\nat = [0, 0]\nradius = 90\nheight = 40\n{volume}"
+        );
         let d = LandDesc::parse(&[("a".into(), t)]).unwrap();
         Land::new(d, &Sources { read: &|_| anyhow::bail!("none"), keep: None }).unwrap()
     }
     #[test]
     fn a_cave_opens_the_hill() {
-        let l = land("[[volume]]\nkind = \"cave\"\nrough = 0.2\nrows = \"\"\"\n0 24 80 3\n0 25 40 4\n0 25 10 5\n\"\"\"");
+        let l =
+            land("[[volume]]\nkind = \"cave\"\nrough = 0.2\nrows = \"\"\"\n0 24 80 3\n0 25 40 4\n0 25 10 5\n\"\"\"");
         let v = &l.volumes[0];
         let s = l.shell(v);
         assert!(s.points.len() > 500, "{}", s.points.len());

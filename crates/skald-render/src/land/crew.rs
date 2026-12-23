@@ -23,7 +23,8 @@ pub struct Crew<K, V> {
 }
 impl<K: Copy + Eq + Hash + Send + 'static, V: Send + 'static> Crew<K, V> {
     pub fn new(name: &str, n: usize, work: impl Fn(K) -> V + Send + Sync + 'static) -> Result<Self> {
-        let desk = Arc::new((Mutex::new(Desk { open: VecDeque::new(), busy: HashSet::new(), stop: false }), Condvar::new()));
+        let desk =
+            Arc::new((Mutex::new(Desk { open: VecDeque::new(), busy: HashSet::new(), stop: false }), Condvar::new()));
         let (tx, rx) = channel();
         let work = Arc::new(work);
         let mut all = vec![];

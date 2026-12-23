@@ -1,6 +1,9 @@
 //! Zu steile Hänge rutschen: Was über dem Schüttwinkel liegt, wandert zu den tieferen Nachbarn. Macht Halden unter
 //! Wänden.
-use crate::{field::{AROUND, Field}, noise::smooth};
+use crate::{
+    field::{AROUND, Field},
+    noise::smooth,
+};
 use rayon::prelude::*;
 
 /// `angle` in Grad, `rounds`: wie weit es rutscht

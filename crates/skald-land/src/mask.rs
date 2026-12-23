@@ -1,5 +1,10 @@
 //! `where` ausgerechnet: wie sehr etwas an einer Stelle gilt, 0 bis 1.
-use crate::{desc::Where, field::Field, line::Line, noise::{fbm, smooth}};
+use crate::{
+    desc::Where,
+    field::Field,
+    line::Line,
+    noise::{fbm, smooth},
+};
 use anyhow::{Result, bail};
 use glam::Vec2;
 
@@ -74,7 +79,9 @@ impl Rule {
         if self.lakes {
             d = s.lakes.map_or(d, |f| d.min(f.linear(p)));
         }
-        if self.sea && let Some(sea) = s.sea {
+        if self.sea
+            && let Some(sea) = s.sea
+        {
             // Wie weit das Meer ist, sagt die Höhe darüber gut genug
             d = d.min((height - sea).max(0.0) * 6.0);
         }
@@ -164,7 +171,9 @@ impl Mask {
             let half = wide * 0.5;
             k *= (1.0 - smooth(half * 0.8, half * 1.2 + 1.0, off)) * smooth(0.5, 4.0, f.slope);
         }
-        if k > 0.0 && let Some([size, share]) = w.noise {
+        if k > 0.0
+            && let Some([size, share]) = w.noise
+        {
             k *= patch(p, size, share, self.seed);
         }
         // Nah heißt: an irgendeinem davon. Fern heißt: von allen

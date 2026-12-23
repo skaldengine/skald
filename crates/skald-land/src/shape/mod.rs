@@ -14,5 +14,5 @@ pub use lake::Lake;
 pub(crate) use lake::fill;
 pub(crate) use route::{Ends, carve, route};
 pub(crate) use slump::slump;
-pub(crate) use streams::Streams;
+pub(crate) use streams::{GULLY, Streams};
 pub(crate) use strokes::Strokes;

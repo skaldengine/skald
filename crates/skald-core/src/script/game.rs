@@ -3,7 +3,6 @@ use super::{Script, access::Shared, code};
 use crate::{
     assets::{Assets, Needs},
     input::{Input, Replay},
-    scene::SceneDesc,
     settings::Saved,
     world::{Goto, World},
 };
@@ -209,7 +208,7 @@ fn load(a: &Assets, r: &Replay) -> Result<(Shared, Script)> {
     run(a, w)
 }
 fn build(a: &Assets, scene: &str, seed: u64) -> Result<World> {
-    World::new(a, scene, SceneDesc::load(a, scene)?, seed)
+    World::new(a, scene, a.scene(scene)?, seed)
 }
 /// Das Skript der Szene beginnen
 fn run(a: &Assets, w: World) -> Result<(Shared, Script)> {

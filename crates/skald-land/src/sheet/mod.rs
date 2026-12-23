@@ -3,9 +3,9 @@
 mod along;
 mod parts;
 mod sweep;
-mod wires;
 #[cfg(test)]
 mod tests;
+mod wires;
 
 pub use along::Stand;
 

@@ -17,14 +17,26 @@ enum Kind {
     Mountains,
     Rough,
     /// Richtung des Gefälles durch die Größe des Landes
-    Tilt { along: Vec2 },
-    Peak { at: Vec2, radius: f32 },
+    Tilt {
+        along: Vec2,
+    },
+    Peak {
+        at: Vec2,
+        radius: f32,
+    },
     /// Zielhöhe und Lage
-    Plateau { level: f32, at: Vec2, radius: f32 },
+    Plateau {
+        level: f32,
+        at: Vec2,
+        radius: f32,
+    },
     Valley(Way),
     Terraces,
     Cliff(Way),
-    SeaFloor { half: f32, sea: f32 },
+    SeaFloor {
+        half: f32,
+        sea: f32,
+    },
     Image(Heights),
     Strokes(Strokes),
 }
@@ -108,7 +120,8 @@ impl Form {
                 let size = d.size.unwrap_or(1800.0) * 1.4;
                 let bend = d.warp.unwrap_or(0.35) * size;
                 let q = p / (size * 1.4);
-                let off = Vec2::new(fbm(q, self.seed ^ 0xA1, 3, 0.5, 0.0), fbm(q + 31.7, self.seed ^ 0xB2, 3, 0.5, 0.0));
+                let off =
+                    Vec2::new(fbm(q, self.seed ^ 0xA1, 3, 0.5, 0.0), fbm(q + 31.7, self.seed ^ 0xB2, 3, 0.5, 0.0));
                 let q = (p + off * bend * 0.7) / size;
                 let r = ridges(q, self.seed, d.octaves.unwrap_or(7), d.sharp.unwrap_or(1.0), least / size);
                 // Unten weit und sanft gewellt, oben steil
@@ -149,11 +162,21 @@ impl Form {
             }
             Kind::Terraces => {
                 let step = d.step.unwrap_or(12.0).max(0.1);
-                let t = h / step + fbm(p / (step * 9.0), self.seed, 3, 0.5, 0.0) * 0.6;
+                let broken = d.broken.unwrap_or(0.5).clamp(0.0, 1.0);
+                let raw = h / step + fbm(p / (step * 9.0), self.seed, 3, 0.5, 0.0) * (0.6 + broken * 1.4);
+                // Bänke sind verschieden hoch, und keine läuft um den ganzen Berg
+                let t = raw + (raw * 2.3).sin() * 0.3 * broken;
+                let wide = 1.0 + (raw * 2.3).cos() * 0.69 * broken;
                 let (n, f) = (t.floor(), t - t.floor());
+                let here = if broken > 0.0 {
+                    let seed = self.seed.wrapping_add(n as i32 as u32 * 131);
+                    crate::mask::patch(p, step * 5.0, 1.0 - broken * 0.85, seed)
+                } else {
+                    1.0
+                };
                 let sharp = d.sharp.unwrap_or(0.7).clamp(0.0, 1.0);
                 let half = 0.5 - sharp * 0.44;
-                return direct(h + (n + smooth(0.5 - half, 0.5 + half, f) - t) * step * sharp.min(1.0));
+                return direct(h + (n + smooth(0.5 - half, 0.5 + half, f) - t) * step * sharp * here / wide);
             }
             Kind::Cliff(way) => {
                 let tall = d.tall(30.0);

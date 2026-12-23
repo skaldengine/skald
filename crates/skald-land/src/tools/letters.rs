@@ -24,7 +24,8 @@ pub fn width(text: &str, big: i32) -> i32 {
 }
 /// Mit dunklem Rand, damit er überall zu lesen ist. `x`, `y`: links oben
 pub fn write(i: &mut RgbImage, x: i32, y: i32, text: &str, color: [u8; 3], big: i32) {
-    for (dx, dy, c) in [(-1, 0, [20, 22, 24]), (1, 0, [20, 22, 24]), (0, -1, [20, 22, 24]), (0, 1, [20, 22, 24]), (0, 0, color)]
+    for (dx, dy, c) in
+        [(-1, 0, [20, 22, 24]), (1, 0, [20, 22, 24]), (0, -1, [20, 22, 24]), (0, 1, [20, 22, 24]), (0, 0, color)]
     {
         for (k, ch) in text.chars().enumerate() {
             let ch = match ch.to_ascii_uppercase() {

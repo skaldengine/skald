@@ -73,7 +73,12 @@ impl Flora {
                 });
             }
             for g in &d.grass {
-                f.grasses.push(Grass { grounds: bits(land, &g.ground).with_context(what)?, desc: g.clone(), biome: b, area: area.clone() });
+                f.grasses.push(Grass {
+                    grounds: bits(land, &g.ground).with_context(what)?,
+                    desc: g.clone(),
+                    biome: b,
+                    area: area.clone(),
+                });
             }
         }
         ensure!(f.kinds.len() <= MOST_KINDS, "{} kinds of plants, at most {MOST_KINDS} are possible", f.kinds.len());

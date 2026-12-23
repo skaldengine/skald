@@ -130,7 +130,8 @@ impl Land {
             Patch::new(from, BASE, quads.max(1), 1, |p| self.height(p, BASE, Use::Walk))
         });
         let set = self.setting();
-        let mut t = Tile { key, v: Vec::with_capacity(SIDE * SIDE), lo: f32::MAX, hi: f32::MIN, error: 0.0, holes: vec![] };
+        let mut t =
+            Tile { key, v: Vec::with_capacity(SIDE * SIDE), lo: f32::MAX, hi: f32::MIN, error: 0.0, holes: vec![] };
         for j in 0..SIDE {
             for i in 0..SIDE {
                 let p = lo + Vec2::new(i as f32, j as f32) * cell;

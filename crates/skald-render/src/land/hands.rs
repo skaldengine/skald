@@ -132,7 +132,14 @@ fn compute(desk: &Shared, land: &Land, slots: &Slots, give: &SyncSender<Made>, t
         }
     }
 }
-fn upload(desk: &Shared, slots: &Slots, mut l: Loader, take: &Receiver<Made>, tx: &Sender<Result<Vec<Done>>>, cell: f32) {
+fn upload(
+    desk: &Shared,
+    slots: &Slots,
+    mut l: Loader,
+    take: &Receiver<Made>,
+    tx: &Sender<Result<Vec<Done>>>,
+    cell: f32,
+) {
     l.what = "land".into();
     while let Ok(first) = take.recv() {
         let mut all = vec![first];
@@ -150,8 +157,10 @@ fn upload(desk: &Shared, slots: &Slots, mut l: Loader, take: &Receiver<Made>, tx
 /// Ein Bündel auf die Karte bringen, samt Netzen für Strahlen
 fn ready(l: &mut Loader, slots: &Slots, all: &[Made], cell: f32) -> Result<Vec<Done>> {
     let places: Vec<Slot> = all.iter().map(|_| slots.take()).collect::<Result<_>>()?;
-    let own: Vec<Option<Buffer>> =
-        all.iter().map(|t| t.2.as_ref().map(|o| l.buffer("land hole", &o.1.data)).transpose()).collect::<Result<_>>()?;
+    let own: Vec<Option<Buffer>> = all
+        .iter()
+        .map(|t| t.2.as_ref().map(|o| l.buffer("land hole", &o.1.data)).transpose())
+        .collect::<Result<_>>()?;
     let parts: Vec<_> = all.iter().zip(&places).map(|(t, s)| (s.buf, s.at, &t.1[..])).collect();
     l.fill(&parts)?;
     let meshes: Vec<GpuMesh> = all

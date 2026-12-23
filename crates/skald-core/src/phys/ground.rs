@@ -69,7 +69,7 @@ impl Footing<'_> {
     /// Trägt der Boden hier nicht, weil `from` in einer Höhle liegt oder über ihrem Eingang?
     fn hollow(&self, from: Vec3, soil: f32) -> bool {
         self.height.is_some_and(|h| {
-            h.country().is_some() && if from.y < soil - 0.3 { self.inside(from) } else { h.open(from.x, from.z) }
+            h.is_land() && if from.y < soil - 0.3 { self.inside(from) } else { h.open(from.x, from.z) }
         })
     }
     /// Ist über dieser Stelle die Luft einer Höhle?

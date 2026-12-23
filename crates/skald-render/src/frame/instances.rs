@@ -10,7 +10,14 @@ use glam::Vec3;
 use skald_gpu::Cmd;
 use std::{collections::HashMap, sync::Arc};
 
-pub fn table(cmd: &Cmd, res: &Resources, c: &Camera, things: &[Instance], skins: &Skins, land: u64) -> Vec<InstanceGpu> {
+pub fn table(
+    cmd: &Cmd,
+    res: &Resources,
+    c: &Camera,
+    things: &[Instance],
+    skins: &Skins,
+    land: u64,
+) -> Vec<InstanceGpu> {
     let mut paints = Paints { cmd, res, known: HashMap::new() };
     let pool = res.pool.as_ref().map_or(0, |b| b.addr);
     let entry = |i: &Instance| {

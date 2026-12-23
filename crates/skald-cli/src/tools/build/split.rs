@@ -4,7 +4,6 @@ use anyhow::Result;
 use skald_core::{
     assets::{Assets, Split},
     files::Item,
-    scene::SceneDesc,
 };
 use std::collections::BTreeMap;
 
@@ -47,7 +46,7 @@ fn kind(path: &str) -> &'static str {
 fn users(a: &Assets) -> Result<Users> {
     let mut u = Users::new();
     for s in a.list("scenes", "toml") {
-        let (d, need) = (SceneDesc::load(a, &s)?, a.needs_of(&s)?);
+        let (d, need) = (a.scene(&s)?, a.needs_of(&s)?);
         let art = need.models.iter().map(|m| mesh(m)).chain(need.sets.iter().flat_map(|s| set(s)));
         for f in art.chain([sky(&d.env.sky_image)]).chain(d.height.as_deref().map(source)) {
             u.entry(f).and_modify(|x| *x = None).or_insert_with(|| Some(s.clone()));

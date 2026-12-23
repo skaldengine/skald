@@ -10,8 +10,8 @@ mod paint;
 #[cfg(test)]
 pub(crate) mod tests;
 
-pub(crate) use height::SPREAD;
 pub use carpet::Carpet;
+pub(crate) use height::SPREAD;
 pub use height::{Use, lean};
 pub use paint::Paint;
 
@@ -19,7 +19,7 @@ use crate::{
     desc::LandDesc,
     field::Field,
     line::Line,
-    mask::{Facts, Mask, Maps, Setting},
+    mask::{Facts, Maps, Mask, Setting},
     shape::{Form, Lake},
     volume::Volume,
 };

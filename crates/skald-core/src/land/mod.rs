@@ -11,6 +11,7 @@ pub use waters::{REACH, Waters};
 
 use glam::{Vec2, Vec3, Vec3Swizzles};
 use skald_land::{Carpet, Flora, Land, Shell, Use};
+use skald_scene::Soil;
 use std::sync::Arc;
 
 /// Name des Materials für einen Boden
@@ -36,6 +37,28 @@ pub struct Country {
 /// Abstand der Punkte, wo es auf Zentimeter nicht ankommt
 const WIDE: f32 = 1.0;
 
+/// Für `Height`, das nichts von Ländern weiß
+impl Soil for Country {
+    fn at(&self, p: Vec2) -> f32 {
+        Self::at(self, p)
+    }
+    fn normal(&self, p: Vec2) -> Vec3 {
+        Self::normal(self, p)
+    }
+    fn wide(&self, p: Vec2) -> f32 {
+        Self::wide(self, p)
+    }
+    fn gap(&self, p: Vec3) -> bool {
+        Self::gap(self, p)
+    }
+    fn open(&self, p: Vec2) -> bool {
+        Self::open(self, p)
+    }
+    fn size(&self) -> (f32, usize) {
+        let d = &self.land.desc;
+        (d.size, (d.size / d.grid()) as usize + 1)
+    }
+}
 impl Country {
     fn new(name: &str, land: Land, flora: Flora, parts: Vec<Part>, shells: Vec<Shell>, waters: Waters) -> Self {
         Self {

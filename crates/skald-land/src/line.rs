@@ -1,5 +1,9 @@
 //! Eine benannte Linie des Landes: Straße, Zaun, Fluss.
-use crate::{desc::{SplineDesc, SplineKind}, land::SPREAD, way::Way};
+use crate::{
+    desc::{SplineDesc, SplineKind},
+    land::SPREAD,
+    way::Way,
+};
 
 #[derive(Clone, Debug)]
 pub struct Line {

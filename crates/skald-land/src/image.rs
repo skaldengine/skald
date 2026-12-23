@@ -107,7 +107,8 @@ mod tests {
     fn grids_carry_their_scale() {
         let mut d = LayerDesc::new(LayerKind::Image);
         d.file = "a.asc".into();
-        let t = "ncols 3\nnrows 3\nxllcorner 0\nyllcorner 0\ncellsize 10\nNODATA_value -9999\n1 2 3\n4 -9999 6\n7 8 9\n";
+        let t =
+            "ncols 3\nnrows 3\nxllcorner 0\nyllcorner 0\ncellsize 10\nNODATA_value -9999\n1 2 3\n4 -9999 6\n7 8 9\n";
         let h = Heights::new(&d, 500.0, t.as_bytes()).unwrap();
         assert_eq!((h.at(Vec2::new(-10.0, -10.0)), h.at(Vec2::ZERO), h.at(Vec2::splat(10.0))), (1.0, 4.0, 9.0));
         d.file = "a.r16".into();

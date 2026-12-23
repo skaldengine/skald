@@ -28,7 +28,8 @@ pub fn lands(a: &Assets, err: &mut Errors) {
         for s in &d.spline {
             let kerb = s.kerb.iter().map(|k| &k.material);
             let wires = s.place.iter().filter_map(|p| Some(&p.wires.as_ref()?.material));
-            for m in [&s.surface, &s.material, &s.bridge].into_iter().chain(kerb).chain(wires).filter(|m| !m.is_empty()) {
+            for m in [&s.surface, &s.material, &s.bridge].into_iter().chain(kerb).chain(wires).filter(|m| !m.is_empty())
+            {
                 if !mats.contains(m) {
                     err.insert(at(format!("[[spline]] '{}': there is no material '{m}'", s.name)));
                 }

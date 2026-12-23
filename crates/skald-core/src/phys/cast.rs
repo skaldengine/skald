@@ -41,7 +41,7 @@ fn hit_ground(from: Vec3, d: Vec3, limit: f32, h: &Height) -> Option<Hit> {
         (p.y < y && !h.gap(p), p.y - y)
     };
     // Über einem Land geht es in Schritten nach dem Abstand zum Boden, sonst dauert ein Blick zum Horizont zu lange
-    let leap = if h.country().is_some() { 0.35 } else { 0.0 };
+    let leap = if h.is_land() { 0.35 } else { 0.0 };
     let mut over = 0.0;
     let (mut a, mut t) = (0.0, 0.0f32);
     while t < limit {

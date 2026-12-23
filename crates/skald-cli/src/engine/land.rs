@@ -29,7 +29,13 @@ fn look(c: &Country) -> LandLook {
     LandLook { grounds: c.land.desc.ground.iter().map(one).collect(), water_from: WATER, ..Default::default() }
 }
 /// Hat die Szene eine andere Landschaft als die auf der Karte?
-pub(super) fn follow(now: &mut Option<Ground>, gpu: &Arc<Gpu>, r: &mut Renderer, w: &World, gentle: bool) -> Result<()> {
+pub(super) fn follow(
+    now: &mut Option<Ground>,
+    gpu: &Arc<Gpu>,
+    r: &mut Renderer,
+    w: &World,
+    gentle: bool,
+) -> Result<()> {
     let want = w.scape.as_ref().map(|s| &s.country);
     let same = match (&*now, want) {
         (Some(g), Some(c)) => Arc::ptr_eq(&g.country, c) && (g.plants - r.quality.plants).abs() < 0.01,

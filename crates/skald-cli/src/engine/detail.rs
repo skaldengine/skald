@@ -1,6 +1,9 @@
 //! Welche Texturstufen gerade zu sehen sind. Aus der Entfernung reichen grobe, die feinen bleiben auf der Platte.
 use glam::Vec3;
-use skald_core::world::{Entity, World};
+use skald_core::{
+    land::Country,
+    world::{Entity, World},
+};
 use skald_render::{Camera, LayerDesc, MaterialDesc, Reach, Resources};
 use std::{collections::HashMap, sync::Arc};
 
@@ -91,7 +94,7 @@ impl Detail {
     }
     /// Landschaft: Böden so nah wie die Kamera über ihnen, Pflanzen so, wie sie am nächsten stehen können
     fn country(&mut self, w: &World, r: &Resources, g: &Gaze) {
-        let Some(c) = w.height.as_ref().and_then(|h| h.country()) else { return };
+        let Some(c) = w.height.as_ref().and_then(|h| h.soil::<Country>()) else { return };
         let (up, snow) = ((g.pos.y - w.ground(g.pos.x, g.pos.z)).max(0.5), w.scene.env.snow_cover > 0.0);
         for d in &c.land.desc.ground {
             self.surface(&skald_core::land::material(&c.name, &d.name), 1.0, 1.0, up, g, snow);

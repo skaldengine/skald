@@ -95,7 +95,11 @@ impl Flow {
                 }
                 let k = b as usize * n + a as usize;
                 // Schräge Nachbarn sind mal näher, mal weiter: Auf glatten Hängen laufen sonst alle Bäche schnurgerade
-                let l = if l > 1.0 { 1.0 + (crate::noise::hash(a as i32, b as i32, i as u32) & 255) as f32 / 256.0 } else { l };
+                let l = if l > 1.0 {
+                    1.0 + (crate::noise::hash(a as i32, b as i32, i as u32) & 255) as f32 / 256.0
+                } else {
+                    l
+                };
                 let s = (self.full[i] - self.full[k]) / l;
                 if s > best && rank[k] < rank[i] {
                     (best, self.to[i]) = (s, k as u32);

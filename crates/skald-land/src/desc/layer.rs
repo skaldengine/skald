@@ -1,5 +1,8 @@
 //! `[[layer]]`: eine Schicht der Form. Jede Art benutzt einen Teil der Schlüssel, die anderen meldet [`LayerDesc::check`].
-use super::{Where, rows::{Columns, parse}};
+use super::{
+    Where,
+    rows::{Columns, parse},
+};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 
@@ -85,6 +88,8 @@ pub struct LayerDesc {
     pub octaves: Option<u32>,
     pub rough: Option<f32>,
     pub sharp: Option<f32>,
+    /// Wie oft eine Stufe aussetzt
+    pub broken: Option<f32>,
     pub warp: Option<f32>,
     pub at: Option<[f32; 2]>,
     pub radius: Option<f32>,
@@ -153,6 +158,7 @@ impl LayerDesc {
             octaves: None,
             rough: None,
             sharp: None,
+            broken: None,
             warp: None,
             at: None,
             radius: None,
@@ -217,11 +223,11 @@ impl LayerDesc {
             Peak => (&["at", "radius", "height", "sharp"], &["at"]),
             Plateau => (&["at", "radius", "area", "height", "soft"], &[]),
             Valley => (&["rows", "width", "depth", "soft"], &["rows"]),
-            Terraces => (&["step", "sharp"], &[]),
+            Terraces => (&["step", "sharp", "broken"], &[]),
             Cliff => (&["rows", "height", "soft"], &["rows"]),
             SeaFloor => (&["width", "depth"], &[]),
             Image => (&["file", "height", "at", "span"], &["file"]),
-            Erosion => (&["amount", "rock", "fine"], &[]),
+            Erosion => (&["amount", "rock", "size", "fine"], &[]),
             Slump => (&["angle", "amount"], &[]),
             Smooth => (&["radius"], &[]),
             River => (&["from", "to", "via", "width", "depth", "valley", "wind", "water", "sound"], &["from", "name"]),
@@ -230,7 +236,12 @@ impl LayerDesc {
         };
         let set = self.given();
         for k in &set {
-            ensure!(uses.contains(k) || *k == "name", "{:?} does not use '{k}'. It knows: {}", self.kind, uses.join(", "));
+            ensure!(
+                uses.contains(k) || *k == "name",
+                "{:?} does not use '{k}'. It knows: {}",
+                self.kind,
+                uses.join(", ")
+            );
         }
         ensure!(self.place.cover.is_none(), "'cover' asks for plants, and they come after the shape of the land");
         for k in needs {
@@ -256,6 +267,7 @@ impl LayerDesc {
             ("octaves", self.octaves.is_some()),
             ("rough", self.rough.is_some()),
             ("sharp", self.sharp.is_some()),
+            ("broken", self.broken.is_some()),
             ("warp", self.warp.is_some()),
             ("at", self.at.is_some()),
             ("radius", self.radius.is_some()),

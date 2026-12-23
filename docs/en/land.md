@@ -95,11 +95,11 @@ Layers are like those of a picture: each changes what the ones before it made, n
 | `peak` | One mountain | `at`, `radius` 600, `height` 400, `sharp` 1.0 |
 | `plateau` | A flat top or a clearing with an even floor | `at`, `radius` 120 or `area`, `height` (otherwise what is there), `soft` 40 |
 | `valley` | A trough along a line | `rows`, `width` 200, `depth` 60, `soft` 1.0 (0 = canyon, 1 = round) |
-| `terraces` | Steps | `step` 12, `sharp` 0.7 |
+| `terraces` | Steps: bands of cliff on a mountain side, or fields | `step` 12, `sharp` 0.7, `broken` 0.5 (how uneven and interrupted they are, 0 for fields) |
 | `cliff` | A step along a line. The ground to its left stays, the ground to its right sinks by `height` and comes back over about 14 times that | `rows`, `height` 30, `soft` 4 |
 | `sea_floor` | Lets the edge sink into the sea: an island | `width` 500, `depth` 40 |
 | `image` | Real heights, see [Real heights](#real-heights) | `file`, `height` `[0, 100]`, `at`, `span` |
-| `erosion` | Rain: gullies, valleys, fans of gravel | `amount` 1.0, `rock` 0.4 (how hard), `fine` 1.0 (narrow gullies) |
+| `erosion` | Rain: gullies, valleys, fans of gravel | `amount` 1.0, `rock` 0.4 (how hard), `size` 70 (metres between two gullies), `fine` 1.0 (narrow runnels) |
 | `slump` | Slopes steeper than the angle slide down and pile up | `angle` 38, `amount` 1.0 |
 | `smooth` | | `radius` 12 |
 | `river` | See [Rivers and lakes](#rivers-and-lakes) | |

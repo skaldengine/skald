@@ -1,6 +1,9 @@
 //! Ein Land ohne die Engine ansehen: `cargo run --release -p skald-land --example map -- lands/tal.toml out.png [x z
 //! size] [slope|moist|light|ground|plants]`
-use skald_land::{Flora, Land, LandDesc, Sources, tools::{MapDesc, Show, describe, map}};
+use skald_land::{
+    Flora, Land, LandDesc, Sources,
+    tools::{MapDesc, Show, describe, map},
+};
 use std::{path::Path, time::Instant};
 
 fn main() -> anyhow::Result<()> {

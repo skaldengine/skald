@@ -31,7 +31,8 @@ impl Country {
             let Some(t) = &r.weather else { continue };
             let at = || format!("[[region]] '{}', weather", r.name);
             let own: OwnDesc = toml::Value::Table(t.clone()).try_into().with_context(at)?;
-            let first = w.states.get(&w.state).cloned().unwrap_or(OwnDesc { base: w.state.clone(), ..Default::default() });
+            let first =
+                w.states.get(&w.state).cloned().unwrap_or(OwnDesc { base: w.state.clone(), ..Default::default() });
             let mut all = if own.base.is_empty() { first } else { OwnDesc { base: own.base, ..Default::default() } };
             all.change.extend(own.change);
             let name = region::state(&r.name);
@@ -51,7 +52,12 @@ impl Country {
             let run: Vec<Vec3> = l.way.points().step_by(8).map(|p| p.pos).collect();
             for (k, path) in run.chunks(48).enumerate().filter(|c| c.1.len() > 1) {
                 let name = format!("{} {k}", l.name);
-                s.sound.emitter.push(EmitterDesc { name, sound: sound.clone(), path: path.into(), ..Default::default() });
+                s.sound.emitter.push(EmitterDesc {
+                    name,
+                    sound: sound.clone(),
+                    path: path.into(),
+                    ..Default::default()
+                });
             }
         }
     }
@@ -85,12 +91,7 @@ impl Country {
                 s.place.push(PlaceDesc {
                     rows: rows.collect(),
                     models: vec![d.model.clone()],
-                    base: EntityDesc {
-                        model: d.model.clone(),
-                        collider: body,
-                        far: d.far,
-                        ..base()
-                    },
+                    base: EntityDesc { model: d.model.clone(), collider: body, far: d.far, ..base() },
                 });
             }
         }

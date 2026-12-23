@@ -177,7 +177,10 @@ fn grid(
         let old = f.clone();
         let facts = l.place.moist.is_some() || l.place.light.is_some() || l.place.curve.is_some();
         let maps = facts.then(|| maps::of(&f, &lines, m.shore.as_ref()));
-        let set = Setting { lines: &lines, lakes: m.shore.as_ref(), sea: d.sea, field: Some(&old), maps: maps.as_ref() };
+        // Nach dem Gefälle des Hangs fragen, nicht nach dem jeder Rinne darin
+        let calm = (l.place.slope.is_some() || l.place.faces.is_some()).then(|| old.blurred(2, 2));
+        let field = Some(calm.as_ref().unwrap_or(&old));
+        let set = Setting { lines: &lines, lakes: m.shore.as_ref(), sea: d.sea, field, maps: maps.as_ref() };
         if !l.kind.whole() {
             let form = form(d, *i, l, &lines, &names, &|p| old.linear(p), image)?;
             if form.shapes() {
@@ -198,7 +201,8 @@ fn grid(
                 let level = |p: Vec2| {
                     m.shore.as_ref().filter(|s| s.linear(p) < 1.0).and_then(|_| lake_near(&m.lakes, p)).map(|l| l.level)
                 };
-                let ends = shape::Ends { sea: d.sea, shore: m.shore.as_ref(), level: &level, rivers: &lines[flat.len()..] };
+                let ends =
+                    shape::Ends { sea: d.sea, shore: m.shore.as_ref(), level: &level, rivers: &lines[flat.len()..] };
                 let way = shape::route(&f, l, &ends, seed).with_context(what)?;
                 let r = River { depth: l.depth.unwrap_or(1.2), valley: l.valley.unwrap_or(20.0), layer: *i };
                 let shore = m.shore.as_ref();
@@ -236,7 +240,8 @@ fn rain(f: &mut Field, l: &LayerDesc, d: &LandDesc, seed: u32, mask: Option<&Fie
     match l.kind {
         LayerKind::Erosion => {
             let (amount, rock) = (l.amount.unwrap_or(1.0), l.rock.unwrap_or(0.4));
-            *f = shape::Streams { amount, rock, sea, mask }.run(f);
+            let size = l.size.unwrap_or(shape::GULLY);
+            *f = shape::Streams { amount, rock, size, sea, mask }.run(f);
             let per_cell = l.fine.unwrap_or(1.0) * 0.9;
             shape::Drops { per_cell, rock, sea, seed, mask }.run(f);
         }

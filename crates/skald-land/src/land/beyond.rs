@@ -4,7 +4,7 @@ use crate::{
     desc::{LandDesc, LayerDesc, LayerKind},
     field::Field,
     mask::Setting,
-    shape::{Form, Streams, slump},
+    shape::{Form, GULLY, Streams, slump},
 };
 use glam::Vec2;
 
@@ -27,8 +27,8 @@ pub(super) fn beyond(d: &LandDesc, on: &[(usize, &LayerDesc)], early: &[Form], s
         match l.kind {
             LayerKind::Erosion => {
                 let (amount, rock) = (l.amount.unwrap_or(1.0), l.rock.unwrap_or(0.4));
-                let sea = d.sea.unwrap_or(f32::MIN);
-                f = Streams { amount, rock, sea, mask: None }.run(&f);
+                let (size, sea) = (l.size.unwrap_or(GULLY), d.sea.unwrap_or(f32::MIN));
+                f = Streams { amount, rock, size, sea, mask: None }.run(&f);
             }
             LayerKind::Slump => {
                 slump(&mut f, l.angle.unwrap_or(38.0), l.amount.unwrap_or(1.0), 20, None);

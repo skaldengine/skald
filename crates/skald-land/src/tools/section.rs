@@ -29,7 +29,8 @@ pub fn section(l: &Land, a: Vec2, b: Vec2, pixels: u32) -> (RgbImage, Vec<(f32, 
             dot(&mut out, x as i32, j, if j < top + 3 { [86, 110, 62] } else { [150, 128, 104] });
         }
     }
-    let lines = [0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0].into_iter().find(|s| range / s < 9.0).unwrap_or(500.0);
+    let lines =
+        [0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0].into_iter().find(|s| range / s < 9.0).unwrap_or(500.0);
     let mut y = (lo / lines).ceil() * lines;
     while y < lo + range {
         let j = put(y);

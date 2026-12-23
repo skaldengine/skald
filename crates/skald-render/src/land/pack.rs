@@ -52,12 +52,8 @@ pub fn tris(t: &Topology, holes: bool) -> Tris {
         }
     }
     let n = rt.len() / 3;
-    let parts: [&[u8]; 4] = [
-        bytemuck::cast_slice(&t.verts),
-        bytemuck::cast_slice(&small),
-        bytemuck::cast_slice(&rt),
-        &vec![0; n * 4],
-    ];
+    let parts: [&[u8]; 4] =
+        [bytemuck::cast_slice(&t.verts), bytemuck::cast_slice(&small), bytemuck::cast_slice(&rt), &vec![0; n * 4]];
     let (mut data, mut off) = (vec![], [0; 4]);
     for (o, p) in off.iter_mut().zip(parts) {
         data.resize(data.len().next_multiple_of(64), 0);
@@ -188,14 +184,18 @@ mod tests {
         let d = tile(&t, 0.25, &topo);
         assert_eq!(d.len() as u64, s.size);
         let v: &[Vertex] = bytemuck::cast_slice(&d[..VERTS * 32]);
-        let c: &[Cluster] = bytemuck::cast_slice(&d[s.clusters as usize..][..topo.clusters.len() * size_of::<Cluster>()]);
+        let c: &[Cluster] =
+            bytemuck::cast_slice(&d[s.clusters as usize..][..topo.clusters.len() * size_of::<Cluster>()]);
         let k: &[ChunkGpu] = bytemuck::cast_slice(&d[s.chunks as usize..][..2 * size_of::<ChunkGpu>()]);
         assert_eq!((k[0].count, k[1].count, k[1].first), (64, 8, 64));
         for (n, (c, q)) in c.iter().zip(&topo.clusters).enumerate() {
             let m = Vec3::from_slice(&c.sphere[..3]);
             for i in &topo.verts[q[0] as usize..][..q[1] as usize] {
                 let p = Vec3::from(v[*i as usize].pos);
-                assert!(m.distance(p) <= c.sphere[3] + 1e-3 && m.distance(p.with_y(v[*i as usize].uv[0])) <= c.sphere[3] + 1e-3);
+                assert!(
+                    m.distance(p) <= c.sphere[3] + 1e-3
+                        && m.distance(p.with_y(v[*i as usize].uv[0])) <= c.sphere[3] + 1e-3
+                );
             }
             let big = &k[n / 64];
             assert!(m.distance(Vec3::from_slice(&big.sphere[..3])) + c.sphere[3] <= big.sphere[3] + 1e-3);

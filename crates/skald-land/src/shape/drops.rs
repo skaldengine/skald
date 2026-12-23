@@ -37,10 +37,8 @@ impl Drops<'_> {
                     })
                     .collect();
                 let from: &Field = f;
-                let made: Vec<_> = starts
-                    .par_iter()
-                    .map(|s| (*s, self.block(from, *s, share, (round * 4 + color) as u32)))
-                    .collect();
+                let made: Vec<_> =
+                    starts.par_iter().map(|s| (*s, self.block(from, *s, share, (round * 4 + color) as u32))).collect();
                 for ((x, y), v) in made {
                     write(f, x - REACH as isize, y - REACH as isize, &v);
                 }
@@ -51,8 +49,7 @@ impl Drops<'_> {
     fn block(&self, f: &Field, (x0, y0): (isize, isize), share: f32, salt: u32) -> Vec<f32> {
         const W: usize = BLOCK + REACH * 2;
         let (ox, oy) = (x0 - REACH as isize, y0 - REACH as isize);
-        let mut h: Vec<f32> =
-            (0..W * W).map(|k| f.at(ox + (k % W) as isize, oy + (k / W) as isize)).collect();
+        let mut h: Vec<f32> = (0..W * W).map(|k| f.at(ox + (k % W) as isize, oy + (k / W) as isize)).collect();
         let mut dice = noise::hash(x0 as i32, y0 as i32, self.seed.wrapping_add(salt * 977));
         let count = (share * (BLOCK * BLOCK) as f32) as usize;
         for _ in 0..count {
@@ -137,7 +134,8 @@ fn write(f: &mut Field, x: isize, y: isize, v: &[f32]) {
         let (a, b) = ((-x).max(0), (n - x).min(W as isize));
         if a < b {
             let to = (y * n + x + a) as usize;
-            f.v[to..to + (b - a) as usize].copy_from_slice(&v[(j * W as isize + a) as usize..(j * W as isize + b) as usize]);
+            f.v[to..to + (b - a) as usize]
+                .copy_from_slice(&v[(j * W as isize + a) as usize..(j * W as isize + b) as usize]);
         }
     }
 }

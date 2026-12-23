@@ -22,7 +22,8 @@ pub fn wires(land: &Land, l: &Line, out: &mut Vec<Sheet>) {
             poles[k].pos + Mat3::from_rotation_y(yaw) * Mat3::from_rotation_x(pitch) * (Vec3::from(at) * poles[k].scale)
         };
         for k in 1..poles.len() {
-            let mut o = Sheet { name: format!("{}_wire_{nr}_{k}", l.name), material: w.material.clone(), ..Default::default() };
+            let mut o =
+                Sheet { name: format!("{}_wire_{nr}_{k}", l.name), material: w.material.clone(), ..Default::default() };
             for at in &w.at {
                 hang(&mut o, hook(k - 1, *at), hook(k, *at), w.sag, w.width * 0.5);
             }

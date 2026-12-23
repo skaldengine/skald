@@ -1,6 +1,6 @@
 //! Ein Land aus seinen Dateien. Dasselbe rechnet niemand zweimal.
 use super::{Country, Waters, keep::Shelf, material, model};
-use crate::{assets::Assets, files};
+use crate::{assets::Assets, files, scene::SceneDesc};
 use anyhow::{Context, Result, ensure};
 use skald_land::{Flora, Land, LandDesc, Shell, Sources, desc::LayerKind};
 use skald_render::{LayerDesc, MaterialDesc};
@@ -15,6 +15,16 @@ use std::{
 pub type Lands = Arc<Mutex<HashMap<String, (u64, Arc<Country>)>>>;
 
 impl Assets {
+    /// Eine Szene mit allem, was ihr Land in sie stellt: Straßen, Brücken und was an ihnen steht
+    pub fn scene(&self, name: &str) -> Result<SceneDesc> {
+        let mut s = SceneDesc::load(self, name)?;
+        if let Some(n) = s.land.clone() {
+            let at = || format!("scenes/{name}.toml, land");
+            ensure!(s.height.is_none(), "{}: a scene has either land or height, not both", at());
+            self.land(&n).and_then(|c| c.furnish(self, &mut s)).with_context(at)?;
+        }
+        Ok(s)
+    }
     /// Dateien eines Landes, die wichtigste zuerst, Pfade im Ordner des Spiels
     pub fn land_files(&self, name: &str) -> Vec<String> {
         let mut v = vec![format!("lands/{name}.toml")];

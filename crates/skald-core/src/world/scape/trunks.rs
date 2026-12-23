@@ -65,9 +65,8 @@ impl World {
     }
     fn trunks(&mut self, s: &mut Scape, all: bool) {
         s.tick += 1;
-        let loose = |e: &&crate::world::Entity| {
-            e.char.is_some() || e.body.as_ref().is_some_and(|b| b.on && b.mass > 0.0)
-        };
+        let loose =
+            |e: &&crate::world::Entity| e.char.is_some() || e.body.as_ref().is_some_and(|b| b.on && b.mass > 0.0);
         let mut new: Vec<(i32, i32)> = vec![];
         for e in self.entities.iter().filter(loose) {
             for c in cells(e.pos.xz()) {

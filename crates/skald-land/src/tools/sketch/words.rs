@@ -115,7 +115,8 @@ pub fn read(sentence: &str) -> (Vec<Thing>, Vec<String>) {
                 continue;
             }
             if let Some(what) = known(w) {
-                let relation = all.len() > first && matches!(link, "on" | "by" | "at" | "near" | "beside" | "to" | "into" | "from");
+                let relation = all.len() > first
+                    && matches!(link, "on" | "by" | "at" | "near" | "beside" | "to" | "into" | "from");
                 if relation {
                     let t = all.last_mut().unwrap();
                     match link {
@@ -165,7 +166,10 @@ mod tests {
         let (t, n) = read("river from the north into the lake, small village on the plateau in the west");
         assert!(n.is_empty(), "{n:?}");
         assert_eq!((t[0].what, t[0].from, t[0].to_thing), (River, Some(Vec2::new(0.0, -1.0)), Some(Lake)));
-        assert_eq!((t[1].what, t[1].on, t[1].at, t[1].size), (Village, Some(Plateau), Some(Vec2::new(-1.0, 0.0)), 0.55));
+        assert_eq!(
+            (t[1].what, t[1].on, t[1].at, t[1].size),
+            (Village, Some(Plateau), Some(Vec2::new(-1.0, 0.0)), 0.55)
+        );
         let (t, _) = read("northern mountains and hills");
         assert_eq!((t[0].at, t[1].what), (Some(Vec2::new(0.0, -1.0)), Hills));
     }

@@ -6,6 +6,7 @@ use super::{
 use crate::weather::Weather;
 use crate::{
     assets::{Assets, Height},
+    land::Country,
     scene::{EntityDesc, PlaceDesc, Row, ScatterDesc, SceneDesc, quat_deg},
 };
 use anyhow::{Context, Result};
@@ -101,9 +102,9 @@ impl World {
     }
     /// Ein geänderter Boden hebt alles neu, was auf ihm steht
     fn follow_land(&mut self, a: &Assets, f: &mut Follow) -> Result<()> {
-        let old = self.height.as_ref().and_then(|h| h.country());
+        let old = self.height.as_ref().and_then(|h| h.soil::<Country>());
         let new = self.scene.land.as_ref().map(|n| a.land(n)).transpose()?;
-        let same = match (old, &new) {
+        let same = match (&old, &new) {
             (Some(a), Some(b)) => Arc::ptr_eq(a, b),
             (a, b) => a.is_none() && b.is_none(),
         };

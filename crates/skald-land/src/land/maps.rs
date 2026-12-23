@@ -67,7 +67,8 @@ fn curve(f: &Field) -> Field {
 impl Land {
     /// Mittlere Höhe um eine Stelle, ohne feine Schichten
     pub fn calm(&self, p: Vec2, radius: f32) -> f32 {
-        let ring = (0..8).map(|k| self.height(p + Vec2::from_angle(k as f32 * 0.785) * radius, radius, super::Use::Walk));
+        let ring =
+            (0..8).map(|k| self.height(p + Vec2::from_angle(k as f32 * 0.785) * radius, radius, super::Use::Walk));
         ring.sum::<f32>() / 8.0
     }
 }

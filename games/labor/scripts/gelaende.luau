@@ -14,7 +14,7 @@ on("step", function(e)
     audio:hit("boot", under, clamp(0.3 + e.force * 0.5, 0, 1), { pos = e.pos })
 end)
 on("region", function(e)
-    if e.here then
+    if e.here and time.now > 2 then -- where one starts needs no sign
         place, seen = e.name, time.now
     end
 end)

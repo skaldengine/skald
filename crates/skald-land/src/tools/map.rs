@@ -43,8 +43,13 @@ const GROUND: [[f32; 3]; 8] = [
 ];
 /// Höhenfarben: Tal grün, Hang ocker, Gipfel weiß
 fn tint(t: f32) -> Vec3 {
-    const C: [[f32; 3]; 5] =
-        [[122.0, 156.0, 104.0], [164.0, 178.0, 120.0], [200.0, 186.0, 140.0], [178.0, 158.0, 140.0], [240.0, 240.0, 242.0]];
+    const C: [[f32; 3]; 5] = [
+        [122.0, 156.0, 104.0],
+        [164.0, 178.0, 120.0],
+        [200.0, 186.0, 140.0],
+        [178.0, 158.0, 140.0],
+        [240.0, 240.0, 242.0],
+    ];
     let u = t.clamp(0.0, 0.9999) * 4.0;
     Vec3::from(C[u as usize]).lerp(C[u as usize + 1].into(), u.fract())
 }
@@ -128,8 +133,7 @@ fn lines(l: &Land, out: &mut RgbImage, d: &MapDesc, step: f32, put: &dyn Fn(Vec2
             _ => ([70, 62, 60], false),
         };
         let every = ((step * 2.0 / line.way.step()) as usize).max(1);
-        let p: Vec<(Vec2, f32)> =
-            line.way.points().step_by(every).map(|s| (put(s.pos.xz()), s.width / step)).collect();
+        let p: Vec<(Vec2, f32)> = line.way.points().step_by(every).map(|s| (put(s.pos.xz()), s.width / step)).collect();
         let on = |a: Vec2| a.cmpgt(Vec2::splat(-60.0)).all() && a.cmplt(Vec2::splat(d.pixels as f32 + 60.0)).all();
         for border in [true, false] {
             if border && !edge {
@@ -147,9 +151,21 @@ fn lines(l: &Land, out: &mut RgbImage, d: &MapDesc, step: f32, put: &dyn Fn(Vec2
 }
 fn dots(l: &Land, f: &Flora, out: &mut RgbImage, d: &MapDesc, put: &dyn Fn(Vec2) -> Vec2) {
     let half = Vec2::splat(d.size * 0.5);
-    let far = if d.size > 1500.0 { 900.0 } else if d.size > 300.0 { 250.0 } else { 0.0 };
+    let far = if d.size > 1500.0 {
+        900.0
+    } else if d.size > 300.0 {
+        250.0
+    } else {
+        0.0
+    };
     const C: [[u8; 3]; 8] = [
-        [30, 84, 40], [96, 140, 40], [176, 60, 60], [120, 110, 104], [210, 160, 40], [150, 80, 170], [40, 120, 130],
+        [30, 84, 40],
+        [96, 140, 40],
+        [176, 60, 60],
+        [120, 110, 104],
+        [210, 160, 40],
+        [150, 80, 170],
+        [40, 120, 130],
         [230, 230, 230],
     ];
     for p in f.plants(l, d.at - half, d.at + half, far, &HashSet::new()) {
@@ -178,9 +194,9 @@ fn names(l: &Land, out: &mut RgbImage, d: &MapDesc, put: &dyn Fn(Vec2) -> Vec2) 
     // Gegenden, die nur Höhe oder Steigung nennen, liegen überall und haben keine Mitte
     for r in l.desc.region.iter().filter(|r| r.place.at.is_some() || !r.place.area.is_empty()) {
         let w = &r.place;
-        let mid = w.at.map(Vec2::from).unwrap_or_else(|| {
-            w.area.iter().map(|p| Vec2::from(*p)).sum::<Vec2>() / w.area.len().max(1) as f32
-        });
+        let mid =
+            w.at.map(Vec2::from)
+                .unwrap_or_else(|| w.area.iter().map(|p| Vec2::from(*p)).sum::<Vec2>() / w.area.len().max(1) as f32);
         all.push((mid, &r.name, [255, 255, 255]));
     }
     for (p, name, c) in all {

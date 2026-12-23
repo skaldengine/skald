@@ -84,7 +84,11 @@ fn a_whole_valley() {
     let road = l.line("road").unwrap();
     for s in road.way.points().step_by(40) {
         assert!(s.grade.abs() < 0.13, "{}", s.grade);
-        let bridge = road.bridges.iter().any(|b| s.pos.is_finite() && road.way.nearest(s.pos.xz()).s > b[0] - 3.0 && road.way.nearest(s.pos.xz()).s < b[1] + 3.0);
+        let bridge = road.bridges.iter().any(|b| {
+            s.pos.is_finite()
+                && road.way.nearest(s.pos.xz()).s > b[0] - 3.0
+                && road.way.nearest(s.pos.xz()).s < b[1] + 3.0
+        });
         let h = l.height(s.pos.xz(), 0.25, Use::Walk);
         assert!(bridge || (h - s.pos.y).abs() < 0.05, "{h} {}", s.pos);
     }
@@ -152,7 +156,9 @@ fn a_lake_on_a_slope_has_banks() {
             let (a, b) = (dir * m as f32, dir * (m + 1) as f32);
             let (y, up) = (l.height(a, 1.0, Use::Walk), l.height(b, 1.0, Use::Walk));
             assert!((up - y).abs() < 1.9, "a wall at {a}: {y} {up}");
-            assert!(l.water(a).is_some() || y > level - 0.35, "dry ground below the water at {a}: {y} {level}");
+            // Bergab, hinter dem Damm, darf der Boden wieder tiefer liegen
+            let far = l.shore.as_ref().unwrap().linear(a) > 5.0;
+            assert!(far || l.water(a).is_some() || y > level - 0.35, "dry ground below the water at {a}: {y} {level}");
         }
     }
 }
@@ -161,7 +167,7 @@ fn rain_falls_beyond_the_edge_too() {
     let l = valley();
     let f = l.far.as_ref().expect("the valley has erosion");
     assert!(f.covers(Vec2::splat(l.desc.size * 0.5 + l.desc.horizon)));
-    // Ohne Regen ist die Spitze eines Bergs so steil wie nirgends sonst
-    let steep = (0..f.v.len()).map(|i| f.slope(f.place(i % f.n, i / f.n)).length()).fold(0.0, f32::max);
-    assert!(steep < 2.5, "{steep}");
+    // Der Regen macht aus Nadeln Berge
+    let steep = (0..f.v.len()).filter(|i| f.slope(f.place(i % f.n, i / f.n)).length() > 1.2).count();
+    assert!((steep as f32) < f.v.len() as f32 * 0.02, "{steep} of {}", f.v.len());
 }

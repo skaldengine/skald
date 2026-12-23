@@ -61,7 +61,7 @@ fn build(h: &Height, (kx, kz): (i32, i32)) -> ColliderBuilder {
     }
     let mid = Vec3::new(x0 + SIZE * 0.5, 0.0, z0 + SIZE * 0.5);
     let mut field = HeightField::new(a, V::new(SIZE, 1.0, SIZE));
-    if h.country().is_some() {
+    if h.is_land() {
         // Wo eine Höhle den Boden öffnet, fällt man hinein
         let open = |i: usize, j: usize| h.open(x0 + (j as f32 + 0.5) * step, z0 + (i as f32 + 0.5) * step);
         for k in (0..CELLS * CELLS).filter(|k| open(k / CELLS, k % CELLS)) {

@@ -1,5 +1,8 @@
 //! Seen: eine Senke bis zu ihrem niedrigsten Rand füllen, oder eine graben.
-use crate::{desc::LayerDesc, field::{Field, flood}};
+use crate::{
+    desc::LayerDesc,
+    field::{Field, flood},
+};
 use anyhow::{Context, Result, ensure};
 use glam::Vec2;
 use std::collections::VecDeque;
@@ -76,7 +79,9 @@ fn dig(f: &mut Field, at: Vec2, radius: f32, depth: f32, level: Option<f32>) {
         if t < 1.0 {
             // Flaches Ufer, dann tiefer
             let s = 1.0 - t;
-            return h.min(level + 0.6 - (depth + 0.6) * (s * s * (3.0 - 2.0 * s) * 1.1).min(1.0));
+            let bowl = level + 0.6 - (depth + 0.6) * (s * s * (3.0 - 2.0 * s) * 1.1).min(1.0);
+            // Auch bergab reicht das Ufer von innen bis an den Damm
+            return h.clamp(bowl - s * depth * 6.0, bowl);
         }
         // Damm, wo der Boden draußen tiefer wäre
         let dam = level + 0.7 - (out - radius * 0.12).max(0.0) * 0.45;

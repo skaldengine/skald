@@ -80,7 +80,10 @@ impl Tree {
                 }
             }
             let r = self.range(k.level);
-            draw.push(Pick { key: k, morph: if k.level == self.top { [f32::MAX, f32::MAX] } else { [r * 0.84, r * 0.99] } });
+            draw.push(Pick {
+                key: k,
+                morph: if k.level == self.top { [f32::MAX, f32::MAX] } else { [r * 0.84, r * 0.99] },
+            });
         }
         miss.sort_by(|a, b| b.1.level.cmp(&a.1.level).then(a.0.total_cmp(&b.0)));
         want.clear();

@@ -7,10 +7,15 @@ use crate::{
 };
 use rayon::prelude::*;
 
+/// So weit liegen Rinnen auseinander, wenn niemand etwas sagt
+pub const GULLY: f32 = 70.0;
+
 pub struct Streams<'a> {
     pub amount: f32,
     /// 0 = Lehm, 1 = Granit
     pub rock: f32,
+    /// Abstand der Rinnen in Metern
+    pub size: f32,
     pub sea: f32,
     /// Wo gegraben wird, 0 bis 1
     pub mask: Option<&'a Field>,
@@ -84,7 +89,7 @@ impl Streams<'_> {
                 cell * std::f32::consts::SQRT_2
             };
             // Kleine Hänge über dem Bach bleiben Hang: Erst ab etwas Einzugsgebiet gräbt das Wasser
-            let a = (area[i] * cell * cell - 1500.0).max(0.0);
+            let a = (area[i] * cell * cell - self.size * self.size).max(0.0);
             let dig = k * a.sqrt() / run;
             let below = f.v[to as usize];
             if f.v[i] > below {

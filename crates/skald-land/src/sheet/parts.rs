@@ -207,7 +207,8 @@ impl Land {
             at(x.signum() * (half + (x.abs() - 1.0).max(0.0) * 0.5) * f32::from(x != 0.0) * wide, z * along * wide, y)
         };
         for k in 0..6 {
-            let q = [corner(k, foot, 1.25), corner(k + 1, foot, 1.25), corner(k + 1, -deep, 1.0), corner(k, -deep, 1.0)];
+            let q =
+                [corner(k, foot, 1.25), corner(k + 1, foot, 1.25), corner(k + 1, -deep, 1.0), corner(k, -deep, 1.0)];
             let mid = (q[0] + q[1] + q[2] + q[3]) * 0.25 - at(0.0, 0.0, (foot - deep) * 0.5);
             let n = (q[1] - q[0]).cross(q[3] - q[0]).normalize_or(Vec3::X);
             let flip = n.dot(mid) < 0.0;

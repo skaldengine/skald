@@ -224,7 +224,11 @@ fn extent(d: &NavDesc, w: &World, r: &Raster) -> ((i32, i32), (i32, i32)) {
         let mut take = |a: Vec3, b: Vec3| (lo, hi) = (lo.min(a), hi.max(b));
         // Straßen eines Landes führen bis an seinen Rand, dorthin soll das Netz nicht von selbst reichen
         let road = |id: u32| w.scene.land.is_some() && w.get(id).is_some_and(|e| e.tags.iter().any(|t| t == "land"));
-        w.phys.rocks().iter().filter(|k| !is_plant(k.id) && !road(k.id)).for_each(|k| take(k.low - d.margin, k.high + d.margin));
+        w.phys
+            .rocks()
+            .iter()
+            .filter(|k| !is_plant(k.id) && !road(k.id))
+            .for_each(|k| take(k.low - d.margin, k.high + d.margin));
         for z in &w.scene.zone {
             let ZoneDesc { pos, size, .. } = z;
             let h = Vec3::new(size[0], 0.0, size[1]) * 0.5;

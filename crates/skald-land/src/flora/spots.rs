@@ -1,6 +1,9 @@
 //! Pflanzen eines Rechtecks ausrechnen.
 use super::{Flora, Kind};
-use crate::{land::Land, noise::{hash, next}};
+use crate::{
+    land::Land,
+    noise::{hash, next},
+};
 use glam::{Vec2, Vec3};
 use std::collections::{HashMap, HashSet};
 
@@ -111,7 +114,8 @@ impl Flora {
             .map(|q| {
                 let (i, j) = (a.x + (q % n.x) as i32, a.y + (q / n.x) as i32);
                 let mut dice = hash(i, j, kind.seed);
-                let p = (Vec2::new(i as f32, j as f32) + 0.06 + Vec2::new(next(&mut dice), next(&mut dice)) * 0.88) * step;
+                let p =
+                    (Vec2::new(i as f32, j as f32) + 0.06 + Vec2::new(next(&mut dice), next(&mut dice)) * 0.88) * step;
                 let want = next(&mut dice);
                 if want >= kind.share || kind.area.place(p) * kind.mask.place(p) <= 0.0 {
                     return None;

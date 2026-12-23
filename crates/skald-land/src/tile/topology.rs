@@ -79,7 +79,9 @@ pub fn bunches(points: &[Vec3], tris: &[[u32; 3]]) -> Topology {
         // Bits der drei Koordinaten abwechselnd: was nah beieinander liegt, steht auch in der Liste beieinander
         let q = (m * 4.0).as_uvec3();
         (0..16).fold(0u64, |o, b| {
-            o | ((q.x >> b & 1) as u64) << (b * 3) | ((q.y >> b & 1) as u64) << (b * 3 + 1) | ((q.z >> b & 1) as u64) << (b * 3 + 2)
+            o | ((q.x >> b & 1) as u64) << (b * 3)
+                | ((q.y >> b & 1) as u64) << (b * 3 + 1)
+                | ((q.z >> b & 1) as u64) << (b * 3 + 2)
         })
     };
     let mut all: Vec<(u64, &[u32; 3])> = tris.iter().map(|f| (place(f), f)).collect();
@@ -127,14 +129,19 @@ mod tests {
     }
     #[test]
     fn a_mesh_in_bunches_loses_nothing() {
-        let p: Vec<Vec3> = (0..900).map(|k| Vec3::new((k % 30) as f32, (k as f32 * 0.3).sin(), (k / 30) as f32)).collect();
-        let f: Vec<[u32; 3]> =
-            (0..29 * 29).map(|k| k / 29 * 30 + k % 29).flat_map(|a| [[a, a + 30, a + 1], [a + 1, a + 30, a + 31]]).collect();
+        let p: Vec<Vec3> =
+            (0..900).map(|k| Vec3::new((k % 30) as f32, (k as f32 * 0.3).sin(), (k / 30) as f32)).collect();
+        let f: Vec<[u32; 3]> = (0..29 * 29)
+            .map(|k| k / 29 * 30 + k % 29)
+            .flat_map(|a| [[a, a + 30, a + 1], [a + 1, a + 30, a + 31]])
+            .collect();
         let t = bunches(&p, &f);
         let mut back: Vec<[u32; 3]> = t
             .clusters
             .iter()
-            .flat_map(|c| t.tris[c[2] as usize..][..c[3] as usize].iter().map(|f| f.map(|i| t.verts[c[0] as usize + i as usize])))
+            .flat_map(|c| {
+                t.tris[c[2] as usize..][..c[3] as usize].iter().map(|f| f.map(|i| t.verts[c[0] as usize + i as usize]))
+            })
             .collect();
         assert!(t.clusters.iter().all(|c| c[1] <= 64 && c[3] <= 124) && t.clusters.len() < 40, "{}", t.clusters.len());
         let mut f = f;

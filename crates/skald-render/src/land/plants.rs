@@ -14,8 +14,8 @@ use std::{
 const RINGS: [(f32, f32); 5] = [(16.0, 0.0), (32.0, 100.0), (64.0, 320.0), (128.0, 1000.0), (256.0, f32::MAX)];
 /// Mehr davon stehen nicht zugleich im Bild, die fernsten bleiben weg
 const MOST: [usize; 2] = [14000, 14000];
-/// Weiter als so wächst kein Gras, solange jeder Halm ein eigenes Ding ist
-const GRASS: f32 = 40.0;
+/// Weiter als so wächst kein Gras: Jedes Stück ist ein eigenes Ding
+const GRASS: f32 = 75.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Debug)]
 struct Key {

@@ -20,8 +20,22 @@ const fn dirs() -> [[f32; 2]; 16] {
     const B: f32 = 0.382_683_43;
     const C: f32 = std::f32::consts::FRAC_1_SQRT_2;
     [
-        [1.0, 0.0], [A, B], [C, C], [B, A], [0.0, 1.0], [-B, A], [-C, C], [-A, B],
-        [-1.0, 0.0], [-A, -B], [-C, -C], [-B, -A], [0.0, -1.0], [B, -A], [C, -C], [A, -B],
+        [1.0, 0.0],
+        [A, B],
+        [C, C],
+        [B, A],
+        [0.0, 1.0],
+        [-B, A],
+        [-C, C],
+        [-A, B],
+        [-1.0, 0.0],
+        [-A, -B],
+        [-C, -C],
+        [-B, -A],
+        [0.0, -1.0],
+        [B, -A],
+        [C, -C],
+        [A, -B],
     ]
 }
 const DIRS: [[f32; 2]; 16] = dirs();
@@ -41,7 +55,10 @@ pub fn grad(p: Vec2, seed: u32) -> (f32, Vec2) {
     let du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
     let k = va - vb - vc + vd;
     let v = va + u.x * (vb - va) + u.y * (vc - va) + u.x * u.y * k;
-    let d = ga + (gb - ga) * u.x + (gc - ga) * u.y + (ga - gb - gc + gd) * (u.x * u.y)
+    let d = ga
+        + (gb - ga) * u.x
+        + (gc - ga) * u.y
+        + (ga - gb - gc + gd) * (u.x * u.y)
         + du * (Vec2::new(u.y, u.x) * k + Vec2::new(vb - va, vc - va));
     (v * 1.55, d * 1.55)
 }

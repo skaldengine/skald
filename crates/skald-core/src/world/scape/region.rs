@@ -46,7 +46,11 @@ impl World {
         for (i, r) in all.iter().enumerate() {
             let was = s.inside.contains(&i);
             if share[i] > IN && !was || share[i] < OUT && was {
-                if was { s.inside.remove(&i) } else { s.inside.insert(i) };
+                if was {
+                    s.inside.remove(&i)
+                } else {
+                    s.inside.insert(i)
+                };
                 self.events.push(Event::Region { name: r.name.clone(), here: !was });
             }
             if !r.sound.is_empty() {

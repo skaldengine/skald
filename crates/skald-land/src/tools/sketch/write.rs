@@ -51,13 +51,20 @@ impl Paper<'_> {
     /// Nur in einer Himmelsrichtung, wenn der Satz eine nennt
     fn side(&self, t: &Thing) -> String {
         t.at.map_or(String::new(), |d| {
-            format!("where = {{ at = {}, radius = {:.0}, soft = {:.0} }}\n", list(d * self.half * 0.9), self.half * 0.75, self.half * 0.8)
+            format!(
+                "where = {{ at = {}, radius = {:.0}, soft = {:.0} }}\n",
+                list(d * self.half * 0.9),
+                self.half * 0.75,
+                self.half * 0.8
+            )
         })
     }
     fn edge(&self, d: Vec2) -> Vec2 {
         let m = d.abs().max_element().max(0.1);
         let side = d.perp() * self.half * 0.18;
-        (d / m * self.half * 0.985 + side).clamp(Vec2::splat(-self.half * 0.985), Vec2::splat(self.half * 0.985)).round()
+        (d / m * self.half * 0.985 + side)
+            .clamp(Vec2::splat(-self.half * 0.985), Vec2::splat(self.half * 0.985))
+            .round()
     }
     fn shape(&mut self, t: &Thing) {
         let (h, k, at, side) = (self.half, t.size, self.spot(t), self.side(t));
@@ -68,8 +75,12 @@ impl Paper<'_> {
                 420.0 * k * big.sqrt() * big.sqrt(),
                 h * 0.85
             ),
-            What::Hills => format!("kind = \"hills\"\nheight = {:.0}\nsize = {:.0}\n{side}", 55.0 * k, 260.0 + h * 0.15),
-            What::Plain | What::Meadow => format!("kind = \"hills\"\nheight = {:.0}\nsize = {:.0}\n{side}", 9.0 * k, 420.0),
+            What::Hills => {
+                format!("kind = \"hills\"\nheight = {:.0}\nsize = {:.0}\n{side}", 55.0 * k, 260.0 + h * 0.15)
+            }
+            What::Plain | What::Meadow => {
+                format!("kind = \"hills\"\nheight = {:.0}\nsize = {:.0}\n{side}", 9.0 * k, 420.0)
+            }
             What::Peak => format!(
                 "kind = \"peak\"\nat = {}\nradius = {:.0}\nheight = {:.0}\n",
                 list(at),
@@ -112,7 +123,9 @@ impl Paper<'_> {
             What::Island | What::Sea => {
                 format!("kind = \"sea_floor\"\nwidth = {:.0}\ndepth = 35\n{}", h * 0.35, self.sea_side(t))
             }
-            What::Desert => format!("kind = \"hills\"\nheight = {:.0}\nsize = 120\noctaves = 3\nrough = 0.3\n{side}", 14.0 * k),
+            What::Desert => {
+                format!("kind = \"hills\"\nheight = {:.0}\nsize = 120\noctaves = 3\nrough = 0.3\n{side}", 14.0 * k)
+            }
             _ => return,
         };
         self.say(&format!("\n[[layer]]                      # \"{}\"\n{text}", t.word).trim_end().to_string());
@@ -124,7 +137,11 @@ impl Paper<'_> {
         let name = if k == 0 { t.word.clone() } else { format!("{}{}", t.word, k + 1) };
         let text = if t.what == What::Lake {
             let r = self.half * 0.1 * t.size + 25.0;
-            format!("kind = \"lake\"\nname = \"{name}\"\nat = {}\nradius = {r:.0}\ndepth = {:.0}\n", list(self.spot(t)), 5.0 + 4.0 * t.size)
+            format!(
+                "kind = \"lake\"\nname = \"{name}\"\nat = {}\nradius = {r:.0}\ndepth = {:.0}\n",
+                list(self.spot(t)),
+                5.0 + 4.0 * t.size
+            )
         } else {
             let d = t.from.or(t.at).unwrap_or(Vec2::new(0.0, -1.0));
             let from = t.from_thing.and_then(|w| self.first(w)).map(|o| self.spot(o)).unwrap_or(self.edge(d) * 0.94);
@@ -195,7 +212,11 @@ pub(super) fn write(sentence: &str, all: &[Thing], size: f32, seed: u32, grounds
     all.iter().filter(ways).enumerate().for_each(|(k, t)| p.way(t, k));
     p.say(grounds.unwrap_or(GROUNDS).trim_end());
     for (k, t) in all.iter().filter(|t| matches!(t.what, What::Village | What::Swamp | What::Cave)).enumerate() {
-        let name = if all[..].iter().filter(|o| o.word == t.word).count() > 1 { format!("{}{}", t.word, k + 1) } else { t.word.clone() };
+        let name = if all[..].iter().filter(|o| o.word == t.word).count() > 1 {
+            format!("{}{}", t.word, k + 1)
+        } else {
+            t.word.clone()
+        };
         p.say(&format!(
             "\n[[region]]                     # \"{}\"\nname = \"{name}\"\nwhere = {{ at = {}, radius = {:.0}, soft = 40 }}",
             t.word,

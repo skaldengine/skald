@@ -1,5 +1,8 @@
 //! `[[ground]]`: Arten von Boden. `[[volume]]`: Höhlen und Überhänge. `[[region]]`: Gegenden mit Namen.
-use super::{Where, rows::{Columns, parse}};
+use super::{
+    Where,
+    rows::{Columns, parse},
+};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 

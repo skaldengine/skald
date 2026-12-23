@@ -1,5 +1,8 @@
 //! Wo passt etwas Ebenes hin: ein Dorf, ein Lager, eine Arena?
-use crate::{land::{Land, Use}, noise::smooth};
+use crate::{
+    land::{Land, Use},
+    noise::smooth,
+};
 use glam::Vec2;
 use rayon::prelude::*;
 use serde::Serialize;
@@ -47,7 +50,8 @@ pub fn flat(l: &Land, wide: f32, deep: f32, count: usize) -> Vec<Flat> {
             }
             let above = mid - l.calm(p, 300.0);
             let steep = (hi - lo) / wide.max(deep);
-            let score = steep * 30.0 + smooth(60.0, 500.0, water) + smooth(60.0, 500.0, road) * 0.6 - (above * 0.01).clamp(-0.3, 0.6);
+            let score = steep * 30.0 + smooth(60.0, 500.0, water) + smooth(60.0, 500.0, road) * 0.6
+                - (above * 0.01).clamp(-0.3, 0.6);
             let d = |v: f32| if v > 600.0 { -1.0 } else { v.max(0.0).round() };
             Some((
                 score,

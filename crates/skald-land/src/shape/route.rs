@@ -116,12 +116,19 @@ fn bend(g: &Field, cells: &[usize], width: f32, wind: f32, seed: u32) -> Vec<Vec
     let every = ((width * 2.2 / g.step).ceil() as usize).max(2);
     let raw: Vec<Vec2> = cells.iter().map(|i| g.place(i % n, i / n)).collect();
     let last = raw.len() - 1;
-    let mut knots: Vec<Vec2> = (0..=last).step_by(every).map(|i| {
-        let r = every as isize;
-        let near = (-r..=r).map(|k| raw[(i as isize + k).clamp(0, last as isize) as usize]);
-        if i == 0 { raw[0] } else { near.sum::<Vec2>() / (2 * r + 1) as f32 }
-    }).collect();
-    if last % every > every / 2 { knots.push(raw[last]) } else { *knots.last_mut().unwrap() = raw[last] }
+    let mut knots: Vec<Vec2> = (0..=last)
+        .step_by(every)
+        .map(|i| {
+            let r = every as isize;
+            let near = (-r..=r).map(|k| raw[(i as isize + k).clamp(0, last as isize) as usize]);
+            if i == 0 { raw[0] } else { near.sum::<Vec2>() / (2 * r + 1) as f32 }
+        })
+        .collect();
+    if last % every > every / 2 {
+        knots.push(raw[last])
+    } else {
+        *knots.last_mut().unwrap() = raw[last]
+    }
     let old = knots.clone();
     let mut run = 0.0;
     for i in 1..old.len().saturating_sub(1) {

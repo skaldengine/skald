@@ -1,22 +1,16 @@
 //! Dateien finden, bei Bedarf aufbereiten und auf die Grafikkarte laden.
 //! Quellen liegen im Spiel (`games/<spiel>/models`, `textures`, `sounds`) oder in `cache/art` (aus Skripten erzeugt),
 //! Schrift und Rauschen in `assets`. Aufbereitetes landet in `cache/cooked`.
-mod build_info;
 mod cooker;
-mod game_info;
-mod height;
 mod needs;
 mod speech;
-mod unsaved;
 mod upload;
 
-pub use build_info::{BuildInfo, MaxSize, Split};
 pub use cooker::{Cooker, Take, voice_name};
-pub use game_info::{GameInfo, Load};
-pub use height::Height;
 pub use needs::Needs;
+pub use skald_scene::Height;
+pub use skald_ui::{BuildInfo, Folder, GameInfo, Load, MaxSize, Split, Unsaved};
 pub use speech::Speech;
-pub use unsaved::Unsaved;
 
 use crate::{
     anim::motion::Libs,
@@ -28,13 +22,14 @@ use crate::{
     texts::Texts,
     ui::Font,
 };
-use anyhow::{Context, Result, anyhow, ensure};
+use anyhow::{Result, ensure};
 pub(crate) use cooker::stamp;
 use glam::Vec3;
 use skald_asset::{Mesh, MeshInfo, Texture};
 use skald_render::MaterialDesc;
 use std::{
     collections::{BTreeMap, HashMap},
+    ops::{Deref, DerefMut},
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
 };
@@ -44,16 +39,13 @@ type Surface = Arc<Vec<[Vec3; 3]>>;
 
 #[derive(Clone)]
 pub struct Assets {
-    pub root: PathBuf,
-    pub game: PathBuf,
+    /// `game.toml` und Texte. Seine Felder und Funktionen gibt es auch direkt an `Assets`
+    pub folder: Folder,
     /// Aufbereiter für Modelle und Texturen, auch auf anderen Threads benutzbar
     pub cook: Cooker,
-    pub info: GameInfo,
     pub models: HashMap<String, Arc<MeshInfo>>,
     pub height: Option<Arc<Height>>,
     pub font: Font,
-    /// Texte, die ein Editor geändert, aber noch nicht gespeichert hat. Sie gehen den Dateien vor
-    pub unsaved: Unsaved,
     /// Einstellungen, mit denen eine neue Welt beginnt
     pub desk: Desk,
     /// Schriften, Stile und Bilder der Oberfläche
@@ -71,45 +63,38 @@ pub struct Assets {
     pub(crate) lands: Lands,
 }
 
-/// `game.toml` lesen. Fehlt sie, nennt die Meldung die vorhandenen Spiele.
-fn game_info(root: &Path, dir: &Path) -> Result<GameInfo> {
-    let f = dir.join("game.toml");
-    let t = files::read_to_string(&f).map_err(|e| {
-        let have: Vec<_> = std::fs::read_dir(root.join("games"))
-            .into_iter()
-            .flatten()
-            .flatten()
-            .map(|e| e.file_name().to_string_lossy().into_owned())
-            .collect();
-        anyhow!("{e}. Available games: {have:?}")
-    })?;
-    toml::from_str(&t).with_context(|| f.display().to_string())
+impl Deref for Assets {
+    type Target = Folder;
+    #[inline]
+    fn deref(&self) -> &Folder {
+        &self.folder
+    }
 }
-
+impl DerefMut for Assets {
+    fn deref_mut(&mut self) -> &mut Folder {
+        &mut self.folder
+    }
+}
 impl Assets {
     /// `root` enthält `games/`, `shaders/` und `cache/`.
     pub fn open(root: &Path, game: &str) -> Result<Self> {
-        let dir = root.join("games").join(game);
-        let info = game_info(root, &dir)?;
-        let cook = Cooker::new(root, game, &dir);
+        let folder = Folder::open(root, game)?;
+        let cook = Cooker::new(root, game, &folder.game);
         // Im fertigen Spiel gibt es keine Rohdateien, dort liegt alles aufbereitet
-        let h = cook.raw_or_cooked(&info.height);
+        let h = cook.raw_or_cooked(&folder.info.height);
         let height = if files::exists(&h) { Some(Arc::new(Height::load(&h)?)) } else { None };
         let f = cook.raw_or_cooked("font.json");
         let font = Font::parse(&files::read_to_string(&f)?)?;
-        let libs = Libs::new(&cook, &dir);
+        let libs = Libs::new(&cook, &folder.game);
         let mut a = Self {
-            root: root.into(),
-            game: dir,
+            folder,
             cook,
-            info,
             models: HashMap::new(),
             height,
             font: font.clone(),
             kit: Arc::new(Kit::bare(font)),
             texts: Default::default(),
             saves: Default::default(),
-            unsaved: Default::default(),
             desk: Desk::default(),
             surfaces: Default::default(),
             libs,
@@ -125,7 +110,7 @@ impl Assets {
         self.texts = Arc::new(Texts::load(self)?);
         let stamp = Kit::stamp(self);
         if self.kit.stamp != stamp {
-            let mut kit = Kit::load(self)?;
+            let mut kit = Kit::load(self, self.font.clone())?;
             kit.stamp = stamp;
             self.kit = Arc::new(kit);
         }
@@ -144,20 +129,17 @@ impl Assets {
         Self {
             libs: Libs::new(&cook, &game),
             cook,
-            info: toml::from_str("title = 'bare'\nstart = 'bare'").unwrap(),
+            folder: Folder::with(&root, &game, toml::from_str("title = 'bare'\nstart = 'bare'").unwrap()),
             models: HashMap::new(),
             height: None,
             kit: Arc::new(Kit::bare(font.clone())),
             font,
             texts: Default::default(),
             saves: Default::default(),
-            unsaved: Default::default(),
             desk: Desk::default(),
             speech: Default::default(),
             surfaces: Default::default(),
             lands: Default::default(),
-            root,
-            game,
         }
     }
     /// Eigene Höhenkarte einer Szene
@@ -167,40 +149,6 @@ impl Assets {
         Ok(Arc::new(Height::load(&p)?))
     }
 
-    /// Text aus dem Spielordner, Fehler nennen die Datei.
-    pub fn text(&self, rel: &str) -> Result<String> {
-        match self.unsaved.text(rel) {
-            Some(t) => Ok(t.to_string()),
-            None => Ok(files::read_to_string(self.game.join(rel))?),
-        }
-    }
-    /// Gibt es diese Datei im Spielordner?
-    pub fn has(&self, rel: &str) -> bool {
-        self.unsaved.text(rel).is_some() || files::exists(self.game.join(rel))
-    }
-    pub fn toml<T: serde::de::DeserializeOwned>(&self, rel: &str) -> Result<T> {
-        toml::from_str(&self.text(rel)?).with_context(|| format!("error in {}", self.game.join(rel).display()))
-    }
-
-    /// Namen aller Dateien mit dieser Endung in einem Ordner des Spiels.
-    pub fn list(&self, dir: &str, ext: &str) -> Vec<String> {
-        let v = files::list(self.game.join(dir)).into_iter();
-        let v = v
-            .filter(|p| p.extension().is_some_and(|x| x == ext))
-            .filter_map(|p| Some(p.file_stem()?.to_str()?.to_string()))
-            .collect();
-        self.unsaved.list(dir, ext, v)
-    }
-    /// Dateien mit dieser Endung in einem Ordner des Spiels und allen darunter, mit ganzem Pfad ab dem Spielordner.
-    /// Nach diesem Pfad sortiert, auf jedem System gleich, lose und aus Paketen.
-    pub fn below(&self, dir: &str, ext: &str) -> Vec<String> {
-        let v = files::walk(self.game.join(dir)).into_iter();
-        let v = v
-            .filter(|p| p.extension().is_some_and(|x| x == ext))
-            .filter_map(|p| Some(p.strip_prefix(&self.game).ok()?.to_str()?.replace('\\', "/")))
-            .collect();
-        self.unsaved.below(dir, ext, v)
-    }
     pub fn characters(&self) -> Result<Vec<String>> {
         Ok(self.list("characters", "toml"))
     }

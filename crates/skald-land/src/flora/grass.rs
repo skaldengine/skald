@@ -63,7 +63,8 @@ impl Flora {
         for j in a.y..b.y {
             for i in a.x..b.x {
                 let mut dice = hash(i, j, land.desc.seed ^ (0x6A55 + k as u32 * 977));
-                let p = (Vec2::new(i as f32, j as f32) + (Vec2::new(next(&mut dice), next(&mut dice)) - 0.5) * 0.96) * step;
+                let p =
+                    (Vec2::new(i as f32, j as f32) + (Vec2::new(next(&mut dice), next(&mut dice)) - 0.5) * 0.96) * step;
                 let mut want = l.mix(&l.share, p);
                 if let Some([size, part]) = g.desc.patches {
                     want *= patch(p, size, part, 4400 + k as u32);
@@ -77,7 +78,8 @@ impl Flora {
                 out.push(Plant {
                     id: 0,
                     kind: k as u16,
-                    model: ((next(&mut dice) * g.desc.models.len() as f32) as usize).min(g.desc.models.len() - 1) as u16,
+                    model: ((next(&mut dice) * g.desc.models.len() as f32) as usize).min(g.desc.models.len() - 1)
+                        as u16,
                     pos: Vec3::new(p.x, l.mix(&l.y, p) - 0.02, p.y),
                     yaw: next(&mut dice) * 360.0,
                     // Am Rand der Wiese ist es kürzer

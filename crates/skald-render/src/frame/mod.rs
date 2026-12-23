@@ -38,7 +38,7 @@ pub use snap::SNAP;
 pub use targets::{Inner, Targets, Want};
 pub use upscale::{Libraries, Method};
 
-use crate::{land::LandGpu, Look, MAX_INST, Quality, Renderer, View};
+use crate::{Look, MAX_INST, Quality, Renderer, View, land::LandGpu};
 use anyhow::{Context, Result};
 use eye::Eye;
 use glam::{Vec2, Vec3};

@@ -72,7 +72,8 @@ mod tests {
     }
     #[test]
     fn islands_have_a_sea() {
-        let d = LandDesc::parse(&[("a".into(), sketch("an island with hills", 2048.0, 3, None).unwrap().text)]).unwrap();
+        let d =
+            LandDesc::parse(&[("a".into(), sketch("an island with hills", 2048.0, 3, None).unwrap().text)]).unwrap();
         assert!(d.sea.is_some() && d.layer.iter().any(|l| l.kind == LayerKind::SeaFloor));
     }
 }

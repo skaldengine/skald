@@ -51,13 +51,8 @@ pub struct LandGpu {
 }
 impl LandGpu {
     pub fn new(l: &LandLook, res: &Resources) -> Self {
-        let mut g = Self {
-            wood: l.wood,
-            wood_from: l.wood_from,
-            water: l.water,
-            water_from: l.water_from,
-            ..Self::zeroed()
-        };
+        let mut g =
+            Self { wood: l.wood, wood_from: l.wood_from, water: l.water, water_from: l.water_from, ..Self::zeroed() };
         for (k, s) in l.grounds.iter().take(GROUNDS).enumerate() {
             g.ids[k] = res.material_ids.get(&s.material).copied().unwrap_or(0);
             g.ground[k] = [s.blend.clamp(0.02, 1.0), s.wet, s.sides as u8 as f32, 0.0];

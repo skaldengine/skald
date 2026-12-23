@@ -156,7 +156,13 @@ fn river(l: &Line) -> RiverNote {
         }
     }
     let end = |s: &Spot| place(s.pos.xz(), s.pos.y);
-    RiverNote { name: l.name.clone(), length: l.way.length().round(), from: end(&p[0]), to: end(&p[p.len() - 1]), falls }
+    RiverNote {
+        name: l.name.clone(),
+        length: l.way.length().round(),
+        from: end(&p[0]),
+        to: end(&p[p.len() - 1]),
+        falls,
+    }
 }
 fn way(l: &Line) -> WayNote {
     let p: Vec<Spot> = l.way.points().step_by(4).collect();
@@ -200,7 +206,8 @@ fn views(l: &Land, h: &[f32], n: usize, at: &dyn Fn(usize) -> Vec2) -> Vec<Place
 fn odd(l: &Land, flora: Option<&Flora>, plants: &BTreeMap<String, u64>, ground: &BTreeMap<String, f32>) -> Vec<String> {
     let mut out = vec![];
     for g in l.desc.ground.iter().skip(1).filter(|g| ground.get(&g.name) == Some(&0.0)) {
-        let painted = l.desc.spline.iter().any(|s| s.paint == g.name) || l.desc.layer.iter().any(|k| k.ground == g.name);
+        let painted =
+            l.desc.spline.iter().any(|s| s.paint == g.name) || l.desc.layer.iter().any(|k| k.ground == g.name);
         if !painted {
             out.push(format!("ground '{}' appears nowhere. Its 'where' may be too strict", g.name));
         }
@@ -209,8 +216,10 @@ fn odd(l: &Land, flora: Option<&Flora>, plants: &BTreeMap<String, u64>, ground: 
         out.push(format!("plant '{n}' grows nowhere. Its 'where' or 'ground' may be too strict"));
     }
     for line in l.lines.iter().filter(|l| l.river.is_none() && l.desc.shape() > 0.0) {
-        let bank = |s: &Spot| (l.height(s.pos.xz() + s.right.xz() * (line.reach() + 1.0), 1.0, Use::Walk) - s.pos.y).abs();
-        if let Some(s) = line.way.points().step_by(40).max_by(|a, b| bank(a).total_cmp(&bank(b))).filter(|s| bank(s) > 15.0)
+        let bank =
+            |s: &Spot| (l.height(s.pos.xz() + s.right.xz() * (line.reach() + 1.0), 1.0, Use::Walk) - s.pos.y).abs();
+        if let Some(s) =
+            line.way.points().step_by(40).max_by(|a, b| bank(a).total_cmp(&bank(b))).filter(|s| bank(s) > 15.0)
         {
             out.push(format!(
                 "{} '{}' cuts or fills {:.0} m at {:.0} {:.0}. Move its points along the slope, or allow more 'grade'",

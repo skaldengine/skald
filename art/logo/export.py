@@ -53,7 +53,11 @@ for n, t in A.items():
     print(n, len(t))
 i = lambda n, s: f'<img src="{H}cache/logo/fertig/{n}" style="height:{s}px">'
 h = (
-    f'<!doctype html><meta charset=utf-8><body style="margin:0;font:14px sans-serif"><div style="background:{K};padding:48px;display:flex;align-items:center;gap:56px">{i("logo.svg",360)}{i("logo-wide-dark.svg",170)}</div><div style="background:{W};padding:36px 48px;display:flex;align-items:center;gap:40px">{i("logo-wide-light.svg",120)}'
+    f'<!doctype html><meta charset=utf-8><body style="margin:0;font:14px sans-serif">'
+    f'<div style="background:{K};padding:48px;display:flex;align-items:center;gap:56px">'
+    f'{i("logo.svg",360)}{i("logo-wide-dark.svg",170)}</div>'
+    f'<div style="background:{W};padding:36px 48px;display:flex;align-items:center;gap:40px">'
+    f'{i("logo-wide-light.svg",120)}'
     + "".join(i("icon.svg", s) for s in (128, 64, 32, 16))
     + "</div>"
 )

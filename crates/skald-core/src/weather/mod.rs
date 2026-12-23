@@ -1,18 +1,15 @@
 //! Himmel und Wetter: Tageszeit, Lagen mit weichen Übergängen, Gewitter, Nässe und Schnee. Eine Szene schaltet mit
 //! `[sky]` die berechnete Atmosphäre ein und mit `[weather]` Wolken und Wetter. Ohne beides passiert hier nichts.
 mod astro;
-mod desc;
 mod ground;
 mod light;
 mod soil;
 mod sound;
-mod states;
 mod storm;
 mod view;
 mod wind;
 
-pub use desc::{OwnDesc, SkyDesc, SoundsDesc, WeatherDesc};
-pub use states::{Lage, PRESETS};
+pub use skald_scene::weather::{Lage, OwnDesc, PRESETS, SkyDesc, SoundsDesc, WeatherDesc};
 
 use crate::{
     assets::Height,
