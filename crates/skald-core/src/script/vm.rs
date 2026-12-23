@@ -2,6 +2,7 @@
 use super::{
     R, TOPICS,
     access::Shared,
+    code,
     error::{clean, err},
     files::{self, Read},
 };
@@ -40,14 +41,14 @@ impl Script {
         let files = Read::default();
         files::register(&lua, &a.game, &files)?;
         let clock = watch(&lua);
-        lua.load(PRELUDE).set_name("=skald/prelude.luau").exec()?;
+        code::chunk(&lua, "skald/prelude.luau", PRELUDE).exec()?;
         let src = match a.text(file) {
             // Eine Zone braucht kein eigenes Skript, auch wenn man sie einzeln ansieht
             Err(_) if SceneDesc::is_zone(a, &w.borrow().scene_name) => String::new(),
             t => t.map_err(err)?,
         };
         files.borrow_mut().push(a.game.join(file));
-        lua.load(src).set_name(format!("={file}")).exec()?;
+        code::chunk(&lua, file, &src).exec()?;
         let g = lua.globals();
         let f = |n: &str| g.get::<Option<Function>>(n);
         let s = Self {
