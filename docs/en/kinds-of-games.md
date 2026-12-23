@@ -19,6 +19,7 @@ skald play
 | `topdown2d` | A meadow at dusk in pixels, seen from above: slimes to fight, crystals to bring home | [`canvas`](2d.md), `skald/topdown` |
 | `racing` | Karts on a small course, three laps against four drivers, best times | [cars](cars.md), [racing](racing.md) |
 | `strategy` | Units to select and send, a base to build and to defend | `skald/view` over, `skald/pointer` |
+| `town` | A hamlet of forty people who live by themselves: build homes, farms, mills, bakeries and streets until it is a town | [simulation](simulation.md), `skald/overview`, `skald/builder`, `skald/charts` |
 | `tactics` | Three figures against many on squares, turn by turn, without luck: ways, reach, sight, healing, a step back | `skald/grid`, `skald/phase`, `skald/pointer` |
 | `cards` | A deck of cards against four foes, one after the other: energy, guard, poison, a new card after every fight | `skald/deck`, `skald/hand`, `skald/phase` |
 | `rhythm` | Four keys, four lanes, two songs written in a text file: every key hit in time is a note of the melody | `skald/beat`, `skald/phase` |

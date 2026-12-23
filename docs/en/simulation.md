@@ -514,7 +514,7 @@ paints = [                 # clothes: swaps materials of the model, everybody we
 
 ### Camera, tools and charts
 
-Three modules make a playable city builder out of this. The scene `simulation` of the lab game uses all of them.
+Three modules make a playable city builder out of this. `skald new mytown --kind town` is a small one to start from, the scene `simulation` of the lab game a large one.
 
 ```lua
 local view, build = require("skald/overview"), require("skald/builder")

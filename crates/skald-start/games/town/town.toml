@@ -1,0 +1,33 @@
+# What the player can build, and what the game is about. The economy itself stands in sims/town.toml
+goal = 100                  # so many people make a town
+mood = 0.5                  # and they have to like it here
+gift = 28                   # the king pays this for everybody who comes on top of the most there ever were
+few = 12                    # with fewer than this it is over
+
+[[tool]]
+what = "house"
+name = "House"
+[[tool]]
+what = "farm"
+name = "Farm"
+[[tool]]
+what = "mill"
+name = "Mill"
+[[tool]]
+what = "bakery"
+name = "Bakery"
+[[tool]]
+what = "woodyard"
+name = "Woodyard"
+[[tool]]
+what = "market"
+name = "Market"
+[[tool]]
+what = "tavern"
+name = "Tavern"
+[[tool]]
+what = "road:lane"
+name = "Lane"
+[[tool]]
+what = "demolish"
+name = "Pull down"
