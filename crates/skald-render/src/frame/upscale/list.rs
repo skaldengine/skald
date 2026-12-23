@@ -36,7 +36,7 @@ pub const MODES: [Mode; 5] = [
     mode("quality", "Quality", 0.667),
     mode("balanced", "Balanced", 0.588),
     mode("performance", "Performance", 0.5),
-    mode("ultra", "Ultra Performance", 0.334),
+    mode("fastest", "Fastest", 0.334),
 ];
 
 /// Was ein Menü über ein Verfahren wissen muss
@@ -46,6 +46,8 @@ pub struct UpscalerInfo {
     pub id: &'static str,
     pub name: &'static str,
     pub modes: Vec<Mode>,
+    /// So viele errechnete Bilder je gezeichnetem kann es dazugeben. Leer: Diese Karte kann sie nicht zeigen
+    pub frames: Vec<u32>,
     pub available: bool,
     /// Version, oder warum es hier nicht geht
     pub note: String,
@@ -56,7 +58,8 @@ impl crate::Renderer {
     pub fn upscalers(&self) -> Vec<UpscalerInfo> {
         let info = |m: Method| {
             let (available, note) = self.passes.upscale.status(m);
-            UpscalerInfo { id: m.id(), name: m.name(), modes: MODES.to_vec(), available, note }
+            let frames = self.gpu.side.map(|_| 1).into_iter().collect();
+            UpscalerInfo { id: m.id(), name: m.name(), modes: MODES.to_vec(), frames, available, note }
         };
         Method::ALL.map(info).into()
     }

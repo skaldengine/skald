@@ -90,8 +90,9 @@ impl Gpu {
         self.submitted.load(Ordering::Relaxed)
     }
     pub fn wait_for(&self, value: u64) -> Result<()> {
-        let info = vk::SemaphoreWaitInfo::default();
-        Ok(unsafe { self.dev.wait_semaphores(&info.semaphores(&[self.timeline]).values(&[value]), u64::MAX)? })
+        let (sems, values) = ([self.timeline], [value]);
+        let info = vk::SemaphoreWaitInfo::default().semaphores(&sems).values(&values);
+        unsafe { self.dev.wait_semaphores(&info, u64::MAX) }.map_err(Into::into)
     }
     pub fn frame_index(&self) -> u64 {
         self.frame.load(Ordering::Relaxed)

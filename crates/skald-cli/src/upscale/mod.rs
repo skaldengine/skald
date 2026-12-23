@@ -47,7 +47,7 @@ pub struct Opts {
     /// Upscalers: skald, fsr, xess, dlss. Default: all that work here
     #[arg(long, value_delimiter = ',')]
     methods: Vec<String>,
-    /// Modes: native, quality, balanced, performance, ultra
+    /// Modes: native, quality, balanced, performance, fastest
     #[arg(long, value_delimiter = ',', default_value = "quality,performance")]
     modes: Vec<String>,
     /// Part of the picture for the sheet, not reduced: x,y,width,height in pixels
@@ -74,17 +74,21 @@ pub fn run(root: &Path, game: &str, validate: bool, o: &Opts) -> Result<()> {
         println!("{}", serde_json::to_string_pretty(&e.r.upscalers())?);
         return Ok(());
     }
-    if o.between {
-        return between::run(&mut e, o);
+    if o.between { between::run(&mut e, o) } else { compare(&mut e, o) }?;
+    for x in e.gpu.messages.0.lock().iter().take(12) {
+        println!("VULKAN: {x}");
     }
-    let runs = runs(&e, o)?;
-    let (tape, from) = record(&mut e, o)?;
-    let truth = truth(&mut e, o, &tape, from)?;
+    Ok(())
+}
+fn compare(e: &mut Engine, o: &Opts) -> Result<()> {
+    let runs = runs(e, o)?;
+    let (tape, from) = record(e, o)?;
+    let truth = truth(e, o, &tape, from)?;
     let mut rows = vec![("reference".to_string(), sheet::pick(&truth, o))];
     let mut out = vec![];
     for (m, mode) in runs {
         let name = format!("{} {}", m.id(), mode.id);
-        let (pics, j) = trial(&mut e, o, &tape, from, (m, mode), &truth)?;
+        let (pics, j) = trial(e, o, &tape, from, (m, mode), &truth)?;
         println!("{}", json!({"run": name, "result": j}));
         out.push(j);
         pics.last().context("no frames")?.save(&o.out.join(format!("{}_{}.png", m.id(), mode.id)))?;
@@ -92,11 +96,8 @@ pub fn run(root: &Path, game: &str, validate: bool, o: &Opts) -> Result<()> {
     }
     truth.last().context("no frames")?.save(&o.out.join("reference.png"))?;
     let p = o.out.join("strip.png");
-    sheet::strip(&mut e, rows)?.save(&p)?;
+    sheet::strip(e, rows)?.save(&p)?;
     println!("{}", json!({"images": [p], "results": out}));
-    for x in e.gpu.messages.0.lock().iter().take(12) {
-        println!("VULKAN: {x}");
-    }
     Ok(())
 }
 

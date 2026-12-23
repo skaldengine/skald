@@ -27,7 +27,7 @@ Every method knows the same five modes. A mode is a value for `quality.scale`:
 | `quality` | 0.667 | 1707 × 960 |
 | `balanced` | 0.588 | 1505 × 847 |
 | `performance` | 0.5 | 1280 × 720 |
-| `ultra` | 0.334 | 855 × 481 |
+| `fastest` | 0.334 | 855 × 481 |
 
 Without a fixed `quality.scale`, a window moves between 0.45 and 0.75 [by itself](performance.md#what-the-engine-does-by-itself). That works with every method. FSR and Skald's own keep their history when the resolution changes, XeSS and DLSS are started for a range of resolutions.
 

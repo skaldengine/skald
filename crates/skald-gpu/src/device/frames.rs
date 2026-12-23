@@ -60,13 +60,13 @@ impl Gpu {
     /// Nach dem Abschicken und vor der nächsten Eingabe: warten, bis das nächste Bild anfangen darf. Hängt das Spiel
     /// an der Karte, dann so lange, dass es genau rechtzeitig fertig wird, statt vor der Karte Schlange zu stehen.
     /// `work`: So lange braucht der Prozessor von der Eingabe bis zum Abschicken.
-    pub fn rest(&self, work: Duration, just_in_time: bool) -> Result<()> {
+    pub fn rest(&self, work: Duration) -> Result<()> {
         let t = Instant::now();
         let v = self.frames[(self.frame.load(Ordering::Relaxed) % FRAMES as u64) as usize].lock().value;
         let info = vk::SemaphoreWaitInfo::default();
         unsafe { self.dev.wait_semaphores(&info.semaphores(&[self.timeline]).values(&[v]), u64::MAX)? };
         // Nur wer hier warten musste, war schneller als die Karte. Sie fängt gerade jetzt das letzte Bild an
-        if just_in_time && t.elapsed() > SPARE / 8 {
+        if t.elapsed() > SPARE / 8 {
             let gpu = Duration::from_secs_f32(self.timings.lock().iter().map(|t| t.1).sum::<f32>() / 1000.0);
             std::thread::sleep(gpu.saturating_sub(work + SPARE).min(Duration::from_millis(50)));
         }

@@ -1,5 +1,6 @@
 // Maske für das Hochskalieren: Wo zählt das alte Bild wenig? R: Teilchen, Feuer, Glas. G: Wasser und Spiegelndes,
-// dessen Bild anders wandert als seine Fläche. Wer Durchscheinendes in das Bild zeichnet, schreibt hier seine Deckkraft mit.
+// dessen Bild anders wandert als seine Fläche. Wer Durchscheinendes in das Bild zeichnet, schreibt hier seine
+// Deckkraft mit.
 #pragma once
 #include "common.slang"
 #include "math.slang"

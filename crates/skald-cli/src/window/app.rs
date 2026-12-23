@@ -115,12 +115,12 @@ impl App {
         let (Some(gpu), Some(swap), Some(State::Running(s))) = (&self.gpu, &self.swap, &self.state) else {
             return Ok(());
         };
-        gpu.rest(Duration::from_secs_f32(self.work.min(0.1)), s.e.r.quality.low_latency)?;
         swap.catch_up();
-        if s.e.r.quality.low_latency && !self.stale {
-            swap.early()?;
+        if !s.e.r.quality.low_latency {
+            return Ok(());
         }
-        Ok(())
+        gpu.rest(Duration::from_secs_f32(self.work.min(0.1)))?;
+        if self.stale { Ok(()) } else { swap.early() }
     }
     /// Bilder an die Größe des Fensters anpassen. Rückgabe: seine Größe, `None` ohne Fenster.
     fn fit(&mut self) -> Result<Option<[u32; 2]>> {
@@ -213,6 +213,7 @@ impl App {
             self.bench.push(s, real);
             if self.bench.seconds() >= t && !el.exiting() {
                 println!("{:#}", self.bench.report(&gpu.limits.name, [w, h]));
+                gpu.messages.0.lock().iter().take(12).for_each(|m| println!("VULKAN: {m}"));
                 el.exit();
             }
         }

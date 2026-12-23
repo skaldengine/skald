@@ -6,14 +6,17 @@ use anyhow::{Context, Result};
 use glam::Mat4;
 use serde_json::{Value, json};
 use skald_core::input::Replay;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 pub fn run(e: &mut Engine, o: &Opts) -> Result<()> {
     let (m, mode) = runs(e, o)?[0];
     (e.r.quality.upscaler, e.r.quality.scale, e.r.reference) = (m, mode.scale, 1);
     let (tape, from) = record(e, o)?;
     let truth = truth(e, &tape, from)?;
-    let (made, numbers) = made(e, &tape, from)?;
+    let (made, drawn, numbers) = made(e, &tape, from)?;
+    // Auch gezeichnete Bilder gleichen sich nicht ganz, wenn dazwischen welche fehlen: der Maßstab für die errechneten
+    let mut again = Score::default();
+    drawn.iter().for_each(|(k, i)| again.add(i, &truth[*k], None));
     // Zu Bild k gehören das davor und das danach; genau die sieht der Spieler ohne Zwischenbilder
     let (mut s, mut old, mut mix) = (Score::default(), Score::default(), Score::default());
     let mut rows = [vec![], vec![], vec![]];
@@ -44,7 +47,7 @@ pub fn run(e: &mut Engine, o: &Opts) -> Result<()> {
     println!(
         "{}",
         json!({"images": [p], "generated": s.result(), "previous_frame_again": old.result(),
-        "both_blended": mix.result(), "worst_frame": worst.1, "worst_frame_wrong_percent": worst.0,
+        "both_blended": mix.result(), "drawn_every_second_time": again.result(), "worst_frame": worst.1, "worst_frame_wrong_percent": worst.0,
         "compared": made.len(), "upscaler": m.id(), "mode": mode.id, "cost": numbers})
     );
     Ok(())
@@ -63,10 +66,11 @@ fn truth(e: &mut Engine, tape: &Replay, from: usize) -> Result<Vec<Img>> {
     })?;
     Ok(v)
 }
-/// Nur die geraden Schritte zeichnen. Rückgabe: zu jedem ungeraden das errechnete Bild, dazu was es kostet
-fn made(e: &mut Engine, tape: &Replay, from: usize) -> Result<(std::collections::BTreeMap<usize, Img>, Value)> {
+type Pics = BTreeMap<usize, Img>;
+/// Nur die geraden Schritte zeichnen. Rückgabe: errechnete Bilder zu den ungeraden, die gezeichneten, die Kosten
+fn made(e: &mut Engine, tape: &Replay, from: usize) -> Result<(Pics, Pics, Value)> {
     e.r.quality.frame_generation = true;
-    let (mut out, mut ms) = (std::collections::BTreeMap::new(), 0.0);
+    let (mut out, mut drawn, mut ms) = (Pics::new(), Pics::new(), 0.0);
     // Stand beim letzten gezeichneten Bild
     let (mut was, mut cut, mut dt) = (HashMap::<u32, Mat4>::new(), false, 0.0);
     let r = replay(e, tape, from, |e, k| {
@@ -91,6 +95,7 @@ fn made(e: &mut Engine, tape: &Replay, from: usize) -> Result<(std::collections:
             if let Some((w, h, px)) = e.r.capture_between()? {
                 out.insert(k as usize - 1, Img { w, h, px });
             }
+            drawn.insert(k as usize, e.capture()?);
             ms += e.timings().iter().filter(|t| t.0 == "frame generation").map(|t| t.1).sum::<f32>();
         }
         Ok(())
@@ -99,5 +104,5 @@ fn made(e: &mut Engine, tape: &Replay, from: usize) -> Result<(std::collections:
     e.r.quality.frame_generation = false;
     r?;
     let ms = measure::r2(ms / out.len().max(1) as f32);
-    Ok((out, json!({"gpu_ms": ms, "extra_mb": mb})))
+    Ok((out, drawn, json!({"gpu_ms": ms, "extra_mb": mb})))
 }

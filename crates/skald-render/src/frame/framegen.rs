@@ -33,8 +33,10 @@ pub struct Between {
     field: Buffer,
 }
 impl Between {
-    fn new(g: &Gpu, [w, h]: [u32; 2]) -> Result<Self> {
-        let full = ImageDesc::d2("framegen picture", vk::Format::R8G8B8A8_UNORM, w, h);
+    /// `like`: das fertige Bild, aus dem sie entstehen
+    fn new(g: &Gpu, like: &Image) -> Result<Self> {
+        let (w, h) = (like.w(), like.h());
+        let full = ImageDesc::d2("framegen picture", like.format, w, h);
         let f16 = vk::Format::R16G16B16A16_SFLOAT;
         Ok(Self {
             clean: [g.image(&full)?, g.image(&full)?],
@@ -120,7 +122,7 @@ impl Renderer {
     pub(crate) fn generate(&mut self, on: bool) -> Result<()> {
         let t = self.t.as_mut().context("there are no render targets")?;
         if on && t.full.between.is_none() {
-            t.full.between = Some(Between::new(&self.gpu, t.out)?);
+            t.full.between = Some(Between::new(&self.gpu, &t.full.ldr)?);
             self.passes.framegen.ready = false;
         } else if !on {
             t.full.between.take().into_iter().for_each(|b| b.free(&self.gpu));
