@@ -6,10 +6,10 @@ import sys
 HIER = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HIER)))
 sys.path[:0] = [ROOT + "/art", HIER]
-import dorf  # zuerst: stellt ein, wie viel gerechnet wird
-import skraw
+import figure  # zuerst: stellt ein, wie viel gerechnet wird
 import holz
 import mauern
+import skraw
 import waffen
 
 FORMEN = dict(

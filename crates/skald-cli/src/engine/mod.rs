@@ -178,6 +178,7 @@ impl Engine {
         self.waiting = None;
         self.slots.clear(&self.r);
         let base = self.a.needs(Some(&self.game.world.borrow().scene_name))?;
+        self.a.load_infos(&base.models)?;
         self.renew_needs(base);
         let gentle = std::mem::take(&mut self.gentle);
         let r = self.follow_scene();

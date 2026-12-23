@@ -116,6 +116,12 @@ struct Fall {
     float2 pad;
 };
 
+// Zum Messen: `skald calm --without …`. Gegenstück: crates/skald-render/src/frame/trial.rs
+static const uint T_LEAVES = 1; // Ränder von Blättern stehen still
+static const uint T_FOAM = 4; // Wasser ohne Schaum
+static const uint T_SPREAD = 8; // Sonne und Spiegelbild auf Wasser ohne Streuung
+static const uint T_JUMP = 16; // Blätter und Halme wachsen nicht, sie verdoppeln sich auf einmal
+
 struct Frame {
     Instance* instances;
     Mesh* meshes;
@@ -216,5 +222,9 @@ struct Frame {
     Contact* contact; // Boden an Dingen, 0 = aus
     Pages* pages;
     Rubber rubber; // Reifenspuren der Strecke
+    uint tests; // zum Messen einzeln abgeschaltet, siehe T_LEAVES
+    float lod; // erlaubter Geometriefehler in Bildpunkten, steckt schon in lod_px
     float4* own; // Werte der Shader des Spiels, siehe own_of() in own_api.slang. 0 = keine
 };
+/// Meter je Bildpunkt in einem Meter Abstand, zwischen Render- und Ausgabeauflösung
+float pixel_size(Frame* f) { return 1 / (f->lod_px * f->lod); }

@@ -18,11 +18,17 @@ pub fn finished() -> Option<&'static Manifest> {
     FINISHED.get()
 }
 
+/// Das laufende Programm. macOS nennt den Weg, über den es gestartet wurde, etwa eine Verknüpfung im Suchpfad
+fn program() -> Result<PathBuf> {
+    let p = std::env::current_exe()?;
+    // Unter Windows käme `\\?\` davor
+    Ok(if cfg!(unix) { p.canonicalize()? } else { p })
+}
 /// Ein fertiges Spiel nimmt immer den Ordner seines Programms, egal von wo es gestartet wird. Danach sind seine Pakete
 /// offen.
 #[cfg_attr(feature = "dev", allow(dead_code))]
 pub fn open_finished() -> Result<Workspace> {
-    let exe = std::env::current_exe()?;
+    let exe = program()?;
     let dir = exe.parent().context("the program has no folder")?;
     if let Some((p, m)) = Packs::single(&exe)? {
         files::mount(p)?;
@@ -45,7 +51,7 @@ pub fn home() -> Result<PathBuf> {
         ensure!(is(&h), "SKALD_HOME is {}, but the engine is not there: shaders/ is missing", h.display());
         return Ok(std::path::absolute(h)?);
     }
-    let exe = std::env::current_exe()?;
+    let exe = program()?;
     let at = [exe.clone(), std::env::current_dir()?];
     let found = at.iter().find_map(|a| a.ancestors().find(|p| is(p)));
     found.map(Path::to_path_buf).with_context(|| {
@@ -58,7 +64,8 @@ pub fn home() -> Result<PathBuf> {
 }
 /// Ordner des Benutzers für dieses Spiel: Spielstand und fertige Pipelines
 pub fn user_dir(game: &str) -> Option<PathBuf> {
-    let home = || std::env::home_dir().filter(|_| cfg!(unix)).map(|h| h.join(".local/share").into());
+    let usual = if cfg!(target_os = "macos") { "Library/Application Support" } else { ".local/share" };
+    let home = || std::env::home_dir().filter(|_| cfg!(unix)).map(|h| h.join(usual).into());
     let d = std::env::var_os("APPDATA").or_else(|| std::env::var_os("XDG_DATA_HOME")).or_else(home)?;
     Some(PathBuf::from(d).join(game))
 }

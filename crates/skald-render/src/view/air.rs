@@ -76,7 +76,8 @@ pub struct AirGpu {
     pub snow_line: f32,
     pub autumn: f32,
     pub drip: f32,
-    pub sway: f32,
+    /// Sinus der wahren Höhe von Sonne oder Mond, je nachdem, wer leuchtet
+    pub key_y: f32,
     pub melt: f32,
     pub wind: [f32; 2],
     pub drift: [f32; 2],
@@ -91,6 +92,8 @@ pub struct AirGpu {
     pub pad1: f32,
     pub snow_path: [f32; 3],
     pub pad2: f32,
+    pub cloud_lean: [f32; 2],
+    pub pad3: [f32; 2],
 }
 impl Default for AirGpu {
     /// Ohne Himmel und Wetter: Wind weht wie früher, nichts fällt
@@ -102,5 +105,5 @@ impl Default for AirGpu {
 const _: () = {
     assert!(std::mem::offset_of!(AirGpu, sun_dir) == 64);
     assert!(std::mem::offset_of!(AirGpu, front) == 224);
-    assert!(std::mem::offset_of!(AirGpu, snow_path) + 16 == std::mem::size_of::<AirGpu>());
+    assert!(std::mem::offset_of!(AirGpu, cloud_lean) + 16 == std::mem::size_of::<AirGpu>());
 };

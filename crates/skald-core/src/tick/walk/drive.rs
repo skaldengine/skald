@@ -16,14 +16,19 @@ pub struct Led {
 }
 
 impl World {
+    /// Figuren, die klettern können, reiten oder keine Beine haben, gehen nicht je Eingabe, sondern einmal je Bild
+    fn strides(&self, id: u32) -> Option<usize> {
+        let i = self.index(id)?;
+        let e = &self.entities[i];
+        let c = e.char.as_ref()?;
+        let free = c.travel.is_none() && c.mount.is_none() && e.rope.is_none() && c.anim.rig.free.is_none();
+        free.then_some(i)
+    }
     /// Eine Figur um `dt` weitergehen lassen, ohne Haltung. `false`: Das geht gerade nicht, etwa beim Klettern
     pub(crate) fn drive(&mut self, id: u32, dt: f32) -> bool {
-        let Some(i) = self.index(id) else { return false };
+        let Some(i) = self.strides(id) else { return false };
         let e = &self.entities[i];
         let Some(c) = &e.char else { return false };
-        if c.travel.is_some() || c.mount.is_some() || e.rope.is_some() || c.anim.rig.free.is_some() {
-            return false;
-        }
         let (from, frozen) = (e.pos, c.frozen);
         let near = |o: &Entity| o.char.is_some() && o.pos.distance_squared(from) < 144.0;
         let near: Vec<usize> = (0..self.entities.len()).filter(|k| near(&self.entities[*k])).collect();
@@ -46,7 +51,8 @@ impl World {
     }
     /// In diesem Bild keinen Schritt gehen: Die nächste Eingabe ihres Spielers ist noch unterwegs
     pub(crate) fn hold(&mut self, id: u32) {
-        if let Some(c) = self.get_mut(id).and_then(|e| e.char.as_mut()) {
+        let Some(i) = self.strides(id) else { return };
+        if let Some(c) = &mut self.entities[i].char {
             c.led = Some(Led { real: c.vel, clips: false, near: true });
         }
     }

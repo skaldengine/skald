@@ -44,7 +44,11 @@ impl crate::Editor {
             self.prefs.opener.split_whitespace().map(|w| w.replace("{file}", &path).replace("{line}", line));
         let own = words.next().and_then(|p| start(&p, words.collect()));
         if own.is_none() {
-            let sys = if cfg!(windows) { "explorer" } else { "xdg-open" };
+            let sys = match std::env::consts::OS {
+                "windows" => "explorer",
+                "macos" => "open",
+                _ => "xdg-open",
+            };
             if start(sys, vec![path.to_string()]).is_none() {
                 self.toasts.add(crate::toast::Tone::Bad, format!("No program opens {path}"));
             }

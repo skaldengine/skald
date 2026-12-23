@@ -36,7 +36,7 @@ What is called what, how a day of work differs, and what is missing. For the eng
 | Behavior Tree, EQS, AI Perception | [`skald/ai`](ai.md), `e:senses({ … })` |
 | NavMesh volume | Nothing to place: the mesh belongs to the scene |
 | Sequencer | [`cutscenes/<name>.toml`](cutscenes.md) |
-| Anim Blueprint, Motion Matching | [`moves`](motion.md#moves) |
+| Anim Blueprint, Motion Matching | [`moves`](moves.md) |
 | Control Rig, IK | Feet do it by themselves, `e:reach("hand_r", pos)` |
 | Chaos cloth | [Bones named as a grid](scene-format.md#humanoid-skeleton) swing as cloth |
 | MetaHuman | None. [Faces](faces.md) move and speak, but you bring the head |

@@ -33,7 +33,7 @@ What is called what, how a day of work differs, and what is missing. For the eng
 | Rigidbody | `mass = 12` at an [entity](scene-format.md#entity-a-thing) |
 | Cinemachine | [`skald/view`](building-blocks.md#skaldview), [cutscenes](cutscenes.md) for shots |
 | Timeline | [`cutscenes/<name>.toml`](cutscenes.md) |
-| Animator Controller | [`moves`](motion.md#moves) for recorded motion, `e:play(clip)` for single clips |
+| Animator Controller | [`moves`](moves.md) for recorded motion, `e:play(clip)` for single clips |
 | Animation Rigging, IK | Feet do it by themselves, hands with `e:reach("hand_r", pos)` |
 | Input System | [`input.toml`](settings.md#keys-inputtoml), players can change their keys without your doing anything |
 | PlayerInputManager | [`skald/players`](building-blocks.md#skaldplayers) |

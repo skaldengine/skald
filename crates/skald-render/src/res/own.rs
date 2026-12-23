@@ -4,7 +4,7 @@ use crate::Shade;
 use anyhow::{Result, ensure};
 
 /// Schalter im Material: hat einen eigenen Shader, und der macht Löcher
-pub(super) const OWN: u32 = 1 << 27;
+pub(super) const OWN: u32 = 1 << 30;
 pub(super) const PIERCED: u32 = 1 << 29;
 
 impl Resources {

@@ -117,7 +117,7 @@ impl UserData for AudioU {
                 let mut h = Default::default();
                 // Ein paar Anläufe, denn der Weg um die Ecke wird gesucht
                 for _ in 0..40 {
-                    h = a.hear(w, pos.0, 0, size.unwrap_or(0.5), &mut r);
+                    h = a.hear(w, None, pos.0, 0, size.unwrap_or(0.5), &mut r);
                 }
                 Some(h)
             })?;

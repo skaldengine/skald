@@ -101,8 +101,9 @@ FaceRays face_rays(Frame* f, uint2 px, float3 p, float3 n, float4 mt, bool hair,
         o.diff += e * behind(f, p, n, dir, tmax, s) * mt.z / PI;
     if (gi) {
         float3 d = cosine_dir(n, blue2(f, px, 2));
-        Hit h = trace(f, hair ? p + d * lift : at, d, 60, .08);
-        o.diff += limit(shade(f, h, d, s, 0), f, 12);
+        Hit h;
+        float3 c = trace_lit(f, hair ? p + d * lift : at, d, 60, .08, 0, false, s, h);
+        o.diff += limit(h.sky ? sky_map(f, d, 1) : c, f, 12);
         o.hit = h.t;
     } else
         o.diff += ambient_at(f, p, n);

@@ -84,9 +84,19 @@ Ray2Lamp to_lamp(Light l, float3 p, float2 u) {
         break;
     }
     default: {
-        Patch a = l.patches[min(uint(u.x * l.patches_n), l.patches_n - 1)];
+        // Vorn in u.x steckt das Stück, der Rest streut auf ihm: Sonst zeichnet eine große Fläche, die durch ein Loch
+        // scheint, je Stück eine harte Kante, und ihr Licht springt mit der Zahl der Stücke, die man gerade sieht
+        float at = u.x * l.patches_n;
+        uint i = min(uint(at), l.patches_n - 1);
+        Patch a = l.patches[i];
+        float3 m = unpack_n(a.normal), t, b;
         q = a.pos;
-        k = dot(unpack_n(a.normal), normalize(p - q));
+        if (a.wide > 0) {
+            basis(m, t, b);
+            float s = sqrt(saturate(at - i)) * a.wide, w = 2 * PI * u.y;
+            q += t * s * cos(w) + b * s * sin(w);
+        }
+        k = dot(m, normalize(p - q));
         soft = l.size.x;
         own = .02;
     }

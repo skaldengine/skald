@@ -10,7 +10,7 @@ void resolve(uint3 id: SV_DispatchThreadID) {
     RICH = false;
     pixel(id);
 }
-/// Dasselbe für Spiele, in denen ein Material Lack oder weitere Lagen hat
+/// Dasselbe für Szenen, in denen ein Material Lack, `fabric` oder weitere Lagen hat
 [shader("compute")] [numthreads(8, 8, 1)]
 void resolve_rich(uint3 id: SV_DispatchThreadID) {
     RICH = true;
@@ -68,11 +68,11 @@ void pixel(uint3 id) {
 #endif
         }
     } else {
-        sl = slab(f, m, c.y);
+        sl = slab_drawn(f, m, pc.w->visible[at]);
         k = slab_tri(m, sl, n - 1 & 127);
         [loop]
         for (uint n0 = 0; n0 < 3; n0++) {
-            e[n0] = slab_point(m, sl, k[n0]);
+            e[n0] = drawn_point(m, sl, k[n0]);
             corner(f, i, m, sl, k[n0], e[n0].pos, e[n0].color, now[n0], old[n0]);
 #ifdef OWN
             calm[n0] = OWN_FLAT;

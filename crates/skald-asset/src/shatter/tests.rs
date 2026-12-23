@@ -94,6 +94,41 @@ fn loose_parts_stay_whole_and_hold_on_to_each_other() {
     assert!(beside.iter().all(|a| (a - 0.06).abs() < 0.02), "{beside:?}");
 }
 #[test]
+fn a_pane_breaks_into_single_sheets() {
+    let mut m = RawMesh { materials: vec!["pane".into()], ..Default::default() };
+    for (x, y) in [(-0.5, 0.0), (0.5, 0.0), (0.5, 1.0), (-0.5, 1.0)] {
+        m.vertices.push(Vertex { pos: [x, y, 0.0], normal: pack_normal(Vec3::Z), ..Default::default() });
+    }
+    m.indices = vec![0, 1, 2, 0, 2, 3];
+    m.tri_material = vec![0, 0];
+    for pattern in ["star", "crumbs", "cells"] {
+        let d = format!(
+            r#"{{"kind":"glass","pieces":40,"sheet":0.005,"framed":true,"pattern":"{pattern}","inside":"edge"}}"#
+        );
+        let (meshes, s) = m.shatter(&desc(&d)).unwrap();
+        assert!((15..90).contains(&s.pieces.len()), "{pattern}: {} pieces", s.pieces.len());
+        let volume: f32 = s.pieces.iter().map(|p| p.volume).sum();
+        assert!((volume - 0.005).abs() < 3e-4, "{pattern}: volume {volume}");
+        // Vorne genau so viel Glas wie vorher, die Rückseite fehlt, und kein erfundenes Material bleibt übrig
+        let mut area = 0.0;
+        for m in &meshes {
+            assert!(m.materials.iter().all(|m| ["pane", "edge"].contains(&m.as_str())), "{:?}", m.materials);
+            for (t, k) in m.indices.chunks_exact(3).zip(&m.tri_material) {
+                let v = [0, 1, 2].map(|k| Vec3::from(m.vertices[t[k] as usize].pos));
+                let n = (v[1] - v[0]).cross(v[2] - v[0]) * 0.5;
+                if m.materials[*k as usize] == "pane" {
+                    assert!(n.z >= 0.0, "{pattern}: a piece shows its back");
+                    area += n.z;
+                }
+            }
+        }
+        assert!((area - 1.0).abs() < 0.02, "{pattern}: {area} m² of glass");
+        // Der Rahmen hält den Rand, nicht die Mitte
+        let held = s.pieces.iter().filter(|p| p.low <= s.anchor && p.low < -1.0).count();
+        assert!(held >= 4 && held < s.pieces.len(), "{pattern}: {held} pieces are held");
+    }
+}
+#[test]
 fn the_same_seed_breaks_the_same_way() {
     let mut m = stone();
     block(Vec3::ZERO, Vec3::ONE, &mut m);

@@ -147,6 +147,10 @@ Opens the [editor](editor.md) on the game chosen with `--game`: the running game
 
 Compares the [upscalers](upscaling.md#compare-for-yourself) on the same moving scene, with pictures and numbers. `--between` checks frame generation.
 
+### `skald calm [PATH…]`
+
+Measures how much the picture [flickers](calm.md) along the camera paths of `calm.toml`, and with `--without all` where it comes from.
+
 ### `skald film --to SECS`
 
 Renders a film without a window. The engine calculates every step of 1/60 s from the start of the scene and draws each picture completely, so the speed of the computer does not matter. Music, sounds and voices are recorded in step with the pictures. Nobody presses a button unless `--bot` names a player from `bots/`. Otherwise steer the game with `--eval`.
@@ -189,7 +193,7 @@ Computes the sound of a scene without loudspeakers and without a graphics card, 
 
 ### `skald check`
 
-Checks all files and starts every scene. No graphics card needed. Gives a hint about scene files that have grown too long. See [Testing](testing.md#skald-check).
+Checks all files and starts every scene. No graphics card needed. Gives hints about what is no error but often becomes one. `--all` names every missing model and texture set, not only the first five. See [Testing](testing.md#skald-check).
 
 ### `skald test [bot] [--jobs N]`
 
@@ -439,5 +443,5 @@ The answer is `{"ok": …}` or `{"error": "…"}`.
 | `cache/recipes/` | Pictures and cost of the examples |
 | `cache/cooked/`, `cache/shaders/` | Converted assets and shaders. Rebuilt when needed. |
 | `cache/save-<game>.json` | Save file in dev mode |
-| `%APPDATA%/<game>/spielstand.json` | Save file in `play` and in finished games. On Linux `~/.local/share/<game>/`. |
+| `%APPDATA%/<game>/spielstand.json` | Save file in `play` and in finished games. On Linux `$XDG_DATA_HOME/<game>/`, usually `~/.local/share/<game>/`. |
 | `%APPDATA%/<game>/pipelines.bin` | The driver's compiled pipelines in finished games |

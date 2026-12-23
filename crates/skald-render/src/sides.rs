@@ -3,7 +3,7 @@
 use crate::{
     Overlay, Renderer, View,
     frame::{
-        Passes,
+        Effects, Passes,
         flat::{Flat, Set},
     },
     own::{ShaderFile, Shelf},
@@ -48,6 +48,7 @@ impl Renderer {
     pub fn ready_3d(&mut self) -> Result<()> {
         if self.passes.0.is_none() {
             let p = solid(&self.gpu, &mut self.pipelines)?;
+            self.effects = Some(Effects::new(&self.gpu, &mut self.pipelines)?);
             self.pipelines.refresh()?;
             self.set_3d(p);
         }
@@ -69,6 +70,7 @@ impl Renderer {
         self.take_shaders(Some(&mut *pl), &own)?;
         if !flat {
             let p = solid(&self.gpu, pl)?;
+            self.effects = Some(Effects::new(&self.gpu, pl)?);
             self.set_3d(p);
             return Ok(());
         }

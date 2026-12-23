@@ -35,7 +35,7 @@ kind = "rail"
 |---|---|---|
 | `closed` | true | A lap, or a stage from A to B |
 | `width` | 10 | |
-| `points`, `columns` | required | As in [`[[place]]`](scene-format.md#place-many-things-in-rows): one point per line. `y` = height, `~` = as high as the terrain. |
+| `points`, `columns` | required | As in [`[[place]]`](scene-format.md#place-many-things-one-line-each): one point per line. `y` = height, `~` = as high as the terrain. |
 | `surface` | `"asphalt"` | [Surface](#surfaces) of the road |
 | `verge` | `"grass"` | Surface beside it |
 | `shoulder`, `blend` | 2.5, 20 | |

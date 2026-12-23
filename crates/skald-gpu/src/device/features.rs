@@ -139,6 +139,14 @@ fn open(
     if extras.has(Extra::MemoryBudget) {
         exts.push(ext::memory_budget::NAME.as_ptr());
     }
+    // Ein Treiber wie MoltenVK besteht darauf, dass man ihn als einen solchen anspricht
+    if cfg!(target_os = "macos") {
+        let subset = khr::portability_subset::NAME;
+        let have = unsafe { instance.enumerate_device_extension_properties(card.phys) }?;
+        if have.iter().any(|h| h.extension_name_as_c_str() == Ok(subset)) {
+            exts.push(subset.as_ptr());
+        }
+    }
     for m in more {
         if !exts.iter().any(|e| unsafe { std::ffi::CStr::from_ptr(*e) } == m.as_c_str()) {
             exts.push(m.as_ptr());

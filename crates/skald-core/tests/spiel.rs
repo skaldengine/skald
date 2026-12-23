@@ -35,6 +35,22 @@ fn colliders_follow_and_switch() {
 }
 
 #[test]
+fn a_save_says_which_version_wrote_it() {
+    let info = |v: &str| format!("title = 't'\nstart = 's'\n{v}");
+    let open = |v: &str| {
+        let files = [("scenes/s.toml", ""), ("scripts/s.luau", ""), ("game.toml", &info(v))];
+        let a = game("fassung", &files);
+        let mut g = Game::new(&a, "s", Default::default()).unwrap();
+        g.eval(
+            "_saves.write('one') local s = _saves.list()[1] return world.version .. '|' .. s.game_version .. s.version",
+        )
+        .unwrap()
+    };
+    assert_eq!(open("version = '1.4.2'"), "1.4.2|1.4.21");
+    assert_eq!(open(""), "|1");
+}
+
+#[test]
 fn loose_bodies_ride_and_fall() {
     let ball =
         "[[entity]]\nname = \"ball\"\npos = [0, 2.3, 0]\nmass = 1\ncollider = { shape = \"sphere\", size = [0.3] }\n";

@@ -1,7 +1,7 @@
 //! Was das Spiel oder eine Szene braucht, und ob alles da ist.
 use super::{Assets, Load};
 use crate::world::CharDesc;
-use anyhow::{Result, bail, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use skald_render::MaterialDesc;
 use skald_scene::SceneDesc;
 use std::collections::{BTreeMap, BTreeSet};
@@ -43,12 +43,16 @@ impl Assets {
     fn character(&self, name: &str) -> Result<CharDesc> {
         self.toml(&format!("characters/{name}.toml"))
     }
-    /// Alle Modelle, die das Spiel irgendwo benutzt: Szenen, Figuren, Waffen, preload.
+    /// Alle Modelle, die das Spiel irgendwo benutzt: Szenen, Figuren, Waffen, preload. Ohne die Straßen und Höhlen der
+    /// Länder: Dafür müsste man sie alle rechnen, auch wenn nur eine Szene beginnt, die keines hat
     pub fn all_models(&self) -> Result<BTreeSet<String>> {
         let mut m = self.unfold(self.info.preload.iter())?;
         for s in self.list("scenes", "toml") {
-            let d = self.scene(&s)?;
+            let d = SceneDesc::load(self, &s)?;
             m.extend(d.models().cloned());
+            if let Some(n) = &d.land {
+                m.extend(self.land_models(n).with_context(|| format!("scenes/{s}.toml, land"))?);
+            }
             m.extend(crate::sim::sim_models(&d, self)?);
             // Figuren kommen unten dazu, Materialien sind keine Modelle
             m.extend(self.unfold(d.preload.iter())?.into_iter().filter(|n| self.cook.has_mesh(n)));
@@ -62,6 +66,11 @@ impl Assets {
 
     /// Was fehlt, bevor es ans Laden geht: eine Meldung statt vieler einzelner Fehler.
     pub fn ready(&self, models: &BTreeSet<String>) -> Result<()> {
+        let miss = self.lacks(models)?;
+        if miss.is_empty() { Ok(()) } else { bail!(self.missing(&miss)) }
+    }
+    /// Alles, was davon fehlt, jedes für sich: `model 'x'`, `texture set 'y' (material 'z')`
+    pub fn lacks(&self, models: &BTreeSet<String>) -> Result<Vec<String>> {
         let mats = self.materials()?;
         let mut miss: Vec<String> =
             models.iter().filter(|m| !self.cook.has_mesh(m)).map(|m| format!("model '{m}'")).collect();
@@ -71,7 +80,7 @@ impl Assets {
                 .filter(|(s, _)| !self.cook.has_set(s))
                 .map(|(s, m)| format!("texture set '{s}' (material '{m}')")),
         );
-        if miss.is_empty() { Ok(()) } else { bail!(self.missing(&miss)) }
+        Ok(miss)
     }
     /// Gibt es in diesem Spiel nur 2D-Szenen?
     pub fn is_flat_game(&self) -> bool {
@@ -84,7 +93,7 @@ impl Assets {
         let mut t = format!(
             "The game '{name}' is missing {n} files: {}{}",
             miss[..n.min(5)].join(", "),
-            if n > 5 { format!(" and {} more", n - 5) } else { String::new() }
+            if n > 5 { format!(" and {} more ('skald check --all' lists them)", n - 5) } else { String::new() }
         );
         t += &format!("\nSearched for models/ and textures/ in {own}, then in {art}.");
         if n > 5 && !self.cook.art.join("models").read_dir().is_ok_and(|mut d| d.next().is_some()) {
@@ -106,7 +115,13 @@ impl Assets {
         }
         let mut sets = base_sets(mats, self.is_flat_game());
         sets.extend(mats.iter().flat_map(|(_, m)| layers(m)).cloned());
-        Ok(Needs { models: self.all_models()?, sets })
+        let mut models = self.all_models()?;
+        for s in self.list("scenes", "toml") {
+            if let Some(n) = SceneDesc::head(self, &s)?.land {
+                models.extend(self.land(&n)?.parts.iter().map(|p| p.model.clone()));
+            }
+        }
+        Ok(Needs { models, sets })
     }
     /// Nur diese Szene, auch wenn das Spiel alles auf einmal lädt
     pub fn needs_of(&self, scene: &str) -> Result<Needs> {

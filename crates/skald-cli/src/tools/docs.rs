@@ -54,6 +54,7 @@ pub const DOCS: &[(&str, &str)] = pages!(
     "shipping",
     "performance",
     "upscaling",
+    "calm",
     "graphics-cards",
     "demos",
     "architecture",
@@ -89,6 +90,7 @@ const ALIAS: &[(&str, &str)] = &[
     ("dlss", "upscaling"),
     ("xess", "upscaling"),
     ("hochrechnen", "upscaling"),
+    ("flicker", "calm"),
 ];
 fn topics() -> String {
     let list: String = DOCS

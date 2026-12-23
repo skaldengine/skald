@@ -40,7 +40,7 @@ pack("assets-models", sorted((ART / "models").glob("*.skraw")), ART, "cache/art/
 pack(
     "assets-textures",
     sorted(f for d in ("textures", "sounds") for f in (ART / d).iterdir() if f.is_file())
-    + [ART / n for n in ("blue.png", "fire.vol", "font.json", "font.png", "tal.hgt", "terrain.hgt")],
+    + [ART / n for n in ("blue.png", "font.json", "font.png", "tal.hgt", "terrain.hgt")],
     ART,
     "cache/art/",
 )
