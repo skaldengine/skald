@@ -5,6 +5,7 @@ use crate::{
     world::{CHAR, Event, World},
 };
 use glam::{Quat, Vec2, Vec3};
+use serde_json::{Map, Value, json};
 use skald_nav::{DOOR, Mark};
 use std::sync::Arc;
 
@@ -87,8 +88,30 @@ impl Nav {
         }
         d.asked = true;
     }
-    /// Von Hand öffnen und offen halten, oder schließen
+    /// Was an den Türen anders ist als am Anfang, für den Spielstand: wie weit offen, von einem Skript offen gehalten,
+    /// abgeschlossen, zu welcher Seite. Die Lage des Dings steht bei den Dingen
+    pub(crate) fn note_doors(&self) -> Option<Value> {
+        let all = self.doors.iter().zip(&self.shut);
+        let new = all.filter(|(d, shut)| d.open > 0.0 || d.hold == f32::INFINITY || **shut != d.desc.locked);
+        let new: Map<String, Value> = new
+            .map(|(d, shut)| (d.desc.name.clone(), json!([d.open, d.hold == f32::INFINITY, shut, d.side])))
+            .collect();
+        (!new.is_empty()).then_some(Value::Object(new))
+    }
+    pub(crate) fn put_doors(&mut self, all: &Value) {
+        for (d, shut) in self.doors.iter_mut().zip(&mut self.shut) {
+            let new = all.get(&d.desc.name).and_then(|v| serde_json::from_value(v.clone()).ok());
+            let Some((open, held, locked, side)) = new.map(|n: (f32, bool, bool, f32)| n) else { continue };
+            *shut = locked;
+            (d.open, d.side) = (open.clamp(0.0, 1.0), side.clamp(-1.0, 1.0));
+            d.hold = if held { f32::INFINITY } else { d.desc.close };
+        }
+    }
+    /// Von Hand öffnen und offen halten, oder schließen. Eine abgeschlossene öffnet sich nicht
     pub fn set_door(&mut self, k: usize, open: bool, from: Option<Vec3>) {
+        if open && self.shut[k] {
+            return;
+        }
         if open {
             let at = from.unwrap_or(self.doors[k].at + self.doors[k].shut.1 * Vec3::Z);
             self.knock(k, at);

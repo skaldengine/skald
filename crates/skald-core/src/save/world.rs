@@ -2,7 +2,7 @@
 //! Im Spielstand steht es unter `_world.<szene oder zone>`, je Ding ein Eintrag mit den geänderten Werten.
 use super::{
     Remember,
-    here::MAPS,
+    here::{DOORS, MAPS},
     thing::{Paint, Thing, held, hold, put_on},
 };
 use crate::{
@@ -108,6 +108,8 @@ impl World {
                 out.insert(format!("+{n}"), Value::Object(m));
             }
             out.extend(self.note_maps().map(|m| (MAPS.into(), m)));
+            let doors = self.ai.nav.as_ref().and_then(|n| n.note_doors());
+            out.extend(doors.map(|m| (DOORS.into(), m)));
         }
         out
     }
@@ -195,7 +197,10 @@ impl World {
         if let Some(m) = saved.get(MAPS) {
             self.put_maps(m);
         }
-        for (k, v) in saved.iter().filter(|s| s.0 != MAPS) {
+        if let (Some(m), Some(n)) = (saved.get(DOORS), &mut self.ai.nav) {
+            n.put_doors(m);
+        }
+        for (k, v) in saved.iter().filter(|s| s.0 != MAPS && s.0 != DOORS) {
             let Some(m) = v.as_object() else { continue };
             let id = match (ids.get(k), m.get("new")) {
                 (Some(id), _) => *id,

@@ -7,6 +7,8 @@ use serde_json::{Map, Value, json};
 
 /// Hier stehen die Kacheln zwischen den Dingen einer Szene
 pub(super) const MAPS: &str = "[[map]]";
+/// Und hier die Türen aus `[nav]`
+pub(super) const DOORS: &str = "[[nav.door]]";
 
 /// Geänderte Werte eintragen. Passen sie nicht mehr zu dieser Fassung des Spiels, gilt die Szene
 fn patch<T: Serialize + DeserializeOwned>(to: &mut T, new: Option<&Value>, what: &str) {

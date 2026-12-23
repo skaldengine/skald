@@ -15,6 +15,7 @@ In a save are:
 - `store`, and with it [facts, quests and belongings](quests.md)
 - every entity of the scene whose position, rotation, scale, visibility, glow, light, fire, tint, model, collider or attachment differs from the scene file, and those that are gone. In a 2D scene also its picture, the clip it shows, and whether it is flipped
 - tiles of a [map](2d.md#tiles) that a script has changed
+- [doors](ai.md#navdoor) that are open, that a script holds open or that it has locked or unlocked
 - entities from `world:spawn` with `save = true`
 - the [simulation](simulation.md#saving), if the scene has one
 - values of `world.env` that a script has changed, the time of day and other values of `[sky]`, the power of `[fire]`, the weather with wetness, puddles and snow, the camera, the music

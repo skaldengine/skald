@@ -180,7 +180,7 @@ Play the animation for jumps and ladders in `on("hop", …)`: `ev.name` is `"jum
 | `nav:random(p, radius)` | A random place that can be reached from p |
 | `nav:danger(p, radius, cost, secs)` | Everybody avoids this circle for a while. Defaults 5 and 4 s |
 | `nav:door(name)` | `{ open, locked, pos, entity }` |
-| `nav:open(name, from)`, `nav:close(name)`, `nav:lock(name, on)` | |
+| `nav:open(name, from)`, `nav:close(name)`, `nav:lock(name, on)` | `open` holds it open until `close`. A locked door stays shut, and `open` returns false |
 | `nav:spots(kind)` | All `[[nav.spot]]`, or those of one kind |
 | `nav:fly(a, b)` | Points through the air space, and whether they reach the goal |
 | `nav:clear(a, b)` | Can something fly straight from a to b? |
