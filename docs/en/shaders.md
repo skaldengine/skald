@@ -1,6 +1,6 @@
 # Shaders of your own
 
-A game can bring its own shaders. They are small text files in [Slang](https://shader-slang.org), a language close to HLSL, in `shaders/` of the game or of one of its [packages](packages.md). A file only holds the functions you need. There is nothing to include, no vertex layout and no pipeline to describe: the engine calls the functions wherever the surface shows up.
+A game can bring its own shaders. They are small text files in [Slang](https://shader-slang.org), a language close to HLSL, in `shaders/` of the game or of one of its [packages](packages.md). [Your first shader](first-shader.md) takes five minutes, has a table for those who come from Unity, Unreal or Godot, and explains the messages. A file only holds the functions you need. There is nothing to include, no vertex layout and no pipeline to describe: the engine calls the functions wherever the surface shows up.
 
 | To draw | Write | Named in |
 |---|---|---|
@@ -11,7 +11,7 @@ A game can bring its own shaders. They are small text files in [Slang](https://s
 | [Something that remembers](#memory): waves, heat, tracks, growth | `cell` | `[[compute]]` of a scene |
 | [The whole picture](#the-whole-picture): ink lines, night vision, a wound | `screen` | `[[screen]]` of a scene |
 
-One file may hold several of them. [Values](#values), `Image` and the helpers are the same everywhere. `skald recipe shader` prints a scene with all of them: ice that melts, a rock that breathes, a pool with waves, a column of light, a stone that burns away, and the picture as ink.
+One file may hold several of them. [Values](#values), `Image` and the helpers are the same everywhere. `skald recipe shader` prints a scene with all of them: ice that melts, a rock that breathes, a pool with waves, a column of light, a stone that burns away, and the picture as ink. `skald recipe` also lists [small shaders ready to take along](first-shader.md#ready-to-take-along): hologram, shield, portal, dissolving, comic and others.
 
 This page is about 3D. For sprites see [2D effects](2d.md#effects).
 
@@ -94,7 +94,7 @@ All but the first parameter can be left out. An image that is not set is white a
 | `world`, `local` | Place in the world and in the model at rest, metres |
 | `normal`, `view` | Normal of the mesh, and the direction to the eye. For a ray: to where it came from |
 | `uv`, `color` | From the model |
-| `distance` | To the camera, metres |
+| `distance`, `eye` | To the camera, metres, and where the camera is, also when a ray looks |
 | `time`, `seed` | Seconds, and a number from 0 to 1 that differs from thing to thing |
 | `at`, `size` | Where the thing stands, and its scale |
 | `ray` | `true` in reflections and bounced light |
@@ -387,6 +387,8 @@ if world:screen("ink") > 0 then … end            -- how strong it is right now
 | `color` | What is there so far. Several steps follow each other in the order of the scene |
 | `size`, `texel` | Of the picture in pixels, and of a pixel in `uv` |
 | `distance`, `world`, `view` | To what is seen there, in metres, its place in the world, and the direction from the eye |
+| `eye` | Where the camera is |
+| `time` | Seconds |
 | `sky` | Nothing solid is there. Then `distance` is very large |
 | `white` | How bright white is. 1 with `"after"`, with `"before"` it follows the exposure |
 | `at(uv)` | The picture somewhere else, as it was before this step |
@@ -398,7 +400,7 @@ In the [editor](editor.md), **Create** › **Shaders of the game** adds either o
 
 ## Mistakes
 
-`skald dev` compiles a changed shader within seconds and puts it into the running game. A mistake is reported with file and line of your shader, and the last working one keeps running. `skald check` compiles all of them and compares every material, every effect, `[[compute]]` and `[[screen]]` with its shader. It needs no graphics card. `skald build` packs them compiled, a finished game contains no compiler.
+`skald dev` compiles a changed shader within seconds and puts it into the running game. A mistake is reported with file and line of your shader, and the last working one keeps running. What the messages mean and what to do about them is in [What went wrong?](first-shader.md#what-went-wrong). `skald check` compiles all of them and compares every material, every effect, `[[compute]]` and `[[screen]]` with its shader. It needs no graphics card. `skald build` packs them compiled, a finished game contains no compiler.
 
 ## How it works, and its limits
 
