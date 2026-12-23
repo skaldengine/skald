@@ -1,11 +1,15 @@
 //! Szenen als Text. Alles, was in der Welt steht, lässt sich in einer `.toml` lesen und ändern.
 //! Jede Datei hier beschreibt die Schlüssel eines Themas, `[env]` und `[[water]]` stehen in `skald-render`.
+//! Von außen heißt das Crate `skald_core::scene`.
 mod accept;
+mod boat;
 mod camera;
+mod climb;
 mod curve;
 mod cutscene;
 mod entity;
 mod file;
+mod height;
 mod lamp;
 mod light;
 mod load;
@@ -19,13 +23,17 @@ mod random;
 mod scatter;
 mod sound;
 mod surface;
+pub mod weather;
 mod zone;
 
 pub use accept::AcceptDesc;
+pub use boat::BoatDesc;
 pub use camera::CamDesc;
+pub use climb::{LadderDesc, RopeDesc};
 pub use curve::{Curve, Named};
 pub use cutscene::{CutAnim, CutDesc, CutFace, CutLine, CutSound, FlyKey, Point, ShotDesc, TrackDesc};
 pub use entity::{ColliderDesc, EntityDesc, Scale, quat_deg};
+pub use height::Height;
 pub use lamp::{Kind, LightDesc, Unit, bits, channels};
 pub use light::FireDesc;
 pub use load::HEAD;

@@ -18,7 +18,7 @@ pub use machine::{Machine, Pick};
 pub use option::{Catalog, Opt, Section};
 pub use value::Val;
 
-use crate::{assets::Assets, input::Actions};
+use crate::{Folder, input::Actions};
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use skald_render::PRESETS;
@@ -53,7 +53,7 @@ pub struct Settings {
 }
 impl Settings {
     /// Alles auf Vorgabe
-    pub fn new(a: &Assets) -> Result<Self> {
+    pub fn new(a: &Folder) -> Result<Self> {
         Ok(Self::with(Catalog::of(a)?, Actions::of(a)?))
     }
     pub fn builtin() -> Self {

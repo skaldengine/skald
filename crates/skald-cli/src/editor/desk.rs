@@ -236,5 +236,5 @@ fn last_scene(ed: &Editor, root: &Path, game: &str) -> Result<String> {
     let a = skald_core::assets::Assets::open(root, game)?;
     let last = std::fs::read_to_string(ed.dir().join("scene.txt")).unwrap_or_default();
     let known = a.list("scenes", "toml").contains(&last);
-    Ok(if known { last } else { a.info.start })
+    Ok(if known { last } else { a.folder.info.start })
 }

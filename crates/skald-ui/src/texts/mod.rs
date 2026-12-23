@@ -7,7 +7,7 @@ mod voices;
 
 pub use message::Arg;
 
-use crate::{assets::Assets, files};
+use crate::{Folder, files};
 use anyhow::{Context, Result, bail, ensure};
 use std::{
     collections::{BTreeMap, HashSet},
@@ -70,7 +70,7 @@ impl Default for Texts {
     }
 }
 impl Texts {
-    pub fn load(a: &Assets) -> Result<Self> {
+    pub fn load(a: &Folder) -> Result<Self> {
         let source = a.info.language.clone();
         let dir = a.game.join("texts");
         let mut languages = a.info.languages.clone();
