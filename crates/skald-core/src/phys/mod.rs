@@ -125,6 +125,8 @@ pub struct Phys {
     /// Schwere lose Körper, die sich im letzten Bild bewegt haben
     rolled: Vec<Moved>,
     span: f32,
+    /// Wer am Ende des letzten Bildes schlief, nach Nummern geordnet
+    dozing: Vec<u32>,
     /// Feste Zahl von Kernen, 0 = so viele, wie sich lohnen
     pub threads: usize,
     pace: many::Pace,
@@ -171,6 +173,7 @@ impl Default for Phys {
             rolled: vec![],
             span: 0.0,
             pace: Default::default(),
+            dozing: vec![],
             threads: 0,
             stirred: None,
             touched: vec![],

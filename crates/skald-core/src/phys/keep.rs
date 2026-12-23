@@ -120,6 +120,7 @@ impl Phys {
         (self.ruins, self.flesh, self.heard) = (k.ruins, k.flesh, k.heard);
         (self.moved, self.rolled, self.span) = (k.moved, k.rolled, k.span);
         (self.rules.gravity, self.shaken) = (k.gravity, k.shaken);
+        self.dozing.clear();
         // Was der Löser und die Suche nach schnellen Körpern sich gemerkt haben, gehört zu dem, was nun nie geschah
         let pool = w.thread_pool();
         w.physics_pipeline = PhysicsPipeline::new();

@@ -5,7 +5,7 @@ use rapier3d::prelude::*;
 use std::time::Instant;
 
 impl Phys {
-    /// Lose Teile bewegen. Meldet neue Lagen.
+    /// Lose Teile bewegen. Meldet die Lagen aller, die wach sind oder gerade einschliefen.
     pub fn step(&mut self, dt: f32, mut f: impl FnMut(u32, Vec3, Quat)) {
         self.heard.clear();
         self.rolled.clear();
@@ -27,8 +27,18 @@ impl Phys {
         }
         self.pace.feel(awake, t.elapsed().as_secs_f32() * 1e3 / n as f32);
         self.hear();
+        let old = std::mem::take(&mut self.dozing);
+        let mut old = old.into_iter().peekable();
         for (id, h) in &self.bodies {
             let b = &self.w.bodies[*h];
+            if b.is_sleeping() {
+                // Schlief es schon im letzten Bild, liegt es noch genauso da. Beide Listen sind nach Nummern geordnet
+                while old.next_if(|o| o < id).is_some() {}
+                self.dozing.push(*id);
+                if old.peek() == Some(id) {
+                    continue;
+                }
+            }
             let (p, r) = (g(b.translation()), b.rotation());
             let q = Quat::from_xyzw(r.x, r.y, r.z, r.w);
             // Worauf Figuren stehen können, trägt sie im nächsten Bild mit

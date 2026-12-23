@@ -13,15 +13,22 @@ fn area(b: &RigidBody, colliders: &ColliderSet) -> f32 {
 }
 
 impl Phys {
-    /// Geschwindigkeit aller losen Körper ändern. `f` bekommt Ort, Geschwindigkeit und Fläche je kg.
-    pub fn sway(&mut self, f: impl Fn(Vec3, Vec3, f32) -> Vec3) {
+    /// Geschwindigkeit aller losen Körper ändern. `f` bekommt Ort, Geschwindigkeit und, wenn sie fragt, die Fläche je kg.
+    pub fn sway(&mut self, f: impl Fn(Vec3, Vec3, &dyn Fn() -> f32) -> Vec3) {
         let PhysicsWorld { bodies, colliders, .. } = &mut self.w;
-        for (_, b) in bodies.iter_mut().filter(|b| b.1.is_dynamic()) {
+        // Erst alle ansehen, dann nur die holen, die es trifft: Was zum Ändern geholt wird, ordnet rapier neu ein
+        let mut hit = vec![];
+        for (h, b) in bodies.iter().filter(|b| b.1.is_dynamic()) {
             let vel = g(b.linvel());
-            let dv = f(g(b.center_of_mass()), vel, area(b, colliders) / b.mass().max(1e-3));
+            let dv = f(g(b.center_of_mass()), vel, &|| area(b, colliders) / b.mass().max(1e-3));
             // Ein Hauch weckt nichts auf
             if dv.length_squared() > 1e-7 && (!b.is_sleeping() || dv.length() > 0.02) {
-                b.set_linvel(v(vel + dv), true);
+                hit.push((h, vel + dv));
+            }
+        }
+        for (h, vel) in hit {
+            if let Some(b) = bodies.get_mut(h) {
+                b.set_linvel(v(vel), true);
             }
         }
     }
