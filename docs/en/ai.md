@@ -70,6 +70,7 @@ The mesh is built when the scene is prepared, on all cores, and kept in `cache/c
 | `margin` | 8 | Border around everything fixed if `area` is missing |
 | `cell` | 0.16 | Precision in metres. Smaller takes longer to build. |
 | `ignore` | `[]` | Names, models or tags of fixed things that are in nobody's way |
+| `sun` | 1 | How much sun or moonlight counts when somebody is looked for. Pictures show the moon far brighter than it is: 0.2 to 0.3 makes a night one can hide in. |
 
 `skald check` reports doors without an entity and spots and links that are not on the mesh.
 

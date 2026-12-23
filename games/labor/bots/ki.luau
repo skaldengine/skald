@@ -5,15 +5,17 @@
 local combat = require("skald/combat")
 local ai = require("skald/ai")
 local HIN = {
-    v3(23, 0, 33),
-    v3(27, 0, 22),
-    v3(23.4, 0, 10),
+    v3(24, 0, 37),
+    v3(34, 0, 28),
+    v3(34, 0, 12),
+    v3(27, 0, 0),
     v3(22.6, 0, -3.4),
     v3(17.5, 0, -4.1),
     v3(15.2, 0, -4.4),
     v3(12.3, 0, -8.7),
 }
-local k, way, i, last = 1, nil, 1, 0
+local BRESCHE = 6
+local k, way, i, last, waiting = 1, nil, 1, 0, true
 local phase, since, fought = "sneak", 0, 0
 
 -- Den Wegen des Netzes folgen, die Eingabe ist relativ zur Kamera
@@ -31,13 +33,16 @@ local function steer(hero, goal)
     local d, ahead = vector.normalize(to), vector.normalize(flat(cam.target - cam.pos))
     return { x = vector.dot(d, vector.cross(ahead, UP)), y = vector.dot(d, ahead) }
 end
--- Schaut gleich jemand her? Dann stehen bleiben
-local function watched(hero)
+-- Vor der Bresche warten, bis alle in der Nähe weggehen
+local function clear(hero)
     for _, me in ai.list do
-        local t = me.e:knows(hero)
-        if t and t.seen and t.aware > 0.12 then return true end
+        for _, p in { hero.pos, HIN[#HIN] } do
+            local to = flat(p - me.e.pos)
+            local d, far = vector.magnitude(to), if me.e.pos.y < 2 then 20 else 17
+            if me.kind == "guard" and d < far and vector.dot(to / d, me.e.vel) > -0.6 then return false end
+        end
     end
-    return false
+    return true
 end
 
 return function()
@@ -47,11 +52,8 @@ return function()
     if me:dead() then fail("the thief died in the phase " .. phase) end
     if phase == "sneak" then
         if store.seen then
-            for _, m in ai.list do
-                local who = m.e.name
-                if m.level == "combat" then fail(`{who} saw the thief on the way in, at {hero.pos}`) end
-            end
-            fail("somebody saw the thief on the way in, at " .. tostring(hero.pos))
+            local by = world:find(store.by)
+            fail(`{store.by} at {by.pos} looking {by.yaw} saw the thief on the way in, at {hero.pos}, lit {hero.lit}`)
         end
         if store.taken then
             phase, since = "leave", time.now
@@ -61,8 +63,8 @@ return function()
             if k == #HIN then return { use = math.floor(time.now * 4) % 2 == 0 } end
             k, way = k + 1, nil
         end
-        if watched(hero) then return {} end
-        return steer(hero, HIN[k])
+        waiting = k == BRESCHE and (waiting or dist(hero.pos, HIN[k - 1]) < 0.9) and not clear(hero)
+        return if waiting then {} else steer(hero, HIN[k])
     end
     if phase == "leave" then
         if not store.unseen then fail("the seal was not taken unseen") end

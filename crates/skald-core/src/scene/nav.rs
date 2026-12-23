@@ -21,6 +21,8 @@ pub struct NavDesc {
     pub link: Vec<HopDesc>,
     pub spot: Vec<SpotDesc>,
     pub air: Option<AirSpace>,
+    /// So viel zählt Sonne oder Mond, wenn jemand gesehen wird
+    pub sun: f32,
 }
 impl Default for NavDesc {
     fn default() -> Self {
@@ -35,6 +37,7 @@ impl Default for NavDesc {
             link: vec![],
             spot: vec![],
             air: None,
+            sun: 1.0,
         }
     }
 }

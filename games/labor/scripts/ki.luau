@@ -49,7 +49,7 @@ function draw() anzeige.draw() end
 
 on("spotted", function(ev)
     if ev.by == held then
-        store.seen = true
+        store.seen, store.by = true, store.by or ev.who.name
         audio:play("boss_laut", { pos = ev.who.pos, vol = 0.35, pitch = 1.5 })
     end
 end)

@@ -28,6 +28,7 @@ fov = 48
 # ---------------- Ways: one mesh for people, doors, water that slows down, places to sit and work
 [nav]
 area = [-34, -30, 40, 52]
+sun = 0.12                  # the moon is only this bright for the guards
 [[nav.door]]
 name = "tor_links"
 swing = 100

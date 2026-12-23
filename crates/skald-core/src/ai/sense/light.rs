@@ -40,7 +40,8 @@ impl Lamps {
     fn measure(&self, w: &World, p: Vec3) -> f32 {
         let env = &w.scene.env;
         let mut sum = 0.35 * env.sky * (lum(env.zenith) + lum(env.horizon));
-        let sun = env.sun_strength * lum(env.sun_color);
+        let part = w.scene.nav.as_ref().map_or(1.0, |n| n.sun);
+        let sun = part * env.sun_strength * lum(env.sun_color);
         if sun > 1e-3 {
             let (a, h) = (env.sun_angle.to_radians(), env.sun_height.to_radians());
             let to = Vec3::new(a.cos() * h.cos(), h.sin(), a.sin() * h.cos());
