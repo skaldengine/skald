@@ -166,6 +166,7 @@ function ability.kinds.shove(e, v)
     local s = M.of(e)
     if s then walk.push(s, v) else e.vel = v end
 end
+function ability.kinds.blast(x) fire.blast(x.pos, x.desc, M.of(x.by), x.name) end
 
 -- Ein Schritt --------------------------------------------------------------
 local function use(s, c)

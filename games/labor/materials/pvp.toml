@@ -12,6 +12,7 @@ wear = 0.5
 a = { set = "pvp_beton", size = 2.4, bump = 1.2, tint = [0.60, 0.57, 0.52] }
 wear = 0.8
 [pvp_ziegel]                # b: plaster that still hangs on the bricks
+grain = true
 a = { set = "pvp_ziegel", size = 2.2, bump = 1.4, tint = [0.60, 0.46, 0.40] }
 b = { set = "pvp_putz", size = 2.6, bump = 1.0, tint = [0.62, 0.61, 0.53] }
 blend = 7
@@ -86,7 +87,7 @@ a = { set = "story_wood", size = 2 }
 a = { set = "pvp_hose", size = 1, uv = true, tint = [0.42, 0.40, 0.33] }
 c = { set = "animation_leinen", size = 0.12 }
 [pvp_stiefel]
-a = { set = "pvp_stiefel", size = 1, uv = true, tint = [0.62, 0.52, 0.44] }
+a = { set = "pvp_stiefel", size = 1, uv = true, tint = [0.42, 0.37, 0.32], rough = 1.7 }
 [pvp_jacke]
 a = { set = "animation_leinen", size = 0.30, tint = [0.36, 0.36, 0.29], bump = 1.1 }
 folds = 0.8
@@ -142,7 +143,7 @@ wear = 0.9
 
 # ---------------- Things from Poly Haven (CC0)
 [pvp_barrel]
-a = { set = "pvp_barrel", uv = true }
+a = { set = "pvp_barrel", uv = true, tint = [0.62, 0.66, 0.66] }
 wear = 0
 two_sided = true
 [pvp_barrel_03]
@@ -150,7 +151,7 @@ a = { set = "pvp_barrel_03", uv = true }
 wear = 0
 two_sided = true
 [pvp_ammo_box]
-a = { set = "pvp_ammo_box", uv = true }
+a = { set = "pvp_ammo_box", uv = true, tint = [0.70, 0.76, 0.70] }
 wear = 0
 two_sided = true
 [pvp_cardboard_box]
@@ -158,7 +159,7 @@ a = { set = "pvp_cardboard_box", uv = true, metal = 0 }
 wear = 0
 two_sided = true
 [pvp_cement_bag]
-a = { set = "pvp_cement_bag", uv = true, metal = 0 }
+a = { set = "pvp_cement_bag", uv = true, tint = [0.78, 0.82, 0.84], metal = 0 }
 wear = 0
 two_sided = true
 [pvp_barrier]
@@ -271,7 +272,7 @@ a = { set = "pvp_putz", size = 0.5, tint = [0.30, 0.32, 0.30], rough = 0.35, bum
 wear = 0
 two_sided = true
 [pvp_crate]
-a = { set = "pvp_crate", uv = true }
+a = { set = "pvp_crate", uv = true, tint = [0.60, 0.70, 0.70] }
 wear = 0
 two_sided = true
 [pvp_old_tyre]
@@ -318,7 +319,7 @@ a = { set = "pvp_utility_box", uv = true }
 wear = 0
 two_sided = true
 [pvp_militarybox]
-a = { set = "pvp_militarybox", uv = true }
+a = { set = "pvp_militarybox", uv = true, tint = [0.52, 0.66, 0.62] }
 wear = 0
 two_sided = true
 [pvp_rack]

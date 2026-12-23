@@ -35,6 +35,9 @@ size = 0.8
 light = 0.8
 [hold]
 model = "pvp_pistole"
+grip = [0, -0.006, 0.02]
+tilt = 14
+left = [-0.028, -0.016, 0.004]
 muzzle = [0, 0.066, -0.195]
 eject = [0.012, 0.07, -0.03]
 pose = "pistol"

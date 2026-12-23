@@ -20,7 +20,7 @@ local PARTS = {
     },
     blade = { reach = 1.9, arc = 70, at = 0.12, back = 1, clips = {} },
     hold = {
-        model = "", pos = { 0, 0, 0 }, rot = { 0, 0, 0 }, scale = 1, left = NONE, muzzle = { 0, 0, -0.5 },
+        model = "", grip = { 0, 0, 0 }, tilt = 16, rot = NONE, scale = 1, left = NONE, muzzle = { 0, 0, -0.5 },
         eject = NONE, pose = "rifle",
     },
     view = {

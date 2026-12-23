@@ -23,7 +23,16 @@ return function(G, M)
             p.s.held = c.freeze > 0
         end
     end
+    -- Auch nach dem Ende einer Partie: fängt mit denselben Leuten von vorn an
     function G:begin()
+        local s = self.s
+        s.round, s.winner, s.why, s.swapped, s.pings = 0, nil, nil, false, {}
+        for side in s.score do
+            s.score[side], s.wins[side] = 0, 0
+        end
+        for _, p in self.players do
+            p.kills, p.deaths, p.assists, p.damage, p.points, p.streak = 0, 0, 0, 0, 0, 0
+        end
         if self.cfg.warmup > 0 then
             -- Auch beim Aufwärmen gibt es schon Zonen und Fahnen, nur zählen sie nicht
             if self.mode.begin then self.mode.begin(self) end

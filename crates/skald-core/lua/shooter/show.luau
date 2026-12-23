@@ -1,7 +1,9 @@
 -- Wie ein Schütze von außen aussieht: Waffe in der Hand, Haltungen des Oberkörpers, Mündung, Einschläge, Fallen.
 -- Ohne Bild (`shooter.quiet`) entfällt alles davon, das Spiel ist dasselbe.
 local arms = require("skald/arms")
+local carry = require("skald/shooter/carry")
 local impact = require("skald/shooter/impact")
+local past = require("skald/shooter/past")
 local V = { impact = impact, seen = {} }
 local shooter
 
@@ -28,28 +30,16 @@ local function sound(s, name, o)
     audio:play(name, o)
 end
 
--- Waffe in die Hand -------------------------------------------------------
-local function arm(s)
-    local l, w = s.look, arms.now(s.arms)
-    if l.gun then l.gun:remove() end
-    l.gun, l.name, l.w = nil, w and w.name, w
-    if not w or w.hold.model == "" then return end
-    local h = w.hold
-    l.gun = world:spawn({ model = h.model, scale = h.scale, pos = s.e.pos })
-    l.gun:attach(s.e, "hand", v3(table.unpack(h.pos)), v3(table.unpack(h.rot)))
-    l.gun.unseen = s.e.unseen
-    s.e:grip(if h.left then v3(table.unpack(h.left)) else nil)
-end
 function V.new(s)
     s.look = { up = 0, back = 0, lay = {} }
-    arm(s)
+    carry.take(s)
 end
 function V.remove(s)
     if s.look and s.look.gun then s.look.gun:remove() end
     s.look = nil
 end
 function V.changed(s)
-    if s.look then arm(s) end
+    if s.look then carry.take(s) end
 end
 -- Mündung in der Welt. In der Ich-Ansicht dort, wo man sie sieht
 function V.muzzle(s)
@@ -114,7 +104,7 @@ local function pose(s, dt)
     elseif l.loads then
         l.loads = false
         s.e:overlay("act", nil, { fade = 0.15 })
-        if w.hold.left then s.e:grip(v3(table.unpack(w.hold.left))) end
+        carry.left(s, w)
     end
     lay(s, "gun", if l.up > 0.5 then `{p}_aim` else `{p}_hold`, 1)
     local tilt = s.s.pitch / 60
@@ -131,20 +121,11 @@ function V.tick(s, dt)
     local l = s.look
     if not l then return end
     local w = arms.now(s.arms)
-    if (w and w.name) ~= l.name then arm(s) end
+    if (w and w.name) ~= l.name then carry.take(s) end
     if s:dead() then return end
     pose(s, dt)
     if l.w then cues(s, l.w, l) end
-    if l.gun then
-        -- Rückstoß schiebt die Waffe in der Hand
-        l.back = l.back * math.exp(-16 * dt)
-        local h = l.w.hold
-        local p = v3(table.unpack(h.pos))
-        if l.back > 0.001 or l.moved then
-            l.gun:attach(s.e, "hand", p - v3(l.back, 0, 0), v3(table.unpack(h.rot)))
-            l.moved = l.back > 0.001
-        end
-    end
+    carry.kick(s, dt)
 end
 
 -- Ereignisse --------------------------------------------------------------
@@ -198,46 +179,8 @@ function V.fire(s, ev)
             if i <= 3 then impact.sound(x, ev.dirs[i], w) end
         end
     end
-    V.note(s, ev, at)
+    past.shot(ev, at)
 end
--- Für die Aufzeichnung merken, was man von einem Schuss sah
-function V.note(s, ev, at)
-    if not tape.on then return end
-    local ends = {}
-    for i, dir in ev.dirs do
-        local hits = ev.hits[i]
-        local h = hits and hits[#hits]
-        local p = if h then h.pos else ev.from + dir * 60
-        ends[i] = { p.x, p.y, p.z, if h then h.surface else "" }
-    end
-    tape:note("fire", { at = { at.x, at.y, at.z }, to = ends, size = ev.weapon.flash.size })
-end
-on("tape", function(n)
-    if n.name ~= "fire" then return end
-    tape:into(function()
-        local d = n.data
-        local at = v3(d.at[1], d.at[2], d.at[3])
-        for _, p in d.to do
-            local to = v3(p[1], p[2], p[3])
-            local way = to - at
-            if vector.magnitude(way) < 0.2 then continue end
-            local dir = vector.normalize(way)
-            fx:tracer({ from = at, to = to })
-            local look = impact.look[p[4]]
-            if look then
-                fx:burst({
-                    kind = "staub", pos = to, count = 5, vel = -dir, spread = 0.8, size = 0.05, grow = 5, life = 0.7,
-                    color = look.dust, drag = 3,
-                })
-            end
-            fx:burst({
-                kind = "flamme", pos = at, count = math.ceil(4 * d.size), vel = dir * 3.5, spread = 0.7, size = 0.05,
-                grow = 0.4, life = 0.05, color = { 14, 8, 3.4, 1 },
-            })
-        end
-    end)
-end)
-
 function V.event(s, ev)
     if shooter.quiet then return end
     local w = ev.weapon
@@ -247,7 +190,7 @@ function V.event(s, ev)
     elseif ev.kind == "equip" then
         sound(s, w.sound.equip)
         if s.hands then s.hands:draw() end
-        if s.look then arm(s) end
+        if s.look then carry.take(s) end
     elseif ev.kind == "empty" then
         sound(s, w.sound.empty)
     end
@@ -262,7 +205,7 @@ end
 function V.blast(pos, b)
     if shooter.quiet then return end
     impact.blast(pos, b)
-    if tape.on then tape:note("blast", { at = { pos.x, pos.y, pos.z }, radius = b.radius }) end
+    past.blast(pos, b)
 end
 function V.slash(s, w, hit, wall)
     if shooter.quiet then return end
@@ -304,7 +247,7 @@ end
 function V.risen(s)
     if not s.look then return end
     s.look.up, s.look.back = 0, 0
-    arm(s)
+    carry.take(s)
     if s.hands then s.hands:draw() end
 end
 

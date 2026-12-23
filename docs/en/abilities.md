@@ -79,6 +79,7 @@ With [`skald/shooter`](weapons.md#skaldshooter) this is done already: `abilities
 | `buff` | `name`, `secs`, `stacks`, see below |
 | `cleanse` | `tag`: takes away all buffs with this tag |
 | `push` | `speed`, `up`: away from the middle. Negative = towards it |
+| `blast` | An explosion with light, smoke and sound: `radius`, `damage`, `edge` (share at the rim), `push`, `own` (share for the caster), `sound`. Walls protect. |
 | `dash` | `speed`, `secs`, `up`: the caster moves in the direction it looks or walks |
 | `blink` | The caster stands at the target |
 | `shot` | A projectile. Keys as [`[shot]`](weapons.md#a-weapon-file) of a weapon |

@@ -70,7 +70,8 @@ impl Animator {
         let gun = held(q * FWD, q * knuckles(f, 1), p + q * palm(f, 1));
         let pos = gun.transform_point3(at * f.u);
         let elbow = self.global[l[0].b].1;
-        let rot = turn_to((q * FWD, pos - elbow), (FWD, knuckles(f, 0)));
+        let rod = if at.length() > 0.12 { gun.transform_vector3(at) } else { q * FWD };
+        let rot = turn_to((rod.normalize(), pos - elbow), (FWD, knuckles(f, 0)));
         self.reach_hand(f, map, 0, &Reach { pos, rot: Some(rot), w });
     }
     /// Waffen liegen in den Händen, wie auch immer die dorthin gekommen sind

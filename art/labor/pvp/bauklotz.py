@@ -11,6 +11,7 @@ from orte import ROOT
 
 OUT = os.path.join(ROOT, "games", "labor", "models")
 F = np.float32
+OBEN = np.array([3.0, 4.0])  # y, oktaedrisch, wie art/maserung.py
 ECKE = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], float)
 
 
@@ -62,7 +63,9 @@ class Bau:
         p = np.asarray(p, float)
         if col is None:
             col = np.tile(np.array([1, 0, 0.45, 0], F), (len(p), 1))
-        uv = np.zeros((len(p), 2)) if uv is None else uv
+        if uv is None:
+            # Ziegel liegen: `grain` im Material dreht die Textur nach dieser Richtung, hier nach oben
+            uv = np.tile(OBEN if stoff == "pvp_ziegel" else np.zeros(2), (len(p), 1))
         s.t.setdefault(stoff, []).append((p, np.asarray(n, float), np.asarray(t, int), col, uv))
 
     def kasten(s, stoff, lo, hi, fase=0.008, R=None, um=None, var=0.45):

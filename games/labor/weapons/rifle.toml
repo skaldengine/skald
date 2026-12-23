@@ -39,7 +39,9 @@ light = 1.5
 smoke = 1.6
 [hold]
 model = "pvp_gewehr"
-left = [0.33, 0.0, 0]
+grip = [0, 0.008, 0.024]
+tilt = 26
+left = [0, 0.012, -0.33]
 muzzle = [0, 0.066, -0.95]
 eject = [0.02, 0.075, -0.12]
 pose = "rifle"

@@ -55,6 +55,11 @@ function draw() game:draw() end
 | `shield` | 2 | Seconds nobody can hurt someone who has just come |
 | `loadouts` | `{}` | Sets to choose from: `loadouts.scout = { weapons = ["smg", "knife"], abilities = ["dash"] }` |
 | `overtime` | true | A tie goes on until somebody is ahead |
+| `take`, `zone_mode`, `turn` | 2.5, `"all"`, 60 | Mode `zone`: seconds one alone needs to take a zone, which zones count, seconds until the next one with `"turn"` |
+| `recall` | 18 | Mode `flag`: seconds until a dropped flag is back home by itself |
+| `attack` | first team | Mode `bomb`: who plants |
+
+`[player]`: `character` is the figure of everybody, `stats` what every [shooter](weapons.md) starts with, for example `{ hp = 100, armour = 25 }`. A team can have its own `character`, and `paint`: other materials for the same figure, `paint = { jacket = "jacket_teal" }`. `[bomb]`: `plant`, `defuse`, `fuse` in seconds, `radius`, `damage`.
 
 `[[spawn]]`: `team` (empty = everybody), `pos`, `yaw`, `radius`. Nobody arrives where an enemy looks: each place is rated by the distance to enemies, whether they see it, where somebody has just died, and how far the own team is away. `match.explain()` shows the last ratings.
 
@@ -64,11 +69,22 @@ function draw() game:draw() end
 |---|---|---|
 | `deathmatch` | Most kills | |
 | `elimination` | The team that is left | `respawn = -1`, set by itself |
-| `zone` | Points for every second a zone is held by one team alone | `[[zone]]`. `zone_mode = "all"` counts every zone, `"turn"` moves on after `turn = 60` seconds |
+| `zone` | Points for every second a zone is held by one team alone | `[[zone]]`. `zone_mode = "all"` counts every zone, `"turn"` moves on after `turn = 60` seconds. Several people take a zone faster, and nobody takes it while both teams stand in it. |
 | `flag` | Carries the flag of the others home | `[[flag]]` with `team`, `pos` |
 | `bomb` | Attackers plant and guard it, defenders prevent or defuse it | `[[site]]`, `attack = "amber"`, `[bomb]` with `plant = 3`, `defuse = 5`, `fuse = 40` |
 
-A mode is a table of functions. Yours can stand in a script: `match.modes.race = { start = …, tick = …, kill = …, goal = … }`. `goal(game, player)` tells bots where to go and why.
+A mode is a table of functions, all of them optional. Yours can stand in a script: `match.modes.race = { … }`.
+
+| Function | When | |
+|---|---|---|
+| `setup(game)`, `begin(game)` | once, before every round | Keep what belongs to the round in `game.s.mode` |
+| `tick(game, dt)` | every step of a round | |
+| `kill(game, p, by)`, `drop(game, p)` | somebody falls, the second one while nothing counts, as before the match | |
+| `time(game)` | time is up | The side that wins, nil for a tie, `false` if the round goes on |
+| `goal(game, p)` | a bot asks where to go | `{ pos, radius, why, urgent, hold, use }` or nil |
+| `marks(game)` | every picture | Signs in the world: `{ { pos, text, side, k, busy }, … }` |
+
+`title` and `hint` are shown before the match, `once = true` means that nobody comes back within a round, `needs = "zone"` names the list the match file must have.
 
 ## The match in scripts
 
@@ -76,8 +92,8 @@ A mode is a table of functions. Yours can stand in a script: `match.modes.race =
 |---|---|
 | `match.new(name or table, { make })` | `make(player)` returns the shooter or fighter of a new player. By default it takes `[player] character` of the file |
 | `game:join{ name, team, player, loadout }` | Returns a player. Without `team` the smaller one |
-| `game:fill{ level }`, `game:leave(p)` | |
-| `game:begin()`, `game:update(dt)` | |
+| `game:fill{ level }`, `game:leave(p)`, `game:equip(p, loadout)` | Bots for the free places. Another set counts from the next life on, or at once while nothing counts yet. |
+| `game:begin()`, `game:update(dt)` | Start, and one step per frame. `begin` after the end (`phase` is `"over"`, `clock` 0) starts over with the same people. |
 | `game.phase` | `"warmup"`, `"freeze"`, `"live"`, `"after"`, `"over"` |
 | `game.round`, `game.clock`, `game.score[team]`, `game.wins[team]` | |
 | `game.players` | `{ name, team, kills, deaths, assists, damage, points, alive, s }` |
@@ -100,26 +116,30 @@ Everything about the state of a match is plain values in `game.s`, for the netwo
 
 ## Spectators
 
-Who has fallen sees the kill again, then watches the others: `attack` next, `heavy` previous, `use` changes between first person, third person and free. `game:watch(p)` does the same from a script.
+```lua
+require("skald/match/replay").start(game)
+```
+
+Who has fallen sees how it happened once more from the other side, over the shoulder of whoever shot, slower at the end. `skip` or `jump` leaves it. If there is no way back into the round, the view then goes to the others: `attack` next, `heavy` previous, `use` changes between their eyes and behind them. `game:watch(p)` does the same from a script. `start(game, { film = false })` leaves out the replay.
 
 ## `tape`
 
-The last seconds of everything that moves, kept as pictures of poses. It is not a second game: while an old scene is shown, the present one goes on. That makes it right for kill cams, replays of a race, and for shots that count where the shooter saw the target.
+The last seconds of everything that moves, kept as poses. It is not a second game: while an old scene is shown, the present one goes on. That makes it right for kill cams and for replays of a race.
 
 ```lua
 tape:keep(12)                               -- seconds, from now on
-tape:play{ ago = 4, secs = 3.4, speed = 1, view = by.e }
+tape:play({ ago = 4, secs = 3.4, speed = 0.5 })
 ```
 
 | | |
 |---|---|
-| `tape:keep(secs)` | 0 stops it and frees the memory |
-| `tape:play{ ago, secs, speed, view, fov }` | Show it. `view` is an entity whose eyes are used. Without it the camera is free. `speed` can be a list `[[second, speed], …]` |
+| `tape:keep(secs)` | 0 stops it and frees the memory. `tape.on` tells whether it runs, `tape.bytes` how much it holds |
+| `tape:play({ ago, secs, speed })` | Shows it, the script moves the camera. `speed` can be a list `{ { second, speed }, … }` |
 | `tape:stop()` | Back to the present |
 | `tape.time` | How many seconds ago the picture is, nil in the present |
-| `tape:pose(e, ago)` | `{ pos, yaw, pitch }` at that time |
-
-One minute of ten characters takes about COSTS MB.
+| `tape:pose(e, ago)` | `{ pos, yaw }` of a figure or thing at that time, nil if it was not there |
+| `tape:note(name, data)` | Remembers something that is not a pose, a shot for example. When the tape comes past it, the event `tape` with `name` and `data` arrives |
+| `tape:into(function)` | Particles and tracers made inside belong to the old scene, not to the present |
 
 ## Balance
 
@@ -132,11 +152,16 @@ skald balance --table              # from the files alone, in an instant
 ```toml
 # balance/duel.toml
 scene = "pvp"
-rounds = 100
-each = "weapon"                    # every weapon against every other
-level = "hard"
+character = "soldier"              # figure of the two who fight
+rounds = 100                       # per pair and distance
+level = "hard"                     # how good the bots are, see skald docs weapons
 distance = [6, 18, 35]
-wish = { win = [0.42, 0.58], kill_time = [0.3, 1.6] }
+weapons = ["smg", "rifle"]         # without it: all
+[wish]
+win = [0.30, 0.70]
+kill_time = [0.3, 1.6]
 ```
 
-The command plays the rounds on all cores and without a picture and prints for each weapon: share of rounds won with its uncertainty, time to kill, hits, distance of kills. `--json` gives the same as data. If a value lies outside of `wish` for certain and not only by chance, the command names it and exits with 1. `skald test` runs all files in `balance/` too.
+`each = "match"` plays whole matches of the file `match = "depot"` instead and tells which side of the map wins more often. `[rules]` changes keys of that file for the test, `score = 40` for example. `stats` changes what the fighters start with, `limit = 20` ends a duel after so many seconds.
+
+The command plays the rounds on all cores and without a picture and prints for each weapon: share of rounds won with its uncertainty, time to kill, hits, distance of kills. `--only smg,rifle` leaves out the others, `--json` gives the same as data. If a value lies outside of `[wish]` for certain and not only by chance, the command names it and exits with 1. The same `--seed` always gives the same result.

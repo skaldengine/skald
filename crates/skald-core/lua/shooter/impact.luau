@@ -3,19 +3,19 @@ local I = { marks = {}, most = 90, look = {} }
 
 -- Einschlag je Oberfläche: Farbe des Staubs, Funken, Brocken, wie laut. Fehlt eine, gilt `stone`
 I.look = {
-    stone = { dust = { 0.62, 0.58, 0.52, 0.55 }, sparks = 4, chunks = 7 },
-    brick = { dust = { 0.60, 0.42, 0.33, 0.55 }, sparks = 2, chunks = 8 },
-    plaster = { dust = { 0.80, 0.78, 0.74, 0.6 }, sparks = 0, chunks = 6 },
-    metal = { dust = { 0.4, 0.4, 0.42, 0.25 }, sparks = 22, chunks = 0 },
-    wood = { dust = { 0.52, 0.40, 0.27, 0.45 }, sparks = 0, chunks = 9 },
-    glass = { dust = { 0.85, 0.9, 0.92, 0.3 }, sparks = 3, chunks = 12 },
-    earth = { dust = { 0.33, 0.27, 0.20, 0.6 }, sparks = 0, chunks = 10 },
-    grass = { dust = { 0.30, 0.29, 0.18, 0.5 }, sparks = 0, chunks = 8 },
-    gravel = { dust = { 0.52, 0.48, 0.42, 0.6 }, sparks = 2, chunks = 12 },
-    snow = { dust = { 0.95, 0.97, 1.0, 0.7 }, sparks = 0, chunks = 6 },
-    cloth = { dust = { 0.55, 0.5, 0.45, 0.35 }, sparks = 0, chunks = 0 },
-    water = { dust = { 0.8, 0.88, 0.92, 0.5 }, sparks = 0, chunks = 0 },
-    flesh = { dust = { 0.32, 0.03, 0.02, 0.6 }, sparks = 0, chunks = 0 },
+    stone = { dust = { 0.62, 0.58, 0.52, 0.18 }, sparks = 4, chunks = 7 },
+    brick = { dust = { 0.60, 0.42, 0.33, 0.18 }, sparks = 2, chunks = 8 },
+    plaster = { dust = { 0.80, 0.78, 0.74, 0.19 }, sparks = 0, chunks = 6 },
+    metal = { dust = { 0.4, 0.4, 0.42, 0.08 }, sparks = 22, chunks = 0 },
+    wood = { dust = { 0.52, 0.40, 0.27, 0.14 }, sparks = 0, chunks = 9 },
+    glass = { dust = { 0.85, 0.9, 0.92, 0.096 }, sparks = 3, chunks = 12 },
+    earth = { dust = { 0.33, 0.27, 0.20, 0.19 }, sparks = 0, chunks = 10 },
+    grass = { dust = { 0.30, 0.29, 0.18, 0.16 }, sparks = 0, chunks = 8 },
+    gravel = { dust = { 0.52, 0.48, 0.42, 0.19 }, sparks = 2, chunks = 12 },
+    snow = { dust = { 0.95, 0.97, 1.0, 0.22 }, sparks = 0, chunks = 6 },
+    cloth = { dust = { 0.55, 0.5, 0.45, 0.11 }, sparks = 0, chunks = 0 },
+    water = { dust = { 0.8, 0.88, 0.92, 0.16 }, sparks = 0, chunks = 0 },
+    flesh = { dust = { 0.32, 0.03, 0.02, 0.19 }, sparks = 0, chunks = 0 },
 }
 -- Modelle der Löcher je Oberfläche: `impact.holes.metal = "hole_metal"`. `any` gilt für alle übrigen
 I.holes = {}
@@ -29,7 +29,7 @@ end
 -- Loch als flaches Ding auf der Fläche. Das älteste zieht um
 local function hole(h, size)
     local model = I.holes[h.surface] or I.holes.any
-    if not model or h.zone or (h.entity and h.entity.grounded == false) then return end
+    if not model or h.old or h.zone or (h.entity and h.entity.grounded == false) then return end
     local e = ring[nextone]
     if not e or not e.alive or e.model ~= model then
         if e and e.alive then e:remove() end
@@ -52,12 +52,12 @@ function I.hit(h, dir, power)
     local back = vector.normalize(n * 1.2 - dir * 0.4)
     local d = l.dust
     fx:burst({
-        kind = "staub", pos = h.pos + n * 0.03, count = math.ceil(4 * k), vel = back * 1.3, spread = 0.7, drag = 3.5,
-        size = 0.05 * k, grow = 5, life = 0.7, color = d, wind = 0.4,
+        kind = "staub", pos = h.pos + n * 0.03, count = math.ceil(7 * k), vel = back * 1.3, spread = 0.7, drag = 3.5,
+        size = 0.03 * k, grow = 8, life = 0.8, color = d, wind = 0.4,
     })
     if h.surface == "flesh" then
         fx:burst({
-            kind = "staub", pos = h.pos, count = 5, vel = dir * 1.6, spread = 0.9, size = 0.03, grow = 3.5, life = 0.35,
+            kind = "staub", pos = h.pos, count = 9, vel = dir * 1.6, spread = 1.1, size = 0.014, grow = 5, life = 0.35,
             drag = 5, color = d,
         })
         return
@@ -120,7 +120,7 @@ function I.flash(at, dir, f, own)
         })
         fx:burst({
             kind = "funke", pos = at, count = math.ceil(3 * f.size), vel = dir * 9, spread = 3, size = 0.004,
-            life = 0.09,            color = { 12, 6, 2, 1 }, drag = 3,
+            life = 0.09, color = { 12, 6, 2, 1 }, drag = 3,
         })
     end
     if f.smoke > 0 then
@@ -145,7 +145,7 @@ function I.blast(pos, b)
     I.light(pos + UP * 0.6, 9000, 0.35)
     fx:burst({
         kind = "flamme", pos = pos + UP * 0.3, count = 34, vel = UP * 2.2, spread = r * 1.5, size = r * 0.12,
-        grow = 2.2,        life = 0.38, color = { 13, 6, 2, 1 }, drag = 4,
+        grow = 2.2, life = 0.38, color = { 13, 6, 2, 1 }, drag = 4,
     })
     fx:burst({
         kind = "staub", pos = pos + UP * 0.3, count = 46, vel = UP * 1.6, spread = r * 1.1, size = r * 0.14, grow = 4.5,

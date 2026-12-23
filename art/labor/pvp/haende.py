@@ -23,7 +23,7 @@ WEIT = (82, 96, 62)
 # punkt: wo die Handfläche anliegt. vorn: Mittelhand, innen: Handfläche, unten: Unterarm zur Hand hin, oben: Oberarm.
 # fest: Finger mit festen Winkeln (2 = Zeigefinger), alle anderen schließen sich, bis sie anliegen
 RECHTS = dict(
-    vorn=(0.20, -0.30, -0.93), innen=(-1, 0.0, -0.18), unten=(-0.20, 0.30, -0.93), oben=(0.10, -0.60, -0.79),
+    vorn=(0.20, -0.30, -0.93), innen=(-1, 0.0, -0.18), unten=(-0.20, 0.46, -0.86), oben=(0.10, -0.50, -0.86),
     daumen=[(0.42, 0.72, 0.55), (0.80, 0.58, 0.10), (0.97, 0.20, -0.10)], fest={2: (14, 34, 22)},
 )  # fmt: skip
 LINKS = dict(
@@ -32,7 +32,7 @@ LINKS = dict(
 )  # fmt: skip
 HAENDE = {
     "smg": (
-        dict(RECHTS, punkt=(0.0150, -0.006, 0.010)),
+        dict(RECHTS, punkt=(0.0150, -0.020, 0.030)),
         dict(LINKS, punkt=(0.000, 0.0405, -0.238)),
     ),
     "flinte": (
@@ -50,15 +50,15 @@ HAENDE = {
         dict(LINKS, punkt=None, z=-0.330),
     ),
     "pistole": (
-        dict(RECHTS, punkt=(0.0140, -0.012, 0.006), vorn=(0.16, -0.18, -0.97)),
+        dict(RECHTS, punkt=(0.0140, 0.004, 0.024), vorn=(0.16, -0.18, -0.97)),
         dict(
-            LINKS, punkt=(-0.0280, -0.024, -0.010), vorn=(0.05, -0.42, -0.90), innen=(1, -0.10, -0.25),
+            LINKS, punkt=(-0.0280, -0.010, 0.008), vorn=(0.05, -0.42, -0.90), innen=(1, -0.10, -0.25),
             unten=(0.42, 0.30, -0.86), daumen=[(0.62, 0.30, 0.72), (0.93, 0.10, 0.35), (0.99, 0.12, 0.05)],
         ),
     ),
     "machete": (
         dict(
-            RECHTS, punkt=(0.0135, 0.002, 0.0), vorn=(0.10, -0.97, 0.22), innen=(-1, -0.10, 0.0),
+            RECHTS, punkt=(0.0135, 0.002, -0.050), vorn=(0.10, -0.97, 0.22), innen=(-1, -0.10, 0.0),
             unten=(-0.30, -0.80, -0.52), oben=(0.10, -0.10, -0.99), fest={},
             daumen=[(0.42, 0.72, 0.55), (0.62, 0.78, 0.10), (0.60, 0.70, -0.40)],
         ),
@@ -129,13 +129,17 @@ class Bild:
                 continue
             g = [0, 0, 0]
             for i in range(3):
+                vor = 1.0
                 while g[i] < WEIT[i]:
                     g[i] += 3
                     p = s.finger(n, M.hand(n, h["vorn"], h["innen"], {f: g}, []), wrist, f)
                     t = np.linspace(0.35 if i == 0 else 0.1, 1, 6)[:, None]
-                    if baum.query(p[i] + (p[i + 1] - p[i]) * t)[0].min() < DICK:
+                    d = baum.query(p[i] + (p[i + 1] - p[i]) * t)[0].min()
+                    # Berührt er schon am Anfang, darf er sich noch lösen
+                    if d < DICK and d < vor:
                         g[i] -= 3
                         break
+                    vor = d
             krumm[f] = tuple(g)
         print("   %s Finger" % n, krumm)
         R = M.hand(n, h["vorn"], h["innen"], krumm, h["daumen"])

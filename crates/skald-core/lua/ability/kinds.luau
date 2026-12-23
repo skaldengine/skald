@@ -22,6 +22,7 @@ for name, keys in
         buff = { buff = "", secs = 0, stacks = 1 },
         cleanse = { tag = "bad" },
         push = { speed = 6, up = 0.3 },
+        blast = { radius = 4, damage = 90, edge = 0.2, push = 6, own = 0.5, sound = "blast" },
         dash = { speed = 14, secs = 0.2, up = 0 },
         blink = {},
         shot = with({ effect = {} }),
@@ -81,6 +82,15 @@ end
 function K.shove(e, v)
     e.vel = flat(v)
     if v.y > 0.5 then e.jump = v.y end
+end
+-- Explosion, mit Bild und Klang. Wände schützen. `skald/shooter` nimmt die seiner Waffen
+function K.blast(x)
+    local d = x.desc
+    require("skald/shooter/impact").blast(x.pos, d)
+    require("skald/arms/blast").at(x.pos, d, K.near(x.pos, d.radius), function(e, k, dir)
+        K.hurt(e, d.damage * k * x.power * (if e == x.by then d.own else 1), x)
+        K.shove(e, (dir + v3(0, 0.35, 0)) * (d.push * k))
+    end)
 end
 function K.dash(x)
     if not x.u then return end

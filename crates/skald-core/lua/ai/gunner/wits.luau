@@ -21,8 +21,9 @@ local function best(w)
     end
     return best_at[w.name]
 end
--- Wie gut passt sie auf diese Entfernung? Sekunden bis zum Sieg, kleiner ist besser
-local function worth(a, i, d)
+-- Wie gut passt sie auf diese Entfernung? Sekunden bis zum Sieg, kleiner ist besser.
+-- `calm`: in Ruhe zählt nur die Waffe selbst, nicht das leere Magazin
+local function worth(a, i, d, calm)
     local w = arms.load(a.list[i])
     if w.kind == "none" then return math.huge end
     local need = 0
@@ -32,20 +33,20 @@ local function worth(a, i, d)
         d = math.min(d, w.blade.reach)
     elseif a.mags[i] <= 0 then
         if a.stock[i] == 0 then return math.huge end
-        need = w.reload.empty
+        need = if calm then 0 else w.reload.empty
     end
     if w.kind == "shot" and w.shot.blast and d < w.shot.blast.radius * 1.4 then return 30 end
     local cone = math.tan(math.rad(lerp(w.spread.hip, w.spread.aim, 0.6))) * d
     local share = clamp(0.35 / math.max(cone, 0.05), 0.08, 0.75)
     local t = arms.kill_time(w, d, { share = share })
-    return t + need + (if i == a.at then 0 else w.equip + 0.2)
+    return t + need + (if i == a.at or calm then 0 else w.equip + 0.2)
 end
-local function choose(b, d)
+local function choose(b, d, calm)
     local a = b.s.arms
-    if a.reload > 0 and a.mags[a.at] > 0 then return nil end
-    local pick, score = a.at, worth(a, a.at, d) * 0.75
+    if a.reload > 0 and (calm or a.mags[a.at] > 0) then return nil end
+    local pick, score = a.at, worth(a, a.at, d, calm) * 0.75
     for i in a.list do
-        local n = worth(a, i, d)
+        local n = worth(a, i, d, calm)
         if n < score then
             pick, score = i, n
         end
@@ -126,6 +127,8 @@ function W.think(b, M)
         b.mode, b.why = "fight", `sees {foe.name}`
         return
     end
+    -- Wer im Gefecht zur Pistole griff, nimmt danach wieder die Hauptwaffe und lädt sie
+    if b.calm > 1 then b.switch = choose(b, 11, true) end
     if b.mode == "hide" and not legs.there(b) then return end
     if b.mode == "hide" and (a.reload > 0 or b.calm < 1.2) then return end
     -- Zuletzt gesehen: nachsehen, wenn es nicht vom Ziel ablenkt

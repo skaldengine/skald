@@ -2,7 +2,8 @@
 # Rules in matches/depot.toml, weapons in weapons/, models from art/labor/pvp/. How it works: skald docs matches
 height = ""
 preload = [
-    "weapons/*", "pvp_soldat", "pvp_team_amber", "pvp_team_teal", "pvp_farbe_amber", "pvp_farbe_teal",
+    "weapons/*", "abilities/*", "pvp_loch_stein", "pvp_loch_metall", "pvp_loch_holz",
+    "pvp_soldat", "pvp_team_amber", "pvp_team_teal", "pvp_farbe_amber", "pvp_farbe_teal",
 ]
 
 [env]
@@ -20,8 +21,8 @@ horizon = [0.62, 0.68, 0.72]
 fog = 0.002
 fog_height = 30
 fog_far = 60
-dust = 0.25
-exposure = 1.5
+dust = 0.03
+exposure = 2.2
 contrast = 1.10
 saturation = 1.0
 vignette = 0.30
@@ -55,7 +56,7 @@ pos = [0, 5.5, -2]
 size = [21.5, 6, 11]
 soft = 0.05
 clumps = 0.35
-density = 0.010
+density = 0.006
 rise = 0.02
 dust = 0.3
 
@@ -338,7 +339,7 @@ dir = [0, -1, 0]
 outer = 74
 inner = 40
 kelvin = 2900
-power = 46
+power = 30
 radius = 0.09
 range = 14
 [[light]]
@@ -348,7 +349,7 @@ dir = [0, -1, 0]
 outer = 74
 inner = 40
 kelvin = 2900
-power = 40
+power = 26
 radius = 0.09
 range = 14
 curve = "broken"
@@ -359,7 +360,7 @@ dir = [0, -1, 0]
 outer = 74
 inner = 40
 kelvin = 2900
-power = 40
+power = 26
 radius = 0.09
 range = 14
 [[place]]

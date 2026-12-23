@@ -195,7 +195,10 @@ function H:update(dt, turned)
     self.gun.visible = not (w.aim.scope and a.aim > 0.92)
     self:place(pos, rot)
     hand += self:mechanics(a, w, keys, t)
-    if self.left then self.left:view({ pos = hand, rot = if t then sample(keys, t, "turn") else v3(), fov = v.fov }) end
+    if self.left then
+        local turn = if t then sample(keys, t, "turn") else v3()
+        self.left:view({ on = self.gun, pos = hand, rot = turn, fov = v.fov })
+    end
 end
 -- Bewegte Teile: Verschluss, Magazin, Trommel. Gibt zurück, wie weit ein Teil mit `hand` die linke Hand mitnimmt
 function H:mechanics(a, w, keys, t)

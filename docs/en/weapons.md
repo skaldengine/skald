@@ -130,8 +130,11 @@ secs = 2.1
 
 | | Default | |
 |---|---|---|
-| `[hold]` `model`, `pos`, `rot`, `scale` | | Model and how it lies in the right hand |
-| `[hold]` `left` | – | Where the left hand takes hold, measured from the right hand in its axes: x runs along the stick in the fist, y out of the back of the hand. Without it the left arm follows the clip. |
+| `[hold]` `model`, `scale` | | Model. The barrel or the tip points to −z, y is up. Everything below is measured in the axes of the model. |
+| `[hold]` `grip` | `[0, 0, 0]` | The point that lies in the right fist |
+| `[hold]` `tilt` | 16 | How far the top of the grip leans forward, in degrees. A straight stock has about 30. |
+| `[hold]` `left` | – | The point where the left hand takes hold: along the fore-end if it is far from the grip, around the right hand if it is close. Without it the left arm follows the clip. |
+| `[hold]` `rot` | – | For unusual shapes instead of `tilt`: `[yaw, pitch, roll]` in the fist, whose stick runs along x with the knuckles towards z |
 | `[hold]` `muzzle`, `eject` | `[0, 0, -0.5]`, – | Muzzle, and where empty cases leave, in the axes of the model |
 | `[hold]` `pose` | `"rifle"` | Names of the clips, see [clips](#clips-of-a-shooter) |
 | `[sound]` `fire`, `empty`, `reload`, `equip`, `hit` | | Sounds. `far` replaces `fire` beyond 45 m, `hit` is a blade that hits somebody. |

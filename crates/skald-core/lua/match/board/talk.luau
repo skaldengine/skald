@@ -135,7 +135,7 @@ return function(B, tools)
             end)
             local col = if side ~= "" then g:color(side) else L.ink
             plate(x, y0, w, 58 + #list * row + 12, { 0.02, 0.025, 0.03, 0.74 }, 4)
-            ui:box(x, y0, w, 3, { fill = col, radius = 1 })
+            ui:box(x, y0, w, 3, { fill = with(col, 1), radius = 1 })
             local t = g:team(side)
             text(x + 18, y0 + 17, t and t.title or g.cfg.title, 24, col)
             local cols = { { "Kills", 330 }, { "Deaths", 400 }, { "Assists", 474 }, { "Damage", 548 } }

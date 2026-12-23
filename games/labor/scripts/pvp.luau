@@ -30,9 +30,8 @@ local function other_set()
 end
 
 -- What only this player hears: the own hits, and how the middle changes hands
-on("struck", function(n)
-    local e = me and n.s == me.s and shooter.of(n.e)
-    if e and not e:dead() then audio:play("ui_pvp_treffer", { vol = 0.7 }) end
+on("hurt", function(n)
+    if me and n.by == me.s and n.s ~= me.s then audio:play("ui_pvp_treffer", { vol = 0.7 }) end
 end)
 on("match:kill", function(n)
     if n.by == me and n.p ~= me then audio:play("ui_pvp_toter") end
@@ -46,6 +45,7 @@ function tick(dt)
     if input:pressed("ping") and me.alive then game:point(me) end
     shooter.update(dt)
     game:update(dt)
+    if game.phase == "over" and game.clock <= 0 then game:begin() end
     chooser = math.max(0, chooser - time.real_dt)
 end
 
@@ -56,13 +56,13 @@ function draw()
     if a > 0 and me.alive then
         for i, name in SETS do
             local on = name == me.loadout
-            ui:text(ui.width / 2 + (i - 2) * 190, 1010, game.cfg.loadouts[name].title, {
-                size = if on then 26 else 21, align = 0.5, shadow = 0.8,
+            ui:label(ui.width / 2 + (i - 2) * 190, 880, game.cfg.loadouts[name].title, {
+                style = "hud", size = if on then 26 else 21, align = 0.5, shadow = 0.8,
                 color = if on then { 1, 0.95, 0.85, a } else { 0.8, 0.85, 0.9, 0.5 * a },
             })
         end
-        ui:text(ui.width / 2, 1042, `{ui:key("loadout")} other equipment`, {
-            size = 15, align = 0.5, shadow = 0.8, color = { 0.8, 0.85, 0.9, 0.6 * a },
+        ui:label(ui.width / 2, 915, `{ui:key("loadout")} other equipment`, {
+            style = "hud", size = 15, align = 0.5, shadow = 0.8, color = { 0.8, 0.85, 0.9, 0.6 * a },
         })
     end
 end
