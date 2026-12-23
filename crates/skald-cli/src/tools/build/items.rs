@@ -80,7 +80,8 @@ impl Items {
     fn sources(&mut self, a: &Assets) -> Result<()> {
         let own = a.list("scenes", "toml").into_iter().filter_map(|s| SceneDesc::head(a, &s).ok()?.height);
         let all = ["font.json", a.info.height.as_str(), "fire.vol"].map(String::from);
-        for f in all.into_iter().chain(own) {
+        let smoke = a.volumes()?.into_iter().map(|v| format!("volumes/{v}.vol"));
+        for f in all.into_iter().chain(own).chain(smoke) {
             let p = a.cook.source(&f);
             // Ohne Höhenkarte ist der Name leer und zeigt auf den Ordner
             if p.is_file() {

@@ -6,6 +6,7 @@ mod develop;
 mod effects;
 mod env;
 mod instance;
+mod volumes;
 
 pub use air::*;
 pub use camera::Camera;
@@ -14,6 +15,7 @@ pub use develop::{Glare, Grade, Lens, Meter, Probe, Regions, Tone};
 pub use effects::*;
 pub use env::Env;
 pub use instance::*;
+pub use volumes::*;
 
 use crate::{LightGpu, MistGpu, RibbonVert, Sheet, Stamp, Tread, UiFrame, UiItem, WaterSet};
 use std::sync::Arc;
@@ -29,6 +31,7 @@ pub struct View {
     pub instances: Vec<Instance>,
     pub lights: Vec<LightGpu>,
     pub effects: EffectsView,
+    pub volumes: Vec<VolumeView>,
     pub ribbons: Vec<RibbonVert>,
     pub stamps: Vec<Stamp>,
     pub ui: Vec<UiItem>,

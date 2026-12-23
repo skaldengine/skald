@@ -9,12 +9,14 @@ pub struct EffectDesc {
     /// Weiter weg von der Kamera entsteht nichts, Meter
     pub range: f32,
     pub emitter: Vec<EmitterDesc>,
+    /// Gerechneter Rauch und Brand
+    pub volume: Vec<VolumeDesc>,
     pub light: Option<GlowDesc>,
     pub sound: Option<NoiseDesc>,
 }
 impl Default for EffectDesc {
     fn default() -> Self {
-        Self { range: 60.0, emitter: vec![], light: None, sound: None }
+        Self { range: 60.0, emitter: vec![], volume: vec![], light: None, sound: None }
     }
 }
 
@@ -161,6 +163,51 @@ impl Default for EmitterDesc {
             child_on: When::Hit,
             always: false,
         }
+    }
+}
+
+/// Bilderfolge aus `volumes/<file>.vol`
+#[derive(Clone, Deserialize, Serialize, Debug)]
+#[serde(default, deny_unknown_fields)]
+pub struct VolumeDesc {
+    pub file: String,
+    /// Mitte des Bodens
+    pub at: Vec3,
+    /// Höhe des Kastens in Metern
+    pub height: f32,
+    /// Dauer der Folge, bei einer Schleife die eines Umlaufs
+    pub seconds: f32,
+    /// Immer wieder von vorn, sonst einmal
+    pub loops: bool,
+    pub delay: f32,
+    /// Helligkeit des Feuers und Dichte des Rauchs, 0 = keins
+    pub heat: f32,
+    pub density: f32,
+    /// Farbe des Rauchs und des Feuers
+    pub color: [f32; 3],
+    pub tint: [f32; 3],
+}
+impl Default for VolumeDesc {
+    fn default() -> Self {
+        Self {
+            file: String::new(),
+            at: Vec3::ZERO,
+            height: 3.0,
+            seconds: 2.0,
+            loops: false,
+            delay: 0.0,
+            heat: 1.0,
+            density: 1.0,
+            color: [0.2, 0.19, 0.18],
+            tint: [1.0; 3],
+        }
+    }
+}
+impl VolumeDesc {
+    /// Stelle in der Folge nach `age` Sekunden, `None` = noch nicht oder nicht mehr
+    pub fn part(&self, age: f32) -> Option<f32> {
+        let t = (age - self.delay) / self.seconds;
+        if self.loops { (t >= 0.0).then(|| t.fract()) } else { (0.0..1.0).contains(&t).then_some(t) }
     }
 }
 

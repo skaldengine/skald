@@ -111,6 +111,14 @@ range = 6
 | `soft` | 0.25 | Smoke fades this many metres before it cuts into a surface |
 | `always` | false | Not thinned out on low settings |
 
+| Key of `[[volume]]` | Default | |
+|---|---|---|
+| `file` | – | `volumes/<file>.vol` in the game folder |
+| `at`, `height` | 0, 3 | Center of its foot, height of its box in metres |
+| `seconds`, `loops`, `delay` | 2, false, 0 | Length of the sequence, or of one round when it loops |
+| `heat`, `density` | 1, 1 | Brightness of the fire, thickness of the smoke. 0 = none |
+| `color`, `tint` | grey, white | Color of the smoke, color of the fire |
+
 | Key of `[light]` | Default | |
 |---|---|---|
 | `at`, `color`, `power`, `range`, `flicker` | | As in `light` of an entity |
@@ -119,6 +127,12 @@ range = 6
 `[sound]` with `name`, `vol` and `range` plays one sound at the start.
 
 Rough numbers for good pictures: dust and smoke have an opacity of 0.05 to 0.3 and grow three to six times, embers are 2 to 8 millimetres in size and 5 to 15 bright, sparks live less than a second.
+
+## Smoke and fire with a volume
+
+Particles are cheap and go anywhere. A large fire, a column of smoke or an explosion near the camera looks better as a volume: a sequence of frames that a fluid simulation computed in advance. The smoke casts a shadow on itself, takes sun and sky, and its fire lights it from inside. Add the particles, which fly farther than the box, in the same effect. An example is `games/labor/effects/blast.toml`.
+
+`art/labor/effekte/volumen.py` lets Blender compute such a sequence and writes the file: `blender -b --python art/labor/effekte/volumen.py -- blaze`. A `.vol` file starts with `SKVL`, the length of a JSON text as 32 bit number and that text with `size`, `frames`, `min` and `max`, followed by two bytes per point, heat and soot, x first, then y, then z. All volumes that the `effects/` of the game name are loaded with it: 48 frames of 56 × 96 × 56 points take 27 MB of graphics memory. Eight are drawn at once, the nearest ones.
 
 ## Try values
 

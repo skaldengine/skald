@@ -58,7 +58,8 @@ def land():
     c[:, 1] = np.clip(1.25 - (d - 3.6) / 3.2, 0, 1)  # Kies am Wasser
     m = np.hypot(pos[:, 0] - MUEHLE[0], pos[:, 2] - MUEHLE[1])
     c[:, 2] = np.clip(1.2 - (m - 3.2) / 3.5, 0, 1) * (1 - c[:, 1])  # verbrannter Boden
-    skraw.write(os.path.join(ZIEL, "models", "effekte_land.skraw"), [skraw.Part("effekte_boden", pos, glatt(pos, t), t, col=c)])
+    teil = skraw.Part("effekte_boden", pos, glatt(pos, t), t, col=c)
+    skraw.write(os.path.join(ZIEL, "models", "effekte_land.skraw"), [teil])
 
 
 def muehle():

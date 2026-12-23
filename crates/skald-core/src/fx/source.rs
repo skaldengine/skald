@@ -2,6 +2,7 @@
 use super::{Fx, ribbon::Glow};
 use crate::effects::{EffectDesc, EmitterDesc, Library};
 use glam::{Quat, Vec3};
+use skald_render::VolumeView;
 use std::sync::Arc;
 
 #[derive(Clone)]
@@ -57,7 +58,27 @@ impl Source {
         };
         let glow = self.effect.light.as_ref().is_some_and(|l| l.life > 0.0 && self.age < l.life);
         // Ein Licht ohne Ende hält eine Quelle nur wach, wenn sie auch Teilchen ausstößt oder keine hat
-        glow || self.effect.emitter.is_empty() || self.effect.emitter.iter().any(more)
+        let burns = self.effect.volume.iter().any(|v| v.loops || self.age < v.delay + v.seconds);
+        glow || burns
+            || self.effect.emitter.is_empty() && self.effect.volume.is_empty()
+            || self.effect.emitter.iter().any(more)
+    }
+    fn volumes(&self) -> impl Iterator<Item = VolumeView> {
+        let (x, k) = (self.rot * Vec3::X, self.scale);
+        self.effect.volume.iter().filter(|_| self.on()).filter_map(move |v| {
+            Some(VolumeView {
+                file: v.file.clone(),
+                pos: self.pos + self.rot * v.at * k,
+                height: v.height * k,
+                yaw: (-x.z).atan2(x.x),
+                part: v.part(self.age + if v.loops { self.id as f32 * 0.37 } else { 0.0 })?,
+                loops: v.loops,
+                heat: v.heat * if v.loops { self.rate.min(1.5) } else { 1.0 },
+                density: v.density * self.tint[3],
+                color: v.color,
+                tint: std::array::from_fn(|i| v.tint[i] * self.tint[i]),
+            })
+        })
     }
     fn glow(&self) -> Option<Glow> {
         let l = self.effect.light.as_ref().filter(|_| self.on())?;
@@ -121,6 +142,10 @@ impl Fx {
                 log::warn!("effect '{}': {e:#}", s.name);
             }
         }
+    }
+    pub fn volumes(&self, cam: Vec3) -> Vec<VolumeView> {
+        let near = |s: &&Source| s.pos.distance(cam) < s.effect.range.max(1.0) + s.scale;
+        self.sources.iter().filter(near).flat_map(Source::volumes).collect()
     }
     pub(super) fn glows(&self) -> impl Iterator<Item = Glow> {
         self.sources.iter().filter_map(Source::glow)

@@ -35,6 +35,8 @@ pub struct Renderer {
     pub font: u32,
     /// Erste Textur-Nummer und Anzahl der Feuer-Volumen
     pub fire_tex: (u32, u32),
+    /// Bilderfolgen von Rauch und Brand aus `volumes/`
+    pub volumes: HashMap<String, VolumeTex>,
     _noise: Image,
     pub(crate) last: Last,
     /// Summe der Verschiebungen seit dem letzten Schnitt, siehe [`Self::shift`]
@@ -75,6 +77,7 @@ impl Renderer {
             blue_noise: 0,
             font: 0,
             fire_tex: (0, 0),
+            volumes: HashMap::new(),
             last: Last::default(),
             origin: Vec3::ZERO,
             n: 0,

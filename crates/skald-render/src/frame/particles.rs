@@ -1,5 +1,5 @@
 //! Schneeflocken, Gischt, leuchtende Bänder und Teilchen über dem fertigen Bild.
-use super::{Ctx, effects::Effects, pipes::veil, water::Water, weather::Weather};
+use super::{Ctx, effects::Effects, pipes::veil, volumes::Volumes, water::Water, weather::Weather};
 use crate::{AIR_WEATHER, RibbonVert};
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Attach, Cmd, Pipe, Pipelines};
@@ -27,7 +27,7 @@ impl Particles {
             ribbons: pl.add(veil("ribbons", file, ["ribbons_vs", "ribbons_fs"])),
         }
     }
-    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, water: &Water, weather: &Weather, effects: &Effects) {
+    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, water: &Water, weather: &Weather, smoke: (&Volumes, &Effects)) {
         let (v, pl) = (x.v, x.pl);
         cmd.scope("particles", |cmd| {
             let bands: Vec<RibbonVert> =
@@ -46,7 +46,8 @@ impl Particles {
                     c.bind(pl.get(self.ribbons), &bp);
                     c.draw(v.ribbons.len() as u32, 1);
                 }
-                effects.draw(c, x);
+                smoke.0.draw(c, x);
+                smoke.1.draw(c, x);
             });
         });
     }

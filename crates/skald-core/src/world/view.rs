@@ -22,6 +22,7 @@ impl World {
             lights,
             fires,
             effects: self.fx.view(cam.pos, 1.0 - self.desk.fewer[1], self.wind()),
+            volumes: self.fx.volumes(cam.pos),
             ribbons: self.fx.ribbons(cam.pos, &|x, z| self.surface(x, z)),
             stamps: self.stamps.clone(),
             ui: self.ui.items.clone(),

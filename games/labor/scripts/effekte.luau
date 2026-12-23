@@ -12,7 +12,7 @@ local SHOW = {
     { "dust_puff", BANK, 1.8 },
     { "splash", WATER, 2.0 },
     { "magic", BANK + UP * 0.6, 2.6 },
-    { "explosion", BANK + UP * 0.3, 4.5 },
+    { "blast", BANK, 4.5 },
     { "collapse", BANK, 3.4 },
 }
 store.shown = 0

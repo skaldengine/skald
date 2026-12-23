@@ -5,7 +5,7 @@ mod kind;
 #[cfg(test)]
 mod tests;
 
-pub use desc::{EffectDesc, EmitterDesc, GlowDesc, Hit, InWater, LookName, NoiseDesc, Shape, When};
+pub use desc::{EffectDesc, EmitterDesc, GlowDesc, Hit, InWater, LookName, NoiseDesc, Shape, VolumeDesc, When};
 
 use crate::assets::Assets;
 use anyhow::{Context, Result, ensure};
@@ -107,7 +107,16 @@ impl Library {
         Ok(())
     }
     fn check_one(&self, d: &EffectDesc) -> Result<()> {
-        ensure!(!d.emitter.is_empty() || d.light.is_some(), "an effect needs at least one [[emitter]] or a [light]");
+        let some = !d.emitter.is_empty() || !d.volume.is_empty() || d.light.is_some();
+        ensure!(some, "an effect needs at least one [[emitter]], a [[volume]] or a [light]");
+        for v in &d.volume {
+            ensure!(!v.file.is_empty(), "a [[volume]] needs file, the name of a file in volumes/ without .vol");
+            ensure!(
+                v.height > 0.0 && v.seconds > 0.0,
+                "[[volume]] '{}': height and seconds have to be above 0",
+                v.file
+            );
+        }
         for (i, e) in d.emitter.iter().enumerate() {
             let at = if e.name.is_empty() { format!("[[emitter]] no. {}", i + 1) } else { format!("'{}'", e.name) };
             ensure!(e.rate >= 0.0 && e.rate <= 60_000.0, "{at}: rate has to be between 0 and 60000");

@@ -24,6 +24,7 @@ mod targets;
 mod tracks;
 mod ui;
 mod upscale;
+mod volumes;
 mod water;
 mod weather;
 mod work;
@@ -53,6 +54,7 @@ pub struct Passes {
     fog: fog::Fog,
     composite: composite::Composite,
     pub effects: effects::Effects,
+    volumes: volumes::Volumes,
     particles: particles::Particles,
     tracks: tracks::Tracks,
     pub upscale: upscale::Upscale,
@@ -82,6 +84,7 @@ impl Passes {
             fog: fog::Fog::new(gpu, pl)?,
             composite: composite::Composite::new(pl),
             effects: effects::Effects::new(gpu, pl)?,
+            volumes: volumes::Volumes::new(pl),
             particles: particles::Particles::new(pl),
             tracks: tracks::Tracks::new(gpu, pl)?,
             upscale: upscale::Upscale::new(pl, gpu),
@@ -198,7 +201,8 @@ impl Renderer {
         p.weather.stars(cmd, &x);
         p.water.record(cmd, &x, &p.fog);
         p.effects.record(cmd, &x, &p.water);
-        p.particles.record(cmd, &x, &p.water, &p.weather, &p.effects);
+        p.volumes.record(cmd, &x, &self.volumes)?;
+        p.particles.record(cmd, &x, &p.water, &p.weather, (&p.volumes, &p.effects));
         p.upscale.record(cmd, &x, Method::of(&self.upscaling.name));
         let rest = cmd.scope("post", |cmd| {
             let taste = &post::Taste { q: &self.quality, l: &self.look, hdr: self.hdr, n: self.n };

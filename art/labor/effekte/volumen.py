@@ -12,9 +12,9 @@ art = sys.argv[sys.argv.index("--") + 1 :]
 name, res = art[0], int(art[1]) if len(art) > 1 else 96
 # Kasten in Metern (Breite, Höhe), Bilder: erstes, Anzahl, Schritt, Überblendung für die Schleife, Punkte im Ergebnis
 ARTEN = {
-    "explosion": dict(kasten=(2.0, 2.4), bilder=(2, 48, 1, 0), punkte=(72, 88)),
-    "smoke": dict(kasten=(1.6, 4.2), bilder=(110, 48, 2, 14), punkte=(56, 144)),
-    "blaze": dict(kasten=(1.5, 2.6), bilder=(70, 48, 1, 14), punkte=(64, 112)),
+    "explosion": dict(kasten=(2.4, 2.1), bilder=(2, 48, 1, 0), punkte=(72, 64)),
+    "smoke": dict(kasten=(1.6, 4.2), bilder=(110, 48, 2, 14), punkte=(48, 128)),
+    "blaze": dict(kasten=(1.5, 2.6), bilder=(70, 48, 1, 14), punkte=(56, 96)),
 }
 A = ARTEN[name]
 B, H = A["kasten"]
@@ -35,10 +35,10 @@ def bereich():
     s.domain_type = "GAS"
     s.resolution_max = res
     s.use_adaptive_domain = False
-    s.vorticity = {"explosion": 0.35, "smoke": 0.12, "blaze": 0.25}[name]
-    s.alpha, s.beta = {"explosion": (0.1, 1.6), "smoke": (0.25, 1.3), "blaze": (0.3, 1.9)}[name]
-    s.burning_rate = {"explosion": 1.5, "smoke": 2.2, "blaze": 0.75}[name]
-    s.flame_smoke = {"explosion": 1.6, "smoke": 2.0, "blaze": 0.8}[name]
+    s.vorticity = {"explosion": 0.9, "smoke": 0.12, "blaze": 0.25}[name]
+    s.alpha, s.beta = {"explosion": (0.0, 0.55), "smoke": (0.25, 1.3), "blaze": (0.3, 1.9)}[name]
+    s.burning_rate = {"explosion": 1.1, "smoke": 2.2, "blaze": 0.75}[name]
+    s.flame_smoke = {"explosion": 2.2, "smoke": 2.0, "blaze": 0.8}[name]
     s.flame_vorticity, s.flame_ignition, s.flame_max_temp = 0.6, 1.4, 2.8
     s.use_dissolve_smoke = name != "smoke"
     s.dissolve_speed = 60 if name == "explosion" else 40
@@ -80,12 +80,13 @@ def quelle(p, r, menge, tempo, kurz=None):
 
 def quellen():
     if name == "explosion":
-        for _ in range(16):
+        for _ in range(38):
             r = rn.normal(size=3)
             r /= np.linalg.norm(r)
             r[2] = abs(r[2]) * 1.1
-            t = rn.uniform(1.6, 4.2)
-            quelle(tuple(r * rn.uniform(0.05, 0.14) + (0, 0, 0.16)), rn.uniform(0.05, 0.10), 2.4, tuple(r * t), kurz=4)
+            t = rn.uniform(4.5, 13)
+            o = r * rn.uniform(0.10, 0.30) + (0, 0, 0.12)
+            quelle(tuple(o), rn.uniform(0.05, 0.11), rn.uniform(1.5, 2.6), tuple(r * t), kurz=4)
         return
     for i in range(9):
         a, r = i * 2.4, (0.20 if name == "smoke" else 0.26) * np.sqrt((i + 0.5) / 9)
@@ -96,7 +97,7 @@ def quellen():
 def laden():
     """Bilder × (x, y, z) × 2: Hitze, Ruß. Fehlt ein Gitter in einem Bild, ist dort nichts"""
     bilder = [F0 + (i - X) * SCHRITT for i in range(N + X)]
-    aus = []
+    aus, klein = [], (A["punkte"][0], A["punkte"][0], A["punkte"][1])
     for b in bilder:
         datei = os.path.join(ORDNER, "data", "fluid_data_%04d.vdb" % b)
         gitter = {g.name: g for g in vdb.readAll(datei)[0]}
@@ -105,7 +106,7 @@ def laden():
         for k, g in enumerate(("flame", "density")):
             if g in gitter:
                 gitter[g].copyToArray(v[k], ijk=(0, 0, 0))
-        aus.append(v)
+        aus.append(kleiner(v, klein).astype(np.float32))  # gleich hier, sonst reicht der Speicher nicht
     return np.stack(aus)
 
 
@@ -125,7 +126,6 @@ def kleiner(v, ziel):
 def schreiben():
     v = laden()
     print("Hitze max", v[:, 0].max(), "Ruß p99.9", np.percentile(v[:, 1], 99.9), v.shape, flush=True)
-    v = kleiner(v, (A["punkte"][0], A["punkte"][0], A["punkte"][1]))
     schleife = v[X:].copy()
     for k in range(X):  # das Ende geht in die Bilder vor dem Anfang über
         t = (k + 1) / (X + 1)
@@ -141,7 +141,8 @@ def schreiben():
                            min=[-b, -0.02, -b], max=[b, h - 0.02, b])).encode()
     ziel = os.path.join(ROOT, "cache", "effekte_sim", name + ".vol")
     with open(ziel + ".tmp", "wb") as f:
-        f.write(b"SKVL" + struct.pack("<I", len(kopf)) + kopf + (np.ascontiguousarray(e) * 255 + 0.5).astype(np.uint8).tobytes())
+        f.write(b"SKVL" + struct.pack("<I", len(kopf)) + kopf)
+        f.write((np.ascontiguousarray(e) * 255 + 0.5).astype(np.uint8).tobytes())
     os.replace(ziel + ".tmp", ziel)
     print(ziel, os.path.getsize(ziel) >> 20, "MB", e.shape, flush=True)
 
