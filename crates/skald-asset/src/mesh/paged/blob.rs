@@ -24,9 +24,11 @@ pub struct PageCluster {
     /// Seite mit der feineren Fassung, [`FINEST`] oder [`HERE`]
     pub child: u32,
     /// Halme und Blätter wachsen stufenlos auf die gröbere Stufe zu: ein Bit je Halm, der dabei verschwindet, dazu
-    /// [`GROW_BLADES`] oder [`GROW_CARDS`]. Der Nachbar eines Halms (Nummer ^ 1) ist der andere des Paars. 0 = nichts
+    /// [`GROW_BLADES`] oder [`GROW_CARDS`]. Der Nachbar eines Halms (Nummer ^ 1) ist der andere des Paars. 0 = kein Halm
     pub grow: u32,
 }
+/// Gehört zu Halmen und Blättern, wechselt die Stufe aber auf einmal
+pub const GROW_NOT: u32 = 1 << 29;
 /// Jeder Halm ist ein Dreieck, seine drei Ecken stehen hintereinander: zwei an der Wurzel, die Spitze
 pub const GROW_BLADES: u32 = 1 << 30;
 /// Jedes Blatt ist ein Viereck, seine vier Ecken stehen hintereinander

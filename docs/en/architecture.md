@@ -124,6 +124,8 @@ When a mesh is cooked, it is split into clusters of at most 64 vertices and 124 
 
 At runtime a cluster is drawn when its own error is below the allowed number of pixels and that of its replacement is not. Because group edges are locked and errors only grow towards coarser levels, neighbouring clusters always agree and the surface has no cracks. Detail therefore changes in small patches across a model instead of for the whole model at once, and there are no levels of detail to author.
 
+A patch does not change at once. The levels are chosen from two places: where the camera was at the start of a short transition (0.15 seconds) and where it will be at its end. Clusters that only one of them asks for dissolve into dots and give way to the others dot by dot, and the temporal filter makes a soft change of it. While the camera stands, both places are the same and nothing is drawn twice. A page that arrives from the disk waits for the next transition and then fades in the same way. Patches of a few pixels change at once, and the limit rises when more than 3 percent of all clusters are drawn twice. Leaves and blades need no fading: the coarser level has half as many, twice as large, so on the way there one of two neighbours shrinks to nothing while the other takes over its area and colour.
+
 Leaves whose shape a texture cuts out stay rectangles at every level: two become one larger one that keeps showing a leaf. Needles and grass made of geometry consist of many loose parts, which ordinary simplification would simply delete. For such meshes the cooker merges blades and keeps their total area, so a distant tree gets coarser but not thinner.
 
 ### Selection on the GPU
