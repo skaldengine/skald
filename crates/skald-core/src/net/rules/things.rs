@@ -25,6 +25,12 @@ pub(super) struct ThingDesc {
     whom: Whom,
     #[serde(default = "fine")]
     step: f32,
+    /// Wer es nicht sehen kann, erfährt nicht, wo es ist
+    #[serde(default)]
+    pub sight: bool,
+    /// Eigene Felder, die trotzdem jeder erfährt
+    #[serde(default)]
+    open: Vec<String>,
 }
 fn one() -> f32 {
     1.0
@@ -132,9 +138,22 @@ impl ThingDesc {
         p.drift = parts[F::Pos as usize].zip(parts[F::Vel as usize]);
         let (own, mut team) = (p.fields.len(), None);
         for (n, t) in &self.fields {
-            ensure!(!["owner", "figure"].contains(&&n[..]), "{at} fields: '{n}' already exists, choose another name");
+            ensure!(
+                !["owner", "figure", "hidden"].contains(&&n[..]),
+                "{at} fields: '{n}' already exists, choose another name"
+            );
             let k = p.add(n, kind(t, &format!("{at} fields.{n}"))?);
             team = team.or((n == "team").then_some(k));
+        }
+        ensure!(
+            self.sight || self.open.is_empty(),
+            "{at} open needs sight = true: without it everybody knows all fields"
+        );
+        for n in &self.open {
+            ensure!(self.fields.contains_key(n), "{at} open: there is no '{n}' in fields");
+        }
+        if self.sight {
+            p.hide(|f| ["owner", "figure"].contains(&&f.name[..]) || self.open.contains(&f.name));
         }
         ensure!(p.fields.len() < 200 && p.cells < 1000, "{at}: too many fields");
         ensure!(self.whom != Whom::Team || team.is_some(), "{at} for = \"team\" needs a field called 'team'");

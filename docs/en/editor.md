@@ -18,6 +18,16 @@ Outside of a game `skald edit` opens a window with your projects. On Windows, a 
 
 While you work, the menu *File* has *New project*, *Open project*, *Recent projects* and *Close project*. The editor asks about changes that are not saved, then it starts again with the other project.
 
+*File* › *Project settings* opens the panel *Project* with what every game needs:
+
+| | |
+|---|---|
+| Title, version, start scene | the keys of [`game.toml`](scene-format.md#gametoml). *New scene* begins with a camera and a lamp, *Copy the open scene* takes its files and its script along, also what is not saved yet |
+| Icon | a square PNG or JPG of at least 256×256 pixels next to `game.toml`, see [name, version and icon](shipping.md#name-version-and-icon) |
+| Window | whether the game begins in a window or on the whole screen, and how large. Both go to `[defaults]` in [`settings.toml`](settings.md#a-games-own-options-settingstoml), players can change them in the menu |
+| Finished game | *Build the game* runs [`skald build`](shipping.md) beside the editor, shows how far it is, and a button opens the folder with the result. If something is wrong with the game, the reason stands there |
+
+
 It reads and writes the same text files as everybody else. Comments, order and spelling of the files stay as they are. An agent or a text editor may change the same scene at the same time: the change appears in the picture, glows violet for a moment and is a step in the history like any other. If both sides changed the same key of the same thing, the history panel asks which one to keep. Everything else is merged.
 
 The panel *Review* lists every thing others touched, key by key with the old and the new value. A click shows it in the picture, the check mark keeps it, the arrow takes it back, even if you have worked on since then: your own changes to the same thing stay. The status bar says how many are waiting, the outline shows them in violet.

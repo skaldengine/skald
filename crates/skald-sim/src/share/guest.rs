@@ -293,6 +293,6 @@ fn set(s: &mut Sim, p: &Part, row: usize, vals: &[u32]) {
     }
     vals.iter().enumerate().for_each(|(k, v)| p.write(s, k, row, *v));
     if let (Some(t), Some(town)) = (list, &mut s.town) {
-        town.enter(&s.stage, t, row);
+        town.mirror_in(&s.stage, t, row);
     }
 }

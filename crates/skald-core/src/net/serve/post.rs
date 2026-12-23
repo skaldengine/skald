@@ -149,9 +149,9 @@ impl Net {
             return self.strike(k, 0.5);
         }
         seat.purse[message] -= 1.0;
-        seat.seen = at;
+        seat.saw(at, self.stage.secs, 0.0);
         // Von etwas zu sprechen, das er nicht sehen darf, verriete dem Skript mehr, als er wissen kann
-        let seen = |n: u16| self.stage.shelf.get(n).is_some_and(|t| t.who >> k & 1 == 1);
+        let seen = |n: u16| self.stage.shelf.get(n).is_some_and(|t| (t.who & !t.veiled) >> k & 1 == 1);
         let fit = |v: Value| match v {
             Value::Thing(n) if !seen(n) => Value::None,
             Value::Text(t) => Value::Text(clean(t)),

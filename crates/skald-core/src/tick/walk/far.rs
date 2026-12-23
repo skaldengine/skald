@@ -1,5 +1,5 @@
 //! Wie genau eine Figur gerechnet wird: nah an der Kamera alles, weiter weg seltener und gröber.
-use crate::world::{Entity, World};
+use crate::world::{Char, Entity, World};
 use glam::Vec3;
 use skald_render::Camera;
 
@@ -56,6 +56,17 @@ pub(super) struct Far {
 fn rate(away: f32) -> u32 {
     RATES.iter().find(|r| away < r.0).map_or(RAREST, |r| r.1)
 }
+/// Wie grob Stoff, Haare und Gewicht sein dürfen, 0..1
+fn coarse(away: f32) -> f32 {
+    ((away - 12.0) / 28.0).clamp(0.0, 1.0)
+}
+impl World {
+    /// Dasselbe für eine Figur, die gerade fällt: Ihre Knochen führt die Physik, nur Stoff und Haare hängen davon ab
+    pub(crate) fn coarse(&self, i: usize) -> f32 {
+        let (s, e) = (Sight::of_world(self), &self.entities[i]);
+        e.char.as_ref().map_or(0.0, |c| coarse(s.same.unwrap_or_else(|| s.away(e, c).0)))
+    }
+}
 impl Sight {
     /// In einer Runde, die zurückspulen kann, ist nichts fern, und wo niemand zusieht, alles
     pub fn of_world(w: &World) -> Self {
@@ -64,20 +75,8 @@ impl Sight {
     }
     pub fn of(&self, e: &Entity) -> Far {
         let Some(c) = &e.char else { return Far { every: 1, coarse: 0.0, away: 0.0, share: false } };
-        let size = (e.scale.x * c.anim.rig.unit().max(0.2) * c.desc.detail).max(1e-3);
-        let (mid, tall) = (e.pos + Vec3::Y * 0.5 * c.desc.height * e.scale.y, c.desc.height * e.scale.y);
-        // Es zählt, wer am genauesten hinsieht
-        let (mut away, mut every) = (f32::MAX, RAREST);
-        for v in &self.views {
-            let (d, seen) = v.of(mid, tall);
-            let d = d / size;
-            away = away.min(d);
-            every = every.min(if e.visible && seen || d <= HIDDEN { rate(d) } else { rate(d).max(4) });
-        }
         // Wo niemand zusieht, zählt trotzdem, wo Hände und Füße sind
-        if let Some(d) = self.same {
-            (away, every) = (d, rate(d).min(4));
-        }
+        let (away, every) = self.same.map_or_else(|| self.away(e, c), |d| (d, rate(d).min(4)));
         // Was eine Klinge trifft, darf nicht von der Kamera abhängen
         let busy = c.attack.is_some()
             || c.marks.hands.is_some()
@@ -88,8 +87,22 @@ impl Sight {
             || c.doll.is_some()
             || c.anim.bound();
         let every = if busy { 1 } else { every };
-        let coarse = if busy { 0.0 } else { ((away - 12.0) / 28.0).clamp(0.0, 1.0) };
+        let coarse = if busy { 0.0 } else { coarse(away) };
         Far { every, coarse, away, share: self.measures() && !busy && away > ALIKE }
+    }
+    /// Scheinbare Entfernung, und in jedem wievielten Bild ihr eine neue Haltung genügt
+    fn away(&self, e: &Entity, c: &Char) -> (f32, u32) {
+        let size = (e.scale.x * c.anim.rig.unit().max(0.2) * c.desc.detail).max(1e-3);
+        let (mid, tall) = (e.pos + Vec3::Y * 0.5 * c.desc.height * e.scale.y, c.desc.height * e.scale.y);
+        // Es zählt, wer am genauesten hinsieht
+        let (mut away, mut every) = (f32::MAX, RAREST);
+        for v in &self.views {
+            let (d, seen) = v.of(mid, tall);
+            let d = d / size;
+            away = away.min(d);
+            every = every.min(if e.visible && seen || d <= HIDDEN { rate(d) } else { rate(d).max(4) });
+        }
+        (away, every)
     }
     /// Zählt die Entfernung zur Kamera?
     pub fn measures(&self) -> bool {
